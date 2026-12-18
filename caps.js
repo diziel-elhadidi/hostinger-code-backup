@@ -1,9 +1,9 @@
 'use strict';
 // ============================================================================
 // caps.js — جدول واحد ودالة واحدة للصلاحيات (قرار محمد 2026-12-12 عبر Main).
-// كل شاشة/قدرة = سطر واحد في جدول caps. مفيش ثابت في الكود، ومفيش حارس في كل ملف.
-// دور واحد دلوقتي: المالك. أي حد تاني بياخد قدرة بتفويض صف في نفس الجدول (مين، على إيه، لحد امتى، ومين عمله).
-// السحب بأثر فوري: can() بيقرا الحالة الحالية كل مرة، مفيش كاش.
+// كل شاشة/قدرة = سطر واحد في جدول caps. لا ثابت في الكود، ولا حارس في كل ملف.
+// دور واحد الآن: المالك. أي أحد آخر يأخذ قدرة بتفويض صف في نفس الجدول (مَن، على ماذا، إلى متى، ومَن أنشأه).
+// السحب بأثر فوري: can() يقرأ الحالة الحالية كل مرة، لا كاش.
 // ============================================================================
 const D = require('./db');
 const M = require('./meta');
@@ -40,6 +40,8 @@ function registry() {
     for (const [k, l] of Object.entries(FP.texts ? (FP.texts() || {}) : {})) out.push({ cap: `fin:${k}`, label: String(l), group: 'مالية' });
     if (!out.some((x) => x.group === 'مالية')) for (const k of Object.keys(FP.CAPS || {})) out.push({ cap: `fin:${k}`, label: k, group: 'مالية' });
   } catch (e) {}
+  // بند 173 (١٨ ديسمبر ٢٠٢٦): صلاحية مستقلة لتعديل الشروط — مش ضمن حق الإعدادات العام
+  out.push({ cap: 'terms_edit', label: 'تعديل شروط النقل والبوليصة (terms_edit)', group: 'عقود وشروط' });
   try {
     const PT = require('./portal');
     for (const [k, l] of Object.entries(PT.PERM_LABELS || {})) out.push({ cap: `portal:${k}`, label: l, group: 'بوابة العملاء' });
@@ -54,7 +56,7 @@ function isOwner(u) {
 // ---- الدالة الوحيدة ----
 function can(u, cap) {
   if (!u || !cap) return false;
-  if (isOwner(u)) return true;                       // المالك: كل حاجة، من غير صفوف
+  if (isOwner(u)) return true;                       // المالك: كل شيء، من غير صفوف
   const sub = String(u.username || '').toLowerCase();
   if (!sub) return false;
   const row = D.db.prepare(
@@ -66,7 +68,7 @@ function can(u, cap) {
 function grant({ subject, cap, by, until, note }) {
   const s = String(subject || '').trim().toLowerCase();
   const c = String(cap || '').trim();
-  if (!s || !c) throw new Error('التفويض محتاج مين وعلى إيه');
+  if (!s || !c) throw new Error('التفويض يحتاج مَن وعلى ماذا');
   D.db.prepare('INSERT INTO caps(subject,cap,granted_by,granted_at,expires_at,note) VALUES(?,?,?,?,?,?)')
     .run(s, c, by || null, nowISO(), until || null, note || null);
   try { D.audit(by || 'النظام', 'cap_grant', 'caps', s, { cap: c, until: until || null }); } catch (e) {}

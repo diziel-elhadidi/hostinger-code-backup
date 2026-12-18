@@ -1,7 +1,7 @@
 'use strict';
 // كود السواق واسم المستخدم — قرار محمد 2026-12-07 (تليجرام 72386704) عبر Main.
 //
-// القاعدة: العميل في رحلة لسه ما بدأتتش يشوف كود السواق واسم المستخدم بس، وأول ما الرحلة تبدأ يظهر
+// القاعدة: العميل في رحلة لم تبدأ بعد يرى كود السائق واسم المستخدم فقط، وأول ما تبدأ الرحلة يظهر
 // رقمه الشخصي، والتواصل بيتم على واتساب، والنظام يسجّل إن التواصل حصل ووقته.
 //
 // الموديول ده بيضمن الحاجة الأولى: كود فريد + اسم مستخدم لكل سواق، للموجودين والجديدين.
@@ -9,11 +9,11 @@
 //     عمود drivers.driver_code بيعكسه، وفيه trigger بيضمن إن أي سواق جديد بياخده في نفس اللحظة
 //     حتى لو السجل اتكتب بـSQL مباشر أو استيراد (كل مسارات الإنشاء بتعدي على نفس الجدول).
 //   • اسم المستخدم = drivers.display_handle بصيغة «كابتن <الاسم الأول> · <الكود>»:
-//     فريد بحكم الكود، مش بيكشف الاسم الرباعي، وثابت بعد أول توليد.
+//     فريد بحكم الكود، لا يكشف الاسم الرباعي، وثابت بعد أول توليد.
 //   • الموجودين: backfill عند تحميل الموديول + أمر يدوي (node drvidentity.js).
 //
-// الدخول للسواق بيفضل برقم الموبايل زي ما هو — اسم المستخدم ده اسم عرض للعميل مش اسم دخول،
-// ومسار الدخول متغيّرش في الباتش ده خالص.
+// الدخول للسائق يبقى برقم الموبايل كما هو — اسم المستخدم هذا اسم عرض للعميل لا اسم دخول،
+// ومسار الدخول لم يتغير في هذا الباتش أصلًا.
 
 const D = require('./db');
 
@@ -21,7 +21,7 @@ const COLS = [['driver_code', 'TEXT'], ['display_handle', 'TEXT']];
 const CAP = 'كابتن';
 const FALLBACK_FIRST = 'سواق';
 
-// نفس صيغة الـtrigger بالحرف — أي سواق موجود واتولّد بالـJS لازم يطلع شبه اللي اتولّد بالـSQL
+// نفس صيغة الـtrigger بالحرف — أي سائق موجود ووُلِّد بالـJS يجب أن يخرج شبه الذي وُلِّد بالـSQL
 const firstWord = (name) => {
   const s = String(name == null ? '' : name).replace(/[\u064B-\u0652\u0670\u0640]/g, '').trim();
   const w = s ? s.split(/\s+/)[0] : '';
@@ -29,8 +29,8 @@ const firstWord = (name) => {
 };
 const handleFor = (name, code) => CAP + ' ' + firstWord(name) + ' · ' + String(code == null ? '' : code).trim();
 
-// الـtrigger اللي بيولّد للسواق الجديد. الكود من NEW.code نفسه مش من عدّاد منفصل،
-// عشان driver_code يفضل مطابق لـcode على طول (العدّاد القديم كان بيفضل ورا الأكواد).
+// الـtrigger الذي يولّد للسائق الجديد. الكود من NEW.code نفسه لا من عدّاد منفصل،
+// حتى يبقى driver_code مطابقًا لـcode دائمًا (العدّاد القديم كان يبقى وراء الأكواد).
 const TRG_AI = `CREATE TRIGGER trg_drivers_code_ai AFTER INSERT ON drivers
 WHEN NEW.driver_code IS NULL OR TRIM(COALESCE(NEW.driver_code,''))=''
 BEGIN
@@ -49,7 +49,7 @@ BEGIN SELECT RAISE(ABORT,'driver_code immutable'); END`;
 let _ready = false;
 let _log = [];
 
-// كل حاجة idempotent: عمودين + فهرسين فريدين + ٣ triggers. بتتنفذ مرة واحدة عند التحميل.
+// كل شيء idempotent: عمودان + فهرسان فريدان + ٣ triggers. تُنفَّذ مرة واحدة عند التحميل.
 function ensure() {
   if (_ready) { _log = []; return true; }
   const done = [];
@@ -57,12 +57,12 @@ function ensure() {
   try {
     const have = new Set(D.db.prepare('PRAGMA table_info(drivers)').all().map((c) => c.name));
     for (const [n, t] of COLS) if (!have.has(n)) { D.db.prepare('ALTER TABLE drivers ADD COLUMN ' + n + ' ' + t).run(); done.push('column:' + n); }
-  } catch (e) { return false; }   // جدول السواقين لسه مش موجود — نحاول تاني بعدين
+  } catch (e) { return false; }   // جدول السائقين ليس موجودًا بعد — نحاول ثانية لاحقًا
 
   for (const [n, col] of [['ux_drivers_driver_code', 'driver_code'], ['ux_drivers_display_handle', 'display_handle']]) {
     try { D.db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS ' + n + ' ON drivers(' + col + ')').run(); } catch (e) { console.error('drvidentity index ' + n + ':', e && e.message); }
   }
-  // الـtrigger بيتعاد بناه لو النسخة اللي على القاعدة قديمة (بتاعة العدّاد) أو مش موجود
+  //   الـtrigger يُعاد بناؤه إن كانت النسخة على القاعدة قديمة (الخاصة بالعدّاد) أو غير موجودة
   try {
     const cur = D.db.prepare("SELECT sql FROM sqlite_master WHERE type='trigger' AND name='trg_drivers_code_ai'").get();
     if (!cur || !/NEW\.code/.test(String(cur.sql || ''))) {
@@ -89,7 +89,7 @@ END`;
   return true;
 }
 
-// بيملا الناقص لسواق واحد. بيرجّع اللي اتغيّر، أو null لو مفيش حاجة ناقصة.
+// يملأ الناقص لسائق واحد. يرجع ما تغيّر، أو null إن لم يكن هناك شيء ناقص.
 function assign(code) {
   if (!ensure()) return null;
   const c = String(code == null ? '' : code).trim();
@@ -115,7 +115,7 @@ function assign(code) {
 // نفس assign بس بتبلع الأخطاء — للاستخدام في مسارات القراءة/الإنشاء
 function stampNew(code) { try { return assign(code); } catch (e) { console.error('drvidentity:', e && e.message); return null; } }
 
-// كل السواقين اللي ناقصهم كود أو اسم مستخدم
+// كل السائقين الذين ينقصهم كود أو اسم مستخدم
 function backfill() {
   if (!ensure()) return [];
   let rows = [];

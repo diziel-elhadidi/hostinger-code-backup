@@ -2,6 +2,10 @@
 // احتفاظ البيانات — مطابقة سياسة الخصوصية المنشورة (قسم ٩). قراءة فقط في وضع dry.
 // القواعد: (١) بيانات الحساب ٣٠ يوم بعد الإغلاق · (٢) مستندات التحقق ١٢ شهر بعد الإغلاق
 //          (٣) المراسلات ٢٤ شهر · (٤) طلبات غير مكتملة/مرفوضة ٩٠ يوم · (٥) صفوف persons الميتة
+//          (٦) نقاط تتبع الموقع ٩٠ يوم من إغلاق الرحلة (بند 490 — ١٨ ديسمبر ٢٠٢٦): سجل الرحلة الأساسي بيفضل
+// 2026-12-17 (بند 490 — الموانع): هنا التنفيذ الفعلي لمدد §٩ في public/privacy.html (الفواتير/البوالص
+// الخمس سنوات مش بتتحذف أبدًا هنا — ده مقصود ومطابق للقانون، مش نقص). report() بتتنادى يوميًا من
+// nightly.js:291، وتشغيل الحذف الفعلي عبر ~/private-backups-diziel/tools/retention.js --go (برة شجرة git).
 const D = require('./db');
 const db = D.db;
 const DAY = 86400000;
@@ -21,7 +25,7 @@ function audit(action, detail) {
 function accountsDue() {
   return db.prepare('SELECT id,username,closed_at FROM users WHERE active=0 AND closed_at IS NOT NULL AND closed_at < ? ORDER BY closed_at').all(CUT.d30);
 }
-// (٥) صفوف persons الميتة: مفيش حساب نشط بيشاور عليها ومفيش سجل مالي على الكيان المربوط بيها
+// (٥) صفوف persons الميتة: لا حساب نشط يشير إليها ولا سجل مالي على الكيان المربوط بها
 const FIN_TABLES = [['operations', 'code'], ['bols', 'op_code'], ['ledger', 'party'], ['custody', 'party'], ['expenses', 'party'], ['offers', 'client'], ['supplier_quotes', 'supplier'], ['client_contracts', 'party_code']];
 function personsDue() {
   const rows = db.prepare(`SELECT code,name FROM persons WHERE name IS NOT NULL AND name<>''`).all();
@@ -36,7 +40,7 @@ function personsDue() {
   const due = [], kept = [];
   for (const p of rows) {
     const us = usersByPerson.get(p.code);
-    if (!us || !us.length) { kept.push([p.code, 'مفيش حساب مربوط']); continue; }
+    if (!us || !us.length) { kept.push([p.code, 'لا يوجد حساب مربوط']); continue; }
     if (us.some(u => u.active === 1)) { kept.push([p.code, 'حساب نشط']); continue; }
     if (us.some(u => !u.closed_at)) { kept.push([p.code, 'حساب مقفول من غير تاريخ']); continue; }
     const lastClose = us.map(u => u.closed_at).sort().pop();
@@ -71,6 +75,28 @@ function corrDue() {
   return out;
 }
 // (٤) طلبات غير مكتملة أو مرفوضة أقدم من ٩٠ يوم
+// (٦) نقاط تتبع الموقع: ٩٠ يوم من إغلاق الرحلة (سياسة الخصوصية §٩: «٩٠ يوماً من إغلاق الرحلة، وبعدها يبقى سجل الرحلة
+// الأساسي (المسافة والوقت ونقطة التسليم) دون نقاط التتبع التفصيلية»). بند 490 — ١٨ ديسمبر ٢٠٢٦.
+// TEST-FILTER: الاحتفاظ بيشمل صفوف التيست كمان — دي بيانات بتتمسح مش أرقام بتتحسب
+const TRACK_DAYS = 90;
+const trackCutMs = () => NOW - TRACK_DAYS * DAY;
+function tracksDue() {
+  try {
+    return db.prepare(`SELECT t.operation AS operation, COUNT(*) AS n, MIN(t.ts) AS oldest FROM track_points t
+      JOIN operations o ON o.code = t.operation
+      WHERE o.delivery_date IS NOT NULL AND o.delivery_date <> '' AND o.delivery_date < ?
+      GROUP BY t.operation`).all(iso(trackCutMs()).slice(0, 10));
+  } catch (e) { return []; }
+}
+function purgeTracks() {
+  try {
+    const n = db.prepare(`DELETE FROM track_points WHERE operation IN (
+      SELECT code FROM operations WHERE delivery_date IS NOT NULL AND delivery_date <> '' AND delivery_date < ?)`)
+      .run(iso(trackCutMs()).slice(0, 10)).changes;
+    if (n) audit('retention_track_purge', { rule: 'track_points_90d_after_trip_close', deleted: n, days: TRACK_DAYS });
+    return n;
+  } catch (e) { return 0; }
+}
 function signupsDue() {
   return db.prepare("SELECT id,status,created_at FROM signups WHERE 1=1" + D.noTest('signups') + " AND status IN ('بانتظار المراجعة','مرفوض') AND created_at < ?").all(CUT.d90);
 }
@@ -93,7 +119,7 @@ function run() {
   const p = personsDue();   // لازم قبل مسح الحسابات: المسح بيفضّي users.person_code فالربط يضيع
   for (const u of a) {
     const sets = ACC_FIELDS.map(f => `"${f}"=NULL`).join(',');
-    // الأعلام اللي بتشاور على بيانات اتفضّت لازم تتصفّر معاها، وإلا بندّعي تليفون/إيميل متحقَّق منه وهو مش موجود
+    // الأعلام التي تشير إلى بيانات فُضّت يجب أن تُصفَّر معها، وإلا ندّعي تليفون/إيميل متحقَّقًا منه وهو غير موجود
     db.prepare(`UPDATE users SET ${sets}, phone_verified=0, email_verified=0, totp_enabled=0, anonymized_at=? WHERE id=?`).run(iso(Date.now()), u.id);
   }
   if (a.length) audit('retention_account_scrub', { rule: 'account_30d', users: a.length, fields_cleared: ACC_FIELDS.length, field_names: ACC_FIELDS, usernames: a.slice(0, 30).map(x => x.username), username_kept: 'مفتاح تتبّع في 172 عمود — الوصول للأدمن فقط' });
@@ -107,7 +133,7 @@ function run() {
 
   const d = docsDue();
   for (const row of d) {
-    if (row.stored) { try { require('./actionlog').purgeFile(require('path').join(D.DATA_DIR, 'files', row.stored), 'retention: مرفق خارج مدة الاحتفاظ', { by: 'system', role: 'system' }); } catch (e) {} }   // 2026-12-14 (main): حذف الملف بيتسجل بمساره وحجمه
+    if (row.stored) { try { require('./actionlog').purgeFile(require('path').join(D.DATA_DIR, 'files', row.stored), 'retention: مرفق خارج مدة الاحتفاظ', { by: 'system', role: 'system' }); } catch (e) {} }   // 2026-12-14 (main): حذف الملف يُسجل بمساره وحجمه
     db.prepare('DELETE FROM attachments WHERE id=?').run(row.id);
   }
   if (d.length) audit('retention_doc_purge', { rule: 'verification_docs_12m_after_close', deleted: d.length, ids: d.slice(0, 30).map(x => x.id) });
@@ -120,20 +146,23 @@ function run() {
   }
   if (s.length) audit('retention_signup_purge', { rule: 'incomplete_signups_90d', deleted: s.length, ids: s.slice(0, 30).map(x => x.id) });
 
+  const tn = purgeTracks();   // الحذف بيتسجل في التدقيق جوه purgeTracks نفسها
+
   const c = corrDue();
   let cn = 0;
   for (const [t] of c) { try { cn += db.prepare(`DELETE FROM "${t}" WHERE at < ?`).run(CUT.d730).changes; } catch (e) {} }
   if (cn) audit('retention_corr_purge', { rule: 'correspondence_24m', deleted: cn });
 
-  console.log('RUN done:', JSON.stringify({ accounts: a.length, persons: p.due.length, docs: d.length, signups: s.length, corr: cn }));
+  console.log('RUN done:', JSON.stringify({ accounts: a.length, persons: p.due.length, docs: d.length, signups: s.length, tracks: tn, corr: cn }));
 }
 
 function report() {   // الوضع الليلي: عدّ فقط + تسجيل الأرقام في الـaudit
-  const a = accountsDue(), p = personsDue(), d = docsDue(), s = signupsDue(), c = corrDue();
-  const out = { mode: 'dry', accounts_due: a.length, persons_due: p.due.length, persons_kept: p.kept.length, docs_due: d.length, signups_due: s.length, corr: c, cutoffs: CUT };
+  const a = accountsDue(), p = personsDue(), d = docsDue(), s = signupsDue(), c = corrDue(), t = tracksDue();
+  const out = { mode: 'dry', accounts_due: a.length, persons_due: p.due.length, persons_kept: p.kept.length, docs_due: d.length, signups_due: s.length, corr: c,
+    tracks_due_ops: t.length, tracks_due_points: t.reduce((n, r) => n + (+r.n || 0), 0), tracks_days: TRACK_DAYS, cutoffs: CUT };
   try { audit('retention_dryrun', out); } catch (e) {}
   return out;
 }
 const mode = process.argv[2] || 'dry';
 if (mode === 'dry') dry(); else if (mode === 'run') run(); else console.log('usage: retention.js dry|run');
-module.exports = { dry, run, report, accountsDue, personsDue, docsDue, signupsDue, corrDue, ACC_FIELDS, PER_FIELDS };
+module.exports = { dry, run, report, accountsDue, personsDue, docsDue, signupsDue, corrDue, tracksDue, purgeTracks, TRACK_DAYS, ACC_FIELDS, PER_FIELDS };

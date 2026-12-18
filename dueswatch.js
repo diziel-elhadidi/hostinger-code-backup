@@ -1,8 +1,8 @@
 'use strict';
 // dueswatch.js (2026-12-10) — قايمة قصيرة للأوبريشن: تذاكر تحصيل مستحقة من غير ميعاد صرف محدد
 // القاعدة (قرار Main 2026-12-10): الميعاد = «ميعاد الصرف» المكتوب، وإلا تاريخ التسليم + أيام السماح.
-// لو الاتنين مش موجودين، التذكرة تظهر هنا لحد ما حد يظبط الميعاد.
-// قراءة فقط — مفيش أي كتابة على فلوس من الموديول ده. التعديل من شاشة الطلب نفسها.
+// إن غاب الاثنان فالتذكرة تظهر هنا حتى يضبط أحد الميعاد.
+// قراءة فقط — لا كتابة على أموال من هذا الموديول. والتعديل من شاشة الطلب نفسها.
 const D = require('./db');
 const M = require('./meta');
 
@@ -14,7 +14,7 @@ function allowed(u) {
   if (!u) return false;
   const role = String(u.role || '');
   if (role === 'admin' || role === 'executive') return true;
-  if (role === 'operations') return true;   // الأوبريشن يشوف القايمة (قراءة بس) — تعديل الميعاد محتاج صلاحية تعديل الطلب
+  if (role === 'operations') return true;   // الأوبريشن يرى القائمة (قراءة فقط) — تعديل الميعاد يحتاج صلاحية تعديل الطلب
   let list = [];
   try { list = (M.entities && M.entities.offers && M.entities.offers.update) || []; } catch (e) { list = []; }
   return list.includes(role);
@@ -50,7 +50,7 @@ function rows() {
     const remaining = Math.round((total - paid) * 100) / 100;
     if (!(remaining > 0)) continue;
     const d = dueOf(r);
-    if (d.due) continue;   // عنده ميعاد — مش من شغل القايمة دي
+    if (d.due) continue;   // له ميعاد — وليس من عمل هذه القائمة
     out.push({
       bol_no: r.bol_no, op_code: r.op_code, offer_code: r.offer_code,
       client: r.client || '', client_name: r.client_name || '',

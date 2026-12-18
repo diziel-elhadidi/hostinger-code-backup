@@ -9,14 +9,14 @@ process.stdin.on('data', (d) => chunks.push(d)).on('end', () => {
   const res = { applied: [], mismatch: [], files: {} };
   for (const it of items) {
     const p = path.join(root, it.file);
-    if (!fs.existsSync(p)) { res.mismatch.push({ file: it.file, line: it.line, why: 'الملف مش موجود' }); continue; }
+    if (!fs.existsSync(p)) { res.mismatch.push({ file: it.file, line: it.line, why: 'الملف غير موجود' }); continue; }
     const src = fs.readFileSync(p, 'utf8');
     const lines = src.split('\n');
     const want = Number(it.line) - 1;
     let target = -1;
     if (want >= 0 && want < lines.length && lines[want].includes(it.old)) target = want;
     else { for (let i = 0; i < lines.length; i++) { if (lines[i].includes(it.old)) { target = i; break; } } }
-    if (target < 0) { res.mismatch.push({ file: it.file, line: it.line, why: 'النص مش موجود بالحرف' }); continue; }
+    if (target < 0) { res.mismatch.push({ file: it.file, line: it.line, why: 'النص غير موجود بالحرف' }); continue; }
     if (lines[target].includes(it.new)) { res.mismatch.push({ file: it.file, line: it.line, why: 'النص الصح موجود بالفعل' }); continue; }
     lines[target] = lines[target].replace(it.old, it.new);
     fs.writeFileSync(p, lines.join('\n'));

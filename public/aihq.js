@@ -1,3 +1,9 @@
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
 /* ==========================================================================
    aihq.js — غرفة المحرك (v3)
    صفحة جوه تطبيق الستاف على المسار #/aihq
@@ -453,9 +459,9 @@
 
   /* ------------------------------- حالات -------------------------------- */
   var ST = {
-    working: { label: 'عنده شغل مفتوح', cls: 'w', why: 'فيه شغل بيحصل منه دلوقتي — بيطلع من مكتبه ويساعد' },
-    waiting: { label: 'مستني', cls: 't', why: 'واقف على حاجة من حد أو من برّه' },
-    idle: { label: 'لا يوجد نبض', cls: 's', why: 'مفيش شغل منه من فترة — قاعد على مكتبه' }
+    working: { label: 'عنده شغل مفتوح', cls: 'w', why: 'هناك عمل يحدث منه الآن — يخرج من مكتبه ويساعد' },
+    waiting: { label: 'مستني', cls: 't', why: 'متوقف على شيء من أحد أو من الخارج' },
+    idle: { label: 'لا يوجد نبض', cls: 's', why: 'لا عمل منه منذ فترة — جالس على مكتبه' }
   };
   function stOf(k) { return ST[k] || ST.idle; }
   function stPill(k, lbl) {
@@ -467,7 +473,7 @@
   }
 
   /* ------------------------------- تواريخ ------------------------------- */
-  function n2(x) { try { return Number(x).toLocaleString('ar-EG', { useGrouping: false }); } catch (e) { return String(x); } }
+  function n2(x) { try { return Number(x).toLocaleString(dzLoc(), { useGrouping: false }); } catch (e) { return String(x); } }
   function plural(n, one, two, few, many) {
     if (n === 1) return one;
     if (n === 2) return two;
@@ -479,7 +485,7 @@
     var t = new Date(iso).getTime();
     if (isNaN(t)) return '';
     var m = Math.round((Date.now() - t) / 60000);
-    if (m < 1) return 'دلوقتي';
+    if (m < 1) return 'الآن';
     if (m < 60) return 'قبل ' + n2(m) + ' ' + plural(m, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة');
     var h = Math.round(m / 60);
     if (h < 24) return 'قبل ' + n2(h) + ' ' + plural(h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة');
@@ -493,7 +499,7 @@
     var t = new Date(iso);
     if (isNaN(t.getTime())) return '';
     try {
-      return t.toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+      return t.toLocaleString(dzLoc(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
     } catch (e) { return t.toISOString().slice(0, 16).replace('T', ' '); }
   }
 
@@ -762,7 +768,7 @@
   }
   function srcNote(cfg) {
     return el('div', 'hq-src', [
-      'الحالة هنا مستنتجة (derived) من قائمة مهام كل وكيل وآخر نبضة، مش حالة مبلّغة من الوكيل نفسه. ',
+      'الحالة هنا مستنتجة (derived) من قائمة مهام كل وكيل وآخر نبضة، وليست حالة يبلّغ بها الوكيل نفسه. ',
       cfg && cfg.updated_at ? ['آخر نبضة: ' + absTime(cfg.updated_at) + '. '] : '',
       'الشاشة بتحدّث نفسها كل 30 ثانية.'
     ]);
@@ -786,14 +792,14 @@
         stPill(a.status)
       ]),
       a.role ? sec('الدور', el('p', '', a.role)) : null,
-      a.duty ? sec('بيشتغل على إيه', el('p', '', a.duty)) : null,
+      a.duty ? sec('يعمل على ماذا', el('p', '', a.duty)) : null,
       a.duties && a.duties.length ? sec('بنود المسؤولية', el('ul', 'hq-ul', a.duties.map(function (d) { return el('li', '', d); }))) : null,
       sec('آخر شغل', [
-        el('p', '', a.last || 'مفيش شغل مسجّل للوكيل ده لحد دلوقتي.'),
+        el('p', '', a.last || 'لا عمل مسجل لهذا الوكيل حتى الآن.'),
         a.last_at ? el('p', 'hq-ago', ago(a.last_at) + ' · ' + absTime(a.last_at)) : null
       ]),
-      sec('المهمة الحالية', [el('p', '', a.current_task || 'مفيش مهمة مسجّلة دلوقتي.'), a.last_heartbeat ? el('p', 'hq-ago', 'آخر نبضة: ' + ago(a.last_heartbeat) + ' · ' + absTime(a.last_heartbeat)) : null]),
-      sec('مهامه', (a.todos && a.todos.length) ? el('ul', 'hq-ul', a.todos.map(function (t) { return el('li', '', [el('b', '', t.title || ''), t.status ? el('span', 'hq-ago', ' — ' + t.status) : null]); })) : el('p', 'hq-ago', 'مفيش مهام مسجّلة للوكيل ده.')),
+      sec('المهمة الحالية', [el('p', '', a.current_task || 'لا مهمة مسجلة الآن.'), a.last_heartbeat ? el('p', 'hq-ago', 'آخر نبضة: ' + ago(a.last_heartbeat) + ' · ' + absTime(a.last_heartbeat)) : null]),
+      sec('مهامه', (a.todos && a.todos.length) ? el('ul', 'hq-ul', a.todos.map(function (t) { return el('li', '', [el('b', '', t.title || ''), t.status ? el('span', 'hq-ago', ' — ' + t.status) : null]); })) : el('p', 'hq-ago', 'لا مهام مسجلة لهذا الوكيل.')),
       sec('الحالة', [stPill(a.status), el('p', 'hq-ago', st.why)]),
       srcNote(cfg)
     ]);
@@ -807,7 +813,7 @@
     if (!main) return;
     if (!canSee()) {
       main.replaceChildren(el('div', 'card', [
-        el('h3', '', 'الصفحة دي للإدارة'),
+        el('h3', '', 'هذه الصفحة للإدارة'),
         el('p', 'muted', 'غرفة المحرك متاحة لمدير النظام والإدارة العليا. لو محتاجها كلّم مدير النظام.')
       ]));
       return;
@@ -819,7 +825,7 @@
     var tlist = el('div', 'hq-tlist');
     var tdet = el('div', 'hq-tdet');
     var fchips = el('div', 'hq-fchips');
-    var railFoot = el('div', 'hq-rail-f', 'الحالة بتتحسب من مهام كل وكيل وآخر نشاط ليه، مش مبلّغة من الوكيل. الشاشة بتحدّث كل ٣٠ ثانية.');
+    var railFoot = el('div', 'hq-rail-f', 'الحالة تُحسب من مهام كل وكيل وآخر نشاط له، وليست مبلّغة من الوكيل. والشاشة تتحدث كل ٣٠ ثانية.');
     var rail = el('aside', 'hq-rail', [
       el('div', 'hq-rail-h', [svgIcon('pulse', 14), el('b', '', 'المهام الحالية'), railN]),
       fchips,
@@ -830,7 +836,7 @@
     helpPop.style.display = 'none';
     var helpBtn = el('button', 'hq-help-b', '؟');
     helpBtn.type = 'button';
-    helpBtn.setAttribute('aria-label', 'إيه معنى الحالات؟');
+    helpBtn.setAttribute('aria-label', 'ما معنى الحالات؟');
     helpBtn.addEventListener('click', function (e) {
       e.stopPropagation();
       if (helpPop.style.display !== 'none') { helpPop.style.display = 'none'; return; }
@@ -863,8 +869,8 @@
       el('div', 'hq-head', [
         el('div', 'hq-ht', [
           el('h2', 'hq-title', [svgIcon('building', 22), TITLE + ' — وكلاء ديزل', helpBtn]),
-          el('p', 'hq-sub', 'مبنى واحد وصالة فيها مكاتب الوكلاء. اللي شغال بيطلع من مكتبه ويروح يساعد، واللي مستني بيتحرك بالراحة، واللي واقف قاعد ثابت.'),
-          el('p', 'hq-note', 'المكاتب دي تعريفية. الحالة بتتغير لما وكيل يبعت نبضة.'),
+          el('p', 'hq-sub', 'مبنى واحد وصالة فيها مكاتب الوكلاء. فالعامل يخرج من مكتبه ويذهب ليساعد، والمنتظر يتحرك بهدوء، والمتوقف يجلس ثابتًا.'),
+          el('p', 'hq-note', 'هذه المكاتب تعريفية. وتتغير الحالة عندما يرسل وكيل نبضة.'),
           helpPop
         ]),
         kpis
@@ -872,7 +878,7 @@
       body
     ]);
     main.replaceChildren(wrap);
-    // صفحة المقر: مفيش بانرات (إعلان / تثبيت التطبيق / توثيق / نسخ احتياطي) — مكانها مركز التنبيهات
+    // صفحة المقر: لا بانرات (إعلان / تثبيت التطبيق / توثيق / نسخ احتياطي) — مكانها مركز التنبيهات
     try { document.querySelectorAll('.dz-ann,.dz-2fa-banner,.dz-al-bk,.app-ban').forEach(function (x) { x.remove(); }); } catch (e0) { }
     tdet.append(el('div', 'hq-empty', [el('p', 'muted', 'بيحمّل الغرفة…')]));
     if (pageAIHQ._onRz) window.removeEventListener('resize', pageAIHQ._onRz);
@@ -890,7 +896,7 @@
       t.forEach(function (x) { if (isDone(x)) done++; });
       return { total: t.length, done: done };
     }
-    function hasTask(a) { return !!(a && a.current_task && a.current_task !== 'مفيش heartbeat'); }
+    function hasTask(a) { return !!(a && a.current_task && a.current_task !== 'لا heartbeat'); }
     function taskAgents() {
       var rank = { working: 0, waiting: 1, idle: 2 };
       return ((cfg && cfg.agents) || []).filter(hasTask).slice().sort(function (x, y) {
@@ -941,7 +947,7 @@
         el('div', 'hq-lbl', 'المهام الفرعية'),
         ts.total ? el('ul', 'hq-ul', (a.todos || []).map(function (t) {
           return el('li', '', [el('b', '', t.title || ''), el('span', 'hq-ago', ' — ' + (isDone(t) ? 'خلصت' : 'مفتوحة'))]);
-        })) : el('p', 'hq-ago', 'مفيش مهام فرعية للوكيل ده.'),
+        })) : el('p', 'hq-ago', 'لا مهام فرعية لهذا الوكيل.'),
         a.last_heartbeat ? el('p', 'hq-ago', 'آخر نبضة: ' + ago(a.last_heartbeat) + ' · ' + absTime(a.last_heartbeat)) : null,
         a.duty ? el('p', 'hq-ago', a.duty) : null
       ];
@@ -958,7 +964,7 @@
       b.append(
         el('div', 'hq-tcard-t', [el('i', 'hq-sdot ' + st.cls), el('span', '', a.current_task || 'مهمة من غير عنوان')]),
         el('div', 'hq-tcard-who', [a.code ? el('span', 'hq-code', a.code) : null, el('span', '', a.name || '')]),
-        el('div', 'hq-tcard-b', ts.total ? [bar, el('span', '', n2(ts.done) + ' من ' + n2(ts.total))] : el('span', '', 'مفيش مهام فرعية')),
+        el('div', 'hq-tcard-b', ts.total ? [bar, el('span', '', n2(ts.done) + ' من ' + n2(ts.total))] : el('span', '', 'لا مهام فرعية')),
         el('div', 'hq-tmore', taskMore(a, ts))
       );
       b.addEventListener('click', function () { pick(a); });
@@ -970,11 +976,11 @@
       return el('div', '', [
         el('div', 'hq-tdet-h', 'تفاصيل المهمة'),
         el('div', 'hq-tcard-top', [el('span', 'hq-code', a.code || ''), el('span', '', a.name), stPill(stKey(a))]),
-        el('h3', 'hq-tdet-t', a.current_task || 'مفيش مهمة مسجّلة'),
-        el('p', 'hq-ago', a.last_heartbeat ? 'آخر نبضة: ' + ago(a.last_heartbeat) + ' · ' + absTime(a.last_heartbeat) : 'مفيش نبضة مسجّلة'),
+        el('h3', 'hq-tdet-t', a.current_task || 'لا مهمة مسجلة'),
+        el('p', 'hq-ago', a.last_heartbeat ? 'آخر نبضة: ' + ago(a.last_heartbeat) + ' · ' + absTime(a.last_heartbeat) : 'لا نبضة مسجلة'),
         sec('المهام الفرعية', ts.total ? el('ul', 'hq-ul', (a.todos || []).map(function (t) {
           return el('li', '', [el('b', '', t.title || ''), el('span', 'hq-ago', ' — ' + (isDone(t) ? 'خلصت' : 'مفتوحة'))]);
-        })) : el('p', 'hq-ago', 'مفيش مهام فرعية للوكيل ده.')),
+        })) : el('p', 'hq-ago', 'لا مهام فرعية لهذا الوكيل.')),
         a.duty ? el('p', 'hq-ago', a.duty) : null,
         el('p', 'hq-ago', st.why)
       ]);
@@ -996,7 +1002,7 @@
       });
       tlist.replaceChildren();
       if (!list.length) {
-        tlist.append(el('div', 'hq-tcard', [el('div', 'hq-tcard-t', 'مفيش وكلاء شغالين دلوقتي'), el('div', 'hq-tcard-b', el('span', '', 'أول ما وكيل يبدأ شغل هيظهر هنا.'))]));
+        tlist.append(el('div', 'hq-tcard', [el('div', 'hq-tcard-t', 'لا وكلاء يعملون الآن'), el('div', 'hq-tcard-b', el('span', '', 'أول ما وكيل يبدأ شغل هيظهر هنا.'))]));
       } else {
         list.forEach(function (x) { tlist.append(taskCard(x)); });
       }
@@ -1015,7 +1021,7 @@
     function offline() {
       kpis.replaceChildren();
       if (scene) { try { scene.stop(); } catch (e2) { } scene = null; pageAIHQ._scene = null; }
-      var ob = el('div', 'hq-err', [el('div', '', 'غير متصل — مش قادر أوصل لبيانات الوكلاء دلوقتي. مش بعرض أرقام قديمة.'), el('button', { class: 'btn sm', type: 'button' }, 'حاول تاني')]);
+      var ob = el('div', 'hq-err', [el('div', '', 'غير متصل — لا أستطيع الوصول إلى بيانات الوكلاء الآن. ولا أعرض أرقامًا قديمة.'), el('button', { class: 'btn sm', type: 'button' }, 'حاول تاني')]);
       ob.querySelector('button').addEventListener('click', function () { pageAIHQ(main); });
       sceneHost.replaceChildren(ob);
       tlist.replaceChildren();
@@ -1099,7 +1105,7 @@
     raf = requestAnimationFrame(function () {
       raf = 0;
       try { ensureNav(); } catch (e) { }
-      // صفحة المقر: مفيش بانرات (إعلان / تثبيت / توثيق / نسخ احتياطي)
+      // صفحة المقر: لا بانرات (إعلان / تثبيت / توثيق / نسخ احتياطي)
       try {
         if ((location.hash || '').indexOf('#/aihq') === 0) {
           document.querySelectorAll('.dz-ann,.dz-2fa-banner,.dz-al-bk,.app-ban').forEach(function (x) { x.remove(); });

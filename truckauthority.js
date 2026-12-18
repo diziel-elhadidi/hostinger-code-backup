@@ -1,10 +1,10 @@
 'use strict';
 // السند القانوني للعربية — منفصل تمامًا عن الإدارة في السوفت.
 // قرار محمد 2026-12-15: «ورق الحكومة غير الإدارة في السوفت».
-//   managed_by      = صلاحية عرض وإدارة جوه ديزل. علاقة داخلية، مش سلطة تعاقد.
-//   legal_authority = رخصة باسمه أو توكيل شهر عقاري. هو اللي بيخلي حد يعقد.
+//   managed_by      = صلاحية عرض وإدارة داخل ديزل. علاقة داخلية، لا سلطة تعاقد.
+//   legal_authority = رخصة باسمه أو توكيل شهر عقاري. هو الذي يمكّن أحدًا من التعاقد.
 // معيار الاعتماد: اسم الرخصة = اسم صاحب الحساب (بمطابقة عربي متسامحة)، أو توكيل شهر عقاري بالإدارة.
-// توكيل البيع بيتسجل ويتعلّم ويترفع للأدمن، وميتحسبش سند. التوكيل العرفي مش سند.
+// توكيل البيع يُسجل ويُعلَّم ويُرفع للأدمن، ولا يُحسب سندًا. التوكيل العرفي ليس سندًا.
 const D = require('./db');
 const AL = require('./actionlog');
 
@@ -114,7 +114,7 @@ function upsert(truck, patch) {
   return rowOf(truck);
 }
 
-// الإدارة في السوفت — مش سلطة تعاقد
+// الإدارة في السوفت — ليست سلطة تعاقد
 function setManaged(truck, userId, actor) {
   const t = D.getRow('trucks', String(truck || '')); if (!t) return null;
   const r = upsert(t.code, { managed_by_user: userId == null ? null : Number(userId), managed_since: now() });
@@ -122,7 +122,7 @@ function setManaged(truck, userId, actor) {
   return r;
 }
 
-// تسجيل توكيل — إدارة أو بيع. البيع بيتسجل ويتعلّم وميتحسبش سند.
+// تسجيل توكيل — إدارة أو بيع. البيع يُسجل ويُعلَّم ولا يُحسب سندًا.
 function addPoa(truck, body, actor) {
   const t = D.getRow('trucks', String(truck || '')); if (!t) return null;
   const scope = String(body.scope || '') === SCOPE.sale ? SCOPE.sale : (String(body.scope || '') === SCOPE.management ? SCOPE.management : null);
@@ -167,7 +167,7 @@ function evaluate(truck, opts, actor) {
     patch.state = STATE.pending;
     patch.verified_by = null;
     patch.verified_at = null;
-    patch.note = 'الاسم قريب مش مطابق — محتاج مراجعة يدوية بسبب مكتوب';
+    patch.note = 'الاسم قريب غير مطابق — يحتاج مراجعة يدوية بسبب مكتوب';
   } else if (poa && poa.scope === SCOPE.management && (!poa.agent_code || !currentAgent(t.code) || String(poa.agent_code) === currentAgent(t.code))) {
     patch.basis = BASIS.poa;
     patch.verified = 1;
@@ -215,14 +215,14 @@ function view(truck) {
   };
 }
 
-// الحارس: أي مسار بيعقد على العربية يتحقق من السند القانوني، مش من الإدارة في السوفت
+// الحارس: أي مسار يعقد على المركبة يتحقق من السند القانوني، لا من الإدارة في السوفت
 function guard(truck) {
   const v = view(truck);
   if (v.verified && (v.basis === BASIS.licence || v.basis === BASIS.poa)) return { ok: true, basis: v.basis, state: v.state };
-  return { ok: false, basis: v.basis, state: v.state, reason: v.note || 'مفيش سند قانوني معتمد للعربية دي' };
+  return { ok: false, basis: v.basis, state: v.state, reason: v.note || 'لا سند قانوني معتمد لهذه المركبة' };
 }
 
-// الحارس على المسارات اللي بتعمل التزام تعاقدي أو مالي.
+// الحارس على المسارات التي تُنشئ التزامًا تعاقديًا أو ماليًا.
 // المالك على عربيته دايمًا عنده سند. الموظفون بيعملوا الشغل الداخلي. الحارس بيقف للوكيل بس.
 function gateFor(u, truck) {
   const tr = String(truck || '').trim();
@@ -239,7 +239,7 @@ function gateFor(u, truck) {
   if (!ag || String(u.party || '') !== String(ag)) return { ok: true, skipped: 'not_agent' };
   const g = guard(tr);
   if (g.ok) return { ok: true, why: 'authority_' + g.basis };
-  return { ok: false, reason: 'مفيش سند قانوني معتمد للعربية دي — تقدر تشوفها بس مش تعقد عليها. (' + (g.reason || '') + ')' };
+  return { ok: false, reason: 'لا سند قانوني معتمد لهذه المركبة — يمكنك رؤيتها فقط ولا تعقد عليها. (' + (g.reason || '') + ')' };
 }
 
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {

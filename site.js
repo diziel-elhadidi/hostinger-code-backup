@@ -1,6 +1,6 @@
 'use strict';
 // الموقع العام: أرقام حقيقية من النظام + عدّاد بسيط لاستخدام الموقع (من غير كوكيز ولا خدمات برة).
-//   GET  /api/public/stats   (عام)  → عدد الرحلات اللي اتسلّمت والشاحنات والسائقين المعتمدين + أكتر الخطوط شغل (مجمّعة، من غير أي بيانات عملاء)
+//   GET  /api/public/stats   (عام)  → عدد الرحلات التي سُلّمت والشاحنات والسائقين المعتمدين + أكثر الخطوط عملًا (مجمّعة، من غير أي بيانات عملاء)
 //   POST /api/site-event     (عام)  → { e } يزوّد عدّاد اليوم للحدث ده (قائمة أحداث ثابتة، وحد أقصى لكل جهاز في الدقيقة)
 //   GET  /api/site-stats     (الإدارة والتنفيذي) → إجمالي كل حدث في آخر 30 يوم + كل يوم
 const D = require('./db');
@@ -15,7 +15,7 @@ function stats() {
   let routes = [];
   try { routes = D.db.prepare(`SELECT from_place a, to_place b, COUNT(*) c FROM operations WHERE status IN (${qs}) AND from_place IS NOT NULL AND to_place IS NOT NULL AND from_place<>'' AND to_place<>'' AND is_test=0 GROUP BY from_place, to_place HAVING c>=? ORDER BY c DESC LIMIT 30`).all(...DONE, ROUTE_MIN).map(r => ({ a: r.a, b: r.b, c: r.c })); } catch {}
   const _all = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs})`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE approval='معتمد'"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE approval='معتمد'") };   // 2026-12-14 (أمر المالك): الأرقام المعروضة تستثني بيانات الاختبار — دي أرقام الحقيقة
-  cache = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs}) AND is_test=0`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE is_test=0"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE is_test=0"), routes, with_demo: _all };   // 2026-12-14 (قرار المالك): الاعتماد مش مستخدم في القاعدة، فالعدّاد يعدّ is_test=0 بس
+  cache = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs}) AND is_test=0`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE is_test=0"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE is_test=0"), routes, with_demo: _all };   // 2026-12-14 (قرار المالك): الاعتماد غير مستخدم في القاعدة، فالعدّاد يعدّ is_test=0 فقط
   // 2026-12-13 (main 18:01Z): expose the truth next to the displayed numbers WITHOUT changing them.
   // The board shows counts that are mostly is_test=1 demo rows. Any UI that renders `trucks`/`drivers`/`delivered`
   // can read `demo` (true while the shown numbers include demo rows) and `real` (is_test=0 only) and label itself.
@@ -28,10 +28,10 @@ function stats() {
   };
   cache.real = real;
   cache.demo = (real.delivered !== cache.delivered) || (real.trucks !== cache.trucks) || (real.drivers !== cache.drivers);
-  cache.demo_note = cache.demo ? 'بيانات تجربة — مش عمليات حقيقية' : '';
+  cache.demo_note = cache.demo ? 'بيانات تجربة — ليست عمليات حقيقية' : '';
   cacheAt = Date.now(); return cache;
 }
-const day = () => new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);   // يوم القاهرة
+const day = () => require('./dzday').today();   // يوم القاهرة (Africa/Cairo — مع التوقيت الصيفي)
 function bump(e) { if (EVENTS[e]) try { D.db.prepare('INSERT INTO site_events(day,ev,n) VALUES(?,?,1) ON CONFLICT(day,ev) DO UPDATE SET n=n+1').run(day(), e); } catch {} }
 const hits = new Map();   // ip → [وقت الدقيقة، العدد]
 function limited(ip) { const now = Math.floor(Date.now() / 60000); const h = hits.get(ip); if (!h || h[0] !== now) { hits.set(ip, [now, 1]); if (hits.size > 5000) hits.clear(); return false; } h[1]++; return h[1] > 30; }
@@ -89,7 +89,7 @@ async function publicTrack(code, opts) {
     active,
     started,
     stages,
-    driver: o.driver ? { plate: o.plate || '' } : null,   // 2026-12-08: الصفحة العامة لوحة بس — مفيش اسم سائق ولا تليفون
+    driver: o.driver ? { plate: o.plate || '' } : null,   // 2026-12-08: الصفحة العامة لوحة فقط — لا اسم سائق ولا تليفون
     lock: qrLock,
     live: qrLock ? null : lv,
     path: qrLock ? [] : pathPts.slice(-60),
@@ -114,16 +114,16 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
     const TR = require('./track');
     if (TR.tooMany('watch|' + String(p[2]).slice(0, 10), 240)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
     const data = await publicWatch(p[2]);
-    if (!data) return send(res, 404, { error: 'الرابط ده انتهى أو الشحنة خلصت.' }), true;
+    if (!data) return send(res, 404, { error: 'هذا الرابط انتهى أو الشحنة اكتملت.' }), true;
     return send(res, 200, data), true;
   }
   if (p[0] === 'public' && p[1] === 'track' && p[2] && method === 'GET') {
     if (limited(ip)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
     const x = String(p[2]);
-    // 2026-12-09: توكن مشاركة → البيانات الكاملة (زي /w/)؛ توكن مش معروف → 404؛ وإلا كود نقلة → المراحل بس من غير موقع
+    // 2026-12-09: توكن مشاركة → البيانات الكاملة (مثل /w/)؛ توكن غير معروف → 404؛ وإلا كود نقلة → المراحل فقط من غير موقع
     const TRt = require('./track'); const tk = TRt.watchOf(x);
-    if (tk) { const full = await publicWatch(x); return full ? (send(res, 200, full), true) : (send(res, 404, { error: 'الرابط ده انتهى أو الشحنة خلصت.' }), true); }
-    if (!/^[A-Z]{2,4}-\d{4}-\d{1,6}$/i.test(x) && x.length >= 20) return send(res, 404, { error: 'الرابط ده انتهى أو الشحنة خلصت.' }), true;
+    if (tk) { const full = await publicWatch(x); return full ? (send(res, 200, full), true) : (send(res, 404, { error: 'هذا الرابط انتهى أو الشحنة اكتملت.' }), true); }
+    if (!/^[A-Z]{2,4}-\d{4}-\d{1,6}$/i.test(x) && x.length >= 20) return send(res, 404, { error: 'هذا الرابط انتهى أو الشحنة اكتملت.' }), true;
     const data = await publicTrack(x, { safe: true });
     if (!data) return send(res, 404, { error: 'رقم غير صحيح' }), true;
     return send(res, 200, data), true;
@@ -138,7 +138,7 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
 async function route({ res, p, method, u, send, forbid }) {
   if (p[0] !== 'site-stats' || method !== 'GET') return false;
   if (!['admin', 'executive'].includes(u.role) && !require('./perms').can(u, 'sitestats', 'view')) throw forbid();
-  const from = new Date(Date.now() + 2 * 3600e3 - 29 * 86400e3).toISOString().slice(0, 10);
+  const from = require('./dzday').addDays(require('./dzday').today(), -29);
   const rows = D.db.prepare('SELECT day, ev, n FROM site_events WHERE day>=? ORDER BY day').all(from);
   const totals = Object.fromEntries(Object.keys(EVENTS).map(k => [k, 0])); const days = {};
   for (const r of rows) { totals[r.ev] = (totals[r.ev] || 0) + r.n; (days[r.day] = days[r.day] || {})[r.ev] = r.n; }
@@ -151,7 +151,7 @@ async function publicWatch(token) {   // 2026-12-08: صفحة تتبع للقر�
   const K = require('./compute'); const c = K.computeAll();
   const o = c.maps.ops.get(L.operation);
   if (!o) return null;
-  if (!TR.ACTIVE.includes(String(o.status || ''))) return null;   // بيتقفل لما الشحنة تخلص
+  if (!TR.ACTIVE.includes(String(o.status || ''))) return null;   //   يُقفل عندما تنتهي الشحنة
   return await publicTrack(o.code);
 }
 

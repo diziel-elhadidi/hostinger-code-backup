@@ -28,7 +28,7 @@
     for (var i = before.length - 1; i >= 0; i--) d.appendChild(before[i]);
   }
 
-  // D4: أدوات الفلاتر في درج واحد، وقايمة الطلبات تبقى أول حاجة
+  // D4: أدوات الفلاتر في درج واحد، وقائمة الطلبات تبقى أول شيء
   function foldOps() {
     if (!MOB()) return;
     var main = document.querySelector('main');

@@ -1,6 +1,6 @@
 'use strict';
 // رحلات خارجية (3ب): المالك أو الوكيل يشغّل رحلة خارج ديزل بعد إقرار، وبكود تتبع، وبموافقة الإدارة.
-// الحسابات بينه وبين جهته. ديزل بتشوف الرحلة وسعرها لمراقبة السوق بس، وهي **جدول مستقل**: مش في دفتر ديزل ولا العمولة ولا التقييم ولا تقارير الأرباح.
+// الحسابات بينه وبين جهته. ديزل ترى الرحلة وسعرها لمراقبة السوق فقط، وهي **جدول مستقل**: لا في دفتر ديزل ولا العمولة ولا التقييم ولا تقارير الأرباح.
 // قاعدة 27 نوفمبر: ما فيش رحلة لعربية برا الامتثال، وما فيش رحلة تبدأ من غير موافقة الأدمن أو مسؤول التشغيل.
 const crypto = require('node:crypto');
 const D = require('./db'); const M = require('./meta'); const K = require('./compute'); const S = require('./states');
@@ -27,11 +27,11 @@ function truckAllowed(kind, byCode, t) {
 function create({ kind, byCode, body, bad, nf }) {
   const c = cfg(); if (!c.enabled) throw bad('الرحلات الخارجية مقفولة حالياً.');
   if (body.ack !== true) throw bad('لازم توافق على الإقرار الأول.');
-  const comp = K.computeAll(); const t = comp.maps.trk.get(String(body.truck || '').trim()); if (!truckAllowed(kind, byCode, t)) throw nf('العربية دي مش تابعة لك');
-  if (t.approval && t.approval !== 'معتمد') throw bad('العربية لسه مش معتمدة من الإدارة.');
+  const comp = K.computeAll(); const t = comp.maps.trk.get(String(body.truck || '').trim()); if (!truckAllowed(kind, byCode, t)) throw nf('هذه المركبة ليست تابعة لك');
+  if (t.approval && t.approval !== 'معتمد') throw bad('المركبة لم تعتمدها الإدارة بعد.');
   if (t.license_status === 'منتهي' || t.license_status === 'غير مسجل') throw bad('ما ينفعش رحلة لعربية تراخيصها منتهية أو غير مسجلة. جدّدها الأول.');
   const from = clip(body.from_place, 80), to = clip(body.to_place, 80); if (from.length < 2 || to.length < 2) throw bad('اكتب نقطة التحميل ووجهة التسليم.');
-  // 2026-12-17: القايمة كانت ناقصة في meta.js ⇒ TypeError ⇒ 500 لكل POST؛ وبعد ما تتوجد، النطاق الغلط كان بيرجع «داخلي» في سكوت. بقى رفض برسالة فيها المسموح.
+  // 2026-12-17: القائمة كانت ناقصة في meta.js ⇒ TypeError ⇒ 500 لكل POST؛ وبعد أن توجدت، النطاق الخطأ كان يرجع «داخلي» في سكوت. صار رفضًا برسالة فيها المسموح.
   const scopes = M.tripScopes((D.getSettings() || {}).lists || {});
   const rawScope = String(body.trip_scope == null ? '' : body.trip_scope).trim();
   const scope = rawScope || (scopes.indexOf('داخلي') >= 0 ? 'داخلي' : (scopes[0] || 'داخلي'));
@@ -68,7 +68,7 @@ function decide({ u, id, action, reason, bad, nf }) {
   return { ok: true };
 }
 const listFor = (kind, byCode) => D.db.prepare('SELECT * FROM external_trips WHERE kind=? AND by_party=? ORDER BY id DESC LIMIT 200').all(kind, byCode).map(r => view(r, false));
-// مراقبة السوق: متوسط السعر والسعر للطن لكل خط ونوع رحلة (من الرحلات الخارجية المعتمدة والمنتهية اللي ليها سعر)
+// مراقبة السوق: متوسط السعر والسعر للطن لكل خط ونوع رحلة (من الرحلات الخارجية المعتمدة والمنتهية التي لها سعر)
 function market() {
   const rows = D.db.prepare("SELECT from_place, to_place, trip_scope, tons, price FROM external_trips WHERE status IN ('approved','done') AND price IS NOT NULL").all(); const g = new Map();
   for (const r of rows) { const k = r.from_place + '|' + r.to_place + '|' + r.trip_scope; const x = g.get(k) || { from_place: r.from_place, to_place: r.to_place, trip_scope: r.trip_scope, n: 0, sum: 0, tn: 0, ts: 0 }; x.n++; x.sum += r.price; if (r.tons > 0) { x.tn++; x.ts += r.price / r.tons; } g.set(k, x); }

@@ -1,7 +1,7 @@
 'use strict';
 // صفحة طلب عرض السعر من إيميلات الحملة (/quote): زرار (اطلب عرض سعر) في الإيميل بيفتحها بكود العميل المحتمل.
-// الطلب بيتسجّل تحديث على نفس العميل المحتمل (أو العميل لو اتحوّل)، ولو مفيش كود بيتعمل عميل محتمل جديد بوسم الحملة.
-// الصفحة مش بتعرض أي بيانات من النظام: اسم الشركة في الفورم جاي من اللينك نفسه، فمحدش يقدر يعرف بيانات عميل من كوده.
+// الطلب يُسجل تحديثًا على العميل المحتمل نفسه (أو العميل إن كان قد تحول)، وإن لم يوجد كود يُنشأ عميل محتمل جديد بوسم الحملة.
+// الصفحة لا تعرض أي بيانات من النظام: اسم الشركة في الفورم يأتي من الرابط نفسه، فلا يمكن لأحد معرفة بيانات عميل من كوده.
 //   POST /api/quote-request  { c, n, name, phone, from, to, cargo, trucks, date, note, src, website(فخ للروبوتات) }
 const D = require('./db');
 const M = require('./meta');
@@ -14,13 +14,13 @@ const SRC = 'حملة إيميل', TAG = 'حملة المصانع';
 async function route({ req, res, p, method, send, readBody, bad, forbid, ip }) {
   if (p[0] !== 'quote-request' || method !== 'POST') return false;
   if (req.headers['x-requested-with'] !== 'app') throw forbid('طلب غير صالح');
-  const b = await readBody(req, 20000); if (b.website) return send(res, 200, { ok: true }), true;   // خانة مخفية: لو اتملت يبقى روبوت
+  const b = await readBody(req, 20000); if (b.website) return send(res, 200, { ok: true }), true;   // خانة مخفية: إن امتلأت فهو روبوت
   if (limited(ip)) throw bad('طلبات كتير من نفس الجهاز، جرّب بعد شوية أو كلّمنا على الواتساب 01000192313');
   const name = clean(b.name).slice(0, 100), phone = clean(b.phone).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d+]/g, '').slice(0, 20);
   if (name.length < 2) throw bad('اكتب اسم الشركة أو اسمك');
   if (phone.replace(/\D/g, '').length < 8) throw bad('اكتب رقم موبايل صحيح');
   const f = (k, n) => clean(b[k]).slice(0, n);
-  const extra = [['من', f('from', 80)], ['إلى', f('to', 80)], ['البضاعة', f('cargo', 120)], ['عدد العربيات', f('trucks', 10)], ['الميعاد', f('date', 40)], ['ملاحظات', f('note', 600)]].filter(([, v]) => v);
+  const extra = [['من', f('from', 80)], ['إلى', f('to', 80)], ['البضاعة', f('cargo', 120)], ['عدد العربيات', f('trucks', 10)], ['التأمين', f('ins', 20)], ['الميعاد', f('date', 40)], ['ملاحظات', f('note', 600)]].filter(([, v]) => v);
   const body = ['📩 طلب عرض سعر من إيميل الحملة', `الاسم: ${name}`, `الموبايل: ${phone}`].concat(extra.map(([k, v]) => `${k}: ${v}`)).join('\n');
   const code0 = /^LD-\d{1,6}$/.test(String(b.c || '')) ? b.c : null; const ld = code0 ? D.getRow('leads', code0) : null;
   let ref, url;

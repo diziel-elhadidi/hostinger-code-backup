@@ -57,7 +57,7 @@
         h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },
           h('h2', { style: 'margin:0;font-size:20px' }, 'سجل التواصل والأفعال'),
           h('span', { class: 'nlg-next' }, st.next),
-          h('span', { class: 'nlg-code', style: 'opacity:.8' }, 'الرقم اللي هياخده القيد الجاي')
+          h('span', { class: 'nlg-code', style: 'opacity:.8' }, 'الرقم الذي سيأخذه القيد التالي')
         ),
         h('p', { style: 'margin:8px 0;opacity:.75' }, 'كل رسالة أو إجراء بيتسجل برقم ثابت ACT-xxx ويرجع في نفس النداء، ويظهر في الجدول تحت وفي الداشبورد.'),
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px' }, kind, ref,

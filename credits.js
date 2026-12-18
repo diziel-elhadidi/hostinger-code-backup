@@ -1,5 +1,5 @@
 'use strict';
-// 2026-12-07: رصيد دائن للعميل (دفع زيادة عن المتبقي). بيتسجّل ويتعرض بس، ومش بيتخصم تلقائي من بوليصات جديدة (قرار محمد لسه).
+// 2026-12-07: رصيد دائن للعميل (دفع زيادة عن المتبقي). يُسجل ويُعرض فقط، ولا يُخصم تلقائيًا من بوليصات جديدة (قرار محمد لم يصدر بعد).
 module.exports = function (D) {
   function ensure() {
     D.db.exec("CREATE TABLE IF NOT EXISTS client_credits (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, amount REAL NOT NULL, cur TEXT NOT NULL DEFAULT 'EGP', bol_id INTEGER, bol_no TEXT, ref TEXT, source TEXT, created_at TEXT NOT NULL)");

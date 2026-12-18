@@ -1,0 +1,186 @@
+diff --git a/closed-items-gate.sh b/closed-items-gate.sh
+index 12b2401..333c1a1 100755
+--- a/closed-items-gate.sh
++++ b/closed-items-gate.sh
+@@ -97,9 +97,15 @@ check "بند 40: توثيق دليل إظهار سبب فشل الحفظ في p
+ check "بند 44: توثيق دليل رسالة صلاحية الموقع في public/app.js" 1 "$(grep -c "بند 44 (دليل ملف:سطر" public/app.js)"
+ check "بند 45: خيار «بدون مهلة» الوهمي اتشال من public/app.js" 0 "$(grep -c "\['', 'بدون مهلة'\]" public/app.js)"
+ check "بنود 30/40/44/45: تتبع منطقي (patches/trace-30-40-44-45.js) عدّى" 1 "$(node patches/trace-30-40-44-45.js > /dev/null 2>&1 && echo 1 || echo 0)"
++check "بند 529: account بقى acctItem مستقل في portalNav (مش items.push)" 0 "$(grep -c "items\.push(\['account'" public/app.js)"
++check "بند 529: portalShell بيفكّ {items, acctItem} من portalNav()" 1 "$(grep -c "const m = S.meta, hm = PORTAL.home, { items, acctItem } = portalNav()" public/app.js)"
++check "بند 529: agNav بيفصل account عن صف الإدارات (AG_SECTIONS.filter)" 1 "$(grep -c "AG_SECTIONS.filter((\[k\]) => k !== 'account')" public/app.js)"
++check "بند 530: روابط الصيانة/الطلبات/الأسطول جوه حساب الوكيل (agSecPanel)" 1 "$(grep -c "\['maint', 'الصيانة'\], \['join', 'الطلبات'\], \['fleet', 'الأسطول'\]" public/app.js)"
++check "بند 530: روابط truckexp/requests/trucks/car جوه كشف حساب المالك (portalAccount)" 3 "$(grep -c "hm.kind !== 'client'" public/app.js)"
++check "بندين 529/530: تتبع منطقي (patches/trace-529-530.js) عدّى" 1 "$(node patches/trace-529-530.js > /dev/null 2>&1 && echo 1 || echo 0)"
+ 
+ echo "== node -c على كل الملفات المعدّلة/الجديدة =="
+-for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js devices.js driver.js drvgate.js licgate.js patches/trace-384-495.js portal.js offers-accept.js patches/trace-168.js patches/trace-408.js patches/trace-419-411.js cargo.js patches/trace-194.js invoices.js eta-invoice-service.js patches/trace-465.js quotes.js patches/trace-30-40-44-45.js; do
++for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js devices.js driver.js drvgate.js licgate.js patches/trace-384-495.js portal.js offers-accept.js patches/trace-168.js patches/trace-408.js patches/trace-419-411.js cargo.js patches/trace-194.js invoices.js eta-invoice-service.js patches/trace-465.js quotes.js patches/trace-30-40-44-45.js patches/trace-529-530.js; do
+   if node -c "$f" >/dev/null 2>&1; then echo "  OK   node -c $f"; else echo "  FAIL node -c $f"; FAIL=1; fi
+ done
+ if bash -n ops-tools/deploy.sh >/dev/null 2>&1; then echo "  OK   bash -n ops-tools/deploy.sh"; else echo "  FAIL bash -n ops-tools/deploy.sh"; FAIL=1; fi
+diff --git a/patches/trace-529-530.js b/patches/trace-529-530.js
+new file mode 100644
+index 0000000..0444fb8
+--- /dev/null
++++ b/patches/trace-529-530.js
+@@ -0,0 +1,51 @@
++// trace-529-530.js — تتبّع منطقي (بدون DOM/db) لبندي ٥٢٩ و٥٣٠ (قرار محمد 2026-12-17):
++//   ٥٢٩: «حسابي»/«كشف الحساب» عنصر مستقل في التنقل، مش جوه مجموعة الأقسام/الإدارات — لبوابة المالك/الوكيل (portalNav/portalShell)
++//        ولغرفة الوكيل (agNav/AG_SECTIONS).
++//   ٥٣٠: جوه «حسابي» (المالك والوكيل) روابط سريعة للإدارات الأربع: الصيانة/الطلبات/الأسطول/المالية — الأربعة موجودين كأقسام بالفعل.
++// public/app.js بيعتمد على DOM حي (h()، document، PORTAL، S.meta) مش متاح في Node سادة، فالتتبع هنا بيقرا السورس
++// نفسه ويتأكد من البنية المطلوبة نصيًا — بنفس أسلوب trace-30-40-44-45.js في نفس الجلسة.
++const fs = require('fs');
++const src = fs.readFileSync(__dirname + '/../public/app.js', 'utf8');
++let n = 0;
++function assert(cond, msg) { n++; if (!cond) { console.error('FAIL #' + n + ': ' + msg); process.exit(1); } }
++
++// ---------- ٥٢٩: portalNav/portalShell (owner/supplier/agent عبر البوابة) ----------
++// الدالة بترجع { items, acctItem } في الفرعين (عميل وغير عميل)، مش items.push(['account', ...]) مخلوطة
++const portalNavSrc = src.slice(src.indexOf('function portalNav()'), src.indexOf('function portalShell('));
++assert(/return\s*\{\s*items,\s*acctItem\s*\}/.test(portalNavSrc), 'portalNav لازم يرجع {items, acctItem} (مرتين: فرع العميل وفرع غير العميل)');
++assert((portalNavSrc.match(/return\s*\{\s*items,\s*acctItem\s*\}/g) || []).length === 2, 'المتوقع مرتين بالظبط (فرع العميل + فرع المالك/المورد/الوكيل)');
++assert(!/items\.push\(\['account'/.test(portalNavSrc), 'مفيش items.push([\'account\'... لازم يتشال خالص — account بقى acctItem لوحده مش جوه items');
++assert(/const acctItem = hm\.perms\.accounts \? \['account', 'كشف الحساب', 'acct'\] : null;/.test(portalNavSrc), 'فرع العميل: acctItem بنفس القيمة القديمة');
++assert(/const acctItem = \(hm && hm\.perms\.accounts\) \? \['account', 'كشف الحساب', 'acct'\] : null;/.test(portalNavSrc), 'فرع المالك/المورد: acctItem بنفس القيمة القديمة');
++
++const portalShellSrc = src.slice(src.indexOf('function portalShell('), src.indexOf('function portalPlacesPane()'));
++assert(/const m = S\.meta, hm = PORTAL\.home, \{ items, acctItem \} = portalNav\(\)/.test(portalShellSrc), 'portalShell لازم يفكّ {items, acctItem} من portalNav()');
++assert(/h\('hr'\), null, acctItem \? link\(acctItem\) : null,/.test(portalShellSrc), 'acctItem لازم يتعرض بعد <hr> — مستقل عن items (قايمة الأقسام) اللي فوق');
++assert(/acctItem \|\| null, \['me', 'حسابي', 'user'\]\]\.filter\(Boolean\)/.test(portalShellSrc), 'تاب بار الموبايل: acctItem جنب «حسابي» برضه، مش داخل items.slice(0,4)');
++
++// ---------- ٥٣٠ (المالك/المورد): روابط سريعة داخل صفحة كشف الحساب (portalAccount) ----------
++const portalAccountSrc = src.slice(src.indexOf('async function portalAccount('), src.indexOf('async function portalAccount(') + 1800);
++assert(/hm\.kind !== 'client'/.test(portalAccountSrc), 'الروابط السريعة بتظهر لغير العميل بس (مالك/مورد/وكيل عبر البوابة)');
++assert(/\['truckexp', 'الصيانة/.test(portalAccountSrc), 'رابط الصيانة (truckexp) موجود');
++assert(/\['requests', 'الطلبات'\]/.test(portalAccountSrc), 'رابط الطلبات (requests) موجود');
++assert(/\['trucks', 'الأسطول'\]/.test(portalAccountSrc), 'رابط الأسطول (trucks) موجود');
++assert(/\['car', 'المالية/.test(portalAccountSrc), 'رابط المالية (car) موجود');
++
++// ---------- ٥٢٩ (غرفة الوكيل): agNav بيفصل account عن صف الإدارات ----------
++const agNavSrc = src.slice(src.indexOf('function agNav()'), src.indexOf('function agSecPanel('));
++assert(/AG_SECTIONS\.find\(\(\[k\]\) => k === 'account'\)/.test(agNavSrc), 'agNav لازم يفصل account');
++assert(/AG_SECTIONS\.filter\(\(\[k\]\) => k !== 'account'\)/.test(agNavSrc), 'صف الإدارات (dept) لازم يستبعد account');
++assert(/acct \? h\('div', \{ class: 'bar', style: 'margin:0 0 8px' \}, btn\(acct\)\) : null/.test(agNavSrc), 'account لازم يترسم في صف لوحده قبل صف الإدارات');
++assert(/'data-agnav': '1'/.test(agNavSrc), 'لازم يفضل data-agnav="1" على العنصر الحاوي كله (عشان agApplySection يستبعده زي الأول)');
++
++// ---------- ٥٣٠ (غرفة الوكيل): روابط سريعة داخل agSecPanel('account') ----------
++const agAcctPanelSrc = src.slice(src.indexOf("if (k === 'account') {", src.indexOf('function agSecPanel(')), src.indexOf("if (k === 'maint') {"));
++assert(/\['maint', 'الصيانة'\]/.test(agAcctPanelSrc), 'رابط الصيانة (maint) جوه حساب الوكيل');
++assert(/\['join', 'الطلبات'\]/.test(agAcctPanelSrc), 'رابط الطلبات (join) جوه حساب الوكيل');
++assert(/\['fleet', 'الأسطول'\]/.test(agAcctPanelSrc), 'رابط الأسطول (fleet) جوه حساب الوكيل');
++assert(/AG_SEC = qk; agApplySection\(\);/.test(agAcctPanelSrc), 'الأزرار بتستخدم نفس آلية AG_SEC/agApplySection الموجودة، من غير أي منطق راوتينج جديد');
++
++// ---------- الحارس: AG_SECTIONS نفسها متغيّرتش (نفس الأقسام السبعة بالظبط) ----------
++assert(/const AG_SECTIONS = \[\['home', 'الرئيسية'\], \['fleet', 'أسطولي'\], \['join', 'طلبات انضمام'\], \['owners', 'ملاك'\], \['drivers', 'سائقين'\], \['account', 'الحساب'\], \['maint', 'صيانة'\]\];/.test(src), 'AG_SECTIONS نفسها (المصدر الوحيد لقايمة الأقسام) زي ما هي بالظبط — التغيير شكل العرض بس');
++
++console.log('trace-529-530: ALL OK (' + n + ' checks)');
+diff --git a/public/app.js b/public/app.js
+index e1e8e01..905f833 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -8296,7 +8296,19 @@ async function portalShipment(code) {
+ async function portalAccount(cur) {
+   let st = await api('portal/statement' + (cur ? '?cur=' + encodeURIComponent(cur) : '')); if (!cur && !st.lines.length) { const fx = (st.currencies || []).find(x => x.cur !== st.currency && (x.invoiced || x.paid)); if (fx) st = await api('portal/statement?cur=' + encodeURIComponent(fx.cur)); }
+   const t = st.totals; const pM = (v) => pMoney(v, st.currency); const card = (l, v, w) => h('div', { class: 'card' + (w ? ' warn' : '') }, h('div', { class: 'n' }, v), h('div', { class: 'l' }, l));
++  // بند ٥٣٠ (قرار محمد 2026-12-17): جوه حساب المالك/الوكيل، روابط سريعة للإدارات الأربع (صيانة/طلبات/أسطول/مالية) —
++  // الأربعة موجودين كأقسام في النظام بالفعل، هنا بس بيتجمعوا تحت «حسابي». مش بتظهر لتطبيق العميل.
++  const hm = PORTAL.home;
++  const quick = (hm && hm.kind !== 'client') ? (() => {
++    const L = [];
++    if (hm.trucks) L.push(['truckexp', 'الصيانة (مصروفات العربية)']);
++    if (hm.requests) L.push(['requests', 'الطلبات']);
++    if (hm.trucks) L.push(['trucks', 'الأسطول']);
++    L.push(['car', 'المالية (حساب العربية)']);
++    return L.length ? h('div', { class: 'bar', style: 'flex-wrap:wrap;gap:8px;margin:0 0 12px' }, L.map(([k, l]) => h('a', { class: 'btn ghost sm', href: '#/' + k }, l))) : null;
++  })() : null;
+   portalShell('account', h('div', { class: 'printonly' }, h('h3', {}, S.meta.settings.company_name), h('div', {}, `كشف حساب ${PORTAL.home.party.name} بتاريخ ${fmtDate(todayISO())}`)),
++    quick,
+     curTabs(st, (c) => portalAccount(c)),
+     h('div', { class: 'cards' }, card('المطلوب سداده', pM(t.invoiced)), card('إجمالي الدفعات', pM(t.paid)), card(st.direction, pM(t.balance), PORTAL.home.kind === 'client' && t.balance > 0), card('متأخر عن موعد السداد', pM(t.overdue), t.overdue > 0), t.pending > 0 ? card('تحت التسوية (غير مستحق بعد)', pM(t.pending)) : null),
+     h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
+@@ -10700,9 +10712,15 @@ let AG_SEC = 'home', AG_D = null;
+ const AG_SECTIONS = [['home', 'الرئيسية'], ['fleet', 'أسطولي'], ['join', 'طلبات انضمام'], ['owners', 'ملاك'], ['drivers', 'سائقين'], ['account', 'الحساب'], ['maint', 'صيانة']];
+ const AG_SEC_MARK = [['fleet', ['عربياتي', 'طلبات إدارة عربيات']], ['join', ['سجّل سائقين وملاك باسمك', 'اللي سجّلوا عن طريقك']], ['owners', ['الدعوات والربط', 'طلبات تغيير الوكيل']], ['account', ['المدفوع لك', 'حساب العربية الخاص']]];
+ function agSecOf(el) { const t = el.textContent || ''; for (const [k, ms] of AG_SEC_MARK) if (ms.some(m => t.includes(m))) return k; return 'home'; }
++// بند ٥٢٩ (قرار محمد 2026-12-17): «حسابي» (الحساب) عنصر مستقل في صف لوحده، أول حاجة، مش مخلوط جوه صف الإدارات
++// (أسطولي/طلبات انضمام/ملاك/سواقين/صيانة). الراوت والمنطق (AG_SEC/agApplySection) زي ما هو بالظبط، شكل بس.
+ function agNav() {
+-  return h('div', { class: 'bar', 'data-agnav': '1', style: 'display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px' },
+-    AG_SECTIONS.map(([k, l]) => h('button', { class: 'btn sm' + (AG_SEC === k ? '' : ' ghost'), 'data-agsec': k, onclick: () => { AG_SEC = k; agApplySection(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }, l)));
++  const btn = ([k, l]) => h('button', { class: 'btn sm' + (AG_SEC === k ? '' : ' ghost'), 'data-agsec': k, onclick: () => { AG_SEC = k; agApplySection(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }, l);
++  const acct = AG_SECTIONS.find(([k]) => k === 'account');
++  const dept = AG_SECTIONS.filter(([k]) => k !== 'account');
++  return h('div', { 'data-agnav': '1' },
++    acct ? h('div', { class: 'bar', style: 'margin:0 0 8px' }, btn(acct)) : null,
++    h('div', { class: 'bar', style: 'display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px' }, dept.map(btn)));
+ }
+ function agSecPanel(k) {
+   const d = AG_D; if (!d) return null;
+@@ -10729,7 +10747,12 @@ function agSecPanel(k) {
+   }
+   if (k === 'account') {
+     const s = d.sum || {}, due = (+s.earned || 0) - (+s.paid || 0);
++    // بند ٥٣٠ (قرار محمد 2026-12-17): روابط سريعة جوه «حسابي» للإدارات الأربع — الصيانة/الطلبات/الأسطول/المالية
++    // (الأربعة موجودين كأقسام بالفعل: maint/join/fleet/account — هنا بس بيتجمعوا تحت الحساب)
++    const quick = ([['maint', 'الصيانة'], ['join', 'الطلبات'], ['fleet', 'الأسطول']]).map(([qk, ql]) =>
++      h('button', { class: 'btn ghost sm', onclick: () => { AG_SEC = qk; agApplySection(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }, ql));
+     return h('div', { class: 'panel', 'data-agx': '1' },
++      h('div', { class: 'bar', style: 'flex-wrap:wrap;gap:6px;margin:0 0 10px' }, quick),
+       h('h4', {}, 'الحساب — دائنة ومدينة'),
+       agTbl(['البند', 'المبلغ'], [
+         h('tr', {}, h('td', {}, 'دائنة: عمولة تسجيل'), h('td', {}, agMoney(s.reg_earned || 0))),
+@@ -11983,11 +12006,13 @@ async function sitePrivacyPage() {
+ const KIND_LBL = { client: 'حساب عميل', supplier: 'حساب مورد', owner: 'حساب مالك', broker: 'حساب بروكر' };
+ const tripsWord = (n) => n === 1 ? 'رحلة واحدة' : n === 2 ? 'رحلتين' : n >= 3 && n <= 10 ? `${n} رحلات` : `${n} رحلة`;
+ const trucksWord = (n) => n === 1 ? 'شاحنة واحدة' : n === 2 ? 'شاحنتين' : n >= 3 && n <= 10 ? `${n} شاحنات` : `${n} شاحنة`;   // 2026-12-09: صيغة الجمع (كانت بتطلع «7 شاحنة»)
++// بند ٥٢٩ (قرار محمد 2026-12-17): «حسابي»/«كشف الحساب» بيطلع عنصر مستقل في التنقل، مش داخل قايمة الأقسام العادية —
++// عشان كده portalNav بترجع acctItem لوحده بدل ما تحطه جوه items، و portalShell هي اللي بتحطه جنب «حسابي» بعد <hr>.
+ function portalNav() {
+   const hm = PORTAL.home;
+   if (hm && hm.kind === 'client') {   // تطبيق العميل: أربع أقسام بس (قرار محمد 2026-12-06)
+     const items = [['home', 'الطلبات', 'req', hm.summary.offers_open], ['trips', 'الرحلات', 'doc', hm.summary.active], ['bols', 'البوالص', 'bol'], ['projects', 'المشاريع', 'proj'], ['team', 'الموظفين', 'user'], ['pay', 'الدفع', 'acct']];
+-    if (hm.perms.accounts) items.push(['account', 'كشف الحساب', 'acct']);
++    const acctItem = hm.perms.accounts ? ['account', 'كشف الحساب', 'acct'] : null;
+     if (hm.requests) items.push(['requests', 'طلباتي', 'list', hm.summary.offers_open]);
+     const offN = (hm.requests || []).reduce((a, x) => a + (x.market ? x.market.offers.filter(o => o.can_choose).length : 0), 0);
+     items.push(['offers', 'العروض الواردة', 'list', offN]);
+@@ -11996,7 +12021,7 @@ function portalNav() {
+     items.push(['room', 'غرفتي', 'doc']);   // شاشة العميل: نقلاته وبوليصة كل نقلة ومدفوعاته ومستنداته
+     items.push(['deficit', 'العجز والشكاوي', 'list']);
+     if (hm.perms.request) items.push(['request', 'طلب نقل جديد', 'req']);
+-    return items;
++    return { items, acctItem };
+   }
+   const items = [['home', 'رحلاتي', 'doc', hm ? hm.summary.active : 0]];
+   if (hm && hm.requests) items.push(...(hm.perms.request ? [['request', 'طلب نقل', 'req']] : []), ['requests', 'طلباتي', 'list', hm.summary.offers_open]);
+@@ -12007,10 +12032,11 @@ function portalNav() {
+   if (hm) items.push(['car', 'حساب العربية', 'acct']);   // حساب العربية الخاص: شاشة المالك/المورد
+   if (hm && hm.kind === 'owner') items.push(['places', 'أماكني', 'pin']);   // placesbook6
+   if (hm && hm.kind !== 'client') items.push(['agents', 'الوكلاء', 'user']);
+-  if (hm && hm.perms.accounts) items.push(['account', 'كشف الحساب', 'acct']); return items;
++  const acctItem = (hm && hm.perms.accounts) ? ['account', 'كشف الحساب', 'acct'] : null;
++  return { items, acctItem };
+ }
+ function portalShell(cur, ...body) {
+-  const m = S.meta, hm = PORTAL.home, items = portalNav(), wa = m.settings.emergency_whatsapp; const name = hm ? hm.party.name : m.user.name;
++  const m = S.meta, hm = PORTAL.home, { items, acctItem } = portalNav(), wa = m.settings.emergency_whatsapp; const name = hm ? hm.party.name : m.user.name;
+   const on = (k) => cur === k || (k === 'home' && cur === 'shipment' && !(hm && hm.kind === 'client')) || (k === 'trips' && cur === 'shipment') || (k === 'bols' && cur === 'bol');   // في تطبيق العميل تفاصيل الشحنة تبع «الرحلات»
+   const link = ([k, l, ic, n]) => h('a', { href: '#/' + k, class: on(k) ? 'on' : '' }, icon(IC[ic], 21), h('span', {}, l), n ? h('span', { class: 'n' }, n) : null);
+   const isClient = !!(hm && hm.kind === 'client');   // تطبيق العميل: الدليل واللغة والمود انتقلوا للتاب بار (اختيار المظهر فضل زي ما هو في «حسابي»)
+@@ -12019,11 +12045,12 @@ function portalShell(cur, ...body) {
+     annBar(),
+     h('header', { class: 'dz-top' }, h('div', { class: 'dz-brandline' }, brandLogo('#/home'), hm ? h('a', { class: 'dz-org', href: '#/home', title: 'الرئيسية' }, hm.party.name) : null), h('span', { class: 'sp' }), isClient ? null : h('button', { type: 'button', class: 'btn ghost sm dz-guide-hbtn', onclick: () => guideOpen() }, icon(IC.doc, 16), h('span', { class: 'g-lbl' }, 'دليل الخطوات')), h('button', { type: 'button', class: 'btn ghost sm asst-hbtn', title: 'المساعد', 'aria-label': 'المساعد', onclick: () => assistToggle() }, '💬'), ntfBell(), isClient ? null : prefsBar('compact'), h('a', { class: 'dz-me', href: '#/me', title: 'حسابي', onclick: isClient ? (e) => { e.preventDefault(); clientQuick(); } : null }, h('span', {}, name, h('small', {}, hm ? `${KIND_LBL[hm.kind]} • ${hm.party.code}` : '')), h('u', {}, String((isClient && hm && hm.party.name) ? hm.party.name : (name || '?')).trim().charAt(0))), isClient ? h('button', { type: 'button', class: 'btn ghost sm dz-ham', title: 'القائمة', 'aria-label': 'القائمة', onclick: () => clientMenu() }, icon(IC.menu, 20)) : null,),
+     h('div', { class: 'dz-wrap' },
+-      h('aside', { class: 'dz-rail' }, items.map(link), isClient ? null : link(['guide', 'دليل الاستخدام', 'doc']), h('hr'), null, wa ? h('a', { href: waLink(wa, `استفسار - ${name}${hm ? ' (' + hm.party.code + ')' : ''}: `), target: '_blank', rel: 'noopener' }, icon(IC.phone, 21), h('span', {}, 'واتساب الشركة')) : null, link(['me', 'حسابي وخروج', 'user'])),
++      // بند ٥٢٩: «حسابي» (وكشف الحساب معاها) عنصر مستقل بعد <hr>، منفصل عن قايمة الأقسام (items) فوق
++      h('aside', { class: 'dz-rail' }, items.map(link), isClient ? null : link(['guide', 'دليل الاستخدام', 'doc']), h('hr'), null, acctItem ? link(acctItem) : null, wa ? h('a', { href: waLink(wa, `استفسار - ${name}${hm ? ' (' + hm.party.code + ')' : ''}: `), target: '_blank', rel: 'noopener' }, icon(IC.phone, 21), h('span', {}, 'واتساب الشركة')) : null, link(['me', 'حسابي وخروج', 'user'])),
+       h('main', { class: 'dz-main p-main', id: 'pmain' }, body)),
+     isClient
+       ? h('nav', { class: 'dz-tabs dz-tabs4', 'aria-label': 'التنقل الرئيسي' }, [['home', 'الطلبات', 'req', hm && hm.summary.requests_active], ['trips', 'الرحلات', 'doc', hm && hm.summary.active], ['bols', 'البوالص', 'bol', hm && hm.summary.bols_pending], ['projects', 'المشاريع', 'proj']].map(link))
+-      : h('nav', { class: 'dz-tabs' }, [...items.slice(0, 4), ['guide', 'الدليل', 'doc'], ['me', 'حسابي', 'user']].map(link))));
++      : h('nav', { class: 'dz-tabs' }, [...items.slice(0, 4), ['guide', 'الدليل', 'doc'], acctItem || null, ['me', 'حسابي', 'user']].filter(Boolean).map(link))));
+   guideBoot();
+   // 2026-12-07 (قرار محمد): مفيش جولة تعريفية تفتح لوحدها في تطبيق العميل
+ }

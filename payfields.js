@@ -1,6 +1,6 @@
 'use strict';
 // وسيلة الدفع وشرط السداد: حقول مضافة على الفواتير والأقساط + تعبئة شروط السداد وطرق الدفع.
-// إضافة فقط: أعمدة جديدة (ALTER ADD COLUMN) ومسارات جديدة تحت /api/payfields. مفيش أي تغيير على منطق قائم.
+// إضافة فقط: أعمدة جديدة (ALTER ADD COLUMN) ومسارات جديدة تحت /api/payfields. لا أي تغيير على منطق قائم.
 const D = require('./db'); const M = require('./meta');
 
 const N = (v) => { const n = Number(String(v == null ? '' : v).replace(/[,٬\s]/g, '')); return isFinite(n) ? n : 0; };
@@ -11,7 +11,7 @@ const READ_ROLES = ['admin', 'executive', 'accountant', 'fin_mgr'];
 const nowISO = () => new Date().toISOString();
 const err = (code, m) => { const e = new Error(m); e.status = code; return e; };
 const logAct = (action, entity, id, extra) => { try { require('./actionlog').log(Object.assign({ action, entity, entity_id: id || null, surface: 'system' }, extra || {})); } catch (x) { console.error('payfields.alog', x.message); } };
-// قايمة الوسائل المعتمدة (نفس المسميات اللي المحاسبة بتستخدمها في التحصيل)
+// قائمة الوسائل المعتمدة (نفس المسميات التي تستخدمها المحاسبة في التحصيل)
 const METHODS = ['كاش', 'تحويل بنكي', 'إنستاباي', 'شيك', 'محفظة إلكترونية', 'بطاقة'];
 
 let _ready = false;
@@ -39,7 +39,7 @@ function invoice(no) {
   inv.paid = r2(D.db.prepare('SELECT coalesce(sum(amount),0) s FROM invoice_payments WHERE invoice_no=?').get(inv.invoice_no).s);
   inv.remaining = r2(N(inv.total) - inv.paid);
   const due = String(inv.due_date || '').slice(0, 10);
-  inv.overdue_days = due ? Math.max(0, Math.round((Date.parse(new Date().toISOString().slice(0, 10) + 'T00:00:00Z') - Date.parse(due + 'T00:00:00Z')) / 86400000)) : null;
+  inv.overdue_days = due ? Math.max(0, Math.round((Date.parse(require('./dzday').today() + 'T00:00:00Z') - Date.parse(due + 'T00:00:00Z')) / 86400000)) : null;
   inv.payments = D.db.prepare('SELECT id,at,amount,currency,method,reference,note,received_by FROM invoice_payments WHERE invoice_no=? ORDER BY at DESC').all(inv.invoice_no);
   return inv;
 }
@@ -51,7 +51,7 @@ function invoiceList(q) {
 function updateInvoice(no, body, u) {
   ensure();
   const inv = D.db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(String(no || ''));
-  if (!inv) throw err(404, 'الفاتورة مش موجودة');
+  if (!inv) throw err(404, 'الفاتورة غير موجودة');
   const method = body && body.method !== undefined ? String(body.method || '').trim() : inv.method;
   if (method && METHODS.indexOf(method) < 0) throw err(400, 'وسيلة دفع غير معتمدة: ' + method + ' — المسموح: ' + METHODS.join(' / '));
   const terms = body && body.pay_terms !== undefined ? String(body.pay_terms || '').trim().slice(0, 300) : inv.pay_terms;
@@ -79,7 +79,7 @@ function setLine(table, id, body, u) {
   ensure();
   if (['installment_schedule', 'dz_installment_lines'].indexOf(table) < 0) throw err(400, 'جدول غير معروف');
   const l = D.db.prepare('SELECT * FROM ' + table + ' WHERE id=?').get(+id);
-  if (!l) throw err(404, 'سطر القسط مش موجود');
+  if (!l) throw err(404, 'سطر القسط غير موجود');
   const method = body && body.method !== undefined ? String(body.method || '').trim() : l.method;
   if (method && METHODS.indexOf(method) < 0) throw err(400, 'وسيلة دفع غير معتمدة: ' + method);
   const ref = body && body.reference !== undefined ? String(body.reference || '').trim().slice(0, 80) : l.reference;
@@ -98,7 +98,7 @@ function saveTerms(party, body, u) {
   const code = String((body && body.party_code) || party || '').trim();
   if (!code) throw err(400, 'كود الطرف مطلوب');
   const p = D.db.prepare('SELECT code,name FROM parties WHERE code=?').get(code);
-  if (!p) throw err(404, 'الطرف مش موجود');
+  if (!p) throw err(404, 'الطرف غير موجود');
   const vals = [N(body && body.deposit_pct), N(body && body.after_load_pct), N(body && body.before_unload_pct)];
   const sum = r2(vals[0] + vals[1] + vals[2]);
   if (sum > 100.01) throw err(400, 'مجموع النسب أكبر من 100% (' + sum + '%)');
@@ -124,7 +124,7 @@ function clientMethods(party) {
 // ---------- «القسط الجاي» للعميل ----------
 function nextDue(party) {
   ensure();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = require('./dzday').today();
   const out = [];
   for (const p of D.db.prepare('SELECT * FROM installment_plans WHERE customer=? ORDER BY id DESC').all(String(party || ''))) {
     const l = D.db.prepare("SELECT * FROM installment_schedule WHERE plan=? AND coalesce(status,'') NOT IN ('مسدد','مدفوع') AND due_date>=? ORDER BY due_date LIMIT 1").get(p.code, today)
@@ -149,7 +149,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 
   if (method === 'GET' && p[1] === 'methods' && !p[2]) return send(res, 200, { methods: METHODS }), true;
   if (method === 'GET' && p[1] === 'invoices' && !p[2]) return send(res, 200, { invoices: invoiceList({ showTest }) }), true;
-  if (method === 'GET' && p[1] === 'invoice' && p[2]) { const v = invoice(decodeURIComponent(p[2])); if (!v) throw nf('الفاتورة مش موجودة'); return send(res, 200, v), true; }
+  if (method === 'GET' && p[1] === 'invoice' && p[2]) { const v = invoice(decodeURIComponent(p[2])); if (!v) throw nf('الفاتورة غير موجودة'); return send(res, 200, v), true; }
   if (method === 'POST' && p[1] === 'invoice' && p[2]) { need(); return send(res, 200, updateInvoice(decodeURIComponent(p[2]), await readBody(req), u)), true; }
   if (method === 'GET' && p[1] === 'plans' && !p[2]) return send(res, 200, { plans: plans() }), true;
   if (method === 'POST' && p[1] === 'line' && p[2] && p[3]) { need(); return send(res, 200, setLine(String(p[2]), p[3], await readBody(req), u)), true; }

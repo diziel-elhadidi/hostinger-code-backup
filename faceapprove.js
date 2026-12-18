@@ -1,7 +1,7 @@
 'use strict';
 // شاشة اعتماد صور الوجه (قرار محمد 2026-12-08 عبر Main): صورة مرجعية واحدة لكل سواق، بتتخزن في مستودع المستندات،
 // وجدول السواق بيمسك رقم المستند (face_ref_doc) ومين اعتمد وامتى (face_ref_approved) وسبب الرفض (face_ref_note).
-// الصورة نفسها مش بتتخزن على جدول السواق، ومفيش مطابقة آلية (faceMatch مؤجلة).
+// الصورة نفسها لا تُخزن على جدول السواق، ولا مطابقة آلية (faceMatch مؤجلة).
 const D = require('./db');
 try {
   const cols = new Set(D.db.prepare('PRAGMA table_info(drivers)').all().map((r) => r.name));
@@ -10,7 +10,7 @@ try {
 
 const SEE = ['admin', 'executive', 'data', 'operations'];
 const ADD = ['admin', 'executive', 'data'];   // تسجيل/استبدال الصورة
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 const stateOf = (r) => (!String(r.face_ref_doc || '').trim() ? 'none' : !String(r.face_ref_approved || '').trim() ? 'pending' : 'approved');
 
 async function route(ctx) {
@@ -42,7 +42,7 @@ async function route(ctx) {
     }
     if (act === 'approve') {
       if (u.role !== 'admin') throw forbid('اعتماد صورة الوجه لمدير النظام فقط');
-      if (!String(d.face_ref_doc || '').trim()) throw bad('مفيش صورة مسجلة للسواق ده — ارفع الصورة الأول');
+      if (!String(d.face_ref_doc || '').trim()) throw bad('لا صورة مسجلة لهذا السواق — ارفع الصورة أولًا');
       const by = (u.name || u.username) + ' — ' + today();
       D.db.prepare('UPDATE drivers SET face_ref_approved=?, face_ref_note=NULL WHERE code=?').run(by, code);
       D.audit(u.username, 'face_approve', 'drivers', code, { doc: d.face_ref_doc, by }); D.bump();
@@ -50,7 +50,7 @@ async function route(ctx) {
     }
     if (act === 'reject') {
       if (u.role !== 'admin') throw forbid('رفض صورة الوجه لمدير النظام فقط');
-      if (!String(d.face_ref_doc || '').trim()) throw bad('مفيش صورة مسجلة للسواق ده — مفيش حاجة تترفض');
+      if (!String(d.face_ref_doc || '').trim()) throw bad('لا صورة مسجلة لهذا السواق — لا شيء يُرفض');
       const b = await readBody(req); const reason = String((b && b.reason) || '').trim().slice(0, 300);
       if (!reason) throw bad('اكتب سبب الرفض');
       const note = 'مرفوضة: ' + reason + ' — ' + (u.name || u.username) + ' ' + today();

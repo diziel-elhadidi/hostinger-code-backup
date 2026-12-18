@@ -1,5 +1,5 @@
 'use strict';
-// H8 (أ): عدّ بالقراءة فقط — مفيش كتابة. الاستعمال: node scripts/h8-count.js <مسار app.db>
+// H8 (أ): عدّ بالقراءة فقط — لا كتابة. الاستعمال: node scripts/h8-count.js <مسار app.db>
 // بيطبع: رقم username بحروف كبيرة، رقم email، عدّ التصادم، والقايمة بالاسم مع علامة (تيست؟) لحد ما يتصنّف يدوي.
 const { DatabaseSync } = require('node:sqlite');
 const p = process.argv[2]; if (!p) { console.error('usage: node scripts/h8-count.js <app.db>'); process.exit(2); }

@@ -1,6 +1,6 @@
 'use strict';
 // الشروط والخصوصية والإقرارات (خطوة 7): نصوص بنسخ (مسودة ← منشور)، وسجل قبول بنسخة النص ووقته وعنوان الجهاز.
-// مفيش نص قانوني مكتوب هنا: النصوص كلها بتتكتب من النظام وبيراجعها المحامي، والنظام بيبقى سهل التعديل لما يطلب تعديل (نسخة جديدة، والقديمة بتفضل محفوظة).
+// لا نص قانوني مكتوب هنا: النصوص كلها تُكتب من النظام ويراجعها المحامي، والنظام يبقى سهل التعديل لما يطلب تعديل (نسخة جديدة، والقديمة تبقى محفوظة).
 // الأنواع: شروط الاستخدام، سياسة الخصوصية، موافقة السائق على مشاركة بياناته، إقرار الرحلات الخارجية. الجمهور: الكل أو عميل أو مورد/مالك أو سائق أو وكيل أو موظف.
 const D = require('./db'); const M = require('./meta');
 
@@ -22,7 +22,7 @@ function ensureCols() {
 function audienceOfUser(u) {
   if (u.role === 'driver') return 'driver'; if (u.role === 'agent') return 'agent';
   if (u.role === 'portal') { const p = u.party ? D.getRow('parties', u.party) : null; return p && String(p.type).startsWith('عميل') ? 'client' : 'supplier'; }
-  if (u.role === 'applicant') { const s = D.db.prepare('SELECT kind FROM signups WHERE user_id=? ORDER BY id DESC').get(u.id); return s ? ({ client: 'client', supplier: 'supplier', driver: 'driver', agent: 'agent' }[s.kind] || 'all') : 'all'; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+  if (u.role === 'applicant') { const s = D.db.prepare('SELECT kind FROM signups WHERE user_id=? ORDER BY id DESC').get(u.id); return s ? ({ client: 'client', supplier: 'supplier', driver: 'driver', agent: 'agent' }[s.kind] || 'all') : 'all'; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
   return 'staff';
 }
 const audienceOfKind = (kind) => ({ client: 'client', supplier: 'supplier', driver: 'driver', agent: 'agent' }[kind] || 'all');
@@ -42,7 +42,7 @@ function record(user, docs, ip, via) {
 const pendingFor = (user) => requiredFor(audienceOfUser(user)).filter(d => !D.db.prepare('SELECT 1 FROM legal_accept WHERE user_id=? AND doc_id=?').get(user.id, d.id));
 
 // ---------- 2026-12-15 (قرار محمد): حالة الإجبار بشكل صريح ومقصود ----------
-// المفتاح الغايب = مقفول. مفيش سلوك عشوائي، ومفيش قراءة للمفتاح برّه الدالة دي.
+// المفتاح الغائب = مقفول. لا سلوك عشوائي، ولا قراءة للمفتاح خارج هذه الدالة.
 // ⚠️ ممنوع تشغيل الإجبار (كتابة المفتاح) قبل ما نصوص الشروط والموافقات تيجي من وكيل الامتثال.
 let _warnedBoot = false;
 function enforceState() {
@@ -77,7 +77,7 @@ async function publicRoute({ res, p, method, url, send }) {
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, ip }) {
   if (p[0] !== 'legal') return false; ensureCols(); const ok = (x) => (send(res, 200, x), true); const mgr = M.MANAGERS.includes(u.role);
   if (method === 'GET' && p[1] === 'status') { const aud = audienceOfUser(u); return ok({ audience: aud, pending: pendingFor(u).map(brief), accepted: D.db.prepare('SELECT kind, version, at FROM legal_accept WHERE user_id=? ORDER BY id DESC').all(u.id) }); }
-  if (method === 'POST' && p[1] === 'accept') {   // 2026-12-15 (قرار محمد): القبول مرة واحدة لكل النصوص الإجبارية اللي تخص جمهوره
+  if (method === 'POST' && p[1] === 'accept') {   // 2026-12-15 (قرار محمد): القبول مرة واحدة لكل النصوص الإجبارية التي تخص جمهوره
     const b = await readBody(req); const need = pendingFor(u);
     if (!need.length) throw bad('مفيش نص مطلوب منك دلوقتي.');
     if (b && b.doc_id != null && !need.some(d => d.id === +b.doc_id)) throw bad('النص ده مش من المطلوب عليك. المطلوب: ' + need.map(d => d.kind).join('، '));

@@ -1,5 +1,5 @@
 // 2026-12-13: refresh token — عقد v1.4 §16. توكن وصول قصير (30 دقيقة) + توكن تحديث طويل (60 يوم) مع rotation.
-// التوكنات بتتخزن هاش بس (sha256) — القيمة الخام مش بتتكتب في أي مكان.
+// التوكنات تُخزَّن هاش فقط (sha256) — القيمة الخام لا تُكتب في أي مكان.
 const crypto = require('crypto');
 const D = require('./db');
 const H = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -7,9 +7,9 @@ const iso = (ms) => new Date(ms).toISOString();
 const ACCESS_MIN = 30, REFRESH_DAYS = 60;
 const rnd = (n) => crypto.randomBytes(n).toString('hex');
 
-// 2026-12-16: الأعمدة اللي الكود بيكتب فيها. الجدول على برود اتخلق بنسخة قديمة
+// 2026-12-16: الأعمدة التي يكتب فيها الكود. الجدول على برود أُنشئ بنسخة قديمة
 // (created_at بدل created، ومن غير replaced_by/last_used)، و`CREATE TABLE IF NOT
-// EXISTS` مش بتعدّل جدول موجود — فالتوكن كان بيفشل في الصمت والجدول فضل فاضي.
+// EXISTS` لا تعدّل جدولًا موجودًا — فكان التوكن يفشل في الصمت وبقي الجدول فارغًا.
 // الاسم الموحّد `created_at`: ده اسم العمود الموجود فعلًا، وهو المتّبع في ١٨٣ جدول
 // في القاعدة (فيه جدول واحد بس اسمه created).
 const COLUMNS = [['created_at', 'TEXT'], ['replaced_by', 'TEXT'], ['last_used', 'TEXT']];
@@ -22,7 +22,7 @@ function ensure(db) {
   } catch (e) { /* الجدول لسه بيتعمل في نفس اللحظة — المحاولة الجاية تكمل */ }
   d.exec("CREATE INDEX IF NOT EXISTS auth_tokens_user ON auth_tokens(user_id, kind)");
 }
-// توكن وصول = صف جلسة عادي في sessions، فكل مسارات getUser بتشتغل بيه زي الكوكي بالحرف
+// توكن وصول = صف جلسة عادي في sessions، فكل مسارات getUser تعمل به مثل الكوكي بالحرف
 function accessToken(userId, device) {
   const tok = rnd(32), exp = iso(Date.now() + ACCESS_MIN * 60000), now = iso(Date.now());
   D.db.prepare('INSERT INTO sessions(token,user_id,expires,created,last_seen,demo) VALUES(?,?,?,?,?,0)').run(tok, userId, exp, now, now);
@@ -34,7 +34,7 @@ function mintRefresh(userId, device) {
   D.db.prepare('INSERT INTO auth_tokens(user_id,hash,kind,expires,device,created_at) VALUES(?,?,?,?,?,?)').run(userId, H(tok), 'refresh', exp, String(device || '').slice(0, 64), iso(Date.now()));
   return tok;
 }
-// التبديل: القديم يتلغى ويكتبله replaced_by، والجديد يتولد. مفيش BEGIN (node:sqlite ما بيدعمش تداخل) — الترتيب آمن لو حصل فشل نص الطريق
+// التبديل: القديم يُلغى ويُكتب له replaced_by، والجديد يُولَّد. لا BEGIN (node:sqlite لا يدعم التداخل) — الترتيب آمن لو حدث فشل في منتصف الطريق
 function rotate(token, device) {
   ensure();
   const t = String(token || '').trim(); if (!t) return { err: 'missing' };
@@ -58,16 +58,6 @@ function endSessions(userId) {
   revokeAll(userId);
   return r;
 }
-// بند 479 (2026-12-18): مسح كل ما يخصّ حساب بينتهي — الحذف أو التعطيل بس.
-// الجلسات + توكنات التحديث + اعتماد الأجهزة + «تذكر الجهاز» + البصمة + كود الإيميل + سجل جلسات السواق.
-// مش جزء من endSessions عن قصد: إعادة تعيين كلمة سر مش لازم تمسح أجهزة المالك، وdrv_sessions تاريخ تتبّع مش توكن.
-function purgeUser(userId) {
-  const r = endSessions(userId);
-  for (const t of ['trusted_devices', 'registered_devices', 'webauthn_creds', 'login_otp', 'drv_sessions']) {
-    try { D.db.prepare('DELETE FROM ' + t + ' WHERE user_id=?').run(userId); } catch (e) {}
-  }
-  return r;
-}
 function revokeAll(userId) {
   ensure();
   return D.db.prepare('UPDATE auth_tokens SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL').run(iso(Date.now()), userId).changes;
@@ -81,4 +71,4 @@ function activeCount(userId) {
   ensure();
   return D.db.prepare("SELECT COUNT(*) c FROM auth_tokens WHERE user_id=? AND kind='refresh' AND revoked_at IS NULL AND expires > ?").get(userId, iso(Date.now())).c;
 }
-module.exports = { ensure, COLUMNS, mintRefresh, rotate, endSessions, purgeUser, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };
+module.exports = { ensure, COLUMNS, mintRefresh, rotate, endSessions, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };

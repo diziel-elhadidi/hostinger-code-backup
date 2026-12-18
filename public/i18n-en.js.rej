@@ -1,0 +1,11 @@
+--- public/i18n-en.js
++++ public/i18n-en.js
+@@ -5722,7 +5722,7 @@
+ "تاريخ التحقق":"Verification date",
+ "تاريخ الاعتماد":"Approval date",
+ "إيراد معترف به":"Recognized revenue",
+-"اتعمل تلقائياً مع المستخدم {}":"Created automatically with user {}",
++"أُنشئ تلقائيًا مع المستخدم {}":"Created automatically with user {}",
+ "+ تسجيل حضور يدوي":"+ Manual attendance entry",
+ "مواقع وشيفتات الحضور":"Attendance sites and shifts",
+ "الصرف":"Disbursement",

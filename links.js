@@ -7,7 +7,7 @@ const ST = { pending: 'بانتظار الرد', active: 'مفعّلة', rejecte
 const SUP_TYPES = ['مورد', 'مالك فرد', 'ورثة', 'قاصر', 'جهة'];
 const MAX_PENDING = 20;
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
-const GENERIC = 'مفيش حساب معتمد بالبيانات دي. اطلب منه يسجّل على ديزل الأول، أو راجع الرقم.';
+const GENERIC = 'لا حساب معتمد بهذه البيانات. اطلب منه التسجيل على ديزل أولًا، أو راجع الرقم.';
 
 const partyByPhone = (phone) => { const k = ID.phoneKey(phone); if (!k) return null; return D.db.prepare('SELECT * FROM parties WHERE 1=1' + D.noTest('parties')).all().find(x => SUP_TYPES.includes(x.type) && x.phone && ID.phoneKey(x.phone) === k && (!x.approval || x.approval === 'معتمد') && x.status !== 'غير نشط') || null; };
 const agentByKey = (v) => { const t = clip(v, 40); if (!t) return null; const up = t.toUpperCase(); const k = ID.phoneKey(t);
@@ -22,9 +22,9 @@ const rowView = (r, side) => {
   return { id: r.id, status: r.status, status_label: ST[r.status] || r.status, other_name: other ? require('./notifytext').cleanName(other.name || '') : '', other_code: other ? other.code : '', initiated_by: r.initiated_by, mine: r.initiated_by === side, note: r.note || '', created_at: r.created_at, decided_at: r.decided_at || null, can_decide: r.status === 'pending' && r.initiated_by !== side, can_end: r.status === 'active' };
 };
 
-// 2026-12-15 (قرار main): العلاقة بالوكيل تتقرا من جداول الربط، مش من العمود النصي.
+// 2026-12-15 (قرار main): العلاقة بالوكيل تُقرأ من جداول الربط، لا من العمود النصي.
 // trucks.agent و drivers.agent فيهم أسماء أشخاص — أي مقارنة بكود وكيل عليهم عمرها ما تنجح.
-// الجدولين مش بنفس لغة الحالة: truck_agent_links عربي · truck_agents إنجليزي
+// الجدولان ليسا بنفس لغة الحالة: truck_agent_links عربي · truck_agents إنجليزي
 const AGENT_LINK_ST = ['نشط', 'مطلوب', 'active', 'pending'];
 // 2026-12-15: فيه جدولين للربط — truck_agent_links (من مسار الربط) و truck_agents (من مسار تعيين الوكيل على العربية).
 // قراءة واحد بس بتخفّي عربيات مقبولة فعلاً، فبنقرا الاتنين.
@@ -73,14 +73,30 @@ function act({ side, code, id, action, bad, nf }) {
   const r = D.db.prepare('SELECT * FROM agent_owner_links WHERE id=?').get(+id); if (!r || (side === 'agent' ? r.agent : r.party) !== code) throw nf('الدعوة غير موجودة');
   const now = D.now(); const upd = (st) => D.db.prepare('UPDATE agent_owner_links SET status=?, decided_at=?, decided_by=? WHERE id=? AND status=?').run(st, now, side, r.id, r.status).changes;
   if (action === 'accept' || action === 'reject') {
-    if (r.status !== 'pending') throw bad('الدعوة اتردّ عليها قبل كده.'); if (r.initiated_by === side) throw bad('الدعوة دي انت اللي بعتها. الطرف التاني هو اللي يردّ.'); S.assertMove('agent_owner_links', r.status, action === 'accept' ? 'active' : 'rejected', undefined, bad);
-    if (!upd(action === 'accept' ? 'active' : 'rejected')) throw bad('الدعوة اتردّ عليها قبل كده.');
-  } else if (action === 'end') { if (r.status !== 'active') throw bad('العلاقة مش مفعّلة.'); S.assertMove('agent_owner_links', r.status, 'ended', undefined, bad); if (!upd('ended')) throw bad('العلاقة مش مفعّلة.'); }
+    if (r.status !== 'pending') throw bad('تم الرد على الدعوة من قبل.'); if (r.initiated_by === side) throw bad('هذه الدعوة أنت من أرسلها. والطرف الآخر هو من يرد.'); S.assertMove('agent_owner_links', r.status, action === 'accept' ? 'active' : 'rejected', undefined, bad);
+    if (!upd(action === 'accept' ? 'active' : 'rejected')) throw bad('تم الرد على الدعوة من قبل.');
+  } else if (action === 'end') { if (r.status !== 'active') throw bad('العلاقة مش مفعّلة.'); S.assertMove('agent_owner_links', r.status, 'ended', undefined, bad); if (!upd('ended')) throw bad('العلاقة مش مفعّلة.'); endPairAssignments(r.agent, r.party); }
   else throw nf();
   const ag = D.db.prepare('SELECT * FROM agents WHERE code=?').get(r.agent), pa = D.getRow('parties', r.party);
   D.audit(code, 'link_' + action, 'agent_owner_links', String(r.id), { agent: r.agent, party: r.party });
   if (ag && pa) notifyOther(side, ag, pa, action === 'accept' ? 'تم قبول الدعوة' : action === 'reject' ? 'تم رفض الدعوة' : 'انتهت العلاقة', `${side === 'agent' ? ag.name : pa.name} ${action === 'accept' ? 'قبل دعوتك' : action === 'reject' ? 'رفض دعوتك' : 'أنهى التعامل معاك'}.`);
   return { ok: true };
+}
+// 2026-12-18 (بند «ربط المالك بالوكيل» — قرار main): إنهاء العلاقة لازم يقفل تعيينات العربيات كمان.
+// قبل كده act('end') كان بيغيّر agent_owner_links بس، والوكيل يفضل ماسك عربيات مالك أنهى العلاقة،
+// وده كان بيوصل لصلاحية فعلية من external.js / caracct.js / truckmanagers.js / agent.js.
+function endPairAssignments(agentCode, partyCode) {
+  const now = D.now();
+  const owned = new Set();
+  try { D.db.prepare('SELECT code FROM trucks WHERE owner1=? OR owner2=? OR supplier=?').all(partyCode, partyCode, partyCode).forEach(r => { if (r && r.code) owned.add(String(r.code)); }); } catch (e) {}
+  try { D.db.prepare("SELECT truck FROM truck_owner_links WHERE owner_party=? AND status='نشط'").all(partyCode).forEach(r => { if (r && r.truck) owned.add(String(r.truck)); }); } catch (e) {}
+  D.tx(() => {
+    try { D.db.prepare("UPDATE truck_agents SET status='ended', decided_at=? WHERE agent=? AND party=? AND status IN ('pending','active')").run(now, agentCode, partyCode); } catch (e) { try { console.error('links:endPairAssignments:truck_agents', String((e && e.message) || e).slice(0, 140)); } catch (_) {} }
+    for (const tk of owned) {
+      try { D.db.prepare("UPDATE truck_agent_links SET status='منتهي', ended_at=?, end_reason=? WHERE truck=? AND agent_party=? AND status IN ('نشط','مطلوب','active','pending')").run(now, 'انتهاء علاقة الوكيل بالمالك', tk, agentCode); } catch (e) { try { console.error('links:endPairAssignments:truck_agent_links', String((e && e.message) || e).slice(0, 140)); } catch (_) {} }
+    }
+  });
+  D.audit(agentCode, 'link_end_assignments', 'truck_agents', agentCode, { party: partyCode, trucks: [...owned] });
 }
 // علاقة مفعّلة بين وكيل ومالك (للخطوات الجاية: السعر وتغيير الوكيل والتتبع)
 const isLinked = (agent, party) => !!D.db.prepare("SELECT 1 FROM agent_owner_links WHERE agent=? AND party=? AND status='active'").get(agent, party);
@@ -104,13 +120,13 @@ function resolveOwnerParty({ agentCode, phone, name, user, bad }) {
 }
 function checkOwnerOverwrite(truck, phone, bad) {
   const t = D.getRow('trucks', truck) || {}; const cur = t.supplier || t.owner1 || ''; const curKey = cur ? partyPhoneKey(cur) : ''; const newKey = phone ? ID.phoneKey(phone) : '';
-  if (curKey && newKey && curKey !== newKey) throw bad('العربية دي مسجّلة على مالك تاني، مينفعش نغيّر المالك من هنا.');
+  if (curKey && newKey && curKey !== newKey) throw bad('هذه العربية مسجلة على مالك آخر، ولا يمكن تغيير المالك من هنا.');
   return true;
 }
 function assignAgent({ partyCode, truck, agentCode, bad, nf }) {
   const t = D.getRow('trucks', truck); if (!truckOwns(t, partyCode)) throw nf('العربية غير موجودة');
-  if (t.approval && t.approval !== 'معتمد') throw bad('العربية لسه مش معتمدة من الإدارة.');
-  const ag = AG.activeAgent(agentCode); if (!ag || !isLinked(ag.code, partyCode)) throw bad('الوكيل ده مش مربوط بحسابك. ابعتله دعوة واستنى القبول الأول.');
+  if (t.approval && t.approval !== 'معتمد') throw bad('العربية غير معتمدة من الإدارة بعد.');
+  const ag = AG.activeAgent(agentCode); if (!ag || !isLinked(ag.code, partyCode)) throw bad('هذا الوكيل غير مربوط بحسابك. أرسل له دعوة وانتظر القبول أولًا.');
   const cur = D.db.prepare("SELECT * FROM truck_agents WHERE truck=? AND status IN ('pending','active')").get(truck);
   if (cur && cur.status === 'active') throw bad('العربية لها وكيل بالفعل. تغيير الوكيل بيتم بطلب تغيير بسبب.');
   if (cur) throw bad('فيه تعيين بانتظار تأكيد الوكيل بالفعل.');
@@ -121,10 +137,10 @@ function assignAgent({ partyCode, truck, agentCode, bad, nf }) {
 }
 function decideAssign({ agentCode, id, action, bad, nf }) {
   const r = D.db.prepare('SELECT * FROM truck_agents WHERE id=? AND agent=?').get(+id, agentCode); if (!r) throw nf('الطلب غير موجود');
-  if (r.status !== 'pending') throw bad('الطلب اتردّ عليه قبل كده.'); if (action !== 'accept' && action !== 'reject') throw nf();
-  if (!isLinked(agentCode, r.party)) throw bad('العلاقة مع المالك مش مفعّلة.'); S.assertMove('truck_agents', r.status, action === 'accept' ? 'active' : 'rejected', undefined, bad);
+  if (r.status !== 'pending') throw bad('تم الرد على الطلب من قبل.'); if (action !== 'accept' && action !== 'reject') throw nf();
+  if (!isLinked(agentCode, r.party)) throw bad('العلاقة مع المالك غير مفعّلة.'); S.assertMove('truck_agents', r.status, action === 'accept' ? 'active' : 'rejected', undefined, bad);
   D.tx(() => {
-    if (!D.db.prepare("UPDATE truck_agents SET status=?, decided_at=? WHERE id=? AND status='pending'").run(action === 'accept' ? 'active' : 'rejected', D.now(), r.id).changes) throw bad('الطلب اتردّ عليه قبل كده.');
+    if (!D.db.prepare("UPDATE truck_agents SET status=?, decided_at=? WHERE id=? AND status='pending'").run(action === 'accept' ? 'active' : 'rejected', D.now(), r.id).changes) throw bad('تم الرد على الطلب من قبل.');
     // 2026-12-15: قبول الوكيل الجديد بعد تغيير معتمد (agent_changes approved) بيكمّل الجدولين و trucks.supplier في نفس المعاملة
     if (action === 'accept') {
       const ch = D.db.prepare("SELECT id FROM agent_changes WHERE truck=? AND to_agent=? AND status='approved' ORDER BY id DESC LIMIT 1").get(r.truck, agentCode);
@@ -149,7 +165,7 @@ const truckAgentsFor = (side, code) => {
   return trucksView(one, side);
 };
 // عربيات وكيل (المفعّلة بس) — للتتبع والتسعير في الخطوات الجاية
-// عربيات الوكيل الخاصة (باسمه) = العربيات اللي على طرف المورد المربوط بيه (agents.own_party). غير العربيات اللي بيديرها لملّاك تانيين (truck_agents).
+// عربيات الوكيل الخاصة (باسمه) = العربيات التي على طرف المورد المربوط به (agents.own_party). غير العربيات التي يديرها لملّاك آخرين (truck_agents).
 const ownParty = (agentCode) => { const a = D.db.prepare('SELECT own_party FROM agents WHERE code=?').get(agentCode); return a && a.own_party ? a.own_party : null; };
 const ownTrucks = (agentCode) => { const p = ownParty(agentCode); if (!p) return []; return D.db.prepare('SELECT code FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND (supplier=? OR owner1=? OR owner2=?)').all(p, p, p).map(r => r.code); };
 // الوكيل راجل السوق: لو عنده عربيات مسجّلة (خاصة أو بيديرها) يقدر يسعّر. بيشوف طلبات الأسعار على طرفه الخاص وعلى ملّاك عرباتهم تحت إدارته.
@@ -162,11 +178,20 @@ const quoteParties = (agentCode) => {
 };
 const fleetOf = (agentCode) => [...new Set([...ownTrucks(agentCode), ...agentTrucks(agentCode)])];
 // 2026-12-15 (قرار محمد): عربيات الوكيل المفعّلة = اتحاد الجدولين — مصدر واحد لكل حساب فلوس أو صلاحية،
-// مش العرض بس. قراءة truck_agents لوحده بتسيب عربيات مربوطة من المسار التاني بره نطاق التسعير.
+// لا العرض فقط. قراءة truck_agents وحدها تترك مركبات مربوطة من المسار الآخر خارج نطاق التسعير.
 function managedTrucksOf(agentCode) {
   const out = new Set(); const c = String(agentCode || '').trim(); if (!c) return [];
-  try { for (const r of D.db.prepare("SELECT truck FROM truck_agent_links WHERE agent_party=? AND status IN ('نشط','active') ORDER BY id DESC").all(c)) out.add(String(r.truck)); } catch (e) {}
-  try { for (const r of D.db.prepare("SELECT truck FROM truck_agents WHERE agent=? AND status='active' ORDER BY id DESC").all(c)) out.add(String(r.truck)); } catch (e) {}
+  // 2026-12-18 (بند «ربط المالك بالوكيل»): كل قراءة للأسطول بتتحقق إن رابط المالك لسه مفعّل.
+  // تعيين عربية لوكيل من غير علاقة مفعّلة ميظهرش في الأسطول ولا في التسعير ولا في صلاحية الوصول.
+  try { for (const r of D.db.prepare("SELECT truck,party FROM truck_agents WHERE agent=? AND status='active' ORDER BY id DESC").all(c)) { if (r && r.truck && isLinked(c, r.party)) out.add(String(r.truck)); } } catch (e) {}
+  try {
+    for (const r of D.db.prepare("SELECT truck FROM truck_agent_links WHERE agent_party=? AND status IN ('نشط','active') ORDER BY id DESC").all(c)) {
+      const tk = String(r.truck);
+      let owners = []; try { owners = require('./linking').ownersOfTruck(tk) || []; } catch (e) { owners = []; }
+      if (!owners.length) { const t = D.getRow('trucks', tk) || {}; if (t.supplier) owners = [String(t.supplier)]; }
+      if (!owners.length || owners.some(o => isLinked(c, String(o)))) out.add(tk);
+    }
+  } catch (e) {}
   return [...out];
 }
 const agentTrucks = (agentCode) => managedTrucksOf(agentCode);
@@ -174,7 +199,7 @@ Object.assign(module.exports, { assignAgent, decideAssign, truckAgentsFor, agent
 
 // ---------- سعر الوكيل ونسبته (خطوة B2) ----------
 // نسبة الوكيل ثابتة: افتراضية من الإعدادات (0 لحد ما تتحدد)، ولها سقف، وبتتغيّر على الرحلة الواحدة بقرار الإدارة بس.
-// المالك يشوف: سعر الرحلة، ونسبة الوكيل، وصافيه. وهو اللي يوافق أو يرفض (الرفض بسبب ويتنبّه له الأدمن، ومش بيوقف الرحلة).
+// المالك يرى: سعر الرحلة، ونسبة الوكيل، وصافيه. وهو الذي يوافق أو يرفض (الرفض بسبب ويتنبّه له الأدمن، ولا يوقف الرحلة).
 // السجل ده توضيح بين الوكيل والمالك، ما بيغيّرش في دفتر ديزل ولا في عمولتها.
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const OPST = { pending: 'بانتظار موافقة المالك', accepted: 'موافق', rejected: 'مرفوض' };
@@ -207,9 +232,9 @@ function marginsFor(side, code) {
 }
 function ownerDecide({ partyCode, op, action, reason, bad, nf }) {
   const r = D.db.prepare('SELECT * FROM op_agent WHERE operation=? AND party=?').get(op, partyCode); if (!r) throw nf('الرحلة غير موجودة');
-  if (r.status !== 'pending') throw bad('اتردّ على النسبة دي قبل كده. لو الإدارة عدّلتها هتظهر لك من جديد.');
+  if (r.status !== 'pending') throw bad('تم الرد على هذه النسبة من قبل. وإن عدّلتها الإدارة ستظهر لك من جديد.');
   if (action !== 'accept' && action !== 'reject') throw nf(); const why = clip(reason, 300); if (action === 'reject' && why.length < 3) throw bad('اكتب سبب الرفض.'); S.assertMove('op_agent', r.status, action === 'accept' ? 'accepted' : 'rejected', undefined, bad);
-  if (!D.db.prepare("UPDATE op_agent SET status=?, reason=?, decided_at=? WHERE operation=? AND status='pending'").run(action === 'accept' ? 'accepted' : 'rejected', action === 'reject' ? why : null, D.now(), op).changes) throw bad('اتردّ على النسبة دي قبل كده.');
+  if (!D.db.prepare("UPDATE op_agent SET status=?, reason=?, decided_at=? WHERE operation=? AND status='pending'").run(action === 'accept' ? 'accepted' : 'rejected', action === 'reject' ? why : null, D.now(), op).changes) throw bad('تم الرد على هذه النسبة من قبل.');
   D.audit(partyCode, 'agent_margin_' + action, 'operations', op, { agent: r.agent, pct: r.pct, reason: why || undefined });
   const NT = require('./notify'); const M = require('./meta');
   NT.safe(() => { const ids = [...NT.staff([...M.MANAGERS, 'operations']), ...D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(r.agent).map(x => x.id)]; if (ids.length) NT.notify(ids, { title: action === 'accept' ? 'المالك وافق على نسبة الوكيل' : 'المالك رفض نسبة الوكيل', body: 'الرحلة ' + op + (why ? ': ' + why : ''), url: '/staff/#/operations/' + op, tag: 'am-' + op }); });
@@ -218,7 +243,7 @@ function ownerDecide({ partyCode, op, action, reason, bad, nf }) {
 // الإدارة تحدد النسبة على الرحلة (في حدود السقف). التعديل بيرجّع الحالة لانتظار موافقة المالك.
 function setMargin({ by, op, pct, bad, nf }) {
   const o = require('./compute').computeAll().maps.ops.get(op); if (!o) throw nf('الرحلة غير موجودة');
-  const r = ensureMargin(o); if (!r) throw bad('العربية دي مالهاش وكيل مفعّل.');
+  const r = ensureMargin(o); if (!r) throw bad('هذه العربية ليس لها وكيل مفعّل.');
   const v = Number(pct); const cfg = marginCfg(); if (!Number.isFinite(v) || v < 0 || v > cfg.max) throw bad('النسبة من 0 إلى ' + cfg.max + '% (السقف من الإعدادات).');
   D.db.prepare("UPDATE op_agent SET pct=?, status='pending', reason=NULL, decided_at=NULL, set_by=? WHERE operation=?").run(v, by, op);
   D.audit(by, 'agent_margin_set', 'operations', op, { pct: v, was: r.pct });
@@ -228,9 +253,9 @@ Object.assign(module.exports, { marginsFor, ownerDecide, setMargin, marginCfg })
 
 // ---------- تقسيم حساب الرحلة بين المالك والوكيل والسائق (خطوة 2ب) ----------
 // إجمالي الرحلة للمورد = supplier_price. المستحق: وكيل = السعر × النسبة، سائق = حصة بتحددها الإدارة، مالك = الباقي.
-// السداد كله بيتسجل على حساب النقلة (سداد لمورد) وممكن يتحدد له مستفيد، والسداد الجزئي مسموح. سداد من غير مستفيد بيتحسب للمالك.
+// السداد كله يُسجل على حساب النقلة (سداد لمورد) ويمكن أن يُحدد له مستفيد، والسداد الجزئي مسموح. سداد من غير مستفيد يُحسب للمالك.
 const KIND_AR = { owner: 'مالك', agent: 'وكيل' };
-// السائق مش طرف في تقسيم السعر: عهدته وإكراميته بنود مستقلة على الرحلة
+// السائق ليس طرفًا في تقسيم السعر: عهدته وإكراميته بنود مستقلة على الرحلة
 const KIND_KEY = { 'مالك': 'owner', 'وكيل': 'agent' };
 function beneficiaryCode(o, kindAr) {
   const k = KIND_KEY[String(kindAr || '').trim()]; if (!k) return null;
@@ -245,7 +270,7 @@ function splitOf(c, o) {
   const out = { operation: o.code, price, agent: r ? r.agent : null, pct: r ? r.pct : 0, parts: {} };
   for (const k of ['owner', 'agent']) out.parts[k] = { label: KIND_AR[k], due: due[k], paid: paid[k], remaining: r2(due[k] - paid[k]) };
   out.total = { due: price, paid: r2(paid.owner + paid.agent), remaining: price == null ? null : r2(price - paid.owner - paid.agent) };
-  // السائق: عهدته جزء من حساب العربية (مش أجرته) وإكراميته بند إضافة. من بنود الرحلة الموجودة، مش من تقسيم السعر.
+  // السائق: عهدته جزء من حساب العربية (لا أجرته) وإكراميته بند إضافة. من بنود الرحلة الموجودة، لا من تقسيم السعر.
   const cust = (c.R.custody || []).filter(x => x.operation === o.code && x.state === 'سارية').reduce((t, x) => t + (+x.amount || 0), 0);
   out.driver = { custody: r2(cust), tip: r2(+o.s_tip || 0) };
   return out;
@@ -268,10 +293,10 @@ function changeView(r, side) {
 }
 function requestChange({ partyCode, truck, toAgent, reason, bad, nf }) {
   const t = D.getRow('trucks', truck); if (!truckOwns(t, partyCode)) throw nf('العربية غير موجودة');
-  const cur = activeAssign(truck); if (!cur || cur.party !== partyCode) throw bad('العربية دي مالهاش وكيل مفعّل تغيّره. لو مالهاش وكيل عيّن واحد مباشرة.');
+  const cur = activeAssign(truck); if (!cur || cur.party !== partyCode) throw bad('هذه العربية ليس لها وكيل مفعّل يمكن تغييره. وإن لم يكن لها وكيل فعيِّن واحدًا مباشرة.');
   const why = clip(reason, 400); if (why.length < 5) throw bad('اكتب سبب التغيير (5 حروف على الأقل).');
-  let to = null; if (toAgent) { const ag = AG.activeAgent(String(toAgent).trim().toUpperCase()); if (!ag || !isLinked(ag.code, partyCode)) throw bad('الوكيل الجديد مش مربوط بحسابك. ابعتله دعوة واستنى القبول الأول.'); if (ag.code === cur.agent) throw bad('ده الوكيل الحالي بالفعل.'); to = ag.code; }
-  if (D.db.prepare("SELECT 1 FROM agent_changes WHERE truck=? AND status IN ('pending_agent','agent_approved','agent_rejected')").get(truck)) throw bad('فيه طلب تغيير مفتوح على العربية دي بالفعل.');
+  let to = null; if (toAgent) { const ag = AG.activeAgent(String(toAgent).trim().toUpperCase()); if (!ag || !isLinked(ag.code, partyCode)) throw bad('الوكيل الجديد غير مربوط بحسابك. أرسل له دعوة وانتظر القبول أولًا.'); if (ag.code === cur.agent) throw bad('هذا هو الوكيل الحالي بالفعل.'); to = ag.code; }
+  if (D.db.prepare("SELECT 1 FROM agent_changes WHERE truck=? AND status IN ('pending_agent','agent_approved','agent_rejected')").get(truck)) throw bad('يوجد طلب تغيير مفتوح على هذه العربية بالفعل.');
   const id = D.db.prepare('INSERT INTO agent_changes(truck,party,from_agent,to_agent,reason,status,created_at) VALUES(?,?,?,?,?,?,?)').run(truck, partyCode, cur.agent, to, why, 'pending_agent', D.now()).lastInsertRowid;
   D.audit(partyCode, 'agent_change_request', 'trucks', truck, { from: cur.agent, to, reason: why });
   const NT = require('./notify'); NT.safe(() => { const ids = D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(cur.agent).map(r => r.id); if (ids.length) NT.notify(ids, { title: 'طلب تغيير وكيل', body: `المالك طلب تغيير الوكيل على العربية ${t.head_plate || truck}. ادخل ورد بسبب.`, url: '/', tag: 'ac-' + id }); });
@@ -279,9 +304,9 @@ function requestChange({ partyCode, truck, toAgent, reason, bad, nf }) {
 }
 function agentReply({ agentCode, id, action, reason, bad, nf }) {
   const r = D.db.prepare('SELECT * FROM agent_changes WHERE id=? AND from_agent=?').get(+id, agentCode); if (!r) throw nf('الطلب غير موجود');
-  if (r.status !== 'pending_agent') throw bad('الطلب اتردّ عليه قبل كده.'); if (action !== 'approve' && action !== 'reject') throw nf();
+  if (r.status !== 'pending_agent') throw bad('تم الرد على الطلب من قبل.'); if (action !== 'approve' && action !== 'reject') throw nf();
   const why = clip(reason, 400); if (why.length < 5) throw bad('اكتب سبب ردك (5 حروف على الأقل).'); S.assertMove('agent_changes', r.status, action === 'approve' ? 'agent_approved' : 'agent_rejected', undefined, bad);
-  if (!D.db.prepare("UPDATE agent_changes SET status=?, agent_reason=?, agent_at=? WHERE id=? AND status='pending_agent'").run(action === 'approve' ? 'agent_approved' : 'agent_rejected', why, D.now(), r.id).changes) throw bad('الطلب اتردّ عليه قبل كده.');
+  if (!D.db.prepare("UPDATE agent_changes SET status=?, agent_reason=?, agent_at=? WHERE id=? AND status='pending_agent'").run(action === 'approve' ? 'agent_approved' : 'agent_rejected', why, D.now(), r.id).changes) throw bad('تم الرد على الطلب من قبل.');
   D.audit(agentCode, 'agent_change_' + action, 'trucks', r.truck, { reason: why });
   notifyChange(r, 'رد الوكيل على طلب التغيير', `الوكيل ${action === 'approve' ? 'وافق' : 'رفض'}: ${why}`, true); return { ok: true };
 }
@@ -290,12 +315,12 @@ function notifyChange(r, title, body, toStaff) {
   NT.safe(() => { const ids = [...NT.party(r.party), ...(toStaff ? NT.staff([...M.MANAGERS, 'operations']) : [])]; if (ids.length) NT.notify(ids, { title, body: `${r.truck}: ${body}`, url: '/', tag: 'ac-' + r.id }); });
 }
 function ownerCancel({ partyCode, id, bad, nf }) {
-  const r = D.db.prepare('SELECT * FROM agent_changes WHERE id=? AND party=?').get(+id, partyCode); if (!r) throw nf('الطلب غير موجود'); if (!OPEN.includes(r.status)) throw bad('الطلب اتقفل قبل كده.'); S.assertMove('agent_changes', r.status, 'cancelled', undefined, bad);
+  const r = D.db.prepare('SELECT * FROM agent_changes WHERE id=? AND party=?').get(+id, partyCode); if (!r) throw nf('الطلب غير موجود'); if (!OPEN.includes(r.status)) throw bad('تم إغلاق الطلب من قبل.'); S.assertMove('agent_changes', r.status, 'cancelled', undefined, bad);
   D.db.prepare("UPDATE agent_changes SET status='cancelled', decided_at=? WHERE id=?").run(D.now(), r.id); D.audit(partyCode, 'agent_change_cancel', 'trucks', r.truck, {}); return { ok: true };
 }
 function adminDecide({ by, id, action, reason, bad, nf }) {
   const r = D.db.prepare('SELECT * FROM agent_changes WHERE id=?').get(+id); if (!r) throw nf('الطلب غير موجود'); if (action !== 'approve' && action !== 'reject') throw nf();
-  if (!(r.status === 'agent_approved' || r.status === 'agent_rejected' || expired(r))) throw bad(r.status === 'pending_agent' ? 'لسه المهلة ما خلصتش وده في انتظار رد الوكيل الحالي.' : 'الطلب اتقفل قبل كده.');
+  if (!(r.status === 'agent_approved' || r.status === 'agent_rejected' || expired(r))) throw bad(r.status === 'pending_agent' ? 'المهلة لم تنتهِ بعد، وهذا في انتظار رد الوكيل الحالي.' : 'تم إغلاق الطلب من قبل.');
   const why = clip(reason, 400); if (why.length < 5) throw bad('اكتب سبب قرارك (5 حروف على الأقل).'); S.assertMove('agent_changes', r.status, action === 'approve' ? 'approved' : 'rejected', undefined, bad);
   D.tx(() => {
     if (action === 'approve') {
@@ -319,7 +344,7 @@ const changesFor = (side, code) => D.db.prepare(side === 'admin' ? 'SELECT * FRO
 Object.assign(module.exports, { requestChange, agentReply, ownerCancel, adminDecide, changesFor });
 
 // ---------- تتبع عربيات الوكيل (خطوة 5) ----------
-// الوكيل يتابع الرحلات الجارية على العربيات اللي هو وكيلها المفعّل، وكل رحلة ثبتناها له قبل تغيير الوكيل. مفيش أرقام مالية ولا تليفون سواق.
+// الوكيل يتابع الرحلات الجارية على العربيات التي هو وكيلها المفعّل، وكل رحلة ثبتناها له قبل تغيير الوكيل. لا أرقام مالية ولا تليفون سائق.
 function trackingFor(agentCode, opCode) {
   const K = require('./compute'); const AP = require('./approve'); const TR = require('./track'); const c = K.computeAll(); const mine = new Set(fleetOf(agentCode));
   const rows = c.R.operations.filter(o => o.truck && AP.isApproved(o) && TR.ACTIVE.includes(o.status) && (mine.has(o.truck) || (D.db.prepare('SELECT 1 FROM op_agent WHERE operation=? AND agent=?').get(o.code, agentCode))));
@@ -333,7 +358,7 @@ Object.assign(module.exports, { trackingFor });
 // الوكيل ما بيضيفش عربية باسمه: العربية بتتسجّل للمالك (وبتستنى اعتماد الإدارة زي أي عربية)، ولما المالك يوافق الوكيل بيتعيّن عليها تلقائياً.
 const TRUCK_KEYS = ['head_plate', 'type', 'brand', 'model', 'year', 'tons', 'head_exp', 'insurance_exp', 'notes', 'trailer_plate', 'trailer_exp'];
 function truckRequestCreate({ agentCode, body, bad, nf }) {
-  const party = D.getRow('parties', clip(body.party, 20)); if (!party || !isLinked(agentCode, party.code)) throw nf('المالك ده مش مربوط بيك. ابعتله دعوة واستنى القبول.');
+  const party = D.getRow('parties', clip(body.party, 20)); if (!party || !isLinked(agentCode, party.code)) throw nf('هذا المالك غير مربوط بك. أرسل له دعوة وانتظر القبول.');
   const data = {}; for (const k of TRUCK_KEYS) if (body[k] !== undefined && body[k] !== null && String(body[k]).trim() !== '') data[k] = clip(body[k], 120); if (!data.head_plate || data.head_plate.length < 3) throw bad('اكتب لوحة العربية'); if (!data.type) throw bad('اختر نوع العربية');
   const open = D.db.prepare("SELECT COUNT(*) n FROM agent_truck_requests WHERE agent=? AND status='pending'").get(agentCode).n; if (open >= 20) throw bad('عندك طلبات عربيات كتير مستنية. استنى رد الملّاك.');
   const id = Number(D.db.prepare('INSERT INTO agent_truck_requests(agent,party,data,status,created_at) VALUES(?,?,?,?,?)').run(agentCode, party.code, JSON.stringify(data), 'pending', D.now()).lastInsertRowid);
@@ -351,7 +376,7 @@ function truckRequestDecide({ partyCode, id, action, reason, bad, nf, create }) 
   const r = D.db.prepare('SELECT * FROM agent_truck_requests WHERE id=? AND party=?').get(+id, partyCode); if (!r) throw nf('الطلب غير موجود'); if (action !== 'accept' && action !== 'reject') throw nf();
   S.assertMove('agent_truck_requests', r.status, action === 'accept' ? 'accepted' : 'rejected', undefined, bad); const now = D.now();
   if (action === 'reject') { D.db.prepare("UPDATE agent_truck_requests SET status='rejected', reason=?, decided_at=? WHERE id=? AND status='pending'").run(clip(reason, 200) || null, now, r.id); notifyAgent(r, 'المالك رفض العربية المقترحة', clip(reason, 120)); return { ok: true }; }
-  if (!isLinked(r.agent, partyCode)) throw bad('العلاقة مع الوكيل مش مفعّلة.');
+  if (!isLinked(r.agent, partyCode)) throw bad('العلاقة مع الوكيل غير مفعّلة.');
   const code = create(JSON.parse(r.data)); D.tx(() => { D.db.prepare("UPDATE agent_truck_requests SET status='accepted', truck=?, decided_at=? WHERE id=? AND status='pending'").run(code, now, r.id); D.db.prepare('INSERT INTO truck_agents(truck,agent,party,status,created_at,decided_at) VALUES(?,?,?,?,?,?)').run(code, r.agent, partyCode, 'active', now, now); });
   D.audit(partyCode, 'agent_truck_accept', 'trucks', code, { agent: r.agent }); notifyAgent(r, 'المالك وافق على العربية', 'اتسجّلت ' + code + ' (بانتظار اعتماد الإدارة) وبقيت وكيلها.'); return { ok: true, truck: code };
 }

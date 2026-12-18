@@ -1,12 +1,12 @@
 'use strict';
 // رخصة العربية: رقم + تواريخ + GVW + حمولة + وزن فارغ + تركيب محاور + صورة المستند + اعتماد.
-// قرار محمد 2026-12-15: الرخصة شرط تشغيل العربية، والرخصة هي اللي تكسب على كتالوج المحاور.
+// قرار محمد 2026-12-15: الرخصة شرط تشغيل المركبة، والرخصة هي التي تكسب على كتالوج المحاور.
 // الاعتماد: operations · ops_mgr · admin. الرفض بسبب مكتوب إجباري ويظهر للوكيل بنصه.
 const D = require('./db');
 const AL = require('./actionlog');
 
 const STATUSES = ['none', 'pending', 'approved', 'rejected'];
-const LABEL = { none: 'مش مسجلة', pending: 'تحت المراجعة', approved: 'معتمدة', rejected: 'مرفوضة' };
+const LABEL = { none: 'غير مسجلة', pending: 'تحت المراجعة', approved: 'معتمدة', rejected: 'مرفوضة' };
 const APPROVE_ROLES = ['operations', 'ops_mgr', 'admin'];
 const UPLOAD_ROLES = ['agent', 'portal'];
 // 2026-12-15 (قرار محمد): ملف العربية ٤ أنواع — رخصة (وش وضهر) · ٤ صور · توكيل · إثبات ملكية.
@@ -48,10 +48,10 @@ function ensure() {
     truck TEXT NOT NULL, kind TEXT NOT NULL, state TEXT NOT NULL,
     doc_id INTEGER, reason TEXT, reviewed_by TEXT, reviewed_at TEXT,
     UNIQUE(truck, kind))`);
-  // 2026-12-15 (مراجعة وكيل التطبيق): التحقق من تطابق الأوزان بيتسجل على الرخصة وقت الاعتماد.
+  //   2026-12-15 (مراجعة وكيل التطبيق): التحقق من تطابق الأوزان يُسجَّل على الرخصة وقت الاعتماد.
   addCol('truck_licences', 'gvw_diff_kg', 'INTEGER');
   addCol('truck_licences', 'gvw_warning', 'TEXT');
-  // 2026-12-15 (قرار محمد): الشاسيه والموتور ما يتكرروش على عربيتين — index جزئي عشان الصفوف الفاضية ما تتعارضش.
+  // 2026-12-15 (قرار محمد): الشاسيه والموتور لا يتكرران على عربيتين — index جزئي حتى لا تتعارض الصفوف الفاضية.
   // البيانات الحالية: صفر تكرار، 15 شاسيه متسجل، صفر موتور — فالإنشاء آمن.
   try { D.db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_trucks_chassis ON trucks(chassis) WHERE chassis IS NOT NULL AND chassis <> ''"); } catch (e) { console.error('uq chassis:', e.message); }
   try { D.db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_trucks_motor ON trucks(motor) WHERE motor IS NOT NULL AND motor <> ''"); } catch (e) { console.error('uq motor:', e.message); }
@@ -95,15 +95,15 @@ function view(row, catalog) {
   };
 }
 
-// 2026-12-15: المرفق لازم يكون تابع لنفس العربية ونوعه من أنواع ملف العربية — مش أي attachment_id في النظام.
+// 2026-12-15: المرفق يجب أن يكون تابعًا لنفس العربية ونوعه من أنواع ملف العربية — لا أي attachment_id في النظام.
 function docOf(truckCode, docId) {
   const id = Number(docId);
-  if (!id) return { ok: false, err: 'مفيش مستند مرفوع' };
+  if (!id) return { ok: false, err: 'لا مستند مرفوع' };
   const a = D.db.prepare('SELECT id, entity, ref_code, kind, name, mime FROM attachments WHERE id=?').get(id);
-  if (!a) return { ok: false, err: 'المستند مش موجود في النظام' };
-  if (String(a.entity || '') !== 'trucks') return { ok: false, err: 'المستند مش تابع لعربية' };
-  if (U(a.ref_code) !== U(truckCode)) return { ok: false, err: 'المستند ده تابع لعربية تانية' };
-  if (DOC_KINDS.indexOf(String(a.kind || '')) === -1) return { ok: false, err: 'نوع المستند مش من أنواع ملف العربية' };
+  if (!a) return { ok: false, err: 'المستند غير موجود في النظام' };
+  if (String(a.entity || '') !== 'trucks') return { ok: false, err: 'المستند غير تابع لمركبة' };
+  if (U(a.ref_code) !== U(truckCode)) return { ok: false, err: 'هذا المستند تابع لمركبة أخرى' };
+  if (DOC_KINDS.indexOf(String(a.kind || '')) === -1) return { ok: false, err: 'نوع المستند ليس من أنواع ملف المركبة' };
   return { ok: true, a: a };
 }
 
@@ -127,7 +127,7 @@ function save(truckCode, body, actor) {
 
 function review(truckCode, action, reason, actor) {
   if (APPROVE_ROLES.indexOf(String(actor.role || '')) === -1) { const IE = require('./itperms'); if (!IE.isOwner(actor)) throw new Error('اعتماد الرخصة للتشغيل والأدمن بس'); }
-  const row = latest(truckCode); if (!row) throw new Error('مفيش رخصة مرفوعة للعربية دي');
+  const row = latest(truckCode); if (!row) throw new Error('لا رخصة مرفوعة لهذه المركبة');
   const st = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : null;
   if (!st) throw new Error('الإجراء لازم يكون approve أو reject');
   const why = clip(reason, 300);
@@ -150,8 +150,8 @@ function review(truckCode, action, reason, actor) {
   return latest(truckCode);
 }
 
-// فرق بين حمولة الرخصة وكتالوج المحاور — بيتسجل على العربية، والرخصة هي اللي تمشي
-// المقارنة الصح: الوزن الإجمالي في الرخصة (GVW) مقابل إجمالي الكتالوج للتركيب — مش الحمولة الصافية،
+// فرق بين حمولة الرخصة وكتالوج المحاور — يُسجَّل على المركبة، والرخصة هي التي تمشي
+// المقارنة الصحيحة: الوزن الإجمالي في الرخصة (GVW) مقابل إجمالي الكتالوج للتركيب — لا الحمولة الصافية،
 // لأن الكتالوج بيحسب العربية + البضاعة. الحمولة الصافية = GVW − وزن فارغ.
 function catTotal(cat) {
   if (!cat) return null;
@@ -165,7 +165,7 @@ function gvwOf(row) {
   if (p > 0 && t > 0) return Math.round(p + t * 1000);
   return null;
 }
-// قرار محمد 2026-12-15 (مراجعة وكيل التطبيق): السيرفر يتحقق من الأوزان وقت الاعتماد، مش الشاشة.
+// قرار محمد 2026-12-15 (مراجعة وكيل التطبيق): السيرفر يتحقق من الأوزان وقت الاعتماد، لا الشاشة.
 // الحمولة + الوزن الفارغ لازم يساووا الإجمالي المسموح. فرق صفر = اعتماد عادي · أقل من ٥٪ = اعتماد بتحذير مسجّل · أكتر من ٥٪ = رفض.
 const GVW_TOL = 0.05;
 function gvwCheck(row) {
@@ -197,11 +197,11 @@ function mismatchOf(truckCode, catalog) {
 // ملف العربية: حالة كل مستند + أسوأ حالة — للشاشة وعدّاد «Z ملفها كامل»
 const FILE_KINDS = ['رخصة عربية — وش', 'رخصة عربية — ضهر', 'صورة العربية — أمامي', 'صورة العربية — خلفي', 'صورة العربية — جانب', 'صورة العربية — لوحة', 'إثبات ملكية'];
 const FILE_RANK = { approved: 0, uploaded: 1, pending: 2, missing: 3, rejected: 4 };
-// اعتماد أو رفض مستند واحد من ملف العربية. الرفض محتاج سبب.
+// اعتماد أو رفض مستند واحد من ملف العربية. الرفض يحتاج سببًا.
 function reviewDoc(truckCode, kind, action, reason, actor) {
   const code = U(truckCode), k = String(kind || '').trim();
-  if (FILE_KINDS.indexOf(k) === -1 && k !== 'رخصة عربية') { const e = new Error('نوع المستند مش من ملف العربية'); e.code = 'DOC_KIND'; throw e; }
-  // 2026-12-15: الرفض مش أبدي — المستند لو اتصلح واستُبدل، اللي بيعتمد يقدر يرفع الرفض بزرار واضح
+  if (FILE_KINDS.indexOf(k) === -1 && k !== 'رخصة عربية') { const e = new Error('نوع المستند ليس من ملف المركبة'); e.code = 'DOC_KIND'; throw e; }
+  // 2026-12-15: الرفض ليس أبديًا — المستند لو أُصلح واستُبدل، من يعتمد يقدر على رفع الرفض بزرار واضح
   if (action === 'clear') {
     D.db.prepare('DELETE FROM truck_doc_status WHERE truck=? AND kind=?').run(code, k);
     alog({ action: 'truck_doc_cleared', entity: 'trucks', entity_id: code, after: { kind: k }, username: actor && actor.username, role: actor && actor.role, surface: 'dashboard' });
@@ -289,7 +289,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (!truckCode) throw nf();
 
   if (method === 'GET' && !p[2]) {
-    const row = latest(truckCode); if (!row) throw nf('مفيش رخصة للعربية دي');
+    const row = latest(truckCode); if (!row) throw nf('لا رخصة لهذه المركبة');
     const AX = require('./axleload'); const cat = {}; for (const c of AX.all()) cat[c.code] = c;
     return send(res, 200, view(row, cat)), true;
   }
@@ -297,8 +297,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (method === 'POST' && !p[2]) {
     if (UPLOAD_ROLES.indexOf(String(u.role || '')) === -1) throw forbid('رفع الرخصة من حساب الوكيل أو المالك');
     const b = await readBody(req, 8e6);
-    // 2026-12-17 (قرار main): شيل شرط ميت — require('./linking').agentTruckSet مش موجودة (الدالة في links.js)، والشرط كان بيرجع true دايمًا.
-    // بند منفصل: فلتر agentTruckSet محتاج قرار لما يبقى فيه وكلاء فعليين.
+    // 2026-12-17 (قرار main): إزالة شرط ميت — require('./linking').agentTruckSet غير موجودة (الدالة في links.js)، والشرط كان يرجع true دائمًا.
+    //     بند منفصل: فلتر agentTruckSet يحتاج قرارًا عندما يوجد وكلاء فعليون.
     let docId = b.doc_id == null ? null : Number(b.doc_id);
     if (docId) { const chk = docOf(truckCode, docId); if (!chk.ok) throw bad(chk.err); }
     if (!docId && b.photo && b.photo.data) {

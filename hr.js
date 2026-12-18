@@ -1,9 +1,9 @@
 'use strict';
 // شؤون الموظفين: الراتب والمؤثرات (خصم / سلفة / مكافأة / عمولة) وترحيل آخر الشهر، والحضور والانصراف باللوكيشن، والإجازات (طلب وموافقة).
-//   كل مستخدم للنظام ليه سجل موظف (بيتعمل تلقائياً مع المستخدم). المستخدم = حساب الدخول والصلاحيات، والموظف = الشخص نفسه (الراتب والحضور والإجازات).
+//   كل مستخدم للنظام له سجل موظف (يُعمل تلقائيًا مع المستخدم). المستخدم = حساب الدخول والصلاحيات، والموظف = الشخص نفسه (الراتب والحضور والإجازات).
 //   الراتب والمؤثرات: المالية (مدير النظام والتنفيذي والحسابات) + الموظف نفسه يشوف كشف مرتبه. تعديل الراتب الأساسي: الإدارة العليا ومدير الحسابات.
-//   العمولة التلقائية: على النقلات اللي اتسلّمت في الشهر والموظف عليها سيلز (موظف السيلز على العميل) أو أوبريشن، حسب طريقة العمولة في ملفه.
-//   الترحيل: صورة ثابتة من حساب الشهر (لا تتغير لو اتغيرت البيانات بعدها) والمؤثرات بتتقفل عليها. الإلغاء لمدير النظام بس.
+//   العمولة التلقائية: على النقلات التي سُلّمت في الشهر والموظف عليها سيلز (موظف السيلز على العميل) أو أوبريشن، حسب طريقة العمولة في ملفه.
+//   الترحيل: صورة ثابتة من حساب الشهر (لا تتغير لو تغيرت البيانات بعدها) والمؤثرات تُقفل عليها. الإلغاء لمدير النظام فقط.
 //   مسؤول شؤون الموظفين (علامة على المستخدم من صفحة المستخدمين): الحضور والانصراف (واعتماد الانصراف المبكر) والإجازات وملفات كل الموظفين، من غير الرواتب والمرتبات.
 //   الإجازات: الموظف يطلب، والموافقة للإدارة العليا أو مدير قسمه أو مسؤول شؤون الموظفين. الإجازة بدون مرتب بتتخصم من الشهر بأجر اليوم (الراتب ÷ 30).
 const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const SC = require('./scope'); const NT = require('./notify');
@@ -27,13 +27,15 @@ const COMM = ['بدون عمولة', 'نسبة من ربح النقلات', 'ن�
 const LEAVE_KINDS = ['سنوية', 'عارضة', 'مرضية', 'بدون مرتب'];
 // بند 449 (2026-12-17، قرار محمد عبر main): حد الإجازة العارضة 6 أيام في السنة.
 // مؤقت لحد ما المحامي يراجع سياسة الإجازات — الرقم ده قرار إداري مش قانوني، وأي تغيير يتم من هنا بس.
-const CASUAL_LEAVE_CAP = 6;
+// بند 449 (تحديث 2026-12-17): بقى إعداد (casual_leave_cap) بدل الثابت، قابل للتعديل من الأدمن بس من شاشة الإعدادات، والقيمة الافتراضية لسه 6. التعليق فوق ده قرار قانوني لسه موقوف على مراجعة المحامي، وما بيتغيّرش بتغيير الإعداد.
+const CASUAL_LEAVE_CAP_DEFAULT = 6;
+const casualLeaveCap = () => { const v = Number(D.getSettings().casual_leave_cap); return Number.isFinite(v) && v >= 0 && v <= 60 ? v : CASUAL_LEAVE_CAP_DEFAULT; };
 const L_WAIT = 'قيد المراجعة', L_OK = 'موافق عليها', L_NO = 'مرفوضة', L_CANCEL = 'ملغاة';
 const P_OK = 'مرحّل', P_VOID = 'ملغي';
-// المرتب المرحّل بيتسجل مصروف معتمد (مرتبات وأجور) فيدخل دفتر اليومية وقائمة الدخل ودفتر الخزينة. المبلغ = تكلفة الشهر (الصافي + السلف اللي اتصرفت خلاله)، وإلغاء الترحيل بيلغي المصروف
+// المرتب المرحّل يُسجل مصروفًا معتمدًا (مرتبات وأجور) فيدخل دفتر اليومية وقائمة الدخل ودفتر الخزينة. المبلغ = تكلفة الشهر (الصافي + السلف التي صُرفت خلاله)، وإلغاء الترحيل يلغي المصروف
 const EXP_CAT = 'مرتبات وأجور';
 if (!db.prepare('PRAGMA table_info(hr_payroll)').all().some(c => c.name === 'expense')) db.exec('ALTER TABLE hr_payroll ADD COLUMN expense TEXT');
-const DONE_OPS = ['تم التسليم', 'مقفلة مالياً'];                        // العمولة على المبيعات اللي تمت فعلاً
+const DONE_OPS = ['تم التسليم', 'مقفلة مالياً'];                        // العمولة على المبيعات التي تمت فعلًا
 // وظيفة الموظف ↔ دور المستخدم
 const ROLE_EMP = { admin: 'إدارة', executive: 'مدير تنفيذي', sales: 'سيلز', sales_mgr: 'سيلز', operations: 'أوبريشن', ops_mgr: 'أوبريشن', accountant: 'محاسب', acc_mgr: 'محاسب', data: 'مسؤول بيانات', fleet_mgr: 'مسؤول بيانات' };
 const EMP_DEPT = { 'سيلز': 'sales', 'أوبريشن': 'operations', 'محاسب': 'accountant', 'مسؤول بيانات': 'data' };
@@ -48,7 +50,7 @@ for (const [c, ty] of [['site_id', 'INTEGER'], ['site_name', 'TEXT'], ['shift_id
 const distM = (a, b, c, d) => { const R = 6371000, r = Math.PI / 180, dl = (c - a) * r, dg = (d - b) * r, x = Math.sin(dl / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dg / 2) ** 2; return Math.round(2 * R * Math.asin(Math.sqrt(x))); };
 const idsOf = (a) => { try { return (JSON.parse(a && a.site_ids || '[]') || []).map(Number).filter(Boolean); } catch { return []; } };
 const assignOf = (emp) => { const a = db.prepare('SELECT * FROM hr_assign WHERE emp=?').get(emp); if (!a) return { shift: null, sites: [] }; const shift = a.shift_id ? db.prepare('SELECT * FROM hr_shifts WHERE id=? AND active=1').get(a.shift_id) || null : null; const ids = idsOf(a); const sites = ids.length ? db.prepare(`SELECT * FROM hr_sites WHERE active=1 AND id IN (${ids.map(() => '?').join(',')})`).all(...ids) : []; return { shift, sites }; };
-// لو الموظف ليه مواقع معيّنة: لازم يكون جوه نطاق واحد منها (مع سماح بدقة الـGPS لحد 100 متر). من غير تعيين: زي الأول.
+// لو الموظف له مواقع معيّنة: يجب أن يكون داخل نطاق واحد منها (مع سماح بدقة الـGPS حتى 100 متر). من غير تعيين: كما قبل.
 function placeCheck(emp, g, bad) {
   const { shift, sites } = assignOf(emp); if (!sites.length) return { shift, site: null, dist: null };
   const tol = Math.min(g.acc || 0, 100); let best = null; for (const s of sites) { const d = distM(g.lat, g.lng, s.lat, s.lng); if (!best || d < best.d) best = { s, d }; }
@@ -56,8 +58,8 @@ function placeCheck(emp, g, bad) {
   return { shift, site: best.s, dist: best.d };
 }
 const shiftTimes = (day, shift) => { const s = cairoISO(day, shift.start_t); let e = cairoISO(day, shift.end_t); if (new Date(e) <= new Date(s)) e = new Date(new Date(e).getTime() + 864e5).toISOString(); return { s, e }; };
-const MIN_SHIFT_H = 8;   // أقل عدد ساعات قبل ما الموظف يسجّل انصراف بنفسه (الأقل من كده محتاج اعتماد مدير)
-const AUTO_OUT = '21:00';  // أي حضور مفتوح بيتقفل لوحده الساعة 9 مساءً بتوقيت القاهرة (الموظف نسي يسجّل انصراف)
+const MIN_SHIFT_H = 8;   // أقل عدد ساعات قبل أن يسجّل الموظف انصرافًا بنفسه (الأقل من ذلك يحتاج اعتماد مدير)
+const AUTO_OUT = '21:00';  // أي حضور مفتوح يُقفل وحده الساعة 9 مساءً بتوقيت القاهرة (الموظف نسي أن يسجّل انصرافًا)
 const MANUAL_MAX_H = 24;  // أقصى مدة لتسجيل حضور يدوي
 // توقيت القاهرة: يوم الحضور، وتحويل يوم + ساعة بتوقيت القاهرة لوقت ISO (بيراعي التوقيت الصيفي)
 const cairoStr = (t) => new Date(t).toLocaleString('sv-SE', { timeZone: 'Africa/Cairo' });
@@ -66,7 +68,7 @@ function cairoISO(day, hhmm) {
   const [y, mo, d] = day.split('-').map(Number), [hh, mm] = hhmm.split(':').map(Number); const wall = Date.UTC(y, mo - 1, d, hh, mm);
   const off = (t) => Date.parse(cairoStr(t).replace(' ', 'T') + 'Z') - t; return new Date(wall - off(wall - off(wall))).toISOString();
 }
-// الانصراف التلقائي: كل حضور مفتوح عدّى عليه 9 مساءً يوم الحضور بيتقفل على 9 مساءً (ولو الحضور نفسه بعد 9 بيتقفل آخر اليوم)
+// الانصراف التلقائي: كل حضور مفتوح مضى عليه 9 مساءً يوم الحضور يُقفل على 9 مساءً (ولو الحضور نفسه بعد 9 يُقفل آخر اليوم)
 const _tickLog = (() => { let done = false; return (n) => { if (done) return; done = true; try { require('fs').appendFileSync(require('path').join(require('./db').DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' TICK ' + n + '\n'); } catch (e) {} }; })();
 function autoClose() { _tickLog('hr');
   const now = Date.now(); let n = 0;
@@ -80,7 +82,7 @@ function autoClose() { _tickLog('hr');
 }
 let autoTimer = null; function start() { if (autoTimer) return; autoTimer = setInterval(() => { try { autoClose(); } catch {} }, 60 * 1000); autoTimer.unref && autoTimer.unref(); try { autoClose(); } catch {} }
 // وقت جاي من الشاشة (ISO): لازم يكون صحيح ومش في المستقبل
-const isoIn = (v, l, bad) => { const t = Date.parse(String(v || '')); if (!v || Number.isNaN(t)) throw bad(`${l}: الوقت مش صحيح`); if (t > Date.now() + 60e3) throw bad(`${l}: مينفعش وقت في المستقبل`); return new Date(t).toISOString(); };
+const isoIn = (v, l, bad) => { const t = Date.parse(String(v || '')); if (!v || Number.isNaN(t)) throw bad(`${l}: الوقت غير صحيح`); if (t > Date.now() + 60e3) throw bad(`${l}: مينفعش وقت في المستقبل`); return new Date(t).toISOString(); };
 const span = (a, b) => dayN(b) - dayN(a) + 1;
 const overlap = (a1, a2, b1, b2) => { const s = a1 > b1 ? a1 : b1, e = a2 < b2 ? a2 : b2; return s <= e ? span(s, e) : 0; };
 const num = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(+v) ? +v : NaN;
@@ -100,14 +102,14 @@ function caps(u) {
   return { self: !!u.employee, pay: fin(u), pay_set: paySet(u), void: u.role === 'admin', team: top(u) || hrOff(u) || !!u.lead || fin(u), approve: top(u) || hrOff(u) || !!u.lead, officer: hrOff(u), adj: ADJ, comm: COMM, leave_kinds: LEAVE_KINDS };
 }
 
-// ---------- كل مستخدم ليه موظف ----------
-// بيعمل سجل موظف للمستخدم لو مش مربوط، ويرجّع كوده
+// ---------- لكل مستخدم موظف ----------
+// ينشئ سجل موظف للمستخدم إن لم يكن مربوطًا، ويرجع كوده
 function ensureEmployee(user, by) {
   if (!user || !M.ROLES[user.role]) return null; if (user.employee && empRow(user.employee)) return user.employee;
-  const code = D.insert('employees', { name: user.name || user.username, role: ROLE_EMP[user.role] || 'إدارة', phone: user.phone || null, status: user.active === 0 ? 'غير نشط' : 'نشط', notes: `اتعمل تلقائياً مع المستخدم ${user.username}` }, by || 'system');
+  const code = D.insert('employees', { name: user.name || user.username, role: ROLE_EMP[user.role] || 'إدارة', phone: user.phone || null, status: user.active === 0 ? 'غير نشط' : 'نشط', notes: `أُنشئ تلقائيًا مع المستخدم ${user.username}` }, by || 'system');
   db.prepare('UPDATE users SET employee=? WHERE id=?').run(code, user.id); return code;
 }
-// المستخدمين الموجودين من قبل: كل واحد مش مربوط بموظف بياخد موظف (مرة واحدة)
+// المستخدمون الموجودون من قبل: كل من ليس مربوطًا بموظف يأخذ موظفًا (مرة واحدة)
 function backfill() {
   const f = db.prepare("SELECT 1 FROM settings WHERE k='hr_emp_backfill_done'").get(); if (f) return 0; let n = 0;
   for (const u of db.prepare("SELECT * FROM users WHERE role NOT IN ('portal','driver','applicant') ORDER BY id").all()) if (!u.employee || !empRow(u.employee)) { if (ensureEmployee(u, 'system')) n++; }
@@ -150,8 +152,8 @@ function compute(emp, month) {
 }
 const postedOf = (emp, month) => db.prepare('SELECT * FROM hr_payroll WHERE emp=? AND month=? AND status=?').get(emp, month, P_OK);
 function post(emp, month, by, payMethod) {
-  if (postedOf(emp, month)) throw new Error(`مرتب شهر ${month} للموظف ${emp} مترحّل قبل كده`);
-  const c = compute(emp, month); if (!(c.salary > 0) && !c.commission && !c.bonus && !c.deductions && !c.advances) throw new Error(`الموظف ${emp} مالوش راتب أو مؤثرات في الشهر ده. سجّل الراتب الأساسي الأول.`);
+  if (postedOf(emp, month)) throw new Error(`مرتب شهر ${month} للموظف ${emp} مُرحّل من قبل`);
+  const c = compute(emp, month); if (!(c.salary > 0) && !c.commission && !c.bonus && !c.deductions && !c.advances) throw new Error(`الموظف ${emp} ليس له راتب أو مؤثرات في هذا الشهر. سجّل الراتب الأساسي أولًا.`);
   return D.tx(() => {
     const r = db.prepare('INSERT INTO hr_payroll(emp,month,salary,commission,bonus,deductions,advances,unpaid_days,unpaid_amt,net,detail,status,posted_by,posted_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .run(emp, month, c.salary, c.commission, c.bonus, c.deductions, c.advances, c.unpaid_days, c.unpaid_amt, c.net, JSON.stringify({ comm_basis: c.comm_basis, comm_pct: c.comm_pct, comm_fixed: c.comm_fixed, comm_auto: c.comm_auto, comm_manual: c.comm_manual, comm_ops: c.comm_ops, present_days: c.present_days, hours: c.hours, leave_days: c.leave_days, adjustments: c.adjustments.map(a => ({ id: a.id, date: a.date, kind: a.kind, amount: a.amount, note: a.note })) }), P_OK, by, D.now());
@@ -170,7 +172,7 @@ function leaveBalance(emp, year) {
 }
 const empName = (code) => { const e = empRow(code); return e ? e.name : code; };
 const decorate = (rows) => { const names = new Map(D.allRows('employees').map(e => [e.code, e])); return rows.map(r => Object.assign({ emp_name: (names.get(r.emp) || {}).name || r.emp, emp_role: (names.get(r.emp) || {}).role || '' }, r)); };
-// الموظفين اللي المستخدم يتابعهم (فريقه)
+// الموظفون الذين يتابعهم المستخدم (فريقه)
 function team(u) { const all = D.allRows('employees'); return top(u) || hrOff(u) || fin(u) ? all : u.lead ? all.filter(e => leadOf(u, e)) : all.filter(e => e.code === u.employee); }
 // مين يوافق على إجازة الموظف: الإدارة العليا + مدير قسمه + مسؤول شؤون الموظفين
 function approvers(e) { const roles = ['admin', 'executive']; const dept = EMP_DEPT[e.role]; if (dept) roles.push(...Object.keys(M.LEAD).filter(k => M.LEAD[k] === dept)); return [...new Set([...NT.staffExact(roles), ...db.prepare("SELECT id FROM users WHERE active=1 AND hr_officer=1 AND role NOT IN ('portal','driver','applicant','agent')").all().map(r => r.id)])]; }
@@ -200,7 +202,7 @@ async function route(ctx) {
   }
   // ---- تسجيل الدخول والخروج (الحضور والانصراف) باللوكيشن ----
   if ((p[1] === 'checkin' || p[1] === 'checkout') && method === 'POST') {
-    if (!me) throw bad('حسابك مش مربوط بموظف. كلّم مدير النظام يربطه من صفحة المستخدمين.');
+    if (!me) throw bad('حسابك غير مربوط بموظف. تواصل مع مدير النظام لربطه من صفحة المستخدمين.');
     const g = geo(body, bad); const open = db.prepare('SELECT * FROM hr_attendance WHERE emp=? AND out_at IS NULL ORDER BY id DESC LIMIT 1').get(me); const now = D.now();
     if (p[1] === 'checkin') {
       if (open) throw bad(`انت مسجّل دخول من ${open.day}. سجّل خروج الأول.`);
@@ -208,7 +210,7 @@ async function route(ctx) {
       const r = db.prepare('INSERT INTO hr_attendance(emp,username,day,in_at,in_lat,in_lng,in_acc,site_id,site_name,shift_id,shift_name,late_min,in_dist) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(me, u.username, day0, now, g.lat, g.lng, g.acc, pc.site ? pc.site.id : null, pc.site ? pc.site.name : null, pc.shift ? pc.shift.id : null, pc.shift ? pc.shift.name : null, late, pc.dist);
       D.audit(u.username, 'checkin', 'employees', me, g); return send(res, 200, { ok: true, id: Number(r.lastInsertRowid), at: now }), true;
     }
-    if (!open) throw bad('انت مش مسجّل دخول. سجّل دخول الأول.');
+    if (!open) throw bad('أنت غير مسجل دخول. سجّل الدخول أولًا.');
     try { placeCheck(me, g, bad); } catch (e) { D.audit(u.username, 'checkout_out_of_range', 'employees', me, g); throw e; }
     const hrs = (new Date(now) - new Date(open.in_at)) / 36e5;
     if (hrs < MIN_SHIFT_H) throw bad(`لسه مكمّلتش ${MIN_SHIFT_H} ساعات شغل (عدّى ${round2(hrs)} ساعة بس). الانصراف المبكر محتاج اعتماد مدير — كلّم مديرك يسجّل انصرافك من صفحة «الحضور والانصراف».`);
@@ -229,7 +231,7 @@ async function route(ctx) {
   // ---- الراتب الأساسي وطريقة العمولة ----
   if (p[1] === 'pay' && p[2] && method === 'PUT') {
     if (!paySet(u)) throw forbid('تعديل الراتب للإدارة ومدير الحسابات');
-    try { require('./finpermit').check(u, 'payments'); } catch (e2) { if (e2 && e2.status) throw forbid(e2.message || 'FIN_DENIED'); throw e2; }   // 2026-12-11 (قرار Main): تعديل الراتب بيمشي على طبقة التصاريح
+    try { require('./finpermit').check(u, 'payments'); } catch (e2) { if (e2 && e2.status) throw forbid(e2.message || 'FIN_DENIED'); throw e2; }   // 2026-12-11 (قرار Main): تعديل الراتب يمشي على طبقة التصاريح
     const e = need(empRow(p[2])); const cur = payOf(e.code); const v = Object.assign({}, cur);
     if ('salary' in body) { const x = num(body.salary); if (!(x >= 0)) throw bad('الراتب الأساسي: اكتب رقم (صفر أو أكتر)'); v.salary = x; }
     if ('comm_basis' in body) { if (!COMM.includes(body.comm_basis)) throw bad('طريقة العمولة غير صحيحة'); v.comm_basis = body.comm_basis; }
@@ -247,12 +249,12 @@ async function route(ctx) {
     if (method === 'POST' && !p[2]) {
       const e = need(empRow(body.emp)); if (!ADJ.includes(body.kind)) throw bad('نوع المؤثر غير صحيح'); const amt = num(body.amount); if (!(amt > 0)) throw bad('المبلغ لازم يكون أكبر من صفر');
       const date = body.date || K.todayISO(); if (!isDate(date)) throw bad('التاريخ غير صحيح'); const month = isMonth(body.month) ? body.month : date.slice(0, 7);
-      if (postedOf(e.code, month)) throw bad(`مرتب شهر ${month} اترحّل خلاص. سجّل المؤثر على الشهر اللي بعده، أو اطلب من مدير النظام يلغي الترحيل.`);
+      if (postedOf(e.code, month)) throw bad(`مرتب شهر ${month} رُحّل بالفعل. سجّل المؤثر على الشهر التالي، أو اطلب من مدير النظام إلغاء الترحيل.`);
       const r = db.prepare('INSERT INTO hr_adjust(emp,month,date,kind,amount,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?)').run(e.code, month, date, body.kind, round2(amt), String(body.note || '').slice(0, 300) || null, D.now(), u.username);
       D.bump(); D.audit(u.username, 'adjust_add', 'employees', e.code, { month, kind: body.kind, amount: amt }); return send(res, 200, { ok: true, id: Number(r.lastInsertRowid) }), true;
     }
     if (method === 'DELETE' && p[2]) {
-      const a = db.prepare('SELECT * FROM hr_adjust WHERE id=?').get(+p[2]); if (!a) throw nf(); if (a.payroll) throw bad('المؤثر ده دخل في مرتب مترحّل، ومينفعش يتمسح.');
+      const a = db.prepare('SELECT * FROM hr_adjust WHERE id=?').get(+p[2]); if (!a) throw nf(); if (a.payroll) throw bad('هذا المؤثر دخل في مرتب مُرحّل، ولا يمكن مسحه.');
       db.prepare('DELETE FROM hr_adjust WHERE id=?').run(a.id); D.bump(); D.audit(u.username, 'adjust_delete', 'employees', a.emp, a); return send(res, 200, { ok: true }), true;
     }
     throw nf();
@@ -267,56 +269,19 @@ async function route(ctx) {
     }
     if (method === 'POST' && !p[2]) {
       if (!SC.moneyBoss(u)) throw forbid('ترحيل وصرف المرتبات يحتاج اعتماد مدير الحسابات أو مدير النظام');   // PH-11-F04
-      const month = body.month; if (!isMonth(month)) throw bad('اختار الشهر'); if (month > curMonth()) throw bad('مينفعش تترحّل شهر لسه مجاش');
+      const month = body.month; if (!isMonth(month)) throw bad('اختار الشهر'); if (month > curMonth()) throw bad('لا يمكن ترحيل شهر لم يأت بعد');
       if (body.all) { const done = [], skipped = [];
         for (const e of D.allRows('employees').filter(x => x.status !== 'غير نشط')) { if (postedOf(e.code, month)) continue; try { done.push(post(e.code, month, u.username, body.method).id); } catch (x) { skipped.push({ emp: e.code, name: e.name, why: x.message }); } }
         return send(res, 200, { ok: true, posted: done.length, skipped }), true; }
       const e = need(empRow(body.emp)); try { const r = post(e.code, month, u.username, body.method); return send(res, 200, { ok: true, id: r.id, net: r.net, expense: r.expense }), true; } catch (x) { throw bad(x.message); }
     }
     if (method === 'POST' && p[2] && p[3] === 'void') {
-      if (u.role !== 'admin') throw forbid('إلغاء الترحيل لمدير النظام فقط'); const r = db.prepare('SELECT * FROM hr_payroll WHERE id=?').get(+p[2]); if (!r) throw nf(); if (r.status !== P_OK) throw bad('الترحيل ده ملغي خلاص');
+      if (u.role !== 'admin') throw forbid('إلغاء الترحيل لمدير النظام فقط'); const r = db.prepare('SELECT * FROM hr_payroll WHERE id=?').get(+p[2]); if (!r) throw nf(); if (r.status !== P_OK) throw bad('هذا الترحيل ملغى بالفعل');
       const note = String(body.note || '').trim(); if (!note) throw bad('لازم تكتب سبب الإلغاء');
       D.tx(() => { db.prepare('UPDATE hr_payroll SET status=?, void_by=?, void_at=?, void_note=? WHERE id=?').run(P_VOID, u.username, D.now(), note.slice(0, 300), r.id); db.prepare('UPDATE hr_adjust SET payroll=NULL WHERE payroll=?').run(r.id); if (r.expense) db.prepare("UPDATE expenses SET status='ملغى', decided_by=?, decided_at=?, decision_note=? WHERE code=?").run(u.username, K.todayISO(), 'إلغاء ترحيل المرتب: ' + note.slice(0, 200), r.expense); });
       D.bump(); D.audit(u.username, 'payroll_void', 'employees', r.emp, { month: r.month, note }); return send(res, 200, { ok: true }), true;
     }
     throw nf();
-  }
-  // ---- تقارير الموظفين (بند 240): ملخص الحضور + أرصدة الإجازات + إجماليات المرتبات لشاشة «التقارير» ----
-  if (p[1] === 'reports' && method === 'GET') {
-    if (!(team(u) && (top(u) || hrOff(u) || fin(u) || !!u.lead))) throw forbid('تقارير الموظفين لفريق الموارد البشرية والمالية');
-    const nextMonth = (m) => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`; };
-    const from = isDate(q.get('from')) ? q.get('from') : curMonth() + '-01';
-    const to = isDate(q.get('to')) ? q.get('to') : K.todayISO();
-    if (dayN(to) < dayN(from)) throw bad('تاريخ النهاية قبل تاريخ البداية');
-    const year = from.slice(0, 4), seen = new Set();
-    const emps = D.allRows('employees').filter(e => canView(u, e) && !seen.has(e.code) && seen.add(e.code));
-    const attendance = emps.map(e => {
-      const rows = db.prepare('SELECT * FROM hr_attendance WHERE emp=? AND day>=? AND day<=? ORDER BY day').all(e.code, from, to);
-      let minutes = 0; for (const r of rows) if (r.out_at) minutes += Math.max(0, Math.round((Date.parse(r.out_at) - Date.parse(r.in_at)) / 60000));
-      return { emp: e.code, name: e.name, role: e.role, days: rows.length, late: rows.filter(r => Number(r.late_min) > 0).length, early: rows.filter(r => Number(r.early_min) > 0).length, open_out: rows.filter(r => !r.out_at).length, hours: Math.round(minutes / 6) / 10 };
-    });
-    const leaves = emps.map(e => {
-      const p0 = payOf(e.code); const ent = p0.leave_days != null && Number.isFinite(Number(p0.leave_days)) ? Number(p0.leave_days) : leaveDefault();
-      const by = {}; for (const k of LEAVE_KINDS) by[k] = 0;
-      for (const r of db.prepare('SELECT kind, SUM(days) d FROM hr_leaves WHERE emp=? AND status=? AND from_date<=? AND to_date>=? GROUP BY kind').all(e.code, L_OK, year + '-12-31', year + '-01-01')) by[r.kind] = round2(Number(r.d) || 0);
-      return { emp: e.code, name: e.name, entitlement: ent, used: by, remaining: round2(ent - (by['سنوية'] || 0)) };
-    });
-    const payroll = []; for (let m = from.slice(0, 7); m <= to.slice(0, 7); m = nextMonth(m)) { const r = db.prepare('SELECT COUNT(*) n, SUM(net) s FROM hr_payroll WHERE month=? AND status=?').get(m, P_OK); payroll.push({ month: m, posted: Number(r.n) || 0, net: round2(Number(r.s) || 0) }); }
-    return send(res, 200, { from, to, attendance, leaves, payroll }), true;
-  }
-  // ---- شاشة إدارة الموارد البشرية (بند 242): المواقع والورديات والتعيينات + أعلام الموارد البشرية + المعلّق ----
-  if (p[1] === 'admin' && method === 'GET') {
-    if (!top(u)) throw forbid('شاشة إدارة الموارد البشرية للإدارة العليا فقط');
-    const users = db.prepare("SELECT username,name,role,active,employee,hr_officer FROM users WHERE role NOT IN ('portal','driver','applicant') ORDER BY username").all()
-      .map(x => ({ username: x.username, name: x.name, role: x.role, active: !!x.active, employee: x.employee || null, hr_officer: !!x.hr_officer }));
-    return send(res, 200, {
-      sites: db.prepare('SELECT * FROM hr_sites ORDER BY id').all(),
-      shifts: db.prepare('SELECT * FROM hr_shifts ORDER BY id').all(),
-      assign: db.prepare('SELECT emp,shift_id,site_ids FROM hr_assign').all().map(a => ({ emp: a.emp, shift_id: a.shift_id || null, site_ids: idsOf(a.site_ids) })),
-      settings: { leave_days_default: leaveDefault(), leave_casual_max_days: casualCapDays() },
-      employees: db.prepare('SELECT code,name,role,status FROM employees ORDER BY code').all(),
-      users, pending_leaves: pendingCount(u),
-    }), true;
   }
   // ---- مواقع وشيفتات الحضور وتعيين الموظفين (الإدارة العليا ومسؤول شؤون الموظفين) ----
   if (p[1] === 'setup') {
@@ -350,7 +315,7 @@ async function route(ctx) {
     if (outAt && (Date.parse(outAt) - Date.parse(inAt)) / 36e5 > MANUAL_MAX_H) throw bad(`المدة أكتر من ${MANUAL_MAX_H} ساعة — راجع التاريخ والوقت`);
     if (!outAt && db.prepare('SELECT 1 FROM hr_attendance WHERE emp=? AND out_at IS NULL AND id<>?').get(e.code, selfId || 0)) throw bad('الموظف عنده حضور مفتوح تاني. اقفله الأول.');
     const clash = db.prepare('SELECT day FROM hr_attendance WHERE emp=? AND id<>? AND in_at<? AND COALESCE(out_at, ?)>?').get(e.code, selfId || 0, outAt || '9999', D.now(), inAt);
-    if (clash) throw bad(`الوقت ده متداخل مع تسجيل حضور تاني للموظف يوم ${clash.day}`);
+    if (clash) throw bad(`هذا الوقت متداخل مع تسجيل حضور آخر للموظف يوم ${clash.day}`);
     return { inAt, outAt, day: cairoDay(inAt), note: ('تسجيل يدوي بواسطة ' + u.username + ' — ' + why).slice(0, 300) };
   };
   if (p[1] === 'attendance' && !p[2] && method === 'POST') {
@@ -368,7 +333,7 @@ async function route(ctx) {
     const rec = db.prepare('SELECT * FROM hr_attendance WHERE id=?').get(+p[2]); if (!rec) throw nf();
     const e = need(empRow(rec.emp)); if (!(manages(u, e) || fin(u))) throw forbid('اعتماد الانصراف المبكر لمدير القسم أو المالية أو مسؤول شؤون الموظفين');
     if (e.code === u.employee) throw bad('مينفعش تعتمد انصرافك لنفسك — لازم مدير تاني.');
-    if (rec.out_at) throw bad('الموظف ده مسجّل انصراف خلاص.');
+    if (rec.out_at) throw bad('هذا الموظف مسجل انصراف بالفعل.');
     const now = D.now(); const hrs = round2((new Date(now) - new Date(rec.in_at)) / 36e5);
     const note = ('اعتماد انصراف مبكر بواسطة ' + u.username + (String(body.note || '').trim() ? ' — ' + String(body.note).trim().slice(0, 200) : '')).slice(0, 300);
     db.prepare('UPDATE hr_attendance SET out_at=?, note=? WHERE id=?').run(now, note, rec.id);
@@ -383,7 +348,7 @@ async function route(ctx) {
       return send(res, 200, { rows: decorate(rows).map(r => Object.assign(r, { can_decide: r.status === L_WAIT && r.emp !== u.employee && manages(u, em.get(r.emp)), can_cancel: r.status === L_WAIT && (r.emp === me || r.requested_by === u.username) })), statuses: [L_WAIT, L_OK, L_NO, L_CANCEL] }), true;
     }
     if (method === 'POST' && !p[2]) {
-      const target = body.emp && body.emp !== me ? empRow(body.emp) : (me ? empRow(me) : null); if (!target) throw bad('حسابك مش مربوط بموظف.');
+      const target = body.emp && body.emp !== me ? empRow(body.emp) : (me ? empRow(me) : null); if (!target) throw bad('حسابك غير مربوط بموظف.');
       if (target.code !== me && !manages(u, target)) throw forbid('تقدر تطلب إجازة لنفسك بس');
       if (!LEAVE_KINDS.includes(body.kind)) throw bad('اختار نوع الإجازة'); if (!isDate(body.from_date) || !isDate(body.to_date)) throw bad('اكتب تاريخ البداية والنهاية'); if (body.to_date < body.from_date) throw bad('تاريخ النهاية قبل البداية');
       const days = span(body.from_date, body.to_date); if (days > 90) throw bad('الإجازة أطول من 90 يوم');
@@ -391,7 +356,7 @@ async function route(ctx) {
       if (body.kind === 'عارضة') {   // بند 449: سقف العارضة 6 أيام في السنة
         const _yr = String(body.from_date).slice(0, 4);
         const _used = db.prepare("SELECT COALESCE(SUM(days),0) d FROM hr_leaves WHERE emp=? AND kind='عارضة' AND status IN (?,?) AND from_date LIKE ?").get(target.code, L_WAIT, L_OK, _yr + '%').d || 0;
-        if (+_used + days > CASUAL_LEAVE_CAP) throw bad(`سقف الإجازة العارضة ${CASUAL_LEAVE_CAP} أيام في السنة، اتأخد ${_used} والمطلوب ${days}.`);
+        const _cap = casualLeaveCap(); if (+_used + days > _cap) throw bad(`سقف الإجازة العارضة ${_cap} أيام في السنة، اتأخد ${_used} والمطلوب ${days}.`);
       }
       if (body.kind === 'سنوية') { const b = leaveBalance(target.code, body.from_date.slice(0, 4)); if (days > b.left) throw bad(`رصيد الإجازات السنوية ${b.left} يوم بس، والطلب ${days} يوم`); }
       const r = db.prepare('INSERT INTO hr_leaves(emp,kind,from_date,to_date,days,reason,status,requested_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)').run(target.code, body.kind, body.from_date, body.to_date, days, String(body.reason || '').slice(0, 300) || null, L_WAIT, u.username, D.now());
@@ -400,7 +365,7 @@ async function route(ctx) {
       return send(res, 200, { ok: true, id: Number(r.lastInsertRowid), days }), true;
     }
     if (method === 'POST' && p[2] && ['approve', 'reject', 'cancel'].includes(p[3])) {
-      const l = db.prepare('SELECT * FROM hr_leaves WHERE id=?').get(+p[2]); if (!l) throw nf(); if (l.status !== L_WAIT) throw bad('الطلب ده اتقرر خلاص'); const e = empRow(l.emp); const note = String(body.note || '').trim();
+      const l = db.prepare('SELECT * FROM hr_leaves WHERE id=?').get(+p[2]); if (!l) throw nf(); if (l.status !== L_WAIT) throw bad('هذا الطلب تقرر بالفعل'); const e = empRow(l.emp); const note = String(body.note || '').trim();
       if (p[3] === 'cancel') { if (l.emp !== me && l.requested_by !== u.username) throw forbid(); db.prepare('UPDATE hr_leaves SET status=?, decided_by=?, decided_at=? WHERE id=?').run(L_CANCEL, u.username, D.now(), l.id); D.bump(); return send(res, 200, { ok: true }), true; }
       if (!manages(u, e) || l.emp === u.employee) throw forbid('الموافقة للإدارة أو مدير القسم أو مسؤول شؤون الموظفين');
       if (p[3] === 'reject' && !note) throw bad('لازم تكتب سبب الرفض');

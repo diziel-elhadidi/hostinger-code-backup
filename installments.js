@@ -1,19 +1,19 @@
 'use strict';
 // تقسيط العملاء — العروض، الخطط، الجدول، وتعويض التأخير.
 // القرارات المطبقة هنا:
-//   • القسط كل شهر بنفس اليوم (مش كل 30 يوم)، ولو الشهر أقصر بيقع على آخر يوم فيه وبعدها يرجع لليوم الأصلي.
-//   • النسبة شهرية وبتيجي من عرض الجهة الممولة (حقل إدخال مفتوح)، والإجمالي = السعر النقدي × (1 + النسبة الشهرية × عدد الشهور). ديزل مش بتزود عليها حاجة.
+//   • القسط كل شهر بنفس اليوم (لا كل 30 يومًا)، ولو الشهر أقصر يقع على آخر يوم فيه وبعدها يرجع لليوم الأصلي.
+//   • النسبة شهرية وتأتي من عرض الجهة الممولة (حقل إدخال مفتوح)، والإجمالي = السعر النقدي × (1 + النسبة الشهرية × عدد الشهور). ديزل لا تزيد عليها شيئًا.
 //   • اعتماد الخطة (draft → active): مدير النظام أو المحاسب. الإلغاء: المالك بس.
 //   • الخطة على العميل، والربط بعملية أو فاتورة اختياري.
-//   • المقدم بيتسجل لحظة التفعيل، والجدول النهائي بيتولّد وقتها.
+//   • المقدم يُسجَّل لحظة التفعيل، والجدول النهائي يُولَّد وقتها.
 //   • تعويض التأخير: نسبة شهرية بسيطة على القسط المتأخر بعد مهلة، ويتوقف بمجرد السداد.
 const M = require('./meta'); const D = require('./db');
 
 const fs = require('node:fs'); const path = require('node:path');
 
 // ---------------- النصوص: الكاتالوج في ops-data/texts/installments.json ----------------
-// الكود مايشيلش نصوص عرض. اللي تحت نسخة عربية احتياطية بتشتغل لو الملف ناقص أو المفتاح مش موجود،
-// وأي مفتاح ناقص بيتسجل في اللوج مرة واحدة بدل ما الكود يقع.
+// الكود لا يحمل نصوص عرض. ما يلي نسخة عربية احتياطية تعمل إن كان الملف ناقصًا أو المفتاح غير موجود،
+// وأي مفتاح ناقص يُسجَّل في اللوج مرة واحدة بدل أن يقع الكود.
 const FALLBACK_AR = {
   'installments.cash_price_positive': 'السعر النقدي يجب أن يكون أكبر من صفر.',
   'installments.provider_rate_range': 'نسبة الجهة الممولة يجب أن تكون بين 0 و100.',
@@ -64,9 +64,9 @@ const todayISO = () => { const d = new Date(); return iso(new Date(Date.UTC(d.ge
 // ---------------- الحساب ----------------
 
 // اقتباس مدة واحدة: الإجمالي على العميل والقسط الشهري
-//   gross_up = النسبة بتتخصم من إجمالي العملية (P ÷ (1 − f)) — الافتراضي لما إحنا اللي بنحسب
+//   gross_up = النسبة تُخصم من إجمالي العملية (P ÷ (1 − f)) — الافتراضي عندما نكون نحن من يحسب
 //   markup   = النسبة بتتضاف على السعر النقدي (P × (1 + f))
-//   provider = الجهة بتحسب على شاشتها، إحنا بنبعت السعر النقدي ومابنحسبش حاجة
+//   provider = الجهة تحسب على شاشتها، ونحن نبعث السعر النقدي ولا نحسب شيئًا
 function quote({ cash, feePct, months, method = 'gross_up' }) {
   const P = num(cash), f = num(feePct), n = num(months);
   if (!(P > 0)) throw new Error(t('installments.cash_price_positive'));
@@ -78,7 +78,7 @@ function quote({ cash, feePct, months, method = 'gross_up' }) {
   else if (method === 'provider') total = P;
   else { if (pct >= 1) throw new Error(t('installments.provider_rate_range')); total = P / (1 - pct); }
   total = r2(total);
-  const warning = total > 2 * P ? t('installments.rate_high_warning') : null;   // تنبيه مش رفض: العرض يفضل قابل للتفعيل
+  const warning = total > 2 * P ? t('installments.rate_high_warning') : null;   // تنبيه لا رفض: العرض يبقى قابلًا للتفعيل
   return { cash: P, feePct: r2(f), feePctTotal: r2(f * n), months: n, method, total, monthly: r2(total / n), increase: r2(total - P), warning };
 }
 
@@ -104,7 +104,7 @@ function buildSchedule({ total, months, activatedOn, dueDay, firstDue }) {
   const rows = [];
   let acc = 0;
   for (let i = 1; i <= n; i++) {
-    const amount = i === n ? r2(T - acc) : monthly;   // آخر قسط بياخد فرق التقريب
+    const amount = i === n ? r2(T - acc) : monthly;   //     آخر قسط يأخذ فرق التقريب
     acc = r2(acc + amount);
     rows.push({ seq: i, due_date: addMonthsSameDay(first, day, i - 1), amount });
   }
@@ -136,7 +136,7 @@ function cfg() {
   };
 }
 
-// ---------------- جدول الأقساط (مش كيان: بيتولّد من الخطة) ----------------
+// ---------------- جدول الأقساط (ليس كيانًا: يُولَّد من الخطة) ----------------
 
 let ready = false;
 function ensure() {
@@ -150,7 +150,7 @@ function ensure() {
     CREATE INDEX IF NOT EXISTS installment_schedule_plan ON installment_schedule(plan, seq);
     CREATE INDEX IF NOT EXISTS installment_schedule_due ON installment_schedule(due_date, status);`);
   try { if (!D.db.prepare("SELECT name FROM pragma_table_info('installment_schedule')").all().some(r => r.name === 'paid_by')) D.db.exec('ALTER TABLE installment_schedule ADD COLUMN paid_by TEXT'); } catch (e) { }   // 2026-12-09: مين سدّد القسط
-  // 2026-12-10: جدول الخطط مش مسجّل في meta.js (D.insert بيرمي 500) — بينشأ هنا لو مش موجود
+  //   2026-12-10: جدول الخطط غير مسجل في meta.js (D.insert يرمي 500) — يُنشأ هنا إن لم يكن موجودًا
   D.db.exec(`CREATE TABLE IF NOT EXISTS installment_plans (
     id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE,
     customer TEXT, customer_name TEXT, offer TEXT, provider TEXT, method TEXT,
@@ -165,7 +165,7 @@ function ensure() {
 
 const scheduleOf = (plan) => D.db.prepare('SELECT seq, due_date, amount, status, paid_at, paid_amount, paid_by, late_fee FROM installment_schedule WHERE plan=? ORDER BY seq').all(plan);
 const planRow = (code) => D.db.prepare('SELECT * FROM installment_plans WHERE code=?').get(code);
-// 2026-12-10: توليد كود الخطة محليًا (nextCode في db.js مش متصدّر)
+// 2026-12-10: توليد كود الخطة محليًا (nextCode في db.js غير مصدَّر)
 function nextPlanCode() {
   const r = D.db.prepare("SELECT code FROM installment_plans WHERE code LIKE 'IP-%' ORDER BY CAST(substr(code,4) AS INTEGER) DESC LIMIT 1").get();
   const n = r ? parseInt(String(r.code).slice(3), 10) + 1 : 1;
@@ -184,7 +184,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   const can = (roles) => roles.includes(u.role);
 
   // GET /api/installments/quote?cash=30000&provider=...
-  // بيرجع المدد المتاحة من العروض الفعّالة. مفيش عرض فعّال = مفيش أرقام.
+  //   يرجع المدد المتاحة من العروض الفعّالة. لا عرض فعّال = لا أرقام.
   if (p[1] === 'quote' && method === 'GET') {
     if (!C.enabled) throw forbid(t('installments.disabled'));
     const cash = num(url.searchParams.get('cash'));
@@ -201,20 +201,20 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     return send(res, 200, { cash, rows, estimated: true }), true;
   }
 
-  // POST /api/installments/plans — إنشاء خطة draft (المقدم لسه مش متسجل)
+  //   POST /api/installments/plans — إنشاء خطة draft (المقدم لم يُسجَّل بعد)
   if (p[1] === 'plans' && p.length === 2 && method === 'POST') {
     if (!C.enabled) throw forbid(t('installments.disabled'));
-    // 2026-12-10: إنشاء المسودة للمالية أو فريق التشغيل بس — مش أي مستخدم مسجّل
+    //     2026-12-10: إنشاء المسودة للمالية أو فريق التشغيل فقط — لا أي مستخدم مسجل
     if (!(M.FINANCE.includes(u.role) || M.entities.operations.update.includes(u.role))) throw forbid('إنشاء خطة تقسيط للمالية أو فريق التشغيل');
     const b = await readBody(req);
     const customer = String(b.customer || '').trim();
     if (!customer) throw bad(t('installments.customer_required'));
-    if (!D.db.prepare("SELECT 1 FROM parties WHERE code=?").get(customer)) throw bad(t('installments.customer_not_found'));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+    if (!D.db.prepare("SELECT 1 FROM parties WHERE code=?").get(customer)) throw bad(t('installments.customer_not_found'));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
     const offer = D.db.prepare('SELECT * FROM installment_offers WHERE code=?').get(String(b.offer || ''));
     if (!offer) throw bad(t('installments.offer_not_found'));
     const cash = num(b.cash);
     const q = quote({ cash, feePct: offer.fee_pct, months: offer.tenor_months, method: offer.calc_method || 'gross_up' });
-    // 2026-12-10: إدراج مباشر — الجدول مش في meta.js فـ D.insert بيرمي TypeError 500
+    //     2026-12-10: إدراج مباشر — الجدول غير موجود في meta.js فـ D.insert يرمي TypeError 500
     const code = nextPlanCode();
     D.db.prepare(`INSERT INTO installment_plans (code, customer, customer_name, offer, provider, method, tenor_months, fee_pct, calc_method, late_fee_pct, late_fee_grace, cash_amount, financed_total, monthly_amount, operation, invoice_no, status, created_at, updated_at, created_by, updated_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
       code, customer, b.customer_name || null, offer.code, offer.provider || null, offer.method || null,
@@ -230,7 +230,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   // GET /api/installments/plans/:code — الخطة وجدولها وتعويض التأخير المستحق
   if (p[1] === 'plans' && p[2] && p.length === 3 && method === 'GET') {
     const plan = planRow(p[2]); if (!plan) throw nf();
-    if (!require('./scope').seeCode('parties', plan.customer, u)) throw nf();   // 2026-12-10: الخطة تخص عميل مش من نطاقه
+    if (!require('./scope').seeCode('parties', plan.customer, u)) throw nf();   // 2026-12-10: الخطة تخص عميلًا ليس من نطاقه
     const rows = scheduleOf(plan.code).map(s => {
       const fee = s.status === 'مسدد' ? (s.late_fee || 0) : lateFee({ amount: s.amount, dueDate: s.due_date, paidDate: todayISO(), pctMonthly: plan.late_fee_pct, graceDays: plan.late_fee_grace });
       return Object.assign({}, s, { accrued: fee });
@@ -285,13 +285,13 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (!can(M.FINANCE)) throw forbid(t('installments.payment_by_accounts'));
     const plan = planRow(p[2]); if (!plan) throw nf();
     if (!require('./scope').seeCode('parties', plan.customer, u)) throw nf();   // 2026-12-10: الخطة تخص عميل بره نطاقه
-    if (plan.status !== 'نشطة') throw bad('الخطة ' + plan.code + ' حالتها (' + plan.status + ') ومينفعش يتسدد عليها قسط.');   // 2026-12-09: مفيش سداد على خطة ملغاة أو مسودة
+    if (plan.status !== 'نشطة') throw bad('الخطة ' + plan.code + ' حالتها (' + plan.status + ') ومينفعش يتسدد عليها قسط.');   // 2026-12-09: لا سداد على خطة ملغاة أو مسودة
     const b = await readBody(req);
     const seq = num(b.seq);
     const s = D.db.prepare('SELECT * FROM installment_schedule WHERE plan=? AND seq=?').get(plan.code, seq);
     if (!s) throw nf(t('installments.installment_not_found'));
     if (s.status === 'مسدد') throw bad(t('installments.installment_already_paid'));
-    // التاريخ من ساعة السيرفر (مش من الطلب)
+    //     التاريخ من ساعة السيرفر (لا من الطلب)
     const paidOn = todayISO();
     const asked = String(b.date || '').slice(0, 10);
     if (asked && asked > paidOn) throw bad('تاريخ السداد في المستقبل — بيتسجل بتاريخ النهاردة (' + paidOn + ').');

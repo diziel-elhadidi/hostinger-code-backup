@@ -1,0 +1,47 @@
+--- public/app.js
++++ public/app.js
+@@ -2371,7 +2371,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
+       const d = await api(key + '?' + uiQS(per0));
+       const rr = Array.isArray(d) ? d : (d.rows || []);
+       pageData = { rows: rr, total: Array.isArray(d) ? rr.length : (d.total || 0), facets: (d.facets || {}), archived: (d.archived || 0) };   // h57: الإجمالي من السيرفر
+-    } catch (e) { toast(tr(e.message), true); pageData = { rows: [], total: 0, facets: {}, archived: 0 }; }
++    } catch (e) { toast(tr(e.message), true); pageData = { rows: [], total: 0, facets: {}, archived: 0, err: e }; }   // بند 234/236/237/241 (18 ديسمبر 2026): الخطأ بيتسجل على الصفحة — عشان ما يبانش «مفيش بيانات» لما يكون فيه عطل
+     if (!S.data[key]) S.data[key] = pageData.rows;   // مراجع الصفحة متاحة للقوايم المنسدلة
+     pageData.q = String(ui.search || '');   // 2026-12-11: السيرفر فلتر بـ q بالفعل — الجدول ميفلترش تاني
+   }
+@@ -2455,7 +2455,10 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
+           h('div', { class: 'mc-body' }, four.map(f => h('div', { class: 'mc-r' }, h('span', {}, f.l), h('b', {}, cell(ent, f, r[f.k], r) || '—')))),
+           open ? h('div', { class: 'mc-rest' }, rest.map(f => h('div', { class: 'mc-r' }, h('span', {}, f.l), h('b', {}, cell(ent, f, r[f.k], r) || '—'))), h('button', { class: 'btn sm', style: 'margin-top:8px', onclick: (e) => { e.stopPropagation(); openRow(r); } }, 'فتح السجل')) : (rest.length ? h('div', { class: 'mc-hint', onclick: () => { ui.openCard = r.code; draw(); } }, `+ ${rest.length} بيانات — اضغط للتفاصيل`) : null));
+       }));
+-      return { list, pages, node: h('div', {}, bulkBar, !all.length ? h('p', { class: 'muted', style: 'padding:14px 8px;line-height:1.9;border:1px dashed #c8a24a;border-radius:8px;margin:6px 0' }, 'مفيش بيانات لسه — الشاشة شغالة ومفيش أي سجل فيها لحد دلوقتي. أول ما يتسجل أول سجل هيظهر هنا فورًا.') : null, cards, pagerNode), cols };
++      return { list, pages, node: h('div', {}, bulkBar, pageData.err ? h('div', { class: 'err', style: 'padding:14px 8px;line-height:1.9' },   // عطل مش قسم فاضي
++          h('div', {}, 'مش قادر أحمّل البيانات — ' + (pageData.err.message || '')),
++          h('button', { class: 'btn ghost sm', style: 'margin-top:8px', onclick: () => reload() }, 'إعادة المحاولة'))
++        : !all.length ? h('p', { class: 'muted', style: 'padding:14px 8px;line-height:1.9;border:1px dashed #c8a24a;border-radius:8px;margin:6px 0' }, 'مفيش بيانات لسه — الشاشة شغالة ومفيش أي سجل فيها لحد دلوقتي. أول ما يتسجل أول سجل هيظهر هنا فورًا.') : null, cards, pagerNode), cols };
+     }
+     return { list, pages, node: h('div', {}, bulkBar, !all.length ? h('p', { class: 'muted', style: 'padding:14px 8px;line-height:1.9;border:1px dashed #c8a24a;border-radius:8px;margin:6px 0' }, 'مفيش بيانات لسه — الشاشة شغالة ومفيش أي سجل فيها لحد دلوقتي. أول ما يتسجل أول سجل هيظهر هنا فورًا.') : null, h('div', { class: 'tbl' }, h('table', {}, thead, tbody, tfoot)), pagerNode), cols };
+   }
+@@ -11292,7 +11295,10 @@ function dzNextStepBar(spec) {
+     spec.hint ? h('small', { class: 'muted', style: 'margin-inline-start:auto' }, spec.hint) : null);
+ }
+ async function pageApprovals(main) {
+-  const d = await api('approvals'); const E = await load('employees').catch(() => []);
++  // بند 232 (18 ديسمبر 2026): فشل تحميل الموافقات كان بيرمي استثناء من غير معالجة = منطقة فاضية. رسالة وزرار إعادة زي باقي الشاشات.
++  let d; try { d = await api('approvals'); } catch (e) { if (e && e.message === 'سجّل الدخول') throw e;
++    main.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل الموافقات'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة'))); return; }
++  const E = await load('employees').catch(() => []);
+   const decide = async (r, action, body, done) => { try { await api(`approvals/${r.entity}/${encodeURIComponent(r.code)}/${action}`, { method: 'POST', body: body || {} }); toast(done); closeModal(); invalidate(); route(); } catch (e) { fail(e); } };
+   const approve = async (r) => {
+     const role = r.entity === 'trucks' ? 'أوبريشن' : r.is_client ? 'سيلز' : null; if (!role) { if (await askConfirm(`اعتماد ${r.kind} ${r.code} — ${r.label}؟`)) decide(r, 'approve', {}, 'تم الاعتماد'); return; }
+@@ -12678,7 +12684,10 @@ async function pagePricing(main, preset) {
+     if (op.mode !== 'm3') return sl; const sm = (k, l) => h('label', { class: 'ed-m3' }, h('small', {}, l), inp(op, k, { label: l }));
+     return h('div', { class: 'ed-m3w' }, sl, sm('first', 'المتر: أول كيلو'), sm('per_km', 'المتر: كل كيلو بعده'), sm('density', 'طن في المتر'), sm('cap', 'السعة (متر)')); };
+   // العوامل المفتوحة
+-  const facBox = h('div', {}); const drawFac = () => { facBox.replaceChildren(cfg.factors.map((f, i) => { const one = h('div', { class: 'ed-f' });
++  const facBox = h('div', {});
++  // بند 238 (18 ديسمبر 2026): قسم فاضي بلا كلمة بيخلّي المستخدم يفتكر إن النظام وقع — نفس نص الكيان العام بالحرف.
++  const emptyNote = () => h('div', { class: 'muted', style: 'padding:14px 8px;line-height:1.9;border:1px dashed #c8a24a;border-radius:8px;margin:6px 0' }, 'مفيش بيانات لسه — الشاشة شغالة ومفيش أي سجل فيها لحد دلوقتي. أول ما يتسجل أول سجل هيظهر هنا فورًا.');
++  const drawFac = () => { if (!cfg.factors.length) { facBox.replaceChildren(emptyNote()); return; } facBox.replaceChildren(cfg.factors.map((f, i) => { const one = h('div', { class: 'ed-f' });
+       const drawOne = () => one.replaceChildren(h('div', { class: 'ed-fh' }, fld('اسم العامل', inp(f, 'name', { text: true, redraw: drawCalc })), chk(f, 'ask', 'العميل يختار منه في الحاسبة', drawCalc), h('span', { class: 'sp' }), rm(cfg.factors, i, () => { drawFac(); drawCalc(); }, 'حذف العامل')),
+         tbl(['الاختيار', 'طريقة الحساب', 'معامل ×', 'إضافة ثابتة (جنيه)', ''], f.options.map((op, j) => h('tr', {}, h('td', {}, inp(op, 'label', { text: true, redraw: drawCalc, label: 'اسم الاختيار' })), h('td', {}, modeCell(op, drawOne)), h('td', {}, op.mode ? h('small', { class: 'muted' }, '—') : inp(op, 'mult', { label: 'المعامل' })), h('td', {}, op.mode ? h('small', { class: 'muted' }, '—') : inp(op, 'add', { label: 'الإضافة' })), h('td', {}, f.options.length > 1 ? rm(f.options, j, () => { drawOne(); drawCalc(); }, 'حذف الاختيار') : null)))),
+         add('اختيار', () => { f.options.push({ label: 'اختيار جديد', mult: 1, add: 0 }); touch(); drawOne(); drawCalc(); }), h('small', { class: 'muted' }, f.ask ? ' العميل بيختار واحد، وأول اختيار هو الافتراضي.' : ' أول اختيار بيتطبّق على كل الأسعار.'));

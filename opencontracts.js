@@ -1,6 +1,6 @@
 'use strict';
 // العقد المفتوح (2026-12-14 — أمر المالك): سجل عقود إطارية للعميل، الإغلاق بإخطار إجباري، وربط الطلبات بالعقد.
-// الحساب: الطلبات اللي تحت العقد، النقلات الحية (من غير الملغاة)، إجمالي المنفذ، إجمالي المفوتر، والمتبقي.
+// الحساب: الطلبات التي تحت العقد، النقلات الحية (من غير الملغاة)، إجمالي المنفذ، إجمالي المفوتر، والمتبقي.
 const D = require('./db'); const K = require('./compute');
 // 2026-12-14 (قاعدة محمد): التخزين إنجليزي والعرض عربي
 const STATUSES = ['active', 'suspended', 'closed_by_notice'];
@@ -48,7 +48,7 @@ function partyName(code) { const p = D.db.prepare('SELECT code,name FROM parties
 function clientView(c, r) {
   const f = figures(c, r.code);
   let left = null;
-  if (r.end_date) { const d0 = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z').getTime(); const d1 = new Date(String(r.end_date).slice(0, 10) + 'T00:00:00Z').getTime(); if (isFinite(d1)) left = Math.round((d1 - d0) / 86400000); }
+  if (r.end_date) { const d0 = new Date(require('./dzday').today() + 'T00:00:00Z').getTime(); const d1 = new Date(String(r.end_date).slice(0, 10) + 'T00:00:00Z').getTime(); if (isFinite(d1)) left = Math.round((d1 - d0) / 86400000); }
   return {
     code: r.code, client: r.client, start_date: r.start_date, end_date: r.end_date,
     notice_days: r.notice_days, status: r.status, status_label: LABEL[r.status] || r.status,
@@ -97,7 +97,7 @@ ensureRates();
 const UNITS = ['ton', 'trip'];
 const nmz = (v) => String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
 function ratesOf(code) { ensureRates(); return D.db.prepare('SELECT * FROM open_contract_rates WHERE UPPER(contract)=? ORDER BY from_date DESC, id DESC').all(U(code)); }
-// بند ساري في تاريخ التحميل: آخر سعر بتاريخ <= تاريخ النقلة، ومطابق للخط ونوع العربية (فاضي أو * = أي حاجة)
+// بند ساري في تاريخ التحميل: آخر سعر بتاريخ <= تاريخ النقلة، ومطابق للخط ونوع العربية (فاضي أو * = أي شيء)
 function rateFor(code, { from, to, truck_type, date } = {}) {
   const rows = ratesOf(code); const f = nmz(from), t = nmz(to), tt = nmz(truck_type), d = String(date || '').slice(0, 10);
   const hit = rows.filter((r) => (!r.from_place || nmz(r.from_place) === f) && (!r.to_place || nmz(r.to_place) === t) && (!r.truck_type || r.truck_type === '*' || nmz(r.truck_type) === tt) && (!r.from_date || String(r.from_date).slice(0, 10) <= d));
@@ -123,7 +123,7 @@ function priceForOp(opCode, c) {
 async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }) {
   if (p[0] !== 'open-contracts') return false;
   if (!u) throw forbid('شاشة العقود المفتوحة لفريق العمل بس');
-  const isClient = CLIENT_ROLES.includes(String(u.role || ''));   // 2026-12-15: العميل بيقرا عقوده هو بس
+  const isClient = CLIENT_ROLES.includes(String(u.role || ''));   // 2026-12-15: العميل يقرأ عقوده هو فقط
   if (!isClient && NO_STAFF.includes(String(u.role || ''))) throw forbid('شاشة العقود المفتوحة لفريق العمل بس');
   ensure();
   const canWrite = WRITE_ROLES.includes(String(u.role || ''));
@@ -133,7 +133,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
   const code = p[1] ? decodeURIComponent(p[1]) : null;
 
   if (method === 'GET' && !code) {
-    if (isClient) {   // 2026-12-15 (قرار محمد): عقود العميل هو بس، بأرقامه هو — مفيش تكلفة ولا هامش ولا مفوتر داخلي
+    if (isClient) {   // 2026-12-15 (قرار محمد): عقود العميل هو فقط، بأرقامه هو — لا تكلفة ولا هامش ولا مفوتر داخلي
       if (!myParty) throw forbid('الحساب غير مرتبط بطرف');
       const mine = D.db.prepare('SELECT * FROM open_contracts WHERE UPPER(client)=? ORDER BY (status=?) DESC, id DESC LIMIT 100').all(myParty, CLOSED);
       const cc = K.computeAll();
@@ -161,7 +161,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     need(); const b = await readBody(req);
     const client = clip(b.client, 40); if (!client) throw bad('كود العميل مطلوب');
     if (!D.db.prepare('SELECT 1 FROM parties WHERE UPPER(code)=?').get(U(client))) throw bad('كود العميل غير موجود: ' + client);
-    const start = clip(b.start_date, 10) || new Date().toISOString().slice(0, 10);
+    const start = clip(b.start_date, 10) || require('./dzday').today();
     if (!isDate(start)) throw bad('تاريخ البداية لازم يكون YYYY-MM-DD');
     const nd = b.notice_days == null || b.notice_days === '' ? 0 : Number(b.notice_days);
     if (!Number.isFinite(nd) || nd < 0 || nd > 365) throw bad('مدة الإشعار بالأيام لازم تكون رقم بين ٠ و٣٦٥');
@@ -247,7 +247,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const unit = UNITS.includes(String(b.unit || 'ton')) ? String(b.unit || 'ton') : 'ton';
     const price = Number(b.price);
     if (!Number.isFinite(price) || price <= 0) throw bad('السعر لازم يكون رقم أكبر من صفر');
-    const from_date = clip(b.from_date, 10) || new Date().toISOString().slice(0, 10);
+    const from_date = clip(b.from_date, 10) || require('./dzday').today();
     if (!isDate(from_date)) throw bad('تاريخ سريان السعر لازم يكون YYYY-MM-DD');
     const now = new Date().toISOString();
     const ist = testFlag(b);   // 2026-12-15

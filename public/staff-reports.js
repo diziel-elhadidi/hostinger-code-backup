@@ -1,13 +1,21 @@
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return (j && j.error) ? String(j.error) : '';
+};
+
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LBL = {'جديد':'t-jadid','معتمد':'t-ok','مرفوض':'t-no'};
 async function load(){
   const box = document.getElementById('list');
   let r;
   try { r = await fetch('/api/public-reports', {headers:{'X-Requested-With':'app'}}); }
-  catch(e){ box.className='empty'; box.textContent='مش عارفين نحمّل البلاغات.'; return; }
-  if(!r.ok){ box.className='empty'; box.textContent=(r.status===401||r.status===403)?'الصفحة دي للموظفين بس.':'مش عارفين نحمّل البلاغات.'; return; }
+  catch(e){ box.className='empty'; box.textContent='تعذّر تحميل البلاغات.'; return; }
+  if(!r.ok){ box.className='empty'; box.textContent=(r.status===401||r.status===403)?'هذه الصفحة للموظفين فقط.':'تعذّر تحميل البلاغات.'; return; }
   const j = await r.json();
-  if(!j.reports.length){ box.className='empty'; box.textContent='مفيش بلاغات لسه.'; return; }
+  if(!j.reports.length){ box.className='empty'; box.textContent='لا بلاغات بعد.'; return; }
   box.className='';
   box.innerHTML = j.reports.map(x => {
     const fs = j.files.filter(f => f.ref_code === x.code);
@@ -37,7 +45,7 @@ async function decide(code, action){
   if (action === 'reject' && !confirm('رفض البلاغ ' + code + '؟')) return;
   const r = await fetch('/api/public-reports/decide', {method:'POST', headers:{'Content-Type':'application/json','X-Requested-With':'app'}, body: JSON.stringify({code, action, note})});
   const j = await r.json();
-  if (!r.ok || !j.ok) { alert(j.error || 'فشل الإجراء'); return; }
+  if (!r.ok || !j.ok) { alert(dzErrOf(j) || 'فشل الإجراء'); return; }
   load();
 }
 document.addEventListener('click', e => {

@@ -1,9 +1,9 @@
 'use strict';
 // قناة تحصيل: تحويل بنكي / إنستاباي / فودافون كاش.
 //   التصميم كامل ومقفول عن العملاء بالفلاج (pay_transfer_enabled) لحد ما محمد يفتحه.
-//   العميل بيحوّل، بيبعت رقم العملية + صورة الإيصال، والطلب يقف «مستني تأكيد التحويل» — مش مدفوع.
-//   الحسابات بس هي اللي تأكد أو ترفض: مطابقة المبلغ إجبارية قبل التأكيد، والرفض بسبة مكتوبة،
-//   وكل قرار باسم صاحبه ووقته في audit. مفيش أي تأكيد تلقائي.
+//   العميل يحوّل، يرسل رقم العملية + صورة الإيصال، والطلب يقف «مستني تأكيد التحويل» — غير مدفوع.
+//   الحسابات فقط هي التي تؤكد أو ترفض: مطابقة المبلغ إجبارية قبل التأكيد، والرفض بسبب مكتوب،
+//   وكل قرار باسم صاحبه ووقته في audit. لا أي تأكيد تلقائي.
 const D = require('./db');
 const EX = require('./extras');
 const K = require('./compute');
@@ -25,7 +25,11 @@ function ensure() {
   // 2026-12-17 (بند 464): عمودين لتتبّع تغيّر الحساب البنكي — بوابة تأكيد المالك
   try { const haveA = new Set(D.db.prepare("PRAGMA table_info('pay_transfer_accounts')").all().map((r) => r.name));
     for (const [c, ty] of [['account_changed_at', 'TEXT'], ['account_no_prev', 'TEXT']]) if (!haveA.has(c)) D.db.exec('ALTER TABLE pay_transfer_accounts ADD COLUMN ' + c + ' ' + ty);
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_write:paytransfer_migrate', e, { where: 'paytransfer.js:ensure' }); }
+  // 2026-12-18: لو العمودين لسه مش موجودين، بوابة تغيير الحساب البنكي (بند 464) مش شغالة — نقف بدل ما نكمل من غيرها
+  { const _now = new Set(D.db.prepare("PRAGMA table_info('pay_transfer_accounts')").all().map((r) => r.name));
+    const _miss = ['account_changed_at', 'account_no_prev'].filter((c) => !_now.has(c));
+    if (_miss.length) throw Object.assign(new Error('pay_transfer_accounts ناقص أعمدة: ' + _miss.join(', ') + ' — بوابة تغيير الحساب البنكي مش هتشتغل'), { status: 500, code: 'SCHEMA_MISSING' }); }
   D.db.exec(`CREATE TABLE IF NOT EXISTS client_transfers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     operation TEXT NOT NULL, party TEXT NOT NULL, amount REAL NOT NULL, cur TEXT NOT NULL DEFAULT 'EGP',
@@ -96,7 +100,7 @@ function setEnabled(u, on) {
   return enabled();
 }
 
-// ---------- حسابات الشركة اللي تظهر للعميل ----------
+// ---------- حسابات الشركة التي تظهر للعميل ----------
 const ACC_COLS = 'id,channel,holder,bank,account_no,iban,address,note,active,updated_by,updated_at';
 function accounts(includeOff) {
   up();
@@ -154,25 +158,25 @@ function create(u, partyCode, b, bad, forbid, nf) {
   if (!enabled()) throw forbid('قناة التحويل مقفولة حاليًا');
   const info = opInfo(b.operation);
   if (!info) throw nf('الطلب غير موجود');
-  if (String(info.client) !== String(partyCode)) throw forbid('الطلب ده مش على حسابك');
+  if (String(info.client) !== String(partyCode)) throw forbid('هذا الطلب ليس على حسابك');
   const channel = String(b.channel || '').trim();
   if (!channels().includes(channel)) throw bad('اختار طريقة الدفع');
   const amount = r2(num(b.amount));
-  if (!(amount > 0)) throw bad('اكتب المبلغ اللي حوّلته');
-  if (!(info.due > 0)) throw bad('الطلب ده محصّل بالكامل — مفيش مبلغ مستحق عليه');
+  if (!(amount > 0)) throw bad('اكتب المبلغ الذي حوّلته');
+  if (!(info.due > 0)) throw bad('هذا الطلب محصّل بالكامل — لا مبلغ مستحق عليه');
   const refNo = String(b.ref_no || '').trim().slice(0, 60);
   if (refNo.length < 3) throw bad('اكتب رقم عملية التحويل من البنك أو المحفظة');
   const pend = D.db.prepare('SELECT id FROM client_transfers WHERE operation=? AND status=?').get(info.operation, PENDING);
-  if (pend) throw bad('فيه تحويل على الطلب ده مستني التأكيد بالفعل. استنى الحسابات ترد.');
+  if (pend) throw bad('هناك تحويل على هذا الطلب في انتظار التأكيد بالفعل. انتظر رد الحسابات.');
   const file = EX.storeUpload(b.file_name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
   const ref = nextRef(info.operation);
   const note = String(b.note || '').trim().slice(0, 200);
   const now = D.now();
   let id = 0, picked = null;
   D.tx(() => {
-    // الرقم بيتختار جوه نفس المعاملة، وعداداته بتتحدث معاه — مفيش رقم بيتحسب مرتين
+    //     الرقم يُختار داخل نفس المعاملة، وعداداته تتحدث معه — لا رقم يُحسب مرتين
     picked = pick(channel, amount);
-    if (!picked) { const e = new Error('مفيش رقم تحصيل متاح لـ' + channel + ' دلوقتي (الحدود اليومية أو الشهرية اتستخدمت). كلّم الحسابات.'); e.status = 400; throw e; }
+    if (!picked) { const e = new Error('لا رقم تحصيل متاح لـ' + channel + ' الآن (استُخدمت الحدود اليومية أو الشهرية). تواصل مع الحسابات.'); e.status = 400; throw e; }
     const r = D.db.prepare(`INSERT INTO client_transfers(operation,party,amount,cur,channel,ref_no,transfer_ref,status,note,receipt_name,receipt_mime,receipt_size,receipt_stored,pay_number_id,pay_number,created_by,created_at)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(info.operation, partyCode, amount, 'EGP', channel, refNo, ref, PENDING, note || null, file.name, file.mime, file.size, file.stored, picked.id, picked.address || picked.account_no || picked.iban || '', u.username, now);
     id = Number(r.lastInsertRowid);
@@ -208,7 +212,7 @@ function get(id) { up(); return D.db.prepare('SELECT * FROM client_transfers WHE
 function receipt(res, id, url, nf) {
   up();
   const r = get(id);
-  if (!r || !r.receipt_stored) throw nf('مفيش إيصال على التحويل ده');
+  if (!r || !r.receipt_stored) throw nf('لا إيصال على هذا التحويل');
   return EX.sendStored(res, url, r.receipt_stored, r.receipt_name || 'receipt', nf);
 }
 
@@ -216,15 +220,15 @@ function confirm(u, id, b, bad, nf, forbid) {
   up();
   const r = get(id);
   if (!r) throw nf('التحويل غير موجود');
-  if (r.status !== PENDING) throw bad('التحويل ده اتقرر فيه خلاص (' + r.status + ')');
+  if (r.status !== PENDING) throw bad('هذا التحويل تم البت فيه بالفعل (' + r.status + ')');
   const info = opInfo(r.operation);
   if (!info) throw nf('الطلب غير موجود');
   const diff = r2(r.amount - info.due);
-  if (Math.abs(diff) > EPS) throw bad('المبلغ مش مطابق للمستحق على الطلب: المستحق ' + info.due + ' ج.م والمبلغ اللي اتحوّل ' + r.amount + ' ج.م (الفرق ' + diff + '). راجع التحويل أو ارفضه بسبب مكتوب.');
+  if (Math.abs(diff) > EPS) throw bad('المبلغ غير مطابق للمستحق على الطلب: المستحق ' + info.due + ' ج.م والمبلغ الذي حُوّل ' + r.amount + ' ج.م (الفرق ' + diff + '). راجع التحويل أو ارفضه بسبب مكتوب.');
   // 2026-12-17 (بند 464 — الخيار ب): تأكيد المالك مطلوب فوق السقف أو على حساب بنكي جديد/متغيّر
   { const gate = require('./ownerconfirm')({ db: D.db, audit: (uu, a, e, id, x) => D.audit(uu, a, e, id, x), roles: require('./moneyroles').APPROVE, settings: () => D.getSettings() || {}, now: () => D.now() });
     const acc = (accounts() || []).find((x) => x.channel === r.channel) || null;
-    const v = gate.evaluate({ amount: r.amount, requester: r.created_by || null, account: acc ? { changedAt: acc.account_changed_at, accountNo: acc.account_no, lastUsedAccountNo: acc.account_no_prev } : null });
+    const v = gate.evaluate({ entity: 'client_transfers', amount: r.amount, requester: r.created_by || null, account: acc ? { changedAt: acc.account_changed_at, accountNo: acc.account_no, lastUsedAccountNo: acc.account_no_prev } : null });
     if (v.needed && !gate.isConfirmed('client_transfers', r.id)) {
       gate.request({ entity: 'client_transfers', entityId: r.id, amount: r.amount, cur: r.cur, reason: v.reason, requester: u.username, isTest: null, party: r.party, operation: r.operation });
       D.audit(u.username, 'client_transfer_hold', 'client_transfers', String(r.id), { amount: r.amount, reason: v.reason });
@@ -251,13 +255,13 @@ function reject(u, id, b, bad, nf) {
   up();
   const r = get(id);
   if (!r) throw nf('التحويل غير موجود');
-  if (r.status !== PENDING) throw bad('التحويل ده اتقرر فيه خلاص (' + r.status + ')');
+  if (r.status !== PENDING) throw bad('هذا التحويل تم البت فيه بالفعل (' + r.status + ')');
   const why = String(b.reason || '').trim().slice(0, 300);
   if (why.length < 5) throw bad('اكتب سبب الرفض (5 حروف على الأقل) — بيتسجل باسمك وبيتبعت للعميل');
   const now = D.now();
   D.tx(() => {
     D.db.prepare('UPDATE client_transfers SET status=?,decided_by=?,decided_at=?,decision_note=? WHERE id=?').run(REJECTED, u.username, now, why, r.id);
-    try { D.db.prepare("DELETE FROM money_confirms WHERE entity='client_transfers' AND entity_id=?").run(String(r.id)); } catch (e) {}
+    D.db.prepare("DELETE FROM money_confirms WHERE entity='client_transfers' AND entity_id=?").run(String(r.id));   // 2026-12-18: جوه D.tx — البلع كان بيسيب تأكيدات قديمة والرفض بيكمل
     // المبلغ المحجوز على الرقم بيتحرر لأنه ما اتحصلش
     if (r.pay_number_id) {
       const n = D.db.prepare('SELECT * FROM pay_transfer_accounts WHERE id=?').get(Number(r.pay_number_id));
@@ -283,7 +287,7 @@ function clientPermsOk(u) {
   // القياس على قاعدة برود: الأربعة حسابات العملاء النشطين كلهم accounts=true أو owner — صفر تغيّر في الوصول.
   const p = require('./portal').permsOf(u);
   if (p.accounts === true) return true;
-  // 2026-12-17 (قرار محمد): «owner» كمان لازم يكون صريح — الغياب مش موافقة.
+  //   2026-12-17 (قرار محمد): «owner» أيضًا يجب أن يكون صريحًا — الغياب ليس موافقة.
   // مقيس على برود: كل حسابات العملاء النشطين عندهم accounts:true أو owner:true صريح، فمفيش حساب بيتكسر.
   let raw = {};
   try { raw = JSON.parse(u.perms || '{}') || {}; } catch (e) { raw = {}; }
@@ -306,12 +310,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (method === 'GET' && p[2] === 'info') {
       const info = opInfo(q.get('operation'));
       if (!info) throw nf('الطلب غير موجود');
-      if (String(info.client) !== String(u.party)) throw forbid('الطلب ده مش على حسابك');
+      if (String(info.client) !== String(u.party)) throw forbid('هذا الطلب ليس على حسابك');
       const on = enabled();
       const ch = String(q.get('channel') || '');
       const pv = on && channels().includes(ch) ? pick(ch, info.due) : null;
       // من غير `channel`: كل القنوات المفعّلة. من غيره كانت الشاشة بترجع فاضية
-      // والعميل مش عارف يحوّل على إيه.
+      //       والعميل لا يعرف إلى أين يحوّل.
       const accs = !on ? [] : (ch ? (channels().includes(ch) ? accounts(false).filter((a) => a.channel === ch) : []) : accounts(false));
       return send(res, 200, {
         enabled: on,

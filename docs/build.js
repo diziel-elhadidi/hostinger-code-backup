@@ -1,9 +1,9 @@
 'use strict';
 // docs/build.js — مولّد ملفات التوثيق الآلية لنظام ديزل.
-//   node docs/build.js            يولّد: CHANGELOG.md + API.md + TABLES.md (والمكتوب بالإيد: README/ARCHITECTURE/SCREENS مش بيتلمس)
-//   node docs/build.js --check    بيحسب بس ويقول إيه هيتغير من غير ما يكتب
+//   node docs/build.js            يولّد: CHANGELOG.md + API.md + TABLES.md (والمكتوب بيد: README/ARCHITECTURE/SCREENS لا يُلمس)
+//   node docs/build.js --check    يحسب فقط ويقول ما سيتغير دون أن يكتب
 // بيقرأ من: ملفات الموديولات في جذر التطبيق، data/ops-changelog.md (أو $DATA_DIR/ops-changelog.md)، release-files.json، وقاعدة البيانات.
-// مفيش أي مكتبة خارجية. آمن للتشغيل على برود: قاعدة البيانات بتتنسخ لـ/tmp الأول وبعدين بتتقرأ.
+// لا أي مكتبة خارجية. آمن للتشغيل على برود: قاعدة البيانات تُنسخ إلى /tmp أولًا ثم تُقرأ.
 
 const fs = require('node:fs');
 const os = require('node:os');
@@ -19,7 +19,7 @@ const DATA_DIR = (function () {
   return process.env.DATA_DIR || path.join(ROOT, 'data');
 })();
 const CHECK = process.argv.includes('--check');
-const TODAY = new Date().toISOString().slice(0, 10);
+const TODAY = require('../dzday').today();
 
 const read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
 const writeOut = (name, body) => {
@@ -106,7 +106,7 @@ function changelog() {
     out.push('| # | الوقت | إيه اللي اتغير | ليه | مين طلبه | إثبات/نتيجة |');
     out.push('|---|---|---|---|---|---|');
     for (const c of list) {
-      // شكلين للسجل: [رقم, وقت, تغيير, ليه, مين, إثبات] أو [وقت, مصدر, نص, تنفيذ]
+      //       شكلان للسجل: [رقم, وقت, تغيير, لماذا, مَن, إثبات] أو [وقت, مصدر, نص, تنفيذ]
       if (c.length >= 6) out.push('| ' + c.slice(0, 6).map(cell).join(' | ') + ' |');
       else if (c.length === 5) out.push('| ' + cell(c[0]) + ' | ' + cell(c[1]) + ' | ' + cell(c[2]) + ' | ' + cell(c[3]) + ' | ' + cell(c[4]) + ' | — |');
       else out.push('| — | ' + c.map(cell).join(' | ') + ' |' + (c.length < 6 ? ' |' : ''));
@@ -186,7 +186,7 @@ function routes() {
       let segs;
       if (idx.has(0)) { segs = [idx.get(0)]; }
       else if (mods.length === 1) { segs = [mods[0]]; }
-      else continue;                                   // ملف فيه أكتر من موديول ومفيش p[0] في الشرط: مش مسار واضح
+      else continue;                                   //       else continue;                                   // ملف فيه أكثر من موديول ولا p[0] في الشرط: ليس مسارًا واضحًا
       let k = 1;
       while (idx.has(k)) { segs.push(idx.get(k)); k++; }
       const methods = (l.match(/method\s*===\s*'(GET|POST|PUT|PATCH|DELETE)'/g) || []).map((x) => x.split("'")[1]);

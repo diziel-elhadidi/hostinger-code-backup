@@ -1,6 +1,6 @@
 'use strict';
 // 2026-12-15 (قرار main): حالة البضاعة — إقرارين منفصلين: عند الشحن وعند التسليم.
-// الشحن بيتسجل مرة واحدة من السواق قبل التحرك ومايتعدّلش. التسليم بيتسجل عند الاستلام.
+// الشحن يُسجَّل مرة واحدة من السائق قبل التحرك ولا يُعدَّل. والتسليم يُسجَّل عند الاستلام.
 const D = require('./db');
 
 const CONDITIONS = ['سليمة', 'تالفة جزئيًا', 'تالفة', 'مختلفة عن الموصوف'];
@@ -39,8 +39,8 @@ function record({ op, phase, condition, note, user }) {
   const cond = String(condition || '').trim();
   if (!CONDITIONS.includes(cond)) { const e = new Error('اختار الحالة من القايمة: ' + CONDITIONS.join(' / ')); e.status = 400; throw e; }
   const nt = String(note || '').trim().slice(0, 500);
-  if (cond !== 'سليمة' && nt.length < 3) { const e = new Error('لازم تكتب ملاحظة قصيرة توضح اللي شفته.'); e.status = 400; throw e; }
-  if (cond !== 'سليمة' && photoCount(code) < 1) { const e = new Error('لازم صورة للبضاعة قبل ما تسجّل حالة مش سليمة.'); e.status = 400; e.code = 'PHOTO_REQUIRED'; throw e; }
+  if (cond !== 'سليمة' && nt.length < 3) { const e = new Error('يجب كتابة ملاحظة قصيرة توضح ما رأيته.'); e.status = 400; throw e; }
+  if (cond !== 'سليمة' && photoCount(code) < 1) { const e = new Error('تلزم صورة للبضاعة قبل تسجيل حالة غير سليمة.'); e.status = 400; e.code = 'PHOTO_REQUIRED'; throw e; }
   const at = D.now();
   D.tx(() => {
     D.db.prepare('UPDATE operations SET cargo_condition_' + ph + '=?, cargo_condition_' + ph + '_note=?, cargo_condition_' + ph + '_at=?, cargo_condition_' + ph + '_by=? WHERE code=?')

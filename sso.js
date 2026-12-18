@@ -20,10 +20,10 @@ async function route(ctx) {
   if (method !== 'GET') { send(res, 405, { error: 'GET فقط' }); return true; }
   let u = null; try { u = getUser(req); } catch (e) { u = null; }
   if (!u || !u.username) { send(res, 401, { error: 'لازم تسجل دخول الأول' }); return true; }
-  if (u.party) { send(res, 403, { error: 'الجلسة دي مش جلسة موظف' }); return true; }
+  if (u.party) { send(res, 403, { error: 'هذه الجلسة ليست جلسة موظف' }); return true; }
   const role = String(u.role || '');
   if (aud === 'test' && !['admin', 'executive'].includes(role)) { send(res, 403, { error: 'التيست للإدارة والتنفيذيين فقط' }); return true; }
-  let t; try { t = mint(u, aud); } catch (e) { send(res, 500, { error: 'مفتاح البوابة مش متاح' }); return true; }
+  let t; try { t = mint(u, aud); } catch (e) { send(res, 500, { error: 'مفتاح البوابة غير متاح' }); return true; }
   const host = aud === 'test' ? 'test.diziel.app' : 'dashboard.diziel.app';
   res.writeHead(302, { Location: 'https://' + host + '/sso?t=' + encodeURIComponent(t), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
   res.end();

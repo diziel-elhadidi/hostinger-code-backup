@@ -1,4 +1,4 @@
-// TEST-FILTER-ALL: سكريبت توليد HTML محلي — مش مسار مستخدم.
+// TEST-FILTER-ALL: سكريبت توليد HTML محلي — ليس مسار مستخدم.
 process.env.DATA_DIR = process.env.HOME + '/domains/test.diziel.app/ops-data';
 const fs = require('node:fs'); const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');

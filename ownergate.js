@@ -8,11 +8,11 @@ const D = require('./db');
 const ID = require('./identity');
 
 const RULES = {
-  owner_missing: { ar: 'مفيش مالك مسجل على العربية', en: 'No owner recorded on the truck' },
-  owner_phone_missing: { ar: 'مفيش تليفون للمالك', en: 'Owner phone missing' },
-  owner_national_id_missing: { ar: 'مفيش بطاقة رقم قومي للمالك', en: 'Owner national ID missing' },
-  license_name_missing: { ar: 'اسم المالك في الرخصة مش مسجل', en: 'Licence owner name not recorded' },
-  license_name_mismatch: { ar: 'اسم الرخصة مش مطابق لاسم البطاقة ومفيش توكيل', en: 'Licence name does not match the ID name and no power of attorney' }
+  owner_missing: { ar: 'لا مالك مسجل على المركبة', en: 'No owner recorded on the truck' },
+  owner_phone_missing: { ar: 'لا تليفون للمالك', en: 'Owner phone missing' },
+  owner_national_id_missing: { ar: 'لا بطاقة رقم قومي للمالك', en: 'Owner national ID missing' },
+  license_name_missing: { ar: 'اسم المالك في الرخصة غير مسجل', en: 'Licence owner name not recorded' },
+  license_name_mismatch: { ar: 'اسم الرخصة غير مطابق لاسم البطاقة ولا توكيل', en: 'Licence name does not match the ID name and no power of attorney' }
 };
 
 function enforce() {
@@ -28,7 +28,7 @@ function partyOf(code) {
 const blank = (v) => v == null || String(v).trim() === '';
 const POA_OK = (v) => { const s = String(v || '').trim(); return s !== '' && s !== 'مستني توكيل'; };
 
-// فحص صف عربية (كامل أو هيتكتب) — بيرجع كل المخالفات، مش أول واحدة
+// فحص صف مركبة (كامل أو سيُكتب) — يرجع كل المخالفات، لا أول واحدة
 function checkPayload(row) {
   const r = row || {};
   const p = partyOf(r.owner1) || partyOf(r.owner) || null;

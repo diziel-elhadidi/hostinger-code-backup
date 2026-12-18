@@ -3,9 +3,15 @@
    مفيش أي مفتاح ولا إعداد محلي: كل حاجة من السيرفر وصلاحيات المستخدم. */
 (function () {
   'use strict';
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
   var $ = function (id) { return document.getElementById(id); };
   var S = { app: 'staff', user: null, menu: null, seq: 0, rec: null, stream: null, chunks: [], busy: false, audio: null, url: null, device: false, lastSpoken: '', auto: (function () { try { return sessionStorage.getItem('dzvAuto') !== '0'; } catch (e) { return true; } })() };
-  var SRV_OFF_MS = 10 * 60 * 1000;   // لو السيرفر قال مش متفعّل، بنجرّب تاني بعد ١٠ دقايق (عشان لما المفتاح يتحط يشتغل لوحده)
+  var SRV_OFF_MS = 10 * 60 * 1000;   //   var SRV_OFF_MS = 10 * 60 * 1000;   // لو السيرفر قال غير مفعّل، نجرّب ثانيًا بعد ١٠ دقائق (حتى يعمل وحده لما يوضع المفتاح)
   function srvOff() { try { return Date.now() < (+sessionStorage.getItem('dzvSrvOff') || 0); } catch (e) { return false; } }
   function markSrvOff() { try { sessionStorage.setItem('dzvSrvOff', String(Date.now() + SRV_OFF_MS)); } catch (e) {} }
   function clearSrvOff() { try { sessionStorage.removeItem('dzvSrvOff'); } catch (e) {} }
@@ -59,7 +65,7 @@
 
   async function startRec() {
     if (S.busy) return;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { state('الجهاز مش بيسمح بالتسجيل من هنا. استخدم زر الرفع.', true); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { state('الجهاز لا يسمح بالتسجيل من هنا. استخدم زر الرفع.', true); return; }
     try {
       S.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
       var mime = window.MediaRecorder && MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
@@ -72,9 +78,9 @@
         S.stream = null; S.rec = null; setMic(false);
         if (b.size > 800) sendAudio(b); else state('التسجيل قصير جداً. جرّب تاني.');
       };
-      S.rec.start(); setMic(true); state('بسجّل… دوس تاني عشان توقف.');
+      S.rec.start(); setMic(true); state('جارٍ التسجيل… اضغط مرة أخرى للتوقف.');
       S.timer = setTimeout(function () { stopRec(); }, MAX_SEC * 1000);
-    } catch (e) { state('مش قادر أفتح المايك. اتأكد من إذن الميكروفون.', true); }
+    } catch (e) { state('تعذّر فتح المايك. تأكد من إذن الميكروفون.', true); }
   }
   function stopRec() { clearTimeout(S.timer); try { if (S.rec && S.rec.state !== 'inactive') S.rec.stop(); } catch (e) {} }
   function setMic(on) { var b = $('dzv-mic'); if (!b) return; b.classList.toggle('rec', !!on); b.textContent = on ? '⏹' : '🎙'; }
@@ -82,13 +88,13 @@
   async function sendAudio(blob) {
     if (S.busy) return; S.busy = true;
     clear(); var wait = el('div', 'dzv-turn'); wait.append(el('div', 'dzv-q', 'سؤالك بالصوت'), el('div', 'dzv-a', '…')); push(wait);
-    state('بفهم اللي قلته…');
+    state('أفهم ما قلته…');
     try {
       var wav = await toWav(blob);
       var r = await jpost('assist/voice', wav, 'audio/wav');
       var d = null; try { d = await r.json(); } catch (e) {}
       if (!r.ok) {
-        var msg = (d && d.error) || 'مش قادر أسمع التسجيل دلوقتي.';
+        var msg = (d && d.error) || 'تعذّر سماع التسجيل الآن.';
         clear(); push(el('div', 'dzv-turn', msg)); state('', true); return;
       }
       renderTurn(d);
@@ -107,17 +113,17 @@
     var t = String(text || '').replace(/\s+/g, ' ').trim(); if (!t) return false;
     try {
       if (window.DizielNativeTTS && typeof window.DizielNativeTTS.speak === 'function') {
-        window.DizielNativeTTS.speak(t, 'ar-EG'); S.device = true; if (btn) btn.textContent = '⏸ وقّف الصوت'; return true;
+        window.DizielNativeTTS.speak(t, dzLoc()); S.device = true; if (btn) btn.textContent = '⏸ وقّف الصوت'; return true;
       }
     } catch (e) {}
     try {
       var ss = window.speechSynthesis, U = window.SpeechSynthesisUtterance;
       if (!ss || typeof U !== 'function') return false;
-      var u = new U(t); u.lang = 'ar-EG'; u.rate = 1; u.pitch = 1;
+      var u = new U(t); u.lang = dzLoc(); u.rate = 1; u.pitch = 1;
       var vs = []; try { vs = ss.getVoices() || []; } catch (e) {}
       for (var i = 0; i < vs.length; i++) { if (String(vs[i].lang || '').toLowerCase().indexOf('ar') === 0) { u.voice = vs[i]; break; } }
       u.onend = function () { S.device = false; if (btn) btn.textContent = '🔈 اسمع الرد'; };
-      u.onerror = function () { S.device = false; if (btn) btn.textContent = '🔈 اسمع الرد'; state('مفيش صوت متاح على الجهاز ده. الرد مكتوب قدامك.', true); };
+      u.onerror = function () { S.device = false; if (btn) btn.textContent = '🔈 اسمع الرد'; state('لا صوت متاح على هذا الجهاز. والرد مكتوب أمامك.', true); };
       ss.cancel(); ss.speak(u); S.device = true;
       if (btn) btn.textContent = '⏸ وقّف الصوت';
       return true;
@@ -132,15 +138,15 @@
     if (S.device) { deviceStop(); if (btn) btn.textContent = '🔈 اسمع الرد'; return; }
     stopAudio(); S.lastSpoken = text;
     if (btn) btn.textContent = '⏳ بجهّز الصوت…';
-    // صوت الجهاز هو المسار الأساسي دلوقتي: لو السيرفر معروف إنه مش متفعّل، منروحش له أصلاً
+    //     صوت الجهاز هو المسار الأساسي الآن: إن كان السيرفر معروفًا أنه غير مفعّل، لا نذهب إليه أصلًا
     if (srvOff() && deviceSpeak(text, btn)) { state('الرد بيتقري بصوت الجهاز.'); return; }
     try {
       var r = await jpost('assist/speak', { text: text });
       if (!r.ok) {
         if (r.status === 503 || r.status === 404) markSrvOff();
-        if (deviceSpeak(text, btn)) { state(r.status === 429 ? 'صوت الوكيل مشغول دلوقتي — الرد بيتقري بصوت الجهاز.' : 'الرد بيتقري بصوت الجهاز.'); return; }
+        if (deviceSpeak(text, btn)) { state(r.status === 429 ? 'صوت الوكيل مشغول الآن — والرد يُقرأ بصوت الجهاز.' : 'الرد بيتقري بصوت الجهاز.'); return; }
         if (btn) btn.textContent = '🔈 اسمع الرد';
-        state(r.status === 429 ? 'الصوت مشغول دلوقتي (حد الاستخدام). الرد مكتوب قدامك.' : 'الصوت مش متاح دلوقتي. الرد مكتوب قدامك.', true);
+        state(r.status === 429 ? 'الصوت مشغول الآن (حد الاستخدام). والرد مكتوب أمامك.' : 'الصوت غير متاح الآن. والرد مكتوب أمامك.', true);
         return;
       }
       clearSrvOff();
@@ -152,7 +158,7 @@
     } catch (e) {
       if (deviceSpeak(text, btn)) { state('الرد بيتقري بصوت الجهاز.'); return; }
       if (btn) btn.textContent = '🔈 اسمع الرد';
-      state('الصوت مش متاح دلوقتي. الرد مكتوب قدامك.', true);
+      state('الصوت غير متاح الآن. والرد مكتوب أمامك.', true);
     }
   }
   function stopAudio() { deviceStop(); try { if (S.audio) { S.audio.pause(); S.audio.currentTime = 0; } } catch (e) {} }
@@ -225,10 +231,10 @@
       if (!S.menu) S.menu = await jget('assist/menu');
       clear();
       var q = listBlock('اسأل عن…', S.menu.questions, qChip);
-      var g = listBlock('عايز أعمل إيه؟', S.menu.guides, gItem);
+      var g = listBlock('ماذا تريد أن تفعل؟', S.menu.guides, gItem);
       if (q) push(q); if (g) push(g);
-      if (!q && !g) push(el('div', 'dzv-muted', 'مفيش أسئلة جاهزة لدورك — اكتب سؤالك فوق أو اسأل بصوتك.'));
-      push(el('div', 'dzv-muted', 'المساعد بيشتغل من بيانات النظام مباشرة، وكل مستخدم يشوف اللي صلاحياته تسمح بيه.'));
+      if (!q && !g) push(el('div', 'dzv-muted', 'لا أسئلة جاهزة لدورك — اكتب سؤالك أعلى الشاشة أو اسأل بصوتك.'));
+      push(el('div', 'dzv-muted', 'المساعد يعمل من بيانات النظام مباشرة، وكل مستخدم يرى ما تسمح به صلاحياته.'));
     } catch (e) { clear(); push(el('div', 'dzv-turn', e.message || 'تعذر تحميل الأسئلة.')); }
   }
 
@@ -245,7 +251,7 @@
     var parts = r.how ? [gs, qs, res] : [qs, res, gs];
     parts.forEach(function (p) { if (p) push(p); });
     if (!res && !gs && !qs) {
-      push(el('div', 'dzv-turn', 'مالقيتش حاجة بالكلمات دي. جرّب اسم أو كود أو رقم لوحة، أو اسأل بصوتك.'));
+      push(el('div', 'dzv-turn', 'لم أجد شيئًا بهذه الكلمات. جرّب اسمًا أو كودًا أو رقم لوحة، أو اسأل بصوتك.'));
     }
   }
 
@@ -271,7 +277,7 @@
         });
         w.append(el('div', 'dzv-a', txt)); w.append(tbl);
         if (a.total > a.rows.length) w.append(el('div', 'dzv-muted', 'معروض أول ' + a.rows.length + ' من ' + a.total + '.'));
-      } else w.append(el('div', 'dzv-a', a.empty || txt || 'مفيش نتائج.'));
+      } else w.append(el('div', 'dzv-a', a.empty || txt || 'لا نتائج.'));
       if (a.note) w.append(el('div', 'dzv-muted', a.note));
       var row2 = el('div', 'dzv-row');
       var play = el('button', 'dzv-chip', '🔈 اسمع الرد'); play.type = 'button';
@@ -326,7 +332,7 @@
     } catch (e) {
       clear();
       var box = el('div', 'dzv-login');
-      box.append(el('p', null, 'محتاج تسجّل الدخول الأول عشان المساعد يشتغل بصلاحياتك.'));
+      box.append(el('p', null, 'يجب تسجيل الدخول أولًا ليعمل المساعد بصلاحياتك.'));
       var a = el('a', null, 'افتح التطبيق وسجّل الدخول'); a.href = '/' + (S.app || 'staff') + '/';
       box.append(a); push(box);
       state('', true);

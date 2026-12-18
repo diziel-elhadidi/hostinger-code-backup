@@ -3065,3 +3065,5 @@ html[data-theme="dark"] body.brand.lx .shell:not(.open) .side .brand a.dz-logo{
 /* 2026-12-14 labels */
 
 /* 2026-12-14 hide datagaps nav */
+.lx-disc{grid-column:1/-1;font-size:13.5px;line-height:1.75;color:#C9D6E0;margin:0;padding-top:8px;border-top:1px solid rgba(255,255,255,.1)}
+@media (max-width:640px){.lx-disc{font-size:12.5px}}

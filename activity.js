@@ -1,10 +1,10 @@
 'use strict';
-// النشاطات والتذكيرات على الفرص (العملاء المحتملين) والمهام: كل نشاط ليه نوع وملاحظة، واختياري موعد تذكير بالساعة.
+// النشاطات والتذكيرات على الفرص (العملاء المحتملين) والمهام: كل نشاط له نوع وملاحظة، واختياري موعد تذكير بالساعة.
 // في الموعد بيوصل إشعار (الجرس + الموبايل) للي اختاره: أنا، أو المسؤول (موظف السيلز على الفرصة / المكلّف بالمهمة).
 //   GET    /api/activities?e=leads&code=LD-001  → نشاطات السجل (الأحدث أولاً)
 //   POST   /api/activities  { e, code, kind, note, remind_at, to: 'me'|'owner' }
 //   PUT    /api/activities/:id  { done }        → تم / رجّعه مفتوح
-//   DELETE /api/activities/:id                  → اللي سجّله أو المدير بس
+//   DELETE /api/activities/:id                  → من سجّله أو المدير فقط
 //   GET    /api/activities/mine                 → تذكيراتي الجاية
 const D = require('./db'); const M = require('./meta');
 const ENT = { leads: { title: 'فرصة', owner: 'sales_emp', url: (c) => '/staff/#/leads/' + encodeURIComponent(c), name: (r) => r.name }, tasks: { title: 'مهمة', owner: 'assignee', url: (c) => '/staff/#/tasks/' + encodeURIComponent(c), name: (r) => r.title } };
@@ -16,7 +16,7 @@ const userOfEmp = (emp) => { if (!emp) return null; const r = D.db.prepare('SELE
 function list(e, code) {
   return D.db.prepare('SELECT a.*, u.name AS to_name FROM activities a LEFT JOIN users u ON u.id=a.remind_to WHERE a.ref_e=? AND a.ref_code=? ORDER BY a.id DESC LIMIT 200').all(e, code);
 }
-// كل دقيقة: التذكيرات اللي جه ميعادها وما اتبعتتش
+// كل دقيقة: التذكيرات التي حان موعدها ولم تُرسل
 const _tickLog = (() => { let done = false; return (n) => { if (done) return; done = true; try { require('fs').appendFileSync(require('path').join(require('./db').DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' TICK ' + n + '\n'); } catch (e) {} }; })();
 function tick() { _tickLog('activity');
   let due = []; try { due = D.db.prepare("SELECT * FROM activities WHERE remind_at IS NOT NULL AND remind_at<=? AND notified_at IS NULL AND done=0 AND remind_to IS NOT NULL LIMIT 200").all(new Date().toISOString()); } catch { return; }
@@ -29,8 +29,8 @@ function tick() { _tickLog('activity');
   }
 }
 let timer = null; function start() { if (timer) return; timer = setInterval(tick, 60 * 1000); timer.unref && timer.unref(); setTimeout(tick, 5000).unref?.(); }
-// التعليقات: أكتر من تعليق على أي سجل (فرصة، عميل، نقلة، مهمة…)، كل تعليق باسم اللي كتبه ووقته
-//   GET /api/comments?e=leads&code=LD-001 · POST /api/comments { e, code, body } · DELETE /api/comments/:id (اللي كتبه أو المدير)
+// التعليقات: أكثر من تعليق على أي سجل (فرصة، عميل، نقلة، مهمة…)، كل تعليق باسم من كتبه ووقته
+//   GET /api/comments?e=leads&code=LD-001 · POST /api/comments { e, code, body } · DELETE /api/comments/:id (الذي كتبه أو المدير)
 async function comments({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
   if (method === 'GET' && !p[1]) { const e = url.searchParams.get('e'), code = url.searchParams.get('code'); if (!M.entities[e] || !code) throw bad('بيانات ناقصة'); if (!canSee(u, e)) throw forbid(); if (!D.getRow(e, code)) throw nf();
     return send(res, 200, D.db.prepare('SELECT * FROM comments WHERE ref_e=? AND ref_code=? ORDER BY id LIMIT 500').all(e, code)), true; }

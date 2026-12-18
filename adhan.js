@@ -1,8 +1,8 @@
 // مواقيت الصلاة — تفضيلات المستخدم على السيرفر + إرسال إشعار الأذان من السيرفر (2026-12-07)
 // الفكرة: نفس خوارزمية prayer.js في المتصفح (الهيئة المصرية العامة للمساحة: الفجر 19.5°، العشاء 17.5°،
 // العصر الجمهور، وتقريب لأعلى دقيقة). السيرفر بيحسب بتوقيت المستخدم (إزاحة دقايق محفوظة في تفضيلاته)
-// من إحداثياته، وبيرسل الإشعار من خلال notify() — يعني نفس مسار الويب (push_subs) والأندرويد (push_tokens).
-// مفيش جدول إشعارات جديد: بنستخدم notifications/push_subs/push_tokens الموجودة.
+// من إحداثياته، ويرسل الإشعار عبر notify() — أي نفس مسار الويب (push_subs) والأندرويد (push_tokens).
+// لا جدول إشعارات جديد: نستخدم notifications/push_subs/push_tokens الموجودة.
 const D = require('./db');
 const NT = require('./notify');
 const fs = require('fs'); const path = require('path');
@@ -77,7 +77,7 @@ function qibla(lat, lng) { const dL = KAABA.lng - lng; return (rtd(Math.atan2(si
 function hhmm(at, tzMin) { const d = new Date(at + tzMin * 60000); const h = d.getUTCHours(), mi = d.getUTCMinutes(); const ap = h < 12 ? 'ص' : 'م'; const h12 = h % 12 || 12; return h12 + ':' + (mi < 10 ? '0' : '') + mi + ' ' + ap; }
 function dayKey(at, tzMin) { const d = new Date(at + tzMin * 60000); return d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate(); }
 
-// ---------- سجل الإرسال (عشان ما يتبعتش مرتين) ----------
+// ---------- سجل الإرسال (حتى لا يُرسل مرتين) ----------
 let sentReady = false;
 function sentTable() {
   if (sentReady) return;
@@ -134,10 +134,10 @@ function tick(nowMs) { _tickLog('adhan');
 
 // ---------- الراوت (لكل الحسابات: موظف، عميل، سائق، شريك، وكيل) ----------
 // ---------- القراء (قرار محمد 2026-12-15): المستخدم يختار القارئ، والملف بيتنزّل مرة ويتخزن على الجهاز ----------
-// الصوت مش جوه التطبيق ومش جوه الريبو: بيتحط على السيرفر في <DATA_DIR>/media/audio/quran/<code>.mp3
-// والقايمة بتحكي الحقيقة: ملف موجود = available:true وليه url؛ مش موجود = available:false و url:null (مفيش لينك ميت)
-// 2026-12-15 (قرار محمد): أنماط أذان مرخّصة CC0 فقط — مفيش تسجيلات قرآن أو أسماء قراء (حقوقها مش متاحة).
-// كل نمط: الترخيص والمصدر متسجلين معاه، والملف على السيرفر مش في التطبيق ولا في الريبو.
+// الصوت ليس داخل التطبيق ولا داخل الريبو: يُوضع على السيرفر في <DATA_DIR>/media/audio/quran/<code>.mp3
+// والقائمة تحكي الحقيقة: ملف موجود = available:true وله url؛ غير موجود = available:false و url:null (لا لينك ميت)
+// 2026-12-15 (قرار محمد): أنماط أذان مرخّصة CC0 فقط — لا تسجيلات قرآن أو أسماء قراء (حقوقها غير متاحة).
+// كل نمط: الترخيص والمصدر مسجلان معه، والملف على السيرفر لا في التطبيق ولا في الريبو.
 const RECITERS = [
   { code: 'adhan_full', ar: 'أذان كامل', en: 'Full adhan', license: 'CC0 1.0', source_url: 'https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg', attribution: 'Adam-synagda, Wikimedia Commons, CC0 1.0' },
   { code: 'adhan_short', ar: 'أذان قصير', en: 'Short adhan', license: 'CC0 1.0', source_url: 'https://commons.wikimedia.org/wiki/File:Adhan.ogg', attribution: 'Aishatu98, Wikimedia Commons, CC0 1.0' },
@@ -152,7 +152,7 @@ function recFile(code) {
   const r = RECITERS.filter(x => x.code === String(code || '')).pop();
   return r ? { rec: r, file: path.join(REC_DIR, r.code + '.mp3') } : null;
 }
-// طول الملف من ترويسة أول فريم MP3 (CBR) — مفيش مكتبات صوت على السيرفر، والتقدير كفاية للتطبيق
+// طول الملف من ترويسة أول فريم MP3 (CBR) — لا مكتبات صوت على السيرفر، والتقدير كافٍ للتطبيق
 function mp3Meta(file) {
   try {
     const st = fs.statSync(file);

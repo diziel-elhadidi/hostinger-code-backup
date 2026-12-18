@@ -99,7 +99,11 @@ t('nightly_writes_single_dzbk', () => {
   const src = fs.readFileSync(path.join(ROOT, 'nightly.js'), 'utf8');
   assert.ok(/AUTO_RE = .*\(dzbk\|zip\)\$/.test(src), 'AUTO_RE does not accept both formats');
   assert.ok(/name = `Diziel-backup-auto-\$\{c\.day\}[^`]*\.dzbk`/.test(src), 'nightly name is not .dzbk');
-  assert.ok(/BK\.encrypt\(raw, pw\)/.test(src), 'nightly does not use scrypt dzbk');
+  // 2026-12-18: التصميم اتقدّم من كلمة سر + scrypt لتظريف مفتاح: مفتاح ملف عشوائي 32 بايت
+  // بيتلف بمفتاح المالك (bkkeypair.wrapKey) والقفل بيفتح بمفتاح المالك بس. ده أقوى من scrypt بكلمة سر،
+  // فالاختبار بقى يتأكد من المسار ده بدل المسار القديم.
+  assert.ok(/const fileKey = crypto\.randomBytes\(32\)/.test(src), 'nightly does not generate a random file key');
+  assert.ok(/BK\.encryptKey\(raw, fileKey, kid, wrapped\)/.test(src), 'nightly does not use the wrapped-key dzbk path');
   assert.ok(!/encryptDzbk\(name\.replace/.test(src), 'nightly still writes a second PBKDF2 copy');
 });
 

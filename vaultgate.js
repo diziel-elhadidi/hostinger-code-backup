@@ -43,7 +43,7 @@ const nowISO = () => new Date().toISOString();
 const enrolled = () => getRaw(K.enabled) === '1';
 function enrollWindowOpen() {
   // النافذة بتحترم الوقت في الحالتين — حتى قبل أول تسجيل. البوابة المش متسجّلة
-  // ما تفضلش مفتوحة لأي أدمن داخل: التسجيل الأول محتاج نافذة من السيرفر كمان.
+  //   لا تبقى مفتوحة لأي أدمن داخل: التسجيل الأول يحتاج نافذة من السيرفر أيضًا.
   const u = getRaw(K.enrollUntil);
   return !!u && Date.now() < Date.parse(u);
 }
@@ -102,7 +102,7 @@ function enroll(username) {
   delRaw(K.enabled);
   delRaw(K.recovery);
   delRaw(K.laststep);
-  // رابط مختصر عشان يدخل في QR بحجم معقول (الإصدار ٤). الحقول الناقصة
+  //   رابط مختصر ليدخل في QR بحجم معقول (الإصدار ٤). والحقول الناقصة
   // (algorithm/digits/period) قيمها الافتراضية SHA1/6/30 وكل التطبيقات بتقبلها.
   const uri = 'otpauth://totp/Diziel:' + encodeURIComponent(String(username || 'owner')) + '?secret=' + secret;
   audit(username, '', 'enroll_start', null);
@@ -113,9 +113,9 @@ function confirm(username, code, ip) {
   if (!enrollWindowOpen()) { const e = new Error('التسجيل مقفول.'); e.status = 403; throw e; }
   if (enrolled()) { const e = new Error('التسجيل مفعّل بالفعل.'); e.status = 409; throw e; }
   const secret = secretPlain();
-  if (!secret) { const e = new Error('مفيش سر تسجيل. ابدأ التسجيل من الأول.'); e.status = 400; throw e; }
+  if (!secret) { const e = new Error('لا سر تسجيل. ابدأ التسجيل من جديد.'); e.status = 400; throw e; }
   const step = TOTP.verify(secret, code, null);
-  if (step == null) { noteFail(ip, username, 'confirm'); const e = new Error('الكود غلط. جرّب الكود اللي في التطبيق دلوقتي.'); e.status = 400; throw e; }
+  if (step == null) { noteFail(ip, username, 'confirm'); const e = new Error('الكود خطأ. جرّب الكود الموجود في التطبيق الآن.'); e.status = 400; throw e; }
   setRaw(K.laststep, String(step));
   setRaw(K.enabled, '1');
   delRaw(K.enrollUntil);
@@ -131,7 +131,7 @@ function verifyCode(username, code, ip) {
   const until = lockedUntil(ip);
   if (until) { const e = new Error('محاولات كتير. مقفول لحد ' + new Date(until).toLocaleTimeString('ar-EG')); e.status = 429; e.locked_until = until; throw e; }
   const secret = secretPlain();
-  if (!secret) { const e = new Error('التسجيل مش مكتمل.'); e.status = 400; throw e; }
+  if (!secret) { const e = new Error('التسجيل غير مكتمل.'); e.status = 400; throw e; }
   const last = +(getRaw(K.laststep) || 0);
   const step = TOTP.verify(secret, code, last || null);
   if (step == null) { noteFail(ip, username, 'code'); const e = new Error('كود غير صحيح.'); e.status = 401; throw e; }
@@ -158,7 +158,7 @@ function useRecovery(username, code, ip) {
   try { list = JSON.parse(getRaw(K.recovery) || '[]'); } catch (e) { list = []; }
   const h = hashCode(code);
   const idx = list.indexOf(h);
-  if (idx < 0) { noteFail(ip, username, 'recovery'); const e = new Error('كود استرجاع غير صحيح أو مستخدم قبل كده.'); e.status = 401; throw e; }
+  if (idx < 0) { noteFail(ip, username, 'recovery'); const e = new Error('كود استرجاع غير صحيح أو مستخدم من قبل.'); e.status = 401; throw e; }
   list.splice(idx, 1);
   setRaw(K.recovery, JSON.stringify(list));
   clearFails(ip);

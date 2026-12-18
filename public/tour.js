@@ -8,7 +8,7 @@
   var S = { tour: null, steps: [], i: 0, ui: null, key: null, busy: false, autoTried: false, styleDone: false };
 
   function mk(tag, cls, css) { var e = document.createElement(tag); if (cls) e.className = cls; if (css) e.style.cssText = css; return e; }
-  // نفس منطقة التطبيق اللي app.js بيبعتها: السيرفر بيفرّق بين جلسة العميل (csid) وجلسة الموظف (sid) بنفس المتصفح
+  // نفس منطقة التطبيق التي يبعثها app.js: السيرفر يفرّق بين جلسة العميل (csid) وجلسة الموظف (sid) بنفس المتصفح
   function whoami() { try { var u = document.querySelector('[data-user]'); return (u && u.getAttribute('data-user')) || ''; } catch (e) { return ''; } }
   function doneKey() { return 'dzt.closed.' + appArea() + '.' + (whoami() || 'anon'); }
   function isDone() { try { return localStorage.getItem(doneKey()) === '1'; } catch (e) { return false; } }
@@ -168,15 +168,15 @@
       var n = find(step);
       if (!n) {
         if (++tries > 8) {
-          if (S.i === 0) { close(false); toastIt('الشاشة دي مش جاهزة للجولة دلوقتي.'); return; }
-          // العنصر مش على الشاشة (زي الخريطة لما الشاحنة مش بتبعت موقع): نعرض الكارت في النص بدل ما نتخطى الخطوة ونسكت
+          if (S.i === 0) { close(false); toastIt('هذه الشاشة غير جاهزة للجولة الآن.'); return; }
+          // العنصر ليس على الشاشة (مثل الخريطة لما الشاحنة لا تبعت موقع): نعرض الكارت في النص بدل أن نتخطى الخطوة ونسكت
           renderCard(); paintCenter(); track('tour_step_viewed', step.id); return;
         }
         return setTimeout(attempt, 250);
       }
       try { n.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); } catch (e) { try { n.scrollIntoView(); } catch (e2) {} }
       setTimeout(function () { var m = find(step) || n; renderCard(); paint(m); track('tour_step_viewed', step.id); }, 320);
-      // التمرير الناعم بياخد وقت أطول من الرسم، فالإطار بيتحسب تاني بعد ما الصفحة تستقر
+      //       التمرير الناعم يأخذ وقتًا أطول من الرسم، فيُحسب الإطار ثانية بعد أن تستقر الصفحة
       [80, 200, 420, 760].forEach(function (ms) { setTimeout(repaint, ms); });
     })();
   }
@@ -213,7 +213,7 @@
   }
 
   // 2026-12-05: repaint/onMove لازم يكونوا في سكوب الـIIFE — show() بتنادي repaint
-  // في مؤقتات التمرير الناعم، وقبل كده كانوا متعرّفين جوه buildUi فبيرمي ReferenceError.
+  //   في مؤقتات التمرير الناعم، وقبل ذلك كانوا معرَّفين داخل buildUi فيرمي ReferenceError.
   var _rp = 0;
   function repaint() {
     if (!S.ui) return;
@@ -244,7 +244,7 @@
   }
 
   function close(tracked) {
-    if (tracked) { track('tour_closed', (S.steps[S.i] || {}).id); S.closed = true; markDone(); }   // 2026-12-08: قفل الجولة بيفضل مقفول لنفس المستخدم، مفيش رجوع مع كل تغيير مسار
+    if (tracked) { track('tour_closed', (S.steps[S.i] || {}).id); S.closed = true; markDone(); }   //     if (tracked) { track('tour_closed', (S.steps[S.i] || {}).id); S.closed = true; markDone(); }   // 2026-12-08: قفل الجولة يبقى مقفولًا لنفس المستخدم، لا رجوع مع كل تغيير مسار
     if (S.key) { document.removeEventListener('keydown', S.key, true); S.key = null; }
     if (S.ui) {
       S.ui.bars.forEach(function (b) { if (b.parentNode) b.parentNode.removeChild(b); });
@@ -264,7 +264,7 @@
     var id = typeof arg === 'string' ? arg : (arg && arg.id);
     if (!id) return;
     api('/api/tour?tour=' + encodeURIComponent(id)).then(function (r) {
-      if (!r || !r.steps || !r.steps.length) { toastIt('الجولة دي مش جاهزة لسه.'); return; }
+      if (!r || !r.steps || !r.steps.length) { toastIt('هذه الجولة غير جاهزة بعد.'); return; }
       S.tour = { id: r.id, title: r.title || '' };
       S.steps = r.steps; S.i = r.resume || 0;
       track('tour_started');
@@ -274,11 +274,11 @@
 
   function maybeAuto() {
     if (S.closed || isDone()) return;
-    if (location.pathname.indexOf("/client") === 0 || document.querySelector(".dz-top, .dz-ham")) return;   // 2026-12-07 (قرار محمد): مفيش جولة تعريفية تفتح لوحدها في تطبيق العميل
+    if (location.pathname.indexOf("/client") === 0 || document.querySelector(".dz-top, .dz-ham")) return;   //     if (location.pathname.indexOf("/client") === 0 || document.querySelector(".dz-top, .dz-ham")) return;   // 2026-12-07 (قرار محمد): لا جولة تعريفية تفتح وحدها في تطبيق العميل
     if (S.ui || S.busy || S.autoTried) return;
     S.autoTried = true;
     api('/api/tour/next').then(function (r) {
-      // لو النداء فشل (جلسة لسه ما جهزتش) نرجّع العلم ونجرّب تاني بدل ما نقفل التشغيل التلقائي خالص
+      // لو النداء فشل (جلسة لم تجهز بعد) نرجّع العلم ونجرّب ثانيًا بدل أن نقفل التشغيل التلقائي تمامًا
       if (!r) { if (S.closed || isDone()) return; S.autoTried = false; setTimeout(maybeAuto, 1500); return; }
       if (!r.tour || !r.auto_start) return;
       // نستنى لحد ما عنصر الخطوة الأولى يبقى موجود فعلاً في الشاشة قبل ما نفتح الجولة

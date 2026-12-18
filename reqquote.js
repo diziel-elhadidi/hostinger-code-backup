@@ -1,7 +1,7 @@
-// reqquote.js — «طلب عرض» (غير ملزم) — موديول مستقل، مش جوه portal.js
+// reqquote.js — «طلب عرض» (غير ملزم) — موديول مستقل، لا داخل portal.js
 // قرار محمد 2026-12-10 (88092791 عبر Main): تلات أنواع طلب —
-//   نقلة واحدة (موجود) · طلب عرض (جديد: العميل مش عارف السعر، العرض له مدة صلاحية ومش بيلزمه) · عقد مفتوح (التزام بكمية/مدة)
-// التخزين: نفس جدول client_contracts بكنوع kind='quote' — عشان شاشة تسعير العقود بتاعة العمليات تشوفه وتسعّره من غير شغل جديد.
+//   نقلة واحدة (موجود) · طلب عرض (جديد: العميل لا يعرف السعر، العرض له مدة صلاحية ولا يلزمه) · عقد مفتوح (التزام بكمية/مدة)
+// التخزين: نفس جدول client_contracts بكنوع kind='quote' — حتى تراه شاشة تسعير العقود الخاصة بالعمليات وتسعّره من غير عمل جديد.
 const D = require('./db');
 const K = require('./compute');
 
@@ -9,7 +9,7 @@ try { D.db.exec('ALTER TABLE client_contracts ADD COLUMN valid_until TEXT'); } c
 try { D.db.exec('ALTER TABLE client_contracts ADD COLUMN decided_at TEXT'); } catch (e) {}
 
 const COLS = 'id,from_place,to_place,cargo,quantities,trucks_count,truck_type,notes,status,price,price_cur,price_note,price_by,price_at,valid_until,decided_at,created_at';
-const today = () => (K.todayISO ? K.todayISO() : new Date().toISOString().slice(0, 10));
+const today = () => (K.todayISO ? K.todayISO() : require('./dzday').today());
 
 function view(r) {
   const expired = !!(r.valid_until && String(r.valid_until) < today());
@@ -30,7 +30,7 @@ function listOf(code) {
 function serve(p, method, c) {
   const { u, b, send, bad, nf, forbid, context } = c;
   if (p[1] !== 'quote-req') return false;
-  const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب مش موجود');
+  const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود');
   if (x.kind !== 'client') throw forbid('طلبات العروض للعملاء بس');
   const code = x.p.code;
 
@@ -38,8 +38,8 @@ function serve(p, method, c) {
 
   if (method === 'POST' && p[2] && p[3] === 'cancel') {
     const row = D.db.prepare("SELECT * FROM client_contracts WHERE id=? AND party_code=? AND kind='quote'").get(+p[2], code);
-    if (!row) throw nf('طلب العرض مش موجود');
-    if (row.decided_at) throw bad('طلب العرض اتنفذ خلاص — مش بيتلغي');
+    if (!row) throw nf('طلب العرض غير موجود');
+    if (row.decided_at) throw bad('طلب العرض نُفّذ بالفعل — ولا يُلغى');
     D.db.prepare("UPDATE client_contracts SET status='ملغي', decided_at=? WHERE id=?").run(D.now(), row.id);
     D.audit(u.username, 'quote_req_cancel', 'client_contracts', String(row.id));
     return send(c.res, 200, { ok: true, quotes: listOf(code) }), true;
@@ -47,11 +47,11 @@ function serve(p, method, c) {
 
   if (method === 'POST' && p[2] && p[3] === 'order') {   // تحويل العرض لطلب نقل بالسعر المعروض (هنا بس بيبقى ملزم)
     const row = D.db.prepare("SELECT * FROM client_contracts WHERE id=? AND party_code=? AND kind='quote'").get(+p[2], code);
-    if (!row) throw nf('طلب العرض مش موجود');
-    if (row.price == null) throw bad('العرض لسه ما اتسعّرش — استنى تسعير العمليات');
+    if (!row) throw nf('طلب العرض غير موجود');
+    if (row.price == null) throw bad('العرض لم يُسعَّر بعد — انتظر تسعير العمليات');
     if (row.valid_until && String(row.valid_until) < today()) throw bad('مدة صلاحية العرض خلصت. اطلب عرض جديد.');
-    if (row.decided_at) throw bad('طلب العرض اتنفذ خلاص');
-    if (!x.perms.request) throw forbid('حسابك مالوش صلاحية طلب نقل. كلّم الشخص المفوَّض في مؤسستك.');
+    if (row.decided_at) throw bad('طلب العرض نُفّذ بالفعل');
+    if (!x.perms.request) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
     const offer = D.insert('offers', {
       date: today(), client: code, from_place: row.from_place, to_place: row.to_place,
       cargo: row.cargo || null, truck_type: row.truck_type || null,
@@ -66,7 +66,7 @@ function serve(p, method, c) {
   }
 
   if (method === 'POST' && !p[2]) {   // إنشاء طلب عرض جديد
-    if (!x.perms.request) throw forbid('حسابك مالوش صلاحية طلب نقل. كلّم الشخص المفوَّض في مؤسستك.');
+    if (!x.perms.request) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
     const cl = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
     const from = cl(b.from_place, 120), to = cl(b.to_place, 120);
     if (!from || !to) throw bad('اكتب المسار: مكان التحميل ومكان التسليم');

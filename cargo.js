@@ -1,10 +1,27 @@
 'use strict';
-// h51: أنواع البضاعة وأنواع المقطورات — قايمة قياسية من البيانات، مش ثابتة في الكود.
-//   - كل حاجة بتتدار من لوحة الأدمن (إضافة/تعديل/إيقاف) وبتتقرأ من نفس المصدر في كل مكان.
+// h51: أنواع البضاعة وأنواع المقطورات — قائمة قياسية من البيانات، لا ثابتة في الكود.
+//   - كل شيء يُدار من لوحة الأدمن (إضافة/تعديل/إيقاف) ويُقرأ من نفس المصدر في كل مكان.
 //   - الربط متعدد لمتعدد: نوع بضاعة ← أنواع مقطورات مقبولة (الترشيح بيطابق الاتنين).
 //   - GET /api/catalog عام (قراءة بس، من غير أي بيانات داخلية) لصفحة الهبوط.
 const D = require('./db');
 try { D.db.exec('CREATE TABLE IF NOT EXISTS cargo_trucks (cargo TEXT NOT NULL, truck TEXT NOT NULL, PRIMARY KEY(cargo,truck))'); } catch (e) {}
+// بند 194 (ميزة FM-30): قواعد سلامة لكل نوع بضاعة — عمود نصي قابل للتعديل من شاشة الأدمن نفسها
+// (زي descr بالظبط)، بيتعرض مع نوع البضاعة في كل مكان بيتقرا منه (طلب جديد، عرض سعر، تطبيق السواق).
+try { if (!D.db.prepare('PRAGMA table_info(cargo_types)').all().some((c) => c.name === 'safety_rules')) D.db.exec('ALTER TABLE cargo_types ADD COLUMN safety_rules TEXT'); } catch (e) {}
+// تعبئة أولية لأنواع البضاعة الخطرة/الحساسة المعروفة — مرة واحدة وبس لو العمود لسه فاضي
+// (محدش هيدهس تعديل الأدمن لو كتب نص مختلف بعد كده).
+const SEED_SAFETY = {
+  HAZMAT: 'إلزامي: ورقة بيانات السلامة (MSDS)، تصريح نقل مواد خطرة ساري، معدات إطفاء وامتصاص انسكاب على العربية، تدريب السواق على ADR.',
+  CHILLED: 'التحقق من حرارة التبريد قبل التحميل وتسجيلها، وعدم فصل وحدة التبريد أثناء النقل.',
+  FROZEN: 'التحقق من حرارة التجميد قبل التحميل وتسجيلها، وعدم فصل وحدة التبريد أثناء النقل.',
+  LIQUIDCHEM: 'ورقة بيانات السلامة (MSDS)، فحص تسريب الصهريج قبل الرحلة، معدات امتصاص انسكاب.',
+};
+function seedSafetyIfMissing() {
+  for (const [code, rule] of Object.entries(SEED_SAFETY)) {
+    try { D.db.prepare("UPDATE cargo_types SET safety_rules=? WHERE code=? AND (safety_rules IS NULL OR TRIM(safety_rules)='')").run(rule, code); } catch (e) {}
+  }
+}
+try { seedSafetyIfMissing(); } catch (e) {}
 
 const READ = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];
 const WRITE = ['admin', 'executive', 'operations'];
@@ -14,29 +31,8 @@ const SEED_TRAILERS = [
   ['FLATBED', 'مسطحة', 'Flatbed'], ['LOWBED', 'مسطحة منخفضة', 'Lowbed'], ['CONTAINER', 'حاوية', 'Container chassis'], ['TIPPER', 'قلاب', 'Tipper'], ['CARCARRIER', 'ناقلة سيارات', 'Car carrier'],
 ];
 // [code, عربي, English, [أكواد المقطورات المقبولة]]
-const SEED_CARGO = [
-  ['GENERAL', 'بضائع عامة', 'General cargo', ['CURTAIN', 'OPEN', 'CONTAINER']],
-  ['DRYFOOD', 'مواد غذائية جافة', 'Dry foodstuffs', ['CURTAIN', 'CONTAINER']],
-  ['CHILLED', 'مواد غذائية مبردة', 'Chilled food', ['REEFER']],
-  ['FROZEN', 'مواد غذائية مجمدة', 'Frozen food', ['REEFER']],
-  ['BEVERAGES', 'مشروبات', 'Beverages', ['CURTAIN', 'FLATBED']],
-  ['CONSTRUCTION', 'مواد بناء', 'Construction materials', ['FLATBED', 'OPEN', 'CONTAINER']],
-  ['CEMENT', 'أسمنت وكلنكر', 'Cement & clinker', ['TIPPER', 'TANKER', 'OPEN']],
-  ['BULK', 'بضائع سائبة', 'Bulk cargo', ['TIPPER', 'OPEN']],
-  ['STEEL', 'حديد وصلب', 'Steel', ['FLATBED', 'OPEN']],
-  ['LIQUIDCHEM', 'كيماويات سائلة', 'Liquid chemicals', ['TANKER']],
-  ['OILS', 'زيوت وشحوم', 'Oils & lubricants', ['TANKER']],
-  ['FERTILIZER', 'أسمدة', 'Fertilizers', ['CURTAIN', 'OPEN']],
-  ['CONTAINERS', 'حاويات', 'Containers', ['CONTAINER']],
-  ['HEAVY', 'معدات ثقيلة', 'Heavy equipment', ['LOWBED']],
-  ['VEHICLES', 'سيارات', 'Vehicles', ['CARCARRIER']],
-  ['FEED', 'أعلاف', 'Animal feed', ['CURTAIN', 'OPEN']],
-  ['TEXTILES', 'منسوجات', 'Textiles', ['CURTAIN', 'CONTAINER']],
-  ['ELECTRONICS', 'أجهزة كهربائية', 'Electronics', ['CURTAIN', 'CONTAINER']],
-  ['TIMBER', 'أخشاب', 'Timber', ['OPEN', 'FLATBED']],
-  ['MARBLE', 'رخام وجرانيت', 'Marble & granite', ['FLATBED']],
-  ['HAZMAT', 'مواد خطرة', 'Hazardous (ADR)', ['TANKER', 'CURTAIN']],
-];
+// بند ٤٨٤ (١٨ ديسمبر ٢٠٢٦): المصدر الوحيد لأنواع البضاعة بقى cargotypes.js — مفيش قايمة مكتوبة هنا
+const SEED_CARGO = require('./cargotypes').seedRows();
 
 function seedIfEmpty() {
   const n = D.db.prepare('SELECT count(*) c FROM cargo_types').get().c;
@@ -53,11 +49,11 @@ function seedIfEmpty() {
 
 const cargoList = (all) => D.db.prepare(`SELECT * FROM cargo_types ${all ? '' : 'WHERE active=1'} ORDER BY sort, code`).all();
 const trailerList = (all) => D.db.prepare(`SELECT * FROM trailer_types ${all ? '' : 'WHERE active=1'} ORDER BY sort, code`).all();
-const trucksOf = (code) => { try { return D.db.prepare('SELECT truck FROM cargo_trucks WHERE cargo=?').all(String(code || '')).map(r => r.truck); } catch (e) { return []; } };   // المركبات المطابقة لنوع بضاعة (فاضية = مفيش ربط)
+const trucksOf = (code) => { try { return D.db.prepare('SELECT truck FROM cargo_trucks WHERE cargo=?').all(String(code || '')).map(r => r.truck); } catch (e) { return []; } };   // المركبات المطابقة لنوع بضاعة (فاضية = لا ربط)
 const truckMap = () => { const m = {}; for (const r of D.db.prepare('SELECT cargo, truck FROM cargo_trucks').all()) (m[r.cargo] || (m[r.cargo] = [])).push(r.truck); return m; };
 const mapOf = () => { const m = {}; for (const r of D.db.prepare('SELECT cargo, trailer FROM cargo_trailers').all()) (m[r.cargo] || (m[r.cargo] = [])).push(r.trailer); return m; };
 
-// h53b: نوع الجسم — السجلات القديمة مكتوبة عربي حر («تريلا ستارة»، «تريلا مبردة»…) مش بأكواد القايمة القياسية.
+// h53b: نوع الجسم — السجلات القديمة مكتوبة بعربي حر («تريلا ستارة»، «تريلا مبردة»…) لا بأكواد القائمة القياسية.
 //   الطبقة دي بتحوّل النص الحر لكود قياسي وقت القراءة، من غير ما نلمس السجلات القديمة.
 //   الشاحنات الجديدة أو المعدّلة من الشاشة بتختار النوع من القايمة القياسية وبيتخزن بالاسم القياسي.
 const BODY_RULES = [
@@ -66,7 +62,7 @@ const BODY_RULES = [
   [/ستار|ستائر|curtain/i, 'CURTAIN'], [/ناقلة سيارات|سيارات|car carrier/i, 'CARCARRIER'], [/جوانب|صندوق|مفتوح|open/i, 'OPEN'],
 ];
 const bodyCode = (txt) => { const t = String(txt || ''); for (const [re, code] of BODY_RULES) if (re.test(t)) return code; return ''; };
-// كود النوع القياسي من أي نص (اسم قياسي، كود، أو عربي حر) — بيرجع '' لو مش معروف
+// كود النوع القياسي من أي نص (اسم قياسي، كود، أو عربي حر) — يرجع '' إن لم يكن معروفًا
 const codeOfBody = (txt) => {
   const s = String(txt || '').trim(); if (!s) return '';
   const all = trailerList(true);
@@ -81,9 +77,9 @@ async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'cargo') return false;
   if (!READ.includes(u.role)) throw forbid('أنواع البضاعة للقراءة للموظفين');
-  if (method === 'GET' && p[1] === 'active') {   // للقوايم الجديدة بس: المفعّل فقط (الموقوف بيفضل في الشحنات القديمة)
+  if (method === 'GET' && p[1] === 'active') {   // للقوائم الجديدة فقط: المفعّل فقط (الموقوف يبقى في الشحنات القديمة)
     const m = mapOf(); const mt = truckMap();
-    return send(res, 200, { cargo: cargoList(false).map(c => ({ code: c.code, name_ar: c.name_ar, name_en: c.name_en, trailers: m[c.code] || [], trucks: mt[c.code] || [] })), trailers: trailerList(false).map(t => ({ code: t.code, name_ar: t.name_ar })) }), true;
+    return send(res, 200, { cargo: cargoList(false).map(c => ({ code: c.code, name_ar: c.name_ar, name_en: c.name_en, safety_rules: c.safety_rules || null, trailers: m[c.code] || [], trucks: mt[c.code] || [] })), trailers: trailerList(false).map(t => ({ code: t.code, name_ar: t.name_ar })) }), true;
   }
   if (method === 'GET' && !p[1]) {
     const m = mapOf(); const mt = truckMap();
@@ -95,8 +91,9 @@ async function route(ctx) {
     const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 20) || ('C' + Date.now().toString().slice(-6));
     const ar = String(body.name_ar || '').trim().slice(0, 80); if (!ar) throw bad('الاسم بالعربي مطلوب');
     const ex = D.db.prepare('SELECT * FROM cargo_types WHERE code=?').get(code);
-    if (ex) D.db.prepare('UPDATE cargo_types SET name_ar=?, name_en=?, descr=?, active=?, sort=? WHERE code=?').run(ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || ex.sort || 0, code);
-    else D.db.prepare('INSERT INTO cargo_types (code,name_ar,name_en,descr,active,sort) VALUES (?,?,?,?,?,?)').run(code, ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || 0);
+    const safety = String(body.safety_rules || '').trim().slice(0, 500) || null;   // بند 194 (FM-30): قواعد سلامة قابلة للتعديل من نفس الشاشة
+    if (ex) D.db.prepare('UPDATE cargo_types SET name_ar=?, name_en=?, descr=?, active=?, sort=?, safety_rules=? WHERE code=?').run(ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || ex.sort || 0, safety != null ? safety : (ex.safety_rules || null), code);
+    else D.db.prepare('INSERT INTO cargo_types (code,name_ar,name_en,descr,active,sort,safety_rules) VALUES (?,?,?,?,?,?,?)').run(code, ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || 0, safety);
     if (Array.isArray(body.trailers)) { D.db.prepare('DELETE FROM cargo_trailers WHERE cargo=?').run(code); for (const t of body.trailers) D.db.prepare('INSERT OR IGNORE INTO cargo_trailers (cargo,trailer) VALUES (?,?)').run(code, String(t)); }
     if (Array.isArray(body.trucks)) {   // المركبات المطابقة: أنواع الشاحنات من إعدادات النظام
       const allowed = new Set(D.getSettings().lists.truck_types || []); D.db.prepare('DELETE FROM cargo_trucks WHERE cargo=?').run(code);

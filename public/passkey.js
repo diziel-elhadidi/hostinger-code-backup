@@ -1,3 +1,11 @@
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
 /* passkey.js v2 — البصمة على التيست (2026-12-12).
    v1 كان بيحط زرار «دخول بالبصمة» عايم على كل الصفحات، فبقى يظهر جوه حساب مسجّل دخول،
    والضغط عليه كان بينادي login-begin من غير أي بصمة مسجّلة → NotAllowedError.
@@ -22,7 +30,7 @@
   };
   var post = function (path, body) {
     return fetch(path, { method: 'POST', headers: H, credentials: 'same-origin', body: JSON.stringify(body || {}) })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.error) || ('HTTP ' + r.status)); return j; }); });
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(dzErrOf(j) || ('HTTP ' + r.status)); return j; }); });
   };
   function toast(msg) {
     try {
@@ -40,10 +48,10 @@
   }
   function friendly(err) {
     var n = (err && err.name) || '';
-    if (n === 'NotAllowedError') return 'البصمة ما اشتغلتش: النافذة اتقفلت أو مفيش قفل شاشة على الموبايل. اتأكد إن فيه قفل شاشة/بصمة مفعّل، وجرّب تاني.';
-    if (n === 'InvalidStateError') return 'الجهاز ده متسجل قبل كده على الحساب.';
-    if (n === 'SecurityError') return 'المتصفح رافض البصمة على العنوان ده.';
-    if (n === 'NotSupportedError') return 'الجهاز أو المتصفح مش بيدعم البصمة.';
+    if (n === 'NotAllowedError') return 'البصمة لم تعمل: النافذة أُغلقت أو لا يوجد قفل شاشة على الموبايل. تأكد من تفعيل قفل شاشة/بصمة، وجرّب مرة أخرى.';
+    if (n === 'InvalidStateError') return 'هذا الجهاز مسجل من قبل على الحساب.';
+    if (n === 'SecurityError') return 'المتصفح رافض للبصمة على هذا العنوان.';
+    if (n === 'NotSupportedError') return 'الجهاز أو المتصفح لا يدعم البصمة.';
     return String((err && err.message) || err || 'خطأ غير معروف');
   }
 
@@ -140,7 +148,7 @@
           clientExtensionResults: cred.getClientExtensionResults ? cred.getClientExtensionResults() : {}
         }
       });
-    }).then(function () { toast('تم تفعيل البصمة على الجهاز ده ✓'); btn.disabled = false; btn.textContent = '🔐 البصمة مفعّلة'; })
+    }).then(function () { toast('تم تفعيل البصمة على هذا الجهاز ✓'); btn.disabled = false; btn.textContent = '🔐 البصمة مفعّلة'; })
       .catch(function (e) { report('register', e, ''); toast(friendly(e)); btn.disabled = false; });
   }
 

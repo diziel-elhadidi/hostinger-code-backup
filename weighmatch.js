@@ -53,7 +53,7 @@ function ensure() {
   add('operations', [['weigh_state', 'TEXT'], ['weigh_tol', 'REAL'], ['weigh_requested_at', 'TEXT'], ['weigh_client', 'TEXT'], ['weigh_client_at', 'TEXT'], ['weigh_client_by', 'TEXT'], ['weigh_client_note', 'TEXT'], ['weigh_ops', 'TEXT'], ['weigh_ops_at', 'TEXT'], ['weigh_ops_by', 'TEXT'], ['weigh_ops_note', 'TEXT'], ['weigh_auto_at', 'TEXT']]);
   add('offers', [['weigh_tol', 'REAL']]);
   add('operations', [['weigh_skip', 'TEXT'], ['weigh_skip_at', 'TEXT'], ['weigh_skip_by', 'TEXT']]);   // استثناء «مش محتاجة ميزان» بسبب مسجل
-  add('operations', [['weigh_verify_open', 'INTEGER']]);   // طلب تحقق من الوزن من العميل لسه مفتوح
+  add('operations', [['weigh_verify_open', 'INTEGER']]);   //   add('operations', [['weigh_verify_open', 'INTEGER']]);   // طلب تحقق من الوزن من العميل لا يزال مفتوحًا
   add('operations', [['weigh_on', 'INTEGER'], ['weigh_on_at', 'TEXT'], ['weigh_on_by', 'TEXT'], ['weigh_on_note', 'TEXT']]);   // تفعيل المطابقة لكل نقلة (قرار محمد ٩ ديسمبر ٢٠٢٦): المفتاح العام افتراضي مقفول، والتحكم العملي لكل نقلة
   D.db.exec(`CREATE TABLE IF NOT EXISTS weigh_verify (
     id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT NOT NULL,
@@ -72,7 +72,7 @@ function ensure() {
 }
 try { setImmediate(() => { try { ensure(); } catch (e) { console.error('weighmatch ensure', e.message); } }); } catch (e) { console.error('weighmatch boot ' + (e && e.message)); }
 
-// النقلة بحقولها المحسوبة (العميل والأسماء جايين من العرض مش من جدول النقلات)
+// النقلة بحقولها المحسوبة (العميل والأسماء قادمة من العرض لا من جدول النقلات)
 function opRow(code) {
   const key = String(code || '').trim().toUpperCase();
   try { const c = K.computeAll(); const o = c.maps.ops.get(key); if (o) return hydrate(o); } catch (e) { console.error('weigh opRow compute fallback ' + key + ': ' + (e && e.message)); }
@@ -80,49 +80,49 @@ function opRow(code) {
   if (raw) hydrate(raw);
   return raw;
 }
-// لو النقلة مش داخلة في الحسبة المجمّعة، بنكمّل حقولها الأساسية من العرض والأطراف
+// إن لم تكن النقلة داخلة في الحسبة المجمّعة، نكمل حقولها الأساسية من العرض والأطراف
 function hydrate(o) {
   try {
     if (!o.client) { const f = offerRow(o.offer); if (f) { o.client = f.client || ''; o.cargo = o.cargo || f.cargo || ''; o.from_place = o.from_place || f.from_place || ''; o.to_place = o.to_place || f.to_place || ''; } }
-    if (o.client && !o.client_name) { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(String(o.client)); o.client_name = (p && p.name) || ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
-    if (o.driver && !o.driver_name) { const d = D.db.prepare('SELECT name FROM drivers WHERE code=?').get(String(o.driver)); o.driver_name = (d && d.name) || ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
-    if (o.truck && !o.plate) { const t = D.db.prepare('SELECT head_plate FROM trucks WHERE code=?').get(String(o.truck)); o.plate = (t && t.head_plate) || ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+    if (o.client && !o.client_name) { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(String(o.client)); o.client_name = (p && p.name) || ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+    if (o.driver && !o.driver_name) { const d = D.db.prepare('SELECT name FROM drivers WHERE code=?').get(String(o.driver)); o.driver_name = (d && d.name) || ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+    if (o.truck && !o.plate) { const t = D.db.prepare('SELECT head_plate FROM trucks WHERE code=?').get(String(o.truck)); o.plate = (t && t.head_plate) || ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
   } catch (e) { console.error('weigh hydrate ' + String(o && o.code) + ': ' + (e && e.message)); }
   return o;
 }
 const tkRow = (code) => D.db.prepare('SELECT * FROM weigh_tickets WHERE operation=?').get(String(code || '').trim().toUpperCase());
-// 2026-12-15 (main): حتت الوزن بيدخل مجموع الصافي وقت الحفظ — فشل القراءة يوقف الحفظ، مش يصفر الوزن.
+// 2026-12-15 (main): حتت الوزن تدخل مجموع الصافي وقت الحفظ — فشل القراءة يوقف الحفظ، لا يصفّر الوزن.
 const partsOf = (code, side) => {
   try { return D.db.prepare('SELECT * FROM weigh_parts WHERE operation=? AND side=? ORDER BY seq, id').all(String(code), side); }
-  catch (e) { throw Object.assign(new Error('مش قادر أقرا حتت الوزن للنقلة ' + String(code) + ': ' + String((e && e.message) || e)), { status: 500 }); }
+  catch (e) { throw Object.assign(new Error('تعذّرت قراءة أجزاء الوزن للنقلة ' + String(code) + ': ' + String((e && e.message) || e)), { status: 500 }); }
 };
 const sumNet = (code, side) => r2(partsOf(code, side).reduce((a, x) => a + Number(x.net || 0), 0));
 const sumUnits = (code, side) => { const p = partsOf(code, side).filter(x => x.units != null && String(x.units) !== ''); return p.length ? p.reduce((a, x) => a + Number(x.units || 0), 0) : null; };
 const verifyRow = (code) => {
   try { return D.db.prepare('SELECT * FROM weigh_verify WHERE operation=? ORDER BY id DESC LIMIT 1').get(String(code)) || null; }
-  catch (e) { throw Object.assign(new Error('مش قادر أقرا سجل التحقق للنقلة ' + String(code) + ': ' + String((e && e.message) || e)), { status: 500 }); }
+  catch (e) { throw Object.assign(new Error('تعذّرت قراءة سجل التحقق للنقلة ' + String(code) + ': ' + String((e && e.message) || e)), { status: 500 }); }
 };
-const offerRow = (code) => (code ? D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(code)) : null);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+const offerRow = (code) => (code ? D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(code)) : null);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
 const driverCodeOf = (u) => {   // نفس قاعدة driver.js: حساب السواق طرفه = كود السواق، وحساب البوابة بيتربط عن طريق drivers.user_id
   if (!u) return null;
   if (u.role === 'driver') return String(u.party || '') || null;
   if (u.role !== 'portal') return null;
-  try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; } catch (e) { console.error('weigh driverCodeOf ' + String(u && u.id) + ': ' + (e && e.message)); return null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+  try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; } catch (e) { console.error('weigh driverCodeOf ' + String(u && u.id) + ': ' + (e && e.message)); return null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
 };
 const isOwner = (u) => { try { return require('./itperms').isOwner(u); } catch (e) { return false; } };
 const isDriverOf = (u, o) => !!u && u.role === 'driver' && String(driverCodeOf(u) || '') === String(o.driver || '');
-const isClientOf = (u, o) => { if (!u || u.role !== PT.ROLE) return false; const p = D.db.prepare('SELECT * FROM parties WHERE code=?').get(String(u.party || '')); return !!p && PT.kindOf(p) === 'client' && !!u.party && clientOf(o) === String(u.party); };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+const isClientOf = (u, o) => { if (!u || u.role !== PT.ROLE) return false; const p = D.db.prepare('SELECT * FROM parties WHERE code=?').get(String(u.party || '')); return !!p && PT.kindOf(p) === 'client' && !!u.party && clientOf(o) === String(u.party); };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
 const isStaff = (u) => !!u && ((M.entities.operations.read || []).includes(u.role) || isOwner(u));
 // نفس قاعدة التطبيق في اعتماد مراجعة الكميات (server.js: qtyBoss = SC.canApprove || SC.moneyBoss) + الإدارة العليا والمالك
 const canOpsDecide = (u, o) => { if (!u) return false; try { if (isOwner(u) || SC.top(u) || SC.moneyBoss(u)) return true; return !!o && !!SC.canApprove(u, 'operations', o); } catch (e) { return false; } };
-// كود العميل: من النقلة، وإلا من العرض (عمود client مش موجود في جدول operations)
+// كود العميل: من النقلة، وإلا من العرض (عمود client غير موجود في جدول operations)
 const clientOf = (o) => String((o && o.client) || ((offerRow(o && o.offer) || {}).client) || '');
 const seesOps = (u) => !!u && (OPS_ROLES.includes(u.role) || isOwner(u) || (() => { try { return !!SC.top(u); } catch (e) { return false; } })());
-// مفتاح البوابة: مدير التشغيل أو الحسابات أو الإدارة أو المالك — كل تغيير بيتسجل في سجل التدقيق باسم مين وامتى
+// مفتاح البوابة: مدير التشغيل أو الحسابات أو الإدارة أو المالك — كل تغيير يُسجل في سجل التدقيق باسم من ومتى
 const canGate = (u) => { if (!u) return false; try { return isOwner(u) || SC.top(u) || SC.moneyBoss(u) || u.role === 'admin' || (OPS_ROLES.includes(u.role) && !!SC.canApprove(u, 'operations', null)); } catch (e) { return false; } };
 
 // 2026-12-15 18:02 (main، قرار محمد ١٢:٤٠): السماحية بتتحدد قبل بداية الطلب وبتتثبت على النقلة أول ما تبدأ.
-// بعد التثبيت، تعديل العرض ما بيغيّرش النقلة. الدالة idempotent: أول نداء بس بيكتب.
+// بعد التثبيت، تعديل العرض لا يغيّر النقلة. الدالة idempotent: أول نداء فقط يكتب.
 function freezeTol(code, by, opts) {
   ensure();
   const key = String(code || '').toUpperCase();
@@ -130,13 +130,13 @@ function freezeTol(code, by, opts) {
   const inTx = !!(opts && opts.inTx);
   try {
     // 2026-12-15 18:12 (main): ذرّي — الشرط في الـUPDATE نفسه، فطلبين متوازيين ما يكتبوش القيمة مرتين.
-    // by = مين بدأ/أنشأ النقلة. ومين اعتمد قيمة السماحية بيتسجل من العرض (العميل صاحب الطلب).
+    //     by = من بدأ/أنشأ النقلة. ومن اعتمد قيمة السماحية يُسجَّل من العرض (العميل صاحب الطلب).
     const row = D.db.prepare('SELECT code, offer, weigh_tol, weigh_tol_frozen_at FROM operations WHERE code=?').get(key);
     if (!row || row.weigh_tol_frozen_at) return null;
     const of_ = offerRow(row.offer);
     const t = nn(row.weigh_tol), t2 = nn(of_ && of_.weigh_tol);
     const val = t != null && t > 0 ? t : (t2 != null && t2 > 0 ? t2 : 0);
-    // 2026-12-15 (main، مراجعة): العميل مش هو اللي كتب الرقم — بنسجل مين كتب قيمة العرض فعلًا،
+    //     2026-12-15 (main، مراجعة): العميل ليس من كتب الرقم — نسجّل من كتب قيمة العرض فعلًا،
     // ومفيش عمود بيقول «العميل اعتمد» من غير صف موافقة حقيقي.
     const approvedBy = String((of_ && (of_.updated_by || of_.created_by)) || '') || null;
     const at = D.now();
@@ -149,10 +149,10 @@ function freezeTol(code, by, opts) {
     };
     if (inTx) apply(); else D.tx(apply);
     return changed ? { tol: val, at: at, approved_by: approvedBy, started_by: String(by || 'system') } : null;
-  } catch (e) { throw Object.assign(new Error('مش قادر أثبت سماحية النقلة ' + key + ': ' + (e && e.message ? e.message : e)), { status: 500 }); }
+  } catch (e) { throw Object.assign(new Error('تعذّر إثبات سماحية النقلة ' + key + ': ' + (e && e.message ? e.message : e)), { status: 500 }); }
 }
 
-// نسبة السماح الفعلية للنقلة: من التثبيت، وإلا من العرض، وإلا صفر (مفيش افتراضي)
+// نسبة السماح الفعلية للنقلة: من التثبيت، وإلا من العرض، وإلا صفر (لا افتراضي)
 function tolOf(o) {
   // 2026-12-15 18:12 (main): مصدر واحد للسماحية = القيمة المثبتة على النقلة. التذكرة والبوابة بيقروا من هنا.
   // لو النقلة متثبتة، الرقم المثبت هو المرجع حتى لو صفر، ومفيش رجوع للعرض أبدًا.
@@ -243,7 +243,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (!u) throw forbid('سجّل الدخول');
   const me = who(u);
 
-  // من أنا؟ (الصفحة المستقلة بتستخدمها عشان تفتح الشاشة الصح)
+  // من أنا؟ (الصفحة المستقلة تستخدمها حتى تفتح الشاشة الصحيحة)
   if (p[1] === 'whoami' && method === 'GET') {
     return send(res, 200, { name: u.name || u.username || '', username: u.username || '', role: u.role || '', role_name: (M.ROLES || {})[u.role] || u.role || '',
       driver: u.role === 'driver', client: u.role === PT.ROLE, staff: isStaff(u), owner: isOwner(u), ops: seesOps(u), gate: canGate(u) }), true;
@@ -255,7 +255,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const b = await readBody(req, 20000); const o = opRow(String(b.code || '')); if (!o) throw nf('النقلة غير موجودة');
     if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة أو ملغاة — مينفعش تغيّر المطابقة');
     const on = b.on === true, note = String(b.note || '').trim().slice(0, 300);
-    if (on && !note) throw bad('اكتب سبب تفعيل المطابقة على النقلة دي (بيتسجل في سجل التدقيق)');
+    if (on && !note) throw bad('اكتب سبب تفعيل المطابقة على هذه النقلة (يُسجل في سجل التدقيق)');
     const now2 = new Date().toISOString();
     D.db.prepare('UPDATE operations SET weigh_on=?, weigh_on_at=?, weigh_on_by=?, weigh_on_note=? WHERE code=?').run(on ? 1 : 0, now2, u.username || '', note || null, o.code);
     D.audit(u.username, on ? 'weigh_trip_on' : 'weigh_trip_off', 'operations', o.code, { on, note });
@@ -263,7 +263,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     return send(res, 200, { ok: true, on, at: now2, by: u.username || '', note: note || null }), true;
   }
 
-  // مفتاح مطابقة الميزان (الافتراضي العام): قراءة للكل، وفتح/قفل لمن له صلاحية — وكل تغيير بيتسجل في سجل التدقيق
+  // مفتاح مطابقة الميزان (الافتراضي العام): قراءة للكل، وفتح/قفل لمن له صلاحية — وكل تغيير يُسجل في سجل التدقيق
   if (p[1] === 'gate' && method === 'GET') {
     let on = false; try { on = D.getSettings().weigh_gate === true; } catch (e) { console.error('weigh gate read: ' + (e && e.message)); }
     let history = [];
@@ -284,7 +284,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[2]);
     if (!a || a.entity !== 'operations' || [KIND_LOAD, KIND_UNLOAD].indexOf(a.kind) < 0) throw nf('الصورة غير موجودة');
     const o = opRow(a.ref_code); if (!o) throw nf('النقلة غير موجودة');
-    if (!(isDriverOf(u, o) || isClientOf(u, o) || isStaff(u))) throw forbid('مش من حقك تشوف الصورة دي');
+    if (!(isDriverOf(u, o) || isClientOf(u, o) || isStaff(u))) throw forbid('ليس من حقك رؤية هذه الصورة');
     require('./extras').sendStored(res, new URL('http://x' + String(req.url || '')), a.stored, a.name || 'weigh.jpg', nf);
     return true;
   }
@@ -320,7 +320,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (p[1] === 'trip' && method === 'GET') {
     const code = String((new URL('http://x' + String(req.url || ''))).searchParams.get('code') || '');
     const o = opRow(code); if (!o) throw nf('النقلة غير موجودة');
-    if (!(isDriverOf(u, o) || isClientOf(u, o) || isStaff(u))) throw forbid('النقلة دي مش من حقك');
+    if (!(isDriverOf(u, o) || isClientOf(u, o) || isStaff(u))) throw forbid('هذه النقلة ليست من حقك');
     return send(res, 200, { ticket: view(u, o) }), true;
   }
 
@@ -329,12 +329,12 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const b = await readBody(req, 12e6); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
     if (!(isDriverOf(u, o) || isStaff(u))) throw forbid('تسجيل الكميات للسواق أو المكتب بس');
     if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة — مينفعش تتعدل الكميات. كلم التشغيل.');
-    if ([W.OK, W.OPS_OK, W.AUTO].includes(o.weigh_state || '')) throw bad('التذكرة اتأكدت خلاص — التعديل من التشغيل');   // 2026-12-09 (W3): الإضافة زي المسح، مقفولة بعد التأكيد
+    if ([W.OK, W.OPS_OK, W.AUTO].includes(o.weigh_state || '')) throw bad('التذكرة تأكدت بالفعل — والتعديل من التشغيل');   // 2026-12-09 (W3): الإضافة زي المسح، مقفولة بعد التأكيد
     const side = b.side === 'unload' ? 'unload' : b.side === 'load' ? 'load' : null; if (!side) throw bad('حدد جانب الوزن (تحميل أو تفريغ)');
     // الوزن قائم وفارغ والصافي = قائم − فارغ (قرار محمد ٩ ديسمبر ٢٠٢٦)
     // طريقتين: (أ) قائم + فارغ → صافي محسوب، (ب) صافي متسجل من إيصال الميزان لوحده
     const gross = nn(b.gross), tare = nn(b.tare), netOnly = nn(b.net);
-    // عدد الوحدات مع كل حتة وزن (اختياري) — التسليم ممكن يكون بالوحدة مش بالوزن (قرار محمد ٩ ديسمبر ٢٠٢٦)
+    // عدد الوحدات مع كل حتة وزن (اختياري) — التسليم قد يكون بالوحدة لا بالوزن (قرار محمد ٩ ديسمبر ٢٠٢٦)
     const unitsIn = (b.units == null || String(b.units).trim() === '') ? null : Math.round(Number(b.units));
     if (unitsIn != null && (!(unitsIn >= 0) || unitsIn > 100000)) throw bad('عدد الوحدات غير صحيح');
     let v, mode;
@@ -362,7 +362,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       partId = Number(D.db.prepare('INSERT INTO weigh_parts(operation,side,seq,gross,tare,net,photo,at,by,created_at,mode,units) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
         .run(o.code, side, seq, mode === 'gross' ? gross : null, mode === 'gross' ? tare : null, v, attId, D.now(), me, D.now(), mode, unitsIn).lastInsertRowid);
       sum = sumNet(o.code, side);   // صافي الجانب = مجموع الحتت
-      usum = sumUnits(o.code, side);   // وحدات الجانب = مجموع وحدات الحتت (null لو مفيش وحدات مسجلة)
+      usum = sumUnits(o.code, side);   //       usum = sumUnits(o.code, side);   // وحدات الجانب = مجموع وحدات الحتت (null لو لا وحدات مسجلة)
       D.update('operations', o.code, side === 'load' ? { load_weight: sum, load_units: usum } : { unload_weight: sum, unload_units: usum }, me);
       const stamp = D.now();
       if (t && t.id) D.db.prepare(`UPDATE weigh_tickets SET ${side}_weight=?, ${side}_photo=?, ${side}_at=?, ${side}_by=?, tol=?, updated_at=? WHERE id=?`).run(sum, attId, stamp, me, tolOf(o), stamp, t.id);
@@ -386,7 +386,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const b = await readBody(req); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
     if (!isClientOf(u, o)) throw forbid('طلب تحقق الوزن من حساب العميل صاحب النقلة بس');
     if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة');
-    if (o.weigh_verify_open) throw bad('فيه طلب تحقق مفتوح على النقلة دي بالفعل');
+    if (o.weigh_verify_open) throw bad('يوجد طلب تحقق مفتوح على هذه النقلة بالفعل');
     const note = String(b.note || '').trim().slice(0, 300);
     D.tx(() => {
       D.db.prepare('INSERT INTO weigh_verify(operation,note,status,by,at) VALUES(?,?,?,?,?)').run(o.code, note, 'مفتوح', me, D.now());
@@ -400,7 +400,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (p[1] === 'verify-decide' && method === 'POST') {
     const b = await readBody(req); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
     if (!canOpsDecide(u, o)) throw forbid('قرار تحقق الوزن للتشغيل أو الإدارة');
-    if (!o.weigh_verify_open) throw bad('مفيش طلب تحقق مفتوح');
+    if (!o.weigh_verify_open) throw bad('لا طلب تحقق مفتوح');
     const decision = b.decision === 'reweigh' ? 'إعادة وزن' : b.decision === 'confirm' ? 'تأكيد الوزن المسجل' : null;
     if (!decision) throw bad('حدد القرار: إعادة وزن أو تأكيد الوزن المسجل');
     const note = String(b.note || '').trim().slice(0, 300);
@@ -413,10 +413,10 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     return send(res, 200, { ok: true, ticket: view(u, opRow(o.code)) }), true;
   }
 
-  // المكتب/التشغيل: النقلة مش محتاجة ميزان (بسبب مسجل) أو إلغاء الاستثناء
+  //   المكتب/التشغيل: النقلة لا تحتاج ميزانًا (بسبب مسجل) أو إلغاء الاستثناء
   if (p[1] === 'skip' && method === 'POST') {
     const b = await readBody(req); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
-    if (!(isStaff(u) || canOpsDecide(u, o))) throw forbid('تعليم «مش محتاجة ميزان» من المكتب أو التشغيل');
+    if (!(isStaff(u) || canOpsDecide(u, o))) throw forbid('تعليم «غير محتاجة ميزان» من المكتب أو التشغيل');
     if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة — مينفعش تتعدل');
     if (b.clear === true) {
       D.tx(() => {
@@ -437,11 +437,11 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   // السواق: حذف حتة وزن غلط
   if (p[1] === 'part' && method === 'DELETE' && p[2]) {
     const part = D.db.prepare('SELECT * FROM weigh_parts WHERE id=?').get(Number(p[2]));
-    if (!part) throw nf('الوزن مش موجود');
+    if (!part) throw nf('الوزن غير موجود');
     const o = opRow(part.operation); if (!o) throw nf('النقلة غير موجودة');
     if (!(isDriverOf(u, o) || isStaff(u))) throw forbid('تعديل الأوزان للسواق أو المكتب بس');
     if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة — مينفعش تتعدل الأوزان');
-    if ([W.OK, W.OPS_OK, W.AUTO].includes(o.weigh_state || '')) throw bad('التذكرة اتأكدت خلاص — التعديل من التشغيل');
+    if ([W.OK, W.OPS_OK, W.AUTO].includes(o.weigh_state || '')) throw bad('التذكرة تأكدت بالفعل — والتعديل من التشغيل');
     const side = part.side;
     D.tx(() => {
       D.db.prepare('DELETE FROM weigh_parts WHERE id=?').run(part.id);
@@ -478,13 +478,13 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (!partsOf(o.code, 'load').length || !partsOf(o.code, 'unload').length) throw bad('سجّل وزن التحميل ووزن التفريغ الأول');
     if (o.status === 'مقفلة مالياً') throw bad('النقلة مقفلة مالياً — التأكيد اتقفل');
     const st = o.weigh_state || '';
-    if ([W.OK, W.OPS_OK, W.AUTO].includes(st)) throw bad('التذكرة اتأكدت خلاص (' + st + ')');
+    if ([W.OK, W.OPS_OK, W.AUTO].includes(st)) throw bad('التذكرة تأكدت بالفعل (' + st + ')');
     setState(o, { weigh_state: W.WAIT_CLIENT, weigh_requested_at: D.now(), weigh_tol: tolOf(o) }, me, 'weigh_request', { load: d.load, unload: d.unload, diff: d.diff, allowed: d.allowed, out: d.out });
     // 2026-12-15 (main، مراجعة): بنحفظ الفرق المعتمد على التذكرة — البوابة بتقارنه بالفرق الحالي
-    // عشان موافقة على فرق قديم ما تقفلش فرق جديد.
+    //     حتى لا تُقفل موافقة على فرق قديم فرقًا جديدًا.
     // 2026-12-15 (main): لو الكتابة فشلت، الفحص في البوابة بيبقى معطّل — فالطلب كله يفشل.
     try { D.db.prepare('UPDATE weigh_tickets SET weight_diff=?, allowed=?, requested_at=? WHERE operation=?').run(d.diff, d.allowed, D.now(), o.code); }
-    catch (e) { throw Object.assign(new Error('مش قادر أحفظ الفرق المعتمد على التذكرة: ' + String((e && e.message) || e)), { status: 500 }); }
+    catch (e) { throw Object.assign(new Error('تعذّر حفظ الفرق المعتمد على التذكرة: ' + String((e && e.message) || e)), { status: 500 }); }
     NT.safe(() => NT.notify(NT.party(o.client), { title: 'تأكيد كمية رحلتك', body: `النقلة ${o.code}: التحميل ${d.load} طن، التفريغ ${d.unload} طن.${unitsNote(d)} أكّد الكميتين على شاشة الرحلتك.`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code }));
     return send(res, 200, { ok: true, ticket: view(u, opRow(o.code)) }), true;
   }
@@ -494,7 +494,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const b = await readBody(req); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
     if (!isClientOf(u, o)) throw forbid('التأكيد من حساب العميل صاحب النقلة بس');
     const st = o.weigh_state || '';
-    if (![W.WAIT_CLIENT, W.AUTO].includes(st)) throw bad('مفيش تذكرة ميزان مستنية تأكيدك على النقلة دي (' + (st || 'لم تبدأ') + ')');
+    if (![W.WAIT_CLIENT, W.AUTO].includes(st)) throw bad('لا تذكرة ميزان تنتظر تأكيدك على هذه النقلة (' + (st || 'لم تبدأ') + ')');
     const ok = b.decision === 'موافق'; const note = String(b.note || '').trim().slice(0, 300);
     const d = diffOf(o);
     const next = ok ? (d.out ? W.WAIT_OPS : W.OK) : W.CLIENT_REJ;
@@ -510,7 +510,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const reason = String(b.reason || '').trim();
     if (reason.length < 5) throw bad('اكتب سبب القرار (٥ أحرف على الأقل)');
     const ok = b.decision === 'موافق'; const st = o.weigh_state || '';
-    if (![W.WAIT_CLIENT, W.WAIT_OPS, W.CLIENT_REJ, W.OPS_REJ, W.AUTO].includes(st)) throw bad('مفيش قرار مطلوب على التذكرة دي (' + (st || 'لم تبدأ') + ')');
+    if (![W.WAIT_CLIENT, W.WAIT_OPS, W.CLIENT_REJ, W.OPS_REJ, W.AUTO].includes(st)) throw bad('لا قرار مطلوب على هذه التذكرة (' + (st || 'لم تبدأ') + ')');
     const d = diffOf(o);
     setState(o, { weigh_state: ok ? W.OPS_OK : W.OPS_REJ, weigh_ops: ok ? 'موافق' : 'مرفوض', weigh_ops_at: D.now(), weigh_ops_by: me, weigh_ops_note: reason.slice(0, 300) }, me, 'weigh_ops_' + (ok ? 'ok' : 'reject'), { diff: d.diff, allowed: d.allowed, out: d.out, reason: reason.slice(0, 300) });
     const ids = [].concat(NT.party(o.client), NT.party(o.supplier || ''));
@@ -524,9 +524,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const b = await readBody(req);
     if (u.role !== PT.ROLE) throw forbid('تعديل نسبة السماح من حساب العميل');
     const of_ = offerRow(b.offer); if (!of_) throw nf('الطلب غير موجود');
-    if (String(of_.client || '') !== String(u.party || '')) throw forbid('الطلب ده مش بتاعك');
+    if (String(of_.client || '') !== String(u.party || '')) throw forbid('هذا الطلب ليس لك');
     const ops = D.db.prepare('SELECT code,status FROM operations WHERE offer=?' + D.noTest('operations')).all(of_.code);
-    if (ops.length) throw forbid('النقلة بدأت خلاص — نسبة السماح بقت من حق التشغيل أو الإدارة بسبب مسجل');
+    if (ops.length) throw forbid('النقلة بدأت بالفعل — ونسبة السماح صارت من حق التشغيل أو الإدارة بسبب مسجل');
     const v = nn(b.value); if (v == null || !(v > 0) || v > TOL_MAX) throw bad('نسبة السماح لازم تكون أكبر من صفر وأقل من ' + (TOL_MAX * 100) + '٪');
     D.tx(() => { D.db.prepare('UPDATE offers SET weigh_tol=? WHERE code=?').run(v, of_.code); D.audit(me, 'weigh_tolerance', 'offers', of_.code, { value: v, pct: pctOf(v) }); });
     return send(res, 200, { ok: true, offer: of_.code, value: v, pct: pctOf(v) }), true;
@@ -536,7 +536,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 }
 
 // ============================ القفل التلقائي بعد ٢٤ ساعة ============================
-// بيمشي على النقلات اللي حالتها «بانتظار تأكيد العميل» بس، وبيتخطى أي نقلة فيها فرق خارج السماح
+// يعمل على النقلات التي حالتها «بانتظار تأكيد العميل» فقط، ويتخطى أي نقلة فيها فرق خارج السماح
 // (قرار Main: الفرق خارج السماح ما بيتقفلش تلقائي — مستني موافقة التشغيل بسبب).
 function autoLock(nowMs) {
   ensure();
@@ -548,7 +548,7 @@ function autoLock(nowMs) {
     if (o.weigh_skip) continue;                                               // النقلة معلّمة «مش محتاجة ميزان»
     const d = diffOf(o);
     // 2026-12-15 (main، مراجعة): العميل الساكت ممنوع يعلّق التذكرة للأبد.
-    // بعد المهلة، الفرق اللي بره السماح بيتحوّل لموافقة التشغيل بدل ما يفضل مستني عميل مش هيرد.
+    //     بعد المهلة، الفرق الذي خارج السماح يتحول لموافقة التشغيل بدل أن يبقى منتظرًا عميلًا لن يرد.
     if (d.out === true) {
       const stampT = new Date(nowMs).toISOString();
       try {
@@ -561,14 +561,14 @@ function autoLock(nowMs) {
       } catch (e) { console.error('weigh client timeout ' + o.code, e && e.message); }
       continue;
     }
-    // ناقص بيانات → مفيش قفل تلقائي
+    //     ناقص بيانات → لا قفل تلقائي
     if (d.out !== false) continue;
     if (o.status !== 'تم التسليم') continue;                                   // القفل المالي بعد التسليم بس
     // بنود معلّقة تانية (غير مطابقة الكميات) بتمنع القفل برضه
     let other = []; try { other = K.pendingItems(o).filter(x => x.key !== 'weigh'); } catch (e) { other = []; }
     if (other.length) continue;
     const _podN = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND kind=? AND ref_code=?").get(K.POD_KIND, o.code).c;
-    if (!_podN) continue;   // مفيش إثبات تسليم → مفيش قفل مالي تلقائي (قرار Main 2026-12-10)
+    if (!_podN) continue;   //     لا إثبات تسليم → لا قفل مالي تلقائي (قرار Main 2026-12-10)
     const stamp = new Date(nowMs).toISOString();
     try {
       D.tx(() => {

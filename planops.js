@@ -1,6 +1,6 @@
 'use strict';
 /* planops.js — خطوات التنفيذ، المستشارون، والمراجعات التلاتة لكل بند
-   قرارات محمد: كل بند ليه خطوات مرقّمة (مسؤول + حالة لكل خطوة)، ومستشار مسجّل (وإلا أحمر «بلا مستشار»)،
+   قرارات محمد: لكل بند خطوات مرقّمة (مسؤول + حالة لكل خطوة)، ومستشار مسجل (وإلا أحمر «بلا مستشار»)،
    وكل بوست بيعدي ٣ مراجعات: قبل الصياغة، قبل النشر، بعد النشر — ومفيش نشر قبل التلاتة. */
 const D = require('./db');
 const STAGES = [['pre_draft', 'قبل الصياغة'], ['pre_publish', 'قبل النشر'], ['post_publish', 'بعد النشر']];
@@ -79,7 +79,7 @@ function payload(itemId) {
   return { item: it, steps: steps(it.id), advisors: advisors(), item_advisors: itemAdvisors(it.id), reviews: reviews(it.id), flags: flags(it.id, it), stages: STAGES.map(s => ({ k: s[0], label: s[1] })), step_statuses: STEP_ST, review_statuses: REV_ST };
 }
 
-// أرقام التابات: كل بند/ميزة ناقص حاجة
+// أرقام التابات: كل بند/ميزة ناقص شيء
 function overview() {
   const items = D.db.prepare('SELECT id,title,plan_id,channel,mkt_msg FROM dev_plan').all();
   const withSteps = new Set(D.db.prepare('SELECT DISTINCT item_id FROM plan_steps').all().map(r => r.item_id));

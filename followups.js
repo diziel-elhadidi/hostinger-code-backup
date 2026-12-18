@@ -1,6 +1,6 @@
 'use strict';
-// شاشة المتابعات (بند محمد 92447053): كل اللي محتاج متابعة في مكان واحد.
-// الصلاحيات: نفس مصفوفة شاشات التشغيل (meta.entities.operations) — مش أوسع.
+// شاشة المتابعات (بند محمد 92447053): كل ما يحتاج متابعة في مكان واحد.
+// الصلاحيات: مصفوفة شاشات التشغيل نفسها (meta.entities.operations) — وليست أوسع.
 const D = require('./db');
 const M = require('./meta');
 const OPS = (M.entities && M.entities.operations) || { read: [], create: [], update: [] };
@@ -14,7 +14,7 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' 
 const clean = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 const FIELDS = { title: [200, 'البند'], party: [120, 'الجهة'], owner: [120, 'المسؤول'], last_action: [400, 'آخر إجراء'], last_action_at: [40, 'وقت آخر إجراء'], next_step: [400, 'الخطوة الجاية'], due_date: [10, 'تاريخ الاستحقاق'], status: [20, 'الحالة'], evidence: [600, 'الإثبات'] };
 
-// الجدول بيتعمل بـfollowups-migrate.js بس. تحميل الموديول مبيغيرش القاعدة.
+// الجدول يُنشأ بـfollowups-migrate.js فقط. تحميل الموديول لا يغيّر القاعدة.
 const hasTable = () => !!D.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='followups'").get();
 
 const shape = (r) => ({ id: r.id, title: r.title || '', party: r.party || '', owner: r.owner || '', last_action: r.last_action || '', last_action_at: r.last_action_at || '', next_step: r.next_step || '', due_date: r.due_date || '', status: r.status || 'مفتوح', evidence: r.evidence || '', created_at: r.created_at || '', updated_at: r.updated_at || '' });
@@ -25,7 +25,7 @@ function list() {
   return { rows: rows.map(shape), statuses: STATUSES, parties, today: today() };
 }
 
-// الحقول اللي جاية في الطلب بس. اللي أطول من الحد بيترفض برسالة، مبيتقصش.
+// الحقول القادمة في الطلب فقط. وما يزيد على الحد يُرفض برسالة، ولا يُقص.
 function pick(b, bad) {
   const v = {};
   for (const [k, [max, label]] of Object.entries(FIELDS)) {
