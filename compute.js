@@ -714,6 +714,18 @@ function alerts(u, Rv) {
   if (fin) for (const p of R.parties) { if (!p.type.startsWith('عميل') || !mineSales(p)) continue;
     for (const x of (p._cur ? p._cur.values() : [])) if (x.overdue > 0) add(`ovd:${p.code}:${x.cur}:${month}`, 'المستحقات', 'bad', `مستحقات متأخرة على ${p.name} (${x.cur})`, `المتأخر ${x.overdue.toLocaleString('en-US')} من رصيد ${x.balance.toLocaleString('en-US')} ${x.cur}`, '#/party/' + p.code, { phone: p.phone, name: p.name });   // إنذار التأخير سطر لكل عملة — مفيش رقم مجمّع (قرار المالك عبر Main ٢١:٢٦)
     if (p.credit_status === 'تجاوز الحد') add(`crd:${p.code}:${month}`, 'المستحقات', 'bad', `تجاوز حد الائتمان: ${p.name}`, `الرصيد ${p.balance.toLocaleString('en-US')} والحد ${N(p.credit_limit).toLocaleString('en-US')} جنيه`, '#/party/' + p.code); }
+  // 2026-12-18 (بند ٣٧١): فرق العهدة صفر بعد التسوية الأسبوعية — أي عهدة على نقلة اتسوت في آخر ٧ أيام
+  // ولسه مش معتمدة (أو مرفوضة/ملغاة) = فرق مش صفر لازم يتقفل قبل ما الأسبوع يقفل.
+  if (M.FINANCE.includes(u.role) || mgr || ['operations', 'ops_mgr'].includes(u.role)) {
+    const _cut = addDays(today, -7); const _byOp = new Map();
+    for (const x of R.custody) { if (!x.operation || x._on) continue; const amt = N(x.amount); if (!(amt > 0)) continue;
+      _byOp.set(x.operation, round2((_byOp.get(x.operation) || 0) + amt)); }
+    for (const o of R.operations) {
+      const st = String(o.settled_at || '').slice(0, 10); if (!st || st < _cut || st > today) continue;
+      const v = _byOp.get(o.code); if (!(v > 0)) continue;
+      add('custv:' + o.code, 'العهد', 'bad', `فرق عهدة مش صفر: النقلة ${o.code}`, `اتسوت في ${st} وفيه عهدة بقيمة ${v.toLocaleString('en-US')} لسه مش معتمدة أو ملغاة`, '#/operations/' + o.code);
+    }
+  }
   // 2026-12-18 (بند ٣٥٣): فرق بين رقم القسم وخطته من غير تفسير مكتوب → تنبيه للقسم المسؤول وللإدارة.
   // الجدول dept_plans في meta.js (ملك وكيل النشر)؛ لو لسه مش موجود البند بيسكت — مفيش تعطيل لمسار شغال.
   if (mgr || ['admin', 'executive', 'ops_mgr', 'acc_mgr'].includes(u.role)) {
