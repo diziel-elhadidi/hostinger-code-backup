@@ -64,12 +64,13 @@ for (const [zone, href] of links) {
 }
 ok(checked >= 8, 'عدد اللينكات الداخلية المفحوصة', checked);
 
-// اللي اتشال النهاردة مايرجعش بالغلط
-const removed = ['/cargo', '/heavy-transport-egypt', '/international', '/trucks', '/prices', '/routes', '/faq'];
-for (const p of removed) {
-  const inFoot = zones['الفوتر (siteFoot)'].indexOf("'" + p + "'") >= 0;
-  const inNav = navLine.indexOf("'" + p + "'") >= 0;
-  ok(!inFoot && !inNav, 'مش راجع في الفوتر/الهيدر: ' + p);
+// صفحات الموقع التعريفية (بند ٥٦٥): كل صفحة موجودة فعلًا ومربوطة في الفوتر أو الهيدر
+const SITE_PAGES = ['/cargo', '/heavy-transport-egypt', '/international', '/trucks', '/prices', '/routes', '/faq'];
+const foot = zones['الفوتر (siteFoot)'];
+for (const p of SITE_PAGES) {
+  ok(foot.indexOf("'" + p + "'") >= 0 || navLine.indexOf("'" + p + "'") >= 0, 'اللينك موجود في الفوتر أو الهيدر: ' + p);
+  ok(fs.existsSync(path.join(ROOT, 'public', p.slice(1) + '.html')), 'الصفحة نفسها موجودة: public' + p + '.html');
+  ok(new RegExp("pth === '" + p + "' \\? '").test(SERVER), 'السيرفر بيوصل المسار على الملف: ' + p);
 }
 
 console.log(fails ? '\nFAILED footer — ' + fails + ' فحص' : '\nOK footer — كل اللينكات بتوصل');
