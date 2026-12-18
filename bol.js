@@ -9,6 +9,7 @@ const { DatabaseSync } = require('node:sqlite');
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
 db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
+const INS = require('./insure');   // بند 525: سطر تأمين الناقل (شركة · رقم وثيقة · سارية حتى)
 const D = require('./db');   // 2026-12-11: كتلة TEST-FILTER استخدمت D.noTest من غير ما تعرّف D — ده سبب الـ500 في /api/bol/issue
 
 // 2026-12-07 (قرار المالك): حقول المستلم على النقلة — اسم / تليفون / الصفة (مسؤول). البوليصة بتطبعها في «تسليم البضاعة».
@@ -373,6 +374,8 @@ function buildSnapshot(trip, extra) {
       type: (truck && truck.type) || trip.truck || null, plate: (truck && truck.head_plate) || trip.plate || null,
       trailer: (truck && truck.trailer_plate) || trip.trailer || null,
       license_unit: (truck && truck.license_unit) || null, head_exp: (truck && truck.head_exp) || null,
+      // بند 525: تأمين الناقل — رقم الوثيقة وشركتها وتاريخ سريانها على البوليصة
+      ins_policy_no: (truck && truck.insurance_policy_no) || null, ins_company: (truck && truck.insurance_company) || null, ins_exp: (truck && truck.insurance_exp) || null,
       driver: { name: (driver && driver.name) || trip.driver_name || null, phone: (driver && driver.phone) || null, license_no: (driver && driver.license_no) || null },
     },
     detention: {   // العطلة بالساعات: بروفايل كل مكان + عملته (العطلة بعملة مكانها، من غير تحويل) + بنود المكان المطبوعة في نص البند
@@ -594,8 +597,29 @@ function jointSigGateOn() {
     return v === 'on' || v === true || v === 1; } catch (e) { return false; }
 }
 
+// بند 508 (قرار محمد): تأمين المسؤولية المهنية للوسيط — رقم الوثيقة وشركتها وسريانها من الإعدادات.
+// فاضي = السطر بيطبع «غير مسجّل» (مفيش قفل: البند إثبات، والقفل قرار تاني).
+function settingText(k) {
+  try {
+    const S = (D.getSettings && D.getSettings()) || {};
+    const v = S[String(k)];
+    return String(v == null ? '' : (typeof v === 'object' ? '' : v)).trim();
+  } catch (e) { return ''; }
+}
+function piLine() {
+  const co = settingText('pi_insurer'), no = settingText('pi_policy_no'), exp = String(settingText('pi_exp')).slice(0, 10);
+  const okExp = /^\d{4}-\d{2}-\d{2}$/.test(exp);
+  const parts = [];
+  if (co) parts.push(co);
+  if (no) parts.push('وثيقة رقم ' + no);
+  if (okExp) parts.push('سارية حتى ' + exp);
+  return { ok: !!(co && no && okExp), text: parts.length ? parts.join(' · ') : 'غير مسجّل' };
+}
 function gateReasons(snap, opts) {
   const r = [];
+  // بند 525 (قرار محمد ١٨ ديسمبر): رقم وثيقة تأمين الناقل — القفل خلف مفتاح insure_policy_gate (مطفي افتراضيًا).
+  // مطفي = السطر بيطبع «غير مسجّل» والبوليصة بتعدي؛ مفتوح = البوليصة بتتقفل لحد ما الرقم يتسجل.
+  try { if (INS.policyGateOn() && !(snap && snap.truck && String(snap.truck.ins_policy_no || '').trim())) r.push('رقم وثيقة تأمين الناقل غير مسجَّل على العربية — سجّله في بيانات العربية (الأوبريشن)'); } catch (e) {}
   if (opts && opts.lawyer_draft !== false) r.push('مراجعة المحامي للبنود (المالك)');
   if (!opts || !opts.broker_reg_ready) r.push('تسجيل السجل التجاري والرقم الضريبي في الإعدادات (مدير النظام)');
   const vb = (opts && opts.vat_base) || null;
@@ -615,6 +639,7 @@ function gateConditions(snap, opts) {
   out.push({ key: 'broker_reg', label: 'تسجيل السجل التجاري والرقم الضريبي في الإعدادات (مدير النظام)', ok: !!(opts && opts.broker_reg_ready), owner: 'مدير النظام' });
   const vbc = (opts && opts.vat_base) || null;
   const vatOk2 = !!(vbc === true || (vbc && vbc.ok));
+  try { if (INS.policyGateOn()) out.push({ key: 'insure_policy', label: 'رقم وثيقة تأمين الناقل مسجَّل على العربية', ok: !!(snap && snap.truck && String(snap.truck.ins_policy_no || '').trim()), owner: 'الأوبريشن' }); } catch (e) {}
   out.push({ key: 'vat_base', label: 'وعاء الضريبة على العمولة (قاعدة المحاسب: ١٤٪ على الإجمالي أو على العمولة)', ok: vatOk2, owner: 'المحاسب', why: (vbc && vbc.why) || null, detail: (vbc && typeof vbc === 'object') ? { rate: vbc.rate, vat: vbc.vat, on_total: vbc.on_total, on_commission: vbc.on_commission, base: vbc.base || null } : null });
   for (const c of (snap && snap.conditions) || []) out.push(Object.assign({ level: 'required' }, c));
   return out;
@@ -766,7 +791,17 @@ function printHtmlRaw(bol, copyKey, opts) {
     ${row2('السائق', esc((T.driver && T.driver.name) || '—'), 'الرخصة', `${esc((T.driver && T.driver.license_no) || '—')} · الهاتف: ${esc((T.driver && T.driver.phone) || '—')}`)}
     ${T.license_unit ? row2('رخصة النقل', esc(T.license_unit), '', '') : ''}
     ${T.head_exp ? row2('انتهاء رخصة العربية', esc(String(T.head_exp).slice(0, 10)), '', '') : ''}
+    ${row2('تأمين الناقل', esc(INS.carrierLine({ insurance_policy_no: T.ins_policy_no, insurance_company: T.ins_company, insurance_exp: T.ins_exp }).text), '', '')}
   </table>`));
+
+  // بند 508: تأمين المسؤولية المهنية للوسيط + نص صريح إن تأمين البضاعة على الناقل
+  {
+    const _pi = piLine();
+    secs.push(section(N(), 'التأمين والمسؤولية', `<table class="t">
+    ${row2('تأمين المسؤولية المهنية (ديزل)', esc(_pi.text), '', '')}
+    ${row2('تأمين البضاعة', 'على الناقل (المزود) — ديزل وكيل بالعمولة للنقل، ومفيش عليها التزام تأمين على البضاعة', '', '')}
+  </table>`));
+  }
 
   secs.push(section(N(), 'تسليم البضاعة', `<table class="t">
     ${row2('الحالة', DL.received_full ? '✓ اتسلمت كاملة' : esc(DL.status || '—'), 'المستلم', `${esc(DL.count || '—')} · ${esc(DL.weight || '—')}`)}
@@ -1334,4 +1369,4 @@ function autoIssue(opCode, opts) {
 // نفس الواجهة القديمة: كل من ينادي printHtml بياخد الـHTML بالعناوين
 function printHtml(bol, copyKey, opts) { return addDataLabels(printHtmlRaw(bol, copyKey, opts)); }
 
-module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, sign, verify, verifyPublic, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, BOL_COPIES: COPIES, BOL_TERMS: TERMS };
+module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, sign, verify, verifyPublic, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS };
