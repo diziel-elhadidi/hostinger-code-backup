@@ -35,6 +35,9 @@ html,body,#root{margin:0;min-height:100%}body{background:var(--ds-page, #fff)}.d
 @media (min-width:601px){.dz-head .dz-signup{display:none!important}}
 /* 2026-12-05 (main): زرار واتساب الهيدر برضه مقصوص على اللايف في الديسكتوب — منسيبش شكله يتغير */
 @media (min-width:601px){.dz-head .dz-wa{display:none!important}}
-.dz-disc{grid-column:1/-1;margin:32px 0 0;font-size:13.5px;line-height:1.75;color:color-mix(in srgb,var(--inv-ink) 78%,transparent);max-width:82ch}
+.dz-disc{grid-column:1/-1;margin:32px 0 0;font-size:13.5px;line-height:1.75;color:color-mix(in srgb,var(--inv-ink) 78%,transparent);max-width:none;width:100%;text-align:start}
 .dz-disc-inline{margin:14px 0 0;font-size:13px;line-height:1.7;color:inherit;opacity:.92;max-width:none}
 @media (max-width:640px){.dz-disc,.dz-disc-inline{font-size:12.5px}}
+.dz-dmark{width:28px;height:28px;object-fit:contain;flex:0 0 auto;opacity:.9}
+.dz-dwm{max-width:38vw}
+.dz-flogo{height:44px;width:auto;max-width:100%;object-fit:contain}
