@@ -1,4 +1,5 @@
 'use strict';
+const crypto = require('node:crypto');
 // بند 481 (2026-12-17، قرار محمد عبر main): قفل الزوج (حساب + IP) — مش الحساب.
 // تصحيح main 15:28: الزوج اللي سبق له دخول ناجح مايتقفلش أبدًا (عشان ما نقصّش رجل عن نفسه من شبكته)؛
 // بيتسجل عليه إنذار بس. القفل 6 ساعات يقع على الأزواج اللي عمرها ما دخلت بنجاح.
@@ -154,8 +155,64 @@ function prune(D, t) {
   return a + b;
 }
 
+
+// ===== 2026-12-18 (main 05:50Z + 05:51Z): عدّاد فشل يومي، والقفل على بصمة العميل =====
+// أ) 50 فشل لنفس (حساب + بصمة عميل) في 24 ساعة = قفل 15 دقيقة للبصمة دي بس
+// ب) 200 فشل على الحساب من أي مصدر = قفل 15 دقيقة للحساب كله
+// ج) 20 فشل على الحساب = تنبيه واحد للمالك في اليوم
+// العدّ من جدول audit — مفيش جدول جديد ومفيش تغيير سكيما.
+const DAY_MS = 24 * 3600e3;
+const DAY_ALERT = 20;
+const DAY_FP_LOCK = 50;
+const DAY_ACC_LOCK = 200;
+const DAY_LOCK_MS = 15 * 60e3;
+
+function netOf(ip) {
+  const s = String(ip || '').trim();
+  if (s.indexOf(':') >= 0) return s.split(':').slice(0, 4).join(':').toLowerCase();   // IPv6 /64
+  const p = s.split('.');
+  return p.length === 4 ? p.slice(0, 3).join('.') : s.toLowerCase();                  // IPv4 /24
+}
+function fpOf(ua, ip) {
+  return crypto.createHash('sha1').update(String(ua || '').toLowerCase().slice(0, 200) + '|' + netOf(ip)).digest('hex').slice(0, 16);
+}
+function dayFails(D, user, t) {
+  const u = String(user || '').trim().toLowerCase().slice(0, 60);
+  if (!u) return { total: 0, byFp: {} };
+  const from = new Date(t - DAY_MS).toISOString().slice(0, 19) + 'Z';
+  let rows = [];
+  try { rows = D.db.prepare("SELECT ip, json_extract(detail,'$.ua') ua FROM audit WHERE action='login_fail' AND lower(code)=? AND at>=?").all(u, from); } catch (e) { return { total: 0, byFp: {} }; }
+  const byFp = {};
+  for (const r of rows) { const f = fpOf(r.ua, r.ip); byFp[f] = (byFp[f] || 0) + 1; }
+  return { total: rows.length, byFp: byFp };
+}
+function fpBlocked(D, user, ip, ua, t) {
+  const u = String(user || '').trim().toLowerCase().slice(0, 60);
+  try {
+    const r = D.db.prepare('SELECT lock_until FROM login_acct WHERE ukey=?').get(u + '|fp:' + fpOf(ua, ip));
+    if (r && Number(r.lock_until || 0) > t) return { blocked: true, reason: 'day_fp', seconds: Math.ceil((Number(r.lock_until) - t) / 1000) };
+  } catch (e) {}
+  return { blocked: false };
+}
+function noteFailDay(D, user, ip, ua, t) {
+  const d = dayFails(D, user, t), fp = fpOf(ua, ip);
+  const out = { total: d.total, fp: d.byFp[fp] || 0, sources: Object.keys(d.byFp).length, locked: '', alerted: false };
+  const u = String(user || '').trim().toLowerCase().slice(0, 60);
+  const put = (k, n) => { try { D.db.prepare('INSERT INTO login_acct(ukey,fails,first_at,last_at,lock_until,ip,window_start) VALUES(?,?,?,?,?,?,?) ON CONFLICT(ukey) DO UPDATE SET lock_until=excluded.lock_until').run(k, n, t, t, t + DAY_LOCK_MS, String(ip || '').slice(0, 45), t); } catch (e) {} };
+  if (out.fp >= DAY_FP_LOCK) { put(u + '|fp:' + fp, out.fp); try { D.audit('system', 'login_fail_fp_lock', 'users', u, { fp: fp, fails: out.fp, seconds: 900, ip: String(ip || '').slice(0, 45) }); } catch (e) {} out.locked = 'fingerprint'; }
+  if (d.total >= DAY_ACC_LOCK) { put(u, d.total); try { D.audit('system', 'login_fail_acc_lock', 'users', u, { fails: d.total, seconds: 900, sources: out.sources }); } catch (e) {} out.locked = out.locked || 'account'; }
+  if (d.total >= DAY_ALERT) {
+    const key = u + ':' + new Date(t).toISOString().slice(0, 10);
+    let seen = false;
+    try { seen = !!D.db.prepare("SELECT 1 FROM audit WHERE action='login_fail_day_alert' AND code=? LIMIT 1").get(key); } catch (e) {}
+    if (!seen) { try { D.audit('system', 'login_fail_day_alert', 'users', key, { fails: d.total, sources: out.sources }); } catch (e) {} out.alerted = true; }
+  }
+  return out;
+}
+
 module.exports = {
   lockedFor, noteFail, reset, prune, ensure,
   accountLockedFor, noteFailAccount, resetAccount, passwordBlocked, auditLock,
+  fpBlocked, noteFailDay, fpOf, netOf, dayFails,
   MAX_FAILS, WINDOW_MS, LOCK_MS, ACC_MAX, ACC_WINDOW_MS, ACC_LOCK_MS, policyFor, OWNER_IDS,
 };
