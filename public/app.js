@@ -3989,6 +3989,18 @@ async function devApps() {   // قسم «التطبيقات»: حالة كل ت�
 async function pageDevDocs(main) {   // شاشة المستندات: قوائم لكل قسم، مسؤول القسم والمسؤولين الفرعيين بصلاحيات، نسبة تنفيذ لكل قائمة
 
   const d = await api('devdocs'); const ui = S.ui.dd || (S.ui.dd = { st: '', role: '' });
+  // بند ١٢١: شريط الخطوة الجاية على الخطة — من بيانات devplan/apps، وبيتحسب قبل بناء الصفحة ويتحط بعد البناء
+  let _planBar = null;
+  try {
+    const _pl = await api('devplan/apps'); const _arr = Array.isArray(_pl) ? _pl : (_pl && Array.isArray(_pl.rows) ? _pl.rows : null);
+    if (_arr) {
+      const _noOwner = _arr.filter((x) => x && !x.owner), _noProof = _arr.filter((x) => x && !x.proof);
+      _planBar = _noOwner.length ? dzNextStepBar({ text: `${_noOwner.length} بند في الخطة من غير مالك — لازم يتحدد قبل التنفيذ.` })
+        : _noProof.length ? dzNextStepBar({ text: `${_noProof.length} بند خلص من غير دليل — ارفع الإثبات عشان البند يتقفل.` })
+          : dzNextStepBar({ text: 'كل بنود الخطة ليها مالك ودليل — مفيش خطوة ناقصة.' });
+    }
+  } catch (e) {}
+
   if (!d.mgr && ui.role !== 'plan' && (!ui.role || !d.depts.includes(ui.role))) ui.role = d.depts.find(k => k !== 'all') || 'all';
   if (d.mgr && (!ui.role || ui.role === 'plan')) { const wh = await devWhere(ui); if (wh) main.append(wh);
     try { const apx = await devApps(); if (apx) main.append(apx); } catch (e) {}
@@ -4007,7 +4019,7 @@ async function pageDevDocs(main) {   // شاشة المستندات: قوائم 
           h('span', { class: 'muted', style: 'font-size:.75em' }, 'التعديل بيعيد حساب أولوية كل البنود فورًا (0 لـ 5 لكل وزن)'))));
     } catch (e) {}
   }
-  if (ui.role === 'plan') { await pageDevPlan(main, d); return; }
+  if (ui.role === 'plan') { await pageDevPlan(main, d); if (_planBar) main.prepend(_planBar); return; }
   const dp = ui.role, P = d.perms[dp] || (d.mgr ? { add: 1, edit: 1, del: 1, dec: 1 } : {}); const rows = d.rows.filter(r => (!dp || r.role === dp) && (!ui.st || r.status === ui.st));
   const edit = (r) => { const allowed = Object.keys(d.roles).filter(k => d.perms[k] ? d.perms[k][r ? 'edit' : 'add'] : d.mgr); const f = { id: r ? r.id : null, title: h('input', { value: r ? r.title : '', placeholder: 'اسم المستند' }), role: h('select', {}, allowed.map(k => h('option', { value: k, selected: r ? r.role === k : k === (dp || 'all') }, d.roles[k]))), kind: h('select', {}, d.kinds.map(k => h('option', { value: k, selected: r && r.kind === k }, k))), status: h('input', { value: r ? r.status : 'جديد', list: 'dd-st', placeholder: 'الحالة (اكتب أي حالة أو اختار)' }), pct: h('input', { type: 'number', min: 0, max: 100, value: r && r.pct_set ? r.pct : '', placeholder: 'تلقائي من الحالة' }), link: h('input', { dir: 'ltr', value: r ? r.link || '' : '', placeholder: 'رابط المستند (اختياري)' }), note: h('textarea', { rows: 3, placeholder: 'ملاحظات' }, r ? r.note || '' : '') };
     openModal(r ? 'تعديل مستند' : 'مستند جديد', h('div', { class: 'form' }, h('label', {}, 'الاسم', f.title), h('label', {}, 'قائمة القسم', f.role), h('label', {}, 'النوع', f.kind), h('label', {}, 'الحالة', f.status, h('datalist', { id: 'dd-st' }, d.statuses.map(k => h('option', { value: k })))), h('label', {}, 'نسبة التنفيذ % (فاضي = تلقائي من الحالة)', f.pct), h('label', {}, 'الرابط', f.link), h('label', {}, 'ملاحظات', f.note), h('button', { class: 'btn', onclick: async () => { try { await api('devdocs', { method: 'POST', body: { id: f.id, title: f.title.value, pct: f.pct.value, role: f.role.value, kind: f.kind.value, status: f.status.value, link: f.link.value, note: f.note.value } }); closeModal(); toast('تم الحفظ'); route(); } catch (e) { toast(tr(e.message)); } } }, 'حفظ'))); };
