@@ -17,7 +17,7 @@ const ROLE = 'portal';
 try {
   const _c = D.db.prepare("SELECT name FROM pragma_table_info('operations')").all().map(r => r.name);
   for (const [c, ty] of [['settle_client_ok', 'TEXT'], ['settle_client_at', 'TEXT'], ['settle_client_by', 'TEXT'], ['settle_client_note', 'TEXT']]) if (!_c.includes(c)) D.db.exec('ALTER TABLE operations ADD COLUMN ' + c + ' ' + ty);
-} catch (e) { }
+} catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:17' }); }
 const STAGES = ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم'];
 // 2026-12-14 (قرار محمد): المراحل ١٥ في السجل — العميل بيشوف ١٠ منها بس، والحالة الخمسة زي ما هي (الفلوس ماشية عليها)
 const SG = require('./stages');
@@ -82,28 +82,28 @@ const permsOf = (u) => { const p = rawPerms(u); const member = p.member === true
   return { accounts: p.accounts === true, driver_phone: p.driver_phone !== false, map: p.map !== false, request: on('request'), approve_truck: on('approve_truck'), fleet: on('fleet'), quote: on('quote'), offers: on('offers'), owner: !member && p.owner !== false, trusted: p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم', member, pending: p.pending === true }; };
 const MAX_TEAM = 15;
 // 2026-12-06 (قرار محمد — تليجرام 67072280): قرار العميل على البوليصة (موافقة/اعتراض) في جدول حقيقي + أثر في audit
-try { D.db.prepare("CREATE TABLE IF NOT EXISTS bol_decisions (id INTEGER PRIMARY KEY AUTOINCREMENT, bol_no TEXT NOT NULL, version INTEGER NOT NULL, decision TEXT NOT NULL, reason TEXT, user_id INTEGER, username TEXT, party TEXT, at TEXT NOT NULL, UNIQUE(bol_no, version))").run(); } catch (e) {}
+try { D.db.prepare("CREATE TABLE IF NOT EXISTS bol_decisions (id INTEGER PRIMARY KEY AUTOINCREMENT, bol_no TEXT NOT NULL, version INTEGER NOT NULL, decision TEXT NOT NULL, reason TEXT, user_id INTEGER, username TEXT, party TEXT, at TEXT NOT NULL, UNIQUE(bol_no, version))").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:85' }); }
 // 2026-12-07 (قرار محمد): دفتر «أماكني» للعميل + أنواع البضاعة اللي كتبها بنفسه («أخرى»)
-try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_places (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, label TEXT, name TEXT, addr TEXT, lat REAL, lng REAL, uses INTEGER DEFAULT 1, created_at TEXT NOT NULL, last_used TEXT NOT NULL)").run(); } catch (e) {}
-try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_cargo_types (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(party_code, name))").run(); } catch (e) {}
-try { if (!D.db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'trip_type')) D.db.exec('ALTER TABLE offers ADD COLUMN trip_type TEXT'); } catch (e) {}   // 2026-12-15: نوع النقلة منفصل عن نوع العربية
+try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_places (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, label TEXT, name TEXT, addr TEXT, lat REAL, lng REAL, uses INTEGER DEFAULT 1, created_at TEXT NOT NULL, last_used TEXT NOT NULL)").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:87' }); }
+try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_cargo_types (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(party_code, name))").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:88' }); }
+try { if (!D.db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'trip_type')) D.db.exec('ALTER TABLE offers ADD COLUMN trip_type TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:89' }); }   // 2026-12-15: نوع النقلة منفصل عن نوع العربية
 // بند 168 (الموانع — متطلب مستشار ٤): تخزين تأكيد العميل الكتابي للسعر النهائي + وقت التأكيد + هوية من أكّد،
 // منفصل عن pricing_state (حالة بلا وقت/هوية). بتتسجل أوتوماتيك وقت ما العميل يختار pricing_state='accepted'
 // من بوابته (نفس حركته الحالية، مفيش شاشة جديدة) — سطر PUT الطلب تحت في نفس الملف.
-try { for (const c of ['price_confirmed_at TEXT', 'price_confirmed_by TEXT']) { const name = c.split(' ')[0]; if (!D.db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === name)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c); } } catch (e) {}
+try { for (const c of ['price_confirmed_at TEXT', 'price_confirmed_by TEXT']) { const name = c.split(' ')[0]; if (!D.db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === name)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c); } } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:93' }); }
 // بند 408 (الموانع — شرط ثابت): مفيش طلب يتسعّر من غير ما العميل يأكّد بيانات الطلب نفسها (مكان/نوع بضاعة/وزن/عربية..)
 // قبل ما الستاف يبدأ يسعّر. data_confirmed_at/by منفصلين عن price_confirmed_* (دول على السعر النهائي، بند 168).
-try { for (const c of ['data_confirmed_at TEXT', 'data_confirmed_by TEXT']) { const name = c.split(' ')[0]; if (!D.db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === name)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c); } } catch (e) {}
-try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_contracts (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, kind TEXT NOT NULL, trucks_count INTEGER, truck_type TEXT, duration TEXT, from_place TEXT, to_place TEXT, cargo TEXT, quantities TEXT, company TEXT, notes TEXT, status TEXT NOT NULL, price REAL, price_cur TEXT, price_note TEXT, price_by TEXT, price_at TEXT, created_at TEXT NOT NULL)").run(); } catch (e) {}
+try { for (const c of ['data_confirmed_at TEXT', 'data_confirmed_by TEXT']) { const name = c.split(' ')[0]; if (!D.db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === name)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c); } } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:96' }); }
+try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_contracts (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, kind TEXT NOT NULL, trucks_count INTEGER, truck_type TEXT, duration TEXT, from_place TEXT, to_place TEXT, cargo TEXT, quantities TEXT, company TEXT, notes TEXT, status TEXT NOT NULL, price REAL, price_cur TEXT, price_note TEXT, price_by TEXT, price_at TEXT, created_at TEXT NOT NULL)").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:97' }); }
 const contractsOf = (code) => { try { return D.db.prepare('SELECT * FROM client_contracts WHERE party_code=? ORDER BY id DESC LIMIT 60').all(String(code)); } catch (e) { return []; } };
 // 2026-12-07 (قرار محمد 71584180): وسائل التواصل بتاعة العميل + توثيق الحساب
-try { D.db.exec('ALTER TABLE parties ADD COLUMN social TEXT'); } catch (e) {}
+try { D.db.exec('ALTER TABLE parties ADD COLUMN social TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:100' }); }
 const socialOf = (p) => { try { const j = JSON.parse((p && p.social) || '{}') || {}; return { facebook: j.facebook || '', instagram: j.instagram || '', linkedin: j.linkedin || '', whatsapp: j.whatsapp || '' }; } catch (e) { return { facebook: '', instagram: '', linkedin: '', whatsapp: '' }; } };
-try { D.db.exec('ALTER TABLE client_places ADD COLUMN pinned INTEGER DEFAULT 0'); } catch (e) {}   // 2026-12-07: تثبيت الأماكن
+try { D.db.exec('ALTER TABLE client_places ADD COLUMN pinned INTEGER DEFAULT 0'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:102' }); }   // 2026-12-07: تثبيت الأماكن
 // placesbook8-alter: العناوين بقت جوه client_places (دفتر واحد)
-try { D.db.exec('ALTER TABLE client_places ADD COLUMN city TEXT'); } catch (e) {}
-try { D.db.exec('ALTER TABLE client_places ADD COLUMN notes TEXT'); } catch (e) {}
-try { D.db.exec('ALTER TABLE client_places ADD COLUMN is_default INTEGER DEFAULT 0'); } catch (e) {}
+try { D.db.exec('ALTER TABLE client_places ADD COLUMN city TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:104' }); }
+try { D.db.exec('ALTER TABLE client_places ADD COLUMN notes TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:105' }); }
+try { D.db.exec('ALTER TABLE client_places ADD COLUMN is_default INTEGER DEFAULT 0'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:106' }); }
 try {   // placesbook8-move: نقل عناوين client_addresses لدفتر الأماكن مرة واحدة بس
   const _mk8 = D.db.prepare("SELECT v FROM settings WHERE k='places_book_merged'").get();
   if (!_mk8) {
@@ -116,10 +116,10 @@ try {   // placesbook8-move: نقل عناوين client_addresses لدفتر ا�
         _ins8.run(String(r.party_code), String(r.label || '').trim(), nm, String(r.line || '').trim(), String(r.city || '').trim(), String(r.notes || '').trim(), r.created_at || D.now(), r.created_at || D.now(), r.is_default ? 1 : 0);
         moved++;
       }
-    } catch (e) {}
+    } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:111' }); }
     D.db.prepare("INSERT INTO settings(k,v) VALUES('places_book_merged',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify({ at: D.now(), moved }));
   }
-} catch (e) {}
+} catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:107' }); }
 // 2026-12-15 (قرار محمد): مفيش كود مكان على الشاشة — الاسم من جدول places، ولو القيمة اسم أصلًا بترجع زي ما هي
 const placeNameOf = (v) => { const x = String(v || '').trim(); if (!x) return ''; try { const r = D.db.prepare('SELECT name FROM places WHERE code=?').get(x); return (r && r.name) ? String(r.name) : x; } catch (e) { return x; } };
 // 2026-12-17 (طلب محمد): كل مكان بيتبعت معاه نسخته الإنجليزية جنب العربي — والإنجليزي إنجليزي فعلي، ولو النص حر من العميل يبقى فاضي
@@ -135,9 +135,9 @@ const pairI18n = (map, v) => ({ ar: String(v || ''), en: map[String(v || '').tri
 const clientBook = (code) => { try { return D.db.prepare('SELECT id,label,name,addr,city,notes,lat,lng,COALESCE(uses,0) AS uses,COALESCE(pinned,0) AS pinned,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? ORDER BY COALESCE(is_default,0) DESC, COALESCE(pinned,0) DESC, COALESCE(last_used,\'\') DESC, id DESC LIMIT 100').all(String(code)).map(r => ({ id: r.id, label: r.label || '', name: r.name || '', addr: r.addr || '', city: r.city || '', notes: r.notes || '', lat: r.lat, lng: r.lng, uses: r.uses, pinned: r.pinned, is_default: r.is_default, has_point: (r.lat != null && r.lng != null) })); } catch (e) { return []; } };
 const bookRow = (code, id) => { try { return D.db.prepare('SELECT * FROM client_places WHERE id=? AND party_code=?').get(+id, String(code)); } catch (e) { return null; } };
 // 2026-12-09 (طلب محمد): عناوين محفوظة + طرق دفع محفوظة + توثيق صفحات التواصل في صفحة حساب العميل
-try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_addresses (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, label TEXT, line TEXT NOT NULL, city TEXT, notes TEXT, is_default INTEGER DEFAULT 0, created_at TEXT NOT NULL)").run(); } catch (e) {}
-try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_pay_methods (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, kind TEXT NOT NULL, label TEXT, details TEXT, is_default INTEGER DEFAULT 0, created_at TEXT NOT NULL)").run(); } catch (e) {}
-try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_social_checks (party_code TEXT NOT NULL, network TEXT NOT NULL, url TEXT NOT NULL, status TEXT NOT NULL, note TEXT, checked_at TEXT NOT NULL, PRIMARY KEY(party_code, network))").run(); } catch (e) {}
+try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_addresses (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, label TEXT, line TEXT NOT NULL, city TEXT, notes TEXT, is_default INTEGER DEFAULT 0, created_at TEXT NOT NULL)").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:138' }); }
+try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_pay_methods (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, kind TEXT NOT NULL, label TEXT, details TEXT, is_default INTEGER DEFAULT 0, created_at TEXT NOT NULL)").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:139' }); }
+try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_social_checks (party_code TEXT NOT NULL, network TEXT NOT NULL, url TEXT NOT NULL, status TEXT NOT NULL, note TEXT, checked_at TEXT NOT NULL, PRIMARY KEY(party_code, network))").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:140' }); }
 const clientAddrs = (code) => { try { return D.db.prepare("SELECT id,label,COALESCE(addr,'') AS line,city,notes,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? AND COALESCE(addr,'')<>'' ORDER BY COALESCE(is_default,0) DESC, id DESC LIMIT 50").all(String(code)); } catch (e) { return []; } };   // placesbook8: من الدفتر الواحد
 const clientPayMethods = (code) => { try { return D.db.prepare('SELECT id,kind,label,details,COALESCE(is_default,0) AS is_default FROM client_pay_methods WHERE party_code=? ORDER BY COALESCE(is_default,0) DESC, id DESC LIMIT 30').all(String(code)); } catch (e) { return []; } };
 const clientSocialChecks = (code) => { try { return D.db.prepare('SELECT network,url,status,note,checked_at FROM client_social_checks WHERE party_code=?').all(String(code)); } catch (e) { return []; } };
@@ -631,7 +631,7 @@ const bearBetween = (a, b) => { if (!a || !b) return null; const r = (d) => d * 
 let GEO = null; try { GEO = require('./geo-guard'); } catch (e) { GEO = null; }
 const geoSeen = new Map();
 // 2026-12-07 (محمد 71950262): ميعاد الدفع. أعمدة العقود بتتضاف عند أول استخدام لأن الجدول بيتعمل في ملف تاني
-const ensureCtPayCols = () => { try { const cols = D.db.prepare("PRAGMA table_info(client_contracts)").all().map(r => r.name); for (const [c, t] of [['pay_terms', 'TEXT'], ['advance_pct', 'REAL']]) if (!cols.includes(c)) D.db.exec('ALTER TABLE client_contracts ADD COLUMN ' + c + ' ' + t); } catch (e) {} };
+const ensureCtPayCols = () => { try { const cols = D.db.prepare("PRAGMA table_info(client_contracts)").all().map(r => r.name); for (const [c, t] of [['pay_terms', 'TEXT'], ['advance_pct', 'REAL']]) if (!cols.includes(c)) D.db.exec('ALTER TABLE client_contracts ADD COLUMN ' + c + ' ' + t); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:634' }); } };
 function geoAlert(code, plate, why, ll) {
   try {
     const k = code + '|' + why; const now = Date.now();
@@ -691,8 +691,8 @@ function orderView(u, code) {
 let _lcReady = false;
 function ensureLoadCols() {
   if (_lcReady) return; _lcReady = true;
-  try { const cols = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map(r => r.name)); for (const [c, t] of [['load_limit_ton', 'REAL'], ['load_over_pct', 'REAL'], ['load_confirm_by', 'TEXT'], ['load_confirm_at', 'TEXT'], ['load_gross_ton', 'REAL'], ['load_tare_ton', 'REAL']]) if (!cols.has(c)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c + ' ' + t); } catch (e) { }
-  try { const tc = new Set(D.db.prepare('PRAGMA table_info(trucks)').all().map(r => r.name)); if (!tc.has('empty_weight_ton')) D.db.exec('ALTER TABLE trucks ADD COLUMN empty_weight_ton REAL'); } catch (e) { }
+  try { const cols = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map(r => r.name)); for (const [c, t] of [['load_limit_ton', 'REAL'], ['load_over_pct', 'REAL'], ['load_confirm_by', 'TEXT'], ['load_confirm_at', 'TEXT'], ['load_gross_ton', 'REAL'], ['load_tare_ton', 'REAL']]) if (!cols.has(c)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c + ' ' + t); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:694' }); }
+  try { const tc = new Set(D.db.prepare('PRAGMA table_info(trucks)').all().map(r => r.name)); if (!tc.has('empty_weight_ton')) D.db.exec('ALTER TABLE trucks ADD COLUMN empty_weight_ton REAL'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:695' }); }
 }
 // 2026-12-15 (قرار محمد): «نقل متعدد» و«نقل حاويات» — أعمدة حقيقية على الطلب والنقلة (إضافة بس)
 let _tcReady = false;
@@ -700,7 +700,7 @@ function ensureTripCols() {
   if (_tcReady) return; _tcReady = true;
   const cols = [['stops', 'TEXT'], ['container_no', 'TEXT'], ['container_type', 'TEXT'], ['container_weight', 'REAL']];
   for (const tbl of ['offers', 'operations']) {
-    try { const have = new Set(D.db.prepare('PRAGMA table_info(' + tbl + ')').all().map(r => r.name)); for (const [c, t] of cols) if (!have.has(c)) D.db.exec('ALTER TABLE ' + tbl + ' ADD COLUMN ' + c + ' ' + t); } catch (e) { }
+    try { const have = new Set(D.db.prepare('PRAGMA table_info(' + tbl + ')').all().map(r => r.name)); for (const [c, t] of cols) if (!have.has(c)) D.db.exec('ALTER TABLE ' + tbl + ' ADD COLUMN ' + c + ' ' + t); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:703' }); }
   }
 }
 const STOP_TYPE = { load: 'load', 'تحميل': 'load', pickup: 'load', unload: 'unload', 'تسليم': 'unload', delivery: 'unload' };
@@ -1562,14 +1562,14 @@ async function route(ctx) {
             if (exs.length) D.db.prepare("DELETE FROM request_expenses WHERE offer_code=?").run(code);
             const ins = D.db.prepare("INSERT INTO request_expenses(offer_code,kind,bearer,amount,created_at) VALUES(?,?,?,?,?)");
             exs.forEach((x) => { const k = String((x && x.kind) || '').slice(0, 60), a = Math.round((+((x && x.amount) || 0)) * 100) / 100; const br = String((x && x.bearer) || 'customer') === 'company' ? 'company' : 'customer'; if (a > 0 || br === 'company') ins.run(code, k, br, a, D.now()); });
-          } catch (e) {}
+          } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:1559' }); }
         }
         {   // 2026-12-07 (قرار محمد): المكان بيتحفظ في «أماكني» أول ما العميل يستخدمه، ونوع البضاعة الحر بيتحفظ له
           try {
             saveClientPlace(party.code, { name: b.from_place, addr: b.from_desc, lat: b.from_lat, lng: b.from_lng, label: 'تحميل' });
             saveClientPlace(party.code, { name: b.to_place, addr: b.to_desc, lat: b.to_lat, lng: b.to_lng, label: 'تنزيل' });
             if (!String(b.cargo_codes || '').trim() && String(b.cargo || '').trim()) D.db.prepare('INSERT OR IGNORE INTO client_cargo_types (party_code,name,created_at) VALUES (?,?,?)').run(party.code, String(b.cargo).trim().slice(0, 60), D.now());
-          } catch (e) {}
+          } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:1568' }); }
         }
         NT.safe(() => NT.notify(NT.staff(M.MANAGERS), { title: 'طلب نقل جديد من عميل', body: `${party.name}: ${out.from_place} ← ${out.to_place}. محتاج مراجعتك وموافقتك.`, url: '/staff/#/approvals', tag: code }));
         if (_ik) { try { IDM.save(u.id, 'portal/requests', _ik, { code }); } catch (e) { } }
@@ -1821,7 +1821,7 @@ async function route(ctx) {
           D.audit(u.username, 'truck_expense_add', 'trucks', tk.code, { expense: code2, amount: inp.amount, category: inp.category });
           return code2;
         });
-        if (_capFlag) { try { D.db.prepare('UPDATE expenses SET details=? WHERE code=?').run(((String(inp.details || '') + ' \u2022 ' + _capFlag).trim()), exCode); D.audit(u.username, 'expense_no_cap', 'expenses', exCode, { truck: tk.code, amount: inp.amount }); } catch (e) {} }
+        if (_capFlag) { try { D.db.prepare('UPDATE expenses SET details=? WHERE code=?').run(((String(inp.details || '') + ' \u2022 ' + _capFlag).trim()), exCode); D.audit(u.username, 'expense_no_cap', 'expenses', exCode, { truck: tk.code, amount: inp.amount }); } catch (e) { require('./procsafe').alert('audit_write_failed', e, { where: 'portal.js:1824' }); } }
         D.bump(); return send(res, 200, { ok: true, code: exCode }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'trailer' && (kind === 'supplier' || kind === 'owner')) {   // ربط/فك مقطورة بعد الإنشاء (قرار محمد 2026-12-08)
@@ -2210,7 +2210,7 @@ async function route(ctx) {
         D.db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
           .run(D.now(), u.username || 'anon', 'bol_printed', 'bols', row.bol_no,
             JSON.stringify({ op_code: row.op_code, version: row.version, copy: 'client', preview: false, source: 'portal-print', gate: 'open', kind: x.kind }), null);
-      } catch (e) {}
+      } catch (e) { require('./procsafe').alert('audit_write_failed', e, { where: 'portal.js:2209' }); }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(html);
       return true;
@@ -2365,7 +2365,7 @@ seedUiLists();
 try {   // 2026-12-07 (محمد): قايمة البضاعة في صفحة الطلب بتيجي من الشيت كمان — بتتزرع في جدول cargo_types
   const have = new Set(D.db.prepare('SELECT name_ar FROM cargo_types').all().map((r) => r.name_ar));
   const ins = D.db.prepare('INSERT OR IGNORE INTO cargo_types(code,name_ar,active,sort) VALUES(?,?,1,?)');
-  (UI_LISTS.cargo || []).forEach((n, i) => { if (!have.has(n)) { try { ins.run('SH' + String(i + 1).padStart(2, '0'), n, 900 + i); } catch (e) {} } });
+  (UI_LISTS.cargo || []).forEach((n, i) => { if (!have.has(n)) { try { ins.run('SH' + String(i + 1).padStart(2, '0'), n, 900 + i); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:2368' }); } } });
 } catch (e) { console.error('cargo seed', e.message); }
 try {   // 2026-12-07: أعمدة صفحة الطلب الجديدة (الوزن/العدد/البالتات/أساس السعر/سعر الوحدة/شروط خاصة/بنود غير شاملة/ناقص بيانات)
   for (const c of ['weight_kg', 'pieces', 'pallets', 'price_basis', 'unit_price', 'special_terms', 'excl_items', 'missing_data', 'unit', 'cargo_l', 'cargo_w', 'cargo_h', 'cargo_overhang']) {
