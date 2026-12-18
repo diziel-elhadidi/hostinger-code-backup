@@ -1498,7 +1498,7 @@ async function apiInner(req, res, url) {
     }
     if (!u && raw.indexOf('@') > 0) { try { const _em = D.db.prepare('SELECT * FROM users WHERE lower(email)=?').all(raw); if (_em.length === 1) u = _em[0]; } catch (e) {} }   // الدخول بالإيميل كمعرّف (حساب مراجعة Google Play 2026-12-13)
     // بند 481-ب (2026-12-18): حسابات الـAI/الوكلاء ممنوعة من الدخول التفاعلي. مفاتيح الخدمة والـAPI مش بتمر من هنا.
-    if (u) { try { const _AI = require('./aistaff'); if (_AI.isBlocked(u.username)) { D.audit(u.username, 'login_blocked_ai_staff', 'users', String(u.id), failDetail(req, 'ai_staff_blocked')); throw new HttpErr(403, 'الحساب ده للاستخدام الآلي — الدخول التفاعلي مقفول. استخدم مفتاح الخدمة.'); } } catch (e) { if (e && e.status === 403) throw e; } }
+    if (u) { try { const _AI = require('./aistaff'); if (_AI.isBlocked(u.username)) { D.audit(u.username, 'login_blocked_ai_staff', 'users', String(u.id), failDetail(req, 'ai_staff_blocked')); throw new HttpErr(403, 'هذا الحساب للاستخدام الآلي — الدخول التفاعلي مقفول. استخدم مفتاح الخدمة.'); } } catch (e) { if (e && e.status === 403) throw e; } }
     if (dupPhone) { noteFail(ip, un); D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), failDetail(req, 'ambiguous_phone')); throw new HttpErr(409, 'هذا الرقم مسجل على أكثر من حساب. ادخل باسم المستخدم بدلًا من الرقم.'); }
     // 2026-12-17 (بند 481): قفل على مستوى الحساب — 10 محاولات فاشلة في 15 دقيقة = قفل كلمة السر 15 دقيقة بغض النظر عن الـIP.
     // الجهاز المعتمد (سبق له دخول ناجح على نفس الحساب) بيعدي، ومفيش أي مساس بالجلسات ولا بالأجهزة.
@@ -1572,7 +1572,7 @@ async function apiInner(req, res, url) {
         if (process.env.DIZIEL_BREAKGLASS === '1') D.audit(u.username, 'login_otp_breakglass', 'users', u.username, { why: CH.why(u) });
         else if (_isOwner) D.audit(u.username, 'login_otp_skipped', 'users', u.username, { why: CH.why(u), owner: true });
         else if (needsEmailCode) { D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: CH.why(u), no_email: true }); throw new HttpErr(403, 'حسابك يحتاج إيميل مسجلًا للدخول. اطلب من الشركة إضافة إيميلك على الحساب، وبعدها سيصلك كود دخول على الإيميل.'); }   // قرار محمد 110220055: لا دخول بدون كود
-        else { D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: CH.why(u) }); throw new HttpErr(403, 'الدخول محتاج كود بالإيميل ومش متاح لحسابك. كلم مدير النظام يظبط الإيميل أو يفعّل تطبيق التوثيق.'); } }
+        else { D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: CH.why(u) }); throw new HttpErr(403, 'الدخول يحتاج كودًا بالبريد وغير متاح لحسابك. كلّم مدير النظام ليضبط البريد أو يفعّل تطبيق التوثيق.'); } }
       else if (!b.otp) { let passAdmin = false;
         // 2026-12-15: عنوان لا يستقبل = لا كود سيصل. والرد هنا بعد كلمة مرور صحيحة، فلا كشف لحساب أحد.
         if (!ML.deliverable(em)) { D.audit(u.username, 'login_otp_blocked_email', 'users', u.username, { email: em }); throw new HttpErr(403, 'الإيميل المسجل على حسابك لا يستقبل رسائل، فلن يصلك كود. تواصل مع الشركة لتحديث الإيميل أو تفعيل طريقة دخول أخرى.'); }
@@ -1580,7 +1580,7 @@ async function apiInner(req, res, url) {
         // بند 340 (الموانع): بدل ما الملاذ الأخير يبقى تعطيل staff_login_otp للجميع للأبد، ده مفتاح أدمن مؤقت وذاتي الانتهاء
         // (otp_breakglass_until، أقصاه 6 ساعات من وقت ضبطه) — بيتسجل وقت الضبط في التدقيق، وبيشتغل لكل الموظفين مش الأدمن بس
         if (!okSend && !passAdmin) { const _bgU = D.getSettings().otp_breakglass_until; if (_bgU && Date.parse(_bgU) > Date.now()) { D.audit(u.username, 'login_otp_breakglass_setting', 'users', u.username, { until: _bgU, why: CH.why ? CH.why(u) : undefined }); passAdmin = true; D.db.prepare('DELETE FROM login_otp WHERE user_id=?').run(u.id); } }
-        if (!okSend && !passAdmin) { D.audit(u.username, 'login_otp_send_failed', 'users', u.username, { why: CH.why ? CH.why(u) : undefined }); throw new HttpErr(503, 'تعذر إرسال كود الدخول للإيميل. حاول تاني أو كلم مدير النظام.'); } if (!passAdmin) D.audit(u.username, 'login_otp_sent', 'users', u.username, { channel: CH.id }); }
+        if (!okSend && !passAdmin) { D.audit(u.username, 'login_otp_send_failed', 'users', u.username, { why: CH.why ? CH.why(u) : undefined }); throw new HttpErr(503, 'تعذر إرسال كود الدخول إلى البريد. حاول مرة أخرى أو كلّم مدير النظام.'); } if (!passAdmin) D.audit(u.username, 'login_otp_sent', 'users', u.username, { channel: CH.id }); }
         if (!passAdmin) return sendL(401, { error: `أرسلنا كودًا من 6 أرقام على إيميلك ${OTP.mask(em)}. الكود صالح لمدة 5 دقائق. إن لم يصلك الكود خلال دقيقتين فتواصل مع الشركة.`, need_email_otp: true }, oc2 && oc2.cookie); }
       else if (!OTP.verify(u, b.otp, OTP.bindOf(req))) { noteFail(ip, un); D.audit(u.username, 'login_otp_fail', 'users', u.username); return sendL(401, { error: 'الكود غير صحيح أو منتهي. ارجع وابدأ الدخول من جديد.', need_email_otp: true }); }
       else otpVerified = true;
@@ -1599,12 +1599,12 @@ async function apiInner(req, res, url) {
     // 2026-12-16: كان الفشل هنا يُبتلع ويرجع null بصمت — عطل بقي مستخفيًا أسابيع. والآن يُسجل في audit واللوج.
     // 2026-12-13: توكن تحديث للجهاز
     const _rt = (() => { try { return require('./authtok').mintRefresh(u.id, did); } catch (e) { const _m = String((e && e.message) || e).slice(0, 200); try { D.audit(u.username, 'auth_refresh_mint_fail', 'auth_tokens', _m); } catch (e2) {} console.error('auth_mint_refresh_failed ' + u.username + ': ' + _m); return null; } })();
-    return send(res, 200, Object.assign({ ok: true, refresh_token: _rt, token_type: 'Bearer', expires_in: 1800 }, _emailWarn ? { email_missing: true, email_missing_msg: 'إيميل حسابك مش متسجل، مش هتقدر تستقبل كود دخول' } : {}), { 'Set-Cookie': cks });
+    return send(res, 200, Object.assign({ ok: true, refresh_token: _rt, token_type: 'Bearer', expires_in: 1800 }, _emailWarn ? { email_missing: true, email_missing_msg: 'بريد حسابك غير مسجل، ولن تستطيع استقبال كود دخول' } : {}), { 'Set-Cookie': cks });
   }
   if (await require('./intake').route({ req, res, p, method, send, readBody })) return;   // 2026-12-13: استقبال رسائل تيليجرام (X-Intake-Key)
   if (p[0] === 'catalog') {   // h51b: قايمة البضائع للصفحة العامة — قراءة بس، ومحدودة بالـIP زي أي مسار على الإنترنت
     if (method !== 'GET') throw new HttpErr(405, 'هذا المسار للقراءة فقط');
-    if (rateHit('catalog|' + clientIp(req), 120)) throw new HttpErr(429, 'طلبات كتير في وقت قصير. استنى شوية وجرّب تاني.');
+    if (rateHit('catalog|' + clientIp(req), 120)) throw new HttpErr(429, 'طلبات كثيرة في وقت قصير. انتظر قليلًا وحاول مرة أخرى.');
     return send(res, 200, CG.publicCatalog(), { 'Cache-Control': 'public, max-age=300' }), true;
   }
   if (await require('./documents').agentRoute({ req, res, url, p, method, send })) return;   // مستودع المستندات: واجهة الوكلاء بالتوكن (وليس جلسة مستخدم)
@@ -1618,7 +1618,7 @@ async function apiInner(req, res, url) {
       return send(res, 200, { ok: true, revoked: n }), true;
     }
     const r = AT.rotate(String(b.refresh_token || ''), dv);
-    if (r.err) { D.audit('auth', 'auth_refresh_fail', 'auth_tokens', r.err, { device: dv }); throw new HttpErr(401, r.err === 'expired' ? 'توكن التحديث منتهي — سجّل الدخول تاني' : 'توكن التحديث غير صالح'); }
+    if (r.err) { D.audit('auth', 'auth_refresh_fail', 'auth_tokens', r.err, { device: dv }); throw new HttpErr(401, r.err === 'expired' ? 'توكن التحديث منتهي — سجّل الدخول مرة أخرى' : 'توكن التحديث غير صالح'); }
     D.audit('auth', 'auth_refresh_ok', 'auth_tokens', String(r.user_id), { device: dv });
     return send(res, 200, { access_token: r.access_token, token_type: 'Bearer', expires_in: AT.ACCESS_MIN * 60, refresh_token: r.refresh_token }), true;
   }
