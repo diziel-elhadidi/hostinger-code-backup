@@ -10,7 +10,7 @@ const ADMIN = () => process.env.ADMIN_CHAT_ID;
 const HOUR = 20;   // ساعة الملخص اليومي بتوقيت القاهرة (السيرفر شغال UTC)
 function cairoHour(d) { try { return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hour12: false }).format(d || new Date())); } catch (e) { return (d || new Date()).getHours(); } }
 
-function todayISO() { return new Date().toISOString().slice(0, 10); }
+function todayISO() { return require('./dzday').today(); }
 function pendingRows() {
   try { return D.db.prepare("SELECT id,bol_id,operation,amount,cur,ref,note,created_at FROM bol_payments WHERE status='معلقة' ORDER BY created_at ASC, id ASC").all(); }
   catch (e) { return []; }

@@ -1409,7 +1409,7 @@ async function route(ctx) {
             const d = String(b.pickup_date || '').trim(), t = String(b.pickup_time || '').trim();
             if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^\d{2}:\d{2}$/.test(t)) throw bad('اختار تاريخ ووقت التحميل — إجباريين في «ميعاد محدد».');
             b.pickup_at = d + 'T' + t + ':00'; b.pickup_mode = 'حجز ميعاد';
-            { const cairoToday = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10); if (d < cairoToday) throw bad('ميعاد التحميل في الماضي — اختار تاريخ النهاردة أو بعده.'); }   // 2026-12-08 (عيب D-I): ميعاد في الماضي كان بيتقبل ويتحفظ
+            { const cairoToday = require('./dzday').today(); if (d < cairoToday) throw bad('ميعاد التحميل في الماضي — اختار تاريخ النهاردة أو بعده.'); }   // 2026-12-08 (عيب D-I): ميعاد في الماضي كان بيتقبل ويتحفظ
           } else { b.pickup_mode = 'حجز الآن'; b.pickup_at = D.now(); }
           // 2026-12-14 (قرار محمد): نافذة تحميل بالساعة + مرجع العميل + آخر ميعاد تسليم + مُخطر إضافي
           { const _f = String(b.pickup_from || '').trim(), _t = String(b.pickup_to || '').trim();

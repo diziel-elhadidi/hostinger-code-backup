@@ -48,7 +48,7 @@ function partyName(code) { const p = D.db.prepare('SELECT code,name FROM parties
 function clientView(c, r) {
   const f = figures(c, r.code);
   let left = null;
-  if (r.end_date) { const d0 = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z').getTime(); const d1 = new Date(String(r.end_date).slice(0, 10) + 'T00:00:00Z').getTime(); if (isFinite(d1)) left = Math.round((d1 - d0) / 86400000); }
+  if (r.end_date) { const d0 = new Date(require('./dzday').today() + 'T00:00:00Z').getTime(); const d1 = new Date(String(r.end_date).slice(0, 10) + 'T00:00:00Z').getTime(); if (isFinite(d1)) left = Math.round((d1 - d0) / 86400000); }
   return {
     code: r.code, client: r.client, start_date: r.start_date, end_date: r.end_date,
     notice_days: r.notice_days, status: r.status, status_label: LABEL[r.status] || r.status,
@@ -161,7 +161,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     need(); const b = await readBody(req);
     const client = clip(b.client, 40); if (!client) throw bad('كود العميل مطلوب');
     if (!D.db.prepare('SELECT 1 FROM parties WHERE UPPER(code)=?').get(U(client))) throw bad('كود العميل غير موجود: ' + client);
-    const start = clip(b.start_date, 10) || new Date().toISOString().slice(0, 10);
+    const start = clip(b.start_date, 10) || require('./dzday').today();
     if (!isDate(start)) throw bad('تاريخ البداية لازم يكون YYYY-MM-DD');
     const nd = b.notice_days == null || b.notice_days === '' ? 0 : Number(b.notice_days);
     if (!Number.isFinite(nd) || nd < 0 || nd > 365) throw bad('مدة الإشعار بالأيام لازم تكون رقم بين ٠ و٣٦٥');
@@ -247,7 +247,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const unit = UNITS.includes(String(b.unit || 'ton')) ? String(b.unit || 'ton') : 'ton';
     const price = Number(b.price);
     if (!Number.isFinite(price) || price <= 0) throw bad('السعر لازم يكون رقم أكبر من صفر');
-    const from_date = clip(b.from_date, 10) || new Date().toISOString().slice(0, 10);
+    const from_date = clip(b.from_date, 10) || require('./dzday').today();
     if (!isDate(from_date)) throw bad('تاريخ سريان السعر لازم يكون YYYY-MM-DD');
     const now = new Date().toISOString();
     const ist = testFlag(b);   // 2026-12-15

@@ -63,7 +63,7 @@ function expiryOf(doc, today) {
 
 // كل مستندات مكان مع حالة الصلاحية
 function docsOf(code, today) {
-  const t = today || new Date().toISOString().slice(0, 10);
+  const t = today || require('./dzday').today();
   return D.db.prepare('SELECT id, place, kind, number, issuer, issued_at, expires_at, name, mime, size, note, created_at, created_by FROM place_docs WHERE place=? ORDER BY id DESC').all(String(code || ''))
     .map(d => Object.assign(d, expiryOf(d, t)));
 }
@@ -91,7 +91,7 @@ function opWarnings(op, today) {
   if (!op.driver) out.push({ kind: 'no_driver', text: 'الشحنة من غير سائق' });
   if (op.driver) {
     const d = D.db.prepare('SELECT code, name, license_exp FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND code=?').get(String(op.driver));
-    if (d && d.license_exp && dayOf(d.license_exp) < (today || new Date().toISOString().slice(0, 10))) out.push({ kind: 'driver_license', text: `رخصة ${require('./notifytext').cleanName(d.name || '') || 'السائق'} منتهية (${dayOf(d.license_exp)})` });
+    if (d && d.license_exp && dayOf(d.license_exp) < (today || require('./dzday').today())) out.push({ kind: 'driver_license', text: `رخصة ${require('./notifytext').cleanName(d.name || '') || 'السائق'} منتهية (${dayOf(d.license_exp)})` });
     if (d && !d.license_exp) out.push({ kind: 'driver_license_none', text: `${require('./notifytext').cleanName(d.name || '') || 'السائق'} من غير تاريخ انتهاء رخصة` });
   }
   const seen = new Set(); for (const code of [...new Set([op.from_place_id, op.to_place_id].filter(Boolean))]) for (const w of placeWarnings(code, today)) { const k = w.kind + '|' + w.text; if (!seen.has(k)) { seen.add(k); out.push(w); } }   // نفس المكان في التحميل والتنزيل = تحذير واحد
@@ -162,7 +162,7 @@ async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'places') return false;
   if (!canRead(u)) throw forbid('الأماكن للتشغيل والإدارة'); if (u.role === 'accountant' && String(p[1] || '') === 'hub') throw forbid('المقر والفروع مش من شغل الحسابات');   // 7 ديسمبر
-  const today = new Date().toISOString().slice(0, 10);
+  const today = require('./dzday').today();
 
   if (method === 'GET' && p[1] === 'hub') return hubRoute(ctx, today);
   if (method === 'GET' && !p[1]) {

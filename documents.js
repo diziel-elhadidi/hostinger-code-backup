@@ -1047,7 +1047,7 @@ async function route(ctx) {
           {
             const exp = clean.find((x) => x.key === 'expiry_date');
             if (exp) {
-              const today0 = new Date().toISOString().slice(0, 10);
+              const today0 = require('./dzday').today();
               const days = Math.round((Date.parse(exp.value + 'T00:00:00Z') - Date.parse(today0 + 'T00:00:00Z')) / 86400000);
               if (Number.isFinite(days) && days >= 0 && days <= 30 && b.expiry_ack !== true) {
                 throw bad('«' + labelOf(exp.key) + '» بينتهي خلال ' + days + ' يوم (' + exp.value + '). ده تحذير مش منع — راجع التاريخ في الصورة وأكّد إنك شفته قبل الحفظ.');

@@ -9,7 +9,7 @@ const EX = require('./extras');
 const M = require('./meta');
 
 const now = () => new Date().toISOString();
-const todayISO = () => new Date().toISOString().slice(0, 10);
+const todayISO = () => require('./dzday').today();
 const pad3 = (n) => String(n).padStart(3, '0');
 const clean = (t) => String(t || '').replace(/"/g, '');
 const cols = (t) => { try { return D.db.prepare('PRAGMA table_info("' + clean(t) + '")').all().map((c) => c.name); } catch (e) { return []; } };

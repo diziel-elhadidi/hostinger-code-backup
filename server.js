@@ -1947,7 +1947,7 @@ async function apiInner(req, res, url) {
   if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصيل رقم اللوحة — الصفوف اللي كوّنت الرقم
     const qs = new URL(url, 'http://x').searchParams;
     const k = String(qs.get('k') || 'trips');
-    const to = String(qs.get('to') || new Date().toISOString().slice(0, 10));
+    const to = String(qs.get('to') || require('./dzday').today());
     const from = String(qs.get('from') || to.slice(0, 8) + '01');
     const lim = Math.min(Math.max(parseInt(qs.get('limit') || '200', 10) || 200, 1), 500);
     const defs = {

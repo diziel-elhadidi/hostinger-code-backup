@@ -10,7 +10,7 @@ const BASE = M.BASE_CUR;
 const WRITE_ROLES = ['admin', 'accountant', 'fin_mgr'];
 const READ_ROLES = ['admin', 'executive', 'accountant', 'fin_mgr'];
 const nowISO = () => new Date().toISOString();
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 const err = (code, m) => { const e = new Error(m); e.status = code; return e; };
 const logAct = (action, entity, id, extra) => { try { require('./actionlog').log(Object.assign({ action, entity, entity_id: id || null, surface: 'system' }, extra || {})); } catch (x) { console.error('bank.alog', x.message); } };
 // موجة ١: اتسمّى lineRef — كان بيتعارض مع باراميتر settle/setMatch/unmatch المسمّى lineId فبيرمي TypeError بعد نجاح العملية

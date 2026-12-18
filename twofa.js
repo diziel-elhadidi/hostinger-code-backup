@@ -110,7 +110,7 @@ function policy() {
 const classIn = (role, P) => ((sensitiveWrite(role) || P.mandatory.includes(role)) ? 'mandatory' : P.optional.includes(role) ? 'optional' : 'exempt');   // حسابات الفلوس/المستخدمين إجبارية حتى لو الإعداد حاول يعفيها
 const classOf = (role) => classIn(role, policy());
 
-const todayISO = () => (typeof K.todayISO === 'function' ? K.todayISO() : new Date().toISOString().slice(0, 10));
+const todayISO = () => (typeof K.todayISO === 'function' ? K.todayISO() : require('./dzday').today());
 const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 function isOwnerName(username) {
   try { return require('./backupx').ownerNames().includes(String(username || '').toLowerCase()); } catch { return false; }

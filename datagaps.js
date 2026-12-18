@@ -4,7 +4,7 @@
 const D = require('./db'); const K = require('./compute');
 const NO_STAFF = ['portal', 'driver', 'applicant', 'agent'];
 const ROLES = ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'data', 'acc_mgr', 'accountant'];
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '').trim().slice(0, 10));
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 80);
 const TEST = (r) => !!(r && (r.is_test === 1 || r.is_test === true));

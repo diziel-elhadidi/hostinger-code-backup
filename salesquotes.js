@@ -49,7 +49,7 @@ const who = (u) => u.name || u.username;
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
 const cleanTxt = (v, max) => String(v ?? '').trim().slice(0, max);
 const isLead = (u) => u.role !== 'sales' || !!u.lead;
-const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 
 function init() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS sales_quotes (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, no TEXT UNIQUE, brand TEXT NOT NULL, status TEXT NOT NULL, client TEXT, client_name TEXT NOT NULL, client_en TEXT, attn TEXT, date TEXT, validity INTEGER, cover1 TEXT, cover2 TEXT, lead_text TEXT, letter TEXT, terms TEXT, note TEXT, subtitle TEXT, lines TEXT NOT NULL, reason TEXT,

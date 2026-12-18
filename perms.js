@@ -26,7 +26,7 @@ ensure();
 
 const ownerNames = () => { try { return require('./backupx').ownerNames().map((x) => String(x).toLowerCase()); } catch (e) { return []; } };
 const isOwner = (u) => { try { return !!u && ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 
 // الدالة الواحدة اللي كل حاجة بتسأل بها
 function can(user, screen, action) {

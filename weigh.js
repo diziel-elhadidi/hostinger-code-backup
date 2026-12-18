@@ -137,7 +137,7 @@ function _limitCheck(opCode) {
   // 2026-12-15 (قرار main): بوابة الوزن على العربيات الشغالة بس — 414 عربية ورق مش توقف النظام
   const _ACTIVE = (() => { try {
     const t = String((o && o.truck) || ''); if (!t) return false;
-    const cut = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+    const cut = require('./dzday').addDays(require('./dzday').today(), -90);
     const open = D.db.prepare("SELECT 1 FROM operations WHERE truck=? AND COALESCE(is_test,0)=0 AND status NOT IN ('تم التسليم','مقفلة مالياً','ملغاة') LIMIT 1").get(t);
     if (open) return true;
     const recent = D.db.prepare("SELECT 1 FROM operations WHERE truck=? AND COALESCE(is_test,0)=0 AND COALESCE(delivery_date,start_date)>=? LIMIT 1").get(t, cut);

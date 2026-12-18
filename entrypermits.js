@@ -9,7 +9,7 @@ const LABEL = { active: 'ساري', cancelled: 'ملغي', expired: 'منتهي'
 const NO_STAFF = ['portal', 'driver', 'applicant', 'agent'];
 const WRITE_ROLES = ['admin', 'executive', 'sales_mgr', 'acc_mgr', 'accountant', 'ops_mgr', 'sales', 'operations'];
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '').trim());
 const U = (v) => String(v || '').toUpperCase();
 
