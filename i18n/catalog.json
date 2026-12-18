@@ -8,9 +8,9 @@
    "enum": 1
   },
   "counts": {
-   "total": 15199,
+   "total": 15239,
    "error": 2073,
-   "ui": 13013,
+   "ui": 13053,
    "enum": 113
   }
  },
@@ -12527,7 +12527,7 @@
   },
   "ui.2067": {
    "ar": "حدث خطأ",
-   "en": "Something went wrong",
+   "en": "An error occurred",
    "src": "ui"
   },
   "ui.2068": {
@@ -60098,7 +60098,7 @@
   },
   "ui.9924": {
    "ar": "(منذ",
-   "en": "(it has been",
+   "en": "(for",
    "src": "ui"
   },
   "ui.9925": {
@@ -60268,7 +60268,7 @@
   },
   "ui.9958": {
    "ar": "· سيُحدَّث",
-   "en": "· will be updated",
+   "en": "· Updates",
    "src": "ui"
   },
   "ui.9959": {
@@ -60428,7 +60428,7 @@
   },
   "ui.9990": {
    "ar": "مسح بيانات العرض التجريبية فقط (لن يمس أي بيانات حقيقية)؟",
-   "en": "Clear the demo display data only (it will not touch any real data)?",
+   "en": "Clear demo data only (no real data will be touched)?",
    "src": "ui"
   },
   "ui.9991": {
@@ -60538,7 +60538,7 @@
   },
   "ui.10012": {
    "ar": "نقل المحدد إلى مرحلة…",
-   "en": "Move the selected to a stage…",
+   "en": "Move selected to stage…",
    "src": "ui"
   },
   "ui.10013": {
@@ -61898,7 +61898,7 @@
   },
   "ui.10284": {
    "ar": "كلمة السر هذه تشفّر النسخة (AES-256). لا توجد طريقة لفتح النسخة بدونها.",
-   "en": "This password encrypts the backup (AES-256). There is no way to open the backup without it.",
+   "en": "This password encrypts the copy (AES-256). There is no way to open the copy without it.",
    "src": "ui"
   },
   "ui.10285": {
@@ -63348,7 +63348,7 @@
   },
   "ui.10574": {
    "ar": "حاسبة الزيادة",
-   "en": "Overload calculator",
+   "en": "Increase calculator",
    "src": "ui"
   },
   "ui.10575": {
@@ -64073,7 +64073,7 @@
   },
   "ui.10719": {
    "ar": "لم يكملوا",
-   "en": "Did not complete",
+   "en": "Not completed",
    "src": "ui"
   },
   "ui.10720": {
@@ -65733,12 +65733,12 @@
   },
   "ui.11051": {
    "ar": "اسم الشاحن يأتي من عرض السعر المرتبط بالنقلة — اربط النقلة بعرض.",
-   "en": "The shipper name comes from the price offer linked to the trip — link the trip to an offer.",
+   "en": "The shipper name comes from the quote linked to the trip — link the trip to a quote.",
    "src": "ui"
   },
   "ui.11052": {
    "ar": "أسند شاحنة وسائقاً",
-   "en": "Assign a truck and driver",
+   "en": "Assign a truck and a driver",
    "src": "ui"
   },
   "ui.11053": {
@@ -65898,7 +65898,7 @@
   },
   "ui.11084": {
    "ar": "أُسندت مهمة إلى",
-   "en": "A task was assigned to",
+   "en": "Task assigned to",
    "src": "ui"
   },
   "ui.11085": {
@@ -67523,7 +67523,7 @@
   },
   "ui.11409": {
    "ar": "أُقفل الشهر",
-   "en": "Month locked",
+   "en": "Month closed",
    "src": "ui"
   },
   "ui.11410": {
@@ -68513,7 +68513,7 @@
   },
   "ui.11607": {
    "ar": "اختر ملف ZIP",
-   "en": "Select a ZIP file",
+   "en": "Choose a ZIP file",
    "src": "ui"
   },
   "ui.11608": {
@@ -68873,7 +68873,7 @@
   },
   "ui.11679": {
    "ar": "الإيقاف متاح لمدير النظام فقط — التحقق إجباري على حسابك",
-   "en": "Turning it off is available to the system manager only — verification is mandatory on your account",
+   "en": "Only the system admin can disable it — verification is mandatory for your account",
    "src": "ui"
   },
   "ui.11680": {
@@ -68888,7 +68888,7 @@
   },
   "ui.11682": {
    "ar": "✗ لا يوجد سائق",
-   "en": "✗ no driver",
+   "en": "✗ No driver",
    "src": "ui"
   },
   "ui.11683": {
@@ -68928,7 +68928,7 @@
   },
   "ui.11690": {
    "ar": "تعذّر الفحص",
-   "en": "Could not check",
+   "en": "Check failed",
    "src": "ui"
   },
   "ui.11691": {
@@ -68973,7 +68973,7 @@
   },
   "ui.11699": {
    "ar": "هذه الأزرار للمعاينة فقط ولا تظهر في الطباعة.",
-   "en": "These buttons are for the preview only and do not appear in print.",
+   "en": "These buttons are for preview only and do not appear in print.",
    "src": "ui"
   },
   "ui.11700": {
@@ -68998,7 +68998,7 @@
   },
   "ui.11704": {
    "ar": "اختر النجوم",
-   "en": "Select the stars",
+   "en": "Choose stars",
    "src": "ui"
   },
   "ui.11705": {
@@ -69908,7 +69908,7 @@
   },
   "ui.11886": {
    "ar": "سُجّل الإرسال",
-   "en": "Sending recorded",
+   "en": "Send recorded",
    "src": "ui"
   },
   "ui.11887": {
@@ -70363,7 +70363,7 @@
   },
   "ui.11977": {
    "ar": "غير متاح —",
-   "en": "not available —",
+   "en": "Not available —",
    "src": "ui"
   },
   "ui.11978": {
@@ -71678,12 +71678,12 @@
   },
   "ui.12240": {
    "ar": "السائق قبل",
-   "en": "The driver accepted",
+   "en": "Driver accepted",
    "src": "ui"
   },
   "ui.12241": {
    "ar": "السائق رفض",
-   "en": "The driver rejected",
+   "en": "Driver declined",
    "src": "ui"
   },
   "ui.12242": {
@@ -71693,7 +71693,7 @@
   },
   "ui.12243": {
    "ar": "سجل التواصل التفصيلي يظهر لمدير النظام. قرارات الموافقة أعلاه متاحة لأي شخص يرى الرحلة.",
-   "en": "The detailed communication log appears to the system manager. The approval decisions above are available to anyone who sees the trip.",
+   "en": "The detailed contact log is visible to the system admin. The approval decisions above are available to anyone who can see the trip.",
    "src": "ui"
   },
   "ui.12244": {
@@ -71988,7 +71988,7 @@
   },
   "ui.12302": {
    "ar": "يعمل حتى",
-   "en": "Active until",
+   "en": "Running until",
    "src": "ui"
   },
   "ui.12303": {
@@ -72028,7 +72028,7 @@
   },
   "ui.12310": {
    "ar": "صدرت النسخة v",
-   "en": "Version v was issued",
+   "en": "Version v released",
    "src": "ui"
   },
   "ui.12311": {
@@ -72083,7 +72083,7 @@
   },
   "ui.12321": {
    "ar": "لا توجد فواتير إيجار على الرحلة بعد. حساب العميل والمورد يبدأ مع أول فاتورة معتمدة.",
-   "en": "No rental invoices on the trip yet. The client and supplier account starts with the first approved invoice.",
+   "en": "There are no rent invoices on the trip yet. The customer and vendor account starts with the first approved invoice.",
    "src": "ui"
   },
   "ui.12322": {
@@ -72118,7 +72118,7 @@
   },
   "ui.12328": {
    "ar": "حُفظ السيناريو",
-   "en": "The scenario was saved",
+   "en": "Scenario saved",
    "src": "ui"
   },
   "ui.12329": {
@@ -72173,7 +72173,7 @@
   },
   "ui.12339": {
    "ar": "لا توجد أماكن مسجلة بعد. أضف أول مكان من الزر أعلاه.",
-   "en": "No places registered yet. Add the first place from the button above.",
+   "en": "No places saved yet. Add the first place from the button above.",
    "src": "ui"
   },
   "ui.12340": {
@@ -72183,7 +72183,7 @@
   },
   "ui.12341": {
    "ar": "لا أستطيع قراءة الملف",
-   "en": "I cannot read the file",
+   "en": "Cannot read the file",
    "src": "ui"
   },
   "ui.12342": {
@@ -74053,7 +74053,7 @@
   },
   "ui.12717": {
    "ar": "حرجة داخل",
-   "en": "critical within",
+   "en": "Critical in",
    "src": "ui"
   },
   "ui.12718": {
@@ -74643,7 +74643,7 @@
   },
   "ui.12836": {
    "ar": "· القادمة:",
-   "en": "· next:",
+   "en": "· Next:",
    "src": "ui"
   },
   "ui.12837": {
@@ -76234,6 +76234,206 @@
   "ui.50019": {
    "ar": "لا يوجد مسؤول معيّن بعد",
    "en": "No responsible person assigned yet",
+   "src": "ui"
+  },
+  "ui.60021": {
+   "ar": "· مَن:",
+   "en": "· Who:",
+   "src": "ui"
+  },
+  "ui.60022": {
+   "ar": "مَن قبل",
+   "en": "Who accepted",
+   "src": "ui"
+  },
+  "ui.60023": {
+   "ar": "المالكون:",
+   "en": "Owners:",
+   "src": "ui"
+  },
+  "ui.60024": {
+   "ar": "أرجِع",
+   "en": "Return",
+   "src": "ui"
+  },
+  "ui.60025": {
+   "ar": "رجوع إلى القائمة",
+   "en": "Back to list",
+   "src": "ui"
+  },
+  "ui.60026": {
+   "ar": "مَن يتحملها",
+   "en": "Who bears it",
+   "src": "ui"
+  },
+  "ui.60027": {
+   "ar": "أعِده مسودة",
+   "en": "Return to draft",
+   "src": "ui"
+  },
+  "ui.60028": {
+   "ar": "أرسل إلى المحامي",
+   "en": "Send to the lawyer",
+   "src": "ui"
+  },
+  "ui.60029": {
+   "ar": "مَن يعمل عليه",
+   "en": "Who is working on it",
+   "src": "ui"
+  },
+  "ui.60030": {
+   "ar": "حُفظت نسختان — قفل",
+   "en": "Two copies saved — lock",
+   "src": "ui"
+  },
+  "ui.60031": {
+   "ar": "إلى القائمة الأساسية؟",
+   "en": "to the main list?",
+   "src": "ui"
+  },
+  "ui.60032": {
+   "ar": "٣ ملاحظات كحد أقصى",
+   "en": "3 notes maximum",
+   "src": "ui"
+  },
+  "ui.60033": {
+   "ar": "اختر الشهر الأول",
+   "en": "Choose the first month",
+   "src": "ui"
+  },
+  "ui.60034": {
+   "ar": "الشهر الذي تصححه",
+   "en": "The month you are correcting",
+   "src": "ui"
+  },
+  "ui.60035": {
+   "ar": "اختر الملف الأول",
+   "en": "Choose the first file",
+   "src": "ui"
+  },
+  "ui.60036": {
+   "ar": "يجب أن تحقق النتيجة:",
+   "en": "The result must satisfy:",
+   "src": "ui"
+  },
+  "ui.60037": {
+   "ar": "الحكم: داخل حدود السماح",
+   "en": "Verdict: within tolerance",
+   "src": "ui"
+  },
+  "ui.60038": {
+   "ar": "تم ضبط حد أمان الكاش",
+   "en": "Cache safety limit set",
+   "src": "ui"
+  },
+  "ui.60039": {
+   "ar": "العميل لم يرد على البوليصة بعد (بانتظار ردّه).",
+   "en": "The customer has not responded to the policy yet (awaiting their reply).",
+   "src": "ui"
+  },
+  "ui.60040": {
+   "ar": "لم يتواصل العميل مع السائق على هذه الرحلة بعد.",
+   "en": "The customer has not contacted the driver on this trip yet.",
+   "src": "ui"
+  },
+  "ui.60041": {
+   "ar": "فهمت: سأنقل الملف إلى مكان خاص وأمسحه من التنزيلات",
+   "en": "Understood: I will move the file to a private location and delete it from Downloads",
+   "src": "ui"
+  },
+  "ui.60042": {
+   "ar": "بيانات الأجهزة المعتمدة فقط — تُحدَّث كل ٣٠ ثانية.",
+   "en": "Approved devices only — updated every 30 seconds.",
+   "src": "ui"
+  },
+  "ui.60043": {
+   "ar": "حُفظت النسخة على جهازك، لكن تسجيلها على السيرفر فشل",
+   "en": "The copy was saved on your device, but recording it on the server failed",
+   "src": "ui"
+  },
+  "ui.60044": {
+   "ar": ". الترشيح للقراءة فقط — الشاحنة غير محجوزة، راجع واحفظ.",
+   "en": ". Filtering is read-only — the truck is not reserved; review and save.",
+   "src": "ui"
+  },
+  "ui.60045": {
+   "ar": "يجب تفعيل التحقق بخطوتين لمتابعة استخدام التطبيق.",
+   "en": "You must enable two-step verification to continue using the app.",
+   "src": "ui"
+  },
+  "ui.60046": {
+   "ar": "اختر مجلداً آخر تملكه، أو اسمح للمتصفح بالكتابة عند السؤال.",
+   "en": "Choose another folder you own, or allow the browser to write when asked.",
+   "src": "ui"
+  },
+  "ui.60047": {
+   "ar": "الحمولة أقل من الحد الأدنى لنوع الشاحنة، فحُسب السعر على",
+   "en": "The load is below the minimum for the truck type, so the price was calculated on",
+   "src": "ui"
+  },
+  "ui.60048": {
+   "ar": "بحث: الاسم أو المسلسل (PL-0017 أو 17) أو المشغّل أو الملاحظة",
+   "en": "Search: name, serial (PL-0017 or 17), operator, or note",
+   "src": "ui"
+  },
+  "ui.60049": {
+   "ar": "الاسترجاع للطوارئ (إذا خلا جدول المالكين): من الشل فقط على السيرفر:",
+   "en": "Emergency recovery (if the owners table is empty): from the shell only on the server:",
+   "src": "ui"
+  },
+  "ui.60050": {
+   "ar": "قيّم الطرف الآخر — سيظهر تقييمه بعد أن تقيّم أنت أو تنتهي المدة.",
+   "en": "The other party has rated — their rating will show after you rate or the period ends.",
+   "src": "ui"
+  },
+  "ui.60051": {
+   "ar": "كل بند ناقص معه زر ينقلك مباشرة إلى مكان إصلاحه. خطوة واحدة كل مرة.",
+   "en": "Each missing item has a button that takes you straight to where to fix it. One step at a time.",
+   "src": "ui"
+  },
+  "ui.60052": {
+   "ar": "ملاحظة (اختياري) — تصل إلى الشركة والطرف الآخر بعد فتح التقييم",
+   "en": "Note (optional) — reaches the company and the other party once the rating opens",
+   "src": "ui"
+  },
+  "ui.60053": {
+   "ar": "جرّب مرة أخرى.",
+   "en": "Try again.",
+   "src": "ui"
+  },
+  "ui.60054": {
+   "ar": "بدون وردية",
+   "en": "Without a shift",
+   "src": "ui"
+  },
+  "ui.60055": {
+   "ar": "انتهت — يجب التفعيل",
+   "en": "Done — activation required",
+   "src": "ui"
+  },
+  "ui.60056": {
+   "ar": "⚠ كلمة قصيرة، مؤقتة لمرحلة التطوير فقط. يجب تقويتها (16+) قبل النشر.",
+   "en": "⚠ Short temporary password for the development stage only. It must be strengthened (16+) before publishing.",
+   "src": "ui"
+  },
+  "ui.60057": {
+   "ar": "وصلك كود تأكيد من ٦ أرقام على بريد حسابك (صالح ١٠ دقائق). اكتبه هنا:",
+   "en": "A 6-digit confirmation code was sent to your account email (valid for 10 minutes). Enter it here:",
+   "src": "ui"
+  },
+  "ui.60058": {
+   "ar": "شرط للإصدار — كل واحد يُحل من هنا، والحفظ يعيد الفحص في نفس الشاشة.",
+   "en": "Release requirement — each one is resolved here, and saving re-runs the check on the same screen.",
+   "src": "ui"
+  },
+  "ui.60059": {
+   "ar": "لا توجد سيناريوهات محفوظة. احفظ واحداً لمقارنة الواقعي بالمتفائل أو نسب تحصيل مختلفة.",
+   "en": "No saved scenarios. Save one to compare realistic against optimistic, or different collection rates.",
+   "src": "ui"
+  },
+  "ui.60060": {
+   "ar": "النص المتطابق حرفياً لكل الناس هو أكثر ما يجلب الحظر — غيّر أول سطر، وأرسل على دفعات.",
+   "en": "The same verbatim text to everyone is the top cause of blocks — change the first line and send in batches.",
    "src": "ui"
   }
  }

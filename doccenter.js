@@ -67,7 +67,7 @@ function checkLink(l) {
 const HTTP_STATUS = new Map();
 async function checkHttp(url) {
   if (HTTP_STATUS.has(url)) return HTTP_STATUS.get(url);
-  let r = { ok: false, why: 'تعذر الفحص' };
+  let r = { ok: false, why: 'تعذّر الفحص' };
   try {
     const c = new AbortController(); const t = setTimeout(() => c.abort(), 4000);
     const res = await fetch(url, { method: 'GET', redirect: 'manual', signal: c.signal, headers: { 'accept': 'application/json' } });
