@@ -17,6 +17,7 @@
 // استرجاع شهري "على بيئة منفصلة" لازم يبقى يدوي من المالك بالمفتاح الخاص عبر restore-nightly-dzbk2.js،
 // مش أتمتة سيرفر. ده قرار تصميم أمني، مش فجوة كود — ومحتاج يتسجل كقرار تشغيلي دوري عند محمد.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'); const D = require('./db'), BX = require('./backupx'); const { encryptZip } = require('./zipaes'); const BK = require('./bkcrypto');
+const { withRetry, retryGapMs, RETRY_TRIES } = require('./backupretry');   // بند 147: ٣ محاولات بفاصل ٣٠ ثانية
 D.db.exec('CREATE TABLE IF NOT EXISTS backup_auto (id INTEGER PRIMARY KEY CHECK (id=1), enabled INTEGER NOT NULL DEFAULT 0, pw_enc TEXT, set_by TEXT, set_at TEXT, last_day TEXT, last_at TEXT, last_ok INTEGER, last_note TEXT)');
 for (const c of ['verify_ok INTEGER','verify_at TEXT','verify_note TEXT','last_success_at TEXT','last_tick_at TEXT','last_attempt_at TEXT']) { try { D.db.exec('ALTER TABLE backup_auto ADD COLUMN ' + c); } catch {} }
 const DAILY = 14, WEEKLY = 8, AUTO_RE = /^Diziel-backup-auto-(\d{4}-\d\d-\d\d)-\d{4}\.(dzbk|zip)$/;   // بند 344: dzbk افتراضي، zip القديم لسه مقروء
@@ -133,7 +134,8 @@ function diag() { const o = {}; const t = (d) => { try { fs.mkdirSync(d, { recur
   const r = row(); o.key_matches = null; if (r && r.pw_enc && o.key_ok) { try { unseal(r.pw_enc); o.key_matches = true; } catch { o.key_matches = false; } }   // باقية للملفات القديمة بس
   try { const s = fs.statfsSync(D.DATA_DIR); o.free_mb = Math.round(s.bavail * s.bsize / 1048576); } catch { o.free_mb = null; } return o; }
 const row = () => D.db.prepare('SELECT * FROM backup_auto WHERE id=1').get();
-function info() { const r = row() || {}; const kp = require('./bkkeypair').activeKey(); const fl = (() => { try { return fs.readdirSync(BX.DIR).filter(f => AUTO_RE.test(f)).sort().reverse(); } catch { return []; } })(); return { enabled: !!r.enabled, has_keypair: !!kp, keypair_kid: kp ? kp.kid : null, keypair_fingerprint: kp ? kp.fingerprint : null, keypair_created_at: kp ? kp.created_at : null, has_password: !!r.pw_enc, set_by: r.set_by || null, set_at: r.set_at || null, last_day: r.last_day || null, last_at: r.last_at || null, last_ok: r.last_ok == null ? null : !!r.last_ok, last_note: r.last_note || null, files: fl.length, newest: fl[0] || null, at: '00:00 بتوقيت القاهرة', keep_daily: DAILY, keep_weekly: WEEKLY, verify_ok: r.verify_ok == null ? null : !!r.verify_ok, verify_at: r.verify_at || null, verify_note: r.verify_note || null, alert: alertState(), diag: (r.last_ok === 0 || alertState()) ? diag() : null }; }
+function info() { const r = row() || {};   // بند 147: الشاشة بتعرض سبب الفشل بالعربي (last_note) وإعدادات إعادة المحاولة
+  const _retry = { tries: RETRY_TRIES, gap_seconds: Math.round(retryGapMs() / 1000), last_note_ar: r.last_note || null }; const kp = require('./bkkeypair').activeKey(); const fl = (() => { try { return fs.readdirSync(BX.DIR).filter(f => AUTO_RE.test(f)).sort().reverse(); } catch { return []; } })(); return { retry: _retry, enabled: !!r.enabled, has_keypair: !!kp, keypair_kid: kp ? kp.kid : null, keypair_fingerprint: kp ? kp.fingerprint : null, keypair_created_at: kp ? kp.created_at : null, has_password: !!r.pw_enc, set_by: r.set_by || null, set_at: r.set_at || null, last_day: r.last_day || null, last_at: r.last_at || null, last_ok: r.last_ok == null ? null : !!r.last_ok, last_note: r.last_note || null, files: fl.length, newest: fl[0] || null, at: '00:00 بتوقيت القاهرة', keep_daily: DAILY, keep_weekly: WEEKLY, verify_ok: r.verify_ok == null ? null : !!r.verify_ok, verify_at: r.verify_at || null, verify_note: r.verify_note || null, alert: alertState(), diag: (r.last_ok === 0 || alertState()) ? diag() : null }; }
 function setup(user, b, bad) {   // بند 432: بقت بس تشغيل/إيقاف. توليد المفتاح راوت منفصل (generateKeypair) عشان الخاص لازم يتعرض مرة واحدة في رد مستقل.
   if (b.enabled === false) { D.db.prepare('UPDATE backup_auto SET enabled=0 WHERE id=1').run(); D.audit(user, 'backup_auto_off', 'settings', 'nightly', {}); return { ok: true, auto: info() }; }
   const kp = require('./bkkeypair').activeKey(); if (!kp) throw bad('ولّد زوج مفاتيح النسخة الليلية الأول من زرار «توليد مفتاح النسخة» قبل التفعيل.');
@@ -169,12 +171,18 @@ async function run(by) {   // بيشتغل مرة في اليوم (حسب تار
     const raw = BX.scrubbed(), cnt = BX.counts(); const vr = integrityCheckRaw(raw);
     const fileKey = crypto.randomBytes(32); const { kid, wrapped } = require('./bkkeypair').wrapKey(fileKey);
     const name = `Diziel-backup-auto-${c.day}-${String(c.h).padStart(2, '0')}${String(c.m).padStart(2, '0')}.dzbk`;
-    const enc = BK.encryptKey(raw, fileKey, kid, wrapped); fileKey.fill(0);
+    const enc = await withRetry('التشفير والكتابة', async () => {
+      const _e = BK.encryptKey(raw, fileKey, kid, wrapped);
+      fs.mkdirSync(BX.DIR, { recursive: true, mode: 0o700 });
+      fs.writeFileSync(path.join(BX.DIR, name), _e, { mode: 0o600 });
+      return _e;
+    });
+    fileKey.fill(0);
     const sha = crypto.createHash('sha256').update(enc).digest('hex');
-    fs.mkdirSync(BX.DIR, { recursive: true, mode: 0o700 }); fs.writeFileSync(path.join(BX.DIR, name), enc, { mode: 0o600 }); const del = prune();
+    const del = prune();
     saveVerify(name, vr); BX.log(by || 'تلقائي (12 ص)', 'server', true, enc.length, sha, 'نسخة ليلية (مفتاح عام ' + kid + ')' + (del ? ' • اتشال ' + del + ' قديمة' : ''), name, cnt, fp); D.db.prepare('UPDATE backup_auto SET last_day=?, last_at=?, last_ok=1, last_success_at=?, last_note=? WHERE id=1').run(c.day, new Date().toISOString(), new Date().toISOString(), name);
     D.audit(by || 'النظام', 'backup_auto_run', 'settings', name, { bytes: enc.length, sha, pruned: del, keypair_kid: kid, verify_ok: vr.ok }); return { ok: true, name, sha, bytes: enc.length, pruned: del, verify: vr };
-  } catch (e) { const m = why(e); try { BX.log(by || 'تلقائي (12 ص)', 'server', false, 0, '', 'فشل النسخة الليلية: ' + m); D.db.prepare('UPDATE backup_auto SET last_day=?, last_at=?, last_ok=0, last_note=? WHERE id=1').run(c.day, new Date().toISOString(), m); D.audit(by || 'النظام', 'backup_auto_fail', 'settings', 'nightly', { note: m }); } catch (e2) { try { D.audit(by || 'النظام', 'backup_auto_fail', 'settings', 'nightly', { note: m.slice(0, 160) + ' (وتعذر تسجيل الفشل نفسه: ' + String(e2 && e2.message).slice(0, 60) + ')' }); } catch {} } return { ok: false, error: 'فشل النسخة الليلية: ' + m }; }
+  } catch (e) { const m = why(e) + (e && e.attempts ? ' (بعد ' + e.attempts + ' محاولات)' : ''); try { BX.log(by || 'تلقائي (12 ص)', 'server', false, 0, '', 'فشل النسخة الليلية: ' + m); D.db.prepare('UPDATE backup_auto SET last_day=?, last_at=?, last_ok=0, last_note=? WHERE id=1').run(c.day, new Date().toISOString(), m); D.audit(by || 'النظام', 'backup_auto_fail', 'settings', 'nightly', { note: m }); } catch (e2) { try { D.audit(by || 'النظام', 'backup_auto_fail', 'settings', 'nightly', { note: m.slice(0, 160) + ' (وتعذر تسجيل الفشل نفسه: ' + String(e2 && e2.message).slice(0, 60) + ')' }); } catch {} } return { ok: false, error: 'فشل النسخة الليلية: ' + m }; }
   finally { running = false; }
 }
 // 51928975 (عبر Main): ميعاد مرن — آخر نجاح أقدم من 24 ساعة = النسخة مستحقة، وإعادة كل 30 دقيقة لحد النجاح. نبض كل دقيقة + كل محاولة بتتسجل في التدقيق، ومفيش خطأ بيتبلع.
@@ -326,4 +334,4 @@ async function tickApi(req, res, send, readBody, ip) {   // endpoint الكرو�
 }
 // بند 432: ما فيش password() بعد كده — محدش غير المالك بالخاص بتاعه يقدر يفك كلمة سر أو مفتاح النسخة الليلية.
 // landing.js بقى ليه كلمة سره المستقلة (landing-pw.js)، مش من هنا.
-module.exports = { auditPlainBackups, servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, info, setup, generateKeypair, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
+module.exports = { withRetry, retryGapMs, RETRY_TRIES, auditPlainBackups, servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, info, setup, generateKeypair, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
