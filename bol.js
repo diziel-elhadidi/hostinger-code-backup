@@ -386,6 +386,13 @@ function buildSnapshot(trip, extra) {
       amount_s: trip.det_amount_s != null ? trip.det_amount_s : (trip.s_det != null ? +trip.s_det : null),
       amount_c: trip.det_amount_c != null ? trip.det_amount_c : (trip.c_det != null ? +trip.c_det : null),
       client_decision: trip.det_client || null,
+      // 2026-12-18 (بند ٤١١ و١٦٧): مين يتحمل العطلة والسعر وكسر المدة — من عرض سعر النقلة، ولو مش محدد من الإعدادات
+      bearer: (() => { try { const f = trip.offer ? db.prepare('SELECT det_bearer FROM offers WHERE code=?').get(trip.offer) : null; return (f && f.det_bearer) || String((D.getSettings() || {}).det_rate_bearer || '').trim() || null; } catch (e) { return null; } })(),
+      rate_c: (() => { try { const f = trip.offer ? db.prepare('SELECT det_rate FROM offers WHERE code=?').get(trip.offer) : null; const v = f && f.det_rate; return v != null && v !== '' ? +v : null; } catch (e) { return null; } })(),
+      rate_s: (() => { try { const f = trip.offer ? db.prepare('SELECT det_rate_s FROM offers WHERE code=?').get(trip.offer) : null; const v = f && f.det_rate_s; return v != null && v !== '' ? +v : null; } catch (e) { return null; } })(),
+      free_load_h: (() => { try { const f = trip.offer ? db.prepare('SELECT det_free_load FROM offers WHERE code=?').get(trip.offer) : null; const d = f && f.det_free_load; return d != null && d !== '' ? +d * 24 : null; } catch (e) { return null; } })(),
+      free_unload_h: (() => { try { const f = trip.offer ? db.prepare('SELECT det_free_unload FROM offers WHERE code=?').get(trip.offer) : null; const d = f && f.det_free_unload; return d != null && d !== '' ? +d * 24 : null; } catch (e) { return null; } })(),
+      block_hours: (() => { try { const v = (D.getSettings() || {}).det_block_hours; return v != null && v !== '' ? +v : 6; } catch (e) { return 6; } })(),
     },
     money: {
       currency: trip.c_cur || 'جنيه', C: C, detention: det, overnight: ovn, permits: permits,
@@ -397,6 +404,8 @@ function buildSnapshot(trip, extra) {
     },
     // 2026-12-18 (بند ١٧٠): سطر الإحالة على البوليصة — وكيل ديزل اللي سجّل العميل
     ref_line: (() => { try { return require('./refline').refLine(client && client.agent, client && client.ref_code); } catch (e) { return ''; } })(),
+    // 2026-12-18 (بند ٤١٩): الشروط الخاصة على الطلب توصل للبوليصة
+    special_terms: (() => { try { const f = trip.offer ? db.prepare('SELECT special_terms FROM offers WHERE code=?').get(trip.offer) : null; return f && f.special_terms ? String(f.special_terms).trim().slice(0, 300) : null; } catch (e) { return null; } })(),
     delivery: { status: trip.qty_status || null, received: trip.unload_weight || trip.qty || null, short: trip.c_short || null, notes: trip.qty_review_note || null, pod: trip.pod || null },
     signatures: [],
   };
@@ -724,6 +733,10 @@ function printHtmlRaw(bol, copyKey, opts) {
   const terms = _wtTerms ? [['المسؤولية عن البضاعة', _wtTerms]] : (TERMS[C.agr] || []).slice();
   // 2026-12-07 (قواعد محمد): بند العطلة الافتراضي من جدول التسعير بيتطبع مع شروط البوليصة
   try { const PRc = require('./pricing'); const dt = PRc.demurrageDefaultsText(PRc.get()); if (dt && !terms.some(t => /^العطلة/.test(String(t[0] || '')))) terms.push(['العطلة (غرامة التأخير)', dt]); } catch (e) {}
+  // 2026-12-18 (بند ٤١١): مين يتحمل العطلة وكسر المدة على البوليصة — نفس اللي بيتطبع على عرض السعر
+  try { const _dl = require('./detline').detentionLine(s && s.detention); if (_dl) terms.push(['العطلة — مين يتحملها وكسر المدة', _dl]); } catch (e) {}
+  // 2026-12-18 (بند ٤١٩): الشروط الخاصة على الطلب بتتطبع على البوليصة زي عرض السعر
+  try { const _sr = require('./splterms').specialTermsRow(s && s.special_terms); if (_sr) terms.push(_sr); } catch (e) {}
   // 2026-12-07 (طلب محمد): قاعدة التسوية المحلية تتطبع على البوليصة
   if (!terms.some((t) => /^التصفية/.test(String(t[0] || '')))) terms.push(['التصفية (النقل المحلي)', ['١. لا تصفية إلا بثلاثة شروط: تسليم البوليصة، وسلامة البضاعة، وموافقة العميل على الصرف.',
 '٢. الصرف يتم على الحسابات التي يعتمدها مالك السيارة لإدارة الحسابات، لا على أي حساب آخر.',
@@ -1159,6 +1172,8 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const snap = buildSnapshot(trip, {});
     try { global.__dzLossWarn = false; const _sp = trip.supplier_price != null ? +trip.supplier_price : null, _cp = trip.client_price != null ? +trip.client_price : null, _sr = trip.s_rate != null ? +trip.s_rate : null, _cr3 = trip.c_rate != null ? +trip.c_rate : (trip.price != null ? +trip.price : null);
       if ((_sp != null && _cp != null && _sp > _cp) || (_sp == null && _sr != null && _cr3 != null && _sr > _cr3)) snap.warnings = ['⚠ سعر المورد أعلى من سعر العميل — النقلة خاسرة (تحذير، وليس منعًا)']; } catch (e) {}
+    // 2026-12-18 (بند ١٦٧): فرق سعر العطلة بين العميل والمورد ما يعديش صامت
+    try { const _dw = require('./detcheck').detRateWarn(snap.detention && snap.detention.rate_c, snap.detention && snap.detention.rate_s); if (_dw) snap.warnings = (snap.warnings || []).concat([_dw]); } catch (e) {}
     const _tr = termsReview();   // bol-issue-flow: إقرار واحد على نموذج الشروط بدل شرط على كل رحلة
     const _gopts = { lawyer_draft: !_tr.approved, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(snap, opCode) };
     const reasons = gateReasons(snap, _gopts);

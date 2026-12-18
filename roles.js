@@ -79,4 +79,9 @@ function isUnknown(u) {
 // بترجع undefined وتفشل بصمت. الدالة دي المصدر الوحيد للقراءة.
 const fullRole = (u) => String((u && (u.role_full || u.role)) || '');
 
-module.exports = { fullRole, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown };
+// 2026-12-18 (بند ٣١٠): الأدوار الأربعة دي متعطّلة من شاشة المستخدمين.
+// «عرض فقط بدون حذف صف»: الحسابات القائمة ما تتلمسش، والجديد ما يتسندش.
+const DISABLED_ROLES = ['sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr'];
+const isDisabledRole = (r) => DISABLED_ROLES.includes(clean(r));
+
+module.exports = { DISABLED_ROLES, isDisabledRole, fullRole, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown };
