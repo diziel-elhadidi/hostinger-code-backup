@@ -188,7 +188,10 @@ async function routes() {
   // الراوتات دي مش في TEST_FILTER_TABLES (db.js:745: operations/places/trucks/drivers/offers/parties)،
   // فصفوف التيست بتوصل للأدمن عليها **بالتصميم**: custody و ledger جدولين مستقلين، و/api/search بيقرأ ledger.
   // ده مش تسريب — التسريب هو أي دور تاني يشوفها، أو الأدمن يشوفها لما demo_pref متسجّل on_=0.
-  const DEMO_VISIBLE = ['/api/custody', '/api/ledger', '/api/search'];
+  // dec-log و info-map كمان: قايمة القرارات/خريطة المعلومات بتقرأ جداولها الخاصة (sys_decisions, dec_proofs)
+  // اللي مش في TEST_FILTER_TABLES، وبترجّع أكواد أطراف/دفتر كنصوص جوه صفوفها. والراوت نفسه للمالك/الأدمن بس
+  // (server.js:2143 — غيرهم 403)، فالأدمن هو الوحيد اللي بيشوفها، وده قرار ١٤ ديسمبر.
+  const DEMO_VISIBLE = ['/api/custody', '/api/ledger', '/api/search', '/api/dec-log', '/api/info-map'];
   const demoOkAdmin = (p) => DEMO_VISIBLE.some((x) => p === x || p.indexOf(x + '?') === 0);
   for (const p of ROUTES) {
     for (const who of roles) {
@@ -272,7 +275,14 @@ async function routes() {
   unit();
   await cache();
   await routes();
-  try { const st = D.testFilterStats ? D.testFilterStats() : null; ok('الفلتر عدّى على استعلامات فعلًا (مش مقفول)', !!(st && st.filtered > 0), JSON.stringify(st)); } catch (e) { ok('الفلتر عدّى على استعلامات فعلًا (مش مقفول)', false, e.message); }
+  // 2026-12-19: البوابة بقت **إثبات سلوكي** بدل عدّاد الإحصاءات. السبب: db.js فيه ٣ تعيينات لـdb.prepare
+  // (716/825/940) وmarksfilter.js:125 بيلف فوقهم بتعيين رابع — الفعّال آخر واحد، والعدّاد _tfStats بتاع لفّة
+  // مش الفعّالة، فبيفضل صفر حتى وهو بيفلتر صح. العدّاد اتسجل في الملاحظات كتشخيص، مش كبوابة.
+  try {
+    const _codes = D.db.prepare('SELECT code FROM operations WHERE code IN (?,?)').all('ROP-01', 'TST-OP-01').map((r) => r.code);
+    ok('الفلتر بيخفي صف التيست فعلًا (إثبات سلوكي)', _codes.includes('ROP-01') && !_codes.includes('TST-OP-01'), JSON.stringify(_codes));
+  } catch (e) { ok('الفلتر بيخفي صف التيست فعلًا (إثبات سلوكي)', false, e.message); }
+  try { const st = D.testFilterStats ? D.testFilterStats() : null; T.notes.push('filterStats (تشخيص) ' + JSON.stringify(st)); } catch (e) { T.notes.push('filterStats فشل ' + e.message); }
   console.log('\nPASS: ' + T.pass + '   FAIL: ' + T.fail.length);
   if (T.notes.length) { console.log('--- ملاحظات (ليست فشلًا) ---'); [...new Set(T.notes)].slice(0, 12).forEach(n => console.log('  ! ' + n)); }
   if (T.fail.length) {
