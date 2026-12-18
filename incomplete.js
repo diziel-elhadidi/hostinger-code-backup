@@ -23,7 +23,7 @@ const DEFS = [
   { key: 'leads', label: 'فرصة', table: 'leads', hasArch: false,
     name: (r) => r.name, phone: (r) => r.phone, src: (r) => r.source,
     steps: [['شاشة الفرص — المرحلة: ' + '\u0000', () => true]],
-    custom: (r) => { const st = String(r.stage || '').trim() || 'جديدة'; const done = ['تم الفوز', 'مفقودة'].includes(st);
+    custom: (r) => { const st = String(r.stage || '').trim() || 'جديدة'; const done = (require('./meta').CLOSED_STAGES || []).includes(st);
       return { done, lastStep: 'شاشة الفرص — المرحلة: ' + st, missing: done ? [] : ['المرحلة ما اتقدمتش'], reason: done ? '' : 'واقفة على مرحلة «' + st + '» من غير حركة' }; } },
   { key: 'signups', label: 'تسجيل', table: 'signups', hasArch: false,
     name: (r) => r.name, phone: (r) => r.phone, src: (r) => r.src_channel || r.referrer || r.utm,
