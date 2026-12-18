@@ -41,7 +41,7 @@ async function requestCode(user, action, bad) {
 function verifyCode(user, action, code, bad) {
   cleanup();
   const un = String(user.username).toLowerCase(), c = String(code || '').trim();
-  if (!/^\d{6}$/.test(c)) throw bad('اكتب كود التأكيد المكوّن من 6 أرقام اللي وصلك على إيميلك');
+  if (!/^\d{6}$/.test(c)) throw bad('اكتب كود التأكيد المكوّن من 6 أرقام الذي وصلك على إيميلك');
   const row = D.db.prepare("SELECT * FROM bk_confirm_code WHERE username=? AND action=? AND used_at IS NULL ORDER BY id DESC LIMIT 1").get(un, action);
   if (!row) throw bad('مفيش كود تأكيد مطلوب لسه. اطلب كود الأول.');
   if (Date.parse(row.expires_at) < Date.now()) throw bad('الكود انتهت صلاحيته (10 دقايق). اطلب كود جديد.');

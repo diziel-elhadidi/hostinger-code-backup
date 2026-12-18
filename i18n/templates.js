@@ -28,7 +28,7 @@ module.exports = [
     re: /^التعديل ده محتاج موافقة مستخدم تاني قبل التطبيق \(فرق أكبر من 5% أو 50000\)\. الطلب رقم (.+?) مستني موافقة\.$/,
     fn: (m) => 'This change needs approval from another user before it applies (difference over 5% or 50,000). Request number ' + m[1] + ' is waiting for approval.' },
   { id: 'tpl.0006',
-    re: /^الإجمالي مش مطابق للعرض: سعر الوحدة (.+?) × الكمية (.+?) = (.+?)، وسعر الشاحنة في العرض (.+?)\. لو ده الإجمالي اكتب سعر الوحدة بداله\.$/,
+    re: /^الإجمالي غير مطابق للعرض: سعر الوحدة (.+?) × الكمية (.+?) = (.+?)، وسعر الشاحنة في العرض (.+?)\. لو ده الإجمالي اكتب سعر الوحدة بداله\.$/,
     fn: (m) => 'The total does not match the quote: unit price ' + m[1] + ' × quantity ' + m[2] + ' = ' + m[3] + ', while the truck price on the quote is ' + m[4] + '. If that is the total, enter it as the unit price instead.' },
   { id: 'tpl.0007',
     re: /^العرض (\S+) طلب (\d+) شاحنة وتم فتح (\d+) عمليات بالفعل$/,

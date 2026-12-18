@@ -47,11 +47,11 @@ const isOwner = (u) => { if (!u || u.role !== 'admin') return false; const sn = 
 function createOwner(user, b, bad) {   // إنشاء حساب المالك (مثلًا elhadidi) بكلمة سر يحددها المالك بنفسه. لا وكيل يحدد كلمة سر ولا يملك الحساب
   const dec = require('./devplan').decisionOf(b, bad), name = String(b.new_username || '').trim().toLowerCase(), full = String(b.new_name || '').trim().replace(/\s+/g, ' ').slice(0, 60), pw = String(b.new_password || '');
   if (!/^[a-z][a-z0-9._-]{2,29}$/.test(name)) throw bad('اسم المستخدم من ٣ إلى ٣٠ حرفًا إنجليزيًا صغيرًا أو أرقامًا أو . _ - ويبدأ بحرف');
-  if (name === 'admin') throw bad('اسم admin محجوز لحساب مدير النظام العادي: مينفعش يبقى حساب المالك');
+  if (name === 'admin') throw bad('اسم admin محجوز لحساب مدير النظام العادي: لا يمكن أن يكون حساب المالك');
   { const cur = ownerNames(); if (cur.length) throw bad(`السوبر أدمن واحد فقط: «${cur[0]}» معلّم بالفعل، ومفيش إنشاء حساب مالك تاني`); if (/^(svc|service|test|demo|agent|system|bot)([._-]|$)/.test(name)) throw bad('حسابات الخدمة والاختبار لا تُعلَّم كمالك (قرار 50262544)'); }
   if (full.length < 2) throw bad('اكتب الاسم الكامل');
   if (pw !== String(b.new_password2 || '')) throw bad('كلمتا السر مش متطابقتين');
-  const em = String(b.new_email || '').trim().toLowerCase(); if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) throw bad('الإيميل غير صحيح'); if (em && D.db.prepare('SELECT 1 FROM users WHERE LOWER(TRIM(email))=?').get(em)) throw bad('الإيميل ده مسجل على حساب تاني'); if (em && !require('./loginpolicy').ok(em)) throw bad('الإيميل ده مش في قائمة السماح لأول دخول. المسموح إيميل المالك في login-policy.json بس.');
+  const em = String(b.new_email || '').trim().toLowerCase(); if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) throw bad('الإيميل غير صحيح'); if (em && D.db.prepare('SELECT 1 FROM users WHERE LOWER(TRIM(email))=?').get(em)) throw bad('هذا الإيميل مسجل على حساب آخر'); if (em && !require('./loginpolicy').ok(em)) throw bad('هذا الإيميل ليس في قائمة السماح لأول دخول. المسموح إيميل المالك في login-policy.json فقط.');
   const why = require('./password').weakReason(pw, { staff: true, username: name, name: full }); if (why) throw bad('كلمة السر: ' + why);
   if (D.db.prepare('SELECT 1 FROM users WHERE LOWER(username)=?').get(name)) throw bad('اسم المستخدم هذا موجود بالفعل: علّمه كمالك من القائمة أعلاه');
   const { salt, hash } = D.hashPw(pw);
@@ -60,7 +60,7 @@ function createOwner(user, b, bad) {   // إنشاء حساب المالك (مث
 }
 function ownerInfo(u) { return { owners: ownerNames(), env: SUPER(), env_unmatched: SUPER().filter(n => !adminNames().includes(n)), admins: adminNames(), me: u ? String(u.username) : '' }; }
 function setOwner(user, b, bad, nf, on) {   // تعليم/إلغاء حساب المالك: بقرار مرجعي، من أدمن مسموح له حاليًا، وفي سجل التدقيق
-  const dec = require('./devplan').decisionOf(b, bad), name = String(b.username || '').trim().toLowerCase(); const row = D.db.prepare("SELECT username FROM users WHERE LOWER(username)=? AND role='admin'").get(name); if (!row) throw nf('الحساب مش موجود كأدمن');
+  const dec = require('./devplan').decisionOf(b, bad), name = String(b.username || '').trim().toLowerCase(); const row = D.db.prepare("SELECT username FROM users WHERE LOWER(username)=? AND role='admin'").get(name); if (!row) throw nf('الحساب غير موجود كأدمن');
   if (on) {   // السوبر أدمن واحد فقط وهو المالك (قرار 50239267/50262544): ممنوع تعليم حساب تاني قبل إلغاء الحالي، وممنوع حسابات الخدمة والاختبار
     const cur = ownerNames(); if (cur.length && !cur.includes(name)) throw bad(`السوبر أدمن واحد فقط وهو المالك: الحالي «${cur[0]}». الغِ تعليمه الأول لو عايز تستبدله`);
     if (/^(svc|service|test|demo|agent|system|bot)([._-]|$)/.test(name)) throw bad('حسابات الخدمة والاختبار لا تُعلَّم كمالك (قرار 50262544)');
@@ -76,7 +76,7 @@ async function run(user, dest, pw, opts = {}) {   // بيرجع { ok, name, buf?
   if (String(pw || '').length < MIN_PW) return { ok: false, error: `كلمة سر النسخة لازم ${MIN_PW} حرف على الأقل. احتفظ بيها في مكان آمن: لو ضاعت النسخة مش هتتفتح أبدًا.` };
   const fp = (() => { try { return fingerprint(); } catch { return null; } })(), dup = fp && (dest === 'server' || dest === 'download') ? findDup(fp, dest) : null;
   if (dup) { D.audit(user, 'backup_duplicate_skipped', 'settings', dup.name, { dest }); return { ok: true, duplicate: true, name: dup.name, at: dup.at, msg: `نسخة مطابقة موجودة بالفعل: ${dup.name} (${cairoT(dup.at)} بتوقيت القاهرة)` }; }
-  if (Date.now() - last < 60000) return { ok: false, error: 'استنى دقيقة بين كل نسخة والتانية' };
+  if (Date.now() - last < 60000) return { ok: false, error: 'انتظر دقيقة بين كل نسخة والأخرى' };
   last = Date.now();
   try {
     // بند 344 (2026-12-17): الافتراضي dzbk — scrypt (N=2^15,r=8,p=1) + AES-256-GCM. الـzip بقى تصدير صريح مع تحذير.
@@ -144,11 +144,11 @@ function fileBuf(user, name) {   // تنزيل نسخة محفوظة (مشفرة
 // ===== مشاريع النسخ (النظام الداخلي شغال، وصفحة الهبوط والتطبيقات محجوزين) + حذف نسخة + معاينة استرجاع (قراءة فقط) (طلب المالك 50727742/50730584) =====
 const PROJECTS = [{ id: 'system', label: 'النظام الداخلي (dashboard.diziel.app)', on: true }, { id: 'landing', label: 'صفحة الهبوط (diziel.app)', on: false, why: 'النظام لا يقرأ ملفاتها. ويتم النسخ برفع قائمة هاشات وZIP من وكيل الاستضافة: انظر بطاقة «نسخ صفحة الهبوط» أعلاه.' }, { id: 'apps', label: 'التطبيقات', on: false, why: 'محجوزة لتطبيقات الموبايل (المرحلة 3).' }];
 function delFile(user, name) {
-  if (!NAME_RE.test(String(name || ''))) return { ok: false, error: 'اسم النسخة غير صالح' }; const f = path.join(DIR, name); if (!fs.existsSync(f)) return { ok: false, error: 'النسخة مش موجودة' };
+  if (!NAME_RE.test(String(name || ''))) return { ok: false, error: 'اسم النسخة غير صالح' }; const f = path.join(DIR, name); if (!fs.existsSync(f)) return { ok: false, error: 'النسخة غير موجودة' };
   const st = fs.statSync(f), sha = crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); require('./actionlog').purgeFileSafe(f, 'حذف نسخة محفوظة بيد المستخدم', { by: user || 'system', role: 'system' }); log(user, 'حذف نسخة محفوظة', true, st.size, sha, null, name); D.audit(user, 'backup_delete', 'settings', name, { bytes: st.size, sha }); return { ok: true };
 }
 function previewRestore(user, name, pw) {   // قراءة فقط: يفك النسخة بكلمة سرها في ملف مؤقت ويقارن عدد صفوف كل جدول بالحالي. لا أي كتابة على قاعدة اللايف
-  if (!NAME_RE.test(String(name || ''))) return { ok: false, error: 'اسم النسخة غير صالح' }; const f = path.join(DIR, name); if (!fs.existsSync(f)) return { ok: false, error: 'النسخة مش موجودة' };
+  if (!NAME_RE.test(String(name || ''))) return { ok: false, error: 'اسم النسخة غير صالح' }; const f = path.join(DIR, name); if (!fs.existsSync(f)) return { ok: false, error: 'النسخة غير موجودة' };
   let raw; try { const buf = fs.readFileSync(f); raw = buf.readUInt32LE(0) === 0x04034b50 ? require('./zipaes').decryptZip(buf, String(pw || '')) : zlib.gunzipSync(decrypt(buf, String(pw || ''))); } catch (e) { return { ok: false, error: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
   const tmp = path.join(require('node:os').tmpdir(), 'dzprev-' + crypto.randomBytes(6).toString('hex') + '.db'); fs.writeFileSync(tmp, raw, { mode: 0o600 });
   try { const { DatabaseSync } = require('node:sqlite'); const b = new DatabaseSync(tmp, { readOnly: true }); const names = b.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(r => r.name), rows = [];
@@ -159,8 +159,8 @@ function previewRestore(user, name, pw) {   // قراءة فقط: يفك الن�
 // ===== استرجاع جداول مختارة (قرار المالك 51018420 عبر Main: التصميم (أ)، جداول مختارة، ونسخة أمان تلقائية قبل أي كتابة) =====
 const PROTECTED = /^(users|settings|sessions|trusted_devices|login_otp|push_keys|push_subs|blocked_devices|registered_devices|owner_accounts|backup_log|backup_auto|sec_confirm|sqlite_.*|.*audit.*)$/i;
 function restoreTables(user, name, pw, tables) {
-  if (!NAME_RE.test(String(name || ''))) return { ok: false, error: 'اسم النسخة غير صالح' }; const f = path.join(DIR, name); if (!fs.existsSync(f)) return { ok: false, error: 'النسخة مش موجودة' };
-  const want = [...new Set((Array.isArray(tables) ? tables : []).map(String))]; if (!want.length) return { ok: false, error: 'اختار جدول واحد على الأقل' }; if (want.length > 80) return { ok: false, error: 'عدد الجداول كبير' };
+  if (!NAME_RE.test(String(name || ''))) return { ok: false, error: 'اسم النسخة غير صالح' }; const f = path.join(DIR, name); if (!fs.existsSync(f)) return { ok: false, error: 'النسخة غير موجودة' };
+  const want = [...new Set((Array.isArray(tables) ? tables : []).map(String))]; if (!want.length) return { ok: false, error: 'اختر جدولاً واحداً على الأقل' }; if (want.length > 80) return { ok: false, error: 'عدد الجداول كبير' };
   for (const t of want) { if (!/^[A-Za-z0-9_]+$/.test(t)) return { ok: false, error: 'اسم جدول غير صالح' }; if (PROTECTED.test(t)) return { ok: false, error: `الجدول ${t} محمي ومينفعش يتسترجع (المستخدمين والإعدادات والجلسات وسجلات التدقيق والنسخ)` }; }
   let raw; try { const buf = fs.readFileSync(f); raw = buf.readUInt32LE(0) === 0x04034b50 ? require('./zipaes').decryptZip(buf, String(pw || '')) : zlib.gunzipSync(decrypt(buf, String(pw || ''))); } catch (e) { return { ok: false, error: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
   const tmp = path.join(require('node:os').tmpdir(), 'dzrest-' + crypto.randomBytes(6).toString('hex') + '.db'); fs.writeFileSync(tmp, raw, { mode: 0o600 });

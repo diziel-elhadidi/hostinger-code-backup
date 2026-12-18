@@ -73,7 +73,7 @@ function check({ entity, code, amount, cur, requester, party, operation, user, b
   const why = v.reason === 'owner_required' ? 'كل حركة إنفاق محتاجة اعتماد المالك (قرار محمد ١٨ ديسمبر)'
     : v.reason === 'unknown_requester' ? 'منشئ الحركة مش معروف'
       : 'المبلغ فوق سقف التأكيد ' + Number(v.threshold || 0).toLocaleString('en-US');
-  throw bad('الحركة دي محتاجة تأكيد المالك قبل الاعتماد (' + why + '). اتسجل طلب تأكيد واتبلغ المالك.');
+  throw bad('هذه الحركة تحتاج تأكيد المالك قبل الاعتماد (' + why + '). اتسجل طلب تأكيد واتبلغ المالك.');
 }
 
 module.exports = { on, check, gate, guardEntitlement };

@@ -64,7 +64,7 @@ async function route(ctx) {
   if (!canApprove(u)) {
     const _r = require('./roles').view(u); const _base = String(_r.role || '');
     if (_base === 'partner_owner') throw forbid('الاعتماد مش من صلاحيتك — المالك لسه ما منحكش «اعتماد سعر العميل».');
-    throw forbid('موافقة سعر العميل لمدير الحسابات، ولو مفيش مدير حسابات نشط فالمالك.');
+    throw forbid('موافقة سعر العميل لمدير الحسابات، وإن لم يوجد مدير حسابات نشط فالمالك.');
   }
   const f0 = D.db.prepare('SELECT code FROM offers WHERE code=?').get(String(p[1] || ''));
   if (!f0) throw nf('الطلب غير موجود');

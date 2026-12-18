@@ -1,5 +1,5 @@
 'use strict';
-// بند ٤٧ — الأربع قرارات: أ مهام للموظفين بس · ب health · ج ملفات داخلية · د دفعة من غير رابط
+// بند ٤٧ — الأربع قرارات: أ مهام للموظفين فقط · ب health · ج ملفات داخلية · د دفعة من غير رابط
 require('./_portal1217')(async ({ ok }) => {
   const D = require('../db'), crypto = require('node:crypto'), port = require('../server').server.address().port, gate = require('./_harness').withGate;
   const J = { 'content-type': 'application/json', 'x-requested-with': 'app' };

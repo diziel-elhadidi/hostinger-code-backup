@@ -7826,7 +7826,7 @@ function twofaWarn() {   // D29: تحذير مسبق قبل أي حركة مال
     if (document.getElementById('dz-2fa-warn')) return;
     const warnTxt = moneyGrace
       ? ('تنبيه: التحقق بخطوتين إجباري على حسابك من أول ' + ti.grace_until + ' — بعد كده أول دخول هيفرض التسجيل قبل أي شاشة مالية. فعّله من دلوقتي.')
-      : 'تحذير: التحقق بخطوتين مش مفعّل على حسابك، وأي حركة مالية (تسوية، صرف، فاتورة، اعتماد) هتتقفل. فعّله الأول.';
+      : 'تحذير: التحقق بخطوتين غير مفعّل على حسابك، وأي حركة مالية (تسوية، صرف، فاتورة، اعتماد) هتتقفل. فعّله الأول.';
     const bar = h('div', { id: 'dz-2fa-warn', style: 'position:fixed;left:0;right:0;bottom:0;z-index:99997;background:#7a5a00;color:#fff;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:700;font-size:14px' },
       h('span', {}, warnTxt),
       h('button', { class: 'btn', style: 'background:#fff;color:#7a5a00;padding:6px 12px', onclick: () => { const b = document.getElementById('dz-2fa-warn'); if (b) b.remove(); forced2fa(); } }, 'فعّل التحقق بخطوتين'),
@@ -9004,7 +9004,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const tripDays = h('input', { type: 'number', min: 1, step: 1, inputmode: 'numeric', placeholder: 'مثال: 2' });   // 2026-12-06 (تليجرام 67385248): مدة الرحلة
   const detLoad = sel(['نعم', 'لا'], '— اختر —'), detUnload = sel(['نعم', 'لا'], '— اختر —');
   let priceState = '', priceHint = null, hintTried = false;
-  const counterIn = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'اكتب السعر اللي تقترحه', style: 'margin-top:8px' });
+  const counterIn = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'اكتب السعر الذي تقترحه', style: 'margin-top:8px' });
   const priceMsg = h('div', { class: 'muted', style: 'font-size:13px;line-height:1.6' }, 'جارٍ تجهيز السعر الاسترشادي…');
   const priceBtns = [['accepted', 'أوافق على السعر *'], ['counter', 'أقترح سعراً'], ['needs_quotes', 'أطلب تسعيراً من الوكلاء']].map(([k, l]) => { const b = h('button', { type: 'button', class: 'btn ghost sm', 'aria-pressed': 'false', onclick: () => { priceState = k; paintPrice(); try { err.textContent = ''; } catch (e) {} } }, l); b.dataset.k = k; return b; });
   const paintPrice = () => {
@@ -10156,7 +10156,7 @@ function truckTrailerUnlink(code) {
 async function truckFile(code) {
   const hm = PORTAL.home || {}; const T = hm.trucks || [];
   const t = T.find(x => x.code === code);
-  if (!t) return toast('العربية مش موجودة', true);
+  if (!t) return toast('الشاحنة غير موجودة', true);
   let lk = null; try { lk = await api('portal/links'); } catch (e) { lk = null; }
   const act = (lk && lk.active ? lk.active : []).filter(a => a.truck && a.truck.code === code);
   const drv = act.length ? act[0] : null;

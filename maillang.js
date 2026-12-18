@@ -66,7 +66,7 @@ function templateKey(base, lang) {
 }
 
 /**
- * اختيار القالب النهائي مع رجوع للافتراضي لو النسخة مش موجودة.
+ * اختيار القالب النهائي مع رجوع للافتراضي لو النسخة غير موجودة.
  * @param {{customer?:object, base:string, templates:object, supported?:string[], fallback?:string}} input
  */
 function pickTemplate(input) {

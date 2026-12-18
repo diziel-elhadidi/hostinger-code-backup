@@ -111,12 +111,12 @@
    "src": "error"
   },
   "err.0020": {
-   "ar": "محاولات كتير. استنى دقيقة وجرب تاني.",
+   "ar": "محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.",
    "en": "Too many attempts. Wait a minute and try again.",
    "src": "error"
   },
   "err.0021": {
-   "ar": "محاولات كتير. استنى دقيقة وجرّب تاني.",
+   "ar": "محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.",
    "en": "Too many attempts. Wait a minute and try again.",
    "src": "error"
   },
@@ -192,7 +192,7 @@
   },
   "err.0036": {
    "ar": "العنوان غير موجود على حسابك",
-   "en": "That address is not on your account",
+   "en": "The address is not on your account",
    "src": "error"
   },
   "err.0037": {
@@ -556,12 +556,12 @@
    "src": "error"
   },
   "err.0109": {
-   "ar": "النقل الدولي لازم تكتب الدولة.",
+   "ar": "النقل الدولي يتطلب كتابة الدولة.",
    "en": "International transport requires the country.",
    "src": "error"
   },
   "err.0110": {
-   "ar": "النقل الدولي لازم تكتب المنفذ الجمركي.",
+   "ar": "النقل الدولي يتطلب كتابة المنفذ الجمركي.",
    "en": "International transport requires the customs port.",
    "src": "error"
   },
@@ -596,7 +596,7 @@
    "src": "error"
   },
   "err.0117": {
-   "ar": "ميعاد التحميل في الماضي — اختار تاريخ النهاردة أو بعده.",
+   "ar": "ميعاد التحميل في الماضي — اختر تاريخ اليوم أو ما بعده.",
    "en": "The loading time is in the past — choose today or later.",
    "src": "error"
   },
@@ -731,7 +731,7 @@
    "src": "error"
   },
   "err.0144": {
-   "ar": "مجموع المرفقات أكبر من ٦ ميجا — صغّر الصور وابعت تاني.",
+   "ar": "مجموع المرفقات أكبر من ٦ ميجا — صغّر الصور وأعد الإرسال.",
    "en": "Attachments total more than 6 MB — shrink the images and send again.",
    "src": "error"
   },
@@ -862,7 +862,7 @@
   },
   "err.0170": {
    "ar": "الدفع بالشيك غير متاح للعميل الفرد",
-   "en": "Payment by cheque is not available to individual clients",
+   "en": "Cheque payment is not available to the individual client",
    "src": "error"
   },
   "err.0171": {
@@ -961,7 +961,7 @@
    "src": "error"
   },
   "err.0190": {
-   "ar": "الشاحنة مربوطة بسائق تاني بالفعل.",
+   "ar": "الشاحنة مربوطة بسائق آخر بالفعل.",
    "en": "The truck is already linked to another driver.",
    "src": "error"
   },
@@ -1266,7 +1266,7 @@
    "src": "error"
   },
   "err.0251": {
-   "ar": "الكود غلط أو منتهي. ابعت كود جديد وجرّب تاني.",
+   "ar": "الكود غير صحيح أو منتهي. أرسل كوداً جديداً وحاول مرة أخرى.",
    "en": "The code is wrong or expired. Send a new code and try again.",
    "src": "error"
   },
@@ -1296,7 +1296,7 @@
    "src": "error"
   },
   "err.0257": {
-   "ar": "النسخة التجريبية محتاجة رابط دخول. افتح لينك الدخول (?k=…) مرة واحدة على المتصفح ده، وبعدها كل حاجة هتفتح.",
+   "ar": "النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعدها سيفتح كل شيء.",
    "en": "The demo copy needs a login link. Open the login link (?k=…) once in this browser and everything will open.",
    "src": "error"
   },
@@ -1537,7 +1537,7 @@
   },
   "err.0305": {
    "ar": "البند غير موجود",
-   "en": "Rate line not found",
+   "en": "Item not found",
    "src": "error"
   },
   "err.0306": {
@@ -1716,12 +1716,12 @@
    "src": "error"
   },
   "err.0341": {
-   "ar": "لازم تسجيل الدخول تاني",
+   "ar": "يلزم تسجيل الدخول مرة أخرى",
    "en": "Please sign in again",
    "src": "error"
   },
   "err.0342": {
-   "ar": "الجلسة انتهت. سجّل الدخول تاني.",
+   "ar": "الجلسة انتهت. سجّل الدخول مرة أخرى.",
    "en": "The session expired. Please sign in again.",
    "src": "error"
   },
@@ -1771,7 +1771,7 @@
    "src": "error"
   },
   "err.0352": {
-   "ar": "النص ده لسه ما اتنشرش.",
+   "ar": "هذا النص لم يُنشر بعد.",
    "en": "This text has not been published yet.",
    "src": "error"
   },
@@ -1796,7 +1796,7 @@
    "src": "error"
   },
   "err.0357": {
-   "ar": "حسابك محتاج إيميل مسجّل عشان تدخل. اطلب من الشركة تضيف إيميلك على الحساب، وبعدها هيوصلك كود دخول على الإيميل.",
+   "ar": "حسابك يحتاج إيميلاً مسجلاً للدخول. اطلب من الشركة إضافة إيميلك على الحساب، وبعدها سيصلك كود دخول على الإيميل.",
    "en": "Your account needs a registered email to sign in. Ask the company to add your email to the account; a sign-in code will then be sent to it.",
    "src": "error"
   },
@@ -1806,7 +1806,7 @@
    "src": "error"
   },
   "err.0359": {
-   "ar": "حسابك محتاج إيميل جوجل (Gmail) عشان تدخل. اكتبه هنا وهنبعت عليه كود تأكيد.",
+   "ar": "حسابك يحتاج إيميل جوجل (Gmail) للدخول. اكتبه هنا وسنرسل عليه كود تأكيد.",
    "en": "Your account needs a Google (Gmail) email to sign in. Enter it here and we will send a verification code to it.",
    "src": "error"
   },
@@ -1851,7 +1851,7 @@
    "src": "error"
   },
   "err.0368": {
-   "ar": "حسابك لسه بانتظار مراجعة الشركة. هيتفعّل أول ما يتراجع.",
+   "ar": "حسابك لا يزال بانتظار مراجعة الشركة. سيُفعَّل بمجرد المراجعة.",
    "en": "Your account is still awaiting the company's review. It will be activated once reviewed.",
    "src": "error"
   },
@@ -1866,12 +1866,12 @@
    "src": "error"
   },
   "err.0371": {
-   "ar": "مفيش نص مطلوب منك دلوقتي.",
+   "ar": "لا يوجد نص مطلوب منك الآن.",
    "en": "No text is required from you right now.",
    "src": "error"
   },
   "err.0372": {
-   "ar": "فيه اقتراح مستني قرار السواق بالفعل. استنى ردّه أو كلّم التشغيل.",
+   "ar": "يوجد اقتراح بانتظار قرار السائق بالفعل. انتظر ردّه أو كلّم العمليات.",
    "en": "A suggestion is already waiting for the driver's decision. Wait for their reply or contact operations.",
    "src": "error"
   },
@@ -1886,7 +1886,7 @@
    "src": "error"
   },
   "err.0375": {
-   "ar": "الدور ده مش على حسابك. اختار دور من القايمة اللي راجعة في roles.",
+   "ar": "هذا الدور ليس على حسابك. اختر دوراً من القائمة الراجعة في roles.",
    "en": "This role is not on your account. Pick a role from the list returned in roles.",
    "src": "error"
   },
@@ -1982,7 +1982,7 @@
   },
   "err.0394": {
    "ar": "المسار غير موجود",
-   "en": "The route was not found",
+   "en": "Route not found",
    "src": "error"
   },
   "err.0395": {
@@ -2011,7 +2011,7 @@
    "src": "error"
   },
   "err.0400": {
-   "ar": "الطلب لسه معلق — استنى الموافقة",
+   "ar": "الطلب لا يزال معلقاً — انتظر الموافقة",
    "en": "The request is still pending — wait for approval",
    "src": "error"
   },
@@ -2026,17 +2026,17 @@
    "src": "error"
   },
   "err.0403": {
-   "ar": "النقلة دي مش للسواق ده",
+   "ar": "هذه النقلة ليست لهذا السائق",
    "en": "This trip is not for this driver",
    "src": "error"
   },
   "err.0404": {
-   "ar": "النقلة خلصت — مفيش علامات عطلة بعد الإقفال",
+   "ar": "النقلة انتهت — لا توجد علامات عطلة بعد الإقفال",
    "en": "The trip is closed — no downtime marks after closing",
    "src": "error"
   },
   "err.0405": {
-   "ar": "النقلة دي مش على حسابك",
+   "ar": "هذه النقلة ليست على حسابك",
    "en": "This trip is not on your account",
    "src": "error"
   },
@@ -2046,7 +2046,7 @@
    "src": "error"
   },
   "err.0407": {
-   "ar": "الموافقة من مالك العربية أو الوكيل اللي اتعيّن له",
+   "ar": "الموافقة من مالك الشاحنة أو الوكيل المعيّن له",
    "en": "Approval comes from the truck owner or the agent assigned to it",
    "src": "error"
   },
@@ -2086,7 +2086,7 @@
    "src": "error"
   },
   "err.0415": {
-   "ar": "الطلب لسه مش معتمد — لازم موافقة الإدارة قبل تحويله لأمر شغل.",
+   "ar": "الطلب غير معتمد بعد — يلزم موافقة الإدارة قبل تحويله إلى أمر شغل.",
    "en": "The request is not approved yet — management approval is needed before it becomes a work order.",
    "src": "error"
   },
@@ -2111,7 +2111,7 @@
    "src": "error"
   },
   "err.0420": {
-   "ar": "مش لاقيين \"لا يوجد\" في قائمة الأماكن. اختار أقرب مدينة من القائمة، أو اكتب المسافة بالكيلومتر.",
+   "ar": "لم نجد \"لا يوجد\" في قائمة الأماكن. اختر أقرب مدينة من القائمة، أو اكتب المسافة بالكيلومتر.",
    "en": "We could not find \"Not listed\" in the places list. Pick the nearest city from the list, or enter the distance in kilometres.",
    "src": "error"
   },
@@ -2121,12 +2121,12 @@
    "src": "error"
   },
   "err.0422": {
-   "ar": "الرحلة دي مش على مسار أحداث المراحل — التجاوز للمسار الجديد بس",
+   "ar": "هذه الرحلة ليست على مسار أحداث المراحل — التجاوز للمسار الجديد فقط",
    "en": "This trip is not on the stage-events path — the override is for the new path only",
    "src": "error"
   },
   "err.0423": {
-   "ar": "الصفحة دي للإدارة فقط",
+   "ar": "هذه الصفحة للإدارة فقط",
    "en": "This page is for management only",
    "src": "error"
   },
@@ -2136,7 +2136,7 @@
    "src": "error"
   },
   "err.0425": {
-   "ar": "مفيش عربيات ملكك ولا تفويض مدفوعات على عربية",
+   "ar": "لا توجد شاحنات مملوكة لك ولا تفويض مدفوعات على أي شاحنة",
    "en": "You have no trucks of your own and no payment authorisation on any truck",
    "src": "error"
   },
@@ -2146,7 +2146,7 @@
    "src": "error"
   },
   "err.0427": {
-   "ar": "العرض لسه مستني موافقة الإدارة. بعد الموافقة يتحول لأمر شغل.",
+   "ar": "العرض لا يزال بانتظار موافقة الإدارة. بعد الموافقة يتحول إلى أمر شغل.",
    "en": "The quotation is still waiting for management approval. After approval it can become a work order.",
    "src": "error"
   },
@@ -2156,7 +2156,7 @@
    "src": "error"
   },
   "err.0429": {
-   "ar": "مش هتبدأ النقلة: رخصة السواق منتهية أو مش مسجّلة · الرقم القومي مش مسجّل (14 رقم) · مفيش صورة وش معتمدة — السواق يرفع صورته من مستنداته والأدمن يعتمدها",
+   "ar": "لن تبدأ النقلة: رخصة السائق منتهية أو غير مسجلة · الرقم القومي غير مسجل (14 رقماً) · لا توجد صورة وجه معتمدة — على السائق رفع صورته من مستنداته وعلى الأدمن اعتمادها",
    "en": "The trip cannot start: the driver's licence is expired or not registered · national ID not registered (14 digits) · no approved face photo — the driver uploads their photo from their documents and the admin approves it",
    "src": "error"
   },
@@ -2166,7 +2166,7 @@
    "src": "error"
   },
   "err.0431": {
-   "ar": "الإيميل المسجل على حسابك مش بيستلم رسايل، فمفيش كود هيوصلك. كلّم الشركة عشان نحدّث الإيميل أو نفعّل طريقة دخول تانية.",
+   "ar": "الإيميل المسجل على حسابك لا يستقبل رسائل، فلا يوجد كود سيصلك. كلّم الشركة لنحدّث الإيميل أو نفعّل طريقة دخول أخرى.",
    "en": "The email registered on your account does not receive mail, so no code will reach you. Contact the company to update the email or enable another sign-in method.",
    "src": "error"
   },
@@ -2181,8 +2181,8 @@
    "src": "error"
   },
   "err.0434": {
-   "ar": "الطلب مش موجود",
-   "en": "The request was not found",
+   "ar": "الطلب غير موجود",
+   "en": "Request not found",
    "src": "error"
   },
   "err.0435": {
@@ -2196,7 +2196,7 @@
    "src": "error"
   },
   "err.0437": {
-   "ar": "أيام الآجل مش محددة على حسابك — كلّم الشركة تحدّدها الأول.",
+   "ar": "أيام الآجل غير محددة على حسابك — كلّم الشركة لتحديدها أولاً.",
    "en": "Credit days are not set on your account — contact the company to set them first.",
    "src": "error"
   },
@@ -2216,7 +2216,7 @@
    "src": "error"
   },
   "err.0441": {
-   "ar": "طلب الأقساط اتحسم قبل كده:",
+   "ar": "طلب الأقساط حُسم من قبل:",
    "en": "The instalment request has already been decided:",
    "src": "error"
   },
@@ -11322,7 +11322,7 @@
   },
   "ui.1821": {
    "ar": "تريلا جوانب (صندوق)",
-   "en": "Side-wall trailer (box)",
+   "en": "Box trailer",
    "src": "ui"
   },
   "ui.1822": {
@@ -11337,7 +11337,7 @@
   },
   "ui.1824": {
    "ar": "تريلا سيارات (ناقلة)",
-   "en": "Car carrier trailer",
+   "en": "Car carrier",
    "src": "ui"
   },
   "ui.1825": {
@@ -11362,7 +11362,7 @@
   },
   "ui.1829": {
    "ar": "تريلا لوبد (معدات ثقيلة)",
-   "en": "Lowbed trailer (heavy equipment)",
+   "en": "Lowbed (heavy equipment)",
    "src": "ui"
   },
   "ui.1830": {
@@ -18877,7 +18877,7 @@
   },
   "ui.3332": {
    "ar": "ونش / رافعة",
-   "en": "Winch / crane",
+   "en": "Crane",
    "src": "ui"
   },
   "ui.3333": {
@@ -32467,7 +32467,7 @@
    "code": "POTATOES"
   },
   "enum.PERMIT_OPTIONS.NONE": {
-   "ar": "مفيش تصاريح",
+   "ar": "لا توجد تصاريح",
    "en": "No permits required",
    "src": "enum",
    "category": "permit_options",
@@ -32789,8 +32789,8 @@
    "code": "OVER_30"
   },
   "err.0442": {
-   "ar": "الشاشة دي مش من صلاحيتك",
-   "en": "This screen is not available to your account",
+   "ar": "هذه الشاشة ليست من صلاحيتك",
+   "en": "This screen is not within your permissions",
    "src": "error"
   },
   "err.0443": {
@@ -32849,12 +32849,12 @@
    "src": "error"
   },
   "err.0454": {
-   "ar": "الإجراء ده حساس: اكتب كلمة مرور حسابك للتأكيد.",
+   "ar": "هذا الإجراء حساس: اكتب كلمة مرور حسابك للتأكيد.",
    "en": "This is a sensitive action: enter your account password to confirm.",
    "src": "error"
   },
   "err.0455": {
-   "ar": "مش هتبدأ النقلة: مفيش صورة وش معتمدة — السواق يرفع صورته من مستنداته والأدمن يعتمدها",
+   "ar": "لن تبدأ النقلة: لا توجد صورة وجه معتمدة — على السائق رفع صورته من مستنداته وعلى الأدمن اعتمادها",
    "en": "The trip will not start: there is no approved face photo — the driver uploads it from their documents and the admin approves it",
    "src": "error"
   },
@@ -32864,7 +32864,7 @@
    "src": "error"
   },
   "err.0457": {
-   "ar": "موافقة سعر العميل لمدير الحسابات، ولو مفيش مدير حسابات نشط فالمالك.",
+   "ar": "موافقة سعر العميل لمدير الحسابات، وإن لم يوجد مدير حسابات نشط فالمالك.",
    "en": "Client price approval is for the account manager, or the owner if there is no active account manager.",
    "src": "error"
   },
@@ -32874,7 +32874,7 @@
    "src": "error"
   },
   "err.0459": {
-   "ar": "المساحة دي للمالك بس. مفيش تصريح لحسابك.",
+   "ar": "هذه المساحة للمالك فقط. لا يوجد تصريح لحسابك.",
    "en": "This space is for the owner only. Your account has no permission.",
    "src": "error"
   },
@@ -32884,7 +32884,7 @@
    "src": "error"
   },
   "err.0461": {
-   "ar": "تعذر إرسال كود التحقق. حاول بعد شوية أو تواصل معنا على الواتساب.",
+   "ar": "تعذر إرسال كود التحقق. حاول بعد قليل أو تواصل معنا على واتساب.",
    "en": "Could not send the verification code. Try again shortly or contact us on WhatsApp.",
    "src": "error"
   },
@@ -32899,7 +32899,7 @@
    "src": "error"
   },
   "err.0464": {
-   "ar": "مفيش مستحق محسوب",
+   "ar": "لا يوجد مستحق محسوب",
    "en": "No due amount calculated",
    "src": "error"
   },
@@ -32924,7 +32924,7 @@
    "src": "error"
   },
   "err.0469": {
-   "ar": "الرحلة دي مش عليك",
+   "ar": "هذه الرحلة ليست عليك",
    "en": "This trip is not assigned to you",
    "src": "error"
   },
@@ -32944,7 +32944,7 @@
    "src": "error"
   },
   "err.0473": {
-   "ar": "شاشة «العمليات والرحلات» مش ممنوحة للشريك.",
+   "ar": "شاشة «العمليات والرحلات» غير ممنوحة للشريك.",
    "en": "The «Operations and trips» screen is not granted to the partner.",
    "src": "error"
   },
@@ -32979,7 +32979,7 @@
    "src": "error"
   },
   "err.0480": {
-   "ar": "الشاشة دي لحساب عميل",
+   "ar": "هذه الشاشة لحساب عميل",
    "en": "This screen is for a client account",
    "src": "error"
   },
@@ -33004,17 +33004,17 @@
    "src": "error"
   },
   "err.0485": {
-   "ar": "سبب تفعيل أو إلغاء المسار على نقلة موجودة إجباري (١٠ أحرف على الأقل) — بيتسجل في سجل التدقيق",
+   "ar": "سبب تفعيل أو إلغاء المسار على نقلة موجودة إجباري (١٠ أحرف على الأقل) — يُسجَّل في سجل التدقيق",
    "en": "A reason for enabling or cancelling the route on an existing trip is required (at least 10 characters) — it is recorded in the audit log",
    "src": "error"
   },
   "err.0486": {
-   "ar": "الرحلة اللي في إيدك اتغيّرت. حدّث الصفحة.",
+   "ar": "الرحلة التي بين يديك تغيّرت. حدّث الصفحة.",
    "en": "The trip you are on changed. Refresh the page.",
    "src": "error"
   },
   "err.0487": {
-   "ar": "الرحلة دي مش على حسابك.",
+   "ar": "هذه الرحلة ليست على حسابك.",
    "en": "This trip is not on your account.",
    "src": "error"
   },
@@ -33034,12 +33034,12 @@
    "src": "error"
   },
   "err.0491": {
-   "ar": "نوع العربية «نقل ربع» مش مسعّر — اختار نوع من القائمة المسعّرة.",
+   "ar": "نوع الشاحنة «نقل ربع» غير مسعّر — اختر نوعاً من القائمة المسعّرة.",
    "en": "Truck type «quarter haul» is not priced — choose a type from the priced list.",
    "src": "error"
   },
   "err.0492": {
-   "ar": "الموافقة لازم من مستخدم تاني غير اللي طلب التعديل",
+   "ar": "الموافقة يجب أن تكون من مستخدم آخر غير الذي طلب التعديل",
    "en": "Approval must come from a user other than the one who requested the change",
    "src": "error"
   },
@@ -33059,7 +33059,7 @@
    "src": "error"
   },
   "err.0496": {
-   "ar": "مش قادر أسعّر الشحنة: نوع العربية «رأس» مش في قائمة التسعير — اختار نوع مسعّر من القائمة.",
+   "ar": "لا يمكن تسعير الشحنة: نوع الشاحنة «رأس» ليس في قائمة التسعير — اختر نوعاً مسعّراً من القائمة.",
    "en": "I cannot price the shipment: truck type «head» is not in the price list — choose a priced type from the list.",
    "src": "error"
   },
@@ -33074,12 +33074,12 @@
    "src": "error"
   },
   "err.0499": {
-   "ar": "مفيش تحصيل على النقلة دي. لو لازم تصرف، اكتب سبب الاستثناء (١٠ حروف على الأقل) — هيتسجل باسمك في السجل.",
+   "ar": "لا يوجد تحصيل على هذه النقلة. إن كان الصرف لازماً، اكتب سبب الاستثناء (١٠ أحرف على الأقل) — سيُسجَّل باسمك في السجل.",
    "en": "There is no collection on this trip. If you must pay out, enter the exception reason (at least 10 characters) — it is recorded under your name in the log.",
    "src": "error"
   },
   "err.0500": {
-   "ar": "النقلة غير موجودة أو مش محسوبة",
+   "ar": "النقلة غير موجودة أو غير محسوبة",
    "en": "The trip does not exist or is not calculated",
    "src": "error"
   },
@@ -33089,7 +33089,7 @@
    "src": "error"
   },
   "err.0502": {
-   "ar": "مفيش كود متولد للنقلة دي — اطلبه من التشغيل.",
+   "ar": "لا يوجد كود متولد لهذه النقلة — اطلبه من العمليات.",
    "en": "No code has been generated for this trip — request it from operations.",
    "src": "error"
   },
@@ -33099,7 +33099,7 @@
    "src": "error"
   },
   "err.0504": {
-   "ar": "الرحلة لسه مستنية موافقة المالك",
+   "ar": "الرحلة لا تزال بانتظار موافقة المالك",
    "en": "The trip is still waiting for the owner's approval",
    "src": "error"
   },
@@ -33109,7 +33109,7 @@
    "src": "error"
   },
   "err.0506": {
-   "ar": "شاشة «المصروفات والعهد» مش ممنوحة للشريك.",
+   "ar": "شاشة «المصروفات والعهد» غير ممنوحة للشريك.",
    "en": "The «Expenses and custody» screen is not granted to the partner.",
    "src": "error"
   },
@@ -33119,17 +33119,17 @@
    "src": "error"
   },
   "err.0508": {
-   "ar": "اللقطة مش موجودة",
+   "ar": "اللقطة غير موجودة",
    "en": "The snapshot was not found",
    "src": "error"
   },
   "err.0509": {
-   "ar": "الجهاز ده لسه مستني موافقتك. افتح «أجهزتي» من جهازك المسجل ووافق عليه الأول.",
+   "ar": "هذا الجهاز لا يزال بانتظار موافقتك. افتح «أجهزتي» من جهازك المسجل ووافق عليه أولاً.",
    "en": "This device is still waiting for your approval. Open «My devices» on a device you have registered and approve it first.",
    "src": "error"
   },
   "err.0510": {
-   "ar": "مفيش صورة رخصة على العربية — ارفعها الأول، الاعتماد مش بديل عن المستند.",
+   "ar": "لا توجد صورة رخصة على الشاحنة — ارفعها أولاً، فالاعتماد ليس بديلاً عن المستند.",
    "en": "There is no licence photo on the truck — upload it first; approval is not a substitute for the document.",
    "src": "error"
   },
@@ -33144,12 +33144,12 @@
    "src": "error"
   },
   "err.0513": {
-   "ar": "اختار سبب رفض من القايمة: صورة غير واضحة · بيانات الرخصة مش مطابقة · الرخصة منتهية · التأمين منتهي · صورة الوش مش واضحة · مستند ناقص",
+   "ar": "اختر سبب رفض من القائمة: صورة غير واضحة · بيانات الرخصة غير مطابقة · الرخصة منتهية · التأمين منتهي · صورة الوجه غير واضحة · مستند ناقص",
    "en": "Choose a rejection reason from the list: unclear photo · licence data does not match · licence expired · insurance expired · face photo unclear · missing document",
    "src": "error"
   },
   "err.0514": {
-   "ar": "ملف إسناد المهام مش موجود",
+   "ar": "ملف إسناد المهام غير موجود",
    "en": "The task assignment file was not found",
    "src": "error"
   },
@@ -33159,7 +33159,7 @@
    "src": "error"
   },
   "err.0516": {
-   "ar": "سقف المصروف بيتحدده صاحب العربية بس — الشاشة دي للمالك.",
+   "ar": "سقف المصروف يحدده صاحب الشاحنة فقط — هذه الشاشة للمالك.",
    "en": "The expense cap is set by the truck owner only — this screen is for the owner.",
    "src": "error"
   },
@@ -33204,7 +33204,7 @@
    "src": "error"
   },
   "err.0525": {
-   "ar": "مفيش بنود مطلوبة منك. الشاشة الكاملة للمالك، وبنودك بتظهر في «مهامي».",
+   "ar": "لا توجد بنود مطلوبة منك. الشاشة الكاملة للمالك، وبنودك تظهر في «مهامي».",
    "en": "There are no items assigned to you. The full screen is for the owner, and your items appear in «My tasks».",
    "src": "error"
   },
@@ -33224,12 +33224,12 @@
    "src": "error"
   },
   "err.0529": {
-   "ar": "الجولة دي مش موجودة",
+   "ar": "هذه الجولة غير موجودة",
    "en": "This tour does not exist",
    "src": "error"
   },
   "err.0530": {
-   "ar": "القيد اللي سجّلته بنفسك لازم يعتمده شخص تاني (مدير الحسابات أو مدير النظام)",
+   "ar": "القيد الذي سجلته بنفسك يجب أن يعتمده شخص آخر (مدير الحسابات أو مدير النظام)",
    "en": "An entry you recorded yourself must be approved by someone else (the account manager or the system admin)",
    "src": "error"
   },
@@ -33239,22 +33239,22 @@
    "src": "error"
   },
   "err.0532": {
-   "ar": "مفيش حساب بالبيانات دي. ابدأ التسجيل من الأول.",
+   "ar": "لا يوجد حساب بهذه البيانات. ابدأ التسجيل من البداية.",
    "en": "No account matches these details. Start the registration again.",
    "src": "error"
   },
   "err.0533": {
-   "ar": "الإيميل ده مستخدم على حساب تاني. اكتب إيميل تاني أو سجّل الدخول.",
+   "ar": "هذا الإيميل مستخدم على حساب آخر. اكتب إيميلاً آخر أو سجّل الدخول.",
    "en": "This email is used on another account. Enter a different email or sign in.",
    "src": "error"
   },
   "err.0534": {
-   "ar": "طلب الأقساط اتحسم قبل كده: مرفوض",
+   "ar": "طلب الأقساط حُسم من قبل: مرفوض",
    "en": "The instalment request has already been decided: rejected",
    "src": "error"
   },
   "err.0535": {
-   "ar": "مش قادرين نبعت كود الدخول دلوقتي — قناة الإرسال واقفة (mail_not_configured). إيميلك مسجّل وسليم؛ بلّغ الشركة تشغّل قناة الإرسال وجرّب تاني.",
+   "ar": "لا يمكننا إرسال كود الدخول الآن — قناة الإرسال متوقفة (mail_not_configured). إيميلك مسجل وسليم؛ بلّغ الشركة لتشغيل قناة الإرسال وحاول مرة أخرى.",
    "en": "We cannot send the sign-in code right now — the sending channel is down (mail_not_configured). Your email is registered and valid; ask the company to enable the sending channel and try again.",
    "src": "error"
   },
@@ -33269,7 +33269,7 @@
    "src": "error"
   },
   "err.0538": {
-   "ar": "مش هينفع القفل المالي: النقلة من غير سعر عميل (c_rate). سجّل السعر الأول — القفل بسعر صفر بيطلّع فاتورة صفر.",
+   "ar": "لا يمكن القفل المالي: النقلة بدون سعر عميل (c_rate). سجّل السعر أولاً — فالقفل بسعر صفر يُخرج فاتورة صفر.",
    "en": "The financial close is not possible: the trip has no client price (c_rate). Record the price first — closing at zero price produces a zero invoice.",
    "src": "error"
   },
@@ -33289,12 +33289,12 @@
    "src": "error"
   },
   "err.0542": {
-   "ar": "حالة الدفع مش محددة على الشحنة — ابعت pay_terms (مثال: عند التسليم) أو خليها على حساب بحد ائتمان متاح.",
+   "ar": "حالة الدفع غير محددة على الشحنة — أرسل pay_terms (مثال: عند التسليم) أو اتركها على حساب بحد ائتمان متاح.",
    "en": "The payment status is not set on the shipment — send pay_terms (for example: on delivery) or leave it on an account with an available credit limit.",
    "src": "error"
   },
   "err.0543": {
-   "ar": "حد ائتمان العميل صفر — مفيش ائتمان متاح. ارفع الحد أو ابعت pay_terms للدفع عند التسليم/الكاش.",
+   "ar": "حد ائتمان العميل صفر — لا يوجد ائتمان متاح. ارفع الحد أو أرسل pay_terms للدفع عند التسليم/الكاش.",
    "en": "The client credit limit is zero — no credit available. Raise the limit or send pay_terms for payment on delivery/cash.",
    "src": "error"
   },
@@ -34094,13 +34094,13 @@
    "src": "ui"
   },
   "err.0545": {
-   "ar": "العربية مش موجودة",
+   "ar": "الشاحنة غير موجودة",
    "en": "Truck not found",
    "src": "error"
   },
   "err.0546": {
-   "ar": "الملف مش موجود على السيرفر",
-   "en": "The file is not available on the server",
+   "ar": "الملف غير موجود على السيرفر",
+   "en": "The file is not on the server",
    "src": "error"
   },
   "err.0547": {
@@ -34109,8 +34109,8 @@
    "src": "error"
   },
   "err.0548": {
-   "ar": "ده للإدارة والتنفيذي بس",
-   "en": "This is restricted to management and executives",
+   "ar": "هذا للإدارة والتنفيذي فقط",
+   "en": "This is for admin and executive only",
    "src": "error"
   },
   "err.0549": {
@@ -34144,12 +34144,12 @@
    "src": "error"
   },
   "err.0555": {
-   "ar": "الشاشة دي مش متاحة لنوع حسابك.",
+   "ar": "هذه الشاشة غير متاحة لنوع حسابك.",
    "en": "This screen is not available for your account type.",
    "src": "error"
   },
   "err.0556": {
-   "ar": "الطلب اتردّ عليه قبل كده.",
+   "ar": "تم الرد على الطلب من قبل.",
    "en": "This request has already been answered.",
    "src": "error"
   },
@@ -34159,18 +34159,18 @@
    "src": "error"
   },
   "err.0558": {
-   "ar": "المجلد مش موجود",
+   "ar": "المجلد غير موجود",
    "en": "Folder not found",
    "src": "error"
   },
   "err.0559": {
-   "ar": "الملف مش موجود",
+   "ar": "الملف غير موجود",
    "en": "File not found",
    "src": "error"
   },
   "err.0560": {
-   "ar": "النقلة دي مش على حسابك. افتح «رحلاتي» واختار نقلة من القايمة.",
-   "en": "This trip is not on your account. Open «My trips» and select a trip from the list.",
+   "ar": "هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.",
+   "en": "This trip is not on your account. Open «My trips» and choose a trip from the list.",
    "src": "error"
   },
   "err.0561": {
@@ -34214,8 +34214,8 @@
    "src": "error"
   },
   "err.0569": {
-   "ar": "البند ده مش من خطة قسمك",
-   "en": "This item is not part of your department's plan",
+   "ar": "هذا البند ليس من خطة قسمك",
+   "en": "This item is not part of your department plan",
    "src": "error"
   },
   "err.0570": {
@@ -34224,7 +34224,7 @@
    "src": "error"
   },
   "err.0571": {
-   "ar": "التصريح مش موجود",
+   "ar": "التصريح غير موجود",
    "en": "Permit not found",
    "src": "error"
   },
@@ -34234,7 +34234,7 @@
    "src": "error"
   },
   "err.0573": {
-   "ar": "الرابط ده انتهى أو الشحنة خلصت.",
+   "ar": "هذا الرابط انتهى أو الشحنة انتهت.",
    "en": "This link has expired or the shipment is complete.",
    "src": "error"
   },
@@ -34249,8 +34249,8 @@
    "src": "error"
   },
   "err.0576": {
-   "ar": "الطرف المرتبط بالحساب مش موجود",
-   "en": "The party linked to this account was not found",
+   "ar": "الطرف المرتبط بالحساب غير موجود",
+   "en": "The party linked to the account was not found",
    "src": "error"
   },
   "err.0577": {
@@ -34259,7 +34259,7 @@
    "src": "error"
   },
   "err.0578": {
-   "ar": "العربية دي مش على حسابك",
+   "ar": "هذه الشاحنة ليست على حسابك",
    "en": "This truck is not on your account",
    "src": "error"
   },
@@ -34274,17 +34274,17 @@
    "src": "error"
   },
   "err.0581": {
-   "ar": "المسار مش موجود",
+   "ar": "المسار غير موجود",
    "en": "Route not found",
    "src": "error"
   },
   "err.0582": {
-   "ar": "المهمة مش موجودة",
+   "ar": "المهمة غير موجودة",
    "en": "Task not found",
    "src": "error"
   },
   "err.0583": {
-   "ar": "النسخة مش موجودة",
+   "ar": "النسخة غير موجودة",
    "en": "Version not found",
    "src": "error"
   },
@@ -34294,7 +34294,7 @@
    "src": "error"
   },
   "err.0585": {
-   "ar": "تعذر التحقق من الحساب دلوقتي، جرّب بعد شوية",
+   "ar": "تعذر التحقق من الحساب الآن، حاول بعد قليل",
    "en": "Account verification is unavailable right now. Try again shortly.",
    "src": "error"
   },
@@ -34384,13 +34384,13 @@
    "src": "error"
   },
   "err.0603": {
-   "ar": "اكتب المبلغ اللي حوّلته",
+   "ar": "اكتب المبلغ الذي حوّلته",
    "en": "Enter the amount you transferred",
    "src": "error"
   },
   "err.0604": {
-   "ar": "اكتب حمولة الطلب بالطن — الوزن هو الأساس اللي بيتحدد عليه السعر.",
-   "en": "Enter the requested load in tons — weight is the basis for pricing.",
+   "ar": "اكتب حمولة الطلب بالطن — فالوزن هو الأساس الذي يُحدَّد عليه السعر.",
+   "en": "Enter the request load in tons — weight is the basis for pricing.",
    "src": "error"
   },
   "err.0605": {
@@ -34424,7 +34424,7 @@
    "src": "error"
   },
   "err.0611": {
-   "ar": "الإيميل ده مسجل على حساب تاني",
+   "ar": "هذا الإيميل مسجل على حساب آخر",
    "en": "This email is registered to another account",
    "src": "error"
   },
@@ -34439,12 +34439,12 @@
    "src": "error"
   },
   "err.0614": {
-   "ar": "التحقق مش مفعّل على الحساب ده",
+   "ar": "التحقق غير مفعّل على هذا الحساب",
    "en": "Verification is not enabled on this account",
    "src": "error"
   },
   "err.0615": {
-   "ar": "التحويل ده اتقرر فيه خلاص (",
+   "ar": "هذا التحويل حُسم من قبل (",
    "en": "This transfer has already been decided (",
    "src": "error"
   },
@@ -34474,7 +34474,7 @@
    "src": "error"
   },
   "err.0621": {
-   "ar": "الدعوة اتردّ عليها قبل كده.",
+   "ar": "تم الرد على الدعوة من قبل.",
    "en": "This invitation has already been answered.",
    "src": "error"
   },
@@ -34489,7 +34489,7 @@
    "src": "error"
   },
   "err.0624": {
-   "ar": "الرحلة مش على حسابك",
+   "ar": "الرحلة ليست على حسابك",
    "en": "The trip is not on your account",
    "src": "error"
   },
@@ -34509,17 +34509,17 @@
    "src": "error"
   },
   "err.0628": {
-   "ar": "السواق مش موجود",
+   "ar": "السائق غير موجود",
    "en": "Driver not found",
    "src": "error"
   },
   "err.0629": {
-   "ar": "الصورة مش موجودة",
+   "ar": "الصورة غير موجودة",
    "en": "Image not found",
    "src": "error"
   },
   "err.0630": {
-   "ar": "الطلب ده مش على حسابك",
+   "ar": "هذا الطلب ليس على حسابك",
    "en": "This request is not on your account",
    "src": "error"
   },
@@ -34529,12 +34529,12 @@
    "src": "error"
   },
   "err.0632": {
-   "ar": "العارض المحمي لسه مش متفعّل (العلامة المائية في مرحلة تانية).",
+   "ar": "العارض المحمي غير مفعّل بعد (العلامة المائية في مرحلة ثانية).",
    "en": "The protected viewer is not enabled yet (watermarking is a later stage).",
    "src": "error"
   },
   "err.0633": {
-   "ar": "العربية لسه مش معتمدة من الإدارة.",
+   "ar": "الشاحنة غير معتمدة من الإدارة بعد.",
    "en": "The truck has not been approved by management yet.",
    "src": "error"
   },
@@ -34544,7 +34544,7 @@
    "src": "error"
   },
   "err.0635": {
-   "ar": "العلاقة مش مفعّلة.",
+   "ar": "العلاقة غير مفعّلة.",
    "en": "The relationship is not active.",
    "src": "error"
   },
@@ -34554,7 +34554,7 @@
    "src": "error"
   },
   "err.0637": {
-   "ar": "العنوان مش موجود على حسابك",
+   "ar": "العنوان غير موجود على حسابك",
    "en": "The address is not on your account",
    "src": "error"
   },
@@ -34564,12 +34564,12 @@
    "src": "error"
   },
   "err.0639": {
-   "ar": "اللينك مش موجود",
+   "ar": "الرابط غير موجود",
    "en": "Link not found",
    "src": "error"
   },
   "err.0640": {
-   "ar": "المرفق مش موجود",
+   "ar": "المرفق غير موجود",
    "en": "Attachment not found",
    "src": "error"
   },
@@ -34579,12 +34579,12 @@
    "src": "error"
   },
   "err.0642": {
-   "ar": "المقر والفرع لازم له إحداثيات عشان يظهر على الخريطة",
+   "ar": "المقر والفرع يحتاجان إحداثيات ليظهرا على الخريطة",
    "en": "The head office and branch need coordinates to appear on the map",
    "src": "error"
   },
   "err.0643": {
-   "ar": "الملاحظة مش موجودة",
+   "ar": "الملاحظة غير موجودة",
    "en": "Note not found",
    "src": "error"
   },
@@ -34599,7 +34599,7 @@
    "src": "error"
   },
   "err.0646": {
-   "ar": "النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.",
+   "ar": "النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وأعد الإرسال.",
    "en": "Trip not found. Check the trip code in «My trips» and send again.",
    "src": "error"
   },
@@ -34689,7 +34689,7 @@
    "src": "error"
   },
   "err.0664": {
-   "ar": "طلب العرض مش موجود",
+   "ar": "طلب العرض غير موجود",
    "en": "Quote request not found",
    "src": "error"
   },
@@ -34709,12 +34709,12 @@
    "src": "error"
   },
   "err.0668": {
-   "ar": "للموظفين بس",
+   "ar": "للموظفين فقط",
    "en": "For staff only",
    "src": "error"
   },
   "err.0669": {
-   "ar": "محاولات كثيرة، استنى دقيقة وجرّب تاني",
+   "ar": "محاولات كثيرة، انتظر دقيقة وحاول مرة أخرى",
    "en": "Too many attempts. Wait a minute and try again",
    "src": "error"
   },
@@ -34724,17 +34724,17 @@
    "src": "error"
   },
   "err.0671": {
-   "ar": "مش هينفع تأكيد التسليم قبل:",
+   "ar": "لا يمكن تأكيد التسليم قبل:",
    "en": "Delivery cannot be confirmed before:",
    "src": "error"
   },
   "err.0672": {
-   "ar": "مفيش أي تعديل في الطلب",
-   "en": "No changes were made to the request",
+   "ar": "لا يوجد أي تعديل في الطلب",
+   "en": "No changes in the request",
    "src": "error"
   },
   "err.0673": {
-   "ar": "مفيش مشاركة شغالة.",
+   "ar": "لا توجد مشاركة شغالة.",
    "en": "No active share.",
    "src": "error"
   },
@@ -34784,12 +34784,12 @@
    "src": "error"
   },
   "err.0683": {
-   "ar": "assignee (كود الموظف المنفذ) مطلوب عشان المهمة تتفتح",
+   "ar": "assignee (كود الموظف المنفذ) مطلوب لتفتح المهمة",
    "en": "assignee (the assigned employee code) is required to open the task",
    "src": "error"
   },
   "err.0684": {
-   "ar": "mytodo.json مش موجود أو مش صالح",
+   "ar": "mytodo.json غير موجود أو غير صالح",
    "en": "mytodo.json is missing or invalid",
    "src": "error"
   },
@@ -34829,22 +34829,22 @@
    "src": "error"
   },
   "err.0692": {
-   "ar": "أدمن تاني لازم يعيد ضبط التحقق بتاعك",
+   "ar": "أدمن آخر يجب أن يعيد ضبط التحقق الخاص بك",
    "en": "Another admin must reset your verification",
    "src": "error"
   },
   "err.0693": {
-   "ar": "أرضية الوزن: الوزن التاني لازم يكون أكبر من الأول",
+   "ar": "أرضية الوزن: الوزن الثاني يجب أن يكون أكبر من الأول",
    "en": "Weight floor: the second weight must be greater than the first",
    "src": "error"
   },
   "err.0694": {
-   "ar": "أسئلة صوتية كتير في وقت قصير. استنى دقيقة وجرب تاني.",
+   "ar": "أسئلة صوتية كثيرة في وقت قصير. انتظر دقيقة وحاول مرة أخرى.",
    "en": "Too many voice questions in a short time. Wait a minute and try again.",
    "src": "error"
   },
   "err.0695": {
-   "ar": "أسئلة كتير في وقت قصير. استنى شوية وجرّب تاني.",
+   "ar": "أسئلة كثيرة في وقت قصير. انتظر قليلاً وحاول مرة أخرى.",
    "en": "Too many questions in a short time. Wait a moment and try again.",
    "src": "error"
   },
@@ -34904,7 +34904,7 @@
    "src": "error"
   },
   "err.0707": {
-   "ar": "إثبات تسليم البوليصة مش مرفوع — التسوية ممنوعة.",
+   "ar": "إثبات تسليم البوليصة غير مرفوع — التسوية ممنوعة.",
    "en": "Proof of waybill delivery is not uploaded — settlement is not allowed.",
    "src": "error"
   },
@@ -34944,7 +34944,7 @@
    "src": "error"
   },
   "err.0715": {
-   "ar": "إدخال بيانات الرخصة مش من صلاحيتك.",
+   "ar": "إدخال بيانات الرخصة ليس من صلاحيتك.",
    "en": "Entering licence data is not within your permissions.",
    "src": "error"
   },
@@ -35089,17 +35089,17 @@
    "src": "error"
   },
   "err.0744": {
-   "ar": "اتردّ على النسبة دي قبل كده.",
+   "ar": "تم الرد على هذه النسبة من قبل.",
    "en": "This percentage has already been answered.",
    "src": "error"
   },
   "err.0745": {
-   "ar": "اتردّ على النسبة دي قبل كده. لو الإدارة عدّلتها هتظهر لك من جديد.",
+   "ar": "تم الرد على هذه النسبة من قبل. إن عدّلتها الإدارة ستظهر لك من جديد.",
    "en": "This percentage has already been answered. If management changes it, it will appear again.",
    "src": "error"
   },
   "err.0746": {
-   "ar": "اتفتحت رحلة على الطلب ده — التعديل بيتم من التشغيل.",
+   "ar": "فُتحت رحلة على هذا الطلب — التعديل يتم من العمليات.",
    "en": "A trip has been opened for this request — changes go through operations.",
    "src": "error"
   },
@@ -35129,7 +35129,7 @@
    "src": "error"
   },
   "err.0752": {
-   "ar": "اختار جدول واحد على الأقل",
+   "ar": "اختر جدولاً واحداً على الأقل",
    "en": "Choose at least one table",
    "src": "error"
   },
@@ -35274,7 +35274,7 @@
    "src": "error"
   },
   "err.0781": {
-   "ar": "استثناء إثبات التسليم للمالك فقط — مفيش حد تاني يفتح استثناء",
+   "ar": "استثناء إثبات التسليم للمالك فقط — لا يفتحه أحد آخر",
    "en": "The proof-of-delivery exception is for the owner only — no one else can open an exception",
    "src": "error"
   },
@@ -35289,22 +35289,22 @@
    "src": "error"
   },
   "err.0784": {
-   "ar": "استنى ثواني وجرّب تاني",
+   "ar": "انتظر ثوانٍ وحاول مرة أخرى",
    "en": "Wait a few seconds and try again",
    "src": "error"
   },
   "err.0785": {
-   "ar": "استنى دقيقة بين كل نسخة والتانية",
+   "ar": "انتظر دقيقة بين كل نسخة والأخرى",
    "en": "Wait a minute between each backup",
    "src": "error"
   },
   "err.0786": {
-   "ar": "استيراد المستندات مش من صلاحيتك.",
+   "ar": "استيراد المستندات ليس من صلاحيتك.",
    "en": "Importing documents is not within your permissions.",
    "src": "error"
   },
   "err.0787": {
-   "ar": "اسم admin محجوز لحساب مدير النظام العادي: مينفعش يبقى حساب المالك",
+   "ar": "اسم admin محجوز لحساب مدير النظام العادي: لا يمكن أن يكون حساب المالك",
    "en": "The name admin is reserved for the regular system admin account: it cannot be the owner account",
    "src": "error"
   },
@@ -35344,7 +35344,7 @@
    "src": "error"
   },
   "err.0795": {
-   "ar": "اسم المستخدم ده مستخدم بالفعل",
+   "ar": "اسم المستخدم هذا مستخدم بالفعل",
    "en": "This username is already taken",
    "src": "error"
   },
@@ -35419,7 +35419,7 @@
    "src": "error"
   },
   "err.0810": {
-   "ar": "اعتماد المصروف أو رفضه من زرار (اعتماد المصروف) / (رفض) فقط، مش من حفظ التعديلات",
+   "ar": "اعتماد المصروف أو رفضه من زر (اعتماد المصروف) / (رفض) فقط، لا من حفظ التعديلات",
    "en": "Expense approval or rejection is only from the (Approve expense) / (Reject) buttons, not from saving edits",
    "src": "error"
   },
@@ -35489,7 +35489,7 @@
    "src": "error"
   },
   "err.0824": {
-   "ar": "اكتب إيه اللي اتعمل لحل المشكلة",
+   "ar": "اكتب ما تم لحل المشكلة",
    "en": "Enter what was done to fix the problem",
    "src": "error"
   },
@@ -35579,7 +35579,7 @@
    "src": "error"
   },
   "err.0842": {
-   "ar": "اكتب الإيميل اللي هيوقف",
+   "ar": "اكتب الإيميل الذي سيتوقف",
    "en": "Enter the email to stop",
    "src": "error"
   },
@@ -35619,7 +35619,7 @@
    "src": "error"
   },
   "err.0850": {
-   "ar": "اكتب السعر اللي تقترحه.",
+   "ar": "اكتب السعر الذي تقترحه.",
    "en": "Enter the price you propose.",
    "src": "error"
   },
@@ -35749,7 +35749,7 @@
    "src": "error"
   },
   "err.0876": {
-   "ar": "اكتب سبب الإجراء — بيتسجل في سجل التدقيق",
+   "ar": "اكتب سبب الإجراء — يُسجَّل في سجل التدقيق",
    "en": "Enter the reason for the action — it is recorded in the audit log",
    "src": "error"
   },
@@ -35789,17 +35789,17 @@
    "src": "error"
   },
   "err.0884": {
-   "ar": "اكتب سبب الخسارة بوضوح (مثلاً: الرقم غلط، مش محتاجين نقل، السعر عالي)",
+   "ar": "اكتب سبب الخسارة بوضوح (مثلاً: الرقم غير صحيح، لا نحتاج نقلاً، السعر مرتفع)",
    "en": "Enter the loss reason clearly (for example: wrong number, no transport needed, price too high)",
    "src": "error"
   },
   "err.0885": {
-   "ar": "اكتب سبب الرفض (5 حروف على الأقل) — بيتسجل باسمك وبيتبعت للعميل",
+   "ar": "اكتب سبب الرفض (5 أحرف على الأقل) — يُسجَّل باسمك ويُرسل إلى العميل",
    "en": "Enter the rejection reason (at least 5 characters) — it is recorded under your name and sent to the client",
    "src": "error"
   },
   "err.0886": {
-   "ar": "اكتب سبب الرفض (هيظهر للعميل)",
+   "ar": "اكتب سبب الرفض (سيظهر للعميل)",
    "en": "Enter the rejection reason (it will be shown to the client)",
    "src": "error"
   },
@@ -35819,7 +35819,7 @@
    "src": "error"
   },
   "err.0890": {
-   "ar": "اكتب سبب النسخة الجديدة (5 أحرف على الأقل) — بيتسجل في سجل إصدارات البوليصة",
+   "ar": "اكتب سبب النسخة الجديدة (5 أحرف على الأقل) — يُسجَّل في سجل إصدارات البوليصة",
    "en": "Enter the reason for the new version (at least 5 characters) — it is recorded in the waybill versions log",
    "src": "error"
   },
@@ -35829,7 +35829,7 @@
    "src": "error"
   },
   "err.0892": {
-   "ar": "اكتب سبب تفعيل المطابقة على النقلة دي (بيتسجل في سجل التدقيق)",
+   "ar": "اكتب سبب تفعيل المطابقة على هذه النقلة (يُسجَّل في سجل التدقيق)",
    "en": "Enter the reason for enabling matching on this trip (recorded in the audit log)",
    "src": "error"
   },
@@ -35854,7 +35854,7 @@
    "src": "error"
   },
   "err.0897": {
-   "ar": "اكتب سبب فك الربط — بيتسجل في سجل التدقيق باسمك ووقت الفك",
+   "ar": "اكتب سبب فك الربط — يُسجَّل في سجل التدقيق باسمك ووقت الفك",
    "en": "Enter the unlink reason — it is recorded in the audit log under your name and the unlink time",
    "src": "error"
   },
@@ -35879,7 +35879,7 @@
    "src": "error"
   },
   "err.0902": {
-   "ar": "اكتب سقف شهري صحيح للعربية (اكتب 0 لو مش عايز سقف)",
+   "ar": "اكتب سقفاً شهرياً صحيحاً للشاحنة (اكتب 0 إن لم ترد سقفاً)",
    "en": "Enter a valid monthly cap for the truck (enter 0 if you do not want a cap)",
    "src": "error"
   },
@@ -35904,7 +35904,7 @@
    "src": "error"
   },
   "err.0907": {
-   "ar": "اكتب عدّاد العربية وقت الصيانة (كم) — مفيش قراءة عدّاد مسجلة على نقلاتها",
+   "ar": "اكتب عدّاد الشاحنة وقت الصيانة (كم) — لا توجد قراءة عدّاد مسجلة على نقلاتها",
    "en": "Enter the truck odometer at the time of maintenance (km) — no odometer reading is recorded on its trips",
    "src": "error"
   },
@@ -35954,7 +35954,7 @@
    "src": "error"
   },
   "err.0917": {
-   "ar": "اكتب كود التأكيد المكوّن من 6 أرقام اللي وصلك على إيميلك",
+   "ar": "اكتب كود التأكيد المكوّن من 6 أرقام الذي وصلك على إيميلك",
    "en": "Enter the 6-digit confirmation code sent to your email",
    "src": "error"
   },
@@ -36069,7 +36069,7 @@
    "src": "error"
   },
   "err.0940": {
-   "ar": "الآجل مش متاح لحسابك لسه: لازم الشركة تعتمد العميل للآجل أولاً. اختار مقدم أو عند التسليم.",
+   "ar": "الآجل غير متاح لحسابك بعد: يجب أن تعتمد الشركة العميل للآجل أولاً. اختر مقدماً أو عند التسليم.",
    "en": "Credit is not available for your account yet: the company must approve the client for credit first. Choose deposit or payment on delivery.",
    "src": "error"
   },
@@ -36079,7 +36079,7 @@
    "src": "error"
   },
   "err.0942": {
-   "ar": "الأربع عيون: اللي طلب الإلغاء مش هو اللي يعتمده",
+   "ar": "الأربع عيون: من طلب الإلغاء ليس من يعتمده",
    "en": "Four eyes: the person who requested the cancellation is not the one who approves it",
    "src": "error"
   },
@@ -36099,7 +36099,7 @@
    "src": "error"
   },
   "err.0946": {
-   "ar": "الأصل SVG وبيتحفظ زي ما هو — مفيش معاينة مضغوطة ليه.",
+   "ar": "الأصل SVG ويُحفظ كما هو — لا توجد معاينة مضغوطة له.",
    "en": "The source is SVG and is stored as is — there is no compressed preview for it.",
    "src": "error"
   },
@@ -36124,7 +36124,7 @@
    "src": "error"
   },
   "err.0951": {
-   "ar": "الإثبات «لينك» لازم يبقى رابط كامل بيبدأ بـhttp أو https وفيه دومين.",
+   "ar": "الإثبات «لينك» يجب أن يكون رابطاً كاملاً يبدأ بـhttp أو https وفيه دومين.",
    "en": "A «link» proof must be a full URL starting with http or https and containing a domain.",
    "src": "error"
   },
@@ -36134,12 +36134,12 @@
    "src": "error"
   },
   "err.0953": {
-   "ar": "الإثبات بيتسجل على رحلة السواق بس",
+   "ar": "الإثبات يُسجَّل على رحلة السائق فقط",
    "en": "Proof is recorded on the driver's trip only",
    "src": "error"
   },
   "err.0954": {
-   "ar": "الإثبات ده مش من خطة قسمك",
+   "ar": "هذا الإثبات ليس من خطة قسمك",
    "en": "This proof is not part of your department's plan",
    "src": "error"
   },
@@ -36149,7 +36149,7 @@
    "src": "error"
   },
   "err.0956": {
-   "ar": "الإثبات قصير أوي — اكتب رابط أو مرجع واضح (٤ حروف على الأقل).",
+   "ar": "الإثبات قصير جداً — اكتب رابطاً أو مرجعاً واضحاً (٤ أحرف على الأقل).",
    "en": "The proof is too short — enter a clear link or reference (at least 4 characters).",
    "src": "error"
   },
@@ -36164,7 +36164,7 @@
    "src": "error"
   },
   "err.0959": {
-   "ar": "الإجمالي مش مطابق للعرض:",
+   "ar": "الإجمالي غير مطابق للعرض:",
    "en": "The total does not match the quote:",
    "src": "error"
   },
@@ -36214,32 +36214,32 @@
    "src": "error"
   },
   "err.0969": {
-   "ar": "الإلغاء لطلب لسه ما اتبتّش فيه",
+   "ar": "الإلغاء لطلب لم يُبتّ فيه بعد",
    "en": "Cancellation for a request that has not been decided yet",
    "src": "error"
   },
   "err.0970": {
-   "ar": "الإيميل ده بقى مسجل على حساب تاني — ارفض الطلب وسجّله يدوي",
+   "ar": "هذا الإيميل أصبح مسجلاً على حساب آخر — ارفض الطلب وسجّله يدوياً",
    "en": "This email is now registered to another account — reject the request and record it manually",
    "src": "error"
   },
   "err.0971": {
-   "ar": "الإيميل ده مستخدم على حساب تاني.",
+   "ar": "هذا الإيميل مستخدم على حساب آخر.",
    "en": "This email is used on another account.",
    "src": "error"
   },
   "err.0972": {
-   "ar": "الإيميل ده مستخدم على حساب تاني. اكتب إيميل تاني.",
+   "ar": "هذا الإيميل مستخدم على حساب آخر. اكتب إيميلاً آخر.",
    "en": "This email is used on another account. Enter a different email.",
    "src": "error"
   },
   "err.0973": {
-   "ar": "الإيميل ده مسجل على حساب تاني. اكتب إيميلك انت.",
+   "ar": "هذا الإيميل مسجل على حساب آخر. اكتب إيميلك أنت.",
    "en": "This email is registered to another account. Enter your own email.",
    "src": "error"
   },
   "err.0974": {
-   "ar": "الإيميل ده مش في قائمة السماح لأول دخول. المسموح إيميل المالك في login-policy.json بس.",
+   "ar": "هذا الإيميل ليس في قائمة السماح لأول دخول. المسموح إيميل المالك في login-policy.json فقط.",
    "en": "This email is not on the allow-list for first sign-in. Only the owner's email is allowed in login-policy.json.",
    "src": "error"
   },
@@ -36254,7 +36254,7 @@
    "src": "error"
   },
   "err.0977": {
-   "ar": "الاستيراد مش من صلاحيتك.",
+   "ar": "الاستيراد ليس من صلاحيتك.",
    "en": "Importing is not within your permissions.",
    "src": "error"
   },
@@ -36269,17 +36269,17 @@
    "src": "error"
   },
   "err.0980": {
-   "ar": "البضاعة لسه مش متأكد إنها سليمة: اعتماد الكمية الفعلية ناقص.",
+   "ar": "البضاعة لم يُتأكد بعد من سلامتها: اعتماد الكمية الفعلية ناقص.",
    "en": "The cargo is not yet confirmed intact: actual-quantity approval is missing.",
    "src": "error"
   },
   "err.0981": {
-   "ar": "البلاغ اتراجع فيه خلاص",
+   "ar": "تمت المراجعة في البلاغ بالفعل",
    "en": "The report has already been withdrawn",
    "src": "error"
   },
   "err.0982": {
-   "ar": "البند ده مش مطلوب منك — المسموح ليك عليه:",
+   "ar": "هذا البند غير مطلوب منك — المسموح لك عليه:",
    "en": "This item is not assigned to you — your allowed items:",
    "src": "error"
   },
@@ -36294,7 +36294,7 @@
    "src": "error"
   },
   "err.0985": {
-   "ar": "البند مش موجود",
+   "ar": "البند غير موجود",
    "en": "Item not found",
    "src": "error"
   },
@@ -36314,7 +36314,7 @@
    "src": "error"
   },
   "err.0989": {
-   "ar": "البوليصة مش موجودة على حسابك",
+   "ar": "البوليصة غير موجودة على حسابك",
    "en": "The waybill is not on your account",
    "src": "error"
   },
@@ -36324,7 +36324,7 @@
    "src": "error"
   },
   "err.0991": {
-   "ar": "البيانات مش مقروءة",
+   "ar": "البيانات غير مقروءة",
    "en": "The data is unreadable",
    "src": "error"
   },
@@ -36334,7 +36334,7 @@
    "src": "error"
   },
   "err.0993": {
-   "ar": "التأكيد للعرض المقبول اللي لسه في المهلة",
+   "ar": "التأكيد للعرض المقبول الذي لا يزال في المهلة",
    "en": "Confirmation is for an accepted quote still within its validity",
    "src": "error"
   },
@@ -36369,7 +36369,7 @@
    "src": "error"
   },
   "err.1000": {
-   "ar": "التحقق بخطوتين مش مفعّل على حسابك",
+   "ar": "التحقق بخطوتين غير مفعّل على حسابك",
    "en": "Two-step verification is not enabled on your account",
    "src": "error"
   },
@@ -36384,7 +36384,7 @@
    "src": "error"
   },
   "err.1003": {
-   "ar": "التحقق مفعّل على الحساب ده — مفيش مهلة تتمدّد",
+   "ar": "التحقق مفعّل على هذا الحساب — لا توجد مهلة تُمَدّد",
    "en": "Verification is enabled on this account — no grace period is extended",
    "src": "error"
   },
@@ -36404,7 +36404,7 @@
    "src": "error"
   },
   "err.1007": {
-   "ar": "التحويل للعمليات مش متاح في النسخة دي",
+   "ar": "التحويل للعمليات غير متاح في هذه النسخة",
    "en": "Transfer to operations is not available in this version",
    "src": "error"
   },
@@ -36414,7 +36414,7 @@
    "src": "error"
   },
   "err.1009": {
-   "ar": "التذكير لطلب لسه مستني الرد",
+   "ar": "التذكير لطلب لا يزال بانتظار الرد",
    "en": "Reminder is for a request still awaiting a response",
    "src": "error"
   },
@@ -36429,22 +36429,22 @@
    "src": "error"
   },
   "err.1012": {
-   "ar": "الترحيل ده ملغي خلاص",
+   "ar": "هذا الترحيل ملغي بالفعل",
    "en": "This posting is already cancelled",
    "src": "error"
   },
   "err.1013": {
-   "ar": "التسجيل قصير جدًا. دوس واتكلم تاني.",
+   "ar": "التسجيل قصير جداً. اضغط وتحدّث مرة أخرى.",
    "en": "The recording is too short. Press and speak again.",
    "src": "error"
   },
   "err.1014": {
-   "ar": "التسوية معتمدة بالفعل — مفيش حاجة تتوافق عليها",
+   "ar": "التسوية معتمدة بالفعل — لا يوجد ما يُتوافق عليه",
    "en": "The settlement is already approved — there is nothing to approve",
    "src": "error"
   },
   "err.1015": {
-   "ar": "التعديل في الشاشة دي مش متاح لحساب الشريك.",
+   "ar": "التعديل في هذه الشاشة غير متاح لحساب الشريك.",
    "en": "Editing on this screen is not available for the partner account.",
    "src": "error"
   },
@@ -36464,22 +36464,22 @@
    "src": "error"
   },
   "err.1019": {
-   "ar": "التفعيل مرفوض: مفيش أي مستند إلزامي على الطلب. اطلب المستندات الإلزامية الأول (سجل تجاري + بطاقة ضريبية + إثبات هوية)، وبعد ما ترفع وتتعتمد فعّل الحساب.",
+   "ar": "التفعيل مرفوض: لا يوجد أي مستند إلزامي على الطلب. اطلب المستندات الإلزامية أولاً (سجل تجاري + بطاقة ضريبية + إثبات هوية)، وبعد رفعها واعتمادها فعّل الحساب.",
    "en": "Activation rejected: there is no mandatory document on the request. Request the mandatory documents first (commercial register + tax card + proof of identity), and after they are uploaded and approved, activate the account.",
    "src": "error"
   },
   "err.1020": {
-   "ar": "التقارير المالية مقفولة على بيئة التيست — فعّل المفتاح من شاشة الإعدادات (ساعة واحدة) وبعدين جرّب تاني.",
+   "ar": "التقارير المالية مقفولة على بيئة التيست — فعّل المفتاح من شاشة الإعدادات (ساعة واحدة) ثم حاول مرة أخرى.",
    "en": "Financial reports are locked on the test environment — enable the key from the settings screen (one hour) and try again.",
    "src": "error"
   },
   "err.1021": {
-   "ar": "التقرير ده للإدارة فقط",
+   "ar": "هذا التقرير للإدارة فقط",
    "en": "This report is for management only",
    "src": "error"
   },
   "err.1022": {
-   "ar": "التقرير مش موجود",
+   "ar": "التقرير غير موجود",
    "en": "Report not found",
    "src": "error"
   },
@@ -36489,7 +36489,7 @@
    "src": "error"
   },
   "err.1024": {
-   "ar": "التقييم ده مش من شغلك",
+   "ar": "هذا التقييم ليس من عملك",
    "en": "This rating is not your responsibility",
    "src": "error"
   },
@@ -36524,12 +36524,12 @@
    "src": "error"
   },
   "err.1031": {
-   "ar": "الجسم مش JSON صالح",
+   "ar": "الجسم ليس JSON صالحاً",
    "en": "The body is not valid JSON",
    "src": "error"
   },
   "err.1032": {
-   "ar": "الجلسة دي مش جلسة موظف",
+   "ar": "هذه الجلسة ليست جلسة موظف",
    "en": "This session is not a staff session",
    "src": "error"
   },
@@ -36539,7 +36539,7 @@
    "src": "error"
   },
   "err.1034": {
-   "ar": "الجنيه دائمًا ١ ومش بيتسجل في fx_rates",
+   "ar": "الجنيه دائماً ١ ولا يُسجَّل في fx_rates",
    "en": "The Egyptian pound is always 1 and is not recorded in fx_rates",
    "src": "error"
   },
@@ -36614,7 +36614,7 @@
    "src": "error"
   },
   "err.1049": {
-   "ar": "الحركة دي محتاجة تأكيد المالك قبل الاعتماد (",
+   "ar": "هذه الحركة تحتاج تأكيد المالك قبل الاعتماد (",
    "en": "This transaction needs the owner's confirmation before approval (",
    "src": "error"
   },
@@ -36629,13 +36629,13 @@
    "src": "error"
   },
   "err.1052": {
-   "ar": "الحساب ده متوقف",
+   "ar": "هذا الحساب متوقف",
    "en": "This account is suspended",
    "src": "error"
   },
   "err.1053": {
-   "ar": "الحساب ده مش على التطبيق ده. افتح تطبيقك الصح.",
-   "en": "This account is not on this app. Open the correct app.",
+   "ar": "هذا الحساب ليس على هذا التطبيق. افتح تطبيقك الصحيح.",
+   "en": "This account is not on this app. Open the right app.",
    "src": "error"
   },
   "err.1054": {
@@ -36644,12 +36644,12 @@
    "src": "error"
   },
   "err.1055": {
-   "ar": "الحساب مش مربوط بطرف",
+   "ar": "الحساب غير مربوط بطرف",
    "en": "The account is not linked to a party",
    "src": "error"
   },
   "err.1056": {
-   "ar": "الحساب مش موجود كأدمن",
+   "ar": "الحساب غير موجود كأدمن",
    "en": "The account does not exist as an admin",
    "src": "error"
   },
@@ -36659,7 +36659,7 @@
    "src": "error"
   },
   "err.1058": {
-   "ar": "الحملة مش موجودة",
+   "ar": "الحملة غير موجودة",
    "en": "Campaign not found",
    "src": "error"
   },
@@ -36689,12 +36689,12 @@
    "src": "error"
   },
   "err.1064": {
-   "ar": "الخزنة دي متوقفة. اختر خزنة شغالة.",
+   "ar": "هذه الخزنة متوقفة. اختر خزنة شغالة.",
    "en": "This safe is stopped. Choose an active safe.",
    "src": "error"
   },
   "err.1065": {
-   "ar": "الخزنة دي مش موجودة.",
+   "ar": "هذه الخزنة غير موجودة.",
    "en": "This safe does not exist.",
    "src": "error"
   },
@@ -36714,7 +36714,7 @@
    "src": "error"
   },
   "err.1069": {
-   "ar": "الخط ده مش موجود في الأسعار، اختاره تاني",
+   "ar": "هذا الخط غير موجود في الأسعار، اختره مرة أخرى",
    "en": "This line is not in the price list; select it again",
    "src": "error"
   },
@@ -36749,7 +36749,7 @@
    "src": "error"
   },
   "err.1076": {
-   "ar": "الدعوة دي انت اللي بعتها. الطرف التاني هو اللي يردّ.",
+   "ar": "هذه الدعوة أنت من أرسلها. الطرف الآخر هو من يردّ.",
    "en": "You sent this invitation. The other party is the one who answers.",
    "src": "error"
   },
@@ -36759,12 +36759,12 @@
    "src": "error"
   },
   "err.1078": {
-   "ar": "الدفع أونلاين لسه مش مفعّل على النظام.",
+   "ar": "الدفع أونلاين غير مفعّل على النظام بعد.",
    "en": "Online payment is not enabled on the system yet.",
    "src": "error"
   },
   "err.1079": {
-   "ar": "الدفع بالشيك مش متاح للعميل الفرد",
+   "ar": "الدفع بالشيك غير متاح للعميل الفرد",
    "en": "Cheque payment is not available to the individual client",
    "src": "error"
   },
@@ -36774,7 +36774,7 @@
    "src": "error"
   },
   "err.1081": {
-   "ar": "الدفعة مش موجودة",
+   "ar": "الدفعة غير موجودة",
    "en": "Payment not found",
    "src": "error"
   },
@@ -36789,12 +36789,12 @@
    "src": "error"
   },
   "err.1084": {
-   "ar": "الدليل مش ملف",
+   "ar": "الدليل ليس ملفاً",
    "en": "The evidence is not a file",
    "src": "error"
   },
   "err.1085": {
-   "ar": "الدور ده متعطّل من شاشة المستخدمين — مش بيتسند لحساب. الحسابات القائمة زي ما هي.",
+   "ar": "هذا الدور متعطّل من شاشة المستخدمين — لا يُسند لحساب. الحسابات القائمة كما هي.",
    "en": "This role is disabled from the users screen — it cannot be assigned to an account. Existing accounts are unaffected.",
    "src": "error"
   },
@@ -36839,17 +36839,17 @@
    "src": "error"
   },
   "err.1094": {
-   "ar": "الرحلة بانتظار موافقة المورد على السعر — مش هتبدأ قبل ما يوافق.",
+   "ar": "الرحلة بانتظار موافقة المورد على السعر — لن تبدأ قبل أن يوافق.",
    "en": "The trip awaits the supplier's price approval — it will not start before approval.",
    "src": "error"
   },
   "err.1095": {
-   "ar": "الرحلة بدأت أو ملغاة — مفيش تغيير بعد البداية",
+   "ar": "الرحلة بدأت أو ملغاة — لا تغيير بعد البداية",
    "en": "The trip has started or is cancelled — no changes after it starts",
    "src": "error"
   },
   "err.1096": {
-   "ar": "الرحلة دي اتقفلت، مفيش أحداث جديدة عليها",
+   "ar": "هذه الرحلة أُقفلت، لا أحداث جديدة عليها",
    "en": "This trip is closed; no new events on it",
    "src": "error"
   },
@@ -36869,12 +36869,12 @@
    "src": "error"
   },
   "err.1100": {
-   "ar": "الرحلة مش على عربية بتديرها",
+   "ar": "الرحلة ليست على شاحنة تديرها",
    "en": "The trip is not on a truck you manage",
    "src": "error"
   },
   "err.1101": {
-   "ar": "الرحلة مش موجودة",
+   "ar": "الرحلة غير موجودة",
    "en": "Trip not found",
    "src": "error"
   },
@@ -36909,7 +36909,7 @@
    "src": "error"
   },
   "err.1108": {
-   "ar": "الرسالة مش موجودة في المحادثة دي",
+   "ar": "الرسالة غير موجودة في هذه المحادثة",
    "en": "The message is not in this conversation",
    "src": "error"
   },
@@ -36924,22 +36924,22 @@
    "src": "error"
   },
   "err.1111": {
-   "ar": "الرقم ده له حساب بالفعل",
+   "ar": "هذا الرقم له حساب بالفعل",
    "en": "This number already has an account",
    "src": "error"
   },
   "err.1112": {
-   "ar": "الرقم ده مسجل على حساب تاني",
-   "en": "This number is registered to another account",
+   "ar": "هذا الرقم مسجل على حساب آخر",
+   "en": "This number is registered on another account",
    "src": "error"
   },
   "err.1113": {
-   "ar": "الرقم ده مسجل لسائق تاني",
+   "ar": "هذا الرقم مسجل لسائق آخر",
    "en": "This number is registered to another driver",
    "src": "error"
   },
   "err.1114": {
-   "ar": "الرقم مش صحيح",
+   "ar": "الرقم غير صحيح",
    "en": "The number is incorrect",
    "src": "error"
   },
@@ -36949,7 +36949,7 @@
    "src": "error"
   },
   "err.1116": {
-   "ar": "السائق مربوط بشاحنة تانية دلوقتي. لازم يتفك الأول.",
+   "ar": "السائق مربوط بشاحنة أخرى الآن. يجب فك الربط أولاً.",
    "en": "The driver is currently linked to another truck. It must be unlinked first.",
    "src": "error"
   },
@@ -36959,7 +36959,7 @@
    "src": "error"
   },
   "err.1118": {
-   "ar": "السبب طويل أوي (٥٠٠ حرف كحد أقصى)",
+   "ar": "السبب طويل جداً (٥٠٠ حرف كحد أقصى)",
    "en": "The reason is too long (500 characters maximum)",
    "src": "error"
   },
@@ -36984,7 +36984,7 @@
    "src": "error"
   },
   "err.1123": {
-   "ar": "السجل مش موجود:",
+   "ar": "السجل غير موجود:",
    "en": "Record not found:",
    "src": "error"
   },
@@ -36994,17 +36994,17 @@
    "src": "error"
   },
   "err.1125": {
-   "ar": "السداد اللي سجّلته بنفسك لازم يعتمده شخص تاني (فصل الصلاحيات).",
+   "ar": "السداد الذي سجلته بنفسك يجب أن يعتمده شخص آخر (فصل الصلاحيات).",
    "en": "A payment you recorded yourself must be approved by someone else (separation of duties).",
    "src": "error"
   },
   "err.1126": {
-   "ar": "السداد لسه بانتظار الاعتماد: ارفضه بدل ما تلغيه",
+   "ar": "السداد لا يزال بانتظار الاعتماد: ارفضه بدل إلغائه",
    "en": "The payment still awaits approval: reject it instead of cancelling it",
    "src": "error"
   },
   "err.1127": {
-   "ar": "السداد مش بانتظار اعتماد",
+   "ar": "السداد ليس بانتظار اعتماد",
    "en": "The payment does not await approval",
    "src": "error"
   },
@@ -37019,7 +37019,7 @@
    "src": "error"
   },
   "err.1130": {
-   "ar": "السر مش مسجل في الخزنة — سجّله الأول",
+   "ar": "السر غير مسجل في الخزنة — سجّله أولاً",
    "en": "The secret is not stored in the vault — store it first",
    "src": "error"
   },
@@ -37029,7 +37029,7 @@
    "src": "error"
   },
   "err.1132": {
-   "ar": "السعر اللي بعتّه مش مطابق للسعر المرسل من ديزل (",
+   "ar": "السعر الذي أرسلته غير مطابق للسعر المرسل من ديزل (",
    "en": "The price you sent does not match the price sent by Diesel (",
    "src": "error"
   },
@@ -37044,7 +37044,7 @@
    "src": "error"
   },
   "err.1135": {
-   "ar": "السواق ده مش على حسابك",
+   "ar": "هذا السائق ليس على حسابك",
    "en": "This driver is not on your account",
    "src": "error"
   },
@@ -37054,12 +37054,12 @@
    "src": "error"
   },
   "err.1137": {
-   "ar": "السواق مش طرف في قناة العميل والوكيل",
+   "ar": "السائق ليس طرفاً في قناة العميل والوكيل",
    "en": "The driver is not a party in the client-agent channel",
    "src": "error"
   },
   "err.1138": {
-   "ar": "السواق مش معتمد من الإدارة",
+   "ar": "السائق غير معتمد من الإدارة",
    "en": "The driver is not approved by management",
    "src": "error"
   },
@@ -37079,12 +37079,12 @@
    "src": "error"
   },
   "err.1142": {
-   "ar": "الشاشة دي للفريق بس",
+   "ar": "هذه الشاشة للفريق فقط",
    "en": "This screen is for the team only",
    "src": "error"
   },
   "err.1143": {
-   "ar": "الشاشة دي مش متاحة لحساب الشريك.",
+   "ar": "هذه الشاشة غير متاحة لحساب الشريك.",
    "en": "This screen is not available for the partner account.",
    "src": "error"
   },
@@ -37104,12 +37104,12 @@
    "src": "error"
   },
   "err.1147": {
-   "ar": "الصفحة دي للمستندات الممسوحة (PDF) بس.",
+   "ar": "هذه الصفحة للمستندات الممسوحة (PDF) فقط.",
    "en": "This page is for scanned documents (PDF) only.",
    "src": "error"
   },
   "err.1148": {
-   "ar": "الصفحة دي للموظفين",
+   "ar": "هذه الصفحة للموظفين",
    "en": "This page is for staff",
    "src": "error"
   },
@@ -37134,7 +37134,7 @@
    "src": "error"
   },
   "err.1153": {
-   "ar": "الصورة تتبعت في طلب صورة منفصل (kind=photo)، مش مع حدث المرحلة",
+   "ar": "الصورة تُرسل في طلب صورة منفصل (kind=photo)، لا مع حدث المرحلة",
    "en": "The photo is sent in a separate photo request (kind=photo), not with the stage event",
    "src": "error"
   },
@@ -37164,17 +37164,17 @@
    "src": "error"
   },
   "err.1159": {
-   "ar": "الطريقة مش مسموحة",
+   "ar": "الطريقة غير مسموحة",
    "en": "Method not allowed",
    "src": "error"
   },
   "err.1160": {
-   "ar": "الطلب اتحوّل عقد بالفعل — مش محتاج مراجعة",
+   "ar": "الطلب تحوّل إلى عقد بالفعل — لا يحتاج مراجعة",
    "en": "The request has already become a contract — no review needed",
    "src": "error"
   },
   "err.1161": {
-   "ar": "الطلب اتحوّل عقد — مش ينفع يترفض",
+   "ar": "الطلب تحوّل إلى عقد — لا يمكن رفضه",
    "en": "The request has become a contract — it cannot be rejected",
    "src": "error"
   },
@@ -37184,12 +37184,12 @@
    "src": "error"
   },
   "err.1163": {
-   "ar": "الطلب اتقرر فيه بالفعل",
-   "en": "The request has already been decided",
+   "ar": "تم البتّ في الطلب بالفعل",
+   "en": "The request was already decided",
    "src": "error"
   },
   "err.1164": {
-   "ar": "الطلب اتقفل قبل كده.",
+   "ar": "الطلب أُقفل من قبل.",
    "en": "The request was closed earlier.",
    "src": "error"
   },
@@ -37199,27 +37199,27 @@
    "src": "error"
   },
   "err.1166": {
-   "ar": "الطلب ده اتبعت خلاص.",
+   "ar": "هذا الطلب أُرسل بالفعل.",
    "en": "This request has already been sent.",
    "src": "error"
   },
   "err.1167": {
-   "ar": "الطلب ده اتسعّر خلاص أو خرج من مرحلة تأكيد البيانات.",
+   "ar": "هذا الطلب سُعّر بالفعل أو خرج من مرحلة تأكيد البيانات.",
    "en": "This request is already priced or has left the data-confirmation stage.",
    "src": "error"
   },
   "err.1168": {
-   "ar": "الطلب ده اتقرر خلاص",
+   "ar": "هذا الطلب حُسم بالفعل",
    "en": "This request has already been decided",
    "src": "error"
   },
   "err.1169": {
-   "ar": "الطلب ده خرج من مرحلة التعديل (",
+   "ar": "هذا الطلب خرج من مرحلة التعديل (",
    "en": "This request has left the editing stage (",
    "src": "error"
   },
   "err.1170": {
-   "ar": "الطلب ده لسه مالوش سعر مرسل تأكّده، أو اتجاوز مرحلة التسعير.",
+   "ar": "هذا الطلب لا سعر مُرسل له لتأكيده بعد، أو تجاوز مرحلة التسعير.",
    "en": "This request has no price sent for you to confirm, or it has passed the pricing stage.",
    "src": "error"
   },
@@ -41105,7 +41105,7 @@
   },
   "err.1948": {
    "ar": "ملف إسناد المهام غير موجود",
-   "en": "The task assignment file does not exist",
+   "en": "The task assignment file was not found",
    "src": "error"
   },
   "err.1949": {
@@ -41560,7 +41560,7 @@
   },
   "err.2040": {
    "ar": "هذه الرحلة ليست على مسار أحداث المراحل — التجاوز للمسار الجديد فقط",
-   "en": "This trip is not on the stage events route — the override is for the new route only",
+   "en": "This trip is not on the stage-events path — the override is for the new path only",
    "src": "error"
   },
   "err.2041": {
@@ -58383,7 +58383,7 @@
   },
   "enum.TRIP_TYPES.INTL": {
    "ar": "نقل دولي",
-   "en": "International haul",
+   "en": "International",
    "src": "enum",
    "category": "trip_types",
    "code": "INTL"
@@ -58404,7 +58404,7 @@
   },
   "enum.QTY_UNITS.TON": {
    "ar": "طن",
-   "en": "Ton",
+   "en": "t",
    "src": "enum",
    "category": "qty_units",
    "code": "TON"
@@ -58446,7 +58446,7 @@
   },
   "enum.TRUCK_TYPES.CURTAIN": {
    "ar": "تريلا ستارة",
-   "en": "Curtain-side trailer",
+   "en": "Curtain trailer",
    "src": "enum",
    "category": "truck_types",
    "code": "CURTAIN"
@@ -58474,7 +58474,7 @@
   },
   "enum.TRUCK_TYPES.REEFER": {
    "ar": "تريلا مبردة",
-   "en": "Refrigerated trailer",
+   "en": "Reefer trailer",
    "src": "enum",
    "category": "truck_types",
    "code": "REEFER"
@@ -58509,7 +58509,7 @@
   },
   "enum.TRUCK_TYPES.DINA": {
    "ar": "دينا",
-   "en": "Dina light truck",
+   "en": "Dyna",
    "src": "enum",
    "category": "truck_types",
    "code": "DINA"
@@ -58523,7 +58523,7 @@
   },
   "enum.TRUCK_TYPES.JUMBO": {
    "ar": "جامبو",
-   "en": "Jumbo truck",
+   "en": "Jumbo",
    "src": "enum",
    "category": "truck_types",
    "code": "JUMBO"
@@ -58572,21 +58572,21 @@
   },
   "enum.CROSSINGS.RAFAH": {
    "ar": "رفح",
-   "en": "Rafah crossing",
+   "en": "Rafah",
    "src": "enum",
    "category": "crossings",
    "code": "RAFAH"
   },
   "enum.CROSSINGS.SALLUM": {
    "ar": "السلوم",
-   "en": "Sallum crossing",
+   "en": "El Sallum",
    "src": "enum",
    "category": "crossings",
    "code": "SALLUM"
   },
   "enum.CROSSINGS.TABA": {
    "ar": "طابا",
-   "en": "Taba crossing",
+   "en": "Taba",
    "src": "enum",
    "category": "crossings",
    "code": "TABA"

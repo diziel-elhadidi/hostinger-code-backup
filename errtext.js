@@ -58,7 +58,7 @@ Object.assign(IDX, {
   'الوقت في المستقبل. سجّل الوقت الحالي، ولو الحدث حصل بدري ابعته بوقته الفعلي.': 'That time is in the future. Record the current time; if the event happened earlier, send its actual time.',
   'هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.': 'This trip is not on your account. Open "My trips" and pick a trip from the list.',
   'النقلة خلصت، فمفيش علامات عطلة جديدة. لو محتاج تسجّل وقت فات، كلّم التشغيل يفتح النقلة.': 'The trip is closed, so no new detention marks can be added. If you need to record a past time, ask operations to reopen the trip.',
-  'النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.': 'Trip not found. Check the trip code in "My trips" and send it again.',
+  'النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وأعد الإرسال.': 'Trip not found. Check the trip code in "My trips" and send it again.',
   'stops لازم تكون مصفوفة نقاط. ابعتها كـJSON array زي [{"type":"load","place":"المخزن"}].': 'stops must be an array of stops. Send it as a JSON array, e.g. [{"type":"load","place":"warehouse"}].',
   'stops لازم تكون مصفوفة نقاط مرتّبة. ابعتها كـJSON array من الأوبجكتس.': 'stops must be an ordered array of stops. Send it as a JSON array of objects.',
   'رقم الحاوية (container_no) يجب أن يكون من ٤ إلى ٢٠ حرفًا أو رقمًا إنجليزيًا مثل MSKU1234567. اكتبه وأرسل مرة أخرى.': 'container_no must be 4 to 20 English letters/digits, e.g. MSKU1234567. Correct it and resend.',

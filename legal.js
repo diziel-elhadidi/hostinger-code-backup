@@ -70,7 +70,7 @@ async function publicRoute({ res, p, method, url, send }) {
   if (p[0] !== 'legal' || method !== 'GET' || !p[1] || !KINDS[p[1]]) return false;
   ensureCols();
   const aud = AUD[url && url.searchParams.get('audience')] ? url.searchParams.get('audience') : 'all'; const d = publishedFor(aud).find(x => x.kind === p[1]);
-  if (!d) return send(res, 404, { error: 'النص ده لسه ما اتنشرش.' }), true;
+  if (!d) return send(res, 404, { error: 'هذا النص لم يُنشر بعد.' }), true;
   return send(res, 200, { kind: d.kind, title: d.title, title_ar: d.title_ar || d.title, title_en: d.title_en || null, version: d.version, body: d.body, body_ar: d.body_ar || d.body, body_en: d.body_en || null, published_at: d.published_at }), true;
 }
 // ---------- بعد الدخول ----------
@@ -79,7 +79,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (method === 'GET' && p[1] === 'status') { const aud = audienceOfUser(u); return ok({ audience: aud, pending: pendingFor(u).map(brief), accepted: D.db.prepare('SELECT kind, version, at FROM legal_accept WHERE user_id=? ORDER BY id DESC').all(u.id) }); }
   if (method === 'POST' && p[1] === 'accept') {   // 2026-12-15 (قرار محمد): القبول مرة واحدة لكل النصوص الإجبارية التي تخص جمهوره
     const b = await readBody(req); const need = pendingFor(u);
-    if (!need.length) throw bad('مفيش نص مطلوب منك دلوقتي.');
+    if (!need.length) throw bad('لا يوجد نص مطلوب منك الآن.');
     if (b && b.doc_id != null && !need.some(d => d.id === +b.doc_id)) throw bad('النص ده مش من المطلوب عليك. المطلوب: ' + need.map(d => d.kind).join('، '));
     if (b && b.doc_id != null && need.length > 1 && b.all !== true) throw bad('القبول لازم يكون على كل النصوص الإجبارية مرة واحدة (' + need.length + ' نص) — مش واحدة واحدة.');
     record(u, need, ip, 'app');
