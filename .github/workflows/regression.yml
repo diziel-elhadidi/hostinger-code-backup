@@ -1,0 +1,36 @@
+name: regression-sweep
+# 2026-12-18 (أمر main): السويب مكانه الـCI — على الاستضافة الـloopback مقفول، فالسيرفر
+# مش قادر يكلم نفسه. هنا الـrunner بيقوم السيرفر محليًا ويشغّل السويب على قاعدة مزروعة.
+on:
+  push:
+    branches: [colloquial-v3]
+  pull_request:
+    branches: [colloquial-v3]
+  workflow_dispatch:
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: تثبيت الاعتماديات
+        run: |
+          if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi
+
+      - name: بوابة قيم المنطق
+        run: node scripts/i18n-logic-values.js
+
+      - name: سويب الانحدار على قاعدة مزروعة
+        run: |
+          DD="$RUNNER_TEMP/restore-drill-ci"
+          mkdir -p "$DD"
+          : > "$DD/.drill"
+          : > "$DD/app.db"
+          echo "DATA_DIR=$DD"
+          DATA_DIR="$DD" NODE_ENV=test node test/regression/sweep.js

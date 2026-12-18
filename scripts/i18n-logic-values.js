@@ -131,12 +131,12 @@ function main() {
     process.exit(removed.length ? 1 : 0);
   }
 
-  const found = uniq(scanRepo(ROOT));
+  const rawFound = scanRepo(ROOT);   // كل المواضع (مش منزوع التكرار) — أساس العدّ لكل ملف
+  const found = uniq(rawFound);
   if (args[0] === '--write-baseline') {
     fs.mkdirSync(path.dirname(BASE), { recursive: true });
     const byFile = {};
-    for (const h of found) { (byFile[h.file] = byFile[h.file] || []); if (!byFile[h.file].includes(h.value)) byFile[h.file].push(h.value); }
-    for (const k of Object.keys(byFile)) byFile[k].sort();
+    for (const h of rawFound) { (byFile[h.file] = byFile[h.file] || {}); byFile[h.file][h.value] = (byFile[h.file][h.value] || 0) + 1; }
     fs.writeFileSync(BASE, JSON.stringify({ note: 'قيم منطقية (عربي مخزّن/بيتقارن) — البوابة تفشل لو أي واحدة اختفت أو اتغيّرت. حدّثها بأمر مقصود بس.', values: found.map((x) => x.value), files: byFile }, null, 1) + '\n');
     console.log('كتبت الخط الأساسي: ' + found.length + ' قيمة → ' + path.relative(ROOT, BASE));
     process.exit(0);
@@ -163,16 +163,21 @@ function main() {
     for (const a of added.slice(0, 20)) console.log('  + ' + a.value + '   [' + a.file + ':' + a.line + ']');
   }
   const nowByFile = {};
-  for (const h of found) { (nowByFile[h.file] = nowByFile[h.file] || new Set()).add(h.value); }
+  for (const h of rawFound) { (nowByFile[h.file] = nowByFile[h.file] || {}); nowByFile[h.file][h.value] = (nowByFile[h.file][h.value] || 0) + 1; }
   const goneFromFile = [];
   for (const f of Object.keys(base.files || {})) {
-    const set = nowByFile[f];
-    if (!set) continue;
-    for (const v of base.files[f]) if (!set.has(v)) goneFromFile.push({ value: v, file: f });
+    const cur = nowByFile[f];
+    if (!cur) continue;                                  // الملف اتشال/اتغيّر اسمه — ملاحظة، مش فشل
+    const b = base.files[f];
+    const entries = Array.isArray(b) ? b.map((v) => [v, 1]) : Object.entries(b);
+    for (const [v, n] of entries) {
+      const have = cur[v] || 0;
+      if (have < n) goneFromFile.push({ value: v, file: f, was: n, now: have });
+    }
   }
   if (goneFromFile.length) {
-    console.log('\n✗ قيم اختفت من نفس الملف اللي كانت فيه (' + goneFromFile.length + '):');
-    for (const g of goneFromFile.slice(0, 40)) console.log('  - ' + g.value + '   [' + g.file + ']');
+    console.log('\n✗ قيم قلّت في نفس الملف اللي كانت فيه (' + goneFromFile.length + '):');
+    for (const g of goneFromFile.slice(0, 40)) console.log('  - ' + g.value + '   [' + g.file + '] كان ' + g.was + ' بقى ' + g.now);
   }
   if (!missing.length && !goneFromFile.length) console.log('\n✓ مفيش قيمة منطقية اتغيّرت');
   process.exit((missing.length || goneFromFile.length) ? 1 : 0);
