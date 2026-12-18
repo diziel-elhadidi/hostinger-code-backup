@@ -75,6 +75,25 @@ let jwks = { at: 0, keys: [] };
 let fetchKeys = async () => { const r = await fetch('https://www.googleapis.com/oauth2/v3/certs', { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('jwks ' + r.status); return (await r.json()).keys || []; };
 // خطاف اختبار محلي فقط: مفاتيح جوجل بديلة من ملف (غير مستخدم على الاستضافة — تغيير متغيرات البيئة ممنوع هناك)
 if (process.env.DIZIEL_GOOGLE_TEST_JWKS) { try { const keys = JSON.parse(require('fs').readFileSync(process.env.DIZIEL_GOOGLE_TEST_JWKS, 'utf8')); fetchKeys = async () => keys; } catch { /* يفضل الافتراضي */ } }
+// 2026-12-18: GIS في وضع redirect بيبعت form-urlencoded مش JSON. القارئ ده
+// بيجرّب JSON الأول وبعدين form — ومستخدَم في مسار جوجل بس، readBody بتاع
+// باقي المسارات زي ما هو.
+function readBodyAny(req, limit) {
+  return new Promise((resolve) => {
+    let b = ''; let n = 0;
+    req.on('data', (c) => { n += c.length; if (n > (limit || 200000)) { req.destroy(); resolve({}); } else b += c; });
+    req.on('end', () => {
+      try { return resolve(JSON.parse(b || '{}')); } catch (e) {}
+      try {
+        const o = Object.fromEntries(new URLSearchParams(b || ''));
+        Object.defineProperty(o, '__form', { value: true, enumerable: false });
+        return resolve(o);
+      } catch (e2) { resolve({}); }
+    });
+    req.on('error', () => resolve({}));
+  });
+}
+
 async function googleVerify(credential, clientId) {
   const parts = String(credential || '').split('.'); if (parts.length !== 3) return null;
   let head, body; try { head = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')); body = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')); } catch { return null; }
@@ -134,7 +153,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
   if (method === 'POST' && (p[0] === 'google' || (p[0] === 'login' && p[1] === 'google'))) {   // 2026-12-09: /api/login/google نفس مسار /api/google (بند تسجيل الدخول بجوجل)
     const clientId = D.getSettings().google_client_id; if (!clientId) throw bad('الدخول بجوجل غير مفعّل');
     if (limited('g|' + ip, 40, 3600000)) throw new HttpErr(429, 'محاولات كثيرة، حاول لاحقاً');
-    const b = await readBody(req, 20000);
+    const b = await readBodyAny(req, 20000);   // 2026-12-18: بيقبل JSON (التطبيق) و form (GIS redirect)
     // 2026-12-11 (قرار محمد): نقبل credential و id_token مع بعض — النسخ القديمة من التطبيقات بتبعت id_token. التحقق نفسه ما اتغيرش.
     const g = await googleVerify(String(b.credential || b.id_token || ''), clientId);
     // 2026-12-12: الحارس ده كان مدفون جوه تعليق في آخر السطر، فالتوكن الغلط كان بيوصل لـstaffGoogle بـnull ويرمي TypeError ويرجع 500 بدل 401.
@@ -174,6 +193,8 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username, { via: 'google' });
     const sck = newSession(u.id); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip);
     const cks = [sck]; if (didCk) cks.push(didCk); if (gOtpOk && b.remember) cks.push(OTPm.trustIssue(u, process.env.COOKIE_SECURE === '1'));
+    // 2026-12-18: طلب جاي من جوجل في وضع redirect = المتصفح بيتنقّل، فبنرجّعه للتطبيق بدل JSON خام
+    if (b.__form) { res.writeHead(303, { Location: '/app/client/', 'Set-Cookie': cks }); res.end(); return true; }
     return send(res, 200, { ok: true }, { 'Set-Cookie': cks }), true;
   }
   return false;
