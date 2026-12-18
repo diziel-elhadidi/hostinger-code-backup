@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7114,
+   "ui": 7156,
    "enum": 1
   },
   "counts": {
-   "total": 9299,
+   "total": 9341,
    "error": 2092,
-   "ui": 7113,
+   "ui": 7155,
    "enum": 94
   }
  },
@@ -46696,6 +46696,216 @@
   "ui.7113": {
    "ar": "اسم اللي بنكلمه",
    "en": "The name of the person we speak to",
+   "src": "ui"
+  },
+  "ui.7114": {
+   "ar": "إشعارات النظام اتفعّلت على الجهاز ده",
+   "en": "System notifications are on for this device",
+   "src": "ui"
+  },
+  "ui.7115": {
+   "ar": "الإشعارات: لتحديثات الطلب والرحلة. البصمة أو التعرف على الوجه: للدخول السريع بدل كتابة كلمة السر. الصور: عند رفع مستند أو إيصال يفتح التطبيق كاميرا الجهاز أو معرض صوره؛ وعلى iOS يطلب إذن الكاميرا والصور وقت أول استخدام، وعلى أندرويد لا يطلب صلاحية كاميرا أو تخزين منفصلة. والموقع: بنقرا موقعك مرة واح",
+   "en": "Notifications: for request and trip updates. Fingerprint or face recognition: for quick sign-in instead of typing the password. Photos: when uploading a document or receipt the app opens the device camera or photo library; on iOS it requests camera and photo permission the first time it is used, and on Android it does not request separate camera or storage permission. Location: we read your location once when you press «Use my location» so we can set the loading or unloading place on the map.",
+   "src": "ui"
+  },
+  "ui.7116": {
+   "ar": "شوف الرحلات الشغالة دلوقتي",
+   "en": "See the running trips now",
+   "src": "ui"
+  },
+  "ui.7117": {
+   "ar": "الرحلات الشغالة دلوقتي",
+   "en": "Running trips now",
+   "src": "ui"
+  },
+  "ui.7118": {
+   "ar": "ليه العملية تحت المراجعة؟",
+   "en": "Why is the operation under review?",
+   "src": "ui"
+  },
+  "ui.7119": {
+   "ar": "الدفع بيفتح بعد ما العملية تتوافق عليها. المستحق على العملية دي",
+   "en": "Payment opens after the operation is approved. Due on this operation",
+   "src": "ui"
+  },
+  "ui.7120": {
+   "ar": "مقارنة بالشهر اللي فات",
+   "en": "Compared with last month",
+   "src": "ui"
+  },
+  "ui.7121": {
+   "ar": "شامل ٤ رحلات شغالة والعملية اللي تحت المراجعة.",
+   "en": "Including 4 running trips and the operation under review.",
+   "src": "ui"
+  },
+  "ui.7122": {
+   "ar": "بروتوتايب بس — مفيش دفع حقيقي بيتم.",
+   "en": "Prototype only — no real payment is made.",
+   "src": "ui"
+  },
+  "ui.7123": {
+   "ar": "بروتوتايب بس — الطلب مش بيتبعت للسيرفر.",
+   "en": "Prototype only — the request is not sent to the server.",
+   "src": "ui"
+  },
+  "ui.7124": {
+   "ar": "فين شحنتي؟",
+   "en": "Where is my shipment?",
+   "src": "ui"
+  },
+  "ui.7125": {
+   "ar": "نوع العربية، الحمولة بالطن، أي حاجة مهمة",
+   "en": "Truck type, load in tonnes, anything important",
+   "src": "ui"
+  },
+  "ui.7126": {
+   "ar": "اكتب اللي حصل بالتفصيل",
+   "en": "Write what happened in detail",
+   "src": "ui"
+  },
+  "ui.7127": {
+   "ar": "المسؤول بقى",
+   "en": "The officer became",
+   "src": "ui"
+  },
+  "ui.7128": {
+   "ar": "حاجات بس",
+   "en": "Things only",
+   "src": "ui"
+  },
+  "ui.7129": {
+   "ar": "مش قادر أقرا الأسطول:",
+   "en": "I cannot read the fleet:",
+   "src": "ui"
+  },
+  "ui.7130": {
+   "ar": "مش قادر أقرا العمليات:",
+   "en": "I cannot read the operations:",
+   "src": "ui"
+  },
+  "ui.7131": {
+   "ar": "مفيش عربية",
+   "en": "No truck",
+   "src": "ui"
+  },
+  "ui.7132": {
+   "ar": "— الأمر ده لسه مش موصول:",
+   "en": "— this command is not connected yet:",
+   "src": "ui"
+  },
+  "ui.7133": {
+   "ar": "الصوت لسه مش متفعّل — بيتفتح بفلاج بعد قرار محمد",
+   "en": "Voice is not enabled yet — it opens with a flag after Mohamed's decision",
+   "src": "ui"
+  },
+  "ui.7134": {
+   "ar": "مش قادر أفهم",
+   "en": "I cannot understand",
+   "src": "ui"
+  },
+  "ui.7135": {
+   "ar": "مش قادر:",
+   "en": "I cannot:",
+   "src": "ui"
+  },
+  "ui.7136": {
+   "ar": "لو الكاميرا مش متاحة، اكتب المفتاح ده يدوي في التطبيق:",
+   "en": "If the camera is not available, type this key manually in the app:",
+   "src": "ui"
+  },
+  "ui.7137": {
+   "ar": "2) اكتب الكود اللي ظهر في التطبيق:",
+   "en": "2) Enter the code that appeared in the app:",
+   "src": "ui"
+  },
+  "ui.7138": {
+   "ar": "دي المرة الوحيدة اللي هتظهر فيها. انسخهم وخزّنهم في مكان آمن.",
+   "en": "This is the only time they will appear. Copy them and store them somewhere safe.",
+   "src": "ui"
+  },
+  "ui.7139": {
+   "ar": "ادخل الكود اللي في تطبيق المصادقة. الكود بيفتح الجلسة ١٥ دقيقة.",
+   "en": "Enter the code in the authenticator app. The code opens the session for 15 minutes.",
+   "src": "ui"
+  },
+  "ui.7140": {
+   "ar": "أسماء وحالة وسجل بس — مفيش أي قيمة سر بتظهر هنا",
+   "en": "Names, status and log only — no secret value is shown here",
+   "src": "ui"
+  },
+  "ui.7141": {
+   "ar": "مفيش أسرار مسجلة في الخزنة لحد دلوقتي.",
+   "en": "No secrets recorded in the vault yet.",
+   "src": "ui"
+  },
+  "ui.7142": {
+   "ar": "مفتاح التشفير ناقص — الأسرار مش هتتشفر",
+   "en": "The encryption key is missing — secrets will not be encrypted",
+   "src": "ui"
+  },
+  "ui.7143": {
+   "ar": "بعدها ارجع للصفحة دي خلال ١٥ دقيقة.",
+   "en": "then come back to this page within 15 minutes.",
+   "src": "ui"
+  },
+  "ui.7144": {
+   "ar": "الصفحة مش موجودة",
+   "en": "The page does not exist",
+   "src": "ui"
+  },
+  "ui.7145": {
+   "ar": "الرابط ده مالوش وجود أو اتنقل. وانت مستني، خلّي شاحنة ديزل توصل بالسلامة.",
+   "en": "This link does not exist or has moved. While you wait, may the Diesel truck arrive safely.",
+   "src": "ui"
+  },
+  "ui.7146": {
+   "ar": "المس الشاشة أو اضغط مسافة عشان تبدأ",
+   "en": "Touch the screen or press space to start",
+   "src": "ui"
+  },
+  "ui.7147": {
+   "ar": "الصفحة مش موجودة | ديزل",
+   "en": "The page does not exist | Diesel",
+   "src": "ui"
+  },
+  "ui.7148": {
+   "ar": "غرفة المحرك شغالة دلوقتي",
+   "en": "The engine room is running right now",
+   "src": "ui"
+  },
+  "ui.7149": {
+   "ar": "إيه اللي بيعمله كل وكيل",
+   "en": "What each agent does",
+   "src": "ui"
+  },
+  "ui.7150": {
+   "ar": "كل وكيل ليه تخصص، وكلهم بيشتغلوا مع بعض زي فريق واحد.",
+   "en": "Each agent has a speciality, and they all work together like one team.",
+   "src": "ui"
+  },
+  "ui.7151": {
+   "ar": "بيتابع السيرفرات والخدمات طول اليوم، وبيبلّغ أول ما حاجة تقف.",
+   "en": "Watches the servers and services all day, and reports as soon as something stops.",
+   "src": "ui"
+  },
+  "ui.7152": {
+   "ar": "بيستقبل الشكاوى والاستفسارات، وبيتابع العميل بعد التسليم لحد ما يتأكد إن كل حاجة وصلت تمام.",
+   "en": "Receives complaints and enquiries, and follows up with the client after delivery until it is confirmed everything arrived properly.",
+   "src": "ui"
+  },
+  "ui.7153": {
+   "ar": "إزاي بيشتغل معاك",
+   "en": "How it works with you",
+   "src": "ui"
+  },
+  "ui.7154": {
+   "ar": "وكيل المحرك المختص بيستلم الطلب، بيجهزه، ولو محتاج مساعدة بيمشي لزميله اللي بيكمّل الشغل معاه.",
+   "en": "The specialist engine agent takes the request, prepares it, and if it needs help goes to a colleague who carries the work on with it.",
+   "src": "ui"
+  },
+  "ui.7155": {
+   "ar": "بتستلم رد واضح، والفريق بيتابع معاك لحد ما تتأكد إن كل حاجة وصلت تمام.",
+   "en": "You get a clear answer, and the team follows up with you until you are sure everything arrived properly.",
    "src": "ui"
   }
  }
