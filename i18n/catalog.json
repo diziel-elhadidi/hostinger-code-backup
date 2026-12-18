@@ -8,9 +8,9 @@
    "enum": 1
   },
   "counts": {
-   "total": 15239,
+   "total": 15264,
    "error": 2073,
-   "ui": 13053,
+   "ui": 13078,
    "enum": 113
   }
  },
@@ -60443,7 +60443,7 @@
   },
   "ui.9993": {
    "ar": "شاشة المقر للأدمن فقط.",
-   "en": "The headquarters screen is for admins only.",
+   "en": "The headquarters screen is for the admin only.",
    "src": "ui"
   },
   "ui.9994": {
@@ -60933,7 +60933,7 @@
   },
   "ui.10091": {
    "ar": "أُلغي: لا يوجد قرار مرجعي",
-   "en": "Cancelled: no reference decision",
+   "en": "Canceled: no reference decision",
    "src": "ui"
   },
   "ui.10092": {
@@ -61928,7 +61928,7 @@
   },
   "ui.10290": {
    "ar": "السيرفر يجهّز النسخة ويشفّرها",
-   "en": "The server prepares and encrypts the backup",
+   "en": "The server prepares and encrypts the copy",
    "src": "ui"
   },
   "ui.10291": {
@@ -62013,7 +62013,7 @@
   },
   "ui.10307": {
    "ar": "الهاش غير مطابق للسيرفر",
-   "en": "Hash does not match the server",
+   "en": "The hash does not match the server",
    "src": "ui"
   },
   "ui.10308": {
@@ -62043,7 +62043,7 @@
   },
   "ui.10313": {
    "ar": "القراءة بعد الحفظ لم تطابق.",
-   "en": "Reading it back after saving did not match.",
+   "en": "The read-back after saving did not match.",
    "src": "ui"
   },
   "ui.10314": {
@@ -62063,7 +62063,7 @@
   },
   "ui.10317": {
    "ar": "اختر مكاناً آخر تملكه أو اتركه للتنزيل العادي.",
-   "en": "Choose another place you own or leave it to the normal download.",
+   "en": "Choose another place you own, or leave it to the normal download.",
    "src": "ui"
   },
   "ui.10318": {
@@ -63388,7 +63388,7 @@
   },
   "ui.10582": {
    "ar": "لديها حمولة مسجلة:",
-   "en": "have a recorded payload:",
+   "en": "Has a recorded load:",
    "src": "ui"
   },
   "ui.10583": {
@@ -65668,7 +65668,7 @@
   },
   "ui.11038": {
    "ar": "اختر المكان الأول",
-   "en": "Select the first place",
+   "en": "Choose the first place",
    "src": "ui"
   },
   "ui.11039": {
@@ -65728,7 +65728,7 @@
   },
   "ui.11050": {
    "ar": "اختر تاريخ انتهاء الرخصة",
-   "en": "Select the licence expiry date",
+   "en": "Choose the license expiry date",
    "src": "ui"
   },
   "ui.11051": {
@@ -66803,7 +66803,7 @@
   },
   "ui.11265": {
    "ar": "المفتاح الخاص للنسخة الليلية — في متصفحك فقط",
-   "en": "The private key for the nightly backup — in your browser only",
+   "en": "The nightly backup private key — in your browser only",
    "src": "ui"
   },
   "ui.11266": {
@@ -68848,7 +68848,7 @@
   },
   "ui.11674": {
    "ar": "أفهم المخاطرة — أوقفه",
-   "en": "I understand the risk — turn it off",
+   "en": "I understand the risk — disable it",
    "src": "ui"
   },
   "ui.11675": {
@@ -69073,7 +69073,7 @@
   },
   "ui.11719": {
    "ar": "تفويض شاحنة وسائق",
-   "en": "Vehicle and driver authorisation",
+   "en": "Truck and driver authorization",
    "src": "ui"
   },
   "ui.11720": {
@@ -69148,7 +69148,7 @@
   },
   "ui.11734": {
    "ar": "وصف العنوان بالعربي إلزامي — الإحداثيات وحدها لا تكفي. اكتب علامة تدل على المكان.",
-   "en": "The address description in Arabic is required — coordinates alone are not enough. Write a landmark that leads to the place.",
+   "en": "The Arabic address description is mandatory — coordinates alone are not enough. Write a landmark that leads to the place.",
    "src": "ui"
   },
   "ui.11735": {
@@ -69588,7 +69588,7 @@
   },
   "ui.11822": {
    "ar": "اختر مكان التحميل",
-   "en": "Select the loading place",
+   "en": "Choose the loading place",
    "src": "ui"
   },
   "ui.11823": {
@@ -70243,7 +70243,7 @@
   },
   "ui.11953": {
    "ar": "truck.license_unit (رخصة الشاحنة)",
-   "en": "truck.license_unit (truck licence)",
+   "en": "truck.license_unit (truck license)",
    "src": "ui"
   },
   "ui.11954": {
@@ -70253,12 +70253,12 @@
   },
   "ui.11955": {
    "ar": "truck.head_exp (رخصة الشاحنة سارية وقت الإصدار)",
-   "en": "truck.head_exp (truck licence valid at issue)",
+   "en": "truck.head_exp (truck license valid at issue)",
    "src": "ui"
   },
   "ui.11956": {
    "ar": "انتهاء رخصة الشاحنة",
-   "en": "Truck licence expiry",
+   "en": "Truck license expiry",
    "src": "ui"
   },
   "ui.11957": {
@@ -70358,7 +70358,7 @@
   },
   "ui.11976": {
    "ar": "بنود بانتظار إثبات",
-   "en": "Items awaiting evidence",
+   "en": "Items awaiting proof",
    "src": "ui"
   },
   "ui.11977": {
@@ -70648,7 +70648,7 @@
   },
   "ui.12034": {
    "ar": "أو ارفع ملفاً (صورة / PDF)",
-   "en": "or upload a file (image / PDF)",
+   "en": "Or upload a file (image / PDF)",
    "src": "ui"
   },
   "ui.12035": {
@@ -71978,7 +71978,7 @@
   },
   "ui.12300": {
    "ar": "مقفول. التقارير المالية (دفتر اليومية، الضرائب، القوائم المالية) محجوبة هنا حتى التفعيل.",
-   "en": "Locked. The financial reports (journal, taxes, financial statements) are blocked here until it is activated.",
+   "en": "Locked. Financial reports (journal, taxes, financial statements) are blocked here until activated.",
    "src": "ui"
   },
   "ui.12301": {
@@ -72273,7 +72273,7 @@
   },
   "ui.12359": {
    "ar": "لا توجد أدوات إدارة متاحة لحسابك.",
-   "en": "No admin tools are available to your account.",
+   "en": "No admin tools are available for your account.",
    "src": "ui"
   },
   "ui.12360": {
@@ -72303,7 +72303,7 @@
   },
   "ui.12365": {
    "ar": "صورة وجه مرجعية للسائق",
-   "en": "A reference face photo for the driver",
+   "en": "Driver reference face photo",
    "src": "ui"
   },
   "ui.12366": {
@@ -72313,7 +72313,7 @@
   },
   "ui.12367": {
    "ar": "سبب إلغاء القرار (سيُزال الخصم من حساب الرحلة):",
-   "en": "Reason for cancelling the decision (the deduction is removed from the trip account):",
+   "en": "Reason for canceling the decision (the discount will be removed from the trip account):",
    "src": "ui"
   },
   "ui.12368": {
@@ -72423,7 +72423,7 @@
   },
   "ui.12389": {
    "ar": "اكتب اسماً للسيناريو",
-   "en": "Enter a name for the scenario",
+   "en": "Type a name for the scenario",
    "src": "ui"
   },
   "ui.12390": {
@@ -76434,6 +76434,131 @@
   "ui.60060": {
    "ar": "النص المتطابق حرفياً لكل الناس هو أكثر ما يجلب الحظر — غيّر أول سطر، وأرسل على دفعات.",
    "en": "The same verbatim text to everyone is the top cause of blocks — change the first line and send in batches.",
+   "src": "ui"
+  },
+  "ui.60061": {
+   "ar": "لا تحفظه. جرّب مرة أخرى.",
+   "en": "Do not save it. Try again.",
+   "src": "ui"
+  },
+  "ui.60062": {
+   "ar": "النظام خالٍ من العمليات.",
+   "en": "The system has no operations.",
+   "src": "ui"
+  },
+  "ui.60063": {
+   "ar": "عهدة تُسجّل مع فتح الرحلة",
+   "en": "Custody recorded when the trip opens",
+   "src": "ui"
+  },
+  "ui.60064": {
+   "ar": "اختر طرفاً لعرض كشف حسابه",
+   "en": "Choose a party to view their statement",
+   "src": "ui"
+  },
+  "ui.60065": {
+   "ar": "الآجل / القسط (للفريق فقط)",
+   "en": "Credit / installment (staff only)",
+   "src": "ui"
+  },
+  "ui.60066": {
+   "ar": "لا توجد تقارير متاحة لحسابك.",
+   "en": "No reports are available for your account.",
+   "src": "ui"
+  },
+  "ui.60067": {
+   "ar": "الملف تلف أثناء النقل.",
+   "en": "The file was corrupted during transfer.",
+   "src": "ui"
+  },
+  "ui.60068": {
+   "ar": "رقم موبايل مصري صحيح (١١ رقماً)",
+   "en": "A valid Egyptian mobile number (11 digits)",
+   "src": "ui"
+  },
+  "ui.60069": {
+   "ar": "فلترة بلوحة السيارة أو الكود أو المالك",
+   "en": "Filter by plate, code, or owner",
+   "src": "ui"
+  },
+  "ui.60070": {
+   "ar": "· تحتاج مراجعة وعلى شاحنات تعمل",
+   "en": "· Needs review and is on working trucks",
+   "src": "ui"
+  },
+  "ui.60071": {
+   "ar": "تنظيف سجل النشاط (احتفاظ ١٨٠ يوماً)",
+   "en": "Activity log cleanup (180-day retention)",
+   "src": "ui"
+  },
+  "ui.60072": {
+   "ar": "تعذّر جلب سجل القرارات — جرّب مرة أخرى",
+   "en": "Could not fetch the decisions log — try again",
+   "src": "ui"
+  },
+  "ui.60073": {
+   "ar": "PDF، صور، Word، Excel، نص (حتى ٨ ميجا)",
+   "en": "PDF, images, Word, Excel, text (up to 8 MB)",
+   "src": "ui"
+  },
+  "ui.60074": {
+   "ar": "الملف العائد يبدو قاعدة بيانات عادية.",
+   "en": "The returned file looks like a plain database.",
+   "src": "ui"
+  },
+  "ui.60075": {
+   "ar": "التنزيل العادي: المتصفح يحفظ في مجلد التنزيلات",
+   "en": "Normal download: the browser saves to the Downloads folder",
+   "src": "ui"
+  },
+  "ui.60076": {
+   "ar": "تحقق من الاتصال وجرّب مرة أخرى. لا تعتمد على هذا الملف.",
+   "en": "Check the connection and try again. Do not rely on this file.",
+   "src": "ui"
+  },
+  "ui.60077": {
+   "ar": "امسح الملف المحفوظ وجرّب مكاناً آخر أو مساحة أكبر.",
+   "en": "Delete the saved file and try another place or more space.",
+   "src": "ui"
+  },
+  "ui.60078": {
+   "ar": ". إذا اخترت مجلد النظام (مثل Desktop أو Documents) فاختر مجلداً فرعياً بداخله.",
+   "en": ". If you chose a system folder (like Desktop or Documents), choose a subfolder inside it.",
+   "src": "ui"
+  },
+  "ui.60079": {
+   "ar": "شاحنة — المالك مدير الشاحنة افتراضياً، والتفويض يحدد نطاقه (رحلات/مدفوعات)",
+   "en": "Truck — the owner is the truck manager by default, and authorization sets its scope (trips/payments)",
+   "src": "ui"
+  },
+  "ui.60080": {
+   "ar": "أي تعديل في سجل الملفات يجب أن يبني على قرار ساري من سجل القرارات، ويُسجّل في سجل التدقيق.",
+   "en": "Any change to the files log must build on a valid decision from the decisions log, and is recorded in the audit log.",
+   "src": "ui"
+  },
+  "ui.60081": {
+   "ar": "⚠ نُزّل في مجلد التنزيلات. لا يمكن التأكد من مكانه. انقله بنفسك إلى مجلد خاص وامسحه من التنزيلات.",
+   "en": "⚠ It was downloaded to the Downloads folder. Its location cannot be verified. Move it yourself to a private folder and delete it from Downloads.",
+   "src": "ui"
+  },
+  "ui.60082": {
+   "ar": "النسخة تحتوي كل بيانات الشركة. اختر مجلد المشروع على جهازك، ثم ادخل فيه واختر المكان الذي تُحفظ فيه.",
+   "en": "The copy contains all the company data. Choose the project folder on your device, then go inside it and choose where to save.",
+   "src": "ui"
+  },
+  "ui.60083": {
+   "ar": "ستُحفظ أيضاً نسخة مشفرة على السيرفر. بعد الحفظ يقرأ النظام الملف من مكانه ويتأكد أنه مشفر وكامل وهاشه مطابق.",
+   "en": "An encrypted copy will also be saved on the server. After saving, the system reads the file from its location and confirms it is encrypted, complete, and its hash matches.",
+   "src": "ui"
+  },
+  "ui.60084": {
+   "ar": "الخريطة لا تُحمَّل — اكتب الإحداثيات يدويًا في الخانتين.",
+   "en": "The map cannot be loaded — enter the coordinates manually in the two fields.",
+   "src": "ui"
+  },
+  "ui.60085": {
+   "ar": "اضغط على الخريطة لتثبيت النقطة، أو اكتب الإحداثيات يدويًا.",
+   "en": "Tap the map to pin the point, or enter the coordinates manually.",
    "src": "ui"
   }
  }
