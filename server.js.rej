@@ -1,0 +1,14 @@
+--- server.js
++++ server.js
+@@ -1535,9 +1535,9 @@
+   const _unverifiedEmail = !!(String(u.email || '').trim() && !u.email_verified);
+   if (OTPm.staffRole(u.role) && !_highNoEmail && !u.review_account && (!String(u.email || '').trim() || _unverifiedEmail) && !(u.username === 'demo-staff' && dzGateOpen()) && !_emgPass) {   // 2026-12-11: استثناء عرض تجريبي لحساب واحد مربوط بنافذة dzops-open-until
+       const ML = require('./mail'), emNew = String(b.new_email || '').trim().toLowerCase();
+-      if (!emNew) { D.audit(u.username, 'login_no_email', 'users', u.username, _unverifiedEmail ? { unverified: true } : undefined); return sendL(401, { error: _unverifiedEmail ? 'الإيميل المسجل على حسابك لسه مش متحقق منه. اكتب إيميلك الصحيح وهنبعتلك كود تأكيد.' : 'حسابك يحتاج إيميل جوجل (Gmail) للدخول. اكتبه هنا وسنرسل عليه كود تأكيد.', need_staff_email: true }); }
++      if (!emNew) { D.audit(u.username, 'login_no_email', 'users', u.username, _unverifiedEmail ? { unverified: true } : undefined); return sendL(401, { error: _unverifiedEmail ? 'البريد الإلكتروني المسجل على حسابك لم يُتحقق منه بعد. اكتب بريدك الصحيح وسنرسل لك كود تأكيد.' : 'حسابك يحتاج إيميل جوجل (Gmail) للدخول. اكتبه هنا وسنرسل عليه كود تأكيد.', need_staff_email: true }); }
+       if (!ML.EMAIL_RE.test(emNew)) return sendL(401, { error: 'اكتب الإيميل صح، مثال: name@gmail.com', need_staff_email: true });
+-      if (D.db.prepare('SELECT 1 FROM users WHERE email=? AND id<>?').get(emNew, u.id)) return sendL(401, { error: 'هذا الإيميل مسجل على حساب آخر. اكتب إيميلك أنت.', need_staff_email: true });
++      if (D.db.prepare('SELECT 1 FROM users WHERE email=? AND id<>?').get(emNew, u.id)) return sendL(401, { error: 'هذا البريد مسجل على حساب آخر. اكتب بريدك أنت.', need_staff_email: true });
+       if (!b.new_email_otp) {
+         const oc1 = OTPm.issue(u, did); const code = oc1 && oc1.code;
+         if (oc1) {
