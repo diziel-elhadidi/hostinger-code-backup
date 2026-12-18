@@ -5773,7 +5773,8 @@ async function pageCarrierEquip(main) {   // بند ١٤: عدادات معدا�
   const probs = d.problems || [], kinds = d.kinds || [], days = d.check_days || 180;
   const allItems = probs.reduce((a, x) => a.concat(x.items || []), []);
   const missing = allItems.filter((x) => x.missing).length, expired = allItems.filter((x) => x.expired).length;
-  const card = (n, l) => h('div', { class: 'card', style: 'padding:10px;min-width:150px' }, h('div', { style: 'font-size:1.5em;font-weight:700' }, String(n)), h('div', { class: 'muted' }, l));
+  const form = (n, f) => n === 1 ? f.one : n === 2 ? f.two : (n >= 3 && n <= 10) ? f.few : f.many;   // مطابقة العدد مع الاسم (بند ١٤)
+  const card = (n, f) => h('div', { class: 'card', style: 'padding:10px;min-width:150px' }, h('div', { style: 'font-size:1.5em;font-weight:700' }, String(n)), h('div', { class: 'muted' }, form(n, f)));
   const rows = [];
   probs.forEach((x) => (x.items || []).filter((i) => !i.ok).forEach((i) => rows.push(h('tr', {},
     h('td', {}, x.supplier), h('td', {}, i.kind), h('td', {}, i.qty > 0 ? String(i.qty) : 'مش مسجل'),
@@ -5787,7 +5788,7 @@ async function pageCarrierEquip(main) {   // بند ١٤: عدادات معدا�
     try { await api('carrier-equipment', { method: 'POST', body: { supplier: supIn.value.trim(), items, note: noteIn.value.trim() } }); toast('تم تسجيل الفحص'); route(); } catch (e) { toast(tr(e.message)); }
   } }, 'تسجيل فحص');
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'معدات تأمين الحمولة عند الناقلين'), h('span', { class: 'sp' }), h('span', { class: 'muted' }, 'صلاحية الفحص ' + days + ' يوم')),
-    h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin:10px 0' }, card(probs.length, 'ناقلين عندهم مشكلة'), card(missing, 'بند ناقص'), card(expired, 'بند فحصه منتهي'), card(allItems.length, 'إجمالي البنود المرصودة')),
+    h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin:10px 0' }, card(probs.length, { one: 'ناقل عنده مشكلة', two: 'ناقلان عندهم مشكلة', few: 'ناقلين عندهم مشكلة', many: 'ناقلًا عندهم مشكلة' }), card(missing, { one: 'بند ناقص', two: 'بندان ناقصان', few: 'بنود ناقصة', many: 'بندًا ناقصًا' }), card(expired, { one: 'بند فحصه منتهي', two: 'بندان فحصهما منتهي', few: 'بنود فحصها منتهي', many: 'بندًا فحصه منتهي' }), card(allItems.length, { one: 'بند مرصود', two: 'بندان مرصودان', few: 'بنود مرصودة', many: 'بندًا مرصودًا' })),
     rows.length ? h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['الناقل', 'النوع', 'العدد', 'آخر فحص', 'صالح لحد', 'الحالة'].map((x) => h('th', {}, x)))), h('tbody', {}, rows))
       : h('p', { class: 'muted' }, 'لا توجد معدات ناقصة أو منتهية عند أي ناقل.'),
     h('div', { class: 'card', style: 'margin-top:12px;padding:12px' }, h('b', {}, 'تسجيل فحص'),
