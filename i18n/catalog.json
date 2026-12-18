@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7396,
+   "ui": 7463,
    "enum": 1
   },
   "counts": {
-   "total": 9581,
+   "total": 9648,
    "error": 2092,
-   "ui": 7395,
+   "ui": 7462,
    "enum": 94
   }
  },
@@ -48106,6 +48106,341 @@
   "ui.7395": {
    "ar": "تنظيم المستندات",
    "en": "Organising documents",
+   "src": "ui"
+  },
+  "ui.7396": {
+   "ar": "شغالة 24 ساعة طوال أيام الأسبوع. تقدر تطلب نقلة أو عرض سعر، وتتابع شحنتك على الخريطة في أي وقت، والتواصل متاح على التليفون والواتساب طول اليوم.",
+   "en": "Operating 24 hours a day, all week. You can request a trip or a quote, follow your shipment on the map at any time, and reach us by phone and WhatsApp all day.",
+   "src": "ui"
+  },
+  "ui.7397": {
+   "ar": "بتربطك بموردين نقل معتمدين وأصحاب عربيات ووكلاء في مكان واحد، ومعاك خطوة بخطوة في متابعة الرحلة والمستندات والحسابات من البداية للنهاية.",
+   "en": "It connects you with approved transport suppliers, truck owners and agents in one place, and stands with you step by step through the trip, the documents and the accounts from start to finish.",
+   "src": "ui"
+  },
+  "ui.7398": {
+   "ar": "إدارة شحنات النقل البري بتتوزع عادة على مكالمات متفرقة ورسايل واتساب وورق وملفات إكسل منفصلة، وده بيخلي متابعة كل رحلة ومستنداتها وحساباتها مجهود يومي",
+   "en": "Land freight management is usually scattered across separate calls, WhatsApp messages, paper and Excel files, which makes following every trip, its documents and its accounts a daily effort",
+   "src": "ui"
+  },
+  "ui.7399": {
+   "ar": "ديزل منصة واحدة بتجمع صاحب البضاعة مع موردين النقل المعتمدين وأصحاب العربيات والوكلاء، وبتدي مساحة لإدارة الرحلة من الطلب لحد التسليم، مع متابعة للمست",
+   "en": "Diesel is one platform that brings the goods owner together with approved transport suppliers, truck owners and agents, and gives room to manage the trip from request to delivery, with follow-up of the docu",
+   "src": "ui"
+  },
+  "ui.7400": {
+   "ar": "وصول لمجموعة من موردين النقل وأصحاب العربيات والوكلاء المعتمدين على المنصة، بدل ما تدور وتتأكد من كل جهة لوحدها.",
+   "en": "Access to a set of approved transport suppliers, truck owners and agents on the platform, instead of searching and verifying each party on your own.",
+   "src": "ui"
+  },
+  "ui.7401": {
+   "ar": "مستندات كل رحلة (زي الأوراق المرتبطة بالشحنة والتسليم) متجمعة ومرتبطة بالعملية نفسها، سهل ترجع لها وقت ما تحتاج.",
+   "en": "Each trip's documents (such as the papers linked to the shipment and delivery) are gathered and linked to the operation itself, easy to return to when you need them.",
+   "src": "ui"
+  },
+  "ui.7402": {
+   "ar": "متابعة الحسابات",
+   "en": "Following the accounts",
+   "src": "ui"
+  },
+  "ui.7403": {
+   "ar": "حسابات كل عملية نقل مربوطة بالرحلة، وده بيسهّل عليك متابعة الالتزامات المالية الخاصة بكل طرف.",
+   "en": "The accounts of every transport operation are linked to the trip, which makes it easier to follow the financial obligations of each party.",
+   "src": "ui"
+  },
+  "ui.7404": {
+   "ar": "ربط أطراف العملية",
+   "en": "Linking the parties to the operation",
+   "src": "ui"
+  },
+  "ui.7405": {
+   "ar": "صاحب البضاعة والمورد وصاحب العربية والوكيل، كل واحد بيشتغل من خلال نفس المنصة على نفس العملية.",
+   "en": "The goods owner, the supplier, the truck owner and the agent all work through the same platform on the same operation.",
+   "src": "ui"
+  },
+  "ui.7406": {
+   "ar": "مرونة التعامل مع أكتر من طرف",
+   "en": "Flexibility in dealing with more than one party",
+   "src": "ui"
+  },
+  "ui.7407": {
+   "ar": "المنصة مبنية عشان تستوعب تعاملك مع أكتر من مورد وأكتر من عربية في نفس الوقت من غير تعارض في المتابعة.",
+   "en": "The platform is built to accommodate your dealings with more than one supplier and more than one truck at the same time without conflicts in follow-up.",
+   "src": "ui"
+  },
+  "ui.7408": {
+   "ar": "سجّل طلب النقل: تدخل بيانات الشحنة والرحلة المطلوبة على المنصة.",
+   "en": "Record the transport request: enter the shipment and trip details on the platform.",
+   "src": "ui"
+  },
+  "ui.7409": {
+   "ar": "اختار المورد أو العربية المناسبة: تشوف الموردين وأصحاب العربيات والوكلاء المتاحين على المنصة وتختار المناسب للرحلة.",
+   "en": "Choose the right supplier or truck: see the suppliers, truck owners and agents available on the platform and choose the right one for the trip.",
+   "src": "ui"
+  },
+  "ui.7410": {
+   "ar": "تابع الرحلة أول بأول: تتابع حالة الرحلة من خلال المنصة لحد ما توصل وتتسلّم.",
+   "en": "Follow the trip as it happens: track the trip's status through the platform until it arrives and is delivered.",
+   "src": "ui"
+  },
+  "ui.7411": {
+   "ar": "راجع المستندات والحسابات: بعد التسليم، تراجع مستندات الرحلة وحساباتها من نفس المكان.",
+   "en": "Review the documents and accounts: after delivery, review the trip's documents and accounts in the same place.",
+   "src": "ui"
+  },
+  "ui.7412": {
+   "ar": "ديزل منصة إيه بالظبط؟",
+   "en": "What exactly is the Diesel platform?",
+   "src": "ui"
+  },
+  "ui.7413": {
+   "ar": "منصة بتربط صاحب البضاعة بموردين نقل معتمدين وأصحاب عربيات ووكلاء، ومعاها إدارة للرحلات والمستندات والحسابات.",
+   "en": "A platform that connects the goods owner with approved transport suppliers, truck owners and agents, with management of trips, documents and accounts.",
+   "src": "ui"
+  },
+  "ui.7414": {
+   "ar": "مين يقدر يستخدم المنصة؟",
+   "en": "Who can use the platform?",
+   "src": "ui"
+  },
+  "ui.7415": {
+   "ar": "أصحاب البضاعة اللي محتاجين ينقلوا شحناتهم، وكمان موردين النقل وأصحاب العربيات والوكلاء.",
+   "en": "Goods owners who need to move their shipments, as well as transport suppliers, truck owners and agents.",
+   "src": "ui"
+  },
+  "ui.7416": {
+   "ar": "إزاي بتتابع الرحلة بعد التسجيل؟",
+   "en": "How do I follow the trip after registering?",
+   "src": "ui"
+  },
+  "ui.7417": {
+   "ar": "من خلال المنصة نفسها، هتقدر تتابع حالة الرحلة من التسجيل لحد التسليم.",
+   "en": "Through the platform itself, you can follow the trip's status from registration to delivery.",
+   "src": "ui"
+  },
+  "ui.7418": {
+   "ar": "المستندات بتتسجل فين؟",
+   "en": "Where are the documents recorded?",
+   "src": "ui"
+  },
+  "ui.7419": {
+   "ar": "كل رحلة ليها مستنداتها الخاصة متجمعة ومرتبطة بيها جوه المنصة.",
+   "en": "Every trip has its own documents, gathered and linked to it inside the platform.",
+   "src": "ui"
+  },
+  "ui.7420": {
+   "ar": "فيه متابعة للحسابات الخاصة بكل رحلة؟",
+   "en": "Are each trip's accounts followed up?",
+   "src": "ui"
+  },
+  "ui.7421": {
+   "ar": "أيوه، حسابات كل عملية نقل مربوطة بالرحلة الخاصة بيها على المنصة.",
+   "en": "Yes, the accounts of every transport operation are linked to its own trip on the platform.",
+   "src": "ui"
+  },
+  "ui.7422": {
+   "ar": "لو عندي أكتر من شحنة في نفس الوقت؟",
+   "en": "What if I have more than one shipment at the same time?",
+   "src": "ui"
+  },
+  "ui.7423": {
+   "ar": "المنصة مصممة عشان تستوعب متابعة أكتر من رحلة ومورد وعربية في نفس الوقت.",
+   "en": "The platform is designed to accommodate following more than one trip, supplier and truck at the same time.",
+   "src": "ui"
+  },
+  "ui.7424": {
+   "ar": "سجّل طلب نقل الآن",
+   "en": "Record a transport request now",
+   "src": "ui"
+  },
+  "ui.7425": {
+   "ar": "اطلب عرض نقل",
+   "en": "Request a transport quote",
+   "src": "ui"
+  },
+  "ui.7426": {
+   "ar": "انضم كمورد نقل",
+   "en": "Join as a transport supplier",
+   "src": "ui"
+  },
+  "ui.7427": {
+   "ar": "انضم كصاحب عربية",
+   "en": "Join as a truck owner",
+   "src": "ui"
+  },
+  "ui.7428": {
+   "ar": "تواصل معانا",
+   "en": "Contact us",
+   "src": "ui"
+  },
+  "ui.7429": {
+   "ar": "اعرف أكتر عن ديزل",
+   "en": "Learn more about Diesel",
+   "src": "ui"
+  },
+  "ui.7430": {
+   "ar": "ابدأ رحلتك الأولى",
+   "en": "Start your first trip",
+   "src": "ui"
+  },
+  "ui.7431": {
+   "ar": "تابع رحلتك",
+   "en": "Follow your trip",
+   "src": "ui"
+  },
+  "ui.7432": {
+   "ar": "المشكلة / الحل / لمين",
+   "en": "The problem / the solution / for whom",
+   "src": "ui"
+  },
+  "ui.7433": {
+   "ar": "المشكلة:",
+   "en": "The problem:",
+   "src": "ui"
+  },
+  "ui.7434": {
+   "ar": "الحل:",
+   "en": "The solution:",
+   "src": "ui"
+  },
+  "ui.7435": {
+   "ar": "لمين:",
+   "en": "For whom:",
+   "src": "ui"
+  },
+  "ui.7436": {
+   "ar": "المميزات",
+   "en": "Features",
+   "src": "ui"
+  },
+  "ui.7437": {
+   "ar": "حوالي",
+   "en": "about",
+   "src": "ui"
+  },
+  "ui.7438": {
+   "ar": "للتريلا",
+   "en": "for the trailer",
+   "src": "ui"
+  },
+  "ui.7439": {
+   "ar": "اطلب عرض سعر وهنرد عليك بسعر مكتوب قبل ما تتحرك.",
+   "en": "Request a quote and we will reply with a written price before anything moves.",
+   "src": "ui"
+  },
+  "ui.7440": {
+   "ar": "خطوط نقل مطلوبة",
+   "en": "Requested transport routes",
+   "src": "ui"
+  },
+  "ui.7441": {
+   "ar": "كل خطوط النقل",
+   "en": "All transport routes",
+   "src": "ui"
+  },
+  "ui.7442": {
+   "ar": "كل الأسئلة",
+   "en": "All questions",
+   "src": "ui"
+  },
+  "ui.7443": {
+   "ar": "نقل بري ونقل ثقيل للبضائع في مصر",
+   "en": "Land freight and heavy transport for goods in Egypt",
+   "src": "ui"
+  },
+  "ui.7444": {
+   "ar": "نقل بري ونقل ثقيل للبضائع في مصر وتتبع مباشر",
+   "en": "Land freight and heavy transport for goods in Egypt with live tracking",
+   "src": "ui"
+  },
+  "ui.7445": {
+   "ar": "أسعار نقل البضائع في مصر",
+   "en": "Goods transport prices in Egypt",
+   "src": "ui"
+  },
+  "ui.7446": {
+   "ar": "الأسعار بتتحدد لكل شحنة حسب المسافة والوزن ونوع الشاحنة. اطلب عرض سعر وهنرد عليك.",
+   "en": "Prices are set per shipment according to distance, weight and truck type. Request a quote and we will reply.",
+   "src": "ui"
+  },
+  "ui.7447": {
+   "ar": "أسعار النقل الثقيل في مصر",
+   "en": "Heavy transport prices in Egypt",
+   "src": "ui"
+  },
+  "ui.7448": {
+   "ar": "بتتحسب قدامك",
+   "en": "calculated in front of you",
+   "src": "ui"
+  },
+  "ui.7449": {
+   "ar": "المسافة بتتقسم على الشرائح، وكل جزء بيتحاسب بسعر شريحته (زي شرائح الكهربا).",
+   "en": "The distance is split into bands, and each part is charged at its band's rate (like electricity bands).",
+   "src": "ui"
+  },
+  "ui.7450": {
+   "ar": "مجموع الشرائح",
+   "en": "The sum of the bands",
+   "src": "ui"
+  },
+  "ui.7451": {
+   "ar": "سعر الطن للرحلة.",
+   "en": "The price per tonne for the trip.",
+   "src": "ui"
+  },
+  "ui.7452": {
+   "ar": "سعر الطن",
+   "en": "Price per tonne",
+   "src": "ui"
+  },
+  "ui.7453": {
+   "ar": "سعر النقلة. الوزن الأقل من",
+   "en": "The trip price. A weight below",
+   "src": "ui"
+  },
+  "ui.7454": {
+   "ar": "طن بيتحاسب كرحلة كاملة، والزيادة فوقه ليها نسبة زيادة لكل طن.",
+   "en": "tonnes is charged as a full trip, and anything above it carries a surcharge per tonne.",
+   "src": "ui"
+  },
+  "ui.7455": {
+   "ar": "، والسعر بيتقرّب لأقرب",
+   "en": "and the price is rounded to the nearest",
+   "src": "ui"
+  },
+  "ui.7456": {
+   "ar": "النطاق اللي بيظهر",
+   "en": "The range shown",
+   "src": "ui"
+  },
+  "ui.7457": {
+   "ar": "زيادة ونقص.",
+   "en": "plus or minus.",
+   "src": "ui"
+  },
+  "ui.7458": {
+   "ar": "كل الأسعار قبل ضريبة القيمة المضافة.",
+   "en": "All prices are before VAT.",
+   "src": "ui"
+  },
+  "ui.7459": {
+   "ar": "مثال: الإسكندرية",
+   "en": "Example: Alexandria",
+   "src": "ui"
+  },
+  "ui.7460": {
+   "ar": "المسافة حوالي",
+   "en": "The distance is about",
+   "src": "ui"
+  },
+  "ui.7461": {
+   "ar": "جنيه، وسعر النقلة",
+   "en": "EGP, and the trip price",
+   "src": "ui"
+  },
+  "ui.7462": {
+   "ar": "طن:",
+   "en": "tonnes:",
    "src": "ui"
   }
  }
