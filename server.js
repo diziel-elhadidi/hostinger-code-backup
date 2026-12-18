@@ -3083,6 +3083,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if (e === 'tasks') { const _g = TRV.guard(ex, patch, u); if (_g) throw new HttpErr(_g.status, _g.message); }   // 409: المراجع مش صاحب المهمة
     if (e === 'ledger' && String(ex.review || '') === 'معتمد' && Object.keys(patch).length) throw bad('القيد معتمد ومينفعش يتعدل. التصحيح بقيد عكسي أو إلغاء بسبب.');   // p57: منع تعديل القيد المعتمد
     if (e === 'custody' && String(ex.void || '') !== 'نعم' && !['بانتظار الاعتماد', 'مرفوضة'].includes(String(ex.review || '')) && Object.keys(patch).length) throw bad('العهدة معتمدة ومينفعش تتعدل. التصحيح بإلغاء بسبب أو قيد عكسي.');   // 2026-12-09: منع تعديل العهدة المعتمدة
+    if (e === 'expenses' && String(patch.status || '') === 'معتمد' && !u.is_owner) throw forbid('اعتماد المصروفات للمالك وحده — مفيش إنفاق بدون اعتماد المالك (بند 452).');   // 452: قرار محمد 2026-12-18
     if (e === 'expenses') { const _mg = require('./moneyguard').expenseEditBlocked(ex, patch); if (_mg) throw bad(_mg); }   // بند ٦: مصروف معتمد ما يتعدلش مبلغه من غير قرار جديد
     if (e === 'shortages') { const _sg = require('./moneyguard').shortageEditBlocked(ex, patch); if (_sg) throw bad(_sg); }   // بند ٦: عجز اتقرر فيه ما يتعدلش مبلغه/طرفه/تاريخه
     let ntl = null; if (e === 'trucks' && b.new_trailer) { if (ex.trailer && !('trailer' in patch)) throw bad('القاطرة مربوطة بمقطورة بالفعل. افصلها الأول وبعدين ضيف المقطورة الجديدة.'); ntl = newTrailerFor(b, u, Object.assign({}, ex, out)); }

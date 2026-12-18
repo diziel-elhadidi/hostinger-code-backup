@@ -77,6 +77,12 @@ function signupsDue() {
   return db.prepare("SELECT id,status,created_at FROM signups WHERE 1=1" + D.noTest('signups') + " AND status IN ('بانتظار المراجعة','مرفوض') AND created_at < ?").all(CUT.d90);
 }
 
+
+// (6) admin login log: 365 days (item 490 - published privacy policy)
+function loginLogDue() {
+  try { return db.prepare("SELECT count(*) c FROM admin_login_log WHERE at < ?").get(CUT.d365).c || 0; } catch (e) { return 0; }
+}
+
 function dry() {
   const a = accountsDue(), p = personsDue(), d = docsDue(), s = signupsDue();
   console.log('cutoffs:', JSON.stringify(CUT));
@@ -87,6 +93,7 @@ function dry() {
   console.log('(2) مستندات مؤهلة:', d.length);
   console.log('(3) مراسلات:', JSON.stringify(corrDue()));
   console.log('(4) طلبات مؤهلة:', s.length);
+  console.log('(6) login rows older than 365d:', loginLogDue());
   return { a: a.length, p: p.due.length, pk: p.kept.length, d: d.length, s: s.length };
 }
 
@@ -127,12 +134,16 @@ function run() {
   for (const [t] of c) { try { cn += db.prepare(`DELETE FROM "${t}" WHERE at < ?`).run(CUT.d730).changes; } catch (e) {} }
   if (cn) audit('retention_corr_purge', { rule: 'correspondence_24m', deleted: cn });
 
-  console.log('RUN done:', JSON.stringify({ accounts: a.length, persons: p.due.length, docs: d.length, signups: s.length, corr: cn }));
+  let ln = 0;
+  try { ln = db.prepare('DELETE FROM admin_login_log WHERE at < ?').run(CUT.d365).changes; } catch (e) { ln = 0; }
+  if (ln) audit('retention_loginlog_purge', { rule: 'admin_login_log_365d', deleted: ln });
+
+  console.log('RUN done:', JSON.stringify({ accounts: a.length, persons: p.due.length, docs: d.length, signups: s.length, corr: cn, loginlog: ln }));
 }
 
 function report() {   // الوضع الليلي: عدّ فقط + تسجيل الأرقام في الـaudit
   const a = accountsDue(), p = personsDue(), d = docsDue(), s = signupsDue(), c = corrDue();
-  const out = { mode: 'dry', accounts_due: a.length, persons_due: p.due.length, persons_kept: p.kept.length, docs_due: d.length, signups_due: s.length, corr: c, cutoffs: CUT };
+  const out = { mode: 'dry', accounts_due: a.length, persons_due: p.due.length, persons_kept: p.kept.length, docs_due: d.length, signups_due: s.length, corr: c, loginlog_due: loginLogDue(), cutoffs: CUT };
   try { audit('retention_dryrun', out); } catch (e) {}
   return out;
 }
@@ -156,4 +167,4 @@ function tick() {
 
 const mode = process.argv[2] || 'dry';
 if (mode === 'dry') dry(); else if (mode === 'run') run(); else console.log('usage: retention.js dry|run');
-module.exports = { dry, run, report, tick, accountsDue, personsDue, docsDue, signupsDue, corrDue, ACC_FIELDS, PER_FIELDS };
+module.exports = { dry, run, report, tick, accountsDue, personsDue, docsDue, signupsDue, corrDue, loginLogDue, ACC_FIELDS, PER_FIELDS };

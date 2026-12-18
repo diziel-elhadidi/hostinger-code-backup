@@ -86,6 +86,8 @@ function startBlock(o) {
   if (PAST_START.includes(String(o.status || ''))) return null;
   if (String(o.driver_ok || '') === NO) return 'انت رفضت الرحلة دي. كلّم غرفة التشغيل قبل أي حركة.';
   if (String(o.price_mode || '').trim() === WAIT_PRICE && isThirdParty(o.truck) && String(o.owner_ok || '') !== YES) return 'الرحلة بانتظار موافقة المورد على السعر — مش هتبدأ قبل ما يوافق.';
+  try { if (o && o.offer) { const _of = D.db.prepare('SELECT price_confirm_at FROM offers WHERE code=?').get(String(o.offer));   // بند 168: مفيش بدء رحلة قبل تأكيد العميل للسعر كتابةً
+    if (!_of || !_of.price_confirm_at) return 'العميل لسه ما أكّدش السعر النهائي كتابةً — مينفعش تبدأ الرحلة قبل تأكيده.'; } } catch (e) { /* العرض مش موجود: منمنعش */ }
   if (String(o.driver_ok || '') !== YES) return 'لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.';
   // بند ١٦٨: مفيش حركة رحلة قبل تأكيد العميل للسعر النهائي كتابةً.
   // بيطبق على الرحلات اللي جاية من عرض سعر (فيها sales_quote). الرحلات اللي جاية من عرض عميل
