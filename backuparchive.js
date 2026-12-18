@@ -32,7 +32,10 @@ function prune() {
 }
 
 // بناء الأرشيف. بيرجع { ok, name, sha256, bytes, files, tables } أو { ok:false, error }
-async function build(by) {
+async function build(by, opts) {
+  opts = opts || {};
+  const SRC_DB = opts.srcDb || path.join(D.DATA_DIR, 'app.db');
+  const SRC_FILES = opts.srcFiles || path.join(D.DATA_DIR, 'files');
   const { day, hm } = stampCairo();
   const name = `dz-${day}-${hm}.dzbk`;
   const tmp = fs.mkdtempSync(path.join(D.DATA_DIR, 'archive-tmp-'));
@@ -41,14 +44,14 @@ async function build(by) {
     // 1) نسخة القاعدة
     const dbCopy = path.join(tmp, 'app.db');
     const { DatabaseSync } = require('node:sqlite');
-    const s = new DatabaseSync(path.join(D.DATA_DIR, 'app.db'), { readOnly: true });
+    const s = new DatabaseSync(SRC_DB, { readOnly: true });
     try { s.exec("VACUUM INTO '" + dbCopy.replace(/'/g, "''") + "'"); } finally { s.close(); }
     const v = new DatabaseSync(dbCopy, { readOnly: true });
     let tables = 0, integrity = '?';
     try { integrity = String((v.prepare('PRAGMA integrity_check').get() || {}).integrity_check || '?'); tables = v.prepare("SELECT count(*) c FROM sqlite_master WHERE type='table'").get().c; } finally { v.close(); }
     if (integrity !== 'ok') { audit(false, name, { why: 'integrity=' + integrity }); return { ok: false, error: 'integrity=' + integrity }; }
     // 2) الملفات
-    const filesDir = path.join(D.DATA_DIR, 'files');
+    const filesDir = SRC_FILES;
     let files = 0, filesBytes = 0;
     if (fs.existsSync(filesDir)) {
       for (const f of fs.readdirSync(filesDir)) { try { const st = fs.statSync(path.join(filesDir, f)); if (st.isFile()) { files++; filesBytes += st.size; } } catch (e) {} }
@@ -56,7 +59,7 @@ async function build(by) {
     // 3) tar.gz (بدون أدوات خارجية غير tar المتاح على الاستضافة)
     const tarPath = path.join(tmp, 'archive.tar.gz');
     const args = ['-czf', tarPath, '-C', tmp, 'app.db'];
-    if (fs.existsSync(filesDir)) args.push('-C', D.DATA_DIR, 'files');
+    if (fs.existsSync(filesDir)) args.push('-C', path.dirname(filesDir), path.basename(filesDir));
     execFileSync('tar', args, { stdio: 'ignore' });
     const raw = fs.readFileSync(tarPath);
     // 4) تشفير بالمفتاح العام
