@@ -344,7 +344,7 @@ function sweepAssign() {
   let ops = [], trucks = [], busy = new Set(), err = '';
   try {
     ops = D.db.prepare("SELECT o.code, o.tons, o.offer, o.start_date, f.from_place, f.to_place, f.tons AS offer_tons, f.truck_type FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE (o.truck IS NULL OR TRIM(o.truck) = '') AND (o.start_date IS NULL OR o.start_date >= ?)").all(since);
-    trucks = D.db.prepare('SELECT code, head_plate, type, base_place, payload_allowed, payload_tons, supplier, supplier_name FROM trucks').all();
+    trucks = D.db.prepare('SELECT code, head_plate, type, base_place, tons, payload_tons, rated_capacity_ton, gross_kg, empty_kg, supplier, supplier_name FROM trucks').all();
     busy = new Set(D.db.prepare("SELECT DISTINCT truck FROM operations WHERE truck IS NOT NULL AND TRIM(truck) <> '' AND (delivery_date IS NULL OR delivery_date >= ?)").all(since).map((r) => r.truck));
   } catch (e) {
     err = String((e && e.message) || e).slice(0, 140);
@@ -353,7 +353,15 @@ function sweepAssign() {
   }
   let PR = null, cfg = null;
   try { PR = require('./pricing'); cfg = PR.get(); } catch (e) { PR = null; cfg = null; }
-  const capOf = (t) => (+t.payload_allowed > 0 ? +t.payload_allowed : (+t.payload_tons > 0 ? +t.payload_tons : 0));
+  const TC = (() => { try { return require('./truckcap'); } catch (e) { return null; } })();
+  const capOf = (t) => {
+    try { if (TC && TC.ratedOf) { const r = +TC.ratedOf(t); if (r > 0) return r; } } catch (e) { }
+    if (+t.rated_capacity_ton > 0) return +t.rated_capacity_ton;
+    if (+t.payload_tons > 0) return +t.payload_tons;
+    if (+t.tons > 0) return +t.tons;
+    if (+t.gross_kg > 0 && +t.empty_kg > 0) return Math.round(((+t.gross_kg - +t.empty_kg) / 1000) * 10) / 10;
+    return 0;
+  };
   const free = trucks.filter((t) => !busy.has(t.code) && capOf(t) > 0);
   let made = 0; const skipped = [];
   for (const op of ops.slice(0, 80)) {
