@@ -123,6 +123,7 @@ RB=$HOME/private-backups-diziel/removed-files
 REMOVED_N=0
 if [ -n "${PREV:-}" ] && g cat-file -e "$PREV^{commit}" 2>/dev/null; then
   for f in $(g diff --name-only --diff-filter=D "$PREV" "$TARGET" 2>/dev/null); do
+    case "$f" in node_modules|node_modules/*) log "SKIP_NM $f"; continue;; esac
     if [ -e "$LIVE/$f" ]; then
       mkdir -p "$RB/$SHORT/$(dirname "$f")"
       mv "$LIVE/$f" "$RB/$SHORT/$f" && REMOVED_N=$((REMOVED_N+1)) && log "REMOVED_ARCHIVED $f"
