@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 1845,
+   "err": 1945,
    "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 8124,
-   "error": 1844,
+   "total": 8224,
+   "error": 1944,
    "ui": 6186,
    "enum": 94
   }
@@ -40821,6 +40821,506 @@
   "err.1844": {
    "ar": "محتاج JSON للصفحة",
    "en": "The page needs JSON",
+   "src": "error"
+  },
+  "err.1845": {
+   "ar": "محتاج from و to",
+   "en": "from and to are required",
+   "src": "error"
+  },
+  "err.1846": {
+   "ar": "محتاج إيميل مسجّل وصحيح على حسابك عشان يوصلك كود التأكيد. سجّله من ملفك الشخصي وجرّب تاني.",
+   "en": "A registered, valid email is needed on your account so the verification code can reach you. Register it in your profile and try again.",
+   "src": "error"
+  },
+  "err.1847": {
+   "ar": "محتاج كود الأول",
+   "en": "A code is needed first",
+   "src": "error"
+  },
+  "err.1848": {
+   "ar": "محتوى الخطة لازم يكون JSON كائن",
+   "en": "The plan content must be a JSON object",
+   "src": "error"
+  },
+  "err.1849": {
+   "ar": "محتوى الملف لا يطابق امتداده. اتأكد إن الملف سليم وإن الامتداد صح.",
+   "en": "The file content does not match its extension. Make sure the file is intact and the extension is correct.",
+   "src": "error"
+  },
+  "err.1850": {
+   "ar": "محرك التوجيه مش راجع مسافة طريق للنقطتين دلوقتي. سجّل المسافة يدويًا — مش هتتحسب بالخط المستقيم.",
+   "en": "The routing engine has no road distance for these two points right now. Record the distance manually — it will not be calculated as a straight line.",
+   "src": "error"
+  },
+  "err.1851": {
+   "ar": "مدة الإذن خلصت — اطلب من جديد",
+   "en": "The permit has expired — request a new one",
+   "src": "error"
+  },
+  "err.1852": {
+   "ar": "مدة الإشعار بالأيام لازم تكون رقم صفر أو أكبر",
+   "en": "The notification period in days must be zero or a greater number",
+   "src": "error"
+  },
+  "err.1853": {
+   "ar": "مدة الرحلة (أيام): رقم بين 1 و365.",
+   "en": "Trip duration (days): a number between 1 and 365.",
+   "src": "error"
+  },
+  "err.1854": {
+   "ar": "مدة السداد: لازم تكون بين 0 و 365 يوم",
+   "en": "The payment term must be between 0 and 365 days",
+   "src": "error"
+  },
+  "err.1855": {
+   "ar": "مدة صلاحية العرض خلصت. اطلب عرض جديد.",
+   "en": "The quote validity has expired. Request a new quote.",
+   "src": "error"
+  },
+  "err.1856": {
+   "ar": "مدير التشغيل يقدر يعمل خطوة واحدة بس على الطلب: تحويله لأمر شغل بعد الاعتماد.",
+   "en": "The operations manager can take one step only on the request: convert it to a work order after approval.",
+   "src": "error"
+  },
+  "err.1857": {
+   "ar": "مراجعة الاقتراحات للستاف بس",
+   "en": "Reviewing suggestions is for staff only",
+   "src": "error"
+  },
+  "err.1858": {
+   "ar": "مرجع الـAPI والجداول للأدمن والمالك بس",
+   "en": "The API reference and tables are for the admin and the owner only",
+   "src": "error"
+  },
+  "err.1859": {
+   "ar": "مرحلة غير معروفة:",
+   "en": "Unknown stage:",
+   "src": "error"
+  },
+  "err.1860": {
+   "ar": "مركز العملات للإدارة والمالية بس",
+   "en": "The currencies centre is for management and finance only",
+   "src": "error"
+  },
+  "err.1861": {
+   "ar": "مركز النمو للإدارة والمبيعات والحسابات",
+   "en": "The growth centre is for management, sales and accounting",
+   "src": "error"
+  },
+  "err.1862": {
+   "ar": "مسؤول القسم الأساسي ما يتعدلش إلا من المدير",
+   "en": "The primary department officer can only be changed by the manager",
+   "src": "error"
+  },
+  "err.1863": {
+   "ar": "مسار غير معروف. المتاح: GET للقراءة، أو POST /propose لاقتراح وزن.",
+   "en": "Unknown route. Available: GET to read, or POST /propose to propose a weight.",
+   "src": "error"
+  },
+  "err.1864": {
+   "ar": "مسار غير معروف. المسارات: ping, search, list, doc/:id, doc/:id/file",
+   "en": "Unknown route. Routes: ping, search, list, doc/:id, doc/:id/file",
+   "src": "error"
+  },
+  "err.1865": {
+   "ar": "مستند غير معروف",
+   "en": "Unknown document",
+   "src": "error"
+  },
+  "err.1866": {
+   "ar": "مستندات المكان للتشغيل والإدارة",
+   "en": "Place documents are for operations and management",
+   "src": "error"
+  },
+  "err.1867": {
+   "ar": "مستوى الحساسية: عادي أو حساس أو سري.",
+   "en": "Sensitivity level: normal, sensitive or confidential.",
+   "src": "error"
+  },
+  "err.1868": {
+   "ar": "مسمعتش كلام واضح. جرب تسجل تاني في مكان أهدى.",
+   "en": "I did not hear clear speech. Try recording again somewhere quieter.",
+   "src": "error"
+  },
+  "err.1869": {
+   "ar": "مش قادر أحوّل التسجيل لنص دلوقتي. جرب تاني.",
+   "en": "I cannot convert the recording to text right now. Try again.",
+   "src": "error"
+  },
+  "err.1870": {
+   "ar": "مش قادر أسجل البند",
+   "en": "I cannot record the item",
+   "src": "error"
+  },
+  "err.1871": {
+   "ar": "مش قادر أسجل في التدقيق — مش هنفّذ:",
+   "en": "I cannot record it in the audit — the action will not be executed:",
+   "src": "error"
+  },
+  "err.1872": {
+   "ar": "مش قادر أشيل المدير",
+   "en": "I cannot remove the admin",
+   "src": "error"
+  },
+  "err.1873": {
+   "ar": "مش قادر أضيف المدير",
+   "en": "I cannot add the admin",
+   "src": "error"
+  },
+  "err.1874": {
+   "ar": "مش قادر أعمل رابط تتبع",
+   "en": "I cannot create a tracking link",
+   "src": "error"
+  },
+  "err.1875": {
+   "ar": "مش قادرين نحسب سعرك من اقتراح العميل. كلّم الشركة.",
+   "en": "We cannot calculate your price from the client's suggestion. Contact the company.",
+   "src": "error"
+  },
+  "err.1876": {
+   "ar": "مش مسموح لك تشيل المسؤول ده",
+   "en": "You are not allowed to remove this officer",
+   "src": "error"
+  },
+  "err.1877": {
+   "ar": "مش ممكن تحظر الجهاز الحالي",
+   "en": "The current device cannot be blocked",
+   "src": "error"
+  },
+  "err.1878": {
+   "ar": "مش ممكن تحيل نفسك.",
+   "en": "You cannot refer yourself.",
+   "src": "error"
+  },
+  "err.1879": {
+   "ar": "مش من حقك تشوف الصورة دي",
+   "en": "You are not entitled to view this image",
+   "src": "error"
+  },
+  "err.1880": {
+   "ar": "مش هينفع القفل المالي قبل:",
+   "en": "Financial closing cannot happen before:",
+   "src": "error"
+  },
+  "err.1881": {
+   "ar": "مشاركة السواق على نقلاته هو بس.",
+   "en": "Drivers can share their own trips only.",
+   "src": "error"
+  },
+  "err.1882": {
+   "ar": "مشاركة الوكيل على نقلاته هو بس.",
+   "en": "Agents can share their own trips only.",
+   "src": "error"
+  },
+  "err.1883": {
+   "ar": "مصاريف الإنهاء لازم تكون رقم موجب",
+   "en": "Termination fees must be a positive number",
+   "src": "error"
+  },
+  "err.1884": {
+   "ar": "معالجة التأمين معتمدة بالفعل من",
+   "en": "The insurance claim is already approved by",
+   "src": "error"
+  },
+  "err.1885": {
+   "ar": "معامل المعادلة لازم يكون أكبر من صفر",
+   "en": "The formula coefficient must be greater than zero",
+   "src": "error"
+  },
+  "err.1886": {
+   "ar": "معامل معادلة التسعير لمدير النظام فقط",
+   "en": "The pricing formula coefficient is for the system admin only",
+   "src": "error"
+  },
+  "err.1887": {
+   "ar": "معاملات أنواع العربيات لمدير النظام فقط",
+   "en": "Truck-type coefficients are for the system admin only",
+   "src": "error"
+  },
+  "err.1888": {
+   "ar": "معاينة الصفحة للملفات الممسوحة (PDF) بس.",
+   "en": "The page preview is for scanned files (PDF) only.",
+   "src": "error"
+  },
+  "err.1889": {
+   "ar": "مفاتيح الفاتورة الإلكترونية (ETA) للمالك فقط:",
+   "en": "The e-invoice (ETA) keys are for the owner only:",
+   "src": "error"
+  },
+  "err.1890": {
+   "ar": "مفتاح إعداد غير معروف:",
+   "en": "Unknown settings key:",
+   "src": "error"
+  },
+  "err.1891": {
+   "ar": "مفتاح البوابة مش متاح",
+   "en": "The portal key is not available",
+   "src": "error"
+  },
+  "err.1892": {
+   "ar": "مفتاح التخطيط غير موجود",
+   "en": "The planning key does not exist",
+   "src": "error"
+  },
+  "err.1893": {
+   "ar": "مفتاح التشفير غير مضبوط: اضبط DIZIEL_SECRET_KEY الأول",
+   "en": "The encryption key is not set: set DIZIEL_SECRET_KEY first",
+   "src": "error"
+  },
+  "err.1894": {
+   "ar": "مفتاح الحقل: حروف إنجليزية صغيرة وأرقام و_ (يبدأ بحرف)",
+   "en": "The field key: lowercase Latin letters, digits and _ (starting with a letter)",
+   "src": "error"
+  },
+  "err.1895": {
+   "ar": "مفتاح الدخول (X-Intake-Key) غلط أو ناقص",
+   "en": "The access key (X-Intake-Key) is wrong or missing",
+   "src": "error"
+  },
+  "err.1896": {
+   "ar": "مفتاح بوابة السواق لمدير النظام فقط",
+   "en": "The driver portal key is for the system admin only",
+   "src": "error"
+  },
+  "err.1897": {
+   "ar": "مفتاح تصريح الموقع لمدير النظام فقط",
+   "en": "The location permit key is for the system admin only",
+   "src": "error"
+  },
+  "err.1898": {
+   "ar": "مفتاح تفضيل غير معروف:",
+   "en": "Unknown preference key:",
+   "src": "error"
+  },
+  "err.1899": {
+   "ar": "مفتاح طوارئ البريد: تاريخ ووقت غير صالح",
+   "en": "The email emergency key: invalid date and time",
+   "src": "error"
+  },
+  "err.1900": {
+   "ar": "مفتاح طوارئ البريد: لازم يكون في المستقبل وحد أقصى 6 ساعات من دلوقتي",
+   "en": "The email emergency key: must be in the future, at most 6 hours from now",
+   "src": "error"
+  },
+  "err.1901": {
+   "ar": "مفتاح مكرر:",
+   "en": "Duplicate key:",
+   "src": "error"
+  },
+  "err.1902": {
+   "ar": "مفيش JSON من restore-verify",
+   "en": "No JSON from restore-verify",
+   "src": "error"
+  },
+  "err.1903": {
+   "ar": "مفيش أوزان في الطلب",
+   "en": "No weights in the request",
+   "src": "error"
+  },
+  "err.1904": {
+   "ar": "مفيش أي حقل بيتكتب",
+   "en": "No field is writable",
+   "src": "error"
+  },
+  "err.1905": {
+   "ar": "مفيش إغلاق من غير إثبات",
+   "en": "No closing without proof",
+   "src": "error"
+  },
+  "err.1906": {
+   "ar": "مفيش إيصال على التحويل ده",
+   "en": "There is no receipt for this transfer",
+   "src": "error"
+  },
+  "err.1907": {
+   "ar": "مفيش بوليصة صادرة وسارية على النقلة — التسوية ممنوعة قبل إصدار البوليصة. اصدرها من شاشة العمليات (زرار «إصدار البوليصة») أو من شاشة «بوالص الشحن المكتملة»، والإصدار لمدير النظام أو المدير التنفيذي.",
+   "en": "There is no issued, valid waybill on the trip — settlement is not allowed before the waybill is issued. Issue it from the operations screen (the «Issue waybill» button) or from the «Completed waybills» screen; issuing is for the system admin or the executive manager.",
+   "src": "error"
+  },
+  "err.1908": {
+   "ar": "مفيش تحميل من غير صورة: ارفع صورة الشحنة وهي بتتحمل (نوع المرفق «صور التحميل») وبعدها سجّل المرحلة.",
+   "en": "No loading without a photo: upload a photo of the shipment while it is being loaded (attachment type «Loading photos»), then record the stage.",
+   "src": "error"
+  },
+  "err.1909": {
+   "ar": "مفيش تذكرة ميزان مستنية تأكيدك على النقلة دي (",
+   "en": "There is no scale ticket awaiting your confirmation on this trip (",
+   "src": "error"
+  },
+  "err.1910": {
+   "ar": "مفيش توسيع للجمهور من غير نقلة — المشاركة بدون نقلة للأوبريشن بس.",
+   "en": "No audience expansion without a trip — sharing without a trip is for operations only.",
+   "src": "error"
+  },
+  "err.1911": {
+   "ar": "مفيش جدول leads في القاعدة القديمة",
+   "en": "There is no leads table in the old database",
+   "src": "error"
+  },
+  "err.1912": {
+   "ar": "مفيش حساب مالك مسجل",
+   "en": "No owner account is registered",
+   "src": "error"
+  },
+  "err.1913": {
+   "ar": "مفيش خط محتاج مراجعة — كل الخطوط ليها قائمة بنفس الوحدة. جرّب الإصدار.",
+   "en": "No line needs review — every line has a list in the same unit. Try the export.",
+   "src": "error"
+  },
+  "err.1914": {
+   "ar": "مفيش رخصة للعربية دي",
+   "en": "There is no licence for this truck",
+   "src": "error"
+  },
+  "err.1915": {
+   "ar": "مفيش سجل سائق مربوط بحسابك",
+   "en": "There is no driver record linked to your account",
+   "src": "error"
+  },
+  "err.1916": {
+   "ar": "مفيش سعر مرسل على الطلب ده لسه.",
+   "en": "No price has been sent on this request yet.",
+   "src": "error"
+  },
+  "err.1917": {
+   "ar": "مفيش سعر مقترح من العميل على العرض ده.",
+   "en": "There is no price suggested by the client on this quote.",
+   "src": "error"
+  },
+  "err.1918": {
+   "ar": "مفيش صفوف في الملف",
+   "en": "There are no rows in the file",
+   "src": "error"
+  },
+  "err.1919": {
+   "ar": "مفيش صلاحية رؤية تليفون السائق على حسابك",
+   "en": "Your account cannot view the driver's phone",
+   "src": "error"
+  },
+  "err.1920": {
+   "ar": "مفيش صورة مسجلة للسواق ده — ارفع الصورة الأول",
+   "en": "No photo is recorded for this driver — upload the photo first",
+   "src": "error"
+  },
+  "err.1921": {
+   "ar": "مفيش صورة مسجلة للسواق ده — مفيش حاجة تترفض",
+   "en": "No photo is recorded for this driver — there is nothing to reject",
+   "src": "error"
+  },
+  "err.1922": {
+   "ar": "مفيش طلب تأكيد معلّق على التحويل ده",
+   "en": "There is no confirmation request pending on this transfer",
+   "src": "error"
+  },
+  "err.1923": {
+   "ar": "مفيش طلب تحقق مفتوح",
+   "en": "There is no open verification request",
+   "src": "error"
+  },
+  "err.1924": {
+   "ar": "مفيش طلب فك من السائق",
+   "en": "There is no unlinking request from the driver",
+   "src": "error"
+  },
+  "err.1925": {
+   "ar": "مفيش طلب فك من صاحب الشاحنة",
+   "en": "There is no unlinking request from the truck owner",
+   "src": "error"
+  },
+  "err.1926": {
+   "ar": "مفيش طلب مفتوح لحسابك.",
+   "en": "There is no open request for your account.",
+   "src": "error"
+  },
+  "err.1927": {
+   "ar": "مفيش عربية مربوطة بحسابك",
+   "en": "No truck is linked to your account",
+   "src": "error"
+  },
+  "err.1928": {
+   "ar": "مفيش عطلة مستنية موافقتك على الرحلة دي",
+   "en": "No leave is awaiting your approval on this trip",
+   "src": "error"
+  },
+  "err.1929": {
+   "ar": "مفيش قرار مطلوب على التذكرة دي (",
+   "en": "No decision is required on this ticket (",
+   "src": "error"
+  },
+  "err.1930": {
+   "ar": "مفيش كلمة سر نسخة قديمة مخزنة لفك آخر ملف.",
+   "en": "No password from an old backup is stored to decrypt the last file.",
+   "src": "error"
+  },
+  "err.1931": {
+   "ar": "مفيش كود تأكيد مطلوب لسه. اطلب كود الأول.",
+   "en": "No verification code is required yet. Request a code first.",
+   "src": "error"
+  },
+  "err.1932": {
+   "ar": "مفيش مالك مسجل في النظام — مينفعش ترقّي حساب لأدمن قبل ما يتسجل المالك.",
+   "en": "No owner is registered in the system — an account cannot be promoted to admin before the owner is registered.",
+   "src": "error"
+  },
+  "err.1933": {
+   "ar": "مفيش مالك مسجل في النظام — مينفعش يتعمل حساب أدمن قبل ما يتسجل المالك.",
+   "en": "No owner is registered in the system — an admin account cannot be created before the owner is registered.",
+   "src": "error"
+  },
+  "err.1934": {
+   "ar": "مفيش مستخدم بالاسم ده",
+   "en": "There is no user with this name",
+   "src": "error"
+  },
+  "err.1935": {
+   "ar": "مفيش مستند بالاسم ده",
+   "en": "There is no document with this name",
+   "src": "error"
+  },
+  "err.1936": {
+   "ar": "مفيش معرّف للقرار",
+   "en": "There is no decision identifier",
+   "src": "error"
+  },
+  "err.1937": {
+   "ar": "مفيش مقطورة مربوطة بالعربية دي",
+   "en": "No trailer is linked to this truck",
+   "src": "error"
+  },
+  "err.1938": {
+   "ar": "مفيش ملفات في الطلب",
+   "en": "There are no files in the request",
+   "src": "error"
+  },
+  "err.1939": {
+   "ar": "مفيش نسخة احتياطية للاسترجاع",
+   "en": "There is no backup to restore",
+   "src": "error"
+  },
+  "err.1940": {
+   "ar": "مفيش نسخة ليلية تتفحص لسه",
+   "en": "There is no nightly backup to check yet",
+   "src": "error"
+  },
+  "err.1941": {
+   "ar": "مفيش نقاط",
+   "en": "No points",
+   "src": "error"
+  },
+  "err.1942": {
+   "ar": "مقاس غير معروف. المتاح:",
+   "en": "Unknown size. Available:",
+   "src": "error"
+  },
+  "err.1943": {
+   "ar": "مقدرناش نجيب موقعك.",
+   "en": "We could not get your location.",
+   "src": "error"
+  },
+  "err.1944": {
+   "ar": "مكان التحميل مش مسجل في الأماكن",
+   "en": "The loading place is not recorded in the places",
    "src": "error"
   }
  }
