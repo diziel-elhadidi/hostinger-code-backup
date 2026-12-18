@@ -134,6 +134,20 @@ if [ "$DRQ_RC" -ne 0 ]; then
   exit 1
 fi
 log "DISK_REQUIRE_OK"
+# 2026-12-18 (قرار main): الملفات اللي كانت في الكوميت القديم ومش في الهدف — checkout -f مابيمسحهاش،
+# فبتفضل على القرص للأبد. بننقلها لمجلد نسخ بطابع زمني (مش حذف) وبنكتب أسماءها وعددها في اللوج.
+RB=$HOME/private-backups-diziel/removed-files
+REMOVED_N=0
+if [ -n "${PREV:-}" ] && g cat-file -e "$PREV^{commit}" 2>/dev/null; then
+  for f in $(g diff --name-only --diff-filter=D "$PREV" "$TARGET" 2>/dev/null); do
+    if [ -e "$LIVE/$f" ]; then
+      mkdir -p "$RB/$SHORT/$(dirname "$f")"
+      mv "$LIVE/$f" "$RB/$SHORT/$f" && REMOVED_N=$((REMOVED_N+1)) && log "REMOVED_ARCHIVED $f"
+    fi
+  done
+fi
+log "REMOVED_COUNT $REMOVED_N ($RB/$SHORT)"
+
 # 2026-12-14: أرشفة سجلات التشغيل قبل أي restart (كانت بتتمسح لأنها كانت متتبعة في git)
 ARCH="$BASE/logs/deploy-archive"; mkdir -p "$ARCH"
 for lf in console.log stderr.log; do
