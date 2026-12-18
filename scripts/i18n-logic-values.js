@@ -19,6 +19,9 @@ const { execFileSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..');
 const BASE = path.join(ROOT, 'i18n', 'logic-values-baseline.json');
 const AR = /[\u0600-\u06FF]/;
+// أسماء المستندات بتتخزن نصًّا في signup_docs وبتتقارن بالاسم (licgate.js) — فأي عربي في سطر
+// فيه ثابت مستندات (DEFAULT_DOCS / INDIV_DOCS / SERVICE_PROVIDER_DOCS / DOC) يعتبر قيمة منطقية.
+const DOCS_LINE = /\b(?:[A-Z][A-Z0-9_]*DOCS?|DOC_KINDS)\s*=/;
 
 // سياقات القيمة: أي حاجة هنا معناها إن العربي مخزّن/بيتقارن/بيتبعت كـvalue
 const CONTEXTS = [
@@ -64,13 +67,13 @@ const MSG_CALL = /\b(?:bad|forbid|nf|err|HttpErr|send|msg|notify|el|alert|throw|
 
 function scanText(text, file) {
   const out = [];
-  const lines = text.split('\n');
+  const lines = text.split("\n");
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (!AR.test(line)) continue;
     for (const ctx of CONTEXTS) {
       const re = Array.isArray(ctx) ? ctx[0] : ctx;
-      const skipMsg = Array.isArray(ctx) && ctx[1] === 'skip-msg';
+      const skipMsg = Array.isArray(ctx) && ctx[1] === "skip-msg";
       re.lastIndex = 0;
       let m;
       while ((m = re.exec(line)) !== null) {
@@ -84,6 +87,15 @@ function scanText(text, file) {
           }
           out.push({ value: g, file: file, line: i + 1 });
         }
+      }
+    }
+    // أسماء المستندات: أي نص عربي بين علامات تنصيص في سطر فيه ثابت مستندات
+    if (DOCS_LINE.test(line) && /[\[{]/.test(line)) {
+      const lit = /['"]([^'"]*)['"]/g;
+      let lm;
+      while ((lm = lit.exec(line)) !== null) {
+        const g = lm[1];
+        if (g && AR.test(g)) out.push({ value: g, file: file, line: i + 1 });
       }
     }
   }

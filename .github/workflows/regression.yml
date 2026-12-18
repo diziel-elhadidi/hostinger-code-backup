@@ -1,6 +1,6 @@
 name: regression-sweep
 # 2026-12-18 (أمر main): السويب مكانه الـCI — على الاستضافة الـloopback مقفول، فالسيرفر
-# مش قادر يكلم نفسه. هنا الـrunner بيقوم السيرفر محليًا ويشغّل السويب على قاعدة مزروعة.
+# مش قادر يكلم نفسه. هنا الـrunner بيقوم السيرفر محليًا وبيشغّل السويب على قاعدة مزروعة.
 on:
   push:
     branches: [colloquial-v3]
@@ -28,6 +28,25 @@ jobs:
 
       - name: تيست حارس البيئة (استثناء الـCI)
         run: node test/envguard-ci.test.js
+
+      # 2026-12-18 (أمر main): تيستات test/*.js كانت مش بتتشغّل في الـCI خالص، فتيست 649
+      # قعد أحمر من غير ما حد يشوفه. الخطوة دي بتشغّل كل تيست، وبتفشل لو أي واحد فشل —
+      # بالـexit code أو بوجود ✗/FAIL في المخرَج (فيه تيستات بتطبع فشل وبترجع صفر).
+      - name: تيستات الوحدات (test/*.js)
+        run: |
+          fail=0
+          n=0
+          for f in test/*.js; do
+            n=$((n+1))
+            out=$(timeout 120 node "$f" 2>&1); rc=$?
+            if [ "$rc" -ne 0 ] || printf '%s' "$out" | grep -qE '^✗|^FAIL '; then
+              echo "::error file=$f::فشل التيست $f (rc=$rc)"
+              printf '%s\n' "$out" | tail -40
+              fail=$((fail+1))
+            fi
+          done
+          echo "تيستات: $n · فاشلة: $fail"
+          [ "$fail" -eq 0 ] || exit 1
 
       - name: سويب الانحدار على قاعدة مزروعة
         env:
