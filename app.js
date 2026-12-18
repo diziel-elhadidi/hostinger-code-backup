@@ -2162,7 +2162,7 @@ async function pageTasksTabs(main, openCode, appKey) {
   const DEV_COLS = [['جديد', '#6C5CE7'], ['قيد التنفيذ', '#F39C12'], ['قيد المراجعة', '#2D8CFF'], ['منفذ', '#27AE60'], ['مؤجل', '#95A0B4']];
   const devColOf = (st) => { const x = String(st || '');
     if (['جديد', 'غير منفذ'].includes(x)) return 'جديد';
-    if (x === 'لا يحتاج كود') return 'منفذ';
+    if (x === 'مش محتاج كود') return 'منفذ';
     if (['قيد التنفيذ', 'تحت الرفع', 'شغال'].includes(x)) return 'قيد التنفيذ';
     if (['قيد المراجعة', 'جاهز، ينتظر إعداد المالك', 'تم من الوكيل', 'تم الشرع', 'تم الشرح', 'مراجعة'].includes(x)) return 'قيد المراجعة';
     if (['منفذ', 'تم الرفع', 'معتمد', 'خلص'].includes(x)) return 'منفذ';
@@ -2264,7 +2264,7 @@ async function pageTasksTabs(main, openCode, appKey) {
     chips,
     h('span', { style: 'flex:1' }),
     autoN ? h('button', { type: 'button', class: autoOnly ? 'btn sm' : 'btn ghost sm', onclick: () => { ui.autoOnly = !autoOnly; main.replaceChildren(); pageTasksTabs(main, openCode); } }, (autoOnly ? '✓ ' : '') + 'المهام المتولدة من خارج (' + autoN + ')') : null);
-  const DEV_BG = { 'جديد': '#E4E9FB', 'قيد التنفيذ': '#FDE3C8', 'قيد المراجعة': '#DCE9FB', 'تحت الرفع': '#FDF3D7', 'تم الرفع': '#DDF3E4', 'تم من الوكيل': '#DDF3E4', 'جاهز، ينتظر إعداد المالك': '#FDF3D7', 'معتمد': '#DDF3E4', 'منفذ': '#DDF3E4', 'مؤجل': '#E8EAF0', 'مفتوح': '#E4E9FB', 'محتاج تصميم': '#FDE3C8', 'لا يحتاج كود': '#E8EAF0' };
+  const DEV_BG = { 'جديد': '#E4E9FB', 'قيد التنفيذ': '#FDE3C8', 'قيد المراجعة': '#DCE9FB', 'تحت الرفع': '#FDF3D7', 'تم الرفع': '#DDF3E4', 'تم من الوكيل': '#DDF3E4', 'جاهز، ينتظر إعداد المالك': '#FDF3D7', 'معتمد': '#DDF3E4', 'منفذ': '#DDF3E4', 'مؤجل': '#E8EAF0', 'مفتوح': '#E4E9FB', 'محتاج تصميم': '#FDE3C8', 'مش محتاج كود': '#E8EAF0' };
   const devStrip = () => { const o = stats && stats.dev; if (!o) return; const ks = Object.keys(o.by || {}).filter((k) => o.by[k]);
     strip.replaceChildren(h('b', {}, 'الإجمالي ' + (o.total || 0)), ...ks.map((k) => h('span', { class: 'badge', style: 'background:' + (DEV_BG[k] || '#EEF1F8') }, k + ' ' + o.by[k]))); };
   const bar = h('div', { class: 'head' }, h('a', { class: 'btn ghost sm', href: '#/taskcheck' }, 'تحقق'), h('span', { class: 'sp' }), h('div', { class: 'seg', role: 'group', 'aria-label': 'نوع المهام', style: 'display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;align-items:stretch' }, b0, b1, b2, b3, b4));
@@ -3557,7 +3557,7 @@ async function my2faCard(main) {   // بطاقة التحقق بخطوتين د�
   const required = d ? !!d.required : (tf.required === true || tf.class === 'mandatory');
   const enforced = d ? !!d.enforced : !!tf.enforced;
   const locked = !enabled && enforced;
-  const badge = h('span', { class: 'badge', style: 'background:' + (enabled ? '#C6EFCE' : (locked ? '#F4B6B6' : '#FFE699')) + ';color:#1f2a44' }, enabled ? 'مفعّل' : (locked ? 'مقفول' : 'غير مفعّل'));
+  const badge = h('span', { class: 'badge', style: 'background:' + (enabled ? '#C6EFCE' : (locked ? '#F4B6B6' : '#FFE699')) + ';color:#1f2a44' }, enabled ? 'مفعّل' : (locked ? 'مقفول' : 'مش مفعّل'));
   main.append(h('div', { class: 'panel', id: 'my2fa-card', style: 'border-inline-start:4px solid ' + (enabled ? '#2E7D32' : (locked ? '#C0392B' : '#E6A700')) },
     h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },
       h('h3', { style: 'margin:0' }, 'التحقق بخطوتين على حسابي'), badge,
@@ -6134,7 +6134,7 @@ function tripWeighBox(row) {
     h('span', {}, 'التحميل: ', h('b', {}, row.load_weight != null ? fmtNum(row.load_weight) + ' طن' : '—')),
     h('span', {}, 'التفريغ: ', h('b', {}, row.unload_weight != null ? fmtNum(row.unload_weight) + ' طن' : '—')),
     row.weight_diff != null ? h('span', {}, 'الفرق: ', h('b', {}, fmtNum(row.weight_diff) + ' طن')) : null,
-    h('span', {}, 'المفتاح على النقلة: ', h('b', {}, on0 == null ? 'غير مفعّل' : on0 ? 'مفعّل' : 'ملغي')));
+    h('span', {}, 'المفتاح على النقلة: ', h('b', {}, on0 == null ? 'مش مفعّل' : on0 ? 'مفعّل' : 'ملغي')));
   const box = h('div', { class: 'tl' },
     h('h4', {}, 'مطابقة كمية التحميل مع التفريغ', badge),
     line,
@@ -6153,7 +6153,7 @@ function tripWeighBox(row) {
       (t.load_units != null || t.unload_units != null) ? h('span', {}, 'الوحدات: ', h('b', {}, U(t.load_units, 'وحدة') + ' / ' + U(t.unload_units, 'وحدة'))) : null,
       t.units_diff != null ? h('span', {}, 'فرق الوحدات: ', h('b', { style: t.units_out ? 'color:#C62828' : '' }, U(t.units_diff, 'وحدة'))) : null,
       h('span', {}, 'أساس المطابقة: ', h('b', {}, t.basis || 'الاتنين')),
-      h('span', {}, 'المفتاح على النقلة: ', h('b', {}, (t.on && t.on.value == null) ? (t.on.default_on ? 'شغال بالافتراضي' : 'غير مفعّل') : (t.on && t.on.value) ? 'مفعّل' : 'ملغي')),
+      h('span', {}, 'المفتاح على النقلة: ', h('b', {}, (t.on && t.on.value == null) ? (t.on.default_on ? 'شغال بالافتراضي' : 'مش مفعّل') : (t.on && t.on.value) ? 'مفعّل' : 'ملغي')),
       t.out_of_tolerance === true ? h('span', { style: 'color:#C62828' }, 'الحكم: خارج السماح')
         : t.out_of_tolerance === false ? h('span', { style: 'color:#2E7D32' }, 'الحكم: داخل حدود السماح') : null
     ].filter(Boolean));
