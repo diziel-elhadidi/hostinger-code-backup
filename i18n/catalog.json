@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 535,
+   "err": 545,
    "ui": 6029,
    "enum": 1
   },
   "counts": {
-   "total": 6656,
-   "error": 534,
+   "total": 6666,
+   "error": 544,
    "ui": 6028,
    "enum": 94
   }
@@ -33481,6 +33481,56 @@
   "err.0534": {
    "ar": "طلب الأقساط اتحسم قبل كده: مرفوض",
    "en": "The instalment request has already been decided: rejected",
+   "src": "error"
+  },
+  "err.0535": {
+   "ar": "مش قادرين نبعت كود الدخول دلوقتي — قناة الإرسال واقفة (mail_not_configured). إيميلك مسجّل وسليم؛ بلّغ الشركة تشغّل قناة الإرسال وجرّب تاني.",
+   "en": "We cannot send the sign-in code right now — the sending channel is down (mail_not_configured). Your email is registered and valid; ask the company to enable the sending channel and try again.",
+   "src": "error"
+  },
+  "err.0536": {
+   "ar": "POST بس",
+   "en": "POST only",
+   "src": "error"
+  },
+  "err.0537": {
+   "ar": "key غير معروف — اختار: client، partner، staff",
+   "en": "Unknown key — choose: client, partner, staff",
+   "src": "error"
+  },
+  "err.0538": {
+   "ar": "مش هينفع القفل المالي: النقلة من غير سعر عميل (c_rate). سجّل السعر الأول — القفل بسعر صفر بيطلّع فاتورة صفر.",
+   "en": "The financial close is not possible: the trip has no client price (c_rate). Record the price first — closing at zero price produces a zero invoice.",
+   "src": "error"
+  },
+  "err.0539": {
+   "ar": "صلاحيات IT للمالك فقط",
+   "en": "IT permissions are for the owner only",
+   "src": "error"
+  },
+  "err.0540": {
+   "ar": "المسار غير موجود في الـAPI الخارجي",
+   "en": "The route does not exist in the external API",
+   "src": "error"
+  },
+  "err.0541": {
+   "ar": "رقم الموبايل إجباري ولازم يكون رقم مصري صحيح (01xxxxxxxxx)",
+   "en": "Mobile number is required and must be a valid Egyptian number (01xxxxxxxxx)",
+   "src": "error"
+  },
+  "err.0542": {
+   "ar": "حالة الدفع مش محددة على الشحنة — ابعت pay_terms (مثال: عند التسليم) أو خليها على حساب بحد ائتمان متاح.",
+   "en": "The payment status is not set on the shipment — send pay_terms (for example: on delivery) or leave it on an account with an available credit limit.",
+   "src": "error"
+  },
+  "err.0543": {
+   "ar": "حد ائتمان العميل صفر — مفيش ائتمان متاح. ارفع الحد أو ابعت pay_terms للدفع عند التسليم/الكاش.",
+   "en": "The client credit limit is zero — no credit available. Raise the limit or send pay_terms for payment on delivery/cash.",
+   "src": "error"
+  },
+  "err.0544": {
+   "ar": "محتاج توكن. ابعت Authorization: Bearer <token> أو X-Doc-Token.",
+   "en": "A token is required. Send Authorization: Bearer <token> or X-Doc-Token.",
    "src": "error"
   }
  }
