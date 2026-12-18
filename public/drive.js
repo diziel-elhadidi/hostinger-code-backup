@@ -40,7 +40,18 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     try { info = await call('GET'); } catch (e) { return dead(e.status === 404 || e.status === 429 ? e.message : 'لا اتصال بالإنترنت. افتح النت وحدّث الصفحة.'); }
     show('loading', false);
     $('co').textContent = info.company || 'تتبع الرحلة'; every = info.every || 20;
-    const t = info.trip; $('who').textContent = t.driver_name ? 'أهلاً ' + t.driver_name : ''; $('route').textContent = (t.from_place || '') + ' ← ' + (t.to_place || ''); $('plate').textContent = (t.plate ? 'الشاحنة ' + t.plate + ' • ' : '') + 'رحلة ' + t.code;
+    const t = info.trip; $('who').textContent = t.driver_name ? 'أهلاً ' + t.driver_name : ''; $('route').textContent = (t.from_place || '') + ' ← ' + (t.to_place || ''); $('plate').textContent = (t.plate ? 'الشاحنة ' + t.plate : '');
+    // 2026-12-18 (قرار محمد): السواق يشوف الاتنين — رقم التتبع بخط كبير، والكود الداخلي صغير تحته
+    let tnEl = document.getElementById('tno'), icEl = document.getElementById('icode');
+    if (!tnEl) {
+      icEl = document.createElement('div'); icEl.id = 'icode';
+      icEl.style.cssText = 'font-size:12px;color:#667;direction:ltr;text-align:center;margin:0 0 8px';
+      tnEl = document.createElement('div'); tnEl.id = 'tno';
+      tnEl.style.cssText = 'font-size:26px;font-weight:800;letter-spacing:1px;direction:ltr;text-align:center;margin:8px 0 2px;color:#0b3d2e';
+      $('plate').after(icEl); $('plate').after(tnEl);
+    }
+    tnEl.textContent = t.track_no || '';
+    icEl.textContent = t.track_no ? ('كود داخلي: ' + t.code) : ('رحلة ' + t.code);
     if (info.ended) { show('ended', true); mem.set(false); return; }
     if (t.to_place) { $('navi').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(t.to_place); show('navi', true); }
     const w = waNum(info.whatsapp); if (w) { $('wa').href = 'https://wa.me/' + w + '?text=' + encodeURIComponent('طوارئ - رحلة ' + t.code + ' (' + (t.plate || '') + '): '); show('wa', true); }

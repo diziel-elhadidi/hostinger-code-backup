@@ -82,7 +82,7 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
   const active = ACTIVE.includes(o.status) && (!o.approval || o.approval === 'معتمد');
   if (method === 'GET') {
     return send(res, 200, { company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', active, ended: !active, every: SEND_EVERY,
-      trip: { code: o.code, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', driver_name: (c.maps.drv.get(o.driver) || {}).display_handle || String(o.driver_name || '').trim().split(/\s+/).filter(Boolean).map(w => w[0] + '.').join(' ') } }), true;   // اسم السواق مقنّع في الصفحة العامة
+      trip: { track_no: require('./pubtrack').ensureTrackNo(o.code) || '', code: o.code, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', driver_name: (c.maps.drv.get(o.driver) || {}).display_handle || String(o.driver_name || '').trim().split(/\s+/).filter(Boolean).map(w => w[0] + '.').join(' ') } }), true;   // اسم السواق مقنّع في الصفحة العامة
   }
   if (method === 'POST') {
     if (!active) return send(res, 200, { ok: true, ended: true, saved: 0 }), true;
