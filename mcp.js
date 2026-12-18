@@ -109,8 +109,25 @@ async function oauth(ctx) {
     const raw = String(b.username || '').trim().toLowerCase().slice(0, 120); const OB = require('./onboard'); const un = OB.phoneNorm(raw) || raw;
     if (blocked(ip + '|' + un, 8) || blocked(ip, 60)) return HTML(res, 429, loginPage(b.ctx, cl.n, 'محاولات كثيرة، حاول بعد 15 دقيقة'));
     const u = D.db.prepare('SELECT * FROM users WHERE username=?').get(un);
+    // 2026-12-18 (أمر main): نفس حُرّاس /api/login بنفس الترتيب، وردّ واحد في كل الحالات.
+    const _deny = () => HTML(res, 401, loginPage(b.ctx, cl.n, 'اسم المستخدم أو كلمة المرور غير صحيحة'));
+    if (u) {
+      try { if (require('./aistaff').isBlocked(u.username)) { D.audit(u.username, 'login_blocked_ai_staff', 'users', String(u.id), {}); return _deny(); } } catch (e) {}
+      try {
+        const _dd = String(process.env.DATA_DIR || '');
+        const _isTestEnv = /test\.diziel\.app/.test(_dd) || String(process.env.DZ_GATE || '') === '1';
+        const _isTestAcct = Number(u.is_test) === 1 || /^(test\.|tst\.|seed[-_]|clean[-_])/i.test(String(u.username || ''));
+        if (_isTestAcct && !_isTestEnv) { D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_test', 'users', String(u.id), {}); return _deny(); }
+      } catch (e) {}
+      try {
+        const _blk = require('./loginlock').passwordBlocked(D, 'u' + u.id, ip, {});
+        if (_blk && _blk.blocked) { D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_lock', 'users', String(u.id), { reason: _blk.reason }); return _deny(); }
+      } catch (e) {}
+    }
+    if (!u || !u.hash || !D.checkPw(String(b.password || ''), u.salt, u.hash)) { noteFail(ip, un); try { D.audit(String(un || '-').slice(0, 60), 'login_fail', 'users', String(un || '').slice(0, 60), { via: 'mcp' }); } catch (e) {} return _deny(); }
+    if (!userById(u.id)) { try { D.audit(String(u.username || '-').slice(0, 60), 'login_fail', 'users', String(u.id), { via: 'mcp', reason: 'not_allowed' }); } catch (e) {} return _deny(); }
     if (!u || !u.hash || !D.checkPw(String(b.password || ''), u.salt, u.hash)) { noteFail(ip, un); return HTML(res, 401, loginPage(b.ctx, cl.n, 'اسم المستخدم أو كلمة المرور غير صحيحة')); }
-    if (!userById(u.id)) return HTML(res, 403, loginPage(b.ctx, cl.n, 'هذا الحساب غير مسموح له بالربط (معطّل، أو حساب خارجي، أو يجب أن يغيّر كلمة المرور أولًا)'));
+    if (!userById(u.id)) { try { D.audit(String(u.username || '-').slice(0, 60), 'login_fail', 'users', String(u.id), { via: 'mcp', reason: 'not_allowed' }); } catch (e) {} return _deny(); }
     if (EX.FEATURES.twofa && u.totp_enabled && !EX.check2fa(u, b.code)) { noteFail(ip, un); return HTML(res, 401, loginPage(b.ctx, cl.n, 'كود التحقق بخطوتين غير صحيح'));  }
     fails.delete(ip + '|' + un); D.audit(u.username, 'mcp_authorize', 'users', u.username, { client: cl.n });
     return back(res, c.ru, { code: sign({ t: 'code', uid: u.id, cid: c.cid, ru: c.ru, cc: c.cc, n: crypto.randomBytes(8).toString('hex'), exp: Date.now() + CODE_TTL }), state: c.st });
