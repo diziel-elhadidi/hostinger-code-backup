@@ -80,6 +80,16 @@ const block = (() => { const i = SRV.indexOf("p[0] === 'auth' && p[1] === 'otp'"
   ok(/newSession\(/.test(block), 'الجلسة بتتعمل بنفس دالة الدخول العادي newSession');
   ok(/did=/.test(block) && /DV\.tag\(/.test(block), 'كوكي الجهاز did + وسم الجلسة بالجهاز زي الدخول العادي');
 
+  // ===== ٠.ب) بوابة التيست: المسارين عامّين زي /api/login، وأي مسار تاني تحت auth/ لسه مقفول =====
+  const reSrc = (SRV.match(/const _PUBLIC_API_RE = (\/.*\/);/) || [])[1];
+  ok(!!reSrc, 'لقيت _PUBLIC_API_RE في server.js');
+  let PUB = null; try { PUB = eval(reSrc); } catch (e) { }
+  ok(!!PUB && PUB.test('/api/auth/otp/send'), 'auth/otp/send بيعدّي بوابة التيست');
+  ok(!!PUB && PUB.test('/api/auth/otp/verify'), 'auth/otp/verify بيعدّي بوابة التيست');
+  ok(!!PUB && PUB.test('/api/login'), 'api/login لسه مفتوح (مفيش كسر للموجود)');
+  ok(!!PUB && !PUB.test('/api/auth/other'), 'api/auth/other لسه مقفول (الفتح على otp بس)');
+  ok(!!PUB && !PUB.test('/api/auth/refresh'), 'api/auth/refresh مااتفتحش بالغلط');
+
   // ===== ١) إرسال كود لحساب موجود =====
   const s1 = await call('POST', '/api/auth/otp/send', { body: { email: E1 } });
   ok(s1.status === 200 && s1.json && s1.json.ok === true, 'send لحساب موجود → ٢٠٠ ok', s1.status);

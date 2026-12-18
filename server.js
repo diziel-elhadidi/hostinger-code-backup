@@ -3733,7 +3733,7 @@ function _sgDrillLocal(req) {
 // باقي الموقع و/app/partner/ و/app/staff/ يفضلوا مقفولين. برود مالوش علاقة: _sgIsTestEnv هي الحاكم الأول.
 function _sgPublicClientPath(req) { try { return /^\/app\/client(\/|$)/.test(String(req.url || '/').split('?')[0]); } catch (e) { return false; } }
 // 2026-12-18 (أمر main): مسارات API محددة للعميل على التيست بس — مش /api/ كله. الفتح ده على بيئة التيست فقط.
-const _PUBLIC_API_RE = /^\/api\/(?:login(?:\/|$)|logout(?:\/|$)|meta(?:\/|$)|portal(?:\/|$)|notify|chat|legal(?:\/|$)|links|account-deletion-self(?:\/|$)|devicepos(?:\/|$)|places(?:\/|$))/;
+const _PUBLIC_API_RE = /^\/api\/(?:login(?:\/|$)|auth\/otp(?:\/|$)|logout(?:\/|$)|meta(?:\/|$)|portal(?:\/|$)|notify|chat|legal(?:\/|$)|links|account-deletion-self(?:\/|$)|devicepos(?:\/|$)|places(?:\/|$))/;   // 2026-12-18 (main): auth/otp = مساري دخول تطبيق العميل — لازم يعدّوا بوابة التيست زي /api/login، وإلا يرجعوا مقفولين
 function _sgPublicPath(req) { try { const u = String(req.url || '/').split('?')[0]; return _sgPublicClientPath(req) || _PUBLIC_API_RE.test(u); } catch (e) { return false; } }
 function stagingGate(req) {
   if (!_sgIsTestEnv()) return { ok: true, why: 'not-test-env' };
