@@ -60,7 +60,7 @@ const MAP = {
 "العقود للعملاء بس":"Contracts are for clients only",
 "طريقة غير مدعومة":"Method not supported",
 "وصل هذا الطلب إلى مرحلة الاتفاق، فلا يُلغى من التطبيق. سجّلنا طلبك وأرسلناه إلى التشغيل، وسيتواصل معك بالمستحق قبل الإلغاء.":"This request already reached the agreement stage, so it cannot be cancelled from the app. We logged your request and sent it to operations; they will contact you about the amount due before cancelling.",
-"نوع بضاعة غير معروف. اختار من القايمة.":"Unknown cargo type. Choose from the list.",
+"نوع بضاعة غير معروف. اختر من القائمة.":"Unknown cargo type. Choose from the list.",
 "اخترت «أخرى» — اكتب نوع البضاعة في الخانة الحرة.":"You chose «Other» — type the cargo type in the free-text field.",
 "هاتف السائق غير مسجَّل":"The driver phone is not registered",
 "عندك سجل سائق بالفعل (":"You already have a driver record (",
