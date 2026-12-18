@@ -878,7 +878,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:Cairo,sans-serif;color:#1B2A31;font-size:10.4px;background:#eef3f5}
   .page{width:210mm;height:290mm;background:#fff;border:2px solid #4CB3CD;border-radius:6mm;margin:6mm auto;padding:0 0 13mm;position:relative;overflow:hidden;box-shadow:0 2mm 6mm rgba(27,42,49,.08)}
-  .strip{padding:2.4mm 7mm;font-weight:700;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;background:#1B2A31 !important;color:#CBD9DE !important;border-radius:6mm 6mm 0 0}
+  .strip{padding:2.4mm 7mm;font-weight:700;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;border-radius:6mm 6mm 0 0}
   .strip-note{font-size:10px;font-weight:400}
   .head{display:flex;gap:6mm;padding:3.6mm 7mm 2.6mm;align-items:flex-start}
   .qrbox{border:1px solid #d7dae2;border-radius:2mm;padding:2mm;text-align:center;background:#fff}
