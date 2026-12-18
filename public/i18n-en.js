@@ -9365,5 +9365,8 @@ window.I18N_EN={
   "النسخة الاحتياطية فشلت — مفيش مسح":"The backup failed — no clearing",
   "التصدير فشل — مفيش مسح:":"The export failed — no clearing:",
   "البوليصة مش جاهزة":"The waybill is not ready",
-  "البوليصة مش جاهزة للطباعة دلوقتي — كلّم ديزل.":"The waybill is not ready for printing right now — contact Diesel."
+  "البوليصة مش جاهزة للطباعة دلوقتي — كلّم ديزل.":"The waybill is not ready for printing right now — contact Diesel.",
+  "محتاج تسجيل دخول":"Sign-in required",
+  "الشاشة دي لحسابات الموظفين بس.":"This screen is for staff accounts only.",
+  "ادخل من هنا":"Sign in here"
 };
