@@ -188,10 +188,10 @@ async function upload(j, name, buf, extra = {}) {
     ok(res.status === 401, 'بدون جلسة = 401');
 
     console.log('9) الصلاحيات: مستخدم سيلز');
-    r = await call(A, 'POST', '/api/users', { json: { username: 'sales1', name: 'سيلز تجريبي', role: 'sales', password: 'salespass1', email: 'sales1@example.com', phone: '01012345678', account_password: PW } });
+    r = await call(A, 'POST', '/api/users', { json: { username: 'sales1', name: 'سيلز تجريبي', role: 'sales', password: 'SalesTestPass2026x', email: 'sales1@example.com', phone: '01012345678', account_password: PW } });
     ok(r.status === 200, 'إنشاء مستخدم سيلز', r.data);
     const S = jar();
-    r = await call(S, 'POST', '/api/login', { json: { username: 'sales1', password: 'salespass1' } });
+    r = await call(S, 'POST', '/api/login', { json: { username: 'sales1', password: 'SalesTestPass2026x' } });
     ok(r.status === 200, 'دخول السيلز', r.data);
     r = await call(S, 'GET', '/api/documents');
     ok(r.status === 200, 'السيلز يشوف المستودع', r.data && r.data.total);
