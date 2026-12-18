@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7073,
+   "ui": 7114,
    "enum": 1
   },
   "counts": {
-   "total": 9258,
+   "total": 9299,
    "error": 2092,
-   "ui": 7072,
+   "ui": 7113,
    "enum": 94
   }
  },
@@ -46491,6 +46491,211 @@
   "ui.7072": {
    "ar": "مفيش مقطورة مربوطة بالعربية دي.",
    "en": "No trailer linked to this truck.",
+   "src": "ui"
+  },
+  "ui.7073": {
+   "ar": "مفيش سواق مربوط بالعربية دي دلوقتي.",
+   "en": "No driver is linked to this truck right now.",
+   "src": "ui"
+  },
+  "ui.7074": {
+   "ar": "محتاج تسجّل الدخول الأول عشان المساعد يشتغل بصلاحياتك.",
+   "en": "You need to sign in first so the assistant works with your permissions.",
+   "src": "ui"
+  },
+  "ui.7075": {
+   "ar": "مفيش جروبات على النقلة دي لسه",
+   "en": "No groups on this trip yet",
+   "src": "ui"
+  },
+  "ui.7076": {
+   "ar": "لسه مفيش رسائل في الرحلة دي. ابدأ انت.",
+   "en": "No messages on this trip yet. Start the conversation.",
+   "src": "ui"
+  },
+  "ui.7077": {
+   "ar": "كود الإحالة بتاعك",
+   "en": "Your referral code",
+   "src": "ui"
+  },
+  "ui.7078": {
+   "ar": "اللي جبته",
+   "en": "Who you brought",
+   "src": "ui"
+  },
+  "ui.7079": {
+   "ar": "مستودع المستندات (المرفقات) ليه شاشته لوحده",
+   "en": "The document repository (attachments) has its own screen",
+   "src": "ui"
+  },
+  "ui.7080": {
+   "ar": "مفيش ملفات",
+   "en": "No files",
+   "src": "ui"
+  },
+  "ui.7081": {
+   "ar": "مش قادر أقرا الأجهزة:",
+   "en": "I cannot read the devices:",
+   "src": "ui"
+  },
+  "ui.7082": {
+   "ar": "مفيش موقع",
+   "en": "No location",
+   "src": "ui"
+  },
+  "ui.7083": {
+   "ar": "إزاي المحادثة بتشتغل",
+   "en": "How the conversation works",
+   "src": "ui"
+  },
+  "ui.7084": {
+   "ar": "مش شات وخلاص — كل حاجة بتتحوّل لقرار برقم، والقرار بيتنفّذ ويتسجل.",
+   "en": "Not just chat — everything turns into a numbered decision, and the decision is carried out and recorded.",
+   "src": "ui"
+  },
+  "ui.7085": {
+   "ar": "مفيش قرارات مطابقة للفلتر",
+   "en": "No decisions match the filter",
+   "src": "ui"
+  },
+  "ui.7086": {
+   "ar": "مش مطابق",
+   "en": "Does not match",
+   "src": "ui"
+  },
+  "ui.7087": {
+   "ar": "ناقص — مفيش دليل مربوط بالقرار",
+   "en": "Incomplete — no evidence linked to the decision",
+   "src": "ui"
+  },
+  "ui.7088": {
+   "ar": "مفيش مهام — لو القرار محتاج تنفيذ حوّله لمهمة.",
+   "en": "No tasks — if the decision needs carrying out, turn it into a task.",
+   "src": "ui"
+  },
+  "ui.7089": {
+   "ar": "الأثر: إيه اللي اتغير في النظام أو الخطة",
+   "en": "Impact: what changed in the system or the plan",
+   "src": "ui"
+  },
+  "ui.7090": {
+   "ar": "كام حاجة حمرا (كل القواعد)",
+   "en": "How many red items (all rules)",
+   "src": "ui"
+  },
+  "ui.7091": {
+   "ar": "أنواع معلومات مش مطابقة",
+   "en": "Information types that do not match",
+   "src": "ui"
+  },
+  "ui.7092": {
+   "ar": "مش قادر أحمّل الشاشة",
+   "en": "I cannot load the screen",
+   "src": "ui"
+  },
+  "ui.7093": {
+   "ar": "مش قادر أحمّل الأقسام",
+   "en": "I cannot load the sections",
+   "src": "ui"
+  },
+  "ui.7094": {
+   "ar": "مفيش عجز بضاعة مسجل. تمام.",
+   "en": "No goods shortfall recorded. All good.",
+   "src": "ui"
+  },
+  "ui.7095": {
+   "ar": "مفيش خطوات مسجّلة — البند بلا خطوات",
+   "en": "No steps recorded — the item has no steps",
+   "src": "ui"
+  },
+  "ui.7096": {
+   "ar": "التفاصيل مش متاحة دلوقتي — حدّث الصفحة وحاول تاني",
+   "en": "The details are not available right now — refresh the page and try again",
+   "src": "ui"
+  },
+  "ui.7097": {
+   "ar": "المتصفح مش قادر يعرض الصورة دي.",
+   "en": "The browser cannot display this image.",
+   "src": "ui"
+  },
+  "ui.7098": {
+   "ar": "بنقرا الصفحات… الملفات الممسوحة بتاخد شوية وقت. الصفحة بتتحدّث لوحدها.",
+   "en": "Reading the pages… scanned files take a little time. The page updates on its own.",
+   "src": "ui"
+  },
+  "ui.7099": {
+   "ar": "اكتب اللي في الورقة",
+   "en": "Enter what is on the paper",
+   "src": "ui"
+  },
+  "ui.7100": {
+   "ar": "مفيش اتصال بالإنترنت. افتح النت وحدّث الصفحة.",
+   "en": "No internet connection. Turn on the internet and refresh the page.",
+   "src": "ui"
+  },
+  "ui.7101": {
+   "ar": "الموقع مش مسموح للصفحة. اضغط على علامة القفل جنب عنوان الصفحة ← الأذونات ← الموقع ← سماح، وبعدين اضغط الزر تاني.",
+   "en": "Location is not allowed for the page. Press the lock icon next to the page address → Permissions → Location → Allow, then press the button again.",
+   "src": "ui"
+  },
+  "ui.7102": {
+   "ar": "الشحنة فين دلوقتي ووصلت لفين.",
+   "en": "Where is the shipment now and where has it reached.",
+   "src": "ui"
+  },
+  "ui.7103": {
+   "ar": "مش",
+   "en": "Not",
+   "src": "ui"
+  },
+  "ui.7104": {
+   "ar": "فين شحنتي دلوقتي",
+   "en": "Where is my shipment now",
+   "src": "ui"
+  },
+  "ui.7105": {
+   "ar": "حاجة تانية",
+   "en": "Something else",
+   "src": "ui"
+  },
+  "ui.7106": {
+   "ar": "دليل ديزل التفاعلي: اختار نوعك — عميل أو شريك أو سواق — وشوف خطواتك واحدة واحدة، كل خطوة بتفاصيلها والشاشة اللي فيها.",
+   "en": "The interactive Diesel guide: choose your type — client, partner or driver — and see your steps one by one, each step with its details and the screen it is on.",
+   "src": "ui"
+  },
+  "ui.7107": {
+   "ar": "• لسه",
+   "en": "• not yet",
+   "src": "ui"
+  },
+  "ui.7108": {
+   "ar": "احجز النقلة دي",
+   "en": "Book this trip",
+   "src": "ui"
+  },
+  "ui.7109": {
+   "ar": "تعذّر تحميل الأسعار دلوقتي، جرّب تاني بعد شوية.",
+   "en": "The prices could not be loaded right now, try again in a while.",
+   "src": "ui"
+  },
+  "ui.7110": {
+   "ar": "الأرقام دي مرجع مبدئي ومنشورة — محتاجة تأكيد من الجهاز قبل التشغيل.",
+   "en": "These figures are a preliminary published reference — they need confirmation from the device before going live.",
+   "src": "ui"
+  },
+  "ui.7111": {
+   "ar": "الطلب بقى عندك",
+   "en": "The request is now with you",
+   "src": "ui"
+  },
+  "ui.7112": {
+   "ar": "عايز تحديث على المهمة دي النهاردة",
+   "en": "I want an update on this task today",
+   "src": "ui"
+  },
+  "ui.7113": {
+   "ar": "اسم اللي بنكلمه",
+   "en": "The name of the person we speak to",
    "src": "ui"
   }
  }
