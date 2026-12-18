@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert');
-const G = require('./retentiongate');
+const G = require('../retentiongate');
 let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('ok  ' + name); } catch (e) { fail++; console.log('FAIL ' + name + ' → ' + e.message); } };
 
