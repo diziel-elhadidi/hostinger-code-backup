@@ -2,7 +2,7 @@
 # نافذة QA للتيست: فتح وقفل من قالب مرجعي واحد في الريبو — مش من الملف الحالي على السيرفر.
 # الاستخدام: qa-window.sh open <دقائق> | qa-window.sh close
 # الفتح: بيحط نسخة متجردة من Basic Auth، وبيشغّل مؤقت بيقفل لوحده.
-# القفل: بيرجّع القالب المحمي، ويتحقق من md5 ومن 401 في ٣ محاولات سريعة وبعدها لحد ٤٥ ثانية (السيرفر بيتأخر في قراية الملف)، ولو مش مطابق يكتب QA_RESTORE_BAD.
+# القفل: بيرجّع القالب المحمي، وبعدها يتحقق بـ~/.dz-security/htverify.sh (٥ محاولات، قراءة بس) قبل ما يحكم. لو مش متحقق يكتب QA_RESTORE_BAD.
 set -u
 export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
 APP=test
@@ -37,27 +37,36 @@ PY
     [ -f "$TPL" ] || { log "QA_RESTORE_BAD no_template"; exit 1; }
     cp "$TPL" "$H" && chmod 644 "$H"
     WANT=$(cat "$MD5F" 2>/dev/null | tr -d '[:space:]')
+    HV=$HOME/.dz-security/htverify.sh
+    if [ -x "$HV" ]; then
+      # فحص وكيل الأمن (قراءة بس): / و/app/client/ و/staff/ لازم 401 و/api/health 200.
+      OUT=$(bash "$HV" --want "$WANT" --tries 5 --gap 1 2>&1)
+      printf '%s\n' "$OUT" | while IFS= read -r l; do log "HTVERIFY $l"; done
+      case "$OUT" in
+        *VERIFIED*) log "QA_WINDOW_CLOSED $(printf '%s' "$OUT" | grep VERIFIED | tail -1)"; exit 0;;
+      esac
+      # السيرفر ساعات بياخد ~١٧ ثانية يطبّق الملف — محاولة تانية أطول قبل الحكم بالفشل.
+      OUT2=$(bash "$HV" --want "$WANT" --tries 12 --gap 2 2>&1)
+      printf '%s\n' "$OUT2" | while IFS= read -r l; do log "HTVERIFY2 $l"; done
+      case "$OUT2" in
+        *VERIFIED*) log "QA_WINDOW_CLOSED $(printf '%s' "$OUT2" | grep VERIFIED | tail -1)"; exit 0;;
+      esac
+      log "QA_RESTORE_BAD $(printf '%s' "$OUT2" | tail -1) want=$WANT"
+      exit 1
+    fi
+    # احتياطي لو htverify مش موجود: نفس الفحص جوه السكربت.
     START=$(date -u +%s); N=0; GOT=""; C=""
-    # الـPassenger/LiteSpeed بياخد ثواني طويلة يقرا الـ.htaccess الجديد (مقاس 2026-12-18:
-    # 200 عند +1/+2/+3 ثانية، و401 عند +17 ثانية). ٣ محاولات سريعة زي المطلوب،
-    # وبعدها نكمل لحد ٤٥ ثانية بدل ما نسجّل فشل كاذب والملف مطابق.
-    DEADLINE=45
     while : ; do
-      N=$((N+1))
-      GOT=$(md5sum "$H" | cut -d' ' -f1)
-      C=$(code)
+      N=$((N+1)); GOT=$(md5sum "$H" | cut -d' ' -f1); C=$(code)
       EL=$(( $(date -u +%s) - START ))
       log "QA_RESTORE_TRY n=$N elapsed=${EL}s md5=$GOT want=$WANT code=$C"
       if [ "$GOT" = "$WANT" ] && [ "$C" = "401" ]; then
-        log "QA_WINDOW_CLOSED md5=$GOT code=$C tries=$N elapsed=${EL}s"
-        exit 0
+        log "QA_WINDOW_CLOSED md5=$GOT code=$C tries=$N elapsed=${EL}s"; exit 0
       fi
-      if [ "$EL" -ge "$DEADLINE" ]; then break; fi
+      if [ "$EL" -ge 45 ]; then break; fi
       if [ "$N" -lt 3 ]; then sleep 1; else sleep 2; fi
     done
-    CB=$(code "?dzqa=$(date -u +%s)")
-    EL=$(( $(date -u +%s) - START ))
-    log "QA_RESTORE_BAD md5=$GOT want=$WANT code=$C tries=$N elapsed=${EL}s nocache=$CB"
+    log "QA_RESTORE_BAD md5=$GOT want=$WANT code=$C tries=$N elapsed=$(( $(date -u +%s) - START ))s"
     exit 1
     ;;
   *)
