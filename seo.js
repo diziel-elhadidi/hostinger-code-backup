@@ -367,9 +367,9 @@ function agentPage(base) {
 <label>الاسم الرباعي *<input name="name" autocomplete="name" required minlength="3" maxlength="120"></label>
 <label>رقم الموبايل * <small>(هو اسم المستخدم)</small><input name="phone" type="tel" inputmode="tel" dir="ltr" placeholder="01012345678" autocomplete="tel" required></label>
 <label>الإيميل * <small>(هيوصلك عليه كود تأكيد الحساب)</small><input name="email" type="email" dir="ltr" inputmode="email" autocomplete="email" required maxlength="120" placeholder="name@gmail.com"></label>
-<label>المحافظة والمنطقة اللي هتشتغل فيها *<input name="address" required maxlength="200" placeholder="مثال: المنيا — مركز ملوي"></label>
+<label>المحافظة والمنطقة التي ستعمل فيها *<input name="address" required maxlength="200" placeholder="مثال: المنيا — مركز ملوي"></label>
 <label>مجال الوكالة<select name="contact">${AG.TRACKS.map(opt).join('')}</select></label>
-<label>عدد السائقين والملاك اللي تقدر تسجّلهم تقريباً<input name="trucks_count" type="number" inputmode="numeric" min="1"></label>
+<label>عدد السائقين والملّاك الذين يمكنك تسجيلهم تقريباً<input name="trucks_count" type="number" inputmode="numeric" min="1"></label>
 <label class="full">خبرتك في النقل (اختياري)<textarea name="note" rows="3" maxlength="500" placeholder="شغلك الحالي، علاقاتك بالسائقين والملاك، عندك مكتب؟"></textarea></label>
 <label>كلمة المرور * <small>(16 حرفًا على الأقل)</small><input name="password" type="password" autocomplete="new-password" required minlength="8"></label>
 <label>أعد كتابة كلمة المرور *<input name="password2" type="password" autocomplete="new-password" required></label>

@@ -40,7 +40,7 @@ for (const t of types) {
   const cfgPath = !!(AX.resolve('A06') && AX.resolve('A06').effective_tons > 0);
   if (!staticPath && !cfgPath) noPath.push(t); else if (!staticPath) needsConfig.push(t);
 }
-console.log('أنواع تحتاج تركيبة محاور (لا حد ثابت لها في المواصفات):ت): ' + (needsConfig.join(' · ') || 'مفيش'));
+console.log('أنواع تحتاج تركيبة محاور (لا حد ثابت لها في المواصفات):ت): ' + (needsConfig.join(' · ') || 'لا يوجد'));
 ok(noPath.length === 0, '9) تغطية: كل ' + types.length + ' نوع له مسار حد (ثابت أو تركيبة محاور) أو استثناء', noPath.length ? 'ناقص: ' + noPath.join(' · ') : '');
 
 ok(W.typeCovered('تريلا ستارة', S) === true, '10) نوع معروف (تريلا ستارة) = له مسار حد');

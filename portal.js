@@ -730,7 +730,7 @@ function normalizeContainer(b, bad) {
   if (ct) b.container_type = ct; else delete b.container_type;
   if (b.container_weight == null || String(b.container_weight).trim() === '') delete b.container_weight;
   else { const cw = Number(String(b.container_weight).replace(/[,\s]/g, '')); if (!(cw > 0) || cw > 45000) throw bad('وزن الحاوية (container_weight) بالكيلوجرام لازم بين 1 و45000 — اكتب الوزن بالكيلو زي 28000.'); b.container_weight = Math.round(cw * 100) / 100; }
-  if (String(b.trip_type || '').indexOf('حاويات') !== -1 && !b.container_no) throw bad('نوع النقل «حاويات» ومحتاج رقم الحاوية. اكتب container_no، أو غيّر نوع النقل لو مش حاويات.');
+  if (String(b.trip_type || '').indexOf('حاويات') !== -1 && !b.container_no) throw bad('نوع النقل «حاويات» ويحتاج رقم الحاوية. اكتب container_no، أو غيّر نوع النقل إن لم يكن حاويات.');
 }
 function loadGuard(truckType, cargoTon, b, u, bad) {
   ensureLoadCols();
@@ -1207,7 +1207,7 @@ async function route(ctx) {
           if (payM === 'credit' && !(payD > 0)) throw bad('السداد الآجل محتاج عدد أيام');
           const ptm = String(b.pay_terms || ''); if (!['advance', 'on_delivery', 'credit'].includes(ptm)) throw bad('حدد ميعاد الدفع (pay_terms): advance (مقدم) أو on_delivery (عند التسليم) أو credit (آجل).');
           const advPct = ptm === 'advance' ? Math.trunc(+b.advance_pct) : 0; if (ptm === 'advance' && !(advPct >= 1 && advPct <= 99)) throw bad('نسبة المقدم لازم تكون من 1 لـ99.');
-          if ((ptm === 'credit') !== (payM === 'credit')) throw bad('ميعاد الدفع وطريقة السداد مش متطابقين.');
+          if ((ptm === 'credit') !== (payM === 'credit')) throw bad('ميعاد الدفع وطريقة السداد غير متطابقين.');
           const termsJson = JSON.stringify(Array.isArray(b.terms) ? b.terms.slice(0, 40).map((x) => cl(x, 40)) : ['scope', 'qty', 'sched', 'prices', 'vat', 'roadfees', 'permits', 'fines', 'pay', 'clientdata', 'packing', 'prohibited', 'docs', 'receipt', 'delivery', 'licensure', 'incident', 'privacy', 'liab', 'liability', 'cancel', 'force', 'disputes', 'amend']);   // البنود السبعة المعتمدة = الافتراضي
           if (String(b.ins_type) !== 'insured' && String(b.ins_type) !== 'uninsured') throw bad('حدد التأمين (ins_type): insured (مؤمن) أو uninsured (غير مؤمن).');
           const insType = String(b.ins_type);
@@ -1831,7 +1831,7 @@ async function route(ctx) {
         if (!mineT) throw nf('الشاحنة غير موجودة');
         const act2 = String(b.action || 'link');
         if (act2 === 'unlink') {
-          if (!tk.trailer) throw bad('مفيش مقطورة مربوطة بالعربية دي');
+          if (!tk.trailer) throw bad('لا توجد مقطورة مربوطة بهذه الشاحنة');
           const oldT = tk.trailer;
           D.tx(() => { D.update('trucks', tk.code, { trailer: null }, u.username); D.audit(u.username, 'truck_trailer_unlink', 'trucks', tk.code, { trailer: oldT, by_name: u.name || u.username }); });
           D.bump(); return send(res, 200, { ok: true, trailer: null }), true;
@@ -2329,7 +2329,7 @@ async function route(ctx) {
       if ('name' in b && String(b.name).trim()) { D.db.prepare('UPDATE users SET name=? WHERE id=?').run(String(b.name).trim().slice(0, 80), t.id); log.name = true; }
       if ('perms' in b) { const np = cleanPerms(b.perms, rawPerms(t)); D.db.prepare('UPDATE users SET perms=? WHERE id=?').run(np, t.id); log.perms = JSON.parse(np); }
       // موافقة الشركة على حساب موظف أضافه المفوَّض (أو رفضه بسبب)
-      if ('approve' in b) { const cur = rawPerms(D.db.prepare('SELECT * FROM users WHERE id=?').get(t.id)); if (!cur.pending) throw bad('الحساب مش مستني موافقة');
+      if ('approve' in b) { const cur = rawPerms(D.db.prepare('SELECT * FROM users WHERE id=?').get(t.id)); if (!cur.pending) throw bad('الحساب لا ينتظر موافقة');
         if (b.approve) { delete cur.pending; delete cur.rejected; D.db.prepare('UPDATE users SET perms=?, active=1 WHERE id=?').run(JSON.stringify(cur), t.id); log.approved = true; }
         else { const note = String(b.note || '').trim().slice(0, 300); if (!note) throw bad('اكتب سبب الرفض'); delete cur.pending; cur.rejected = true; cur.reject_note = note; D.db.prepare('UPDATE users SET perms=?, active=0 WHERE id=?').run(JSON.stringify(cur), t.id); log.rejected = note; }
         D.bump(); }

@@ -53,7 +53,7 @@ function record(day, backup, out) {
 // التشغيل الفعلي: بينادي ops/restore-verify.js على النسخة، ويرجع نتيجته
 function run(day, backup, runner) {
   const from = backup || latestBackup();
-  if (!from) return record(day, null, { ok: false, error: 'مفيش نسخة احتياطية للاسترجاع' });
+  if (!from) return record(day, null, { ok: false, error: 'لا توجد نسخة احتياطية للاسترجاع' });
   const dest = path.join(ENV_DIR, 'data', 'app.db');
   const outFile = path.join(ENV_DIR, 'last-drill.json');
   try { fs.mkdirSync(path.dirname(dest), { recursive: true }); } catch (e) {}

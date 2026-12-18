@@ -2266,12 +2266,12 @@
    "src": "ui"
   },
   "ui.0010": {
-   "ar": "مفيش طلبات عقود لسه.",
+   "ar": "لا توجد طلبات عقود بعد.",
    "en": "No contract requests yet.",
    "src": "ui"
   },
   "ui.0011": {
-   "ar": "التحويل بينشئ عقد مفتوح + بند سعر على نفس الخط. مفيش تحويل تلقائي، والعميل مبيوافقش على سعر.",
+   "ar": "التحويل ينشئ عقداً مفتوحاً + بند سعر على نفس الخط. لا يوجد تحويل تلقائي، والعميل لا يوافق على سعر.",
    "en": "Converting creates an open contract plus a rate line on the same route. No automatic conversion, and the client does not approve prices.",
    "src": "ui"
   },
@@ -2411,7 +2411,7 @@
    "src": "ui"
   },
   "ui.0039": {
-   "ar": "مفيش طلبات حذف حاليًا",
+   "ar": "لا توجد طلبات حذف حالياً",
    "en": "No deletion requests right now",
    "src": "ui"
   },
@@ -2441,12 +2441,12 @@
    "src": "ui"
   },
   "ui.0045": {
-   "ar": "لسه",
+   "ar": "لم يتم بعد",
    "en": "Not yet",
    "src": "ui"
   },
   "ui.0046": {
-   "ar": "مفيش",
+   "ar": "لا يوجد",
    "en": "None",
    "src": "ui"
   },
@@ -2506,7 +2506,7 @@
    "src": "ui"
   },
   "ui.0058": {
-   "ar": "أهلاً بيك في ديزل 🚛 ده صوت الإشعارات الجديدة",
+   "ar": "أهلاً بك في ديزل 🚛 هذا صوت الإشعارات الجديدة",
    "en": "Welcome to Diziel 🚛 this is the new notification sound",
    "src": "ui"
   },
@@ -2712,7 +2712,7 @@
   },
   "ui.0099": {
    "ar": "غداً 10 صباحاً",
-   "en": "Tomorrow 10 AM",
+   "en": "Tomorrow 10 am",
    "src": "ui"
   },
   "ui.0100": {
@@ -2736,7 +2736,7 @@
    "src": "ui"
   },
   "ui.0104": {
-   "ar": "الإيميل: الشكل مش صحيح (مثال: name@company.com)",
+   "ar": "الإيميل: الشكل غير صحيح (مثال: name@company.com)",
    "en": "Email: invalid format (e.g. name@company.com)",
    "src": "ui"
   },
@@ -2821,7 +2821,7 @@
    "src": "ui"
   },
   "ui.0121": {
-   "ar": "مفيش نتايج",
+   "ar": "لا توجد نتائج",
    "en": "No results",
    "src": "ui"
   },
@@ -2836,7 +2836,7 @@
    "src": "ui"
   },
   "ui.0124": {
-   "ar": "حمّل تطبيق ديزل من جوجل بلاي. عميل أو صاحب شاحنات أو سائق، كل واحد بيلاقي اللي يخصه.",
+   "ar": "حمّل تطبيق ديزل من جوجل بلاي. عميل أو صاحب شاحنات أو سائق، كل واحد يجد ما يخصه.",
    "en": "Get the Diziel app on Google Play. Client, truck owner or driver, everyone finds what they need.",
    "src": "ui"
   },
@@ -2866,7 +2866,7 @@
    "src": "ui"
   },
   "ui.0130": {
-   "ar": "لسه مفيش تعليقات.",
+   "ar": "لا توجد تعليقات بعد.",
    "en": "No comments yet.",
    "src": "ui"
   },
@@ -2886,7 +2886,7 @@
    "src": "ui"
   },
   "ui.0134": {
-   "ar": "اللي كتب التعليق أو المدير بس يقدر يمسحه",
+   "ar": "من كتب التعليق أو المدير فقط يمكنه مسحه",
    "en": "Only the author or a manager can delete this comment",
    "src": "ui"
   },
@@ -2901,7 +2901,7 @@
    "src": "ui"
   },
   "ui.0137": {
-   "ar": "مفيش تعديلات مسجّلة.",
+   "ar": "لا توجد تعديلات مسجّلة.",
    "en": "No recorded edits.",
    "src": "ui"
   },
@@ -2976,7 +2976,7 @@
    "src": "ui"
   },
   "ui.0152": {
-   "ar": "السجل ده في الأرشيف: مش ظاهر في القايمة.",
+   "ar": "هذا السجل في الأرشيف: غير ظاهر في القائمة.",
    "en": "This record is archived: it is hidden from the list.",
    "src": "ui"
   },
@@ -2996,7 +2996,7 @@
    "src": "ui"
   },
   "ui.0156": {
-   "ar": "ده ملخص شغلك النهارده.",
+   "ar": "هذا ملخص عملك اليوم.",
    "en": "Here's your summary for today.",
    "src": "ui"
   },
@@ -3011,7 +3011,7 @@
    "src": "ui"
   },
   "ui.0159": {
-   "ar": "مفيش حاجة مستنياك",
+   "ar": "لا يوجد شيء بانتظارك",
    "en": "Nothing waiting for you",
    "src": "ui"
   },
@@ -3066,12 +3066,12 @@
    "src": "ui"
   },
   "ui.0170": {
-   "ar": "لسه مفيش نشاطات. سجّل أول نشاط تحت.",
+   "ar": "لا توجد نشاطات بعد. سجّل أول نشاط أدناه.",
    "en": "No activities yet. Log the first one below.",
    "src": "ui"
   },
   "ui.0171": {
-   "ar": "اكتب اللي حصل أو اللي محتاج يتعمل",
+   "ar": "اكتب ما حدث أو ما يحتاج إلى تنفيذ",
    "en": "Write what happened or what needs doing",
    "src": "ui"
   },
@@ -3106,7 +3106,7 @@
    "src": "ui"
   },
   "ui.0178": {
-   "ar": "بكرة 10 الصبح",
+   "ar": "غداً 10 صباحاً",
    "en": "Tomorrow 10 am",
    "src": "ui"
   },
@@ -3236,17 +3236,17 @@
    "src": "ui"
   },
   "ui.0204": {
-   "ar": "لسه مفيش أسعار مرفوعة",
+   "ar": "لا توجد أسعار مرفوعة بعد",
    "en": "No prices uploaded yet",
    "src": "ui"
   },
   "ui.0205": {
-   "ar": "الأسعار دي بتظهر للزوار في صفحات النقل الدولي: يختار الدولة ومدينة التحميل والتسليم ونوع التريلا، يشوف السعر ويحجز، والحجز بيوصلكم عميل محتمل جديد في المبيعات.",
+   "ar": "هذه الأسعار تظهر للزوار في صفحات النقل الدولي: يختار الدولة ومدينة التحميل والتسليم ونوع المقطورة، يرى السعر ويحجز، والحجز يصلكم عميلاً محتملاً جديداً في المبيعات.",
    "en": "These prices show on the international pages: visitors pick the country, loading and delivery cities and trailer type, see the price and book; each booking arrives as a new lead in sales.",
    "src": "ui"
   },
   "ui.0206": {
-   "ar": "الأعمدة: من، الدولة، إلى، نوع التريلا، السعر، العملة، ملاحظات. الشيت الجديد بيحل مكان القديم كله.",
+   "ar": "الأعمدة: من، الدولة، إلى، نوع المقطورة، السعر، العملة، ملاحظات. الشيت الجديد يحل مكان القديم كله.",
    "en": "Columns: from, country, to, trailer type, price, currency, notes. A new sheet replaces the old one entirely.",
    "src": "ui"
   },
@@ -3256,12 +3256,12 @@
    "src": "ui"
   },
   "ui.0208": {
-   "ar": "لحد ما ترفع شيت، صفحات النقل الدولي بتقول إن الأسعار هتنزل قريب.",
+   "ar": "إلى أن ترفع شيت، تقول صفحات النقل الدولي إن الأسعار ستنزل قريباً.",
    "en": "Until you upload a sheet, the international pages show that prices are coming soon.",
    "src": "ui"
   },
   "ui.0209": {
-   "ar": "اختار ملف أو الصق الجدول الأول",
+   "ar": "اختر ملفاً أو الصق الجدول أولاً",
    "en": "Choose a file or paste the table first",
    "src": "ui"
   },
@@ -3296,7 +3296,7 @@
    "src": "ui"
   },
   "ui.0216": {
-   "ar": "نقل ثقيل من أي محافظة في مصر لدول الجوار: بنرتب الطريق والمنفذ والمستندات، وبنتابع الشحنة لحد التسليم.",
+   "ar": "نقل ثقيل من أي محافظة في مصر إلى دول الجوار: نرتّب الطريق والمنفذ والمستندات، ونتابع الشحنة حتى التسليم.",
    "en": "Heavy haulage from any governorate in Egypt to neighboring countries: we arrange the route, crossing and documents, and follow the shipment until delivery.",
    "src": "ui"
   },
@@ -3351,7 +3351,7 @@
    "src": "ui"
   },
   "ui.0227": {
-   "ar": "الأرقام اللي بتظهر في الموقع",
+   "ar": "الأرقام التي تظهر في الموقع",
    "en": "Numbers shown on the website",
    "src": "ui"
   },
@@ -3376,7 +3376,7 @@
    "src": "ui"
   },
   "ui.0232": {
-   "ar": "لسه مفيش خط عليه 3 رحلات",
+   "ar": "لا يوجد خط عليه 3 رحلات بعد",
    "en": "No route has 3 trips yet",
    "src": "ui"
   },
@@ -3386,7 +3386,7 @@
    "src": "ui"
   },
   "ui.0234": {
-   "ar": "لسه مفيش استخدام متسجّل.",
+   "ar": "لا يوجد استخدام مسجّل بعد.",
    "en": "No usage recorded yet.",
    "src": "ui"
   },
@@ -3421,7 +3421,7 @@
    "src": "ui"
   },
   "ui.0241": {
-   "ar": "اطلب النقلة دي على واتساب",
+   "ar": "اطلب هذه النقلة على واتساب",
    "en": "Request this trip on WhatsApp",
    "src": "ui"
   },
@@ -3456,7 +3456,7 @@
    "src": "ui"
   },
   "ui.0248": {
-   "ar": "دول جوار: السعودية وليبيا والسودان",
+   "ar": "دول الجوار: السعودية وليبيا والسودان",
    "en": "neighboring countries: Saudi Arabia, Libya, Sudan",
    "src": "ui"
   },
@@ -3881,7 +3881,7 @@
    "src": "ui"
   },
   "ui.0333": {
-   "ar": "من فين لفين ونوع الحمولة ووزنها.",
+   "ar": "من أين إلى أين ونوع الحمولة ووزنها.",
    "en": "From where to where, cargo type and weight.",
    "src": "ui"
   },
@@ -3911,7 +3911,7 @@
    "src": "ui"
   },
   "ui.0339": {
-   "ar": "حمّل تطبيق ديزل من جوجل بلاي، أو افتحه من المتصفح على أي موبايل. عميل أو صاحب شاحنات أو سائق، كل واحد بيلاقي اللي يخصه.",
+   "ar": "حمّل تطبيق ديزل من جوجل بلاي، أو افتحه من المتصفح على أي موبايل. عميل أو صاحب شاحنات أو سائق، كل واحد يجد ما يخصه.",
    "en": "Get the Diziel app on Google Play, or open it in the browser on any phone. Client, truck owner or driver — everyone finds what they need.",
    "src": "ui"
   },
@@ -3961,12 +3961,12 @@
    "src": "ui"
   },
   "ui.0349": {
-   "ar": "النقلات اللي اتنفذت (بعد العهد والخصومات)",
+   "ar": "النقلات التي نُفّذت (بعد العُهد والخصومات)",
    "en": "Trips carried out (after custody and deductions)",
    "src": "ui"
   },
   "ui.0350": {
-   "ar": "الشاحنات اللي لسه ما اتنفذتش ({} × {})",
+   "ar": "الشاحنات التي لم تُنفّذ بعد ({} × {})",
    "en": "Trucks not carried out yet ({} × {})",
    "src": "ui"
   },
@@ -3996,7 +3996,7 @@
    "src": "ui"
   },
   "ui.0356": {
-   "ar": "الفاتورة بتنزل بالإجمالي أول ما العرض يبقى أمر شغل. كل سيارة بتتحمّل بتاخد مكان شاحنة بفاتورتها الفعلية (الكمية والعطلات والإضافات)، فمفيش حاجة بتتحسب مرتين. الأسعار قبل الضريبة.",
+   "ar": "تُصدر الفاتورة بالإجمالي بمجرد أن يصبح العرض أمر شغل. كل شاحنة تُحمَّل تأخذ مكان شاحنة بفاتورتها الفعلية (الكمية والعطلات والإضافات)، فلا يُحسب شيء مرتين. الأسعار قبل الضريبة.",
    "en": "The invoice is issued in full as soon as the quotation becomes a work order. Each loaded truck takes the place of one truck with its actual invoice (quantity, detention, extras), so nothing is counted twice. Prices exclude VAT.",
    "src": "ui"
   },
@@ -4016,7 +4016,7 @@
    "src": "ui"
   },
   "ui.0360": {
-   "ar": "تقدر تدفع للمورد دفعة مقدمة أو تحت الحساب من أول ما السيارة تتضاف. لحد اعتماد التسوية المدفوع بيبان رصيد مدين عليه في كشفه.",
+   "ar": "يمكنك الدفع للمورد دفعة مقدمة أو تحت الحساب من أول إضافة الشاحنة. وحتى اعتماد التسوية يظهر المدفوع رصيداً مديناً عليه في كشفه.",
    "en": "You can pay the supplier an advance or a payment on account as soon as the truck is added. Until the settlement is approved, the amount paid shows as a debit balance in their statement.",
    "src": "ui"
   },
@@ -4066,7 +4066,7 @@
    "src": "ui"
   },
   "ui.0370": {
-   "ar": "المتوقع بعد {} شاحنة لسه (إيراد {} − تكلفة {}{})",
+   "ar": "المتوقع بعد {} شاحنة بعد (إيراد {} − تكلفة {}{})",
    "en": "Expected after {} remaining trucks (revenue {} − cost {}{})",
    "src": "ui"
   },
@@ -4101,7 +4101,7 @@
    "src": "ui"
   },
   "ui.0377": {
-   "ar": "{} شاحنة × {} لسه ما اتنفذتش (كل سيارة بتتحمّل بتتحول لفاتورة النقلة الفعلية)",
+   "ar": "{} شاحنة × {} لم تُنفّذ بعد (كل شاحنة تُحمَّل تتحول إلى فاتورة النقلة الفعلية)",
    "en": "{} trucks × {} not carried out yet (each loaded truck turns into the trip's actual invoice)",
    "src": "ui"
   },
@@ -4121,17 +4121,17 @@
    "src": "ui"
   },
   "ui.0381": {
-   "ar": "المستحق للوكيل ولسه ما اتصرفش",
+   "ar": "المستحق للوكيل ولم يُصرف بعد",
    "en": "Due to the agent, not paid yet",
    "src": "ui"
   },
   "ui.0382": {
-   "ar": "شغالين من اللي سجّلهم ({} ج لكل واحد)",
+   "ar": "عاملون من الذين سجّلهم ({} ج لكل واحد)",
    "en": "Active of those they registered (EGP {} each)",
    "src": "ui"
   },
   "ui.0383": {
-   "ar": "اتصرف للوكيل لحد دلوقتي",
+   "ar": "المصروف للوكيل حتى الآن",
    "en": "Paid to the agent so far",
    "src": "ui"
   },
@@ -4171,7 +4171,7 @@
    "src": "ui"
   },
   "ui.0391": {
-   "ar": "المحافظة والمنطقة اللي هتشتغل فيها *",
+   "ar": "المحافظة والمنطقة التي ستعمل فيها *",
    "en": "Governorate and area you will cover *",
    "src": "ui"
   },
@@ -4181,7 +4181,7 @@
    "src": "ui"
   },
   "ui.0393": {
-   "ar": "عدد السائقين والملاك اللي تقدر تسجّلهم",
+   "ar": "عدد السائقين والملّاك الذين يمكنك تسجيلهم",
    "en": "Drivers and owners you can register",
    "src": "ui"
   },
@@ -4196,7 +4196,7 @@
    "src": "ui"
   },
   "ui.0396": {
-   "ar": "لو وكيل ديزل هو اللي عرّفك علينا اكتب الكود بتاعه",
+   "ar": "إن كان وكيل ديزل هو من عرّفك علينا فاكتب كوده",
    "en": "If a Diziel agent referred you, enter their code",
    "src": "ui"
   },
@@ -4216,7 +4216,7 @@
    "src": "ui"
   },
   "ui.0400": {
-   "ar": "هنتواصل معاك نتفق على عقد الوكالة. وأول ما حسابك يتفعّل هتاخد كود ورابط خاص بيك تسجّل بيه السائقين والملاك، وتتابع نقلاتهم وعمولتك من هنا.",
+   "ar": "سنتواصل معك للاتفاق على عقد الوكالة. وبمجرد تفعيل حسابك ستحصل على كود ورابط خاص بك تسجّل به السائقين والملّاك، وتتابع نقلاتهم وعمولتك من هنا.",
    "en": "We will contact you to agree on the agency contract. Once your account is activated you get your own code and link to register drivers and owners, and you follow their trips and your commission here.",
    "src": "ui"
   },
@@ -4251,7 +4251,7 @@
    "src": "ui"
   },
   "ui.0407": {
-   "ar": "لسه مفيش نقلات متسلّمة",
+   "ar": "لا توجد نقلات مسلّمة بعد",
    "en": "No delivered trips yet",
    "src": "ui"
   },
@@ -4271,17 +4271,17 @@
    "src": "ui"
   },
   "ui.0411": {
-   "ar": "لسه ما نفّذش أول نقلة",
+   "ar": "لم ينفّذ أول نقلة بعد",
    "en": "No first trip yet",
    "src": "ui"
   },
   "ui.0412": {
-   "ar": "لسه ما سجّلتش حد",
+   "ar": "لم تسجّل أحداً بعد",
    "en": "You have not registered anyone yet",
    "src": "ui"
   },
   "ui.0413": {
-   "ar": "المستحق ولسه ما اتصرفش",
+   "ar": "المستحق ولم يُصرف بعد",
    "en": "Due and not paid yet",
    "src": "ui"
   },
@@ -4291,17 +4291,17 @@
    "src": "ui"
   },
   "ui.0415": {
-   "ar": "شغالين من اللي سجّلتهم ({} ج لكل واحد)",
+   "ar": "عاملون من الذين سجّلتهم ({} ج لكل واحد)",
    "en": "Active of those you registered (EGP {} each)",
    "src": "ui"
   },
   "ui.0416": {
-   "ar": "نقلات الشهر ده — عمولتها {} ({}%)",
+   "ar": "نقلات هذا الشهر — عمولتها {} ({}%)",
    "en": "Trips this month — commission {} ({}%)",
    "src": "ui"
   },
   "ui.0417": {
-   "ar": "اتصرف لك لحد دلوقتي",
+   "ar": "المصروف لك حتى الآن",
    "en": "Paid to you so far",
    "src": "ui"
   },
@@ -4331,7 +4331,7 @@
    "src": "ui"
   },
   "ui.0423": {
-   "ar": "ابعت الرابط ده للسائق أو صاحب السيارات. أي حد يسجّل منه بيتحسب لك تلقائياً، أو يكتب كود الوكيل {} وهو بيسجّل.",
+   "ar": "أرسل هذا الرابط للسائق أو صاحب الشاحنات. أي شخص يسجّل منه يُحسب لك تلقائياً، أو يكتب كود الوكيل {} أثناء التسجيل.",
    "en": "Send this link to the driver or truck owner. Anyone who signs up through it counts for you automatically, or they can enter agent code {} when signing up.",
    "src": "ui"
   },
@@ -4356,7 +4356,7 @@
    "src": "ui"
   },
   "ui.0428": {
-   "ar": "ساعدهم يرفعوا مستنداتهم عشان يتفعّلوا بسرعة.",
+   "ar": "ساعدهم على رفع مستنداتهم ليتفعّلوا بسرعة.",
    "en": "Help them upload their documents so they get activated quickly.",
    "src": "ui"
   },
@@ -4376,7 +4376,7 @@
    "src": "ui"
   },
   "ui.0432": {
-   "ar": "لسه مفيش مدفوعات",
+   "ar": "لا توجد مدفوعات بعد",
    "en": "No payments yet",
    "src": "ui"
   },
@@ -4386,7 +4386,7 @@
    "src": "ui"
   },
   "ui.0434": {
-   "ar": "بتتطبق على الوكلاء الجداد وبتظهر في صفحة \"اصبح وكيل ديزل\". كل وكيل تقدر تغيّر عمولته لوحده من صفحته.",
+   "ar": "تُطبَّق على الوكلاء الجدد وتظهر في صفحة \"اصبح وكيل ديزل\". كل وكيل يمكنك تغيير عمولته على حدة من صفحته.",
    "en": "Applies to new agents and shows on the \"Become a Diziel agent\" page. Each agent's commission can be changed from their page.",
    "src": "ui"
   },
@@ -4436,7 +4436,7 @@
    "src": "ui"
   },
   "ui.0444": {
-   "ar": "لسه مفيش وكلاء متفعّلين. شارك صفحة \"اصبح وكيل ديزل\" عشان الطلبات توصل.",
+   "ar": "لا يوجد وكلاء مفعّلون بعد. شارك صفحة \"اصبح وكيل ديزل\" لتصل الطلبات.",
    "en": "No active agents yet. Share the \"Become a Diziel agent\" page to receive requests.",
    "src": "ui"
   },
@@ -4451,7 +4451,7 @@
    "src": "ui"
   },
   "ui.0447": {
-   "ar": "إيقاف الوكيل؟ مش هيقدر يدخل حسابه لحد ما ترجّعه نشط.",
+   "ar": "إيقاف الوكيل؟ لن يتمكن من الدخول على حسابه حتى تعيده نشطاً.",
    "en": "Suspend the agent? They cannot sign in until you make them active again.",
    "src": "ui"
   },
@@ -4631,7 +4631,7 @@
    "src": "ui"
   },
   "ui.0483": {
-   "ar": "السجل مش مربوط بالوكيل ده",
+   "ar": "السجل غير مربوط بهذا الوكيل",
    "en": "This record is not linked to this agent",
    "src": "ui"
   },
@@ -5406,7 +5406,7 @@
    "src": "ui"
   },
   "ui.0638": {
-   "ar": "أسجّل عميل محتمل (لسه بنتفاوض معاه)",
+   "ar": "أسجّل عميلاً محتملاً (لا نزال نتفاوض معه)",
    "en": "Register a lead (still negotiating)",
    "src": "ui"
   },
@@ -5681,7 +5681,7 @@
    "src": "ui"
   },
   "ui.0693": {
-   "ar": "أي حاجة معلّقة مش بتدخل في أي طلب أو عملية أو حساب لحد ما توافق.",
+   "ar": "أي شيء معلّق لا يدخل في أي طلب أو عملية أو حساب حتى توافق.",
    "en": "Anything pending doesn't enter any request, trip or account until you approve it.",
    "src": "ui"
   },
@@ -5871,7 +5871,7 @@
    "src": "ui"
   },
   "ui.0731": {
-   "ar": "إضافة صورة تانية",
+   "ar": "إضافة صورة أخرى",
    "en": "Add another photo",
    "src": "ui"
   },
@@ -6166,17 +6166,17 @@
    "src": "ui"
   },
   "ui.0790": {
-   "ar": "ابعت الرابط ده للسائق. لما يفتحه على موبايله ويضغط \"ابدأ مشاركة الموقع\" الشاحنة هتظهر على الخريطة عندك وعند العميل.",
+   "ar": "أرسل هذا الرابط للسائق. عندما يفتحه على موبايله ويضغط \"ابدأ مشاركة الموقع\" ستظهر الشاحنة على الخريطة عندك وعند العميل.",
    "en": "Send this link to the driver. When he opens it on his phone and taps \"Start sharing location\", the truck appears on your map and the client's.",
    "src": "ui"
   },
   "ui.0791": {
-   "ar": "ابعت رابط التتبع للسائق، أو اعمله حساب على تطبيق السائقين، عشان موقعه يظهر هنا.",
+   "ar": "أرسل رابط التتبع للسائق، أو أنشئ له حساباً على تطبيق السائقين، ليظهر موقعه هنا.",
    "en": "Send the tracking link to the driver, or create a drivers app account for him, so his location shows here.",
    "src": "ui"
   },
   "ui.0792": {
-   "ar": "ابعت طلبك من غير ما تستنى. هيتراجع ويتسعّر أول ما حسابك يتفعّل، ومفيش تنفيذ قبل موافقة الإدارة.",
+   "ar": "أرسل طلبك دون انتظار. سيُراجع ويُسعَّر بمجرد تفعيل حسابك، ولا تنفيذ قبل موافقة الإدارة.",
    "en": "Send your request without waiting. It's reviewed and priced once your account is activated, and nothing runs before management approval.",
    "src": "ui"
   },
@@ -6276,7 +6276,7 @@
    "src": "ui"
   },
   "ui.0812": {
-   "ar": "احسب تاني",
+   "ar": "احسب مرة أخرى",
    "en": "Recalculate",
    "src": "ui"
   },
@@ -6291,7 +6291,7 @@
    "src": "ui"
   },
   "ui.0815": {
-   "ar": "احسب شحنة تانية",
+   "ar": "احسب شحنة أخرى",
    "en": "Price another shipment",
    "src": "ui"
   },
@@ -6341,7 +6341,7 @@
    "src": "ui"
   },
   "ui.0825": {
-   "ar": "اختر \"الموظف المرتبط\" عشان مهامه تظهر في حسابه.",
+   "ar": "اختر \"الموظف المرتبط\" لتظهر مهامه في حسابه.",
    "en": "Choose the \"Linked employee\" so his tasks show in his account.",
    "src": "ui"
   },
@@ -6366,7 +6366,7 @@
    "src": "ui"
   },
   "ui.0830": {
-   "ar": "اختر الشاحنة (لازم ترخيصها ساري ومش في عملية جارية تانية).",
+   "ar": "اختر الشاحنة (يجب أن يكون ترخيصها سارياً وألا تكون في عملية جارية أخرى).",
    "en": "Choose the truck (its licence must be valid and it must not be on another running trip).",
    "src": "ui"
   },
@@ -6381,7 +6381,7 @@
    "src": "ui"
   },
   "ui.0833": {
-   "ar": "اختر العميل (لازم يكون مسجّل كعميل فعلي، مش محتمل).",
+   "ar": "اختر العميل (يجب أن يكون مسجلاً كعميل فعلي، لا محتمل).",
    "en": "Choose the client (must be registered as an actual client, not a lead).",
    "src": "ui"
   },
@@ -6401,7 +6401,7 @@
    "src": "ui"
   },
   "ui.0837": {
-   "ar": "اختر المورد التابع له (إجباري). السائق يقدر يتنقل بين الموردين والنقل بيتسجل لوحده.",
+   "ar": "اختر المورد التابع له (إجباري). يمكن للسائق الانتقال بين الموردين ويُسجَّل النقل تلقائياً.",
    "en": "Choose the supplier he belongs to (required). The driver can move between suppliers and the move is logged automatically.",
    "src": "ui"
   },
@@ -6426,7 +6426,7 @@
    "src": "ui"
   },
   "ui.0842": {
-   "ar": "اختر النوع: \"عميل مباشر\" أو \"عميل باطن\". النوع لا يتغير بعد الحفظ، والكود بيتولد لوحده (CD أو CS).",
+   "ar": "اختر النوع: \"عميل مباشر\" أو \"عميل باطن\". النوع لا يتغير بعد الحفظ، والكود يُولَّد تلقائياً (CD أو CS).",
    "en": "Choose the type: \"Direct client\" or \"Sub-client\". The type can't change after saving, and the code is generated automatically (CD or CS).",
    "src": "ui"
   },
@@ -6456,7 +6456,7 @@
    "src": "ui"
   },
   "ui.0848": {
-   "ar": "اختر طريقة التواصل والموضوع والنتيجة، واكتب ملخص اللي حصل (إجباري).",
+   "ar": "اختر طريقة التواصل والموضوع والنتيجة، واكتب ملخص ما حدث (إجباري).",
    "en": "Choose the contact method, topic and outcome, and write a summary of what happened (required).",
    "src": "ui"
   },
@@ -6491,7 +6491,7 @@
    "src": "ui"
   },
   "ui.0855": {
-   "ar": "اختر موظف السيلز، وهو اللي هيظهر على كل عروض وعمليات العميل.",
+   "ar": "اختر موظف المبيعات، وهو من سيظهر على كل عروض وعمليات العميل.",
    "en": "Choose the sales employee; he will appear on all the client's offers and trips.",
    "src": "ui"
   },
@@ -6556,7 +6556,7 @@
    "src": "ui"
   },
   "ui.0868": {
-   "ar": "ارفع المستندات المطلوبة. لما الإدارة تعتمدها حسابك هيتفعّل والصفحة دي هتتحول للتطبيق لوحدها.",
+   "ar": "ارفع المستندات المطلوبة. عندما تعتمدها الإدارة سيُفعَّل حسابك وستتحول هذه الصفحة إلى التطبيق تلقائياً.",
    "en": "Upload the required documents. Once management approves them your account activates and this page turns into the app.",
    "src": "ui"
   },
@@ -6581,7 +6581,7 @@
    "src": "ui"
   },
   "ui.0873": {
-   "ar": "ازاي",
+   "ar": "كيف",
    "en": "how",
    "src": "ui"
   },
@@ -7026,7 +7026,7 @@
    "src": "ui"
   },
   "ui.0962": {
-   "ar": "اعتماد حساب {} التابع لـ {}؟ هيقدر يدخل بالصلاحيات اللي حددها المفوَّض.",
+   "ar": "اعتماد حساب {} التابع لـ {}؟ سيتمكن من الدخول بالصلاحيات التي حددها المفوَّض.",
    "en": "Approve the account of {} belonging to {}? He'll sign in with the permissions set by the authorised person.",
    "src": "ui"
   },
@@ -7181,7 +7181,7 @@
    "src": "ui"
   },
   "ui.0993": {
-   "ar": "افتح \"الموافقات\" من القائمة. الرقم جنبها هو عدد اللي مستني قرارك.",
+   "ar": "افتح \"الموافقات\" من القائمة. الرقم بجانبها هو عدد ما ينتظر قرارك.",
    "en": "Open \"Approvals\" from the menu. The number next to it is how many await your decision.",
    "src": "ui"
   },
@@ -7206,7 +7206,7 @@
    "src": "ui"
   },
   "ui.0998": {
-   "ar": "افتح السجل اللي يخصه المستند: شاحنة، سائق، طرف، عملية، عرض، مصروف، أو مهمة.",
+   "ar": "افتح السجل الذي يخصه المستند: شاحنة، سائق، طرف، عملية، عرض، مصروف، أو مهمة.",
    "en": "Open the record the document belongs to: truck, driver, party, trip, offer, expense, or task.",
    "src": "ui"
   },
@@ -7216,12 +7216,12 @@
    "src": "ui"
   },
   "ui.1000": {
-   "ar": "افتح الصفحة دي من جوجل كروم.",
+   "ar": "افتح هذه الصفحة من جوجل كروم.",
    "en": "Open this page in Google Chrome.",
    "src": "ui"
   },
   "ui.1001": {
-   "ar": "افتح الصفحة دي من متصفح سفاري.",
+   "ar": "افتح هذه الصفحة من متصفح سفاري.",
    "en": "Open this page in Safari.",
    "src": "ui"
   },
@@ -7276,7 +7276,7 @@
    "src": "ui"
   },
   "ui.1012": {
-   "ar": "افتح حسابك، وفريقنا هيتواصل معاك بعد مراجعة بياناتك.",
+   "ar": "افتح حسابك، وسيتواصل معك فريقنا بعد مراجعة بياناتك.",
    "en": "Open your account and our team will contact you after reviewing your details.",
    "src": "ui"
   },
@@ -7321,7 +7321,7 @@
    "src": "ui"
   },
   "ui.1021": {
-   "ar": "اكتب اسم المستخدم بالإنجليزي، واختر الدور (سيلز، أوبريشن، محاسب، مسؤول بيانات…). الدور هو اللي يحدد يشوف إيه ويعدّل إيه.",
+   "ar": "اكتب اسم المستخدم بالإنجليزي، واختر الدور (مبيعات، عمليات، محاسب، مسؤول بيانات…). الدور هو الذي يحدد ما يراه وما يعدّله.",
    "en": "Enter the username in English and choose the role (sales, operations, accountant, data officer…). The role decides what he sees and edits.",
    "src": "ui"
   },
@@ -7376,7 +7376,7 @@
    "src": "ui"
   },
   "ui.1032": {
-   "ar": "اكتب السعر اللي طلبه العميل",
+   "ar": "اكتب السعر الذي طلبه العميل",
    "en": "Enter the price the client asked for",
    "src": "ui"
   },
@@ -7391,7 +7391,7 @@
    "src": "ui"
   },
   "ui.1035": {
-   "ar": "اكتب العمولة مبلغ أو نسبة من النولون، مش الاتنين مع بعض",
+   "ar": "اكتب العمولة مبلغاً أو نسبة من النولون، لا الاثنين معاً",
    "en": "Enter the commission as an amount or a percentage of freight, not both",
    "src": "ui"
   },
@@ -7486,7 +7486,7 @@
    "src": "ui"
   },
   "ui.1054": {
-   "ar": "اكتب سبب تعديل السعر. كل سعر بيتسجل في سجل التفاوض.",
+   "ar": "اكتب سبب تعديل السعر. كل سعر يُسجَّل في سجل التفاوض.",
    "en": "Write the price change reason. Each price is recorded in the negotiation log.",
    "src": "ui"
   },
@@ -7511,7 +7511,7 @@
    "src": "ui"
   },
   "ui.1059": {
-   "ar": "اكتب مبلغ الخصم للعميل أو على المورد (أو ارفض البلاغ لو مفيش خصم)",
+   "ar": "اكتب مبلغ الخصم للعميل أو على المورد (أو ارفض البلاغ إن لم يكن هناك خصم)",
    "en": "Enter the deduction for the client or on the supplier (or reject the report if there's no deduction)",
    "src": "ui"
   },
@@ -7651,12 +7651,12 @@
    "src": "ui"
   },
   "ui.1087": {
-   "ar": "الإدارة لسه ما طلبتش مستندات. هتظهر هنا أول ما تتطلب.",
+   "ar": "الإدارة لم تطلب مستندات بعد. ستظهر هنا بمجرد أن تطلب.",
    "en": "Management hasn't requested documents yet. They'll appear here once requested.",
    "src": "ui"
   },
   "ui.1088": {
-   "ar": "الإدارة محتاجة رقمك عشان تتواصل معاك وتفعّل الحساب.",
+   "ar": "الإدارة تحتاج رقمك لتتواصل معك وتفعّل الحساب.",
    "en": "Management needs your number to contact you and activate the account.",
    "src": "ui"
   },
@@ -7786,7 +7786,7 @@
    "src": "ui"
   },
   "ui.1114": {
-   "ar": "التاريخ والنوع والطرف والمبلغ لا تتعدل بعد التسجيل. لو فيه خطأ: الغِ القيد بسبب وسجّل قيد جديد.",
+   "ar": "التاريخ والنوع والطرف والمبلغ لا تتعدل بعد التسجيل. إن كان هناك خطأ: ألغِ القيد بسبب وسجّل قيداً جديداً.",
    "en": "Date, type, party and amount can't be edited after recording. If there's a mistake: void the entry with a reason and record a new one.",
    "src": "ui"
   },
@@ -7861,7 +7861,7 @@
    "src": "ui"
   },
   "ui.1129": {
-   "ar": "التراخيص اللي انتهت أو قربت تنتهي",
+   "ar": "التراخيص التي انتهت أو قاربت على الانتهاء",
    "en": "Licences expired or expiring soon",
    "src": "ui"
   },
@@ -8036,7 +8036,7 @@
    "src": "ui"
   },
   "ui.1164": {
-   "ar": "الحساب ده يخلّي الطرف يدخل من نفس رابط النظام ويشوف بياناته هو بس.",
+   "ar": "هذا الحساب يجعل الطرف يدخل من نفس رابط النظام ويرى بياناته وحده فقط.",
    "en": "This account lets the party sign in at the same link and see only his own data.",
    "src": "ui"
   },
@@ -8051,7 +8051,7 @@
    "src": "ui"
   },
   "ui.1167": {
-   "ar": "الحساب مش مستني موافقة",
+   "ar": "الحساب لا ينتظر موافقة",
    "en": "The account is not awaiting approval",
    "src": "ui"
   },
@@ -8061,7 +8061,7 @@
    "src": "ui"
   },
   "ui.1169": {
-   "ar": "الحساب هيشتغل بعد موافقة الشركة. كلمة المرور المؤقتة بتظهر مرة واحدة بس، ابعتها للموظف دلوقتي.",
+   "ar": "الحساب سيعمل بعد موافقة الشركة. كلمة المرور المؤقتة تظهر مرة واحدة فقط، أرسلها للموظف الآن.",
    "en": "The account works after company approval. The temporary password is shown only once; send it to the employee now.",
    "src": "ui"
   },
@@ -8181,7 +8181,7 @@
    "src": "ui"
   },
   "ui.1193": {
-   "ar": "الرابط خاص بالرحلة دي بس، وبيقف لوحده لما الرحلة تتسلّم أو تتلغي.",
+   "ar": "الرابط خاص بهذه الرحلة فقط، ويتوقف تلقائياً عندما تُسلَّم الرحلة أو تُلغى.",
    "en": "The link is for this trip only, and stops by itself when the trip is delivered or cancelled.",
    "src": "ui"
   },
@@ -8211,7 +8211,7 @@
    "src": "ui"
   },
   "ui.1199": {
-   "ar": "الرحلة اتحدّثت من مكان تاني. حدّث الصفحة.",
+   "ar": "الرحلة تحدّثت من مكان آخر. حدّث الصفحة.",
    "en": "The trip was updated elsewhere. Refresh the page.",
    "src": "ui"
   },
@@ -8221,7 +8221,7 @@
    "src": "ui"
   },
   "ui.1201": {
-   "ar": "الرحلة اتسلّمت ولسه نولون المورد مش متسجّل، فلا يمكن اعتماد التسوية.",
+   "ar": "الرحلة سُلّمت ولم يُسجَّل نولون المورد بعد، فلا يمكن اعتماد التسوية.",
    "en": "The trip is delivered but the supplier freight isn't recorded, so the settlement can't be approved.",
    "src": "ui"
   },
@@ -8236,7 +8236,7 @@
    "src": "ui"
   },
   "ui.1204": {
-   "ar": "الرحلة مستنية موافقة العميل على السيارة ومش هتتحرك قبلها.",
+   "ar": "الرحلة بانتظار موافقة العميل على الشاحنة ولن تتحرك قبلها.",
    "en": "The trip is awaiting the client's approval of the truck and won't move before it.",
    "src": "ui"
   },
@@ -8246,12 +8246,12 @@
    "src": "ui"
   },
   "ui.1206": {
-   "ar": "الرحلة مستنية موافقة العميل على السيارة. هتقدر تبدأ أول ما يوافق.",
+   "ar": "الرحلة بانتظار موافقة العميل على الشاحنة. ستتمكن من البدء بمجرد موافقته.",
    "en": "The trip is waiting for the client to approve the truck. You can start as soon as he approves.",
    "src": "ui"
   },
   "ui.1207": {
-   "ar": "الرحلة مش هتبدأ غير بعد موافقتك على السيارة والسائق.",
+   "ar": "الرحلة لن تبدأ إلا بعد موافقتك على الشاحنة والسائق.",
    "en": "The trip won't start until you approve the truck and the driver.",
    "src": "ui"
   },
@@ -8401,12 +8401,12 @@
    "src": "ui"
   },
   "ui.1237": {
-   "ar": "السائق كمان يقدر ينشئ حسابه بنفسه من التطبيق، وأنت تربطه ببطاقته من \"الموافقات\".",
+   "ar": "السائق أيضاً يمكنه إنشاء حسابه بنفسه من التطبيق، وأنت تربطه ببطاقته من \"الموافقات\".",
    "en": "The driver can also create his own account from the app, and you link it to his card from \"Approvals\".",
    "src": "ui"
   },
   "ui.1238": {
-   "ar": "السائق لسه مابدأش مشاركة الموقع (من تطبيقه أو من الرابط).",
+   "ar": "السائق لم يبدأ مشاركة الموقع بعد (من تطبيقه أو من الرابط).",
    "en": "The driver hasn't started sharing his location yet (from his app or the link).",
    "src": "ui"
   },
@@ -8531,12 +8531,12 @@
    "src": "ui"
   },
   "ui.1263": {
-   "ar": "السعر اللي الشرائح اتحسبت عليه",
+   "ar": "السعر الذي حُسبت عليه الشرائح",
    "en": "The price the slabs were based on",
    "src": "ui"
   },
   "ui.1264": {
-   "ar": "السعر اللي طلبه العميل",
+   "ar": "السعر الذي طلبه العميل",
    "en": "Price the client asked for",
    "src": "ui"
   },
@@ -8611,12 +8611,12 @@
    "src": "ui"
   },
   "ui.1279": {
-   "ar": "السلام عليكم {}، ده حسابك على تطبيق السائقين - {}: {}/driver/ اسم المستخدم: {} كلمة المرور المؤقتة: {} هيطلب منك تغيّرها أول ما تدخل.",
+   "ar": "السلام عليكم {}، هذا حسابك على تطبيق السائقين - {}: {}/driver/ اسم المستخدم: {} كلمة المرور المؤقتة: {} سيُطلب منك تغييرها بمجرد الدخول.",
    "en": "Hello {}, this is your account on the drivers app - {}: {}/driver/ Username: {} Temporary password: {} You'll be asked to change it at first sign-in.",
    "src": "ui"
   },
   "ui.1280": {
-   "ar": "السلام عليكم {}، ده حسابك على نظام {} لمتابعة رحلاتك: {} اسم المستخدم: {} كلمة المرور المؤقتة: {} هيطلب منك تغيّرها أول ما تدخل.",
+   "ar": "السلام عليكم {}، هذا حسابك على نظام {} لمتابعة رحلاتك: {} اسم المستخدم: {} كلمة المرور المؤقتة: {} سيُطلب منك تغييرها بمجرد الدخول.",
    "en": "Hello {}, this is your account on the {} system to follow your trips: {} Username: {} Temporary password: {} You'll be asked to change it at first sign-in.",
    "src": "ui"
   },
@@ -8626,7 +8626,7 @@
    "src": "ui"
   },
   "ui.1282": {
-   "ar": "السلام عليكم{}، ده رابط تتبع رحلة {} ← {}. افتحه واضغط \"ابدأ مشاركة الموقع\" وسيب الصفحة مفتوحة طول الرحلة: {}",
+   "ar": "السلام عليكم{}، هذا رابط تتبع رحلة {} ← {}. افتحه واضغط \"ابدأ مشاركة الموقع\" واترك الصفحة مفتوحة طوال الرحلة: {}",
    "en": "Hello{}, this is the tracking link for trip {} → {}. Open it, tap \"Start sharing location\" and keep the page open during the trip: {}",
    "src": "ui"
   },
@@ -8676,7 +8676,7 @@
    "src": "ui"
   },
   "ui.1292": {
-   "ar": "الشاحنات المتاحة دلوقتي",
+   "ar": "الشاحنات المتاحة الآن",
    "en": "Trucks available now",
    "src": "ui"
   },
@@ -8746,17 +8746,17 @@
    "src": "ui"
   },
   "ui.1306": {
-   "ar": "الشركة بتراجع المستندات وتربط حسابك بالمورد اللي بتشتغل معاه.",
+   "ar": "الشركة تراجع المستندات وتربط حسابك بالمورد الذي تعمل معه.",
    "en": "The company reviews the documents and links your account to the supplier you work with.",
    "src": "ui"
   },
   "ui.1307": {
-   "ar": "الشركة بتراجع المستندات وتعتمد الحساب.",
+   "ar": "الشركة تراجع المستندات وتعتمد الحساب.",
    "en": "The company reviews the documents and approves the account.",
    "src": "ui"
   },
   "ui.1308": {
-   "ar": "الشركة بتراجع المستندات وتعتمد الحساب، وهتلاقي حالة كل مستند عندك.",
+   "ar": "الشركة تراجع المستندات وتعتمد الحساب، وستجد حالة كل مستند عندك.",
    "en": "The company reviews the documents and approves the account; you'll see each document's status.",
    "src": "ui"
   },
@@ -8766,12 +8766,12 @@
    "src": "ui"
   },
   "ui.1310": {
-   "ar": "الشركة والعميل هيتابعوا مكان الشاحنة في الرحلة دي بس.",
+   "ar": "الشركة والعميل سيتابعان مكان الشاحنة في هذه الرحلة فقط.",
    "en": "The company and the client will follow the truck's location on this trip only.",
    "src": "ui"
   },
   "ui.1311": {
-   "ar": "الشركة: الضريبة دائماً والعمولة من ضمن النولون. الفرد: الضريبة دائماً، والعمولة جوه النولون أو منفصلة. المقاول والمكتب: الضريبة اختيارية لكل نقلة والعمولة بتتكتب لوحدها (مبلغ أو نسبة من النولون). التغيير يسري على النقلات الجديدة فقط.",
+   "ar": "الشركة: الضريبة دائماً والعمولة من ضمن النولون. الفرد: الضريبة دائماً، والعمولة داخل النولون أو منفصلة. المقاول والمكتب: الضريبة اختيارية لكل نقلة والعمولة تُكتب على حدة (مبلغ أو نسبة من النولون). التغيير يسري على النقلات الجديدة فقط.",
    "en": "Company: VAT always and commission within the freight. Individual: VAT always, commission within the freight or separate. Contractor and office: VAT optional per trip and commission written separately (amount or % of freight). Changes apply to new trips only.",
    "src": "ui"
   },
@@ -8796,7 +8796,7 @@
    "src": "ui"
   },
   "ui.1316": {
-   "ar": "الشيت بيتحدث لوحده من النظام كل 10 دقائق.",
+   "ar": "الشيت يتحدث تلقائياً من النظام كل 10 دقائق.",
    "en": "The sheet updates itself from the system every 10 minutes.",
    "src": "ui"
   },
@@ -8921,7 +8921,7 @@
    "src": "ui"
   },
   "ui.1341": {
-   "ar": "الطلب ده العميل اللي بدأه، والرحلة مستنية موافقته على السيارة والسائق من تطبيقه.",
+   "ar": "هذا الطلب العميل هو من بدأه، والرحلة بانتظار موافقته على الشاحنة والسائق من تطبيقه.",
    "en": "The client started this request, and the trip is waiting for him to approve the truck and driver from his app.",
    "src": "ui"
   },
@@ -8976,7 +8976,7 @@
    "src": "ui"
   },
   "ui.1352": {
-   "ar": "العجز إجراء: البلاغ بيتسجل هنا، والحسابات أو مدير النظام يقرروا المبلغ. مفيش خصم بيدخل حساب النقلة قبل الاعتماد.",
+   "ar": "العجز إجراء: البلاغ يُسجَّل هنا، والحسابات أو مدير النظام يقرران المبلغ. لا خصم يدخل حساب النقلة قبل الاعتماد.",
    "en": "Shortage is a procedure: the report is recorded here, and accounts or the system admin decide the amount. No deduction enters the trip account before approval.",
    "src": "ui"
   },
@@ -9071,7 +9071,7 @@
    "src": "ui"
   },
   "ui.1371": {
-   "ar": "العمليات الجارية دلوقتي",
+   "ar": "العمليات الجارية الآن",
    "en": "Trips running now",
    "src": "ui"
   },
@@ -9111,17 +9111,17 @@
    "src": "ui"
   },
   "ui.1379": {
-   "ar": "العملية لازم تتفتح على عرض حالته \"تم الاتفاق\". لو العرض لسه في حالة تانية، غيّر حالته الأول.",
+   "ar": "العملية يجب أن تُفتح على عرض حالته \"تم الاتفاق\". إن كان العرض لا يزال في حالة أخرى، غيّر حالته أولاً.",
    "en": "A trip must be opened on an offer with status \"Agreed\". If the offer is in another status, change it first.",
    "src": "ui"
   },
   "ui.1380": {
-   "ar": "العملية لسه مستنية موافقة الإدارة",
+   "ar": "العملية لا تزال بانتظار موافقة الإدارة",
    "en": "The trip is still awaiting management approval",
    "src": "ui"
   },
   "ui.1381": {
-   "ar": "العملية لسه مستنية موافقة الإدارة، ومش هتتحرك قبلها",
+   "ar": "العملية لا تزال بانتظار موافقة الإدارة، ولن تتحرك قبلها",
    "en": "The trip is still awaiting management approval and won't move before it",
    "src": "ui"
   },
@@ -9176,12 +9176,12 @@
    "src": "ui"
   },
   "ui.1392": {
-   "ar": "العميل رفض السيارة. غيّر السيارة أو السائق وابعتها لموافقته تاني.",
+   "ar": "العميل رفض الشاحنة. غيّر الشاحنة أو السائق وأرسلها لموافقته مرة أخرى.",
    "en": "The client rejected the truck. Change the truck or driver and send it for his approval again.",
    "src": "ui"
   },
   "ui.1393": {
-   "ar": "العميل رفض السيارة{}. غيّر الشاحنة أو السائق وهتتبعت لموافقته تاني.",
+   "ar": "العميل رفض الشاحنة{}. غيّر الشاحنة أو السائق وستُرسل لموافقته مرة أخرى.",
    "en": "The client rejected the truck{}. Change the truck or driver and it goes back for his approval.",
    "src": "ui"
   },
@@ -9236,7 +9236,7 @@
    "src": "ui"
   },
   "ui.1404": {
-   "ar": "العهدة سجل مستقل مربوط بالنقلة، ومجموع العُهد السارية هو اللي بيتخصم في حسابها. التاريخ والنقلة والجهة والمبلغ لا تتعدل بعد الحفظ: لو فيه خطأ الغِ العهدة بسبب وسجّل واحدة جديدة.",
+   "ar": "العهدة سجل مستقل مربوط بالنقلة، ومجموع العُهد السارية هو الذي يُخصم في حسابها. التاريخ والنقلة والجهة والمبلغ لا تتعدل بعد الحفظ: إن كان هناك خطأ ألغِ العهدة بسبب وسجّل واحدة جديدة.",
    "en": "Custody is a separate record linked to the trip, and the total of active custody is deducted in its account. Date, trip, side and amount can't be edited after saving: if there's a mistake, void it with a reason and record a new one.",
    "src": "ui"
   },
@@ -9341,7 +9341,7 @@
    "src": "ui"
   },
   "ui.1425": {
-   "ar": "القيم دي لسه ما اتحفظتش. الحاسبة بتحسب بيها دلوقتي عشان تجرّب.",
+   "ar": "هذه القيم لم تُحفظ بعد. الحاسبة تحسب بها الآن للتجربة.",
    "en": "These values aren't saved yet. The calculator uses them now so you can try.",
    "src": "ui"
   },
@@ -9386,7 +9386,7 @@
    "src": "ui"
   },
   "ui.1434": {
-   "ar": "الكلمتين مش زي بعض",
+   "ar": "الكلمتان غير متطابقتين",
    "en": "The two passwords don't match",
    "src": "ui"
   },
@@ -9496,7 +9496,7 @@
    "src": "ui"
   },
   "ui.1456": {
-   "ar": "المبلغ اللي هيتخصم من حساب النقلة. اكتب جانب واحد أو الاتنين.",
+   "ar": "المبلغ الذي سيُخصم من حساب النقلة. اكتب جانباً واحداً أو الاثنين.",
    "en": "The amount to deduct from the trip account. Fill one side or both.",
    "src": "ui"
   },
@@ -9736,7 +9736,7 @@
    "src": "ui"
   },
   "ui.1504": {
-   "ar": "المستندات اللي الشركة تطلبها",
+   "ar": "المستندات التي تطلبها الشركة",
    "en": "The documents the company asks for",
    "src": "ui"
   },
@@ -9761,7 +9761,7 @@
    "src": "ui"
   },
   "ui.1509": {
-   "ar": "المشاركة بتقف لوحدها لما حالة العملية تبقى \"تم التسليم\".",
+   "ar": "المشاركة تتوقف تلقائياً عندما تصبح حالة العملية \"تم التسليم\".",
    "en": "Sharing stops by itself when the trip status becomes \"Delivered\".",
    "src": "ui"
   },
@@ -9771,7 +9771,7 @@
    "src": "ui"
   },
   "ui.1511": {
-   "ar": "المشاركة متوقفة: غالباً السائق قفل الصفحة أو النت مقطوع. كلّمه يفتح الرابط تاني.",
+   "ar": "المشاركة متوقفة: غالباً السائق أغلق الصفحة أو انقطع النت. كلّمه ليفتح الرابط مرة أخرى.",
    "en": "Sharing stopped: the driver probably closed the page or lost internet. Ask him to open the link again.",
    "src": "ui"
   },
@@ -9856,7 +9856,7 @@
    "src": "ui"
   },
   "ui.1528": {
-   "ar": "المقدَّم اللي المورد أخده قبل التسليم بيتكتب في خانة \"عهدة المورد\" على النقلة، مش كدفعة.",
+   "ar": "المقدَّم الذي أخذه المورد قبل التسليم يُكتب في خانة \"عهدة المورد\" على النقلة، لا كدفعة.",
    "en": "An advance the supplier took before delivery is written in the \"Supplier custody\" field on the trip, not as a payment.",
    "src": "ui"
   },
@@ -9866,7 +9866,7 @@
    "src": "ui"
   },
   "ui.1530": {
-   "ar": "المقطورة {} مسجّلة لمورد تاني",
+   "ar": "المقطورة {} مسجّلة لمورد آخر",
    "en": "Trailer {} is registered to another supplier",
    "src": "ui"
   },
@@ -9876,7 +9876,7 @@
    "src": "ui"
   },
   "ui.1532": {
-   "ar": "المقطورة سجل مستقل (الأسطول ← المقطورات). اختار المقطورة اللي شغالة مع القاطرة دلوقتي، ولو مربوطة بقاطرة تانية فاضية هتتنقل لهنا.",
+   "ar": "المقطورة سجل مستقل (الأسطول ← المقطورات). اختر المقطورة التي تعمل مع القاطرة الآن، وإن كانت مربوطة بقاطرة أخرى فاضية ستنتقل إلى هنا.",
    "en": "The trailer is a separate record (Fleet → Trailers). Choose the trailer working with the tractor now; if it's linked to another idle tractor it moves here.",
    "src": "ui"
   },
@@ -9966,12 +9966,12 @@
    "src": "ui"
   },
   "ui.1550": {
-   "ar": "المهمة دي محتاجة اعتماد: اسحبها على عمود (بانتظار الاعتماد).",
+   "ar": "هذه المهمة تحتاج اعتماداً: اسحبها إلى عمود (بانتظار الاعتماد).",
    "en": "This task needs approval: drag it to the (Awaiting approval) column.",
    "src": "ui"
   },
   "ui.1551": {
-   "ar": "المهمة دي مش محتاجة اعتماد: اسحبها على عمود (مكتملة).",
+   "ar": "هذه المهمة لا تحتاج اعتماداً: اسحبها إلى عمود (مكتملة).",
    "en": "This task doesn't need approval: drag it to the (Completed) column.",
    "src": "ui"
   },
@@ -10036,7 +10036,7 @@
    "src": "ui"
   },
   "ui.1564": {
-   "ar": "الموبايل ده مش بيدعم تحديد الموقع من المتصفح",
+   "ar": "هذا الموبايل لا يدعم تحديد الموقع من المتصفح",
    "en": "This phone doesn't support location from the browser",
    "src": "ui"
   },
@@ -10071,7 +10071,7 @@
    "src": "ui"
   },
   "ui.1571": {
-   "ar": "المورد الجديد لسه مش معتمد من الإدارة",
+   "ar": "المورد الجديد غير معتمد من الإدارة بعد",
    "en": "The new supplier isn't approved by management yet",
    "src": "ui"
   },
@@ -10091,7 +10091,7 @@
    "src": "ui"
   },
   "ui.1575": {
-   "ar": "المورد المختار لسه مش معتمد",
+   "ar": "المورد المختار غير معتمد بعد",
    "en": "The selected supplier isn't approved yet",
    "src": "ui"
   },
@@ -10101,17 +10101,17 @@
    "src": "ui"
   },
   "ui.1577": {
-   "ar": "المورد مش بيبقى مستحق للصرف على النقلة إلا بعد 3 حاجات: تسليم الرحلة، رفع إثبات التسليم، واعتماد التسوية من الحسابات.",
+   "ar": "المورد لا يصبح مستحقاً للصرف على النقلة إلا بعد ثلاثة أمور: تسليم الرحلة، رفع إثبات التسليم، واعتماد التسوية من الحسابات.",
    "en": "The supplier is payable on a trip only after 3 things: trip delivered, proof of delivery uploaded, and settlement approved by accounts.",
    "src": "ui"
   },
   "ui.1578": {
-   "ar": "المورد مش هيبقى مستحق للصرف قبل رفع إثبات التسليم. ارفعه من المرفقات تحت (النوع: إثبات تسليم) وبعدها الحسابات تعتمد التسوية.",
+   "ar": "المورد لن يصبح مستحقاً للصرف قبل رفع إثبات التسليم. ارفعه من المرفقات أدناه (النوع: إثبات تسليم) وبعدها تعتمد الحسابات التسوية.",
    "en": "The supplier won't be payable before the proof of delivery is uploaded. Upload it from the attachments below (type: proof of delivery), then accounts approve the settlement.",
    "src": "ui"
   },
   "ui.1579": {
-   "ar": "المورد والمالكين لازم يكونوا مسجّلين في \"الأطراف\" الأول: مورد واحد (نوع \"مورد\") ومالكين مختلفين (نوع \"مالك فرد\").",
+   "ar": "المورد والملّاك يجب أن يكونوا مسجّلين في \"الأطراف\" أولاً: مورد واحد (نوع \"مورد\") وملّاك مختلفون (نوع \"مالك فرد\").",
    "en": "The supplier and owners must be registered in \"Parties\" first: one supplier (type \"Supplier\") and two different owners (type \"Individual owner\").",
    "src": "ui"
   },
@@ -10146,7 +10146,7 @@
    "src": "ui"
   },
   "ui.1586": {
-   "ar": "الموظف هيدخل بحساب تابع لمؤسستك، ويشوف ويعمل اللي تحدده له هنا بس. الحساب بيتفعّل بعد موافقة الشركة.",
+   "ar": "الموظف سيدخل بحساب تابع لمؤسستك، ويرى ويعمل ما تحدده له هنا فقط. الحساب يُفعَّل بعد موافقة الشركة.",
    "en": "The employee signs in with an account under your organisation, and sees and does only what you set here. The account activates after company approval.",
    "src": "ui"
   },
@@ -10176,7 +10176,7 @@
    "src": "ui"
   },
   "ui.1592": {
-   "ar": "الموقع بييجي من موبايل السائق لما يفتح رابط التتبع الخاص بالرحلة. بيتحدّث لوحده كل 20 ثانية.",
+   "ar": "الموقع يأتي من موبايل السائق عندما يفتح رابط التتبع الخاص بالرحلة. يتحدث تلقائياً كل 20 ثانية.",
    "en": "The location comes from the driver's phone when he opens the trip's tracking link. It refreshes every 20 seconds.",
    "src": "ui"
   },
@@ -10186,7 +10186,7 @@
    "src": "ui"
   },
   "ui.1594": {
-   "ar": "الموقع مش مسموح للتطبيق. اسمح بالموقع من إعدادات الموبايل وجرّب تاني.",
+   "ar": "الموقع غير مسموح للتطبيق. اسمح بالموقع من إعدادات الموبايل وحاول مرة أخرى.",
    "en": "The app isn't allowed to use location. Allow it in the phone settings and try again.",
    "src": "ui"
   },
@@ -10251,7 +10251,7 @@
    "src": "ui"
   },
   "ui.1607": {
-   "ar": "النقلات المكتوب جنبها (تحت التسوية) قيمتها بين قوسين ولا تدخل الرصيد: بتبقى مستحقة بعد تسليم الرحلة ورفع إثبات التسليم واعتماد التسوية.",
+   "ar": "النقلات المكتوب بجانبها (تحت التسوية) قيمتها بين قوسين ولا تدخل الرصيد: تصبح مستحقة بعد تسليم الرحلة ورفع إثبات التسليم واعتماد التسوية.",
    "en": "Trips marked (pending settlement) show their value in brackets and are not in the balance: they become due after delivery, proof of delivery and settlement approval.",
    "src": "ui"
   },
@@ -10266,12 +10266,12 @@
    "src": "ui"
   },
   "ui.1610": {
-   "ar": "النقلة {} لسه مستنية موافقة الإدارة",
+   "ar": "النقلة {} لا تزال بانتظار موافقة الإدارة",
    "en": "Trip {} is still awaiting management approval",
    "src": "ui"
   },
   "ui.1611": {
-   "ar": "النقلة {} لسه مش معتمدة للصرف للمورد ({}). المقدَّم بيتسجل في (سجل العُهد) على النقلة، والصرف بعد اعتماد التسوية.",
+   "ar": "النقلة {} غير معتمدة للصرف للمورد بعد ({}). المقدَّم يُسجَّل في (سجل العُهد) على النقلة، والصرف بعد اعتماد التسوية.",
    "en": "Trip {} isn't approved for supplier payment yet ({}). An advance is recorded in the (custody register) on the trip, and payment follows settlement approval.",
    "src": "ui"
   },
@@ -10281,7 +10281,7 @@
    "src": "ui"
   },
   "ui.1613": {
-   "ar": "النقلة {} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.",
+   "ar": "النقلة {} مقفلة مالياً. على الحسابات فتحها أولاً إن كان هناك تصحيح.",
    "en": "Trip {} is financially closed. Accounts must reopen it first for any correction.",
    "src": "ui"
   },
@@ -10291,7 +10291,7 @@
    "src": "ui"
   },
   "ui.1615": {
-   "ar": "النقلة دي مش متاحة بالسحب. افتح المهمة واستخدم الأزرار.",
+   "ar": "هذه النقلة غير متاحة بالسحب. افتح المهمة واستخدم الأزرار.",
    "en": "This move isn't available by dragging. Open the task and use the buttons.",
    "src": "ui"
   },
@@ -36000,7 +36000,7 @@
   },
   "err.0926": {
    "ar": "اكتب مبلغ الخصم للعميل أو على المورد (أو ارفض البلاغ إن لم يكن هناك خصم)",
-   "en": "Enter the discount amount for the client or against the supplier (or reject the report if there is no discount)",
+   "en": "Enter the deduction for the client or on the supplier (or reject the report if there's no deduction)",
    "src": "error"
   },
   "err.0927": {
@@ -41049,27 +41049,27 @@
    "src": "error"
   },
   "err.1937": {
-   "ar": "مفيش مقطورة مربوطة بالعربية دي",
+   "ar": "لا توجد مقطورة مربوطة بهذه الشاحنة",
    "en": "No trailer is linked to this truck",
    "src": "error"
   },
   "err.1938": {
-   "ar": "مفيش ملفات في الطلب",
+   "ar": "لا توجد ملفات في الطلب",
    "en": "There are no files in the request",
    "src": "error"
   },
   "err.1939": {
-   "ar": "مفيش نسخة احتياطية للاسترجاع",
+   "ar": "لا توجد نسخة احتياطية للاسترجاع",
    "en": "There is no backup to restore",
    "src": "error"
   },
   "err.1940": {
-   "ar": "مفيش نسخة ليلية تتفحص لسه",
+   "ar": "لا توجد نسخة ليلية تُفحص بعد",
    "en": "There is no nightly backup to check yet",
    "src": "error"
   },
   "err.1941": {
-   "ar": "مفيش نقاط",
+   "ar": "لا توجد نقاط",
    "en": "No points",
    "src": "error"
   },
@@ -41084,12 +41084,12 @@
    "src": "error"
   },
   "err.1944": {
-   "ar": "مكان التحميل مش مسجل في الأماكن",
+   "ar": "مكان التحميل غير مسجل في الأماكن",
    "en": "The loading place is not recorded in the places",
    "src": "error"
   },
   "err.1945": {
-   "ar": "مكان التحميل ومكان التنزيل مطلوبين على أي نقلة جديدة — من غيرهم المسافة والسعر مش بيتحسبوا. النقلات القديمة مش متأثرة.",
+   "ar": "مكان التحميل ومكان التنزيل مطلوبان على أي نقلة جديدة — بدونهما لا تُحسب المسافة ولا السعر. النقلات القديمة غير متأثرة.",
    "en": "The loading place and the unloading place are required on any new trip — without them the distance and price are not calculated. Older trips are unaffected.",
    "src": "error"
   },
@@ -41099,7 +41099,7 @@
    "src": "error"
   },
   "err.1947": {
-   "ar": "مكان التنزيل مش مسجل في الأماكن",
+   "ar": "مكان التنزيل غير مسجل في الأماكن",
    "en": "The unloading place is not recorded in the places",
    "src": "error"
   },
@@ -41109,7 +41109,7 @@
    "src": "error"
   },
   "err.1949": {
-   "ar": "ملف التقرير مش موجود على السيرفر",
+   "ar": "ملف التقرير غير موجود على السيرفر",
    "en": "The report file does not exist on the server",
    "src": "error"
   },
@@ -41124,7 +41124,7 @@
    "src": "error"
   },
   "err.1952": {
-   "ar": "ملف القاعدة القديمة مش موجود على المسار ده. وكيل الاستضافة يحط المسار الصح في old-leads-source.txt أو ينسخ القاعدة القديمة (نسخة) على المسار.",
+   "ar": "ملف القاعدة القديمة غير موجود على هذا المسار. على وكيل الاستضافة وضع المسار الصحيح في old-leads-source.txt أو نسخ القاعدة القديمة (نسخة) إلى المسار.",
    "en": "The old database file does not exist at this path. The hosting agent should put the correct path in old-leads-source.txt or copy the old database (a copy) to the path.",
    "src": "error"
   },
@@ -41134,7 +41134,7 @@
    "src": "error"
   },
   "err.1954": {
-   "ar": "ملفات النظام الداخلي بتتقرا من القرص. ضيف في مجموعة تانية",
+   "ar": "ملفات النظام الداخلي تُقرأ من القرص. أضفها في مجموعة أخرى",
    "en": "Internal system files are read from disk. Add it to another group",
    "src": "error"
   },
@@ -41149,7 +41149,7 @@
    "src": "error"
   },
   "err.1957": {
-   "ar": "من سجّل النشاط أو المدير وحده يستطيع حذفه",
+   "ar": "من سجّل النشاط أو المدير وحده يمكنه حذفه",
    "en": "Only the person who recorded the activity, or the manager, can delete it",
    "src": "error"
   },
@@ -41159,7 +41159,7 @@
    "src": "error"
   },
   "err.1959": {
-   "ar": "موافقة العميل على الصرف لازم تكون مسجلة في النظام بمين وامتى — العميل يوافق على التسوية من بوابته. الموافقة الشفهية أو موافقة حجز العربية مش كفاية.",
+   "ar": "موافقة العميل على الصرف يجب أن تكون مسجلة في النظام بمَن ومتى — العميل يوافق على التسوية من بوابته. الموافقة الشفهية أو موافقة حجز الشاحنة لا تكفي.",
    "en": "The client's approval of the payout must be recorded in the system with who and when — the client approves the settlement from their portal. Verbal approval or approval of the truck booking is not enough.",
    "src": "error"
   },
@@ -41184,7 +41184,7 @@
    "src": "error"
   },
   "err.1964": {
-   "ar": "ميعاد الدفع وطريقة السداد مش متطابقين.",
+   "ar": "ميعاد الدفع وطريقة السداد غير متطابقين.",
    "en": "The payment date and the payment method do not match.",
    "src": "error"
   },
@@ -41214,7 +41214,7 @@
    "src": "error"
   },
   "err.1970": {
-   "ar": "مينفعش تترحّل شهر لسه مجاش",
+   "ar": "لا يمكن ترحيل شهر لم يأتِ بعد",
    "en": "A month that has not arrived cannot be posted",
    "src": "error"
   },
@@ -41224,17 +41224,17 @@
    "src": "error"
   },
   "err.1972": {
-   "ar": "مينفعش تحدد حساب تاني — الطلب لحسابك انت بس.",
+   "ar": "لا يمكن تحديد حساب آخر — الطلب لحسابك أنت فقط.",
    "en": "You cannot set another account — the request is for your own account only.",
    "src": "error"
   },
   "err.1973": {
-   "ar": "مينفعش تعتمد انصرافك لنفسك — لازم مدير تاني.",
+   "ar": "لا يمكن اعتماد انصرافك لنفسك — يلزم مدير آخر.",
    "en": "You cannot approve your own check-out — another manager is needed.",
    "src": "error"
   },
   "err.1974": {
-   "ar": "مينفعش تعدّل حضورك لنفسك — لازم مدير تاني.",
+   "ar": "لا يمكن تعديل حضورك لنفسك — يلزم مدير آخر.",
    "en": "You cannot edit your own attendance — another manager is needed.",
    "src": "error"
   },
@@ -41354,7 +41354,7 @@
    "src": "error"
   },
   "err.1998": {
-   "ar": "نوع البضاعة مش موجود في القايمة",
+   "ar": "نوع البضاعة غير موجود في القائمة",
    "en": "The goods type is not in the list",
    "src": "error"
   },
@@ -41404,7 +41404,7 @@
    "src": "error"
   },
   "err.2008": {
-   "ar": "نوع الملف ده ممنوع في المساحة الخاصة",
+   "ar": "نوع هذا الملف ممنوع في المساحة الخاصة",
    "en": "This file type is not allowed in the private space",
    "src": "error"
   },
@@ -41424,7 +41424,7 @@
    "src": "error"
   },
   "err.2012": {
-   "ar": "نوع النقل «حاويات» ومحتاج رقم الحاوية. اكتب container_no، أو غيّر نوع النقل لو مش حاويات.",
+   "ar": "نوع النقل «حاويات» ويحتاج رقم الحاوية. اكتب container_no، أو غيّر نوع النقل إن لم يكن حاويات.",
    "en": "The transport type is «containers» and needs a container number. Enter container_no, or change the transport type if it is not containers.",
    "src": "error"
   },
@@ -41719,7 +41719,7 @@
    "src": "error"
   },
   "err.2072": {
-   "ar": "وصف العنوان بالعربي إلزامي — الإحداثيات لوحدها مش كفاية. اكتب علامة واضحة توصل المكان.",
+   "ar": "وصف العنوان بالعربي إلزامي — الإحداثيات وحدها لا تكفي. اكتب علامة واضحة توصل إلى المكان.",
    "en": "An Arabic address description is mandatory — coordinates alone are not enough. Enter a clear landmark that leads to the place.",
    "src": "error"
   },
@@ -62092,7 +62092,7 @@
    "src": "ui"
   },
   "ui.10208": {
-   "ar": "أكده",
+   "ar": "أكّده",
    "en": "Confirm it",
    "src": "ui"
   },
@@ -69397,7 +69397,7 @@
    "src": "ui"
   },
   "ui.11669": {
-   "ar": "كل طلب يُنفَّذ بعد ٣٠ يوماً من تاريخه، وبشرط موافقتين من موظفين مختلفين + نسخة احتياطية ناجحة قبل أي حذف. لو فشلت النسخة يتأجل الطلب لبكرة.",
+   "ar": "كل طلب يُنفَّذ بعد ٣٠ يوماً من تاريخه، وبشرط موافقتين من موظفين مختلفين + نسخة احتياطية ناجحة قبل أي حذف. إن فشلت النسخة تأجل الطلب إلى الغد.",
    "en": "Each request is executed 30 days after its date, and only with two approvals from two different employees plus a successful backup before any deletion. If the backup fails the request is deferred to tomorrow.",
    "src": "ui"
   },
@@ -70967,7 +70967,7 @@
    "src": "ui"
   },
   "ui.11983": {
-   "ar": "المالك يطلب نقل الشاحنة لوكيل آخر، وأنت ترد بسبب. القرار النهائي للإدارة، والشاحنة تبقى معك حتى يُعتمد.",
+   "ar": "المالك يطلب نقل الشاحنة إلى وكيل آخر، وأنت ترد بسبب. القرار النهائي للإدارة، والشاحنة تبقى معك حتى يُعتمد.",
    "en": "The owner requests moving the truck to another agent, and you reply with a reason. The final decision is with management, and the truck stays with you until it is approved.",
    "src": "ui"
   },
@@ -72207,7 +72207,7 @@
    "src": "ui"
   },
   "ui.12231": {
-   "ar": "آخر تشغيل: ${fmt(r.last_run_at)} · ${r.last_status || 'لسه ماشتغلش'} · ${r.last_ms || 0} مللي · القادم: ${fmt(r.next)}",
+   "ar": "آخر تشغيل: ${fmt(r.last_run_at)} · ${r.last_status || 'لم يعمل بعد'} · ${r.last_ms || 0} مللي · القادم: ${fmt(r.next)}",
    "en": "Last run: ${fmt(r.last_run_at)} · ${r.last_status || 'not run yet'} · ${r.last_ms || 0} ms · next: ${fmt(r.next)}",
    "src": "ui"
   },
@@ -74873,7 +74873,7 @@
   },
   "ui.12764": {
    "ar": "إيقاف الوكيل؟ لن يتمكن من الدخول على حسابه حتى تعيده نشطاً.",
-   "en": "Suspend the agent? He cannot sign in to his account until you reactivate him.",
+   "en": "Suspend the agent? They cannot sign in until you make them active again.",
    "src": "ui"
   },
   "ui.12765": {

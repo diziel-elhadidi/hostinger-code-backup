@@ -25,7 +25,7 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS doc_point (
   updated_at TEXT NOT NULL
 )`);
 
-for (const [c, d] of [['doc_status', "'لسه'"], ['dept', 'NULL'], ['documented', '0'], ['reviewed', '0']]) {
+for (const [c, d] of [['doc_status', "'لم يتم بعد'"], ['dept', 'NULL'], ['documented', '0'], ['reviewed', '0']]) {
   try { D.db.exec(`ALTER TABLE doc_point ADD COLUMN ${c} TEXT DEFAULT ${d}`); } catch (e) {}
 }
 
@@ -368,7 +368,7 @@ function rows() {
     const kind = r.kind === 'planned' ? 'planned' : 'executed';
     const documented = String(r.documented) === '1', reviewed = String(r.reviewed) === '1';
     // 2026-12-12: الحالة من الفحص الحقيقي — «خلص» = كل الأزرار تعمل وفيه إثبات · «تحت التنفيذ» = جزء يعمل · «لسه» = لا شيء
-    const docStatus = kind === 'planned' ? 'مخطط' : ((r.doc_status && r.doc_status !== 'لسه') ? r.doc_status : (closed ? 'خلص' : (working > 0 ? 'تحت التنفيذ' : 'لسه')));
+    const docStatus = kind === 'planned' ? 'مخطط' : ((r.doc_status && r.doc_status !== 'لم يتم بعد') ? r.doc_status : (closed ? 'خلص' : (working > 0 ? 'تحت التنفيذ' : 'لم يتم بعد')));
     const executed = kind === 'planned' ? false : closed;
     return Object.assign({}, r, { links: checked, buttons: links.length, working, closed, decisions: decs, docStatus, documented, reviewed, kind, executed, dept: r.dept || '' });
   });
@@ -442,7 +442,7 @@ function page(u, lang, theme, focus) {
   const en = lang === 'en';
   const T = en
     ? { title: 'Documentation', sub: 'Every point, its live status, and the button that opens it', search: 'Search…', all: 'All', internal: 'Internal', external: 'External', closed: 'Closed', open: 'Not closed', proof: 'Has proof', noproof: 'No proof', area: 'Type', buttons: 'Buttons working', proofL: 'Proof', stdL: 'Standard', ownerL: 'Owner', none: 'No points match', nodept: 'No department', partiesL: 'External parties (not departments)', planned: 'Planned', doneF: 'Executed', execL: 'Executed?', open: 'Open', planSub: 'Planned — not built' }
-    : { title: 'التوثيق', sub: 'كل نقطة وحالتها الآن والزر الذي يفتحها', search: 'بحث…', all: 'الكل', internal: 'داخلي', external: 'خارجي', closed: 'مقفولة', open: 'غير مقفولة', proof: 'فيه إثبات', noproof: 'لا إثبات', area: 'النوع', buttons: 'زراير شغالة', proofL: 'الإثبات', stdL: 'المعيار', ownerL: 'المسؤول', none: 'لا نقطة مطابقة', decL: 'القرارات', noProofDec: 'قرار من غير إثبات', done: 'خلص', wip: 'تحت التنفيذ', todo: 'لسه', documented: 'متوثق', undocumented: 'غير موثق', reviewed: 'اتراجع', unreviewed: 'متراجعش', statusL: 'الحالة', deptL: 'القسم', docL: 'متوثق', revL: 'اتراجع', nodept: 'من غير قسم', partiesL: 'أطراف خارجية (ليست أقسامًا)', planned: 'مخطط', doneF: 'منفذ', execL: 'اتنفذ', open: 'افتح', planSub: 'مخطط — غير مبني' };
+    : { title: 'التوثيق', sub: 'كل نقطة وحالتها الآن والزر الذي يفتحها', search: 'بحث…', all: 'الكل', internal: 'داخلي', external: 'خارجي', closed: 'مقفولة', open: 'غير مقفولة', proof: 'فيه إثبات', noproof: 'لا إثبات', area: 'النوع', buttons: 'زراير شغالة', proofL: 'الإثبات', stdL: 'المعيار', ownerL: 'المسؤول', none: 'لا نقطة مطابقة', decL: 'القرارات', noProofDec: 'قرار من غير إثبات', done: 'خلص', wip: 'تحت التنفيذ', todo: 'لم يتم بعد', documented: 'متوثق', undocumented: 'غير موثق', reviewed: 'اتراجع', unreviewed: 'متراجعش', statusL: 'الحالة', deptL: 'القسم', docL: 'متوثق', revL: 'اتراجع', nodept: 'من غير قسم', partiesL: 'أطراف خارجية (ليست أقسامًا)', planned: 'مخطط', doneF: 'منفذ', execL: 'اتنفذ', open: 'افتح', planSub: 'مخطط — غير مبني' };
   T.decL = T.decL || 'Decisions'; T.noProofDec = T.noProofDec || 'decision without proof';
   return `<!doctype html><html data-theme="${theme||'auto'}" lang="${en ? 'en' : 'ar'}" dir="${en ? 'ltr' : 'rtl'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(T.title)}</title><style>
@@ -481,7 +481,7 @@ html[data-theme=dark]{--bg:#0f1720;--card:#16202b;--ink:#e6edf5;--mut:#9fb0c2;--
 <select id="aud"><option value="all">${esc(T.all)}</option><option value="internal">${esc(T.internal)}</option><option value="external">${esc(T.external)}</option></select>
 <select id="st"><option value="all">${esc(T.all)}</option><option value="closed">${esc(T.closed)}</option><option value="open">${esc(T.open)}</option></select>
 <select id="pf"><option value="all">${esc(T.all)}</option><option value="yes">${esc(T.proof)}</option><option value="no">${esc(T.noproof)}</option></select>
-<select id="ds"><option value="all">${esc(T.all)}</option><option value="خلص">${esc(T.done)}</option><option value="تحت التنفيذ">${esc(T.wip)}</option><option value="لسه">${esc(T.todo)}</option></select>
+<select id="ds"><option value="all">${esc(T.all)}</option><option value="خلص">${esc(T.done)}</option><option value="تحت التنفيذ">${esc(T.wip)}</option><option value="لم يتم بعد">${esc(T.todo)}</option></select>
 <select id="dc"><option value="all">${esc(T.all)}</option><option value="yes">${esc(T.documented)}</option><option value="no">${esc(T.undocumented)}</option></select>
 <select id="rv"><option value="all">${esc(T.all)}</option><option value="yes">${esc(T.reviewed)}</option><option value="no">${esc(T.unreviewed)}</option></select>
 <select id="dp"><option value="all">${esc(T.all)}</option><option value="__none">${esc(T.nodept)}</option>${depts.map(d=>'<option value="'+esc(d.key)+'">'+esc((d.parent?'— ':'')+d.label)+'</option>').join('')}</select>
@@ -496,7 +496,7 @@ if(t){var hay=(x.ar_title+' '+x.en_title+' '+x.area+' '+(x.ar_desc||'')+' '+(x.e
 C.textContent=rows.length+' / '+PTS.length;
 var EX=PTS.filter(function(x){return x.kind!=='planned'}),PL=PTS.filter(function(x){return x.kind==='planned'});
 function LBL(v){try{return require('./dzlabels').ar(v)}catch(e){return v}}
-var T0=EX.length,pn=PL.length,dn=EX.filter(function(x){return x.docStatus==='خلص'}).length,wp=EX.filter(function(x){return x.docStatus==='تحت التنفيذ'}).length,td=EX.filter(function(x){return x.docStatus==='لسه'}).length,dcn=EX.filter(function(x){return x.documented}).length,rvn=EX.filter(function(x){return x.reviewed}).length;
+var T0=EX.length,pn=PL.length,dn=EX.filter(function(x){return x.docStatus==='خلص'}).length,wp=EX.filter(function(x){return x.docStatus==='تحت التنفيذ'}).length,td=EX.filter(function(x){return x.docStatus==='لم يتم بعد'}).length,dcn=EX.filter(function(x){return x.documented}).length,rvn=EX.filter(function(x){return x.reviewed}).length;
 function box(n,l,k){return '<button class="sumbtn" data-k="'+k+'"><b>'+n+'</b><span>'+l+'</span></button>'}
 SUM.innerHTML=box(T0,T.doneF,'all')+box(pn,T.planned,'plan')+box(dn,T.done,'done')+box(wp,T.wip,'wip')+box(td,T.todo,'todo')+box(dcn,T.documented,'doc')+box(rvn,T.reviewed,'rev');
 C.textContent=rows.length+' / '+(KIND==='plan'?pn:T0);
@@ -512,7 +512,7 @@ return '<div id="p-'+esc(x.key)+'" class="card'+(x.kind==='planned'?' plan':(x.c
 +(x.std_ref?'<div class="meta"><span>'+esc(T.stdL)+': '+esc(x.std_ref)+'</span></div>':'')
 +(x.decisions&&x.decisions.length?'<div class="meta" style="margin-top:8px"><b>'+esc(T.decL)+'</b></div>'+x.decisions.map(function(d){return '<div class="dec'+(d.hasProof?'':' bad')+'"><b>'+esc(d.ref)+'</b> · '+esc(d.by)+' · '+esc(String(d.at).slice(0,10))+' — '+esc(d.ar)+'<div class="meta">'+esc(d.changed||'')+(d.hasProof?'':' · <span style="color:var(--bad)">'+esc(T.noProofDec)+'</span>')+'</div></div>'}).join(''):'')
 +'<div class="acts">'+(x.kind==='planned'?'<a class="btn screen" href="?focus='+esc(x.key)+'">'+esc(T.open)+'</a>':'')+btns+'</div></div>'}).join('')}
-SUM.addEventListener('click',function(e){var b=e.target.closest('[data-k]');if(!b)return;var k=b.getAttribute('data-k');DS='all';DC='all';RV='all';DP='all';dp.value='all';KIND=(k==='plan')?'plan':'exec';if(k==='done')DS='خلص';else if(k==='wip')DS='تحت التنفيذ';else if(k==='todo')DS='لسه';else if(k==='doc')DC='yes';else if(k==='rev')RV='yes';ds.value=DS;dc.value=DC;rv.value=RV;render()});
+SUM.addEventListener('click',function(e){var b=e.target.closest('[data-k]');if(!b)return;var k=b.getAttribute('data-k');DS='all';DC='all';RV='all';DP='all';dp.value='all';KIND=(k==='plan')?'plan':'exec';if(k==='done')DS='خلص';else if(k==='wip')DS='تحت التنفيذ';else if(k==='todo')DS='لم يتم بعد';else if(k==='doc')DC='yes';else if(k==='rev')RV='yes';ds.value=DS;dc.value=DC;rv.value=RV;render()});
 DSUM.addEventListener('click',function(e){var b=e.target.closest('[data-d]');if(!b)return;dp.value=b.getAttribute('data-d');dp.dispatchEvent(new Event('change'))});
 if(FOCUS){var fi=PTS.filter(function(x){return x.key===FOCUS})[0];if(fi){KIND=(fi.kind==='planned')?'plan':'exec';}}
 q.addEventListener('input',render);au.addEventListener('change',render);st.addEventListener('change',render);pf.addEventListener('change',render);ds.addEventListener('change',render);dc.addEventListener('change',render);rv.addEventListener('change',render);dp.addEventListener('change',render);render();
