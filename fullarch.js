@@ -10,7 +10,7 @@ const STATE = path.join(DIR, 'auto-state.json');
 const LOCK = path.join(DIR, '.auto.lock');
 const MIN_FREE_GB = 15;      // اللقطة + tar + مشفّر + أجزاء ≈ 4.5 جيجا
 const MAX_MS = 45 * 60 * 1000;
-const WIN = [2, 6];          // نافذة القاهرة 02:00–05:59: بعد نسخة التطبيق وبعيد عن ذروة النهار
+const WIN = [2, 6];          // نافذة قديمة (اتشال شرطها 2026-12-19) — سايبينها كمرجع للرقم اللي كان بيقفل الأرشف
 const MAX_TRIES = 2;
 
 const cairo = () => { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()).reduce((o, x) => (o[x.type] = x.value, o), {}); return { day: `${f.year}-${f.month}-${f.day}`, h: +f.hour % 24, m: +f.minute }; };
@@ -29,7 +29,8 @@ function decide(o) {   // قرار واحد: يشتغل ولا لأ، والسب
   if (st.lastOkDay === c.day) return { go: false, why: 'done-today' };
   const tries = (st.tries && st.tries[c.day]) || 0;
   if (tries >= MAX_TRIES) return { go: false, why: 'tries-exhausted', tries };
-  if (c.h < WIN[0] || c.h >= WIN[1]) return { go: false, why: 'outside-window', hour: c.h, window: WIN };
+  // 2026-12-19 (أمر main): شرط النافذة اتشال. البوابة الصح: «الليلي نجح النهاردة» — مش «نجح النهاردة وإحنا بين ٢ و٦».
+  // الدليل: الأرشف التلقائي اشتغل مرة واحدة بس (١٥ ديسمبر) — اليوم الوحيد اللي الليلي خلص فيه 02:20Z قبل قفل النافذة 03:59Z.
   const fg = freeGb(); if (fg >= 0 && fg < MIN_FREE_GB) return { go: false, why: 'low-disk', free_gb: fg };
   return { go: true, day: c.day, tries };
 }
