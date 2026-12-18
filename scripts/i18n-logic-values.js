@@ -1,0 +1,148 @@
+'use strict';
+/**
+ * scripts/i18n-logic-values.js — بوابة قيم المنطق.
+ *
+ * الفكرة: النص العربي في المشروع نوعين:
+ *   ١) نص عرض (رسالة للمستخدم) — يجوز تغييره لأي صياغة أفضل.
+ *   ٢) قيمة منطقية (بتتخزن في القاعدة، أو بتتقارن، أو بتيجي من الواجهة كـvalue) — تغييرها يكسر الشغل.
+ * البوابة دي بتستخرج النوع التاني بس، وبتقارن بالخط الأساسي. أي قيمة اختفت أو اتغيّرت = فشل.
+ *
+ * التشغيل:
+ *   node scripts/i18n-logic-values.js                 # يقارن بالخط الأساسي (exit 1 لو فيه تغيير)
+ *   node scripts/i18n-logic-values.js --write-baseline # يكتب/يحدّث i18n/logic-values-baseline.json
+ *   node scripts/i18n-logic-values.js --diff A..B     # يقارن نسختين من الجيت ويطبع القيم المنطقية اللي اتغيرت
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+
+const ROOT = path.join(__dirname, '..');
+const BASE = path.join(ROOT, 'i18n', 'logic-values-baseline.json');
+const AR = /[\u0600-\u06FF]/;
+
+// سياقات القيمة: أي حاجة هنا معناها إن العربي مخزّن/بيتقارن/بيتبعت كـvalue
+const CONTEXTS = [
+  /===\s*'([^']*)'/g,
+  /!==\s*'([^']*)'/g,
+  /'([^']*)'\s*===[^=]/g,
+  /'([^']*)'\s*!==[^=]/g,
+  /includes\(\s*'([^']*)'/g,
+  /indexOf\(\s*'([^']*)'/g,
+  /case\s*'([^']*)'/g,
+  /WHERE[^'\n]*'([^']*)'/g,
+  /\.(run|get|all)\([^'\n]*'([^']*)'/g,
+  /DEFAULT\s+'([^']*)'/g,
+  /value="([^"]*)"/g,
+  /\b(?:doc_status|status|state|kind|role|type|stage|decision|result)\s*[:=]\s*'([^']*)'/g,
+];
+
+function filesIn(dir, acc, depth) {
+  depth = depth || 0;
+  if (depth > 3) return acc;
+  let list = [];
+  try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return acc; }
+  for (const d of list) {
+    if (d.name === 'node_modules' || d.name === '.git' || d.name === 'backups') continue;
+    const p = path.join(dir, d.name);
+    if (d.isDirectory()) { filesIn(p, acc, depth + 1); continue; }
+    if (!/\.(js|cjs)$/.test(d.name)) continue;
+    if (p.includes(path.sep + 'test' + path.sep)) continue;
+    acc.push(p);
+  }
+  return acc;
+}
+
+function scanText(text, file) {
+  const out = [];
+  const lines = text.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!AR.test(line)) continue;
+    for (const re of CONTEXTS) {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(line)) !== null) {
+        for (const g of m) {
+          if (!g || !AR.test(g)) continue;
+          out.push({ value: g, file: file, line: i + 1 });
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function scanRepo(root) {
+  const files = filesIn(root, []);
+  const all = [];
+  for (const f of files) {
+    let t = '';
+    try { t = fs.readFileSync(f, 'utf8'); } catch (e) { continue; }
+    for (const hit of scanText(t, path.relative(root, f))) all.push(hit);
+  }
+  return all;
+}
+
+function uniq(list) {
+  const m = new Map();
+  for (const h of list) if (!m.has(h.value)) m.set(h.value, h);
+  return [...m.values()].sort((a, b) => a.value.localeCompare(b.value));
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  if (args[0] === '--diff') {
+    const range = args[1];
+    const d = execFileSync('git', ['-C', ROOT, 'diff', range], { encoding: 'utf8' }).split('\n');
+    const minus = uniq(d.filter((l) => l.startsWith('-') && !l.startsWith('---')).flatMap((l) => scanText(l.slice(1), '(old)')));
+    const plus = uniq(d.filter((l) => l.startsWith('+') && !l.startsWith('+++')).flatMap((l) => scanText(l.slice(1), '(new)')));
+    const plusVals = new Set(plus.map((x) => x.value));
+    const minusVals = new Set(minus.map((x) => x.value));
+    const removed = minus.filter((x) => !plusVals.has(x.value));
+    const added = plus.filter((x) => !minusVals.has(x.value));
+    console.log('قيم منطقية قديمة: ' + minusVals.size + ' · جديدة: ' + plusVals.size);
+    if (removed.length) {
+      console.log('\n✗ قيم منطقية اختفت/اتغيّرت (' + removed.length + '):');
+      for (const r of removed) console.log('  - ' + r.value + '   [' + r.file + ':' + r.line + ']');
+    }
+    if (added.length) {
+      console.log('\n+ قيم منطقية جديدة (' + added.length + '):');
+      for (const a of added) console.log('  + ' + a.value + '   [' + a.file + ':' + a.line + ']');
+    }
+    if (!removed.length) console.log('\n✓ مفيش قيمة منطقية اتغيّرت');
+    process.exit(removed.length ? 1 : 0);
+  }
+
+  const found = uniq(scanRepo(ROOT));
+  if (args[0] === '--write-baseline') {
+    fs.mkdirSync(path.dirname(BASE), { recursive: true });
+    fs.writeFileSync(BASE, JSON.stringify({ note: 'قيم منطقية (عربي مخزّن/بيتقارن) — البوابة تفشل لو أي واحدة اختفت أو اتغيّرت. حدّثها بأمر مقصود بس.', values: found.map((x) => x.value) }, null, 1) + '\n');
+    console.log('كتبت الخط الأساسي: ' + found.length + ' قيمة → ' + path.relative(ROOT, BASE));
+    process.exit(0);
+  }
+
+  let base = { values: [] };
+  try { base = JSON.parse(fs.readFileSync(BASE, 'utf8')); } catch (e) {
+    console.log('✗ مفيش خط أساس: ' + path.relative(ROOT, BASE) + ' — شغّل --write-baseline مرة واحدة');
+    process.exit(1);
+  }
+  const now = new Set(found.map((x) => x.value));
+  const missing = (base.values || []).filter((v) => !now.has(v));
+  const added = found.filter((x) => !(base.values || []).includes(x.value));
+  console.log('قيم منطقية في الخط الأساسي: ' + (base.values || []).length + ' · في الشجرة دلوقتي: ' + now.size);
+  if (missing.length) {
+    console.log('\n✗ قيم منطقية اختفت أو اتغيّرت (' + missing.length + '):');
+    for (const m of missing) {
+      const where = found.filter((x) => x.value === m).slice(0, 1)[0];
+      console.log('  - ' + m + (where ? '   [' + where.file + ':' + where.line + ']' : ''));
+    }
+  }
+  if (added.length) {
+    console.log('\n+ قيم منطقية جديدة (' + added.length + ') — مش فشل، بس راجعها:');
+    for (const a of added.slice(0, 20)) console.log('  + ' + a.value + '   [' + a.file + ':' + a.line + ']');
+  }
+  if (!missing.length) console.log('\n✓ مفيش قيمة منطقية اتغيّرت');
+  process.exit(missing.length ? 1 : 0);
+}
+
+main();
