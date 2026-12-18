@@ -24,6 +24,9 @@
 // ============================================================================
 const crypto = require('node:crypto');
 const D = require('./db');
+// بند 339 (توصيل 338-341): مرة واحدة عند الإقلاع — تعليم email_verified للحسابات اللي عندها دليل كود إيميل
+try { const n = require('./sec2fa').verifyLegacyEmails(D.db); if (n) D.audit('النظام', 'email_verified_migrated', 'users', String(n), { why: 'بند 339' }); } catch (e) { }
+
 const M = require('./meta');
 const K = require('./compute');
 
@@ -91,7 +94,8 @@ function deadlineOf(S) {
 }
 function policy() {
   const S = D.getSettings() || {};
-  const mandatory = asList(S.twofa_mandatory_roles, DEFAULT_MANDATORY);
+  const SEC2 = require('./sec2fa');   // بند 341: الإجبار على الأدوار الحساسة بس
+  const mandatory = SEC2.onlySensitive(asList(S.twofa_mandatory_roles, DEFAULT_MANDATORY));
   const optional = asList(S.twofa_optional_roles, DEFAULT_OPTIONAL).filter((r) => !mandatory.includes(r));
   const mode = ['now', 'grace', 'deadline'].includes(S.twofa_enforce_mode) ? S.twofa_enforce_mode : 'now';
   return {
@@ -104,12 +108,13 @@ function policy() {
     require_2fa: !!S.require_2fa,                                // مفتاح قديم: بيفضل شغال ومربوط بوضع deadline
     review_code: !!S.twofa_review_code,                          // هل فيه كود مراجعة ثابت متسجل
     review_code_at: S.twofa_review_code_at || null,
+    paused: String(S.twofa_paused || '') === '1',   // 2026-12-17 (بند 478): الإيقاف المؤقت بقى جزء من السياسة — مصدر واحد
   };
 }
 const classIn = (role, P) => ((sensitiveWrite(role) || P.mandatory.includes(role)) ? 'mandatory' : P.optional.includes(role) ? 'optional' : 'exempt');   // حسابات الفلوس/المستخدمين إجبارية حتى لو الإعداد حاول يعفيها
 const classOf = (role) => classIn(role, policy());
 
-const todayISO = () => (typeof K.todayISO === 'function' ? K.todayISO() : new Date().toISOString().slice(0, 10));
+const todayISO = () => (typeof K.todayISO === 'function' ? K.todayISO() : require('./dzday').today());
 const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 function isOwnerName(username) {
   try { return require('./backupx').ownerNames().includes(String(username || '').toLowerCase()); } catch { return false; }
@@ -142,7 +147,7 @@ function enforcedRow(row, P = policy()) {
   if (sensitiveWrite(row.role)) return true;   // فلوس أو مستخدمين: إجباري فورًا مهما كان الوضع أو المهلة
   if (row.twofa_grace && row.twofa_grace_by && todayISO() <= row.twofa_grace) return false;   // منحة يدوية من المالك (شاشة الإدارة) بتكسب أي وضع إجبار
   if (P.mode === 'now') return true;
-  const g = graceUntil(row, P); // المهلة التلقائية القديمة لا تستبدل التاريخ المعتمد؛ المنح اليدوية محفوظة
+  const g = row.twofa_grace || graceUntil(row, P);
   return !!g && todayISO() > g;
 }
 function enforced(id) {

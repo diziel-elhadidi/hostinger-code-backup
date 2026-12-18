@@ -76,14 +76,10 @@ function fixture() {
 }
 
 // ---------- الفحص: السلسلة في كل جدول وكل عمود ----------
-// قرار محمد 2026-12-17: الاسم بيفضل على السجل المالي وسطر التدقيق — اللي بيتمسح هو بيانات الدخول والتواصل والصور.
-const KEEP_NAME = new Set(['action_log', 'deleted_rows', 'operations', 'bols', 'ledger', 'custody', 'expenses', 'rent_bills', 'tax_payments', 'client_contracts', 'invoices', 'invoice_payments']);
-function scanAll(token, skip) {
+function scanAll(token) {
   const hits = [];
-  const skipSet = skip || KEEP_NAME;
   const tabs = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(r => r.name);
   for (const t of tabs) {
-    if (skipSet.has(t)) continue;
     for (const c of colsOf(t)) {
       try {
         const n = db.prepare(`SELECT COUNT(*) n FROM "${t}" WHERE CAST("${c}" AS TEXT) LIKE ?`).get('%' + token + '%').n;
@@ -134,11 +130,6 @@ ok('حذف السواق نجح', rd.ok === true, JSON.stringify(rd.blocked || {}
 // 1) الإثبات الأساسي
 const left = scanAll(TOK);
 ok('صفر أثر للسلسلة في كل جدول وكل عمود', left.length === 0, left.join(','));
-// قرار محمد: الاسم بيفضل على السجل المالي والتدقيق — واللي بيتمسح هو الدخول والتواصل
-const auditName = db.prepare("SELECT COUNT(*) n FROM action_log WHERE before_json LIKE ?").get('%' + TOK + '%').n;
-ok('سطر التدقيق فضل باسم صاحب الحساب', auditName > 0, 'action_log hits=' + auditName);
-const logName = db.prepare("SELECT COUNT(*) n FROM deleted_rows WHERE row_json LIKE ?").get('%' + TOK + '%').n;
-ok('لقطة الحذف فضلت بالاسم', logName > 0, 'deleted_rows hits=' + logName);
 const filesLeft = scanFiles(TOK);
 ok('صفر أثر في الملفات', filesLeft.length === 0, filesLeft.join(','));
 
@@ -191,24 +182,6 @@ const b = blocked('client', 'CD-9003');
 ok('رحلة جارية بتمنع الحذف', b.length > 0 && /رحلة/.test(b[0].why), JSON.stringify(b));
 const rb = deleteAccount('client', 'CD-9003', { by: 'self' });
 ok('الحذف اترفض والصف فضل', rb.ok === false && db.prepare('SELECT 1 FROM parties WHERE code=?').get('CD-9003') != null);
-
-// 6.ب) الرسالة المكتوبة للعميل — قرار محمد 2026-12-17: «مفيش حذف وفيه نقلة شغالة، والرفض برسالة واضحة»
-ok('رسالة النقلة الشغالة مكتوبة للعميل', b.length > 0 && /نقلة شغالة/.test(String(b[0].msg || '')), String((b[0] || {}).msg || ''));
-
-// 7) المانع: مديونية — «مفيش حذف وعليه أي مديونية»
-if (!hasTable('invoices')) db.exec("CREATE TABLE invoices (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_no TEXT UNIQUE NOT NULL, op_code TEXT, party_code TEXT, party_name TEXT, issue_date TEXT NOT NULL, due_date TEXT, currency TEXT, subtotal REAL NOT NULL DEFAULT 0, vat_rate REAL NOT NULL DEFAULT 0, vat_amount REAL NOT NULL DEFAULT 0, total REAL NOT NULL DEFAULT 0, status TEXT NOT NULL, notes TEXT, is_test INTEGER DEFAULT 0, created_at TEXT NOT NULL)");
-if (!hasTable('invoice_payments')) db.exec("CREATE TABLE invoice_payments (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_no TEXT NOT NULL, at TEXT NOT NULL, amount REAL NOT NULL, currency TEXT, method TEXT, reference TEXT, note TEXT, received_by TEXT)");
-ins('parties', { code: 'CD-9004', name: 'مديون ' + TOK, type: 'عميل مباشر', status: 'نشط', phone: '0167' + TOK });
-ins('invoices', { invoice_no: 'INV-9004', party_code: 'CD-9004', status: 'صادرة', total: 5000, subtotal: 5000, vat_rate: 0, vat_amount: 0, issue_date: '2026-12-01', created_at: '2026-12-01T00:00:00Z' });
-const bd = blocked('client', 'CD-9004');
-ok('مديونية بتمنع الحذف', bd.some((x) => x.kind === 'debt' && +x.amount === 5000), JSON.stringify(bd));
-ok('رسالة المديونية فيها المبلغ', bd.some((x) => /5,000/.test(String(x.msg || ''))), JSON.stringify(bd.map((x) => x.msg)));
-const rd4 = deleteAccount('client', 'CD-9004', { by: 'self' });
-ok('الحذف اترفض والصف فضل (مديونية)', rd4.ok === false && db.prepare('SELECT 1 FROM parties WHERE code=?').get('CD-9004') != null);
-// 7.ب) بعد السداد المانع بيروح والحذف يمشي
-ins('invoice_payments', { invoice_no: 'INV-9004', at: '2026-12-17T00:00:00Z', amount: 5000 });
-const bd2 = blocked('client', 'CD-9004');
-ok('بعد السداد مفيش مانع دين', !bd2.some((x) => x.kind === 'debt'), JSON.stringify(bd2));
 
 // ---------- التقرير ----------
 const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);

@@ -2,7 +2,7 @@
 'use strict';
 const D = require('./db');
 const OFFER = 'TEST-MAP-RQ-1';
-const PLATES = ['م ل ك 1123','ق و ر 6602','ب ه ج 3345','ط ف ش 9081','ن ص ر 4477','ح م د 5210','ك ر م 7736','ز ي ن 2204','ف ت ح 8859','ش ا ك 3312','ج م ل 6648','د ل ع 1170','ت ا ج 9923','ص ب ر 4456','ع ل م 7789','غ ن م 2213','ل ط ف 5567'];
+const PLATES = ['م ل ك ١١٢٣','ق و ر ٦٦٠٢','ب ه ج ٣٣٤٥','ط ف ش ٩٠٨١','ن ص ر ٤٤٧٧','ح م د ٥٢١٠','ك ر م ٧٧٣٦','ز ي ن ٢٢٠٤','ف ت ح ٨٨٥٩','ش ا ك ٣٣١٢','ج م ل ٦٦٤٨','د ل ع ١١٧٠','ت ا ج ٩٩٢٣','ص ب ر ٤٤٥٦','ع ل م ٧٧٨٩','غ ن م ٢٢١٣','ل ط ف ٥٥٦٧'];
 const ROUTES = [
  [[30.788457,31.001862],[31.265289,32.301866]],
  [[31.040948,31.37847],[31.416479,31.813327]],
@@ -49,7 +49,7 @@ console.log('عمليات على الطلب:', opsOnOffer(), '| TEST-TRK:', trkC
 // ==== إنشاء TEST-TRK-4..20 و TEST-MAP-OP-4..20 بـINSERT مباشر ====
 const tplTruck = D.getRow('trucks', 'TEST-TRK-1');
 const tplOp = D.getRow('operations', 'TEST-MAP-OP-1');
-if (!tplTruck || !tplOp) { console.error('مفيش قالب ننسخ منه'); process.exit(1); }
+if (!tplTruck || !tplOp) { console.error('لا يوجد قالب ننسخ منه'); process.exit(1); }
 const now = Date.now(), N = 12, STEP_MIN = 0.6;
 const insPt = D.db.prepare('INSERT INTO track_points(operation,lat,lng,acc,speed,ts) VALUES(?,?,?,?,?,?)');
 const lerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];

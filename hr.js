@@ -25,6 +25,11 @@ db.exec(`CREATE TABLE IF NOT EXISTS hr_pay (emp TEXT PRIMARY KEY, salary REAL, c
 const ADJ = ['خصم', 'سلفة', 'مكافأة', 'عمولة'];                       // المؤثرات: الخصم والسلفة بينقصوا، والمكافأة والعمولة اليدوية بيزوّدوا
 const COMM = ['بدون عمولة', 'نسبة من ربح النقلات', 'نسبة من قيمة المبيعات', 'مبلغ ثابت لكل نقلة'];
 const LEAVE_KINDS = ['سنوية', 'عارضة', 'مرضية', 'بدون مرتب'];
+// بند 449 (2026-12-17، قرار محمد عبر main): حد الإجازة العارضة 6 أيام في السنة.
+// مؤقت لحد ما المحامي يراجع سياسة الإجازات — الرقم ده قرار إداري مش قانوني، وأي تغيير يتم من هنا بس.
+// بند 449 (تحديث 2026-12-17): بقى إعداد (casual_leave_cap) بدل الثابت، قابل للتعديل من الأدمن بس من شاشة الإعدادات، والقيمة الافتراضية لسه 6. التعليق فوق ده قرار قانوني لسه موقوف على مراجعة المحامي، وما بيتغيّرش بتغيير الإعداد.
+const CASUAL_LEAVE_CAP_DEFAULT = 6;
+const casualLeaveCap = () => { const v = Number(D.getSettings().casual_leave_cap); return Number.isFinite(v) && v >= 0 && v <= 60 ? v : CASUAL_LEAVE_CAP_DEFAULT; };
 const L_WAIT = 'قيد المراجعة', L_OK = 'موافق عليها', L_NO = 'مرفوضة', L_CANCEL = 'ملغاة';
 const P_OK = 'مرحّل', P_VOID = 'ملغي';
 // المرتب المرحّل بيتسجل مصروف معتمد (مرتبات وأجور) فيدخل دفتر اليومية وقائمة الدخل ودفتر الخزينة. المبلغ = تكلفة الشهر (الصافي + السلف اللي اتصرفت خلاله)، وإلغاء الترحيل بيلغي المصروف
@@ -85,23 +90,16 @@ const num = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() 
 // ---------- الصلاحيات ----------
 const top = (u) => SC.top(u);
 const fin = (u) => M.FINANCE.includes(u.role);
-// قرار 154711084 #20 (2026-12-16): المرتبات للمالك بس — نفس تعريف المالك المستخدم في باقي البنود (backupx.isOwner، فشل مقفول)
-const isOwner20 = (u) => { try { return require('./backupx').isOwner(u) === true; } catch (e) { return false; } };
-// قرار محمد 2026-12-16: قايمة حسابات ليها المرتبات وقايمة الموظفين من غير صفة المالك — إعداد مش أسماء محفورة في الكود.
-const payViewers = () => { try { const v = (D.getSettings() || {}).pay_viewers; return Array.isArray(v) ? v.map((x) => String(x).trim().toLowerCase()).filter(Boolean) : []; } catch (e) { return []; } };
-const isPayViewer = (u) => !!u && (isOwner20(u) || payViewers().includes(String(u.username || '').toLowerCase()));
-const paySet = (u) => isPayViewer(u);
+const paySet = (u) => top(u) || SC.moneyBoss(u);
 const empRow = (code) => code ? D.getRow('employees', code) : null;
 const leadOf = (u, e) => !!u.lead && !!e && EMP_DEPT[e.role] === u.role;      // مدير القسم: موظفين قسمه
-const hrOff = (u) => !!u.hr_officer;
-// قرار 154711084 #15/#20 (2026-12-16): المدير المالي بيشوف الموظفين وحضور فريقه، مش مرتباتهم — استثناء صريح زي hrOff
-const finMgrTeam = (u) => String(u.role || '') === 'fin_mgr';                                          // مسؤول شؤون الموظفين: كل الموظفين (من غير الرواتب)
+const hrOff = (u) => !!u.hr_officer;                                          // مسؤول شؤون الموظفين: كل الموظفين (من غير الرواتب)
 const manages = (u, e) => top(u) || hrOff(u) || leadOf(u, e);
 const canView = (u, e) => !!e && (manages(u, e) || fin(u) || u.employee === e.code);
-const canPayView = (u, e) => !!e && (isPayViewer(u) || u.employee === e.code);
+const canPayView = (u, e) => !!e && (fin(u) || u.employee === e.code);
 function caps(u) {
-  if (!u || !M.ALL.includes(u.role)) return null;   // H12
-  return { self: !!u.employee, pay: isPayViewer(u), pay_set: paySet(u), void: u.role === 'admin', team: top(u) || hrOff(u) || !!u.lead || finMgrTeam(u) || isPayViewer(u), approve: top(u) || hrOff(u) || !!u.lead, officer: hrOff(u), adj: ADJ, comm: COMM, leave_kinds: LEAVE_KINDS };
+  if (!u || !M.ALL.includes(u.role)) return null;
+  return { self: !!u.employee, pay: fin(u), pay_set: paySet(u), void: u.role === 'admin', team: top(u) || hrOff(u) || !!u.lead || fin(u), approve: top(u) || hrOff(u) || !!u.lead, officer: hrOff(u), adj: ADJ, comm: COMM, leave_kinds: LEAVE_KINDS };
 }
 
 // ---------- كل مستخدم ليه موظف ----------
@@ -120,8 +118,6 @@ function backfill() {
 
 // ---------- حساب الشهر ----------
 const payOf = (emp) => db.prepare('SELECT * FROM hr_pay WHERE emp=?').get(emp) || { emp, salary: 0, comm_basis: COMM[0], comm_pct: 0, comm_fixed: 0, leave_days: null, hire_date: null };
-// بند 449: حد العارضة في المرة الواحدة من الإعدادات بس — لو الإعداد مش مضبوط مفيش حد ثابت في الكود.
-const casualCapDays = () => { const x = Number(D.getSettings().leave_casual_max_days); return Number.isFinite(x) && x > 0 && x <= 30 ? x : null; };
 const leaveDefault = () => { const x = Number(D.getSettings().leave_days_default); return Number.isFinite(x) && x >= 0 && x <= 60 ? x : 21; };   // رصيد الإجازات السنوية العام (إعداد الشركة، الافتراضي 21)
 function commissionOps(emp, month, pay) {
   const basis = pay.comm_basis || COMM[0]; if (basis === COMM[0]) return { total: 0, ops: [] };
@@ -191,7 +187,7 @@ function geo(b, bad) {
 
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx; if (p[0] !== 'hr') return false;
-  if (!M.ALL.includes(u.role) && !require('./perms').can(u, 'employees', 'view')) throw forbid();   // H12
+  if (!M.ALL.includes(u.role) && !require('./perms').can(u, 'employees', 'view')) throw forbid();
   const q = url.searchParams; const me = u.employee && empRow(u.employee) ? u.employee : null;
   const body = method === 'GET' ? {} : await readBody(req);
   const need = (e) => { if (!e) throw nf('الموظف غير موجود'); return e; };
@@ -357,8 +353,12 @@ async function route(ctx) {
       if (!LEAVE_KINDS.includes(body.kind)) throw bad('اختار نوع الإجازة'); if (!isDate(body.from_date) || !isDate(body.to_date)) throw bad('اكتب تاريخ البداية والنهاية'); if (body.to_date < body.from_date) throw bad('تاريخ النهاية قبل البداية');
       const days = span(body.from_date, body.to_date); if (days > 90) throw bad('الإجازة أطول من 90 يوم');
       const clash = db.prepare('SELECT 1 FROM hr_leaves WHERE emp=? AND status IN (?,?) AND from_date<=? AND to_date>=?').get(target.code, L_WAIT, L_OK, body.to_date, body.from_date); if (clash) throw bad('فيه إجازة تانية متسجلة في نفس الأيام');
+      if (body.kind === 'عارضة') {   // بند 449: سقف العارضة 6 أيام في السنة
+        const _yr = String(body.from_date).slice(0, 4);
+        const _used = db.prepare("SELECT COALESCE(SUM(days),0) d FROM hr_leaves WHERE emp=? AND kind='عارضة' AND status IN (?,?) AND from_date LIKE ?").get(target.code, L_WAIT, L_OK, _yr + '%').d || 0;
+        const _cap = casualLeaveCap(); if (+_used + days > _cap) throw bad(`سقف الإجازة العارضة ${_cap} أيام في السنة، اتأخد ${_used} والمطلوب ${days}.`);
+      }
       if (body.kind === 'سنوية') { const b = leaveBalance(target.code, body.from_date.slice(0, 4)); if (days > b.left) throw bad(`رصيد الإجازات السنوية ${b.left} يوم بس، والطلب ${days} يوم`); }
-      if (body.kind === 'عارضة') { const cap = casualCapDays(); if (cap != null && days > cap) throw bad(`العارضة أقصاها ${cap} يوم في الطلب الواحد — قلّل المدة أو اختار نوع إجازة تاني`); }   // بند 449: الحد من الإعدادات بس، ومفيش رقم ثابت في الكود
       const r = db.prepare('INSERT INTO hr_leaves(emp,kind,from_date,to_date,days,reason,status,requested_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)').run(target.code, body.kind, body.from_date, body.to_date, days, String(body.reason || '').slice(0, 300) || null, L_WAIT, u.username, D.now());
       D.bump(); D.audit(u.username, 'leave_request', 'employees', target.code, { kind: body.kind, from: body.from_date, to: body.to_date });
       NT.safe(() => NT.notify(approvers(target).filter(id => id !== u.id), { title: 'طلب إجازة', body: `${target.name} طالب إجازة ${body.kind} ${days} يوم من ${body.from_date} لـ ${body.to_date}. وافق أو ارفض.`, url: '/staff/#/leaves', tag: 'leave-' + r.lastInsertRowid }));
@@ -380,4 +380,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, caps, start, autoClose, cairoISO, ensureEmployee, backfill, compute, pendingCount, ROLE_EMP, ADJ, COMM, LEAVE_KINDS, casualCapDays };
+module.exports = { route, caps, start, autoClose, cairoISO, ensureEmployee, backfill, compute, pendingCount, ROLE_EMP, ADJ, COMM, LEAVE_KINDS };

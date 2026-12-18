@@ -55,7 +55,7 @@ const EDITS = [
     find: "const contactOpen = (o) => !!o && ACTIVE.includes(o.status);   // الاتصال والواتساب بعد بداية الرحلة وبس",
     replace:
       "const contactOpen = (o) => !!o && OA.stateOf(o) === 'accepted';   // التواصل يفتح مع بداية الرحلة — نفس شرط opsaccept (موافقة المالك + قبول السواق)",
-    why: 'شرط واحد لبداية الرحلة: مفيش تواصل ولا رقم قبل قبول السواق',
+    why: 'شرط واحد لبداية الرحلة: لا تواصل ولا رقم قبل قبول السائق',
   },
   {
     id: 'portal:driver-username',
@@ -82,8 +82,8 @@ const EDITS = [
   {
     id: 'app:client-pending-copy',
     file: 'public/app.js',
-    find: "'الرحلة لسه بانتظار موافقة المالك — بيانات السواق تظهر بعد قبول السواق.'",
-    replace: "'الرحلة لسه بانتظار موافقة المالك — بتشوف كود السواق واسم المستخدم بس، والرقم يظهر بعد قبول السواق.'",
+    find: "'الرحلة ما زالت بانتظار موافقة المالك — تظهر بيانات السائق بعد قبول السائق.'",
+    replace: "'الرحلة ما زالت بانتظار موافقة المالك — ترى كود السائق واسم المستخدم فقط، ويظهر الرقم بعد قبول السائق.'",
     why: 'نص السطر يطابق القاعدة: الكود والاسم ظاهرين، الرقم لأ',
   },
   {
@@ -91,7 +91,7 @@ const EDITS = [
     file: 'public/app.js',
     find: "h('div', { class: 'dz-sub' }, d.driver.name, h('small', {}, 'سائق'))",
     replace: "h('div', { class: 'dz-sub' }, d.driver.name, h('small', {}, 'سائق' + (d.driver.driver_code ? ' · ' + d.driver.driver_code : '') + (d.driver.username ? ' · ' + d.driver.username : '')))",
-    why: 'السواق بيشوف كوده واسم المستخدم اللي العميل بيشوفه',
+    why: 'السائق يرى كوده واسم المستخدم الذي يراه العميل',
   },
   {
     id: 'driver:home-identity',
@@ -119,24 +119,24 @@ function revert() {
     const dir = path.dirname(full);
     const base = path.basename(f) + '.bak-drvid-';
     const cands = fs.readdirSync(dir).filter((x) => x.startsWith(base)).sort();
-    if (!cands.length) { log('— مفيش نسخة احتياطية: ' + f); continue; }
+    if (!cands.length) { log('— لا توجد نسخة احتياطية: ' + f); continue; }
     const last = cands[cands.length - 1];
     fs.copyFileSync(path.join(dir, last), full);
     log('↩ رجع ' + f + ' من ' + last);
     n++;
   }
-  log(n ? '\nتم الرجوع. الباتش مش مطبّق دلوقتي — محتاج restart من وكيل النشر.' : '\nمفيش أي حاجة ترجع.');
+  log(n ? '\nتم الرجوع. لم تُطبَّق الدفعة الآن — يلزم restart من وكيل النشر.' : '\nلا يوجد ما يمكن الرجوع عنه.');
 }
 
 function main() {
   if (REVERT) return revert();
 
   if (!fs.existsSync(path.join(DIR, MODULE))) {
-    log('✗ الملف ' + MODULE + ' مش موجود في ' + DIR + ' — انسخه الأول من الباتش (خطوة ١ في الـREADME).');
+    log('✗ الملف ' + MODULE + ' غير موجود في ' + DIR + ' — انسخه الأول من الباتش (خطوة ١ في الـREADME).');
     process.exit(2);
   }
   for (const f of ['server.js', 'portal.js', 'driver.js', 'public/app.js']) {
-    if (!fs.existsSync(path.join(DIR, f))) { log('✗ مش لاقي ' + f + ' في ' + DIR); process.exit(2); }
+    if (!fs.existsSync(path.join(DIR, f))) { log('✗ غير موجود ' + f + ' في ' + DIR); process.exit(2); }
   }
   check(MODULE);
   log('✓ ' + MODULE + ' موجود و node --check عدّى');
@@ -151,7 +151,7 @@ function main() {
     log((c === 1 ? '✓ ' : '✗ ') + e.id + '  [' + e.file + ']  مرات المطابقة: ' + c + (c === 1 ? '' : '  ← لازم ١ بالظبط'));
     if (c === 1) { if (!byFile.has(e.file)) byFile.set(e.file, []); byFile.get(e.file).push(e); }
   }
-  if (bad) { log('\n✗ فيه ' + bad + ' مرساة مش مطابقة. مفيش أي حاجة اتكتبت. (الملف على السيرفر مختلف عن اللي الباتش اتبنى عليه)'); process.exit(3); }
+  if (bad) { log('\n✗ يوجد ' + bad + ' مرساة غير مطابقة. لم يُكتب أي شيء. (الملف على السيرفر مختلف عن الذي بُنيت عليه الدفعة)'); process.exit(3); }
   if (!APPLY) {
     log('\nفحص فقط — مفيش أي كتابة. للتطبيق: node apply-driver-identity.js --apply');
     return;
@@ -201,14 +201,14 @@ function main() {
       const out = execFileSync('node', ['-e', "const I=require('./drvidentity');I.ensure();const o=I.backfill();console.log(JSON.stringify({created:I.created(),filled:o.length,sample:o.slice(0,8)},null,1));"], { cwd: DIR, encoding: 'utf8' });
       log('✓ تجهيز + backfill: ' + out.trim());
     } catch (err) {
-      log('✗ التجهيز/الـbackfill فشل (الباتش مطبّق، بس السواقين الموجودين ممكن يكونوا لسه من غير اسم مستخدم):\n' + String(err.stderr || err.message).slice(0, 600));
+      log('✗ فشل التجهيز/الـbackfill (الدفعة مطبَّقة، لكن السائقين الموجودين قد يكونون بلا اسم مستخدم):\n' + String(err.stderr || err.message).slice(0, 600));
       log('  جرّبه تاني بعد الـrestart: node drvidentity.js');
     }
   }
 
   log('\nتم. الملفات المتغيّرة:\n  ' + applied.join('\n  '));
-  log('\nالخطوة اللي بعد كده (وكيل النشر): restart للتطبيق.');
-  log('الموديول بيعمل backfill لوحده عند التحميل كمان، فأي سواق لسه ناقصه اسم مستخدم هيتولّد له مع أول restart.');
+  log('\nالخطوة التالية (وكيل النشر): restart للتطبيق.');
+  log('الموديول ينفّذ backfill تلقائيًا عند التحميل أيضًا، فأي سائق ناقص اسم المستخدم سيُولَّد له مع أول restart.');
 }
 
 main();

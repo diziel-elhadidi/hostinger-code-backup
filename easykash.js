@@ -118,7 +118,7 @@ function buildPayRequest(input) {
 async function createPayLink(input) {
   const req = buildPayRequest(input);
   const doFetch = (input && input.fetchImpl) || globalThis.fetch;
-  if (typeof doFetch !== 'function') throw fail('NO_FETCH', 'مفيش fetch متاح');
+  if (typeof doFetch !== 'function') throw fail('NO_FETCH', 'لا يوجد fetch متاح');
 
   const res = await doFetch(req.url, {
     method: req.method,
@@ -235,10 +235,10 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
     throw fail('NO_STORE', 'store مطلوب (has/insert)');
   }
   if (!verifyCallback(payload, secret)) throw fail('BAD_SIGNATURE', 'توقيع الـ callback غلط');
-  if (String(payload.status) !== 'PAID') throw fail('NOT_PAID', 'الـ callback مش مدفوع: ' + payload.status);
+  if (String(payload.status) !== 'PAID') throw fail('NOT_PAID', 'الـ callback غير مدفوع: ' + payload.status);
 
   const ref = parseRef(payload.customerReference);
-  if (!ref) throw fail('BAD_REF', 'customerReference مش على شكل bol-<id>-<milestone>');
+  if (!ref) throw fail('BAD_REF', 'customerReference ليس على شكل bol-<id>-<milestone>');
 
   const amount = Number(payload.Amount);
   if (!(amount > 0)) throw fail('BAD_AMOUNT', 'مبلغ غير صحيح في الـ callback');
@@ -250,7 +250,7 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
   let flag = null, base = amount, fee = 0, shortfall = 0;
   if (expectedAmount == null) {
     // 2026-12-09: مفيش مستحق معروف = مفيش دليل إن الدفعة دي سداد كامل — تتسجل معلقة دايمًا مهما كانت السياسة
-    flag = 'المبلغ المستحق مش معروف';
+    flag = 'المبلغ المستحق غير معروف';
   } else {
     const exp = Math.round(Number(expectedAmount) * 100) / 100;
     const diff = Math.round((amount - exp) * 100) / 100;
@@ -264,7 +264,7 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
   }
 
   const easykashRef = String(payload.easykashRef || '');
-  if (!easykashRef) throw fail('NO_EASY_KASH_REF', 'مفيش easykashRef');
+  if (!easykashRef) throw fail('NO_EASY_KASH_REF', 'لا يوجد easykashRef');
 
   // Idempotency: EasyKash retries the callback, and a retry must never write a second payment.
   if (store.has(easykashRef)) return { applied: false, duplicate: true, easykashRef };
@@ -304,7 +304,7 @@ async function inquire({ apiKey, customerReference, fetchImpl }) {
   try {
     return JSON.parse(text);
   } catch {
-    throw fail('INQUIRE_BAD_BODY', 'رد الاستعلام مش JSON: ' + text.slice(0, 300));
+    throw fail('INQUIRE_BAD_BODY', 'رد الاستعلام ليس JSON: ' + text.slice(0, 300));
   }
 }
 

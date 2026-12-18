@@ -138,6 +138,41 @@ function reopen(opCode, u, reason) {
   return { ok: true, version: l.version, reopened: true };
 }
 
+// حارس الصرف: مفيش فلوس تطلع لصاحب العربية (أو للمورد على النقلة) قبل ما حقه يتقفل،
+// ومفيش صرف أكبر من المقفول. alreadyPaid = اللي اتصرف قبله على نفس النقلة.
+function guardPayout(opCode, amount, u, input, alreadyPaid) {
+  ensure();
+  const code = String(opCode || '').trim();
+  const amt = N(amount);
+  if (!code) return { ok: true, why: 'NO_OPERATION' };      // دفعة على أمر شغل من غير نقلة — مش نطاق القفل
+  if (!(amt > 0)) return { ok: true, why: 'NO_AMOUNT' };
+  const why = String((input && input.owner_payout_override) || '').trim();
+  let boss = false; try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
+  const who = (u && (u.username || u.name)) || 'system';
+  const l = current(code);
+  if (!l) {
+    if (boss && why.length >= 5) {
+      try { D.audit(who, 'owner_payout_override', 'operations', code, { reason_kind: 'NO_LOCK', amount: amt, reason: why.slice(0, 300) }); } catch (e) {}
+      return { ok: true, override: true, why: 'NO_LOCK', amount: amt };
+    }
+    throw err('مفيش قفل مستحق لصاحب العربية على النقلة ' + code + ' — مفيش صرف قبل ما حقه يتقفل عند التحميل. ' +
+      (boss ? 'الاستثناء بسبب مكتوب (٥ حروف) في (owner_payout_override) وبيتسجل.' : 'راجع مسؤول الحسابات.'),
+      400, 'OWNER_NOT_LOCKED');
+  }
+  const locked = N(l.amount);
+  const prev = N(alreadyPaid);
+  const total = r2(prev + amt);
+  if (total <= locked + 0.5) return { ok: true, locked: true, amount: locked, paid: total, remaining: r2(locked - total) };
+  if (boss && why.length >= 5) {
+    try { D.audit(who, 'owner_payout_override', 'operations', code, { reason_kind: 'EXCEEDS', locked, requested: amt, already_paid: prev, total, reason: why.slice(0, 300) }); } catch (e) {}
+    return { ok: true, override: true, why: 'EXCEEDS', locked, amount: amt, paid: total };
+  }
+  throw err('الصرف أكبر من حق صاحب العربية المقفول على ' + code + ': المقفول ' + locked.toLocaleString('en-US') + ' ' + l.currency +
+    '، اتصرف قبله ' + prev.toLocaleString('en-US') + '، والمطلوب ' + amt.toLocaleString('en-US') + '. ' +
+    (boss ? 'الاستثناء بسبب مكتوب (٥ حروف) في (owner_payout_override).' : 'راجع مسؤول الحسابات.'),
+    400, 'OWNER_PAYOUT_EXCEEDS');
+}
+
 // اللي بيتعرض لصاحب العربية: المقفول لو موجود، وإلا المحسوب
 function payableOf(opCode, computed) {
   const l = current(opCode);
@@ -145,4 +180,4 @@ function payableOf(opCode, computed) {
   return { amount: computed == null ? null : r2(computed), currency: null, locked: false, version: null, locked_at: null };
 }
 
-module.exports = { ensure, lock, current, openRow, isLocked, amountOf, guardChange, reopen, payableOf, snapshot, FIELDS };
+module.exports = { ensure, lock, current, openRow, isLocked, amountOf, guardChange, guardPayout, reopen, payableOf, snapshot, FIELDS };

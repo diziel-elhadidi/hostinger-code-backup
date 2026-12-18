@@ -28,7 +28,7 @@ function check(item, nextStatus) {
   const code = String((item && item.code) || '');
   const ev = evidenceRows(code);
   const okEv = ev.filter(e => EVIDENCE_TYPES.includes(e.type));
-  if (!ev.length) missing.push('مفيش مرفق إثبات على البند. الإثبات المقبول أربعة أنواع بس: لينك · صورة · فيديو · توقيع مستشار');
+  if (!ev.length) missing.push('لا يوجد مرفق إثبات على البند. والإثبات المقبول أربعة أنواع فقط: لينك · صورة · فيديو · توقيع مستشار');
   else if (!okEv.length) missing.push('مرفق الإثبات موجود بس نوعه (' + [...new Set(ev.map(e => e.type).filter(Boolean))].join(' · ') + ') مش من الأربعة المقبولين: لينك · صورة · فيديو · توقيع مستشار');
   if (!String((item && item.executor) || '').trim()) missing.push('مفيش منفّذ مسمّى على البند. لازم اسم اللي نفّذ قبل القفل');
   if (!String((item && item.reviewed_by) || '').trim()) missing.push('reviewed_by فاضي. لازم اسم اللي راجع البند قبل القفل');
@@ -50,7 +50,7 @@ function enforce(item, nextStatus, actor) {
   const r = check(item, nextStatus);
   log(r.ok, r.code, nextStatus, actor, { status: nextStatus, missing: r.missing, evidence: r.evidence });
   if (!r.ok) {
-    const err = new Error('مش ممكن البند يتحول «' + nextStatus + '»:\n- ' + r.missing.join('\n- '));
+    const err = new Error('لا يمكن أن يتحول البند «' + nextStatus + '»:\n- ' + r.missing.join('\n- '));
     err.statusCode = 422; err.code = 'GATE_BLOCK'; err.missing = r.missing;
     throw err;
   }

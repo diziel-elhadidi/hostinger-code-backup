@@ -160,11 +160,6 @@ function ensure() {
     operation TEXT, invoice_no TEXT, status TEXT,
     activated_by TEXT, activated_at TEXT, cancel_reason TEXT, cancelled_by TEXT, cancelled_at TEXT,
     created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT)`);
-  const hasVatSource = () => D.db.prepare("SELECT 1 FROM pragma_table_info('ledger') WHERE name='vat_rate_source'").get();
-  if (!hasVatSource()) {
-    try { D.db.exec('ALTER TABLE ledger ADD COLUMN vat_rate_source TEXT'); }
-    catch (e) { if (!hasVatSource()) throw e; }
-  }
   ready = true;
 }
 
@@ -210,7 +205,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (p[1] === 'plans' && p.length === 2 && method === 'POST') {
     if (!C.enabled) throw forbid(t('installments.disabled'));
     // 2026-12-10: إنشاء المسودة للمالية أو فريق التشغيل بس — مش أي مستخدم مسجّل
-    if (!(M.FINANCE.includes(u.role) || require('./roles').allows(u, M.entities.operations, 'update'))) throw forbid('إنشاء خطة تقسيط للمالية أو فريق التشغيل');
+    if (!(M.FINANCE.includes(u.role) || M.entities.operations.update.includes(u.role))) throw forbid('إنشاء خطة تقسيط للمالية أو فريق التشغيل');
     const b = await readBody(req);
     const customer = String(b.customer || '').trim();
     if (!customer) throw bad(t('installments.customer_required'));
@@ -293,71 +288,21 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (plan.status !== 'نشطة') throw bad('الخطة ' + plan.code + ' حالتها (' + plan.status + ') ومينفعش يتسدد عليها قسط.');   // 2026-12-09: مفيش سداد على خطة ملغاة أو مسودة
     const b = await readBody(req);
     const seq = num(b.seq);
+    const s = D.db.prepare('SELECT * FROM installment_schedule WHERE plan=? AND seq=?').get(plan.code, seq);
+    if (!s) throw nf(t('installments.installment_not_found'));
+    if (s.status === 'مسدد') throw bad(t('installments.installment_already_paid'));
+    // التاريخ من ساعة السيرفر (مش من الطلب)
     const paidOn = todayISO();
     const asked = String(b.date || '').slice(0, 10);
-    if (asked && asked > paidOn) throw bad('تاريخ السداد في المستقبل، بيتسجل بتاريخ النهاردة (' + paidOn + ').');
-    return send(res, 200, recordPayment(plan.code, plan.customer, seq, paidOn, u.username, bad, nf)), true;
+    if (asked && asked > paidOn) throw bad('تاريخ السداد في المستقبل — بيتسجل بتاريخ النهاردة (' + paidOn + ').');
+    if (asked && asked < String(s.due_date || '').slice(0, 10)) throw bad('تاريخ السداد قبل استحقاق القسط (' + s.due_date + ').');
+    const fee = lateFee({ amount: s.amount, dueDate: s.due_date, paidDate: paidOn, pctMonthly: plan.late_fee_pct, graceDays: plan.late_fee_grace });
+    D.db.prepare("UPDATE installment_schedule SET status='مسدد', paid_at=?, paid_amount=?, paid_by=?, late_fee=? WHERE plan=? AND seq=?").run(paidOn, s.amount, u.username, fee, plan.code, seq);
+    D.audit(u.username, 'installment_paid', 'installment_schedule', plan.code + '#' + seq, { amount: s.amount, late_fee: fee, paid_on: paidOn, plan_status: plan.status });   // 2026-12-09: سطر تدقيق لكل سداد
+    return send(res, 200, { seq, paid_on: paidOn, late_fee: fee, paid_by: u.username }), true;
   }
 
   return false;
 }
 
-/* M8: نفس وحدة دفتر الأستاذ. النسبة في القيد كسر، والإعداد القديم ممكن يكون بالمئة. */
-function feeTax(plan, bad) {
-  const ref = String(plan.invoice_no || '').trim();
-  if (!ref) return { rate: 0, source: 'no_original', currency: null };
-  const originals = D.db.prepare("SELECT code, vat_rate, currency FROM ledger WHERE (code=? OR doc_no=?) AND party=? AND type='فاتورة عميل' AND COALESCE(void,'')<>'نعم' LIMIT 2").all(ref, ref, plan.customer);
-  if (originals.length !== 1) throw bad('تأكد من رقم الفاتورة الأصلية للخطة ومن إنها فاتورة واحدة على نفس العميل.');
-  const original = originals[0];
-  const common = { currency: original.currency || null };
-  if (original.vat_rate != null && String(original.vat_rate).trim() !== '') {
-    const rate = Number(original.vat_rate);
-    if (!Number.isFinite(rate) || rate < 0 || rate > 1) throw bad('نسبة الضريبة على الفاتورة الأصلية مش متسجلة ككسر صحيح.');
-    return { ...common, rate, source: 'original' };
-  }
-  const fallback = D.getSettings().installments_late_fee_vat;
-  const n = fallback == null || String(fallback).trim() === '' ? 0.14 : Number(fallback);
-  if (!Number.isFinite(n) || n < 0 || n > 100) throw bad('إعداد نسبة ضريبة غرامة التأخير غير صحيح.');
-  return { ...common, rate: n > 1 ? n / 100 : n, source: 'default' };
-}
-
-function recordPayment(planCode, customer, seq, paidOn, actor, bad, nf) {
-  ensure();
-  return D.tx(() => {
-    const plan = planRow(planCode);
-    if (!plan || plan.customer !== customer) throw nf();
-    if (plan.status !== 'نشطة') throw bad('الخطة مش نشطة، مينفعش تسدّد عليها قسط.');
-    const item = D.db.prepare('SELECT * FROM installment_schedule WHERE plan=? AND seq=?').get(plan.code, seq);
-    if (!item) throw nf(t('installments.installment_not_found'));
-    if (item.status === 'مسدد') throw bad(t('installments.installment_already_paid'));
-    const fee = lateFee({ amount: item.amount, dueDate: item.due_date, paidDate: paidOn, pctMonthly: plan.late_fee_pct, graceDays: plan.late_fee_grace });
-    const changed = D.db.prepare("UPDATE installment_schedule SET status='مسدد', paid_at=?, paid_amount=?, paid_by=?, late_fee=? WHERE plan=? AND seq=? AND status<>'مسدد'").run(paidOn, item.amount, actor, fee, plan.code, seq);
-    if (changed.changes !== 1) throw bad(t('installments.installment_already_paid'));
-    let feeInv = null;
-    if (fee > 0) {
-      const ref = plan.code + '#' + seq;
-      const found = D.db.prepare("SELECT code, void FROM ledger WHERE type='فاتورة عميل' AND ref_no=? AND party=? LIMIT 2").all(ref, plan.customer);
-      if (found.length > 1 || (found[0] && found[0].void === 'نعم')) throw bad('فيه فاتورة غرامة تحتاج مراجعة على القسط ده.');
-      feeInv = found[0] ? found[0].code : null;
-      if (!feeInv) {
-        const tax = feeTax(plan, bad);
-        const K = require('./compute');
-        const vat = K.mul(fee, tax.rate);
-        const total = K.round2(fee + vat);
-        const op = !tax.currency && plan.operation ? D.getRow('operations', plan.operation) : null;
-        feeInv = D.insert('ledger', {
-          date: paidOn, type: 'فاتورة عميل', party: plan.customer, operation: plan.operation || null,
-          net: fee, vat_rate: tax.rate, currency: tax.currency || (op && op.c_cur) || M.BASE_CUR,
-          ref_no: ref, notes: ('غرامة تأخير على القسط ' + seq + ' من خطة التقسيط ' + plan.code).slice(0, 400),
-        }, actor);
-        const marked = D.db.prepare('UPDATE ledger SET vat_rate_source=? WHERE code=?').run(tax.source, feeInv);
-        if (marked.changes !== 1) throw new Error('تعذر حفظ مصدر ضريبة فاتورة الغرامة');
-        D.audit(actor, 'installment_late_fee_invoice', 'ledger', feeInv, { plan: plan.code, seq, fee, vat_rate: tax.rate, vat_rate_source: tax.source, vat, total });
-      }
-    }
-    D.audit(actor, 'installment_paid', 'installment_schedule', plan.code + '#' + seq, { amount: item.amount, late_fee: fee, paid_on: paidOn, plan_status: plan.status });
-    return { seq, paid_on: paidOn, late_fee: fee, late_fee_invoice: feeInv, paid_by: actor };
-  });
-}
-
-module.exports = { route, quote, buildSchedule, addMonthsSameDay, lateFee, cfg, ensure, recordPayment };
+module.exports = { route, quote, buildSchedule, addMonthsSameDay, lateFee, cfg, ensure };

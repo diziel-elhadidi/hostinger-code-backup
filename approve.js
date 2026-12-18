@@ -40,7 +40,7 @@ function stampNew(e, out, u, source) {
   out.approval = mgr ? OK : PENDING; out.source = source || 'موظف'; if (mgr) { out.approval_by = u.name || u.username; out.approval_at = K.todayISO(); }
 }
 // مرجع لسجل غير معتمد: مرفوض إلا بين البيانات الأساسية
-function refBlocked(e, f, row) { return M.entities[f.ref] && M.entities[f.ref].approvable && !MASTER.includes(e) && !isApproved(row) ? (row.approval === NO ? 'مرفوض من الإدارة' : 'لسه مستني موافقة الإدارة') : null; }
+function refBlocked(e, f, row) { return M.entities[f.ref] && M.entities[f.ref].approvable && !MASTER.includes(e) && !isApproved(row) ? (row.approval === NO ? 'مرفوض من الإدارة' : 'ما زال في انتظار موافقة الإدارة') : null; }
 // مراجع السجل التي لم تُعتمد بعد (تمنع اعتماده قبلها)
 function pendingRefs(e, row, c) {
   const out = [];   // العرض يتعتمد والعميل لسه معلّق: العميل بيتعتمد قبل التشغيل (شرط للعملية)
@@ -59,7 +59,7 @@ function pending(u) {
   const c = K.computeAll(); const records = []; const topMgr = EX.isMgr(u);
   const WHO = { offers: 'الإدارة العليا أو مدير المبيعات', operations: 'مدير التشغيل أو الإدارة العليا', parties: 'مدير المبيعات (للعملاء) أو الأوبريشن (للموردين)', trucks: 'مسؤول البيانات أو الإدارة العليا', trailers: 'مسؤول البيانات أو الإدارة العليا', drivers: 'مسؤول البيانات أو الإدارة العليا' };
   const readonly = [];   // 2026-12-11 (EX-000022): البنود المعلّقة اللي مش من صلاحية الموظف — تظهر للقراءة بس ومعاها مين يعتمدها
-  for (const e of ENTS) for (const r of c.R[e]) if (r.approval === PENDING && !SC.canApprove(u, e, r) && !require('./roles').isUnknown(u) && require('./roles').allows(u, M.entities[e], 'read')) { const dd = describe(e, r); readonly.push({ entity: e, kind: NAMES[e], code: r.code, label: dd.label, sub: dd.sub, by: r.created_by || '', at: r.created_at || '', who: WHO[e] || 'الإدارة العليا' }); }
+  for (const e of ENTS) for (const r of c.R[e]) if (r.approval === PENDING && !SC.canApprove(u, e, r) && !require('./roles').isUnknown(u) && M.entities[e].read.includes(u.role)) { const dd = describe(e, r); readonly.push({ entity: e, kind: NAMES[e], code: r.code, label: dd.label, sub: dd.sub, by: r.created_by || '', at: r.created_at || '', who: WHO[e] || 'الإدارة العليا' }); }
   for (const e of ENTS) for (const r of c.R[e]) if (r.approval === PENDING && SC.canApprove(u, e, r)) { const blk = pendingRefs(e, r, c); records.push(Object.assign({ entity: e, kind: NAMES[e], code: r.code, by: r.created_by || '', at: r.created_at || '', source: r.source || 'موظف', waiting: DUALW(r) ? 'بانتظار اعتماد ' + DUALW(r).left.map(x => DLAB[x]).join(' و') : null, blocked: blk.length ? 'اعتمد أولاً: ' + blk.join('، ') : null, is_client: e === 'parties' && r.type.startsWith('عميل') }, describe(e, r))); }
   records.sort((a, b) => (a.at || '').localeCompare(b.at || ''));
   const restored = restoredKeys();
@@ -84,7 +84,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     return send(res, 200, r), true;
   }
   if (method === 'POST' && ENTS.includes(p[1]) && p[2] && ['approve', 'reject'].includes(p[3])) {
-    const e = p[1]; const c = K.computeAll(); const r = c.R[e].find(x => x.code === p[2]); if (!r) throw nf('السجل غير موجود'); if (!SC.canApprove(u, e, r)) throw forbid('اعتماد السجل ده مش من صلاحية قسمك'); if (r.approval === OK) throw bad('السجل معتمد بالفعل');
+    const e = p[1]; const c = K.computeAll(); const r = c.R[e].find(x => x.code === p[2]); if (!r) throw nf('السجل غير موجود'); if (!SC.canApprove(u, e, r)) throw forbid('اعتماد هذا السجل ليس من صلاحية قسمك'); if (r.approval === OK) throw bad('السجل معتمد بالفعل');
     const b = await readBody(req); const patch = { approval_by: u.name || u.username, approval_at: K.todayISO() };
     const dw = e === 'operations' && p[3] === 'approve' ? DUALW(r) : null; let partial = false;
     if (p[3] === 'approve') {
@@ -110,7 +110,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
           const _miss = _def.steps.filter((x) => !x[1](_row)).map((x) => x[0]);
           if (_miss.length >= 1) throw bad('مينفعش اعتماد العربية: ناقصة ' + _miss.length + ' من ' + _def.steps.length + ' بيانات أساسية (' + _miss.join('، ') + '). كمّلها الأول، والحفظ كمسودة مسموح.'); }
       }
-      if (e === 'drivers') { const miss = [!nidOk(r) && 'الرقم القومي (14 رقم)', !String(r.license_no || '').trim() && 'رقم رخصة القيادة', !r.license_exp && 'انتهاء رخصة القيادة'].filter(Boolean); if (miss.length) throw bad('بيانات السائق ناقصة قبل الاعتماد: ' + miss.join('، ')); }   // PH-06-F04: التسجيل مفتوح، والاعتماد يشترط الرخصة والبطاقة
+      if (e === 'drivers') { const miss = [!nidOk(r) && 'الرقم القومي (١٤ رقمًا)', !String(r.license_no || '').trim() && 'رقم رخصة القيادة', !r.license_exp && 'انتهاء رخصة القيادة'].filter(Boolean); if (miss.length) throw bad('بيانات السائق ناقصة قبل الاعتماد: ' + miss.join('، ')); }   // PH-06-F04: التسجيل مفتوح، والاعتماد يشترط الرخصة والبطاقة
       if (e === 'parties' && b.sales_emp) { const em = c.maps.emp.get(String(b.sales_emp)); if (!em || em.role !== 'سيلز') throw bad('موظف السيلز غير صحيح'); patch.sales_emp = em.code; }
       if (e === 'trucks' && b.ops_emp) { const em = c.maps.emp.get(String(b.ops_emp)); if (!em || em.role !== 'أوبريشن') throw bad('موظف الأوبريشن غير صحيح'); patch.ops_emp = em.code; }
     } else {
@@ -124,7 +124,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (e === 'operations' && p[3] === 'approve') { try { require('./track').ensureLink(r.code, u.username); } catch {} }
     // اللي بعت الطلب من تطبيقه (عميل أو مورد) يوصله قرار الشركة
     if (['offers', 'trucks', 'drivers'].includes(e) && (r.source === 'تطبيق' || e !== 'offers')) { const NT = require('./notify'); const ok = p[3] === 'approve';   // التوسعة: قرار الشاحنة/السائق يوصل للمورد مهما كان مصدر التسجيل const pc = e === 'offers' ? r.client : r.supplier; const what = e === 'offers' ? `طلب النقل ${r.from_place || ''} ← ${r.to_place || ''}` : e === 'trucks' ? `الشاحنة ${r.head_plate || ''}` : `السائق ${r.name || ''}`;
-      NT.safe(() => NT.notify(NT.party(pc), { title: ok ? 'الشركة وافقت' : 'الشركة رفضت', body: ok ? `${what}: تمت الموافقة.` : `${what}: ${patch.approval_note}`, url: e === 'offers' ? '/client/#/order/' + r.code : '/supplier/#/' + e, tag: r.code })); }
+      NT.safe(() => NT.notify(NT.party(pc), { title: ok ? 'الشركة وافقت' : 'الشركة رفضت', body: ok ? `${what}: تمت الموافقة.` : `${what}: ${patch.approval_note}`, url: e === 'offers' ? '/client/#/requests' : '/supplier/#/' + e, tag: r.code })); }
     // قرار Main 01:12: قرار الاعتماد/الرفض يوصل لصاحب السجل (غير الحالتين اللي فوق)
     if (!(e === 'operations' && String(r.approval_note || '').startsWith('DUAL|')) && !(r.source === 'تطبيق' && ['offers', 'trucks', 'drivers'].includes(e))) {
       try { const NT = require('./notify'); const cr = D.db.prepare('SELECT id FROM users WHERE username=? AND active=1').get(r.created_by); const okd = p[3] === 'approve';

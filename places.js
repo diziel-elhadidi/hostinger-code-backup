@@ -63,7 +63,7 @@ function expiryOf(doc, today) {
 
 // كل مستندات مكان مع حالة الصلاحية
 function docsOf(code, today) {
-  const t = today || new Date().toISOString().slice(0, 10);
+  const t = today || require('./dzday').today();
   return D.db.prepare('SELECT id, place, kind, number, issuer, issued_at, expires_at, name, mime, size, note, created_at, created_by FROM place_docs WHERE place=? ORDER BY id DESC').all(String(code || ''))
     .map(d => Object.assign(d, expiryOf(d, t)));
 }
@@ -91,7 +91,7 @@ function opWarnings(op, today) {
   if (!op.driver) out.push({ kind: 'no_driver', text: 'الشحنة من غير سائق' });
   if (op.driver) {
     const d = D.db.prepare('SELECT code, name, license_exp FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND code=?').get(String(op.driver));
-    if (d && d.license_exp && dayOf(d.license_exp) < (today || new Date().toISOString().slice(0, 10))) out.push({ kind: 'driver_license', text: `رخصة ${require('./notifytext').cleanName(d.name || '') || 'السائق'} منتهية (${dayOf(d.license_exp)})` });
+    if (d && d.license_exp && dayOf(d.license_exp) < (today || require('./dzday').today())) out.push({ kind: 'driver_license', text: `رخصة ${require('./notifytext').cleanName(d.name || '') || 'السائق'} منتهية (${dayOf(d.license_exp)})` });
     if (d && !d.license_exp) out.push({ kind: 'driver_license_none', text: `${require('./notifytext').cleanName(d.name || '') || 'السائق'} من غير تاريخ انتهاء رخصة` });
   }
   const seen = new Set(); for (const code of [...new Set([op.from_place_id, op.to_place_id].filter(Boolean))]) for (const w of placeWarnings(code, today)) { const k = w.kind + '|' + w.text; if (!seen.has(k)) { seen.add(k); out.push(w); } }   // نفس المكان في التحميل والتنزيل = تحذير واحد
@@ -113,10 +113,10 @@ function canSeeOpDocs(u, op) {
 
 
 // ===== شاشة المقر/الفروع: كل الأرقام من مفاتيح حقيقية (الشاحنة.base_place / المهمة.place_id / العملية.from_place_id,to_place_id / العهدة ← العملية) =====
-const sees = (u, e, row) => { const d = M.entities[e]; return !!d && require('./roles').allows(u, d, 'read') && EX.canSeeRow(e, row, u); };
+const sees = (u, e, row) => { const d = M.entities[e]; return !!d && d.read.includes(u.role) && EX.canSeeRow(e, row, u); };
 function hubData(u) {
   const R = K.computeAll().R; const places = D.db.prepare('SELECT * FROM places WHERE 1=1' + D.noTest('places') + ' ORDER BY CASE site_type WHEN \'مقر رئيسي\' THEN 0 WHEN \'فرع\' THEN 1 ELSE 2 END, code').all();   // TEST-FILTER: نفس السبب
-  const can = (e) => !!M.entities[e] && require('./roles').allows(u, M.entities[e], 'read');
+  const can = (e) => !!M.entities[e] && M.entities[e].read.includes(u.role);
   const trucks = can('trucks') ? R.trucks.filter(t => t.base_place) : [];
   const tasks = can('tasks') ? R.tasks.filter(t => t.place_id && sees(u, 'tasks', t)) : [];
   const ops = can('operations') ? R.operations.filter(o => o.from_place_id || o.to_place_id) : [];
@@ -162,7 +162,7 @@ async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'places') return false;
   if (!canRead(u)) throw forbid('الأماكن للتشغيل والإدارة'); if (u.role === 'accountant' && String(p[1] || '') === 'hub') throw forbid('المقر والفروع مش من شغل الحسابات');   // 7 ديسمبر
-  const today = new Date().toISOString().slice(0, 10);
+  const today = require('./dzday').today();
 
   if (method === 'GET' && p[1] === 'hub') return hubRoute(ctx, today);
   if (method === 'GET' && !p[1]) {
@@ -194,8 +194,7 @@ async function route(ctx) {
   }
   // 2026-12-14 (طلب محمد عبر main): مسافة الطريق بين مكاني النقلة.
   // الترتيب: مسافة مسجّلة على النقلة → جدول مسافات الطرق → محرك التوجيه (OSRM).
-  // بند 85 (2026-12-17): لو المحرك رجّع خط مستقيم، بنقبل ونسجّل distance_kind=straight — المسافة معلومة مش شرط.
-  // الرفض بقى للمحرك اللي مش راجع أي مسافة خالص.
+  // لو المحرك رجّع تقدير خط مستقيم مش مسافة طريق، بنرفض: المسافة ما بتتخمّنش صامتة.
   if (method === 'POST' && p[1] === 'road-distance') {
     if (!canWrite(u)) throw forbid('حساب المسافة للتشغيل والإدارة');
     const code = String(body.op || '').trim();
@@ -213,21 +212,14 @@ async function route(ctx) {
     const pa = D.db.prepare('SELECT lat,lng,name FROM places WHERE code=?').get(a), pb = D.db.prepare('SELECT lat,lng,name FROM places WHERE code=?').get(b);
     if (!pa || !pb || pa.lat == null || pb.lat == null) throw bad('المكانين لازم يكون لهم إحداثيات على الخريطة');
     const g = await require('./geo').roadKm(+pa.lat, +pa.lng, +pb.lat, +pb.lng);
-    if (!g || !(+g.km > 0)) throw bad('محرك التوجيه مش راجع مسافة للنقطتين دلوقتي. سجّل المسافة يدويًا.');   // بند 85: الخط المستقيم مقبول
-    const KIND = (g.kind === 'road') ? 'road' : 'straight';
-    // بند 85 (قرار محمد 2026-12-17): مفيش خصم بسبب فرق الطريق — الفرق سطر معلومة على النقلة وخلاص، مفيش فلوس بتتغير.
-    const SKM = (g.straight_km != null && +g.straight_km > 0) ? Math.round(+g.straight_km * 10) / 10 : null;
-    const DIFF = (KIND === 'straight' && SKM != null) ? Math.round((+g.km - SKM) * 10) / 10 : null;
-    const NOTE = KIND === 'straight'
-      ? ('مسافة خط مستقيم مقبولة ' + (+g.km) + ' كم' + (SKM != null ? ' · الخط المستقيم الخام ' + SKM + ' كم · الفرق ' + DIFF + ' كم مسجّل للمعلومة' : ' — مفيش مسافة طريق للمقارنة') + ' — مفيش خصم ولا تعديل سعر.')
-      : null;
+    if (!g || g.kind !== 'road') throw bad('محرك التوجيه مش راجع مسافة طريق للنقطتين دلوقتي. سجّل المسافة يدويًا — مش هتتحسب بالخط المستقيم.');
     D.tx(() => {
       D.db.prepare('INSERT INTO place_distances(a_code,b_code,km,source,computed_at) VALUES(?,?,?,?,?) ON CONFLICT(a_code,b_code) DO UPDATE SET km=excluded.km, source=excluded.source, computed_at=excluded.computed_at').run(a, b, +g.km, 'osrm', D.now());
-      D.db.prepare('UPDATE operations SET distance_km=?, distance_kind=?, distance_note=?, updated_at=? WHERE code=?').run(+g.km, KIND, NOTE, D.now(), code);   // بند 85: النوع وسطر الفرق بيتسجلوا
-      D.audit(u.username, 'op_distance_' + KIND, 'operations', code, { km: +g.km, kind: KIND, straight_km: SKM, diff_km: DIFF, from: a, to: b });
+      D.db.prepare('UPDATE operations SET distance_km=?, updated_at=? WHERE code=?').run(+g.km, D.now(), code);
+      D.audit(u.username, 'op_distance_road', 'operations', code, { km: +g.km, from: a, to: b });
     });
     D.bump();
-    return send(res, 200, { ok: true, km: +g.km, source: KIND, straight: KIND === 'straight', straight_km: SKM, diff_km: DIFF, note: NOTE }), true;
+    return send(res, 200, { ok: true, km: +g.km, source: 'road' }), true;
   }
   if (method === 'POST' && !p[1]) {   // إضافة مكان
     if (!canWrite(u)) throw forbid('إضافة الأماكن للتشغيل والإدارة');
@@ -254,7 +246,7 @@ async function route(ctx) {
   if (method === 'POST' && p[1] && p[2] === 'link') {   // ربط شاحنة (base_place) أو مهمة (place_id) بمكان، أو فكّه
     const r = placeOf(p[1]); if (!r) throw nf('المكان غير موجود');
     const e = String(body.entity || ''); if (!['trucks', 'tasks'].includes(e)) throw bad('الربط للشاحنات والمهام فقط');
-    if (!require('./roles').allows(u, M.entities[e], 'update') && !canWrite(u)) throw forbid('مالكش صلاحية الربط');
+    if (!M.entities[e].update.includes(u.role) && !canWrite(u)) throw forbid('مالكش صلاحية الربط');
     const col = e === 'trucks' ? 'base_place' : 'place_id'; const row = K.computeAll().R[e].find(x => x.code === String(body.code || '')); if (!row) throw nf('السجل غير موجود');
     if (!EX.canSeeRow(e, row, u)) throw forbid('مالكش صلاحية على السجل ده');
     if (e === 'tasks' && !(EX.isMgr(u) || row.created_by === u.username || (!!u.employee && row.assignee === u.employee))) throw forbid('ربط المهمة لمن كلّف بها أو المكلّف أو الإدارة');

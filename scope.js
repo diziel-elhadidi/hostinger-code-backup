@@ -58,8 +58,7 @@ const RULES = {
   },
   leads(l, u) { return u.role === 'sales' && (u.lead || (!!emp(u) && l.sales_emp === emp(u)) || mine(l, u)); },
   offers(f, u, c) {
-    if (u.role === 'fin_mgr') return true;
-    if (String(u.role_full || '') === 'acc_mgr') return true;   // قرار محمد 154711084 (2026-12-16): قراءة العروض مفتوحة لمدير الحسابات — بلاها ميقدرش يشوف السعر اللي بيوافق عليه   // 2026-12-07: المدير المالي بيشوف الطلبات بأسعارها
+    if (u.role === 'fin_mgr') return true;   // 2026-12-07: المدير المالي بيشوف الطلبات بأسعارها
     if (u.role === 'operations') return true;                                             // أوامر الشغل وطلبات عروض الموردين (من غير أسعار العميل)
     if (u.role === 'sales') return mine(f, u) || (f.client ? see('parties', c.maps.par.get(f.client), u, c) : !!f.lead && see('leads', c.maps.lead.get(f.lead), u, c));
     return false;
@@ -80,15 +79,8 @@ const RULES = {
     return false;
   },
   shortages(x, u, c) { return mine(x, u) || see('operations', c.maps.ops.get(x.operation), u, c); },
-  // قرار 154711084 #13 (2026-12-16): المصروف العام (بلا عربية) للمالك والمحاسب بس — المصروف المربوط بعربية زي ما هو.
-  expenses(x, u) {
-    if (String((x && x.truck) || '').trim() !== '') return true;
-    const rv = String(u.role_full || u.role || '');
-    if (rv === 'accountant' || rv === 'acc_mgr') return true;
-    try { return require('./backupx').isOwner(u) === true; } catch (e) { return false; }
-  },
   // incidents-visible-all (قرار محمد 2026-12-10 عبر Main): النزاع حادث لازم يتشاف من كل دور عنده صلاحية قراءة النزاعات، مش يتخبى عن اللي اتبلّغ بيه. حقول الفلوس بتفضل مقنّنة بـfin
-  incidents(x, u, c) { return mine(x, u) || (require('./roles').allows(u, M.entities.incidents, 'read')); },
+  incidents(x, u, c) { return mine(x, u) || ((M.entities.incidents.read || []).includes(u.role)); },
   custody(x, u) { return M.FINANCE.includes(u.role) || mine(x, u); },
   rent_bills(x, u, c) { return M.FINANCE.includes(u.role) || mine(x, u) || see('operations', c.maps.ops.get(x.operation), u, c); },   // فواتير الإيجار: الحسابات كلها، والتشغيل فواتير نقلاته
   ledger(x, u) { return M.FINANCE.includes(u.role); },
@@ -102,56 +94,12 @@ const isExt = (u) => !!u && u.id != null && EXT_ROLES.includes(u.role);
 const ownParty = (u) => String((u && u.party) || '');
 const opOf = (c, code) => (c && c.maps && c.maps.ops ? c.maps.ops.get(code) : (c && c.R ? (c.R.operations || []).find(o => o.code === code) : null));
 const opMine = (o, p) => !!o && !!p && [o.client, o.supplier, o.broker, o.driver].includes(p);
-// A1 (قرار محمد 2026-12-16): أطراف الحساب = طرفه + الأطراف اللي وكيله النشط عليها (agent_owner_links).
-// كاش 60 ثانية بالمستخدم — من غير كاش، كل صف عرض بيسأل القاعدة.
-const _partyCache = new Map();
-function clearPartyCache() { _partyCache.clear(); _quotedCache.clear(); }
-function partiesOf(u) {
-  const key = String((u && u.id) || '') + '|' + String((u && u.party) || '');
-  const hit = _partyCache.get(key);
-  if (hit && Date.now() - hit.at < 60000) return hit.set;
-  const set = new Set();
-  const own = String((u && u.party) || '');
-  if (own) set.add(own);
-  if (own) { try { for (const r of D.db.prepare("SELECT party FROM agent_owner_links WHERE status='active' AND agent=?").all(own)) if (r && r.party) set.add(String(r.party)); } catch (e) {} }
-  _partyCache.set(key, { at: Date.now(), set });
-  return set;
-}
-// العروض اللي طرفه (أو طرف وكيله) اتبعت له عرض سعر عليها — دي بوابته للعرض وللتسعير.
-const _quotedCache = new Map();
-function quotedOffers(u) {
-  const ps = partiesOf(u);
-  const key = String((u && u.id) || '') + '|' + [...ps].sort().join(',');
-  const hit = _quotedCache.get(key);
-  if (hit && Date.now() - hit.at < 60000) return hit.set;
-  const set = new Set();
-  const list = [...ps];
-  if (list.length) {
-    try {
-      const qs = D.db.prepare('SELECT DISTINCT offer FROM supplier_quotes WHERE supplier IN (' + list.map(() => '?').join(',') + ") AND COALESCE(status,'')<>'ملغى'").all(...list);
-      for (const r of qs) if (r && r.offer) set.add(String(r.offer));
-    } catch (e) {}
-  }
-  _quotedCache.set(key, { at: Date.now(), set });
-  return set;
-}
-// هل الحساب ده يشوف العرض ده؟ طرفه/طرف وكيله على العرض، أو اتبعت له عرض سعر عليه.
-function canSeeOfferAsParty(u, row) {
-  if (!u || !row) return false;
-  const ps = partiesOf(u);
-  if ([row.client, row.supplier].some(v => v && ps.has(String(v)))) return true;
-  return quotedOffers(u).has(String(row.code || ''));
-}
 const EXTRULES = {   // ملكية الطرف لحسابات البوابة — الافتراضي رفض
   parties(x, u) { return String(x.code) === ownParty(u); },
   leads() { return false; },
-  offers(x, u) { return canSeeOfferAsParty(u, x); },
+  offers(x, u) { return [x.client, x.supplier].includes(ownParty(u)); },
   operations(x, u) { return opMine(x, ownParty(u)); },
-  trucks(x, u) {   // قرار 154711084 #8 (2026-12-16): الوكيل يشوف عربيات الأطراف اللي وكيلها بس — partiesOf فيها طرفه + الملاك المفوَّضين عليه
-    const ps = partiesOf(u); if (!ps.size) return false;
-    for (const p of ps) if (x.supplier === p || require('./linking').ownsTruck(x.code, p)) return true;
-    return false;
-  },   // 2026-12-15: الملكية من مصدر واحد
+  trucks(x, u) { const p = ownParty(u); return !!p && (x.supplier === p || require('./linking').ownsTruck(x.code, p)); },   // 2026-12-15: الملكية من مصدر واحد
   trailers(x, u) { return [x.supplier, x.owner].includes(ownParty(u)); },
   drivers(x, u) { return [String(x.code), x.supplier].includes(ownParty(u)); },
   custody(x, u) { return x.party === ownParty(u); },
@@ -217,10 +165,21 @@ function scopedR(u, c) {
   for (const e of Object.keys(c.R)) {
     const def = M.entities[e];
     if (ROLES.isUnknown(u)) { out[e] = []; continue; }
-    if (def && !require('./roles').allows(u, def, 'read') && !ROLES.isReviewer(u)) { out[e] = []; continue; }
+    if (def && !def.read.includes(u.role) && !ROLES.isReviewer(u)) { out[e] = []; continue; }
     out[e] = c.R[e].filter(r => (testAllowed(u) || !K.TEST_FLAG(r)) && (top(u) ? true : see(e, r, u, c)));
   }
   return out;
 }
 
-module.exports = { testAllowed, norm, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, partiesOf, quotedOffers, canSeeOfferAsParty, clearPartyCache, LEAD, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };
+// 2026-12-18 (بند ١٧٣): مفاتيح صلاحيات مستقلة — مش أي موظف.
+// terms_edit: تعديل شروط النقل (waybill_terms و agreement_terms) للمالك والتنفيذي بس.
+const PERMS = { terms_edit: ['admin', 'executive'] };
+function hasPerm(_u, key) {
+  const u = ROLES.view(_u);
+  if (!u || ROLES.isUnknown(u)) return false;
+  const roles = PERMS[key];
+  return Array.isArray(roles) && roles.includes(u.role);
+}
+const termsEdit = (_u) => hasPerm(_u, 'terms_edit');
+
+module.exports = { norm, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, PERMS, hasPerm, termsEdit, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };

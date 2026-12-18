@@ -26,7 +26,7 @@ function truckInTrip(truck) { return D.db.prepare('SELECT code FROM operations W
 // ===== المصفوفة: قرار واحد في مكان واحد =====
 // action: مفتاح من ACTIONS. ctx: { truck, inTrip }
 function canDecide(u, action, ctx) {
-  if (!u || !action) return { ok: false, why: 'مفيش قرار' };
+  if (!u || !action) return { ok: false, why: 'لا يوجد قرار' };
   const c = ctx || {};
   if (u.role === 'admin' || u.role === 'executive') return { ok: true, role: u.role };
   if (action === 'agent_assign' || action === 'agent_unassign') return { ok: false, why: 'تحويل الشاحنة بين الوكلاء للأدمن والتنفيذي بس' };   // بند ٤
@@ -43,7 +43,7 @@ function canDecide(u, action, ctx) {
 function log(u, action, ctx) {
   const c = ctx || {};
   const dec = canDecide(u, action, c);
-  if (!dec.ok) throw new Error(dec.why || 'مفيش صلاحية');
+  if (!dec.ok) throw new Error(dec.why || 'لا توجد صلاحية');
   const now = D.now();
   D.db.prepare('INSERT INTO chain_log (at, kind, truck, trailer, driver, agent, from_value, to_value, reason, decided_by, decision_role, note, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(now, action, c.truck || null, c.trailer || null, c.driver || null, c.agent || null, c.from == null ? null : String(c.from), c.to == null ? null : String(c.to), String(c.reason || '').slice(0, 300), u.username, dec.role, String(c.note || '').slice(0, 300), now);

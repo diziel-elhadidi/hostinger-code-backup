@@ -35,7 +35,7 @@ function save({ o, values, by, bad }) {
   if (!values || typeof values !== 'object') throw bad('القيم مطلوبة'); const fs = new Map(applicable(o.trip_scope || 'داخلي').map(f => [f.key, f]));
   const clean = {};
   for (const [k, raw] of Object.entries(values)) {
-    const f = fs.get(k); if (!f) throw bad('الحقل ' + k + ' مش منطبق على رحلة ' + (o.trip_scope || 'داخلي')); const v = clip(raw, 300);
+    const f = fs.get(k); if (!f) throw bad('الحقل ' + k + ' غير منطبق على رحلة ' + (o.trip_scope || 'داخلي')); const v = clip(raw, 300);
     if (v === '') { if (f.required) throw bad(f.label + ' مطلوب'); clean[k] = ''; continue; }
     if (f.type === 'number' && !Number.isFinite(+v)) throw bad(f.label + ': رقم'); if (f.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw bad(f.label + ': تاريخ بصيغة 2026-12-31');
     if (f.type === 'select' && !f.opts.includes(v)) throw bad(f.label + ': القيمة مش من الخيارات'); clean[k] = v;

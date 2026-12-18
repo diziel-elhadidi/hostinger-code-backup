@@ -62,27 +62,6 @@ function assertNotProdWrite(p) {
   return true;
 }
 
-// ===== بوابة الاختبارات — للتيست فقط (أمر main 2026-12-17) =====
-// المتغير الصريح: DZ_ENVGUARD_TEST_ALLOW=1
-// إيه اللي بتعمله: بتسمح للهارنس بالشغل لما الكود والبيانات الاتنين جوه شجرة التيست
-// (domains/test.diziel.app) حتى لو مجلد البيانات مش ops-data بالظبط (worktree أو drill أو مجلد مؤقت).
-// ممنوع على برود بالكود نفسه: لو مكان الكود أو مكان البيانات جوه ops-data بتاعة برود
-// أو domains/dashboard.diziel.app، البوابة بتتجاهل المتغير وترجع للحارس العادي — يعني بتقفل.
-// ملاحظة: ده استثناء للتشغيل في التيست بس، مش تخفيف للحارس، ومش بيتفعّل في أي بيئة تانية.
-const TEST_ALLOW_ENV = 'DZ_ENVGUARD_TEST_ALLOW';
-const TEST_TREE_ROOT = '/home/u203575446/domains/test.diziel.app';
-const PROD_TREE_ROOTS = [ROOTS.prod, ROOTS.dashboard];
-function inTree(p, root) {
-  const r = realDir(p), rr = realDir(root);
-  return r === rr || r.startsWith(rr + '/');
-}
-function testAllowOn(codeDir, dataDir) {
-  if (String(process.env[TEST_ALLOW_ENV] || '') !== '1') return false;
-  const c = realDir(codeDir), d = realDir(dataDir);
-  for (const pr of PROD_TREE_ROOTS) { if (inTree(c, pr) || inTree(d, pr)) return false; }
-  return inTree(c, TEST_TREE_ROOT) && inTree(d, TEST_TREE_ROOT);
-}
-
 // البيئة اللي الكود نفسه شغال جواها (مش من env — من مكان الملف، عشان مستحيل يتنسي)
 function envOfCode(dir) {
   const d = realDir(dir || __dirname);
@@ -95,7 +74,7 @@ function envOfCode(dir) {
 // ختم القاعدة: settings.env_name
 function stampOf(dbFile) {
   let DatabaseSync;
-  try { ({ DatabaseSync } = require('node:sqlite')); } catch (e) { return { error: 'node:sqlite مش متاح: ' + e.message }; }
+  try { ({ DatabaseSync } = require('node:sqlite')); } catch (e) { return { error: 'node:sqlite غير متاح: ' + e.message }; }
   try {
     const db = new DatabaseSync(dbFile, { readOnly: true });
     let row;
@@ -114,10 +93,10 @@ function check(opts) {
   const drill = out.dataEnv === 'drill'; out.drill = drill;
 
   if (!out.codeEnv) out.problems.push('مكان الكود مش معروف كبيئة (مش جوه domains/ops.diziel.app ولا test.diziel.app)');
-  if (!out.dataEnv) out.problems.push('مجلد البيانات مش تابع لبيئة معروفة: ' + dataDir);
-  if (out.codeEnv && out.dataEnv && out.codeEnv !== out.dataEnv && !drill) out.problems.push('الكود ' + out.codeEnv + ' والبيانات ' + out.dataEnv + ' — ده بالظبط الخلط اللي بنمنعه');
+  if (!out.dataEnv) out.problems.push('مجلد البيانات لا يتبع بيئة معروفة: ' + dataDir);
+  if (out.codeEnv && out.dataEnv && out.codeEnv !== out.dataEnv && !drill) out.problems.push('الكود ' + out.codeEnv + ' والبيانات ' + out.dataEnv + ' — هذا بالضبط الخلط الذي نمنعه');
   if (out.appEnv && out.codeEnv && out.appEnv !== out.codeEnv && !drill) out.problems.push('APP_ENV=' + out.appEnv + ' بس الكود شغال في ' + out.codeEnv);
-  if (!fs.existsSync(dbFile) && !drill) out.problems.push('مفيش ملف قاعدة في: ' + dbFile);
+  if (!fs.existsSync(dbFile) && !drill) out.problems.push('لا يوجد ملف قاعدة في: ' + dbFile);
 
   if (fs.existsSync(dbFile) && drill) { const s = stampOf(dbFile); out.stamp = s.stamp || (s.error ? 'ERR: ' + s.error : ''); }
   else if (fs.existsSync(dbFile)) {
@@ -126,11 +105,7 @@ function check(opts) {
     const want = out.codeEnv || out.dataEnv;
     if (s.error) out.problems.push(s.error);
     else if (!s.stamp) out.problems.push('القاعدة مفيهاش ختم settings.env_name');
-    else if (want && s.stamp !== want) out.problems.push('ختم القاعدة "' + s.stamp + '" مش مطابق للبيئة "' + want + '" — القاعدة دي متنسخة من بيئة تانية');
-  }
-  if (testAllowOn(codeDir, dataDir)) {
-    out.testAllow = true;
-    out.problems = out.problems.filter((m) => !/مكان الكود مش معروف كبيئة|مجلد البيانات مش تابع لبيئة معروفة/.test(m));
+    else if (want && s.stamp !== want) out.problems.push('ختم القاعدة "' + s.stamp + '" غير مطابق للبيئة "' + want + '" — هذه القاعدة منسوخة من بيئة أخرى');
   }
   out.ok = out.problems.length === 0;
   return out;
@@ -141,7 +116,7 @@ function assertBoot(dataDir, codeDir) {
   const r = check({ dataDir, codeDir });
   if (r.drill) {
     process.env.DIZIEL_DRILL = '1';
-    const line = 'ENV GUARD: وضع تدريب (drill) — البيانات في ' + r.dataDir + ' — مفيش كتابة على برود من العملية دي';
+    const line = 'ENV GUARD: وضع تدريب (drill) — البيانات في ' + r.dataDir + ' — لا كتابة على الإنتاج من هذه العملية';
     try { console.log(line); } catch (e) {}
     try { require('fs').appendFileSync(require('path').join(r.dataDir, 'boot-jobs.log'), new Date().toISOString() + ' ' + line + '\n'); } catch (e) {}
   }
@@ -170,7 +145,7 @@ function copyCheck(src, dst) {
   return res;
 }
 
-module.exports = { ROOTS, DRILL_ROOT, testAllowOn, TEST_ALLOW_ENV, isDrillDir, drillActive, assertNotProdWrite, envOfPath, envOfCode, stampOf, check, assertBoot, copyCheck };
+module.exports = { ROOTS, DRILL_ROOT, isDrillDir, drillActive, assertNotProdWrite, envOfPath, envOfCode, stampOf, check, assertBoot, copyCheck };
 
 if (require.main === module) {
   const cmd = process.argv[2] || 'check';

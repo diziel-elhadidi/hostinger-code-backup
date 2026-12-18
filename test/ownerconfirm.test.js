@@ -25,19 +25,20 @@ function fresh(settings) {
   return { db, gate, audited };
 }
 
-// ١) تحت السقف على حساب قديم → مفيش تأكيد تاني
-t('1 · 49,999 حساب قديم = مش محتاج', () => {
+// ١) بند 452 (قرار محمد 2026-12-18): كل مصروف محتاج اعتماد المالك — حتى تحت السقف وعلى حساب قديم
+t('1 · 49,999 حساب قديم = محتاج (owner_required)', () => {
   const { gate } = fresh({});
   const v = gate.evaluate({ amount: 49999, requester: 'sara', account: { changedAt: '2026-01-01T00:00:00Z', accountNo: '111', lastUsedAccountNo: '111' } });
-  assert.equal(v.needed, false);
+  assert.equal(v.needed, true);
+  assert.equal(v.reason, 'owner_required');
 });
 
 // ٢) ٥٠٬٠٠٠ → محتاج
-t('2 · 50,000 = محتاج (above_threshold)', () => {
+t('2 · 50,000 = محتاج (owner_required)', () => {
   const { gate } = fresh({});
   const v = gate.evaluate({ amount: 50000, requester: 'sara' });
   assert.equal(v.needed, true);
-  assert.equal(v.reason, 'above_threshold');
+  assert.equal(v.reason, 'owner_required');
 });
 
 // ٣) طلب + تأكيد من نفس المستخدم → مرفوض ومسجل
@@ -80,18 +81,20 @@ t('6 · الموقّع الأول = مرفوض', () => {
 });
 
 // ٧) حساب جديد تحت السقف → محتاج
-t('7 · 10,000 على حساب جديد = محتاج', () => {
+t('7 · 10,000 على حساب جديد = محتاج (owner_required + سبب الحساب)', () => {
   const { gate } = fresh({});
   const v = gate.evaluate({ amount: 10000, requester: 'sara', account: { changedAt: '2026-12-16T00:00:00Z', accountNo: '222', lastUsedAccountNo: '111' } });
   assert.equal(v.needed, true);
-  assert.equal(v.reason, 'new_account');
+  assert.equal(v.reason, 'owner_required');
+  assert.equal(v.account_reason, 'account_new');
 });
 
-// ٨) الإعداد صفر → كله يعدي
-t('8 · threshold=0 = كله يعدي', () => {
+// ٨) الإعداد صفر → برضه كل مصروف محتاج اعتماد المالك (بند 452)
+t('8 · threshold=0 = كل مصروف محتاج اعتماد', () => {
   const { gate } = fresh({ money_confirm_threshold: 0 });
   const v = gate.evaluate({ amount: 500000, requester: 'sara' });
-  assert.equal(v.needed, false);
+  assert.equal(v.needed, true);
+  assert.equal(v.reason, 'owner_required');
 });
 
 // ٩) نوع حركة غلط → بيرفض

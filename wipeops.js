@@ -171,8 +171,8 @@ async function smoke() {
     if (u) {
       const tok = require('crypto').randomBytes(24).toString('hex');
       D.db.prepare('INSERT INTO sessions(token,user_id,expires,created,last_seen,demo) VALUES(?,?,?,?,?,0)')
-        .run(D.th(tok), u.id, Date.now() + 10 * 60 * 1000, new Date().toISOString(), new Date().toISOString());
-      probe = { token: D.th(tok), user: u.username };
+        .run(tok, u.id, Date.now() + 10 * 60 * 1000, new Date().toISOString(), new Date().toISOString());
+      probe = { token: tok, user: u.username };
       for (const u2 of ['/api/operations', '/api/drivers', '/api/trucks', '/api/parties', '/api/me']) res.push(await httpProbe(base + u2, 'sid=' + tok));
     }
   } catch (e) { res.push({ url: 'probe-session', code: 0, sample: 'session: ' + e.message }); }
@@ -205,6 +205,7 @@ function dryRun() {
 }
 
 async function run(opts) {
+  if (String(process.env.DIZIEL_ALLOW_WIPE || '') !== '1') throw new Error('wipeops refused: explicit order only (DIZIEL_ALLOW_WIPE=1 with --confirm=...)');
   opts = opts || {};
   if (opts.confirm !== CONFIRM) throw new Error('توكن التأكيد غلط — مفيش تصفير');
   const done = (D.getSettings().wipe_done || []);

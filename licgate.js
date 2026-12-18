@@ -4,7 +4,7 @@
 //   • الترخيص الفاضي = غير مرخص (مش «مفيش بيانات»).
 //   • مفيش تجاوز لأي دور — حتى مدير النظام.
 //   • قايمة سماح تلقائية: أي سواق عنده نقلة في آخر ٣٠ يوم يعدّي من غير رخصة (بتتحسب كل يوم من operations).
-//   • مهلة ٧ أيام لأي سواق جديد من تاريخ تسجيله (اللي سجّل قبل ١٧-١٢-٢٠٢٦ مهلته ١٤)، وبعدها يتقفل لوحده.
+//   • مهلة ١٤ يوم لأي سواق جديد من تاريخ تسجيله، وبعدها يتقفل لوحده.
 //   • الباقي اللي برّا الاتنين: مفيش رخصة = مفيش نقلة.
 //   • إشعارات: ٣٠/١٥/٧/١ قبل انتهاء الرخصة + ٣/١/انتهاء لمهلة السواق الجديد، مرة واحدة في اليوم لكل كيان.
 //   • تقرير شفافية: مين في القايمة وليه، ومين عنده مهلة وامتى تخلص.
@@ -13,9 +13,7 @@ const D = require('./db');
 const TZ = 'Africa/Cairo';
 const ALERT_DAYS = [30, 15, 7, 1];      // إشعارات انتهاء الرخصة نفسها
 const AUTO_TRIP_DAYS = 30;              // نقلة في آخر ٣٠ يوم = في القايمة تلقائيًا
-const GRACE_DAYS = 7;                   // مهلة السواق الجديد من تاريخ التسجيل (قرار ١٧-١٢، كانت ١٤)
-const GRACE7_FROM = '2026-12-17';       // اللي سجّل قبل القرار مهلته ١٤ زي ما هي — «متقفلش على حد شغال دلوقتي»
-const GRACE_DAYS_BEFORE = 14;
+const GRACE_DAYS = 14;                  // مهلة السواق الجديد من تاريخ التسجيل
 const GRACE_ALERT_DAYS = [3, 1];        // تنبيه قبل نهاية المهلة (و ٠ = آخر يوم)
 const STAFF = ['admin', 'ops_mgr', 'executive'];
 
@@ -80,24 +78,18 @@ function noteImportedSkip(user, code, src) {   // سطر تدقيق واحد أ�
 }
 
 // آخر نقلة لكل سواق — من operations (تاريخ التسليم، وإلا بدء النقلة، وإلا تاريخ الإنشاء)
-// بند ٤٩٩: النقلة الملغاة مش شغل — مالهاش إعفاء ٣٠ يوم في البوابة.
-const CANCELLED = ['ملغاة', 'ملغي', 'مرفوضة'];
-function lastFromRows(rows) {
+// بند 499 (2026-12-17): النقلة الملغاة مش نقلة — مش بتدخل في قايمة السماح التلقائية (كانت بتدّي السواق إعفاء ٣٠ يوم وهو ما ساقش)
+function tripLastMap() {
   const m = new Map();
-  for (const r of rows || []) {
-    if (CANCELLED.includes(String((r && r.status) || '').trim())) continue;
-    const k = String((r && r.driver) || '').trim(); if (!k) continue;
+  let rows = [];
+  try { rows = D.db.prepare("SELECT driver,start_date,delivery_date,created_at FROM operations WHERE COALESCE(driver,'')<>'' AND COALESCE(status,'')<>'ملغاة'" + D.noTest('operations')).all(); } catch { return m; }
+  for (const r of rows) {
     const d = isoDate(r.delivery_date) || isoDate(r.start_date) || isoDate(r.created_at);
     if (!isDay(d)) continue;
-    const prev = m.get(k);
+    const k = String(r.driver).trim(), prev = m.get(k);
     if (!prev || d > prev) m.set(k, d);
   }
   return m;
-}
-function tripLastMap() {
-  let rows = [];
-  try { rows = D.db.prepare("SELECT driver,status,start_date,delivery_date,created_at FROM operations WHERE COALESCE(driver,'')<>''" + D.noTest('operations')).all(); } catch { return new Map(); }
-  return lastFromRows(rows);
 }
 // القايمة التلقائية: سواقين عندهم نقلة في آخر ٣٠ يوم → code => تاريخ آخر نقلة
 function autoSet(today, lastMap) {
@@ -106,13 +98,13 @@ function autoSet(today, lastMap) {
   for (const [code, last] of m) if (last >= from && last <= day) out.set(code, last);
   return out;
 }
-// مهلة السواق الجديد: من تاريخ التسجيل ٧ أيام (أو ١٤ للمسجّل قبل GRACE7_FROM)
+// مهلة السواق الجديد: من تاريخ التسجيل لحد ١٤ يوم
 function graceOf(code, today) {
   const d = driverOf(code);
   if (!d) return null;
   const start = isoDate(d.created_at);
   if (!isDay(start)) return null;
-  const end = addDays(start, start < GRACE7_FROM ? GRACE_DAYS_BEFORE : GRACE_DAYS), left = daysLeft(end, today || cairoToday());
+  const end = addDays(start, GRACE_DAYS), left = daysLeft(end, today || cairoToday());
   return { start, end, days_left: left, active: left >= 0 };
 }
 
@@ -135,27 +127,49 @@ function check(o) {
       }
     }
   }
-  if (tcode) {   // ترخيص العربية: صفر سماح — الاستثناء الوحيد القايمة اليدوية، وبيتحسب استثناء بس لو فيه مشكلة فعلية
-    const ti = truckIssues(tcode, today);
-    if (ti.length && manual.has(tcode)) waived.push({ kind: 'truck', code: tcode, why: 'manual', reason: 'في قايمة السماح اليدوية — ' + ti.map((x) => x.msg).join(' · ') });
-    else issues.push(...ti);
-  }
+  if (tcode) { if (manual.has(tcode)) waived.push({ kind: 'truck', code: tcode, why: 'manual', reason: 'في قايمة السماح اليدوية' }); else for (const i of truckIssues(tcode, today)) issues.push(i); }
   if (tcode) {   // 2026-12-10 (بند ٢): رخصة النقل البري للناقل — شرط واحد هنا مش في server.js
     try { const _tr = D.db.prepare('SELECT supplier FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(tcode); const _sp = _tr && _tr.supplier ? D.db.prepare('SELECT * FROM parties WHERE code=?').get(_tr.supplier) : null; const _cg = carrier(_sp); if (!_cg.ok) issues.push({ kind: 'carrier', code: (_sp && _sp.code) || '', msg: _cg.why }); } catch (e) {}
   }
+  for (const i of docsIssues(tcode, dcode)) issues.push(i);   // بوابة المستندات التلاتة (رخصة · تأمين · وش السواق)
   return { ok: issues.length === 0, issues, today, driver: dcode || null, truck: tcode || null, waived, allow_count: auto.size + manual.size };
 }
-// قرار ١٧-١٢: كل استخدام لاستثناء ترخيص بيتكتب سطر في action_log باسم السواق والسبب. بيتنادى وقت فتح النقلة بس (مش مع الفحص).
-function logWaivers(r, opCode, username) {
-  for (const w of (r && r.waived) || []) {
-    const d = r.driver ? driverOf(r.driver) : null, who = driverName(d) || r.driver || 'من غير سواق';
-    require('./actionlog').log({ action: 'override', entity: 'operations', entity_id: opCode, username, item_code: w.code,
-      detail: `استثناء ترخيص (${w.kind === 'truck' ? 'عربية ' + w.code : 'رخصة'}) — السواق: ${who} — السبب: ${w.reason}` });
+
+// ===== 2026-12-17 (قرار محمد عبر main): العربية ما تشتغلش قبل رخصة العربية والتأمين وصورة وش السواق =====
+// البوابة بتشتغل لما docs_gate_enforce = true. الرسالة بتقول الناقص بالاسم مش «مرفوع» ولا «مرفوض»،
+// وكل منع بيتسجل في سجل التدقيق عشان نعرف لو حد اتحبس.
+function docsIssues(truckCode, driverCode) {
+  const out = [];
+  try { if (!require('./docsgate').enforce()) return out; } catch (e) { return out; }
+  const t = String(truckCode || '').trim(), d = String(driverCode || '').trim();
+  if (t) {
+    let kinds = [];
+    try { kinds = D.db.prepare("SELECT kind FROM attachments WHERE entity='trucks' AND ref_code=?").all(t).map((r) => String(r.kind || '').trim()); } catch (e) { kinds = []; }
+    const has = (x) => kinds.some((k) => k === x);
+    let insDoc = '';
+    try { const r = D.db.prepare('SELECT insurance_doc_id FROM trucks WHERE code=?').get(t); insDoc = String((r && r.insurance_doc_id) || '').trim(); } catch (e) {}
+    if (!has('رخصة عربية')) out.push({ kind: 'truck', code: t, field: 'doc_license', msg: 'العربية ' + t + ': مستند رخصة العربية مش مرفوع' });
+    if (!has('التأمين') && !insDoc) out.push({ kind: 'truck', code: t, field: 'doc_insurance', msg: 'العربية ' + t + ': مستند التأمين مش مرفوع' });
   }
+  if (d) {
+    let r = null;
+    try { r = D.db.prepare('SELECT face_ref_doc,face_ref_approved FROM drivers WHERE code=?').get(d); } catch (e) { r = null; }
+    if (!r || !String(r.face_ref_doc || '').trim() || !String(r.face_ref_approved || '').trim()) out.push({ kind: 'driver', code: d, field: 'doc_face', msg: 'السواق ' + d + ': صورة وش السواق مش مرفوعة ومعتمدة' });
+    // بند 384 (الموانع — إغلاق): سجل سواق الناقل مكتمل قبل أول نقلة = رخصة (فوق، driverIssue license_exp) + سجل
+    // تجاري + تأمين، والتحقق على ديزل (موظف بيعتمد من driver-accounts/docs، بعد إصلاح بند 495 في driver.js
+    // اللي خلّى النوعين دول قابلين للاعتماد أصلاً). نفس بوابة docsgate.enforce() فوق — مفيش قفل مفاجئ على
+    // القائم، بيتفعّل بقرار المالك زي باقي بوابة المستندات التلاتة.
+    const hasApproved = (kind) => { try { return !!D.db.prepare("SELECT 1 FROM attachments WHERE entity='drivers' AND ref_code=? AND kind=? AND COALESCE(review,'')='معتمد' LIMIT 1").get(d, kind); } catch (e) { return false; } };
+    if (!hasApproved('بطاقة / سجل تجاري')) out.push({ kind: 'driver', code: d, field: 'doc_registry', msg: 'السواق ' + d + ': مستند السجل التجاري/البطاقة مش مرفوع ومعتمد' });
+    if (!hasApproved('تأمين')) out.push({ kind: 'driver', code: d, field: 'doc_insurance', msg: 'السواق ' + d + ': مستند التأمين مش مرفوع ومعتمد' });
+  }
+  return out;
 }
 function assert(o) {
   const r = check(o);
   if (!r.ok) {
+    const _docs = (r.issues || []).filter((x) => /^doc_/.test(String(x.field || '')));
+    if (_docs.length) { try { D.audit('النظام', 'op_docs_blocked', 'operations', String(o && (o.truck || o.driver) || ''), { truck: (o && o.truck) || null, driver: (o && o.driver) || null, missing: _docs.map((x) => x.msg) }); } catch (e) {} }
     const e = new Error('النقلة مش هتتفتح: ' + r.issues.map((x) => x.msg).join(' · ') + ' — جدّد الترخيص الأول أو اختار ناقل/عربية تانية.');
     e.status = 400; e.license = r; throw e;
   }
@@ -262,7 +276,7 @@ function tick() {
 }
 function start() { setTimeout(tick, 25000).unref(); setInterval(tick, 60 * 1000).unref(); }
 
-module.exports = { logWaivers, GRACE7_FROM, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, lastFromRows, CANCELLED, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
+module.exports = { docsIssues, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
 
 // ===== بوابة الناقل المورد (بند ٢ — وكيل تاني، نفس اسم الملف): الطرف المورد اللي تصنيفه «عام» لازم رخصة نقل بري سارية =====
 // نفس منطق النسخة التانية بالحرف: تاريخ فاضي = مش مقفول (بيظهر في تقرير النواقص)، تاريخ عدّى = مقفول.

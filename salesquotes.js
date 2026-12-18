@@ -13,10 +13,8 @@
 //   GET  /api/sales-quotes?client=|lead=          عروض عميل أو فرصة (لصفحتهم في الـCRM)
 //   POST /api/sales-quotes/<code>/convert          العرض المقبول ← طلب (RQ) لكل خط، والعرض يبقى «محوَّل للعمليات». لمن يعتمد الطلبات (الإدارة ومدير المبيعات)
 //   POST /api/sales-quotes/<code>/archive { on }   أرشفة / استرجاع (الأدمن والمديرين). المؤرشف بيختفي من القايمة، ويتشاف بـ ?arch=1
-//   GET  /api/sales-quotes/<code>/confirm-link    لينك تأكيد العميل (بند ٤٠٨): توكن للعرض الصادر، العميل بيفتحه من غير حساب ويسجّل موبايله ووقت التأكيد. الاستخدام مرة واحدة
 //   POST /api/sales-quotes/places                  { name, kind: 'place'|'truck' } إضافة مكان أو نوع عربية للقايمة
 const M = require('./meta'); const D = require('./db'); const PR = require('./pricing'); const PL = require('./pricelog'); const PLL = require('./pricelayer');
-const CSS = require('./salesconfirmstore');   // بوابة تأكيد العميل (بند ٤٠٨ و١٦٨)
 const curOf = (v) => v || M.BASE_CUR;   // الفاضي = جنيه
 
 const ST = { draft: 'مسودة', sent: 'مرسل', won: 'مقبول', lost: 'مرفوض', conv: 'محوَّل للعمليات', review: 'مراجعة يدوية' };
@@ -24,7 +22,7 @@ const KIND = 'عرض سعر للعميل', KIND_OK = 'عرض سعر مقبول';
 const WRITE = ['admin', 'executive', 'sales'];
 const READ = [...WRITE];   // 2026-12-07 (إجابة محمد): المحاسب مش بيشوف عروض أسعار العملاء
 const BRANDS = {
-  SNT: { prefix: 'SNT-Q', label: 'SNT', name: 'الشبكة العنكبوتية للنقل الثقيل', short: 'SNT', en: 'Spider Network Transportation', phone: '010 0019 2313', slogan: 'بأمان .. نوصل لأبعد نقطة' },
+  SNT: { prefix: 'SNT-Q', label: 'SNT', name: 'الشبكة العنكبوتية للنقل البري', short: 'SNT', en: 'Spider Network Transportian', phone: '010 0019 2313', slogan: 'بأمان .. نوصل لأبعد نقطة' },
   DZ: { prefix: 'DZ-Q', label: 'ديزل', name: 'ديزل', short: 'Diziel', en: 'Diziel Land Transport', phone: '', slogan: 'نقل بري ونقل ثقيل' },
 };
 // بيانات البراند وقت العرض: ديزل بياخد الاسم والتليفون من إعدادات الشركة
@@ -51,10 +49,9 @@ const who = (u) => u.name || u.username;
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
 const cleanTxt = (v, max) => String(v ?? '').trim().slice(0, max);
 const isLead = (u) => u.role !== 'sales' || !!u.lead;
-const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 
 function init() {
-  CSS.ensure(D.db);   // جدول تأكيدات العميل (salesconfirmstore)
   D.db.exec(`CREATE TABLE IF NOT EXISTS sales_quotes (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, no TEXT UNIQUE, brand TEXT NOT NULL, status TEXT NOT NULL, client TEXT, client_name TEXT NOT NULL, client_en TEXT, attn TEXT, date TEXT, validity INTEGER, cover1 TEXT, cover2 TEXT, lead_text TEXT, letter TEXT, terms TEXT, note TEXT, subtitle TEXT, lines TEXT NOT NULL, reason TEXT,
       created_at TEXT, created_by TEXT, created_name TEXT, updated_at TEXT, issued_at TEXT, issued_by TEXT, decided_at TEXT, decided_by TEXT);
     CREATE TABLE IF NOT EXISTS sales_places (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT, created_by TEXT, UNIQUE(kind, name));`);
@@ -220,6 +217,22 @@ function gateCheck(q) {
     if (want && want !== bs) { blocks.push({ line: n, code: 'BASIS_MISMATCH', list: Q.list, unit: Q.unit, basis: bs, price: l.price, message: 'القائمة ' + Q.list + ' ' + want + ' والعرض ' + bs + ' — اختار قائمة/وحدة مطابقة، أو ابعت العرض لمراجعة يدوية' }); return; }
     if (cur !== curOf(Q.currency)) { warnings.push({ line: n, code: 'CURRENCY_MISMATCH', list: Q.list, currency: curOf(Q.currency), reason: 'القائمة ' + Q.list + ' بـ' + curOf(Q.currency) + ' والخط بـ' + cur + ' — مفيش مقارنة' }); return; }
     const A = PLL.assertPriceAllowed(l.price, Q);
+    // بند 492 (١٨ ديسمبر ٢٠٢٦): سقف الخصم — الخصم بيتقاس عن سعر القايمة (quoted_price)، والسقف إعداد من الشاشة.
+    // مفيش رقم مدفون في الكود: pct وegp بصفر = السقف مش مفعّل لحد ما محمد يحدد الرقم.
+    try {
+      const cap = (D.getSettings() || {}).discount_cap || {};
+      const capPct = +cap.pct || 0, capEgp = +cap.egp || 0;
+      if (cap.on !== false && (capPct > 0 || capEgp > 0) && Q.quoted_price != null && +Q.quoted_price > 0 && +l.price < +Q.quoted_price) {
+        const disc = r2(+Q.quoted_price - +l.price), pct = disc / +Q.quoted_price;
+        const over = (capPct > 0 && pct > capPct + 1e-9) || (capEgp > 0 && disc > capEgp + 0.005);
+        if (over) {
+          const info = { line: n, code: 'DISCOUNT_CAP', list: Q.list || null, quoted_price: r2(Q.quoted_price), price: r2(l.price), discount: disc,
+            discount_pct: +(pct * 100).toFixed(2), cap_pct: capPct, cap_egp: capEgp,
+            message: `الخصم ${+(pct * 100).toFixed(2)}% (${disc} جنيه) أكبر من سقف الخصم${capPct > 0 ? ` ${+(capPct * 100).toFixed(2)}%` : ''}${capEgp > 0 ? ` / ${capEgp} جنيه` : ''}` };
+          if (String(cap.mode) === 'warn') warnings.push(info); else blocks.push(info);
+        }
+      }
+    } catch (e) { warnings.push({ line: n, code: 'DISCOUNT_CAP_ERROR', reason: String((e && e.message) || e) }); }
     if (!A.ok) {
       blocks.push({ line: n, code: A.code, list: Q.list, type: Q.type, price: l.price, floor_price: Q.floor_price, quoted_price: Q.quoted_price,
         message: A.message || ('السعر ' + l.price + ' أقل من القاع ' + Q.floor_price) });
@@ -280,15 +293,6 @@ async function route(ctx) {
     D.audit(u.username, 'create', 'sales_quotes', code, {}); D.bump(); return send(res, 200, { code }), true;
   }
   const r = one(p[1]); const act = p[2] || '';
-  if (act === 'confirm-link') {   // بند ٤٠٨: لينك تأكيد العميل اللي بيتبعت جوه عرض السعر المرقّم
-    if (![ST.sent, ST.won].includes(r.status)) throw bad('لينك التأكيد بيتعمل للعرض الصادر بس');
-    const CL = require('./salesconfirmlink');
-    const q0 = parse(r);
-    const total = (q0.lines || []).reduce((s, l) => s + (+l.price || 0), 0);
-    const L = CL.createQuoteConfirmLink({ db: D.db, gate: CSS.gate(D.db), getQuote: (code) => (String(code) !== String(r.code) ? null : { number: r.no || r.code, clientName: q0.client_name, total: total, currency: curOf((q0.lines[0] || {}).currency), lines: (q0.lines || []).map(l => ({ from: l.from, to: l.to, price: l.price, currency: curOf(l.currency) })) }) });
-    const made = L.issueLink(r.code, u.username);
-    return send(res, 200, { ok: true, token: made.token, reused: !!made.reused, url: '/q/' + made.token, api: '/api/public/quote-confirm/' + made.token, state: CSS.gate(D.db).stateOf(r.code) }), true;
-  }
   if (act === 'archive') {   // الأرشفة: العرض بيختفي من القايمة ويرجع بالاسترجاع. حالته ما بتتغيرش
     if (!canArchive(u)) throw forbid('الأرشفة لمدير النظام والمديرين بس');
     if (r.status === ST.draft) throw bad('المسودة بتتمسح، مش بتتأرشف');
@@ -327,9 +331,12 @@ async function route(ctx) {
     if (![ST.draft, ST.review].includes(r.status)) throw bad('تم إصدار هذا العرض من قبل');
     const inReview = r.status === ST.review;
     if (inReview && u.role !== 'admin') throw forbid('العرض في مراجعة يدوية — الإصدار لمدير النظام بعد المراجعة');
-    // بند ٤٠٨: مفيش عرض سعر يطلع للعميل قبل تأكيد بياناته على السستم
-    { const _dg = CSS.gate(D.db).canQuote(r.code); if (!_dg.allowed) { const _e = bad(_dg.missing + ' — مفيش عرض سعر قبل تأكيد العميل لبياناته'); _e.status = 409; _e.extra = { code: _dg.code }; throw _e; } }
-    const q = parse(r); readyToIssue(q, bad); const gate = priceGate(q, bad, { allow_basis: inReview }); const now = D.now(); const no = r.no && r.no.startsWith(BRANDS[q.brand].prefix + '-') ? r.no : nextNo(q.brand, q.date);   // العرض اللي الأدمن رجّعه مسودة بيطلع بنفس رقمه
+    const q = parse(r); readyToIssue(q, bad);
+    // بند 543 (قرار محمد ١٨ ديسمبر ٢٠٢٦): كل عرض بيتقرّب لأقرب ٥٠٠ جنيه عند الإصدار — والفرق بيتسجل في التدقيق.
+    const _rstep = (() => { try { const v = D.getSettings().round_quotes_to; return v == null ? 500 : +v; } catch (e) { return 500; } })();
+    const _rchg = []; for (const l of q.lines) { const _nv = require('./pricing').roundMoney(l.price, _rstep); if (+_nv !== +l.price) { _rchg.push({ from: l.from, to: l.to, before: +l.price, after: +_nv }); l.price = _nv; } }
+    if (_rchg.length) D.db.prepare('UPDATE sales_quotes SET lines=? WHERE code=?').run(JSON.stringify(q.lines), r.code);
+    const gate = priceGate(q, bad, { allow_basis: inReview }); const now = D.now(); const no = r.no && r.no.startsWith(BRANDS[q.brand].prefix + '-') ? r.no : nextNo(q.brand, q.date);   // العرض اللي الأدمن رجّعه مسودة بيطلع بنفس رقمه
     D.tx(() => {
       D.db.prepare('UPDATE sales_quotes SET status=?, no=?, issued_at=?, issued_by=?, updated_at=? WHERE code=?').run(ST.sent, no, now, who(u), now, r.code);
       for (const l of q.lines) logLine(l, { party: q.client, party_name: q.client_name, ref: no, at: now, by: who(u), kind: KIND, final: 0, basis: basisOf(q), cargo: q.info.cargo });
@@ -337,7 +344,7 @@ async function route(ctx) {
       const ld = q.lead && D.getRow('leads', q.lead); const stages = D.getSettings().lists.lead_stages || M.FIXED.lead_stages || []; const sent = 'تم إرسال العرض';
       if (ld && stages.includes(sent) && stages.indexOf(ld.stage) > -1 && stages.indexOf(ld.stage) < stages.indexOf(sent)) D.update('leads', ld.code, { stage: sent }, u.username);
     });
-    D.audit(u.username, 'issue', 'sales_quotes', r.code, { no, lines: q.lines.length, gate_warnings: gate.warnings.length ? gate.warnings : undefined, review_override: gate.override ? gate.override : undefined, review: inReview ? ((q.info || {}).review || true) : undefined }); D.bump(); return send(res, 200, { ok: true, no, price_gate: gate }), true;
+    D.audit(u.username, 'issue', 'sales_quotes', r.code, { no, lines: q.lines.length, round_543: _rchg.length ? _rchg : undefined, gate_warnings: gate.warnings.length ? gate.warnings : undefined, review_override: gate.override ? gate.override : undefined, review: inReview ? ((q.info || {}).review || true) : undefined }); D.bump(); return send(res, 200, { ok: true, no, price_gate: gate }), true;
   }
   if (act === 'decide') {
     if (r.status === ST.conv) throw bad('العرض اتحوّل للعمليات. أي تغيير بيبقى على الطلبات نفسها.');
@@ -390,8 +397,6 @@ function convert(ctx, u, r, b) {
   if (r.archived_at) throw bad('العرض مؤرشف. استرجعه الأول.');
   if (r.status === ST.conv) throw bad('العرض اتحوّل للعمليات قبل كده: ' + offersOf(r).map(x => x.offer).join('، '));
   if (r.status !== ST.won) throw bad('التحويل للعمليات للعرض المقبول بس');
-  // بند ١٦٨: مفيش تحويل لعمليات (تفعيل) قبل تأكيد العميل للسعر النهائي
-  { const _pa = CSS.gate(D.db).canActivate(r.code, { quoteNumber: r.no }); if (!_pa.allowed) { const _e = bad(_pa.missing + ' — مفيش تفعيل قبل تأكيد العميل للسعر'); _e.status = 409; _e.extra = { code: _pa.code }; throw _e; } }
   const q = parse(r); const ld = q.lead ? D.getRow('leads', q.lead) : null; const client = q.client || (ld && ld.client) || null;
   if (!client) throw bad('العرض لسه على عميل محتمل. حوّله لعميل الأول، واربط العرض بيه.');
   const per = basisOf(q) === 'للطن', tons = +q.info.tons > 0 ? +q.info.tons : null; if (per && !tons) throw bad('العرض بالطن: اكتب الحمولة بالطن في تفاصيل الشحنة قبل التحويل.');
@@ -411,4 +416,19 @@ function convert(ctx, u, r, b) {
   return send(res, 200, { ok: true, offers: made });
 }
 const caps = (u) => READ.includes(u.role) ? { write: WRITE.includes(u.role) } : null;
-module.exports = { init, route, caps, lookup, priceGate, gateCheck, BRANDS, ST };
+// بند 492 (2026-12-17): حارس السعر اليدوي — ممنوع خصم تحت القاع إلا للتنفيذي أو المالك، وبسبب مكتوب بيتسجل في التدقيق
+const OVERRIDE_ROLES = ['executive'];
+function manualPriceGuard(q, price, u, reason) {
+  let r; try { r = gateCheck(q); } catch (e) { return { ok: true, code: 'GATE_ERROR', message: String((e && e.message) || e) }; }
+  const b = ((r && r.blocks) || []).filter((x) => ['BELOW_FLOOR', 'BELOW_FINAL', 'BELOW_ADMIN'].includes(x.code));
+  if (!b.length) return { ok: true };
+  const m = b[0];
+  const floor = m.floor_price != null ? m.floor_price : (m.min_price != null ? m.min_price : null);
+  const isOwner = (() => { try { return require('./backupx').ownerNames().includes(String((u && u.username) || '').toLowerCase()); } catch (e) { return false; } })();
+  if (!(isOwner || OVERRIDE_ROLES.includes(String((u && u.role) || '')))) {
+    return { ok: false, code: m.code, floor, message: 'السعر ' + price + ' تحت القاع ' + floor + (m.code === 'BELOW_FINAL' ? ' (قائمة نهائية — ممنوع خصم)' : '') + '. الخصم تحت القاع للتنفيذي أو المالك بس، وبسبب مكتوب.' };
+  }
+  if (String(reason || '').trim().length < 10) return { ok: false, code: 'REASON_REQUIRED', floor, message: 'خصم تحت القاع محتاج سبب مكتوب (10 أحرف على الأقل) يتسجل في التدقيق.' };
+  return { ok: true, override: true, code: m.code, floor };
+}
+module.exports = { init, route, caps, lookup, priceGate, gateCheck, manualPriceGuard, BRANDS, ST };

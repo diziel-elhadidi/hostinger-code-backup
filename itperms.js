@@ -30,6 +30,8 @@ const SECTIONS = {
 const OWNER_ONLY = ['mail'];   // قرار المالك: البريد للمالك فقط ولا يُمنح لأي أدمن
 
 const isOwner = (u) => require('./backupx').ownerNames().includes(String(u.username).toLowerCase());
+// بند 521 (2026-12-17): مفيش حساب أدمن جديد قبل ما يكون فيه مالك مسجل في النظام
+function adminOwnerReady() { try { return require('./backupx').ownerNames().length > 0; } catch (e) { return false; } }
 
 function has(u, section) {
   if (!SECTIONS[section]) return false;
@@ -88,4 +90,4 @@ function revoke(by, id) {
 }
 
 const mapFor = (u) => { const o = {}; for (const k of Object.keys(SECTIONS)) o[k] = has(u, k); return o; };
-module.exports = { SECTIONS, OWNER_ONLY, DAYS, isOwner, has, need, list, grant, revoke, mapFor };
+module.exports = { adminOwnerReady, SECTIONS, OWNER_ONLY, DAYS, isOwner, has, need, list, grant, revoke, mapFor };

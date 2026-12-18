@@ -3,7 +3,7 @@
 //   العامل اللي مفيش عليه بيانات كفاية بيتشال من المتوسط (مش بيتحسب صفر)، واللي مالوش أي حركة بيفضل من غير تقييم.
 //   العميل : السداد 35 + حجم الشغل 20 + تحويل العروض 15 + الاستمرارية 10 + المشاكل 10 + تعطيل السيارات 10
 //   المورد : الالتزام بالميعاد 30 + القدرة (شاحنات وسائقين جاهزين) 20 + المشاكل 20 + الرد على طلبات الأسعار 15 + إثبات التسليم 15
-//   السائق : الالتزام بالميعاد 35 + المشاكل 25 + الخبرة معانا 15 + إثبات التسليم 15 + الرخصة 7 + تحليل المخدرات 5 (اختياري: بيرفع التوثيق، واللي مش رافعه بيتشال من المتوسط)
+//   السائق : الالتزام بالميعاد 35 + المشاكل 25 + الخبرة معانا 15 + إثبات التسليم 15 + الرخصة 10
 //   GET /api/rating?kind=clients|suppliers|drivers[&code=]
 const M = require('./meta'); const D = require('./db');
 const LABEL = (s) => s == null ? '' : s >= 80 ? 'قوي' : s >= 60 ? 'جيد' : s >= 40 ? 'متوسط' : 'ضعيف';
@@ -28,18 +28,6 @@ function fill(c, h) {
   const trucksBy = new Map(); for (const t of R.trucks) if (t.supplier) (trucksBy.get(t.supplier) || trucksBy.set(t.supplier, []).get(t.supplier)).push(t);
     const onTime = (list) => { const f = list.filter(o => o._fin && o._due && (o.on_time === 'نعم' || o.on_time === 'لا')); return { n: f.length, ok: f.filter(o => o.on_time === 'نعم').length }; };
   const podOf = (list) => { const f = list.filter(o => o._fin && o._due); return { n: f.length, ok: f.filter(o => o._pod > 0).length }; };
-  // 2026-12-16 (قرار محمد عبر Main): تحليل المخدرات اختياري — الشهادة المعتمدة السارية بترفع درجة توثيق السواق،
-  //   واللي مش رافعها العامل بيتشال من المتوسط (مش بيتحسب صفر). شهادة منتهية أو مرفوضة أو من غير تاريخ = مش محسوبة.
-  const drugOk = new Map();
-  try {
-    const t0 = today;
-    for (const r of D.db.prepare("SELECT ref_code, expiry, review FROM attachments WHERE entity='drivers' AND kind='شهادة تحليل مخدرات'").all()) {
-      if (String(r.review || '') !== 'معتمد') continue;
-      const ex = String(r.expiry || '').slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(ex) || ex < t0) continue;
-      const k = String(r.ref_code || ''); if (k && (!drugOk.has(k) || ex > drugOk.get(k))) drugOk.set(k, ex);
-    }
-  } catch (e) {}
   const set = (x, r) => { x.power = r.score; x.power_label = r.label; x._power = r.score == null ? null : r; };
   for (const p of R.parties) {
     const fac = [];
@@ -80,8 +68,7 @@ function fill(c, h) {
 
     const done = mine.filter(o => o._fin).length; fac.push({ k: 'experience', l: 'الخبرة معانا', w: 15, v: steps(done, [[30, 100], [15, 85], [6, 70], [2, 50], [1, 35]]), why: `${done} نقلة مسلّمة` });
     const pd = podOf(mine); if (pd.n) fac.push({ k: 'pod', l: 'إثبات التسليم', w: 15, v: pct(pd.ok, pd.n), why: `إثبات التسليم مرفوع على ${pd.ok} نقلة من ${pd.n}` });
-    fac.push({ k: 'license', l: 'رخصة القيادة', w: 7, v: d.license_status === 'سارية' ? 100 : d.license_status === 'تنتهي قريباً' ? 60 : d.license_status === 'منتهية' ? 0 : 40, why: 'الرخصة: ' + (d.license_status || 'غير مسجل') });
-    if (drugOk.has(String(d.code || ''))) fac.push({ k: 'drug', l: 'تحليل المخدرات', w: 5, v: 100, why: 'شهادة تحليل مخدرات معتمدة سارية حتى ' + drugOk.get(String(d.code || '')) });
+    fac.push({ k: 'license', l: 'رخصة القيادة', w: 10, v: d.license_status === 'سارية' ? 100 : d.license_status === 'تنتهي قريباً' ? 60 : d.license_status === 'منتهية' ? 0 : 40, why: 'الرخصة: ' + (d.license_status || 'غير مسجل') });
     set(d, finish(fac));
   }
 }
@@ -89,7 +76,7 @@ function fill(c, h) {
 const viewOf = (x, fin) => x._power ? { score: x._power.score, label: x._power.label, factors: x._power.factors.filter(f => !f.fin || fin).map(f => ({ l: f.l, w: f.w, v: f.v, why: f.why })) } : null;
 async function route({ res, url, p, method, u, send, forbid, nf }) {
   if (p[0] !== 'rating' || method !== 'GET') return false; if (u.role === 'accountant') throw forbid('تقييم الأطراف مش من شغل الحسابات'); const K = require('./compute'); const SC = require('./scope'); const c = K.computeAll(); const kind = String(url.searchParams.get('kind') || ''); const code = String(url.searchParams.get('code') || '');
-  const fin = M.FINANCE.includes(u.role) || u.role === 'sales'; const E = M.entities; const can = (e) => require('./roles').allows(u, E[e], 'read');
+  const fin = M.FINANCE.includes(u.role) || u.role === 'sales'; const E = M.entities; const can = (e) => E[e].read.includes(u.role);
   const KINDS = { clients: ['parties', (x) => x.type.startsWith('عميل')], suppliers: ['parties', (x) => x.type === 'مورد'], drivers: ['drivers', () => true] }; const def = KINDS[kind]; if (!def) throw nf();
   if (!can(def[0]) || (def[0] === 'parties' && !SC.partySides(u).includes(kind))) throw forbid('التقييم ده مش من شغل قسمك');
   const row = (x) => Object.assign({ code: x.code, name: x.name, sub: def[0] === 'drivers' ? (x.last_plate ? 'آخر شاحنة: ' + x.last_plate : '') : (x.type || ''), rated: !!x._power }, viewOf(x, fin) || { score: null, label: '', factors: [] });
@@ -97,5 +84,5 @@ async function route({ res, url, p, method, u, send, forbid, nf }) {
   rows = rows.map(row).sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name, 'ar'));
   const rated = rows.filter(r => r.rated); return send(res, 200, { kind, rows, summary: { total: rows.length, rated: rated.length, strong: rated.filter(r => r.score >= 80).length, weak: rated.filter(r => r.score < 40).length, avg: rated.length ? Math.round(rated.reduce((a, r) => a + r.score, 0) / rated.length) : null } }), true;
 }
-const tabs = (u) => { const SC = require('./scope'); const E = M.entities; const s = SC.partySides(u); return [...(require('./roles').allows(u, E.parties, 'read') && s.includes('clients') ? ['clients'] : []), ...(require('./roles').allows(u, E.parties, 'read') && s.includes('suppliers') ? ['suppliers'] : []), ...(require('./roles').allows(u, E.drivers, 'read') ? ['drivers'] : [])]; };
+const tabs = (u) => { const SC = require('./scope'); const E = M.entities; const s = SC.partySides(u); return [...(E.parties.read.includes(u.role) && s.includes('clients') ? ['clients'] : []), ...(E.parties.read.includes(u.role) && s.includes('suppliers') ? ['suppliers'] : []), ...(E.drivers.read.includes(u.role) ? ['drivers'] : [])]; };
 module.exports = { fill, route, viewOf, tabs, LABEL };

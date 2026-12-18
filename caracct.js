@@ -1,6 +1,8 @@
 'use strict';
 // حساب العربية الخاص (5ب): صيانة وتشغيل وأرباح كل عربية للمالك والوكيل. **منفصل تماماً عن حسابات ديزل**: مش بيدخل دفاترها ولا عمولتها،
 // وما فيش شاشة ولا مسار للموظفين عليه. المالك يشوف عرباته، والوكيل يشوف العربيات اللي هو وكيلها المفعّل بس.
+// بند 512 (الموانع): ده هو — EXPENSE فوق فيه "صيانة" كفئة، car_entries (جدول) سجل منفصل لكل عربية (truck)،
+// trucksOf() بيفصل عربيات المالك عن الوكيل. مكشوف في الواجهة: public/app.js:10922/10950/11019 ("حساب العربية الخاص").
 // الدخل من ديزل بيتقري من رحلاتها (صافي المالك أو نسبة الوكيل)، والرحلات الخارجية من جدولها، والباقي قيود يدوية: مصروفات وإيرادات.
 const D = require('./db'); const K = require('./compute'); const M = require('./meta');
 
@@ -42,18 +44,11 @@ function summary({ side, code, truck, from, to }) {
 const entryView = (e, side, code) => ({ id: e.id, truck: e.truck, kind: e.kind, category: e.category, amount: e.amount, date: e.date, note: e.note || '', by: e.by_kind, mine: e.by_kind === side, created_at: e.created_at, can_void: side === 'owner' || (e.by_kind === 'agent' && e.by_code === code) });
 function list({ side, code, truck, from, to }) {
   const mine = new Set(trucksOf(side, code).map(t => t.code)); if (truck && !mine.has(truck)) return null;
-  /* M14 (قرار main): الفلترة في SQL قبل الحد — كان بياخد ٥٠٠ صف على مستوى كل العربيات وبعدين يفلتر، فحساب العربية كان بيتقطع */
-  const _mine = Array.from(mine); if (!_mine.length) return [];
-  const _ph = _mine.map(() => '?').join(',');
-  const _args = [from || '0000-01-01', to || '9999-12-31'].concat(_mine);
-  let _sql = 'SELECT * FROM car_entries WHERE void=0 AND date BETWEEN ? AND ? AND truck IN (' + _ph + ')';
-  if (truck) { _sql += ' AND truck=?'; _args.push(truck); }
-  _sql += ' ORDER BY date DESC, id DESC LIMIT 500';
-  const rows = D.db.prepare(_sql).all(..._args);
+  const rows = D.db.prepare('SELECT * FROM car_entries WHERE void=0 AND date BETWEEN ? AND ? ORDER BY date DESC, id DESC LIMIT 500').all(from || '0000-01-01', to || '9999-12-31').filter(e => mine.has(e.truck) && (!truck || e.truck === truck));
   return rows.map(e => entryView(e, side, code));
 }
 function add({ side, code, body, bad, nf }) {
-  const mine = new Set(trucksOf(side, code).map(t => t.code)); const truck = clip(body.truck, 20); if (!mine.has(truck)) throw nf('العربية دي مش على حسابك');
+  const mine = new Set(trucksOf(side, code).map(t => t.code)); const truck = clip(body.truck, 20); if (!mine.has(truck)) throw nf('هذه الشاحنة ليست على حسابك');
   const kind = body.kind === 'income' ? 'income' : body.kind === 'expense' ? 'expense' : null; if (!kind) throw bad('اختر مصروف أو إيراد');
   const category = clip(body.category, 40); if (!cats(kind).includes(category)) throw bad('اختر البند من القايمة');
   const amount = +body.amount; if (!(amount > 0 && amount < 1e9)) throw bad('المبلغ لازم يكون أكبر من صفر'); const date = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || '')) ? body.date : K.todayISO();

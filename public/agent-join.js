@@ -19,7 +19,7 @@
     if ((v.name || '').trim().length < 3) { err.textContent = 'اكتب الاسم كاملاً'; return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v.email || '').trim())) { err.textContent = 'اكتب إيميل صحيح، مثال: name@gmail.com'; return; }
     if (!(v.address || '').trim()) { err.textContent = 'اكتب المحافظة والمنطقة اللي هتشتغل فيها'; return; }
-    if ((v.password || '').length < 8) { err.textContent = 'كلمة المرور 8 أحرف على الأقل'; return; }
+    if ((v.password || '').length < 16) { err.textContent = 'كلمة المرور 16 حرف على الأقل'; return; }
     if (v.password !== v.password2) { err.textContent = 'كلمتين المرور مش زي بعض'; return; }
     btn.disabled = true; btn.textContent = 'جاري التسجيل…';
     try {

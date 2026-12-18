@@ -59,9 +59,9 @@ function tick() {
     const last = D.db.prepare('SELECT lat,lng,ts FROM device_locs WHERE user_id=? ORDER BY ts DESC LIMIT 1').get(u.id);
     let s = D.db.prepare("SELECT * FROM drv_sessions WHERE user_id=? AND status='open'").get(u.id);
     if (!last) continue;
-    if (now - Number(last.ts) > STALE_MIN * 60000) { if (s) closeSession(s.id, 'مفيش نبض'); continue; }
+    if (now - Number(last.ts) > STALE_MIN * 60000) { if (s) closeSession(s.id, 'لا توجد نبضة'); continue; }
     const op = activeOp(u.party);
-    if (!op) { if (s) closeSession(s.id, 'مفيش نقلة شغالة'); continue; }
+    if (!op) { if (s) closeSession(s.id, 'لا توجد نقلة عاملة'); continue; }
     if (s && String(s.op) !== String(op.code)) { closeSession(s.id, 'النقلة اتغيرت'); s = null; }
     if (!s) {
       // EX-126: الجلسة بتبدأ من أول نبضة في آخر ١٢ ساعة (مش من آخر نبضة) عشان العدّاد يلحق النبضات اللي فاتت

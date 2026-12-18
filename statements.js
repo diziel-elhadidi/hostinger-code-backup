@@ -82,6 +82,7 @@ function cashbook(cur, from, to) {
 async function route({ res, url, p, method, u, send, forbid }) {
   if (p[0] !== 'statements') return false;
   if (!M.FINANCE.includes(u.role) && u.role !== 'reviewer') throw forbid('القوائم المالية للإدارة والحسابات فقط');
+  require('./fintestkey').requireActive(forbid);   // بند 433: على بيئة التيست بس، محتاج مفتاح مؤقت (ساعة) مفعّل
   const q = url.searchParams; const cur = q.get('cur') || null, from = q.get('from') || null, to = q.get('to') || null;
   if (method === 'GET' && p[1] === 'trial-balance') return send(res, 200, Object.assign(trialBalance(cur, to, u.role === 'admin' && q.get('show_test') === '1'), (u.role === 'admin' && q.get('show_test') === '1') ? { demo_included: true } : {})), true;   // 2026-12-14: الأدمن يقدر يشوف صفوف الاختبار في الميزان (زي الدفتر وقائمة الدخل)
   if (method === 'GET' && p[1] === 'income') return send(res, 200, Object.assign(incomeStatement(cur, from, to, u.role === 'admin' && q.get('show_test') === '1'), u.role === 'admin' && q.get('show_test') === '1' ? { demo_included: true } : {})), true;   // وضع بيانات العرض (50408590): للأدمن فقط وقائمة الدخل بس

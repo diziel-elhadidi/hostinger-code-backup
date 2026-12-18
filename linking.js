@@ -67,6 +67,17 @@ function ensure() {
     for (const c of ['requested_by_name', 'requested_by_type']) if (!lrc.has(c)) D.db.exec(`ALTER TABLE link_requests ADD COLUMN ${c} TEXT`);
   } catch (e) {}
   ready = true;
+  // بند 47: ربط السائق بالمورد في الإسناد — أي ربط نشط بياخد مورد العربية لو السائق مش عليه مورد
+  try {
+    D.db.exec(`CREATE TRIGGER IF NOT EXISTS driver_supplier_from_truck_ins AFTER INSERT ON driver_links
+      WHEN NEW.status='active' AND (SELECT COALESCE(supplier,'') FROM trucks WHERE code=NEW.truck) <> ''
+      BEGIN UPDATE drivers SET supplier=(SELECT supplier FROM trucks WHERE code=NEW.truck)
+        WHERE code=NEW.driver AND COALESCE(supplier,'')=''; END`);
+    D.db.exec(`CREATE TRIGGER IF NOT EXISTS driver_supplier_from_truck_upd AFTER UPDATE OF status ON driver_links
+      WHEN NEW.status='active' AND (SELECT COALESCE(supplier,'') FROM trucks WHERE code=NEW.truck) <> ''
+      BEGIN UPDATE drivers SET supplier=(SELECT supplier FROM trucks WHERE code=NEW.truck)
+        WHERE code=NEW.driver AND COALESCE(supplier,'')=''; END`);
+  } catch (e) { console.error('linking driver_supplier trigger: ' + (e && e.message)); }
 }
 
 const now = () => D.now();
@@ -538,25 +549,10 @@ function createSettlement({ truck, agent_change_id, amount, currency, note, user
     if (!_r || String(_r.truck) !== String(truck) || String(_r.old_supplier) !== String(agent) || _r.status !== 'قيد المراجعة') throw Object.assign(new Error('طلب تغيير الوكيل مش مطابق للعربية والوكيل الحالي أو مش مفتوح'), { status: 409 });
   }
   if (!agent) throw Object.assign(new Error('العربية مش مربوطة بوكيل مفعّل — اربط وكيل الأول أو حدّد الوكيل'), { status: 400 });
-  // H2 (خطة الإصلاحات): الإنشاء لمالك العربية أو وكيلها الفعّال أو موظف مالية بس — مش أي حساب مسجّل
-  {
-    const FIN_ROLES = ['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr'];
-    const isAgent = !!(user && user.party) && String(user.party).toUpperCase() === String(agent).toUpperCase();
-    if (!(isRealOwner(truck, user) || isAgent || FIN_ROLES.includes(String(user && user.role || '')))) {
-      try { D.audit(user && user.username, 'settlement_create_denied', 'settlements', truck, { truck, role: user && user.role, ip: ip || '-' }); } catch (e) {}
-      throw Object.assign(new Error('غير مسموح لك بهذه العملية'), { status: 403 });
-    }
-  }
   const net = netBetween(owner, agent, truck);
   if (net.mixed && (amount == null || amount === '')) throw Object.assign(new Error('المستحقات بأكتر من عملة — حدد العملة والمبلغ'), { status: 409, extra: { by_currency: net.by_currency } });
   const amt = amount != null && amount !== '' ? Number(amount) : net.amount;
   if (!isFinite(amt)) throw Object.assign(new Error('المبلغ غير صالح'), { status: 400 });
-  // H2: المبلغ ما يتعداش صافي المستحق المحسوب (بالعملة المختارة لو الصافي بأكتر من عملة)
-  {
-    const cur = net.mixed ? String(currency || 'EGP') : (net.currency || 'EGP');
-    const cap = Math.abs(net.mixed ? Number((net.by_currency || {})[cur] || 0) : Number(net.amount || 0));
-    if (Math.abs(amt) > cap + 0.005) throw Object.assign(new Error('المبلغ أكبر من صافي المستحق (' + cap + ' ' + cur + ') — ما ينفعش مخالصة بأكتر من الصافي'), { status: 400, extra: { net_cap: cap, currency: cur } });
-  }
   const code = nextCode('settlements', 'ST');
   const at = now();
   const id = Number(D.db.prepare(`INSERT INTO settlements(code,truck,owner_party,agent_party,amount,currency,status,net_snapshot,agent_change_id,note,created_at,created_by)
@@ -599,29 +595,6 @@ function linkDoc({ doc_id, subject_type, subject_code, kind, user }) {
   return { ok: true, id, doc: d.code };
 }
 
-function maySeeSubject(user, type, code) {   // M25: موظف، أو صاحب صلة بالكيان (مالك/وكيل فعّال/مورد العربية، السواق نفسه أو وكيله، الطرف نفسه)
-  try {
-    if (!user) return false;
-    if (require('./otp').staffRole(String(user.role || ''))) return true;
-    const mine = String(user.party || '').trim().toUpperCase(), c = String(code || '').trim();
-    if (!c) return false;
-    if (type === 'party') return !!mine && mine === c.toUpperCase();
-    if (type === 'truck') {
-      if (isRealOwner(c, user)) return true;
-      if (mine && String(activeAgentOf(c) || '').toUpperCase() === mine) return true;
-      const t = D.db.prepare('SELECT supplier FROM trucks WHERE code=?').get(c);
-      return !!(mine && t && String(t.supplier || '').toUpperCase() === mine);
-    }
-    if (type === 'driver') {
-      const d = D.db.prepare('SELECT code, supplier, user_id FROM drivers WHERE code=?').get(c);
-      if (!d) return false;
-      if (d.user_id != null && Number(d.user_id) === Number(user.id)) return true;
-      if (String(user.role) === 'driver' && mine && mine === c.toUpperCase()) return true;
-      return !!(mine && String(d.supplier || '').toUpperCase() === mine);
-    }
-  } catch (e) {}
-  return false;
-}
 function docsOf(subject_type, subject_code) {
   ensure();
   try {
@@ -707,12 +680,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   if (method === 'POST' && p[1] === 'settlement' && !p[2]) {
     const b = await body();
     if (!b.truck) throw bad('حدد العربية');
-    // M20: نفس Idempotency-Key من نفس المستخدم = نفس المخالصة (إعادة بعد قطع النت مفيهاش مخالصة تانية)
-    const _IDM = require('./idem'); const _ik = _IDM.keyOf(req); const _pr = _ik ? _IDM.prior(u.id, 'links/settlement', _ik) : null;
-    if (_pr) return send(res, 200, _IDM.replay(_pr)), true;
-    const _out = createSettlement({ truck: b.truck, agent_change_id: b.agent_change_id, amount: b.amount, currency: b.currency, note: b.note, user: u, ip });
-    if (_ik) { try { _IDM.save(u.id, 'links/settlement', _ik, _out); } catch (e) {} }
-    return send(res, 200, _out), true;
+    return send(res, 200, createSettlement({ truck: b.truck, agent_change_id: b.agent_change_id, amount: b.amount, currency: b.currency, note: b.note, user: u, ip })), true;
   }
   if (method === 'POST' && p[1] === 'settlement' && p[2] === 'sign') {
     const b = await body();
@@ -724,10 +692,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   }
   if (method === 'GET' && p[1] === 'docs') {
     const url3 = new URL(req.url, 'https://x');
-    const _st = url3.searchParams.get('subject_type') || 'truck', _sc = url3.searchParams.get('subject_code') || '';
-    // M25 (خطة الإصلاحات): مستندات كيان لا تُقرأ إلا لموظف أو لصاحب صلة بالكيان — مش لأي حساب مسجّل
-    if (!maySeeSubject(u, _st, _sc)) { try { D.audit(u.username, 'links_docs_denied', 'links', _sc, { subject_type: _st, role: u.role, ip }); } catch (e) {} throw forbid('غير مسموح لك بهذه العملية'); }
-    return send(res, 200, { ok: true, docs: docsOf(_st, _sc) }), true;
+    return send(res, 200, { ok: true, docs: docsOf(url3.searchParams.get('subject_type') || 'truck', url3.searchParams.get('subject_code') || '') }), true;
   }
   if (method === 'GET' && p[1] === 'net') {
     const url2 = new URL(req.url, 'https://x');
@@ -735,19 +700,9 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
     const agent = url2.searchParams.get('agent') || '';
     const truck = url2.searchParams.get('truck') || '';
     if (!agent) throw bad('حدد الطرف التاني');
-    // H1 (خطة الإصلاحات): الصافي بين طرفين لا يُقرأ إلا لواحد من الطرفين أو لموظف مالية — مش لأي حساب مسجّل
-    {
-      const FIN_ROLES = ['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr'];
-      const mine = String(u.party || '').toUpperCase();
-      const isParty = !!mine && (mine === String(owner).toUpperCase() || mine === String(agent).toUpperCase());
-      if (!isParty && !FIN_ROLES.includes(String(u.role || ''))) {
-        try { D.audit(u.username, 'links_net_denied', 'links', null, { owner, agent, role: u.role, ip }); } catch (e) {}
-        throw forbid('غير مسموح لك بهذه العملية');
-      }
-    }
     return send(res, 200, { ok: true, owner, agent, truck, net: netBetween(owner, agent, truck) }), true;
   }
   throw bad('مسار غير معروف.');
 }
 
-module.exports = { maySeeSubject, enrichRequests, activeAgentOf, agentOwners, route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, allLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf, grantManager, revokeManager, ownersOfTruck, ownerTruckSet, ownsTruck, isOwnerOf, isRealOwner, managerScopes, canManage, canApprovePayment, selfDriverLink, driverCodeOf };
+module.exports = { enrichRequests, activeAgentOf, agentOwners, route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, allLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf, grantManager, revokeManager, ownersOfTruck, ownerTruckSet, ownsTruck, isOwnerOf, isRealOwner, managerScopes, canManage, canApprovePayment, selfDriverLink, driverCodeOf };

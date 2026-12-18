@@ -159,7 +159,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const truckType = clip(b.truck_type, 60) || null;
     const noticeDays = b.notice_days == null || b.notice_days === '' ? (r.notice_days == null ? 0 : r.notice_days) : Math.trunc(Number(b.notice_days));
     if (!Number.isFinite(noticeDays) || noticeDays < 0 || noticeDays > 365) throw bad('مدة الإخطار بالأيام لازم تكون من ٠ لـ٣٦٥');
-    const start = clip(b.start_date, 10) || new Date().toISOString().slice(0, 10);
+    const start = clip(b.start_date, 10) || require('./dzday').today();
     const c = await ocCall(['open-contracts'], 'POST', {
       client: r.client, start_date: start, end_date: clip(b.end_date, 10) || null,
       notice_days: noticeDays, is_test: Number(r.is_test) === 1 ? 1 : 0,

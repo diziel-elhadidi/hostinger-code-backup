@@ -16,16 +16,19 @@ try {
 
 const TRIP_ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 const WHY = {
-  driver: 'مفيش سواق مسند للنقلة',
-  account: 'حساب السواق موقوف أو مش مفعّل',
-  license: 'رخصة السواق منتهية أو مش مسجّلة',
-  nid: 'الرقم القومي مش مسجّل (14 رقم)',
-  face: 'مفيش صورة وش معتمدة — السواق يرفع صورته من مستنداته والأدمن يعتمدها',
-  visa: 'تأشيرة معتمدة سارية مطلوبة للنقل الدولي — السواق يرفعها من مستنداته والأدمن يعتمدها بتاريخ انتهاء',
+  driver: 'لا يوجد سائق مسند إلى النقلة',
+  account: 'حساب السائق موقوف أو غير مفعَّل',
+  license: 'رخصة السائق منتهية أو غير مسجَّلة',
+  nid: 'الرقم القومي غير مسجَّل (١٤ رقمًا)',
+  face: 'لا توجد صورة وجه معتمدة — يرفع السائق صورته من مستنداته ويعتمدها الأدمن',
+  // بند 384 (الموانع): رخصة + سجل + تأمين — التحقق على ديزل قبل أول نقلة. الرخصة متحققة فوق (license_exp)،
+  // دول الاتنين الباقيين: مستند السجل التجاري ومستند التأمين لازم يبقوا مرفوعين ومعتمدين من الأدمن.
+  registry: 'لا يوجد سجل تجاري/بطاقة معتمد — يرفعه السواق من مستنداته ويعتمده الأدمن',
+  insurance: 'لا يوجد تأمين معتمد — يرفعه السواق من مستنداته ويعتمده الأدمن',
 };
 // مطابقة الوش الآلية — مؤجلة بقرار محمد. null = مش متاحة؛ البوابة بتعتمد على الصورة المرجعية المعتمدة.
 function faceMatch(_selfieDoc, _refDoc) { return null; }
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 // 2026-12-15 (قرار محمد عبر main): صورة الوش بتتقرا من مرفقات السواق المعتمدة — مش رقم مستند بيتكتب بإيد.
 // المرفق المعتمد اللي نوعه «صورة» (أو «صورة وش»/«وش»). ولو مفيش، بنقبل رقم المستند المعتمد المسجّل على السجل (توافق مع القديم).
 function faceDoc(d) {
@@ -37,42 +40,16 @@ function faceDoc(d) {
   if (String(d.face_ref_doc || '').trim() && String(d.face_ref_approved || '').trim()) return { id: d.face_ref_doc, kind: 'legacy' };
   return null;
 }
-// 2026-12-16 (قرار محمد عبر Main): التأشيرة توقف بدء النقلة بس — مش إنشاء الطلب ولا إسناد السواق.
-//   النقلة دولية لو النوع «نقل دولي» أو فيه دولة/منفذ جمركي على العرض أو النقلة.
-//   التأشيرة المعتمدة لازم تكون سارية في تاريخ بدء النقلة، وتاريخ الانتهاء لازم يكون مسجّل (من غير تاريخ مفيش إثبات إنها سارية).
-const INTL_TYPE = 'نقل دولي';
-const VISA_KIND = 'تأشيرة';
-function isIntl(o) {
-  if (!o) return false;
-  let f = {};
-  try { if (o.offer) f = D.getRow('offers', String(o.offer)) || {}; } catch (e) { f = {}; }
-  const tt = String(o.trip_type || f.trip_type || '').trim();
-  const country = String(o.country || f.country || '').trim();
-  const port = String(o.customs_port || f.customs_port || '').trim();
-  return tt === INTL_TYPE || !!country || !!port;
-}
-function visaDoc(o) {
-  const drv = String((o && o.driver) || '').trim(); if (!drv) return null;
-  const start = String((o && o.start_date) || '').slice(0, 10);
-  const need = /^\d{4}-\d{2}-\d{2}$/.test(start) ? start : today();
+// بند 384/495 (الموانع): نفس أسلوب faceDoc فوق — مستند معتمد من نوع معيّن. بيتفعّل بعد إصلاح بند 495
+// (driver.js REVIEW_DOCS) اللي خلى "بطاقة / سجل تجاري" و"تأمين" قابلين للاعتماد فعليًا من الأدمن.
+function approvedDoc(d, kinds) {
+  if (!d) return null;
   try {
-    const rows = D.db.prepare("SELECT id, expiry, review FROM attachments WHERE entity='drivers' AND ref_code=? AND kind=? ORDER BY id DESC").all(drv, VISA_KIND);
-    for (const r of rows) {
-      if (String(r.review || '') !== 'معتمد') continue;
-      const ex = String(r.expiry || '').slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(ex) || ex < need) continue;
-      return r;
-    }
+    const row = D.db.prepare("SELECT id, kind FROM attachments WHERE entity='drivers' AND ref_code=? AND kind IN (" + kinds.map(() => '?').join(',') + ") AND COALESCE(review,'')='معتمد' ORDER BY id DESC LIMIT 1").get(String(d.code || ''), ...kinds);
+    return row || null;
   } catch (e) { return null; }
-  return null;
 }
-function startCheck(o) {
-  if (!isIntl(o)) return { ok: true, intl: false, why: [] };
-  const v = visaDoc(o);
-  if (v) return { ok: true, intl: true, doc: v.id, expiry: String(v.expiry || '').slice(0, 10), why: [] };
-  return { ok: false, intl: true, why: [WHY.visa] };
-}
-function gate(o, c, opts) {
+function gate(o, c) {
   const cc = c || require('./compute').computeAll();
   const d = o && o.driver ? cc.maps.drv.get(String(o.driver)) : null;
   const missing = [];
@@ -83,13 +60,14 @@ function gate(o, c, opts) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(exp) || exp < today()) missing.push('license');
     { const NG = require('./nidguard'); const nid = String(d.national_id || '').replace(/\s/g, ''); if (!/^\d{14}$/.test(nid) || (NG.isPh(d) && !NG.allowsPlaceholder())) missing.push('nid'); }   // 2026-12-09: الرقم المؤقت يعدّي على تيست بس
     if (!faceDoc(d)) missing.push('face');
+    if (!approvedDoc(d, ['بطاقة / سجل تجاري'])) missing.push('registry');   // بند 384: سجل تجاري/بطاقة معتمد
+    if (!approvedDoc(d, ['تأمين'])) missing.push('insurance');   // بند 384: تأمين معتمد
   }
-  if (opts && opts.start && isIntl(o) && !visaDoc(o)) missing.push('visa');
   return { ok: missing.length === 0, missing, why: missing.map((k) => WHY[k]), driver: d || null };
 }
 function assert(o, c) {
-  const g = gate(o, c, { start: true });
-  if (!g.ok) { const e = new Error('النقلة مش هتبدأ قبل التحقق: ' + g.why.join(' · ')); e.status = 400; e.gate = g; throw e; }
+  const g = gate(o, c);
+  if (!g.ok) { const e = new Error('لن تبدأ النقلة قبل التحقق: ' + g.why.join(' · ')); e.status = 400; e.gate = g; throw e; }
   return g;
 }
 // سجل بدء النقلة: سيلفي (مستند في المستودع) + الوقت + الإحداثيات
@@ -117,4 +95,4 @@ function applies(driver) {
   if (!list.length) return true;
   return list.includes(String(driver || ''));
 }
-module.exports = { gate, assert, logStart, faceMatch, applies, cfg, TRIP_ACTIVE, WHY, isIntl, visaDoc, startCheck };
+module.exports = { gate, assert, logStart, faceMatch, applies, cfg, TRIP_ACTIVE, WHY };

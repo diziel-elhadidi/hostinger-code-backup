@@ -141,7 +141,7 @@ function legacyGate({ u, a, ip, forbid, send, res }) {
   logRow({ user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: ow.ref, action: 'denied', platform: String(u.role || ''), ip: ip || null });
   const isClientKind = String(u.role || '') === 'portal' && CLIENT_KINDS.includes(String(a.kind || ''));
   if (String(v.why || '') === 'restricted') throw forbid('المستند ده للأدمن والتنفيذي والتشغيل بس.');
-  throw forbid(isClientKind ? 'المستند ده متاح طول الرحلة بس — النقلة خلصت أو مش شغالة.' : 'الرخصة دي محتاجة طلب موافقة. اطلبها من شاشة الرحلات وهيتبعت للإدارة.');
+  throw forbid(isClientKind ? 'هذا المستند متاح طول الرحلة فقط — والنقلة انتهت أو ليست عاملة.' : 'هذه الرخصة تحتاج طلب موافقة. اطلبها من شاشة الرحلات وسيُرسل الطلب إلى الإدارة.');
 }
 
 const ROLE_AR = { admin: 'مدير النظام', executive: 'مدير تنفيذي', operations: 'عمليات', ops_mgr: 'مدير عمليات', accountant: 'محاسب', acc_mgr: 'مدير حسابات', fleet_mgr: 'مدير أسطول', sales: 'مبيعات', sales_mgr: 'مدير مبيعات', portal: 'عميل', driver: 'سائق', agent: 'وكيل', data: 'بيانات', partner_owner: 'شريك' };
@@ -230,8 +230,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
       const op = D.db.prepare('SELECT * FROM operations WHERE id=?' + D.noTest('operations')).get(opId);
       if (!op) throw nf('النقلة غير موجودة');
       if (!onTripUser(u, op)) { logRow({ user_id: u.id, role: u.role, attachment_id: attId, owner_ref: String(a.ref_code || ''), action: 'denied', ip }); throw forbid('النقلة دي مش بتاعتك'); }
-      if (!onTripDoc(op, a)) throw bad('المستند ده مش تابع للنقلة دي');
-      if (D.db.prepare("SELECT id FROM document_access_requests WHERE requester_id=? AND attachment_id=? AND status IN ('pending','approved')").get(u.id, attId)) return reply(409, { error: 'فيه طلب مفتوح على الرخصة دي بالفعل' });
+      if (!onTripDoc(op, a)) throw bad('هذا المستند ليس تابعًا لهذه النقلة');
+      if (D.db.prepare("SELECT id FROM document_access_requests WHERE requester_id=? AND attachment_id=? AND status IN ('pending','approved')").get(u.id, attId)) return reply(409, { error: 'يوجد طلب مفتوح على هذه الرخصة بالفعل' });
       const ow = ownerOf(a);
       const id = Number(D.db.prepare('INSERT INTO document_access_requests(operation_id,attachment_id,doc_kind,requester_id,requester_role,reason) VALUES(?,?,?,?,?,?)').run(opId, attId, String(a.kind || ''), u.id, String(u.role || ''), reason).lastInsertRowid);
       logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: attId, owner_ref: ow.ref, action: 'requested', ip });
@@ -255,11 +255,11 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
       const id = +p[1], act = String(p[2]);
       const r = D.db.prepare('SELECT * FROM document_access_requests WHERE id=?').get(id);
       if (!r) throw nf('الطلب غير موجود');
-      if (!canDecide(u)) throw forbid('القرار ده للإدارة');
+      if (!canDecide(u)) throw forbid('هذا القرار للإدارة');
       if (r.requester_id === u.id) throw forbid('مينفعش تقرر في طلبك انت');
       const b = await readBody(req);
       if (act === 'approve') {
-        if (r.status !== 'pending') throw bad('الطلب مش معلق');
+        if (r.status !== 'pending') throw bad('الطلب غير معلَّق');
         const hours = Math.min(CAP_HOURS, Math.max(1, Math.round(+(b.hours || CAP_HOURS))));   // 2026-12-15 (قرار محمد): المدة = مدة النقلة، والـ72 ساعة سقف احتياطي بس
         const exp = D.db.prepare("SELECT datetime('now', ?) e").get('+' + hours + ' hours').e;
         D.db.prepare("UPDATE document_access_requests SET status='approved', decided_by=?, decided_at=datetime('now'), decision_note=?, expires_at=? WHERE id=?").run(u.id, b.note ? String(b.note).slice(0, 300) : null, exp, id);
@@ -272,14 +272,14 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
         return reply(200, { ok: true, id, status: 'approved', expires_at: exp, hours });
       }
       if (act === 'reject') {
-        if (r.status !== 'pending') throw bad('الطلب مش معلق');
+        if (r.status !== 'pending') throw bad('الطلب غير معلَّق');
         D.db.prepare("UPDATE document_access_requests SET status='rejected', decided_by=?, decided_at=datetime('now'), decision_note=? WHERE id=?").run(u.id, b.note ? String(b.note).slice(0, 300) : null, id);
         logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'rejected', ip });
         NT.safe(() => NT.notify([r.requester_id], { title: 'طلب الرخصة اترفض', title_en: 'Licence request rejected', body: `الطلب #${id} اترفض${b.note ? ': ' + String(b.note).slice(0, 120) : ''}.`, body_en: `Request #${id} was rejected${b.note ? ': ' + String(b.note).slice(0, 120) : ''}.`, tag: 'docrej-' + id }));
         return reply(200, { ok: true, id, status: 'rejected' });
       }
       if (act === 'revoke') {
-        if (!['approved', 'pending'].includes(r.status)) throw bad('الطلب مش مفتوح');
+        if (!['approved', 'pending'].includes(r.status)) throw bad('الطلب غير مفتوح');
         D.db.prepare("UPDATE document_access_requests SET status='revoked', revoked_by=?, revoked_at=datetime('now') WHERE id=?").run(u.id, id);
         logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'revoked', ip });
         NT.safe(() => NT.notify([r.requester_id], { title: 'تم سحب إذن فتح الرخصة', title_en: 'Licence access revoked', body: `الطلب #${id} اتسحب.`, body_en: `Request #${id} was revoked.`, tag: 'docrev-' + id }));
@@ -294,11 +294,11 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
     const id = +p[1];
     const r = D.db.prepare('SELECT * FROM document_access_requests WHERE id=?').get(id);
     if (!r) throw nf('الطلب غير موجود');
-    if (r.requester_id !== u.id && !isAdmin(u)) throw forbid('الطلب ده مش بتاعك');
+    if (r.requester_id !== u.id && !isAdmin(u)) throw forbid('هذا الطلب ليس لك');
     const nowE = D.db.prepare("SELECT datetime('now') n").get().n;
     if (r.status !== 'approved') {
       logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'denied', ip });
-      throw forbid(r.status === 'pending' ? 'الطلب لسه معلق — استنى الموافقة' : 'الإذن مش ساري');
+      throw forbid(r.status === 'pending' ? 'الطلب ما زال معلَّقًا — انتظر الموافقة' : 'الإذن غير ساري');
     }
     if (!r.expires_at || String(r.expires_at) <= String(nowE)) {
       D.db.prepare("UPDATE document_access_requests SET status='expired' WHERE id=?").run(id);
@@ -310,7 +310,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
     // 2026-12-15 (قرار محمد): الإذن بيقفل لوحده أول ما النقلة تقفل — مش مؤقت ثابت
     if (op && (require('./meta').CLOSED_STAGES || []).includes(String(op.status || ''))) { D.db.prepare("UPDATE document_access_requests SET status='expired' WHERE id=?").run(id); logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'trip_closed', ip }); throw forbid('النقلة خلصت — الإذن اتقفل. اطلب المستند تاني بسبب وموافقة جديدة.'); }
     const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(r.attachment_id);
-    if (!a) { logRow({ request_id: id, user_id: u.id, role: u.role, action: 'corrupt', ip }); return reply(422, { error: 'المستند مش موجود — أعد الرفع' }); }
+    if (!a) { logRow({ request_id: id, user_id: u.id, role: u.role, action: 'corrupt', ip }); return reply(422, { error: 'المستند غير موجود — أعد الرفع' }); }
     const fs = require('node:fs'), px = require('node:path');
     let sz = 0; try { sz = fs.statSync(px.join(D.DATA_DIR, 'files', String(a.stored || ''))).size; } catch { sz = 0; }
     if (!sz || sz < 1024) { logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt', ip }); return reply(422, { error: 'الملف تالف، أعد الرفع' }); }

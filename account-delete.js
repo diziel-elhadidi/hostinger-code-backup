@@ -49,10 +49,13 @@ function anon(t, whereCol, code, opts) {
 // ---------- تعمية نص حر في جداول الاحتفاظ ----------
 function scrubText(t, col, pii) {
   if (!hasTable(t) || !has(t, col)) return 0;
-  let n = 0;
+  let n = 0, fails = 0;
   for (const s of pii) {
-    try { n += db.prepare(`UPDATE "${t}" SET "${col}"=replace("${col}", ?, '[محذوف]') WHERE "${col}" LIKE ?`).run(s, '%' + s + '%').changes; } catch (e) {}
+    try { n += db.prepare(`UPDATE "${t}" SET "${col}"=replace("${col}", ?, '[محذوف]') WHERE "${col}" LIKE ?`).run(s, '%' + s + '%').changes; }
+    catch (e) { fails++; require('./procsafe').note('swallowed_write:scrub_text', e, { where: 'account-delete.js:scrubText', tbl: t, col: col }); }
   }
+  // 2026-12-18: الحذف مايعلنش نجاح وفيه بيانات شخصية لسه في الجدول
+  if (fails) throw Object.assign(new Error('تعمية ' + t + '.' + col + ' فشلت في ' + fails + ' محاولة — الحذف اتوقف'), { status: 500, code: 'SCRUB_FAILED' });
   return n;
 }
 
@@ -100,9 +103,7 @@ function blocked(kind, code) {
   const q = (sql, ...a) => { const r = db.prepare(sql).get(...a); return (r && r.n) || 0; };
   const c = context(kind, code);
   const ops = (col, val) => q(`SELECT COUNT(*) n FROM operations WHERE "${col}"=? AND status IN ('${ACTIVE_OPS.join("','")}')`, val);
-  // قرار محمد 2026-12-17: مفيش حذف وعليه مديونية، ومفيش حذف وفيه نقلة شغالة — والرفض برسالة مكتوبة للعميل نفسه.
-  const tripMsg = (n) => 'عندك ' + n + ' نقلة شغالة على الحساب. الحذف بيستنى لحد ما النقلة تخلص وتتسلّم، وبعدها اطلب الحذف تاني.';
-  if (c.driver) { const n = ops('driver', c.driver); if (n) out.push({ why: 'رحلة جارية كسواق', n, kind: 'trip', msg: tripMsg(n) }); }
+  if (c.driver) { const n = ops('driver', c.driver); if (n) out.push({ why: 'رحلة جارية كسواق', n }); }
   if (c.party) {
     const n1 = q(`SELECT COUNT(*) n FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE (f.client=? OR o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=?) AND o.status IN ('${ACTIVE_OPS.join("','")}')`, c.party, c.party, c.party, c.party);
     if (n1) out.push({ why: 'رحلة جارية على الطرف', n: n1, kind: 'trip', msg: tripMsg(n1) });
@@ -111,7 +112,7 @@ function blocked(kind, code) {
       WHERE (o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=? OR o.offer IN (SELECT code FROM offers WHERE client=?))
         AND COALESCE(cu.void,'')<>'نعم' AND (cu.review IS NULL OR cu.review='' OR cu.review='بانتظار الاعتماد')`, c.party, c.party, c.party, c.party);
     if (n2) out.push({ why: 'عهدة معلّقة', n: n2, kind: 'custody', msg: 'عليك عهدة معلّقة (' + n2 + ') لازم تتقفل وتتراجع الأول.' });
-    if (hasTable('incidents')) { const n3 = q("SELECT COUNT(*) n FROM incidents WHERE (party=? OR owner=?) AND COALESCE(status,'') NOT IN ('مغلق','مقفول','منتهي')", c.party, c.party); if (n3) out.push({ why: 'نزاع مفتوح', n: n3, kind: 'dispute', msg: 'فيه نزاع مفتوح (' + n3 + ') لازم يتقفل الأول.' }); }
+    if (hasTable('incidents')) { const n3 = q("SELECT COUNT(*) n FROM incidents WHERE (party=? OR owner=?) AND COALESCE(status,'') NOT IN ('مغلق','مقفول','منتهي')", c.party, c.party); if (n3) out.push({ why: 'نزاع مفتوح', n: n3, kind: 'dispute', msg: 'يوجد نزاع مفتوح (' + n3 + ') لازم يتقفل الأول.' }); }
     if (hasTable('shortages')) { const n4 = q(`SELECT COUNT(*) n FROM shortages s JOIN operations o ON o.code=s.operation
       WHERE (o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=? OR o.offer IN (SELECT code FROM offers WHERE client=?)) AND COALESCE(s.status,'') NOT IN ('مغلق','مقفول','منتهي')`, c.party, c.party, c.party, c.party); if (n4) out.push({ why: 'عجز بانتظار قرار', n: n4, kind: 'debt', msg: 'فيه عجز بانتظار قرار (' + n4 + ') لازم يتحدد ويتسدد الأول.' }); }
   }
@@ -129,14 +130,8 @@ function blocked(kind, code) {
       out.push({ why: 'فواتير غير مسددة', n: inv.n, amount: amt, kind: 'debt', msg: 'عليك فواتير غير مسددة بمبلغ ' + amt.toLocaleString('en-US') + ' جنيه (' + inv.n + ' فاتورة). سدّدها الأول، وبعدها اطلب الحذف تاني.' });
     }
   }
-  if (c.agent) { const nAg = q("SELECT COUNT(*) n FROM settlements WHERE agent_party=? AND COALESCE(status,'')<>'مخالصة'", c.agent); if (nAg) out.push({ why: 'مستحقات وكيل غير مخالصة', n: nAg, kind: 'debt', msg: 'فيه مستحقات غير مخالصة (' + nAg + ') لازم تتسوى الأول.' }); }
+  if (c.agent) { const nAg = q("SELECT COUNT(*) n FROM settlements WHERE agent_party=? AND COALESCE(status,'')<>'مخالصة'", c.agent); if (nAg) out.push({ why: 'مستحقات وكيل غير مخالصة', n: nAg }); }
   return out;
-}
-
-// نص الرفض اللي بيتقال للعميل — جملة واحدة مفهومة لكل مانع
-function blockMessage(blocks) {
-  const a = (blocks || []).map((b) => b && (b.msg || b.why)).filter(Boolean);
-  return a.length ? a.join(' ') : '';
 }
 
 // ---------- 3) التنفيذ ----------
@@ -176,9 +171,6 @@ function deleteAccount(kind, code, opts) {
   const pii = [...c.pii].filter(s => s.length >= 4 || /^[0-9+\- ]{6,}$/.test(s));   // أسماء من ٣ حروف بتلخبط نصوص تانية — بنسيبها للتعمية بالأعمدة
 
   D.tx(() => {
-    // بند 479: إبطال توكنات الدخول والتجديد في نفس معاملة تنفيذ الطلب القائم.
-    const { revokeAll } = require('./authtok');
-    for (const userId of new Set(c.ids.filter(id => Number.isSafeInteger(id) && id > 0))) revokeAll(userId);
     // (أ) صفوف بتتمسح بالكامل
     const D1 = plan(c);
     for (const [t, col, vals] of D1) { const n = delRows(t, col, vals); if (n) res.deleted[t] = (res.deleted[t] || 0) + n; }
@@ -195,7 +187,7 @@ function deleteAccount(kind, code, opts) {
     // مستندات رفعها هو ومش مربوطة بسجل مالي
     if (hasTable('documents')) {
       const rows = db.prepare("SELECT id,stored,orig_stored FROM documents WHERE uploaded_by IN (" + (c.usernames.length ? c.usernames.map(() => '?').join(',') : "''") + ") AND COALESCE(shipment_ref,'')=''").all(...c.usernames);
-      for (const r of rows) { for (const s of [r.stored, r.orig_stored]) if (s) { try { require('./actionlog').purgeFileSafe(path.join(D.DATA_DIR, 'files', s), 'حذف حساب: مستند شخصي', { by: opts.by || 'system', role: 'system' }); res.files++; } catch (e) {} } try { db.prepare('DELETE FROM document_variants WHERE doc_id=?').run(r.id); } catch (e) {} db.prepare('DELETE FROM documents WHERE id=?').run(r.id); res.deleted.documents = (res.deleted.documents || 0) + 1; }
+      for (const r of rows) { for (const s of [r.stored, r.orig_stored]) if (s) { try { require('./actionlog').purgeFileSafe(path.join(D.DATA_DIR, 'files', s), 'حذف حساب: مستند شخصي', { by: opts.by || 'system', role: 'system' }); res.files++; } catch (e) {} } try { db.prepare('DELETE FROM document_variants WHERE doc_id=?').run(r.id); } catch (e) { require('./procsafe').note('swallowed_write:document_variants', e, { where: 'account-delete.js:documents', doc_id: r.id }); } db.prepare('DELETE FROM documents WHERE id=?').run(r.id); res.deleted.documents = (res.deleted.documents || 0) + 1; }   // 2026-12-18: حذف variants مايتبلعش — حذف documents بعده بيفشل بصوت عالي لو فيه قيد
     }
     // طلبات لسه ما اتحولتش لعميل
     if (hasTable('leads')) {
@@ -253,9 +245,9 @@ function deleteAccount(kind, code, opts) {
 
   res.left = {
     financial: ['operations', 'bols', 'ledger', 'custody', 'expenses', 'rent_bills', 'tax_payments', 'client_contracts'].filter(t => hasTable(t)).map(t => ({ table: t, rows: (() => { try { return db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch (e) { return 0; } })() })),
-    note: 'السجلات المالية فضلت بأكوادها ومبالغها، والاسم اتحول لـ' + TOMB(c.code) + '، وملفات الفواتير والعقود الصادرة اتحفظت زي ما هي.',
+    note: 'السجلات المالية فضلت بأكوادها ومبالغها، والاسم اتحول لـ' + TOMB(c.code) + '، وحُفظت ملفات الفواتير والعقود الصادرة كما هي.',
   };
   return res;
 }
 
-module.exports = { deleteAccount, blocked, blockMessage, context, plan, TOMB };
+module.exports = { deleteAccount, blocked, context, plan, TOMB };

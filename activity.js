@@ -11,7 +11,7 @@ const ENT = { leads: { title: 'فرصة', owner: 'sales_emp', url: (c) => '/staf
 const KINDS = ['مكالمة', 'اجتماع', 'زيارة', 'متابعة', 'إرسال عرض سعر', 'ملاحظة'];
 const MGR = ['admin', 'executive'];
 const clean = (s, n) => String(s == null ? '' : s).replace(/\s+$/g, '').slice(0, n);
-const canSee = (u, e) => { const ent = M.entities[e]; return !!ent && require('./roles').allows(u, ent, 'read'); };
+const canSee = (u, e) => { const ent = M.entities[e]; return !!ent && (ent.read || []).includes(u.role); };
 const userOfEmp = (emp) => { if (!emp) return null; const r = D.db.prepare('SELECT id FROM users WHERE employee=? AND active=1').get(emp); return r ? r.id : null; };
 function list(e, code) {
   return D.db.prepare('SELECT a.*, u.name AS to_name FROM activities a LEFT JOIN users u ON u.id=a.remind_to WHERE a.ref_e=? AND a.ref_code=? ORDER BY a.id DESC LIMIT 200').all(e, code);
@@ -39,7 +39,7 @@ async function comments({ req, res, url, p, method, u, send, readBody, bad, forb
     const r = D.db.prepare('INSERT INTO comments(ref_e,ref_code,body,created_at,created_by_id,created_by) VALUES(?,?,?,?,?,?)').run(e, code, body, new Date().toISOString(), u.id, u.name || u.username);
     return send(res, 200, { ok: true, id: Number(r.lastInsertRowid) }), true; }
   if (method === 'DELETE' && /^\d+$/.test(p[1] || '')) { const c = D.db.prepare('SELECT * FROM comments WHERE id=?').get(+p[1]); if (!c) throw nf(); if (!canSee(u, c.ref_e)) throw forbid();
-    if (c.created_by_id !== u.id && !MGR.includes(u.role)) throw forbid('اللي كتب التعليق أو المدير بس يقدر يمسحه'); D.db.prepare('DELETE FROM comments WHERE id=?').run(c.id); return send(res, 200, { ok: true }), true; }
+    if (c.created_by_id !== u.id && !MGR.includes(u.role)) throw forbid('كاتب التعليق أو المدير وحده يستطيع حذفه'); D.db.prepare('DELETE FROM comments WHERE id=?').run(c.id); return send(res, 200, { ok: true }), true; }
   throw nf();
 }
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
@@ -62,7 +62,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   if ((method === 'PUT' || method === 'DELETE') && /^\d+$/.test(p[1] || '')) {
     const a = D.db.prepare('SELECT * FROM activities WHERE id=?').get(+p[1]); if (!a) throw nf(); if (!canSee(u, a.ref_e)) throw forbid();
-    if (method === 'DELETE') { if (a.created_by_id !== u.id && !MGR.includes(u.role)) throw forbid('اللي سجّل النشاط أو المدير بس يقدر يمسحه'); D.db.prepare('DELETE FROM activities WHERE id=?').run(a.id); D.bump(); return send(res, 200, { ok: true }), true; }
+    if (method === 'DELETE') { if (a.created_by_id !== u.id && !MGR.includes(u.role)) throw forbid('من سجّل النشاط أو المدير وحده يستطيع حذفه'); D.db.prepare('DELETE FROM activities WHERE id=?').run(a.id); D.bump(); return send(res, 200, { ok: true }), true; }
     const b = await readBody(req); D.db.prepare('UPDATE activities SET done=?, done_at=?, done_by=? WHERE id=?').run(b.done ? 1 : 0, b.done ? new Date().toISOString() : null, b.done ? (u.name || u.username) : null, a.id); D.bump(); return send(res, 200, { ok: true }), true;
   }
   throw nf();
