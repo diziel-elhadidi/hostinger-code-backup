@@ -1,8 +1,11 @@
 'use strict';
 // test/agentscope.test.cjs — قصر /api/agents على الأدمن والتنفيذي (العمود X في بند ٤٩٥).
 const path = require('node:path'); const fs = require('node:fs');
-const DIR = process.env.AGS_DIR || path.join(__dirname, '..', '.testdata-agscope');
-fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+// قاعدة الاختبار: لو DATA_DIR متحدد من البيئة نستخدمه زي ما هو (وما نمسحوش)، وإلا نعمل مجلد جوّه الشجرة.
+const EXT = process.env.DATA_DIR || null;
+const DIR = EXT || process.env.AGS_DIR || path.join(__dirname, '..', '.testdata-agscope');
+const OWN = !EXT;
+if (OWN) { fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true }); }
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
 try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, filename: ep, loaded: true,
   exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => {}, assertNotProdWrite: () => {}, drillActive: () => false,
@@ -36,6 +39,6 @@ async function call(p, u, method) {
   const s2 = await call(['agents', 'settings'], R('admin'));
   ok(s2.code === 200, 'إعدادات الوكلاء متاحة للأدمن');
   console.log('\n' + pass + ' pass · ' + fail + ' fail');
-  fs.rmSync(DIR, { recursive: true, force: true });
+  if (OWN) fs.rmSync(DIR, { recursive: true, force: true });
   process.exit(fail ? 1 : 0);
 })();

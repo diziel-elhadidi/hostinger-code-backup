@@ -1,8 +1,11 @@
 'use strict';
 // test/credit189.test.cjs — بند ١٨٩: رصيد دائن للعميل (أقل من ٥٠٠٠) ورد بقيد عكسي (٥٠٠٠ وأكتر).
 const path = require('node:path'); const fs = require('node:fs');
-const DIR = process.env.CREDIT_DIR || path.join(__dirname, '..', '.testdata-credit');
-fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+// قاعدة الاختبار: لو DATA_DIR متحدد من البيئة نستخدمه زي ما هو (وما نمسحوش)، وإلا نعمل مجلد جوّه الشجرة.
+const EXT = process.env.DATA_DIR || null;
+const DIR = EXT || process.env.CREDIT_DIR || path.join(__dirname, '..', '.testdata-credit');
+const OWN = !EXT;
+if (OWN) { fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true }); }
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
 try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, filename: ep, loaded: true,
   exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => {}, assertNotProdWrite: () => {}, drillActive: () => false,
@@ -51,6 +54,6 @@ async function payRoute(no, amount) {
   ok(r2 && r2.body.credit && r2.body.credit.state === 'رد مطلوب' && r2.body.credit.amount === 7000, 'زيادة ٧٠٠٠ = رد مطلوب بقيد عكسي', JSON.stringify(r2 && r2.body.credit));
   ok(IV.creditOf('CL-3', 'جنيه') === 2000, 'رصيد CL-3 المتاح ٢٠٠٠ بس (٧٠٠٠ مش رصيد)', String(IV.creditOf('CL-3', 'جنيه')));
   console.log('\n' + pass + ' pass · ' + fail + ' fail');
-  fs.rmSync(DIR, { recursive: true, force: true });
+  if (OWN) fs.rmSync(DIR, { recursive: true, force: true });
   process.exit(fail ? 1 : 0);
 })();

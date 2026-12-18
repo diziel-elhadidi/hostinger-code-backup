@@ -4,9 +4,11 @@
 const path = require('node:path');
 const fs = require('node:fs');
 
-const DIR = process.env.INV48_DIR || path.join(__dirname, '..', '.testdata-inv48');
-fs.rmSync(DIR, { recursive: true, force: true });
-fs.mkdirSync(DIR, { recursive: true });
+// قاعدة الاختبار: لو DATA_DIR متحدد من البيئة نستخدمه زي ما هو (وما نمسحوش)، وإلا نعمل مجلد جوّه الشجرة.
+const EXT = process.env.DATA_DIR || null;
+const DIR = EXT || process.env.INV48_DIR || path.join(__dirname, '..', '.testdata-inv48');
+const OWN = !EXT;
+if (OWN) { fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true }); }
 process.env.DATA_DIR = DIR;
 process.env.NODE_ENV = 'test';
 
