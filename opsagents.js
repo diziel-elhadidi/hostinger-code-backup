@@ -344,7 +344,7 @@ function sweepAssign() {
   let ops = [], trucks = [], busy = new Set(), err = '';
   try {
     ops = D.db.prepare("SELECT o.code, o.tons, o.offer, o.start_date, f.from_place, f.to_place, f.tons AS offer_tons, f.truck_type FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE (o.truck IS NULL OR TRIM(o.truck) = '') AND (o.start_date IS NULL OR o.start_date >= ?)").all(since);
-    trucks = D.db.prepare('SELECT code, head_plate, type, base_place, tons, payload_tons, rated_capacity_ton, gross_kg, empty_kg, supplier, supplier_name FROM trucks').all();
+    trucks = D.db.prepare('SELECT code, head_plate, type, base_place, tons, payload_tons, rated_capacity_ton, gross_kg, empty_kg, supplier FROM trucks').all();
     busy = new Set(D.db.prepare("SELECT DISTINCT truck FROM operations WHERE truck IS NOT NULL AND TRIM(truck) <> '' AND (delivery_date IS NULL OR delivery_date >= ?)").all(since).map((r) => r.truck));
   } catch (e) {
     err = String((e && e.message) || e).slice(0, 140);
@@ -373,7 +373,7 @@ function sweepAssign() {
     const scored = pool.map((t) => {
       let km = null;
       try { if (cfg && t.base_place && op.from_place) { const d = PR.distance(cfg, t.base_place, op.from_place); if (d && d.km > 0) km = Math.round(d.km); } } catch (e) { km = null; }
-      return { truck: t.code, plate: t.head_plate || '', type: t.type || '', capacity: capOf(t), supplier: t.supplier || '', supplier_name: t.supplier_name || '', base_place: t.base_place || '', km_from_pickup: km, fits: capOf(t) >= tons };
+      return { truck: t.code, plate: t.head_plate || '', type: t.type || '', capacity: capOf(t), supplier: t.supplier || '', base_place: t.base_place || '', km_from_pickup: km, fits: capOf(t) >= tons };
     }).sort((a, b) => (b.fits - a.fits) || ((a.km_from_pickup == null ? 1e9 : a.km_from_pickup) - (b.km_from_pickup == null ? 1e9 : b.km_from_pickup)) || (a.capacity - b.capacity));
     const top = scored.slice(0, 3);
     const best = top[0];
