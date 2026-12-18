@@ -5775,13 +5775,15 @@ async function comboPanel() {
 // 2026-12-15 (قرار محمد): شاشة طبقة الربط — مالك/وكيل/سواق + تفويض مدير العربية + المخالصة بزرين
 async function pageAlertFollow(main) {   // بند ٢٥٩: متابعة التنبيهات — التنبيهات المفتوحة كلها في مكان واحد مع «اترد عليه / اتصعّد»، وكل تغيير بيتسجل في التدقيق بمين وامتى
   const ui = S.ui.alertf || (S.ui.alertf = { st: '' });
-  let al = null, sec = null, fol = null;
-  try { al = await api('alerts'); } catch (e) { al = null; }            // نفس مصدر جرس التنبيهات في النظام (K.alerts)
+  let al = null, sec = null, fol = null, nf = null;
+  try { al = await api('alerts'); } catch (e) { al = null; }            // نفس مصدر جرس التنبيهات في النظام (K.alerts) — متاح لما FEATURE_ALERTS يبقى مفتوح
+  try { nf = await api('notify/list?unread=1&limit=100'); } catch (e) { nf = null; }
   try { sec = await api('sec-alerts'); } catch (e) { sec = null; }
   try { fol = await api('alert-follow'); } catch (e) { fol = null; }
   const stateOf = new Map(((fol && fol.rows) || []).map((r) => [r.source + '|' + r.ref, r]));
   const items = [];
   ((al && al.items) || []).forEach((a) => items.push({ source: 'تنبيهات', ref: String(a.key || ''), title: a.title || String(a.key || ''), detail: a.detail || '', level: a.level || '', link: a.link || '' }));
+  ((nf && nf.items) || []).forEach((n) => items.push({ source: 'إشعارات', ref: 'n:' + n.id, title: n.title || 'إشعار', detail: String(n.body || '').slice(0, 160), level: 'info', link: n.url ? String(n.url).replace(/^\/staff\//, '') : '' }));
   if (sec) {
     (sec.no_email || []).forEach((x) => items.push({ source: 'أمان', ref: 'noemail:' + x.username, title: 'مستخدم من غير إيميل مؤكد: ' + (x.name || x.username), detail: 'الدور ' + (x.role || ''), level: 'warn', link: '#/users' }));
     (sec.admins_without_totp || []).forEach((x) => items.push({ source: 'أمان', ref: 'nototp:' + x, title: 'مدير من غير تطبيق توثيق: ' + x, detail: 'التحقق بخطوتين', level: 'warn', link: '#/twofaadmin' }));
