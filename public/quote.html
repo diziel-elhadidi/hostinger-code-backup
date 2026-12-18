@@ -36,7 +36,15 @@ button[disabled]{opacity:.6;cursor:wait}
 .wa{display:inline-block;margin-top:14px;background:#e8f6ee;color:#137a3f;border:1px solid #bfe6cf;border-radius:9px;padding:10px 18px;text-decoration:none;font-weight:700}
 .alt{text-align:center;color:#5b6b7a;font-size:13.5px;margin-top:14px}.alt a{color:#0E5E96;font-weight:600}
 @media (max-width:520px){.row{grid-template-columns:1fr}}
-.dz-disc{font-size:12px;line-height:1.9;color:#5a6166;margin:0 0 10px;max-width:900px}.dz-disc[dir=ltr]{direction:ltr;text-align:left;color:#6b7280}
+
+.step-h{display:flex;align-items:center;gap:8px;font-weight:700;color:#0B2240;font-size:15.5px;margin:18px 0 10px;padding-top:14px;border-top:1px solid #eef2f6}
+.step-h:first-child{margin-top:0;padding-top:0;border-top:0}
+.step-h b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#0E5E96;color:#fff;font-size:13px}
+.step-h i{color:#c0392b;font-style:normal}
+.ins{display:grid;gap:8px;margin-bottom:6px}
+.ins label{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:600;color:#1d2a38;border:1px solid #cfd9e3;border-radius:10px;padding:10px 12px;background:#fff;cursor:pointer}
+.ins input{width:18px;height:18px;margin:0}
+.hint{color:#5b6b7a;font-size:13px;margin:0 0 12px;line-height:1.7}
 </style>
 </head>
 <body>
@@ -45,8 +53,7 @@ button[disabled]{opacity:.6;cursor:wait}
 <div class="wrap">
   <div class="card" id="card">
     <form id="qf" novalidate>
-      <div class="f"><label for="name">اسم الشركة / الاسم <i>*</i></label><input id="name" name="name" autocomplete="organization" required></div>
-      <div class="f"><label for="phone">رقم الموبايل <i>*</i></label><input id="phone" name="phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" required></div>
+      <div class="step-h"><b>١</b> بيانات الشحنة</div>
       <div class="row">
         <div class="f"><label for="from">من (مكان التحميل)</label><input id="from" name="from" placeholder="مثال: العاشر من رمضان"></div>
         <div class="f"><label for="to">إلى (مكان التسليم)</label><input id="to" name="to" placeholder="مثال: أسيوط"></div>
@@ -56,7 +63,19 @@ button[disabled]{opacity:.6;cursor:wait}
         <div class="f"><label for="trucks">عدد العربيات</label><input id="trucks" name="trucks" inputmode="numeric" placeholder="مثال: 3"></div>
       </div>
       <div class="f"><label for="date">الميعاد</label><input id="date" name="date" placeholder="مثال: الأسبوع الجاي، أو نقلات شهرية"></div>
-      <div class="f"><label for="note">تفاصيل إضافية</label><textarea id="note" name="note" rows="3" placeholder="نوع العربية، الحمولة بالطن، أي شيء مهم"></textarea></div>
+      <div class="f"><label for="note">تفاصيل إضافية</label><textarea id="note" name="note" rows="3" placeholder="نوع العربية، الحمولة بالطن، أي حاجة مهمة"></textarea></div>
+
+      <div class="step-h"><b>٢</b> بيانات التواصل</div>
+      <div class="f"><label for="name">اسم الشركة / الاسم <i>*</i></label><input id="name" name="name" autocomplete="organization" required></div>
+      <div class="f"><label for="phone">رقم الموبايل <i>*</i></label><input id="phone" name="phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" required></div>
+
+      <div class="step-h"><b>٣</b> التأمين على البضاعة <i>*</i></div>
+      <div class="ins" id="ins" role="radiogroup" aria-label="التأمين على البضاعة">
+        <label><input type="radio" name="ins" value="مؤمنة" required> البضاعة مؤمنة</label>
+        <label><input type="radio" name="ins" value="غير مؤمنة" required> البضاعة غير مؤمنة</label>
+      </div>
+      <p class="hint">الاختيار ده بيظهر في العرض المكتوب. لو مش متأكد، اختار «غير مؤمنة» وفريق التشغيل هيوضّح الفرق قبل التنفيذ.</p>
+
       <div class="hp" aria-hidden="true"><label for="website">موقعك</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
       <div class="err" id="err" role="alert"></div>
       <button type="submit" id="send">ابعت الطلب</button>
@@ -65,5 +84,5 @@ button[disabled]{opacity:.6;cursor:wait}
   <p class="alt">تفضّل التواصل المباشر؟ <a href="https://wa.me/201000192313">كلّمنا واتساب على 01000192313</a></p>
 </div>
 <script src="/quote.js?v=1"></script>
-<div class="dz-disc" role="note">ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط شحن مرخّص، وتتعاقد باسمها لحساب العميل بصفة وكيل بالعمولة للنقل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.app/terms.</div><div class="dz-disc" dir="ltr" lang="en">Diziel (Spider Network Transportian) is a licensed freight broker and contracts in its own name for the customer's account as a commission agent for carriage. Diziel is not a carrier and does not own the carrying vehicle. Carriage is performed by the operator named on the waybill, who is responsible for the goods from collection to delivery. Full terms at diziel.app/terms.</div></body>
+</body>
 </html>

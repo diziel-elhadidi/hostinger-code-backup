@@ -20,7 +20,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, ip }) {
   if (name.length < 2) throw bad('اكتب اسم الشركة أو اسمك');
   if (phone.replace(/\D/g, '').length < 8) throw bad('اكتب رقم موبايل صحيح');
   const f = (k, n) => clean(b[k]).slice(0, n);
-  const extra = [['من', f('from', 80)], ['إلى', f('to', 80)], ['البضاعة', f('cargo', 120)], ['عدد العربيات', f('trucks', 10)], ['الميعاد', f('date', 40)], ['ملاحظات', f('note', 600)]].filter(([, v]) => v);
+  const extra = [['من', f('from', 80)], ['إلى', f('to', 80)], ['البضاعة', f('cargo', 120)], ['عدد العربيات', f('trucks', 10)], ['التأمين', f('ins', 20)], ['الميعاد', f('date', 40)], ['ملاحظات', f('note', 600)]].filter(([, v]) => v);
   const body = ['📩 طلب عرض سعر من إيميل الحملة', `الاسم: ${name}`, `الموبايل: ${phone}`].concat(extra.map(([k, v]) => `${k}: ${v}`)).join('\n');
   const code0 = /^LD-\d{1,6}$/.test(String(b.c || '')) ? b.c : null; const ld = code0 ? D.getRow('leads', code0) : null;
   let ref, url;

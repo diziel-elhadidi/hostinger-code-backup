@@ -189,8 +189,8 @@ function dayFails(D, user, t) {
 function fpBlocked(D, user, ip, ua, t) {
   const u = String(user || '').trim().toLowerCase().slice(0, 60);
   try {
-    const r = D.db.prepare('SELECT lock_until FROM login_acct WHERE ukey=?').get(u + '|fp:' + fpOf(ua, ip));
-    if (r && Number(r.lock_until || 0) > t) return { blocked: true, reason: 'day_fp', seconds: Math.ceil((Number(r.lock_until) - t) / 1000) };
+    const r = D.db.prepare('SELECT locked_until FROM login_acct WHERE user=?').get(u + '|fp:' + fpOf(ua, ip));
+    if (r && Number(r.locked_until || 0) > t) return { blocked: true, reason: 'day_fp', seconds: Math.ceil((Number(r.locked_until) - t) / 1000) };
   } catch (e) {}
   return { blocked: false };
 }
@@ -198,7 +198,7 @@ function noteFailDay(D, user, ip, ua, t) {
   const d = dayFails(D, user, t), fp = fpOf(ua, ip);
   const out = { total: d.total, fp: d.byFp[fp] || 0, sources: Object.keys(d.byFp).length, locked: '', alerted: false };
   const u = String(user || '').trim().toLowerCase().slice(0, 60);
-  const put = (k, n) => { try { D.db.prepare('INSERT INTO login_acct(ukey,fails,first_at,last_at,lock_until,ip,window_start) VALUES(?,?,?,?,?,?,?) ON CONFLICT(ukey) DO UPDATE SET lock_until=excluded.lock_until').run(k, n, t, t, t + DAY_LOCK_MS, String(ip || '').slice(0, 45), t); } catch (e) { try { console.error('loginlock:put', String((e && e.message) || e).slice(0, 120)); } catch (_) {} } };
+  const put = (k, n) => { try { D.db.prepare('INSERT INTO login_acct(user,fails,first_at,last_at,locked_until,last_ip,ips) VALUES(?,?,?,?,?,?,1) ON CONFLICT(user) DO UPDATE SET locked_until=excluded.locked_until, last_at=excluded.last_at').run(k, n, t, t, t + DAY_LOCK_MS, String(ip || '').slice(0, 45)); } catch (e) { try { console.error('loginlock:put', String((e && e.message) || e).slice(0, 120)); } catch (_) {} } };
   if (out.fp >= DAY_FP_LOCK) { put(u + '|fp:' + fp, out.fp); try { D.audit('system', 'login_fail_fp_lock', 'users', u, { fp: fp, fails: out.fp, seconds: 900, ip: String(ip || '').slice(0, 45) }); } catch (e) {} out.locked = 'fingerprint'; }
   if (d.total >= DAY_ACC_LOCK) { put(u, d.total); try { D.audit('system', 'login_fail_acc_lock', 'users', u, { fails: d.total, seconds: 900, sources: out.sources }); } catch (e) {} out.locked = out.locked || 'account'; }
   if (d.total >= DAY_ALERT) {

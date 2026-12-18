@@ -1,11 +1,11 @@
 'use strict';
 // صفحة تحميل تطبيقات ديزل (APK) — 2026-12-14 (طلب محمد عبر Main)
-// الجدول app_builds هو مصدر الحقيقة للصفحة، لا قراءة المجلد. الملفات في public/download/apk/<app_key>/ ومستثناة من جيت.
+// الجدول app_builds هو مصدر الحقيقة للصفحة، مش قراءة الفولدر. الملفات في public/download/apk/<app_key>/ ومستثناة من جيت.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const D = require('./db');
-// 2026-12-15: مولّد QR محلي (MIT) — الكود يُولَّد من نفس لينك التحميل، لا صورة من موقع آخر
+// 2026-12-15: مولّد QR محلي (MIT) — الكود بيتولّد من نفس لينك التحميل، مفيش صورة من موقع تاني
 const QRLIB = require('./vendor/qrcode');
 const ORIGIN = 'https://dashboard.diziel.app';
 
@@ -15,10 +15,21 @@ const APPS = [
   ['client', 'تطبيق العميل', 'اطلب نقل، تابع الشحنة، واستلم إثبات التسليم من موبايلك.'],
   ['partner', 'تطبيق التشغيل (السواق والشريك)', 'تطبيق واحد للسواق والشريك: استلم النقلات، سجّل التحميل والتسليم، وارفع الإثبات، وتابع عربياتك ومستحقاتك.'],
   ['staff', 'تطبيق الموظفين', 'شاشات التشغيل والمراجعة والموافقات لفريق ديزل.'],
-];   // 2026-12-15 (قرار محمد): لا تطبيق سائق منفصل — السائق داخل تطبيق الشريك/التشغيل
-// 2026-12-15: حالة المتجر لكل تطبيق — لا تطبيق منشور على Google Play بعد، والصفحة تقول ذلك صريحًا بجوار زر التحميل.
-// أول ما تطبيق يتنشر: خلّي القيمة true وحط لينك المتجر.
-const PLAY = { client: { on: false, url: '' }, partner: { on: false, url: '' }, staff: { on: false, url: '' } };
+];   // 2026-12-15 (قرار محمد): مفيش تطبيق سواق منفصل — السواق جوه تطبيق الشريك/التشغيل
+// 2026-12-18 (تحقق حي بأمر): تطبيق العميل وتطبيق الموظفين منشورين على Google Play،
+// وتطبيق الشريك لسه (صفحة المتجر بترد 404). الزرار بيتبع الحقيقة دي مش افتراض قديم.
+const PLAY = {
+  client: { on: true, url: 'https://play.google.com/store/apps/details?id=app.diziel.client' },
+  staff: { on: true, url: 'https://play.google.com/store/apps/details?id=app.diziel.staff' },
+  partner: { on: false, url: '' },
+};
+// نسخة منشورة على موقع الشركة، متحقق منها بأمر: 200 + content-type: application/vnd.android.package-archive
+// بتتعرض بس لما مفيش سجل بناء على السيرفر — عشان مفيش زرار بيودّي لصفحة HTML.
+const FALLBACK = {
+  client: 'https://diziel.com/download/diziel-client.apk',
+  partner: 'https://diziel.com/download/diziel-partner.apk',
+  staff: 'https://diziel.com/download/diziel-staff.apk',
+};
 const ADMIN_ROLES = ['admin', 'executive'];
 let ready = false;
 
@@ -56,7 +67,7 @@ function qrSvg(text, px) {
 }
 
 // ---------- 2026-12-15 (قرار محمد): الملف على الديسك هو مصدر الحقيقة ----------
-// لا زر لملف غير موجود. الحجم والـSHA يجب أن يطابقا الجدول، وإلا فالنسخة «غير متاحة حاليًا».
+// مفيش زرار لملف مش موجود. الحجم والـSHA لازم يطابقوا الجدول، وإلا النسخة «مش متاحة حاليًا».
 const _shaCache = new Map();
 function sha256Of(full) {
   let st; try { st = fs.statSync(full); } catch (e) { return null; }
@@ -127,7 +138,7 @@ function registry() {
     const rows = all(key);
     const one = (r) => { const st = diskState(r); return { id: r.id, version: r.version, build_number: r.build_number, size_bytes: st.ok ? st.size : r.size_bytes, sha256: st.ok ? st.sha : null, built_at: r.built_at, notes: r.notes, url: st.ok ? st.url : null, available: !!st.ok, why: st.ok ? null : st.why, name: r.name }; };
     const latestRow = rows[0] || null;
-    return { key, name, blurb, icon: iconFor(key, latestRow), latest: latestRow ? one(latestRow) : null, previous: rows.slice(1).map(one).filter(x => x.available), play: PLAY[key] || { on: false, url: '' } };
+    return { key, name, blurb, icon: iconFor(key, latestRow), latest: latestRow ? one(latestRow) : null, previous: rows.slice(1).map(one).filter(x => x.available), play: PLAY[key] || { on: false, url: '' }, fallback: FALLBACK[key] || null };
   });
   return { apps: out, count: out.reduce((n, a) => n + (a.latest && a.latest.available ? 1 : 0) + a.previous.length, 0) };
 }
@@ -136,9 +147,9 @@ const TXT = {
   ar: { title: 'تحميل تطبيقات ديزل', desc: 'حمّل تطبيقات ديزل للعميل والسواق والشريك والموظفين — آخر نسخة APK مباشرة بدون تسجيل دخول.',
     h1: 'تحميل تطبيقات ديزل', lead: 'آخر نسخة من كل تطبيق، مباشرة بصيغة APK. التحميل مفتوح بدون تسجيل دخول.',
     latest: 'آخر نسخة', build: 'بناء', built: 'تاريخ البناء', size: 'الحجم', dl: 'تحميل APK', sha: 'بصمة الملف (SHA-256)',
-    prev: 'النسخ السابقة', none: 'قريب', noneSub: 'هذا التطبيق لم يُنشر بعد — لن تجد زر تحميل وهميًا هنا.',
+    prev: 'النسخ السابقة', none: 'قريب', noneSub: 'التطبيق ده لسه مش منشور — مش هتلاقي زرار تحميل وهمي هنا.',
     gone: 'هذه النسخة غير متاحة حاليًا', goneSub: 'الملف غير مطابق للسجل على السيرفر، فلا نعرض زرًا يوصّل إلى صفحة غير موجودة.',
-    playOff: 'ليس على Google Play بعد — والتحميل من هنا مباشر.', playOn: 'متاح على Google Play', qrCap: 'صوّر الكود من تليفونك — ينزّل على طول',
+    playOff: 'ليس على Google Play بعد — والتحميل من هنا مباشر.', playOn: 'متاح على Google Play', fallbackDl: 'تحميل النسخة المنشورة (APK)', fallbackNoteNoStore: 'التطبيق ده لسه مش على جوجل بلاي — النسخة المتاحة على الموقع هي 0.3.0 وهنحدّثها أول ما يتنشر.', fallbackNote: 'النسخة المرفوعة على الموقع هي 0.3.0 — أحدث نسخة بتيجي من جوجل بلاي أول ما تتنشر.', qrCap: 'صوّر الكود من تليفونك — ينزّل على طول',
     site: 'الموقع', toggle: 'English',
     footer: 'ملفات APK لأجهزة أندرويد فقط. وإن لم يفتح التطبيق فتأكد من السماح بالتثبيت من مصادر خارج المتجر.',
     apps: { client: ['تطبيق العميل', 'اطلب نقل، تابع الشحنة، واستلم إثبات التسليم من موبايلك.'], partner: ['تطبيق التشغيل (السواق والشريك)', 'تطبيق واحد للسواق والشريك: استلم النقلات، سجّل التحميل والتسليم، وارفع الإثبات، وتابع عربياتك ومستحقاتك.'], staff: ['تطبيق الموظفين', 'شاشات التشغيل والمراجعة والموافقات لفريق ديزل.'] } },
@@ -147,7 +158,7 @@ const TXT = {
     latest: 'Latest version', build: 'build', built: 'Built', size: 'Size', dl: 'Download APK', sha: 'File fingerprint (SHA-256)',
     prev: 'Previous versions', none: 'Coming soon', noneSub: 'This app is not published yet — no fake download button here.',
     gone: 'This build is not available right now', goneSub: 'The file does not match the server record, so we do not show a button that leads nowhere.',
-    playOff: 'Not on Google Play yet — direct download only.', playOn: 'Available on Google Play', qrCap: 'Scan with your phone to install',
+    playOff: 'Not on Google Play yet — direct download only.', playOn: 'Available on Google Play', fallbackDl: 'Download the published build (APK)', fallbackNoteNoStore: 'This app is not on Google Play yet — the build on the website is 0.3.0 and will be updated once it is published.', fallbackNote: 'The build on the website is 0.3.0 — newer builds come from Google Play once published.', qrCap: 'Scan with your phone to install',
     site: 'Website', toggle: 'العربية',
     footer: 'APK is for Android devices only. If the app will not open, make sure you allowed installing from sources other than the store.',
     apps: { client: ['Client app', 'Book a move, track the shipment, and get the delivery proof on your phone.'], partner: ['Operations app (driver & partner)', 'One app for drivers and partners: take trips, log loading and delivery, upload the proof, and follow your trucks and dues.'], staff: ['Staff app', 'Operations, review and approval screens for the Diziel team.'] } },
@@ -162,20 +173,29 @@ function page(lang, req) {
     const nm = (T.apps[a.key] || [a.name, a.blurb])[0];
     const bl = (T.apps[a.key] || [a.name, a.blurb])[1];
     const v = a.latest;
-    const iconBox = a.icon ? '<img src="' + esc(a.icon) + '?v=' + encodeURIComponent(String(v && v.built_at || '')) + '" alt="" width="56" height="56" loading="lazy">' : '<div class="noicon">' + esc(String(nm).replace(/^تطبيق\s*/, '').slice(0, 2)) + '</div>';
+    // 2026-12-18: الأيقونة بتتعرض بس لو الملف موجود فعلًا على الديسك — أيقونة مكسورة أسوأ من حرف بديل
+    const iconOk = a.icon && fs.existsSync(fullOf(a.icon));
+    const iconBox = iconOk ? '<img src="' + esc(a.icon) + '?v=' + encodeURIComponent(String(v && v.built_at || '')) + '" alt="" width="56" height="56" loading="lazy">' : '<div class="noicon">' + esc(String(nm).replace(/^تطبيق\s*/, '').slice(0, 2)) + '</div>';
     const qrs = v && v.available && v.url ? qrSvg(ORIGIN + v.url) : '';
+    // 2026-12-18: المتجر أولًا لما يكون فيه، وبعده الملف المرفوع، وبعده النسخة المنشورة على موقع الشركة.
+    // مفيش زرار بيظهر لملف مش موجود — عشان ما نودّيش الزائر لصفحة HTML بدل ملف.
+    const storeBtn = (a.play && a.play.on && a.play.url) ? '<a class="btn" href="' + esc(a.play.url) + '" target="_blank" rel="noopener">' + T.playOn + '</a>' : '';
+    const apkHref = v && v.available ? v.url : (a.fallback || '');
+    const apkBtn = apkHref ? '<a class="btn' + (storeBtn ? ' ghost' : '') + '" href="' + esc(apkHref) + '" download>' + (v && v.available ? T.dl : T.fallbackDl) + '</a>' : '';
     let body;
-    if (!v) {
+    if (!v && !apkHref && !storeBtn) {
       body = '<p class="soon"><b>' + T.none + '</b> <span class="muted">' + esc(T.noneSub) + '</span></p>';
+    } else if (!v) {
+      body = '<p class="muted">' + esc((a.play && a.play.on) ? T.fallbackNote : T.fallbackNoteNoStore) + '</p><div class="dlrow"><div class="dlcol">' + storeBtn + (storeBtn && apkBtn ? ' ' : '') + apkBtn + '</div></div>';
     } else if (!v.available) {
-      body = '<p class="soon"><b>' + T.gone + '</b> <span class="muted">' + esc(T.goneSub) + '</span></p>';
+      body = '<p class="soon"><b>' + T.gone + '</b> <span class="muted">' + esc(T.goneSub) + '</span></p>' +
+        ((storeBtn || apkBtn) ? '<div class="dlrow"><div class="dlcol">' + storeBtn + (storeBtn && apkBtn ? ' ' : '') + apkBtn + '</div></div>' : '');
     } else {
       body = '<dl class="facts">' +
         '<div><dt>' + T.latest + '</dt><dd>' + esc(v.version) + (v.build_number ? ' <span class="muted">(' + T.build + ' ' + esc(v.build_number) + ')</span>' : '') + '</dd></div>' +
         '<div><dt>' + T.built + '</dt><dd>' + esc(day(v.built_at)) + '</dd></div>' +
         '<div><dt>' + T.size + '</dt><dd>' + esc(mb(v.size_bytes, L)) + '</dd></div></dl>' +
-        '<div class="dlrow"><div class="dlcol"><a class="btn" href="' + esc(v.url) + '" download>' + T.dl + '</a>' +
-        (a.play && a.play.on && a.play.url ? ' <a class="btn ghost" href="' + esc(a.play.url) + '" target="_blank" rel="noopener">' + T.playOn + '</a>' : '<p class="store">' + T.playOff + '</p>') + '</div>' +
+        '<div class="dlrow"><div class="dlcol">' + (storeBtn || apkBtn) + (storeBtn && apkBtn ? ' ' : '') + (storeBtn ? apkBtn : '') + (!storeBtn && !apkBtn ? '<p class="store">' + T.playOff + '</p>' : '') + '</div>' +
         (qrs ? '<div class="qrbox">' + qrs + '<p class="qrcap">' + esc(T.qrCap) + '</p></div>' : '') + '</div>' +
         (v.sha256 ? '<p class="sha"><span>' + T.sha + '</span> <code dir="ltr" title="' + esc(v.sha256) + '">' + esc(v.sha256.slice(0, 16)) + '…</code></p>' : '') +
         (a.previous.length ? '<details class="prev"><summary>' + T.prev + ' (' + a.previous.length + ')</summary><ul>' +
