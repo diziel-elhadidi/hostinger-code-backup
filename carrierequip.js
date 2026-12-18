@@ -88,7 +88,7 @@ function problemList() {
 function bad(m) { const e = new Error(m); e.status = 400; return e; }
 
 async function route(ctx) {
-  const { p, method, u, send, readBody, forbid, bad: badFn } = ctx;
+  const { p, method, u, res, send, readBody, forbid, bad: badFn } = ctx;   // 2026-12-18 (بند ١٤): res كان ناقص من التفكيك — كل نداء كان بيرمي ReferenceError ويرجع 500
   if (p[0] !== 'carrier-equipment') return false;
   const bad = badFn || ((m) => { throw new Error(m); });
   if (method === 'GET' && p[1]) return send(res, 200, status(decodeURIComponent(p[1]))), true;
