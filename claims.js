@@ -154,7 +154,7 @@ async function route(ctx) {
       tell('الحسابات رفضت العهدة', `${x.code} على النقلة ${x.operation}: ${note}`); return send(res, 200, { ok: true }), true; }
     opOpen(o, true, bad); custodyCaps(o, x, bad);
     D.tx(() => { D.update('custody', x.code, { review: 'معتمدة', review_by: who(u), review_at: K.todayISO(), review_note: null }, u.username); D.audit(u.username, 'custody_approve', 'custody', x.code, { operation: x.operation, side: x.side, amount: x.amount }); });
-    tell('الحسابات اعتمدت العهدة', `${x.code} على النقلة ${x.operation}: دخلت حساب العميل والمورد.`); return send(res, 200, { ok: true }), true;
+    tell('الحسابات اعتمدت العهدة', `${x.code} على النقلة ${x.operation}: دخلت حساب العميل والمورد.`); require('./moneyreview').addIfNeeded({ entity: 'custody', code: x.code, amount: x.amount, cur: 'EGP', user: u, isTest: !!x.is_test }); return send(res, 200, { ok: true }), true;
   }
   if (p[0] === 'shortages' && p[1] && ['approve', 'reject', 'void'].includes(p[2]) && method === 'POST') {
     try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ٤ مالي): قرار العجز يحتاج منحة مالية + تحقق بخطوتين
@@ -184,6 +184,7 @@ async function route(ctx) {
     if (ca > 0 && o.client_price != null && ca > o.client_price) throw bad(`خصم العميل (${ca}) أكبر من إجمالي النقلة للعميل (${o.client_price})`);
     if (sa > 0 && o.supplier_price != null && sa > o.supplier_price) throw bad(`الخصم على المورد (${sa}) أكبر من إجمالي النقلة للمورد (${o.supplier_price})`);
     D.tx(() => { D.update('shortages', x.code, { status: 'معتمد', c_amount: ca > 0 ? ca : null, s_amount: sa > 0 ? sa : null, decided_by: who(u), decided_at: K.todayISO(), decision_note: note || null }, u.username); D.audit(u.username, 'shortage_approve', 'shortages', x.code, { operation: x.operation, c_amount: ca, s_amount: sa }); });
+    require('./moneyreview').addIfNeeded({ entity: 'shortages', code: x.code, amount: (ca + sa), cur: 'EGP', user: u, isTest: !!x.is_test });   // 2026-12-18: اعتماد محاسب يدخل مراجعة المدير
     require('./notify').shortFlow(x.code, Object.assign({}, x, { c_amount: ca, s_amount: sa }), 'approved', u);   // مركز الإشعارات: قرار العجز للمسجّل والأطراف (من غير مبلغ)
     return send(res, 200, { ok: true }), true;
   }

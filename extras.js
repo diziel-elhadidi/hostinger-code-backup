@@ -331,6 +331,7 @@ async function route(ctx) {
     const PP = require('./payproof'); let pp = { patch: {} }; if (p[2] === 'approve') { pp = PP.proofOf('expenses', x, b.verified === true, u); if (pp.missing) return send(res, 400, { error: pp.msg || PP.MSG, need_proof: true }), true; }
     D.tx(() => { D.update('expenses', x.code, Object.assign({ status: p[2] === 'approve' ? 'معتمد' : 'مرفوض', decided_by: u.name || u.username, decided_at: K.todayISO(), decision_note: note || null }, pp.patch), u.username); D.audit(u.username, p[2] === 'approve' ? 'expense_approve' : 'expense_reject', 'expenses', x.code, { amount: x.amount ?? null, category: x.category || null, payee: x.payee || null, note: note || null }); });
     NT.expenseFlow(x.code, x, p[2] === 'approve' ? 'approved' : 'rejected', u);   // التوسعة: قرار المصروف للطالب
+    if (p[2] === 'approve') require('./moneyreview').addIfNeeded({ entity: 'expenses', code: x.code, amount: x.amount, cur: 'EGP', user: u, isTest: !!x.is_test });   // 2026-12-18: اعتماد محاسب يدخل مراجعة المدير
     return send(res, 200, { ok: true }), true;
   }
 
