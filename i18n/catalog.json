@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7853,
+   "ui": 7906,
    "enum": 1
   },
   "counts": {
-   "total": 10038,
+   "total": 10091,
    "error": 2092,
-   "ui": 7852,
+   "ui": 7905,
    "enum": 94
   }
  },
@@ -50391,6 +50391,271 @@
   "ui.7852": {
    "ar": "نقل المواد الخام ومواد البناء",
    "en": "Moving raw materials and building materials",
+   "src": "ui"
+  },
+  "ui.7853": {
+   "ar": "المواد الخام",
+   "en": "Raw materials",
+   "src": "ui"
+  },
+  "ui.7854": {
+   "ar": "الرمل والزلط والسن والدولوميت والجبس والكلنكر والفحم حمولات سائبة، وأنسب شاحنة ليها التريلا القلاب لأنها بتفرّغ في دقايق من غير عمالة.",
+   "en": "Sand, gravel, crushed stone, dolomite, gypsum, clinker and coal are bulk loads, and the most suitable truck for them is the tipper trailer because it discharges in minutes with no labour.",
+   "src": "ui"
+  },
+  "ui.7855": {
+   "ar": "الحمولة السائبة بتتغطى بمشمع عشان ما تطيرش في الطريق.",
+   "en": "The bulk load is covered with a tarpaulin so it does not blow away on the road.",
+   "src": "ui"
+  },
+  "ui.7856": {
+   "ar": "الوزن بيتأكد بالميزان عند التحميل.",
+   "en": "The weight is confirmed on the weighbridge at loading.",
+   "src": "ui"
+  },
+  "ui.7857": {
+   "ar": "مكان التفريغ لازم يكون مناسب لرفع صندوق القلاب.",
+   "en": "The discharge point must be suitable for raising the tipper body.",
+   "src": "ui"
+  },
+  "ui.7858": {
+   "ar": "ليه القلاب للمواد الخام؟",
+   "en": "Why a tipper for raw materials?",
+   "src": "ui"
+  },
+  "ui.7859": {
+   "ar": "لأنه بيفرّغ الحمولة السائبة كلها بنفسه في دقايق، فبيوفر وقت وعمالة في الموقع.",
+   "en": "Because it discharges the whole bulk load by itself in minutes, saving time and labour on site.",
+   "src": "ui"
+  },
+  "ui.7860": {
+   "ar": "نقل الحاويات من وإلى الموانئ",
+   "en": "Moving containers to and from ports",
+   "src": "ui"
+  },
+  "ui.7861": {
+   "ar": "الحاويات",
+   "en": "Containers",
+   "src": "ui"
+  },
+  "ui.7862": {
+   "ar": "نقل حاويات 20 و40 قدم من موانئ الإسكندرية ودمياط وبورسعيد والعين السخنة للمخازن والمصانع وبالعكس، على تريلا حاويات (شاسيه) بأقفال تثبيت.",
+   "en": "Moving 20 and 40 foot containers from the ports of Alexandria, Damietta, Port Said and Ain Sokhna to warehouses and factories and back, on a container chassis trailer with locking points.",
+   "src": "ui"
+  },
+  "ui.7863": {
+   "ar": "جهّز بيانات الحاوية ومواعيد خروجها من الميناء قبل الطلب.",
+   "en": "Have the container details and its port release times ready before ordering.",
+   "src": "ui"
+  },
+  "ui.7864": {
+   "ar": "وزن الحاوية الإجمالي بيحدد نوع الشاسيه المناسب.",
+   "en": "The container's gross weight determines the right chassis type.",
+   "src": "ui"
+  },
+  "ui.7865": {
+   "ar": "إثبات التسليم بيترفع من تطبيق السائق أول ما الحاوية توصل.",
+   "en": "The proof of delivery is uploaded from the driver's app as soon as the container arrives.",
+   "src": "ui"
+  },
+  "ui.7866": {
+   "ar": "بتنقلوا حاويات 40 قدم؟",
+   "en": "Do you move 40 foot containers?",
+   "src": "ui"
+  },
+  "ui.7867": {
+   "ar": "أيوه، على تريلا حاويات مجهزة للمقاسين 20 و40 قدم.",
+   "en": "Yes, on a container trailer set up for both 20 and 40 foot sizes.",
+   "src": "ui"
+  },
+  "ui.7868": {
+   "ar": "نقل الحديد والأسمنت والمعدات الثقيلة والمنتجات الزراعية والأسمدة والمواد الخام والحاويات بالنقل الثقيل في مصر.",
+   "en": "Moving iron, cement, heavy equipment, agricultural produce, fertiliser, raw materials and containers by heavy haulage in Egypt.",
+   "src": "ui"
+  },
+  "ui.7869": {
+   "ar": "يعني إيه نقل ثقيل؟",
+   "en": "What does heavy haulage mean?",
+   "src": "ui"
+  },
+  "ui.7870": {
+   "ar": "إزاي أختار الشاحنة المناسبة؟",
+   "en": "How do I choose the right truck?",
+   "src": "ui"
+  },
+  "ui.7871": {
+   "ar": "حسب نوع الحمولة ووزنها: الحديد على فرش، الأسمنت المعبأ على ستارة أو جوانب، المواد السائبة على قلاب، والمعدات العالية على لوبد.",
+   "en": "By the type and weight of the load: iron on a flatbed, bagged cement on a curtain-side or box trailer, bulk materials on a tipper, and tall equipment on a lowbed.",
+   "src": "ui"
+  },
+  "ui.7872": {
+   "ar": "بتنقلوا بين أي محافظات؟",
+   "en": "Which governorates do you move between?",
+   "src": "ui"
+  },
+  "ui.7873": {
+   "ar": "بين كل محافظات مصر: من الموانئ والمناطق الصناعية للقاهرة والدلتا والصعيد والبحر الأحمر وسيناء والوادي الجديد.",
+   "en": "Between all the governorates of Egypt: from the ports and industrial zones to Cairo, the Delta, Upper Egypt, the Red Sea, Sinai and New Valley.",
+   "src": "ui"
+  },
+  "ui.7874": {
+   "ar": "أتابع شحنتي إزاي؟",
+   "en": "How do I track my shipment?",
+   "src": "ui"
+  },
+  "ui.7875": {
+   "ar": "الشاحنة بتظهر على الخريطة من موبايل السائق، والموقع بيتحدّث كل 20 ثانية لحد التسليم.",
+   "en": "The truck appears on the map from the driver's phone, and the location updates every 20 seconds until delivery.",
+   "src": "ui"
+  },
+  "ui.7876": {
+   "ar": "أقل من 30 طن بيتحاسب إزاي؟",
+   "en": "How is under 30 tonnes charged?",
+   "src": "ui"
+  },
+  "ui.7877": {
+   "ar": "السعر بيتحدد لكل شحنة حسب المسافة والوزن ونوع الشاحنة.",
+   "en": "The price is set for each shipment according to distance, weight and truck type.",
+   "src": "ui"
+  },
+  "ui.7878": {
+   "ar": "عندك حمولة تقيلة؟",
+   "en": "Have a heavy load?",
+   "src": "ui"
+  },
+  "ui.7879": {
+   "ar": "مفيش حدود برية مباشرة بين مصر والسعودية، فالتريلا بتعدّي البحر الأحمر بالعبّارة (رورو) من الموانئ المصرية على البحر الأحمر زي سفاجا ونويبع، وبعد الوصول بتكمل الرحلة بري جوه المملكة لحد مكان التسليم.",
+   "en": "There is no direct land border between Egypt and Saudi Arabia, so the trailer crosses the Red Sea by roll-on roll-off ferry from the Egyptian Red Sea ports such as Safaga and Nuweiba, and after arrival completes the journey overland inside the Kingdom to the delivery point.",
+   "src": "ui"
+  },
+  "ui.7880": {
+   "ar": "مواد بناء، سلع غذائية، منتجات زراعية، بضائع على بالتات، ومعدات.",
+   "en": "Building materials, foodstuffs, agricultural produce, palletised goods, and equipment.",
+   "src": "ui"
+  },
+  "ui.7881": {
+   "ar": "هل في طريق بري مباشر من مصر للسعودية؟",
+   "en": "Is there a direct land route from Egypt to Saudi Arabia?",
+   "src": "ui"
+  },
+  "ui.7882": {
+   "ar": "لأ. التريلا بتعدّي بالعبّارة من موانئ البحر الأحمر المصرية، وبعدها بتكمل بري جوه السعودية.",
+   "en": "No. The trailer crosses by ferry from the Egyptian Red Sea ports, then continues overland inside Saudi Arabia.",
+   "src": "ui"
+  },
+  "ui.7883": {
+   "ar": "الرحلة بتاخد قد إيه؟",
+   "en": "How long does the trip take?",
+   "src": "ui"
+  },
+  "ui.7884": {
+   "ar": "حسب ميعاد العبّارة والتخليص الجمركي والمسافة لحد مدينة التسليم. بنقولك المدة المتوقعة مع عرض السعر.",
+   "en": "It depends on the ferry schedule, customs clearance and the distance to the delivery city. We give you the expected duration with the price quote.",
+   "src": "ui"
+  },
+  "ui.7885": {
+   "ar": "الطريق بري بالكامل: من القاهرة أو الإسكندرية على الطريق الساحلي لمرسى مطروح، وبعدها منفذ السلوم البري على الحدود، ومنه لطبرق وبنغازي وباقي المدن الليبية.",
+   "en": "The route is entirely overland: from Cairo or Alexandria along the coastal road to Marsa Matruh, then the Sallum land crossing on the border, and from there to Tobruk, Benghazi and the rest of the Libyan cities.",
+   "src": "ui"
+  },
+  "ui.7886": {
+   "ar": "مواد بناء وحديد وأسمنت، سلع غذائية، أجهزة ومعدات، ومنتجات صناعية.",
+   "en": "Building materials, iron and cement, foodstuffs, appliances and equipment, and industrial products.",
+   "src": "ui"
+  },
+  "ui.7887": {
+   "ar": "التريلا بتعدّي من أنهي منفذ لليبيا؟",
+   "en": "Which crossing does the trailer use for Libya?",
+   "src": "ui"
+  },
+  "ui.7888": {
+   "ar": "من منفذ السلوم البري بعد مرسى مطروح.",
+   "en": "The Sallum land crossing after Marsa Matruh.",
+   "src": "ui"
+  },
+  "ui.7889": {
+   "ar": "بتوصلوا لأنهي مدن في ليبيا؟",
+   "en": "Which cities in Libya do you reach?",
+   "src": "ui"
+  },
+  "ui.7890": {
+   "ar": "طبرق والبيضاء وبنغازي ومصراتة وطرابلس، وغيرها حسب الطلب وحالة الطريق وقت الرحلة.",
+   "en": "Tobruk, Al Bayda, Benghazi, Misrata and Tripoli, and others on request and according to road conditions at the time of the trip.",
+   "src": "ui"
+  },
+  "ui.7891": {
+   "ar": "الطريق بري جنوب أسوان لحد الحدود، والعبور من منفذ أرقين (غرب النيل) أو منفذ قسطل (شرق بحيرة ناصر)، وبعدها وادي حلفا ودنقلا ولحد باقي المدن السودانية.",
+   "en": "The route is overland south of Aswan to the border, crossing at the Arqin crossing (west of the Nile) or the Qustul crossing (east of Lake Nasser), then Wadi Halfa and Dongola and on to the rest of the Sudanese cities.",
+   "src": "ui"
+  },
+  "ui.7892": {
+   "ar": "سلع غذائية، مواد بناء، أجهزة ومعدات، وبضائع عامة.",
+   "en": "Foodstuffs, building materials, appliances and equipment, and general cargo.",
+   "src": "ui"
+  },
+  "ui.7893": {
+   "ar": "التريلا بتعدّي من أنهي منفذ للسودان؟",
+   "en": "Which crossing does the trailer use for Sudan?",
+   "src": "ui"
+  },
+  "ui.7894": {
+   "ar": "من منفذ أرقين أو منفذ قسطل جنوب أسوان، حسب مدينة التسليم وحالة المنفذ وقت الرحلة.",
+   "en": "The Arqin or Qustul crossing south of Aswan, according to the delivery city and the state of the crossing at the time of the trip.",
+   "src": "ui"
+  },
+  "ui.7895": {
+   "ar": "ممكن أشحن لأي مدينة في السودان؟",
+   "en": "Can I ship to any city in Sudan?",
+   "src": "ui"
+  },
+  "ui.7896": {
+   "ar": "بنأكد معاك الخط والمدينة وقت الطلب، لأن حالة الطرق والمنافذ بتتغير.",
+   "en": "We confirm the route and the city with you at the time of ordering, because road and crossing conditions change.",
+   "src": "ui"
+  },
+  "ui.7897": {
+   "ar": "فاتورة تجارية (",
+   "en": "Commercial invoice (",
+   "src": "ui"
+  },
+  "ui.7898": {
+   "ar": "شهادة منشأ",
+   "en": "Certificate of origin",
+   "src": "ui"
+  },
+  "ui.7899": {
+   "ar": "قائمة تعبئة (",
+   "en": "Packing list (",
+   "src": "ui"
+  },
+  "ui.7900": {
+   "ar": "شهادة أو بيان تصدير جمركي",
+   "en": "Customs export certificate or declaration",
+   "src": "ui"
+  },
+  "ui.7901": {
+   "ar": "أي شهادات تانية مطلوبة حسب نوع البضاعة (زي شهادات الحجر الزراعي أو الجودة)",
+   "en": "Any other certificates required according to the type of goods (such as agricultural quarantine or quality certificates)",
+   "src": "ui"
+  },
+  "ui.7902": {
+   "ar": "محتاج مستندات إيه للتصدير؟",
+   "en": "What documents do I need to export?",
+   "src": "ui"
+  },
+  "ui.7903": {
+   "ar": "السعر بيتحسب إزاي؟",
+   "en": "How is the price calculated?",
+   "src": "ui"
+  },
+  "ui.7904": {
+   "ar": "السعر حسب مدينة التحميل ومدينة التسليم ونوع التريلا، وبيظهرلك من الحاسبة اللي في الصفحة وتقدر تحجز على طول.",
+   "en": "The price depends on the loading city, the delivery city and the trailer type, and it appears from the calculator on the page so you can book straight away.",
+   "src": "ui"
+  },
+  "ui.7905": {
+   "ar": "عندك شحنة داخل مصر؟",
+   "en": "Have a shipment inside Egypt?",
    "src": "ui"
   }
  }
