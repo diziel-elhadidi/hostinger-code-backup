@@ -46,9 +46,11 @@ if awk -v p="$P" -v w="$WARN_PCT" 'BEGIN{exit !(p>=w)}'; then
   prune_own
   U=$(usage_mb); P=$(pct "$U"); echo "بعد التنضيف: $U MB ($P%)"
 fi
+echo "المقياس المستخدم: مجموع du -sm على مجلدات $HOME_ROOT/* · القاعدة: $QUOTA_MB MB (DEPLOY_QUOTA_MB) · الرقم: $P%"
+[ -n "${DEPLOY_QUOTA_ALT_PCT:-}" ] && echo "رقم تاني للمقارنة: ${DEPLOY_QUOTA_ALT_PCT}% (DEPLOY_QUOTA_ALT_PCT)"
 if awk -v p="$P" -v s="$STOP_PCT" 'BEGIN{exit !(p>=s)}'; then
-  echo "رفض النشرة: المساحة $P% ≥ $STOP_PCT% — نضّف الأول (DEPLOY_QUOTA_MB=$QUOTA_MB)"
-  exit 1
+  # 2026-12-19 (أمر main): الحارس بيطبع ويحذّر بس — مش بيمنع نشر لحد ما نتفق على مقياس واحد.
+  echo "تحذير: المساحة $P% ≥ $STOP_PCT% حسب مقياس du — النشرة مكمّلة (الحارس مش بيمنع دلوقتي)"
 fi
 [ "$DRY" = "1" ] && { echo "[dry] مش هنشر"; exit 0; }
 

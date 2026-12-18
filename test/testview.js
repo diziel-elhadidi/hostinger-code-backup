@@ -38,7 +38,8 @@ const addCode = (kind, c) => { codes[kind].push(c); return c; };
 // ---------- بيانات الاختبار ----------
 function cols(t) { try { return new Set(D.db.prepare(`PRAGMA table_info("${t}")`).all().map(r => r.name)); } catch (e) { return new Set(); } }
 function ins(t, o) { const have = cols(t); const k = Object.keys(o).filter(x => have.has(x)); if (!k.length) return; D.db.prepare(`INSERT INTO "${t}" (${k.map(x => `"${x}"`).join(',')}) VALUES (${k.map(() => '?').join(',')})`).run(...k.map(x => o[x])); }
-function user(name, role, party) { const h = D.hashPw('pw-' + name); ins('users', { username: name, name, role, salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: name + '@gmail.com', party: party || null }); return name; }
+// 2026-12-19: سكيما المصدر فيها email_verified DEFAULT 0، وبوابة need_staff_email في server.js بتمنع أي دخول من غير إيميل متحقَّق منه.
+function user(name, role, party) { const h = D.hashPw('pw-' + name); ins('users', { username: name, name, role, salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: name + '@gmail.com', email_verified: 1, party: party || null }); return name; }
 
 function fixture() {
   try { require('../stages'); } catch (e) { console.error('stages load', e.message); }
