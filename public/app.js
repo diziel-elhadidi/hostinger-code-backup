@@ -5803,7 +5803,7 @@ async function pageAlertFollow(main) {   // بند ٢٥٩: متابعة التن
     return h('tr', {},
       h('td', {}, x.source), h('td', {}, x.link ? h('a', { href: x.link }, x.title) : x.title), h('td', { class: 'muted' }, x.detail || '—'),
       h('td', {}, f ? h('b', {}, f.state) : h('span', { class: 'muted' }, 'مفتوح')),
-      h('td', {}, f ? (f.by || '') + ' · ' + String(f.at || '').slice(0, 16).replace('T', ' ') : '—'),
+      h('td', {}, f ? (f.by || '') + ' · ' + fmtDT(f.at) : '—'),
       h('td', {}, h('button', { class: 'btn ghost sm', onclick: () => act(x, 'اترد عليه') }, 'اترد عليه'),
         h('button', { class: 'btn ghost sm', onclick: () => act(x, 'مصعّد') }, 'اتصعّد')));
   };
