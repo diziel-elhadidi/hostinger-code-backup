@@ -11185,7 +11185,7 @@ function dzCount(n, forms) {
 }
 function dzNextStepBar(spec) {
   if (!spec || !spec.text) return null;
-  return h('div', { class: 'dz-next', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin:0 0 10px;border:1px solid #d8dee9;border-inline-start:4px solid #1f2a44;border-radius:10px;background:#f7f9fc' },
+  return h('div', { class: 'dz-next', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin:0 0 10px;border:1px solid var(--line);border-inline-start:4px solid var(--navy);border-radius:10px;background:var(--card);color:var(--txt)' },
     h('b', {}, 'الخطوة الجاية:'), h('span', {}, spec.text),
     spec.cta ? h('button', { type: 'button', class: 'btn sm', onclick: spec.onclick }, spec.cta) : null,
     spec.hint ? h('small', { class: 'muted', style: 'margin-inline-start:auto' }, spec.hint) : null);
