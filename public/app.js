@@ -4020,12 +4020,14 @@ async function pageDevDocs(main) {   // شاشة المستندات: قوائم 
 
   const d = await api('devdocs'); const ui = S.ui.dd || (S.ui.dd = { st: '', role: '' });
   if (/^#\/plan(\/|$)/.test(location.hash || '')) ui.role = 'plan';   // بند ١٢١: #/plan يفتح شاشة الخطة مباشرة
-  // بند ١٢١: شريط الخطوة الجاية على الخطة — من بيانات devplan/apps، وبيتحسب قبل بناء الصفحة ويتحط بعد البناء
+  // بند ١٢١: شريط الخطوة الجاية على الخطة — من بنود الخطة نفسها (/api/devplan.rows) لأنه المصدر اللي الشاشة بتعرضه
   let _planBar = null;
   try {
-    const _pl = await api('devplan/apps'); const _arr = Array.isArray(_pl) ? _pl : (_pl && Array.isArray(_pl.rows) ? _pl.rows : null);
+    const _pl = await api('devplan'); const _arr = (_pl && Array.isArray(_pl.rows)) ? _pl.rows : null;
     if (_arr) {
-      const _noOwner = _arr.filter((x) => x && !x.owner), _noProof = _arr.filter((x) => x && !x.proof);
+      const _DONE = /^(منفذ|تم من الوكيل|معتمد|مش محتاج كود)$/;
+      const _noOwner = _arr.filter((x) => x && !String(x.owner || '').trim());
+      const _noProof = _arr.filter((x) => x && _DONE.test(String(x.status || '')) && !(+x.proofs > 0));
       _planBar = _noOwner.length ? dzNextStepBar({ text: `${dzCount(_noOwner.length, { one: 'بند واحد', two: 'بندان', few: 'بنود', many: 'بندًا' })} بلا مالك في الخطة — يجب تحديده قبل التنفيذ.` })
         : _noProof.length ? dzNextStepBar({ text: `${dzCount(_noProof.length, { one: 'بند واحد', two: 'بندان', few: 'بنود', many: 'بندًا' })} منتهٍ بلا دليل — يجب رفع الإثبات لإغلاق البند.` })
           : dzNextStepBar({ text: 'جميع بنود الخطة لديها مالك ودليل — لا توجد خطوة ناقصة.' });
@@ -11213,7 +11215,7 @@ function dzCount(n, forms) {
 }
 function dzNextStepBar(spec) {
   if (!spec || !spec.text) return null;
-  return h('div', { class: 'dz-next', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin:0 0 10px;border:1px solid #d8dee9;border-inline-start:4px solid #1f2a44;border-radius:10px;background:#f7f9fc' },
+  return h('div', { class: 'dz-next', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin:0 0 10px;border:1px solid var(--line);border-inline-start:4px solid var(--navy);border-radius:10px;background:var(--card);color:var(--txt)' },
     h('b', {}, 'الخطوة الجاية:'), h('span', {}, spec.text),
     spec.cta ? h('button', { type: 'button', class: 'btn sm', onclick: spec.onclick }, spec.cta) : null,
     spec.hint ? h('small', { class: 'muted', style: 'margin-inline-start:auto' }, spec.hint) : null);
