@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 845,
+   "err": 945,
    "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 7124,
-   "error": 844,
+   "total": 7224,
+   "error": 944,
    "ui": 6186,
    "enum": 94
   }
@@ -35821,6 +35821,506 @@
   "err.0844": {
    "ar": "اكتب الاسم الكامل",
    "en": "Enter the full name",
+   "src": "error"
+  },
+  "err.0845": {
+   "ar": "اكتب الحالة",
+   "en": "Enter the status",
+   "src": "error"
+  },
+  "err.0846": {
+   "ar": "اكتب الرد على الاقتراح قبل الإغلاق",
+   "en": "Enter the response to the suggestion before closing",
+   "src": "error"
+  },
+  "err.0847": {
+   "ar": "اكتب الرقم بكود الدولة، مثال 201000192313",
+   "en": "Enter the number with the country code, e.g. 201000192313",
+   "src": "error"
+  },
+  "err.0848": {
+   "ar": "اكتب السبب (مثلاً: نسي يسجّل حضور)",
+   "en": "Enter the reason (for example: forgot to check in)",
+   "src": "error"
+  },
+  "err.0849": {
+   "ar": "اكتب السعر (رقم أكبر من صفر)",
+   "en": "Enter the price (a number greater than zero)",
+   "src": "error"
+  },
+  "err.0850": {
+   "ar": "اكتب السعر اللي تقترحه.",
+   "en": "Enter the price you propose.",
+   "src": "error"
+  },
+  "err.0851": {
+   "ar": "اكتب الكود السداسي.",
+   "en": "Enter the six-digit code.",
+   "src": "error"
+  },
+  "err.0852": {
+   "ar": "اكتب المبلغ الخارج والمبلغ الداخل.",
+   "en": "Enter the outgoing and incoming amounts.",
+   "src": "error"
+  },
+  "err.0853": {
+   "ar": "اكتب الملاحظة (3 حروف على الأقل)",
+   "en": "Enter the note (at least 3 characters)",
+   "src": "error"
+  },
+  "err.0854": {
+   "ar": "اكتب الملاحظة الأول",
+   "en": "Enter the note first",
+   "src": "error"
+  },
+  "err.0855": {
+   "ar": "اكتب الوزن الفارغ (العربية فاضية على الميزان)",
+   "en": "Enter the empty weight (the truck empty on the scale)",
+   "src": "error"
+  },
+  "err.0856": {
+   "ar": "اكتب الوزن القائم (العربية محمّلة على الميزان)",
+   "en": "Enter the laden weight (the truck loaded on the scale)",
+   "src": "error"
+  },
+  "err.0857": {
+   "ar": "اكتب تاريخ البداية والنهاية",
+   "en": "Enter the start and end dates",
+   "src": "error"
+  },
+  "err.0858": {
+   "ar": "اكتب تفاصيل الاقتراح",
+   "en": "Enter the suggestion details",
+   "src": "error"
+  },
+  "err.0859": {
+   "ar": "اكتب تفاصيل البلاغ",
+   "en": "Enter the report details",
+   "src": "error"
+  },
+  "err.0860": {
+   "ar": "اكتب تفاصيل الشكوى",
+   "en": "Enter the complaint details",
+   "src": "error"
+  },
+  "err.0861": {
+   "ar": "اكتب حالة القرار (حتى ٤٠ حرفًا)",
+   "en": "Enter the decision status (up to 40 characters)",
+   "src": "error"
+  },
+  "err.0862": {
+   "ar": "اكتب حالة المستند (حتى ٤٠ حرفًا)",
+   "en": "Enter the document status (up to 40 characters)",
+   "src": "error"
+  },
+  "err.0863": {
+   "ar": "اكتب حد شهري صحيح بالجنيه",
+   "en": "Enter a valid monthly limit in EGP",
+   "src": "error"
+  },
+  "err.0864": {
+   "ar": "اكتب ردك",
+   "en": "Enter your response",
+   "src": "error"
+  },
+  "err.0865": {
+   "ar": "اكتب رسالة الأول",
+   "en": "Enter the message first",
+   "src": "error"
+  },
+  "err.0866": {
+   "ar": "اكتب رسالتك",
+   "en": "Enter your message",
+   "src": "error"
+  },
+  "err.0867": {
+   "ar": "اكتب رقم التتبع أو رقم الطلب أو الرحلة أو اللوحة",
+   "en": "Enter the tracking number or the request, trip or plate number",
+   "src": "error"
+  },
+  "err.0868": {
+   "ar": "اكتب رقم الرحلة أو اللوحة",
+   "en": "Enter the trip or plate number",
+   "src": "error"
+  },
+  "err.0869": {
+   "ar": "اكتب رقم العملية",
+   "en": "Enter the operation number",
+   "src": "error"
+  },
+  "err.0870": {
+   "ar": "اكتب رقم القرار الأصلي بصيغة DEC-xxx",
+   "en": "Enter the original decision number in the form DEC-xxx",
+   "src": "error"
+  },
+  "err.0871": {
+   "ar": "اكتب رقم الموبايل أو الإيميل المسجّل في حسابك.",
+   "en": "Enter the mobile number or email registered on your account.",
+   "src": "error"
+  },
+  "err.0872": {
+   "ar": "اكتب رقم عملية التحويل من البنك أو المحفظة",
+   "en": "Enter the bank or wallet transfer reference",
+   "src": "error"
+  },
+  "err.0873": {
+   "ar": "اكتب رقم موبايل المالك صح",
+   "en": "Enter the owner's mobile number correctly",
+   "src": "error"
+  },
+  "err.0874": {
+   "ar": "اكتب رقم موبايل صحيح (11 رقم يبدأ بـ01)",
+   "en": "Enter a valid mobile number (11 digits starting with 01)",
+   "src": "error"
+  },
+  "err.0875": {
+   "ar": "اكتب سؤالك",
+   "en": "Enter your question",
+   "src": "error"
+  },
+  "err.0876": {
+   "ar": "اكتب سبب الإجراء — بيتسجل في سجل التدقيق",
+   "en": "Enter the reason for the action — it is recorded in the audit log",
+   "src": "error"
+  },
+  "err.0877": {
+   "ar": "اكتب سبب الإغلاق (3 أحرف على الأقل)",
+   "en": "Enter the closing reason (at least 3 characters)",
+   "src": "error"
+  },
+  "err.0878": {
+   "ar": "اكتب سبب الإلغاء (5 حروف على الأقل)",
+   "en": "Enter the cancellation reason (at least 5 characters)",
+   "src": "error"
+  },
+  "err.0879": {
+   "ar": "اكتب سبب الاعتراض (10 حروف على الأقل)",
+   "en": "Enter the objection reason (at least 10 characters)",
+   "src": "error"
+  },
+  "err.0880": {
+   "ar": "اكتب سبب التجميد",
+   "en": "Enter the freeze reason",
+   "src": "error"
+  },
+  "err.0881": {
+   "ar": "اكتب سبب التسجيل بأثر رجعي.",
+   "en": "Enter the reason for the backdated entry.",
+   "src": "error"
+  },
+  "err.0882": {
+   "ar": "اكتب سبب التعديل",
+   "en": "Enter the change reason",
+   "src": "error"
+  },
+  "err.0883": {
+   "ar": "اكتب سبب التغيير (5 حروف على الأقل).",
+   "en": "Enter the reason for the change (at least 5 characters).",
+   "src": "error"
+  },
+  "err.0884": {
+   "ar": "اكتب سبب الخسارة بوضوح (مثلاً: الرقم غلط، مش محتاجين نقل، السعر عالي)",
+   "en": "Enter the loss reason clearly (for example: wrong number, no transport needed, price too high)",
+   "src": "error"
+  },
+  "err.0885": {
+   "ar": "اكتب سبب الرفض (5 حروف على الأقل) — بيتسجل باسمك وبيتبعت للعميل",
+   "en": "Enter the rejection reason (at least 5 characters) — it is recorded under your name and sent to the client",
+   "src": "error"
+  },
+  "err.0886": {
+   "ar": "اكتب سبب الرفض (هيظهر للعميل)",
+   "en": "Enter the rejection reason (it will be shown to the client)",
+   "src": "error"
+  },
+  "err.0887": {
+   "ar": "اكتب سبب الرفض (٥ أحرف على الأقل)",
+   "en": "Enter the rejection reason (at least 5 characters)",
+   "src": "error"
+  },
+  "err.0888": {
+   "ar": "اكتب سبب القرار (٥ أحرف على الأقل)",
+   "en": "Enter the decision reason (at least 5 characters)",
+   "src": "error"
+  },
+  "err.0889": {
+   "ar": "اكتب سبب الموافقة الاستثنائية على الحد الائتماني (3 أحرف على الأقل).",
+   "en": "Enter the reason for the exceptional credit-limit approval (at least 3 characters).",
+   "src": "error"
+  },
+  "err.0890": {
+   "ar": "اكتب سبب النسخة الجديدة (5 أحرف على الأقل) — بيتسجل في سجل إصدارات البوليصة",
+   "en": "Enter the reason for the new version (at least 5 characters) — it is recorded in the waybill versions log",
+   "src": "error"
+  },
+  "err.0891": {
+   "ar": "اكتب سبب تعديل نوع العربية يدوي (خانة «سبب تعديل نوع العربية يدوي»)",
+   "en": "Enter the reason for the manual truck-type change (field «manual truck-type change reason»)",
+   "src": "error"
+  },
+  "err.0892": {
+   "ar": "اكتب سبب تفعيل المطابقة على النقلة دي (بيتسجل في سجل التدقيق)",
+   "en": "Enter the reason for enabling matching on this trip (recorded in the audit log)",
+   "src": "error"
+  },
+  "err.0893": {
+   "ar": "اكتب سبب ردك (5 حروف على الأقل).",
+   "en": "Enter the reason for your response (at least 5 characters).",
+   "src": "error"
+  },
+  "err.0894": {
+   "ar": "اكتب سبب طلب الرخصة",
+   "en": "Enter the reason for the licence request",
+   "src": "error"
+  },
+  "err.0895": {
+   "ar": "اكتب سبب فك التجميد",
+   "en": "Enter the unfreeze reason",
+   "src": "error"
+  },
+  "err.0896": {
+   "ar": "اكتب سبب فك الربط (٣ أحرف على الأقل)",
+   "en": "Enter the unlink reason (at least 3 characters)",
+   "src": "error"
+  },
+  "err.0897": {
+   "ar": "اكتب سبب فك الربط — بيتسجل في سجل التدقيق باسمك ووقت الفك",
+   "en": "Enter the unlink reason — it is recorded in the audit log under your name and the unlink time",
+   "src": "error"
+  },
+  "err.0898": {
+   "ar": "اكتب سبب قرار العجز",
+   "en": "Enter the shortfall decision reason",
+   "src": "error"
+  },
+  "err.0899": {
+   "ar": "اكتب سبب قرارك (5 حروف على الأقل).",
+   "en": "Enter your decision reason (at least 5 characters).",
+   "src": "error"
+  },
+  "err.0900": {
+   "ar": "اكتب سعة تانك صحيحة باللتر",
+   "en": "Enter a valid tank capacity in litres",
+   "src": "error"
+  },
+  "err.0901": {
+   "ar": "اكتب سعر لتر صحيح",
+   "en": "Enter a valid price per litre",
+   "src": "error"
+  },
+  "err.0902": {
+   "ar": "اكتب سقف شهري صحيح للعربية (اكتب 0 لو مش عايز سقف)",
+   "en": "Enter a valid monthly cap for the truck (enter 0 if you do not want a cap)",
+   "src": "error"
+  },
+  "err.0903": {
+   "ar": "اكتب سقفًا شهريًا صحيحًا (اكتب ٠ إن لم ترد سقفًا)",
+   "en": "Enter a valid monthly cap (enter 0 if you do not want a cap)",
+   "src": "error"
+  },
+  "err.0904": {
+   "ar": "اكتب عدد اللينكات",
+   "en": "Enter the number of links",
+   "src": "error"
+  },
+  "err.0905": {
+   "ar": "اكتب عدد المعدات لكل نوع",
+   "en": "Enter the equipment count per type",
+   "src": "error"
+  },
+  "err.0906": {
+   "ar": "اكتب عدد لتر صحيح (أكبر من صفر)",
+   "en": "Enter a valid litre count (greater than zero)",
+   "src": "error"
+  },
+  "err.0907": {
+   "ar": "اكتب عدّاد العربية وقت الصيانة (كم) — مفيش قراءة عدّاد مسجلة على نقلاتها",
+   "en": "Enter the truck odometer at the time of maintenance (km) — no odometer reading is recorded on its trips",
+   "src": "error"
+  },
+  "err.0908": {
+   "ar": "اكتب عنوان الاقتراح (٣ حروف على الأقل)",
+   "en": "Enter the suggestion title (at least 3 characters)",
+   "src": "error"
+  },
+  "err.0909": {
+   "ar": "اكتب عنوان الرسالة",
+   "en": "Enter the message subject",
+   "src": "error"
+  },
+  "err.0910": {
+   "ar": "اكتب عنوان الشكوى (٣ حروف على الأقل)",
+   "en": "Enter the complaint title (at least 3 characters)",
+   "src": "error"
+  },
+  "err.0911": {
+   "ar": "اكتب عنوان المحتوى",
+   "en": "Enter the content title",
+   "src": "error"
+  },
+  "err.0912": {
+   "ar": "اكتب عنوان المشكلة (5 حروف على الأقل)",
+   "en": "Enter the problem title (at least 5 characters)",
+   "src": "error"
+  },
+  "err.0913": {
+   "ar": "اكتب عنوان المهمة",
+   "en": "Enter the task title",
+   "src": "error"
+  },
+  "err.0914": {
+   "ar": "اكتب كلمة السر أو كود التحقق الحالي",
+   "en": "Enter the password or the current verification code",
+   "src": "error"
+  },
+  "err.0915": {
+   "ar": "اكتب كلمة المرور الحالية قبل إعداد مفتاح جديد.",
+   "en": "Enter the current password before setting up a new key.",
+   "src": "error"
+  },
+  "err.0916": {
+   "ar": "اكتب كلمة سر صفحة الهبوط الأول (مستقلة عن النسخة الليلية — بند 432) واحفظها، وبعدها ارفع الـZIP",
+   "en": "Enter the landing page password first (separate from the nightly backup — item 432) and save it, then upload the ZIP",
+   "src": "error"
+  },
+  "err.0917": {
+   "ar": "اكتب كود التأكيد المكوّن من 6 أرقام اللي وصلك على إيميلك",
+   "en": "Enter the 6-digit confirmation code sent to your email",
+   "src": "error"
+  },
+  "err.0918": {
+   "ar": "اكتب كود التحقق الحالي أو كلمة مرورك",
+   "en": "Enter the current verification code or your password",
+   "src": "error"
+  },
+  "err.0919": {
+   "ar": "اكتب كود السواق",
+   "en": "Enter the driver code",
+   "src": "error"
+  },
+  "err.0920": {
+   "ar": "اكتب كود الطرف",
+   "en": "Enter the party code",
+   "src": "error"
+  },
+  "err.0921": {
+   "ar": "اكتب كود العربية",
+   "en": "Enter the truck code",
+   "src": "error"
+  },
+  "err.0922": {
+   "ar": "اكتب كود المستند",
+   "en": "Enter the document code",
+   "src": "error"
+  },
+  "err.0923": {
+   "ar": "اكتب كود الموظف المكلّف",
+   "en": "Enter the assigned employee code",
+   "src": "error"
+  },
+  "err.0924": {
+   "ar": "اكتب كود الناقل",
+   "en": "Enter the carrier code",
+   "src": "error"
+  },
+  "err.0925": {
+   "ar": "اكتب لوحة الشاحنة",
+   "en": "Enter the truck plate",
+   "src": "error"
+  },
+  "err.0926": {
+   "ar": "اكتب مبلغ الخصم للعميل أو على المورد (أو ارفض البلاغ إن لم يكن هناك خصم)",
+   "en": "Enter the discount amount for the client or against the supplier (or reject the report if there is no discount)",
+   "src": "error"
+  },
+  "err.0927": {
+   "ar": "اكتب مبلغ شحن صحيح",
+   "en": "Enter a valid shipping amount",
+   "src": "error"
+  },
+  "err.0928": {
+   "ar": "اكتب مفتاح النبض",
+   "en": "Enter the heartbeat key",
+   "src": "error"
+  },
+  "err.0929": {
+   "ar": "اكتب ملاحظة (ملاحظة الخبير أو سبب التغيير)",
+   "en": "Enter a note (the expert note or the change reason)",
+   "src": "error"
+  },
+  "err.0930": {
+   "ar": "اكتب ملاحظة أو حدد موعد تذكير",
+   "en": "Enter a note or set a reminder time",
+   "src": "error"
+  },
+  "err.0931": {
+   "ar": "اكتب ملاحظة القرار",
+   "en": "Enter the decision note",
+   "src": "error"
+  },
+  "err.0932": {
+   "ar": "اكتب مين استلم الدفعة",
+   "en": "Enter who received the payment",
+   "src": "error"
+  },
+  "err.0933": {
+   "ar": "اكتب مين الشغال عليه",
+   "en": "Enter who is working on it",
+   "src": "error"
+  },
+  "err.0934": {
+   "ar": "اكتب نتيجة الاختبار (١٠ حروف على الأقل)",
+   "en": "Enter the test result (at least 10 characters)",
+   "src": "error"
+  },
+  "err.0935": {
+   "ar": "اكتب نص التعديل",
+   "en": "Enter the change text",
+   "src": "error"
+  },
+  "err.0936": {
+   "ar": "اكتب نص التوثيق",
+   "en": "Enter the verification text",
+   "src": "error"
+  },
+  "err.0937": {
+   "ar": "اكتب نص الرسالة",
+   "en": "Enter the message text",
+   "src": "error"
+  },
+  "err.0938": {
+   "ar": "اكتب وزن التحميل أو وزن التفريغ",
+   "en": "Enter the loading weight or the unloading weight",
+   "src": "error"
+  },
+  "err.0939": {
+   "ar": "اكتب وصف مختصر للعطل",
+   "en": "Enter a short description of the fault",
+   "src": "error"
+  },
+  "err.0940": {
+   "ar": "الآجل مش متاح لحسابك لسه: لازم الشركة تعتمد العميل للآجل أولاً. اختار مقدم أو عند التسليم.",
+   "en": "Credit is not available for your account yet: the company must approve the client for credit first. Choose deposit or payment on delivery.",
+   "src": "error"
+  },
+  "err.0941": {
+   "ar": "الأتمتة للإدارة بس",
+   "en": "Automation is for management only",
+   "src": "error"
+  },
+  "err.0942": {
+   "ar": "الأربع عيون: اللي طلب الإلغاء مش هو اللي يعتمده",
+   "en": "Four eyes: the person who requested the cancellation is not the one who approves it",
+   "src": "error"
+  },
+  "err.0943": {
+   "ar": "الأرقام المالية للمالك فقط:",
+   "en": "Financial figures are for the owner only:",
+   "src": "error"
+  },
+  "err.0944": {
+   "ar": "الأرقام: صفر أو أكتر",
+   "en": "Numbers: zero or more",
    "src": "error"
   }
  }
