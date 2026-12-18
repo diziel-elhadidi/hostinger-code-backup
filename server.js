@@ -3344,7 +3344,12 @@ function serveStatic(req, res, url) {
         return res.end('<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><title>محتاج تسجيل دخول</title><body style="font-family:system-ui;padding:40px;text-align:center">سجّل الدخول الأول.</body></html>');
       }
     } }
-  if (!full.startsWith(PUB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
+  if (!full.startsWith(PUB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+    // 2026-12-18 (بند ٤٠٤، أمر main): مسار مش موجود = 404 حقيقية بصفحة عربية، مش صفحة تانية ومش نص إنجليزي.
+    // أي مسار بامتداد ملف (.js/.css/.png...) بيرجع نص قصير زي ما كان — الصفحة للطلبات اللي بتستقبل HTML بس.
+    const _wantsHtml = /text\/html/i.test(String(req.headers.accept || '')) || !/\.[a-z0-9]{1,6}$/i.test(pth);
+    if (_wantsHtml && req.method === 'GET') { const _nf = path.join(PUB, '404.html'); if (fs.existsSync(_nf)) { res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' })); return res.end(fs.readFileSync(_nf)); } }
+    res.writeHead(404); return res.end('Not found'); }
   if (f === '/privacy.html' || f === '/account-deletion.html' || f === '/account-deletion-en.html') {
     // 2026-12-17 (أمر main): العنوان من الإعدادات company_address — ولو فاضي مفيش عنوان خالص بدل عنوان قديم مطبوع.
     try {
