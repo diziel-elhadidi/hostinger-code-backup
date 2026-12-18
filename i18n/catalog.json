@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7906,
+   "ui": 8106,
    "enum": 1
   },
   "counts": {
-   "total": 10091,
+   "total": 10291,
    "error": 2092,
-   "ui": 7905,
+   "ui": 8105,
    "enum": 94
   }
  },
@@ -50656,6 +50656,1006 @@
   "ui.7905": {
    "ar": "عندك شحنة داخل مصر؟",
    "en": "Have a shipment inside Egypt?",
+   "src": "ui"
+  },
+  "ui.7906": {
+   "ar": "الوضع النهاري",
+   "en": "Light mode",
+   "src": "ui"
+  },
+  "ui.7907": {
+   "ar": "سجّل الدخول بحساب موظف الأول",
+   "en": "Sign in with a staff account first",
+   "src": "ui"
+  },
+  "ui.7908": {
+   "ar": "عرض بس",
+   "en": "View only",
+   "src": "ui"
+  },
+  "ui.7909": {
+   "ar": "إنشاء الأشخاص لمسؤولي النظام والموارد البشرية.",
+   "en": "creating people is limited to system administrators and HR.",
+   "src": "ui"
+  },
+  "ui.7910": {
+   "ar": "مفيش أشخاص",
+   "en": "No people yet",
+   "src": "ui"
+  },
+  "ui.7911": {
+   "ar": "بيتحفظ…",
+   "en": "Saving…",
+   "src": "ui"
+  },
+  "ui.7912": {
+   "ar": "مقدرش يحفظ",
+   "en": "Could not save",
+   "src": "ui"
+  },
+  "ui.7913": {
+   "ar": "اتحفظ:",
+   "en": "Saved:",
+   "src": "ui"
+  },
+  "ui.7914": {
+   "ar": "مشكلة في الاتصال",
+   "en": "Connection problem",
+   "src": "ui"
+  },
+  "ui.7915": {
+   "ar": "دبابة",
+   "en": "Pickup",
+   "src": "ui"
+  },
+  "ui.7916": {
+   "ar": "جامبو 4 م",
+   "en": "Jumbo 4 m",
+   "src": "ui"
+  },
+  "ui.7917": {
+   "ar": "جامبو 6 م",
+   "en": "Jumbo 6 m",
+   "src": "ui"
+  },
+  "ui.7918": {
+   "ar": "للشحنات الصغيرة والمتوسطة والتوصيل السريع.",
+   "en": "For small and medium shipments and fast delivery.",
+   "src": "ui"
+  },
+  "ui.7919": {
+   "ar": "مرونة في الحركة داخل المدن والمناطق الصناعية مع حمولة مناسبة.",
+   "en": "Manoeuvrability inside cities and industrial zones with a suitable payload.",
+   "src": "ui"
+  },
+  "ui.7920": {
+   "ar": "مساحة تحميل أكبر للبضائع المعبأة والشحنات متوسطة الحجم.",
+   "en": "More loading space for packed goods and medium-sized shipments.",
+   "src": "ui"
+  },
+  "ui.7921": {
+   "ar": "للحمولات الكبيرة والمسافات الطويلة بين المحافظات.",
+   "en": "For large loads and long distances between governorates.",
+   "src": "ui"
+  },
+  "ui.7922": {
+   "ar": "نقل مبرد بدرجات حرارة مضبوطة للشحنات الحساسة للحرارة.",
+   "en": "Refrigerated transport at controlled temperatures for temperature-sensitive shipments.",
+   "src": "ui"
+  },
+  "ui.7923": {
+   "ar": "حماية البضاعة من الأتربة والمطر مع سهولة التحميل من الجنب.",
+   "en": "Protects goods from dust and rain with easy side loading.",
+   "src": "ui"
+  },
+  "ui.7924": {
+   "ar": "لنقل مواد البناء والرمل والزلط وخامات المحاجر.",
+   "en": "For moving building materials, sand, gravel and quarry products.",
+   "src": "ui"
+  },
+  "ui.7925": {
+   "ar": "لنقل الحاويات من وإلى الموانئ والمناطق الصناعية.",
+   "en": "For moving containers to and from ports and industrial zones.",
+   "src": "ui"
+  },
+  "ui.7926": {
+   "ar": "لنقل المعدات الثقيلة والحمولات الخاصة.",
+   "en": "For moving heavy equipment and special loads.",
+   "src": "ui"
+  },
+  "ui.7927": {
+   "ar": "لنقل السوائل بأمان.",
+   "en": "For moving liquids safely.",
+   "src": "ui"
+  },
+  "ui.7928": {
+   "ar": "لنقل السيارات بين المحافظات والموانئ.",
+   "en": "For moving vehicles between governorates and ports.",
+   "src": "ui"
+  },
+  "ui.7929": {
+   "ar": "للحمولات المتوسطة داخل المدن وبين المحافظات.",
+   "en": "For medium loads inside cities and between governorates.",
+   "src": "ui"
+  },
+  "ui.7930": {
+   "ar": "للشحنات الخفيفة والتوصيل السريع.",
+   "en": "For light shipments and fast delivery.",
+   "src": "ui"
+  },
+  "ui.7931": {
+   "ar": "للتحميل والتنزيل والرفع في المواقع.",
+   "en": "For loading, unloading and lifting on site.",
+   "src": "ui"
+  },
+  "ui.7932": {
+   "ar": "مدينة 6 أكتوبر",
+   "en": "6th of October City",
+   "src": "ui"
+  },
+  "ui.7933": {
+   "ar": "جنيه مصري",
+   "en": "Egyptian pound",
+   "src": "ui"
+  },
+  "ui.7934": {
+   "ar": "دولار أمريكي",
+   "en": "US dollar",
+   "src": "ui"
+  },
+  "ui.7935": {
+   "ar": "سعر النقلة الواحدة لكل نوع سيارة",
+   "en": "Price per trip for each vehicle type",
+   "src": "ui"
+  },
+  "ui.7936": {
+   "ar": "أماكن تحميل",
+   "en": "Loading points",
+   "src": "ui"
+  },
+  "ui.7937": {
+   "ar": "البضاعة:",
+   "en": "Goods:",
+   "src": "ui"
+  },
+  "ui.7938": {
+   "ar": "الحمولة:",
+   "en": "Payload:",
+   "src": "ui"
+  },
+  "ui.7939": {
+   "ar": "أيام السماح",
+   "en": "Grace days",
+   "src": "ui"
+  },
+  "ui.7940": {
+   "ar": "يوم في التحميل",
+   "en": "day(s) for loading",
+   "src": "ui"
+  },
+  "ui.7941": {
+   "ar": "و",
+   "en": "and",
+   "src": "ui"
+  },
+  "ui.7942": {
+   "ar": "يوم في التعتيق",
+   "en": "day(s) for unloading",
+   "src": "ui"
+  },
+  "ui.7943": {
+   "ar": "، وبعدها يُحتسب يوم العطلة بمبلغ",
+   "en": ", after which each idle day is charged at",
+   "src": "ui"
+  },
+  "ui.7944": {
+   "ar": "عن كل سيارة.",
+   "en": "per vehicle.",
+   "src": "ui"
+  },
+  "ui.7945": {
+   "ar": "عرض سعر رقم",
+   "en": "Quotation No.",
+   "src": "ui"
+  },
+  "ui.7946": {
+   "ar": "حسب نوع وحجم شحنتك.",
+   "en": "according to the type and size of your shipment.",
+   "src": "ui"
+  },
+  "ui.7947": {
+   "ar": "مقدَّم إلى السادة",
+   "en": "Submitted to",
+   "src": "ui"
+  },
+  "ui.7948": {
+   "ar": "يومًا",
+   "en": "days",
+   "src": "ui"
+  },
+  "ui.7949": {
+   "ar": "السادة / {} المحترمين،",
+   "en": "Messrs. {},",
+   "src": "ui"
+  },
+  "ui.7950": {
+   "ar": "يسعدنا في",
+   "en": "We at",
+   "src": "ui"
+  },
+  "ui.7951": {
+   "ar": "أسطول يناسب",
+   "en": "A fleet to suit",
+   "src": "ui"
+  },
+  "ui.7952": {
+   "ar": "كل حمولة",
+   "en": "every load",
+   "src": "ui"
+  },
+  "ui.7953": {
+   "ar": "جدول",
+   "en": "Price",
+   "src": "ui"
+  },
+  "ui.7954": {
+   "ar": "والأحكام",
+   "en": "and Conditions",
+   "src": "ui"
+  },
+  "ui.7955": {
+   "ar": "من الدبابة حتى التريلا حسب حجم شحنتك.",
+   "en": "from the smallest pickup to the trailer, according to your shipment size.",
+   "src": "ui"
+  },
+  "ui.7956": {
+   "ar": "عن {} (",
+   "en": "for {} (",
+   "src": "ui"
+  },
+  "ui.7957": {
+   "ar": "موافقة العميل ({})",
+   "en": "Client approval ({})",
+   "src": "ui"
+  },
+  "ui.7958": {
+   "ar": "معاينة مسودة (تحمل علامة «مسودة»). أصدر العرض من النظام ليحصل على رقم رسمي.",
+   "en": "Draft preview (carries a \"Draft\" mark). Issue the quotation from the system so it gets an official number.",
+   "src": "ui"
+  },
+  "ui.7959": {
+   "ar": "عرض {}",
+   "en": "Quotation {}",
+   "src": "ui"
+  },
+  "ui.7960": {
+   "ar": "لم يتم تحديد عرض",
+   "en": "No quotation was specified",
+   "src": "ui"
+  },
+  "ui.7961": {
+   "ar": "سجّل الدخول إلى النظام أولاً، ثم افتح العرض مرة أخرى",
+   "en": "Sign in to the system first, then open the quotation again",
+   "src": "ui"
+  },
+  "ui.7962": {
+   "ar": "تعذر تحميل العرض",
+   "en": "Could not load the quotation",
+   "src": "ui"
+  },
+  "ui.7963": {
+   "ar": "انتهت الجلسة",
+   "en": "Session expired",
+   "src": "ui"
+  },
+  "ui.7964": {
+   "ar": "خطأ",
+   "en": "Error",
+   "src": "ui"
+  },
+  "ui.7965": {
+   "ar": "اكتب كلمة مرورك",
+   "en": "Enter your password",
+   "src": "ui"
+  },
+  "ui.7966": {
+   "ar": "اكتب سبب الإجراء",
+   "en": "Enter the reason for the action",
+   "src": "ui"
+  },
+  "ui.7967": {
+   "ar": "أكواد الطوارئ",
+   "en": "Backup codes",
+   "src": "ui"
+  },
+  "ui.7968": {
+   "ar": "تظهر مرة واحدة بس",
+   "en": "shown once only",
+   "src": "ui"
+  },
+  "ui.7969": {
+   "ar": "الأكواد دي بديل لو الموبايل مش معاك.",
+   "en": "These codes are a backup if your phone is not with you.",
+   "src": "ui"
+  },
+  "ui.7970": {
+   "ar": "مش هتظهر تاني",
+   "en": "They will not be shown again",
+   "src": "ui"
+  },
+  "ui.7971": {
+   "ar": "نزّلها أو انسخها وحطها في مكان آمن (الخزنة). كل كود بيشتغل مرة واحدة.",
+   "en": "Download or copy them and keep them somewhere safe (the vault). Each code works once.",
+   "src": "ui"
+  },
+  "ui.7972": {
+   "ar": "نسخ الكل",
+   "en": "Copy all",
+   "src": "ui"
+  },
+  "ui.7973": {
+   "ar": "اتنسخت",
+   "en": "Copied",
+   "src": "ui"
+  },
+  "ui.7974": {
+   "ar": "انسخها يدوي",
+   "en": "copy them manually",
+   "src": "ui"
+  },
+  "ui.7975": {
+   "ar": "تنزيل ملف",
+   "en": "Download a file",
+   "src": "ui"
+  },
+  "ui.7976": {
+   "ar": "أكواد الطوارئ للتحقق بخطوتين",
+   "en": "Two-step verification backup codes",
+   "src": "ui"
+  },
+  "ui.7977": {
+   "ar": "كل كود بيشتغل مرة واحدة. التاريخ:",
+   "en": "Each code works once. Date:",
+   "src": "ui"
+  },
+  "ui.7978": {
+   "ar": "حساب تجريبي",
+   "en": "Demo account",
+   "src": "ui"
+  },
+  "ui.7979": {
+   "ar": "كود ثابت",
+   "en": "Fixed code",
+   "src": "ui"
+  },
+  "ui.7980": {
+   "ar": "مفعّل",
+   "en": "Enabled",
+   "src": "ui"
+  },
+  "ui.7981": {
+   "ar": "إجباري",
+   "en": "Mandatory",
+   "src": "ui"
+  },
+  "ui.7982": {
+   "ar": "لازم تفعّله دلوقتي",
+   "en": "you must enable it now",
+   "src": "ui"
+  },
+  "ui.7983": {
+   "ar": "لحد",
+   "en": "until",
+   "src": "ui"
+  },
+  "ui.7984": {
+   "ar": "معفي",
+   "en": "Exempt",
+   "src": "ui"
+  },
+  "ui.7985": {
+   "ar": "حالة حسابك",
+   "en": "Your account status",
+   "src": "ui"
+  },
+  "ui.7986": {
+   "ar": "على حسابات الموظفين والإدارة.",
+   "en": "for employee and admin accounts.",
+   "src": "ui"
+  },
+  "ui.7987": {
+   "ar": "لازم تفعّله قبل ما تقدر تستخدم النظام.",
+   "en": "You must enable it before you can use the system.",
+   "src": "ui"
+  },
+  "ui.7988": {
+   "ar": "فعّله قبل",
+   "en": "Enable it before",
+   "src": "ui"
+  },
+  "ui.7989": {
+   "ar": "الميعاد المحدد",
+   "en": "the set deadline",
+   "src": "ui"
+  },
+  "ui.7990": {
+   "ar": "وإلا هيتقفل عليك النظام لحد ما تفعّله.",
+   "en": "or the system will be locked for you until you enable it.",
+   "src": "ui"
+  },
+  "ui.7991": {
+   "ar": "لحسابك. لو فعّلته بيأمّن حسابك أكتر",
+   "en": "for your account. Enabling it makes your account more secure",
+   "src": "ui"
+  },
+  "ui.7992": {
+   "ar": "وممكن تقفله في أي وقت.",
+   "en": "and you can turn it off at any time.",
+   "src": "ui"
+  },
+  "ui.7993": {
+   "ar": "آخر استخدام:",
+   "en": "Last used:",
+   "src": "ui"
+  },
+  "ui.7994": {
+   "ar": "أكواد طوارئ متبقية:",
+   "en": "Backup codes remaining:",
+   "src": "ui"
+  },
+  "ui.7995": {
+   "ar": "من 8",
+   "en": "of 8",
+   "src": "ui"
+  },
+  "ui.7996": {
+   "ar": "ابدأ التفعيل",
+   "en": "Start setup",
+   "src": "ui"
+  },
+  "ui.7997": {
+   "ar": "تجديد أكواد الطوارئ",
+   "en": "Regenerate backup codes",
+   "src": "ui"
+  },
+  "ui.7998": {
+   "ar": "أكواد الاسترجاع (١٠)",
+   "en": "Recovery codes (10)",
+   "src": "ui"
+  },
+  "ui.7999": {
+   "ar": "إيقاف التحقق",
+   "en": "Turn off verification",
+   "src": "ui"
+  },
+  "ui.8000": {
+   "ar": "الإيقاف مش متاح لحسابك (إجباري)",
+   "en": "Turning it off is not available for your account (mandatory)",
+   "src": "ui"
+  },
+  "ui.8001": {
+   "ar": "مدير النظام بس يقدر يعمل إعادة ضبط.",
+   "en": "Only the system administrator can reset it.",
+   "src": "ui"
+  },
+  "ui.8002": {
+   "ar": "١) امسح الكود بتطبيق المصادقة",
+   "en": "1) Scan the code with your authenticator app",
+   "src": "ui"
+  },
+  "ui.8003": {
+   "ar": "تعذّر رسم الـ",
+   "en": "Could not render the",
+   "src": "ui"
+  },
+  "ui.8004": {
+   "ar": "استخدم المفتاح اليدوي اللي جانبها.",
+   "en": "Use the manual key next to it.",
+   "src": "ui"
+  },
+  "ui.8005": {
+   "ar": "النوع: وقت مبني على",
+   "en": "Type: time-based",
+   "src": "ui"
+  },
+  "ui.8006": {
+   "ar": "أرقام",
+   "en": "digits",
+   "src": "ui"
+  },
+  "ui.8007": {
+   "ar": "كل 30 ثانية",
+   "en": "every 30 seconds",
+   "src": "ui"
+  },
+  "ui.8008": {
+   "ar": "٢) اكتب الكود اللي ظهر في التطبيق",
+   "en": "2) Enter the code shown in the app",
+   "src": "ui"
+  },
+  "ui.8009": {
+   "ar": "اكتب الـ6 أرقام",
+   "en": "Enter the 6 digits",
+   "src": "ui"
+  },
+  "ui.8010": {
+   "ar": "اتفعّل التحقق بخطوتين",
+   "en": "Two-step verification is enabled",
+   "src": "ui"
+  },
+  "ui.8011": {
+   "ar": "توليد أكواد الاسترجاع",
+   "en": "Generate recovery codes",
+   "src": "ui"
+  },
+  "ui.8012": {
+   "ar": "اكتب كود التطبيق الحالي. هيتولّد ١٠ أكواد لمرة واحدة، وأي أكواد قديمة غير مستخدمة هتبطل.",
+   "en": "Enter the current code from the app. Ten one-time codes will be generated, and any unused old codes will be void.",
+   "src": "ui"
+  },
+  "ui.8013": {
+   "ar": "تعذر التوليد",
+   "en": "Could not generate",
+   "src": "ui"
+  },
+  "ui.8014": {
+   "ar": "الملف رجع فاضي",
+   "en": "The file came back empty",
+   "src": "ui"
+  },
+  "ui.8015": {
+   "ar": "جرّب تاني",
+   "en": "Try again",
+   "src": "ui"
+  },
+  "ui.8016": {
+   "ar": "أكواد الاسترجاع",
+   "en": "Recovery codes",
+   "src": "ui"
+  },
+  "ui.8017": {
+   "ar": "اتولّدت",
+   "en": "generated",
+   "src": "ui"
+  },
+  "ui.8018": {
+   "ar": "أكواد",
+   "en": "codes",
+   "src": "ui"
+  },
+  "ui.8019": {
+   "ar": "نزّل الملف",
+   "en": "Download the file",
+   "src": "ui"
+  },
+  "ui.8020": {
+   "ar": "الأكواد القديمة هتبطل كلها. اكتب كود من التطبيق أو كلمة مرورك.",
+   "en": "All old codes will be void. Enter a code from the app or your password.",
+   "src": "ui"
+  },
+  "ui.8021": {
+   "ar": "جدّد",
+   "en": "Regenerate",
+   "src": "ui"
+  },
+  "ui.8022": {
+   "ar": "أكواد الطوارئ الجديدة",
+   "en": "New backup codes",
+   "src": "ui"
+  },
+  "ui.8023": {
+   "ar": "اتجددت",
+   "en": "regenerated",
+   "src": "ui"
+  },
+  "ui.8024": {
+   "ar": "إيقاف التحقق بخطوتين",
+   "en": "Turn off two-step verification",
+   "src": "ui"
+  },
+  "ui.8025": {
+   "ar": "اكتب كلمة مرورك وكود من التطبيق (أو كود طوارئ).",
+   "en": "Enter your password and a code from the app (or a backup code).",
+   "src": "ui"
+  },
+  "ui.8026": {
+   "ar": "اتوقف التحقق على حسابك",
+   "en": "Verification is off for your account",
+   "src": "ui"
+  },
+  "ui.8027": {
+   "ar": "مقفول",
+   "en": "Locked",
+   "src": "ui"
+  },
+  "ui.8028": {
+   "ar": "مستني المهلة",
+   "en": "Within grace period",
+   "src": "ui"
+  },
+  "ui.8029": {
+   "ar": "مفعّلش",
+   "en": "Not enabled",
+   "src": "ui"
+  },
+  "ui.8030": {
+   "ar": "إجمالي الحسابات",
+   "en": "Total accounts",
+   "src": "ui"
+  },
+  "ui.8031": {
+   "ar": "إجباري عليهم",
+   "en": "Mandatory for them",
+   "src": "ui"
+  },
+  "ui.8032": {
+   "ar": "ناقص (إجباري)",
+   "en": "Pending (mandatory)",
+   "src": "ui"
+  },
+  "ui.8033": {
+   "ar": "حسابات تجريبية",
+   "en": "Demo accounts",
+   "src": "ui"
+  },
+  "ui.8034": {
+   "ar": "القاعدة: مين التحقق إجباري عليه",
+   "en": "Rule: who verification is mandatory for",
+   "src": "ui"
+  },
+  "ui.8035": {
+   "ar": "الموظفين والإدارة:",
+   "en": "Employees and admin:",
+   "src": "ui"
+  },
+  "ui.8036": {
+   "ar": "السواقين ومؤدي الخدمات والمناديب:",
+   "en": "Drivers, service providers and reps:",
+   "src": "ui"
+  },
+  "ui.8037": {
+   "ar": "يقدروا يفعّلوه لو حبوا). المتقدمين: معفيين. تقدر تغيّر تصنيف أي دور من هنا والقاعدة بتتطبق فورًا على كل الحسابات.",
+   "en": "can enable it if they wish). Applicants: exempt. You can change any role's category here and the rule applies to all accounts immediately.",
+   "src": "ui"
+  },
+  "ui.8038": {
+   "ar": "إجباري من أول دخول",
+   "en": "Mandatory from first sign-in",
+   "src": "ui"
+  },
+  "ui.8039": {
+   "ar": "بعد مهلة أيام من أول فتح",
+   "en": "After a grace period of days from first open",
+   "src": "ui"
+  },
+  "ui.8040": {
+   "ar": "من تاريخ محدد",
+   "en": "From a set date",
+   "src": "ui"
+  },
+  "ui.8041": {
+   "ar": "وضع الإجبار:",
+   "en": "Enforcement mode:",
+   "src": "ui"
+  },
+  "ui.8042": {
+   "ar": "مهلة (أيام):",
+   "en": "Grace period (days):",
+   "src": "ui"
+  },
+  "ui.8043": {
+   "ar": "حفظ القاعدة",
+   "en": "Save the rule",
+   "src": "ui"
+  },
+  "ui.8044": {
+   "ar": "مديرين من غير تحقق:",
+   "en": "Admins without verification:",
+   "src": "ui"
+  },
+  "ui.8045": {
+   "ar": "كود المراجعة الثابت (الحسابات التجريبية)",
+   "en": "Fixed review code (demo accounts)",
+   "src": "ui"
+  },
+  "ui.8046": {
+   "ar": "متسجل حاليًا",
+   "en": "Currently set",
+   "src": "ui"
+  },
+  "ui.8047": {
+   "ar": "الحسابات التجريبية بتدخل بكود ثابت واحد بدل تطبيق المصادقة.",
+   "en": "Demo accounts sign in with a single fixed code instead of an authenticator app.",
+   "src": "ui"
+  },
+  "ui.8048": {
+   "ar": "مش متسجل",
+   "en": "Not set",
+   "src": "ui"
+  },
+  "ui.8049": {
+   "ar": "الحسابات التجريبية بتدخل بكلمة المرور بس. لو عايز كود ثابت للمراجعة، سجّله هنا.",
+   "en": "Demo accounts sign in with the password only. If you want a fixed code for review, set it here.",
+   "src": "ui"
+  },
+  "ui.8050": {
+   "ar": "تغيير الكود الثابت",
+   "en": "Change the fixed code",
+   "src": "ui"
+  },
+  "ui.8051": {
+   "ar": "تعيين كود ثابت",
+   "en": "Set a fixed code",
+   "src": "ui"
+  },
+  "ui.8052": {
+   "ar": "كود المراجعة الثابت",
+   "en": "Fixed review code",
+   "src": "ui"
+  },
+  "ui.8053": {
+   "ar": "من 6 لـ32 حرف/رقم إنجليزي. بيتحفظ مشفّر ومش بيظهر تاني في أي شاشة.",
+   "en": "6 to 32 English letters/digits. It is stored encrypted and never shown again on any screen.",
+   "src": "ui"
+  },
+  "ui.8054": {
+   "ar": "مسح الكود",
+   "en": "Clear the code",
+   "src": "ui"
+  },
+  "ui.8055": {
+   "ar": "مسح كود المراجعة",
+   "en": "Clear the review code",
+   "src": "ui"
+  },
+  "ui.8056": {
+   "ar": "بعد المسح الحسابات التجريبية بتدخل بكلمة المرور بس.",
+   "en": "After clearing, demo accounts sign in with the password only.",
+   "src": "ui"
+  },
+  "ui.8057": {
+   "ar": "اتمسح",
+   "en": "cleared",
+   "src": "ui"
+  },
+  "ui.8058": {
+   "ar": "حسابات المستخدمين",
+   "en": "User accounts",
+   "src": "ui"
+  },
+  "ui.8059": {
+   "ar": "ناقص إجباري",
+   "en": "Pending, mandatory",
+   "src": "ui"
+  },
+  "ui.8060": {
+   "ar": "سواقين ومؤدي خدمة",
+   "en": "Drivers and service providers",
+   "src": "ui"
+  },
+  "ui.8061": {
+   "ar": "طوارئ",
+   "en": "Backup",
+   "src": "ui"
+  },
+  "ui.8062": {
+   "ar": "تجديد الأكواد",
+   "en": "Regenerate codes",
+   "src": "ui"
+  },
+  "ui.8063": {
+   "ar": "تجديد أكواد الطوارئ لـ",
+   "en": "Regenerate backup codes for",
+   "src": "ui"
+  },
+  "ui.8064": {
+   "ar": "الأكواد القديمة هتبطل. السبب اختياري.",
+   "en": "Old codes will be void. The reason is optional.",
+   "src": "ui"
+  },
+  "ui.8065": {
+   "ar": "إيقاف التحقق لـ",
+   "en": "Turn off verification for",
+   "src": "ui"
+  },
+  "ui.8066": {
+   "ar": "هيتقفل التحقق على الحساب ويترجع للمهلة تاني. السبب إجباري وبيتسجل.",
+   "en": "Verification will be turned off for the account and it returns to the grace period. The reason is mandatory and is recorded.",
+   "src": "ui"
+  },
+  "ui.8067": {
+   "ar": "اتوقف",
+   "en": "stopped",
+   "src": "ui"
+  },
+  "ui.8068": {
+   "ar": "٧ أيام",
+   "en": "7 days",
+   "src": "ui"
+  },
+  "ui.8069": {
+   "ar": "تمديد مهلة",
+   "en": "Extend the grace period",
+   "src": "ui"
+  },
+  "ui.8070": {
+   "ar": "المهلة هتتمدد ٧ أيام",
+   "en": "The grace period will be extended by 7 days",
+   "src": "ui"
+  },
+  "ui.8071": {
+   "ar": "من النهارده",
+   "en": "from today",
+   "src": "ui"
+  },
+  "ui.8072": {
+   "ar": "مدّد",
+   "en": "Extend",
+   "src": "ui"
+  },
+  "ui.8073": {
+   "ar": "المهلة بقت لحد",
+   "en": "The grace period now runs until",
+   "src": "ui"
+  },
+  "ui.8074": {
+   "ar": "تفعيل التحقق",
+   "en": "Enable verification",
+   "src": "ui"
+  },
+  "ui.8075": {
+   "ar": "تفعيل التحقق لـ",
+   "en": "Enable verification for",
+   "src": "ui"
+  },
+  "ui.8076": {
+   "ar": "السر هيظهر مرة واحدة هنا",
+   "en": "The secret will appear once here",
+   "src": "ui"
+  },
+  "ui.8077": {
+   "ar": "انسخه للخزنة على طول. السبب اختياري.",
+   "en": "Copy it to the vault straight away. The reason is optional.",
+   "src": "ui"
+  },
+  "ui.8078": {
+   "ar": "فعّل",
+   "en": "Enable",
+   "src": "ui"
+  },
+  "ui.8079": {
+   "ar": "إعادة ضبط",
+   "en": "Reset",
+   "src": "ui"
+  },
+  "ui.8080": {
+   "ar": "إعادة ضبط تحقق",
+   "en": "Reset verification",
+   "src": "ui"
+  },
+  "ui.8081": {
+   "ar": "للمستخدم اللي فقد الموبايل والأكواد: بيتشال التحقق ويبدأ من الأول بكلمة المرور. السبب إجباري.",
+   "en": "For a user who lost their phone and codes: verification is removed and they start over with the password. The reason is mandatory.",
+   "src": "ui"
+  },
+  "ui.8082": {
+   "ar": "اتعملت إعادة الضبط",
+   "en": "Reset done",
+   "src": "ui"
+  },
+  "ui.8083": {
+   "ar": "إلغاء المراجعة",
+   "en": "Remove review",
+   "src": "ui"
+  },
+  "ui.8084": {
+   "ar": "تعليم كتجريبي",
+   "en": "Mark as demo",
+   "src": "ui"
+  },
+  "ui.8085": {
+   "ar": "تعليم",
+   "en": "Mark",
+   "src": "ui"
+  },
+  "ui.8086": {
+   "ar": "الحساب التجريبي:",
+   "en": "Demo account:",
+   "src": "ui"
+  },
+  "ui.8087": {
+   "ar": "هيرجع حساب عادي ويدخل في قاعدة الإجبار.",
+   "en": "It becomes a normal account and falls under the enforcement rule.",
+   "src": "ui"
+  },
+  "ui.8088": {
+   "ar": "هيتعفى من الإجبار ويدخل بالكود الثابت. ممنوع ياخد دور مدير النظام.",
+   "en": "It is exempt from enforcement and signs in with the fixed code. It may not take the system administrator role.",
+   "src": "ui"
+  },
+  "ui.8089": {
+   "ar": "سجل التدقيق (عمليات التحقق)",
+   "en": "Audit log (verification actions)",
+   "src": "ui"
+  },
+  "ui.8090": {
+   "ar": "مفيش عمليات مسجلة بعد.",
+   "en": "No actions recorded yet.",
+   "src": "ui"
+  },
+  "ui.8091": {
+   "ar": "المنفّذ",
+   "en": "Performed by",
+   "src": "ui"
+  },
+  "ui.8092": {
+   "ar": "تفاصيل",
+   "en": "Details",
+   "src": "ui"
+  },
+  "ui.8093": {
+   "ar": "أكواد طوارئ",
+   "en": "Backup codes",
+   "src": "ui"
+  },
+  "ui.8094": {
+   "ar": "سلّمها للمستخدم مرة واحدة",
+   "en": "Hand them to the user once",
+   "src": "ui"
+  },
+  "ui.8095": {
+   "ar": "مفتاح التحقق لـ",
+   "en": "Verification key for",
+   "src": "ui"
+  },
+  "ui.8096": {
+   "ar": "يظهر مرة واحدة",
+   "en": "Shown once",
+   "src": "ui"
+  },
+  "ui.8097": {
+   "ar": "ضيف المفتاح ده في تطبيق الأكواد (أو خزّنه في الخزنة)",
+   "en": "Add this key in your authenticator app (or store it in the vault)",
+   "src": "ui"
+  },
+  "ui.8098": {
+   "ar": "قبل",
+   "en": "before",
+   "src": "ui"
+  },
+  "ui.8099": {
+   "ar": "ما تقفل الشاشة. لو ضاع، لازم إعادة ضبط.",
+   "en": "you close the screen. If it is lost, a reset is required.",
+   "src": "ui"
+  },
+  "ui.8100": {
+   "ar": "نسخ المفتاح",
+   "en": "Copy the key",
+   "src": "ui"
+  },
+  "ui.8101": {
+   "ar": "نسخ رابط الإضافة",
+   "en": "Copy the add link",
+   "src": "ui"
+  },
+  "ui.8102": {
+   "ar": "حفظ قاعدة التحقق",
+   "en": "Save the verification rule",
+   "src": "ui"
+  },
+  "ui.8103": {
+   "ar": "القاعدة بتتطبق على كل الحسابات فورًا. اكتب كلمة مرورك للتأكيد.",
+   "en": "The rule applies to all accounts immediately. Enter your password to confirm.",
+   "src": "ui"
+  },
+  "ui.8104": {
+   "ar": "اتحفظت القاعدة",
+   "en": "Rule saved",
+   "src": "ui"
+  },
+  "ui.8105": {
+   "ar": "فعّل التحقق بخطوتين الأول عشان تكمل استخدام النظام",
+   "en": "Enable two-step verification first to continue using the system",
    "src": "ui"
   }
  }

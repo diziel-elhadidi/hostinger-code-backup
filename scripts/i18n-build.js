@@ -153,7 +153,9 @@ function webBuild(catalog) {
   }
   lines.push(rows.join(',\n'));
   lines.push('};');
-  return lines.join('\n') + '\n';
+  let tail = '';
+  try { tail = fs.readFileSync(path.join(ROOT, 'i18n', 'client.js'), 'utf8'); } catch (e) { tail = ''; }
+  return lines.join('\n') + '\n' + (tail ? tail : '');
 }
 
 function main() {
