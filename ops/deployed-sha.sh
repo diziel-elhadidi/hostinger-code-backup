@@ -28,7 +28,8 @@ git -C "$SRC" archive "$SHA" | tar -x -C "$TMP" || { echo "ARCHIVE_FAIL $SHA"; e
 # استثناءات (كل واحدة بسببها):
 #   .git · node_modules · ops-data · data · tmp · hbuilds · *.log · *.bak-* · .env → مخرجات تشغيل/نسخ، مش جزء من الفرع
 # مفيش استثناء لأي ملف من الفرع: أي فرق في المحتوى = فشل.
-DIFF=$(diff -rq \
+# --strip-trailing-cr: فروق نهايات السطور (CRLF من بناء Flutter) مش فرق محتوى.
+DIFF=$(diff -rq --strip-trailing-cr \
   -x .git -x node_modules -x ops-data -x data -x patches -x tmp -x hbuilds \
   -x '*.log' -x '*.bak' -x '*.bak-*' -x .env -x .deployed_sha \
   "$TMP" "$TREE" 2>/dev/null)
