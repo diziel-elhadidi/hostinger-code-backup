@@ -30,7 +30,9 @@ function ins(t, o) { const have = cols(t); const k = Object.keys(o).filter(x => 
 function user(name, role, party) { const h = D.hashPw('pw-' + name); ins('users', { username: name, name, role, salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: name + '@gmail.com', party: party || null }); return name; }
 
 function fixture() {
-  try { require('../stages'); } catch (e) { console.error('stages load', e.message); }   // ينشئ جدول op_stage_events الذي يقرأ منه computeAll
+  try { require('../stages'); } catch (e) { console.error('stages load', e.message); }
+  // 2026-12-19: جداول بتتعمل lazily في موديولاتها — لازم تتحمّل قبل أي راوت بيقراها (dev_plans في devplan.js).
+  for (const m of ['../devplan', '../decismap']) { try { require(m); } catch (e) { console.error('lazy table load ' + m, e.message); } }   // ينشئ جدول op_stage_events الذي يقرأ منه computeAll
   // جداول غير موجودة في سكيما الكود لكن موجودة على برود (مقاسة ١١ ديسمبر): places.is_test و fx_rates
   try { D.db.exec('ALTER TABLE places ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
   D.db.exec('CREATE TABLE IF NOT EXISTS fx_rates (id INTEGER PRIMARY KEY AUTOINCREMENT, currency TEXT, rate_date TEXT, rate_to_egp REAL, set_by TEXT, note TEXT, is_test INTEGER NOT NULL DEFAULT 0)');
