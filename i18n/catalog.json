@@ -7146,7 +7146,7 @@
    "src": "ui"
   },
   "ui.0990": {
-   "ar": "افتح \"المصروفات العامة\". الرقم جنب اسم الصفحة في القائمة هو عدد المصروفات المنتظرة.",
+   "ar": "افتح \"المصروفات العامة\". الرقم بجوار اسم الصفحة في القائمة هو عدد المصروفات المنتظرة.",
    "en": "Open \"General expenses\". The number next to the page name in the menu is the count of pending expenses.",
    "src": "ui"
   },
@@ -13891,12 +13891,12 @@
    "src": "ui"
   },
   "ui.2340": {
-   "ar": "سجّل رقم موبايل السائق في بطاقته (هو اسم المستخدم).",
+   "ar": "سجّل رقم موبايل السائق في بطاقته (وهو اسم المستخدم).",
    "en": "Record the driver's mobile number on his card (it's the username).",
    "src": "ui"
   },
   "ui.2341": {
-   "ar": "سجّل رقم موبايل صحيح للسائق أولاً (اسم المستخدم هو رقم موبايله)",
+   "ar": "سجّل رقم موبايل صحيح للسائق أولًا (اسم المستخدم هو رقم موبايله)",
    "en": "Record a valid mobile number for the driver first (the username is his mobile number)",
    "src": "ui"
   },
@@ -23296,7 +23296,7 @@
    "src": "ui"
   },
   "ui.4224": {
-   "ar": "كل مركبة لها مورد ومالك. لو المالك هو المورد نفسه سيبها فاضية.",
+   "ar": "كل مركبة لها مورد ومالك. إن كان المالك هو المورد نفسه فاتركها فارغة.",
    "en": "Every vehicle has a supplier and an owner. If the owner is the supplier himself, leave it empty.",
    "src": "ui"
   },
@@ -34944,7 +34944,7 @@
    "src": "error"
   },
   "err.0738": {
-   "ar": "إيقاف مشاركتك انت بس.",
+   "ar": "إيقاف مشاركتك وحدها.",
    "en": "Stopping your own share only.",
    "src": "error"
   },
@@ -37829,7 +37829,7 @@
    "src": "error"
   },
   "err.1327": {
-   "ar": "النبضة على مشاركتك انت بس.",
+   "ar": "النبضة على مشاركتك وحدها.",
    "en": "The heartbeat is on your own share only.",
    "src": "error"
   },
@@ -38034,7 +38034,7 @@
    "src": "error"
   },
   "err.1368": {
-   "ar": "الوكيل يلغي قيوده هو بس",
+   "ar": "الوكيل يلغي قيوده وحدها",
    "en": "Agents cancel their own restrictions only",
    "src": "error"
   },
@@ -40599,12 +40599,12 @@
    "src": "error"
   },
   "err.1881": {
-   "ar": "مشاركة السواق على نقلاته هو بس.",
+   "ar": "مشاركة السائق على نقلاته وحدها.",
    "en": "Drivers can share their own trips only.",
    "src": "error"
   },
   "err.1882": {
-   "ar": "مشاركة الوكيل على نقلاته هو بس.",
+   "ar": "مشاركة الوكيل على نقلاته وحدها.",
    "en": "Agents can share their own trips only.",
    "src": "error"
   },
@@ -40704,7 +40704,7 @@
    "src": "error"
   },
   "err.1902": {
-   "ar": "مفيش JSON من restore-verify",
+   "ar": "لا يوجد JSON من restore-verify",
    "en": "No JSON from restore-verify",
    "src": "error"
   },
@@ -41069,12 +41069,12 @@
    "src": "error"
   },
   "err.1976": {
-   "ar": "مينفعش تقرر في طلبك انت",
+   "ar": "لا يمكنك البتّ في طلبك أنت",
    "en": "You cannot decide on your own request",
    "src": "error"
   },
   "err.1977": {
-   "ar": "مينفعش توافق على طلب تسجيلك إنت",
+   "ar": "لا يمكنك الموافقة على طلب تسجيلك أنت",
    "en": "You cannot approve your own registration request",
    "src": "error"
   },
@@ -55904,7 +55904,7 @@
    "src": "ui"
   },
   "ui.9050": {
-   "ar": "أنواع شكاوى العميل (اللي بتظهر في تطبيق العميل)",
+   "ar": "أنواع شكاوى العميل (التي تظهر في تطبيق العميل)",
    "en": "Customer complaint types (shown in the customer app)",
    "src": "ui"
   },
@@ -55984,7 +55984,7 @@
    "src": "ui"
   },
   "ui.9066": {
-   "ar": "مفيش حسابات أدمن غير حساب المالك حاليًا. أول ما يتضاف أدمن هيظهر هنا.",
+   "ar": "لا توجد حسابات أدمن غير حساب المالك حاليًا. بمجرد إضافة أدمن سيظهر هنا.",
    "en": "There are no admin accounts other than the owner's at the moment. As soon as an admin is added they appear here.",
    "src": "ui"
   },
@@ -56229,7 +56229,7 @@
    "src": "ui"
   },
   "ui.9115": {
-   "ar": "⚠ رفع ZIP صفحة الهبوط مش هيشتغل قبل ما تحط كلمة سر صفحة الهبوط تحت (مستقلة عن النسخة الليلية).",
+   "ar": "⚠ رفع ZIP صفحة الهبوط لن يعمل قبل وضع كلمة سر صفحة الهبوط أدناه (مستقلة عن النسخة الليلية).",
    "en": "⚠ Uploading the landing page ZIP will not work until you set the landing page password below (separate from the nightly backup).",
    "src": "ui"
   },
@@ -56674,7 +56674,7 @@
    "src": "ui"
   },
   "ui.9204": {
-   "ar": "مفيش مستندات على المكان ده لسه — التصاريح والتفويض ومتطلبات السلامة تتسجل هنا.",
+   "ar": "لا توجد مستندات على هذا المكان بعد — تُسجَّل هنا التصاريح والتفويض ومتطلبات السلامة.",
    "en": "No documents on this place yet — permits, authorisation and safety requirements are recorded here.",
    "src": "ui"
   },
@@ -56804,7 +56804,7 @@
    "src": "ui"
   },
   "ui.9230": {
-   "ar": "لسه مفيش تقييمات على الرحلات.",
+   "ar": "لا توجد تقييمات على الرحلات بعد.",
    "en": "No ratings on trips yet.",
    "src": "ui"
   },
@@ -56814,7 +56814,7 @@
    "src": "ui"
   },
   "ui.9232": {
-   "ar": "— مفيش —",
+   "ar": "— لا يوجد —",
    "en": "— None —",
    "src": "ui"
   },
@@ -57104,7 +57104,7 @@
    "src": "ui"
   },
   "ui.9290": {
-   "ar": "✗ مفيش شاحنة",
+   "ar": "✗ لا توجد شاحنة",
    "en": "✗ No truck",
    "src": "ui"
   },
@@ -57299,12 +57299,12 @@
    "src": "ui"
   },
   "ui.9329": {
-   "ar": "مفيش حسابات شركاء لسه. اعمل حساب من شاشة المستخدمين واختار دور «شريك الشركة» وهيظهر هنا.",
+   "ar": "لا توجد حسابات شركاء بعد. أنشئ حسابًا من شاشة المستخدمين واختر دور «شريك الشركة» وسيظهر هنا.",
    "en": "No partner accounts yet. Create an account from the users screen and choose the \"company partner\" role and it appears here.",
    "src": "ui"
   },
   "ui.9330": {
-   "ar": "مفيش اقتراح تسعير — النقلة مالهاش مسافة مسجّلة.",
+   "ar": "لا يوجد اقتراح تسعير — النقلة ليس لها مسافة مسجلة.",
    "en": "No pricing suggestion — the trip has no recorded distance.",
    "src": "ui"
   },
@@ -57374,7 +57374,7 @@
    "src": "ui"
   },
   "ui.9344": {
-   "ar": "مفيش نتائج مطابقة.",
+   "ar": "لا توجد نتائج مطابقة.",
    "en": "No matching results.",
    "src": "ui"
   },
@@ -57832,7 +57832,7 @@
    "src": "ui"
   },
   "ui.9440": {
-   "ar": "عدد الشاحنات اللي تقدر توفرها",
+   "ar": "عدد الشاحنات التي يمكنك توفيرها",
    "en": "Trucks you can provide",
    "src": "ui"
   },
@@ -58152,7 +58152,7 @@
    "src": "ui"
   },
   "ui.9535": {
-   "ar": "الرحلات اللي عليها عمولة",
+   "ar": "الرحلات التي عليها عمولة",
    "en": "Trips that carry a commission",
    "src": "ui"
   },
@@ -58167,7 +58167,7 @@
    "src": "ui"
   },
   "ui.9538": {
-   "ar": "العروض التانية لسه متاحة: ادخل على تطبيقك واختار عرض تاني، أو كلّمنا ونرشّحلك سيارة.",
+   "ar": "العروض الأخرى ما زالت متاحة: ادخل تطبيقك واختر عرضًا آخر، أو تواصل معنا لنرشّح لك شاحنة.",
    "en": "The other offers are still available: open your app and choose another offer, or call us and we will recommend a vehicle.",
    "src": "ui"
   },
@@ -58227,7 +58227,7 @@
    "src": "ui"
   },
   "ui.9550": {
-   "ar": "سبب طلب المراجعة اليدوية (الوحدة مش مطابقة لقائمة الأسعار)",
+   "ar": "سبب طلب المراجعة اليدوية (الوحدة غير مطابقة لقائمة الأسعار)",
    "en": "Reason for requesting manual review (the unit does not match the price list)",
    "src": "ui"
   },
@@ -58317,7 +58317,7 @@
    "src": "ui"
   },
   "ui.9568": {
-   "ar": "للتأكيد ردّ على الرسالة دي.",
+   "ar": "للتأكيد ردّ على هذه الرسالة.",
    "en": "To confirm, reply to this message.",
    "src": "ui"
   },
@@ -58352,7 +58352,7 @@
    "src": "ui"
   },
   "ui.9575": {
-   "ar": "اكتب الكود المكوّن من 6 أرقام اللي ظهر في التطبيق",
+   "ar": "اكتب الكود المكوّن من 6 أرقام الذي ظهر في التطبيق",
    "en": "Enter the 6-digit code shown in the app",
    "src": "ui"
   },
