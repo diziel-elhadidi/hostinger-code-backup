@@ -60,7 +60,7 @@ const footer = () => `  <footer class="dz-foot lx-foot"><div class="lx-foot-in">
     <nav class="lx-fc" aria-label="خدماتنا"><h4>خدماتنا</h4>
       <a href="/calculator">حاسبة السعر</a><a href="/track">تتبع شحنة</a><a href="/cargo">أنواع الحمولات</a><a href="/heavy-transport-egypt">النقل الثقيل</a><a href="/international">النقل الدولي</a><a href="/trucks">أنواع الشاحنات</a></nav>
     <nav class="lx-fc" aria-label="روابط مهمة"><h4>روابط مهمة</h4>
-      <a href="/partners.html">انضم كمورد</a><a href="/apps">التطبيقات</a><a href="/download">تحميل التطبيقات</a><a href="/prices">أسعار النقل</a><a href="/routes">خطوط النقل</a><a href="/faq">أسئلة شائعة</a><a href="/terms">الشروط والأحكام</a><a href="/privacy">سياسة الخصوصية</a></nav>
+      <a href="/partners.html">انضم كمورد</a><a href="/apps">التطبيقات</a><a href="/download">تحميل التطبيقات</a><a href="/prices">أسعار النقل</a><a href="/routes">خطوط النقل</a><a href="/faq">أسئلة شائعة</a><a href="/how-we-work">كيف نعمل معك</a><a href="/terms">الشروط والأحكام</a><a href="/privacy">سياسة الخصوصية</a></nav>
     <div class="lx-fc"><h4>واجهات ديزل</h4><p>أربع واجهات من نفس الحساب: للعميل والسائق/الشريك والوكيل والمالك.</p><a href="/apps">افتح صفحة التطبيقات</a></div>
     <div class="lx-disc">ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط شحن مرخّص، وتتعاقد باسمها لحساب العميل بصفة وكيل بالعمولة للنقل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.app/terms.</div>
     <div class="lx-copy"><span>© ${new Date().getFullYear()} ديزل. كل الحقوق محفوظة.</span></div>
@@ -90,6 +90,33 @@ ${body}
 const ul = (items) => `    <ul>
 ${items.map((x) => `      <li>${esc(x)}</li>`).join('\n')}
     </ul>`;
+
+const qf = () => `  <form class="sp-qf" id="qf" novalidate>
+    <div class="sp-qf-r"><label for="qf-name">الاسم <b>*</b></label><input id="qf-name" name="name" autocomplete="name" required></div>
+    <div class="sp-qf-r"><label for="qf-phone">الموبايل <b>*</b></label><input id="qf-phone" name="phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="01xxxxxxxxx" required></div>
+    <div class="sp-qf-r"><label for="qf-co">الشركة</label><input id="qf-co" name="company" autocomplete="organization"></div>
+    <div class="sp-qf-r"><label for="qf-trucks">عدد الشاحنات اللي بتحتاجها في الشهر <b>*</b></label><input id="qf-trucks" name="trucks" type="number" min="1" max="500" inputmode="numeric" required></div>
+    <div class="sp-qf-r"><label for="qf-cargo">نوع البضاعة <b>*</b></label><input id="qf-cargo" name="cargo" required></div>
+    <div class="sp-qf-r"><label for="qf-route">الخط (من ← إلى) <b>*</b></label><input id="qf-route" name="route" placeholder="القاهرة ← الإسكندرية" required></div>
+    <p class="sp-qf-err" id="qf-err" role="alert" hidden></p>
+    <button class="btn purple" type="submit">أرسل التأهيل على واتساب</button>
+    <p class="sp-qf-note">بيفتح واتساب برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.</p>
+  </form>
+  <script>(function(){var f=document.getElementById('qf');if(!f)return;
+f.addEventListener('submit',function(e){e.preventDefault();
+var g=function(id){var el=document.getElementById(id);return el?(el.value||'').trim():'';};
+var name=g('qf-name'),phone=g('qf-phone'),co=g('qf-co'),tr=g('qf-trucks'),cg=g('qf-cargo'),rt=g('qf-route');
+var d=phone.replace(/[^0-9]/g,'');if(d.indexOf('20')===0)d=d.slice(2);if(d.charAt(0)==='0')d=d.slice(1);
+var err=document.getElementById('qf-err'),msg='';
+if(name.length<3)msg='اكتب الاسم (٣ حروف على الأقل).';
+else if(!/^1[0125][0-9]{8}$/.test(d))msg='اكتب موبايل مصري صح.';
+else if(!(Number(tr)>=1&&Number(tr)<=500))msg='عدد الشاحنات من ١ لـ٥٠٠.';
+else if(!cg)msg='اكتب نوع البضاعة.';
+else if(!rt)msg='اكتب الخط.';
+if(msg){err.textContent=msg;err.hidden=false;return;}
+err.hidden=true;
+var t=['تأهيل عميل من الموقع','الاسم: '+name,'الموبايل: '+d,co?'الشركة: '+co:'','عدد الشاحنات في الشهر: '+tr,'البضاعة: '+cg,'الخط: '+rt].filter(Boolean).join('\n');
+window.open('https://wa.me/201000192313?text='+encodeURIComponent(t),'_blank','noopener');});})();</script>`;
 
 // ======================= المحتوى =======================
 const CARGO = [
@@ -292,6 +319,33 @@ const PAGES = {
       sec('الخصوصية والشكاوى', `    <div class="sp-q"><b>بياناتي بتتعامل إزاي؟</b><span>التفاصيل في <a href="/privacy">سياسة الخصوصية</a>، والشروط في <a href="/terms">الشروط والأحكام</a>.</span></div>
     <div class="sp-q"><b>لو حصلت مشكلة؟</b><span>كلّمنا من رقم الشركة على واتساب أو من حسابك، وفريق التشغيل بيتابع الحالة معاك.</span></div>`),
       sec('لسه عندك سؤال؟', `    <p>ابعتلنا تفاصيل الشحنة، وهنرجّعلك عرض مكتوب بالسعر وشروطه.</p>` + cta(`<a class="btn ghost" href="/cargo">أنواع الحمولات</a>`))
+    ]
+  },
+  'how-we-work': {
+    title: 'كيف نعمل معك — ديزل',
+    desc: 'أربع خطوات من الطلب للتسليم، ونموذج تأهيل بياخد دقيقتين: الاسم والموبايل وعدد الشاحنات والبضاعة والخط.',
+    eb: 'الشركة',
+    h1: 'كيف نعمل معك: أربع خطوات من الطلب للتسليم',
+    lead: 'إنت بتطلب، وإحنا بنراجع الشحنة وبنكتب السعر وشروطه قبل ما العربية تتحرك. الخطوات دي بتتكرر في كل نقلة، ونموذج التأهيل تحت بياخد دقيقتين.',
+    body: [
+      sec('الأربع خطوات', `    <div class="sp-grid">
+      <div class="sp-card"><b>١) الطلب</b><span>بتقول البضاعة والوزن والخط والميعاد، وبنراجع نوع العربية المناسب للحمولة.</span></div>
+      <div class="sp-card"><b>٢) العرض المكتوب</b><span>السعر وشروطه ومدته بتوصلك مكتوب قبل أي تحرك — مفيش رقم شفوي.</span></div>
+      <div class="sp-card"><b>٣) التشغيل</b><span>بنراجع العربية والسواق والمستندات قبل الإسناد، وكل ورقة بتتحفظ على ملف الرحلة.</span></div>
+      <div class="sp-card"><b>٤) التسليم والتسوية</b><span>بعد إثبات التسليم بتوصلك فاتورة وتسوية مكتوبة على نفس الرحلة.</span></div>
+    </div>`),
+      sec('اللي بنلتزم بيه', ul([
+        'السعر بيتقال قبل ما العربية تتحرك، ومفيش إضافة من غير موافقة مكتوبة.',
+        'كل مستند بيدخل ملف الرحلة: البوليصة، وصور التحميل، وتوقيع المستلم.',
+        'بيانات العربية والسواق بتتراجع قبل الإسناد، مش بعد التحميل.',
+        'التسوية بتتكتب بعد إثبات التسليم على نفس الرحلة.',
+        'ديزل وسيط شحن مرخّص: النقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن.'
+      ])),
+      sec('نموذج التأهيل', `    <p>لو بتشحن بشكل متكرر، املا البيانات دي وهنكلّمك على نفس الرقم.</p>
+` + qf()),
+      sec('أسئلة سريعة', `    <div class="sp-q"><b>محتاج أسجل عشان أطلب؟</b><span>لأ. تقدر تطلب من <a href="/quote">نموذج الطلب</a> من غير حساب، والحساب بيفيدك في متابعة الرحلات والفواتير.</span></div>
+    <div class="sp-q"><b>بتشتغلوا فين؟</b><span>بين محافظات مصر، ونقل دولي لمحطات محددة. التفاصيل في <a href="/international">النقل الدولي</a>.</span></div>
+    <div class="sp-q"><b>السعر بيظهر إمتى؟</b><span>التقدير الفوري على <a href="/calculator">الحاسبة</a> استرشادي؛ السعر النهائي في عرض مكتوب بعد مراجعة الشحنة.</span></div>`)
     ]
   }
 };

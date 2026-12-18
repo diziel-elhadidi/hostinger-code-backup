@@ -39,3 +39,16 @@
 .sp-main .sp-tb th, .sp-main .sp-tb td { border-bottom: 1px solid #e3e7ef; }
 .sp-main .sp-hero h1 { font-size: 1.55rem; line-height: 1.55; }
 @media (max-width: 520px) { .sp-main .sp-hero h1 { font-size: 1.3rem; } .sp-main .sp-sec > h2 { font-size: 1.06rem; } }
+.sp-qf{display:grid;gap:14px;max-width:620px;margin:10px 0 0}
+.sp-qf-r{display:grid;gap:6px}
+.sp-qf-r label{font-weight:600;font-size:14px}
+.sp-qf-r b{color:#b3261e}
+.sp-qf-r input{min-height:44px;padding:10px 12px;border:1px solid #cfd8e3;border-radius:10px;font:inherit;background:#fff;color:#0b2240}
+.sp-qf-r input:focus{outline:2px solid #4AB3CB;outline-offset:1px}
+.sp-qf-err{color:#b3261e;font-size:14px;margin:0}
+.sp-qf-note{font-size:13px;color:#5b6b7c;margin:0}
+@media(max-width:640px){.sp-qf{max-width:none}}
+.sp-main .sp-qf .sp-qf-r input{border:1px solid #cfd8e3;background:#fff;color:#0b2240;border-radius:10px;min-height:46px;padding:10px 12px;font:inherit;width:100%;box-sizing:border-box}
+.sp-main .sp-qf .sp-qf-r input:focus{outline:2px solid #4AB3CB;outline-offset:1px}
+.sp-main .sp-qf .sp-qf-r label{font-weight:600;font-size:14px;display:block;margin-bottom:2px}
+.sp-main .sp-qf{max-width:620px}
