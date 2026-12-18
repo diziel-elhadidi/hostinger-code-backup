@@ -3757,6 +3757,7 @@ let _bgStarted = false;   // D38-fix: التعريف قبل أي نداء (كا�
 if (require.main === module) {
   require('./procsafe').install({ dir: D.DATA_DIR });   // 2026-12-18: أي انقطاع يتسجل في api-errors.log قبل الخروج
   const pw = D.ensureAdmin(); require('./hr').backfill();   // لكل مستخدم موظف
+  try { const _kf = require('./mcp').ensureKey(); console.log('mcp key ready fp=' + _kf); } catch (e) { console.error('mcp key init failed: ' + String((e && e.message) || e).slice(0, 120)); }
   if (pw) { const pf = path.join(D.DATA_DIR, 'admin-initial-password.txt'); try { fs.writeFileSync(pf, 'admin\n' + pw + '\n', { mode: 0o600 }); console.log(`\n=== تم إنشاء مستخدم admin ===\nكلمة المرور لن تُطبع في اللوج. حُفظت في: ${pf} — اقرأها وامسح الملف.\n`); } catch (e) { console.log('\n=== تم إنشاء مستخدم admin ===\nمقدرناش نكتب ملف كلمة المرور. عيّن كلمة مرور من لينك تعيين.\n'); } }
   try { const _R = require('./ops/roster'); _R.registerQaTester(PORT); require('./ops/roster_roles').registerAll(_R); _R.start(); } catch (e) { console.error('roster:', e && e.message); }   // بند ٢٦٥: مُوزّع واحد لكل الأدوار المجدولة
   server.listen(PORT, () => console.log(`Server on :${PORT}  data=${D.DATA_DIR}`));
