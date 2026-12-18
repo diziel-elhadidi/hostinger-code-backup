@@ -121,7 +121,7 @@ const rq = D.getRow('offers', OFFER);
 console.log(OFFER + ' | trucks_needed=' + (rq && rq.trucks_needed) + ' | العميل ' + (rq && rq.client));
 let us = [];
 try { us = D.db.prepare("SELECT username, name FROM users WHERE role='portal' AND party=?").all(rq && rq.client); } catch (e) {}
-console.log('حسابات البوابة على الطرف ده: ' + (us.length ? us.map(u => u.username).join(' • ') : 'مفيش'));
+console.log('حسابات البوابة على الطرف ده: ' + (us.length ? us.map(u => u.username).join(' • ') : 'لا يوجد'));
 for (let i = 1; i <= NEED; i++) {
   const o = D.getRow('operations', 'TEST-MAP-OP-' + i) || {};
   const t = o.truck ? D.getRow('trucks', o.truck) : null;

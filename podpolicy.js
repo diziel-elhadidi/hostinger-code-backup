@@ -157,7 +157,7 @@ async function serve(p, method, u, req, res, ctx) {
   if (p[0] === 'operations' && p[1] && p[2] === 'pod-alt' && method === 'POST') {   // إثبات بديل: توقيع العميل أو كود ٤ أرقام
     const o = K.computeAll().maps.ops.get(p[1]); if (!o) throw nf('العملية غير موجودة');
     const isDrv = u.role === 'driver';
-    if (isDrv) { const dr = require('./driver'); if (typeof dr.ownsOp === 'function' && !dr.ownsOp(u, o)) throw forbid('الإثبات بيتسجل على رحلة السواق بس'); }
+    if (isDrv) { const dr = require('./driver'); if (typeof dr.ownsOp === 'function' && !dr.ownsOp(u, o)) throw forbid('الإثبات يُسجَّل على رحلة السائق فقط'); }
     else if (!M.entities.operations.update.includes(u.role)) throw forbid('الإثبات البديل للسواق المسؤول أو فريق التشغيل');
     const b = await readBody(req);
     try {

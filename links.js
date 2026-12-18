@@ -75,7 +75,7 @@ function act({ side, code, id, action, bad, nf }) {
   if (action === 'accept' || action === 'reject') {
     if (r.status !== 'pending') throw bad('تم الرد على الدعوة من قبل.'); if (r.initiated_by === side) throw bad('هذه الدعوة أنت من أرسلها. والطرف الآخر هو من يرد.'); S.assertMove('agent_owner_links', r.status, action === 'accept' ? 'active' : 'rejected', undefined, bad);
     if (!upd(action === 'accept' ? 'active' : 'rejected')) throw bad('تم الرد على الدعوة من قبل.');
-  } else if (action === 'end') { if (r.status !== 'active') throw bad('العلاقة مش مفعّلة.'); S.assertMove('agent_owner_links', r.status, 'ended', undefined, bad); if (!upd('ended')) throw bad('العلاقة مش مفعّلة.'); endPairAssignments(r.agent, r.party); }
+  } else if (action === 'end') { if (r.status !== 'active') throw bad('العلاقة غير مفعّلة.'); S.assertMove('agent_owner_links', r.status, 'ended', undefined, bad); if (!upd('ended')) throw bad('العلاقة غير مفعّلة.'); endPairAssignments(r.agent, r.party); }
   else throw nf();
   const ag = D.db.prepare('SELECT * FROM agents WHERE code=?').get(r.agent), pa = D.getRow('parties', r.party);
   D.audit(code, 'link_' + action, 'agent_owner_links', String(r.id), { agent: r.agent, party: r.party });

@@ -71,7 +71,7 @@ ok(!hasCap(run(5000)), 'on=false: السقف متعطّل بالكامل');
 // ---------- ٧) رسالة البلوك فيها الأرقام ----------
 settings.discount_cap = { on: true, pct: 0.1, egp: 0, mode: 'block' };
 const gb = run(8000); const blk = gb.blocks.find(x => x.code === 'DISCOUNT_CAP');
-ok(!!blk && blk.discount === 2000 && blk.discount_pct === 20, 'البلوك بيقول الخصم بالجنيه والنسبة', blk ? JSON.stringify({ d: blk.discount, p: blk.discount_pct }) : 'مفيش');
+ok(!!blk && blk.discount === 2000 && blk.discount_pct === 20, 'البلوك بيقول الخصم بالجنيه والنسبة', blk ? JSON.stringify({ d: blk.discount, p: blk.discount_pct }) : 'لا يوجد');
 ok(!!blk && /سقف الخصم/.test(blk.message), 'رسالة البلوك بالعربي وبتذكر سقف الخصم');
 
 // ---------- ٨) السعر الأدنى لسه شغال (مش اتكسر) ----------

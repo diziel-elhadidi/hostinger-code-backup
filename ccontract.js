@@ -79,7 +79,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     if (!c) throw nf('العقد غير موجود');
     const b = await readBody(req);
     const note = clip(b.note, 300);
-    if (note.length < 3) throw bad('اكتب سبب الرفض (هيظهر للعميل)');
+    if (note.length < 3) throw bad('اكتب سبب الرفض (سيظهر للعميل)');
     D.db.prepare("UPDATE client_contracts SET status='مرفوض', price_note=?, price_by=?, price_at=? WHERE id=?").run(note, u.username, D.now(), c.id);
     D.audit(u.username, 'contract_reject', 'client_contracts', String(c.id), { note });
     try {

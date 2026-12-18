@@ -62,7 +62,7 @@ function planFor(opCode) {
 function mark(id, status, opts) {
   ensure(); opts = opts || {};
   const r = D.db.prepare('SELECT * FROM dz_trip_payplan WHERE id=?').get(Number(id) || 0);
-  if (!r) throw Object.assign(new Error('الدفعة مش موجودة'), { status: 404 });
+  if (!r) throw Object.assign(new Error('الدفعة غير موجودة'), { status: 404 });
   D.db.prepare('UPDATE dz_trip_payplan SET status=?, paid_at=?, paid_amount=?, method=?, note=?, updated_at=? WHERE id=?')
     .run(status, opts.paid_at || (status === ST.paid ? now() : r.paid_at), opts.paid_amount != null ? N(opts.paid_amount) : r.paid_amount, opts.method || r.method, opts.note || r.note, now(), r.id);
   try { require('./actionlog').log({ action: 'payplan_' + status, entity: 'dz_trip_payplan', entity_id: String(r.id), detail: r.op_code + ' ' + r.label, before: { status: r.status }, after: { status } }); } catch (e) {}
