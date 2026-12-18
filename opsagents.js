@@ -146,10 +146,14 @@ function priceOne(offer, cfg, quoteFn, bad) {
 
 function sweepPricing() {
   const t0 = Date.now();
-  const PR = require('./pricing');
-  const cfg = PR.get();
+  let PR, cfg, c;
+  try { PR = require('./pricing'); cfg = PR.get(); c = require('./compute').computeAll(); }
+  catch (e) {
+    const err = String((e && e.message) || e).slice(0, 140);
+    logRun('pricing', t0, 0, 0, 'QUERY_ERROR: ' + err);
+    return { scanned: 0, made: 0, error: err, skipped: [] };
+  }
   const bad = (m) => { const e = new Error(m); e.status = 400; return e; };
-  const c = require('./compute').computeAll();
   const rows = (c.R.offers || []).filter((o) => ['جديد', 'ناقص بيانات'].includes(String(o.status || '').trim()) && !(num(o.price) > 0));
   let made = 0; const skipped = [];
   for (const o of rows.slice(0, 80)) {
@@ -166,7 +170,7 @@ function sweepPricing() {
     if (id) made++;
   }
   logRun('pricing', t0, rows.length, made, skipped.length ? 'skipped: ' + skipped.slice(0, 6).join(' ; ') : '');
-  return { scanned: rows.length, made, skipped: skipped.slice(0, 12) };
+  return { scanned: rows.length, made: made, error: null, skipped: skipped.slice(0, 12) };
 }
 
 
@@ -201,7 +205,13 @@ function collectReason(r) {
 
 function sweepCollect() {
   const t0 = Date.now();
-  const A = require('./compute').aging();
+  let A;
+  try { A = require('./compute').aging(); }
+  catch (e) {
+    const err = String((e && e.message) || e).slice(0, 140);
+    logRun('collect', t0, 0, 0, 'QUERY_ERROR: ' + err);
+    return { scanned: 0, made: 0, error: err, skipped: [] };
+  }
   const rows = (A.rows || []).filter((r) => (+r.total || 0) > 0);
   const minDays = cfgNum('agent_collect_min_days');
   let made = 0;
@@ -220,7 +230,7 @@ function sweepCollect() {
     if (id) made++;
   }
   logRun('collect', t0, rows.length, made, skipped.length ? 'skipped: ' + skipped.slice(0, 5).join(' ; ') : '');
-  return { scanned: rows.length, made, total_overdue: A.totals ? A.totals.total : null, skipped: skipped.slice(0, 8) };
+  return { scanned: rows.length, made: made, total_overdue: A.totals ? A.totals.total : null, error: null, skipped: skipped.slice(0, 8) };
 }
 
 
@@ -272,12 +282,12 @@ function movementDraft(op, a) {
 
 function sweepMovement() {
   const t0 = Date.now();
-  let ops = [];
+  let ops = [], opsErr = '';
   try {
     // 2026-12-18: مش بنفلتر بحالة مكتوبة (نص الحالة ممكن يختلف شكله) — بنتابع أي نقلة بتبعت نقاط
     // تتبع في آخر 48 ساعة. النقلة المتسلمة بتبطل تبعت، فبتخرج من الرصد لوحدها.
-    ops = D.db.prepare('SELECT o.code, o.status, o.delivery_date, o.start_date, o.offer, f.from_place, f.to_place, f.from_lat, f.from_lng, f.to_lat, f.to_lng, f.client_name FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE EXISTS (SELECT 1 FROM track_points t WHERE t.operation=o.code AND t.ts > ?)').all(Date.now() - 48 * 3600000);
-  } catch (e) { ops = []; }
+    ops = D.db.prepare('SELECT o.code, o.status, o.delivery_date, o.start_date, o.offer, f.from_place, f.to_place, f.from_lat, f.from_lng, f.to_lat, f.to_lng, COALESCE(p.name, f.client, ?) AS client_name FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties p ON p.code=f.client WHERE EXISTS (SELECT 1 FROM track_points t WHERE t.operation=o.code AND t.ts > ?)').all('', Date.now() - 48 * 3600000);
+  } catch (e) { ops = []; opsErr = String((e && e.message) || e).slice(0, 140); }
   const stopMin = cfgNum('agent_stop_minutes'), devKm = cfgNum('agent_deviation_km');
   const delayH = cfgNum('agent_delay_hours'), avg = cfgNum('agent_eta_avg_kmh'), rad = cfgNum('agent_stop_radius_km');
   let made = 0, scanned = 0; const skipped = [];
@@ -316,11 +326,64 @@ function sweepMovement() {
     }
     if (!alerts.length) skipped.push(op.code + ': ماشية طبيعي');
   }
-  logRun('movement', t0, scanned, made, skipped.length ? skipped.slice(0, 5).join(' ; ') : '');
-  return { scanned: scanned, made: made, skipped: skipped.slice(0, 8) };
+  // 2026-12-18: خطأ في الاستعلام مايتحولش لصفر صامت — بيتكتب في سجل التشغيل وبيرجع في الرد.
+  logRun('movement', t0, scanned, made, opsErr ? 'QUERY_ERROR: ' + opsErr : (skipped.length ? skipped.slice(0, 5).join(' ; ') : ''));
+  return { scanned: scanned, made: made, error: opsErr || null, skipped: skipped.slice(0, 8) };
 }
 
-const SWEEPS = { pricing: sweepPricing, collect: sweepCollect, movement: sweepMovement };
+
+// ---------------------------------------------------------------- وكيل الاسناد
+// المدخل: نقلات لسه من غير عربية + عربيات مش مشغولة. الترتيب: تطابق الحمولة، وبعدين القرب من نقطة التحميل.
+// مفيش اسناد تلقائي: الاعتماد بضغطة المشغل، وبيكتب العربية على النقلة بس (السواق بيد المشغل عبر بوابة الاسناد).
+function dayShift(iso, n) { return new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
+
+function sweepAssign() {
+  const t0 = Date.now();
+  const T = today();
+  const since = dayShift(T, -3);
+  let ops = [], trucks = [], busy = new Set(), err = '';
+  try {
+    ops = D.db.prepare("SELECT o.code, o.tons, o.offer, o.start_date, f.from_place, f.to_place, f.tons AS offer_tons, f.truck_type FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE (o.truck IS NULL OR TRIM(o.truck) = '') AND (o.start_date IS NULL OR o.start_date >= ?)").all(since);
+    trucks = D.db.prepare('SELECT code, head_plate, type, base_place, payload_allowed, payload_tons, supplier, supplier_name FROM trucks').all();
+    busy = new Set(D.db.prepare("SELECT DISTINCT truck FROM operations WHERE truck IS NOT NULL AND TRIM(truck) <> '' AND (delivery_date IS NULL OR delivery_date >= ?)").all(since).map((r) => r.truck));
+  } catch (e) {
+    err = String((e && e.message) || e).slice(0, 140);
+    logRun('assign', t0, 0, 0, 'QUERY_ERROR: ' + err);
+    return { scanned: 0, made: 0, error: err, skipped: [] };
+  }
+  let PR = null, cfg = null;
+  try { PR = require('./pricing'); cfg = PR.get(); } catch (e) { PR = null; cfg = null; }
+  const capOf = (t) => (+t.payload_allowed > 0 ? +t.payload_allowed : (+t.payload_tons > 0 ? +t.payload_tons : 0));
+  const free = trucks.filter((t) => !busy.has(t.code) && capOf(t) > 0);
+  let made = 0; const skipped = [];
+  for (const op of ops.slice(0, 80)) {
+    const tons = +op.tons || +op.offer_tons || 0;
+    if (!(tons > 0)) { skipped.push(op.code + ': مفيش وزن'); continue; }
+    const fits = free.filter((t) => capOf(t) >= tons);
+    const pool = fits.length ? fits : free;
+    if (!pool.length) { skipped.push(op.code + ': مفيش عربية متاحة'); continue; }
+    const scored = pool.map((t) => {
+      let km = null;
+      try { if (cfg && t.base_place && op.from_place) { const d = PR.distance(cfg, t.base_place, op.from_place); if (d && d.km > 0) km = Math.round(d.km); } } catch (e) { km = null; }
+      return { truck: t.code, plate: t.head_plate || '', type: t.type || '', capacity: capOf(t), supplier: t.supplier || '', supplier_name: t.supplier_name || '', base_place: t.base_place || '', km_from_pickup: km, fits: capOf(t) >= tons };
+    }).sort((a, b) => (b.fits - a.fits) || ((a.km_from_pickup == null ? 1e9 : a.km_from_pickup) - (b.km_from_pickup == null ? 1e9 : b.km_from_pickup)) || (a.capacity - b.capacity));
+    const top = scored.slice(0, 3);
+    const best = top[0];
+    const reason = 'اقرب عربية مطابقة: ' + (best.plate || best.truck) + ' — حمولة ' + best.capacity + ' طن' + (best.km_from_pickup != null ? ' · على ' + best.km_from_pickup + ' كم من ' + (op.from_place || 'نقطة التحميل') : '') + (top.length > 1 ? ' · وبدائل: ' + top.slice(1).map((x) => (x.plate || x.truck)).join('، ') : '');
+    const id = putSuggestion({
+      agent: 'assign', kind: 'truck', ref_entity: 'operations', ref_code: op.code,
+      title: 'اقتراح عربية — ' + (best.plate || best.truck) + ' (' + best.capacity + ' طن) للنقلة ' + op.code,
+      reason: reason, payload: { candidates: top, tons: tons, from_place: op.from_place || '' },
+      score: best.fits ? 2 : 1,
+      dedupe: 'assign|operations|' + op.code + '|' + T
+    });
+    if (id) made++;
+  }
+  logRun('assign', t0, ops.length, made, err ? 'QUERY_ERROR: ' + err : (skipped.length ? skipped.slice(0, 5).join(' ; ') : ''));
+  return { scanned: ops.length, made: made, error: err || null, skipped: skipped.slice(0, 8) };
+}
+
+const SWEEPS = { pricing: sweepPricing, collect: sweepCollect, movement: sweepMovement, assign: sweepAssign };
 
 function runAgent(key) {
   if (key === 'all') {
@@ -355,6 +418,16 @@ function decide(id, action, u, note) {
     D.tx(() => {
       D.update('offers', off.code, { price: money(p.price), price_reason: 'وكيل التسعير (اعتماد ' + who + '): ' + (s.reason || '') }, u && u.username);
       D.audit(u && u.username, 'agent_price_accept', 'offers', off.code, { suggestion: id, price: money(p.price) });
+    });
+  } else if (s.kind === 'truck') {
+    const op = D.getRow('operations', s.ref_code);
+    if (!op) { const e = new Error('النقلة مش موجودة'); e.status = 404; throw e; }
+    if (String(op.truck || '').trim()) { const e = new Error('النقلة بقى لها عربية — الاقتراح قديم'); e.status = 400; throw e; }
+    const cand = (p.candidates || [])[0];
+    if (!cand) { const e = new Error('مفيش مرشح في الاقتراح'); e.status = 400; throw e; }
+    D.tx(() => {
+      D.update('operations', op.code, { truck: cand.truck, plate: cand.plate || '', supplier: cand.supplier || '' }, u && u.username);
+      D.audit(u && u.username, 'agent_truck_accept', 'operations', op.code, { suggestion: id, truck: cand.truck, plate: cand.plate });
     });
   } else if (s.kind === 'reminder' || s.kind === 'followup') {
     // مسودة اتصال/تحصيل: الاعتماد معناه «المسودة دي جاهزة» — مفيش أي إرسال من النظام.

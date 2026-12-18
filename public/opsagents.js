@@ -64,6 +64,8 @@ window.DZ_OPSAGENTS = async function (main) {
         h('div', { style: 'margin-top:6px' }, s.reason || ''),
         s.ref_entity === 'offers' && h('div', { style: 'margin-top:4px' }, h('a', { href: '#/offers/' + encodeURIComponent(s.ref_code) }, 'افتح الطلب ' + s.ref_code)),
         s.ref_entity === 'parties' && h('div', { style: 'margin-top:4px' }, h('a', { href: '#/party/' + encodeURIComponent(s.ref_code) }, 'افتح حساب ' + s.ref_code)),
+        (p.candidates && p.candidates.length) && h('div', { style: 'margin-top:6px;font-size:13px' },
+          p.candidates.map((c, i) => h('div', { class: 'muted' }, (i + 1) + '. ' + (c.plate || c.truck) + ' — ' + c.capacity + ' طن' + (c.km_from_pickup != null ? ' · ' + c.km_from_pickup + ' كم من التحميل' : '') + (c.fits ? '' : ' · أقل من الوزن المطلوب')))),
         p.draft && h('div', { style: 'margin-top:8px' },
           h('div', { class: 'muted', style: 'font-size:12px' }, 'مسودة جاهزة — مفيش إرسال من النظام. راجعها وابعتـها بنفسك.'),
           h('pre', { style: 'white-space:pre-wrap;background:#0f172a0a;border:1px solid #e2e8f0;border-radius:8px;padding:10px;font-size:13px;line-height:1.7' }, p.draft),

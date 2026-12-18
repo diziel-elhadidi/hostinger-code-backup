@@ -136,5 +136,27 @@ ok(OA.stopSpan([{ lat: 30, lng: 31, speed: 60, ts: t0 }]).minutes === 0, 'عرب
 const eta = OA.etaFrom(pts, 90, 45);
 ok(eta && eta.hours === 2, 'توقع الوصول: 90 كم بسرعة 45 = ساعتين');
 
+// ---------- 11) الـETA بتتغير لما النقاط تتقدم (اختبار دائم) ----------
+const e1 = OA.etaFrom([{ lat: 30, lng: 31 }], 90, 45);
+const e2 = OA.etaFrom([{ lat: 30, lng: 31 }], 20, 45);
+ok(e1.hours === 2 && e2.hours === 0.4, 'الـETA بتنزل لما المسافة المتبقية تنزل (2 ساعة ثم 0.4)');
+ok(e2.hours < e1.hours, 'الوقت المتوقع بيقل مع تقدم النقاط');
+
+// ---------- 12) الخطأ مايتحولش لصفر صامت: بيرجع في الرد ----------
+const mv = OA.runAgent('movement');
+ok(mv && typeof mv.error === 'string' && mv.error.length > 0, 'جدول التتبع مش موجود: بيرجع error مش صفر صامت');
+ok(mv.scanned === 0 && mv.made === 0, 'ومعاه اصفار صريحة');
+
+// ---------- 13) وكيل الاسناد: الاعتماد بيكتب العربية على النقلة ----------
+mem.exec('CREATE TABLE IF NOT EXISTS operations(code TEXT PRIMARY KEY, truck TEXT, plate TEXT, supplier TEXT)');
+mem.prepare('INSERT INTO operations(code, truck, plate, supplier) VALUES(?,?,?,?)').run('OP-9', null, null, null);
+mem.exec('CREATE TABLE IF NOT EXISTS agent_suggestions(id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT, kind TEXT, ref_entity TEXT, ref_code TEXT, title TEXT, reason TEXT, payload TEXT, score REAL, status TEXT DEFAULT pending, decided_by TEXT, decided_at TEXT, decision_note TEXT, created_at TEXT, updated_at TEXT, dedupe TEXT UNIQUE)');
+const sid3 = OA.putSuggestion({ agent: 'assign', kind: 'truck', ref_entity: 'operations', ref_code: 'OP-9', title: 'اقتراح عربية', reason: 'اقرب عربية', payload: { candidates: [{ truck: 'TR-1', plate: 'ABC 123', supplier: 'SP-1' }] }, dedupe: 'assign|operations|OP-9|t' });
+rowsWritten.length = 0;
+const acc3 = OA.decide(sid3, 'accept', { username: 'qa', name: 'QA' });
+ok(acc3.status === 'accepted', 'اعتماد اقتراح العربية نجح');
+ok(rowsWritten.length === 1 && rowsWritten[0].t === 'operations' && rowsWritten[0].patch.truck === 'TR-1' && rowsWritten[0].patch.plate === 'ABC 123', 'العربية واللوحة اتكتبوا على النقلة');
+ok(audits.some((a) => a.a === 'agent_truck_accept'), 'اعتماد العربية اتسجل في audit');
+
 console.log(pass + ' ok, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
