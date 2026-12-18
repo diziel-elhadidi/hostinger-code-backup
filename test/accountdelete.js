@@ -9,6 +9,8 @@ const path = require('path'), fs = require('fs'), os = require('os');
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ad-'));
 process.env.DATA_DIR = DIR;
 fs.mkdirSync(path.join(DIR, 'files'), { recursive: true });
+// 2026-12-19 (أمر main): مفيش أطلال في الـhome — المجلد المؤقت بيتشال على أي مسار خروج (sync، جوه 'exit').
+process.on('exit', () => { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { } });
 
 const D = require('../db');
 const db = D.db;
