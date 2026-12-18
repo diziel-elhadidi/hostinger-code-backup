@@ -38,7 +38,7 @@ const MAP = {
   'تم من الوكيل': 'done_by_agent', 'تيست': 'test', 'قيد البناء': 'building',
   'قيد الدراسة القانونية': 'legal_review',
   'جاهز، ينتظر إعداد المالك': 'ready_pending_owner',
-  'مش محتاج كود': 'no_code_needed', 'محتاج تصميم': 'needs_design',
+  'لا يحتاج كود': 'no_code_needed', 'محتاج تصميم': 'needs_design',
   'متراجعتش': 'not_reviewed', 'مؤكد': 'confirmed', 'مؤقت': 'provisional',
   'تم الحل': 'resolved', 'تم الحل (تحت الرفع)': 'resolved_pending_deploy',
   // ليدز
@@ -58,7 +58,7 @@ const MAP = {
   'تأكيد الوزن المسجل': 'weight_confirmed',
   // 2026-12-18 (قرار محمد): العقد مع التطبيقات — 11 قيمة بأسماء أكواد محددة
   'مستنداتي': 'mine', 'طن': 'ton', 'الشروق': 'sunrise',
-  'مش متتبَّع': 'untracked', 'تم': 'done', 'جاهز للتسوية': 'ready_for_settlement',
+  'غير متتبَّع': 'untracked', 'تم': 'done', 'جاهز للتسوية': 'ready_for_settlement',
   'ناقص إثبات التسليم': 'missing_delivery_proof', 'نعم': 'yes', 'كاملة': 'full',
   'اتسلمت كاملة': 'received_full', 'بانتظار القرار': 'pending_decision',
   'بانتظار موافقة العميل': 'pending_client_approval', 'متأخرة': 'overdue',
