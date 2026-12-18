@@ -62,10 +62,11 @@ function rules(e, out, full, existing, u, bad) {
   // ما يتسددش أو يتسوّاش أكتر من الرصيد المفتوح للنوع ده (غير القيمة المضافة: ممكن تتسدد مقدماً مع الإقرار)
   if (kind !== M.TAX_VAT) { /* J1 */ const _selfC = (existing && existing.review !== 'مرفوض' && existing.review !== 'بانتظار الاعتماد') ? N(existing.amount) : 0; const a = account(K.curOf(full.currency)); const w = kind === M.TAX_WHT ? a.wht_out : a.wht_in; if (+full.amount > w.totals.balance + _selfC + 0.005) throw bad(kind === M.TAX_WHT ? `المبلغ أكبر من ضريبة الخصم المستحقة للمصلحة (${w.totals.balance})` : `المبلغ أكبر من رصيد الضرائب المخصومة من العملاء (${w.totals.balance})`); }
 }
-// بند ٤٣٣: قرار محمد بيقول «الضرائب وتصدير المحاسب مستبعدين دائمًا» من مفتاح التقارير المؤقت (ساعة).
-// الوضع الحالي: السطر اللي تحت بيحط شاشة الضرائب تحت نفس المفتاح زي القوائم المالية — سؤال مفتوح لـmain، مش قرار مني.
+// بند ٤٣٣ — قرار محمد (١٨ ديسمبر ٢٠٢٦) بالنص: «الضرائب تشتغل على القوانين المنشورة والمطبقة حاليًا».
+// يعني مفتاح التقارير المالية المؤقت (ساعة) **مش بيحكم الضرائب**: شاشة الضرائب بتشتغل بقواعدها العادية (دور مالي فقط)،
+// ومفيش requireActive هنا بقصد. لو حد رجّعها، يبقى خالف قرار محمد — والحسابات الضريبية نفسها ما تتغيّرش.
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
-  if (p[0] === 'tax' && !p[1] && method === 'GET') { if (!M.FINANCE.includes(u.role)) throw forbid('حساب الضريبة للإدارة والحسابات فقط'); require('./fintestkey').requireActive(forbid);   // بند 433: على بيئة التيست بس، محتاج مفتاح مؤقت (ساعة) مفعّل
+  if (p[0] === 'tax' && !p[1] && method === 'GET') { if (!M.FINANCE.includes(u.role)) throw forbid('حساب الضريبة للإدارة والحسابات فقط');    // بند 433: على بيئة التيست بس، محتاج مفتاح مؤقت (ساعة) مفعّل
  return send(res, 200, Object.assign(account(url ? url.searchParams.get('cur') : null), { can: { pay: M.entities.tax_payments.create.includes(u.role), void: SC.moneyBoss(u), approve: SC.moneyBoss(u), confirm: M.MONEY.includes(u.role) } })), true; }
   if (p[0] === 'tax_payments' && p[1] && ['approve', 'reject'].includes(p[2]) && method === 'POST') {
     try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١ مالي)
