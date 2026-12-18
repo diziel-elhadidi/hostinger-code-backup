@@ -35,7 +35,8 @@ if g diff --quiet "$TARGET" -- . 2>/dev/null; then
 fi
 
 FILES=$(g diff --name-only --diff-filter=d "$PREV" "$TARGET")   # --diff-filter=d: الملفات المحذوفة في الهدف مش خطأ (أول رفعة تيست مالهاش سلف مشترك)
-[ -n "$FILES" ] || { log "TEST_NO_FILE_DIFF"; exit 3; }
+# 2026-12-18: كوميت بيحذف ملف بس (ومفيش إضافات) كان بيوقف هنا قبل خطوة REMOVED — الحذف نفسه تغيير.
+[ -n "$FILES" ] || [ -n "$(g diff --name-only --diff-filter=D "$PREV" "$TARGET")" ] || { log "TEST_NO_FILE_DIFF"; exit 3; }
 log "TEST_FILES $(echo "$FILES" | tr '\n' ' ')"
 FAIL=0
 for f in $FILES; do
