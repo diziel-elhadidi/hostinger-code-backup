@@ -27,6 +27,8 @@ const AGENTS = {
     what: 'رصد توقف، خروج عن الطريق، تأخير، وتوقع وصول (ETA) — التنبيه للمشغّل ومسودة رد للعميل، مش إرسال.' },
   assign: { key: 'assign', name: 'وكيل الإسناد', flag: 'agent_assign_on', order: 4,
     what: 'يقترح عربية لكل نقلة من المتاح والقريب والمطابق، والمشغّل هو اللي بيوافق.' },
+  eta: { key: 'eta', name: 'توقع الوصول (ETA)', flag: 'agent_eta_on', order: 6,
+    what: 'يحسب وقت الوصول المتوقع لكل نقلة بتبعت نقاط تتبع: المسافة المتبقية من آخر نقطة ÷ متوسط السرعة، والساعة المتوقعة.' },
   followup: { key: 'followup', name: 'وكيل المتابعة', flag: 'agent_followup_on', order: 5,
     what: 'عملاء ساكتين، متابعات مستحقة، وعروض بلا رد — مسودة متابعة مش إرسال.' }
 };
@@ -450,7 +452,53 @@ function sweepFollowup() {
   return { scanned: scanned, made: made, error: null, skipped: skipped.slice(0, 8) };
 }
 
-const SWEEPS = { pricing: sweepPricing, collect: sweepCollect, movement: sweepMovement, assign: sweepAssign, followup: sweepFollowup };
+
+// ---------------------------------------------------------------- توقع الوصول (مرحلة مستقلة)
+// مش تنبيه: قراءة لكل نقلة جارية — آخر نقطة، المسافة المتبقية، والوقت المتوقع للوصول بساعة القاهرة.
+function cairoClock(ms) {
+  try { return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }).format(new Date(ms)); }
+  catch (e) { return new Date(ms).toISOString().slice(11, 16); }
+}
+
+function sweepEta() {
+  const t0 = Date.now();
+  let ops = [], err = '';
+  try {
+    ops = D.db.prepare('SELECT o.code, o.offer, o.delivery_date, f.from_place, f.to_place, f.to_lat, f.to_lng, f.client FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE EXISTS (SELECT 1 FROM track_points t WHERE t.operation=o.code AND t.ts > ?)').all(Date.now() - 48 * 3600000);
+  } catch (e) {
+    err = String((e && e.message) || e).slice(0, 140);
+    logRun('eta', t0, 0, 0, 'QUERY_ERROR: ' + err);
+    return { scanned: 0, made: 0, error: err, skipped: [] };
+  }
+  const avg = cfgNum('agent_eta_avg_kmh');
+  let made = 0; const skipped = [];
+  for (const op of ops.slice(0, 200)) {
+    let pts = [];
+    try { pts = D.db.prepare('SELECT lat,lng,speed,ts FROM track_points WHERE operation=? ORDER BY ts DESC LIMIT 30').all(op.code); } catch (e) { pts = []; }
+    if (!pts.length) { skipped.push(op.code + ': مفيش نقاط'); continue; }
+    const last = pts[0];
+    if (!(+op.to_lat && +op.to_lng)) { skipped.push(op.code + ': مفيش إحداثيات تسليم'); continue; }
+    const rem = havKm({ lat: +last.lat, lng: +last.lng }, { lat: +op.to_lat, lng: +op.to_lng });
+    const moving = pts.filter((p) => +p.speed > 5);
+    const avgSpeed = moving.length ? Math.round(moving.reduce((a, p) => a + +p.speed, 0) / moving.length) : avg;
+    const speed = Math.max(10, avgSpeed);
+    const hours = Math.round((rem / speed) * 10) / 10;
+    const etaAt = Date.now() + hours * 3600000;
+    const id = putSuggestion({
+      agent: 'eta', kind: 'eta', ref_entity: 'operations', ref_code: op.code,
+      title: 'وصول متوقع ' + cairoClock(etaAt) + ' — ' + (op.client || op.code),
+      reason: 'باقي ' + Math.round(rem) + ' كم من آخر نقطة · متوسط السرعة ' + speed + ' كم/س · الوقت المتوقع ' + cairoClock(etaAt) + (op.delivery_date ? ' · الميعاد المتفق ' + op.delivery_date : ''),
+      payload: { remaining_km: Math.round(rem), hours: hours, speed_kmh: speed, eta_at: new Date(etaAt).toISOString(), eta_clock: cairoClock(etaAt), last: { lat: last.lat, lng: last.lng, ts: last.ts } },
+      score: 1,
+      dedupe: 'eta|operations|' + op.code + '|' + today()
+    });
+    if (id) made++;
+  }
+  logRun('eta', t0, ops.length, made, skipped.length ? skipped.slice(0, 5).join(' ; ') : '');
+  return { scanned: ops.length, made: made, error: null, skipped: skipped.slice(0, 8) };
+}
+
+const SWEEPS = { pricing: sweepPricing, collect: sweepCollect, movement: sweepMovement, assign: sweepAssign, followup: sweepFollowup, eta: sweepEta };
 
 function runAgent(key) {
   if (key === 'all') {
@@ -541,7 +589,7 @@ function start() {
   const t2 = setTimeout(tick, 45 * 1000); if (t2.unref) t2.unref();
 }
 
-module.exports = { AGENTS, DEFAULTS, ensure, isOn, setOn, runAgent, decide, overview, listSuggestions, start, putSuggestion, priceOne, cfgNum, collectDraft, collectReason, followDraft, havKm, offLineKm, stopSpan, etaFrom };
+module.exports = { AGENTS, DEFAULTS, ensure, isOn, setOn, runAgent, decide, overview, listSuggestions, start, putSuggestion, priceOne, cfgNum, collectDraft, collectReason, followDraft, cairoClock, havKm, offLineKm, stopSpan, etaFrom };
 
 // ---------------------------------------------------------------- الـAPI
 async function route(ctx) {
