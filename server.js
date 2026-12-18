@@ -2333,6 +2333,21 @@ async function apiInner(req, res, url) {
     if (!['admin', 'executive', 'sales', 'operations', 'accountant'].includes(u.role)) throw forbid();
     return send(res, 200, require('./srcreport').build(K.computeAll(), (en, r) => EX.canSeeRow(en, r, u))), true;
   }
+  // بند 122: سجل أخطاء الواجهة — أي زر أو طلب بيفشل بيتسجل باسم الشاشة والإجراء، من غير ما يزعج المستخدم.
+  if (p[0] === 'client-errors' && method === 'POST') {
+    try { D.db.exec('CREATE TABLE IF NOT EXISTS client_errors (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, username TEXT, kind TEXT, screen TEXT, action TEXT, status INTEGER, message TEXT, ua TEXT, ip TEXT)'); } catch (e) {}
+    const b = await readBody(req);
+    const cut = (v, n) => String(v == null ? '' : v).slice(0, n);
+    if (rateHit('clienterr|' + u.id, 30)) return send(res, 200, { ok: true, throttled: true });
+    D.db.prepare('INSERT INTO client_errors(at,username,kind,screen,action,status,message,ua,ip) VALUES(?,?,?,?,?,?,?,?,?)')
+      .run(new Date().toISOString(), u.username, cut(b.kind || 'api', 20), cut(b.screen, 120), cut(b.action, 160), Number(b.status) || 0, cut(b.message, 300), cut(b.ua, 200), String(req.socket.remoteAddress || '').slice(0, 60));
+    return send(res, 200, { ok: true });
+  }
+  if (p[0] === 'client-errors' && method === 'GET') {   // عرض آخر الأخطاء — أدمن/تنفيذي بس
+    if (!['admin', 'executive'].includes(u.role) && !require('./itperms').isOwner(u)) throw forbid('سجل أخطاء الواجهة للإدارة');
+    let rows = []; try { rows = D.db.prepare('SELECT * FROM client_errors ORDER BY id DESC LIMIT 200').all(); } catch (e) {}
+    return send(res, 200, { rows });
+  }
   if (p[0] === 'devicesmap' && method === 'GET') {
     const internal = require('./itperms').isOwner(u) || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(u.role);
     if (!internal) throw bad('الشاشة دي للفريق بس');
