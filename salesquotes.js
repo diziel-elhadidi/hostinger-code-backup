@@ -431,4 +431,4 @@ function manualPriceGuard(q, price, u, reason) {
   if (String(reason || '').trim().length < 10) return { ok: false, code: 'REASON_REQUIRED', floor, message: 'خصم تحت القاع محتاج سبب مكتوب (10 أحرف على الأقل) يتسجل في التدقيق.' };
   return { ok: true, override: true, code: m.code, floor };
 }
-module.exports = { init, route, caps, lookup, priceGate, gateCheck, manualPriceGuard, BRANDS, ST };
+module.exports = { init, route, caps, lookup, priceGate, gateCheck, manualPriceGuard, BRANDS, ST, nextNo, nextCode };   // nextNo/nextCode: للاختبار المباشر لترقيم العرض (بند ١٨١)
