@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2045,
+   "err": 2093,
    "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 8324,
-   "error": 2044,
+   "total": 8372,
+   "error": 2092,
    "ui": 6186,
    "enum": 94
   }
@@ -41821,6 +41821,246 @@
   "err.2044": {
    "ar": "هذه الشاحنة مرتبطة بسائق آخر الآن",
    "en": "This truck is now linked to another driver",
+   "src": "error"
+  },
+  "err.2045": {
+   "ar": "هذه الشاحنة مرتبطة بسائق آخر — افكك الارتباط أولًا",
+   "en": "This truck is linked to another driver — unlink first",
+   "src": "error"
+  },
+  "err.2046": {
+   "ar": "هذه الشاحنة مرتبطة بوكيل آخر. والانتقال بين الوكلاء يسير من «طلب تغيير وكيل» بسبب مكتوب، لا من التسجيل.",
+   "en": "This truck is linked to another agent. Moving between agents goes through an «agent change request» with a written reason, not through registration.",
+   "src": "error"
+  },
+  "err.2047": {
+   "ar": "هذه الشاحنة مسجَّلة بالفعل على حسابك باللوحة نفسها (",
+   "en": "This truck is already registered on your account with the same plate (",
+   "src": "error"
+  },
+  "err.2048": {
+   "ar": "هذه الشاحنة معيَّنة لوكيل ومفعَّلة. وسحب التعيين للطلبات التي ما زالت في انتظار التأكيد فقط — ولإزالة وكيل مفعَّل استخدم طلب تغيير الوكيل بسبب.",
+   "en": "This truck is assigned to an agent and activated. Assignment can only be withdrawn for requests still awaiting confirmation — to remove an active agent, use an agent change request with a reason.",
+   "src": "error"
+  },
+  "err.2049": {
+   "ar": "هذه الشاحنة مملوكة لصاحب شاحنة خارجي — وهو وحده يحدد سقفها من بوابته.",
+   "en": "This truck belongs to an external truck owner — only he sets its ceiling from his portal.",
+   "src": "error"
+  },
+  "err.2050": {
+   "ar": "هذه الشاشة لحساب عميل",
+   "en": "This screen is for a client account",
+   "src": "error"
+  },
+  "err.2051": {
+   "ar": "هذه الشاشة لحسابات الموردين والملّاك فقط",
+   "en": "This screen is for supplier and owner accounts only",
+   "src": "error"
+  },
+  "err.2052": {
+   "ar": "هذه الشاشة للمالك والإدارة التنفيذية فقط",
+   "en": "This screen is for the owner and executive management only",
+   "src": "error"
+  },
+  "err.2053": {
+   "ar": "هذه الشاشة للمالك والإدارة فقط",
+   "en": "This screen is for the owner and management only",
+   "src": "error"
+  },
+  "err.2054": {
+   "ar": "هذه الشاشة للموظفين فقط",
+   "en": "This screen is for staff only",
+   "src": "error"
+  },
+  "err.2055": {
+   "ar": "هذه الشاشة للموظفين والعملاء والموردين المسجَّلين فقط",
+   "en": "This screen is for registered staff, clients and suppliers only",
+   "src": "error"
+  },
+  "err.2056": {
+   "ar": "هذه الشاشة ليست من صلاحيتك",
+   "en": "This screen is not within your permissions",
+   "src": "error"
+  },
+  "err.2057": {
+   "ar": "هذه القائمة للحسابات والإدارة والمبيعات فقط",
+   "en": "This list is for accounting, management and sales only",
+   "src": "error"
+  },
+  "err.2058": {
+   "ar": "هذه المرحلة غير محجوبة — لا يوجد ما يُتجاوز",
+   "en": "This stage is not blocked — there is nothing to override",
+   "src": "error"
+  },
+  "err.2059": {
+   "ar": "هذه النقلة ليست تابعة لحسابك",
+   "en": "This trip does not belong to your account",
+   "src": "error"
+  },
+  "err.2060": {
+   "ar": "هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.",
+   "en": "This trip is not on your account. Open «My trips» and choose a trip from the list.",
+   "src": "error"
+  },
+  "err.2061": {
+   "ar": "هذه الوجهة مجهَّزة ومقفولة حاليًا",
+   "en": "This destination is set up and currently closed",
+   "src": "error"
+  },
+  "err.2062": {
+   "ar": "هيدر Idempotency-Key مطلوب لأي عملية إنشاء.",
+   "en": "The Idempotency-Key header is required for any create operation.",
+   "src": "error"
+  },
+  "err.2063": {
+   "ar": "وزن",
+   "en": "Weight",
+   "src": "error"
+  },
+  "err.2064": {
+   "ar": "وزن التحميل غير صحيح",
+   "en": "The loading weight is invalid",
+   "src": "error"
+  },
+  "err.2065": {
+   "ar": "وزن التحميل محتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.",
+   "en": "The loading weight needs a photo of the scale ticket first — photograph the ticket from the weighing screen, then record the number.",
+   "src": "error"
+  },
+  "err.2066": {
+   "ar": "وزن التفريغ غير صحيح",
+   "en": "The unloading weight is invalid",
+   "src": "error"
+  },
+  "err.2067": {
+   "ar": "وزن التفريغ محتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.",
+   "en": "The unloading weight needs a photo of the scale ticket first — photograph the ticket from the weighing screen, then record the number.",
+   "src": "error"
+  },
+  "err.2068": {
+   "ar": "وزن الحاوية (container_weight) بالكيلوجرام لازم بين 1 و45000 — اكتب الوزن بالكيلو زي 28000.",
+   "en": "The container weight (container_weight) in kilograms must be between 1 and 45000 — enter the weight in kilos, such as 28000.",
+   "src": "error"
+  },
+  "err.2069": {
+   "ar": "وسيلة الإرسال غير موجودة في القائمة",
+   "en": "The sending method is not in the list",
+   "src": "error"
+  },
+  "err.2070": {
+   "ar": "وسيلة الدفع وشرط السداد للحسابات والإدارة فقط",
+   "en": "The payment method and payment terms are for accounting and management only",
+   "src": "error"
+  },
+  "err.2071": {
+   "ar": "وصف العربية طويل (أقصى 160 حرف).",
+   "en": "The truck description is too long (160 characters maximum).",
+   "src": "error"
+  },
+  "err.2072": {
+   "ar": "وصف العنوان بالعربي إلزامي — الإحداثيات لوحدها مش كفاية. اكتب علامة واضحة توصل المكان.",
+   "en": "An Arabic address description is mandatory — coordinates alone are not enough. Enter a clear landmark that leads to the place.",
+   "src": "error"
+  },
+  "err.2073": {
+   "ar": "وصف العنوان بالعربي إلزامي — الإمكان مايتحفظش من غير وصف",
+   "en": "An Arabic address description is mandatory — the place is not saved without a description",
+   "src": "error"
+  },
+  "err.2074": {
+   "ar": "وصلت للحد الأقصى لإصدار الأكواد في الساعة (",
+   "en": "You have reached the maximum number of code issues per hour (",
+   "src": "error"
+  },
+  "err.2075": {
+   "ar": "وصلت للحد الأقصى من الصور (",
+   "en": "You have reached the maximum number of photos (",
+   "src": "error"
+  },
+  "err.2076": {
+   "ar": "وصلت للحد اليومي للأسئلة الصوتية (",
+   "en": "You have reached the daily limit for voice questions (",
+   "src": "error"
+  },
+  "err.2077": {
+   "ar": "وصلت للحد اليومي للنطق (",
+   "en": "You have reached the daily pronunciation limit (",
+   "src": "error"
+  },
+  "err.2078": {
+   "ar": "وضع ETA لازم يكون off أو sandbox أو live",
+   "en": "ETA mode must be off, sandbox or live",
+   "src": "error"
+  },
+  "err.2079": {
+   "ar": "وضع الإجبار غير معروف",
+   "en": "Unknown enforcement mode",
+   "src": "error"
+  },
+  "err.2080": {
+   "ar": "وضع الفاتورة الإلكترونية (ETA) للمالك فقط",
+   "en": "The e-invoice (ETA) mode is for the owner only",
+   "src": "error"
+  },
+  "err.2081": {
+   "ar": "وقت الانصراف لازم يكون بعد وقت الحضور",
+   "en": "The check-out time must be after the check-in time",
+   "src": "error"
+  },
+  "err.2082": {
+   "ar": "وقت البداية والنهاية بصيغة 09:00",
+   "en": "The start and end time must be in 09:00 format",
+   "src": "error"
+  },
+  "err.2083": {
+   "ar": "وقت الحدث غير صالح",
+   "en": "The event time is invalid",
+   "src": "error"
+  },
+  "err.2084": {
+   "ar": "وقت الحدث غير صالح أو أقدم من ساعة. حدّث الصفحة.",
+   "en": "The event time is invalid or older than an hour. Refresh the page.",
+   "src": "error"
+  },
+  "err.2085": {
+   "ar": "وقت الحدث غير صالح.",
+   "en": "The event time is invalid.",
+   "src": "error"
+  },
+  "err.2086": {
+   "ar": "وقت الحدث في المستقبل بأكتر من يوم — ساعة الموبايل غلط",
+   "en": "The event time is more than a day in the future — the phone clock is wrong",
+   "src": "error"
+  },
+  "err.2087": {
+   "ar": "ولّد زوج مفاتيح النسخة الليلية الأول من زرار «توليد مفتاح النسخة» قبل التفعيل.",
+   "en": "Generate the nightly backup key pair first from the «Generate backup key» button before activating.",
+   "src": "error"
+  },
+  "err.2088": {
+   "ar": "يجب أن يحتوي القالب على بند واحد على الأقل بعنوان ونص",
+   "en": "The template must contain at least one item with a title and text",
+   "src": "error"
+  },
+  "err.2089": {
+   "ar": "يجب إصدار العرض أولاً",
+   "en": "The quote must be issued first",
+   "src": "error"
+  },
+  "err.2090": {
+   "ar": "يسجّل التشغيل العهدة التي استلمها السائق من العميل فقط (تُخصم من: العميل والمورد)",
+   "en": "Operations records only the custody the driver received from the client (deducted from: the client and the supplier)",
+   "src": "error"
+  },
+  "err.2091": {
+   "ar": "يوجد طلب إلغاء معلَّق على هذه الدفعة (#",
+   "en": "A cancellation request is pending on this payment (#",
+   "src": "error"
+  },
+  "err.2092": {
+   "ar": "يوجد طلب مفتوح على هذه الرخصة بالفعل",
+   "en": "An open request already exists on this licence",
    "src": "error"
   }
  }
