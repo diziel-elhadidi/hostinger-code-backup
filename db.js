@@ -166,6 +166,8 @@ function migrate() {
     CREATE INDEX IF NOT EXISTS guide_events_u ON guide_events(user_id, id);
     CREATE TRIGGER IF NOT EXISTS price_log_no_update BEFORE UPDATE ON price_log BEGIN SELECT RAISE(ABORT, 'price log is append-only'); END;
     CREATE TRIGGER IF NOT EXISTS price_log_no_delete BEFORE DELETE ON price_log BEGIN SELECT RAISE(ABORT, 'price log is append-only'); END;
+    CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;
+    CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;
     CREATE TABLE IF NOT EXISTS chat_history (id INTEGER PRIMARY KEY AUTOINCREMENT, role TEXT NOT NULL, text TEXT NOT NULL, at TEXT);
     CREATE TABLE IF NOT EXISTS tg_link_code (chat_id TEXT PRIMARY KEY, phone TEXT NOT NULL, party_code TEXT NOT NULL, hash TEXT NOT NULL, expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, gens INTEGER NOT NULL DEFAULT 1, window_start INTEGER NOT NULL, created_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS mcp_used_codes (nonce TEXT PRIMARY KEY, at INTEGER NOT NULL);`);   // سجل الشات الشخصي مع المساعد العام على تليجرام (محمد فقط)

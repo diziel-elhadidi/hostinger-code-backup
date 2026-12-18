@@ -115,7 +115,13 @@ function createPayGate(deps) {
     const row = db.prepare('SELECT * FROM money_confirms WHERE entity=? AND entity_id=? AND COALESCE(is_test,0)=0').get(String(entity), String(entityId));
     if (!row) return { ok: false, reason: 'no_request', msg: 'مفيش طلب تأكيد تاني على الحركة دي.' };
     if (row.confirmed_by) return { ok: false, reason: 'already_confirmed', msg: 'الحركة دي اتأكدت بالفعل (' + row.confirmed_by + ').' };
-    const allow = Array.isArray(approveRoles) && approveRoles.length ? approveRoles : rolesFor(entity);
+    let allow = Array.isArray(approveRoles) && approveRoles.length ? approveRoles : rolesFor(entity);
+    // 2026-12-18 (قفل الثغرة دون تعطيل الشغل): إذا كان طالب الحركة هو المالك نفسه، فالتأكيد الثاني
+    // يكون من دور مالي معتمد آخر (مدير حسابات/مدير مالي) — لا المالك، ولا نفس الطالب.
+    try {
+      const owners = require('./backupx').ownerNames().map((x) => String(x).toLowerCase());
+      if (ENTITIES[String(entity)] === 'OWNER' && owners.includes(String(row.requested_by || '').toLowerCase())) allow = roles;
+    } catch (e) { /* لو تعذّر تحديد المالكين، تبقى القائمة الافتراضية */ }
     const v = MC.mayConfirm({ confirmer: user, role, requester: row.requested_by, firstSigners: firstSigners || [row.requested_by], approveRoles: allow });
     if (!v.ok) {
       audit(user, 'money_confirm_rejected', entity, String(entityId), { reason: v.reason });
