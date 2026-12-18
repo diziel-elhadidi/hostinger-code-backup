@@ -41,6 +41,10 @@ ok(PT.payload('OP-2026-0341') === null, 'كود النقلة الداخلي ما
   ok(last === 429, 'أكتر من ٣٠ طلب/دقيقة → 429', String(last));
   const pg = mk(no, '6.6.6.6'); await PT.pageRoute({ req: {}, res: pg.ctx.res, p: ['t', no], method: 'GET', ip: '6.6.6.6' });
   ok(pg.get().code === 200 && String(pg.get().head['X-Robots-Tag']).includes('noindex'), 'صفحة /t/<رقم> بتفتح من غير حساب و noindex');
+  const tj = fs.readFileSync(require('node:path').join(__dirname, '..', 'track.js'), 'utf8');
+  ok(/track_no:\s*require\('\.\/pubtrack'\)\.ensureTrackNo\(o\.code\)/.test(tj), 'صفحة السواق بترجع رقم التتبع');
+  const dj = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'drive.js'), 'utf8');
+  ok(/id = 'tno'/.test(dj) && /كود داخلي: /.test(dj), 'شاشة السواق بتعرض رقم التتبع كبير والكود الداخلي صغير تحته');
   console.log('\n' + pass + ' ناجح، ' + fail + ' فاشل');
   process.exit(fail ? 1 : 0);
 })();
