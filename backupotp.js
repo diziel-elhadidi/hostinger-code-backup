@@ -9,6 +9,12 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS backup_otp(
   expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, sent_at INTEGER NOT NULL,
   PRIMARY KEY(user_id, purpose))`);
 
+// 2026-12-18 (أمر main): إرجاع الكود في الرد للاختبار الآلي بس، ومربوط بفلاج صريح.
+// على برود الفلاج = رفض إقلاع، مش تحذير.
+const TEST_MODE = process.env.DZ_TEST_MODE === '1';
+if (TEST_MODE && !/test\.diziel\.app/.test(__dirname)) {
+  throw new Error('DZ_TEST_MODE=1 ممنوع على برود — الكود بيرجع في الرد وده تسريب لنسخة القاعدة. اطفي الفلاج.');
+}
 const TTL = 10 * 60 * 1000, MAX_TRIES = 3, COOLDOWN = 30 * 1000;
 const PURPOSES = { backup_create: 'إنشاء نسخة', backup_download: 'تنزيل نسخة' };
 const hashOf = (u, purpose, code, salt) =>
@@ -19,7 +25,7 @@ function emailOf(u) {
   try { const r = D.db.prepare('SELECT email FROM users WHERE id=?').get(u.id); return String((r && r.email) || '').trim(); } catch (e) { return ''; }
 }
 
-function issue(u, purpose) {
+async function issue(u, purpose) {
   if (!PURPOSES[purpose]) { const e = new Error('غرض غير معروف'); e.status = 400; throw e; }
   const email = emailOf(u);
   if (!email) {
@@ -34,7 +40,12 @@ function issue(u, purpose) {
   D.db.prepare('INSERT OR REPLACE INTO backup_otp(user_id,purpose,hash,csalt,expires,attempts,sent_at) VALUES(?,?,?,?,?,0,?)')
     .run(u.id, purpose, hashOf(u, purpose, code, salt), salt, Date.now() + TTL, Date.now());
   D.audit(u.username, 'backup_otp_sent', 'users', String(u.id), { purpose, to: mask(email) });
-  return { ok: true, purpose, to: mask(email), ttl_seconds: Math.floor(TTL / 1000), code, email };
+  // الكود بيتبعت بالإيميل الفعلي دايمًا
+  try { await require('./emailauth').deliver(Object.assign({}, u, { email }), code, 'كود نسخة احتياطية — ديزل'); }
+  catch (e) { D.audit(u.username, 'backup_otp_mailfail', 'users', String(u.id), { purpose, err: String(e.message || e).slice(0, 120) }); }
+  const out = { ok: true, purpose, to: mask(email), ttl_seconds: Math.floor(TTL / 1000) };
+  if (TEST_MODE) out.code = code;   // اختبار آلي بس — مش بينفع على برود (فحص الإقلاع فوق)
+  return out;
 }
 
 function verify(u, purpose, code) {
