@@ -75,12 +75,28 @@ function act({ side, code, id, action, bad, nf }) {
   if (action === 'accept' || action === 'reject') {
     if (r.status !== 'pending') throw bad('الدعوة اتردّ عليها قبل كده.'); if (r.initiated_by === side) throw bad('الدعوة دي انت اللي بعتها. الطرف التاني هو اللي يردّ.'); S.assertMove('agent_owner_links', r.status, action === 'accept' ? 'active' : 'rejected', undefined, bad);
     if (!upd(action === 'accept' ? 'active' : 'rejected')) throw bad('الدعوة اتردّ عليها قبل كده.');
-  } else if (action === 'end') { if (r.status !== 'active') throw bad('العلاقة مش مفعّلة.'); S.assertMove('agent_owner_links', r.status, 'ended', undefined, bad); if (!upd('ended')) throw bad('العلاقة مش مفعّلة.'); }
+  } else if (action === 'end') { if (r.status !== 'active') throw bad('العلاقة مش مفعّلة.'); S.assertMove('agent_owner_links', r.status, 'ended', undefined, bad); if (!upd('ended')) throw bad('العلاقة مش مفعّلة.'); endPairAssignments(r.agent, r.party); }
   else throw nf();
   const ag = D.db.prepare('SELECT * FROM agents WHERE code=?').get(r.agent), pa = D.getRow('parties', r.party);
   D.audit(code, 'link_' + action, 'agent_owner_links', String(r.id), { agent: r.agent, party: r.party });
   if (ag && pa) notifyOther(side, ag, pa, action === 'accept' ? 'تم قبول الدعوة' : action === 'reject' ? 'تم رفض الدعوة' : 'انتهت العلاقة', `${side === 'agent' ? ag.name : pa.name} ${action === 'accept' ? 'قبل دعوتك' : action === 'reject' ? 'رفض دعوتك' : 'أنهى التعامل معاك'}.`);
   return { ok: true };
+}
+// 2026-12-18 (بند «ربط المالك بالوكيل» — قرار main): إنهاء العلاقة لازم يقفل تعيينات العربيات كمان.
+// قبل كده act('end') كان بيغيّر agent_owner_links بس، والوكيل يفضل ماسك عربيات مالك أنهى العلاقة،
+// وده كان بيوصل لصلاحية فعلية من external.js / caracct.js / truckmanagers.js / agent.js.
+function endPairAssignments(agentCode, partyCode) {
+  const now = D.now();
+  const owned = new Set();
+  try { D.db.prepare('SELECT code FROM trucks WHERE owner1=? OR owner2=? OR supplier=?').all(partyCode, partyCode, partyCode).forEach(r => { if (r && r.code) owned.add(String(r.code)); }); } catch (e) {}
+  try { D.db.prepare("SELECT truck FROM truck_owner_links WHERE owner_party=? AND status='نشط'").all(partyCode).forEach(r => { if (r && r.truck) owned.add(String(r.truck)); }); } catch (e) {}
+  D.tx(() => {
+    try { D.db.prepare("UPDATE truck_agents SET status='ended', decided_at=? WHERE agent=? AND party=? AND status IN ('pending','active')").run(now, agentCode, partyCode); } catch (e) {}
+    for (const tk of owned) {
+      try { D.db.prepare("UPDATE truck_agent_links SET status='منتهي', ended_at=?, end_reason=? WHERE truck=? AND agent_party=? AND status IN ('نشط','مطلوب','active','pending')").run(now, 'انتهاء علاقة الوكيل بالمالك', tk, agentCode); } catch (e) {}
+    }
+  });
+  D.audit(agentCode, 'link_end_assignments', 'truck_agents', agentCode, { party: partyCode, trucks: [...owned] });
 }
 // علاقة مفعّلة بين وكيل ومالك (للخطوات الجاية: السعر وتغيير الوكيل والتتبع)
 const isLinked = (agent, party) => !!D.db.prepare("SELECT 1 FROM agent_owner_links WHERE agent=? AND party=? AND status='active'").get(agent, party);
@@ -165,8 +181,17 @@ const fleetOf = (agentCode) => [...new Set([...ownTrucks(agentCode), ...agentTru
 // مش العرض بس. قراءة truck_agents لوحده بتسيب عربيات مربوطة من المسار التاني بره نطاق التسعير.
 function managedTrucksOf(agentCode) {
   const out = new Set(); const c = String(agentCode || '').trim(); if (!c) return [];
-  try { for (const r of D.db.prepare("SELECT truck FROM truck_agent_links WHERE agent_party=? AND status IN ('نشط','active') ORDER BY id DESC").all(c)) out.add(String(r.truck)); } catch (e) {}
-  try { for (const r of D.db.prepare("SELECT truck FROM truck_agents WHERE agent=? AND status='active' ORDER BY id DESC").all(c)) out.add(String(r.truck)); } catch (e) {}
+  // 2026-12-18 (بند «ربط المالك بالوكيل»): كل قراءة للأسطول بتتحقق إن رابط المالك لسه مفعّل.
+  // تعيين عربية لوكيل من غير علاقة مفعّلة ميظهرش في الأسطول ولا في التسعير ولا في صلاحية الوصول.
+  try { for (const r of D.db.prepare("SELECT truck,party FROM truck_agents WHERE agent=? AND status='active' ORDER BY id DESC").all(c)) { if (r && r.truck && isLinked(c, r.party)) out.add(String(r.truck)); } } catch (e) {}
+  try {
+    for (const r of D.db.prepare("SELECT truck FROM truck_agent_links WHERE agent_party=? AND status IN ('نشط','active') ORDER BY id DESC").all(c)) {
+      const tk = String(r.truck);
+      let owners = []; try { owners = require('./linking').ownersOfTruck(tk) || []; } catch (e) { owners = []; }
+      if (!owners.length) { const t = D.getRow('trucks', tk) || {}; if (t.supplier) owners = [String(t.supplier)]; }
+      if (!owners.length || owners.some(o => isLinked(c, String(o)))) out.add(tk);
+    }
+  } catch (e) {}
   return [...out];
 }
 const agentTrucks = (agentCode) => managedTrucksOf(agentCode);
