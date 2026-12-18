@@ -1,7 +1,7 @@
 'use strict';
 // h49: الأماكن (تحميل/تنزيل) + مستندات المكان
 //   - المكان يتخزن مرة واحدة ويتستخدم في كل الشحنات بعده.
-//   - وصف العنوان بالعربي إلزامي (الإحداثيات لوحدها مش كفاية).
+//   - وصف العنوان بالعربي إلزامي (الإحداثيات وحدها لا تكفي).
 //   - مستندات المكان: تصريح دخول / تفويض سيارة وسائق / متطلبات سلامة، بنوع ورقم وجهة مصدرة وتواريخ وملف.
 //   - تحذيرات قبل التشغيل: مستند منتهي أو ناقص، أو شاحنة من غير مقطورة/سائق (بتظهر في شاشة الشحنة).
 //   - canSeeOpDocs: مكان واحد لقرار مين يشوف مستندات الشحنة والمكان.
@@ -9,7 +9,7 @@ const fs = require('node:fs'); const path = require('node:path');
 const D = require('./db'); const EX = require('./extras'); const K = require('./compute'); const M = require('./meta');
 
 
-// p88: لزق لينك مكان من خرائط جوجل ← إحداثيات + اسم + عنوان (من السيرفر، عشان الـredirect والـCORS)
+// p88: لزق لينك مكان من خرائط جوجل ← إحداثيات + اسم + عنوان (من السيرفر، لأجل الـredirect والـCORS)
 const HTTPS = require('node:https');
 const OKHOST = (h) => /^(www\.|maps\.)?google\.[a-z.]{2,6}$/.test(h) || h === 'maps.app.goo.gl' || h === 'goo.gl' || h === 'g.co';
 const dec = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
@@ -72,7 +72,7 @@ function placeOf(code) { return D.db.prepare('SELECT * FROM places WHERE 1=1' + 
 
 // تحذيرات مكان: مستند منتهي أو نوع مستند مطلوب ناقص
 function placeWarnings(code, today) {
-  const p = placeOf(code); if (!p) return [{ kind: 'place_missing', text: `المكان ${code} مش مسجل في الأماكن` }];
+  const p = placeOf(code); if (!p) return [{ kind: 'place_missing', text: `المكان ${code} غير مسجل في الأماكن` }];
   const docs = docsOf(code, today); const out = [];
   const exp = docs.filter(d => d.state === 'منتهي');
   if (exp.length) out.push({ kind: 'place_doc_expired', place: code, text: `مستند منتهي في ${p.name || code}: ${exp.map(d => d.kind + (d.number ? ' ' + d.number : '')).join('، ')}` });
@@ -161,12 +161,12 @@ function hubRoute(ctx, today) {
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'places') return false;
-  if (!canRead(u)) throw forbid('الأماكن للتشغيل والإدارة'); if (u.role === 'accountant' && String(p[1] || '') === 'hub') throw forbid('المقر والفروع مش من شغل الحسابات');   // 7 ديسمبر
+  if (!canRead(u)) throw forbid('الأماكن للتشغيل والإدارة'); if (u.role === 'accountant' && String(p[1] || '') === 'hub') throw forbid('المقر والفروع ليست من عمل الحسابات');   // 7 ديسمبر
   const today = require('./dzday').today();
 
   if (method === 'GET' && p[1] === 'hub') return hubRoute(ctx, today);
   if (method === 'GET' && !p[1]) {
-    const rows = D.db.prepare('SELECT * FROM places WHERE 1=1' + D.noTest('places') + ' ORDER BY code').all().map(r => {   // TEST-FILTER: الأماكن مش من M.entities فمش بتمر على scope.see
+    const rows = D.db.prepare('SELECT * FROM places WHERE 1=1' + D.noTest('places') + ' ORDER BY code').all().map(r => {   // TEST-FILTER: الأماكن ليست من M.entities فلا تمر على scope.see
       const docs = docsOf(r.code, today);
       return Object.assign({}, r, { docs: docs.length, expired: docs.filter(d => d.state === 'منتهي').length, soon: docs.filter(d => d.state === 'ينتهي قريباً').length, docs_list: docs });
     });
@@ -188,13 +188,13 @@ async function route(ctx) {
   const body = method === 'POST' ? await readBody(req, 12e6) : {};
   if (method === 'POST' && p[1] === 'parse-link') {
     if (!canWrite(u)) throw forbid('إضافة الأماكن للتشغيل والإدارة'); if (require('./track').tooMany('plink|' + u.id, 12)) throw bad('محاولات كتير. استنى دقيقة وجرّب تاني.');
-    const r = await parseLink(String(body.url || '').slice(0, 800)); if (!r) throw bad('اللينك ده مش مقروء، الصق لينك المكان من خرائط جوجل');
+    const r = await parseLink(String(body.url || '').slice(0, 800)); if (!r) throw bad('هذا اللينك غير مقروء، الصق لينك المكان من خرائط جوجل');
     if (r.nocoords) return send(res, 200, { ok: true, nocoords: true, name: r.name || '', addr: r.addr || '' }), true;
     return send(res, 200, { ok: true, lat: +r.lat.toFixed(6), lng: +r.lng.toFixed(6), name: r.name || '', addr: r.addr || '', approx: !!r.approx }), true;
   }
   // 2026-12-14 (طلب محمد عبر main): مسافة الطريق بين مكاني النقلة.
   // الترتيب: مسافة مسجّلة على النقلة → جدول مسافات الطرق → محرك التوجيه (OSRM).
-  // لو المحرك رجّع تقدير خط مستقيم مش مسافة طريق، بنرفض: المسافة ما بتتخمّنش صامتة.
+  //   إن رجع المحرك تقدير خط مستقيم لا مسافة طريق، نرفض: المسافة لا تُخمَّن بصمت.
   if (method === 'POST' && p[1] === 'road-distance') {
     if (!canWrite(u)) throw forbid('حساب المسافة للتشغيل والإدارة');
     const code = String(body.op || '').trim();
@@ -212,7 +212,7 @@ async function route(ctx) {
     const pa = D.db.prepare('SELECT lat,lng,name FROM places WHERE code=?').get(a), pb = D.db.prepare('SELECT lat,lng,name FROM places WHERE code=?').get(b);
     if (!pa || !pb || pa.lat == null || pb.lat == null) throw bad('المكانين لازم يكون لهم إحداثيات على الخريطة');
     const g = await require('./geo').roadKm(+pa.lat, +pa.lng, +pb.lat, +pb.lng);
-    if (!g || g.kind !== 'road') throw bad('محرك التوجيه مش راجع مسافة طريق للنقطتين دلوقتي. سجّل المسافة يدويًا — مش هتتحسب بالخط المستقيم.');
+    if (!g || g.kind !== 'road') throw bad('محرك التوجيه لا يرجع مسافة طريق للنقطتين الآن. سجّل المسافة يدويًا — لن تُحسب بالخط المستقيم.');
     D.tx(() => {
       D.db.prepare('INSERT INTO place_distances(a_code,b_code,km,source,computed_at) VALUES(?,?,?,?,?) ON CONFLICT(a_code,b_code) DO UPDATE SET km=excluded.km, source=excluded.source, computed_at=excluded.computed_at').run(a, b, +g.km, 'osrm', D.now());
       D.db.prepare('UPDATE operations SET distance_km=?, updated_at=? WHERE code=?').run(+g.km, D.now(), code);
@@ -225,17 +225,17 @@ async function route(ctx) {
     if (!canWrite(u)) throw forbid('إضافة الأماكن للتشغيل والإدارة');
     const name = String(body.name || '').trim().slice(0, 120), desc = String(body.addr_desc || '').trim().slice(0, 600);
     if (!name) throw bad('اسم المكان مطلوب');
-    if (!desc) throw bad('وصف العنوان بالعربي إلزامي — الإحداثيات لوحدها مش كفاية. اكتب علامة واضحة توصل المكان.');
+    if (!desc) throw bad('وصف العنوان بالعربي إلزامي — الإحداثيات وحدها لا تكفي. اكتب علامة واضحة تُوصل إلى المكان.');
     const lat = num(body.lat), lng = num(body.lng);
     if (lat != null && (lat < -90 || lat > 90)) throw bad('خط العرض غلط');
     if (lng != null && (lng < -180 || lng > 180)) throw bad('خط الطول غلط');
     // p54h49: نفس الاسم + نفس النقطة = مكان مكرر — نمنعه ونقول للمستخدم يعدّل الموجود
     if (lat != null && lng != null) { const n = name.replace(/\s+/g, ' ').trim(); const same = D.db.prepare('SELECT code, name, lat, lng FROM places WHERE 1=1' + D.noTest('places')).all().find(p => String(p.name || '').replace(/\s+/g, ' ').trim() === n && Math.abs((+p.lat || 0) - lat) < 0.00005 && Math.abs((+p.lng || 0) - lng) < 0.00005);
-      if (same) throw bad(`المكان ده مسجل بالفعل (${same.code}) بنفس الاسم والنقطة. عدّله بدل ما تضيفه تاني.`); }
+      if (same) throw bad(`هذا المكان مسجل بالفعل (${same.code}) بنفس الاسم والنقطة. عدّله بدلًا من إضافته مرة أخرى.`); }
     const kind = KINDS.includes(body.kind) ? body.kind : 'تحميل';
     const st = SITE_TYPES.includes(body.site_type) ? body.site_type : 'موقع تحميل/تنزيل';
     if (st === 'مقر رئيسي' && D.db.prepare("SELECT 1 FROM places WHERE 1=1" + D.noTest('places') + " AND site_type='مقر رئيسي' AND active=1").get()) throw bad('فيه مقر رئيسي مسجل بالفعل. عدّله أو حوّله لفرع الأول.');
-    if (st !== 'موقع تحميل/تنزيل' && (lat == null || lng == null)) throw bad('المقر والفرع لازم له إحداثيات عشان يظهر على الخريطة');
+    if (st !== 'موقع تحميل/تنزيل' && (lat == null || lng == null)) throw bad('المقر والفرع يجب أن يكون لهما إحداثيات ليظهرا على الخريطة');
     const code = nextCode(); const now = D.now();
     const nameEn = String(body.name_en || '').trim().slice(0, 120) || null;   // 2026-12-15: الاسم الإنجليزي (فاضي = يدخل قايمة «ناقص ترجمة»)
     D.db.prepare('INSERT INTO places (code,name,name_en,kind,lat,lng,addr_desc,contact_name,contact_phone,work_hours,notes,active,site_type,region,created_at,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
@@ -248,7 +248,7 @@ async function route(ctx) {
     const e = String(body.entity || ''); if (!['trucks', 'tasks'].includes(e)) throw bad('الربط للشاحنات والمهام فقط');
     if (!M.entities[e].update.includes(u.role) && !canWrite(u)) throw forbid('مالكش صلاحية الربط');
     const col = e === 'trucks' ? 'base_place' : 'place_id'; const row = K.computeAll().R[e].find(x => x.code === String(body.code || '')); if (!row) throw nf('السجل غير موجود');
-    if (!EX.canSeeRow(e, row, u)) throw forbid('مالكش صلاحية على السجل ده');
+    if (!EX.canSeeRow(e, row, u)) throw forbid('ليس لديك صلاحية على هذا السجل');
     if (e === 'tasks' && !(EX.isMgr(u) || row.created_by === u.username || (!!u.employee && row.assignee === u.employee))) throw forbid('ربط المهمة لمن كلّف بها أو المكلّف أو الإدارة');
     const to = body.unlink ? null : r.code; D.tx(() => { D.db.prepare(`UPDATE "${e}" SET "${col}"=?, updated_at=?, updated_by=? WHERE code=?`).run(to, D.now(), u.username, row.code); D.audit(u.username, 'place_link', e, row.code, { place: to, was: row[col] || null }); }); D.bump();
     return send(res, 200, { ok: true }), true;
@@ -259,7 +259,7 @@ async function route(ctx) {
     if (!op) throw nf('الشحنة غير موجودة');
     const from = body.from === undefined ? op.from_place_id : (String(body.from || '') || null);
     const to = body.to === undefined ? op.to_place_id : (String(body.to || '') || null);
-    for (const c of [from, to].filter(Boolean)) if (!placeOf(c)) throw bad('المكان ' + c + ' مش مسجل في الأماكن');
+    for (const c of [from, to].filter(Boolean)) if (!placeOf(c)) throw bad('المكان ' + c + ' غير مسجل في الأماكن');
     // تغيير مكان التحميل أو التعتيق بيغيّر بروفايل العطلة: العطلة بالساعات المعتمدة ترجع للاعتماد
     const reopen = K.detHoursRec(op) && op.det_review === 'معتمدة' && ((from || null) !== (op.from_place_id || null) || (to || null) !== (op.to_place_id || null));
     D.tx(() => { D.db.prepare('UPDATE operations SET from_place_id=?, to_place_id=?, updated_at=?, updated_by=? WHERE code=?').run(from, to, D.now(), u.username, code);
@@ -268,7 +268,7 @@ async function route(ctx) {
     return send(res, 200, { ok: true, warnings: opWarnings(Object.assign({}, op, { from_place_id: from, to_place_id: to }), today) }), true;
   }
   // بروفايل عطلة المكان: سماح وشرايح وبيات وبنود وعملة (المكان الدولي بعملته). null = يرجع للبروفايل المحلي الافتراضي.
-  // تعديله ما يغيّرش العطلات المعتمدة قبل كده (مبلغها متثبّت على النقلة)
+  //   تعديله لا يغيّر العطلات المعتمدة قبل ذلك (مبلغها مثبَّت على النقلة)
   if (method === 'POST' && p[1] && p[2] === 'det-profile') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid('بروفايل العطلة للإدارة بس'); const r = placeOf(p[1]); if (!r) throw nf('المكان غير موجود');
     const pr = body.profile == null ? null : body.profile; if (pr) { const err = M.detProfileError(pr, (D.getSettings().lists || {}).currencies || []); if (err) throw bad('بروفايل العطلة: ' + err); }
@@ -286,7 +286,7 @@ async function route(ctx) {
     const st2 = body.site_type === undefined ? (r.site_type || 'موقع تحميل/تنزيل') : (SITE_TYPES.includes(body.site_type) ? body.site_type : (r.site_type || 'موقع تحميل/تنزيل'));
     if (st2 === 'مقر رئيسي' && D.db.prepare("SELECT 1 FROM places WHERE 1=1" + D.noTest('places') + " AND site_type='مقر رئيسي' AND active=1 AND code<>?").get(r.code)) throw bad('فيه مقر رئيسي تاني مسجل. حوّله لفرع الأول.');
     const lat2 = body.lat === undefined ? r.lat : num(body.lat), lng2 = body.lng === undefined ? r.lng : num(body.lng);
-    if (st2 !== 'موقع تحميل/تنزيل' && (lat2 == null || lng2 == null)) throw bad('المقر والفرع لازم له إحداثيات عشان يظهر على الخريطة');
+    if (st2 !== 'موقع تحميل/تنزيل' && (lat2 == null || lng2 == null)) throw bad('المقر والفرع يجب أن يكون لهما إحداثيات ليظهرا على الخريطة');
     D.db.prepare('UPDATE places SET site_type=?, region=?, name=?, name_en=?, kind=?, lat=?, lng=?, addr_desc=?, contact_name=?, contact_phone=?, work_hours=?, notes=?, active=?, updated_at=?, updated_by=? WHERE code=?')
       .run(st2, body.region === undefined ? (r.region || '') : String(body.region || '').trim().slice(0, 80), name, body.name_en === undefined ? (r.name_en || null) : (String(body.name_en || '').trim().slice(0, 120) || null), KINDS.includes(body.kind) ? body.kind : r.kind, lat2, lng2, desc,
         body.contact_name === undefined ? r.contact_name : String(body.contact_name || '').slice(0, 80), body.contact_phone === undefined ? r.contact_phone : String(body.contact_phone || '').slice(0, 30),

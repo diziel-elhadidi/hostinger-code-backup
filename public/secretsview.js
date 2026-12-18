@@ -13,7 +13,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   return (j && j.error) ? String(j.error) : '';
 };
 
-/* secretsview.js — صفحة الخزنة للمالك (أسماء وحالة وسجل بس، مفيش أي قيمة سر).
+/* secretsview.js — صفحة الخزنة للمالك (أسماء وحالة وسجل فقط، لا أي قيمة سر).
    مقفولة بتطبيق مصادقة (TOTP): تسجيل مرة واحدة بكود QR، وتحدي كود كل ١٥ دقيقة.
    مستقلة عن app.js: fetch مباشرة ومساعدات DOM محلية. */
 (function () {
@@ -96,7 +96,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         text: 'node reset-vault-gate.js --open-enroll', dir: 'ltr',
         style: 'font-family:monospace;font-size:13px;padding:10px;border:1px dashed rgba(148,163,184,.6);border-radius:9px;background:rgba(148,163,184,.08)'
       }),
-      el('p', { class: 'muted', text: 'بعدها ارجع للصفحة دي خلال ١٥ دقيقة.' }),
+      el('p', { class: 'muted', text: 'بعدها ارجع إلى هذه الصفحة خلال ١٥ دقيقة.' }),
       el('div', { style: 'margin-top:10px' }, btn('تحديث', function () { reload(); }))));
   }
 
@@ -114,12 +114,12 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       var qrBox = el('div', { style: 'background:#fff;padding:8px;border-radius:12px' }, el('div', { html: r.qr }));
       var right = el('div', { style: 'flex:1;min-width:260px' });
       right.appendChild(el('p', null, el('b', { text: '1) امسح الكود بتطبيق Google Authenticator أو Authy.' })));
-      right.appendChild(el('p', { class: 'muted', text: 'لو الكاميرا مش متاحة، اكتب المفتاح ده يدوي في التطبيق:' }));
+      right.appendChild(el('p', { class: 'muted', text: 'إن لم تكن الكاميرا متاحة، فاكتب هذا المفتاح يدويًا في التطبيق:' }));
       right.appendChild(el('div', {
         text: r.secret, dir: 'ltr',
         style: 'font-family:monospace;font-size:15px;letter-spacing:2px;padding:10px;border:1px dashed rgba(148,163,184,.6);border-radius:9px;word-break:break-all;background:rgba(148,163,184,.08)'
       }));
-      right.appendChild(el('p', { style: 'margin-top:14px' }, el('b', { text: '2) اكتب الكود اللي ظهر في التطبيق:' })));
+      right.appendChild(el('p', { style: 'margin-top:14px' }, el('b', { text: '2) اكتب الكود الذي ظهر في التطبيق:' })));
       body.appendChild(el('div', { style: 'display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start' }, qrBox, right));
       var inp = codeInput();
       var msg = el('p', { class: 'muted' });
@@ -149,7 +149,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     (codes || []).forEach(function (c) { pre.appendChild(el('span', { text: c })); });
     main.appendChild(el('div', { class: 'card', style: 'padding:18px' },
       el('h2', { text: 'أكواد الاسترجاع', style: 'margin:0 0 6px' }),
-      el('p', { style: 'margin:0 0 10px' }, el('b', { text: 'دي المرة الوحيدة اللي هتظهر فيها. انسخهم وخزّنهم في مكان آمن.' })),
+      el('p', { style: 'margin:0 0 10px' }, el('b', { text: 'هذه المرة الوحيدة التي ستظهر فيها. انسخها وخزّنها في مكان آمن.' })),
       el('p', { class: 'muted', text: (note || '') + ' كل كود يشتغل مرة واحدة بس.' }),
       pre,
       el('div', { style: 'display:flex;gap:10px;margin-top:14px;flex-wrap:wrap' },
@@ -173,7 +173,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
 
     var box = el('div', { class: 'card', style: 'padding:18px;max-width:560px' },
       el('h2', { text: 'الخزنة مقفولة', style: 'margin:0 0 6px' }),
-      el('p', { class: 'muted', text: 'ادخل الكود اللي في تطبيق المصادقة. الكود بيفتح الجلسة ١٥ دقيقة.' }),
+      el('p', { class: 'muted', text: 'أدخل الكود الموجود في تطبيق المصادقة. الكود يفتح الجلسة ١٥ دقيقة.' }),
       inp, el('div', { style: 'height:10px' }),
       recInp,
       el('div', { style: 'display:flex;gap:10px;margin-top:12px;flex-wrap:wrap' },
@@ -202,7 +202,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     main.textContent = '';
     var head = el('div', { style: 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px' },
       el('h2', { text: 'الخزنة', style: 'margin:0' }),
-      el('span', { class: 'muted', text: 'أسماء وحالة وسجل بس — مفيش أي قيمة سر بتظهر هنا' }),
+      el('span', { class: 'muted', text: 'أسماء وحالة وسجل فقط — لا تظهر أي قيمة سر هنا' }),
       el('span', { style: 'margin-inline-start:auto;display:flex;gap:8px;align-items:center' },
         st && st.session_expires_at ? pill('الجلسة لحد ' + when(st.session_expires_at), 'ok') : null,
         btn('قفل الجلسة', function () { req('/api/secrets/gate/logout', { body: {} }).then(reload).catch(reload); })));
@@ -256,7 +256,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
                 el('span', { class: 'muted', text: r.note || (r.where_stored || '') })
               ];
             }),
-            'مفيش أسرار مسجلة في الخزنة لحد دلوقتي.'));
+            'لا أسرار مسجلة في الخزنة حتى الآن.'));
         } else {
           host.appendChild(table(
             ['الوقت', 'السر', 'مين', 'العملية', 'ملاحظة'],
@@ -267,7 +267,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
 
       body.textContent = '';
       body.appendChild(el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px' },
-        (s && s.key_ready) ? pill('مفتاح التشفير جاهز', 'ok') : pill('مفتاح التشفير ناقص — الأسرار مش هتتشفر', 'bad'),
+        (s && s.key_ready) ? pill('مفتاح التشفير جاهز', 'ok') : pill('مفتاح التشفير ناقص — الأسرار لن تُشفَّر', 'bad'),
         pill('متسجل: ' + present, 'ok'),
         pill('ناقص: ' + missing, missing ? 'bad' : 'ok'),
         st && st.recovery_left != null ? pill('أكواد استرجاع: ' + st.recovery_left, st.recovery_left ? 'ok' : 'bad') : null,

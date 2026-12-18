@@ -24,24 +24,24 @@ const DAILY = 14, WEEKLY = 8, AUTO_RE = /^Diziel-backup-auto-(\d{4}-\d\d-\d\d)-\
 // بند 347 (2026-12-17): مفتاح ختم كلمة السر بقى برّه DATA_DIR (keyvault) — القراءة بتقع على القديم لحد الترحيل.
 const _KV = require('./keyvault'), _KEYR = _KV.resolveRead(D.DATA_DIR, 'bk.key', path.join('keys', 'bk.key'));
 const KEYF = _KEYR.path;
-function key() {   // مفتاح السيرفر: 32 بايت عشوائي في مجلد منفصل (keys) صلاحياته 700 وبعيد عن مجلد النسخ. مش بيتحط في env عشان تغيير env بيعمل Redeploy
+function key() {   // مفتاح السيرفر: 32 بايت عشوائي في مجلد منفصل (keys) صلاحياته 700 وبعيد عن مجلد النسخ. لا يُوضع في env لأن تغيير env يعمل Redeploy
   try { const k = fs.readFileSync(KEYF); if (k.length === 32) return k; } catch {}
-  // firstinstall-exception (أمر main 09:32Z): التوليد مسموح فقط لما مفيش كلمة سر مخزنة (تثبيت أول).
+  // firstinstall-exception (أمر main 09:32Z): التوليد مسموح فقط لما لا كلمة سر مخزنة (تثبيت أول).
   let _hasPw = false; try { const _r = D.db.prepare("SELECT pw_enc FROM backup_auto WHERE id=1").get(); _hasPw = !!(_r && _r.pw_enc); } catch (e) {}
-  if (_hasPw) { const _e = new Error("مفتاح النسخ مفقود: " + KEYF + " — مش هيتولّد مفتاح جديد تلقائيًا وفيه كلمة سر مخزنة. لازم يتسترجع المفتاح الأصلي، أو قرار صريح من المالك ببدء مفتاح جديد."); _e.code = "BK_KEY_MISSING"; throw _e; }
+  if (_hasPw) { const _e = new Error("مفتاح النسخ مفقود: " + KEYF + " — لن يُولَّد مفتاح جديد تلقائيًا وفيه كلمة سر مخزنة. يجب استرجاع المفتاح الأصلي، أو قرار صريح من المالك ببدء مفتاح جديد."); _e.code = "BK_KEY_MISSING"; throw _e; }
   fs.mkdirSync(path.dirname(KEYF), { recursive: true, mode: 0o700 }); const _nk = crypto.randomBytes(32); fs.writeFileSync(KEYF, _nk, { mode: 0o600, flag: "wx" }); return fs.readFileSync(KEYF);
 }
 const seal = (pw) => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key(), iv), ct = Buffer.concat([c.update(String(pw), 'utf8'), c.final()]); return Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64'); };
 const unseal = (s) => { const b = Buffer.from(String(s), 'base64'), d = crypto.createDecipheriv('aes-256-gcm', key(), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8'); };
 
-// حاجز قبل الحفظ (أمر main 09:33Z): كلمة السر بتتقفل وبتتفك فورًا بنفس المفتاح. أي عدم تطابق = رفض الحفظ.
+// حاجز قبل الحفظ (أمر main 09:33Z): كلمة السر تُقفل وتُفك فورًا بنفس المفتاح. أي عدم تطابق = رفض الحفظ.
 const sealChecked = (pw) => {
   const enc = seal(pw); let back = null;
   try { back = unseal(enc); } catch (e) { back = null; }
-  if (back !== pw) { const e = new Error("حفظ كلمة سر النسخة مرفوض: القفل والفك مش متطابقين بنفس المفتاح — كلمة السر ما اتخزنتش."); e.code = "BK_SEAL_MISMATCH"; throw e; }
+  if (back !== pw) { const e = new Error("حفظ كلمة سر النسخة مرفوض: القفل والفك غير متطابقين بنفس المفتاح — لم تُخزَّن كلمة السر."); e.code = "BK_SEAL_MISMATCH"; throw e; }
   return enc;
 };const cairo = (dt) => { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(dt || new Date()).reduce((o, x) => (o[x.type] = x.value, o), {}); return { day: `${f.year}-${f.month}-${f.day}`, h: +f.hour % 24, m: +f.minute }; };
-const STALE_H = 26;   // قرار المالك 51928975 (عبر Main): تحذير لو آخر نجاح عدّى 26 ساعة — بيلغي 36 بتاعت 51150381
+const STALE_H = 26;   // قرار المالك 51928975 (عبر Main): تحذير لو آخر نجاح مضى 26 ساعة — يلغي 36 الخاصة بـ51150381
 // بند 432: فحص السلامة على البيانات الخام مباشرة (من غير فك أي تشفير) — بيتنادى قبل التشفير بالعام
 // وقت الإنشاء (مفيش فك ممكن بعد كده من السيرفر)، وكمان من verifyFile للملفات القديمة بعد ما تتفك بكلمة سرها.
 function integrityCheckRaw(raw) {
@@ -69,7 +69,7 @@ function verifyLatest(by) {   // إعادة فحص الملف الأخير: شغ
   let pw; try { pw = unseal(r.pw_enc); } catch { return { ok: false, error: 'تعذر فك كلمة السر المخزنة' }; } const v = verifyFile(name, pw); saveVerify(name, v); D.audit(by || 'النظام', 'backup_verify_run', 'settings', name, { ok: v.ok }); return { ok: true, name, verified: v.ok, note: v.note };
 }
 function alertState() { const r = row();
-  // EX-000063: نسخة احتياطية مقفولة = خطر، مش صمت. لازم تحذير واضح للمالك فيه من امتى.
+  //   EX-000063: نسخة احتياطية مقفولة = خطر، لا صمت. يلزم تحذير واضح للمالك فيه من متى.
   const TN = (() => { try { return D.isTestEnv() ? 'نسخة التيست الليلية' : 'النسخة الليلية'; } catch (e) { return 'النسخة الليلية'; } })();
   if (!r || !r.enabled) { const ls = r && (r.last_success_at || r.last_at) ? (r.last_success_at || r.last_at) : null; const since = r && r.set_at ? String(r.set_at).slice(0, 10) : null; const days = ls ? Math.floor((Date.now() - new Date(ls).getTime()) / 864e5) : null;
     return { level: 'error', msg: TN + ' مقفولة' + (since ? ' من ' + since : '') + ' · آخر نسخة ناجحة ' + (ls ? String(ls).slice(0, 10) + (days != null ? ' (بقالها ' + days + ' يوم)' : '') : 'ولا مرة') + '. النسخ الاحتياطي متوقف — افتح شاشة النسخ وفعّلها.' }; }
@@ -125,7 +125,7 @@ function why(e) {   // سبب الفشل بالعربي وبالخطوة الم�
   const m = String((e && e.message) || e), c = e && e.code || '';
   if (c === 'BK_NO_KEYPAIR' || /مفيش مفتاح نسخة ليلية مولّد/.test(m)) return 'مفيش زوج مفاتيح نسخة ليلية مولّد لسه. افتح #/backup، ولّد الزوج من قسم النسخة الليلية، احفظ الخاص عندك، وبعدها اضغط شغّل نسخة الآن.';
   if (/Unsupported state|authenticate data|bad decrypt/i.test(m)) return 'مفتاح السيرفر اتغيّر عن اللي اتشفرت بيه كلمة سر نسخة قديمة (غالبًا بعد إعادة نشر). الحل: افتح #/backup واكتب كلمة سر النسخة القديمة تاني في قسم خاص بالملفات القديمة.';
-  if (/EACCES|EPERM|EROFS/.test(c + m)) return 'السيرفر مش قادر يكتب في مجلد (keys أو النسخ): صلاحيات المجلد على الاستضافة. المطلوب من وكيل الاستضافة. التفاصيل: ' + m.slice(0, 90);
+  if (/EACCES|EPERM|EROFS/.test(c + m)) return 'السيرفر غير قادر على الكتابة في مجلد (keys أو النسخ): صلاحيات المجلد على الاستضافة. المطلوب من وكيل الاستضافة. التفاصيل: ' + m.slice(0, 90);
   if (/ENOSPC/.test(c + m)) return 'مساحة الاستضافة خلصت. فضّي مساحة وجرب تاني.';
   return m.slice(0, 160);
 }
@@ -174,7 +174,7 @@ let running = false;
 async function imgRetention() {
   try { const R = require('./imgretain'); const out = R.run(); return out; } catch (e) { try { require('node:fs').appendFileSync(require('node:path').join(require('./db').DATA_DIR, 'img-retention.log'), new Date().toISOString() + ' ERR ' + String(e && e.message) + '\n'); } catch (e2) {} return null; }
 }
-async function run(by) {   // بيشتغل مرة في اليوم (حسب تاريخ القاهرة)، أو يدويًا من المالك
+async function run(by) {   // يعمل مرة في اليوم (حسب تاريخ القاهرة)، أو يدويًا من المالك
   if (running) return { ok: false, error: 'نسخة شغالة بالفعل' }; running = true; const c = cairo(), r = row();
   try {
     const kp = require('./bkkeypair').activeKey();
@@ -222,7 +222,7 @@ function rotateLogs() {
   return out;
 }
    // احتفاظ البيانات: تقرير dry مرة في اليوم (قرار المالك 2026-12-11)
-function pruneAutoTasks() {   // 2026-12-14: تقليم المهام الآلية الأقدم من 7 أيام — كان في backup-daily.sh اللي مفيش حد بيناديه، فمكانه هنا جوه التطبيق
+function pruneAutoTasks() {   // 2026-12-14: تقليم المهام الآلية الأقدم من 7 أيام — كان في backup-daily.sh الذي لا أحد يناديه، فمكانه هنا داخل التطبيق
   const cut = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 19);
   let list = [];
   try {
@@ -237,13 +237,13 @@ function pruneAutoTasks() {   // 2026-12-14: تقليم المهام الآلي�
   return { ok: true, archived: list.length, codes: list.map((r) => r.code), cut: cut };
 }
 // 2026-12-16 (أمر main): نسخة يومية للقاعدة **المخدومة** — VACUUM INTO + فحص سلامة + حارس القاعدة الغلط + ضغط + تقليم.
-// ليه هنا: مفيش cron على الاستضافة (مفيش crontab/crond)، فالمجدول الوحيد المضمون هو نبض التطبيق.
+// لماذا هنا: لا cron على الاستضافة (لا crontab/crond)، فالمجدول الوحيد المضمون هو نبض التطبيق.
 function servedDbCopy() {
   const zlib = require('node:zlib');
   const SRC = path.join(D.DATA_DIR, 'app.db');
-  // 2026-12-16 (قرار main): مسار مطلق تحت DATA_DIR — مش معتمد على HOME
+  //   2026-12-16 (قرار main): مسار مطلق تحت DATA_DIR — لا معتمد على HOME
   const DIR = path.join(D.DATA_DIR, 'served-copies');
-  // 2026-12-16 (قرار main): لو النهاردة اتعملت نسخة خلاص مانكررهاش — كل restart كان بيعمل نسخة زيادة
+  // 2026-12-16 (قرار main): لو عُملت نسخة اليوم بالفعل لا نكررها — كل restart كان يعمل نسخة زائدة
   try {
     const st = JSON.parse(fs.readFileSync(path.join(D.DATA_DIR, 'served-db-copy.state.json'), 'utf8'));
     if (st && st.day === cairo().day && st.integrity === 'ok' && st.file) return { skipped: true, day: st.day, file: st.file, tables: st.tables, operations: st.operations, integrity: st.integrity };
@@ -302,7 +302,7 @@ function dzOpen(blob) {
 }
 
 function tick(src) {
-  // 2026-12-14 (main): نبض ساعة للفحص المالي — fin_audit بيتكتب بالـtriggers، فغياب الصفوف مش دليل إن المسار حي.
+  // 2026-12-14 (main): نبض ساعة للفحص المالي — fin_audit يُكتب بالـtriggers، فغياب الصفوف ليس دليلًا على أن المسار حي.
   try {
     const _last = D.db.prepare("SELECT at FROM action_log WHERE action='fin_audit_tick' ORDER BY id DESC LIMIT 1").get();
     const _lastMs = _last && _last.at ? Date.parse(_last.at) : 0;
@@ -336,7 +336,7 @@ function lightTick() {   // فحص خفيف مع أي طلب مسجّل (حد أ
   const n = Date.now(); if (n - lastLight < 5 * 60000) return; lastLight = n;
   Promise.resolve(tick('request')).catch((e) => { try { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { src: 'request', err: String(e && e.message || e).slice(0, 160) }); } catch {} });
 }
-const TOKF = path.join(D.DATA_DIR, 'keys', 'tick.token');   // توكن الكرون في ملف بصلاحيات 600 جوه مجلد البيانات (ops-data) مش في env — تغيير env بيمسح الكود
+const TOKF = path.join(D.DATA_DIR, 'keys', 'tick.token');   // توكن الكرون في ملف بصلاحيات 600 داخل مجلد البيانات (ops-data) لا في env — تغيير env يمسح الكود
 function tickToken() { try { const t = fs.readFileSync(TOKF, 'utf8').trim(); if (t.length >= 32) return t; } catch {}
   fs.mkdirSync(path.dirname(TOKF), { recursive: true, mode: 0o700 }); const t = crypto.randomBytes(24).toString('hex'); fs.writeFileSync(TOKF, t, { mode: 0o600, flag: 'wx' }); return fs.readFileSync(TOKF, 'utf8').trim(); }
 async function tickApi(req, res, send, readBody, ip) {   // endpoint الكرون: /api/backup/tick بتوكن سري (هيدر x-backup-token أو ?token=). من غير دخول — التوكن هو التصريح

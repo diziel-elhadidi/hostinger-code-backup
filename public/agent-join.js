@@ -26,17 +26,17 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     const v = Object.fromEntries(new FormData(f).entries());
     if ((v.name || '').trim().length < 3) { err.textContent = 'اكتب الاسم كاملاً'; return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v.email || '').trim())) { err.textContent = 'اكتب إيميل صحيح، مثال: name@gmail.com'; return; }
-    if (!(v.address || '').trim()) { err.textContent = 'اكتب المحافظة والمنطقة اللي هتشتغل فيها'; return; }
+    if (!(v.address || '').trim()) { err.textContent = 'اكتب المحافظة والمنطقة التي ستعمل فيها'; return; }
     if ((v.password || '').length < 16) { err.textContent = 'كلمة المرور 16 حرف على الأقل'; return; }
-    if (v.password !== v.password2) { err.textContent = 'كلمتين المرور مش زي بعض'; return; }
+    if (v.password !== v.password2) { err.textContent = 'كلمتا المرور غير متطابقتين'; return; }
     btn.disabled = true; btn.textContent = 'جاري التسجيل…';
     try {
       const r = await fetch('/api/signup', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' },
         body: JSON.stringify({ kind: 'agent', name: v.name, phone: v.phone, password: v.password, address: v.address, contact: v.contact, trucks_count: v.trucks_count, note: v.note, website: v.website, email: v.email }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(dzErrOf(j) || 'حصل خطأ، حاول تاني');
-      if (j.need_email_otp) {   // مفيش جلسة قبل تأكيد الكود
-        phone = v.phone; otpNote.textContent = 'بعتنالك كود تأكيد على ' + (j.email || v.email) + '. اكتبه هنا لتفعيل الحساب. لو الكود مش وصلك خلال دقيقتين، كلّم الشركة.';
+      if (j.need_email_otp) {   // لا جلسة قبل تأكيد الكود
+        phone = v.phone; otpNote.textContent = 'بعتنالك كود تأكيد على ' + (j.email || v.email) + '. اكتبه هنا لتفعيل الحساب. وإن لم يصلك الكود خلال دقيقتين، فتواصل مع الشركة.';
         otp.hidden = false; otpCode.focus(); btn.textContent = 'سجّل كوكيل';
         return;
       }
