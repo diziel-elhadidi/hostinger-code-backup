@@ -563,6 +563,7 @@ NAV.push(['ctrtpl', 'قوالب البنود']);
 NAV.push(['carrierequip', 'معدات تأمين الحمولة']);   // بند ١٤: عدادات معدات تأمين الحمولة عند الناقلين
 NAV.push(['employeesadmin', 'إدارة الموظفين']);   // بند ٢٤٢: شاشة إدارة الموظفين
 NAV.push(['examarchive', 'أرشيف نتايج الفحص']);   // بند ٢٦٧: أرشيف نتايج الفحص
+NAV.push(['alertfollow', 'متابعة التنبيهات']);   // بند ٢٥٩: متابعة التنبيهات
 NAV.push(['driverdocs', 'مستندات السواقين']);
 NAV.push(['features', 'مصفوفة المميزات']);   // 2026-12-07: شاشة مصفوفة المميزات (تسويق + إثباتات)
 NAV.push(['incomplete', 'مكملوش']);   // بند محمد 81305235: بدأ ومكملش خلال 48 ساعة
@@ -1644,6 +1645,7 @@ async function route() {
     else if (k === 'carrierequip' && ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations', 'accountant'].includes(S.meta.user.role)) await pageCarrierEquip(main);
     else if (k === 'employeesadmin' && ['admin', 'executive'].includes(S.meta.user.role)) await pageEmployeesAdmin(main);
     else if (k === 'examarchive') await pageExamArchive(main);
+    else if (k === 'alertfollow') await pageAlertFollow(main);
     else if (k === 'workorders' && S.meta.entities.offers && S.meta.entities.operations) await pageWorkOrders(main, parts[1]);
     else if (k === 'journal' && S.meta.user.finance) await (parts[1] === 'new' ? pageGLNew(main, parts[2]) : pageJournal(main));
     else if (k === 'datagaps' && (S.meta.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'data', 'acc_mgr', 'accountant'].includes(S.meta.user.role))) await pageDataGaps(main);   // بيانات ناقصة
@@ -5771,6 +5773,37 @@ async function comboPanel() {
 }
 
 // 2026-12-15 (قرار محمد): شاشة طبقة الربط — مالك/وكيل/سواق + تفويض مدير العربية + المخالصة بزرين
+async function pageAlertFollow(main) {   // بند ٢٥٩: متابعة التنبيهات — كل التنبيهات المفتوحة في مكان واحد مع «اترد عليه / اتصعّد»
+  const ui = S.ui.alertf || (S.ui.alertf = { st: '' });
+  let sec = null, sup = null, fol = null;
+  try { sec = await api('sec-alerts'); } catch (e) { sec = null; }
+  try { sup = await api('supplier-change-requests'); } catch (e) { sup = null; }
+  try { fol = await api('alert-follow'); } catch (e) { fol = null; }
+  const stateOf = new Map(((fol && fol.rows) || []).map((r) => [r.source + '|' + r.ref, r]));
+  const items = [];
+  ((sec && (sec.alerts || sec.rows)) || []).forEach((a) => items.push({ source: 'أمان', ref: String(a.key || a.code || a.title || '').slice(0, 80), title: a.title || a.text || String(a.key || ''), detail: a.hint || a.detail || '', at: a.at || '' }));
+  ((sup && (sup.rows || sup)) || []).forEach((r) => { if (String(r.status) === 'قيد المراجعة') items.push({ source: 'طلبات معلّقة', ref: String(r.code || r.id), title: 'طلب تغيير بيانات ناقل ' + (r.code || ''), detail: String(r.kind || r.what || ''), at: r.created_at || '' }); });
+  const list = items.filter((x) => (!ui.st || (stateOf.get(x.source + '|' + x.ref) || {}).state === ui.st));
+  const act = async (x, state) => {
+    if (state === 'مصعّد' && !confirm('تصعيد «' + x.title + '»؟')) return;
+    try { await api('alert-follow', { method: 'POST', body: { source: x.source, ref: x.ref, state } }); toast('اتسجل: ' + state); route(); } catch (e) { toast(tr(e.message)); }
+  };
+  const chip = (k, lbl) => h('button', { class: 'chip' + (ui.st === k ? ' on' : ''), onclick: () => { ui.st = k; route(); } }, lbl);
+  const row = (x) => {
+    const f = stateOf.get(x.source + '|' + x.ref);
+    return h('tr', {},
+      h('td', {}, x.source), h('td', {}, x.title), h('td', { class: 'muted' }, x.detail || '—'),
+      h('td', {}, f ? h('b', {}, f.state) : h('span', { class: 'muted' }, 'مفتوح')),
+      h('td', {}, f ? (f.by || '') + ' · ' + String(f.at || '').slice(0, 16).replace('T', ' ') : '—'),
+      h('td', {}, h('button', { class: 'btn ghost sm', onclick: () => act(x, 'اترد عليه') }, 'اترد عليه'),
+        h('button', { class: 'btn ghost sm', onclick: () => act(x, 'مصعّد') }, 'اتصعّد')));
+  };
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'متابعة التنبيهات'), h('span', { class: 'sp' }), h('span', { class: 'muted' }, 'كل تغيير بيتسجل في التدقيق بمين وامتى')),
+    h('div', { class: 'chips' }, chip('', 'الكل (' + items.length + ')'), chip('اترد عليه', 'اترد عليه'), chip('مصعّد', 'مصعّد')),
+    list.length ? h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['المصدر', 'التنبيه', 'التفصيل', 'الحالة', 'مين وامتى', ''].map((x) => h('th', {}, x)))), h('tbody', {}, list.map(row)))
+      : h('p', { class: 'muted' }, 'مفيش تنبيهات مفتوحة.'));
+}
+
 async function pageExamArchive(main) {   // بند ٢٦٧: أرشيف نتايج الفحص — صور الوجه + مستندات السواقين في مكان واحد
   const ui = S.ui.examarc || (S.ui.examarc = { type: '', res: '' });
   let face = null, docs = null;
