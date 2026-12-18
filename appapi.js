@@ -139,7 +139,10 @@ async function agentRoutes(ctx) {
   const TA_CODE = { pending: 'pending', active: 'active', rejected: 'rejected', ended: 'ended' };
   const TA_LABEL = { pending: { ar: 'بانتظار تأكيد الوكيل', en: 'Waiting for the agent' }, active: { ar: 'مفعّل', en: 'Active' }, rejected: { ar: 'مرفوض', en: 'Rejected' }, ended: { ar: 'منتهي', en: 'Ended' } };
   const LINK_LABEL = { active: { ar: 'نشط', en: 'Active' } };
-  const ownRows = (fn) => { try { const pc = L.ownParty(a.code) || ''; const pa = pc ? D.getRow('parties', pc) : null; return (pa && pa.is_test) ? D.withTest(fn) : fn(); } catch (e) { return fn(); } };
+  // 2026-12-19 (أمر main): قرار «أعرض بيانات التيست» بييجي من الراوت/الشاشة اللي بتطلبه صراحةً (D.withTest)،
+  // مش من هوية الطرف. كان بيفتح التيست لأي حساب طرفه معلّم is_test — وعلى برود ٩ من ٩ عمليات معلّمة كده،
+  // فكان أي طرف حقيقي بيشوف صفوف تيست من غير ما حد يقصد.
+  const ownRows = (fn) => { try { return fn(); } catch (e) { return []; } };
   if (p1 === 'trucks') {
     if (method === 'GET' && !p[2]) {
       // 2026-12-15 (قرار محمد): trucks = بانتظار قرار الوكيل · managed = المفعّلة (تعيين أو ربط) · والعدّادات من نفس الصفوف
