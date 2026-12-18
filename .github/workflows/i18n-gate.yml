@@ -1,0 +1,19 @@
+name: i18n-logic-gate
+# بوابة قيم المنطق: أي نص عربي مخزّن/بيتقارن/بيتبعت كـvalue مايتغيّرش مع دفعات الترجمة.
+# السبب: دفعة i18n-msa-v4 (18 ديسمبر 2026) غيّرت 'لسه' → 'لم يتم بعد' في doccenter.js،
+# وكانت هتخلي عدّاد «لم يتم بعد» صفر بدل ١٢٩ صف مخزّن.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: ['**']
+jobs:
+  logic-values:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: بوابة قيم المنطق
+        run: node test/i18n-logic-values.test.js
