@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7335,
+   "ui": 7396,
    "enum": 1
   },
   "counts": {
-   "total": 9520,
+   "total": 9581,
    "error": 2092,
-   "ui": 7334,
+   "ui": 7395,
    "enum": 94
   }
  },
@@ -47801,6 +47801,311 @@
   "ui.7334": {
    "ar": "من غير إثبات: ضيف لقطة شاشة أو لينك الشاشة أو نتيجة اختبار الأول",
    "en": "Without proof: add a screenshot, the screen link, or a test result first",
+   "src": "ui"
+  },
+  "ui.7335": {
+   "ar": "الدمام",
+   "en": "Dammam",
+   "src": "ui"
+  },
+  "ui.7336": {
+   "ar": "المدينة المنورة",
+   "en": "Medina",
+   "src": "ui"
+  },
+  "ui.7337": {
+   "ar": "ينبع",
+   "en": "Yanbu",
+   "src": "ui"
+  },
+  "ui.7338": {
+   "ar": "طرابلس",
+   "en": "Tripoli, Libya",
+   "src": "ui"
+  },
+  "ui.7339": {
+   "ar": "مصراتة",
+   "en": "Misrata",
+   "src": "ui"
+  },
+  "ui.7340": {
+   "ar": "طبرق",
+   "en": "Tobruk",
+   "src": "ui"
+  },
+  "ui.7341": {
+   "ar": "البيضاء",
+   "en": "Al Bayda",
+   "src": "ui"
+  },
+  "ui.7342": {
+   "ar": "بورتسودان",
+   "en": "Port Sudan",
+   "src": "ui"
+  },
+  "ui.7343": {
+   "ar": "عطبرة",
+   "en": "Atbara",
+   "src": "ui"
+  },
+  "ui.7344": {
+   "ar": "دنقلا",
+   "en": "Dongola",
+   "src": "ui"
+  },
+  "ui.7345": {
+   "ar": "وادي حلفا",
+   "en": "Wadi Halfa",
+   "src": "ui"
+  },
+  "ui.7346": {
+   "ar": "منفذ السلوم",
+   "en": "Sallum Border Crossing",
+   "src": "ui"
+  },
+  "ui.7347": {
+   "ar": "منفذ السلوم البري",
+   "en": "Sallum Border Crossing",
+   "src": "ui"
+  },
+  "ui.7348": {
+   "ar": "منفذ أرقين",
+   "en": "Arqin Border Crossing",
+   "src": "ui"
+  },
+  "ui.7349": {
+   "ar": "منفذ قسطل",
+   "en": "Qustul Border Crossing",
+   "src": "ui"
+  },
+  "ui.7350": {
+   "ar": "ميناء سفاجا",
+   "en": "Safaga Port",
+   "src": "ui"
+  },
+  "ui.7351": {
+   "ar": "ميناء نويبع",
+   "en": "Nuweiba Port",
+   "src": "ui"
+  },
+  "ui.7352": {
+   "ar": "للسعودية",
+   "en": "to Saudi Arabia",
+   "src": "ui"
+  },
+  "ui.7353": {
+   "ar": "لليبيا",
+   "en": "to Libya",
+   "src": "ui"
+  },
+  "ui.7354": {
+   "ar": "للسودان",
+   "en": "to Sudan",
+   "src": "ui"
+  },
+  "ui.7355": {
+   "ar": "مسار الصفحة",
+   "en": "Page path",
+   "src": "ui"
+  },
+  "ui.7356": {
+   "ar": "روابط الموقع",
+   "en": "Site links",
+   "src": "ui"
+  },
+  "ui.7357": {
+   "ar": "الحمولات",
+   "en": "Loads",
+   "src": "ui"
+  },
+  "ui.7358": {
+   "ar": "دخول لوحة التشغيل",
+   "en": "Dashboard sign-in",
+   "src": "ui"
+  },
+  "ui.7359": {
+   "ar": "نقل بري للبضائع بين محافظات مصر، مع تتبع مباشر لشحنتك.",
+   "en": "Land freight between Egypt's governorates, with live tracking of your shipment.",
+   "src": "ui"
+  },
+  "ui.7360": {
+   "ar": "النقل الدولي (السعودية، ليبيا، السودان)",
+   "en": "International transport (Saudi Arabia, Libya, Sudan)",
+   "src": "ui"
+  },
+  "ui.7361": {
+   "ar": "حمّل تطبيقات ديزل على موبايلك أو افتحها من المتصفح: للعملاء وأصحاب الشاحنات.",
+   "en": "Download the Diesel apps on your phone or open them in the browser: for clients and truck owners.",
+   "src": "ui"
+  },
+  "ui.7362": {
+   "ar": "آيفون",
+   "en": "iPhone",
+   "src": "ui"
+  },
+  "ui.7363": {
+   "ar": "ويب",
+   "en": "Web",
+   "src": "ui"
+  },
+  "ui.7364": {
+   "ar": "كل الحقوق محفوظة.",
+   "en": "All rights reserved.",
+   "src": "ui"
+  },
+  "ui.7365": {
+   "ar": "التطبيق",
+   "en": "The app",
+   "src": "ui"
+  },
+  "ui.7366": {
+   "ar": "مواعيد العمل:",
+   "en": "Working hours:",
+   "src": "ui"
+  },
+  "ui.7367": {
+   "ar": "الحاسبة بتطلع السعر الاسترشادي في ثواني من غير تسجيل، وبعد التأكيد بتتابع الشاحنة على الخريطة.",
+   "en": "The calculator gives you an indicative price in seconds without registration, and after confirmation you follow the truck on the map.",
+   "src": "ui"
+  },
+  "ui.7368": {
+   "ar": "كلّمنا واتساب",
+   "en": "Message us on WhatsApp",
+   "src": "ui"
+  },
+  "ui.7369": {
+   "ar": "بعد",
+   "en": "after",
+   "src": "ui"
+  },
+  "ui.7370": {
+   "ar": "لـ",
+   "en": "to",
+   "src": "ui"
+  },
+  "ui.7371": {
+   "ar": "جنيه للطن لكل كيلو",
+   "en": "EGP per tonne per kilometre",
+   "src": "ui"
+  },
+  "ui.7372": {
+   "ar": "شرائح المسافة (سعر الطن لكل كيلو)",
+   "en": "Distance bands (price per tonne per kilometre)",
+   "src": "ui"
+  },
+  "ui.7373": {
+   "ar": "المسافة",
+   "en": "Distance",
+   "src": "ui"
+  },
+  "ui.7374": {
+   "ar": "أكتر من",
+   "en": "More than",
+   "src": "ui"
+  },
+  "ui.7375": {
+   "ar": "السعر بيتحسب بالشرائح زي الكهربا: كل جزء من المسافة بيتحاسب بسعر شريحته (",
+   "en": "The price is calculated in bands like electricity: each part of the distance is charged at its band's rate (",
+   "src": "ui"
+  },
+  "ui.7376": {
+   "ar": "الناتج هو سعر الطن، وبيتضرب في الوزن الأساسي",
+   "en": "The result is the price per tonne, multiplied by the base weight",
+   "src": "ui"
+  },
+  "ui.7377": {
+   "ar": "طن. كل ما المسافة تطول، متوسط سعر الكيلو يقل.",
+   "en": "tonnes. The longer the distance, the lower the average price per kilometre.",
+   "src": "ui"
+  },
+  "ui.7378": {
+   "ar": "الوزن الأقل من",
+   "en": "A weight below",
+   "src": "ui"
+  },
+  "ui.7379": {
+   "ar": "طن بيتحاسب كرحلة كاملة (",
+   "en": "tonnes is charged as a full trip (",
+   "src": "ui"
+  },
+  "ui.7380": {
+   "ar": "طن)، وأقل مسافة بتتحاسب",
+   "en": "tonnes), and the minimum distance charged is",
+   "src": "ui"
+  },
+  "ui.7381": {
+   "ar": "كم.",
+   "en": "km.",
+   "src": "ui"
+  },
+  "ui.7382": {
+   "ar": "شغالة 24 ساعة طوال أيام الأسبوع. تقدر تطلب نقلة أو عرض سعر، وتتابع شحنتك على الخريطة في أي وقت،",
+   "en": "Operating 24 hours a day, all week. You can request a trip or a quote, and follow your shipment on the map at any time,",
+   "src": "ui"
+  },
+  "ui.7383": {
+   "ar": "طلب النقل وتتبع الشحنة متاحين من الموقع والتطبيق في أي وقت.",
+   "en": "Requesting transport and tracking the shipment are available from the website and the app at any time.",
+   "src": "ui"
+  },
+  "ui.7384": {
+   "ar": "للعميل (شركة):",
+   "en": "For the client (company):",
+   "src": "ui"
+  },
+  "ui.7385": {
+   "ar": "لصاحب الشاحنات (مورد):",
+   "en": "For the truck owner (supplier):",
+   "src": "ui"
+  },
+  "ui.7386": {
+   "ar": "للسائق:",
+   "en": "For the driver:",
+   "src": "ui"
+  },
+  "ui.7387": {
+   "ar": "المستندات بتتراجع قبل تفعيل الحساب.",
+   "en": "Documents are reviewed before the account is activated.",
+   "src": "ui"
+  },
+  "ui.7388": {
+   "ar": "ديزل... منصتك لإدارة النقل البري الثقيل من أول نقطة للتحميل لحد التسليم",
+   "en": "Diesel… your platform for managing heavy land transport from the first loading point to delivery",
+   "src": "ui"
+  },
+  "ui.7389": {
+   "ar": "بتربطك بموردين نقل معتمدين وأصحاب عربيات ووكلاء في مكان واحد، ومعاك خطوة بخطوة في متابعة الرحلة",
+   "en": "It connects you with approved transport suppliers, truck owners and agents in one place, and stands with you step by step through the trip",
+   "src": "ui"
+  },
+  "ui.7390": {
+   "ar": "إدارة شحنات النقل البري بتتوزع عادة على مكالمات متفرقة ورسايل واتساب وورق وملفات إكسل منفصلة، و",
+   "en": "Land freight management is usually scattered across separate calls, WhatsApp messages, paper and Excel files, and",
+   "src": "ui"
+  },
+  "ui.7391": {
+   "ar": "ديزل منصة واحدة بتجمع صاحب البضاعة مع موردين النقل المعتمدين وأصحاب العربيات والوكلاء، وبتدي مس",
+   "en": "Diesel is one platform that brings the goods owner together with approved transport suppliers, truck owners and agents, and gives room",
+   "src": "ui"
+  },
+  "ui.7392": {
+   "ar": "شبكة موردين معتمدين",
+   "en": "A network of approved suppliers",
+   "src": "ui"
+  },
+  "ui.7393": {
+   "ar": "إدارة الرحلات في مكان واحد",
+   "en": "Managing trips in one place",
+   "src": "ui"
+  },
+  "ui.7394": {
+   "ar": "متابعة كل رحلة من لحظة الطلب لحد التسليم من خلال المنصة، من غير ما تتوه بين وسايل تواصل مختلفة.",
+   "en": "Follow every trip from the moment of the request to delivery through the platform, without getting lost between different means of communication.",
+   "src": "ui"
+  },
+  "ui.7395": {
+   "ar": "تنظيم المستندات",
+   "en": "Organising documents",
    "src": "ui"
   }
  }
