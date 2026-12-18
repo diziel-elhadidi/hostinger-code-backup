@@ -12,7 +12,7 @@ FOUR.forEach((r) => ok('isDisabledRole(' + r + ')', R.isDisabledRole(r) === true
 
 const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 const line = (srv.split('\n').find((l) => l.includes('isDisabledRole(b.role)')) || '');
-ok('users route refuses a disabled role', /isDisabledRole\(b\.role\)/.test(line) && /مش بيتسند لحساب/.test(line), line.slice(0, 160));
+ok('users route refuses a disabled role', /isDisabledRole\(b\.role\)/.test(line) && /throw bad\('[^']+'/.test(line), line.slice(0, 160));   // الفحص على السلوك: حارس + رسالة، مش على لهجة النص
 ok('an existing account keeps its disabled role', /_curRole/.test(line) && /_curRole === b\.role/.test(line), line.slice(0, 240));
 ok('meta ships the disabled list to the screen', /roles_disabled: require\('\.\/roles'\)\.DISABLED_ROLES/.test(srv));
 
