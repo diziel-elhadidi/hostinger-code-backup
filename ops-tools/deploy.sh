@@ -106,6 +106,12 @@ log "WORKER_STOPPED"
 g checkout -f "$TARGET" -- . || { log "CHECKOUT_FAILED"; exit 1; }
 
 
+# 2026-12-18 (أمر main): node_modules متعقّب في الشجرة = الـcheckout هيمسح التبعيات. وقف فورًا.
+if g ls-files 2>/dev/null | grep -q "^node_modules"; then
+  log "NODE_MODULES_TRACKED — النشر متوقف قبل أي لمس"
+  exit 1
+fi
+
 # 2026-12-18 (أمر main): بوابة تبعيات — كل حزمة بيتطلبها الكود لازم تكون منصّبة قبل الريسارت.
 DEPS_MISSING=$(cd "$LIVE" && $NODE -e '
 const fs=require("fs"),path=require("path");
