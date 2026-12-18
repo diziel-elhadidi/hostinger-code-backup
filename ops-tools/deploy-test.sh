@@ -70,7 +70,7 @@ g checkout -f "$TARGET" -- . || { log "TEST_CHECKOUT_FAILED"; exit 1; }
 # 2026-12-18 (قرار main): migrations/*.sql بعد الـcheckout وقبل الـrestart. المنفّذ ops/migrate.js
 # (جوه الشجرة عشان envguard)، وسجل في schema_migrations. أي فشل = رجوع ووقف النشر.
 MIG_DIR="$LIVE/migrations"; MIG_N=0; MIG_NAMES=""
-DATA_DIR="${DATA_DIR:-$HOME/domains/test.diziel.app/ops-data}"
+DATA_DIR="$HOME/domains/test.diziel.app/ops-data"
 if [ -d "$MIG_DIR" ]; then
   for mf in $(ls "$MIG_DIR"/*.sql 2>/dev/null | sort); do
     bn=$(basename "$mf")
