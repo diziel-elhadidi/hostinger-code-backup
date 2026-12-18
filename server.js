@@ -45,7 +45,8 @@ try { const _slp = require("node:path").join(require("node:os").homedir(), "ops-
 const wrapMod = (m) => { const w = {}; for (const k of Object.keys(m)) { const v = m[k]; w[k] = typeof v === 'function' ? function (...a) { try { return v.apply(null, a); } catch (e) { if (e && e.status && !(e instanceof HttpErr)) throw new HttpErr(e.status, e.message); throw e; } } : v; } return w; };   // build batch 01: أخطاء الموديولات ترجع بكودها الصحيح وليس 500
 const PAY = wrapMod(require('./payments')(D)); const DVM = wrapMod(require('./devmap')(D));
 require('./acquire'); require('./drvidentity'); require('./archive'); require('./drvgate'); require('./metrics');   // معايير القياس: أعمدة assigned_at/assigned_by/km_loaded/km_empty   // 2026-12-08: أعمدة الأرشيف (is_archived) قبل أي قراءة   // تحميل مبكر: كود السواق واسم المستخدم — عمودين + trigger للسواق الجديد + backfill للموجودين (قرار محمد 2026-12-07)
-require('./secrets');   // خزنة الأسرار: تحميل مبكر + hydrate على process.env
+require('./secrets');
+try { require('./opsagents').start(); } catch (e) { console.error('opsagents.start', e.message); }   // 2026-12-18: دورة وكلاء التشغيل كل ١٠ دقايق (مفتاح إيقاف لكل وكيل)   // خزنة الأسرار: تحميل مبكر + hydrate على process.env
 require('./codes');   // تحميل مبكر: يجهّز جدول phone_verify وعمود users.phone_verified عند كل تشغيل (وليس عند أول فتح) // build batch 01 (main 03:05) // h55: فلترة/بحث/فلاتر محفوظة
 try { require('./axleload').ensure(); } catch (e) { console.error('axleload.ensure', e.message); }
 try { require('./legal').warnIfMissing(); } catch (e) { console.error('legal.enforceState', e.message); }   // 2026-12-15: تحذير واضح في اللوج لو مفتاح الإجبار القانوني غايب
@@ -3076,6 +3077,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     const rows = D.db.prepare("SELECT o.code, o.status, COALESCE(f.from_place,'') AS from_place, COALESCE(f.to_place,'') AS to_place, COALESCE(f.cargo,'') AS cargo, o.tons, o.driver, o.truck FROM operations o LEFT JOIN offers f ON f.code = o.offer WHERE o.start_date = ? ORDER BY o.id DESC").all(K.todayISO()).filter(r => allowed.has(r.code));
     return send(res, 200, rows);
   }
+  if (p[0] === 'opsagents') return require('./opsagents').route({ req, res, p, method, url, send, readBody, bad, forbid, nf, u });   // 2026-12-18: وكلاء التشغيل (بند 584/585) — اقتراحات مسجلة بسبابها، صفر إرسال تلقائي
   const e = p[0]; const def = M.entities[e]; if (!def || def.custom) throw nf('مسار غير موجود');
   // 2026-12-15 (قرار محمد): المراجع المستقل ممنوع من الكيانات المالية الستة بالكامل — والقراءة زي الكتابة
   if (u.role === 'reviewer' && require('./moneyroles').blocksReviewer(e)) { try { D.audit(u.username, 'reviewer_money_denied', e, '', { path: 'server' }); } catch (er) {} throw forbid('حساب المراجع المستقل ليس لديه وصول إلى الكيانات المالية'); }
