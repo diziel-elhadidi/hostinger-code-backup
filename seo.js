@@ -529,7 +529,10 @@ function llms(base) {
 // ---- الراوتر: يرجّع true لو الصفحة اتخدمت ----
 function handle(req, res, url, SEC) {
   const p = decodeURIComponent(url.pathname).replace(/\/+$/, '') || '/'; const base = baseOf(req);
-  const html = (s, code = 200) => { res.writeHead(code, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=600' })); res.end(s); return true; };
+  const _L = require('./i18n/lang.js'); const _lg = _L.langOf(req || {});
+  const html = (s, code = 200) => { res.writeHead(code, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=600' }));
+    if (_lg === 'en') { const _r = _L.translateMarkup(s, _lg); if (_r.untranslated.length) { try { console.log('[i18n] seo untranslated:', _r.untranslated.length, JSON.stringify(_r.untranslated.slice(0,5))); } catch (e) {} } s = _r.html.replace('lang="ar" dir="rtl"', 'lang="en" dir="ltr"'); }
+    res.end(s); return true; };
   const txt = (s, type) => { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' }); res.end(s); return true; };
   if (p === '/robots.txt') return txt(robots(base), 'text/plain; charset=utf-8');
   if (p === '/sitemap.xml') return txt(sitemap(base), 'application/xml; charset=utf-8');
