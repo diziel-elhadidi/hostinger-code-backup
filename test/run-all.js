@@ -30,8 +30,15 @@ for (const f of files) {
   const tick = (out.match(/✓/g) || []).length, cross = (out.match(/✗/g) || []).length;
   const okLines = (out.match(/^\s*ok\s/gmi) || []).length;
   const pn = out.match(/(\d+)\s*(?:pass|passed|ناجح)/i), fn = out.match(/(\d+)\s*(?:fail|failed|فشل)/i);
-  const pass = Math.max(tick + okLines, pn ? parseInt(pn[1], 10) : 0);
-  const fail = Math.max(cross, fn ? parseInt(fn[1], 10) : 0);
+  // 2026-12-18 (أمر main): صيغ تانية كانت بتتحسب صفر — TAP ("# pass 6 / # fail 1")،
+  // و"RESULT FAIL 10/11"، وسطور بتبدأ بـ"FAIL ". كانت بتظهر ✗0 والملف بيتحسب فاضي.
+  const tapPass = out.match(/#\s*pass\s+(\d+)/i), tapFail = out.match(/#\s*fail\s+(\d+)/i);
+  const resFail = out.match(/RESULT\s+FAIL\s+(\d+)\s*\/\s*(\d+)/i);
+  const failLines = (out.match(/^\s*FAIL\s+\S/gm) || []).length;
+  const resPassed = resFail ? parseInt(resFail[1], 10) : 0;
+  const resTotal = resFail ? parseInt(resFail[2], 10) : 0;
+  const pass = Math.max(tick + okLines, pn ? parseInt(pn[1], 10) : 0, tapPass ? parseInt(tapPass[1], 10) : 0, resPassed);
+  const fail = Math.max(cross, fn ? parseInt(fn[1], 10) : 0, tapFail ? parseInt(tapFail[1], 10) : 0, resFail ? Math.max(0, resTotal - resPassed) : 0, failLines);
   let status = r.status === 0 ? 'OK' : r.status === 2 ? 'SKIP' : 'FAIL';
   // 2026-12-18 (أمر main): الاختبارات اللي بتفتح جلسة على البوابة (_portal1217) محتاجة بيئة شغالة.
   // الفشل الكاذب بيعلّم الناس يتجاهلوا الأحمر — فبتتعلّم SKIP بسبب مكتوب لحد ما تتشغل بـDZ_PORTAL_TESTS=1.
