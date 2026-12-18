@@ -42,6 +42,7 @@ ok(R.normalizeRole('privacy_officer').role === 'privacy_officer' && R.normalizeR
 // ---- ٤) الصلاحية ----
 ok(P.can({ id: 1, username: 'priv', role: 'privacy_officer' }) === true, 'مسؤول الخصوصية يدخل');
 ok(P.can({ id: 2, username: 'sales1', role: 'sales' }) === false, 'السيلز ما يدخلش شاشة الخصوصية');
+ok(P.can({ id: 3, username: 'admin1', role: 'admin' }) === true, 'مدير النظام يدخل شاشة الخصوصية (قرار محمد ١٨ ديسمبر)');
 
 // ---- ٥) القايمة المقنّعة ----
 D.db.prepare("INSERT INTO parties(code,name,type,status,phone,national_id) VALUES('CD-1','محمد الهديدي','عميل مباشر','نشط','01000192313','29808150101234')").run();
@@ -53,6 +54,9 @@ const out = P.reveal({ user: { id: 1, username: 'priv', role: 'privacy_officer' 
 ok(out.ok === true && out.value === '01000192313', 'الكشف بيرجّع القيمة الكاملة للمسؤول');
 const log = D.db.prepare('SELECT * FROM privacy_reveal').all();
 ok(log.length === 1 && log[0].username === 'priv' && log[0].field === 'phone' && log[0].reason.includes('شكوى'), 'الكشف اتسجل في privacy_reveal', JSON.stringify(log[0]));
+const adm = P.reveal({ user: { id: 3, username: 'admin1', role: 'admin' }, kind: 'parties', ref: 'CD-1', field: 'phone', reason: 'مراجعة شكوى — الأدمن' });
+const log2 = D.db.prepare("SELECT * FROM privacy_reveal WHERE username='admin1'").all();
+ok(adm.ok === true && log2.length === 1 && log2[0].field === 'phone', 'كشف الأدمن بيتسجل برضه في privacy_reveal', JSON.stringify(log2[0]));
 let threw = false; try { P.reveal({ user: { id: 1, username: 'priv' }, kind: 'parties', ref: 'CD-1', field: 'phone', reason: 'x' }); } catch (e) { threw = e.status === 400; }
 ok(threw, 'كشف بلا سبب واضح بيترفض (400)');
 threw = false; try { P.reveal({ user: { id: 1, username: 'priv' }, kind: 'parties', ref: 'CD-1', field: 'credit_limit', reason: 'مراجعة حساب' }); } catch (e) { threw = e.status === 400; }

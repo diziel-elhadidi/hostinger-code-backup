@@ -23,6 +23,8 @@ ok(C.canSet(U('admin')).ok === true, 'مدير النظام: مسموح');
 ok(C.canSet(U('executive')).ok === true, 'المدير التنفيذي: مسموح');
 ok(C.canSet(U('accountant')).ok === true, 'المحاسب: مسموح');
 ok(C.canSet(U('acc_mgr')).ok === true, 'مدير الحسابات: مسموح');
+let sm = C.canSet(U('sales_mgr'));
+ok(sm.ok === false && sm.code === 'no_permission', 'مدير المبيعات: ممنوع (قرار محمد ١٨ ديسمبر — بيطلب مش بيحدد)', JSON.stringify(sm));
 ok(C.canSet(U('fin_mgr')).ok === true, 'المدير المالي: مسموح');
 let r = C.canSet(U('sales'));
 ok(r.ok === false && r.code === 'no_permission', 'السيلز: ممنوع (مفيش credit_terms)', JSON.stringify(r));
