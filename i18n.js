@@ -1,6 +1,6 @@
 'use strict';
-// 2026-12-14 (طلب محمد عبر Main): كل قايمة في /api/public ترجع كمان <name>_i18n بنفس الترتيب — {code, ar, en}.
-// الكود ثابت إنجليزي، والـen ترجمة مهنية. القايمة الأصلية بتفضل زي ما هي (إضافة مش استبدال) عشان التطبيقات القديمة.
+// 2026-12-14 (طلب محمد عبر Main): كل قائمة في /api/public ترجع أيضًا <name>_i18n بنفس الترتيب — {code, ar, en}.
+// الكود ثابت إنجليزي، والـen ترجمة مهنية. القائمة الأصلية تبقى كما هي (إضافة لا استبدال) من أجل التطبيقات القديمة.
 const T = {
   trip_types: {
     'نقل محلي': ['LOCAL', 'Local haul'],
@@ -86,7 +86,7 @@ const T = {
   },
 };
 
-// حالات الطلب/النقلة اللي السيرفر بيحسبها
+// حالات الطلب/النقلة التي يحسبها السيرفر
 const STATES = {
   'مسودة': ['DRAFT', 'Draft'],
   'ناقص بيانات': ['INCOMPLETE', 'Missing details'],
@@ -101,7 +101,7 @@ const STATES = {
   'تم التسليم': ['DELIVERED', 'Delivered'],
   'منتهية': ['CLOSED', 'Closed'],
   'ملغاة': ['CANCELLED', 'Cancelled'],
-  // مراحل الرحلة (١٥) والمراحل اللي العميل بيشوفها (١٠)
+  //   مراحل الرحلة (١٥) والمراحل التي يراها العميل (١٠)
   'طلب': ['STAGE_REQUEST', 'Request'],
   'مراجعة الطلب': ['STAGE_REVIEW', 'Request review'],
   'قبول': ['STAGE_ACCEPT', 'Acceptance'],
@@ -149,7 +149,7 @@ function dueSourcePair(v) { const p = pair(DUE_SOURCE, v); return p; }
 function statePair(v) { const p = pair(STATES, v); return p; }
 function permsI18n() { const o = {}; for (const k of Object.keys(PERMS)) o[k] = { code: PERMS[k][0], ar: null, en: PERMS[k][1] }; return o; }
 
-// القوايم اللي /api/public بيبعتها — نضيف لكل واحدة <name>_i18n بنفس الترتيب
+// القوائم التي يبعثها /api/public — نضيف لكل واحدة <name>_i18n بنفس الترتيب
 function i18nFor(lists) {
   const L = lists || {};
   const arr = (k) => (Array.isArray(L[k]) ? L[k].map((x) => String((x && x.label) || x || '').trim()).filter(Boolean) : []);

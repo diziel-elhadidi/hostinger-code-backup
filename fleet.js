@@ -103,7 +103,8 @@ function tripRow(c, op){
                      license_exp: drv.license_exp||null, license_days_left: daysLeft(drv.license_exp), license_expired: (daysLeft(drv.license_exp)!=null && daysLeft(drv.license_exp)<0)}},
     partner: {code: partner.code||t.supplier||null, name: partner.name||null, account_status: partner.account_status||'نشط',
               account_status_reason: partner.account_status_reason||null, account_status_at: partner.account_status_at||null,
-              settlement: settlementOf(c, partner.code||t.supplier)},
+              settlement: settlementOf(c, partner.code||t.supplier),
+              settlement_label: require('./dzlabels').ar(settlementOf(c, partner.code||t.supplier))},
     last_location: loc,
     movement: {last_seen_at: last?last.ts:null, stale_hours: last?Math.round((hrs(last.ts)||0)*10)/10:null, stopped: (last && (hrs(last.ts)||0) > 3),
                moving: !!(last && (hrs(last.ts)||0) < 0.25 && (+last.speed||0) > 1), speed_kmh: (last && last.speed!=null) ? Math.round(+last.speed) : null},   // 2026-12-13: حركة صريحة + سرعة كم/س للخريطة

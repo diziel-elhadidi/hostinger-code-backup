@@ -1,7 +1,7 @@
 'use strict';
 // منع تكرار البيانات: الموبايلات واللوحات والأرقام القومية وأسماء الشركات تتسجل مرة واحدة بس.
 // قبل أي مقارنة كل الحروف المتشابهة بتتقري حرف واحد (ا أ إ آ ٱ / ى ي / ة ه / ؤ و / ئ ي)، والأرقام العربية زي الإنجليزية، والمسافات والشَّرط مالهاش أثر.
-// اللوحات بتتحفظ بشكل واحد ثابت: الحروف منفصلة بمسافة ثم الأرقام (مثال: ن ق ل 4521). الموبايلات المصرية بتتحفظ 01xxxxxxxxx.
+// اللوحات تُحفظ بشكل واحد ثابت: الحروف منفصلة بمسافة ثم الأرقام (مثال: ن ق ل 4521). الموبايلات المصرية تُحفظ 01xxxxxxxxx.
 
 const AR_DIGITS = /[٠-٩۰-۹]/g;
 const digits = (s) => String(s ?? '').replace(AR_DIGITS, (d) => { const c = d.charCodeAt(0); return String(c >= 0x6F0 ? c - 0x6F0 : c - 0x660); });
@@ -35,9 +35,9 @@ const CANON = { plate: canonPlate, phone: canonPhone, id: canonId, email: (v) =>
 
 // القواعد: كل مجموعة حقول بتتقارن ببعضها في كل سجلات الكيان (والسجل نفسه).
 //   also: كيانات تانية بيتقارن بيها نفس الرقم (عميل محتمل لنفس رقم عميل موجود مثلاً)
-//   when: شرط على السجل عشان يدخل المقارنة
+//   when: شرط على السجل حتى يدخل المقارنة
 // 2026-12-15 (قرار main): الشركة تتقرا من owner_class الأول (فرد/قاصر/ورثة/غامض = شخص، جهة = شركة)،
-// وبعدها من النوع. ورثة وقاصر مش شركة، وجهة شركة، حتى لو النوع اتسع في القايمة.
+// وبعدها من النوع. ورثة وقاصر ليسا شركة، وجهة شركة، حتى لو اتسع النوع في القائمة.
 const PERSON_CLASSES = ['فرد', 'قاصر', 'ورثة', 'غامض'];
 const COMPANY = (r) => {
   const oc = String((r && r.owner_class) || '').trim();
@@ -55,11 +55,11 @@ const RULES = {
 const NOUN = { trailers: 'المقطورة', trucks: 'الشاحنة', parties: 'الطرف', drivers: 'السائق', employees: 'الموظف', leads: 'العميل المحتمل' };
 const labelOf = (e, r) => `${NOUN[e]} ${r.code}${r.name || r.head_plate || r.plate ? ' — ' + (r.name || r.head_plate || r.plate) : ''}`;
 
-// توحيد الشكل قبل الحفظ (للحقول اللي اتبعتت بس)
+// توحيد الشكل قبل الحفظ (للحقول التي أُرسلت فقط)
 function canonize(e, out) {
   for (const rule of RULES[e] || []) { const fn = CANON[rule.kind]; if (!fn) continue; for (const k of rule.fields) if (k in out && out[k] != null && out[k] !== '') out[k] = fn(out[k]); }
 }
-// فحص التكرار: يتفحص بس الحقول اللي اتغيرت (عشان تكرار قديم ما يوقفش تعديل حاجة تانية في نفس السجل)
+// فحص التكرار: تُفحص فقط الحقول التي تغيّرت (حتى لا يوقف تكرار قديم تعديل شيء آخر في نفس السجل)
 function check(e, full, existing, comp, bad, opts = {}) {
   for (const rule of RULES[e] || []) {
     if (rule.when && !rule.when(full)) continue; const key = KEY[rule.kind]; const mine = [];
@@ -72,7 +72,7 @@ function check(e, full, existing, comp, bad, opts = {}) {
     for (const [k, kk] of fresh) for (const [pe, pf, pw] of pools) for (const r of comp.R[pe] || []) {
       if (pe === e && existing && r.code === existing.code) continue; if (opts.skip && opts.skip[pe] === r.code) continue; if (pw && !pw(r)) continue;
       if (pf.some(f => r[f] != null && r[f] !== '' && key(r[f]) === kk)) {
-        const hint = pe === 'leads' && e === 'parties' ? ' حوّل العميل المحتمل لعميل من صفحته بدل ما تضيفه من جديد.' : pe === 'parties' && e === 'leads' ? ' ده عميل مسجّل بالفعل.' : '';
+        const hint = pe === 'leads' && e === 'parties' ? ' حوّل العميل المحتمل لعميل من صفحته بدل ما تضيفه من جديد.' : pe === 'parties' && e === 'leads' ? ' هذا عميل مسجّل بالفعل.' : '';
         throw bad(`${rule.what} (${full[k]}) مسجّل بالفعل في ${labelOf(pe, r)}.${hint}`);
       }
     }
@@ -98,7 +98,7 @@ function migrate(db) {
   return n;
 }
 
-// 2026-12-09: شكل اللوحة المصرية — مش رفض، بس تعليم «محتاج مراجعة» (المصدر: لوحات تسجيل المركبات في مصر — حروف عربية + أرقام، القاهرة 000-xxx والجيزة 0000-xx وغيرها 0000-xxx، واللاتيني مقابل للحروف)
+// 2026-12-09: شكل اللوحة المصرية — لا رفض، لكن تعليم «محتاج مراجعة» (المصدر: لوحات تسجيل المركبات في مصر — حروف عربية + أرقام، القاهرة 000-xxx والجيزة 0000-xx وغيرها 0000-xxx، واللاتيني مقابل للحروف)
 const AR_LETTERS = 'ابتثجحخدذرزسشصضطظعغفقكلمنهويىةءأإآؤئ';
 const LAT_LETTERS = 'abtgdrscTefqklmnhwiopzjuvxyz';
 function plateShape(plate) {

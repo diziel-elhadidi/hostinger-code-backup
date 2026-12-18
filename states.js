@@ -1,6 +1,6 @@
 'use strict';
 // جدول انتقالات الحالات الموحّد (خطوة 5، قرار إلزامي): كل كيان له حالاته، ومن أنهي حالة لأنهي حالة، ومين يقدر.
-// أي كود بيغيّر حالة بيسأل الجدول ده (assertMove)، فمفيش انتقال غير مكتوب هنا. الجدول بيعكس القواعد الموجودة فعلاً، مش بيغيّر معاملة حد.
+// أي كود يغيّر حالة يسأل هذا الجدول (assertMove)، فلا انتقال غير مكتوب هنا. الجدول يعكس القواعد الموجودة فعلًا، لا يغيّر معاملة أحد.
 // roles: أدوار النظام ('admin' ... ) أو 'driver' (من تطبيقه) أو '*' (أي طرف مسموح له بالإجراء من مساره).
 const ADMINS = ['admin', 'executive'];
 const T = {
@@ -40,19 +40,19 @@ function can(entity, from, to, role) {
   if (!has(entity)) return false; const row = T[entity].moves[from]; if (!row || !row[to]) return false; const rs = row[to];
   return !role || rs.includes('*') || rs.includes(role);
 }
-// يرمي لو الانتقال مش مكتوب في الجدول أو الدور مش مسموح له. bad: دالة إنشاء الخطأ المعتادة.
+// يرمي إن لم يكن الانتقال مكتوبًا في الجدول أو لم يكن الدور مسموحًا له. bad: دالة إنشاء الخطأ المعتادة.
 function assertMove(entity, from, to, role, bad) {
   if (from === to) return;
   if (!has(entity)) throw bad('كيان غير معروف: ' + entity);
   if (!T[entity].moves[from] || !T[entity].moves[from][to]) throw bad(`انتقال غير مسموح من (${from}) إلى (${to})`);
-  if (role !== undefined && !can(entity, from, to, role)) throw bad(`الدور ده مش مسموح له بالانتقال من (${from}) إلى (${to})`);
+  if (role !== undefined && !can(entity, from, to, role)) throw bad(`هذا الدور غير مسموح له بالانتقال من (${from}) إلى (${to})`);
 }
 const nextOf = (entity, from) => has(entity) && T[entity].moves[from] ? Object.keys(T[entity].moves[from]) : [];
 // وصف الجدول كله (للقراءة والتقارير)
 const describe = () => Object.fromEntries(Object.entries(T).map(([e, d]) => [e, { start: d.start, final: d.final, states: [...new Set([d.start, ...Object.keys(d.moves), ...Object.values(d.moves).flatMap(r => Object.keys(r))])], moves: Object.entries(d.moves).flatMap(([f, r]) => Object.entries(r).map(([t, roles]) => ({ from: f, to: t, roles }))) }]));
 
 // ---------- تقرير المتوقع مقابل المستحق (قراءة بس، من غير تصحيح أي بيانات) ----------
-// المتوقع = إجمالي الرحلة المسعّرة. المستحق = اللي بقى مستحق فعلاً بعد التسليم. المدفوع والمتبقي بالجنيه بس (عملات تانية بتتعلّم).
+// المتوقع = إجمالي الرحلة المسعّرة. المستحق = الذي صار مستحقًا فعلًا بعد التسليم. المدفوع والمتبقي بالجنيه فقط (عملات أخرى تُعلَّم).
 function report() {
   const K = require('./compute'); const AP = require('./approve'); const c = K.computeAll(); const BASE = require('./meta').BASE_CUR; const N = (v) => +v || 0; const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   const sum = { client: { expected: 0, due: 0, paid: 0, remaining: 0 }, supplier: { expected: 0, due: 0, paid: 0, remaining: 0 } }; const flags = []; let counted = 0, skippedFx = 0; const fx = {};   // الرحلات بعملات تانية: كل عملة ليها ملخصها (من غير جمع عملات مع بعض)
@@ -60,7 +60,7 @@ function report() {
   const push = (o, kind, why) => flags.push({ operation: o.code, kind, why, status: o.status, client: o.client_name || '', supplier: o.supplier_name || '' });
   for (const o of c.R.operations) {
     if (!AP.isApproved(o) || o.status === 'ملغاة') continue;
-    const cc = o.c_cur === BASE, sc = o.s_cur === BASE; if ((o.client_price != null && !cc) || (o.supplier_price != null && !sc)) { skippedFx++; push(o, 'عملة', `رحلة بعملة (${!cc ? o.c_cur : o.s_cur}): في ملخص العملة، مش في إجماليات الجنيه`); }
+    const cc = o.c_cur === BASE, sc = o.s_cur === BASE; if ((o.client_price != null && !cc) || (o.supplier_price != null && !sc)) { skippedFx++; push(o, 'عملة', `رحلة بعملة (${!cc ? o.c_cur : o.s_cur}): في ملخص العملة، لا في إجماليات الجنيه`); }
     counted++;
     if (o.client_price != null && cc) { sum.client.expected += N(o.client_price) + N(o.c_vat_amt); sum.client.due += N(o.cinv); sum.client.paid += N(o.camt); sum.client.remaining += N(o.crem); }
     if (o.supplier_price != null && sc) { sum.supplier.expected += N(o.supplier_price); sum.supplier.due += N(o.sinv); sum.supplier.paid += N(o.samt); sum.supplier.remaining += N(o.srem); }
@@ -78,6 +78,6 @@ function report() {
   }
   for (const k of ['client', 'supplier']) for (const x of Object.keys(sum[k])) sum[k][x] = r2(sum[k][x]);
   for (const g of Object.values(fx)) for (const k of ['client', 'supplier']) for (const x of Object.keys(g[k])) g[k][x] = r2(g[k][x]);
-  return { currency: BASE, generated_at: new Date().toISOString(), trips: counted, skipped_fx: skippedFx, by_currency: fx, sum, gap: { client: r2(sum.client.expected - sum.client.due), supplier: r2(sum.supplier.expected - sum.supplier.due) }, flags: flags.slice(0, 500), flag_count: flags.length, note: 'تقرير للقراءة بس. مفيش بيانات اتعدّلت.' };
+  return { currency: BASE, generated_at: new Date().toISOString(), trips: counted, skipped_fx: skippedFx, by_currency: fx, sum, gap: { client: r2(sum.client.expected - sum.client.due), supplier: r2(sum.supplier.expected - sum.supplier.due) }, flags: flags.slice(0, 500), flag_count: flags.length, note: 'تقرير للقراءة فقط. لم تُعدَّل أي بيانات.' };
 }
 module.exports = { T, can, assertMove, nextOf, describe, report };

@@ -160,7 +160,7 @@ function newTrailerFor(b, u, truck, opts) {
 const qtyBoss = (u, o) => SC.canApprove(u, 'operations', o) || SC.moneyBoss(u);
 D.db.exec('CREATE TABLE IF NOT EXISTS sys_flags (k TEXT PRIMARY KEY, v TEXT, by_user TEXT, at TEXT, note TEXT)');
 const lockdownRow = () => D.db.prepare("SELECT * FROM sys_flags WHERE k='lockdown'").get();
-const lockdownOn = () => { const r = lockdownRow(); return !!(r && r.v === '1'); };   // PH-14-F16: الإغلاق الطارئ، افتراضيًا مطفي. المالك (admin) بس يشغّله ومش بيتقفل
+const lockdownOn = () => { const r = lockdownRow(); return !!(r && r.v === '1'); };   // PH-14-F16: الإغلاق الطارئ، افتراضيًا مطفي. المالك (admin) فقط يشغّله ولا يُقفل
 const isLockOwner = (u) => { try { return !!u && require('./backupx').isOwner(u); } catch { return false; } };
 const STEPUP_ON = () => process.env.DIZIEL_TEST_FAST_LOGIN !== '1' || process.env.DIZIEL_TEST_STEPUP === '1';   // PH-14-F05: في الاختبار المحلي السريع بيتخطى إلا لو DIZIEL_TEST_STEPUP=1
 const stepup = (u, b) => { if (!STEPUP_ON()) return; try { reauth(u, b); } catch (e) { const x = new HttpErr(400, (b && b.account_password) ? 'كلمة المرور غير صحيحة. الإجراء ده حساس ومحتاج كلمة مرور حسابك.' : 'الإجراء ده حساس: اكتب كلمة مرور حسابك للتأكيد.'); x.extra = { need_stepup: true }; throw x; } };
@@ -354,7 +354,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if (t && ['في صيانة', 'خارج الخدمة'].includes(t.status) && isAct && moved) throw bad(`الشاحنة ${t.code} حالتها «${t.status}» ومينفعش تتسند لنقلة. غيّر حالتها لـ «متاحة» الأول أو اختار شاحنة تانية.`);   // PH-06-F11
     if (t && t.license_status === 'منتهي' && isAct && !existing) throw bad(`ترخيص الشاحنة ${t.code} منتهي`);
     if (d && d.license_status === 'منتهية' && isAct && !existing) throw bad(`رخصة السائق ${d.name} منتهية`);
-    // PH-07-F14: بعد القفل المالي الأسعار والكميات ما تتعدّلش، إلا لمدير النظام بسبب مكتوب (5 أحرف على الأقل) بيتسجل في التدقيق
+    // PH-07-F14: بعد القفل المالي الأسعار والكميات لا تتعدل، إلا لمدير النظام بسبب مكتوب (5 أحرف على الأقل) يُسجل في التدقيق
     if (existing && existing.status === 'مقفلة مالياً') {
       const LOCKED_FIELDS = ['c_rate', 'c_overnight', 'c_det_rate', 'c_det', 'c_road', 'c_vat_amt', 'c_office', 'c_short', 'ins_price', 'ins_cost', 'commission', 's_rate', 's_overnight', 's_det_rate', 's_det', 's_road', 's_tip', 's_office', 's_short', 'other_costs', 'tons', 'c_calc', 's_calc', 'capital'];
       const chg = LOCKED_FIELDS.filter(f => f in out && String(out[f] ?? '') !== String(existing[f] ?? '') && !(out[f] !== null && existing[f] !== null && out[f] !== '' && existing[f] !== '' && +out[f] === +existing[f]));

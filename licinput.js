@@ -1,7 +1,7 @@
 'use strict';
 // 2026-12-15 (قرار main): إدخال بيانات الرخصة — فردي وجماعي، والحد القانوني المتوقع جنب الحقول،
 // وسجل مين أدخل ومين اعتمد وامتى. الكتابة على trucks بس: type / gross_kg / empty_kg / axles / axle_config.
-// الاعتماد مش شرط للحفظ (المسودة مسموحة)، بس الحاسبة بتفضل مقفولة لحد ما docsgate يقول doc_ok.
+// الاعتماد ليس شرطًا للحفظ (المسودة مسموحة)، لكن الحاسبة تبقى مقفولة حتى يقول docsgate إن doc_ok.
 
 const D = require('./db');
 const ID = require('./identity');
@@ -48,7 +48,7 @@ function validate(b) {
   if (b.type !== undefined && b.type !== null) {
     const t = String(b.type).trim();
     if (!t) errs.push('النوع مطلوب');
-    else if (T.indexOf(t) < 0) errs.push('النوع «' + t + '» مش في قايمة الأنواع');
+    else if (T.indexOf(t) < 0) errs.push('النوع «' + t + '» غير موجود في قائمة الأنواع');
     else out.type = t;
   }
   const num = (k, ar) => {
@@ -69,7 +69,7 @@ function validate(b) {
     const v = String(b.axle_config).trim();
     if (v) {
       const AX = require('./axleload');
-      if (!AX.resolve(v)) errs.push('تركيبة المحاور «' + v + '» مش معروفة');
+      if (!AX.resolve(v)) errs.push('تركيبة المحاور «' + v + '» غير معروفة');
       else out.axle_config = v;
     }
   }
@@ -85,7 +85,7 @@ function warningsFor(patch, cur) {
   const out = [];
   if (exp.gross_kg && patch.gross_kg && Math.abs(patch.gross_kg - exp.gross_kg) / exp.gross_kg > 0.15) out.push({ code: 'gross_vs_type', ar: 'الوزن الإجمالي بعيد عن المعتاد للنوع (' + exp.gross_kg + ' كجم) — راجع الرخصة', en: 'Gross weight differs from the type default (' + exp.gross_kg + ' kg), check the licence' });
   if (exp.empty_kg && patch.empty_kg && Math.abs(patch.empty_kg - exp.empty_kg) / exp.empty_kg > 0.25) out.push({ code: 'empty_vs_type', ar: 'الوزن الفارغ بعيد عن المعتاد للنوع (' + exp.empty_kg + ' كجم) — راجع الرخصة', en: 'Empty weight differs from the type default (' + exp.empty_kg + ' kg), check the licence' });
-  if (exp.needs_confirm && exp.gross_kg) out.push({ code: 'type_needs_confirm', ar: 'الرقم القانوني للنوع ده لسه محتاج تأكيد', en: 'The legal figure for this type still needs confirmation' });
+  if (exp.needs_confirm && exp.gross_kg) out.push({ code: 'type_needs_confirm', ar: 'الرقم القانوني لهذا النوع ما زال يحتاج تأكيدًا', en: 'The legal figure for this type still needs confirmation' });
   return out;
 }
 
@@ -111,7 +111,7 @@ async function route(ctx) {
 
   // قايمة الانتظار: نفس قايمة النواقص + الحد المتوقع لكل عربية
   if (method === 'GET' && p[0] === 'trucks' && p[1] === 'license-queue') {
-    if (ENTER_ROLES.indexOf(role) < 0 && role !== 'reviewer') throw forbid('الشاشة دي مش متاحة لنوع حسابك.');
+    if (ENTER_ROLES.indexOf(role) < 0 && role !== 'reviewer') throw forbid('هذه الشاشة غير متاحة لنوع حسابك.');
     const DG = require('./docsgate');
     const dm = DG.loadAll();
     const rows = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.type, t.gross_kg, t.empty_kg, t.axles, t.axle_config, t.license_exp, t.license_approved_at, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND COALESCE(o.is_test,0)=0) AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND COALESCE(t.is_test,0)=0").all();
@@ -137,13 +137,13 @@ async function route(ctx) {
 
   // إدخال بيانات رخصة عربية واحدة
   if (method === 'POST' && p[0] === 'trucks' && p[1] && p[2] === 'license' && !p[3]) {
-    if (ENTER_ROLES.indexOf(role) < 0) throw forbid('إدخال بيانات الرخصة مش من صلاحيتك.');
+    if (ENTER_ROLES.indexOf(role) < 0) throw forbid('إدخال بيانات الرخصة ليس من صلاحيتك.');
     const t = rowOf(p[1]);
     if (!t) throw nf('العربية غير موجودة');
     const b = (await readBody(req)) || {};
     const v = validate(b);
     if (v.errs.length) throw bad(v.errs.join(' · '));
-    if (!Object.keys(v.patch).length) throw bad('مفيش أي حقل بيتكتب');
+    if (!Object.keys(v.patch).length) throw bad('لا حقل قابل للكتابة');
     const before = snapshot(t);
     const changes = write(t.code, v.patch, u, b.source || 'manual');
     const after = snapshot(rowOf(t.code) || t);
@@ -158,7 +158,7 @@ async function route(ctx) {
     if (!t) throw nf('العربية غير موجودة');
     const DG = require('./docsgate');
     const st = DG.stateOf(t.code);
-    if (st.status_code === 'no_doc') throw bad('مفيش صورة رخصة على العربية — ارفعها الأول، الاعتماد مش بديل عن المستند.');
+    if (st.status_code === 'no_doc') throw bad('لا صورة رخصة على العربية — ارفعها أولًا، فالاعتماد ليس بديلًا عن المستند.');
     if (st.status_code === 'doc_unreadable') throw bad('بيانات الرخصة ناقصة (' + st.missing_fields.map((f) => f.ar).join('، ') + ') — كمّلها قبل الاعتماد.');
     const now = new Date().toISOString();
     D.db.prepare('UPDATE trucks SET license_approved_by=?, license_approved_at=?, updated_at=?, updated_by=? WHERE code=?').run(u.username, now, now, u.username, t.code);
@@ -168,10 +168,10 @@ async function route(ctx) {
 
   // استيراد جماعي من جدول درايف — dry_run افتراضي، والكتابة بس لما apply=true
   if (method === 'POST' && p[0] === 'trucks' && p[1] === 'license-import') {
-    if (ENTER_ROLES.indexOf(role) < 0) throw forbid('الاستيراد مش من صلاحيتك.');
+    if (ENTER_ROLES.indexOf(role) < 0) throw forbid('الاستيراد ليس من صلاحيتك.');
     const b = (await readBody(req, 2000000)) || {};
     const rows = Array.isArray(b.rows) ? b.rows : [];
-    if (!rows.length) throw bad('مفيش صفوف في الملف');
+    if (!rows.length) throw bad('لا صفوف في الملف');
     const apply = b.apply === true;
     const force = b.force === true;
     const res1 = { apply: apply, total: rows.length, matched: 0, updated: 0, skipped_existing: 0, not_found: 0, ambiguous: 0, invalid: 0, errors: [] };
@@ -181,7 +181,7 @@ async function route(ctx) {
       let code = String(r.code || '').trim();
       if (code && !rowOf(code)) code = '';
       if (!code && r.plate) { const hit = rowByPlate(r.plate); if (hit === 'AMBIGUOUS') { res1.ambiguous++; res1.errors.push({ row: label, why: 'لوحة مكررة على أكتر من عربية' }); continue; } code = hit || ''; }
-      if (!code) { res1.not_found++; res1.errors.push({ row: label, why: 'مفيش عربية بالكود أو اللوحة دي' }); continue; }
+      if (!code) { res1.not_found++; res1.errors.push({ row: label, why: 'لا عربية بهذا الكود أو اللوحة' }); continue; }
       res1.matched++;
       const t = rowOf(code);
       const v = validate(r);
@@ -202,7 +202,7 @@ async function route(ctx) {
 
   // رفع صورة الرخصة أو التأمين على العربية من شاشة الإدخال
   if (method === 'POST' && p[0] === 'trucks' && p[1] && p[2] === 'license' && p[3] === 'doc') {
-    if (ENTER_ROLES.indexOf(role) < 0) throw forbid('رفع مستند الرخصة مش من صلاحيتك.');
+    if (ENTER_ROLES.indexOf(role) < 0) throw forbid('رفع مستند الرخصة ليس من صلاحيتك.');
     const t = rowOf(p[1]);
     if (!t) throw nf('العربية غير موجودة');
     const b = (await readBody(req, 12e6)) || {};
@@ -223,10 +223,10 @@ async function route(ctx) {
 
   // استيراد جماعي لصور الرخصة مع ربطها بالعربية عن طريق drive_file_id — الملف بيوصل base64
   if (method === 'POST' && p[0] === 'trucks' && p[1] === 'license-docs-ingest') {
-    if (ENTER_ROLES.indexOf(role) < 0) throw forbid('استيراد المستندات مش من صلاحيتك.');
+    if (ENTER_ROLES.indexOf(role) < 0) throw forbid('استيراد المستندات ليس من صلاحيتك.');
     const b = (await readBody(req, 40e6)) || {};
     const items = Array.isArray(b.items) ? b.items : [];
-    if (!items.length) throw bad('مفيش ملفات في الطلب');
+    if (!items.length) throw bad('لا ملفات في الطلب');
     const UP = require('./uploads');
     const EX = require('./extras');
     const DG = require('./docsgate');
@@ -236,8 +236,8 @@ async function route(ctx) {
       const label = String(r.drive_file_id || r.plate || r.code || '?');
       let code = String(r.code || '').trim();
       if (code && !rowOf(code)) code = '';
-      if (!code && r.plate) { const hit = rowByPlate(r.plate); if (hit === 'AMBIGUOUS') { out.ambiguous++; out.errors.push({ row: label, why: 'لوحة على أكتر من عربية — مفيش تخمين' }); continue; } code = hit || ''; }
-      if (!code) { out.not_found++; out.errors.push({ row: label, why: 'مفيش عربية مطابقة' }); continue; }
+      if (!code && r.plate) { const hit = rowByPlate(r.plate); if (hit === 'AMBIGUOUS') { out.ambiguous++; out.errors.push({ row: label, why: 'لوحة على أكثر من عربية — لا تخمين' }); continue; } code = hit || ''; }
+      if (!code) { out.not_found++; out.errors.push({ row: label, why: 'لا عربية مطابقة' }); continue; }
       try {
         const kind = UP.CANON[String(r.kind || 'رخصة عربية')] || 'رخصة عربية';
         UP.checkExt(r.name, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf'], bad);

@@ -1,12 +1,12 @@
 'use strict';
 // public-api.js — الـ API الخارجي v1 لديزل + إدارة مفاتيحه من الداشبورد.
-// - مفتاح لكل نظام/عميل: بيتخزن مهشّم (SHA-256)، بيظهر مرة واحدة عند الإنشاء، إلغاء فوري، تسجيل آخر استخدام.
+// - مفتاح لكل نظام/عميل: يُخزن مهشّمًا (SHA-256)، يظهر مرة واحدة عند الإنشاء، إلغاء فوري، تسجيل آخر استخدام.
 // - صلاحيات (scopes) لكل مفتاح، وحد استخدام (افتراضي 60/دقيقة)، وقائمة IP اختيارية، وتاريخ انتهاء اختياري.
-// - مفتاح مورد (side=supplier) بيتعمل «بانتظار الموافقة» وما يشتغلش غير بعد اعتماد المالك (قرار محمد).
-// - عزل كامل: المسار ده /api/v1/* بس وبمصادقة مفتاح فقط — مفيش جلسات عليه، ومفتاح خارجي على أي مسار داخلي = 401.
+// - مفتاح مورد (side=supplier) يُعمل «بانتظار الموافقة» ولا يعمل إلا بعد اعتماد المالك (قرار محمد).
+// - عزل كامل: المسار هذا /api/v1/* فقط وبمصادقة مفتاح فقط — لا جلسات عليه، ومفتاح خارجي على أي مسار داخلي = 401.
 // - كل استعلام بيتصفّى على مستوى الـ SQL بشركة المفتاح وجانبه:
 //   عميل → offers.client = شركة المفتاح، مورد → supplier_snap أو supplier الشاحنة الحالي.
-//   (client/supplier على النقلة أعمدة محسوبة من أمر الشغل والشاحنة، مش أعمدة مخزنة — عشان كده الـjoins تحت.)
+//   (client/supplier على النقلة أعمدة محسوبة من أمر العمل والشاحنة، لا أعمدة مخزنة — لذلك الـjoins تحت.)
 // - سجل تدقيق لكل طلب في api_audit (مين، أنهي مفتاح، أنهي endpoint، النتيجة، الـ IP، request id).
 // - Webhooks بتوقيع HMAC-SHA256 وإعادة محاولة: shipment.created / shipment.status_changed / bol.issued.
 const crypto = require('node:crypto');
@@ -28,7 +28,7 @@ const OP_LIST = ['code', 'offer', 'client', 'client_name', 'supplier', 'supplier
 const OP_BASE = OP_LIST.concat(['trailer_code', 'bill_cycle', 'on_time', 'notes', 'updated_at']);
 const LEDGER_OUT = ['code', 'date', 'type', 'state', 'party', 'party_name', 'operation', 'offer', 'doc_no', 'net', 'currency', 'vat', 'total', 'invoice', 'payment', 'method', 'ref_no', 'due'];
 // الـjoin الموحّد: النقلة + أمر الشغل (العميل والتحميل والتسليم) + الشاحنة (المورد واللوحة) + السائق
-const OP_JOIN = `FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties pc ON pc.code=f.client LEFT JOIN trucks t ON t.code=o.truck LEFT JOIN parties ps ON ps.code=COALESCE(NULLIF(o.supplier_snap,''), t.supplier) LEFT JOIN drivers d ON d.code=o.driver`;   // TEST-FILTER: جزء JOIN مش استعلام — الفلتر متطبّق في شروط WHERE عند نداءاته الأربعة
+const OP_JOIN = `FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties pc ON pc.code=f.client LEFT JOIN trucks t ON t.code=o.truck LEFT JOIN parties ps ON ps.code=COALESCE(NULLIF(o.supplier_snap,''), t.supplier) LEFT JOIN drivers d ON d.code=o.driver`;   // TEST-FILTER: جزء JOIN ليس استعلامًا — الفلتر متطبق في شروط WHERE عند نداءاته الأربعة
 const OP_SEL = `SELECT o.*, f.client AS client, pc.name AS client_name, f.from_place AS from_place, f.to_place AS to_place, COALESCE(NULLIF(o.supplier_snap,''), t.supplier) AS supplier, ps.name AS supplier_name, t.head_plate AS plate, d.name AS driver_name ${OP_JOIN}`;
 const sideCond = (row) => row.side === 'supplier' ? "COALESCE(NULLIF(o.supplier_snap,''), t.supplier)=?" : 'f.client=?';
 
@@ -64,7 +64,7 @@ function keyUsable(row, ip) {
   if (row.status === 'revoked') return { err: 401, msg: 'المفتاح ملغي' };
   if (row.status !== 'active') return { err: 403, msg: 'المفتاح بانتظار اعتماد المالك' };
   if (row.expires_at && String(row.expires_at) < D.now()) return { err: 401, msg: 'المفتاح منتهي الصلاحية' };
-  if (row.ip_allow) { const ok = String(row.ip_allow).split(',').map(x => x.trim()).filter(Boolean).includes(ip); if (!ok) return { err: 403, msg: 'الـIP ده مش مسموح له بالمفتاح ده' }; }
+  if (row.ip_allow) { const ok = String(row.ip_allow).split(',').map(x => x.trim()).filter(Boolean).includes(ip); if (!ok) return { err: 403, msg: 'هذا الـIP غير مسموح له بهذا المفتاح' }; }
   return null;
 }
 const hasScope = (row, s) => { try { return (JSON.parse(row.scopes) || []).includes(s); } catch { return false; } };
@@ -127,7 +127,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   // ===== إدارة المفاتيح من الداشبورد (جلسة أدمن/تنفيذي) =====
   if (p[0] === 'apikeys') {
     if (!u) throw new HttpErr(401, 'سجّل الدخول');
-    // 2026-12-15: حماية CSRF للكوكي بس — طلب بمفتاح API (X-API-Key/Bearer) مش بيتبعت بكوكي فمش محتاج الهيدر
+    // 2026-12-15: حماية CSRF للكوكي فقط — طلب بمفتاح API (X-API-Key/Bearer) لا يُرسَل بكوكي فلا يحتاج الهيدر
     if (method !== 'GET' && req.headers['x-requested-with'] !== 'app' && !req.headers['x-api-key'] && !req.headers['authorization']) throw forbid('طلب غير صالح');
     if (!['admin', 'executive'].includes(u.role)) throw forbid('إدارة مفاتيح الـAPI للإدارة فقط');
     const isOwner = require('./backupx').isOwner(u);
@@ -151,18 +151,18 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const ipAllow = clip(b.ip_allow, 500) || null;
       const exp = /^\d{4}-\d{2}-\d{2}/.test(String(b.expires_at || '')) ? String(b.expires_at).slice(0, 10) : null;
       // قرار محمد: مفتاح المورد يتفعّل بموافقة صريحة من المالك — يتعمل «بانتظار الاعتماد»
-      const status = side === 'supplier' ? 'pending' : 'active';   // قرار محمد: مفتاح المورد مايشتغلش غير بموافقة صريحة من المالك كل مرة — حتى لو اللي أنشأه هو المالك
+      const status = side === 'supplier' ? 'pending' : 'active';   // قرار محمد: مفتاح المورد لا يعمل إلا بموافقة صريحة من المالك كل مرة — حتى لو الذي أنشأه هو المالك
       const raw = KEY_PREFIX + crypto.randomBytes(24).toString('base64url');
       const info = D.db.prepare('INSERT INTO api_keys(name,prefix,hash,side,party,scopes,rate_limit,ip_allow,status,expires_at,created_at,created_by,approved_by,approved_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         .run(name, raw.slice(0, 12), hashKey(raw), side, party, JSON.stringify(scopes), rl, ipAllow, status, exp, D.now(), u.username, status === 'active' ? u.username : null, status === 'active' ? D.now() : null);
       D.audit(u.username, 'apikey_create', 'api_keys', name, { party, side, scopes, status });
-      return send(res, 200, { id: info.lastInsertRowid, key: raw, status, hint: 'المفتاح ده بيظهر مرة واحدة بس — احفظه في مكان آمن.' }), true;
+      return send(res, 200, { id: info.lastInsertRowid, key: raw, status, hint: 'هذا المفتاح يظهر مرة واحدة فقط — احفظه في مكان آمن.' }), true;
     }
     if (method === 'POST' && p[1] === 'approve' && p[2]) {
       if (!isOwner) throw forbid('اعتماد مفاتيح الموردين للمالك فقط');
       const b = await readBody(req); checkPw(b);
       const r = D.db.prepare("UPDATE api_keys SET status='active', approved_by=?, approved_at=? WHERE id=? AND status='pending'").run(u.username, D.now(), +p[2]);
-      if (!r.changes) throw bad('المفتاح مش بانتظار الاعتماد.');
+      if (!r.changes) throw bad('المفتاح ليس بانتظار الاعتماد.');
       D.audit(u.username, 'apikey_approve', 'api_keys', p[2], {});
       return send(res, 200, { ok: true }), true;
     }
@@ -185,7 +185,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const secret = 'whs_' + crypto.randomBytes(24).toString('base64url');
       const info = D.db.prepare('INSERT INTO api_hooks(key_id,url,secret,events,active,created_at,created_by) VALUES(?,?,?,?,1,?,?)').run(krow.id, hurl, secret, JSON.stringify(evs), D.now(), u.username);
       D.audit(u.username, 'apihook_create', 'api_hooks', hurl, { key: krow.name, events: evs });
-      return send(res, 200, { id: info.lastInsertRowid, secret, hint: 'السر ده بيظهر مرة واحدة بس — يُستخدم للتحقق من توقيع X-Diziel-Signature.' }), true;
+      return send(res, 200, { id: info.lastInsertRowid, secret, hint: 'هذا السر يظهر مرة واحدة فقط — يُستخدم للتحقق من توقيع X-Diziel-Signature.' }), true;
     }
     if (method === 'POST' && p[1] === 'hooks' && p[2] === 'toggle' && p[3]) {
       const hk = D.db.prepare('SELECT * FROM api_hooks WHERE id=?').get(+p[3]); if (!hk) throw nf();
@@ -209,7 +209,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     const h = req.headers['x-api-key'] || String(req.headers['authorization'] || '').replace(/^Bearer\s+/i, '');
     const row = findKey(h); const unusable = keyUsable(row, ip);
     if (unusable) throw new HttpErr(unusable.err, unusable.msg);
-    if (scope && !hasScope(row, scope)) throw new HttpErr(403, 'المفتاح ده مفيهوش الصلاحية دي (' + scope + ')');
+    if (scope && !hasScope(row, scope)) throw new HttpErr(403, 'هذا المفتاح لا يتضمن هذه الصلاحية (' + scope + ')');
     if (rateHit(row.id, row.rate_limit || DEFAULT_RATE)) throw new HttpErr(429, 'طلبات كتير في وقت قصير. استنى دقيقة.');
     res._apiKey = row; touchKey(row);
     return row;

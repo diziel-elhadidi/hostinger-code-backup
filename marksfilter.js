@@ -1,10 +1,10 @@
 'use strict';
 // =======================================================================================
 // marksfilter.js — فلتر صفوف التيست المولّد من جدول العلامات (test_row_marks).
-// الفكرة: مفيش قايمة جداول ثابتة في الكود. أي جدول فيه علامة بيتفلتر تلقائيًا.
+// الفكرة: لا قائمة جداول ثابتة في الكود. أي جدول فيه علامة يُفلتر تلقائيًا.
 // الكاش: جدول مؤقت _trm في نفس الاتصال، بيتعمّر مرة ويتحدّث كل TTL أو بـ refreshMarks().
-// الفشل الآمن: لو جدول العلامات مش موجود أو فاضي، نرجع للقايمة القديمة الستة بعمود is_test —
-// يعني نخفي زيادة، مش نظهر داتا عرض.
+// الفشل الآمن: إن لم يكن جدول العلامات موجودًا أو كان فارغًا، نرجع للقائمة القديمة الستة بعمود is_test —
+// أي نخفي زيادة، لا نظهر داتا عرض.
 // التركيب: سطر واحد في آخر db.js:  require('./marksfilter')(module.exports);
 // =======================================================================================
 module.exports = function install(D) {
@@ -52,7 +52,7 @@ module.exports = function install(D) {
     return marks;
   }
   function refreshMarks() { envCache.at = 0; return marksCache(true); }
-  // فلتر بيشتغل ولا لأ: بيتسأل مرة كل ٥ ثواني بدل كل استعلام.
+  // فلتر يعمل أو لا: يُسأل مرة كل ٥ ثوانٍ بدل كل استعلام.
   // مهم: D.isTestEnv() بيسأل القاعدة، وده بيدخل على db.prepare الملفوف — فلو الحارس
   // بيتسأل جوه rewrite نفسها، النداء بيتلف على نفسه (recursion) لحد ما الذاكرة تخلص.
   // الحل: نتيجة متخزنة + قفل إعادة دخول.
@@ -61,7 +61,7 @@ module.exports = function install(D) {
     if (process.env.FORCE_TEST_FILTER === '1') return true;
     const now = Date.now();
     if (now - envCache.at < 5000) return envCache.on;
-    try { envCache.on = process.env.FORCE_TEST_FILTER === '1'; } catch (e) { envCache.on = false; }   // EX-132 (2026-12-12): الفلتر بيشتغل في بيئة test بس. على برود (env_name=ops) test_row_marks فيه 9796 صف فكل البيانات والـusers اتستبعدوا. ممنوع يشتغل على برود.
+    try { envCache.on = process.env.FORCE_TEST_FILTER === '1'; } catch (e) { envCache.on = false; }   // EX-132 (2026-12-12): الفلتر يعمل في بيئة test فقط. على برود (env_name=ops) test_row_marks فيه 9796 صف فكل البيانات والـusers استُبعدوا. ممنوع أن يعمل على برود.
     envCache.at = now;
     return envCache.on;
   }
@@ -141,7 +141,7 @@ module.exports = function install(D) {
       sourceSQL: text,
     };
   };
-  // stats() بينادي marksCache الأول عشان الأرقام تبقى حقيقية حتى لو مفيش استعلام اتلف لسه
+  //   stats() ينادي marksCache أولًا لتبقى الأرقام حقيقية حتى لو لم يُلف استعلام بعد
   db.__marksFilter = { marksCache, refreshMarks, stats: () => { const m = marksCache(); return Object.assign({}, stats, { on: filterOn(), mode: m.mode, marked_tables: m.tables.size, marked_rows: m.rows, refreshes: m.refreshes, cache: stmtCache.size }); } };
   D.refreshMarks = refreshMarks;                 // للاستخدام بعد أي ترحيل علامات
   D.marksFilterStats = db.__marksFilter.stats;

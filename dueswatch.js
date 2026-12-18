@@ -14,7 +14,7 @@ function allowed(u) {
   if (!u) return false;
   const role = String(u.role || '');
   if (role === 'admin' || role === 'executive') return true;
-  if (role === 'operations') return true;   // الأوبريشن يشوف القايمة (قراءة بس) — تعديل الميعاد محتاج صلاحية تعديل الطلب
+  if (role === 'operations') return true;   // الأوبريشن يرى القائمة (قراءة فقط) — تعديل الميعاد يحتاج صلاحية تعديل الطلب
   let list = [];
   try { list = (M.entities && M.entities.offers && M.entities.offers.update) || []; } catch (e) { list = []; }
   return list.includes(role);

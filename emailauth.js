@@ -1,7 +1,7 @@
 'use strict';
 // التحقق بالإيميل (قرار محمد 2026-12-07 عبر Main):
-//   1) كود تحقق على الإيميل عند التسجيل — مفيش جلسة قبل تأكيد الكود.
-//   2) دخول بعد كده بكود على الإيميل بدون باسورد (الباسورد يفضل كطريق احتياطي في /api/login).
+//   1) كود تحقق على الإيميل عند التسجيل — لا جلسة قبل تأكيد الكود.
+//   2) دخول بعد ذلك بكود على الإيميل بدون باسورد (الباسورد يبقى كطريق احتياطي في /api/login).
 //   3) لو الحساب عليه تطبيق أوثنتيكيتور، الكود التاني (code2fa) مطلوب بعد كود الإيميل.
 // على التيست بدون SMTP: الكود بيتكتب في ملف DIZIEL_OTP_ECHO_FILE.
 const fs = require('node:fs');
@@ -23,11 +23,11 @@ try {
 } catch (e) { }
 
 async function deliver(u, code, subject) {
-  // على التيست: الكود بيتكتب في ملف السجل (عشان الاختبار الآلي) وكمان بيتبعت إيميل حقيقي — ملف السجل ما بيمنعش الإرسال
+  // على التيست: الكود يُكتب في ملف السجل (لأجل الاختبار الآلي) وكذلك يُرسَل إيميل حقيقي — ملف السجل لا يمنع الإرسال
   const echo = process.env.DIZIEL_OTP_ECHO_FILE; let logged = false;
   if (echo) { try { fs.appendFileSync(echo, `${u.username} ${u.email || ''} ${code}\n`); logged = true; } catch (e) { } }
   const em = String(u.email || '').trim();
-  // 2026-12-15: عنوان مستحيل توصّله ≠ فشل إرسال. الحالة منفصلة وبتتسجل، والرد للمستخدم يفضل عام (مفيش تسريب لوجود حساب).
+  // 2026-12-15: عنوان مستحيل الوصول إليه ≠ فشل إرسال. الحالة منفصلة وتُسجل، والرد للمستخدم يبقى عامًا (لا تسريب لوجود حساب).
   if (em && !ML.deliverable(em)) { try { D.audit(u.username, 'otp_email_blocked', 'users', u.username, { email: em }); } catch (e) { } return logged ? 'echo' : 'blocked'; }
   let mailed = false;
   try {
@@ -40,7 +40,7 @@ async function deliver(u, code, subject) {
   if (logged) return 'echo';
   return null;
 }
-// 2026-12-09: issue() بيرجّع {code,cookie}. الكائن كله كان بيتحط في القالب فيطلع [object Object]، والكوكي (nonce) كان بيضيع فالتحقق مستحيل ينجح
+// 2026-12-09: issue() يرجع {code,cookie}. الكائن كله كان يُوضع في القالب فيخرج [object Object]، والكوكي (nonce) كان يضيع فالتحقق مستحيل أن ينجح
 async function issueAndDeliver(u, subject, did) { const oc = OTP.issue(u, did); if (!oc) return { via: 'cooldown', cookie: null }; const via = await deliver(u, oc.code, subject); return { via: via || 'failed', cookie: oc.cookie || null }; }
 const userByEmail = (email) => okMail(email) ? D.db.prepare('SELECT * FROM users WHERE lower(email)=?').get(norm(email)) : null;
 const userByPhone = (phone) => { const p = String(phone || '').replace(/[^\d]/g, ''); return p ? D.db.prepare('SELECT * FROM users WHERE username=? OR phone=?').get(p, p) : null; };
@@ -80,7 +80,7 @@ async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, ne
     let cooldown = false;
     let otpCookie = null;
     if (u && u.active) { const rr = await issueAndDeliver(u, 'كود الدخول — ديزل', OTP.bindOf(req).did); const via = rr.via; otpCookie = rr.cookie; cooldown = via === 'cooldown'; if (via !== 'cooldown') D.audit(u.username, 'login_email_otp_sent', 'users', u.username, { via }); }
-    // رد عام في الحالتين: مفيش تسريب لوجود الإيميل من عدمه
+    //     رد عام في الحالتين: لا تسريب لوجود الإيميل من عدمه
     return send(res, 200, { ok: true, need_email_otp: true, email: maskEmail(email), cooldown }, otpCookie ? { 'Set-Cookie': otpCookie } : undefined), true;
   }
   // ---------- تأكيد كود الدخول ----------

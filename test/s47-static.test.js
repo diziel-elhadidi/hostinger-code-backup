@@ -1,5 +1,5 @@
 'use strict';
-// بند ٤٧ محور ١: ملفات النقطة والنسخ القديمة ماتتقدّمش — و.well-known والصفحات العادية زي ما هي
+// بند ٤٧ محور ١: ملفات النقطة والنسخ القديمة لا تُقدَّم — و.well-known والصفحات العادية كما هي
 require('./_portal1217')(async ({ ok }) => {
   const port = require('../server').server.address().port;
   const get = async (p) => (await fetch('http://127.0.0.1:' + port + p, { redirect: 'manual', headers: { cookie: require('./_harness').withGate('') } })).status;

@@ -21,7 +21,7 @@ try {
 const DRY = process.argv.indexOf("--dry") >= 0;
 const CLOSED = ["مقفلة مالياً", "ملغاة"];
 const DELIVERED = "تم التسليم";
-// الافتراضي في النسخة المنشورة (bd03000) — بنقارن بيه عشان نعرف النقلة هتقلب ولا لأ.
+// الافتراضي في النسخة المنشورة (bd03000) — نقارن به لنعرف إن كانت النقلة ستقلب أم لا.
 const PREV_DEFAULT = 0.003;
 const at = D.now();
 const by = "backfill:deploy";
@@ -67,7 +67,7 @@ try {
         }
       }
 
-      // مفيش تثبيت على المقفول ماليًا
+      // لا تثبيت على المقفول ماليًا
       if (closed) continue;
       out.to_fill++;
       if (DRY) continue;

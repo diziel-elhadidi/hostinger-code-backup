@@ -1,7 +1,7 @@
 'use strict';
 // error_en (2026-12-15 — قرار محمد): كل رسالة خطأ بترجع للمستخدم لازم معاها نسخة إنجليزية.
-// المفتاح = نص الخطأ العربي زي ما بيتولد بالحرف. القيمة = نفس المعنى بالإنجليزي.
-// لو مفيش ترجمة، مفيش error_en — والعميل بيرجع للعربي (مفيش نص مكسور).
+// المفتاح = نص الخطأ العربي كما يُولَّد بالحرف. القيمة = نفس المعنى بالإنجليزي.
+// إن لم توجد ترجمة، فلا error_en — والعميل يرجع للعربي (لا نص مكسور).
 const fs = require('fs'); const path = require('path');
 const MAP = {
 "الطرف المرتبط بالحساب غير موجود":"The party linked to this account was not found",
@@ -274,7 +274,6 @@ const MAP = {
 "غير مصرح":"Not authorized",
 "الحمولة المطلوبة ":"The requested load ",
 " طن للعربية الواحدة، والحد الأقصى لنوع «":" tons per truck, while the maximum for type «",
-"» ":"» is ",
 " طن — أقصى زيادة مسموحة ":" tons — the maximum allowed increase is ",
 " طن). قلّل الحمولة أو زوّد عدد العربيات.":" tons). Reduce the load or add more trucks.",
 "الحمولة أعلى من الحد القانوني لنوع «":"The load is above the legal limit for type «",
@@ -293,7 +292,7 @@ const MAP = {
 "مكان التفريغ مطلوب":"Delivery place is required",
 "عدد النقلات المتوقع شهريًا لازم يكون رقم من ١ لـ٥٠٠":"Expected trips per month must be a number from 1 to 500",
 "مدة الإخطار المفضّلة بالأيام لازم تكون من ٠ لـ٣٦٥":"Preferred notice period in days must be from 0 to 365",
-"سبب الرفض مطلوب — العميل لازم يعرف ليه":"A rejection reason is required — the client needs to know why",
+"سبب الرفض مطلوب — على العميل أن يعرف السبب":"A rejection reason is required — the client needs to know why",
 "الطلب اتحوّل عقد بالفعل: ":"The request was already converted to contract: ",
 "الطلب مرفوض — ولا يمكن تحويله إلى عقد":"The request is rejected — it cannot be converted",
 "حُوّل الطلب إلى عقد — ولا يمكن رفضه":"The request was converted to a contract — it cannot be rejected",
@@ -456,7 +455,7 @@ const MAP = {
 };
 const IDX = {};
 for (const k of Object.keys(MAP)) { const kt = k.trim(); let v = MAP[k]; if (/[\s:]$/.test(k) && !/\s$/.test(v)) v = v + ' '; IDX[kt] = v; }   // 2026-12-15: توحيد المسافات — الرسائل بتتبني بـtemplate literals فالمسافة الأخيرة بتضيع
-// 2026-12-15: رسائل الحمولة مركّبة بأرقام — قوالب مش مفاتيح ثابتة
+// 2026-12-15: رسائل الحمولة مركّبة بأرقام — قوالب لا مفاتيح ثابتة
 const TPL = [
   [/^الحمولة ([0-9.]+) طن للعربية، والمسموح لنوع «(.+?)» ([0-9.]+) طن \(وزن إجمالي على المحاور ([0-9.]+) − وزن فارغ ([0-9.]+)\) — أقصى تجاوز مدفوع ([0-9.]+)% = ([0-9.]+) طن، وفوق كده ممنوع من الكباري\. قلّل الحمولة أو زوّد عدد العربيات\.$/,
     (m) => 'The load is ' + m[1] + ' tons per truck, while the allowed for type «' + m[2] + '» is ' + m[3] + ' tons (gross on axles ' + m[4] + ' − empty weight ' + m[5] + ') — the maximum paid overage is ' + m[6] + '% = ' + m[7] + ' tons; above that bridges are prohibited. Reduce the load or add more trucks.'],
@@ -501,7 +500,7 @@ const TPL = [
   [new RegExp("^مواصفات الشاحنة \\(قياسي\\): القيمة \\((.+)\\) ليست من القائمة$"),
     (m) => "Truck specification (standard): this value is not in the allowed list"],
 ];
-// 2026-12-15: رسائل العطلة (dwell) ونقاط الرحلة والحاويات — إنجليزي توجيهي (الخطوة الجاية، مش ترجمة حرفية)
+// 2026-12-15: رسائل العطلة (dwell) ونقاط الرحلة والحاويات — إنجليزي توجيهي (الخطوة القادمة، لا ترجمة حرفية)
 const DWELL_LABEL_EN = { 'وصلت للتحميل': 'Arrived for loading', 'بدأت التحميل': 'Started loading', 'خلصت التحميل': 'Finished loading', 'وصلت للتفريغ': 'Arrived for unloading', 'بدأت التفريغ': 'Started unloading', 'خلصت التفريغ': 'Finished unloading' };
 Object.assign(IDX, {
   'الوقت غير مقروء — أرسله بصيغة ISO 8601 مثل 2026-12-15T09:30:00Z.': 'The time could not be read — send it as ISO 8601, e.g. 2026-12-15T09:30:00Z.',
@@ -545,8 +544,8 @@ function en(msg) {
   const s = String(msg == null ? '' : msg).trim();
   if (!s) return null;
   if (IDX[s]) return IDX[s];
-  for (const k of KEYS) { if (s.length > k.length && s.startsWith(k)) { const v = IDX[k], rest = s.slice(k.length); const out = /\s$/.test(v) ? v + rest.replace(/^\s+/, '') : v + rest; if (!/[\u0600-\u06FF]/.test(out)) return out; } }   // 2026-12-15: لو الباقي عربي، دي مش ترجمة
-  for (const [re, fn] of TPL) { const m = re.exec(s); if (m) { const v = fn(m); if (!/[\u0600-\u06FF]/.test(String(v || ''))) return v; } }   // 2026-12-15: ترجمة فيها عربي = مش ترجمة
+  for (const k of KEYS) { if (s.length > k.length && s.startsWith(k)) { const v = IDX[k], rest = s.slice(k.length); const out = /\s$/.test(v) ? v + rest.replace(/^\s+/, '') : v + rest; if (!/[\u0600-\u06FF]/.test(out)) return out; } }   // 2026-12-15: لو الباقي عربي، هذه ليست ترجمة
+  for (const [re, fn] of TPL) { const m = re.exec(s); if (m) { const v = fn(m); if (!/[\u0600-\u06FF]/.test(String(v || ''))) return v; } }   // 2026-12-15: ترجمة فيها عربي = ليست ترجمة
   missLog(s);
   return null;
 }

@@ -78,7 +78,7 @@ function refreshAlerts(c, party, kind, withWallet) {
       const perDay = mon.n ? mon.egp / Math.max(1, new Set(fills.filter(f => String(f.date).startsWith(month)).map(f => f.date)).size) : 0;
       if (left < 500 || (perDay > 0 && left < perDay * 3)) add('lowbal:' + t.code + ':' + month, t.code, 'رصيد العربية قليل', 'المتاح على ' + t.code + ' ' + left + ' ج من حد ' + lim + ' ج', left, 500);
     }
-    // ١ب) تجاوز الحد الشهري — بيتسجل مرة لكل شهر برقمه المحدّث
+    // ١ب) تجاوز الحد الشهري — يُسجل مرة لكل شهر برقمه المحدّث
     if (lim != null && lim > 0 && mon.egp > lim) add('overlimit:' + t.code + ':' + month, t.code, 'تجاوز الحد الشهري', 'مصروف ' + t.code + ' ' + mon.egp + ' ج والحد ' + lim + ' ج (زيادة ' + money(mon.egp - lim) + ' ج)', mon.egp, lim);
     // ٢) استهلاك غير طبيعي: لتر/١٠٠كم أعلى من متوسط ٣٠ يوم بـ٢٥٪ (٣ تعبئات على الأقل)
     const f30 = fills.filter(f => f.date >= since30);
@@ -216,7 +216,7 @@ function addTopup(ctx, u, party, kind, c, b) {
   const res = D.tx(() => {
     const seq = (D.db.prepare('SELECT COUNT(*) c FROM fuel_topups').get().c || 0) + 1;
     const code = 'FT-' + String(seq).padStart(4, '0');
-    // الشحن من البوابة بيدخل «بانتظار اعتماد الإدارة» — الرصيد بيتحسب بس بعد الاعتماد
+    //     الشحن من البوابة يدخل «بانتظار اعتماد الإدارة» — الرصيد يُحسب فقط بعد الاعتماد
     D.db.prepare('INSERT INTO fuel_topups(code,date,amount,method,transfer_ref,bank_confirmed_by,confirmed_at,note,created_by,created_at,state) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(code, date, money(amount), String(b.method || 'تحويل بنكي'), String(b.ref || '').slice(0, 80), u.username, D.now(), String(b.note || '').slice(0, 200), u.username, D.now(), 'بانتظار الاعتماد');
     D.audit(u.username, 'fuel_topup_request', 'fuel_topups', code, { amount: money(amount), method: b.method || '' });
     return { code, pending: true, balance: money(W.balance) };

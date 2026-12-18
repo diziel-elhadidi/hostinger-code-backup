@@ -1,5 +1,5 @@
 'use strict';
-// TEST-FILTER-ALL: مقياس إسناد داخلي بيفلتر is_test بنفسه في الاستعلام — مش قراءة لمستخدم.
+// TEST-FILTER-ALL: مقياس إسناد داخلي يفلتر is_test بنفسه في الاستعلام — ليس قراءة لمستخدم.
 // معايير القياس (قرار محمد عبر Main 2026-12-10): زمن التغطية · نسبة الكيلومتر الفاضي · تكلفة الطن-كيلومتر.
 // الحقول: assigned_at/assigned_by (وقت ومين عيّن العربية) + km_loaded/km_empty (الموظف بيكتبهم في شاشة النقلة).
 // الحقول اختيارية: نقلة من غير كيلومترات ما تمنعش الشغل — بس ما تدخلش في حساب النسبة.
@@ -20,7 +20,7 @@ function range(from, to) {
   const covCmp = { assigned_at: 'operations.assigned_at (لحظة الإسناد)', offer_request_at: 'offers.created_at (لحظة دخول الطلب)', note: 'المقارنة على لحظة دخول الطلب — offers.date هو تاريخ النقلة ومش داخل أي حساب' };
   for (const r of rows) {
     if (!r.off_at) { covEx.no_offer++; continue; }
-    if (String(r.assigned_source || '').indexOf('estimated') >= 0 || String(r.assigned_by || '').indexOf('تقديري') >= 0) { covEst++; continue; }   // تقديري (معلّم أو منسوب لتقدير): عدّاد لوحده، مش 'مفيش إسناد'
+    if (String(r.assigned_source || '').indexOf('estimated') >= 0 || String(r.assigned_by || '').indexOf('تقديري') >= 0) { covEst++; continue; }   // تقديري (معلَّم أو منسوب لتقدير): عدّاد وحده، لا 'لا إسناد'
     if (!r.assigned_at) { covEx.no_assigned_at++; continue; }
     if (String(r.assigned_at).slice(0, 10) < String(r.off_date || '').slice(0, 10)) covEx.info_assigned_before_offer_date++;   // معلومة للعلم بس
     const t0 = Date.parse(r.off_at), t1 = Date.parse(r.assigned_at);
@@ -34,9 +34,9 @@ function range(from, to) {
   for (const r of rows) { const l = +r.km_loaded || 0, tons = +r.tons || 0, cost = +(require('./compute').supplierTotal(r) || 0); if (l > 0 && tons > 0 && cost > 0) { tkN++; tkCost += cost; tkTons += tons * l; } }
   return {
     period: { from: a, to: b }, ops_in_period: rows.length,
-    coverage: { sample: covN, sample_real: covN, sample_estimated: covEst, source: covN ? 'real' : 'none', min_sample: 30, sufficient: covN >= 30, excluded: covEx, compared: covCmp, real_negative_duration: covEx.real_negative_duration, real_negative_duration_caveat: 'لازم يتقرا مع sample_real — صفر على عيّنة 1 مش إثبات سلامة', avg_hours: covN >= 30 ? +(covSum / covN).toFixed(2) : null, min_hours: covN >= 30 ? +covMin.toFixed(2) : null, max_hours: covN >= 30 ? +covMax.toFixed(2) : null, note: (covN >= 30 ? 'متوسط من وقت الطلب لوقت إسناد العربية — الإسنادات الحقيقية بس. ' : (covN ? 'بيانات غير كافية (' + covN + ' من 30 إسناد حقيقي) — مفيش متوسط معروض. ' : (covEst ? 'كل الإسنادات تقديرية (' + covEst + ') — مفيش عيّنة حقيقية بعد. ' : 'مفيش عيّنة: محتاج عروض اتسندت بعد تفعيل الحقل. '))) + 'المؤشر بيقيس من لحظة إنشاء صف العرض، وده مش بالضرورة لحظة وصول الطلب.' },   // 2026-12-10: تقديري منفصل عن الحقيقي
-    empty_km: { sample: kmN, loaded_km: +kmL.toFixed(1), empty_km: +kmE.toFixed(1), ratio_pct: (kmL + kmE) > 0 ? +((kmE / (kmL + kmE)) * 100).toFixed(1) : null, note: kmN ? 'نسبة الكيلومتر الفاضي من إجمالي الكيلومترات المسجلة' : 'مفيش عيّنة: مفيش نقلة اتكتب فيها كيلومترات' },
-    cost_per_ton_km: { sample: tkN, avg: tkN ? +(tkCost / tkTons).toFixed(2) : null, currency: 'EGP', note: tkN ? 'متوسط تكلفة المورد للطن-كيلومتر' : 'مفيش عيّنة: محتاج نقلة فيها كيلومترات + طن + سعر مورد' }
+    coverage: { sample: covN, sample_real: covN, sample_estimated: covEst, source: covN ? 'real' : 'none', min_sample: 30, sufficient: covN >= 30, excluded: covEx, compared: covCmp, real_negative_duration: covEx.real_negative_duration, real_negative_duration_caveat: 'يجب أن يُقرأ مع sample_real — صفر على عيّنة 1 ليس إثبات سلامة', avg_hours: covN >= 30 ? +(covSum / covN).toFixed(2) : null, min_hours: covN >= 30 ? +covMin.toFixed(2) : null, max_hours: covN >= 30 ? +covMax.toFixed(2) : null, note: (covN >= 30 ? 'متوسط من وقت الطلب لوقت إسناد العربية — الإسنادات الحقيقية بس. ' : (covN ? 'بيانات غير كافية (' + covN + ' من 30 إسناد حقيقي) — لا متوسط معروض. ' : (covEst ? 'كل الإسنادات تقديرية (' + covEst + ') — لا عيّنة حقيقية بعد. ' : 'لا عيّنة: يحتاج عروضًا أُسندت بعد تفعيل الحقل. '))) + 'المؤشر يقيس من لحظة إنشاء صف العرض، وهذا ليس بالضرورة لحظة وصول الطلب.' },   // 2026-12-10: تقديري منفصل عن الحقيقي
+    empty_km: { sample: kmN, loaded_km: +kmL.toFixed(1), empty_km: +kmE.toFixed(1), ratio_pct: (kmL + kmE) > 0 ? +((kmE / (kmL + kmE)) * 100).toFixed(1) : null, note: kmN ? 'نسبة الكيلومتر الفاضي من إجمالي الكيلومترات المسجلة' : 'لا عيّنة: لا نقلة كُتبت فيها كيلومترات' },
+    cost_per_ton_km: { sample: tkN, avg: tkN ? +(tkCost / tkTons).toFixed(2) : null, currency: 'EGP', note: tkN ? 'متوسط تكلفة المورد للطن-كيلومتر' : 'لا عيّنة: يحتاج نقلة فيها كيلومترات + طن + سعر مورد' }
   };
 }
 module.exports = { ensure, range };

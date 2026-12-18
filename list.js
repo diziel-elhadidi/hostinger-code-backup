@@ -1,8 +1,8 @@
 'use strict';
 // h55: فلترة وبحث على السيرفر + فلاتر محفوظة لكل مستخدم.
-//   - الفلترة بتتعمل على الصفوف بعد ما بتعدي على صلاحيات الشاشة (visibleRow)، فمفيش فلتر يسرّب صف مش من حقه.
+//   - الفلترة تُعمل على الصفوف بعد أن تعدي على صلاحيات الشاشة (visibleRow)، فلا فلتر يسرّب صفًا ليس من حقه.
 //   - الشكل: /api/<entity>?f.status=متاحة&f.tons=>=20&q=بحث&sort=-code&page=0&per=100
-//   - من غير أي باراميتر، الرد بيفضل قايمة زي الأول (توافق مع الشاشات القديمة).
+//   - من غير أي باراميتر، يبقى الرد قائمة كما في الأول (توافق مع الشاشات القديمة).
 const D = require('./db');
 
 const NUM_T = new Set(['number', 'money', 'pct', 'int', 'rating']);
@@ -93,7 +93,7 @@ const hasParams = (sp) => {
   for (const k of sp.keys()) if (k.startsWith('f.') || ['q', 'page', 'per', 'sort', 'pside', 'flt'].includes(k)) return true;
   return false;
 };
-// h57: عميل/مورد على السيرفر — الإجمالي بيتحسب على الجدول كله مش على اللي اتجاب في الصفحة
+// h57: عميل/مورد على السيرفر — الإجمالي يُحسب على الجدول كله لا على ما جُلب في الصفحة
 const PARTY_SIDE = { clients: (t) => String(t || '').startsWith('عميل'), suppliers: (t) => !String(t || '').startsWith('عميل') };
 
 function applyList(rows, def, sp, opt) {
@@ -123,7 +123,7 @@ function applyList(rows, def, sp, opt) {
   const total = out.length;
   const per = Math.min(500, Math.max(1, +(sp.get('per') || 100)));
   const page = Math.max(0, +(sp.get('page') || 0));
-  // h56: عدّادات الأشرطة (نوع/حالة/مرحلة) من نفس الفلتر، عشان الشاشة متحتاجش تحمّل القايمة كلها
+  //   h56: عدّادات الأشرطة (نوع/حالة/مرحلة) من نفس الفلتر، حتى لا تحتاج الشاشة تحميل القائمة كلها
   const facets = {};
   for (const f of fields) {
     const want = f.k === 'type' || f.k === 'status' || f.k === 'stage' || f.filter === 'select' || f.t === 'select';
@@ -159,7 +159,7 @@ const LABEL = { trucks: 'الشاحنات', trailers: 'المقطورات', driv
 // ---- h55+: مساعدات البحث (تطبيع الأرقام العربية، مطابقة جزئية، ترتيب) ----
 const DZ_AR2EN = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9', '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4', '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9' };
 function dzNorm(s) { return String(s == null ? '' : s).replace(/[٠-٩۰-۹]/g, (d) => DZ_AR2EN[d] || d).replace(/[\u200e\u200f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
-function SQ(col) {   // تعبير SQL بيطبّع الهمزات والمسافات والشرطات عشان البحث بالشكل اللي الناس بتكتبه
+function SQ(col) {   // تعبير SQL يطبّع الهمزات والمسافات والشرطات لأجل البحث بالشكل الذي يكتبه الناس
   let e = "lower(COALESCE(" + col + ",''))";
   for (const [a, b] of [["أ", "ا"], ["إ", "ا"], ["آ", "ا"], ["ة", "ه"], ["ى", "ي"], [" ", ""], ["-", ""], ["_", ""]]) e = "replace(" + e + ",'" + a + "','" + b + "')";
   return e;
@@ -179,7 +179,7 @@ function search(u, q, comp, M) {
   const groups = []; const SCs = require('./scope');   // فحص الصف نفسه فوق صلاحية الشاشة (طلب محمد 65776260)
   for (const e of Object.keys(LABEL)) {
     const def = M.entities[e]; if (!def || !(def.read || []).includes(u.role)) continue;   // نفس صلاحيات الشاشة
-    const rows = (comp.R[e] || []).filter(r => !r._arch && !r._deleted && SCs.see(e, r, u, comp));   // البحث ما يرجّعش سجل مش من حق المستخدم
+    const rows = (comp.R[e] || []).filter(r => !r._arch && !r._deleted && SCs.see(e, r, u, comp));   // البحث لا يرجع سجلًا ليس من حق المستخدم
     const hits = rows.filter(r => (def.fields || []).some(f => matchField({ t: 'text' }, r[f.k], qq) || dzHas(r[f.k], qq)))
       .sort((a, b) => dzRank(a && a.code, qq) - dzRank(b && b.code, qq)).slice(0, 8);
     if (hits.length) groups.push({ entity: e, label: LABEL[e], rows: hits.map(r => ({ code: r.code, title: TITLE[e](r), sub: SUB[e](r), link: LINK[e](r) })) });
@@ -210,7 +210,7 @@ function search(u, q, comp, M) {
       if (found.length) groups.push({ entity: g.entity, label: g.label, rows: found.map(g.row) });
     } catch { }
   }
-  // الأماكن: جدول مستقل (مش من comp.R)
+  //   الأماكن: جدول مستقل (لا من comp.R)
   try {
     if (['admin', 'executive', 'sales', 'operations', 'accountant', 'data'].includes(u.role)) {
       const pl = D.db.prepare('SELECT code, name, kind, addr_desc FROM places WHERE 1=1' + D.noTest('places')).all()
@@ -226,7 +226,7 @@ function search(u, q, comp, M) {
 function ensureTable() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS saved_filters (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, entity TEXT NOT NULL, name TEXT NOT NULL, query TEXT NOT NULL, created_at TEXT);
     CREATE UNIQUE INDEX IF NOT EXISTS saved_filters_u ON saved_filters(user_id, entity, name);`);
-  // 2026-12-08: مشاركة الفلتر المحفوظ مع كل اللي بنفس الدور
+  //   2026-12-08: مشاركة الفلتر المحفوظ مع كل من بنفس الدور
   const cols = new Set(D.db.prepare('PRAGMA table_info(saved_filters)').all().map((r) => r.name));
   if (!cols.has('shared_role')) D.db.exec('ALTER TABLE saved_filters ADD COLUMN shared_role TEXT');
   if (!cols.has('owner_name')) D.db.exec('ALTER TABLE saved_filters ADD COLUMN owner_name TEXT');
@@ -251,13 +251,13 @@ const savedDelete = (u, id) => { ensureTable();
   const row = D.db.prepare('SELECT id, user_id, shared_role FROM saved_filters WHERE id=?').get(+id);
   if (!row) return { ok: true };
   const admin = u.role === 'admin' || u.role === 'executive';
-  if (row.user_id !== u.id && !(admin && row.shared_role === String(u.role || ''))) return { error: 'الفلتر ده مش بتاعك' };
+  if (row.user_id !== u.id && !(admin && row.shared_role === String(u.role || ''))) return { error: 'هذا الفلتر ليس لك' };
   D.db.prepare('DELETE FROM saved_filters WHERE id=?').run(+id); return { ok: true };
 };
 
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad } = ctx;
-  if (p[0] === 'refs' && method === 'GET') {   // h56: كل قوايم الربط اللي الشاشة محتاجاها في طلب واحد
+  if (p[0] === 'refs' && method === 'GET') {   // h56: كل قوائم الربط التي تحتاجها الشاشة في طلب واحد
     const keys = String(url.searchParams.get('keys') || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 12);
     const out = {};
     for (const k of keys) {

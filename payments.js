@@ -1,5 +1,5 @@
 'use strict';
-// دفعات البوليصة وقنوات الدفع — موديول مستقل. مش مربوط بـserver.js (كود ميت لحد التوصيل بعد الباكدج).
+// دفعات البوليصة وقنوات الدفع — موديول مستقل. غير مربوط بـserver.js (كود ميت حتى التوصيل بعد الباكدج).
 // المصادر: 56484313 · 56492201/56495634 · 56496611 · 56499942 + 56503915
 module.exports = function createPayments(D) {
   const nowISO = () => new Date().toISOString();
@@ -51,15 +51,15 @@ module.exports = function createPayments(D) {
     if (id == null || id === '') return null;
     const ch = D.db.prepare('SELECT id,owner_user_id FROM pay_channels WHERE id=?').get(Number(id));
     if (!ch) throw fail(400, 'قناة الدفع غير موجودة');
-    if (ch.owner_user_id !== u.id) throw fail(403, 'الدفعة بتشاور على قناة مش بتاعتك');
+    if (ch.owner_user_id !== u.id) throw fail(403, 'الدفعة تشير إلى قناة ليست لك');
     return ch.id;
   }
 
-  // المستحق الحقيقي من السيرفر: البوليصة (snapshot.client_total) أو النقلة (cinv) — مش من الطلب.
+  //   المستحق الحقيقي من السيرفر: البوليصة (snapshot.client_total) أو النقلة (cinv) — لا من الطلب.
   function dueOf(o) {
     const cur = String(o.cur || '').trim() || 'EGP';
     if (o.bol_id != null && o.bol_id !== '') {
-      // السكيما الفعلية: العمود op_code مش operation
+      //       السكيما الفعلية: العمود op_code لا operation
       const b = D.db.prepare('SELECT id,op_code AS operation,snapshot FROM bols WHERE id=?').get(Number(o.bol_id));
       if (!b) throw fail(400, 'البوليصة غير موجودة');
       let snap = {}; try { snap = JSON.parse(b.snapshot || '{}') || {}; } catch (e) { snap = {}; }
@@ -70,7 +70,7 @@ module.exports = function createPayments(D) {
     }
     if (o.operation) {
       // قرار محمد 2026-12-16: المستحق = النولون (سعر الوحدة × الكمية) + المصاريف المتفق عليها + العطلات.
-      // الحساب في مكان واحد بس: K.clientTotal على الصف المحسوب (نفس اللي البوليصة والشاشات بتستخدمه).
+      // الحساب في مكان واحد فقط: K.clientTotal على الصف المحسوب (نفس الذي تستخدمه البوليصة والشاشات).
       const K = require('./compute');
       const raw = D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(o.operation));
       if (!raw) throw fail(400, 'النقلة غير موجودة');
@@ -79,7 +79,7 @@ module.exports = function createPayments(D) {
       let t = null;
       if (row) t = K.clientTotal(row);
       else {
-        // الصف المحسوب مش موجود (نقلة جديدة لسه ما دخلتش دورة الحساب): بنحسب بالنولون + المصاريف.
+        // الصف المحسوب غير موجود (نقلة جديدة لم تدخل بعد دورة الحساب): نحسب بالنولون + المصاريف.
         // ولو عليها عطلات محتاجة الحساب المحسوب، منرجعش رقم ناقص — بنرفض لحد ما الحساب يتحدّث.
         if (K.detHas && K.detHas(raw)) return { cur: String(raw.c_cur || cur).trim() || cur, due: null, operation: raw.code };
         t = K.clientTotal(raw);
@@ -107,7 +107,7 @@ module.exports = function createPayments(D) {
     const inCh = ownChannel(u, b.in_channel_id), outCh = ownChannel(u, b.out_channel_id);
     // موجة ١: الدفعة مبتزيدش عن المتبقي المحسوب من السيرفر
     const scope = dueOf({ bol_id: b.bol_id, operation: b.operation, cur });
-    if (scope.due == null) throw fail(400, 'مفيش مستحق محسوب على ' + (scope.bol_id ? 'البوليصة' : 'النقلة') + ' — سجّل السعر الأول');
+    if (scope.due == null) throw fail(400, 'لا مستحق محسوب على ' + (scope.bol_id ? 'البوليصة' : 'النقلة') + ' — سجّل السعر الأول');
     const remaining = r2(scope.due - paidOn(scope));
     if (amount > remaining + 0.01) throw fail(400, 'الدفعة ' + r2(amount) + ' ' + cur + ' أكبر من المتبقي ' + remaining + ' ' + cur + '. سجّل الزيادة كرصيد دائن.');
     const r = D.db.prepare(`INSERT INTO bol_payments(bol_id,operation,amount,cur,paid_at,ref,status,payer,in_channel_id,out_channel_id,note,created_by,created_at)
@@ -141,7 +141,7 @@ module.exports = function createPayments(D) {
     else if (o.operation) { w.push('operation=?'); p.push(String(o.operation)); }
     else throw fail(400, 'لازم بوليصة أو عملية');
     const scope = dueOf(o);
-    if (scope.due == null) throw fail(400, 'مفيش مستحق محسوب');
+    if (scope.due == null) throw fail(400, 'لا مستحق محسوب');
     const paid = paidOn(scope);
     return { cur: scope.cur, due: scope.due, paid, remaining: r2(scope.due - paid) };
   }

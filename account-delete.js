@@ -1,16 +1,16 @@
 'use strict';
 // ============================================================================
 // حذف حساب نهائي — قرار محمد ١١ ديسمبر ٢٠٢٦
-//   • فوري، مفيش مهلة رجوع (جوجل بلاي بتقيس «حذف» مش «إغلاق»).
+//   • فوري، لا مهلة رجوع (جوجل بلاي تقيس «حذف» لا «إغلاق»).
 //   • محرك واحد لكل الأنواع: العميل والمورد والمالك والبروكر والسواق والوكيل والمتقدّم
-//     والموظف. الفرق بين التطبيقات في الواجهة والصلاحية بس، مش هنا.
-//   • المستند القانوني الصادر (فاتورة/عقد/بوليصة) الاسم بيفضل جوه الملف نفسه،
+//     والموظف. الفرق بين التطبيقات في الواجهة والصلاحية فقط، لا هنا.
+//   • المستند القانوني الصادر (فاتورة/عقد/بوليصة) الاسم يبقى داخل الملف نفسه،
 //     وبيتعمّى في كل صف قاعدة بيانات. لو المستند اتلغي أو اتعاد إصداره، النسخة
 //     الجديدة بتطلع من صف معمّى أصلاً.
-//   • المسار ده كتابة، مش قراءة: مش بيستخدم D.noTest ولا testAllowed. حساب تيست
+//   • هذا المسار كتابة، لا قراءة: لا يستخدم D.noTest ولا testAllowed. حساب تيست
 //     بيتمسح زي أي حساب.
 // ============================================================================
-// TEST-FILTER-ALL: مسار حذف، مش قراءة — لازم يشوف كل الصفوف بما فيها صفوف التيست (قرار محمد: حساب تيست بيتمسح زي أي حساب).
+// TEST-FILTER-ALL: مسار حذف، لا قراءة — يجب أن يرى كل الصفوف بما فيها صفوف التيست (قرار محمد: حساب تيست يُمسح مثل أي حساب).
 const D = require('./db');
 const db = D.db;
 const fs = require('node:fs');
@@ -99,7 +99,7 @@ function context(kind, code) {
 // ---------- 2) الموانع ----------
 function blocked(kind, code) {
   const out = [];
-  // 2026-12-17 (main): الاستعلام اللي بيقع مش «صفر موانع» — بيرمي، واللي بينادي بيقفل (fail-closed).
+  // 2026-12-17 (main): الاستعلام الذي يقع ليس «صفر موانع» — يرمي، ومن ينادي يُغلق (fail-closed).
   const q = (sql, ...a) => { const r = db.prepare(sql).get(...a); return (r && r.n) || 0; };
   const c = context(kind, code);
   const ops = (col, val) => q(`SELECT COUNT(*) n FROM operations WHERE "${col}"=? AND status IN ('${ACTIVE_OPS.join("','")}')`, val);
@@ -107,7 +107,7 @@ function blocked(kind, code) {
   if (c.party) {
     const n1 = q(`SELECT COUNT(*) n FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE (f.client=? OR o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=?) AND o.status IN ('${ACTIVE_OPS.join("','")}')`, c.party, c.party, c.party, c.party);
     if (n1) out.push({ why: 'رحلة جارية على الطرف', n: n1, kind: 'trip', msg: tripMsg(n1) });
-    // 2026-12-17 (main): custody ملهاش عمود party — الربط بالعملية. قبل كده الاستعلام كان بيرمي و«صفر» كان بيخفي العهدة.
+    // 2026-12-17 (main): custody ليس لها عمود party — الربط بالعملية. قبل ذلك كان الاستعلام يرمي و«صفر» كان يخفي العهدة.
     const n2 = q(`SELECT COUNT(*) n FROM custody cu JOIN operations o ON o.code=cu.operation
       WHERE (o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=? OR o.offer IN (SELECT code FROM offers WHERE client=?))
         AND COALESCE(cu.void,'')<>'نعم' AND (cu.review IS NULL OR cu.review='' OR cu.review='بانتظار الاعتماد')`, c.party, c.party, c.party, c.party);
@@ -116,12 +116,12 @@ function blocked(kind, code) {
     if (hasTable('shortages')) { const n4 = q(`SELECT COUNT(*) n FROM shortages s JOIN operations o ON o.code=s.operation
       WHERE (o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=? OR o.offer IN (SELECT code FROM offers WHERE client=?)) AND COALESCE(s.status,'') NOT IN ('مغلق','مقفول','منتهي')`, c.party, c.party, c.party, c.party); if (n4) out.push({ why: 'عجز بانتظار قرار', n: n4, kind: 'debt', msg: 'فيه عجز بانتظار قرار (' + n4 + ') لازم يتحدد ويتسدد الأول.' }); }
   }
-  // 2026-12-15 (متطلب جوجل بلاي + قرار محمد): مستحقات مالية مفتوحة توقف الحذف — البيانات المالية نفسها مش بتتمسح، بس الحساب مايتقفلش وفيه فلوس عليه أو له
+  // 2026-12-15 (متطلب جوجل بلاي + قرار محمد): مستحقات مالية مفتوحة توقف الحذف — البيانات المالية نفسها لا تُمحى، لكن الحساب لا يُقفل وفيه مستحقات عليه أو له
   if (c.party) {
     const inv = (() => {
       try {
         return db.prepare("SELECT COUNT(*) n, COALESCE(SUM(COALESCE(total,0) - COALESCE((SELECT SUM(amount) FROM invoice_payments WHERE invoice_no=invoices.invoice_no),0)),0) amt FROM invoices WHERE party_code=? AND status='صادرة' AND (COALESCE(total,0) - COALESCE((SELECT SUM(amount) FROM invoice_payments WHERE invoice_no=invoices.invoice_no),0)) > 0.01").get(c.party) || { n: 0, amt: 0 };
-      } catch (e) {   // 2026-12-17 (main): البديل كمان بيرمي — مفيش «صفر» وهمي على فلوس
+      } catch (e) {   // 2026-12-17 (main): البديل أيضًا يرمي — لا «صفر» وهمي على مال
         const r2 = db.prepare("SELECT COUNT(*) n FROM invoices WHERE party_code=? AND status='صادرة'").get(c.party);
         return { n: (r2 && r2.n) || 0, amt: 0 }; }
     })();
@@ -138,7 +138,7 @@ function blocked(kind, code) {
 function plan(c) {
   return [
 
-      ['action_geo', 'user_id', c.ids],   // 2026-12-14 (main): إحداثيات الإجراءات بتتشال مع الحساب
+      ['action_geo', 'user_id', c.ids],   // 2026-12-14 (main): إحداثيات الإجراءات تُزال مع الحساب
       ['sessions', 'user_id', c.ids], ['registered_devices', 'user_id', c.ids], ['blocked_devices', 'user_id', c.ids],
       ['device_platforms', 'user_id', c.ids], ['push_tokens', 'user_id', c.ids], ['push_subs', 'user_id', c.ids],
       ['notifications', 'user_id', c.ids], ['alert_seen', 'user_id', c.ids], ['user_guide_state', 'user_id', c.ids],
@@ -161,7 +161,7 @@ function deleteAccount(kind, code, opts) {
   const c = context(kind, code);
   let blocks = [];
   try { blocks = blocked(kind, code); } catch (e) {
-    // 2026-12-17 (main): فشل الفحص ≠ مفيش موانع — بنرفض الحذف
+    // 2026-12-17 (main): فشل الفحص ≠ لا موانع — نرفض الحذف
     try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(c.code || code || ''), detail: String((e && e.message) || e).slice(0, 300), ok: 0, surface: 'job', ip: '-' }); } catch (e2) {}
     return { ok: false, check_failed: true, blocked: [{ why: 'تعذر التحقق', kind: 'check', msg: 'تعذر التحقق من الحساب دلوقتي، جرّب بعد شوية' }], kind, code: c.code };
   }
@@ -189,7 +189,7 @@ function deleteAccount(kind, code, opts) {
       const rows = db.prepare("SELECT id,stored,orig_stored FROM documents WHERE uploaded_by IN (" + (c.usernames.length ? c.usernames.map(() => '?').join(',') : "''") + ") AND COALESCE(shipment_ref,'')=''").all(...c.usernames);
       for (const r of rows) { for (const s of [r.stored, r.orig_stored]) if (s) { try { require('./actionlog').purgeFileSafe(path.join(D.DATA_DIR, 'files', s), 'حذف حساب: مستند شخصي', { by: opts.by || 'system', role: 'system' }); res.files++; } catch (e) {} } try { db.prepare('DELETE FROM document_variants WHERE doc_id=?').run(r.id); } catch (e) { require('./procsafe').note('swallowed_write:document_variants', e, { where: 'account-delete.js:documents', doc_id: r.id }); } db.prepare('DELETE FROM documents WHERE id=?').run(r.id); res.deleted.documents = (res.deleted.documents || 0) + 1; }   // 2026-12-18: حذف variants مايتبلعش — حذف documents بعده بيفشل بصوت عالي لو فيه قيد
     }
-    // طلبات لسه ما اتحولتش لعميل
+    // طلبات لم تُحوَّل بعد إلى عميل
     if (hasTable('leads')) {
       const ph = c.phones, em = c.emails, nm = c.names; let n = 0;
       for (const [col, arr] of [['phone', ph], ['email', em], ['name', nm]]) {
@@ -225,7 +225,7 @@ function deleteAccount(kind, code, opts) {
     }
     if (c.party) { for (const [t, col] of [['price_log', 'party_name'], ['document_access', 'detail']]) { if (hasTable(t) && has(t, col)) { const n = db.prepare(`UPDATE "${t}" SET "${col}"=replace("${col}",?, '[محذوف]') WHERE "${col}" LIKE ?`).run(name, '%' + name + '%').changes; if (n) res.anonymized[t] = (res.anonymized[t] || 0) + n; } } }
 
-    // (ج) تعمية النص الحر في جداول الاحتفاظ (المستند الصادر نفسه مش بيتلمس)
+    // (ج) تعمية النص الحر في جداول الاحتفاظ (المستند الصادر نفسه لا يُمس)
     const S = [['operations', 'notes'], ['operations', 'agreed_note'], ['operations', 'approval_note'], ['operations', 'qty_review_note'], ['ledger', 'notes'], ['ledger', 'review_note'], ['expenses', 'details'], ['expenses', 'decision_note'], ['custody', 'notes'], ['custody', 'review_note'], ['rent_bills', 'notes'], ['bols', 'snapshot'], ['client_contracts', 'notes'], ['client_contracts', 'company'], ['supplier_quotes', 'note'], ['supplier_quotes', 'note_out'], ['supplier_quotes', 'decision_note'], ['shortages', 'details'], ['tax_payments', 'notes'], ['audit', 'detail']];
     for (const [t, col] of S) res.scrubbed += scrubText(t, col, pii);
 

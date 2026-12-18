@@ -25,7 +25,7 @@ function audit(action, detail) {
 function accountsDue() {
   return db.prepare('SELECT id,username,closed_at FROM users WHERE active=0 AND closed_at IS NOT NULL AND closed_at < ? ORDER BY closed_at').all(CUT.d30);
 }
-// (٥) صفوف persons الميتة: مفيش حساب نشط بيشاور عليها ومفيش سجل مالي على الكيان المربوط بيها
+// (٥) صفوف persons الميتة: لا حساب نشط يشير إليها ولا سجل مالي على الكيان المربوط بها
 const FIN_TABLES = [['operations', 'code'], ['bols', 'op_code'], ['ledger', 'party'], ['custody', 'party'], ['expenses', 'party'], ['offers', 'client'], ['supplier_quotes', 'supplier'], ['client_contracts', 'party_code']];
 function personsDue() {
   const rows = db.prepare(`SELECT code,name FROM persons WHERE name IS NOT NULL AND name<>''`).all();
@@ -40,7 +40,7 @@ function personsDue() {
   const due = [], kept = [];
   for (const p of rows) {
     const us = usersByPerson.get(p.code);
-    if (!us || !us.length) { kept.push([p.code, 'مفيش حساب مربوط']); continue; }
+    if (!us || !us.length) { kept.push([p.code, 'لا يوجد حساب مربوط']); continue; }
     if (us.some(u => u.active === 1)) { kept.push([p.code, 'حساب نشط']); continue; }
     if (us.some(u => !u.closed_at)) { kept.push([p.code, 'حساب مقفول من غير تاريخ']); continue; }
     const lastClose = us.map(u => u.closed_at).sort().pop();
@@ -119,7 +119,7 @@ function run() {
   const p = personsDue();   // لازم قبل مسح الحسابات: المسح بيفضّي users.person_code فالربط يضيع
   for (const u of a) {
     const sets = ACC_FIELDS.map(f => `"${f}"=NULL`).join(',');
-    // الأعلام اللي بتشاور على بيانات اتفضّت لازم تتصفّر معاها، وإلا بندّعي تليفون/إيميل متحقَّق منه وهو مش موجود
+    // الأعلام التي تشير إلى بيانات فُضّت يجب أن تُصفَّر معها، وإلا ندّعي تليفون/إيميل متحقَّقًا منه وهو غير موجود
     db.prepare(`UPDATE users SET ${sets}, phone_verified=0, email_verified=0, totp_enabled=0, anonymized_at=? WHERE id=?`).run(iso(Date.now()), u.id);
   }
   if (a.length) audit('retention_account_scrub', { rule: 'account_30d', users: a.length, fields_cleared: ACC_FIELDS.length, field_names: ACC_FIELDS, usernames: a.slice(0, 30).map(x => x.username), username_kept: 'مفتاح تتبّع في 172 عمود — الوصول للأدمن فقط' });
@@ -133,7 +133,7 @@ function run() {
 
   const d = docsDue();
   for (const row of d) {
-    if (row.stored) { try { require('./actionlog').purgeFile(require('path').join(D.DATA_DIR, 'files', row.stored), 'retention: مرفق خارج مدة الاحتفاظ', { by: 'system', role: 'system' }); } catch (e) {} }   // 2026-12-14 (main): حذف الملف بيتسجل بمساره وحجمه
+    if (row.stored) { try { require('./actionlog').purgeFile(require('path').join(D.DATA_DIR, 'files', row.stored), 'retention: مرفق خارج مدة الاحتفاظ', { by: 'system', role: 'system' }); } catch (e) {} }   // 2026-12-14 (main): حذف الملف يُسجل بمساره وحجمه
     db.prepare('DELETE FROM attachments WHERE id=?').run(row.id);
   }
   if (d.length) audit('retention_doc_purge', { rule: 'verification_docs_12m_after_close', deleted: d.length, ids: d.slice(0, 30).map(x => x.id) });

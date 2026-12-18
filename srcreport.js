@@ -1,5 +1,5 @@
 'use strict';
-// p83: تقرير مصادر الطلبات. القائمة الثابتة في meta.js (req_channels). القيمة الفاضية بتتحسب «أخرى» ومش بتتخبى.
+// p83: تقرير مصادر الطلبات. القائمة الثابتة في meta.js (req_channels). القيمة الفاضية تُحسب «أخرى» ولا تُخفى.
 const M = require('./meta'); const D = require('./db');
 const SENT = ['مرسل للعميل', 'تفاوض', 'تم الاتفاق', 'مرفوض'];
 function build(comp, canSee) {

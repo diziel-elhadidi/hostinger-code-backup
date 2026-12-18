@@ -1,7 +1,7 @@
 'use strict';
 // تصريح دخول من العميل لسواق وعربية معينة (2026-12-14 — قرار محمد عبر Main).
 // لكل نقلة لوحدها، بيانات بس (من غير QR ولا نسخة مطبوعة)، ومربوط بالنقلة والسواق والعربية وجهة التحميل.
-// مش تصاريح الطريق الرسمية (permit_req / permit_no) — ده تصريح دخول من العميل لجهة التحميل.
+// ليست تصاريح الطريق الرسمية (permit_req / permit_no) — هذا تصريح دخول من العميل لجهة التحميل.
 const D = require('./db'); const K = require('./compute');
 // 2026-12-14 (قاعدة محمد): التخزين إنجليزي والعرض عربي
 const STATUS = ['active', 'cancelled', 'expired'];
@@ -49,14 +49,14 @@ function ofOp(opCode) {
 }
 
 // شرط الإصدار: بيانات العربية والسواق متأكدة + ترخيص المركبة ساري — نفس منطق docsNeed + بوابة السواق
-// 2026-12-14 (قرار محمد): مانع إصدار (hard) ≠ تحذير (warning). المانع بيمنع، التحذير بيظهر ملاحظة بس.
+// 2026-12-14 (قرار محمد): مانع إصدار (hard) ≠ تحذير (warning). المانع يمنع، التحذير يظهر ملاحظة فقط.
 function checks(opCode, c) {
   const cc = c || K.computeAll();
   const o = (cc.R.operations || []).find((x) => U(x.code) === U(opCode));
   if (!o) return { ok: false, blockers: ['النقلة غير موجودة'], warnings: [], op: null };
   const blockers = [], warnings = [];
-  if (!String(o.driver || '').trim()) blockers.push('مفيش سواق مسند للنقلة');
-  if (!String(o.truck || '').trim()) blockers.push('مفيش عربية مسندة للنقلة');
+  if (!String(o.driver || '').trim()) blockers.push('لا سائق مسند للنقلة');
+  if (!String(o.truck || '').trim()) blockers.push('لا مركبة مسندة للنقلة');
   const d = o.driver ? cc.maps.drv.get(String(o.driver)) : null;
   const t = o.truck ? cc.maps.trk.get(String(o.truck)) : null;
   if (o.driver && !d) blockers.push('كود السواق غير موجود');
@@ -67,13 +67,13 @@ function checks(opCode, c) {
     const nid = String(d.national_id || '').replace(/\s/g, '');
     if (!/^\d{14}$/.test(nid)) blockers.push('الرقم القومي للسائق غير مسجَّل (١٤ رقمًا)');
     if (String(d.status || '').trim() === 'غير نشط') warnings.push('حساب السواق موقوف/غير نشط');
-    if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim()) warnings.push('مفيش صورة وش مرجعية معتمدة للسواق');
-    if (d.approval && d.approval !== 'معتمد') warnings.push('بيانات السواق مش معتمدة (' + (d.approval || '') + ')');
+    if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim()) warnings.push('لا صورة وش مرجعية معتمدة للسائق');
+    if (d.approval && d.approval !== 'معتمد') warnings.push('بيانات السائق غير معتمدة (' + (d.approval || '') + ')');
   }
   if (t) {
     const he = String(t.head_exp || '').slice(0, 10);
     if (!isDate(he) || he < today()) blockers.push('ترخيص المركبة منتهٍ أو غير مسجَّل');
-    if (t.approval && t.approval !== 'معتمد') warnings.push('بيانات العربية مش معتمدة (' + (t.approval || '') + ')');
+    if (t.approval && t.approval !== 'معتمد') warnings.push('بيانات المركبة غير معتمدة (' + (t.approval || '') + ')');
   }
   return { ok: blockers.length === 0, blockers, warnings, op: o, driver: d, truck: t };
 }
@@ -115,7 +115,7 @@ function notifyDriver(o, code, site) {
   } catch (e) { console.error('entryPermit notify:', e && e.message); }
 }
 
-const STARTED = ['تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً'];   // بداية النقلة = التحميل بدأ فعلًا، مش مجرد إسناد سواق
+const STARTED = ['تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً'];   // بداية النقلة = التحميل بدأ فعلًا، لا مجرد إسناد سائق
 function cancel(code, { by, role, reason, c } = {}) {
   ensure();
   const r = row(code); if (!r) throw Object.assign(new Error('التصريح غير موجود'), { status: 404 });
@@ -145,7 +145,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     if (st) rows = rows.filter((r) => r.status === st);
     return send(res, 200, { permits: rows, can_write: canWrite, counts: { active: rows.filter((r) => r.status === 'active').length, cancelled: rows.filter((r) => r.status === 'cancelled').length, expired: rows.filter((r) => r.status === 'expired').length }, statuses: STATUS.map((k) => ({ code: k, label: LABEL[k] })) }), true;
   }
-  if (method === 'GET' && code && !p[2]) { const r = row(code); if (!r) throw nf('التصريح مش موجود'); return send(res, 200, view(r)), true; }
+  if (method === 'GET' && code && !p[2]) { const r = row(code); if (!r) throw nf('التصريح غير موجود'); return send(res, 200, view(r)), true; }
   if (method === 'POST' && !code) {
     if (!canWrite) throw forbid('إصدار التصريح من هنا للمبيعات والإدارة والحسابات والتشغيل بس');
     const b = await readBody(req); const op = clip(b.op_code || b.op, 40); if (!op) throw bad('كود النقلة مطلوب');

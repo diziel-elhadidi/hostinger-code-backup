@@ -3,13 +3,13 @@
 //   تبدأ   → أول نبضة والسواق على نقلة شغالة («جاهز» = فيه نبض)
 //   تزيد   → بس وهو متحرك (سرعة محسوبة من المسافة/الزمن فوق حد صغير — الزحمة والوقوف مبيزوّدوش)
 //   تقف    → لما العربية تقف، والوقت المتراكم **مبيتصفّرش**
-//   تقفل   → مفيش نبض 30 دقيقة (خرج من الجاهز) أو النقلة خلصت
-//   تنبيهات → 4/6/8 ساعات من الإعدادات (settings.drv_alert_hours)، وكل تنبيه بيتسجل في drv_session_alerts
+//   تُقفل   → لا نبض 30 دقيقة (خرج من الجاهز) أو النقلة انتهت
+//   تنبيهات → 4/6/8 ساعات من الإعدادات (settings.drv_alert_hours)، وكل تنبيه يُسجل في drv_session_alerts
 const D = require('./db');
 
-const MOVING_KMH = 5;        // أقل من كده = واقف
-const MAX_GAP_SEC = 600;     // فجوة أكبر = مفيش بيانات، مش وقت شغل
-const STALE_MIN = 30;        // مفيش نبض 30 دقيقة = الجلسة اتقفلت
+const MOVING_KMH = 5;        // أقل من ذلك = واقف
+const MAX_GAP_SEC = 600;     // فجوة أكبر = لا بيانات، لا وقت شغل
+const STALE_MIN = 30;        // لا نبض 30 دقيقة = الجلسة أُقفلت
 const EARTH = 6371000;
 const iso = (t) => new Date(t).toISOString();
 const N = (v) => (v == null || v === '' || !Number.isFinite(+v)) ? 0 : +v;
@@ -54,7 +54,7 @@ function tick() {
   ensure();
   const now = Date.now();
   const levels = alertHours();
-  const drvUsers = D.db.prepare("SELECT id, username, name, party FROM users WHERE active=1 AND (role='driver' OR id IN (SELECT user_id FROM drivers WHERE user_id IS NOT NULL))").all();   // 2026-12-15: المالك اللي بيسوق عربيته ليه سجل سائق بحساب البوابة، فلازم نبضه يتابع كمان
+  const drvUsers = D.db.prepare("SELECT id, username, name, party FROM users WHERE active=1 AND (role='driver' OR id IN (SELECT user_id FROM drivers WHERE user_id IS NOT NULL))").all();   // 2026-12-15: المالك الذي يسوق عربيته له سجل سائق بحساب البوابة، فيجب أن يتابع نبضه أيضًا
   for (const u of drvUsers) {
     const last = D.db.prepare('SELECT lat,lng,ts FROM device_locs WHERE user_id=? ORDER BY ts DESC LIMIT 1').get(u.id);
     let s = D.db.prepare("SELECT * FROM drv_sessions WHERE user_id=? AND status='open'").get(u.id);
@@ -64,7 +64,7 @@ function tick() {
     if (!op) { if (s) closeSession(s.id, 'لا توجد نقلة عاملة'); continue; }
     if (s && String(s.op) !== String(op.code)) { closeSession(s.id, 'النقلة اتغيرت'); s = null; }
     if (!s) {
-      // EX-126: الجلسة بتبدأ من أول نبضة في آخر ١٢ ساعة (مش من آخر نبضة) عشان العدّاد يلحق النبضات اللي فاتت
+      // EX-126: الجلسة تبدأ من أول نبضة في آخر ١٢ ساعة (لا من آخر نبضة) حتى يلحق العدّاد النبضات التي فاتت
       const seed = D.db.prepare('SELECT lat,lng,ts FROM device_locs WHERE user_id=? AND ts>=? ORDER BY ts ASC LIMIT 1').get(u.id, now - 12 * 3600 * 1000) || last;
       D.db.prepare('INSERT INTO drv_sessions(user_id,username,driver,op,started_at,last_ts,last_lat,last_lng,moving_sec,status,created_at) VALUES(?,?,?,?,?,?,?,?,0,?,?)')
         .run(u.id, u.username, u.party || null, op.code, iso(Number(seed.ts)), Number(seed.ts), seed.lat, seed.lng, 'open', iso(now));
@@ -76,7 +76,7 @@ function tick() {
     for (const p of pts) {
       const dt = (Number(p.ts) - lts) / 1000;
       if (dt > 0 && dt <= MAX_GAP_SEC && lt != null && ln != null) { const kmh = (distM(lt, ln, p.lat, p.lng) / dt) * 3.6; if (kmh >= MOVING_KMH) moving += dt; }
-      else if (dt > MAX_GAP_SEC) gap += Math.round(Math.min(dt, 6 * 3600) / 60);   // EX-126: مفيش بيانات = مش عارف، مش صفر — الفجوة بتتسجل بالدقايق
+      else if (dt > MAX_GAP_SEC) gap += Math.round(Math.min(dt, 6 * 3600) / 60);   // EX-126: لا بيانات = غير معروف، لا صفر — الفجوة تُسجل بالدقائق
       lt = p.lat; ln = p.lng; lts = Number(p.ts);
     }
     D.db.prepare('UPDATE drv_sessions SET moving_sec=?, unknown_gap_minutes=?, last_ts=?, last_lat=?, last_lng=? WHERE id=?').run(Math.round(moving), Math.round(gap), lts, lt, ln, s.id);

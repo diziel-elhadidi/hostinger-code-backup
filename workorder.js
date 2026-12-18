@@ -1,5 +1,5 @@
 'use strict';
-// حساب أمر الشغل: فاتورة العميل على الأمر كله (النقلات الفعلية + الشاحنات اللي لسه ما اتنفذتش) والمحصّل والمتبقي،
+// حساب أمر الشغل: فاتورة العميل على الأمر كله (النقلات الفعلية + الشاحنات التي لم تُنفَّذ بعد) والمحصّل والمتبقي،
 // وحساب كل مورد على نقلات الأمر (فاتورته، المدفوع مقدم أو تحت الحساب، والمتبقي).
 // والتقرير المصغّر للإدارة فقط (مدير النظام والمدير التنفيذي): إيراد ومصروف الأمر لوحده، والنتيجة مكسب ولا خسارة.
 //   GET /api/workorders/:code
@@ -31,12 +31,12 @@ function summary(code, u) {
   return out;
 }
 
-// إيراد ومصروف أمر الشغل: الفعلي من النقلات المنفذة، والمتوقع للشاحنات اللي لسه ما اتنفذتش (بسعر العرض وتكلفة المورد المتوقعة)
+// إيراد ومصروف أمر الشغل: الفعلي من النقلات المنفذة، والمتوقع للشاحنات التي لم تُنفَّذ بعد (بسعر العرض وتكلفة المورد المتوقعة)
 function pnl(c, f, due, led, price) {
   const cur = f.currency; const same = due.filter(o => o.c_cur === cur && o.s_cur === cur && !blank(o.c_rate) && !blank(o.s_rate));   // الفعلي: النقلات المتسعّرة للعميل والمورد بنفس العملة
-  const open = due.filter(o => !same.includes(o) && o.c_cur === cur);                                                            // نقلات لسه ناقصها سعر: بتدخل المتوقع
+  const open = due.filter(o => !same.includes(o) && o.c_cur === cur);                                                            //   const open = due.filter(o => !same.includes(o) && o.c_cur === cur);                                                            // نقلات ناقصها سعر بعد: تدخل المتوقع
   let agentOf = () => 0; try { const AG = require('./agent'); const pctOf = (code) => { const a = code && AG.activeAgent(code); return a ? N(a.trip_pct) : 0; };
-    agentOf = (o) => { if (!K.FIN_OP.has(o.status) || o.supplier_price == null || o.s_cur !== M.BASE_CUR) return 0; const d = c.maps.drv.get(o.driver), p = c.maps.par.get(o.supplier); const pct = pctOf(d && d.agent) || pctOf(p && p.agent); return round2(N(o.supplier_price) * pct / 100); }; } catch {}   // عمولة وكيل ديزل على نقلات السائقين والموردين اللي سجّلهم
+    agentOf = (o) => { if (!K.FIN_OP.has(o.status) || o.supplier_price == null || o.s_cur !== M.BASE_CUR) return 0; const d = c.maps.drv.get(o.driver), p = c.maps.par.get(o.supplier); const pct = pctOf(d && d.agent) || pctOf(p && p.agent); return round2(N(o.supplier_price) * pct / 100); }; } catch {}   // عمولة وكيل ديزل على نقلات السائقين والموردين الذين سجلهم
   const revenue = sum(same, o => o.client_price), supplier = sum(same, o => o.supplier_price), other = sum(same, o => o.other_costs), agent = sum(same, agentOf);
   const left = f.wo_left; const ec = f.exp_cost != null && f.s_currency === cur ? N(f.exp_cost) : 0;
   const expRev = round2((price != null ? left * price : 0) + sum(open, o => o.client_price != null ? o.client_price : N(price))), expCost = round2((left + open.length) * ec);

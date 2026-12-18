@@ -29,7 +29,7 @@ const SLOTS = ['cargo', 'bol', 'weigh', 'receipts'];
 const PHOTO_STAGES = ['load_end', 'unload_end'];
 // 2026-12-15 (قرار محمد): الصور الإلزامية على انتهاء التحميل/التفريغ = إيصال الميزان + إيصالات الطريق
 const REQUIRED_SLOTS = ['weigh', 'receipts'];
-// 2026-12-15 (قرار محمد، دوسة واحدة لكل مرحلة): المراحل اللي مالهاش متطلبات مالهاش صف ok خالص — دوسة السواق لوحدها بتخلصها.
+// 2026-12-15 (قرار محمد، دوسة واحدة لكل مرحلة): المراحل التي ليس لها متطلبات ليس لها صف ok إطلاقًا — دوسة السائق وحدها تُنهيها.
 const NO_REQ_STAGES = ['arrive_load', 'arrive_drop'];
 const SLOT_AR = { cargo: 'صور البضاعة', bol: 'البوليصة', weigh: 'إيصال الميزان', receipts: 'إيصالات الطريق' };
 const SLOT_CAP = { cargo: 6, bol: 3 };
@@ -44,7 +44,7 @@ const STAGE_AR = {
   unload_end: 'انتهاء التفريغ'
 };
 
-// الـDDL جوه الموديول (إضافات بس: CREATE IF NOT EXISTS + عمود تفعيل المسار على operations)، مش ملف جنب الموديول.
+// الـDDL داخل الموديول (إضافات فقط: CREATE IF NOT EXISTS + عمود تفعيل المسار على operations)، لا ملف جانب الموديول.
 const DDL = `-- driver_stage_events — أوقات «العطلة» الستة في تطبيق السواق
 -- كل حدث بيوصل من الموبايل ومعه client_event_id، فإعادة المحاولة بتتصدّ هنا ومش بتتكرر.
 CREATE TABLE IF NOT EXISTS driver_stage_events (
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS driver_stage_events (
   captured_at     TEXT    NOT NULL,                 -- ساعة الموبايل لحظة الضغط (ISO)
   received_at     TEXT    NOT NULL,                 -- ساعة السيرفر لما استلم (ISO)
   skew_s          INTEGER,                          -- فرق ساعة الموبايل عن السيرفر بالثواني
-  actor           TEXT,                             -- مستخدم السواق اللي سجّل الحدث
+  actor TEXT, -- مستخدم السائق الذي سجّل الحدث
   device_id       TEXT,
   payload_json    TEXT,                              -- للصورة: slot (cargo|bol) + name + mime + size + sha256 + الملف على السيرفر
   created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
@@ -67,7 +67,7 @@ CREATE INDEX IF NOT EXISTS ix_dse_received   ON driver_stage_events(received_at)
 
 -- الأوقات الستة لرحلة واحدة: أول ضغطة «tap» لكل مرحلة (أول وقت هو الحقيقي،
 -- وأي ضغطة تانية بتفضل في الجدول للسجل والمراجعة).
--- العمود ده هو المدخل بتاع البيانة/العطلة — الحساب نفسه قرار محمد، مش هنا.
+-- هذا العمود هو المدخل الخاص بالبيانة/العطلة — والحساب نفسه قرار محمد، وليس هنا.
 CREATE VIEW IF NOT EXISTS driver_stage_times AS
 SELECT trip_code,
        MIN(CASE WHEN stage='arrive_load'  AND action='tap' THEN captured_at END) AS arrive_load_at,
@@ -128,14 +128,14 @@ function stageExtras(db, trip) {
   db.prepare("SELECT DISTINCT stage FROM driver_stage_events WHERE trip_code = ? AND kind = 'problem'").all(trip).forEach((r) => { problems[r.stage] = true; });
   const confirmed = {};
   db.prepare("SELECT DISTINCT stage FROM driver_stage_events WHERE trip_code = ? AND kind = 'stage' AND action = 'ok'").all(trip).forEach((r) => { confirmed[r.stage] = true; });
-  // 2026-12-15 (main): تجاوز إداري مكتوب بيقفل المرحلة وبيتحسب منجزة، لكن بيفضل ظاهر كـ«مقفولة بتجاوز».
+  // 2026-12-15 (main): تجاوز إداري مكتوب يقفل المرحلة ويُحسب منجزًا، لكن يبقى ظاهرًا كـ«مقفولة بتجاوز».
   const overrides = {};
   try { db.prepare('SELECT stage, reason, by_user, role, at FROM stage_overrides WHERE trip_code = ? ORDER BY id').all(trip).forEach((r) => { overrides[r.stage] = { reason: r.reason, by: r.by_user, role: r.role, at: r.at }; confirmed[r.stage] = true; }); } catch (e) { console.error('dse overrides read ' + trip + ': ' + (e && e.message)); }
   db.prepare("SELECT DISTINCT stage FROM driver_stage_events WHERE trip_code = ? AND kind = 'stage' AND action = 'tap'").all(trip).forEach((r) => { if (NO_REQ_STAGES.indexOf(r.stage) >= 0) confirmed[r.stage] = true; });
   // مرحلة التحميل/التفريغ ناقصة لو خانة صور فاضية ومفيش حدث مشكلة عليها
   const incomplete = {};
   // 2026-12-15 17:58 (main، مراجعة مستقلة): «ناقص» على المسار القديم تفضل بسلوكها القديم (٤ خانات + استثناء المشكلة)،
-  // والسلوك الجديد (إيصال الميزان + إيصالات الطريق بس) بيتطبق على النقلات اللي على مسار أحداث المراحل فقط.
+  // والسلوك الجديد (إيصال الميزان + إيصالات الطريق فقط) يتطبق على النقلات التي على مسار أحداث المراحل فقط.
   if (isActive(db, trip)) {
     PHOTO_STAGES.forEach((st) => { const pc = photo_counts[st] || {}; const miss = REQUIRED_SLOTS.filter((sl) => !(pc[sl] > 0)); if (miss.length && !overrides[st]) incomplete[st] = { missing: miss }; });
   } else {
@@ -151,10 +151,10 @@ function handleStageTimes(db, tripCode) {
 
 // سماحية النقلة: من النقلة، وإلا من الطلب، وإلا صفر (قرار محمد 2026-12-15: «افتراض الفرق صفر»).
 // الدالة دي للبوابة بس ومابتلمسش حساب الفاتورة ولا تذاكر الميزان.
-// حالات تذكرة الميزان اللي بتمنع القفل (نفس GATE في weighmatch) واللي بتسمح بيه بعد قرار التشغيل.
+// حالات تذكرة الميزان التي تمنع القفل (نفس GATE في weighmatch) والتي تسمح به بعد قرار التشغيل.
 const W_GATE = ['بانتظار تأكيد العميل', 'مرفوضة من العميل', 'بانتظار موافقة التشغيل', 'مرفوضة من التشغيل'];
-// نفس سقف weighmatch — أي قيمة أكبر بتترفض، مش بتتفسر بصمت
-// مصدر واحد للسقف — مش رقم مكرر
+// نفس سقف weighmatch — أي قيمة أكبر تُرفض، لا تُفسَّر بصمت
+// مصدر واحد للسقف — لا رقم مكرر
 const TOL_MAX = require('./weighmatch').TOL_MAX;
 function weighStateOf(db, trip) {
   // 2026-12-15 (main، مراجعة): فشل القراءة ما يتحولش لحالة فاضية — البوابة تفشل مقفولة.
@@ -181,7 +181,7 @@ function weighOf(db, trip) {
     try { tk = db.prepare('SELECT weight_diff FROM weigh_tickets WHERE operation=?').get(String(trip || '').toUpperCase()); }
     catch (e) { return { error: 'ticket_check_failed', message: 'تعذر قراءة تذكرة الميزان: ' + String((e && e.message) || e), tol: tol, weigh_state: String(o.weigh_state || '') }; }
     if (tk && tk.weight_diff != null && Math.abs(Number(tk.weight_diff) - diff) > 1e-9) {
-      return { error: 'diff_mismatch', message: 'الفرق المعتمد على التذكرة (' + tk.weight_diff + ') مش مطابق للفرق الحالي (' + diff + ') — التذكرة محتاجة تأكيد جديد', diff: diff, approved_diff: Number(tk.weight_diff), tol: tol, weigh_state: String(o.weigh_state || '') };
+      return { error: 'diff_mismatch', message: 'الفرق المعتمد على التذكرة (' + tk.weight_diff + ') غير مطابق للفرق الحالي (' + diff + ') — التذكرة محتاجة تأكيد جديد', diff: diff, approved_diff: Number(tk.weight_diff), tol: tol, weigh_state: String(o.weigh_state || '') };
     }
     const out = Math.abs(diff) > allowed + 1e-9;
     return { load: load, unload: unload, tol: tol, diff: diff, allowed: allowed, out: out, state: out ? 'pending_approval' : 'ok', weigh_state: String(o.weigh_state || '') };
@@ -244,16 +244,16 @@ function handleStageEvent(db, body, opts) {
   const skewS = Math.round((nowD.getTime() - captured.getTime()) / 1000);
   if (skewS < -24 * 3600) return bad('وقت الحدث في المستقبل بأكتر من يوم — ساعة الموبايل غلط');
 
-  // إعادة المحاولة: نفس client_event_id بيرجع قبل أي حفظ ملف، فمفيش مرفق مكرر
+  // إعادة المحاولة: نفس client_event_id يرجع قبل أي حفظ ملف، فلا مرفق مكرر
   { const prev = db.prepare('SELECT id FROM driver_stage_events WHERE client_event_id = ?').get(ceid);
     if (prev) return { status: 200, json: Object.assign({ ok: true, deduped: true, id: prev.id, client_event_id: ceid, stage_times: stageTimes(db, trip) }, stageExtras(db, trip)) }; }
   /* بوابة الإثبات (قرار محمد 2026-12-15 عبر main ١٢:٤٠ و١٢:٣٧:٥٨ + مراجعة مستقلة):
      انتهاء التحميل/التفريغ ما بيقفلش من غير صور الإيصالات، والفرق اللي محتاج قرار المرحلة ما بتقفلش.
      الصور بتتحسب من القاعدة بس (مفيش عدّاد من الـpayload)، وأي شك في حساب الفرق = رفض صريح. */
   // 2026-12-15 18:12 (main): ممنوع صورة جوّه طلب حدث مرحلة — الصور بتيجي في طلب kind=photo منفصل،
-  // عشان البوابة تقراها من القاعدة مش من إدعاء في الـJSON.
+  // حتى تقرأها البوابة من القاعدة لا من ادعاء في الـJSON.
   if (kind === 'stage' && body.payload && (body.payload.data || body.payload.sha256)) {
-    return bad('الصورة تتبعت في طلب صورة منفصل (kind=photo)، مش مع حدث المرحلة');
+    return bad('تُرسل الصورة في طلب صورة منفصل (kind=photo)، لا مع حدث المرحلة');
   }
   // بند 494 (2026-12-17): نفس الحاجز على مسار الأحداث الجديد (مرحلة load_end = «تم التحميل»)
   if (kind === 'stage' && action === 'ok' && stage === 'load_end') {
@@ -281,7 +281,7 @@ function handleStageEvent(db, body, opts) {
         return { status: 409, json: { ok: false, code: 'WEIGH_WAIT_DECISION', stage: stage, weigh_state: st, state: 'pending_approval', state_ar: 'مستنية موافقة', weigh: w, error: 'المرحلة مستنية قرار على فرق الكمية (الحالة: ' + st + '). التشغيل يقرر من شاشة الكمية، وبعدها المرحلة تتقفل.' } };
       }
       if (!w || w.error) {
-        return { status: 409, json: { ok: false, code: 'WEIGH_CHECK_FAILED', stage: stage, reason: (w && w.error) || 'unknown', weigh: w || null, error: 'تعذر التحقق من فرق الكمية (' + ((w && w.message) || 'سبب غير معروف') + ') — المرحلة مش هتقفل من غير تحقق.' } };
+        return { status: 409, json: { ok: false, code: 'WEIGH_CHECK_FAILED', stage: stage, reason: (w && w.error) || 'unknown', weigh: w || null, error: 'تعذر التحقق من فرق الكمية (' + ((w && w.message) || 'سبب غير معروف') + ') — المرحلة لن تُقفل بدون تحقق.' } };
       }
       if (w.out === true && !decided) {
         return { status: 409, json: { ok: false, code: 'WEIGH_OUT_OF_TOLERANCE', stage: stage, state: 'pending_approval', state_ar: 'مستنية موافقة', weigh: w, error: 'فرق الكمية ' + w.diff + ' كجم والمسموح ' + w.allowed + ' كجم (السماحية ' + Math.round(w.tol * 100000) / 1000 + '%). السواق يفتح تذكرة ميزان من شاشة الكمية، العميل يأكد، والتشغيل يقرر.' } };
@@ -327,8 +327,8 @@ function handleStageEvent(db, body, opts) {
   /* 2026-12-15 (main): نتيجة المرحلة — لو الشرط اتحقق بنسجل قفل تلقائي بمعرّف ثابت،
      ولو ما اتحققش بنكتب السبب على النقلة وبتدخل قايمة «واقف ومحتاج قرار»، ومش بتتحسب منجزة. */
   let autoOk = null;
-  // 2026-12-15 (main): الفحص للمراحل اللي ليها متطلبات بس (load_end/unload_end).
-  // المراحل التانية (arrive_load/arrive_drop/...) بتتقفل عادي من غير ما تحط علَم مراجعة على النقلة.
+  // 2026-12-15 (main): الفحص للمراحل التي لها متطلبات فقط (load_end/unload_end).
+  // المراحل الأخرى (arrive_load/arrive_drop/...) تُقفل عاديًا دون وضع علَم مراجعة على النقلة.
   if (kind === 'stage' && action === 'ok' && !deduped && PHOTO_STAGES.indexOf(stage) >= 0) {
     try {
       ensureReviewCols(db);
@@ -380,7 +380,7 @@ SELECT
 FROM driver_stage_times`;
 
 // أوقات المراحل للعرض على شاشة السواق. المسار الجديد: وقت الضغطة من الموبايل (captured_at) + فرق ساعة الموبايل.
-// المسار القديم: وقت السيرفر من op_stage_events (مفيش وقت ضغطة مسجّل أصلًا) — وبيتسمى كده صريح.
+// المسار القديم: وقت السيرفر من op_stage_events (لا وقت ضغطة مسجل أصلًا) — ويُسمى كذلك صريحًا.
 const SKEW_WARN_S = 300;
 const OLD_STAGE_MAP = { 7: 'arrive_load', 8: 'load_end', 12: 'arrive_drop', 13: 'unload_end' };
 function stageTimesFor(db, tripCode) {
@@ -411,9 +411,9 @@ function stageTimesFor(db, tripCode) {
 
 // تفعيل المسار الجديد على رحلة: مفتاح عام في settings (stage_events_default، الافتراضي مقفول، المالك بس) أو عمود الرحلة stage_events_on
 // 2026-12-15 (main، تنفيذ قرار محمد «سيبهم»): الإعداد العام بيتقرا وقت إنشاء النقلة بس.
-// المصدر الوحيد لتفعيل نقلة هو عمودها stage_events_on — عشان فتح الإعداد ما يشغّلش الـ٢٥٧ القديمة.
+// المصدر الوحيد لتفعيل نقلة هو عمودها stage_events_on — حتى لا يشغّل فتح الإعداد الـ٢٥٧ القديمة.
 function defaultOn(db) {
-  // 2026-12-15 (main): فشل قراءة الإعداد = مقفول بهدوء، مش استثناء يوقف إنشاء النقلة.
+  // 2026-12-15 (main): فشل قراءة الإعداد = مقفول بهدوء، لا استثناء يوقف إنشاء النقلة.
   try {
     const r = db.prepare('SELECT v FROM settings WHERE k = ?').get('stage_events_default');
     if (!r) return false;
@@ -424,7 +424,7 @@ function defaultOn(db) {
 }
 
 function isActive(db, tripCode) {
-  // 2026-12-15 (main): الفشل مقفول بهدوء — أي خطأ قراءة = المسار مش نشط (الأزرار القديمة).
+  // 2026-12-15 (main): الفشل مقفول بهدوء — أي خطأ قراءة = المسار غير نشط (الأزرار القديمة).
   try {
     const o = db.prepare('SELECT stage_events_on FROM operations WHERE code = ?').get(String(tripCode));
     return !!(o && Number(o.stage_events_on) === 1);
@@ -436,7 +436,7 @@ async function route(ctx) {
   const { req, res, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'stage-events') return false;
   if (!u) throw forbid('سجّل الدخول');
-  // 2026-12-15 (main، مراجعة): بوابة الدور على الراوتر نفسه. التجاوز وحده بياخد أدواره الأوسع من جوّه فرعه.
+  // 2026-12-15 (main، مراجعة): بوابة الدور على الراوتر نفسه. التجاوز وحده يأخذ أدواره الأوسع من داخل فرعه.
   const isOverrideReq = method === 'POST' && p[1] === 'override';
   if (!isOverrideReq && !['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي بس');
   const D = require('./db'); ensureSchema(D.db);
@@ -459,9 +459,9 @@ async function route(ctx) {
     if (!isActive(D.db, code)) { const e = bad('هذه الرحلة ليست على مسار أحداث المراحل — التجاوز للمسار الجديد فقط'); e.code = 'OVERRIDE_NOT_ACTIVE'; throw e; }
     const already = D.db.prepare('SELECT id FROM stage_overrides WHERE trip_code=? AND stage=?').get(code, stage);
     if (already) { const e = bad('تم تجاوز هذه المرحلة بالفعل — لا تجاوز آخر'); e.code = 'OVERRIDE_EXISTS'; throw e; }
-    // 2026-12-15 (main، مراجعة): التجاوز لمرحلة ناقصة فعلًا بس — مش علَم على مرحلة مكتملة.
+    // 2026-12-15 (main، مراجعة): التجاوز لمرحلة ناقصة فعلًا فقط — لا علَم على مرحلة مكتملة.
     const ex0 = stageExtras(D.db, code);
-    // 2026-12-15 (main، مراجعة): الحجب مش صور بس — سبب المراجعة (حتت وزن/وحدات/عهدة) بيحجب المرحلة كمان.
+    // 2026-12-15 (main، مراجعة): الحجب ليس صورًا فقط — سبب المراجعة (وزن/وحدات/عهدة) يحجب المرحلة أيضًا.
     const blocked = !!ex0.incomplete[stage] || (String(o.stage_review_stage || '') === stage && !!o.stage_review_reason);
     if (!blocked) { const e = bad('هذه المرحلة غير محجوبة — لا يوجد ما يُتجاوز'); e.code = 'OVERRIDE_STAGE_COMPLETE'; throw e; }
     const stamp = D.now();
@@ -486,13 +486,13 @@ async function route(ctx) {
     if (!['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي بس');
     const b = (await readBody(req, 4000)) || {}; const code = String(b.code || '').trim().toUpperCase(); if (!code) throw bad('اكتب كود الرحلة');
     // 2026-12-15 (main): التفعيل اليدوي لنقلة بعينها استثناء صريح لقرار «القديمة تفضل زي ما هي» —
-    // لازم سبب مكتوب وسطر تدقيق، مش زرار عادي يتداس بالغلط.
+    // يلزم سبب مكتوب وسطر تدقيق، لا زر عادي يُضغط بالخطأ.
     const reason = String(b.reason || '').trim();
     if (reason.length < 10) throw bad('سبب تفعيل أو إلغاء المسار على نقلة موجودة إجباري (١٠ أحرف على الأقل) — بيتسجل في سجل التدقيق');
     const o = D.db.prepare('SELECT code, status, stage_events_on FROM operations WHERE code=?').get(code); if (!o) throw nf('الرحلة غير موجودة');
     if (['مقفلة مالياً', 'ملغاة'].indexOf(String(o.status || '')) >= 0) throw bad('النقلة ' + String(o.status || '') + ' — لا يوجد تغيير مسار عليها');
     const on = b.on === false || b.on === 0 || b.on === '0' ? 0 : 1;
-    // 2026-12-15 (main): التفعيل وسطر التدقيق في معاملة واحدة — لو التدقيق فشل، مفيش تفعيل.
+    // 2026-12-15 (main): التفعيل وسطر التدقيق في معاملة واحدة — إن فشل التدقيق، فلا تفعيل.
     D.tx(() => {
       // 2026-12-15 (main، مراجعة): UPDATE خام بدل D.update — مسار التفعيل ما يعتمدش على أي معاملة جوّه D.update.
       const _up = D.db.prepare('UPDATE operations SET stage_events_on=? WHERE code=?').run(on, code);

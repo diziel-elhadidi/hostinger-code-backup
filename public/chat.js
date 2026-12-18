@@ -165,7 +165,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         toast('المحادثة اتعلمت غير مقروءة');
         reload();
       })
-      .catch(function (e) { toast((e && e.message) || 'مش عارف أعلمها غير مقروءة', true); });
+      .catch(function (e) { toast((e && e.message) || 'تعذّر تعليمها غير مقروءة', true); });
   }
 
   function renderQuick() {
@@ -250,7 +250,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     function draw(r) {
       list.replaceChildren();
       var gs = (r && r.groups) || [];
-      if (!gs.length) { var e = document.createElement('div'); e.className = 'gempty'; e.textContent = 'مفيش جروبات على النقلة دي لسه'; list.appendChild(e); }
+      if (!gs.length) { var e = document.createElement('div'); e.className = 'gempty'; e.textContent = 'لا مجموعات على هذه النقلة بعد'; list.appendChild(e); }
       gs.forEach(function (g) {
         var row = document.createElement('a'); row.className = 'grow';
         row.href = '?op=' + encodeURIComponent(OP) + '&g=' + g.id;
@@ -281,18 +281,18 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
           mk.disabled = true;
           api(BASE + '/groups', { method: 'POST', body: { name: nm.value || '', parties: ps } })
             .then(function (res2) { draw(res2); toast('الجروب اتعمل'); })
-            .catch(function (e) { toast((e && e.message) || 'مش قادر أعمل الجروب', true); })
+            .catch(function (e) { toast((e && e.message) || 'تعذّر إنشاء المجموعة', true); })
             .then(function () { mk.disabled = false; });
         };
         f.appendChild(mk);
         list.appendChild(f);
       }
     }
-    api(BASE + '/groups').then(draw).catch(function (e) { list.textContent = (e && e.message) || 'مش قادر أجيب الجروبات'; });
+    api(BASE + '/groups').then(draw).catch(function (e) { list.textContent = (e && e.message) || 'تعذّر جلب المجموعات'; });
   }
 
   function boot() {
-    if (!OP) { deniedScreen('الرحلة مش محددة', 'افتح المحادثة من كارت الرحلة جوه التطبيق.'); return; }
+    if (!OP) { deniedScreen('الرحلة غير محددة', 'افتح المحادثة من كارت الرحلة جوه التطبيق.'); return; }
     api(BASE)
       .then(function (r) {
         state.me = r.me; state.op = r.op; state.quick = (r.rules && r.rules.quick) || [];
@@ -301,7 +301,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         if (!r.messages.length) {
           var e = document.createElement('div'); e.className = 'empty';
           var ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = '💬';
-          var sp = document.createElement('span'); sp.textContent = 'لسه مفيش رسائل في الرحلة دي. ابدأ انت.';
+          var sp = document.createElement('span'); sp.textContent = 'لا رسائل في هذه الرحلة بعد. ابدأ أنت.';
           e.appendChild(ic); e.appendChild(sp); $('msgs').appendChild(e);
         }
         appendMsgs(r.messages);
@@ -311,8 +311,8 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       })
       .catch(function (e) {
         if (e.status === 401) deniedScreen('سجّل الدخول الأول', 'افتح المحادثة من التطبيق وانت مسجّل دخول بحسابك.');
-        else if (e.status === 403) deniedScreen('مش من أطراف الرحلة دي', 'المحادثة دي للسواق والعميل والأوبريشن بس. لو المفروض تكون طرف فيها، كلّم الأوبريشن.');
-        else deniedScreen('مش قادر أفتح المحادثة', e.message || 'حاول تاني بعد شوية.');
+        else if (e.status === 403) deniedScreen('لست من أطراف هذه الرحلة', 'هذه المحادثة للسائق والعميل والأوبريشن فقط. وإن كان المفروض أن تكون طرفًا فيها، فتواصل مع الأوبريشن.');
+        else deniedScreen('تعذّر فتح المحادثة', e.message || 'حاول تاني بعد شوية.');
       });
   }
 

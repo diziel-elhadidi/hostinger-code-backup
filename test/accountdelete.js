@@ -1,6 +1,6 @@
 'use strict';
 // ============================================================================
-// اختبار حذف الحساب — من غير أي بورت TCP. بيشتغل على القاعدة مباشرة.
+// اختبار حذف الحساب — دون أي بورت TCP. يعمل على القاعدة مباشرة.
 //   node test/accountdelete.js
 //   الإثبات: بعد الحذف، سلسلة مميزة كانت في كل حقل شخصي لازم تكون صفر في
 //   **كل جدول وكل عمود** وكل ملف على القرص — إلا المستند القانوني الصادر.
@@ -12,14 +12,14 @@ fs.mkdirSync(path.join(DIR, 'files'), { recursive: true });
 
 const D = require('../db');
 const db = D.db;
-// جداول بتتعمل lazily في موديولاتها — بنحمّلها عشان الحذف يغطيها
+// جداول تُنشأ lazily في موديولاتها — نحمّلها حتى يغطيها الحذف
 for (const m of ['./chat', './documents', './list', './testcreds', './stages', './notify']) { try { require(m); } catch (e) { } }
 
 // bols بتتعمل جوه bol.js عند أول استخدام — بنعملها هنا بشكل مصغّر للاختبار
 db.exec(`CREATE TABLE IF NOT EXISTS bols (id INTEGER PRIMARY KEY AUTOINCREMENT, bol_no TEXT UNIQUE NOT NULL, op_code TEXT, version INTEGER DEFAULT 1, status TEXT DEFAULT 'valid', snapshot TEXT, issued_by TEXT, issued_at TEXT, is_test INTEGER NOT NULL DEFAULT 0)`);
 
 const TOK = 'ZQ7XK9', TOK2 = 'PLM4RT';
-const seedFail = [];   // جداول اتخطت في الزرع (سكيما مختلفة) — بنبلّغ عنها مش بنفشل
+const seedFail = [];   // جداول تخطّت في الزرع (سكيما مختلفة) — نبلّغ عنها لا نفشل
 const T = { pass: 0, fail: [] };
 const ok = (n, c, x) => { if (c) T.pass++; else T.fail.push(n + (x ? ' :: ' + x : '')); };
 const hasTable = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
@@ -51,7 +51,7 @@ function fixture() {
   const stored = 'att-1.txt';
   fs.writeFileSync(path.join(DIR, 'files', stored), 'بطاقة ' + TOK);
   ins('attachments', { entity: 'parties', ref_code: PARTY, kind: 'بطاقة رقم قومي', name: 'id-1.txt', mime: 'text/plain', size: 10, stored, created_at: new Date().toISOString() });
-  // صفوف إضافية عشان نغطي أكبر عدد من جداول الحذف (٣٧)
+  //   صفوف إضافية لنغطي أكبر عدد من جداول الحذف (٣٧)
   sIns('push_subs', { user_id: uid, endpoint: 'e-' + TOK, p256dh: 'p', auth: 'a', keys: TOK });
   sIns('alert_seen', { user_id: uid, key: 'k-' + TOK, seen_at: new Date().toISOString() });
   sIns('user_guide_state', { user_id: uid, status: TOK, state: TOK });
@@ -64,7 +64,7 @@ function fixture() {
   sIns('client_pay_methods', { party_code: PARTY, kind: 'كاش', details: TOK, created_at: new Date().toISOString() });
   sIns('driver_contacts', { driver: DRV, party: PARTY, name: TOK, phone: TOK, at: new Date().toISOString(), operation: 'OP-9001', channel: 'واتساب' });
   sIns('trip_chat', { user_id: uid, username: USER, op: 'OP-9001', role: 'client', body: TOK, created_at: new Date().toISOString(), text: TOK });
-  sIns('leads', { name: 'محمد ' + TOK, phone: '0100' + TOK, email: TOK + '@example.com', stage: 'جديد', created_at: new Date().toISOString() });   // طلب لسه ما اتحولش — نفس هوية العميل
+  sIns('leads', { name: 'محمد ' + TOK, phone: '0100' + TOK, email: TOK + '@example.com', stage: 'جديد', created_at: new Date().toISOString() });   // طلب لم يتحول بعد — نفس هوية العميل
   sIns('tasks', { code: 'TK-9001', title: 'مهمة', details: TOK, party: PARTY, status: 'جديدة' });
   sIns('incidents', { code: 'IN-9001', party: PARTY, details: TOK, status: 'مغلق' });
   sIns('track_points', { operation: 'OP-9001', lat: 30, lng: 31, ts: Date.now() });
@@ -95,7 +95,7 @@ function scanFiles(token) {
   return out;
 }
 
-// الموديولات اللي بتنشئ باقي الجداول (بدون تشغيل سيرفر أو فتح بورت)
+// الموديولات التي تنشئ باقي الجداول (دون تشغيل سيرفر أو فتح بورت)
 for (const m of ['../devices', '../portal', '../chat', '../retention', '../codes', '../list', '../documents', '../testcreds']) { try { require(m); } catch (e) { } }
 
 const { deleteAccount, blocked, context, plan } = require('../account-delete');
@@ -107,7 +107,7 @@ const before = { ledger: db.prepare('SELECT COUNT(*) n FROM ledger').get().n, op
 ok('قبل الحذف: السلسلة موجودة في القاعدة', scanAll(TOK).length > 5, scanAll(TOK).slice(0, 5).join(','));
 ok('قبل الحذف: الملف موجود', scanFiles(TOK).length === 1);
 
-// صف واحد في كل جدول من جداول خطة الحذف — عشان الأرقام تغطي الخطة كلها مش اللي كتبته بإيدي
+// صف واحد في كل جدول من جداول خطة الحذف — لتغطي الأرقام الخطة كلها لا ما كتبته بيدي
 const cx = context('client', PARTY);
 let seeded = 0, seedSkip = [];
 for (const [t, col, vals] of plan(cx)) {
@@ -120,7 +120,7 @@ for (const [t, col, vals] of plan(cx)) {
 const planned = new Set(plan(cx).map(x => x[0]));
 const present = [...planned].filter(hasTable);
 console.log('خطة الحذف: ' + plan(cx).length + ' مدخل · ' + planned.size + ' جدول · موجود في قاعدة الاختبار: ' + present.length
-  + ' · بذور إضافية: ' + seeded + (seedSkip.length ? ' · متخطي (جدول مش موجود في قاعدة الاختبار): ' + seedSkip.length : ''));
+  + ' · بذور إضافية: ' + seeded + (seedSkip.length ? ' · متخطى (جدول غير موجود في قاعدة الاختبار): ' + seedSkip.length : ''));
 
 const r = deleteAccount('client', PARTY, { by: 'self' });
 const rd = deleteAccount('driver', DRV, { by: 'self' });   // السواق هوية تانية — بيتمسح بحسابه
@@ -149,26 +149,26 @@ ok('الحساب مقفول', u && +u.active === 0);
 ok('closed_at و anonymized_at متسجلين', u && !!u.closed_at && !!u.anonymized_at);
 ok('اليوزر والإيميل اتمسحوا', u && !String(u.username).includes(TOK) && !String(u.email || '').includes(TOK), JSON.stringify(u));
 
-// 3.ب) كل جداول الحذف اللي زرعنا فيها صف اختفت
+// 3.ب) كل جداول الحذف التي زرعنا فيها صفًا اختفت
 const GONE = [['sessions', 'user_id', fx.uid], ['notifications', 'user_id', fx.uid], ['push_tokens', 'user_id', fx.uid], ['push_subs', 'user_id', fx.uid], ['alert_seen', 'user_id', fx.uid], ['user_guide_state', 'user_id', fx.uid], ['guide_events', 'user_id', fx.uid], ['phone_verify', 'user_id', fx.uid], ['saved_filters', 'user_id', fx.uid], ['docstore_tokens', 'created_by', USER], ['document_favorites', 'username', USER], ['client_addresses', 'party_code', PARTY], ['client_places', 'party_code', PARTY], ['client_pay_methods', 'party_code', PARTY], ['driver_contacts', 'driver', DRV], ['trip_chat', 'user_id', fx.uid], ['leads', 'phone', TOK]];
 let goneOk = 0, goneBad = [];
 for (const [t, c, v] of GONE) { if (!hasTable(t)) continue; const n = db.prepare(`SELECT COUNT(*) n FROM "${t}" WHERE "${c}"=?`).get(v).n; if (n === 0) goneOk++; else goneBad.push(t + '=' + n); }
 ok('جداول الحذف اتفضّت (' + goneOk + ')', goneBad.length === 0, goneBad.join(','));
-// 3.ج) التعمية على الصفوف المالية: الاسم مش موجود، المبالغ موجودة
+// 3.ج) التعمية على الصفوف المالية: الاسم غير موجود، والمبالغ موجودة
 const tk = hasTable('tasks') ? db.prepare('SELECT details FROM tasks WHERE code=?').get('TK-9001') : null;
 ok('نص المهمة اتعمّى', tk && !String(tk.details || '').includes(TOK), tk && tk.details);
 const lgr = hasTable('ledger') ? db.prepare('SELECT net,notes FROM ledger WHERE code=?').get('TX-9001') : null;
-ok('مبلغ القيد لسه موجود', lgr && +lgr.net === 1000, JSON.stringify(lgr));
+ok('مبلغ القيد لا يزال موجودًا', lgr && +lgr.net === 1000, JSON.stringify(lgr));
 ok('ملاحظة القيد اتعمّت', lgr && !String(lgr.notes || '').includes(TOK), lgr && lgr.notes);
 
 // 4) الجلسات والإشعارات
 ok('الجلسات اتمسحت', db.prepare('SELECT COUNT(*) n FROM sessions WHERE user_id=?').get(fx.uid).n === 0);
 
-// 5) حساب التيست اتمسح برضه (الحذف مش بيتفلتر بـnoTest)
+// 5) حساب التيست مُسح أيضًا (الحذف لا يُفلتر بـnoTest)
 const t = deleteAccount('client', 'CD-9002', { by: 'self' });
 ok('حذف حساب تيست نجح', t.ok === true);
 const tp = db.prepare('SELECT name,phone FROM parties WHERE code=?').get('CD-9002');
-ok('حساب التيست اتعمّى برضه', tp && String(tp.name).startsWith('[محذوف') && !String(tp.name).includes(TOK) && (tp.phone == null || tp.phone === ''), JSON.stringify(tp));
+ok('حساب التيست عُمّي أيضًا', tp && String(tp.name).startsWith('[محذوف') && !String(tp.name).includes(TOK) && (tp.phone == null || tp.phone === ''), JSON.stringify(tp));
 const tu = db.prepare('SELECT username,active,name FROM users WHERE id=?').get(fx.uid2);
 ok('مستخدم التيست اتقفل واتعمّى', tu && +tu.active === 0 && !String(tu.name || '').includes(TOK2), JSON.stringify(tu));
 const left2 = scanAll(TOK2);

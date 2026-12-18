@@ -12,10 +12,10 @@ async function load(){
   const box = document.getElementById('list');
   let r;
   try { r = await fetch('/api/public-reports', {headers:{'X-Requested-With':'app'}}); }
-  catch(e){ box.className='empty'; box.textContent='مش عارفين نحمّل البلاغات.'; return; }
-  if(!r.ok){ box.className='empty'; box.textContent=(r.status===401||r.status===403)?'الصفحة دي للموظفين بس.':'مش عارفين نحمّل البلاغات.'; return; }
+  catch(e){ box.className='empty'; box.textContent='تعذّر تحميل البلاغات.'; return; }
+  if(!r.ok){ box.className='empty'; box.textContent=(r.status===401||r.status===403)?'هذه الصفحة للموظفين فقط.':'تعذّر تحميل البلاغات.'; return; }
   const j = await r.json();
-  if(!j.reports.length){ box.className='empty'; box.textContent='مفيش بلاغات لسه.'; return; }
+  if(!j.reports.length){ box.className='empty'; box.textContent='لا بلاغات بعد.'; return; }
   box.className='';
   box.innerHTML = j.reports.map(x => {
     const fs = j.files.filter(f => f.ref_code === x.code);

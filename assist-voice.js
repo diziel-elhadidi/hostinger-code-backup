@@ -1,12 +1,12 @@
 'use strict';
 // المساعد الصوتي — تحويل الكلام لنص + رد مبني على صلاحيات المستخدم + قراءة الرد بصوت الوكيل (Zubenelgenubi)
-// كل الاتصالات بالذكاء الاصطناعي من السيرفر للخارج فقط، والمفتاح من متغيّر بيئة GEMINI_API_KEY (مش في الكود).
-// لو المفتاح مش متظبط: المسارات بترجع 503 برسالة واضحة، والمساعد القديم بيفضل شغال زي ما هو.
+// كل الاتصالات بالذكاء الاصطناعي من السيرفر للخارج فقط، والمفتاح من متغيّر بيئة GEMINI_API_KEY (لا في الكود).
+// إن لم يكن المفتاح مضبوطًا: المسارات ترجع 503 برسالة واضحة، والمساعد القديم يبقى عاملًا كما هو.
 const fs = require('fs'); const path = require('path'); const crypto = require('crypto'); const https = require('https');
 const D = require('./db'); const M = require('./meta'); const EX = require('./extras'); const AS = require('./assist');
 
-// المفتاح: متغيّر بيئة GEMINI_API_KEY، ولو مش موجود نقراه من ملف (GEMINI_KEY_FILE أو .gemini-key جنب الموديول)
-// بنقرا المفتاح بشكل متأخر (lazy) وبنخزّنه ١٠ ثواني، عشان لو المفتاح اتحط في متغيّر بيئة أو في الملف
+// المفتاح: متغيّر بيئة GEMINI_API_KEY، وإن لم يكن موجودًا نقرأه من ملف (GEMINI_KEY_FILE أو .gemini-key بجوار الموديول)
+// نقرأ المفتاح بشكل متأخر (lazy) ونخزّنه ١٠ ثوانٍ، حتى لو وُضع المفتاح في متغيّر بيئة أو في الملف
 // بعد ما السيرفر قام، يشتغل من غير إعادة تشغيل.
 let _keyCache = ''; let _keyCheckedAt = 0;
 function getKey() {
@@ -28,13 +28,13 @@ const CACHE_DIR = process.env.DIZIEL_TTS_CACHE || path.join(__dirname, '.tts-cac
 const KNOW = process.env.DIZIEL_ASSIST_KNOWLEDGE || path.join(__dirname, 'assistant-knowledge.json');
 const MAX_AUDIO = 8 * 1024 * 1024;
 const RATE = new Map();   // u.id → [timestamps]  (حاجز انفجار لحظي فقط؛ السقف الحقيقي في القاعدة)
-// DEV-120/121 (قرار Main 2026-12-11): سقف طول السؤال + سقف يومي لكل مستخدم، والعدّاد في القاعدة مش في الذاكرة.
+// DEV-120/121 (قرار Main 2026-12-11): سقف طول السؤال + سقف يومي لكل مستخدم، والعدّاد في القاعدة لا في الذاكرة.
 const MAX_Q = +(process.env.ASSIST_MAX_Q || 500);
 const VOICE_DAILY = +(process.env.ASSIST_VOICE_DAILY || 60);
 const SPEAK_DAILY = +(process.env.ASSIST_SPEAK_DAILY || 200);
 
 // DEV-121 (قرار Main 2026-12-11): فلتر نص خفيف على كلام المساعد — يمنع أي URL ويقصّ الطول.
-// مش فلتر محتوى ومش فلتر معنى: الرد لازم يفضل مفيد زي ما هو.
+// ليس فلتر محتوى ولا فلتر معنى: الرد يجب أن يبقى مفيدًا كما هو.
 const SAY_MAX = +(process.env.ASSIST_SAY_MAX || 600);
 const TLD = 'com|net|org|io|app|eg|sa|ae|dev|co|info|me|ly|link|site|xyz|online|store';
 function cleanSay(t) {
@@ -72,7 +72,7 @@ function readRaw(req, limit) {
     let n = 0, over = false; const ch = [];
     req.on('data', c => { n += c.length; if (over) { if (n > limit + 4e6) req.destroy(); return; } if (n > limit) { over = true; ch.length = 0; no({ code: 413, msg: 'التسجيل أطول من المسموح (الحد ٨ ميجا). سجّل سؤال أقصر.' }); } else ch.push(c); });
     req.on('end', () => { if (!over) ok(Buffer.concat(ch)); });
-    req.on('error', () => { if (!over) no({ code: 400, msg: 'مش قادر أقرأ التسجيل.' }); });
+    req.on('error', () => { if (!over) no({ code: 400, msg: 'تعذّرت قراءة التسجيل.' }); });
   });
 }
 function post(url, body, timeout) {
@@ -102,7 +102,7 @@ async function postR(url, body, timeout, tries) {
 }
 const txtOf = (j) => ((j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('').trim();
 
-// ---------- سياق الصلاحيات: كل اللي المستخدم ده مسموح له فعلاً ----------
+// ---------- سياق الصلاحيات: كل ما هو مسموح فعلًا لهذا المستخدم ----------
 function permCtx(u) {
   const can = (e, a = 'read') => !!M.entities[e] && Array.isArray(M.entities[e][a]) && M.entities[e][a].includes(u.role);
   const read = [], write = [];
@@ -232,7 +232,7 @@ async function answerFor(u, ctx, q) {
   const base = { contents: [{ parts: [{ text: 'سؤال المستخدم: ' + q }] }], systemInstruction: { parts: [{ text: sysPrompt(u, pc, kn, h) }] } };
   const gc = { temperature: 0.2, maxOutputTokens: 1500, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } };
   let r = await postR(gen(ANS_MODEL), Object.assign({}, base, { generationConfig: gc }), 30000, 2);
-  if (r.status === 400) { const gc2 = Object.assign({}, gc); delete gc2.thinkingConfig; r = await postR(gen(ANS_MODEL), Object.assign({}, base, { generationConfig: gc2 }), 30000, 2); }   // موديلات مش بتدعم إطفاء التفكير بترجع 400
+  if (r.status === 400) { const gc2 = Object.assign({}, gc); delete gc2.thinkingConfig; r = await postR(gen(ANS_MODEL), Object.assign({}, base, { generationConfig: gc2 }), 30000, 2); }   // موديلات لا تدعم إطفاء التفكير ترجع 400
   if (r.status !== 200) {
     const fb = fallbackAnswer(h);
     if (fb) { fb.link = fb.link || ''; return fb; }
@@ -255,7 +255,7 @@ async function answerFor(u, ctx, q) {
   if (link && kn) {
     const list = kn.screens || [];
     const s = list.find(x => x.path === link) || list.find(x => x.path !== '#/' && link.startsWith(x.path + '/'));
-    if (s) linkLabel = s.title; else link = '';   // مسار مش في الجرد = بنشيله
+    if (s) linkLabel = s.title; else link = '';   // مسار ليس في الجرد = نزيله
   }
   const said = cleanSay(ans);   // فلتر خفيف: شيل أي URL + سقف طول
   return { answer: (said || SAY_EMPTY), link, linkLabel, hits: h };
@@ -292,7 +292,7 @@ async function route(ctx) {
     const t0 = Date.now();
     let st; try { st = await transcribe(buf, req.headers['content-type']); } catch (e) { return send(res, 502, { error: 'خدمة تحويل الكلام غير متاحة الآن. حاول مرة أخرى.' }), true; }
     if (st.err === 'empty') return send(res, 422, { error: 'مسمعتش كلام واضح. جرب تسجل تاني في مكان أهدى.' }), true;
-    if (st.err) { try { D.audit(u.username, 'assist_voice_err', 'assistant', null, { stage: 'stt', status: st.status }); } catch (e) {} return send(res, 502, { error: 'مش قادر أحوّل التسجيل لنص دلوقتي. جرب تاني.' }), true; }
+    if (st.err) { try { D.audit(u.username, 'assist_voice_err', 'assistant', null, { stage: 'stt', status: st.status }); } catch (e) {} return send(res, 502, { error: 'تعذّر تحويل التسجيل إلى نص الآن. جرّب مرة أخرى.' }), true; }
     const sttMs = Date.now() - t0;
     let a; try { a = await answerFor(u, ctx, st.text); } catch (e) { return send(res, 502, { error: 'خدمة الرد غير متاحة الآن. حاول مرة أخرى.' }), true; }
     if (a.err) { try { D.audit(u.username, 'assist_voice_err', 'assistant', null, { stage: 'answer', status: a.status, detail: a.detail }); } catch (e) {} return send(res, 502, { error: 'تعذر تجهيز الرد الآن. حاول مرة أخرى.' }), true; }

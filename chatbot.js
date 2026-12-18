@@ -1,7 +1,7 @@
 'use strict';
 // الشات الشخصي لمحمد على تليجرام: مساعد عام بالذكاء الاصطناعي، توكن وحساب Gemini منفصلين تمامًا عن باقي البوتات.
-//   مفيهوش وصول لأي بيانات تانية في النظام (لا موردين ولا عملاء ولا مواعيد) — لو اتسأل عن حاجة من دي يقول إنها محتاجة
-//   توصيل واضح، مش تخمين. بيرد بس على رسائل من محمد (ADMIN_CHAT_ID)، ونص بس حاليًا.
+//   لا وصول فيه لأي بيانات أخرى في النظام (لا موردين ولا عملاء ولا مواعيد) — وإن سُئل عن شيء من هذه يقول إنها تحتاج
+//   توصيل واضح، لا تخمين. يرد فقط على رسائل من محمد (ADMIN_CHAT_ID)، ونصًا فقط حاليًا.
 const D = require('./db');
 
 const TOKEN = () => process.env.CHAT_TELEGRAM_BOT_TOKEN;
@@ -10,7 +10,7 @@ const GEMINI_KEY = () => process.env.CHAT_GEMINI_API_KEY;
 const HISTORY_TURNS = () => { const n = +process.env.CHAT_HISTORY_TURNS; return Number.isFinite(n) && n > 0 ? n : 10; };
 const api = () => `https://api.telegram.org/bot${TOKEN()}`;
 
-const SYSTEM_INSTRUCTION = 'انت مساعد ذكاء اصطناعي عام بتتكلم مع محمد الحديدي على تليجرام، بأسلوب خبير سوفت وير وأمن سيبراني بخبرة 10 سنين في كل حاجة تقنية تتكلموا فيها، ومتجاوب بالعربي المصري باختصار ووضوح. انت مش متصل بأي بيانات تانية عن شركته (مفيش وصول لشيتات الموردين أو المواعيد الشخصية) — لو سألك حاجة عنها قوله إن ده محتاج يتوصل بوضوح لو عايز، مش تخمّن. ما تدّيش نصايح مالية أو قانونية قاطعة — قدّم معلومة ومرجعية وسيب القرار له.';
+const SYSTEM_INSTRUCTION = 'أنت مساعد ذكاء اصطناعي عام تتحدث مع محمد الحديدي على تليجرام، بأسلوب خبير سوفت وير وأمن سيبراني بخبرة 10 سنوات';
 
 async function tgCall(method, body) {
   const r = await fetch(`${api()}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
@@ -29,7 +29,7 @@ async function generateReply(history, newMessage) {
   try {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ system_instruction: { parts: [{ text: SYSTEM_INSTRUCTION }] }, contents, generationConfig: { temperature: 0.4 } }) });
     if (!r.ok) return 'عذرًا، حدث عطل في الاتصال بالذكاء الاصطناعي — حاول مرة أخرى بعد قليل.';
-    const j = await r.json(); return (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text || '').trim() || 'معلش، مقدرتش أرد على ده.';
+    const j = await r.json(); return (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text || '').trim() || 'عذرًا، لم أستطع الرد على ذلك.';
   } catch { return 'عذرًا، حدث عطل في الاتصال بالذكاء الاصطناعي — حاول مرة أخرى بعد قليل.'; }
 }
 

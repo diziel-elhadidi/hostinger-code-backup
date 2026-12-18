@@ -1,8 +1,8 @@
 'use strict';
 // persons: سجل الأشخاص (قرار محمد 2026-12-10) — الرقم القومي إجباري للأشخاص الطبيعيين،
-// والمسؤول عن أي حساب هو اللي فتحه (صف في person_links بدور «المسؤول اللي فاتح الحساب»).
+// والمسؤول عن أي حساب هو من فتحه (صف في person_links بدور «المسؤول الذي فتح الحساب»).
 const D = require('./db');
-const OPENER_ROLE = 'المسؤول اللي فاتح الحساب';
+const OPENER_ROLE = 'المسؤول الذي فتح الحساب';
 
 function normNid(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
 function isCompanyKind(kind) { return ['شركة', 'مؤسسة', 'company'].includes(String(kind || '').trim()); }
@@ -45,7 +45,7 @@ function linkAccount(o) {
       personCode = l ? String(l.person_code || '') : '';
     }
   }
-  if (!personCode) return { linked: false, reason: 'مفيش شخص مسجل للكيان — سجّل الشخص الأول' };
+  if (!personCode) return { linked: false, reason: 'لا شخص مسجل للكيان — سجّل الشخص أولًا' };
   // person_links فيها قيد UNIQUE على (entity_type, entity_code) — صف واحد لكل كيان
   const row = D.db.prepare('SELECT id,person_code,role FROM person_links WHERE entity_type=? AND entity_code=?').get(entityType, entityCode);
   if (!row) { D.db.prepare('INSERT INTO person_links(person_code,entity_type,entity_code,role,created_at) VALUES(?,?,?,?,?)').run(personCode, entityType, entityCode, role, D.now()); return { linked: true, person_code: personCode, role, created: true }; }
@@ -56,19 +56,19 @@ function linkAccount(o) {
   return { linked: false, reason: 'الكيان مربوط بالفعل بالشخص ' + row.person_code };
 }
 
-// الدالة الموحّدة اللي كل مسارات فتح الحساب بتناديها
-// كل حساب جديد = صف في person_links على (user, username) بدور «المسؤول اللي فاتح الحساب»،
-// والشخص هو الشخص المسجل للطرف صاحب الحساب. قيد person_links فريد على (entity_type,entity_code) فالحساب بياخد صفه هو.
+// الدالة الموحّدة التي تناديها كل مسارات فتح الحساب
+// كل حساب جديد = صف في person_links على (user, username) بدور «المسؤول الذي فتح الحساب»،
+// والشخص هو الشخص المسجل للطرف صاحب الحساب. قيد person_links فريد على (entity_type,entity_code) فالحساب يأخذ صفه هو.
 function onAccountCreated(o) {
   try {
     const username = String(o.username || '').trim();
-    if (!username) return { linked: false, reason: 'مفيش اسم مستخدم' };
+    if (!username) return { linked: false, reason: 'لا اسم مستخدم' };
     let personCode = String(o.person_code || '').trim();
     if (!personCode) {
       const et = String(o.entity || 'party'), ec = String(o.entity_code || o.party || '');
       if (ec) { const l = D.db.prepare('SELECT person_code FROM person_links WHERE entity_type=? AND entity_code=?').get(et, ec); personCode = l ? String(l.person_code || '') : ''; }
     }
-    if (!personCode) return { linked: false, reason: 'مفيش شخص مسجل للطرف — سجّل الشخص الأول' };
+    if (!personCode) return { linked: false, reason: 'لا شخص مسجل للطرف — سجّل الشخص أولًا' };
     return linkAccount({ person_code: personCode, entity_type: 'user', entity_code: username, role: String(o.role || OPENER_ROLE) });
   } catch (e) { return { linked: false, reason: 'خطأ في الربط' }; }
 }

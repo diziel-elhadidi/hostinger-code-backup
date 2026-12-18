@@ -163,7 +163,7 @@ function productCodeOf(link) {
   return /^[A-Za-z0-9_-]+$/.test(tail) ? tail : '';
 }
 
-// سماحية فرق بسيط بين المدفوع والمستحق: بيتسجل كرسم مزود مش كخطأ
+// سماحية فرق بسيط بين المدفوع والمستحق: يُسجَّل كرسم مزود لا كخطأ
 const FEE_TOLERANCE_PCT = 0.02, FEE_TOLERANCE_MIN = 2;
 function feeTolerance(expected) { const e = Number(expected); if (!Number.isFinite(e) || e <= 0) return 0; return Math.max(Math.round(e * FEE_TOLERANCE_PCT * 100) / 100, FEE_TOLERANCE_MIN); }
 
@@ -246,10 +246,10 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
   // mismatchPolicy 'reject' stops the write (default). 'flag' writes the row but leaves it
   // "معلقة" for a human, so a real payment is never lost and never auto-marked as settled.
   // فرق صغير (لغاية 2% أو 2 جنيه، الأكبر فيهم) بيتقبل كرسم مزود: البوليصة بتتسجل بالمستحق
-  // والفرق بيتسجل في عمود fee منفصل عشان يبان في التقارير.
+  //   والفرق يُسجَّل في عمود fee منفصل ليظهر في التقارير.
   let flag = null, base = amount, fee = 0, shortfall = 0;
   if (expectedAmount == null) {
-    // 2026-12-09: مفيش مستحق معروف = مفيش دليل إن الدفعة دي سداد كامل — تتسجل معلقة دايمًا مهما كانت السياسة
+    // 2026-12-09: لا مستحق معروف = لا دليل على أن هذه الدفعة سداد كامل — تُسجل معلقة دائمًا مهما كانت السياسة
     flag = 'المبلغ المستحق غير معروف';
   } else {
     const exp = Math.round(Number(expectedAmount) * 100) / 100;
@@ -259,7 +259,7 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
     else if (diff > 0 && diff <= tol) { base = exp; fee = diff; }
     else if (diff < 0 && -diff <= tol) { base = amount; shortfall = Math.round(-diff * 100) / 100; }
     else if (mismatchPolicy !== 'flag') {
-      throw fail('AMOUNT_MISMATCH', `المبلغ في الـ callback ${amount} مش مطابق للمستحق ${expectedAmount}`);
+      throw fail('AMOUNT_MISMATCH', `المبلغ في الـ callback ${amount} غير مطابق للمستحق ${expectedAmount}`);
     } else { flag = `مبلغ مختلف عن المستحق (${expectedAmount})`; }
   }
 
@@ -411,7 +411,7 @@ function settlementEta(paidAt, { businessDays = 5 } = {}) {
 
 // ---------------------------------------------------------------------------
 // المستحق لكل مرحلة، من إجمالي البوليصة والمدفوع عليها.
-// 2026-12-15 (قرار main): مصدر واحد للنسب — paysched (١٠/٦٠/٣٠). مفيش رقم مكتوب هنا.
+// 2026-12-15 (قرار main): مصدر واحد للنسب — paysched (١٠/٦٠/٣٠). لا رقم مكتوب هنا.
 // ---------------------------------------------------------------------------
 function pctMap() {
   let a = 10, b = 60;
@@ -421,7 +421,7 @@ function pctMap() {
 
 function milestoneDue({ total, paidTotal = 0, milestone, cumulativePct = pctMap() } = {}) {
   const sum = Number(total);
-  if (!Number.isFinite(sum) || sum <= 0) return null; // إجمالي البوليصة مش معروف: نسيبها للمراجعة
+  if (!Number.isFinite(sum) || sum <= 0) return null; // إجمالي البوليصة غير معروف: نتركها للمراجعة
   const pct = cumulativePct[milestone];
   if (pct == null) return null;
   const due = round2(pct * sum - Number(paidTotal || 0));
@@ -429,7 +429,7 @@ function milestoneDue({ total, paidTotal = 0, milestone, cumulativePct = pctMap(
 }
 
 
-// 2026-12-07: توزيع مبلغ دفعة على المراحل بالترتيب (الأولى الأول). cum = اللي اتدفع قبل كده. partial = المبلغ وقف جوه مرحلة قبل ما تتسدد.
+// 2026-12-07: توزيع مبلغ دفعة على المراحل بالترتيب (الأولى أولًا). cum = الذي دُفع قبل ذلك. partial = المبلغ توقف داخل مرحلة قبل أن تُسدد.
 function allocate({ total, paidBefore = 0, amount, cumulativePct = pctMap() } = {}) {
   const T = Number(total); let rem = round2(amount); let cum = round2(paidBefore); const out = [];
   if (!(T > 0) || !(rem > 0)) return out;

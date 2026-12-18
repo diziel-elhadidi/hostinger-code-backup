@@ -1,7 +1,7 @@
 'use strict';
 // سجل النشاط الموحد (قرار المالك 50242112/50271174 عبر Main، تنفيذ p54h17 بأمر 51368999):
 // كل أحداث النظام في مصدر واحد (التدقيق + النسخ الاحتياطي + البريد). الاحتفاظ 365 يوم (قرار المالك 2026-12-11: مطابقة سياسة الخصوصية المنشورة — سجلات الدخول والأعطال ١٢ شهرًا) (حذف تلقائي عند التشغيل وكل 6 ساعات).
-// الـIP بيتسجل مع كل حدث (عمود audit.ip من p54h17): الكامل للمالك فقط وكل اطلاع منه بيتسجل، ومقنّع لباقي الأدمنز.
+// الـIP يُسجَّل مع كل حدث (عمود audit.ip من p54h17): الكامل للمالك فقط وكل اطلاع منه يُسجَّل، ومقنّع لباقي الأدمنز.
 const D = require('./db');
 const RET_DAYS = 365;
 function prune() {
@@ -24,7 +24,7 @@ function list(u, q) {
   let out = rows.filter(r => (!f.user || r.user === f.user) && (!f.src || r.src === f.src) && (!f.act || r.action === f.act) && (!f.from || r.at >= f.from) && (!f.to || r.at <= f.to + 'T23:59:59') && (!f.text || [r.user, r.action, r.code, r.entity, r.detail].join(' ').toLowerCase().includes(f.text)));
   const total = out.length; out = out.slice(0, 500);
   if (!owner) for (const r of out) r.ip = maskIp(r.ip);
-  if (owner) D.db.prepare('INSERT INTO audit(at,user,action,entity,code,detail) VALUES(?,?,?,?,?,?)').run(new Date().toISOString(), u.username, 'actlog_view', 'security', '', JSON.stringify({ full_ip: true, filters: Object.fromEntries(Object.entries(f).filter(([, v]) => v)) }));   // كل اطلاع بالـIP الكامل بيتسجل (القرار)
+  if (owner) D.db.prepare('INSERT INTO audit(at,user,action,entity,code,detail) VALUES(?,?,?,?,?,?)').run(new Date().toISOString(), u.username, 'actlog_view', 'security', '', JSON.stringify({ full_ip: true, filters: Object.fromEntries(Object.entries(f).filter(([, v]) => v)) }));   // كل اطلاع بالـIP الكامل يُسجل (القرار)
   return { rows: out, total, full_ip: owner, retention_days: RET_DAYS };
 }
 module.exports = { start, list, prune, maskIp, RET_DAYS };

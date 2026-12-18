@@ -1,6 +1,6 @@
 'use strict';
 // المقر التفاعلي — حالة الوكلاء الحقيقية: جدولين + heartbeat بتوكن سري + قراءة عامة للشاشة.
-// الحالة اللي الشاشة بتعرضها derived من قائمة المهام، مش مبلّغة من الوكيل.
+// الحالة التي تعرضها الشاشة derived من قائمة المهام، لا مبلّغة من الوكيل.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -116,7 +116,7 @@ function payload() {
     seen.add(key);
     const r = byKey[key];
     const d = r ? deriveState(r, nowMs) : { state: 'stopped', label: 'واقف', stale: true };
-    const noPulse = d.stale;   // مفيش نبض حديث = «لا يوجد نبض»، مش «واقف»
+    const noPulse = d.stale;   // لا نبض حديث = «لا يوجد نبض»، لا «واقف»
     return Object.assign({}, a, {
       status: noPulse ? 'idle' : d.state,
       status_label: noPulse ? 'لا يوجد نبض' : ((r && String(r.state_label || '').trim()) || d.label),
@@ -134,7 +134,7 @@ function payload() {
   for (const r of rows) {
     if (seen.has(r.agent_key)) continue;
     const d = deriveState(r, nowMs);
-    // صفوف مش في اللّايوت ومفيهاش نبض حديث = بيانات قديمة، مش وكلاء على الشاشة
+    // صفوف ليست في اللّايوت ولا نبض حديث لها = بيانات قديمة، لا وكلاء على الشاشة
     if (d.stale) { hidden_stale++; continue; }
     unmapped++;
     agents.push({
@@ -223,7 +223,7 @@ function hqExtra() {
   return { org, tasks_by_person: tbp, decisions: decs, decision_stats: decisionStats, dept_stats: deptStats, all_tasks: allTasks, advisors: advisors, warnings: warnings, opinions: opinions, project: project };
 }
 
-// غرفة تحكم المالك: الجلسات المفتوحة دلوقتي (قراءة بس) — مالك/أدمن/تنفيذي
+// غرفة تحكم المالك: الجلسات المفتوحة الآن (قراءة فقط) — مالك/أدمن/تنفيذي
 function ctlSessions() {
   const safeIso = (v) => { const n = Number(v); if (!Number.isFinite(n) || n <= 0) return null; const d = new Date(n); return isNaN(d.getTime()) ? null : d.toISOString(); };
   const devLabel = (ua) => { const x = String(ua || ''); const os = /Android/i.test(x) ? 'أندرويد' : /iPhone|iPad|iOS/i.test(x) ? 'آيفون/آيباد' : /Windows/i.test(x) ? 'ويندوز' : /Mac OS|Macintosh/i.test(x) ? 'ماك' : /Linux/i.test(x) ? 'لينكس' : 'جهاز'; const br = /Edg\//.test(x) ? 'Edge' : /Chrome\//.test(x) ? 'Chrome' : /Safari\//.test(x) ? 'Safari' : /Firefox\//.test(x) ? 'Firefox' : ''; return br ? os + ' · ' + br : os; };
@@ -258,7 +258,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     if (!okTok && !staff) throw forbid('توكن غير صحيح');
     send(res, 200, payload()); return true;
   }
-  if (p[1] === 'agents' && method === 'GET') {   // قراءة حالة الوكلاء بجلسة موظف مخوّل (كان بيرجع 404/403 للواجهة)
+  if (p[1] === 'agents' && method === 'GET') {   // قراءة حالة الوكلاء بجلسة موظف مخوّل (كان يرجع 404/403 للواجهة)
     if (!u || !(isOwnerUser(u) || ['admin', 'executive', 'ops_mgr'].indexOf(String(u.role)) >= 0)) throw forbid('هذه الشاشة للمالك والإدارة فقط');
     send(res, 200, payload()); return true;
   }
@@ -317,7 +317,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     send(res, 200, { ok: true, agent_key: key, layout_id: target }); return true;
   }
   if (p[1] === 'ctl-sessions' && method === 'GET') {
-    // غرفة تحكم المالك: مين داخل دلوقتي — قراءة بس، مالك أو إدارة تنفيذية
+    // غرفة تحكم المالك: مَن داخل الآن — قراءة فقط، مالك أو إدارة تنفيذية
     if (!u || !(isOwnerUser(u) || ['admin', 'executive'].indexOf(String(u.role)) >= 0)) throw forbid('هذه الشاشة للمالك والإدارة التنفيذية فقط');
     let out = null;
     try { out = ctlSessions(); } catch (e) { console.error('ctl-sessions failed', e && e.message); throw bad('تعذر قراءة الجلسات الآن'); }

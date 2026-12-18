@@ -1,12 +1,12 @@
 'use strict';
 // سياسة إثبات التسليم — قرار محمد 2026-12-10 (رسالة 88077961)
-// (١) تاريخ القطع: أي نقلة اتعملت من 2026-12-10 ورايح مفيش قفل مالي ولا فاتورة من غير إثبات تسليم — صفر استثناءات.
-// (٢) النقلات اللي قبل التاريخ: تفضل مفتوحة، وتتصفى بقرار مكتوب من المالك بس، وكل استثناء يتسجل (مين/إمتى/أنهي نقلة/السبب بالحرف).
-// (٣) الإثبات البديل لما الصورة مش ممكنة: توقيع العميل أو كود ٤ أرقام، بيتسجلوا في نفس مكان الإثبات ومعلّم عليهم إنهم بديل.
+// (١) تاريخ القطع: أي نقلة عُملت من 2026-12-10 وصاعدًا لا قفل مالي ولا فاتورة من غير إثبات تسليم — صفر استثناءات.
+// (٢) النقلات التي قبل التاريخ: تبقى مفتوحة، وتتصفى بقرار مكتوب من المالك فقط، وكل استثناء يُسجل (من/متى/أي نقلة/السبب بالحرف).
+// (٣) الإثبات البديل عندما لا تكون الصورة ممكنة: توقيع العميل أو كود ٤ أرقام، يُسجلان في نفس مكان الإثبات ومعلّم عليهما أنهما بديل.
 const D = require('./db');
 const K = require('./compute');
 
-const CUTOFF_DEFAULT = '2026-12-10';   // الافتراضي لو الإعداد مش متسجل
+const CUTOFF_DEFAULT = '2026-12-10';   // الافتراضي إن لم يكن الإعداد مسجلًا
 function cutoff() { try { const s = (D.getSettings && D.getSettings()) || {}; const v = String(s.pod_cutoff || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : CUTOFF_DEFAULT; } catch (e) { return CUTOFF_DEFAULT; } }   // تاريخ القطع من settings.pod_cutoff
 const ALT_SIGN = 'إثبات تسليم — توقيع عميل (بديل)';
 const ALT_CODE = 'إثبات تسليم — كود عميل (بديل)';
@@ -49,7 +49,7 @@ function grant(u, code, reason) {
   if (why.length < 10) throw new Error('سبب الاستثناء لازم يتكتب بالحرف (١٠ أحرف على الأقل).');
   const o = K.computeAll().maps.ops.get(String(code));
   if (!o) throw new Error('النقلة غير موجودة');
-  if (inScope(o)) throw new Error('النقلة دي بعد تاريخ القطع (' + cutoff() + ') — مفيش استثناء من إثبات التسليم.');
+  if (inScope(o)) throw new Error('هذه النقلة بعد تاريخ القطع (' + cutoff() + ') — لا استثناء من إثبات التسليم.');
   const prev = exception(code);
   D.db.prepare("INSERT INTO pod_exceptions(op_code,reason,granted_by,granted_at,source) VALUES(?,?,?,?,?) ON CONFLICT(op_code) DO UPDATE SET reason=excluded.reason, granted_by=excluded.granted_by, granted_at=excluded.granted_at")
     .run(String(code), why.slice(0, 500), u.username, K.todayISO(), 'المالك');
@@ -65,7 +65,7 @@ function addAlt(u, code, kind, payload) {
   if (kind === 'code') {
     const v = String(payload || '').replace(/\D/g, '');
     if (v.length !== 4) throw new Error('كود العميل لازم يكون ٤ أرقام.');
-    if (D.db.prepare("SELECT 1 FROM attachments WHERE entity='operations' AND ref_code=? AND kind=?").get(String(code), ALT_CODE)) throw new Error('فيه كود مسجل للنقلة دي بالفعل.');
+    if (D.db.prepare("SELECT 1 FROM attachments WHERE entity='operations' AND ref_code=? AND kind=?").get(String(code), ALT_CODE)) throw new Error('هناك كود مسجل لهذه النقلة بالفعل.');
     D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES('operations',?,?,?,?,?,?,?,?,?)")
       .run(String(code), ALT_CODE, 'كود عميل (بديل)', 'text/plain', 4, '', 'بديل إثبات التسليم — كود قاله العميل للسواق', D.now(), u.username);
     D.audit(u.username, 'pod_alt_code', 'operations', String(code), {});
@@ -89,7 +89,7 @@ function issueCode(u, code) {
   const o = K.computeAll().maps.ops.get(String(code));
   if (!o) throw new Error('النقلة غير موجودة');
   if (!['تم التحميل', 'في الطريق', 'تم التسليم'].includes(String(o.status))) throw new Error('كود التسليم بيتولد بعد التحميل وقبل القفل.');
-  if (hasProof(o)) throw new Error('النقلة عليها إثبات بالفعل — مش محتاجة كود.');
+  if (hasProof(o)) throw new Error('النقلة عليها إثبات بالفعل — لا تحتاج كودًا.');
   const crypto = require('node:crypto');
   const digits = String(1000 + (crypto.randomInt(9000)));
   const salt = crypto.randomBytes(8).toString('hex');
@@ -98,17 +98,17 @@ function issueCode(u, code) {
   D.db.prepare("INSERT INTO pod_codes(op_code,hash,salt,issued_at,expires_at,attempts,used_at,issued_by) VALUES(?,?,?,?,?,0,NULL,?) ON CONFLICT(op_code) DO UPDATE SET hash=excluded.hash, salt=excluded.salt, issued_at=excluded.issued_at, expires_at=excluded.expires_at, attempts=0, used_at=NULL, issued_by=excluded.issued_by")
     .run(String(code), hash, salt, now.toISOString(), exp.toISOString(), u.username);
   D.audit(u.username, 'pod_code_issue', 'operations', String(code), {});
-  return { ok: true, code: digits, expires_at: exp.toISOString(), note: 'اقرا الكود للعميل على التليفون — الكود مش بيظهر للسواق في أي شاشة.' };
+  return { ok: true, code: digits, expires_at: exp.toISOString(), note: 'اقرأ الكود للعميل على التليفون — الكود لا يظهر للسائق في أي شاشة.' };
 }
 
 // التحقق من الكود — ٥ محاولات كحد أقصى، وصلاحية ٢٤ ساعة
 function verifyCode(u, code, payload) {
   ensure();
   const row = D.db.prepare('SELECT * FROM pod_codes WHERE op_code=?').get(String(code));
-  if (!row) throw new Error('مفيش كود متولد للنقلة دي — اطلبه من التشغيل.');
+  if (!row) throw new Error('لا كود متولد لهذه النقلة — اطلبه من التشغيل.');
   if (row.used_at) throw new Error('الكود اتستخدم بالفعل.');
   if (new Date(row.expires_at).getTime() < Date.now()) throw new Error('الكود انتهت صلاحيته — اطلب كود جديد.');
-  if (Number(row.attempts) >= 5) throw new Error('محاولات كتير على الكود ده — اطلب كود جديد من التشغيل.');
+  if (Number(row.attempts) >= 5) throw new Error('محاولات كثيرة على هذا الكود — اطلب كودًا جديدًا من التشغيل.');
   const v = String(payload || '').replace(/\D/g, '');
   const crypto = require('node:crypto');
   const hash = crypto.createHash('sha256').update(row.salt + ':' + v).digest('hex');
@@ -138,7 +138,7 @@ async function serve(p, method, u, req, res, ctx) {
     return send(res, 200, { cutoff: cutoff(), rows }), true;
   }
   if (p[0] === 'pod-exceptions' && p[1] && method === 'POST') {   // منح/تعديل استثناء — المالك بس، بسبب مكتوب
-    if (!require('./itperms').isOwner(u)) throw forbid('استثناء إثبات التسليم للمالك فقط — مفيش حد تاني يفتح استثناء');
+    if (!require('./itperms').isOwner(u)) throw forbid('استثناء إثبات التسليم للمالك فقط — لا أحد آخر يفتح استثناءً');
     const b = await readBody(req);
     try { return send(res, 200, grant(u, p[1], b.reason)), true; }
     catch (e) { throw bad(String((e && e.message) || 'تعذر تسجيل الاستثناء')); }
@@ -172,8 +172,8 @@ async function serve(p, method, u, req, res, ctx) {
 // حارس القفل المالي — سطر واحد في server.js
 function guardClose(ex, bad) {
   if (!hasProof(ex)) {
-    if (inScope(ex)) throw bad('النقلة ' + ex.code + ' بعد تاريخ ' + cutoff() + ': مفيش قفل مالي من غير إثبات تسليم (صورة، أو توقيع العميل، أو كود ٤ أرقام). مفيش استثناء من القاعدة دي.');
-    if (!exception(ex.code)) throw bad('النقلة ' + ex.code + ' قبل ' + cutoff() + ' ومفيش عليها إثبات تسليم. القفل محتاج قرار مكتوب من المالك على النقلة دي (شاشة استثناءات إثبات التسليم).');
+    if (inScope(ex)) throw bad('النقلة ' + ex.code + ' بعد تاريخ ' + cutoff() + ': لا قفل مالي بدون إثبات تسليم (صورة، أو توقيع العميل، أو كود ٤ أرقام). لا استثناء من هذه القاعدة.');
+    if (!exception(ex.code)) throw bad('النقلة ' + ex.code + ' قبل ' + cutoff() + ' ولا إثبات تسليم عليها. القفل يحتاج قرارًا مكتوبًا من المالك على هذه النقلة (شاشة استثناءات إثبات التسليم).');
   }
 }
 

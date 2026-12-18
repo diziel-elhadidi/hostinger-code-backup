@@ -12,18 +12,18 @@ function quoteForm() {
   const draw = async () => {
     let qs = [];
     try { qs = (await api('portal/quote-req')).quotes || []; } catch (e) { list.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
-    if (!qs.length) { list.replaceChildren(h('div', { class: 'muted' }, 'مفيش طلبات عروض لسه.')); return; }
+    if (!qs.length) { list.replaceChildren(h('div', { class: 'muted' }, 'لا طلبات عروض بعد.')); return; }
     list.replaceChildren(...qs.map((q) => {
       const badge = h('span', { class: 'badge', style: 'margin-inline-start:6px;background:' + (q.can_order ? '#C6EFCE' : q.expired ? '#F8D7DA' : '#FFE699') }, q.expired ? 'خلصت المدة' : (q.priced ? 'متسعّر' : 'قيد التسعير'));
       const meta = h('div', { class: 'muted' }, [q.cargo, q.quantities, q.valid_until ? 'العرض صالح لحد ' + q.valid_until : '', q.price != null ? money(q.price, q.price_cur) : ''].filter(Boolean).join(' • '));
       const acts = [];
-      if (q.can_order) acts.push(h('button', { class: 'btn sm gold', onclick: async () => { if (!await askConfirm('تحوّل العرض ده لطلب نقل بسعر ' + money(q.price, q.price_cur) + '؟', 'اطلب', false)) return; try { await api('portal/quote-req/' + q.id + '/order', { method: 'POST', body: {} }); toast('اتعمل الطلب'); draw(); } catch (e) { toast(tr(e.message), true); } } }, 'اطلب بالسعر ده'));
+      if (q.can_order) acts.push(h('button', { class: 'btn sm gold', onclick: async () => { if (!await askConfirm('حوّل هذا العرض إلى طلب نقل بسعر ' + money(q.price, q.price_cur) + '؟', 'اطلب', false)) return; try { await api('portal/quote-req/' + q.id + '/order', { method: 'POST', body: {} }); toast('اتعمل الطلب'); draw(); } catch (e) { toast(tr(e.message), true); } } }, 'اطلب بهذا السعر'));
       if (!q.decided_at) acts.push(h('button', { class: 'btn sm danger', onclick: async () => { if (!await askConfirm('تلغي طلب العرض ده؟', 'الغي', true)) return; try { await api('portal/quote-req/' + q.id + '/cancel', { method: 'POST', body: {} }); toast('اتلغى'); draw(); } catch (e) { toast(tr(e.message), true); } } }, 'إلغاء'));
       return h('div', { class: 'dz-sec-row' }, h('div', { style: 'min-width:0' }, h('b', {}, '#' + q.id + ' ' + (q.from_place || '؟') + ' → ' + (q.to_place || '؟')), badge, meta), h('div', { class: 'bar nowrap' }, acts));
     }));
   };
   box.append(
-    h('div', { class: 'panel' }, h('h4', {}, 'طلب عرض سعر'), h('p', { class: 'muted', style: 'margin-top:0' }, 'اكتب تفاصيل الشحنة، والشركة تسعّرها وترجعلك بعرض له مدة صلاحية. العرض مش بيلزمك — بتطلب النقل لما تقرر.'),
+    h('div', { class: 'panel' }, h('h4', {}, 'طلب عرض سعر'), h('p', { class: 'muted', style: 'margin-top:0' }, 'اكتب تفاصيل الشحنة، وتسعّرها الشركة وتعود إليك بعرض له مدة صلاحية. والعرض لا يُلزمك — تطلب النقل عندما تقرر.'),
       h('div', { class: 'grid' }, fld('from_place', 'مكان التحميل *'), fld('to_place', 'مكان التسليم *'),
         fld('cargo', 'نوع البضاعة'), fld('tons', 'الوزن (طن)', 'decimal'), fld('trucks_needed', 'عدد العربيات', 'numeric'), fld('notes', 'ملاحظات')),
       h('div', { class: 'dz-acts' }, pickBtn('from_place', 'التحميل'), pickBtn('to_place', 'التسليم')),

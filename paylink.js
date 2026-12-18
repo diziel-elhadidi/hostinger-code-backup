@@ -1,7 +1,7 @@
 'use strict';
 // روابط الدفع — EasyKash: إنشاء لينك دفع لبوليصة، قايمة اللينكات، واستعلام عن الحالة.
 // كل النصوص الظاهرة بتتقرا من ملف واحد في مجلد البيانات: paylink-texts.json (كود -> نص).
-// مفيش أي نص عربي في الكود نفسه، ومفيش أي مفتاح في الكود: المفتاح من EASYKASH_API_KEY.
+// لا أي نص عربي في الكود نفسه، ولا أي مفتاح في الكود: المفتاح من EASYKASH_API_KEY.
 const fs = require('node:fs'), path = require('node:path');
 const D = require('./db');
 const EK = require('./easykash');
@@ -30,7 +30,7 @@ function ensure() {
     UNIQUE (product_code));`);
   const cols = D.db.prepare("SELECT name FROM pragma_table_info('bol_pay_links')").all().map(r => r.name);
   if (!cols.includes('pay_token')) D.db.exec('ALTER TABLE bol_pay_links ADD COLUMN pay_token TEXT');
-  // عمود رسم المزود على الدفعات: الفرق بين اللي دفعه العميل والمستحق (بيبان في التقارير)
+  //   عمود رسم المزود على الدفعات: الفرق بين ما دفعه العميل والمستحق (يظهر في التقارير)
   try { const pc = D.db.prepare("SELECT name FROM pragma_table_info('bol_payments')").all().map(r => r.name); if (!pc.includes('fee')) D.db.exec('ALTER TABLE bol_payments ADD COLUMN fee REAL'); } catch (e) {}
   D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS bol_pay_links_token ON bol_pay_links(pay_token)');
 }
@@ -56,8 +56,8 @@ function err(status, code) { const e = new Error(t(code)); e.status = status; e.
 function bolRow(key) {
   const k = String(key == null ? '' : key).trim();
   if (!k) return null;
-  if (/^\d+$/.test(k)) return D.db.prepare('SELECT * FROM bols WHERE id=?').get(Number(k)) || null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
-  return D.db.prepare('SELECT * FROM bols WHERE bol_no=?').get(k) || null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+  if (/^\d+$/.test(k)) return D.db.prepare('SELECT * FROM bols WHERE id=?').get(Number(k)) || null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+  return D.db.prepare('SELECT * FROM bols WHERE bol_no=?').get(k) || null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
 }
 
 function bolMoney(b) {
@@ -93,7 +93,7 @@ async function create({ key, milestone, amount, user, cfgv }) {
   }
   value = Math.round(value * 100) / 100;
   if (!(value > 0)) throw err(400, 'NOTHING_DUE');
-  if (value < minAmount()) throw minAmountErr();   // التحقق عندنا قبل ما نبعت لإيزي كاش: مفيش مبالغ أقل من الحد الأدنى
+  if (value < minAmount()) throw minAmountErr();   // التحقق عندنا قبل أن نرسل لإيزي كاش: لا مبالغ أقل من الحد الأدنى
 
   const k = apiKey();
   if (!k) throw err(503, 'NO_KEY');
@@ -160,7 +160,7 @@ async function routeInner({ req, res, url, p, method, u, send, readBody }) {
   return false;
 }
 
-// أي فشل في مسار الدفع يرجع للعميل بكود HTTP ورسالة مفهومة — مش 500 داخلي
+// أي فشل في مسار الدفع يرجع للعميل بكود HTTP ورسالة مفهومة — لا 500 داخلي
 async function route(ctx) {
   try { return await routeInner(ctx); }
   catch (e) {

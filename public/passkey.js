@@ -48,10 +48,10 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   }
   function friendly(err) {
     var n = (err && err.name) || '';
-    if (n === 'NotAllowedError') return 'البصمة ما اشتغلتش: النافذة اتقفلت أو مفيش قفل شاشة على الموبايل. اتأكد إن فيه قفل شاشة/بصمة مفعّل، وجرّب تاني.';
-    if (n === 'InvalidStateError') return 'الجهاز ده متسجل قبل كده على الحساب.';
-    if (n === 'SecurityError') return 'المتصفح رافض البصمة على العنوان ده.';
-    if (n === 'NotSupportedError') return 'الجهاز أو المتصفح مش بيدعم البصمة.';
+    if (n === 'NotAllowedError') return 'البصمة لم تعمل: النافذة أُغلقت أو لا يوجد قفل شاشة على الموبايل. تأكد من تفعيل قفل شاشة/بصمة، وجرّب مرة أخرى.';
+    if (n === 'InvalidStateError') return 'هذا الجهاز مسجل من قبل على الحساب.';
+    if (n === 'SecurityError') return 'المتصفح رافض للبصمة على هذا العنوان.';
+    if (n === 'NotSupportedError') return 'الجهاز أو المتصفح لا يدعم البصمة.';
     return String((err && err.message) || err || 'خطأ غير معروف');
   }
 
@@ -148,7 +148,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
           clientExtensionResults: cred.getClientExtensionResults ? cred.getClientExtensionResults() : {}
         }
       });
-    }).then(function () { toast('تم تفعيل البصمة على الجهاز ده ✓'); btn.disabled = false; btn.textContent = '🔐 البصمة مفعّلة'; })
+    }).then(function () { toast('تم تفعيل البصمة على هذا الجهاز ✓'); btn.disabled = false; btn.textContent = '🔐 البصمة مفعّلة'; })
       .catch(function (e) { report('register', e, ''); toast(friendly(e)); btn.disabled = false; });
   }
 

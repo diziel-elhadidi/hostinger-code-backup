@@ -1,14 +1,14 @@
 'use strict';
-// 2026-12-15 (قرار محمد عبر Main): مصدر واحد لأدوار المال — مفيش قايمة مالية خامسة في أي ملف.
-// قاعدة التنفيذ: التوحيد مش تغيير صلاحيات. كل قايمة هنا = نفس محتواها الحالي بالحرف، صفر إزالة وصفر إضافة.
-// الفروق بين القوايم (المحاسب في READ مش في APPROVE … إلخ) مسجلة كاقتراح منفصل، مش بتتنفذ هنا.
+// 2026-12-15 (قرار محمد عبر Main): مصدر واحد لأدوار المال — لا قائمة مالية خامسة في أي ملف.
+// قاعدة التنفيذ: التوحيد ليس تغيير صلاحيات. كل قائمة هنا = نفس محتواها الحالي بالحرف، صفر إزالة وصفر إضافة.
+// الفروق بين القوائم (المحاسب في READ ليس في APPROVE … إلخ) مسجلة كاقتراح منفصل، لا تُنفَّذ هنا.
 // اعتماد فلوس (زي moneyroles الأصلي)
 const APPROVE = ['admin', 'acc_mgr', 'fin_mgr'];
 // قراءة الماليات (زي moneyroles الأصلي)
 const READ = ['admin', 'acc_mgr', 'fin_mgr', 'executive'];
 // سلطة التسعير والخصومات
 const PRICING = ['admin', 'fin_mgr'];
-// القوايم الفعلية لكل مستهلك — منقولة بالحرف من مكانها القديم، عشان التوحيد مايغيّرش سلوك
+// القوائم الفعلية لكل مستهلك — منقولة بالحرف من مكانها القديم، حتى لا يغيّر التوحيد سلوكًا
 // meta.js FINANCE — يرون كل الماليات
 const FINANCE = ['admin', 'executive', 'accountant', 'fin_mgr'];
 // paytransfer.js ACC_ROLES
@@ -18,7 +18,7 @@ const TRANSFER_SEE = ['admin', 'executive', 'accountant', 'acc_mgr', 'operations
 // payments.js CH_ROLES
 const PAY_CHANNEL = ['admin', 'executive', 'accountant', 'acc_mgr', 'sales_mgr'];
 const MONEY_ENTITIES = ['custody', 'ledger', 'shortages', 'rent_bills', 'tax_payments', 'expenses'];
-// إلزام التوثيق للأدوار المالية — مقفول افتراضيًا لحد قرار محمد (٣ من ٧ حسابات مالية مش مسجلة 2FA)
+// إلزام التوثيق للأدوار المالية — مقفول افتراضيًا حتى قرار محمد (٣ من ٧ حسابات مالية غير مسجلة 2FA)
 const MONEY_2FA = ['admin', 'executive', 'fin_mgr', 'accountant', 'acc_mgr'];
 function money2faOn() {
   try {
@@ -35,7 +35,7 @@ function reviewerSee(entity, u) {
 }
 function blocksReviewer(entity) { return MONEY_ENTITIES.includes(String(entity || '')); }
 
-// الاتحاد — للعرض والتحليل بس، مش بيتحكم في وصول
+// الاتحاد — للعرض والتحليل فقط، لا يتحكم في وصول
 function union() {
   const s = new Set();
   for (const l of [APPROVE, READ, PRICING, FINANCE, TRANSFER_APPROVE, TRANSFER_SEE, PAY_CHANNEL]) for (const r of l) s.add(r);

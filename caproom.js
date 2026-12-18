@@ -14,7 +14,7 @@ const D = require('./db');
 function isOwner(u) {
   try { return require('./backupx').ownerNames().includes(String(u && u.username).toLowerCase()); } catch (e) { return false; }
 }
-// 2026-12-15: «ملك الشركة» = مفيش مالك في العمود ولا في جدول روابط الملاك النشِطة
+// 2026-12-15: «ملك الشركة» = لا مالك في العمود ولا في جدول روابط الملّاك النشطة
 function ownerLinkedSet() { const s = new Set(); try { for (const r of D.db.prepare("SELECT truck FROM truck_owner_links WHERE status='نشط'").all()) if (r && r.truck) s.add(String(r.truck)); } catch (e) {} return s; }
 function companyOwned(t, linked) { if (!t) return false; if (String(t.owner1 || '').trim() || String(t.owner2 || '').trim()) return false; return !(linked && linked.has(String(t.code || ''))); }
 function monthNow() { return new Date().toISOString().slice(0, 7); }

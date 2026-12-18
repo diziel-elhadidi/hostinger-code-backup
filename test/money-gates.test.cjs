@@ -59,13 +59,13 @@ function mkInvoice(no, total) {
 const results = [];
 const HAS_ADJ = /invoice_adjustments/.test(fs.readFileSync(path.join(__dirname, '..', 'invoices.js'), 'utf8'));   // الشجرة دي فيها مسار تعديلات الفواتير؟
 function ok(name, cond, extra) { results.push({ name, pass: !!cond, extra: extra || '' }); if (!cond) console.log('  ✗ ' + name + '  ' + (extra || '')); else console.log('  ✓ ' + name); }
-function skip(name, why) { results.push({ name, pass: true, skip: true, extra: why }); console.log('  ~ ' + name + '  (مش منطبق: ' + why + ')'); }
+function skip(name, why) { results.push({ name, pass: true, skip: true, extra: why }); console.log('  ~ ' + name + '  (غير منطبق: ' + why + ')'); }
 
 (async () => {
   console.log('== بنية الاختبار ==');
   ok('moneydocs فيها pay و adjust', !!moneydocs.DEFAULT.invoices.pay && !!moneydocs.DEFAULT.invoices.adjust);
-  ok('operations مش في pay', (moneydocs.DEFAULT.invoices.pay || []).indexOf('operations') < 0);
-  ok('operations مش في adjust', (moneydocs.DEFAULT.invoices.adjust || []).indexOf('operations') < 0);
+  ok('operations ليس في pay', (moneydocs.DEFAULT.invoices.pay || []).indexOf('operations') < 0);
+  ok('operations ليس في adjust', (moneydocs.DEFAULT.invoices.adjust || []).indexOf('operations') < 0);
 
   // ===== بند ١: الدفع والتعديل بالدور مش بالعرض =====
   console.log('== بند ١: بوابات الدفع والتعديل ==');
@@ -86,11 +86,11 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   ok('المالية بتعتمد طلب التشغيل', r.status === 200 && r.payload && r.payload.status === 'معتمد', JSON.stringify(r.payload || r.error));
   r = await callRoute(inv, ['invoices', 'INV-T1', 'adjustments'], 'POST', U.acc, { kind: 'خصم', amount: 100, reason: 'سبب تجريبي طويل' });
   ok('المحاسب بيعمل خصم', r.status === 200 && r.payload && r.payload.ok, JSON.stringify(r.payload || r.error));  } else {
-    skip('operations بيقدّم طلب خصم', 'الشجرة دي مفيهاش مسار تعديلات الفواتير');
-    skip('طلب operations معلق ومش متنفذ', 'الشجرة دي مفيهاش مسار تعديلات الفواتير');
-    skip('operations ميعتمدش طلبه (403)', 'الشجرة دي مفيهاش مسار تعديلات الفواتير');
-    skip('المالية بتعتمد طلب التشغيل', 'الشجرة دي مفيهاش مسار تعديلات الفواتير');
-    skip('المحاسب بيعمل خصم', 'الشجرة دي مفيهاش مسار تعديلات الفواتير');
+    skip('operations بيقدّم طلب خصم', 'هذه الشجرة ليس فيها مسار تعديلات الفواتير');
+    skip('طلب operations معلق ومش متنفذ', 'هذه الشجرة ليس فيها مسار تعديلات الفواتير');
+    skip('operations ميعتمدش طلبه (403)', 'هذه الشجرة ليس فيها مسار تعديلات الفواتير');
+    skip('المالية بتعتمد طلب التشغيل', 'هذه الشجرة ليس فيها مسار تعديلات الفواتير');
+    skip('المحاسب بيعمل خصم', 'هذه الشجرة ليس فيها مسار تعديلات الفواتير');
   }
 
   // ===== بند ٥: منع التكرار =====
@@ -129,15 +129,15 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   console.log('== بند ٤: void باعتماد مزدوج + action_log ==');
   const paidBefore = D.db.prepare("SELECT COALESCE(SUM(amount),0) s FROM invoice_payments WHERE invoice_no='INV-T1' AND COALESCE(voided_at,'')=''").get().s;
   r = await callRoute(inv, ['invoices', 'INV-T1', 'payments', String(pay1), 'void'], 'POST', U.ops, { reason: 'سبب إلغاء تجريبي طويل' });
-  ok('operations مش بيطلب إلغاء (403)', r.status === 403, 'status=' + r.status);
+  ok('operations لا يطلب إلغاء (403)', r.status === 403, 'status=' + r.status);
   r = await callRoute(inv, ['invoices', 'INV-T1', 'payments', String(pay1), 'void'], 'POST', U.acc, { reason: 'سبب إلغاء تجريبي طويل' });
   ok('المحاسب طلب الإلغاء (معلق)', r.status === 200 && r.payload && r.payload.status === 'معلق', JSON.stringify(r.payload || r.error));
   r = await callRoute(inv, ['invoices', 'INV-T1', 'payments', String(pay1), 'void', 'decide'], 'POST', U.acc, { action: 'اعتماد' });
-  ok('نفس اللي طلب ميعتمدش (الأربع عيون)', r.status === 403, 'status=' + r.status + ' ' + (r.error || ''));
+  ok('من طلب لا يعتمد (الأربع عيون)', r.status === 403, 'status=' + r.status + ' ' + (r.error || ''));
   r = await callRoute(inv, ['invoices', 'INV-T1', 'payments', String(pay1), 'void', 'decide'], 'POST', U.mgr, { action: 'اعتماد' });
   ok('مستخدم تاني اعتمد الإلغاء', r.status === 200 && r.payload && r.payload.status === 'معتمد', JSON.stringify(r.payload || r.error));
   const row = D.db.prepare('SELECT * FROM invoice_payments WHERE id=?').get(pay1);
-  ok('الدفعة موجودة (مفيش حذف) ومعلّمة ملغية', !!row && !!row.voided_at && row.voided_by === U.mgr.username);
+  ok('الدفعة موجودة (لا حذف) ومعلّمة ملغية', !!row && !!row.voided_at && row.voided_by === U.mgr.username);
   const paidAfter = D.db.prepare("SELECT COALESCE(SUM(amount),0) s FROM invoice_payments WHERE invoice_no='INV-T1' AND COALESCE(voided_at,'')=''").get().s;
   ok('الرصيد نزل بمقدار الدفعة الملغية', Math.abs((paidBefore - paidAfter) - row.amount) < 0.01, 'before=' + paidBefore + ' after=' + paidAfter);
   const alog = D.db.prepare("SELECT COUNT(*) c FROM action_log WHERE action='invoice_payment_void' AND item_code='INV-T1'").get().c;
@@ -150,12 +150,12 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   const mkEntry = (amt, u) => gl.create({ entry_date: '2026-12-17', memo: 'اختبار ' + amt, lines: [{ account_code: '1000', debit: amt }, { account_code: '3000', credit: amt }] }, u);
   const e1 = mkEntry(6000, U.acc);
   r = await callRoute(gl, ['gl', 'entry', String(e1.id), 'post'], 'POST', U.acc);
-  ok('مفيش سقف مضبوط = مفيش ترحيل (400)', r.status === 400 && /gl_approve_limit/.test(String(r.error || '')), 'status=' + r.status + ' ' + (r.error || ''));
+  ok('لا سقف مضبوط = لا ترحيل (400)', r.status === 400 && /gl_approve_limit/.test(String(r.error || '')), 'status=' + r.status + ' ' + (r.error || ''));
   D.setSetting('gl_approve_limit', 5000);
   r = await callRoute(gl, ['gl', 'entry', String(e1.id), 'post'], 'POST', U.acc);
   ok('فوق السقف → بانتظار اعتماد', r.status === 200 && r.payload && r.payload.status === 'pending', JSON.stringify((r.payload || {}).status || r.error));
   r = await callRoute(gl, ['gl', 'entry', String(e1.id), 'post'], 'POST', U.acc);
-  ok('اللي عمل القيد ميعتمدوش', r.status === 403, 'status=' + r.status + ' ' + (r.error || ''));
+  ok('من عمل القيد لا يعتمده', r.status === 403, 'status=' + r.status + ' ' + (r.error || ''));
   r = await callRoute(gl, ['gl', 'entry', String(e1.id), 'post'], 'POST', U.admin);
   ok('أدمن تاني بيعتمد', r.status === 200 && r.payload && r.payload.status === 'posted', JSON.stringify((r.payload || {}).status || r.error));
   const e2 = mkEntry(1000, U.acc);
@@ -163,7 +163,7 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   ok('تحت السقف يترحّل مباشرة', r.status === 200 && r.payload && r.payload.status === 'posted', JSON.stringify((r.payload || {}).status || r.error));
   const e3 = mkEntry(9000, U.admin);
   r = await callRoute(gl, ['gl', 'entry', String(e3.id), 'post'], 'POST', U.admin);
-  ok('الأدمن فوق السقف: بيقدّم للاعتماد مش بيرحّل', r.status === 200 && r.payload && r.payload.status === 'pending', JSON.stringify((r.payload || {}).status || r.error));
+  ok('الأدمن فوق السقف: يقدم للاعتماد ولا يرحّل', r.status === 200 && r.payload && r.payload.status === 'pending', JSON.stringify((r.payload || {}).status || r.error));
   r = await callRoute(gl, ['gl', 'entry', String(e3.id), 'post'], 'POST', U.admin);
   ok('حتى الأدمن ميعتمدش قيده بنفسه (403)', r.status === 403, 'status=' + r.status + ' ' + (r.error || ''));
   r = await callRoute(gl, ['gl', 'entry', String(e3.id), 'post'], 'POST', U.acc);
@@ -179,10 +179,10 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   D.db.exec('DROP TABLE action_log');   // بنكسر سجل الحركة عمدًا
   const vd = await callRoute(inv, ['invoices', 'INV-T3', 'payments', String(pid3), 'void', 'decide'], 'POST', U.mgr, { action: 'اعتماد' });
   const still = D.db.prepare('SELECT voided_at FROM invoice_payments WHERE id=?').get(pid3);
-  ok('الاعتماد فشل لأن السجل مش موجود', vd.status >= 400, 'status=' + vd.status + ' ' + (vd.error || ''));
+  ok('الاعتماد فشل لأن السجل غير موجود', vd.status >= 400, 'status=' + vd.status + ' ' + (vd.error || ''));
   ok('الدفعة ما اتلغتش — التراجع رجّع الكتابة', !still.voided_at, 'voided_at=' + still.voided_at);
   const vs = D.db.prepare('SELECT status FROM invoice_payment_voids WHERE payment_id=?').get(pid3);
-  ok('طلب الإلغاء فضل معلق (مفيش نص اعتماد)', vs && vs.status === 'معلق', vs && vs.status);
+  ok('طلب الإلغاء بقي معلقًا (لا نص اعتماد)', vs && vs.status === 'معلق', vs && vs.status);
 
   // ===== بند ٦: مصروف معتمد ما يتعدلش مبلغه =====
   console.log('== بند ٦: حارس تعديل المصروف المعتمد ==');
@@ -216,7 +216,7 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   ok('التخصيص الجديد بيدي رقمين مختلفين', k1 !== k2, 'k1=' + k1 + ' k2=' + k2);
   ok('ومتسلسلين بدون فجوة', Math.abs(k1 - k2) === 1, k1 + ' / ' + k2);
   const k3 = MA.nextCounter(ca, 'new');
-  ok('الرقم اللي بعده مكمّل', k3 === Math.max(k1, k2) + 1, 'k3=' + k3);
+  ok('الرقم الذي بعده مكمل', k3 === Math.max(k1, k2) + 1, 'k3=' + k3);
 
   // ===== #٨: سقوف التحويل ذرية =====
   console.log('== #٨: سقوف التحويل ذرية ==');
@@ -244,10 +244,10 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   ok('المتغير موجود → الاعتماد المالي مرفوض', flBlocked);
   delete process.env.DIZIEL_TEST_FAST_LOGIN;
   let flOk = true; try { FL.guardMoney(); } catch (e) { flOk = false; }
-  ok('المتغير مش موجود → مفيش منع', flOk);
+  ok('المتغير غير موجود → لا منع', flOk);
   process.env.DIZIEL_TEST_FAST_LOGIN = '';
   let flEmpty = true; try { FL.guardMoney(); } catch (e) { flEmpty = false; }
-  ok('المتغير موجود فاضي → مسموح (مش تفعيل)', flEmpty);
+  ok('المتغير موجود فارغًا → مسموح (وليس تفعيلًا)', flEmpty);
   delete process.env.DIZIEL_TEST_FAST_LOGIN;
 
   console.log('== FASTLOGIN: مربوط في مسارات الاعتماد المالي ==');
@@ -262,7 +262,7 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   D.db.exec('DROP TABLE audit');
   const r6 = await callRoute(inv, ['invoices', 'INV-T9', 'payments'], 'POST', U.acc, { amount: 100 });
   const c6 = D.db.prepare("SELECT COUNT(*) c FROM invoice_payments WHERE invoice_no='INV-T9'").get().c;
-  ok('سجل التدقيق مش موجود → الدفعة مرفوضة', r6.status >= 400, 'status=' + r6.status + ' ' + (r6.error || ''));
+  ok('سجل التدقيق غير موجود → الدفعة مرفوضة', r6.status >= 400, 'status=' + r6.status + ' ' + (r6.error || ''));
   ok('ومفيش صف دفعة اتكتب', c6 === 0, 'rows=' + c6);
 
   // ===== clientPermsOk: صلاحية صريحة مش افتراضية =====
@@ -304,12 +304,12 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   ok('perms بايظة → ممنوع', PORTAL.permsOf({ username: 'w', perms: '{oops' }).accounts === false);
   ok('باقي المفاتيح زي ما هي (map غيابه مسموح)', PORTAL.permsOf(pu2({})).map === true);
   ok('clientPermsOk بقى ممنوع افتراضيًا', PT.clientPermsOk({ username: 'v', party: 'CD-002', perms: '' }) === false);
-  ok('والمالك لسه بيعدّي', PT.clientPermsOk(pu2({ owner: true })) === true);
+  ok('والمالك ما زال يمر', PT.clientPermsOk(pu2({ owner: true })) === true);
 
   const bad = results.filter((x) => !x.pass && !x.skip);
   const sk = results.filter((x) => x.skip);
   const ran = results.length - sk.length;
-  console.log('\n== النتيجة: ' + (ran - bad.length) + '/' + ran + ' ناجح' + (sk.length ? ' + ' + sk.length + ' مش منطبق على الشجرة دي' : '') + ' ==');
+  console.log('\n== النتيجة: ' + (ran - bad.length) + '/' + ran + ' ناجح' + (sk.length ? ' + ' + sk.length + ' غير منطبق على هذه الشجرة' : '') + ' ==');
   if (bad.length) { console.log('فاشل: ' + bad.map((b) => b.name).join(' | ')); process.exit(1); }
   process.exit(0);
 })().catch((e) => { console.error('CRASH: ' + (e && e.stack || e)); process.exit(2); });

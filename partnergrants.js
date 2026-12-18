@@ -3,7 +3,7 @@
 // المالك يمنح كل شريك مستوى «مشاهدة» أو «إدارة» لكل شاشة بند بند، والأرقام الحساسة بنود منفصلة تُمنح صراحة.
 // المنحة 90 يوم وتنتهي تلقائيًا، الإدارة المالية بمنح منفصل، زر إيقاف فوري، وكل منح/تعديل/إيقاف في سجل التدقيق.
 // التنفيذ: السيرفر يرفع دور الشريك مؤقتًا لدور موجود يغطي الشاشة الممنوحة (قراءة: تنفيذي/محاسب، كتابة: تنفيذي أو محاسب للمالي بمنح منفصل)،
-// والأرقام الحساسة بتتخفي من الردود قبل ما تخرج. الشريك لا ياخد IT أو مستخدمين أو سوبر أدمن أبدًا (المسارات دي مش في الخريطة أصلًا).
+// والأرقام الحساسة تُخفى من الردود قبل أن تخرج. الشريك لا يأخذ IT أو مستخدمين أو سوبر أدمن أبدًا (المسارات هذه ليست في الخريطة أصلًا).
 const D = require('./db');
 
 D.db.exec(`CREATE TABLE IF NOT EXISTS partner_grants (
@@ -61,7 +61,7 @@ const ROUTES = {
   employees: { sec: 'hr', read: 'hr', write: 'hr' },
   hr: { sec: 'hr', read: 'hr', write: 'hr' },
 };
-// الأرقام الحساسة اللي بتتخفي من الردود (قيمة null) لما تكون مش ممنوحة
+// الأرقام الحساسة التي تُخفى من الردود (قيمة null) عندما لا تكون ممنوحة
 const PROFIT_KEYS = new Set(['margin', 'exp_profit', 'commission', 'commission_pct', 'commission_amt', 'ins_margin', 'capital', 'profit', 'net_profit', 'quote_commission']);
 const PHONE_KEYS = new Set(['phone', 'phone2']);
 const BANK_KEYS = new Set(['bank', 'bank_name', 'bank_account', 'iban', 'wallet']);
@@ -107,7 +107,7 @@ function list() {
 
 function save(by, userId, b) {
   const t = D.db.prepare('SELECT id, username, role FROM users WHERE id=?').get(+userId);
-  if (!t || t.role !== ROLE) return { err: 'الحساب مش حساب شريك' };
+  if (!t || t.role !== ROLE) return { err: 'الحساب ليس حساب شريك' };
   const cur = rowFor(t.id) || Object.assign(defaults(), { user_id: t.id });
   const secs = {}, sens = {};
   for (const k of Object.keys(SECTIONS)) { const v = b.sections && b.sections[k]; secs[k] = LEVELS[v] ? v : 'none'; }
@@ -125,7 +125,7 @@ function save(by, userId, b) {
 
 function suspend(by, userId, on) {
   const t = D.db.prepare('SELECT id, username, role FROM users WHERE id=?').get(+userId);
-  if (!t || t.role !== ROLE) return { err: 'الحساب مش حساب شريك' };
+  if (!t || t.role !== ROLE) return { err: 'الحساب ليس حساب شريك' };
   ensureRow(t.id, by);
   D.db.prepare('UPDATE partner_grants SET suspended=?, updated_at=? WHERE user_id=?').run(on ? 1 : 0, Date.now(), t.id);
   if (on) require('./authtok').endSessions(t.id);   // الإيقاف يقفل الجلسات المفتوحة فورًا
@@ -142,26 +142,26 @@ function gate(ctx) {
   if (g.suspended) throw forbid('حساب الشريك موقوف من المالك.');
   if (g.expires_at <= Date.now()) throw forbid(`منح الشريك انتهت (${DAYS} يوم). التجديد من شاشة الشركاء عند المالك.`);
   u._pg = g;
-  if (p[0] === 'pills') { ctx.send(ctx.res, 200, {}); return true; }   // عدّادات القائمة الجانبية: مفيش تسريب أرقام أقسام غير ممنوحة
+  if (p[0] === 'pills') { ctx.send(ctx.res, 200, {}); return true; }   // عدّادات القائمة الجانبية: لا تسريب أرقام أقسام غير ممنوحة
   if (p[0] === 'sys-decisions' && method === 'GET') {   // سجل القرارات: قراءة فقط للشريك الممنوح
-    if ((g.sections.risks || 'none') === 'none') throw forbid('شاشة «' + SECTIONS.risks + '» مش ممنوحة للشريك.');
+    if ((g.sections.risks || 'none') === 'none') throw forbid('شاشة «' + SECTIONS.risks + '» غير ممنوحة للشريك.');
     ctx.send(ctx.res, 200, { rows: require('./sysdec').list() }); return true;
   }
   if (p[0] === 'audit-export') {
     if (!g.sensitive.export) throw forbid('«' + SENSITIVE.export + '» محتاج منحة صريحة من المالك.');
-    return false;   // المسار نفسه مفيش عليه فحص دور، التسجيل بيتم عادي
+    return false;   //     المسار نفسه ليس عليه فحص دور، والتسجيل يتم عاديًا
   }
   const r = ROUTES[p[0]];
-  if (!r) throw forbid('الشاشة دي مش متاحة لحساب الشريك.');
+  if (!r) throw forbid('هذه الشاشة غير متاحة لحساب الشريك.');
   const lvl = p[0] === 'parties'
     ? (['view', 'manage'].includes(g.sections.clients) || ['view', 'manage'].includes(g.sections.suppliers) ? (g.sections.clients === 'manage' || g.sections.suppliers === 'manage' ? 'manage' : 'view') : 'none')
     : (g.sections[r.sec] || 'none');
-  if (lvl === 'none') throw forbid('شاشة «' + (SECTIONS[r.sec] || p[0]) + '» مش ممنوحة للشريك.');
+  if (lvl === 'none') throw forbid('شاشة «' + (SECTIONS[r.sec] || p[0]) + '» غير ممنوحة للشريك.');
   if (r.sens && !g.sensitive[r.sens]) throw forbid('بند «' + SENSITIVE[r.sens] + '» محتاج منحة صريحة من المالك.');
-  const pick = (v) => v === 'hr' ? (g.sensitive.salaries ? 'accountant' : 'executive') : v;   // الرواتب مش ممنوحة = دور بلا كشوف مرتبات
+  const pick = (v) => v === 'hr' ? (g.sensitive.salaries ? 'accountant' : 'executive') : v;   // الرواتب غير ممنوحة = دور بلا كشوف مرتبات
   if (method === 'GET') { u.role = pick(r.read); return false; }
   if (lvl !== 'manage') throw forbid('صلاحيتك على «' + (SECTIONS[r.sec] || p[0]) + '» مشاهدة فقط. التعديل محتاج مستوى «إدارة» من المالك.');
-  if (!r.write) throw forbid('التعديل في الشاشة دي مش متاح لحساب الشريك.');
+  if (!r.write) throw forbid('التعديل في هذه الشاشة غير متاح لحساب الشريك.');
   if (r.fin && !g.fin_manage) throw forbid('الإدارة المالية بمنح منفصل من المالك.');
   u.role = pick(r.write);
   return false;
@@ -213,7 +213,7 @@ function meta(u, prefs, optsOf) {
   const g = rowFor(u.id) || Object.assign(defaults(), { expires_at: 0, suspended: false });
   const lvl = (s) => (g.sections || {})[s] || 'none';
   const ENT = { offers: 'operations', operations: 'operations', ledger: 'fin_reports', tax_payments: 'fin_reports', expenses: 'expenses', custody: 'expenses', employees: 'hr' };
-  const FIN_WRITE = { ledger: 1, tax_payments: 1, expenses: 1, custody: 1 };   // شاشات مالية: التعديل محتاج منح الإدارة المالية
+  const FIN_WRITE = { ledger: 1, tax_payments: 1, expenses: 1, custody: 1 };   // شاشات مالية: التعديل يحتاج منح الإدارة المالية
   const ents = {};
   for (const [k, sec] of Object.entries(ENT)) {
     const lv = lvl(sec); if (lv === 'none' || !M.entities[k]) continue;

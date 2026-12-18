@@ -3,19 +3,19 @@
 //   floor  = الحد الأدنى × fuel_factor
 //   base   = floor × 1.07 × 1.03        ← قاع التفاوض، للاتنين (مباشر وباطن)
 //   direct = base × 1.10                ← السعر المعروض للمباشر، وينزل لحد القاع
-//   sub    = base                       ← الباطن، مفيش فصال
+//   sub    = base                       ← الباطن، لا فصال
 // مثال التحقق: حد أدنى 1000 → قاع 1102 · مباشر 1212 · باطن 1102.
 // القوائم النهائية (PL-01 كليوباترا · PL-09 ICON): سعر نهائي × سولار بس، ممنوع أي هامش. PL-08 معلّق.
 const D = require('./db');
 
-const FUEL_REF = 20.5;                    // السعر اللي القوائم اتبنت عليه (pricing.js:83)
-const FINAL_LISTS = ['PL-01', 'PL-09'];   // PL-08 لسه معلّق (تكلفة ولا نهائي)
-// قاعدة الوحدة (قرار 2026-12-10): ممنوع مقارنة سعر بوحدة تانية. القايمة بالبالتة والسطر للنقلة = مفيش مقارنة، ومفيش رقم بيطلع.
+const FUEL_REF = 20.5;                    // السعر الذي بُنيت عليه القوائم (pricing.js:83)
+const FINAL_LISTS = ['PL-01', 'PL-09'];   // PL-08 لا يزال معلّقًا (تكلفة لا نهائي)
+// قاعدة الوحدة (قرار 2026-12-10): ممنوع مقارنة سعر بوحدة أخرى. القائمة بالبالتة والسطر للنقلة = لا مقارنة، ولا رقم يخرج.
 const UNIT_BASIS = { trip: 'للنقلة', ton: 'للطن', pallet: 'للبالتة' };
 
 // ---- قاعدة التسعير (محمد، 2026-12-10): السعر للعميل سعر نهائي · النسب بتتخصم من السعر · الباقي تكلفة المورد ----
-// النسب كلها في مكان واحد: pricing.sales_layer.cases في الإعدادات. الأرقام هنا افتراضية بس لو الإعداد مش موجود.
-// مفيش نسبة مكتوبة في أي سطر تاني في الكود.
+// النسب كلها في مكان واحد: pricing.sales_layer.cases في الإعدادات. الأرقام هنا افتراضية فقط لو الإعداد غير موجود.
+// لا نسبة مكتوبة في أي سطر آخر في الكود.
 //   single       نقلة فردية  · admin 3٪ · عمولة 7٪ · وكيل 2٪
 //   consolidated طلبات مجمعة · نفس النسب
 //   contract     عقد         · admin 0٪ (قابل للتفاوض) · عمولة 0٪ · وكيل 2٪
@@ -33,12 +33,12 @@ function casesCfg() { const c = layerCfg().cases; return c && typeof c === 'obje
 function defaultCaseKey() { const d = String(layerCfg().default_case || 'single'); return DEFAULT_CASES[d] ? d : 'single'; }
 const pct = (v, d) => (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5) ? d : +v;
 
-// المصدر الوحيد للنسب. أي بوابة أو حساب بياخد من هنا وبس.
+// المصدر الوحيد للنسب. أي بوابة أو حساب يأخذ من هنا فقط.
 function ratesFor(caseKey) {
   const l = layerCfg(), cs = casesCfg();
   const key = DEFAULT_CASES[caseKey] ? caseKey : (cs[defaultCaseKey()] ? defaultCaseKey() : 'single');
   const base = DEFAULT_CASES[key] || DEFAULT_CASES.single, c = cs[key] || {};
-  // admin_pct القديم (رقم واحد) يفضل شغال كـ fallback لحالة «فردية» — الشغل القديم مايتشالش
+  //   admin_pct القديم (رقم واحد) يبقى عاملًا كـ fallback لحالة «فردية» — الشغل القديم لا يُزال
   const legacy = key === 'single' && c.admin_pct == null && l.admin_pct != null ? pct(l.admin_pct, base.admin_pct) : null;
   const admin_v = legacy != null ? legacy : pct(c.admin_pct, base.admin_pct);
   const comm_v = pct(c.comm_pct, base.comm_pct);
@@ -113,7 +113,7 @@ function clientTypeOf(q) {
   const id = q && (q.client_id != null ? q.client_id : q.client);
   if (id != null && String(id).trim() !== '') {
     try {
-      const c = D.db.prepare('SELECT name, type FROM parties WHERE id=?').get(id);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+      const c = D.db.prepare('SELECT name, type FROM parties WHERE id=?').get(id);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
       if (c) {
         const t = String(c.type || '');
         return { type: t.indexOf('باطن') >= 0 ? 'عميل باطن' : 'عميل مباشر', registered: true, client_id: id, client_name: c.name };
@@ -129,7 +129,7 @@ function clientTypeOf(q) {
 // ---- مطابقة الطلب بقائمة: نفس المكان بعد التطبيع، أو أي مكان جوه اسم مركّب ----
 function resolve(q) {
   const want = norm(q && (q.to_place || q.to));
-  if (!want) return { matched: false, reason: 'مفيش وجهة في الطلب' };
+  if (!want) return { matched: false, reason: 'لا وجهة في الطلب' };
   const rows = D.db.prepare(`SELECT i.id, i.price, i.currency, i.unit, i.destination, i.origin, i.size_condition,
       l.code, l.name, COALESCE(l.type,'') type
     FROM price_list_items i JOIN price_lists l ON l.id=i.list_id`).all();
@@ -142,8 +142,8 @@ function resolve(q) {
       if (parts.includes(want)) seg.push(r);
     }
   }
-  // مش exact-first لوحده: الوجهة ممكن تكون باسم صريح في قائمة وبجزء من مجموعة في قائمة تانية،
-  // والمقاس هو اللي بيفرّق. بنضم الاتنين (من غير تكرار) والـexact بياخد الأولوية في الترتيب.
+  //   ليس exact-first وحده: الوجهة قد تكون باسم صريح في قائمة وبجزء من مجموعة في قائمة أخرى،
+  //   والمقاس هو الذي يفرّق. نضم الاثنين (من غير تكرار) والـexact يأخذ الأولوية في الترتيب.
   const seenIds = new Set(); const candAll = [];
   for (const r of exact.concat(seg)) { if (!seenIds.has(r.id)) { seenIds.add(r.id); candAll.push(r); } }
   let cand = candAll;
@@ -153,10 +153,10 @@ function resolve(q) {
     const byOrigin = cand.filter(r => norm(r.origin) === wantOrigin);
     if (byOrigin.length) cand = byOrigin;
   }
-  if (!cand.length) return { matched: false, reason: 'مفيش قائمة فيها الوجهة دي' };
-  // المقاس أول حاجة: هو اللي بيفرّق القوائم (المقاسات موجودة في PL-09 بس)، فبنفلتر بيه قبل
-  // ما نحسب تعدد القوائم. ولو مش محدد والوجهة ليها أكتر من مقاس، البوابة بترفض لحد ما يتحدد.
-  // مفيش cand[0] تاني: قبل كده كان بياخد أول صف ويسكت — يعني 12م يتسعّر بسعر 2م.
+  if (!cand.length) return { matched: false, reason: 'لا قائمة فيها هذه الوجهة' };
+  //   المقاس أول شيء: هو الذي يفرّق القوائم (المقاسات موجودة في PL-09 فقط)، فنفلتر به قبل
+  //   لا نحسب تعدد القوائم. وإن لم يكن محددًا وللوجهة أكثر من مقاس، فالبوابة ترفض حتى يُحدَّد.
+  //   لا cand[0] بعد الآن: قبل ذلك كان يأخذ أول صف ويصمت — أي أن 12م يُسعَّر بسعر 2م.
   const allSizes = [...new Set(cand.map(r => r.size_condition).filter(Boolean))];
   const wantSize = norm(q && (q.size || q.size_condition));
   let sizePicked = null, sizeUnknown = null;
@@ -208,7 +208,7 @@ function applyCost(minPrice, clientType, opts) {
   if (!(min > 0)) throw new Error('الحد الأدنى لازم يكون أكبر من صفر');
   const ff = fuelFactor();
   const afterFuel = min * ff;
-  if (L.final_price) {   // القاعدة الجديدة: التكلفة بتتحول لأقل سعر بيع = التكلفة / (1 − المصاريف الإدارية). مفيش ربح ولا markup فوقها.
+  if (L.final_price) {   // القاعدة الجديدة: التكلفة تتحول لأقل سعر بيع = التكلفة / (1 − المصاريف الإدارية). لا ربح ولا markup فوقها.
     const a = adminPct();
     const need = minPriceForCost(afterFuel, 'single') || Math.ceil(afterFuel / (1 - a) - 1e-9);
     return { quoted_price: need, floor_price: need, price: need, min, after_fuel: +afterFuel.toFixed(4), fuel_factor: +ff.toFixed(6),
@@ -232,19 +232,19 @@ function applyCost(minPrice, clientType, opts) {
 
 // ---- قائمة النقل الدولي (PL-08): رسمي × مقياس العملة + هامش بالدولار ----
 // قرار محمد 2026-12-10: price = (الرسمي − 3000 لو ناشف) + هامش (150$ افتراضي، سقفه 1000 ريال، المالك يعدّله لكل شحنة)
-// الـ3000 بتتخصم من مستحق العربية/المالك، مش من هامشنا (زي خصم المكتب 200).
+// الـ3000 تُخصم من مستحق المركبة/المالك، لا من هامشنا (مثل خصم المكتب 200).
 const INTL_LISTS = ['PL-08'];
 const INTL_MARGIN_USD = 150;
 const INTL_MARGIN_CAP_SAR = 1000;
 const INTL_DRY_DISCOUNT = 3000;
 
-// قرار محمد 2026-12-10: «بنبيع بالعملة» — السعر بالعملة نفسها، مش محوّل من الجنيه، ومفيش قراءة لـfx_rates هنا.
-// اللي محتاج تحويل هو الهامش بالدولار بس: الدولار = 1، والريال مربوط رسميًا على 3.75.
+// قرار محمد 2026-12-10: «بنبيع بالعملة» — السعر بالعملة نفسها، غير محوّل من الجنيه، ولا قراءة لـfx_rates هنا.
+// الذي يحتاج تحويلًا هو الهامش بالدولار فقط: الدولار = 1، والريال مربوط رسميًا على 3.75.
 // مصدر 3.75: البنك المركزي السعودي (SAMA) — "maintaining the exchange rate at the official rate of 3.75 riyals to the dollar"
 // https://www.sama.gov.sa/en-US/MediaCenter/News/Pages/news-557.aspx — اتقرأ 2026-12-10. الربط ثابت من 1986.
-// أي عملة تانية معاملها من الإعدادات: pricing.intl.usd_per[<العملة>] — ولو مش موجود، السطر بيكمل من غير هامش.
+// أي عملة أخرى معاملها من الإعدادات: pricing.intl.usd_per[<العملة>] — ولو غير موجود، السطر يكمل من غير هامش.
 // LYD 6.50: قرار محمد 2026-12-10 — سعر مصرف ليبيا المركزي 9 ديسمبر 2026 (متوسط 6.5015 · بيع 6.5177 · شراء 6.4852) → 6.50.
-// الهامش بالدينار = 150 × 6.50 = 975. الرقم قرار محمد مش «تحسين» من الكود — متغيّرش من غير كلامه.
+// الهامش بالدينار = 150 × 6.50 = 975. الرقم قرار محمد لا «تحسين» من الكود — لا يُغيّر من غير كلامه.
 const INTL_USD_PER = { USD: 1, SAR: 3.75, LYD: 6.50 };   // SAR: ربط SAMA الرسمي 3.75 — المصدر في التعليق فوق
 function intlCfg() { try { return pricing().intl || {}; } catch (e) { return {}; } }
 function usdPer(cur, cfg) {
@@ -267,11 +267,11 @@ function applyIntl(sheetPrice, opts) {
   const floor = rnd(base, layer().round);
   const up = usdPer(cur, C);
   if (up == null) {
-    // مفيش معامل دولار للعملة دي: الهامش مش بيتحسب، يعني أي سعر = التكلفة من غير ربح.
-    // قرار Main 2026-12-10: البوابة ترفض أي عرض دولي بهامش صفر لحد ما المعامل يتحدد — مفيش سعر مقترح خالص.
+    //     لا معامل دولار لهذه العملة: الهامش لا يُحسب، أي أن أي سعر = التكلفة من غير ربح.
+    // قرار Main 2026-12-10: البوابة ترفض أي عرض دولي بهامش صفر حتى يحدد المعامل — لا سعر مقترح إطلاقًا.
     return { ok: false, code: 'MARGIN_NO_RATE', official, dry, base_after_dry: base, truck_deduction: dry ? INTL_DRY_DISCOUNT : 0,
       margin_usd: marginUsd, margin_local: null, quoted_price: null, floor_price: floor, price: null, currency: cur, layer: 'intl', list: o.list || null, need: 'usd_per',
-      reason: 'مفيش معامل دولار للعملة ' + cur + ' — الهامش مش بيتحسب، والعرض مش بيتصدر بالتكلفة. لازم معامل يتحط في الإعدادات (pricing.intl.usd_per.' + cur + ') أو السعر يتحدد يدوي بعد اعتماد محمد' };
+      reason: 'لا معامل دولار للعملة ' + cur + ' — الهامش لا يُحسب، والعرض لا يُصدر بالتكلفة. ويجب وضع معامل في الإعدادات (pricing.intl.usd_per.' + cur + ') أو السعر يتحدد يدوي بعد اعتماد محمد' };
   }
   const marginLocal = marginUsd * up;
   const capLocal = capSar * up / 3.75;
@@ -284,37 +284,37 @@ function applyIntl(sheetPrice, opts) {
     currency: cur, layer: 'intl', list: o.list || null };
 }
 
-// ---- البوابة: أي سعر بيتحسب أو بيتكتب لازم يعدي من هنا ----
+// ---- البوابة: أي سعر يُحسب أو يُكتب يجب أن يعدي من هنا ----
 function quotePrice(q) {
   const L = layer();
   if (!L.enabled) return { ok: true, skipped: true, quoted_price: q.price == null ? null : +q.price, floor_price: null };
   const r = resolve(q);
   if (!r.matched) return { ok: false, code: 'NO_FLOOR', quoted_price: q.price == null ? null : +q.price, floor_price: null, reason: r.reason, matched: false };
-  // قاعدة الوحدة: لو طالب السعر قال الوحدة بتاعته، ولازم تكون نفس وحدة القائمة. غير كده مفيش مقارنة ولا رقم.
+  // قاعدة الوحدة: لو طالب السعر ذكر وحدته، ويجب أن تكون نفس وحدة القائمة. غير ذلك لا مقارنة ولا رقم.
   if (q && q.basis) {
     const want = UNIT_BASIS[r.unit] || null;
     if (want && want !== String(q.basis)) {
       return { ok: false, code: 'BASIS_MISMATCH', matched: true, list: r.list || null, list_name: r.list_name || null,
         unit: r.unit, list_basis: want, basis: String(q.basis), floor_price: null, quoted_price: null, price: null,
-        reason: 'قائمة ' + (r.list || '') + ' ' + want + ' والسطر ' + q.basis + ' — مفيش مقارنة بين وحدتين مختلفتين' };
+        reason: 'قائمة ' + (r.list || '') + ' ' + want + ' والسطر ' + q.basis + ' — لا مقارنة بين وحدتين مختلفتين' };
     }
   }
-  // المقاس قبل تعدد القوائم: اختيار المقاس بيحدد القائمة (PL-09 هي الوحيدة اللي بمقاسات)
+  //   المقاس قبل تعدد القوائم: اختيار المقاس يحدد القائمة (PL-09 هي الوحيدة بالمقاسات)
   if (r.needs_size) {
     return { ok: false, code: 'NEEDS_SIZE', matched: true, list: r.list || null, sizes: r.needs_size, lists: r.ambiguous || null,
-      reason: 'الوجهة دي ليها أكتر من مقاس — حدّد المقاس الأول (' + r.needs_size.join(' · ') + ')' };
+      reason: 'هذه الوجهة لها أكثر من مقاس — حدّد المقاس أولًا (' + r.needs_size.join(' · ') + ')' };
   }
   if (r.size_unknown) {
     return { ok: false, code: 'SIZE_UNKNOWN', matched: true, list: r.list || null, sizes: r.size_unknown, lists: r.ambiguous || null,
-      reason: 'المقاس ' + ((q && q.size) || '') + ' مش موجود للوجهة دي — المتاح: ' + r.size_unknown.join(' · ') };
+      reason: 'المقاس ' + ((q && q.size) || '') + ' غير موجود لهذه الوجهة — المتاح: ' + r.size_unknown.join(' · ') };
   }
   if (r.ambiguous) {
     return { ok: false, code: 'NEEDS_LIST', matched: true, lists: r.ambiguous,
-      reason: 'الوجهة دي موجودة في أكتر من قائمة — حدّد القائمة الأول' };
+      reason: 'هذه الوجهة موجودة في أكثر من قائمة — حدّد القائمة أولًا' };
   }
   if (r.needs_origin && !norm(q && q.origin)) {
     return { ok: false, code: 'NEEDS_ORIGIN', matched: true, list: r.list, origins: r.needs_origin,
-      reason: 'القائمة دي بأكتر من مكان تحميل — حدّد مكان التحميل الأول' };
+      reason: 'هذه القائمة بأكثر من مكان تحميل — حدّد مكان التحميل أولًا' };
   }
   if (r.type === 'final') {
     const out = applyFinal(r.floor_min, { list: r.list, currency: r.currency });
@@ -330,10 +330,10 @@ function quotePrice(q) {
     const out = applyIntl(r.floor_min, { currency: r.currency, dry: q.dry, margin_usd: q.intl_margin_usd, list: r.list });
     if (!out.ok) {
       const msg = out.code === 'NO_FX'
-        ? ('مفيش سعر صرف مسجل لـ ' + (out.need || []).join(' · ') + ' في مركز العملات — سعر الصرف لازم يكون مسجل مش محفور في الكود')
+        ? ('لا سعر صرف مسجل لـ ' + (out.need || []).join(' · ') + ' في مركز العملات — سعر الصرف يجب أن يكون مسجلًا لا محفورًا في الكود')
         : out.code === 'MARGIN_OVER_CAP'
           ? ('الهامش ' + out.margin_usd + '$ = ' + out.margin_local + ' ' + out.currency + ' أكبر من السقف ' + out.cap_sar + ' ريال')
-          : (out.reason || ('مقياس العملة ' + out.currency + ' مش معروف للنقل الدولي'));
+          : (out.reason || ('مقياس العملة ' + out.currency + ' غير معروف للنقل الدولي'));
       return { ok: false, code: out.code, matched: true, list: r.list, list_name: r.list_name, type: 'intl', unit: r.unit,
         currency: r.currency, origin: r.origin, reason: msg, need: out.need || null };
     }
@@ -364,13 +364,13 @@ function quotePrice(q) {
 
 // بوابة الكتابة: تُنادى من أي مسار بيحفظ سعر بيع
 function assertPriceAllowed(price, quote) {
-  if (!quote || quote.ok === false) return { ok: false, code: (quote && quote.code) || 'NO_FLOOR', message: (quote && quote.reason) || 'السعر مش محسوب من قائمة' };
+  if (!quote || quote.ok === false) return { ok: false, code: (quote && quote.code) || 'NO_FLOOR', message: (quote && quote.reason) || 'السعر غير محسوب من قائمة' };
   if (quote.client_type === 'عميل باطن' && quote.client_registered !== true) {
     return { ok: false, code: 'SUB_NOT_REGISTERED', message: 'سعر الباطن للعميل المسجّل بس — غير المسجّل بياخد سعر المباشر' };
   }
   const p = +price;
-  if (!(p > 0)) return { ok: false, code: 'NO_PRICE', message: 'مفيش سعر' };
-  if (quote.floor_price == null) return { ok: false, code: 'NO_FLOOR', message: 'مفيش قاع محسوب للسعر ده' };
+  if (!(p > 0)) return { ok: false, code: 'NO_PRICE', message: 'لا سعر' };
+  if (quote.floor_price == null) return { ok: false, code: 'NO_FLOOR', message: 'لا قاع محسوب لهذا السعر' };
   if (p < quote.floor_price - 1e-9) {
     return { ok: false, code: quote.type === 'final' ? 'BELOW_FINAL' : 'BELOW_FLOOR',
       floor_price: quote.floor_price, quoted_price: quote.quoted_price,
@@ -386,12 +386,12 @@ function assertPriceAllowed(price, quote) {
 // agent_from = price: الوكيل بند مستقل بيقلل ميزانية التكلفة · dizel_share: بياخده من نصيب ديزل، فميزانية التكلفة أعلى.
 function splitPrice(price, caseKey, cost) {
   const P = +price, r = ratesFor(caseKey);
-  if (!(P > 0)) return { ok: false, code: 'NO_PRICE', message: 'مفيش سعر' };
+  if (!(P > 0)) return { ok: false, code: 'NO_PRICE', message: 'لا سعر' };
   const admin = +(P * r.admin_pct).toFixed(2), comm = +(P * r.comm_pct).toFixed(2), agent = +(P * r.agent_pct).toFixed(2);
   const commInPrice = r.stacking === 'inside', agentInPrice = r.agent_from === 'price';
   let cost_budget, dizel_take;
   if (r.key === 'contract') {
-    // العقد = فرق مش نسبة (محمد، 2026-12-10): نصيب ديزل = رقم العقد − تكلفة المورد − الوكيل.
+    //     العقد = فرق لا نسبة (محمد، 2026-12-10): نصيب ديزل = رقم العقد − تكلفة المورد − الوكيل.
     // أقصى تكلفة = رقم العقد − الوكيل، والوكيل دايمًا من الفرق.
     const c = +cost > 0 ? +cost : null;
     cost_budget = +(P - agent).toFixed(2);
@@ -399,9 +399,9 @@ function splitPrice(price, caseKey, cost) {
   } else {
     cost_budget = +(P - admin - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
     dizel_take = +(admin + comm - (agentInPrice ? 0 : agent)).toFixed(2);
-    if (dizel_take < -1e-9) {   // حماية عامة: ممنوع أي توزيع يخلّي نصيب ديزل سالب (مش خاصة بالعقد)
+    if (dizel_take < -1e-9) {   // حماية عامة: ممنوع أي توزيع يجعل نصيب ديزل سالبًا (ليست خاصة بالعقد)
       return { ok: false, code: 'NEGATIVE_TAKE', case: r.key, price: P, admin, comm, agent, dizel_take, cost_budget,
-        message: 'التوزيع ده بيخلّي نصيب ديزل ' + dizel_take + ' (' + r.label + ') — مرفوض قبل أي حساب تكلفة' };
+        message: 'هذا التوزيع يجعل نصيب ديزل ' + dizel_take + ' (' + r.label + ') — مرفوض قبل أي حساب تكلفة' };
     }
   }
   const invoice = commInPrice ? P : +(P + comm).toFixed(2);
@@ -424,12 +424,12 @@ function minPriceForCost(cost, caseKey) {
   if (!(denom > 0)) return null;
   return Math.ceil(c / denom - 1e-9);
 }
-// السعر النهائي لازم يغطي تكلفة المورد + كل النسب. تكلفة مجهولة = مش متحقق، مش موافقة.
+// السعر النهائي يجب أن يغطي تكلفة المورد + كل النسب. تكلفة مجهولة = غير متحقق، لا موافقة.
 function assertNetAllowed(price, cost, caseKey) {
   const r = ratesFor(caseKey);
   const s = splitPrice(price, r.key, cost), c = +cost;
   if (!s.ok) return s;
-  if (!(c > 0)) return { ok: false, code: 'NO_COST', case: s.case, cost_budget: s.cost_budget, message: 'مفيش تكلفة مورد مسجلة للخط — النسب (' + s.label + ') مش متحققة' };
+  if (!(c > 0)) return { ok: false, code: 'NO_COST', case: s.case, cost_budget: s.cost_budget, message: 'لا تكلفة مورد مسجلة للخط — النسب (' + s.label + ') غير متحققة' };
   if (r.key === 'contract') {
     const need = +(s.price * r.agent_pct).toFixed(2), margin = +(s.price - c).toFixed(2);
     if (margin < need - 1e-9) {
