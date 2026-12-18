@@ -3987,6 +3987,7 @@ async function devApps() {   // قسم «التطبيقات»: حالة كل ت�
           h('tbody', {}, (a.items || []).map(it => h('tr', {}, h('td', { dir: 'ltr' }, it.code || '—'), h('td', {}, String(it.title || '').slice(0, 90)), h('td', {}, it.status || ''), h('td', {}, it.owner || ''))))))))));
 }
 async function pageDevDocs(main) {   // شاشة المستندات: قوائم لكل قسم، مسؤول القسم والمسؤولين الفرعيين بصلاحيات، نسبة تنفيذ لكل قائمة
+
   const d = await api('devdocs'); const ui = S.ui.dd || (S.ui.dd = { st: '', role: '' });
   if (!d.mgr && ui.role !== 'plan' && (!ui.role || !d.depts.includes(ui.role))) ui.role = d.depts.find(k => k !== 'all') || 'all';
   if (d.mgr && (!ui.role || ui.role === 'plan')) { const wh = await devWhere(ui); if (wh) main.append(wh);
@@ -7441,7 +7442,19 @@ async function bolIssueBar() {   // شريط البوالص فوق شاشة ال
       (bols || []).length ? h('div', { style: 'font-size:.85em;margin-top:6px' }, (bols || []).slice(0, 8).map(b => h('a', { href: '#/bol/' + encodeURIComponent(b.bol_no), style: 'margin-inline-end:12px' }, b.bol_no + (b.is_test ? ' (تجريبي)' : '')))) : null);
   } catch (e) { return h('div', {}); }
 }
-async function pageOpsBoard(main) { try { const bl = await api('bol/list'); S.bolMap = {}; for (const b of (bl || [])) S.bolMap[b.op_code] = b.bol_no; } catch { S.bolMap = {}; toast('مقدرناش نجيب أرقام البوالص'); } await pageBoard(main, 'operations'); try { main.prepend(await bolIssueBar()); } catch {} }
+async function pageOpsBoard(main) { try { const bl = await api('bol/list'); S.bolMap = {}; for (const b of (bl || [])) S.bolMap[b.op_code] = b.bol_no; } catch { S.bolMap = {}; toast('مقدرناش نجيب أرقام البوالص'); } await pageBoard(main, 'operations'); try { main.prepend(await bolIssueBar()); } catch {}
+  // بند ١٢١: شريط الخطوة الجاية على شاشة العمليات — من نفس البيانات المحمّلة، بدون نداء إضافي
+  try {
+    const _rows = await api('operations');
+    const _noTruck = _rows.filter((o) => o && !o.truck), _noDriver = _rows.filter((o) => o && !o.driver), _noBol = _rows.filter((o) => o && !(S.bolMap || {})[o.code]);
+    const _go = (c) => { location.hash = '#/operations/' + encodeURIComponent(c); };
+    const _bar = _noTruck.length ? dzNextStepBar({ text: `${_noTruck.length} نقلة من غير عربية — لازم إسناد قبل التحميل.`, cta: 'افتح أول نقلة', onclick: () => _go(_noTruck[0].code) })
+      : _noDriver.length ? dzNextStepBar({ text: `${_noDriver.length} نقلة من غير سائق مسند.`, cta: 'افتح أول نقلة', onclick: () => _go(_noDriver[0].code) })
+        : _noBol.length ? dzNextStepBar({ text: `${_noBol.length} نقلة من غير بوليصة — اطبع البوليصة قبل التحميل.`, cta: 'افتح أول نقلة', onclick: () => _go(_noBol[0].code) })
+          : dzNextStepBar({ text: 'كل النقلات عليها عربية وسائق وبوليصة — مفيش خطوة ناقصة.' });
+    if (_bar) main.prepend(_bar);
+  } catch (e) {}
+}
 async function pageBoard(main, key) {
   const cfg = BOARD_CFG[key], ent = S.meta.entities[key]; if (!cfg || !ent) { main.replaceChildren(h('p', { class: 'muted' }, 'الشاشة غير متاحة')); return; }
   const stf = ent.fields.find(f => f.k === cfg.st), STS = Array.isArray(stf.opts) ? stf.opts : (S.meta.lists[stf.opts] || []);
@@ -11143,6 +11156,15 @@ async function agentReview(code) {
 }
 
 // ---------- الموافقات (للإدارة) ----------
+// بند ١٢١ (2026-12-18): شريط «الخطوة الجاية» — يقول للمستخدم الخطوة المطلوبة منه وإيه الناقص، بحسب الحالة والصلاحية.
+// بيتبني من بيانات الشاشة نفسها، ومش بيعمل أي نداء إضافي.
+function dzNextStepBar(spec) {
+  if (!spec || !spec.text) return null;
+  return h('div', { class: 'dz-next', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin:0 0 10px;border:1px solid #d8dee9;border-inline-start:4px solid #1f2a44;border-radius:10px;background:#f7f9fc' },
+    h('b', {}, 'الخطوة الجاية:'), h('span', {}, spec.text),
+    spec.cta ? h('button', { type: 'button', class: 'btn sm', onclick: spec.onclick }, spec.cta) : null,
+    spec.hint ? h('small', { class: 'muted', style: 'margin-inline-start:auto' }, spec.hint) : null);
+}
 async function pageApprovals(main) {
   const d = await api('approvals'); const E = await load('employees').catch(() => []);
   const decide = async (r, action, body, done) => { try { await api(`approvals/${r.entity}/${encodeURIComponent(r.code)}/${action}`, { method: 'POST', body: body || {} }); toast(done); closeModal(); invalidate(); route(); } catch (e) { fail(e); } };
@@ -11158,6 +11180,9 @@ async function pageApprovals(main) {
   const F = ['verify', 'test'].indexOf(S.apprFilter) >= 0 ? S.apprFilter : 'all';
   const needsVerify = (r) => !!(r.is_client || r.waiting);
   const records = F === 'verify' ? d.records.filter(needsVerify) : F === 'test' ? [] : d.records;
+  // بند ١٢١: شريط الخطوة الجاية على سير الموافقات
+  const _pend = (records || []).filter((r) => r && !r.decided);
+  const _nextAppr = dzNextStepBar(_pend.length ? { text: `فيه ${_pend.length} طلب مستني قرارك (أولهم ${_pend[0].kind || ''} ${_pend[0].code || ''}) — اعتمد أو ارفض بسبب.`, cta: 'افتح أول طلب', onclick: () => approve(_pend[0]), hint: _pend.some(needsVerify) ? 'فيه طلبات مستنية تحقق مستندات' : null } : { text: 'مفيش طلبات مستنية منك دلوقتي — القايمة نظيفة.', hint: 'أي طلب جديد هيظهر هنا' });
   const TESTROWS = d.test || [];
   const verifyCount = d.records.filter(needsVerify).length;
   const testBlock = F !== 'test' ? null : h('div', {},
@@ -11175,7 +11200,7 @@ async function pageApprovals(main) {
 
   const chip = (k, label, n) => h('button', { class: 'btn sm' + (F === k ? '' : ' ghost'), style: 'border-radius:20px;padding:4px 12px', onclick: () => { S.apprFilter = k; route(); } }, label + (n != null ? ' (' + n + ')' : ''));
   const roBlock = (d.readonly || []).length ? [h('h3', { class: 'sec' }, `بانتظار اعتماد الإدارة (${d.readonly.length}) — للقراءة فقط`), h('p', { class: 'muted', style: 'margin-top:-6px' }, 'البنود دي مش من صلاحيتك، فمش هتقدر تعتمدها من هنا. بتظهر عشان تعرف إن فيه شغل واقف ومستني مين.'), h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, ['النوع', 'الكود', 'التفاصيل', 'أضافه', 'التاريخ', 'يعتمدها'].map(x => h('th', {}, x)))), h('tbody', {}, d.readonly.map(r => h('tr', { style: 'cursor:default' }, h('td', {}, r.kind), h('td', { dir: 'ltr' }, r.code), h('td', {}, h('b', {}, r.label || ''), r.sub ? h('small', { class: 'muted' }, ' — ' + r.sub) : null), h('td', { dir: 'ltr' }, r.by || ''), h('td', {}, fmtDate(r.at)), h('td', {}, h('span', { class: 'badge', style: 'background:#FFE699' }, r.who)))))))] : null;
-  main.replaceChildren(roBlock, h('div', { class: 'head' }, h('h2', {}, 'الموافقات'), h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap' }, chip('all', 'الكل', d.signups.length + d.records.length), chip('verify', 'بانتظار التحقق', verifyCount + d.signups.length), TESTROWS.length ? chip('test', 'تجريبي', TESTROWS.length) : null), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => route() }, 'تحديث'), h('a', { class: 'btn ghost', href: '#/signups' }, 'سجل طلبات التسجيل')),
+  main.replaceChildren(roBlock, _nextAppr, h('div', { class: 'head' }, h('h2', {}, 'الموافقات'), h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap' }, chip('all', 'الكل', d.signups.length + d.records.length), chip('verify', 'بانتظار التحقق', verifyCount + d.signups.length), TESTROWS.length ? chip('test', 'تجريبي', TESTROWS.length) : null), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => route() }, 'تحديث'), h('a', { class: 'btn ghost', href: '#/signups' }, 'سجل طلبات التسجيل')),
     h('p', { class: 'muted', style: 'margin-top:-6px' }, 'أي حساب جديد، وأي عميل أو مورد أو شاحنة أو سائق أو طلب أو عملية يضيفها غير الإدارة، بتستنى قرارك هنا. المعلّق لا يدخل في أي عملية.'),
     testBlock,
     h('h3', { class: 'sec' }, `طلبات إنشاء الحسابات (${d.signups.length})`),
