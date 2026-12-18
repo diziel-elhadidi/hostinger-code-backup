@@ -1,6 +1,6 @@
 'use strict';
 // dwell.js — العطلة (2026-12-15، قرار محمد). الاسم الظاهر «العطلة»؛ أسماء الأعمدة الداخلية dwell.: علامات السواق + تأكيد العميل + الفرق + الحالة + سطر الفاتورة لكل عربية.
-// القاعدة: مفيش رفض تلقائي. الفرق أكتر من الحد بيتعلّم «فيها فرق» ويروح مراجعة. مفيش تأكيد عميل = «غير مؤكدة» ووقت السواق هو الأساس.
+// القاعدة: لا رفض تلقائي. والفرق الأكثر من الحد يُعلَّم «فيها فرق» ويذهب للمراجعة. ولا تأكيد عميل = «غير مؤكدة»، ووقت السواق هو الأساس.
 const D = require('./db');
 const AL = require('./actionlog');
 const ET = require('./errtext');   // 2026-12-15: كل رد بيرجع error_en كمان
@@ -105,7 +105,7 @@ function invoiceLines(o) {
   const lines = [];
   for (const side of ['load', 'unload']) {
     if (!((m.blocks || {})[side] > 0)) continue;
-    // 2026-12-15: النص محايد — بلوك ساعات وعدده، مفيش ادعاء إن السعر للساعة. الحساب نفسه في amount وbasis.
+    // 2026-12-15: النص محايد — بلوك ساعات وعدده، ولا ادعاء بأن السعر للساعة. الحساب نفسه في amount وbasis.
     const blocks = (m.blocks && m.blocks[side]) || 0;
     if (!blocks) continue;
     const billedHours = round2(blocks * (m.block_hours || 6));
@@ -184,7 +184,7 @@ async function route(ctx) {
   if (p[0] === 'driver' && p[1] === 'ops' && p[2] && p[3] === 'dwell') {
     const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.');
     const dc = myDriverCode(u);
-    if (!dc || String(o.driver || '') !== dc) throw forbid('النقلة دي مش على حسابك. افتح «رحلاتي» واختار نقلة من القايمة.');
+    if (!dc || String(o.driver || '') !== dc) throw forbid('هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.');
     if (CLOSED(o)) throw forbid('النقلة خلصت، فمفيش علامات عطلة جديدة. لو محتاج تسجّل وقت فات، كلّم التشغيل يفتح النقلة.');
     if (method === 'GET') return send(res, 200, view(o)), true;
     const b = (await readBody(req, 4000)) || {};

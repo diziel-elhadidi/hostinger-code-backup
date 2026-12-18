@@ -1,6 +1,6 @@
 'use strict';
 // 2026-12-15 (قرار محمد): idempotency على المسارات الداخلية.
-// نفس المفتاح من نفس المستخدم على نفس المسار = نفس النتيجة المحفوظة، مفيش صف جديد ولا مرفق تاني ولا تنبيه تاني.
+// نفس المفتاح من المستخدم نفسه على المسار نفسه = النتيجة المحفوظة نفسها، لا صف جديد ولا مرفق آخر ولا تنبيه آخر.
 // العميل بيبعت المفتاح في هيدر Idempotency-Key (أو X-Idempotency-Key). من غير مفتاح: السلوك زي الأول بالظبط.
 const D = require('./db');
 let ready = false;
@@ -37,7 +37,7 @@ function keysReady() {
   _keysReady = true;
 }
 const KEYS_TTL_MS = 48 * 3600e3;
-function dup(scope) { const e = new Error('الطلب ده اتنفذ قبل كده (نفس مفتاح منع التكرار). متعملش تاني.'); e.status = 409; e.duplicate = true; e.scope = scope; return e; }
+function dup(scope) { const e = new Error('هذا الطلب نُفذ من قبل (نفس مفتاح منع التكرار). لا يُعاد.'); e.status = 409; e.duplicate = true; e.scope = scope; return e; }
 function once(key, scope, fn) {
   const k = String(key || '').trim();
   if (!k) return fn();
