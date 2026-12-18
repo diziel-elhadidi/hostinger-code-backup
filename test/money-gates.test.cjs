@@ -106,7 +106,9 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   // ===== بند ٥ (تكملة): الفحص جوّه المعاملة =====
   console.log('== بند ٥: الدفع الزايد مرفوض من جوّه المعاملة ==');
   r = await callRoute(inv, ['invoices', 'INV-T1', 'payments'], 'POST', U.acc, { amount: 999999 });
-  ok('OVERPAY مرفوض', r.status === 400 && r.payload && r.payload.code === 'OVERPAY', JSON.stringify(r.payload || r.error));
+  // 2026-12-18: محمد قرر ان الزيادة تتحول رصيد دائن — الاختبار القديم كان بيطلب رفضها.
+  ok('OVERPAY يتحول رصيد دائن رد مطلوب', r.payload && r.payload.credit && r.payload.credit.state === 'رد مطلوب' && Number(r.payload.credit.amount) > 0, JSON.stringify(r.payload || r.error));
+  ok('OVERPAY ما بيرميش رفض', !(r.status === 400 && r.payload && r.payload.code === 'OVERPAY'), 'status=' + r.status);
 
   // ===== بند ٣: التراجع بيغطي كتابة الفلوس =====
   console.log('== بند ٣: كل كتابة على نفس الاتصال جوّه نفس المعاملة ==');
