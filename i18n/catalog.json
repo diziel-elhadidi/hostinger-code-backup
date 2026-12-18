@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 1145,
+   "err": 1245,
    "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 7424,
-   "error": 1144,
+   "total": 7524,
+   "error": 1244,
    "ui": 6186,
    "enum": 94
   }
@@ -37321,6 +37321,506 @@
   "err.1144": {
    "ar": "الشخص غير موجود",
    "en": "Person not found",
+   "src": "error"
+  },
+  "err.1145": {
+   "ar": "الشكوى غير موجودة",
+   "en": "Complaint not found",
+   "src": "error"
+  },
+  "err.1146": {
+   "ar": "الشيفت غير موجود",
+   "en": "Shift not found",
+   "src": "error"
+  },
+  "err.1147": {
+   "ar": "الصفحة دي للمستندات الممسوحة (PDF) بس.",
+   "en": "This page is for scanned documents (PDF) only.",
+   "src": "error"
+  },
+  "err.1148": {
+   "ar": "الصفحة دي للموظفين",
+   "en": "This page is for staff",
+   "src": "error"
+  },
+  "err.1149": {
+   "ar": "الصلاحيات للمالك وحده",
+   "en": "Permissions are for the owner alone",
+   "src": "error"
+  },
+  "err.1150": {
+   "ar": "الصوت غير متاح الآن. والرد مكتوب أمامك.",
+   "en": "Audio is not available right now. The reply is written in front of you.",
+   "src": "error"
+  },
+  "err.1151": {
+   "ar": "الصوت غير مفعَّل على السيرفر بعد.",
+   "en": "Audio is not enabled on the server yet.",
+   "src": "error"
+  },
+  "err.1152": {
+   "ar": "الصورة أكبر من 300 كيلوبايت. اختار صورة أصغر (النظام بيصغّرها تلقائيًا من المتصفح).",
+   "en": "The image is larger than 300 KB. Choose a smaller one (the system compresses it in the browser automatically).",
+   "src": "error"
+  },
+  "err.1153": {
+   "ar": "الصورة تتبعت في طلب صورة منفصل (kind=photo)، مش مع حدث المرحلة",
+   "en": "The photo is sent in a separate photo request (kind=photo), not with the stage event",
+   "src": "error"
+  },
+  "err.1154": {
+   "ar": "الصورة غير صالحة",
+   "en": "Invalid image",
+   "src": "error"
+  },
+  "err.1155": {
+   "ar": "الصورة كبيرة — الحد ٨ ميجابايت",
+   "en": "The image is too large — limit 8 MB",
+   "src": "error"
+  },
+  "err.1156": {
+   "ar": "الطرف غير محدد",
+   "en": "Party not specified",
+   "src": "error"
+  },
+  "err.1157": {
+   "ar": "الطرف غير محدد (driver / client / ops)",
+   "en": "Party not specified (driver / client / ops)",
+   "src": "error"
+  },
+  "err.1158": {
+   "ar": "الطريقة غير مسموحة",
+   "en": "Method not allowed",
+   "src": "error"
+  },
+  "err.1159": {
+   "ar": "الطريقة مش مسموحة",
+   "en": "Method not allowed",
+   "src": "error"
+  },
+  "err.1160": {
+   "ar": "الطلب اتحوّل عقد بالفعل — مش محتاج مراجعة",
+   "en": "The request has already become a contract — no review needed",
+   "src": "error"
+  },
+  "err.1161": {
+   "ar": "الطلب اتحوّل عقد — مش ينفع يترفض",
+   "en": "The request has become a contract — it cannot be rejected",
+   "src": "error"
+  },
+  "err.1162": {
+   "ar": "الطلب اتعتمد خلاص — التعديل بيتم من التشغيل.",
+   "en": "The request is already approved — changes go through operations.",
+   "src": "error"
+  },
+  "err.1163": {
+   "ar": "الطلب اتقرر فيه بالفعل",
+   "en": "The request has already been decided",
+   "src": "error"
+  },
+  "err.1164": {
+   "ar": "الطلب اتقفل قبل كده.",
+   "en": "The request was closed earlier.",
+   "src": "error"
+  },
+  "err.1165": {
+   "ar": "الطلب اتنفّذ بالفعل — مينفعش يتلغي.",
+   "en": "The request is already executed — it cannot be cancelled.",
+   "src": "error"
+  },
+  "err.1166": {
+   "ar": "الطلب ده اتبعت خلاص.",
+   "en": "This request has already been sent.",
+   "src": "error"
+  },
+  "err.1167": {
+   "ar": "الطلب ده اتسعّر خلاص أو خرج من مرحلة تأكيد البيانات.",
+   "en": "This request is already priced or has left the data-confirmation stage.",
+   "src": "error"
+  },
+  "err.1168": {
+   "ar": "الطلب ده اتقرر خلاص",
+   "en": "This request has already been decided",
+   "src": "error"
+  },
+  "err.1169": {
+   "ar": "الطلب ده خرج من مرحلة التعديل (",
+   "en": "This request has left the editing stage (",
+   "src": "error"
+  },
+  "err.1170": {
+   "ar": "الطلب ده لسه مالوش سعر مرسل تأكّده، أو اتجاوز مرحلة التسعير.",
+   "en": "This request has no price sent for you to confirm, or it has passed the pricing stage.",
+   "src": "error"
+  },
+  "err.1171": {
+   "ar": "الطلب ده متقفل بالفعل",
+   "en": "This request is already closed",
+   "src": "error"
+  },
+  "err.1172": {
+   "ar": "الطلب ده محصّل بالكامل — مفيش مبلغ مستحق عليه",
+   "en": "This request is fully collected — no amount is due on it",
+   "src": "error"
+  },
+  "err.1173": {
+   "ar": "الطلب ده وصل لمرحلة الاتفاق، فمش بيتلغي من التطبيق. سجّلنا طلبك وبعتناه للتشغيل، وهيكلمك بالمستحق قبل الإلغاء.",
+   "en": "This request has reached the agreement stage, so it cannot be cancelled from the app. We recorded your request and sent it to operations; they will call you about the amount due before cancellation.",
+   "src": "error"
+  },
+  "err.1174": {
+   "ar": "الطلب غير مفتوح",
+   "en": "The request is not open",
+   "src": "error"
+  },
+  "err.1175": {
+   "ar": "الطلب ليس على حسابك",
+   "en": "The request is not on your account",
+   "src": "error"
+  },
+  "err.1176": {
+   "ar": "الطلب مرفوض — مش ينفع يتحوّل عقد",
+   "en": "The request is rejected — it cannot become a contract",
+   "src": "error"
+  },
+  "err.1177": {
+   "ar": "الطلب مش في حالة مفتوحة (",
+   "en": "The request is not in an open state (",
+   "src": "error"
+  },
+  "err.1178": {
+   "ar": "الطلب مش ماسكه — خده لنفسك الأول",
+   "en": "The request is not assigned to you — take it first",
+   "src": "error"
+  },
+  "err.1179": {
+   "ar": "الطلب مش مستني قرار الأدمن",
+   "en": "The request does not await an admin decision",
+   "src": "error"
+  },
+  "err.1180": {
+   "ar": "الطلب ملغي بالفعل.",
+   "en": "The request is already cancelled.",
+   "src": "error"
+  },
+  "err.1181": {
+   "ar": "الطلب من غير رقم موبايل — مينفعش يتعمل حساب",
+   "en": "The request has no mobile number — an account cannot be created",
+   "src": "error"
+  },
+  "err.1182": {
+   "ar": "الطلبات كتير دلوقتي. جرّب بعد شوية أو كلّمنا على واتساب.",
+   "en": "Too many requests right now. Try again shortly or contact us on WhatsApp.",
+   "src": "error"
+  },
+  "err.1183": {
+   "ar": "العربية حالتها «",
+   "en": "The truck's status is «",
+   "src": "error"
+  },
+  "err.1184": {
+   "ar": "العربية دي عليها مالك — الإسناد للمالك أو وكيله بس (قرار محمد 2026-12-15)",
+   "en": "This truck has an owner — assignment is for the owner or their agent only (Mohamed's decision 2026-12-15)",
+   "src": "error"
+  },
+  "err.1185": {
+   "ar": "العربية دي مالهاش وكيل مفعّل تغيّره. لو مالهاش وكيل عيّن واحد مباشرة.",
+   "en": "This truck has no active agent to change. If it has no agent, assign one directly.",
+   "src": "error"
+  },
+  "err.1186": {
+   "ar": "العربية دي مالهاش وكيل مفعّل.",
+   "en": "This truck has no active agent.",
+   "src": "error"
+  },
+  "err.1187": {
+   "ar": "العربية دي مسجّلة على مالك تاني، مينفعش نغيّر المالك من هنا.",
+   "en": "This truck is registered to another owner; the owner cannot be changed from here.",
+   "src": "error"
+  },
+  "err.1188": {
+   "ar": "العربية دي مش تابعة لك",
+   "en": "This truck does not belong to you",
+   "src": "error"
+  },
+  "err.1189": {
+   "ar": "العربية لها وكيل بالفعل. تغيير الوكيل بيتم بطلب تغيير بسبب.",
+   "en": "The truck already has an agent. Changing the agent is done by a change request with a reason.",
+   "src": "error"
+  },
+  "err.1190": {
+   "ar": "العربية مؤرشفة — رجّعها من الأرشيف الأول",
+   "en": "The truck is archived — restore it from the archive first",
+   "src": "error"
+  },
+  "err.1191": {
+   "ar": "العربية مستنية توكيل: الاسم في الرخصة مش مطابق لاسم المالك المسجل، ومفيش توكيل مرفوع. ارفع التوكيل الأول.",
+   "en": "The truck awaits authorisation: the name on the licence does not match the registered owner's name, and no authorisation is uploaded. Upload the authorisation first.",
+   "src": "error"
+  },
+  "err.1192": {
+   "ar": "العربية مش معتمدة من الإدارة",
+   "en": "The truck is not approved by management",
+   "src": "error"
+  },
+  "err.1193": {
+   "ar": "العرض اتحوّل للعمليات قبل كده:",
+   "en": "The quote was already transferred to operations:",
+   "src": "error"
+  },
+  "err.1194": {
+   "ar": "العرض اتحوّل للعمليات. أي تغيير بيبقى على الطلبات نفسها.",
+   "en": "The quote has been transferred to operations. Any change now happens on the requests themselves.",
+   "src": "error"
+  },
+  "err.1195": {
+   "ar": "العرض اتحوّل للعمليات، فمينفعش يرجع مسودة. أي تعديل بيبقى على الطلبات نفسها.",
+   "en": "The quote has been transferred to operations, so it cannot return to draft. Any change happens on the requests themselves.",
+   "src": "error"
+  },
+  "err.1196": {
+   "ar": "العرض بالطن: اكتب الحمولة بالطن في تفاصيل الشحنة قبل التحويل.",
+   "en": "Quote by ton: enter the load in tons in the shipment details before transfer.",
+   "src": "error"
+  },
+  "err.1197": {
+   "ar": "العرض ده اتبتّ فيه",
+   "en": "This quote has already been decided",
+   "src": "error"
+  },
+  "err.1198": {
+   "ar": "العرض ده مش متاح دلوقتي",
+   "en": "This quote is not available right now",
+   "src": "error"
+  },
+  "err.1199": {
+   "ar": "العرض ده مش متاح للتفاوض دلوقتي",
+   "en": "This quote is not available for negotiation right now",
+   "src": "error"
+  },
+  "err.1200": {
+   "ar": "العرض في مراجعة يدوية — الإصدار لمدير النظام بعد المراجعة",
+   "en": "The quote is under manual review — issuance is by the system admin after review",
+   "src": "error"
+  },
+  "err.1201": {
+   "ar": "العرض لسه على عميل محتمل. حوّله لعميل الأول، واربط العرض بيه.",
+   "en": "The quote is still on a lead. Convert it to a client first and link the quote to them.",
+   "src": "error"
+  },
+  "err.1202": {
+   "ar": "العرض لسه ما اتسعّرش — استنى تسعير العمليات",
+   "en": "The quote is not priced yet — wait for operations pricing",
+   "src": "error"
+  },
+  "err.1203": {
+   "ar": "العرض ما اطلعش.",
+   "en": "The quote was not issued.",
+   "src": "error"
+  },
+  "err.1204": {
+   "ar": "العرض مش موجود.",
+   "en": "Quote not found.",
+   "src": "error"
+  },
+  "err.1205": {
+   "ar": "العطلة بالساعات:",
+   "en": "Waiting time in hours:",
+   "src": "error"
+  },
+  "err.1206": {
+   "ar": "العطلة ناقصة ومينفعش تتعتمد:",
+   "en": "The waiting time is incomplete and cannot be approved:",
+   "src": "error"
+  },
+  "err.1207": {
+   "ar": "العطلة وخصمها من التشغيل أو المحاسبة.",
+   "en": "Waiting time and its discount are applied by operations or accounting.",
+   "src": "error"
+  },
+  "err.1208": {
+   "ar": "العقد لسه ما اتسعّرش — استنى تسعير العمليات",
+   "en": "The contract is not priced yet — wait for operations pricing",
+   "src": "error"
+  },
+  "err.1209": {
+   "ar": "العقد مؤمن ومحتاج القيمة المعلنة للبضاعة قبل التسعير",
+   "en": "The contract is insured and needs the declared cargo value before pricing",
+   "src": "error"
+  },
+  "err.1210": {
+   "ar": "العقد مرفوض — مش هيتسعّر.",
+   "en": "The contract is rejected — it will not be priced.",
+   "src": "error"
+  },
+  "err.1211": {
+   "ar": "العقد مش في مرحلة مراجعة البنود",
+   "en": "The contract is not in the items-review stage",
+   "src": "error"
+  },
+  "err.1212": {
+   "ar": "العقد مقفول بإخطار بالفعل بتاريخ",
+   "en": "The contract is already closed by notification dated",
+   "src": "error"
+  },
+  "err.1213": {
+   "ar": "العقد مقفول بإخطار مسجل — مينفعش يتغيّر من هنا.",
+   "en": "The contract is closed by a recorded notification — it cannot be changed from here.",
+   "src": "error"
+  },
+  "err.1214": {
+   "ar": "العقد مقفول بإخطار — التعديل محتاج قرار المالك.",
+   "en": "The contract is closed by notification — a change needs the owner's decision.",
+   "src": "error"
+  },
+  "err.1215": {
+   "ar": "العلاقة مع المالك مش مفعّلة.",
+   "en": "The relationship with the owner is not active.",
+   "src": "error"
+  },
+  "err.1216": {
+   "ar": "العلاقة مع الوكيل مش مفعّلة.",
+   "en": "The relationship with the agent is not active.",
+   "src": "error"
+  },
+  "err.1217": {
+   "ar": "العميل رفض السيارة — مينفعش يتأكد تسليم الرحلة. غيّر السيارة أو السائق وابعتها لموافقته تاني.",
+   "en": "The client rejected the vehicle — the trip delivery cannot be confirmed. Change the vehicle or driver and send it for approval again.",
+   "src": "error"
+  },
+  "err.1218": {
+   "ar": "العميل لسه ما أكّدش بيانات الطلب — مينفعش تبعت سعر قبل كده (بند ٤٠٨).",
+   "en": "The client has not yet confirmed the request details — no price can be sent before that (item 408).",
+   "src": "error"
+  },
+  "err.1219": {
+   "ar": "العميل لسه ما أكّدش كتابةً السعر النهائي — الطلب مينفعش يتفعّل قبل كده (بند ١٦٨).",
+   "en": "The client has not yet confirmed the final price in writing — the request cannot be activated before that (item 168).",
+   "src": "error"
+  },
+  "err.1220": {
+   "ar": "العنصر مش موجود على حسابك",
+   "en": "The item is not on your account",
+   "src": "error"
+  },
+  "err.1221": {
+   "ar": "العهدة اللي سجّلتها بنفسك لازم يعتمدها شخص تاني (فصل الصلاحيات).",
+   "en": "A custody you recorded yourself must be approved by someone else (separation of duties).",
+   "src": "error"
+  },
+  "err.1222": {
+   "ar": "العهدة لا تنتظر اعتمادًا",
+   "en": "The custody does not await approval",
+   "src": "error"
+  },
+  "err.1223": {
+   "ar": "العهدة ما زالت في انتظار الاعتماد: ارفضها بدل الإلغاء",
+   "en": "The custody still awaits approval: reject it instead of cancelling",
+   "src": "error"
+  },
+  "err.1224": {
+   "ar": "العهدة معتمدة ومينفعش تتعدل. التصحيح بإلغاء بسبب أو قيد عكسي.",
+   "en": "The custody is approved and cannot be edited. Correction is by cancelling with a reason or a reversing entry.",
+   "src": "error"
+  },
+  "err.1225": {
+   "ar": "الـZIP أكبر من 20 م.ب",
+   "en": "The ZIP is larger than 20 MB",
+   "src": "error"
+  },
+  "err.1226": {
+   "ar": "الـZIP تالف أو فاضي",
+   "en": "The ZIP is corrupt or empty",
+   "src": "error"
+  },
+  "err.1227": {
+   "ar": "الفاتورة مش موجودة",
+   "en": "Invoice not found",
+   "src": "error"
+  },
+  "err.1228": {
+   "ar": "الفلتر ده مش بتاعك",
+   "en": "This filter is not yours",
+   "src": "error"
+  },
+  "err.1229": {
+   "ar": "القائمة فاضية",
+   "en": "The list is empty",
+   "src": "error"
+  },
+  "err.1230": {
+   "ar": "القاطرة غير موجودة",
+   "en": "Tractor not found",
+   "src": "error"
+  },
+  "err.1231": {
+   "ar": "القبول لازم يكون على كل النصوص الإجبارية مرة واحدة (",
+   "en": "Acceptance must cover all mandatory texts at once (",
+   "src": "error"
+  },
+  "err.1232": {
+   "ar": "القبول لعرض فيه سعر ولسه ما اتقبلش",
+   "en": "Acceptance is for a quote that has a price and has not been accepted yet",
+   "src": "error"
+  },
+  "err.1233": {
+   "ar": "القرار «اعتماد» أو «رفض»",
+   "en": "The decision: «approve» or «reject»",
+   "src": "error"
+  },
+  "err.1234": {
+   "ar": "القرار المرجعي ده",
+   "en": "This reference decision",
+   "src": "error"
+  },
+  "err.1235": {
+   "ar": "القرار المرجعي غير موجود في سجل القرارات",
+   "en": "The reference decision is not in the decisions log",
+   "src": "error"
+  },
+  "err.1236": {
+   "ar": "القرارات للمالك فقط",
+   "en": "Decisions are for the owner only",
+   "src": "error"
+  },
+  "err.1237": {
+   "ar": "القسم غير معروف",
+   "en": "Unknown department",
+   "src": "error"
+  },
+  "err.1238": {
+   "ar": "القسم غير معروف.",
+   "en": "Unknown department.",
+   "src": "error"
+  },
+  "err.1239": {
+   "ar": "القسم غير موجود",
+   "en": "Department not found",
+   "src": "error"
+  },
+  "err.1240": {
+   "ar": "القفل المالي للحسابات أو الإدارة فقط",
+   "en": "Financial closing is for accounting or management only",
+   "src": "error"
+  },
+  "err.1241": {
+   "ar": "القناة دي لسه مش مفعّلة — محتاجة مزود من المالك",
+   "en": "This channel is not enabled yet — it needs a provider from the owner",
+   "src": "error"
+  },
+  "err.1242": {
+   "ar": "القيد مش بانتظار اعتماد",
+   "en": "The entry does not await approval",
+   "src": "error"
+  },
+  "err.1243": {
+   "ar": "القيد مش موجود",
+   "en": "Entry not found",
+   "src": "error"
+  },
+  "err.1244": {
+   "ar": "القيد معتمد ومينفعش يتعدل. التصحيح بقيد عكسي أو إلغاء بسبب.",
+   "en": "The entry is approved and cannot be edited. Correction is by a reversing entry or cancellation with a reason.",
    "src": "error"
   }
  }
