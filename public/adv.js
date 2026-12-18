@@ -92,6 +92,65 @@ var ADV = {};
     modal(title, h('div', {}, extra || null, lk ? fld('رابط المنشور (https)', lk) : null, ta, err), [h('button', { class: 'btn', onclick: async () => { err.textContent = ''; try { await onOk(ta.value.trim(), lk ? lk.value.trim() : ''); closeModal(); } catch (e) { err.textContent = e.message || String(e); } } }, 'تأكيد'), h('button', { class: 'btn ghost', onclick: closeModal }, 'إلغاء')]); };
   const user = () => S.meta.user; const isMgr = () => user().manager; const canRew = () => user().manager || user().finance;
 
+  // ---------- بند ١٥٥: قالب التقرير الأسبوعي ومؤشرات الأداء (S25) ----------
+  // القالب المكتوب المعتمد: كل مؤشر بتعريفه ومصدره ومين مسؤول عنه، وبيتعرض في تبويب «التقرير الأسبوعي» نفسه.
+  ADV.WEEKLY_TEMPLATE = {
+    code: 'S25', version: 'v1', cadence: 'كل يوم أحد قبل ١٢:٠٠', owner: 'مسؤول النمو (أ. سارة)',
+    intro: 'صفحة واحدة كل أسبوع: أرقام الأسبوع مقابل اللي قبله، والفرق عن الخطة، وسببه، والقرار المطلوب. الأرقام من الشاشات نفسها، مش تقديرات.',
+    sections: [
+      { key: 'demand', title: 'الطلب والنمو', rows: [
+        { k: 'signups', label: 'تسجيلات جديدة', def: 'حسابات اتعملت خلال الأسبوع (كل الأنواع)', src: 'مركز النمو ← التقرير الأسبوعي · تسجيلات جديدة', owner: 'النمو' },
+        { k: 'approved', label: 'تسجيلات معتمدة', def: 'من التسجيلات الجديدة، اللي اتفعّلت بعد مراجعة المستندات', src: 'مركز النمو ← التقرير الأسبوعي · معتمدة', owner: 'العمليات' },
+        { k: 'quoted', label: 'طلبات اتعرض لها سعر', def: 'طلبات وصلت لعرض سعر خلال الأسبوع', src: 'شاشة عروض الأسعار', owner: 'المبيعات' },
+        { k: 'agreed', label: 'عروض اتحوّلت لاتفاق', def: 'عروض حالتها «تم الاتفاق» خلال الأسبوع', src: 'شاشة عروض الأسعار', owner: 'المبيعات' }
+      ] },
+      { key: 'ops', title: 'التشغيل', rows: [
+        { k: 'trips', label: 'رحلات اتسلّمت', def: 'رحلات وصلت مرحلة التسليم خلال الأسبوع', src: 'شاشة العمليات', owner: 'التشغيل' },
+        { k: 'late', label: 'رحلات متأخرة', def: 'رحلات عدّت ميعاد التسليم المتفق عليه ولسه مفتوحة', src: 'شاشة العمليات · تأخير', owner: 'التشغيل' },
+        { k: 'issues', label: 'مشاكل رحلات مفتوحة', def: 'رحلات عليها مشكلة مسجّلة لسه متقفلتش', src: 'لوحة التحكم · مشاكل الرحلات', owner: 'التشغيل' },
+        { k: 'cycle', label: 'متوسط زمن الرحلة', def: 'من التحميل للتسليم، بالمتوسط على رحلات الأسبوع', src: 'شاشة العمليات · التواريخ', owner: 'التشغيل' }
+      ] },
+      { key: 'money', title: 'الفلوس', rows: [
+        { k: 'revenue', label: 'إيراد معترف به', def: 'إيراد الأسبوع المعترف به بعد التسليم (مش المتوقع)', src: 'قائمة الدخل', owner: 'المالية' },
+        { k: 'margin', label: 'هامش الربح', def: 'الإيراد المعترف به ناقص تكلفة المورد لنفس الرحلات', src: 'قائمة الدخل · تسوية', owner: 'المالية' },
+        { k: 'collected', label: 'محصّل من العملاء', def: 'مبالغ دخلت خلال الأسبوع من كشوف العملاء', src: 'كشوف الحسابات · التحصيل', owner: 'المالية' },
+        { k: 'overdue', label: 'متأخرات العملاء', def: 'أرصدة عدّت تاريخ الاستحقاق، بتقادم (٣٠ / ٦٠ / ٩٠+)', src: 'تقرير أعمار الديون', owner: 'المالية' }
+      ] },
+      { key: 'growth', title: 'المحتوى والتسويق', rows: [
+        { k: 'published', label: 'منشورات اتنشرت', def: 'محتوى اتسجّل «منشور» خلال الأسبوع على أي قناة', src: 'مركز النمو ← المحتوى', owner: 'النمو' },
+        { k: 'views', label: 'مشاهدات', def: 'مجموع المشاهدات المسجّلة على منشورات الأسبوع', src: 'مركز النمو ← المحتوى · الأرقام', owner: 'النمو' },
+        { k: 'clicks', label: 'نقرات', def: 'مجموع النقرات المسجّلة على منشورات الأسبوع', src: 'مركز النمو ← المحتوى · الأرقام', owner: 'النمو' },
+        { k: 'leads', label: 'عملاء محتملين', def: 'استفسارات/تسجيلات جاية من المحتوى والحملات', src: 'مركز النمو ← الحملات', owner: 'النمو' }
+      ] },
+      { key: 'quality', title: 'الجودة والشكاوى', rows: [
+        { k: 'complaints_new', label: 'شكاوى جديدة', def: 'شكاوى اتفتحت خلال الأسبوع', src: 'شاشة الشكاوى', owner: 'خدمة العملاء' },
+        { k: 'complaints_closed', label: 'شكاوى اتقفلت', def: 'شكاوى اتقفلت خلال الأسبوع ومتوسط زمن الإقفال', src: 'شاشة الشكاوى', owner: 'خدمة العملاء' },
+        { k: 'incidents', label: 'حوادث', def: 'حوادث أو SOS مسجّلة خلال الأسبوع بالنوع', src: 'سجل السلامة والحوادث', owner: 'السلامة' }
+      ] },
+      { key: 'next', title: 'الأسبوع الجاي', rows: [
+        { k: 'decisions', label: 'قرارات مطلوبة من المالك', def: 'قرار واحد على الأقل لكل رقم بعيد عن الخطة، بالسبب والخيارات', src: 'هذا التقرير', owner: 'النمو' },
+        { k: 'risks', label: 'أعلى ٣ مخاطر', def: 'أهم ٣ حاجات ممكن تكسر الأسبوع الجاي، ومعاها الإجراء', src: 'هذا التقرير', owner: 'النمو' }
+      ] }
+    ]
+  };
+  // عرض القالب في الشاشة: جدول لكل قسم (المؤشر · التعريف · المصدر · المسؤول) + نسخ نص التقرير
+  ADV.weeklyTemplateText = () => {
+    const t = ADV.WEEKLY_TEMPLATE, out = [t.code + ' ' + t.version + ' — التقرير الأسبوعي (' + t.cadence + ')', t.intro, ''];
+    for (const s of t.sections) { out.push('## ' + s.title); for (const r of s.rows) out.push('- ' + r.label + ': ' + r.def + ' [المصدر: ' + r.src + ' · المسؤول: ' + r.owner + ']'); out.push(''); }
+    return out.join('\n');
+  };
+  ADV.weeklyTemplateNode = () => {
+    const t = ADV.WEEKLY_TEMPLATE;
+    return h('div', { class: 'panel', id: 'weekly-template' },
+      h('h4', { class: 'set-h' }, 'قالب التقرير الأسبوعي (' + t.code + ' ' + t.version + ')'),
+      h('p', { class: 'muted' }, t.intro),
+      h('p', { class: 'muted' }, 'الوتيرة: ' + t.cadence + ' · المسؤول: ' + t.owner),
+      ...t.sections.map(s => h('div', { style: 'margin-top:10px' }, h('b', {}, s.title),
+        tb(['المؤشر', 'التعريف', 'المصدر', 'المسؤول'], s.rows.map(r => h('tr', {}, h('td', {}, r.label), h('td', { class: 'muted' }, r.def), h('td', { class: 'muted', style: 'font-size:12px' }, r.src), h('td', {}, r.owner)))))),
+      h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px;margin-top:10px' },
+        h('button', { class: 'btn ghost sm', onclick: () => ADV.copy(ADV.weeklyTemplateText()) }, 'انسخ نص القالب')));
+  };
+
   ADV.growth = async (main, tabArg) => {
     const meta = await api('growth/meta'); let tab = tabArg || ADV._gtab || 'content'; ADV._gtab = tab;
     const tabs = [['content', 'المحتوى'], ['campaigns', 'الحملات'], ...(canRew() ? [['rewards', 'المكافآت']] : []), ...(['admin', 'executive', 'data', 'sales'].includes(user().role) ? [['referrers', 'الإحالات والمستقطبين']] : []), ['report', 'التقرير الأسبوعي'], ...(['admin', 'executive'].includes(user().role) ? [['settings', 'إعدادات النمو']] : [])];
@@ -139,7 +198,7 @@ var ADV = {};
       const load = async () => { ADV._gto = to.value; const r = await api('growth/report?to=' + to.value); box.replaceChildren(h('p', { class: 'muted' }, `من ${r.from} إلى ${r.to}. ${r.note}`), h('p', {}, `تسجيلات جديدة: ${r.signups.new} • معتمدة: ${r.signups.approved}`),
         tb(['القناة', 'محتوى', 'منشور', 'مشاهدات', 'نقرات', 'عملاء محتملين'], Object.entries(r.by_channel).map(([c, x]) => h('tr', {}, h('td', {}, c), h('td', {}, x.items), h('td', {}, x.published), h('td', {}, x.views), h('td', {}, x.clicks), h('td', {}, x.leads))), 'مفيش محتوى في الأسبوع ده'),
         h('h4', { class: 'set-h' }, 'الحملات النشطة'), tb(['الكود', 'الاسم', 'تسجيلات', 'معتمد', 'مشاهدات', 'عملاء محتملين'], r.campaigns.map(c => h('tr', {}, h('td', { dir: 'ltr' }, c.code), h('td', {}, c.name), h('td', {}, c.signups), h('td', {}, c.approved), h('td', {}, c.views), h('td', {}, c.leads))), 'مفيش حملات نشطة')); };
-      body.replaceChildren(h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px' }, h('label', {}, 'آخر 7 أيام لحد: '), to, h('button', { class: 'btn', onclick: load }, 'اعرض')), box); await load();
+      body.replaceChildren(ADV.weeklyTemplateNode(), h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px' }, h('label', {}, 'آخر 7 أيام لحد: '), to, h('button', { class: 'btn', onclick: load }, 'اعرض')), box); await load();
     } else if (tab === 'settings') {
       const st = S.meta.settings; const so = meta.social; const err = h('div', { class: 'err' });
       const soc = Object.fromEntries(['facebook', 'instagram', 'tiktok', 'youtube', 'linkedin', 'whatsapp'].map(k => [k, h('input', { dir: 'ltr', placeholder: 'https://...', value: so[k] || '' })]));
