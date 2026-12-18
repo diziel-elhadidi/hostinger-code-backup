@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 6913,
+   "ui": 6996,
    "enum": 1
   },
   "counts": {
-   "total": 9098,
+   "total": 9181,
    "error": 2092,
-   "ui": 6912,
+   "ui": 6995,
    "enum": 94
   }
  },
@@ -45691,6 +45691,421 @@
   "ui.6912": {
    "ar": "ما قدرناش نحسب دلوقتي — اطلب عرض سعر",
    "en": "We could not calculate right now — request a quote",
+   "src": "ui"
+  },
+  "ui.6913": {
+   "ar": "المفتاح ده بانتظار اعتماد المالك قبل ما يشتغل. المفتاح نفسه بيظهر مرة واحدة بس — احفظه في مكان آمن.",
+   "en": "This key is awaiting the owner's approval before it works. The key itself is shown only once — keep it somewhere safe.",
+   "src": "ui"
+  },
+  "ui.6914": {
+   "ar": "تشيل المكان ده من أماكنك؟",
+   "en": "Remove this place from your places?",
+   "src": "ui"
+  },
+  "ui.6915": {
+   "ar": "الأماكن اللي بتشتغل عليها. بتختارها في التحميل والتسليم من زرار «اختار من أماكني» في طلب النقل بدل الخريطة كل مرة. المثبّتة بتظهر الأول.",
+   "en": "The places you work with. You choose them at loading and delivery from the «Choose from my places» button in the transport request instead of the map every time. Pinned ones appear first.",
+   "src": "ui"
+  },
+  "ui.6916": {
+   "ar": "مفيش أنواع محفوظة لسه.",
+   "en": "No saved types yet.",
+   "src": "ui"
+  },
+  "ui.6917": {
+   "ar": "تشيل العنصر ده من الدفتر؟",
+   "en": "Remove this item from the book?",
+   "src": "ui"
+  },
+  "ui.6918": {
+   "ar": "دفتر واحد: كل مكان أو عنوان بتستخدمه معانا. اللي له نقطة على الخريطة بيتختار في التحميل والتسليم من «اختار من أماكني» بدل الخريطة كل مرة. الافتراضي والمثبّت بيظهر الأول.",
+   "en": "One book: every place or address you use with us. Ones with a point on the map are chosen at loading and delivery from «Choose from my places» instead of the map every time. The default and pinned appear first.",
+   "src": "ui"
+  },
+  "ui.6919": {
+   "ar": "الدفتر فاضي لسه. أي مكان بتستخدمه في طلب بيتحفظ هنا لوحده.",
+   "en": "The book is still empty. Any place you use in a request is saved here on its own.",
+   "src": "ui"
+  },
+  "ui.6920": {
+   "ar": "أنواع البضاعة اللي بتكتبها بنفسك بتظهر كاختيارات سريعة في طلب النقل.",
+   "en": "The goods types you write yourself appear as quick choices in the transport request.",
+   "src": "ui"
+  },
+  "ui.6921": {
+   "ar": "مفيش مبالغ مستحقة عليك دلوقتي.",
+   "en": "No amounts due from you right now.",
+   "src": "ui"
+  },
+  "ui.6922": {
+   "ar": "المبالغ اللي عليك ومواعيدها. الميعاد بييجي من «ميعاد الصرف» المسجل على الطلب، ولو مش محدد بنكتب «مش محدد».",
+   "en": "The amounts you owe and their dates. The date comes from the «payout date» recorded on the request, and if it is not set we write «not set».",
+   "src": "ui"
+  },
+  "ui.6923": {
+   "ar": "الميعاد مش محدد",
+   "en": "The date is not set",
+   "src": "ui"
+  },
+  "ui.6924": {
+   "ar": "المناطق اللي بتحب تشتغل فيها. النظام بيستخدمها في ترشيح الرحلات اللي بتظهر لك.",
+   "en": "The areas you like to work in. The system uses them to suggest the trips shown to you.",
+   "src": "ui"
+  },
+  "ui.6925": {
+   "ar": "لسه ما اتعملش فحص للصفحات.",
+   "en": "The pages have not been checked yet.",
+   "src": "ui"
+  },
+  "ui.6926": {
+   "ar": "الحد بيتقارن بالرصيد المستحق. قيمة أوامر الشغل اللي لسه ما اتنفذتش معروضة للتوضيح — الرصيد المستحق أصلاً شاملها.",
+   "en": "The limit is compared with the outstanding balance. The value of work orders not yet carried out is shown for clarity — the outstanding balance already includes it.",
+   "src": "ui"
+  },
+  "ui.6927": {
+   "ar": "قيمة أوامر شغل لسه ما اتنفذتش",
+   "en": "The value of work orders not yet carried out",
+   "src": "ui"
+  },
+  "ui.6928": {
+   "ar": "مش متاح دلوقتي.",
+   "en": "Not available right now.",
+   "src": "ui"
+  },
+  "ui.6929": {
+   "ar": "الاسم اللي بنكلمه في مؤسستك",
+   "en": "The name we speak to at your company",
+   "src": "ui"
+  },
+  "ui.6930": {
+   "ar": "عناوين مقر شركتك أو فروعك — بنستخدمها في العقود والفواتير. غير أماكن النقل نفسها (دي في «أماكني»).",
+   "en": "Your company's head office or branch addresses — we use them in contracts and invoices. Not the transport places themselves (those are in «My places»).",
+   "src": "ui"
+  },
+  "ui.6931": {
+   "ar": "مفيش عناوين محفوظة لسه.",
+   "en": "No saved addresses yet.",
+   "src": "ui"
+  },
+  "ui.6932": {
+   "ar": "طرق الدفع اللي بتستخدمها معانا — بنرجع لها في الفواتير والسداد. الدفع أونلاين لسه مش متاح في التطبيق.",
+   "en": "The payment methods you use with us — we refer to them in invoices and payments. Online payment is not available in the app yet.",
+   "src": "ui"
+  },
+  "ui.6933": {
+   "ar": "مفيش طرق دفع محفوظة لسه.",
+   "en": "No saved payment methods yet.",
+   "src": "ui"
+  },
+  "ui.6934": {
+   "ar": "مش مفعّل — ننصحك تفعّله",
+   "en": "Not enabled — we recommend you enable it",
+   "src": "ui"
+  },
+  "ui.6935": {
+   "ar": "بنسجّل طلب حذف وبنخرجك من كل الأجهزة. حسابك بيفضل شغال لحد يوم التنفيذ (٣٠ يوم)، وتقدر تلغي الطلب قبل كده. بنحتفظ بالفواتير وبوالص النقل والسجلات المحاسبية للمدة اللي القانون بيلزمنا بيها.",
+   "en": "We record a deletion request and sign you out of all devices. Your account stays active until the execution date (30 days), and you can cancel the request before that. We keep invoices, transport waybills and accounting records for the period the law requires of us.",
+   "src": "ui"
+  },
+  "ui.6936": {
+   "ar": "اختار أنواع الإشعارات اللي توصلك: عروض الأسعار، الرحلات، الفواتير، أمان الحساب",
+   "en": "Choose the notification types that reach you: quotes, trips, invoices, account security",
+   "src": "ui"
+  },
+  "ui.6937": {
+   "ar": "يقفل كل الجلسات التانية ويخلّي الجلسة اللي انت عليها",
+   "en": "Closes all other sessions and keeps the session you are on",
+   "src": "ui"
+  },
+  "ui.6938": {
+   "ar": "تحذف المستند ده نهائي؟",
+   "en": "Delete this document permanently?",
+   "src": "ui"
+  },
+  "ui.6939": {
+   "ar": "مستنداتك الخاصة: عقود، رخص، بوالص، صور تحويل. بنقبل صور و PDF لحد 8 ميجا، والمستندات دي تخص حسابك انت بس.",
+   "en": "Your private documents: contracts, licences, waybills, transfer receipts. We accept images and PDF up to 8 MB, and these documents belong to your account only.",
+   "src": "ui"
+  },
+  "ui.6940": {
+   "ar": "مفيش مستندات مرفوعة لسه.",
+   "en": "No documents uploaded yet.",
+   "src": "ui"
+  },
+  "ui.6941": {
+   "ar": "ده حسابك على ${brand()}:\\n${location.origin}\\nاسم المستخدم: ${c.username}\\nكلمة المرور المؤقتة: ${c.password}\\nهيطلب منك تغيّرها أول ما تدخل.",
+   "en": "This is your account on ${brand()}:\n${location.origin}\nUsername: ${c.username}\nTemporary password: ${c.password}\nYou will be asked to change it as soon as you sign in.",
+   "src": "ui"
+  },
+  "ui.6942": {
+   "ar": "تعطيل حساب ${m.name}؟ مش هيقدر يدخل.",
+   "en": "Disable the account of ${m.name}? They will not be able to sign in.",
+   "src": "ui"
+  },
+  "ui.6943": {
+   "ar": "مفيش شاحنات بتشارك موقعها دلوقتي",
+   "en": "No trucks are sharing their location right now",
+   "src": "ui"
+  },
+  "ui.6944": {
+   "ar": "بيتخصم من السعر مش من التكلفة",
+   "en": "It is deducted from the price, not from the cost",
+   "src": "ui"
+  },
+  "ui.6945": {
+   "ar": "السولار = المسافة × لتر/١٠٠كم × سعر اللتر اللي فوق. الأرقام مبدئية من مصادر عامة ومحتاجة تأكيد.",
+   "en": "Diesel = distance × litres/100 km × the price per litre above. The figures are preliminary from public sources and need confirmation.",
+   "src": "ui"
+  },
+  "ui.6946": {
+   "ar": "تكلفة النقلة الحقيقية: سولار + سواق + صيانة + إهلاك + رسوم طريق + عمولة. دي الأرضية اللي السعر مش بينزل تحتها.",
+   "en": "The real cost of the trip: diesel + driver + maintenance + depreciation + road tolls + commission. This is the floor the price does not go below.",
+   "src": "ui"
+  },
+  "ui.6947": {
+   "ar": "مفيش فواتير مسجّلة. الفاتورة بتتولد من النقلة (أمر التشغيل ← فاتورة).",
+   "en": "No invoices recorded. The invoice is generated from the trip (work order → invoice).",
+   "src": "ui"
+  },
+  "ui.6948": {
+   "ar": "مفيش تعديلات مستنية اعتماد.",
+   "en": "No edits awaiting approval.",
+   "src": "ui"
+  },
+  "ui.6949": {
+   "ar": "مفيش خطط أقساط مسجّلة.",
+   "en": "No instalment plans recorded.",
+   "src": "ui"
+  },
+  "ui.6950": {
+   "ar": "الاعتماد مش مستخدم في القاعدة",
+   "en": "The credit is not used in the database",
+   "src": "ui"
+  },
+  "ui.6951": {
+   "ar": "مفيش سواقين ناقصين بالفلتر ده.",
+   "en": "No drivers missing with this filter.",
+   "src": "ui"
+  },
+  "ui.6952": {
+   "ar": "مفيش عربيات ناقصة بالفلتر ده.",
+   "en": "No trucks missing with this filter.",
+   "src": "ui"
+  },
+  "ui.6953": {
+   "ar": "السواقين والعربيات اللي واقفين تصريح الدخول",
+   "en": "The drivers and trucks whose access permit is pending",
+   "src": "ui"
+  },
+  "ui.6954": {
+   "ar": "مفيش عقود مفتوحة لسه.",
+   "en": "No open contracts yet.",
+   "src": "ui"
+  },
+  "ui.6955": {
+   "ar": "مفيش بنود سعر متفق عليها. النقلات تحت العقد هتتسعّر بالسعر العادي بعلامة standard.",
+   "en": "No agreed price clauses. Trips under the contract are priced at the normal price with a standard tag.",
+   "src": "ui"
+  },
+  "ui.6956": {
+   "ar": "تغيير السعر بيتسجل بتاريخ جديد — النقلات اللي فاتت بتفضل بسعرها.",
+   "en": "A price change is recorded with a new date — past trips keep their price.",
+   "src": "ui"
+  },
+  "ui.6957": {
+   "ar": "مفيش طلبات مربوطة.",
+   "en": "No linked requests.",
+   "src": "ui"
+  },
+  "ui.6958": {
+   "ar": "مفيش حسابات بنكية مسجّلة. أضف حساب من تبويب الحسابات أو من نموذج الكشف تحت.",
+   "en": "No bank accounts recorded. Add an account from the accounts tab or from the statement form below.",
+   "src": "ui"
+  },
+  "ui.6959": {
+   "ar": "مفيش كشوف مستوردة.",
+   "en": "No statements imported.",
+   "src": "ui"
+  },
+  "ui.6960": {
+   "ar": "اتعمل قيد تسوية مسودة",
+   "en": "A draft settlement entry was created",
+   "src": "ui"
+  },
+  "ui.6961": {
+   "ar": "سطور لسه محتاجة قرار",
+   "en": "Lines still need a decision",
+   "src": "ui"
+  },
+  "ui.6962": {
+   "ar": "المطابقة بتربط سطر الكشف بحركة من النظام بنفس المبلغ والاتجاه (±7 أيام). البند اللي ملهوش حركة بيتعمل له قيد تسوية مسودة، وبيترحّل من دفتر اليومية.",
+   "en": "Matching links a statement line to a transaction from the system with the same amount and direction (±7 days). An item with no transaction gets a draft settlement entry, posted from the journal.",
+   "src": "ui"
+  },
+  "ui.6963": {
+   "ar": "اتعمل قيد عكسي للقيد",
+   "en": "A reversing entry was created for the entry",
+   "src": "ui"
+  },
+  "ui.6964": {
+   "ar": "قيود بيد الحسابات: مسودة ← ترحيل ← قيد عكسي. مفيش حذف بعد الترحيل.",
+   "en": "Entries are in accounting's hands: draft → post → reversing entry. No deletion after posting.",
+   "src": "ui"
+  },
+  "ui.6965": {
+   "ar": "مفيش قيود مفتوحة.",
+   "en": "No open entries.",
+   "src": "ui"
+  },
+  "ui.6966": {
+   "ar": "مش مسموح لك بقيود اليومية",
+   "en": "You are not allowed journal entries",
+   "src": "ui"
+  },
+  "ui.6967": {
+   "ar": "القيد لازم يتوازن (مدين = دائن). بعد الترحيل مفيش تعديل ولا حذف — بس قيد عكسي.",
+   "en": "The entry must balance (debit = credit). After posting there is no editing or deleting — only a reversing entry.",
+   "src": "ui"
+  },
+  "ui.6968": {
+   "ar": "الصفحة جاهزة، ومحتوى الخطة لسه موصولش.",
+   "en": "The page is ready, and the plan content has not arrived yet.",
+   "src": "ui"
+  },
+  "ui.6969": {
+   "ar": "اللي بعده:",
+   "en": "What comes next:",
+   "src": "ui"
+  },
+  "ui.6970": {
+   "ar": "اللي بيوقفنا",
+   "en": "What is holding us up",
+   "src": "ui"
+  },
+  "ui.6971": {
+   "ar": "الرحلات اللي سعرها أقل من تكلفتها",
+   "en": "Trips priced below their cost",
+   "src": "ui"
+  },
+  "ui.6972": {
+   "ar": "— للمالك بس (صلاحية، مش عطل)",
+   "en": "— for the owner only (a permission, not a fault)",
+   "src": "ui"
+  },
+  "ui.6973": {
+   "ar": "مفيش عقود مستنية تسعير دلوقتي.",
+   "en": "No contracts awaiting pricing right now.",
+   "src": "ui"
+  },
+  "ui.6974": {
+   "ar": "الطلب ده اتعمل بالفعل:",
+   "en": "This request has already been made:",
+   "src": "ui"
+  },
+  "ui.6975": {
+   "ar": "مفيش رسوم",
+   "en": "No fees",
+   "src": "ui"
+  },
+  "ui.6976": {
+   "ar": "مفيش عقود لسه. اضغط «طلب جديد» واختار «طلبات متعددة» أو «عقد مفتوح».",
+   "en": "No contracts yet. Press «New request» and choose «Multiple requests» or «Open contract».",
+   "src": "ui"
+  },
+  "ui.6977": {
+   "ar": "راجع كل بند: موافق، أو اطلب تعديل واكتب السبب. العقد مش بيتعتمد ولا بيطبع برقم غير لما كل البنود تتحسم.",
+   "en": "Review every clause: agree, or request a change and write the reason. The contract is not approved or printed with a number until every clause is settled.",
+   "src": "ui"
+  },
+  "ui.6978": {
+   "ar": "مش موجود",
+   "en": "Does not exist",
+   "src": "ui"
+  },
+  "ui.6979": {
+   "ar": "الوجع اللي بتحله عند العميل",
+   "en": "The pain you solve for the client",
+   "src": "ui"
+  },
+  "ui.6980": {
+   "ar": "إيه اللي مش موجود عند غيرنا",
+   "en": "What others do not have",
+   "src": "ui"
+  },
+  "ui.6981": {
+   "ar": "الوجع اللي بتحله",
+   "en": "The pain you solve",
+   "src": "ui"
+  },
+  "ui.6982": {
+   "ar": "مش متأكد",
+   "en": "Not sure",
+   "src": "ui"
+  },
+  "ui.6983": {
+   "ar": "مفيش إثبات للميزة دي.",
+   "en": "No proof for this feature.",
+   "src": "ui"
+  },
+  "ui.6984": {
+   "ar": "مفيش ميزة مطابقة للفلتر ده.",
+   "en": "No feature matches this filter.",
+   "src": "ui"
+  },
+  "ui.6985": {
+   "ar": "كل ميزة بنشتغل عليها بتتسجل هنا كمادة تسويقية: الوجع اللي بتحله، الفايدة للعميل، السطر التسويقي الجاهز، والحالة. وكل ميزة لازم يكون معاها إثبات: لقطة شاشة، لينك الشاشة، ونتيجة اختبار. الميزة ما تتعلّمش «تيست» أو «لايف» من غير إثبات.",
+   "en": "Every feature we work on is recorded here as marketing material: the pain it solves, the benefit to the client, the ready marketing line, and the status. Every feature must come with proof: a screenshot, the screen link, and a test result. A feature is not marked «test» or «live» without proof.",
+   "src": "ui"
+  },
+  "ui.6986": {
+   "ar": "القالب الافتراضي هو اللي بيتطبق على العقود الجديدة. أي قالب تاني تقدر تعدله أو توقفه، والعقود القديمة بتفضل ببنودها.",
+   "en": "The default template is the one applied to new contracts. Any other template you can edit or stop, and old contracts keep their clauses.",
+   "src": "ui"
+  },
+  "ui.6987": {
+   "ar": "مفيش قوالب لسه.",
+   "en": "No templates yet.",
+   "src": "ui"
+  },
+  "ui.6988": {
+   "ar": "مفيش طلبات تعديل على العقد ده.",
+   "en": "No change requests on this contract.",
+   "src": "ui"
+  },
+  "ui.6989": {
+   "ar": "طلب صلاحية: عايز أفتح شاشة «",
+   "en": "A permission request: I want to open the «",
+   "src": "ui"
+  },
+  "ui.6990": {
+   "ar": "مش عندك صلاحية الشاشة دي",
+   "en": "You do not have permission for this screen",
+   "src": "ui"
+  },
+  "ui.6991": {
+   "ar": "الشاشة دي محتاجة صلاحية:",
+   "en": "This screen needs a permission:",
+   "src": "ui"
+  },
+  "ui.6992": {
+   "ar": "مش عيب في النظام ومش الصفحة ضايعة — صلاحيتك الحالية مش بتسمح بالدخول. لو محتاجها كلّم مدير النظام.",
+   "en": "This is not a fault in the system and the page is not lost — your current permission does not allow access. If you need it, contact the system admin.",
+   "src": "ui"
+  },
+  "ui.6993": {
+   "ar": "صوّر دلوقتي",
+   "en": "Photograph now",
+   "src": "ui"
+  },
+  "ui.6994": {
+   "ar": "مفيش عربيات مسجلة لسه.",
+   "en": "No trucks registered yet.",
+   "src": "ui"
+  },
+  "ui.6995": {
+   "ar": "مفيش مصروفات مسجلة على العربية دي لسه.",
+   "en": "No expenses recorded on this truck yet.",
    "src": "ui"
   }
  }
