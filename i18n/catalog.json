@@ -14671,7 +14671,7 @@
    "src": "ui"
   },
   "ui.2496": {
-   "ar": "عايز",
+   "ar": "أريد",
    "en": "want",
    "src": "ui"
   },
@@ -15776,7 +15776,7 @@
    "src": "ui"
   },
   "ui.2717": {
-   "ar": "كل طرف بيشوف رحلاته وبياناته هو بس. تقدر تعطّل الحساب أو تغيّر صلاحياته في أي وقت من نفس المكان.",
+   "ar": "كل طرف يرى رحلاته وبياناته وحدها. يمكنك تعطيل الحساب أو تغيير صلاحياته في أي وقت من المكان نفسه.",
    "en": "Each party sees only his own trips and data. You can disable the account or change its permissions any time from the same place.",
    "src": "ui"
   },
@@ -16621,7 +16621,7 @@
    "src": "ui"
   },
   "ui.2888": {
-   "ar": "لو عايز تراجع الشغل قبل إقفاله اختر \"تحتاج اعتماد بعد الإنهاء؟ = نعم\".",
+   "ar": "إن أردت مراجعة العمل قبل إقفاله فاختر \"تحتاج اعتماد بعد الإنهاء؟ = نعم\".",
    "en": "If you want to review the work before closing, choose \"Needs approval after finishing? = Yes\".",
    "src": "ui"
   },
@@ -35974,7 +35974,7 @@
    "src": "error"
   },
   "err.0945": {
-   "ar": "الأصل SVG (متجه) وبيتحفظ زي ما هو. لو محتاج مقاس جاهز، ارفع نسخة PNG من اللوجو وجهّز منها المقاسات.",
+   "ar": "الأصل SVG (متجه) ويُحفظ كما هو. إن احتجت مقاسًا جاهزًا، ارفع نسخة PNG من اللوجو وجهّز منها المقاسات.",
    "en": "The source is SVG (vector) and is stored as is. If you need ready sizes, upload a PNG version of the logo and prepare the sizes from it.",
    "src": "error"
   },
@@ -43999,12 +43999,12 @@
    "src": "ui"
   },
   "ui.6663": {
-   "ar": "السوبر أدمن واحد فقط وهو المالك: الحالي «${cur[0]}». الغِ تعليمه الأول لو عايز تستبدله",
+   "ar": "السوبر أدمن واحد فقط وهو المالك: الحالي «${cur[0]}». ألغِ تعليمه أولًا إن أردت استبداله",
    "en": "There is only one super admin, the owner: the current one is «${cur[0]}». Clear that flag first if you want to replace it",
    "src": "ui"
   },
   "ui.6664": {
-   "ar": "كلمة سر النسخة لازم ${MIN_PW} حرف على الأقل. احتفظ بيها في مكان آمن: لو ضاعت النسخة مش هتتفتح أبدًا.",
+   "ar": "كلمة سر النسخة يجب ألا تقل عن ${MIN_PW} حرفًا. احتفظ بها في مكان آمن: إن ضاعت فلن تُفتح النسخة أبدًا.",
    "en": "The backup password must be at least ${MIN_PW} characters. Keep it somewhere safe: if it is lost the backup can never be opened.",
    "src": "ui"
   },
@@ -44134,7 +44134,7 @@
    "src": "ui"
   },
   "ui.6690": {
-   "ar": "ده أول جهاز يدخل حساب المالك، فمحتاج تأكيد. بعتنا كود من ٦ أرقام على إيميل حسابك — اكتبه عشان ندخّلك.",
+   "ar": "هذا أول جهاز يدخل حساب المالك، فيحتاج تأكيدًا. أرسلنا كودًا من ٦ أرقام على إيميل حسابك — اكتبه لنُدخلك.",
    "en": "This is the first device signing in to the owner account, so it needs confirmation. We sent a 6-digit code to your account email — enter it so we can sign you in.",
    "src": "ui"
   },
@@ -46474,7 +46474,7 @@
    "src": "ui"
   },
   "ui.7158": {
-   "ar": "إزاي بيتحسب سعر النقل الثقيل؟",
+   "ar": "كيف يُحسب سعر النقل الثقيل؟",
    "en": "How is heavy transport priced?",
    "src": "ui"
   },
@@ -54449,7 +54449,7 @@
    "src": "ui"
   },
   "ui.8755": {
-   "ar": "أكواد الطوارئ دي بتظهر مرة واحدة بس. احفظها في مكان آمن — كل كود يتستخدم مرة واحدة لو فقدت الموبايل.",
+   "ar": "أكواد الطوارئ هذه تظهر مرة واحدة فقط. احفظها في مكان آمن — كل كود يُستخدم مرة واحدة إذا فقدت الموبايل.",
    "en": "These backup codes are shown once only. Keep them somewhere safe — each code is used once if you lose your phone.",
    "src": "ui"
   },
@@ -54509,12 +54509,12 @@
    "src": "ui"
   },
   "ui.8767": {
-   "ar": "التجميد بيعمل إصدار مرقّم بتاريخه ولقطة بالبنود. أي تجميد أو فك لازم قرار مرجعي وسبب.",
+   "ar": "التجميد يُنشئ إصدارًا مرقّمًا بتاريخه ولقطة بالبنود. أي تجميد أو فك يتطلب قرارًا مرجعيًا وسببًا.",
    "en": "Freezing creates a numbered issue with its date and a snapshot of the items. Any freeze or unfreeze needs a reference decision and a reason.",
    "src": "ui"
   },
   "ui.8768": {
-   "ar": "الإسناد بيتحفظ على النقلة نفسها، وبيعدّي على نفس فحوص التراخيص والتوفر بتاعة الفورم.",
+   "ar": "يُحفظ الإسناد على النقلة نفسها، ويمر بنفس فحوص التراخيص والتوفر الخاصة بالفورم.",
    "en": "The assignment is saved on the trip itself and goes through the same licence and availability checks as the form.",
    "src": "ui"
   },
