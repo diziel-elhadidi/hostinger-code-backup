@@ -28,7 +28,7 @@ const REQS = [
   { key: 'owner', label: 'مالك مسجّل', test: (t) => !!(t.supplier || t.owner1) },
   { key: 'driver', label: 'سواق تابع للناقل', test: (t) => !!driverOf(t.code) },
   { key: 'license', label: 'ترخيص ساري', test: (t) => licenseOk(t) },
-  { key: 'type', label: 'نوع العربية', test: (t) => !!String(t.type || '').trim() },
+  { key: 'type', label: 'نوع الشاحنة', test: (t) => !!String(t.type || '').trim() },
   { key: 'capacity', label: 'حمولة مقدرة (طن)', test: (t) => N(t.rated_capacity_ton) > 0 },
   { key: 'doc', label: 'وثيقة مرفوعة (ترخيص/تأمين)', test: (t) => docsOf(t.code) > 0 },
 ];

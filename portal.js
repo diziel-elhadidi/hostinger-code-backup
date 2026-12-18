@@ -1880,7 +1880,7 @@ async function route(ctx) {
         const EX3 = require('./extras'); const f3 = EX3.storeUpload(bd.name, bd.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
         const id3 = D.tx(() => { const r3 = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('trucks', tk.code, dk, f3.name, f3.mime, f3.size, f3.stored, 'رفع من البوابة', D.now(), u.username);
           D.audit(u.username, 'truck_docs_upload', 'trucks', tk.code, { kind: dk, name: f3.name, id: Number(r3.lastInsertRowid) }); return Number(r3.lastInsertRowid); });
-        if (dk === 'التوكيل' && String(tk.poa_state || '') === 'مستني توكيل') { D.db.prepare("UPDATE trucks SET poa_state='توكيل مرفوع', approval_note=NULL, updated_at=? WHERE code=?").run(D.now(), tk.code); D.audit(u.username, 'truck_poa_uploaded', 'trucks', tk.code, {}); }
+        if (dk === 'التوكيل' && String(tk.poa_state || '') === 'بانتظار توكيل') { D.db.prepare("UPDATE trucks SET poa_state='توكيل مرفوع', approval_note=NULL, updated_at=? WHERE code=?").run(D.now(), tk.code); D.audit(u.username, 'truck_poa_uploaded', 'trucks', tk.code, {}); }
         D.bump(); return send(res, 200, { ok: true, id: id3 }), true;
       }
       if (p[1] === 'trucks' && !p[2] && kind === 'supplier') {       // المورد يضيف شاحنة (مواصفة محمد 2026-12-08)
@@ -1895,15 +1895,15 @@ async function route(ctx) {
         // شرط الاسم: الاسم في الرخصة لازم يطابق اسم المالك المسجل، وإلا الطلب يقف «مستني توكيل» لحد ما يرفع التوكيل
         const norm = (v) => String(v || '').replace(/[\s\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
         const licOwner = g('license_owner_name');
-        const poa = norm(licOwner) === norm(party.name) ? 'مطابق' : 'مستني توكيل';
-        const note = poa === 'مستني توكيل' ? ('مستني توكيل — الاسم في الرخصة (' + licOwner + ') مختلف عن اسم المالك المسجل (' + party.name + ')') : null;
+        const poa = norm(licOwner) === norm(party.name) ? 'مطابق' : 'بانتظار توكيل';
+        const note = poa === 'بانتظار توكيل' ? ('مستني توكيل — الاسم في الرخصة (' + licOwner + ') مختلف عن اسم المالك المسجل (' + party.name + ')') : null;
         const FIELDS = ['head_plate', 'type', 'body_type', 'brand', 'model', 'year', 'tons', 'axles', 'len_m', 'chassis', 'motor', 'color', 'license_start', 'head_exp', 'insurance_exp', 'license_unit', 'traffic_dept', 'cool_brand', 'cool_no', 'notes'];
         const bodyIn = {}; FIELDS.forEach(k => { const v = g(k); if (v !== '') bodyIn[k] = v; });
         bodyIn.license_owner_name = licOwner; bodyIn.poa_state = poa;
         { const STD = (require('./cargo').stdBodyNames() || []); if (!STD.includes(String(bodyIn.body_type || '').trim())) bodyIn.body_type = STD.includes('مفتوحة') ? 'مفتوحة' : (STD[0] || bodyIn.body_type); }
         if (Array.isArray(b.work_areas) && b.work_areas.length) bodyIn.work_areas = JSON.stringify(b.work_areas.map(x => String(x).trim()).filter(Boolean).slice(0, 40));
         if (b.safety && typeof b.safety === 'object') bodyIn.safety = JSON.stringify(b.safety);
-        if (poa === 'مستني توكيل') bodyIn.approval_note = note;
+        if (poa === 'بانتظار توكيل') bodyIn.approval_note = note;
         const { out } = ctx.prepare('trucks', Object.assign(bodyIn, { supplier: party.code }), actor, null, { source: 'تطبيق' });
         let tl = null;
         if (hasTr) { const ID = require('./identity'); const k = ID.plateKey(tp); const ex = c.R.trailers.find(r => ID.plateKey(r.plate) === k);

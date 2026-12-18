@@ -19,7 +19,7 @@ const fs = require('node:fs'); const path = require('node:path'); const { spawnS
 const MAX_LEN = 1000;
 const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 const LABEL_EN = { driver: 'Driver', client: 'Client', ops: 'Operations', sales: 'Sales', agent: 'Agent', system: 'System' };
-const LABEL = { driver: 'السائق', client: 'العميل', ops: 'الأوبريشن', sales: 'المبيعات', agent: 'الوكيل', system: 'النظام' };
+const LABEL = { driver: 'السائق', client: 'العميل', ops: 'العمليات', sales: 'المبيعات', agent: 'الوكيل', system: 'النظام' };
 // أزرار الرد السريع (قرار Main 2026-12-08): نص فقط — لا تغيّر حالة الرحلة ولا تسجل استلام. التسليم بيد الأوبريشن.
 const QUICK = { driver: ['وصلت', 'مستني', 'تأخير'], client: ['استلمت الشحنة', 'توجد مشكلة'] };
 
@@ -519,7 +519,7 @@ async function route(ctx) {
       return send(res, 200, Object.assign({ ok: true }, r)), true;
     }
     if (method === 'POST' && !p[4]) {
-      if (!open) throw bad('أُغلقت المجموعة — انتهت النقلة، فلا رسائل جديدة');
+      if (!open) throw bad('اتقفلت المجموعة — انتهت النقلة، فلا رسائل جديدة');
       let b = {}; try { b = (await readBody(req, 4000)) || {}; } catch (e) { throw bad('الطلب غير صالح'); }
       const sc = scrub(b.body);
       if (!sc.body) throw bad('الرسالة فاضية');

@@ -30,7 +30,7 @@ function requiredFor(type) {
 }
 
 const FIELDS = [
-  { k: 'type', ar: 'نوع العربية', en: 'Vehicle type' },
+  { k: 'type', ar: 'نوع الشاحنة', en: 'Vehicle type' },
   { k: 'gross_kg', ar: 'الوزن الإجمالي', en: 'Gross weight' },
   { k: 'empty_kg', ar: 'الوزن الفارغ', en: 'Empty weight' },
   { k: 'axle_config', ar: 'تركيبة المحاور', en: 'Axle configuration' }

@@ -45,7 +45,7 @@ const MAP = {
   'تم التواصل': 'contacted', 'تم إرسال العرض': 'offer_sent',
   'قيد التفاوض': 'negotiating', 'تم الفوز': 'won', 'مفقودة': 'lost',
   // فلوس
-  'مدفوع': 'paid', 'غير مدفوع': 'unpaid', 'مدفوع جزئيًا': 'partially_paid',
+  'مدفوع': 'paid', 'غير مدفوع': 'unpaid', 'مدفوع جزئياً': 'partially_paid',
   'مستحق': 'due', 'مسدد': 'settled', 'مخالصة': 'settlement',
   // 2026-12-18: قيم ظهرت في فحص التغطية على الشجرة الحية (CHECK statuscoverage كان NO)
   'لم يتم التواصل': 'not_contacted', 'بانتظار الرد': 'awaiting_reply', 'موافق': 'agreed',

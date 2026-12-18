@@ -435,7 +435,7 @@ function buildSnapshot(trip, extra) {
     'cargo.declared_value (جديد)',
     'cargo.requirements (جديد)',
   ]);
-  snap.conditions = BOL_COND.map((l) => ({ key: l, label: l, ok: !missing.includes(l), owner: 'الأوبريشن', level: BOL_INFO.has(l) ? 'info' : 'required' }));
+  snap.conditions = BOL_COND.map((l) => ({ key: l, label: l, ok: !missing.includes(l), owner: 'العمليات', level: BOL_INFO.has(l) ? 'info' : 'required' }));
   return snap;
 }
 
@@ -651,7 +651,7 @@ function gateConditions(snap, opts) {
   out.push({ key: 'broker_reg', label: 'تسجيل السجل التجاري والرقم الضريبي في الإعدادات (مدير النظام)', ok: !!(opts && opts.broker_reg_ready), owner: 'مدير النظام' });
   const vbc = (opts && opts.vat_base) || null;
   const vatOk2 = !!(vbc === true || (vbc && vbc.ok));
-  try { if (INS.policyGateOn()) out.push({ key: 'insure_policy', label: 'رقم وثيقة تأمين الناقل مسجَّل على الشاحنة', ok: !!(snap && snap.truck && String(snap.truck.ins_policy_no || '').trim()), owner: 'الأوبريشن' }); } catch (e) {}
+  try { if (INS.policyGateOn()) out.push({ key: 'insure_policy', label: 'رقم وثيقة تأمين الناقل مسجَّل على الشاحنة', ok: !!(snap && snap.truck && String(snap.truck.ins_policy_no || '').trim()), owner: 'العمليات' }); } catch (e) {}
   out.push({ key: 'vat_base', label: 'وعاء الضريبة على العمولة (قاعدة المحاسب: ١٤٪ على الإجمالي أو على العمولة)', ok: vatOk2, owner: 'المحاسب', why: (vbc && vbc.why) || null, detail: (vbc && typeof vbc === 'object') ? { rate: vbc.rate, vat: vbc.vat, on_total: vbc.on_total, on_commission: vbc.on_commission, base: vbc.base || null } : null });
   for (const c of (snap && snap.conditions) || []) out.push(Object.assign({ level: 'required' }, c));
   return out;
