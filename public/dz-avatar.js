@@ -708,7 +708,7 @@ window.DZAV_ENGINE = DZAV_ENGINE;
       setAgent('gen');
       els.agent.hidden = false;
       els.menu.innerHTML = '';
-      var g = 'أهلاً بيك. اختار من القايمة أو اكتب سؤالك: تتبع شحنة، سعر، تطبيق، حساب، أو شكوى.';
+      var g = 'أهلاً بيك. اختر من القائمة أو اكتب سؤالك: تتبع شحنة، سعر، تطبيق، حساب، أو شكوى.';
       els.msg.textContent = g; speak(g, state.runId); syncTalk();
       renderMenu();
       return;

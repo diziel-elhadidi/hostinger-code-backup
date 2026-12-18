@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2112,
+   "err": 2113,
    "ui": 90004,
    "enum": 1
   },
   "counts": {
-   "total": 15412,
-   "error": 2073,
-   "ui": 13226,
+   "total": 15440,
+   "error": 2074,
+   "ui": 13253,
    "enum": 113
   }
  },
@@ -31047,7 +31047,7 @@
   },
   "ui.5776": {
    "ar": "اطلب ربط شاحنة",
-   "en": "Request a truck link",
+   "en": "Request truck linking",
    "src": "ui"
   },
   "ui.5777": {
@@ -58763,7 +58763,7 @@
   },
   "ui.9657": {
    "ar": "💬 أكمل على واتساب",
-   "en": "💬 Complete on WhatsApp",
+   "en": "💬 Continue on WhatsApp",
    "src": "ui"
   },
   "ui.9658": {
@@ -62603,7 +62603,7 @@
   },
   "ui.10425": {
    "ar": "غير موجود عند غيرنا",
-   "en": "Not available with others",
+   "en": "Not available from others",
    "src": "ui"
   },
   "ui.10426": {
@@ -65528,7 +65528,7 @@
   },
   "ui.11010": {
    "ar": "الشاحنات على الطلب",
-   "en": "Trucks on the order",
+   "en": "Trucks on the request",
    "src": "ui"
   },
   "ui.11011": {
@@ -66513,7 +66513,7 @@
   },
   "ui.11207": {
    "ar": "أرسل الاقتراح",
-   "en": "Send the proposal",
+   "en": "Send the suggestion",
    "src": "ui"
   },
   "ui.11208": {
@@ -67703,7 +67703,7 @@
   },
   "ui.11445": {
    "ar": "اعتماد الشاحنة",
-   "en": "Approve the truck",
+   "en": "Truck approval",
    "src": "ui"
   },
   "ui.11446": {
@@ -67888,7 +67888,7 @@
   },
   "ui.11482": {
    "ar": "سبب الرفض (يصل للعميل)",
-   "en": "Rejection reason (sent to the client)",
+   "en": "Rejection reason (reaches the customer)",
    "src": "ui"
   },
   "ui.11483": {
@@ -68083,7 +68083,7 @@
   },
   "ui.11521": {
    "ar": "— ديزل لا تراه.",
-   "en": "— Diziel does not see it.",
+   "en": "— Diesel does not see it.",
    "src": "ui"
   },
   "ui.11522": {
@@ -68093,7 +68093,7 @@
   },
   "ui.11523": {
    "ar": "اختر حركة من القائمة",
-   "en": "Select a transaction from the list",
+   "en": "Choose an entry from the list",
    "src": "ui"
   },
   "ui.11524": {
@@ -68258,7 +68258,7 @@
   },
   "ui.11556": {
    "ar": "أرسل طلب ربط",
-   "en": "Send a link request",
+   "en": "Send a linking request",
    "src": "ui"
   },
   "ui.11557": {
@@ -69823,7 +69823,7 @@
   },
   "ui.11869": {
    "ar": "فُتح العقد",
-   "en": "The contract was opened",
+   "en": "Contract opened",
    "src": "ui"
   },
   "ui.11870": {
@@ -70918,7 +70918,7 @@
   },
   "ui.12088": {
    "ar": "العرض صالح حتى:",
-   "en": "The offer is valid until:",
+   "en": "Offer valid until:",
    "src": "ui"
   },
   "ui.12089": {
@@ -73263,7 +73263,7 @@
   },
   "ui.12557": {
    "ar": "قُبلت الدعوة",
-   "en": "The invitation was accepted",
+   "en": "Invitation accepted",
    "src": "ui"
   },
   "ui.12558": {
@@ -73273,7 +73273,7 @@
   },
   "ui.12559": {
    "ar": "أُلغي الاقتراح",
-   "en": "The proposal was cancelled",
+   "en": "Suggestion canceled",
    "src": "ui"
   },
   "ui.12560": {
@@ -73313,7 +73313,7 @@
   },
   "ui.12567": {
    "ar": "سُجّل القيد",
-   "en": "The entry was recorded",
+   "en": "Entry recorded",
    "src": "ui"
   },
   "ui.12568": {
@@ -77300,6 +77300,146 @@
    "ar": "نبحث…",
    "en": "Searching…",
    "src": "ui"
+  },
+  "ui.60234": {
+   "ar": "يحمّل…",
+   "en": "Loading…",
+   "src": "ui"
+  },
+  "ui.60235": {
+   "ar": "يحمّل بنود",
+   "en": "Loading items",
+   "src": "ui"
+  },
+  "ui.60236": {
+   "ar": "يحمّل التطبيقات…",
+   "en": "Loading apps…",
+   "src": "ui"
+  },
+  "ui.60237": {
+   "ar": "يحمّل بنود التطوير…",
+   "en": "Loading development items…",
+   "src": "ui"
+  },
+  "ui.60238": {
+   "ar": "يحمّل التوثيق…",
+   "en": "Loading verification…",
+   "src": "ui"
+  },
+  "ui.60239": {
+   "ar": "ستُنقل إلى صفحة الدفع الآمنة. اكتب المبلغ الذي تريد تحويله. يتحقق السيرفر من المبلغ. بعد الدفع ستعود وتجد الحالة محدّثة.",
+   "en": "You will be redirected to the secure payment page. Enter the amount you want to transfer. The server verifies the amount. After payment you return and find the status updated.",
+   "src": "ui"
+  },
+  "ui.60240": {
+   "ar": "إذا لم تكن المدينة أو المنطقة موجودة في الحاسبة فأضفها هنا. افتح المكان في خرائط جوجل وانسخ الرابط أو الإحداثيات (زر يمين على المكان) والصقها. بعد الحفظ ستظهر في القائمة على الموقع.",
+   "en": "If the city or area is not in the calculator, add it here. Open the place in Google Maps, copy the link or coordinates (right-click on the place) and paste them. After saving it appears in the list on the site.",
+   "src": "ui"
+  },
+  "ui.60241": {
+   "ar": "ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط شحن مرخّص، تتعاقد باسمها لحساب العميل بصفة وكيل بالعمولة للنقل. ديزل ليست ناقلاً ولا تملك الوحدة الناقلة، والنقل تنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.app/terms.",
+   "en": "Diesel, Al-Shabaka Al-Ankaboutiya for Land Transport, is a licensed freight broker contracting in its own name on the customer's behalf as a commission agent for transport. Diesel is not a carrier and does not own the carrying unit; transport is performed by the operator named in the shipping policy, who is responsible for the cargo from receipt to delivery. Full terms at diziel.app/terms.",
+   "src": "ui"
+  },
+  "ui.60242": {
+   "ar": "رُبط الطلب",
+   "en": "Request linked",
+   "src": "ui"
+  },
+  "ui.60243": {
+   "ar": "رُفض العقد",
+   "en": "Contract rejected",
+   "src": "ui"
+  },
+  "ui.60244": {
+   "ar": "نحدد موقعك…",
+   "en": "Locating you…",
+   "src": "ui"
+  },
+  "ui.60245": {
+   "ar": "ملاك وموردون",
+   "en": "Owners and vendors",
+   "src": "ui"
+  },
+  "ui.60246": {
+   "ar": "تُجوهل السطر",
+   "en": "Line ignored",
+   "src": "ui"
+  },
+  "ui.60247": {
+   "ar": "سُجّلت المرحلة",
+   "en": "Stage recorded",
+   "src": "ui"
+  },
+  "ui.60248": {
+   "ar": "نفحص الصفحات…",
+   "en": "Checking the pages…",
+   "src": "ui"
+  },
+  "ui.60249": {
+   "ar": "رُبط السطر بـ",
+   "en": "Line linked to",
+   "src": "ui"
+  },
+  "ui.60250": {
+   "ar": "تم التحقق من الصفحات",
+   "en": "Pages verified",
+   "src": "ui"
+  },
+  "ui.60251": {
+   "ar": "نحدد اسم المكان…",
+   "en": "Determining the place name…",
+   "src": "ui"
+  },
+  "ui.60252": {
+   "ar": "حُوّل الطلب لعقد",
+   "en": "Request converted to a contract",
+   "src": "ui"
+  },
+  "ui.60253": {
+   "ar": "أُغلق العقد بإخطار",
+   "en": "Contract closed with notice",
+   "src": "ui"
+  },
+  "ui.60254": {
+   "ar": "نسبة المقدم من ١ إلى ٩٩",
+   "en": "Deposit percentage from 1 to 99",
+   "src": "ui"
+  },
+  "ui.60255": {
+   "ar": "يبحث في كل المستندات…",
+   "en": "Searching all documents…",
+   "src": "ui"
+  },
+  "ui.60256": {
+   "ar": ") — اخترناه بدلاً من التكرار",
+   "en": ") — we chose it instead of duplicating",
+   "src": "ui"
+  },
+  "ui.60257": {
+   "ar": "نجهّز السعر الاسترشادي…",
+   "en": "Preparing the indicative price…",
+   "src": "ui"
+  },
+  "ui.60258": {
+   "ar": "يُحوّل إلى عدد أيام الرحلة",
+   "en": "Converted to the trip day count",
+   "src": "ui"
+  },
+  "ui.60259": {
+   "ar": "(مطلوب، يُسجّل في السجل):",
+   "en": "(required, recorded in the log):",
+   "src": "ui"
+  },
+  "ui.60260": {
+   "ar": "سُجّل أنك تواصلت مع السائق",
+   "en": "Recorded that you contacted the driver",
+   "src": "ui"
+  },
+  "err.2112": {
+   "ar": "نوع بضاعة غير معروف. اختر من القائمة.",
+   "en": "Unknown cargo type. Choose from the list.",
+   "src": "error"
   }
  }
 }
