@@ -114,6 +114,10 @@ const d=new DatabaseSync(process.env.DBF);
 d.exec("VACUUM INTO '"+process.env.BKF+"'");
 JSB
   if DBF="$DBF" BKF="$BKF" $NODE "$BKDIR/.bk.js" 2>/dev/null; then
+  chmod 700 "$BKDIR" 2>/dev/null || true
+  chmod 600 "$BKF" 2>/dev/null || true; rm -f "$BKF-shm" "$BKF-wal" 2>/dev/null || true
+  BP=$(stat -c %a "$BKF" 2>/dev/null || echo '?')
+  if [ "$BP" != "600" ]; then log "BACKUP_PERM_BAD $BP $BKF"; exit 1; fi
     SZ=$(stat -c %s "$BKF" 2>/dev/null || echo 0)
     IC=$(BKF="$BKF" $NODE -e 'const {DatabaseSync}=require("node:sqlite");const d=new DatabaseSync(process.env.BKF,{readOnly:true});console.log(d.prepare("PRAGMA integrity_check").get().integrity_check)' 2>/dev/null)
     if [ "$SZ" -gt 0 ] && [ "$IC" = "ok" ]; then
