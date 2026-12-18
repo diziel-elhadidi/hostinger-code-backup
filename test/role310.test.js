@@ -11,9 +11,9 @@ FOUR.forEach((r) => ok('isDisabledRole(' + r + ')', R.isDisabledRole(r) === true
 ['admin', 'executive', 'sales', 'operations', 'accountant', 'data', 'driver', 'portal'].forEach((r) => ok('isDisabledRole(' + r + ') is false', R.isDisabledRole(r) === false));
 
 const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-ok('create route refuses a disabled role', /isDisabledRole\(b\.role\)\) throw bad\('الدور «'/.test(srv));
-ok('update route refuses assigning a disabled role', /b\.role !== t\.role && require\('\.\/roles'\)\.isDisabledRole\(b\.role\)/.test(srv));
-ok('update route still allows an existing disabled-role account to be edited', /b\.role !== t\.role && require\('\.\/roles'\)\.isDisabledRole/.test(srv) && !/if \(b\.role && require\('\.\/roles'\)\.isDisabledRole\(b\.role\)\) throw/.test(srv));
+const line = (srv.split('\n').find((l) => l.includes('isDisabledRole(b.role)')) || '');
+ok('users route refuses a disabled role', /isDisabledRole\(b\.role\)/.test(line) && /مش بيتسند لحساب/.test(line), line.slice(0, 160));
+ok('an existing account keeps its disabled role', /(_curRole|\bt\.role\b)/.test(line) && /(_curRole === b\.role|b\.role !== t\.role)/.test(line), line.slice(0, 240));   // الدور الحالي ممكن يتسمى _curRole أو t.role — المعنى واحد
 ok('meta ships the disabled list to the screen', /roles_disabled: require\('\.\/roles'\)\.DISABLED_ROLES/.test(srv));
 
 const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
