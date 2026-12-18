@@ -112,9 +112,10 @@ const reqRows = (uid) => { try { return D.db.prepare('SELECT * FROM account_dele
   ok('كلمة تأكيد قديمة/غلط: ٤٠٠', bad.status === 400, bad.status);
   ok('الرسالة بتطلب كلمة «حذف»', !!(bad.json && String(bad.json.error || '').includes('حذف')), bad.json && bad.json.error);
 
-  // ٦) حساب عليه موانع (حادثة مفتوحة) → ٥٠٣ blocked، ومفيش طلب
+  // ٦) حساب عليه موانع (حادثة مفتوحة) → ٤٠٩ blocked، ومفيش طلب
+  // (قرار main 2026-12-19: ٥٠٣ للخدمة اللي مش قادرة تتحقق · ٤٠٩ لحالة الحساب اللي بتمنع العمل)
   const blocked = await call('POST', '/api/portal/account/delete', { cookie: login(tBusy, 'portal'), body: { confirm: 'حذف' } });
-  ok('حساب عليه حادثة مفتوحة: ٥٠٣', blocked.status === 503, blocked.status);
+  ok('حساب عليه حادثة مفتوحة: ٤٠٩', blocked.status === 409, blocked.status);
   ok('الرد بيقول blocked', !!(blocked.json && blocked.json.blocked === true), blocked.json && JSON.stringify(blocked.json).slice(0, 120));
   ok('مفيش طلب اتسجل للحساب الممنوع', reqRows(uBusy).length === 0, reqRows(uBusy).length);
 

@@ -34,6 +34,8 @@ function fixture() {
   // جداول غير موجودة في سكيما الكود لكن موجودة على برود (مقاسة ١١ ديسمبر): places.is_test و fx_rates
   try { D.db.exec('ALTER TABLE places ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
   D.db.exec('CREATE TABLE IF NOT EXISTS fx_rates (id INTEGER PRIMARY KEY AUTOINCREMENT, currency TEXT, rate_date TEXT, rate_to_egp REAL, set_by TEXT, note TEXT, is_test INTEGER NOT NULL DEFAULT 0)');
+  // 2026-12-19 (أمر main): /api/deleted-rows بيقرا deleted_rows — الجدول موجود في schema.sql بس مش في القاعدة اللي التيست بيبنيها.
+  D.db.exec('CREATE TABLE IF NOT EXISTS deleted_rows (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, tbl TEXT NOT NULL, code TEXT, row_json TEXT, src TEXT)');
   const today = new Date().toISOString().slice(0, 10);
 
   // أطراف: عميل حقيقي (للاختبار) وعميل تيست
