@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 745,
+   "err": 845,
    "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 7024,
-   "error": 744,
+   "total": 7124,
+   "error": 844,
    "ui": 6186,
    "enum": 94
   }
@@ -35321,6 +35321,506 @@
   "err.0744": {
    "ar": "اتردّ على النسبة دي قبل كده.",
    "en": "This percentage has already been answered.",
+   "src": "error"
+  },
+  "err.0745": {
+   "ar": "اتردّ على النسبة دي قبل كده. لو الإدارة عدّلتها هتظهر لك من جديد.",
+   "en": "This percentage has already been answered. If management changes it, it will appear again.",
+   "src": "error"
+  },
+  "err.0746": {
+   "ar": "اتفتحت رحلة على الطلب ده — التعديل بيتم من التشغيل.",
+   "en": "A trip has been opened for this request — changes go through operations.",
+   "src": "error"
+  },
+  "err.0747": {
+   "ar": "اتفتحت نقلة على العرض ده. الغِ النقلة أولاً.",
+   "en": "A trip has been opened for this quote. Cancel the trip first.",
+   "src": "error"
+  },
+  "err.0748": {
+   "ar": "اختار اعتماد أو رفض",
+   "en": "Choose approve or reject",
+   "src": "error"
+  },
+  "err.0749": {
+   "ar": "اختار السواق والعربية",
+   "en": "Choose the driver and the truck",
+   "src": "error"
+  },
+  "err.0750": {
+   "ar": "اختار الشهر",
+   "en": "Choose the month",
+   "src": "error"
+  },
+  "err.0751": {
+   "ar": "اختار تصنيف المورد: «عام» أو «فرد» — التصنيف إجباري عند إنشاء مورد جديد",
+   "en": "Choose the supplier category: «company» or «individual» — the category is mandatory when creating a new supplier",
+   "src": "error"
+  },
+  "err.0752": {
+   "ar": "اختار جدول واحد على الأقل",
+   "en": "Choose at least one table",
+   "src": "error"
+  },
+  "err.0753": {
+   "ar": "اختار حالة صحيحة للرحلة",
+   "en": "Choose a valid trip status",
+   "src": "error"
+  },
+  "err.0754": {
+   "ar": "اختار حدث واحد على الأقل.",
+   "en": "Choose at least one event.",
+   "src": "error"
+  },
+  "err.0755": {
+   "ar": "اختار دور واحد على الأقل يستلم",
+   "en": "Choose at least one role to receive it",
+   "src": "error"
+  },
+  "err.0756": {
+   "ar": "اختار سواق من سواقينك",
+   "en": "Choose a driver from your drivers",
+   "src": "error"
+  },
+  "err.0757": {
+   "ar": "اختار شركة (طرف) موجودة — المفتاح يشوف بياناتها بس.",
+   "en": "Choose an existing company (party) — the key sees its data only.",
+   "src": "error"
+  },
+  "err.0758": {
+   "ar": "اختار صلاحية واحدة على الأقل.",
+   "en": "Choose at least one permission.",
+   "src": "error"
+  },
+  "err.0759": {
+   "ar": "اختار طرف واحد على الأقل",
+   "en": "Choose at least one party",
+   "src": "error"
+  },
+  "err.0760": {
+   "ar": "اختار عربية من أسطولك",
+   "en": "Choose a truck from your fleet",
+   "src": "error"
+  },
+  "err.0761": {
+   "ar": "اختار قناة واحدة على الأقل",
+   "en": "Choose at least one channel",
+   "src": "error"
+  },
+  "err.0762": {
+   "ar": "اختار مرحلة تأكيد العهدة",
+   "en": "Choose the custody confirmation stage",
+   "src": "error"
+  },
+  "err.0763": {
+   "ar": "اختار مصدر العميل المحتمل",
+   "en": "Choose the lead source",
+   "src": "error"
+  },
+  "err.0764": {
+   "ar": "اختار موظف صحيح",
+   "en": "Choose a valid employee",
+   "src": "error"
+  },
+  "err.0765": {
+   "ar": "اختار نوع الإجازة",
+   "en": "Choose the leave type",
+   "src": "error"
+  },
+  "err.0766": {
+   "ar": "اختار نوع البلاغ",
+   "en": "Choose the report type",
+   "src": "error"
+  },
+  "err.0767": {
+   "ar": "اختار نوع الصيانة",
+   "en": "Choose the maintenance type",
+   "src": "error"
+  },
+  "err.0768": {
+   "ar": "اختار نوع المستخدم",
+   "en": "Choose the user type",
+   "src": "error"
+  },
+  "err.0769": {
+   "ar": "اختار نوع المستند من القائمة. المسموح:",
+   "en": "Choose the document type from the list. Allowed:",
+   "src": "error"
+  },
+  "err.0770": {
+   "ar": "اختار نوع المستند. المسموح:",
+   "en": "Choose the document type. Allowed:",
+   "src": "error"
+  },
+  "err.0771": {
+   "ar": "اختر البند من القايمة",
+   "en": "Choose the item from the list",
+   "src": "error"
+  },
+  "err.0772": {
+   "ar": "اختر خزنتين مختلفتين.",
+   "en": "Choose two different safes.",
+   "src": "error"
+  },
+  "err.0773": {
+   "ar": "اختر قبول أو رفض",
+   "en": "Choose accept or reject",
+   "src": "error"
+  },
+  "err.0774": {
+   "ar": "اختر مسؤول IT نشط",
+   "en": "Choose an active IT officer",
+   "src": "error"
+  },
+  "err.0775": {
+   "ar": "اختر مصروف أو إيراد",
+   "en": "Choose expense or revenue",
+   "src": "error"
+  },
+  "err.0776": {
+   "ar": "اختر نوع المورد: عام أو فرد",
+   "en": "Choose the supplier type: company or individual",
+   "src": "error"
+  },
+  "err.0777": {
+   "ar": "اختر نوع النص",
+   "en": "Choose the text type",
+   "src": "error"
+  },
+  "err.0778": {
+   "ar": "اختر: مقبول أو مرفوض",
+   "en": "Choose: accepted or rejected",
+   "src": "error"
+  },
+  "err.0779": {
+   "ar": "ارفع صورة الرخصة أو اكتب رقمها على الأقل",
+   "en": "Upload the licence image or enter its number at least",
+   "src": "error"
+  },
+  "err.0780": {
+   "ar": "ارفع مستندات الشاحنة المطلوبة قبل الاعتماد:",
+   "en": "Upload the required truck documents before approval:",
+   "src": "error"
+  },
+  "err.0781": {
+   "ar": "استثناء إثبات التسليم للمالك فقط — مفيش حد تاني يفتح استثناء",
+   "en": "The proof-of-delivery exception is for the owner only — no one else can open an exception",
+   "src": "error"
+  },
+  "err.0782": {
+   "ar": "استخدم POST",
+   "en": "Use POST",
+   "src": "error"
+  },
+  "err.0783": {
+   "ar": "استخدم POST لتبديل الدور.",
+   "en": "Use POST to switch the role.",
+   "src": "error"
+  },
+  "err.0784": {
+   "ar": "استنى ثواني وجرّب تاني",
+   "en": "Wait a few seconds and try again",
+   "src": "error"
+  },
+  "err.0785": {
+   "ar": "استنى دقيقة بين كل نسخة والتانية",
+   "en": "Wait a minute between each backup",
+   "src": "error"
+  },
+  "err.0786": {
+   "ar": "استيراد المستندات مش من صلاحيتك.",
+   "en": "Importing documents is not within your permissions.",
+   "src": "error"
+  },
+  "err.0787": {
+   "ar": "اسم admin محجوز لحساب مدير النظام العادي: مينفعش يبقى حساب المالك",
+   "en": "The name admin is reserved for the regular system admin account: it cannot be the owner account",
+   "src": "error"
+  },
+  "err.0788": {
+   "ar": "اسم البائع لإرسال ETA للإدارة فقط",
+   "en": "The seller name for sending ETA is for management only",
+   "src": "error"
+  },
+  "err.0789": {
+   "ar": "اسم السر غير صالح (حروف إنجليزي وأرقام ونقطة/شرطة، 2-64)",
+   "en": "Invalid secret name (English letters, digits, dot or dash, 2-64)",
+   "src": "error"
+  },
+  "err.0790": {
+   "ar": "اسم العميل مطلوب",
+   "en": "Client name is required",
+   "src": "error"
+  },
+  "err.0791": {
+   "ar": "اسم الفلتر مطلوب",
+   "en": "Filter name is required",
+   "src": "error"
+  },
+  "err.0792": {
+   "ar": "اسم القالب مطلوب",
+   "en": "Template name is required",
+   "src": "error"
+  },
+  "err.0793": {
+   "ar": "اسم المسؤول مطلوب",
+   "en": "Officer name is required",
+   "src": "error"
+  },
+  "err.0794": {
+   "ar": "اسم المستخدم 3 إلى 30 حرف إنجليزي أو أرقام أو . _ - ويبدأ بحرف",
+   "en": "Username: 3 to 30 English letters, digits, . _ - and must start with a letter",
+   "src": "error"
+  },
+  "err.0795": {
+   "ar": "اسم المستخدم ده مستخدم بالفعل",
+   "en": "This username is already taken",
+   "src": "error"
+  },
+  "err.0796": {
+   "ar": "اسم المستخدم غير صحيح",
+   "en": "The username is incorrect",
+   "src": "error"
+  },
+  "err.0797": {
+   "ar": "اسم المستخدم مطلوب",
+   "en": "Username is required",
+   "src": "error"
+  },
+  "err.0798": {
+   "ar": "اسم المستخدم من ٣ إلى ٣٠ حرفًا إنجليزيًا صغيرًا أو أرقامًا أو . _ - ويبدأ بحرف",
+   "en": "Username: 3 to 30 lowercase English letters, digits, . _ - and must start with a letter",
+   "src": "error"
+  },
+  "err.0799": {
+   "ar": "اسم المستخدم هذا موجود بالفعل: علّمه كمالك من القائمة أعلاه",
+   "en": "This username already exists: mark it as owner from the list above",
+   "src": "error"
+  },
+  "err.0800": {
+   "ar": "اسم المستند فاضي",
+   "en": "The document name is empty",
+   "src": "error"
+  },
+  "err.0801": {
+   "ar": "اسم جدول غير صالح",
+   "en": "Invalid table name",
+   "src": "error"
+  },
+  "err.0802": {
+   "ar": "اسم مكرر:",
+   "en": "Duplicate name:",
+   "src": "error"
+  },
+  "err.0803": {
+   "ar": "اسم ملف غير صالح في القائمة",
+   "en": "Invalid file name in the list",
+   "src": "error"
+  },
+  "err.0804": {
+   "ar": "اعتماد إلغاء الدفعة اعتماد مالي — للمحاسب ومدير الحسابات والإدارة",
+   "en": "Approving the payment cancellation is a finance approval — for the accountant, account manager and management",
+   "src": "error"
+  },
+  "err.0805": {
+   "ar": "اعتماد التأمين لنفس أدوار القرارات الضريبية والمحاسبية في مصفوفة الصلاحيات (سداد الضرايب: تعديل)",
+   "en": "Insurance approval follows the same roles as tax and accounting decisions in the permissions matrix (tax payment: edit)",
+   "src": "error"
+  },
+  "err.0806": {
+   "ar": "اعتماد التسوية للمحاسب ومدير الحسابات ومدير النظام فقط",
+   "en": "Settlement approval is for the accountant, account manager and system admin only",
+   "src": "error"
+  },
+  "err.0807": {
+   "ar": "اعتماد العهدة للمحاسب ومدير الحسابات ومدير النظام فقط",
+   "en": "Custody approval is for the accountant, account manager and system admin only",
+   "src": "error"
+  },
+  "err.0808": {
+   "ar": "اعتماد القيود لمدير الحسابات ومدير النظام فقط",
+   "en": "Entry approval is for the account manager and system admin only",
+   "src": "error"
+  },
+  "err.0809": {
+   "ar": "اعتماد المستندات للإدارة ومدير القسم",
+   "en": "Document approval is for management and the department manager",
+   "src": "error"
+  },
+  "err.0810": {
+   "ar": "اعتماد المصروف أو رفضه من زرار (اعتماد المصروف) / (رفض) فقط، مش من حفظ التعديلات",
+   "en": "Expense approval or rejection is only from the (Approve expense) / (Reject) buttons, not from saving edits",
+   "src": "error"
+  },
+  "err.0811": {
+   "ar": "اعتماد حد الائتمان لمدير النظام أو المدير المالي فقط",
+   "en": "Credit limit approval is for the system admin or the finance manager only",
+   "src": "error"
+  },
+  "err.0812": {
+   "ar": "اعتماد حسابات مالك السيارة:",
+   "en": "Approving truck-owner accounts:",
+   "src": "error"
+  },
+  "err.0813": {
+   "ar": "اعتماد سداد الضريبة لمدير الحسابات ومدير النظام فقط",
+   "en": "Tax payment approval is for the account manager and system admin only",
+   "src": "error"
+  },
+  "err.0814": {
+   "ar": "اعتماد صورة الوجه لمدير النظام فقط",
+   "en": "Face-photo approval is for the system admin only",
+   "src": "error"
+  },
+  "err.0815": {
+   "ar": "اعتماد مفاتيح الموردين للمالك فقط",
+   "en": "Supplier key approval is for the owner only",
+   "src": "error"
+  },
+  "err.0816": {
+   "ar": "اعتماد نموذج الشروط للإدارة بس",
+   "en": "Terms template approval is for management only",
+   "src": "error"
+  },
+  "err.0817": {
+   "ar": "اعتماد هذا السجل ليس من صلاحية قسمك",
+   "en": "Approving this record is not within your department's permissions",
+   "src": "error"
+  },
+  "err.0818": {
+   "ar": "اعتمدت العملية بالفعل، بانتظار",
+   "en": "You have already approved the operation, awaiting",
+   "src": "error"
+  },
+  "err.0819": {
+   "ar": "اكتب أمرك الأول",
+   "en": "Enter your first command",
+   "src": "error"
+  },
+  "err.0820": {
+   "ar": "اكتب أيام أو ساعات الانتظار في التحميل أو التعتيق",
+   "en": "Enter the waiting days or hours for loading or unloading",
+   "src": "error"
+  },
+  "err.0821": {
+   "ar": "اكتب إجمالي صحيح",
+   "en": "Enter a valid total",
+   "src": "error"
+  },
+  "err.0822": {
+   "ar": "اكتب إيميل تبعتله التجربة",
+   "en": "Enter an email to send the test to",
+   "src": "error"
+  },
+  "err.0823": {
+   "ar": "اكتب إيميل صحيح، مثال: name@gmail.com",
+   "en": "Enter a valid email, e.g. name@gmail.com",
+   "src": "error"
+  },
+  "err.0824": {
+   "ar": "اكتب إيه اللي اتعمل لحل المشكلة",
+   "en": "Enter what was done to fix the problem",
+   "src": "error"
+  },
+  "err.0825": {
+   "ar": "اكتب اسم الأصل",
+   "en": "Enter the asset name",
+   "src": "error"
+  },
+  "err.0826": {
+   "ar": "اكتب اسم التوكن (مثلاً: وكيل المستندات)",
+   "en": "Enter the token name (for example: documents agent)",
+   "src": "error"
+  },
+  "err.0827": {
+   "ar": "اكتب اسم الحقل (",
+   "en": "Enter the field name (",
+   "src": "error"
+  },
+  "err.0828": {
+   "ar": "اكتب اسم الخبير",
+   "en": "Enter the expert name",
+   "src": "error"
+  },
+  "err.0829": {
+   "ar": "اكتب اسم الخطة",
+   "en": "Enter the plan name",
+   "src": "error"
+  },
+  "err.0830": {
+   "ar": "اكتب اسم السائق",
+   "en": "Enter the driver name",
+   "src": "error"
+  },
+  "err.0831": {
+   "ar": "اكتب اسم السائق.",
+   "en": "Enter the driver name.",
+   "src": "error"
+  },
+  "err.0832": {
+   "ar": "اكتب اسم الشيفت",
+   "en": "Enter the shift name",
+   "src": "error"
+  },
+  "err.0833": {
+   "ar": "اكتب اسم المرحلة",
+   "en": "Enter the stage name",
+   "src": "error"
+  },
+  "err.0834": {
+   "ar": "اكتب اسم المستند",
+   "en": "Enter the document name",
+   "src": "error"
+  },
+  "err.0835": {
+   "ar": "اكتب اسم المنصة",
+   "en": "Enter the platform name",
+   "src": "error"
+  },
+  "err.0836": {
+   "ar": "اكتب اسم الموقع",
+   "en": "Enter the site name",
+   "src": "error"
+  },
+  "err.0837": {
+   "ar": "اكتب اسم الميزة",
+   "en": "Enter the feature name",
+   "src": "error"
+  },
+  "err.0838": {
+   "ar": "اكتب اسم الورشة",
+   "en": "Enter the workshop name",
+   "src": "error"
+  },
+  "err.0839": {
+   "ar": "اكتب اسم للمفتاح (النظام أو العميل).",
+   "en": "Enter a name for the key (system or client).",
+   "src": "error"
+  },
+  "err.0840": {
+   "ar": "اكتب اسمك (حرفين على الأقل)",
+   "en": "Enter your name (at least two characters)",
+   "src": "error"
+  },
+  "err.0841": {
+   "ar": "اكتب الإيميل",
+   "en": "Enter the email",
+   "src": "error"
+  },
+  "err.0842": {
+   "ar": "اكتب الإيميل اللي هيوقف",
+   "en": "Enter the email to stop",
+   "src": "error"
+  },
+  "err.0843": {
+   "ar": "اكتب الاسم",
+   "en": "Enter the name",
+   "src": "error"
+  },
+  "err.0844": {
+   "ar": "اكتب الاسم الكامل",
+   "en": "Enter the full name",
    "src": "error"
   }
  }
