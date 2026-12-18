@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // prodguard.js <db-file> <archive-bytes> — حارس محتوى أرشيف برود.
 // 2026-12-17 (أمر main): برود فاضي بقرار المالك (مسح 2026-12-17)، فالحدود القديمة trucks>=400 / ops>=200
-// بقت تحذير مش رفض. الشروط الإلزامية: integrity ok · جداول >=400 · users/audit/settings موجودين · audit>0 · الحجم > حد أدنى.
+// صارت تحذيرًا وليس رفضًا. الشروط الإلزامية: integrity ok · جداول >=400 · users/audit/settings موجودين · audit>0 · الحجم > حد أدنى.
 const { DatabaseSync } = require('node:sqlite');
 const file = process.argv[2], bytes = +(process.argv[3] || 0);
 const MIN_BYTES = 1000000;

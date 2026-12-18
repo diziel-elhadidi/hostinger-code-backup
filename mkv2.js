@@ -1,4 +1,4 @@
-// TEST-FILTER-ALL: سكريبت لمرة واحدة لتوليد نسخة بوليصة — مش مسار مستخدم ومش بيتشغّل مع التطبيق.
+// TEST-FILTER-ALL: سكريبت لمرة واحدة لتوليد نسخة بوليصة — ليس مسار مستخدم ولا يعمل مع التطبيق.
 process.env.DATA_DIR = process.env.HOME + '/domains/test.diziel.app/ops-data';
 const fs = require('node:fs');
 const path = require('node:path');

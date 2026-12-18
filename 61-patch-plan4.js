@@ -1,4 +1,4 @@
-// 61-patch-plan4.js — يضيف راوت /api/plan4 لسيرفر التيست. مفيش أي لمس للبرود.
+// 61-patch-plan4.js — يضيف راوت /api/plan4 لسيرفر التيست، دون أي لمس للبرود.
 // التشغيل من داخل مجلد nodejs:  node 61-patch-plan4.js
 const fs = require('fs');
 const path = require('path');

@@ -80,7 +80,7 @@
       ));
 
       if (!s.confirmed) wrap.appendChild(h('div', { class: 'lic-warn' },
-        h('b', {}, 'الأرقام دي مرجع مبدئي ومنشورة — محتاجة تأكيد من الجهاز قبل التشغيل. '),
+        h('b', {}, 'هذه الأرقام مرجع مبدئي ومنشورة — وتحتاج تأكيدًا من الجهاز قبل التشغيل. '),
         h('span', { class: 'dz-mut' }, 'كلها قابلة للتعديل من الجدول تحت.'),
         h('div', { style: 'margin-top:8px' }, h('button', { class: 'dz-btn sm', onclick: async function () {
           var note = prompt('ملاحظة التأكيد (اسم الجهة/المرجع)') || '';

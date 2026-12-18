@@ -1,5 +1,5 @@
 'use strict';
-// سجل كل 429 (قرار محمد 2026-12-15): مفيش حد معدل بيتجاوز من غير ما يبان في لوج
+// سجل كل 429 (قرار محمد 2026-12-15): لا يتجاوز أحد الحد بدون أن يظهر في اللوج
 const fs = require('fs'); const path = require('path'); const D = require('./db');
 function note(url, body) {
   try {
