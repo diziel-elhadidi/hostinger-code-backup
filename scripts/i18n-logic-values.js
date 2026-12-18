@@ -30,7 +30,7 @@ const CONTEXTS = [
   /indexOf\(\s*'([^']*)'/g,
   /case\s*'([^']*)'/g,
   /WHERE[^'\n]*'([^']*)'/g,
-  /\.(run|get|all)\([^'\n]*'([^']*)'/g,
+  [/\.(run|get|all)\([^'\n]*'([^']*)'/g, 'skip-msg'],
   /DEFAULT\s+'([^']*)'/g,
   /value="([^"]*)"/g,
   /\b(?:doc_status|status|state|kind|role|type|stage|decision|result)\s*[:=]\s*'([^']*)'/g,
@@ -52,18 +52,29 @@ function filesIn(dir, acc, depth) {
   return acc;
 }
 
+// نص الرسالة مش قيمة منطقية: أي سلسلة جاية بعد bad(/forbid(/err(/nf(/send(/msg(/notify(/el(/throw
+const MSG_CALL = /\b(?:bad|forbid|nf|err|HttpErr|send|msg|notify|el|alert|throw|new\s+\w*Err\w*)\s*\(\s*$/;
+
 function scanText(text, file) {
   const out = [];
   const lines = text.split('\n');
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (!AR.test(line)) continue;
-    for (const re of CONTEXTS) {
+    for (const ctx of CONTEXTS) {
+      const re = Array.isArray(ctx) ? ctx[0] : ctx;
+      const skipMsg = Array.isArray(ctx) && ctx[1] === 'skip-msg';
       re.lastIndex = 0;
       let m;
       while ((m = re.exec(line)) !== null) {
-        for (const g of m) {
+        for (let gi = 1; gi < m.length; gi++) {
+          const g = m[gi];
           if (!g || !AR.test(g)) continue;
+          if (skipMsg) {
+            const at = m.index + m[0].lastIndexOf(g);
+            const before = line.slice(Math.max(0, at - 40), at);
+            if (MSG_CALL.test(before)) continue;
+          }
           out.push({ value: g, file: file, line: i + 1 });
         }
       }
