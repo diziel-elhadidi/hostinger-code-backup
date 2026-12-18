@@ -10,7 +10,8 @@ window.DZ_OPSAGENTS = async function (main) {
 
   const head = h('div', { class: 'card' },
     h('h2', {}, 'وكلاء التشغيل'),
-    h('p', { class: 'muted' }, 'كل وكيل بيقرأ بيانات التشغيل ويطلّع اقتراح مكتوب بسببه. صفر إرسال تلقائي لأي حد، وصفر قرار مالي تلقائي: كل اعتماد بضغطة إنسان، وكل وكيل له مفتاح إيقاف.'));
+    h('p', { class: 'muted' }, 'كل وكيل بيقرأ بيانات التشغيل ويطلّع اقتراح مكتوب بسببه. صفر إرسال تلقائي لأي حد، وصفر قرار مالي تلقائي: كل اعتماد بضغطة إنسان، وكل وكيل له مفتاح إيقاف.'),
+    h('p', { class: 'muted', style: 'font-size:13px' }, 'الوكلاء بيترفعوا مقفولين. أول تشغيل بيبقى قرارك: اضغط شغّل الوكيل على اللي تحبه.'));
   const cards = h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap' });
   const list = h('div', {});
   main.append(head, cards, h('h3', { style: 'margin-top:18px' }, 'الاقتراحات المفتوحة'), list);
@@ -27,7 +28,7 @@ window.DZ_OPSAGENTS = async function (main) {
       return;
     }
     for (const a of data.agents) {
-      const badge = h('span', { class: 'muted', style: 'font-size:12px' }, a.built ? (a.on ? 'شغال' : 'موقوف') : 'لسه مش مبني');
+      const badge = h('span', { class: 'muted', style: 'font-size:12px' }, a.built ? (a.on ? 'شغال' : 'مقفول') : 'لسه مش مبني');
       const runBtn = a.built ? h('button', { class: 'btn sm', type: 'button', onclick: async (ev) => {
         ev.target.disabled = true; ev.target.textContent = '...';
         try { await api('opsagents/run', { method: 'POST', body: { agent: a.key } }); toast('الوكيل اشتغل'); await draw(); }
@@ -36,7 +37,7 @@ window.DZ_OPSAGENTS = async function (main) {
       const togBtn = (a.built && canToggle) ? h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => {
         try { await api('opsagents/toggle', { method: 'POST', body: { agent: a.key, on: !a.on } }); toast(!a.on ? 'الوكيل اشتغل' : 'الوكيل اتوقف'); await draw(); }
         catch (e) { toast(tr(e.message), true); }
-      } }, a.on ? 'إيقاف' : 'تشغيل') : null;
+      } }, a.on ? 'إيقاف' : 'شغّل الوكيل') : null;
       const cardA = h('div', { class: 'card', style: 'flex:1 1 240px;min-width:240px' });
       cardA.append(
         h('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, h('b', {}, a.name), badge),
