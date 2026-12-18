@@ -429,7 +429,7 @@ function normalizeCargo(b, bad) {
   cc = [...new Set(cc.map((x) => String(x).trim()).filter(Boolean))];
   if (!cc.length) return false;
   const okm = new Map(D.db.prepare('SELECT code,name_ar FROM cargo_types WHERE active=1').all().map((r) => [r.code, r.name_ar]));
-  if (cc.some((c) => !okm.has(c))) throw bad('نوع بضاعة غير معروف. اختار من القايمة.');
+  if (cc.some((c) => !okm.has(c))) throw bad('نوع بضاعة غير معروف. اختر من القائمة.');
   const oth = String(b.cargo_type_other || '').trim().slice(0, 80);
   if (cc.includes('other')) {
     if (!oth) throw bad('اخترت «أخرى» — اكتب نوع البضاعة في الخانة الحرة.');
