@@ -16,7 +16,7 @@
 //   POST /api/quotes/<code>/reply            { price, basis, trucks, available_date, note, via } | { decline:true, note }
 //   POST /api/quotes/<code>/accept|reopen|cancel|remind
 //   المورد من تطبيقه: POST /api/portal/quotes/<code>   (نفس حقول reply)
-const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const AP = require('./approve'); const PL = require('./pricelog'); const NT = require('./notify');
+const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const AP = require('./approve'); const PL = require('./pricelog'); const NT = require('./notify'); const LG = require('./licgate');
 
 const ST = { wait: 'بانتظار الرد', replied: 'تم الرد', declined: 'اعتذر', accepted: 'مقبول', lost: 'غير مختار', void: 'ملغى', withdrawn: 'انسحب المورد', lapse: 'انتهى ميعاد التأكيد' };
 const OPEN = [ST.wait, ST.replied, ST.declined];                 // رد المورد لسه ممكن يتغير
@@ -138,10 +138,11 @@ function candidates(code, u, bad, nf) {
     const addr = norm(sp.address || '');
     const prox = !!(from && addr && (addr.includes(from) || from.includes(addr)));
     const st = stats.get(sp.code);
-    const r = { code: sp.code, name: sp.name, phone: sp.phone || '', address: sp.address || '', power: sp.power ?? 0, prox, trucks: trucks.length, trucks_free: free.length, matched_trucks: matched.length, trips: ops.length, route_trips: same.length, has_account: acc.has(sp.code), asked: mine.get(sp.code) || null, response_rate: st ? st.response_rate : null, avg_hours: st ? st.avg_hours : null };
+    const cg = LG.carrier(sp);   // بند 526: رخصة النقل البري للناقل — نفس بوابة licgate اللي بتقفل النقلة
+    const r = { code: sp.code, name: sp.name, phone: sp.phone || '', address: sp.address || '', power: sp.power ?? 0, prox, trucks: trucks.length, trucks_free: free.length, matched_trucks: matched.length, trips: ops.length, route_trips: same.length, has_account: acc.has(sp.code), asked: mine.get(sp.code) || null, response_rate: st ? st.response_rate : null, avg_hours: st ? st.avg_hours : null, carrier_state: cg.state, carrier_days: cg.days ?? null, carrier_blocked: !cg.ok, carrier_why: cg.why || null };
     if (seeS(u) && same.length && same[0].supplier_price != null) r.last_route = { total: same[0].supplier_price, date: same[0].start_date }; return r; });
-  out.sort((a, b) => (!!a.asked - !!b.asked) || ((b.matched_trucks > 0) - (a.matched_trucks > 0)) || ((b.prox ? 1 : 0) - (a.prox ? 1 : 0)) || ((b.power || 0) - (a.power || 0)) || (b.route_trips - a.route_trips) || (b.trucks_free - a.trucks_free) || (b.trips - a.trips) || a.name.localeCompare(b.name));
-  return { offer: offerHead(f, u), suppliers: out, max: MAX_PER_OFFER, publishable: out.filter(x => !x.asked && x.trucks > 0).length };
+  out.sort((a, b) => (a.carrier_blocked - b.carrier_blocked) || (!!a.asked - !!b.asked) || ((b.matched_trucks > 0) - (a.matched_trucks > 0)) || ((b.prox ? 1 : 0) - (a.prox ? 1 : 0)) || ((b.power || 0) - (a.power || 0)) || (b.route_trips - a.route_trips) || (b.trucks_free - a.trucks_free) || (b.trips - a.trips) || a.name.localeCompare(b.name));
+  return { offer: offerHead(f, u), suppliers: out, max: MAX_PER_OFFER, publishable: out.filter(x => !x.asked && x.trucks > 0 && !x.carrier_blocked).length, carrier_blocked: out.filter(x => x.carrier_blocked).length };
 }
 
 // رد المورد: سعر أو اعتذار. يُستخدم من تطبيق المورد ومن الموظف اللي بيسجّل الرد بالنيابة عنه.
@@ -239,7 +240,8 @@ function syncOffer(f, c, by, byName, reason) {
 const S_STATE = { [ST.wait]: 'مطلوب ردّك', [ST.replied]: 'تم إرسال عرضك', [ST.declined]: 'اعتذرت عن الطلب', [ST.accepted]: 'تم قبول عرضك', [ST.lost]: 'لم يتم اختيار عرضك', [ST.void]: 'أُلغي الطلب', [ST.withdrawn]: 'انسحبت من العرض' };
 // PH-19-F09: العروض المنشورة (السوق المفتوح) بتظهر لكل مورد معتمد وقت دخوله، حتى لو اتسجّل بعد النشر. بيتعملّه صف طلب سعر مرة واحدة لكل عرض مفتوح.
 function joinMarket(c, code) {
-  const sp = c.maps.par.get(code); if (!okSupplier(sp)) return; const now = D.now();
+  const sp = c.maps.par.get(code); if (!okSupplier(sp)) return; if (!LG.carrier(sp).ok) return;   // بند 526: ناقل رخصة نقله منتهية مايتفتحلوش طلبات في السوق المفتوح
+  const now = D.now();
   const mine = new Set(D.db.prepare('SELECT offer FROM supplier_quotes WHERE supplier=?').all(code).map(r => r.offer));
   for (const f of c.R.offers || []) { if (f.market !== 'نعم' || mine.has(f.code) || OFFER_CLOSED.includes(f.status) || !AP.isApproved(f) || !sameCur(f)) continue;
     if (!String(f.from_place || '').trim() || !String(f.to_place || '').trim()) continue; if (need(f) <= taken(byOffer(f.code))) continue;
@@ -379,7 +381,7 @@ async function route(ctx) {
     const f = offerOrThrow(c, String(b.offer || ''), bad, nf); if (!String(f.from_place || '').trim() || !String(f.to_place || '').trim()) throw bad('اكتب مكان التحميل والتسليم في الطلب قبل ما تطلب عروض');
     const publish = p[1] === 'publish'; if (publish && !sameCur(f)) throw bad('عملة حساب العميل في الطلب غير عملة حساب المورد. النشر لكل الموردين واختيار العميل من تطبيقه للطلبات اللي بعملة واحدة: اطلب عروض من موردين محددين وسعّر العميل من الطلب.'); const deadline = deadlineOf(b, bad) || new Date(Date.now() + 24 * 3600000).toISOString();   // بند ٣: أي عرض جديد بياخد ميعاد رد افتراضي ٢٤ ساعة
     const target = targetOf(b, bad); const note = String(b.note || '').trim().slice(0, 300); let codes;
-    if (publish) { const ranked = candidates(f.code, u, bad, nf).suppliers.filter(s => s.trucks_free > 0 || s.trucks > 0); codes = ranked.map(s => s.code).slice(0, MAX_PUBLISH); if (!codes.length) throw bad('مفيش موردين معتمدين عندهم شاحنات متاحة للنشر'); }
+    if (publish) { const ranked = candidates(f.code, u, bad, nf).suppliers.filter(s => (s.trucks_free > 0 || s.trucks > 0) && !s.carrier_blocked); codes = ranked.map(s => s.code).slice(0, MAX_PUBLISH); if (!codes.length) throw bad('مفيش موردين معتمدين عندهم شاحنات متاحة للنشر'); }
     else { codes = [...new Set((Array.isArray(b.suppliers) ? b.suppliers : []).map(String))]; if (!codes.length) throw bad('اختار مورد واحد على الأقل'); const existing = byOffer(f.code).filter(q => q.status !== ST.void);
       if (existing.length + codes.length > MAX_PER_OFFER + existing.filter(q => codes.includes(q.supplier)).length) throw bad(`الحد الأقصى ${MAX_PER_OFFER} مورد للطلب الواحد. استخدم (انشر لكل الموردين) لو عايز أكتر.`);
       for (const sc of codes) if (!okSupplier(c.maps.par.get(sc))) throw bad(`${sc}: مش مورد معتمد ونشط`); }
@@ -448,4 +450,4 @@ function priceGuard(full, of0, S, bad) {
   if (Math.abs(total - ref) > Math.max(ref * 0.01, 100)) throw bad('الإجمالي مش مطابق للعرض: ' + shown + '. لو ده الإجمالي اكتب سعر الوحدة بداله.');
 }
 
-module.exports = { priceGuard, caps, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };
+module.exports = { priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };

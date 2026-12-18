@@ -4,7 +4,7 @@
 //   مخرج: شاحنات مرتبة، كل واحدة بسبب مكتوب، ولو مفيش نتيجة سبب واضح.
 //   المسافة تقريبية بالخط المستقيم من آخر موقع معروف للشاحنة، وبتتكتب «حوالي».
 //   كل طلب بيتسجل (واللي اتختار أو ليه مفيش اختيار) عشان نحسب نسبة القبول.
-const D = require('./db'); const K = require('./compute'); const CG = require('./cargo');
+const D = require('./db'); const K = require('./compute'); const CG = require('./cargo'); const LG = require('./licgate');
 
 const READ = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];
 const ACTIVE_OPS = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
@@ -49,7 +49,8 @@ function recommend(req) {
   const trName = {}; for (const t of D.db.prepare('SELECT code, name_ar FROM trailer_types').all()) trName[t.code] = t.name_ar;
   const busy = new Set(D.db.prepare("SELECT truck FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل','في الطريق')" + D.noTest('operations')).all().map(r => r.truck));
   const trucks = c.R.trucks || [];
-  const out = [], need = []; const why = { noType: 0, small: 0, busy: 0, noDriver: 0, badDocs: 0 };   // out: قابلة للتشغيل، need: محتاجة سائق (مش بتترشح فوق)
+  const out = [], need = []; const why = { noType: 0, small: 0, busy: 0, noDriver: 0, badDocs: 0, carrier: 0 };   // out: قابلة للتشغيل، need: محتاجة سائق (مش بتترشح فوق)
+  const carrierOf = new Map();   // بند 526: رخصة النقل البري للناقل — نفس بوابة licgate اللي بتقفل النقلة، بتتحسب مرة لكل مورد
   for (const t of trucks) {
     if (String(t.approval || '') === 'مرفوض') continue;
     const trl = t.trailer ? (c.maps.trl.get(t.trailer) || null) : null;
@@ -62,9 +63,12 @@ function recommend(req) {
     const drv = drvCode ? D.db.prepare('SELECT code, name, license_exp, status FROM drivers WHERE code=?').get(String(drvCode)) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     const drvOk = !!(drv && (!drv.license_exp || day(drv.license_exp) >= t0));
     const truckDocOk = (!t.head_exp || day(t.head_exp) >= t0) && (!t.insurance_exp || day(t.insurance_exp) >= t0);
+    const spCode = String(t.supplier || '');
+    let cg = carrierOf.get(spCode); if (!cg) { cg = LG.carrier(c.maps.par.get(spCode) || null); carrierOf.set(spCode, cg); }
     if (!typeOk) { why.noType++; continue; }
     if (!capOk) { why.small++; continue; }
     if (isBusy) { why.busy++; continue; }
+    if (!cg.ok) { why.carrier++; continue; }   // بند 526: ناقل رخصة نقله منتهية مايتعرضش في الترشيح أصلاً (النقلة كانت هتتقفل عليه في licgate.assert)
     if (!drvOk) why.noDriver++;
     if (!truckDocOk) why.badDocs++;
     const pos = lastPos(t.code); const d = from ? km(pos, { lat: from.lat, lng: from.lng }) : null; const dTo = to ? km(pos, { lat: to.lat, lng: to.lng }) : null;
@@ -78,6 +82,8 @@ function recommend(req) {
     parts.push(cap != null ? `سعتها ${cap} طن` : 'السعة مش مسجلة');
     parts.push(drvOk ? `معاها سائق (${drv.name || drv.code})` : (drv ? `سائقها ${drv.name || drv.code} رخصته مش سارية` : 'من غير سائق مربوط'));
     parts.push(truckDocOk ? 'مستنداتها سليمة' : 'مستنداتها ناقصة أو منتهية');
+    if (cg.state === 'ينتهي قريباً') parts.push(`رخصة نقل الناقل تنتهي خلال ${cg.days} يوم`);
+    else if (cg.state === 'غير مسجل') parts.push('رخصة نقل الناقل مش مسجلة');
     if (trl && trl.license_exp && day(trl.license_exp) < t0) parts.push('ترخيص المقطورة منتهي');
     const trip = (d != null && dTo != null) ? d + dTo : (d != null ? d : dTo);   // إجمالي الطريق (تحميل + تنزيل) لو المسافتين معروفين
     const score = 40 + (capOk ? 20 : 0) + (drvOk ? 15 : 0) + (truckDocOk ? 10 : 0) + (trip != null ? Math.max(0, 20 - trip / 40) : 0) - (truckDocOk ? 0 : 10);
@@ -92,6 +98,7 @@ function recommend(req) {
     if (why.noType) bits.push(byVehicles ? `مفيش شاحنة من نوع ${okTrucks.join(' أو ')} في الأسطول (${why.noType} شاحنة من نوع تاني)` : `مفيش مقطورة ${[...okTrailers].map(x => trName[x] || x).join(' أو ')} في الأسطول (${why.noType} شاحنة من نوع تاني)`);
     if (why.small) bits.push(`${why.small} شاحنة سعتها أقل من ${tons} طن`);
     if (why.busy) bits.push(`${why.busy} شاحنة مشغولة على رحلة`);
+    if (why.carrier) bits.push(`${why.carrier} شاحنة ناقلها رخصة نقله البري منتهية`);
     if (why.noDriver) bits.push(`${why.noDriver} شاحنة مستبعدة لعدم وجود سائق`);
     none = bits.length ? 'مفيش شاحنة مناسبة: ' + bits.join('، ') : 'مفيش شاحنات مسجلة مطابقة لنوع البضاعة ده';
   }
