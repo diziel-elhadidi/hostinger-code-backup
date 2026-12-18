@@ -395,6 +395,8 @@ function buildSnapshot(trip, extra) {
       // داخلي فقط — لا يُطبع على أي نسخة
       nawlon: nawlon, admin3: admin3, margin: margin,
     },
+    // 2026-12-18 (بند ١٧٠): سطر الإحالة على البوليصة — وكيل ديزل اللي سجّل العميل
+    ref_line: (() => { try { return require('./refline').refLine(client && client.agent, client && client.ref_code); } catch (e) { return ''; } })(),
     delivery: { status: trip.qty_status || null, received: trip.unload_weight || trip.qty || null, short: trip.c_short || null, notes: trip.qty_review_note || null, pod: trip.pod || null },
     signatures: [],
   };
@@ -717,6 +719,8 @@ function printHtmlRaw(bol, copyKey, opts) {
   const qrInline = qrSvg(trackUrl, { scale: 4, border: 2 });
   // 2026-12-17 (بند 489): الإعداد waybill_terms هو المصدر. الكتالوج الثابت احتياطي بس لو الإعداد فاضي.
   const _wtTerms = String(((typeof D !== 'undefined' && D.getSettings && D.getSettings()) || {}).waybill_terms || '').trim();
+  // 2026-12-18 (بند ١٧٠): سطر الإحالة في خانة بارزة على البوليصة
+  const refLineTxt = String(s && s.ref_line || '').trim();
   const terms = _wtTerms ? [['المسؤولية عن البضاعة', _wtTerms]] : (TERMS[C.agr] || []).slice();
   // 2026-12-07 (قواعد محمد): بند العطلة الافتراضي من جدول التسعير بيتطبع مع شروط البوليصة
   try { const PRc = require('./pricing'); const dt = PRc.demurrageDefaultsText(PRc.get()); if (dt && !terms.some(t => /^العطلة/.test(String(t[0] || '')))) terms.push(['العطلة (غرامة التأخير)', dt]); } catch (e) {}
@@ -902,6 +906,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       ${s.terms_version ? `<div class="agree">إصدار الشروط الساري على هذه النقلة: <b dir="ltr">v${esc(s.terms_version)}</b>${s.terms_version_date ? ' بتاريخ <b dir="ltr">' + esc(s.terms_version_date) + '</b>' : ''} — بند ١٥ (الشروط والأحكام)</div>` : ''}
       ${s.special_terms ? `<div class="agree">شروط خاصة على هذا الطلب: <b>${esc(s.special_terms)}</b></div>` : ''}
       ${s.det_clause ? `<div class="agree">بند العطلة: أيام سماح ${esc(s.det_clause.free_load != null ? s.det_clause.free_load : '—')} (تحميل) / ${esc(s.det_clause.free_unload != null ? s.det_clause.free_unload : '—')} (تعتيق) — بعدها <b dir="ltr">${esc(s.det_clause.rate)}</b> لكل يوم (كسر اليوم بيُحسب يوم كامل)، يتحملها <b>${esc(s.det_clause.bearer || '—')}</b>${s.det_clause.on ? ' — تُحتسب في: ' + esc(s.det_clause.on) : ''}.</div>` : ''}
+      ${refLineTxt ? `<div class="refbar" style="border:2px solid ${C.color};border-radius:6px;padding:6px 9px;margin:0 0 9px;font-weight:700;font-size:12.5px">${esc(refLineTxt)}</div>` : ''}
       <div class="terms">${terms.map((t, i) => `<div class="term"><b>${i + 1}. ${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('')}</div>
     </div>
     <div class="sec"><div class="sec-h">بيانات الوسيط</div><table class="t">${row2('الاسم', 'شركة الشبكة العنكبوتية للنقل البري', 'العلامة التجارية', 'ديزل Diziel')}</table></div>
