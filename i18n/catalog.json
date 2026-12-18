@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 10495,
+   "ui": 11360,
    "enum": 1
   },
   "counts": {
-   "total": 12657,
+   "total": 13522,
    "error": 2090,
-   "ui": 10454,
+   "ui": 11319,
    "enum": 113
   }
  },
@@ -63524,6 +63524,4331 @@
   "ui.10494": {
    "ar": "أي تعديل أو اتفاق على غير المكتوب يجب أن يكون كتابةً وموقّعاً من الطرفين، والاتفاقات الشفهية غير ملزمة.",
    "en": "Any amendment or agreement other than what is written must be in writing and signed by both parties; verbal agreements are not binding.",
+   "src": "ui"
+  },
+  "ui.10495": {
+   "ar": "ستائر",
+   "en": "Curtain-side",
+   "src": "ui"
+  },
+  "ui.10496": {
+   "ar": "حاوية",
+   "en": "Container",
+   "src": "ui"
+  },
+  "ui.10497": {
+   "ar": "جوانب",
+   "en": "Box sides",
+   "src": "ui"
+  },
+  "ui.10498": {
+   "ar": "فرش",
+   "en": "Flatbed",
+   "src": "ui"
+  },
+  "ui.10499": {
+   "ar": "مسطحة",
+   "en": "Flat",
+   "src": "ui"
+  },
+  "ui.10500": {
+   "ar": "سطحة",
+   "en": "Flatbed",
+   "src": "ui"
+  },
+  "ui.10501": {
+   "ar": "مسطحة منخفضة",
+   "en": "Lowbed",
+   "src": "ui"
+  },
+  "ui.10502": {
+   "ar": "براد",
+   "en": "Reefer",
+   "src": "ui"
+  },
+  "ui.10503": {
+   "ar": "ن ق ل 4521",
+   "en": "N Q L 4521",
+   "src": "ui"
+  },
+  "ui.10504": {
+   "ar": "نوع المقطورة *",
+   "en": "Trailer type *",
+   "src": "ui"
+  },
+  "ui.10505": {
+   "ar": "عدد محاور المقطورة",
+   "en": "Trailer axle count",
+   "src": "ui"
+  },
+  "ui.10506": {
+   "ar": "1) تعريف المركبة",
+   "en": "1) Vehicle definition",
+   "src": "ui"
+  },
+  "ui.10507": {
+   "ar": "رقم الشاحنة (لوحة الرأس) *",
+   "en": "Truck number (tractor plate) *",
+   "src": "ui"
+  },
+  "ui.10508": {
+   "ar": "نوع المركبة *",
+   "en": "Vehicle type *",
+   "src": "ui"
+  },
+  "ui.10509": {
+   "ar": "أقصى حمولة (طن) *",
+   "en": "Maximum load (tonnes) *",
+   "src": "ui"
+  },
+  "ui.10510": {
+   "ar": "طول الرأس (متر)",
+   "en": "Tractor length (metres)",
+   "src": "ui"
+  },
+  "ui.10511": {
+   "ar": "عدد محاور الرأس",
+   "en": "Tractor axle count",
+   "src": "ui"
+  },
+  "ui.10512": {
+   "ar": "2) الترخيص",
+   "en": "2) Licensing",
+   "src": "ui"
+  },
+  "ui.10513": {
+   "ar": "وحدة المرور",
+   "en": "Traffic unit",
+   "src": "ui"
+  },
+  "ui.10514": {
+   "ar": "بداية الترخيص",
+   "en": "Licence start",
+   "src": "ui"
+  },
+  "ui.10515": {
+   "ar": "نهاية الترخيص",
+   "en": "Licence end",
+   "src": "ui"
+  },
+  "ui.10516": {
+   "ar": "الماركة *",
+   "en": "Make *",
+   "src": "ui"
+  },
+  "ui.10517": {
+   "ar": "رقم الشاسيه *",
+   "en": "Chassis number *",
+   "src": "ui"
+  },
+  "ui.10518": {
+   "ar": "رقم الماتور",
+   "en": "Engine number",
+   "src": "ui"
+  },
+  "ui.10519": {
+   "ar": "اسم المالك في الرخصة *",
+   "en": "Owner name on the licence *",
+   "src": "ui"
+  },
+  "ui.10520": {
+   "ar": "يجب أن يطابق اسم المالك المسجل (",
+   "en": "It must match the registered owner name (",
+   "src": "ui"
+  },
+  "ui.10521": {
+   "ar": "). إذا اختلف، يتوقف الطلب على «بانتظار توكيل» حتى ترفع التوكيل.",
+   "en": "). If it differs, the request stops as \"awaiting power of attorney\" until you upload the authorisation.",
+   "src": "ui"
+  },
+  "ui.10522": {
+   "ar": "3) ماكينة التبريد (للبراد فقط)",
+   "en": "3) Refrigeration unit (reefer only)",
+   "src": "ui"
+  },
+  "ui.10523": {
+   "ar": "ماركة ماكينة التبريد",
+   "en": "Refrigeration unit make",
+   "src": "ui"
+  },
+  "ui.10524": {
+   "ar": "ثيرموكينج",
+   "en": "Thermo King",
+   "src": "ui"
+  },
+  "ui.10525": {
+   "ar": "رقم ماكينة التبريد",
+   "en": "Refrigeration unit number",
+   "src": "ui"
+  },
+  "ui.10526": {
+   "ar": "كاميرا",
+   "en": "Camera",
+   "src": "ui"
+  },
+  "ui.10527": {
+   "ar": "من الملفات",
+   "en": "From files",
+   "src": "ui"
+  },
+  "ui.10528": {
+   "ar": "4) المستندات",
+   "en": "4) Documents",
+   "src": "ui"
+  },
+  "ui.10529": {
+   "ar": "صوّر المستند من الكاميرا أو ارفعه من الملفات (صورة أو PDF، حتى 8 ميجا).",
+   "en": "Photograph the document with the camera or upload it from files (image or PDF, up to 8 MB).",
+   "src": "ui"
+  },
+  "ui.10530": {
+   "ar": "5) التشغيل ومهمات الأمان",
+   "en": "5) Operation and safety gear",
+   "src": "ui"
+  },
+  "ui.10531": {
+   "ar": "أين يفضّل العمل؟ (اختر محافظة أو أكثر)",
+   "en": "Where does it prefer to work? (choose one or more governorates)",
+   "src": "ui"
+  },
+  "ui.10532": {
+   "ar": "مهمات الأمان:",
+   "en": "Safety gear:",
+   "src": "ui"
+  },
+  "ui.10533": {
+   "ar": "1) التعريف",
+   "en": "1) Definition",
+   "src": "ui"
+  },
+  "ui.10534": {
+   "ar": "3) البراد",
+   "en": "3) Reefer",
+   "src": "ui"
+  },
+  "ui.10535": {
+   "ar": "5) التشغيل والأمان",
+   "en": "5) Operation and safety",
+   "src": "ui"
+  },
+  "ui.10536": {
+   "ar": "سجّل الشاحنة",
+   "en": "Register the truck",
+   "src": "ui"
+  },
+  "ui.10537": {
+   "ar": "رقم الشاحنة",
+   "en": "Truck number",
+   "src": "ui"
+  },
+  "ui.10538": {
+   "ar": "أقصى حمولة",
+   "en": "Maximum load",
+   "src": "ui"
+  },
+  "ui.10539": {
+   "ar": "اسم المالك في الرخصة",
+   "en": "Owner name on the licence",
+   "src": "ui"
+  },
+  "ui.10540": {
+   "ar": "يرفع المستند",
+   "en": "Uploading the document",
+   "src": "ui"
+  },
+  "ui.10541": {
+   "ar": "بانتظار توكيل",
+   "en": "Awaiting power of attorney",
+   "src": "ui"
+  },
+  "ui.10542": {
+   "ar": "سُجلت الشاحنة",
+   "en": "Truck registered",
+   "src": "ui"
+  },
+  "ui.10543": {
+   "ar": "تم تسجيل الشاحنة",
+   "en": "Truck registered",
+   "src": "ui"
+  },
+  "ui.10544": {
+   "ar": "وبانتظار اعتماد الشركة",
+   "en": "and awaiting company approval",
+   "src": "ui"
+  },
+  "ui.10545": {
+   "ar": "تسجيل شاحنة جديدة",
+   "en": "Register a new truck",
+   "src": "ui"
+  },
+  "ui.10546": {
+   "ar": "تُسجل الشاحنة باسم مؤسستك وتدخل بحالة «قيد المراجعة» حتى تعتمدها الشركة. املأ الخطوات بالترتيب — يمكنك الرجوع لأي",
+   "en": "The truck is registered in your organisation's name and enters \"under review\" until the company approves it. Fill the steps in order — you can go back to any",
+   "src": "ui"
+  },
+  "ui.10547": {
+   "ar": "توزيع الحمل على المحاور (طن)",
+   "en": "Load distribution across axles (tonnes)",
+   "src": "ui"
+  },
+  "ui.10548": {
+   "ar": "مجموعات المحاور",
+   "en": "Axle groups",
+   "src": "ui"
+  },
+  "ui.10549": {
+   "ar": "المحاور الفيزيائية",
+   "en": "Physical axles",
+   "src": "ui"
+  },
+  "ui.10550": {
+   "ar": "الحد القانوني",
+   "en": "Legal limit",
+   "src": "ui"
+  },
+  "ui.10551": {
+   "ar": "الشكل في الملحق",
+   "en": "The figure in the annex",
+   "src": "ui"
+  },
+  "ui.10552": {
+   "ar": "المصدر والتاريخ",
+   "en": "Source and date",
+   "src": "ui"
+  },
+  "ui.10553": {
+   "ar": "مؤقت (المطبوع",
+   "en": "Temporary (printed",
+   "src": "ui"
+  },
+  "ui.10554": {
+   "ar": "مستحيل — الفارغ",
+   "en": "Impossible — the tare",
+   "src": "ui"
+  },
+  "ui.10555": {
+   "ar": "(فارغ تقديري",
+   "en": "(estimated tare",
+   "src": "ui"
+  },
+  "ui.10556": {
+   "ar": "حدود الزيادة والعقوبة",
+   "en": "Overload limits and penalty",
+   "src": "ui"
+  },
+  "ui.10557": {
+   "ar": "السماح:",
+   "en": "Tolerance:",
+   "src": "ui"
+  },
+  "ui.10558": {
+   "ar": "% — بدون رسوم.",
+   "en": "% — no charge.",
+   "src": "ui"
+  },
+  "ui.10559": {
+   "ar": "% فوق الحد القانوني —",
+   "en": "% above the legal limit —",
+   "src": "ui"
+  },
+  "ui.10560": {
+   "ar": "جنيه على كل طن زيادة من أول طن (شاملة الضريبة).",
+   "en": "EGP per excess tonne from the first tonne (tax included).",
+   "src": "ui"
+  },
+  "ui.10561": {
+   "ar": "فوق",
+   "en": "Above",
+   "src": "ui"
+  },
+  "ui.10562": {
+   "ar": "% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري.",
+   "en": "% — traffic law violation of 50–200 EGP + ban from bridges.",
+   "src": "ui"
+  },
+  "ui.10563": {
+   "ar": "أساس الغرامة:",
+   "en": "Penalty basis:",
+   "src": "ui"
+  },
+  "ui.10564": {
+   "ar": "الوزن الفارغ (طن)",
+   "en": "Tare weight (tonnes)",
+   "src": "ui"
+  },
+  "ui.10565": {
+   "ar": "الوزن المحمّل (طن)",
+   "en": "Laden weight (tonnes)",
+   "src": "ui"
+  },
+  "ui.10566": {
+   "ar": "داخل الحد",
+   "en": "Within the limit",
+   "src": "ui"
+  },
+  "ui.10567": {
+   "ar": "سماح بدون رسوم",
+   "en": "Tolerance with no charge",
+   "src": "ui"
+  },
+  "ui.10568": {
+   "ar": "غرامة",
+   "en": "Penalty",
+   "src": "ui"
+  },
+  "ui.10569": {
+   "ar": "ممنوع — مخالفة مرور + منع من الكباري",
+   "en": "Forbidden — traffic violation + bridge ban",
+   "src": "ui"
+  },
+  "ui.10570": {
+   "ar": "جنيه (",
+   "en": "EGP (",
+   "src": "ui"
+  },
+  "ui.10571": {
+   "ar": "طن ×",
+   "en": "tonnes ×",
+   "src": "ui"
+  },
+  "ui.10572": {
+   "ar": "طن · الحد",
+   "en": "tonnes · limit",
+   "src": "ui"
+  },
+  "ui.10573": {
+   "ar": "طن · الزيادة",
+   "en": "tonnes · excess",
+   "src": "ui"
+  },
+  "ui.10574": {
+   "ar": "حاسبة الزيادة",
+   "en": "Overload calculator",
+   "src": "ui"
+  },
+  "ui.10575": {
+   "ar": "التكوين",
+   "en": "Configuration",
+   "src": "ui"
+  },
+  "ui.10576": {
+   "ar": "الوزن الفارغ (رخصة)",
+   "en": "Tare weight (licence)",
+   "src": "ui"
+  },
+  "ui.10577": {
+   "ar": "الحمولة (رخصة)",
+   "en": "Payload (licence)",
+   "src": "ui"
+  },
+  "ui.10578": {
+   "ar": "إدخال أدمن",
+   "en": "Admin entry",
+   "src": "ui"
+  },
+  "ui.10579": {
+   "ar": "الوزن الفارغ",
+   "en": "Tare weight",
+   "src": "ui"
+  },
+  "ui.10580": {
+   "ar": "حمولة",
+   "en": "Payload",
+   "src": "ui"
+  },
+  "ui.10581": {
+   "ar": "الحمولة المسموحة لكل شاحنة",
+   "en": "Permitted payload per truck",
+   "src": "ui"
+  },
+  "ui.10582": {
+   "ar": "لديها حمولة مسجلة:",
+   "en": "have a recorded payload:",
+   "src": "ui"
+  },
+  "ui.10583": {
+   "ar": "· ناقصة البيانات:",
+   "en": "· missing data:",
+   "src": "ui"
+  },
+  "ui.10584": {
+   "ar": "شاحنات ناقصة البيانات (",
+   "en": "Trucks with missing data (",
+   "src": "ui"
+  },
+  "ui.10585": {
+   "ar": "كل الشاحنات لديها بيانات.",
+   "en": "All trucks have data.",
+   "src": "ui"
+  },
+  "ui.10586": {
+   "ar": "الحد",
+   "en": "Limit",
+   "src": "ui"
+  },
+  "ui.10587": {
+   "ar": "الوزن حتى الحد",
+   "en": "Weight up to the limit",
+   "src": "ui"
+  },
+  "ui.10588": {
+   "ar": "من الحد حتى +5%",
+   "en": "From the limit to +5%",
+   "src": "ui"
+  },
+  "ui.10589": {
+   "ar": "من +5% حتى +25%",
+   "en": "From +5% to +25%",
+   "src": "ui"
+  },
+  "ui.10590": {
+   "ar": "أكثر من +25%",
+   "en": "More than +25%",
+   "src": "ui"
+  },
+  "ui.10591": {
+   "ar": "حدود الحمولة القانونية — ملحق (أ)",
+   "en": "Legal load limits — annex (A)",
+   "src": "ui"
+  },
+  "ui.10592": {
+   "ar": "ملحق (أ)",
+   "en": "Annex (A)",
+   "src": "ui"
+  },
+  "ui.10593": {
+   "ar": "— قراءة",
+   "en": "— read only",
+   "src": "ui"
+  },
+  "ui.10594": {
+   "ar": "شاحنات مسجّلة بتكوين محاور:",
+   "en": "Trucks registered with an axle configuration:",
+   "src": "ui"
+  },
+  "ui.10595": {
+   "ar": "الجدول (13 تكوين)",
+   "en": "The table (13 configurations)",
+   "src": "ui"
+  },
+  "ui.10596": {
+   "ar": "تعارض مسجّل في الصورة:",
+   "en": "A recorded conflict in the figure:",
+   "src": "ui"
+  },
+  "ui.10597": {
+   "ar": "شروط الملحق",
+   "en": "Annex conditions",
+   "src": "ui"
+  },
+  "ui.10598": {
+   "ar": "سلّم العقوبات",
+   "en": "The penalty scale",
+   "src": "ui"
+  },
+  "ui.10599": {
+   "ar": "المعامل المحسوب × ${+fx.toFixed(4)} — زيادة ${+((fx - 1) * 100).toFixed(2)}%",
+   "en": "Calculated factor × ${+fx.toFixed(4)} — increase ${+((fx - 1) * 100).toFixed(2)}%",
+   "src": "ui"
+  },
+  "ui.10600": {
+   "ar": "اكتب سعر الوقود.",
+   "en": "Enter the fuel price.",
+   "src": "ui"
+  },
+  "ui.10601": {
+   "ar": "تعديل السعر مع سعر الوقود",
+   "en": "Adjust the price with the fuel price",
+   "src": "ui"
+  },
+  "ui.10602": {
+   "ar": "سعر الوقود (جنيه/لتر)",
+   "en": "Fuel price (EGP/litre)",
+   "src": "ui"
+  },
+  "ui.10603": {
+   "ar": "الأساس 20.50 — المعامل يُحسب تلقائياً: (السعر − 20.50) ÷ 20.50",
+   "en": "Base 20.50 — the factor is calculated automatically: (price − 20.50) ÷ 20.50",
+   "src": "ui"
+  },
+  "ui.10604": {
+   "ar": "احسب التكلفة الأرضية مع السعر",
+   "en": "Calculate the ground cost with the price",
+   "src": "ui"
+  },
+  "ui.10605": {
+   "ar": "سائق: يومية (جنيه)",
+   "en": "Driver: daily rate (EGP)",
+   "src": "ui"
+  },
+  "ui.10606": {
+   "ar": "سائق: كم في اليوم",
+   "en": "Driver: km per day",
+   "src": "ui"
+  },
+  "ui.10607": {
+   "ar": "يُحوَّل إلى عدد أيام الرحلة",
+   "en": "Converted to the number of trip days",
+   "src": "ui"
+  },
+  "ui.10608": {
+   "ar": "صيانة: جنيه لكل ١٠٠٠ كم",
+   "en": "Maintenance: EGP per 1,000 km",
+   "src": "ui"
+  },
+  "ui.10609": {
+   "ar": "إهلاك: جنيه لكل كم",
+   "en": "Depreciation: EGP per km",
+   "src": "ui"
+  },
+  "ui.10610": {
+   "ar": "رسوم طريق: جنيه لكل كم",
+   "en": "Road fees: EGP per km",
+   "src": "ui"
+  },
+  "ui.10611": {
+   "ar": "رسوم طريق: جنيه لكل رحلة",
+   "en": "Road fees: EGP per trip",
+   "src": "ui"
+  },
+  "ui.10612": {
+   "ar": "عمولة/إداري على السعر %",
+   "en": "Commission/admin on the price %",
+   "src": "ui"
+  },
+  "ui.10613": {
+   "ar": "٣٪ إداري + ٢٪ وكيل = ٥٪",
+   "en": "3% admin + 2% agent = 5%",
+   "src": "ui"
+  },
+  "ui.10614": {
+   "ar": "معامل السعر النهائي",
+   "en": "Final price factor",
+   "src": "ui"
+  },
+  "ui.10615": {
+   "ar": "١٫٣٤١ = هامش ١٠٪ + ٤٪ إداري ÷ ٠٫٨٥ نصيب السواق",
+   "en": "1.341 = 10% margin + 4% admin ÷ 0.85 driver share",
+   "src": "ui"
+  },
+  "ui.10616": {
+   "ar": "نصيب السائق من السعر %",
+   "en": "Driver share of the price %",
+   "src": "ui"
+  },
+  "ui.10617": {
+   "ar": "لتر/١٠٠كم فاضي",
+   "en": "litres/100 km empty",
+   "src": "ui"
+  },
+  "ui.10618": {
+   "ar": "الرجوع بدون حمولة",
+   "en": "Return without a load",
+   "src": "ui"
+  },
+  "ui.10619": {
+   "ar": "معامل الرجوع الفاضي",
+   "en": "Empty-return factor",
+   "src": "ui"
+  },
+  "ui.10620": {
+   "ar": "١ = رجوع فاضي كامل · ٠ = ذهاب فقط",
+   "en": "1 = fully empty return · 0 = outbound only",
+   "src": "ui"
+  },
+  "ui.10621": {
+   "ar": "لتر / ١٠٠ كم",
+   "en": "litres / 100 km",
+   "src": "ui"
+  },
+  "ui.10622": {
+   "ar": "لتر/١٠٠كم — ${o.label}",
+   "en": "litres/100 km — ${o.label}",
+   "src": "ui"
+  },
+  "ui.10623": {
+   "ar": "وزن المقترح (طن)",
+   "en": "Suggested weight (tonnes)",
+   "src": "ui"
+  },
+  "ui.10624": {
+   "ar": "علاوة الجامبو (جنيه لكل طن)",
+   "en": "Jumbo surcharge (EGP per tonne)",
+   "src": "ui"
+  },
+  "ui.10625": {
+   "ar": "مؤقتة",
+   "en": "Temporary",
+   "src": "ui"
+  },
+  "ui.10626": {
+   "ar": "الصف ${i + 1}: من",
+   "en": "Row ${i + 1}: from",
+   "src": "ui"
+  },
+  "ui.10627": {
+   "ar": "الصف ${i + 1}: إلى",
+   "en": "Row ${i + 1}: to",
+   "src": "ui"
+  },
+  "ui.10628": {
+   "ar": "الصف ${i + 1}: كم",
+   "en": "Row ${i + 1}: km",
+   "src": "ui"
+  },
+  "ui.10629": {
+   "ar": "الصف ${i + 1}: سعر الطن",
+   "en": "Row ${i + 1}: price per tonne",
+   "src": "ui"
+  },
+  "ui.10630": {
+   "ar": "حذف الصف",
+   "en": "Delete the row",
+   "src": "ui"
+  },
+  "ui.10631": {
+   "ar": "المتر: أول كيلو",
+   "en": "Per metre: first km",
+   "src": "ui"
+  },
+  "ui.10632": {
+   "ar": "المتر: كل كيلو بعده",
+   "en": "Per metre: each km after",
+   "src": "ui"
+  },
+  "ui.10633": {
+   "ar": "طن في المتر",
+   "en": "tonnes per metre",
+   "src": "ui"
+  },
+  "ui.10634": {
+   "ar": "السعة (متر)",
+   "en": "Capacity (metres)",
+   "src": "ui"
+  },
+  "ui.10635": {
+   "ar": "30.05, 31.23 أو رابط خرائط جوجل",
+   "en": "30.05, 31.23 or a Google Maps link",
+   "src": "ui"
+  },
+  "ui.10636": {
+   "ar": "اختياري، مثال: أبو رواش الصناعية",
+   "en": "Optional, e.g. Abu Rawash industrial zone",
+   "src": "ui"
+  },
+  "ui.10637": {
+   "ar": "أسماء أخرى",
+   "en": "Other names",
+   "src": "ui"
+  },
+  "ui.10638": {
+   "ar": "أسماء أخرى يكتبها الناس",
+   "en": "Other names people write",
+   "src": "ui"
+  },
+  "ui.10639": {
+   "ar": "عندما يتغيّر سعر الوقود، اكتب السعر الجديد هنا — المعامل والنسبة يُحسبان تلقائياً.",
+   "en": "When the fuel price changes, write the new price here — the factor and percentage are calculated automatically.",
+   "src": "ui"
+  },
+  "ui.10640": {
+   "ar": "التكلفة الأرضية",
+   "en": "Ground cost",
+   "src": "ui"
+  },
+  "ui.10641": {
+   "ar": "أسعار مقترحة للطن",
+   "en": "Suggested prices per tonne",
+   "src": "ui"
+  },
+  "ui.10642": {
+   "ar": "مقترح محسوب من الأرضية، وكل خانة قابلة للتعديل. علاوة الجامبو مؤقتة.",
+   "en": "A suggestion calculated from the ground cost, and every field is editable. The jumbo surcharge is temporary.",
+   "src": "ui"
+  },
+  "ui.10643": {
+   "ar": "إجمالي أطنان",
+   "en": "Total tonnes",
+   "src": "ui"
+  },
+  "ui.10644": {
+   "ar": "مثال: 20",
+   "en": "e.g. 20",
+   "src": "ui"
+  },
+  "ui.10645": {
+   "ar": "الكمية المتفق عليها *",
+   "en": "Agreed quantity *",
+   "src": "ui"
+  },
+  "ui.10646": {
+   "ar": "صندوق",
+   "en": "Box",
+   "src": "ui"
+  },
+  "ui.10647": {
+   "ar": "كونتر",
+   "en": "Container",
+   "src": "ui"
+  },
+  "ui.10648": {
+   "ar": "مثال: 4",
+   "en": "e.g. 4",
+   "src": "ui"
+  },
+  "ui.10649": {
+   "ar": "مثال: 13.6 × 2.45 × 2.7 م",
+   "en": "e.g. 13.6 × 2.45 × 2.7 m",
+   "src": "ui"
+  },
+  "ui.10650": {
+   "ar": "ونش",
+   "en": "Crane",
+   "src": "ui"
+  },
+  "ui.10651": {
+   "ar": "تصريح نقل ثقيل",
+   "en": "Heavy transport permit",
+   "src": "ui"
+  },
+  "ui.10652": {
+   "ar": "مواصفات الشاحنات المطلوبة",
+   "en": "Specifications of the required trucks",
+   "src": "ui"
+  },
+  "ui.10653": {
+   "ar": "مواصفات الشاحنة",
+   "en": "Truck specifications",
+   "src": "ui"
+  },
+  "ui.10654": {
+   "ar": "الأبعاد",
+   "en": "Dimensions",
+   "src": "ui"
+  },
+  "ui.10655": {
+   "ar": "بداية العقد *",
+   "en": "Contract start *",
+   "src": "ui"
+  },
+  "ui.10656": {
+   "ar": "نهاية العقد *",
+   "en": "Contract end *",
+   "src": "ui"
+  },
+  "ui.10657": {
+   "ar": "التأمين *",
+   "en": "Insurance *",
+   "src": "ui"
+  },
+  "ui.10658": {
+   "ar": "طريقة السداد *",
+   "en": "Payment method *",
+   "src": "ui"
+  },
+  "ui.10659": {
+   "ar": "أي بنود إضافية تود إضافتها (اختياري)",
+   "en": "Any additional terms you want to add (optional)",
+   "src": "ui"
+  },
+  "ui.10660": {
+   "ar": "بنود إضافية من عندك",
+   "en": "Your own additional terms",
+   "src": "ui"
+  },
+  "ui.10661": {
+   "ar": "عدد الشاحنات المطلوبة *",
+   "en": "Number of trucks required *",
+   "src": "ui"
+  },
+  "ui.10662": {
+   "ar": "نوع الشاحنات *",
+   "en": "Truck type *",
+   "src": "ui"
+  },
+  "ui.10663": {
+   "ar": "مثال: تريلا ستارة / جامبو",
+   "en": "e.g. curtain-side trailer / jumbo",
+   "src": "ui"
+  },
+  "ui.10664": {
+   "ar": "مسار التحميل المتكرر *",
+   "en": "Recurring loading route *",
+   "src": "ui"
+  },
+  "ui.10665": {
+   "ar": "مثال: مخزن أكتوبر",
+   "en": "e.g. October warehouse",
+   "src": "ui"
+  },
+  "ui.10666": {
+   "ar": "مسار التسليم المتكرر *",
+   "en": "Recurring delivery route *",
+   "src": "ui"
+  },
+  "ui.10667": {
+   "ar": "مثال: بضائع عامة",
+   "en": "e.g. general cargo",
+   "src": "ui"
+  },
+  "ui.10668": {
+   "ar": "الشركة / الجهة *",
+   "en": "Company / party *",
+   "src": "ui"
+  },
+  "ui.10669": {
+   "ar": "المسار — من *",
+   "en": "Route — from *",
+   "src": "ui"
+  },
+  "ui.10670": {
+   "ar": "مثال: القاهرة",
+   "en": "e.g. Cairo",
+   "src": "ui"
+  },
+  "ui.10671": {
+   "ar": "المسار — إلى *",
+   "en": "Route — to *",
+   "src": "ui"
+  },
+  "ui.10672": {
+   "ar": "مثال: جدة",
+   "en": "e.g. Jeddah",
+   "src": "ui"
+  },
+  "ui.10673": {
+   "ar": "ملاحظات (معدل النقلات، المواعيد…)",
+   "en": "Notes (trip rate, schedules…)",
+   "src": "ui"
+  },
+  "ui.10674": {
+   "ar": "الطلبات المتعددة تُسجَّل «بانتظار تسعير»، والعمليات تسعّرها وبعدها يمكنك طلب نقلة بضغطة دون إعادة ال",
+   "en": "Multiple requests are recorded as \"awaiting pricing\"; operations price them, then you can request a trip in one tap without re-entering the",
+   "src": "ui"
+  },
+  "ui.10675": {
+   "ar": "عقد مفتوح — طلب عرض",
+   "en": "Open contract — request a quote",
+   "src": "ui"
+  },
+  "ui.10676": {
+   "ar": "حدد ميعاد الدفع",
+   "en": "Set the payment date",
+   "src": "ui"
+  },
+  "ui.10677": {
+   "ar": "نسبة المقدم من 1 إلى 99",
+   "en": "Down payment percentage from 1 to 99",
+   "src": "ui"
+  },
+  "ui.10678": {
+   "ar": "حدد التأمين: مؤمن أو غير مؤمن",
+   "en": "Set the insurance: insured or not insured",
+   "src": "ui"
+  },
+  "ui.10679": {
+   "ar": "تاريخ النهاية يجب أن يكون بعد البداية",
+   "en": "The end date must be after the start",
+   "src": "ui"
+  },
+  "ui.10680": {
+   "ar": "اكتب الكمية المتفق عليها",
+   "en": "Enter the agreed quantity",
+   "src": "ui"
+  },
+  "ui.10681": {
+   "ar": "سُجلت الطلبات — بانتظار تسعير العمليات",
+   "en": "Requests recorded — awaiting operations pricing",
+   "src": "ui"
+  },
+  "ui.10682": {
+   "ar": "أُرسل طلب العرض للعمليات",
+   "en": "Quote request sent to operations",
+   "src": "ui"
+  },
+  "ui.10683": {
+   "ar": "أرسل الطلبات للتسعير",
+   "en": "Send the requests for pricing",
+   "src": "ui"
+  },
+  "ui.10684": {
+   "ar": "أرسل طلب العرض",
+   "en": "Send the quote request",
+   "src": "ui"
+  },
+  "ui.10685": {
+   "ar": "أساس الوكلاء",
+   "en": "Agent registry",
+   "src": "ui"
+  },
+  "ui.10686": {
+   "ar": "عروض عقود",
+   "en": "Contract offers",
+   "src": "ui"
+  },
+  "ui.10687": {
+   "ar": "عقود مفتوحة",
+   "en": "Open contracts",
+   "src": "ui"
+  },
+  "ui.10688": {
+   "ar": "الأماكن",
+   "en": "Places",
+   "src": "ui"
+  },
+  "ui.10689": {
+   "ar": "المقر والفروع",
+   "en": "Headquarters and branches",
+   "src": "ui"
+  },
+  "ui.10690": {
+   "ar": "المراجعات",
+   "en": "Reviews",
+   "src": "ui"
+  },
+  "ui.10691": {
+   "ar": "أنواع البضاعة",
+   "en": "Cargo types",
+   "src": "ui"
+  },
+  "ui.10692": {
+   "ar": "حدود الحمولة (ملحق أ)",
+   "en": "Load limits (annex A)",
+   "src": "ui"
+  },
+  "ui.10693": {
+   "ar": "الطوارئ",
+   "en": "Emergency",
+   "src": "ui"
+  },
+  "ui.10694": {
+   "ar": "النصوص القانونية",
+   "en": "Legal texts",
+   "src": "ui"
+  },
+  "ui.10695": {
+   "ar": "ربط السائقين بالشاحنة",
+   "en": "Linking drivers to the truck",
+   "src": "ui"
+  },
+  "ui.10696": {
+   "ar": "إدخال بيانات الرخصة",
+   "en": "Licence data entry",
+   "src": "ui"
+  },
+  "ui.10697": {
+   "ar": "المطابقة البنكية",
+   "en": "Bank reconciliation",
+   "src": "ui"
+  },
+  "ui.10698": {
+   "ar": "الأقساط",
+   "en": "Instalments",
+   "src": "ui"
+  },
+  "ui.10699": {
+   "ar": "التوقعات النقدية",
+   "en": "Cash projections",
+   "src": "ui"
+  },
+  "ui.10700": {
+   "ar": "نسخة التيست",
+   "en": "Test copy",
+   "src": "ui"
+  },
+  "ui.10701": {
+   "ar": "سجل النشاط",
+   "en": "Activity log",
+   "src": "ui"
+  },
+  "ui.10702": {
+   "ar": "الأمان والتوثيق",
+   "en": "Security and verification",
+   "src": "ui"
+  },
+  "ui.10703": {
+   "ar": "صلاحيات IT",
+   "en": "IT permissions",
+   "src": "ui"
+  },
+  "ui.10704": {
+   "ar": "الشركاء",
+   "en": "Partners",
+   "src": "ui"
+  },
+  "ui.10705": {
+   "ar": "بيانات العرض",
+   "en": "Demo data",
+   "src": "ui"
+  },
+  "ui.10706": {
+   "ar": "سجل الأرقام",
+   "en": "Numbers log",
+   "src": "ui"
+  },
+  "ui.10707": {
+   "ar": "حاسبة التراخيص",
+   "en": "Licence calculator",
+   "src": "ui"
+  },
+  "ui.10708": {
+   "ar": "مفاتيح API",
+   "en": "API keys",
+   "src": "ui"
+  },
+  "ui.10709": {
+   "ar": "استيراد العملاء المحتملين",
+   "en": "Import leads",
+   "src": "ui"
+  },
+  "ui.10710": {
+   "ar": "مسح القاعدة القديمة (الحسابات)",
+   "en": "Scan the old database (accounts)",
+   "src": "ui"
+  },
+  "ui.10711": {
+   "ar": "صندوق الأدوات",
+   "en": "Toolbox",
+   "src": "ui"
+  },
+  "ui.10712": {
+   "ar": "بدون تصنيف",
+   "en": "Uncategorised",
+   "src": "ui"
+  },
+  "ui.10713": {
+   "ar": "خطة الخريطة",
+   "en": "Map plan",
+   "src": "ui"
+  },
+  "ui.10714": {
+   "ar": "خريطة الأجهزة",
+   "en": "Devices map",
+   "src": "ui"
+  },
+  "ui.10715": {
+   "ar": "سجل التغييرات",
+   "en": "Change log",
+   "src": "ui"
+  },
+  "ui.10716": {
+   "ar": "قوالب البنود",
+   "en": "Item templates",
+   "src": "ui"
+  },
+  "ui.10717": {
+   "ar": "مستندات السائقين",
+   "en": "Driver documents",
+   "src": "ui"
+  },
+  "ui.10718": {
+   "ar": "مصفوفة المميزات",
+   "en": "Features matrix",
+   "src": "ui"
+  },
+  "ui.10719": {
+   "ar": "لم يكملوا",
+   "en": "Did not complete",
+   "src": "ui"
+  },
+  "ui.10720": {
+   "ar": "تقرير المستقطبين",
+   "en": "Recruiters report",
+   "src": "ui"
+  },
+  "ui.10721": {
+   "ar": "مركز النمو",
+   "en": "Growth centre",
+   "src": "ui"
+  },
+  "ui.10722": {
+   "ar": "غرفة الوكلاء",
+   "en": "Agents room",
+   "src": "ui"
+  },
+  "ui.10723": {
+   "ar": "غرفتي",
+   "en": "My room",
+   "src": "ui"
+  },
+  "ui.10724": {
+   "ar": "مكتبة المستندات",
+   "en": "Document library",
+   "src": "ui"
+  },
+  "ui.10725": {
+   "ar": "محلي",
+   "en": "Local",
+   "src": "ui"
+  },
+  "ui.10726": {
+   "ar": "طلب نقل محلي",
+   "en": "Local transport request",
+   "src": "ui"
+  },
+  "ui.10727": {
+   "ar": "شاحنات داخل مصر — تحميل وتسليم في نفس البلد",
+   "en": "Trucks inside Egypt — loading and delivery in the same country",
+   "src": "ui"
+  },
+  "ui.10728": {
+   "ar": "طلب نقل دولي",
+   "en": "International transport request",
+   "src": "ui"
+  },
+  "ui.10729": {
+   "ar": "شحن بري بين مصر والدول المجاورة",
+   "en": "Road freight between Egypt and neighbouring countries",
+   "src": "ui"
+  },
+  "ui.10730": {
+   "ar": "نقلات متعددة",
+   "en": "Multiple trips",
+   "src": "ui"
+  },
+  "ui.10731": {
+   "ar": "أكثر من نقلة على نفس المسار — العمليات تسعّرها",
+   "en": "More than one trip on the same route — operations price them",
+   "src": "ui"
+  },
+  "ui.10732": {
+   "ar": "عقود طويلة",
+   "en": "Long-term contracts",
+   "src": "ui"
+  },
+  "ui.10733": {
+   "ar": "عقد نقل دائم بأسعار متفق عليها",
+   "en": "A standing transport contract at agreed prices",
+   "src": "ui"
+  },
+  "ui.10734": {
+   "ar": "اطلب الآن — اختر نوع النقل",
+   "en": "Order now — choose the transport type",
+   "src": "ui"
+  },
+  "ui.10735": {
+   "ar": "9–11 صباحاً",
+   "en": "9–11 am",
+   "src": "ui"
+  },
+  "ui.10736": {
+   "ar": "11–1 ظهراً",
+   "en": "11 am–1 pm",
+   "src": "ui"
+  },
+  "ui.10737": {
+   "ar": "1–3 عصراً",
+   "en": "1–3 pm",
+   "src": "ui"
+  },
+  "ui.10738": {
+   "ar": "3–5 عصراً",
+   "en": "3–5 pm",
+   "src": "ui"
+  },
+  "ui.10739": {
+   "ar": "5–7 مساءً",
+   "en": "5–7 pm",
+   "src": "ui"
+  },
+  "ui.10740": {
+   "ar": "احجز ميعاداً",
+   "en": "Book a time",
+   "src": "ui"
+  },
+  "ui.10741": {
+   "ar": "اختر الفترة الزمنية أولاً",
+   "en": "Choose the time slot first",
+   "src": "ui"
+  },
+  "ui.10742": {
+   "ar": "أكمل الطلب",
+   "en": "Complete the request",
+   "src": "ui"
+  },
+  "ui.10743": {
+   "ar": "لا توجد طلبات على حسابك بعد.",
+   "en": "There are no requests on your account yet.",
+   "src": "ui"
+  },
+  "ui.10744": {
+   "ar": "عرض المزيد (${rows.length - shown.length} متبقٍ)",
+   "en": "Show more (${rows.length - shown.length} left)",
+   "src": "ui"
+  },
+  "ui.10745": {
+   "ar": "الطلبات والمدفوعات",
+   "en": "Requests and payments",
+   "src": "ui"
+  },
+  "ui.10746": {
+   "ar": "أهلاً ⁨${S.meta.user.name}⁩، أرسل طلبك وتابع حالته من هنا.",
+   "en": "Welcome ⁨${S.meta.user.name}⁩, send your request and follow its status from here.",
+   "src": "ui"
+  },
+  "ui.10747": {
+   "ar": "اطلب الآن",
+   "en": "Order now",
+   "src": "ui"
+  },
+  "ui.10748": {
+   "ar": "اختر نوع النقل وأرسل طلبك",
+   "en": "Choose the transport type and send your request",
+   "src": "ui"
+  },
+  "ui.10749": {
+   "ar": "اختر اليوم والفترة أولاً",
+   "en": "Choose the day and the slot first",
+   "src": "ui"
+  },
+  "ui.10750": {
+   "ar": "افتح إدارة الرحلات وراجع السيارة والسائق.",
+   "en": "Open trip management and review the vehicle and driver.",
+   "src": "ui"
+  },
+  "ui.10751": {
+   "ar": "الرحلات الجارية",
+   "en": "Running trips",
+   "src": "ui"
+  },
+  "ui.10752": {
+   "ar": "الرحلات المنفذة",
+   "en": "Completed trips",
+   "src": "ui"
+  },
+  "ui.10753": {
+   "ar": "إجمالي المسافة المقطوعة",
+   "en": "Total distance covered",
+   "src": "ui"
+  },
+  "ui.10754": {
+   "ar": "بانتظار ردك",
+   "en": "Awaiting your reply",
+   "src": "ui"
+  },
+  "ui.10755": {
+   "ar": "رحلاتك على الخريطة",
+   "en": "Your trips on the map",
+   "src": "ui"
+  },
+  "ui.10756": {
+   "ar": "كشف الحساب والمدفوعات",
+   "en": "Statement and payments",
+   "src": "ui"
+  },
+  "ui.10757": {
+   "ar": "أنواع النقل",
+   "en": "Transport types",
+   "src": "ui"
+  },
+  "ui.10758": {
+   "ar": "رحلاتك",
+   "en": "Your trips",
+   "src": "ui"
+  },
+  "ui.10759": {
+   "ar": "كل الرحلات وحالتها",
+   "en": "All trips and their status",
+   "src": "ui"
+  },
+  "ui.10760": {
+   "ar": "تابع شحنة برقمها",
+   "en": "Track a shipment by its number",
+   "src": "ui"
+  },
+  "ui.10761": {
+   "ar": "التحصيلات",
+   "en": "Collections",
+   "src": "ui"
+  },
+  "ui.10762": {
+   "ar": "المستحق عليك ومواعيده",
+   "en": "What you owe and its due dates",
+   "src": "ui"
+  },
+  "ui.10763": {
+   "ar": "الطلبات وحالاتها",
+   "en": "Requests and their status",
+   "src": "ui"
+  },
+  "ui.10764": {
+   "ar": "مساحة إعلانية",
+   "en": "Advertising space",
+   "src": "ui"
+  },
+  "ui.10765": {
+   "ar": "إعلان راعي",
+   "en": "Sponsor ad",
+   "src": "ui"
+  },
+  "ui.10766": {
+   "ar": "نقل بري داخل مصر",
+   "en": "Road freight inside Egypt",
+   "src": "ui"
+  },
+  "ui.10767": {
+   "ar": "بين كل المحافظات",
+   "en": "Between all governorates",
+   "src": "ui"
+  },
+  "ui.10768": {
+   "ar": "نقل البضائع بين محافظات مصر بشاحنات مغلقة ومكشوفة، والسعر يُحدَّد قبل التحميل من المسافة والحمولة ونوع ال",
+   "en": "Freight between Egyptian governorates with covered and open trucks; the price is set before loading from the distance, the load and the type of",
+   "src": "ui"
+  },
+  "ui.10769": {
+   "ar": "تغطية خطوط بين المحافظات",
+   "en": "Coverage of inter-governorate routes",
+   "src": "ui"
+  },
+  "ui.10770": {
+   "ar": "سعر مكتوب قبل التحميل",
+   "en": "A written price before loading",
+   "src": "ui"
+  },
+  "ui.10771": {
+   "ar": "تتبع الرحلة من التحميل حتى التسليم",
+   "en": "Trip tracking from loading through to delivery",
+   "src": "ui"
+  },
+  "ui.10772": {
+   "ar": "نقل ثقيل ومعدات",
+   "en": "Heavy transport and equipment",
+   "src": "ui"
+  },
+  "ui.10773": {
+   "ar": "لوبد وقلاب",
+   "en": "Lowbed and tipper",
+   "src": "ui"
+  },
+  "ui.10774": {
+   "ar": "نقل المعدات والحمولات التي تحتاج شاحنات مخصوصة، بحساب الحد الأدنى للحمولة ونوع الشاحنة قبل التسعير.",
+   "en": "Moving equipment and loads that need special trucks, with the minimum billable load and the truck type set before pricing.",
+   "src": "ui"
+  },
+  "ui.10775": {
+   "ar": "لوبد للمعدات الثقيلة",
+   "en": "Lowbed for heavy equipment",
+   "src": "ui"
+  },
+  "ui.10776": {
+   "ar": "قلاب لمواد البناء",
+   "en": "Tipper for building materials",
+   "src": "ui"
+  },
+  "ui.10777": {
+   "ar": "حد أدنى للفوترة يُكتب في العرض قبل الاتفاق",
+   "en": "A minimum billing amount written in the quote before agreement",
+   "src": "ui"
+  },
+  "ui.10778": {
+   "ar": "قدّر سعر النقلة",
+   "en": "Estimate the trip price",
+   "src": "ui"
+  },
+  "ui.10779": {
+   "ar": "استيراد وتصدير",
+   "en": "Import and export",
+   "src": "ui"
+  },
+  "ui.10780": {
+   "ar": "رحلات من وإلى خارج مصر، مع بيانات المنفذ والجمارك والتأمين على البضاعة في عرض السعر.",
+   "en": "Trips to and from outside Egypt, with the crossing, customs and cargo insurance details in the quote.",
+   "src": "ui"
+  },
+  "ui.10781": {
+   "ar": "منفذ جمركي وسعر منفصل",
+   "en": "Customs crossing and a separate price",
+   "src": "ui"
+  },
+  "ui.10782": {
+   "ar": "تأمين على البضاعة اختياري",
+   "en": "Optional cargo insurance",
+   "src": "ui"
+  },
+  "ui.10783": {
+   "ar": "مستندات الشحنة على النظام",
+   "en": "Shipment documents in the system",
+   "src": "ui"
+  },
+  "ui.10784": {
+   "ar": "برقم الرحلة",
+   "en": "By trip number",
+   "src": "ui"
+  },
+  "ui.10785": {
+   "ar": "تتبع بدون تسجيل دخول: المراحل السبع للرحلة والخريطة المباشرة وبيانات السائق وإثبات التسليم.",
+   "en": "Tracking without signing in: the seven trip stages, the live map, the driver details and the proof of delivery.",
+   "src": "ui"
+  },
+  "ui.10786": {
+   "ar": "تتبع برقم النقلة",
+   "en": "Track by trip number",
+   "src": "ui"
+  },
+  "ui.10787": {
+   "ar": "المراحل السبع بالوقت",
+   "en": "The seven stages with times",
+   "src": "ui"
+  },
+  "ui.10788": {
+   "ar": "بيانات السائق وإثبات التسليم",
+   "en": "Driver details and proof of delivery",
+   "src": "ui"
+  },
+  "ui.10789": {
+   "ar": "افتح صفحة التتبع",
+   "en": "Open the tracking page",
+   "src": "ui"
+  },
+  "ui.10790": {
+   "ar": "تطبيقات ديزل",
+   "en": "Diesel apps",
+   "src": "ui"
+  },
+  "ui.10791": {
+   "ar": "أربع واجهات",
+   "en": "Four interfaces",
+   "src": "ui"
+  },
+  "ui.10792": {
+   "ar": "واجهة للعميل وأخرى للسائق/الشريك وثالثة للوكيل ورابعة للمالك، كلها من نفس الحساب على المتصفح أو كتطبيق مث",
+   "en": "An interface for the client, one for the driver/partner, one for the agent and one for the owner, all from the same account in the browser or as an installed app",
+   "src": "ui"
+  },
+  "ui.10793": {
+   "ar": "حساب واحد لكل الأدوار",
+   "en": "One account for every role",
+   "src": "ui"
+  },
+  "ui.10794": {
+   "ar": "النظام ينشئ نسخة يومية على السيرفر نفسه. هذه النسخة إضافية خارجه: سكريبت على حساب جوجل الخاص بالشركة يسحب قاعدة البيانات",
+   "en": "The system makes a daily backup on the server itself. This backup is an additional one outside it: a script on the company Google account pulls the database",
+   "src": "ui"
+  },
+  "ui.10795": {
+   "ar": "عجز وزن",
+   "en": "Weight shortage",
+   "src": "ui"
+  },
+  "ui.10796": {
+   "ar": "رفع مستند تسجيل",
+   "en": "Upload a registration document",
+   "src": "ui"
+  },
+  "ui.10797": {
+   "ar": "اعتماد مستند تسجيل",
+   "en": "Approve a registration document",
+   "src": "ui"
+  },
+  "ui.10798": {
+   "ar": "طلب مستند تسجيل",
+   "en": "Request a registration document",
+   "src": "ui"
+  },
+  "ui.10799": {
+   "ar": "سعر من عرض",
+   "en": "Price from an offer",
+   "src": "ui"
+  },
+  "ui.10800": {
+   "ar": "سعر من الطلب",
+   "en": "Price from the request",
+   "src": "ui"
+  },
+  "ui.10801": {
+   "ar": "اعتماد أول جهاز للمالك (تلقائي)",
+   "en": "Approving the owner's first device (automatic)",
+   "src": "ui"
+  },
+  "ui.10802": {
+   "ar": "محاولة دخول المالك من جهاز جديد (بانتظار الموافقة)",
+   "en": "Owner sign-in attempt from a new device (awaiting approval)",
+   "src": "ui"
+  },
+  "ui.10803": {
+   "ar": "محاولة دخول من جهاز بانتظار الموافقة",
+   "en": "Sign-in attempt from a device awaiting approval",
+   "src": "ui"
+  },
+  "ui.10804": {
+   "ar": "محاولة دخول من جهاز ملغي تسجيله",
+   "en": "Sign-in attempt from a deregistered device",
+   "src": "ui"
+  },
+  "ui.10805": {
+   "ar": "اعتماد جهاز للمالك",
+   "en": "Approve a device for the owner",
+   "src": "ui"
+  },
+  "ui.10806": {
+   "ar": "تأكيد المالك لجهازه بنفسه",
+   "en": "The owner confirming his own device",
+   "src": "ui"
+  },
+  "ui.10807": {
+   "ar": "رفض جهاز",
+   "en": "Reject a device",
+   "src": "ui"
+  },
+  "ui.10808": {
+   "ar": "إلغاء تسجيل جهاز",
+   "en": "Deregister a device",
+   "src": "ui"
+  },
+  "ui.10809": {
+   "ar": "منح/تعديل صلاحيات شريك",
+   "en": "Grant/change partner permissions",
+   "src": "ui"
+  },
+  "ui.10810": {
+   "ar": "إيقاف شريك",
+   "en": "Suspend a partner",
+   "src": "ui"
+  },
+  "ui.10811": {
+   "ar": "تفعيل شريك",
+   "en": "Reactivate a partner",
+   "src": "ui"
+  },
+  "ui.10812": {
+   "ar": "اطلاع على سجل النشاط بالـIP الكامل",
+   "en": "Viewing the activity log with the full IP",
+   "src": "ui"
+  },
+  "ui.10813": {
+   "ar": "تنظيف سجل النشاط (احتفاظ 180 يوماً)",
+   "en": "Pruning the activity log (180-day retention)",
+   "src": "ui"
+  },
+  "ui.10814": {
+   "ar": "نسخة ناجحة",
+   "en": "Successful backup",
+   "src": "ui"
+  },
+  "ui.10815": {
+   "ar": "نسخة فاشلة",
+   "en": "Failed backup",
+   "src": "ui"
+  },
+  "ui.10816": {
+   "ar": "بريد أُرسل",
+   "en": "Email sent",
+   "src": "ui"
+  },
+  "ui.10817": {
+   "ar": "بريد فشل",
+   "en": "Email failed",
+   "src": "ui"
+  },
+  "ui.10818": {
+   "ar": "اسم الموقع",
+   "en": "Site name",
+   "src": "ui"
+  },
+  "ui.10819": {
+   "ar": "الرقم الضريبي",
+   "en": "Tax number",
+   "src": "ui"
+  },
+  "ui.10820": {
+   "ar": "مصاريف إدارية",
+   "en": "Administrative expenses",
+   "src": "ui"
+  },
+  "ui.10821": {
+   "ar": "دقائق إلغاء العرض",
+   "en": "Offer cancellation minutes",
+   "src": "ui"
+  },
+  "ui.10822": {
+   "ar": "خصم ضريبي عميل",
+   "en": "Client tax deduction",
+   "src": "ui"
+  },
+  "ui.10823": {
+   "ar": "خصم ضريبي مورد",
+   "en": "Supplier tax deduction",
+   "src": "ui"
+  },
+  "ui.10824": {
+   "ar": "تحذير الائتمان",
+   "en": "Credit warning",
+   "src": "ui"
+  },
+  "ui.10825": {
+   "ar": "شروط البوليصة",
+   "en": "Policy terms",
+   "src": "ui"
+  },
+  "ui.10826": {
+   "ar": "شروط الاتفاق",
+   "en": "Agreement terms",
+   "src": "ui"
+  },
+  "ui.10827": {
+   "ar": "معرّف جوجل",
+   "en": "Google ID",
+   "src": "ui"
+  },
+  "ui.10828": {
+   "ar": "اعتمد بواسطة",
+   "en": "Approved by",
+   "src": "ui"
+  },
+  "ui.10829": {
+   "ar": "التوكيل:",
+   "en": "Power of attorney:",
+   "src": "ui"
+  },
+  "ui.10830": {
+   "ar": "البيانات",
+   "en": "Details",
+   "src": "ui"
+  },
+  "ui.10831": {
+   "ar": "الماركة والموديل",
+   "en": "Make and model",
+   "src": "ui"
+  },
+  "ui.10832": {
+   "ar": "الرخصة والتأمين",
+   "en": "Licence and insurance",
+   "src": "ui"
+  },
+  "ui.10833": {
+   "ar": "ترخيص الرأس:",
+   "en": "Tractor licence:",
+   "src": "ui"
+  },
+  "ui.10834": {
+   "ar": "التشغيل والأمان",
+   "en": "Operation and safety",
+   "src": "ui"
+  },
+  "ui.10835": {
+   "ar": "يعمل في",
+   "en": "Works in",
+   "src": "ui"
+  },
+  "ui.10836": {
+   "ar": "ماكينة التبريد",
+   "en": "Refrigeration unit",
+   "src": "ui"
+  },
+  "ui.10837": {
+   "ar": "مهمات الأمان",
+   "en": "Safety gear",
+   "src": "ui"
+  },
+  "ui.10838": {
+   "ar": "ترخيص المقطورة:",
+   "en": "Trailer licence:",
+   "src": "ui"
+  },
+  "ui.10839": {
+   "ar": "اربط مقطورة",
+   "en": "Attach a trailer",
+   "src": "ui"
+  },
+  "ui.10840": {
+   "ar": "فك المقطورة",
+   "en": "Detach the trailer",
+   "src": "ui"
+  },
+  "ui.10841": {
+   "ar": "سجل الربط والفك:",
+   "en": "Attach/detach log:",
+   "src": "ui"
+  },
+  "ui.10842": {
+   "ar": "ربط مقطورة",
+   "en": "Trailer attached",
+   "src": "ui"
+  },
+  "ui.10843": {
+   "ar": "نقل مقطورة",
+   "en": "Trailer moved",
+   "src": "ui"
+  },
+  "ui.10844": {
+   "ar": "السائق الحالي",
+   "en": "Current driver",
+   "src": "ui"
+  },
+  "ui.10845": {
+   "ar": "رحلاته على الشاحنة",
+   "en": "His trips on the truck",
+   "src": "ui"
+  },
+  "ui.10846": {
+   "ar": "آخر رحلة",
+   "en": "Last trip",
+   "src": "ui"
+  },
+  "ui.10847": {
+   "ar": "رحلاتها",
+   "en": "Its trips",
+   "src": "ui"
+  },
+  "ui.10848": {
+   "ar": "الأزرار المتاحة لصاحب الشاحنة فقط: رفع مستندات، وربط/فك المقطورة.",
+   "en": "The buttons available to the truck owner only: uploading documents, and attaching/detaching the trailer.",
+   "src": "ui"
+  },
+  "ui.10849": {
+   "ar": "افتح الفاتورة",
+   "en": "Open the invoice",
+   "src": "ui"
+  },
+  "ui.10850": {
+   "ar": "تسجيل مصروف",
+   "en": "Record an expense",
+   "src": "ui"
+  },
+  "ui.10851": {
+   "ar": "نوع المصروف *",
+   "en": "Expense type *",
+   "src": "ui"
+  },
+  "ui.10852": {
+   "ar": "البيان *",
+   "en": "Description *",
+   "src": "ui"
+  },
+  "ui.10853": {
+   "ar": "مثال: قطع غيار – طقم فرامل",
+   "en": "e.g. spare parts – brake set",
+   "src": "ui"
+  },
+  "ui.10854": {
+   "ar": "فاتورة / إيصال (صورة أو PDF)",
+   "en": "Invoice / receipt (image or PDF)",
+   "src": "ui"
+  },
+  "ui.10855": {
+   "ar": "ارفع الفاتورة",
+   "en": "Upload the invoice",
+   "src": "ui"
+  },
+  "ui.10856": {
+   "ar": "سجّل المصروف",
+   "en": "Record the expense",
+   "src": "ui"
+  },
+  "ui.10857": {
+   "ar": "إجمالي الشاحنة",
+   "en": "Truck total",
+   "src": "ui"
+  },
+  "ui.10858": {
+   "ar": "عدد المصروفات",
+   "en": "Number of expenses",
+   "src": "ui"
+  },
+  "ui.10859": {
+   "ar": "ملف الشاحنة",
+   "en": "Truck file",
+   "src": "ui"
+  },
+  "ui.10860": {
+   "ar": "من أخطر",
+   "en": "Who gave notice",
+   "src": "ui"
+  },
+  "ui.10861": {
+   "ar": "أُقفل العقد بإخطار",
+   "en": "Contract closed by notice",
+   "src": "ui"
+  },
+  "ui.10862": {
+   "ar": "حالة العقد",
+   "en": "Contract status",
+   "src": "ui"
+  },
+  "ui.10863": {
+   "ar": "حُدّثت الحالة",
+   "en": "Status updated",
+   "src": "ui"
+  },
+  "ui.10864": {
+   "ar": "كود الطلب (ORD-...)",
+   "en": "Request code (ORD-...)",
+   "src": "ui"
+  },
+  "ui.10865": {
+   "ar": "كود الطلب",
+   "en": "Request code",
+   "src": "ui"
+  },
+  "ui.10866": {
+   "ar": "ارتبط الطلب",
+   "en": "Request linked",
+   "src": "ui"
+  },
+  "ui.10867": {
+   "ar": "من (مكان)",
+   "en": "From (place)",
+   "src": "ui"
+  },
+  "ui.10868": {
+   "ar": "إلى (مكان)",
+   "en": "To (place)",
+   "src": "ui"
+  },
+  "ui.10869": {
+   "ar": "ساري من",
+   "en": "Valid from",
+   "src": "ui"
+  },
+  "ui.10870": {
+   "ar": "أُضيف بند السعر",
+   "en": "Price item added",
+   "src": "ui"
+  },
+  "ui.10871": {
+   "ar": "أي مكان",
+   "en": "Any place",
+   "src": "ui"
+  },
+  "ui.10872": {
+   "ar": "أي نوع",
+   "en": "Any type",
+   "src": "ui"
+  },
+  "ui.10873": {
+   "ar": "الأسعار المتفق عليها",
+   "en": "Agreed prices",
+   "src": "ui"
+  },
+  "ui.10874": {
+   "ar": "أضف بند سعر",
+   "en": "Add a price item",
+   "src": "ui"
+  },
+  "ui.10875": {
+   "ar": "كل العقود",
+   "en": "All contracts",
+   "src": "ui"
+  },
+  "ui.10876": {
+   "ar": "مدة الإشعار",
+   "en": "Notice period",
+   "src": "ui"
+  },
+  "ui.10877": {
+   "ar": "مقفول بإخطار:",
+   "en": "Closed by notice:",
+   "src": "ui"
+  },
+  "ui.10878": {
+   "ar": "نقلات حية",
+   "en": "Live trips",
+   "src": "ui"
+  },
+  "ui.10879": {
+   "ar": "إجمالي المنفذ",
+   "en": "Total executed",
+   "src": "ui"
+  },
+  "ui.10880": {
+   "ar": "إجمالي المفوتر",
+   "en": "Total invoiced",
+   "src": "ui"
+  },
+  "ui.10881": {
+   "ar": "مفوتر زيادة",
+   "en": "Invoiced over",
+   "src": "ui"
+  },
+  "ui.10882": {
+   "ar": "الطلبات تحت العقد",
+   "en": "Requests under the contract",
+   "src": "ui"
+  },
+  "ui.10883": {
+   "ar": "اربط الطلب",
+   "en": "Link the request",
+   "src": "ui"
+  },
+  "ui.10884": {
+   "ar": "الإغلاق بإخطار",
+   "en": "Closing by notice",
+   "src": "ui"
+  },
+  "ui.10885": {
+   "ar": "السيرفر يرفض الإغلاق بدون تاريخ الإخطار وسببه ومن أخطر — الثلاثة معاً.",
+   "en": "The server refuses closing without the notice date, its reason and who gave notice — all three together.",
+   "src": "ui"
+  },
+  "ui.10886": {
+   "ar": "اقفل بإخطار",
+   "en": "Close by notice",
+   "src": "ui"
+  },
+  "ui.10887": {
+   "ar": "احفظ الحالة",
+   "en": "Save the status",
+   "src": "ui"
+  },
+  "ui.10888": {
+   "ar": "وصل التنبيه",
+   "en": "Alert received",
+   "src": "ui"
+  },
+  "ui.10889": {
+   "ar": "· صف اختبار",
+   "en": "· test row",
+   "src": "ui"
+  },
+  "ui.10890": {
+   "ar": "وقت الجهاز",
+   "en": "Device time",
+   "src": "ui"
+  },
+  "ui.10891": {
+   "ar": "— وصل التنبيه بعد ما سجّل الجهاز",
+   "en": "— the alert arrived after the device recorded",
+   "src": "ui"
+  },
+  "ui.10892": {
+   "ar": "مطابق لوقت السيرفر",
+   "en": "Matches the server time",
+   "src": "ui"
+  },
+  "ui.10893": {
+   "ar": "· بعد",
+   "en": "· after",
+   "src": "ui"
+  },
+  "ui.10894": {
+   "ar": "تصعيد أول",
+   "en": "First escalation",
+   "src": "ui"
+  },
+  "ui.10895": {
+   "ar": "تنبيه ثانٍ لغرفة العمليات",
+   "en": "A second alert to the operations room",
+   "src": "ui"
+  },
+  "ui.10896": {
+   "ar": "تصعيد حرج",
+   "en": "Critical escalation",
+   "src": "ui"
+  },
+  "ui.10897": {
+   "ar": "حرجة — العميل والأطراف",
+   "en": "Critical — the client and the parties",
+   "src": "ui"
+  },
+  "ui.10898": {
+   "ar": "اتصال بالسائق",
+   "en": "Call the driver",
+   "src": "ui"
+  },
+  "ui.10899": {
+   "ar": "الموقع على جوجل",
+   "en": "Location on Google",
+   "src": "ui"
+  },
+  "ui.10900": {
+   "ar": "افتح الحادث",
+   "en": "Open the incident",
+   "src": "ui"
+  },
+  "ui.10901": {
+   "ar": "افتح النقلة",
+   "en": "Open the trip",
+   "src": "ui"
+  },
+  "ui.10902": {
+   "ar": "سبب الإقفال (اختياري):",
+   "en": "Closing reason (optional):",
+   "src": "ui"
+  },
+  "ui.10903": {
+   "ar": "أُقفل التنبيه والحادث",
+   "en": "Alert and incident closed",
+   "src": "ui"
+  },
+  "ui.10904": {
+   "ar": "إقفال التنبيه",
+   "en": "Close the alert",
+   "src": "ui"
+  },
+  "ui.10905": {
+   "ar": "🚨 استغاثة",
+   "en": "🚨 Distress call",
+   "src": "ui"
+  },
+  "ui.10906": {
+   "ar": "اختبار",
+   "en": "Test",
+   "src": "ui"
+  },
+  "ui.10907": {
+   "ar": "كل التنبيهات",
+   "en": "All alerts",
+   "src": "ui"
+  },
+  "ui.10908": {
+   "ar": "الطرف/الوكيل",
+   "en": "Party/agent",
+   "src": "ui"
+  },
+  "ui.10909": {
+   "ar": "كود البلاغ",
+   "en": "Report code",
+   "src": "ui"
+  },
+  "ui.10910": {
+   "ar": "نقاط الموقع",
+   "en": "Location points",
+   "src": "ui"
+  },
+  "ui.10911": {
+   "ar": "اسم المفتاح (مثال: ERP شركة النور)",
+   "en": "Key name (e.g. Al-Nour ERP)",
+   "src": "ui"
+  },
+  "ui.10912": {
+   "ar": "عميل — يرى شحناته هو",
+   "en": "Client — sees its own shipments",
+   "src": "ui"
+  },
+  "ui.10913": {
+   "ar": "مورد — يرى شحنات شاحناته (يحتاج اعتماد المالك)",
+   "en": "Supplier — sees its trucks' shipments (needs owner approval)",
+   "src": "ui"
+  },
+  "ui.10914": {
+   "ar": "IP مسموح (اختياري، فاصلة بين كل واحد)",
+   "en": "Allowed IPs (optional, comma-separated)",
+   "src": "ui"
+  },
+  "ui.10915": {
+   "ar": "المفتاح الجديد",
+   "en": "The new key",
+   "src": "ui"
+  },
+  "ui.10916": {
+   "ar": "هذا المفتاح يظهر مرة واحدة فقط — احفظه في مكان آمن. لن يستطيع أحد قراءته من النظام مرة أخرى.",
+   "en": "This key appears only once — keep it somewhere safe. No one can read it from the system again.",
+   "src": "ui"
+  },
+  "ui.10917": {
+   "ar": "اكتب كلمة مرور حسابك في خانة التأكيد أعلاه",
+   "en": "Write your account password in the confirmation field above",
+   "src": "ui"
+  },
+  "ui.10918": {
+   "ar": "مفتاح جديد",
+   "en": "New key",
+   "src": "ui"
+  },
+  "ui.10919": {
+   "ar": "إنشاء المفتاح",
+   "en": "Create the key",
+   "src": "ui"
+  },
+  "ui.10920": {
+   "ar": "اعتمده",
+   "en": "Approve it",
+   "src": "ui"
+  },
+  "ui.10921": {
+   "ar": "تم اعتماد المفتاح",
+   "en": "Key approved",
+   "src": "ui"
+  },
+  "ui.10922": {
+   "ar": "إلغاء المفتاح «${k.name}»؟ أي نظام يستخدمه سيتوقف فوراً.",
+   "en": "Revoke the key \"${k.name}\"? Any system using it stops immediately.",
+   "src": "ui"
+  },
+  "ui.10923": {
+   "ar": "تم إلغاء المفتاح",
+   "en": "Key revoked",
+   "src": "ui"
+  },
+  "ui.10924": {
+   "ar": "المفاتيح (${d.keys.length})",
+   "en": "Keys (${d.keys.length})",
+   "src": "ui"
+  },
+  "ui.10925": {
+   "ar": "البادئة",
+   "en": "Prefix",
+   "src": "ui"
+  },
+  "ui.10926": {
+   "ar": "الحد/دقيقة",
+   "en": "Limit/minute",
+   "src": "ui"
+  },
+  "ui.10927": {
+   "ar": "سر الـwebhook",
+   "en": "Webhook secret",
+   "src": "ui"
+  },
+  "ui.10928": {
+   "ar": "النظام يبعت POST لرابطك عند الأحداث المختارة، والتوقيع في هيدر X-Diziel-Signature بصيغة t=…,v1=HMAC-SHA256(se",
+   "en": "The system sends a POST to your URL on the selected events, with the signature in the X-Diziel-Signature header as t=…,v1=HMAC-SHA256(se",
+   "src": "ui"
+  },
+  "ui.10929": {
+   "ar": "الأحداث",
+   "en": "Events",
+   "src": "ui"
+  },
+  "ui.10930": {
+   "ar": "آخر حالة",
+   "en": "Last status",
+   "src": "ui"
+  },
+  "ui.10931": {
+   "ar": "آخر محاولة",
+   "en": "Last attempt",
+   "src": "ui"
+  },
+  "ui.10932": {
+   "ar": "المفتاح",
+   "en": "Key",
+   "src": "ui"
+  },
+  "ui.10933": {
+   "ar": "مللي ثانية",
+   "en": "milliseconds",
+   "src": "ui"
+  },
+  "ui.10934": {
+   "ar": "سجل طلبات الـAPI",
+   "en": "API requests log",
+   "src": "ui"
+  },
+  "ui.10935": {
+   "ar": "تحميل آخر 300 طلب",
+   "en": "Load the last 300 requests",
+   "src": "ui"
+  },
+  "ui.10936": {
+   "ar": "كل مفتاح مربوط بشركة واحدة، ويرى بياناتها فقط (العزل على مستوى الاستعلام). المفتاح يُخزن مهشَّماً — يظهر مرة وا",
+   "en": "Each key is tied to one company and sees its data only (isolation at the query level). The key is stored hashed — it appears once and",
+   "src": "ui"
+  },
+  "ui.10937": {
+   "ar": "تُحسب عند استحقاق الفاتورة",
+   "en": "Calculated when the invoice falls due",
+   "src": "ui"
+  },
+  "ui.10938": {
+   "ar": "الإجمالي بعد الضريبة",
+   "en": "Total after tax",
+   "src": "ui"
+  },
+  "ui.10939": {
+   "ar": "العدد / الوحدات",
+   "en": "Count / units",
+   "src": "ui"
+  },
+  "ui.10940": {
+   "ar": "سعر الوحدة (جنيه)",
+   "en": "Unit price (EGP)",
+   "src": "ui"
+  },
+  "ui.10941": {
+   "ar": "الحد الأدنى للفوترة",
+   "en": "Minimum billable",
+   "src": "ui"
+  },
+  "ui.10942": {
+   "ar": "الكمية المحتسبة في السعر",
+   "en": "Quantity counted in the price",
+   "src": "ui"
+  },
+  "ui.10943": {
+   "ar": "الفرق المحتسب",
+   "en": "Difference counted",
+   "src": "ui"
+  },
+  "ui.10944": {
+   "ar": "الحمولة أقل من الحد الأدنى لنوع الشاحنة، فالسعر احتُسب على",
+   "en": "The load is below the minimum for the truck type, so the price was calculated on",
+   "src": "ui"
+  },
+  "ui.10945": {
+   "ar": "الحمولة أعلى من الحد الأدنى.",
+   "en": "The load is above the minimum.",
+   "src": "ui"
+  },
+  "ui.10946": {
+   "ar": "وزن الوحدة (طن)",
+   "en": "Unit weight (tonnes)",
+   "src": "ui"
+  },
+  "ui.10947": {
+   "ar": "الوزن المحسوب",
+   "en": "Calculated weight",
+   "src": "ui"
+  },
+  "ui.10948": {
+   "ar": "معامل الوقت",
+   "en": "Time factor",
+   "src": "ui"
+  },
+  "ui.10949": {
+   "ar": "بدون سماح",
+   "en": "No tolerance",
+   "src": "ui"
+  },
+  "ui.10950": {
+   "ar": "ج لكل",
+   "en": "EGP per",
+   "src": "ui"
+  },
+  "ui.10951": {
+   "ar": "— على",
+   "en": "— on",
+   "src": "ui"
+  },
+  "ui.10952": {
+   "ar": "التحميل — مدة مجانية",
+   "en": "Loading — free period",
+   "src": "ui"
+  },
+  "ui.10953": {
+   "ar": "التفريغ — مدة مجانية",
+   "en": "Unloading — free period",
+   "src": "ui"
+  },
+  "ui.10954": {
+   "ar": "بعد المدة المجانية",
+   "en": "After the free period",
+   "src": "ui"
+  },
+  "ui.10955": {
+   "ar": "من يتحملها",
+   "en": "Who bears it",
+   "src": "ui"
+  },
+  "ui.10956": {
+   "ar": "احتساب كسر المدة",
+   "en": "Counting a part period",
+   "src": "ui"
+  },
+  "ui.10957": {
+   "ar": "كسر المدة = بلوك ${fmtNum(bh, 0)} ساعات كامل (${fmtNum(7, 0)} ساعات = ${Math.ceil(7 / bh)} بلوك = ${fmtNum(ex, 0)} ج)",
+   "en": "A part period = a full ${fmtNum(bh, 0)} hour block (${fmtNum(7, 0)} hours = ${Math.ceil(7 / bh)} blocks = ${fmtNum(ex, 0)} EGP)",
+   "src": "ui"
+  },
+  "ui.10958": {
+   "ar": "بنود إضافية في العطلة",
+   "en": "Additional detention items",
+   "src": "ui"
+  },
+  "ui.10959": {
+   "ar": "الشركة (شامل)",
+   "en": "The company (inclusive)",
+   "src": "ui"
+  },
+  "ui.10960": {
+   "ar": "دفع عند التسليم",
+   "en": "Payment on delivery",
+   "src": "ui"
+  },
+  "ui.10961": {
+   "ar": "والباقي عند التسليم",
+   "en": "and the rest on delivery",
+   "src": "ui"
+  },
+  "ui.10962": {
+   "ar": "يوم من تاريخ التسليم",
+   "en": "days from the delivery date",
+   "src": "ui"
+  },
+  "ui.10963": {
+   "ar": "الرجوع للوحة التحكم",
+   "en": "Back to the dashboard",
+   "src": "ui"
+  },
+  "ui.10964": {
+   "ar": "مثال: 12000",
+   "en": "e.g. 12000",
+   "src": "ui"
+  },
+  "ui.10965": {
+   "ar": "ملاحظة للعميل (اختياري) — مثال: السعر شامل التحميل والتفريغ",
+   "en": "Note to the client (optional) — e.g. the price includes loading and unloading",
+   "src": "ui"
+  },
+  "ui.10966": {
+   "ar": "شروط إضافية من العمليات (تظهر في العقد المطبوع)",
+   "en": "Additional terms from operations (appear on the printed contract)",
+   "src": "ui"
+  },
+  "ui.10967": {
+   "ar": "مؤمن — القيمة",
+   "en": "Insured — value",
+   "src": "ui"
+  },
+  "ui.10968": {
+   "ar": "٪ =",
+   "en": "% =",
+   "src": "ui"
+  },
+  "ui.10969": {
+   "ar": "غير مؤمن — مسؤولية محدودة بالسقف المتفق عليه",
+   "en": "Not insured — liability limited to the agreed cap",
+   "src": "ui"
+  },
+  "ui.10970": {
+   "ar": "نوع الشاحنات",
+   "en": "Truck type",
+   "src": "ui"
+  },
+  "ui.10971": {
+   "ar": "البنود المختارة",
+   "en": "Selected items",
+   "src": "ui"
+  },
+  "ui.10972": {
+   "ar": "بنود العميل الإضافية",
+   "en": "Additional client items",
+   "src": "ui"
+  },
+  "ui.10973": {
+   "ar": "تعديل سعر",
+   "en": "Edit price",
+   "src": "ui"
+  },
+  "ui.10974": {
+   "ar": "السعر المعروض للعميل *",
+   "en": "Price shown to the client *",
+   "src": "ui"
+  },
+  "ui.10975": {
+   "ar": "صلاحية العرض (اختياري)",
+   "en": "Offer validity (optional)",
+   "src": "ui"
+  },
+  "ui.10976": {
+   "ar": "ملاحظة للعميل",
+   "en": "Note to the client",
+   "src": "ui"
+  },
+  "ui.10977": {
+   "ar": "بعد الحفظ يرى العميل السعر في تطبيقه، ويقدر يطلب نقلة بضغطة أو يطبع العقد برقم متسلسل.",
+   "en": "After saving, the client sees the price in his app and can order a trip in one tap or print the contract with a serial number.",
+   "src": "ui"
+  },
+  "ui.10978": {
+   "ar": "اكتب السعر",
+   "en": "Enter the price",
+   "src": "ui"
+  },
+  "ui.10979": {
+   "ar": "اتسعّر العقد — العميل يقدر يطلب نقلة",
+   "en": "The contract is priced — the client can order a trip",
+   "src": "ui"
+  },
+  "ui.10980": {
+   "ar": "حفظ السعر وإبلاغ العميل",
+   "en": "Save the price and notify the client",
+   "src": "ui"
+  },
+  "ui.10981": {
+   "ar": "سبب رفض",
+   "en": "Rejection reason",
+   "src": "ui"
+  },
+  "ui.10982": {
+   "ar": "(سيظهر للعميل):",
+   "en": "(will appear to the client):",
+   "src": "ui"
+  },
+  "ui.10983": {
+   "ar": "أُرفض العقد",
+   "en": "The contract was rejected",
+   "src": "ui"
+  },
+  "ui.10984": {
+   "ar": "سعّره:",
+   "en": "Price it:",
+   "src": "ui"
+  },
+  "ui.10985": {
+   "ar": "طلبات التعديل",
+   "en": "Change requests",
+   "src": "ui"
+  },
+  "ui.10986": {
+   "ar": "لا توجد عقود في هذه الحالة.",
+   "en": "There are no contracts in this status.",
+   "src": "ui"
+  },
+  "ui.10987": {
+   "ar": "عرض سعر عقد لخط واحد — يمر بموافقات",
+   "en": "A contract price offer for a single route — goes through approvals",
+   "src": "ui"
+  },
+  "ui.10988": {
+   "ar": "العميل يسجّل «طلبات متعددة» أو «عقد مفتوح» من تطبيقه وتصبح «بانتظار تسعير». سعّرها من هنا وبعدها يرى العميل السعر ويطلب نقلة بضغطة من «عقودي»، ويقدر يطبع العقد.",
+   "en": "The client registers \"multiple requests\" or an \"open contract\" from his app and it becomes \"awaiting pricing\". Price it from here, then the client sees the price and orders a trip in one tap from \"My contracts\", and can print the contract.",
+   "src": "ui"
+  },
+  "ui.10989": {
+   "ar": "(متبقي ${req.cancel_left})",
+   "en": "(remaining ${req.cancel_left})",
+   "src": "ui"
+  },
+  "ui.10990": {
+   "ar": "طلب إلغاء الطلب ${code} — ${tripTitle(req)}",
+   "en": "Cancellation request for order ${code} — ${tripTitle(req)}",
+   "src": "ui"
+  },
+  "ui.10991": {
+   "ar": "اطلب إلغاء على واتساب",
+   "en": "Request cancellation on WhatsApp",
+   "src": "ui"
+  },
+  "ui.10992": {
+   "ar": "بدون شاحنة",
+   "en": "Without a truck",
+   "src": "ui"
+  },
+  "ui.10993": {
+   "ar": "ماشية",
+   "en": "In progress",
+   "src": "ui"
+  },
+  "ui.10994": {
+   "ar": "شاحنة بدون تعيين",
+   "en": "Truck without assignment",
+   "src": "ui"
+  },
+  "ui.10995": {
+   "ar": "تفاصيل الرحلة",
+   "en": "Trip details",
+   "src": "ui"
+  },
+  "ui.10996": {
+   "ar": "شاحنة ${i} — لم تُعيَّن بعد",
+   "en": "Truck ${i} — not assigned yet",
+   "src": "ui"
+  },
+  "ui.10997": {
+   "ar": "سترشّح العمليات شاحنة وسائقاً، وستراها هنا للموافقة قبل التحرك.",
+   "en": "Operations will nominate a truck and driver, and you will see them here for approval before it moves.",
+   "src": "ui"
+  },
+  "ui.10998": {
+   "ar": "طلب ${req.code}",
+   "en": "Order ${req.code}",
+   "src": "ui"
+  },
+  "ui.10999": {
+   "ar": "حجز ميعاد",
+   "en": "Appointment booking",
+   "src": "ui"
+  },
+  "ui.11000": {
+   "ar": "درجة الحرارة المطلوبة",
+   "en": "Required temperature",
+   "src": "ui"
+  },
+  "ui.11001": {
+   "ar": "إحداثيات التحميل",
+   "en": "Loading coordinates",
+   "src": "ui"
+  },
+  "ui.11002": {
+   "ar": "خط العرض ${req.from_lat} • خط الطول ${req.from_lng}",
+   "en": "Latitude ${req.from_lat} • Longitude ${req.from_lng}",
+   "src": "ui"
+  },
+  "ui.11003": {
+   "ar": "إحداثيات التسليم",
+   "en": "Delivery coordinates",
+   "src": "ui"
+  },
+  "ui.11004": {
+   "ar": "المنفذ الجمركي",
+   "en": "Customs port",
+   "src": "ui"
+  },
+  "ui.11005": {
+   "ar": "الحمولة الكلية",
+   "en": "Total load",
+   "src": "ui"
+  },
+  "ui.11006": {
+   "ar": "أقصى حمولة للشاحنة",
+   "en": "Truck maximum load",
+   "src": "ui"
+  },
+  "ui.11007": {
+   "ar": "طريقة السداد",
+   "en": "Payment method",
+   "src": "ui"
+  },
+  "ui.11008": {
+   "ar": "شاحنات معيَّنة",
+   "en": "Assigned trucks",
+   "src": "ui"
+  },
+  "ui.11009": {
+   "ar": "وافقت عليها",
+   "en": "Approved by you",
+   "src": "ui"
+  },
+  "ui.11010": {
+   "ar": "الشاحنات على الطلب",
+   "en": "Trucks on the order",
+   "src": "ui"
+  },
+  "ui.11011": {
+   "ar": "موثوق ✓",
+   "en": "Trusted ✓",
+   "src": "ui"
+  },
+  "ui.11012": {
+   "ar": "جهاز غير مسجل",
+   "en": "Unregistered device",
+   "src": "ui"
+  },
+  "ui.11013": {
+   "ar": "آخر نشاط: ${fmt(s.last_seen)} · IP: ${s.ip || '-'}",
+   "en": "Last activity: ${fmt(s.last_seen)} · IP: ${s.ip || '-'}",
+   "src": "ui"
+  },
+  "ui.11014": {
+   "ar": "تسجيل خروج هذا الجهاز؟",
+   "en": "Sign out this device?",
+   "src": "ui"
+  },
+  "ui.11015": {
+   "ar": "تسجيل خروج",
+   "en": "Sign out",
+   "src": "ui"
+  },
+  "ui.11016": {
+   "ar": "حظر",
+   "en": "Block",
+   "src": "ui"
+  },
+  "ui.11017": {
+   "ar": "أجهزة محظورة",
+   "en": "Blocked devices",
+   "src": "ui"
+  },
+  "ui.11018": {
+   "ar": "فك الحظر؟",
+   "en": "Unblock?",
+   "src": "ui"
+  },
+  "ui.11019": {
+   "ar": "فك الحظر",
+   "en": "Unblock",
+   "src": "ui"
+  },
+  "ui.11020": {
+   "ar": "الأجهزة المسجلة (حساب المالك)",
+   "en": "Registered devices (owner account)",
+   "src": "ui"
+  },
+  "ui.11021": {
+   "ar": "حساب المالك يدخل من الأجهزة المسجلة فقط. أي جهاز جديد ينتظر موافقتك هنا.",
+   "en": "The owner account signs in only from registered devices. Any new device waits for your approval here.",
+   "src": "ui"
+  },
+  "ui.11022": {
+   "ar": "— ينتظر الموافقة",
+   "en": "— awaiting approval",
+   "src": "ui"
+  },
+  "ui.11023": {
+   "ar": "أول محاولة: ${fmt(d.first_seen)} · IP: ${d.ip || '-'}",
+   "en": "First attempt: ${fmt(d.first_seen)} · IP: ${d.ip || '-'}",
+   "src": "ui"
+  },
+  "ui.11024": {
+   "ar": "· المحاولات: ${d.attempts}",
+   "en": "· attempts: ${d.attempts}",
+   "src": "ui"
+  },
+  "ui.11025": {
+   "ar": "اعتماد هذا الجهاز؟ سيتمكن من الدخول بحسابك",
+   "en": "Approve this device? It will be able to sign in to your account",
+   "src": "ui"
+  },
+  "ui.11026": {
+   "ar": "موثوق ✓ (أكدته بنفسك)",
+   "en": "Trusted ✓ (you confirmed it yourself)",
+   "src": "ui"
+  },
+  "ui.11027": {
+   "ar": "موثوق — سُجّل تلقائياً، ينتظر تأكيدك",
+   "en": "Trusted — registered automatically, awaiting your confirmation",
+   "src": "ui"
+  },
+  "ui.11028": {
+   "ar": "موثوق ✓ (اعتمده ${d.approved_by})",
+   "en": "Trusted ✓ (approved by ${d.approved_by})",
+   "src": "ui"
+  },
+  "ui.11029": {
+   "ar": "· آخر نشاط: ${fmt(d.last_seen)} · IP: ${d.ip || '-'}",
+   "en": "· last activity: ${fmt(d.last_seen)} · IP: ${d.ip || '-'}",
+   "src": "ui"
+  },
+  "ui.11030": {
+   "ar": "تأكيد هذا الجهاز",
+   "en": "Confirm this device",
+   "src": "ui"
+  },
+  "ui.11031": {
+   "ar": "إلغاء تسجيل هذا الجهاز؟ لن يتمكن من الدخول إلا بموافقة جديدة",
+   "en": "Deregister this device? It will only be able to sign in with a new approval",
+   "src": "ui"
+  },
+  "ui.11032": {
+   "ar": "إلغاء التسجيل",
+   "en": "Deregister",
+   "src": "ui"
+  },
+  "ui.11033": {
+   "ar": "أجهزتي والجلسات المفتوحة",
+   "en": "My devices and open sessions",
+   "src": "ui"
+  },
+  "ui.11034": {
+   "ar": "اعتماد نموذج الشروط",
+   "en": "Approve the terms template",
+   "src": "ui"
+  },
+  "ui.11035": {
+   "ar": "اعتُمد نموذج الشروط",
+   "en": "The terms template was approved",
+   "src": "ui"
+  },
+  "ui.11036": {
+   "ar": "اعتمد نموذج الشروط (مرة واحدة)",
+   "en": "Approve the terms template (once)",
+   "src": "ui"
+  },
+  "ui.11037": {
+   "ar": "افتح الإعدادات",
+   "en": "Open the settings",
+   "src": "ui"
+  },
+  "ui.11038": {
+   "ar": "اختر المكان الأول",
+   "en": "Select the first place",
+   "src": "ui"
+  },
+  "ui.11039": {
+   "ar": "مثال: 153",
+   "en": "e.g. 153",
+   "src": "ui"
+  },
+  "ui.11040": {
+   "ar": "اكتب مسافة صحيحة بالكيلومتر",
+   "en": "Enter a valid distance in kilometres",
+   "src": "ui"
+  },
+  "ui.11041": {
+   "ar": "كم (",
+   "en": "km (",
+   "src": "ui"
+  },
+  "ui.11042": {
+   "ar": "من جدول الطرق",
+   "en": "from the roads table",
+   "src": "ui"
+  },
+  "ui.11043": {
+   "ar": "من محرك التوجيه",
+   "en": "from the routing engine",
+   "src": "ui"
+  },
+  "ui.11044": {
+   "ar": "احسبها من الخريطة",
+   "en": "Calculate it from the map",
+   "src": "ui"
+  },
+  "ui.11045": {
+   "ar": "اكتب السعر المتفق عليه",
+   "en": "Enter the agreed price",
+   "src": "ui"
+  },
+  "ui.11046": {
+   "ar": "اكتب نولون المورد",
+   "en": "Enter the supplier freight rate",
+   "src": "ui"
+  },
+  "ui.11047": {
+   "ar": "لا يوجد سائق مسند — أسند سائقاً من شريط الإسناد أعلاه.",
+   "en": "No driver assigned — assign a driver from the assignment bar above.",
+   "src": "ui"
+  },
+  "ui.11048": {
+   "ar": "اكتب رقم موبايل مصري صحيح (11 رقماً)",
+   "en": "Enter a valid Egyptian mobile number (11 digits)",
+   "src": "ui"
+  },
+  "ui.11049": {
+   "ar": "لا توجد شاحنة مسندة — أسند شاحنة من شريط الإسناد أعلاه.",
+   "en": "No truck assigned — assign a truck from the assignment bar above.",
+   "src": "ui"
+  },
+  "ui.11050": {
+   "ar": "اختر تاريخ انتهاء الرخصة",
+   "en": "Select the licence expiry date",
+   "src": "ui"
+  },
+  "ui.11051": {
+   "ar": "اسم الشاحن يأتي من عرض السعر المرتبط بالنقلة — اربط النقلة بعرض.",
+   "en": "The shipper name comes from the price offer linked to the trip — link the trip to an offer.",
+   "src": "ui"
+  },
+  "ui.11052": {
+   "ar": "أسند شاحنة وسائقاً",
+   "en": "Assign a truck and driver",
+   "src": "ui"
+  },
+  "ui.11053": {
+   "ar": "بند يحتاج مراجعة من شاشة النقلة.",
+   "en": "An item needs review from the trip screen.",
+   "src": "ui"
+  },
+  "ui.11054": {
+   "ar": "شرط للإصدار — كل شرط يُحل من هنا، والحفظ يعيد الفحص في نفس الشاشة.",
+   "en": "A condition for issuing — each one is resolved from here, and saving re-checks on the same screen.",
+   "src": "ui"
+  },
+  "ui.11055": {
+   "ar": "لا يوجد شيء ناقص.",
+   "en": "Nothing is missing.",
+   "src": "ui"
+  },
+  "ui.11056": {
+   "ar": "شروط إصدار البوليصة —",
+   "en": "Policy issuance conditions —",
+   "src": "ui"
+  },
+  "ui.11057": {
+   "ar": "سجّل شاحنتك بنمرتها ونوعها ورخصتها. بعد التسجيل تذهب لاعتماد الشركة، وأول ما تُعتمد تظهر للسائقين وللعمليات.",
+   "en": "Register your truck with its plate number, type and licence. After registration it goes for company approval, and once approved it appears to drivers and operations.",
+   "src": "ui"
+  },
+  "ui.11058": {
+   "ar": "حسابك ليس له صلاحية إضافة شاحنات. كلّم الشخص المفوَّض في مؤسستك.",
+   "en": "Your account cannot add trucks. Contact the authorised person in your organisation.",
+   "src": "ui"
+  },
+  "ui.11059": {
+   "ar": "تراخيص أو تأمين قارب على الانتهاء (",
+   "en": "Licences or insurance expiring soon (",
+   "src": "ui"
+  },
+  "ui.11060": {
+   "ar": "شاحناتي (${T.length})",
+   "en": "My trucks (${T.length})",
+   "src": "ui"
+  },
+  "ui.11061": {
+   "ar": "اضغط على أي شاحنة تفتح ملفها: البيانات، المستندات، الرخصة، المقطورة، السائق، والرحلات.",
+   "en": "Tap any truck to open its file: details, documents, licence, trailer, driver and trips.",
+   "src": "ui"
+  },
+  "ui.11062": {
+   "ar": "القليوبية",
+   "en": "Qalyubia",
+   "src": "ui"
+  },
+  "ui.11063": {
+   "ar": "الشرقية",
+   "en": "Sharqia",
+   "src": "ui"
+  },
+  "ui.11064": {
+   "ar": "الدقهلية",
+   "en": "Dakahlia",
+   "src": "ui"
+  },
+  "ui.11065": {
+   "ar": "الغربية",
+   "en": "Gharbia",
+   "src": "ui"
+  },
+  "ui.11066": {
+   "ar": "المنوفية",
+   "en": "Menoufia",
+   "src": "ui"
+  },
+  "ui.11067": {
+   "ar": "البحيرة",
+   "en": "Beheira",
+   "src": "ui"
+  },
+  "ui.11068": {
+   "ar": "شمال سيناء",
+   "en": "North Sinai",
+   "src": "ui"
+  },
+  "ui.11069": {
+   "ar": "جنوب سيناء",
+   "en": "South Sinai",
+   "src": "ui"
+  },
+  "ui.11070": {
+   "ar": "البحر الأحمر",
+   "en": "Red Sea",
+   "src": "ui"
+  },
+  "ui.11071": {
+   "ar": "الوادي الجديد",
+   "en": "New Valley",
+   "src": "ui"
+  },
+  "ui.11072": {
+   "ar": "مطروح",
+   "en": "Matrouh",
+   "src": "ui"
+  },
+  "ui.11073": {
+   "ar": "طفاية حريق",
+   "en": "Fire extinguisher",
+   "src": "ui"
+  },
+  "ui.11074": {
+   "ar": "مثلث عاكس",
+   "en": "Warning triangle",
+   "src": "ui"
+  },
+  "ui.11075": {
+   "ar": "أحزمة / حبال تثبيت",
+   "en": "Straps / tie-down ropes",
+   "src": "ui"
+  },
+  "ui.11076": {
+   "ar": "سدادات عجل",
+   "en": "Wheel chocks",
+   "src": "ui"
+  },
+  "ui.11077": {
+   "ar": "سلسلة",
+   "en": "Chain",
+   "src": "ui"
+  },
+  "ui.11078": {
+   "ar": "كشاف / إنارة",
+   "en": "Spotlight / lighting",
+   "src": "ui"
+  },
+  "ui.11079": {
+   "ar": "شنطة إسعافات",
+   "en": "First-aid kit",
+   "src": "ui"
+  },
+  "ui.11080": {
+   "ar": "مشمع (طرپالين)",
+   "en": "Tarpaulin",
+   "src": "ui"
+  },
+  "ui.11081": {
+   "ar": "رحلات بتكلفة بدون سعر عميل",
+   "en": "Trips with a cost but no client price",
+   "src": "ui"
+  },
+  "ui.11082": {
+   "ar": "فرص بياناتها تحتاج تصحيحاً",
+   "en": "Opportunities whose data needs correcting",
+   "src": "ui"
+  },
+  "ui.11083": {
+   "ar": "إسناد…",
+   "en": "Assign…",
+   "src": "ui"
+  },
+  "ui.11084": {
+   "ar": "أُسندت مهمة إلى",
+   "en": "A task was assigned to",
+   "src": "ui"
+  },
+  "ui.11085": {
+   "ar": "تعذّر الإسناد",
+   "en": "Assignment failed",
+   "src": "ui"
+  },
+  "ui.11086": {
+   "ar": "إيراد الرحلات التي سُلّمت بإثبات تسليم. اضغط للتفصيل.",
+   "en": "Revenue from trips delivered with proof of delivery. Tap for details.",
+   "src": "ui"
+  },
+  "ui.11087": {
+   "ar": "رحلات لم تُسلَّم بإثبات بعد، فإيرادها مؤجل. اضغط للتفصيل.",
+   "en": "Trips not yet delivered with proof, so their revenue is deferred. Tap for details.",
+   "src": "ui"
+  },
+  "ui.11088": {
+   "ar": "تكاليف الرحلات والمصروفات المسجلة. اضغط للتفصيل.",
+   "en": "Trip costs and recorded expenses. Tap for details.",
+   "src": "ui"
+  },
+  "ui.11089": {
+   "ar": "المستحق للملاك على رحلات معتمدة. اضغط للتفصيل.",
+   "en": "What we owe owners on approved trips. Tap for details.",
+   "src": "ui"
+  },
+  "ui.11090": {
+   "ar": "رحلات التسوية لم تُعتمد بعد، فليست مستحقة. اضغط للتفصيل.",
+   "en": "Settlement trips not yet approved, so not due yet. Tap for details.",
+   "src": "ui"
+  },
+  "ui.11091": {
+   "ar": "صافي الخسارة المتوقعة",
+   "en": "Net expected loss",
+   "src": "ui"
+  },
+  "ui.11092": {
+   "ar": "لا توجد حركة مالية حقيقية على النظام بعد — الأرقام المالية كلها صفر لأن ${fmtNum(t.test_excluded)} سجل بيانات اختبار ومستبعدة من الحساب.",
+   "en": "There is no real financial activity in the system yet — all financial figures are zero because ${fmtNum(t.test_excluded)} is a test record and excluded from the calculation.",
+   "src": "ui"
+  },
+  "ui.11093": {
+   "ar": "شركة الدلتا للنقل",
+   "en": "Delta Transport Company",
+   "src": "ui"
+  },
+  "ui.11094": {
+   "ar": "العاشر من رمضان ← الإسكندرية",
+   "en": "10th of Ramadan ← Alexandria",
+   "src": "ui"
+  },
+  "ui.11095": {
+   "ar": "12,500 ج.م",
+   "en": "EGP 12,500",
+   "src": "ui"
+  },
+  "ui.11096": {
+   "ar": "مصنع النيل",
+   "en": "Nile Factory",
+   "src": "ui"
+  },
+  "ui.11097": {
+   "ar": "القاهرة ← بورسعيد",
+   "en": "Cairo ← Port Said",
+   "src": "ui"
+  },
+  "ui.11098": {
+   "ar": "9,800 ج.م",
+   "en": "EGP 9,800",
+   "src": "ui"
+  },
+  "ui.11099": {
+   "ar": "التقرير",
+   "en": "Report",
+   "src": "ui"
+  },
+  "ui.11100": {
+   "ar": "المدقق",
+   "en": "Auditor",
+   "src": "ui"
+  },
+  "ui.11101": {
+   "ar": "مراجعة مخزون أكتوبر",
+   "en": "October inventory review",
+   "src": "ui"
+  },
+  "ui.11102": {
+   "ar": "مراجع مستقل",
+   "en": "Independent auditor",
+   "src": "ui"
+  },
+  "ui.11103": {
+   "ar": "محفوظ",
+   "en": "Saved",
+   "src": "ui"
+  },
+  "ui.11104": {
+   "ar": "مراجعة عقد مورد",
+   "en": "Supplier contract review",
+   "src": "ui"
+  },
+  "ui.11105": {
+   "ar": "نقلة OP-2026-101",
+   "en": "Trip OP-2026-101",
+   "src": "ui"
+  },
+  "ui.11106": {
+   "ar": "نقلة OP-2026-118",
+   "en": "Trip OP-2026-118",
+   "src": "ui"
+  },
+  "ui.11107": {
+   "ar": "${al.no_email.length} موظف بلا بريد ولا تطبيق توثيق:",
+   "en": "${al.no_email.length} employees with no email and no authenticator app:",
+   "src": "ui"
+  },
+  "ui.11108": {
+   "ar": "حذف النسخة ${f.name} نهائياً من السيرفر؟ إن لم تكن لديك نسخة أخرى منها على جهازك فستضيع.",
+   "en": "Delete backup ${f.name} permanently from the server? If there is no other copy on your device it will be lost.",
+   "src": "ui"
+  },
+  "ui.11109": {
+   "ar": "${r.tables.length} جدول • منهم ${diff.length} مختلف العدد عن الحالي",
+   "en": "${r.tables.length} tables • ${diff.length} of them differ in row count from the current",
+   "src": "ui"
+  },
+  "ui.11110": {
+   "ar": "سيتم استبدال بيانات ${sel.length} جدول بنسخة ${f.name}. تليها نسخة أمان تلقائية. للتأكيد اكتب: استرجاع",
+   "en": "The data of ${sel.length} tables will be replaced with backup ${f.name}. An automatic safety backup follows. To confirm type: استرجاع",
+   "src": "ui"
+  },
+  "ui.11111": {
+   "ar": "• ملفات ${bd.files.length} • يجري العمل عليها: ${bd.wip_count || 0}",
+   "en": "• ${bd.files.length} files • work in progress on it: ${bd.wip_count || 0}",
+   "src": "ui"
+  },
+  "ui.11112": {
+   "ar": "${label}: ${ok} نجحت",
+   "en": "${label}: ${ok} succeeded",
+   "src": "ui"
+  },
+  "ui.11113": {
+   "ar": "رجوع ${sel.size} سجل من الأرشيف؟",
+   "en": "Restore ${sel.size} records from the archive?",
+   "src": "ui"
+  },
+  "ui.11114": {
+   "ar": "اعتماد العهدة ${row.code} (${moneyC(row.amount, row.cur)}) على الرحلة ${row.operation}؟ تدخل حساب العميل كعربون، وعلى المورد كعهدة تحت الحساب.",
+   "en": "Approve custody ${row.code} (${moneyC(row.amount, row.cur)}) on trip ${row.operation}? It enters the client account as a deposit, and the supplier as custody under account.",
+   "src": "ui"
+  },
+  "ui.11115": {
+   "ar": "رجوع ${row.code} من الأرشيف إلى القائمة؟",
+   "en": "Restore ${row.code} from the archive to the list?",
+   "src": "ui"
+  },
+  "ui.11116": {
+   "ar": "صافي الإيصال",
+   "en": "Receipt net",
+   "src": "ui"
+  },
+  "ui.11117": {
+   "ar": "قائم",
+   "en": "Laden",
+   "src": "ui"
+  },
+  "ui.11118": {
+   "ar": "/ فارغ",
+   "en": "/ empty",
+   "src": "ui"
+  },
+  "ui.11119": {
+   "ar": "إجمالي الصافي:",
+   "en": "Total net:",
+   "src": "ui"
+  },
+  "ui.11120": {
+   "ar": "إجمالي الوحدات:",
+   "en": "Total units:",
+   "src": "ui"
+  },
+  "ui.11121": {
+   "ar": "قائم (طن)",
+   "en": "Laden (tonnes)",
+   "src": "ui"
+  },
+  "ui.11122": {
+   "ar": "— قائم",
+   "en": "— laden",
+   "src": "ui"
+  },
+  "ui.11123": {
+   "ar": "فارغ (طن)",
+   "en": "Empty (tonnes)",
+   "src": "ui"
+  },
+  "ui.11124": {
+   "ar": "— فارغ",
+   "en": "— empty",
+   "src": "ui"
+  },
+  "ui.11125": {
+   "ar": "صافي الإيصال (طن)",
+   "en": "Receipt net (tonnes)",
+   "src": "ui"
+  },
+  "ui.11126": {
+   "ar": "— صافي الإيصال",
+   "en": "— receipt net",
+   "src": "ui"
+  },
+  "ui.11127": {
+   "ar": "عدد الوحدات (اختياري)",
+   "en": "Number of units (optional)",
+   "src": "ui"
+  },
+  "ui.11128": {
+   "ar": "— عدد الوحدات",
+   "en": "— number of units",
+   "src": "ui"
+  },
+  "ui.11129": {
+   "ar": "صورة الميزان —",
+   "en": "Scale photo —",
+   "src": "ui"
+  },
+  "ui.11130": {
+   "ar": "أضف",
+   "en": "Add",
+   "src": "ui"
+  },
+  "ui.11131": {
+   "ar": "اكتب القائم والفارغ معاً",
+   "en": "Enter laden and empty together",
+   "src": "ui"
+  },
+  "ui.11132": {
+   "ar": "سجّل قائم وفارغ، أو الصافي وحده",
+   "en": "Record laden and empty, or the net alone",
+   "src": "ui"
+  },
+  "ui.11133": {
+   "ar": "حُفظ الوزن",
+   "en": "Weight saved",
+   "src": "ui"
+  },
+  "ui.11134": {
+   "ar": "أُرسل طلب التأكيد للعميل",
+   "en": "Confirmation request sent to the client",
+   "src": "ui"
+  },
+  "ui.11135": {
+   "ar": "اطلب تأكيد العميل",
+   "en": "Request client confirmation",
+   "src": "ui"
+  },
+  "ui.11136": {
+   "ar": "خارج السماح — يحتاج موافقة العمليات",
+   "en": "Outside tolerance — needs operations approval",
+   "src": "ui"
+  },
+  "ui.11137": {
+   "ar": "داخل السماح",
+   "en": "Within tolerance",
+   "src": "ui"
+  },
+  "ui.11138": {
+   "ar": "صورة الميزان إجبارية مع كل وزنة. عدد الوحدات اختياري ويُسجَّل جانب الوزن. أي إدخال يُسجَّل باسم المستخدم ووقته في سجل التدقيق.",
+   "en": "A scale photo is required with every weighing. The number of units is optional and recorded next to the weight. Every entry is recorded with the user name and time in the audit log.",
+   "src": "ui"
+  },
+  "ui.11139": {
+   "ar": "أُرسل طلب التغيير للوكيل",
+   "en": "Change request sent to the agent",
+   "src": "ui"
+  },
+  "ui.11140": {
+   "ar": "أرسل طلب التغيير",
+   "en": "Send the change request",
+   "src": "ui"
+  },
+  "ui.11141": {
+   "ar": "تلغي طلب التغيير؟",
+   "en": "Cancel the change request?",
+   "src": "ui"
+  },
+  "ui.11142": {
+   "ar": "سبب رفض نسبة الوكيل:",
+   "en": "Reason for rejecting the agent share:",
+   "src": "ui"
+  },
+  "ui.11143": {
+   "ar": "توافق على نسبة الوكيل على هذه الرحلة؟",
+   "en": "Do you agree to the agent share on this trip?",
+   "src": "ui"
+  },
+  "ui.11144": {
+   "ar": "سُجّل ردك",
+   "en": "Your reply was recorded",
+   "src": "ui"
+  },
+  "ui.11145": {
+   "ar": "بانتظار تأكيد الوكيل",
+   "en": "Awaiting the agent confirmation",
+   "src": "ui"
+  },
+  "ui.11146": {
+   "ar": "الوكيل يدير شاحناتك: تعيين شاحنة، ومتابعة تشغيلها، ونسبته على رحلاتها. العلاقة لا تُفعَّل إلا عندما تقبل دعوته، وأي طرف يمكنه إنهاؤها.",
+   "en": "The agent manages your trucks: assigning a truck, following its operation, and his share on its trips. The relationship activates only when you accept his invitation, and either party can end it.",
+   "src": "ui"
+  },
+  "ui.11147": {
+   "ar": "الدعوات والربط (${links.length})",
+   "en": "Invitations and links (${links.length})",
+   "src": "ui"
+  },
+  "ui.11148": {
+   "ar": "شاحناتي وتعيين الوكيل (${assigns.length})",
+   "en": "My trucks and agent assignment (${assigns.length})",
+   "src": "ui"
+  },
+  "ui.11149": {
+   "ar": "كل شاحناتك المعتمدة معيَّنة بالفعل، أو لا توجد شاحنة معتمدة بعد.",
+   "en": "All your approved trucks are already assigned, or there is no approved truck yet.",
+   "src": "ui"
+  },
+  "ui.11150": {
+   "ar": "طلب تغيير الوكيل (${changes.length})",
+   "en": "Agent change request (${changes.length})",
+   "src": "ui"
+  },
+  "ui.11151": {
+   "ar": "التغيير متاح عندما تكون الشاحنة معيَّنة لوكيل مفعّل.",
+   "en": "A change is available when the truck is assigned to an active agent.",
+   "src": "ui"
+  },
+  "ui.11152": {
+   "ar": "من وكيل",
+   "en": "From agent",
+   "src": "ui"
+  },
+  "ui.11153": {
+   "ar": "لوكيل",
+   "en": "To agent",
+   "src": "ui"
+  },
+  "ui.11154": {
+   "ar": "سببك",
+   "en": "Your reason",
+   "src": "ui"
+  },
+  "ui.11155": {
+   "ar": "رد الوكيل",
+   "en": "The agent reply",
+   "src": "ui"
+  },
+  "ui.11156": {
+   "ar": "نسبة الوكيل على رحلاتك (${prices.length})",
+   "en": "Agent share on your trips (${prices.length})",
+   "src": "ui"
+  },
+  "ui.11157": {
+   "ar": "سعر الرحلة",
+   "en": "Trip price",
+   "src": "ui"
+  },
+  "ui.11158": {
+   "ar": "حق الوكيل",
+   "en": "Agent share",
+   "src": "ui"
+  },
+  "ui.11159": {
+   "ar": "صافيك",
+   "en": "Your net",
+   "src": "ui"
+  },
+  "ui.11160": {
+   "ar": "نُسخ ✓",
+   "en": "Copied ✓",
+   "src": "ui"
+  },
+  "ui.11161": {
+   "ar": "لا توجد حملات بعد — أنشئ أول حملة من أعلى.",
+   "en": "No campaigns yet — create your first campaign above.",
+   "src": "ui"
+  },
+  "ui.11162": {
+   "ar": "روابط:",
+   "en": "Links:",
+   "src": "ui"
+  },
+  "ui.11163": {
+   "ar": "• تسجيلات:",
+   "en": "• sign-ups:",
+   "src": "ui"
+  },
+  "ui.11164": {
+   "ar": "اليوم: أُرسل",
+   "en": "Today: sent",
+   "src": "ui"
+  },
+  "ui.11165": {
+   "ar": "— فاضل",
+   "en": "— remaining",
+   "src": "ui"
+  },
+  "ui.11166": {
+   "ar": "الروابط والتقرير",
+   "en": "Links and report",
+   "src": "ui"
+  },
+  "ui.11167": {
+   "ar": "انسخ الرابط",
+   "en": "Copy the link",
+   "src": "ui"
+  },
+  "ui.11168": {
+   "ar": "أُرسل ✓",
+   "en": "Sent ✓",
+   "src": "ui"
+  },
+  "ui.11169": {
+   "ar": "علّم كمُرسل",
+   "en": "Mark as sent",
+   "src": "ui"
+  },
+  "ui.11170": {
+   "ar": "فشل الاتصال",
+   "en": "Connection failed",
+   "src": "ui"
+  },
+  "ui.11171": {
+   "ar": "الرقم الذي سيُرسل إليه",
+   "en": "The number to send to",
+   "src": "ui"
+  },
+  "ui.11172": {
+   "ar": "%) — فاضل",
+   "en": "%) — remaining",
+   "src": "ui"
+  },
+  "ui.11173": {
+   "ar": "النص نفسه حرفياً لكل الناس هو أكثر ما يجلب الحظر — غيّر أول سطر، وأرسل على دفعات.",
+   "en": "The exact same text to everyone is the biggest cause of blocks — change the first line, and send in batches.",
+   "src": "ui"
+  },
+  "ui.11174": {
+   "ar": "روابط",
+   "en": "Links",
+   "src": "ui"
+  },
+  "ui.11175": {
+   "ar": "• تسجيلات",
+   "en": "• sign-ups",
+   "src": "ui"
+  },
+  "ui.11176": {
+   "ar": "جارٍ الإنشاء…",
+   "en": "Creating…",
+   "src": "ui"
+  },
+  "ui.11177": {
+   "ar": "أُنشئت الحملة ✓",
+   "en": "Campaign created ✓",
+   "src": "ui"
+  },
+  "ui.11178": {
+   "ar": "فشل الاتصال بالسيرفر",
+   "en": "Connection to the server failed",
+   "src": "ui"
+  },
+  "ui.11179": {
+   "ar": "حملة جديدة",
+   "en": "New campaign",
+   "src": "ui"
+  },
+  "ui.11180": {
+   "ar": "تعذّر فتح مستند البوليصة",
+   "en": "Could not open the policy document",
+   "src": "ui"
+  },
+  "ui.11181": {
+   "ar": "— كود التحقق",
+   "en": "— verification code",
+   "src": "ui"
+  },
+  "ui.11182": {
+   "ar": "تعذّر فتح الطباعة",
+   "en": "Could not open printing",
+   "src": "ui"
+  },
+  "ui.11183": {
+   "ar": "تأكيد الموافقة على البوليصة",
+   "en": "Confirm approval of the policy",
+   "src": "ui"
+  },
+  "ui.11184": {
+   "ar": "(إصدار",
+   "en": "(issued",
+   "src": "ui"
+  },
+  "ui.11185": {
+   "ar": ")؟",
+   "en": ")?",
+   "src": "ui"
+  },
+  "ui.11186": {
+   "ar": "أوافق",
+   "en": "I approve",
+   "src": "ui"
+  },
+  "ui.11187": {
+   "ar": "تم تسجيل موافقتك على البوليصة",
+   "en": "Your approval of the policy was recorded",
+   "src": "ui"
+  },
+  "ui.11188": {
+   "ar": "سبب الاعتراض (10 حروف على الأقل):",
+   "en": "Objection reason (at least 10 characters):",
+   "src": "ui"
+  },
+  "ui.11189": {
+   "ar": "قدّم الاعتراض",
+   "en": "Submit the objection",
+   "src": "ui"
+  },
+  "ui.11190": {
+   "ar": "سبب الاعتراض يجب ألا يقل عن 10 حروف",
+   "en": "The objection reason must be at least 10 characters",
+   "src": "ui"
+  },
+  "ui.11191": {
+   "ar": "تم تسجيل اعتراضك على البوليصة",
+   "en": "Your objection to the policy was recorded",
+   "src": "ui"
+  },
+  "ui.11192": {
+   "ar": "رجوع للبوالص",
+   "en": "Back to policies",
+   "src": "ui"
+  },
+  "ui.11193": {
+   "ar": "كود التحقق",
+   "en": "Verification code",
+   "src": "ui"
+  },
+  "ui.11194": {
+   "ar": "إرسال",
+   "en": "Send",
+   "src": "ui"
+  },
+  "ui.11195": {
+   "ar": "فتح المستند في تاب كامل",
+   "en": "Open the document in a full tab",
+   "src": "ui"
+  },
+  "ui.11196": {
+   "ar": "اعتراضك المسجّل:",
+   "en": "Your recorded objection:",
+   "src": "ui"
+  },
+  "ui.11197": {
+   "ar": "أوافق على البوليصة",
+   "en": "I approve the policy",
+   "src": "ui"
+  },
+  "ui.11198": {
+   "ar": "أقدّم اعتراض",
+   "en": "I submit an objection",
+   "src": "ui"
+  },
+  "ui.11199": {
+   "ar": "تأكيد اختيار العرض: ${pMoney(o.price, x.currency)} للشاحنة${o.count > 1 ?",
+   "en": "Confirm choosing the offer: ${pMoney(o.price, x.currency)} for truck${o.count > 1 ?",
+   "src": "ui"
+  },
+  "ui.11200": {
+   "ar": ": ''}؟ السعر لا يشمل ضريبة القيمة المضافة إن وُجدت.",
+   "en": ": ''}? The price does not include VAT where applicable.",
+   "src": "ui"
+  },
+  "ui.11201": {
+   "ar": "ملاحظة للوكيل (اختياري)",
+   "en": "Note to the agent (optional)",
+   "src": "ui"
+  },
+  "ui.11202": {
+   "ar": "فاوض على السعر —",
+   "en": "Negotiate the price —",
+   "src": "ui"
+  },
+  "ui.11203": {
+   "ar": "السعر الحالي ${pMoney(o.price, x.currency)} للشاحنة. اكتب السعر الذي تقترحه، ويقبل الوكيل أو يرسل سعره.",
+   "en": "The current price is ${pMoney(o.price, x.currency)} for the truck. Enter the price you propose, and the agent accepts or sends his price.",
+   "src": "ui"
+  },
+  "ui.11204": {
+   "ar": "السعر الذي تقترحه (${curOf(x.currency)}) *",
+   "en": "Your proposed price (${curOf(x.currency)}) *",
+   "src": "ui"
+  },
+  "ui.11205": {
+   "ar": "الاقتراح يجب أن يكون أقل من السعر الحالي، والسعر شامل عمولة Diziel.",
+   "en": "The proposal must be lower than the current price, and the price includes the Diziel commission.",
+   "src": "ui"
+  },
+  "ui.11206": {
+   "ar": "تم إرسال اقتراحك للوكيل",
+   "en": "Your proposal was sent to the agent",
+   "src": "ui"
+  },
+  "ui.11207": {
+   "ar": "أرسل الاقتراح",
+   "en": "Send the proposal",
+   "src": "ui"
+  },
+  "ui.11208": {
+   "ar": "اخترت كل الشاحنات (${m.chosen} من ${m.needed})",
+   "en": "You selected all trucks (${m.chosen} of ${m.needed})",
+   "src": "ui"
+  },
+  "ui.11209": {
+   "ar": "اخترت ${m.chosen} من ${m.needed} — ما زلت تحتاج لاختيار الباقي",
+   "en": "You selected ${m.chosen} of ${m.needed} — you still need to select the rest",
+   "src": "ui"
+  },
+  "ui.11210": {
+   "ar": "اخترت شاحنة",
+   "en": "You selected one truck",
+   "src": "ui"
+  },
+  "ui.11211": {
+   "ar": "وكيل جديد معنا",
+   "en": "A new agent has joined us",
+   "src": "ui"
+  },
+  "ui.11212": {
+   "ar": "صلاحية العرض حتى",
+   "en": "Offer valid until",
+   "src": "ui"
+  },
+  "ui.11213": {
+   "ar": "آخر ميعاد للرد",
+   "en": "Last reply time",
+   "src": "ui"
+  },
+  "ui.11214": {
+   "ar": "الصلاحية غير محددة",
+   "en": "Validity not set",
+   "src": "ui"
+  },
+  "ui.11215": {
+   "ar": "اقترحت ${pMoney(o.counter, x.currency)} — بانتظار رد الوكيل",
+   "en": "You proposed ${pMoney(o.counter, x.currency)} — awaiting the agent reply",
+   "src": "ui"
+  },
+  "ui.11216": {
+   "ar": "اخترته، والمورد أكّد العرض",
+   "en": "You chose it, and the supplier confirmed the offer",
+   "src": "ui"
+  },
+  "ui.11217": {
+   "ar": "العرض محجوز لك. المورد ما زال لديه فرصة للاعتذار حتى ${fmtCairo(o.firm_at)}",
+   "en": "The offer is held for you. The supplier can still decline until ${fmtCairo(o.firm_at)}",
+   "src": "ui"
+  },
+  "ui.11218": {
+   "ar": "فاوض",
+   "en": "Negotiate",
+   "src": "ui"
+  },
+  "ui.11219": {
+   "ar": "${dzCount(_noOwner.length, { one: 'بند واحد', two: 'بندان', few: 'بنود', many: 'بندًا' })} بلا مالك في الخطة — يجب تحديده قبل التنفيذ.",
+   "en": "${dzCount(_noOwner.length, { one: 'بند واحد', two: 'بندان', few: 'بنود', many: 'بندًا' })} items in the plan have no owner — one must be set before execution.",
+   "src": "ui"
+  },
+  "ui.11220": {
+   "ar": "${dzCount(_noProof.length, { one: 'بند واحد', two: 'بندان', few: 'بنود', many: 'بندًا' })} منتهٍ بلا دليل — يجب رفع الإثبات لإغلاق البند.",
+   "en": "${dzCount(_noProof.length, { one: 'بند واحد', two: 'بندان', few: 'بنود', many: 'بندًا' })} finished items have no evidence — proof must be uploaded to close the item.",
+   "src": "ui"
+  },
+  "ui.11221": {
+   "ar": "جميع بنود الخطة لديها مالك ودليل — لا توجد خطوة ناقصة.",
+   "en": "All plan items have an owner and evidence — nothing is missing.",
+   "src": "ui"
+  },
+  "ui.11222": {
+   "ar": "رابط المستند (اختياري)",
+   "en": "Document link (optional)",
+   "src": "ui"
+  },
+  "ui.11223": {
+   "ar": "تعديل مستند",
+   "en": "Edit document",
+   "src": "ui"
+  },
+  "ui.11224": {
+   "ar": "قائمة القسم",
+   "en": "Section list",
+   "src": "ui"
+  },
+  "ui.11225": {
+   "ar": "— المستخدم —",
+   "en": "— user —",
+   "src": "ui"
+  },
+  "ui.11226": {
+   "ar": "مسؤول فرعي",
+   "en": "Sub-admin",
+   "src": "ui"
+  },
+  "ui.11227": {
+   "ar": "تعيين مسؤول: ${d.roles[dp]}",
+   "en": "Assign an admin: ${d.roles[dp]}",
+   "src": "ui"
+  },
+  "ui.11228": {
+   "ar": "المستوى",
+   "en": "Level",
+   "src": "ui"
+  },
+  "ui.11229": {
+   "ar": "إضافة مستندات",
+   "en": "Add documents",
+   "src": "ui"
+  },
+  "ui.11230": {
+   "ar": "تعديل مستندات",
+   "en": "Edit documents",
+   "src": "ui"
+  },
+  "ui.11231": {
+   "ar": "حذف مستندات",
+   "en": "Delete documents",
+   "src": "ui"
+  },
+  "ui.11232": {
+   "ar": "صلاحيات كاملة",
+   "en": "Full permissions",
+   "src": "ui"
+  },
+  "ui.11233": {
+   "ar": "عرض فقط",
+   "en": "View only",
+   "src": "ui"
+  },
+  "ui.11234": {
+   "ar": "مسؤولو قسم ${d.roles[dp]}:",
+   "en": "Admins of the ${d.roles[dp]} section:",
+   "src": "ui"
+  },
+  "ui.11235": {
+   "ar": "لا يوجد مسؤول معيَّن بعد",
+   "en": "No admin assigned yet",
+   "src": "ui"
+  },
+  "ui.11236": {
+   "ar": "تعيين مسؤول",
+   "en": "Assign an admin",
+   "src": "ui"
+  },
+  "ui.11237": {
+   "ar": "إضافة مسؤول فرعي",
+   "en": "Add a sub-admin",
+   "src": "ui"
+  },
+  "ui.11238": {
+   "ar": "ملاحظة داخلية (اختياري)",
+   "en": "Internal note (optional)",
+   "src": "ui"
+  },
+  "ui.11239": {
+   "ar": "— المفتاح فارغ",
+   "en": "— the key is empty",
+   "src": "ui"
+  },
+  "ui.11240": {
+   "ar": "— البوابة مفعّلة على الإجراءات الحساسة",
+   "en": "— the gate is active on sensitive actions",
+   "src": "ui"
+  },
+  "ui.11241": {
+   "ar": "حالة الإجبار:",
+   "en": "Enforcement status:",
+   "src": "ui"
+  },
+  "ui.11242": {
+   "ar": "البوابة عند تفعيلها تمنع الإجراءات الحساسة حتى الموافقة، ولا تمنع نبضة الموقع ولا الاستغاثة. الموافقة تُسجَّل بالنسخة والتاريخ والـIP.",
+   "en": "When the gate is active it blocks sensitive actions until approval, and does not block the site heartbeat or the distress call. Approval is recorded with the version, date and IP.",
+   "src": "ui"
+  },
+  "ui.11243": {
+   "ar": "نص جديد (مسودة)",
+   "en": "New text (draft)",
+   "src": "ui"
+  },
+  "ui.11244": {
+   "ar": "مطلوب للموافقة",
+   "en": "Required for approval",
+   "src": "ui"
+  },
+  "ui.11245": {
+   "ar": "النص",
+   "en": "Text",
+   "src": "ui"
+  },
+  "ui.11246": {
+   "ar": "حُفظت مسودة",
+   "en": "Draft saved",
+   "src": "ui"
+  },
+  "ui.11247": {
+   "ar": "النسخة",
+   "en": "Version",
+   "src": "ui"
+  },
+  "ui.11248": {
+   "ar": "من اعتمد",
+   "en": "Who approved",
+   "src": "ui"
+  },
+  "ui.11249": {
+   "ar": "نُشرت النسخة",
+   "en": "Version published",
+   "src": "ui"
+  },
+  "ui.11250": {
+   "ar": "نشر",
+   "en": "Publish",
+   "src": "ui"
+  },
+  "ui.11251": {
+   "ar": "النص:",
+   "en": "Text:",
+   "src": "ui"
+  },
+  "ui.11252": {
+   "ar": "عُدّلت المسودة",
+   "en": "Draft edited",
+   "src": "ui"
+  },
+  "ui.11253": {
+   "ar": "نُشر",
+   "en": "Published",
+   "src": "ui"
+  },
+  "ui.11254": {
+   "ar": "النسخ (",
+   "en": "Versions (",
+   "src": "ui"
+  },
+  "ui.11255": {
+   "ar": "هذا المتصفح لا يدعم توليد المفتاح (WebCrypto). استخدم Chrome أو Safari حديثاً.",
+   "en": "This browser does not support key generation (WebCrypto). Use a recent Chrome or Safari.",
+   "src": "ui"
+  },
+  "ui.11256": {
+   "ar": "توليد المفتاح في المتصفح فشل:",
+   "en": "Key generation in the browser failed:",
+   "src": "ui"
+  },
+  "ui.11257": {
+   "ar": "تصدير المفتاح فشل:",
+   "en": "Key export failed:",
+   "src": "ui"
+  },
+  "ui.11258": {
+   "ar": "السيرفر لم يسجّل المفتاح — حاول مرة أخرى",
+   "en": "The server did not record the key — try again",
+   "src": "ui"
+  },
+  "ui.11259": {
+   "ar": "محفوظ: 0 من 2",
+   "en": "Saved: 0 of 2",
+   "src": "ui"
+  },
+  "ui.11260": {
+   "ar": "حفظت نسختين — إغلاق",
+   "en": "You saved two copies — lock",
+   "src": "ui"
+  },
+  "ui.11261": {
+   "ar": "محفوظ:",
+   "en": "Saved:",
+   "src": "ui"
+  },
+  "ui.11262": {
+   "ar": "من 2",
+   "en": "of 2",
+   "src": "ui"
+  },
+  "ui.11263": {
+   "ar": "(ملف)",
+   "en": "(file)",
+   "src": "ui"
+  },
+  "ui.11264": {
+   "ar": "(حافظة)",
+   "en": "(clipboard)",
+   "src": "ui"
+  },
+  "ui.11265": {
+   "ar": "المفتاح الخاص للنسخة الليلية — في متصفحك فقط",
+   "en": "The private key for the nightly backup — in your browser only",
+   "src": "ui"
+  },
+  "ui.11266": {
+   "ar": "هذا المفتاح وُلّد في متصفحك الآن، ولم يُرسل ولن يُرسل للسيرفر قط. السيرفر لديه المفتاح العام فقط (كود",
+   "en": "This key was generated in your browser just now, and has never been and will never be sent to the server. The server has only the public key (code",
+   "src": "ui"
+  },
+  "ui.11267": {
+   "ar": "• بصمة",
+   "en": "• fingerprint",
+   "src": "ui"
+  },
+  "ui.11268": {
+   "ar": "). احفظ نسختين منه على الأقل في مكانين تثق بهما — من دونهما لا يوجد استرجاع لأي نسخة ليلية صُنعت بهذا المفتاح.",
+   "en": "). Keep at least two copies of it in two places you trust — without them no nightly backup made with this key can be restored.",
+   "src": "ui"
+  },
+  "ui.11269": {
+   "ar": "حفظت المفتاح في مكانين مختلفين (نسختين على الأقل)",
+   "en": "I saved the key in two different places (at least two copies)",
+   "src": "ui"
+  },
+  "ui.11270": {
+   "ar": "التنزيل فشل:",
+   "en": "Download failed:",
+   "src": "ui"
+  },
+  "ui.11271": {
+   "ar": "نُسخ للحافظة",
+   "en": "Copied to the clipboard",
+   "src": "ui"
+  },
+  "ui.11272": {
+   "ar": "لم يُنفَّذ بعد",
+   "en": "Not done yet",
+   "src": "ui"
+  },
+  "ui.11273": {
+   "ar": "عهد",
+   "en": "Custody",
+   "src": "ui"
+  },
+  "ui.11274": {
+   "ar": "إدارة الأماكن",
+   "en": "Places management",
+   "src": "ui"
+  },
+  "ui.11275": {
+   "ar": "أماكن",
+   "en": "Places",
+   "src": "ui"
+  },
+  "ui.11276": {
+   "ar": "المقر الرئيسي",
+   "en": "Head office",
+   "src": "ui"
+  },
+  "ui.11277": {
+   "ar": "الفروع",
+   "en": "Branches",
+   "src": "ui"
+  },
+  "ui.11278": {
+   "ar": "مواقع التحميل والتنزيل",
+   "en": "Loading and unloading sites",
+   "src": "ui"
+  },
+  "ui.11279": {
+   "ar": "الخريطة لا تتحمّل",
+   "en": "The map will not load",
+   "src": "ui"
+  },
+  "ui.11280": {
+   "ar": "المهام المفتوحة",
+   "en": "Open tasks",
+   "src": "ui"
+  },
+  "ui.11281": {
+   "ar": "رحلات تبدأ",
+   "en": "Trips starting",
+   "src": "ui"
+  },
+  "ui.11282": {
+   "ar": "رحلات تنتهي",
+   "en": "Trips ending",
+   "src": "ui"
+  },
+  "ui.11283": {
+   "ar": "لا توجد بيانات مرتبطة بهذا المكان",
+   "en": "No data linked to this place",
+   "src": "ui"
+  },
+  "ui.11284": {
+   "ar": "لا توجد رحلات مرتبطة بهذا المكان",
+   "en": "No trips linked to this place",
+   "src": "ui"
+  },
+  "ui.11285": {
+   "ar": "+ ربط شاحنة بالمكان",
+   "en": "+ Link a truck to the place",
+   "src": "ui"
+  },
+  "ui.11286": {
+   "ar": "+ ربط مهمة مفتوحة بالمكان",
+   "en": "+ Link an open task to the place",
+   "src": "ui"
+  },
+  "ui.11287": {
+   "ar": "العهدة",
+   "en": "Custody",
+   "src": "ui"
+  },
+  "ui.11288": {
+   "ar": "لا توجد عهد مرتبطة بهذا المكان",
+   "en": "No custody linked to this place",
+   "src": "ui"
+  },
+  "ui.11289": {
+   "ar": "بدون إحداثيات",
+   "en": "Without coordinates",
+   "src": "ui"
+  },
+  "ui.11290": {
+   "ar": "بانتظار اعتماد البنود",
+   "en": "Awaiting approval of the items",
+   "src": "ui"
+  },
+  "ui.11291": {
+   "ar": "عقد نقل بضائع",
+   "en": "Goods transport contract",
+   "src": "ui"
+  },
+  "ui.11292": {
+   "ar": "كود",
+   "en": "Code",
+   "src": "ui"
+  },
+  "ui.11293": {
+   "ar": "نوع العقد",
+   "en": "Contract type",
+   "src": "ui"
+  },
+  "ui.11294": {
+   "ar": "الكمية المتفق عليها",
+   "en": "Agreed quantity",
+   "src": "ui"
+  },
+  "ui.11295": {
+   "ar": "مواصفات الشاحنات",
+   "en": "Truck specifications",
+   "src": "ui"
+  },
+  "ui.11296": {
+   "ar": "محور",
+   "en": "Axle",
+   "src": "ui"
+  },
+  "ui.11297": {
+   "ar": "اشتراطات",
+   "en": "Requirements",
+   "src": "ui"
+  },
+  "ui.11298": {
+   "ar": "مدة العقد",
+   "en": "Contract term",
+   "src": "ui"
+  },
+  "ui.11299": {
+   "ar": "أساس السعر",
+   "en": "Price basis",
+   "src": "ui"
+  },
+  "ui.11300": {
+   "ar": "قيمة العقد",
+   "en": "Contract value",
+   "src": "ui"
+  },
+  "ui.11301": {
+   "ar": "بنود العقد",
+   "en": "Contract items",
+   "src": "ui"
+  },
+  "ui.11302": {
+   "ar": "بدون بنود قياسية مختارة.",
+   "en": "No standard items selected.",
+   "src": "ui"
+  },
+  "ui.11303": {
+   "ar": "بنود إضافية",
+   "en": "Additional items",
+   "src": "ui"
+  },
+  "ui.11304": {
+   "ar": "شروط إضافية من العمليات",
+   "en": "Additional terms from operations",
+   "src": "ui"
+  },
+  "ui.11305": {
+   "ar": "عن الشركة: ____________________",
+   "en": "For the company: ____________________",
+   "src": "ui"
+  },
+  "ui.11306": {
+   "ar": "عن العميل: ____________________",
+   "en": "For the client: ____________________",
+   "src": "ui"
+  },
+  "ui.11307": {
+   "ar": "صادر إلكترونياً من نظام ديزل — رقم العقد",
+   "en": "Issued electronically from the Diziel system — contract number",
+   "src": "ui"
+  },
+  "ui.11308": {
+   "ar": "تقبل السعر المعروض ${pMoney(x.target, x.currency)} للشاحنة على رحلة ${tripTitle(x)}؟",
+   "en": "Do you accept the offered price ${pMoney(x.target, x.currency)} for the truck on trip ${tripTitle(x)}?",
+   "src": "ui"
+  },
+  "ui.11309": {
+   "ar": "تقبل سعر العميل ${pMoney(x.client_counter, x.currency)} للشاحنة على ${tripTitle(x)}؟",
+   "en": "Do you accept the client price ${pMoney(x.client_counter, x.currency)} for the truck on ${tripTitle(x)}?",
+   "src": "ui"
+  },
+  "ui.11310": {
+   "ar": "تم قبول سعر العميل وإبلاغه",
+   "en": "The client price was accepted and he was notified",
+   "src": "ui"
+  },
+  "ui.11311": {
+   "ar": "انتهى ميعاد التأكيد",
+   "en": "The confirmation time has passed",
+   "src": "ui"
+  },
+  "ui.11312": {
+   "ar": "انتهى ميعاد تأكيد العرض دون تأكيدك، فليس ملزماً لك ولا للشركة.",
+   "en": "The offer confirmation time passed without your confirmation, so it binds neither you nor the company.",
+   "src": "ui"
+  },
+  "ui.11313": {
+   "ar": "عرضك مؤكد${x.take ?",
+   "en": "Your offer is confirmed${x.take ?",
+   "src": "ui"
+  },
+  "ui.11314": {
+   "ar": ": ''}. الشركة تجهّز الرحلة وستجدها في رحلاتي.",
+   "en": ": ''}. The company is preparing the trip and you will find it in My trips.",
+   "src": "ui"
+  },
+  "ui.11315": {
+   "ar": "عرضك قُبل${x.take ?",
+   "en": "Your offer was accepted${x.take ?",
+   "src": "ui"
+  },
+  "ui.11316": {
+   "ar": ": ''}. أكّد التنفيذ قبل ${fmtDT(x.cancel_until).slice(-5)}؛ وإن لم تؤكد، ينتهي ميعاد التأكيد ولا يلزم أي طرف.",
+   "en": ": ''}. Confirm execution before ${fmtDT(x.cancel_until).slice(-5)}; if you do not, the confirmation time ends and it binds neither party.",
+   "src": "ui"
+  },
+  "ui.11317": {
+   "ar": "أكّد التنفيذ",
+   "en": "Confirm execution",
+   "src": "ui"
+  },
+  "ui.11318": {
+   "ar": "العميل اقترح ${pMoney(x.client_counter, x.currency)} للشاحنة. اقبل سعر العميل أو أرسل سعرك.",
+   "en": "The client proposed ${pMoney(x.client_counter, x.currency)} for the truck. Accept the client price or send your price.",
+   "src": "ui"
+  },
+  "ui.11319": {
+   "ar": "الشركة تطلب سعرك على رحلات جديدة. أرسل سعرك من هنا، وستعرف إن كان عرضك قد قُبل.",
+   "en": "The company is asking for your price on new trips. Send your price from here, and you will know if your offer was accepted.",
+   "src": "ui"
+  },
+  "ui.11320": {
+   "ar": "رخصة الشاحنة",
+   "en": "Truck licence",
+   "src": "ui"
+  },
+  "ui.11321": {
+   "ar": "رخصة المقطورة",
+   "en": "Trailer licence",
+   "src": "ui"
+  },
+  "ui.11322": {
+   "ar": "التوكيل",
+   "en": "Power of attorney",
+   "src": "ui"
+  },
+  "ui.11323": {
+   "ar": "شهادة ميلاد",
+   "en": "Birth certificate",
+   "src": "ui"
+  },
+  "ui.11324": {
+   "ar": "صورة الشاحنة",
+   "en": "Truck photo",
+   "src": "ui"
+  },
+  "ui.11325": {
+   "ar": "محضر فحص",
+   "en": "Inspection report",
+   "src": "ui"
+  },
+  "ui.11326": {
+   "ar": "مرجع خارجي (اختياري)",
+   "en": "External reference (optional)",
+   "src": "ui"
+  },
+  "ui.11327": {
+   "ar": "· دائن",
+   "en": "· credit",
+   "src": "ui"
+  },
+  "ui.11328": {
+   "ar": "متوازن ✓",
+   "en": "Balanced ✓",
+   "src": "ui"
+  },
+  "ui.11329": {
+   "ar": "حذف السطر",
+   "en": "Delete the line",
+   "src": "ui"
+  },
+  "ui.11330": {
+   "ar": "+ سطر",
+   "en": "+ line",
+   "src": "ui"
+  },
+  "ui.11331": {
+   "ar": "القيد",
+   "en": "Entry",
+   "src": "ui"
+  },
+  "ui.11332": {
+   "ar": "حُفظ القيد",
+   "en": "Entry saved",
+   "src": "ui"
+  },
+  "ui.11333": {
+   "ar": "كمسودة",
+   "en": "as a draft",
+   "src": "ui"
+  },
+  "ui.11334": {
+   "ar": "تعديل قيد يدوي",
+   "en": "Edit a manual entry",
+   "src": "ui"
+  },
+  "ui.11335": {
+   "ar": "قيد يومية يدوي",
+   "en": "Manual journal entry",
+   "src": "ui"
+  },
+  "ui.11336": {
+   "ar": "رجوع للدفتر",
+   "en": "Back to the ledger",
+   "src": "ui"
+  },
+  "ui.11337": {
+   "ar": "بيانات اختبار (مخفية عن المستخدمين العاديين)",
+   "en": "Test data (hidden from ordinary users)",
+   "src": "ui"
+  },
+  "ui.11338": {
+   "ar": "حفظ وترحيل",
+   "en": "Save and post",
+   "src": "ui"
+  },
+  "ui.11339": {
+   "ar": "ابحث…",
+   "en": "Search…",
+   "src": "ui"
+  },
+  "ui.11340": {
+   "ar": "عميل فرد",
+   "en": "Individual client",
+   "src": "ui"
+  },
+  "ui.11341": {
+   "ar": "عميل شركة",
+   "en": "Company client",
+   "src": "ui"
+  },
+  "ui.11342": {
+   "ar": "مالك شاحنة / مورد",
+   "en": "Truck owner / supplier",
+   "src": "ui"
+  },
+  "ui.11343": {
+   "ar": "موظف عمليات",
+   "en": "Operations employee",
+   "src": "ui"
+  },
+  "ui.11344": {
+   "ar": "المستخدمون والموظفون",
+   "en": "Users and employees",
+   "src": "ui"
+  },
+  "ui.11345": {
+   "ar": "حسابات الموظفين: الدور، التفعيل، التعطيل، كلمة المرور",
+   "en": "Employee accounts: role, activation, deactivation, password",
+   "src": "ui"
+  },
+  "ui.11346": {
+   "ar": "الأدوار والصلاحيات",
+   "en": "Roles and permissions",
+   "src": "ui"
+  },
+  "ui.11347": {
+   "ar": "من يرى ماذا ومن أين — صلاحيات IT",
+   "en": "Who sees what and from where — IT permissions",
+   "src": "ui"
+  },
+  "ui.11348": {
+   "ar": "كل حركة على البيانات ومن قام بها",
+   "en": "Every change to the data and who made it",
+   "src": "ui"
+  },
+  "ui.11349": {
+   "ar": "دخول وخروج وإجراءات الحسابات",
+   "en": "Sign-ins, sign-outs and account actions",
+   "src": "ui"
+  },
+  "ui.11350": {
+   "ar": "أرشيف نتائج الفحص",
+   "en": "Audit results archive",
+   "src": "ui"
+  },
+  "ui.11351": {
+   "ar": "نتائج الفحص المحفوظة — الرجوع لأي فحص قديم",
+   "en": "Saved audit results — return to any old audit",
+   "src": "ui"
+  },
+  "ui.11352": {
+   "ar": "متابعة التنبيهات",
+   "en": "Alert follow-up",
+   "src": "ui"
+  },
+  "ui.11353": {
+   "ar": "التنبيهات المفتوحة حتى إقفالها",
+   "en": "Alerts open until they are closed",
+   "src": "ui"
+  },
+  "ui.11354": {
+   "ar": "بيانات الشركة والقواعد التي تحكم النظام",
+   "en": "Company details and the rules that govern the system",
+   "src": "ui"
+  },
+  "ui.11355": {
+   "ar": "صحة الحماية والتحقق بخطوتين",
+   "en": "Security and two-step verification health",
+   "src": "ui"
+  },
+  "ui.11356": {
+   "ar": "تحقق بخطوتين (إدارة)",
+   "en": "Two-step verification (admin)",
+   "src": "ui"
+  },
+  "ui.11357": {
+   "ar": "حالة التوثيق لكل مستخدم",
+   "en": "Verification status for each user",
+   "src": "ui"
+  },
+  "ui.11358": {
+   "ar": "حسابات الشركاء ونطاق كل واحد",
+   "en": "Partner accounts and each one's scope",
+   "src": "ui"
+  },
+  "ui.11359": {
+   "ar": "الطلبات المنتظرة للتنفيذ",
+   "en": "Requests awaiting execution",
    "src": "ui"
   }
  }
