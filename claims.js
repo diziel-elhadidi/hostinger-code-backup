@@ -143,6 +143,7 @@ async function route(ctx) {
     try { require('./finpermit').check(u, 'custody'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١+٤ مالي)
     if (!SC.acctApprove(u)) throw forbid('اعتماد العهدة للمحاسب ومدير الحسابات ومدير النظام فقط'); const c = K.computeAll(); const x = c.R.custody.find(r => r.code === p[1]); if (!x) throw nf(); if (!x._wait) throw bad('العهدة لا تنتظر اعتمادًا');
     if (String(x.created_by || '') === u.username) throw forbid('العهدة التي سجّلتها بنفسك يجب أن يعتمدها شخص آخر (فصل الصلاحيات).');
+    { const _mt = require('./moneytiers').check(u, x.amount); if (!_mt.ok) throw forbid(_mt.msg); }   // 2026-12-18: شرائح الاعتماد المعتمدة من محمد
     // 2026-12-18 (بند ٤٥٢): العهدة فوق سقف التأكيد محتاجة تأكيد المالك قبل ما تدخل حساب النقلة.
     require('./spendgate').check({ entity: 'custody', code: x.code, amount: x.amount, cur: 'EGP', requester: x.created_by || null, party: x.operation || null, operation: x.operation || null, user: u, bad: bad, NT: require('./notify') });
     const b = await readBody(req); if (p[2] === 'approve' && (!FASTLOGIN() || process.env.DIZIEL_TEST_STEPUP === '1')) { const rw = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); if (!rw || !rw.hash || !D.checkPw(String(b.account_password || ''), rw.salt, rw.hash)) { const e = bad(b.account_password ? 'كلمة المرور غير صحيحة. هذا الإجراء حساس ويحتاج كلمة مرور حسابك.' : 'هذا الإجراء حساس: اكتب كلمة مرور حسابك للتأكيد.'); e.extra = { need_stepup: true }; throw e; } } /* p54h35: F05 على اعتماد العهدة */ const note = String(b.reason || b.note || '').trim().slice(0, 300); const o = c.maps.ops.get(x.operation); const NT = require('./notify');
@@ -153,7 +154,7 @@ async function route(ctx) {
       tell('الحسابات رفضت العهدة', `${x.code} على النقلة ${x.operation}: ${note}`); return send(res, 200, { ok: true }), true; }
     opOpen(o, true, bad); custodyCaps(o, x, bad);
     D.tx(() => { D.update('custody', x.code, { review: 'معتمدة', review_by: who(u), review_at: K.todayISO(), review_note: null }, u.username); D.audit(u.username, 'custody_approve', 'custody', x.code, { operation: x.operation, side: x.side, amount: x.amount }); });
-    tell('الحسابات اعتمدت العهدة', `${x.code} على النقلة ${x.operation}: دخلت حساب العميل والمورد.`); return send(res, 200, { ok: true }), true;
+    tell('الحسابات اعتمدت العهدة', `${x.code} على النقلة ${x.operation}: دخلت حساب العميل والمورد.`); require('./moneyreview').addIfNeeded({ entity: 'custody', code: x.code, amount: x.amount, cur: 'EGP', user: u, isTest: !!x.is_test }); return send(res, 200, { ok: true }), true;
   }
   if (p[0] === 'shortages' && p[1] && ['approve', 'reject', 'void'].includes(p[2]) && method === 'POST') {
     try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ٤ مالي): قرار العجز يحتاج منحة مالية + تحقق بخطوتين
@@ -183,6 +184,7 @@ async function route(ctx) {
     if (ca > 0 && o.client_price != null && ca > o.client_price) throw bad(`خصم العميل (${ca}) أكبر من إجمالي النقلة للعميل (${o.client_price})`);
     if (sa > 0 && o.supplier_price != null && sa > o.supplier_price) throw bad(`الخصم على المورد (${sa}) أكبر من إجمالي النقلة للمورد (${o.supplier_price})`);
     D.tx(() => { D.update('shortages', x.code, { status: 'معتمد', c_amount: ca > 0 ? ca : null, s_amount: sa > 0 ? sa : null, decided_by: who(u), decided_at: K.todayISO(), decision_note: note || null }, u.username); D.audit(u.username, 'shortage_approve', 'shortages', x.code, { operation: x.operation, c_amount: ca, s_amount: sa }); });
+    require('./moneyreview').addIfNeeded({ entity: 'shortages', code: x.code, amount: (ca + sa), cur: 'EGP', user: u, isTest: !!x.is_test });   // 2026-12-18: اعتماد محاسب يدخل مراجعة المدير
     require('./notify').shortFlow(x.code, Object.assign({}, x, { c_amount: ca, s_amount: sa }), 'approved', u);   // مركز الإشعارات: قرار العجز للمسجّل والأطراف (من غير مبلغ)
     return send(res, 200, { ok: true }), true;
   }

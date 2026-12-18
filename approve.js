@@ -67,8 +67,11 @@ function pending(u) {
   const S = topMgr ? splitTest(OB.pendingList(), 'signups', s => s.id, s => [s.name, s.phone, s.username].join(' '), restored) : { keep: [], test: [] };
   const T = topMgr ? splitTest(require('./portal').teamPending(), 'team', t => t.id, t => [t.name, t.username, t.party_name].join(' '), restored) : { keep: [], test: [] };
   const test = R.test.concat(S.test, T.test);   // البيانات التجريبية: مستبعدة من القوايم والعدادات، ومتاحة في فلتر «تجريبي»
-  if (!topMgr) return { records: R.keep, readonly: readonly.slice(0, 100), signups: [], team: [], duplicates: [], test };   // مدير القسم: سجلات قسمه فقط. طلبات التسجيل وحسابات الأطراف للإدارة العليا
-  return { records: R.keep, readonly: readonly.slice(0, 100), signups: S.keep, team: T.keep, duplicates: require('./identity').duplicates(c).filter(g => !g.rows.every(r => looksTest(r.label, r.value))), test };   // مجموعات التكرار التجريبية تُستبعد من العرض (لا حذف)   // duplicates: بيانات متكررة سُجلت قبل منع التكرار، للمراجعة   // team: حسابات موظفين أضافها مفوَّض عميل أو مورد
+  // 2026-12-18 (قرار محمد: «محاسب يعتمد ومديره يراجع وراه»): قائمة مراجعة لاحقة لمدير الحسابات — بلا اعتماد مسبق.
+  let reviews = [];
+  try { if (SC.moneyBoss(u)) reviews = require('./moneyreview').pending().slice(0, 100).map((x) => ({ id: x.id, entity: x.entity, code: x.entity_id, amount: x.amount, cur: x.cur, approved_by: x.approved_by, approved_at: x.approved_at })); } catch (e) { reviews = []; }
+  if (!topMgr) return { records: R.keep, readonly: readonly.slice(0, 100), signups: [], team: [], duplicates: [], test, reviews };   // مدير القسم: سجلات قسمه فقط. طلبات التسجيل وحسابات الأطراف للإدارة العليا
+  return { records: R.keep, readonly: readonly.slice(0, 100), signups: S.keep, team: T.keep, duplicates: require('./identity').duplicates(c).filter(g => !g.rows.every(r => looksTest(r.label, r.value))), test, reviews };   // مجموعات التكرار التجريبية تُستبعد من العرض (لا حذف)   // duplicates: بيانات متكررة سُجلت قبل منع التكرار، للمراجعة   // team: حسابات موظفين أضافها مفوَّض عميل أو مورد
 }
 const count = (u) => { const p = pending(u); return p.records.length + p.signups.length + (p.team || []).length; };   // العداد من غير البيانات التجريبية
 
