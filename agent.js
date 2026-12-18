@@ -237,7 +237,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (method === 'DELETE') {   // الفصل لازم سبب مكتوب + يتسجل مين عمله وامتى (زي إيقاف التحقق بخطوتين)
       if (row.agent !== a.code) throw bad('السجل غير مرتبط بهذا الوكيل');
       reason = clip(b.reason || '', 300).trim();
-      if (reason.length < 4) throw bad('اكتب سبب فك الربط — بيتسجل في سجل التدقيق باسمك ووقت الفك');
+      if (reason.length < 4) throw bad('اكتب سبب فك الربط — يُسجَّل في سجل التدقيق باسمك ووقت الفك');
       D.db.prepare(`UPDATE "${ent}" SET agent=NULL WHERE code=?`).run(row.code);
     }
     else throw nf();

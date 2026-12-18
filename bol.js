@@ -796,7 +796,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     ['condition', 'حالة البضاعة عند الشحن', esc(CG.condition || 'غير مسجّلة')],
     ['pack', 'كيفية الحزم', esc(CG.pack || 'غير مسجّلة')],
     ['declared_value', 'القيمة المعلنة', CG.declared_value != null ? num(CG.declared_value) + ' ج.م' : '—'],
-    ['insurance', 'التأمين', esc(CG.insurance || 'مفيش')],
+    ['insurance', 'التأمين', esc(CG.insurance || 'لا يوجد')],
     ['requirements', 'اشتراطات', esc(CG.requirements || '—')],
   ].filter((x) => _cw.includes(x[0]));
   const _cargoRows = [];
@@ -1147,7 +1147,7 @@ function trackPage(code) {
   </div>
   <div class="card">
     <div class="k" style="margin-bottom:8px">مراحل الشحنة${last ? ' — آخر مرحلة: ' + esc(last.name) : ''}</div>
-    <ul class="tl">${STAGE_NAMES.map((nm, i) => { const e = st.find((x) => x.n === i + 1); return `<li class="${e ? 'done' : ''}"><b>${esc(nm)}</b><small>${e ? esc(fmtDt(e.at)) + (e.by ? ' · ' + esc(e.by) : '') : 'لسه'}</small></li>`; }).join('')}</ul>
+    <ul class="tl">${STAGE_NAMES.map((nm, i) => { const e = st.find((x) => x.n === i + 1); return `<li class="${e ? 'done' : ''}"><b>${esc(nm)}</b><small>${e ? esc(fmtDt(e.at)) + (e.by ? ' · ' + esc(e.by) : '') : 'لم يتم بعد'}</small></li>`; }).join('')}</ul>
   </div>`);
 }
 

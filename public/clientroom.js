@@ -173,7 +173,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
         if (!r || !r.code) return;
         var wa = 'https://wa.me/?text=' + encodeURIComponent('سجّل في ديزل بكودي ' + r.code + ' من اللينك: ' + r.share_link);
         var rows = (r.accounts || []).map(function (a) {
-          return h('tr', {}, h('td', {}, a.name + (a.test ? ' (تجربة)' : '')), h('td', { dir: 'ltr' }, a.phone || '—'), h('td', {}, a.active ? 'نشط' : 'لسه'), h('td', {}, String(a.closed_trips)), h('td', {}, money(a.reward_total)));
+          return h('tr', {}, h('td', {}, a.name + (a.test ? ' (تجربة)' : '')), h('td', { dir: 'ltr' }, a.phone || '—'), h('td', {}, a.active ? 'نشط' : 'لم يتم بعد'), h('td', {}, String(a.closed_trips)), h('td', {}, money(a.reward_total)));
         });
         refBox.replaceChildren(
           h('div', { class: 'panel', style: 'padding:12px' },

@@ -182,7 +182,7 @@ async function route(ctx) {
   ensure();
   // السواق: /api/driver/ops/<op>/dwell
   if (p[0] === 'driver' && p[1] === 'ops' && p[2] && p[3] === 'dwell') {
-    const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.');
+    const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وأعد الإرسال.');
     const dc = myDriverCode(u);
     if (!dc || String(o.driver || '') !== dc) throw forbid('هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.');
     if (CLOSED(o)) throw forbid('النقلة خلصت، فمفيش علامات عطلة جديدة. لو محتاج تسجّل وقت فات، كلّم التشغيل يفتح النقلة.');
@@ -208,7 +208,7 @@ async function route(ctx) {
   }
   // العميل: /api/portal/ops/<op>/dwell  و  /dwell-ack
   if (p[0] === 'portal' && p[1] === 'ops' && p[2] && (p[3] === 'dwell' || p[3] === 'dwell-ack')) {
-    const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.');
+    const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وأعد الإرسال.');
     if (!clientOwns(u, o)) throw forbid('هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.');
     if (p[3] === 'dwell' && method === 'GET') return send(res, 200, view(o)), true;
     if (p[3] === 'dwell-ack' && method === 'POST') {
@@ -223,7 +223,7 @@ async function route(ctx) {
 // 2026-12-15 (طلب محمد): خصم على بند العطلة — مبلغ أو نسبة (واحد بس)، بسبب إجباري، والإجمالي مايقلبش سالب
 function applyDiscount({ op, egp, pct, reason, user, ip }) {
   ensure();
-  const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.'); e.status = 404; throw e; }
+  const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وأعد الإرسال.'); e.status = 404; throw e; }
   const hasEgp = egp != null && String(egp).trim() !== '';
   const hasPct = pct != null && String(pct).trim() !== '';
   if (hasEgp && hasPct) { const e = new Error('اختر واحدًا فقط: مبلغًا (discount_egp) أو نسبة (discount_pct) — لا الاثنين معًا.'); e.status = 400; throw e; }

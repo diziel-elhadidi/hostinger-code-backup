@@ -544,7 +544,7 @@ function decide(id, action, u, note) {
   const p = (() => { try { return JSON.parse(s.payload || '{}'); } catch (e) { return {}; } })();
   if (s.kind === 'price') {
     const off = D.getRow('offers', s.ref_code);
-    if (!off) { const e = new Error('الطلب مش موجود'); e.status = 404; throw e; }
+    if (!off) { const e = new Error('الطلب غير موجود'); e.status = 404; throw e; }
     if (num(off.price) > 0) { const e = new Error('الطلب بقى له سعر — الاقتراح قديم، شغّل الوكيل تاني'); e.status = 400; throw e; }
     D.tx(() => {
       D.update('offers', off.code, { price: money(p.price), price_reason: 'وكيل التسعير (اعتماد ' + who + '): ' + (s.reason || '') }, u && u.username);

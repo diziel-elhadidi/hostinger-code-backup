@@ -284,11 +284,11 @@ async function route(ctx) {
   if (p[0] !== 'assist') return false;
   if (p[1] === 'voice' && method === 'POST') {
     if (!getKey()) return send(res, 503, { error: 'المساعد الصوتي غير مفعَّل على السيرفر بعد (مفتاح الصوت غير مهيأ). والمساعد المكتوب يعمل عادةً.' }), true;
-    if (!rl(u.id, 'v', 15, 600000)) return send(res, 429, { error: 'أسئلة صوتية كتير في وقت قصير. استنى دقيقة وجرب تاني.' }), true;
+    if (!rl(u.id, 'v', 15, 600000)) return send(res, 429, { error: 'أسئلة صوتية كثيرة في وقت قصير. انتظر دقيقة وحاول مرة أخرى.' }), true;
     if (overDaily(u, 'voice', VOICE_DAILY)) return send(res, 429, { error: 'وصلت للحد اليومي للأسئلة الصوتية (' + VOICE_DAILY + '). المساعد المكتوب شغال عادي.' }), true;
     logUse(u, 'voice');
     let buf; try { buf = await readRaw(req, MAX_AUDIO); } catch (e) { return send(res, e.code || 400, { error: e.msg || 'التسجيل غير مقروء' }), true; }
-    if (!buf || buf.length < 1200) return send(res, 400, { error: 'التسجيل قصير جدًا. دوس واتكلم تاني.' }), true;
+    if (!buf || buf.length < 1200) return send(res, 400, { error: 'التسجيل قصير جداً. اضغط وتحدّث مرة أخرى.' }), true;
     const t0 = Date.now();
     let st; try { st = await transcribe(buf, req.headers['content-type']); } catch (e) { return send(res, 502, { error: 'خدمة تحويل الكلام غير متاحة الآن. حاول مرة أخرى.' }), true; }
     if (st.err === 'empty') return send(res, 422, { error: 'مسمعتش كلام واضح. جرب تسجل تاني في مكان أهدى.' }), true;

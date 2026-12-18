@@ -221,7 +221,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
       const b = await readBody(req);
       const opId = +b.operation_id, attId = +b.attachment_id, reason = String(b.reason || '').trim();
       if (!reason) throw bad('اكتب سبب طلب الرخصة');
-      if (reason.length > 500) throw bad('السبب طويل أوي (٥٠٠ حرف كحد أقصى)');
+      if (reason.length > 500) throw bad('السبب طويل جداً (٥٠٠ حرف كحد أقصى)');
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(attId);
       if (!a || !isLic(a)) {
         NT.safe(() => NT.notify(adminIds(), { title: 'طلب على رخصة غير مرفوعة', title_en: 'Request on a missing licence', body: `مستند ${attId} على النقلة ${opId} — لا رخصة مرفوعة.`, body_en: `Document ${attId} on trip ${opId} — no licence uploaded.`, tag: 'docnone-' + attId + '-' + opId }));
