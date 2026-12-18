@@ -62,7 +62,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   if ((method === 'PUT' || method === 'DELETE') && /^\d+$/.test(p[1] || '')) {
     const a = D.db.prepare('SELECT * FROM activities WHERE id=?').get(+p[1]); if (!a) throw nf(); if (!canSee(u, a.ref_e)) throw forbid();
-    if (method === 'DELETE') { if (a.created_by_id !== u.id && !MGR.includes(u.role)) throw forbid('من سجّل النشاط أو المدير وحده يستطيع حذفه'); D.db.prepare('DELETE FROM activities WHERE id=?').run(a.id); D.bump(); return send(res, 200, { ok: true }), true; }
+    if (method === 'DELETE') { if (a.created_by_id !== u.id && !MGR.includes(u.role)) throw forbid('من سجّل النشاط أو المدير وحده يمكنه حذفه'); D.db.prepare('DELETE FROM activities WHERE id=?').run(a.id); D.bump(); return send(res, 200, { ok: true }), true; }
     const b = await readBody(req); D.db.prepare('UPDATE activities SET done=?, done_at=?, done_by=? WHERE id=?').run(b.done ? 1 : 0, b.done ? new Date().toISOString() : null, b.done ? (u.name || u.username) : null, a.id); D.bump(); return send(res, 200, { ok: true }), true;
   }
   throw nf();

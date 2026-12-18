@@ -430,7 +430,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if (u && u.username) out.acquired_by_user = u.username;
   }   // موظف السيلز مش إجباري: لو فاضي بياخد موظف المستخدم اللي بيسجّل
   ID.canonize(e, out);   // شكل واحد للوحات والموبايلات قبل الحفظ
-  if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(out.email)) throw bad('الإيميل: الشكل مش صحيح (مثال: name@company.com)');
+  if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(out.email)) throw bad('الإيميل: الشكل غير صحيح (مثال: name@company.com)');
   const full = Object.assign({}, existing || {}, out);
   // 2026-12-17 (أمر محمد عبر Main): مفيش إسناد سواق لأي نقلة إلا لو التلاتة موجودين ومتحققين مع بعض —
   // رخصة قيادة بتاريخ انتهاء ساري + رقم قومي ١٤ رقم سليم + صورة وش معتمدة من الأدمن.
@@ -606,7 +606,7 @@ function prepare(e, input, u, existing, opts = {}) {
     }
     const agreedNow = full.status === 'تم الاتفاق' && (!existing || existing.status !== 'تم الاتفاق');
     if (existing && priceChanged) {
-      if (nz(existing.price) && !reason) throw bad('اكتب سبب تعديل السعر. كل سعر بيتسجل في سجل التفاوض.');
+      if (nz(existing.price) && !reason) throw bad('اكتب سبب تعديل السعر. كل سعر يُسجَّل في سجل التفاوض.');
       if (existing.status === 'تم الاتفاق' && !EX.isMgr(u)) throw forbid('السعر بعد الاتفاق تعدّله الإدارة فقط');
       if (!nz(out.price) && comp.R.operations.some(o => o.offer === existing.code)) throw bad('لا يمكن مسح سعر عرض عليه عمليات منفذة');
       // بند 492 (2026-12-17): حارس القاع على أي تعديل سعر يدوي — التنفيذي/المالك بس وبسبب مكتوب، والسبب بيتسجل في offer_prices والتدقيق
@@ -620,7 +620,7 @@ function prepare(e, input, u, existing, opts = {}) {
   }
   if (e === 'operations') {
     {   // 2026-12-14: مكان التحميل والتنزيل مطلوبين على النقلة الجديدة، والمسافة بتتحسب من جدول مسافات الطرق
-      if (!existing && (!full.from_place_id || !full.to_place_id)) throw bad('مكان التحميل ومكان التنزيل مطلوبين على أي نقلة جديدة — من غيرهم المسافة والسعر مش بيتحسبوا. النقلات القديمة مش متأثرة.');
+      if (!existing && (!full.from_place_id || !full.to_place_id)) throw bad('مكان التحميل ومكان التنزيل مطلوبان على أي نقلة جديدة — بدونهما لا تُحسب المسافة ولا السعر. النقلات القديمة غير متأثرة.');
       if (full.from_place_id && full.to_place_id && (full.distance_km == null || full.distance_km === '')) {
         const a = full.from_place_id, b = full.to_place_id;
         const pair = D.db.prepare('SELECT km FROM place_distances WHERE (a_code=? AND b_code=?) OR (a_code=? AND b_code=?) ORDER BY km LIMIT 1').get(a, b, b, a);
@@ -715,7 +715,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if (!existing && byClient) out.client_ok = full.client_ok = 'بانتظار موافقة العميل';
     if (existing && existing.client_ok && (full.truck !== existing.truck || full.driver !== existing.driver)) { out.client_ok = full.client_ok = 'بانتظار موافقة العميل'; out.client_ok_at = null; out.client_ok_note = null; }
     // إصلاح 2026-12-09: موافقة العميل بتمنع بدء الرحلة (تحميل/في الطريق) بس — بعد ما البضاعة اتحركت مينفعش نقفل البوليصة والتسليم على موافقة لسه معلّقة
-    if (full.client_ok && full.client_ok !== 'موافق' && 'status' in out && existing && out.status !== existing.status && ['تم التحميل', 'في الطريق'].includes(out.status)) throw bad(full.client_ok === 'مرفوض' ? 'العميل رفض السيارة. غيّر السيارة أو السائق وابعتها لموافقته تاني.' : 'الرحلة مستنية موافقة العميل على السيارة ومش هتتحرك قبلها.');
+    if (full.client_ok && full.client_ok !== 'موافق' && 'status' in out && existing && out.status !== existing.status && ['تم التحميل', 'في الطريق'].includes(out.status)) throw bad(full.client_ok === 'مرفوض' ? 'العميل رفض الشاحنة. غيّر الشاحنة أو السائق وأرسلها لموافقته مرة أخرى.' : 'الرحلة بانتظار موافقة العميل على الشاحنة ولن تتحرك قبلها.');
     if (full.client_ok === 'مرفوض' && 'status' in out && existing && out.status !== existing.status && out.status === 'تم التسليم') throw bad('العميل رفض السيارة — مينفعش يتأكد تسليم الرحلة. غيّر السيارة أو السائق وابعتها لموافقته تاني.');
     if (['تم التسليم', 'مقفلة مالياً'].includes(full.status) && !full.delivery_date && !(existing && existing.status === 'مقفلة مالياً')) out.delivery_date = full.delivery_date = K.todayISO();
     // إصلاح 2026-12-09: وزن الرحلة لو فاضي وقت التسليم/القفل ياخد الوزن المتفق عليه من العرض بدل رفض صامت
@@ -765,7 +765,7 @@ function prepare(e, input, u, existing, opts = {}) {
     const setsComm = (('commission' in out) && nz(out.commission)) || (('commission_pct' in out) && nz(out.commission_pct));
     if (setsComm && tc === 'شركة') throw bad('العميل (شركة): العمولة من ضمن النولون. اكتب النولون شامل العمولة وسيب خانات العمولة فاضية. العمولة المنفصلة للمقاول والمكتب والفرد.');
     if (existing && 'c_class' in out && tc === 'شركة' && (nz(full.commission) || nz(full.commission_pct))) throw bad('النقلة عليها عمولة منفصلة. شيل العمولة الأول قبل تحويل التصنيف إلى شركة.');
-    if (nz(full.commission) && nz(full.commission_pct)) throw bad('اكتب العمولة مبلغ أو نسبة من النولون، مش الاتنين مع بعض');
+    if (nz(full.commission) && nz(full.commission_pct)) throw bad('اكتب العمولة مبلغاً أو نسبة من النولون، لا الاثنين معاً');
     // الإلغاء بسبب، ولا إلغاء وعلى النقلة فلوس
     // 2026-12-09: حالة الرحلة لازم تكون واحدة من الستة — الحالة الفاضية كانت بتتخزن وتلغي حالة النقلة
     if ('status' in out && !['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(out.status || '').trim())) throw bad('اختار حالة صحيحة للرحلة');
@@ -2337,7 +2337,7 @@ async function apiInner(req, res, url) {
     const dv = require('./devices'), did = parseCookies(req.headers.cookie).did;
     if (!dv.validDid(did)) throw bad('جهاز غير معروف');
     // p86: نقطة واحدة (lat/lng) أو دفعة points (٣٠ نقطة بحد أقصى) — الوقت من السيرفر لو الجهاز بعت وقت مش منطقي
-    const pts = Array.isArray(b.points) ? b.points.slice(0, 30) : [b]; if (!pts.length) throw bad('مفيش نقاط');
+    const pts = Array.isArray(b.points) ? b.points.slice(0, 30) : [b]; if (!pts.length) throw bad('لا توجد نقاط');
     for (const x of pts) if (!(Math.abs(+x.lat) <= 90 && Math.abs(+x.lng) <= 180)) throw bad('إحداثيات غير صحيحة');
     const nowT = Date.now(), ins = D.db.prepare('INSERT INTO device_locs(user_id,did,lat,lng,acc,ts,ip) VALUES(?,?,?,?,?,?,?)');
     for (const x of pts) { const t = Number(x.t); ins.run(u.id, did, +x.lat, +x.lng, x.acc == null ? null : +x.acc, Number.isFinite(t) && t <= nowT && t > nowT - 3600000 ? t : nowT, req.socket.remoteAddress || null); }
@@ -2627,7 +2627,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if (method === 'GET') { const _rows = K.computeAll().R.supplier_change_requests.filter(r => EX.canSeeRow('supplier_change_requests', r, u)).map(r => visibleRow('supplier_change_requests', r, u)); if (!_rows.length && typeof D.sampleRows === 'function') { const _s = D.sampleRows('supplier_change_requests'); if (_s && _s.length) return send(res, 200, _s.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); } return send(res, 200, _rows); }
     if (method === 'POST' && !p[1]) {
       if (!def.create.includes(u.role)) throw forbid(); const b = await readBody(req); const c = K.computeAll(); const t = c.maps.trk.get(b.truck); if (!t) throw bad('الشاحنة غير موجودة');
-      const ns = c.maps.par.get(b.new_supplier); if (!ns || ns.type !== 'مورد') throw bad('المورد الجديد غير صحيح'); if (!AP.isApproved(ns)) throw bad('المورد الجديد لسه مش معتمد من الإدارة'); if (ns.code === t.supplier) throw bad('هذا هو المورد الحالي بالفعل'); if (!String(b.reason || '').trim()) throw bad('اكتب سبب التغيير');
+      const ns = c.maps.par.get(b.new_supplier); if (!ns || ns.type !== 'مورد') throw bad('المورد الجديد غير صحيح'); if (!AP.isApproved(ns)) throw bad('المورد الجديد غير معتمد من الإدارة بعد'); if (ns.code === t.supplier) throw bad('هذا هو المورد الحالي بالفعل'); if (!String(b.reason || '').trim()) throw bad('اكتب سبب التغيير');
       if (c.R.supplier_change_requests.some(r => r.truck === t.code && r.status === 'قيد المراجعة')) throw bad('يوجد طلب قيد المراجعة لهذه الشاحنة بالفعل');
       const code = D.insert('supplier_change_requests', { truck: t.code, new_supplier: ns.code, reason: b.reason.trim(), status: 'قيد المراجعة', requested_by: u.name || u.username, old_supplier: t.supplier }, u.username); return send(res, 200, { code });
     }
@@ -2673,7 +2673,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     const def = M.entities.offers; if (!def.read.includes(u.role) || !canSeeFin(u)) throw forbid(); const of_ = D.getRow('offers', p[1]); if (!of_ || !SC.seeRow('offers', of_, u)) throw nf('العرض غير موجود');
     if (method === 'GET') return send(res, 200, D.db.prepare('SELECT id,price,side,channel,reason,final,by_name,at FROM offer_prices WHERE offer=? ORDER BY id').all(of_.code));
     if (method === 'POST') {   // رد العميل بسعر مقابل: يتسجل في السجل ولا يغيّر سعر العرض
-      if (!def.update.includes(u.role)) throw forbid(); const b = await readBody(req); const price = coerce({ t: 'money', l: 'السعر' }, b.price); if (!(price > 0)) throw bad('اكتب السعر اللي طلبه العميل');
+      if (!def.update.includes(u.role)) throw forbid(); const b = await readBody(req); const price = coerce({ t: 'money', l: 'السعر' }, b.price); if (!(price > 0)) throw bad('اكتب السعر الذي طلبه العميل');
       const channel = b.channel ? String(b.channel) : null; if (channel && !M.FIXED.contact_types.includes(channel)) throw bad('وسيلة التواصل غير صحيحة');
       D.tx(() => { logPrice(of_.code, { price, side: 'رد العميل', channel, reason: String(b.reason || '').trim().slice(0, 300) }, u); D.audit(u.username, 'price_counter', 'offers', of_.code, { price, channel }); });
       return send(res, 200, { ok: true });
@@ -2844,7 +2844,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
         if (o._qty_need) throw bad('البضاعة لم يُتأكد بعد من سلامتها: اعتماد الكمية الفعلية ناقص.');
         {   // EX-117 (2026-12-12): موافقة العميل على الصرف إلزامية — بدون مفتاح إلغاء، وبدون قبول موافقة «حجز العربية»
           const scOK = (String(o.settle_client_ok || '') === 'موافق' && o.settle_client_at && o.settle_client_by);   // D24: موافقة الصرف من بوابة العميل
-          if (!scOK) throw bad('موافقة العميل على الصرف لازم تكون مسجلة في النظام بمين وامتى — العميل يوافق على التسوية من بوابته. الموافقة الشفهية أو موافقة حجز العربية مش كفاية.');
+          if (!scOK) throw bad('موافقة العميل على الصرف يجب أن تكون مسجلة في النظام بمَن ومتى — العميل يوافق على التسوية من بوابته. الموافقة الشفهية أو موافقة حجز الشاحنة لا تكفي.');
         }
         {   // EX-117: ممنوع صرف مستحقات المورد قبل تحصيل فاتورة العميل على نفس النقلة — إلا استثناء مدير الحسابات/النظام بسبب مكتوب ومسجّل
           const row = D.db.prepare("SELECT COALESCE(SUM(net),0) s FROM ledger WHERE operation=? AND type='تحصيل من عميل' AND COALESCE(void,'')<>'نعم'").get(o.code);

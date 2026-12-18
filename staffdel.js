@@ -40,7 +40,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
 
   if (method === 'POST' && !p[2]) {
     const b = (await readBody(req, 4096)) || {};
-    if (b.user_id != null) throw bad('مينفعش تحدد حساب تاني — الطلب لحسابك انت بس.');
+    if (b.user_id != null) throw bad('لا يمكن تحديد حساب آخر — الطلب لحسابك أنت فقط.');
     const cur = openRequest(u.id);
     if (cur) return send(res, 200, { ok: true, id: cur.id, at: cur.at, status: cur.status, existing: true }), true;
     const now = D.now();

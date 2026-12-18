@@ -308,7 +308,7 @@ async function route(ctx) {
   // ---- تسجيل وتعديل الحضور يدوي (المدير أو المالية أو مسؤول شؤون الموظفين): موظف نسي يسجّل حضور أو انصراف ----
   const manual = (e, b, selfId) => {
     if (!(manages(u, e) || fin(u))) throw forbid('تسجيل وتعديل الحضور لمدير القسم أو المالية أو مسؤول شؤون الموظفين');
-    if (e.code === u.employee) throw bad('مينفعش تعدّل حضورك لنفسك — لازم مدير تاني.');
+    if (e.code === u.employee) throw bad('لا يمكن تعديل حضورك لنفسك — يلزم مدير آخر.');
     const why = String(b.note || '').trim(); if (!why) throw bad('اكتب السبب (مثلاً: نسي يسجّل حضور)');
     const inAt = isoIn(b.in_at, 'وقت الحضور', bad), outAt = b.out_at ? isoIn(b.out_at, 'وقت الانصراف', bad) : null;
     if (outAt && outAt <= inAt) throw bad('وقت الانصراف لازم يكون بعد وقت الحضور');
@@ -332,7 +332,7 @@ async function route(ctx) {
   if (p[1] === 'attendance' && p[2] && p[3] === 'checkout' && method === 'POST') {
     const rec = db.prepare('SELECT * FROM hr_attendance WHERE id=?').get(+p[2]); if (!rec) throw nf();
     const e = need(empRow(rec.emp)); if (!(manages(u, e) || fin(u))) throw forbid('اعتماد الانصراف المبكر لمدير القسم أو المالية أو مسؤول شؤون الموظفين');
-    if (e.code === u.employee) throw bad('مينفعش تعتمد انصرافك لنفسك — لازم مدير تاني.');
+    if (e.code === u.employee) throw bad('لا يمكن اعتماد انصرافك لنفسك — يلزم مدير آخر.');
     if (rec.out_at) throw bad('هذا الموظف مسجل انصراف بالفعل.');
     const now = D.now(); const hrs = round2((new Date(now) - new Date(rec.in_at)) / 36e5);
     const note = ('اعتماد انصراف مبكر بواسطة ' + u.username + (String(body.note || '').trim() ? ' — ' + String(body.note).trim().slice(0, 200) : '')).slice(0, 300);

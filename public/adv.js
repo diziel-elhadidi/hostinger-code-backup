@@ -188,7 +188,7 @@ var ADV = {};
       const d = await api('growth/referrers');
       const rows = (d.referrers || []).map(r => h('tr', {}, h('td', {}, r.referrer), h('td', { dir: 'ltr' }, r.code), h('td', {}, r.brought), h('td', {}, r.brought_test), h('td', {}, r.active), h('td', {}, r.trips), h('td', {}, money(r.eligible_value)), h('td', {}, money(r.paid_value))));
       const kids = [];
-      (d.referrers || []).forEach(r => (r.accounts || []).forEach(a => kids.push(h('tr', {}, h('td', {}, r.referrer), h('td', { dir: 'ltr' }, a.account), h('td', {}, a.kind), h('td', { dir: 'ltr' }, String(a.joined || '').slice(0, 10)), h('td', {}, a.active ? 'نشط' : 'لسه'), h('td', {}, a.closed_trips), h('td', {}, a.rewards.count), h('td', {}, money(a.rewards.amount))))));
+      (d.referrers || []).forEach(r => (r.accounts || []).forEach(a => kids.push(h('tr', {}, h('td', {}, r.referrer), h('td', { dir: 'ltr' }, a.account), h('td', {}, a.kind), h('td', { dir: 'ltr' }, String(a.joined || '').slice(0, 10)), h('td', {}, a.active ? 'نشط' : 'لم يتم بعد'), h('td', {}, a.closed_trips), h('td', {}, a.rewards.count), h('td', {}, money(a.rewards.amount))))));
       body.replaceChildren(
         h('p', { class: 'muted' }, d.rule),
         h('p', {}, `المستقطبين: ${d.totals.referrers} • جابوا: ${d.totals.brought} (تجربة: ${d.totals.brought_test}) • نشطين: ${d.totals.active} • رحلات مقفولة: ${d.totals.trips} • مستحق: ${money(d.totals.eligible_value)} • اتصرف: ${money(d.totals.paid_value)}`),
@@ -352,6 +352,6 @@ var ADV = {};
       h('h4', { class: 'set-h' }, `مراجعة غير المتتبَّع: ${d.untraced.count} حركة (${Object.entries(d.untraced.amounts).map(([c, v]) => m(v) + ' ' + c).join(' • ') || '0'})`),
       h('p', { class: 'muted' }, 'حركات اتسجّلت من غير خزنة أو من غير مرجع/أمارة. ما اتعدّلتش. كمّلها من شاشة كل حركة (الحسابات، المصروفات، العهد، سداد الضرايب).'),
       tb(['النوع', 'العدد', 'المبلغ', 'من غير خزنة', 'من غير مرجع', 'عملة غير مطابقة'], Object.entries(d.untraced.by_kind).map(([k, x]) => h('tr', {}, h('td', {}, KIND[k] || k), h('td', {}, x.count), h('td', {}, Object.entries(x.amounts).map(([c, v]) => m(v) + ' ' + c).join(' • ')), h('td', {}, x.no_treasury), h('td', {}, x.no_ref), h('td', {}, x.wrong_currency))), 'كل الحركات متتبَّعة'),
-      tb(['التاريخ', 'الكود', 'النوع', 'البيان', 'اتجاه', 'المبلغ', 'الناقص'], d.untraced.latest.map(x => h('tr', {}, h('td', { dir: 'ltr' }, x.date || ''), h('td', { dir: 'ltr' }, x.code), h('td', {}, KIND[x.kind] || x.kind), h('td', {}, x.label), h('td', {}, x.dir === 'in' ? 'داخل' : 'خارج'), h('td', {}, m(x.amount) + ' ' + (x.cur || d.base_currency)), h('td', {}, !x.treasury ? 'خزنة' : x.wrong_currency ? 'خزنة بعملة تانية' : 'مرجع / أمارة'))), 'مفيش'));
+      tb(['التاريخ', 'الكود', 'النوع', 'البيان', 'اتجاه', 'المبلغ', 'الناقص'], d.untraced.latest.map(x => h('tr', {}, h('td', { dir: 'ltr' }, x.date || ''), h('td', { dir: 'ltr' }, x.code), h('td', {}, KIND[x.kind] || x.kind), h('td', {}, x.label), h('td', {}, x.dir === 'in' ? 'داخل' : 'خارج'), h('td', {}, m(x.amount) + ' ' + (x.cur || d.base_currency)), h('td', {}, !x.treasury ? 'خزنة' : x.wrong_currency ? 'خزنة بعملة تانية' : 'مرجع / أمارة'))), 'لا يوجد'));
   };
 })();
