@@ -25,7 +25,7 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS doc_point (
   updated_at TEXT NOT NULL
 )`);
 
-for (const [c, d] of [['doc_status', "'لم يتم بعد'"], ['dept', 'NULL'], ['documented', '0'], ['reviewed', '0']]) {
+for (const [c, d] of [['doc_status', "'لسه'"], ['dept', 'NULL'], ['documented', '0'], ['reviewed', '0']]) {
   try { D.db.exec(`ALTER TABLE doc_point ADD COLUMN ${c} TEXT DEFAULT ${d}`); } catch (e) {}
 }
 
@@ -368,7 +368,7 @@ function rows() {
     const kind = r.kind === 'planned' ? 'planned' : 'executed';
     const documented = String(r.documented) === '1', reviewed = String(r.reviewed) === '1';
     // 2026-12-12: الحالة من الفحص الحقيقي — «خلص» = كل الأزرار تعمل وفيه إثبات · «تحت التنفيذ» = جزء يعمل · «لسه» = لا شيء
-    const docStatus = kind === 'planned' ? 'مخطط' : ((r.doc_status && r.doc_status !== 'لم يتم بعد') ? r.doc_status : (closed ? 'خلص' : (working > 0 ? 'تحت التنفيذ' : 'لم يتم بعد')));
+    const docStatus = kind === 'planned' ? 'مخطط' : ((r.doc_status && r.doc_status !== 'لسه') ? r.doc_status : (closed ? 'خلص' : (working > 0 ? 'تحت التنفيذ' : 'لسه')));
     const executed = kind === 'planned' ? false : closed;
     return Object.assign({}, r, { links: checked, buttons: links.length, working, closed, decisions: decs, docStatus, documented, reviewed, kind, executed, dept: r.dept || '' });
   });
@@ -481,7 +481,7 @@ html[data-theme=dark]{--bg:#0f1720;--card:#16202b;--ink:#e6edf5;--mut:#9fb0c2;--
 <select id="aud"><option value="all">${esc(T.all)}</option><option value="internal">${esc(T.internal)}</option><option value="external">${esc(T.external)}</option></select>
 <select id="st"><option value="all">${esc(T.all)}</option><option value="closed">${esc(T.closed)}</option><option value="open">${esc(T.open)}</option></select>
 <select id="pf"><option value="all">${esc(T.all)}</option><option value="yes">${esc(T.proof)}</option><option value="no">${esc(T.noproof)}</option></select>
-<select id="ds"><option value="all">${esc(T.all)}</option><option value="خلص">${esc(T.done)}</option><option value="تحت التنفيذ">${esc(T.wip)}</option><option value="لم يتم بعد">${esc(T.todo)}</option></select>
+<select id="ds"><option value="all">${esc(T.all)}</option><option value="خلص">${esc(T.done)}</option><option value="تحت التنفيذ">${esc(T.wip)}</option><option value="لسه">${esc(T.todo)}</option></select>
 <select id="dc"><option value="all">${esc(T.all)}</option><option value="yes">${esc(T.documented)}</option><option value="no">${esc(T.undocumented)}</option></select>
 <select id="rv"><option value="all">${esc(T.all)}</option><option value="yes">${esc(T.reviewed)}</option><option value="no">${esc(T.unreviewed)}</option></select>
 <select id="dp"><option value="all">${esc(T.all)}</option><option value="__none">${esc(T.nodept)}</option>${depts.map(d=>'<option value="'+esc(d.key)+'">'+esc((d.parent?'— ':'')+d.label)+'</option>').join('')}</select>
@@ -495,8 +495,8 @@ var rows=PTS.filter(function(x){if(KIND==='exec'&&x.kind==='planned')return fals
 if(t){var hay=(x.ar_title+' '+x.en_title+' '+x.area+' '+(x.ar_desc||'')+' '+(x.en_desc||'')).toLowerCase();if(hay.indexOf(t)<0)return false}return true});
 C.textContent=rows.length+' / '+PTS.length;
 var EX=PTS.filter(function(x){return x.kind!=='planned'}),PL=PTS.filter(function(x){return x.kind==='planned'});
-function LBL(v){try{return require('./dzlabels').ar(v)}catch(e){return v}}
-var T0=EX.length,pn=PL.length,dn=EX.filter(function(x){return x.docStatus==='خلص'}).length,wp=EX.filter(function(x){return x.docStatus==='تحت التنفيذ'}).length,td=EX.filter(function(x){return x.docStatus==='لم يتم بعد'}).length,dcn=EX.filter(function(x){return x.documented}).length,rvn=EX.filter(function(x){return x.reviewed}).length;
+function LBL(v){var M={'لسه':T.todo,'خلص':T.done,'تحت التنفيذ':T.wip,'مخطط':T.planned};if(M[v])return M[v];try{return require('./dzlabels').ar(v)}catch(e){return v}}
+var T0=EX.length,pn=PL.length,dn=EX.filter(function(x){return x.docStatus==='خلص'}).length,wp=EX.filter(function(x){return x.docStatus==='تحت التنفيذ'}).length,td=EX.filter(function(x){return x.docStatus==='لسه'}).length,dcn=EX.filter(function(x){return x.documented}).length,rvn=EX.filter(function(x){return x.reviewed}).length;
 function box(n,l,k){return '<button class="sumbtn" data-k="'+k+'"><b>'+n+'</b><span>'+l+'</span></button>'}
 SUM.innerHTML=box(T0,T.doneF,'all')+box(pn,T.planned,'plan')+box(dn,T.done,'done')+box(wp,T.wip,'wip')+box(td,T.todo,'todo')+box(dcn,T.documented,'doc')+box(rvn,T.reviewed,'rev');
 C.textContent=rows.length+' / '+(KIND==='plan'?pn:T0);
