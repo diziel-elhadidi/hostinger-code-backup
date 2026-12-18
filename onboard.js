@@ -171,7 +171,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     let u = D.db.prepare('SELECT * FROM users WHERE google_sub=?').get(g.sub);
     if (u && !u.active) { const s = signupOf(u.id); throw new HttpErr(403, s && s.status === ST.no ? `تم رفض طلب التسجيل${s.reason ? ': ' + s.reason : ''}` : 'الحساب معطّل. تواصل مع الشركة.'); }
     if (!u) {
-      const kind = String(b.kind || ''); if (!KINDS[kind]) return send(res, 404, { error: 'مفيش حساب مرتبط بحساب جوجل ده. اضغط "إنشاء حساب" أولاً.', need_signup: true }), true;
+      const kind = String(b.kind || ''); if (!KINDS[kind]) return send(res, 404, { error: 'لا يوجد حساب مرتبط بحساب جوجل هذا. اضغط "إنشاء حساب" أولاً.', need_signup: true }), true;
       if (limited('su|' + ip, 8, 3600000)) throw new HttpErr(429, 'محاولات كثيرة. حاول بعد ساعة.');
       if (D.db.prepare('SELECT 1 FROM users WHERE username=?').get(g.email)) throw bad('هذا الإيميل له حساب بالفعل. سجّل الدخول باسم المستخدم وكلمة المرور.');
       const uid = createApplicant({ kind, name: g.name, phone: null, username: g.email, email: g.email, google_sub: g.sub, ip }); u = { id: uid, username: g.email }; D.db.prepare('UPDATE users SET email_verified=1 WHERE id=?').run(uid); trackSignup(uid, b, req);   // إيميل جوجل متأكد من جوجل نفسها

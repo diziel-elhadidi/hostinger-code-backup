@@ -3446,7 +3446,7 @@
    "src": "ui"
   },
   "ui.0250": {
-   "ar": "رحلة اتسلّمت على الخط ده",
+   "ar": "رحلة سُلّمت على هذا الخط",
    "en": "trips delivered on this route",
    "src": "ui"
   },
@@ -4766,7 +4766,7 @@
    "src": "ui"
   },
   "ui.0514": {
-   "ar": "لا توجد حركة نقدية في الفترة دي.",
+   "ar": "لا توجد حركة نقدية في هذه الفترة.",
    "en": "No cash movement in this period.",
    "src": "ui"
   },
@@ -8201,7 +8201,7 @@
    "src": "ui"
   },
   "ui.1202": {
-   "ar": "الرحلة الأقصر بتتحاسب على المسافة دي",
+   "ar": "الرحلة الأقصر تُحاسب على هذه المسافة",
    "en": "Shorter trips are charged at this distance",
    "src": "ui"
   },
@@ -10311,7 +10311,7 @@
    "src": "ui"
   },
   "ui.1624": {
-   "ar": "النقلة ملغاة أو لسه مش معتمدة من الإدارة",
+   "ar": "النقلة ملغاة أو لم تُعتمد من الإدارة بعد",
    "en": "The trip is cancelled or not yet approved by management",
    "src": "ui"
   },
@@ -10701,7 +10701,7 @@
    "src": "ui"
   },
   "ui.1702": {
-   "ar": "بعد الاعتماد: ادخل من تطبيق الموظفين وهتلاقي الأقسام اللي تخص شغلك بس.",
+   "ar": "بعد الاعتماد: ادخل من تطبيق الموظفين وستجد الأقسام التي تخص عملك فقط.",
    "en": "After approval: sign in from the staff app and you'll see only the sections for your work.",
    "src": "ui"
   },
@@ -10756,7 +10756,7 @@
    "src": "ui"
   },
   "ui.1713": {
-   "ar": "بعد تفعيل الحساب بتتحول لطلبات في صفحة الموافقات، ومفيش حاجة منها بتتنفذ قبل موافقتك.",
+   "ar": "بعد تفعيل الحساب تتحول إلى طلبات في صفحة الموافقات، ولا شيء منها يُنفّذ قبل موافقتك.",
    "en": "Once the account is activated they become requests on the approvals page, and none is executed before your approval.",
    "src": "ui"
   },
@@ -11236,7 +11236,7 @@
    "src": "ui"
   },
   "ui.1809": {
-   "ar": "ترجيع كل الشرائح والعوامل للقيم الأصلية؟ التغيير مش هيتثبت غير لما تضغط حفظ.",
+   "ar": "إرجاع كل الشرائح والعوامل إلى القيم الأصلية؟ التغيير لن يُثبَّت إلا عند الضغط على حفظ.",
    "en": "Restore all slabs and factors to the default values? Nothing is saved until you press Save.",
    "src": "ui"
   },
@@ -11621,7 +11621,7 @@
    "src": "ui"
   },
   "ui.1886": {
-   "ar": "تعطيل الحساب {}؟ مش هيقدر يدخل.",
+   "ar": "تعطيل الحساب {}؟ لن يتمكن من الدخول.",
    "en": "Disable account {}? They won't be able to sign in.",
    "src": "ui"
   },
@@ -11711,7 +11711,7 @@
    "src": "ui"
   },
   "ui.1904": {
-   "ar": "تقدر تطلب مستند إضافي، أو تلغي مستند مش محتاجه.",
+   "ar": "يمكنك طلب مستند إضافي، أو إلغاء مستند غير مطلوب.",
    "en": "You can request an extra document, or cancel one you don't need.",
    "src": "ui"
   },
@@ -11776,7 +11776,7 @@
    "src": "ui"
   },
   "ui.1917": {
-   "ar": "تليفون السائق مش مسجّل، فزر الواتساب هيفتح لك اختيار جهة الاتصال.",
+   "ar": "هاتف السائق غير مسجّل، فزر واتساب سيفتح لك اختيار جهة الاتصال.",
    "en": "The driver's phone isn't recorded, so the WhatsApp button will let you pick a contact.",
    "src": "ui"
   },
@@ -12531,7 +12531,7 @@
    "src": "ui"
   },
   "ui.2068": {
-   "ar": "حدد \"تمت في الميعاد؟\" (نعم أو لا). ده اللي بيحسب نسبة الالتزام للعميل والمورد.",
+   "ar": "حدد \"تمت في الميعاد؟\" (نعم أو لا). هذا ما يُحسب به نسبة الالتزام للعميل والمورد.",
    "en": "Set \"On time?\" (yes or no). This is what calculates the commitment rate for client and supplier.",
    "src": "ui"
   },
@@ -12821,7 +12821,7 @@
    "src": "ui"
   },
   "ui.2126": {
-   "ar": "حمولة الشاحنة مش مسجلة",
+   "ar": "حمولة الشاحنة غير مسجلة",
    "en": "Truck capacity not recorded",
    "src": "ui"
   },
@@ -13016,7 +13016,7 @@
    "src": "ui"
   },
   "ui.2165": {
-   "ar": "أرصدة عملاء مؤرشفين (مش في الإجمالي)",
+   "ar": "أرصدة عملاء مؤرشفين (غير محسوبة في الإجمالي)",
    "en": "Archived clients' balances (not in totals)",
    "src": "ui"
   },
@@ -13056,12 +13056,12 @@
    "src": "ui"
   },
   "ui.2173": {
-   "ar": "ده حسابك على {}: {} اسم المستخدم: {} كلمة المرور المؤقتة: {} هيطلب منك تغيّرها أول ما تدخل.",
+   "ar": "هذا حسابك على {}: {} اسم المستخدم: {} كلمة المرور المؤقتة: {} سيُطلب منك تغييرها بمجرد الدخول.",
    "en": "This is your account on {}: {} Username: {} Temporary password: {} You'll be asked to change it at first sign-in.",
    "src": "ui"
   },
   "ui.2174": {
-   "ar": "ده عميل مسجّل بالفعل.",
+   "ar": "هذا عميل مسجّل بالفعل.",
    "en": "This client is already registered.",
    "src": "ui"
   },
@@ -13366,7 +13366,7 @@
    "src": "ui"
   },
   "ui.2235": {
-   "ar": "رفضت السيارة دي{}. هنرشّح لك سيارة تانية، ولو غيّرت رأيك تقدر توافق.",
+   "ar": "رفضت هذه الشاحنة{}. سنرشّح لك شاحنة أخرى، وإذا غيّرت رأيك يمكنك الموافقة.",
    "en": "You rejected this truck{}. We'll suggest another one; if you change your mind you can approve.",
    "src": "ui"
   },
@@ -13461,7 +13461,7 @@
    "src": "ui"
   },
   "ui.2254": {
-   "ar": "رقم الرحلة بيتكتب بالشكل ده: OP-2026-014",
+   "ar": "رقم الرحلة يُكتب بهذا الشكل: OP-2026-014",
    "en": "Trip numbers look like this: OP-2026-014",
    "src": "ui"
   },
@@ -17661,7 +17661,7 @@
    "src": "ui"
   },
   "ui.3096": {
-   "ar": "مفيش حساب مرتبط بحساب جوجل ده. اضغط \"إنشاء حساب\" أولاً.",
+   "ar": "لا يوجد حساب مرتبط بحساب جوجل هذا. اضغط \"إنشاء حساب\" أولاً.",
    "en": "No account is linked to this Google account. Press \"Create account\" first.",
    "src": "ui"
   },
@@ -19476,7 +19476,7 @@
    "src": "ui"
   },
   "ui.3459": {
-   "ar": "مفيش رقم تليفون مسجل للمورد",
+   "ar": "لا يوجد رقم هاتف مسجل للمورد",
    "en": "No phone number on file for this supplier",
    "src": "ui"
   },
@@ -19686,7 +19686,7 @@
    "src": "ui"
   },
   "ui.3501": {
-   "ar": "مفيش رقم تليفون مسجل",
+   "ar": "لا يوجد رقم هاتف مسجل",
    "en": "No phone number on file",
    "src": "ui"
   },
@@ -20271,7 +20271,7 @@
    "src": "ui"
   },
   "ui.3618": {
-   "ar": "مفيش رقم تليفون مسجل للعميل. كلّمه واتسجّل إنك بلّغته.",
+   "ar": "لا يوجد رقم هاتف مسجل للعميل. تواصل معه وسجّل أنك أبلغته.",
    "en": "No phone number on file for the client. Call him — it is recorded that you informed him.",
    "src": "ui"
   },
@@ -20861,7 +20861,7 @@
    "src": "ui"
   },
   "ui.3736": {
-   "ar": "لو عميل جديد خالص: افتح \"العملاء\" من قسم المبيعات واضغط \"+ جديد\".",
+   "ar": "إذا كان عميلاً جديداً تماماً: افتح \"العملاء\" من قسم المبيعات واضغط \"+ جديد\".",
    "en": "If it's a brand-new client: open \"Clients\" in the Sales section and press \"+ New\".",
    "src": "ui"
   },
@@ -20886,7 +20886,7 @@
    "src": "ui"
   },
   "ui.3741": {
-   "ar": "مفيش رقم تليفون مسجل للعميل. ضيفه من صفحة العملاء.",
+   "ar": "لا يوجد رقم هاتف مسجل للعميل. أضفه من صفحة العملاء.",
    "en": "No phone number on file for the client. Add it on the Clients page.",
    "src": "ui"
   },
@@ -37854,12 +37854,12 @@
    "src": "error"
   },
   "err.1332": {
-   "ar": "النسخة دي منشورة أو قديمة بالفعل.",
+   "ar": "هذه النسخة منشورة أو قديمة بالفعل.",
    "en": "This version is already published or outdated.",
    "src": "error"
   },
   "err.1333": {
-   "ar": "النص ده مش من المطلوب عليك. المطلوب:",
+   "ar": "هذا النص ليس من المطلوب عليك. المطلوب:",
    "en": "This text is not among those required from you. Required:",
    "src": "error"
   },
@@ -40424,7 +40424,7 @@
    "src": "error"
   },
   "err.1846": {
-   "ar": "محتاج إيميل مسجّل وصحيح على حسابك عشان يوصلك كود التأكيد. سجّله من ملفك الشخصي وجرّب تاني.",
+   "ar": "يجب أن يكون على حسابك بريد مسجّل وصحيح حتى يصلك كود التأكيد. سجّله من ملفك الشخصي وجرّب مرة أخرى.",
    "en": "A registered, valid email is needed on your account so the verification code can reach you. Register it in your profile and try again.",
    "src": "error"
   },
@@ -40804,7 +40804,7 @@
    "src": "error"
   },
   "err.1922": {
-   "ar": "مفيش طلب تأكيد معلّق على التحويل ده",
+   "ar": "لا يوجد طلب تأكيد معلّق على هذا التحويل",
    "en": "There is no confirmation request pending on this transfer",
    "src": "error"
   },
@@ -40849,7 +40849,7 @@
    "src": "error"
   },
   "err.1931": {
-   "ar": "مفيش كود تأكيد مطلوب لسه. اطلب كود الأول.",
+   "ar": "لا يوجد كود تأكيد مطلوب بعد. اطلب كوداً أولاً.",
    "en": "No verification code is required yet. Request a code first.",
    "src": "error"
   },
@@ -44029,7 +44029,7 @@
    "src": "ui"
   },
   "ui.6669": {
-   "ar": "مفيش مفتاح نسخة ليلية مولّد لسه",
+   "ar": "لا يوجد مفتاح نسخة ليلية مولّد بعد",
    "en": "No nightly backup key has been generated yet",
    "src": "ui"
   },
@@ -44129,7 +44129,7 @@
    "src": "ui"
   },
   "ui.6689": {
-   "ar": "مين اللي بيفسّر؟ لازم مستخدم مسجّل",
+   "ar": "مَن يفسّر؟ يجب أن يكون مستخدماً مسجّلاً",
    "en": "Who is interpreting? A registered user is required",
    "src": "ui"
   },
@@ -44274,7 +44274,7 @@
    "src": "ui"
   },
   "ui.6718": {
-   "ar": "مفيش وثيقة تأمين مربوطة بـ",
+   "ar": "لا توجد وثيقة تأمين مربوطة بـ",
    "en": "No insurance document linked to",
    "src": "ui"
   },
@@ -44284,7 +44284,7 @@
    "src": "ui"
   },
   "ui.6720": {
-   "ar": "حفظ كلمة سر صفحة الهبوط مرفوض: القفل والفك مش متطابقين — كلمة السر ما اتخزنتش.",
+   "ar": "حفظ كلمة سر صفحة الهبوط مرفوض: القفل والفك غير متطابقين — لم تُخزَّن كلمة السر.",
    "en": "Saving the landing page password was refused: the lock and the confirmation do not match — the password was not saved.",
    "src": "ui"
   },
@@ -44409,7 +44409,7 @@
    "src": "ui"
   },
   "ui.6745": {
-   "ar": "— أكواد الدخول على الإيميل مش هتوصل لحد ما يتصلح.",
+   "ar": "— أكواد الدخول على البريد لن تصل حتى يتم الإصلاح.",
    "en": "— sign-in codes by email will not arrive until it is fixed.",
    "src": "ui"
   },
@@ -44419,7 +44419,7 @@
    "src": "ui"
   },
   "ui.6747": {
-   "ar": "من فين الطلب دخل: موظف أو الموقع أو غير كده.",
+   "ar": "من أين دخل الطلب: موظف أو الموقع أو غير ذلك.",
    "en": "Where the request came from: an employee, the website, or otherwise.",
    "src": "ui"
   },
@@ -44429,7 +44429,7 @@
    "src": "ui"
   },
   "ui.6749": {
-   "ar": "لازم مستخدم معروف عشان يأكّد.",
+   "ar": "يجب أن يكون المستخدم معروفاً حتى يؤكّد.",
    "en": "A known user is required in order to confirm.",
    "src": "ui"
   },
@@ -44489,7 +44489,7 @@
    "src": "ui"
   },
   "ui.6761": {
-   "ar": "مفيش طلب تأكيد تاني على الحركة دي.",
+   "ar": "لا يوجد طلب تأكيد آخر على هذه الحركة.",
    "en": "There is no second confirmation request on this transaction.",
    "src": "ui"
   },
@@ -44504,12 +44504,12 @@
    "src": "ui"
   },
   "ui.6764": {
-   "ar": "مفيش قفل ساري على النقلة",
+   "ar": "لا يوجد قفل ساري على النقلة",
    "en": "No active lock on the trip",
    "src": "ui"
   },
   "ui.6765": {
-   "ar": "مفيش قفل مستحق لصاحب العربية على النقلة",
+   "ar": "لا يوجد قفل مستحق لصاحب الشاحنة على النقلة",
    "en": "No lock due to the truck owner on the trip",
    "src": "ui"
   },
@@ -44544,7 +44544,7 @@
    "src": "ui"
   },
   "ui.6772": {
-   "ar": "— بوابة تغيير الحساب البنكي مش هتشتغل",
+   "ar": "— بوابة تغيير الحساب البنكي لن تعمل",
    "en": "— the bank account change portal will not work",
    "src": "ui"
   },
@@ -44649,7 +44649,7 @@
    "src": "ui"
   },
   "ui.6793": {
-   "ar": "رحلات عليها مشكلة مسجّلة لسه متقفلتش",
+   "ar": "رحلات عليها مشكلة مسجلة لم تُغلق بعد",
    "en": "Trips with a recorded problem that has not been closed yet",
    "src": "ui"
   },
@@ -44724,7 +44724,7 @@
    "src": "ui"
   },
   "ui.6808": {
-   "ar": "رسالة تسويقية (بتتضاف روابط إلغاء الاشتراك، وبيتمنع أي ادعاء مش مثبت)",
+   "ar": "رسالة تسويقية (تُضاف روابط إلغاء الاشتراك، ويُمنع أي ادعاء غير مثبت)",
    "en": "A marketing message (unsubscribe links are added, and any unproven claim is blocked)",
    "src": "ui"
   },
@@ -45209,12 +45209,12 @@
    "src": "ui"
   },
   "ui.6905": {
-   "ar": "اكتب رقم الرحلة اللي وصلك في الرسالة (مثال: OP-2026-014)",
+   "ar": "اكتب رقم الرحلة الذي وصلك في الرسالة (مثال: OP-2026-014)",
    "en": "Enter the trip number you received in the message (for example: OP-2026-014)",
    "src": "ui"
   },
   "ui.6906": {
-   "ar": "اكتب رقم الرحلة اللي وصلك في الرسالة",
+   "ar": "اكتب رقم الرحلة الذي وصلك في الرسالة",
    "en": "Enter the trip number you received in the message",
    "src": "ui"
   },
@@ -46204,7 +46204,7 @@
    "src": "ui"
   },
   "ui.7104": {
-   "ar": "فين شحنتي دلوقتي",
+   "ar": "أين شحنتي الآن",
    "en": "Where is my shipment now",
    "src": "ui"
   },
@@ -46704,7 +46704,7 @@
    "src": "ui"
   },
   "ui.7204": {
-   "ar": "للبضائع المعبأة والمواد اللي محتاجة حماية أثناء النقل.",
+   "ar": "للبضائع المعبأة والمواد التي تحتاج حماية أثناء النقل.",
    "en": "For packaged goods and materials that need protection during transport.",
    "src": "ui"
   },
@@ -47254,7 +47254,7 @@
    "src": "ui"
   },
   "ui.7314": {
-   "ar": "مش قادر أوصل للسيرفر",
+   "ar": "تعذّر الوصول إلى السيرفر",
    "en": "I cannot reach the server",
    "src": "ui"
   },
@@ -49889,7 +49889,7 @@
    "src": "ui"
   },
   "ui.7841": {
-   "ar": "أيوه، النقل من مناطق الاستصلاح في الجنوب لمحافظات الصعيد والدلتا من الخطوط اللي بنشتغل عليها.",
+   "ar": "نعم، النقل من مناطق الاستصلاح في الجنوب إلى محافظات الصعيد والدلتا من الخطوط التي نعمل عليها.",
    "en": "Yes, transport from the reclamation areas in the south to the governorates of Upper Egypt and the Delta is among the routes we operate.",
    "src": "ui"
   },
@@ -57677,7 +57677,7 @@
    "src": "ui"
   },
   "ui.9409": {
-   "ar": "الوكيل ده مش مربوط بحسابك. ابعتله دعوة واستنى القبول الأول.",
+   "ar": "هذا الوكيل غير مربوط بحسابك. أرسل له دعوة وانتظر القبول أولاً.",
    "en": "This agent is not linked to your account. Send an invitation and wait for acceptance first.",
    "src": "ui"
   },
@@ -57882,7 +57882,7 @@
    "src": "ui"
   },
   "ui.9450": {
-   "ar": "مفيش موردين معتمدين عندهم شاحنات متاحة للنشر",
+   "ar": "لا يوجد موردون معتمدون لديهم شاحنات متاحة للنشر",
    "en": "No approved suppliers with available trucks to publish to",
    "src": "ui"
   },

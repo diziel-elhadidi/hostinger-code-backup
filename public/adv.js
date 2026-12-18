@@ -110,7 +110,7 @@ var ADV = {};
       { key: 'ops', title: 'التشغيل', rows: [
         { k: 'trips', label: 'رحلات اتسلّمت', def: 'رحلات وصلت مرحلة التسليم خلال الأسبوع', src: 'شاشة العمليات', owner: 'التشغيل' },
         { k: 'late', label: 'رحلات متأخرة', def: 'رحلات عدّت ميعاد التسليم المتفق عليه ولسه مفتوحة', src: 'شاشة العمليات · تأخير', owner: 'التشغيل' },
-        { k: 'issues', label: 'مشاكل رحلات مفتوحة', def: 'رحلات عليها مشكلة مسجّلة لسه متقفلتش', src: 'لوحة التحكم · مشاكل الرحلات', owner: 'التشغيل' },
+        { k: 'issues', label: 'مشاكل رحلات مفتوحة', def: 'رحلات عليها مشكلة مسجلة لم تُغلق بعد', src: 'لوحة التحكم · مشاكل الرحلات', owner: 'التشغيل' },
         { k: 'cycle', label: 'متوسط زمن الرحلة', def: 'من التحميل للتسليم، بالمتوسط على رحلات الأسبوع', src: 'شاشة العمليات · التواريخ', owner: 'التشغيل' }
       ] },
       { key: 'money', title: 'الفلوس', rows: [
@@ -232,7 +232,7 @@ var ADV = {};
     const mk = h('input', { type: 'checkbox' }), fu = h('select', {}, [['', 'من غير متابعة'], ['1', 'متابعة بعد يوم'], ['3', 'متابعة بعد 3 أيام'], ['7', 'متابعة بعد أسبوع']].map(([v, l]) => h('option', { value: v }, l)));
     modal('إرسال إيميل', h('div', {}, t.has_email ? null : h('div', { class: 'asst-chk warn' }, 'لازم إيميلك الشخصي يتسجّل في ملفك (إدارة المستخدمين) عشان الرد يوصل لك.'),
       h('p', { class: 'muted' }, `بيتبعت بإيميل الشركة، والرد بيوصل لإيميلك. استخدمت ${t.used_today} من ${t.limit} النهارده.`), fld('المستلم', to), fld('قالب', tpl), fld('العنوان', sj), fld('النص', bd),
-      h('label', { class: 'chk' }, mk, ' رسالة تسويقية (بتتضاف روابط إلغاء الاشتراك، وبيتمنع أي ادعاء مش مثبت)'), fld('متابعة', fu), err),
+      h('label', { class: 'chk' }, mk, ' رسالة تسويقية (تُضاف روابط إلغاء الاشتراك، ويُمنع أي ادعاء غير مثبت)'), fld('متابعة', fu), err),
       [h('button', { class: 'btn', onclick: async () => { err.textContent = ''; try { const r = await api('email/send', { method: 'POST', body: { to: to.value, subject: sj.value, body: bd.value, entity: o.entity, ref: o.ref, marketing: mk.checked, follow_up_days: fu.value || undefined } }); closeModal(); toast('اتبعت' + (r.task ? ' ومهمة المتابعة اتعملت' : '')); if (o.after) o.after(); } catch (e) { err.textContent = e.message || String(e); } } }, 'إرسال'), h('button', { class: 'btn ghost', onclick: closeModal }, 'إلغاء')], 720);
   };
 

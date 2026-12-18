@@ -224,7 +224,7 @@ window.DZAV_ENGINE = DZAV_ENGINE;
   };
 
   var MENU = [
-    { id: 'track', label: 'تتبع شحنة', hint: 'فين شحنتي دلوقتي', ag: 'track', entry: 'track' },
+    { id: 'track', label: 'تتبع شحنة', hint: 'أين شحنتي الآن', ag: 'track', entry: 'track' },
     { id: 'price', label: 'سعر وعرض', hint: 'التقدير وطلب عرض سعر', ag: 'price', entry: 'quote' },
     { id: 'appd', label: 'تطبيق السائق', hint: 'تحميل وتشغيل', ag: 'apps', entry: 'appd' },
     { id: 'appc', label: 'تطبيق العميل', hint: 'تحميل وتشغيل', ag: 'apps', entry: 'appc' },
