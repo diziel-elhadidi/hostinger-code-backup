@@ -811,12 +811,20 @@ function rewriteTestFilter(sql) {
   }
   return out + text.slice(last);
 }
+// 2026-12-19 (أمر main): أي فشل في تحضير استعلام لازم يقول الاستعلام نفسه — التشخيص من غير SQL تخمين.
+function _prepWithSql(text) {
+  try { return _rawPrepare(text); }
+  catch (e) {
+    try { e.message = String(e.message) + ' | SQL: ' + String(text).replace(/\s+/g, ' ').trim().slice(0, 300); } catch (e2) { }
+    throw e;
+  }
+}
 const _filterCache = new Map();
 const _tfStats = { filtered: 0, bypassed: 0, plain: 0 };
-function _filteredStmt(text) { let st = _filterCache.get(text); if (!st) { st = _rawPrepare(text); _filterCache.set(text, st); } return st; }
+function _filteredStmt(text) { let st = _filterCache.get(text); if (!st) { st = _prepWithSql(text); _filterCache.set(text, st); } return st; }
 db.prepare = function (sql) {
   const text = String(sql);
-  const plain = _rawPrepare(text);
+  const plain = _prepWithSql(text);
   const rw = rewriteTestFilter(text);
   if (!rw) { _tfStats.plain++; return plain; }
   const filtered = _filteredStmt(rw);
