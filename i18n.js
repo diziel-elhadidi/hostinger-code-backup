@@ -16,7 +16,7 @@ const T = {
   cargo_types: require('./cargotypes').i18nMap(),   // بند ٤٨٤ (١٨ ديسمبر ٢٠٢٦): من المصدر الوحيد cargotypes.js
 
   permit_options: {
-    'مفيش تصاريح': ['NONE', 'No permits required'],
+    'لا توجد تصاريح': ['NONE', 'No permits required'],
     'مطلوب تصريح نقل': ['TRANSPORT', 'Transport permit required'],
     'مطلوب تصريح ميناء': ['PORT', 'Port permit required'],
     'مطلوب تصريح مصنع': ['FACTORY', 'Factory permit required'],

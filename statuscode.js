@@ -49,7 +49,7 @@ const MAP = {
   'مستحق': 'due', 'مسدد': 'settled', 'مخالصة': 'settlement',
   // 2026-12-18: قيم ظهرت في فحص التغطية على الشجرة الحية (CHECK statuscoverage كان NO)
   'لم يتم التواصل': 'not_contacted', 'بانتظار الرد': 'awaiting_reply', 'موافق': 'agreed',
-  'تجاوز حد الائتمان': 'credit_limit_exceeded', 'بدون بلاغ': 'no_report', 'لسه': 'not_started',
+  'تجاوز حد الائتمان': 'credit_limit_exceeded', 'بدون بلاغ': 'no_report', 'لم يتم بعد': 'not_started',
   'نشطة': 'active', 'مباع / مستغنى عنه': 'sold_or_disposed', 'في الصيانة': 'in_maintenance',
   'مقبولة من المورد': 'supplier_accepted', 'في عملية': 'in_operation', 'مقفول': 'closed',
   'متسعّر': 'priced', 'انسحب المورد': 'supplier_withdrew', 'غير مطلوبة': 'not_required',
