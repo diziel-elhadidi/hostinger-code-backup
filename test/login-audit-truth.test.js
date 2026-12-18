@@ -1,0 +1,22 @@
+'use strict';
+const fs = require('fs'), path = require('path'), os = require('os');
+const ROOT = path.join(__dirname, '..');
+let pass = 0, fail = 0;
+const ok = (n, c, x) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + (x ? ' :: ' + x : '')); } };
+const src = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+ok('1. justAddedEmail does not exempt staff', /const _skipLoginCode = !u\.review_account && !\(justAddedEmail && OTPm\.staffRole\(u\.role\)\)/.test(src));
+ok('2a. login row via password', /'login', 'users', u\.username, \{ via: 'password'/.test(src));
+ok('2b. login row via google', /'login', 'users', u\.username, \{ via: 'google(_staff)?'/.test(src));
+ok('3. login row has otp_verified', /otp_verified: !!otpVerified/.test(src));
+const D = path.join(os.homedir(), 'domains/test.diziel.app/restore-drill-loginaudit');
+fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true });
+fs.writeFileSync(path.join(D, '.drill'), '');
+fs.copyFileSync(path.join(ROOT, '..', 'ops-data', 'app.db'), path.join(D, 'app.db'));
+process.env.DATA_DIR = D;
+const DB = require(path.join(ROOT, 'db'));
+let missing = -1;
+try { const r = DB.db.prepare("SELECT count(*) c FROM audit WHERE action='login' AND at >= '2026-12-18T07:45:00Z' AND (detail IS NULL OR detail NOT LIKE '%otp_verified%')").all(); missing = r[0] ? r[0].c : -1; } catch (e) { missing = -2; }
+ok('4. no login row without otp_verified after release', missing === 0, 'missing=' + missing);
+fs.rmSync(D, { recursive: true, force: true });
+console.log('login-audit: ' + pass + ' pass, ' + fail + ' fail');
+process.exit(fail ? 1 : 0);
