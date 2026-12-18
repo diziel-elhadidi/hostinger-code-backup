@@ -23,6 +23,7 @@ if(old){
   if(Math.abs((old.size||0)-size)>1024*1024) diffs.push('size '+old.size+'→'+size);
 }
 const next=Object.assign({},prev||{}); next[key]=fp;
+try{ fs.mkdirSync(path.dirname(STORE),{recursive:true}); }catch(e){}
 fs.writeFileSync(STORE,JSON.stringify(next));
 if(!old) console.log('BOOTFP baseline_set key='+key+' ver='+ver+' '+JSON.stringify(counts));
 else if(diffs.length) console.log('BOOTFP_CHG key='+key+' '+diffs.join(' · '));
