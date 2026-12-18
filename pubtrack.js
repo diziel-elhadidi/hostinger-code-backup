@@ -45,8 +45,7 @@ function byTrackNo(no) {
 function payload(token) {
   const o0 = byTrackNo(token);
   if (!o0) return null;
-  const c = K.computeAll(); const o = c.maps.ops.get(o0.code);
-  if (!o) return null;
+  const o = o0;   // 2026-12-18: من صف النقلة مباشرة — computeAll بيرمي على نقلات ناقصة البيانات، والتتبع مالوش لازمة بيه
   // 2026-12-18 (موافقة محمد): النقلات التجريبية (is_test) بتتتبع عادي — العلامة بتشيلها من التقارير والحسابات، مش من التتبع
   const pt = (() => { try { return D.db.prepare('SELECT lat,lng,ts FROM track_points WHERE operation=? ORDER BY ts DESC, id DESC LIMIT 1').get(o.code); } catch (e) { return { track_no: null, err: String(e.message) }; } })();
   const last = pt && isFinite(Number(pt.lat)) && isFinite(Number(pt.lng)) ? { lat: Number(pt.lat), lng: Number(pt.lng), at: new Date(Number(pt.ts)).toISOString(), minutes_ago: Math.max(0, Math.round((Date.now() - Number(pt.ts)) / 60000)) } : null;
