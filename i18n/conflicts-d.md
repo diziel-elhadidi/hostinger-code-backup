@@ -8,8 +8,8 @@
 
 | المفتاح | العربي | المعتمد حاليًا (اتساب) | الجديد (مرفوض مؤقتًا) | مصدر الجديد |
 |---|---|---|---|---|
-| `ui.10542` | سُجلت الشاحنة | Truck registered | The truck was registered | i18n-deploy-418-d-752a8dd8.json (الحزمة د) |
-| `ui.10418` | ما ليس موجوداً عند غيرنا | What others do not have | What is not available at others | i18n-deploy-418-d-752a8dd8.json (الحزمة د) |
+| `ui.10542` | سُجلت الشاحنة | Truck registered | The truck was registered | `i18n-batch-16-46d754a7.json` سطر 515 · `i18n/catalog.json` سطر 63764 |
+| `ui.10418` | ما ليس موجوداً عند غيرنا | What others do not have | What is not available at others | `i18n-batch-16-46d754a7.json` سطر 663 · `i18n/catalog.json` سطر 63144 |
 
 **ليه الفرق مهم:** `ui.10542` «سُجلت الشاحنة» — القديم `Truck registered` (اسم المفعول قصير)، الجديد `The truck was registered` (جملة كاملة). `ui.10418` — القديم `What others do not have`، الجديد `What is not available at others`.
 
