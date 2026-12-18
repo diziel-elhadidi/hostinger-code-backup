@@ -54,7 +54,7 @@ if [ -n "$LASTOK" ] && [ -z "$FORCED" ]; then
   LAST_E=$(date -u -d "$LASTOK" +%s 2>/dev/null || echo 0)
   GAP=$(( $(date -u +%s) - LAST_E ))
   if [ "$GAP" -lt "$MIN_GAP" ]; then
-    log "DEPLOY_TOO_SOON last=$LASTOK gap=${GAP}s min=${MIN_GAP}s — إن كان هذا عطلًا لايف: deploy.sh --force "السبب""
+    log "DEPLOY_TOO_SOON last=$LASTOK gap=${GAP}s min=${MIN_GAP}s — إن كان هذا عطلًا لايف: deploy.sh --force 'السبب'"
     echo "⚠ DEPLOY_TOO_SOON gap=${GAP}s" >&2; exit 5
   fi
 elif [ -n "$FORCED" ]; then
