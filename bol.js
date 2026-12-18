@@ -731,7 +731,9 @@ function printHtmlRaw(bol, copyKey, opts) {
   const _wtTerms = String(((typeof D !== 'undefined' && D.getSettings && D.getSettings()) || {}).waybill_terms || '').trim();
   // 2026-12-18 (بند ١٧٠): سطر الإحالة في خانة بارزة على البوليصة
   const refLineTxt = String(s && s.ref_line || '').trim();
-  const terms = _wtTerms ? [['المسؤولية عن البضاعة', _wtTerms]] : (TERMS[C.agr] || []).slice();
+  // 2026-12-18 (قرار مؤقت عبر main — بند ٥٦٦): جملة سقف عمولة الوساطة بتتعارض مع صندوق السقف المعتمد، فمش بتطبع. الإعداد نفسه ما اتغيّرش.
+  const _wtPrinted = _wtTerms ? (require('./termsfilter').stripBrokerCap(_wtTerms) || {}).text || '' : '';
+  const terms = _wtPrinted ? [['المسؤولية عن البضاعة', _wtPrinted]] : (TERMS[C.agr] || []).slice();
   // 2026-12-07 (قواعد محمد): بند العطلة الافتراضي من جدول التسعير بيتطبع مع شروط البوليصة
   try { const PRc = require('./pricing'); const dt = PRc.demurrageDefaultsText(PRc.get()); if (dt && !terms.some(t => /^العطلة/.test(String(t[0] || '')))) terms.push(['العطلة (غرامة التأخير)', dt]); } catch (e) {}
   // 2026-12-18 (بند ٤١١): مين يتحمل العطلة وكسر المدة على البوليصة — نفس اللي بيتطبع على عرض السعر
