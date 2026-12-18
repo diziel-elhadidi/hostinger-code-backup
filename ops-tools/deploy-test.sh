@@ -70,19 +70,20 @@ g checkout -f "$TARGET" -- . || { log "TEST_CHECKOUT_FAILED"; exit 1; }
 # 2026-12-18 (قرار main): migrations/*.sql بعد الـcheckout وقبل الـrestart. المنفّذ ops/migrate.js
 # (جوه الشجرة عشان envguard)، وسجل في schema_migrations. أي فشل = رجوع ووقف النشر.
 MIG_DIR="$LIVE/migrations"; MIG_N=0; MIG_NAMES=""
-if [ -d "$MIG_DIR" ] && [ -f "$LIVE/ops/migrate.js" ]; then
+DATA_DIR="${DATA_DIR:-$HOME/domains/test.diziel.app/ops-data}"
+if [ -d "$MIG_DIR" ]; then
   for mf in $(ls "$MIG_DIR"/*.sql 2>/dev/null | sort); do
     bn=$(basename "$mf")
-    MIG_OUT=$(DATA_DIR="${DATA_DIR:-$(dirname "$LIVE")/ops-data}" NODE_ENV=production $NODE "$LIVE/ops/migrate.js" "$mf" "$bn" "$TARGET" 2>&1); MIG_RC=$?
-    if [ "$MIG_RC" -ne 0 ]; then
-      log "MIGRATION_FAILED $bn — $(printf "%s" "$MIG_OUT" | tail -1)"
+    if MIG_OUT=$(DATA_DIR="$DATA_DIR" NODE_ENV=production $NODE "$LIVE/ops/migrate.js" "$mf" "$bn" "$TARGET" 2>&1); then
+      case "$MIG_OUT" in
+        SKIP*) log "MIGRATION_SKIP $bn" ;;
+        *) log "MIGRATION_APPLIED $bn"; MIG_N=$((MIG_N+1)); MIG_NAMES="$MIG_NAMES $bn" ;;
+      esac
+    else
+      log "MIGRATION_FAILED $bn — $MIG_OUT"
       g checkout -f "$PREV" -- . || log "TEST_ROLLBACK_CHECKOUT_FAILED"
       exit 1
     fi
-    case "$MIG_OUT" in
-      SKIP*) log "MIGRATION_SKIP $bn" ;;
-      *) log "MIGRATION_APPLIED $bn"; MIG_N=$((MIG_N+1)); MIG_NAMES="$MIG_NAMES $bn" ;;
-    esac
   done
 fi
 log "MIGRATIONS_APPLIED count=$MIG_N sha=$TARGET names:$MIG_NAMES"
