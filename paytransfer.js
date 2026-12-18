@@ -25,7 +25,11 @@ function ensure() {
   // 2026-12-17 (بند 464): عمودين لتتبّع تغيّر الحساب البنكي — بوابة تأكيد المالك
   try { const haveA = new Set(D.db.prepare("PRAGMA table_info('pay_transfer_accounts')").all().map((r) => r.name));
     for (const [c, ty] of [['account_changed_at', 'TEXT'], ['account_no_prev', 'TEXT']]) if (!haveA.has(c)) D.db.exec('ALTER TABLE pay_transfer_accounts ADD COLUMN ' + c + ' ' + ty);
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_write:paytransfer_migrate', e, { where: 'paytransfer.js:ensure' }); }
+  // 2026-12-18: لو العمودين لسه مش موجودين، بوابة تغيير الحساب البنكي (بند 464) مش شغالة — نقف بدل ما نكمل من غيرها
+  { const _now = new Set(D.db.prepare("PRAGMA table_info('pay_transfer_accounts')").all().map((r) => r.name));
+    const _miss = ['account_changed_at', 'account_no_prev'].filter((c) => !_now.has(c));
+    if (_miss.length) throw Object.assign(new Error('pay_transfer_accounts ناقص أعمدة: ' + _miss.join(', ') + ' — بوابة تغيير الحساب البنكي مش هتشتغل'), { status: 500, code: 'SCHEMA_MISSING' }); }
   D.db.exec(`CREATE TABLE IF NOT EXISTS client_transfers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     operation TEXT NOT NULL, party TEXT NOT NULL, amount REAL NOT NULL, cur TEXT NOT NULL DEFAULT 'EGP',
@@ -257,7 +261,7 @@ function reject(u, id, b, bad, nf) {
   const now = D.now();
   D.tx(() => {
     D.db.prepare('UPDATE client_transfers SET status=?,decided_by=?,decided_at=?,decision_note=? WHERE id=?').run(REJECTED, u.username, now, why, r.id);
-    try { D.db.prepare("DELETE FROM money_confirms WHERE entity='client_transfers' AND entity_id=?").run(String(r.id)); } catch (e) {}
+    D.db.prepare("DELETE FROM money_confirms WHERE entity='client_transfers' AND entity_id=?").run(String(r.id));   // 2026-12-18: جوه D.tx — البلع كان بيسيب تأكيدات قديمة والرفض بيكمل
     // المبلغ المحجوز على الرقم بيتحرر لأنه ما اتحصلش
     if (r.pay_number_id) {
       const n = D.db.prepare('SELECT * FROM pay_transfer_accounts WHERE id=?').get(Number(r.pay_number_id));

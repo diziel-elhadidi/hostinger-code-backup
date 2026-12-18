@@ -207,7 +207,7 @@ function backupNow(tag) {
 }
 
 function deletedRowRow(o) {
-  try { D.db.prepare('INSERT INTO deleted_rows (at,tbl,code,row_json,src) VALUES (?,?,?,?,?)').run(D.now(), o.tbl || 'account_delete_requests', String(o.code || ''), JSON.stringify(o.row || {}), o.src || 'accountdel'); } catch (e) {}
+  try { D.db.prepare('INSERT INTO deleted_rows (at,tbl,code,row_json,src) VALUES (?,?,?,?,?)').run(D.now(), o.tbl || 'account_delete_requests', String(o.code || ''), JSON.stringify(o.row || {}), o.src || 'accountdel'); } catch (e) { require('./procsafe').note('swallowed_write:deleted_rows', e, { where: 'accountdel.js:deletedRowRow', tbl: o.tbl || 'account_delete_requests', code: String(o.code || '') }); }   // 2026-12-18: كان بيتبلع — الحذف كان بيكمل من غير سجل الصف
 }
 function alogRow(o) { try { require('./actionlog').log(o); } catch (e) {} }
 

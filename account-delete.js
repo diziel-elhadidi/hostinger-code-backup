@@ -49,10 +49,13 @@ function anon(t, whereCol, code, opts) {
 // ---------- تعمية نص حر في جداول الاحتفاظ ----------
 function scrubText(t, col, pii) {
   if (!hasTable(t) || !has(t, col)) return 0;
-  let n = 0;
+  let n = 0, fails = 0;
   for (const s of pii) {
-    try { n += db.prepare(`UPDATE "${t}" SET "${col}"=replace("${col}", ?, '[محذوف]') WHERE "${col}" LIKE ?`).run(s, '%' + s + '%').changes; } catch (e) {}
+    try { n += db.prepare(`UPDATE "${t}" SET "${col}"=replace("${col}", ?, '[محذوف]') WHERE "${col}" LIKE ?`).run(s, '%' + s + '%').changes; }
+    catch (e) { fails++; require('./procsafe').note('swallowed_write:scrub_text', e, { where: 'account-delete.js:scrubText', tbl: t, col: col }); }
   }
+  // 2026-12-18: الحذف مايعلنش نجاح وفيه بيانات شخصية لسه في الجدول
+  if (fails) throw Object.assign(new Error('تعمية ' + t + '.' + col + ' فشلت في ' + fails + ' محاولة — الحذف اتوقف'), { status: 500, code: 'SCRUB_FAILED' });
   return n;
 }
 
@@ -184,7 +187,7 @@ function deleteAccount(kind, code, opts) {
     // مستندات رفعها هو ومش مربوطة بسجل مالي
     if (hasTable('documents')) {
       const rows = db.prepare("SELECT id,stored,orig_stored FROM documents WHERE uploaded_by IN (" + (c.usernames.length ? c.usernames.map(() => '?').join(',') : "''") + ") AND COALESCE(shipment_ref,'')=''").all(...c.usernames);
-      for (const r of rows) { for (const s of [r.stored, r.orig_stored]) if (s) { try { require('./actionlog').purgeFileSafe(path.join(D.DATA_DIR, 'files', s), 'حذف حساب: مستند شخصي', { by: opts.by || 'system', role: 'system' }); res.files++; } catch (e) {} } try { db.prepare('DELETE FROM document_variants WHERE doc_id=?').run(r.id); } catch (e) {} db.prepare('DELETE FROM documents WHERE id=?').run(r.id); res.deleted.documents = (res.deleted.documents || 0) + 1; }
+      for (const r of rows) { for (const s of [r.stored, r.orig_stored]) if (s) { try { require('./actionlog').purgeFileSafe(path.join(D.DATA_DIR, 'files', s), 'حذف حساب: مستند شخصي', { by: opts.by || 'system', role: 'system' }); res.files++; } catch (e) {} } try { db.prepare('DELETE FROM document_variants WHERE doc_id=?').run(r.id); } catch (e) { require('./procsafe').note('swallowed_write:document_variants', e, { where: 'account-delete.js:documents', doc_id: r.id }); } db.prepare('DELETE FROM documents WHERE id=?').run(r.id); res.deleted.documents = (res.deleted.documents || 0) + 1; }   // 2026-12-18: حذف variants مايتبلعش — حذف documents بعده بيفشل بصوت عالي لو فيه قيد
     }
     // طلبات لسه ما اتحولتش لعميل
     if (hasTable('leads')) {
