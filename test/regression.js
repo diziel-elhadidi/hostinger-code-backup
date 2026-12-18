@@ -132,6 +132,10 @@ async function live() {
   ok('perm: مدير النظام يفتح شاشة الخصوصية (قرار محمد ١٨ ديسمبر)', pvx.status === 200, 'status ' + pvx.status);
   const pvs = await http(base, '/api/privacy/overview', jar.sales1);
   ok('perm: السيلز ممنوع من شاشة الخصوصية', pvs.status === 403, 'status ' + pvs.status);
+  // بند ٥٧٨: ملف APK مش موجود ⇒ 404 صريح (مش صفحة الهبوط بـ200)
+  const apk = await http(base, '/download/apk/diziel-client-99999.apk', null);
+  ok('apk: ملف مش موجود بيرجع 404', apk.status === 404, 'status ' + apk.status);
+  ok('apk: الرد مش صفحة الموقع', !/<html[^>]*>\s*<head[^>]*>\s*<title>\s*ديزل/i.test(apk.body.slice(0, 400)), 'body=' + apk.body.slice(0, 80));
   const ct = await http(base, '/api/invoices/auto-queue', jar.acc1);
   ok('perm: المحاسب يفتح طابور الفواتير الآلية', ct.status === 200 && /window_hours/.test(ct.body), 'status ' + ct.status);
 

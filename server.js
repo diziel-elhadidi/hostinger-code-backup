@@ -3348,7 +3348,16 @@ function serveStatic(req, res, url) {
   // الملف نفسه (alias) — لا نسخ ولا rename.
   if (pth.indexOf('/download/apk/') === 0 && /-\d+\.(apk|aab)$/.test(pth)) {
     const alt = pth.replace(/-(\d+)\.(apk|aab)$/, '+$1.$2');
-    try { if (fs.existsSync(path.join(PUB, alt))) pth = alt; } catch (e) {}
+    let hit = null;
+    try { if (fs.existsSync(path.join(PUB, alt))) hit = alt; } catch (e) {}
+    // بند ٥٧٨ (١٨ ديسمبر): الملف مش موجود ⇒ 404 صريح. قبل كده الطلب كان بيكمّل لصفحة الهبوط
+    // ويرجع 200، فحد بيحمّل صفحة HTML باسم APK ويحسبها التطبيق.
+    if (!hit) {
+      const _why = 'ملف التطبيق غير موجود. نزّل النسخة الحالية من صفحة التحميل.';
+      if (!res.headersSent) res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }));
+      try { return res.end(require('./htmlmsg').msgPage(req, { titleAr: 'الملف غير موجود', titleEn: 'File not found', bodyAr: _why, bodyEn: 'This app file is not available. Get the current version from the download page.' })); } catch (e) { return res.end('Not found'); }
+    }
+    pth = hit;
   }
   // EX-135 (2026-12-12): قراءة ملف بترمي (ELOOP/EACCES/ENOENT) مايصحّش تكسر العملية — 404 نضيف
   const sendFile = (p, hdrs) => {
