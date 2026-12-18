@@ -2122,6 +2122,7 @@ async function apiInner(req, res, url) {
     if (method === 'POST') { const r = PF.save(u.id, await readBody(req, 600000)); if (!r.ok) throw bad(r.error); D.audit(u.username, 'profile_photo_set', 'users', String(u.id), { bytes: r.bytes }); return send(res, 200, { ok: true, v: r.v }); }
     if (method === 'DELETE') { PF.remove(u.id); D.audit(u.username, 'profile_photo_removed', 'users', String(u.id), {}); return send(res, 200, { ok: true }); }
   }
+  if (await require('./hrv1').route({ req, res, url, method, u, send, bad, forbid, readBody })) return;   // بند ٥٣٣-٥٣٦: مسارات الموارد البشرية لتطبيق الموظفين
   if (p[0] === 'backup-x') {   // نسخة احتياطية مشفرة من داخل النظام: للأدمن فقط، وإعادة إدخال كلمة مرور الحساب قبل أي نسخة
     ITG('backup');
     const BX = require('./backupx'); if (!BX.isOwner(u)) throw forbid('النسخ الاحتياطي لحساب المالك بس: ' + BX.ownerInfo(u).owners.join('، ') + '. إن كان هذا حسابك فادخل به.');
