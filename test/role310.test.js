@@ -14,7 +14,8 @@ const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 const line = (srv.split('\n').find((l) => l.includes('isDisabledRole(b.role)')) || '');
 ok('users route refuses a disabled role', /isDisabledRole\(b\.role\)/.test(line) && /throw bad\('[^']+'/.test(line), line.slice(0, 160));   // الفحص على السلوك: حارس + رسالة، مش على لهجة النص
 ok('an existing account keeps its disabled role', /_curRole/.test(line) && /_curRole === b\.role/.test(line), line.slice(0, 240));
-ok('meta ships the disabled list to the screen', /roles_disabled: require\('\.\/roles'\)\.DISABLED_ROLES/.test(srv));
+// 2026-12-18: مصدر القايمة بقى salesflag (نفس قايمة roles.DISABLED_ROLES) — الفحص على المعنى مش على اسم الملف
+ok('meta ships the disabled list to the screen', /roles_disabled:\s*require\('\.\/(roles|salesflag)'\)\.(DISABLED_ROLES|disabledRoles\(\))/.test(srv));
 
 const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 ok('users screen reads roles_disabled', /roles_disabled/.test(app));
