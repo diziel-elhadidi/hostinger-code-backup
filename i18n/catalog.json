@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 545,
-   "ui": 6089,
+   "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 6726,
+   "total": 6824,
    "error": 544,
-   "ui": 6088,
+   "ui": 6186,
    "enum": 94
   }
  },
@@ -33831,6 +33831,496 @@
   "ui.6088": {
    "ar": "١٢ شهراً.",
    "en": "12 months.",
+   "src": "ui"
+  },
+  "ui.6089": {
+   "ar": "اختار صور",
+   "en": "Choose photos",
+   "src": "ui"
+  },
+  "ui.6090": {
+   "ar": "(٦ شاشات)",
+   "en": "(6 screens)",
+   "src": "ui"
+  },
+  "ui.6091": {
+   "ar": "لمنتجاتكم",
+   "en": "For your products",
+   "src": "ui"
+  },
+  "ui.6092": {
+   "ar": "التوقيع /",
+   "en": "Signature /",
+   "src": "ui"
+  },
+  "ui.6093": {
+   "ar": "حذف الحساب",
+   "en": "Delete account",
+   "src": "ui"
+  },
+  "ui.6094": {
+   "ar": "🔔 إشعارات",
+   "en": "🔔 Notifications",
+   "src": "ui"
+  },
+  "ui.6095": {
+   "ar": "افتح المقر",
+   "en": "Open head office",
+   "src": "ui"
+  },
+  "ui.6096": {
+   "ar": "انضم لديزل",
+   "en": "Join Diesel",
+   "src": "ui"
+  },
+  "ui.6097": {
+   "ar": "نوع المورد",
+   "en": "Supplier type",
+   "src": "ui"
+  },
+  "ui.6098": {
+   "ar": "ابعت الطلب",
+   "en": "Send the request",
+   "src": "ui"
+  },
+  "ui.6099": {
+   "ar": "نوع البلاغ",
+   "en": "Report type",
+   "src": "ui"
+  },
+  "ui.6100": {
+   "ar": "فلوس داخلة",
+   "en": "Money in",
+   "src": "ui"
+  },
+  "ui.6101": {
+   "ar": "4 صفحات A4",
+   "en": "4 A4 pages",
+   "src": "ui"
+  },
+  "ui.6102": {
+   "ar": "مكان تحميل",
+   "en": "Loading place",
+   "src": "ui"
+  },
+  "ui.6103": {
+   "ar": "تغطية مرنة",
+   "en": "Flexible coverage",
+   "src": "ui"
+  },
+  "ui.6104": {
+   "ar": "رجوع للوحة",
+   "en": "Back to the dashboard",
+   "src": "ui"
+  },
+  "ui.6105": {
+   "ar": "رقم النقلة",
+   "en": "Trip number",
+   "src": "ui"
+  },
+  "ui.6106": {
+   "ar": "كل السواقين",
+   "en": "All drivers",
+   "src": "ui"
+  },
+  "ui.6107": {
+   "ar": "تاريخ الفحص",
+   "en": "Inspection date",
+   "src": "ui"
+  },
+  "ui.6108": {
+   "ar": "نوع النقل *",
+   "en": "Transport type *",
+   "src": "ui"
+  },
+  "ui.6109": {
+   "ar": "طول الشاحنة",
+   "en": "Truck length",
+   "src": "ui"
+  },
+  "ui.6110": {
+   "ar": "لك الحق في:",
+   "en": "You have the right to:",
+   "src": "ui"
+  },
+  "ui.6111": {
+   "ar": "بلاغ — ديزل",
+   "en": "Report — Diesel",
+   "src": "ui"
+  },
+  "ui.6112": {
+   "ar": "اختر النوع…",
+   "en": "Choose the type…",
+   "src": "ui"
+  },
+  "ui.6113": {
+   "ar": "غرفة التحكم",
+   "en": "Control room",
+   "src": "ui"
+  },
+  "ui.6114": {
+   "ar": "محتاج قرارك",
+   "en": "Needs your decision",
+   "src": "ui"
+  },
+  "ui.6115": {
+   "ar": "كل العربيات",
+   "en": "All trucks",
+   "src": "ui"
+  },
+  "ui.6116": {
+   "ar": "كل العمليات",
+   "en": "All operations",
+   "src": "ui"
+  },
+  "ui.6117": {
+   "ar": "فين بيتلكّك",
+   "en": "Where it gets stuck",
+   "src": "ui"
+  },
+  "ui.6118": {
+   "ar": "خدمات النقل",
+   "en": "Transport services",
+   "src": "ui"
+  },
+  "ui.6119": {
+   "ar": "بلاغات عامة",
+   "en": "General reports",
+   "src": "ui"
+  },
+  "ui.6120": {
+   "ar": "سجّل / حدّث",
+   "en": "Register / update",
+   "src": "ui"
+  },
+  "ui.6121": {
+   "ar": "تتبع الرحلة",
+   "en": "Track the trip",
+   "src": "ui"
+  },
+  "ui.6122": {
+   "ar": "رجوع للنظام",
+   "en": "Back to the system",
+   "src": "ui"
+  },
+  "ui.6123": {
+   "ar": "المرفوضين بس",
+   "en": "Rejected only",
+   "src": "ui"
+  },
+  "ui.6124": {
+   "ar": "عنوان القرار",
+   "en": "Decision title",
+   "src": "ui"
+  },
+  "ui.6125": {
+   "ar": "المقر — ديزل",
+   "en": "Head office — Diesel",
+   "src": "ui"
+  },
+  "ui.6126": {
+   "ar": "مكان التحميل",
+   "en": "Loading place",
+   "src": "ui"
+  },
+  "ui.6127": {
+   "ar": "مكان التفريغ",
+   "en": "Unloading place",
+   "src": "ui"
+  },
+  "ui.6128": {
+   "ar": "سعر الوحدة *",
+   "en": "Unit price *",
+   "src": "ui"
+  },
+  "ui.6129": {
+   "ar": "إجمالي الطلب",
+   "en": "Request total",
+   "src": "ui"
+  },
+  "ui.6130": {
+   "ar": "نوع المورد *",
+   "en": "Supplier type *",
+   "src": "ui"
+  },
+  "ui.6131": {
+   "ar": "أدوار المنصة",
+   "en": "Platform roles",
+   "src": "ui"
+  },
+  "ui.6132": {
+   "ar": "الوضع الليلي",
+   "en": "Dark mode",
+   "src": "ui"
+  },
+  "ui.6133": {
+   "ar": "مدة الاحتفاظ",
+   "en": "Retention period",
+   "src": "ui"
+  },
+  "ui.6134": {
+   "ar": "عدد العربيات",
+   "en": "Number of trucks",
+   "src": "ui"
+  },
+  "ui.6135": {
+   "ar": "إرسال البلاغ",
+   "en": "Send the report",
+   "src": "ui"
+  },
+  "ui.6136": {
+   "ar": "عرض سعر رسمي",
+   "en": "Official quote",
+   "src": "ui"
+  },
+  "ui.6137": {
+   "ar": "صلاحية العرض",
+   "en": "Quote validity",
+   "src": "ui"
+  },
+  "ui.6138": {
+   "ar": "شراكة حقيقية",
+   "en": "A real partnership",
+   "src": "ui"
+  },
+  "ui.6139": {
+   "ar": "جدول الأسعار",
+   "en": "Price list",
+   "src": "ui"
+  },
+  "ui.6140": {
+   "ar": "التحميل من —",
+   "en": "Loading from —",
+   "src": "ui"
+  },
+  "ui.6141": {
+   "ar": "مراحل الشحنة",
+   "en": "Shipment stages",
+   "src": "ui"
+  },
+  "ui.6142": {
+   "ar": "التحقق بتاعي",
+   "en": "My verification",
+   "src": "ui"
+  },
+  "ui.6143": {
+   "ar": "إدارة التحقق",
+   "en": "Verification management",
+   "src": "ui"
+  },
+  "ui.6144": {
+   "ar": "الكود السداسي",
+   "en": "The six-digit code",
+   "src": "ui"
+  },
+  "ui.6145": {
+   "ar": "بيانات الحساب",
+   "en": "Account details",
+   "src": "ui"
+  },
+  "ui.6146": {
+   "ar": "محادثة الرحلة",
+   "en": "Trip chat",
+   "src": "ui"
+  },
+  "ui.6147": {
+   "ar": "وصف الشاحنة *",
+   "en": "Truck description *",
+   "src": "ui"
+  },
+  "ui.6148": {
+   "ar": "نوع البضاعة *",
+   "en": "Cargo type *",
+   "src": "ui"
+  },
+  "ui.6149": {
+   "ar": "وحدة الحساب *",
+   "en": "Unit of account *",
+   "src": "ui"
+  },
+  "ui.6150": {
+   "ar": "الحساب والدفع",
+   "en": "Account and payment",
+   "src": "ui"
+  },
+  "ui.6151": {
+   "ar": "لا يوجد اتصال",
+   "en": "No connection",
+   "src": "ui"
+  },
+  "ui.6152": {
+   "ar": "تطبيق الموظف.",
+   "en": "The staff app.",
+   "src": "ui"
+  },
+  "ui.6153": {
+   "ar": "فين العربيات؟",
+   "en": "Where are the trucks?",
+   "src": "ui"
+  },
+  "ui.6154": {
+   "ar": "متابعة الرحلة",
+   "en": "Trip tracking",
+   "src": "ui"
+  },
+  "ui.6155": {
+   "ar": "عرض سعر — SNT",
+   "en": "Quote — SNT",
+   "src": "ui"
+  },
+  "ui.6156": {
+   "ar": "متابعة الشحنة",
+   "en": "Shipment tracking",
+   "src": "ui"
+  },
+  "ui.6157": {
+   "ar": "متابعة مستمرة",
+   "en": "Continuous tracking",
+   "src": "ui"
+  },
+  "ui.6158": {
+   "ar": "موافقة العميل",
+   "en": "Client approval",
+   "src": "ui"
+  },
+  "ui.6159": {
+   "ar": "حسابات التيست",
+   "en": "Test accounts",
+   "src": "ui"
+  },
+  "ui.6160": {
+   "ar": "الرحلة انتهت.",
+   "en": "The trip has ended.",
+   "src": "ui"
+  },
+  "ui.6161": {
+   "ar": "تأكيد الإجراء",
+   "en": "Confirm the action",
+   "src": "ui"
+  },
+  "ui.6162": {
+   "ar": "كيف تطلب الحذف",
+   "en": "How to request deletion",
+   "src": "ui"
+  },
+  "ui.6163": {
+   "ar": "أكّد طلب الحذف",
+   "en": "Confirm the deletion request",
+   "src": "ui"
+  },
+  "ui.6164": {
+   "ar": "مستندات التحقق",
+   "en": "Verification documents",
+   "src": "ui"
+  },
+  "ui.6165": {
+   "ar": "جاهزين للإسناد",
+   "en": "Ready for assignment",
+   "src": "ui"
+  },
+  "ui.6166": {
+   "ar": "المساعد — ديزل",
+   "en": "Assistant — Diesel",
+   "src": "ui"
+  },
+  "ui.6167": {
+   "ar": "🔊 الصوت مقروء",
+   "en": "🔊 Audio is readable",
+   "src": "ui"
+  },
+  "ui.6168": {
+   "ar": "بجهّز المساعد…",
+   "en": "Preparing the assistant…",
+   "src": "ui"
+  },
+  "ui.6169": {
+   "ar": "الرجوع للتطبيق",
+   "en": "Back to the app",
+   "src": "ui"
+  },
+  "ui.6170": {
+   "ar": "ديزل — الأقسام",
+   "en": "Diesel — Departments",
+   "src": "ui"
+  },
+  "ui.6171": {
+   "ar": "الموقع الرئيسي",
+   "en": "Main site",
+   "src": "ui"
+  },
+  "ui.6172": {
+   "ar": "محتويات الصفحة",
+   "en": "Page contents",
+   "src": "ui"
+  },
+  "ui.6173": {
+   "ar": "الهاتف وواتساب",
+   "en": "Phone and WhatsApp",
+   "src": "ui"
+  },
+  "ui.6174": {
+   "ar": "تطبيق العملاء.",
+   "en": "The client app.",
+   "src": "ui"
+  },
+  "ui.6175": {
+   "ar": "التحقق بخطوتين",
+   "en": "Two-step verification",
+   "src": "ui"
+  },
+  "ui.6176": {
+   "ar": "اثنا عشر شهراً.",
+   "en": "Twelve months.",
+   "src": "ui"
+  },
+  "ui.6177": {
+   "ar": "الصفحة الرئيسية",
+   "en": "Home page",
+   "src": "ui"
+  },
+  "ui.6178": {
+   "ar": "القرارات — ديزل",
+   "en": "Decisions — Diesel",
+   "src": "ui"
+  },
+  "ui.6179": {
+   "ar": "تسجيل مورد جديد",
+   "en": "New supplier registration",
+   "src": "ui"
+  },
+  "ui.6180": {
+   "ar": "النوع (اختياري)",
+   "en": "Type (optional)",
+   "src": "ui"
+  },
+  "ui.6181": {
+   "ar": "المراحل الأربعة",
+   "en": "The four stages",
+   "src": "ui"
+  },
+  "ui.6182": {
+   "ar": "صلاحيات التطبيق",
+   "en": "App permissions",
+   "src": "ui"
+  },
+  "ui.6183": {
+   "ar": "الأساس القانوني",
+   "en": "Legal basis",
+   "src": "ui"
+  },
+  "ui.6184": {
+   "ar": "الموقع الجغرافي",
+   "en": "Geographic location",
+   "src": "ui"
+  },
+  "ui.6185": {
+   "ar": "بلّغنا عن مشكلة",
+   "en": "Report a problem to us",
+   "src": "ui"
+  },
+  "ui.6186": {
+   "ar": "مفيش صور مختارة",
+   "en": "No photos selected",
    "src": "ui"
   }
  }
