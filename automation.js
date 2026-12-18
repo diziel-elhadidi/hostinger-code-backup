@@ -14,6 +14,9 @@ const MANAGE = ['admin', 'executive'];
 const DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
 // kind: daily | weekly | event | watch
 const RULES = {
+  daily_report: { title: 'التقرير اليومي 9:00', kind: 'daily', time: '09:00', roles: ['reports'], channels: ['push'], on: 1, desc: 'نقلات اليوم والمهام المفتوحة — من teamroles.runReport("reports")' },
+  security_report: { title: 'تقرير الأمن 8:00', kind: 'daily', time: '08:00', roles: ['infosec'], channels: ['push'], on: 1, desc: 'جلسات مفتوحة وأجهزة معلّقة — أعداد ومعرّفات بس — من teamroles.runReport("infosec")' },
+  followup_report: { title: 'تقرير المتابعة 9:30', kind: 'daily', time: '09:30', roles: ['followup'], channels: ['push'], on: 1, desc: 'متابعات مستحقة وعملاء واقفين — أسماء بس بلا مبالغ' },
   morning: { title: 'ملخص الصبح للإدارة', kind: 'daily', time: '08:00', roles: ['admin', 'executive', 'ops_mgr'], channels: ['push', 'email'], on: 1, desc: 'أرقام امبارح والنهارده والتنبيهات المفتوحة في رسالة واحدة' },
   followups: { title: 'متابعات النهارده للسيلز', kind: 'daily', time: '09:00', roles: ['sales', 'sales_mgr'], channels: ['push'], on: 1, desc: 'كل مندوب يوصله متابعاته المتأخرة واللي ميعادها النهارده' },
   assigned: { title: 'رحلة اتسندت ← السواق', kind: 'event', to: 'السواق المسند (تطبيق السواق)', channels: ['push'], on: 1, desc: 'أول ما الرحلة تتعتمد وتتسند لسواق' },
