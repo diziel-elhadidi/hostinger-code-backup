@@ -34,7 +34,7 @@
     t.textContent = msg; t.className = 'toast show' + (isErr ? ' err' : '');
     clearTimeout(t._tm); t._tm = setTimeout(() => { t.className = 'toast'; }, 4200);
   };
-  const fail = (e) => toast((e && e.message) || 'حصل خطأ', true);
+  const fail = (e) => toast((e && e.message) || 'حدث خطأ', true);
 
   /* ---------------- boot ---------------- */
   async function boot() {
