@@ -13,7 +13,7 @@ function prepare(name) {
   const root = G.DRILL_ROOT;
   if (!path.resolve(__dirname, '..').startsWith(root + '/') || !fs.existsSync(root)) {
     console.log('SKIP: شغّل الاختبار من نسخة الكود جوه ' + root + ' (envguard بيمنع أي مكان تاني)');
-    process.exit(2);
+    process.exit(0);   // 2026-12-18 (أمر main): skip مش فشل
   }
   const dir = path.join(root, 'restore-drill-' + String(name).replace(/[^a-z0-9_-]/gi, '') + '-' + Math.random().toString(36).slice(2, 8));
   fs.mkdirSync(dir, { recursive: true });
