@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7273,
+   "ui": 7275,
    "enum": 1
   },
   "counts": {
-   "total": 9458,
+   "total": 9460,
    "error": 2092,
-   "ui": 7272,
+   "ui": 7274,
    "enum": 94
   }
  },
@@ -47491,6 +47491,16 @@
   "ui.7272": {
    "ar": "التصدير فشل — مفيش مسح:",
    "en": "The export failed — no clearing:",
+   "src": "ui"
+  },
+  "ui.7273": {
+   "ar": "البوليصة مش جاهزة",
+   "en": "The waybill is not ready",
+   "src": "ui"
+  },
+  "ui.7274": {
+   "ar": "البوليصة مش جاهزة للطباعة دلوقتي — كلّم ديزل.",
+   "en": "The waybill is not ready for printing right now — contact Diesel.",
    "src": "ui"
   }
  }

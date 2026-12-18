@@ -9363,5 +9363,7 @@ window.I18N_EN={
   "نوع المستند مش من أنواع ملف العربية":"The document type is not one of the truck file's types",
   "توكن التأكيد غلط — مفيش تصفير":"The confirmation token is wrong — no reset",
   "النسخة الاحتياطية فشلت — مفيش مسح":"The backup failed — no clearing",
-  "التصدير فشل — مفيش مسح:":"The export failed — no clearing:"
+  "التصدير فشل — مفيش مسح:":"The export failed — no clearing:",
+  "البوليصة مش جاهزة":"The waybill is not ready",
+  "البوليصة مش جاهزة للطباعة دلوقتي — كلّم ديزل.":"The waybill is not ready for printing right now — contact Diesel."
 };

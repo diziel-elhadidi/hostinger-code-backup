@@ -2198,7 +2198,8 @@ async function route(ctx) {
         const _g2 = BOLc.gateReasons(row.snapshot, { lawyer_draft: !_tr2.approved, broker_reg_ready: !!(_st2.company_tax_id && _st2.company_cr), vat_base: (_st2.bol_vat_base_ready === true) ? true : (BOLc.vatBaseCheck ? BOLc.vatBaseCheck(row.snapshot, row.op_code) : true) });
         if (_g2.length) {
           res.writeHead(409, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-          res.end('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>البوليصة مش جاهزة</title><div style="font-family:system-ui;padding:48px;text-align:center;font-size:20px">البوليصة مش جاهزة للطباعة دلوقتي — كلّم ديزل.</div></html>');
+          const _L = require('./i18n/lang.js'); const _lg = _L.langOf(req || {});
+          res.end('<!doctype html><html lang="' + _lg + '" dir="' + _L.dir(_lg) + '"><meta charset="utf-8"><title>' + _L.t('البوليصة مش جاهزة', _lg) + '</title><div style="font-family:system-ui;padding:48px;text-align:center;font-size:20px">' + _L.t('البوليصة مش جاهزة للطباعة دلوقتي — كلّم ديزل.', _lg) + '</div></html>');
           return true;
         }
       } catch (e) {}
