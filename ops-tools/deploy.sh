@@ -42,6 +42,13 @@ else
 fi
 SHORT=$(g rev-parse --short "$TARGET")
 PREV=$(cat "$HB/.deployed_sha" 2>/dev/null || echo "")
+# 2026-12-18 (قرار main): تأكيد الهوية قبل أي لمس — الـsha المطلوب لازم يطابق اللي هيتنشر، والاتنين بيتطبعوا كاملين.
+REQ_FULL="${DZ_TARGET:-branch:$BRANCH}"
+if [ -n "${DZ_TARGET:-}" ]; then
+  RES_FULL=$(g rev-parse "${DZ_TARGET}^{commit}" 2>/dev/null || echo "")
+  if [ "$RES_FULL" != "$TARGET" ]; then log "TARGET_MISMATCH requested=$REQ_FULL resolved=$TARGET"; exit 1; fi
+fi
+log "TARGET_ASSERT_OK requested=$REQ_FULL resolved=$TARGET"
 log "START live=$LIVE target=$SHORT prev=${PREV:-none}"
 log "PRESERVE_DIRS: $PRESERVE_DIRS"
 # 2026-12-15 (قرار محمد): الشجرة الحية مطابقة للكوميت المطلوب = مفيش restart

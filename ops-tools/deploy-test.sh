@@ -67,6 +67,32 @@ fi
 for p in $(ps -eo pid,args | grep "lsnode:.*test.diziel.app" | grep -v grep | awk '{print $1}'); do kill -TERM "$p" 2>/dev/null || true; done
 log "TEST_WORKER_STOPPED"
 g checkout -f "$TARGET" -- . || { log "TEST_CHECKOUT_FAILED"; exit 1; }
+# 2026-12-18 (قرار main): migrations/*.sql بتتنفذ بعد الـcheckout وقبل الـrestart، مرة واحدة لكل ملف.
+# schema_migrations(name, applied_at, sha) بيسجل اللي اتنفذ. أي فشل = رجوع ووقف النشر.
+MIG_DIR="$LIVE/migrations"; MIG_N=0; MIG_NAMES=""
+if [ -d "$MIG_DIR" ]; then
+  for mf in $(ls "$MIG_DIR"/*.sql 2>/dev/null | sort); do
+    bn=$(basename "$mf")
+    done_already=$($NODE -e "const D=require('$LIVE/db.js');try{const r=D.db.prepare('SELECT name FROM schema_migrations WHERE name=?').get(process.argv[1]);console.log(r?'1':'0')}catch(e){console.log('0')}" "$bn" 2>/dev/null)
+    if [ "$done_already" = "1" ]; then log "MIGRATION_SKIP $bn"; continue; fi
+    if MIG_OUT=$($NODE -e "
+      const fs=require('fs');const D=require('$LIVE/db.js');
+      D.db.exec('CREATE TABLE IF NOT EXISTS schema_migrations(name TEXT PRIMARY KEY, applied_at TEXT, sha TEXT)');
+      const sql=fs.readFileSync(process.argv[1],'utf8');
+      try{ D.db.exec('BEGIN'); D.db.exec(sql); D.db.prepare('INSERT INTO schema_migrations(name,applied_at,sha) VALUES(?,?,?)').run(process.argv[2],new Date().toISOString(),process.argv[3]); D.db.exec('COMMIT'); console.log('OK'); }
+      catch(e){ try{D.db.exec('ROLLBACK')}catch(_){}; console.log('FAIL '+e.message); process.exit(1); }
+    " "$mf" "$bn" "$TARGET" 2>&1); then
+      log "MIGRATION_APPLIED $bn"
+      MIG_N=$((MIG_N+1)); MIG_NAMES="$MIG_NAMES $bn"
+    else
+      log "MIGRATION_FAILED $bn — $MIG_OUT"
+      g checkout -f "$PREV" -- . || log "TEST_ROLLBACK_CHECKOUT_FAILED"
+      exit 1
+    fi
+  done
+fi
+log "MIGRATIONS_APPLIED count=$MIG_N sha=$TARGET names:$MIG_NAMES"
+
 # 2026-12-18 (قرار main): الملفات اللي كانت منشورة ومش في الهدف — checkout -f مابيمسحهاش.
 RB=$HOME/private-backups-diziel/removed-files
 REMOVED_N=0
