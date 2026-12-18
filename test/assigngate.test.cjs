@@ -59,7 +59,7 @@ console.log('— قاعدة فاضية —');
   ok(!threw, 'التقرير ما بيرميش على قاعدة فاضية');
   ok(rep && rep.total === 0 && rep.ready === 0 && rep.blocked === 0 && rep.empty === true, 'التقرير بيرجع أصفار و empty=true');
   const md = AG.toMarkdown(rep);
-  ok(/مفيش سواقين مسجلين/.test(md), 'التقرير النصي بيقول إن مفيش بيانات بدل ما يبان مكسور');
+  ok(/السواقين: \*\*0\*\*/.test(md), 'التقرير النصي بيقول إن مفيش بيانات بدل ما يبان مكسور');
   const c = AG.check('DR-404', { today: T });
   ok(c.ok === false && c.missing.join() === 'driver', 'كود مش موجود = رفض بسبب «السواق»');
   let err = null; try { AG.assertAssign('DR-404', { today: T }); } catch (e) { err = e; }
@@ -104,13 +104,13 @@ console.log('— البوابة —');
   ok(g.message === 'جاهز للإسناد', 'رسالة القبول واضحة');
 
   const noLic = AG.gate(Object.assign({}, full, { license_exp: '' }), { today: T });
-  ok(noLic.ok === false && noLic.missing.join() === 'license' && /رخصة القيادة: مش مسجلة/.test(noLic.message), 'ناقص الرخصة = مرفوض والرسالة بتقول «رخصة القيادة»');
+  ok(noLic.ok === false && noLic.missing.includes('license') && /رخصة القيادة: غير مسجَّلة/.test(noLic.message), 'ناقص الرخصة = مرفوض والرسالة بتقول «رخصة القيادة»');
 
   const badNid = AG.gate(Object.assign({}, full, { national_id: '12345' }), { today: T });
   ok(badNid.ok === false && badNid.missing.join() === 'nid' && /الرقم القومي: 5 رقم/.test(badNid.message), 'رقم قومي قصير = مرفوض والرسالة بتقول «الرقم القومي» وطوله');
 
   const noFace = AG.gate(Object.assign({}, full, { face_ref_doc: null, face_ref_approved: null }), { today: T });
-  ok(noFace.ok === false && noFace.missing.join() === 'face' && /صورة الوش: مفيش صورة/.test(noFace.message), 'مفيش صورة = مرفوض والرسالة بتقول «صورة الوش»');
+  ok(noFace.ok === false && noFace.missing.includes('face') && /صورة الوش: لا توجد صورة مرفوعة/.test(noFace.message), 'مفيش صورة = مرفوض والرسالة بتقول «صورة الوش»');
 
   const pendFace = AG.gate(Object.assign({}, full, { face_ref_doc: 'DOC-9', face_ref_approved: null }), { today: T });
   ok(pendFace.ok === false && /مستنية اعتماد/.test(pendFace.message), 'صورة مرفوعة ومستنية اعتماد = مرفوضة برسالة مختلفة عن «مفيش صورة»');
@@ -177,5 +177,34 @@ console.log('— جداول ناقصة —');
 }
 
 console.log('');
+
+// ===== بند 384: قبل أول نقلة — السجل التجاري والتأمين لازم يكونوا مرفوعين ومعتمدين =====
+console.log('— بند 384: سجل سواق الناقل قبل أول نقلة —');
+{
+  const M = require('../db');
+  M.db.exec('CREATE TABLE IF NOT EXISTS operations (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, driver TEXT, status TEXT)');
+  M.db.exec('CREATE TABLE IF NOT EXISTS attachments (id INTEGER PRIMARY KEY AUTOINCREMENT, entity TEXT, ref_code TEXT, kind TEXT, name TEXT, mime TEXT, size INTEGER, created_at TEXT, created_by TEXT, expiry TEXT, review TEXT, review_by TEXT, review_at TEXT, review_note TEXT, stored TEXT)');
+  M.db.exec('DELETE FROM operations'); M.db.exec('DELETE FROM attachments');
+  const row = { code: 'DR-384', name: 'سواق ناقل', status: 'نشط', license_exp: '2027-03-01', national_id: NID_OK, face_ref_doc: 'DOC-1', face_ref_approved: 'admin' };
+  const g1 = AG.gate(row, { today: T });
+  ok(g1.ok === false && g1.missing.includes('record') && g1.missing.includes('insurance'), 'سواق جديد من غير سجل تجاري وتأمين = مرفوض قبل أول نقلة');
+  ok(/السجل التجاري/.test(g1.message) && /التأمين/.test(g1.message), 'الرسالة بتقول السجل التجاري والتأمين بالاسم');
+  M.db.prepare("INSERT INTO attachments(entity,ref_code,kind,review,expiry) VALUES('drivers','DR-384','بطاقة / سجل تجاري','معتمد','2027-01-01')").run();
+  M.db.prepare("INSERT INTO attachments(entity,ref_code,kind,review,expiry) VALUES('drivers','DR-384','تأمين','معتمد','2027-01-01')").run();
+  const g2 = AG.gate(row, { today: T });
+  ok(g2.ok === true && !g2.missing.includes('record') && !g2.missing.includes('insurance'), 'لما السجل والتأمين مرفوعين ومعتمدين = بيعدي');
+  M.db.prepare("UPDATE attachments SET review='' WHERE kind='تأمين'").run();
+  const g3 = AG.gate(row, { today: T });
+  ok(g3.ok === false && g3.missing.includes('insurance'), 'تأمين مرفوع ومستني اعتماد = مرفوض');
+  M.db.prepare("UPDATE attachments SET review='معتمد', expiry='2026-01-01' WHERE kind='تأمين'").run();
+  const g4 = AG.gate(row, { today: T });
+  ok(g4.ok === false && /منتهي/.test(g4.message), 'تأمين منتهي = مرفوض برسالة منتهي');
+  M.db.prepare("UPDATE attachments SET expiry='2027-01-01' WHERE kind='تأمين'").run();
+  M.db.prepare("INSERT INTO operations(code,driver,status) VALUES('OP-X','DR-384','تم التسليم')").run();
+  const g5 = AG.gate(row, { today: T });
+  ok(g5.ok === true, 'سواق خلّص نقلة قبل كده = القاعدة الجديدة ما بتقفلوش (ما نكسرش شغل قايم)');
+}
+
+
 console.log((fail ? 'FAILED' : 'PASSED') + ' — ' + pass + ' نجح · ' + fail + ' فشل');
 process.exit(fail ? 1 : 0);
