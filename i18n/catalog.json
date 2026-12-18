@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7677,
+   "ui": 7693,
    "enum": 1
   },
   "counts": {
-   "total": 9862,
+   "total": 9878,
    "error": 2092,
-   "ui": 7676,
+   "ui": 7692,
    "enum": 94
   }
  },
@@ -49511,6 +49511,86 @@
   "ui.7676": {
    "ar": "حاسبة السعر",
    "en": "Price calculator",
+   "src": "ui"
+  },
+  "ui.7677": {
+   "ar": "إدارة شحنات النقل البري بتتوزع عادة على مكالمات متفرقة ورسايل واتساب وورق وملفات إكسل منفصلة، وده بيخلي متابعة كل رحلة ومستنداتها وحساباتها مجهود يومي محتاج وقت وتركيز، خصوصًا لما يبقى فيه أكتر من مورد وأكتر من عربية في نفس الوقت.",
+   "en": "Land freight management is usually scattered across separate calls, WhatsApp messages, paper and separate Excel files, which makes following every trip, its documents and its accounts a daily effort that takes time and focus, especially when there is more than one supplier and more than one truck at the same time.",
+   "src": "ui"
+  },
+  "ui.7678": {
+   "ar": "ديزل منصة واحدة بتجمع صاحب البضاعة مع موردين النقل المعتمدين وأصحاب العربيات والوكلاء، وبتدي مساحة لإدارة الرحلة من الطلب لحد التسليم، مع متابعة للمستندات والحسابات الخاصة بكل عملية في مكان واحد.",
+   "en": "Diesel is one platform that brings the goods owner together with approved transport suppliers, truck owners and agents, and gives room to manage the trip from request to delivery, with follow-up of the documents and accounts of every operation in one place.",
+   "src": "ui"
+  },
+  "ui.7679": {
+   "ar": "وسيط شحن بري للبضائع بين كل محافظات مصر بسعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة على الخريطة لحد التسليم. تريلات ستارة وجوانب وفرش وقليب وحاويات.",
+   "en": "A land freight broker for goods between all of Egypt's governorates, with an indicative price from the calculator and live tracking of the truck on the map until delivery. Curtain-side, sided, flatbed, tipping, reefer and container trailers.",
+   "src": "ui"
+  },
+  "ui.7680": {
+   "ar": "وسيط شحن بري للبضائع بين كل محافظات مصر بسعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة على الخريطة لحد التسليم. تريلات ستارة وجوانب وفرش وقلاب ومبردة وحاويات.",
+   "en": "A land freight broker for goods between all of Egypt's governorates, with an indicative price from the calculator and live tracking of the truck on the map until delivery. Curtain-side, sided, flatbed, tipping, reefer and container trailers.",
+   "src": "ui"
+  },
+  "ui.7681": {
+   "ar": "الجدول ده بيوضّح سعر الطن من الشرائح بس. السعر المعروض فوق هو بعد باقي بنود طريقة الحساب. السعر النهائي بتشوفه في عرض السعر قبل ما توافق عليه.",
+   "en": "This table shows the price per tonne from the bands only. The price shown above includes the rest of the calculation items. You see the final price in the quote before you agree to it.",
+   "src": "ui"
+  },
+  "ui.7682": {
+   "ar": "في منطقتك: استقطب سائقين وأصحاب سيارات للتسجيل على المنصة، تابع تشغيلهم، واكسب عمولة على كل تسجيل وعلى كل نقلة بينفذوها. الوكيل عندنا مش مجرد مسوّق، هو شريك نمو وتشغيل محلي.",
+   "en": "in your area: recruit drivers and vehicle owners to register on the platform, follow up their work, and earn a commission on every registration and every trip they carry out. Our agent is not just a marketer, they are a growth and local-operations partner.",
+   "src": "ui"
+  },
+  "ui.7683": {
+   "ar": "نقل الحمولات الكبيرة على التريلات والشاحنات الكبيرة، عادةً من 10 طن وأكتر لحد الحمولات الخاصة فوق 60 طن، زي الحديد والأسمنت والمعدات والمواد الخام.",
+   "en": "Moving large loads on trailers and heavy trucks, usually from 10 tonnes and up to special loads above 60 tonnes, such as steel, cement, equipment and raw materials.",
+   "src": "ui"
+  },
+  "ui.7684": {
+   "ar": "وسيط شحن بري للنقل الثقيل: بيوصّل أصحاب البضائع بشاحنات وتريلات بعد مراجعة مستنداتها، على خطوط محافظات مصر، بسعر استرشادي معلن وتتبع مباشر لحد التسليم.",
+   "en": "A land freight broker for heavy transport: it connects goods owners with trucks and trailers after their documents are reviewed, on routes across Egypt's governorates, at a published indicative price with live tracking through to delivery.",
+   "src": "ui"
+  },
+  "ui.7685": {
+   "ar": "للنقل الثقيل في مصر: تريلات فرش وستارة وقلاب ولوبد وحاويات لنقل الحديد والأسمنت والمعدات والمواد الخام بين كل المحافظات، بسعر معلن وتتبع مباشر.",
+   "en": "for heavy transport in Egypt: flatbed, curtain-side, tipping, lowbed and container trailers for moving steel, cement, equipment and raw materials between all governorates, at a published price with live tracking.",
+   "src": "ui"
+  },
+  "ui.7686": {
+   "ar": "طن).",
+   "en": "tonnes).",
+   "src": "ui"
+  },
+  "ui.7687": {
+   "ar": "من أي محافظة في مصر لدول الجوار: السعودية (بالعبّارة)، وليبيا والسودان (بري من المنافذ). اختار الدولة وشوف الطريق والمنافذ والمستندات.",
+   "en": "From any governorate in Egypt to neighbouring countries: Saudi Arabia (by ferry), and Libya and Sudan (overland through the crossings). Choose the country and see the route, the crossings and the documents.",
+   "src": "ui"
+  },
+  "ui.7688": {
+   "ar": "وسيط شحن بري للبضائع في مصر: بيوصّل صاحب البضاعة بمقدّم خدمة النقل. السعر بعد مراجعة تفاصيل الشحنة، وتتبع مباشر للشاحنة من موبايل السائق لحد التسليم.",
+   "en": "A land freight broker for goods in Egypt: it connects the goods owner with the transport provider. The price comes after the shipment details are reviewed, with live tracking of the truck from the driver's phone through to delivery.",
+   "src": "ui"
+  },
+  "ui.7689": {
+   "ar": "طريقة التسعير\\",
+   "en": "Pricing method\\",
+   "src": "ui"
+  },
+  "ui.7690": {
+   "ar": "كم.\\",
+   "en": "km.\\",
+   "src": "ui"
+  },
+  "ui.7691": {
+   "ar": "الأسعار استرشادية وغير ملزمة.\\",
+   "en": "Prices are indicative and not binding.\\",
+   "src": "ui"
+  },
+  "ui.7692": {
+   "ar": "صفحات مهمة\\",
+   "en": "Important pages\\",
    "src": "ui"
   }
  }
