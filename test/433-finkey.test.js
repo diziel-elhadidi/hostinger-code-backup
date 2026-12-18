@@ -18,7 +18,7 @@ ok('financial statements call the key gate', /requireActive\(forbid\)/.test(st))
 ok('gate runs before any statement route', st.indexOf('requireActive(forbid)') < st.indexOf("p[1] === 'trial-balance'"));
 
 const tax = rd('tax.js');
-ok('tax is excluded from the key (never gated by it)', !/fintestkey'\)\.requireActive/.test(tax));
+ok('tax is excluded from the key (never gated by it)', !/fintestkey\W+\.requireActive/.test(tax));
 ok('tax exclusion is documented in the code', /مستبعد/.test(tax) || /433/.test(tax));
 
 const app = rd('public/app.js');
