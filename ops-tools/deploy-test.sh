@@ -1,4 +1,5 @@
 #!/bin/bash
+/home/u203575446/bin/dz-ip-guard.sh >/dev/null 2>&1 || true
 # ops-tools/deploy-test.sh — أداة رفع بيئة التيست (2026-12-18، قرار محمد)
 # التيست مساره مختلف: domains/test.diziel.app/nodejs (مفيش hbuilds/current)،
 # ومؤشر النشر nodejs/.deployed_sha. نفس مبدأ الداشبورد: fetch + فحص صيغة من git + checkout + restart.
