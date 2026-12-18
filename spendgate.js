@@ -13,11 +13,13 @@
 const D = require('./db');
 const OC = require('./ownerconfirm');
 
-// المفتاح: صحيح/1/'on'/'1' = مفعّل. أي حاجة تانية أو غياب = مطفي.
+// 2026-12-18 (قرار محمد: أي ثغرة مالية تُقفل فورًا): مفعّل افتراضيًا.
+// الإقفال بإرادة صريحة فقط: false أو 0 أو '0' أو 'off'. الغياب = مفعّل.
 function on(settings) {
   const s = settings || {};
   const v = s.money_owner_confirm;
-  return v === true || v === 1 || v === 'on' || v === '1';
+  if (v === false || v === 0 || v === '0' || String(v).trim().toLowerCase() === 'off') return false;
+  return true;
 }
 
 function ownerIds() {

@@ -140,9 +140,12 @@ const seeCode = (e, code, u) => { const c = K.computeAll(); return see(e, rowOf(
 
 // ---------- اعتماد شغل القسم: مدير القسم يعتمد قسمه، والإدارة العليا تعتمد الكل ----------
 function canApprove(u, e, row) {
-  if (!u || u.id == null) return false; u = ROLES.view(u); if (ROLES.isUnknown(u)) return false; if (top(u)) return true;
+  if (!u || u.id == null) return false; u = ROLES.view(u); if (ROLES.isUnknown(u)) return false;
   // منع الاعتماد الذاتي: الذي أنشأ السجل لا يعتمده بنفسه (created_by بالـusername وapproval_by بالاسم — نقارن الاثنين)
+  // 2026-12-18 (قرار محمد: أي ثغرة مالية أو أمنية تُقفل فورًا): الفحص قبل استثناء الإدارة العليا —
+  // الأدمن والتنفيذي لا يعتمدان سجلًا أنشآه. الاستثناء بقرار موثّق، لا بالكود.
   if (row && row.created_by) { const cb = String(row.created_by); if (cb === String(u.username || '') || cb === String(u.name || '')) return false; }
+  if (top(u)) return true;
   if (!u.lead) return false;
   if (u.role === 'sales') return e === 'offers' || (e === 'parties' && isClient(row));
   if (u.role === 'operations') return e === 'operations' && !(row && String(row.approval_note || '').startsWith('DUAL|'));   // عملية مدير الأوبريشن: اعتماد ثنائي من الإدارة العليا فقط
