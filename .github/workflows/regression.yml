@@ -32,7 +32,9 @@ jobs:
       # 2026-12-18 (أمر main): تيستات test/*.js كانت مش بتتشغّل في الـCI خالص، فتيست 649
       # قعد أحمر من غير ما حد يشوفه. الخطوة دي بتشغّل كل تيست، وبتفشل لو أي واحد فشل —
       # بالـexit code أو بوجود ✗/FAIL في المخرَج.
-      # set +e مقصود: من غيره أول تيست فاشل بيوقف الخطوة قبل ما تطبع اسمه.
+      # set +e: من غيره أول تيست فاشل بيوقف الخطوة قبل ما تطبع اسمه.
+      # المخرَج على ملف مش على command substitution: تيست بيسيب سيرفر شغّال بيمسك الـpipe
+      # فالحلقة كانت بتتعلّق. timeout بيقتل التيست، والقراءة من الملف مش بتستنى حد.
       - name: تيستات الوحدات (test/*.js)
         run: |
           set +e
@@ -40,12 +42,13 @@ jobs:
           n=0
           for f in test/*.js; do
             n=$((n+1))
-            out=$(timeout 120 node "$f" 2>&1); rc=$?
-            if [ "$rc" -ne 0 ] || printf '%s' "$out" | grep -qE '^✗|^FAIL '; then
+            timeout -k 5 120 node "$f" > /tmp/dz-test.out 2>&1
+            rc=$?
+            if [ "$rc" -ne 0 ] || grep -qE '^✗|^FAIL ' /tmp/dz-test.out; then
               fail=$((fail+1))
               echo "::error file=$f::فشل التيست $f (rc=$rc)"
               echo "===== FAILED: $f (rc=$rc) ====="
-              printf '%s\n' "$out" | tail -40
+              tail -40 /tmp/dz-test.out
             fi
           done
           echo "تيستات: $n · فاشلة: $fail"
