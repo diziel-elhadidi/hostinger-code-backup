@@ -2349,6 +2349,36 @@ async function route(ctx) {
       } catch (e) { decisions = []; }
       return send(res, 200, { limit: Number(pc2.credit_limit || 0), days: Number(pc2.credit_days || 0), balance: Number(pc2.balance || 0), open_wo_value: Number(pc2.open_wo_value || 0), status: pc2.credit_status || '', decisions }), true;
     }
+    if (p[1] === 'partner-tasks' && !p[2] && method === 'GET') {   // بند ٦٤٣ (٢٠٢٦-١٢-١٨): مهام الشريك — تذكيرات تلقائية + مهام يسندها الستاف (كلاهما باختيار محمد)
+      const xt = context(u); if (!xt) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!['supplier', 'owner'].includes(xt.kind)) throw forbid('مهام الشريك لأصحاب العربيات والموردين فقط');
+      const { c: ct, p: pt, kind: kt } = xt; const mineTruckT = require('./linking').ownerTruckSet(pt.code);
+      const myTrucks = ct.R.trucks.filter(t => kt === 'supplier' ? t.supplier === pt.code : mineTruckT.has(t.code));
+      const myDriverCodes = new Set(ct.maps.supDrivers.get(pt.code) || []);
+      const myDrivers = ct.R.drivers.filter(d => myDriverCodes.has(d.code) || d.supplier === pt.code);
+      const reminders = [];
+      const addRem = (key, level, title, detail, link) => reminders.push({ key, level, title, detail: detail || '', link: link || null });
+      for (const t of myTrucks) {
+        if (['منتهي', 'ينتهي قريباً'].includes(t.license_status)) addRem('lic:' + t.code, t.license_status === 'منتهي' ? 'bad' : 'warn', 'ترخيص الشاحنة ' + t.license_status + ': ' + (t.head_plate || t.code), (t.days_left < 0 ? 'منتهي من ' + (-t.days_left) + ' يوم' : 'باقي ' + t.days_left + ' يوم') + ' (' + (t.nearest_exp || '') + ')', '#/trucks/' + t.code);
+        if (Number(t.missing || 0) > 0) addRem('miss:' + t.code, 'warn', 'بيانات ناقصة على الشاحنة ' + (t.head_plate || t.code), String(t.docs_missing || ''), '#/trucks/' + t.code);
+      }
+      for (const d of myDrivers) if (['منتهية', 'تنتهي قريباً'].includes(d.license_status)) addRem('dlic:' + d.code, d.license_status === 'منتهية' ? 'bad' : 'warn', 'رخصة قيادة ' + d.license_status + ': ' + (d.name || d.code), 'تاريخ الانتهاء ' + (d.license_exp || ''), '#/drivers/' + d.code);
+      if (kt === 'supplier' && String(pt.supplier_class || '') === 'عام') {   // نفس حساب compute.js's alerts() لرخصة النقل البري (بند ٢) — بدون الاعتماد على mutation جانبي ممكن ما يكونش اتعمل في هذا الطلب
+        const _ex = pt.transport_license_exp ? String(pt.transport_license_exp).slice(0, 10) : null;
+        const _dl = _ex && /^\d{4}-\d{2}-\d{2}$/.test(_ex) ? Math.round((Date.parse(_ex) - Date.parse(ct.today)) / 86400000) : null;
+        const _st = _dl === null ? 'غير مسجل' : _dl < 0 ? 'منتهي' : _dl <= (ct.S.alert_days || 30) ? 'ينتهي قريباً' : 'ساري';
+        if (_st !== 'ساري') addRem('cl:' + pt.code, _st === 'منتهي' ? 'bad' : 'warn', 'رخصة النقل البري ' + _st, _dl === null ? 'تاريخ الانتهاء غير مسجل' : (_dl < 0 ? 'منتهية من ' + (-_dl) + ' يوم' : 'باقي ' + _dl + ' يوم') + (_ex ? ' (' + _ex + ')' : ''), '#/party/' + pt.code);
+      }
+      try {
+        const pend = D.db.prepare("SELECT di.*, d.name AS driver_name FROM driver_invites di LEFT JOIN drivers d ON d.code=di.driver WHERE di.party=? AND di.status='بانتظار الرد' ORDER BY di.id DESC").all(pt.code);
+        for (const r of pend) addRem('inv:' + r.id, 'info', 'دعوة ربط سائق مستنية الرد: ' + (r.driver_name || r.driver), 'ابعت الدعوة تاني للسائق لو مكّنش رد', '#/drivers');
+      } catch (e) {}
+      let tasks = [];
+      try {
+        tasks = D.db.prepare("SELECT code,title,status,priority,due,details,kind,created_at FROM tasks WHERE party=? AND audience='شريك' ORDER BY id DESC LIMIT 200").all(pt.code)
+          .map(r => ({ code: r.code, title: r.title, status: r.status || '', priority: r.priority || '', due: r.due || null, details: r.details || '', kind: r.kind || '', created_at: r.created_at || '' }));
+      } catch (e) { tasks = []; }
+      return send(res, 200, { reminders, tasks }), true;
+    }
     if (p[1] === 'dues' && !p[2]) {   // 2026-12-07: مستحقات العميل للدفع أونلاين
       const xd = context(u); if (!xd) throw nf('الطرف المرتبط بالحساب غير موجود'); if (xd.kind !== 'client') throw forbid('الدفع أونلاين للعملاء فقط'); if (!xd.perms.accounts) throw forbid('المستحقات محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
       return send(res, 200, { enabled: clientPayEnabled(), dues: clientDuesFor(xd.p.code) }), true;
