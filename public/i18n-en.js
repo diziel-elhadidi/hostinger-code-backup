@@ -9368,5 +9368,17 @@ window.I18N_EN={
   "البوليصة مش جاهزة للطباعة دلوقتي — كلّم ديزل.":"The waybill is not ready for printing right now — contact Diesel.",
   "محتاج تسجيل دخول":"Sign-in required",
   "الشاشة دي لحسابات الموظفين بس.":"This screen is for staff accounts only.",
-  "ادخل من هنا":"Sign in here"
+  "ادخل من هنا":"Sign in here",
+  "إسناد":"Assignment",
+  "الإسناد":"Assignment",
+  "التوثيق":"Documentation",
+  "الحالة بتتقرا من السلسلة":"The status is read from the chain",
+  "الدليل":"Evidence",
+  "جدول المهام":"Task table",
+  "قرار":"Decision",
+  "كل الأولويات":"All priorities",
+  "كل الحالات":"All statuses",
+  "كل المالكين":"All owners",
+  "كل رقم قابل للضغط":"Every number is clickable",
+  "مش متحدد":"Not set"
 };
