@@ -592,6 +592,15 @@ function diffAudit(e, code, before, patch, user) {   // 2026-12-13 (محمد): �
   try { emitAlerts(e, code, out, st, user); } catch (err) { }
 }
 function update(e, code, patch, user) {
+  // بند 366 (قرار محمد 18 ديسمبر): مفيش توقيع عقد قبل مراجعة — الفحص هنا عشان أي مسار كتابة يمر من نفس المكان.
+  // لو contractgate.js لسه ما اتدمجش، الفحص بيتخطى بهدوء (MODULE_NOT_FOUND) — مفيش كسر لمسار شغال.
+  if (e === 'contracts' && patch) {
+    try {
+      const _cg = require('./contractgate');
+      const _ex = db.prepare('SELECT * FROM contracts WHERE code=?').get(code);
+      if (_ex) _cg.check(_ex, patch);
+    } catch (_err) { if (!(_err && _err.code === 'MODULE_NOT_FOUND')) throw _err; }
+  }
   let _prevStatus = null, _prevApproval = null;
   if (e === 'offers' && patch && 'approval' in patch) { try { _prevApproval = (db.prepare('SELECT approval FROM offers WHERE code=?').get(code) || {}).approval || null; } catch (err) { _prevApproval = null; } }
   if (e === 'offers' && patch && 'status' in patch) { try { _prevStatus = (db.prepare('SELECT status FROM offers WHERE code=?').get(code) || {}).status || null; } catch (err) { _prevStatus = null; } }
