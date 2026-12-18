@@ -115,7 +115,10 @@ preflight() {
   fi
 
   # C04b مفيش كود متخبي في مسار مستثنى: الاستثناء لبناءات التطبيقات بس، مش لكود
-  IGN_CODE=$(g ls-files --others --ignored --exclude-standard 2>/dev/null | grep -v '^node_modules/' | grep -E '\.(js|cjs|mjs|sh|py)$' | head -20)
+  # 2026-12-18 (قرار محمد): مخرجات بناء Flutter web مش كود مكتوب بإيد. الاستثناء للتلات جذور بس،
+  # وأي .sh/.py/.cjs/.mjs في أي مسار متجاهل يوقف الرفعة حتى جوه الجذور — دي مش بتطلع من build أبدًا.
+  IGN_ALL=$(g ls-files --others --ignored --exclude-standard 2>/dev/null | grep -v '^node_modules/')
+  IGN_CODE=$(printf '%s\n' "$IGN_ALL" | grep -E '\.(js|cjs|mjs|sh|py)$' | awk '/(\.sh|\.py|\.cjs|\.mjs)$/ {print; next} { if ($0 !~ /^(public\/apps\/|public\/app\/|app-private\/)/) print }' | head -20)
   if [ -z "$IGN_CODE" ]; then
     ok C04b NO_IGNORED_CODE "مفيش كود جوه مسار مستثنى (public/apps/ و public/app/ و app-private/ بناءات بس)"
   else

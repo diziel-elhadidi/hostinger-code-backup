@@ -1,0 +1,78 @@
+#!/bin/bash
+# ops-tools/deploy-test.sh — أداة رفع بيئة التيست (2026-12-18، قرار محمد)
+# التيست مساره مختلف: domains/test.diziel.app/nodejs (مفيش hbuilds/current)،
+# ومؤشر النشر nodejs/.deployed_sha. نفس مبدأ الداشبورد: fetch + فحص صيغة من git + checkout + restart.
+# الاستخدام: deploy-test.sh [--dry]   (--dry: كل حاجة لحد قبل اللمس والريستارت)
+set -u
+export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
+BASE=${DZ_TEST_BASE:-$HOME/domains/test.diziel.app}
+LIVE=${DZ_LIVE:-$BASE/nodejs}
+BRANCH=${DZ_BRANCH:-snapshot-dashboard-20261218}
+REMOTE=${DZ_REMOTE:-bk}
+NODE=${DZ_NODE:-/opt/alt/alt-nodejs22/root/bin/node}
+LOG=${DZ_DEPLOY_LOG:-$HOME/private-backups-diziel/deploy.log}
+DEPLOYED=${DZ_DEPLOYED_SHA:-$LIVE/.deployed_sha}
+RST=${DZ_RESTART:-$HOME/private-backups-diziel/tools/restart-verified.sh}
+DRY=""; [ "${1:-}" = "--dry" ] && DRY=1
+log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
+g() { git -C "$LIVE" "$@"; }
+
+[ -d "$LIVE/.git" ] || { log "TEST_NO_TREE $LIVE"; exit 2; }
+mkdir -p "$HOME/work"; exec 9>"$HOME/work/deploy-test.lock"
+flock -n 9 || { log "TEST_DEPLOY_BUSY"; echo "TEST_DEPLOY_BUSY" >&2; exit 4; }
+
+g fetch -q --prune "$REMOTE" "+refs/heads/$BRANCH:refs/remotes/$REMOTE/$BRANCH" || { log "TEST_FETCH_FAILED"; exit 1; }
+TARGET=$(g rev-parse "refs/remotes/$REMOTE/$BRANCH^{commit}") || { log "TEST_NO_TARGET"; exit 1; }
+PREV=$(cat "$DEPLOYED" 2>/dev/null || true)
+[ -n "$PREV" ] || PREV=$(g rev-parse HEAD 2>/dev/null || true)
+[ -n "$PREV" ] || { log "TEST_NO_BASELINE"; exit 2; }
+SHORT=$(g rev-parse --short "$TARGET"); PS=$(g rev-parse --short "$PREV")
+log "TEST_START live=$LIVE target=$SHORT prev=$PS dry=${DRY:-0}"
+
+if g diff --quiet "$TARGET" -- . 2>/dev/null; then
+  [ -n "$DRY" ] || echo "$TARGET" > "$DEPLOYED"
+  log "TEST_ALREADY_DEPLOYED $SHORT"; exit 3
+fi
+
+FILES=$(g diff --name-only "$PREV" "$TARGET")
+[ -n "$FILES" ] || { log "TEST_NO_FILE_DIFF"; exit 3; }
+log "TEST_FILES $(echo "$FILES" | tr '\n' ' ')"
+FAIL=0
+for f in $FILES; do
+  case "$f" in
+    *.js|*.cjs)
+      if ! g show "$TARGET:$f" > /tmp/dztest-chk.js 2>/dev/null; then log "TEST_EXTRACT_FAIL $f"; FAIL=1; continue; fi
+      "$NODE" --check /tmp/dztest-chk.js >/dev/null 2>&1 || { log "TEST_SYNTAX_FAIL $f"; FAIL=1; };;
+  esac
+done
+rm -f /tmp/dztest-chk.js
+[ "$FAIL" = 0 ] || { log "TEST_ABORT_SYNTAX — مفيش لمس، مفيش restart"; exit 1; }
+log "TEST_SYNTAX_OK"
+
+# تعديلات محلية على شجرة التيست: بتتحفظ كـpatch قبل أي checkout، عشان ما تضيعش في صمت
+DIRTY=$(g status --porcelain 2>/dev/null | wc -l | tr -d ' ')
+if [ "$DIRTY" != "0" ]; then
+  D=~/private-backups-diziel/test-dirty; mkdir -p "$D"
+  PF="$D/dirty-$(date -u +%Y%m%dT%H%M%SZ).patch"
+  g diff > "$PF" 2>/dev/null || true
+  log "TEST_DIRTY_SAVED files=$DIRTY patch=$PF"
+fi
+
+if [ -n "$DRY" ]; then
+  log "TEST_DRY_OK target=$SHORT prev=$PS files=$(echo "$FILES" | wc -l | tr -d ' ') — مفيش لمس ومفيش restart"
+  exit 0
+fi
+
+for p in $(ps -eo pid,args | grep "lsnode:.*test.diziel.app" | grep -v grep | awk '{print $1}'); do kill -TERM "$p" 2>/dev/null || true; done
+log "TEST_WORKER_STOPPED"
+g checkout -f "$TARGET" -- . || { log "TEST_CHECKOUT_FAILED"; exit 1; }
+if bash "$RST" test; then
+  echo "$TARGET" > "$DEPLOYED"
+  log "TEST_DEPLOY_OK target=$SHORT prev=$PS"
+  echo "TEST_DEPLOY_OK $SHORT"
+  exit 0
+fi
+log "TEST_RESTART_FAILED — رجوع لـ $PS"
+g checkout -f "$PREV" -- . || log "TEST_ROLLBACK_CHECKOUT_FAILED"
+bash "$RST" test >/dev/null 2>&1 || log "TEST_ROLLBACK_RESTART_FAILED"
+echo "TEST_DEPLOY_FAILED" >&2; exit 1
