@@ -19,7 +19,7 @@ ok(!srv.includes(OLD), 'النص القديم «' + OLD + '» مش موجود ف
 ok(!dev.includes(OLD), 'النص القديم مش موجود في devices.js خالص');
 
 // ٢) كل موضع بيبعت جسم رسالة الجهاز الجديد (og.msg أو G.msg) — العدد من الكود
-const siteRe = /NT\.notify\(\[u\.id\], \{ title: '([^']*)', body: (og|G)\.msg, url: '\/staff\/', tag: 'ownerdev-' \+ String\(did\)\.slice\(0, 8\) \}\)/g;
+const siteRe = /NT\.notify\(\[u\.id\], \{ title: '([^']*)', body: (og|G)\.msg, url: '\/staff\/', tag: 'ownerdev-' \+ String\(_?did\)\.slice\(0, 8\) \}\)/g;
 const sites = [...srv.matchAll(siteRe)].map((m) => ({ title: m[1], body: m[2], idx: m.index, line: srv.slice(0, m.index).split('\n').length, text: m[0] }));
 ok(sites.length > 0, 'عدد مواضع تنبيه الجهاز الجديد محسوب من الكود', String(sites.length) + ' موضع');
 sites.forEach((s) => console.log('   • سطر ' + s.line + ' · body: ' + s.body + '.msg · title: ' + s.title));
