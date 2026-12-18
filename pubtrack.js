@@ -1,0 +1,116 @@
+'use strict';
+// pubtrack.js — التتبع العام بكود/لينك من غير تسجيل دخول (طلب محمد 2026-12-18).
+// الأمان: توكن عشوائي طويل في اللينك (مش الكود المتسلسل) + حد ٣٠ طلب/دقيقة لكل IP + noindex.
+// الرد محدود: كود النقلة · الحالة · المرحلة · آخر موقع · المسافة المتبقية · الوصول المتوقع.
+// **مفيش أي حقل مالي أو شخصي** — لا سعر ولا عميل ولا سواق ولا مستندات.
+const D = require('./db');
+const TR = require('./track');
+const crypto = require('crypto');
+const K = require('./compute');
+
+const PER_MIN = 30;
+const money = new Set(['price', 'client_price', 'supplier_price', 'total', 'amount', 'cost', 'margin', 'paid', 'due', 'vat', 'invoice']);
+const STAGE = { 'جاري التنفيذ': 'بدأت الرحلة', 'تم التحميل': 'اتحمّلت الشحنة', 'في الطريق': 'في الطريق', 'تم التسليم': 'اتسلّمت', 'مقفلة مالياً': 'خلصت', 'ملغاة': 'اتلغت' };
+const hav = (a, b, c, d) => { const R = 6371, t = (x) => x * Math.PI / 180; const dLat = t(c - a), dLng = t(d - b); const h = Math.sin(dLat / 2) ** 2 + Math.cos(t(a)) * Math.cos(t(c)) * Math.sin(dLng / 2) ** 2; return Math.round(2 * R * Math.asin(Math.sqrt(h)) * 10) / 10; };
+
+function destOf(o) {
+  const name = String(o.to_place || '').trim(); if (!name) return null;
+  for (const q of ['SELECT lat,lng FROM places WHERE name=? LIMIT 1', 'SELECT lat,lng FROM client_places WHERE name=? LIMIT 1']) {
+    try { const r = D.db.prepare(q).get(name); if (r && isFinite(Number(r.lat)) && isFinite(Number(r.lng))) return { lat: Number(r.lat), lng: Number(r.lng) }; } catch (e) {}
+  }
+  return null;
+}
+
+// رقم تتبع مستقل للشحنة: DZ + ١٠ حروف/أرقام عشوائية — مش متسلسل، ومش كود النقلة الداخلي.
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+try { const cols = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name)); if (!cols.has('track_no')) D.db.exec('ALTER TABLE operations ADD COLUMN track_no TEXT'); } catch (e) {}
+try { D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ix_ops_track_no ON operations(track_no) WHERE track_no IS NOT NULL'); } catch (e) {}
+const newTrackNo = () => 'DZ' + Array.from(crypto.randomBytes(10)).map((b) => ALPHA[b % ALPHA.length]).join('');
+function ensureTrackNo(opCode) {
+  const code = String(opCode || ''); if (!code) return null;
+  const row = (() => { try { return D.db.prepare('SELECT track_no FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
+  if (row && row.track_no) return row.track_no;
+  for (let i = 0; i < 8; i++) {
+    const no = newTrackNo();
+    try { D.db.prepare('UPDATE operations SET track_no=? WHERE code=?').run(no, code); return no; } catch (e) { if (!/UNIQUE/i.test(String(e.message))) return null; }
+  }
+  return null;
+}
+function byTrackNo(no) {
+  const t = String(no || '').trim().toUpperCase();
+  if (!/^DZ[A-Z0-9]{10}$/.test(t)) return null;
+  try { return D.db.prepare('SELECT * FROM operations WHERE UPPER(track_no)=?').get(t) || null; } catch (e) { return null; }
+}
+
+function payload(token) {
+  const o0 = byTrackNo(token);
+  if (!o0 || o0.is_test) return null;
+  const c = K.computeAll(); const o = c.maps.ops.get(o0.code);
+  if (!o || o.is_test) return null;
+  const pt = (() => { try { return D.db.prepare('SELECT lat,lng,ts FROM track_points WHERE operation=? ORDER BY ts DESC, id DESC LIMIT 1').get(o.code); } catch (e) { return null; } })();
+  const last = pt && isFinite(Number(pt.lat)) && isFinite(Number(pt.lng)) ? { lat: Number(pt.lat), lng: Number(pt.lng), at: new Date(Number(pt.ts)).toISOString(), minutes_ago: Math.max(0, Math.round((Date.now() - Number(pt.ts)) / 60000)) } : null;
+  const dest = destOf(o);
+  const remaining_km = last && dest ? hav(last.lat, last.lng, dest.lat, dest.lng) : null;
+  const eta_minutes = remaining_km != null ? Math.max(1, Math.round((remaining_km / 50) * 60)) : null;   // ٥٠ كم/س متوسط تشغيلي
+  const out = {
+    track_no: o0.track_no,
+    code: o.code,
+    status: o.status || '',
+    stage: STAGE[String(o.status || '')] || '',
+    from_place: o.from_place || '',
+    to_place: o.to_place || '',
+    last_position: last,
+    remaining_km,
+    eta_minutes,
+    eta_at: eta_minutes != null ? new Date(Date.now() + eta_minutes * 60000).toISOString() : null,
+    updated_at: new Date().toISOString(),
+  };
+  for (const k of Object.keys(out)) if (money.has(k)) delete out[k];
+  return out;
+}
+
+async function apiRoute({ req, res, p, method, send, ip }) {
+  if (p[0] !== 'public' || p[1] !== 'track') return false;
+  if (method !== 'GET') { send(res, 405, { error: 'طريقة غير مدعومة' }); return true; }
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  if (TR.tooMany('pubtrack|' + String(ip || '-'), PER_MIN)) { send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }); return true; }
+  const d = payload(p[2]);
+  if (!d) { send(res, 404, { error: 'رابط التتبع غير صالح أو متوقف' }); return true; }
+  send(res, 200, d); return true;
+}
+
+function page(token) {
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>تتبع الشحنة · ديزل</title>
+<style>body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#f6f8f7;margin:0;padding:18px;color:#111}
+.card{background:#fff;border-radius:14px;padding:16px;max-width:520px;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+h1{font-size:18px;margin:0 0 4px;color:#0b3d2e}.muted{color:#667;font-size:13px}
+.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eef2f0;font-size:14px}
+.row b{color:#0b3d2e}.err{color:#b00020}</style></head><body>
+<div class="card"><h1>تتبع الشحنة</h1><div class="muted">ديزل — نقل بري</div>
+<div id="c" class="muted" style="margin-top:12px">بيتم التحميل…</div></div>
+<script>
+fetch('/api/public/track/' + encodeURIComponent(${JSON.stringify(token)}), { headers: { 'Accept': 'application/json' } })
+ .then(r => r.json()).then(d => {
+   const c = document.getElementById('c');
+   if (!d || d.error) { c.className = 'err'; c.textContent = (d && d.error) || 'رابط غير صالح'; return; }
+   const rows = [['كود النقلة', d.code], ['الحالة', d.status], ['المرحلة', d.stage], ['من', d.from_place], ['إلى', d.to_place],
+     ['المسافة المتبقية', d.remaining_km == null ? '—' : d.remaining_km + ' كم'],
+     ['الوصول المتوقع', d.eta_at ? new Date(d.eta_at).toLocaleString('ar-EG') : '—'],
+     ['آخر تحديث للموقع', d.last_position ? d.last_position.minutes_ago + ' دقيقة' : 'لسه ما وصلش']];
+   c.className = '';
+   c.innerHTML = rows.map(([k, v]) => '<div class="row"><span>' + k + '</span><b>' + (v || '—') + '</b></div>').join('');
+ }).catch(() => { const c = document.getElementById('c'); c.className = 'err'; c.textContent = 'تعذّر التحميل، جرّب تاني'; });
+</script></body></html>`;
+}
+
+async function pageRoute({ req, res, p, method, ip }) {
+  if (p[0] !== 't' || !p[1] || p[2] || method !== 'GET') return false;
+  if (TR.tooMany('pubtrackp|' + String(ip || '-'), PER_MIN)) { res.writeHead(429, { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' }); res.end('<h1>محاولات كثيرة</h1>'); return true; }
+  const d = payload(p[1]);
+  res.writeHead(d ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+  res.end(d ? page(p[1]) : '<h1>رابط غير صالح</h1>');
+  return true;
+}
+
+module.exports = { apiRoute, pageRoute, payload, page, ensureTrackNo, byTrackNo, newTrackNo, PER_MIN, STAGE };
