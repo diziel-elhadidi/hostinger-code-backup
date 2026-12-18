@@ -43,7 +43,7 @@ function userFor(email) {
   } catch (e) { return null; }
 }
 const countIn = (table, email, since) => { try { return D.db.prepare(`SELECT count(*) AS n FROM ${table} WHERE email=? AND ts>?`).get(email, since).n; } catch (e) { return 0; } };
-const prune = (ts) => { try { D.db.prepare('DELETE FROM client_otp_sends WHERE ts<?').run(ts - KEEP); D.db.prepare('DELETE FROM client_otp_tries WHERE ts<?').run(ts - KEEP); D.db.prepare('DELETE FROM client_otp WHERE sent_at<?').run(ts - KEEP); } catch (e) { } };
+const prune = (ts) => { try { D.db.prepare('DELETE FROM client_otp_sends WHERE ts<?').run(ts - KEEP); D.db.prepare('DELETE FROM client_otp_tries WHERE ts<?').run(ts - KEEP); D.db.prepare('DELETE FROM client_otp WHERE sent_at<?').run(ts - KEEP); } catch (e) { console.error('clientotp prune:', (e && e.message) || e); } };
 
 async function sendCode(u, code) {
   try { const CH = require('./channels'); const c = CH.active(); if (!c || !c.enabled()) return false; if (!c.available(u)) return false; return !!(await c.send(u, code, Math.round(TTL / 60000))); }
@@ -82,12 +82,12 @@ function verify(rawEmail, rawCode, opts) {
   const code = String(rawCode == null ? '' : rawCode).replace(/\D/g, '');
   const row = D.db.prepare('SELECT * FROM client_otp WHERE email=? ORDER BY id DESC LIMIT 1').get(email);
   const u = userFor(email);
-  const fail = () => { try { D.db.prepare('INSERT INTO client_otp_tries(email,ts) VALUES(?,?)').run(email, ts); } catch (e) { } return { ok: false, status: 401, reason: 'code_invalid' }; };
+  const fail = () => { try { D.db.prepare('INSERT INTO client_otp_tries(email,ts) VALUES(?,?)').run(email, ts); } catch (e) { console.error('clientotp try-count:', (e && e.message) || e); } return { ok: false, status: 401, reason: 'code_invalid' }; };
   if (!row || !u) return fail();
   if (row.used_at || ts > row.expires) return fail();
   const a = Buffer.from(hashOf(email, code, row.salt)); const b = Buffer.from(row.hash);
   if (code.length !== 6 || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-    try { D.db.prepare('UPDATE client_otp SET attempts=attempts+1 WHERE id=?').run(row.id); } catch (e) { }
+    try { D.db.prepare('UPDATE client_otp SET attempts=attempts+1 WHERE id=?').run(row.id); } catch (e) { console.error('clientotp attempts:', (e && e.message) || e); }
     return fail();
   }
   D.db.prepare('UPDATE client_otp SET used_at=? WHERE id=?').run(ts, row.id);      // استخدام واحد
