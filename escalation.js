@@ -74,4 +74,35 @@ async function route({ req, res, p, method, u, send, readBody, forbid, bad, nf }
   throw nf();
 }
 
-module.exports = { DECISIONS, weekOf, currentPeriod, pending, decide, route };
+// بند ٤٢٢: وضع خطة القسم (الهدف الشهري) — الجزء اللي كان ناقص. الجدول dept_plans موجود في meta.js،
+// وده مسار الكتابة الوحيد ليه: مدير القسم أو الإدارة العليا، هدف واحد لكل قسم/شهر.
+function setPlan({ dept, period, target, user }) {
+  const dp = String(dept || '').trim();
+  const per = String(period || '').trim();
+  const t = Number(target);
+  if (!dp) { const e = new Error('القسم مطلوب'); e.status = 400; throw e; }
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(per)) { const e = new Error('الشهر لازم يكون بالشكل YYYY-MM'); e.status = 400; throw e; }
+  if (!isFinite(t) || t < 0) { const e = new Error('الهدف لازم يكون رقم صفر أو أكتر'); e.status = 400; throw e; }
+  const at = new Date().toISOString(), by = String((user && (user.name || user.username)) || 'system');
+  const row = (() => { try { return D.db.prepare('SELECT id FROM dept_plans WHERE dept=? AND period=?').get(dp, per); } catch (e) { return null; } })();
+  if (row) D.db.prepare('UPDATE dept_plans SET target=? WHERE id=?').run(t, row.id);
+  else D.db.prepare('INSERT INTO dept_plans(dept,period,target,actual) VALUES(?,?,?,0)').run(dp, per, t);
+  try { D.audit((user && user.username) || 'system', 'dept_plan_set', 'dept_plans', dp, { period: per, target: t }); } catch (e) {}
+  return { ok: true, dept: dp, period: per, target: t, by, at };
+}
+function plans(period) {
+  const per = String(period || '').trim();
+  try { return per ? D.db.prepare('SELECT * FROM dept_plans WHERE period=? ORDER BY dept').all(per) : D.db.prepare('SELECT * FROM dept_plans ORDER BY period DESC, dept').all(); } catch (e) { return []; }
+}
+
+async function route2(ctx) {
+  const { req, res, p, method, u, send, readBody, forbid, bad, nf } = ctx;
+  if (p[0] !== 'dept-plan') return false;
+  const role = String((u && u.role) || '');
+  const mgr = ['admin', 'executive', 'sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr'].includes(role);
+  if (method === 'GET') { send(res, 200, { rows: plans(String((new URL(req.url, 'https://x')).searchParams.get('period') || '')) }); return true; }
+  if (method === 'POST') { if (!mgr) throw forbid('وضع خطة القسم لمدير القسم أو الإدارة.'); const b = await readBody(req); send(res, 200, setPlan({ dept: b.dept, period: b.period, target: b.target, user: u })); return true; }
+  throw nf();
+}
+
+module.exports = { DECISIONS, weekOf, currentPeriod, pending, decide, setPlan, plans, route, route2 };
