@@ -312,7 +312,7 @@ function buildSnapshot(trip, extra) {
   const profTerms = [...new Set([profL, profU].filter(Boolean).map(p => p.terms).filter(t => t && String(t).trim()))];
 
   const snap = {
-    meta: { generated_at: now(), terms: { client: 'AGR-C-v3', supplier: 'AGR-S-v2' }, lawyer_draft: true },
+    meta: { generated_at: now(), terms: { client: 'AGR-C-v3.1', supplier: 'AGR-S-v2.1' }, lawyer_draft: true },
     client_no: String(trip.client_bol_no || '').trim() || null,   // CH-019: رقم بوليصة العميل — اختياري، مبيوقفش الإصدار
     // بند 419: الشروط الخاصة على الطلب (special_terms) — كانت متخزنة ومتوعود إنها «بتتطبع على عرض السعر»
     // بس مش مطبوعة في أي مكان فعليًا. بند 411: صياغة العطلة القاطعة (مدة مجانية + سعر + مين يتحملها) —
@@ -526,14 +526,15 @@ function qrSvg(text, { scale = 4, border = 4 } = {}) {
 }
 
 const COPIES = {
-  client:    { n: 1, color: '#1f2a44', onColor: '#ffffff', label: 'الأصل · أبيض · نسخة العميل (الشاحن)', chip: 'نسخة العميل (الشاحن)', note: '', agr: 'AGR-C-v3' },
-  carrier:   { n: 2, color: '#F5B301', onColor: '#1f2a44', label: 'أصفر · نسخة الجهة المشغّلة والسائق', chip: 'نسخة الجهة المشغّلة والسائق', note: 'بترجع موقعة بإثبات التسليم', agr: 'AGR-S-v2' },
-  consignee: { n: 3, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3' },
+  client:    { n: 1, color: '#1f2a44', onColor: '#ffffff', label: 'الأصل · أبيض · نسخة العميل (الشاحن)', chip: 'نسخة العميل (الشاحن)', note: '', agr: 'AGR-C-v3.1' },
+  carrier:   { n: 2, color: '#F5B301', onColor: '#1f2a44', label: 'أصفر · نسخة الجهة المشغّلة والسائق', chip: 'نسخة الجهة المشغّلة والسائق', note: 'بترجع موقعة بإثبات التسليم', agr: 'AGR-S-v2.1' },
+  consignee: { n: 3, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1' },
 };
 
 // بنود الاتفاق (نص مبدئي مبني على قرارات المالك ٣ ديسمبر — بانتظار مراجعة المحامي)
 const TERMS = {
-  'AGR-C-v3': [
+  // 2026-12-18 (بند ٥٦٦، قرار محمد): الإصدار المعتمد v3.1 = الكتالوج الحالي + سطر الصفة + صندوق السقف. النص زي ما هو.
+  'AGR-C-v3.1': [
     ['الأدوار', 'شركة الشبكة العنكبوتية للنقل البري («ديزل») وسيط شحن بين العميل والجهة المشغّلة، وليست ناقلًا. والجهة المشغّلة هي التي تنفّذ النقل.'],
     ['المسؤولية والتأمين', 'الجهة المشغّلة مسؤولة عن البضاعة من الاستلام للتسليم حسب الاتفاق، وبحد أقصى القيمة المعلنة في البوليصة. التأمين اختيار العميل، ولو موجود بيتكتب رقم الوثيقة.'],
     ['التحميل والتفريغ والانتظار', 'يُؤخذ الوقت المسموح وسعر الانتظار من عرض سعر النقلة، وتُسجَّل الأوقات من تطبيق السائق بالوقت والموقع. وتُراجَع الزيادة التي تتجاوز ١٠٪ من الوقت المسموح مع إدارة التشغيل قبل إصدار الفاتورة.'],
@@ -543,7 +544,7 @@ const TERMS = {
     ['مدة الاتفاق', 'سنة من تاريخ الموافقة، وتتجدد تلقائي، وأي طرف يقدر ينهيه بإخطار قبلها بـ ٣٠ يوم.'],
     ['التعديل والتحقق', 'أي تعديل بعد التوقيع بيطلع إصدار جديد من البوليصة، والإصدار القديم بيفضل في السجل. للتأكد إن البوليصة أصلية: امسح الـ QR أو افتح diziel.app/verify واكتب الرقم. لو اتعدلت بعد الطباعة، الصفحة هتقول إن النسخة قديمة.'],
   ],
-  'AGR-S-v2': [
+  'AGR-S-v2.1': [
     ['الأدوار', 'شركة الشبكة العنكبوتية للنقل البري («ديزل») وسيط شحن بين العميل والجهة المشغّلة، وليست ناقلًا. والجهة المشغّلة هي التي تنفّذ النقل.'],
     ['المسؤولية والتأمين', 'الجهة المشغّلة مسؤولة عن البضاعة من الاستلام للتسليم حسب الاتفاق، وبحد أقصى القيمة المعلنة في البوليصة. التأمين اختيار العميل، ولو موجود بيتكتب رقم الوثيقة.'],
     ['التحميل والتفريغ والانتظار', 'يُؤخذ الوقت المسموح وسعر الانتظار من عرض سعر النقلة، وتُسجَّل الأوقات من تطبيق السائق بالوقت والموقع. وتُراجَع الزيادة التي تتجاوز ١٠٪ من الوقت المسموح مع إدارة التشغيل قبل إصدار الفاتورة.'],
@@ -900,7 +901,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   const DRAFT = (opts.gate && reasons.length) ? '<span class="draft">مسودة — مش صالحة للشحن</span>' : '';
   const TOC_TERMS = '<span class="strip-note">الشروط وبنود الاتفاق (' + esc(C.agr) + ') — صفحة ٢</span>';
   const page1 = `<div class="page" style="border-color:${C.color}">
-    <div class="strip" style="background:${C.color};color:${C.onColor}"><span>${esc(C.label)}</span><span class="strip-r">${DRAFT}${C.note ? `<span class="strip-note">${esc(C.note)}</span>` : ''}</span></div>
+    <div class="strip" style="background:${C.color};color:${C.onColor}"><span>${esc(C.label)}</span><span class="strip-r"><span class="strip-note" dir="ltr">${esc(C.agr)}</span>${DRAFT}${C.note ? `<span class="strip-note">${esc(C.note)}</span>` : ''}</span></div>
     <div class="head">
       <div class="brand"><div class="brand-t">شركة الشبكة العنكبوتية للنقل البري · معاً نحو نقل أذكى</div><div class="brand-b">بوليصة شحن إلكترونية</div><span class="chip" style="border-color:${C.color};color:${C.color === '#1f2a44' ? '#1f2a44' : '#8a5a00'}">${esc(C.chip)}</span></div>
       <div class="qrbox">${qrInline}<div class="qrc" dir="ltr">${esc(bol.verify_code)}</div><div class="qrs">${valid ? '✓ صالحة، آخر إصدار' : '✕ ملغاة'}</div><div class="qrl">امسح: تتبع الشحنة</div><div class="qru" dir="ltr">/b/${esc(bol.verify_code)}</div></div>
@@ -914,9 +915,9 @@ function printHtmlRaw(bol, copyKey, opts) {
   // ورقم الصفحة بيتكتب في الفوتر بالحساب، مش بدعم المتصفح.
   const page2 = `<div class="page" style="border-color:${C.color}">
     <div class="p2head">${esc(bol.bol_no)} · ${esc(C.label)} · تابع لصفحة ١</div>
-    <div class="sec"><div class="sec-h">الشروط وبنود الاتفاق</div>
+    <div class="sec"><div class="sec-h">الشروط وبنود الاتفاق · <span dir="ltr" style="font-size:11.5px">${esc(C.agr)}</span></div>
       <div class="agree">الاتفاق: <b dir="ltr">${esc(C.agr)}</b> (${copyKey === 'carrier' ? 'الجهة المشغّلة' : 'العميل'}) · وافق عليه: ${esc(opts.agr_by || '—')} · الوقت: ${dtm(opts.agr_at)} · الطريقة: ${esc(opts.agr_method || 'كود على الإيميل')}</div>
-      ${s.terms_version ? `<div class="agree">إصدار الشروط الساري على هذه النقلة: <b dir="ltr">v${esc(s.terms_version)}</b>${s.terms_version_date ? ' بتاريخ <b dir="ltr">' + esc(s.terms_version_date) + '</b>' : ''} — بند ١٥ (الشروط والأحكام)</div>` : ''}
+      ${s.terms_version_date ? `<div class="agree">سريان الشروط: <b dir="ltr">${esc(s.terms_version_date)}</b> — بند ١٥ (الشروط والأحكام)</div>` : ''}
       ${s.special_terms ? `<div class="agree">شروط خاصة على هذا الطلب: <b>${esc(s.special_terms)}</b></div>` : ''}
       ${s.det_clause ? `<div class="agree">بند العطلة: أيام سماح ${esc(s.det_clause.free_load != null ? s.det_clause.free_load : '—')} (تحميل) / ${esc(s.det_clause.free_unload != null ? s.det_clause.free_unload : '—')} (تعتيق) — بعدها <b dir="ltr">${esc(s.det_clause.rate)}</b> لكل يوم (كسر اليوم بيُحسب يوم كامل)، يتحملها <b>${esc(s.det_clause.bearer || '—')}</b>${s.det_clause.on ? ' — تُحتسب في: ' + esc(s.det_clause.on) : ''}.</div>` : ''}
       ${refLineTxt ? `<div class="refbar" style="border:2px solid ${C.color};border-radius:6px;padding:6px 9px;margin:0 0 9px;font-weight:700;font-size:12.5px">${esc(refLineTxt)}</div>` : ''}
