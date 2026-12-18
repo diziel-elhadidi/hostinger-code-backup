@@ -707,17 +707,17 @@ const STOP_TYPE = { load: 'load', 'تحميل': 'load', pickup: 'load', unload: 
 function normalizeStops(b, bad) {
   const raw = b.stops;
   if (raw == null || raw === '') { delete b.stops; return; }
-  let arr = raw; if (typeof raw === 'string') { try { arr = JSON.parse(raw); } catch (e) { throw bad('stops لازم تكون مصفوفة نقاط. ابعتها كـJSON array زي [{"type":"load","place":"المخزن"}].'); } }
-  if (!Array.isArray(arr)) throw bad('stops لازم تكون مصفوفة نقاط مرتّبة. ابعتها كـJSON array من الأوبجكتس.');
+  let arr = raw; if (typeof raw === 'string') { try { arr = JSON.parse(raw); } catch (e) { throw bad('stops يجب أن تكون مصفوفة نقاط. أرسلها كـJSON array مثل [{"type":"load","place":"المخزن"}].'); } }
+  if (!Array.isArray(arr)) throw bad('stops يجب أن تكون مصفوفة نقاط مرتّبة. أرسلها كـJSON array من الكائنات.');
   if (arr.length > 12) throw bad('أقصى عدد نقاط في الرحلة 12 وانت بعت ' + arr.length + '. قلّل النقاط لـ12، أو قسّم الرحلة على أكتر من طلب.');
   const out = arr.map((s, i) => {
     if (!s || typeof s !== 'object') throw bad('النقطة رقم ' + (i + 1) + ' غير صالحة. كل نقطة لازم تكون أوبجكت فيه type و place.');
     const type = STOP_TYPE[String(s.type || s.kind || '').trim()];
-    if (!type) throw bad('نوع النقطة رقم ' + (i + 1) + ' لازم يكون load (تحميل) أو unload (تسليم). عدّلها وابعت الطلب تاني.');
+    if (!type) throw bad('نوع النقطة رقم ' + (i + 1) + ' يجب أن يكون load (تحميل) أو unload (تسليم). عدّلها وأرسل الطلب مرة أخرى.');
     const place = String(s.place || s.place_name || '').trim().slice(0, 120);
-    if (!place) throw bad('نقطة رقم ' + (i + 1) + ': اكتب المكان في الحقل place، وبعدها ابعت تاني.');
+    if (!place) throw bad('نقطة رقم ' + (i + 1) + ': اكتب المكان في الحقل place، وبعدها أرسل مرة أخرى.');
     const date = String(s.date || '').trim();
-    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw bad('نقطة رقم ' + (i + 1) + ': التاريخ لازم YYYY-MM-DD زي 2026-12-16 — عدّله وابعت تاني.');
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw bad('نقطة رقم ' + (i + 1) + ': التاريخ يجب أن يكون YYYY-MM-DD مثل 2026-12-16 — عدّله وأرسل مرة أخرى.');
     return { seq: i + 1, type, place, date: date || null, notes: String(s.notes || s.note || '').trim().slice(0, 200) || null };
   });
   if (!out.length) { delete b.stops; return; }
@@ -725,7 +725,7 @@ function normalizeStops(b, bad) {
 }
 function normalizeContainer(b, bad) {
   const cn = String(b.container_no || '').trim().toUpperCase();
-  if (cn) { if (!/^[A-Z0-9-]{4,20}$/.test(cn)) throw bad('رقم الحاوية (container_no) لازم 4 إلى 20 حرف/رقم إنجليزي زي MSKU1234567. اكتبه وابعت تاني.'); b.container_no = cn; } else delete b.container_no;
+  if (cn) { if (!/^[A-Z0-9-]{4,20}$/.test(cn)) throw bad('رقم الحاوية (container_no) يجب أن يكون 4 إلى 20 حرفًا/رقمًا إنجليزيًا مثل MSKU1234567. اكتبه وأرسل مرة أخرى.'); b.container_no = cn; } else delete b.container_no;
   const ct = String(b.container_type || '').trim().slice(0, 30);
   if (ct) b.container_type = ct; else delete b.container_type;
   if (b.container_weight == null || String(b.container_weight).trim() === '') delete b.container_weight;
@@ -874,7 +874,7 @@ async function route(ctx) {
         if (D.db.prepare('SELECT 1 FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND phone=?').get(phone)) throw bad('هذا الرقم مسجل لسائق آخر');
         const license_no = String(b.license_no || '').trim().slice(0, 40) || null;
         const license_exp = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(b.license_exp || '')) ? String(b.license_exp) : null;
-        const code = D.insert('drivers', { name, phone, license_no, license_exp, status: 'نشط', join_date: D.now().slice(0, 10), approval: 'بانتظار الموافقة', approval_note: 'بند 460: سجل مالك-سايق اتفتح من البوابة — محتاج تحقق الإدارة من رخصة القيادة والرقم القومي قبل أي اعتماد (لا يوجد اعتماد ذاتي)', source: 'البوابة (مالك سايق)', user_id: u.id }, u.username);
+        const code = D.insert('drivers', { name, phone, license_no, license_exp, status: 'نشط', join_date: D.now().slice(0, 10), approval: 'بانتظار الموافقة', approval_note: 'بند 460: سجل مالك-سائق اتفتح من البوابة — محتاج تحقق الإدارة من رخصة القيادة والرقم القومي قبل أي اعتماد (لا يوجد اعتماد ذاتي)', source: 'البوابة (مالك سايق)', user_id: u.id }, u.username);
         D.db.prepare('UPDATE drivers SET user_id=? WHERE code=?').run(u.id, code);   // drivers.user_id ليس من حقول النموذج، فيُكتب بعد الإنشاء
         D.audit(u.username, 'owner_driver_create', 'drivers', code, { user: u.username, approval: 'بانتظار الموافقة', note: 'بند 460: محتاج تحقق الإدارة' });
         return send(res, 200, { ok: true, code }), true;
@@ -1050,12 +1050,12 @@ async function route(ctx) {
         const _up = String(b.unload_papers == null ? '' : b.unload_papers).trim();
         if (_up === 'نعم') b.unload_papers = 'أوراق ورقية';
         else if (_up === 'لا') b.unload_papers = 'واتساب + توقيع إلكتروني';
-        else if (_up && _up !== 'أوراق ورقية' && _up !== 'واتساب + توقيع إلكتروني') throw bad('أوراق التفريغ: القيم المقبولة «أوراق ورقية» أو «واتساب + توقيع إلكتروني» — و«نعم» بتتحول لأوراق ورقية، و«لا» لواتساب + توقيع إلكتروني.');
+        else if (_up && _up !== 'أوراق ورقية' && _up !== 'واتساب + توقيع إلكتروني') throw bad('أوراق التفريغ: القيم المقبولة «أوراق ورقية» أو «واتساب + توقيع إلكتروني» — و«نعم» تتحول إلى أوراق ورقية، و«لا» إلى واتساب + توقيع إلكتروني.');
         const _cl = String(b.calc == null ? '' : b.calc).trim();
         if (_cl && !M.CALCS.includes(_cl)) throw bad('وحدة الحساب (calc): القيم المقبولة ' + M.CALCS.join(' · '));   // d43-values
         const _known = new Set(['installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'expenses', 'note', 'draft', 'photos', 'advance_pct_x', 'code', 'cargo_type', 'load_confirm', 'stops', 'container_no', 'container_type', 'container_weight'].concat(D.stored('offers').map(f => f.k)));   // 2026-12-14: cargo_type كود نوع البضاعة (cargo_type_other عمود على offers)
         const _unknown = Object.keys(b).filter(k => !_known.has(k));
-        if (_unknown.length) throw bad('حقول غير معروفة في الطلب: ' + _unknown.join(' · ') + '. الحقول المقبولة هي حقول الطلب المعروفة (منها calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — شيل الحقل الغريب وابعت تاني.');
+        if (_unknown.length) throw bad('حقول غير معروفة في الطلب: ' + _unknown.join(' · ') + '. الحقول المقبولة هي حقول الطلب المعروفة (منها calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — أزل الحقل الغريب وأرسل مرة أخرى.');
       }
       // بند ٦ (قرار محمد 2026-12-07 عبر Main): 2FA إجباري للعميل — السيرفر يرفض أي كتابة من حساب عميل من غير تحقق بخطوتين
       // قرار محمد 2026-12-07 (عبر Main): الأوثنتيكيتور للموظفين والإدارة فقط — لا بوابة أوثنتيكيتور على حساب العميل. وتحقق العميل = كود الإيميل عند التسجيل والدخول.
@@ -1101,7 +1101,7 @@ async function route(ctx) {
         try {
           const o = await PLm.create({ key: mine.bol_no, milestone: ms.k, amount: amt, user: u, cfgv: PLm.cfg() });
           return send(res, 200, { ok: true, url: o.url, result_url: o.result_url, amount: o.amount, milestone: ms.k, bol_no: mine.bol_no, allocation: alloc, partial: alloc.some(x => x.partial), credit_part: (alloc.find(x => x.k === 'over') || {}).amount || 0 }), true;
-        } catch (e) { throw bad(PAY_ERR[e && e.code] || (e && e.status === 400 && e.message) || 'تعذر بدء الدفع. حاول بعد شوية.'); }   // رسائل التحقق بتاعتنا (زي الحد الأدنى) توصل للعميل زي ما هي
+        } catch (e) { throw bad(PAY_ERR[e && e.code] || (e && e.status === 400 && e.message) || 'تعذر بدء الدفع. حاول بعد قليل.'); }   // رسائل التحقق بتاعتنا (زي الحد الأدنى) توصل للعميل زي ما هي
       }
       if (p[1] === 'pay-method' && !p[2] && kind === 'client') {   // 2026-12-06: حفظ طريقة الدفع على حساب العميل
         const methods = payMethodsFor(u);
@@ -1643,7 +1643,7 @@ async function route(ctx) {
         const cur = D.getRow('offers', String(p[2])); if (!cur || String(cur.client || '').toUpperCase() !== String(party.code).toUpperCase()) throw nf('الطلب غير موجود');
         if (!['مرسل للعميل', 'تفاوض'].includes(String(cur.status || '').trim())) throw bad('هذا الطلب لا يوجد له سعر مرسل تؤكده بعد، أو تجاوز مرحلة التسعير.');
         const sentPrice = Number(cur.price); if (!(sentPrice > 0)) throw bad('لا يوجد سعر مرسل على هذا الطلب بعد.');
-        const given = Number(b.price); if (!Number.isFinite(given) || Math.round(given * 100) !== Math.round(sentPrice * 100)) throw bad('السعر اللي بعتّه مش مطابق للسعر المرسل من ديزل (' + sentPrice + '). حدّث الصفحة وأكّد السعر الظاهر فعليًا.');
+        const given = Number(b.price); if (!Number.isFinite(given) || Math.round(given * 100) !== Math.round(sentPrice * 100)) throw bad('السعر الذي أرسلته غير مطابق للسعر المرسل من ديزل (' + sentPrice + '). حدّث الصفحة وأكّد السعر الظاهر فعليًا.');
         D.tx(() => { D.update('offers', cur.code, { price_confirmed_at: D.now(), price_confirmed_by: (u.name || u.username) + ' (' + party.name + ')', pricing_state: 'accepted' }, u.username); D.audit(u.username, 'client_price_confirm', 'offers', cur.code, { price: sentPrice }); });
         try { const NT4 = require('./notify'); NT4.safe(() => NT4.notify(NT4.staff(M.MANAGERS.concat(['operations'])), { title: 'العميل أكّد السعر', body: `${party.name} أكّد السعر النهائي (${sentPrice}) على الطلب ${cur.code} كتابةً.`, url: '/staff/#/offers/' + cur.code, tag: 'priceconfirm-' + cur.code })); } catch (e) {}
         D.bump(); return send(res, 200, { ok: true, code: cur.code, price_confirmed: true }), true;
@@ -1691,7 +1691,7 @@ async function route(ctx) {
         if (!(x.perms.accounts || x.perms.owner || x.perms.approve_truck)) throw forbid('حسابك لا يملك صلاحية الموافقة على التسوية. تواصل مع الشخص المفوَّض في مؤسستك.');
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
         if (o._settled) throw bad('التسوية معتمدة بالفعل — لا شيء يتطلب موافقتك');
-        if (o.status !== 'تم التسليم') throw bad('الموافقة على التسوية بتتفتح بعد تسليم الشحنة');
+        if (o.status !== 'تم التسليم') throw bad('الموافقة على التسوية تُفتح بعد تسليم الشحنة');
         const ok = b.ok === true; const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب عدم الموافقة');
         // موجة ١: نفس المفتاح = قرار تسوية واحد
         const _IDMs = require('./idem'); const _iks = _IDMs.keyOf(req);
@@ -1745,7 +1745,7 @@ async function route(ctx) {
             const rawData = String((it && it.data) || '').replace(/^data:[^,]*,/, '');
             const approx = Math.floor(rawData.length * 3 / 4);
             if (!(approx > 0)) throw bad('هناك صورة فارغة. أزلها وأرسل مرة أخرى.');
-            if (approx > 2 * 1024 * 1024) throw bad('الصورة «' + String((it && it.name) || '') + '» أكبر من ٢ ميجا. صغّرها وابعت تاني — البلاغ ماتسجلش.');
+            if (approx > 2 * 1024 * 1024) throw bad('الصورة «' + String((it && it.name) || '') + '» أكبر من ٢ ميجا. صغّرها وأرسل مرة أخرى — البلاغ لم يُسجل.');
             if (phTotal + approx > 5 * 1024 * 1024) throw bad('مجموع الصور أكبر من ٥ ميجا. قلّل عدد الصور أو صغّرها — البلاغ ماتسجلش.');
             phTotal += approx;
           }
