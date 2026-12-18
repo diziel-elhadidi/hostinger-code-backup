@@ -224,7 +224,7 @@ function confirm(u, id, b, bad, nf, forbid) {
   // 2026-12-17 (بند 464 — الخيار ب): تأكيد المالك مطلوب فوق السقف أو على حساب بنكي جديد/متغيّر
   { const gate = require('./ownerconfirm')({ db: D.db, audit: (uu, a, e, id, x) => D.audit(uu, a, e, id, x), roles: require('./moneyroles').APPROVE, settings: () => D.getSettings() || {}, now: () => D.now() });
     const acc = (accounts() || []).find((x) => x.channel === r.channel) || null;
-    const v = gate.evaluate({ amount: r.amount, requester: r.created_by || null, account: acc ? { changedAt: acc.account_changed_at, accountNo: acc.account_no, lastUsedAccountNo: acc.account_no_prev } : null });
+    const v = gate.evaluate({ entity: 'client_transfers', amount: r.amount, requester: r.created_by || null, account: acc ? { changedAt: acc.account_changed_at, accountNo: acc.account_no, lastUsedAccountNo: acc.account_no_prev } : null });
     if (v.needed && !gate.isConfirmed('client_transfers', r.id)) {
       gate.request({ entity: 'client_transfers', entityId: r.id, amount: r.amount, cur: r.cur, reason: v.reason, requester: u.username, isTest: null, party: r.party, operation: r.operation });
       D.audit(u.username, 'client_transfer_hold', 'client_transfers', String(r.id), { amount: r.amount, reason: v.reason });

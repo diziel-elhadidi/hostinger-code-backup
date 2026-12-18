@@ -80,10 +80,10 @@ function ok(name, cond, extra) { if (cond) { pass++; console.log('  ✓ ' + name
   ok('مصروف ٦٠ ألف = محجوز لتأكيد المالك', ownerBlocked(r), JSON.stringify(r.payload || r.error));
   ok('اتسجل طلب تأكيد في money_confirms', D.db.prepare("SELECT COUNT(*) c FROM money_confirms WHERE entity='expenses' AND entity_id='EX-T2'").get().c === 1);
 
-  console.log('== تحت السقف بيمشي زي النهاردة ==');
+  console.log('== قرار ١٨ ديسمبر: كل مصروف محتاج المالك، حتى تحت السقف ==');
   ins('expenses', { code: 'EX-T3', date: '2026-12-18', category: 'صيانة', amount: 3000, method: 'تحويل', ref_no: 'R-3', details: 'اختبار', status: 'بانتظار الاعتماد', created_by: 'acc1', is_test: 0 });
   r = await callRoute(extras, ['expenses', 'EX-T3', 'approve'], 'POST', U.admin, {});
-  ok('مصروف ٣ آلاف = مش محجوز', !ownerBlocked(r), JSON.stringify(r.payload || r.error));
+  ok('مصروف ٣ آلاف = محجوز برضه (كل مصروف محتاج المالك)', ownerBlocked(r), JSON.stringify(r.payload || r.error));
 
   console.log('== المالك يأكد، وبعدها الاعتماد بيمشي ==');
   const OC = require('../ownerconfirm');

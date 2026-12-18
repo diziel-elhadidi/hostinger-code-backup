@@ -38,7 +38,7 @@ function gate() {
 function check({ entity, code, amount, cur, requester, party, operation, user, bad, NT }) {
   if (!on(typeof D.getSettings === 'function' ? (D.getSettings() || {}) : {})) return { skipped: true };
   const g = gate();
-  const v = g.evaluate({ amount: amount, requester: requester || null });
+  const v = g.evaluate({ amount: amount, requester: requester || null, entity: entity });
   if (!v.needed) return { needed: false };
   if (g.isConfirmed(entity, code)) return { needed: true, confirmed: true };
   // المنشئ الأصلي للحركة هو «الطالب» — مش المعتمد. لو حطينا المعتمد هنا، المالك مش هيقدر يأكد
@@ -49,9 +49,10 @@ function check({ entity, code, amount, cur, requester, party, operation, user, b
     const ids = ownerIds();
     if (ids.length && NT && typeof NT.safe === 'function') NT.safe(() => NT.notify(ids, { title: m.title, body: m.lines.join(' · '), tag: entity + ':' + code }));
   } catch (e) { /* الإشعار مش شرط للتحقق — الطلب متسجل في money_confirms */ }
-  throw bad('الحركة دي محتاجة تأكيد المالك قبل الاعتماد (' +
-    (v.reason === 'unknown_requester' ? 'منشئ الحركة مش معروف' : 'المبلغ فوق سقف التأكيد ' + Number(v.threshold || 0).toLocaleString('en-US')) +
-    '). اتسجل طلب تأكيد واتبلغ المالك.');
+  const why = v.reason === 'owner_required' ? 'كل حركة إنفاق محتاجة اعتماد المالك (قرار محمد ١٨ ديسمبر)'
+    : v.reason === 'unknown_requester' ? 'منشئ الحركة مش معروف'
+      : 'المبلغ فوق سقف التأكيد ' + Number(v.threshold || 0).toLocaleString('en-US');
+  throw bad('الحركة دي محتاجة تأكيد المالك قبل الاعتماد (' + why + '). اتسجل طلب تأكيد واتبلغ المالك.');
 }
 
 module.exports = { on, check, gate };
