@@ -38,6 +38,11 @@ else
   TARGET=$(g rev-parse "refs/remotes/bk/$BRANCH^{commit}") || { log "NO_TARGET"; exit 1; }
 fi
 SHORT=$(g rev-parse --short "$TARGET")
+# 2026-12-18 (أمر main): بوابة دليل الرفع — تمنع مش تحذر.
+if ! bash "$(cd "$(dirname "$0")" && pwd)/evidence-gate.sh" "$SHORT" "${DZ_EVIDENCE:-$HOME/private-backups-diziel/deploy-evidence.txt}"; then
+  log "ABORT_NO_EVIDENCE — مفيش دليل رفع مكتمل، مفيش لمس للمجلد الشغال ولا restart"
+  exit 1
+fi
 PREV=$(cat "$HB/.deployed_sha" 2>/dev/null || echo "")
 log "START live=$LIVE target=$SHORT prev=${PREV:-none}"
 # 2026-12-15 (قرار محمد): الشجرة الحية مطابقة للكوميت المطلوب = مفيش restart
