@@ -333,7 +333,9 @@ try {
     require('node:child_process').execFile(process.execPath, [_bfPath], {
       env: Object.assign({}, process.env, {
         BOOTFP_DB: path.join(DATA_DIR, 'app.db'),
-        BOOTFP_KEY: (process.env.BOOTFP_KEY || path.basename(path.dirname(DATA_DIR)))
+        // HOME بتاع العملية = مجلد الدومين مش الهوم الحقيقي — المخزن صريح
+        BOOTFP_STORE: (process.env.BOOTFP_STORE || path.join(__dirname, '..', '..', '..', '.dz-security', 'bootfp.json')),
+        BOOTFP_KEY: (process.env.BOOTFP_KEY || (__dirname.indexOf('test.diziel.app') >= 0 ? 'test' : 'prod'))
       }), timeout: 20000
     }, (_e, _out, _err) => {
       const _s = String(_out || '').trim(); if (_s) console.log('[bootfp] ' + _s);
