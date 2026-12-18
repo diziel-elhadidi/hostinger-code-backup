@@ -43,6 +43,17 @@ const DEFAULTS = {
   agent_followup_idle_days: 14   // عميل ساكت أكتر من كده
 };
 
+
+// كل فشل بيتسجل — مفيش catch فاضي. حارس البلع في test/swallow-write بيتأكد من ده.
+function logErr(e, where) {
+  const msg = String((e && e.message) || e).slice(0, 200);
+  try { console.error('opsagents ' + where + ': ' + msg); } catch (e2) { console.error('opsagents log fail'); }
+  try {
+    require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'opsagents-errors.log'),
+      JSON.stringify({ at: new Date().toISOString(), where: where, error: msg }) + String.fromCharCode(10), { mode: 0o600 });
+  } catch (e3) { console.error('opsagents file log fail: ' + String((e3 && e3.message) || e3)); }
+}
+
 function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS agent_suggestions(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -92,13 +103,13 @@ function isOn(key) {
 function setOn(key, on, user) {
   const a = AGENTS[key]; if (!a) { const e = new Error('وكيل غير معروف'); e.status = 400; throw e; }
   D.setSetting(a.flag, !!on, user);
-  try { D.audit(user, on ? 'agent_on' : 'agent_off', 'agent_suggestions', a.key, { flag: a.flag }); } catch (e) { }
+  try { D.audit(user, on ? 'agent_on' : 'agent_off', 'agent_suggestions', a.key, { flag: a.flag }); } catch (e) { logErr(e, 'setOn.audit'); }
   return isOn(key);
 }
 
 function logRun(agent, startedMs, scanned, made, note) {
   try { D.db.prepare('INSERT INTO agent_runs(agent,started_at,ms,scanned,made,note) VALUES(?,?,?,?,?,?)')
-    .run(agent, ISO(startedMs), Date.now() - startedMs, scanned | 0, made | 0, note ? String(note).slice(0, 300) : null); } catch (e) { }
+    .run(agent, ISO(startedMs), Date.now() - startedMs, scanned | 0, made | 0, note ? String(note).slice(0, 300) : null); } catch (e) { logErr(e, 'logRun'); }
 }
 
 // اقتراح واحد لكل (وكيل + مرجع + نوع + يوم) — الرفض مايتكررش تلقائيًا في نفس اليوم
@@ -362,7 +373,7 @@ function sweepAssign() {
   try { PR = require('./pricing'); cfg = PR.get(); } catch (e) { PR = null; cfg = null; }
   const TC = (() => { try { return require('./truckcap'); } catch (e) { return null; } })();
   const capOf = (t) => {
-    try { if (TC && TC.ratedOf) { const r = +TC.ratedOf(t); if (r > 0) return r; } } catch (e) { }
+    try { if (TC && TC.ratedOf) { const r = +TC.ratedOf(t); if (r > 0) return r; } } catch (e) { logErr(e, 'capOf.truckcap'); }
     if (+t.rated_capacity_ton > 0) return +t.rated_capacity_ton;
     if (+t.payload_tons > 0) return +t.payload_tons;
     if (+t.tons > 0) return +t.tons;
@@ -551,7 +562,7 @@ function decide(id, action, u, note) {
     });
   } else if (s.kind === 'reminder' || s.kind === 'followup') {
     // مسودة اتصال/تحصيل: الاعتماد معناه «المسودة دي جاهزة» — مفيش أي إرسال من النظام.
-    try { D.audit(u && u.username, 'agent_draft_accept', s.ref_entity || '', s.ref_code || '', { suggestion: id, agent: s.agent }); } catch (e) { }
+    try { D.audit(u && u.username, 'agent_draft_accept', s.ref_entity || '', s.ref_code || '', { suggestion: id, agent: s.agent }); } catch (e) { logErr(e, 'decide.audit.draft'); }
   } else { const e = new Error('نوع الاقتراح مش مدعوم للاعتماد'); e.status = 400; throw e; }
   D.db.prepare('UPDATE agent_suggestions SET status=?,decided_by=?,decided_at=?,decision_note=?,updated_at=? WHERE id=?')
     .run('accepted', who, at, note ? String(note).slice(0, 300) : null, at, id);
@@ -564,9 +575,9 @@ function overview() {
     for (const r of D.db.prepare("SELECT agent, status, COUNT(*) n FROM agent_suggestions GROUP BY agent, status").all()) {
       counts[r.agent] = counts[r.agent] || {}; counts[r.agent][r.status] = r.n;
     }
-  } catch (e) { }
+  } catch (e) { logErr(e, 'overview.counts'); }
   const last = {};
-  try { for (const r of D.db.prepare('SELECT agent, MAX(started_at) at, SUM(made) made FROM agent_runs GROUP BY agent').all()) last[r.agent] = { at: r.at, made: r.made }; } catch (e) { }
+  try { for (const r of D.db.prepare('SELECT agent, MAX(started_at) at, SUM(made) made FROM agent_runs GROUP BY agent').all()) last[r.agent] = { at: r.at, made: r.made }; } catch (e) { logErr(e, 'overview.last'); }
   const agents = Object.values(AGENTS).sort((a, b) => a.order - b.order).map((a) => ({
     key: a.key, name: a.name, what: a.what, on: isOn(a.key), built: !!SWEEPS[a.key],
     pending: (counts[a.key] || {}).pending || 0, accepted: (counts[a.key] || {}).accepted || 0, rejected: (counts[a.key] || {}).rejected || 0,
@@ -584,7 +595,7 @@ function listSuggestions(agent, status, limit) {
       ? D.db.prepare('SELECT * FROM agent_suggestions WHERE agent=? AND status=? ORDER BY id DESC LIMIT ?').all(agent, st, limit || 100)
       : D.db.prepare('SELECT * FROM agent_suggestions WHERE status=? ORDER BY id DESC LIMIT ?').all(st, limit || 100);
   } catch (e) { rows = []; }
-  return (rows || []).map((r) => { let p = {}; try { p = JSON.parse(r.payload || '{}'); } catch (e) { } return Object.assign({}, r, { payload: p }); });
+  return (rows || []).map((r) => { let p = {}; try { p = JSON.parse(r.payload || '{}'); } catch (e) { logErr(e, 'listSuggestions.json'); } return Object.assign({}, r, { payload: p }); });
 }
 
 function start() {
@@ -626,7 +637,7 @@ async function route(ctx) {
     const key = String(b.agent || 'all');
     if (key !== 'all' && !AGENTS[key]) throw bad('وكيل غير معروف');
     const out = runAgent(key);
-    try { D.audit(u.username, 'agent_run', 'agent_suggestions', key, { by: u.username }); } catch (e) { }
+    try { D.audit(u.username, 'agent_run', 'agent_suggestions', key, { by: u.username }); } catch (e) { logErr(e, 'route.run.audit'); }
     return send(res, 200, { ok: true, result: out });
   }
   if (method === 'POST' && a === 'toggle') {
