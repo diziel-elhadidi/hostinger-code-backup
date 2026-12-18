@@ -24,6 +24,8 @@ function key() {
   KEY = crypto.randomBytes(32); fs.mkdirSync(D.DATA_DIR, { recursive: true }); fs.writeFileSync(f, KEY.toString('hex'), { mode: 0o600 });
   return KEY;
 }
+// 2026-12-18 (أمر main): المفتاح يتضمن عند الإقلاع مش عند أول استخدام.
+function ensureKey() { const k = key(); return crypto.createHash('sha256').update(k).digest('hex').slice(0, 16); }
 const b64u = (b) => Buffer.from(b).toString('base64url');
 function sign(o) { const p = b64u(JSON.stringify(o)); return p + '.' + crypto.createHmac('sha256', key()).update(p).digest('base64url'); }
 function unsign(s, type) {
@@ -229,4 +231,4 @@ async function route(ctx) {
   if (p.startsWith('/oauth/')) { const r = await oauth(ctx); if (r === false) { J(res, 404, { error: 'غير موجود' }); } return true; }
   return false;
 }
-module.exports = { route, TOOLS, _sign: sign, _unsign: unsign };
+module.exports = { route, TOOLS, _sign: sign, _unsign: unsign, ensureKey };
