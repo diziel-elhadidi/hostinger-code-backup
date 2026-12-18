@@ -46,7 +46,7 @@ let PLACE_PROF = new Map();
 const DET_REVIEW_PCT = 0.10;
 function detHoursCalc(x, ctx) { const S = (ctx && ctx.S) || D.getSettings(), par = ctx && ctx.par, trk = ctx && ctx.trk, places = (ctx && ctx.places) || PLACE_PROF;
   const on = detOn(x), miss = [], tk = trk ? trk.get(x.truck) : null, auto = tk ? M.detKindOf(tk.type) : null, kind = M.DET_KINDS.includes(x.det_kind) ? x.det_kind : auto;
-  if (!kind) miss.push(tk ? `نوع الشاحنة (${tk.type || 'فاضي'}) ليس جامبو ولا تريلا` : 'نوع العربية ناقص');
+  if (!kind) miss.push(tk ? `نوع الشاحنة (${tk.type || 'فاضي'}) ليس جامبو ولا شاحنة` : 'نوع العربية ناقص');
   const local = Object.assign(M.detHourly(S), { currency: BASE, intl: false, src: 'المحلي الافتراضي' });
   const sites = []; for (const [k, l, h, pl] of [['load', 'التحميل', x.det_load_hours, x.from_place_id], ['unload', 'التعتيق', x.det_unload_hours, x.to_place_id]]) { if (!on.includes(l) || !(N(h) > 0)) continue;
     const pp = pl ? places.get(pl) : null; const prof = pp ? Object.assign(M.detHourly({ det_hourly: pp }), { currency: pp.currency || BASE, intl: !!pp.intl, terms: pp.terms || '', src: 'مكان ' + pl }) : local; const _fh = N(prof.free_hours), _ov = _fh > 0 ? (N(h) - _fh) / _fh : null;   // prof = بروفايل المكان أو المحلي
@@ -763,7 +763,7 @@ function alerts(u, Rv) {
   // وأي عميل متأخر عن مرحلته بيطلع تنبيه لصاحبه وللمبيعات. المراحل من lead_stages (meta.js:30).
   const STAGE_RANK = { 'جديدة': 0, 'تم التواصل': 1, 'اجتماع ومعاينة': 2, 'تم إرسال العرض': 3, 'قيد التفاوض': 4, 'تم الفوز': 5, 'مفقودة': 9 };
   if (['sales', 'sales_mgr', 'admin', 'executive'].includes(u.role)) for (const l of R.leads || []) {
-    const st = String(l.stage || ''); if (st === 'مفقودة' || st === 'تم الفوز') continue;
+    const st = String(l.stage || ''); if (M.CLOSED_STAGES.includes(st)) continue;
     if (u.role === 'sales' && !mineSales(l)) continue;
     const born = String(l.created_at || l.date || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(born)) continue;
     const age = dayDiff(today, born); if (!(age >= 1)) continue;   // يوم الإضافة نفسه مش متأخر — الزيارة مستحقة يوم ١
@@ -793,7 +793,7 @@ function alerts(u, Rv) {
   // 2026-12-18 (بند ٣٧٦): فاتورة لكل نقلة في ٤٨ ساعة من التسليم — تنبيه للمالية على النقلات المسلّمة
   // اللي عدّى عليها يومين من غير فاتورة صادرة (invoices.op_code، ومش ملغاة ومش تيست).
   if (M.FINANCE.includes(u.role)) {
-    const invSet = (() => { try { return new Set(D.db.prepare("SELECT DISTINCT op_code FROM invoices WHERE op_code IS NOT NULL AND COALESCE(status,'')<>'ملغاة' AND COALESCE(is_test,0)=0").all().map((r) => r.op_code)); } catch (e) { return new Set(); } })();
+    const invSet = (() => { try { return new Set(D.db.prepare("SELECT DISTINCT op_code FROM invoices WHERE op_code IS NOT NULL AND COALESCE(status,'') NOT IN ('ملغاة','مسودة') AND COALESCE(is_test,0)=0").all().map((r) => r.op_code)); } catch (e) { return new Set(); } })();
     for (const o of R.operations) {
       if (!['تم التسليم', 'مقفلة مالياً'].includes(o.status)) continue;
       if (!o.delivery_date) continue;

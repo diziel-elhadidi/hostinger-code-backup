@@ -119,6 +119,13 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
   }
   if (p[0] === 'public' && p[1] === 'track' && p[2] && method === 'GET') {
     if (limited(ip)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
+    // 2026-12-18: رقم شحنة مستقل DZ+١٠ — التتبع العام المحدود (مفيش أي حقل مالي أو شخصي)
+    if (/^DZ[A-Z0-9]{10}$/i.test(String(p[2]).trim())) {
+      const PTt = require('./pubtrack');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      const d = PTt.payload(p[2]);
+      return d ? (send(res, 200, d), true) : (send(res, 404, { error: 'رقم التتبع غير صالح أو متوقف' }), true);
+    }
     const x = String(p[2]);
     // 2026-12-09: توكن مشاركة → البيانات الكاملة (مثل /w/)؛ توكن غير معروف → 404؛ وإلا كود نقلة → المراحل فقط من غير موقع
     const TRt = require('./track'); const tk = TRt.watchOf(x);

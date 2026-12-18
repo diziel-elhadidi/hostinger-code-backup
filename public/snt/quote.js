@@ -82,7 +82,7 @@
     // 4. الشروط والتوقيع
     html += `<section class="page${draft}">${head(total)}<div class="pbody"><div class="sec-k">TERMS &amp; CONDITIONS</div><h2>الشروط <em>والأحكام</em></h2><div class="bar"></div>
       <ol class="terms">${[...q.terms, ...(det ? [det] : [])].map(t => `<li><span>${bold(t)}</span></li>`).join('')}</ol>
-      <div class="why"><div><b>تغطية مرنة</b><span>من الدبابة حتى التريلا حسب حجم شحنتك.</span></div><div><b>متابعة مستمرة</b><span>تواصل مباشر معك من التحميل حتى التسليم.</span></div><div><b>أسعار ثابتة وواضحة</b><span>جدول أسعار معتمد لكل خط بلا رسوم مخفية.</span></div></div>
+      <div class="why"><div><b>تغطية مرنة</b><span>من الصهريج إلى الشاحنة حسب حجم شحنتك.</span></div><div><b>متابعة مستمرة</b><span>تواصل مباشر معك من التحميل حتى التسليم.</span></div><div><b>أسعار ثابتة وواضحة</b><span>جدول أسعار معتمد لكل خط بلا رسوم مخفية.</span></div></div>
       <div class="contact"><div class="lat">${LAT}</div><div style="position:relative"><h3>جاهزين نبدأ معاكم</h3><p>لتأكيد العرض أو حجز أول نقلة، تواصلوا معنا مباشرة وفريقنا هيرتب كل التفاصيل.</p><p style="color:var(--gold-l);font-weight:700;margin-top:3mm" class="ltr">${esc(B.short)} – ${esc(B.en)}</p></div>
         <div class="phones"><span>${esc(B.phone)}</span><i>${I.phone}</i></div></div>
       <div class="sign"><div><b>عن ${esc(B.name)} (<bdi>${esc(B.short)}</bdi>)</b>الاسم /<br>التوقيع /</div><div><b>موافقة العميل (${esc(q.client_en || q.client_name)})</b>الاسم /<br>التوقيع /</div></div></div>${foot}</section>`;

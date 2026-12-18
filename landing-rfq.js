@@ -64,17 +64,15 @@ const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const digits = (s) => String(s || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d+]/g, '');
 const waNumber = () => { const p = digits(D.getSettings().company_phone || '01000192313').replace(/^\+?20?/, '').replace(/^0+/, ''); return '20' + p; };
 
-// ---------- مالك الطلب: مدير المبيعات لو موجود، وإلا الأدمن (قرار Main 2026-12-10) ----------
-function ownerEmployee() {
-  const q = (role) => { try { return D.db.prepare("SELECT employee FROM users WHERE active=1 AND COALESCE(review_account,0)=0 AND role=? AND employee IS NOT NULL AND employee<>'' ORDER BY id LIMIT 1").get(role); } catch (e) { return null; } };
-  const r = q('sales_mgr') || q('admin');
-  return r ? String(r.employee) : null;
-}
+// ---------- مالك الطلب: من فلاج المبيعات (أمر محمد ١٨ ديسمبر) ----------
+// مقفول = الأدمن · مفتوح = مدير المبيعات ثم السيلز ثم الأدمن. الحساب نفسه في salesflag.js
+// عشان كل قنوات الليدز (الموقع، الفورم، المحادثة) تتبع نفس القاعدة.
+function ownerEmployee() { return require('./salesflag').leadOwner(); }
 
 function notifyStaff(code, name, phone, routeTxt) {
   try {
     const N = require('./notify');
-    const ids = N.staff(['sales', 'admin', 'executive']);
+    const ids = N.staff(require('./salesflag').leadNotifyRoles());   // المبيعات مش بتستقبل ليد وهي مقفولة
     if (!ids.length) return;
     N.notify(ids, { title: '📩 طلب عرض سعر من الموقع', body: [name, phone, routeTxt].filter(Boolean).join(' · ').slice(0, 180), url: '/staff/#/leads/' + encodeURIComponent(code), tag: 'rfq-' + code });
   } catch (e) { /* الإشعار ما يعطّلش تسجيل الطلب */ }
@@ -250,12 +248,8 @@ function unsign(t) {
     return bits[0];
   } catch (e) { return null; }
 }
-// صاحب محادثة الزائر: مدير مبيعات، وإلا سيلز، وإلا الأدمن — من الحسابات النشطة الحقيقية
-function visitorOwner() {
-  const q = (role) => { try { return D.db.prepare("SELECT employee FROM users WHERE active=1 AND COALESCE(review_account,0)=0 AND role=? AND employee IS NOT NULL AND employee<>'' ORDER BY id LIMIT 1").get(role); } catch (e) { return null; } };
-  const r = q('sales_mgr') || q('sales') || q('admin');
-  return r ? String(r.employee) : null;
-}
+// صاحب محادثة الزائر: نفس قاعدة المالك (فلاج المبيعات) — مقفول = الأدمن
+function visitorOwner() { return require('./salesflag').leadOwner(); }
 // الموظف الحقيقي الذي يكلمه الزائر: صاحب الطلب من جدول الموظفين (لا اسم مخترع)
 function host() {
   let e = null;

@@ -4,7 +4,7 @@ set -u
 SHA="${1:-}"; TARGET="${2:-prod}"; REASON="${3:-}"
 [ -z "$SHA" ] && exit 2
 LOG=/home/u203575446/private-backups-diziel/deploy.log
-REPO="$(cd "$(dirname "$0")/.." && pwd)"
+REPO=/home/u203575446/work/src-1218
 F="$REPO/ops/reports/deploy-log.md"
 mkdir -p "$(dirname "$F")"
 [ -f "$F" ] || printf '# سجل الرفع (append-only)\n\n| UTC | target | sha | reason |\n|---|---|---|---|\n' > "$F"

@@ -1,6 +1,6 @@
 'use strict';
 // تعريف الكيانات والحقول والصلاحيات. كل شيء في الواجهة والـ API يتولد من هنا.
-const BASE_ROLES = { admin:'مدير النظام', executive:'مدير تنفيذي', sales:'المبيعات', operations:'العمليات', accountant:'محاسب', fin_mgr:'المدير المالي', data:'مسؤول بيانات الأسطول', followup:'مسؤول المتابعة', reports:'مسؤول التقارير', office:'مساعدة المكتب', infosec:'مديرة أمن المعلومات',   // 253/254/255/256
+const BASE_ROLES = { privacy_officer:'مسؤول الخصوصية', admin:'مدير النظام', executive:'مدير تنفيذي', sales:'المبيعات', operations:'العمليات', accountant:'محاسب', fin_mgr:'المدير المالي', data:'مسؤول بيانات الأسطول', followup:'مسؤول المتابعة', reports:'مسؤول التقارير', office:'مساعدة المكتب', infosec:'مديرة أمن المعلومات',   // 253/254/255/256
 };
 // مدير القسم: نفس صلاحيات موظف قسمه + يشوف شغل القسم كله + يعتمد شغل قسمه (scope.js)
 const LEAD = { sales_mgr:'sales', ops_mgr:'operations', acc_mgr:'accountant', fleet_mgr:'data' };
@@ -10,9 +10,12 @@ const ALL = Object.keys(BASE_ROLES);   // الأدوار الأساسية (دو�
 const MR = require('./moneyroles');
 // يرون كل الماليات — المصدر moneyroles.js
 const FINANCE = MR.FINANCE;
-const MONEY = ['admin','fin_mgr'];   // 2026-12-07: سلطة التسعير والخصومات بقت للمدير المالي، والمحاسب ما بقاش بيسعّر
+const MONEY = ['admin','fin_mgr'];
+const WRITE_FIN = ['admin','executive','accountant','fin_mgr'];   // 2026-12-07: سلطة التسعير والخصومات بقت للمدير المالي، والمحاسب ما بقاش بيسعّر
 const PRICING = ['admin','executive','fin_mgr','sales'];   // سلطة الفلوس: التسعير على النقلة، الخصومات، القيود، التسوية (مدير النظام والحسابات فقط)
 const PARTY_TYPES = { 'عميل مباشر':'CD', 'عميل باطن':'CS', 'مورد':'SP', 'بروكر':'BR', 'مالك فرد':'OW' };
+// بند 32: تعريف واحد للمراحل المقفولة — قبل أي استخدام (كان معرّف تحت وبيرمي TDZ)
+const CLOSED_STAGES = ['تم الفوز','مفقودة'];
 const FIXED = {
   roles: Object.values(ROLES),
   party_types: Object.keys(PARTY_TYPES),
@@ -29,6 +32,7 @@ const FIXED = {
   tax_kinds: ['قيمة مضافة','خصم وتحصيل (موردين)','تسوية خصم العملاء'],
   req_status: ['مسودة','قيد المراجعة','موافق عليه','مرفوض'],
   lead_stages: ['جديدة','تم التواصل','اجتماع ومعاينة','تم إرسال العرض','قيد التفاوض','تم الفوز','مفقودة'],
+  closed_stages: CLOSED_STAGES,   // بند 32: الواجهة تاخد المراحل المقفولة من نفس المصدر بدل ما تكررها
   contact_types: ['مكالمة','واتساب','زيارة','اجتماع','بريد إلكتروني','أخرى'],
   contact_topics: ['مبيعات','تحصيل','تشغيل','شكوى','متابعة عامة'],
   contact_outcomes: ['إيجابي','محايد','سلبي','لم يرد'],
@@ -104,6 +108,8 @@ const DEFAULT_LISTS = {
 };
 const LOAD_CATS = [['خفيفة (أقل من 3 طن)',0],['متوسطة (3 إلى أقل من 10)',3],['ثقيلة (10 إلى أقل من 40)',10],['ثقيلة جداً (40 إلى أقل من 60)',40],['حمولات خاصة (60 طن فأكثر)',60]];
 const DEFAULT_SETTINGS = {
+  // 2026-12-18 (أمر محمد): دور المبيعات مقفول افتراضيًا — الفتح من الإعدادات، أدمن بس، ومسجّل في التدقيق.
+  sales_enabled: 0,
   // 2026-12-15 (قرار main): بوابة مستندات الرخصة — false = تحذير والنقلة تعدي، true = منع صريح
   docs_gate_enforce: false,
   // 2026-12-15 (قاعدة محمد): منع تسجيل عربية على مالك من غير تليفون + بطاقة رقم قومي + تطابق اسم الرخصة — false = تسجيل بس بدون منع
@@ -147,7 +153,6 @@ const C = (k,l,t,o={}) => Object.assign({k,l,t,computed:true}, o);
 const badge = (map) => ({ badge: map });
 const G = { ok:'#C6EFCE', warn:'#FFE699', bad:'#F8CBAD', info:'#BDD7EE', grey:'#D9D9D9' };
 const FOLLOW_BADGE = { 'متأخرة':G.bad,'اليوم':G.warn,'هذا الأسبوع':G.info,'قادمة':G.ok,'خامل':'#F4B183','لم يتم التواصل':G.grey,'بدون موعد':'#EDEDED' };
-const CLOSED_STAGES = ['تم الفوز','مفقودة'];
 const isOpenLead = (l) => !!l && !CLOSED_STAGES.includes(l.stage);   // 2026-12-17 (بند 32): تعريف واحد للفرصة المفتوحة
 const MANAGERS = ['admin','executive'];                       // يعتمدون المهام والمصروفات ويرون الكل
 const FIN_ATTACH_KINDS = ['إيصال / فاتورة','عقد'];              // مرفقات فيها أرقام: لمن يرى الماليات فقط (ومن رفعها)
@@ -473,7 +478,7 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
       F('notified_at','آخر تنبيه','text',{noform:true}) ],
     badge_status:{ 'محتاج مراجعة':G.warn,'نشط':G.info,'تم التنبيه':G.grey,'منتهي':'#BFBFBF' } },
 
-  expenses: { title:'المصروفات العامة', prefix:'EX', read:ALL, create:ALL, update:ALL, del:[], defaultSort:'-date', rowScoped:true,
+  expenses: { title:'المصروفات العامة', prefix:'EX', read:ALL, create:WRITE_FIN, update:WRITE_FIN, del:[], defaultSort:'-date', rowScoped:true,
     fields:[
       F('code','رقم المصروف','text',{auto:true,w:90}), F('date','التاريخ','date',{req:true,def:'today'}), F('category','البند','select',{opts:'expense_categories',req:true,filter:'select'}),
       F('amount','المبلغ','money',{req:true}), F('method','طريقة الدفع','select',{opts:'payment_methods',filter:'select'}), F('ref_no','مرجع الدفع / رقم الإيصال','text'), F('pay_proof','إثبات الدفع','text',Object.assign({noform:true,filter:'select'},badge({'مرجع':G.ok,'إيصال':G.ok,'تحقق محاسب':G.warn}))), F('pay_by','تحقق منه','text',{noform:true}), F('pay_at','تاريخ التحقق','date',{noform:true}), F('payee','المدفوع له','text'),
@@ -483,7 +488,7 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
     badge_status:{ 'بانتظار الاعتماد':G.warn,'معتمد':G.ok,'مرفوض':G.bad,'ملغى':'#BFBFBF' } },
 
   // ---- سجل العُهد: كل عهدة سجل مستقل مربوط بكود النقلة. مجموع العُهد السارية هو الذي يُخصم في حساب النقلة. لا حذف: إلغاء بسبب. ----
-  custody: { title:'سجل العُهد', prefix:'CU', read:[...FINANCE,'operations'], create:[...MONEY,'operations'], update:MONEY, del:[], defaultSort:'-date',
+  custody: { title:'سجل العُهد', prefix:'CU', read:[...FINANCE,'operations'], create:WRITE_FIN, update:WRITE_FIN, del:[], defaultSort:'-date',
     fields:[
       F('code','رقم العهدة','text',{auto:true,w:100}), F('date','التاريخ','date',{req:true,def:'today',imm:true}), C('state','الحالة','text',Object.assign({filter:'select'},badge({'سارية':G.ok,'بانتظار الاعتماد':G.warn,'مرفوضة':G.bad,'ملغاة':'#BFBFBF'}))),
       F('operation','النقلة','ref',{ref:'operations',req:true,imm:true}), C('route','خط السير','text'), C('client_name','العميل','text',{filter:'select'}), C('supplier_name','المورد','text',{filter:'select'}), C('plate','الشاحنة','text'), C('driver_name','السائق','text'),

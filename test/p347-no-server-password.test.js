@@ -1,4 +1,6 @@
 'use strict';
+
+try { process.umask(0o077); } catch (e) {}  // P347_UMASK 2026-12-18
 // ============================================================================
 // test/p347-no-server-password.test.js — بند ٣٤٧: كلمة سر النسخة الليلية ممنوع تفضل على السيرفر
 //   (كانت متخزنة مشفرة بمفتاح سيرفر في مجلد keys جنب البيانات = سرقة السيرفر كافية لفكها)
@@ -11,6 +13,7 @@ let fails = 0;
 const ok = (cond, label, extra) => { if (!cond) { fails++; console.log('✗ ' + label + (extra ? ' — ' + extra : '')); } else console.log('✓ ' + label); };
 
 const DIR = fs.mkdtempSync(path.join(os.homedir(), '.p347-'));
+process.on('exit', () => { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {} }); // P347_CLEANUP
 fs.mkdirSync(path.join(DIR, 'backups'), { recursive: true });
 const db = new DatabaseSync(':memory:');
 db.exec(`CREATE TABLE backup_auto (id INTEGER PRIMARY KEY CHECK (id=1), enabled INTEGER NOT NULL DEFAULT 0, pw_enc TEXT, set_by TEXT, set_at TEXT, last_day TEXT, last_at TEXT, last_ok INTEGER, last_note TEXT, last_success_at TEXT, verify_ok INTEGER, verify_at TEXT, verify_note TEXT)`);

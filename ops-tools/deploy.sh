@@ -3,6 +3,18 @@
 # مجلد الموقع الشغال هو نفسه working tree للريبو (remote: bk). النشر = fetch + checkout <sha> + restart.
 # بوابة: كل ملف .js اتغيّر يتفحص في /tmp من git قبل ما يلمس المجلد. فشل = مفيش لمس، مفيش restart.
 set -u
+
+umask 077  # DZ_UMASK 2026-12-18: أي ملف قاعدة بيتعمل من لحظة الإنشاء يطلع 600
+DZ_DB_HARDEN() { for f in "$@"; do [ -f "$f" ] && chmod 600 "$f" 2>/dev/null || true; done; }
+
+BR="${DZ_BRANCH:-colloquial-v3}"
+git fetch -q origin "$BR" 2>/dev/null || true
+BEHIND=$(git rev-list --count HEAD..origin/"$BR" 2>/dev/null || echo 0)
+if [ "${BEHIND:-0}" -gt 0 ]; then
+  echo "ABORT_BRANCH_BEHIND behind=$BEHIND" >&2
+  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) ABORT_BRANCH_BEHIND $BEHIND" >> /home/u203575446/private-backups-diziel/deploy.log
+  exit 1
+fi
 export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
 # مؤشر النشر هو الملف hbuilds/.deployed_sha — مش git HEAD في الشجرة الحية.
 # 2026-12-15 (main): الشجرة الحية عندها تاريخ جيت خاص بيها (فرع master) والملفات بتيجي

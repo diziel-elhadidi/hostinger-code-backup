@@ -685,4 +685,15 @@ try { const PX = require('./places-extra');
 } catch (e) { /* مايوقفش التحميل */ }
 
 
-module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, costFloor, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS, roundMoney };
+// بند ١٧٥ (١٨ ديسمبر): مصدر واحد لرقمي المسافة. قبل كده الرقمين (١٧٠٠ كم أطول مسار / ٥٠٠٠ كم أقصى مدى تشغيلي)
+// كانوا مكتوبين في أكتر من مكان واتشالوا من الصفحة من غير معامل يمنع رجوعهم بأرقام مختلفة.
+// دلوقتي: التعريف هنا بس، والقيمة قابلة للتغيير من الإعدادات (max_route_km / max_operational_km) — أي مكان تاني يقرأ من هنا.
+const ROUTE_LIMITS = { max_route_km: 1700, max_operational_km: 5000 };
+function limits() {
+  const s = (() => { try { return require('./db').getSettings() || {}; } catch (e) { return {}; } })();
+  const pick = (k) => { const v = Number(s[k]); return v > 0 ? v : ROUTE_LIMITS[k]; };
+  return { max_route_km: pick('max_route_km'), max_operational_km: pick('max_operational_km'), source: 'pricing.limits' };
+}
+function routeAllowed(km) { const n = Number(km); if (!(n > 0)) return { ok: false, why: 'no_distance' }; const L = limits(); if (n > L.max_operational_km) return { ok: false, why: 'over_operational', limit: L.max_operational_km }; if (n > L.max_route_km) return { ok: false, why: 'over_route', limit: L.max_route_km }; return { ok: true }; }
+
+module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, costFloor, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS, roundMoney, limits, routeAllowed, ROUTE_LIMITS };

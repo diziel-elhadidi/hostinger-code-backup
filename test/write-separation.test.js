@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('fs'), path=require('path');
+const ROOT=path.join(__dirname,'..');
+let pass=0,fail=0;
+const ok=(n,c)=>{ if(c){pass++;console.log('PASS '+n);} else {fail++;console.log('FAIL '+n);} };
+const meta=fs.readFileSync(path.join(ROOT,'meta.js'),'utf8');
+const srv=fs.readFileSync(path.join(ROOT,'server.js'),'utf8');
+ok('expenses.create is MONEY', /expenses: \{[^}]*create:WRITE_FIN/.test(meta));
+ok('expenses.update is MONEY', /expenses: \{[^}]*update:WRITE_FIN/.test(meta));
+ok('custody.create no operations', !/custody: \{[^}]*create:[^,}]*'operations'/.test(meta));
+ok('server blocks write', /method !== 'GET' && !\(def\.create \|\| \[\]\)\.includes\(u\.role\)/.test(srv));
+ok('reviewer block untouched', /blocksReviewer/.test(srv));
+console.log('write-separation: '+pass+' pass, '+fail+' fail');
+process.exit(fail?1:0);

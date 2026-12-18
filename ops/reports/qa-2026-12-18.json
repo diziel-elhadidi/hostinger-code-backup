@@ -1,0 +1,71 @@
+{
+ "at": "2026-12-18T11:21:00+00:00",
+ "base": "https://dashboard.diziel.app",
+ "total": 5,
+ "passed": 5,
+ "failed": 0,
+ "results": [
+  {
+   "path": "/api/health",
+   "label": "صحة الخدمة",
+   "status": 200,
+   "ok": true,
+   "ms": 9,
+   "accepted": [
+    200
+   ],
+   "note": "ok=True"
+  },
+  {
+   "path": "/",
+   "label": "صفحة الهبوط",
+   "status": 200,
+   "ok": true,
+   "ms": 38,
+   "accepted": [
+    200,
+    301,
+    302
+   ],
+   "note": ""
+  },
+  {
+   "path": "/staff/",
+   "label": "بوابة الموظفين",
+   "status": 200,
+   "ok": true,
+   "ms": 11,
+   "accepted": [
+    200,
+    301,
+    302,
+    401,
+    403
+   ],
+   "note": ""
+  },
+  {
+   "path": "/api/public",
+   "label": "بيانات الموقع العامة",
+   "status": 200,
+   "ok": true,
+   "ms": 12,
+   "accepted": [
+    200
+   ],
+   "note": ""
+  },
+  {
+   "path": "/api/meta",
+   "label": "الميتا محمية من غير جلسة",
+   "status": 401,
+   "ok": true,
+   "ms": 9,
+   "accepted": [
+    401,
+    403
+   ],
+   "note": ""
+  }
+ ]
+}

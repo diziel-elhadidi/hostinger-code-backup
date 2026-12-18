@@ -4,7 +4,7 @@ const ROOT = path.join(__dirname, '..');
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + (x ? ' :: ' + x : '')); } };
 const src = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
-ok('1. review_account exempts', /const _skipLoginCode = !!u\.review_account \|\|/.test(src));
+ok('1. review_account exempts non-financial, non-staff or reviewer', /!!u\.review_account && !_FIN_ROLES\.includes\(u\.role\)/.test(src));
 ok('2. not inverted', !/const _skipLoginCode = !u\.review_account/.test(src));
 ok('3. email-add exempts non-staff only', /justAddedEmail && !OTPm\.staffRole\(u\.role\)/.test(src));
 ok('4. condition uses _skipLoginCode', /if \(!_skipLoginCode &&/.test(src));
