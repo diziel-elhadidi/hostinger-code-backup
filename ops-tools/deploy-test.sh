@@ -73,7 +73,7 @@ MIG_DIR="$LIVE/migrations"; MIG_N=0; MIG_NAMES=""
 if [ -d "$MIG_DIR" ] && [ -f "$LIVE/ops/migrate.js" ]; then
   for mf in $(ls "$MIG_DIR"/*.sql 2>/dev/null | sort); do
     bn=$(basename "$mf")
-    MIG_OUT=$($NODE "$LIVE/ops/migrate.js" "$mf" "$bn" "$TARGET" 2>&1); MIG_RC=$?
+    MIG_OUT=$(DATA_DIR="${DATA_DIR:-$(dirname "$LIVE")/ops-data}" NODE_ENV=production $NODE "$LIVE/ops/migrate.js" "$mf" "$bn" "$TARGET" 2>&1); MIG_RC=$?
     if [ "$MIG_RC" -ne 0 ]; then
       log "MIGRATION_FAILED $bn — $(printf "%s" "$MIG_OUT" | tail -1)"
       g checkout -f "$PREV" -- . || log "TEST_ROLLBACK_CHECKOUT_FAILED"
