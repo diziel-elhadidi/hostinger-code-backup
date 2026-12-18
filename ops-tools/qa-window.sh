@@ -2,7 +2,7 @@
 # نافذة QA للتيست: فتح وقفل من قالب مرجعي واحد في الريبو — مش من الملف الحالي على السيرفر.
 # الاستخدام: qa-window.sh open <دقائق> | qa-window.sh close
 # الفتح: بيحط نسخة متجردة من Basic Auth، وبيشغّل مؤقت بيقفل لوحده.
-# القفل: بيرجّع القالب المحمي، ويتحقق من md5 ومن 401، ولو مش مطابق يكتب QA_RESTORE_BAD.
+# القفل: بيرجّع القالب المحمي، ويتحقق من md5 ومن 401 في ٣ محاولات بفاصل ثانية، ولو مش مطابق يكتب QA_RESTORE_BAD.
 set -u
 export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
 APP=test
@@ -13,7 +13,7 @@ MD5F=$DOM/nodejs/ops/htaccess-protected.md5
 LOG=$HOME/private-backups-diziel/qa-window.log
 URL=https://test.diziel.app/
 log(){ echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >> "$LOG"; }
-code(){ curl -s -o /dev/null -w '%{http_code}' "$URL"; }
+code(){ curl -s -o /dev/null -w '%{http_code}' "$URL${1:-}"; }
 
 case "${1:-}" in
   open)
@@ -36,13 +36,23 @@ PY
   close)
     [ -f "$TPL" ] || { log "QA_RESTORE_BAD no_template"; exit 1; }
     cp "$TPL" "$H" && chmod 644 "$H"
-    GOT=$(md5sum "$H" | cut -d' ' -f1); WANT=$(cat "$MD5F" 2>/dev/null | tr -d '[:space:]')
-    C=$(code)
-    if [ "$GOT" = "$WANT" ] && [ "$C" = "401" ]; then
-      log "QA_WINDOW_CLOSED md5=$GOT code=$C"
-      exit 0
-    fi
-    log "QA_RESTORE_BAD md5=$GOT want=$WANT code=$C"
+    WANT=$(cat "$MD5F" 2>/dev/null | tr -d '[:space:]')
+    N=0; GOT=""; C=""
+    # بعد الكتابة السيرفر ممكن يخدم نسخة قديمة لثواني — ٣ محاولات بفاصل ثانية،
+    # كل محاولة تقرا الملف من القرص وتضرب الـURL. النجاح = md5 مطابق و401 مع بعض.
+    while [ "$N" -lt 3 ]; do
+      N=$((N+1))
+      GOT=$(md5sum "$H" | cut -d' ' -f1)
+      C=$(code)
+      log "QA_RESTORE_TRY n=$N md5=$GOT want=$WANT code=$C"
+      if [ "$GOT" = "$WANT" ] && [ "$C" = "401" ]; then
+        log "QA_WINDOW_CLOSED md5=$GOT code=$C tries=$N"
+        exit 0
+      fi
+      if [ "$N" -lt 3 ]; then sleep 1; fi
+    done
+    CB=$(code "?dzqa=$(date -u +%s)")
+    log "QA_RESTORE_BAD md5=$GOT want=$WANT code=$C tries=3 nocache=$CB"
     exit 1
     ;;
   *)
