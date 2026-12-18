@@ -4,12 +4,18 @@
 //   - الربط متعدد لمتعدد: نوع بضاعة ← أنواع مقطورات مقبولة (الترشيح بيطابق الاتنين).
 //   - GET /api/catalog عام (قراءة بس، من غير أي بيانات داخلية) لصفحة الهبوط.
 const D = require('./db');
-const CS = require('./cargosafety');   // بند 194: موتور قواعد السلامة (موديول مستقل، بيشتغل من غير قاعدة في الاختبار)
+const CS = require('./cargosafety');
+// بند 194: لو الجهاز عنده جدول قديم بنفس الاسم بشكل تاني (cargo,safety) — بنحتفظ بيه باسم تاني
+// بدل ما نفشل في التهيئة. البيانات بتفضل موجودة، ومفيش حذف.
+try {
+  const _cols = D.db.prepare('PRAGMA table_info(cargo_safety_rules)').all().map((c) => c.name);
+  if (_cols.length && !_cols.includes('active')) D.db.exec('ALTER TABLE cargo_safety_rules RENAME TO cargo_safety_rules_legacy');
+} catch (e) {}   // بند 194: موتور قواعد السلامة (موديول مستقل، بيشتغل من غير قاعدة في الاختبار)
 try { D.db.exec('CREATE TABLE IF NOT EXISTS cargo_trucks (cargo TEXT NOT NULL, truck TEXT NOT NULL, PRIMARY KEY(cargo,truck))'); } catch (e) {}
 
 // بند 194 (FM-30): قواعد سلامة البضاعة — شرط وإجراء لكل نوع، ومربوطة بمقطورة لو القاعدة خاصة بيها.
 try {
-  D.db.exec('CREATE TABLE IF NOT EXISTS cargo_safety_rules (' +
+  D.db.exec('CREATE TABLE IF NOT EXISTS cargo_safety_rule_defs (' +
     'id INTEGER PRIMARY KEY AUTOINCREMENT, cargo TEXT NOT NULL, trailer TEXT, ' +
     "kind TEXT NOT NULL DEFAULT 'docs', docs TEXT, condition TEXT NOT NULL, action TEXT NOT NULL, " +
     "action_en TEXT, severity TEXT NOT NULL DEFAULT 'block', active INTEGER NOT NULL DEFAULT 0, sort INTEGER NOT NULL DEFAULT 0)");
@@ -69,10 +75,10 @@ const SEED_SAFETY_RULES = [
 // قرار محمد 2026-12-17: التحذيرات (warn) تتفعّل من أول يوم، والقواعد اللي بتمنع (block)
 // تفضل معطّلة شهر تجربة. تفعيلها محتاج قرار تاني بعده.
 function seedSafetyIfEmpty() {
-  const n = D.db.prepare('SELECT count(*) c FROM cargo_safety_rules').get().c;
+  const n = D.db.prepare('SELECT count(*) c FROM cargo_safety_rule_defs').get().c;
   if (n) return 0;
   let i = 0;
-  const ins = D.db.prepare('INSERT INTO cargo_safety_rules (cargo,trailer,kind,docs,condition,action,action_en,severity,active,sort) VALUES (?,?,?,?,?,?,?,?,?,?)');
+  const ins = D.db.prepare('INSERT INTO cargo_safety_rule_defs (cargo,trailer,kind,docs,condition,action,action_en,severity,active,sort) VALUES (?,?,?,?,?,?,?,?,?,?)');
   for (const [cargo, trailer, kind, docs, cond, act, actEn, sev] of SEED_SAFETY_RULES) {
     ins.run(cargo, trailer, kind, JSON.stringify(docs || []), cond, act, actEn, sev, sev === 'warn' ? 1 : 0, ++i);
   }
@@ -119,7 +125,7 @@ const stdBodyNames = () => trailerList(true).map(t => t.name_ar);
 const stdBodyI18n = () => trailerList(true).map((t) => ({ name_ar: t.name_ar, name_en: t.name_en || t.name_ar }));   // 2026-12-18: server.js:116 بيناديها — كانت ناقصة فالـ/api/meta بيرجع 500
 const publicCatalog = () => ({ cargo: cargoList(false).map(c => ({ code: c.code, ar: c.name_ar, en: c.name_en, desc: c.descr || '' })), trailers: trailerList(false).map(t => ({ code: t.code, ar: t.name_ar, en: t.name_en })) });
 
-const safetyRules = (all) => D.db.prepare('SELECT * FROM cargo_safety_rules ' + (all ? '' : 'WHERE active=1') + ' ORDER BY sort, id').all();
+const safetyRules = (all) => D.db.prepare('SELECT * FROM cargo_safety_rule_defs ' + (all ? '' : 'WHERE active=1') + ' ORDER BY sort, id').all();
 const safetyRulesFor = (cargo) => CS.rulesFor(cargo, safetyRules(false));
 
 // بوابة الرفض: بتتنادى من مسار حفظ العرض على السيرفر، مش من الواجهة.
@@ -178,11 +184,11 @@ async function route(ctx) {
     const kind = body.kind === 'block' ? 'block' : 'docs';
     const sev = body.severity === 'warn' ? 'warn' : 'block';
     const trailer = body.trailer ? String(body.trailer).toUpperCase().slice(0, 20) : null;
-    if (id) D.db.prepare('UPDATE cargo_safety_rules SET cargo=?,trailer=?,kind=?,docs=?,condition=?,action=?,action_en=?,severity=?,active=?,sort=? WHERE id=?')
+    if (id) D.db.prepare('UPDATE cargo_safety_rule_defs SET cargo=?,trailer=?,kind=?,docs=?,condition=?,action=?,action_en=?,severity=?,active=?,sort=? WHERE id=?')
       .run(cargo, trailer, kind, docs, cond, act, actEn, sev, body.active === false ? 0 : 1, +body.sort || 0, id);
-    else D.db.prepare('INSERT INTO cargo_safety_rules (cargo,trailer,kind,docs,condition,action,action_en,severity,active,sort) VALUES (?,?,?,?,?,?,?,?,?,?)')
+    else D.db.prepare('INSERT INTO cargo_safety_rule_defs (cargo,trailer,kind,docs,condition,action,action_en,severity,active,sort) VALUES (?,?,?,?,?,?,?,?,?,?)')
       .run(cargo, trailer, kind, docs, cond, act, actEn, sev, body.active === true ? 1 : 0, +body.sort || 0);
-    D.audit(u.username, 'cargo_safety_save', 'cargo_safety_rules', String(id || cargo), { cond });
+    D.audit(u.username, 'cargo_safety_save', 'cargo_safety_rule_defs', String(id || cargo), { cond });
     return send(res, 200, { ok: true }), true;
   }
   throw nf();
