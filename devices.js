@@ -29,7 +29,17 @@ function expireStale(userId) {   // الطلبات المستنية الأقدم
 // (15 دقيقة صلاحية، أسفل)، وده بيقفل بالضبط السيناريو: لو كلمة سر المالك اتسرقت قبل ما يتسجل أي جهاز، السارق
 // وحده مش هيقدر يعتمد نفسه — محتاج يوصل لإيميل المالك كمان. الاستثناء الوحيد (حساب بلا إيميل مسجل) بيتسجل
 // بتسمية صريحة "تلقائي: أول جهاز (بلا إيميل)" في عمود approved_by + تدقيق — مش اعتماد صامت.
-function ownerGate(u, did, ua, ip, code, isAgent) {   // null = مسموح · { action, ok:true } = مسموح مع تسجيل · { action, msg, notify } = مرفوض
+// بند 350 (2026-12-18): سقف لعدد الطلبات المستنية على الحساب. من غير السقف، كل محاولة دخول
+// ناقصة بتضيف صف، وسجل الأجهزة بيتحوّل لضجيج (٦ صفوف «لينكس - Chrome» في دقيقة على حساب المالك).
+// التقليم بيمس الطلبات المستنية الأقدم بس — الأجهزة المعتمدة ما بتتمسحش أبدًا.
+const MAX_PENDING = 5;
+function trimPending(userId, reserve) {
+  const rows = D.db.prepare("SELECT did FROM registered_devices WHERE user_id=? AND status='pending' ORDER BY COALESCE(last_seen,0) DESC").all(userId);
+  let dropped = 0;
+  for (const r of rows.slice(MAX_PENDING - (reserve || 0))) { D.db.prepare('DELETE FROM registered_devices WHERE user_id=? AND did=?').run(userId, r.did); D.db.prepare('DELETE FROM sessions WHERE user_id=? AND did=?').run(userId, r.did); dropped++; }
+  return dropped;
+}
+function ownerGate(u, did, ua, ip, code, isAgent, hints) {   // null = مسموح · { action, ok:true } = مسموح مع تسجيل · { action, msg, notify } = مرفوض
   // بند 454: isAgent (من هيدر X-Actor: agent على طلب الدخول، نفس اتفاقية server.js:1605) بيفرض تسمية واضحة لجهاز الوكيل بدل تخمين OS/متصفح من الـUA
   if (process.env.DIZIEL_OWNER_DEVICES === '0') return null;
   // TEST_OWNER_BYPASS (2026-12-12، أمر الأب EX-069): تطبيق الموبايل مش بيحفظ did فكل محاولة جهاز جديد. التيست بس، وحساب المالك بس.
@@ -44,9 +54,10 @@ function ownerGate(u, did, ua, ip, code, isAgent) {   // null = مسموح · { 
     return { action: 'login_owner_device_revoked', msg: 'أُلغي تسجيل هذا الجهاز. ادخل من جهاز مسجَّل ووافق عليه من جديد من «أجهزتي».' };
   }
   expireStale(u.id);
+  trimPending(u.id, 1);   // بند 350: الطلبات المستنية مسقوفة، وبنسيب مكان للصف الجديد
   // DF-014 (قرار المالك 7 ديسمبر): نفس الـIP ونفس المتصفح = نفس الجهاز. مفيش صف جديد لكل محاولة ناقصة،
   // والحالة لا تتغير أبدًا: الصف الموجود بيفضل pending لحد موافقة المالك.
-  const ip45 = String(ip || '').slice(0, 45), lb = label(ua, isAgent);
+  const ip45 = String(ip || '').slice(0, 45), lb = label(ua, isAgent, hints);
   const twin = D.db.prepare("SELECT did FROM registered_devices WHERE user_id=? AND status='pending' AND COALESCE(ip,'')=? AND COALESCE(label,'')=? ORDER BY COALESCE(last_seen,0) DESC LIMIT 1").get(u.id, ip45, lb);
   if (twin) { D.db.prepare('UPDATE registered_devices SET attempts=COALESCE(attempts,0)+1, last_seen=? WHERE user_id=? AND did=?').run(t, u.id, twin.did);
     return { action: 'login_owner_device_pending', msg: 'هذا الجهاز ما زال في انتظار موافقتك. افتح «أجهزتي» من جهازك المسجَّل ووافق عليه أولًا.' }; }
@@ -95,8 +106,22 @@ const newDid = () => crypto.randomBytes(16).toString('hex');
 const validDid = (x) => /^[a-f0-9]{32}$/.test(String(x || ''));
 const AGENT_UA = /HeadlessChrome|Playwright|Puppeteer|Selenium|CloudBrowser|Cloud Browser|Chrome-Lighthouse/i;
 const AGENT_LABEL = 'جهاز الوكيل — متصفح سحابي';
-const label = (ua, isAgent) => { if (isAgent || AGENT_UA.test(String(ua || ''))) return AGENT_LABEL;   // بند 454: طلب دخول من وكيل (X-Actor: agent) بيتسمى بوضوح بدل تخمين OS/متصفح
-  ua = String(ua || ''); const os = /Android/i.test(ua) ? 'أندرويد' : /iPhone|iPad|iOS/i.test(ua) ? 'آيفون/آيباد' : /Windows/i.test(ua) ? 'ويندوز' : /Mac OS/i.test(ua) ? 'ماك' : /Linux/i.test(ua) ? 'لينكس' : 'جهاز'; const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : ''; return br ? `${os} - ${br}` : os; };
+// بند 350: كروم على أندرويد بوضع «سطح المكتب» بيبعت Linux في الـUA، فكان الاسم يطلع «لينكس».
+// تلميحات العميل (Sec-CH-UA-Platform/Mobile) بتحسم الحالة قبل تخمين الـUA.
+const hintOs = (h) => {
+  if (!h) return '';
+  const pl = String(h.platform || '').replace(/"/g, '').toLowerCase();
+  const mob = String(h.mobile || '').replace(/"/g, '') === '?1' || String(h.mobile || '') === '1';
+  if (pl === 'android') return 'أندرويد';
+  if (pl === 'ios' || pl === 'ipados') return 'آيفون/آيباد';
+  if (pl === 'windows') return 'ويندوز';
+  if (pl === 'macos') return 'ماك';
+  if (pl === 'linux') return mob ? 'أندرويد' : 'لينكس';
+  if (pl === 'chrome os') return 'كروم بوك';
+  return '';
+};
+const label = (ua, isAgent, hints) => { if (isAgent || AGENT_UA.test(String(ua || ''))) return AGENT_LABEL;   // بند 454: طلب دخول من وكيل (X-Actor: agent) بيتسمى بوضوح بدل تخمين OS/متصفح
+  ua = String(ua || ''); const os = hintOs(hints) || (/Android/i.test(ua) ? 'أندرويد' : /iPhone|iPad|iOS/i.test(ua) ? 'آيفون/آيباد' : /Windows/i.test(ua) ? 'ويندوز' : /Mac OS/i.test(ua) ? 'ماك' : /Linux/i.test(ua) ? 'لينكس' : 'جهاز'); const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : ''; return br ? `${os} - ${br}` : os; };
 const isBlocked = (userId, did) => !!did && !!D.db.prepare('SELECT 1 FROM blocked_devices WHERE user_id=? AND did=?').get(userId, did);
 function otherAccount(userId, did) {   // p54h20 (قرار مؤقت 51764987): لما إعداد device_single_account يتفعل بعد التجربة، الجهاز يتقيد بحساب واحد — صاحب أقدم جلسة نشطة هو المرتبط، وغيره يترفض (من غير ما الحسابان يقفلوا بعض)
   if (!did) return null;
@@ -137,4 +162,4 @@ function verifyDeviceCode(userId, did, code) {
   D.db.prepare("UPDATE registered_devices SET status='approved', approved_by=?, approved_at=?, confirmed=1, confirmed_at=?, dev_code=NULL, dev_code_exp=NULL, last_seen=? WHERE user_id=? AND did=?").run('كود إيميل (أول جهاز)', Date.now(), Date.now(), Date.now(), userId, did);
   return true;
 }
-module.exports = { verifyDeviceCode, newDid, validDid, isBlocked, otherAccount, tag, touch, list, revoke, block, unblock, ownerGate, regList, regApprove, regReject, regRevoke, regConfirm };
+module.exports = { label, hintOs, MAX_PENDING, trimPending, verifyDeviceCode, newDid, validDid, isBlocked, otherAccount, tag, touch, list, revoke, block, unblock, ownerGate, regList, regApprove, regReject, regRevoke, regConfirm };

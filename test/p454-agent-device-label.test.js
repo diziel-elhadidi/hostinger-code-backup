@@ -81,7 +81,9 @@ ok(cols.includes('is_agent'), 'عمود is_agent موجود (وبيتضاف تل
 
 // ---------- ٨) السيرفر بيبعت الإشارة ----------
 const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-ok(/x-actor/i.test(srv) && /String\(req\.headers\['x-actor'\] \|\| ''\)\.toLowerCase\(\) === 'agent'\)/.test(srv), 'السيرفر بيقرا X-Actor ويبعته لـownerGate');
+// 2026-12-18: بند 477 وحّد الحارس — الإشارة بقت بتتبعت جوه ctx بتاع loginGuard بدل متغير لوحده.
+// الفحص بقى على السلوك (الإشارة موجودة ومتصلة بـloginGuard) مش على شكل السطر.
+ok(/x-actor/i.test(srv) && /loginGuard\([\s\S]{0,600}?agent:\s*String\(req\.headers\['x-actor'\] \|\| ''\)\.toLowerCase\(\) === 'agent'/.test(srv), 'السيرفر بيقرا X-Actor ويبعته للحارس (ownerGate عبر loginGuard)');
 
 console.log(fails ? `\n${fails} فشل` : '\nكله نجح');
 process.exit(fails ? 1 : 0);
