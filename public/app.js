@@ -5776,8 +5776,9 @@ async function pageEmployeesAdmin(main) {   // بند ٢٤٢: شاشة إدار�
   const DEPT = { admin: 'الإدارة', executive: 'الإدارة', sales: 'المبيعات', sales_mgr: 'المبيعات', operations: 'العمليات', ops_mgr: 'العمليات', accountant: 'الحسابات', acc_mgr: 'الحسابات', data: 'الموردين والأسطول', fleet_mgr: 'الموردين والأسطول', hr: 'الموارد البشرية', it: 'IT', fin_mgr: 'الحسابات' };
   const draw = () => {
     const q = ui.q.trim().toLowerCase();
-    const list = rows.filter((r) => (!q || [r.name, r.username, r.employee].some((x) => String(x || '').toLowerCase().includes(q))) && (!ui.only || (ui.only === 'off' ? !r.active : !!r.active)));
-    const on = rows.filter((r) => r.active).length, off = rows.length - on;
+    const arc = (r) => !!(+r.is_archived || r.anonymized_at) || /^محجوب\s*#/.test(String(r.name || '')) || /^HIDDEN-/i.test(String(r.username || ''));   // مؤرشف أو مجهّل في القاعدة نفسها (بيانات اتمسحت) — مش موظف بتديره
+    const list = rows.filter((r) => (ui.only === 'arc' ? arc(r) : !arc(r)) && (!q || [r.name, r.username, r.employee].some((x) => String(x || '').toLowerCase().includes(q))) && (!ui.only || ui.only === 'arc' || (ui.only === 'off' ? !r.active : !!r.active)));
+    const live = rows.filter((r) => !arc(r)); const on = live.filter((r) => r.active).length, off = live.length - on, nArc = rows.length - live.length;
     const toggle = async (r) => {
       const to = r.active ? 0 : 1;
       if (!confirm((to ? 'تفعيل' : 'تعطيل') + ' حساب ' + (r.name || r.username) + '؟')) return;
@@ -5786,7 +5787,7 @@ async function pageEmployeesAdmin(main) {   // بند ٢٤٢: شاشة إدار�
     const tr1 = (r) => {
       const tds = [
         h('td', { dir: 'ltr' }, r.employee || '—'),
-        h('td', {}, r.name || ''),
+        h('td', {}, arc(r) ? h('span', { class: 'muted' }, 'حساب مجهّل — بياناته اتمسحت') : (r.name || '')),
         h('td', { dir: 'ltr' }, r.username),
         h('td', {}, (S.meta.roles && S.meta.roles[r.role]) || r.role),
         h('td', {}, DEPT[r.role] || '—'),
@@ -5798,9 +5799,10 @@ async function pageEmployeesAdmin(main) {   // بند ٢٤٢: شاشة إدار�
     const head = h('div', { class: 'head' }, h('h2', {}, 'إدارة الموظفين'), h('span', { class: 'sp' }),
       h('input', { type: 'search', placeholder: 'بحث بالاسم أو الكود', value: ui.q, oninput: (e) => { ui.q = e.target.value; draw(); } }));
     const chips = h('div', { class: 'chips' },
-      h('button', { class: 'chip' + (!ui.only ? ' on' : ''), onclick: () => { ui.only = ''; draw(); } }, 'الكل (' + rows.length + ')'),
+      h('button', { class: 'chip' + (!ui.only ? ' on' : ''), onclick: () => { ui.only = ''; draw(); } }, 'الكل (' + live.length + ')'),
       h('button', { class: 'chip' + (ui.only === 'on' ? ' on' : ''), onclick: () => { ui.only = 'on'; draw(); } }, 'حساب شغال (' + on + ')'),
-      h('button', { class: 'chip' + (ui.only === 'off' ? ' on' : ''), onclick: () => { ui.only = 'off'; draw(); } }, 'حساب متعطّل (' + off + ')'));
+      h('button', { class: 'chip' + (ui.only === 'off' ? ' on' : ''), onclick: () => { ui.only = 'off'; draw(); } }, 'حساب متعطّل (' + off + ')'),
+      h('button', { class: 'chip' + (ui.only === 'arc' ? ' on' : ''), onclick: () => { ui.only = 'arc'; draw(); } }, 'مؤرشف/مجهّل (' + nArc + ')'));
     const tbl = list.length
       ? h('table', { class: 'tbl' },
         h('thead', {}, h('tr', {}, ['كود الموظف', 'الاسم', 'اسم المستخدم', 'الدور', 'القسم', 'حالة الحساب', ''].map((x) => h('th', {}, x)))),
