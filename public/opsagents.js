@@ -29,7 +29,7 @@ window.DZ_OPSAGENTS = async function (main) {
     }
     for (const a of data.agents) {
       const badge = h('span', { class: 'muted', style: 'font-size:12px' }, a.built ? (a.on ? 'شغال' : 'مقفول') : 'لسه مش مبني');
-      const runBtn = a.built ? h('button', { class: 'btn sm', type: 'button', onclick: async (ev) => {
+      const runBtn = (a.built && a.on) ? h('button', { class: 'btn sm', type: 'button', onclick: async (ev) => {
         ev.target.disabled = true; ev.target.textContent = '...';
         try { await api('opsagents/run', { method: 'POST', body: { agent: a.key } }); toast('الوكيل اشتغل'); await draw(); }
         catch (e) { toast(tr(e.message), true); ev.target.disabled = false; ev.target.textContent = 'شغل الآن'; }
