@@ -10,7 +10,8 @@ const ALL = Object.keys(BASE_ROLES);   // الأدوار الأساسية (دو�
 const MR = require('./moneyroles');
 // يرون كل الماليات — المصدر moneyroles.js
 const FINANCE = MR.FINANCE;
-const MONEY = ['admin','fin_mgr'];   // 2026-12-07: سلطة التسعير والخصومات بقت للمدير المالي، والمحاسب ما بقاش بيسعّر
+const MONEY = ['admin','fin_mgr'];
+const WRITE_FIN = ['admin','executive','accountant','fin_mgr'];   // 2026-12-07: سلطة التسعير والخصومات بقت للمدير المالي، والمحاسب ما بقاش بيسعّر
 const PRICING = ['admin','executive','fin_mgr','sales'];   // سلطة الفلوس: التسعير على النقلة، الخصومات، القيود، التسوية (مدير النظام والحسابات فقط)
 const PARTY_TYPES = { 'عميل مباشر':'CD', 'عميل باطن':'CS', 'مورد':'SP', 'بروكر':'BR', 'مالك فرد':'OW' };
 // بند 32: تعريف واحد للمراحل المقفولة — قبل أي استخدام (كان معرّف تحت وبيرمي TDZ)
@@ -475,7 +476,7 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
       F('notified_at','آخر تنبيه','text',{noform:true}) ],
     badge_status:{ 'محتاج مراجعة':G.warn,'نشط':G.info,'تم التنبيه':G.grey,'منتهي':'#BFBFBF' } },
 
-  expenses: { title:'المصروفات العامة', prefix:'EX', read:ALL, create:[...MONEY], update:[...MONEY], del:[], defaultSort:'-date', rowScoped:true,
+  expenses: { title:'المصروفات العامة', prefix:'EX', read:ALL, create:WRITE_FIN, update:WRITE_FIN, del:[], defaultSort:'-date', rowScoped:true,
     fields:[
       F('code','رقم المصروف','text',{auto:true,w:90}), F('date','التاريخ','date',{req:true,def:'today'}), F('category','البند','select',{opts:'expense_categories',req:true,filter:'select'}),
       F('amount','المبلغ','money',{req:true}), F('method','طريقة الدفع','select',{opts:'payment_methods',filter:'select'}), F('ref_no','مرجع الدفع / رقم الإيصال','text'), F('pay_proof','إثبات الدفع','text',Object.assign({noform:true,filter:'select'},badge({'مرجع':G.ok,'إيصال':G.ok,'تحقق محاسب':G.warn}))), F('pay_by','تحقق منه','text',{noform:true}), F('pay_at','تاريخ التحقق','date',{noform:true}), F('payee','المدفوع له','text'),
@@ -485,7 +486,7 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
     badge_status:{ 'بانتظار الاعتماد':G.warn,'معتمد':G.ok,'مرفوض':G.bad,'ملغى':'#BFBFBF' } },
 
   // ---- سجل العُهد: كل عهدة سجل مستقل مربوط بكود النقلة. مجموع العُهد السارية هو الذي يُخصم في حساب النقلة. لا حذف: إلغاء بسبب. ----
-  custody: { title:'سجل العُهد', prefix:'CU', read:[...FINANCE,'operations'], create:[...MONEY], update:MONEY, del:[], defaultSort:'-date',
+  custody: { title:'سجل العُهد', prefix:'CU', read:[...FINANCE,'operations'], create:WRITE_FIN, update:WRITE_FIN, del:[], defaultSort:'-date',
     fields:[
       F('code','رقم العهدة','text',{auto:true,w:100}), F('date','التاريخ','date',{req:true,def:'today',imm:true}), C('state','الحالة','text',Object.assign({filter:'select'},badge({'سارية':G.ok,'بانتظار الاعتماد':G.warn,'مرفوضة':G.bad,'ملغاة':'#BFBFBF'}))),
       F('operation','النقلة','ref',{ref:'operations',req:true,imm:true}), C('route','خط السير','text'), C('client_name','العميل','text',{filter:'select'}), C('supplier_name','المورد','text',{filter:'select'}), C('plate','الشاحنة','text'), C('driver_name','السائق','text'),
