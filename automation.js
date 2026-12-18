@@ -66,7 +66,7 @@ async function deliver(k, channels, msgs) {
 }
 
 // ---------- محتوى الرسايل ----------
-const ymd = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const ymd = (d) => require('./dzday').today(d);
 const fmt = (n) => Math.round(+n || 0).toLocaleString('en-US');
 const alertsOf = (u) => K.alerts(u, SC.scopedR(u)).items;
 const top3 = (items) => items.slice(0, 3).map(a => `${a.title}${a.detail ? ' — ' + a.detail : ''}`);

@@ -8,7 +8,7 @@ const D = require('./db'); const K = require('./compute'); const CG = require('.
 
 const READ = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];
 const ACTIVE_OPS = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 const day = (v) => String(v || '').slice(0, 10);
 const num = (v) => (v === null || v === undefined || v === '' ? null : (isFinite(+v) ? +v : null));
 

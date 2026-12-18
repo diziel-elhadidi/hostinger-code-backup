@@ -39,7 +39,7 @@ function invoice(no) {
   inv.paid = r2(D.db.prepare('SELECT coalesce(sum(amount),0) s FROM invoice_payments WHERE invoice_no=?').get(inv.invoice_no).s);
   inv.remaining = r2(N(inv.total) - inv.paid);
   const due = String(inv.due_date || '').slice(0, 10);
-  inv.overdue_days = due ? Math.max(0, Math.round((Date.parse(new Date().toISOString().slice(0, 10) + 'T00:00:00Z') - Date.parse(due + 'T00:00:00Z')) / 86400000)) : null;
+  inv.overdue_days = due ? Math.max(0, Math.round((Date.parse(require('./dzday').today() + 'T00:00:00Z') - Date.parse(due + 'T00:00:00Z')) / 86400000)) : null;
   inv.payments = D.db.prepare('SELECT id,at,amount,currency,method,reference,note,received_by FROM invoice_payments WHERE invoice_no=? ORDER BY at DESC').all(inv.invoice_no);
   return inv;
 }
@@ -124,7 +124,7 @@ function clientMethods(party) {
 // ---------- «القسط الجاي» للعميل ----------
 function nextDue(party) {
   ensure();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = require('./dzday').today();
   const out = [];
   for (const p of D.db.prepare('SELECT * FROM installment_plans WHERE customer=? ORDER BY id DESC').all(String(party || ''))) {
     const l = D.db.prepare("SELECT * FROM installment_schedule WHERE plan=? AND coalesce(status,'') NOT IN ('مسدد','مدفوع') AND due_date>=? ORDER BY due_date LIMIT 1").get(p.code, today)

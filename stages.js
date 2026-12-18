@@ -71,7 +71,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const to = STATUS_OF[st];
     D.tx(() => {
       rec(o.code, st, { user: u.username, role: u.role, event_at: at, lat: isFinite(+b.lat) ? +b.lat : null, lng: isFinite(+b.lng) ? +b.lng : null });
-      const patch = {}; if (to) { patch.status = to; if (st === NUM.UNLOAD && !o.delivery_date) patch.delivery_date = new Date().toISOString().slice(0, 10); }
+      const patch = {}; if (to) { patch.status = to; if (st === NUM.UNLOAD && !o.delivery_date) patch.delivery_date = require('./dzday').today(); }
       if (st === NUM.AT_LOAD && odo != null) patch.odo_start = odo;
       if (st === NUM.UNLOAD && odo != null) patch.odo_end = odo;
       if (Object.keys(patch).length) D.update('operations', o.code, patch, u.username);

@@ -386,7 +386,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   }
   const total = r2(subtotal + vatAmount);
   const issue = now().slice(0, 10);
-  const due = dueDays != null && dueDays !== '' ? new Date(Date.now() + (N(dueDays) * 86400000)).toISOString().slice(0, 10) : null;
+  const due = dueDays != null && dueDays !== '' ? require('./dzday').addDays(require('./dzday').today(), N(dueDays)) : null;   // 2026-12-18: ميعاد الاستحقاق من يوم القاهرة
   let invNo = null;
   D.tx(() => {   // 2026-12-17 (ملاحظة #٧): IMMEDIATE عشان تخصيص الرقم والكتابة ما يتداخلوش
     invNo = nextNo('INV-' + issue.slice(0, 4) + '-', 'inv-' + issue.slice(0, 4));

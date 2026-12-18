@@ -31,7 +31,7 @@ function stats() {
   cache.demo_note = cache.demo ? 'بيانات تجربة — مش عمليات حقيقية' : '';
   cacheAt = Date.now(); return cache;
 }
-const day = () => new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);   // يوم القاهرة
+const day = () => require('./dzday').today();   // يوم القاهرة (Africa/Cairo — مع التوقيت الصيفي)
 function bump(e) { if (EVENTS[e]) try { D.db.prepare('INSERT INTO site_events(day,ev,n) VALUES(?,?,1) ON CONFLICT(day,ev) DO UPDATE SET n=n+1').run(day(), e); } catch {} }
 const hits = new Map();   // ip → [وقت الدقيقة، العدد]
 function limited(ip) { const now = Math.floor(Date.now() / 60000); const h = hits.get(ip); if (!h || h[0] !== now) { hits.set(ip, [now, 1]); if (hits.size > 5000) hits.clear(); return false; } h[1]++; return h[1] > 30; }

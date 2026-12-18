@@ -55,7 +55,7 @@ try {
   D.db.exec("CREATE TABLE IF NOT EXISTS assist_use_log (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, kind TEXT, day TEXT, created_at INTEGER)");
   D.db.exec("CREATE INDEX IF NOT EXISTS assist_use_day ON assist_use_log(day, kind, user_id)");
 } catch (e) {}
-const dayOf = () => new Date().toISOString().slice(0, 10);
+const dayOf = () => require('./dzday').today();
 function dayCount(u, kind) { try { return D.db.prepare('SELECT count(*) c FROM assist_use_log WHERE user_id=? AND kind=? AND day=?').get(u.id, kind, dayOf()).c; } catch (e) { return 0; } }
 function logUse(u, kind) { try { D.db.prepare('INSERT INTO assist_use_log (user_id,username,kind,day,created_at) VALUES (?,?,?,?,?)').run(u.id, u.username, kind, dayOf(), Date.now()); } catch (e) {} }
 function overDaily(u, kind, max) { return dayCount(u, kind) >= max; }

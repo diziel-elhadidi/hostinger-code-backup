@@ -234,7 +234,7 @@ function reverse(id, u, why) {
   const e = D.db.prepare('SELECT * FROM gl_entries WHERE id=?').get(+id);
   if (!e) throw err(404, 'القيد مش موجود');
   if (e.status !== 'posted') throw err(400, 'القيد ' + e.no + ' ' + (e.status === 'draft' ? 'لسه مسودة' : e.status === 'pending' ? 'بانتظار الاعتماد' : 'معكوس بالفعل') + ' — مفيش حاجة تتعكس');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = require('./dzday').today();
   if (lockedPeriod(today.slice(0, 7))) throw err(400, 'شهر ' + today.slice(0, 7) + ' مقفول — ممنوع قيد عكسي فيه');
   const lines = D.db.prepare('SELECT * FROM gl_lines WHERE entry_id=? ORDER BY seq,id').all(e.id);
   const info = D.db.prepare('INSERT INTO gl_entries (entry_date,memo,ref,source,status,reversal_of,period,currency,total,created_by,created_at,posted_by,posted_at,is_test) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')

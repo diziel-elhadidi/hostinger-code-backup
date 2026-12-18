@@ -171,7 +171,7 @@ try {
   const addD = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   D.db.prepare("UPDATE users SET pv_grace=? WHERE role='driver' AND COALESCE(phone_verified,0)=0 AND pv_grace IS NULL AND substr(created_at,1,10) < ?").run(addD(PV_ACTIVATION, 7), PV_ACTIVATION);   // الموجودين قبل التفعيل: 7 أيام
 } catch {}
-const pvToday = () => new Date().toISOString().slice(0, 10);
+const pvToday = () => require('./dzday').today();
 const pvGraceOf = (u) => { const r = D.db.prepare('SELECT pv_grace FROM users WHERE id=?').get(u.id); return r ? r.pv_grace : null; };
 function pvLocked(u) {
   if (!u || u.role !== 'driver') return false;

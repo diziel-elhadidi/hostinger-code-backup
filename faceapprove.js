@@ -10,7 +10,7 @@ try {
 
 const SEE = ['admin', 'executive', 'data', 'operations'];
 const ADD = ['admin', 'executive', 'data'];   // تسجيل/استبدال الصورة
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 const stateOf = (r) => (!String(r.face_ref_doc || '').trim() ? 'none' : !String(r.face_ref_approved || '').trim() ? 'pending' : 'approved');
 
 async function route(ctx) {

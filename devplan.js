@@ -48,7 +48,7 @@ const KINDS = ['شخص', 'ذكاء اصطناعي', '—'];
 // بند 436 (رسالة المالك 51035839 عبر Main، مسجّلة في sysdec.js): تحذير «منفذ بدون إثبات» إلزامي للبنود الجديدة
 // من 2026-12-02 الساعة 22:50 بتوقيت القاهرة فصاعدًا بس. البنود الأقدم (من غير لقطات أصلًا) ملهاش التحذير ده.
 const PROOF_WARN_CUTOFF = Date.parse('2026-12-02T20:50:00.000Z');   // 22:50 القاهرة = 20:50 UTC (+2، بدون توقيت صيفي)
-const list = () => { const pc = proofCounts(); const t0 = new Date().toISOString().slice(0, 10); return D.db.prepare('SELECT * FROM dev_plan ORDER BY id').all().map(DD.withPct).map(r => { const pr = pc[r.id] || { n: 0, ok: 0 }, done = /^(منفذ|تم الرفع|مش محتاج كود)$/.test(r.status || ''); let pe = r.pct_eff; if (!r.pct_set && done) pe = pr.n === 0 ? 50 : (pr.ok >= pr.n ? 100 : 80);
+const list = () => { const pc = proofCounts(); const t0 = require('./dzday').today(); return D.db.prepare('SELECT * FROM dev_plan ORDER BY id').all().map(DD.withPct).map(r => { const pr = pc[r.id] || { n: 0, ok: 0 }, done = /^(منفذ|تم الرفع|مش محتاج كود)$/.test(r.status || ''); let pe = r.pct_eff; if (!r.pct_set && done) pe = pr.n === 0 ? 50 : (pr.ok >= pr.n ? 100 : 80);
   const createdMs = Date.parse(r.created_at || '') || 0; const proofWarnApplies = createdMs >= PROOF_WARN_CUTOFF;
   return Object.assign(r, { proofs: pr.n || 0, proofs_ok: pr.ok || 0, pct_eff: pe, proof_based: !r.pct_set && done, _late: !!(r.due && r.due < t0 && !done), _nodate: !r.due, no_proof_warn: done && !pr.n && proofWarnApplies }); }); };   // p57: النسبة من الإثبات مش من الحالة
 function save(b, by, bad) {
