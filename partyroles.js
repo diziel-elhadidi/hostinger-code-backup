@@ -58,7 +58,7 @@ function listFor(u) {
     const d = D.db.prepare('SELECT code,name FROM drivers WHERE user_id=?').get(u.id);
     if (d) push(d.code, 'driver', d.name || d.code);
   } catch (e) {}
-  // لو الحساب نفسه سواق (party = كود السواق)
+  // لو الحساب نفسه سواق (party = كود السائق)
   if (u.role === 'driver' && u.party) {
     const d = (() => { try { return D.db.prepare('SELECT code,name FROM drivers WHERE code=?').get(String(u.party)); } catch (e) { return null; } })();
     if (d) push(d.code, 'driver', d.name || d.code);

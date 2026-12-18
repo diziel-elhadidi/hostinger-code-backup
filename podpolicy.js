@@ -106,7 +106,7 @@ function verifyCode(u, code, payload) {
   ensure();
   const row = D.db.prepare('SELECT * FROM pod_codes WHERE op_code=?').get(String(code));
   if (!row) throw new Error('لا كود متولد لهذه النقلة — اطلبه من التشغيل.');
-  if (row.used_at) throw new Error('الكود اتستخدم بالفعل.');
+  if (row.used_at) throw new Error('الكود استُخدم بالفعل.');
   if (new Date(row.expires_at).getTime() < Date.now()) throw new Error('الكود انتهت صلاحيته — اطلب كود جديد.');
   if (Number(row.attempts) >= 5) throw new Error('محاولات كثيرة على هذا الكود — اطلب كودًا جديدًا من التشغيل.');
   const v = String(payload || '').replace(/\D/g, '');

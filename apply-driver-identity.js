@@ -45,7 +45,7 @@ const EDITS = [
     file: 'server.js',
     find: "require('./codes');   // تحميل مبكر: يجهّز جدول phone_verify وعمود users.phone_verified عند كل تشغيل (لا عند أول فتح)",
     replace:
-      "require('./drvidentity');   // تحميل مبكر: كود السواق واسم المستخدم — عمودين + trigger للسواق الجديد + backfill للموجودين (قرار محمد 2026-12-07)\n" +
+      "require('./drvidentity');   // تحميل مبكر: كود السائق واسم المستخدم — عمودين + trigger للسواق الجديد + backfill للموجودين (قرار محمد 2026-12-07)\n" +
       "require('./codes');   // تحميل مبكر: يجهّز جدول phone_verify وعمود users.phone_verified عند كل تشغيل (لا عند أول فتح)",
     why: 'الموديول يتجهّز مع بدء التشغيل، قبل أي سواق جديد',
   },
