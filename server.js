@@ -185,6 +185,19 @@ function clientIp(req) {
   if (/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cd])/.test(ra)) { const xf = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean).pop(); if (xf && xf.length <= 45) return xf; }
   return ra || '-';
 }
+// 475: كود الموافقة على الاتفاق — بيتبعت بالإيميل لحسابات البوابة الفعالة بتاعة عميل العرض، لحظة «تم الاتفاق».
+// بيتنادى من غير await (fire-and-forget) عشان ما يأخرش ولا يوقف حفظ العرض نفسه لو الإيميل اتأخر أو فشل.
+async function sendAgreementCode(offerCode, clientCode, price) {
+  try {
+    const AC = require('./agreementcode'), ML = require('./mail');
+    if (!clientCode || !ML.config()) return;
+    const tos = D.db.prepare("SELECT email FROM users WHERE role='portal' AND active=1 AND party=? AND email IS NOT NULL AND email<>''").all(clientCode).map(r => r.email).filter(e => ML.EMAIL_RE.test(e));
+    if (!tos.length) return;
+    const { code, expires_in_min } = AC.issue(offerCode, price);
+    const mm = ML.render('كود الموافقة على الاتفاق — ' + offerCode, [`كود الموافقة: ${code}`, `الكود صالح ${expires_in_min} دقايق ويُستخدم مرة واحدة.`, 'لو مش متوقّع الرسالة دي تجاهلها.']);
+    await ML.send(tos.map(to => ({ to, subject: 'كود الموافقة على الاتفاق', text: mm.text, html: mm.html })));
+  } catch (e) { console.error('agreement code send:', e && e.message); }
+}
 // منع تخمين كلمات المرور: القفل على (العنوان + اسم المستخدم) حتى لا يقفل خطأ مستخدم واحد الدخول على الباقين، مع حد أعلى للعنوان كله
 // ملف كلمة مرور الأدمن الأولى (admin-initial-password.txt) بيمسح نفسه أول دخول ناجح،
 // وبيسجل الحدث في audit بدون الباسورد. (main 2026-12-18)
@@ -638,6 +651,8 @@ function prepare(e, input, u, existing, opts = {}) {
       if (_gc.override) D.audit(u.username, 'price_below_floor', 'offers', String(out.code || ''), { price: +out.price, floor: _gc.floor, code: _gc.code, reason: String(reason || '').trim().slice(0, 300), on: 'create' });
     }
     if ((priceChanged && nz(full.price)) || (agreedNow && nz(full.price))) { const entry = { price: +full.price, side: 'عرض ديزل', channel, reason: reason || (agreedNow ? 'السعر النهائي المتفق عليه' : (existing ? '' : 'السعر الأول')), final: agreedNow ? 1 : 0 }; const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); logPrice(code, entry, u); }; }
+    // 475: لحظة «تم الاتفاق» بس — كود موافقة بالإيميل لعميل العرض (مش بيقفل ولا يمنع حاجة تانية، تسجيل في سجل التأكيدات بس عند التحقق)
+    if (agreedNow) { const prevAfter4 = after; const clientCode = full.client, finalPrice = nz(full.price) ? +full.price : null; after = (code) => { if (prevAfter4) prevAfter4(code); sendAgreementCode(code, clientCode, finalPrice).catch(() => {}); }; }
   }
   if (e === 'operations') {
     {   // 2026-12-14: مكان التحميل والتنزيل مطلوبان على النقلة الجديدة، والمسافة تُحسب من جدول مسافات الطرق
