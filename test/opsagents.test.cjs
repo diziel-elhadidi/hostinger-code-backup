@@ -158,5 +158,13 @@ ok(acc3.status === 'accepted', 'اعتماد اقتراح العربية نجح'
 ok(rowsWritten.length === 1 && rowsWritten[0].t === 'operations' && rowsWritten[0].patch.truck === 'TR-1' && rowsWritten[0].patch.plate === 'ABC 123', 'العربية واللوحة اتكتبوا على النقلة');
 ok(audits.some((a) => a.a === 'agent_truck_accept'), 'اعتماد العربية اتسجل في audit');
 
+// ---------- 14) وكيل المتابعة: مسودات مكتوبة ----------
+const dSilent = OA.followDraft('silent', 'شركة النور');
+ok(dSilent.indexOf('شركة النور') >= 0 && dSilent.indexOf('ديزل') >= 0, 'مسودة العميل الساكت فيها الاسم والمرسل');
+const dReply = OA.followDraft('no_reply', 'شركة النور', '5000 ج');
+ok(dReply.indexOf('5000') >= 0 && dReply.indexOf('عرض السعر') >= 0, 'مسودة العرض بلا رد فيها السعر');
+const fRun = OA.runAgent('followup');
+ok(fRun && 'error' in fRun, 'وكيل المتابعة بيرجع نتيجة فيها error (مش بيرمي)');
+
 console.log(pass + ' ok, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -391,7 +391,66 @@ function sweepAssign() {
   return { scanned: ops.length, made: made, error: err || null, skipped: skipped.slice(0, 8) };
 }
 
-const SWEEPS = { pricing: sweepPricing, collect: sweepCollect, movement: sweepMovement, assign: sweepAssign };
+
+// ---------------------------------------------------------------- وكيل المتابعة
+// المدخل: أرقام compute الجاهزة (نفس اللي شاشات العملاء بتعرضها) + الطلبات اللي لسه جديد.
+// المخرج: مسودة متابعة لكل عميل ساكت أو عرض بلا رد. مفيش ارسال — النسخ بيد المشغل.
+function followDraft(kind, name, extra) {
+  if (kind === 'silent') return 'مساء الخير ' + name + '،\nمعاك ديزل. بقالنا فترة ما اتكلمناش عن أي شحنة، وحابين نتطمن إن كل حاجة ماشية تمام.\nلو عندك أي نقل قريب — حتى لو لسه بتفكر — ابعتلنا التفاصيل وإحنا نظبطها.';
+  if (kind === 'no_reply') return 'مساء الخير ' + name + '،\nعرض السعر اللي بعتناه' + (extra ? ' (' + extra + ')' : '') + ' مستني ردك.\nلو محتاج تعديل في التفاصيل أو في السعر قول لنا، ولو الشحنة اتأجلت برضه خبرنا عشان نقفل الطلب.';
+  return '';
+}
+
+function sweepFollowup() {
+  const t0 = Date.now();
+  const idleDays = cfgNum('agent_followup_idle_days');
+  let c, err = '';
+  try { c = require('./compute').computeAll(); }
+  catch (e) {
+    err = String((e && e.message) || e).slice(0, 140);
+    logRun('followup', t0, 0, 0, 'QUERY_ERROR: ' + err);
+    return { scanned: 0, made: 0, error: err, skipped: [] };
+  }
+  let made = 0, scanned = 0; const skipped = [];
+  const parties = (c.R.parties || []).filter((p) => String(p.type || '').startsWith('عميل'));
+  scanned += parties.length;
+  for (const p of parties.slice(0, 300)) {
+    const idle = +p.days_idle || 0;
+    if (!(idle >= idleDays)) continue;
+    if (+p.balance > 0 && +p.overdue > 0) { skipped.push(p.code + ': عليه متأخرات (وكيل التحصيل)'); continue; }
+    const id = putSuggestion({
+      agent: 'followup', kind: 'followup', ref_entity: 'parties', ref_code: p.code,
+      title: 'عميل ساكت ' + idle + ' يوم — ' + (p.name || p.code),
+      reason: 'مفيش أي نقل أو تواصل من ' + idle + ' يوم (الحد ' + idleDays + ' يوم)' + (p.sales_name ? ' · مسؤول المبيعات: ' + p.sales_name : ''),
+      payload: { kind: 'silent', days_idle: idle, phone: p.phone || '', sales_name: p.sales_name || '', draft: followDraft('silent', p.name || p.code) },
+      score: idle,
+      dedupe: 'followup|parties|' + p.code + '|silent|' + today()
+    });
+    if (id) made++;
+  }
+  const offers = (c.R.offers || []).filter((o) => String(o.status || '').trim() === 'جديد');
+  scanned += offers.length;
+  const T = Date.now();
+  for (const o of offers.slice(0, 200)) {
+    const created = Date.parse(String(o.created_at || o.date || '').slice(0, 10) + 'T00:00:00Z');
+    if (!Number.isFinite(created)) { skipped.push(o.code + ': مفيش تاريخ'); continue; }
+    const days = Math.floor((T - created) / 86400000);
+    if (days < 3) continue;
+    const id = putSuggestion({
+      agent: 'followup', kind: 'followup', ref_entity: 'offers', ref_code: o.code,
+      title: 'عرض بلا رد ' + days + ' يوم — ' + (o.client_name || o.code),
+      reason: 'الطلب لسه جديد من ' + days + ' يوم من غير رد' + (o.price ? ' · السعر المرسل ' + o.price : ''),
+      payload: { kind: 'no_reply', days: days, price: o.price || null, phone: o.notify_phone || '', draft: followDraft('no_reply', o.client_name || o.code, o.price ? o.price + ' ج' : '') },
+      score: days,
+      dedupe: 'followup|offers|' + o.code + '|noreply|' + today()
+    });
+    if (id) made++;
+  }
+  logRun('followup', t0, scanned, made, skipped.length ? skipped.slice(0, 5).join(' ; ') : '');
+  return { scanned: scanned, made: made, error: null, skipped: skipped.slice(0, 8) };
+}
+
+const SWEEPS = { pricing: sweepPricing, collect: sweepCollect, movement: sweepMovement, assign: sweepAssign, followup: sweepFollowup };
 
 function runAgent(key) {
   if (key === 'all') {
@@ -482,7 +541,7 @@ function start() {
   const t2 = setTimeout(tick, 45 * 1000); if (t2.unref) t2.unref();
 }
 
-module.exports = { AGENTS, DEFAULTS, ensure, isOn, setOn, runAgent, decide, overview, listSuggestions, start, putSuggestion, priceOne, cfgNum, collectDraft, collectReason, havKm, offLineKm, stopSpan, etaFrom };
+module.exports = { AGENTS, DEFAULTS, ensure, isOn, setOn, runAgent, decide, overview, listSuggestions, start, putSuggestion, priceOne, cfgNum, collectDraft, collectReason, followDraft, havKm, offLineKm, stopSpan, etaFrom };
 
 // ---------------------------------------------------------------- الـAPI
 async function route(ctx) {
