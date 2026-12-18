@@ -170,6 +170,28 @@ def main():
                 if k and AR.search(k):
                     counts[k] += 1
 
+    # استبعاد الضوضاء: حروف مفردة، رموز، وتقسيم كود
+    def _junk(k):
+        t = k.strip()
+        if len(t) <= 1:
+            return 1
+        if len(t) == 2 and not re.search(r'[\u0600-\u06FF]{2}', t):
+            return 1
+        if ' ' not in t and not re.search(r'[\u0600-\u06FF]{2}', t):
+            return 2
+        if re.search(r'[=;{}]', t) or ('(' in t and ')' not in t) or (')' in t and '(' not in t):
+            return 3
+        return 0
+    dropped = {1: 0, 2: 0, 3: 0}
+    for k in list(counts):
+        r = _junk(k)
+        if r:
+            dropped[r] += 1
+            del counts[k]
+    print('dropped_1char     %d' % dropped[1])
+    print('dropped_symbols   %d' % dropped[2])
+    print('dropped_codefrag  %d' % dropped[3])
+
     def _norm(x):
         y = re.sub(r'\s+', ' ', x).strip()
         return re.sub(r'[.:؛،!؟]+$', '', y).strip()
