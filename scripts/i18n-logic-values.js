@@ -34,6 +34,11 @@ const CONTEXTS = [
   /DEFAULT\s+'([^']*)'/g,
   /value="([^"]*)"/g,
   /\b(?:doc_status|status|state|kind|role|type|stage|decision|result)\s*[:=]\s*'([^']*)'/g,
+  // خرائط عرض مفتاحها نص عربي مخزّن: {'ساري': G.ok, ...} أو badge({'مش صادرة': G.bad})
+  /\{[^{}]*'([^']*)'\s*:\s*G\.[a-zA-Z]+/g,
+  /badge\(\s*\{[^}]*'([^']*)'/g,
+  // ثوابت بأسماء كبيرة بقيمة عربية — زي OPENER_ROLE
+  /\bconst\s+[A-Z][A-Z0-9_]*\s*=\s*'([^']*)'/g,
 ];
 
 function filesIn(dir, acc, depth) {
