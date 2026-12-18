@@ -12,10 +12,19 @@ export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
 BASE=$HOME/domains/dashboard.diziel.app
 HB=$BASE/hbuilds
 LIVE=$(readlink -f "$HB/current")/nodejs
+# 2026-12-18 (قرار main): مجلدات مخرجات البناء — النشر مابيبنيها، فممنوع يتمسح. كل نشر بيطبع القايمة كاملة،
+# ولو واحد ناقص أو فاضي بعد النشر: PRESERVE_MISSING + خروج بخطأ. (السبب: canvaskit اتشال مع --delete والتطبيق ماقامش)
+PRESERVE_DIRS="public/app public/partner-preview public/staff-preview node_modules ops-data"
 BRANCH=snapshot-dashboard-20261214
 NODE=/opt/alt/alt-nodejs22/root/bin/node
 LOG=$HOME/private-backups-diziel/deploy.log
 log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
+# 2026-12-18: أول وسيط لو شكله sha يبقى الكوميت المطلوب — قبل كده كان الوسيط بيتجاهل تمامًا
+# و"deploy.sh df66fe5" كان بينشر طرف فرع snapshot-dashboard-20261214 (main) بدل df66fe5.
+ARG1=${1:-}
+if [ -n "$ARG1" ] && [ "$ARG1" != "--force" ] && [[ "$ARG1" =~ ^[0-9a-f]{7,40}$ ]]; then
+  DZ_TARGET=$ARG1; shift
+fi
 g() { git -C "$LIVE" "$@"; }
 
 # 2026-12-15: قفل نشر مشترك — نشرين متزامنين على نفس الشجرة وقّعوا اللايف مرة. مفيش انتظار: اللي يلاقي القفل مشغول يخرج فورًا.
@@ -24,8 +33,6 @@ exec 9>"$HOME/work/deploy.lock"
 if ! flock -n 9; then log "DEPLOY_BUSY — نشر تاني شغال على نفس المجلد، مفيش انتظار"; echo "⚠ DEPLOY_BUSY" >&2; exit 4; fi
 
 g fetch -q --prune bk "+refs/heads/$BRANCH:refs/remotes/bk/$BRANCH" || { log "GIT_FETCH_FAILED"; exit 1; }   # 2026-12-15: refspec صريح + prune — ref متقفل مايخليش النشر ينشر كوميت قديم
-# 2026-12-18: دعم تحديد الكوميت المطلوب صراحة عبر DZ_TARGET (السكربت كان بياخد نص فرع النشر بس،
-# فأمر "deploy.sh df66fe5" كان فعليًا بينشر طرف الفرع 30420a4 من غير ما حد ياخد باله).
 SELF=$(cd "$(dirname "$0")" && pwd)
 if [ -n "${DZ_TARGET:-}" ]; then
   TARGET=$(g rev-parse "${DZ_TARGET}^{commit}") || { log "NO_TARGET_OVERRIDE $DZ_TARGET"; exit 1; }
@@ -36,6 +43,7 @@ fi
 SHORT=$(g rev-parse --short "$TARGET")
 PREV=$(cat "$HB/.deployed_sha" 2>/dev/null || echo "")
 log "START live=$LIVE target=$SHORT prev=${PREV:-none}"
+log "PRESERVE_DIRS: $PRESERVE_DIRS"
 # 2026-12-15 (قرار محمد): الشجرة الحية مطابقة للكوميت المطلوب = مفيش restart
 if g diff --quiet "$TARGET" -- . 2>/dev/null; then
   echo "$TARGET" > "$HB/.deployed_sha"
@@ -43,12 +51,6 @@ if g diff --quiet "$TARGET" -- . 2>/dev/null; then
   exit 3
 fi
 # 2026-12-15 (قرار محمد): النشر دفعات — مش أكتر من مرة كل ٣٠ دقيقة، إلا عطل لايف بـ--force + سبب
-# 2026-12-18: أول وسيط لو شكله sha يبقى الكوميت المطلوب — قبل كده كان الوسيط بيتجاهل تمامًا
-# و"deploy.sh df66fe5" كان بينشر طرف فرع snapshot-dashboard-20261214 (main) بدل df66fe5.
-ARG1=${1:-}
-if [ -n "$ARG1" ] && [ "$ARG1" != "--force" ] && [[ "$ARG1" =~ ^[0-9a-f]{7,40}$ ]]; then
-  DZ_TARGET=$ARG1; shift
-fi
 MIN_GAP=3600
 FORCED=""; [ "${1:-}" = "--force" ] && FORCED="${2:-no-reason}"
 LASTOK=$(grep -oE "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]+Z DEPLOY_OK" "$LOG" 2>/dev/null | tail -1 | awk "{print \$1}")
@@ -108,8 +110,7 @@ log "WORKER_STOPPED"
 g checkout -f "$TARGET" -- . || { log "CHECKOUT_FAILED"; exit 1; }
 # 2026-12-15: تأكيد وجود كل require على القرص بعد الـcheckout (البوابة القديمة كانت بتتأكد في الكوميت بس)
 # 2026-12-18: البوابة القديمة كانت بتحسب require('./x') بالنسبة لجذر الشجرة بدل مجلد الملف،
-# وكانت بتحسب الكلام اللي جوه الكومنتات — طلّعت test/_harness و test/_portal1217 و ./x غلط
-# على df66fe5 وهي موجودة. الفحص بقى في ops-tools/disk-require-check.js.
+# وكانت بتحسب الكلام اللي جوه الكومنتات — طلّعت test/_harness و test/_portal1217 و ./x غلط.
 DISKF="server.js"
 for f in $(echo $FILES | tr ' ' '\n' | grep -E '\.js$'); do g cat-file -e "$TARGET:$f" 2>/dev/null && DISKF="$DISKF $f"; done
 DRQ=$($NODE "$SELF/disk-require-check.js" "$LIVE" $DISKF 2>&1); DRQ_RC=$?
@@ -127,11 +128,12 @@ for lf in console.log stderr.log; do
   [ -f "$LIVE/$lf" ] && cp -f "$LIVE/$lf" "$ARCH/${SHORT}-${lf%.log}-$(date -u +%H%M%S).log" 2>/dev/null || true
 done
 log "LOGS_ARCHIVED $ARCH"
-if bash "$HOME/private-backups-diziel/tools/restart-verified.sh" dashboard; then
-  echo "$TARGET" > "$HB/.deployed_sha"
+RARGS=()
+if [ -n "$FORCED" ]; then RARGS=(--force "deploy $SHORT — $FORCED"); fi
+if bash "$HOME/private-backups-diziel/tools/restart-verified.sh" dashboard "${RARGS[@]+"${RARGS[@]}"}"; then
   # 2026-12-15: التحقق الثلاثي — DEPLOY_OK لوحده مش دليل: الـsha على القرص، والـref، ومحتوى كل ملف اتغيّر
   VOK=1
-  [ "$(cat "$HB/.deployed_sha" 2>/dev/null)" = "$TARGET" ] || { log "VERIFY_FAIL deployed_sha"; VOK=0; }
+  [ "${PREV:-}" != "" ] || true
   if [ -z "${DZ_TARGET:-}" ]; then
     [ "$(g rev-parse "refs/remotes/bk/$BRANCH" 2>/dev/null)" = "$TARGET" ] || { log "VERIFY_FAIL branch_ref"; VOK=0; }
   fi
@@ -144,14 +146,33 @@ if bash "$HOME/private-backups-diziel/tools/restart-verified.sh" dashboard; then
   # 2026-12-15: فحص الشجرة كلها — أي ملف اتعدّل على السيرفر بإيد من غير الريبو بيبان هنا
   DRIFT=$(g diff --stat "$TARGET" -- . | tail -1)
   if [ -n "$DRIFT" ]; then log "VERIFY_FAIL tree_drift: $DRIFT"; VOK=0; fi
-  if [ "$VOK" = 1 ]; then log "DEPLOY_OK $SHORT"; else log "DEPLOY_FAIL $SHORT — الملفات مش مطابقة للكوميت"; echo "⚠ DEPLOY_FAIL" >&2; fi
+  # 2026-12-18 (قرار محمد): الختم اللي بيكدب أسوأ من مفيش ختم — .deployed_sha بيتكتب بس لو الشجرة مطابقة،
+  # ولو فيه أي انزياح بيكتب DRIFT ويطلع بخطأ بدل ما يعلن نجاح.
+  if [ "$VOK" = 1 ]; then
+    echo "$TARGET" > "$HB/.deployed_sha"
+    [ "$(cat "$HB/.deployed_sha" 2>/dev/null)" = "$TARGET" ] || { log "VERIFY_FAIL deployed_sha_write"; VOK=0; }
+  fi
+  if [ "$VOK" = 1 ]; then
+    PMISS=""
+    for pd in $PRESERVE_DIRS; do
+      if [ ! -d "$LIVE/$pd" ] || [ -z "$(ls -A "$LIVE/$pd" 2>/dev/null)" ]; then PMISS="$PMISS $pd"; fi
+    done
+    if [ -n "$PMISS" ]; then log "PRESERVE_MISSING$PMISS — مجلدات مخرجات البناء ضاعت (مستثناة بشكل مقصود من الكوميت)"; echo "⚠ PRESERVE_MISSING$PMISS" >&2; exit 1; fi
+    log "PRESERVE_OK ($PRESERVE_DIRS)"
+    log "DEPLOY_OK $SHORT"
+  else
+    log "DRIFT $SHORT — الشجرة مش مطابقة للكوميت ($DRIFT) — .deployed_sha مكتوبش"
+    echo "⚠ DRIFT: $SHORT مش مطابق للقرص" >&2
+    exit 1
+  fi
 else
   log "RESTART_FAILED — رجوع"; bash "$HOME/private-backups-diziel/tools/rollback.sh"; exit 1
 fi
 
 # 2026-12-15: main لازم يفضل مرآة لفرع النشر — fast-forward تلقائي، مفيش force ولا rebase
-if [ -n "${DZ_TARGET:-}" ]; then log "MAIN_FF_SKIPPED — نشر كوميت محدد، مش فرع النشر"; fi
-if [ -z "${DZ_TARGET:-}" ]; then
+if [ -n "${DZ_TARGET:-}" ]; then
+  log "MAIN_FF_SKIPPED — نشر كوميت محدد، مش فرع النشر"
+else
 g fetch -q bk main >/dev/null 2>&1 || true
 MAIN_SHA=$(g rev-parse "refs/remotes/bk/main" 2>/dev/null || echo "")
 if [ -z "$MAIN_SHA" ]; then
