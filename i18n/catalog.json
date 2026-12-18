@@ -8,9 +8,9 @@
    "enum": 1
   },
   "counts": {
-   "total": 15440,
+   "total": 15471,
    "error": 2074,
-   "ui": 13253,
+   "ui": 13284,
    "enum": 113
   }
  },
@@ -59778,7 +59778,7 @@
   },
   "ui.9860": {
    "ar": "راجع بياناتك. يمكنك تعديل أي خطوة قبل الإرسال، والباقي يبقى كما هو.",
-   "en": "Review your details. You can edit any step before sending, and the rest stays as it is.",
+   "en": "Review your data. You can edit any step before sending, and the rest stays as it is.",
    "src": "ui"
   },
   "ui.9861": {
@@ -62493,7 +62493,7 @@
   },
   "ui.10403": {
    "ar": "اسم الميزة كما سيُقال للتسويق",
-   "en": "Feature name as it will be said in marketing",
+   "en": "The feature name as it will be said in marketing",
    "src": "ui"
   },
   "ui.10404": {
@@ -62513,7 +62513,7 @@
   },
   "ui.10407": {
    "ar": "الفائدة التي يحصل عليها العميل",
-   "en": "The benefit the client gets",
+   "en": "The benefit the customer gets",
    "src": "ui"
   },
   "ui.10408": {
@@ -65308,7 +65308,7 @@
   },
   "ui.10966": {
    "ar": "شروط إضافية من العمليات (تظهر في العقد المطبوع)",
-   "en": "Additional terms from operations (appear on the printed contract)",
+   "en": "Additional terms from operations (shown in the printed contract)",
    "src": "ui"
   },
   "ui.10967": {
@@ -66133,12 +66133,12 @@
   },
   "ui.11131": {
    "ar": "اكتب القائم والفارغ معاً",
-   "en": "Enter laden and empty together",
+   "en": "Write the gross and tare together",
    "src": "ui"
   },
   "ui.11132": {
    "ar": "سجّل قائم وفارغ، أو الصافي وحده",
-   "en": "Record laden and empty, or the net alone",
+   "en": "Record gross and tare, or the net alone",
    "src": "ui"
   },
   "ui.11133": {
@@ -69203,7 +69203,7 @@
   },
   "ui.11745": {
    "ar": "تحديث الرحلة يستغرق وقتاً — آخر حالة معروضة قد تكون قديمة",
-   "en": "Updating the trip takes time — the last status shown may be out of date",
+   "en": "Updating the trip takes time — the last shown status may be stale",
    "src": "ui"
   },
   "ui.11746": {
@@ -69303,7 +69303,7 @@
   },
   "ui.11765": {
    "ar": "اطلب ربط شاحنة واختر من الشاحنات المتاحة",
-   "en": "Request a truck link and choose from the available trucks",
+   "en": "Request truck linking and choose from the available trucks",
    "src": "ui"
   },
   "ui.11766": {
@@ -70943,7 +70943,7 @@
   },
   "ui.12093": {
    "ar": "طلباتك المتعددة وعقودك المفتوحة. بمجرد أن تسعّر العمليات الطلب، يظهر السعر هنا ويمكنك طلب نقلة بضغطة أو طباعة العقد.",
-   "en": "Your multiple requests and open contracts. As soon as operations prices the request, the price appears here and you can order a trip in one tap or print the contract.",
+   "en": "Your multiple requests and open contracts. As soon as operations price the request, the price appears here and you can request a trip with one tap or print the contract.",
    "src": "ui"
   },
   "ui.12094": {
@@ -73168,7 +73168,7 @@
   },
   "ui.12538": {
    "ar": "دقيقة تقريباً (اضغط للإيقاف الآن)",
-   "en": "about a minute (tap to stop now)",
+   "en": "About a minute (tap to stop now)",
    "src": "ui"
   },
   "ui.12539": {
@@ -73223,7 +73223,7 @@
   },
   "ui.12549": {
    "ar": "عروض الوكلاء على طلباتك، بسعر الشاحنة شاملاً عمولة Diziel (بدون ضريبة القيمة المضافة إن وُجدت). اختر العرض المناسب أو ارفضه.",
-   "en": "The agents offers on your requests, at the truck price including the Diziel commission (excluding VAT where applicable). Choose the suitable offer or reject it.",
+   "en": "Agent offers on your requests, at the truck price including the Diziel commission (excluding VAT where applicable). Choose the suitable offer or reject it.",
    "src": "ui"
   },
   "ui.12550": {
@@ -73328,7 +73328,7 @@
   },
   "ui.12570": {
    "ar": "اطلب رحلة، واختر العرض، وتابع شحنتك وحسابك.",
-   "en": "Order a trip, choose the offer, and follow your shipment and account.",
+   "en": "Request a trip, choose the offer, and track your shipment and account.",
    "src": "ui"
   },
   "ui.12571": {
@@ -74373,7 +74373,7 @@
   },
   "ui.12782": {
    "ar": "لأصحاب الشاحنات والسائقين: طلبات الأسعار، والشاحنات، والرحلة.",
-   "en": "For truck owners and drivers: price requests, the trucks, and the trip.",
+   "en": "For truck owners and drivers: quote requests, trucks, and the trip.",
    "src": "ui"
   },
   "ui.12783": {
@@ -74673,7 +74673,7 @@
   },
   "ui.12842": {
    "ar": "التأمين: غير مؤمن — المسؤولية محدودة بالسقف المتفق عليه",
-   "en": "Insurance: not insured — liability is limited to the agreed cap",
+   "en": "Insurance: not insured — liability limited to the agreed cap",
    "src": "ui"
   },
   "ui.12843": {
@@ -74813,7 +74813,7 @@
   },
   "ui.12870": {
    "ar": "لا توجد شاحنات معيّنة على هذا الطلب بعد.",
-   "en": "No trucks assigned to this order yet.",
+   "en": "No trucks are assigned to this request yet.",
    "src": "ui"
   },
   "ui.12871": {
@@ -74863,7 +74863,7 @@
   },
   "ui.12880": {
    "ar": "الفرد تكفيه بطاقة الرقم القومي، والسجل التجاري والبطاقة الضريبية اختياريان",
-   "en": "For an individual, the national ID card is enough; the commercial register and the tax card are optional",
+   "en": "An individual needs only the national ID card; the commercial register and tax card are optional",
    "src": "ui"
   },
   "ui.12881": {
@@ -77440,6 +77440,161 @@
    "ar": "نوع بضاعة غير معروف. اختر من القائمة.",
    "en": "Unknown cargo type. Choose from the list.",
    "src": "error"
+  },
+  "ui.60261": {
+   "ar": ") هو الذي يُحسب بدلاً منه، والعمليات ترى أن وقت الوصول غير مسجل.",
+   "en": ") is what is counted instead, and operations see that the arrival time is not recorded.",
+   "src": "ui"
+  },
+  "ui.60262": {
+   "ar": "). إذا اختلف، يتوقف الطلب «بانتظار توكيل» حتى ترفع التوكيل.",
+   "en": "). If different, the request stops at awaiting authorization until you upload it.",
+   "src": "ui"
+  },
+  "ui.60263": {
+   "ar": "اعتماد المحاسب سارٍ بالفعل — هذه مراجعة لاحقة، ولا يلزم اعتماد مسبق. يمكنك تسجيل المراجعة أو عكس الاعتماد بسبب؛ ويظل الاعتماد مسجلاً باسم المحاسب.",
+   "en": "The accountant approval is already valid — this is a later review, and no prior approval is required. You can record the review or reverse the approval with a reason; the approval remains recorded under the accountant name.",
+   "src": "ui"
+  },
+  "ui.60264": {
+   "ar": "تعذّر جلب أرقام البوالص",
+   "en": "Could not fetch the policy numbers",
+   "src": "ui"
+  },
+  "ui.60265": {
+   "ar": "اكتب سبباً من ٥ أحرف على الأقل",
+   "en": "Write a reason of at least 5 characters",
+   "src": "ui"
+  },
+  "ui.60266": {
+   "ar": "١ = رجوع فارغ كامل · ٠ = ذهاب فقط",
+   "en": "1 = full empty return · 0 = outbound only",
+   "src": "ui"
+  },
+  "ui.60267": {
+   "ar": "إغلاق كل الجلسات الأخرى على حسابك؟",
+   "en": "Close all other sessions on your account?",
+   "src": "ui"
+  },
+  "ui.60268": {
+   "ar": "أي بنود إضافية تريد إضافتها (اختياري)",
+   "en": "Any additional terms you want to add (optional)",
+   "src": "ui"
+  },
+  "ui.60269": {
+   "ar": "موثوق — سُجّل تلقائياً، بانتظار تأكيدك",
+   "en": "Trusted — recorded automatically, awaiting your confirmation",
+   "src": "ui"
+  },
+  "ui.60270": {
+   "ar": "مَن يهمه (تاجر، مالك شاحنة، محاسب...)",
+   "en": "Who it matters to (merchant, truck owner, accountant...)",
+   "src": "ui"
+  },
+  "ui.60271": {
+   "ar": "تعذّر حفظ اللغة على حسابك — جرّب مرة أخرى",
+   "en": "Could not save the language on your account — try again",
+   "src": "ui"
+  },
+  "ui.60272": {
+   "ar": "ابحث بكود أو اسم أو هاتف أو لوحة شاحنة…",
+   "en": "Search by code, name, mobile, or truck plate…",
+   "src": "ui"
+  },
+  "ui.60273": {
+   "ar": "ميزات تعمل (تيست/لايف) بدون لقطة شاشة:",
+   "en": "Features that are live (test/live) without a screenshot:",
+   "src": "ui"
+  },
+  "ui.60274": {
+   "ar": "تأكيد التسليم؟ ستُغلق الرحلة وستتوقف مشاركة الموقع.",
+   "en": "Confirm delivery? The trip will be closed and location sharing will stop.",
+   "src": "ui"
+  },
+  "ui.60275": {
+   "ar": "أُرسلت دعوة ربط للسائق — سيصله إشعار ويوافق من عنده",
+   "en": "A linking invitation was sent to the driver — they get a notification and accept from their side",
+   "src": "ui"
+  },
+  "ui.60276": {
+   "ar": "الصورة كبيرة جداً (أكثر من ١٢ ميجا). اختر صورة أصغر.",
+   "en": "The image is too large (over 12 MB). Choose a smaller image.",
+   "src": "ui"
+  },
+  "ui.60277": {
+   "ar": "الشاحنة في رحلة جارية، وفك الربط يحتاج موافقة الإدارة.",
+   "en": "The truck is on an active trip, so unlinking needs management approval.",
+   "src": "ui"
+  },
+  "ui.60278": {
+   "ar": "حرّك الخريطة أو اضغط عليها — الدبوس في منتصف الخريطة هو النقطة",
+   "en": "Move or tap the map — the pin at the center is the point",
+   "src": "ui"
+  },
+  "ui.60279": {
+   "ar": ". يمكنك إرسال الطلب عادي، لكن راجع النقطة لأن السعر محسوب عليها.",
+   "en": ". You can send the request normally, but review the point because the price is based on it.",
+   "src": "ui"
+  },
+  "ui.60280": {
+   "ar": "الأساس 20.50 — يُحسب المعامل تلقائياً: (السعر − 20.50) ÷ 20.50",
+   "en": "Base 20.50 — the factor is calculated automatically: (price − 20.50) / 20.50",
+   "src": "ui"
+  },
+  "ui.60281": {
+   "ar": "العمليات تراجع الطلب وتحدد السعر — سيصلك إشعار بمجرد التسعير.",
+   "en": "Operations review the request and set the price — you get a notification as soon as it is priced.",
+   "src": "ui"
+  },
+  "ui.60282": {
+   "ar": "صوّر المستند من الكاميرا أو ارفعه من الملفات (صورة أو PDF، حتى ٨ ميجا).",
+   "en": "Photograph the document with the camera or upload it from files (image or PDF, up to 8 MB).",
+   "src": "ui"
+  },
+  "ui.60283": {
+   "ar": "الشركة تطلب سعرك على رحلات جديدة. أرسل سعرك من هنا، وستعرف إذا قُبل عرضك.",
+   "en": "The company requests your price on new trips. Send your price from here, and you will know if your offer was accepted.",
+   "src": "ui"
+  },
+  "ui.60284": {
+   "ar": "اضغط على أي شاحنة لفتح ملفها: البيانات، المستندات، الرخصة، المقطورة، السائق، والرحلات.",
+   "en": "Tap any truck to open its file: data, documents, license, trailer, driver, and trips.",
+   "src": "ui"
+  },
+  "ui.60285": {
+   "ar": "اضغط على أي سائق لفتح ملفه: بياناته، ومستنداته وتواريخ انتهائها، والشاحنة المربوط عليها، ورحلاته.",
+   "en": "Tap any driver to open their file: data, documents and expiry dates, the linked truck, and trips.",
+   "src": "ui"
+  },
+  "ui.60286": {
+   "ar": "صورة الميزان إجبارية مع كل وزن. عدد الوحدات اختياري ويُسجّل بجانب الوزن. أي إدخال يُسجّل باسم المستخدم ووقته في سجل التدقيق.",
+   "en": "A scale photo is mandatory with every weight entry. The unit count is optional and recorded beside the weight. Every entry is recorded with the user name and time in the audit log.",
+   "src": "ui"
+  },
+  "ui.60287": {
+   "ar": "الوكيل يدير شاحناتك: تعيين شاحنة، ومتابعة تشغيلها، ونسبته على رحلاتها. العلاقة لا تتفعّل إلا عندما تقبل دعوته، وأي طرف يمكنه إنهاؤها.",
+   "en": "The agent manages your trucks: assigning a truck, following its operation, and their percentage on its trips. The relationship activates only when you accept their invitation, and either side can end it.",
+   "src": "ui"
+  },
+  "ui.60288": {
+   "ar": "إذا كنت ستقود شاحنتك بنفسك، فيجب سجل سائق بنفس شروط أي سائق: رخصة قيادة وبطاقة وصورة. بعد التسجيل ترفع المستندات من نفس الشاشة، ويراها مَن يراجع الربط.",
+   "en": "If you will drive your own truck, you need a driver record under the same conditions as any driver: driving license, ID, and photo. After registering you upload the documents from the same screen, and whoever reviews the linking sees them.",
+   "src": "ui"
+  },
+  "ui.60289": {
+   "ar": "يسجّل العميل «طلبات متعددة» أو «عقد مفتوح» من تطبيقه وتصبح «بانتظار تسعير». سعّرها من هنا، بعدها يرى العميل السعر ويطلب نقلة بضغطة من «عقودي»، ويمكنه طباعة العقد.",
+   "en": "The customer registers multiple requests or an open contract from their app and it becomes awaiting pricing. Price it from here, then the customer sees the price and requests a trip with one tap from My contracts, and can print the contract.",
+   "src": "ui"
+  },
+  "ui.60290": {
+   "ar": "طلبات الوكالة الجديدة تظهر في الموافقات مثل أي حساب جديد، وبعد التفعيل يظهر الوكيل هنا. العمولة: مبلغ ثابت لكل سائق أو مالك سجّله واشتغل أول رحلة + نسبة من قيمة رحلاتهم المتسلّمة.",
+   "en": "New agency requests appear in approvals like any new account, and after activation the agent appears here. The commission: a fixed amount for each driver or owner they registered who completed a first trip, plus a percentage of the value of their delivered trips.",
+   "src": "ui"
+  },
+  "ui.60291": {
+   "ar": "كل ميزة نعمل عليها تُسجّل هنا كمادة تسويقية: المشكلة التي تحلها، والفائدة للعميل، والسطر التسويقي الجاهز، والحالة. وكل ميزة يجب أن يكون معها إثبات: لقطة شاشة، ورابط الشاشة، ونتيجة اختبار. لا تُعلَّم الميزة «تيست» أو «لايف» بدون إثبات.",
+   "en": "Every feature we work on is recorded here as marketing material: the pain it solves, the benefit to the customer, the ready marketing line, and the status. Every feature must come with proof: a screenshot, the screen link, and a test result. A feature is not marked test or live without proof.",
+   "src": "ui"
   }
  }
 }
