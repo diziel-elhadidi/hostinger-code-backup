@@ -203,7 +203,9 @@ function dzFourEyesBanner(j) {
   document.body.append(bar);
   setTimeout(() => { try { bar.remove(); } catch (e) {} }, 20000);
 }
-const L10N = { lang: (PREF.lang === 'en' || PREF.lang === 'ar') ? PREF.lang : browserLang(), dict: null, idx: null, memo: new Map(), miss: new Set(), ready: null };
+const _dzQlang = (() => { try { const v = new URLSearchParams(location.search).get('lang'); return v === 'en' || v === 'ar' ? v : null; } catch (e) { return null; } })();
+// 2026-12-18 (قرار main): التبديل التلقائي للغة اتقفل — تغطية الترجمة في app.js 3822/7422، فالمخلوط أسوأ من عربي. الاختيار اليدوي و?lang=en شغالين. LANG_AUTOSWITCH=off
+const L10N = { lang: (PREF.lang === 'en' || PREF.lang === 'ar') ? PREF.lang : (_dzQlang || 'ar'), dict: null, idx: null, memo: new Map(), miss: new Set(), ready: null };
 Object.defineProperty(window, '__l10nMiss', { get: () => [...L10N.miss] });   // p54h22: عداد المفاتيح الناقصة للفحص الآلي (قراءة فقط) — بند 448: ده هو تعريف p54h22 الجديد (محرك الترجمة) بعد إعادة الترقيم في sysdec.js، ومفيش استخدام تاني لـp54h22 بالمعنى القديم في الشجرة الحية
 const AR_RE = /[؀-ۿ]/;
 const ASSET_V = (() => { try { return new URL(document.currentScript.src).searchParams.get('v') || ''; } catch { return ''; } })();
