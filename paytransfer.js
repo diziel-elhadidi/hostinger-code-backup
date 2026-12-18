@@ -29,7 +29,7 @@ function ensure() {
   // 2026-12-18: لو العمودين لسه مش موجودين، بوابة تغيير الحساب البنكي (بند 464) مش شغالة — نقف بدل ما نكمل من غيرها
   { const _now = new Set(D.db.prepare("PRAGMA table_info('pay_transfer_accounts')").all().map((r) => r.name));
     const _miss = ['account_changed_at', 'account_no_prev'].filter((c) => !_now.has(c));
-    if (_miss.length) throw Object.assign(new Error('pay_transfer_accounts ناقص أعمدة: ' + _miss.join(', ') + ' — بوابة تغيير الحساب البنكي مش هتشتغل'), { status: 500, code: 'SCHEMA_MISSING' }); }
+    if (_miss.length) throw Object.assign(new Error('pay_transfer_accounts ناقص أعمدة: ' + _miss.join(', ') + ' — بوابة تغيير الحساب البنكي لن تعمل'), { status: 500, code: 'SCHEMA_MISSING' }); }
   D.db.exec(`CREATE TABLE IF NOT EXISTS client_transfers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     operation TEXT NOT NULL, party TEXT NOT NULL, amount REAL NOT NULL, cur TEXT NOT NULL DEFAULT 'EGP',
@@ -361,7 +361,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (why3.length < 5) throw bad('اكتب سبب الإلغاء (5 حروف على الأقل)');
     const id3 = Number(p[2]); if (!id3) throw bad('حدد التحويل');
     const del = D.db.prepare("DELETE FROM money_confirms WHERE entity='client_transfers' AND entity_id=?").run(String(id3));
-    if (!del.changes) throw nf('مفيش طلب تأكيد معلّق على التحويل ده');
+    if (!del.changes) throw nf('لا يوجد طلب تأكيد معلّق على هذا التحويل');
     D.audit(u.username, 'client_transfer_confirm_cancelled', 'client_transfers', String(id3), { reason: why3 });
     return send(res, 200, { ok: true, cancelled: true }), true;
   }

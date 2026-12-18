@@ -5,7 +5,7 @@ const q = (n) => '"' + String(n).replace(/"/g, '""') + '"';
 function scan() {
   const OLD = LI.oldPath(); const out = { old_path: OLD, found: fs.existsSync(OLD) };
   if (!out.found) return { ...out, error: 'ملف القاعدة القديمة غير موجود على هذا المسار.' };
-  if (OLD === path.resolve(D.DATA_DIR, 'app.db')) return { ...out, error: 'المسار هو قاعدة النظام الحالي: وقف.' };
+  if (OLD === path.resolve(D.DATA_DIR, 'app.db')) return { ...out, error: 'المسار هو قاعدة النظام الحالي: متوقف.' };
   const tmp = path.join(os.tmpdir(), 'dz-oldscan-' + process.pid + '-' + Date.now() + '.db'); const cleanup = () => { for (const x of ['', '-wal', '-shm', '-journal']) { try { fs.unlinkSync(tmp + x); } catch {} } };
   let old; try { fs.copyFileSync(OLD, tmp); if (fs.existsSync(OLD + '-wal')) fs.copyFileSync(OLD + '-wal', tmp + '-wal'); old = new DatabaseSync(tmp); } catch (e) { cleanup(); return { ...out, error: 'تعذر فتح القديمة للقراءة: ' + String(e.message).slice(0, 100) }; }
   try {

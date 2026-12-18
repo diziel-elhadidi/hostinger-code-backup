@@ -94,7 +94,7 @@ function mailDown(reason) {
   try {
     const N = require('./notify');
     const ids = N.staff(['admin']) || [];
-    if (ids.length) N.notify(ids, { title: 'بريد الإرسال واقع', body: 'إرسال الإيميل من النظام فشل: ' + why + ' — أكواد الدخول على الإيميل مش هتوصل لحد ما يتصلح.', type: 'mail_down', kind: 'mail_down', tag: 'mail_down:' + new Date().toISOString().slice(0, 13) });
+    if (ids.length) N.notify(ids, { title: 'بريد الإرسال واقع', body: 'إرسال الإيميل من النظام فشل: ' + why + ' — أكواد الدخول على البريد لن تصل حتى يتم الإصلاح.', type: 'mail_down', kind: 'mail_down', tag: 'mail_down:' + new Date().toISOString().slice(0, 13) });
   } catch (e) {}
 }
 async function send(mails, cfg) {

@@ -44,7 +44,7 @@ function registerPublic(user, publicPem, confirmReplace) {
 // تشفير مفتاح الملف (32 بايت) بالمفتاح العام الحالي. بيرمي لو مفيش مفتاح مولّد لسه.
 function wrapKey(key32) {
   const cur = activeKey();
-  if (!cur) { const e = new Error('مفيش مفتاح نسخة ليلية مولّد لسه'); e.code = 'BK_NO_KEYPAIR'; throw e; }
+  if (!cur) { const e = new Error('لا يوجد مفتاح نسخة ليلية مولّد بعد'); e.code = 'BK_NO_KEYPAIR'; throw e; }
   const wrapped = crypto.publicEncrypt({ key: cur.public_pem, oaepHash: 'sha256', padding: crypto.constants.RSA_PKCS1_OAEP_PADDING }, key32);
   return { kid: cur.kid, wrapped };
 }

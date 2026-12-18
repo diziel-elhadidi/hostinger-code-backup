@@ -379,7 +379,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
         ));
       });
       if (!d.rows.length) {   // بند 231 (18 ديسمبر 2026): مفيش أقسام = رسالة، مش صفحة فيها أصفار وبس
-        host.appendChild(h('div', { class: 'dz-empty' }, 'مفيش بيانات لسه — الشاشة شغالة ومفيش أي سجل فيها لحد دلوقتي. أول ما يتسجل أول سجل هيظهر هنا فورًا.'));
+        host.appendChild(h('div', { class: 'dz-empty' }, 'لا توجد بيانات بعد — الشاشة تعمل ولا يوجد أي سجل فيها حتى الآن. بمجرد تسجيل أول سجل سيظهر هنا فورًا.'));
         return;
       }
       host.appendChild(grid);

@@ -119,7 +119,7 @@ function createPayGate(deps) {
     checkEntity(entity);
     ensure();
     const row = db.prepare('SELECT * FROM money_confirms WHERE entity=? AND entity_id=? AND COALESCE(is_test,0)=0').get(String(entity), String(entityId));
-    if (!row) return { ok: false, reason: 'no_request', msg: 'مفيش طلب تأكيد تاني على الحركة دي.' };
+    if (!row) return { ok: false, reason: 'no_request', msg: 'لا يوجد طلب تأكيد آخر على هذه الحركة.' };
     if (row.confirmed_by) return { ok: false, reason: 'already_confirmed', msg: 'هذه الحركة تأكدت بالفعل (' + row.confirmed_by + ').' };
     let allow = Array.isArray(approveRoles) && approveRoles.length ? approveRoles : rolesFor(entity);
     // 2026-12-18 (قفل الثغرة دون تعطيل الشغل): إذا كان طالب الحركة هو المالك نفسه، فالتأكيد الثاني

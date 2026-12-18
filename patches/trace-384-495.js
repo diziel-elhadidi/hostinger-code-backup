@@ -24,6 +24,6 @@ function driverDocIssues(approvedKinds) {
 }
 assertTrue('384: سواق بلا مستندات → ناقص سجل وتأمين', JSON.stringify(driverDocIssues([])) === JSON.stringify(['doc_registry','doc_insurance']));
 assertTrue('384: سواق بسجل بس → ناقص تأمين بس', JSON.stringify(driverDocIssues(['بطاقة / سجل تجاري'])) === JSON.stringify(['doc_insurance']));
-assertTrue('384: سواق بالاتنين معتمدين → مفيش نواقص', driverDocIssues(['بطاقة / سجل تجاري','تأمين']).length === 0);
+assertTrue('384: سائق بالاثنين معتمدين → لا نواقص', driverDocIssues(['بطاقة / سجل تجاري','تأمين']).length === 0);
 
 console.log(process.exitCode ? 'TRACE FAILED' : 'TRACE OK — كل الحالات طابقت المتوقع');
