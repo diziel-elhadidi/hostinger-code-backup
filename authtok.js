@@ -54,6 +54,16 @@ function endSessions(userId) {
   revokeAll(userId);
   return r;
 }
+// بند 479 (2026-12-18): مسح كل ما يخصّ حساب بينتهي — الحذف أو التعطيل بس.
+// الجلسات + توكنات التحديث + اعتماد الأجهزة + «تذكر الجهاز» + البصمة + كود الإيميل + سجل جلسات السواق.
+// مش جزء من endSessions عن قصد: إعادة تعيين كلمة سر مش لازم تمسح أجهزة المالك، وdrv_sessions تاريخ تتبّع مش توكن.
+function purgeUser(userId) {
+  const r = endSessions(userId);
+  for (const t of ['trusted_devices', 'registered_devices', 'webauthn_creds', 'login_otp', 'drv_sessions']) {
+    try { D.db.prepare('DELETE FROM ' + t + ' WHERE user_id=?').run(userId); } catch (e) {}
+  }
+  return r;
+}
 // مراجعة 06: «خروج من باقي الأجهزة» وتغيير الباسورد بيلغوا كل توكنات التجديد، والجهاز الحالي بياخد واحد جديد في الرد
 // (عشان مايتطردش بعد نص ساعة). فشل الإصدار مابيفشلش العملية نفسها.
 function reissue(userId, device) {
@@ -82,4 +92,4 @@ function checkColumns(db) {
   if (miss.length) throw new Error('auth_tokens ناقصه أعمدة: ' + miss.join(', ') + ' — شغّل schema/migrations/2026-12-16-auth_tokens-columns.sql على القاعدة قبل التشغيل');
   return true;
 }
-module.exports = { reissue, endSessions, ensure, checkColumns, COLUMNS, mintRefresh, rotate, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };
+module.exports = { reissue, endSessions, purgeUser, ensure, checkColumns, COLUMNS, mintRefresh, rotate, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };

@@ -212,6 +212,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (!OA.PAST_START.includes(String(cur.status || '')) && String(cur.driver_ok || '') !== 'نعم') throw bad('لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.');
       if (cur.client_ok && cur.client_ok !== 'موافق') throw bad(cur.client_ok === 'مرفوض' ? 'العميل رفض الشاحنة. انتظر تعليمات الشركة.' : 'الرحلة في انتظار موافقة العميل على الشاحنة.');
       if (to === 'في الطريق' && custReq(cur) && !custOk(cur)) { const e = bad('أكّد استلام العهدة الأول، وبعدها تقدر تتحرك. اضغط «أكدت استلام العهدة» في نفس الشاشة.'); e.extra = { need_custody_confirm: true, code: cur.code, stage: 'قبل التحرك' }; throw e; }
+      // بند 494: شرط حساب سعر العميل قبل تثبيت مرحلة التحميل.
+      if (to === 'تم التحميل' && K.clientTotal(cur) == null) {
+        const error = bad('سعر العميل مش محسوب على الرحلة دي. مش هينفع تتسجل «تم التحميل» قبل ما التسعير يتحدد. كلّم التسعير أو غرفة التشغيل.');
+        error.extra = { need_client_price: true, code: cur.code, stage: 'تم التحميل' };
+        throw error;
+      }
       const patch = { status: to }; if (to === 'تم التسليم' && !cur.delivery_date) patch.delivery_date = K.todayISO();
       D.tx(() => D.update('operations', cur.code, patch, u.username)); try { require('./stages').rec(cur.code, { 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13 }[to], { user: u.username, role: u.role }); } catch (e) { console.error('stage rec', e.message); } require('./notify').tripStage(cur.code, to, u); const _tv = tripView(c, Object.assign({}, cur, { status: to })); const _out = { ok: true, status: to, stage_no: _tv.stage_no, stage_index: _tv.stage_index, driver_stages: _tv.driver_stages }; IDM.save(u.id, 'driver/status', _ik, _out); return send(res, 200, _out), true;
     }
@@ -464,17 +470,17 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const rows = D.db.prepare("SELECT id,ref_code,kind,name,created_at,created_by,expiry,review,review_by,review_at,review_note FROM attachments WHERE entity='drivers' AND kind IN (" + OPT_DOCS.map(() => '?').join(',') + ') ORDER BY id DESC').all(...OPT_DOCS);
         const latest = new Map(); for (const r of rows) { const k = r.ref_code + '|' + r.kind; if (!latest.has(k)) latest.set(k, r.id); }
         const byId = new Map(rows.map(r => [r.id, r]));
-        return send(res, 200, { kinds: OPT_DOCS, kinds_meta: OPT_DOCS.map(k => Object.assign({ kind: k }, docMeta(k))), alert_days: ad, drivers: list.map(d => ({ code: d.code, name: d.name || d.code, phone: d.phone || '', items: OPT_DOCS.map(k => { const id = latest.get(d.code + '|' + k); return { kind: k, optional: !docMeta(k).required_for_intl, meta: docMeta(k), doc: id ? docOut(byId.get(id), ad) : null }; }) })) }), true;
+        return send(res, 200, { kinds: DOC_KINDS, kinds_meta: DOC_KINDS.map(k => Object.assign({ kind: k }, docMeta(k))), alert_days: ad, drivers: list.map(d => ({ code: d.code, name: d.name || d.code, phone: d.phone || '', items: OPT_DOCS.map(k => { const id = latest.get(d.code + '|' + k); return { kind: k, optional: !docMeta(k).required_for_intl, meta: docMeta(k), doc: id ? docOut(byId.get(id), ad) : null }; }) })) }), true;
       }
       if (method === 'POST' && p[2] && p[3] === 'expiry') {   // الموظف يسجّل أو يعدّل تاريخ انتهاء المستند (يغذي التنبيه الأصفر/الأحمر)
-        const b = await readBody(req); const a = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='drivers'").get(+p[2]); if (!a || !OPT_DOCS.includes(a.kind)) throw nf('المستند غير موجود');
+        const b = await readBody(req); const a = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='drivers'").get(+p[2]); if (!a || !DOC_KINDS.includes(a.kind)) throw nf('المستند غير موجود');
         const d = K.computeAll().maps.drv.get(a.ref_code); if (!d || !SC.see('drivers', d, u)) throw nf('المستند غير موجود');
         const ex = okDate(b.expiry); if (ex === null) throw bad('تاريخ الانتهاء لازم يكون بالشكل 2027-03-31');
         D.tx(() => { D.db.prepare('UPDATE attachments SET expiry=? WHERE id=?').run(ex || null, a.id); D.audit(u.username, 'driver_docs_expiry', 'drivers', a.ref_code, { id: a.id, kind: a.kind, from: a.expiry || null, to: ex || null }); });
         D.bump(); return send(res, 200, { ok: true, expiry: ex || null }), true;
       }
       if (method === 'POST' && p[2] && p[3] === 'review') {
-        const b = await readBody(req); const a = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='drivers'").get(+p[2]); if (!a || !OPT_DOCS.includes(a.kind)) throw nf('المستند غير موجود');
+        const b = await readBody(req); const a = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='drivers'").get(+p[2]); if (!a || !DOC_KINDS.includes(a.kind)) throw nf('المستند غير موجود');
         const d = K.computeAll().maps.drv.get(a.ref_code); if (!d || !SC.see('drivers', d, u)) throw nf('المستند غير موجود');
         const st = b.status === 'ok' ? 'معتمد' : b.status === 'no' ? 'مرفوض' : null; if (!st) throw bad('اختار اعتماد أو رفض');
         const note = String(b.note || '').trim().slice(0, 200); if (st === 'مرفوض' && note.length < 3) throw bad('اكتب سبب الرفض');
@@ -496,7 +502,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     }
     if (method === 'PUT' && p[1]) {
       const t = D.db.prepare('SELECT * FROM users WHERE id=? AND role=?').get(+p[1], ROLE); if (!t) throw nf('الحساب غير موجود'); const out = { ok: true }; const log = {};
-      if ('active' in b) { D.db.prepare('UPDATE users SET active=? WHERE id=?').run(b.active ? 1 : 0, t.id); if (!b.active) require('./authtok').endSessions(t.id); log.active = !!b.active; }
+      if ('active' in b) { D.db.prepare('UPDATE users SET active=? WHERE id=?').run(b.active ? 1 : 0, t.id); if (!b.active) require('./authtok').purgeUser(t.id); log.active = !!b.active; }
       if (b.reset) { const pw = PT.tempPassword(); const h = D.hashPw(pw); D.db.prepare('UPDATE users SET salt=?, hash=?, must_change=1 WHERE id=?').run(h.salt, h.hash, t.id); require('./authtok').endSessions(t.id); out.password = pw; out.username = t.username; log.reset = true; }
       D.audit(u.username, 'driver_account_update', 'drivers', t.party, Object.assign({ username: t.username }, log)); return send(res, 200, out), true;
     }

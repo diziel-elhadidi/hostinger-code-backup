@@ -4,34 +4,16 @@
 //   - الربط متعدد لمتعدد: نوع بضاعة ← أنواع مقطورات مقبولة (الترشيح بيطابق الاتنين).
 //   - GET /api/catalog عام (قراءة بس، من غير أي بيانات داخلية) لصفحة الهبوط.
 const D = require('./db');
+const CS = require('./cargosafety');   // بند 194: موتور قواعد السلامة (موديول مستقل، بيشتغل من غير قاعدة في الاختبار)
 try { D.db.exec('CREATE TABLE IF NOT EXISTS cargo_trucks (cargo TEXT NOT NULL, truck TEXT NOT NULL, PRIMARY KEY(cargo,truck))'); } catch (e) {}
-// 2026-12-17 (قرار محمد عبر main — بند 194): ربط نوع البضاعة بمتطلبات السلامة، وكل القيم قابلة للتعديل من الإعدادات.
-try { D.db.exec('CREATE TABLE IF NOT EXISTS cargo_safety_rules (cargo TEXT NOT NULL, safety TEXT NOT NULL, PRIMARY KEY(cargo,safety))'); } catch (e) {}
-try { const c = D.db.prepare('PRAGMA table_info(cargo_safety)').all().map((r) => r.name); if (!c.includes('name_en')) D.db.exec('ALTER TABLE cargo_safety ADD COLUMN name_en TEXT'); } catch (e) {}
-const SEED_SAFETY = {
-  GENERAL: [], DRYFOOD: ['COVER'], CHILLED: ['TEMP'], FROZEN: ['TEMP'], BEVERAGES: [], CONSTRUCTION: ['SECURING'],
-  CEMENT: ['COVER'], BULK: ['COVER'], STEEL: ['SECURING'], LIQUIDCHEM: ['ADR', 'MSDS'], OILS: ['ADR', 'MSDS'],
-  FERTILIZER: ['COVER'], CONTAINERS: ['SECURING'], HAZMAT: ['ADR', 'ESCORT', 'MSDS'], FRAGILE_GOODS: ['FRAGILE'],
-};
-const SAFETY_EN = { NONE: 'No special requirements', SECURING: 'Load securing (straps / chains)', COVER: 'Cover (tarpaulin / sheet)', TEMP: 'Temperature control (chilled / frozen)', VENT: 'Ventilation', FRAGILE: 'Fragile / special handling', MSDS: 'Material safety data sheet (MSDS)', ADR: 'ADR licence & hazardous placards', ESCORT: 'Security escort', INSURED: 'Cargo insurance', OTHER: 'Other' };
-function seedSafety() {
-  try {
-    const n = D.db.prepare('SELECT COUNT(*) c FROM cargo_safety_rules').get().c;
-    if (!n) for (const k of Object.keys(SEED_SAFETY)) for (const s of SEED_SAFETY[k]) {
-      if (D.db.prepare('SELECT 1 FROM cargo_types WHERE code=?').get(k)) D.db.prepare('INSERT OR IGNORE INTO cargo_safety_rules(cargo,safety) VALUES(?,?)').run(k, s);
-    }
-    const up = D.db.prepare('UPDATE cargo_safety SET name_en=? WHERE code=? AND (name_en IS NULL OR name_en=\'\')');
-    for (const k of Object.keys(SAFETY_EN)) up.run(SAFETY_EN[k], k);
-  } catch (e) {}
-}
-seedSafety();
-// المتطلبات المطلوبة لنوع بضاعة (أو لأكتر من نوع)
-function safetyFor(codes) {
-  const out = new Set(); const list = Array.isArray(codes) ? codes : String(codes || '').split(',');
-  for (const c of list) { const k = String(c || '').trim().toUpperCase(); if (!k) continue; try { for (const r of D.db.prepare('SELECT safety FROM cargo_safety_rules WHERE cargo=?').all(k)) out.add(String(r.safety)); } catch (e) {} }
-  return [...out];
-}
 
+// بند 194 (FM-30): قواعد سلامة البضاعة — شرط وإجراء لكل نوع، ومربوطة بمقطورة لو القاعدة خاصة بيها.
+try {
+  D.db.exec('CREATE TABLE IF NOT EXISTS cargo_safety_rules (' +
+    'id INTEGER PRIMARY KEY AUTOINCREMENT, cargo TEXT NOT NULL, trailer TEXT, ' +
+    "kind TEXT NOT NULL DEFAULT 'docs', docs TEXT, condition TEXT NOT NULL, action TEXT NOT NULL, " +
+    "action_en TEXT, severity TEXT NOT NULL DEFAULT 'block', active INTEGER NOT NULL DEFAULT 0, sort INTEGER NOT NULL DEFAULT 0)");
+} catch (e) {}
 
 const READ = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];
 const WRITE = ['admin', 'executive', 'operations'];
@@ -64,6 +46,38 @@ const SEED_CARGO = [
   ['MARBLE', 'رخام وجرانيت', 'Marble & granite', ['FLATBED']],
   ['HAZMAT', 'مواد خطرة', 'Hazardous (ADR)', ['TANKER', 'CURTAIN']],
 ];
+
+// [cargo, trailer, kind, docs, الشرط, الإجراء بالعربي, الإجراء بالإنجليزي, severity]
+// بتتزرع معطّلة (active=0) لحد اعتماد المالك. ورسالة الرفض بتقول للتاجر يعمل إيه.
+const SEED_SAFETY_RULES = [
+  ['HAZMAT', null, 'docs', ['adr_permit', 'msds'], 'بضاعة خطرة (ADR)', 'تصريح ADR وصحيفة بيانات سلامة قبل التحميل', 'ADR permit and safety data sheet (MSDS) before loading', 'block'],
+  ['HAZMAT', 'TANKER', 'docs', ['tank_calibration'], 'خطرة في صهريج', 'شهادة معايرة الصهريج سارية', 'Valid tank calibration certificate', 'block'],
+  ['LIQUIDCHEM', 'TANKER', 'docs', ['msds'], 'كيماويات سائلة', 'صحيفة بيانات سلامة (MSDS)', 'Safety data sheet (MSDS)', 'block'],
+  ['OILS', 'TANKER', 'docs', ['msds'], 'زيوت وشحوم', 'صحيفة بيانات سلامة (MSDS)', 'Safety data sheet (MSDS)', 'block'],
+  ['FERTILIZER', 'TANKER', 'block', [], 'أسمدة في صهريج', 'ممنوع في الصهريج: خطر تلوث وتفاعل. اختار مقطورة ستائر أو مفتوحة', 'Not allowed in a tanker: contamination and reaction risk. Use curtain-side or open trailer', 'block'],
+  ['CEMENT', 'TANKER', 'docs', ['tank_clean_cert'], 'أسمنت في صهريج', 'شهادة نظافة الصهريج', 'Tank cleaning certificate', 'warn'],
+  ['CHILLED', 'REEFER', 'docs', ['temp_record'], 'مواد مبردة', 'سجل حرارة للرحلة', 'Trip temperature record', 'warn'],
+  ['FROZEN', 'REEFER', 'docs', ['temp_record'], 'مواد مجمدة', 'سجل حرارة للرحلة', 'Trip temperature record', 'warn'],
+  ['HEAVY', 'LOWBED', 'docs', ['oversize_permit'], 'معدات ثقيلة', 'تصريح حمولة زائدة', 'Oversize load permit', 'block'],
+  ['STEEL', null, 'docs', ['lashing_check'], 'حديد وصلب', 'تأكيد تثبيت قبل التحرك', 'Lashing confirmation before departure', 'warn'],
+  ['TIMBER', null, 'docs', ['lashing_check'], 'أخشاب', 'تأكيد تثبيت قبل التحرك', 'Lashing confirmation before departure', 'warn'],
+  ['MARBLE', null, 'docs', ['lashing_check'], 'رخام وجرانيت', 'تأكيد تثبيت قبل التحرك', 'Lashing confirmation before departure', 'warn'],
+  ['CONTAINERS', 'CONTAINER', 'docs', ['container_seal'], 'حاويات', 'رقم سيل الحاوية مسجل', 'Container seal number recorded', 'warn'],
+  ['VEHICLES', 'CARCARRIER', 'docs', ['vehicle_condition'], 'سيارات', 'محضر حالة المركبات قبل التحميل', 'Vehicle condition report before loading', 'warn']
+];
+
+// قرار محمد 2026-12-17: التحذيرات (warn) تتفعّل من أول يوم، والقواعد اللي بتمنع (block)
+// تفضل معطّلة شهر تجربة. تفعيلها محتاج قرار تاني بعده.
+function seedSafetyIfEmpty() {
+  const n = D.db.prepare('SELECT count(*) c FROM cargo_safety_rules').get().c;
+  if (n) return 0;
+  let i = 0;
+  const ins = D.db.prepare('INSERT INTO cargo_safety_rules (cargo,trailer,kind,docs,condition,action,action_en,severity,active,sort) VALUES (?,?,?,?,?,?,?,?,?,?)');
+  for (const [cargo, trailer, kind, docs, cond, act, actEn, sev] of SEED_SAFETY_RULES) {
+    ins.run(cargo, trailer, kind, JSON.stringify(docs || []), cond, act, actEn, sev, sev === 'warn' ? 1 : 0, ++i);
+  }
+  return SEED_SAFETY_RULES.length;
+}
 
 function seedIfEmpty() {
   const n = D.db.prepare('SELECT count(*) c FROM cargo_types').get().c;
@@ -102,9 +116,16 @@ const codeOfBody = (txt) => {
 };
 const bodyNameOf = (code) => { const t = trailerList(true).find(x => x.code === code); return t ? t.name_ar : ''; };
 const stdBodyNames = () => trailerList(true).map(t => t.name_ar);
-// 2026-12-17: نفس القايمة بالعربي والإنجليزي — الواجهة الإنجليزية كانت بتعرض «ديل/فرداني/رأس» عربي
-const stdBodyI18n = () => trailerList(true).map((t) => ({ code: t.code, name_ar: t.name_ar, name_en: t.name_en || t.name_ar }));
 const publicCatalog = () => ({ cargo: cargoList(false).map(c => ({ code: c.code, ar: c.name_ar, en: c.name_en, desc: c.descr || '' })), trailers: trailerList(false).map(t => ({ code: t.code, ar: t.name_ar, en: t.name_en })) });
+
+const safetyRules = (all) => D.db.prepare('SELECT * FROM cargo_safety_rules ' + (all ? '' : 'WHERE active=1') + ' ORDER BY sort, id').all();
+const safetyRulesFor = (cargo) => CS.rulesFor(cargo, safetyRules(false));
+
+// بوابة الرفض: بتتنادى من مسار حفظ العرض على السيرفر، مش من الواجهة.
+function assertOrderCargo(input) {
+  const r = CS.evaluate(input || {}, { rules: safetyRules(false) });
+  return { ok: r.ok, blocked: r.blocked, warnings: r.warnings, missing: r.missing, messages: r.messages, text: r.messages.map((m) => m.ar).join(' · ') };
+}
 
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
@@ -143,7 +164,27 @@ async function route(ctx) {
     D.audit(u.username, 'trailer_type_save', 'trailer_types', code, { ar });
     return send(res, 200, { ok: true, code }), true;
   }
+  if (method === 'GET' && p[1] === 'safety') {   // قواعد السلامة للعرض في الشاشة
+    return send(res, 200, { rules: safetyRules(true), seed: SEED_SAFETY_RULES.length }), true;
+  }
+  if (method === 'POST' && p[1] === 'safety') {   // إضافة/تعديل قاعدة سلامة (والتفعيل)
+    const id = +body.id || 0;
+    const cargo = String(body.cargo || '').toUpperCase().slice(0, 20); if (!cargo) throw bad('نوع البضاعة مطلوب');
+    const cond = String(body.condition || '').trim().slice(0, 200); if (!cond) throw bad('الشرط مطلوب');
+    const act = String(body.action || '').trim().slice(0, 200); if (!act) throw bad('الإجراء مطلوب');
+    const actEn = String(body.action_en || '').trim().slice(0, 200);
+    const docs = JSON.stringify(Array.isArray(body.docs) ? body.docs.map(String) : []);
+    const kind = body.kind === 'block' ? 'block' : 'docs';
+    const sev = body.severity === 'warn' ? 'warn' : 'block';
+    const trailer = body.trailer ? String(body.trailer).toUpperCase().slice(0, 20) : null;
+    if (id) D.db.prepare('UPDATE cargo_safety_rules SET cargo=?,trailer=?,kind=?,docs=?,condition=?,action=?,action_en=?,severity=?,active=?,sort=? WHERE id=?')
+      .run(cargo, trailer, kind, docs, cond, act, actEn, sev, body.active === false ? 0 : 1, +body.sort || 0, id);
+    else D.db.prepare('INSERT INTO cargo_safety_rules (cargo,trailer,kind,docs,condition,action,action_en,severity,active,sort) VALUES (?,?,?,?,?,?,?,?,?,?)')
+      .run(cargo, trailer, kind, docs, cond, act, actEn, sev, body.active === true ? 1 : 0, +body.sort || 0);
+    D.audit(u.username, 'cargo_safety_save', 'cargo_safety_rules', String(id || cargo), { cond });
+    return send(res, 200, { ok: true }), true;
+  }
   throw nf();
 }
 
-module.exports = { route, seedIfEmpty, publicCatalog, cargoList, trailerList, mapOf, truckMap, trucksOf, bodyCode, codeOfBody, bodyNameOf, stdBodyNames, stdBodyI18n, SEED_CARGO, SEED_TRAILERS, safetyFor, SEED_SAFETY };
+module.exports = { route, seedIfEmpty, seedSafetyIfEmpty, publicCatalog, cargoList, trailerList, mapOf, truckMap, trucksOf, bodyCode, codeOfBody, bodyNameOf, stdBodyNames, safetyRules, safetyRulesFor, assertOrderCargo, SEED_CARGO, SEED_TRAILERS, SEED_SAFETY_RULES };

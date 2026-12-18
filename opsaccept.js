@@ -87,6 +87,14 @@ function startBlock(o) {
   if (String(o.driver_ok || '') === NO) return 'انت رفضت الرحلة دي. كلّم غرفة التشغيل قبل أي حركة.';
   if (String(o.price_mode || '').trim() === WAIT_PRICE && isThirdParty(o.truck) && String(o.owner_ok || '') !== YES) return 'الرحلة بانتظار موافقة المورد على السعر — مش هتبدأ قبل ما يوافق.';
   if (String(o.driver_ok || '') !== YES) return 'لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.';
+  // بند ١٦٨: مفيش حركة رحلة قبل تأكيد العميل للسعر النهائي كتابةً.
+  // بيطبق على الرحلات اللي جاية من عرض سعر (فيها sales_quote). الرحلات اللي جاية من عرض عميل
+  // مباشرة مالهاش رقم عرض، فالتأكيد عليها محتاج ربط تاني — بند مفتوح مش حارس مكسور.
+  try {
+    const _f = D.db.prepare('SELECT f.sales_quote AS sq FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(o.code || ''));
+    const _ref = _f && _f.sq ? String(_f.sq) : null;
+    if (_ref) { const _c = require('./salesconfirmstore').gate(D.db).canActivate(_ref); if (!_c.allowed) return 'الرحلة واقفة: ' + _c.missing + ' — لازم تأكيد العميل للسعر قبل أي حركة.'; }
+  } catch (e) { /* فشل الاستعلام ما يقفلش حركة السواقين — الحارس بيرجع مفتوح ومش بيسجّل */ }
   return null;
 }
 

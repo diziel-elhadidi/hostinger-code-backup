@@ -182,26 +182,72 @@ function collect(ctx) {
   return { at: Date.now(), checks };
 }
 
+// بند الصحة: كل فحص ليه اسم ونتيجة وسبب مقروء، ومن غير مسارات أو رسائل داخلية في الرد العام.
+const CHECK_NAMES = ['db', 'disk', 'quota', 'memory', 'files', 'backup', 'procs', 'orphans', 'test_bypass_env'];
+const HEALTH_BUDGET_MS = 5000;   // سقف الفحص الواحد: اللي ما يردّش في الوقت ده يتسجل «معلّق»
+const REASON_OK = 'سليم';
+function describe(name, v) {
+  const st = String((v && v.status) || 'unknown');
+  if (st === 'timeout') return 'معلّق: مافيش ردّ خلال ' + Math.round(HEALTH_BUDGET_MS / 1000) + ' ثواني';
+  if (st === 'ok' || st === 'up') return REASON_OK;
+  if (st === 'checking') return 'أول قياس لسه بيدور';
+  if (st === 'down') return 'فشل';
+  const num = (x) => (typeof x === 'number' && isFinite(x) ? x : null);
+  if (name === 'quota') { const u = num(v && v.used_gb), q = num(v && v.quota_gb); return u != null && q != null ? 'المساحة المستخدمة ' + u + ' من ' + q + ' جيجا' : 'قياس المساحة مش متاح'; }
+  if (name === 'disk') { const f = num(v && v.free_pct); return f != null ? 'المساحة الحرة ' + f + '%' : 'قياس القرص مش متاح'; }
+  if (name === 'memory') { const m = num(v && v.sys_avail_pct); return m != null ? 'الذاكرة المتاحة ' + m + '%' : 'قياس الذاكرة مش متاح'; }
+  if (name === 'db') { const ms = num(v && v.ms); return ms != null ? 'الاستعلام ' + ms + ' مللي' : 'استعلام القاعدة مش متاح'; }
+  if (name === 'files') return 'ملفات الواجهة مقروءة';
+  if (name === 'backup') { const d = num(v && v.age_days); return d == null ? 'مفيش نسخة ناجحة مسجلة' : 'آخر نسخة عمرها ' + d + ' يوم'; }
+  if (name === 'procs') { const c = num(v && v.count); return c == null ? 'عدد العمليات مش معروف' : 'عمليات التشغيل ' + c; }
+  if (name === 'orphans') { const p = num(v && v.orphan_party_codes), o = num(v && v.orphan_offer_clients); return 'روابط ناقصة: أطراف ' + (p == null ? '؟' : p) + '، عملاء ' + (o == null ? '؟' : o); }
+  if (name === 'test_bypass_env') return 'متغيرات اختبار على السيرفر';
+  return st === 'warn' ? 'تحذير' : 'حالة ' + st;
+}
+// الفحص نفسه ما يعلّقش الرد: بنشغّله في عملية منفصلة بسقف ٥ ثواني، واللي ما يردّش بيتسجل معلّق.
+function collectBounded(opts) {
+  opts = opts || {};
+  const budget = opts.budgetMs || HEALTH_BUDGET_MS;
+  const script = opts.script || process.env.DZ_HEALTH_SCRIPT || path.join(__dirname, 'health-collect.js');
+  let r;
+  try { r = require('node:child_process').spawnSync(opts.nodePath || process.execPath, [script], { timeout: budget, encoding: 'utf8', env: process.env, cwd: __dirname, maxBuffer: 4 * 1024 * 1024 }); }
+  catch (e) { return null; }
+  const checks = {}; let seen = 0;
+  for (const line of String((r && r.stdout) || '').split('\n')) {
+    const t = line.trim(); if (!t) continue;
+    let o = null; try { o = JSON.parse(t); } catch (e) { continue; }
+    if (o && o.k && o.v && typeof o.v === 'object') { checks[o.k] = o.v; seen++; }
+  }
+  if (!seen) return null;
+  for (const k of CHECK_NAMES) if (!checks[k]) checks[k] = { status: 'timeout' };
+  return { at: Date.now(), checks, timed_out: CHECK_NAMES.filter((k) => checks[k] && checks[k].status === 'timeout') };
+}
+
 let cache = { at: 0, data: null };
 
 function serve(ctx) {
   const m = String((ctx.req && ctx.req.method) || 'GET').toUpperCase();
   if (m !== 'GET' && m !== 'HEAD') { ctx.send(ctx.res, 405, { error: 'GET فقط' }); return true; }
   const now = Date.now();
-  if (!cache.data || now - cache.at > CACHE_MS) cache = { at: now, data: collect(ctx) };
+  if (!cache.data || now - cache.at > CACHE_MS) cache = { at: now, data: collectBounded() || collect(ctx) };   // عامل منفصل بسقف ٥ ثواني، ولو فشل نرجع للقياس في نفس العملية
   const d = cache.data, st = Object.values(d.checks).map((c) => c.status);
   const status = st.indexOf('down') >= 0 ? 'down' : (st.indexOf('warn') >= 0 ? 'degraded' : 'ok');
   const full = !!(ctx.url && ctx.url.searchParams.get('full') === '1' && ctx.adminOf && ctx.adminOf());
-  const out = { ok: status !== 'down', status, ts: new Date(d.at).toISOString(), checks: {} };
-  // بند ٤٧ (قرار ب): من غير جلسة موظف = الحالة بس
-  if (!full && !(ctx.staffOf && ctx.staffOf())) delete out.checks;
-  for (const [k, v] of Object.entries(out.checks ? d.checks : {})) {
+  const out = { ok: status !== 'down', status, ts: new Date(d.at).toISOString(), checks: {}, timed_out: Array.isArray(d.timed_out) ? d.timed_out : [] };
+  // بند ٤٧ (قرار ب): التفاصيل للموظف بس. وكل النداءات بتاخد summary بأسماء الفحوص ونتيجتها وسببها من غير أي مسارات.
+  const staff = !!(ctx.staffOf && ctx.staffOf());
+  out.summary = {};
+  for (const [k, v] of Object.entries(d.checks || {})) out.summary[k] = { status: v.status, reason: describe(k, v) };
+  for (const [k, v] of Object.entries(d.checks || {})) {
     if (full) { out.checks[k] = v; continue; }
-    const slim = {}; for (const kk of PUBLIC_KEYS) if (kk in v) slim[kk] = v[kk];
+    const slim = { status: v.status, reason: describe(k, v) };
+    if (staff) { for (const kk of PUBLIC_KEYS) if (kk in v) slim[kk] = v[kk]; }
     out.checks[k] = slim;
   }
+  if (!full && !(ctx.staffOf && ctx.staffOf())) delete out.checks;
   ctx.send(ctx.res, status === 'down' ? 503 : 200, out, { 'Cache-Control': 'no-store' });
   return true;
 }
 
-module.exports = { serve, collect, TH, CACHE_MS, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, testBypassCheck } };
+function _clearCache() { cache = { at: 0, data: null }; }
+module.exports = { serve, collect, collectBounded, describe, _clearCache, HEALTH_BUDGET_MS, TH, CACHE_MS, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, testBypassCheck, quotaCheck } };

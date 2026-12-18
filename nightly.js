@@ -1,13 +1,10 @@
 'use strict';
 // نسخة احتياطية ليلية تلقائية 12:00 ص بتوقيت القاهرة (قرار المالك 50994616 عبر Main، الخيار 1): كلمة سر النسخة بيحددها المالك مرة واحدة، وبتتخزن على السيرفر مشفرة (AES-256-GCM) بمفتاح سيرفر منفصل.
 // الاحتفاظ: آخر 14 نسخة يومية + 8 نسخ أسبوعية (أقدم نسخة في كل أسبوع). الملفات: Diziel-backup-auto-YYYY-MM-DD-HHMM.zip في نفس مجلد النسخ المحمي.
-const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'); const D = require('./db'), BX = require('./backupx'); const { encryptZip, encryptDzbk, isDzbk, decryptDzbk } = require('./zipaes'); const BK = require('./bkcrypto');
+const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'); const D = require('./db'), BX = require('./backupx'); const { encryptZip } = require('./zipaes');
 D.db.exec('CREATE TABLE IF NOT EXISTS backup_auto (id INTEGER PRIMARY KEY CHECK (id=1), enabled INTEGER NOT NULL DEFAULT 0, pw_enc TEXT, set_by TEXT, set_at TEXT, last_day TEXT, last_at TEXT, last_ok INTEGER, last_note TEXT)');
 for (const c of ['verify_ok INTEGER','verify_at TEXT','verify_note TEXT','last_success_at TEXT','last_tick_at TEXT','last_attempt_at TEXT']) { try { D.db.exec('ALTER TABLE backup_auto ADD COLUMN ' + c); } catch {} }
-const DAILY = 14, WEEKLY = 8, AUTO_RE = /^Diziel-backup-auto-(\d{4}-\d\d-\d\d)-\d{4}\.(dzbk|zip)$/;   // 344: dzbk افتراضي، zip قديم مقروء
-// بند 347 (2026-12-17): مفتاح ختم كلمة السر بقى برّه DATA_DIR (keyvault) — القراءة بتقع على القديم لحد الترحيل.
-const _KV = require('./keyvault'), _KEYR = _KV.resolveRead(D.DATA_DIR, 'bk.key', path.join('keys', 'bk.key'));
-const KEYF = _KEYR.path;
+const DAILY = 14, WEEKLY = 8, AUTO_RE = /^Diziel-backup-auto-(\d{4}-\d\d-\d\d)-\d{4}\.zip$/, KEYF = path.join(D.DATA_DIR, 'keys', 'bk.key');
 function key() {   // مفتاح السيرفر: 32 بايت عشوائي في مجلد منفصل (keys) صلاحياته 700 وبعيد عن مجلد النسخ. مش بيتحط في env عشان تغيير env بيعمل Redeploy
   try { const k = fs.readFileSync(KEYF); if (k.length === 32) return k; } catch {}
   // firstinstall-exception (أمر main 09:32Z): التوليد مسموح فقط لما مفيش كلمة سر مخزنة (تثبيت أول).
@@ -27,7 +24,7 @@ const sealChecked = (pw) => {
 };const cairo = (dt) => { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(dt || new Date()).reduce((o, x) => (o[x.type] = x.value, o), {}); return { day: `${f.year}-${f.month}-${f.day}`, h: +f.hour % 24, m: +f.minute }; };
 const STALE_H = 26;   // قرار المالك 51928975 (عبر Main): تحذير لو آخر نجاح عدّى 26 ساعة — بيلغي 36 بتاعت 51150381
 function verifyFile(name, pw) {   // اختبار استرجاع: بيفك النسخة بكلمة سرها في ملف مؤقت ويفحص سلامتها (integrity_check) وإن جداولها كلها موجودة. قراءة فقط ولا يلمس قاعدة اللايف
-  const f = path.join(BX.DIR, name); let raw; try { raw = (function (b, w) { if (b && b.subarray(0, 5).toString() === 'DZBK1') return BK.decrypt(b, w); return isDzbk(b) ? decryptDzbk(b, w) : require('./zipaes').decryptZip(b, w); })(fs.readFileSync(f), String(pw)); } catch (e) { return { ok: false, note: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
+  const f = path.join(BX.DIR, name); let raw; try { raw = require('./zipaes').decryptZip(fs.readFileSync(f), String(pw)); } catch (e) { return { ok: false, note: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
   const tmp = path.join(require('node:os').tmpdir(), 'dzver-' + crypto.randomBytes(6).toString('hex') + '.db'); fs.writeFileSync(tmp, raw, { mode: 0o600 });
   try { const { DatabaseSync } = require('node:sqlite'); const b = new DatabaseSync(tmp, { readOnly: true }); const ic = b.prepare('PRAGMA integrity_check').get(); const names = new Set(b.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(r => r.name)); b.close();
     const live = D.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(r => r.name).filter(t => !/^(sessions|backup_|sec_|device_)/.test(t)); const miss = live.filter(t => !names.has(t));
@@ -83,8 +80,7 @@ async function run(by) {   // بيشتغل مرة في اليوم (حسب تار
   try {
     if (!r || !r.pw_enc) return { ok: false, error: 'النسخة الليلية لسه ما اتفعّلتش: اكتب كلمة سر النسخة مرتين وكلمة مرور حسابك في قسم النسخة الليلية واضغط حفظ (تفعيل)، وبعدها اضغط شغّل نسخة الآن.' };
     const fp = (() => { try { return BX.fingerprint(); } catch { return null; } })(), dup = fp && BX.findDup(fp, 'auto'); if (dup) { const t0 = new Date().toISOString(); D.db.prepare('UPDATE backup_auto SET last_day=?, last_at=?, last_ok=1, last_success_at=?, last_note=? WHERE id=1').run(c.day, t0, t0, 'نسخة مطابقة موجودة بالفعل: ' + dup.name); D.audit(by || 'النظام', 'backup_duplicate_skipped', 'settings', dup.name, { dest: 'auto' }); return { ok: true, duplicate: true, name: dup.name, at: dup.at, msg: `نسخة مطابقة موجودة بالفعل: ${dup.name} (${BX.cairoT(dup.at)} بتوقيت القاهرة)` }; }
-    // 344 (2026-12-17): النسخة الليلية بقت dzbk واحدة (scrypt + AES-256-GCM). مفيش zip افتراضي.
-    const pw = unseal(r.pw_enc), raw = BX.scrubbed(), cnt = BX.counts(), name = `Diziel-backup-auto-${c.day}-${String(c.h).padStart(2, '0')}${String(c.m).padStart(2, '0')}.dzbk`, enc = BK.encrypt(raw, pw), sha = crypto.createHash('sha256').update(enc).digest('hex');
+    const pw = unseal(r.pw_enc), raw = BX.scrubbed(), cnt = BX.counts(), name = `Diziel-backup-auto-${c.day}-${String(c.h).padStart(2, '0')}${String(c.m).padStart(2, '0')}.zip`, enc = encryptZip(name.replace(/\.zip$/, '.db'), raw, pw), sha = crypto.createHash('sha256').update(enc).digest('hex');
     fs.mkdirSync(BX.DIR, { recursive: true, mode: 0o700 }); fs.writeFileSync(path.join(BX.DIR, name), enc, { mode: 0o600 }); const del = prune();
     const vr = verifyFile(name, pw); saveVerify(name, vr); BX.log(by || 'تلقائي (12 ص)', 'server', true, enc.length, sha, 'نسخة ليلية' + (del ? ' • اتشال ' + del + ' قديمة' : ''), name, cnt, fp); D.db.prepare('UPDATE backup_auto SET last_day=?, last_at=?, last_ok=1, last_success_at=?, last_note=? WHERE id=1').run(c.day, new Date().toISOString(), new Date().toISOString(), name);
     D.audit(by || 'النظام', 'backup_auto_run', 'settings', name, { bytes: enc.length, sha, pruned: del }); return { ok: true, name, sha, bytes: enc.length, pruned: del };
@@ -130,16 +126,10 @@ function pruneAutoTasks() {   // 2026-12-14: تقليم المهام الآلي�
 // 2026-12-16 (أمر main): نسخة يومية للقاعدة **المخدومة** — VACUUM INTO + فحص سلامة + حارس القاعدة الغلط + ضغط + تقليم.
 // ليه هنا: مفيش cron على الاستضافة (مفيش crontab/crond)، فالمجدول الوحيد المضمون هو نبض التطبيق.
 function servedDbCopy() {
-  // 2026-12-17 (أمر محمد عبر main): القفل اتشال — التست بقى له قاعدة ومفتاح خاصين (bk.key جديد + كلمة سر متخزنة في الخزنة)، والنسخة اليومية مطلوبة له.
   const zlib = require('node:zlib');
   const SRC = path.join(D.DATA_DIR, 'app.db');
   // 2026-12-16 (قرار main): مسار مطلق تحت DATA_DIR — مش معتمد على HOME
   const DIR = path.join(D.DATA_DIR, 'served-copies');
-  // 2026-12-16 (قرار main): تقليم النسخ النصية المتروكة — آخر 3 بس
-  try {
-    const _pl = fs.readdirSync(DIR).filter((f) => /^app-\d{8}-\d{6}\.db$/.test(f)).sort();
-    for (const f of _pl.slice(0, -3)) { try { fs.unlinkSync(path.join(DIR, f)); } catch (e) {} }
-  } catch (e) {}
   // 2026-12-16 (قرار main): لو النهاردة اتعملت نسخة خلاص مانكررهاش — كل restart كان بيعمل نسخة زيادة
   try {
     const st = JSON.parse(fs.readFileSync(path.join(D.DATA_DIR, 'served-db-copy.state.json'), 'utf8'));
@@ -151,8 +141,6 @@ function servedDbCopy() {
   const { DatabaseSync } = require('node:sqlite');
   const s = new DatabaseSync(SRC, { readOnly: true });
   try { s.exec("VACUUM INTO '" + base.replace(/'/g, "''") + "'"); } finally { s.close(); }
-  try { fs.chmodSync(base, 0o600); } catch (e) {}
-  try {
   let out = {};
   const b = new DatabaseSync(base, { readOnly: true });
   try {
@@ -181,10 +169,6 @@ function servedDbCopy() {
   const rec = Object.assign({ day: cairo().day, file: path.basename(file), enc: 'aes-256-gcm', gz: blob.length, raw, sha256: sha, at: new Date().toISOString() }, out);
   try { fs.writeFileSync(path.join(D.DATA_DIR, 'served-db-copy.state.json'), JSON.stringify(rec), { mode: 0o600 }); } catch (e) {}
   return rec;
-  } finally {
-    // 2026-12-16 (أمر main): النسخة النصية ممنوع تفضل على القرص لو التشفير فشل — الحذف في finally
-    try { if (fs.existsSync(base)) fs.unlinkSync(base); } catch (e) {}
-  }
 }
 // 2026-12-16 (قرار main): تشفير النسخة بنفس مفتاح الليلي (DATA_DIR/keys/bk.key) — AES-256-GCM
 // الصيغة: 'DZENC1' + iv(12) + tag(16) + ciphertext — نفس بناء seal/unseal فوق بس بترويسة تمييز للملف
@@ -202,21 +186,6 @@ function dzOpen(blob) {
   return Buffer.concat([d.update(b.subarray(34)), d.final()]);
 }
 
-let _pulseDay = '';
-function servedCopyPulse() {   // 2026-12-17 (أمر main): نبضة النسخة اليومية — تشتغل حتى مع DZ_STAGING_NO_JOBS=1، ومربوطة بمفتاح إعداد served_copy_pulse (مفعّلة افتراضيًا).
-  try {
-    let on = true; try { const s = D.getSettings(); if (s && s.served_copy_pulse === false) on = false; } catch (e) {}
-    if (!on) return { off: true };
-    const d = cairo().day; if (_pulseDay === d) return { done: true, day: d };
-    const r = servedDbCopy();
-    _pulseDay = d;
-    try { D.audit('النظام', (r && r.skipped) ? 'served_db_copy_skip' : 'served_db_copy', 'settings', (r && r.file) || 'pulse', r || {}); } catch (e) {}
-    return r;
-  } catch (e) {
-    try { D.audit('النظام', 'served_db_copy_error', 'settings', 'pulse', { err: String(e && e.message || e).slice(0, 200) }); } catch (e2) {}
-    return { error: String(e && e.message || e) };
-  }
-}
 function tick(src) {
   // 2026-12-14 (main): نبض ساعة للفحص المالي — fin_audit بيتكتب بالـtriggers، فغياب الصفوف مش دليل إن المسار حي.
   try {
@@ -233,12 +202,10 @@ function tick(src) {
   try { const _ir = cairo().day; if (imgDay !== _ir) { imgDay = _ir; const _o = imgRetention(); if (_o) D.audit('النظام', 'img_retention_run', 'attachments', String(_o.due || _o.deleted || 0), { dry_run: !!_o.dry_run, due: _o.due, due_mb: _o.due_mb, deleted: _o.deleted, freed_mb: _o.freed_mb, keep_days: _o.keep_days, mode: _o.mode }); } } catch (e) { try { D.audit('النظام', 'img_retention_error', 'attachments', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   // 2026-12-16: نسخة القاعدة المخدومة — مرة كل يوم، معزولة تمامًا عن نسخة التطبيق
   try { const _sd = cairo().day; if (servedDay !== _sd) { servedDay = _sd; const _o = servedDbCopy(); if (_o && _o.skipped) { D.audit('النظام', 'served_db_copy_skip', 'settings', _o.file, { day: _o.day }); } else { D.audit('النظام', 'served_db_copy', 'settings', _o.file, { integrity: _o.integrity, tables: _o.tables, operations: _o.operations, gz: _o.gz }); } } } catch (e) { try { D.audit('النظام', 'served_db_copy_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
-  // 2026-12-16 (أمر main): تحرير حجوزات الائتمان المنتهية/الملغية — مكمتة، تشغيل متكرر = صفر
-  try { require('./credit-holds').sweepAll(); } catch (e) {}
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
   try { const _r0 = row(); require('./fullarch').maybeRun({ nightlyRunning: running, nightlyOkDay: _r0 && _r0.last_ok ? _r0.last_day : null, log: (a, d, x) => { try { D.audit('النظام', a, 'settings', d || 'fullarch', x || {}); } catch (e) {} } }); } catch (e) { try { D.audit('النظام', 'fullarch_hook_error', 'settings', 'fullarch', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }   // 2026-12-14: أرشيف كامل بعد نجاح الليلي — معزول تمامًا عن نسخة التطبيق
-  try { const rd = cairo().day; if (retDay !== rd) { retDay = rd; require('./retention').report(); try { rotateLogs(); } catch (e) {} try { pruneAutoTasks(); } catch (e) {} } } catch (e) { try { D.audit('النظام', 'retention_dry_error', 'settings', 'retention', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
+  try { const rd = cairo().day; if (retDay !== rd) { retDay = rd; require('./retention').tick(); try { rotateLogs(); } catch (e) {} try { pruneAutoTasks(); } catch (e) {} } } catch (e) { try { D.audit('النظام', 'retention_tick_error', 'settings', 'retention', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   const r = row(); if (!due(r)) return { skipped: true };
   if (r.last_attempt_at && Date.now() - new Date(r.last_attempt_at).getTime() < RETRY_MIN * 60000) return { throttled: true };
   try { D.db.prepare('UPDATE backup_auto SET last_attempt_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
@@ -262,4 +229,4 @@ async function tickApi(req, res, send, readBody, ip) {   // endpoint الكرو�
   catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { src: 'cron', err: String(e && e.message || e).slice(0, 160) }); return send(res, 500, { error: 'تعذر فحص النسخة: ' + String(e && e.message || e).slice(0, 120) }); }
 }
 const password = () => { const r = row(); try { return r && r.pw_enc ? unseal(r.pw_enc) : null; } catch { return null; } };
-module.exports = { servedCopyPulse, servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, password, info, setup, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
+module.exports = { servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, password, info, setup, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
