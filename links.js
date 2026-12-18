@@ -91,9 +91,9 @@ function endPairAssignments(agentCode, partyCode) {
   try { D.db.prepare('SELECT code FROM trucks WHERE owner1=? OR owner2=? OR supplier=?').all(partyCode, partyCode, partyCode).forEach(r => { if (r && r.code) owned.add(String(r.code)); }); } catch (e) {}
   try { D.db.prepare("SELECT truck FROM truck_owner_links WHERE owner_party=? AND status='نشط'").all(partyCode).forEach(r => { if (r && r.truck) owned.add(String(r.truck)); }); } catch (e) {}
   D.tx(() => {
-    try { D.db.prepare("UPDATE truck_agents SET status='ended', decided_at=? WHERE agent=? AND party=? AND status IN ('pending','active')").run(now, agentCode, partyCode); } catch (e) {}
+    try { D.db.prepare("UPDATE truck_agents SET status='ended', decided_at=? WHERE agent=? AND party=? AND status IN ('pending','active')").run(now, agentCode, partyCode); } catch (e) { try { console.error('links:endPairAssignments:truck_agents', String((e && e.message) || e).slice(0, 140)); } catch (_) {} }
     for (const tk of owned) {
-      try { D.db.prepare("UPDATE truck_agent_links SET status='منتهي', ended_at=?, end_reason=? WHERE truck=? AND agent_party=? AND status IN ('نشط','مطلوب','active','pending')").run(now, 'انتهاء علاقة الوكيل بالمالك', tk, agentCode); } catch (e) {}
+      try { D.db.prepare("UPDATE truck_agent_links SET status='منتهي', ended_at=?, end_reason=? WHERE truck=? AND agent_party=? AND status IN ('نشط','مطلوب','active','pending')").run(now, 'انتهاء علاقة الوكيل بالمالك', tk, agentCode); } catch (e) { try { console.error('links:endPairAssignments:truck_agent_links', String((e && e.message) || e).slice(0, 140)); } catch (_) {} }
     }
   });
   D.audit(agentCode, 'link_end_assignments', 'truck_agents', agentCode, { party: partyCode, trucks: [...owned] });
