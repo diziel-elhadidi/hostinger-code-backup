@@ -26,7 +26,7 @@ const rowView = (r, side) => {
 // trucks.agent و drivers.agent فيهم أسماء أشخاص — أي مقارنة بكود وكيل عليهم عمرها ما تنجح.
 // الجدولان ليسا بنفس لغة الحالة: truck_agent_links عربي · truck_agents إنجليزي
 const AGENT_LINK_ST = ['نشط', 'مطلوب', 'active', 'pending'];
-// 2026-12-15: فيه جدولين للربط — truck_agent_links (من مسار الربط) و truck_agents (من مسار تعيين الوكيل على العربية).
+// 2026-12-15: فيه جدولين للربط — truck_agent_links (من مسار الربط) و truck_agents (من مسار تعيين الوكيل على الشاحنة).
 // قراءة واحد بس بتخفّي عربيات مقبولة فعلاً، فبنقرا الاتنين.
 function agentTruckSet(agentCode) {
   const out = new Set(); const c = String(agentCode || '').trim();
@@ -277,7 +277,7 @@ function splitOf(c, o) {
 }
 Object.assign(module.exports, { beneficiaryCode, splitOf });
 
-// ---------- تغيير الوكيل على العربية (خطوة 3) ----------
+// ---------- تغيير الوكيل على الشاحنة (خطوة 3) ----------
 // المالك يطلب بسبب ← الوكيل الحالي يوافق أو يرفض (بسبب) ← الإدارة تعتمد القرار النهائي (بسبب).
 // العربية تفضل مع وكيلها لحد الاعتماد. لو الوكيل ما ردّش في المهلة (agent_change_reply_days) الإدارة تقدر تقرر.
 // الرحلات القائمة تفضل على وكيلها القديم (نسبة وحساب)، والتغيير للرحلات الجاية بس.
@@ -299,7 +299,7 @@ function requestChange({ partyCode, truck, toAgent, reason, bad, nf }) {
   if (D.db.prepare("SELECT 1 FROM agent_changes WHERE truck=? AND status IN ('pending_agent','agent_approved','agent_rejected')").get(truck)) throw bad('يوجد طلب تغيير مفتوح على هذه العربية بالفعل.');
   const id = D.db.prepare('INSERT INTO agent_changes(truck,party,from_agent,to_agent,reason,status,created_at) VALUES(?,?,?,?,?,?,?)').run(truck, partyCode, cur.agent, to, why, 'pending_agent', D.now()).lastInsertRowid;
   D.audit(partyCode, 'agent_change_request', 'trucks', truck, { from: cur.agent, to, reason: why });
-  const NT = require('./notify'); NT.safe(() => { const ids = D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(cur.agent).map(r => r.id); if (ids.length) NT.notify(ids, { title: 'طلب تغيير وكيل', body: `المالك طلب تغيير الوكيل على العربية ${t.head_plate || truck}. ادخل ورد بسبب.`, url: '/', tag: 'ac-' + id }); });
+  const NT = require('./notify'); NT.safe(() => { const ids = D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(cur.agent).map(r => r.id); if (ids.length) NT.notify(ids, { title: 'طلب تغيير وكيل', body: `المالك طلب تغيير الوكيل على الشاحنة ${t.head_plate || truck}. ادخل ورد بسبب.`, url: '/', tag: 'ac-' + id }); });
   return { id };
 }
 function agentReply({ agentCode, id, action, reason, bad, nf }) {
@@ -378,7 +378,7 @@ function truckRequestDecide({ partyCode, id, action, reason, bad, nf, create }) 
   if (action === 'reject') { D.db.prepare("UPDATE agent_truck_requests SET status='rejected', reason=?, decided_at=? WHERE id=? AND status='pending'").run(clip(reason, 200) || null, now, r.id); notifyAgent(r, 'المالك رفض العربية المقترحة', clip(reason, 120)); return { ok: true }; }
   if (!isLinked(r.agent, partyCode)) throw bad('العلاقة مع الوكيل غير مفعّلة.');
   const code = create(JSON.parse(r.data)); D.tx(() => { D.db.prepare("UPDATE agent_truck_requests SET status='accepted', truck=?, decided_at=? WHERE id=? AND status='pending'").run(code, now, r.id); D.db.prepare('INSERT INTO truck_agents(truck,agent,party,status,created_at,decided_at) VALUES(?,?,?,?,?,?)').run(code, r.agent, partyCode, 'active', now, now); });
-  D.audit(partyCode, 'agent_truck_accept', 'trucks', code, { agent: r.agent }); notifyAgent(r, 'المالك وافق على العربية', 'اتسجّلت ' + code + ' (بانتظار اعتماد الإدارة) وبقيت وكيلها.'); return { ok: true, truck: code };
+  D.audit(partyCode, 'agent_truck_accept', 'trucks', code, { agent: r.agent }); notifyAgent(r, 'المالك وافق على الشاحنة', 'اتسجّلت ' + code + ' (بانتظار اعتماد الإدارة) وبقيت وكيلها.'); return { ok: true, truck: code };
 }
 function notifyAgent(r, title, body) { const NT = require('./notify'); NT.safe(() => { const ids = D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(r.agent).map(x => x.id); if (ids.length) NT.notify(ids, { title, body, url: '/', tag: 'atr-' + r.id }); }); }
 Object.assign(module.exports, { truckRequestCreate, truckRequestsFor, truckRequestCancel, truckRequestDecide });

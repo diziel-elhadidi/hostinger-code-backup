@@ -3,7 +3,7 @@
 // كل ميزة بنشتغل عليها تتسجل بوجعها وفايدتها وسطرها التسويقي وحالتها، وكل ميزة معاها إثبات:
 // لقطة شاشة، لينك الشاشة، ونتيجة اختبار. الميزة لا تُعلَّم «تيست» أو «لايف» من غير إثبات واحد على الأقل.
 const STATUSES = ['مخطط', 'قيد الدراسة القانونية', 'قيد البناء', 'تيست', 'لايف'];
-const KINDS = { shot: 'لقطة شاشة', link: 'لينك الشاشة', test: 'نتيجة اختبار' };
+const KINDS = { shot: 'لقطة شاشة', link: 'رابط الشاشة', test: 'نتيجة اختبار' };
 const T = 'https://test.diziel.app';
 const S = T + '/staff/#/';
 
@@ -186,7 +186,7 @@ const SEED = [
   { code: 'FM-30', title: 'أنواع بضاعة وقواعد سلامة', area: 'التشغيل والنقل', status: 'تيست', audience: 'تاجر ومصنع',
     pain: 'تُحمَّل البضاعة الخطرة أو الحساسة على شاحنات غير مخصصة، وتظهر المشكلة في الطريق.',
     benefit: 'كل نوع بضاعة ليه قواعده واشتراطاته، والتحميل بيتفلتر على النوع قبل ما يبدأ.',
-    pitch: 'بضاعتك تتحمّل على العربية الصح — قواعد السلامة بتتفلتر قبل التحميل.',
+    pitch: 'بضاعتك تتحمّل على الشاحنة الصح — قواعد السلامة بتتفلتر قبل التحميل.',
     edge: 'قواعد السلامة لكل نوع بضاعة مربوطة بالمقطورات المتاحة غير موجودة عند أغلب الشركات.',
     screen_url: S + 'cargotypes', evidence: '٢٢ نوع بضاعة و١١ قاعدة سلامة و٣٧ ربط مقطورة مسجلين في قاعدة تيست.' }
 
@@ -406,7 +406,7 @@ module.exports = function (D) {
     const val = (k, n) => (b[k] == null ? null : (String(b[k]).trim().slice(0, n) || null));
     const f = { title, area: val('area', 60), status, audience: val('audience', 120), pain: val('pain', 600), benefit: val('benefit', 600), pitch: val('pitch', 300), edge: val('edge', 600), screen_url: val('screen_url', 400), rival: val('rival', 20), rival_note: val('rival_note', 300) };
     if (f.rival && ['موجود', 'جزئي', 'غير موجود', 'غير متأكد'].indexOf(f.rival) < 0) throw bad('حالة المنافس غير معروفة');
-    if (f.screen_url && !/^https?:\/\//i.test(f.screen_url)) throw bad('لينك الشاشة لازم يبدأ بـ http أو https');
+    if (f.screen_url && !/^https?:\/\//i.test(f.screen_url)) throw bad('رابط الشاشة لازم يبدأ بـ http أو https');
     let id = b.id ? +b.id : null;
     const t = now();
     if (id) {
@@ -420,7 +420,7 @@ module.exports = function (D) {
     }
     if (b.proof && (b.proof.url || b.proof.note || b.proof.data)) addProof(id, b.proof, by, bad);
     if (['تيست', 'لايف'].includes(f.status) && !D.db.prepare('SELECT COUNT(*) c FROM feature_proofs WHERE feature_id=?').get(id).c)
-      throw bad('الميزة ما تتعلّمش «' + f.status + '» من غير إثبات: ضيف لقطة شاشة أو لينك الشاشة أو نتيجة اختبار الأول');
+      throw bad('الميزة ما تتعلّمش «' + f.status + '» من غير إثبات: ضيف لقطة شاشة أو رابط الشاشة أو نتيجة اختبار الأول');
     return { id, title: f.title, status: f.status };
   }
   function addProof(fid, b, by, bad) {

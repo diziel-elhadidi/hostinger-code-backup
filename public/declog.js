@@ -342,7 +342,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
   window.pageDecisions = function (main) {
     styleOnce();
     main.textContent = '';
-    var host = h('div', { id: 'dz-dec-host' }, h('div', { class: 'dz-empty', text: 'بيحمّل…' }));
+    var host = h('div', { id: 'dz-dec-host' }, h('div', { class: 'dz-empty', text: 'يحمّل…' }));
     main.appendChild(host);
     return reload().catch(function (e) { host.textContent = ''; host.appendChild(h('div', { class: 'dz-card red' }, h('h3', {}, 'تعذّر تحميل الشاشة'), h('div', { class: 'dz-why', text: e.message }))); });
   };
@@ -351,7 +351,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
   window.pageDepts = function (main) {
     styleOnce();
     main.textContent = '';
-    var host = h('div', {}, h('div', { class: 'dz-empty', text: 'بيحمّل…' }));
+    var host = h('div', {}, h('div', { class: 'dz-empty', text: 'يحمّل…' }));
     main.appendChild(host);
     return api('depts-overview').then(function (d) {
       host.textContent = '';

@@ -25,7 +25,7 @@ async function route(ctx) {
     const out = st && counts[st] != null ? rows.filter((r) => r.state === st) : rows;
     // 2026-12-17 (أمر محمد عبر Main): البوابة بقت شغالة دايماً على مسار إسناد النقلات (assigngate) —
     // مفتاح drvgate_enabled بقى للعرض بس، فالشاشة ما تقولش «مقفولة» وهي شغالة.
-    return send(res, 200, { rows: out, counts, gate: true, gate_switch: !!require('./drvgate').cfg().on, gate_note: 'شغالة دايماً على مسار إسناد النقلات (رخصة + رقم قومي + صورة وش) — مفتاح drvgate_enabled للعرض بس' }), true;
+    return send(res, 200, { rows: out, counts, gate: true, gate_switch: !!require('./drvgate').cfg().on, gate_note: 'شغالة دايماً على مسار إسناد النقلات (رخصة + رقم قومي + صورة وجه) — مفتاح drvgate_enabled للعرض بس' }), true;
   }
   if (method === 'POST' && p[1] && p[2]) {
     const code = decodeURIComponent(p[1]); const act = String(p[2]);
