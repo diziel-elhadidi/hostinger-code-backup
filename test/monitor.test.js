@@ -1,0 +1,186 @@
+'use strict';
+// test/monitor.test.js — اختبار مراقبة بند ٣٨٨ (تنبيه + حادثة + جاهزية ٩٩٫٥٪)
+//   node test/monitor.test.js
+// بيشتغل على قاعدة مؤقتة من الصفر — مفيش أي لمس لبرود ولا حتى لملفات المشروع.
+const fs = require('fs'), os = require('os'), path = require('path');
+const DIR = process.env.DATA_DIR || fs.mkdtempSync(path.join(os.homedir(), 'dzmon-'));
+process.env.DATA_DIR = DIR;
+process.env.ADMIN_PASSWORD = 'Mon!pass1234';
+process.env.FEATURE_2FA = '0';
+process.env.DIZIEL_BREAKGLASS = '1';
+
+const D = require('../db');
+const probe = require('../monitor/probe');
+const uptime = require('../monitor/uptime');
+const alerts = require('../monitor/alert');
+const incidents = require('../monitor/incidents');
+const monitor = require('../monitor');
+
+let pass = 0; const fails = [];
+const ok = (name, cond, extra) => { if (cond) pass++; else fails.push(name + (extra ? ' :: ' + extra : '')); };
+
+// مستخدم واحد عشان فحص القراءة يعدّي
+const h = D.hashPw('pw');
+D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change) VALUES(?,?,?,?,?,1,0)').run('admin', 'admin', 'admin', h.salt, h.hash);
+
+// ---------- 1) الجاهزية: ٩٩٫٥٪ = ٢١٦ دقيقة توقف مسموحة في ٣٠ يوم ----------
+(function availability() {
+  ok('جاهزية: ميزانية ٣٠ يوم = ٢١٦ دقيقة', uptime.budgetMinutes(30) === 216, String(uptime.budgetMinutes(30)));
+  ok('جاهزية: ميزانية ٧ أيام = 50.4 دقيقة', uptime.budgetMinutes(7) === 50.4, String(uptime.budgetMinutes(7)));
+  uptime.ensure(D); alerts.ensure(D); incidents.ensure(D);
+  D.wipeTable('monitor_samples', { reason: 'monitor test' });
+
+  // ٣٠ يوم عيّنة كل ٥ دقايق (وزن العينة الأقصى ٥ دقايق = نفس الدقة)
+  const now = Date.parse('2026-12-18T12:00:00Z');
+  const start = now - 30 * 864e5;
+  const STEP = 300000;
+  const total = Math.round((30 * 864e5) / STEP);
+  const ins = D.db.prepare('INSERT INTO monitor_samples(at, ok, failed, ms) VALUES(?,?,?,?)');
+  const fill = (downFrom, downTo) => {
+    D.wipeTable('monitor_samples', { reason: 'monitor test' });
+    D.tx(() => {
+      for (let i = 0; i < total; i++) {
+        const at = new Date(start + i * STEP).toISOString();
+        const down = i >= downFrom && i < downTo;
+        ins.run(at, down ? 0 : 1, down ? 'http_health' : '', 20);
+      }
+    });
+  };
+  fill(1000, 1020);   // ٢٠ عينة × ٥ دقايق = ١٠٠ دقيقة توقف
+  const a = uptime.availability(D, { days: 30, now });
+  ok('جاهزية: العينات اتقاست', a.samples === total, String(a.samples));
+  ok('جاهزية: التوقف ≈ ١٠٠ دقيقة', Math.abs(a.down_minutes - 100) <= 5, String(a.down_minutes));
+  ok('جاهزية: النسبة ≈ 99.77%', a.uptime_pct > 99.7 && a.uptime_pct < 99.85, String(a.uptime_pct));
+  ok('جاهزية: فوق الهدف = ok', a.status === 'ok', a.status);
+  ok('جاهزية: الميزانية المتبقية ≈ ١١٦', Math.abs(a.remaining_minutes - 116) <= 5, String(a.remaining_minutes));
+
+  // توقف ٣٠٠ دقيقة → تحت ٩٩٫٥٪ = خرق
+  fill(1000, 1060);
+  const b = uptime.availability(D, { days: 30, now });
+  ok('جاهزية: ٣٠٠ دقيقة توقف = خرق الهدف', b.status === 'breach', b.status + ' ' + b.uptime_pct);
+
+  // بيانات قليلة → مش حكم
+  D.wipeTable('monitor_samples', { reason: 'monitor test' });
+  ins.run(new Date(now - 60000).toISOString(), 1, '', 10);
+  const c = uptime.availability(D, { days: 30, now });
+  ok('جاهزية: عينة واحدة = بيانات غير كافية', c.status === 'insufficient', c.status);
+  ok('جاهزية: مفيش نسبة وهمية', c.uptime_pct === null, String(c.uptime_pct));
+})();
+
+// ---------- 2) التنبيه: تسجيل + تهدئة + إغلاق ----------
+(async function alerting() {
+  D.wipeTable('ops_alerts', { reason: 'monitor test' });
+  let calls = 0;
+  const fakeFetch = async () => { calls++; return { status: 200, json: async () => ({ ok: true }) }; };
+  const env = { MONITOR_TELEGRAM_TOKEN: 'T', MONITOR_CHAT_ID: 'C' };
+
+  const r1 = await alerts.send({ D, key: 'monitor:db_read', title: 'عطل أ', body: 'تفاصيل', now: 1000000, env, fetch: fakeFetch });
+  ok('تنبيه: أول مرة بيتبعت', r1.sent === true && calls === 1, JSON.stringify(r1));
+  const r2 = await alerts.send({ D, key: 'monitor:db_read', title: 'عطل أ', body: 'تفاصيل', now: 1000000 + 60000, env, fetch: fakeFetch });
+  ok('تنبيه: التكرار جوه التهدئة ما بيتبعتش', r2.sent === false && r2.deduped === true && calls === 1, JSON.stringify(r2));
+  const row = D.db.prepare("SELECT * FROM ops_alerts WHERE key='monitor:db_read'").get();
+  ok('تنبيه: التكرار اتعدّ في نفس الصف', row.repeats === 1, String(row.repeats));
+  ok('تنبيه: التنبيه المسجل فيه وسيلة الإرسال', row.via === 'telegram', String(row.via));
+
+  const r3 = await alerts.send({ D, key: 'monitor:db_read', title: 'عطل أ', body: 'تفاصيل', now: 1000000 + 31 * 60000, env, fetch: fakeFetch });
+  ok('تنبيه: بعد التهدئة بيتبعت تاني', r3.sent === true && calls === 2, JSON.stringify(r3));
+  ok('تنبيه: القديم اتقفل والجديد مفتوح', alerts.openAlerts(D).length === 1, String(alerts.openAlerts(D).length));
+
+  const dry = await alerts.send({ D, key: 'monitor:http_page', title: 'عطل ب', body: '', now: 1000000, env: { MONITOR_DRY: '1' }, fetch: fakeFetch });
+  ok('تنبيه: DRY بيسجل من غير إرسال', dry.sent === false && dry.via === 'dry', JSON.stringify(dry));
+  const noenv = await alerts.send({ D, key: 'monitor:quota', title: 'عطل ج', body: '', now: 1000000, env: {}, fetch: fakeFetch });
+  ok('تنبيه: من غير إعداد بيتسجل noenv', noenv.sent === false && noenv.via === 'noenv', JSON.stringify(noenv));
+  ok('تنبيه: الصمت مش مسموح — مفيش تنبيه ضايع', D.db.prepare('SELECT count(*) c FROM ops_alerts').get().c === 4, String(D.db.prepare('SELECT count(*) c FROM ops_alerts').get().c));
+
+  alerts.close(D, 'monitor:http_page', 2000000);
+  ok('تنبيه: الإغلاق بيسيب صفر مفتوح للمفتاح', !alerts.openAlerts(D).some((x) => x.key === 'monitor:http_page'));
+})();
+
+// ---------- 3) الحادثة: استلام → إصلاح → إغلاق، ووقت الإصلاح ----------
+(function incidentLifecycle() {
+  D.wipeTable('ops_incidents', { reason: 'monitor test' });
+  const t0 = '2026-12-18T10:00:00Z';
+  const inc = incidents.open(D, { title: 'عطل: قراءة القاعدة', failed: ['db_read'], at: t0 });
+  ok('حادثة: اتفتحت', inc && inc.status === 'open', JSON.stringify(inc));
+  const again = incidents.open(D, { title: 'عطل: قراءة القاعدة', failed: ['db_read'], at: '2026-12-18T10:05:00Z' });
+  ok('حادثة: مفيش حادثة مكررة بنفس الفحص', again.id === inc.id && again.existing === true, JSON.stringify(again));
+
+  incidents.ack(D, inc.id, 'mostafa', '2026-12-18T10:07:00Z');
+  incidents.startRepair(D, inc.id, 'mostafa', '2026-12-18T10:10:00Z');
+  const done = incidents.resolve(D, inc.id, 'mostafa', '2026-12-18T11:30:00Z', 'رجعت');
+  ok('حادثة: اتقفلت', done.status === 'resolved', done.status);
+  ok('حادثة: وقت الإصلاح ٩٠ دقيقة', done.mttr_minutes === 90, String(done.mttr_minutes));
+  ok('حادثة: جوه هدف الساعتين', done.mttr_minutes <= incidents.MTTR_TARGET_MIN);
+
+  const slow = incidents.open(D, { title: 'عطل: صفحة', failed: ['http_page'], at: '2026-12-18T08:00:00Z' });
+  incidents.resolve(D, slow.id, 'auto', '2026-12-18T12:00:00Z', 'بطيء');
+  const st = incidents.stats(D, { days: 30, now: Date.parse('2026-12-18T13:00:00Z') });
+  ok('حادثة: الإحصاء عدّ ٢', st.total === 2 && st.resolved === 2, JSON.stringify(st));
+  ok('حادثة: المتوسط ١٦٥ دقيقة', st.avg_mttr_minutes === 165, String(st.avg_mttr_minutes));
+  ok('حادثة: واحدة بس جوه الهدف = 50%', st.within_target_pct === 50, String(st.within_target_pct));
+  ok('حادثة: أسوأ حالة ٢٤٠', st.worst_mttr_minutes === 240, String(st.worst_mttr_minutes));
+
+  const rb = incidents.runbook(['http_api_guard', 'db_read']);
+  ok('مسار الإصلاح: خطوات للفحصين', rb.checks.length === 2 && rb.checks.every((c) => c.steps.length > 0), JSON.stringify(rb.checks.map((c) => c.steps.length)));
+  ok('مسار الإصلاح: كل فحص في probe ليه خطوات', probe.ORDER.every((id) => (incidents.RUNBOOK[id] || []).length > 0), probe.ORDER.filter((id) => !(incidents.RUNBOOK[id] || []).length).join(','));
+})();
+
+// ---------- 4) الفحص نفسه: سليم وفاشل ----------
+(async function probing() {
+  const goodFetch = async (u) => {
+    if (u.endsWith('/api/health')) return { status: 200, headers: { get: () => 'application/json' }, text: async () => JSON.stringify({ status: 'ok' }) };
+    if (u.endsWith('/api/meta')) return { status: 401, headers: { get: () => 'application/json' }, text: async () => '{"error":"سجّل الدخول"}' };
+    return { status: 200, headers: { get: () => 'text/html; charset=utf-8' }, text: async () => '<html>' + 'x'.repeat(900) + '</html>' };
+  };
+  const p1 = await probe.run({ D, fetch: goodFetch, baseUrl: 'http://x', dir: DIR });
+  ok('فحص: النظام السليم بيعدّي', p1.ok === true, JSON.stringify(p1.failed));
+  ok('فحص: كل الفحوصات اتنفذت', p1.checks.length === probe.ORDER.length, String(p1.checks.length));
+
+  const badFetch = async (u) => {
+    if (u.endsWith('/api/health')) return { status: 503, headers: { get: () => 'application/json' }, text: async () => JSON.stringify({ status: 'down' }) };
+    if (u.endsWith('/api/meta')) return { status: 200, headers: { get: () => 'application/json' }, text: async () => '{"user":"x"}' };
+    return { status: 500, headers: { get: () => 'text/html' }, text: async () => 'err' };
+  };
+  const p2 = await probe.run({ D, fetch: badFetch, baseUrl: 'http://x', dir: DIR });
+  ok('فحص: العطل بينكشف', p2.ok === false && p2.failed.includes('http_health'), JSON.stringify(p2.failed));
+  ok('فحص: تسريب الـAPI بينكشف', p2.failed.includes('http_api_guard'), JSON.stringify(p2.failed));
+  ok('فحص: صفحة واقعة بينكشف', p2.failed.includes('http_page'), JSON.stringify(p2.failed));
+  ok('فحص: كل فحص فاشل ليه تفاصيل', p2.checks.filter((c) => c.ok === false).every((c) => c.detail), JSON.stringify(p2.checks));
+})();
+
+// ---------- 5) الدورة الكاملة: عطل → تنبيه + حادثة، وبعدها رجوع → إغلاق تلقائي ----------
+(async function fullCycle() {
+  D.wipeTable('monitor_samples', { reason: 'monitor test' }); D.wipeTable('ops_alerts', { reason: 'monitor test' }); D.wipeTable('ops_incidents', { reason: 'monitor test' });
+  const badFetch = async () => ({ status: 500, headers: { get: () => 'text/html' }, text: async () => 'down' });
+  const goodFetch = async (u) => {
+    if (u.endsWith('/api/health')) return { status: 200, headers: { get: () => 'application/json' }, text: async () => JSON.stringify({ status: 'ok' }) };
+    if (u.endsWith('/api/meta')) return { status: 401, headers: { get: () => 'application/json' }, text: async () => '{}' };
+    return { status: 200, headers: { get: () => 'text/html' }, text: async () => '<html>' + 'x'.repeat(900) + '</html>' };
+  };
+  const env = { MONITOR_TELEGRAM_TOKEN: 'T', MONITOR_CHAT_ID: 'C' };
+  const sent = [];
+  const fakeFetch = async (url, o) => { if (String(url).includes('api.telegram.org')) { sent.push(JSON.parse(o.body)); return { status: 200, json: async () => ({ ok: true }) }; } return badFetch(url); };
+
+  const r1 = await monitor.tick({ D, probe: { D, fetch: fakeFetch, baseUrl: 'http://x', dir: DIR }, alert: { env, fetch: fakeFetch } });
+  ok('دورة: الفحص الفاشل بيفتح حادثة', r1.ok === false && r1.incident && r1.incident.status === 'open', JSON.stringify(r1.incident));
+  ok('دورة: التنبيه اتبعت لغرفة التحكم', sent.length === 1 && /عطل في النظام/.test(sent[0].text), String(sent.length));
+  ok('دورة: التنبيه فيه أول خطوة إصلاح', /أول خطوة إصلاح/.test(sent[0].text), sent[0].text.slice(0, 120));
+  ok('دورة: العينة اتسجلت', D.db.prepare('SELECT count(*) c FROM monitor_samples').get().c === 1);
+
+  const fakeFetch2 = async (url, o) => { if (String(url).includes('api.telegram.org')) { sent.push(JSON.parse(o.body)); return { status: 200, json: async () => ({ ok: true }) }; } return goodFetch(url); };
+  const r2 = await monitor.tick({ D, probe: { D, fetch: fakeFetch2, baseUrl: 'http://x', dir: DIR }, alert: { env, fetch: fakeFetch2 } });
+  ok('دورة: الرجوع بيقفل الحادثة تلقائي', r2.ok === true && r2.resolved === 1, JSON.stringify(r2));
+  ok('دورة: مفيش حادثة مفتوحة بعد الرجوع', incidents.list(D, 'open').length === 0, String(incidents.list(D, 'open').length));
+  ok('دورة: التنبيه المفتوح اتقفل', alerts.openAlerts(D).filter((x) => /^monitor:/.test(x.key)).length === 0);
+
+  const st = monitor.status(D, { now: Date.now() });
+  ok('حالة: فيها ٢٤ ساعة و٧ و٣٠ يوم', !!st.availability.h24 && !!st.availability.d7 && !!st.availability.d30);
+  ok('حالة: هدف الجاهزية ٩٩٫٥', st.target_pct === 99.5, String(st.target_pct));
+  ok('حالة: فيها إحصاء الإصلاح', st.incidents && st.incidents.target_minutes === 120, JSON.stringify(st.incidents && st.incidents.target_minutes));
+})();
+
+setTimeout(() => {
+  try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { /* مفيش */ }
+  if (fails.length) { console.error('✗ ' + fails.length + ' فشل\n' + fails.map((f) => '  ✗ ' + f).join('\n')); process.exit(1); }
+  console.log('✓ ' + pass + ' فحص ناجح — monitor (بند ٣٨٨)');
+}, 300);
