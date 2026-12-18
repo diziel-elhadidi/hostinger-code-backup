@@ -114,7 +114,7 @@ async function route(ctx) {
     const TR = require('./track'); if (TR.tooMany('drvdoc|' + u.id, 60)) { const e = new Error('محاولات كتير على رفع المستندات. استنى دقيقة وجرّب تاني.'); e.status = 429; e.code = 'RATE_LIMITED'; e.en = 'Too many document uploads. Wait a minute and try again.'; throw e; }
     const b = await readBody(req, 12e6); const kinds = [KIND.road, KIND.photo, KIND.waybill, KIND.pod]; const kind = kinds.includes(b.kind) ? b.kind : null; if (!kind) { const e = bad('اختار نوع المستند. المسموح: ' + kinds.join(' / ')); e.code = 'KIND_NOT_ALLOWED'; e.en = 'Choose a document type. Allowed: Road expenses / Photo / Waybill / Proof of delivery (POD).'; throw e; }
     const o = tripsOf(K.computeAll(), who).find(x => x.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
-    if (o._settled) throw bad('حساب الرحلة اتقفل');
+    if (o._settled) throw bad('أُغلق حساب الرحلة');
     const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
     const UP = require('./uploads'); UP.checkExt(b.name, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf'], bad); const _sha = UP.hashOfB64(b.data);
     const _dup = _sha ? UP.findByHash(_sha, o.code) : null;

@@ -165,7 +165,7 @@ async function agentRoutes(ctx) {
       // 2026-12-15 17:56 (main، مراجعة مستقلة): الوكيل يرى مديري مركباته هو فقط — مركبة خارج وكالته 403 لا 200.
       // الإضافة/الشيل للمالك بس، فالفعل المستحيل 403 (قرار محمد 2026-12-15 عبر main، ٢:٥٥ م).
       const TM = require('./truckmanagers'); const tk = String(p[2]).toUpperCase();
-      if (method !== 'GET') throw forbid('الوكيل مايضيفش مدراء — الإضافة من المالك بس');
+      if (method !== 'GET') throw forbid('الوكيل لا يضيف مدراء — الإضافة من المالك فقط');
       let fleet;
       try { fleet = (L.fleetOf(a.code) || []).map((x) => String(x).toUpperCase()); }
       catch (e) { const err = new Error('تعذر التحقق من شاحنات الوكيل: ' + (e && e.message ? e.message : e)); err.status = 500; throw err; }

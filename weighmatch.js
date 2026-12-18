@@ -417,7 +417,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (p[1] === 'skip' && method === 'POST') {
     const b = await readBody(req); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
     if (!(isStaff(u) || canOpsDecide(u, o))) throw forbid('تعليم «غير محتاجة ميزان» من المكتب أو التشغيل');
-    if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة — مينفعش تتعدل');
+    if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة — لا يمكن تعديلها');
     if (b.clear === true) {
       D.tx(() => {
         D.update('operations', o.code, { weigh_skip: null, weigh_skip_at: null, weigh_skip_by: null }, me);

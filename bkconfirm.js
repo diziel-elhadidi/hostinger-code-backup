@@ -22,7 +22,7 @@ async function requestCode(user, action, bad) {
   let mailOk = false;
   if (email && require('./mail').EMAIL_RE.test(email)) {
     try {
-      mailOk = !!(await require('./mail').send([{ to: email, subject: 'كود تأكيد عملية نسخ احتياطي', text: 'كود تأكيد عملية (' + actionLabel(action) + ') على النسخ الاحتياطي: ' + code + '\nالكود صالح 10 دقايق ومرة واحدة بس. لو مش أنت اللي طالب العملية، غيّر كلمة سر حسابك فورًا وراجع سجل النشاط.' }]));
+      mailOk = !!(await require('./mail').send([{ to: email, subject: 'كود تأكيد عملية نسخ احتياطي', text: 'كود تأكيد عملية (' + actionLabel(action) + ') على النسخ الاحتياطي: ' + code + '\nالكود صالح ١٠ دقائق ومرة واحدة فقط. إذا لم تكن أنت من طلب العملية، فغيّر كلمة سر حسابك فوراً وراجع سجل النشاط.' }]));
     } catch (e) { console.error('bkconfirm mail', e && e.message); mailOk = false; }
   }
   // إشعار فوري لكل حسابات المالك لحظة الطلب — مش بعد التنفيذ

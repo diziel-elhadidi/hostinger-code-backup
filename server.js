@@ -1416,7 +1416,7 @@ async function apiInner(req, res, url) {
   if (p[0] === 'public' && p[1] === 'join' && p[2] && method === 'GET') {   // 2026-12-08: كود الدعوة للصفحة العامة /join
     if (TR.tooMany('join|' + clientIp(req), 120)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
     const IV = require('./invites'); const L = IV.byCode(p[2]);
-    if (!L) return send(res, 404, { error: 'كود الدعوة غير صحيح أو اتلغى.' }), true;
+    if (!L) return send(res, 404, { error: 'كود الدعوة غير صحيح أو أُلغي.' }), true;
     const cc = IV.campaign(L.campaign_id); const S = D.getSettings();
     return send(res, 200, { ok: true, kind: L.kind, kind_ar: IV.KINDS_AR[L.kind] || L.kind, campaign: cc ? cc.name : '', company: S.brand_name || S.company_name || 'ديزل', used: !!L.signup_at }), true;
   }

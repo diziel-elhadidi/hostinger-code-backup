@@ -272,7 +272,7 @@ function incident(code, row, actor) { return safe(() => {
 // بلاغ اتقفل: للمسجّل + مسؤول المتابعة
 function incidentClosed(code, row, actor) { return safe(() => {
   if (!row) return 0; const ids = drop([byUsername(row.reported_by || row.created_by), ...byEmployee(row.owner)], actor); if (!ids.length) return 0;
-  return notify(ids, { title: 'البلاغ اتقفل', body: `البلاغ ${code}${row.title ? ' (' + String(row.title).slice(0, 60) + ')' : ''}: ${String(row.status || '')}.`, url: '/staff/#/incidents/' + encodeURIComponent(code), tag: 'incclose-' + code }); }); }
+  return notify(ids, { title: 'أُغلق البلاغ', body: `البلاغ ${code}${row.title ? ' (' + String(row.title).slice(0, 60) + ')' : ''}: ${String(row.status || '')}.`, url: '/staff/#/incidents/' + encodeURIComponent(code), tag: 'incclose-' + code }); }); }
 // سائق جديد اتسجل: للإدارة + مدير الأسطول
 function newDriver(code, row, actor) { return safe(() => {
   const ids = drop(staffExact(['admin', 'executive', 'fleet_mgr']), actor); if (!ids.length) return 0;

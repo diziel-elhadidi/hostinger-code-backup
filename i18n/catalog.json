@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2114,
+   "err": 2120,
    "ui": 90004,
    "enum": 1
   },
   "counts": {
-   "total": 15569,
-   "error": 2075,
-   "ui": 13381,
+   "total": 15576,
+   "error": 2081,
+   "ui": 13382,
    "enum": 113
   }
  },
@@ -961,7 +961,7 @@
    "src": "error"
   },
   "err.0191": {
-   "ar": "اكتب سبب الرفض — السائق بيشوفه في تاريخه",
+   "ar": "اكتب سبب الرفض — يراه السائق في تاريخه",
    "en": "Enter the rejection reason — the driver sees it in their history",
    "src": "error"
   },
@@ -1226,7 +1226,7 @@
    "src": "error"
   },
   "err.0244": {
-   "ar": "كود الدعوة غير صحيح أو اتلغى.",
+   "ar": "كود الدعوة غير صحيح أو أُلغي.",
    "en": "The invitation code is invalid or cancelled.",
    "src": "error"
   },
@@ -1431,7 +1431,7 @@
    "src": "error"
   },
   "err.0285": {
-   "ar": "الطلب اتحوّل عقد بالفعل:",
+   "ar": "حُوّل الطلب إلى عقد بالفعل:",
    "en": "The request was already converted to contract: ",
    "src": "error"
   },
@@ -12321,7 +12321,7 @@
    "src": "ui"
   },
   "ui.2026": {
-   "ar": "جرّب دلوقتي: اطلب نقلة",
+   "ar": "جرّب الآن: اطلب نقلة",
    "en": "Try it now: order a truck",
    "src": "ui"
   },
@@ -20541,7 +20541,7 @@
    "src": "ui"
   },
   "ui.3672": {
-   "ar": "المورد اللي اخترت عرضه اعتذر عن التنفيذ.",
+   "ar": "المورد الذي اخترت عرضه اعتذر عن التنفيذ.",
    "en": "The supplier you chose withdrew.",
    "src": "ui"
   },
@@ -31556,7 +31556,7 @@
    "src": "ui"
   },
   "ui.5879": {
-   "ar": "البلاغ اتقفل",
+   "ar": "أُغلق البلاغ",
    "en": "Report closed",
    "src": "ui"
   },
@@ -34414,7 +34414,7 @@
    "src": "error"
   },
   "err.0625": {
-   "ar": "الرسالة ما اتبعتتش:",
+   "ar": "لم تُرسل الرسالة:",
    "en": "The message was not sent:",
    "src": "error"
   },
@@ -34504,7 +34504,7 @@
    "src": "error"
   },
   "err.0647": {
-   "ar": "الوكيل مايضيفش مدراء — الإضافة من المالك بس",
+   "ar": "الوكيل لا يضيف مدراء — الإضافة من المالك فقط",
    "en": "Agents cannot add managers — only the owner can add them",
    "src": "error"
   },
@@ -37364,7 +37364,7 @@
    "src": "error"
   },
   "err.1234": {
-   "ar": "القرار المرجعي ده",
+   "ar": "هذا القرار المرجعي",
    "en": "This reference decision",
    "src": "error"
   },
@@ -37669,7 +37669,7 @@
    "src": "error"
   },
   "err.1295": {
-   "ar": "المفتاح ده لبيئة التيست بس",
+   "ar": "هذا المفتاح لبيئة الاختبار فقط",
    "en": "This key is for the test environment only",
    "src": "error"
   },
@@ -37709,7 +37709,7 @@
    "src": "error"
   },
   "err.1303": {
-   "ar": "المكافأة اتقرّر فيها قبل كده.",
+   "ar": "المكافأة تقرر فيها من قبل.",
    "en": "The bonus has already been decided.",
    "src": "error"
   },
@@ -37974,7 +37974,7 @@
    "src": "error"
   },
   "err.1356": {
-   "ar": "النقلة مقفلة — مينفعش تتعدل",
+   "ar": "النقلة مقفلة — لا يمكن تعديلها",
    "en": "The trip is locked — it cannot be edited",
    "src": "error"
   },
@@ -38784,7 +38784,7 @@
    "src": "error"
   },
   "err.1518": {
-   "ar": "حساب الرحلة اتقفل",
+   "ar": "أُغلق حساب الرحلة",
    "en": "The trip account is closed",
    "src": "error"
   },
@@ -38794,7 +38794,7 @@
    "src": "error"
   },
   "err.1520": {
-   "ar": "حساب المالك أعلى من الأدمن: محدش غير المالك يعدّله",
+   "ar": "حساب المالك أعلى من الأدمن: لا يعدّله أحد غير المالك",
    "en": "The owner account ranks above the admin: only the owner can edit it",
    "src": "error"
   },
@@ -39284,7 +39284,7 @@
    "src": "error"
   },
   "err.1618": {
-   "ar": "سعر العميل مش محسوب على الرحلة دي. مش هينفع تتسجل «تم التحميل» قبل ما التسعير يتحدد.",
+   "ar": "سعر العميل غير محسوب على هذه الرحلة. لا يمكن تسجيل «تم التحميل» قبل تحديد التسعير.",
    "en": "The client price is not calculated for this trip. «Loaded» cannot be recorded before pricing is set.",
    "src": "error"
   },
@@ -43714,7 +43714,7 @@
    "src": "ui"
   },
   "ui.6606": {
-   "ar": "تأكيد كلمة المرور مش مطابق",
+   "ar": "تأكيد كلمة المرور غير مطابق",
    "en": "The password confirmation does not match",
    "src": "ui"
   },
@@ -44024,7 +44024,7 @@
    "src": "ui"
   },
   "ui.6668": {
-   "ar": "الملف مش DZBK2",
+   "ar": "الملف ليس DZBK2",
    "en": "The file is not DZBK2",
    "src": "ui"
   },
@@ -44084,7 +44084,7 @@
    "src": "ui"
   },
   "ui.6680": {
-   "ar": "اللي سجّل العقد ما يراجعوش بنفسه — لازم شخص تاني (فصل الصلاحيات).",
+   "ar": "من سجّل العقد لا يراجعه بنفسه — يجب شخص آخر (فصل الصلاحيات).",
    "en": "Whoever recorded the contract does not review it — another person is needed (separation of duties).",
    "src": "ui"
   },
@@ -44119,7 +44119,7 @@
    "src": "ui"
   },
   "ui.6687": {
-   "ar": "الطلب مش معلق (الحالة:",
+   "ar": "الطلب غير معلق (الحالة:",
    "en": "The request is not pending (status:",
    "src": "ui"
   },
@@ -44299,12 +44299,12 @@
    "src": "ui"
   },
   "ui.6723": {
-   "ar": ": مستند رخصة العربية مش مرفوع",
+   "ar": ": مستند رخصة الشاحنة غير مرفوع",
    "en": ": the truck licence document is not uploaded",
    "src": "ui"
   },
   "ui.6724": {
-   "ar": ": مستند التأمين مش مرفوع",
+   "ar": ": مستند التأمين غير مرفوع",
    "en": ": the insurance document is not uploaded",
    "src": "ui"
   },
@@ -44314,12 +44314,12 @@
    "src": "ui"
   },
   "ui.6726": {
-   "ar": ": مستند السجل التجاري/البطاقة مش مرفوع ومعتمد",
+   "ar": ": مستند السجل التجاري/البطاقة غير مرفوع ومعتمد",
    "en": ": the commercial register / card document is not uploaded and approved",
    "src": "ui"
   },
   "ui.6727": {
-   "ar": ": مستند التأمين مش مرفوع ومعتمد",
+   "ar": ": مستند التأمين غير مرفوع ومعتمد",
    "en": ": the insurance document is not uploaded and approved",
    "src": "ui"
   },
@@ -44434,12 +44434,12 @@
    "src": "ui"
   },
   "ui.6750": {
-   "ar": "التأكيد التاني لازم يكون من شخص تاني — اللي طلب مش اللي يأكّد.",
+   "ar": "التأكيد الثاني يجب أن يكون من شخص آخر — من طلب ليس من يؤكّد.",
    "en": "The second confirmation must come from a different person — the one who requested is not the one who confirms.",
    "src": "ui"
   },
   "ui.6751": {
-   "ar": "اللي وقّع/أكّد أول مرة مش هو اللي يأكّد تاني.",
+   "ar": "من وقّع/أكّد أول مرة ليس من يؤكّد ثانياً.",
    "en": "Whoever signed/confirmed the first time is not the one who confirms again.",
    "src": "ui"
   },
@@ -44494,12 +44494,12 @@
    "src": "ui"
   },
   "ui.6762": {
-   "ar": "الحركة دي اتأكدت بالفعل (",
+   "ar": "هذه الحركة تأكدت بالفعل (",
    "en": "This transaction has already been confirmed (",
    "src": "ui"
   },
   "ui.6763": {
-   "ar": "الحركة اتأكدت بالفعل — الإلغاء مش مسموح.",
+   "ar": "الحركة تأكدت بالفعل — الإلغاء غير مسموح.",
    "en": "The transaction is already confirmed — cancellation is not allowed.",
    "src": "ui"
   },
@@ -44519,7 +44519,7 @@
    "src": "ui"
   },
   "ui.6767": {
-   "ar": "495: المستندات الاختيارية القديمة لسه موجودة",
+   "ar": "495: المستندات الاختيارية القديمة لا تزال موجودة",
    "en": "495: the old optional documents still exist",
    "src": "ui"
   },
@@ -44529,7 +44529,7 @@
    "src": "ui"
   },
   "ui.6769": {
-   "ar": ": مفيش ضريبة خالص",
+   "ar": ": لا توجد ضريبة",
    "en": ": no tax at all",
    "src": "ui"
   },
@@ -44539,7 +44539,7 @@
    "src": "ui"
   },
   "ui.6771": {
-   "ar": "التحويل ده محتاج تأكيد المالك قبل ما يتحول لقيد. اتسجل طلب التأكيد.",
+   "ar": "هذا التحويل يحتاج تأكيد المالك قبل أن يتحول إلى قيد. سُجّل طلب التأكيد.",
    "en": "This transfer needs the owner's confirmation before it becomes a journal entry. The confirmation request has been recorded.",
    "src": "ui"
   },
@@ -44549,7 +44549,7 @@
    "src": "ui"
   },
   "ui.6773": {
-   "ar": "التأكيد مش مسموح",
+   "ar": "التأكيد غير مسموح",
    "en": "Confirmation is not allowed",
    "src": "ui"
   },
@@ -44654,7 +44654,7 @@
    "src": "ui"
   },
   "ui.6794": {
-   "ar": "إيراد الأسبوع المعترف به بعد التسليم (مش المتوقع)",
+   "ar": "إيراد الأسبوع المعترف به بعد التسليم (غير المتوقع)",
    "en": "Revenue for the week recognised after delivery (not expected)",
    "src": "ui"
   },
@@ -44729,7 +44729,7 @@
    "src": "ui"
   },
   "ui.6809": {
-   "ar": "إيميلك الشخصي مش متسجّل. اطلب من مدير النظام يضيفه في إدارة المستخدمين.",
+   "ar": "بريدك الشخصي غير مسجّل. اطلب من مدير النظام إضافته في إدارة المستخدمين.",
    "en": "Your personal email is not registered. Ask the system admin to add it in user management.",
    "src": "ui"
   },
@@ -44739,12 +44739,12 @@
    "src": "ui"
   },
   "ui.6811": {
-   "ar": "لو مش عايز توصلك رسايل منّا تاني: {unsub}",
+   "ar": "إذا لم تكن تريد أن تصلك رسائل منّا مرة أخرى: {unsub}",
    "en": "If you no longer want messages from us: {unsub}",
    "src": "ui"
   },
   "ui.6812": {
-   "ar": "ابعت من فين لفين ونوع البضاعة، ونرجّعلك بالسعر",
+   "ar": "أرسل من أين إلى أين ونوع البضاعة، وسنرد عليك بالسعر",
    "en": "Send where from and to and the goods type, and we will come back to you with the price",
    "src": "ui"
   },
@@ -45714,7 +45714,7 @@
    "src": "ui"
   },
   "ui.7006": {
-   "ar": "مفيش مستندات",
+   "ar": "لا توجد مستندات",
    "en": "No documents",
    "src": "ui"
   },
@@ -46099,7 +46099,7 @@
    "src": "ui"
   },
   "ui.7083": {
-   "ar": "إزاي المحادثة بتشتغل",
+   "ar": "كيف تعمل المحادثة",
    "en": "How the conversation works",
    "src": "ui"
   },
@@ -46194,7 +46194,7 @@
    "src": "ui"
   },
   "ui.7102": {
-   "ar": "الشحنة فين دلوقتي ووصلت لفين.",
+   "ar": "أين الشحنة الآن وإلى أين وصلت.",
    "en": "Where is the shipment now and where has it reached.",
    "src": "ui"
   },
@@ -46789,7 +46789,7 @@
    "src": "ui"
   },
   "ui.7221": {
-   "ar": "النسخ مش متاح",
+   "ar": "النسخ غير متاح",
    "en": "Copying is not available",
    "src": "ui"
   },
@@ -46824,7 +46824,7 @@
    "src": "ui"
   },
   "ui.7228": {
-   "ar": "مش محتاجة ميزان",
+   "ar": "لا تحتاج ميزاناً",
    "en": "No scale needed",
    "src": "ui"
   },
@@ -48094,7 +48094,7 @@
    "src": "ui"
   },
   "ui.7482": {
-   "ar": "السعر النهائي بيتأكد بعد مراجعة تفاصيل الشحنة.",
+   "ar": "السعر النهائي يتأكد بعد مراجعة تفاصيل الشحنة.",
    "en": "The final price is confirmed after the shipment details are reviewed.",
    "src": "ui"
   },
@@ -49284,7 +49284,7 @@
    "src": "ui"
   },
   "ui.7720": {
-   "ar": "أرضية واطية قريبة من الأرض عشان ارتفاع الحمولة الكلي يفضل في المسموح.",
+   "ar": "أرضية منخفضة قريبة من الأرض حتى يبقى ارتفاع الحمولة الكلي في المسموح.",
    "en": "A low floor close to the ground so the overall load height stays within the permitted limit.",
    "src": "ui"
   },
@@ -49509,7 +49509,7 @@
    "src": "ui"
   },
   "ui.7765": {
-   "ar": "أتابع الشحنة إزاي على الطريق؟",
+   "ar": "كيف أتابع الشحنة على الطريق؟",
    "en": "How do I follow the shipment on the road?",
    "src": "ui"
   },
@@ -50199,7 +50199,7 @@
    "src": "ui"
   },
   "ui.7903": {
-   "ar": "السعر بيتحسب إزاي؟",
+   "ar": "كيف يُحسب السعر؟",
    "en": "How is the price calculated?",
    "src": "ui"
   },
@@ -57687,7 +57687,7 @@
    "src": "ui"
   },
   "ui.9411": {
-   "ar": "الإيميل ده مسجل على أكتر من حساب. اتصل بمدير النظام.",
+   "ar": "هذا البريد مسجل على أكثر من حساب. اتصل بمدير النظام.",
    "en": "This email is registered on more than one account. Contact the system administrator.",
    "src": "ui"
   },
@@ -75562,7 +75562,7 @@
    "src": "ui"
   },
   "ui.80112": {
-   "ar": "لا يحتاج كود",
+   "ar": "مش محتاج كود",
    "en": "No code needed",
    "src": "ui"
   },
@@ -78084,6 +78084,41 @@
   "ui.b0007": {
    "ar": "شيفتك:",
    "en": "Your shift:",
+   "src": "ui"
+  },
+  "err.2114": {
+   "ar": "اكتب سبب الرفض — السائق بيشوفه في تاريخه",
+   "en": "Enter the rejection reason — the driver sees it in their history",
+   "src": "error"
+  },
+  "err.2115": {
+   "ar": "كود الدعوة غير صحيح أو اتلغى.",
+   "en": "The invitation code is invalid or cancelled.",
+   "src": "error"
+  },
+  "err.2116": {
+   "ar": "الطلب اتحوّل عقد بالفعل:",
+   "en": "The request was already converted to contract: ",
+   "src": "error"
+  },
+  "err.2117": {
+   "ar": "الطلب ده مش بتاعك",
+   "en": "This request is not yours",
+   "src": "error"
+  },
+  "err.2118": {
+   "ar": "البوليصة دي ملغاة ومش متاحة على حسابك",
+   "en": "This policy is cancelled and not available on your account",
+   "src": "error"
+  },
+  "err.2119": {
+   "ar": "الإيميل ده مسجل على أكتر من حساب. اتصل بمدير النظام.",
+   "en": "This email is registered on more than one account. Contact the system administrator.",
+   "src": "error"
+  },
+  "ui.c0002": {
+   "ar": "هذا التعديل يحتاج موافقة مستخدم آخر. الطلب رقم",
+   "en": "This edit needs another user's approval. Request number",
    "src": "ui"
   }
  }
