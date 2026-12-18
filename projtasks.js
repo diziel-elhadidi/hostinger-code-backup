@@ -157,7 +157,11 @@ function card(t) {
 async function route({ req, res, url }) {
   const p = url.pathname;
   if (p !== '/tasks' && p !== '/tasks/') return false;
-  const H = (code, html) => { res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, no-cache, must-revalidate', 'Content-Security-Policy': "frame-ancestors 'self'", 'X-Content-Type-Options': 'nosniff' }); res.end(html); };
+  const _L = require('./i18n/lang.js');
+  const _lg = _L.langOf(req || {});
+  const H = (code, html) => { res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, no-cache, must-revalidate', 'Content-Security-Policy': "frame-ancestors 'self'", 'X-Content-Type-Options': 'nosniff' });
+    if (_lg === 'en') { const _r = _L.translateMarkup(html, _lg); if (_r.untranslated.length) { try { console.log('[i18n] projtasks untranslated:', _r.untranslated.length, JSON.stringify(_r.untranslated.slice(0,5))); } catch (e) {} } res.end(_r.html.replace('lang="ar" dir="rtl"', 'lang="en" dir="ltr"')); return; }
+    res.end(html); };
   const u = who_(req);
   if (!u) { H(403, `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تسجيل الدخول</title><style>${CSS}</style></head><body><div class="wrap"><h1>محتاج تسجيل دخول</h1><div class="sub">افتح <a style="color:#93c5fd" href="/">الداشبورد</a> وسجّل دخولك الأول.</div></div></body></html>`); return true; }
   const embed = url.searchParams.get('embed') === '1';
