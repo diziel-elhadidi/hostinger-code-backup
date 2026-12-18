@@ -4365,7 +4365,6 @@ window.I18N_EN={
   "{} سجّل عهدة {} جنيه على النقلة {}. اعتمدها أو ارفضها.":"{} reported custody of EGP {} on trip {}. Approve or reject it.",
   "مهم: موظف السيلز بيشوف عملاءه، وموظف الأوبريشن بيشوف شاحناته ونقلاتها، عن طريق الربط ده. من غير ربط هيشوف اللي سجّله بنفسه بس. مدير القسم بيشوف شغل قسمه كله.":"Important: a sales employee sees his clients, and an operations employee sees his trucks and their trips, through this link. Without it he sees only what he recorded himself. A department manager sees all of his department.",
   "مسؤول شؤون الموظفين":"HR officer",
-  "بيتابع الحضور والانصراف لكل الموظفين ويعتمد الانصراف المبكر، ويوافق على الإجازات أو يرفضها، ويفتح ملفات الموظفين. الرواتب والمرتبات بتفضل للمالية بس. الصلاحية دي بتتضاف على دوره الأساسي.":"Follows attendance for all employees and approves early check-outs, approves or rejects leave, and opens employee files. Salaries and payroll stay with finance. This is added on top of the user's main role.",
   "+ شؤون الموظفين":"+ HR",
   "الموافقة للإدارة أو مدير القسم أو مسؤول شؤون الموظفين":"Approval is for management, the department manager or the HR officer",
   "اعتماد الانصراف المبكر لمدير القسم أو المالية أو مسؤول شؤون الموظفين":"Approving an early check-out is for the department manager, finance or the HR officer",
@@ -5409,7 +5408,6 @@ window.I18N_EN={
   "رحّله":"Posted by",
   "ملف الموظف":"Employee file",
   "— إنشاء موظف جديد تلقائياً بنفس الاسم —":"— Create a new employee automatically with the same name —",
-  "كل مستخدم ليه سجل موظف (للراتب والحضور والإجازات). سيبها على (إنشاء تلقائي) أو اختار موظف موجود.":"Every user has an employee record (for salary, attendance and leave). Leave it on automatic or pick an existing employee.",
   "الموظفين (الراتب والحضور والإجازات)":"Employees (salary, attendance, leave)",
   "تمت الموافقة على إجازتك":"Your leave was approved",
   "اترفض طلب إجازتك":"Your leave request was rejected",
@@ -5613,7 +5611,6 @@ window.I18N_EN={
   "بحث في كل النظام":"Search everything",
   "ابحث باسم أو كود أو لوحة، أو اسأل سؤال (Ctrl K)":"Search by name, code or plate, or ask a question (Ctrl K)",
   "الأتمتة":"Automation",
-  "الإيميل (لرسايل الأتمتة)":"Email (for automation messages)",
   "إشعار موبايل":"Mobile notification",
   "إيميل":"Email",
   "كل":"Every",
@@ -6246,7 +6243,6 @@ window.I18N_EN={
   "المورد (اختياري)":"Supplier (optional)",
   "اختر سائقًا موجودًا":"Choose an existing driver",
   "اختر السائق صاحب الحساب":"Choose the driver who owns the account",
-  "حساب السائق بيفتح تطبيق السائق فقط، من غير أي صلاحيات مالية، ومش بيتعمل له سجل موظف. هيطلب منه تغيير كلمة المرور أول دخول.":"A driver account opens the driver app only, with no financial permissions, and no employee record is created. They will be asked to change the password at first sign-in.",
   "السائق صاحب الحساب":"Driver who owns the account",
   "— اختر السائق —":"— Choose the driver —",
   "سائق (تطبيق السائق فقط)":"Driver (driver app only)",
@@ -11065,7 +11061,19 @@ window.I18N_EN={
   "· بواسطة {} · {}":"· by {} · {}",
   "الحالة: {} • {}%":"Status: {} • {}%",
   "المسؤول: {} ({})":"Owner: {} ({})",
-  "كل حالات التنفيذ":"All execution statuses"
+  "كل حالات التنفيذ":"All execution statuses",
+  "المقاس والنوع يُحفظان على حسابك ويبقيان كما هما على أي جهاز.":"Size and type are saved to your account and stay the same on any device.",
+  "إن سجّلت مبلغًا، تُحفظ العهدة والرحلة معًا: وإن فشل أي شيء، فلا رحلة ولا عهدة.":"If you record an amount, the custody and the trip are saved together: if anything fails, there is no trip and no custody.",
+  "الإيميل (لرسائل الأتمتة)":"Email (for automation messages)",
+  "حساب السائق يفتح تطبيق السائق فقط، بدون أي صلاحيات مالية، ولا يُنشأ له سجل موظف. سيُطلب منه تغيير كلمة المرور عند أول دخول.":"A driver account opens the driver app only, with no financial permissions, and no employee record is created for it. They will be asked to change the password on first sign-in.",
+  "لكل مستخدم سجل موظف (للراتب والحضور والإجازات). اتركها على (إنشاء تلقائي) أو اختر موظفًا موجودًا.":"Each user has an employee record (for salary, attendance and leave). Leave it on (automatic creation) or choose an existing employee.",
+  "مهم: موظف السيلز يرى عملاءه، وموظف الأوبريشن يرى شاحناته ورحلاتها، عبر هذا الربط. وبدون ربط سيرى ما سجّله بنفسه فقط. ومدير القسم يرى عمل قسمه كله.":"Important: the sales employee sees their customers, and the operations employee sees their trucks and their trips, through this link. Without a link they see only what they recorded themselves. The section admin sees all of their section's work.",
+  "11 رقمًا، يبدأ بـ010 أو 011 أو 012 أو 015. لا يمكن تكراره على حساب آخر.":"11 digits, starting with 010, 011, 012 or 015. It cannot be repeated on another account.",
+  "يتابع الحضور والانصراف لكل الموظفين ويعتمد الانصراف المبكر، ويوافق على الإجازات أو يرفضها، ويفتح ملفات الموظفين. والرواتب والمرتبات تبقى للمالية فقط. وتُضاف هذه الصلاحية إلى دوره الأساسي.":"Follows attendance and clock-out for all employees, approves early clock-out, approves or rejects leave, and opens employee files. Salaries and payroll stay with finance only. This permission is added to their base role.",
+  "بيتابع الحضور والانصراف لكل الموظفين ويعتمد الانصراف المبكر، ويوافق على الإجازات أو يرفضها، ويفتح ملفات الموظفين. الرواتب والمرتبات بتفضل للمالية بس. الصلاحية دي بتتضاف على دوره الأساسي.":"Follows attendance for all employees and approves early check-outs, approves or rejects leave, and opens employee files. Salaries and payroll stay with finance. This is added on top of the user's main role.",
+  "كل مستخدم ليه سجل موظف (للراتب والحضور والإجازات). سيبها على (إنشاء تلقائي) أو اختار موظف موجود.":"Every user has an employee record (for salary, attendance and leave). Leave it on automatic or pick an existing employee.",
+  "الإيميل (لرسايل الأتمتة)":"Email (for automation messages)",
+  "حساب السائق بيفتح تطبيق السائق فقط، من غير أي صلاحيات مالية، ومش بيتعمل له سجل موظف. هيطلب منه تغيير كلمة المرور أول دخول.":"A driver account opens the driver app only, with no financial permissions, and no employee record is created. They will be asked to change the password at first sign-in."
 };
 /* i18n client runtime — BUILD: scripts/i18n-build.js. متعدّلوش بإيدكم.
    نفس منطق محرك الترجمة اللي في public/app.js (look + compound + قوالب {}).
