@@ -173,7 +173,9 @@ function page(lang, req) {
     const nm = (T.apps[a.key] || [a.name, a.blurb])[0];
     const bl = (T.apps[a.key] || [a.name, a.blurb])[1];
     const v = a.latest;
-    const iconBox = a.icon ? '<img src="' + esc(a.icon) + '?v=' + encodeURIComponent(String(v && v.built_at || '')) + '" alt="" width="56" height="56" loading="lazy">' : '<div class="noicon">' + esc(String(nm).replace(/^تطبيق\s*/, '').slice(0, 2)) + '</div>';
+    // 2026-12-18: الأيقونة بتتعرض بس لو الملف موجود فعلًا على الديسك — أيقونة مكسورة أسوأ من حرف بديل
+    const iconOk = a.icon && fs.existsSync(fullOf(a.icon));
+    const iconBox = iconOk ? '<img src="' + esc(a.icon) + '?v=' + encodeURIComponent(String(v && v.built_at || '')) + '" alt="" width="56" height="56" loading="lazy">' : '<div class="noicon">' + esc(String(nm).replace(/^تطبيق\s*/, '').slice(0, 2)) + '</div>';
     const qrs = v && v.available && v.url ? qrSvg(ORIGIN + v.url) : '';
     // 2026-12-18: المتجر أولًا لما يكون فيه، وبعده الملف المرفوع، وبعده النسخة المنشورة على موقع الشركة.
     // مفيش زرار بيظهر لملف مش موجود — عشان ما نودّيش الزائر لصفحة HTML بدل ملف.
