@@ -27,7 +27,8 @@ function server(healthStatus) {
       if (u === '/' || u === '/staff/') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<html></html>'); }
       res.writeHead(404); res.end('');
     });
-    s.listen(0, '127.0.0.1', () => resolve({ s, port: s.address().port }));
+    s.on('error', (e) => { console.log('listen error', e.message); });
+    s.listen(0, () => resolve({ s, port: s.address().port }));   // كل الواجهات: بعض السيرفرات بتمنع الربط على 127.0.0.1 صريح
   });
 }
 
