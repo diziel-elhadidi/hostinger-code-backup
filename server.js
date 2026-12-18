@@ -3593,7 +3593,7 @@ let _bgStarted = false;   // D38-fix: التعريف قبل أي نداء (كا�
 if (require.main === module) {
   const pw = D.ensureAdmin(); require('./hr').backfill();   // كل مستخدم ليه موظف
   if (pw) { const pf = path.join(D.DATA_DIR, 'admin-initial-password.txt'); try { fs.writeFileSync(pf, 'admin\n' + pw + '\n', { mode: 0o600 }); console.log(`\n=== تم إنشاء مستخدم admin ===\nكلمة المرور مش هتتطبع في اللوج. اتحفظت في: ${pf} — اقرأها وامسح الملف.\n`); } catch (e) { console.log('\n=== تم إنشاء مستخدم admin ===\nمقدرناش نكتب ملف كلمة المرور. عيّن كلمة مرور من لينك تعيين.\n'); } }
-  try { const _R = require('./ops/roster'); _R.registerQaTester(PORT); _R.start(); } catch (e) { console.error('roster:', e && e.message); }   // بند ٢٦٥: مُوزّع واحد لكل الأدوار المجدولة — مش مؤقت لكل دور
+  try { const _R = require('./ops/roster'); _R.registerQaTester(PORT); require('./ops/roster_roles').registerAll(_R); _R.start(); } catch (e) { console.error('roster:', e && e.message); }   // بند ٢٦٥: مُوزّع واحد لكل الأدوار المجدولة — مش مؤقت لكل دور
   server.listen(PORT, () => console.log(`Server on :${PORT}  data=${D.DATA_DIR}`));
   // p54b: تسخين الكاش: أول فتح للوحة بعد أي كتابة كان بيحسب كل حاجة من الصفر. نحسبها في الخلفية عند التشغيل وبعد أي تغيير، فأول طلب يلاقيها جاهزة
   { let warmV = 0; const warm = () => { try { const v = D.getVersion(); if (v !== warmV) { K.computeAll(); warmV = v; } } catch (e) { /* التسخين اختياري */ } }; setTimeout(zprewarm, 200); setTimeout(warm, 1500).unref(); let lastV = -1, still = 0; setInterval(() => { try { const v = D.getVersion(); if (v !== lastV) { lastV = v; still = 0; return; } if (++still === 1 && v !== warmV) warm(); } catch {} }, 3000).unref(); }   // التسخين بعد ما التشغيل يهدى، ومش كل 5 ثواني أثناء الكتابة
