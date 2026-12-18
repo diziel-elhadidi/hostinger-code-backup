@@ -212,9 +212,9 @@
       const gross = gEl ? gEl.value : '', tare = tEl ? tEl.value : '', only = xEl ? xEl.value : '';
       if (!f) return toast('صورة الميزان إجباري�� مع كل وزن', true);
       const body = { code, side };
-      if (gross !== '' || tare !== '') { if (gross === '' || tare === '') return toast('اكتب القائم والفارغ مع بعض', true); body.gross = Number(gross); body.tare = Number(tare); }
+      if (gross !== '' || tare !== '') { if (gross === '' || tare === '') return toast('اكتب القائم والفارغ معاً', true); body.gross = Number(gross); body.tare = Number(tare); }
       else if (only !== '') { body.net = Number(only); }
-      else return toast('سجّل قائم وفارغ، أو الصافي لوحده', true);
+      else return toast('سجّل قائم وفارغ، أو الصافي وحده', true);
       busy(btn, true);
       try { const up = await readFile(f); body.name = up.name; body.data = up.data; await api('save', { method: 'POST', body }); toast('حُفظ الوزن'); renderTicket(code); }
       catch (e) { fail(e); busy(btn, false); }
