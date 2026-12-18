@@ -7,7 +7,7 @@ const { darkenPng } = require('./pngdark.js');   // 2026-12-12: التغميق �
 
 const CACHE = path.join(__dirname, 'tilecache', 'dark');
 const DARKEN = path.join(__dirname, 'darken.py');
-// 2026-12-12: مسار مطلق — PATH جوه بروسيس التطبيق مش مضمون
+// 2026-12-12: مسار مطلق — PATH داخل عملية التطبيق غير مضمون
 const PY = ['/usr/bin/python3', '/usr/local/bin/python3'].find((p) => { try { return fs.existsSync(p); } catch (_) { return false; } }) || 'python3';
 const UA = 'diziel-test-tileproxy/0.1 (+https://test.diziel.app; test only)';
 const RE = /^\/tiles\/dark\/(\d{1,2})\/(\d{1,7})\/(\d{1,7})\.png$/;

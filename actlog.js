@@ -6,7 +6,7 @@ const D = require('./db');
 const RET_DAYS = 365;
 function prune() {
   const cut = new Date(Date.now() - RET_DAYS * 86400000).toISOString();
-  const n = 0;   // 2026-12-13: سجل التدقيق append-only على مستوى قاعدة البيانات — مفيش حذف. الأرشفة بنسخة يومية في private-backups-diziel.
+  const n = 0;   // 2026-12-13: سجل التدقيق append-only على مستوى قاعدة البيانات — لا حذف. والأرشفة بنسخة يومية في private-backups-diziel.
   if (n) D.db.prepare('INSERT INTO audit(at,user,action,entity,code,detail) VALUES(?,?,?,?,?,?)').run(new Date().toISOString(), 'النظام', 'actlog_prune', 'security', '', JSON.stringify({ deleted: n, retention_days: RET_DAYS }));
   return n;
 }

@@ -1,5 +1,5 @@
 'use strict';
-// خريطة الأجهزة داخل الداشبورد (شاشة داخلية) — موديول مستقل، مش مربوط بـserver.js.
+// خريطة الأجهزة داخل الداشبورد (شاشة داخلية) — موديول مستقل، غير مربوط بـserver.js.
 // المصادر: 56477402 · 56488223 · 56503915
 module.exports = function createDevMap(D) {
   const ROLE_COLORS = {
@@ -18,7 +18,7 @@ module.exports = function createDevMap(D) {
   // حراسة: بعض صفوف الأجهزة بيكون فيها last_seen نص أو رقم بايظ — التاريخ الغلط ما يوقعش الشاشة كلها
   const iso = (v) => { const n = Number(v); if (!Number.isFinite(n) || n <= 0) return null; const d = new Date(n); return isNaN(d.getTime()) ? null : d.toISOString(); };
 
-  // p86: كل مستخدم عنده جهاز بيبعت موقع (device_locs) أو جلسة مفتوحة، بغض النظر عن دوره. أجهزة المالك المسجلة بتتضاف برضه.
+  // p86: كل مستخدم لديه جهاز يرسل موقعًا (device_locs) أو جلسة مفتوحة، بغض النظر عن دوره. وأجهزة المالك المسجلة تُضاف أيضًا.
   const uaLabel = (ua) => { const x = String(ua || ''); const os = /Android/i.test(x) ? 'أندرويد' : /iPhone|iPad|iOS/i.test(x) ? 'آيفون/آيباد' : /Windows/i.test(x) ? 'ويندوز' : /Mac OS|Macintosh/i.test(x) ? 'ماك' : /Linux/i.test(x) ? 'لينكس' : 'جهاز'; const br = /Edg\//.test(x) ? 'Edge' : /Chrome\//.test(x) ? 'Chrome' : /Safari\//.test(x) ? 'Safari' : /Firefox\//.test(x) ? 'Firefox' : ''; return br ? os + ' · ' + br : os; };
   function pins(o = {}) {
     const now = Date.now(), cut = now - 30 * 86400000, map = new Map();

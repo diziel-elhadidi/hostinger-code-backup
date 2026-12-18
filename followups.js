@@ -1,6 +1,6 @@
 'use strict';
-// شاشة المتابعات (بند محمد 92447053): كل اللي محتاج متابعة في مكان واحد.
-// الصلاحيات: نفس مصفوفة شاشات التشغيل (meta.entities.operations) — مش أوسع.
+// شاشة المتابعات (بند محمد 92447053): كل ما يحتاج متابعة في مكان واحد.
+// الصلاحيات: مصفوفة شاشات التشغيل نفسها (meta.entities.operations) — وليست أوسع.
 const D = require('./db');
 const M = require('./meta');
 const OPS = (M.entities && M.entities.operations) || { read: [], create: [], update: [] };
@@ -25,7 +25,7 @@ function list() {
   return { rows: rows.map(shape), statuses: STATUSES, parties, today: today() };
 }
 
-// الحقول اللي جاية في الطلب بس. اللي أطول من الحد بيترفض برسالة، مبيتقصش.
+// الحقول القادمة في الطلب فقط. وما يزيد على الحد يُرفض برسالة، ولا يُقص.
 function pick(b, bad) {
   const v = {};
   for (const [k, [max, label]] of Object.entries(FIELDS)) {
