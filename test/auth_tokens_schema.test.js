@@ -2,13 +2,13 @@
 // ============================================================================
 // حارس أعمدة auth_tokens — ١٦ ديسمبر ٢٠٢٦
 //
-// العطل اللي حصل: جدول auth_tokens على برود اتخلق بنسخة قديمة (created_at بس،
-// من غير replaced_by و last_used). و`CREATE TABLE IF NOT EXISTS` **مش بتعدّل
-// جدول موجود**، فالكود بقى بيكتب في أعمدة مش موجودة، والتوكن بيفشل، والجدول فضل
-// فاضي أسابيع من غير ما حد ياخد باله لأن الخطأ كان مبلوع.
+// العطل الذي حدث: جدول auth_tokens على برود أُنشئ بنسخة قديمة (created_at فقط،
+// دون replaced_by و last_used). و`CREATE TABLE IF NOT EXISTS` **لا تعدّل
+// جدولًا موجودًا**، فأصبح الكود يكتب في أعمدة غير موجودة، ويفشل التوكن، وبقي الجدول
+// فارغًا أسابيع دون أن ينتبه أحد لأن الخطأ كان مبلوعًا.
 //
-// الاختبار بيعيد الشكل القديم بالحرف، وبيتأكد إن ensure() بتصلّحه، وإن **كل عمود
-// الكود بيكتب فيه** موجود في الجدول فعلًا.
+// الاختبار يعيد الشكل القديم بالحرف، ويتأكد أن ensure() تصلحه، وأن **كل عمود
+// يكتب فيه الكود** موجود في الجدول فعلًا.
 //   node test/auth_tokens_schema.test.js
 // ============================================================================
 const fs = require('node:fs');
@@ -39,7 +39,7 @@ AT.ensure(db);
 const after = cols();
 for (const [name] of AT.COLUMNS) ok(after.has(name), 'ensure() ضافت/لقت العمود: ' + name);
 
-// كل عمود الكود بيكتب فيه لازم يكون موجود — ده اللي كان هيمنع العطل من الأول
+// كل عمود يكتب فيه الكود يجب أن يكون موجودًا — هذا ما كان سيمنع العطل من الأول
 const src = fs.readFileSync(path.join(__dirname, '..', 'authtok.js'), 'utf8');
 const used = new Set();
 for (const m of src.matchAll(/INSERT INTO auth_tokens\(([^)]*)\)/g)) {
@@ -60,7 +60,7 @@ try {
   db.prepare('INSERT INTO auth_tokens(user_id,hash,kind,expires,device,created_at) VALUES(?,?,?,?,?,?)')
     .run(7, 'h', 'refresh', '2099-01-01T00:00:00.000Z', 'probe', new Date().toISOString());
 } catch (e) { insErr = e; }
-ok(!insErr, 'INSERT بالشكل اللي الكود بيكتبه بينجح', insErr && insErr.message);
+ok(!insErr, 'INSERT بالشكل الذي يكتبه الكود ينجح', insErr && insErr.message);
 
 let updErr = null;
 try {

@@ -2,13 +2,13 @@
 // 2026-12-15 (بند من محمد عبر main): زرار طوارئ السواق — شق السيرفر.
 // تنبيه واحد = صف driver_sos + حادث مفتوح في incidents + بلاغ + صفوف action_log، وتوزيع فوري على
 // الأوبريشن ومالك العربية والوكيل. الموقع بيتحدّث كل دقيقة لحد الإقفال (driver_sos_points).
-// تنبيه وصل متأخر بيتحفظ بوقت الجهاز الأصلي ومعلّم late. تنبيه من غير رد 5 دقايق بيترفع للمالك والإدارة.
+// تنبيه وصل متأخر يُحفظ بوقت الجهاز الأصلي ومعلّم late. تنبيه من غير رد 5 دقائق يُرفع للمالك والإدارة.
 const D = require('./db');
 const AL = require('./actionlog');
 
 const LATE_SECONDS = 120;      // أكتر من دقيقتين بين وقت الجهاز ووقت الوصول = متأخر
 // 2026-12-15 (قرار محمد): تصعيد على مرحلتين — 120 ثانية تنبيه تاني للمالك والأدمن + إشعار العميل،
-// و300 ثانية الحالة تبقى «حرجة» وتقعد أعلى الداشبورد. التوقيتين إعداد في النظام مش أرقام في الكود.
+// و300 ثانية الحالة تبقى «حرجة» وتجلس أعلى الداشبورد. التوقيتان إعداد في النظام لا أرقام في الكود.
 const ESC_DEF = { stage1_seconds: 120, stage2_seconds: 300 };
 function escCfg() {
   let S = {}; try { S = D.getSettings() || {}; } catch (e) { S = {}; }
@@ -32,7 +32,7 @@ function incidentNote(code, line) {
     D.db.prepare('UPDATE incidents SET details=?, updated_at=? WHERE code=?').run((d ? d + '\n' : '') + line, D.now(), String(code));
   } catch (e) { }
 }
-const STALE_POINT_MINUTES = 3; // مفيش نقطة موقع جديدة 3 دقايق والتنبيه مفتوح = تنبيه لغرفة التشغيل
+const STALE_POINT_MINUTES = 3; // لا نقطة موقع جديدة 3 دقائق والتنبيه مفتوح = تنبيه لغرفة التشغيل
 const STATUS = { open: 'مفتوح', acked: 'اترد عليه', escalated: 'مصعّد', critical: 'حرج', closed: 'مقفول' };
 
 function ensure() {
@@ -59,7 +59,7 @@ const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; 
 const geoOk = (lat, lng) => lat != null && lng != null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
 const clean = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 300);
 
-// وقت الجهاز: ISO أو epoch (ثواني/مللي). لو مش معقول (مستقبل أو أقدم من 7 أيام) بنرجع لوقت الوصول
+// وقت الجهاز: ISO أو epoch (ثواني/مللي). إن لم يكن معقولًا (مستقبل أو أقدم من 7 أيام) نرجع لوقت الوصول
 function deviceTime(v, nowMs) {
   let ms = null;
   if (typeof v === 'number' && Number.isFinite(v)) ms = v > 1e12 ? v : (v > 1e9 ? v * 1000 : null);
@@ -89,7 +89,7 @@ function targets(truckCode, test) {
     if (t) {
       ownerParty = String(t.owner1 || t.owner2 || t.owner || '').trim();
       agentCode = String(t.agent || '').trim();
-      if (!agentCode) {   // 2026-12-15: الوكيل المفعّل على العربية في truck_agents، مش بالضرورة في عمود trucks.agent
+      if (!agentCode) {   // 2026-12-15: الوكيل المفعّل على العربية في truck_agents، لا بالضرورة في عمود trucks.agent
         try { const ta = D.db.prepare("SELECT agent FROM truck_agents WHERE truck=? AND status='active' ORDER BY id DESC LIMIT 1").get(String(truckCode)); if (ta && ta.agent) agentCode = String(ta.agent); } catch (e) { }
       }
     }
@@ -144,14 +144,14 @@ function create(o) {
   const sosId = Number(ins.lastInsertRowid);
   if (hasGeo) { try { D.db.prepare('INSERT INTO driver_sos_points(sos,lat,lng,accuracy,device_at,arrived_at,source,created_at) VALUES(?,?,?,?,?,?,?,?)').run(sosId, String(lat), String(lng), b.accuracy != null ? String(num(b.accuracy) ?? '') : null, iso(dt.ms), now, 'sos', now); } catch (e) { } }
 
-  // 2) حادث مفتوح في incidents (السجل اللي بيفضل مع النقلة والسواق)
+  // 2) حادث مفتوح في incidents (السجل الذي يبقى مع النقلة والسائق)
   let incident = null;
   try {
     incident = D.insert('incidents', { type: 'طوارئ سائق', severity: 'جسيم', status: 'مفتوح', title: title, operation: cur ? String(cur.code) : '', party: String(d.code || ''), details: details, reported_by: u.username || d.code, lat: hasGeo ? String(lat) : '', lng: hasGeo ? String(lng) : '', date: now.slice(0, 10) }, u.username || 'system');
   } catch (e) { console.error('sos incident:', e && e.message); }
   try { D.db.prepare('UPDATE driver_sos SET incident=? WHERE id=?').run(incident || null, sosId); } catch (e) { }
 
-  // 3) بلاغ (المسار اللي شاشة البلاغات بتقراه)
+  //   3) بلاغ (المسار الذي تقرأه شاشة البلاغات)
   let report = null;
   try { report = require('./report').create({ type: 'SOS استغاثة سائق', name: d.name || d.code, phone: d.phone || '', operation: cur ? cur.code : '', place: place, details: details, ip: o.ip || '', ua: o.ua || '' }); } catch (e) { console.error('sos report:', e && e.message); }
   try { D.db.prepare('UPDATE driver_sos SET report=? WHERE id=?').run(report || null, sosId); } catch (e) { }
@@ -218,7 +218,7 @@ function ack(code, user) {
   const now = iso(Date.now());
   D.db.prepare("UPDATE driver_sos SET ack_by=?,ack_at=?,status=CASE WHEN status='open' THEN 'acked' ELSE status END WHERE id=?").run(String((user && user.username) || 'system'), now, r.id);
   logAct('sos_ack', r.driver, r, { by: (user && user.username) || 'system', role: (user && user.role) || 'staff', surface: 'dashboard', detail: 'رد على تنبيه الطوارئ ' + r.code + ' خلال ' + Math.round((Date.parse(now) - Date.parse(r.arrived_at)) / 1000) + ' ثانية' });
-  try { require('./notify').notify(escalateTargets(), { title: 'اترد على استغاثة' + (r.op ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: 'غرفة التشغيل ردت على التنبيه — مفيش تصعيد.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosack-' + r.code }); } catch (e) { }
+  try { require('./notify').notify(escalateTargets(), { title: 'اترد على استغاثة' + (r.op ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: 'غرفة التشغيل ردّت على التنبيه — لا تصعيد.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosack-' + r.code }); } catch (e) { }
   return { ok: true, code: r.code, ack_by: (user && user.username) || 'system', ack_at: now };
 }
 
@@ -235,7 +235,7 @@ function close(code, user, note) {
   return { ok: true, code: r.code, closed_at: now, closed_by: (user && user.username) || 'system' };
 }
 
-// كل دقيقة: تصعيد اللي مردش عليه 5 دقايق + تنبيه لو الموقع بطل يتبعت
+// كل دقيقة: تصعيد من لم يردّ 5 دقائق + تنبيه إن توقف إرسال الموقع
 function sweep() {
   ensure();
   const nowMs = Date.now(); const cfg = escCfg();

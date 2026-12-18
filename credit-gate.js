@@ -3,16 +3,16 @@
 // قيمة الطلب = سعر الشاحنة الواحدة (من offer-cost.pricePerTruck) × عدد الشاحنات — بيغطي التسعير بالطن والمقطوع
 const D = require('./db');
 const K = require('./compute');
-let OC = null; try { OC = require('./offer-cost'); } catch (e) { OC = null; }   // اختياري: لو الملف مش موجود، التقدير بيرجع لسعر العرض
+let OC = null; try { OC = require('./offer-cost'); } catch (e) { OC = null; }   // اختياري: لو الملف غير موجود، التقدير يرجع لسعر العرض
 const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
 // قرار محمد 2026-12-16: حد الائتمان صفر = ممنوع البيع بالأجل. الحد بيترفع بعد التوثيق والتقييم.
-// الكاش/الدفع عند التسليم مش بيع بالأجل فمش بيتقفل بالسقف (نفس قاعدة invoices.js EX-105).
+// الكاش/الدفع عند التسليم ليس بيعًا بالأجل فلا يُقفل بالسقف (نفس قاعدة invoices.js EX-105).
 const CASH_TERMS = ['immediate', 'on_delivery', 'advance', 'cash', 'فوري', 'كاش', 'نقدي', 'عند التسليم', 'دفع عند التسليم', 'بعد التفريغ'];
 function termsClass(v) { const s = String(v == null ? '' : v).trim(); if (!s) return 'unknown'; return CASH_TERMS.includes(s) ? 'cash' : 'credit'; }
 const r2 = (v) => Math.round(v * 100) / 100;
 
 function check(offerCode) {
-  const f = D.db.prepare('SELECT code,client,price,tons,trucks_needed,currency FROM offers WHERE code=?').get(offerCode);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+  const f = D.db.prepare('SELECT code,client,price,tons,trucks_needed,currency FROM offers WHERE code=?').get(offerCode);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
   if (!f) return { ok: false, why: 'offer_not_found' };
   let R;
   try { const c = K.computeAll(); R = c.R || c; } catch (e) { return { ok: false, why: 'compute_failed', msg: e.message }; }
@@ -61,12 +61,12 @@ function evaluate(clientCode, value, opts) {
   const order = r2(N(value));
   const after = r2(open + order);
   const terms = termsClass(opts && opts.payTerms);
-  // بيع كاش/عند التسليم: مفيش ائتمان، السقف مش بيمنعه
+  // بيع كاش/عند التسليم: لا ائتمان، والسقف لا يمنعه
   if (terms === 'cash') {
     return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: false, terms,
       msg: 'العميل ' + (p.name || clientCode) + ' بيدفع ' + String((opts && opts.payTerms) || '') + ' — لا يوجد ائتمان على هذا الطلب.', status: p.credit_status || null };
   }
-  // الحد > 0: اسمح لحد الحد. الحد = 0 (أو مش متسجل): ممنوع أي بيع بالأجل.
+  // الحد > 0: اسمح حتى الحد. الحد = 0 (أو غير مسجل): ممنوع أي بيع بالأجل.
   const over = limit > 0 ? after > limit : order > 0;
   const msg = limit > 0
     ? 'العميل ' + (p.name || clientCode) + ' بعده سيصبح هذا الالتزام عليه ' + after.toLocaleString('en-US') + ' على حد ائتمان ' + limit.toLocaleString('en-US') + ' (×' + (Math.round(after / limit * 100) / 100) + ').'
@@ -74,6 +74,6 @@ function evaluate(clientCode, value, opts) {
   return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over, msg, terms, status: p.credit_status || null };
 }
 
-// وضع البوابة: block (افتراضي) بيوقف العملية، warn بيسجل تنبيه بس ويسيب العملية تعدي، off بيقفلها
+// وضع البوابة: block (افتراضي) يوقف العملية، warn يسجل تنبيهًا فقط ويترك العملية تمر، off يقفلها
 function mode() { const m = String(process.env.CREDIT_GATE_MODE || 'block').trim().toLowerCase(); return (m === 'warn' || m === 'off') ? m : 'block'; }
 module.exports = { check, orderValue, tripValue, evaluate, mode };

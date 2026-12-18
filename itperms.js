@@ -46,8 +46,8 @@ function has(u, section) {
 function need(u, section) {
   if (has(u, section)) return null;
   return OWNER_ONLY.includes(section)
-    ? 'القسم ده («' + SECTIONS[section] + '») للمالك فقط ولا يُمنح لأي أدمن'
-    : 'القسم ده («' + (SECTIONS[section] || section) + '») مقفول: محتاج منحة من المالك (30 يوم) من شاشة صلاحيات IT';
+    ? 'هذا القسم («' + SECTIONS[section] + '») للمالك فقط ولا يُمنح لأي أدمن'
+    : 'هذا القسم («' + (SECTIONS[section] || section) + '») مقفول: محتاج منحة من المالك (30 يوم) من شاشة صلاحيات IT';
 }
 
 function list() {
@@ -67,10 +67,10 @@ function list() {
 
 function grant(by, username, section) {
   if (!SECTIONS[section]) return { err: 'قسم غير معروف' };
-  if (OWNER_ONLY.includes(section)) return { err: 'القسم ده («' + SECTIONS[section] + '») للمالك فقط ولا يُمنح' };
+  if (OWNER_ONLY.includes(section)) return { err: 'هذا القسم («' + SECTIONS[section] + '») للمالك فقط ولا يُمنح' };
   const t = D.db.prepare("SELECT username, role, active FROM users WHERE username=?").get(String(username || '').toLowerCase());
   if (!t || t.role !== 'admin' || !t.active) return { err: 'لازم حساب أدمن شغال' };
-  if (isOwner(t)) return { err: 'المالك عنده كل الصلاحيات أصلًا، مش محتاج منحة' };
+  if (isOwner(t)) return { err: 'المالك لديه كل الصلاحيات أصلًا، ولا يحتاج منحة' };
   const now = Date.now(), exp = now + DAYS * 24 * 3600 * 1000;
   const old = D.db.prepare('SELECT id FROM admin_grants WHERE username=? AND section=? AND revoked_at IS NULL AND expires_at > ?').get(t.username, section, now);
   if (old) D.db.prepare('UPDATE admin_grants SET revoked_at=?, revoked_by=? WHERE id=?').run(now, by + ' (تجديد)', old.id);
@@ -82,7 +82,7 @@ function grant(by, username, section) {
 
 function revoke(by, id) {
   const r = D.db.prepare('SELECT * FROM admin_grants WHERE id=?').get(+id);
-  if (!r || r.revoked_at) return { err: 'المنحة مش موجودة أو متسحوبة بالفعل' };
+  if (!r || r.revoked_at) return { err: 'المنحة غير موجودة أو مسحوبة بالفعل' };
   D.db.prepare('UPDATE admin_grants SET revoked_at=?, revoked_by=? WHERE id=?').run(Date.now(), by, r.id);
   D.audit(by, 'it_revoke', 'users', r.username, { section: r.section });
   try { require('./caps').revoke({ subject: r.username, cap: 'it:' + r.section, by: by, reason: 'itperms.revoke' }); } catch (e) {}

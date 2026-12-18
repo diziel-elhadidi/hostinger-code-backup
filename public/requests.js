@@ -1,10 +1,24 @@
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return (j && j.error) ? String(j.error) : '';
+};
+
 /* ==========================================================================
    requests.js — سجل الطلبات والأوامر (v1)
    صفحة جوه تطبيق الستاف على المسار #/requests
 
    سجل كل طلب/أمر بين محمد والنظام: النص، التاريخ، المصدر (تيليجرام/سيستم/وكيل)،
    الحالة (جديد/شغال/مستني رد محمد/خلص)، المسؤول، والتفاصيل — مع سجل أحداث
-   ملحق بكل طلب عشان مفيش كلام يضيع.
+   ملحق بكل طلب حتى لا يضيع أي كلام.
 
    البيانات: /api/requests (staff بس). التركيب: سطر <script> في صفحة /staff/
    + سطر في الراوتر بـ app.js (أنكر: سطر aihq).
@@ -103,20 +117,20 @@
     var d = Date.now() - t.getTime();
     if (d < 0) d = 0;
     var m = Math.floor(d / 60000);
-    if (m < 1) return 'دلوقتي';
+    if (m < 1) return 'الآن';
     if (m < 60) return 'من ' + m + ' دقيقة';
     var h = Math.floor(m / 60);
     if (h < 24) return 'من ' + h + ' ساعة';
     var dd = Math.floor(h / 24);
     if (dd === 1) return 'من يوم';
     if (dd < 30) return 'من ' + dd + ' يوم';
-    try { return t.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }); } catch (e) { return String(iso).slice(0, 10); }
+    try { return t.toLocaleDateString(dzLoc(), { day: 'numeric', month: 'long' }); } catch (e) { return String(iso).slice(0, 10); }
   }
   function absTime(iso) {
     if (!iso) return '';
     var t = new Date(String(iso).replace(' ', 'T') + (String(iso).indexOf('Z') < 0 && String(iso).indexOf('+') < 0 ? 'Z' : ''));
     if (isNaN(t.getTime())) return String(iso);
-    try { return t.toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(iso); }
+    try { return t.toLocaleString(dzLoc(), { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(iso); }
   }
   function me() {
     try { return (typeof S !== 'undefined' && S && S.meta && S.meta.user) || null; } catch (e) { return null; }
@@ -139,7 +153,7 @@
       cache: 'no-store'
     }).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (j) {
-        if (!r.ok) throw new Error((j && j.error) || ('السيرفر رجّع ' + r.status));
+        if (!r.ok) throw new Error(dzErrOf(j) || ('السيرفر رجّع ' + r.status));
         return j;
       });
     });
@@ -282,7 +296,7 @@
         }));
         var items = (d && d.items) || [];
         if (!items.length) {
-          listBox.replaceChildren(el('div', 'rq-empty', isFiltered() ? 'مفيش طلبات مطابقة للفلتر.' : 'مفيش طلبات مسجلة لسه. أول طلب يتسجل من زر «+ طلب جديد».'));
+          listBox.replaceChildren(el('div', 'rq-empty', isFiltered() ? 'لا طلبات مطابقة للفلتر.' : 'لا طلبات مسجلة بعد. يُسجَّل أول طلب من زر «+ طلب جديد».'));
           return;
         }
         listBox.replaceChildren.apply(listBox, items.map(rowEl));
@@ -333,7 +347,7 @@
     var h = overlay(el('div', 'rq-empty', 'بيتم التحميل…'));
     callApi('/' + id).then(function (d) {
       var it = d && d.item;
-      if (!it) { h.panel.replaceChildren(el('div', 'rq-empty', 'الطلب مش موجود.')); return; }
+      if (!it) { h.panel.replaceChildren(el('div', 'rq-empty', 'الطلب غير موجود.')); return; }
       renderDetail(h, it, (d && d.events) || []);
     }).catch(function (e) {
       h.panel.replaceChildren(el('div', 'rq-err', el('div', '', 'تعذّر التحميل: ' + (e && e.message ? e.message : ''))));
@@ -377,7 +391,7 @@
     }
 
     var evBox = el('div', 'rq-ev');
-    if (!events.length) evBox.append(el('div', 'rq-ev-it', 'لسه مفيش أحداث مسجلة.'));
+    if (!events.length) evBox.append(el('div', 'rq-ev-it', 'لا أحداث مسجلة بعد.'));
     events.forEach(function (ev) {
       var txt;
       if (ev.kind === 'created') txt = ['اتسجل الطلب', ev.actor ? ' بواسطة ' + ev.actor : ''];

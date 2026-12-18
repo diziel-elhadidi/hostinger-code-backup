@@ -1,10 +1,10 @@
 'use strict';
 // قراءة الصور (OCR) — طبقة رقيقة فوق Tesseract، من غير أي اعتمادية إجبارية.
-// بتشتغل بواحد من اتنين، بالترتيب:
+// تعمل بواحد من اثنين، بالترتيب:
 //   1) أمر tesseract المثبّت على السيرفر — بنلف على مسارات معروفة (OCR_BIN، ~/bin، ~/tess/env/bin، /usr/local/bin، /usr/bin، وبعدين PATH).
-//   2) حزمة tesseract.js (WASM) لو متسطّبة في node_modules — لو الأمر مش موجود.
-// مفيش الاتنين؟ بترجّع { ok:false, reason } برسالة عربية واضحة، والمسار بيرجّع needs_ocr.
-// كل حاجة هنا للقراءة بس: مفيش أي كتابة في قاعدة البيانات.
+//   2) حزمة tesseract.js (WASM) إن كانت مثبتة في node_modules — إن لم يوجد الأمر.
+// لا الاثنان؟ ترجع { ok:false, reason } برسالة عربية واضحة، والمسار يرجع needs_ocr.
+// كل شيء هنا للقراءة فقط: لا أي كتابة في قاعدة البيانات.
 const { spawnSync, execFile } = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -19,10 +19,10 @@ const PDF_DPI = Math.max(120, Math.min(400, +process.env.OCR_PDF_DPI || 250));
 const PDF_MAX_PAGES = Math.max(1, Math.min(20, +process.env.OCR_PDF_MAX_PAGES || 3));
 const PROBE_SIDE = Math.max(600, Math.min(2000, +process.env.OCR_PROBE_SIDE || 1100));
 
-let engineCache;   // undefined = لسه ما اتفحصش، null = مفيش محرك
+let engineCache;   // undefined = لم يُفحص بعد، null = لا محرك
 
 // مسارات بنجرّبها بالترتيب. على سيرفر التيست tesseract متثبّت في بيئة micromamba
-// والـwrapper في ~/bin/tesseract — مش على PATH الافتراضي، فبنلاقيه بالمسار المطلق.
+// والـwrapper في ~/bin/tesseract — ليس على PATH الافتراضي، فنجده بالمسار المطلق.
 function binCandidates() {
   const out = [];
   const push = (p) => { if (p && !out.includes(p)) out.push(p); };
@@ -72,7 +72,7 @@ function status() {
   if (!e) {
     return {
       ok: false, engine: null,
-      reason: 'مفيش محرك قراءة صور على السيرفر. المطلوب: تثبيت tesseract مع اللغة العربية (ara) أو حزمة tesseract.js.',
+      reason: 'لا يوجد محرك قراءة صور على السيرفر. المطلوب: تثبيت tesseract مع اللغة العربية (ara) أو حزمة tesseract.js.',
     };
   }
   const haveAr = e.kind === 'cli' ? (e.langs || []).some((x) => /^ara/i.test(x)) : true;
@@ -81,7 +81,7 @@ function status() {
 }
 
 // ---------- قراءة مخرجات TSV (كلمة + ثقة) ----------
-// tesseract بيطلع TSV: level page_num block_num par_num line_num word_num left top width height conf text
+// tesseract يخرج TSV: level page_num block_num par_num line_num word_num left top width height conf text
 function parseTsv(tsv) {
   const lines = String(tsv || '').split('\n');
   const words = [];
@@ -131,7 +131,7 @@ function runCli(bin, file, psm, mode) {
   });
 }
 
-// قراءة بمرحلتين: TSV، ولو مفيش كلمات (نسخة tesseract مش بتطلع TSV) نرجع للنص الخام. متنزلش نص فاضي بالساكت.
+// قراءة بمرحلتين: TSV، ولو لا كلمات (نسخة tesseract لا تخرج TSV) نرجع للنص الخام. لا تُنزّل نصًا فارغًا بالسكوت.
 async function grab(bin, file, psm) {
   let r = await runCli(bin, file, psm, 'tsv');
   if (r.ok && !r.words) {
@@ -143,7 +143,7 @@ async function grab(bin, file, psm) {
 
 async function runNode(file) {
   let createWorker;
-  try { ({ createWorker } = require('tesseract.js')); } catch { return { ok: false, reason: 'tesseract.js مش متسطّب' }; }
+  try { ({ createWorker } = require('tesseract.js')); } catch { return { ok: false, reason: 'tesseract.js غير مثبَّت' }; }
   const t0 = Date.now();
   let worker = null;
   try {
@@ -156,11 +156,11 @@ async function runNode(file) {
 }
 
 // ---------- اختيار زاوية التدوير ----------
-// بنجرّب الأربع زوايا على نسخة صغيرة، وبنختار اللي بيطلع منها أعلى ثقة وأكثر كلمات.
-// ده أدق من OSD اللي بيتلخبط على المسح الضوئي (شوفنا ‪Rotate: 90‬ و‪270‬ لنفس الصفحة على دقتين مختلفتين).
+// نجرب الزوايا الأربع على نسخة صغيرة، ونختار التي تخرج منها أعلى ثقة وأكثر كلمات.
+// هذا أدق من OSD الذي يتلخبط على المسح الضوئي (شوفنا ‪Rotate: 90‬ و‪270‬ لنفس الصفحة على دقتين مختلفتين).
 async function pickRotation(bin, file) {
   const png = R.toPng(file);
-  const cleanup = png.path !== file ? [png.path] : [];   // بننضّف اللي احنا عملناه بس — مش الملف الأصلي أبدًا
+  const cleanup = png.path !== file ? [png.path] : [];   // بننظّف الذي عملناه فقط — لا الملف الأصلي أبدًا
   if (!png.ok) return { path: file, deg: 0, cleanup, note: png.reason };
   let img;
   try { img = R.decodePng(fs.readFileSync(png.path)); } catch { return { path: png.path, deg: 0, cleanup, note: 'تعذر فك الصورة للفحص' }; }

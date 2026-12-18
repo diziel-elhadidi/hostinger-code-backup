@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // fix-test-trucks.js — يكمل بيانات العرض على التيست: لوحة مختلفة لكل عربية في TEST-MAP-RQ-1.
 //
-// التشغيل من مجلد السيرفر اللي فيه db.js:
+// التشغيل من مجلد السيرفر الذي فيه db.js:
 //   node fix-test-trucks.js --dry
 //   DIZIEL_TEST=1 node fix-test-trucks.js
 //
-// مابيزرعش نقاط موقع تاني (النقاط اتزرعت خلاص). بيعمل حاجتين بس:
+// لا يزرع نقاط موقع أخرى (النقاط زُرعت بالفعل). يعمل شيئين فقط:
 //   ١. ينسخ شاحنة موجودة ٣ مرات بلوحات مختلفة (TEST-TRK-1/2/3).
-//   ٢. يربط كل عملية TEST-MAP-OP-1/2/3 بشاحنة لوحدها — عشان اللافتة على الخريطة متبقى نفس الاسم.
-// أعمدة operations المستخدمة: truck (وبس). مفيش plate ولا driver_name — الاتنين بيتحسبوا من الشاحنة.
+//   ٢. يربط كل عملية TEST-MAP-OP-1/2/3 بشاحنة لوحدها — حتى تبقى اللافتة على الخريطة بنفس الاسم.
+// أعمدة operations المستخدمة: truck (فقط). لا plate ولا driver_name — الاثنان يُحسبان من الشاحنة.
 'use strict';
 const D = require('./db');
 const os = require('node:os');
@@ -51,7 +51,7 @@ if (rows.length < 3) {
   process.exit(1);
 }
 
-// شاحنة نستنسخ منها: اللي راكبة على OP-1، وإلا أول شاحنة في الجدول
+// شاحنة نستنسخ منها: التي راكبة على OP-1، وإلا أول شاحنة في الجدول
 let srcCode = rows[0].row.truck;
 if (!srcCode || !D.getRow('trucks', srcCode)) {
   const first = D.db.prepare('SELECT code FROM trucks LIMIT 1').get();

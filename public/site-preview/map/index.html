@@ -77,7 +77,7 @@ window.addEventListener("DOMContentLoaded",function(){(function () {
     hint.classList.remove('off');
   });
   var TILES = q.get('tiles') || 'arab-20261204.pmtiles';   // swap to arab pmtiles when ready: ?tiles=/map/arab-YYYYMMDD.pmtiles
-  // طبقتين على نفس الملف: مصر بتفاصيلها الأصلية حتى z14، وباقي العالم العربي تايلزه حتى z12 وبيتكبّر فوق كده
+  // طبقتان على نفس الملف: مصر بتفاصيلها الأصلية حتى z14، وباقي العالم العربي تايلزه حتى z12 ويكبر فوق ذلك
   var layerOpts = {
     url: TILES,
     backgroundColor: DizielStyle.colors.land,

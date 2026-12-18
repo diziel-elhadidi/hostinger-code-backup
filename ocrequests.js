@@ -1,6 +1,6 @@
 'use strict';
-// طلب عقد تشغيل من العميل (2026-12-15 — قرار محمد): العميل مش بيعمل عقد بنفسه، بيبعت طلب،
-// وفريق ديزل هو اللي يحوّله عقد مفتوح بالسعر والشروط. مفيش تحويل تلقائي، والعميل مبيوافقش على سعر.
+// طلب عقد تشغيل من العميل (2026-12-15 — قرار محمد): العميل لا يعمل عقدًا بنفسه، يرسل طلبًا،
+// وفريق ديزل هو الذي يحوّله عقدًا مفتوحًا بالسعر والشروط. لا تحويل تلقائي، والعميل لا يوافق على سعر.
 const D = require('./db');
 const OC = require('./opencontracts');
 const LABEL = { new: 'جديد', review: 'تحت المراجعة', converted: 'اتحوّل لعقد', rejected: 'مرفوض' };
@@ -10,8 +10,8 @@ const STAFF_READ = ['admin', 'executive', 'sales_mgr', 'acc_mgr', 'accountant', 
 const STAFF_WRITE = ['admin', 'executive', 'sales_mgr', 'acc_mgr', 'ops_mgr', 'sales', 'operations'];
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
 const U = (v) => String(v || '').toUpperCase();
-// قرار محمد 2026-12-15: is_test بيتحدد من الفاعل (الحساب أو الطرف) مش من جسم الطلب —
-// عشان محدش يقدر يعمل صف تيست أو يهرّب صف حقيقي. أي is_test في الجسم بيتجاهل.
+// قرار محمد 2026-12-15: is_test يُحدَّد من الفاعل (الحساب أو الطرف) لا من جسم الطلب —
+// حتى لا يستطيع أحد إنشاء صف تيست أو تهريب صف حقيقي. أي is_test في الجسم يُتجاهل.
 const testActor = (u, partyCode) => {
   try { if (u && (u.is_test === 1 || u.is_test === '1' || u.is_test === true)) return 1; } catch (e) {}
   try {
@@ -58,7 +58,7 @@ const clientView = (r) => ({
   created_at: r.created_at, converted_at: r.convert_at || null
 });
 
-// مسار العقود المفتوحة نفسه، بنفس التحقق والـaudit — مش INSERT مكرر
+// مسار العقود المفتوحة نفسه، بنفس التحقق والـaudit — لا INSERT مكرر
 async function ocCall(p, method, body, u) {
   let out = null;
   const req = { method, url: '/api/' + p.join('/'), headers: {} };
@@ -76,7 +76,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     if (!u || !CLIENT_ROLES.includes(String(u.role || ''))) throw forbid('طلب عقد التشغيل من حساب العميل بس');
     ensure();
     const myParty = U(String(u.party || '').trim());
-    if (!myParty) throw forbid('الحساب مش مربوط بطرف');
+    if (!myParty) throw forbid('الحساب غير مربوط بطرف');
     const code = p[2] ? decodeURIComponent(p[2]) : null;
     if (method === 'GET' && !code) {
       const rows = D.db.prepare('SELECT * FROM open_contract_requests WHERE UPPER(client)=? ORDER BY id DESC LIMIT 100').all(myParty);
@@ -84,7 +84,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
       return send(res, 200, { rows: rows.map(clientView), counts: { open: cnt('new') + cnt('review'), converted: cnt('converted'), rejected: cnt('rejected'), all: rows.length }, statuses: STATUSES.map((k) => ({ code: k, label: LABEL[k] })) }), true;
     }
     if (method === 'GET' && code && !p[3]) {
-      const r = rowOf(code); if (!r || U(r.client) !== myParty) throw nf('الطلب مش موجود');
+      const r = rowOf(code); if (!r || U(r.client) !== myParty) throw nf('الطلب غير موجود');
       return send(res, 200, clientView(r)), true;
     }
     if (method === 'POST' && !code) {
@@ -98,7 +98,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
       const nd = b.notice_days == null || b.notice_days === '' ? null : Math.trunc(Number(b.notice_days));
       if (nd != null && (!Number.isFinite(nd) || nd < 0 || nd > 365)) throw bad('مدة الإخطار المفضّلة بالأيام لازم تكون من ٠ لـ٣٦٥');
       const open = D.db.prepare("SELECT COUNT(*) n FROM open_contract_requests WHERE UPPER(client)=? AND status IN ('new','review')").get(myParty).n;
-      if (open >= 10) throw bad('عندك ' + open + ' طلب عقد لسه مفتوح — استنى رد فريق ديزل على الموجود الأول');
+      if (open >= 10) throw bad('عندك ' + open + ' طلب عقد لا يزال مفتوحًا — انتظر رد فريق ديزل على الموجود أولًا');
       const code2 = nextCode(); const now = new Date().toISOString();
       D.db.prepare('INSERT INTO open_contract_requests (code,client,cargo,from_place,to_place,trips_month,notice_days,notes,status,created_at,created_by,updated_at,updated_by,is_test) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         .run(code2, myParty, cargo, from, to, tm, nd, clip(b.notes, 500) || null, 'new', now, u.username, now, u.username, testActor(u, myParty));
@@ -107,7 +107,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
       try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staffExact(['sales', 'admin', 'executive', 'ops_mgr']), { title: 'طلب عقد تشغيل جديد', body: (partyName(myParty) || myParty) + ': ' + cargo + ' — ' + from + ' ← ' + to + (tm ? ' • ' + tm + ' نقلة/شهر' : ''), url: '/staff/#/contractrequests', tag: 'ocr-' + code2 })); } catch (e) { }
       return send(res, 200, { ok: true, code: code2, row: clientView(rowOf(code2)) }), true;
     }
-    throw nf('المسار مش موجود على طلبات العقود');
+    throw nf('المسار غير موجود على طلبات العقود');
   }
 
   // ---------- فريق ديزل: /api/open-contract-requests ----------
@@ -124,13 +124,13 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     return send(res, 200, { rows: rows.map(view), counts: { new: cnt('new'), review: cnt('review'), converted: cnt('converted'), rejected: cnt('rejected'), all: rows.length }, statuses: STATUSES.map((k) => ({ code: k, label: LABEL[k] })), can_write: canWrite }), true;
   }
   if (method === 'GET' && code && !p[2]) {
-    const r = rowOf(code); if (!r) throw nf('الطلب مش موجود');
+    const r = rowOf(code); if (!r) throw nf('الطلب غير موجود');
     let contract = null; if (r.contract) { try { contract = D.db.prepare('SELECT * FROM open_contracts WHERE UPPER(code)=?').get(U(r.contract)); } catch (e) { contract = null; } }
     return send(res, 200, Object.assign(view(r), { can_write: canWrite, contract_row: contract })), true;
   }
   if (method === 'POST' && code && p[2] === 'review') {
-    need(); const r = rowOf(code); if (!r) throw nf('الطلب مش موجود');
-    if (r.status === 'converted') throw bad('الطلب اتحوّل عقد بالفعل — مش محتاج مراجعة');
+    need(); const r = rowOf(code); if (!r) throw nf('الطلب غير موجود');
+    if (r.status === 'converted') throw bad('الطلب حُوّل إلى عقد بالفعل — لا يحتاج مراجعة');
     const now = new Date().toISOString();
     D.db.prepare("UPDATE open_contract_requests SET status='review', review_by=?, review_at=?, updated_at=?, updated_by=? WHERE id=?").run(u.username, now, now, u.username, r.id);
     D.bump(); D.audit(u.username, 'open_contract_request_review', 'open_contract_requests', r.code, {});
@@ -138,10 +138,10 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     return send(res, 200, { ok: true, row: view(rowOf(r.code)) }), true;
   }
   if (method === 'POST' && code && p[2] === 'reject') {
-    need(); const r = rowOf(code); if (!r) throw nf('الطلب مش موجود');
-    if (r.status === 'converted') throw bad('الطلب اتحوّل عقد — مش ينفع يترفض');
+    need(); const r = rowOf(code); if (!r) throw nf('الطلب غير موجود');
+    if (r.status === 'converted') throw bad('الطلب حُوّل إلى عقد — لا يمكن رفضه');
     const b = await readBody(req); const why = clip(b.reason || b.reject_reason, 300);
-    if (!why) throw bad('سبب الرفض مطلوب — العميل لازم يعرف ليه');
+    if (!why) throw bad('سبب الرفض مطلوب — على العميل أن يعرف السبب');
     const now = new Date().toISOString();
     D.db.prepare("UPDATE open_contract_requests SET status='rejected', reject_reason=?, review_by=?, review_at=?, updated_at=?, updated_by=? WHERE id=?").run(why, u.username, now, now, u.username, r.id);
     D.bump(); D.audit(u.username, 'open_contract_request_reject', 'open_contract_requests', r.code, { reason: why });
@@ -149,9 +149,9 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     return send(res, 200, { ok: true, row: view(rowOf(r.code)) }), true;
   }
   if (method === 'POST' && code && p[2] === 'convert') {   // أول ضغطة: العقد يتعمل وبند السعر يتسجل
-    need(); const r = rowOf(code); if (!r) throw nf('الطلب مش موجود');
+    need(); const r = rowOf(code); if (!r) throw nf('الطلب غير موجود');
     if (r.status === 'converted') throw bad('الطلب اتحوّل عقد بالفعل: ' + r.contract);
-    if (r.status === 'rejected') throw bad('الطلب مرفوض — مش ينفع يتحوّل عقد');
+    if (r.status === 'rejected') throw bad('الطلب مرفوض — لا يمكن تحويله إلى عقد');
     const b = await readBody(req);
     const price = Number(b.price);
     if (!Number.isFinite(price) || price <= 0) throw bad('سعر البند المتفق عليه مطلوب (رقم أكبر من صفر)');
@@ -159,7 +159,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const truckType = clip(b.truck_type, 60) || null;
     const noticeDays = b.notice_days == null || b.notice_days === '' ? (r.notice_days == null ? 0 : r.notice_days) : Math.trunc(Number(b.notice_days));
     if (!Number.isFinite(noticeDays) || noticeDays < 0 || noticeDays > 365) throw bad('مدة الإخطار بالأيام لازم تكون من ٠ لـ٣٦٥');
-    const start = clip(b.start_date, 10) || new Date().toISOString().slice(0, 10);
+    const start = clip(b.start_date, 10) || require('./dzday').today();
     const c = await ocCall(['open-contracts'], 'POST', {
       client: r.client, start_date: start, end_date: clip(b.end_date, 10) || null,
       notice_days: noticeDays, is_test: Number(r.is_test) === 1 ? 1 : 0,
@@ -179,7 +179,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     alog({ action: 'update', entity: 'open_contract_requests', entity_id: r.code, before: { status: r.status }, after: { status: 'converted', contract: ocCode, price, unit }, username: u.username, role: u.role, detail: 'تحويل طلب عقد إلى ' + ocCode });
     return send(res, 200, { ok: true, code: r.code, contract: ocCode, price, unit, rate_id: rate.body && rate.body.id, row: view(rowOf(r.code)) }), true;
   }
-  throw nf('المسار مش موجود على طلبات عقود التشغيل');
+  throw nf('المسار غير موجود على طلبات عقود التشغيل');
 }
 
 module.exports = { route, ensure, STATUSES, LABEL };

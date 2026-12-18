@@ -1,6 +1,6 @@
 'use strict';
-// h51: أنواع البضاعة وأنواع المقطورات — قايمة قياسية من البيانات، مش ثابتة في الكود.
-//   - كل حاجة بتتدار من لوحة الأدمن (إضافة/تعديل/إيقاف) وبتتقرأ من نفس المصدر في كل مكان.
+// h51: أنواع البضاعة وأنواع المقطورات — قائمة قياسية من البيانات، لا ثابتة في الكود.
+//   - كل شيء يُدار من لوحة الأدمن (إضافة/تعديل/إيقاف) ويُقرأ من نفس المصدر في كل مكان.
 //   - الربط متعدد لمتعدد: نوع بضاعة ← أنواع مقطورات مقبولة (الترشيح بيطابق الاتنين).
 //   - GET /api/catalog عام (قراءة بس، من غير أي بيانات داخلية) لصفحة الهبوط.
 const D = require('./db');
@@ -31,29 +31,8 @@ const SEED_TRAILERS = [
   ['FLATBED', 'مسطحة', 'Flatbed'], ['LOWBED', 'مسطحة منخفضة', 'Lowbed'], ['CONTAINER', 'حاوية', 'Container chassis'], ['TIPPER', 'قلاب', 'Tipper'], ['CARCARRIER', 'ناقلة سيارات', 'Car carrier'],
 ];
 // [code, عربي, English, [أكواد المقطورات المقبولة]]
-const SEED_CARGO = [
-  ['GENERAL', 'بضائع عامة', 'General cargo', ['CURTAIN', 'OPEN', 'CONTAINER']],
-  ['DRYFOOD', 'مواد غذائية جافة', 'Dry foodstuffs', ['CURTAIN', 'CONTAINER']],
-  ['CHILLED', 'مواد غذائية مبردة', 'Chilled food', ['REEFER']],
-  ['FROZEN', 'مواد غذائية مجمدة', 'Frozen food', ['REEFER']],
-  ['BEVERAGES', 'مشروبات', 'Beverages', ['CURTAIN', 'FLATBED']],
-  ['CONSTRUCTION', 'مواد بناء', 'Construction materials', ['FLATBED', 'OPEN', 'CONTAINER']],
-  ['CEMENT', 'أسمنت وكلنكر', 'Cement & clinker', ['TIPPER', 'TANKER', 'OPEN']],
-  ['BULK', 'بضائع سائبة', 'Bulk cargo', ['TIPPER', 'OPEN']],
-  ['STEEL', 'حديد وصلب', 'Steel', ['FLATBED', 'OPEN']],
-  ['LIQUIDCHEM', 'كيماويات سائلة', 'Liquid chemicals', ['TANKER']],
-  ['OILS', 'زيوت وشحوم', 'Oils & lubricants', ['TANKER']],
-  ['FERTILIZER', 'أسمدة', 'Fertilizers', ['CURTAIN', 'OPEN']],
-  ['CONTAINERS', 'حاويات', 'Containers', ['CONTAINER']],
-  ['HEAVY', 'معدات ثقيلة', 'Heavy equipment', ['LOWBED']],
-  ['VEHICLES', 'سيارات', 'Vehicles', ['CARCARRIER']],
-  ['FEED', 'أعلاف', 'Animal feed', ['CURTAIN', 'OPEN']],
-  ['TEXTILES', 'منسوجات', 'Textiles', ['CURTAIN', 'CONTAINER']],
-  ['ELECTRONICS', 'أجهزة كهربائية', 'Electronics', ['CURTAIN', 'CONTAINER']],
-  ['TIMBER', 'أخشاب', 'Timber', ['OPEN', 'FLATBED']],
-  ['MARBLE', 'رخام وجرانيت', 'Marble & granite', ['FLATBED']],
-  ['HAZMAT', 'مواد خطرة', 'Hazardous (ADR)', ['TANKER', 'CURTAIN']],
-];
+// بند ٤٨٤ (١٨ ديسمبر ٢٠٢٦): المصدر الوحيد لأنواع البضاعة بقى cargotypes.js — مفيش قايمة مكتوبة هنا
+const SEED_CARGO = require('./cargotypes').seedRows();
 
 function seedIfEmpty() {
   const n = D.db.prepare('SELECT count(*) c FROM cargo_types').get().c;
@@ -70,11 +49,11 @@ function seedIfEmpty() {
 
 const cargoList = (all) => D.db.prepare(`SELECT * FROM cargo_types ${all ? '' : 'WHERE active=1'} ORDER BY sort, code`).all();
 const trailerList = (all) => D.db.prepare(`SELECT * FROM trailer_types ${all ? '' : 'WHERE active=1'} ORDER BY sort, code`).all();
-const trucksOf = (code) => { try { return D.db.prepare('SELECT truck FROM cargo_trucks WHERE cargo=?').all(String(code || '')).map(r => r.truck); } catch (e) { return []; } };   // المركبات المطابقة لنوع بضاعة (فاضية = مفيش ربط)
+const trucksOf = (code) => { try { return D.db.prepare('SELECT truck FROM cargo_trucks WHERE cargo=?').all(String(code || '')).map(r => r.truck); } catch (e) { return []; } };   // المركبات المطابقة لنوع بضاعة (فاضية = لا ربط)
 const truckMap = () => { const m = {}; for (const r of D.db.prepare('SELECT cargo, truck FROM cargo_trucks').all()) (m[r.cargo] || (m[r.cargo] = [])).push(r.truck); return m; };
 const mapOf = () => { const m = {}; for (const r of D.db.prepare('SELECT cargo, trailer FROM cargo_trailers').all()) (m[r.cargo] || (m[r.cargo] = [])).push(r.trailer); return m; };
 
-// h53b: نوع الجسم — السجلات القديمة مكتوبة عربي حر («تريلا ستارة»، «تريلا مبردة»…) مش بأكواد القايمة القياسية.
+// h53b: نوع الجسم — السجلات القديمة مكتوبة بعربي حر («تريلا ستارة»، «تريلا مبردة»…) لا بأكواد القائمة القياسية.
 //   الطبقة دي بتحوّل النص الحر لكود قياسي وقت القراءة، من غير ما نلمس السجلات القديمة.
 //   الشاحنات الجديدة أو المعدّلة من الشاشة بتختار النوع من القايمة القياسية وبيتخزن بالاسم القياسي.
 const BODY_RULES = [
@@ -83,7 +62,7 @@ const BODY_RULES = [
   [/ستار|ستائر|curtain/i, 'CURTAIN'], [/ناقلة سيارات|سيارات|car carrier/i, 'CARCARRIER'], [/جوانب|صندوق|مفتوح|open/i, 'OPEN'],
 ];
 const bodyCode = (txt) => { const t = String(txt || ''); for (const [re, code] of BODY_RULES) if (re.test(t)) return code; return ''; };
-// كود النوع القياسي من أي نص (اسم قياسي، كود، أو عربي حر) — بيرجع '' لو مش معروف
+// كود النوع القياسي من أي نص (اسم قياسي، كود، أو عربي حر) — يرجع '' إن لم يكن معروفًا
 const codeOfBody = (txt) => {
   const s = String(txt || '').trim(); if (!s) return '';
   const all = trailerList(true);
@@ -98,7 +77,7 @@ async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'cargo') return false;
   if (!READ.includes(u.role)) throw forbid('أنواع البضاعة للقراءة للموظفين');
-  if (method === 'GET' && p[1] === 'active') {   // للقوايم الجديدة بس: المفعّل فقط (الموقوف بيفضل في الشحنات القديمة)
+  if (method === 'GET' && p[1] === 'active') {   // للقوائم الجديدة فقط: المفعّل فقط (الموقوف يبقى في الشحنات القديمة)
     const m = mapOf(); const mt = truckMap();
     return send(res, 200, { cargo: cargoList(false).map(c => ({ code: c.code, name_ar: c.name_ar, name_en: c.name_en, safety_rules: c.safety_rules || null, trailers: m[c.code] || [], trucks: mt[c.code] || [] })), trailers: trailerList(false).map(t => ({ code: t.code, name_ar: t.name_ar })) }), true;
   }

@@ -1,11 +1,11 @@
 'use strict';
 const { clientIp } = require('./netip');
 // تقييم في الاتجاهين بعد كل رحلة: العميل يقيّم السواق، والسواق يقيّم العميل.
-//   التقييم بيتفتح بعد التسليم (تم التسليم / مقفلة مالياً) لمدة 14 يوم، مرة واحدة لكل طرف، والتعديل متاح 48 ساعة من أول تقييم.
-//   التقييم مخفي: الطرف التاني ما يشوفش النجوم ولا الكلام إلا لما يقيّم هو كمان أو المدة تقفل.
+//   التقييم يُفتح بعد التسليم (تم التسليم / مقفلة ماليًا) لمدة 14 يوم، مرة واحدة لكل طرف، والتعديل متاح 48 ساعة من أول تقييم.
+//   التقييم مخفي: الطرف الآخر لا يرى النجوم ولا الكلام إلا عندما يقيّم هو أيضًا أو تنتهي المدة.
 //   التقييم السالب (نجمتين أو أقل) بيعمل سجل في «النزاعات والحوادث» على طول، وبيفضل مفتوح لحد ما التشغيل يقفله بحل مكتوب.
 //   متوسط تقييم العميل بيدخل في الجدارة الائتمانية، ومتوسط تقييم السواق بيدخل في تقييم القوة والالتزام.
-//   GET  /api/twoway/trip?code=OP-...      حالة التقييم على رحلة من ناحية اللي داخل
+//   GET  /api/twoway/trip?code=OP-...      حالة التقييم على رحلة من ناحية من داخل
 //   GET  /api/twoway/pending               رحلات مستنية تقييمي
 //   GET  /api/twoway/summary?kind=clients|drivers&code=XX   ملخص تقييم طرف (للإدارة أو لنفسه)
 //   POST /api/twoway/rate  { code, stars, tags[], note }
@@ -15,7 +15,7 @@ const WINDOW_DAYS = 14;      // مدة إتاحة التقييم بعد التس
 const EDIT_HOURS = 48;       // مدة تعديل التقييم بعد أول إرسال
 const NEG_MAX = 2;           // 1 أو 2 نجمة = تقييم سالب → سجل تشغيل
 const CREDIT_MIN = 3;        // أقل عدد تقييمات تدخل الجدارة الائتمانية
-const CREDIT_DAYS = 180;     // نافذة التقييمات اللي بتدخل الجدارة
+const CREDIT_DAYS = 180;     // const CREDIT_DAYS = 180;     // نافذة التقييمات التي تدخل الجدارة
 const MAX_NOTE = 300;
 const MAX_TAGS = 3;
 
@@ -25,7 +25,7 @@ const TAGS = {
 };
 const SIDE_LBL = { client: 'العميل', driver: 'السواق' };
 
-// الجداول بتتعمل عند التحميل مش عند أول كتابة
+// الجداول تُنشأ عند التحميل لا عند أول كتابة
 function ensure() {
   D.db.prepare(`CREATE TABLE IF NOT EXISTS trip_ratings (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -73,12 +73,12 @@ function nameOf(side, code) {
   if (side === 'driver') { const d = driverRow(code); return d ? (d.display_handle || d.name || d.code) : String(code || ''); }
   const p = partyRow(code); return p ? (p.name || p.code) : String(code || '');
 }
-// مين اللي داخل: السواق من حسابه أو من وضع السائق لصاحب العربية، والعميل من حساب البوابة
+// من هو داخل: السائق من حسابه أو من وضع السائق لصاحب المركبة، والعميل من حساب البوابة
 function sideOf(u) {
   if (!u) return null;
   if (u.role === 'driver') { const d = driverRow(u.party); return d ? { side: 'driver', code: String(u.party) } : null; }
   if (u.role === 'portal') {
-    let d = null; try { d = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); } catch (e) { d = null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+    let d = null; try { d = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); } catch (e) { d = null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
     if (d) return { side: 'driver', code: String(d.code) };
     const p = partyRow(u.party);
     if (p && String(p.type || '').startsWith('عميل')) return { side: 'client', code: String(p.code) };
@@ -131,13 +131,13 @@ function submit(u, body, req) {
   const me = sideOf(u); if (!me) { const e = new Error('التقييم من تطبيق العميل أو تطبيق السواق'); e.status = 403; throw e; }
   const t = tripOf(code); if (!t) { const e = new Error('الرحلة غير موجودة'); e.status = 404; throw e; }
   const allowed = me.side === 'client' ? String(t.client || '') === me.code : String(t.driver || '') === me.code;
-  if (!allowed) { const e = new Error('الرحلة دي مش على حسابك'); e.status = 403; throw e; }
+  if (!allowed) { const e = new Error('هذه الرحلة ليست على حسابك'); e.status = 403; throw e; }
   if (!isDelivered(t)) { const e = new Error('التقييم يفتح بعد تسليم الرحلة'); e.status = 400; throw e; }
   const dl = deadlineOf(t);
-  if (!dl || todayISO() > dl) { const e = new Error('مدة التقييم على الرحلة دي خلصت'); e.status = 400; throw e; }
+  if (!dl || todayISO() > dl) { const e = new Error('انتهت مدة التقييم على هذه الرحلة'); e.status = 400; throw e; }
   if (!(stars >= 1 && stars <= 5)) { const e = new Error('اختار من 1 لـ 5 نجوم'); e.status = 400; throw e; }
   const rateeCode = rateeOf(t, me.side);
-  if (!rateeCode) { const e = new Error('الطرف التاني مش مسجّل على الرحلة'); e.status = 400; throw e; }
+  if (!rateeCode) { const e = new Error('الطرف الآخر غير مسجّل على الرحلة'); e.status = 400; throw e; }
   const rateeSide = me.side === 'client' ? 'driver' : 'client';
   const prev = D.db.prepare('SELECT * FROM trip_ratings WHERE operation=? AND side=?').get(t.code, me.side) || null;
   if (prev && (Date.now() - Date.parse(prev.created_at || '') > EDIT_HOURS * 3600e3)) { const e = new Error('تعديل التقييم متاح ' + EDIT_HOURS + ' ساعة من أول إرسال بس'); e.status = 400; throw e; }
@@ -178,7 +178,7 @@ function submit(u, body, req) {
   }
   D.bump();
 
-  // إشعارات: الطرف اللي اتقيّم (من غير ما نكشف النجوم قبل ما يقيّم هو)، والتشغيل لو التقييم سالب
+  //   إشعارات: الطرف الذي قُيِّم (من غير كشف النجوم قبل أن يقيّم هو)، والتشغيل إن كان التقييم سالبًا
   try {
     const NT = require('./notify');
     const toIds = rateeSide === 'client'
@@ -294,13 +294,13 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (!code) throw bad('اكتب كود الطرف');
     const me = sideOf(u);
     const self = !!(me && ((kind === 'clients' && me.side === 'client' && code === me.code) || (kind === 'drivers' && me.side === 'driver' && code === me.code)));
-    if (!self && !staffCan(u, kind)) throw forbid('التقييم ده مش من شغلك');
+    if (!self && !staffCan(u, kind)) throw forbid('هذا التقييم ليس من شغلك');
     return send(res, 200, summary(kind, code)), true;
   }
   if (method === 'POST' && p[1] === 'rate') {
     const b = await readBody(req, 8000);
     try { return send(res, 200, submit(u, b, req)), true; }
-    catch (e) { if (e && e.status === 403) throw forbid(e.message); if (e && e.status === 404) throw nf(e.message); throw bad(e && e.message || 'مش قادرين نسجّل التقييم'); }
+    catch (e) { if (e && e.status === 403) throw forbid(e.message); if (e && e.status === 404) throw nf(e.message); throw bad(e && e.message || 'تعذّر تسجيل التقييم'); }
   }
   throw nf();
 }

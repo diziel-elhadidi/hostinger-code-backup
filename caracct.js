@@ -1,6 +1,6 @@
 'use strict';
-// حساب العربية الخاص (5ب): صيانة وتشغيل وأرباح كل عربية للمالك والوكيل. **منفصل تماماً عن حسابات ديزل**: مش بيدخل دفاترها ولا عمولتها،
-// وما فيش شاشة ولا مسار للموظفين عليه. المالك يشوف عرباته، والوكيل يشوف العربيات اللي هو وكيلها المفعّل بس.
+// حساب العربية الخاص (5ب): صيانة وتشغيل وأرباح كل عربية للمالك والوكيل. **منفصل تماماً عن حسابات ديزل**: لا يدخل دفاترها ولا عمولتها،
+// ولا شاشة ولا مسار للموظفين عليه. المالك يرى مركباته، والوكيل يرى المركبات التي هو وكيلها المفعّل فقط.
 // بند 512 (الموانع): ده هو — EXPENSE فوق فيه "صيانة" كفئة، car_entries (جدول) سجل منفصل لكل عربية (truck)،
 // trucksOf() بيفصل عربيات المالك عن الوكيل. مكشوف في الواجهة: public/app.js:10922/10950/11019 ("حساب العربية الخاص").
 // الدخل من ديزل بيتقري من رحلاتها (صافي المالك أو نسبة الوكيل)، والرحلات الخارجية من جدولها، والباقي قيود يدوية: مصروفات وإيرادات.
@@ -13,10 +13,10 @@ const EXPENSE = ['وقود', 'صيانة', 'إطارات', 'قطع غيار', '�
 const INCOME = ['إيراد خارجي', 'أخرى'];
 const cats = (kind) => { const S = D.getSettings(); const l = kind === 'expense' ? S.car_expense_categories : S.car_income_categories; return Array.isArray(l) && l.length ? l : kind === 'expense' ? EXPENSE : INCOME; };
 
-// العربيات اللي الطرف يشوف حسابها: المالك (اللي ملكه أو شغّله)، الوكيل (اللي هو وكيلها المفعّل)
+// المركبات التي يرى الطرف حسابها: المالك (ما يملكه أو شغّله)، الوكيل (ما هو وكيله المفعّل)
 function trucksOf(side, code) {
   const c = K.computeAll();
-  if (side === 'agent') { const set = new Set(require('./links').fleetOf(code)); return c.R.trucks.filter(t => set.has(t.code)); }   // عربيات الوكيل: الخاصة + اللي بيديرها لغيره
+  if (side === 'agent') { const set = new Set(require('./links').fleetOf(code)); return c.R.trucks.filter(t => set.has(t.code)); }   // عربيات الوكيل: الخاصة + التي يديرها لغيره
   const pk = (() => { const p = D.getRow('parties', code); return p && p.phone ? require('./identity').phoneKey(p.phone) : ''; })();
   const mineOwn = require('./linking').ownerTruckSet(code);
   return c.R.trucks.filter(t => t.supplier === code || mineOwn.has(t.code) || (pk && t.owner_phone && require('./identity').phoneKey(t.owner_phone) === pk));

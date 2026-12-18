@@ -57,7 +57,7 @@
     main.replaceChildren(h('div', { class: 'loading' }, 'جارٍ التحميل…'));
     let data;
     try { data = await api('list' + (S.filter === 'all' ? '' : '?only=' + S.filter)); }
-    catch (e) { main.replaceChildren(h('div', { class: 'card err' }, 'مش قادرين نجيب النقلات: ' + ((e && e.message) || ''))); return; }
+    catch (e) { main.replaceChildren(h('div', { class: 'card err' }, 'تعذّر جلب النقلات: ' + ((e && e.message) || ''))); return; }
     S.rows = data.rows || [];
     const isDriver = S.me.driver, isClient = S.me.client;
     const tabs = h('div', { class: 'tabs' },
@@ -73,7 +73,7 @@
     const hint = isDriver ? 'سجّل وزن التحميل ووزن التفريغ بصورة الميزان، وبعدها اطلب تأكيد العميل.'
       : isClient ? 'راجع الصورتين والكميتين، وأكّد أو اعترض.'
         : 'الفروقات خارج نسبة السماح بتمنع القفل والفاتورة لحد ما التشغيل يوافق بسبب.';
-    const body = S.rows.length ? h('div', { class: 'rows' }, ...S.rows.map(rowCard)) : h('div', { class: 'empty' }, isDriver ? 'مفيش رحلات جارية عليك دلوقتي.' : 'مفيش نقلات مطابقة للفلتر.');
+    const body = S.rows.length ? h('div', { class: 'rows' }, ...S.rows.map(rowCard)) : h('div', { class: 'empty' }, isDriver ? 'لا رحلات جارية عليك الآن.' : 'لا نقلات مطابقة للفلتر.');
     main.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'sect' }, title), h('div', { class: 'hint' }, hint), tabs, sumBar, body));
   }
   function rowCard(r) {
@@ -94,7 +94,7 @@
     main.replaceChildren(h('div', { class: 'loading' }, 'جارٍ التحميل…'));
     let t;
     try { t = (await api('trip?code=' + encodeURIComponent(code))).ticket; }
-    catch (e) { main.replaceChildren(h('div', { class: 'card err' }, (e && e.message) || 'مش قادرين نفتح التذكرة')); return; }
+    catch (e) { main.replaceChildren(h('div', { class: 'card err' }, (e && e.message) || 'تعذّر فتح التذكرة')); return; }
     const back = h('button', { class: 'linkbtn', onclick: () => { location.hash = ''; renderList(); } }, '→ رجوع للقايمة');
     const head = h('div', { class: 'card' },
       h('div', { class: 'sect' }, t.code + ' — ' + (t.route || (t.from_place + ' ← ' + t.to_place))),
@@ -103,7 +103,7 @@
     const canDel = t.role === 'driver' && !['مقفلة مالياً', 'ملغاة'].includes(t.status) && ['', 'بانتظار تأكيد العميل', 'مرفوضة من العميل', 'بانتظار موافقة التشغيل', 'مرفوضة من التشغيل'].includes(t.state || '');
     const partRow = (p) => h('div', { class: 'part' },
       p.photo ? h('a', { href: '/api/weigh/photo/' + p.photo.id, target: '_blank', rel: 'noopener' }, h('img', { class: 'shot', src: '/api/weigh/photo/' + p.photo.id, alt: 'صورة الميزان' }))
-        : h('div', { class: 'nophoto' }, 'مفيش صورة'),
+        : h('div', { class: 'nophoto' }, 'لا صورة'),
       (p.mode === 'net')
         ? h('div', { class: 'wline' }, 'صافي متسجل من الإيصال: ', h('b', {}, n2(p.net) + ' طن'))
         : h('div', { class: 'wline' }, 'قائم ' + n2(p.gross) + ' · فارغ ' + n2(p.tare) + ' · صافي محسوب ', h('b', {}, n2(p.net) + ' طن')),
@@ -111,13 +111,13 @@
       canDel ? h('button', { class: 'linkbtn del', 'data-part': String(p.id) }, 'حذف الوزن') : '');
     const sideCard = (side, title, parts, total) => h('div', { class: 'side' },
       h('div', { class: 'sidetitle' }, title),
-      (parts && parts.length) ? h('div', { class: 'parts' }, ...parts.map(partRow)) : h('div', { class: 'nophoto' }, 'لسه مفيش وزن مسجل'),
+      (parts && parts.length) ? h('div', { class: 'parts' }, ...parts.map(partRow)) : h('div', { class: 'nophoto' }, 'لا وزن مسجل بعد'),
       h('div', { class: 'wline' }, 'إجمالي الصافي: ', h('b', {}, (total != null ? n2(total) : '—') + ' طن')));
     const sides = h('div', { class: 'sides' },
       sideCard('load', 'وزن التحميل', t.load_parts, t.load_weight),
       sideCard('unload', 'وزن التفريغ', t.unload_parts, t.unload_weight));
     const tolLine = h('div', { class: 'tol' },
-      h('div', {}, 'نسبة السماح: ', h('b', {}, (t.tol_pct != null ? t.tol_pct + '٪' : '—')), h('span', { class: 'soft' }, ' (مسموح ' + n2(t.allowed) + ' طن على الوزن ده)')),
+      h('div', {}, 'نسبة السماح: ', h('b', {}, (t.tol_pct != null ? t.tol_pct + '٪' : '—')), h('span', { class: 'soft' }, ' (مسموح ' + n2(t.allowed) + ' طن على هذا الوزن)')),
       h('div', {}, 'الفرق: ', h('b', { class: t.out_of_tolerance ? 'b' : 'g' }, n2(t.diff) + ' طن'),
         t.out_of_tolerance === true ? h('span', { class: 'b' }, ' — خارج السماح، لازم موافقة التشغيل بسبب') : t.out_of_tolerance === false ? h('span', { class: 'g' }, ' — جوّه السماح') : ''));
     main.append(back, head, sides, h('div', { class: 'card' }, tolLine), actions(t), history(t));
@@ -139,7 +139,7 @@
       const no = h('button', { class: 'btn danger', id: 'btn-cli-no' }, 'عندي اعتراض');
       if (!t.can.client_decide) { ok.disabled = true; no.disabled = true; }
       box.append(note, h('div', { class: 'btnrow' }, ok, no),
-        h('div', { class: 'hint' }, t.can.client_decide ? 'لو ما ردّتش، النقلة بتتقفل تلقائي بعد ٢٤ ساعة بتعليم «بدون تأكيد العميل» — بشرط الفرق يكون جوّه السماح.' : 'مفيش تأكيد مطلوب منك على النقلة دي دلوقتي.'));
+        h('div', { class: 'hint' }, t.can.client_decide ? 'لو ما ردّتش، النقلة بتتقفل تلقائي بعد ٢٤ ساعة بتعليم «بدون تأكيد العميل» — بشرط الفرق يكون جوّه السماح.' : 'لا تأكيد مطلوب منك على هذه النقلة الآن.'));
       const vNote = h('textarea', { id: 'ver-note', rows: 2, placeholder: 'سبب طلب التحقق (اختياري)' });
       const vBtn = h('button', { class: 'btn sm', id: 'btn-verify' }, 'اطلب تحقق من الوزن');
       vBtn.disabled = !t.can.verify;
@@ -163,9 +163,9 @@
       if (t.can.skip) {
         const sk = h('textarea', { id: 'skip-reason', rows: 2, placeholder: 'سبب الاستثناء (إجباري)' });
         box.append(h('div', { class: 'sect' }, 'استثناء الميزان'),
-          h('div', { class: 'hint' }, t.skip.reason ? ('معلّمة «مش محتاجة ميزان» — السبب: ' + t.skip.reason) : 'النقلات بتتقارن بالميزان افتراضيًا. علّمها هنا لو مش محتاجة، والسبب إجباري وبيتسجل في سجل التدقيق.'),
+          h('div', { class: 'hint' }, t.skip.reason ? ('معلّمة «غير محتاجة ميزان» — السبب: ' + t.skip.reason) : 'النقلات تُقارن بالميزان افتراضيًا. علّمها هنا إن لم تكن محتاجة، والسبب إجباري ويُسجل في سجل التدقيق.'),
           sk, h('div', { class: 'btnrow' },
-            h('button', { class: 'btn sm', id: 'btn-skip' }, 'علّم: مش محتاجة ميزان'),
+            h('button', { class: 'btn sm', id: 'btn-skip' }, 'علّم: غير محتاجة ميزان'),
             t.skip.reason ? h('button', { class: 'btn sm', id: 'btn-unskip' }, 'إلغاء الاستثناء') : ''));
       }
     }
@@ -176,7 +176,7 @@
     const file = h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'file', id: 'f-' + side });
     const g = h('input', { type: 'number', step: '0.01', min: '0', max: '500', class: 'num', id: 'g-' + side, placeholder: 'قائم (طن)' });
     const tr = h('input', { type: 'number', step: '0.01', min: '0', max: '500', class: 'num', id: 't-' + side, placeholder: 'فارغ (طن)' });
-    const netOnly = h('input', { type: 'number', step: '0.01', min: '0', max: '500', class: 'num', id: 'x-' + side, placeholder: 'صافي فقط (طن) — لو مفيش قائم وفارغ' });
+    const netOnly = h('input', { type: 'number', step: '0.01', min: '0', max: '500', class: 'num', id: 'x-' + side, placeholder: 'صافي فقط (طن) — إن لم يوجد قائم وفارغ' });
     const net = h('b', { id: 'n-' + side }, '—');
     const calc = () => { const a = Number(g.value), b2 = Number(tr.value); net.textContent = (g.value !== '' && tr.value !== '' && a > b2) ? n2(a - b2) + ' طن' : (netOnly.value !== '' ? n2(Number(netOnly.value)) + ' طن (متسجل)' : '—'); };
     g.addEventListener('input', calc); tr.addEventListener('input', calc); netOnly.addEventListener('input', calc);
@@ -191,7 +191,7 @@
     if (t.ops.decision) rows.push(['التشغيل: ' + t.ops.decision, arDate(t.ops.at) + (t.ops.by ? ' · ' + t.ops.by : '') + (t.ops.note ? ' · ' + t.ops.note : '')]);
     if (t.auto_at) rows.push(['قفل تلقائي — بدون تأكيد العميل', arDate(t.auto_at)]);
     if (t.out_of_tolerance && t.state === 'معتمدة من التشغيل') rows.push(['تنبيه الفاتورة', 'الفرق اتمنع من إصدار الفاتورة — لو مطلوب خصم، سجّله في العجز']);
-    if (t.skip && t.skip.reason) rows.push(['مش محتاجة ميزان', t.skip.reason + (t.skip.by ? ' · ' + t.skip.by : '')]);
+    if (t.skip && t.skip.reason) rows.push(['غير محتاجة ميزان', t.skip.reason + (t.skip.by ? ' · ' + t.skip.by : '')]);
     if (t.verify && t.verify.at) rows.push(['طلب تحقق من الوزن', arDate(t.verify.at) + (t.verify.by ? ' · ' + t.verify.by : '') + (t.verify.note ? ' · ' + t.verify.note : '')]);
     if (t.verify && t.verify.decision) rows.push(['قرار التحقق: ' + t.verify.decision, arDate(t.verify.decided_at) + (t.verify.decided_by ? ' · ' + t.verify.decided_by : '') + (t.verify.decision_note ? ' · ' + t.verify.decision_note : '')]);
     if (!rows.length) return h('div', {});
@@ -199,7 +199,7 @@
   }
 
   function readFile(f) {
-    return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok({ name: f.name || 'weigh.jpg', data: String(r.result) }); r.onerror = () => no(new Error('مش قادرين نقرا الصورة')); r.readAsDataURL(f); });
+    return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok({ name: f.name || 'weigh.jpg', data: String(r.result) }); r.onerror = () => no(new Error('تعذّرت قراءة الصورة')); r.readAsDataURL(f); });
   }
 
   function wireActions(t) {
@@ -249,7 +249,7 @@
       const btn = ev.currentTarget; const reason = (document.getElementById('skip-reason') || {}).value || '';
       if (reason.trim().length < 5) return toast('سبب الاستثناء إجباري', true);
       busy(btn, true);
-      try { await api('skip', { method: 'POST', body: { code, reason } }); toast('اتعلمت: مش محتاجة ميزان'); renderTicket(code); }
+      try { await api('skip', { method: 'POST', body: { code, reason } }); toast('تم التعليم: غير محتاجة ميزان'); renderTicket(code); }
       catch (e) { fail(e); busy(btn, false); }
     });
     on('btn-unskip', async (ev) => {

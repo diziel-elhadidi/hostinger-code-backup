@@ -1,24 +1,24 @@
 'use strict';
 // assigngate.js — بوابة إسناد السواق (أمر محمد 2026-12-17 عبر Main)
 //
-// القاعدة: مفيش إسناد سواق لأي نقلة إلا والتلاتة دول موجودين ومتحققين مع بعض:
-//   ١) رخصة قيادة بتاريخ انتهاء ساري — الفاضية = مش مسجلة = مرفوضة، والمنتهية = مرفوضة.
+// القاعدة: لا إسناد سائق لأي نقلة إلا وهذه الثلاثة موجودة ومتحققة معًا:
+//   ١) رخصة قيادة بتاريخ انتهاء سارٍ — الفارغة = غير مسجلة = مرفوضة، والمنتهية = مرفوضة.
 //   ٢) رقم قومي مصري سليم — ١٤ رقم، وتاريخ ميلاد حقيقي جوه الرقم، وكود محافظة معروف.
-//      مش «الخانة فيها حاجة»: ١١ رقم أو حروف أو ٩٩-٠٢-٣١ بترفض بالاسم.
+//      لا «الخانة فيها شيء»: ١١ رقمًا أو حروف أو ٩٩-٠٢-٣١ تُرفض بالاسم.
 //   ٣) صورة وش مرفوعة في مستودع المستندات ومعتمدة من الأدمن (أو الصورة المرجعية القديمة المعتمدة).
-//      المرفوعة اللي لسه مستنية الاعتماد مرفوضة كمان — بس الرسالة بتقول إنها مستنية اعتماد مش ناقصة.
-// + حساب السواق مش موقوف (قرار محمد 2026-12-08 — سايبها شغالة زي ما هي).
+//      المرفوعة التي لا تزال في انتظار الاعتماد مرفوضة أيضًا — لكن الرسالة تقول إنها في انتظار اعتماد لا ناقصة.
+// + حساب السائق غير موقوف (قرار محمد 2026-12-08 — تبقى كما هي).
 //
 // البوابة بتتنادى من مسار الإسناد على السيرفر نفسه (server.js وقت حفظ النقلة، وportal.js وقت
-// إسناد المالك/الوكيل) — مش من الشاشة. أي حد بينادي الحفظ من بره الشاشة بيترفض برضه،
-// والشاشة بتقرا نفس الدالة عشان تعرض السبب قبل ما تحاول.
+// إسناد المالك/الوكيل) — لا من الشاشة. أي أحد ينادي الحفظ من خارج الشاشة يُرفض أيضًا،
+// والشاشة تقرأ نفس الدالة لتعرض السبب قبل المحاولة.
 //
-// بتشتغل على قاعدة فاضية: مفيش جدول أو مفيش سواق = رفض برسالة واضحة، والتقرير بيرجع أصفار
+// تعمل على قاعدة فارغة: لا جدول أو لا سائق = رفض برسالة واضحة، والتقرير يرجع أصفارًا
 // من غير ما يفترض وجود أي بيانات.
 //
-// ملاحظة على رقم آخر خانة في الرقم القومي: مش بنتحقق من خانة التحقق (check digit) لأن
-// الخوارزمية الرسمية مش موثّقة عندنا — بنرجعها للعلم بس (check_digit_verified=false)،
-// عشان ما نرفضش رقم سليم بسبب قاعدة مخترعة.
+// ملاحظة على الرقم الأخير في الرقم القومي: لا نتحقق من خانة التحقق (check digit) لأن
+// الخوارزمية الرسمية غير موثقة عندنا — نرجعها للعلم فقط (check_digit_verified=false)،
+// حتى لا نرفض رقمًا سليمًا بسبب قاعدة مخترعة.
 
 const TZ = 'Africa/Cairo';
 
@@ -50,19 +50,19 @@ function nidCheck(raw) {
   if (!s) return { ok: false, code: 'missing', why: 'غير مسجَّل' };
   if (!/^\d+$/.test(s)) return { ok: false, code: 'format', why: 'فيه حروف أو رموز — يجب أن يكون ١٤ رقمًا بالضبط' };
   if (s.length !== 14) return { ok: false, code: 'length', why: `${s.length} رقم — لازم ١٤` };
-  if (/^(\d)\1{13}$/.test(s)) return { ok: false, code: 'fake', why: 'نفس الرقم مكرر ١٤ مرة — مش رقم حقيقي' };
+  if (/^(\d)\1{13}$/.test(s)) return { ok: false, code: 'fake', why: 'نفس الرقم مكرر ١٤ مرة — ليس رقمًا حقيقيًا' };
   const c = s[0];
   if (c !== '2' && c !== '3') return { ok: false, code: 'century', why: `أول رقم ${c} لازم يكون ٢ مواليد ١٩xx أو ٣ مواليد ٢٠xx` };
   const yy = +s.slice(1, 3), mm = +s.slice(3, 5), dd = +s.slice(5, 7);
   const year = (c === '2' ? 1900 : 2000) + yy;
-  if (!isRealDate(year, mm, dd)) return { ok: false, code: 'date', why: `تاريخ الميلاد جوه الرقم مش صحيح — ${pad2(dd)}/${pad2(mm)}/${year}` };
+  if (!isRealDate(year, mm, dd)) return { ok: false, code: 'date', why: `تاريخ الميلاد داخل الرقم غير صحيح — ${pad2(dd)}/${pad2(mm)}/${year}` };
   const gov = s.slice(7, 9);
-  if (!GOVS.has(gov)) return { ok: false, code: 'gov', why: `كود المحافظة ${gov} مش من أكواد مصر` };
+  if (!GOVS.has(gov)) return { ok: false, code: 'gov', why: `كود المحافظة ${gov} ليس من أكواد مصر` };
   const birth = `${year}-${pad2(mm)}-${pad2(dd)}`;
   const today = cairoToday();
   if (birth > today) return { ok: false, code: 'future', why: `تاريخ الميلاد جوه الرقم في المستقبل — ${birth}` };
   const age = Math.floor(dayDiff(today, birth) / 365.25);
-  if (age > 100) return { ok: false, code: 'age', why: `السن من الرقم ${age} سنة — تاريخ مش معقول` };
+  if (age > 100) return { ok: false, code: 'age', why: `السن من الرقم ${age} سنة — تاريخ غير معقول` };
   return { ok: true, code: 'ok', why: '', nid: s, birth, gov, gender: (+s[12] % 2 ? 'ذكر' : 'أنثى'), check_digit: s[13], check_digit_verified: false };
 }
 
@@ -72,7 +72,7 @@ function licenseCheck(exp, today) {
   const s = String(exp == null ? '' : exp).trim().slice(0, 10);
   if (!s) return { ok: false, code: 'missing', why: 'غير مسجَّلة', exp: null, days: null };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !isRealDate(+s.slice(0, 4), +s.slice(5, 7), +s.slice(8, 10))) {
-    return { ok: false, code: 'format', why: `تاريخ الانتهاء مش تاريخ صحيح — ${s}`, exp: s, days: null };
+    return { ok: false, code: 'format', why: `تاريخ الانتهاء ليس تاريخًا صحيحًا — ${s}`, exp: s, days: null };
   }
   const days = dayDiff(s, day);
   if (days < 0) return { ok: false, code: 'expired', why: `منتهية من ${-days} يوم — ${s}`, exp: s, days };
@@ -85,7 +85,7 @@ const FACE_WHERE = "entity='drivers' AND ref_code=? AND kind IN ('صورة','ص�
 const FACE_SQL = `SELECT id, kind, review, stored FROM attachments WHERE ${FACE_WHERE} AND COALESCE(review,'')='معتمد' ORDER BY id DESC LIMIT 1`;
 const FACE_ANY_SQL = `SELECT id, kind, review, stored FROM attachments WHERE ${FACE_WHERE} ORDER BY id DESC LIMIT 1`;
 
-// faceRow = مرفق معتمد (أو null) · anyUploaded = فيه مرفق صورة أصلاً ولو لسه مش معتمد
+// faceRow = مرفق معتمد (أو null) · anyUploaded = يوجد مرفق صورة أصلًا ولو لم يُعتمد بعد
 function faceCheck(d, faceRow, anyUploaded) {
   if (faceRow) return { ok: true, code: 'ok', why: 'معتمدة', doc: faceRow.stored || faceRow.id, kind: faceRow.kind || 'صورة' };
   const doc = String((d && d.face_ref_doc) || '').trim(), appr = String((d && d.face_ref_approved) || '').trim();
@@ -101,10 +101,44 @@ const WHY = {
   license: 'رخصة القيادة',
   nid: 'الرقم القومي',
   face: 'صورة الوش',
+  record: 'السجل التجاري',
+  insurance: 'التأمين',
 };
-const ORDER = ['driver', 'account', 'license', 'nid', 'face'];
+const ORDER = ['driver', 'account', 'license', 'nid', 'face', 'record', 'insurance'];
 
-// ===== الفحص النقي: بيشتغل على صف ومن غير قاعدة — ده اللي بيتيست واللي الشاشة بتستعمل =====
+// ===== بند 384: سجل سواق الناقل مكتمل قبل أول نقلة =====
+// الرخصة والرقم القومي وصورة الوجه فوق. اللي بيتضاف هنا: السجل التجاري والتأمين — والشرط بيتطبق
+// على السواق اللي لسه ما خلّصش ولا نقلة، عشان ما نقفلش شغل قايم على حد. لو مش قادرين نتأكد من
+// حالة النقلات، بنعتبره خلّص (منقفلش بالشك).
+const FIRST_TRIP_DOCS = [
+  { key: 'record', kind: 'بطاقة / سجل تجاري' },
+  { key: 'insurance', kind: 'تأمين' },
+];
+function hasCompletedTrip(code) {
+  try {
+    const r = db().db.prepare("SELECT COUNT(*) c FROM operations WHERE driver=? AND status IN ('تم التسليم','مقفلة مالياً')").get(String(code));
+    return !!(r && +r.c > 0);
+  } catch (e) { return true; }
+}
+function approvedDoc(code, kind) {
+  try {
+    return db().db.prepare("SELECT id, expiry, review FROM attachments WHERE entity='drivers' AND ref_code=? AND kind=? AND COALESCE(review,'')='معتمد' ORDER BY id DESC LIMIT 1").get(String(code), String(kind)) || null;
+  } catch (e) { return null; }
+}
+function firstTripDocsCheck(row, today) {
+  const out = { ok: true, missing: [], detail: {}, docs: {} };
+  if (!row || !row.code) return out;
+  if (hasCompletedTrip(row.code)) return Object.assign(out, { skipped: 'already_tripped' });
+  for (const d of FIRST_TRIP_DOCS) {
+    const a = approvedDoc(row.code, d.kind); out.docs[d.key] = a ? { id: a.id, expiry: a.expiry || null } : null;
+    if (!a) { out.ok = false; out.missing.push(d.key); out.detail[d.key] = d.kind + ' مش مرفوع ومعتمد'; continue; }
+    const ex = String(a.expiry || '').trim();
+    if (ex && ex < today) { out.ok = false; out.missing.push(d.key); out.detail[d.key] = d.kind + ' منتهي بتاريخ ' + ex; }
+  }
+  return out;
+}
+
+// ===== الفحص النقي: يعمل على صف ومن غير قاعدة — هذا ما يُختبر وما تستعمله الشاشة =====
 function gate(row, opt) {
   const o = opt || {};
   const today = o.today || cairoToday();
@@ -120,6 +154,9 @@ function gate(row, opt) {
       if (NG && NG.isPh(row) && !NG.allowsPlaceholder()) { missing.push('nid'); detail.nid = 'مؤقت — لازم الرقم القومي الحقيقي'; parts.nid = Object.assign({}, N, { ok: false, code: 'placeholder' }); }
     }
     const F = faceCheck(row, o.face || null, !!o.face_any); parts.face = F; if (!F.ok) { missing.push('face'); detail.face = F.why; }
+    // بند 384: قبل أول نقلة، السجل التجاري والتأمين لازم يكونوا مرفوعين ومعتمدين
+    const D3 = firstTripDocsCheck(row, today); parts.firstTripDocs = D3;
+    for (const k of D3.missing) { missing.push(k); detail[k] = D3.detail[k]; }
   }
   missing.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
   const r = {
@@ -136,7 +173,7 @@ function gate(row, opt) {
 function assignMessage(r) {
   const who = (r.driver && r.driver.code ? String(r.driver.code) : String(r.code || '')) + (r.name ? ` (${r.name})` : '');
   const parts = (r.missing || []).map((k) => `${WHY[k]}: ${(r.detail || {})[k] || 'ناقص'}`);
-  return `مش مسموح إسناد نقلة للسواق ${who} — ناقص: ${parts.join(' · ')}. كمّل الناقص الأول أو اختار سواق تاني.`;
+  return `غير مسموح بإسناد نقلة للسائق ${who} — ناقص: ${parts.join(' · ')}. أكمل الناقص أولًا أو اختر سائقًا آخر.`;
 }
 
 // ===== قراءة من القاعدة =====
@@ -146,7 +183,7 @@ function driverRow(code) {
   const k = String(code == null ? '' : code).trim();
   if (!k) return null;
   try { const r = db().db.prepare('SELECT * FROM drivers WHERE code=?').get(k); if (r) return r; } catch (e) { return null; }
-  try { return db().db.prepare('SELECT * FROM drivers WHERE UPPER(code)=UPPER(?)').get(k) || null; } catch (e) { return null; }   // كود بحروف صغيرة مش سبب رفض
+  try { return db().db.prepare('SELECT * FROM drivers WHERE UPPER(code)=UPPER(?)').get(k) || null; } catch (e) { return null; }   // كود بحروف صغيرة ليس سبب رفض
 }
 function faceRowFor(code) {
   const k = String(code == null ? '' : code).trim();
@@ -157,7 +194,7 @@ function faceAnyFor(code) {
   try { return db().db.prepare(FACE_ANY_SQL).get(k) || null; } catch (e) { return null; }
 }
 
-// فحص سواق واحد بالكود — بيرجع نفس شكل gate() وبيضيف رسالة الرفض
+// فحص سائق واحد بالكود — يرجع نفس شكل gate() ويضيف رسالة الرفض
 function check(code, opt) {
   const o = Object.assign({}, opt || {});
   const row = driverRow(code);
@@ -169,7 +206,7 @@ function check(code, opt) {
   return r;
 }
 
-// الحارس اللي بيتنادى من مسار الإسناد. بيرمي خطأ 400 بالرسالة اللي بتقول الناقص بالاسم.
+// الحارس الذي يُنادى من مسار الإسناد. يرمي خطأ 400 بالرسالة التي تقول الناقص بالاسم.
 function assertAssign(code, opt) {
   const r = check(code, opt);
   if (!r.ok) {
@@ -212,7 +249,7 @@ function report(opt) {
     ready: out.filter((r) => r.ready).length,
     blocked: out.filter((r) => !r.ready).length,
     by_reason: byReason,
-    rule: 'رخصة سارية بتاريخ + رقم قومي ١٤ رقم سليم + صورة وش معتمدة (وحساب شغال) — أي واحد ناقص = مفيش إسناد',
+    rule: 'رخصة سارية بتاريخ + رقم قومي ١٤ رقمًا سليمًا + صورة وش معتمدة (وحساب فعّال) — أي واحد ناقص = لا إسناد',
     rows: o.all === false ? out.filter((r) => !r.ready) : out,
   };
 }

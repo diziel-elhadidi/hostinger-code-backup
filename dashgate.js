@@ -1,7 +1,7 @@
 'use strict';
 // dashgate.js — بوابة قفل السجل (2026-12-11). أي تحويل لـ«خلص» أو «معتمد» لازم يعدي التلاتة:
 // (١) مرفق إثبات نوعه من الأربعة: لينك · صورة · فيديو · توقيع مستشار  (RUL-011)
-// (٢) منفّذ مسمّى على البند  (٣) reviewed_by مش فاضي
+// (٢) منفّذ مسمّى على البند (٣) reviewed_by غير فارغ
 // كل محاولة — نجحت أو اترفضت — بتتسجل في action_log.
 const D = require('./db');
 const db = D.db;
@@ -12,7 +12,7 @@ function evidenceRows(code) {
   const out = [];
   try {
     for (const r of db.prepare('SELECT type,ref,sha256 FROM dash_evidence WHERE code=?').all(code)) out.push({ type: String(r.type || '').trim(), ref: r.ref, sha: r.sha256 });
-  } catch (e) { /* الجدول لسه مش موجود — مفيش إثبات */ }
+  } catch (e) { /* الجدول غير موجود بعد — لا إثبات */ }
   try {
     for (const r of db.prepare("SELECT mime,stored FROM attachments WHERE entity='dash_items' AND ref_code=?").all(code)) {
       const m = String(r.mime || '').toLowerCase();
@@ -29,9 +29,9 @@ function check(item, nextStatus) {
   const ev = evidenceRows(code);
   const okEv = ev.filter(e => EVIDENCE_TYPES.includes(e.type));
   if (!ev.length) missing.push('لا يوجد مرفق إثبات على البند. والإثبات المقبول أربعة أنواع فقط: لينك · صورة · فيديو · توقيع مستشار');
-  else if (!okEv.length) missing.push('مرفق الإثبات موجود بس نوعه (' + [...new Set(ev.map(e => e.type).filter(Boolean))].join(' · ') + ') مش من الأربعة المقبولين: لينك · صورة · فيديو · توقيع مستشار');
-  if (!String((item && item.executor) || '').trim()) missing.push('مفيش منفّذ مسمّى على البند. لازم اسم اللي نفّذ قبل القفل');
-  if (!String((item && item.reviewed_by) || '').trim()) missing.push('reviewed_by فاضي. لازم اسم اللي راجع البند قبل القفل');
+  else if (!okEv.length) missing.push('مرفق الإثبات موجود بس نوعه (' + [...new Set(ev.map(e => e.type).filter(Boolean))].join(' · ') + ') ليس من الأربعة المقبولين: لينك · صورة · فيديو · توقيع مستشار');
+  if (!String((item && item.executor) || '').trim()) missing.push('لا يوجد منفّذ مسمّى على البند. يجب اسم من نفّذ قبل القفل');
+  if (!String((item && item.reviewed_by) || '').trim()) missing.push('reviewed_by فارغ. يجب اسم من راجع البند قبل القفل');
   return { ok: missing.length === 0, missing, code, next: nextStatus, evidence: ev };
 }
 

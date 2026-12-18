@@ -1,11 +1,11 @@
 'use strict';
 // تحويل الورق لصور + تدوير — من غير أي اعتمادية إجبارية.
 //   - PDF → صور صفحات: `pdftoppm` (poppler) لو موجود، وإلا `gs` (Ghostscript) صفحة صفحة.
-//     السيرفر المستهدف مفيهوش root، فـpoppler مش مضمون؛ Ghostscript موجود افتراضيًا على أغلب التوزيعات.
+//     السيرفر المستهدف ليس فيه root، فـpoppler غير مضمون؛ Ghostscript موجود افتراضيًا على أغلب التوزيعات.
 //   - تدوير: PNG بنعملها في الكود نفسه (فك وتركيب PNG بالـzlib، من غير مكتبة صور).
-//     JPEG: بنستخدم `magick`/`convert` أو `jpegtran` لو موجودين؛ لو مش موجودين بنقول للمستخدم دوّر الصورة.
+//     JPEG: نستخدم `magick`/`convert` أو `jpegtran` لو موجودين؛ لو غير موجودين نقول للمستخدم يدوّر الصورة.
 //   - كشف الميل: `tesseract --psm 0` (OSD).
-// كل حاجة هنا بتشتغل على ملفات مؤقتة وبتنضّف نفسها.
+// كل شيء هنا يعمل على ملفات مؤقتة وينظّف نفسه.
 const { spawnSync, execFile } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -30,7 +30,7 @@ function tools() {
     gs: has('gs', ['--version']),
     convert: has('magick', ['-version']) ? 'magick' : (has('convert', ['-version']) ? 'convert' : null),
     jpegtran: has('jpegtran', ['-version']),
-    py: has('python3', ['-c', 'import PIL']) ? 'python3' : null,   // بديل التدوير على السيرفرات اللي مفيهاش ImageMagick/jpegtran (Pillow متسطّب عند محمد)
+    py: has('python3', ['-c', 'import PIL']) ? 'python3' : null,   // بديل التدوير على السيرفرات التي ليس فيها ImageMagick/jpegtran (Pillow مثبت عند محمد)
   };
   return toolCache;
 }
@@ -159,7 +159,7 @@ function rotatePngFile(file, deg) {
   return out;
 }
 
-// تدوير أي ملف (PNG في الكود، غير كده بأدوات النظام لو موجودة)
+// تدوير أي ملف (PNG في الكود، وغير ذلك بأدوات النظام إن وُجدت)
 function rotateFile(file, deg) {
   const d = ((deg % 360) + 360) % 360;
   if (!d) return { path: file, rotated: 0 };
@@ -208,7 +208,7 @@ function resizeImage(img, maxSide) {
   return { width: nw, height: nh, channels: ch, data: out };
 }
 
-// تحويل أي صورة لـPNG (عشان نقدر ندورها في الكود) — محتاج magick/convert للـJPEG
+// تحويل أي صورة إلى PNG (حتى نستطيع تدويرها في الكود) — يحتاج magick/convert للـJPEG
 function toPng(file) {
   if (/\.png$/i.test(file)) return { path: file, ok: true };
   const t = tools();
@@ -246,8 +246,8 @@ function renderPdf(file, opts) {
   const maxPages = Math.max(1, Math.min(20, +o.maxPages || 3));
   const t = tools();
   // اختيار المحرك: o.engine أو DZ_PDF_ENGINE (بيتحدد في الاختبارات وعلى السيرفر
-  // عشان نجرب مسار gs حتى لو pdftoppm موجود)، وإلا pdftoppm الأول وبعده gs.
-  // o.engine='none' بيجبر حالة «مفيش محرك» عشان تتختبر الرسالة.
+  //   حتى نجرب مسار gs ولو كان pdftoppm موجودًا)، وإلا pdftoppm أولًا وبعده gs.
+  // o.engine='none' يجبر حالة «لا محرك» لتُختبر الرسالة.
   const envEngine = /^(gs|pdftoppm)$/.test(String(process.env.DZ_PDF_ENGINE || '')) ? process.env.DZ_PDF_ENGINE : null;
   const engine = o.engine === 'none' ? null
     : (o.engine === 'gs' || o.engine === 'pdftoppm') ? o.engine
@@ -271,8 +271,8 @@ function renderPdf(file, opts) {
     return { ok: pages.length > 0, pages, dpi, maxPages, engine };
   }
 
-  // gs: صفحة صفحة. مفيش طريقة نعرف بيها عدد الصفحات من غير ما نفتح الملف،
-  // وطلب صفحة بعد آخر صفحة بيرجع من غير ملف — فده إشارة الوقوف.
+  // gs: صفحة صفحة. لا طريقة نعرف بها عدد الصفحات دون فتح الملف،
+  // وطلب صفحة بعد آخر صفحة يرجع من غير ملف — فذلك إشارة الوقوف.
   const pages = [];
   let note = null;
   for (let pg = 1; pg <= maxPages; pg++) {
@@ -285,7 +285,7 @@ function renderPdf(file, opts) {
       if (pg === 1) {
         return {
           ok: false,
-          reason: 'فشل تحويل الـPDF لصور (gs): ' + String(((r && (r.stderr || r.error)) || '').slice(0, 200) || 'مفيش مخرج'),
+          reason: 'فشل تحويل الـPDF لصور (gs): ' + String(((r && (r.stderr || r.error)) || '').slice(0, 200) || 'لا مخرج'),
           pages: [], engine,
         };
       }

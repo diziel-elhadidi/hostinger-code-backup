@@ -1,6 +1,6 @@
 'use strict';
 // weigh.js — الميزان هو الحكم (2026-12-15، قرار محمد):
-// • الوزن المعتمد = مجموع net لكل الأجزاء (side=load / side=unload) — مش آخر جزء.
+// • الوزن المعتمد = مجموع net لكل الأجزاء (side=load / side=unload) — لا آخر جزء.
 // • وزن التحميل لازم يكون بعد أو يساوي load_done من العطلة.
 // • الحد القانوني بيتقارن بمجموع التحميل، والفرق = unload − load.
 // • العميل يقدر يقترح وزن تاني (بتذكرة) → السواق يقبل/يرفض. الرفض = الوزن الأصلي هو المعتمد.
@@ -59,16 +59,16 @@ function syncTicket(opCode) {
   return Object.assign({}, ticketOf(opCode), { totals: s });
 }
 
-// وقت الوزن لازم بعد خلاص التحميل من العطلة
+// وقت الوزن يجب أن يكون بعد انتهاء التحميل من العطلة
 function loadDoneAt(op) {
   try { const d = op && op.dwell_json ? JSON.parse(op.dwell_json) : null; const m = d && d.marks && d.marks.load_done; return m ? m.at : null; } catch (e) { return null; }
 }
 function checkTiming(op, side, at) {
   if (String(side) !== 'load') return { ok: true };
   const done = loadDoneAt(op);
-  if (!done) return { ok: true, warn: 'مفيش علامة «خلصت التحميل» على النقلة، فالوقت مش متأكد.' };
+  if (!done) return { ok: true, warn: 'لا علامة «خلصت التحميل» على النقلة، فالوقت غير مؤكد.' };
   if (Date.parse(at) < Date.parse(done)) {
-    const e = new Error('وزن التحميل مسجّل قبل ما التحميل يخلص (خلاص التحميل ' + done + '، الوزن ' + at + '). سجّل خلاص التحميل من شاشة العطلة، وبعدها سجّل الوزن.');
+    const e = new Error('وزن التحميل مسجل قبل أن ينتهي التحميل (خلاص التحميل ' + done + '، الوزن ' + at + '). سجّل خلاص التحميل من شاشة العطلة، ثم سجّل الوزن.');
     e.status = 400; e.en = 'The load weight is recorded before loading finished (load done ' + done + ', weight ' + at + '). Mark loading done on the dwell screen first, then record the weight.'; throw e;
   }
   return { ok: true };
@@ -81,7 +81,7 @@ function addPart({ op: opCode, side, gross, tare, photo, at, by }) {
   if (!SIDES[sd]) { const e = Object.assign(new Error('الجانب لازم load (تحميل) أو unload (تفريغ) — عدّله وابعت تاني.'), { en: 'side must be load or unload — fix it and send again.' }); e.status = 400; throw e; }
   const g = num(gross), tr = num(tare);
   if (!(g > 0)) { const e = Object.assign(new Error('اكتب القائم بالكيلوجرام (gross) — رقم أكبر من صفر.'), { en: 'Enter the gross weight in kg (a number above zero).' }); e.status = 400; throw e; }
-  if (tr == null || tr < 0) { const e = Object.assign(new Error('اكتب الفارغ بالكيلوجرام (tare) — صفر لو مش معروف.'), { en: 'Enter the tare weight in kg (zero if unknown).' }); e.status = 400; throw e; }
+  if (tr == null || tr < 0) { const e = Object.assign(new Error('اكتب الفارغ بالكيلوجرام (tare) — صفر إن لم يكن معروفًا.'), { en: 'Enter the tare weight in kg (zero if unknown).' }); e.status = 400; throw e; }
   if (!(g > tr)) { const e = Object.assign(new Error('القائم لازم يكون أكبر من الفارغ — راجع أرقام التذكرة.'), { en: 'Gross must be greater than tare — check the ticket numbers.' }); e.status = 400; throw e; }
   const when = at ? new Date(String(at)) : new Date();
   if (isNaN(when.getTime())) { const e = Object.assign(new Error('وقت الوزن غير مقروء — ابعته بصيغة ISO 8601.'), { en: 'The weighing time is unreadable — send it in ISO 8601.' }); e.status = 400; throw e; }
@@ -97,7 +97,7 @@ function addPart({ op: opCode, side, gross, tare, photo, at, by }) {
 }
 
 // الحد القانوني (2026-12-15، قرار محمد): الأساس = الوزن الإجمالي (فارغ + حمولة)، والحد من تركيبة المحاور
-// ← رخصة العربية ← نوع العربية. العربيات الخفيفة حدها الوزن الإجمالي في الرخصة. مفيش حد = قفل، مش سماح.
+// ← رخصة العربية ← نوع العربية. العربيات الخفيفة حدها الوزن الإجمالي في الرخصة. لا حد = قفل، لا سماح.
 const LIGHT_TYPES = ['دينا', 'نقل ربع', 'ديل', 'جامبو', 'جامبو NPR 7000', 'جامبو NQR 8000', 'جامبو QMR 5200'];
 const NO_LIMIT_EXEMPT = ['رأس', 'ونش / رافعة', 'أخرى'];
 function isLightType(name) { const n = String(name || '').trim(); return LIGHT_TYPES.some((t) => n === t || n.indexOf(t) === 0); }
@@ -107,7 +107,7 @@ function legalLimit(o, S, M) {
   const typeName = String((tr && tr.type) || (o && o.truck_type) || '').trim();
   const light = isLightType(typeName);
   let sp = null; try { sp = (M.truckSpecs(S.lists) || {})[typeName] || null; } catch (e) { sp = null; }
-  // 2026-12-15 (قرار محمد عبر main): الوزن الفارغ الافتراضي — تريلا/جرار ٢٢٠٠٠، جامبو ٣٠٠٠. الجامبو مش تقدير: قرار.
+  // 2026-12-15 (قرار محمد عبر main): الوزن الفارغ الافتراضي — تريلا/جرار ٢٢٠٠٠، جامبو ٣٠٠٠. الجامبو ليس تقديرًا: قرار.
   const DEFAULT_EMPTY = [['تريلا', 22000], ['جرار', 22000], ['جامبو', 3000]];
   const defaultEmpty = (name) => { const t = String(name || '').trim(); for (const [k, v] of DEFAULT_EMPTY) if (t.indexOf(k) >= 0) return v; return null; };
   let empty = null, empty_src = null;
@@ -132,19 +132,19 @@ function typeCovered(name, S) {
 
 function _limitCheck(opCode) {
   const o = opOf(opCode); if (!o) return null;
-  // 2026-12-15 (قرار main): قفل «النوع مش معرّف» يتحكم فيه docs_gate_enforce — الافتراضي مفتوح (تحذير بس)
+  // 2026-12-15 (قرار main): قفل «النوع غير معرّف» يتحكم فيه docs_gate_enforce — الافتراضي مفتوح (تحذير فقط)
   const _ENF = (() => { try { return require('./docsgate').enforce(); } catch (e) { return false; } })();
-  // 2026-12-15 (قرار main): بوابة الوزن على العربيات الشغالة بس — 414 عربية ورق مش توقف النظام
+  //   2026-12-15 (قرار main): بوابة الوزن على المركبات العاملة فقط — 414 مركبة ورق لا توقف النظام
   const _ACTIVE = (() => { try {
     const t = String((o && o.truck) || ''); if (!t) return false;
-    const cut = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+    const cut = require('./dzday').addDays(require('./dzday').today(), -90);
     const open = D.db.prepare("SELECT 1 FROM operations WHERE truck=? AND COALESCE(is_test,0)=0 AND status NOT IN ('تم التسليم','مقفلة مالياً','ملغاة') LIMIT 1").get(t);
     if (open) return true;
     const recent = D.db.prepare("SELECT 1 FROM operations WHERE truck=? AND COALESCE(is_test,0)=0 AND COALESCE(delivery_date,start_date)>=? LIMIT 1").get(t, cut);
     return !!recent;
   } catch (e) { return false; } })();
   const t = totals(opCode);
-  const loadKg = t.load_kg; if (!(loadKg > 0)) return { ok: true, band: 'no_weight', blocked: false, why: 'مفيش وزن تحميل مسجّل لسه.', why_en: 'No load weight recorded yet.' };
+  const loadKg = t.load_kg; if (!(loadKg > 0)) return { ok: true, band: 'no_weight', blocked: false, why: 'لا وزن تحميل مسجل بعد.', why_en: 'No load weight recorded yet.' };
   const S = D.getSettings() || {};
   const M = require('./meta');
   const L = legalLimit(o, S, M);
@@ -153,14 +153,14 @@ function _limitCheck(opCode) {
   const missing = [];
   if (!L.gross_kg) missing.push('axle_config');
   if (!(L.empty_kg > 0)) missing.push('empty_kg');
-  // (أ) نوع مش معروف للنظام = عيب كود → قفل. (ب) عربية معروفة وناقصة داتا = الفعل ماشي، بس مفيش «قانوني» ولا غرامة.
+  // (أ) نوع غير معروف للنظام = عيب كود → قفل. (ب) عربية معروفة وناقصة داتا = الفعل ماشٍ، لكن لا «قانوني» ولا غرامة.
   if (!known) return { ok: !(_ENF && _ACTIVE), band: 'no_legal_limit', blocked: _ENF && _ACTIVE, enforce: _ENF, active_truck: _ACTIVE, verified: false, basis: 'no_legal_limit', allowed_basis: null, load_kg: loadKg, missing: missing,
-    message: 'النوع «' + (L.type_name || 'غير محدد') + '» مش معرّف بحد قانوني في النظام' + truckTxt + '. مش هنقول إن الوزن سليم من غير حد. راجع نوع العربية أو اختار تركيبة المحاور.' + (_ENF ? (_ACTIVE ? '' : ' (العربية مش شغالة في آخر ٩٠ يوم — الوزن مسجّل، والبيانات تتعبّى وقت التسجيل.)') : ' (تنبيه: بوابة المستندات مقفولة — الوزن مسجّل، بس التحقق من الحد مش مفعّل.)'),
+    message: 'النوع «' + (L.type_name || 'غير محدد') + '» غير معرّف بحد قانوني في النظام' + truckTxt + '. لن نقول إن الوزن سليم بدون حد. راجع نوع العربية أو اختر تركيبة المحاور.' + (_ENF ? (_ACTIVE ? '' : ' (العربية غير شغالة في آخر ٩٠ يوم — الوزن مسجل، والبيانات تُملأ وقت التسجيل.)') : ' (تنبيه: بوابة المستندات مقفولة — الوزن مسجل، لكن التحقق من الحد غير مفعّل.)'),
     message_en: 'This truck type has no legal limit defined in the system, so the load cannot be approved. Review the truck type or set an axle configuration.' + (_ENF ? (_ACTIVE ? '' : ' (The truck has not run in the last 90 days — the weight is recorded and the data can be completed at registration.)') : ' (Note: the documents gate is off — the weight is recorded but the limit is not enforced.)') };
   if (missing.length) return { ok: true, band: 'unverified', blocked: false, verified: false, basis: 'incomplete_data', allowed_basis: L.basis_src, load_kg: loadKg, missing: missing, fee_egp: 0,
-    message: 'مش قادرين نتحقق من الحد — بيانات العربية ناقصة (' + (missing.indexOf('axle_config') >= 0 ? 'تركيبة المحاور' : '') + (missing.length === 2 ? ' و' : '') + (missing.indexOf('empty_kg') >= 0 ? 'الوزن الفارغ' : '') + '). سجّلهم من «أسطولي» عشان المقارنة تشتغل. مفيش غرامة محسوبة على وزن غير متحقق منه.',
+    message: 'لا نستطيع التحقق من الحد — بيانات العربية ناقصة (' + (missing.indexOf('axle_config') >= 0 ? 'تركيبة المحاور' : '') + (missing.length === 2 ? ' و' : '') + (missing.indexOf('empty_kg') >= 0 ? 'الوزن الفارغ' : '') + '). سجّلها من «أسطولي» لتعمل المقارنة. ولا غرامة محسوبة على وزن غير متحقق منه.',
     message_en: 'The limit cannot be verified because the truck data is incomplete (' + (missing.indexOf('axle_config') >= 0 ? 'axle configuration' : '') + (missing.length === 2 ? ' and ' : '') + (missing.indexOf('empty_kg') >= 0 ? 'empty weight' : '') + '). Record them in My Fleet so the comparison works. No fee is computed on an unverified weight.' };
-  // محرّك واحد: axleload.assess هو اللي بيحدد السلّم والغرامة. مفيش حساب تاني هنا.
+  //   محرّك واحد: axleload.assess هو الذي يحدد السلّم والغرامة. لا حساب آخر هنا.
   const AX = require('./axleload');
   const grossKg = r2(L.empty_kg + loadKg);
   const allowedKg = r2(L.gross_kg - L.empty_kg);
@@ -183,8 +183,8 @@ function _limitCheck(opCode) {
     over_kg: overKg, over_pct: overPct, over_tons: overTons, free_tons: freeTons, paid_tons: paidTons, fee_egp: fee, fee_per_ton: feePerTon, tolerance_pct: tolPct, free_pct: freePct, message, message_en: messageEn };
 }
 
-// 2026-12-15 (قرار main): بوابة المستندات — العربية اللي مستنداتها ناقصة تطلع verified:false دايمًا،
-// والنقلة الحقيقية (مش تيست) تتقفل. التحذير لوحده مرفوض: وزن مبني على رخصة مش موجودة مش وزن متحقق منه.
+// 2026-12-15 (قرار main): بوابة المستندات — العربية التي مستنداتها ناقصة تخرج verified:false دائمًا،
+// والنقلة الحقيقية (لا تيست) تُقفل. التحذير وحده مرفوض: وزن مبني على رخصة غير موجودة ليس وزنًا متحققًا منه.
 function limitCheck(opCode) {
   const r = _limitCheck(opCode);
   try {
@@ -204,12 +204,12 @@ function limitCheck(opCode) {
       r.would_block = !isTest;
       if (blocks) { r.ok = false; r.blocked = true; r.band = 'docs_incomplete'; }
       const why = st.status_code === 'no_doc'
-        ? 'مفيش مستند رخصة مرفوع للعربية — الوزن مش متحقق منه.'
-        : 'مستند الرخصة مرفوع بس بياناتها ناقصة (' + st.missing_fields.map((f) => f.ar).join('، ') + ') — الوزن مش متحقق منه.';
+        ? 'لا مستند رخصة مرفوع للعربية — الوزن غير متحقق منه.'
+        : 'مستند الرخصة مرفوع بس بياناتها ناقصة (' + st.missing_fields.map((f) => f.ar).join('، ') + ') — الوزن غير متحقق منه.';
       const whyEn = st.status_code === 'no_doc'
         ? 'No vehicle licence document on file, so the weight is unverified.'
         : 'The licence document is on file but its data is incomplete (' + st.missing_fields.map((f) => f.en).join(', ') + '), so the weight is unverified.';
-      const tailAr = blocks ? ' النقلة مقفولة لحد ما المستند وبياناته يكتملوا.' : isTest ? ' (حساب تجريبي: تنبيه مش قفل)' : ' (تنبيه: بوابة المستندات في وضع التحذير — النقلة هتعدي، بس الوزن مش متحقق منه.)';
+      const tailAr = blocks ? ' النقلة مقفولة لحد ما المستند وبياناته يكتملوا.' : isTest ? ' (حساب تجريبي: تنبيه وليس قفلًا)' : ' (تنبيه: بوابة المستندات في وضع التحذير — ستمر النقلة، لكن الوزن غير متحقق منه.)';
       const tailEn = blocks ? ' The trip is blocked until the document and its data are complete.' : isTest ? ' (test account: warning only)' : ' (Warning: the documents gate is in warning mode, the trip still passes but the weight is unverified.)';
       r.message = (r.message ? r.message + ' ' : '') + why + tailAr;
       r.message_en = (r.message_en ? r.message_en + ' ' : '') + whyEn + tailEn;
@@ -222,30 +222,30 @@ function limitCheck(opCode) {
 function propose({ op: opCode, net_kg, reason, photo, user }) {
   ensure();
   const o = opOf(opCode); if (!o) { const e = Object.assign(new Error('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.'), { en: 'Trip not found. Check the trip code in My Trips and send again.' }); e.status = 404; throw e; }
-  const t = ensureTicket(opCode); if (!t) { const e = new Error('مفيش تذكرة ميزان على النقلة دي لسه. سجّل الوزن الأول من تطبيق السواق، وبعدها اقترح التعديل.'); e.status = 409; throw e; }
+  const t = ensureTicket(opCode); if (!t) { const e = new Error('لا تذكرة ميزان على هذه النقلة بعد. سجّل الوزن أولًا من تطبيق السواق، ثم اقترح التعديل.'); e.status = 409; throw e; }
   const kg = num(net_kg);
   if (!(kg > 0)) { const e = Object.assign(new Error('اكتب الوزن المقترح بالكيلوجرام (scale_proposed_net_kg) — رقم أكبر من صفر.'), { en: 'Enter the proposed weight in kg (scale_proposed_net_kg, above zero).' }); e.status = 400; throw e; }
   const why = String(reason || '').trim();
-  if (!why) { const e = Object.assign(new Error('اكتب سبب التعديل (scale_proposed_reason) — من غير سبب مفيش مراجعة.'), { en: 'Enter the reason for the change (scale_proposed_reason) — no reason, no review.' }); e.status = 400; throw e; }
+  if (!why) { const e = Object.assign(new Error('اكتب سبب التعديل (scale_proposed_reason) — وبدون سبب لا مراجعة.'), { en: 'Enter the reason for the change (scale_proposed_reason) — no reason, no review.' }); e.status = 400; throw e; }
   if (t.scale_dispute_state === 'pending_driver') { const e = new Error('فيه اقتراح مستني قرار السواق بالفعل. استنى ردّه أو كلّم التشغيل.'); e.status = 409; throw e; }
   D.db.prepare("UPDATE weigh_tickets SET scale_proposed_net_kg=?, scale_proposed_by=?, scale_proposed_reason=?, scale_proposed_photo=?, scale_dispute_state='pending_driver', updated_at=? WHERE id=?")
     .run(r2(kg), user.username, why.slice(0, 300), photo || null, now(), t.id);
   try { AL.log({ surface: 'api', role: user.role, ip: '-', action: 'scale_propose', entity: 'weigh_tickets', entity_id: String(t.id), before: { state: t.scale_dispute_state || 'none' }, after: { proposed_kg: r2(kg), reason: why.slice(0, 120), state: 'pending_driver' }, detail: 'اقتراح وزن من العميل على النقلة ' + o.code, username: user.username, request_id: 'scalep-' + t.id }); } catch (e) {}
   try { D.bump(); } catch (e) {}
   try { require('./chat').sys(o.code, 'العميل اعترض على الوزن واقترح ' + r2(kg / 1000) + ' طن، والسبب: ' + why.slice(0, 120) + '. الخطوة الجاية: السواق يرد بالقبول أو الرفض من شاشة الميزان.'); } catch (e) {}
-  return { ok: true, op: o.code, state: 'pending_driver', proposed_net_kg: r2(kg), effective_net_kg: totals(o.code).load_kg, message: 'الاقتراح وصل للسواق. الوزن المعتمد لسه الأصلي (' + r2(totals(o.code).load_kg / 1000) + ' طن) لحد ما يوافق.' };
+  return { ok: true, op: o.code, state: 'pending_driver', proposed_net_kg: r2(kg), effective_net_kg: totals(o.code).load_kg, message: 'الاقتراح وصل إلى السواق. الوزن المعتمد ما زال الأصلي (' + r2(totals(o.code).load_kg / 1000) + ' طن) لحد ما يوافق.' };
 }
 
 // قرار السواق: قبول → الوزن المقترح، رفض → الأصلي
 function driverDecide({ op: opCode, ok, note, user }) {
   ensure();
   const o = opOf(opCode); if (!o) { const e = new Error('النقلة غير موجودة. راجع كود النقلة وابعت تاني.'); e.status = 404; throw e; }
-  const t = ensureTicket(opCode); if (!t) { const e = new Error('مفيش تذكرة ميزان على النقلة دي.'); e.status = 404; throw e; }
-  if (t.scale_dispute_state !== 'pending_driver') { const e = new Error('مفيش اقتراح مستني قرارك. لو العميل عنده تذكرة تانية، خلّيه يبعتها الأول.'); e.status = 409; throw e; }
+  const t = ensureTicket(opCode); if (!t) { const e = new Error('لا تذكرة ميزان على هذه النقلة.'); e.status = 404; throw e; }
+  if (t.scale_dispute_state !== 'pending_driver') { const e = new Error('لا اقتراح ينتظر قرارك. وإن كان لدى العميل تذكرة أخرى فاطلب منه إرسالها أولًا.'); e.status = 409; throw e; }
   const state = ok ? 'accepted' : 'rejected';
   const at = now();
   if (ok) {
-    // الوزن المقبول بياخد صف جزء مستقل عشان يفضل أثر التذكرة الأصلية
+    // الوزن المقبول يأخذ صف جزء مستقل حتى يبقى أثر التذكرة الأصلية
     const seq = partsOf(o.code, 'load').length + 1;
     D.db.prepare('INSERT INTO weigh_parts(operation,side,seq,gross,tare,net,photo,at,by,created_at,mode) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
       .run(o.code, 'load', seq, null, null, r2(t.scale_proposed_net_kg - totals(o.code).load_kg), t.scale_proposed_photo || null, at, 'client+driver', now(), 'adjustment');
@@ -266,7 +266,7 @@ async function route(ctx) {
   if (p[0] === 'driver' && p[1] === 'ops' && p[2] && p[3] === 'weigh') {
     const o = opOf(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي».');
     const dc = (() => { try { if (u.role === 'driver') return String(u.party || ''); const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : ''; } catch (e) { return ''; } })();
-    if (!dc || String(o.driver || '') !== dc) throw forbid('النقلة دي مش على حسابك. افتح «رحلاتي» واختار نقلة من القايمة.');
+    if (!dc || String(o.driver || '') !== dc) throw forbid('هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.');
     if (method === 'GET') return send(res, 200, { op: o.code, ticket: ticketOf(o.code), totals: totals(o.code), parts: partsOf(o.code), limit: limitCheck(o.code) }), true;
     const b = (await readBody(req, 8000)) || {};
     if (p[4] === 'decide') {
@@ -280,7 +280,7 @@ async function route(ctx) {
     const o = opOf(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي».');
     const K = require('./compute'); let mine = false;
     try { const c = K.computeAll(); const x = c.maps.ops.get(String(o.code)); mine = !!x && String(x.client || '') === String(u.party || ''); } catch (e) { mine = false; }
-    if (!mine) throw forbid('النقلة دي مش على حسابك. افتح «رحلاتي» واختار نقلة من القايمة.');
+    if (!mine) throw forbid('هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.');
     if (method === 'GET') return send(res, 200, { op: o.code, ticket: ticketOf(o.code), totals: totals(o.code), parts: partsOf(o.code), limit: limitCheck(o.code) }), true;
     const b = (await readBody(req, 8000)) || {};
     if (p[4] === 'propose') {

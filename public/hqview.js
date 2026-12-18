@@ -1,3 +1,20 @@
+
+/* بند «النهاردة» (١٨ ديسمبر ٢٠٢٦): يوم القاهرة في الواجهة بدل UTC */
+if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function (when) { var d = when ? new Date(when) : new Date(); try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); } catch (e) { return new Date(d.getTime() + 2 * 3600e3).toISOString().slice(0, 10); } };
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
 /* ==========================================================================
    hqview.js — شاشة المقر (v2 — الشكل المعتمد hq-final-412)
    صفحة جوه تطبيق الستاف على المسار #/hq
@@ -28,10 +45,10 @@
     if (!d) d = new Date(s);
     if (!d || isNaN(d)) return s;
     try {
-      var day = new Intl.DateTimeFormat('ar-EG', { day: 'numeric' }).format(d);
-      var mon = new Intl.DateTimeFormat('ar-EG', { month: 'long' }).format(d);
-      var yr = new Intl.DateTimeFormat('ar-EG', { year: 'numeric' }).format(d);
-      var tm = new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
+      var day = new Intl.DateTimeFormat(dzLoc(), { day: 'numeric' }).format(d);
+      var mon = new Intl.DateTimeFormat(dzLoc(), { month: 'long' }).format(d);
+      var yr = new Intl.DateTimeFormat(dzLoc(), { year: 'numeric' }).format(d);
+      var tm = new Intl.DateTimeFormat(dzLoc(), { hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
       return day + ' ' + mon + ' ' + yr + ' · ' + tm;
     } catch (e) { return d.toISOString().slice(0, 16).replace('T', ' '); }
   }
@@ -195,7 +212,7 @@
       mid.appendChild(el('div', 'font-size:14.5px;font-weight:900;line-height:1.4', o.name));
       var l2 = [o.dept, o.role].filter(Boolean).join(' · ');
       if (l2) mid.appendChild(el('div', 'font-size:11.5px;color:' + MUT + ';margin-top:2px', l2));
-      mid.appendChild(el('div', 'font-size:11.5px;color:' + MUT + ';margin-top:2px', o.tasksN == null ? 'مفيش مهام مسندة' : o.tasksN + ' مهمة'));
+      mid.appendChild(el('div', 'font-size:11.5px;color:' + MUT + ';margin-top:2px', o.tasksN == null ? 'لا مهام مسندة' : o.tasksN + ' مهمة'));
       top.appendChild(mid);
       if (o.pct != null) top.appendChild(el('div', 'font-size:15px;font-weight:900;color:' + TEAL, o.pct + '٪'));
       c.appendChild(top);
@@ -290,7 +307,7 @@
         c.appendChild(frow);
         listBox.appendChild(c);
       });
-      if (!rows.length) listBox.appendChild(el('div', 'text-align:center;color:' + MUT + ';padding:14px', 'مفيش مهام.'));
+      if (!rows.length) listBox.appendChild(el('div', 'text-align:center;color:' + MUT + ';padding:14px', 'لا مهام.'));
     }
     drawList();
 
@@ -344,7 +361,7 @@
   var PROJ = null;   /* نسبة المشروع بتظهر جوه هيدر بلوك الأقسام مش كبلوك لوحده */
   var ADVS = [], WARNINGS = [], OPINIONS = [];
   fetch('/api/aihq/hq', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
-    var p = d && d.project; if (!p) { console.error('project pct مش موجود في الرد'); return; }
+    var p = d && d.project; if (!p) { console.error('project pct غير موجود في الرد'); return; }
     PROJ = p; render();
   }).catch(function (e) { console.error('project ui', e && e.message); });
   var SHORT = { 'ADV-01': 'تطوير الأعمال', 'FIN-01': 'المالي والتدقيق', 'LAW-01': 'قانوني دولي', 'LAW-02': 'قانوني مدني', 'SEC-01': 'أمن سيبراني', 'AUD-01': 'المدقق' };
@@ -365,7 +382,7 @@
         k.appendChild(el('div', 'font-weight:900;font-size:15px;margin-bottom:2px', String(x.name || '')));
         k.appendChild(el('div', 'font-size:11px;color:' + MUT + ';margin-bottom:8px', String(x.code || '') + ' • مستشار — القرار النهائي لمحمد'));
         k.appendChild(el('div', 'font-size:12px;line-height:1.7;margin-bottom:10px', String(x.brief || '')));
-        k.appendChild(el('div', 'font-weight:800;font-size:12.5px;color:' + (has ? '#E2574C' : MUT) + ';margin-bottom:4px', has ? ('تحذيرات مفتوحة: ' + (x.warnings || 0)) : 'مفيش تحذيرات لسه'));
+        k.appendChild(el('div', 'font-weight:800;font-size:12.5px;color:' + (has ? '#E2574C' : MUT) + ';margin-bottom:4px', has ? ('تحذيرات مفتوحة: ' + (x.warnings || 0)) : 'لا تحذيرات بعد'));
         if (has) k.appendChild(el('div', 'font-size:12px;line-height:1.6', String(x.last_warning.text || '')));
         var close = el('div', 'margin-top:12px;text-align:center;padding:8px;border:1px solid ' + LINE + ';border-radius:10px;font-size:12px;font-weight:800;cursor:pointer', 'إغلاق');
         close.onclick = function () { ov.remove(); };
@@ -392,10 +409,10 @@
       (hq.warnings || []).forEach(function (w) { if (String(w.status || '') !== 'مغلق') mine.push({ t: 'تحذير مستشار (' + String(w.advisor_code || '') + '): ' + String(w.text || ''), k: 'تحذير' }); });
       var agentNotifs = (d.notifications || []).filter(function (n) { return String(n.agent_code || '') !== OWNER; });
       var digests = {};
-      var todayS = new Date().toISOString().slice(0, 10);
+      var todayS = dzToday();
       agentNotifs.forEach(function (n) { if (String(n.type || '') === 'digest' && String(n.created_at || '').slice(0, 10) === todayS) digests[String(n.agent_code || '')] = 1; });
       var nAgents = Object.keys(digests).length;
-      var mk = document.querySelector('.hq-mark'); if (!mk) return;   // EX-000062 (2026-12-12): الشريط ده بتاع شاشة المقر بس — على أي شاشة تانية بنسكت بدل ما نرمي خطأ كل تحميل
+      var mk = document.querySelector('.hq-mark'); if (!mk) return;   //       var mk = document.querySelector('.hq-mark'); if (!mk) return;   // EX-000062 (2026-12-12): هذا الشريط خاص بشاشة المقر فقط — على أي شاشة أخرى نسكت بدل أن نرمي خطأ كل تحميل
       var headEl = mk.parentNode && mk.parentNode.parentNode; if (!headEl) return;
       var old = document.getElementById('dz-bell'); if (old) old.remove();
       var bell = el('div', 'position:relative;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1px solid ' + LINE + ';cursor:pointer;flex:0 0 34px');
@@ -405,8 +422,8 @@
       bell.onclick = function () {
         var ov = el('div', 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2000;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px');
         var k = el('div', 'background:var(--card,#fff);border:1px solid ' + LINE + ';border-radius:16px;padding:14px;max-width:560px;width:100%;max-height:75vh;overflow:auto;text-align:start');
-        k.appendChild(el('div', 'font-weight:900;font-size:14px;margin-bottom:8px', 'اللي يخصك — ' + mine.length + ' بند'));
-        if (!mine.length) k.appendChild(el('div', 'font-size:12px;color:' + MUT, 'مفيش حاجة مستنياك.'));
+        k.appendChild(el('div', 'font-weight:900;font-size:14px;margin-bottom:8px', 'ما يخصك — ' + mine.length + ' بند'));
+        if (!mine.length) k.appendChild(el('div', 'font-size:12px;color:' + MUT, 'لا شيء ينتظرك.'));
         mine.slice(0, 40).forEach(function (x) {
           var row = el('div', 'padding:6px 8px;border:1px solid ' + LINE + ';border-radius:9px;margin:3px 0');
           row.appendChild(el('div', 'font-size:11.5px;font-weight:700;white-space:normal', x.t));
@@ -489,25 +506,25 @@
             var oline = el('div', 'font-size:10.5px;color:' + MUT + ';margin-top:2px;line-height:1.6;white-space:normal', 'آراء المستشارين: ' + ops.map(function (o) { return String(o.advisor_code || '') + ': ' + String(o.opinion || ''); }).join(' | ') + (wrs.length ? (' • تحذيرات: ' + wrs.map(function (w) { return String(w.advisor_code || '') + ': ' + String(w.text || ''); }).join(' | ')) : ''));
             r.appendChild(oline);
           } else {
-            r.appendChild(el('div', 'font-size:10.5px;color:' + MUT + ';margin-top:2px', 'مفيش آراء مستشارين مسجلة — دوس على القرار تشوف المستشارين الستة'));
+            r.appendChild(el('div', 'font-size:10.5px;color:' + MUT + ';margin-top:2px', 'لا آراء مستشارين مسجلة — اضغط القرار لترى المستشارين الستة'));
           }
           r.style.cursor = 'pointer'; r.onclick = function (ev) { ev.stopPropagation(); showDecision(x); };
           k.appendChild(r);
         });
       });
-      if (!ds.length) k.appendChild(el('div', 'font-size:12px;color:' + MUT, 'مفيش قرارات.'));
+      if (!ds.length) k.appendChild(el('div', 'font-size:12px;color:' + MUT, 'لا قرارات.'));
     });
   }
   function hqPost(url, body) {
     return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var m = document.getElementById('grants-msg'); if (m) m.textContent = (j && (j.error || j.message)) || 'تعذّر'; return null; } return j; }); })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var m = document.getElementById('grants-msg'); if (m) m.textContent = (dzErrOf(j) || (j && j.message)) || 'تعذّر'; return null; } return j; }); })
       .catch(function (e) { console.error('grants post', e && e.message); return null; });
   }
   function grantsModal(d) {
     overlay('صلاحيات المقر — بحد أقصى ' + (d.max || 2) + ' مستخدمين', function (k) {
-      k.appendChild(el('div', 'font-size:11.5px;color:' + MUT + ';margin-bottom:8px;line-height:1.7', 'المستخدم الإضافي بيشوف المهام المفتوحة بس — مفيش قرارات ولا نسب ولا آراء مستشارين. ولازم يكون مفعّل التحقق بخطوتين.'));
+      k.appendChild(el('div', 'font-size:11.5px;color:' + MUT + ';margin-bottom:8px;line-height:1.7', 'المستخدم الإضافي يرى المهام المفتوحة فقط — لا قرارات ولا نسب ولا آراء مستشارين. ويجب أن يكون مفعّلًا للتحقق بخطوتين.'));
       var list = d.grants || [];
-      if (!list.length) k.appendChild(el('div', 'font-size:12px;color:' + MUT + ';margin-bottom:8px', 'مفيش مستخدمين بصلاحية دلوقتي.'));
+      if (!list.length) k.appendChild(el('div', 'font-size:12px;color:' + MUT + ';margin-bottom:8px', 'لا مستخدمين بصلاحية الآن.'));
       list.forEach(function (g) {
         var row = el('div', 'display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid ' + LINE + ';border-radius:10px;margin:4px 0');
         row.appendChild(el('div', 'flex:1;min-width:0;font-size:12.5px;font-weight:800;white-space:normal', String(g.username) + (g.expires_at ? (' • لحد ' + String(g.expires_at).slice(0, 10)) : ' • بدون تاريخ انتهاء')));
@@ -533,14 +550,14 @@
       if (x.holder) k.appendChild(el('div', 'font-size:11.5px;font-weight:800;margin-top:6px', 'في إيد: ' + String(x.holder)));
       if (x.waiting_on) k.appendChild(el('div', 'font-size:11.5px;font-weight:800;margin-top:2px', 'مستني: ' + String(x.waiting_on)));
       k.appendChild(el('div', 'font-weight:900;font-size:12.5px;margin:12px 0 4px', 'آراء المستشارين'));
-      if (!ADVS.length) k.appendChild(el('div', 'font-size:11.5px;color:' + MUT, 'مفيش مستشارين مسجلين.'));
+      if (!ADVS.length) k.appendChild(el('div', 'font-size:11.5px;color:' + MUT, 'لا مستشارين مسجلين.'));
       ADVS.forEach(function (a) {
         var op = null, wr = null;
         OPINIONS.forEach(function (o) { if (!op && String(o.decision_id) === String(x.id) && String(o.advisor_code) === String(a.code)) op = o; });
         WARNINGS.forEach(function (w) { if (!wr && String(w.decision_id) === String(x.id) && String(w.advisor_code) === String(a.code)) wr = w; });
         var box = el('div', 'padding:6px 8px;border:1px solid ' + LINE + ';border-radius:9px;margin:4px 0');
         box.appendChild(el('div', 'font-size:11.5px;font-weight:800', (SHORT[a.code] || String(a.name || '')) + ' (' + String(a.code || '') + ')'));
-        box.appendChild(el('div', 'font-size:11px;line-height:1.6;white-space:normal;color:' + (op ? INK : MUT), op ? String(op.opinion || '') : 'مفيش رأي مسجل على القرار ده'));
+        box.appendChild(el('div', 'font-size:11px;line-height:1.6;white-space:normal;color:' + (op ? INK : MUT), op ? String(op.opinion || '') : 'لا رأي مسجل على هذا القرار'));
         if (wr) box.appendChild(el('div', 'font-size:11px;line-height:1.6;white-space:normal;color:#E2574C;margin-top:3px', 'تحذير: ' + String(wr.text || '')));
         k.appendChild(box);
       });
@@ -586,7 +603,7 @@
         var r = el('div', 'display:flex;align-items:center;gap:8px;padding:8px;border:1px solid ' + LINE + ';border-radius:10px;margin:4px 0;cursor:pointer');
         r.setAttribute('role', 'button'); r.tabIndex = 0;
         r.appendChild(el('div', 'flex:1;font-size:12.5px;font-weight:800', NAMES[id] || id));
-        r.appendChild(el('div', 'font-size:11px;color:' + MUT, 'إجمالي ' + cN.total + ' • خلصان ' + cN.done + ' • لسه ' + (cN.total - cN.done)));
+        r.appendChild(el('div', 'font-size:11px;color:' + MUT, 'إجمالي ' + cN.total + ' • خلصان ' + cN.done + ' • لم يبدأ بعد ' + (cN.total - cN.done)));
         r.appendChild(el('div', 'font-size:11.5px;font-weight:900;color:' + TEAL, pct2 + '%'));
         r.appendChild(el('div', 'font-size:13px;color:' + MUT + ';padding-inline-start:2px', '‹'));
         r.title = 'افتح تفاصيل القسم';
@@ -594,7 +611,7 @@
         r.onkeydown = function (ev) { if (ev.key === 'Enter') detail(id); };
         pane.appendChild(r);
       });
-      if (!ids.length) pane.appendChild(el('div', 'font-size:12px;color:' + MUT, 'مفيش أقسام ليها مهام.'));
+      if (!ids.length) pane.appendChild(el('div', 'font-size:12px;color:' + MUT, 'لا أقسام لها مهام.'));
     }
     function detail(id) {
       var S2 = deptStats(id), D = null;
@@ -618,7 +635,7 @@
         nums.appendChild(b);
       });
       head.appendChild(nums);
-      head.appendChild(el('div', 'font-size:11.5px;color:' + MUT + ';margin-top:8px', 'آخر حركة على مهام القسم: ' + (S2.last ? arDate(new Date(S2.last).toISOString()) : 'مفيش حركة مسجلة')));
+      head.appendChild(el('div', 'font-size:11.5px;color:' + MUT + ';margin-top:8px', 'آخر حركة على مهام القسم: ' + (S2.last ? arDate(new Date(S2.last).toISOString()) : 'لا حركة مسجلة')));
       pane.appendChild(head);
 
       var stsKeys = Object.keys(S2.sts).sort(function (a, b) { return S2.sts[b] - S2.sts[a]; });
@@ -652,7 +669,7 @@
       var open = S2.open.slice().sort(function (a, b) { var x = ms(a.created_at), y = ms(b.created_at); return (x || 1e15) - (y || 1e15); });
       var box2 = el('div', 'padding:8px 10px;border:1px solid ' + LINE + ';border-radius:12px');
       box2.appendChild(el('div', 'font-size:12px;font-weight:900;margin-bottom:4px', 'المهام المفتوحة (' + S2.open.length + ')'));
-      if (!open.length) box2.appendChild(el('div', 'font-size:11.5px;color:' + MUT, 'مفيش مهام مفتوحة في القسم ده.'));
+      if (!open.length) box2.appendChild(el('div', 'font-size:11.5px;color:' + MUT, 'لا مهام مفتوحة في هذا القسم.'));
       open.slice(0, 15).forEach(function (t) {
         var a = ms(t.created_at), days = a ? Math.floor((Date.now() - a) / 86400000) : null;
         var r = el('div', 'padding:5px 0;border-bottom:1px solid ' + LINE);
@@ -695,7 +712,7 @@
     var delta = prevPct === null ? null : (pctAll - prevPct);
     c.appendChild(el('div', 'font-size:13px;font-weight:800;color:' + TEAL, 'مفتوح ' + open.length + ' • مقفول ' + done.length + ' • متأخر ' + late.length + ' • نسبة الإقفال ' + pctAll + '%'));
     var dl = el('div', 'font-size:11.5px;font-weight:800;margin-top:2px;color:' + (delta === null ? MUT : (delta > 0 ? '#2FA36B' : delta < 0 ? '#E2574C' : MUT)));
-    dl.textContent = 'الفترة السابقة: ' + (prevPct === null ? 'مفيش بيانات' : prevPct + '%') + (delta === null ? '' : (' • ' + (delta > 0 ? '+' : '') + delta + '% ' + (delta > 0 ? 'أحسن' : delta < 0 ? 'أقل' : 'زي ما هو')));
+    dl.textContent = 'الفترة السابقة: ' + (prevPct === null ? 'لا بيانات' : prevPct + '%') + (delta === null ? '' : (' • ' + (delta > 0 ? '+' : '') + delta + '% ' + (delta > 0 ? 'أحسن' : delta < 0 ? 'أقل' : 'زي ما هو')));
     c.appendChild(dl);
     c.appendChild(el('div', 'font-size:11px;color:' + MUT + ';margin-top:2px', 'الفترة: آخر ' + per[2] + ' يوم — من جدول المهام'));
     dailyBox.appendChild(c);
@@ -706,7 +723,7 @@
     var dCount = DEPTS.filter(function (D) { return ALL.some(function (t) { return String(t.dept || '') === D.id; }); }).length;
     var dHead = card();
     dHead.appendChild(el('div', 'font-weight:900;font-size:15px;margin-bottom:4px', 'الأقسام'));
-    dHead.appendChild(el('div', 'font-size:11.5px;font-weight:800;color:' + TEAL, 'عدد الأقسام ' + dCount + ' • إجمالي المهام ' + allTotal + ' • خلصان ' + allDoneN + ' • لسه ' + (allTotal - allDoneN)));
+    dHead.appendChild(el('div', 'font-size:11.5px;font-weight:800;color:' + TEAL, 'عدد الأقسام ' + dCount + ' • إجمالي المهام ' + allTotal + ' • خلصان ' + allDoneN + ' • لم يبدأ بعد ' + (allTotal - allDoneN)));
     dHead.appendChild(el('div', 'font-size:10.5px;color:' + MUT + ';margin-top:2px', 'أرقام كل الأوقات من tasks — كل قسم ورقمه تحت'));
     var pdet = PROJ ? ('مقفول ' + PROJ.done + ' من ' + PROJ.total + ' • مفتوح ' + PROJ.open + ' • خطة التطوير ' + PROJ.plan_done + ' من ' + PROJ.plan_total + ' • المهام ' + PROJ.tasks_done + ' من ' + PROJ.tasks_total + (PROJ.overlap ? (' • مستبعد للتكرار ' + PROJ.overlap) : '')) : 'بيتحمّل…';
     var pl = el('div', 'margin-top:8px;padding-top:8px;border-top:1px solid ' + LINE + ';display:flex;align-items:baseline;gap:8px;flex-wrap:wrap');
@@ -732,7 +749,7 @@
       c2.appendChild(el('div', 'font-size:11.5px;color:' + MUT + ';margin-bottom:8px', D.owner));
       var bar = el('div', 'height:6px;border-radius:3px;background:var(--line,#E4E8EB);overflow:hidden;margin-bottom:10px');
       bar.appendChild(el('div', 'height:100%;width:' + dPct + '%;background:' + TEAL)); c2.appendChild(bar);
-      c2.appendChild(el('div', 'font-size:11.5px;color:' + MUT, dt.length ? ('مفتوح ' + (dt.length - dDone) + ' • متأخر ' + dt.filter(function (t) { var a2 = ms(t.created_at); return !isDone(t.status) && a2 && (Date.now() - a2) > 3 * 86400000; }).length) : 'مفيش مهام في الفترة دي'));
+      c2.appendChild(el('div', 'font-size:11.5px;color:' + MUT, dt.length ? ('مفتوح ' + (dt.length - dDone) + ' • متأخر ' + dt.filter(function (t) { var a2 = ms(t.created_at); return !isDone(t.status) && a2 && (Date.now() - a2) > 3 * 86400000; }).length) : 'لا مهام في هذه الفترة'));
       function go() { location.href = '#/depts?dept=' + encodeURIComponent(D.id); }
       c2.onclick = go;
       c2.onkeydown = function (ev) { if (ev.key === 'Enter') { go(); } };
@@ -771,7 +788,7 @@
   }).catch(function (e) { console.error('grants ui', e && e.message); });
   return outer;
   }
-    // الشريط السفلي اتشال من /hq — المساعد ليه زرار عايم في الشل
+    //     الشريط السفلي أُزيل من /hq — المساعد له زر عائم في الشل
 
   }
 

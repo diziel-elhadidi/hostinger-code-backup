@@ -1,6 +1,6 @@
 'use strict';
 // تقييم القوة والالتزام للعملاء والموردين والسائقين: درجة من 100 مبنية على حركة النظام نفسها، مع سبب كل عامل.
-//   العامل اللي مفيش عليه بيانات كفاية بيتشال من المتوسط (مش بيتحسب صفر)، واللي مالوش أي حركة بيفضل من غير تقييم.
+//   العامل الذي لا بيانات كافية عليه يُستبعد من المتوسط (لا يُحسب صفرًا)، والذي ليس له أي حركة يبقى من غير تقييم.
 //   العميل : السداد 35 + حجم الشغل 20 + تحويل العروض 15 + الاستمرارية 10 + المشاكل 10 + تعطيل السيارات 10
 //   المورد : الالتزام بالميعاد 30 + القدرة (شاحنات وسائقين جاهزين) 20 + المشاكل 20 + الرد على طلبات الأسعار 15 + إثبات التسليم 15
 //   السائق : الالتزام بالميعاد 35 + المشاكل 25 + الخبرة معانا 15 + إثبات التسليم 15 + الرخصة 10
@@ -50,11 +50,11 @@ function fill(c, h) {
       const mine = (bySupplier.get(p.code) || []).filter(o => o._due); const ot = onTime(mine);
       if (ot.n) fac.push({ k: 'ontime', l: 'الالتزام بالميعاد', w: 30, v: pct(ot.ok, ot.n), why: `${ot.ok} من ${ot.n} نقلة في الميعاد` });
       const ts = (trucksBy.get(p.code) || []).filter(t => (t.approval || 'معتمد') === 'معتمد' && t.status !== 'خارج الخدمة'), ready = ts.filter(t => t.license_status !== 'منتهي');
-      if (ts.length || mine.length) fac.push({ k: 'capacity', l: 'القدرة (الشاحنات الجاهزة)', w: 20, v: steps(ready.length, [[10, 100], [4, 80], [2, 60], [1, 40]]), why: `${ready.length} شاحنة جاهزة بترخيص ساري` + (ts.length > ready.length ? `، و${ts.length - ready.length} شاحنة ترخيصها منتهي` : '') });   // السائق مش تابع لمورد، فالقدرة بالشاحنات فقط
+      if (ts.length || mine.length) fac.push({ k: 'capacity', l: 'القدرة (الشاحنات الجاهزة)', w: 20, v: steps(ready.length, [[10, 100], [4, 80], [2, 60], [1, 40]]), why: `${ready.length} شاحنة جاهزة بترخيص ساري` + (ts.length > ready.length ? `، و${ts.length - ready.length} شاحنة ترخيصها منتهي` : '') });   // السائق ليس تابعًا لمورد، فالقدرة بالشاحنات فقط
       if (mine.length) { const n = prob.supplier.get(p.code) || 0; fac.push({ k: 'problems', l: 'المشاكل', w: 20, v: probV(n), why: probWhy(n) }); }
       const q = sq.get(p.code); if (q && q.asked >= 2) fac.push({ k: 'quotes', l: 'الرد على طلبات الأسعار', w: 15, v: Math.max(0, pct(q.replied, q.asked) - 20 * q.withdrew), why: `ردّ على ${q.replied} طلب من ${q.asked}` + (q.withdrew ? `، وانسحب بعد القبول ${q.withdrew} مرة` : '') });
       const pd = podOf(mine); if (pd.n) fac.push({ k: 'pod', l: 'إثبات التسليم', w: 15, v: pct(pd.ok, pd.n), why: `إثبات التسليم مرفوع على ${pd.ok} نقلة من ${pd.n}` });
-      if (!mine.length && !(q && q.asked >= 2)) { set(p, { score: null, label: '', factors: [] }); continue; }   // مورد من غير نقلات ولا ردود: مفيش بيانات كفاية للحكم عليه
+      if (!mine.length && !(q && q.asked >= 2)) { set(p, { score: null, label: '', factors: [] }); continue; }   // مورد من غير نقلات ولا ردود: لا بيانات كافية للحكم عليه
     }
     set(p, fac.length ? finish(fac) : { score: null, label: '', factors: [] });
   }
@@ -75,10 +75,10 @@ function fill(c, h) {
 // ما يراه المستخدم: عامل السداد وسببه للماليات والمبيعات فقط
 const viewOf = (x, fin) => x._power ? { score: x._power.score, label: x._power.label, factors: x._power.factors.filter(f => !f.fin || fin).map(f => ({ l: f.l, w: f.w, v: f.v, why: f.why })) } : null;
 async function route({ res, url, p, method, u, send, forbid, nf }) {
-  if (p[0] !== 'rating' || method !== 'GET') return false; if (u.role === 'accountant') throw forbid('تقييم الأطراف مش من شغل الحسابات'); const K = require('./compute'); const SC = require('./scope'); const c = K.computeAll(); const kind = String(url.searchParams.get('kind') || ''); const code = String(url.searchParams.get('code') || '');
+  if (p[0] !== 'rating' || method !== 'GET') return false; if (u.role === 'accountant') throw forbid('تقييم الأطراف ليس من عمل الحسابات'); const K = require('./compute'); const SC = require('./scope'); const c = K.computeAll(); const kind = String(url.searchParams.get('kind') || ''); const code = String(url.searchParams.get('code') || '');
   const fin = M.FINANCE.includes(u.role) || u.role === 'sales'; const E = M.entities; const can = (e) => E[e].read.includes(u.role);
   const KINDS = { clients: ['parties', (x) => x.type.startsWith('عميل')], suppliers: ['parties', (x) => x.type === 'مورد'], drivers: ['drivers', () => true] }; const def = KINDS[kind]; if (!def) throw nf();
-  if (!can(def[0]) || (def[0] === 'parties' && !SC.partySides(u).includes(kind))) throw forbid('التقييم ده مش من شغل قسمك');
+  if (!can(def[0]) || (def[0] === 'parties' && !SC.partySides(u).includes(kind))) throw forbid('هذا التقييم ليس من عمل قسمك');
   const row = (x) => Object.assign({ code: x.code, name: x.name, sub: def[0] === 'drivers' ? (x.last_plate ? 'آخر شاحنة: ' + x.last_plate : '') : (x.type || ''), rated: !!x._power }, viewOf(x, fin) || { score: null, label: '', factors: [] });
   let rows = c.R[def[0]].filter(x => def[1](x) && SC.see(def[0], x, u, c)); if (code) { const x = rows.find(r => r.code === code); if (!x) throw nf(); return send(res, 200, row(x)), true; }
   rows = rows.map(row).sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name, 'ar'));

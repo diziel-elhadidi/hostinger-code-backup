@@ -17,7 +17,7 @@ t('صف فيه role_full (بعد view) يرجع نفس النتيجة', () => {
   assert.strictEqual(fullRole({ role: 'operations', role_full: 'ops_mgr' }), 'ops_mgr');
 });
 
-t('الاتنين متساويين — ده اللي كان بيسقط بصمت', () => {
+t('الاثنان متساويان — وهذا ما كان يفشل بصمت', () => {
   const raw = { role: 'acc_mgr' };
   const viewed = { role: 'accountant', role_full: 'acc_mgr' };
   assert.strictEqual(fullRole(raw), fullRole(viewed));

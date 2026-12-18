@@ -2,8 +2,8 @@
 // ============================================================================
 // TEST-VIEW — اختبار فلتر is_test=1 (قرار محمد ١١ ديسمبر ٢٠٢٦)
 //   تشغيل: node test/testview.js
-//   بيعمل قاعدة مؤقتة من الصفر (مفيش أي لمس لبرود) ويشغّل السيرفر في نفس العملية
-//   عشان يقدر يقيس إصدار القاعدة (computeAll cache) مباشرة.
+//   ينشئ قاعدة مؤقتة من الصفر (لا أي لمس لبرود) ويشغّل السيرفر في نفس العملية
+//   حتى يستطيع قياس إصدار القاعدة (computeAll cache) مباشرة.
 //   الأقسام:
 //     1) وحدة: scope.see() بترفض صف التيست حتى لمدير النظام والنائب (حارس ترتيب السطور)
 //     2) كاش: حسابين على نفس النسخة المتكاشة — ترتيبين + طلبين متوازيين
@@ -15,7 +15,7 @@ process.env.DATA_DIR = DIR;
 process.env.PORT = String(3800 + (process.pid % 150));
 process.env.ADMIN_PASSWORD = 'Tv!pass1234';
 process.env.FEATURE_2FA = '0';        // اختبار محلي: من غير تحقق بخطوتين
-process.env.DIZIEL_BREAKGLASS = '1';   // اختبار محلي: الدخول من غير كود إيميل (مفيش بريد في البيئة دي)
+process.env.DIZIEL_BREAKGLASS = '1';   // اختبار محلي: الدخول دون كود إيميل (لا بريد في هذه البيئة)
 const BASE = 'http://127.0.0.1:' + process.env.PORT;
 
 const D = require('../db');
@@ -30,8 +30,8 @@ function ins(t, o) { const have = cols(t); const k = Object.keys(o).filter(x => 
 function user(name, role, party) { const h = D.hashPw('pw-' + name); ins('users', { username: name, name, role, salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: name + '@gmail.com', party: party || null }); return name; }
 
 function fixture() {
-  try { require('../stages'); } catch (e) { console.error('stages load', e.message); }   // بيعمل جدول op_stage_events اللي computeAll بيقرا منه
-  // جداول مش موجودة في سكيما الكود لكن موجودة على برود (مقاسة ١١ ديسمبر): places.is_test و fx_rates
+  try { require('../stages'); } catch (e) { console.error('stages load', e.message); }   // ينشئ جدول op_stage_events الذي يقرأ منه computeAll
+  // جداول غير موجودة في سكيما الكود لكن موجودة على برود (مقاسة ١١ ديسمبر): places.is_test و fx_rates
   try { D.db.exec('ALTER TABLE places ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
   D.db.exec('CREATE TABLE IF NOT EXISTS fx_rates (id INTEGER PRIMARY KEY AUTOINCREMENT, currency TEXT, rate_date TEXT, rate_to_egp REAL, set_by TEXT, note TEXT, is_test INTEGER NOT NULL DEFAULT 0)');
   const today = new Date().toISOString().slice(0, 10);
@@ -45,7 +45,7 @@ function fixture() {
   ins('drivers', { code: addCode('test', 'TST-DRV-01'), name: 'سواق تيست', status: 'نشط', approval: 'معتمد', is_test: 1 });
   ins('offers', { code: addCode('real', 'ROF-01'), client: 'RPT-01', from_place: 'القاهرة', to_place: 'الإسكندرية', cargo: 'بضاعة', tons: 10, date: today, status: 'تم الاتفاق', approval: 'معتمد', is_test: 0 });
   ins('offers', { code: addCode('test', 'TST-OF-01'), client: 'TST-PT-01', from_place: 'القاهرة', to_place: 'أسوان', cargo: 'بضاعة', tons: 10, date: today, status: 'تم الاتفاق', approval: 'معتمد', is_test: 1 });
-  // عرض تيست لعميل حقيقي: ده اللي بيختبر استثناء البوابة (الطرف الحقيقي مايشوفش رحلة/عرض تيست)
+  //   عرض تيست لعميل حقيقي: هذا ما يختبر استثناء البوابة (الطرف الحقيقي لا يرى رحلة/عرض تيست)
   ins('offers', { code: addCode('test', 'TST-OF-02'), client: 'RPT-01', from_place: 'القاهرة', to_place: 'أسوان', cargo: 'بضاعة', tons: 10, date: today, status: 'تم الاتفاق', approval: 'معتمد', is_test: 1 });
 
   const op = (code, offer, truck, driver, is_test) => ins('operations', { code: addCode(is_test ? 'test' : 'real', code), offer, truck, driver, status: 'جاري التنفيذ', start_date: today, tons: 10, c_rate: 100, s_rate: 90, approval: 'معتمد', is_test });
@@ -94,7 +94,7 @@ function unit() {
   const rowT = { code: 'TST-OP-01', is_test: 1, ops_emp: null, created_by: null, status: 'جاري التنفيذ' };
   const rowR = { code: 'ROP-01', is_test: 0, ops_emp: null, created_by: null, status: 'جاري التنفيذ' };
   const admin = { id: 1, username: 'admin', role: 'admin' }, exec = { id: 2, username: 'exec', role: 'executive' }, ops = { id: 4, username: 'ops1', role: 'operations' };
-  ok('unit:env مش تيست', D.isTestEnv() === false, 'isTestEnv=' + D.isTestEnv());
+  ok('unit:env ليس تيست', D.isTestEnv() === false, 'isTestEnv=' + D.isTestEnv());
   ok('unit:صف تيست مخفي عن الأوبريشن', SC.see('operations', rowT, ops) === false);
   ok('unit:صف تيست مخفي عن مدير النظام', SC.see('operations', rowT, admin) === false);          // ← لو القاعدة اتنقلت تحت سطر top() الاختبار ده يفشل
   ok('unit:صف تيست مخفي عن النائب', SC.see('operations', rowT, exec) === false);
@@ -102,7 +102,7 @@ function unit() {
   ok('unit:show_test لمدير النظام', D.reqCtx.run({ show_test: true }, () => SC.see('operations', rowT, admin)) === true);
   ok('unit:show_test للنائب ممنوع', D.reqCtx.run({ show_test: true }, () => SC.see('operations', rowT, exec)) === false);
   ok('unit:TEST_FLAG بيقبل true و1', K.TEST_FLAG({ is_test: 1 }) === true && K.TEST_FLAG({ is_test: true }) === true && K.TEST_FLAG({ is_test: 0 }) === false);
-  // scopedR كمان لازم تشيل التيست
+  //   scopedR أيضًا يجب أن تزيل التيست
   const c = K.computeAll();
   const scoped = SC.scopedR(ops, c).operations.map(r => r.code);
   ok('unit:scopedR شالت التيست', scoped.includes('ROP-01') && !scoped.some(x => x.startsWith('TST-OP')), scoped.join(','));
@@ -124,9 +124,9 @@ async function cache() {
     ok('cache:C متوازي سيلز #' + i, leaks(a.body).length === 0, leaks(a.body).join(','));
     ok('cache:C متوازي مدير #' + i, b.body.includes('TST-OP-01'));
   }
-  // الكاش ما اتبناش من جديد بين النداءات (مفيش كتابة) — لو الرقم اتغير يبقى الاختبار مش على الكاش
-  ok('cache:نفس إصدار القاعدة (الكاش مش اتبنى من جديد)', D.getVersion() === v0, v0 + ' -> ' + D.getVersion());
-  // كتابة بعدين: نسخة جديدة، السيلز يفضل نضيف
+  // الكاش لم يُبنَ من جديد بين النداءات (لا كتابة) — لو تغير الرقم فالاختبار ليس على الكاش
+  ok('cache:نفس إصدار القاعدة (الكاش لم يُبنَ من جديد)', D.getVersion() === v0, v0 + ' -> ' + D.getVersion());
+  //   كتابة بعد ذلك: نسخة جديدة، والسيلز يبقى نظيفًا
   D.bump();
   r = await get(LIST, 'sales1'); ok('cache:بعد كتابة السيلز نضيف', leaks(r.body).length === 0, leaks(r.body).join(','));
   r = await get(LIST, 'admin', '?show_test=1'); ok('cache:بعد كتابة المدير يشوف', r.body.includes('TST-OP-01'));
@@ -191,7 +191,7 @@ async function routes() {
   for (const who of ['sales1', 'ops1', 'acc1', 'data1', 'portal1', 'drv1']) {
     for (const p of ['/api/operations', '/api/dashboard', '/api/refs?keys=operations,offers']) {
       const r = await get(p, who);
-      ok('routes:is_test مش بيتسرّب ' + who + ' ' + p, !/"is_test"\s*:\s*1/.test(r.body), 'status ' + r.status);
+      ok('routes:is_test لا يتسرّب ' + who + ' ' + p, !/"is_test"\s*:\s*1/.test(r.body), 'status ' + r.status);
     }
   }
 }
@@ -207,7 +207,7 @@ async function routes() {
   await cache();
   await routes();
   console.log('\nPASS: ' + T.pass + '   FAIL: ' + T.fail.length);
-  if (T.notes.length) { console.log('--- ملاحظات (مش فشل) ---'); [...new Set(T.notes)].slice(0, 12).forEach(n => console.log('  ! ' + n)); }
+  if (T.notes.length) { console.log('--- ملاحظات (ليست فشلًا) ---'); [...new Set(T.notes)].slice(0, 12).forEach(n => console.log('  ! ' + n)); }
   if (T.fail.length) { console.log('--- failures ---'); T.fail.forEach(f => console.log('  ✗ ' + f)); }
   else console.log('كل الاختبارات نجحت');
   process.exit(T.fail.length ? 1 : 0);

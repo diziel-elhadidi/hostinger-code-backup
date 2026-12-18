@@ -19,7 +19,7 @@ function tick() {
     const _own = [t.head_exp, t.insurance_exp].filter((x) => x != null && String(x).trim() !== '').sort()[0] || null;
     const dl = _own ? LG.daysLeft(_own) : null, exp = _own ? String(_own).slice(0, 10) : '';
     if (dl == null || !MS.includes(dl)) continue;
-    items.push({ sig: `trk:${t.code}:${exp}:${dl}`, title: `ترخيص شاحنة ينتهي بعد ${dl} يوم`, body: `${t.code}${t.head_plate ? ' (' + t.head_plate + ')' : ''} — ينتهي ${exp}. مفيش مهلة سماح: بعد التاريخ ده الشاحنة ما تتسندش لنقلة.`, url: '/staff/#/trucks/' + encodeURIComponent(t.code) });
+    items.push({ sig: `trk:${t.code}:${exp}:${dl}`, title: `ترخيص شاحنة ينتهي بعد ${dl} يوم`, body: `${t.code}${t.head_plate ? ' (' + t.head_plate + ')' : ''} — ينتهي ${exp}. لا مهلة سماح: بعد هذا التاريخ لا تُسند الشاحنة لنقلة.`, url: '/staff/#/trucks/' + encodeURIComponent(t.code) });
   }
   for (const tr of (c.R.trailers || [])) {
     const dl = LG.daysLeft(tr.license_exp); if (dl == null || !MS.includes(dl)) continue;
@@ -30,7 +30,7 @@ function tick() {
     if (String(p.supplier_class || '') !== 'عام') continue;
     const dl = LG.daysLeft(p.transport_license_exp); if (dl == null || !MS.includes(dl)) continue;
     out.scanned++;
-    items.push({ sig: `car:${p.code}:${String(p.transport_license_exp).slice(0, 10)}:${dl}`, title: `رخصة نقل بري لناقل تنتهي بعد ${dl} يوم`, body: `${p.code} (${p.name || ''}) — رخصة النقل البري تنتهي ${String(p.transport_license_exp).slice(0, 10)}. مفيش مهلة سماح.`, url: '/staff/#/parties/' + encodeURIComponent(p.code) });
+    items.push({ sig: `car:${p.code}:${String(p.transport_license_exp).slice(0, 10)}:${dl}`, title: `رخصة نقل بري لناقل تنتهي بعد ${dl} يوم`, body: `${p.code} (${p.name || ''}) — رخصة النقل البري تنتهي ${String(p.transport_license_exp).slice(0, 10)}. لا مهلة سماح.`, url: '/staff/#/parties/' + encodeURIComponent(p.code) });
   }
   out.due = items.length;
   const ids = N.staff(['admin', 'executive', 'fleet_mgr']);

@@ -1,10 +1,10 @@
 'use strict';
 // أزرار واتساب/اتصال للموظفين (قرار محمد 64621500): الموظف (admin / executive / operations) يتواصل مع العميل والسائق وصاحب العربية والوكيل
-// من شاشة الطلب ومن سجل المستخدم. كل ضغطة بتتسجل في audit: من، مين، إمتى (at)، أي قناة، من أي شاشة. الرقم بيتجاب من السيرفر ومش من المتصفح.
+// من شاشة الطلب ومن سجل المستخدم. كل ضغطة تُسجل في audit: من، مين، متى (at)، أي قناة، من أي شاشة. الرقم يُجلب من السيرفر لا من المتصفح.
 const D = require('./db');
 const ROLES = ['admin', 'executive', 'operations'];
 const one = (sql, ...a) => { try { return D.db.prepare(sql).get(...a) || null; } catch { return null; } };
-const party = (code) => code ? one('SELECT code,name,type,phone,phone2 FROM parties WHERE code=?', code) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+const party = (code) => code ? one('SELECT code,name,type,phone,phone2 FROM parties WHERE code=?', code) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — وليس قائمة ولا عدّادًا
 const KIND = { 'عميل مباشر': 'عميل', 'عميل باطن': 'عميل', 'مورد': 'مورد', 'بروكر': 'بروكر', 'مالك فرد': 'صاحب عربية' };
 const mk = (ent, kind, r) => r ? { entity: ent, code: r.code, kind, name: r.name || r.code, phone: String(r.phone || r.phone2 || '').trim() } : null;
 function targets(entity, code) {

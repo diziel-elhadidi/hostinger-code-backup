@@ -3,10 +3,10 @@
 const D = require('./db'); const K = require('./compute');
 const PAY_LEDGER = ['تحصيل من عميل', 'سداد لمورد'];
 const needs = (entity, row) => entity === 'expenses' ? true : PAY_LEDGER.includes(row.type);
-// م٣: مورد «فرد» — طريقة الدفع بتحكم إيه اللي يقفل الدفعة
+// م٣: مورد «فرد» — طريقة الدفع تحكم ما يُقفل الدفعة
 const CASH = (m) => /كاش|نقدي/.test(String(m || ''));
-const isFardSupplier = (row) => { try { const p = D.db.prepare('SELECT type,supplier_class FROM parties WHERE code=?').get(String(row.party || '')); return !!(p && p.type === 'مورد' && p.supplier_class === 'فرد'); } catch (e) { return false; } };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
-const MSG_CASH = 'دفعة مورد فرد كاش: صورة إيصال الاستلام إلزامية قبل قفل الدفعة (مفيش استثناء). ارفع الإيصال على القيد الأول.';
+const isFardSupplier = (row) => { try { const p = D.db.prepare('SELECT type,supplier_class FROM parties WHERE code=?').get(String(row.party || '')); return !!(p && p.type === 'مورد' && p.supplier_class === 'فرد'); } catch (e) { return false; } };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+const MSG_CASH = 'دفعة مورد فرد كاش: صورة إيصال الاستلام إلزامية قبل قفل الدفعة (لا استثناء). ارفع الإيصال على القيد الأول.';
 const MSG_REF = 'دفعة مورد فرد بتحويل/محفظة: رقم أو مرجع العملية إلزامي قبل قفل الدفعة.';
 // يرجّع { patch } لو في إثبات، أو { missing:true } لو لازم تحقق المحاسب. verified: المحاسب أكّد صراحةً
 const MSG_POD = 'النقلة دي مفيهاش إثبات تسليم (POD) مرفوع. تحصيل فلوس من العميل على نقلة من غير إثبات تسليم ممنوع — ارفع مستند «إثبات تسليم (POD)» على النقلة الأول.';

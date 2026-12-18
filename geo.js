@@ -2,7 +2,7 @@
 // 2026-12-07 (قرار محمد): بروكسي البحث الجغرافي.
 //   السبب: الصفحة بتتنادى بس من نفس الأصل (CSP connect-src 'self')، فNominatim المباشر كان بيترفض.
 //   المزوّد بيتنادى من السيرفر بـUser-Agent واضح، ونتايج البحث بتتخزن ٢٤ ساعة، والعكس بيتقرّب ٥ خانات.
-//   لو المزوّد وقع: بنرجع لجدول المدن/المراكز المصري المحلي، ولو مفيش، بنرجّع فاضي عشان الواجهة تعرض إدخال يدوي.
+//   إن سقط المزود: نرجع إلى جدول المدن/المراكز المصري المحلي، وإن لم يوجد نرجع فارغًا لكي تعرض الواجهة إدخالًا يدويًا.
 const D = require('./db');
 const TTL = 24 * 3600 * 1000;
 const UA = 'Diziel/1.0 (geocoding proxy)';
@@ -131,7 +131,7 @@ async function route({ res, p, method, url, send, bad }) {
   }
   // 2026-12-14: المسافة بين مكانين. بتقبل أسماء أماكن أو إحداثيات "lat,lng".
   // الزمن ملاكي (basis:'car')، وزمن الشاحنة فاضي/محمل محسوب من الزمن الأصلي بمعاملات القاعدة.
-  // الوجهات الدولية بتتحسب على طرفين: مكان التحميل ← المعبر ← وجهة التسليم، وكل المعابر بتترجع كخيارات.
+  // الوجهات الدولية تُحسب على طرفين: مكان التحميل ← المعبر ← وجهة التسليم، وكل المعابر تُرجع كخيارات.
   if (p[1] === 'distance') {
     const GC = require('./geocatalog');
     const from = String(url.searchParams.get('from') || '').trim();
@@ -176,7 +176,7 @@ async function route({ res, p, method, url, send, bad }) {
     if (isCoord(from) && isCoord(to)) {
       const a = coordPair(from), b = coordPair(to);
       const g2 = await roadKm(a.lat, a.lng, b.lat, b.lng);
-      if (!g2 || g2.kind !== 'road') return send(res, 200, { ok: false, km: null, reason: 'محرك التوجيه مش راجع مسافة طريق للنقطتين' }), true;
+      if (!g2 || g2.kind !== 'road') return send(res, 200, { ok: false, km: null, reason: 'محرك التوجيه لم يرجع مسافة طريق للنقطتين' }), true;
       return send(res, 200, withTimes({ ok: true, km: g2.km, duration_min: g2.minutes == null ? null : g2.minutes, exact: true, source: 'osrm-live' })), true;
     }
     const pair = GC.pairKm(from, to);
@@ -200,7 +200,7 @@ async function route({ res, p, method, url, send, bad }) {
   return false;
 }
 
-// 2026-12-10: مدن مؤكدة المصدر — نفس الملف بيقرأه pricing.js (مصدر واحد، مفيش كتابة مرتين)
+// 2026-12-10: مدن مؤكدة المصدر — والملف نفسه يقرأه pricing.js (مصدر واحد، لا كتابة مرتين)
 try { const PX = require('./places-extra'); for (const p of PX.PLACES_EXTRA) { if (!(p.lat > 0 && p.lng > 0)) continue; if (!SEED.some(s => s[0] === p.ar)) SEED.push([p.ar, p.en || '', p.kind || 'قرية', +p.lat, +p.lng, p.gov || '']); } } catch (e) { /* مايوقفش التحميل */ }
 
 module.exports = { route, ensure, roadKm };

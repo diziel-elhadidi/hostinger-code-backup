@@ -1,4 +1,4 @@
-// 62-verify-plan4.js — يتحقق من التوزيع على نسخة من القاعدة (مش على القاعدة الحية).
+// 62-verify-plan4.js — يتحقق من التوزيع على نسخة من القاعدة (وليس على القاعدة الحية).
 // التشغيل:  DATA_DIR=/path/to/copy node 62-verify-plan4.js
 const path = require('path');
 const P = require(path.join(__dirname, 'plan4.js'));
@@ -8,7 +8,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('PASS ' + m); } else { fail+
 const rows = P.reassign({});
 ok(rows.length > 0, 'بنود اتوزعت: ' + rows.length);
 ok(rows.every(r => r.p4 === null || [1, 2, 3, 4].includes(r.p4)), 'كل مرحلة رقم من ١ إلى ٤ أو غير مصنَّف');
-ok(rows.every(r => r.why && r.why.length > 3), 'كل بند ليه سبب توزيع مكتوب');
+ok(rows.every(r => r.why && r.why.length > 3), 'لكل بند سبب توزيع مكتوب');
 
 const o = P.overview();
 const sum = o.phases.reduce((a, p) => a + p.total, 0) + o.unclassified.total;

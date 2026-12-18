@@ -1,7 +1,7 @@
 'use strict';
 // =====================================================================================
 // taskplan.js — 2026-12-12: جدول المهام بسلسلة قرار ← مهمة ← إسناد ← تنفيذ
-// DEC-xxx · TASK-xxx · ASN-xxx · EX-xxx — كل عدّاد لوحده، وأرقام مش بتتعاد.
+// DEC-xxx · TASK-xxx · ASN-xxx · EX-xxx — كل عدّاد وحده، وأرقام لا تتكرر.
 // قاعدة صارمة: أي مهمة «منفذ» من غير دليل تتحول «تحت التنفيذ» تلقائيًا.
 // =====================================================================================
 const D = require('./db');
@@ -36,7 +36,7 @@ function next(prefix) {
   return prefix + '-' + String(n).padStart(3, '0');
 }
 
-// قاعدة الدليل: مفيش «منفذ» من غير دليل
+// قاعدة الدليل: لا «منفذ» بدون دليل
 function fixStatus() {
   try { D.db.prepare("UPDATE task SET status='تحت التنفيذ' WHERE status='منفذ' AND COALESCE(TRIM(proof),'')=''").run(); } catch (e) {}
 }
@@ -67,7 +67,7 @@ function create(b, by) {
 function assign(b, by) {
   ensure();
   const t = D.db.prepare('SELECT * FROM task WHERE code=?').get(b.task);
-  if (!t) throw Object.assign(new Error('المهمة مش موجودة'), { status: 404 });
+  if (!t) throw Object.assign(new Error('المهمة غير موجودة'), { status: 404 });
   const code = next('ASN');
   const now = new Date().toISOString();
   D.db.prepare('UPDATE task_assign SET ended_at=? WHERE task=? AND ended_at IS NULL').run(now, b.task);
@@ -87,7 +87,7 @@ function proof(b) {
   return { ok: true };
 }
 
-// ---------- بنود الأقسام الجديدة (مفيش بند من غير أثر حقيقي) ----------
+// ---------- بنود الأقسام الجديدة (لا بند بدون أثر حقيقي) ----------
 const SEED = [
   ['landing', 'الصفحة العامة للموقع', 'منفذ', 1, 'public/index.html + GET / = 200', 1],
   ['landing', 'نموذج طلب على الموقع', 'منفذ', 2, 'landing-rfq.js — طلب من الموقع بيسجّل عميل محتمل', 1],
@@ -224,7 +224,7 @@ render();
 }
 
 // ---------- كتابة المالك من التطبيق: إسناد مهمة موجودة وتحديث حالتها (TASK-090) ----------
-// الهوية من الجلسة (u) — الهيدر لوحده مش تحقق هوية، وبنطلب كمان JSON من نفس الأصل.
+// الهوية من الجلسة (u) — الهيدر وحده ليس تحقق هوية، ونطلب أيضًا JSON من نفس الأصل.
 const TASK_RE = /^TASK-\d{3,}$/;
 const LIMITS = { task: 12, who: 60, until: 40, note: 500, proof: 2000 };
 
@@ -243,7 +243,7 @@ function requestOk(req) {
   if (!String(h['content-type'] || '').toLowerCase().includes('application/json')) return 'نوع المحتوى لازم JSON';
   const host = String(h.host || '').toLowerCase();
   const src = String(h.origin || h.referer || '').toLowerCase();
-  if (src) { try { const u2 = new URL(src); if (host && u2.host.toLowerCase() !== host) return 'مصدر الطلب مش نفس الموقع'; } catch (e) { return 'مصدر الطلب غير صالح'; } }
+  if (src) { try { const u2 = new URL(src); if (host && u2.host.toLowerCase() !== host) return 'مصدر الطلب ليس الموقع نفسه'; } catch (e) { return 'مصدر الطلب غير صالح'; } }
   return '';
 }
 
@@ -292,7 +292,7 @@ async function route(ctx) {
     const task = txt(body.task, LIMITS.task).toUpperCase();
     if (!TASK_RE.test(task)) { send(res, 400, { error: 'كود المهمة غير صالح' }); return true; }
     const row = D.db.prepare('SELECT * FROM task WHERE code=?').get(task);
-    if (!row) { send(res, 404, { error: 'المهمة مش موجودة' }); return true; }
+    if (!row) { send(res, 404, { error: 'المهمة غير موجودة' }); return true; }
     const actor = String((u && u.username) || 'owner');
     const before = { status: row.status, owner: row.owner, proof: row.proof || '' };
     if (p[1] === 'assign') {
@@ -309,7 +309,7 @@ async function route(ctx) {
     const status = txt(body.status, 20) || row.status;
     if (!STATUSES.includes(status)) { send(res, 400, { error: 'حالة غير معروفة' }); return true; }
     const proofTxt = txt(body.proof, LIMITS.proof) || String(row.proof || '').trim();
-    if ((status === 'منفذ' || status === 'مقفول') && !proofTxt) { send(res, 400, { error: 'مفيش إغلاق من غير إثبات' }); return true; }
+    if ((status === 'منفذ' || status === 'مقفول') && !proofTxt) { send(res, 400, { error: 'لا إغلاق بدون إثبات' }); return true; }
     audit('task_status', task, before, null, 1, '', actor);
     try { proof({ task, proof: proofTxt, status }); } catch (e) { audit('task_status', task, before, null, 0, e && e.message, actor); send(res, 500, { error: 'تحديث الحالة فشل' }); return true; }
     const after2 = D.db.prepare('SELECT code,status,owner,updated_at FROM task WHERE code=?').get(task);
@@ -321,7 +321,7 @@ async function route(ctx) {
       .run(task, new Date().toISOString(), actor, 'status', JSON.stringify(before), JSON.stringify({ status: after2.status, proof: proofTxt }), said || '', review ? 1 : 0); } catch (e) {}
     send(res, 200, { ok: true, task, status: after2.status, review_required: review, agreed: String(row.agreed || '') }); return true;
   }
-  send(res, 405, { error: 'للقراءة بس دلوقتي' }); return true;
+  send(res, 405, { error: 'للقراءة فقط الآن' }); return true;
 }
 
 module.exports = { route, ensure, list, create, assign, proof, seedTasks, next };

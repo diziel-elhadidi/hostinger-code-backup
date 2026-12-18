@@ -2,7 +2,7 @@
 // ============================================================================
 // TEST-ACCOUNT-ROUTE — مسار حذف الحساب من جوه التطبيق (قرار محمد ١١ ديسمبر ٢٠٢٦)
 //   تشغيل: node test/accountroute.js
-//   مفيش أي بورت TCP: بنضرب السيرفر في نفس العملية بـserver.emit('request')،
+//   لا أي بورت TCP: نضرب السيرفر في نفس العملية بـserver.emit('request')،
 //   فالمسار بيتنفذ كامل (جلسة → تحقق → محرك الحذف → الرد) من غير ما يفتح شبكة.
 // ============================================================================
 const path = require('path'), fs = require('fs'), os = require('os'), { EventEmitter } = require('events');
@@ -67,7 +67,7 @@ ins('parties', { code: BUSY, name: 'عميل عليه حادثة', type: 'عمي
 ins('incidents', { code: 'IN-AR-01', party: BUSY, details: 'حادثة مفتوحة', status: 'مفتوح' });
 ins('parties', { code: EMPP, name: 'عميل الموظف', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000003', is_test: 0 });
 ins('drivers', { code: DRV, name: 'سواق', phone: '01770000001', status: 'نشط', approval: 'معتمد', is_test: 0 });
-ins('notifications', { user_id: 1, title: 'x', body: 'y', at: new Date().toISOString() });   // صف بيتشال مع أي حساب مربوط
+ins('notifications', { user_id: 1, title: 'x', body: 'y', at: new Date().toISOString() });   // صف يُزال مع أي حساب مربوط
 
 const uClean = user('u-clean', 'portal', CLEAN);
 const uBusy = user('u-busy', 'portal', BUSY);
@@ -85,7 +85,7 @@ const tokClean = sess(uClean), tokBusy = sess(uBusy), tokRate = sess(uRate), tok
 const auditRows = (code) => D.db.prepare("SELECT user,action,entity,code,detail FROM audit WHERE action LIKE 'account_delete%' AND code=?").all(code);
 
 (async () => {
-  // ١) الجملة اللي الواجهة بتعرضها — نص واحد بالحرف
+  //   ١) الجملة التي تعرضها الواجهة — نص واحد بالحرف
   const g = await call('GET', '/api/account/delete', { cookie: login(tokClean, 'portal') });
   ok('GET بيرجع ٢٠٠', g.status === 200, g.status);
   ok('الجملة موجودة ومطابقة', g.json && g.json.confirm === 'أوافق على حذف حسابي نهائياً ومفيش رجوع', g.json && g.json.confirm);
@@ -109,7 +109,7 @@ const auditRows = (code) => D.db.prepare("SELECT user,action,entity,code,detail 
   // ٤) كلمة المرور غلط
   const bad3 = await call('POST', '/api/account/delete', { cookie: login(tokClean, 'portal'), body: { confirm: 'أوافق على حذف حسابي نهائياً ومفيش رجوع', account_password: 'غلط' } });
   ok('كلمة مرور غلط: ٤٠٠', bad3.status === 400, bad3.status);
-  ok('الحساب لسه شغال بعد كلمة مرور غلط', D.db.prepare('SELECT active FROM users WHERE id=?').get(uClean).active === 1);
+  ok('الحساب لا يزال يعمل بعد كلمة مرور خطأ', D.db.prepare('SELECT active FROM users WHERE id=?').get(uClean).active === 1);
   ok('اتسجل في audit محاولة بكلمة مرور غلط', auditRows(CLEAN).some(r => r.action === 'account_delete_badpw'));
 
   // ٥) عدّاد المحاولات: ٨ غلط → ٤٢٩
@@ -138,13 +138,13 @@ const auditRows = (code) => D.db.prepare("SELECT user,action,entity,code,detail 
   ok('حذف السواق: ٢٠٠', drv.status === 200 && drv.json && drv.json.ok === true, drv.status + ' ' + (drv.json && drv.json.error));
   ok('السواق اتقفل', D.db.prepare('SELECT active FROM users WHERE id=?').get(uDrv).active === 0);
 
-  // ٨.ب) متقدم لسه تحت المراجعة
+  //   ٨.ب) متقدم لا يزال تحت المراجعة
   const uApp = user('u-app', 'applicant', null);
   ins('signups', { user_id: uApp, kind: 'driver', name: 'متقدم', phone: '01770000009', status: 'جديد', created_at: new Date().toISOString(), ref: 'SG-AR-01' });
   const tokApp = sess(uApp);
   const app = await call('POST', '/api/account/delete', { cookie: login(tokApp, 'applicant'), body: { confirm: 'أوافق على حذف حسابي نهائياً ومفيش رجوع', account_password: PW('u-app') } });
   ok('حذف المتقدم: ٢٠٠', app.status === 200, app.status + ' ' + (app.json && app.json.error));
-  ok('طلب التسجيل بتاعه اتمسح', !D.db.prepare('SELECT 1 FROM signups WHERE ref=?').get('SG-AR-01'));
+  ok('طلب التسجيل الخاص به مُسح', !D.db.prepare('SELECT 1 FROM signups WHERE ref=?').get('SG-AR-01'));
   ok('حساب المتقدم اتقفل', D.db.prepare('SELECT active FROM users WHERE id=?').get(uApp).active === 0);
 
   // ٩) حذف فعلي لعميل نظيف — الرد بالملخص
@@ -153,7 +153,7 @@ const auditRows = (code) => D.db.prepare("SELECT user,action,entity,code,detail 
   ok('حذف العميل: ٢٠٠', r.status === 200, r.status + ' ' + (r.json && r.json.error));
   ok('الرد بيقول نهائي ومفيش رجوع', !!(r.json && r.json.irreversible === true && r.json.closed === true));
   ok('الرد فيه عدد الصفوف الممسوحة', !!(r.json && r.json.deleted && r.json.deleted.rows > 0), r.json && JSON.stringify(r.json.deleted));
-  ok('الرد فيه اللي فضل (سجلات مالية)', !!(r.json && r.json.kept && Array.isArray(r.json.kept.financial_tables)));
+  ok('الرد يتضمن المتبقي (سجلات مالية)', !!(r.json && r.json.kept && Array.isArray(r.json.kept.financial_tables)));
   ok('الرد بيرجع رسالة واضحة للمستخدم', !!(r.json && typeof r.json.message === 'string' && r.json.message.length > 20));
   ok('الكوكي بتتقفل في الرد', !!(r.headers['Set-Cookie'] && String(r.headers['Set-Cookie']).includes('csid=;') && String(r.headers['Set-Cookie']).includes('Max-Age=0')), r.headers['Set-Cookie']);
   ok('الحساب اتقفل', D.db.prepare('SELECT active FROM users WHERE id=?').get(uClean).active === 0);
@@ -165,7 +165,7 @@ const auditRows = (code) => D.db.prepare("SELECT user,action,entity,code,detail 
   const rows = auditRows(CLEAN);
   ok('audit فيه بداية ونتيجة', rows.some(x => x.action === 'account_delete_start') && rows.some(x => x.action === 'account_delete_done'), rows.map(x => x.action).join(','));
   const allDetail = rows.map(x => String(x.detail || '')).join(' ');
-  ok('audit مفيش فيه اسم ولا تليفون ولا إيميل', !/عميل نظيف|0100000000|@example\.com/.test(allDetail), allDetail.slice(0, 160));
+  ok('audit لا يتضمن اسمًا ولا تليفونًا ولا إيميلًا', !/عميل نظيف|0100000000|@example\.com/.test(allDetail), allDetail.slice(0, 160));
   ok('audit بيسجل النوع والكود', rows.some(x => x.entity === 'client' && x.code === CLEAN));
 
   console.log('\nPASS: ' + T.pass + '   FAIL: ' + T.fail.length);

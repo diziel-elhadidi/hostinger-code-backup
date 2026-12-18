@@ -4,8 +4,8 @@
 //   node pricing-calibrate.js trips.csv   [--out /tmp/pricing-calib.json] [--min-trips 3] [--apply]
 // CSV أعمدة: date,from,to,tons,sell,cost,km,truck,axles
 // JSON: {source, method, finding, lines:[{line,sell,cost,trips,tons,unit,note}], unclear:[...]}
-// الهامش بالجنيه لكل رحلة = سعر البيع − تكلفة العربية والسواق (الوزن مش داخل في الهامش — قرار محمد).
-// بيكتب ملفين: <out>.json للقراءة الآلية، و<out>.js بيلود من الصفحة كسكربت (بوابة النسخة التجريبية بتسمح بـ.js وبتمنع .json).
+// الهامش بالجنيه لكل رحلة = سعر البيع − تكلفة العربية والسائق (الوزن ليس داخلًا في الهامش — قرار محمد).
+// يكتب ملفين: <out>.json للقراءة الآلية، و<out>.js يُحمَّل من الصفحة كسكربت (بوابة النسخة التجريبية تسمح بـ.js وتمنع .json).
 const fs = require('fs'), path = require('path');
 const P = require('./pricing'); const D = require('./db');
 
@@ -61,7 +61,7 @@ function main() {
       method = d.method || ''; finding = d.finding || ''; sourceName = d.source || sourceName;
     } else {
       data = fromCsv(fs.readFileSync(src, 'utf8'));
-      method = 'هامش كل خط = وسيط (سعر البيع − التكلفة) على رحلات الخط، بالجنيه. الوزن مش داخل في الهامش.';
+      method = 'هامش كل خط = وسيط (سعر البيع − التكلفة) على رحلات الخط، بالجنيه. الوزن غير داخل في الهامش.';
     }
   } catch (e) { console.error('خطأ: ' + e.message); process.exit(2); }
 
@@ -75,7 +75,7 @@ function main() {
       try { const q = P.quote(cfg, { from: L.from || origin, to: L.to || String(L.line).split('→').pop().trim(), tons: L.tons, km: L.km || undefined }, bad);
         L.engine = { price: q.price, per_ton: q.per_ton, km: q.km_charged }; L.engine_why = null; }
       catch (e) { L.engine = null; L.engine_why = e.message.slice(0, 120); }
-    } else { L.engine = null; L.engine_why = 'مفيش وزن'; }
+    } else { L.engine = null; L.engine_why = 'لا وزن'; }
   }
   data.lines.sort((a, b) => (a.margin == null ? 1 : 0) - (b.margin == null ? 1 : 0) || (a.margin ?? 0) - (b.margin ?? 0));
   const counted = data.lines.filter(l => l.flag !== 'low');
@@ -91,7 +91,7 @@ function main() {
   const doc = { generated_at: new Date().toISOString(), source: sourceName, method, finding, min_margin_pct: minPct, summary, lines: data.lines, unclear: data.unclear || [] };
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, JSON.stringify(doc, null, 1));
-  // --apply: يحفظ النتيجة جوه إعدادات التسعير في قاعدة البيانات، فتظهر في تاب المعايرة لأي موظف بيدخل (مش ملف عام)
+  // --apply: يحفظ النتيجة داخل إعدادات التسعير في قاعدة البيانات، فتظهر في تاب المعايرة لأي موظف يدخل (لا ملف عام)
   if (args.includes('--apply')) {
     const cur = P.get(); const next = Object.assign({}, cur, { calib: doc });
     D.setSetting('pricing', next);

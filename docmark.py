@@ -10,7 +10,7 @@ _CANDS = [_os.environ.get('DIZIEL_WM_FONT'),
           '/home/u203575446/diziel-assets/fonts/NotoNaskhArabic-Regular.ttf',
           _os.path.expanduser('~/diziel-assets/fonts/NotoNaskhArabic-Regular.ttf'),
           '/home/u203575446/domains/test.diziel.app/nodejs/fonts/NotoNaskhArabic-Regular.ttf']
-FONT = next((x for x in _CANDS if x and _os.path.exists(x)), None)   # 2026-12-15: الفونت كان مسار تيست مش موجود — بيدور في مكان ثابت بره مجلد النشر
+FONT = next((x for x in _CANDS if x and _os.path.exists(x)), None)   # 2026-12-15: الفونت كان مسار تيست غير موجود — يبحث في مكان ثابت خارج مجلد النشر
 STEP_Y = 160          # تباعد ثابت (المواصفة: حوالي ١٦٠ بكسل)
 ANGLE = -30
 
@@ -22,7 +22,7 @@ def _sig(font, ch):
 
 
 def sanitize(text, font):
-    # أي حرف مش موجود في الخط بيتحوّل لفاصلة عربية بدل المربع الفاضي
+    # أي حرف غير موجود في الخط يتحول إلى فاصلة عربية بدل المربع الفارغ
     tofu = _sig(font, chr(0xFFFF))
     out = []
     for ch in text:
@@ -49,7 +49,7 @@ def main():
     mask = sys.argv[5] if len(sys.argv) > 5 else ''
     img = Image.open(src).convert('RGB')
     W, H = img.size
-    # صور ضخمة: نصغّرها قبل الختم (حد ٢٤٠٠ بكسل) عشان الوقت والحجم
+    # صور ضخمة: نصغّرها قبل الختم (حد ٢٤٠٠ بكسل) لتوفير الوقت والحجم
     scale = 1.0
     if max(W, H) > 2400:
         scale = 2400.0 / max(W, H)

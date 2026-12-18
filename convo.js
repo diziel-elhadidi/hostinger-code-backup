@@ -1,8 +1,8 @@
 'use strict';
 // EX-000060 (2026-12-12) — «المحادثة والقرارات» على تيست.
-// الشريط بيقرا الأقسام من جدول dept، والظهور بيمر من perms.can() على السيرفر:
-// اللي مش مسموح له مبيوصلوش القسم في الرد أصلاً، مش مخفي بـCSS.
-// الردود عيّنة من القاعدة (مفيش أي موديل أو مفتاح API متوصل). الشاشة بتقول ده للمستخدم.
+// الشريط يقرأ الأقسام من جدول dept، والظهور يمر عبر perms.can() على السيرفر:
+// غير المسموح له لا يصله القسم في الرد أصلًا، وليس مخفيًا بـCSS.
+// الردود عيّنة من القاعدة (لا أي موديل أو مفتاح API متوصل). الشاشة تقول ذلك للمستخدم.
 const D = require('./db');
 const P = require('./perms');
 
@@ -66,7 +66,7 @@ const REPLIES = [
   [/فاتور/, 'الفاتورة تحتاج ملفًا حقيقيًا مرفوعًا على الشحنة. ولا توجد فواتير موصولة بهذه الشاشة بعد، فلن أفتح شيئًا من عندي.'],
   [/قرار/, 'تُسجَّل القرارات في سجل القرارات بكود مثل DEC-150. وهذه الشاشة تقرأ آخرها وتعرضها، ولا تُنشئ قرارًا.'],
   [/مستعرض|موقع|رابط/, 'المستعرض غير مبني بعد. والقسم موجود في الشريط لتختاره، والشاشة نفسها تأتي بعد ذلك.'],
-  [/صلاحي/, 'الصلاحيات بتمشي من can() في perms.js. الشاشة دي مفتوحة للمالك بس لحد ما تفوّض حد.'],
+  [/صلاحي/, 'الصلاحيات تعمل عبر can() في perms.js. هذه الشاشة مفتوحة للمالك فقط حتى تفوّض أحدًا.'],
   [/تقدر تعمل|بتعرف/, 'أعرض المحادثة والقرارات وأقرأ آخر القرارات. ولا أفعل شيئًا آخر من هذه الشاشة.']
 ];
 function fakeReply(text) {
@@ -147,7 +147,7 @@ async function streamProvider(res, messages) {
   sseHead(res);
   const body = JSON.stringify({ model: p.model, stream: true, messages });
   const req = lib.request({ hostname: url.hostname, port: url.port || (url.protocol === 'http:' ? 80 : 443), path: url.pathname + url.search, method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + p.key, Accept: 'text/event-stream' } }, (r) => {
-    if (r.statusCode !== 200) { sse(res, { error: 'المزوّد رفض الطلب (' + r.statusCode + ')' }); return res.end(); }
+    if (r.statusCode !== 200) { sse(res, { error: 'المزوّد رفض الطلب (' + r.statusCode + ')', error_en: 'The provider rejected the request (' + r.statusCode + ')' }); return res.end(); }
     let buf = '';
     r.on('data', (ch) => {
       buf += ch.toString('utf8');
@@ -162,7 +162,7 @@ async function streamProvider(res, messages) {
     });
     r.on('end', () => { sse(res, { done: true }); try { res.end(); } catch (e) {} });
   });
-  req.on('error', () => { sse(res, { error: 'تعذر الوصول للمزوّد' }); try { res.end(); } catch (e) {} });
+  req.on('error', () => { sse(res, { error: 'تعذر الوصول للمزوّد', error_en: 'Could not reach the provider' }); try { res.end(); } catch (e) {} });
   req.end(body);
 }
 
@@ -172,7 +172,7 @@ async function route({ req, res, p, method, u, send, readBody }) {
   ensure();
   if (p[1] === 'status' && method === 'GET') return send(res, 200, status()), true;
   if (p[1] === 'nav' && method === 'GET') return send(res, 200, { items: nav(u), decision: DECISION, assistant: 'demo' }), true;
-  if (!P.can(u, 'conversation', 'view')) return send(res, 403, { error: 'شاشة المحادثة مش من صلاحيتك.' }), true;
+  if (!P.can(u, 'conversation', 'view')) return send(res, 403, { error: 'شاشة المحادثة ليست من صلاحيتك.' }), true;
   if (p[1] === 'thread' && method === 'GET') return send(res, 200, { messages: thread(u.username), decision: DECISION, assistant: 'demo', decisions: decisions() }), true;
   if (p[1] === 'send' && method === 'POST') {
     const b = await readBody(req);

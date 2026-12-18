@@ -1,11 +1,11 @@
 'use strict';
 // بوابة الترخيص — قرار محمد 2026-12-10 (عبر Main)، نسخة ٢:
 //   • القفل على الاتنين: رخصة السواق + ترخيص الشاحنة والتأمين.
-//   • الترخيص الفاضي = غير مرخص (مش «مفيش بيانات»).
-//   • مفيش تجاوز لأي دور — حتى مدير النظام.
-//   • قايمة سماح تلقائية: أي سواق عنده نقلة في آخر ٣٠ يوم يعدّي من غير رخصة (بتتحسب كل يوم من operations).
+//   • الترخيص الفارغ = غير مرخص (لا «لا بيانات»).
+//   • لا تجاوز لأي دور — حتى مدير النظام.
+//   • قائمة سماح تلقائية: أي سائق عنده نقلة في آخر ٣٠ يوم يعدي من غير رخصة (تُحسب كل يوم من operations).
 //   • مهلة ١٤ يوم لأي سواق جديد من تاريخ تسجيله، وبعدها يتقفل لوحده.
-//   • الباقي اللي برّا الاتنين: مفيش رخصة = مفيش نقلة.
+//   • الباقي خارج الاثنين: لا رخصة = لا نقلة.
 //   • إشعارات: ٣٠/١٥/٧/١ قبل انتهاء الرخصة + ٣/١/انتهاء لمهلة السواق الجديد، مرة واحدة في اليوم لكل كيان.
 //   • تقرير شفافية: مين في القايمة وليه، ومين عنده مهلة وامتى تخلص.
 const D = require('./db');
@@ -17,7 +17,7 @@ const GRACE_DAYS = 14;                  // مهلة السواق الجديد م
 const GRACE_ALERT_DAYS = [3, 1];        // تنبيه قبل نهاية المهلة (و ٠ = آخر يوم)
 const STAFF = ['admin', 'ops_mgr', 'executive'];
 
-function cairoToday(d) {   // تاريخ القاهرة (مش UTC)
+function cairoToday(d) {   // تاريخ القاهرة (لا UTC)
   const f = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
     .formatToParts(d || new Date()).reduce((o, x) => (o[x.type] = x.value, o), {});
   return `${f.year}-${f.month}-${f.day}`;
@@ -25,7 +25,7 @@ function cairoToday(d) {   // تاريخ القاهرة (مش UTC)
 const isoDate = (v) => String(v == null ? '' : v).trim().slice(0, 10);
 const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 function addDays(day, n) { return new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
-function daysLeft(exp, today) {   // null = مش مسجّل أو صيغة غلط
+function daysLeft(exp, today) {   // null = غير مسجل أو صيغة خطأ
   const s = isoDate(exp);
   if (!isDay(s)) return null;
   const a = Date.parse(s + 'T00:00:00Z'), b = Date.parse(String(today || cairoToday()) + 'T00:00:00Z');
@@ -37,29 +37,29 @@ const driverOf = (code) => { try { return D.db.prepare('SELECT code,name,license
 const truckOf = (code) => { try { return D.db.prepare('SELECT code,head_plate,head_exp,insurance_exp,status FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(String(code)) || null; } catch { return null; } };
 const driverName = (d) => String((d && d.name) || '').trim();
 
-// فحص ناقل واحد: بيرجع مشكلة أو null
+// فحص ناقل واحد: يرجع مشكلة أو null
 function driverIssue(code, today) {
   const d = driverOf(code);
-  if (!d) return { kind: 'driver', code: String(code), field: 'license_exp', days: null, msg: `الناقل ${code} مش موجود في سجل السواقين` };
+  if (!d) return { kind: 'driver', code: String(code), field: 'license_exp', days: null, msg: `الناقل ${code} غير موجود في سجل السائقين` };
   const dl = daysLeft(d.license_exp, today), name = driverName(d);
-  if (dl === null) return { kind: 'driver', code: d.code, field: 'license_exp', days: null, msg: `رخصة ${name || 'السواق'} مش مسجّلة — الترخيص الفاضي = غير مرخص` };
+  if (dl === null) return { kind: 'driver', code: d.code, field: 'license_exp', days: null, msg: `رخصة ${name || 'السواق'} غير مسجّلة — الترخيص الفارغ = غير مرخص` };
   if (dl < 0) return { kind: 'driver', code: d.code, field: 'license_exp', days: dl, msg: `رخصة ${name || 'السواق'} منتهية من ${-dl} يوم (${isoDate(d.license_exp)})` };
   return null;
 }
 // فحص عربية واحدة: ترخيص + تأمين
 function truckIssues(code, today) {
   const t = truckOf(code);
-  if (!t) return [{ kind: 'truck', code: String(code), field: 'head_exp', days: null, msg: `العربية ${code} مش موجودة في سجل الشاحنات` }];
+  if (!t) return [{ kind: 'truck', code: String(code), field: 'head_exp', days: null, msg: `المركبة ${code} غير موجودة في سجل الشاحنات` }];
   const out = [];
   for (const [field, label] of [['head_exp', 'ترخيص العربية'], ['insurance_exp', 'تأمين العربية']]) {
     const dl = daysLeft(t[field], today), plate = String(t.head_plate || '').trim();
-    if (dl === null) out.push({ kind: 'truck', code: t.code, field, days: null, msg: `${label} ${plate || t.code} مش مسجّل — الترخيص الفاضي = غير مرخص` });
+    if (dl === null) out.push({ kind: 'truck', code: t.code, field, days: null, msg: `${label} ${plate || t.code} غير مسجّل — الترخيص الفارغ = غير مرخص` });
     else if (dl < 0) out.push({ kind: 'truck', code: t.code, field, days: dl, msg: `${label} ${plate || t.code} منتهي من ${-dl} يوم (${isoDate(t[field])})` });
   }
   return out;
 }
 
-// قايمة السماح اليدوية (الإعدادات) — بتتضاف فوق التلقائي، مش بدله
+// قايمة السماح اليدوية (الإعدادات) — تُضاف فوق التلقائي، لا بدلًا منه
 function allowSet() {
   let v = [];
   try { v = D.getSettings().licgate_allow; } catch { v = []; }
@@ -67,10 +67,10 @@ function allowSet() {
   return new Set((Array.isArray(v) ? v : []).map((x) => String(x == null ? '' : x).trim()).filter(Boolean));
 }
 
-const IMPORT_SOURCES = new Set(['كشوف الاسيوطي']);   // 2026-12-14: الإعفاء مخصوص بدفعة الاستيراد التاريخية بتاعة ٢٠٢٦-١٢-١٤ (٢٤٩ نقلة، استيراد واحد). أي استيراد جديد بنفس الاسم لازم يبان في التدقيق مش يعدّي ساكت — عشان كده noteImportedSkip بيسجل أول تخطٍّ مرة واحدة في كل تشغيل.
+const IMPORT_SOURCES = new Set(['كشوف الاسيوطي']);   // 2026-12-14: الإعفاء مخصوص بدفعة الاستيراد التاريخية الخاصة بـ٢٠٢٦-١٢-١٤ (٢٤٩ نقلة، استيراد واحد). أي استيراد جديد بنفس الاسم يجب أن يظهر في التدقيق لا أن يعدي ساكتًا — لذلك noteImportedSkip يسجل أول تخطٍّ مرة واحدة في كل تشغيل.
 const isImported = (src) => IMPORT_SOURCES.has(String(src == null ? '' : src).trim());
 let _impLoggedOnce = false;
-function noteImportedSkip(user, code, src) {   // سطر تدقيق واحد أول مرة بس، عشان أي استيراد مستقبلي بنفس المصدر يبان
+function noteImportedSkip(user, code, src) {   // سطر تدقيق واحد أول مرة فقط، حتى يظهر أي استيراد مستقبلي بنفس المصدر
   if (_impLoggedOnce) return false;
   _impLoggedOnce = true;
   try { D.audit(user || 'النظام', 'op_license_exempt_imported', 'operations', String(code || ''), { source: String(src || ''), note: 'أول تخطٍّ لبوابة التراخيص بسبب دفعة الاستيراد التاريخية 2026-12-14' }); } catch (e) {}
@@ -108,7 +108,7 @@ function graceOf(code, today) {
   return { start, end, days_left: left, active: left >= 0 };
 }
 
-// ===== الفحص اللي بيتنادى منه إنشاء/تعديل النقلة =====
+// ===== الفحص الذي يُنادى منه إنشاء/تعديل النقلة =====
 function check(o) {
   const today = cairoToday(), issues = [], waived = [];
   const manual = allowSet(), lastMap = tripLastMap(), auto = autoSet(today, lastMap);
@@ -128,7 +128,7 @@ function check(o) {
     }
   }
   if (tcode) { if (manual.has(tcode)) waived.push({ kind: 'truck', code: tcode, why: 'manual', reason: 'في قايمة السماح اليدوية' }); else for (const i of truckIssues(tcode, today)) issues.push(i); }
-  if (tcode) {   // 2026-12-10 (بند ٢): رخصة النقل البري للناقل — شرط واحد هنا مش في server.js
+  if (tcode) {   // 2026-12-10 (بند ٢): رخصة النقل البري للناقل — شرط واحد هنا لا في server.js
     try { const _tr = D.db.prepare('SELECT supplier FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(tcode); const _sp = _tr && _tr.supplier ? D.db.prepare('SELECT * FROM parties WHERE code=?').get(_tr.supplier) : null; const _cg = carrier(_sp); if (!_cg.ok) issues.push({ kind: 'carrier', code: (_sp && _sp.code) || '', msg: _cg.why }); } catch (e) {}
   }
   for (const i of docsIssues(tcode, dcode)) issues.push(i);   // بوابة المستندات التلاتة (رخصة · تأمين · وش السواق)
@@ -170,7 +170,7 @@ function assert(o) {
   if (!r.ok) {
     const _docs = (r.issues || []).filter((x) => /^doc_/.test(String(x.field || '')));
     if (_docs.length) { try { D.audit('النظام', 'op_docs_blocked', 'operations', String(o && (o.truck || o.driver) || ''), { truck: (o && o.truck) || null, driver: (o && o.driver) || null, missing: _docs.map((x) => x.msg) }); } catch (e) {} }
-    const e = new Error('النقلة مش هتتفتح: ' + r.issues.map((x) => x.msg).join(' · ') + ' — جدّد الترخيص الأول أو اختار ناقل/عربية تانية.');
+    const e = new Error('النقلة لن تُفتح: ' + r.issues.map((x) => x.msg).join(' · ') + ' — جدّد الترخيص الأول أو اختار ناقل/عربية تانية.');
     e.status = 400; e.license = r; throw e;
   }
   return r;
@@ -204,7 +204,7 @@ function ensureTable() {
     day TEXT NOT NULL, kind TEXT NOT NULL, code TEXT NOT NULL, field TEXT, days INTEGER, exp TEXT, level TEXT, at TEXT NOT NULL,
     PRIMARY KEY (day, kind, code, field))`);
 }
-function scan(today) {   // كل الكيانات اللي محتاجة إشعار النهاردة
+function scan(today) {   // كل الكيانات التي تحتاج إشعار اليوم
   const day = today || cairoToday(), out = [];
   const push = (kind, code, field, label, exp) => {
     const dl = daysLeft(exp, day);
@@ -226,11 +226,11 @@ function graceScan(today) {
   let rows = [];
   try { rows = D.db.prepare('SELECT code,name,license_exp,created_at,user_id FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND COALESCE(is_archived,0)=0').all(); } catch { return out; }
   for (const d of rows) {
-    if (daysLeft(d.license_exp, day) !== null) continue;              // عنده رخصة مسجلة — المهلة مش شغالة عليه
+    if (daysLeft(d.license_exp, day) !== null) continue;              // عنده رخصة مسجلة — المهلة غير شغالة عليه
     const g = graceOf(d.code, day); if (!g) continue;
     const who = `السواق ${d.code}${d.name ? ' (' + d.name + ')' : ''}`;
-    if (g.days_left === 0) out.push({ kind: 'grace', code: d.code, field: 'grace_end', days: 0, exp: g.end, level: 'bad', user_id: d.user_id, msg: `${who}: مهلة السواق الجديد خلصت النهاردة (${g.end}) — من بكرة النقلات مقفولة لو مفيش رخصة مسجّلة` });
-    else if (g.days_left === -1) out.push({ kind: 'grace', code: d.code, field: 'grace_end', days: -1, exp: g.end, level: 'bad', user_id: d.user_id, msg: `${who}: المهلة خلصت امبارح (${g.end}) — النقلات مقفولة دلوقتي` });
+    if (g.days_left === 0) out.push({ kind: 'grace', code: d.code, field: 'grace_end', days: 0, exp: g.end, level: 'bad', user_id: d.user_id, msg: `${who}: مهلة السائق الجديد انتهت اليوم (${g.end}) — من الغد النقلات مقفولة إن لم تكن هناك رخصة مسجلة` });
+    else if (g.days_left === -1) out.push({ kind: 'grace', code: d.code, field: 'grace_end', days: -1, exp: g.end, level: 'bad', user_id: d.user_id, msg: `${who}: انتهت المهلة أمس (${g.end}) — النقلات مقفولة الآن` });
     else if (GRACE_ALERT_DAYS.includes(g.days_left)) out.push({ kind: 'grace', code: d.code, field: 'grace_end', days: g.days_left, exp: g.end, level: 'warn', user_id: d.user_id, msg: `${who}: باقي ${g.days_left} يوم في مهلة السواق الجديد (لحد ${g.end})` });
   }
   return out;
@@ -253,7 +253,7 @@ function run(today) {   // مرة في اليوم
   const body = [...bad, ...warn].slice(0, 12).map((x) => '• ' + x.msg).join('\n') + (all.length > 12 ? `\n… و${all.length - 12} كمان` : '');
   const title = bad.length ? `تراخيص/مهل منتهية: ${bad.length} — النقلات عليها مقفولة` : `تراخيص ومهل قربت تنتهي: ${warn.length}`;
   try { NT.notify(NT.staffExact(STAFF), { title, body, url: '/licgate.html', tag: 'lic-' + day, kind: 'license' }); } catch (e) { try { D.audit('النظام', 'license_alert_notify_fail', 'settings', day, { err: String(e && e.message || e).slice(0, 160) }); } catch {} }
-  // ٢) كل سواق في مهلة: إشعاره هو كمان
+  //   ٢) كل سائق في مهلة: إشعاره هو أيضًا
   for (const g of gfresh) {
     try {
       const ids = [];
@@ -278,9 +278,9 @@ function start() { setTimeout(tick, 25000).unref(); setInterval(tick, 60 * 1000)
 
 module.exports = { docsIssues, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
 
-// ===== بوابة الناقل المورد (بند ٢ — وكيل تاني، نفس اسم الملف): الطرف المورد اللي تصنيفه «عام» لازم رخصة نقل بري سارية =====
-// نفس منطق النسخة التانية بالحرف: تاريخ فاضي = مش مقفول (بيظهر في تقرير النواقص)، تاريخ عدّى = مقفول.
-// موجودة هنا عشان الملف الواحد يشتغل في المكانين (برود بينادي assert، وتيست بينادي carrier).
+// ===== بوابة الناقل المورد (بند ٢ — وكيل آخر، نفس اسم الملف): الطرف المورد الذي تصنيفه «عام» يجب أن يكون له رخصة نقل بري سارية =====
+// نفس منطق النسخة الثانية بالحرف: تاريخ فارغ = غير مقفول (يظهر في تقرير النواقص)، تاريخ مضى = مقفول.
+// موجودة هنا حتى يعمل الملف الواحد في المكانين (برود ينادي assert، وتيست ينادي carrier).
 const MS = ALERT_DAYS;   // توافق مع النسخة التانية (٣٠/١٥/٧/١)
 function cfg() {
   let S = {};
@@ -290,7 +290,7 @@ function cfg() {
 }
 function carrier(p) {
   if (!p) return { ok: true, state: 'بدون طرف', days: null };
-  if (String(p.supplier_class || '') !== 'عام') return { ok: true, state: 'مش شركة نقل', days: null };
+  if (String(p.supplier_class || '') !== 'عام') return { ok: true, state: 'ليست شركة نقل', days: null };
   const dl = daysLeft(p.transport_license_exp);
   if (dl === null) return { ok: true, state: 'غير مسجل', days: null, missing: true };
   if (dl < 0) return { ok: false, state: 'منتهي', days: dl, why: `رخصة النقل البري للناقل ${p.code} (${p.name || ''}) منتهية من ${-dl} يوم (${p.transport_license_exp})` };

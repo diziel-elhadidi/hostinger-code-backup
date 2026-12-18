@@ -1,9 +1,9 @@
 'use strict';
-// p83: تقرير مصادر الطلبات. القائمة الثابتة في meta.js (req_channels). القيمة الفاضية بتتحسب «أخرى» ومش بتتخبى.
+// p83: تقرير مصادر الطلبات. القائمة الثابتة في meta.js (req_channels). القيمة الفاضية تُحسب «أخرى» ولا تُخفى.
 const M = require('./meta'); const D = require('./db');
 const SENT = ['مرسل للعميل', 'تفاوض', 'تم الاتفاق', 'مرفوض'];
 function build(comp, canSee) {
-  const _chs = M.FIXED.req_channels; const chs = (Array.isArray(_chs) && _chs.length) ? _chs : ['أخرى'];   // 2026-12-11: req_channels مش موجودة في بعض النسخ فـmap كانت بتكسر بـ500
+  const _chs = M.FIXED.req_channels; const chs = (Array.isArray(_chs) && _chs.length) ? _chs : ['أخرى'];   // 2026-12-11: req_channels غير موجودة في بعض النسخ فكانت map تنكسر بـ500
   const norm = (c) => (chs.includes(c) ? c : 'أخرى');
   const by = Object.fromEntries(chs.map(c => [c, { channel: c, requests: 0, offers: 0, agreed: 0, ops: 0, money: 0, signups: 0 }]));
   for (const r of comp.R.offers || []) { if (canSee && !canSee('offers', r)) continue; const x = by[norm(r.channel)]; x.requests++; if (SENT.includes(r.status)) x.offers++; if (r.status === 'تم الاتفاق') x.agreed++; }

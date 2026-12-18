@@ -13,7 +13,7 @@ const isIT = (u) => M.MANAGERS.includes(u.role) || !!(u.it_officer || D.db.prepa
 const ASSET_KINDS = ['سيرفر', 'لابتوب', 'كمبيوتر مكتبي', 'موبايل', 'تابلت', 'طابعة', 'شبكة (راوتر / سويتش)', 'حساب سحابي', 'أخرى'];
 const ASSET_ST = ['يعمل', 'في الصيانة', 'خارج الخدمة', 'مباع / مستغنى عنه'];
 const assetCode = () => { const r = D.db.prepare('SELECT code FROM it_assets ORDER BY id DESC LIMIT 1').get(); return 'AS-' + String(r ? parseInt(r.code.slice(3), 10) + 1 : 1).padStart(3, '0'); };
-const daysTo = (iso) => iso ? Math.round((Date.parse(String(iso).slice(0, 10)) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000) : null;
+const daysTo = (iso) => iso ? Math.round((Date.parse(String(iso).slice(0, 10)) - Date.parse(require('./dzday').today())) / 86400000) : null;
 const assetView = (a) => ({ code: a.code, name: a.name, kind: a.kind || '', serial: a.serial || '', assigned_to: a.assigned_to || '', location: a.location || '', purchase_date: a.purchase_date || null, cost: a.cost ?? null, warranty_end: a.warranty_end || null, warranty_days: daysTo(a.warranty_end), status: a.status, contract: a.contract || '', notes: a.notes || '' });
 const nextCode = () => { const r = D.db.prepare('SELECT code FROM it_tickets ORDER BY id DESC LIMIT 1').get(); return 'IT-' + String(r ? parseInt(r.code.slice(3), 10) + 1 : 1).padStart(4, '0'); };
 const view = (t, withComments) => Object.assign({ code: t.code, title: t.title, body: t.body || '', category: t.category, priority: t.priority, status: t.status, status_label: ST[t.status], reporter: t.reporter, reporter_name: t.reporter_name || t.reporter, assignee: t.assignee || '', assignee_name: t.assignee_name || '', resolution: t.resolution || '', created_at: t.created_at, updated_at: t.updated_at, resolved_at: t.resolved_at || null },
@@ -75,16 +75,16 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     return ok({ ok: true }); }
   if (!it) throw forbid('إدارة البلاغات لمسؤول الـ IT');
   if (method === 'POST' && p[3] === 'assign') { const who = b.to === 'me' || !b.to ? u : D.db.prepare("SELECT id, username, name FROM users WHERE username=? AND active=1 AND (it_officer=1 OR role IN ('admin','executive'))").get(clip(b.to, 40)); if (!who) throw bad('اختر مسؤول IT نشط'); D.db.prepare('UPDATE it_tickets SET assignee=?, assignee_name=?, updated_at=? WHERE code=?').run(who.username, who.name || who.username, now, t.code); D.audit(u.username, 'it_assign', 'it', t.code, { to: who.username }); return ok({ ok: true }); }
-  if (method === 'POST' && p[3] === 'status') { const to = Object.keys(ST).includes(b.to) ? b.to : null; if (!to) throw bad('حالة غير صحيحة'); S.assertMove('it_tickets', t.status, to, undefined, bad); const res_ = clip(b.resolution, 500); if (to === 'resolved' && res_.length < 5) throw bad('اكتب إيه اللي اتعمل لحل المشكلة');
+  if (method === 'POST' && p[3] === 'status') { const to = Object.keys(ST).includes(b.to) ? b.to : null; if (!to) throw bad('حالة غير صحيحة'); S.assertMove('it_tickets', t.status, to, undefined, bad); const res_ = clip(b.resolution, 500); if (to === 'resolved' && res_.length < 5) throw bad('اكتب ما تم لحل المشكلة');
     D.db.prepare("UPDATE it_tickets SET status=?, resolution=COALESCE(?, resolution), resolved_at=CASE WHEN ? IN ('resolved','closed') THEN COALESCE(resolved_at, ?) ELSE NULL END, assignee=COALESCE(assignee, ?), assignee_name=COALESCE(assignee_name, ?), updated_at=? WHERE code=?").run(to, res_ || null, to, now, t.assignee ? null : u.username, t.assignee ? null : (u.name || u.username), now, t.code); D.audit(u.username, 'it_' + to, 'it', t.code, {});
     const NT = require('./notify'); NT.safe(() => { const r = D.db.prepare('SELECT id FROM users WHERE username=?').get(t.reporter); if (r && r.id !== u.id) NT.notify([r.id], { title: `بلاغك ${t.code}: ${ST[to]}`, body: t.title, url: '/staff/#/it', tag: 'it-' + t.code }); }); return ok({ ok: true }); }
   throw nf();
 }
-// تنبيه الـ IT (قاعدة الأتمتة itwatch): حاجات محتاجة تدخّل. بترجع أسطر بس لو فيه حاجة.
+// تنبيه الـ IT (قاعدة الأتمتة itwatch): أمور تحتاج تدخلًا. وترجع أسطرًا فقط إن وُجد شيء.
 function watchLines() {
   const d = dashboard(); const L = []; const h2 = new Date(Date.now() - 2 * 3600e3).toISOString();
   const stale = D.db.prepare("SELECT COUNT(*) n FROM it_tickets WHERE status='new' AND priority IN ('عاجل','عالي') AND created_at<?").get(h2).n; if (stale) L.push(`${stale} بلاغ عاجل أو عالي من غير استلام من أكتر من ساعتين`);
-  if (d.backup.configured && d.backup.late) L.push(`النسخ الاحتياطي واقف: آخر نسخة من ${d.backup.hours_since ?? '؟'} ساعة`); else if (!d.backup.configured) L.push('نسخ جوجل درايف مش متظبط');
+  if (d.backup.configured && d.backup.late) L.push(`النسخ الاحتياطي واقف: آخر نسخة من ${d.backup.hours_since ?? '؟'} ساعة`); else if (!d.backup.configured) L.push('نسخ جوجل درايف غير مضبوط');
   if (d.security.failed_logins_24h >= 10) L.push(`${d.security.failed_logins_24h} محاولة دخول فاشلة آخر 24 ساعة`); if (d.security.without_2fa.length) L.push(`${d.security.without_2fa.length} موظف من غير تحقق بخطوتين`);
   const subs = d.subscriptions.filter(s => s.status !== 'ساري'); if (subs.length) L.push(`${subs.length} اشتراك أو ترخيص تقني منتهي أو قرّب: ${subs.slice(0, 3).map(s => s.name).join('، ')}`);
   const ct = d.contracts.filter(s => s.status !== 'ساري'); if (ct.length) L.push(`${ct.length} عقد صيانة منتهي أو قرّب`); if (d.assets.warranty_soon.length) L.push(`${d.assets.warranty_soon.length} أصل ضمانه قرّب ينتهي`); if (d.assets.out_of_service) L.push(`${d.assets.out_of_service} أصل خارج الخدمة`);

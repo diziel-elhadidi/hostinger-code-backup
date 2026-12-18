@@ -1,7 +1,7 @@
 'use strict';
 // 2026-12-14 (قرار main): إثبات الموقع مع كل إجراء كتابة من تطبيق الموظفين.
 // العقد: X-Geo: lat,lng,acc,ts  (ts = epoch ms). هيدر غايب أو غلط = الإجراء يكمّل عادي (skipped/invalid).
-// ملاحظة: الملف ده منفصل عن geo.js (بروكسي البحث الجغرافي) — الاسمين مختلفين عن قصد.
+// ملاحظة: هذا الملف منفصل عن geo.js (بروكسي البحث الجغرافي) — والاسمان مختلفان عن قصد.
 const D = require('./db');
 const { AsyncLocalStorage } = require('node:async_hooks');
 const ctx = new AsyncLocalStorage();

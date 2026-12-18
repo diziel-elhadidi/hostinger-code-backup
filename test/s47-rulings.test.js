@@ -12,10 +12,10 @@ require('./_portal1217')(async ({ ok }) => {
   ok(!!ext && !!staff, 'دخول الحسابين', [ext.length, staff.length]);
   const n = () => D.db.prepare('SELECT COUNT(*) c FROM tasks').get().c;
   let a = n(); for (let i = 0; i < 3; i++) await req('POST', '/api/zzz', ext, '{}'); ok(n() === a, 'أ: كتابة الحساب الخارجي ما بتعملش مهام', n() - a);
-  a = n(); await req('POST', '/api/zzz', staff, '{}'); ok(n() === a + 1, 'أ: الموظف لسه بتتعمل له مهمة', n() - a);
+  a = n(); await req('POST', '/api/zzz', staff, '{}'); ok(n() === a + 1, 'أ: الموظف لا تزال تُنشأ له مهمة', n() - a);
   const anon = JSON.parse((await req('GET', '/api/health')).text), inn = JSON.parse((await req('GET', '/api/health', staff)).text), outIn = JSON.parse((await req('GET', '/api/health', ext)).text);
   ok(typeof anon.ok === 'boolean' && !!anon.status && !anon.checks, 'ب: الغريب ياخد الحالة بس', Object.keys(anon));
-  ok(!!(inn.checks && inn.checks.db && 'db_mb' in inn.checks.db), 'ب: الموظف لسه شايف الأرقام', Object.keys(inn));
+  ok(!!(inn.checks && inn.checks.db && 'db_mb' in inn.checks.db), 'ب: الموظف لا يزال يرى الأرقام', Object.keys(inn));
   ok(!outIn.checks, 'ب: الحساب الخارجي من غير أرقام', Object.keys(outIn));
   for (const p of ['/agents-roster.json', '/aihq-agents.json', '/%2Fagents-roster.json', '/plan4.html', '/proto/client.html', '/partner-preview/flutter.js.map', '/site-preview-v1/hq/', '/site-preview-v1/hq/hq-db.json', '/site-preview-v1/x/..%2fhq/hq-db.json']) {
     const x = await req('GET', p), e = await req('GET', p, ext); ok([401, 403, 404].includes(x.status) && [401, 403, 404].includes(e.status), 'ج: مقفول على الغريب والخارجي ' + p, [x.status, e.status]); }

@@ -1,4 +1,4 @@
-// 61-patch-plan4.js — يضيف راوت /api/plan4 لسيرفر التيست. مفيش أي لمس للبرود.
+// 61-patch-plan4.js — يضيف راوت /api/plan4 لسيرفر التيست، دون أي لمس للبرود.
 // التشغيل من داخل مجلد nodejs:  node 61-patch-plan4.js
 const fs = require('fs');
 const path = require('path');
@@ -9,7 +9,7 @@ const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 13);
 
 let src = fs.readFileSync(SRV, 'utf8');
 
-// 1) لو الراوت موجود خلاص، اخرج بأمان
+// 1) إن كان الراوت موجودًا بالفعل، اخرج بأمان
 if (src.includes("p[0] === 'plan4'")) { console.log('already patched'); process.exit(0); }
 
 // 2) مرساة فريدة: أول سطر بلوك devplan

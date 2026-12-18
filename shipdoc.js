@@ -1,13 +1,13 @@
 'use strict';
 // 2026-12-15 (قرار محمد عبر Main): مستندات السواق والعربية للعميل — على نقلته هو بس، وبعد موافقة السواق.
-// بند ٢ (قرار محمد): صورة الرقم القومي بتتعرض للعميل كمان — نفس الحاجز بالظبط: موافقة السواق + نقلته هو + audit على كل عرض.
+// بند ٢ (قرار محمد): صورة الرقم القومي تُعرض للعميل أيضًا — نفس الحاجز بالضبط: موافقة السائق + نقلته هو + audit على كل عرض.
 // شرط النشر: نص driver_consent لازم يسمّي الرقم القومي صريح إنه بيتعرض على العميل.
 const D = require('./db'); const K = require('./compute');
 const DRV_LICENSE_KINDS = ['رخصة القيادة', 'رخصة قيادة', 'رخصة السواق'];
 const DRV_NID_KINDS = ['بطاقة الرقم القومي', 'صورة البطاقة', 'الرقم القومي', 'صورة الرقم القومي'];
 const TRK_LICENSE_KINDS = ['رخصة العربية', 'رخصة القيادة للعربية', 'رخصة'];
 const TRK_INS_KINDS = ['تأمين', 'تأمين العربية', 'وثيقة تأمين'];
-const NOTE_PENDING = 'السواق لسه مأكدش مشاركة مستنداته';
+const NOTE_PENDING = 'السائق لم يؤكد بعد مشاركة مستنداته';
 
 const DOC_STATE = (exp, alertDays, today) => {
   const d = String(exp || '').slice(0, 10);
@@ -38,7 +38,7 @@ function forShipment(c, o) {
   const cs = consentOf(o.driver);
   const base = '/api/portal/shipment/' + encodeURIComponent(String(o.code)) + '/doc/';
   const out = { consent: cs.accepted ? 'accepted' : 'pending', consent_reason: cs.reason, note: cs.accepted ? '' : NOTE_PENDING };
-  if (!cs.accepted) {   // الحالة الطبيعية مش خطأ: الشحنة شغالة والمستندات مش معروضة
+  if (!cs.accepted) {   //   الحالة الطبيعية ليست خطأ: الشحنة عاملة والمستندات غير معروضة
     out.driver = { code: o.driver || '', national_id: null, license: null, docs_status: 'missing' };
     out.truck = { code: o.truck || '', license: null, insurance: null, docs_status: 'missing' };
     return out;
@@ -62,7 +62,7 @@ function forShipment(c, o) {
 }
 
 function serve({ u, opCode, key, req, res, bad, nf }) {
-  // 2026-12-15 (قرار محمد): مفيش رابط مباشر لأي مستند — كل فتح من المسار المحكوم في docacl.js
+  //   2026-12-15 (قرار محمد): لا رابط مباشر لأي مستند — كل فتح من المسار المحكوم في docacl.js
   throw Object.assign(new Error('المستندات بتتفتح من مسار محكوم: اطلبها بسبب مكتوب والموافقة عليها.'), { status: 409 });
   const P = require('./portal');
   const view = P.oneShipment(u, String(opCode || '')); if (!view) throw Object.assign(new Error('الرحلة غير موجودة'), { status: 404 });
@@ -71,9 +71,9 @@ function serve({ u, opCode, key, req, res, bad, nf }) {
   if (docs.consent !== 'accepted') throw Object.assign(new Error(NOTE_PENDING), { status: 403, extra: { consent: 'pending' } });
   const map = { driver_national_id: ['drivers', o.driver, DRV_NID_KINDS], driver_license: ['drivers', o.driver, DRV_LICENSE_KINDS], truck_license: ['trucks', o.truck, TRK_LICENSE_KINDS], truck_insurance: ['trucks', o.truck, TRK_INS_KINDS] };
   const m = map[String(key || '')]; if (!m) throw bad('مستند غير معروف');
-  const a = attOf(m[0], m[1], m[2]); if (!a || !a.stored) throw nf('المستند مش مرفوع');
+  const a = attOf(m[0], m[1], m[2]); if (!a || !a.stored) throw nf('المستند غير مرفوع');
   const path = require('path'), fs = require('fs'); const full = path.join(D.DATA_DIR, 'files', a.stored);
-  if (!fs.existsSync(full)) throw nf('الملف مش موجود على السيرفر');
+  if (!fs.existsSync(full)) throw nf('الملف غير موجود على السيرفر');
   D.audit(u.username, 'shipment_doc_view', 'operations', String(opCode), { doc: String(key), driver: o.driver || null, truck: o.truck || null, attachment: a.id, ip: String((req && req.headers && req.headers['x-forwarded-for']) || '').split(',')[0].trim() || null });
   const ext = path.extname(a.name || '').toLowerCase(); const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.pdf': 'application/pdf' };
   res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Content-Length': fs.statSync(full).size, 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(a.name || 'doc')}`, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });

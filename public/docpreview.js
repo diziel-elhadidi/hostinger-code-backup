@@ -1,7 +1,15 @@
 'use strict';
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
 // معاينة المستندات المرفوعة جوه شاشة الموظفين (بدون تنزيل وبدون تاب جديد).
-// بيشتغل على أي لينك بيوصل لملف مرفق: /api/attachments/<id>/file وملفات مستندات الطلبات.
-// مفيش تعديل على app.js: بيتلقّط الضغطة على اللينك ويعرض المعاينة فوق الشاشة.
+// يعمل على أي لينك يوصل لملف مرفق: /api/attachments/<id>/file وملفات مستندات الطلبات.
+// لا تعديل على app.js: يلتقط الضغطة على اللينك ويعرض المعاينة فوق الشاشة.
 (function () {
   if (window.__dzDocPreview) return;
   window.__dzDocPreview = 1;
@@ -19,7 +27,7 @@
   function docUrl(href) {
     let u; try { u = new URL(href, location.origin); } catch (e) { return null; }
     if (u.origin !== location.origin) return null;
-    if (u.searchParams.get('dl') === '1') return null;          // زر التنزيل يفضل تنزيل
+    if (u.searchParams.get('dl') === '1') return null;          //           زر التنزيل يبقى تنزيلًا
     for (const rx of RX) if (rx.test(u.pathname + (u.search ? u.search : ''))) return u;
     return null;
   }
@@ -101,19 +109,19 @@
     };
 
     if (ext === '.pdf') {
-      // PDF: بنجرب صورة الصفحة من السيرفر الأول (بتشتغل على iOS)، ولو الراوت مش موجود أو فشل بنرجع للـiframe
+      // PDF: نجرّب صورة الصفحة من السيرفر أولًا (تعمل على iOS)، ولو الراوت غير موجود أو فشل نرجع للـiframe
       const m = u.pathname.match(/^\/api\/attachments\/(\d+)\/file$/);
       if (!m) { showIframe(); return; }
       body.append(img);
       img.onload = () => { if (img.naturalWidth === 0) showIframe(); };
       // لو صورة الصفحة فشلت، بنسأل راوت الصفحة نفسه عن السبب: لو رد JSON فيه error (ملف مقطوع مثلًا)
-      // بنعرض الرسالة + زرار تنزيل بدل إطار فاضي. لو مفيش JSON واضح، بنرجع للـiframe زي الأول.
+      //       نعرض الرسالة + زر تنزيل بدل إطار فارغ. وإن لم يوجد JSON واضح، نرجع للـiframe كما في الأول.
       img.onerror = async () => {
         try {
           const r = await fetch('/api/attachments/' + m[1] + '/page?p=1', { headers: { 'x-requested-with': 'app' } });
           if (r.ok) { showIframe(); return; }
           let j = null; try { j = JSON.parse(await r.text()); } catch (e) { j = null; }
-          if (j && j.error) { showMsg(String(j.error)); return; }
+          if (dzErrOf(j)) { showMsg(dzErrOf(j)); return; }
         } catch (e) {}
         showIframe();
       };
@@ -124,7 +132,7 @@
     // صور: بنجرب نعرضها كصورة، ولو فشلت (PDF أو نوع تاني) بنفتحها في إطار
     body.append(img);
     img.onload = () => { if (img.naturalWidth === 0) showIframe(); };
-    img.onerror = () => { if (!isImg) showIframe(); else showMsg('المتصفح مش قادر يعرض الصورة دي.'); };
+    img.onerror = () => { if (!isImg) showIframe(); else showMsg('المتصفح غير قادر على عرض هذه الصورة.'); };
     img.src = u.pathname + (u.search || '');
     body.addEventListener('wheel', (ev) => { if (!ev.ctrlKey) return; ev.preventDefault(); setZoom(zoomBox.z + (ev.deltaY < 0 ? 0.15 : -0.15)); }, { passive: false });
   }
