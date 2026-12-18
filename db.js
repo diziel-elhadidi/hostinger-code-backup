@@ -340,7 +340,7 @@ try {
     }, (_e, _out, _err) => {
       const _s = String(_out || '').trim(); if (_s) console.log('[bootfp] ' + _s);
       // 2026-12-18: خرج bootfp في ملف — stdout التطبيق مش بيوصل لوج على LiteSpeed
-      try { const _lg = require('node:path').join(require('node:os').homedir(), '.dz-security'); fs.mkdirSync(_lg, { recursive: true });
+      try { const _lg = require('node:path').join(__dirname, '..', '..', '..', '.dz-security'); fs.mkdirSync(_lg, { recursive: true });
         fs.appendFileSync(require('node:path').join(_lg, 'bootfp.log'), new Date().toISOString() + ' ' + (_s || ('FAIL ' + (_e ? _e.message : ''))) + '\n'); } catch (_le) { }
       if (_e) console.error('[bootfp] fail ' + _e.message + ' ' + String(_err || '').trim());
     });
