@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 6996,
+   "ui": 7073,
    "enum": 1
   },
   "counts": {
-   "total": 9181,
+   "total": 9258,
    "error": 2092,
-   "ui": 6995,
+   "ui": 7072,
    "enum": 94
   }
  },
@@ -46106,6 +46106,391 @@
   "ui.6995": {
    "ar": "مفيش مصروفات مسجلة على العربية دي لسه.",
    "en": "No expenses recorded on this truck yet.",
+   "src": "ui"
+  },
+  "ui.6996": {
+   "ar": "السواق مش هيبدأ نقلة:",
+   "en": "The driver will not start a trip:",
+   "src": "ui"
+  },
+  "ui.6997": {
+   "ar": "البوابة على السواق ده:",
+   "en": "The portal on this driver:",
+   "src": "ui"
+  },
+  "ui.6998": {
+   "ar": "لسه مفيش شحن",
+   "en": "No charging yet",
+   "src": "ui"
+  },
+  "ui.6999": {
+   "ar": "لسه مفيش شحن مسجل.",
+   "en": "No charging recorded yet.",
+   "src": "ui"
+  },
+  "ui.7000": {
+   "ar": "لسه مفيش تعبئات مسجلة.",
+   "en": "No fill-ups recorded yet.",
+   "src": "ui"
+  },
+  "ui.7001": {
+   "ar": "الشهر اللي فات",
+   "en": "Last month",
+   "src": "ui"
+  },
+  "ui.7002": {
+   "ar": "مفيش تعبئات في الشهر ده.",
+   "en": "No fill-ups this month.",
+   "src": "ui"
+  },
+  "ui.7003": {
+   "ar": "مفيش تنبيهات مفتوحة.",
+   "en": "No open alerts.",
+   "src": "ui"
+  },
+  "ui.7004": {
+   "ar": "⚠ آخر نسخة فاشلة أو مش متحققة:",
+   "en": "⚠ The last backup failed or was not verified:",
+   "src": "ui"
+  },
+  "ui.7005": {
+   "ar": "لسه ما اتبعتتش",
+   "en": "Not sent yet",
+   "src": "ui"
+  },
+  "ui.7006": {
+   "ar": "مفيش مستندات",
+   "en": "No documents",
+   "src": "ui"
+  },
+  "ui.7007": {
+   "ar": "مفيش دفعات لسه",
+   "en": "No payments yet",
+   "src": "ui"
+  },
+  "ui.7008": {
+   "ar": "مفيش إصدارات",
+   "en": "No versions",
+   "src": "ui"
+  },
+  "ui.7009": {
+   "ar": "· لسه ما اتبعتتش",
+   "en": "· not sent yet",
+   "src": "ui"
+  },
+  "ui.7010": {
+   "ar": "مفيش بنود",
+   "en": "No clauses",
+   "src": "ui"
+  },
+  "ui.7011": {
+   "ar": "مفيش صلاحية على أي قسم في حسابك. كلّم مدير النظام.",
+   "en": "You have no permission on any section of your account. Contact the system admin.",
+   "src": "ui"
+  },
+  "ui.7012": {
+   "ar": "تحويل العرض ${r.code} لأمر شغل؟ هيروح للتشغيل (أوامر الشغل) عشان يتضاف عليه سيارة وسائق.",
+   "en": "Convert the quote ${r.code} to a work order? It will go to operations (work orders) so a vehicle and driver can be added to it.",
+   "src": "ui"
+  },
+  "ui.7013": {
+   "ar": "مفيش إثبات — مينفعش تتعمد",
+   "en": "No proof — it cannot be approved",
+   "src": "ui"
+  },
+  "ui.7014": {
+   "ar": "الرحلة دي مش متاحة بالسحب. افتح المهمة واستخدم الأزرار.",
+   "en": "This trip is not available for dragging. Open the task and use the buttons.",
+   "src": "ui"
+  },
+  "ui.7015": {
+   "ar": "مش فاضي",
+   "en": "Not empty",
+   "src": "ui"
+  },
+  "ui.7016": {
+   "ar": "مهام اتقفلت ومفيش معاها دليل — دي اللي تتسأل.",
+   "en": "Tasks closed without evidence — these are the ones to question.",
+   "src": "ui"
+  },
+  "ui.7017": {
+   "ar": "الملف مش راضي يتقرأ",
+   "en": "The file will not read",
+   "src": "ui"
+  },
+  "ui.7018": {
+   "ar": "مش متتبَّع",
+   "en": "Not tracked",
+   "src": "ui"
+  },
+  "ui.7019": {
+   "ar": "تم إعادة فتح الرحلة، المرحلة دلوقتي: تم التسليم",
+   "en": "The trip was reopened, the stage is now: delivered",
+   "src": "ui"
+  },
+  "ui.7020": {
+   "ar": "موافقة العميل على الصرف لازم تتسجل في النظام (مين وامتى) قبل اعتماد التسوية — الموافقة الشفهية مش كفاية. العميل بيسجلها بنفسه من بوابته (زرار الموافقة على التسوية) بعد التسليم.",
+   "en": "The client's approval of the payout must be recorded in the system (who and when) before the settlement is approved — verbal approval is not enough. The client records it themselves from their portal (the approve-settlement button) after delivery.",
+   "src": "ui"
+  },
+  "ui.7021": {
+   "ar": "مش معروف",
+   "en": "Unknown",
+   "src": "ui"
+  },
+  "ui.7022": {
+   "ar": ", 'المورد اللي اخترت عرضه اعتذر عن التنفيذ.', 'العروض التانية لسه متاحة: ادخل على تطبيقك واختار عرض تاني، أو كلّمنا ونرشّحلك سيارة.',",
+   "en": ", 'The supplier whose quote you chose has declined to carry it out.', 'The other quotes are still available: open your app and choose another quote, or contact us and we will assign you a vehicle.',",
+   "src": "ui"
+  },
+  "ui.7023": {
+   "ar": "غير مرتبط بموظف: اربطه من شاشة المستخدمين عشان يظهر رقمه الوظيفي",
+   "en": "Not linked to an employee: link them from the users screen so their employee number shows",
+   "src": "ui"
+  },
+  "ui.7024": {
+   "ar": "اتعمل بواسطة",
+   "en": "Created by",
+   "src": "ui"
+  },
+  "ui.7025": {
+   "ar": "السلام عليكم${t.driver_name ? ' يا ' + t.driver_name : ''}، ده رابط تتبع رحلة ${t.from_place} ← ${t.to_place}.\\nافتحه واضغط \"ابدأ مشاركة الموقع\" وسيب الصفحة مفتوحة طول الرحلة:\\n${url}",
+   "en": "Peace be upon you${t.driver_name ? ' ' + t.driver_name : ''}, this is the tracking link for trip ${t.from_place} ← ${t.to_place}.\nOpen it and press \"Start sharing location\" and leave the page open for the whole trip:\n${url}",
+   "src": "ui"
+  },
+  "ui.7026": {
+   "ar": "السلام عليكم ${p.contact || p.name}،\\nده حسابك على نظام ${S.meta.settings.company_name} لمتابعة رحلاتك:\\n${url}\\nاسم المستخدم: ${c.username}\\nكلمة المرور المؤقتة: ${c.password}\\nهيطلب منك تغيّرها أول ما تدخل.",
+   "en": "Peace be upon you ${p.contact || p.name},\nthis is your account on the ${S.meta.settings.company_name} system to follow your trips:\n${url}\nUsername: ${c.username}\nTemporary password: ${c.password}\nYou will be asked to change it as soon as you sign in.",
+   "src": "ui"
+  },
+  "ui.7027": {
+   "ar": "البيانات مش ظاهرة لأن حسابك محتاج تفعيل التحقق بخطوتين.",
+   "en": "The data is not shown because your account needs two-step verification activated.",
+   "src": "ui"
+  },
+  "ui.7028": {
+   "ar": "— بعد كده أول دخول هيفرض التسجيل قبل أي شاشة مالية. فعّله من دلوقتي.",
+   "en": "— after that the first sign-in will force registration before any financial screen. Turn it on now.",
+   "src": "ui"
+  },
+  "ui.7029": {
+   "ar": "تحذير: التحقق بخطوتين مش مفعّل على حسابك، وأي حركة مالية (تسوية، صرف، فاتورة، اعتماد) هتتقفل. فعّله الأول.",
+   "en": "Warning: two-step verification is not enabled on your account, and any financial action (settlement, payout, invoice, approval) will be blocked. Enable it first.",
+   "src": "ui"
+  },
+  "ui.7030": {
+   "ar": "تلغي تعيين العربية؟ الوكيل مش هيديرها.",
+   "en": "Cancel the truck assignment? The agent will not manage it.",
+   "src": "ui"
+  },
+  "ui.7031": {
+   "ar": "التعديل ده محتاج موافقة مستخدم تاني. الطلب رقم",
+   "en": "This edit needs another user's approval. Request number",
+   "src": "ui"
+  },
+  "ui.7032": {
+   "ar": "اسم الشركة اللي بتتعامل معاها",
+   "en": "The name of the company you deal with",
+   "src": "ui"
+  },
+  "ui.7033": {
+   "ar": "نسخة للمراجعة — العقد مش معتمد لسه",
+   "en": "A copy for review — the contract is not approved yet",
+   "src": "ui"
+  },
+  "ui.7034": {
+   "ar": "اتعمل طلب",
+   "en": "A request was created",
+   "src": "ui"
+  },
+  "ui.7035": {
+   "ar": "مفيش عقود لسه.",
+   "en": "No contracts yet.",
+   "src": "ui"
+  },
+  "ui.7036": {
+   "ar": "مفيش نتايج للبحث.",
+   "en": "No search results.",
+   "src": "ui"
+  },
+  "ui.7037": {
+   "ar": "مفيش نتائج",
+   "en": "No results",
+   "src": "ui"
+  },
+  "ui.7038": {
+   "ar": "المكان ده مسجّل بالفعل (",
+   "en": "This place is already recorded (",
+   "src": "ui"
+  },
+  "ui.7039": {
+   "ar": "حرّك الخريطة أو دوّر بالبحث الأول عشان تحدد النقطة.",
+   "en": "Move the map or search first to set the point.",
+   "src": "ui"
+  },
+  "ui.7040": {
+   "ar": "مقدرناش نجيب موقعك: الجهاز مش بيدعم تحديد الموقع. حرّك الخريطة.",
+   "en": "We could not get your location: the device does not support location detection. Move the map.",
+   "src": "ui"
+  },
+  "ui.7041": {
+   "ar": "مفيش نتايج بالاسم ده — جرّب اسم الحي أو المدينة.",
+   "en": "No results for this name — try the district or city name.",
+   "src": "ui"
+  },
+  "ui.7042": {
+   "ar": "البحث مش شغال دلوقتي — حرّك الخريطة يدوي.",
+   "en": "Search is not working right now — move the map manually.",
+   "src": "ui"
+  },
+  "ui.7043": {
+   "ar": "اكتب السعر اللي تقترحه",
+   "en": "Enter the price you suggest",
+   "src": "ui"
+  },
+  "ui.7044": {
+   "ar": "لو مش متأكد سيبها فاضية، والعمليات هتكمّلها.",
+   "en": "If you are not sure leave it empty, and operations will complete it.",
+   "src": "ui"
+  },
+  "ui.7045": {
+   "ar": "لسه النقطة ما اتحددتش",
+   "en": "The point has not been set yet",
+   "src": "ui"
+  },
+  "ui.7046": {
+   "ar": "— مفتاح settings.legal_enforce مش موجود (سلوك مقصود لحد ما النصوص المعتمدة تيجي)",
+   "en": "— the settings.legal_enforce key does not exist (deliberate behaviour until the approved texts arrive)",
+   "src": "ui"
+  },
+  "ui.7047": {
+   "ar": "بنود غير شاملة (اختار اللي مش داخل في السعر)",
+   "en": "Non-inclusive items (choose what is not included in the price)",
+   "src": "ui"
+  },
+  "ui.7048": {
+   "ar": "لو كتبت حاجة هنا، بتظهر على عرض السعر مع الشروط بدل الافتراضي.",
+   "en": "If you write something here, it appears on the quote with the terms instead of the default.",
+   "src": "ui"
+  },
+  "ui.7049": {
+   "ar": "عدد الأيام من التحميل للتفريغ. سيبها فاضية لو مش معروف.",
+   "en": "The number of days from loading to unloading. Leave it empty if unknown.",
+   "src": "ui"
+  },
+  "ui.7050": {
+   "ar": "لو «أوراق ورقية»: بنبلّغ مدير الشاحنة، وتكلفة إرسال الورق عليه، وبنبعتله عنوان التفريغ. لو «واتساب + توقيع إلكتروني»: مفيش ورق ومفيش تكلفة.",
+   "en": "If «paper documents»: we notify the truck manager, the cost of sending the papers is on them, and we send them the unloading address. If «WhatsApp + e-signature»: no paper and no cost.",
+   "src": "ui"
+  },
+  "ui.7051": {
+   "ar": "تاريخ التحميل مش مفهوم — اكتبه يوم/شهر/سنة (25/12/2026) أو 2026-12-25",
+   "en": "The loading date is not understood — write it day/month/year (25/12/2026) or 2026-12-25",
+   "src": "ui"
+  },
+  "ui.7052": {
+   "ar": "تاريخ التحميل مش مفهوم — اكتبه يوم/شهر/سنة (مثال 25/12/2026) أو 2026-12-25",
+   "en": "The loading date is not understood — write it day/month/year (for example 25/12/2026) or 2026-12-25",
+   "src": "ui"
+  },
+  "ui.7053": {
+   "ar": "⚠ العرض ده فات ميعاده (آخر ميعاد للرد عدّى) — السعر مش ملزم للمورد وممكن يعتذر.",
+   "en": "⚠ This quote has expired (the last response date has passed) — the price is not binding on the supplier and they may decline.",
+   "src": "ui"
+  },
+  "ui.7054": {
+   "ar": "السعر الحالي ${pMoney(o.price, x.currency)} للشاحنة. اكتب السعر اللي تقترحه، والوكيل يقبل أو يبعت سعره.",
+   "en": "The current price ${pMoney(o.price, x.currency)} for the truck. Enter the price you suggest, and the agent either accepts or sends their price.",
+   "src": "ui"
+  },
+  "ui.7055": {
+   "ar": "اخترت ${m.chosen} من ${m.needed} — لسه محتاج تختار الباقي",
+   "en": "You have chosen ${m.chosen} of ${m.needed} — you still need to choose the rest",
+   "src": "ui"
+  },
+  "ui.7056": {
+   "ar": "انتهى ميعاد التأكيد — العرض مش ملزم، اختار عرض تاني",
+   "en": "The confirmation time has ended — the quote is not binding, choose another quote",
+   "src": "ui"
+  },
+  "ui.7057": {
+   "ar": "انتهت صلاحية العرض (آخر ميعاد للرد عدّى) — السعر مش ملزم للمورد وممكن يعتذر",
+   "en": "The quote has expired (the last response date has passed) — the price is not binding on the supplier and they may decline",
+   "src": "ui"
+  },
+  "ui.7058": {
+   "ar": "بنجمع لك عروض من الموردين (${m.waiting} لسه ما ردوش). هتظهر هنا أول ما توصل.",
+   "en": "We are collecting quotes for you from suppliers (${m.waiting} have not replied yet). They will appear here as soon as they arrive.",
+   "src": "ui"
+  },
+  "ui.7059": {
+   "ar": "بنجمع لك عروض من الوكلاء (${wait} لسه ما ردوش). أول ما يوصل عرض هيظهر هنا.",
+   "en": "We are collecting quotes for you from agents (${wait} have not replied yet). As soon as a quote arrives it will appear here.",
+   "src": "ui"
+  },
+  "ui.7060": {
+   "ar": "لسه مفيش طلبات. اطلب رحلة جديدة وهتلاقيها هنا.",
+   "en": "No requests yet. Request a new trip and you will find it here.",
+   "src": "ui"
+  },
+  "ui.7061": {
+   "ar": "مش هقدر أنفّذ — اعتذر",
+   "en": "I cannot carry it out — I decline",
+   "src": "ui"
+  },
+  "ui.7062": {
+   "ar": "التاريخ ده عدّى — الرخصة منتهية",
+   "en": "This date has passed — the licence has expired",
+   "src": "ui"
+  },
+  "ui.7063": {
+   "ar": "مش قادرين نجيب بيانات عربياتك دلوقتي.",
+   "en": "We cannot fetch your trucks' data right now.",
+   "src": "ui"
+  },
+  "ui.7064": {
+   "ar": "مفيش عربيات مسجلة على حسابك لسه",
+   "en": "No trucks registered on your account yet",
+   "src": "ui"
+  },
+  "ui.7065": {
+   "ar": "قايمة أنواع الشاحنات مش محمّلة من السيرفر — أعد تحميل الصفحة الأول. مينفعش نسجّل عربية بنوع مش معروف.",
+   "en": "The truck types list is not loaded from the server — reload the page first. A truck cannot be registered with an unknown type.",
+   "src": "ui"
+  },
+  "ui.7066": {
+   "ar": "القسم ده بيظهر لما نوع المركبة يكون براد. ماكينة التبريد ليها موتور ورقم مستقل عن موتور العربية.",
+   "en": "This section appears when the vehicle type is a reefer. The cooling unit has its own engine and number, separate from the truck's engine.",
+   "src": "ui"
+  },
+  "ui.7067": {
+   "ar": "قايمة أنواع الشاحنات مش محمّلة — أعد تحميل الصفحة.",
+   "en": "The truck types list is not loaded — reload the page.",
+   "src": "ui"
+  },
+  "ui.7068": {
+   "ar": "وحالتها «مستني توكيل» — ارفع التوكيل عشان تتاعتمد",
+   "en": "and its status is «awaiting power of attorney» — upload the power of attorney so it can be approved",
+   "src": "ui"
+  },
+  "ui.7069": {
+   "ar": "مفيش مستندات مرفوعة للعربية دي لسه.",
+   "en": "No documents uploaded for this truck yet.",
+   "src": "ui"
+  },
+  "ui.7070": {
+   "ar": "مفيش رحلات على العربية دي لسه.",
+   "en": "No trips on this truck yet.",
+   "src": "ui"
+  },
+  "ui.7071": {
+   "ar": "— البوليصة هتطبع بتحذير، مش بمنع",
+   "en": "— the waybill will print with a warning, not a block",
+   "src": "ui"
+  },
+  "ui.7072": {
+   "ar": "مفيش مقطورة مربوطة بالعربية دي.",
+   "en": "No trailer linked to this truck.",
    "src": "ui"
   }
  }
