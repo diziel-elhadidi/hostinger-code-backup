@@ -1662,6 +1662,33 @@ async function apiInner(req, res, url) {
     D.audit('auth', 'auth_refresh_ok', 'auth_tokens', String(r.user_id), { device: dv });
     return send(res, 200, { access_token: r.access_token, token_type: 'Bearer', expires_in: AT.ACCESS_MIN * 60, refresh_token: r.refresh_token }), true;
   }
+  // ===== 2026-12-18 (تطبيق العميل): دخول بكود الإيميل — مفيش كلمة سر في المسارين =====
+  // /send بيرد رد عام واحد (مايفرقش بين حساب موجود وغير موجود) · /verify بيرجّع جلسة بنفس كود الدخول العادي (sid/csid + did).
+  if (p[0] === 'auth' && p[1] === 'otp' && method === 'POST' && (p[2] === 'send' || p[2] === 'verify')) {
+    if (rateHit('otp|' + clientIp(req), 30)) throw new HttpErr(429, 'طلبات كثيرة، انتظر دقيقة');
+    const CO = require('./clientotp'); const b = await readBody(req, 4000); const ip = clientIp(req);
+    if (p[2] === 'send') {
+      const r = await CO.request(b.email, { ip });
+      if (r.status === 400) throw new HttpErr(400, 'اكتب بريدًا إلكترونيًا صحيحًا');
+      if (r.status === 429) throw new HttpErr(429, 'طلبت كودًا كتير على البريد ده — جرّب بعد ساعة');
+      return send(res, 200, { ok: true, sent: true, ttl_seconds: 300, message: 'لو البريد ده مسجل عندنا هيوصلك كود من 6 أرقام صالح 5 دقايق. لو ما وصلكش، اتأكد من البريد أو كلّم الشركة.' }), true;
+    }
+    const r = CO.verify(b.email, b.code, { ip });
+    if (r.status === 400) throw new HttpErr(400, 'اكتب بريدًا إلكترونيًا صحيحًا');
+    if (r.status === 429) throw new HttpErr(429, 'محاولات كتير على الكود — جرّب بعد 15 دقيقة');
+    if (!r.ok) { D.audit('client_otp', 'client_otp_verify_fail', 'users', CO.norm(b.email)); throw new HttpErr(401, 'الكود غير صحيح أو منتهي. اطلب كودًا جديدًا.'); }
+    const u = r.user;
+    if (EX.FEATURES.twofa && u.totp_enabled && !FAST_LOGIN()) { D.audit(u.username, 'client_otp_2fa_required', 'users', u.username); throw new HttpErr(403, 'حسابك عليه تطبيق توثيق: ادخل من شاشة الدخول العادية بكلمة المرور وكود التطبيق.'); }   // كود الإيميل مايتخطاش تطبيق التوثيق
+    const DV = require('./devices'), didOld = parseCookies(req.headers.cookie).did, did = DV.validDid(didOld) ? didOld : DV.newDid();
+    if (DV.isBlocked(u.id, did)) { D.audit(u.username, 'login_blocked_device', 'users', u.username); throw new HttpErr(403, 'هذا الجهاز محظور من حسابك. تواصل مع الإدارة.'); }
+    const sck = newSession(u.id, ckNameFor(u.id), DV.validDid(didOld) ? SESSION_DAYS_KNOWN : SESSION_DAYS);
+    DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip);
+    const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`);
+    D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id);
+    D.audit(u.username, 'login', 'users', u.username, { via: 'email_otp' });
+    const _rt = (() => { try { return require('./authtok').mintRefresh(u.id, did); } catch (e) { return null; } })();
+    return send(res, 200, { ok: true, user: { id: u.id, username: u.username, name: require('./notifytext').cleanName(u.name || u.username), role: u.role }, refresh_token: _rt, token_type: 'Bearer', expires_in: 1800 }, { 'Set-Cookie': cks }), true;
+  }
   const area = String(req.headers['x-app-area'] || '').toLowerCase(); const extPath = ['me', 'portal', 'agent', 'driver'].includes(p[0]);   // me/portal/agent/driver: مسارات مخصصة للحسابات الخارجية فقط (أما *-accounts فللإدارة)
   const _ck0 = parseCookies(req.headers.cookie); const _hadSess = !!(_ck0.sid || _ck0.csid || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim());   // 2026-12-13: لكي نعرف نرد «لا جلسة» أو «جلسة باطلة»
   const u = getUser(req, extPath && !['client', 'supplier', 'driver', 'agent'].includes(area) ? 'client' : area);
