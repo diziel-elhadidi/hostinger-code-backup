@@ -27,12 +27,11 @@ git -C "$SRC" archive "$SHA" | tar -x -C "$TMP" || { echo "ARCHIVE_FAIL $SHA"; e
 
 # استثناءات (كل واحدة بسببها):
 #   .git · node_modules · ops-data · data · tmp · hbuilds · *.log · *.bak-* · .env → مخرجات تشغيل/نسخ، مش جزء من الفرع
-#   .github                    → إعداد CI، مابيتنشرش على السيرفر
-#   app/client/assets/NOTICES  → ملف رخص مولّد من بناء Flutter؛ نسخة الشجرة أحدث من نسخة الفرع (مش كود)
+# مفيش استثناء لأي ملف من الفرع: أي فرق في المحتوى = فشل.
 DIFF=$(diff -rq \
-  -x .git -x .github -x node_modules -x ops-data -x data -x patches -x tmp -x hbuilds \
+  -x .git -x node_modules -x ops-data -x data -x patches -x tmp -x hbuilds \
   -x '*.log' -x '*.bak' -x '*.bak-*' -x .env -x .deployed_sha \
-  "$TMP" "$TREE" 2>/dev/null | grep -v '/app/client/assets/NOTICES')
+  "$TMP" "$TREE" 2>/dev/null)
 
 DIFFERING=$(printf '%s\n' "$DIFF" | grep -c '^Files ')
 MISSING=$(printf '%s\n' "$DIFF" | grep -c "^Only in $TMP")
