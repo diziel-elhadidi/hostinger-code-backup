@@ -3550,7 +3550,15 @@ function _sgIp(req) {
     return String((req.socket && req.socket.remoteAddress) || '').replace(/^::ffff:/, '');
   } catch (e) { return ''; }
 }
+// 2026-12-18 (عطل برود): البوابة دي للتيست بس. أي بيئة مش تيست = مفتوح دايمًا،
+// وإلا كل صفحة بترجع 401 على برود لأن مفيش فلاج هناك.
+function _sgIsTestEnv() {
+  const dd = String(process.env.DATA_DIR || '');
+  if (/test\.diziel\.app/.test(dd)) return true;
+  return String(process.env.DZ_GATE || '') === '1';
+}
 function stagingGate(req) {
+  if (!_sgIsTestEnv()) return { ok: true, why: 'not-test-env' };
   try {
     let st = null;
     try { st = fs.statSync(STAGING_FLAG); } catch (e) { return { ok: false, why: 'absent' }; }
