@@ -775,11 +775,12 @@ function calcQty(row) {
 
 function supplierTotal(row) {
   if (!row) return null;
-  if (row.supplier_price != null && row.supplier_price !== '') return +row.supplier_price;
+  if (row.supplier_price != null && row.supplier_price !== '') { const sp = +row.supplier_price; if (Number.isFinite(sp)) return sp; }
   if (blank(row.s_rate)) return null;
   const n = (x) => (x == null || x === '' ? 0 : +x);
   const { qtyS } = calcQty(row);
-  return round2(qtyS * +row.s_rate + n(row.s_overnight) + n(row.s_det) + n(row.s_road));
+  const v = round2(qtyS * +row.s_rate + n(row.s_overnight) + n(row.s_det) + n(row.s_road));
+  return Number.isFinite(v) ? v : null;
 }
 
 function clientTotal(row) {
