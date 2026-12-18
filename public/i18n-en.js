@@ -15448,5 +15448,12 @@ window.I18N_EN={
   "٢. اتقفلت بدون إثبات (مخالفة)":"2. Closed without proof (violation)",
   "تم القبول وسحبنا":"Accepted and we withdrew",
   "فيه":"in it",
-  "لا يمكن إسناد الرحلة للسائق":"You cannot assign the trip to the driver "
+  "لا يمكن إسناد الرحلة للسائق":"You cannot assign the trip to the driver ",
+  "اللي بتسجّله بيتعتمد على طول ويدخل حساب العميل والمورد. بالأيام: (أيام الانتظار − أيام السماح) × سعر اليوم. بالساعات: حسب بروفايل المكان ونوع الشاحنة، والمبلغ بيتثبت وقت الاعتماد ويستنى موافقة العميل. اكتب صفر في الخانتين عشان تلغي العطلة.":"What you record is approved immediately and enters the customer and vendor accounts. By days: (waiting days minus grace days) x daily rate. By hours: according to the place profile and truck type, and the amount is fixed at approval and awaits the customer approval. Write zero in both fields to cancel the delay charge.",
+  "العطلة بتتبعت لمدير التشغيل. بعد اعتمادها بتدخل حساب العميل والمورد. بالأيام: (أيام الانتظار − أيام السماح) × سعر اليوم. بالساعات: حسب بروفايل المكان ونوع الشاحنة، وبعد الاعتماد العميل يوافق.":"The delay charge is sent to the operations manager. After approval it enters the customer and vendor accounts. By days: (waiting days minus grace days) x daily rate. By hours: according to the place profile and truck type, and after approval the customer approves.",
+  "الأسعار قبل الضريبة. في الإيجار بفاتورة كل شهر الضريبة بتتأكد على كل فاتورة إيجار من صندوق (فواتير الإيجار)، والزر هنا للإضافات اللي على الرحلة نفسها.":"Prices are before tax. In monthly-invoiced rental the tax is confirmed on each rent invoice from the box (Rent invoices), and the button here is for additions on the trip itself.",
+  "بتدخل حساب الرحلة فوراً: بتتخصم للعميل من عربون الشغلانة في كشف حسابه، وعلى المورد عهدة تحت الحساب لحين التسوية. وبتنزل قيد في دفتر اليومية.":"It enters the trip account immediately: it is deducted for the customer from the job deposit in their statement, and recorded for the vendor as custody under the account until settlement. It also posts an entry in the journal.",
+  "لسه ما تعيّنتش شيفت ولا موقع.":"No shift or site assigned yet.",
+  "مواقعك:":"Your sites:",
+  "شيفتك:":"Your shift:"
 };
