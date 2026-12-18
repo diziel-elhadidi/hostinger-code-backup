@@ -3546,7 +3546,7 @@
    "src": "ui"
   },
   "ui.0270": {
-   "ar": "من وإلى المدينة دي",
+   "ar": "من وإلى هذه المدينة",
    "en": "to and from this city",
    "src": "ui"
   },
@@ -4176,7 +4176,7 @@
    "src": "ui"
   },
   "ui.0396": {
-   "ar": "إن كان وكيل ديزل هو من عرّفك علينا فاكتب كوده",
+   "ar": "إن كان وكيل ديزل هو من عرّفك بنا فاكتب كوده",
    "en": "If a Diziel agent referred you, enter their code",
    "src": "ui"
   },
@@ -8481,7 +8481,7 @@
    "src": "ui"
   },
   "ui.1258": {
-   "ar": "السعر اتحسب إزاي",
+   "ar": "كيف حُسب السعر",
    "en": "How the price was calculated",
    "src": "ui"
   },
@@ -8896,7 +8896,7 @@
    "src": "ui"
   },
   "ui.1341": {
-   "ar": "هذا الطلب العميل هو من بدأه، والرحلة بانتظار موافقته على الشاحنة والسائق من تطبيقه.",
+   "ar": "هذا الطلب بدأه العميل، والرحلة بانتظار موافقته على الشاحنة والسائق من تطبيقه.",
    "en": "The client started this request, and the trip is waiting for him to approve the truck and driver from his app.",
    "src": "ui"
   },
@@ -14386,7 +14386,7 @@
    "src": "ui"
   },
   "ui.2439": {
-   "ar": "صوّر إيصال الاستلام الموقّع من العميل. من غيره مستحق الرحلة مش بيتصرف.",
+   "ar": "صوّر إيصال الاستلام الموقّع من العميل. بدونه لا يُصرف مستحق الرحلة.",
    "en": "Photograph the receipt signed by the client. Without it the trip payment isn't released.",
    "src": "ui"
   },
@@ -15526,7 +15526,7 @@
    "src": "ui"
   },
   "ui.2667": {
-   "ar": "فين الشاحنه",
+   "ar": "أين الشاحنة",
    "en": "where is the truck",
    "src": "ui"
   },
@@ -15846,12 +15846,12 @@
    "src": "ui"
   },
   "ui.2731": {
-   "ar": "كلمة المرور المؤقتة بتظهر مرة واحدة بس. ابعتها للسائق دلوقتي.",
+   "ar": "كلمة المرور المؤقتة تظهر مرة واحدة فقط. أرسلها للسائق الآن.",
    "en": "The temporary password is shown only once. Send it to the driver now.",
    "src": "ui"
   },
   "ui.2732": {
-   "ar": "كلمة المرور المؤقتة بتظهر مرة واحدة بس. ابعتها للطرف دلوقتي.",
+   "ar": "كلمة المرور المؤقتة تظهر مرة واحدة فقط. أرسلها للطرف الآن.",
    "en": "The temporary password is shown only once. Send it to the party now.",
    "src": "ui"
   },
@@ -16406,7 +16406,7 @@
    "src": "ui"
   },
   "ui.2845": {
-   "ar": "لسه ما ضفتش موظفين. انت الشخص المفوَّض عن المؤسسة، وتقدر تضيف موظفيك وتحدد لكل واحد صلاحياته.",
+   "ar": "لم تُضف موظفين بعد. أنت الشخص المفوَّض عن المؤسسة، ويمكنك إضافة موظفيك وتحديد صلاحيات كل واحد.",
    "en": "You haven't added staff yet. You are the organisation's authorised person; you can add your staff and set each one's permissions.",
    "src": "ui"
   },
@@ -16586,7 +16586,7 @@
    "src": "ui"
   },
   "ui.2881": {
-   "ar": "لو الطرف مسجّل قبل كده اختاره، وإلا سيبها \"طرف جديد\".",
+   "ar": "إن كان الطرف مسجلًا سابقًا فاختره، وإلا فاتركها \"طرف جديد\".",
    "en": "If the party is already registered choose it, otherwise leave \"New party\".",
    "src": "ui"
   },
@@ -16716,7 +16716,7 @@
    "src": "ui"
   },
   "ui.2907": {
-   "ar": "ليه معلق",
+   "ar": "لماذا معلّق",
    "en": "why pending",
    "src": "ui"
   },
@@ -17656,7 +17656,7 @@
    "src": "ui"
   },
   "ui.3095": {
-   "ar": "مفيش إشارة موقع جديدة",
+   "ar": "لا توجد إشارة موقع جديدة",
    "en": "No new location signal",
    "src": "ui"
   },
@@ -17926,7 +17926,7 @@
    "src": "ui"
   },
   "ui.3149": {
-   "ar": "من دلوقتي النظام مش بيقبل أي تكرار. دي حاجات كانت متسجلة قبل كده: راجعها وعدّل أو احذف المكرر.",
+   "ar": "من الآن لا يقبل النظام أي تكرار. هذه أشياء كانت مسجلة سابقًا: راجعها وعدّل أو احذف المكرر.",
    "en": "From now on the system doesn't accept any duplicates. These were recorded before: review them and edit or delete the duplicate.",
    "src": "ui"
   },
@@ -18726,7 +18726,7 @@
    "src": "ui"
   },
   "ui.3309": {
-   "ar": "هو اسم المستخدم اللي هتدخل بيه",
+   "ar": "هذا اسم المستخدم الذي ستدخل به",
    "en": "This is the username you'll sign in with",
    "src": "ui"
   },
@@ -19166,7 +19166,7 @@
    "src": "ui"
   },
   "ui.3397": {
-   "ar": "موردين لسه ما ردوش",
+   "ar": "موردون لم يردّوا بعد",
    "en": "Suppliers yet to reply",
    "src": "ui"
   },
@@ -19481,7 +19481,7 @@
    "src": "ui"
   },
   "ui.3460": {
-   "ar": "لسه ما اتطلبش عرض من أي مورد على الطلب ده.",
+   "ar": "لم يُطلب عرض من أي مورد على هذا الطلب بعد.",
    "en": "No supplier has been asked for a quote on this request yet.",
    "src": "ui"
   },
@@ -19551,7 +19551,7 @@
    "src": "ui"
   },
   "ui.3474": {
-   "ar": "تم تحديث سعر العميل. تقدر تطبع عرض السعر دلوقتي.",
+   "ar": "تم تحديث سعر العميل. يمكنك طباعة عرض السعر الآن.",
    "en": "Client price updated. You can print the quotation now.",
    "src": "ui"
   },
@@ -19621,7 +19621,7 @@
    "src": "ui"
   },
   "ui.3488": {
-   "ar": "مفيش شاحنات مسجلة",
+   "ar": "لا توجد شاحنات مسجلة",
    "en": "No trucks on file",
    "src": "ui"
   },
@@ -19681,7 +19681,7 @@
    "src": "ui"
   },
   "ui.3500": {
-   "ar": "الطلب ظهر عند كل مورد في تطبيقه. ابعت له رسالة واتساب عشان يرد أسرع:",
+   "ar": "ظهر الطلب لدى كل مورد في تطبيقه. أرسل له رسالة واتساب ليرد أسرع:",
    "en": "The request now shows in each supplier's app. Send a WhatsApp message so they reply faster:",
    "src": "ui"
   },
@@ -19706,7 +19706,7 @@
    "src": "ui"
   },
   "ui.3505": {
-   "ar": "عدد الشاحنات اللي يقدر يوفرها",
+   "ar": "عدد الشاحنات التي يمكنه توفيرها",
    "en": "Trucks he can provide",
    "src": "ui"
   },
@@ -19791,7 +19791,7 @@
    "src": "ui"
   },
   "ui.3522": {
-   "ar": "مفيش طلبات مستنية ردّك دلوقتي.",
+   "ar": "لا توجد طلبات بانتظار ردك الآن.",
    "en": "No requests are waiting for your reply right now.",
    "src": "ui"
   },
@@ -19861,7 +19861,7 @@
    "src": "ui"
   },
   "ui.3536": {
-   "ar": "تقدر تعدّل سعرك لحد ما الشركة تختار. سعرك مش بيظهر لأي مورد تاني.",
+   "ar": "يمكنك تعديل سعرك حتى تختار الشركة. سعرك لا يظهر لأي مورد آخر.",
    "en": "You can change your price until the company decides. Your price is never shown to another supplier.",
    "src": "ui"
   },
@@ -20206,7 +20206,7 @@
    "src": "ui"
   },
   "ui.3605": {
-   "ar": "إنهاء؟ العروض اللي ما اتقبلتش هتتقفل، واللي لسه ما ردش طلبه هيتلغى.",
+   "ar": "إنهاء؟ العروض غير المقبولة ستُغلق، ومن لم يرد سيُلغى طلبه.",
    "en": "Finish? Quotes that were not accepted will be closed, and requests still unanswered will be cancelled.",
    "src": "ui"
   },
@@ -20536,7 +20536,7 @@
    "src": "ui"
   },
   "ui.3671": {
-   "ar": "المورد اللي اخترت عرضه اعتذر عن التنفيذ. اختار عرض تاني من المتاح، أو كلّمنا.",
+   "ar": "المورد الذي اخترت عرضه اعتذر عن التنفيذ. اختر عرضًا آخر من المتاح، أو تواصل معنا.",
    "en": "The supplier you chose withdrew. Choose another offer, or contact us.",
    "src": "ui"
   },
@@ -20571,7 +20571,7 @@
    "src": "ui"
   },
   "ui.3678": {
-   "ar": "لسه مفيش عروض متاحة. هنبلّغك أول ما يوصل عرض.",
+   "ar": "لا توجد عروض متاحة بعد. سنبلّغك بمجرد وصول عرض.",
    "en": "No offers available yet. We will tell you when one arrives.",
    "src": "ui"
   },
@@ -20636,7 +20636,7 @@
    "src": "ui"
   },
   "ui.3691": {
-   "ar": "فعّل الإشعارات عشان يوصلك أي جديد على موبايلك فوراً، حتى والتطبيق مقفول.",
+   "ar": "فعّل الإشعارات ليصلك أي جديد على موبايلك فورًا، حتى والتطبيق مغلق.",
    "en": "Turn on notifications to get anything new on your phone right away, even when the app is closed.",
    "src": "ui"
   },
@@ -20646,7 +20646,7 @@
    "src": "ui"
   },
   "ui.3693": {
-   "ar": "مش دلوقتي",
+   "ar": "ليس الآن",
    "en": "Not now",
    "src": "ui"
   },
@@ -20756,17 +20756,17 @@
    "src": "ui"
   },
   "ui.3715": {
-   "ar": "الإشعارات مقفولة. افتحها من إعدادات المتصفح للموقع ده وجرّب تاني.",
+   "ar": "الإشعارات مغلقة. افتحها من إعدادات المتصفح لهذا الموقع وحاول مرة أخرى.",
    "en": "Notifications are blocked. Allow them for this site in the browser settings and try again.",
    "src": "ui"
   },
   "ui.3716": {
-   "ar": "إشعارات الموبايل اتفعّلت على الجهاز ده",
+   "ar": "تم تفعيل إشعارات الموبايل على هذا الجهاز",
    "en": "Mobile notifications are on for this device",
    "src": "ui"
   },
   "ui.3717": {
-   "ar": "اتوقفت إشعارات الموبايل على الجهاز ده",
+   "ar": "تم إيقاف إشعارات الموبايل على هذا الجهاز",
    "en": "Mobile notifications are off for this device",
    "src": "ui"
   },
@@ -20781,12 +20781,12 @@
    "src": "ui"
   },
   "ui.3720": {
-   "ar": "الإشعارات مقفولة من إعدادات المتصفح. افتحها للموقع ده من الإعدادات عشان توصلك على الموبايل.",
+   "ar": "الإشعارات مغلقة من إعدادات المتصفح. افتحها لهذا الموقع من الإعدادات لتصل إليك على الموبايل.",
    "en": "Notifications are blocked in the browser settings. Allow them for this site to receive them on your phone.",
    "src": "ui"
   },
   "ui.3721": {
-   "ar": "إشعارات الموبايل شغالة على الجهاز ده.",
+   "ar": "إشعارات الموبايل مفعّلة على هذا الجهاز.",
    "en": "Mobile notifications are on for this device.",
    "src": "ui"
   },
@@ -20806,7 +20806,7 @@
    "src": "ui"
   },
   "ui.3725": {
-   "ar": "فعّل إشعارات الموبايل عشان يوصلك التنبيه حتى والتطبيق مقفول.",
+   "ar": "فعّل إشعارات الموبايل ليصلك التنبيه حتى والتطبيق مغلق.",
    "en": "Turn on mobile notifications to be alerted even when the app is closed.",
    "src": "ui"
   },
@@ -20881,7 +20881,7 @@
    "src": "ui"
   },
   "ui.3740": {
-   "ar": "مفيش موردين معتمدين. ضيف مورد من صفحة الموردين والملاك أولاً.",
+   "ar": "لا يوجد موردون معتمدون. أضف موردًا من صفحة الموردين والملاك أولًا.",
    "en": "No approved suppliers. Add a supplier from the Suppliers & owners page first.",
    "src": "ui"
   },
@@ -21071,7 +21071,7 @@
    "src": "ui"
   },
   "ui.3778": {
-   "ar": "لسه ما اتضافش عليه سيارة ولا سائق.",
+   "ar": "لم تُضف عليه شاحنة ولا سائق بعد.",
    "en": "No truck or driver added yet.",
    "src": "ui"
   },
@@ -21136,7 +21136,7 @@
    "src": "ui"
   },
   "ui.3791": {
-   "ar": "الحجب مؤقت وبيروح لوحده، مش محتاج تعمل حاجة.",
+   "ar": "الحجب مؤقت ويزول تلقائيًا، ولا حاجة لفعل أي شيء.",
    "en": "The block is temporary and clears by itself. Nothing to do.",
    "src": "ui"
   },
@@ -21146,7 +21146,7 @@
    "src": "ui"
   },
   "ui.3793": {
-   "ar": "لسه محجوب. استنى شوية كمان وجرّب تاني.",
+   "ar": "ما زال محجوبًا. انتظر قليلًا وحاول مرة أخرى.",
    "en": "Still blocked. Wait a bit longer and try again.",
    "src": "ui"
   },
@@ -21156,7 +21156,7 @@
    "src": "ui"
   },
   "ui.3795": {
-   "ar": "مش قادر أعيد الطلب",
+   "ar": "تعذّرت إعادة الطلب",
    "en": "Could not retry the request",
    "src": "ui"
   },
@@ -21331,7 +21331,7 @@
    "src": "ui"
   },
   "ui.3830": {
-   "ar": "السنة دي",
+   "ar": "هذه السنة",
    "en": "This year",
    "src": "ui"
   },
@@ -21356,7 +21356,7 @@
    "src": "ui"
   },
   "ui.3835": {
-   "ar": "لا توجد قيود في الفترة دي. غيّر التاريخ أو اختار \"الكل\".",
+   "ar": "لا توجد قيود في هذه الفترة. غيّر التاريخ أو اختر \"الكل\".",
    "en": "No entries in this period. Change the dates or choose \"All\".",
    "src": "ui"
   },
@@ -21516,7 +21516,7 @@
    "src": "ui"
   },
   "ui.3867": {
-   "ar": "العرض لسه مستني موافقة الإدارة ومش هيتحرك قبلها.",
+   "ar": "العرض ما زال بانتظار موافقة الإدارة ولن يتحرك قبلها.",
    "en": "The quotation is still waiting for management approval and cannot move before it.",
    "src": "ui"
   },
@@ -22116,7 +22116,7 @@
    "src": "ui"
   },
   "ui.3988": {
-   "ar": "العطلة معتمدة. مدير التشغيل هو اللي يعدّلها أو يلغيها.",
+   "ar": "العطلة معتمدة. مدير التشغيل هو من يعدّلها أو يلغيها.",
    "en": "The detention is approved. Only the operations manager can change or cancel it.",
    "src": "ui"
   },
@@ -22136,7 +22136,7 @@
    "src": "ui"
   },
   "ui.3992": {
-   "ar": "لا توجد عطلات معتمدة على الرحلة دي.",
+   "ar": "لا توجد عطلات معتمدة على هذه الرحلة.",
    "en": "No approved detention on this trip.",
    "src": "ui"
   },
@@ -22151,7 +22151,7 @@
    "src": "ui"
   },
   "ui.3995": {
-   "ar": "لو السيارة اتعطلت في التحميل أو التعتيق بلّغ الشركة عشان تتسجل.",
+   "ar": "إذا تعطلت الشاحنة أثناء التحميل أو التفريغ فأبلغ الشركة لتُسجَّل.",
    "en": "If the truck is held up at loading or unloading, tell the company so it is recorded.",
    "src": "ui"
   },
@@ -22591,7 +22591,7 @@
    "src": "ui"
   },
   "ui.4083": {
-   "ar": "مفيش بيانات كفاية للتقييم",
+   "ar": "لا توجد بيانات كافية للتقييم",
    "en": "Not enough data to rate",
    "src": "ui"
   },
@@ -22621,7 +22621,7 @@
    "src": "ui"
   },
   "ui.4089": {
-   "ar": "من غير تقييم لسه",
+   "ar": "بلا تقييم بعد",
    "en": "Not rated yet",
    "src": "ui"
   },
@@ -22886,12 +22886,12 @@
    "src": "ui"
   },
   "ui.4142": {
-   "ar": "مفيش عروض مفتوحة دلوقتي.",
+   "ar": "لا توجد عروض مفتوحة الآن.",
    "en": "No open quotations right now.",
    "src": "ui"
   },
   "ui.4143": {
-   "ar": "لسه مفيش أسعار مسجلة على أي خط.",
+   "ar": "لا توجد أسعار مسجلة على أي خط بعد.",
    "en": "No prices recorded on any route yet.",
    "src": "ui"
   },
@@ -23511,17 +23511,17 @@
    "src": "ui"
   },
   "ui.4267": {
-   "ar": "السائق ده مش في المتاحين (لازم يكون معتمد، رخصته سارية، ومش في رحلة جارية).",
+   "ar": "هذا السائق غير متاح (يجب أن يكون معتمدًا، رخصته سارية، وغير مشغول برحلة جارية).",
    "en": "This driver is not available (he must be approved, with a valid licence, and not on a running trip).",
    "src": "ui"
   },
   "ui.4268": {
-   "ar": "مفيش سائق متاح دلوقتي. سجّل سائق من الأسطول ← السائقين.",
+   "ar": "لا يوجد سائق متاح الآن. سجّل سائقًا من الأسطول ← السائقين.",
    "en": "No driver is available right now. Register one under Fleet → Drivers.",
    "src": "ui"
   },
   "ui.4269": {
-   "ar": "مفيش شاحنة بالبحث ده.",
+   "ar": "لا توجد شاحنة بهذا البحث.",
    "en": "No truck matches this search.",
    "src": "ui"
   },
@@ -24436,7 +24436,7 @@
    "src": "ui"
   },
   "ui.4452": {
-   "ar": "لسه مفيش فواتير إيجار معتمدة على الرحلة دي.",
+   "ar": "لا توجد فواتير إيجار معتمدة على هذه الرحلة بعد.",
    "en": "No approved rental invoices on this trip yet.",
    "src": "ui"
   },
@@ -25131,7 +25131,7 @@
    "src": "ui"
   },
   "ui.4591": {
-   "ar": "لسه مفيش سداد مسجّل.",
+   "ar": "لم يُسجَّل أي سداد بعد.",
    "en": "No payments recorded yet.",
    "src": "ui"
   },
@@ -25406,7 +25406,7 @@
    "src": "ui"
   },
   "ui.4646": {
-   "ar": "نسبة الخصم الضريبي اللي العملاء بيخصموها (0.03 = 3%)",
+   "ar": "نسبة الخصم الضريبي التي يخصمها العملاء (0.03 = 3%)",
    "en": "Withholding rate clients deduct (0.03 = 3%)",
    "src": "ui"
   },
@@ -25431,7 +25431,7 @@
    "src": "ui"
   },
   "ui.4651": {
-   "ar": "اختار الفترة اللي السداد عنها",
+   "ar": "اختر الفترة التي يغطيها السداد",
    "en": "Choose the period this payment covers",
    "src": "ui"
   },
@@ -26161,7 +26161,7 @@
    "src": "ui"
   },
   "ui.4797": {
-   "ar": "الأرقام اللي فوق بالجنيه فقط. كل عملة تانية أرقامها لوحدها هنا من غير تحويل.",
+   "ar": "الأرقام أعلاه بالجنيه فقط. كل عملة أخرى أرقامها منفصلة هنا دون تحويل.",
    "en": "The figures above are in pounds only. Every other currency has its own figures here, with no conversion.",
    "src": "ui"
   },
@@ -26471,7 +26471,7 @@
    "src": "ui"
   },
   "ui.4859": {
-   "ar": "لا توجد تسجيلات حضور في الفترة دي.",
+   "ar": "لا توجد تسجيلات حضور في هذه الفترة.",
    "en": "No attendance records in this period.",
    "src": "ui"
   },
@@ -26591,7 +26591,7 @@
    "src": "ui"
   },
   "ui.4883": {
-   "ar": "حسابك مش مربوط بموظف. كلّم مدير النظام.",
+   "ar": "حسابك غير مرتبط بموظف. تواصل مع مدير النظام.",
    "en": "Your account is not linked to an employee. Contact the system admin.",
    "src": "ui"
   },
@@ -26981,7 +26981,7 @@
    "src": "ui"
   },
   "ui.4961": {
-   "ar": "مفيش خصومات أو سلف أو مكافآت على الشهر ده.",
+   "ar": "لا توجد خصومات أو سلف أو مكافآت على هذا الشهر.",
    "en": "No deductions, advances or bonuses this month.",
    "src": "ui"
   },
@@ -27146,7 +27146,7 @@
    "src": "ui"
   },
   "ui.4995": {
-   "ar": "آخر نولون للمورد ده على نفس الخط",
+   "ar": "آخر نولون لهذا المورد على نفس الخط",
    "en": "Last rate for this supplier on the same route",
    "src": "ui"
   },
@@ -28101,12 +28101,12 @@
    "src": "ui"
   },
   "ui.5187": {
-   "ar": "مش متظبط",
+   "ar": "غير مُهيأ",
    "en": "Not set up",
    "src": "ui"
   },
   "ui.5188": {
-   "ar": "لسه مفيش نسخة",
+   "ar": "لا توجد نسخة بعد",
    "en": "No copy yet",
    "src": "ui"
   },
@@ -28136,7 +28136,7 @@
    "src": "ui"
   },
   "ui.5194": {
-   "ar": "الرسالة هتوصلك إنت بس",
+   "ar": "الرسالة ستصل إليك وحدك",
    "en": "Only you will get the message",
    "src": "ui"
   },
@@ -28176,7 +28176,7 @@
    "src": "ui"
   },
   "ui.5202": {
-   "ar": "بيتبعت لمين؟ (كل واحد بيوصله اللي يخصه بس)",
+   "ar": "يُرسل إلى مَن؟ (كل واحد يصله ما يخصه فقط)",
    "en": "Sent to (each person only gets what concerns them)",
    "src": "ui"
   },
@@ -28231,7 +28231,7 @@
    "src": "ui"
   },
   "ui.5213": {
-   "ar": "الإيميل اللي هيتبعت منه",
+   "ar": "الإيميل الذي سيُرسل منه",
    "en": "Sending address",
    "src": "ui"
   },
@@ -28316,7 +28316,7 @@
    "src": "ui"
   },
   "ui.5230": {
-   "ar": "لسه مفيش تشغيل.",
+   "ar": "لا توجد عمليات تشغيل بعد.",
    "en": "No runs yet.",
    "src": "ui"
   },
@@ -29746,7 +29746,7 @@
    "src": "ui"
   },
   "ui.5516": {
-   "ar": "مثال توضيحي، مش رحلة حقيقية",
+   "ar": "مثال توضيحي، وليس رحلة حقيقية",
    "en": "Illustrative example, not a real trip",
    "src": "ui"
   },
@@ -30081,7 +30081,7 @@
    "src": "ui"
   },
   "ui.5583": {
-   "ar": "ده ملخص شغلك والوضع المالي النهارده.",
+   "ar": "هذا ملخص عملك والوضع المالي اليوم.",
    "en": "This is your work summary and today's financial position.",
    "src": "ui"
   },
@@ -30101,7 +30101,7 @@
    "src": "ui"
   },
   "ui.5587": {
-   "ar": "مفيش نسخة احتياطية منزّلة على جهازك لحد دلوقتي. نزّلها من #/backup.",
+   "ar": "لا توجد نسخة احتياطية منزّلة على جهازك حتى الآن. نزّلها من #/backup.",
    "en": "No backup downloaded to your device yet. Download it from #/backup.",
    "src": "ui"
   },
@@ -30341,7 +30341,7 @@
    "src": "ui"
   },
   "ui.5635": {
-   "ar": "مفيش أماكن مضافة. القائمة الثابتة فيها المحافظات والمدن الصناعية الأساسية.",
+   "ar": "لا توجد أماكن مضافة. القائمة الثابتة تضم المحافظات والمدن الصناعية الأساسية.",
    "en": "No added places. The fixed list holds the main governorates and industrial cities.",
    "src": "ui"
   },
@@ -30426,7 +30426,7 @@
    "src": "ui"
   },
   "ui.5652": {
-   "ar": "علّم المستندات اللي لازم تترفع على الشاحنة قبل الاعتماد. النوع اللي ما اتعدّلش بياخد الافتراضي.",
+   "ar": "حدّد المستندات التي يجب رفعها على الشاحنة قبل الاعتماد. النوع الذي لم يُعدّل يأخذ الافتراضي.",
    "en": "Check the documents that must be uploaded on the truck before approval. Any unedited type takes the default.",
    "src": "ui"
   },
@@ -30981,7 +30981,7 @@
    "src": "ui"
   },
   "ui.5763": {
-   "ar": "الرحلة دي فيها عهدة. أكّد إنك استلمتها قبل ما تتحرك.",
+   "ar": "هذه الرحلة فيها عهدة. أكّد استلامها قبل التحرك.",
    "en": "This trip has a custody amount. Confirm you received it before you move.",
    "src": "ui"
   },
@@ -31051,7 +31051,7 @@
    "src": "ui"
   },
   "ui.5777": {
-   "ar": "مفيش شاحنات متاحة دلوقتي. كلّم صاحب الشاحنة يسجّلها الأول.",
+   "ar": "لا توجد شاحنات متاحة الآن. اطلب من صاحب الشاحنة تسجيلها أولًا.",
    "en": "No trucks available now. Ask the truck owner to register it first.",
    "src": "ui"
   },
@@ -31066,7 +31066,7 @@
    "src": "ui"
   },
   "ui.5780": {
-   "ar": "اختار الشاحنة اللي عايز تشتغل عليها. صاحب الشاحنة هيوافق ويشوف بياناتك ومستنداتك.",
+   "ar": "اختر الشاحنة التي تريد العمل عليها. سيوافق صاحب الشاحنة ويطّلع على بياناتك ومستنداتك.",
    "en": "Pick the truck you want to drive. The owner will review your details and documents.",
    "src": "ui"
   },
@@ -31101,7 +31101,7 @@
    "src": "ui"
   },
   "ui.5787": {
-   "ar": "مفيش صور مستندات مرفوعة للسائق",
+   "ar": "لا توجد صور مستندات مرفوعة للسائق",
    "en": "No document images uploaded for this driver",
    "src": "ui"
   },
@@ -31256,7 +31256,7 @@
    "src": "ui"
   },
   "ui.5819": {
-   "ar": "اللي العملاء لسه ما دفعوهوش. اضغط تشوف كل عميل.",
+   "ar": "ما لم يدفعه العملاء بعد. اضغط لعرض كل عميل.",
    "en": "What clients have not paid yet. Click to see each client.",
    "src": "ui"
   },
@@ -37764,7 +37764,7 @@
    "src": "error"
   },
   "err.1314": {
-   "ar": "الملف مش ZIP",
+   "ar": "الملف ليس ZIP",
    "en": "The file is not a ZIP",
    "src": "error"
   },
@@ -43774,7 +43774,7 @@
    "src": "ui"
   },
   "ui.6618": {
-   "ar": "كشف الحساب مش مفعّل على حسابك. كلّم الشخص المفوَّض في مؤسستك.",
+   "ar": "كشف الحساب غير مفعّل على حسابك. تواصل مع الشخص المفوَّض في مؤسستك.",
    "en": "The statement of account is not enabled on your account. Contact the authorized person at your company.",
    "src": "ui"
   },
@@ -44924,7 +44924,7 @@
    "src": "ui"
   },
   "ui.6848": {
-   "ar": "مفيش صورة",
+   "ar": "لا توجد صورة",
    "en": "No photo",
    "src": "ui"
   },
@@ -45284,7 +45284,7 @@
    "src": "ui"
   },
   "ui.6920": {
-   "ar": "أنواع البضاعة اللي بتكتبها بنفسك بتظهر كاختيارات سريعة في طلب النقل.",
+   "ar": "أنواع البضاعة التي تكتبها بنفسك تظهر كاختيارات سريعة في طلب النقل.",
    "en": "The goods types you write yourself appear as quick choices in the transport request.",
    "src": "ui"
   },
@@ -45989,7 +45989,7 @@
    "src": "ui"
   },
   "ui.7061": {
-   "ar": "مش هقدر أنفّذ — اعتذر",
+   "ar": "لا أستطيع التنفيذ — أعتذر",
    "en": "I cannot carry it out — I decline",
    "src": "ui"
   },
@@ -47764,7 +47764,7 @@
    "src": "ui"
   },
   "ui.7416": {
-   "ar": "إزاي بتتابع الرحلة بعد التسجيل؟",
+   "ar": "كيف تتابع الرحلة بعد التسجيل؟",
    "en": "How do I follow the trip after registering?",
    "src": "ui"
   },
@@ -47799,7 +47799,7 @@
    "src": "ui"
   },
   "ui.7423": {
-   "ar": "المنصة مصممة عشان تستوعب متابعة أكتر من رحلة ومورد وعربية في نفس الوقت.",
+   "ar": "المنصة مصممة لاستيعاب متابعة أكثر من رحلة ومورد وشاحنة في الوقت نفسه.",
    "en": "The platform is designed to accommodate following more than one trip, supplier and truck at the same time.",
    "src": "ui"
   },
@@ -51709,7 +51709,7 @@
    "src": "ui"
   },
   "ui.8205": {
-   "ar": "المبلغ ده إجمالي الرحلة، مش للوحدة.",
+   "ar": "هذا المبلغ إجمالي الرحلة، وليس للوحدة.",
    "en": "This amount is the trip total, not per unit.",
    "src": "ui"
   },
