@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7693,
+   "ui": 7733,
    "enum": 1
   },
   "counts": {
-   "total": 9878,
+   "total": 9918,
    "error": 2092,
-   "ui": 7692,
+   "ui": 7732,
    "enum": 94
   }
  },
@@ -49591,6 +49591,206 @@
   "ui.7692": {
    "ar": "صفحات مهمة\\",
    "en": "Important pages\\",
+   "src": "ui"
+  },
+  "ui.7693": {
+   "ar": "العاصمة وأكبر سوق استهلاك وتوزيع في مصر.",
+   "en": "The capital and Egypt's largest consumption and distribution market.",
+   "src": "ui"
+  },
+  "ui.7694": {
+   "ar": "أكبر موانئ مصر على البحر المتوسط، ومعاها ميناء الدخيلة والمنطقة الصناعية في برج العرب.",
+   "en": "Egypt's largest Mediterranean port, together with the Dekheila port and the industrial zone in Borg El Arab.",
+   "src": "ui"
+  },
+  "ui.7695": {
+   "ar": "ميناء على خليج السويس ومنطقة صناعية كبيرة ضمن المنطقة الاقتصادية لقناة السويس.",
+   "en": "A port on the Gulf of Suez and a large industrial zone within the Suez Canal Economic Zone.",
+   "src": "ui"
+  },
+  "ui.7696": {
+   "ar": "ميناء على المدخل الشمالي لقناة السويس، ومعاه ميناء شرق بورسعيد.",
+   "en": "A port at the northern entrance of the Suez Canal, together with the East Port Said port.",
+   "src": "ui"
+  },
+  "ui.7697": {
+   "ar": "ميناء على البحر المتوسط ومركز لصناعة الأثاث.",
+   "en": "A Mediterranean port and a centre of the furniture industry.",
+   "src": "ui"
+  },
+  "ui.7698": {
+   "ar": "مدينة على المدخل الجنوبي لقناة السويس وفيها موانئ ومصانع.",
+   "en": "A city at the southern entrance of the Suez Canal, with ports and factories.",
+   "src": "ui"
+  },
+  "ui.7699": {
+   "ar": "من أكبر المدن الصناعية في مصر، على طريق القاهرة الإسماعيلية الصحراوي.",
+   "en": "One of Egypt's largest industrial cities, on the Cairo–Ismailia desert road.",
+   "src": "ui"
+  },
+  "ui.7700": {
+   "ar": "مدينة صناعية كبيرة غرب القاهرة.",
+   "en": "A large industrial city west of Cairo.",
+   "src": "ui"
+  },
+  "ui.7701": {
+   "ar": "مدينة صناعية على طريق القاهرة الإسكندرية الصحراوي.",
+   "en": "An industrial city on the Cairo–Alexandria desert road.",
+   "src": "ui"
+  },
+  "ui.7702": {
+   "ar": "مدينة صناعية غرب الإسكندرية.",
+   "en": "An industrial city west of Alexandria.",
+   "src": "ui"
+  },
+  "ui.7703": {
+   "ar": "مدينة على قناة السويس.",
+   "en": "A city on the Suez Canal.",
+   "src": "ui"
+  },
+  "ui.7704": {
+   "ar": "أقصى جنوب الصعيد.",
+   "en": "The far south of Upper Egypt.",
+   "src": "ui"
+  },
+  "ui.7705": {
+   "ar": "أكبر مدن وسط الصعيد.",
+   "en": "The largest city in central Upper Egypt.",
+   "src": "ui"
+  },
+  "ui.7706": {
+   "ar": "ميناء على البحر الأحمر.",
+   "en": "A port on the Red Sea.",
+   "src": "ui"
+  },
+  "ui.7707": {
+   "ar": "عاصمة شمال سيناء.",
+   "en": "The capital of North Sinai.",
+   "src": "ui"
+  },
+  "ui.7708": {
+   "ar": "العاصمة الإدارية الجديدة شرق القاهرة.",
+   "en": "The New Administrative Capital east of Cairo.",
+   "src": "ui"
+  },
+  "ui.7709": {
+   "ar": "صندوق جوانبه من قماش (ستارة) بيتفتح من الجنب، فالتحميل والتفريغ بالكلارك بيبقى من الجنب بسهولة، والحمولة متغطي",
+   "en": "A box whose sides are canvas (a curtain) that opens from the side, so loading and unloading with a forklift is easy from the side, and the load is covered",
+   "src": "ui"
+  },
+  "ui.7710": {
+   "ar": "البضائع على البالتات والأجولة: أسمنت معبأ، أعلاف، أسمدة، سلع غذائية جافة، مواد تعبئة.",
+   "en": "Goods on pallets and in sacks: bagged cement, feed, fertiliser, dry foodstuffs, packaging materials.",
+   "src": "ui"
+  },
+  "ui.7711": {
+   "ar": "صندوق بجوانب ثابتة من الصاج أو الحديد.",
+   "en": "A box with fixed steel or iron sides.",
+   "src": "ui"
+  },
+  "ui.7712": {
+   "ar": "أرضية مفتوحة من غير جوانب، والحمولة بتتربط بالأحزمة والجنازير.",
+   "en": "An open floor with no sides, and the load is secured with straps and chains.",
+   "src": "ui"
+  },
+  "ui.7713": {
+   "ar": "حديد التسليح والمواسير والأخشاب والألواح والمعدات والبضائع الكبيرة اللي بتتحمّل بالونش من فوق أو من الجنب.",
+   "en": "Reinforcement steel, pipes, timber, panels, equipment and large goods loaded by crane from above or from the side.",
+   "src": "ui"
+  },
+  "ui.7714": {
+   "ar": "صندوق بيترفع هيدروليك ويتقلب، فالتفريغ بيتم في دقايق من غير عمالة.",
+   "en": "A box that lifts hydraulically and tips, so unloading takes minutes with no labour.",
+   "src": "ui"
+  },
+  "ui.7715": {
+   "ar": "الحمولات السائبة: رمل، زلط، سن، تراب، دولوميت، فحم، كلنكر.",
+   "en": "Bulk loads: sand, gravel, crushed stone, earth, dolomite, coal, clinker.",
+   "src": "ui"
+  },
+  "ui.7716": {
+   "ar": "صندوق معزول بوحدة تبريد بتحافظ على درجة حرارة ثابتة طول الرحلة.",
+   "en": "An insulated box with a cooling unit that keeps a constant temperature throughout the trip.",
+   "src": "ui"
+  },
+  "ui.7717": {
+   "ar": "الأغذية المبردة والمجمدة، الخضار والفاكهة، منتجات الألبان، والمنتجات اللي محتاجة حرارة مضبوطة.",
+   "en": "Chilled and frozen food, vegetables and fruit, dairy products, and products needing controlled temperature.",
+   "src": "ui"
+  },
+  "ui.7718": {
+   "ar": "شاسيه مجهز بأقفال لتثبيت الحاوية.",
+   "en": "A chassis fitted with locks to secure the container.",
+   "src": "ui"
+  },
+  "ui.7719": {
+   "ar": "نقل الحاويات 20 و40 قدم من وإلى الموانئ والمخازن والمناطق الصناعية.",
+   "en": "Moving 20 and 40 foot containers to and from ports, warehouses and industrial zones.",
+   "src": "ui"
+  },
+  "ui.7720": {
+   "ar": "أرضية واطية قريبة من الأرض عشان ارتفاع الحمولة الكلي يفضل في المسموح.",
+   "en": "A low floor close to the ground so the overall load height stays within the permitted limit.",
+   "src": "ui"
+  },
+  "ui.7721": {
+   "ar": "المعدات الثقيلة والماكينات العالية: لوادر، حفارات، محولات، ماكينات مصانع.",
+   "en": "Heavy equipment and tall machinery: loaders, excavators, transformers, factory machines.",
+   "src": "ui"
+  },
+  "ui.7722": {
+   "ar": "خزان مقفول للسوائل أو المواد الناعمة السائبة، حسب نوع الصهريج وترخيصه.",
+   "en": "A closed tank for liquids or fine bulk materials, according to the tank type and its licence.",
+   "src": "ui"
+  },
+  "ui.7723": {
+   "ar": "المياه والزيوت والسوائل الصناعية، أو الأسمنت السائب في صهاريج البودرة.",
+   "en": "Water, oils and industrial liquids, or bulk cement in powder tankers.",
+   "src": "ui"
+  },
+  "ui.7724": {
+   "ar": "دورين لتحميل أكتر من عربية في نفس الرحلة.",
+   "en": "Two decks for carrying more than one vehicle on the same trip.",
+   "src": "ui"
+  },
+  "ui.7725": {
+   "ar": "نقل السيارات من الموانئ والمصانع للمعارض والتوكيلات.",
+   "en": "Moving cars from ports and factories to showrooms and dealerships.",
+   "src": "ui"
+  },
+  "ui.7726": {
+   "ar": "عربية نقل متوسطة بصندوق كبير.",
+   "en": "A medium truck with a large box.",
+   "src": "ui"
+  },
+  "ui.7727": {
+   "ar": "التوزيع بين المدن والمخازن للحمولات المتوسطة.",
+   "en": "Distribution between cities and warehouses for medium loads.",
+   "src": "ui"
+  },
+  "ui.7728": {
+   "ar": "عربية نقل خفيفة إلى متوسطة.",
+   "en": "A light to medium truck.",
+   "src": "ui"
+  },
+  "ui.7729": {
+   "ar": "التوزيع داخل المدن والمسافات القصيرة.",
+   "en": "Distribution inside cities and over short distances.",
+   "src": "ui"
+  },
+  "ui.7730": {
+   "ar": "عربية نقل صغيرة.",
+   "en": "A small truck.",
+   "src": "ui"
+  },
+  "ui.7731": {
+   "ar": "الحمولات الصغيرة والتوصيل السريع داخل المدينة.",
+   "en": "Small loads and fast delivery inside the city.",
+   "src": "ui"
+  },
+  "ui.7732": {
+   "ar": "رافعة بتتحرك لموقع الشغل.",
+   "en": "A crane that moves to the work site.",
    "src": "ui"
   }
  }
