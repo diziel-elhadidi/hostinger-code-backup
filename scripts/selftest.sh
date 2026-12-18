@@ -4,6 +4,7 @@
 # وإن التحقق بعد الرفع بيكشف العملية القديمة ويرجع لوحده.
 # ده اختبار منطق البوابة، مش تحقق على السيرفر الحي.
 set -u
+SELFTEST_REPO="$(cd "$(dirname "$0")/.." && pwd)"   # 2026-12-18: مسار مطلق قبل أي cd — الهارنس بياخد البوابة من الشجرة اللي هو جواها
 R=/tmp/rt
 rm -rf $R; mkdir -p $R/bin $R/base/hbuilds $R/base/ops-data $R/logs $R/stamps
 
@@ -36,7 +37,6 @@ mkdir -p public ops ops-tools scripts
 echo '{"hashes":{"public/app.js":"x","server.js":"y"}}' > release-files.json
 printf 'const a=1;\n' > public/app.js
 printf "'use strict';\n" > server.js
-SELFTEST_REPO="$(cd "$(dirname "$0")/.." && pwd)"   # 2026-12-18: بدل المسارات المحلية — الهارنس بياخد البوابة من الشجرة اللي هو جواها
 cp "$SELFTEST_REPO/scripts/release.sh" scripts/release.sh
 cp "$SELFTEST_REPO/ops/preflight-requires.js" ops/preflight-requires.js
 # أداة رفع وهمية بتقلد ops-tools/deploy.sh: checkout + مؤشر نشر + سطر إقلاع + نسخة العملية

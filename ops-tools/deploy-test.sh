@@ -34,7 +34,7 @@ if g diff --quiet "$TARGET" -- . 2>/dev/null; then
   log "TEST_ALREADY_DEPLOYED $SHORT"; exit 3
 fi
 
-FILES=$(g diff --name-only "$PREV" "$TARGET")
+FILES=$(g diff --name-only --diff-filter=d "$PREV" "$TARGET")   # --diff-filter=d: الملفات المحذوفة في الهدف مش خطأ (أول رفعة تيست مالهاش سلف مشترك)
 [ -n "$FILES" ] || { log "TEST_NO_FILE_DIFF"; exit 3; }
 log "TEST_FILES $(echo "$FILES" | tr '\n' ' ')"
 FAIL=0
