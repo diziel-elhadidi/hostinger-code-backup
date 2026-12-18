@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 545,
+   "err": 645,
    "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 6824,
-   "error": 544,
+   "total": 6924,
+   "error": 644,
    "ui": 6186,
    "enum": 94
   }
@@ -34322,6 +34322,506 @@
    "ar": "مفيش صور مختارة",
    "en": "No photos selected",
    "src": "ui"
+  },
+  "err.0545": {
+   "ar": "العربية مش موجودة",
+   "en": "Truck not found",
+   "src": "error"
+  },
+  "err.0546": {
+   "ar": "الملف مش موجود على السيرفر",
+   "en": "The file is not available on the server",
+   "src": "error"
+  },
+  "err.0547": {
+   "ar": "حالة غير معروفة",
+   "en": "Unknown status",
+   "src": "error"
+  },
+  "err.0548": {
+   "ar": "ده للإدارة والتنفيذي بس",
+   "en": "This is restricted to management and executives",
+   "src": "error"
+  },
+  "err.0549": {
+   "ar": "الطلب اتقفل",
+   "en": "The request is closed",
+   "src": "error"
+  },
+  "err.0550": {
+   "ar": "سجّل الدخول الأول",
+   "en": "Sign in first",
+   "src": "error"
+  },
+  "err.0551": {
+   "ar": "إحداثيات غير صحيحة",
+   "en": "Invalid coordinates",
+   "src": "error"
+  },
+  "err.0552": {
+   "ar": "اكتب اسم البند",
+   "en": "Enter the item name",
+   "src": "error"
+  },
+  "err.0553": {
+   "ar": "الدفعة غير موجودة",
+   "en": "Payment not found",
+   "src": "error"
+  },
+  "err.0554": {
+   "ar": "الرابط غير صحيح",
+   "en": "The link is invalid",
+   "src": "error"
+  },
+  "err.0555": {
+   "ar": "الشاشة دي مش متاحة لنوع حسابك.",
+   "en": "This screen is not available for your account type.",
+   "src": "error"
+  },
+  "err.0556": {
+   "ar": "الطلب اتردّ عليه قبل كده.",
+   "en": "This request has already been answered.",
+   "src": "error"
+  },
+  "err.0557": {
+   "ar": "الكود غلط أو منتهي. اطلب كود جديد.",
+   "en": "The code is incorrect or expired. Request a new code.",
+   "src": "error"
+  },
+  "err.0558": {
+   "ar": "المجلد مش موجود",
+   "en": "Folder not found",
+   "src": "error"
+  },
+  "err.0559": {
+   "ar": "الملف مش موجود",
+   "en": "File not found",
+   "src": "error"
+  },
+  "err.0560": {
+   "ar": "النقلة دي مش على حسابك. افتح «رحلاتي» واختار نقلة من القايمة.",
+   "en": "This trip is not on your account. Open «My trips» and select a trip from the list.",
+   "src": "error"
+  },
+  "err.0561": {
+   "ar": "توكن غير صحيح",
+   "en": "Invalid token",
+   "src": "error"
+  },
+  "err.0562": {
+   "ar": "حالة غير صحيحة",
+   "en": "Invalid status",
+   "src": "error"
+  },
+  "err.0563": {
+   "ar": "للموظفين فقط",
+   "en": "For staff only",
+   "src": "error"
+  },
+  "err.0564": {
+   "ar": "GET فقط",
+   "en": "GET only",
+   "src": "error"
+  },
+  "err.0565": {
+   "ar": "اسم الملف مطلوب",
+   "en": "File name is required",
+   "src": "error"
+  },
+  "err.0566": {
+   "ar": "اسم النسخة غير صالح",
+   "en": "Invalid version name",
+   "src": "error"
+  },
+  "err.0567": {
+   "ar": "اكتب رابط صحيح يبدأ بـ http أو https",
+   "en": "Enter a valid link starting with http or https",
+   "src": "error"
+  },
+  "err.0568": {
+   "ar": "اكتب نص القرار",
+   "en": "Enter the decision text",
+   "src": "error"
+  },
+  "err.0569": {
+   "ar": "البند ده مش من خطة قسمك",
+   "en": "This item is not part of your department's plan",
+   "src": "error"
+  },
+  "err.0570": {
+   "ar": "التحقق بخطوتين غير مفعَّل",
+   "en": "Two-step verification is not enabled",
+   "src": "error"
+  },
+  "err.0571": {
+   "ar": "التصريح مش موجود",
+   "en": "Permit not found",
+   "src": "error"
+  },
+  "err.0572": {
+   "ar": "الحالة غير صحيحة",
+   "en": "Invalid status",
+   "src": "error"
+  },
+  "err.0573": {
+   "ar": "الرابط ده انتهى أو الشحنة خلصت.",
+   "en": "This link has expired or the shipment is complete.",
+   "src": "error"
+  },
+  "err.0574": {
+   "ar": "الرسالة فاضية",
+   "en": "The message is empty",
+   "src": "error"
+  },
+  "err.0575": {
+   "ar": "الشحنة غير موجودة",
+   "en": "Shipment not found",
+   "src": "error"
+  },
+  "err.0576": {
+   "ar": "الطرف المرتبط بالحساب مش موجود",
+   "en": "The party linked to this account was not found",
+   "src": "error"
+  },
+  "err.0577": {
+   "ar": "الطلب غير صالح",
+   "en": "Invalid request",
+   "src": "error"
+  },
+  "err.0578": {
+   "ar": "العربية دي مش على حسابك",
+   "en": "This truck is not on your account",
+   "src": "error"
+  },
+  "err.0579": {
+   "ar": "العميل المحتمل غير موجود",
+   "en": "Lead not found",
+   "src": "error"
+  },
+  "err.0580": {
+   "ar": "الفاتورة غير موجودة",
+   "en": "Invoice not found",
+   "src": "error"
+  },
+  "err.0581": {
+   "ar": "المسار مش موجود",
+   "en": "Route not found",
+   "src": "error"
+  },
+  "err.0582": {
+   "ar": "المهمة مش موجودة",
+   "en": "Task not found",
+   "src": "error"
+  },
+  "err.0583": {
+   "ar": "النسخة مش موجودة",
+   "en": "Version not found",
+   "src": "error"
+  },
+  "err.0584": {
+   "ar": "النقلة غير موجودة. راجع كود النقلة من «رحلاتي».",
+   "en": "Trip not found. Check the trip code in «My trips».",
+   "src": "error"
+  },
+  "err.0585": {
+   "ar": "تعذر التحقق من الحساب دلوقتي، جرّب بعد شوية",
+   "en": "Account verification is unavailable right now. Try again shortly.",
+   "src": "error"
+  },
+  "err.0586": {
+   "ar": "تعذر ختم المستند. بلّغ الإدارة.",
+   "en": "The document could not be sealed. Notify management.",
+   "src": "error"
+  },
+  "err.0587": {
+   "ar": "شاشة المتابعات غير مفعَّلة على هذا السيرفر بعد (الجدول غير موجود)",
+   "en": "The follow-ups screen is not enabled on this server yet (table missing)",
+   "src": "error"
+  },
+  "err.0588": {
+   "ar": "عملية غير معروفة",
+   "en": "Unknown operation",
+   "src": "error"
+  },
+  "err.0589": {
+   "ar": "لا يوجد طلب بهذا الرقم.",
+   "en": "No request exists with this number.",
+   "src": "error"
+  },
+  "err.0590": {
+   "ar": "لازم تسجل دخول الأول.",
+   "en": "You must sign in first.",
+   "src": "error"
+  },
+  "err.0591": {
+   "ar": "منصة غير معروفة",
+   "en": "Unknown platform",
+   "src": "error"
+  },
+  "err.0592": {
+   "ar": "هذه الشاحنة ليست تابعة لك",
+   "en": "This truck does not belong to you",
+   "src": "error"
+  },
+  "err.0593": {
+   "ar": "أزرار التواصل للموظفين فقط",
+   "en": "Contact buttons are for staff only",
+   "src": "error"
+  },
+  "err.0594": {
+   "ar": "إعادة التوزيع للمدير فقط",
+   "en": "Reassignment is for the manager only",
+   "src": "error"
+  },
+  "err.0595": {
+   "ar": "اختار تصنيف المورد (عام / فرد) قبل التفعيل — نوع الطرف «مورد»",
+   "en": "Choose the supplier category (company / individual) before activation — the party type is «supplier»",
+   "src": "error"
+  },
+  "err.0596": {
+   "ar": "اختار نوع الحساب",
+   "en": "Choose the account type",
+   "src": "error"
+  },
+  "err.0597": {
+   "ar": "اختر القناة",
+   "en": "Choose the channel",
+   "src": "error"
+  },
+  "err.0598": {
+   "ar": "اختر نوع العربية",
+   "en": "Choose the truck type",
+   "src": "error"
+  },
+  "err.0599": {
+   "ar": "اسم المجلد مطلوب",
+   "en": "Folder name is required",
+   "src": "error"
+  },
+  "err.0600": {
+   "ar": "اسم المجموعة مطلوب",
+   "en": "Group name is required",
+   "src": "error"
+  },
+  "err.0601": {
+   "ar": "اكتب اسم الحملة",
+   "en": "Enter the campaign name",
+   "src": "error"
+  },
+  "err.0602": {
+   "ar": "اكتب اسمك",
+   "en": "Enter your name",
+   "src": "error"
+  },
+  "err.0603": {
+   "ar": "اكتب المبلغ اللي حوّلته",
+   "en": "Enter the amount you transferred",
+   "src": "error"
+  },
+  "err.0604": {
+   "ar": "اكتب حمولة الطلب بالطن — الوزن هو الأساس اللي بيتحدد عليه السعر.",
+   "en": "Enter the requested load in tons — weight is the basis for pricing.",
+   "src": "error"
+  },
+  "err.0605": {
+   "ar": "اكتب سبب الرفض.",
+   "en": "Enter the rejection reason.",
+   "src": "error"
+  },
+  "err.0606": {
+   "ar": "اكتب كلمة التأكيد: استرجاع",
+   "en": "Type the confirmation word: restore",
+   "src": "error"
+  },
+  "err.0607": {
+   "ar": "اكتب كود الرحلة",
+   "en": "Enter the trip code",
+   "src": "error"
+  },
+  "err.0608": {
+   "ar": "اكتب لوحة العربية",
+   "en": "Enter the truck plate",
+   "src": "error"
+  },
+  "err.0609": {
+   "ar": "اكتب نقطة التحميل ووجهة التسليم.",
+   "en": "Enter the loading point and the delivery destination.",
+   "src": "error"
+  },
+  "err.0610": {
+   "ar": "الإحداثيات غير صحيحة",
+   "en": "Invalid coordinates",
+   "src": "error"
+  },
+  "err.0611": {
+   "ar": "الإيميل ده مسجل على حساب تاني",
+   "en": "This email is registered to another account",
+   "src": "error"
+  },
+  "err.0612": {
+   "ar": "الاسم بالعربي مطلوب",
+   "en": "The Arabic name is required",
+   "src": "error"
+  },
+  "err.0613": {
+   "ar": "التاريخ بصيغة 2026-12-31",
+   "en": "Date format: 2026-12-31",
+   "src": "error"
+  },
+  "err.0614": {
+   "ar": "التحقق مش مفعّل على الحساب ده",
+   "en": "Verification is not enabled on this account",
+   "src": "error"
+  },
+  "err.0615": {
+   "ar": "التحويل ده اتقرر فيه خلاص (",
+   "en": "This transfer has already been decided (",
+   "src": "error"
+  },
+  "err.0616": {
+   "ar": "التحويل غير موجود",
+   "en": "Transfer not found",
+   "src": "error"
+  },
+  "err.0617": {
+   "ar": "التذكرة اتأكدت خلاص — التعديل من التشغيل",
+   "en": "The ticket is already confirmed — changes go through operations",
+   "src": "error"
+  },
+  "err.0618": {
+   "ar": "التنبيه غير موجود",
+   "en": "Alert not found",
+   "src": "error"
+  },
+  "err.0619": {
+   "ar": "الجروب غير موجود",
+   "en": "Group not found",
+   "src": "error"
+  },
+  "err.0620": {
+   "ar": "الحمولة بالطن: رقم صحيح.",
+   "en": "Load in tons: a whole number.",
+   "src": "error"
+  },
+  "err.0621": {
+   "ar": "الدعوة اتردّ عليها قبل كده.",
+   "en": "This invitation has already been answered.",
+   "src": "error"
+  },
+  "err.0622": {
+   "ar": "الدعوة غير موجودة",
+   "en": "Invitation not found",
+   "src": "error"
+  },
+  "err.0623": {
+   "ar": "الرابط لازم يبدأ بـ https://",
+   "en": "The link must start with https://",
+   "src": "error"
+  },
+  "err.0624": {
+   "ar": "الرحلة مش على حسابك",
+   "en": "The trip is not on your account",
+   "src": "error"
+  },
+  "err.0625": {
+   "ar": "الرسالة ما اتبعتتش:",
+   "en": "The message was not sent:",
+   "src": "error"
+  },
+  "err.0626": {
+   "ar": "الرفع في هذا القسم للأدمن والتشغيل فقط.",
+   "en": "Uploads in this section are for the admin and operations only.",
+   "src": "error"
+  },
+  "err.0627": {
+   "ar": "الرندر طلع من غير ملف صورة.",
+   "en": "The render produced no image file.",
+   "src": "error"
+  },
+  "err.0628": {
+   "ar": "السواق مش موجود",
+   "en": "Driver not found",
+   "src": "error"
+  },
+  "err.0629": {
+   "ar": "الصورة مش موجودة",
+   "en": "Image not found",
+   "src": "error"
+  },
+  "err.0630": {
+   "ar": "الطلب ده مش على حسابك",
+   "en": "This request is not on your account",
+   "src": "error"
+  },
+  "err.0631": {
+   "ar": "الطلب غير معلَّق",
+   "en": "The request is not pending",
+   "src": "error"
+  },
+  "err.0632": {
+   "ar": "العارض المحمي لسه مش متفعّل (العلامة المائية في مرحلة تانية).",
+   "en": "The protected viewer is not enabled yet (watermarking is a later stage).",
+   "src": "error"
+  },
+  "err.0633": {
+   "ar": "العربية لسه مش معتمدة من الإدارة.",
+   "en": "The truck has not been approved by management yet.",
+   "src": "error"
+  },
+  "err.0634": {
+   "ar": "العرض مؤرشف. استرجعه الأول.",
+   "en": "The quote is archived. Restore it first.",
+   "src": "error"
+  },
+  "err.0635": {
+   "ar": "العلاقة مش مفعّلة.",
+   "en": "The relationship is not active.",
+   "src": "error"
+  },
+  "err.0636": {
+   "ar": "العميل غير موجود",
+   "en": "Client not found",
+   "src": "error"
+  },
+  "err.0637": {
+   "ar": "العنوان مش موجود على حسابك",
+   "en": "The address is not on your account",
+   "src": "error"
+  },
+  "err.0638": {
+   "ar": "القالب غير موجود",
+   "en": "Template not found",
+   "src": "error"
+  },
+  "err.0639": {
+   "ar": "اللينك مش موجود",
+   "en": "Link not found",
+   "src": "error"
+  },
+  "err.0640": {
+   "ar": "المرفق مش موجود",
+   "en": "Attachment not found",
+   "src": "error"
+  },
+  "err.0641": {
+   "ar": "المسار هو قاعدة النظام الحالي: وقف.",
+   "en": "This route is the current system database: halted.",
+   "src": "error"
+  },
+  "err.0642": {
+   "ar": "المقر والفرع لازم له إحداثيات عشان يظهر على الخريطة",
+   "en": "The head office and branch need coordinates to appear on the map",
+   "src": "error"
+  },
+  "err.0643": {
+   "ar": "الملاحظة مش موجودة",
+   "en": "Note not found",
+   "src": "error"
+  },
+  "err.0644": {
+   "ar": "الميزة غير موجودة",
+   "en": "Feature not found",
+   "src": "error"
   }
  }
 }
