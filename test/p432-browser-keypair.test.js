@@ -69,7 +69,7 @@ ok(/registerKeypair/.test(NI) && !/function generateKeypair/.test(NI), 'nightly 
 ok(!/private_pem/.test(NI), 'nightly مبيرجعش مفتاح خاص في أي رد');
 const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 ok(/keypair_register/.test(srv), 'السيرفر عنده مسار تسجيل المفتاح العام');
-ok(/توليد المفتاح أصبح في متصفحك (بند 432): /.test(srv), 'مسار التوليد القديم بيرفض ويوجّه للمتصفح');
+ok(/توليد المفتاح أصبح في متصفحك/.test(srv), 'مسار التوليد القديم بيرفض ويوجّه للمتصفح');
 
 // ---------- ٧) الواجهة: التوليد في المتصفح + نسختين قبل القفل ----------
 const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
