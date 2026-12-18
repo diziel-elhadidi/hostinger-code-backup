@@ -125,6 +125,84 @@ function match(offerCode, u, canSeeFin, url_all) {
 
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf, canSeeFin } = ctx;
+
+  // ===== بند 191: ملفات المطالبات — /api/claims (قسم السلامة) =====
+  if (p[0] === 'claims') {
+    const CF = require('./claimfile'); const RL = require('./roles').gateRole(u);
+    try { D.db.exec("CREATE TABLE IF NOT EXISTS claims(number TEXT PRIMARY KEY, incident TEXT NOT NULL, date TEXT, party TEXT, amount REAL, policy TEXT, insurer TEXT, status TEXT NOT NULL, documents TEXT, notified_at TEXT, notify_by TEXT, history TEXT, created_by TEXT, created_at TEXT)"); } catch (e) {}
+    const RO = ['admin', 'executive', 'operations', 'accountant', 'sales'];
+    const RW = ['admin', 'executive', 'operations', 'accountant'];
+    const FULL = ['admin', 'executive'];
+    const err = (code, ar, status) => { const e = new Error(code + ': ' + ar); e.http = status || 400; e.code = code; return e; };
+    const need = (list) => { if (!list.includes(RL)) throw forbid('claims: الصلاحية دي مش من حقك'); };
+    const parse = (v, d) => { try { const x = v ? JSON.parse(v) : d; return x == null ? d : x; } catch (e) { return d; } };
+    const row = (n) => D.db.prepare('SELECT * FROM claims WHERE number=?').get(String(n));
+    const view = (r) => ({ number: r.number, incidentCode: r.incident, date: r.date, party: r.party || '', amount: r.amount == null ? null : Number(r.amount), policy: r.policy || null, insurer: r.insurer || '', status: r.status, documents: parse(r.documents, []), notifiedAt: r.notified_at || null, notifyBy: r.notify_by || null, history: parse(r.history, []) });
+    const save = (v, u2) => { D.db.prepare('UPDATE claims SET status=?, documents=?, notified_at=?, notify_by=?, history=? WHERE number=?').run(v.status, JSON.stringify(v.documents || []), v.notifiedAt || null, v.notifyBy || null, JSON.stringify(v.history || []), v.number); D.bump(); D.audit(u2.username, 'claim_action', 'claims', v.number, { status: v.status, documents: (v.documents || []).length }); };
+
+    if (method === 'POST' && p[1] === 'open' && !p[2]) {
+      need(RW);
+      const b = (await readBody(req)) || {};
+      const guard = CF.assertNoLiability(b);
+      if (!guard.ok) throw err('LIABILITY_FIELD', 'ممنوع حكم على المسؤولية: ' + guard.found.join(', '));
+      const code = String(b.incidentCode || '').trim().toUpperCase();
+      if (!code) throw err('INCIDENT_MISSING', 'كود الحادث مطلوب');
+      const inc = D.db.prepare('SELECT * FROM incidents WHERE code=?').get(code);
+      if (!inc) throw err('INCIDENT_MISSING', 'الحادث مش موجود');
+      if (D.db.prepare('SELECT 1 FROM claims WHERE incident=?').get(code)) throw err('CLAIM_EXISTS', 'فيه ملف مطالبة على الحادث ده', 409);
+      const date = String(b.date || inc.date || '').slice(0, 10);
+      if (!date) throw err('DATE_MISSING', 'تاريخ الحادث مطلوب');
+      const seq = (D.db.prepare('SELECT COUNT(*) c FROM claims').get().c || 0) + 1;
+      const out = CF.openClaim({ incidentCode: code, date, party: b.party || inc.party || '', amount: b.amount == null ? null : b.amount, policy: b.policy, insurer: b.insurer }, { seq });
+      if (!out.ok) throw err(out.code, (out.message && out.message.ar) || 'مش قادرين نفتح المطالبة');
+      const c = out.claim;
+      D.tx(() => { D.db.prepare('INSERT INTO claims(number,incident,date,party,amount,policy,insurer,status,documents,notified_at,notify_by,history,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(c.number, c.incidentCode, c.date, c.party, c.amount, c.policy, c.insurer, c.status, JSON.stringify(c.documents), null, c.notifyBy, JSON.stringify(c.history), u.username, D.now()); D.audit(u.username, 'claim_action', 'claims', c.number, { action: 'open', incident: code }); });
+      return send(res, 200, { ok: true, claim: { number: c.number, status: c.status, missing: CF.missingDocs(c), notifyBy: c.notifyBy } }), true;
+    }
+    if (method === 'GET' && !p[1]) {
+      need(RO);
+      const q = (k) => String(url.searchParams.get(k) || '').trim();
+      const where = [], args = [];
+      if (q('status')) { where.push('status=?'); args.push(q('status')); }
+      if (q('incident')) { where.push('incident=?'); args.push(q('incident').toUpperCase()); }
+      if (q('from')) { where.push('date>=?'); args.push(q('from')); }
+      if (q('to')) { where.push('date<=?'); args.push(q('to')); }
+      const rows = D.db.prepare('SELECT * FROM claims' + (where.length ? ' WHERE ' + where.join(' AND ') : '') + ' ORDER BY created_at DESC LIMIT 500').all(...args).map((r) => { const v = view(r); return { number: v.number, incident: v.incidentCode, date: v.date, party: v.party, amount: v.amount, insurer: v.insurer, status: v.status, missing: CF.missingDocs(v), notifyBy: v.notifyBy, notified: !!v.notifiedAt }; });
+      return send(res, 200, { count: rows.length, rows }), true;
+    }
+    if (method === 'GET' && p[1]) {
+      need(RO);
+      const r = row(p[1]); if (!r) throw nf('ملف المطالبة مش موجود');
+      const v = view(r);
+      return send(res, 200, { claim: v, summary: CF.summary(v), history: v.history }), true;
+    }
+    if (method === 'POST' && p[1] && p[2] === 'document') {
+      need(RW);
+      const r = row(p[1]); if (!r) throw nf('ملف المطالبة مش موجود');
+      const b = (await readBody(req)) || {};
+      const out = CF.addDocument(view(r), b.doc);
+      if (!out.ok) throw err(out.code, (out.message && out.message.ar) || 'اسم المستند مطلوب');
+      save(out.claim, u);
+      return send(res, 200, { ok: true, missing: out.missing }), true;
+    }
+    if (method === 'POST' && p[1] && p[2] === 'notify') {
+      need(['admin', 'executive', 'operations']);
+      const r = row(p[1]); if (!r) throw nf('ملف المطالبة مش موجود');
+      const b = (await readBody(req)) || {};
+      const v0 = view(r); const out = CF.markNotified(v0, String(b.at || D.now()));
+      save(out.claim, u);
+      return send(res, 200, { ok: true, late: CF.isLate(out.claim, D.now()) }), true;
+    }
+    if (method === 'POST' && p[1] && p[2] === 'status') {
+      need(FULL);
+      const r = row(p[1]); if (!r) throw nf('ملف المطالبة مش موجود');
+      const b = (await readBody(req)) || {};
+      const out = CF.setStatus(view(r), String(b.status || ''), { reason: b.reason, at: b.at || D.now(), by: u.username });
+      if (!out.ok) throw err(out.code, (out.message && out.message.ar) || 'تغيير حالة غير مسموح');
+      save(out.claim, u);
+      return send(res, 200, { ok: true, claim: view(row(p[1])) }), true;
+    }
+  }
   if (p[0] === 'match' && method === 'GET') {
     if (!require('./roles').allows(u, M.entities.operations, 'create')) throw forbid('ترشيح السيارات لمن يفتح العمليات');
     const r = match(String(url.searchParams.get('offer') || ''), u, canSeeFin, url.searchParams.get('all') === '1'); if (!r) throw nf('الطلب غير موجود'); return send(res, 200, r), true;

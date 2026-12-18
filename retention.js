@@ -1,5 +1,6 @@
 'use strict';
-// احتفاظ البيانات — مطابقة سياسة الخصوصية المنشورة (قسم ٩). قراءة فقط في وضع dry.
+// احتفاظ البيانات — مطابقة سياسة الخصوصية المنشورة (قسم ٩).
+// 2026-12-17 (قرار محمد): الليلي بينادي tick() — بيعدّ دايماً، وبينفذ الحذف بس لو retention_enforce='on'.
 // القواعد: (١) بيانات الحساب ٣٠ يوم بعد الإغلاق · (٢) مستندات التحقق ١٢ شهر بعد الإغلاق
 //          (٣) المراسلات ٢٤ شهر · (٤) طلبات غير مكتملة/مرفوضة ٩٠ يوم · (٥) صفوف persons الميتة
 const D = require('./db');
@@ -8,6 +9,7 @@ const DAY = 86400000;
 const iso = (d) => new Date(d).toISOString();
 const NOW = Date.now();
 const CUT = { d30: iso(NOW - 30 * DAY), d90: iso(NOW - 90 * DAY), d365: iso(NOW - 365 * DAY), d730: iso(NOW - 730 * DAY) };
+const gate = require('./retentiongate');
 
 const ACC_FIELDS = ['name', 'phone', 'email', 'hash', 'salt', 'totp_secret', 'totp_recovery', 'totp_last', 'google_sub', 'prefs', 'person_code', 'last_login'];
 const PER_FIELDS = ['name', 'national_id', 'phone', 'address', 'commercial_reg', 'tax_no', 'notes'];
@@ -134,6 +136,24 @@ function report() {   // الوضع الليلي: عدّ فقط + تسجيل ا�
   try { audit('retention_dryrun', out); } catch (e) {}
   return out;
 }
+// (٦) الليلي: عدّ في كل الأحوال، وحذف بس لما المفتاح يتفتح — من غير ما نلمس أي صف قبل كده
+function tick() {
+  const corr = corrDue();
+  const corrN = corr.reduce((s, r) => s + (typeof r[1] === 'number' ? r[1] : 0), 0);
+  const counts = { accounts: accountsDue().length, persons: personsDue().due.length, docs: docsDue().length, signups: signupsDue().length, corr: corrN };
+  const lines = gate.summarize(counts);
+  const on = gate.enforceOn(D.getSettings ? D.getSettings() : {});
+  if (!on) {
+    const out = { mode: 'dry', enforced: false, counts, lines, corr_detail: corr, cutoffs: CUT };
+    try { audit('retention_dryrun', out); } catch (e) {}
+    return out;
+  }
+  const r = run();   // الحذف الفعلي بنفس الدوال الموجودة، من غير أي SQL جديد
+  const out = { mode: 'enforce', enforced: true, counts, lines, corr_detail: corr, done: r || null };
+  try { audit('retention_enforce', out); } catch (e) {}
+  return out;
+}
+
 const mode = process.argv[2] || 'dry';
 if (mode === 'dry') dry(); else if (mode === 'run') run(); else console.log('usage: retention.js dry|run');
-module.exports = { dry, run, report, accountsDue, personsDue, docsDue, signupsDue, corrDue, ACC_FIELDS, PER_FIELDS };
+module.exports = { dry, run, report, tick, accountsDue, personsDue, docsDue, signupsDue, corrDue, ACC_FIELDS, PER_FIELDS };

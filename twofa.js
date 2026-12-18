@@ -142,7 +142,7 @@ function enforcedRow(row, P = policy()) {
   if (sensitiveWrite(row.role)) return true;   // فلوس أو مستخدمين: إجباري فورًا مهما كان الوضع أو المهلة
   if (row.twofa_grace && row.twofa_grace_by && todayISO() <= row.twofa_grace) return false;   // منحة يدوية من المالك (شاشة الإدارة) بتكسب أي وضع إجبار
   if (P.mode === 'now') return true;
-  const g = row.twofa_grace || graceUntil(row, P);
+  const g = graceUntil(row, P); // المهلة التلقائية القديمة لا تستبدل التاريخ المعتمد؛ المنح اليدوية محفوظة
   return !!g && todayISO() > g;
 }
 function enforced(id) {

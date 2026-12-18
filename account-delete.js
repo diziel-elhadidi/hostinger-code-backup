@@ -176,6 +176,9 @@ function deleteAccount(kind, code, opts) {
   const pii = [...c.pii].filter(s => s.length >= 4 || /^[0-9+\- ]{6,}$/.test(s));   // أسماء من ٣ حروف بتلخبط نصوص تانية — بنسيبها للتعمية بالأعمدة
 
   D.tx(() => {
+    // بند 479: إبطال توكنات الدخول والتجديد في نفس معاملة تنفيذ الطلب القائم.
+    const { revokeAll } = require('./authtok');
+    for (const userId of new Set(c.ids.filter(id => Number.isSafeInteger(id) && id > 0))) revokeAll(userId);
     // (أ) صفوف بتتمسح بالكامل
     const D1 = plan(c);
     for (const [t, col, vals] of D1) { const n = delRows(t, col, vals); if (n) res.deleted[t] = (res.deleted[t] || 0) + n; }

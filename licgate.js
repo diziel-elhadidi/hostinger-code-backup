@@ -80,17 +80,24 @@ function noteImportedSkip(user, code, src) {   // سطر تدقيق واحد أ�
 }
 
 // آخر نقلة لكل سواق — من operations (تاريخ التسليم، وإلا بدء النقلة، وإلا تاريخ الإنشاء)
-function tripLastMap() {
+// بند ٤٩٩: النقلة الملغاة مش شغل — مالهاش إعفاء ٣٠ يوم في البوابة.
+const CANCELLED = ['ملغاة', 'ملغي', 'مرفوضة'];
+function lastFromRows(rows) {
   const m = new Map();
-  let rows = [];
-  try { rows = D.db.prepare("SELECT driver,start_date,delivery_date,created_at FROM operations WHERE COALESCE(driver,'')<>''" + D.noTest('operations')).all(); } catch { return m; }
-  for (const r of rows) {
+  for (const r of rows || []) {
+    if (CANCELLED.includes(String((r && r.status) || '').trim())) continue;
+    const k = String((r && r.driver) || '').trim(); if (!k) continue;
     const d = isoDate(r.delivery_date) || isoDate(r.start_date) || isoDate(r.created_at);
     if (!isDay(d)) continue;
-    const k = String(r.driver).trim(), prev = m.get(k);
+    const prev = m.get(k);
     if (!prev || d > prev) m.set(k, d);
   }
   return m;
+}
+function tripLastMap() {
+  let rows = [];
+  try { rows = D.db.prepare("SELECT driver,status,start_date,delivery_date,created_at FROM operations WHERE COALESCE(driver,'')<>''" + D.noTest('operations')).all(); } catch { return new Map(); }
+  return lastFromRows(rows);
 }
 // القايمة التلقائية: سواقين عندهم نقلة في آخر ٣٠ يوم → code => تاريخ آخر نقلة
 function autoSet(today, lastMap) {
@@ -255,7 +262,7 @@ function tick() {
 }
 function start() { setTimeout(tick, 25000).unref(); setInterval(tick, 60 * 1000).unref(); }
 
-module.exports = { logWaivers, GRACE7_FROM, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
+module.exports = { logWaivers, GRACE7_FROM, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, lastFromRows, CANCELLED, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
 
 // ===== بوابة الناقل المورد (بند ٢ — وكيل تاني، نفس اسم الملف): الطرف المورد اللي تصنيفه «عام» لازم رخصة نقل بري سارية =====
 // نفس منطق النسخة التانية بالحرف: تاريخ فاضي = مش مقفول (بيظهر في تقرير النواقص)، تاريخ عدّى = مقفول.

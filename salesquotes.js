@@ -13,8 +13,10 @@
 //   GET  /api/sales-quotes?client=|lead=          عروض عميل أو فرصة (لصفحتهم في الـCRM)
 //   POST /api/sales-quotes/<code>/convert          العرض المقبول ← طلب (RQ) لكل خط، والعرض يبقى «محوَّل للعمليات». لمن يعتمد الطلبات (الإدارة ومدير المبيعات)
 //   POST /api/sales-quotes/<code>/archive { on }   أرشفة / استرجاع (الأدمن والمديرين). المؤرشف بيختفي من القايمة، ويتشاف بـ ?arch=1
+//   GET  /api/sales-quotes/<code>/confirm-link    لينك تأكيد العميل (بند ٤٠٨): توكن للعرض الصادر، العميل بيفتحه من غير حساب ويسجّل موبايله ووقت التأكيد. الاستخدام مرة واحدة
 //   POST /api/sales-quotes/places                  { name, kind: 'place'|'truck' } إضافة مكان أو نوع عربية للقايمة
 const M = require('./meta'); const D = require('./db'); const PR = require('./pricing'); const PL = require('./pricelog'); const PLL = require('./pricelayer');
+const CSS = require('./salesconfirmstore');   // بوابة تأكيد العميل (بند ٤٠٨ و١٦٨)
 const curOf = (v) => v || M.BASE_CUR;   // الفاضي = جنيه
 
 const ST = { draft: 'مسودة', sent: 'مرسل', won: 'مقبول', lost: 'مرفوض', conv: 'محوَّل للعمليات', review: 'مراجعة يدوية' };
@@ -52,6 +54,7 @@ const isLead = (u) => u.role !== 'sales' || !!u.lead;
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
 function init() {
+  CSS.ensure(D.db);   // جدول تأكيدات العميل (salesconfirmstore)
   D.db.exec(`CREATE TABLE IF NOT EXISTS sales_quotes (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, no TEXT UNIQUE, brand TEXT NOT NULL, status TEXT NOT NULL, client TEXT, client_name TEXT NOT NULL, client_en TEXT, attn TEXT, date TEXT, validity INTEGER, cover1 TEXT, cover2 TEXT, lead_text TEXT, letter TEXT, terms TEXT, note TEXT, subtitle TEXT, lines TEXT NOT NULL, reason TEXT,
       created_at TEXT, created_by TEXT, created_name TEXT, updated_at TEXT, issued_at TEXT, issued_by TEXT, decided_at TEXT, decided_by TEXT);
     CREATE TABLE IF NOT EXISTS sales_places (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT, created_by TEXT, UNIQUE(kind, name));`);
@@ -277,6 +280,15 @@ async function route(ctx) {
     D.audit(u.username, 'create', 'sales_quotes', code, {}); D.bump(); return send(res, 200, { code }), true;
   }
   const r = one(p[1]); const act = p[2] || '';
+  if (act === 'confirm-link') {   // بند ٤٠٨: لينك تأكيد العميل اللي بيتبعت جوه عرض السعر المرقّم
+    if (![ST.sent, ST.won].includes(r.status)) throw bad('لينك التأكيد بيتعمل للعرض الصادر بس');
+    const CL = require('./salesconfirmlink');
+    const q0 = parse(r);
+    const total = (q0.lines || []).reduce((s, l) => s + (+l.price || 0), 0);
+    const L = CL.createQuoteConfirmLink({ db: D.db, gate: CSS.gate(D.db), getQuote: (code) => (String(code) !== String(r.code) ? null : { number: r.no || r.code, clientName: q0.client_name, total: total, currency: curOf((q0.lines[0] || {}).currency), lines: (q0.lines || []).map(l => ({ from: l.from, to: l.to, price: l.price, currency: curOf(l.currency) })) }) });
+    const made = L.issueLink(r.code, u.username);
+    return send(res, 200, { ok: true, token: made.token, reused: !!made.reused, url: '/q/' + made.token, api: '/api/public/quote-confirm/' + made.token, state: CSS.gate(D.db).stateOf(r.code) }), true;
+  }
   if (act === 'archive') {   // الأرشفة: العرض بيختفي من القايمة ويرجع بالاسترجاع. حالته ما بتتغيرش
     if (!canArchive(u)) throw forbid('الأرشفة لمدير النظام والمديرين بس');
     if (r.status === ST.draft) throw bad('المسودة بتتمسح، مش بتتأرشف');
@@ -315,6 +327,8 @@ async function route(ctx) {
     if (![ST.draft, ST.review].includes(r.status)) throw bad('تم إصدار هذا العرض من قبل');
     const inReview = r.status === ST.review;
     if (inReview && u.role !== 'admin') throw forbid('العرض في مراجعة يدوية — الإصدار لمدير النظام بعد المراجعة');
+    // بند ٤٠٨: مفيش عرض سعر يطلع للعميل قبل تأكيد بياناته على السستم
+    { const _dg = CSS.gate(D.db).canQuote(r.code); if (!_dg.allowed) { const _e = bad(_dg.missing + ' — مفيش عرض سعر قبل تأكيد العميل لبياناته'); _e.status = 409; _e.extra = { code: _dg.code }; throw _e; } }
     const q = parse(r); readyToIssue(q, bad); const gate = priceGate(q, bad, { allow_basis: inReview }); const now = D.now(); const no = r.no && r.no.startsWith(BRANDS[q.brand].prefix + '-') ? r.no : nextNo(q.brand, q.date);   // العرض اللي الأدمن رجّعه مسودة بيطلع بنفس رقمه
     D.tx(() => {
       D.db.prepare('UPDATE sales_quotes SET status=?, no=?, issued_at=?, issued_by=?, updated_at=? WHERE code=?').run(ST.sent, no, now, who(u), now, r.code);
@@ -376,6 +390,8 @@ function convert(ctx, u, r, b) {
   if (r.archived_at) throw bad('العرض مؤرشف. استرجعه الأول.');
   if (r.status === ST.conv) throw bad('العرض اتحوّل للعمليات قبل كده: ' + offersOf(r).map(x => x.offer).join('، '));
   if (r.status !== ST.won) throw bad('التحويل للعمليات للعرض المقبول بس');
+  // بند ١٦٨: مفيش تحويل لعمليات (تفعيل) قبل تأكيد العميل للسعر النهائي
+  { const _pa = CSS.gate(D.db).canActivate(r.code, { quoteNumber: r.no }); if (!_pa.allowed) { const _e = bad(_pa.missing + ' — مفيش تفعيل قبل تأكيد العميل للسعر'); _e.status = 409; _e.extra = { code: _pa.code }; throw _e; } }
   const q = parse(r); const ld = q.lead ? D.getRow('leads', q.lead) : null; const client = q.client || (ld && ld.client) || null;
   if (!client) throw bad('العرض لسه على عميل محتمل. حوّله لعميل الأول، واربط العرض بيه.');
   const per = basisOf(q) === 'للطن', tons = +q.info.tons > 0 ? +q.info.tons : null; if (per && !tons) throw bad('العرض بالطن: اكتب الحمولة بالطن في تفاصيل الشحنة قبل التحويل.');

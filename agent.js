@@ -218,7 +218,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if ('status' in b) { if (!Object.values(ST).includes(b.status)) throw bad('الحالة غير صحيحة'); set.status = b.status; }
     const keys = Object.keys(set); if (!keys.length) return send(res, 200, { ok: true }), true;
     D.tx(() => { D.db.prepare(`UPDATE agents SET ${keys.map(k => `"${k}"=?`).join(',')} WHERE id=?`).run(...keys.map(k => set[k]), a.id);
-      if (set.status && set.status !== a.status) { D.db.prepare('UPDATE users SET active=? WHERE id=?').run(set.status === ST.on ? 1 : 0, a.user_id); if (set.status === ST.off) D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(a.user_id); }
+      if (set.status && set.status !== a.status) { D.db.prepare('UPDATE users SET active=? WHERE id=?').run(set.status === ST.on ? 1 : 0, a.user_id); if (set.status === ST.off) require('./authtok').purgeUser(a.user_id); }
       D.audit(u.username, 'update', 'agents', a.code, set); });
     return send(res, 200, { ok: true }), true;
   }
