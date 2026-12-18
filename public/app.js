@@ -6972,15 +6972,17 @@ async function pageCargoTypes(main) {
       h('td', { dir: 'ltr' }, c.code), h('td', {}, c.name_ar), h('td', { dir: 'ltr' }, c.name_en || ''),
       h('td', {}, (c.trucks || []).length ? (c.trucks || []).join(' • ') : h('span', { class: 'muted' }, 'مفيش مركبات مربوطة')),
       h('td', {}, (c.trailers || []).map(t => trName[t] || t).join(' • ') || h('span', { class: 'muted' }, 'مفيش ربط')),
+      h('td', { style: 'max-width:280px;white-space:normal' }, (d.safety && d.safety[c.code]) ? d.safety[c.code] : h('span', { class: 'muted' }, 'مفيش قواعد مسجلة')),
       h('td', {}, ctState(c)),
-      h('td', {}, canWrite ? h('button', { class: 'btn ghost sm', onclick: () => ctForm('cargo', c, d, draw) }, 'تعديل') : null)));
+      h('td', {}, canWrite ? h('button', { class: 'btn ghost sm', onclick: () => ctForm('cargo', c, d, draw) }, 'تعديل') : null,
+        canWrite ? h('button', { class: 'btn ghost sm', style: 'margin-inline-start:4px', onclick: async () => { const cur = (d.safety && d.safety[c.code]) || ''; const n = await askText('قواعد السلامة لنوع «' + c.name_ar + '» (بتظهر للعميل في فورم الطلب):', cur, { ok: 'احفظ', multiline: true }); if (n === null) return; try { await api('cargo/safety', { method: 'POST', body: { cargo: c.code, rules: n } }); toast('تم حفظ قواعد السلامة'); draw(); } catch (e) { toast(tr(e.message), true); } } }, 'قواعد السلامة') : null)));
     const trailerRows = (d.trailers || []).map(t => h('tr', {},
       h('td', { dir: 'ltr' }, t.code), h('td', {}, t.name_ar), h('td', { dir: 'ltr' }, t.name_en || ''),
       h('td', { class: 'muted' }, t.descr || ''),
       h('td', {}, ctState(t)),
       h('td', {}, canWrite ? h('button', { class: 'btn ghost sm', onclick: () => ctForm('trailer', t, d, draw) }, 'تعديل') : null)));
     const tbl = (heads, rows) => h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map(x => h('th', {}, x)))), h('tbody', {}, rows)));
-    const body = tab === 'cargo' ? tbl(['الكود', 'الاسم بالعربي', 'English', 'المركبات المطابقة', 'المقطورات المقبولة', 'الحالة', ''], cargoRows)
+    const body = tab === 'cargo' ? tbl(['الكود', 'الاسم بالعربي', 'English', 'المركبات المطابقة', 'المقطورات المقبولة', 'قواعد السلامة', 'الحالة', ''], cargoRows)
       : tbl(['الكود', 'الاسم بالعربي', 'English', 'الوصف', 'الحالة', ''], trailerRows);
     main.replaceChildren(
       h('div', { class: 'head' }, h('h2', {}, 'أنواع الشحنات (البضاعة) والمقطورات'), h('span', { class: 'sp' }),
