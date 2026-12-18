@@ -9,6 +9,8 @@
 //     2) كاش: حسابين على نفس النسخة المتكاشة — ترتيبين + طلبين متوازيين
 //     3) مسارات: كل مسار GET في السجل بيتنادى، وأي كود تيست في أي رد = فشل
 // ============================================================================
+// 2026-12-19 (أمر main): التيست بيحمي الفلتر، فلازم يشغّل مفتاحه. الفلتر في db.js:752 شغال بـFORCE_TEST_FILTER=1 بس.
+process.env.FORCE_TEST_FILTER = '1';
 const path = require('path'), fs = require('fs'), os = require('os');
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'tv-'));
 process.env.DATA_DIR = DIR;
@@ -30,6 +32,8 @@ const _boot = (() => {
 console.log('[schemaboot] createdTables=' + _boot.createdTables + ' createdOther=' + _boot.createdOther + ' colsAdded=' + _boot.colsAdded + ' failed=' + ((_boot.failed || []).length) + ((_boot.failed || []).length ? ' :: ' + JSON.stringify(_boot.failed.slice(0, 3)) : ''));
 
 const D = require('../db');
+// 2026-12-19: حارس — لو الفلتر مااتفعّلش، التيست يفشل بصوت عالي بدل ما يعدّي وهو مش بيفحص حاجة.
+const _FILTER_ON = (typeof D.testFilterOn === 'function') ? D.testFilterOn() : null;
 const T = { pass: 0, fail: [], notes: [] };
 const ok = (name, cond, extra) => { if (cond) { T.pass++; } else { T.fail.push(name + (extra ? ' :: ' + extra : '')); } };
 const codes = { test: [], real: [] };
@@ -217,9 +221,11 @@ async function routes() {
   server.listen(process.env.PORT);
   await new Promise(r => setTimeout(r, 3200));           // نسيب مهام التشغيل (bol-auto وغيره) تخلص قبل قياس إصدار القاعدة
   for (const u of ['admin', 'exec', 'sales1', 'ops1', 'acc1', 'data1', 'portal1', 'drv1']) await login(u);
+  ok('مفتاح الفلتر FORCE_TEST_FILTER فعّل الفلتر', _FILTER_ON === true, 'testFilterOn=' + _FILTER_ON);
   unit();
   await cache();
   await routes();
+  try { const st = D.testFilterStats ? D.testFilterStats() : null; ok('الفلتر عدّى على استعلامات فعلًا (مش مقفول)', !!(st && st.filtered > 0), JSON.stringify(st)); } catch (e) { ok('الفلتر عدّى على استعلامات فعلًا (مش مقفول)', false, e.message); }
   console.log('\nPASS: ' + T.pass + '   FAIL: ' + T.fail.length);
   if (T.notes.length) { console.log('--- ملاحظات (ليست فشلًا) ---'); [...new Set(T.notes)].slice(0, 12).forEach(n => console.log('  ! ' + n)); }
   if (T.fail.length) { console.log('--- failures ---'); T.fail.forEach(f => console.log('  ✗ ' + f)); }
