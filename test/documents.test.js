@@ -190,6 +190,9 @@ async function upload(j, name, buf, extra = {}) {
     console.log('9) الصلاحيات: مستخدم سيلز');
     r = await call(A, 'POST', '/api/users', { json: { username: 'sales1', name: 'سيلز تجريبي', role: 'sales', password: 'SalesTestPass2026x', email: 'sales1@example.com', phone: '01012345678', account_password: PW } });
     ok(r.status === 200, 'إنشاء مستخدم سيلز', r.data);
+    // نفس سياسة بند 339: الموظف لازم إيميل متحقق. الحساب اللي أنشأناه للتو مش متحقق، فبنعلّمه في بيانات التدريب.
+    { const { DatabaseSync } = require('node:sqlite'); const tdb = new DatabaseSync(path.join(DATA, 'app.db')); tdb.exec('PRAGMA busy_timeout=8000');
+      tdb.prepare('UPDATE users SET email_verified=1 WHERE username=?').run('sales1'); tdb.close(); }
     const S = jar();
     r = await call(S, 'POST', '/api/login', { json: { username: 'sales1', password: 'SalesTestPass2026x' } });
     ok(r.status === 200, 'دخول السيلز', r.data);
