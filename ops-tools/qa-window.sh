@@ -2,7 +2,7 @@
 # نافذة QA للتيست: فتح وقفل من قالب مرجعي واحد في الريبو — مش من الملف الحالي على السيرفر.
 # الاستخدام: qa-window.sh open <دقائق> | qa-window.sh close
 # الفتح: بيحط نسخة متجردة من Basic Auth، وبيشغّل مؤقت بيقفل لوحده.
-# القفل: بيرجّع القالب المحمي، ويتحقق من md5 ومن 401 في ٣ محاولات بفاصل ثانية، ولو مش مطابق يكتب QA_RESTORE_BAD.
+# القفل: بيرجّع القالب المحمي، ويتحقق من md5 ومن 401 في ٣ محاولات سريعة وبعدها لحد ٤٥ ثانية (السيرفر بيتأخر في قراية الملف)، ولو مش مطابق يكتب QA_RESTORE_BAD.
 set -u
 export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
 APP=test
@@ -37,22 +37,27 @@ PY
     [ -f "$TPL" ] || { log "QA_RESTORE_BAD no_template"; exit 1; }
     cp "$TPL" "$H" && chmod 644 "$H"
     WANT=$(cat "$MD5F" 2>/dev/null | tr -d '[:space:]')
-    N=0; GOT=""; C=""
-    # بعد الكتابة السيرفر ممكن يخدم نسخة قديمة لثواني — ٣ محاولات بفاصل ثانية،
-    # كل محاولة تقرا الملف من القرص وتضرب الـURL. النجاح = md5 مطابق و401 مع بعض.
-    while [ "$N" -lt 3 ]; do
+    START=$(date -u +%s); N=0; GOT=""; C=""
+    # الـPassenger/LiteSpeed بياخد ثواني طويلة يقرا الـ.htaccess الجديد (مقاس 2026-12-18:
+    # 200 عند +1/+2/+3 ثانية، و401 عند +17 ثانية). ٣ محاولات سريعة زي المطلوب،
+    # وبعدها نكمل لحد ٤٥ ثانية بدل ما نسجّل فشل كاذب والملف مطابق.
+    DEADLINE=45
+    while : ; do
       N=$((N+1))
       GOT=$(md5sum "$H" | cut -d' ' -f1)
       C=$(code)
-      log "QA_RESTORE_TRY n=$N md5=$GOT want=$WANT code=$C"
+      EL=$(( $(date -u +%s) - START ))
+      log "QA_RESTORE_TRY n=$N elapsed=${EL}s md5=$GOT want=$WANT code=$C"
       if [ "$GOT" = "$WANT" ] && [ "$C" = "401" ]; then
-        log "QA_WINDOW_CLOSED md5=$GOT code=$C tries=$N"
+        log "QA_WINDOW_CLOSED md5=$GOT code=$C tries=$N elapsed=${EL}s"
         exit 0
       fi
-      if [ "$N" -lt 3 ]; then sleep 1; fi
+      if [ "$EL" -ge "$DEADLINE" ]; then break; fi
+      if [ "$N" -lt 3 ]; then sleep 1; else sleep 2; fi
     done
     CB=$(code "?dzqa=$(date -u +%s)")
-    log "QA_RESTORE_BAD md5=$GOT want=$WANT code=$C tries=3 nocache=$CB"
+    EL=$(( $(date -u +%s) - START ))
+    log "QA_RESTORE_BAD md5=$GOT want=$WANT code=$C tries=$N elapsed=${EL}s nocache=$CB"
     exit 1
     ;;
   *)
