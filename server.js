@@ -1191,7 +1191,8 @@ async function apiInner(req, res, url) {
     return send(res, 200, { ok: true }), true;
   }
   if (p[0] === 'sheet-export' && method === 'GET') { if (X.throttled()) throw new HttpErr(429, 'محاولات كثيرة'); if (!X.keyOk(req.headers['x-sync-key'])) { X.noteFail(); throw new HttpErr(401, 'مفتاح الربط غير صحيح'); } return send(res, 200, X.build()); }
-  if (p[0] === 'backup' && p[1] === 'tick') return require('./nightly').tickApi(req, res, send, readBody, ip);   // كرون النسخة الليلية: توكن سري من ملف في مجلد البيانات (51928975 عبر Main)
+  if (p[0] === 'backup' && p[1] === 'tick') return require('./nightly').tickApi(req, res, send, readBody, ip);
+  if (p[0] === 'backup' && p[1] === 'archive') return require('./backuparchive').route({ req, res, send, method });   // أرشيف يومي واحد (قاعدة + files) — توكن الكرون   // كرون النسخة الليلية: توكن سري من ملف في مجلد البيانات (51928975 عبر Main)
   if (await require('./backup').publicRoute({ req, res, p, method, send, readBody, HttpErr, ip })) return;   // النسخة الاحتياطية لجوجل درايف: التوثيق بمفتاح النسخ فقط
   if (await require('./site').publicRoute({ req, res, p, method, send, readBody, ip })) return;
   if (await require('./landing-rfq').route({ req, res, p, method, send, readBody, bad, forbid, ip })) return;   // ويدجت الموقع: طلب عرض سعر + مساعد + خيط الزائر (2026-12-10)
@@ -3589,7 +3590,7 @@ async function handle(req, res) {
   { const _g = stagingGate(req);
     const _p0g = String(req.url || '/').split('?')[0];
     if (_g.ok) { try { res.setHeader('x-dz-gate', 'open'); res.setHeader('x-dz-gate-ip', _sgIp(req)); } catch (e) {} }
-    else if (_p0g !== '/api/health') {
+    else if (_p0g !== '/api/health' && !/^\/api\/backup\/(tick|archive)(\?|$)/.test(_p0g)) {   // مسارات الكرون محمية بتوكنها
       let _su = null; try { _su = sessUser(parseCookies(req.headers.cookie).sid); } catch (e) {}
       if (!_su) {
         try { D.audit('staging', 'staging_gate_deny', 'staging_window', 'flag', { why: String(_g.why || '?'), ip: _sgIp(req), path: STAGING_FLAG, uri: String(req.url || '').slice(0, 120) }); } catch (e) {}
