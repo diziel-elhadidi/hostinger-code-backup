@@ -7,7 +7,7 @@ var ADV = {};
 (function () {
   const BG = { pending: '#FFE699', approved: '#C6EFCE', rejected: '#F8CBAD', done: '#BDD7EE', cancelled: '#D9D9D9', agent_approved: '#C6EFCE', agent_rejected: '#F8CBAD', pending_agent: '#FFE699', published: '#C6EFCE', draft: '#FFE699', superseded: '#D9D9D9' };
   const badge = (key, label) => h('span', { class: 'badge', style: 'background:' + (BG[key] || '#eee') }, label);
-  const tbl = (heads, rows, empty) => h('div', { class: 'tblin' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map(x => h('th', {}, x)))), h('tbody', {}, rows.length ? rows : [h('tr', {}, h('td', { colspan: heads.length, class: 'muted' }, empty || 'مفيش بيانات'))])));
+  const tbl = (heads, rows, empty) => h('div', { class: 'tblin' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map(x => h('th', {}, x)))), h('tbody', {}, rows.length ? rows : [h('tr', {}, h('td', { colspan: heads.length, class: 'muted' }, empty || 'لا توجد بيانات'))])));
   const money = (v) => v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const reasonDlg = (title, onOk, required = true) => { const ta = h('textarea', { rows: 3, placeholder: required ? 'السبب (إجباري)' : 'ملاحظة' }); const err = h('div', { class: 'err' });
     modal(title, h('div', {}, ta, err), [h('button', { class: 'btn', onclick: async () => { err.textContent = ''; if (required && ta.value.trim().length < 3) { err.textContent = 'اكتب السبب'; return; } try { await onOk(ta.value.trim()); closeModal(); } catch (e) { err.textContent = e.message || String(e); } } }, 'تأكيد'), h('button', { class: 'btn ghost', onclick: closeModal }, 'إلغاء')]); };
@@ -32,7 +32,7 @@ var ADV = {};
     main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'طلبات تغيير الوكيل')),
       h('p', { class: 'muted', style: 'margin-top:-6px' }, 'المالك بيطلب بسبب، والوكيل الحالي بيرد بسبب، وقرارك هو النهائي. العربية بتفضل مع وكيلها لحد ما تعتمد.'),
       tbl(['العربية', 'المالك', 'من ← إلى', 'سبب المالك', 'رد الوكيل', 'الحالة', ''], d.changes.map(c => h('tr', {}, h('td', {}, c.plate || c.truck), h('td', {}, c.owner_name), h('td', {}, (c.from_name || c.from_agent) + ' ← ' + (c.to_name || 'من غير وكيل')), h('td', {}, c.reason), h('td', {}, c.agent_reason || (c.expired ? 'المهلة خلصت من غير رد' : '—')), h('td', {}, badge(c.status, c.status_label)),
-        h('td', {}, c.can_admin_decide && S.meta.user.manager ? [h('button', { class: 'btn sm', onclick: () => reasonDlg('اعتماد تغيير الوكيل', (r) => act(c.id, 'approve', r)) }, 'اعتماد'), ' ', h('button', { class: 'btn danger sm', onclick: () => reasonDlg('رفض تغيير الوكيل', (r) => act(c.id, 'reject', r)) }, 'رفض')] : null))), 'مفيش طلبات تغيير'));
+        h('td', {}, c.can_admin_decide && S.meta.user.manager ? [h('button', { class: 'btn sm', onclick: () => reasonDlg('اعتماد تغيير الوكيل', (r) => act(c.id, 'approve', r)) }, 'اعتماد'), ' ', h('button', { class: 'btn danger sm', onclick: () => reasonDlg('رفض تغيير الوكيل', (r) => act(c.id, 'reject', r)) }, 'رفض')] : null))), 'لا توجد طلبات تغيير'));
   };
 
   // ---------- مصفوفة الصلاحيات ----------
@@ -74,7 +74,7 @@ var ADV = {};
     if (rp) secs.push(h('div', { class: 'panel' }, h('h4', { class: 'set-h' }, 'المتوقع مقابل المستحق (قراءة بس)'), h('p', { class: 'muted' }, `${rp.trips} رحلة بالجنيه. التقرير ما بيعدّلش أي بيانات.`),
       ...(rp.by_currency && Object.keys(rp.by_currency).length ? [h('p', { class: 'muted' }, 'رحلات بعملات تانية (كل عملة لوحدها، مش مجموعة مع الجنيه):'), tbl(['العملة', 'الطرف', 'المتوقع', 'المستحق', 'المدفوع', 'المتبقي'], Object.entries(rp.by_currency).flatMap(([c, g]) => [['العميل', g.client], ['المورد', g.supplier]].map(([l, s]) => h('tr', {}, h('td', {}, c), h('td', {}, l), h('td', {}, money(s.expected)), h('td', {}, money(s.due)), h('td', {}, money(s.paid)), h('td', {}, money(s.remaining))))))] : []),
       tbl(['', 'المتوقع', 'المستحق', 'المدفوع', 'المتبقي', 'الفجوة (متوقع − مستحق)'], [['العميل', rp.sum.client, rp.gap.client], ['المورد', rp.sum.supplier, rp.gap.supplier]].map(([l, s, g]) => h('tr', {}, h('td', {}, l), h('td', {}, money(s.expected)), h('td', {}, money(s.due)), h('td', {}, money(s.paid)), h('td', {}, money(s.remaining)), h('td', {}, money(g))))),
-      h('h4', { class: 'set-h' }, `تنبيهات للمراجعة (${rp.flag_count})`), tbl(['الرحلة', 'النوع', 'السبب', 'الحالة'], rp.flags.map(f => h('tr', {}, h('td', { dir: 'ltr' }, f.operation), h('td', {}, f.kind), h('td', {}, f.why), h('td', {}, f.status))), 'مفيش تنبيهات')));
+      h('h4', { class: 'set-h' }, `تنبيهات للمراجعة (${rp.flag_count})`), tbl(['الرحلة', 'النوع', 'السبب', 'الحالة'], rp.flags.map(f => h('tr', {}, h('td', { dir: 'ltr' }, f.operation), h('td', {}, f.kind), h('td', {}, f.why), h('td', {}, f.status))), 'لا توجد تنبيهات')));
     if (cl) { const lv = cl.levels; secs.push(h('div', { class: 'panel' }, h('h4', { class: 'set-h' }, 'التصنيف: نوع الشغل × المستوى'), h('p', { class: 'muted' }, 'للعميل المستوى = ائتمان، ولغيره = تنفيذ. تصنيف داخلي بس، وما بيغيّرش معاملة حد.'),
       tbl(['نوع الشغل', 'الإجمالي', ...lv], cl.work_classes.map(w => h('tr', {}, h('td', {}, w), h('td', {}, cl.matrix[w].total), ...lv.map(l => h('td', {}, cl.matrix[w][l] || 0))))))); }
     if (hs) secs.push(h('div', { class: 'panel' }, h('h4', { class: 'set-h' }, 'تاريخ تغيير البارامترات المالية'), tbl(['البارامتر', 'القديم', 'الجديد', 'الوقت'], hs.history.map(x => h('tr', {}, h('td', { dir: 'ltr' }, x.key), h('td', { dir: 'ltr' }, x.old === null ? '—' : JSON.stringify(x.old).slice(0, 60)), h('td', { dir: 'ltr' }, JSON.stringify(x.new).slice(0, 60)), h('td', { dir: 'ltr' }, String(x.at).slice(0, 16).replace('T', ' ')))), 'لسه ما اتغيّر حاجة')));
@@ -88,7 +88,7 @@ var ADV = {};
   const MOVES = { idea: ['draft', 'scheduled', 'published', 'cancelled'], draft: ['idea', 'scheduled', 'published', 'cancelled'], scheduled: ['draft', 'published', 'cancelled'], published: [], cancelled: ['idea'] };
   const BGS = { idea: '#E4DFEC', draft: '#FFE699', scheduled: '#BDD7EE', published: '#C6EFCE', cancelled: '#D9D9D9', eligible: '#FFE699', paid: '#C6EFCE', void: '#D9D9D9' };
   const bd = (k, l) => h('span', { class: 'badge', style: 'background:' + (BGS[k] || '#eee') }, l);
-  const tb = (heads, rows, empty) => h('div', { class: 'tblin' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map(x => h('th', {}, x)))), h('tbody', {}, rows.length ? rows : [h('tr', {}, h('td', { colspan: heads.length, class: 'muted' }, empty || 'مفيش بيانات'))])));
+  const tb = (heads, rows, empty) => h('div', { class: 'tblin' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map(x => h('th', {}, x)))), h('tbody', {}, rows.length ? rows : [h('tr', {}, h('td', { colspan: heads.length, class: 'muted' }, empty || 'لا توجد بيانات'))])));
   const fld = (l, el) => h('div', { class: 'field' }, h('label', {}, l), el);
   const sel = (opts, val, extra) => h('select', extra || {}, opts.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return h('option', { value: v, selected: String(val ?? '') === String(v) }, l); }));
   const noteDlg = (title, ph, onOk, withLink, extra) => { const ta = h('textarea', { rows: 2, placeholder: ph }); const lk = withLink ? h('input', { dir: 'ltr', placeholder: 'https://...' }) : null; const err = h('div', { class: 'err' });
@@ -194,7 +194,7 @@ var ADV = {};
         h('p', {}, `المستقطبين: ${d.totals.referrers} • جابوا: ${d.totals.brought} (تجربة: ${d.totals.brought_test}) • نشطين: ${d.totals.active} • رحلات مقفولة: ${d.totals.trips} • مستحق: ${money(d.totals.eligible_value)} • اتصرف: ${money(d.totals.paid_value)}`),
         tb(['المستقطب', 'الكود', 'جاب', 'منهم تجربة', 'نشطين', 'رحلات مقفولة', 'مستحق', 'اتصرف'], rows, 'مفيش مستقطبين لسه'),
         h('h4', { class: 'set-h' }, 'كل مستقطب جاب مين ونشاطه'),
-        tb(['المستقطب', 'الحساب', 'النوع', 'انضم', 'نشط', 'رحلات مقفولة', 'مكافآت', 'قيمة'], kids, 'مفيش حسابات'),
+        tb(['المستقطب', 'الحساب', 'النوع', 'انضم', 'نشط', 'رحلات مقفولة', 'مكافآت', 'قيمة'], kids, 'لا توجد حسابات'),
         d.removal ? h('div', { class: 'asst-chk warn' }, `بند الإزالة (${d.removal.code} · ${d.removal.decided_on}): ${d.removal.title} — ${d.removal.removed_after}`) : null);
     } else if (tab === 'report') {
       const to = h('input', { type: 'date', value: ADV._gto || new Date().toISOString().slice(0, 10) }); const box = h('div', {});
@@ -221,7 +221,7 @@ var ADV = {};
 // ---------- الإيميلات (إرسال بإيميل الموظف) + أدوات المحتوى (كابشن وتصميم ونشر) ----------
 (function () {
   const fld = (l, el) => h('div', { class: 'field' }, h('label', {}, l), el);
-  const tb = (heads, rows, empty) => h('div', { class: 'tblin' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map(x => h('th', {}, x)))), h('tbody', {}, rows.length ? rows : [h('tr', {}, h('td', { colspan: heads.length, class: 'muted' }, empty || 'مفيش بيانات'))])));
+  const tb = (heads, rows, empty) => h('div', { class: 'tblin' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map(x => h('th', {}, x)))), h('tbody', {}, rows.length ? rows : [h('tr', {}, h('td', { colspan: heads.length, class: 'muted' }, empty || 'لا توجد بيانات'))])));
   const copy = async (text) => { try { await navigator.clipboard.writeText(text); toast('اتنسخ'); } catch { const ta = h('textarea', {}, text); document.body.append(ta); ta.select(); try { document.execCommand('copy'); toast('اتنسخ'); } catch { toast('انسخ يدوي', true); } ta.remove(); } };
 
   // ----- نافذة إرسال إيميل: بتستخدم من أي شاشة -----
@@ -298,7 +298,7 @@ var ADV = {};
   const BGI = { new: '#FFE699', in_progress: '#BDD7EE', waiting: '#E4DFEC', resolved: '#C6EFCE', closed: '#D9D9D9' };
   const PR = { 'عاجل': '#F8CBAD', 'عالي': '#FFE699', 'متوسط': '#DDEBF7', 'منخفض': '#EDEDED' };
   const fld = (l, el) => h('div', { class: 'field' }, h('label', {}, l), el);
-  const tb = (heads, rows, empty) => h('div', { class: 'tblin' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map(x => h('th', {}, x)))), h('tbody', {}, rows.length ? rows : [h('tr', {}, h('td', { colspan: heads.length, class: 'muted' }, empty || 'مفيش بيانات'))])));
+  const tb = (heads, rows, empty) => h('div', { class: 'tblin' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map(x => h('th', {}, x)))), h('tbody', {}, rows.length ? rows : [h('tr', {}, h('td', { colspan: heads.length, class: 'muted' }, empty || 'لا توجد بيانات'))])));
   const stat = (n, l, bad) => h('div', { class: 'panel', style: 'padding:10px 14px;min-width:120px;text-align:center' + (bad ? ';border-color:#c0392b' : '') }, h('div', { style: 'font-size:26px;font-weight:700' + (bad ? ';color:#c0392b' : '') }, n), h('div', { class: 'muted' }, l));
   const flag = (ok, good, bad) => h('div', { class: 'asst-chk ' + (ok ? 'ok' : 'warn') }, ok ? good : bad);
   const nextStates = { new: ['in_progress', 'waiting', 'resolved'], in_progress: ['waiting', 'resolved'], waiting: ['in_progress', 'resolved'], resolved: ['in_progress', 'closed'], closed: [] };
@@ -328,7 +328,7 @@ var ADV = {};
         h('h4', { class: 'set-h' }, 'اشتراكات وتراخيص تقنية'), tb(['الاسم', 'النوع', 'الأهمية', 'ميعاد التجديد', 'متبقي', 'الحالة'], d.subscriptions.map(s => h('tr', {}, h('td', {}, s.name, s.blocks_ops ? h('span', { class: 'badge', style: 'background:#F8CBAD;margin-inline-start:6px' }, 'بيوقف التشغيل') : null), h('td', {}, s.kind), h('td', {}, s.importance), h('td', { dir: 'ltr' }, s.next_renewal || '—'), h('td', {}, s.days_left ?? '—'), h('td', {}, s.status))), 'مفيش اشتراكات محتاجة متابعة'),
         h('h4', { class: 'set-h' }, 'مهام الـ IT'), tb(['المهمة', 'المكلّف', 'الموعد', 'الحالة'], d.tasks.items.map(t => h('tr', {}, h('td', {}, t.title), h('td', {}, t.assignee), h('td', { dir: 'ltr' }, t.due || '—'), h('td', {}, t.status))), 'مفيش مهام IT مفتوحة (سجّل مهمة بتصنيف IT من صفحة المهام)'), h('div', { class: 'actions', style: 'justify-content:flex-start' }, h('a', { class: 'btn ghost sm', href: '#/tasks' }, 'افتح المهام')),
         h('h4', { class: 'set-h' }, 'أقدم البلاغات المفتوحة'), tb(['الكود', 'العنوان', 'الأولوية', 'صاحب البلاغ', 'المسؤول', ''], d.tickets.oldest.map(t => h('tr', {}, h('td', { dir: 'ltr' }, t.code), h('td', {}, t.title), h('td', {}, h('span', { class: 'badge', style: 'background:' + PR[t.priority] }, t.priority)), h('td', {}, t.reporter_name), h('td', {}, t.assignee_name || '—'), h('td', {}, h('button', { class: 'btn ghost sm', onclick: () => open(t.code) }, 'فتح')))), 'مفيش بلاغات مفتوحة'),
-        h('h4', { class: 'set-h' }, 'آخر تنبيهات الأمان'), tb(['الوقت', 'بواسطة', 'الحدث'], sec.recent_alerts.map(a => h('tr', {}, h('td', { dir: 'ltr' }, String(a.at).slice(0, 16).replace('T', ' ')), h('td', {}, a.by), h('td', {}, a.title || a.action))), 'مفيش تنبيهات'));
+        h('h4', { class: 'set-h' }, 'آخر تنبيهات الأمان'), tb(['الوقت', 'بواسطة', 'الحدث'], sec.recent_alerts.map(a => h('tr', {}, h('td', { dir: 'ltr' }, String(a.at).slice(0, 16).replace('T', ' ')), h('td', {}, a.by), h('td', {}, a.title || a.action))), 'لا توجد تنبيهات'));
     } else {
       const q = tab === 'mine' ? '?assignee=me' : ''; const d = await api('it/tickets' + q);
       body.replaceChildren(tb(['الكود', 'العنوان', 'التصنيف', 'الأولوية', 'الحالة', 'صاحب البلاغ', 'المسؤول', ''], d.tickets.map(t => h('tr', {}, h('td', { dir: 'ltr' }, t.code), h('td', {}, t.title), h('td', {}, t.category), h('td', {}, h('span', { class: 'badge', style: 'background:' + PR[t.priority] }, t.priority)), h('td', {}, h('span', { class: 'badge', style: 'background:' + BGI[t.status] }, t.status_label)), h('td', {}, t.reporter_name), h('td', {}, t.assignee_name || '—'), h('td', {}, h('button', { class: 'btn ghost sm', onclick: () => open(t.code) }, 'فتح')))), 'مفيش بلاغات'));
@@ -338,7 +338,7 @@ var ADV = {};
 
 // ---------- الخزائن ومراجعة تتبّع الفلوس ----------
 (function () {
-  const tb = (heads, rows, empty) => h('div', { class: 'tblin' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map(x => h('th', {}, x)))), h('tbody', {}, rows.length ? rows : [h('tr', {}, h('td', { colspan: heads.length, class: 'muted' }, empty || 'مفيش بيانات'))])));
+  const tb = (heads, rows, empty) => h('div', { class: 'tblin' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map(x => h('th', {}, x)))), h('tbody', {}, rows.length ? rows : [h('tr', {}, h('td', { colspan: heads.length, class: 'muted' }, empty || 'لا توجد بيانات'))])));
   const m = (v) => v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const KIND = { ledger: 'الحسابات', custody: 'عهدة', tax: 'ضريبة', expense: 'مصروف', payout: 'مدفوع لوكيل' };
   ADV.treasury = async (main) => {

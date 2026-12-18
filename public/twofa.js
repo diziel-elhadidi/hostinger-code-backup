@@ -177,7 +177,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         api('2fa/enable', { method: 'POST', body: { code: inp.value.trim() } }).then(function (res) {
           S.setup = null;
           showCodesOnce(res.recovery, 'أكواد الطوارئ بتاعتك');
-          toast('اتفعّل التحقق بخطوتين');
+          toast('تم تفعيل التحقق بخطوتين');
           loadMe();
         }).catch(function (e) { err.textContent = e.message; btn.disabled = false; });
       };
