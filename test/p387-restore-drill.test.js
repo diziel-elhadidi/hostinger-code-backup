@@ -9,7 +9,9 @@ const { DatabaseSync } = require('node:sqlite');
 let fails = 0;
 const ok = (cond, label, extra) => { if (!cond) { fails++; console.log('✗ ' + label + (extra ? ' — ' + extra : '')); } else console.log('✓ ' + label); };
 
-const DIR = fs.mkdtempSync(path.join(os.homedir(), '.p387-'));
+const DIR = fs.mkdtempSync(path.join(os.tmpdir(), '.p387-'));   // 2026-12-19 (أمر main): tmpdir مش الـhome — الأطلال كانت بتتكوم
+{ const { tmpRefusedByGuard } = require('../ops/tmpguard');
+  if (tmpRefusedByGuard(DIR, __dirname)) { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {} console.log('SKIP: حارس /tmp رفض مجلد مؤقت — شغّل من الـCI (TMPDIR=$RUNNER_TEMP)'); process.exit(0); } }
 fs.mkdirSync(path.join(DIR, 'backups'), { recursive: true });
 fs.writeFileSync(path.join(DIR, 'backups', 'Diziel-backup-auto-2026-12-10-0330.dzbk'), 'y'.repeat(2048));   // الأقدم الأول
 fs.writeFileSync(path.join(DIR, 'backups', 'Diziel-backup-auto-2026-12-17-0330.dzbk'), 'x'.repeat(2048));   // الأحدث آخر (mtime)
