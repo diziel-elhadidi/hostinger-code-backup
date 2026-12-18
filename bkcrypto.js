@@ -10,7 +10,7 @@ function decrypt(buf, pw) { if (!buf.subarray(0, 5).equals(MAGIC)) throw new Err
 const MAGIC2 = Buffer.from('DZBK2');
 function encryptKey(raw, key32, kid, wrapped) {
   if (!Buffer.isBuffer(key32) || key32.length !== 32) throw new Error('bkcrypto.encryptKey: محتاج مفتاح 32 بايت');
-  const kidBuf = Buffer.from(String(kid), 'utf8'); if (kidBuf.length > 255) throw new Error('bkcrypto.encryptKey: kid طويل أوي');
+  const kidBuf = Buffer.from(String(kid), 'utf8'); if (kidBuf.length > 255) throw new Error('bkcrypto.encryptKey: kid طويل جدًا');
   if (!Buffer.isBuffer(wrapped) || wrapped.length > 65535) throw new Error('bkcrypto.encryptKey: wrapped غير صالح');
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key32, iv), ct = Buffer.concat([c.update(raw), c.final()]);
   const head = Buffer.alloc(1 + kidBuf.length + 2); head[0] = kidBuf.length; kidBuf.copy(head, 1); head.writeUInt16BE(wrapped.length, 1 + kidBuf.length);

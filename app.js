@@ -2612,7 +2612,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     if (key === 'operations' && creating && inputs.has_custody && S.meta.entities.custody && S.meta.entities.custody.can.create) {
       const cOpts = (S.meta.entities.custody.fields.find(f => f.k === 'method') || {}).opts || [];
       const cam = h('input', { type: 'text', inputmode: 'decimal', class: 'numin', autocomplete: 'off', placeholder: 'مبلغ العهدة', 'aria-label': 'مبلغ العهدة' }), cmt = h('select', { autocomplete: 'off', 'aria-label': 'طريقة دفع العهدة' }, cOpts.map(o => h('option', { value: o, selected: o === 'نقدي' }, o)));
-      const cbox = h('div', { class: 'asst-chk', hidden: true }, h('b', {}, 'عهدة تُسجّل مع فتح الرحلة'), h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'مبلغ العهدة'), cam), h('div', { class: 'field' }, h('label', {}, 'طريقة الدفع'), cmt)), h('small', { class: 'muted' }, 'لو سجّلت مبلغ، العهدة والرحلة بيتحفظوا مع بعض: لو أي حاجة فشلت، مفيش رحلة ومفيش عهدة.'));
+      const cbox = h('div', { class: 'asst-chk', hidden: true }, h('b', {}, 'عهدة تُسجّل مع فتح الرحلة'), h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'مبلغ العهدة'), cam), h('div', { class: 'field' }, h('label', {}, 'طريقة الدفع'), cmt)), h('small', { class: 'muted' }, 'إن سجّلت مبلغًا، تُحفظ العهدة والرحلة معًا: إن فشل أي شيء فلا رحلة ولا عهدة.'));
       inputs.has_custody.parentElement.append(cbox); const updC = () => { cbox.hidden = inputs.has_custody.value !== 'نعم'; }; inputs.has_custody.addEventListener('change', updC); updC();
       custNew = () => { if (cbox.hidden) return null; const v = numVal(cam); if (!v) return null; if (!/^\d+\.?\d*$/.test(v) || !(+v > 0)) throw new Error('مبلغ العهدة: اكتب رقم صحيح أكبر من صفر'); return { amount: v, method: cmt.value || null, side: 'العميل والمورد' }; };
     }
@@ -11692,7 +11692,7 @@ async function siteHome() {
   let st = null;
   const mapHost = h('section', { class: 'dz-wrap12', id: 'map-band', style: 'margin:26px auto' },
     h('div', { class: 'dz-page-card' },
-      h('div', { class: 'lx-head2', style: 'margin-bottom:12px' }, h('div', {}, eyebrow('التغطية المباشرة'), h('h2', {}, 'شوف شحنتك فين دلوقتي')), h('p', { class: 'muted' }, 'خريطة توضح التغطية بين المحافظات — أو افتح صفحة التتبع لمتابعة رحلتك برقمها.')),
+      h('div', { class: 'lx-head2', style: 'margin-bottom:12px' }, h('div', {}, eyebrow('التغطية المباشرة'), h('h2', {}, 'اعرف موقع شحنتك الآن')), h('p', { class: 'muted' }, 'خريطة توضح التغطية بين المحافظات — أو افتح صفحة التتبع لمتابعة رحلتك برقمها.')),
       h('div', { id: 'home-map-slot' })));
 
   // باند 3 صور حقيقية مرخصة بمكانها (بدون ph_eg_ring)

@@ -43589,7 +43589,7 @@
    "src": "ui"
   },
   "ui.6581": {
-   "ar": "لو سجّلت مبلغ، العهدة والرحلة بيتحفظوا مع بعض: لو أي حاجة فشلت، مفيش رحلة ومفيش عهدة.",
+   "ar": "إن سجّلت مبلغًا، تُحفظ العهدة والرحلة معًا: إن فشل أي شيء فلا رحلة ولا عهدة.",
    "en": "If you record an amount, the custody and the trip are saved together: if anything fails, there is no trip and no custody.",
    "src": "ui"
   },
@@ -44019,7 +44019,7 @@
    "src": "ui"
   },
   "ui.6667": {
-   "ar": "bkcrypto.encryptKey: kid طويل أوي",
+   "ar": "bkcrypto.encryptKey: kid طويل جدًا",
    "en": "bkcrypto.encryptKey: the kid is too long",
    "src": "ui"
   },
@@ -44524,7 +44524,7 @@
    "src": "ui"
   },
   "ui.6768": {
-   "ar": "384: سواق بالاتنين معتمدين → مفيش نواقص",
+   "ar": "384: سائق بالاثنين معتمدين → لا نواقص",
    "en": "384: a driver with both approved → no gaps",
    "src": "ui"
   },
@@ -44644,7 +44644,7 @@
    "src": "ui"
   },
   "ui.6792": {
-   "ar": "من التسجيلات الجديدة، اللي اتفعّلت بعد مراجعة المستندات",
+   "ar": "من التسجيلات الجديدة، التي فُعّلت بعد مراجعة المستندات",
    "en": "Of the new registrations, those activated after document review",
    "src": "ui"
   },
@@ -44664,22 +44664,22 @@
    "src": "ui"
   },
   "ui.6796": {
-   "ar": "لسه مفيش محتوى",
+   "ar": "لا يوجد محتوى بعد",
    "en": "No content yet",
    "src": "ui"
   },
   "ui.6797": {
-   "ar": "لسه مفيش حملات",
+   "ar": "لا توجد حملات بعد",
    "en": "No campaigns yet",
    "src": "ui"
   },
   "ui.6798": {
-   "ar": "لسه مفيش مكافآت مستحقة",
+   "ar": "لا توجد مكافآت مستحقة بعد",
    "en": "No rewards due yet",
    "src": "ui"
   },
   "ui.6799": {
-   "ar": "مفيش مستقطبين لسه",
+   "ar": "لا يوجد مستقطبون بعد",
    "en": "No recruiters yet",
    "src": "ui"
   },
@@ -44689,22 +44689,22 @@
    "src": "ui"
   },
   "ui.6801": {
-   "ar": "مفيش محتوى في الأسبوع ده",
+   "ar": "لا يوجد محتوى في هذا الأسبوع",
    "en": "No content this week",
    "src": "ui"
   },
   "ui.6802": {
-   "ar": "مفيش حملات نشطة",
+   "ar": "لا توجد حملات نشطة",
    "en": "No active campaigns",
    "src": "ui"
   },
   "ui.6803": {
-   "ar": "مفيش رحلات خارجية",
+   "ar": "لا توجد رحلات خارجية",
    "en": "No external trips",
    "src": "ui"
   },
   "ui.6804": {
-   "ar": "مقفول لحد بعد الدخل. تفعيله لمدير النظام وبتنبيه. مفيش وكيل ذكي متبني لسه.",
+   "ar": "مقفول حتى ما بعد الدخل. تفعيله لمدير النظام مع تنبيه. لا يوجد وكيل ذكي مبني بعد.",
    "en": "Locked until after income. Enabling it is for the system admin and with an alert. No smart agent is built yet.",
    "src": "ui"
   },
@@ -44714,12 +44714,12 @@
    "src": "ui"
   },
   "ui.6806": {
-   "ar": "لسه مفيش رحلات معتمدة بسعر",
+   "ar": "لا توجد رحلات معتمدة بسعر بعد",
    "en": "No trips approved with a price yet",
    "src": "ui"
   },
   "ui.6807": {
-   "ar": "لازم إيميلك الشخصي يتسجّل في ملفك (إدارة المستخدمين) عشان الرد يوصل لك.",
+   "ar": "يجب تسجيل إيميلك الشخصي في ملفك (إدارة المستخدمين) ليصلك الرد.",
    "en": "Your personal email must be registered in your profile (user management) so the reply reaches you.",
    "src": "ui"
   },
@@ -44734,7 +44734,7 @@
    "src": "ui"
   },
   "ui.6810": {
-   "ar": "لسه ما اتبعتش إيميل",
+   "ar": "لم يُرسل أي إيميل بعد",
    "en": "No email has been sent yet",
    "src": "ui"
   },
@@ -44754,7 +44754,7 @@
    "src": "ui"
   },
   "ui.6814": {
-   "ar": "مفيش نصوص",
+   "ar": "لا توجد نصوص",
    "en": "No texts",
    "src": "ui"
   },
@@ -44764,7 +44764,7 @@
    "src": "ui"
   },
   "ui.6816": {
-   "ar": "لسه ما اتغيّر حاجة",
+   "ar": "لم يتغيّر شيء بعد",
    "en": "Nothing has changed yet",
    "src": "ui"
   },
@@ -45204,7 +45204,7 @@
    "src": "ui"
   },
   "ui.6904": {
-   "ar": "شوف شحنتك فين دلوقتي",
+   "ar": "اعرف موقع شحنتك الآن",
    "en": "See where your shipment is now",
    "src": "ui"
   },
@@ -46239,7 +46239,7 @@
    "src": "ui"
   },
   "ui.7111": {
-   "ar": "الطلب بقى عندك",
+   "ar": "أصبح الطلب لديك",
    "en": "The request is now with you",
    "src": "ui"
   },
