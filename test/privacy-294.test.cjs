@@ -42,7 +42,7 @@ ok(R.normalizeRole('privacy_officer').role === 'privacy_officer' && R.normalizeR
 // ---- ٤) الصلاحية ----
 ok(P.can({ id: 1, username: 'priv', role: 'privacy_officer' }) === true, 'مسؤول الخصوصية يدخل');
 ok(P.can({ id: 2, username: 'sales1', role: 'sales' }) === false, 'السيلز ما يدخلش شاشة الخصوصية');
-ok(P.can({ id: 3, username: 'admin1', role: 'admin' }) === true, 'مدير النظام يدخل شاشة الخصوصية (قرار محمد ١٨ ديسمبر)');
+ok(P.can({ id: 3, username: 'admin1', role: 'admin' }) === false, 'مدير النظام ممنوع من شاشة الخصوصية (قرار محمد ١٩ ديسمبر — التضييق)');
 
 // ---- ٥) القايمة المقنّعة ----
 D.db.prepare("INSERT INTO parties(code,name,type,status,phone,national_id) VALUES('CD-1','محمد الهديدي','عميل مباشر','نشط','01000192313','29808150101234')").run();
