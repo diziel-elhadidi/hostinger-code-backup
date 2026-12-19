@@ -3155,6 +3155,38 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   //   /api/place-profiles/* → placeprofiles.js (وليس /api/places/* لأن places.js يأخذ كل GET /api/places/<أي شيء> ككود مكان)
   { const mod = p[0] === 'bol' ? EXT_BOL : p[0] === 'place-profiles' ? EXT_PLACEPROF : p[0] === 'deficit' ? EXT_DEFICIT : p[0] === 'invoices' ? EXT_INV : null;
     if (mod && await mod.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, HttpErr })) return; }
+  if (p[0] === 'tasks' && p[1] === 'by-emp' && method === 'GET') {   // عرض «بالموظف» في شاشة المهام: تجميع قراءة فقط من tasks (assignee · status · proof_kind · updated_at)
+    const isOwnerT = (() => { try { return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } })();
+    const mgrT = isOwnerT || ['admin', 'executive', 'ops_mgr'].includes(String(u.role));
+    const STG = ['جديدة', 'تم التنفيذ — بانتظار التوثيق', 'بانتظار مراجعة كلود', 'بانتظار اعتمادك', 'معتمد'];   // 2026-12-19: مراحل البورد الخمسة
+    const rowsT = D.db.prepare('SELECT code,title,assignee,status,proof_url,proof_kind,updated_at,created_at,due FROM tasks').all();
+    const roleOf = {}; try { for (const x of D.db.prepare('SELECT username,name,role FROM users').all()) roleOf[String(x.username || '').toLowerCase()] = { name: x.name || '', role: M.ROLES[x.role_full || x.role] || x.role || '' }; } catch (e) {}
+    const by = new Map();
+    for (const t of rowsT) {
+      const key = String(t.assignee || '').trim(); if (!key) continue;
+      if (!mgrT && key.toLowerCase() !== String(u.username || '').toLowerCase()) continue;
+      const name = String((roleOf[key.toLowerCase()] || {}).name || key).trim();
+      if (!by.has(key)) by.set(key, { key, name, role: (roleOf[key.toLowerCase()] || {}).role || '', stages: { 'جديدة': 0, 'تم التنفيذ — بانتظار التوثيق': 0, 'بانتظار مراجعة كلود': 0, 'بانتظار اعتمادك': 0, 'معتمد': 0 }, total: 0, no_proof: [], last: null });
+      const g = by.get(key); g.total++;
+      const st = String(t.status || ''); if (STG.includes(st)) g.stages[st]++;
+      const hasPf = !!(String(t.proof_url || '').trim() || String(t.proof_kind || '').trim());
+      if (!hasPf && st !== 'معتمد') g.no_proof.push(String(t.code || ''));
+      const at = String(t.updated_at || t.created_at || '');
+      if (!g.last || at > g.last.at) g.last = { at, code: String(t.code || ''), title: String(t.title || '') };
+    }
+    const out = [...by.values()].map((g) => {
+      const open = g.stages['جديدة'] + g.stages['تم التنفيذ — بانتظار التوثيق'] + g.stages['بانتظار مراجعة كلود'] + g.stages['بانتظار اعتمادك'];
+      let dir;
+      if (g.no_proof.length) dir = { stage: 'محتاج إثبات', text: 'مستني منه دليل على ' + g.no_proof.length + ' بند قبل ما يتقفل' };
+      else if (g.stages['بانتظار اعتمادك']) dir = { stage: 'مستني اعتماد', text: g.stages['بانتظار اعتمادك'] + ' بند مستني اعتماد المالك' };
+      else if (g.stages['بانتظار مراجعة كلود']) dir = { stage: 'مستني مراجعة', text: g.stages['بانتظار مراجعة كلود'] + ' بند مستني مراجعة كلود' };
+      else if (g.stages['تم التنفيذ — بانتظار التوثيق']) dir = { stage: 'مستني توثيق', text: g.stages['تم التنفيذ — بانتظار التوثيق'] + ' بند خلص ومستني التوثيق' };
+      else if (g.stages['جديدة']) dir = { stage: 'لسه مابدأش', text: g.stages['جديدة'] + ' بند جديدة محتاجة بدء' };
+      else dir = { stage: 'خلص', text: 'مفيش حاجة مفتوحة عنده' };
+      return { key: g.key, name: g.name, role: g.role, total: g.total, stages: g.stages, open, no_proof: g.no_proof.slice(0, 12), no_proof_count: g.no_proof.length, last: g.last, direction: dir };
+    }).sort((a, b) => (b.no_proof_count - a.no_proof_count) || (b.open - a.open) || a.name.localeCompare(b.name, 'ar'));
+    return send(res, 200, { rows: out, stages: STG, total: out.length, all: mgrT, read_at: new Date().toISOString() });
+  }
   if (p[0] === 'tasks' && p[1] === 'no-login' && method === 'GET') {   // المهام المسندة لأكواد موظفين من غير حساب دخول — ورا فلتر الإشعار المجمّع
     if (!M.entities.tasks.read.includes(u.role)) throw forbid();
     const list = require('./notify').noLoginTasks();
