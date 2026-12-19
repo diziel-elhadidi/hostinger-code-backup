@@ -2802,6 +2802,15 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
           if (why == null) return; if (why.trim().length < 5) throw new Error('سبب التجاوز لازم 5 أحرف على الأقل'); body.fin_close_override = why.trim(); } }
 
       if (key === 'offers' && creditOv && creditOv.checked) { const why = (creditOvWhy && creditOvWhy.value || '').trim(); if (why.length < 3) throw new Error('اكتب سبب الموافقة الاستثنائية على الحد الائتماني (3 أحرف على الأقل)'); body.credit_override = true; body.credit_override_reason = why; }   // credit-override-ui
+      if (creating && key === 'tasks') {   // 2026-12-19 (قاعدة المالك): مفيش مهمة تتسجل من غير تحقق — خطوة تانية إلزامية
+        const what = await askText('انت بتتأكد من إيه بالظبط؟', '', { required: true, ok: 'التالي' });
+        if (what === null || !String(what).trim()) { err.textContent = 'مفيش مهمة تتسجل من غير تحقق'; toast('مفيش مهمة تتسجل من غير تحقق', true); return; }
+        const src = await askText('مصدره إيه؟ (ورقة/شخص/لينك/سجل)', '', { required: true, ok: 'تأكيد وتسجيل' });
+        if (src === null || !String(src).trim()) { err.textContent = 'مفيش مهمة تتسجل من غير تحقق'; toast('مفيش مهمة تتسجل من غير تحقق', true); return; }
+        body.verified_by = (S.meta.user && (S.meta.user.username || S.meta.user.name)) || 'user';
+        body.verified_at = new Date().toISOString();
+        body.verify_note = String(what).trim() + ' — المصدر: ' + String(src).trim();
+      }
       if (creating) { if (veh) veh.apply(body); const res = await api(key, { method: 'POST', body }); toast((veh && veh.done(res)) || (approvable && !canApproveUI(key, body) ? 'تم الحفظ — بانتظار موافقة الإدارة' : 'تم الحفظ')); } else { if (!Object.keys(body).length) { closeModal(); return; }
         if (key === 'leads' && body.stage && needLog(row, body.stage)) { closeModal(); quickLog({ lead: row.code }, row.name, { note: LOG_NOTE(body.stage), after: async () => { if (body.stage === 'تم الفوز' && !row.client) { const ct = await askClientType(row.name); if (!ct) { invalidate(); route(); return; } body.client_type = ct; }
           const res = await api(`leads/${row.code}`, { method: 'PUT', body }); toast(res && res.client ? 'تم التحويل إلى عميل: ' + res.client : 'تم التعديل'); invalidate(); if (res && res.client) location.hash = '#/clients/' + res.client; else route(); } }); return; }
