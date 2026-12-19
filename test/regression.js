@@ -69,6 +69,10 @@ async function live() {
   process.env.PORT = String(3900 + (process.pid % 90));
   process.env.ADMIN_PASSWORD = 'Rg!pass1234';
   process.env.FEATURE_2FA = '0';
+  // 2026-12-19: FAST_LOGIN بيشترط مسار test.diziel.app — في الـCI الكود تحت /home/runner/work
+  // فالدخول كان بيرجع لمسار كود الإيميل (mail_not_configured) والصلاحيات كلها 403/401.
+  process.env.DIZIEL_TEST_FAST_LOGIN = '1';
+  if (!/test\.diziel\.app/i.test(String(process.env.LSNODE_ROOT || ''))) process.env.LSNODE_ROOT = 'test.diziel.app';
   process.env.DIZIEL_BREAKGLASS = '1';
   try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, filename: ep, loaded: true,
     exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => {}, assertNotProdWrite: () => {}, drillActive: () => false,
