@@ -15502,5 +15502,6 @@ window.I18N_EN={
   "بانتظار اعتمادك (بنود الخطة)":"Awaiting your approval (plan items)",
   "معتمد ومنفّذ (بنود الخطة)":"Approved and done (plan items)",
   "مقفول بلا دليل واضح (بنود الخطة)":"Closed without clear proof (plan items)",
-  "منهم بنود الخطة {} · مهام قديمة {}":"Of which {} are plan items · {} older tasks"
+  "منهم بنود الخطة {} · مهام قديمة {}":"Of which {} are plan items · {} older tasks",
+  "{} بنود خطة · {} مهام قديمة ({})":"{} plan items · {} older tasks ({})"
 };
