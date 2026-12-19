@@ -72,7 +72,7 @@ function status() {
   if (!e) {
     return {
       ok: false, engine: null,
-      reason: 'لا يوجد محرك قراءة صور على السيرفر. المطلوب: تثبيت tesseract مع اللغة الشاحنة (ara) أو حزمة tesseract.js.',
+      reason: 'لا يوجد محرك قراءة صور على السيرفر. المطلوب: تثبيت tesseract مع اللغة العربية (ara) أو حزمة tesseract.js.',
     };
   }
   const haveAr = e.kind === 'cli' ? (e.langs || []).some((x) => /^ara/i.test(x)) : true;
