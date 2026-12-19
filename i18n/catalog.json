@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 90037,
+   "ui": 90043,
    "enum": 1
   },
   "counts": {
-   "total": 15610,
+   "total": 15616,
    "error": 2082,
-   "ui": 13415,
+   "ui": 13421,
    "enum": 113
   }
  },
@@ -78289,6 +78289,36 @@
   "ui.90036": {
    "ar": "كل الأدلة ({})",
    "en": "All proofs ({})",
+   "src": "ui"
+  },
+  "ui.90037": {
+   "ar": "بلا دليل (بنود الخطة)",
+   "en": "No proof (plan items)",
+   "src": "ui"
+  },
+  "ui.90038": {
+   "ar": "بانتظار مراجعة كلود (بنود الخطة)",
+   "en": "Awaiting Claude review (plan items)",
+   "src": "ui"
+  },
+  "ui.90039": {
+   "ar": "بانتظار اعتمادك (بنود الخطة)",
+   "en": "Awaiting your approval (plan items)",
+   "src": "ui"
+  },
+  "ui.90040": {
+   "ar": "معتمد ومنفّذ (بنود الخطة)",
+   "en": "Approved and done (plan items)",
+   "src": "ui"
+  },
+  "ui.90041": {
+   "ar": "مقفول بلا دليل واضح (بنود الخطة)",
+   "en": "Closed without clear proof (plan items)",
+   "src": "ui"
+  },
+  "ui.90042": {
+   "ar": "منهم بنود الخطة {} · مهام قديمة {}",
+   "en": "Of which {} are plan items · {} older tasks",
    "src": "ui"
   }
  }
