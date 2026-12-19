@@ -40,10 +40,18 @@ jobs:
       # TMPDIR=$RUNNER_TEMP عشان os.tmpdir() في التيستات يبقى جوه الـrunner، فيتحقق استثناء
       # حارس /tmp (كود تحت /home/runner/work + بيانات جوه $RUNNER_TEMP).
       # السقف ١٢٠ ثانية، و٣٠٠ للسويتات الطويلة المسمّاة بس (monitor / regression / run-all).
+      # 2026-12-19 (أمر main): التيستات اللي بتنسخ قاعدة مصدر كانت محجوبة في الـCI (مفيش ops-data/app.db).
+      # بنبنيها من schema.sql — نفس السكيما اللي برود مبني عليها — والملف مش بيتكومّت.
+      - name: قاعدة مصدر للـCI (من schema.sql)
+        env:
+          NODE_ENV: test
+        run: node scripts/ci-src-db.js
+
       - name: تيستات الوحدات (test/*.js)
         env:
           NODE_ENV: test
           DZ_ENVGUARD_CI: '1'
+          DZ_SRC_DB: ${{ github.workspace }}/ops-data/app.db
           TMPDIR: ${{ runner.temp }}
         run: |
           set +e

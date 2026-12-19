@@ -1,14 +1,14 @@
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
 const ROOT = path.join(__dirname, '..');
-const D = path.join(os.homedir(), 'domains/test.diziel.app/restore-drill-llmethod');
+const D = require('./_drill').mk('llmethod');   // 2026-12-19: نفس قاعدة الدريل — يشتغل في الـCI كمان
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + (x ? ' :: ' + x : '')); } };
 fs.rmSync(D, { recursive: true, force: true });
 fs.mkdirSync(D, { recursive: true });
 fs.writeFileSync(path.join(D, '.drill'), '');
 // 2026-12-18 (أمر main): لو مفيش قاعدة مصدر (زي الـCI) — skip واضح بدل ENOENT.
-const SRC_DB = path.join(ROOT, '..', 'ops-data', 'app.db');
+const SRC_DB = process.env.DZ_SRC_DB || path.join(ROOT, '..', 'ops-data', 'app.db');   // 2026-12-19: مسار الـCI
 if (!fs.existsSync(SRC_DB)) { console.log('SKIP: no source db — ' + SRC_DB); process.exit(0); }
 fs.copyFileSync(SRC_DB, path.join(D, 'app.db'));
 process.env.DATA_DIR = D;
