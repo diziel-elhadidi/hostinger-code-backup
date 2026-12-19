@@ -3,7 +3,7 @@
 //   node test/monitor.test.js
 // بيشتغل على قاعدة مؤقتة من الصفر — مفيش أي لمس لبرود ولا حتى لملفات المشروع.
 const fs = require('fs'), os = require('os'), path = require('path');
-const DIR = process.env.DATA_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'dzmon-'));   // 2026-12-19 (أمر main): مجلد مؤقت في tmpdir مش في الـhome — الأطلال كانت بتتكوم
+const DIR = process.env.DATA_DIR || require('./_drill').mk('dzmon-');   // 2026-12-19 (أمر main): مجلد مؤقت في tmpdir مش في الـhome — الأطلال كانت بتتكوم
 // الحارس في db.js بيرفض /tmp على الاستضافة. skip واضح بدل ما نرجع للـhome.
 { const { tmpRefusedByGuard } = require('../ops/tmpguard');
   if (tmpRefusedByGuard(DIR, __dirname)) { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {} console.log('SKIP: حارس /tmp رفض مجلد مؤقت — شغّل من الـCI (TMPDIR=$RUNNER_TEMP)'); process.exit(0); } }

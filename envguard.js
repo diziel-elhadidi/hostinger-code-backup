@@ -121,7 +121,9 @@ function check(opts) {
   if (String(process.env.DZ_ENVGUARD_CI || '') === '1') {
     const ciCode = /^\/home\/runner\/work\//.test(String(codeDir || ''));
     const ciRoots = [process.env.RUNNER_TEMP, process.env.GITHUB_WORKSPACE].filter(Boolean).map(realDir);
-    const ciData = ciRoots.some((r) => r && (realDir(dataDir) === r || realDir(dataDir).startsWith(r + '/')));
+    // 2026-12-19 (أمر main): نفس قاعدة الدريل بالحرف — الاسم يبدأ dz-test- والملف .drill موجود.
+    // قبل كده كان بياخد أي مسار جوه RUNNER_TEMP، والتيست السلبي اللي كان المفروض يمسك ده كان محجوب.
+    const ciData = isDrillDir(dataDir) && ciRoots.some((r) => r && (realDir(dataDir) === r || realDir(dataDir).startsWith(r + '/')));
     const line = 'ENV GUARD CI: code=' + codeDir + ' data=' + dataDir + ' allowed=' + (ciCode && ciData);
     try { fs.appendFileSync('/home/u203575446/private-backups-diziel/envguard-ci.log', new Date().toISOString() + ' ' + line + '\n'); } catch (e) {}
     try { console.log(line); } catch (e) {}

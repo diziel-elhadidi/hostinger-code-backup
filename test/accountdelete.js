@@ -6,7 +6,7 @@
 //   **كل جدول وكل عمود** وكل ملف على القرص — إلا المستند القانوني الصادر.
 // ============================================================================
 const path = require('path'), fs = require('fs'), os = require('os');
-const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ad-'));
+const DIR = require('./_drill').mk('ad-');
 process.env.DATA_DIR = DIR;
 fs.mkdirSync(path.join(DIR, 'files'), { recursive: true });
 // 2026-12-19 (أمر main): مفيش أطلال في الـhome — المجلد المؤقت بيتشال على أي مسار خروج (sync، جوه 'exit').

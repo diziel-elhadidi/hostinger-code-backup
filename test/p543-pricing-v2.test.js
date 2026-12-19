@@ -10,7 +10,7 @@ const path = require('node:path'), fs = require('node:fs'), os = require('node:o
 
 // الحساب الرياضي مش محتاج قاعدة: بنحقن بديل لـdb.js قبل تحميل pricing عشان الاختبار يشتغل في أي مكان
 // (db.js نفسه بيحرس على بيئة domains/ — الاختبار ده مش بيلمس تيست ولا برود).
-const DIR = fs.mkdtempSync(path.join(os.tmpdir(), '.p543-'));   // 2026-12-19 (أمر main): tmpdir مش الـhome — الأطلال كانت بتتكوم
+const DIR = require('./_drill').mk('.p543-');   // 2026-12-19 (أمر main): tmpdir مش الـhome — الأطلال كانت بتتكوم
 { const { tmpRefusedByGuard } = require('../ops/tmpguard');
   if (tmpRefusedByGuard(DIR, __dirname)) { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {} console.log('SKIP: حارس /tmp رفض مجلد مؤقت — شغّل من الـCI (TMPDIR=$RUNNER_TEMP)'); process.exit(0); } }
 const stub = (rel, exports) => { const p = require.resolve(rel); require.cache[p] = { id: p, filename: p, loaded: true, exports }; };

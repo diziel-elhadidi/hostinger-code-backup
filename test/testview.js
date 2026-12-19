@@ -12,7 +12,7 @@
 // 2026-12-19 (أمر main): التيست بيحمي الفلتر، فلازم يشغّل مفتاحه. الفلتر في db.js:752 شغال بـFORCE_TEST_FILTER=1 بس.
 process.env.FORCE_TEST_FILTER = '1';
 const path = require('path'), fs = require('fs'), os = require('os');
-const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'tv-'));
+const DIR = require('./_drill').mk('tv-');
 process.env.DATA_DIR = DIR;
 process.env.PORT = String(3800 + (process.pid % 150));
 // 2026-12-19 (أمر main): مفيش أطلال — المجلد المؤقت بيتشال على أي مسار خروج (sync، جوه 'exit').

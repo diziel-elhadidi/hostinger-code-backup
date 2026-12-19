@@ -8,7 +8,7 @@ let ok = 0, bad = 0;
 function check(name, cond, extra) { if (cond) { ok++; console.log('✓ ' + name); } else { bad++; console.log('✗ ' + name + (extra ? ' — ' + extra : '')); } }
 
 function run(code, env) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'procsafe-'));
+  const dir = require('./_drill').mk('procsafe-');
   const r = spawnSync(process.execPath, ['-e', code], {
     cwd: ROOT, encoding: 'utf8', timeout: 20000,
     env: Object.assign({}, process.env, { DATA_DIR: dir }, env || {})
