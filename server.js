@@ -1422,7 +1422,17 @@ async function apiInner(req, res, url) {
     const u = getUser(req); if (!u) throw forbid('سجّل الدخول');
     if (!EX.isMgr(u)) throw forbid('هذه الصفحة للإدارة فقط');   // 2026-12-10: كانت بتتسرّب لأي حساب بوابة (عميل/مورد/مالك عربية)
     ensureOpenTables();
-    const payload = loadOpenPayload() || {};
+    let payload = loadOpenPayload() || {};
+    // 2026-12-19 (DEF-04): الشاشة كانت بتقرا ملف open-items.json المولّد — وكان فاضي، فبتوري صفر بند والنظام فيه ٧٦٦.
+    // الوقتي لو الملف مش فيه مجموعات، نبنيها من جدول المهام نفسه: المفتوح = أي بند مش «مكتملة» ولا «ملغاة».
+    if (!Array.isArray(payload.groups) || !payload.groups.length) {
+      try { const _rows = D.db.prepare("SELECT code,title,status,dept,priority,assignee,due FROM tasks WHERE status NOT IN ('مكتملة','ملغاة') AND COALESCE(review_state,'') <> 'سجل آلي' ORDER BY id DESC").all();
+        const _by = new Map();
+        for (const r of _rows) { const k = String(r.dept || 'غير مصنّف'); if (!_by.has(k)) _by.set(k, []); _by.get(k).push({ id: r.code, title: r.title, status: r.status, priority: r.priority, assignee: r.assignee, due: r.due }); }
+        payload.groups = [..._by.entries()].map(([k, items]) => ({ key: k, name: k, items }));
+        payload.total = _rows.length;
+      } catch (e) { payload = payload || {}; }
+    }
     const ans = {}; for (const r of D.db.prepare('SELECT * FROM open_decisions').all()) ans[r.id] = r;
     const mergeAns = (x, i) => {
       const id = String((x && x.id) || '').trim() || ('d' + (i + 1));
