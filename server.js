@@ -1822,7 +1822,9 @@ async function apiInner(req, res, url) {
   ];
   { const W = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
     const _ps = '/' + p.join('/');
-    const _allow = GUARD_ALLOW.find(a => a.m === method && (_ps === a.p || _ps.startsWith(a.p + '/')));
+    const _allow = GUARD_ALLOW.find(a => a.m === method && (_ps === a.p || _ps.startsWith(a.p + '/')))
+      // 2026-12-19 (قرار محمد): تعديل/لقطة على بند بالكود جوه المسار — للمراجعين، من غير X-Task-Ref
+      || (/^\/tasks\/[^/]+\/(edit|proof-image)$/.test(_ps) && method === 'POST' && ['admin', 'executive', 'reviewer'].includes(String(u.role)) ? { m: 'POST', p: _ps, k: 'review', w: 'تعديل/لقطة على بند بالكود' } : null);
     const _actor = String(req.headers['x-actor'] || '').toLowerCase() === 'agent' ? 'agent' : 'human';
     const _aid = String(req.headers['x-agent-id'] || '').trim();
     const _refH = String(req.headers['x-task-ref'] || '').trim();
