@@ -1,0 +1,124 @@
+'use strict';
+// ============================================================================
+// custodyack.js — العهدة (قرار محمد ١٩ ديسمبر ٢٠٢٦، عبر main)
+// ١) العهدة بتتاخد في موقع التحميل قبل ما العربية تتحرك من التحميل — مش «قبل التحرك» عمومًا.
+// ٢) إقرار مزدوج منفصل: العميل يقر إنه دفع، والسواق يقر إنه استلم — كل واحد بوقته واسمه.
+// ٣) تفويض: العميل يفوّض حد من التشغيل أو المالية، والسواق يفوّض من ينوب عنه — بالاسم والوقت وصورة اختيارية.
+// ٤) «تحرك من التحميل» (مرحلة «في الطريق») مايتفتحش غير لما الطرفين يأكدوا.
+// ============================================================================
+const D = require('./db');
+const ET = require('./errtext');
+const AL = require('./actionlog');
+
+let ready = false;
+function ensure() {
+  if (ready) return;
+  const cols = [['custody_client_ack', 'TEXT'], ['custody_driver_ack', 'TEXT'], ['custody_delegations', 'TEXT']];
+  try { const have = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((r) => r.name)); for (const [c, t] of cols) if (!have.has(c)) D.db.exec('ALTER TABLE operations ADD COLUMN ' + c + ' ' + t); } catch (e) {}
+  ready = true;
+}
+const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+const parse = (v) => { try { return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+const opRow = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(code || '')); } catch (e) { return null; } };
+const err = (status, msg) => { const e = new Error(msg); e.status = status; return e; };
+
+function delegations(o) { const l = parse(o && o.custody_delegations); return Array.isArray(l) ? l : []; }
+function ackOf(o, side) { return parse(o && (side === 'client' ? o.custody_client_ack : o.custody_driver_ack)); }
+function custodyRequired(o) { return !!(o && (o.has_custody === 'نعم' || Number(o.c_custody) > 0 || Number(o.s_custody) > 0)); }
+function state(o) {
+  const client = ackOf(o, 'client'), driver = ackOf(o, 'driver');
+  return { required: custodyRequired(o), client: client || null, driver: driver || null, client_ok: !!client, driver_ok: !!driver, both: !!(client && driver), delegations: delegations(o) };
+}
+function bothOk(o) { const s = state(o); return !s.required || s.both; }
+function missingSide(o) { const s = state(o); if (!s.client_ok && !s.driver_ok) return 'الطرفين'; if (!s.client_ok) return 'العميل'; if (!s.driver_ok) return 'السواق'; return ''; }
+
+// العميل صاحب النقلة؟ (نفس منطق بوابة العميل)
+function clientOwns(u, o) { try { const K = require('./compute'); const c = K.computeAll(); const x = c.maps.ops.get(String(o.code)); return !!x && String(x.client || '') === String((u && u.party) || ''); } catch (e) { return false; } }
+function driverCodeOf(u) { try { if (String(u.role || '') === 'driver') { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return String((r && r.code) || u.party || ''); } return ''; } catch (e) { return ''; } }
+// ٢) العهدة بتتاخد في موقع التحميل: لازم «وصلت للتحميل» مسجّلة الأول
+function arrivedAtLoad(o) {
+  if (o && o.load_arrived_at) return true;
+  const d = parse(o && o.dwell_json) || {}; const m = d.marks || {};
+  return !!(m.load_arrived && m.load_arrived.at);
+}
+function findDelegate(o, side, user) { return delegations(o).find((x) => x && x.side === side && x.active !== false && x.user && String(x.user) === String(user && user.username)); }
+
+function save(o, patch, action, detail, user, ip) {
+  const sets = Object.keys(patch).map((k) => k + '=?').join(', ');
+  D.db.prepare('UPDATE operations SET ' + sets + ' WHERE code=?').run(...Object.keys(patch).map((k) => patch[k]), o.code);
+  try { AL.log({ surface: 'api', role: user && user.role, ip: ip || '-', action: action, entity: 'operations', entity_id: o.code, before: null, after: patch, detail: detail, username: user && user.username, request_id: action + '-' + o.code }); } catch (e) {}
+  try { D.audit(user && user.username, action, 'operations', o.code, { detail: detail }); } catch (e) {}
+  try { D.bump(); } catch (e) {}
+}
+
+// ٣) تفويض: العميل يفوّض من التشغيل/المالية، والسواق يفوّض من ينوب عنه
+function delegate({ op, side, user, name, note, photo_id, ip }) {
+  ensure();
+  const o = opRow(op); if (!o) throw err(404, 'النقلة غير موجودة');
+  const sd = String(side || '');
+  if (sd !== 'client' && sd !== 'driver') throw err(400, 'حدد الطرف: client أو driver');
+  if (sd === 'client') { if (!clientOwns(user, o)) throw err(403, 'التفويض من حق العميل صاحب النقلة بس'); }
+  else { const dc = driverCodeOf(user); if (!dc || String(o.driver || '') !== dc) throw err(403, 'التفويض من حق سواق النقلة بس'); }
+  const nm = String(name || '').trim();
+  if (nm.length < 3) throw err(400, 'اكتب اسم المفوَّض (٣ حروف على الأقل)');
+  const list = delegations(o);
+  const rec = { side: sd, name: nm.slice(0, 120), user: String((user && user.username) || ''), user_role: String((user && user.role) || ''), note: String(note || '').trim().slice(0, 300) || null, photo_id: photo_id == null ? null : Number(photo_id) || null, at: now(), active: true, by: String((user && user.username) || '') };
+  list.push(rec);
+  save(o, { custody_delegations: JSON.stringify(list) }, 'custody_delegate', 'تفويض عهدة — ' + (sd === 'client' ? 'العميل' : 'السواق') + ': ' + rec.name, user, ip);
+  return { ok: true, delegations: list };
+}
+
+// إقرار العميل إنه دفع
+function clientAck({ op, user, note, photo_id, ip }) {
+  ensure();
+  const o = opRow(op); if (!o) throw err(404, 'النقلة غير موجودة');
+  const isOwner = clientOwns(user, o); const del = findDelegate(o, 'client', user);
+  if (!isOwner && !del) throw err(403, 'الإقرار ده للعميل صاحب النقلة أو اللي فوضه. مش حسابك.');
+  if (!custodyRequired(o)) throw err(400, 'مفيش عهدة على النقلة دي، فمفيش إقرار دفع.');
+  if (!arrivedAtLoad(o)) throw err(409, 'العهدة بتتاخد في موقع التحميل — سجّل «وصلت للتحميل» الأول، وبعدها أقر بالدفع.');
+  const prev = ackOf(o, 'client'); if (prev && prev.at) throw err(409, 'إقرار الدفع مسجّل بالفعل في ' + prev.at + '.');
+  const rec = { at: now(), by: String((user && user.username) || ''), by_name: String((user && user.name) || (del && del.name) || ''), delegate: !isOwner, delegate_name: del ? del.name : null, note: String(note || '').trim().slice(0, 300) || null, photo_id: photo_id == null ? null : Number(photo_id) || null };
+  save(o, { custody_client_ack: JSON.stringify(rec) }, 'custody_client_ack', 'إقرار العميل بدفع العهدة' + (rec.delegate ? ' (بالتفويض: ' + rec.delegate_name + ')' : ''), user, ip);
+  return Object.assign({ ok: true }, state(opRow(o.code)));
+}
+
+// إقرار السواق إنه استلم
+function driverAck({ op, user, note, photo_id, ip }) {
+  ensure();
+  const o = opRow(op); if (!o) throw err(404, 'النقلة غير موجودة');
+  const dc = driverCodeOf(user); const del = findDelegate(o, 'driver', user);
+  if ((!dc || String(o.driver || '') !== dc) && !del) throw err(403, 'الإقرار ده لسواق النقلة أو اللي فوضه. مش حسابك.');
+  if (!custodyRequired(o)) throw err(400, 'مفيش عهدة على النقلة دي، فمفيش إقرار استلام.');
+  if (!arrivedAtLoad(o)) throw err(409, 'العهدة بتتاخد في موقع التحميل — سجّل «وصلت للتحميل» الأول، وبعدها أقر بالاستلام.');
+  const prev = ackOf(o, 'driver'); if (prev && prev.at) throw err(409, 'إقرار الاستلام مسجّل بالفعل في ' + prev.at + '.');
+  const rec = { at: now(), by: String((user && user.username) || ''), by_name: String((user && user.name) || (del && del.name) || ''), delegate: !(dc && String(o.driver || '') === dc), delegate_name: del ? del.name : null, note: String(note || '').trim().slice(0, 300) || null, photo_id: photo_id == null ? null : Number(photo_id) || null };
+  save(o, { custody_driver_ack: JSON.stringify(rec) }, 'custody_driver_ack', 'إقرار السواق باستلام العهدة' + (rec.delegate ? ' (بالتفويض: ' + rec.delegate_name + ')' : ''), user, ip);
+  return Object.assign({ ok: true }, state(opRow(o.code)));
+}
+
+async function route(ctx) {
+  const { req, res, p, method, u, send, readBody, bad, forbid, nf } = ctx;
+  ensure();
+  const ip = (req.socket && req.socket.remoteAddress) || null;
+  const wrap = (fn) => { try { return fn(); } catch (e) { if (e.status === 404) throw nf(e.message); if (e.status === 403) throw forbid(e.message); throw bad(e.message); } };
+  // العميل: /api/portal/ops/<op>/custody-ack | custody-delegate
+  if (p[0] === 'portal' && p[1] === 'ops' && p[2] && (p[3] === 'custody-ack' || p[3] === 'custody-delegate') && method === 'POST') {
+    const b = (await readBody(req, 8000)) || {};
+    if (p[3] === 'custody-ack') return send(res, 200, wrap(() => clientAck({ op: p[2], user: u, note: b.note, photo_id: b.photo_id, ip }))), true;
+    return send(res, 200, wrap(() => delegate({ op: p[2], side: 'client', user: u, name: b.name, note: b.note, photo_id: b.photo_id, ip }))), true;
+  }
+  // السواق: /api/driver/ops/<op>/custody-ack | custody-delegate
+  if (p[0] === 'driver' && p[1] === 'ops' && p[2] && (p[3] === 'custody-ack' || p[3] === 'custody-delegate') && method === 'POST') {
+    const b = (await readBody(req, 8000)) || {};
+    if (p[3] === 'custody-ack') return send(res, 200, wrap(() => driverAck({ op: p[2], user: u, note: b.note, photo_id: b.photo_id, ip }))), true;
+    return send(res, 200, wrap(() => delegate({ op: p[2], side: 'driver', user: u, name: b.name, note: b.note, photo_id: b.photo_id, ip }))), true;
+  }
+  // الستاف: /api/ops/<op>/custody (قراءة الحالة)
+  if (p[0] === 'ops' && p[1] && p[2] === 'custody' && method === 'GET') {
+    const o = opRow(p[1]); if (!o) throw nf('النقلة غير موجودة.');
+    return send(res, 200, Object.assign({ op: o.code }, state(o))), true;
+  }
+  return false;
+}
+
+module.exports = { ensure, route, state, bothOk, missingSide, clientAck, driverAck, delegate, arrivedAtLoad, custodyRequired };
