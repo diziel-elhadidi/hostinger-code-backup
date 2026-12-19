@@ -52,6 +52,12 @@ ok(/portal\/ops/.test(SRC) && /driver\/ops/.test(SRC), 'مسار العميل و
 ok(/photo_id/.test(SRC), 'التفويض/الإقرار بيقبل صورة اختيارية');
 ok(/OPS_FIN_ROLES/.test(SRC) && /تفويض العميل لازم يكون لحد من إدارة التشغيل أو المالية/.test(SRC), 'تفويض العميل مقصور على التشغيل أو المالية');
 ok(/delegate_user/.test(SRC) && /delegate_role/.test(SRC), 'التفويض بيسجل حساب المفوَّض ودوره');
+// ٥) التفويض محتاج قبول المفوَّض نفسه (قرار محمد)
+ok(/status: 'pending'/.test(SRC), 'التفويض بيتسجل «بانتظار القبول»');
+ok(/x\.status === 'accepted'/.test(SRC), 'الإقرار بالتفويض ماينفعش غير بعد القبول');
+ok(/custody-delegate-answer/.test(SRC) && /accepted_at = now\(\)/.test(SRC), 'قبول/رفض المفوَّض بيتسجل بوقته');
+ok(/لسه بانتظار قبولك/.test(SRC), 'رسالة واضحة للمفوَّض قبل ما يقبل');
+ok(/reject_note/.test(SRC), 'الرفض بيتسجل بسببه (اختياري) عشان العميل يختار غيره');
 
 console.log(fails ? `\nFAILED (${fails})` : '\nALL OK');
 process.exit(fails ? 1 : 0);
