@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 90004,
+   "ui": 90037,
    "enum": 1
   },
   "counts": {
-   "total": 15577,
+   "total": 15610,
    "error": 2082,
-   "ui": 13382,
+   "ui": 13415,
    "enum": 113
   }
  },
@@ -78125,6 +78125,171 @@
    "ar": "لا توجد صلاحية لرؤية هاتف السائق على حسابك",
    "en": "Your account cannot see the driver phone",
    "src": "error"
+  },
+  "ui.90004": {
+   "ar": "سير العمل",
+   "en": "Workflow",
+   "src": "ui"
+  },
+  "ui.90005": {
+   "ar": "بيمنع الإطلاق",
+   "en": "Blocks launch",
+   "src": "ui"
+  },
+  "ui.90006": {
+   "ar": "مقفول بدليل",
+   "en": "Closed with proof",
+   "src": "ui"
+  },
+  "ui.90007": {
+   "ar": "مستني مراجعة",
+   "en": "Awaiting review",
+   "src": "ui"
+  },
+  "ui.90008": {
+   "ar": "مفيش دليل",
+   "en": "No proof",
+   "src": "ui"
+  },
+  "ui.90009": {
+   "ar": "معتمد {}",
+   "en": "Approved {}",
+   "src": "ui"
+  },
+  "ui.90010": {
+   "ar": "بانتظار {}",
+   "en": "Awaiting {}",
+   "src": "ui"
+  },
+  "ui.90011": {
+   "ar": "مرفوض {}",
+   "en": "Rejected {}",
+   "src": "ui"
+  },
+  "ui.90012": {
+   "ar": "بوابة: {}",
+   "en": "Gate: {}",
+   "src": "ui"
+  },
+  "ui.90013": {
+   "ar": "مفيش دليل مسجل للبند ده.",
+   "en": "No proof is recorded for this item.",
+   "src": "ui"
+  },
+  "ui.90014": {
+   "ar": "دليل {}: {}",
+   "en": "Proof {}: {}",
+   "src": "ui"
+  },
+  "ui.90015": {
+   "ar": "مفيش بنود بالفلتر ده.",
+   "en": "No items match this filter.",
+   "src": "ui"
+  },
+  "ui.90016": {
+   "ar": "بيتحمل…",
+   "en": "Loading…",
+   "src": "ui"
+  },
+  "ui.90017": {
+   "ar": "· المعروض {} من {} بند",
+   "en": "· Showing {} of {} items",
+   "src": "ui"
+  },
+  "ui.90018": {
+   "ar": "مقفول بدليل {}",
+   "en": "Closed with proof {}",
+   "src": "ui"
+  },
+  "ui.90019": {
+   "ar": "مستني مراجعة {}",
+   "en": "Awaiting review {}",
+   "src": "ui"
+  },
+  "ui.90020": {
+   "ar": "مفتوح {}",
+   "en": "Open {}",
+   "src": "ui"
+  },
+  "ui.90021": {
+   "ar": "بيمنع الإطلاق {}",
+   "en": "Blocks launch {}",
+   "src": "ui"
+  },
+  "ui.90022": {
+   "ar": "تعذر التحميل",
+   "en": "Could not load",
+   "src": "ui"
+  },
+  "ui.90023": {
+   "ar": "شاشة سير العمل مش متحمّلة.",
+   "en": "The workflow screen did not load.",
+   "src": "ui"
+  },
+  "ui.90024": {
+   "ar": "ابحث بالرقم أو اسم البند",
+   "en": "Search by number or item name",
+   "src": "ui"
+  },
+  "ui.90025": {
+   "ar": "الحالة بتتحسب من الدليل: إثبات معتمد = مقفول بدليل · إثبات بانتظار المراجعة = مستني مراجعة · غير كده = مفتوح. والبنود اللي بتمنع الإطلاق هي بنود بوابات الإطلاق اللي لسه مش مقفولة بدليل.",
+   "en": "Status comes from the proof: an approved proof means closed with proof, a proof awaiting review means awaiting review, otherwise open. Items that block launch are launch-gate items that are not yet closed with proof.",
+   "src": "ui"
+  },
+  "ui.90026": {
+   "ar": "بوابة",
+   "en": "Gate",
+   "src": "ui"
+  },
+  "ui.90027": {
+   "ar": "البنود اللي بتمنع الإطلاق",
+   "en": "Items that block launch",
+   "src": "ui"
+  },
+  "ui.90028": {
+   "ar": "بلا دليل",
+   "en": "No proof",
+   "src": "ui"
+  },
+  "ui.90029": {
+   "ar": "بلا دليل {}",
+   "en": "No proof {}",
+   "src": "ui"
+  },
+  "ui.90030": {
+   "ar": "بدليل {}",
+   "en": "With proof {}",
+   "src": "ui"
+  },
+  "ui.90031": {
+   "ar": "إجمالي {}",
+   "en": "Total {}",
+   "src": "ui"
+  },
+  "ui.90032": {
+   "ar": "عرض المزيد",
+   "en": "Show more",
+   "src": "ui"
+  },
+  "ui.90033": {
+   "ar": "المعروض {} من {} بند",
+   "en": "Showing {} of {} items",
+   "src": "ui"
+  },
+  "ui.90034": {
+   "ar": "+{} تاني",
+   "en": "+{} more",
+   "src": "ui"
+  },
+  "ui.90035": {
+   "ar": "كل بنود الخطة، وحالة كل بند من الدليل: إثبات معتمد = مقفول بدليل · إثبات بانتظار المراجعة = مستني مراجعة · مفيش إثبات = بلا دليل. والبنود اللي بتمنع الإطلاق هي بنود بوابات الإطلاق اللي لسه مش مقفولة بدليل.",
+   "en": "Every plan item, with its status taken from the proof: an approved proof means closed with proof, a proof awaiting review means awaiting review, and no proof means no proof. Items that block launch are launch-gate items not yet closed with proof.",
+   "src": "ui"
+  },
+  "ui.90036": {
+   "ar": "كل الأدلة ({})",
+   "en": "All proofs ({})",
+   "src": "ui"
   }
  }
 }
