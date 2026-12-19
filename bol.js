@@ -77,6 +77,7 @@ migrateReceiverCols();
 migrateOfferCols();
 migrateCargoTypeCols();
 try { db.exec('ALTER TABLE bol_signatures ADD COLUMN driver_code TEXT'); } catch (e) {}
+try { db.exec('ALTER TABLE bol_signatures ADD COLUMN signed_by TEXT'); } catch (e) {}   // 2026-12-19 (بند 24): مين اللي سجّل التوقيع فعلًا — الاسم المكتوب مش دليل على صاحبه
 
 const now = () => new Date().toISOString();
 const pad = (n, w) => String(n).padStart(w, '0');
@@ -144,7 +145,7 @@ function get(id) {
   if (!b) return null;
   b.snapshot = JSON.parse(b.snapshot);
   b.versions = db.prepare('SELECT version,change_note,changed_by,changed_at FROM bol_versions WHERE bol_id=? ORDER BY version').all(id);
-  b.signatures = db.prepare('SELECT version,role,signer_name,method,signed_at FROM bol_signatures WHERE bol_id=? ORDER BY version,role').all(id);
+  b.signatures = db.prepare('SELECT version,role,signer_name,method,signed_at,signed_by FROM bol_signatures WHERE bol_id=? ORDER BY version,role').all(id);
   return b;
 }
 
@@ -172,12 +173,15 @@ function sign(id, { role, signerName, method }, username) {
   const b = db.prepare('SELECT * FROM bols WHERE id=?').get(id);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
   if (!b) return null;
   if (!['shipper', 'driver', 'receiver', 'delegate'].includes(role)) throw new Error('BAD_ROLE');   // delegate = المندوب (اختياري — قرار محمد 2026-12-12)
-  db.prepare(`INSERT INTO bol_signatures(bol_id,version,role,signer_name,method,signed_at) VALUES(?,?,?,?,?,?)
-    ON CONFLICT(bol_id,version,role) DO UPDATE SET signer_name=excluded.signer_name, method=excluded.method, signed_at=excluded.signed_at`)
-    .run(id, b.version, role, signerName, method, now());
+  db.prepare(`INSERT INTO bol_signatures(bol_id,version,role,signer_name,method,signed_at,signed_by) VALUES(?,?,?,?,?,?,?)
+    ON CONFLICT(bol_id,version,role) DO UPDATE SET signer_name=excluded.signer_name, method=excluded.method, signed_at=excluded.signed_at, signed_by=excluded.signed_by`)
+    .run(id, b.version, role, signerName, method, now(), username || null);
   if (role === 'driver') {
     let dc = null;
-    try { const sn = typeof b.snapshot === 'string' ? JSON.parse(b.snapshot) : b.snapshot; dc = sn && sn.truck && sn.truck.driver ? String(sn.truck.driver) : null; } catch (e) {}
+    // 2026-12-19 (بند 24): كود السواق من النقلة نفسها. قبل كده كان String(snapshot.truck.driver) واللقطة بتخزّن كائن،
+    //   فالقيمة كانت بتتخزن «[object Object]» وبوابة إقرار التضامن كانت بترفض أي توقيع بحجة «السواق اتغير».
+    try { const o = db.prepare('SELECT driver FROM operations WHERE code=?').get(String(b.op_code || '')); dc = o && o.driver ? String(o.driver) : null; } catch (e) {}
+    if (!dc) try { const sn = typeof b.snapshot === 'string' ? JSON.parse(b.snapshot) : b.snapshot; const dv = sn && sn.truck && sn.truck.driver; dc = dv && typeof dv === 'object' ? (dv.code || null) : (dv ? String(dv) : null); } catch (e) {}
     try { db.prepare('UPDATE bol_signatures SET driver_code=? WHERE bol_id=? AND version=? AND role=?').run(dc, id, b.version, role); } catch (e) {}
   }
   return get(id);
@@ -190,13 +194,13 @@ function jointSigOk(opCode) {
   if (!jointSigGateOn()) return { ok: true, off: true };
   const b = db.prepare('SELECT id, version, status FROM bols WHERE UPPER(op_code)=? ORDER BY version DESC LIMIT 1').get(String(opCode || '').toUpperCase());
   if (!b) return { ok: false, why: 'لا توجد بوليصة للنقلة — إصدار البوليصة مطلوب قبل التحميل' };
-  const sig = db.prepare("SELECT signer_name, driver_code, signed_at FROM bol_signatures WHERE bol_id=? AND version=? AND role='driver' ORDER BY id DESC LIMIT 1").get(b.id, b.version);
+  const sig = db.prepare("SELECT signer_name, driver_code, signed_at, signed_by FROM bol_signatures WHERE bol_id=? AND version=? AND role='driver' ORDER BY id DESC LIMIT 1").get(b.id, b.version);
   if (!sig) return { ok: false, why: 'توقيع السواق على إقرار التضامن مطلوب — اطلبه من تطبيق السواق أو سجّله من شاشة النقلة' };
   const o = db.prepare('SELECT driver FROM operations WHERE code=?').get(String(opCode || ''));
   const cur = o && o.driver ? String(o.driver).toUpperCase() : '';
   const sg = sig.driver_code ? String(sig.driver_code).toUpperCase() : '';
   if (cur && sg && cur !== sg) return { ok: false, why: 'السواق اتغير بعد التوقيع — السواق الجديد لازم يمضي إقرار التضامن قبل بدء النقلة' };
-  return { ok: true, signer: sig.signer_name, at: sig.signed_at };
+  return { ok: true, signer: sig.signer_name, at: sig.signed_at, by: sig.signed_by || null };
 }
 
 function verify(code) {
@@ -1260,7 +1264,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     catch (e) { if (e.message === 'BAD_ROLE') throw new HttpErr(400, 'الدور غلط — المسموح: شاحن، سائق، مستلم، مندوب'); throw e; }
     try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, 'bol_signed', 'bols', row.bol_no, JSON.stringify({ role, signerName, method }), null); } catch (e) {}
     try { require('./db').bump(); } catch (e) {}
-    send(res, 200, { bol_no: row.bol_no, role, signerName, status: row.status, version: row.version, signatures: (upd.signatures || []).filter(x => x.version === row.version).map(x => ({ role: x.role, name: x.signer_name, at: x.signed_at, method: x.method })) });
+    send(res, 200, { bol_no: row.bol_no, role, signerName, status: row.status, version: row.version, signatures: (upd.signatures || []).filter(x => x.version === row.version).map(x => ({ role: x.role, name: x.signer_name, at: x.signed_at, method: x.method, by: x.signed_by || null })) });
     return true;
   }
   if (method === 'GET' && p[1] && p[2] === 'print') {
@@ -1280,7 +1284,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
       send(res, 409, { error: 'الطباعة مقفولة', code: 'PRINT_GATE', reason: _gr.join('، '), reasons: _gr, bol_no: row.bol_no });
       return true;
     }
-    const sigs = (row.signatures || []).filter(x => x.version === row.version).map(x => ({ role: x.role, name: x.signer_name, at: x.signed_at, method: (x.method === 'driver_app' || x.method === 'app') ? 'من التطبيق' : 'كود على الإيميل' }));
+    const sigs = (row.signatures || []).filter(x => x.version === row.version).map(x => ({ role: x.role, name: x.signer_name, at: x.signed_at, by: x.signed_by || null, method: (x.method === 'driver_app' || x.method === 'app') ? 'من التطبيق' : 'كود على الإيميل' }));
     const host = String((req && req.headers && req.headers.host) || 'diziel.app').replace(/[^\w.:-]/g, '');
     const html = printHtml(Object.assign({}, row, { signatures: sigs }), copy, { gate: true, lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(row.snapshot, row.op_code), fontPath: '/fonts', baseUrl: 'https://' + host, live: liveExtras(row.op_code, row.snapshot, row.id, sigs) });
     // قرار محمد ١٠ ديسمبر: وضع warn ما يرجّعش ٢٠٠ ساكت وهو مخبّي البوليصة. الرد بيقول إن الطباعة مقفولة، والحالة ٤٠٩.
