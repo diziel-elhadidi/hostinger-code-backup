@@ -77,6 +77,7 @@ jobs:
               fail=$((fail+1))
               # سبب الفشل نفسه في الـannotation — عشان يتقرأ من الـAPI من غير صلاحية لوجات.
               err=$(grep -m1 -A2 -E "Error|✗|FAIL |Cannot find|SKIP|ENOENT|not defined" /tmp/dz-test.out | tr -d "\r" | tr "\n" " " | cut -c1-400)
+              [ -n "$err" ] || err=$(grep -v "^[[:space:]]*$" /tmp/dz-test.out | tail -3 | tr -d "\r" | tr "\n" " " | cut -c1-400)
               echo "::error file=$f::فشل التيست $f (rc=$rc) — ${err}"
               echo "===== FAILED: $f (rc=$rc) ====="
               tail -40 /tmp/dz-test.out
@@ -93,6 +94,7 @@ jobs:
       # 2026-12-19 (أمر main): ٤٩ ملف .test.cjs و٢ ملف .check.cjs مكانوا مش بيتشغلوا في الـCI خالص.
       # الفرع كان ممكن يطلع أخضر وهم عمرهم ما اشتغلوا. نفس القاعدة: أي ✗ أو SKIP = فشل.
       - name: تيستات cjs (test/*.test.cjs · test/*.check.cjs)
+        if: always()
         env:
           NODE_ENV: test
           DZ_ENVGUARD_CI: '1'
@@ -110,6 +112,7 @@ jobs:
             if [ "$rc" -ne 0 ] || grep -qE '^✗|^FAIL ' /tmp/dz-cjs.out; then
               fail=$((fail+1))
               err=$(grep -m1 -A2 -E "Error|✗|FAIL |Cannot find|SKIP|ENOENT|not defined" /tmp/dz-cjs.out | tr -d "\r" | tr "\n" " " | cut -c1-400)
+              [ -n "$err" ] || err=$(grep -v "^[[:space:]]*$" /tmp/dz-cjs.out | tail -3 | tr -d "\r" | tr "\n" " " | cut -c1-400)
               echo "::error file=$f::فشل التيست $f (rc=$rc) — ${err}"
               echo "===== FAILED: $f (rc=$rc) ====="
               tail -30 /tmp/dz-cjs.out
