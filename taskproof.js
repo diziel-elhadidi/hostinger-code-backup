@@ -14,6 +14,12 @@ function block(ex, patch) {
     return null;
   }
   if (!GATE_DONE.includes(to)) return null;
+  // 2026-12-19 (قاعدة «اللي يخلص وثّقه»): الانتقال لـ«تم التنفيذ» لازم يكون معاه دليل مسجل في task_proofs
+  if (to === 'تم التنفيذ — بانتظار التوثيق') {
+    let n = 0;
+    try { const d = (arguments[2] && arguments[2].db) ? arguments[2] : require('./db'); n = (d.db.prepare('SELECT COUNT(*) c FROM task_proofs WHERE task_code=?').get(String((ex && ex.code) || '')) || {}).c || 0; } catch (e) { n = 0; }
+    if (!n) return { status: 400, message: 'مفيش دليل مسجّل على المهمة: البند مش هيتحرك لـ«تم التنفيذ — بانتظار التوثيق» غير بعد ما تضيف دليل في قسم «الأدلة».' };
+  }
   if (!pick(patch, ex, 'proof_url')) return { status: 400, message: 'البند مش هيدخل «' + to + '» من غير إثبات: ارفع لينك الدليل أو الملف الأول.' };
   if (!pick(patch, ex, 'proof_location')) return { status: 400, message: 'البند مش هيدخل «' + to + '» من غير مكان توثيق: اكتب مكان حفظ الدليل (proof_location) الأول.' };
   return null;
