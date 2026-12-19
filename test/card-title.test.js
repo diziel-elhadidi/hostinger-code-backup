@@ -3,9 +3,9 @@
 const fs = require('node:fs'); const path = require('node:path');
 let fails = 0; const ok = (c, l) => { if (!c) { fails++; console.log('✗ ' + l); } else console.log('✓ ' + l); };
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
-const line = src.split('\n').find((l) => l.startsWith('const txt = '));
+const line = src.split('\n').find((l) => l.startsWith('const txt = ') || l.startsWith('function txt('));   // 2026-12-19: الدالة معرّفة كـfunction txt في public/app.js
 ok(!!line, 'دالة txt موجودة في app.js');
-const txt = eval(line.replace(/^const txt = /, '').replace(/;\s*$/, ''));
+const txt = line.startsWith('function txt(') ? eval('(' + line.replace(/^function txt\(/, 'function (').replace(/;\s*$/, '') + ')') : eval(line.replace(/^const txt = /, '').replace(/;\s*$/, ''));
 ok(txt('عنوان') === 'عنوان', 'نص → زي ما هو');
 ok(txt({ title: 'مهمة ١' }) === 'مهمة ١', 'كائن → عنوانه');
 ok(txt({ name: 'اسم' }) === 'اسم', 'كائن → اسمه');
