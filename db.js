@@ -182,6 +182,23 @@ function migrate() {
     CREATE TABLE IF NOT EXISTS mcp_used_codes (nonce TEXT PRIMARY KEY, at INTEGER NOT NULL);`);   // سجل الشات الشخصي مع المساعد العام على تليجرام (محمد فقط)
   // p54h38 (بند 8): ربط حساب المالك بسجل سائق — عمود nullable من غير default، ALTER واحد محمي بفحص، والـindex جزئي على القيم المش NULL بس
   // رسم المزود على دفعات البوليصة (الفرق بين ما دفعه العميل والمستحق) — عمود جديد فقط
+  // 2026-12-19 (أمر main): bol_payments كان في schema.sql بس، فقاعدة جديدة كانت بتقع في s47-rulings (no such table).
+  db.exec(`CREATE TABLE IF NOT EXISTS bol_payments (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  bol_id         INTEGER,
+  operation      TEXT,
+  amount         REAL NOT NULL CHECK (amount >= 0),
+  cur            TEXT NOT NULL,
+  paid_at        TEXT NOT NULL,
+  ref            TEXT,
+  status         TEXT NOT NULL DEFAULT 'مدفوعة' CHECK (status IN ('مدفوعة','معلقة','مرفوضة')),
+  payer          TEXT,
+  in_channel_id  INTEGER,
+  out_channel_id INTEGER,
+  note           TEXT,
+  created_by     TEXT NOT NULL,
+  created_at     TEXT NOT NULL,
+  fee            REAL)`);
   if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bol_payments'").get()) { const bp = new Set(db.prepare('PRAGMA table_info(bol_payments)').all().map(r => r.name)); if (!bp.has('fee')) db.exec('ALTER TABLE bol_payments ADD COLUMN fee REAL'); }
   // رسم المزود على دفعات البوليصة (الفرق بين ما دفعه العميل والمستحق) — عمود جديد فقط
   if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bol_payments'").get()) { const bp = new Set(db.prepare('PRAGMA table_info(bol_payments)').all().map(r => r.name)); if (!bp.has('fee')) db.exec('ALTER TABLE bol_payments ADD COLUMN fee REAL'); }
