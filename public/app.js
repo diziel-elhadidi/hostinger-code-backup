@@ -2284,11 +2284,11 @@ function appTopBlock(ui, draw) {
 async function pageTasksTabs(main, openCode, appKey) {
   const ui = S.ui.tasks || (S.ui.tasks = { filters: {}, sort: '-id', page: 0, search: '', hidden: new Set(), quick: '' });
   if (!ui.filters) ui.filters = {};
-  const scope = ui.scope || 'مولّدة'; ui.scope = scope;   // فلتر داخلي للشاشة (مش عمود في الكيان) — مايتحطّش في ui.filters عشان مايتبعتش للسيرفر كـf.scope ويرجّع صفر   // الافتراضي: المهام المولّدة من الشغل الحقيقي
+  const scope = ui.scope || 'الكل'; ui.scope = scope;   // 2026-12-19 (طلب المالك): الشاشة تفتح على «الكل» — الإجمالي المعروض = إجمالي الجدول   // فلتر داخلي للشاشة (مش عمود في الكيان) — مايتحطّش في ui.filters عشان مايتبعتش للسيرفر كـf.scope ويرجّع صفر   // الافتراضي: المهام المولّدة من الشغل الحقيقي
   const autoOnly = !!ui.autoOnly;
   const stats = await fetch('/api/taskstats', { headers: { 'x-requested-with': 'app' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);   // عدادات التابات (إجمالي + تفريد حالات)
-  const isAutoRow = (r) => { const s = String(r.created_by || '').trim(); return !!r.auto_key || /^(system|instinct|النظام|EM-097)$/i.test(s) || /مولّد آلي|وكيل|instinct/i.test(s) || /^agent/i.test(s); };   // نفس تعريف isAutoCreated في السيرفر بالحرف   // نفس تعريف عدّاد المولّدة في السيرفر   // مهمة مولّدة من الشغل الحقيقي
-  await pageEntity(main, 'tasks', openCode, null, (r) => { const k = String(r.kind || ''); if (scope === 'مولّدة') return isAutoRow(r); if (scope === 'شغل') return String(r.assignee_type || '') === 'human'; if (scope === 'فريق AI') return k === 'وظيفة دور' && !isAutoRow(r); return k !== 'وظيفة دور' && !isAutoRow(r) && (!autoOnly || r.source === 'تلقائي'); });
+  const isAutoRow = (r) => { const s = String(r.created_by || '').trim(); return /^(system|instinct|النظام|EM-097)$/i.test(s) || /مولّد آلي|وكيل|instinct/i.test(s) || /^agent/i.test(s); };   // 2026-12-19: نفس isAutoCreated في السيرفر بالحرف — auto_key مش علامة توليد آلي   // نفس تعريف isAutoCreated في السيرفر بالحرف   // نفس تعريف عدّاد المولّدة في السيرفر   // مهمة مولّدة من الشغل الحقيقي
+  await pageEntity(main, 'tasks', openCode, null, (r) => { const k = String(r.kind || ''); if (scope === 'الكل') return true; if (scope === 'مولّدة') return isAutoRow(r); if (scope === 'شغل') return k !== 'وظيفة دور' && !isAutoRow(r); if (scope === 'فريق AI') return k === 'وظيفة دور' && !isAutoRow(r); return k !== 'وظيفة دور' && !isAutoRow(r) && (!autoOnly || r.source === 'تلقائي'); });   // 2026-12-19: نفس شرط السيرفر بالحرف — العدّاد والصفوف من نفس التعريف
   if ($('#main') !== main || !main.firstChild) return;
   const holder = h('div', {});
   while (main.firstChild) holder.appendChild(main.firstChild);
@@ -2300,11 +2300,12 @@ async function pageTasksTabs(main, openCode, appKey) {
   const cnt = (k) => { if (k === 'auto') return (stats && stats.autoBy) ? stats.autoBy : null; const o = stats && stats[k]; return (o && typeof o === 'object') ? o : null; };   // auto: الإجمالي في stats.auto وتفريد الحالات في stats.autoBy
   const tabScope = (k) => (k === 'human' ? 'شغل' : k === 'ops' ? 'فريق AI' : k === 'auto' ? 'مولّدة' : '');
   const tabRows = (sc) => { const all = S.data.tasks || []; return all.filter((x) => { const kk = String(x.kind || ''); if (sc === 'مولّدة') return isAutoRow(x); if (sc === 'شغل') return String(x.assignee_type || '') === 'human'; if (sc === 'فريق AI') return kk === 'وظيفة دور' && !isAutoRow(x); return kk !== 'وظيفة دور' && !isAutoRow(x); }); };
-  const totTxt = (k) => { const sc = tabScope(k); if (sc) return 'الإجمالي ' + tabRows(sc).length; const o = cnt(k); return o ? ('الإجمالي ' + o.total) : ''; };   // 2026-12-19: عدّاد كل تاب من نفس صفوفه
+  const totTxt = (k) => { if (k === 'all') return 'الإجمالي ' + (((cnt('human') || {}).total || 0) + ((cnt('ops') || {}).total || 0)); const sc = tabScope(k); if (sc) return 'الإجمالي ' + tabRows(sc).length; const o = cnt(k); return o ? ('الإجمالي ' + o.total) : ''; };   // «الكل» = إجمالي الجدول من عدّاد السيرفر   // 2026-12-19: عدّاد كل تاب من نفس صفوفه
   const pickScope = (sc) => { ui.scope = sc; ui.autoOnly = false; main.replaceChildren(); pageTasksTabs(main, openCode); };
   const tabBtn = (sc, label, k) => h('button', { type: 'button', class: scope === sc ? 'btn sm on' : 'btn ghost sm', style: 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.3;min-width:150px;padding:6px 12px', onclick: () => pickScope(sc) }, h('b', {}, label), h('small', { style: 'font-weight:400;font-size:11px;opacity:.85' }, totTxt(k)));
   const b1 = tabBtn('شغل', 'مهام البشر', 'human');   // شغل البشري
   const b2 = tabBtn('فريق AI', 'مهام العمليات', 'ops');   // توصيفات فريق AI
+  const bAll = tabBtn('الكل', 'كل المهام', 'all');   // 2026-12-19 (طلب المالك): تاب الكل — عدّاده = إجمالي الجدول من السيرفر
   const b0 = tabBtn('مولّدة', 'مهام مولّدة', 'auto');   // مهام مولّدة آليًا من الرحلات/الموافقات/المستندات/النزاعات
   const b3 = h('button', { type: 'button', class: 'btn ghost sm', style: 'display:none', title: 'خطة التطوير القديمة — اتحولت بنود خطة بأقسامها (قرار المستخدم 2026-12-19)' }, h('b', {}, 'مهام التطوير'), h('small', { style: 'font-weight:400;font-size:11px;opacity:.85' }, totTxt('dev')));
   const devBox = h('div', { style: 'display:none' });
@@ -2408,17 +2409,20 @@ async function pageTasksTabs(main, openCode, appKey) {
   };
   const curKey = scope === 'مولّدة' ? 'auto' : scope === 'فريق AI' ? 'ops' : 'human';
   const SC_BG = { 'جديدة': '#E4E9FB', 'قيد التنفيذ': '#FDE3C8', 'بانتظار الاعتماد': '#DCE9FB', 'مكتملة': '#DDF3E4', 'ملغاة': '#E8EAF0' };
-  const chips = STL.filter((s) => cnt(curKey) && cnt(curKey).by[s]).map((s) => h('span', { class: 'badge', style: 'background:' + (SC_BG[s] || '#EEF1F8') }, s + ' ' + cnt(curKey).by[s]));
+  const scopeRows = () => (scope === 'الكل' ? (S.data.tasks || []) : tabRows(scope));   // 2026-12-19: صفوف التاب الحالي من الصفوف المحمّلة كاملة
+  const scopeTotal = () => (scope === 'الكل' ? (((cnt('human') || {}).total || 0) + ((cnt('ops') || {}).total || 0)) : scopeRows().length);
+  const stN = (s) => scopeRows().filter((r) => (String(r.status || 'جديدة') === 'منفذ' ? 'مكتملة' : String(r.status || 'جديدة')) === s).length;
+  const chips = STL.filter((s) => stN(s)).map((s) => h('span', { class: 'badge', style: 'background:' + (SC_BG[s] || '#EEF1F8') }, s + ' ' + stN(s)));
   const autoN = stats ? (stats.auto || 0) : 0;
   const strip = h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surf)' },
-    h('b', {}, 'الإجمالي ' + ((cnt(curKey) && cnt(curKey).total) || 0)),
+    h('b', { title: 'إجمالي التاب الحالي — «الكل» من عدّاد السيرفر' }, 'الإجمالي ' + scopeTotal()),
     chips,
     h('span', { style: 'flex:1' }),
     autoN ? h('button', { type: 'button', class: autoOnly ? 'btn sm' : 'btn ghost sm', onclick: () => { ui.autoOnly = !autoOnly; main.replaceChildren(); pageTasksTabs(main, openCode); } }, (autoOnly ? '✓ ' : '') + 'المهام المتولدة من خارج (' + autoN + ')') : null);
   const DEV_BG = { 'جديد': '#E4E9FB', 'قيد التنفيذ': '#FDE3C8', 'قيد المراجعة': '#DCE9FB', 'تحت الرفع': '#FDF3D7', 'تم الرفع': '#DDF3E4', 'تم من الوكيل': '#DDF3E4', 'جاهز، ينتظر إعداد المالك': '#FDF3D7', 'معتمد': '#DDF3E4', 'منفذ': '#DDF3E4', 'مؤجل': '#E8EAF0', 'مفتوح': '#E4E9FB', 'محتاج تصميم': '#FDE3C8', 'مش محتاج كود': '#E8EAF0' };
   const devStrip = () => { const o = stats && stats.dev; if (!o) return; const ks = Object.keys(o.by || {}).filter((k) => o.by[k]);
     strip.replaceChildren(h('b', {}, 'الإجمالي ' + (o.total || 0)), ...ks.map((k) => h('span', { class: 'badge', style: 'background:' + (DEV_BG[k] || '#EEF1F8') }, k + ' ' + o.by[k]))); };
-  const bar = h('div', { class: 'head' }, h('a', { class: 'btn ghost sm', href: '#/taskcheck' }, 'تحقق'), h('span', { class: 'sp' }), h('div', { class: 'seg', role: 'group', 'aria-label': 'نوع المهام', style: 'display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;align-items:stretch' }, b0, b1, b2, b3, b4));
+  const bar = h('div', { class: 'head' }, h('a', { class: 'btn ghost sm', href: '#/taskcheck' }, 'تحقق'), h('span', { class: 'sp' }), h('div', { class: 'seg', role: 'group', 'aria-label': 'نوع المهام', style: 'display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;align-items:stretch' }, bAll, b0, b1, b2, b3, b4));
   main.replaceChildren(bar, strip, holder, frame, devBox, appsBox);
   if (openCode === 'apps') { b4.click(); if (appKey) appGroup(appKey, ''); }
 }
@@ -2438,11 +2442,26 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
   async function loadPage() {
     try {
       const per0 = (ent.fields || []).filter(f => !f.group || !ui.hidden.has(f.group)).length > 30 ? 50 : 100;   // h57: الجداول العريضة 50 صف في الصفحة
+      if (key === 'tasks') {   // 2026-12-19 (طلب المالك): كل الصفوف بفلتر السيرفر — الإجمالي والعدّاد التشخيصي من total السيرفر مش من الصفحة
+        let page = 0, out = [], total = 0, facets = {}, archived = 0, first = true;
+        for (let i = 0; i < 40; i++) {
+          const qs = uiQS(500).split('&').filter(x => x && !/^page=/.test(x)).join('&');
+          const d = await api(key + '?' + qs + '&page=' + page);
+          const rr = Array.isArray(d) ? d : (d.rows || []);
+          if (first) { facets = (d.facets || {}); archived = (d.archived || 0); first = false; }
+          total = Array.isArray(d) ? rr.length : (d.total || 0);
+          out.push(...rr);
+          if (!rr.length || out.length >= total) break;
+          page++;
+        }
+        pageData = { rows: out, total: total || out.length, facets, archived };
+      } else {
       const d = await api(key + '?' + uiQS(per0));
       const rr = Array.isArray(d) ? d : (d.rows || []);
       pageData = { rows: rr, total: Array.isArray(d) ? rr.length : (d.total || 0), facets: (d.facets || {}), archived: (d.archived || 0) };   // h57: الإجمالي من السيرفر
+      }
     } catch (e) { toast(tr(e.message), true); pageData = { rows: [], total: 0, facets: {}, archived: 0, err: e }; }   // بند 234/236/237/241 (18 ديسمبر 2026): الخطأ بيتسجل على الصفحة — عشان ما يبانش «مفيش بيانات» لما يكون فيه عطل
-    if (!S.data[key]) S.data[key] = pageData.rows;   // مراجع الصفحة متاحة للقوايم المنسدلة
+    if (key === 'tasks' || !S.data[key]) S.data[key] = pageData.rows;   // 2026-12-19: المهام بتحدّث الكاش كل مرة (البورد والعدّادات بيقروا منها)
     pageData.q = String(ui.search || '');   // 2026-12-11: السيرفر فلتر بـ q بالفعل — الجدول ميفلترش تاني
   }
   const useKanban = kanban();   // القرار قبل تحميل الصفحة، والتحميل نفسه بعد تجهيز حالة الشاشة
@@ -2453,7 +2472,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     { const known = new Set((ent.fields || []).map(f => f.k)); for (const k of [...sp.keys()]) if (k.startsWith('f.') && !known.has(k.slice(2))) sp.delete(k); }
     sp.set('per', String(perPage || 100)); if (ui.arch) sp.set('arch', '1'); if (key === 'tasks' && ui.scope) sp.set('scope', ui.scope); if (key === 'tasks' && ui.autoOnly) sp.set('auto', '1'); if (navKey && pv) sp.set('pside', navKey); if (ui.quick && ui.quick !== '__open' && quickField()) sp.set('f.' + quickField(), ui.quick); return sp.toString(); };
   const quickField = () => { if (key === 'tasks') { const rv = ent.fields.find(x => x.k === 'review_state'); if (rv) return rv.k; } const f = ent.fields.find(x => (x.k === 'type' || x.k === 'status' || x.k === 'stage') && (x.opts || x.filter)); return f ? f.k : ''; };
-  if (kanban()) { await refsP; try { if (key === 'tasks') await loadAllRows('tasks'); else await load(key, true); } catch { } } else await Promise.all([refsP, loadPage()]);   // h56/h57: طلبين بالكتير وبيبدأوا مع بعض
+  if (kanban() && key !== 'tasks') { await refsP; try { await load(key, true); } catch { } } else await Promise.all([refsP, loadPage()]);   // 2026-12-19: المهام بتحمّل كل الصفوف بفلتر السيرفر في الجدول والبورد — طلبين بالكتير وبيبدأوا مع بعض
   const all = (pv ? (kanban() ? (S.data[key] || []) : (pageData.rows || [])).filter(r => pv.is(r.type)) : (kanban() ? (S.data[key] || []) : (pageData.rows || []))).filter(r => !rowFilter || rowFilter(r));   // 2026-12-08: الفلترة والبحث بيقروا الصفحة اللي جاية من السيرفر مش الكاش القديم (كانت القايمة تفضل فاضية)
   const base = all; let rows;
   { const fromUrl = listReadUrl(); if (fromUrl && (!S.ui[uiKey]._urlSeeded || location.hash.includes('?'))) {   // h55: الشاشة تفتح بنفس الفلتر اللي في الرابط
@@ -2491,7 +2510,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     list.sort(rowCmp(fields, ui.sort));
     const per = 100;
     const totalN = pageData.total || list.length;   // h56: الإجمالي من السيرفر
-    const pages = Math.max(1, Math.ceil(totalN / per)); if (ui.page >= pages) ui.page = 0;
+    const pages = key === 'tasks' ? 1 : Math.max(1, Math.ceil(totalN / per)); if (ui.page >= pages) ui.page = 0;   // 2026-12-19: المهام كلها محمّلة — مفيش تنقّل صفحات
     const slice = list;   // الصفحة نفسها جاية من السيرفر
     const thead = h('thead', {}, h('tr', {}, cols.map(f => h('th', { onclick: () => { ui.sort = ui.sort === f.k ? '-' + f.k : f.k; ui.page = 0; draw(); } }, f.l, ui.sort === f.k ? ' ▲' : ui.sort === '-' + f.k ? ' ▼' : ''))),
       h('tr', { class: 'f' }, cols.map(f => { let inp; const vals = selVals.get(f.k);
