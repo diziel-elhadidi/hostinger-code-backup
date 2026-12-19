@@ -15496,5 +15496,11 @@ window.I18N_EN={
   "المعروض {} من {} بند":"Showing {} of {} items",
   "+{} تاني":"+{} more",
   "كل بنود الخطة، وحالة كل بند من الدليل: إثبات معتمد = مقفول بدليل · إثبات بانتظار المراجعة = مستني مراجعة · مفيش إثبات = بلا دليل. والبنود اللي بتمنع الإطلاق هي بنود بوابات الإطلاق اللي لسه مش مقفولة بدليل.":"Every plan item, with its status taken from the proof: an approved proof means closed with proof, a proof awaiting review means awaiting review, and no proof means no proof. Items that block launch are launch-gate items not yet closed with proof.",
-  "كل الأدلة ({})":"All proofs ({})"
+  "كل الأدلة ({})":"All proofs ({})",
+  "بلا دليل (بنود الخطة)":"No proof (plan items)",
+  "بانتظار مراجعة كلود (بنود الخطة)":"Awaiting Claude review (plan items)",
+  "بانتظار اعتمادك (بنود الخطة)":"Awaiting your approval (plan items)",
+  "معتمد ومنفّذ (بنود الخطة)":"Approved and done (plan items)",
+  "مقفول بلا دليل واضح (بنود الخطة)":"Closed without clear proof (plan items)",
+  "منهم بنود الخطة {} · مهام قديمة {}":"Of which {} are plan items · {} older tasks"
 };
