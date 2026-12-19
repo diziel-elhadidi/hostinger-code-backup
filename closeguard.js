@@ -1,44 +1,60 @@
 'use strict';
-// 2026-12-19 (قرار محمد): مفيش بند ياخد حالة مقفول/مكتملة من غير دليل معتمد مربوط بيه.
-// البوابة على مستوى القاعدة (trigger) فبتغطي كل مسار: API، سكربت، استيراد — مش مسار واحد.
+// 2026-12-19 (قرار محمد): مفيش بند ياخد حالة مقفول/مكتملة من غير **لقطة شاشة** مربوطة بالبند نفسه.
+// دليل نصي أو لينك لوحده ميعملش إقفال. البوابة على مستوى القاعدة (trigger) فبتغطي كل المسارات.
 const CLOSED_STATUS = 'مكتملة';
 const CLOSED_KINDS = ['proof', 'operational'];
+const IMG_EXT = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'heic', 'avif'];
 
-const MSG = 'مفيش إغلاق من غير دليل معتمد: سجّل دليل على البند الأول (task_proofs) وبعدها اقفله';
+const MSG_NO_PROOF = 'مفيش إغلاق من غير دليل معتمد: سجّل دليل على البند الأول (task_proofs) وبعدها اقفله';
+const MSG_NO_SHOT = 'مفيش إغلاق من غير لقطة شاشة: دليل نصي أو لينك مش كفاية — ارفع صورة مربوطة بالبند (task_proofs kind=file وامتداد صورة، أو dev_plan_proof mime=image/*)';
 
-const SQL = [
-  "CREATE TRIGGER IF NOT EXISTS tasks_close_guard_upd BEFORE UPDATE OF status, proof_kind ON tasks " +
-  "WHEN (NEW.status = '" + CLOSED_STATUS + "' OR NEW.proof_kind IN ('" + CLOSED_KINDS.join("','") + "')) " +
-  "AND NOT EXISTS (SELECT 1 FROM task_proofs q WHERE q.task_code = NEW.code) " +
-  "BEGIN SELECT RAISE(ABORT, '" + MSG + "'); END",
-  "CREATE TRIGGER IF NOT EXISTS tasks_close_guard_ins BEFORE INSERT ON tasks " +
-  "WHEN (NEW.status = '" + CLOSED_STATUS + "' OR NEW.proof_kind IN ('" + CLOSED_KINDS.join("','") + "')) " +
-  "AND NOT EXISTS (SELECT 1 FROM task_proofs q WHERE q.task_code = NEW.code) " +
-  "BEGIN SELECT RAISE(ABORT, '" + MSG + "'); END"
+// شرط «فيه لقطة شاشة» — نص SQL واحد يستخدمه الـtrigger والفحص في JS
+const IMG_SQL = "((EXISTS (SELECT 1 FROM task_proofs q WHERE q.task_code = %C% AND lower(q.kind)='file' AND (" +
+  IMG_EXT.map((e) => "lower(q.ref) LIKE '%." + e + "'").join(' OR ') + ")))" +
+  " OR (EXISTS (SELECT 1 FROM dev_plan_proof p WHERE p.task_code = %C% AND lower(COALESCE(p.mime,'')) LIKE 'image/%')))";
+const ANY_SQL = "(EXISTS (SELECT 1 FROM task_proofs q WHERE q.task_code = %C%))";
+const body = (cond) => "WHEN (NEW.status = '" + CLOSED_STATUS + "' OR NEW.proof_kind IN ('" + CLOSED_KINDS.join("','") + "')) AND NOT " + cond;
+
+const TRIGGERS = [
+  ['tasks_close_guard_upd', 'BEFORE UPDATE OF status, proof_kind ON tasks', body(IMG_SQL.replace(/%C%/g, 'NEW.code')), MSG_NO_SHOT],
+  ['tasks_close_guard_ins', 'BEFORE INSERT ON tasks', body(IMG_SQL.replace(/%C%/g, 'NEW.code')), MSG_NO_SHOT],
+  // بوابة أساسية: أي دليل خالص (تتنفّذ الأول، فبتطلع رسالة أوضح لو مفيش دليل أصلًا)
+  ['tasks_proof_guard_upd', 'BEFORE UPDATE OF status, proof_kind ON tasks', body(ANY_SQL.replace(/%C%/g, 'NEW.code')), MSG_NO_PROOF],
+  ['tasks_proof_guard_ins', 'BEFORE INSERT ON tasks', body(ANY_SQL.replace(/%C%/g, 'NEW.code')), MSG_NO_PROOF]
 ];
 
-function install(db) { for (const s of SQL) db.exec(s); return SQL.length; }
-function installed(db) { return db.prepare("SELECT COUNT(*) c FROM sqlite_master WHERE type='trigger' AND name IN ('tasks_close_guard_upd','tasks_close_guard_ins')").get().c; }
+function install(db) {
+  let n = 0;
+  for (const [name, when, cond, msg] of TRIGGERS) {
+    db.exec('DROP TRIGGER IF EXISTS ' + name);
+    db.exec('CREATE TRIGGER ' + name + ' ' + when + ' ' + cond + " BEGIN SELECT RAISE(ABORT, '" + msg + "'); END");
+    n++;
+  }
+  return n;
+}
+function installed(db) { return db.prepare("SELECT COUNT(*) c FROM sqlite_master WHERE type='trigger' AND name LIKE 'tasks_%guard_%'").get().c; }
 
-// البند مسموح يقفل؟ (نفس شرط الـtrigger — بيتستخدم في السكربت والتست)
+function hasImage(db, code) {
+  const q = db.prepare('SELECT ' + IMG_SQL.replace(/%C%/g, '?') + ' AS ok');
+  return !!(q.get(code) || {}).ok;
+}
 function canClose(db, code) {
   const t = db.prepare('SELECT code, status, proof_kind FROM tasks WHERE code=?').get(code);
   if (!t) return { ok: false, why: 'البند مش موجود: ' + code };
-  const n = db.prepare('SELECT COUNT(*) c FROM task_proofs WHERE task_code=?').get(code).c;
-  if (!n) return { ok: false, why: MSG + ' — الكود ' + code };
-  return { ok: true, proofs: n };
+  const any = db.prepare('SELECT ' + ANY_SQL.replace(/%C%/g, '?') + ' AS ok').get(code);
+  if (!(any && any.ok)) return { ok: false, why: MSG_NO_PROOF + ' — الكود ' + code };
+  if (!hasImage(db, code)) return { ok: false, why: MSG_NO_SHOT + ' — الكود ' + code };
+  return { ok: true };
 }
 
-// اللي اتقفل من غير دليل: بيرجع «قيد التنفيذ» بسبب مكتوب ويسجل في audit
 function reopenUnproven(db, opts) {
   const o = opts || {}; const dry = !!o.dry;
-  const rows = db.prepare("SELECT code, status, proof_kind FROM tasks WHERE (proof_kind IN ('proof','operational') OR status=?) AND NOT EXISTS (SELECT 1 FROM task_proofs q WHERE q.task_code = tasks.code) ORDER BY code").all(CLOSED_STATUS);
+  const rows = db.prepare("SELECT code, status, proof_kind FROM tasks WHERE (proof_kind IN ('proof','operational') OR status=?) AND NOT " + ANY_SQL.replace(/%C%/g, 'tasks.code') + ' ORDER BY code').all(CLOSED_STATUS);
   const reason = 'مقفول من غير دليل — رجع مفتوح';
   if (!dry) {
     const upd = db.prepare("UPDATE tasks SET status='قيد التنفيذ', proof_kind='none', review_state='مفتوح — مقفول من غير دليل' WHERE code=?");
-    const tx = db.transaction ? db.transaction((list) => { for (const r of list) upd.run(r.code); }) : null;
-    if (tx) tx(rows); else for (const r of rows) upd.run(r.code);
+    for (const r of rows) upd.run(r.code);
   }
   return { count: rows.length, codes: rows.map((r) => r.code), reason, dry };
 }
-module.exports = { install, installed, canClose, reopenUnproven, MSG, CLOSED_STATUS, CLOSED_KINDS };
+module.exports = { install, installed, hasImage, canClose, reopenUnproven, MSG_NO_PROOF, MSG_NO_SHOT, CLOSED_STATUS, CLOSED_KINDS, IMG_EXT };
