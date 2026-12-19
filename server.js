@@ -3776,6 +3776,14 @@ function serveStatic(req, res, url) {
   const ccApp = /^\/app\/[^?]*\.[a-z0-9]+$/i.test(pth) && !/\.html?$/i.test(pth) && !longLived ? (/\.wasm$/i.test(pth) ? 'public, max-age=300, s-maxage=3600' : 'public, max-age=0, s-maxage=3600') : longLived;   // 2026-12-08: أصول تطبيقات Flutter (js/wasm/json) تتكاش على إيدج hcdn ساعة، والمتصفح يعمل revalidate بالـETag
   const hdrs = Object.assign(SEC(driver), webapp ? { 'Content-Security-Policy': webappCsp() } : {}, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream' }, ccApp ? { 'Cache-Control': ccApp } : {}, f === '/sw.js' ? { 'Service-Worker-Allowed': '/' } : {}, path.extname(full) === '.apk' ? { 'Content-Disposition': `attachment; filename="${path.basename(full)}"`, 'Cache-Control': 'no-cache' } : {});
   if (/^\/(twofa\.js|twofa\.html)$/i.test(pth)) hdrs['Cache-Control'] = 'no-cache, must-revalidate, max-age=0';   // 2026-12-09: twofa no-cache
+  // 2026-12-19 (بلاغ المستخدم: التنقل بطيء): app.js و style.css يتكاشوا ساعة + ETag من حجم الملف وتاريخه — التغيير بيغيّر الهاش فتجي النسخة الجديدة لوحدها
+  if (/^\/(app|style)\.(js|css)$/i.test(pth)) {
+    try {
+      const _st = fs.statSync(full); const _et = 'W/"' + _st.size.toString(16) + '-' + Math.round(_st.mtimeMs).toString(16) + '"';
+      hdrs['ETag'] = _et; hdrs['Cache-Control'] = 'public, max-age=3600, must-revalidate';
+      if (String(req.headers['if-none-match'] || '') === _et) { res.writeHead(304, hdrs); return res.end(); }
+    } catch (e) { /* الملف مش موجود — يكمل للـ404 العادي */ }
+  }
   const ae = String(req.headers['accept-encoding'] || ''), ext = path.extname(full);
   if (/^\.(js|css|html|json|svg|txt)$/.test(ext) && /\b(br|gzip)\b/.test(ae)) {   // ضغط الملفات الكبيرة (app.js حوالي 900KB): بيتضغط مرة واحدة ويتخزن في الذاكرة
     const enc = /\bbr\b/.test(ae) ? 'br' : 'gzip'; const st = fs.statSync(full); const key = enc + '|' + full + '|' + st.mtimeMs + '|' + st.size;
