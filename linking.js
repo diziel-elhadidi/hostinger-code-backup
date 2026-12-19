@@ -163,6 +163,14 @@ function requestLink({ kind, truck, driver, to_party, side, note, user, ip }) {
     const adm1 = ['admin', 'executive'].includes(String((user && user.role) || ''));
     if (!adm1 && !isRealOwner(truck, user)) throw Object.assign(new Error('تعيين الوكيل من مالك العربية بس'), { status: 403 });
   }
+  // 2026-12-19 (مراجعة أمنية — بند ١١): ملكية العربية كانت بلا أي فحص — أي حساب يطلب ملكية أي عربية ويوافق لنفسه.
+  //   الطلب: مالك حقيقي مسجّل على العربية، أو الإدارة. (العربية اللي بلا مالك = الإدارة بس.)
+  if (kind === 'owner_truck' && t) {
+    const adm2 = ['admin', 'executive'].includes(String((user && user.role) || ''));
+    const target = String(to_party || (user && user.party) || '');
+    const selfTarget = !!(user && user.party && target && String(user.party) === target);
+    if (!adm2 && !(selfTarget && isRealOwner(truck, user))) throw Object.assign(new Error('طلب ربط ملكية العربية من مالكها المسجّل عليها أو الإدارة بس'), { status: 403 });
+  }
   const code = nextCode('link_requests', 'LK');
   const at = now();
   const rid = 'linkreq-' + code;
@@ -202,6 +210,13 @@ function decideLink({ id, ok, note, user, ip }) {
   if (r.status !== 'مطلوب') throw Object.assign(new Error('الطلب غير مفتوح'), { status: 400 });
   const t = r.truck ? truckOf(r.truck) : null;
   // قاعدة ١: ربط عربية ملك غيره لازم موافقة المالك
+  if (r.kind === 'owner_truck' && t) {
+    // 2026-12-19 (مراجعة أمنية — بند ١١): قرار الملكية كان مفتوح لأي حساب — نفس قاعدة الوكيل بالظبط.
+    const isOwnerO = isRealOwner(r.truck, user);
+    const isAdmO = ['admin', 'executive'].includes(String(user.role || ''));
+    const isTargetO = !!r.to_party && String(user.party || '') === String(r.to_party);
+    if (!isOwnerO && !isAdmO && !isTargetO) { try { D.audit(user.username, 'owner_link_denied', 'link_requests', String(r.id), { truck: r.truck, ip: ip || '-' }); } catch (e) {} throw Object.assign(new Error('قرار ملكية العربية من مالكها المسجّل عليها أو الطرف المطلوب ربطه أو الإدارة بس'), { status: 403 }); }
+  }
   if (r.kind === 'agent_truck' && t) {
     // 2026-12-15 (قرار main): الصلاحية بالهوية — مالك العربية أو الوكيل المعيّن أو الإدارة. لا بناء صلاحية على حقل يرسله العميل.
     const isOwner = isRealOwner(r.truck, user);
@@ -272,6 +287,12 @@ function endLink({ linkTable, id, reason, user, ip }) {
   if (!key) throw Object.assign(new Error('نوع ربط غير معروف'), { status: 400 });
   const r = D.db.prepare(`SELECT * FROM "${linkTable}" WHERE id=?`).get(Number(id) || 0);
   if (!r) throw Object.assign(new Error('الربط غير موجود'), { status: 404 });
+  // 2026-12-19 (مراجعة أمنية — بند ١٢): الإنهاء كان بالـid بس — أي حساب ينهي ربط أي عربية.
+  //   المسموح: طرف الربط نفسه (وكيل/مالك/سواق) أو مالك العربية الحقيقي أو الإدارة.
+  { const _isAdm = ['admin', 'executive'].includes(String((user && user.role) || ''));
+    const _mine = !!(user && user.party) && ((linkTable === 'truck_agent_links' && String(user.party) === String(r.agent_party || '')) || (linkTable === 'truck_owner_links' && String(user.party) === String(r.owner_party || '')) || (linkTable === 'driver_links' && (String(user.party) === String(r.party || '') || String(driverCodeOf(user) || '') === String(r.driver || ''))));
+    const _truckOwner = !!(r.truck && isRealOwner(r.truck, user));
+    if (!_isAdm && !_mine && !_truckOwner) { try { D.audit(user && user.username, 'link_end_denied', linkTable, String(r.id), { truck: r.truck || null, ip: ip || '-' }); } catch (e) {} throw Object.assign(new Error('إنهاء الربط من طرفيه أو مالك العربية أو الإدارة بس'), { status: 403 }); } }
   const at = now();
   const before = { status: r.status };
   if (linkTable === 'driver_links') {
@@ -700,6 +721,13 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
     const agent = url2.searchParams.get('agent') || '';
     const truck = url2.searchParams.get('truck') || '';
     if (!agent) throw bad('حدد الطرف التاني');
+    // 2026-12-19 (مراجعة أمنية — بند ١٣): كان أي حساب داخل يقرا حركة حساب أي طرفين.
+    //   المسموح: الطرفان نفسيهما، مالك العربية، أو المالية/الإدارة.
+    { const _p = String(u.party || '');
+      const _partySide = !!_p && (_p === String(owner) || _p === String(agent));
+      const _fin = ['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr'].includes(String(u.role || ''));
+      const _tOwner = !!truck && isRealOwner(truck, u);
+      if (!_partySide && !_fin && !_tOwner) { try { D.audit(u.username, 'link_net_denied', 'parties', String(owner) + '|' + String(agent), { truck: truck || null, ip: ip || '-' }); } catch (e) {} throw forbid('حركة الحساب بين طرفين لطرفيها أو مالك العربية أو المالية بس'); } }
     return send(res, 200, { ok: true, owner, agent, truck, net: netBetween(owner, agent, truck) }), true;
   }
   throw bad('مسار غير معروف.');

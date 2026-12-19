@@ -140,6 +140,9 @@ function cleanLines(raw) {
     if (!a.active) throw err(400, 'السطر ' + (i + 1) + ': الحساب ' + a.name + ' مقفول');
     if (!d && !c) throw err(400, 'السطر ' + (i + 1) + ': لازم مدين أو دائن');
     if (d && c) throw err(400, 'السطر ' + (i + 1) + ': مدين أو دائن — لا الاثنان');
+    // 2026-12-19 (مراجعة أمنية — بند ٥): المبالغ السالبة كانت بتعدّي — قيد «إجماليه ٥٠٠٠» بس بيحرّك ١٠٠٠٠
+    //   (مدين ٥٠٠٠ / دائن ١٠٠٠٠ / دائن -٥٠٠٠) فيعدّي سقف الاعتماد. القيد السالب مش قيد: التصحيح بقيد عكسي.
+    if (d < 0 || c < 0) throw err(400, 'السطر ' + (i + 1) + ': المبالغ السالبة ممنوعة — للتصحيح استخدم قيد عكسي');
     out.push({ seq: out.length + 1, account_code: code, party_code: String((l && l.party_code) || '').trim() || null, op_code: String((l && l.op_code) || '').trim() || null, debit: d, credit: c, note: String((l && l.note) || '').trim().slice(0, 200) || null });
   });
   if (!out.length) throw err(400, 'لا توجد سطور فيها مبالغ');

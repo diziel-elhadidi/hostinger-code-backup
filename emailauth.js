@@ -89,6 +89,13 @@ async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, ne
     const b = await readBody(req); const u = userByEmail(b.email);
     if (!u || !u.active) return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.', need_email_otp: true }), true;
     if (!OTP.verify(u, digits(b.code), OTP.bindOf(req))) { D.audit(u.username, 'login_email_otp_fail', 'users', u.username); return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.', need_email_otp: true }), true; }
+    // 2026-12-19 (مراجعة أمنية — بند ١٧): كود الإيميل لوحده كان بيدخّل بلا أي حارس دخول — القفل الطارئ وحظر الجهاز
+    //   وموافقة الجهاز ووقف الشريك كلهم بيتخطّوا (اتأكد بتيست: الباسورد ٥٠٣ وقت القفل والكود ٢٠٠). نفس حارس مسار الباسورد هنا.
+    { const DV2 = require('./devices');
+      const _didOld = (String(req.headers.cookie || '').match(/(?:^|;\s*)did=([a-f0-9]{32})/) || [])[1];
+      const _did = DV2.validDid(_didOld) ? _didOld : DV2.newDid();
+      const G = require('./guards').loginGuard(u, { did: _did, ua: req.headers['user-agent'], ip, req, agent: String(req.headers['x-actor'] || '').toLowerCase() === 'agent' });
+      if (G && G.status) { try { D.audit(u.username, G.action || 'login_blocked_email_otp', 'users', u.username, { via: 'email_otp' }); } catch (e) {} throw new HttpErr(G.status, G.msg); } }
     if (EX.FEATURES.twofa && u.totp_enabled) {
       if (!b.code2fa) return send(res, 401, { error: 'أدخل كود تطبيق الأكواد أيضًا', need2fa: true }), true;
       if (!EX.check2fa(u, String(b.code2fa))) { D.audit(u.username, 'login_2fa_fail', 'users', u.username); return send(res, 401, { error: 'كود تطبيق الأكواد غير صحيح', need2fa: true }), true; }

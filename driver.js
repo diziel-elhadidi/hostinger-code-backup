@@ -194,6 +194,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (to === 'في الطريق' && custReq(cur) && !custOk(cur)) { const e = bad('أكّد استلام العهدة الأول، وبعدها تقدر تتحرك. اضغط «أكدت استلام العهدة» في نفس الشاشة.'); e.extra = { need_custody_confirm: true, code: cur.code, stage: 'قبل التحرك' }; throw e; }
       // بند 494 (2026-12-17): مفيش «تم التحميل» من غير سعر عميل محسوب — حاجز عند المصدر
       if (to === 'تم التحميل' && K.clientTotal(cur) == null) { const e = bad('سعر العميل مش محسوب على الرحلة دي. مش هينفع تتسجل «تم التحميل» قبل ما التسعير يتحدد. كلّم التسعير أو غرفة التشغيل.'); e.extra = { need_client_price: true, code: cur.code, stage: 'تم التحميل' }; throw e; }
+      // 2026-12-19 (مراجعة أمنية — بند ٩): المسار القديم كان بيسجل «تم التسليم» بلا إثبات — نفس بوابة المراحل.
+      if (to === 'تم التسليم') { const _S = require('./stages'); const _dp = _S.deliveryProofOk(cur.code); if (!_dp.ok) throw bad(_dp.why); const _wb = _S.weightBlock(cur.code); if (!_wb.ok) throw bad(_wb.why); }
       const patch = { status: to }; if (to === 'تم التسليم' && !cur.delivery_date) patch.delivery_date = K.todayISO();
       D.tx(() => D.update('operations', cur.code, patch, u.username)); try { require('./stages').rec(cur.code, { 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13 }[to], { user: u.username, role: u.role }); } catch (e) { console.error('stage rec', e.message); } require('./notify').tripStage(cur.code, to, u); const _tv = tripView(c, Object.assign({}, cur, { status: to })); const _out = { ok: true, status: to, stage_no: _tv.stage_no, stage_index: _tv.stage_index, driver_stages: _tv.driver_stages }; IDM.save(u.id, 'driver/status', _ik, _out); return send(res, 200, _out), true;
     }

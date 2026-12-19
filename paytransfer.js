@@ -113,9 +113,26 @@ function saveAccount(u, b, bad) {
   const f = (k) => (b[k] == null || b[k] === '' ? null : String(b[k]).trim().slice(0, 120));
   const lim = (k) => (b[k] == null || b[k] === '' ? null : Math.max(0, r2(num(b[k]))));
   const id = b.id ? Number(b.id) : null;
+  // 2026-12-19 (مراجعة أمنية — بند ٣): تغيير رقم الحساب اللي العملاء بتحوّل عليه كان متاح للمحاسب،
+  //   وأعمدة account_changed_at/account_no_prev (اللي بوابة تأكيد المالك بتقراها) ماكانش حد بيكتبها —
+  //   يعني بوابة «حساب اتغير = تأكيد المالك» عمرها ما اشتغلت. دلوقتي: أي تغيير في رقم الحساب/الآيبان
+  //   = المالك أو مدير النظام بس، ويتسجل وقته والرقم القديم.
+  let _accChg = null;
+  if (id) {
+    const _old = D.db.prepare('SELECT account_no, iban FROM pay_transfer_accounts WHERE id=?').get(id) || {};
+    const _newNo = String(b.account_no == null ? '' : b.account_no).trim(), _oldNo = String(_old.account_no || '').trim();
+    const _newIb = String(b.iban == null ? '' : b.iban).trim(), _oldIb = String(_old.iban || '').trim();
+    if ((_newNo && _newNo !== _oldNo) || (_newIb && _newIb !== _oldIb)) {
+      const _isOwnerAcc = (() => { try { return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } })();
+      if (!(String(u.role || '') === 'admin' || _isOwnerAcc)) { try { D.audit(u.username, 'pay_account_change_denied', 'pay_transfer_accounts', String(id), { channel, from: _oldNo, to: _newNo }); } catch (e) {} throw bad('تغيير رقم حساب التحويل (اللي العملاء بتحوّل عليه) للمالك أو مدير النظام بس.'); }
+      _accChg = { at: D.now(), prev: _oldNo || null };
+      D.audit(u.username, 'pay_account_changed', 'pay_transfer_accounts', String(id), { channel, from: _oldNo, to: _newNo, iban_changed: _newIb !== _oldIb });
+    }
+  }
   const vals = [channel, f('holder'), f('bank'), f('account_no'), f('iban'), f('address'), f('note'), b.active === false ? 0 : 1, lim('daily_limit'), lim('monthly_limit'), u.username, D.now()];
   if (id) {
     D.db.prepare('UPDATE pay_transfer_accounts SET channel=?,holder=?,bank=?,account_no=?,iban=?,address=?,note=?,active=?,daily_limit=?,monthly_limit=?,updated_by=?,updated_at=? WHERE id=?').run(...vals, id);
+    if (_accChg) D.db.prepare('UPDATE pay_transfer_accounts SET account_changed_at=?, account_no_prev=? WHERE id=?').run(_accChg.at, _accChg.prev, id);
     D.audit(u.username, 'update', 'pay_transfer_accounts', String(id), { channel, active: b.active !== false, daily_limit: lim('daily_limit'), monthly_limit: lim('monthly_limit') });
   } else {
     const r = D.db.prepare('INSERT INTO pay_transfer_accounts(channel,holder,bank,account_no,iban,address,note,active,daily_limit,monthly_limit,updated_by,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(...vals);
