@@ -25,7 +25,7 @@ secureDbFile(path.join(DATA_DIR, 'app.db'));
 
 // 2026-12-19 (CI أحمر): schemaboot مكانش بيتنادى عند الإقلاع خالص — أي قاعدة قديمة كانت تفضل ناقصة أعمدة
 // (verified_at/verified_by مثال)، فأي إنشاء مهمة كان بيرجع 428. التطبيق هنا: schema.sql (IF NOT EXISTS) + أعمدة schema-cols.json.
-try { const _sb = require('./schemaboot').applyOn(db); if (_sb && _sb.failed && _sb.failed.length) console.error('[schemaboot] failed: ' + _sb.failed.join(' | ')); }
+try { const _sb = require('./schemaboot').applyOn(db, { schema: false }); if (_sb && _sb.failed && _sb.failed.length) console.error('[schemaboot] failed: ' + _sb.failed.join(' | ')); }
 catch (e) { console.error('[schemaboot] ' + (e && e.message)); }
 
 const NUM = new Set(['number','money','pct','int','rating']);
