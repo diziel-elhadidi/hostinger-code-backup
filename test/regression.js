@@ -138,7 +138,7 @@ async function live() {
   const pv = await http(base, '/api/privacy/overview', jar.priv1);
   ok('perm: مسؤول الخصوصية يفتح شاشته', pv.status === 200 && /privacy_officer/.test(pv.body), 'status ' + pv.status + ' — ' + String(pv.body||'').slice(0,180));
   const pvx = await http(base, '/api/privacy/overview', jar.admin);
-  ok('perm: مدير النظام يفتح شاشة الخصوصية (قرار محمد ١٨ ديسمبر)', pvx.status === 200, 'status ' + pvx.status + ' — ' + String(pvx.body||'').slice(0,180));
+  ok('perm: مدير النظام ممنوع من شاشة الخصوصية (تضييق الصلاحية ١٩ ديسمبر)', pvx.status === 403, 'status ' + pvx.status + ' — ' + String(pvx.body||'').slice(0,180));
   const pvs = await http(base, '/api/privacy/overview', jar.sales1);
   ok('perm: السيلز ممنوع من شاشة الخصوصية', pvs.status === 403, 'status ' + pvs.status);
   // بند ٥٧٨: ملف APK مش موجود ⇒ 404 صريح (مش صفحة الهبوط بـ200)
