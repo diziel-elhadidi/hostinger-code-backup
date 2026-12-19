@@ -2033,3 +2033,30 @@ CREATE TRIGGER IF NOT EXISTS users_closed_at AFTER UPDATE OF active ON users WHE
 -- لا في سكربت صيانة مرة واحدة. db.js ينشئ نفس المحفزين عند الإقلاع للقواعد الموجودة.
 CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;
+
+
+-- ==== 2026-12-19: 18 جدول موجود في برود ومش في schema.sql (استخراج قراءة فقط من sqlite_master، برود 431) ====
+CREATE TABLE IF NOT EXISTS agent_runs( id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT NOT NULL, started_at TEXT NOT NULL, ms INTEGER, scanned INTEGER, made INTEGER, note TEXT );
+CREATE TABLE IF NOT EXISTS agent_suggestions( id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT NOT NULL, kind TEXT NOT NULL, ref_entity TEXT, ref_code TEXT, title TEXT, reason TEXT, payload TEXT, score REAL, status TEXT NOT NULL DEFAULT 'pending', decided_by TEXT, decided_at TEXT, decision_note TEXT, created_at TEXT NOT NULL, updated_at TEXT, dedupe TEXT UNIQUE );
+CREATE TABLE IF NOT EXISTS agreement_approvals ( id INTEGER PRIMARY KEY AUTOINCREMENT, ref TEXT NOT NULL, user_id INTEGER NOT NULL, username TEXT, approved_at TEXT NOT NULL, ip TEXT, channel TEXT, code_id INTEGER );
+CREATE TABLE IF NOT EXISTS agreement_codes ( id INTEGER PRIMARY KEY AUTOINCREMENT, ref TEXT NOT NULL, user_id INTEGER NOT NULL, hash TEXT NOT NULL, salt TEXT NOT NULL, expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, channel TEXT, to_addr TEXT, created_at TEXT NOT NULL, used_at TEXT, ip TEXT );
+CREATE TABLE IF NOT EXISTS backup_keypair (id INTEGER PRIMARY KEY CHECK (id=1), kid TEXT NOT NULL, public_pem TEXT NOT NULL, created_at TEXT NOT NULL, created_by TEXT, fingerprint TEXT);
+CREATE TABLE IF NOT EXISTS carrier_equipment ( id INTEGER PRIMARY KEY AUTOINCREMENT, supplier TEXT NOT NULL, kind TEXT NOT NULL, qty REAL NOT NULL DEFAULT 0, checked_at TEXT NOT NULL, checked_by TEXT, valid_until TEXT, status TEXT, note TEXT, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS client_errors (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, username TEXT, kind TEXT, screen TEXT, action TEXT, status INTEGER, message TEXT, ua TEXT, ip TEXT);
+CREATE TABLE IF NOT EXISTS dept_escalations ( id INTEGER PRIMARY KEY AUTOINCREMENT, dept TEXT NOT NULL, period TEXT NOT NULL, decision TEXT NOT NULL, reason TEXT NOT NULL, by TEXT, at TEXT );
+CREATE TABLE IF NOT EXISTS fin_test_key ( id INTEGER PRIMARY KEY CHECK (id=1), active INTEGER NOT NULL DEFAULT 0, granted_by TEXT, granted_at TEXT, expires_at TEXT );
+CREATE TABLE IF NOT EXISTS hr_tasks ( id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, assignee TEXT, status TEXT NOT NULL DEFAULT 'مفتوحة', priority TEXT NOT NULL DEFAULT 'متوسطة', due_at TEXT, created_at TEXT, updated_at TEXT, created_by TEXT);
+CREATE TABLE IF NOT EXISTS landing_pw (id INTEGER PRIMARY KEY CHECK (id=1), pw_enc TEXT, set_by TEXT, set_at TEXT);
+CREATE TABLE IF NOT EXISTS login_acct (user TEXT PRIMARY KEY, fails INTEGER NOT NULL DEFAULT 0, first_at INTEGER NOT NULL, last_at INTEGER NOT NULL, locked_until INTEGER, last_ip TEXT, ips INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS login_fails (ip TEXT NOT NULL, user TEXT NOT NULL, fails INTEGER NOT NULL DEFAULT 0, first_at INTEGER NOT NULL, last_at INTEGER NOT NULL, locked_until INTEGER, ever_ok INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(ip, user));
+CREATE TABLE IF NOT EXISTS owner_recovery_requests ( reference TEXT PRIMARY KEY, cookie_digest TEXT UNIQUE NOT NULL, requested_at INTEGER NOT NULL, pending_until INTEGER NOT NULL, owner_id INTEGER, activated_at INTEGER, active_until INTEGER, used_at INTEGER, attempts INTEGER NOT NULL DEFAULT 0 );
+CREATE TABLE IF NOT EXISTS owner_recovery_window (singleton INTEGER PRIMARY KEY CHECK(singleton=1), expires_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS privacy_reveal ( id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL, role TEXT, kind TEXT NOT NULL, ref TEXT NOT NULL, field TEXT NOT NULL, reason TEXT, at TEXT NOT NULL, ip TEXT );
+CREATE TABLE IF NOT EXISTS restore_drills ( id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, month TEXT NOT NULL, backup TEXT, ok INTEGER NOT NULL DEFAULT 0, tables INTEGER, operations INTEGER, detail TEXT);
+CREATE TABLE IF NOT EXISTS truck_maint ( id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT NOT NULL, kind TEXT NOT NULL, at_km REAL, at_date TEXT, next_km REAL, interval_km REAL, note TEXT, cost REAL, by TEXT, created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS agent_suggestions_status ON agent_suggestions(status, agent);
+CREATE INDEX IF NOT EXISTS ix_agreement_approvals_ref ON agreement_approvals(ref);
+CREATE INDEX IF NOT EXISTS ix_agreement_codes_ref ON agreement_codes(ref, user_id);
+CREATE INDEX IF NOT EXISTS carrier_equipment_sup ON carrier_equipment(supplier, kind);
+CREATE UNIQUE INDEX IF NOT EXISTS ix_dept_esc ON dept_escalations(dept, period);
+CREATE INDEX IF NOT EXISTS truck_maint_truck ON truck_maint(truck, kind);
