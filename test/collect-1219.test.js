@@ -36,6 +36,16 @@ ok(/collect_owner/.test(SRC) && /collect_stop/.test(SRC), 'مسؤول مطالب
 ok(/UNIQUE\(party, invoice, cur, stage, due\)/.test(SRC), 'سجل المطالبات بيمنع تكرار نفس الإشعار لنفس الفاتورة والمرحلة');
 ok(/statusOf\(iv, today, stopped\)/.test(SRC), 'الحالة بتتحسب من المبالغ وتاريخ الاستحقاق، مش من عمود يدوي');
 ok(/blockReason/.test(SRC) && /تجاوز حد الائتمان/.test(SRC), 'بوابة الطلبات الجديدة بتقرأ الوقف/التجاوز/التأخر');
+// ---- بند ٥: سقف ائتمان وأيام سداد وإيقاف أوتوماتيك + تجاوز المدير ----
+ok(C.creditCheck({ limit: 100000, due: 120000, maxDays: 0 }).blocked === true, 'تجاوز حد الائتمان: الطلبات الجديدة موقوفة');
+ok(/تجاوز حد الائتمان/.test(C.creditCheck({ limit: 100000, due: 120000 }).why), 'سبب الإيقاف مكتوب');
+ok(C.creditCheck({ limit: 100000, due: 50000, maxDays: 14 }).blocked === true, 'تأخر ١٤ يوم: إيقاف');
+ok(C.creditCheck({ limit: 100000, due: 50000, maxDays: 13 }).blocked === false, 'تأخر ١٣ يوم: لسه مفتوح');
+ok(C.creditCheck({ limit: 0, due: 999999, maxDays: 0 }).blocked === false, 'عميل من غير حد ائتمان محدد: مش بيتوقف بالتجاوز');
+ok(C.creditCheck({ limit: 100000, due: 0, maxDays: 0, stopped: true, stop_reason: 'قرار' }).blocked === true, 'الوقف اليدوي بيمنع برضه');
+ok(/credit_override/.test(SRV) && /credit_override/.test(R('portal.js')) === false, 'تجاوز الإيقاف للمدير بسبب مسجل في مسار الستاف، والعميل مالوش تجاوز');
+ok(/blockReason\(party\.code\)/.test(R('portal.js')), 'طلب العميل الجديد بيتفحص بالإيقاف الأوتوماتيك');
+
 // ---- بند ٢: منع صرف المورد قبل إثبات التسليم ----
 ok(C.supplierPayBlock({ code: 'OP-1', _pod: 0 }).blocked === true, 'نقلة من غير إثبات تسليم: الصرف ممنوع');
 ok(C.supplierPayBlock({ code: 'OP-1', _pod: 2 }).blocked === false, 'نقلة عليها إثبات تسليم: الصرف مسموح');
