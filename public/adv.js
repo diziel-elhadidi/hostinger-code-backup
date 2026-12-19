@@ -19,7 +19,7 @@ var ADV = {};
     const act = async (id, what, reason) => { await api(`external-trips/${id}/${what}`, { method: 'POST', body: { reason } }); toast('تم'); ADV.external(main); };
     main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'رحلات خارجية'), h('span', { class: 'sp' }), d.pending ? h('span', { class: 'badge', style: 'background:#FFE699' }, d.pending + ' بتستنى موافقة') : null),
       h('p', { class: 'muted', style: 'margin-top:-6px' }, 'رحلات بيشغّلها مالك أو وكيل خارج ديزل بعد إقرار. الحسابات بينه وبين جهته ومش بتدخل دفاتر ديزل. السعر بيظهر هنا لمراقبة السوق بس.'),
-      tbl(['الكود', 'مقدّم الطلب', 'العربية والسائق', 'الخط', 'الحمولة', 'السعر', 'الحالة', ''], d.trips.map(t => h('tr', {},
+      tbl(['الكود', 'مقدّم الطلب', 'الشاحنة والسائق', 'الخط', 'الحمولة', 'السعر', 'الحالة', ''], d.trips.map(t => h('tr', {},
         h('td', { dir: 'ltr' }, t.code), h('td', {}, (t.by_name || t.by_party) + (t.kind === 'agent' ? ' (وكيل)' : ' (مالك)')), h('td', {}, t.plate + ' • ' + t.driver_name), h('td', {}, t.from_place + ' ← ' + t.to_place + (t.trip_scope !== 'داخلي' ? ' • ' + t.trip_scope : '')), h('td', {}, t.tons ?? '—'), h('td', {}, money(t.price)), h('td', {}, badge(t.status, t.status_label), t.reject_reason ? h('div', { class: 'muted' }, t.reject_reason) : null),
         h('td', {}, t.status === 'pending' && canDecide() ? [h('button', { class: 'btn sm', onclick: () => act(t.id, 'approve') }, 'اعتماد'), ' ', h('button', { class: 'btn danger sm', onclick: () => reasonDlg('رفض الرحلة الخارجية', (r) => act(t.id, 'reject', r)) }, 'رفض')] : null))), 'لا توجد رحلات خارجية'),
       h('h4', { class: 'set-h' }, 'مراقبة السوق (من الرحلات الخارجية المعتمدة)'),

@@ -25,7 +25,7 @@ function quoteForm() {
   box.append(
     h('div', { class: 'panel' }, h('h4', {}, 'طلب عرض سعر'), h('p', { class: 'muted', style: 'margin-top:0' }, 'اكتب تفاصيل الشحنة، وتسعّرها الشركة وتعود إليك بعرض له مدة صلاحية. والعرض لا يُلزمك — تطلب النقل عندما تقرر.'),
       h('div', { class: 'grid' }, fld('from_place', 'مكان التحميل *'), fld('to_place', 'مكان التسليم *'),
-        fld('cargo', 'نوع البضاعة'), fld('tons', 'الوزن (طن)', 'decimal'), fld('trucks_needed', 'عدد العربيات', 'numeric'), fld('notes', 'ملاحظات')),
+        fld('cargo', 'نوع البضاعة'), fld('tons', 'الوزن (طن)', 'decimal'), fld('trucks_needed', 'عدد الشاحنات', 'numeric'), fld('notes', 'ملاحظات')),
       h('div', { class: 'dz-acts' }, pickBtn('from_place', 'التحميل'), pickBtn('to_place', 'التسليم')),
       err, h('div', { class: 'dz-acts' }, h('button', { class: 'btn gold', onclick: async () => {
         err.textContent = '';

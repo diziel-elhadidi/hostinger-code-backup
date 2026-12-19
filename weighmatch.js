@@ -339,8 +339,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (unitsIn != null && (!(unitsIn >= 0) || unitsIn > 100000)) throw bad('عدد الوحدات غير صحيح');
     let v, mode;
     if (gross != null || tare != null) {
-      if (gross == null) throw bad('اكتب الوزن القائم (العربية محمّلة على الميزان)');
-      if (tare == null) throw bad('اكتب الوزن الفارغ (العربية فاضية على الميزان)');
+      if (gross == null) throw bad('اكتب الوزن القائم (الشاحنة محمّلة على الميزان)');
+      if (tare == null) throw bad('اكتب الوزن الفارغ (الشاحنة فاضية على الميزان)');
       if (!(gross > 0 && gross <= 500)) throw bad('الوزن القائم غير صحيح');
       if (!(tare >= 0 && tare < gross)) throw bad('الوزن الفارغ لازم يكون أقل من القائم');
       v = r2(gross - tare); mode = 'gross';

@@ -5,8 +5,8 @@
 const D = require('./db'); const K = require('./compute');
 const DRV_LICENSE_KINDS = ['رخصة القيادة', 'رخصة قيادة', 'رخصة السواق'];
 const DRV_NID_KINDS = ['بطاقة الرقم القومي', 'صورة البطاقة', 'الرقم القومي', 'صورة الرقم القومي'];
-const TRK_LICENSE_KINDS = ['رخصة العربية', 'رخصة القيادة للعربية', 'رخصة'];
-const TRK_INS_KINDS = ['تأمين', 'تأمين العربية', 'وثيقة تأمين'];
+const TRK_LICENSE_KINDS = ['رخصة العربية', 'رخصة القيادة للشاحنة', 'رخصة'];
+const TRK_INS_KINDS = ['تأمين', 'تأمين الشاحنة', 'وثيقة تأمين'];
 const NOTE_PENDING = 'السائق لم يؤكد بعد مشاركة مستنداته';
 
 const DOC_STATE = (exp, alertDays, today) => {

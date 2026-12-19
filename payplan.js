@@ -11,7 +11,7 @@
 const D = require('./db');
 
 const PCT = { deposit: 10, on_arrival: 50, before_unload: 40 };
-const LABELS = { deposit: 'عربون حجز (١٠٪)', on_arrival: 'عند وصول العربية (٥٠٪)', before_unload: 'قبل التفريغ (٤٠٪)' };
+const LABELS = { deposit: 'عربون حجز (١٠٪)', on_arrival: 'عند وصول الشاحنة (٥٠٪)', before_unload: 'قبل التفريغ (٤٠٪)' };
 const ST = { due: 'مستحقة', paid: 'مدفوعة', late: 'متأخرة', refunded: 'مردود', credit: 'رصيد' };
 const ACTIVE_OPS = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 

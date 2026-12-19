@@ -26,7 +26,7 @@ const AGENTS = {
   movement: { key: 'movement', name: 'وكيل الحركة', flag: 'agent_move_on', order: 3,
     what: 'رصد توقف، خروج عن الطريق، تأخير، وتوقع وصول (ETA) — التنبيه للمشغّل ومسودة رد للعميل، مش إرسال.' },
   assign: { key: 'assign', name: 'وكيل الإسناد', flag: 'agent_assign_on', order: 4,
-    what: 'يقترح عربية لكل نقلة من المتاح والقريب والمطابق، والمشغّل هو اللي بيوافق.' },
+    what: 'يقترح شاحنة لكل نقلة من المتاح والقريب والمطابق، والمشغّل هو اللي بيوافق.' },
   eta: { key: 'eta', name: 'توقع الوصول (ETA)', flag: 'agent_eta_on', order: 6,
     what: 'يحسب وقت الوصول المتوقع لكل نقلة بتبعت نقاط تتبع: المسافة المتبقية من آخر نقطة ÷ متوسط السرعة، والساعة المتوقعة.' },
   followup: { key: 'followup', name: 'وكيل المتابعة', flag: 'agent_followup_on', order: 5,
@@ -152,7 +152,7 @@ function priceOne(offer, cfg, quoteFn, bad) {
   const bits = [];
   if (q.km) bits.push(q.km + ' كم' + (q.km_auto ? ' (من كتالوج المسافات)' : ''));
   if (q.per_ton) bits.push(money(q.per_ton).toLocaleString('en-US') + ' ج/طن');
-  if (q.trucks > 1) bits.push(q.trucks + ' عربية');
+  if (q.trucks > 1) bits.push(q.trucks + ' شاحنة');
   if (q.truck_capacity) bits.push('حمولة ' + money(q.truck_capacity) + ' طن');
   const fuel = lines.find((l) => /وقود|سولار/.test(String(l.label || '')));
   const rough = lines.find((l) => /وعر/.test(String(l.label || '')));
@@ -387,7 +387,7 @@ function sweepAssign() {
     if (!(tons > 0)) { skipped.push(op.code + ': مفيش وزن'); continue; }
     const fits = free.filter((t) => capOf(t) >= tons);
     const pool = fits.length ? fits : free;
-    if (!pool.length) { skipped.push(op.code + ': مفيش عربية متاحة'); continue; }
+    if (!pool.length) { skipped.push(op.code + ': مفيش شاحنة متاحة'); continue; }
     const scored = pool.map((t) => {
       let km = null;
       try { if (cfg && t.base_place && op.from_place) { const d = PR.distance(cfg, t.base_place, op.from_place); if (d && d.km > 0) km = Math.round(d.km); } } catch (e) { km = null; }
@@ -395,10 +395,10 @@ function sweepAssign() {
     }).sort((a, b) => (b.fits - a.fits) || ((a.km_from_pickup == null ? 1e9 : a.km_from_pickup) - (b.km_from_pickup == null ? 1e9 : b.km_from_pickup)) || (a.capacity - b.capacity));
     const top = scored.slice(0, 3);
     const best = top[0];
-    const reason = 'اقرب عربية مطابقة: ' + (best.plate || best.truck) + ' — حمولة ' + best.capacity + ' طن' + (best.km_from_pickup != null ? ' · على ' + best.km_from_pickup + ' كم من ' + (op.from_place || 'نقطة التحميل') : '') + (top.length > 1 ? ' · وبدائل: ' + top.slice(1).map((x) => (x.plate || x.truck)).join('، ') : '');
+    const reason = 'اقرب شاحنة مطابقة: ' + (best.plate || best.truck) + ' — حمولة ' + best.capacity + ' طن' + (best.km_from_pickup != null ? ' · على ' + best.km_from_pickup + ' كم من ' + (op.from_place || 'نقطة التحميل') : '') + (top.length > 1 ? ' · وبدائل: ' + top.slice(1).map((x) => (x.plate || x.truck)).join('، ') : '');
     const id = putSuggestion({
       agent: 'assign', kind: 'truck', ref_entity: 'operations', ref_code: op.code,
-      title: 'اقتراح عربية — ' + (best.plate || best.truck) + ' (' + best.capacity + ' طن) للنقلة ' + op.code,
+      title: 'اقتراح شاحنة — ' + (best.plate || best.truck) + ' (' + best.capacity + ' طن) للنقلة ' + op.code,
       reason: reason, payload: { candidates: top, tons: tons, from_place: op.from_place || '' },
       score: best.fits ? 2 : 1,
       dedupe: 'assign|operations|' + op.code + '|' + T
