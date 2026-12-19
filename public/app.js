@@ -2324,7 +2324,8 @@ async function pageTasksTabs(main, openCode, appKey) {
   // 2026-12-19 (عيب تاب «مهام بشرية»: عدّاد ٣٣ وصفوف صفر): القاعدة تبقى نفس قاعدة العدّاد على السيرفر —
   // منشئ «المالك» = بشري دايمًا، ولو _cls مش موجودة أو غلط مينفعش الصف يختفي.
   const isHumRow = (r) => !!(r && (String(r.created_by || '').trim() === 'المالك' || r._cls === 'human'));
-  const isRevRow = (r) => (r && r._cls ? r._cls === 'review' : false);   // نفس تعريف isAutoCreated في السيرفر بالحرف   // نفس تعريف عدّاد المولّدة في السيرفر   // مهمة مولّدة من الشغل الحقيقي
+  // 2026-12-19: نفس قاعدة عدّاد «محتاج مراجعة» على السيرفر — مش آلي ومش بشري ومش بند دور
+  const isRevRow = (r) => !!(r && (r._cls === 'review' || (!isAutoRow(r) && !isHumRow(r) && String(r.kind || '') !== 'وظيفة دور')));   // نفس تعريف isAutoCreated في السيرفر بالحرف   // نفس تعريف عدّاد المولّدة في السيرفر   // مهمة مولّدة من الشغل الحقيقي
   await pageEntity(main, 'tasks', openCode, null, (r) => { const k = String(r.kind || ''); if (scope === 'الكل') return true; if (scope === 'مولّدة') return isAutoRow(r); if (scope === 'شغل') return isHumRow(r); if (scope === 'مراجعة') return isRevRow(r); if (scope === 'فريق AI') return k === 'وظيفة دور' && !isAutoRow(r); return isHumRow(r) && (!autoOnly || r.source === 'تلقائي'); });
   if ($('#main') !== main || !main.firstChild) return;
   const holder = h('div', {});
