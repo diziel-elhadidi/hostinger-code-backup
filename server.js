@@ -907,6 +907,17 @@ function prepare(e, input, u, existing, opts = {}) {
       if (isCl && full.party !== f.client) throw bad(`أمر الشغل ${f.code} يخص العميل ${f.client}`);
       if (!isCl && !full.operation && !comp.R.operations.some(o => o.offer === f.code && [o.supplier, o._o1, o._o2, o.broker].includes(full.party))) throw bad(`الطرف ${full.party} ليس على أي نقلة في أمر الشغل ${f.code}. أضف السيارة أولًا، ثم سجّل الدفعة.`);
       if (!existing && !full.operation && isCl && !full.currency && f.currency !== M.BASE_CUR) out.currency = full.currency = f.currency; }
+    // 2026-12-19 (قرار محمد، بند ٢): منع صرف مستحقات المورد قبل إثبات التسليم — على مسار الدفتر نفسه كمان، مش التسوية بس
+    if (full.type === 'سداد لمورد' && full.operation) {
+      const _po = comp.maps.ops.get(full.operation);
+      const _blk = (() => { try { return require('./collect').supplierPayBlock(_po); } catch (e) { return { blocked: false, why: '' }; } })();
+      if (_blk.blocked) {
+        const why2 = String(input.spay_prepod_override || '').trim();
+        const isBoss = (() => { try { return SC.moneyBoss(u); } catch (e) { return false; } })();
+        if (!(isBoss && why2.length >= 5)) throw bad(_blk.why + (isBoss ? ' لو ده صرف استثنائي، اكتب سببًا (٥ حروف على الأقل) في (spay_prepod_override) وبيتسجل في التدقيق.' : ''));
+        const prevA = after; after = (code) => { if (prevA) prevA(code); D.audit(u.username, 'supplier_prepod_override', 'ledger', code, { operation: _po && _po.code, amount: Number(full.net) || 0, reason: why2.slice(0, 300) }); };
+      }
+    }
     // حماية من دفع زيادة للمورد (PH-19-F16): إجمالي السداد على النقلة ما يعدّيش مستحق المورد المسعّر إلا بسبب مكتوب من المسؤول المالي ومسجل في التدقيق
     if (full.type === 'سداد لمورد' && full.operation) { const _ol = comp.maps.ops.get(full.operation);
       if (_ol && [_ol._o1, _ol._o2].filter(Boolean).includes(full.party)) {
