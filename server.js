@@ -1825,6 +1825,7 @@ async function apiInner(req, res, url) {
     { m: 'POST', p: '/guard/edits', k: 'gate', w: 'موافقة/رفض تعديل معلّق — قاعدة الأربع عيون' },
     { m: 'POST', p: '/intake', k: 'append', w: 'استقبال طلب جديد — إلحاق فقط' },
     { m: 'POST', p: '/attachments', k: 'append', w: 'رفع مرفق — إلحاق فقط' },
+    { m: 'POST', p: '/documents/upload', k: 'append', w: 'رفع مستند — إلحاق صف جديد في المستودع، مش تعديل على بيانات موجودة (إصلاح 2026-12-19: الرفع كان بيتقفل بمرجع مهمة)' },
     { m: 'POST', p: '/driver/points', k: 'append', w: 'نقاط تتبع السواق — إلحاق في track_points' },
     { m: 'POST', p: '/driver/load-photo', k: 'append', w: 'صورة التحميل — إلحاق مرفق' },
     { m: 'POST', p: '/driver/pod', k: 'append', w: 'إثبات التسليم — إلحاق مرفق' },
@@ -1840,7 +1841,9 @@ async function apiInner(req, res, url) {
     const _aid = String(req.headers['x-agent-id'] || '').trim();
     const _refH = String(req.headers['x-task-ref'] || '').trim();
     let _ref = _refH, _autoRef = null, _autoErr = '';
-    const _logw = (action, code, detail) => { try { D.db.prepare("INSERT INTO audit(at,user,action,entity,code,detail,ip,executor,task_ref) VALUES (datetime('now'),?,?,?,?,?,?,?,?)").run(String(u.username||''), action, String(p[0]||''), String(code||''), JSON.stringify(detail||{}), String(clientIp(req)||''), _actor, _ref); } catch (e) {} };
+    // 2026-12-19: جدول audit مش فيه أعمدة executor/task_ref في كل البيئات، والكتابة كانت بتفشل بصمت فيضيع أثر الحارس كله.
+    // بنجرّب الكتابة الكاملة، ولو الأعمدة مش موجودة بنكتب السبعة ونسيب المنفّذ ومرجع المهمة جوه detail.
+    const _logw = (action, code, detail) => { const _d = Object.assign({}, detail || {}, { executor: _actor, task_ref: _ref || null }); try { D.db.prepare("INSERT INTO audit(at,user,action,entity,code,detail,ip,executor,task_ref) VALUES (datetime('now'),?,?,?,?,?,?,?,?)").run(String(u.username||''), action, String(p[0]||''), String(code||''), JSON.stringify(_d), String(clientIp(req)||''), _actor, _ref); } catch (e) { try { D.db.prepare("INSERT INTO audit(at,user,action,entity,code,detail,ip) VALUES (datetime('now'),?,?,?,?,?,?)").run(String(u.username||''), action, String(p[0]||''), String(code||''), JSON.stringify(_d), String(clientIp(req)||'')); } catch (e2) {} } };
     // 2026-12-19: تفضيل «بيانات العرض» شخصي مش تعديل بيانات — مستثنى من حارس مرجع المهمة
     if (W && !String(_ps || '').includes('demo-pref')) {
       if (_actor === 'agent' && !_aid) { _logw('task_ref_denied', '', { why: 'agent بدون X-Agent-Id', path: _ps }); throw new HttpErr(400, 'أي وكيل يجب أن يرسل X-Agent-Id مع الطلب — لا يمر مفتاح بدون مرجع مهمة.'); }
