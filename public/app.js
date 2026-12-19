@@ -2306,7 +2306,7 @@ async function pageTasksTabs(main, openCode, appKey) {
   const b1 = tabBtn('شغل', 'مهام البشر', 'human');   // شغل البشري
   const b2 = tabBtn('فريق AI', 'مهام العمليات', 'ops');   // توصيفات فريق AI
   const b0 = tabBtn('مولّدة', 'مهام مولّدة', 'auto');   // مهام مولّدة آليًا من الرحلات/الموافقات/المستندات/النزاعات
-  const b3 = h('button', { type: 'button', class: 'btn ghost sm', style: 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.3;min-width:150px;padding:6px 12px' }, h('b', {}, 'مهام التطوير'), h('small', { style: 'font-weight:400;font-size:11px;opacity:.85' }, totTxt('dev')));
+  const b3 = h('button', { type: 'button', class: 'btn ghost sm', style: 'display:none', title: 'خطة التطوير القديمة — اتحولت بنود خطة بأقسامها (قرار المستخدم 2026-12-19)' }, h('b', {}, 'مهام التطوير'), h('small', { style: 'font-weight:400;font-size:11px;opacity:.85' }, totTxt('dev')));
   const devBox = h('div', { style: 'display:none' });
   let devRows = null, devView = 'board';
   // أعمدة اللوحة زي مهام العمليات، وكل حالة في الداتا بتتضم لأقرب عمود وبتفضل مكتوبة على الكارت زي ما هي
