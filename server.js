@@ -1743,6 +1743,7 @@ async function apiInner(req, res, url) {
   if (await require('./personsapi').route({ req, res, p, method, u, send, readBody, bad, forbid, nf, url })) return;   // personsapi-hook
   if (u.role === PG.ROLE && PG.gate({ p, method, u, url, res, send, readBody, bad, forbid, nf })) return;   // شريك الشركة (قرار 50289457/50300692 + اعتماد 8:04 م): المالك يمنح الشاشات والأرقام الحساسة بند بند، المنحة 90 يوم
   const ctx = { req, res, url, p, method, u, send, readBody, bad, forbid, nf, prepare };
+  if (await require('./tenders').route(ctx)) return;   // WP-55: المناقصات — البنود والمراجعة والتقديم والنتيجة والتحويل لعقد
   if (await require('./axleload').route(ctx)) return;   // 2026-12-14: حدود الحمولة القانونية (ملحق أ) - قراءة بس
   if (await require('./webauthn').route(ctx)) return;   /* 2026-12-12: تسجيل البصمة (محتاج جلسة) */
   if (await require('./actionlog').route(ctx)) return;   // GOV-003
@@ -3446,6 +3447,7 @@ function startBackground() {
   } catch (e) { try { console.error('keepalive ERR', e.message); } catch (e2) {} }
   const log = (m) => { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' ' + m + '\n'); } catch (e) {} };
   try { require('./quotes').start(); log('quotes: started'); } catch (e) { log('quotes ERR ' + e.message); console.error('quotes timer', e.message); }
+  try { require('./tenders').start(); log('tenders: started'); } catch (e) { log('tenders ERR ' + e.message); console.error('tenders timer', e.message); }   // WP-55: تنبيهات مواعيد التقديم
   try { D.backup(); setInterval(() => D.backup(), 24 * 3600 * 1000).unref(); log('backup: ran + daily timer'); } catch (e) { log('backup ERR ' + e.message); }
 try { require('./licalert').start(); log('licalert: started'); } catch (e) { log('licalert ERR ' + e.message); }   // بند ٢: إشعارات انتهاء التراخيص ٣٠/١٥/٧/يوم
   try { require('./devices'); log('devices: loaded'); } catch (e) { log('devices ERR ' + e.message); }
