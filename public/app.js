@@ -2697,10 +2697,11 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
       const vals = Object.keys(fc).sort((a, b) => String(a).localeCompare(String(b), 'ar')); if (!vals.length) return null;
       const tot = g ? (g.sum || 0) : Object.values(fc).reduce((a, b) => a + b, 0);
       const grand = ((S.dzTaskStats || {}).groups_total) || ((S.dzTaskStats || {}).all || {}).total || 0;
+      const autoN = (((S.dzTaskStats || {}).groups || {}).auto) || 0;   // 2026-12-19: ٧٧ سجل آلي — عدّاد مستقل مش داخل في الإجمالي
       const gap = grand ? grand - tot : 0;
       return h('div', { class: 'chips' }, [''].concat(vals).map(q => h('button', { class: 'chip' + ((ui.filters.review_state || '') === q ? ' on' : ''), onclick: () => { ui.filters.review_state = q; apply(); } }, q || 'كل حالات المراجعة', h('small', {}, q ? (fc[q] || 0) : tot))),
         gap > 0 ? h('span', { class: 'badge', style: 'background:#FDE2E2;color:#C0392B' }, 'بلا حالة ' + gap) : null,
-        h('span', { class: 'muted', style: 'font-size:.8em' }, 'مجموع المجموعة ' + tot + (grand ? (' من ' + grand + (tot === grand ? ' ✓' : ' ✗')) : ''))); };
+        h('span', { class: 'muted', style: 'font-size:.8em' }, 'مجموع المجموعة ' + tot + (grand ? (' من ' + grand + (tot === grand ? ' ✓' : ' ✗')) : '') + (autoN ? (' · ' + autoN + ' سجل آلي') : ''))); };
     const search = h('input', { type: 'search', placeholder: 'بحث في كل البيانات…', value: ui.search, oninput: (e) => { ui.search = e.target.value; clearTimeout(ui.t); ui.t = setTimeout(() => { apply(); const s = $('input[type=search]'); if (s) { const pos = e.target.selectionStart; s.focus(); s.setSelectionRange(pos, pos); } }, 300); } });
     main.replaceChildren(
       h('div', { class: 'head' }, h('h2', {}, pv ? pv.title : (accTabs(key) && key === 'ledger') ? 'الحسابات' : ent.title), all.some(r => r.sample) ? dzSampleBadge() : null,
