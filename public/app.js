@@ -2321,7 +2321,9 @@ async function pageTasksTabs(main, openCode, appKey) {
   const autoOnly = !!ui.autoOnly;
   const stats = await fetch('/api/taskstats', { headers: { 'x-requested-with': 'app' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null); S.dzTaskStats = stats;   // 2026-12-19 (طلب المالك): مصدر عدّ واحد لكل الشاشات   // عدادات التابات (إجمالي + تفريد حالات)
   const isAutoRow = (r) => (r && r._cls ? r._cls === 'auto' : (() => { const s = String(r.created_by || '').trim(); return /^(system|instinct|النظام|EM-097)$/i.test(s) || /مولّد آلي|وكيل|instinct/i.test(s) || /^agent/i.test(s) || /^main$/i.test(s) || /^النظام/.test(s); })());   // 2026-12-19: التصنيف من السيرفر (_cls)
-  const isHumRow = (r) => (r && r._cls ? r._cls === 'human' : (r && String(r.created_by || '').trim() === 'المالك'));
+  // 2026-12-19 (عيب تاب «مهام بشرية»: عدّاد ٣٣ وصفوف صفر): القاعدة تبقى نفس قاعدة العدّاد على السيرفر —
+  // منشئ «المالك» = بشري دايمًا، ولو _cls مش موجودة أو غلط مينفعش الصف يختفي.
+  const isHumRow = (r) => !!(r && (String(r.created_by || '').trim() === 'المالك' || r._cls === 'human'));
   const isRevRow = (r) => (r && r._cls ? r._cls === 'review' : false);   // نفس تعريف isAutoCreated في السيرفر بالحرف   // نفس تعريف عدّاد المولّدة في السيرفر   // مهمة مولّدة من الشغل الحقيقي
   await pageEntity(main, 'tasks', openCode, null, (r) => { const k = String(r.kind || ''); if (scope === 'الكل') return true; if (scope === 'مولّدة') return isAutoRow(r); if (scope === 'شغل') return isHumRow(r); if (scope === 'مراجعة') return isRevRow(r); if (scope === 'فريق AI') return k === 'وظيفة دور' && !isAutoRow(r); return isHumRow(r) && (!autoOnly || r.source === 'تلقائي'); });
   if ($('#main') !== main || !main.firstChild) return;
