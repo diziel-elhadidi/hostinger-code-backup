@@ -2766,6 +2766,14 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     try { D.audit(u.username, 'planflow_' + act, 'tasks', code, { from: cur, to: String(after.proof_kind || 'none'), note: note.slice(0, 300), evidence: ev.slice(0, 300), at }); } catch (e) {}
     return send(res, 200, { ok: true, task: after }), true;
   }
+  if (p[0] === 'diag' && p[1] === 'tasks' && method === 'GET') {
+    // 2026-12-19 (طلب المالك): تشخيص محمي — أول ٣ صفوف بأنواع الحقول
+    const _own = (() => { try { return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } })();
+    if (!_own && !['admin', 'executive'].includes(String(u.role))) throw forbid('التشخيص للمالك والأدمن');
+    const rows = D.db.prepare("SELECT code, title, status, dept, assignee, assignee_name, created_by, project_name, proof_kind, review_state FROM tasks ORDER BY id DESC LIMIT 3").all();
+    const shape = rows.map((r) => { const o = {}; for (const k of Object.keys(r)) o[k] = { type: r[k] === null ? 'null' : typeof r[k], value: r[k] === null ? null : String(r[k]).slice(0, 140) }; return o; });
+    return send(res, 200, { count: rows.length, rows: shape }), true;
+  }
   if (p[0] === 'settings' && method === 'PUT') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid(); if (u.role === 'admin') ITG('settings'); const b = await readBody(req);
     {   // 2026-12-14: لا 200 كاذبة — أي مفتاح غير معروف يُرفض باسمه، ولا صف تدقيق ولا رد «نجح» بدون تغيير فعلي
@@ -3692,7 +3700,7 @@ function serveStatic(req, res, url) {
     if (!fs.existsSync(fp)) { res.writeHead(404); return res.end('Not found'); }
     return sendFile(fp, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }));
   }
-  if (cleanPth === '/' || cleanPth === '/index.html') { let homeBody = null; try { homeBody = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'); } catch (e) { homeBody = null; } if (homeBody == null) { res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end('Not found'); } res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'] })); return res.end(stampV(SEO.homeHtml(SEO.baseOf(req), homeBody.replace('<!--manifest-->', SITE_MANIFEST_TAG)))); }
+  if (cleanPth === '/' || cleanPth === '/index.html') { let homeBody = null; try { homeBody = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'); } catch (e) { homeBody = null; } if (homeBody == null) { res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end('Not found'); } res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store, must-revalidate' })); return res.end(stampV(SEO.homeHtml(SEO.baseOf(req), homeBody.replace('<!--manifest-->', SITE_MANIFEST_TAG)))); }
   if (SPA_META[cleanPth]) {
     const [tt, ds] = SPA_META[cleanPth];
     const base = SEO.baseOf(req);
