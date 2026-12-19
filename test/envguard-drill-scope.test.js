@@ -28,7 +28,8 @@ let pass = 0, fail = 0;
 const rows = [];
 function chk(label, got, want) {
   const okk = got === want;
-  rows.push((okk ? 'YES ' : 'NO  ') + label + ' -> ' + JSON.stringify(got) + (okk ? '' : ' (متوقع ' + JSON.stringify(want) + ')'));
+  // 2026-12-19: الفشل بيبدأ بـ✗ عشان يظهر بالاسم في annotation الـCI (اللوج مش مقروء من الـAPI).
+  rows.push((okk ? 'YES ' : '✗ NO ') + label + ' -> ' + JSON.stringify(got) + (okk ? '' : ' (متوقع ' + JSON.stringify(want) + ')'));
   okk ? pass++ : fail++;
 }
 
