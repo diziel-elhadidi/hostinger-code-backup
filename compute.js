@@ -115,6 +115,9 @@ function computeAll() {
   if (cache && cacheV === v && cacheDay === day) return cache;
   const S = D.getSettings(); const today = day;
   const R = {}; for (const e of Object.keys(M.entities)) R[e] = D.allRows(e);
+  // 2026-12-19: صف واحد في parties نوعه NULL كان بيوقّع computeAll كله (p.type.startsWith) وكل الشاشات 500.
+  // التطبيع قبل أي استخدام — الديف الأصغر الآمن.
+  for (const _p of (R.parties || [])) _p.type = String(_p.type || '');
   const by = (arr) => new Map(arr.map(r => [r.code, r]));
   const emp = by(R.employees), par = by(R.parties), trk = by(R.trucks), drv = by(R.drivers), off = by(R.offers), ops = by(R.operations);
   // 2026-12-08: المؤرشف يبقى في الخرائط (حتى تبقى أسماء السائقين ترد داخل النقلات) ويُزال من قوائم الكيانات
