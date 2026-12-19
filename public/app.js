@@ -1399,8 +1399,10 @@ function dzLoadFrame(main, k) {
   if (!main || !main.replaceChildren) return;
   let label = '';
   try { const row = (typeof NAV !== 'undefined' ? NAV : []).find(x => x[0] === k); label = row ? row[1] : ''; } catch (e) {}
-  const box = h('div', { id: 'dzLoad' }, label ? h('h1', { class: 'dz-h1' }, label) : null, h('div', { class: 'panel muted' }, 'بيتحمّل…'));
-  main.replaceChildren(box);
+  // 2026-12-19 (بلاغ المستخدم: التنقل بيغيب): مفيش مسح للمحتوى القديم — شريط تحميل فوقه، والشاشة القديمة تفضل ظاهرة
+  try { const old = document.getElementById('dzLoad'); if (old) old.remove(); } catch (e) {}
+  const box = h('div', { id: 'dzLoad', style: 'position:sticky;top:0;z-index:6' }, h('div', { class: 'panel', style: 'display:flex;gap:8px;align-items:center;background:#FFF8E6;border:1px solid #F0D488;margin:0 0 8px' }, h('b', {}, label || 'بيتحمّل'), h('span', { class: 'muted' }, '— بيتحمّل… (الصفحة اللي فاتت لسه ظاهرة)')));
+  main.prepend(box);
   try {
     const mo = new MutationObserver(() => { if (!document.getElementById('dzLoad') || main.children.length > 1 || main.firstElementChild !== box) { box.remove(); mo.disconnect(); } });
     mo.observe(main, { childList: true });
