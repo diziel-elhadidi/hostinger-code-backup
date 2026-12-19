@@ -2209,7 +2209,7 @@ if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصي
     if (method === 'GET') return send(res, 200, IT.list());
     const b = await readBody(req);
     if (method === 'POST' && p[1] === 'revoke') { const r = IT.revoke(u.username, b.id); if (r.err) throw bad(r.err); return send(res, 200, r); }
-    if (method === 'POST') { const r = IT.grant(u.username, b.username, b.section); if (r.err) throw bad(r.err); return send(res, 200, r); }
+    if (method === 'POST') { const r = IT.grant(u.username, b.username, b.section, b.days); if (r.err) throw bad(r.err); return send(res, 200, r); }
   }
   if (p[0] === 'partner-grants') {   // مصفوفة الشركاء (قرار 50289457/50300692 + اعتماد 8:04 م، تنفيذ p54h18): للمالك فقط
     if (!require('./itperms').isOwner(u)) throw forbid('شاشة الشركاء للمالك فقط');

@@ -4741,7 +4741,8 @@ async function pageItPerms(main) {   // صلاحيات IT التفصيلية (p5
   const d = await api('it-perms'); const box = h('div', {});
   const fmt = (x) => x ? new Date(x).toLocaleString(dzLoc()) : '-';
   const draw = () => { box.textContent = '';
-    box.append(h('p', { class: 'muted' }, `كل قسم مقفول افتراضيًا على الأدمن. المنحة بتدول ${d.days} يوم وتنتهي تلقائيًا. الأقسام المعلّمة «للمالك فقط» لا تُمنح أبدًا (قرار المالك).`));
+    box.append(h('p', { class: 'muted' }, `المنحة بتدول ${d.days} يوم افتراضيًا وتنتهي تلقائيًا، وبتتسجل في سجل التدقيق. الأقسام المعلّمة «للمالك فقط» لا تُمنح أبدًا (قرار المالك).`),
+      h('div', { class: 'field', style: 'max-width:220px;margin:6px 0 12px' }, h('label', {}, 'مدة المنحة (يوم)'), h('input', { id: 'itp-days', type: 'number', min: '1', max: '365', value: String(d.days) })));
     const secs = d.sections, admins = d.admins.filter(a => !a.is_owner);
     if (!admins.length) box.append(h('p', { class: 'muted' }, 'لا توجد حسابات غير حساب المالك حاليًا. بمجرد إضافة حساب سيظهر هنا.'));
     if (admins.length) {
@@ -4753,7 +4754,7 @@ async function pageItPerms(main) {   // صلاحيات IT التفصيلية (p5
         if (a.grantable === false) return h('td', {}, h('small', { class: 'muted' }, g ? 'منحة مسجّلة (غير مفعّلة)' : '—'));
         return h('td', {}, g
           ? h('div', {}, h('small', {}, 'ينتهي: ' + fmt(g.expires_at)), h('button', { class: 'btn danger sm', onclick: async () => { if (!await askConfirm(`سحب منحة «${sc.label}» من ${a.name}؟`)) return; try { await api('it-perms/revoke', { method: 'POST', body: { id: g.id } }); toast('اتسحبت المنحة'); const nd = await api('it-perms'); d.rows = nd.rows; draw(); } catch (e) { toast(tr(e.message)); } } }, 'سحب'))
-          : h('button', { class: 'btn ghost sm', onclick: async () => { if (!await askConfirm(`منح «${sc.label}» للأدمن ${a.name} لمدة ${d.days} يوم؟`)) return; try { const r = await api('it-perms', { method: 'POST', body: { username: a.username, section: sc.key } }); toast('اتمنحت لحد ' + fmt(r.expires_at)); const nd = await api('it-perms'); d.rows = nd.rows; draw(); } catch (e) { toast(tr(e.message)); } } }, 'منح'));
+          : h('button', { class: 'btn ghost sm', onclick: async () => { if (!await askConfirm(`منح «${sc.label}» للأدمن ${a.name} لمدة ${d.days} يوم؟`)) return; try { const r = await api('it-perms', { method: 'POST', body: { username: a.username, section: sc.key, days: +((document.getElementById('itp-days') || {}).value || d.days) } }); toast('اتمنحت لحد ' + fmt(r.expires_at)); const nd = await api('it-perms'); d.rows = nd.rows; draw(); } catch (e) { toast(tr(e.message)); } } }, 'منح'));
       })));
       tbl.append(body); box.append(h('div', { class: 'tbl' }, tbl));
     }

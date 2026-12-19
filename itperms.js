@@ -35,10 +35,17 @@ function adminOwnerReady() { try { return require('./backupx').ownerNames().leng
 
 function has(u, section) {
   if (!SECTIONS[section]) return false;
+  if (!u) return false;
   if (isOwner(u)) return true;
-  if (u.role !== 'admin') return false;
   if (OWNER_ONLY.includes(section)) return false;
-  // CAPS_WIRED: الحكم من الدالة الواحدة (caps.can). admin_grants بقت قراءة/أثر بس.
+  // 2026-12-19 (طلب محمد): المنحة الصريحة من الشاشة تُفعَّل لأي دور، مش للأدمن بس.
+  // admin_grants هي المصدر: شغالة = مش مسحوبة ولسه ما انتهتش.
+  try {
+    const g = D.db.prepare('SELECT 1 AS ok FROM admin_grants WHERE username=? AND section=? AND revoked_at IS NULL AND expires_at > ?')
+      .get(String(u.username || '').toLowerCase(), section, Date.now());
+    if (g) return true;
+  } catch (e) { /* الجدول لسه ما اتعملش — نكمّل بالمسار القديم */ }
+  if (u.role !== 'admin') return false;
   return require('./caps').can(u, 'it:' + section);
 }
 
@@ -67,13 +74,15 @@ function list() {
   return { sections: Object.entries(SECTIONS).map(([k, v]) => ({ key: k, label: v, owner_only: OWNER_ONLY.includes(k) })), admins, rows, days: DAYS };
 }
 
-function grant(by, username, section) {
+function grant(by, username, section, days) {
   if (!SECTIONS[section]) return { err: 'قسم غير معروف' };
   if (OWNER_ONLY.includes(section)) return { err: 'هذا القسم («' + SECTIONS[section] + '») للمالك فقط ولا يُمنح' };
   const t = D.db.prepare("SELECT username, role, active FROM users WHERE username=?").get(String(username || '').toLowerCase());
-  if (!t || t.role !== 'admin' || !t.active) return { err: 'لازم حساب أدمن شغال' };
+  // 2026-12-19 (طلب محمد): المنح لأي حساب شغال — كان مقصور على admin فحساب reviewer ما كانش يقدر ياخد حاجة.
+  if (!t || !t.active) return { err: 'لازم حساب شغال' };
   if (isOwner(t)) return { err: 'المالك لديه كل الصلاحيات أصلًا، ولا يحتاج منحة' };
-  const now = Date.now(), exp = now + DAYS * 24 * 3600 * 1000;
+  const _days = Math.max(1, Math.min(365, parseInt(days, 10) || DAYS));
+  const now = Date.now(), exp = now + _days * 24 * 3600 * 1000;
   const old = D.db.prepare('SELECT id FROM admin_grants WHERE username=? AND section=? AND revoked_at IS NULL AND expires_at > ?').get(t.username, section, now);
   if (old) D.db.prepare('UPDATE admin_grants SET revoked_at=?, revoked_by=? WHERE id=?').run(now, by + ' (تجديد)', old.id);
   D.db.prepare('INSERT INTO admin_grants(username, section, granted_by, granted_at, expires_at) VALUES(?,?,?,?,?)').run(t.username, section, by, now, exp);
