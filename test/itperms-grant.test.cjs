@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const DIR = require('./_drill').mk('itperms');
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
 process.env.BOOTFP_STORE = path.join(DIR, 'bootfp.json');
+// envguard بيشترط وجود ملف القاعدة والعلامة جوه مجلد الدريل
+try { fs.writeFileSync(path.join(DIR, '.drill'), ''); fs.writeFileSync(path.join(DIR, 'app.db'), ''); } catch (e) { }
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log('✓ ' + n); } else { fail++; console.log('✗ ' + n + (x ? ' — ' + x : '')); } };
 const D = require('../db');
