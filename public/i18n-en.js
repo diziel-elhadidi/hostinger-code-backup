@@ -15548,4 +15548,5 @@ window.I18N_EN={
   "المستندات المطلوبة في ملفك الوظيفي. الملف بيتحفظ في سجلك وتراجعه الموارد البشرية.":"Documents required in your employee file. The file is stored in your record and reviewed by HR.",
   "البيع الآجل محتاج «إقرار حد ائتماني» موقّع على الحد الحالي":"Credit sales need a signed credit-limit acknowledgment for the current limit",
   "لازم توافق على شروط الخدمة قبل إنشاء الحساب — الشروط منشورة على /terms.html":"You must accept the terms of service before creating an account — the terms are published at /terms.html",
+  "معدات":"Heavy equipment",
 };

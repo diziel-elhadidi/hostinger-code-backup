@@ -4582,7 +4582,7 @@ function pageSettings(main) {
   const names = { /* client-report-types */ client_report_types: 'أنواع شكاوى العميل (التي تظهر في تطبيق العميل)', incident_types: 'أنواع النزاعات والحوادث', truck_types: 'أنواع الشاحنات', qty_units: 'وحدات الكمية (طن/متر مكعب/متر طولي/عدد/كيلو — سطر لكل وحدة)', cargo_kinds: 'أنواع التبريد (جاف · مبرد · مجمد)', cargo_types: 'أنواع البضاعة (حديد · أسمنت · أغذية …)', permit_options: 'خيارات التصاريح (شاشة الطلب)', brands: 'ماركات الشاحنات', license_classes: 'درجات رخص القيادة', payment_methods: 'طرق الدفع', currencies: 'العملات (الجنيه عملة الأساس وبيفضل أول واحدة)', lead_sources: 'مصادر العملاء المحتملين', expense_categories: 'بنود المصروفات العامة' };
   const areas = Object.fromEntries(Object.keys(names).map(k => [k, h('textarea', { rows: 8 }, (L[k] || []).join('\n'))]));
   // أنواع النقل (شاشة الطلب في التطبيق): اسم + أنواع فرعية بفاصلة — 2026-12-14
-  const ttList = (Array.isArray(L.trip_types) && L.trip_types.length ? L.trip_types.map(x => String((x && x.label) || x || '').trim()).filter(Boolean) : ['نقل محلي','نقل دولي','نقل متعدد','نقل حاويات']);
+  const ttList = (Array.isArray(L.trip_types) && L.trip_types.length ? L.trip_types.map(x => String((x && x.label) || x || '').trim()).filter(Boolean) : ['نقل محلي','نقل دولي']);   // 2026-12-19: نوع النقلة محلي/دولي بس
   const ttBox = h('div');
   const ttDraw = () => {
     const rows = ttList.map((v, i) => {
