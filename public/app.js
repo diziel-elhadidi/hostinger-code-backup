@@ -2092,7 +2092,7 @@ const digitsOf = (v) => String(v ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥
 function boardHit(ent, r, q) { const t = q.toLowerCase(), dq = digitsOf(q); return ent.fields.some(f => { const v = r[f.k]; if (v == null || v === '') return false; if (String(v).toLowerCase().includes(t)) return true; return dq.length >= 4 && digitsOf(v).includes(dq.replace(/^0/, '')); }); }
 let NOLOGIN = null;   // أكواد المهام المسندة لموظف مالوش حساب دخول (فلتر الإشعار المجمّع)
 async function ensureNoLogin() { if (NOLOGIN) return NOLOGIN; try { const d = await api('tasks/no-login'); NOLOGIN = new Set((d && d.codes) || []); if (NOLOGIN.size && S.data) { const all = await api('tasks'); if (Array.isArray(all)) S.data.tasks = all; } } catch (e) { NOLOGIN = new Set(); } return NOLOGIN; }   // الفلتر محتاج كل الصفوف مش صفحة واحدة
-function boardView(main, { key, ent, rows, ui, openForm, draw }) {
+function boardView(main, { key, ent, rows, ui, openForm, draw, reload, pageData }) {
   const B = BOARDS[key]; const cols = B.cols(); const q = (ui.search || '').trim(); let dragged = null;
   const projects = B.projects ? (S.data.projects || []) : null; if (B.projects && ui.project && ui.project !== '-' && !projects.some(p => p.code === ui.project)) ui.project = '';
   const inProject = (r) => !B.projects || !ui.project ? true : ui.project === '-' ? !r.project : r.project === ui.project;
@@ -2100,12 +2100,14 @@ function boardView(main, { key, ent, rows, ui, openForm, draw }) {
   if (ui.who && ui.who !== '__nologin' && !rows.some(r => (r.sales_name || r.assignee_name) === ui.who)) ui.who = '';   // فلتر مسؤول لم يعد موجوداً لا يخفي الكروت
   const flt = (B.filters || []).map(fl => Object.assign({ vals: [...new Set(rows.map(r => r[fl.k]).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'ar')) }, fl)); ui.filters = ui.filters || {};
   flt.forEach(fl => { if (ui.filters[fl.k] && !fl.vals.includes(ui.filters[fl.k])) ui.filters[fl.k] = ''; });   // نفس فلتر الجدول (ui.filters)، فالاختيار بيفضل لما تبدّل بين الكروت والجدول
+  let _budget = Math.max(1, +(ui.cardCap || 100));   // 2026-12-19 (طلب المالك): البورد بحد 100 كارت — «حمّل الباقي» بتزيده
   const list = rows.filter(r => (!B.keep || B.keep(r)) && (!B.only || B.only(r, ui)) && inProject(r) && (!ui.late || isLate(r)) && (!q || boardHit(ent, r, q)) && Object.keys(ui.filters || {}).every(fk => !ui.filters[fk] || String(r[fk] == null ? '' : r[fk]) === String(ui.filters[fk])) && (!ui.who || (ui.who === '__nologin' ? !!(NOLOGIN && NOLOGIN.has(r.code)) : (r.sales_name || r.assignee_name) === ui.who)) && flt.every(fl => !ui.filters[fl.k] || r[fl.k] === ui.filters[fl.k]));
   const people = [...new Set(rows.map(r => r.sales_name || r.assignee_name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
   const cardEl = (r) => { const c = B.card(r, ui); const el = h('div', { class: 'kcard' + (c.late ? ' late' : ''), draggable: ent.can.update ? 'true' : null, tabindex: 0, onclick: () => openForm(r), onkeydown: (e) => { if (e.key === 'Enter') openForm(r); } },
       c.tag || c.label ? h('div', { class: 'ktags' }, c.tag ? h('span', { class: 'ktag', style: 'background:' + c.tagBg }, c.tag) : null, c.label ? h('span', { class: 'ktag', style: 'background:' + (c.labelBg || '#EEF1F8') }, c.label) : null) : null, h('b', {}, c.title), c.sub ? h('small', {}, c.sub) : null, c.next ? h('small', { class: c.late ? 'err' : '' }, c.next) : null, r.next_reminder ? h('small', { class: 'krem' + (/فات/.test(r.next_reminder) ? ' late' : '') }, r.next_reminder) : null, c.act ? h('button', { class: 'kact', draggable: 'false', onclick: (e) => { e.stopPropagation(); c.act.run(); }, onkeydown: (e) => e.stopPropagation() }, c.act.label) : null,
       h('div', { class: 'kfoot' }, c.who ? h('span', { class: 'kav', style: 'background:' + avColor(c.who), title: c.who }, initials(c.who)) : h('span', {}), c.who ? h('span', { class: 'kwho' }, c.who) : null, h('span', { class: 'sp' }), c.extra ? h('span', { class: 'kx' }, c.extra) : null, c.count != null ? h('span', { class: 'kx', title: B.countTip || 'عدد التواصلات' }, icon(['M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z'], 15), ' ' + c.count) : null));
     el.addEventListener('dragstart', (e) => { dragged = r; el.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', r.code); } catch {} }); el.addEventListener('dragend', () => { dragged = null; el.classList.remove('drag'); }); return el; };
+  const moreBtn = (() => { const cap = Math.max(1, +(ui.cardCap || 100)); const loaded = (rows || []).length, total = (pageData && pageData.total) || loaded; if (loaded >= total && cap >= loaded) return null; return h('div', { style: 'display:flex;justify-content:center;margin:14px 0 4px' }, h('button', { class: 'btn ghost', onclick: async () => { ui.cardCap = cap + 100; if (ui.cardCap > loaded && loaded < total && reload) { ui.appendRows = true; ui.page = (ui.page || 0) + 1; await reload(); } else draw(); } }, 'حمّل الباقي (+100 كارت) — معروض ' + Math.min(cap, loaded) + ' من ' + total)); })();   // 2026-12-19 (طلب المالك): مفيش رسم 799 كارت مرة واحدة
   const isShut = (name) => !!(B.fold && B.fold.includes(name) && !(ui.unfold || {})[name]);   // عمود مطوي زي الفولدر (زي مفقودة)
   const colEl = (name) => { const items = list.filter(r => r[B.col] === name).sort(ROW_ORDERS[key] ? rowCmp(ent.fields, ui.sort || '-id') : (a, b) => (+b.id || 0) - (+a.id || 0)); /* الأحدث فوق: الكارت الجديد يظهر أول العمود، إلا لو اختار ترتيب تاني */ const color = B.colors[name] || '#6C5CE7';
     const fold = B.fold && B.fold.includes(name), shut = isShut(name), tgl = () => { ui.unfold = Object.assign({}, ui.unfold, { [name]: shut }); draw(); };   // عمود مطوي زي الفولدر (زي مفقودة): بيتفتح بالضغط، والسحب عليه شغال وهو مقفول
@@ -2113,7 +2115,7 @@ function boardView(main, { key, ent, rows, ui, openForm, draw }) {
     const el = shut ? h('section', { class: 'kcol', title: 'اضغط للفتح', style: 'min-height:320px;padding:12px 0 14px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:10px', onclick: tgl },   // مقفول: شريط رأسي رفيع، الاسم والعدد بالطول
         h('span', { style: `width:100%;height:4px;margin-top:-12px;border-radius:16px 16px 0 0;background:${color}` }), h('span', { class: 'kn', style: 'margin:0' }, items.length), h('b', { style: 'writing-mode:vertical-rl;font-size:14px;color:var(--ink)' }, name), h('span', { class: 'muted', style: 'display:inline-flex;margin-top:auto' }, icon(['M8 7l-5 5 5 5', 'M16 7l5 5-5 5'], 16))) : h('section', { class: 'kcol' }, head,
       ent.can.create && B.addIn(name) ? h('button', { class: 'kadd', 'aria-label': 'إضافة في عمود ' + name, style: 'background:' + color, onclick: () => openForm(null, Object.assign({ [B.col]: name }, B.projects && ui.project && ui.project !== '-' ? { project: ui.project } : {})) }, '+ ' + B.addLabel) : null,
-      h('div', { class: 'klist' }, items.length ? items.map(cardEl) : h('div', { class: 'kempty' }, 'لا يوجد')));
+      h('div', { class: 'klist' }, (() => { const show = items.slice(0, Math.max(0, _budget)); _budget -= show.length; return show.length ? show.concat(items.length > show.length ? [h('div', { class: 'kempty' }, '+' + (items.length - show.length) + ' كارت — اضغط «حمّل الباقي»')] : []) : h('div', { class: 'kempty' }, 'لا يوجد'); })()));
     el.addEventListener('dragover', (e) => { if (dragged && dragged[B.col] !== name) { e.preventDefault(); el.classList.add('over'); } }); el.addEventListener('dragleave', () => el.classList.remove('over'));
     el.addEventListener('drop', async (e) => { e.preventDefault(); el.classList.remove('over'); const r = dragged; if (!r || r[B.col] === name) return; try { const res = await B.move(r, name); if (res === false) return; toast('تم النقل إلى: ' + ((res && res.status) || name)); invalidate(); route(); } catch (x) { fail(x); } }); return el; };
   const pjBar = projects ? h('div', { class: 'pjbar' }, [['', 'كل المهام', rows], ...projects.filter(p => p.status !== 'منتهي' || ui.project === p.code).map(p => [p.code, p.name, rows.filter(r => r.project === p.code), p]), ['-', 'بدون مشروع', rows.filter(r => !r.project)]].map(([code, name, rs, p]) => { const done = rs.filter(r => r.status === 'مكتملة').length, tot = rs.filter(r => r.status !== 'ملغاة').length;
@@ -2125,7 +2127,7 @@ function boardView(main, { key, ent, rows, ui, openForm, draw }) {
       ...flt.filter(fl => fl.vals.length).map(fl => h('select', { class: 'kfilter', onchange: (e) => { ui.filters[fl.k] = e.target.value; draw(); } }, h('option', { value: '' }, fl.all), fl.vals.map(v => h('option', { value: v, selected: ui.filters[fl.k] === v }, v)))),
       null),
     h('div', { class: 'ksearch' }, h('input', { type: 'search', placeholder: 'بحث بالاسم أو رقم الموبايل أو الكود…', value: ui.search || '', oninput: (e) => { ui.search = e.target.value; clearTimeout(ui.t); ui.t = setTimeout(() => { const pos = e.target.selectionStart; draw(); const s = main.querySelector('.ksearch input'); if (s) { s.focus(); s.setSelectionRange(pos, pos); } }, 250); } }), q ? h('small', { class: 'muted' }, `${list.length} نتيجة`) : null),
-    ...[cur && cur.details ? h('p', { class: 'muted', style: 'margin:-4px 0 10px' }, cur.details) : null, pjBar, B.top ? B.top(rows, ui, draw) : null, B.note ? h('p', { class: 'muted', style: 'margin:0 0 10px' }, B.note) : null, h('div', { class: 'kboard' + (cols.length > 5 ? ' kb-slim' : ''), style: cols.some(isShut) ? 'grid-template-columns:' + cols.map(c => isShut(c) ? '52px' : matchMedia('(max-width:820px)').matches ? '82vw' : cols.length > 5 ? 'minmax(204px,1fr)' : 'minmax(264px,1fr)').join(' ') : null }, cols.map(colEl))].filter(Boolean));
+    ...[cur && cur.details ? h('p', { class: 'muted', style: 'margin:-4px 0 10px' }, cur.details) : null, pjBar, B.top ? B.top(rows, ui, draw) : null, B.note ? h('p', { class: 'muted', style: 'margin:0 0 10px' }, B.note) : null, h('div', { class: 'kboard' + (cols.length > 5 ? ' kb-slim' : ''), style: cols.some(isShut) ? 'grid-template-columns:' + cols.map(c => isShut(c) ? '52px' : matchMedia('(max-width:820px)').matches ? '82vw' : cols.length > 5 ? 'minmax(204px,1fr)' : 'minmax(264px,1fr)').join(' ') : null }, cols.map(colEl)), moreBtn].filter(Boolean));
   {   // 2026-12-19 (طلب المالك): أي حالة مالهاش عمود تتعرض بتحذير ظاهر — مفيش صفوف تختفي بصمت. ومجموع الأعمدة لازم يساوي اللي فوق.
     const seen = new Map(); for (const r of list) { const st = String(r[B.col] == null ? '' : r[B.col]); if (!cols.includes(st)) seen.set(st, (seen.get(st) || 0) + 1); }
     const sumCols = cols.reduce((a, c) => a + list.filter((r) => String(r[B.col]) === c).length, 0);
@@ -2443,19 +2445,12 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
   async function loadPage() {
     try {
       const per0 = (ent.fields || []).filter(f => !f.group || !ui.hidden.has(f.group)).length > 30 ? 50 : 100;   // h57: الجداول العريضة 50 صف في الصفحة
-      if (key === 'tasks') {   // 2026-12-19 (طلب المالك): كل الصفوف بفلتر السيرفر — الإجمالي والعدّاد التشخيصي من total السيرفر مش من الصفحة
-        let page = 0, out = [], total = 0, facets = {}, archived = 0, first = true;
-        for (let i = 0; i < 40; i++) {
-          const qs = uiQS(500).split('&').filter(x => x && !/^page=/.test(x)).join('&');
-          const d = await api(key + '?' + qs + '&page=' + page);
-          const rr = Array.isArray(d) ? d : (d.rows || []);
-          if (first) { facets = (d.facets || {}); archived = (d.archived || 0); first = false; }
-          total = Array.isArray(d) ? rr.length : (d.total || 0);
-          out.push(...rr);
-          if (!rr.length || out.length >= total) break;
-          page++;
-        }
-        pageData = { rows: out, total: total || out.length, facets, archived };
+      if (key === 'tasks') {   // 2026-12-19 (طلب المالك): صفحة واحدة 100 صف — الإجمالي من السيرفر/taskstats، والبورد بحد 100 كارت
+        const qs = uiQS(100).split('&').filter(x => x && !/^page=/.test(x)).join('&') + '&page=' + (ui.page || 0) + (kanban() ? '&brief=1' : '');
+        const d = await api(key + '?' + qs);
+        const rr = Array.isArray(d) ? d : (d.rows || []);
+        const prev = ui.appendRows ? (pageData.rows || []) : []; ui.appendRows = false;
+        pageData = { rows: prev.concat(rr), total: Array.isArray(d) ? rr.length : (d.total || 0), facets: (d.facets || {}), archived: (d.archived || 0) };
       } else {
       const d = await api(key + '?' + uiQS(per0));
       const rr = Array.isArray(d) ? d : (d.rows || []);
@@ -2467,6 +2462,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
   }
   const useKanban = kanban();   // القرار قبل تحميل الصفحة، والتحميل نفسه بعد تجهيز حالة الشاشة
   const ui = S.ui[uiKey] || (S.ui[uiKey] = { filters: {}, sort: ent.defaultSort || 'code', page: 0, search: '', hidden: new Set(ent.hiddenGroups), quick: '' });
+  if (key === 'tasks' && !ui.view) ui.view = 'table';   // 2026-12-19 (طلب المالك): الجدول افتراضي — البورد بحد 100 كارت
   if (key === 'tasks' && /[?&]nologin=1/.test(location.hash) && ui.who !== '__nologin') ui.who = '__nologin';   // لينك الإشعار المجمّع: المهام المسندة لأكواد من غير حساب
   const uiQS = (perPage) => { const sp = new URLSearchParams(listQS(ui, ent));
     // فلتر مالوش عمود في الكيان (زي scope في شاشة المهام) بيتفلتر في المتصفح بس — لو اتبعت للسيرفر بيرجّع صفر صفوف
@@ -2652,7 +2648,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
   }
   function draw() {
     if (key === 'tasks' && ui.view === 'byemp') { if (typeof window.tasksByEmpView === 'function') { window.tasksByEmpView(main, { ui, draw, rows }); } else main.replaceChildren(h('p', { class: 'err' }, 'عرض الموظفين مش متحمّل.')); return; }   // عرض «بالموظف» في شاشة المهام (19 ديسمبر)
-    if (BOARDS[key] && ui.view !== 'table') { [0, 250, 900, 2000].forEach(ms => setTimeout(() => { try { let rr = (pageData && pageData.rows) || []; try { rr = rows; } catch (e2) { } dzTasksRevChips(main, { facets: pageData.facets, rows: rr }, ui, apply); } catch (e) { } }, ms)); const out = boardView(main, { key, ent, rows, ui, openForm, draw }); const hd = main.querySelector('.head'), at = archTgl(); if (hd && at) hd.append(at); return out; }
+    if (BOARDS[key] && ui.view !== 'table') { [0, 250, 900, 2000].forEach(ms => setTimeout(() => { try { let rr = (pageData && pageData.rows) || []; try { rr = rows; } catch (e2) { } dzTasksRevChips(main, { facets: pageData.facets, rows: rr }, ui, apply); } catch (e) { } }, ms)); const out = boardView(main, { key, ent, rows, ui, openForm, draw, reload, pageData }); const hd = main.querySelector('.head'), at = archTgl(); if (hd && at) hd.append(at); return out; }
     const v = view(); const groups = Object.entries(ent.groups || {});
     // 2026-12-14 (طلب محمد عبر main): فلتر حالة المراجعة من عدّادات السيرفر — مش فلترة في المتصفح
     const revChips = () => { const fc = (pageData.facets || {}).review_state || {}; const vals = Object.keys(fc).sort((a, b) => String(a).localeCompare(String(b), 'ar')); if (!vals.length) return null; const tot = Object.values(fc).reduce((a, b) => a + b, 0);
@@ -2660,7 +2656,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     const search = h('input', { type: 'search', placeholder: 'بحث في كل البيانات…', value: ui.search, oninput: (e) => { ui.search = e.target.value; clearTimeout(ui.t); ui.t = setTimeout(() => { apply(); const s = $('input[type=search]'); if (s) { const pos = e.target.selectionStart; s.focus(); s.setSelectionRange(pos, pos); } }, 300); } });
     main.replaceChildren(
       h('div', { class: 'head' }, h('h2', {}, pv ? pv.title : (accTabs(key) && key === 'ledger') ? 'الحسابات' : ent.title), all.some(r => r.sample) ? dzSampleBadge() : null,
-        key === 'tasks' ? (() => { const _n = (rows || []).length, _t = (pageData && (pageData.total || (pageData.rows || []).length)) || _n; const _ok = _n === _t; return h('span', { class: 'badge', title: 'عداد تشخيصي: الصفوف المحمّلة مقابل إجمالي السيرفر', style: 'background:' + (_ok ? '#DDF3E4' : '#FDE2E2') + ';color:' + (_ok ? '#1B2A31' : '#C0392B') + ';font-weight:700' }, 'محمّل ' + _n + ' من ' + _t); })() : null, BOARDS[key] ? viewTabs(ui, draw, reload, key === 'tasks' ? [['byemp', 'بالموظف']] : null) : null, BOARD_CFG[key] && !BOARDS[key] ? h('a', { class: 'btn ghost', href: BOARD_HASH(key) }, 'عرض كانبان') : null, h('span', { class: 'sp' }), orderCtl(key, ui, rows, draw),
+        key === 'tasks' ? (() => { const _n = (rows || []).length, _t = (pageData && (pageData.total || 0)) || 0, _a = (((S.dzTaskStats || {}).all) || {}).total || 0; const _ok = _t === _a && _a > 0; return h('span', { class: 'badge', title: 'عداد تشخيصي: إجمالي السيرفر مقابل عدّاد /api/taskstats', style: 'background:' + (_ok ? '#DDF3E4' : '#FDE2E2') + ';color:' + (_ok ? '#1B2A31' : '#C0392B') + ';font-weight:700' }, 'السيرفر ' + _t + ' = العدّاد ' + _a + (_ok ? ' ✓' : ' ✗') + ' · معروض ' + _n); })() : null, BOARDS[key] ? viewTabs(ui, draw, reload, key === 'tasks' ? [['byemp', 'بالموظف']] : null) : null, BOARD_CFG[key] && !BOARDS[key] ? h('a', { class: 'btn ghost', href: BOARD_HASH(key) }, 'عرض كانبان') : null, h('span', { class: 'sp' }), orderCtl(key, ui, rows, draw),
         ent.can.create && !ent.system ? [h('button', { class: 'btn', onclick: () => openForm(null) }, '+ جديد'), h('button', { class: 'btn ghost', onclick: () => importSheet() }, 'استيراد Excel / CSV')] : null,
         h('button', { class: 'btn ghost', onclick: () => exportCsv(v.list, v.cols) }, 'تصدير CSV'), ent.system ? null : h('button', { class: 'btn ghost', onclick: () => colsDialog() }, 'الأعمدة'), archTgl(), advFilterCtl(), savedFiltersCtl(),
         listHasFilter(ui) || ui.quick ? h('button', { class: 'btn ghost', onclick: () => { ui.filters = {}; ui.search = ''; ui.quick = ''; ui.late = false; ui.adv = null; ui.page = 0; listSyncUrl(key, ui, navKey); reload(); } }, 'مسح الفلاتر') : null),
