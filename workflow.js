@@ -16,8 +16,10 @@ const KINDS = ['none', 'pending_review', 'pending_approval', 'proof', 'operation
 const codeOf = (id) => 'PL-' + String(id).padStart(4, '0');
 
 // الحالة من نوع الدليل المسجّل على البند
-function stateOf(kind) {
+function stateOf(kind, realProofs) {
   const k = KINDS.includes(String(kind)) ? String(kind) : 'none';
+  // 2026-12-19 (قرار محمد): الحقل لوحده ميعملش «مقفول» — لازم دليل مسجّل فعلاً (صف في task_proofs)
+  if (!(+realProofs > 0)) return 'open';
   if (k === 'proof' || k === 'operational') return 'closed';
   if (k === 'pending_review' || k === 'pending_approval') return 'waiting';
   return 'open';
@@ -52,11 +54,11 @@ function build(D, opts) {
   const gateOf = typeof o.gateOf === 'function' ? o.gateOf : () => null;
   const gateLabel = o.gateLabel || {};
 
-  const items = D.db.prepare("SELECT code,auto_key,title,status,priority,dept,assignee,details,proof_kind,proof_url,proof_at,review_state,reviewer_name,reviewed_at,approved_by,approved_at,review_note,approval_note,reject_reason,origin_ref,updated_at,plan_item FROM tasks WHERE auto_key LIKE 'plan:%'").all();
+  const items = D.db.prepare("SELECT code,auto_key,title,status,priority,dept,assignee,details,(SELECT COUNT(*) FROM task_proofs q WHERE q.task_code=tasks.code) AS real_proofs,proof_kind,proof_url,proof_at,review_state,reviewer_name,reviewed_at,approved_by,approved_at,review_note,approval_note,reject_reason,origin_ref,updated_at,plan_item FROM tasks WHERE auto_key LIKE 'plan:%'").all();
 
   const rows = items.map((r) => {
     const kind = KINDS.includes(String(r.proof_kind)) ? String(r.proof_kind) : 'none';
-    const status = stateOf(kind);
+    const status = stateOf(kind, r.real_proofs);
     const gate = gateOf({ title: r.title, note: r.details, gate: null });
     const stamps = [r.updated_at, r.proof_at, r.reviewed_at, r.approved_at].filter(Boolean).sort();
     return {
