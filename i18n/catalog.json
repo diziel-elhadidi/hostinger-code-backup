@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 90045,
+   "ui": 90051,
    "enum": 1
   },
   "counts": {
-   "total": 15617,
+   "total": 15623,
    "error": 2082,
-   "ui": 13422,
+   "ui": 13428,
    "enum": 113
   }
  },
@@ -78324,6 +78324,36 @@
   "ui.90044": {
    "ar": "{} بنود خطة · {} مهام قديمة ({})",
    "en": "{} plan items · {} older tasks ({})",
+   "src": "ui"
+  },
+  "ui.90045": {
+   "ar": "مكتمل بدليل",
+   "en": "Done with proof",
+   "src": "ui"
+  },
+  "ui.90046": {
+   "ar": "بدليل (بنود الخطة)",
+   "en": "With proof (plan items)",
+   "src": "ui"
+  },
+  "ui.90047": {
+   "ar": "بلا دليل واضح (بنود الخطة)",
+   "en": "Closed without clear proof (plan items)",
+   "src": "ui"
+  },
+  "ui.90048": {
+   "ar": "بانتظار مراجعة (بنود الخطة)",
+   "en": "Awaiting review (plan items)",
+   "src": "ui"
+  },
+  "ui.90049": {
+   "ar": "{} بنود خطة · {} مهام قديمة",
+   "en": "{} plan items · {} older tasks",
+   "src": "ui"
+  },
+  "ui.90050": {
+   "ar": "البند مش هيدخل «بانتظار الاعتماد» من غير إثبات: ارفع لينك الدليل أو الملف الأول.",
+   "en": "An item cannot move to \"awaiting approval\" without proof: upload the proof link or file first.",
    "src": "ui"
   }
  }
