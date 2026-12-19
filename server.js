@@ -3385,6 +3385,11 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       return send(res, 200, rows, _hid > 0 ? { 'X-Test-Hidden': String(_hid) } : undefined); }
     // 2026-12-08 (قرار محمد): المؤرشف بعمود is_archived يدخل شاشة (الأرشيف) — الصف يبقى في الداتابيز وغير صالح للربط حتى يترجع
     try { const seen = new Set(rows.map(r => r.code)); for (const r of D.db.prepare('SELECT * FROM "' + e + '" WHERE is_archived=1').all()) { if (seen.has(r.code) || hideRow(r)) continue; rows.push(Object.assign(visibleRow(e, r, u), { _arch: 1 })); } } catch (err) { }
+    // 2026-12-19 (عيب تاب «مهام بشرية» ٣٣/صفر): الفلتر كان على الصفوف المحمّلة (٥٠٠ كلها آلي) والعدّاد على ٨٢٩.
+    // الحل: التصنيف يتفلتر على السيرفر قبل الترقيم، فالعدّاد والصفوف من نفس المصدر.
+    if (e === 'tasks') { const _clsq = String(url.searchParams.get('cls') || '').trim();
+      if (['auto', 'human', 'review'].includes(_clsq)) { const _hs2 = humanSet(); rows = rows.filter((r) => (isAutoCreated(r.created_by) ? 'auto' : (isHumanCreated(r.created_by, _hs2) ? 'human' : 'review')) === _clsq); }
+    }
     const _res = LS.applyList(rows, def, url.searchParams, { isAutoCreated, isHumanCreated });   // 2026-12-19: نفس تعريف «مولّد» اللي بيستخدمه عدّاد /api/taskstats
     if (e === 'tasks') { const _h = humanSet(); for (const r of _res.rows) r._cls = isAutoCreated(r.created_by) ? 'auto' : (isHumanCreated(r.created_by, _h) ? 'human' : 'review'); }   // تصنيف المنشئ من السيرفر
     if (e === 'tasks' && String(url.searchParams.get('brief') || '') === '1') {   // 2026-12-19 (طلب المالك): أعمدة مختصرة للبورد
