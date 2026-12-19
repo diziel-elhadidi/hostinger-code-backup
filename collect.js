@@ -151,7 +151,7 @@ function log(code) { ensure(); return D.db.prepare('SELECT party, invoice, cur, 
 let timer = null;
 function start() {
   if (timer) return;
-  const run = () => { try { sweep({}); } catch (e) { console.error('collect tick', e && e.message); } };
+  const run = () => { try { sweep({}); } catch (e) { console.error('collect tick', e && e.message); } try { require('./insurance').sweepDeadlines(); } catch (e) { console.error('ins deadline tick', e && e.message); } };
   const t0 = setTimeout(run, 120 * 1000); if (t0.unref) t0.unref();
   timer = setInterval(run, 60 * 60 * 1000); if (timer.unref) timer.unref();
 }
