@@ -18,7 +18,8 @@ const script = "const D=require(" + JSON.stringify(path.join(__dirname, '..', 'd
   "const code=OP.ensureEdit('تعديل اختبار الترقية','selftest');" +
   "console.log('OK '+code);";
 const r = spawnSync(process.execPath, ['-e', script], { env: Object.assign({}, process.env, { DATA_DIR: D }), encoding: 'utf8', timeout: 90000 });
-ok(r.status === 0, 'تشغيل db.js على قاعدة بالشكل القديم', { rc: r.status, out: (r.stdout || '').slice(-200), err: (r.stderr || '').slice(-400) });
+const _lastErr = String(r.stderr || '').split('\n').filter(function (l) { return /Error|SQL|no column|ENV GUARD|constraint/.test(l); }).slice(-2).join(' | ').slice(0, 220);
+ok(r.status === 0, 'تشغيل db.js على قاعدة بالشكل القديم — ' + _lastErr, { rc: r.status, err: (r.stderr || '').slice(-200) });
 ok(/OK /.test(r.stdout || ''), 'إنشاء المهمة الآلية نجح', (r.stdout || '').slice(-200));
 {
   const db = new DatabaseSync(DBF);
