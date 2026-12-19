@@ -1112,7 +1112,11 @@ async function apiInner(req, res, url) {
       const rows = D.db.prepare("SELECT button_no, COALESCE(button_label,'') label, unlabeled FROM buttons WHERE screen_no=? ORDER BY button_no").all(no);
       return send(res, 200, { screen_no: no, count: rows.length, rows: rows }), true;
     }
-    const rows = D.db.prepare("SELECT screen_no, screen_name, COALESCE(file,'') file FROM screens ORDER BY screen_no").all();
+    let rows = [];
+    try { rows = D.db.prepare("SELECT screen_no, screen_name, COALESCE(file,'') file FROM screens ORDER BY screen_no").all(); }
+    catch (e) {   // 2026-12-19 (أمر main): قاعدة جديدة من غير seed — الجدول يتعمل فاضي بدل ما الطلب يقع (كان بيكسّر CI: no such table: screens)
+      try { D.db.exec("CREATE TABLE IF NOT EXISTS screens(screen_no INTEGER PRIMARY KEY, screen_name TEXT NOT NULL, file TEXT, created_at TEXT)"); rows = D.db.prepare("SELECT screen_no, screen_name, COALESCE(file,'') file FROM screens ORDER BY screen_no").all(); } catch (e2) { rows = []; }
+    }
     return send(res, 200, { count: rows.length, rows: rows }), true;
   }
   if (method === 'GET' && p[0] === 'taskproofs') {
