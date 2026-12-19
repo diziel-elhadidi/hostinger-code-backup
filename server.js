@@ -1102,6 +1102,52 @@ async function apiInner(req, res, url) {
     if (['admin', 'executive'].indexOf(String(_mu.role || '')) < 0) throw forbid('شاشة المراقبة للإدارة بس.');
     return send(res, 200, require('./monitor').status());
   }
+  // 2026-12-19 (قاعدة «التوثيق برقم الشاشة ورقم الزرار»): قوايم الشاشات والأزرار + أدلة المهمة
+  if (method === 'GET' && p[0] === 'screens') {
+    const _u = getUser(req); if (!_u) throw forbid('مطلوب تسجيل الدخول');
+    if (p[1]) {
+      const no = parseInt(p[1], 10) || 0;
+      const rows = D.db.prepare("SELECT button_no, COALESCE(button_label,'') label, unlabeled FROM buttons WHERE screen_no=? ORDER BY button_no").all(no);
+      return send(res, 200, { screen_no: no, count: rows.length, rows: rows }), true;
+    }
+    const rows = D.db.prepare("SELECT screen_no, screen_name, COALESCE(file,'') file FROM screens ORDER BY screen_no").all();
+    return send(res, 200, { count: rows.length, rows: rows }), true;
+  }
+  if (method === 'GET' && p[0] === 'taskproofs') {
+    const _u = getUser(req); if (!_u) throw forbid('مطلوب تسجيل الدخول');
+    const code = String(new URL(url, 'http://x').searchParams.get('code') || '').trim();
+    if (!code) throw bad('كود المهمة مطلوب');
+    const rows = D.db.prepare("SELECT id, task_code, kind, ref, note, by, at, screen_no, button_no, (SELECT screen_name FROM screens WHERE screen_no=CAST(task_proofs.screen_no AS INTEGER)) screen_name FROM task_proofs WHERE task_code=? ORDER BY id DESC").all(code);
+    return send(res, 200, { count: rows.length, rows: rows }), true;
+  }
+  if (method === 'POST' && p[0] === 'taskproofs') {
+    const _u = getUser(req); if (!_u) throw forbid('مطلوب تسجيل الدخول');
+    const b = await readBody(req);
+    const code = String(b.code || '').trim(), kind = String(b.kind || '').trim();
+    const ref = String(b.ref || '').trim(), note = String(b.note || '').trim();
+    const sno = String(b.screen_no == null ? '' : b.screen_no).trim(), bno = String(b.button_no == null ? '' : b.button_no).trim();
+    if (!code) throw bad('كود المهمة مطلوب');
+    if (!sno || !bno) throw bad('مفيش دليل من غير رقم شاشة ورقم زرار');
+    if (!['commit', 'link', 'file', 'note', 'sheet'].includes(kind)) throw bad('نوع الدليل غير معروف: ' + kind);
+    const t = D.db.prepare('SELECT id, code FROM tasks WHERE code=?').get(code);
+    if (!t) throw bad('المهمة غير موجودة: ' + code);
+    let note2 = note;
+    const sc = D.db.prepare('SELECT screen_no FROM screens WHERE screen_no=?').get(parseInt(sno, 10) || -1);
+    if (!sc) note2 = 'شاشة غير موجودة في الجرد (' + sno + ') — الجرد ناقص. ' + note2;   // 2026-12-19: بيتسجل، مش بيعدي بصمت
+    else if (bno !== '0') { const bt = D.db.prepare('SELECT button_no FROM buttons WHERE screen_no=? AND button_no=?').get(parseInt(sno, 10), parseInt(bno, 10)); if (!bt) throw bad('الزرار ' + bno + ' مش موجود في الشاشة ' + sno); }
+    const now = D.now();
+    const r = D.db.prepare('INSERT INTO task_proofs(task_id, task_code, kind, ref, note, by, at, screen_no, button_no) VALUES(?,?,?,?,?,?,?,?,?)').run(t.id, code, kind, ref, note2, _u.name || _u.username, now, sno, bno);
+    try { D.audit(_u.username, 'task_proof_add', 'tasks', code, { proof: Number(r.lastInsertRowid), screen_no: sno, button_no: bno, kind: kind }); } catch (e) {}
+    return send(res, 200, { ok: true, id: Number(r.lastInsertRowid), screen_known: !!sc }), true;
+  }
+  if (method === 'GET' && p[0] === 'dup-findings') {   // 2026-12-19: تقرير التكرار المحتمل — للعرض بس، مفيش حذف
+    const _u = getUser(req); if (!_u) throw forbid('مطلوب تسجيل الدخول');
+    const qs2 = new URL(url, 'http://x').searchParams;
+    const kind = String(qs2.get('kind') || '').trim();
+    const rows = kind ? D.db.prepare('SELECT * FROM dup_findings WHERE kind=? ORDER BY score DESC, id LIMIT 500').all(kind) : D.db.prepare('SELECT * FROM dup_findings ORDER BY kind, score DESC, id LIMIT 500').all();
+    const counts = D.db.prepare('SELECT kind, COUNT(*) c FROM dup_findings GROUP BY kind').all();
+    return send(res, 200, { counts: counts, count: rows.length, rows: rows }), true;
+  }
   if (p[0] === 'health') return require('./health').serve({ req, res, send, url, D, PUB, appDir: __dirname, staffOf: () => isStaffReq(req), adminOf: () => { try { const u = getUser(req); return !!(u && u.role === 'admin'); } catch (e) { return false; } } });
   // 2026-12-15 (قرار main): قايمة واحدة لكل عربية ناقصة مستندات أو بيانات رخصة — مرتبة بالنقلات الفعلية الأول.
   // status_code ثلاث حالات: no_doc / doc_unreadable / doc_ok (الحالة من docsgate، ولا حساب آخر هنا).
@@ -1759,6 +1805,7 @@ async function apiInner(req, res, url) {
     { m: 'PUT', p: '/prayer/prefs', k: 'self-state', w: 'تفضيلات تنبيه الصلاة للمستخدم نفسه — self-state زي prefs (طلب المالك 2026-12-13)' },
     { m: 'POST', p: '/notifications', k: 'self-state', w: 'تعليم إشعار مقروء — صف المستخدم نفسه' },
     { m: 'POST', p: '/tasks', k: 'gate', w: 'فتح/تحريك مهمة — هذا مفتاح القفل نفسه' },
+    { m: 'POST', p: '/taskproofs', k: 'append', w: 'إضافة دليل مهمة — إلحاق في task_proofs برقم شاشة وزرار' },
     { m: 'POST', p: '/guard/edits', k: 'gate', w: 'موافقة/رفض تعديل معلّق — قاعدة الأربع عيون' },
     { m: 'POST', p: '/intake', k: 'append', w: 'استقبال طلب جديد — إلحاق فقط' },
     { m: 'POST', p: '/attachments', k: 'append', w: 'رفع مرفق — إلحاق فقط' },
