@@ -22,12 +22,14 @@ ok(early.dwell_hidden === true, 'قبل ٦ ساعات: العطلة مخفية')
 ok(!('fee_egp' in early) && !('invoice' in early) && !('billable_blocks' in early) && !('block_fee_egp' in early), 'قبل ٦ ساعات: مفيش فلوس ولا بلوكات ولا بنود فاتورة في رد السواق');
 ok(early.dwell && early.dwell.load && early.dwell.load.visible === false, 'قبل ٦ ساعات: علامة «مش ظاهرة» للتحميل');
 ok(Math.abs((early.dwell.load.hours_left || 0) - 3) < 0.1, 'باقي من السماح ~٣ ساعات', String(early.dwell.load.hours_left));
+ok(!('block_fee_egp' in early.dwell) && !('block_hours' in early.dwell), 'قبل ٦ ساعات: مفيش سعر بلوك ولا طوله جوه dwell كمان');
 
 // ٢) بعد الست ساعات: يظهر البلوك بسعر ٥٠٠
 const late = DW.driverView(opWith({ load_arrived: { at: at(7), by: 'd', role: 'driver' } }));
 ok(late.dwell_hidden === false, 'بعد ٦ ساعات: العطلة ظاهرة');
 ok(Number(late.block_fee_egp) === 500, 'سعر البلوك ٥٠٠ ج', String(late.block_fee_egp));
 ok(Number(late.block_hours) === 6, 'طول البلوك ٦ ساعات', String(late.block_hours));
+ok(Number(late.dwell.block_fee_egp) === 500, 'بعد السماح: السعر ظاهر جوه dwell');
 
 // ٣) نفس القاعدة على التفريغ
 const unload = DW.driverView(opWith({ unload_arrived: { at: at(2), by: 'd', role: 'driver' } }));
@@ -43,6 +45,7 @@ ok(Math.abs((doneEarly.dwell.load.hours || 0) - 3) < 0.1, 'ساعات التحم
 // ٥) نسخة الشاشة (driverDet) برضه مخفية
 const detEarly = DW.driverDet(opWith({ load_arrived: { at: at(1), by: 'd', role: 'driver' } }));
 ok(detEarly.hidden === true && !detEarly.load_hours, 'driverDet مخفية قبل السماح');
+ok(!('block_fee_egp' in (detEarly.dwell || {})), 'driverDet: مفيش سعر جوه dwell قبل السماح');
 const detLate = DW.driverDet(opWith({ load_arrived: { at: at(8), by: 'd', role: 'driver' } }));
 ok(detLate.hidden === false && Number(detLate.block_fee_egp) === 500, 'driverDet بتظهر البلوك بعد السماح');
 
