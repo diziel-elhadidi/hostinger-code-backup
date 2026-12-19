@@ -53,6 +53,9 @@ jobs:
           skip=0
           SKIPN=""
           for f in test/*.js; do
+            # 2026-12-19 (أمر main): التيستات بس. المساعدات اصطلاحها بادئة _ (test/_*.js) والمُجمِّع run-all.js
+            # مش تيستات — تشغيلهم كأنهم تيست بيدّي SKIP كاذب ويخبّي العدد الحقيقي. استثناء بالاصطلاح، مش بقايمة بتكبر.
+            case "$f" in test/_*.js|test/run-all.js) continue;; esac
             n=$((n+1))
             cap=120
             for L in $LONG; do
@@ -60,7 +63,8 @@ jobs:
             done
             timeout -k 5 "$cap" node "$f" > /tmp/dz-test.out 2>&1
             rc=$?
-            if grep -qE '^SKIP' /tmp/dz-test.out; then skip=$((skip+1)); SKIPN="$SKIPN $(basename "$f")"; fi
+            # 2026-12-19: سبب الحجب نفسه جنب الاسم — الـannotation هو القناة الوحيدة المقروءة من الـAPI.
+            if grep -qE '^SKIP' /tmp/dz-test.out; then skip=$((skip+1)); SKIPN="$SKIPN $(basename "$f")[$(grep -m1 -E '^SKIP' /tmp/dz-test.out | cut -c1-90)]"; fi
             if [ "$rc" -ne 0 ] || grep -qE '^✗|^FAIL ' /tmp/dz-test.out; then
               fail=$((fail+1))
               # سبب الفشل نفسه في الـannotation — عشان يتقرأ من الـAPI من غير صلاحية لوجات.
@@ -74,6 +78,8 @@ jobs:
           # 2026-12-19 (أمر main): ::warning مش ::notice — ده اللي مثبت إنه بيوصل في الـAPI هنا.
           # سطر واحد كل رن، بلا شرط، وفيه أسماء المحجوبين. مايفشّلش البيلد لحد ما نشوف الرقم.
           echo "::warning::تيستات: $n · فاشلة: $fail · محجوبة: $skip — ${SKIPN:-لا شيء}"
+          # 2026-12-19 (أمر main): تيست بيحجب نفسه وبيمشي = حارس أعمى. المحجوب بيفشّل البيلد.
+          if [ "$skip" -gt 0 ]; then echo "::error::تيستات محجوبة ($skip):${SKIPN} — تيست بيحجب نفسه مش بيحرس"; fail=$((fail+1)); fi
           [ "$fail" -eq 0 ] || exit 1
 
       - name: سويب الانحدار على قاعدة مزروعة
