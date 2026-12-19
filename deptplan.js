@@ -25,7 +25,7 @@ function explain(row, u, note) {
   const why = String(note || '').trim();
   if (why.length < 10) { const e = new Error('اكتب تفسير الفرق (١٠ حروف على الأقل)'); e.status = 400; e.code = 'NEED_NOTE'; throw e; }
   const who = (u && (u.username || u.name)) || null;
-  if (!who) { const e = new Error('مَن يفسّر؟ يجب أن يكون مستخدماً مسجّلاً'); e.status = 400; e.code = 'NO_USER'; throw e; }
+  if (!who) { const e = new Error('مين اللي بيفسّر؟ لازم مستخدم مسجّل'); e.status = 400; e.code = 'NO_USER'; throw e; }
   return { explained_at: require('./dzday').today(), explained_by: who, explain_note: why.slice(0, 300) };
 }
 

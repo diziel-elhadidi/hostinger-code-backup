@@ -126,7 +126,7 @@ function reopen(opCode, u, reason) {
   ensure();
   const code = String(opCode || '');
   const l = current(code);
-  if (!l) throw err('لا يوجد قفل ساري على النقلة ' + code, 400, 'NO_LOCK');
+  if (!l) throw err('مفيش قفل ساري على النقلة ' + code, 400, 'NO_LOCK');
   let boss = false;
   try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
   if (!boss) throw err('إعادة فتح قفل صاحب العربية لمدير النظام أو مسؤول الحسابات', 403, 'FORBIDDEN');
@@ -155,7 +155,7 @@ function guardPayout(opCode, amount, u, input, alreadyPaid) {
       try { D.audit(who, 'owner_payout_override', 'operations', code, { reason_kind: 'NO_LOCK', amount: amt, reason: why.slice(0, 300) }); } catch (e) {}
       return { ok: true, override: true, why: 'NO_LOCK', amount: amt };
     }
-    throw err('لا يوجد قفل مستحق لصاحب الشاحنة على النقلة ' + code + ' — مفيش صرف قبل ما حقه يتقفل عند التحميل. ' +
+    throw err('مفيش قفل مستحق لصاحب العربية على النقلة ' + code + ' — مفيش صرف قبل ما حقه يتقفل عند التحميل. ' +
       (boss ? 'الاستثناء بسبب مكتوب (٥ حروف) في (owner_payout_override) وبيتسجل.' : 'راجع مسؤول الحسابات.'),
       400, 'OWNER_NOT_LOCKED');
   }

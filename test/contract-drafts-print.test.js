@@ -1,7 +1,4 @@
 'use strict';
-// 2026-12-19 (أمر main): بيانات التيست في دريل بالقاعدة (dz-test-* + .drill) — قبل كده كان
-// DATA_DIR بيقع على <repo>/data ويتقبل باستثناء الـCI الواسع اللي اتشال.
-process.env.DATA_DIR = process.env.DATA_DIR || require('./_drill').mk('contractdr-');
 // قرار محمد عبر main (2026-12-18): AGR-C-v4 و AGR-S-v3 مسودات — مسار الطباعة بتاعهم 403.
 const C = require('../contractdocs');
 let pass = 0, fail = 0;

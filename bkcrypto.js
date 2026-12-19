@@ -10,7 +10,7 @@ function decrypt(buf, pw) { if (!buf.subarray(0, 5).equals(MAGIC)) throw new Err
 const MAGIC2 = Buffer.from('DZBK2');
 function encryptKey(raw, key32, kid, wrapped) {
   if (!Buffer.isBuffer(key32) || key32.length !== 32) throw new Error('bkcrypto.encryptKey: محتاج مفتاح 32 بايت');
-  const kidBuf = Buffer.from(String(kid), 'utf8'); if (kidBuf.length > 255) throw new Error('bkcrypto.encryptKey: kid طويل جدًا');
+  const kidBuf = Buffer.from(String(kid), 'utf8'); if (kidBuf.length > 255) throw new Error('bkcrypto.encryptKey: kid طويل أوي');
   if (!Buffer.isBuffer(wrapped) || wrapped.length > 65535) throw new Error('bkcrypto.encryptKey: wrapped غير صالح');
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key32, iv), ct = Buffer.concat([c.update(raw), c.final()]);
   const head = Buffer.alloc(1 + kidBuf.length + 2); head[0] = kidBuf.length; kidBuf.copy(head, 1); head.writeUInt16BE(wrapped.length, 1 + kidBuf.length);
@@ -27,7 +27,7 @@ function peekKey2(buf) {
 }
 // فك فعلي — بيحتاج المفتاح الخاص PEM من بره (المالك)، مش من السيرفر. مبني عشان لو حد محتاج أداة استرجاع offline يستخدمه، مش بيتنادى من أي راوت على السيرفر.
 function decryptKey2WithPrivate(buf, privatePem) {
-  const parts = peekKey2(buf); if (!parts) throw new Error('الملف ليس DZBK2');
+  const parts = peekKey2(buf); if (!parts) throw new Error('الملف مش DZBK2');
   const fileKey = crypto.privateDecrypt({ key: privatePem, oaepHash: 'sha256', padding: crypto.constants.RSA_PKCS1_OAEP_PADDING }, parts.wrapped);
   const d = crypto.createDecipheriv('aes-256-gcm', fileKey, parts.iv); d.setAuthTag(parts.tag);
   return Buffer.concat([d.update(parts.ct), d.final()]);

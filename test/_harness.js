@@ -10,18 +10,10 @@ const G = require('../envguard');
 function prepare(name) {
   const cur = process.env.DATA_DIR;
   if (cur && G.isDrillDir(path.resolve(cur))) return cur;
-  // 2026-12-19 (أمر main): في الـCI الكود مش جوه شجرة التيست، فالحارس بيرفض. نفس قاعدة الدريل بالحرف:
-  // مجلد باسم dz-test-* + ملف .drill تحت os.tmpdir() (وهو RUNNER_TEMP في الـCI). مفيش استثناء أوسع.
-  if (String(process.env.DZ_ENVGUARD_CI || '') === '1') {
-    const d = require('./_drill').mk(name);
-    process.on('exit', () => { try { fs.rmSync(d, { recursive: true, force: true }); } catch (e) {} });
-    process.env.DATA_DIR = d;
-    return d;
-  }
   const root = G.DRILL_ROOT;
   if (!path.resolve(__dirname, '..').startsWith(root + '/') || !fs.existsSync(root)) {
     console.log('SKIP: شغّل الاختبار من نسخة الكود جوه ' + root + ' (envguard بيمنع أي مكان تاني)');
-    process.exit(0);   // 2026-12-18 (أمر main): skip مش فشل
+    process.exit(2);
   }
   const dir = path.join(root, 'restore-drill-' + String(name).replace(/[^a-z0-9_-]/gi, '') + '-' + Math.random().toString(36).slice(2, 8));
   fs.mkdirSync(dir, { recursive: true });

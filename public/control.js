@@ -302,7 +302,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     });
     $('#refresh').onclick = function () {
       $('#sub').textContent = 'بيحدّث…';
-      load().then(function () { render(); sub('حُدّث · '); });
+      load().then(function () { render(); sub('اتحدّث · '); });
     };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

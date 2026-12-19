@@ -34,7 +34,7 @@ function quoteForm() {
           await api('portal/quote-req', { method: 'POST', body: { from_place: f.from_place.value, to_place: f.to_place.value, cargo: f.cargo.value, tons: f.tons.value, trucks_needed: f.trucks_needed.value, notes: f.notes.value } });
           toast('اتبعت — هنرد عليك بالسعر'); f.cargo.value = ''; f.tons.value = ''; f.notes.value = ''; draw();
         } catch (e) { err.textContent = tr(e.message); }
-      } }, 'أرسل طلب العرض'))),
+      } }, 'ابعت طلب العرض'))),
     h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'طلبات العروض'), list));
   modal('طلب عرض سعر', box, [h('button', { class: 'btn ghost', onclick: closeModal }, 'رجوع')], 620);
   draw();

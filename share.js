@@ -118,8 +118,8 @@ async function route(o) {
     if (op) {
       row = D.getRow('operations', op);
       if (!row) throw bad('النقلة غير موجودة: ' + op);
-      if (String(u.role || '') === 'driver' && String(row.driver || '') !== String(u.party || '')) throw forbid('مشاركة السائق على نقلاته وحدها.');
-      if (String(u.role || '') === 'agent' && String(row.agent || '') !== String(u.party || '')) throw forbid('مشاركة الوكيل على نقلاته وحدها.');
+      if (String(u.role || '') === 'driver' && String(row.driver || '') !== String(u.party || '')) throw forbid('مشاركة السواق على نقلاته هو بس.');
+      if (String(u.role || '') === 'agent' && String(row.agent || '') !== String(u.party || '')) throw forbid('مشاركة الوكيل على نقلاته هو بس.');
     }
     // الجمهور: قاعدة السيرفر — فيه نقلة = أوبريشن + أطراف، من غير نقلة = أوبريشن بس. التضييق مسموح، التوسيع مرفوض.
     const base = op ? 'ops+parties' : 'ops';
@@ -151,7 +151,7 @@ async function route(o) {
     const b = (await readBody(req, 8192)) || {};
     const s = b.code ? byCode(b.code) : activeOf(u.id);
     if (!s) throw nf('لا مشاركة فعّالة.');
-    if (s.user_id !== u.id) throw forbid('النبضة على مشاركتك وحدها.');
+    if (s.user_id !== u.id) throw forbid('النبضة على مشاركتك انت بس.');
     if (s.status !== 'active') throw bad('المشاركة ' + (STATUS[s.status] || s.status) + ' — ابدأ مشاركة جديدة.');
     const lat = num(b.lat), lng = num(b.lng);
     const at = now();
@@ -172,7 +172,7 @@ async function route(o) {
     const b = (await readBody(req, 4096)) || {};
     const s = b.code ? byCode(b.code) : activeOf(u.id);
     if (!s) throw nf('لا مشاركة فعّالة.');
-    if (s.user_id !== u.id) throw forbid('إيقاف مشاركتك وحدها.');
+    if (s.user_id !== u.id) throw forbid('إيقاف مشاركتك انت بس.');
     if (s.status === 'stopped') return send(res, 200, Object.assign(view(s, u), { ok: true, already: true })), true;
     const why = String(b.reason || '').trim().slice(0, 300) || null;
     db.prepare("UPDATE share_sessions SET status='stopped', stopped_at=?, stop_reason=? WHERE id=?").run(now(), why, s.id);

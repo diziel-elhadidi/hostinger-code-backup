@@ -103,7 +103,7 @@ const PENDING_RULES = [
   { key: 'det_client', when: (o) => !!o._det_client_wait, label: 'العطلة بالساعات', who: 'موافقة العميل' },
   { key: 'qty', when: (o) => !!o._qty_wait, label: 'الكمية الفعلية بعد التحميل', who: 'اعتماد مدير التشغيل أو الحسابات' },
   { key: 'weigh', when: (o) => !!o._weigh_wait, label: 'مطابقة كمية التحميل والتفريغ', who: 'تأكيد العميل وموافقة التشغيل' },   // قرار محمد ٩ ديسمبر ٢٠٢٦: الفرق خارج السماح بيمنع القفل والفاتورة لحد موافقة التشغيل بسبب
-  { key: 'stage_review', when: (o) => !!o.stage_review_reason && !overrideStages(o).includes(String(o.stage_review_stage || '')), label: 'مرحلة تحتاج مراجعة', who: 'التشغيل' },
+  { key: 'stage_review', when: (o) => !!o.stage_review_reason && !overrideStages(o).includes(String(o.stage_review_stage || '')), label: 'مرحلة محتاجة مراجعة', who: 'التشغيل' },
   { key: 'rent', when: (o) => N(o._rent_wait) > 0, label: 'فاتورة إيجار', who: 'اعتماد الحسابات' },
   { key: 'custody', when: (o) => N(o._cu_wait) > 0, label: 'عهدة', who: 'اعتماد الحسابات' },
 ];
@@ -702,7 +702,7 @@ function alerts(u, Rv) {
   // عطلات سجّلها الأوبريشن ومستنية اعتماد مدير التشغيل (أو الإدارة)
   if (mgr || (u.role === 'operations' && u.lead)) for (const o of R.operations) if (o._det_wait && o._due) add(`det:${o.code}:${o.det_at || ''}`, 'العطلات', 'warn', `عطلة بانتظار الاعتماد: ${o.code}`, `${o._det_kind_missing ? 'ناقص: ' + o.det_missing : detHoursRec(o) ? `التحميل ${N(o.det_load_hours)} ساعة، التعتيق ${N(o.det_unload_hours)} ساعة` : o.det_days + ' يوم محتسب'}${o.det_by ? ' — سجّلها ' + o.det_by : ''}`, '#/operations/' + o.code);
   // بند 463: زيادة وقت التحميل/التعتيق فوق 10% من السماح — تنبيه لمسؤول التشغيل، والفاتورة مستنية اعتماده
-  if (mgr || u.role === 'operations' || u.role === 'ops_mgr') for (const o of R.operations) if (o._det_over_review) add(`detover:${o.code}`, 'العطلات', 'warn', `زيادة تحميل فوق ١٠٪ تحتاج مراجعة أوبريشن: ${o.code}`, `التحميل ${N(o.det_load_hours)} ساعة والتعتيق ${N(o.det_unload_hours)} ساعة — الزيادة ${o.det_over_pct}% فوق الوقت المجاني. الفاتورة مستنية اعتماد الأوبريشن، والنقلة شغالة عادي.`, '#/operations/' + o.code);
+  if (mgr || u.role === 'operations' || u.role === 'ops_mgr') for (const o of R.operations) if (o._det_over_review) add(`detover:${o.code}`, 'العطلات', 'warn', `زيادة تحميل فوق ١٠٪ محتاجة مراجعة أوبريشن: ${o.code}`, `التحميل ${N(o.det_load_hours)} ساعة والتعتيق ${N(o.det_unload_hours)} ساعة — الزيادة ${o.det_over_pct}% فوق الوقت المجاني. الفاتورة مستنية اعتماد الأوبريشن، والنقلة شغالة عادي.`, '#/operations/' + o.code);
   if (mgr || (u.role === 'operations' && u.lead)) for (const o of R.operations) if (o.det_client === M.DETC_NO && o._due !== false) add(`detc:${o.code}:${o.det_client_at || ''}`, 'العطلات', 'bad', `العميل رفض العطلة: ${o.code}`, o.det_client_note || '', '#/operations/' + o.code);
   if (mgr || (u.role === 'operations' && u.lead)) for (const o of R.operations) if (o._det_conflict) add(`detx:${o.code}`, 'العطلات', 'bad', `عطلة متسجلة بالأيام والساعات مع بعض: ${o.code}`, 'الحساب ماشي بالساعات وتجاهل الأيام. سجّل العطلة من جديد بطريقة واحدة.', '#/operations/' + o.code);
   if (['admin', 'executive', 'operations', 'data'].includes(u.role)) {

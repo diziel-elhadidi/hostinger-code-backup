@@ -11,7 +11,7 @@ const CSS = fs.readFileSync(path.join(ROOT, 'public', 'site-preview', 'entry.css
 
 for (const [name, h] of [['عربي', AR], ['إنجليزي', EN]]) {
   ok(h.indexOf('<section class="hx') > 0, name + ': قسم الهيرو موجود');
-  ok(h.indexOf('hx-live') > 0, name + ': مؤشر «على الطريق الآن»');
+  ok(h.indexOf('hx-live') > 0, name + ': مؤشر «على الطريق دلوقتي»');
   ok(h.indexOf('hx-tagline') > 0, name + ': سطر التموضع');
   ok(/<h1>[^<]{10,}/.test(h), name + ': عنوان رئيسي');
   ok(/<div class="hx-copy">[\s\S]{0,1200}<p>[^<]{60,}/.test(h), name + ': فقرة تعريفية');

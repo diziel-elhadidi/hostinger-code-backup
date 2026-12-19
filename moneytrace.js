@@ -41,14 +41,14 @@ function moves(R) {
   for (const x of D.db.prepare('SELECT * FROM fx_exchanges WHERE void=0').all()) { out.push({ cur: x.cur_out, kind: 'exchange', code: 'FX-' + x.id, date: x.date, dir: 'out', amount: N(x.amount_out), treasury: x.from_treasury, ref: x.ref_no || '', evidence: x.evidence || '', label: `صرف/تحويل إلى ${x.to_treasury}` }); out.push({ cur: x.cur_in, kind: 'exchange', code: 'FX-' + x.id, date: x.date, dir: 'in', amount: N(x.amount_in), treasury: x.to_treasury, ref: x.ref_no || '', evidence: x.evidence || '', label: `صرف/تحويل من ${x.from_treasury}` }); }
   return out;
 }
-// هل الحركة (قبل أو بعد التعديل) متتبَّعة؟ بنمنع إن حركة متتبَّعة ترجع مش متتبَّعة بتعديل (الخزنة والمرجع ما بيتشالوش)
+// هل الحركة (قبل أو بعد التعديل) متتبَّعة؟ بنمنع إن حركة متتبَّعة ترجع غير متتبَّعة بتعديل (الخزنة والمرجع ما بيتشالوش)
 const rowTraced = (kind, row) => !!clip(row.treasury, 20) && !!(clip(kind === 'custody' ? row.doc_no : row.ref_no, 80) || clip(row.evidence, 200));
 const traced = (m) => !!m.treasury && !!(clip(m.ref, 80) || clip(m.evidence, 200));
 const trCur = (R, code) => { const t = (R.treasuries || []).find(x => x.code === code); return t ? curOf(t.currency) : null; };
 
 function summary(c) {
   const R = c.R; const mv = moves(R); const trs = (R.treasuries || []).map(t => ({ code: t.code, name: t.name, kind: t.kind, currency: curOf(t.currency), active: t.active !== 'لا', opening_balance: N(t.opening_balance), in_total: t.in_total || 0, out_total: t.out_total || 0, balance: t.balance ?? N(t.opening_balance), move_count: t.move_count || 0, last_move: t.last_move || null }));
-  // حركة بخزنة بعملة غير عملتها (تعديل قديم) = مش متتبَّعة لحد ما تتصلّح
+  // حركة بخزنة بعملة غير عملتها (تعديل قديم) = غير متتبَّعة لحد ما تتصلّح
   const mism = (m) => !!m.treasury && trCur(R, m.treasury) !== null && trCur(R, m.treasury) !== curOf(m.cur);
   const bad = mv.filter(m => !traced(m) || mism(m)); const by = {}; const byCur = {};
   for (const m of bad) { const x = by[m.kind] || (by[m.kind] = { count: 0, amounts: {}, no_treasury: 0, no_ref: 0, wrong_currency: 0 }); x.count++; x.amounts[curOf(m.cur)] = r2((x.amounts[curOf(m.cur)] || 0) + m.amount); if (!m.treasury) x.no_treasury++; else if (mism(m)) x.wrong_currency++; else x.no_ref++; byCur[curOf(m.cur)] = r2((byCur[curOf(m.cur)] || 0) + m.amount); }

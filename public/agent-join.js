@@ -56,6 +56,6 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   });
   if (otpAgain) otpAgain.addEventListener('click', async () => {
     otpMsg.textContent = '';
-    try { const r = await fetch('/api/signup/resend', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify({ phone }) }); const j = await r.json().catch(() => ({})); otpMsg.textContent = r.ok ? (j.cooldown ? 'استنى شوية قبل ما تطلب كود تاني.' : 'بعتنالك كود جديد.') : (dzErrOf(j) || 'تعذّر الإرسال'); } catch { otpMsg.textContent = 'تعذّر الإرسال'; }
+    try { const r = await fetch('/api/signup/resend', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify({ phone }) }); const j = await r.json().catch(() => ({})); otpMsg.textContent = r.ok ? (j.cooldown ? 'استنى شوية قبل ما تطلب كود تاني.' : 'بعتنالك كود جديد.') : (dzErrOf(j) || 'تعذر الإرسال'); } catch { otpMsg.textContent = 'تعذر الإرسال'; }
   });
 })();

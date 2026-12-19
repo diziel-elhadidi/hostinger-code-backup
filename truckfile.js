@@ -1,7 +1,7 @@
 'use strict';
 // truckfile.js — بند ٣٨٣: اكتمال ملف العربية ١٠٠٪ (مالك · سواق تابع للناقل · ترخيص · بيانات العربية · وثيقة).
 // الحقول موجودة في الشجرة ومتفرقة (meta.js + compute تنبيهات التراخيص)؛ الناقص كان **فحص اكتمال واحد** يقول
-// بالظبط إيه الناقص على كل عربية ونسبته. الفحص قراءة فقط — مفيش أي تعديل على الشاحنة.
+// بالظبط إيه الناقص على كل عربية ونسبته. الفحص قراءة فقط — مفيش أي تعديل على العربية.
 const D = require('./db');
 const N = (x) => (x == null || x === '' ? 0 : Number(x) || 0);
 const today = () => { try { return require('./dzday').today(); } catch (e) { return new Date().toISOString().slice(0, 10); } };
@@ -28,7 +28,7 @@ const REQS = [
   { key: 'owner', label: 'مالك مسجّل', test: (t) => !!(t.supplier || t.owner1) },
   { key: 'driver', label: 'سواق تابع للناقل', test: (t) => !!driverOf(t.code) },
   { key: 'license', label: 'ترخيص ساري', test: (t) => licenseOk(t) },
-  { key: 'type', label: 'نوع الشاحنة', test: (t) => !!String(t.type || '').trim() },
+  { key: 'type', label: 'نوع العربية', test: (t) => !!String(t.type || '').trim() },
   { key: 'capacity', label: 'حمولة مقدرة (طن)', test: (t) => N(t.rated_capacity_ton) > 0 },
   { key: 'doc', label: 'وثيقة مرفوعة (ترخيص/تأمين)', test: (t) => docsOf(t.code) > 0 },
 ];

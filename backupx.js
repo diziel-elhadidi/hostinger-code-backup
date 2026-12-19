@@ -50,7 +50,7 @@ function createOwner(user, b, bad) {   // إنشاء حساب المالك (مث
   if (name === 'admin') throw bad('اسم admin محجوز لحساب مدير النظام العادي: لا يمكن أن يكون حساب المالك');
   { const cur = ownerNames(); if (cur.length) throw bad(`السوبر أدمن واحد فقط: «${cur[0]}» معلّم بالفعل، ومفيش إنشاء حساب مالك تاني`); if (/^(svc|service|test|demo|agent|system|bot)([._-]|$)/.test(name)) throw bad('حسابات الخدمة والاختبار لا تُعلَّم كمالك (قرار 50262544)'); }
   if (full.length < 2) throw bad('اكتب الاسم الكامل');
-  if (pw !== String(b.new_password2 || '')) throw bad('كلمتا السر غير متطابقتين');
+  if (pw !== String(b.new_password2 || '')) throw bad('كلمتا السر مش متطابقتين');
   const em = String(b.new_email || '').trim().toLowerCase(); if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) throw bad('الإيميل غير صحيح'); if (em && D.db.prepare('SELECT 1 FROM users WHERE LOWER(TRIM(email))=?').get(em)) throw bad('هذا الإيميل مسجل على حساب آخر'); if (em && !require('./loginpolicy').ok(em)) throw bad('هذا الإيميل ليس في قائمة السماح لأول دخول. المسموح إيميل المالك في login-policy.json فقط.');
   const why = require('./password').weakReason(pw, { staff: true, username: name, name: full }); if (why) throw bad('كلمة السر: ' + why);
   if (D.db.prepare('SELECT 1 FROM users WHERE LOWER(username)=?').get(name)) throw bad('اسم المستخدم هذا موجود بالفعل: علّمه كمالك من القائمة أعلاه');
@@ -62,7 +62,7 @@ function ownerInfo(u) { return { owners: ownerNames(), env: SUPER(), env_unmatch
 function setOwner(user, b, bad, nf, on) {   // تعليم/إلغاء حساب المالك: بقرار مرجعي، من أدمن مسموح له حاليًا، وفي سجل التدقيق
   const dec = require('./devplan').decisionOf(b, bad), name = String(b.username || '').trim().toLowerCase(); const row = D.db.prepare("SELECT username FROM users WHERE LOWER(username)=? AND role='admin'").get(name); if (!row) throw nf('الحساب غير موجود كأدمن');
   if (on) {   // السوبر أدمن واحد فقط وهو المالك (قرار 50239267/50262544): ممنوع تعليم حساب تاني قبل إلغاء الحالي، وممنوع حسابات الخدمة والاختبار
-    const cur = ownerNames(); if (cur.length && !cur.includes(name)) throw bad(`السوبر أدمن واحد فقط وهو المالك: الحالي «${cur[0]}». ألغِ تعليمه أولًا إن أردت استبداله`);
+    const cur = ownerNames(); if (cur.length && !cur.includes(name)) throw bad(`السوبر أدمن واحد فقط وهو المالك: الحالي «${cur[0]}». الغِ تعليمه الأول لو عايز تستبدله`);
     if (/^(svc|service|test|demo|agent|system|bot)([._-]|$)/.test(name)) throw bad('حسابات الخدمة والاختبار لا تُعلَّم كمالك (قرار 50262544)');
     D.db.prepare('INSERT OR REPLACE INTO owner_accounts(username,decision_txt,set_by,at) VALUES(?,?,?,?)').run(row.username, dec.txt, user, new Date().toISOString()); }
   else { if (!D.db.prepare('SELECT 1 FROM owner_accounts WHERE LOWER(username)=?').get(name)) throw bad('الحساب غير معلَّم كحساب مالك'); D.db.prepare('DELETE FROM owner_accounts WHERE LOWER(username)=?').run(name); }
@@ -73,7 +73,7 @@ function counts() { const o = {}; for (const [t, l] of COUNT_T) { try { o[l] = D
 let last = 0;
 async function run(user, dest, pw, opts = {}) {   // بيرجع { ok, name, buf? } أو { ok:false, error } · opts.format = 'dzbk' (افتراضي) | 'zip'
   if (!DESTS[dest] || !DESTS[dest].on) return { ok: false, error: 'هذه الوجهة مجهَّزة ومقفولة حاليًا' };
-  if (String(pw || '').length < MIN_PW) return { ok: false, error: `كلمة سر النسخة يجب ألا تقل عن ${MIN_PW} حرفًا. احتفظ بها في مكان آمن: إن ضاعت فلن تُفتح النسخة أبدًا.` };
+  if (String(pw || '').length < MIN_PW) return { ok: false, error: `كلمة سر النسخة لازم ${MIN_PW} حرف على الأقل. احتفظ بيها في مكان آمن: لو ضاعت النسخة مش هتتفتح أبدًا.` };
   const fp = (() => { try { return fingerprint(); } catch { return null; } })(), dup = fp && (dest === 'server' || dest === 'download') ? findDup(fp, dest) : null;
   if (dup) { D.audit(user, 'backup_duplicate_skipped', 'settings', dup.name, { dest }); return { ok: true, duplicate: true, name: dup.name, at: dup.at, msg: `نسخة مطابقة موجودة بالفعل: ${dup.name} (${cairoT(dup.at)} بتوقيت القاهرة)` }; }
   if (Date.now() - last < 60000) return { ok: false, error: 'انتظر دقيقة بين كل نسخة والأخرى' };

@@ -54,7 +54,7 @@ function truckIssues(code, today) {
   for (const [field, label] of [['head_exp', 'ترخيص العربية'], ['insurance_exp', 'تأمين العربية']]) {
     const dl = daysLeft(t[field], today), plate = String(t.head_plate || '').trim();
     if (dl === null) out.push({ kind: 'truck', code: t.code, field, days: null, msg: `${label} ${plate || t.code} غير مسجّل — الترخيص الفارغ = غير مرخص` });
-    else if (dl < 0) out.push({ kind: 'truck', code: t.code, field, days: dl, msg: `${label} ${plate || t.code} منتهٍ من ${-dl} يوم (${isoDate(t[field])})` });
+    else if (dl < 0) out.push({ kind: 'truck', code: t.code, field, days: dl, msg: `${label} ${plate || t.code} منتهي من ${-dl} يوم (${isoDate(t[field])})` });
   }
   return out;
 }
@@ -148,20 +148,20 @@ function docsIssues(truckCode, driverCode) {
     const has = (x) => kinds.some((k) => k === x);
     let insDoc = '';
     try { const r = D.db.prepare('SELECT insurance_doc_id FROM trucks WHERE code=?').get(t); insDoc = String((r && r.insurance_doc_id) || '').trim(); } catch (e) {}
-    if (!has('رخصة عربية')) out.push({ kind: 'truck', code: t, field: 'doc_license', msg: 'العربية ' + t + ': مستند رخصة الشاحنة غير مرفوع' });
-    if (!has('التأمين') && !insDoc) out.push({ kind: 'truck', code: t, field: 'doc_insurance', msg: 'العربية ' + t + ': مستند التأمين غير مرفوع' });
+    if (!has('رخصة عربية')) out.push({ kind: 'truck', code: t, field: 'doc_license', msg: 'العربية ' + t + ': مستند رخصة العربية مش مرفوع' });
+    if (!has('التأمين') && !insDoc) out.push({ kind: 'truck', code: t, field: 'doc_insurance', msg: 'العربية ' + t + ': مستند التأمين مش مرفوع' });
   }
   if (d) {
     let r = null;
     try { r = D.db.prepare('SELECT face_ref_doc,face_ref_approved FROM drivers WHERE code=?').get(d); } catch (e) { r = null; }
-    if (!r || !String(r.face_ref_doc || '').trim() || !String(r.face_ref_approved || '').trim()) out.push({ kind: 'driver', code: d, field: 'doc_face', msg: 'السواق ' + d + ': صورة وجه السواق مش مرفوعة ومعتمدة' });
+    if (!r || !String(r.face_ref_doc || '').trim() || !String(r.face_ref_approved || '').trim()) out.push({ kind: 'driver', code: d, field: 'doc_face', msg: 'السواق ' + d + ': صورة وش السواق مش مرفوعة ومعتمدة' });
     // بند 384 (الموانع — إغلاق): سجل سواق الناقل مكتمل قبل أول نقلة = رخصة (فوق، driverIssue license_exp) + سجل
     // تجاري + تأمين، والتحقق على ديزل (موظف بيعتمد من driver-accounts/docs، بعد إصلاح بند 495 في driver.js
     // اللي خلّى النوعين دول قابلين للاعتماد أصلاً). نفس بوابة docsgate.enforce() فوق — مفيش قفل مفاجئ على
     // القائم، بيتفعّل بقرار المالك زي باقي بوابة المستندات التلاتة.
     const hasApproved = (kind) => { try { return !!D.db.prepare("SELECT 1 FROM attachments WHERE entity='drivers' AND ref_code=? AND kind=? AND COALESCE(review,'')='معتمد' LIMIT 1").get(d, kind); } catch (e) { return false; } };
-    if (!hasApproved('بطاقة / سجل تجاري')) out.push({ kind: 'driver', code: d, field: 'doc_registry', msg: 'السواق ' + d + ': مستند السجل التجاري/البطاقة غير مرفوع ومعتمد' });
-    if (!hasApproved('تأمين')) out.push({ kind: 'driver', code: d, field: 'doc_insurance', msg: 'السواق ' + d + ': مستند التأمين غير مرفوع ومعتمد' });
+    if (!hasApproved('بطاقة / سجل تجاري')) out.push({ kind: 'driver', code: d, field: 'doc_registry', msg: 'السواق ' + d + ': مستند السجل التجاري/البطاقة مش مرفوع ومعتمد' });
+    if (!hasApproved('تأمين')) out.push({ kind: 'driver', code: d, field: 'doc_insurance', msg: 'السواق ' + d + ': مستند التأمين مش مرفوع ومعتمد' });
   }
   return out;
 }
@@ -209,7 +209,7 @@ function scan(today) {   // كل الكيانات التي تحتاج إشعار
   const push = (kind, code, field, label, exp) => {
     const dl = daysLeft(exp, day);
     if (dl === null) return;
-    if (dl < 0) out.push({ kind, code, field, days: dl, exp: isoDate(exp), level: 'bad', msg: `${label} منتهٍ من ${-dl} يوم (${isoDate(exp)}) — النقلات مقفولة` });
+    if (dl < 0) out.push({ kind, code, field, days: dl, exp: isoDate(exp), level: 'bad', msg: `${label} منتهي من ${-dl} يوم (${isoDate(exp)}) — النقلات مقفولة` });
     else if (ALERT_DAYS.includes(dl)) out.push({ kind, code, field, days: dl, exp: isoDate(exp), level: 'warn', msg: `${label} باقي ${dl} يوم (${isoDate(exp)})` });
   };
   try { for (const d of D.db.prepare('SELECT code,name,license_exp FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND COALESCE(is_archived,0)=0').all()) push('driver', d.code, 'license_exp', `رخصة الناقل ${d.code}${d.name ? ' (' + d.name + ')' : ''}`, d.license_exp); } catch {}

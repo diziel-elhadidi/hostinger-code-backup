@@ -154,7 +154,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       pre,
       el('div', { style: 'display:flex;gap:10px;margin-top:14px;flex-wrap:wrap' },
         btn('نسخ الكل', function () {
-          try { navigator.clipboard.writeText((codes || []).join('\n')); this.textContent = 'نُسخ ✓'; } catch (e) {}
+          try { navigator.clipboard.writeText((codes || []).join('\n')); this.textContent = 'اتنسخ ✓'; } catch (e) {}
         }),
         btn('دخلت الخزنة', function () { reload(); }, true))));
   }

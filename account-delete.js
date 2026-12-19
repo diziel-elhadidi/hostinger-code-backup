@@ -47,85 +47,8 @@ function anon(t, whereCol, code, opts) {
 }
 
 // ---------- تعمية نص حر في جداول الاحتفاظ ----------
-// 2026-12-19 (أمر main): جدول audit عليه trigger audit_no_update (append-only) فالتعمية العادية بترمي.
-// المسار المرخّص: BEGIN → DROP TRIGGER audit_no_update → UPDATE → CREATE TRIGGER (نفس تعريف schema.sql) → COMMIT.
-// أي فشل = ROLLBACK، فالـtrigger بيرجع زي ما كان. audit_no_delete ما بيتلمسش: الحذف يفضل ممنوع.
-// 2026-12-19 (أمر main): جداول الاحتفاظ اللي عليها trigger بيمنع الـUPDATE (append-only).
-// المسار المرخّص: SAVEPOINT → DROP TRIGGER <no_upd> → UPDATE → CREATE TRIGGER (نفس تعريف schema.sql) → RELEASE.
-// أي فشل = ROLLBACK TO + إعادة إنشاء الـtrigger. triggers الحذف (audit_no_delete · action_log_no_del) ما بتتلمسش خالص.
-const LOCKED_TABLES = {
-  audit: { trigger: 'audit_no_update', sql: "CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;" },
-  action_log: { trigger: 'action_log_no_upd', sql: "CREATE TRIGGER IF NOT EXISTS action_log_no_upd BEFORE UPDATE ON action_log BEGIN SELECT RAISE(ABORT,'action_log is append-only'); END;" },
-};
-
-// تنفيذ كتابة على جدول مقفول: SAVEPOINT → دروب trigger الـUPDATE → الكتابة → إعادة الـtrigger → RELEASE.
-function withUnlocked(t, fn) {
-  const L = LOCKED_TABLES[t] || null;
-  let out;
-  db.exec('SAVEPOINT scrub_locked');   // الحذف نفسه شغّال جوه ترانزاكشن — SAVEPOINT مش BEGIN
-  try {
-    if (L) db.exec('DROP TRIGGER IF EXISTS ' + L.trigger);
-    out = fn();
-    if (L) db.exec(L.sql);
-    db.exec('RELEASE scrub_locked');
-    return out;
-  } catch (e) {
-    try { db.exec('ROLLBACK TO scrub_locked'); db.exec('RELEASE scrub_locked'); }
-    catch (e2) { require('./procsafe').note('swallowed_write:scrub_rollback', e2, { where: 'account-delete.js:withUnlocked', tbl: t }); }
-    if (L) { try { db.exec(L.sql); } catch (e3) { require('./procsafe').note('swallowed_write:scrub_trigger_restore', e3, { where: 'account-delete.js:withUnlocked', tbl: t }); } }
-    require('./procsafe').note('swallowed_write:scrub_locked', e, { where: 'account-delete.js:withUnlocked', tbl: t });
-    throw Object.assign(new Error('تعمية ' + t + ' فشلت — الحذف اتوقف'), { status: 500, code: 'SCRUB_FAILED' });
-  }
-}
-
-function scrubLocked(t, col, pii) {
-  if (!hasTable(t) || !has(t, col)) return 0;
-  const L = LOCKED_TABLES[t] || null;
-  let n = 0;
-  db.exec('SAVEPOINT scrub_locked');   // الحذف نفسه شغّال جوه ترانزاكشن — SAVEPOINT مش BEGIN
-  try {
-    if (L) db.exec('DROP TRIGGER IF EXISTS ' + L.trigger);
-    for (const v of pii) {
-      n += db.prepare('UPDATE "' + t + '" SET "' + col + '"=replace("' + col + '", ?, \'[محذوف]\') WHERE "' + col + '" LIKE ?').run(v, '%' + v + '%').changes;
-    }
-    if (L) db.exec(L.sql);
-    db.exec('RELEASE scrub_locked');
-  } catch (e) {
-    try { db.exec('ROLLBACK TO scrub_locked'); db.exec('RELEASE scrub_locked'); }
-    catch (e2) { require('./procsafe').note('swallowed_write:scrub_rollback', e2, { where: 'account-delete.js:scrubLocked', tbl: t, col: col }); }
-    if (L) { try { db.exec(L.sql); } catch (e3) { require('./procsafe').note('swallowed_write:scrub_trigger_restore', e3, { where: 'account-delete.js:scrubLocked', tbl: t }); } }   // حزام أمان: الـtrigger يرجع حتى لو الـrollback نفسه اتكسح
-    require('./procsafe').note('swallowed_write:scrub_locked', e, { where: 'account-delete.js:scrubLocked', tbl: t, col: col });
-    throw Object.assign(new Error('تعمية ' + t + '.' + col + ' فشلت — الحذف اتوقف'), { status: 500, code: 'SCRUB_FAILED' });
-  }
-  return n;
-}
-
-function scrubAudit(pii) { return scrubLocked('audit', 'detail', pii); }
-
-
-// 2026-12-19 (أمر main): deleted_rows.row_json وaction_log.before_json/after_json بيحتفظوا بنسخة **كاملة** من الصف
-// المحذوف (بتتكتب من triggers del_audit_*) — يعني بيانات الحساب عايشة بعد حذفه. الاستبدال الجزئي مش كفاية لأن
-// التوكنز واللقطات فيها قيم مركّبة. القرار: أي لقطة اتكتبت **جوه عملية الحذف نفسها** (id > علامة مائية) بتتمسح بالكامل.
-function redactSince(WM) {
-  const MARK = '{"redacted":1,"why":"حذف حساب"}';
-  let n = 0;
-  if (hasTable('deleted_rows') && has('deleted_rows', 'row_json')) {
-    n += db.prepare('UPDATE deleted_rows SET row_json=? WHERE id>?').run(MARK, WM.deleted_rows).changes;
-  }
-  if (hasTable('action_log')) {
-    n += withUnlocked('action_log', () => {
-      let k = 0;
-      if (has('action_log', 'before_json')) k += db.prepare('UPDATE action_log SET before_json=NULL WHERE id>? AND before_json IS NOT NULL').run(WM.action_log).changes;
-      if (has('action_log', 'after_json')) k += db.prepare('UPDATE action_log SET after_json=NULL WHERE id>? AND after_json IS NOT NULL').run(WM.action_log).changes;
-      return k;
-    });
-  }
-  return n;
-}
-
 function scrubText(t, col, pii) {
   if (!hasTable(t) || !has(t, col)) return 0;
-  if (LOCKED_TABLES[t]) return scrubLocked(t, col, pii);   // 2026-12-19: مسار مرخّص (append-only) — audit · action_log
   let n = 0, fails = 0;
   for (const s of pii) {
     try { n += db.prepare(`UPDATE "${t}" SET "${col}"=replace("${col}", ?, '[محذوف]') WHERE "${col}" LIKE ?`).run(s, '%' + s + '%').changes; }
@@ -183,7 +106,7 @@ function blocked(kind, code) {
   if (c.driver) { const n = ops('driver', c.driver); if (n) out.push({ why: 'رحلة جارية كسواق', n }); }
   if (c.party) {
     const n1 = q(`SELECT COUNT(*) n FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE (f.client=? OR o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=?) AND o.status IN ('${ACTIVE_OPS.join("','")}')`, c.party, c.party, c.party, c.party);
-    if (n1) out.push({ why: 'رحلة جارية على الطرف', n: n1, kind: 'trip', msg: 'على الطرف ' + n1 + ' رحلة جارية — يجب إغلاقها قبل حذف الحساب.' });
+    if (n1) out.push({ why: 'رحلة جارية على الطرف', n: n1, kind: 'trip', msg: tripMsg(n1) });
     // 2026-12-17 (main): custody ليس لها عمود party — الربط بالعملية. قبل ذلك كان الاستعلام يرمي و«صفر» كان يخفي العهدة.
     const n2 = q(`SELECT COUNT(*) n FROM custody cu JOIN operations o ON o.code=cu.operation
       WHERE (o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=? OR o.offer IN (SELECT code FROM offers WHERE client=?))
@@ -243,9 +166,7 @@ function deleteAccount(kind, code, opts) {
     return { ok: false, check_failed: true, blocked: [{ why: 'تعذر التحقق', kind: 'check', msg: 'تعذر التحقق من الحساب الآن، حاول بعد قليل' }], kind, code: c.code };
   }
   if (blocks.length && !opts.force) return { ok: false, blocked: blocks, kind, code: c.code };
-  const res = { ok: true, kind, code: c.code, deleted: {}, anonymized: {}, scrubbed: 0, audit_scrubbed: 0, files: 0, users: 0 };
-  // 2026-12-19: علامة مائية على آخر id في جدولي اللقطات قبل أي حذف — كل اللي بعدها اتكتب جوه العملية دي.
-  const WM = (() => { const g = (t) => { try { return db.prepare('SELECT COALESCE(MAX(id),0) m FROM "' + t + '"').get().m; } catch (e) { return 0; } }; return { deleted_rows: g('deleted_rows'), action_log: g('action_log') }; })();
+  const res = { ok: true, kind, code: c.code, deleted: {}, anonymized: {}, scrubbed: 0, files: 0, users: 0 };
 
   const pii = [...c.pii].filter(s => s.length >= 4 || /^[0-9+\- ]{6,}$/.test(s));   // أسماء من ٣ حروف بتلخبط نصوص تانية — بنسيبها للتعمية بالأعمدة
 
@@ -305,14 +226,8 @@ function deleteAccount(kind, code, opts) {
     if (c.party) { for (const [t, col] of [['price_log', 'party_name'], ['document_access', 'detail']]) { if (hasTable(t) && has(t, col)) { const n = db.prepare(`UPDATE "${t}" SET "${col}"=replace("${col}",?, '[محذوف]') WHERE "${col}" LIKE ?`).run(name, '%' + name + '%').changes; if (n) res.anonymized[t] = (res.anonymized[t] || 0) + n; } } }
 
     // (ج) تعمية النص الحر في جداول الاحتفاظ (المستند الصادر نفسه لا يُمس)
-    const S = [['audit', 'detail'], ['action_log', 'before_json'], ['action_log', 'after_json'], ['action_log', 'detail'], ['deleted_rows', 'row_json'], ['operations', 'notes'], ['operations', 'agreed_note'], ['operations', 'approval_note'], ['operations', 'qty_review_note'], ['ledger', 'notes'], ['ledger', 'review_note'], ['expenses', 'details'], ['expenses', 'decision_note'], ['custody', 'notes'], ['custody', 'review_note'], ['rent_bills', 'notes'], ['bols', 'snapshot'], ['client_contracts', 'notes'], ['client_contracts', 'company'], ['supplier_quotes', 'note'], ['supplier_quotes', 'note_out'], ['supplier_quotes', 'decision_note'], ['shortages', 'details'], ['tax_payments', 'notes']];
-    for (const [t, col] of S) { const _n = scrubText(t, col, pii); res.scrubbed += _n; if (t === 'audit') res.audit_scrubbed += _n; }
-    res.redacted = redactSince(WM);
-
-    // 2026-12-19 (أمر main): سطر تدقيق صريح إن التعمية حصلت — من غير أي PII.
-    if (res.audit_scrubbed) {
-      try { D.audit(opts.by || 'self', 'account_delete_audit_scrub', kind, c.code, { rows: res.audit_scrubbed, why: 'تعمية سجل التدقيق بسبب حذف حساب', at: D.now() }); } catch (e) { }
-    }
+    const S = [['operations', 'notes'], ['operations', 'agreed_note'], ['operations', 'approval_note'], ['operations', 'qty_review_note'], ['ledger', 'notes'], ['ledger', 'review_note'], ['expenses', 'details'], ['expenses', 'decision_note'], ['custody', 'notes'], ['custody', 'review_note'], ['rent_bills', 'notes'], ['bols', 'snapshot'], ['client_contracts', 'notes'], ['client_contracts', 'company'], ['supplier_quotes', 'note'], ['supplier_quotes', 'note_out'], ['supplier_quotes', 'decision_note'], ['shortages', 'details'], ['tax_payments', 'notes'], ['audit', 'detail']];
+    for (const [t, col] of S) res.scrubbed += scrubText(t, col, pii);
 
     // (د) حسابات الدخول
     for (const id of c.ids) {
@@ -325,8 +240,8 @@ function deleteAccount(kind, code, opts) {
       res.users++;
     }
 
-    try { D.audit(opts.by || 'self', 'account_delete', kind, c.code, { deleted: res.deleted, anonymized: res.anonymized, files: res.files, users: res.users, scrubbed: res.scrubbed, audit_scrubbed: res.audit_scrubbed, redacted: res.redacted || 0, blocked_forced: !!opts.force }); } catch (e) {}
-  }, 'immediate');   // 2026-12-19: قفل الكتابة من أول الترانزاكشن — العلامة المائية (MAX(id)) بتتقرا والقفل ممسوك، فحذفين متزامنين ما بيمسحوش لقطات بعض
+    try { D.audit(opts.by || 'self', 'account_delete', kind, c.code, { deleted: res.deleted, anonymized: res.anonymized, files: res.files, users: res.users, scrubbed: res.scrubbed, blocked_forced: !!opts.force }); } catch (e) {}
+  });
 
   res.left = {
     financial: ['operations', 'bols', 'ledger', 'custody', 'expenses', 'rent_bills', 'tax_payments', 'client_contracts'].filter(t => hasTable(t)).map(t => ({ table: t, rows: (() => { try { return db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch (e) { return 0; } })() })),
@@ -335,16 +250,4 @@ function deleteAccount(kind, code, opts) {
   return res;
 }
 
-
-// 2026-12-19 (أمر main): `accountdel.js:154` و`portal.js:963` بينادوا `ADel.blockMessage(blocks)` وهي مكانتش موجودة
-// ولا متصدّرة → TypeError على كل حذف محجوب (500 بدل 409 بالسبب). النص نفسه جاي من الـblocks (ar/en) مش نص جديد.
-function blockMessage(blocks) {
-  const out = [];
-  for (const b of (Array.isArray(blocks) ? blocks : [])) {
-    const t = String((b && (b.msg || b.why)) || '').trim();
-    if (t && !out.includes(t)) out.push(t);
-  }
-  return out.join(' ');
-}
-
-module.exports = { deleteAccount, blocked, blockMessage, context, plan, TOMB };
+module.exports = { deleteAccount, blocked, context, plan, TOMB };

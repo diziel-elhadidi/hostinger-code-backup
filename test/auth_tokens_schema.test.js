@@ -16,9 +16,6 @@ const os = require('node:os');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
-// 2026-12-19: db.js (عن طريق authtok) بيفحص envguard وقت التحميل — فلازم DATA_DIR يكون دريل قبل الـrequire.
-const dir = require('./_drill').mk('authtok-');
-process.env.DATA_DIR = dir;
 const AT = require('../authtok');
 
 let fails = 0;
@@ -26,6 +23,7 @@ const ok = (c, l, x) => {
   if (!c) { fails++; console.log('✗ ' + l + (x ? ' — ' + x : '')); } else { console.log('✓ ' + l); }
 };
 
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'authtok-'));
 const db = new DatabaseSync(path.join(dir, 'app.db'));
 
 // الشكل القديم بالحرف زي ما كان على برود

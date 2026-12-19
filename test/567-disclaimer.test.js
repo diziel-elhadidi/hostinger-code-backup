@@ -85,7 +85,7 @@ ok(sf.indexOf("class: 'lx-disc'") < sf.indexOf("class: 'lx-copy'"), 'app.js site
 
 // ---------- ٥) الصفحات السبعة المولّدة (بند ٥٦٥) ----------
 const PAGES = ['cargo', 'heavy-transport-egypt', 'international', 'trucks', 'prices', 'routes', 'faq'];
-const tmp = require('./_drill').mk('disc567-');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'disc567-'));
 const run = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'build-site-pages.js')], { env: Object.assign({}, process.env, { SP_OUT: tmp }), encoding: 'utf8' });
 ok(run.status === 0, 'مولّد الصفحات اشتغل', (run.stderr || '').slice(0, 200));
 const badGen = [];

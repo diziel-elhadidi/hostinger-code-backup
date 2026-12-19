@@ -18,11 +18,7 @@ const KINDS = { client: 'عميل', supplier: 'مورد', driver: 'سائق', st
 // 2026-12-17 (قرار محمد 12:55ص عبر main): المالك/الناقل اللي بيسجل لنفسه لازم يرفع رخصة العربية والتأمين وصورة وش السواق.
 // مسار «حملة مستندات لفريق» اتلغى — التلاتة بقوا جزء من مسار التسجيل نفسه.
 const DEFAULT_DOCS = { client: ['السجل التجاري', 'البطاقة الضريبية', 'بطاقة الرقم القومي للمسؤول'], supplier: ['بطاقة الرقم القومي', 'السجل التجاري أو البطاقة الضريبية', 'رخصة عربية', 'التأمين', 'صورة وش السواق'], driver: ['بطاقة الرقم القومي', 'رخصة القيادة'], staff: ['بطاقة الرقم القومي'], agent: ['بطاقة الرقم القومي', 'السجل التجاري', 'البطاقة الضريبية'] };
-for (const [tb, c, ty] of [['signup_docs', 'optional', 'INTEGER'], ['signups', 'client_class', 'TEXT'], ['signups', 'supplier_class', 'TEXT'], ['signups', 'email', 'TEXT'], ['signups', 'no_account', 'INTEGER'], ['signups', 'provider_specialty', 'TEXT']]) if (!D.db.prepare(`PRAGMA table_info(${tb})`).all().some(x => x.name === c)) D.db.exec(`ALTER TABLE ${tb} ADD COLUMN ${c} ${ty}`);
-// بند ٦٤٩ (٢٠٢٦-١٢-١٨): قوائم مزود الخدمة من مصدر واحد (meta.js) بدل تكرارها هنا
-const PROVIDER_SPECIALTIES = M.FIXED.provider_specialties;
-// مزود خدمة: مستنداته أخف من مورد الأسطول العادي — سجل تجاري وبطاقة ضريبية بس (مفيش رخصة عربية/تأمين/صورة سواق لأنه مش ناقل)
-const SERVICE_PROVIDER_DOCS = ['السجل التجاري', 'البطاقة الضريبية'];
+for (const [tb, c, ty] of [['signup_docs', 'optional', 'INTEGER'], ['signups', 'client_class', 'TEXT'], ['signups', 'supplier_class', 'TEXT'], ['signups', 'email', 'TEXT'], ['signups', 'no_account', 'INTEGER']]) if (!D.db.prepare(`PRAGMA table_info(${tb})`).all().some(x => x.name === c)) D.db.exec(`ALTER TABLE ${tb} ADD COLUMN ${c} ${ty}`);
 // PH-19-F05: العميل الفرد: بطاقة الرقم القومي مطلوبة، والسجل التجاري والبطاقة الضريبية بيتعرضوا لكن اختياريين
 const INDIV_DOCS = [['بطاقة الرقم القومي', 0], ['السجل التجاري', 1], ['البطاقة الضريبية', 1]];
 const ST = { pending: 'بانتظار المراجعة', ok: 'معتمد', no: 'مرفوض' };
@@ -43,7 +39,7 @@ const PEND = 'بانتظار مراجعة المستندات';
 try { D.db.exec('ALTER TABLE signup_requests ADD COLUMN status TEXT'); } catch (e) {}
 const MAX_TRIAL = 2;   // 2026-12-07 (قرار محمد): أقصى طلبين معلقين والحساب تحت المراجعة
 const docView = (d) => ({ optional: !!d.optional, id: d.id, title: d.optional ? d.title + ' (اختياري)' : d.title, status: d.status, note: d.note || '', name: d.name || '', size: d.size || null, uploaded_at: d.uploaded_at || null, has_file: !!d.stored });
-const signupView = (s) => ({ client_class: s.client_class || '', supplier_class: s.supplier_class || '', provider_specialty: s.provider_specialty || '', email: s.email || '', no_account: s.no_account ? 1 : 0, marketing_ok: !!s.marketing_ok, id: s.id, kind: s.kind, kind_name: KINDS[s.kind], name: s.name, phone: s.phone || '', contact: s.contact || '', address: s.address || '', note: s.note || '', trucks_count: s.trucks_count ?? null, status: s.status, reason: s.reason || '', created_at: s.created_at, decided_by: s.decided_by || '', decided_at: s.decided_at || '', ref: s.ref || '', agent: s.agent || '', agent_name: s.agent ? ((AG.byCode(s.agent) || {}).name || '') : '' });
+const signupView = (s) => ({ client_class: s.client_class || '', supplier_class: s.supplier_class || '', email: s.email || '', no_account: s.no_account ? 1 : 0, marketing_ok: !!s.marketing_ok, id: s.id, kind: s.kind, kind_name: KINDS[s.kind], name: s.name, phone: s.phone || '', contact: s.contact || '', address: s.address || '', note: s.note || '', trucks_count: s.trucks_count ?? null, status: s.status, reason: s.reason || '', created_at: s.created_at, decided_by: s.decided_by || '', decided_at: s.decided_at || '', ref: s.ref || '', agent: s.agent || '', agent_name: s.agent ? ((AG.byCode(s.agent) || {}).name || '') : '' });
 
 // حد أقصى للمحاولات لكل عنوان (يمنع إغراق النظام بطلبات وهمية)
 const hits = new Map();
@@ -61,17 +57,13 @@ function trackSignup(uid, b, req) {
     D.db.prepare('UPDATE signups SET src_channel=?, referrer=?, utm=?, heard_from=? WHERE user_id=?').run(ch, ref || null, Object.keys(utm).length ? JSON.stringify(utm) : null, heard || null, uid);
   } catch { /* التتبع ما يوقفش التسجيل */ }
 }
-function createApplicant({ kind, name, phone, username, salt, hash, email, google_sub, contact, address, note, trucks_count, ip, agent, marketing, client_class, supplier_class, provider_specialty, ref_code, bad, HttpErr }) {
+function createApplicant({ kind, name, phone, username, salt, hash, email, google_sub, contact, address, note, trucks_count, ip, agent, marketing, client_class, supplier_class, ref_code, bad, HttpErr }) {
   return D.tx(() => {
     const uid = Number(D.db.prepare('INSERT INTO users(username,name,role,salt,hash,perms,phone,email,google_sub,active,must_change,created_at) VALUES(?,?,?,?,?,?,?,?,?,1,0,?)').run(username, name, ROLE, salt || null, hash || null, JSON.stringify({ kind }), phone || null, email || null, google_sub || null, D.now()).lastInsertRowid);
     const RF = require('./referral'); RF.myCode(uid);   // 2026-12-11: كود الحساب نفسه يُولَّد مع إنشاء الحساب
     if (ref_code) RF.attach(uid, { code: ref_code, kind, phone, ip, bad, HttpErr });   // الكود الذي جاء بالحساب يُحفظ على الحساب نفسه — كود خطأ = المعاملة كلها ترجع
-    const sid = Number(D.db.prepare('INSERT INTO signups(user_id,kind,name,phone,contact,address,note,trucks_count,status,created_at,ip,agent,client_class,supplier_class,provider_specialty) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(uid, kind, name, phone || null, contact || null, address || null, note || null, trucks_count ?? null, ST.pending, D.now(), ip || null, agent || null, kind === 'client' && client_class === 'فرد' ? 'فرد' : null, supplier_class || null, kind === 'supplier' && supplier_class === 'خدمة' ? (provider_specialty || null) : null).lastInsertRowid);
-    const ins = D.db.prepare('INSERT INTO signup_docs(signup_id,title,status,requested_by,requested_at,optional) VALUES(?,?,?,?,?,?)');
-    // بند ٦٤٩: مزود الخدمة (supplier_class='خدمة') مش ناقل — مستنداته هي SERVICE_PROVIDER_DOCS بدل الـ٥ مستندات الخاصة بالأسطول
-    if (kind === 'client' && client_class === 'فرد') { for (const [t, op] of INDIV_DOCS) ins.run(sid, t, DOC.need, 'النظام', D.now(), op); }
-    else if (kind === 'supplier' && supplier_class === 'خدمة') { for (const t of SERVICE_PROVIDER_DOCS) ins.run(sid, t, DOC.need, 'النظام', D.now(), 0); }
-    else for (const t of DEFAULT_DOCS[kind]) ins.run(sid, t, DOC.need, 'النظام', D.now(), 0);
+    const sid = Number(D.db.prepare('INSERT INTO signups(user_id,kind,name,phone,contact,address,note,trucks_count,status,created_at,ip,agent,client_class,supplier_class) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(uid, kind, name, phone || null, contact || null, address || null, note || null, trucks_count ?? null, ST.pending, D.now(), ip || null, agent || null, kind === 'client' && client_class === 'فرد' ? 'فرد' : null, supplier_class || null).lastInsertRowid);
+    const ins = D.db.prepare('INSERT INTO signup_docs(signup_id,title,status,requested_by,requested_at,optional) VALUES(?,?,?,?,?,?)'); if (kind === 'client' && client_class === 'فرد') { for (const [t, op] of INDIV_DOCS) ins.run(sid, t, DOC.need, 'النظام', D.now(), op); } else for (const t of DEFAULT_DOCS[kind]) ins.run(sid, t, DOC.need, 'النظام', D.now(), 0);
     if (kind === 'driver') for (const t of ['شهادة تحليل مخدرات', 'فيش جنائي', 'تصريح دخول', 'تأشيرة']) ins.run(sid, t, DOC.need, 'النظام', D.now(), 1);   // اختيارية: التفعيل لا يتعطل لو ناقصة
     if (marketing) D.db.prepare('UPDATE signups SET marketing_ok=1, marketing_at=? WHERE id=?').run(D.now(), sid);
     D.audit(username, 'signup', 'signups', String(sid), { kind, name, via: google_sub ? 'google' : 'phone', agent: agent || undefined }); return uid;
@@ -120,7 +112,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
   if (p[0] === 'signup' && method === 'POST') {
     const busy = () => new HttpErr(429, 'محاولات كثيرة. حاول بعد ساعة أو تواصل معنا على الواتساب.'); if (limited('sa|' + ip, 40, 3600000)) throw busy();
     const b = await readBody(req); if (b.website) return send(res, 200, { ok: true }), true;    // حقل مخفي يملؤه الروبوت فقط
-    let INV = null; if (b.invite) { INV = require('./invites').byCode(b.invite); if (!INV) throw bad('كود الدعوة غير صحيح أو أُلغي.'); }   // 2026-12-08: حملات الدعوة — النوع بيتحدد من الكود ومش من الفورم
+    let INV = null; if (b.invite) { INV = require('./invites').byCode(b.invite); if (!INV) throw bad('كود الدعوة غير صحيح أو اتلغى.'); }   // 2026-12-08: حملات الدعوة — النوع بيتحدد من الكود ومش من الفورم
     const kind = String(INV ? INV.kind : b.kind || ''); if (!KINDS[kind]) throw bad('اختر نوع الحساب');
     const name = clip(b.name, 120); if (name.length < 3) throw bad('اكتب الاسم كاملاً');
     const phone = phoneNorm(b.phone); if (!phone) throw bad('رقم الموبايل غير صحيح. اكتبه 11 رقم، مثال: 01012345678');
@@ -131,25 +123,24 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     if (D.db.prepare('SELECT COUNT(*) c FROM signups WHERE status=?').get(ST.pending).c > 500) throw new HttpErr(429, 'التسجيل متوقف مؤقتاً. تواصل معنا على الواتساب.');
     if (limited('su|' + ip, 8, 3600000) || limited('su|all', 300, 3600000)) throw busy();      // حسابات جديدة فعلاً: 8 في الساعة لكل عنوان
     let agent = null; if (b.agent && (kind === 'driver' || kind === 'supplier')) { const a = AG.activeAgent(String(b.agent).trim().toUpperCase()); if (!a) throw bad('كود الوكيل غير صحيح. اتأكد منه مع الوكيل أو سيبه فاضي.'); agent = a.code; }   // سجّل عن طريق وكيل ديزل
-    const scls = clip(b.supplier_class, 10); if (kind === 'supplier' && scls !== 'عام' && scls !== 'فرد' && scls !== 'خدمة') throw bad('اختر نوع المورد: عام أو فرد أو خدمة');    // قرار ٤ ديسمبر: نوع المورد إلزامي من السيرفر لا من الفورم فقط — بند ٦٤٩ ضاف «خدمة»
-    const pspec = clip(b.provider_specialty, 20); if (kind === 'supplier' && scls === 'خدمة' && !PROVIDER_SPECIALTIES.includes(pspec)) throw bad('اختر تخصص مزود الخدمة (قطع غيار/سولار/زيوت/كروت/كاوتش/تأمين)');   // بند ٦٤٩
+    const scls = clip(b.supplier_class, 10); if (kind === 'supplier' && scls !== 'عام' && scls !== 'فرد') throw bad('اختر نوع المورد: عام أو فرد');    // قرار ٤ ديسمبر: نوع المورد إلزامي من السيرفر لا من الفورم فقط
     let contact = clip(b.contact, 80); if (kind === 'agent') { if (!clip(b.address, 200)) throw bad('اكتب المحافظة والمنطقة التي ستعمل فيها'); contact = AG.TRACKS.includes(b.contact) ? b.contact : null; }   // للوكيل: الخانة دي = مجال الوكالة
     const MLm = require('./mail'); const email = String(b.email || '').trim().toLowerCase().slice(0, 120);
     if (!MLm.EMAIL_RE.test(email)) throw bad('اكتب إيميل صحيح، مثال: name@gmail.com — كود التحقق بيتبعت عليه.');
     if (D.db.prepare('SELECT 1 FROM users WHERE lower(email)=?').get(email)) throw bad('هذا الإيميل مستخدم على حساب آخر. اكتب إيميلًا آخر أو سجّل الدخول.');
     const tc = Math.trunc(+b.trucks_count);
     if (noPw) {   // طلب انضمام مورد: سجل بانتظار المراجعة من غير حساب، والحساب يُعمل وقت الموافقة
-      const sid = Number(D.db.prepare('INSERT INTO signups(user_id,kind,name,phone,contact,address,note,trucks_count,status,created_at,ip,agent,client_class,supplier_class,provider_specialty,email,no_account) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(0, kind, name, phone, contact, clip(b.address, 200), clip(b.note, 500), Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ST.pending, D.now(), ip || null, agent || null, null, scls, scls === 'خدمة' ? pspec : null, email, 1).lastInsertRowid);
+      const sid = Number(D.db.prepare('INSERT INTO signups(user_id,kind,name,phone,contact,address,note,trucks_count,status,created_at,ip,agent,client_class,supplier_class,email,no_account) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(0, kind, name, phone, contact, clip(b.address, 200), clip(b.note, 500), Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ST.pending, D.now(), ip || null, agent || null, null, scls, email, 1).lastInsertRowid);
       const utm = {}; if (b.source) utm.source = clip(b.source, 60); if (b.lang) utm.lang = clip(b.lang, 8);
       D.db.prepare('UPDATE signups SET src_channel=?, referrer=?, utm=?, marketing_ok=?, marketing_at=? WHERE id=?').run('الموقع', clip(req.headers.referer, 200) || null, Object.keys(utm).length ? JSON.stringify(utm) : null, b.marketing === true ? 1 : 0, b.marketing === true ? D.now() : null, sid);
-      D.audit(phone, 'signup_request', 'signups', String(sid), { kind, supplier_class: scls, provider_specialty: scls === 'خدمة' ? pspec : undefined, source: b.source || undefined });
+      D.audit(phone, 'signup_request', 'signups', String(sid), { kind, supplier_class: scls, source: b.source || undefined });
       if (INV) { try { require('./invites').markSignup(INV.code, { sid, uid: 0, phone }); } catch (e) {} }
-      return send(res, 200, { ok: true, pending: true, id: sid, name, supplier_class: scls, provider_specialty: scls === 'خدمة' ? pspec : undefined }), true;
+      return send(res, 200, { ok: true, pending: true, id: sid, name, supplier_class: scls }), true;
     }
     // كود الإحالة (2026-12-11): تطبيق العميل بيبعته في خانة agent، والتسجيل الصريح في ref_code/code. كود غلط = الحساب ما بيتعملش.
     let refCode = clip(b.ref_code || b.code, 30); if (!refCode && kind === 'client') refCode = clip(b.agent, 30);   // تطبيق العميل فقط هو الذي يرسل كود الإحالة في خانة agent (السائق/المورد يرسلون كود الوكيل هناك)
     const h = D.hashPw(String(b.password));
-    const uid = createApplicant({ kind, name, phone, username: phone, salt: h.salt, hash: h.hash, contact, address: clip(b.address, 200), note: clip(b.note, 500), trucks_count: Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ip, agent, marketing: b.marketing === true, client_class: clip(b.client_class, 10), supplier_class: kind === 'supplier' ? scls : null, provider_specialty: kind === 'supplier' && scls === 'خدمة' ? pspec : null, ref_code: refCode, bad, HttpErr });
+    const uid = createApplicant({ kind, name, phone, username: phone, salt: h.salt, hash: h.hash, contact, address: clip(b.address, 200), note: clip(b.note, 500), trucks_count: Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ip, agent, marketing: b.marketing === true, client_class: clip(b.client_class, 10), supplier_class: kind === 'supplier' ? scls : null, ref_code: refCode, bad, HttpErr });
     trackSignup(uid, b, req);
     if (INV) { try { require('./invites').markSignup(INV.code, { sid: (signupOf(uid) || {}).id, uid, phone }); } catch (e) {} }
     D.db.prepare('UPDATE users SET email=? WHERE id=?').run(email, uid);
@@ -171,7 +162,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     let u = D.db.prepare('SELECT * FROM users WHERE google_sub=?').get(g.sub);
     if (u && !u.active) { const s = signupOf(u.id); throw new HttpErr(403, s && s.status === ST.no ? `تم رفض طلب التسجيل${s.reason ? ': ' + s.reason : ''}` : 'الحساب معطّل. تواصل مع الشركة.'); }
     if (!u) {
-      const kind = String(b.kind || ''); if (!KINDS[kind]) return send(res, 404, { error: 'لا يوجد حساب مرتبط بحساب جوجل هذا. اضغط "إنشاء حساب" أولاً.', need_signup: true }), true;
+      const kind = String(b.kind || ''); if (!KINDS[kind]) return send(res, 404, { error: 'مفيش حساب مرتبط بحساب جوجل ده. اضغط "إنشاء حساب" أولاً.', need_signup: true }), true;
       if (limited('su|' + ip, 8, 3600000)) throw new HttpErr(429, 'محاولات كثيرة. حاول بعد ساعة.');
       if (D.db.prepare('SELECT 1 FROM users WHERE username=?').get(g.email)) throw bad('هذا الإيميل له حساب بالفعل. سجّل الدخول باسم المستخدم وكلمة المرور.');
       const uid = createApplicant({ kind, name: g.name, phone: null, username: g.email, email: g.email, google_sub: g.sub, ip }); u = { id: uid, username: g.email }; D.db.prepare('UPDATE users SET email_verified=1 WHERE id=?').run(uid); trackSignup(uid, b, req);   // إيميل جوجل متأكد من جوجل نفسها
@@ -215,7 +206,7 @@ function loginBlockReason(userRow) { const s = signupOf(userRow.id); return s &&
 function convert(s, b, admin, bad) {
   const c = K.computeAll(); let user = D.db.prepare('SELECT * FROM users WHERE id=?').get(s.user_id);
   if (!user && s.no_account) {   // طلب انضمام من غير حساب: الحساب يُعمل الآن وقت الموافقة، والدخول بكود الإيميل
-    if (!s.phone) throw bad('الطلب بدون رقم موبايل — لا يمكن إنشاء حساب');
+    if (!s.phone) throw bad('الطلب من غير رقم موبايل — مينفعش يتعمل حساب');
     if (D.db.prepare('SELECT 1 FROM users WHERE username=? OR phone=?').get(s.phone, s.phone)) throw bad('هذا الرقم له حساب بالفعل');
     const uid = Number(D.db.prepare('INSERT INTO users(username,name,role,salt,hash,perms,phone,email,google_sub,active,must_change,created_at) VALUES(?,?,?,?,?,?,?,?,?,1,0,?)').run(s.phone, s.name, ROLE, null, null, JSON.stringify({ kind: s.kind }), s.phone, s.email || null, null, D.now()).lastInsertRowid);
     D.db.prepare('UPDATE signups SET user_id=? WHERE id=?').run(uid, s.id); user = D.db.prepare('SELECT * FROM users WHERE id=?').get(uid);
@@ -224,11 +215,8 @@ function convert(s, b, admin, bad) {
   const stamp = { approval: 'معتمد', approval_by: admin.name || admin.username, approval_at: K.todayISO(), source: 'تطبيق' }; let ref, attachTo = null;
   if (s.kind === 'client' || s.kind === 'supplier') {
     const allowed = s.kind === 'client' ? ['عميل مباشر', 'عميل باطن'] : ['مورد', 'مالك فرد', 'بروكر']; const type = allowed.includes(b.type) ? b.type : allowed[0];
-    let sclass = null, pspecv = null;   // م٢: تصنيف المورد (عام/فرد/خدمة) — إجباري لما النوع «مورد». بند ٦٤٩: تخصص مزود الخدمة لازم لما التصنيف «خدمة»
-    if (s.kind === 'supplier') {
-      const CLS = ['عام', 'فرد', 'خدمة']; const v = b.supplier_class == null ? '' : String(b.supplier_class).trim(); if (v && !CLS.includes(v)) throw bad('تصنيف المورد غير صالح (عام أو فرد أو خدمة)'); sclass = v || null;
-      if (sclass === 'خدمة') { const pv = b.provider_specialty == null ? '' : String(b.provider_specialty).trim(); if (!PROVIDER_SPECIALTIES.includes(pv)) throw bad('اختر تخصص مزود الخدمة (قطع غيار/سولار/زيوت/كروت/كاوتش/تأمين)'); pspecv = pv; }
-    }
+    let sclass = null;   // م٢: تصنيف المورد (عام/فرد) — إجباري لما النوع «مورد»
+    if (s.kind === 'supplier') { const CLS = ['عام', 'فرد']; const v = b.supplier_class == null ? '' : String(b.supplier_class).trim(); if (v && !CLS.includes(v)) throw bad('تصنيف المورد غير صالح (عام أو فرد)'); sclass = v || null; }
     let sales = null; if (s.kind === 'client' && b.sales_emp) { const e = c.maps.emp.get(String(b.sales_emp)); if (!e || e.role !== 'سيلز') throw bad('موظف السيلز غير صحيح'); sales = e.code; }
     if (b.party) {   // ربط الحساب بطرف مسجّل من قبل (بدل ما يتكرر)
       const p = c.maps.par.get(String(b.party)); if (!p) throw bad('الطرف المختار غير موجود'); if (!allowed.includes(p.type)) throw bad(`الطرف ${p.code} نوعه (${p.type}) ولا يناسب حساب ${KINDS[s.kind]}`);
@@ -239,8 +227,8 @@ function convert(s, b, admin, bad) {
         if (!(why.length >= 10 && admin.role === 'admin')) throw bad('رقم الطرف ' + p.code + ' (' + (p.phone || 'غير مسجل') + ') غير مطابق لرقم الحساب (' + (s.phone || 'مش مسجل') + '). الربط برقم مختلف للمالك بس، وبسبب مكتوب 10 أحرف على الأقل في (link_reason).');
         D.audit(admin.username, 'signup_link_override', 'signups', String(s.id), { party: p.code, party_phone: p.phone || null, account_phone: s.phone || null, reason: why.slice(0, 300) });
       }
-      ref = p.code; if (p.type === 'مورد' && !p.supplier_class) { if (!sclass) throw bad('اختار تصنيف المورد (عام / فرد / خدمة) قبل التفعيل — نوع الطرف «مورد»'); D.update('parties', p.code, Object.assign({ supplier_class: sclass }, sclass === 'خدمة' ? { provider_specialty: pspecv } : {}), admin.username); } if (p.approval !== 'معتمد') D.update('parties', p.code, stamp, admin.username);
-    } else { if (s.kind === 'supplier' && type === 'مورد' && !sclass) throw bad('اختار تصنيف المورد (عام / فرد / خدمة) قبل التفعيل — نوع الطرف «مورد»'); const np = Object.assign({ name: s.name, type, supplier_class: s.kind === 'supplier' && type === 'مورد' ? sclass : undefined, provider_specialty: s.kind === 'supplier' && type === 'مورد' && sclass === 'خدمة' ? pspecv : undefined, phone: s.phone, contact: s.contact || null, address: s.address || null, reg_date: K.todayISO(), status: 'نشط', tax_class: s.kind === 'client' && s.client_class === 'فرد' ? 'فرد' : undefined, sales_emp: sales, notes: s.note || null }, stamp); ID.canonize('parties', np); ID.check('parties', np, null, c, (m) => bad(m + ' لو هو نفس الطرف اربطه بيه من خانة (ربط بطرف مسجّل).'));
+      ref = p.code; if (p.type === 'مورد' && !p.supplier_class) { if (!sclass) throw bad('اختار تصنيف المورد (عام / فرد) قبل التفعيل — نوع الطرف «مورد»'); D.update('parties', p.code, { supplier_class: sclass }, admin.username); } if (p.approval !== 'معتمد') D.update('parties', p.code, stamp, admin.username);
+    } else { if (s.kind === 'supplier' && type === 'مورد' && !sclass) throw bad('اختار تصنيف المورد (عام / فرد) قبل التفعيل — نوع الطرف «مورد»'); const np = Object.assign({ name: s.name, type, supplier_class: s.kind === 'supplier' && type === 'مورد' ? sclass : undefined, phone: s.phone, contact: s.contact || null, address: s.address || null, reg_date: K.todayISO(), status: 'نشط', tax_class: s.kind === 'client' && s.client_class === 'فرد' ? 'فرد' : undefined, sales_emp: sales, notes: s.note || null }, stamp); ID.canonize('parties', np); ID.check('parties', np, null, c, (m) => bad(m + ' لو هو نفس الطرف اربطه بيه من خانة (ربط بطرف مسجّل).'));
       ref = D.insert('parties', np, admin.username); }
     const _pperms = type === 'مالك فرد' ? JSON.stringify({ accounts: true, driver_phone: true, map: true }) : PORTAL_PERMS;   // 2026-12-15 (قرار محمد): المالك لازم يشوف فلوسه — كشفه هو بس
     D.db.prepare('UPDATE users SET role=?, party=?, perms=? WHERE id=?').run('portal', ref, _pperms, user.id); attachTo = ['parties', ref];
@@ -354,7 +342,7 @@ async function route(ctx) {
       throw nf();
     }
     if (method === 'POST' && p[2] === 'approve') {
-      if (s.user_id && u.id && Number(s.user_id) === Number(u.id)) throw forbid('لا يمكنك الموافقة على طلب تسجيلك أنت');   // 2026-12-10: فحص صريح
+      if (s.user_id && u.id && Number(s.user_id) === Number(u.id)) throw forbid('مينفعش توافق على طلب تسجيلك إنت');   // 2026-12-10: فحص صريح
       if (s.status !== ST.pending) throw bad('تم البت في الطلب بالفعل'); const b = await readBody(req); const docs = docsOf(s.id);
       if (!s.phone) throw bad('المتقدّم لسه ما كتبش رقم موبايله');
       if (!docs.filter(d => !d.optional).length) throw bad('التفعيل مرفوض: لا يوجد أي مستند إلزامي على الطلب. اطلب المستندات الإلزامية أولاً (سجل تجاري + بطاقة ضريبية + إثبات هوية)، وبعد رفعها واعتمادها فعّل الحساب.');

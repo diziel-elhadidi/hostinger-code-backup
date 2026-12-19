@@ -64,18 +64,10 @@ const bad = (m) => { const e = new Error(m); e.status = 400; throw e; };
 const forbid = (m) => { const e = new Error(m || 'ممنوع'); e.status = 403; throw e; };
 
 (async () => {
-  // 2026-12-19 (عيب حقيقي: تيست بيقرا ساعة الحائط — بان أخضر بالليل وأحمر بعد نص الليل):
-  //   الشفت المفتوح لازم يكون بتاريخ **اليوم** اللي السيرفر شايفه (dzday.today)، والصافي قبله بيوم.
-  //   كانوا تاريخين ثابتين (2026-12-17 / 2026-12-18)، فأول ما اليوم يتغير الشفت المزروع يبقى «امبارح»
-  //   و POST in بيفتح شفت جديد بدل ما يرجّع 409. والنافذة بقت نسبية لنفس السبب.
-  const _dz = require('../dzday');
-  const _today = _dz.today(), _yest = _dz.addDays(_today, -1), _from = _dz.addDays(_today, -40);
-  const WIN = 'from=' + _from + '&to=' + _today;
-
   // ---------- ١) تقارير HR (533) ----------
-  db.prepare("INSERT INTO hr_attendance(emp,day,in_at,out_at,late_min,early_min,site_name,shift_name) VALUES('EM-002',?,?,?,5,0,'المقر','صباحي')").run(_yest, _yest + 'T08:20:00', _yest + 'T16:10:00');
-  db.prepare("INSERT INTO hr_attendance(emp,day,in_at,site_name,shift_name) VALUES('EM-002',?,?,'المقر','صباحي')").run(_today, _today + 'T08:05:00');
-  const r1 = await call(U.hr, 'reports?' + WIN, 'GET');
+  db.prepare("INSERT INTO hr_attendance(emp,day,in_at,out_at,late_min,early_min,site_name,shift_name) VALUES('EM-002','2026-12-17','2026-12-17T08:20:00','2026-12-17T16:10:00',5,0,'المقر','صباحي')").run();
+  db.prepare("INSERT INTO hr_attendance(emp,day,in_at,site_name,shift_name) VALUES('EM-002','2026-12-18','2026-12-18T08:05:00','المقر','صباحي')").run();
+  const r1 = await call(U.hr, 'reports?from=2026-12-01&to=2026-12-31', 'GET');
   ok(r1.handled && r1.code === 200, 'GET /api/hr/reports بيرد 200');
   const att = r1.out.attendance.find((x) => x.employee === 'EM-002');
   ok(att && att.present_days === 2, 'عدد أيام الحضور ٢', JSON.stringify(att));
@@ -85,17 +77,17 @@ const forbid = (m) => { const e = new Error(m || 'ممنوع'); e.status = 403; 
   ok(Array.isArray(r1.out.leaves) && r1.out.leaves.length >= 1, 'الإجازات جوه التقرير');
   await throwsCode(() => call(U.hr, 'reports?from=2026-12-31&to=2026-12-01', 'GET'), 400, 'from بعد to → 400');
   await throwsCode(() => call(U.hr, 'reports', 'GET'), 400, 'من غير from/to → 400');
-  await throwsCode(() => call(U.emp, 'reports?' + WIN, 'GET'), 403, 'موظف عادي على التقارير → 403');
+  await throwsCode(() => call(U.emp, 'reports?from=2026-12-01&to=2026-12-31', 'GET'), 403, 'موظف عادي على التقارير → 403');
 
   // ---------- ٢) الإجازات ----------
-  const r2 = await call(U.hr, 'leaves?' + WIN, 'GET');
+  const r2 = await call(U.hr, 'leaves?from=2026-12-01&to=2026-12-31', 'GET');
   ok(r2.code === 200 && r2.out.length === 1 && r2.out[0].kind === 'سنوية', 'GET /api/hr/leaves بيرجّع الإجازة');
   ok(r2.out[0].taken_days === 3 && r2.out[0].balance_days === 18, 'المأخوذ ٣ والباقي ١٨ من رصيد hr_pay', JSON.stringify(r2.out[0]));
-  const r2b = await call(U.emp, 'leaves?' + WIN, 'GET');
+  const r2b = await call(U.emp, 'leaves?from=2026-12-01&to=2026-12-31', 'GET');
   ok(r2b.code === 200 && r2b.out.length === 1, 'الموظف بيشوف رصيده هو بس (مش إجازات غيره)');
 
   // ---------- ٣) الشفتات (535) ----------
-  const mine = await call(U.emp, 'attendance/mine?' + WIN, 'GET');
+  const mine = await call(U.emp, 'attendance/mine?from=2026-12-01&to=2026-12-31', 'GET');
   ok(mine.code === 200 && mine.out.length === 2, 'GET /api/hr/attendance/mine بيرجّع سجل الموظف');
   const today = mine.out.find((x) => x.open);
   ok(!!today, 'الشفت المفتوح ظاهر بـopen=true');

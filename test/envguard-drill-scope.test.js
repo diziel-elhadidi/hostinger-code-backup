@@ -8,10 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-// 2026-12-19 (أمر main): مفيش مسار استضافة مطلق. الحارس بيتحمّل من نفس الشجرة اللي التيست شغال منها
-// (نفس الملف في الريبو وعلى السيرفر)، والمسار الثابت القديم بقى افتراضي احتياطي بس — مفيش SKIP.
-const TREE = process.env.DZ_TREE || path.join(__dirname, '..');
-if (!require('node:fs').existsSync(path.join(TREE, 'envguard.js'))) { console.log('FAIL: envguard.js مش موجود في ' + TREE); process.exit(1); }
+const TREE = process.env.DZ_TREE || '/home/u203575446/domains/test.diziel.app/nodejs';
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 const E = require(path.join(TREE, 'envguard.js'));
 
@@ -28,8 +25,7 @@ let pass = 0, fail = 0;
 const rows = [];
 function chk(label, got, want) {
   const okk = got === want;
-  // 2026-12-19: الفشل بيبدأ بـ✗ عشان يظهر بالاسم في annotation الـCI (اللوج مش مقروء من الـAPI).
-  rows.push((okk ? 'YES ' : '✗ NO ') + label + ' -> ' + JSON.stringify(got) + (okk ? '' : ' (متوقع ' + JSON.stringify(want) + ')'));
+  rows.push((okk ? 'YES ' : 'NO  ') + label + ' -> ' + JSON.stringify(got) + (okk ? '' : ' (متوقع ' + JSON.stringify(want) + ')'));
   okk ? pass++ : fail++;
 }
 
@@ -51,27 +47,18 @@ try {
   const t5 = mk(path.join(process.env.HOME, 'work'), 'dz-test', true);
   chk('~/work/dz-test-* (بره tmp وبره الدريل)', E.envOfPath(t5), null);
 
-  // 2026-12-19 (أمر main): مسارات الاستضافة بتتفحص كنصوص — مش محتاجة مجلد حقيقي على القرص
-  // (envOfPath دالة مسار خالصة)، وكان إنشاء مجلد جوه شجرة الاستضافة هو اللي بيكسر التيست في الـCI.
-  const t6 = path.join(process.env.HOME, 'domains', 'dashboard.diziel.app', 'dz-test-abc');
+  const t6 = mk(path.join(process.env.HOME, 'domains', 'dashboard.diziel.app'), 'dz-test', true);
   chk('prod/dz-test-* (جوه مسار منشور)', E.envOfPath(t6), null);
 
-  const t7 = path.join(DRILL_ROOT, 'dz-test-abc');
+  const t7 = mk(DRILL_ROOT, 'dz-test', true);
   chk('جذر الدريل + dz-test-* (اسم غلط)', E.envOfPath(t7), null);
 
   const t8 = mk(os.tmpdir(), 'restore-drill', true);
   chk('tmp/restore-drill-* (اسم الدريل القديم بره الجذر)', E.envOfPath(t8), null);
 
   // ===== انحدار: مجلد الدريل الشرعي لازم يفضل مقبول =====
-  // 2026-12-19: الحالة دي بتحتاج مجلد حقيقي **جوه جذر الاستضافة** — في الـCI مفيش الجذر،
-  // فبتتخطى بتعليل مكتوب. التوأم الإيجابي في الـCI هو t1 (dz-test-* جوه TMPDIR وفيه .drill).
-  let t9 = null;
-  if (fs.existsSync(DRILL_ROOT)) {
-    t9 = mk(DRILL_ROOT, 'restore-drill', true);
-    chk('جذر الدريل + restore-drill-* + .drill', E.envOfPath(t9), 'drill');
-  } else {
-    rows.push('--  جذر الدريل + restore-drill-* متخطى (مفيش شجرة استضافة) — t1 فوق بيغطي الحالة الإيجابية');
-  }
+  const t9 = mk(DRILL_ROOT, 'restore-drill', true);
+  chk('جذر الدريل + restore-drill-* + .drill', E.envOfPath(t9), 'drill');
 
   // ===== عبر check() نفسه، بالكود في شجرة التيست =====
   const c1 = E.check({ dataDir: t1, codeDir: TREE });
@@ -80,19 +67,14 @@ try {
   chk('check(): tmp/dz-other-* -> مرفوض', c2.ok, false);
   const c3 = E.check({ dataDir: t7, codeDir: TREE });
   chk('check(): جذر الدريل + dz-test-* -> مرفوض', c3.ok, false);
-  if (t9) {
-    const c4 = E.check({ dataDir: t9, codeDir: TREE });
-    chk('check(): دريل شرعي -> ok', c4.ok, true);
-  } else {
-    rows.push('--  check(): دريل جذر الاستضافة متخطى (مفيش شجرة استضافة هنا) — التوأم الإيجابي c1 فوق بيغطي نفس الحارس');
-  }
+  const c4 = E.check({ dataDir: t9, codeDir: TREE });
+  chk('check(): دريل شرعي -> ok', c4.ok, true);
 
   // ===== حارس الكتابة على برود =====
   process.env.DIZIEL_DRILL = '1';
   process.env.DATA_DIR = t1;
   let threw = false;
-  // 2026-12-19: مسار برود مطلق — assertNotProdWrite منطق مسار خالص، وكان HOME-based بيفشل في الـCI.
-  try { E.assertNotProdWrite('/home/u203575446/domains/dashboard.diziel.app/ops-data/app.db'); } catch (e) { threw = !!e.envGuard; }
+  try { E.assertNotProdWrite(path.join(process.env.HOME, 'domains', 'dashboard.diziel.app', 'ops-data', 'app.db')); } catch (e) { threw = !!e.envGuard; }
   chk('assertNotProdWrite: كتابة على برود من دريل -> مرفوض', threw, true);
 } catch (e) {
   rows.push('NO  استثناء غير متوقع -> ' + (e && e.message));

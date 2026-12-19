@@ -43,7 +43,7 @@ const MAP = [
   ['البوليصة', 'bill of lading'],
   ['السائق', 'Driver'],
   ['العميل', 'Client'],
-  ['العمليات', 'Operations'],
+  ['الأوبريشن', 'Operations'],
   ['المبيعات', 'Sales'],
   ['الوكيل', 'Agent'],
   ['النظام', 'System'],

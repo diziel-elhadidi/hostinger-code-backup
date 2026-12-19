@@ -92,7 +92,7 @@ function addPart({ op: opCode, side, gross, tare, photo, at, by }) {
   const id = Number(D.db.prepare('INSERT INTO weigh_parts(operation,side,seq,gross,tare,net,photo,at,by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run(o.code, sd, seq, g, tr, net, photo || null, atIso, by, now()).lastInsertRowid);
   const t = syncTicket(o.code);
   try { AL.log({ surface: 'api', role: 'driver', ip: '-', action: 'weigh_part_add', entity: 'weigh_parts', entity_id: String(id), before: null, after: { op: o.code, side: sd, seq, gross: g, tare: tr, net, at: atIso }, detail: 'جزء وزن ' + SIDES[sd] + ' #' + seq, username: by, request_id: 'weigh-' + o.code + '-' + sd + '-' + seq }); } catch (e) {}
-  try { require('./chat').sys(o.code, 'اتسجل وزن ' + SIDES[sd] + ' #' + seq + ': صافي ' + r2(net / 1000) + ' طن. إجمالي ' + SIDES[sd] + ' بقى ' + r2((sd === 'load' ? totals(o.code).load_kg : totals(o.code).unload_kg) / 1000) + ' طن. الخطوة القادمة: ' + (sd === 'load' ? 'كمّل باقي أجزاء التحميل أو سجّل التفريغ لما توصل.' : 'راجع فرق الوزن واقفل النقلة من شاشة التشغيل.')); } catch (e) {}
+  try { require('./chat').sys(o.code, 'اتسجل وزن ' + SIDES[sd] + ' #' + seq + ': صافي ' + r2(net / 1000) + ' طن. إجمالي ' + SIDES[sd] + ' بقى ' + r2((sd === 'load' ? totals(o.code).load_kg : totals(o.code).unload_kg) / 1000) + ' طن. الخطوة الجاية: ' + (sd === 'load' ? 'كمّل باقي أجزاء التحميل أو سجّل التفريغ لما توصل.' : 'راجع فرق الوزن واقفل النقلة من شاشة التشغيل.')); } catch (e) {}
   return { ok: true, part_id: id, side: sd, seq, net_kg: net, totals: totals(o.code), warn: tm.warn || null, ticket: t };
 }
 
@@ -232,7 +232,7 @@ function propose({ op: opCode, net_kg, reason, photo, user }) {
     .run(r2(kg), user.username, why.slice(0, 300), photo || null, now(), t.id);
   try { AL.log({ surface: 'api', role: user.role, ip: '-', action: 'scale_propose', entity: 'weigh_tickets', entity_id: String(t.id), before: { state: t.scale_dispute_state || 'none' }, after: { proposed_kg: r2(kg), reason: why.slice(0, 120), state: 'pending_driver' }, detail: 'اقتراح وزن من العميل على النقلة ' + o.code, username: user.username, request_id: 'scalep-' + t.id }); } catch (e) {}
   try { D.bump(); } catch (e) {}
-  try { require('./chat').sys(o.code, 'العميل اعترض على الوزن واقترح ' + r2(kg / 1000) + ' طن، والسبب: ' + why.slice(0, 120) + '. الخطوة القادمة: السواق يرد بالقبول أو الرفض من شاشة الميزان.'); } catch (e) {}
+  try { require('./chat').sys(o.code, 'العميل اعترض على الوزن واقترح ' + r2(kg / 1000) + ' طن، والسبب: ' + why.slice(0, 120) + '. الخطوة الجاية: السواق يرد بالقبول أو الرفض من شاشة الميزان.'); } catch (e) {}
   return { ok: true, op: o.code, state: 'pending_driver', proposed_net_kg: r2(kg), effective_net_kg: totals(o.code).load_kg, message: 'الاقتراح وصل إلى السواق. الوزن المعتمد ما زال الأصلي (' + r2(totals(o.code).load_kg / 1000) + ' طن) لحد ما يوافق.' };
 }
 
@@ -256,7 +256,7 @@ function driverDecide({ op: opCode, ok, note, user }) {
   try { AL.log({ surface: 'api', role: user.role, ip: '-', action: ok ? 'scale_accept' : 'scale_reject', entity: 'weigh_tickets', entity_id: String(t.id), before: { state: 'pending_driver', load_kg: t.load_weight }, after: { state, load_kg: after ? after.load_weight : null, note: String(note || '').slice(0, 120) }, detail: 'قرار السواق على اقتراح الوزن — النقلة ' + o.code, username: user.username, request_id: 'scaled-' + t.id }); } catch (e) {}
   try { D.bump(); } catch (e) {}
   const tot = totals(o.code);
-  try { require('./chat').sys(o.code, ok ? ('السواق قبل الاقتراح. الوزن المعتمد بقى ' + r2(tot.load_kg / 1000) + ' طن. الخطوة القادمة: راجع الفاتورة، ولو فيه فرق في السعر كلّم التشغيل.') : ('السواق رفض الاقتراح. الوزن الأصلي هو المعتمد (' + r2(tot.load_kg / 1000) + ' طن) والخلاف اتسجل للتشغيل. الخطوة القادمة: التشغيل يراجع تذكرة الميزان الرسمية ويقرر.')); } catch (e) {}
+  try { require('./chat').sys(o.code, ok ? ('السواق قبل الاقتراح. الوزن المعتمد بقى ' + r2(tot.load_kg / 1000) + ' طن. الخطوة الجاية: راجع الفاتورة، ولو فيه فرق في السعر كلّم التشغيل.') : ('السواق رفض الاقتراح. الوزن الأصلي هو المعتمد (' + r2(tot.load_kg / 1000) + ' طن) والخلاف اتسجل للتشغيل. الخطوة الجاية: التشغيل يراجع تذكرة الميزان الرسمية ويقرر.')); } catch (e) {}
   return { ok: true, op: o.code, state, effective_net_kg: tot.load_kg, message: ok ? 'قبلت الوزن المقترح. الوزن المعتمد بقى ' + r2(tot.load_kg / 1000) + ' طن.' : 'رفضت الوزن المقترح. الوزن الأصلي هو المعتمد (' + r2(tot.load_kg / 1000) + ' طن) والخلاف اتسجل للتشغيل.' };
 }
 

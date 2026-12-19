@@ -429,7 +429,7 @@ function normalizeCargo(b, bad) {
   cc = [...new Set(cc.map((x) => String(x).trim()).filter(Boolean))];
   if (!cc.length) return false;
   const okm = new Map(D.db.prepare('SELECT code,name_ar FROM cargo_types WHERE active=1').all().map((r) => [r.code, r.name_ar]));
-  if (cc.some((c) => !okm.has(c))) throw bad('نوع بضاعة غير معروف. اختر من القائمة.');
+  if (cc.some((c) => !okm.has(c))) throw bad('نوع بضاعة غير معروف. اختار من القايمة.');
   const oth = String(b.cargo_type_other || '').trim().slice(0, 80);
   if (cc.includes('other')) {
     if (!oth) throw bad('اخترت «أخرى» — اكتب نوع البضاعة في الخانة الحرة.');
@@ -1397,9 +1397,9 @@ async function route(ctx) {
           if (tl == null || tg == null) throw bad('حدد نقطة التسليم على الخريطة — إجبارية.');
           b.from_lat = fl; b.from_lng = fg; b.to_lat = tl; b.to_lng = tg;
           try { const rk = await require('./geo').roadKm(fl, fg, tl, tg); if (rk) { b.distance_km = rk.km; b.distance_kind = rk.kind; } } catch (e) {}   // 2026-12-07: مسافة الطريق بتتسجل على الطلب
-          // وصف الشاحنة (truck_desc) اتنقل للمرحلة 2 (تليجرام 67324154 + 67327543): هنا اختياري ولو اتبعت بيتراجع طوله بس
+          // وصف العربية (truck_desc) اتنقل للمرحلة 2 (تليجرام 67324154 + 67327543): هنا اختياري ولو اتبعت بيتراجع طوله بس
           const td = String(b.truck_desc || '').trim();
-          if (td.length > 160) throw bad('وصف الشاحنة طويل (أقصى 160 حرف).');   // 2026-12-07: بقى فيه تفاصيل نوع النقل جواه
+          if (td.length > 160) throw bad('وصف العربية طويل (أقصى 160 حرف).');   // 2026-12-07: بقى فيه تفاصيل نوع النقل جواه
           b.truck_desc = td || null;
           { const tq = String(b.temp_req || '').trim(); b.temp_req = tq ? tq.slice(0, 40) : null;
             const tn = Number(b.trailer_len); b.trailer_len = Number.isFinite(tn) && tn > 0 && tn < 40 ? tn : null; }
@@ -1809,7 +1809,7 @@ async function route(ctx) {
         D.tx(() => { D.db.prepare('UPDATE trucks SET expense_cap=?, updated_at=?, updated_by=? WHERE code=?').run(valC, D.now(), u.username, tk.code); D.audit(u.username, 'truck_expense_cap', 'trucks', tk.code, { cap: valC, old: oldC }); });
         D.bump(); return send(res, 200, { ok: true, truck: tk.code, cap: valC }), true;
       }
-      if (p[1] === 'trucks' && p[2] && p[3] === 'expenses' && (kind === 'supplier' || kind === 'owner')) {   // مصروف/صيانة على الشاحنة من البوابة (2026-12-08)
+      if (p[1] === 'trucks' && p[2] && p[3] === 'expenses' && (kind === 'supplier' || kind === 'owner')) {   // مصروف/صيانة على العربية من البوابة (2026-12-08)
         if (kind === 'supplier' && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات محتاج صلاحية الأسطول.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
@@ -1971,7 +1971,7 @@ async function route(ctx) {
           const ids = lkDriverUsers(r.driver); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تم قبول طلب الربط', body: `${party.name} وافق على ربطك بالشاحنة ${plate}.`, url: '/driver/', tag: 'drvlink-ok-' + r.id }));
           return send(res, 200, { ok: true, status: 'active', withdrawn: others.length }), true;
         }
-        const reason = String(b.reason || '').trim().slice(0, 200); if (!reason) throw bad('اكتب سبب الرفض — يراه السائق في تاريخه');
+        const reason = String(b.reason || '').trim().slice(0, 200); if (!reason) throw bad('اكتب سبب الرفض — السائق بيشوفه في تاريخه');
         D.db.prepare("UPDATE driver_links SET status='ended', decided_by=?, decided_at=?, ended_by=?, ended_at=?, end_reason=? WHERE id=?").run(u.username, now, u.username, now, reason, r.id);
         D.audit(u.username, 'driver_link_reject', 'drivers', r.driver, { id: r.id, truck: r.truck, reason });
         const ids = lkDriverUsers(r.driver); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب الربط اترفض', body: `${party.name}: ${reason}`, url: '/driver/', tag: 'drvlink-no-' + r.id }));
@@ -2359,42 +2359,6 @@ async function route(ctx) {
         });
       } catch (e) { decisions = []; }
       return send(res, 200, { limit: Number(pc2.credit_limit || 0), days: Number(pc2.credit_days || 0), balance: Number(pc2.balance || 0), open_wo_value: Number(pc2.open_wo_value || 0), status: pc2.credit_status || '', decisions }), true;
-    }
-    if (p[1] === 'service-providers' && !p[2] && method === 'GET') {   // بند ٦٤٩ (٢٠٢٦-١٢-١٨): دليل مزودي الخدمة المعتمدين — ظاهر لأصحاب العربيات/الموردين بس
-      const xsp = context(u); if (!xsp) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!['supplier', 'owner'].includes(xsp.kind)) throw forbid('دليل مزودي الخدمة لأصحاب العربيات والموردين فقط');
-      let rows = [];
-      try { rows = D.db.prepare("SELECT code,name,phone,phone2,contact,address,provider_specialty FROM parties WHERE type='مورد' AND supplier_class='خدمة' AND approval='معتمد' ORDER BY provider_specialty, name").all(); } catch (e) { rows = []; }
-      return send(res, 200, { providers: rows.map(r => ({ code: r.code, name: r.name, specialty: r.provider_specialty || '', phone: r.phone || '', phone2: r.phone2 || '', contact: r.contact || '', address: r.address || '' })) }), true;
-    }
-    if (p[1] === 'partner-tasks' && !p[2] && method === 'GET') {   // بند ٦٤٣ (٢٠٢٦-١٢-١٨): مهام الشريك — تذكيرات تلقائية + مهام يسندها الستاف (كلاهما باختيار محمد)
-      const xt = context(u); if (!xt) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!['supplier', 'owner'].includes(xt.kind)) throw forbid('مهام الشريك لأصحاب العربيات والموردين فقط');
-      const { c: ct, p: pt, kind: kt } = xt; const mineTruckT = require('./linking').ownerTruckSet(pt.code);
-      const myTrucks = ct.R.trucks.filter(t => kt === 'supplier' ? t.supplier === pt.code : mineTruckT.has(t.code));
-      const myDriverCodes = new Set(ct.maps.supDrivers.get(pt.code) || []);
-      const myDrivers = ct.R.drivers.filter(d => myDriverCodes.has(d.code) || d.supplier === pt.code);
-      const reminders = [];
-      const addRem = (key, level, title, detail, link) => reminders.push({ key, level, title, detail: detail || '', link: link || null });
-      for (const t of myTrucks) {
-        if (['منتهي', 'ينتهي قريباً'].includes(t.license_status)) addRem('lic:' + t.code, t.license_status === 'منتهي' ? 'bad' : 'warn', 'ترخيص الشاحنة ' + t.license_status + ': ' + (t.head_plate || t.code), (t.days_left < 0 ? 'منتهي من ' + (-t.days_left) + ' يوم' : 'باقي ' + t.days_left + ' يوم') + ' (' + (t.nearest_exp || '') + ')', '#/trucks/' + t.code);
-        if (Number(t.missing || 0) > 0) addRem('miss:' + t.code, 'warn', 'بيانات ناقصة على الشاحنة ' + (t.head_plate || t.code), String(t.docs_missing || ''), '#/trucks/' + t.code);
-      }
-      for (const d of myDrivers) if (['منتهية', 'تنتهي قريباً'].includes(d.license_status)) addRem('dlic:' + d.code, d.license_status === 'منتهية' ? 'bad' : 'warn', 'رخصة قيادة ' + d.license_status + ': ' + (d.name || d.code), 'تاريخ الانتهاء ' + (d.license_exp || ''), '#/drivers/' + d.code);
-      if (kt === 'supplier' && String(pt.supplier_class || '') === 'عام') {   // نفس حساب compute.js's alerts() لرخصة النقل البري (بند ٢) — بدون الاعتماد على mutation جانبي ممكن ما يكونش اتعمل في هذا الطلب
-        const _ex = pt.transport_license_exp ? String(pt.transport_license_exp).slice(0, 10) : null;
-        const _dl = _ex && /^\d{4}-\d{2}-\d{2}$/.test(_ex) ? Math.round((Date.parse(_ex) - Date.parse(ct.today)) / 86400000) : null;
-        const _st = _dl === null ? 'غير مسجل' : _dl < 0 ? 'منتهي' : _dl <= (ct.S.alert_days || 30) ? 'ينتهي قريباً' : 'ساري';
-        if (_st !== 'ساري') addRem('cl:' + pt.code, _st === 'منتهي' ? 'bad' : 'warn', 'رخصة النقل البري ' + _st, _dl === null ? 'تاريخ الانتهاء غير مسجل' : (_dl < 0 ? 'منتهية من ' + (-_dl) + ' يوم' : 'باقي ' + _dl + ' يوم') + (_ex ? ' (' + _ex + ')' : ''), '#/party/' + pt.code);
-      }
-      try {
-        const pend = D.db.prepare("SELECT di.*, d.name AS driver_name FROM driver_invites di LEFT JOIN drivers d ON d.code=di.driver WHERE di.party=? AND di.status='بانتظار الرد' ORDER BY di.id DESC").all(pt.code);
-        for (const r of pend) addRem('inv:' + r.id, 'info', 'دعوة ربط سائق مستنية الرد: ' + (r.driver_name || r.driver), 'ابعت الدعوة تاني للسائق لو مكّنش رد', '#/drivers');
-      } catch (e) {}
-      let tasks = [];
-      try {
-        tasks = D.db.prepare("SELECT code,title,status,priority,due,details,kind,created_at FROM tasks WHERE party=? AND audience='شريك' ORDER BY id DESC LIMIT 200").all(pt.code)
-          .map(r => ({ code: r.code, title: r.title, status: r.status || '', priority: r.priority || '', due: r.due || null, details: r.details || '', kind: r.kind || '', created_at: r.created_at || '' }));
-      } catch (e) { tasks = []; }
-      return send(res, 200, { reminders, tasks }), true;
     }
     if (p[1] === 'dues' && !p[2]) {   // 2026-12-07: مستحقات العميل للدفع أونلاين
       const xd = context(u); if (!xd) throw nf('الطرف المرتبط بالحساب غير موجود'); if (xd.kind !== 'client') throw forbid('الدفع أونلاين للعملاء فقط'); if (!xd.perms.accounts) throw forbid('المستحقات محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');

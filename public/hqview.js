@@ -121,7 +121,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var r, d;
     try { r = await fetch(API, { credentials: 'same-origin', headers: { accept: 'application/json' } }); }
     catch (e) { wrap.appendChild(el('p', 'padding:16px;color:' + MUT, 'تعذّر الاتصال بالسيرفر.')); return; }
-    if (r.status === 401 || r.status === 403) { wrap.appendChild(el('p', 'padding:16px;color:' + MUT, 'شاشة المقر للأدمن فقط.')); return; }
+    if (r.status === 401 || r.status === 403) { wrap.appendChild(el('p', 'padding:16px;color:' + MUT, 'شاشة المقر للأدمن بس.')); return; }
     if (!r.ok) { wrap.appendChild(el('p', 'padding:16px;color:' + MUT, 'خطأ في التحميل (' + r.status + ').')); return; }
     d = await r.json();
 

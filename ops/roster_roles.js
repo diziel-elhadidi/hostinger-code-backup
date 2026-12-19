@@ -66,7 +66,7 @@ function dataQuality() {
 
 // ---------- ٢٥٢ المديرة التنفيذية (أسبوعي الأحد ٨:٠٠) ----------
 function executive() {
-  const openPlan = n("SELECT COUNT(*) n FROM dev_plan WHERE status NOT IN ('منفذ','تم الرفع','معتمد','لا يحتاج كود')");
+  const openPlan = n("SELECT COUNT(*) n FROM dev_plan WHERE status NOT IN ('منفذ','تم الرفع','معتمد','مش محتاج كود')");
   const openDefects = n("SELECT COUNT(*) n FROM dev_defects WHERE status NOT IN ('تم الحل ورُفع','مغلق بدون حل')");
   const paused = n("SELECT COUNT(*) n FROM ops_roles WHERE enabled=0");
   const hot = n("SELECT COUNT(*) n FROM operations WHERE is_test=0 AND (status IS NULL OR status NOT IN ('تم التسليم','مقفلة مالياً','ملغية','ملغاة')) AND start_date IS NOT NULL AND start_date < ?", daysAgo(3));

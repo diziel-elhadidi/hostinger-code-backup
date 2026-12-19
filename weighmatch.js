@@ -417,7 +417,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (p[1] === 'skip' && method === 'POST') {
     const b = await readBody(req); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
     if (!(isStaff(u) || canOpsDecide(u, o))) throw forbid('تعليم «غير محتاجة ميزان» من المكتب أو التشغيل');
-    if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة — لا يمكن تعديلها');
+    if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة — مينفعش تتعدل');
     if (b.clear === true) {
       D.tx(() => {
         D.update('operations', o.code, { weigh_skip: null, weigh_skip_at: null, weigh_skip_by: null }, me);
@@ -588,7 +588,6 @@ function notifyStaleReviews(nowMs) {
   ensure();
   const cols = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((r) => r.name));
   if (!cols.has('stage_review_reason') || !cols.has('stage_review_notified_at')) return [];
-  // TEST-FILTER: stale-review alerts are by design; is_test flag unreliable until todo-01M9EMW49WNXHHRFACW52Q8V3B lands
   const rows = D.db.prepare("SELECT code, stage_review_reason, stage_review_at FROM operations WHERE stage_review_reason IS NOT NULL AND stage_review_notified_at IS NULL").all();
   const sent = [];
   for (const o of rows) {

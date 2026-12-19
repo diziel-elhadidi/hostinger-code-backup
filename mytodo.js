@@ -120,7 +120,7 @@ function page(j) {
     + '+"<div class=\\"acts\\"><button class=\\"btn ok\\" data-a=\\""+(x.done?"open":"done")+"\\" data-id=\\""+x.id+"\\">"+(x.done?"رجّعه مفتوح":"تم")+"</button>"'
     + '+"<button class=\\"btn gh\\" data-a=\\"note\\" data-id=\\""+x.id+"\\">احفظ الملاحظة</button></div></div></div>"}).join("")}'
     + 'function act(id,a){var body={id:id,action:a};if(a==="note"){var el=document.getElementById("tx-"+id);body.text=el?el.value:"";if(!body.text.trim()){alert("اكتب الملاحظة الأول");return}}'
-    + 'fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json","x-requested-with":"app"},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(j&&j.items){ITEMS=j.items;render()}else{alert((j&&j.error)||"مش قادر أحفظ")}}).catch(function(){alert("تعذّر الوصول إلى السيرفر")})}'
+    + 'fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json","x-requested-with":"app"},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(j&&j.items){ITEMS=j.items;render()}else{alert((j&&j.error)||"مش قادر أحفظ")}}).catch(function(){alert("مش قادر أوصل للسيرفر")})}'
     + 'L.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(b){e.stopPropagation();act(b.getAttribute("data-id"),b.getAttribute("data-a"));return}'
     + 'var c=e.target.closest(".card");if(c){c.classList.toggle("open")}});'
     + 'q.addEventListener("input",render);f.addEventListener("change",render);render();'

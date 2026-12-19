@@ -62,7 +62,7 @@ async function route(ctx) {
     // عشان محدش طلب شغّال دلوقتي يتوقف فجأة قبل ما محمد يفعّل الإعداد.
     if (D.getSettings().price_confirm_enforce === true) {
       const pr = D.db.prepare('SELECT price_confirmed_at, price FROM offers WHERE code=?').get(code);
-      if (!pr || !pr.price_confirmed_at) { deny('offers_accept_denied', 'price_not_confirmed', { price: pr ? pr.price : null }); throw bad('العميل لم يؤكد كتابةً السعر النهائي بعد — لا يمكن تفعيل الطلب قبل ذلك (بند ١٦٨).'); }
+      if (!pr || !pr.price_confirmed_at) { deny('offers_accept_denied', 'price_not_confirmed', { price: pr ? pr.price : null }); throw bad('العميل لسه ما أكّدش كتابةً السعر النهائي — الطلب مينفعش يتفعّل قبل كده (بند ١٦٨).'); }
     }
     // 2026-12-10: حاجز البيع بأقل من التكلفة — القبول تحت التكلفة يحتاج سببًا مكتوبًا ويُسجل في التدقيق
     let g = null; try { g = require('./offer-cost').estimate(code); } catch (e) {}

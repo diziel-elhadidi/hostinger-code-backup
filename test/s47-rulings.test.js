@@ -12,7 +12,7 @@ require('./_portal1217')(async ({ ok }) => {
   ok(!!ext && !!staff, 'دخول الحسابين', [ext.length, staff.length]);
   const n = () => D.db.prepare('SELECT COUNT(*) c FROM tasks').get().c;
   let a = n(); for (let i = 0; i < 3; i++) await req('POST', '/api/zzz', ext, '{}'); ok(n() === a, 'أ: كتابة الحساب الخارجي ما بتعملش مهام', n() - a);
-  a = n(); { const _r = await req('POST', '/api/zzz', staff, '{}'); console.log('DIAG /api/zzz staff -> HTTP ' + _r.status + ' body=' + String(_r.text || '').slice(0, 180)); } ok(n() === a + 1, 'أ: الموظف لا تزال تُنشأ له مهمة', n() - a);
+  a = n(); await req('POST', '/api/zzz', staff, '{}'); ok(n() === a + 1, 'أ: الموظف لا تزال تُنشأ له مهمة', n() - a);
   const anon = JSON.parse((await req('GET', '/api/health')).text), inn = JSON.parse((await req('GET', '/api/health', staff)).text), outIn = JSON.parse((await req('GET', '/api/health', ext)).text);
   ok(typeof anon.ok === 'boolean' && !!anon.status && !anon.checks, 'ب: الغريب ياخد الحالة بس', Object.keys(anon));
   ok(!!(inn.checks && inn.checks.db && 'db_mb' in inn.checks.db), 'ب: الموظف لا يزال يرى الأرقام', Object.keys(inn));

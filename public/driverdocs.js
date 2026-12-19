@@ -11,7 +11,7 @@
     const file = h('input', { type: 'file', accept: '.pdf,.jpg,.jpeg,.png,.webp', class: 'dlg-in' }), exp = h('input', { type: 'date', class: 'dlg-in' }), er = h('div', { class: 'err' });
     modal('رفع: ' + kind + ' (اختياري)', h('div', {}, h('p', { class: 'muted', style: 'margin-top:0' }, 'الرفع اختياري، وتقدر تكمّل شغلك من غيره. PDF أو صورة، حتى 8 ميجا.'), file, h('label', { class: 'muted', style: 'display:block;margin-top:8px' }, 'تاريخ الانتهاء (اختياري)'), exp, er),
       [h('button', { class: 'btn', onclick: async (ev) => {
-        const f = file.files[0]; if (!f) { er.textContent = 'اختر ملفاً أولاً'; return; } if (f.size > 8 * 1024 * 1024) { er.textContent = 'حجم الملف أكبر من 8 ميجا'; return; }
+        const f = file.files[0]; if (!f) { er.textContent = 'اختار ملف الأول'; return; } if (f.size > 8 * 1024 * 1024) { er.textContent = 'حجم الملف أكبر من 8 ميجا'; return; }
         ev.target.disabled = true; er.textContent = '';
         try { await api('driver/profile-docs', { method: 'POST', body: { kind, name: f.name, data: await readB64(f), expiry: exp.value || '' } }); closeModal(); toast('تم رفع المستند'); done(); } catch (e) { er.textContent = e.message; ev.target.disabled = false; }
       } }, 'رفع')], 460);

@@ -6,11 +6,9 @@
 //   **كل جدول وكل عمود** وكل ملف على القرص — إلا المستند القانوني الصادر.
 // ============================================================================
 const path = require('path'), fs = require('fs'), os = require('os');
-const DIR = require('./_drill').mk('ad-');
+const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ad-'));
 process.env.DATA_DIR = DIR;
 fs.mkdirSync(path.join(DIR, 'files'), { recursive: true });
-// 2026-12-19 (أمر main): مفيش أطلال في الـhome — المجلد المؤقت بيتشال على أي مسار خروج (sync، جوه 'exit').
-process.on('exit', () => { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { } });
 
 const D = require('../db');
 const db = D.db;
@@ -19,9 +17,6 @@ for (const m of ['./chat', './documents', './list', './testcreds', './stages', '
 
 // bols بتتعمل جوه bol.js عند أول استخدام — بنعملها هنا بشكل مصغّر للاختبار
 db.exec(`CREATE TABLE IF NOT EXISTS bols (id INTEGER PRIMARY KEY AUTOINCREMENT, bol_no TEXT UNIQUE NOT NULL, op_code TEXT, version INTEGER DEFAULT 1, status TEXT DEFAULT 'valid', snapshot TEXT, issued_by TEXT, issued_at TEXT, is_test INTEGER NOT NULL DEFAULT 0)`);
-// 2026-12-18 (أمر main): مسار حذف الحساب بيقرا الفواتير والمدفوعات — الجدولين لازم يكونوا موجودين في القاعدة المزروعة.
-db.exec(`CREATE TABLE IF NOT EXISTS invoices (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_no TEXT NOT NULL UNIQUE, op_code TEXT, party_code TEXT, party_name TEXT, issue_date TEXT NOT NULL, due_date TEXT, currency TEXT DEFAULT 'جنيه', subtotal REAL NOT NULL DEFAULT 0, vat_rate REAL NOT NULL DEFAULT 0, vat_amount REAL NOT NULL DEFAULT 0, total REAL NOT NULL DEFAULT 0, status TEXT DEFAULT 'صادرة')`);
-db.exec(`CREATE TABLE IF NOT EXISTS invoice_payments (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_no TEXT NOT NULL, at TEXT NOT NULL, amount REAL NOT NULL, currency TEXT DEFAULT 'جنيه', method TEXT)`);
 
 const TOK = 'ZQ7XK9', TOK2 = 'PLM4RT';
 const seedFail = [];   // جداول تخطّت في الزرع (سكيما مختلفة) — نبلّغ عنها لا نفشل

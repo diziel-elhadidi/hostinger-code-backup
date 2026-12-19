@@ -95,7 +95,7 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
 
 // ---------- للموظفين ----------
 function summary(o, c, u) {
-  const seePhone = u.role === 'admin';   // الرقم الحقيقي للإدارة فقط (بند كود السائق)
+  const seePhone = u.role === 'admin';   // الرقم الحقيقي للإدارة فقط (بند كود السواق)
   const d = c.maps.drv.get(o.driver); const active = ACTIVE.includes(o.status); const L = linkOf(o.code);
   return { code: o.code, client_name: o.client_name || '', from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', truck: o.truck, driver_name: (d && d.display_handle) || o.driver_name || '', driver_code: (d && d.driver_code) || o.driver || '', driver_phone: seePhone && d ? (d.phone || '') : '',
     status: o.status, active, has_link: !!L, has_app: !!D.db.prepare("SELECT 1 FROM users WHERE role='driver' AND party=? AND active=1").get(o.driver || ''), started: !!(L && L.first_at), live: live(o.code, active) };

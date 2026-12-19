@@ -882,7 +882,7 @@ async function route(ctx) {
     }
     if (p[2] === 'preset' && method === 'POST') {
       if (d.kind !== 'image') return send(res, 400, { error: 'المقاسات الجاهزة للصور بس.' }), true;
-      if (String(d.ext || '') === '.svg') return send(res, 400, { error: 'الأصل SVG (متجه) ويُحفظ كما هو. إن احتجت مقاسًا جاهزًا، ارفع نسخة PNG من اللوجو وجهّز منها المقاسات.' }), true;
+      if (String(d.ext || '') === '.svg') return send(res, 400, { error: 'الأصل SVG (متجه) وبيتحفظ زي ما هو. لو محتاج مقاس جاهز، ارفع نسخة PNG من اللوجو وجهّز منها المقاسات.' }), true;
       const key = String(req.headers['x-preset'] || '').trim();
       const spec = PRESETS[key];
       if (!spec) return send(res, 400, { error: 'مقاس غير معروف. المتاح: ' + PRESET_KEYS.join(', ') }), true;

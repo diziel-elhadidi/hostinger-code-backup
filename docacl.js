@@ -256,7 +256,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
       const r = D.db.prepare('SELECT * FROM document_access_requests WHERE id=?').get(id);
       if (!r) throw nf('الطلب غير موجود');
       if (!canDecide(u)) throw forbid('هذا القرار للإدارة');
-      if (r.requester_id === u.id) throw forbid('لا يمكنك البتّ في طلبك أنت');
+      if (r.requester_id === u.id) throw forbid('مينفعش تقرر في طلبك انت');
       const b = await readBody(req);
       if (act === 'approve') {
         if (r.status !== 'pending') throw bad('الطلب غير معلَّق');

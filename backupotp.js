@@ -12,12 +12,7 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS backup_otp(
 // 2026-12-18 (أمر main): إرجاع الكود في الرد للاختبار الآلي بس، ومربوط بفلاج صريح.
 // على برود الفلاج = رفض إقلاع، مش تحذير.
 const TEST_MODE = process.env.DZ_TEST_MODE === '1';
-const CI_CODE = /^\/home\/runner\/work\//.test(String(__dirname || ''));
-const _ciRoots = [process.env.RUNNER_TEMP, process.env.GITHUB_WORKSPACE].filter(Boolean);
-const CI_DATA = _ciRoots.length > 0 && (!process.env.DATA_DIR || _ciRoots.some((r) => String(process.env.DATA_DIR).startsWith(String(r))));
-// 2026-12-18 (أمر main): استثناء الـCI بس — كود تحت /home/runner/work + بيانات جوه RUNNER_TEMP (نفس شرطي envguard.js).
-if (TEST_MODE && !/test\.diziel\.app/.test(__dirname) && !(CI_CODE && CI_DATA)) {
-  try { console.log('BACKUP_OTP TEST_MODE: code=' + __dirname + ' data=' + String(process.env.DATA_DIR || '') + ' ci=' + (CI_CODE && CI_DATA)); } catch (e) {}
+if (TEST_MODE && !/test\.diziel\.app/.test(__dirname)) {
   throw new Error('DZ_TEST_MODE=1 ممنوع على برود — الكود بيرجع في الرد وده تسريب لنسخة القاعدة. اطفي الفلاج.');
 }
 const TTL = 10 * 60 * 1000, MAX_TRIES = 3, COOLDOWN = 30 * 1000;

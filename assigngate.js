@@ -5,7 +5,7 @@
 //   ١) رخصة قيادة بتاريخ انتهاء سارٍ — الفارغة = غير مسجلة = مرفوضة، والمنتهية = مرفوضة.
 //   ٢) رقم قومي مصري سليم — ١٤ رقم، وتاريخ ميلاد حقيقي جوه الرقم، وكود محافظة معروف.
 //      لا «الخانة فيها شيء»: ١١ رقمًا أو حروف أو ٩٩-٠٢-٣١ تُرفض بالاسم.
-//   ٣) صورة وجه مرفوعة في مستودع المستندات ومعتمدة من الأدمن (أو الصورة المرجعية القديمة المعتمدة).
+//   ٣) صورة وش مرفوعة في مستودع المستندات ومعتمدة من الأدمن (أو الصورة المرجعية القديمة المعتمدة).
 //      المرفوعة التي لا تزال في انتظار الاعتماد مرفوضة أيضًا — لكن الرسالة تقول إنها في انتظار اعتماد لا ناقصة.
 // + حساب السائق غير موقوف (قرار محمد 2026-12-08 — تبقى كما هي).
 //
@@ -79,9 +79,9 @@ function licenseCheck(exp, today) {
   return { ok: true, code: 'ok', why: days === 0 ? `تنتهي النهاردة — ${s}` : `سارية لحد ${s}`, exp: s, days };
 }
 
-// ===== ٣) صورة الوجه =====
-const FACE_KINDS = ['صورة', 'صورة وجه', 'وش'];
-const FACE_WHERE = "entity='drivers' AND ref_code=? AND kind IN ('صورة','صورة وجه','وش')";
+// ===== ٣) صورة الوش =====
+const FACE_KINDS = ['صورة', 'صورة وش', 'وش'];
+const FACE_WHERE = "entity='drivers' AND ref_code=? AND kind IN ('صورة','صورة وش','وش')";
 const FACE_SQL = `SELECT id, kind, review, stored FROM attachments WHERE ${FACE_WHERE} AND COALESCE(review,'')='معتمد' ORDER BY id DESC LIMIT 1`;
 const FACE_ANY_SQL = `SELECT id, kind, review, stored FROM attachments WHERE ${FACE_WHERE} ORDER BY id DESC LIMIT 1`;
 
@@ -100,7 +100,7 @@ const WHY = {
   account: 'حساب السواق',
   license: 'رخصة القيادة',
   nid: 'الرقم القومي',
-  face: 'صورة الوجه',
+  face: 'صورة الوش',
   record: 'السجل التجاري',
   insurance: 'التأمين',
 };
@@ -251,7 +251,7 @@ function report(opt) {
     ready: out.filter((r) => r.ready).length,
     blocked: out.filter((r) => !r.ready).length,
     by_reason: byReason,
-    rule: 'رخصة سارية بتاريخ + رقم قومي ١٤ رقمًا سليمًا + صورة وجه معتمدة (وحساب فعّال) — أي واحد ناقص = لا إسناد',
+    rule: 'رخصة سارية بتاريخ + رقم قومي ١٤ رقمًا سليمًا + صورة وش معتمدة (وحساب فعّال) — أي واحد ناقص = لا إسناد',
     rows: o.all === false ? out.filter((r) => !r.ready) : out,
   };
 }
@@ -262,12 +262,12 @@ function toMarkdown(res) {
   L.push('');
   L.push('الشرط: ' + res.rule);
   L.push('');
-  L.push('السائقون: **' + res.total + '** · جاهزين: **' + res.ready + '** · مرفوضين: **' + res.blocked + '**');
+  L.push('السواقين: **' + res.total + '** · جاهزين: **' + res.ready + '** · مرفوضين: **' + res.blocked + '**');
   if (res.total === 0) L.push('', 'لا يوجد سائقون مسجَّلون على هذه القاعدة — التقرير يعمل، لا بيانات.');
   const why = Object.entries(res.by_reason).map(([k, v]) => WHY[k] + ': ' + v).join(' · ');
   if (why) L.push('', why);
   if (res.rows.length) {
-    L.push('', '| الكود | الاسم | رخصة القيادة | الرقم القومي | صورة الوجه | الناقص |', '|---|---|---|---|---|---|');
+    L.push('', '| الكود | الاسم | رخصة القيادة | الرقم القومي | صورة الوش | الناقص |', '|---|---|---|---|---|---|');
     const cell = (x) => (!x ? '—' : x.ok ? '✓ ' + (x.exp || x.birth || x.why || '') : '✗ ' + x.why);
     for (const r of res.rows) L.push('| ' + r.code + ' | ' + r.name + ' | ' + cell(r.license) + ' | ' + cell(r.nid) + ' | ' + cell(r.face) + ' | ' + (r.missing_labels.join(' · ') || '—') + ' |');
   }
