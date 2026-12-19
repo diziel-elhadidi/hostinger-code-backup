@@ -29,24 +29,6 @@ const colType = (f) => NUM.has(f.t) ? 'REAL' : 'TEXT';
 
 function migrate() {
   const added = {};   // أعمدة أُضيفت الآن لجدول موجود من قبل (ترقية من إصدار أقدم)
-  // 2026-12-19 (أمر main): schema.sql هو مصدر الجداول — قبل كده db.js كان بيبني جداول ناقصة
-  // (tasks بأعمدة أقل، bol_payments مش موجود) فبيئات جديدة كانت بتفشل في مسارات مالية.
-  // schema.sql كله DDL: صفر DROP · صفر ALTER · صفر DELETE/UPDATE/INSERT على مستوى الجملة.
-  // التنفيذ جوه معاملة واحدة (أي فشل = ROLLBACK كامل). وأي فشل هنا **ما يوقفش البوت**:
-  // تحذير في اللوج ونكمل بالسلوك القديم — ملف سكيما ناقص أو تالف مش المفروض يوقّع الموقع.
-  {
-    const _sp = path.join(__dirname, 'schema.sql');
-    try {
-      if (!fs.existsSync(_sp)) throw new Error('schema.sql مش موجود: ' + _sp);
-      const _sql = fs.readFileSync(_sp, 'utf8');
-      db.exec('BEGIN');
-      try { db.exec(_sql); db.exec('COMMIT'); }
-      catch (e) { try { db.exec('ROLLBACK'); } catch (e2) { } throw e; }
-    } catch (e) {
-      try { require('./procsafe').note('schema_init_failed', e, { where: 'db.js:schema.sql' }); } catch (e2) { }
-      try { console.error('schema_init_failed: ' + (e && e.message)); } catch (e3) { }
-    }
-  }
   // h50: عمود الوكيل على الشاحنة (عمود جديد بس، من غير backfill)
   const hasTbl = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);   // القاعدة الجديدة الفاضية: الجداول بتتعمل تحت
   // h49: مكان التحميل/التنزيل على العملية — عمودان جديدان فقط (SQLite لا يدعم IF NOT EXISTS في ADD COLUMN)
