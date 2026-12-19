@@ -91,15 +91,18 @@ function setStop({ client, stop, reason, user, ip }) {
 }
 // هل العميل متوقف؟ — تستخدمها بوابة الطلبات الجديدة
 function isStopped(code) { try { const r = D.db.prepare('SELECT collect_stop FROM parties WHERE code=?').get(String(code || '')); return !!(r && String(r.collect_stop || '') === 'نعم'); } catch (e) { return false; } }
+// دالة نقية: قرار الإيقاف من الأرقام — حد الائتمان، المستحق، أقصى تأخير، ووقف الخدمة اليدوي
+function creditCheck({ limit, due, maxDays, stopped, stop_reason }) {
+  const L = Number(limit) || 0, D2 = Number(due) || 0, MD = Number(maxDays) || 0;
+  if (stopped) return { blocked: true, why: 'الخدمة موقوفة لعدم السداد' + (stop_reason ? ': ' + stop_reason : '') };
+  if (L > 0 && D2 > L) return { blocked: true, why: 'تجاوز حد الائتمان — المستحق ' + D2 + ' والحد ' + L };
+  if (MD >= 14) return { blocked: true, why: 'تأخر سداد ' + MD + ' يوم — الخدمة بتتوقف بعد ١٤ يوم' };
+  return { blocked: false, why: '' };
+}
 function blockReason(code) {
   try {
     const r = clientRows(code);
-    if (r.stopped) return { blocked: true, why: 'الخدمة موقوفة لعدم السداد' + (r.stop_reason ? ': ' + r.stop_reason : '') };
-    const over = r.credit_limit > 0 && r.totals.due > r.credit_limit;
-    const late = r.totals.max_days_late >= 14;
-    if (over) return { blocked: true, why: 'تجاوز حد الائتمان — المستحق ' + r.totals.due + ' والحد ' + r.credit_limit };
-    if (late) return { blocked: true, why: 'تأخر سداد ' + r.totals.max_days_late + ' يوم — الخدمة بتتوقف بعد ١٤ يوم' };
-    return { blocked: false, why: '' };
+    return creditCheck({ limit: r.credit_limit, due: r.totals.due, maxDays: r.totals.max_days_late, stopped: r.stopped, stop_reason: r.stop_reason });
   } catch (e) { return { blocked: false, why: '' }; }
 }
 // ٢٠٢٦-١٢-١٩ (قرار محمد، بند ٢): مفيش صرف لمستحقات المورد قبل إثبات التسليم — دالة واحدة تستخدمها كل مسارات الصرف
@@ -165,4 +168,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { ensure, route, start, supplierPayBlock, statusOf, stageOf, invoicesOf, clientRows, setOwner, setStop, isStopped, blockReason, sweep, log, STATUS };
+module.exports = { ensure, route, start, supplierPayBlock, creditCheck, statusOf, stageOf, invoicesOf, clientRows, setOwner, setStop, isStopped, blockReason, sweep, log, STATUS };
