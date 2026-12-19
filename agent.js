@@ -49,7 +49,14 @@ function stats(c, a) {
   const _Lk = require('./links'); const _dset = _Lk.agentDriverSet(a.code), _pset = _Lk.agentPartySet(a.code);
   const drivers = c.R.drivers.filter(x => _dset.has(String(x.code))), parties = c.R.parties.filter(x => _pset.has(String(x.code)) && SUP_TYPES.includes(x.type));
   const dset = new Set(drivers.map(x => x.code)), pset = new Set(parties.map(x => x.code)); const pct = +a.trip_pct || 0, fee = +a.reg_fee || 0;
-  const ops = c.R.operations.filter(o => !K.TEST_FLAG(o) && done(o) && (dset.has(o.driver) || pset.has(o.supplier))).sort((x, y) => (y.delivery_date || y.start_date || '').localeCompare(x.delivery_date || x.start_date || '') || y.id - x.id);
+  // WP-01 (قرار محمد 2026-12-20): طلبات الوكيل نفسه — عمولته عليها من حساب العربية وبتستحق له
+  const _offM = new Map(((c && c.R && c.R.offers) || []).map((f) => [String(f.code), f]));
+  const _acOf = (o) => require('./agentcomm').ofOperation(o, _offM.get(String(o.offer || '')));
+  const ownOps = c.R.operations.filter(o => !K.TEST_FLAG(o) && done(o) && (() => { const ac = _acOf(o); return !!(ac && ac.agent === a.code); })());
+  const ownSet = new Set(ownOps.map(o => String(o.code)));
+  const ops = c.R.operations.filter(o => !K.TEST_FLAG(o) && done(o) && !ownSet.has(String(o.code)) && (dset.has(o.driver) || pset.has(o.supplier))).sort((x, y) => (y.delivery_date || y.start_date || '').localeCompare(x.delivery_date || x.start_date || '') || y.id - x.id);
+  const ownTrips = ownOps.map(o => { const ac = _acOf(o) || {}; return { code: o.code, date: o.delivery_date || o.start_date || '', from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', value: ac.base == null ? null : ac.base, commission: ac.amount == null ? null : ac.amount, pct: ac.pct || 0, note: 'طلب الوكيل نفسه — العمولة من حساب العربية' }; })
+    .sort((x, y) => String(y.date || '').localeCompare(String(x.date || '')));
   const trips = ops.map(o => { const egp = o.s_cur === M.BASE_CUR && o.supplier_price != null; const value = egp ? r2(o.supplier_price) : null;
     return { code: o.code, date: o.delivery_date || o.start_date || '', from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', driver: o.driver, driver_name: o.driver_name || '', supplier: o.supplier, supplier_name: o.supplier_name || '', by: dset.has(o.driver) ? 'driver' : 'supplier', value, commission: value == null ? null : r2(value * pct / 100), note: egp ? '' : o.supplier_price == null ? 'لسه من غير سعر' : 'بعملة غير الجنيه' }; });
   const worked = new Set(); for (const o of ops) { if (dset.has(o.driver)) worked.add('d|' + o.driver); if (pset.has(o.supplier)) worked.add('p|' + o.supplier); }
@@ -58,10 +65,10 @@ function stats(c, a) {
     .concat(parties.map(x => ({ kind: x.type === 'مالك فرد' ? 'مالك سيارات' : 'مورد', entity: 'parties', code: x.code, name: x.name, phone: x.phone || '', approval: x.approval || 'معتمد', trips: count('p', x.code), active: worked.has('p|' + x.code), since: x.reg_date || '' })));
   const activated = recruits.filter(x => x.active).length;
   const payouts = D.db.prepare('SELECT id,amount,date,note,by_name,at FROM agent_payouts WHERE agent=? ORDER BY date DESC, id DESC').all(a.code);
-  const regEarned = r2(activated * fee), tripEarned = r2(trips.reduce((t, x) => t + (x.commission || 0), 0)), earned = r2(regEarned + tripEarned), paid = r2(payouts.reduce((t, x) => t + (+x.amount || 0), 0));
+  const regEarned = r2(activated * fee), tripEarned = r2(trips.reduce((t, x) => t + (x.commission || 0), 0)), ownEarned = r2(ownTrips.reduce((t, x) => t + (x.commission || 0), 0)), earned = r2(regEarned + tripEarned + ownEarned), paid = r2(payouts.reduce((t, x) => t + (+x.amount || 0), 0));
   const month = c.today.slice(0, 7);
-  return { recruits, trips, payouts,
-    sum: { recruits: recruits.length, drivers: drivers.length, suppliers: parties.length, activated, trips: trips.length, value: r2(trips.reduce((t, x) => t + (x.value || 0), 0)), reg_earned: regEarned, trip_earned: tripEarned, earned, paid, balance: r2(earned - paid),
+  return { recruits, trips, own: ownTrips, payouts,
+    sum: { recruits: recruits.length, drivers: drivers.length, suppliers: parties.length, activated, trips: trips.length, value: r2(trips.reduce((t, x) => t + (x.value || 0), 0)), reg_earned: regEarned, trip_earned: tripEarned, own_trips: ownTrips.length, own_earned: ownEarned, earned, paid, balance: r2(earned - paid),
       month_trips: trips.filter(x => x.date.startsWith(month)).length, month_commission: r2(trips.filter(x => x.date.startsWith(month)).reduce((t, x) => t + (x.commission || 0), 0)) } };
 }
 const pendingSignups = (code) => D.db.prepare('SELECT id,kind,name,status,created_at FROM signups WHERE 1=1' + D.noTest('signups') + ' AND agent=? ORDER BY id DESC LIMIT 100').all(code).map(s => ({ id: s.id, kind: s.kind === 'driver' ? 'سائق' : 'مورد / مالك', name: s.name, status: s.status, created_at: s.created_at }));

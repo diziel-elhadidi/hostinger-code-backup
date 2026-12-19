@@ -6109,5 +6109,20 @@ window.I18N_EN={
 "terms.shipper_warranty":"The shipper warrants the accuracy of the data it enters (weight, nature, value, packaging) and that it has not concealed a hazardous or prohibited nature. The shipper alone bears the consequences of any breach.",
 "terms.complaints":"Any objection concerning the goods or delay must be submitted to Diziel in writing within 7 days of delivery and shall be directed to the carrier. Diziel's role is to relay and document the complaint, not to adjudicate it.",
 "terms.governing_law":"The relationship is governed by the laws of Egypt, and the Egyptian courts have jurisdiction over any dispute.",
-"terms.definitions":"Definitions: the carrier is the licensed transport company or vehicle owner that contracts to perform the carriage, including its driver and anyone acting on its behalf. The shipper is the party requesting carriage. Diziel is the broker between them."
+"terms.definitions":"Definitions: the carrier is the licensed transport company or vehicle owner that contracts to perform the carriage, including its driver and anyone acting on its behalf. The shipper is the party requesting carriage. Diziel is the broker between them.",
+
+/* WP-01: شاشة الأدوار والصلاحيات */
+"الأدوار والصلاحيات":"Roles and permissions",
+"الدور النشط والصلاحيات":"Active role and permissions",
+"الدور النشط":"Active role",
+"استخدم الدور ده":"Use this role",
+"مصفوفة الصلاحيات":"Permission matrix",
+"الصلاحية":"Permission",
+"الحساب الواحد ممكن يكون له أكتر من دور (وكيل، مالك، عميل). الدور النشط هو اللي بيحدد الشاشات والصلاحيات.":"One account can hold more than one role (agent, owner, client). The active role decides which screens and permissions apply.",
+"الصلاحيات دي بتتحدد من نوع الدور. لو محتاج صلاحية زيادة على حسابك كلّم الشركة.":"These permissions come from the role type. If you need an extra permission on your account, contact the company.",
+"أدوار":"roles",
+"بقى الدور النشط: ":"Active role is now: ",
+"الوكيل بيسدد فوري أو بعد التفريغ — الآجل للعملاء المعتمدين بس.":"Agents pay immediately or on delivery — credit is for approved clients only.",
+"شرطك كـوكيل":"Your agent terms",
+"عمولتك على النقلات المنفذة — بتتخصم من حساب العربية وبتستحق لك. مفيش آجل على طلباتك.":"Your commission on completed trips is deducted from the truck's account and credited to you. No credit terms on your requests.",
 };

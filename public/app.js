@@ -7566,6 +7566,7 @@ async function portalRoute() {
     if (k === 'shipment' && parts[1]) return await portalShipment(decodeURIComponent(parts[1]));
     if (k === 'order' && parts[1] && hm.requests) return portalOrder(decodeURIComponent(parts[1]));
     if (k === 'request' && hm.requests && hm.perms.request) { history.replaceState(null, '', '#/requests'); portalRequests(); return startRequest(); }
+    if (k === 'roles') return portalRoles();   // WP-01: الدور النشط والصلاحيات
     if (k === 'me') return portalMe();
     if (k === 'requests' && hm.requests) return portalRequests();
     if (k === 'account') { if (hm.perms.accounts) return await portalAccount(); return portalShell('account', h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('div', { class: 'panel muted' }, 'كشف الحساب مش مفعّل على حسابك. كلّم الشخص المفوَّض في مؤسستك.')); }
@@ -7717,6 +7718,9 @@ function portalHome() {
   portalShell('home', h('h1', { class: 'dz-h1' }, cl ? 'شحناتي' : 'رحلاتي'), (cl ? null : ownerAcceptBanner(hm.shipments)),
     h('div', { class: 'muted dz-hello' }, `أهلاً ⁨${S.meta.user.name}⁩، ` + (s.active ? `عندك ${tripsWord(s.active)} على الطريق دلوقتي.` : 'مفيش رحلات جارية دلوقتي.')),
     ntfNudge(),
+    hm.terms ? h('div', { class: 'panel', style: 'margin:8px 0' },   // WP-01: شروط الوكيل على طلبه
+      h('div', { class: 'dz-sec-row' }, h('div', {}, h('b', {}, 'شرطك كـوكيل'), h('small', { class: 'muted', style: 'display:block' }, h('b', {}, hm.terms.trip_pct + '%'), ' — عمولتك على النقلات المنفذة — بتتخصم من حساب العربية وبتستحق لك. مفيش آجل على طلباتك.')),
+        (hm.requests && hm.requests.length) ? h('a', { class: 'btn sm ghost', href: '#/requests' }, 'طلباتي (' + hm.requests.length + ')') : null)) : null,
     s.offers_gone ? h('a', { class: 'asst-chk warn q-go', href: '#/requests' }, h('span', {}, 'المورد اللي اخترت عرضه اعتذر عن التنفيذ.'), h('span', { class: 'muted' }, 'اضغط هنا واختار عرض تاني.')) : null,
     s.offers_open ? h('a', { class: 'asst-chk warn q-go', href: '#/requests' }, h('span', {}, s.offers_open === 1 ? 'وصلك عروض أسعار على طلبك.' : `وصلك عروض أسعار على ${s.offers_open} طلبات.`), h('span', { class: 'muted' }, 'اضغط هنا واختار العرض المناسب.')) : null,
     s.quotes_open ? h('a', { class: 'asst-chk warn q-go', href: '#/quotes' }, h('span', {}, s.quotes_open === 1 ? 'فيه طلب عرض سعر مستني ردّك.' : `فيه ${s.quotes_open} طلبات عروض أسعار مستنية ردّك.`), h('span', { class: 'muted' }, 'اضغط هنا وابعت سعرك.')) : null,
@@ -11870,6 +11874,36 @@ function portalNav() {
   if (hm && hm.kind !== 'client') items.push(['agents', 'الوكلاء', 'user']);
   if (hm && hm.perms.accounts) items.push(['account', 'كشف الحساب', 'acct']); return items;
 }
+// WP-01 (UJ-ORG-11): شاشة الدور النشط وصلاحيات كل دور — البيانات من /api/portal/me
+function portalRoles() {
+  const box = h('div', {}, h('div', { class: 'panel muted' }, 'جاري التحميل…'));
+  api('portal/me').then((d) => {
+    const pr = d.permissions || {}, labels = pr.labels || {}, li = pr.labels_i18n || {}, roles = d.roles || [];
+    const lbl = (k) => (L10N.lang === 'en' && li[k] && li[k].en) ? li[k].en : tr(labels[k] || k);
+    const nm = (r) => (r && r.label && r.label.ar) ? tr(r.label.ar) : r.party_role;
+    const use = async (r) => {
+      try { await api('portal/role', { method: 'POST', body: { party: r.party, party_role: r.party_role } }); toast('بقى الدور النشط: ' + r.name); S.meta = null; PORTAL.home = null; await boot(); }
+      catch (e) { toast(tr(e.message), true); }
+    };
+    const cards = roles.map((r) => h('div', { class: 'panel', style: 'margin-bottom:8px' + (r.active ? ';border-color:var(--navy)' : '') },
+      h('div', { class: 'dz-sec-row' },
+        h('div', {}, h('b', {}, r.name), h('small', { class: 'muted', style: 'display:block' }, nm(r) + ' • ' + r.party)),
+        r.active ? h('span', { class: 'badge' }, 'الدور النشط') : h('button', { class: 'btn sm gold', onclick: () => use(r) }, 'استخدم الدور ده'))));
+    const keys = Object.keys(labels);
+    const head = h('tr', {}, h('th', {}, 'الصلاحية'), ...roles.map((r) => h('th', {}, nm(r))));
+    const rows = keys.map((k) => h('tr', {}, h('td', {}, lbl(k)), ...roles.map((r) => {
+      const v = ((((pr.by_role || []).find((x) => x.party === r.party)) || {}).values || {})[k];
+      return h('td', { class: v ? '' : 'muted' }, v ? '✓' : '—');
+    })));
+    box.replaceChildren(
+      h('h1', { class: 'dz-h1' }, 'الأدوار والصلاحيات'),
+      h('div', { class: 'muted', style: 'margin-bottom:10px' }, 'الحساب الواحد ممكن يكون له أكتر من دور (وكيل، مالك، عميل). الدور النشط هو اللي بيحدد الشاشات والصلاحيات.'),
+      ...cards,
+      h('div', { class: 'panel' }, h('h4', {}, 'مصفوفة الصلاحيات'), h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, head), h('tbody', {}, rows))),
+        h('small', { class: 'muted', style: 'display:block;margin-top:8px' }, 'الصلاحيات دي بتتحدد من نوع الدور. لو محتاج صلاحية زيادة على حسابك كلّم الشركة.')));
+  }).catch((e) => box.replaceChildren(h('div', { class: 'err' }, tr(e.message))));
+  return portalShell('roles', box);
+}
 function portalShell(cur, ...body) {
   const m = S.meta, hm = PORTAL.home, items = portalNav(), wa = m.settings.emergency_whatsapp; const name = hm ? hm.party.name : m.user.name;
   const on = (k) => cur === k || (k === 'home' && cur === 'shipment' && !(hm && hm.kind === 'client')) || (k === 'trips' && cur === 'shipment') || (k === 'bols' && cur === 'bol');   // في تطبيق العميل تفاصيل الشحنة تبع «الرحلات»
@@ -11878,9 +11912,9 @@ function portalShell(cur, ...body) {
   document.title = tr(brand());
   mount(h('div', { class: 'dz' },
     annBar(),
-    h('header', { class: 'dz-top' }, h('div', { class: 'dz-brandline' }, brandLogo('#/home'), hm ? h('a', { class: 'dz-org', href: '#/home', title: 'الرئيسية' }, hm.party.name) : null), h('span', { class: 'sp' }), isClient ? null : h('button', { type: 'button', class: 'btn ghost sm dz-guide-hbtn', onclick: () => guideOpen() }, icon(IC.doc, 16), h('span', { class: 'g-lbl' }, 'دليل الخطوات')), h('button', { type: 'button', class: 'btn ghost sm asst-hbtn', title: 'المساعد', 'aria-label': 'المساعد', onclick: () => assistToggle() }, '💬'), ntfBell(), isClient ? null : prefsBar('compact'), h('a', { class: 'dz-me', href: '#/me', title: 'حسابي', onclick: isClient ? (e) => { e.preventDefault(); clientQuick(); } : null }, h('span', {}, name, h('small', {}, hm ? `${KIND_LBL[hm.kind]} • ${hm.party.code}` : '')), h('u', {}, String((isClient && hm && hm.party.name) ? hm.party.name : (name || '?')).trim().charAt(0))), isClient ? h('button', { type: 'button', class: 'btn ghost sm dz-ham', title: 'القائمة', 'aria-label': 'القائمة', onclick: () => clientMenu() }, icon(IC.menu, 20)) : null,),
+    h('header', { class: 'dz-top' }, h('div', { class: 'dz-brandline' }, brandLogo('#/home'), hm ? h('a', { class: 'dz-org', href: '#/home', title: 'الرئيسية' }, hm.party.name) : null, hm && hm.roles && hm.roles.length > 1 ? h('a', { class: 'badge dz-rolechip', href: '#/roles', title: 'الدور النشط والصلاحيات', style: 'margin-inline-start:8px' }, ((hm.role_label && hm.role_label.ar) ? tr(hm.role_label.ar) : '') + ' · ' + hm.roles.length + ' أدوار') : null), h('span', { class: 'sp' }), isClient ? null : h('button', { type: 'button', class: 'btn ghost sm dz-guide-hbtn', onclick: () => guideOpen() }, icon(IC.doc, 16), h('span', { class: 'g-lbl' }, 'دليل الخطوات')), h('button', { type: 'button', class: 'btn ghost sm asst-hbtn', title: 'المساعد', 'aria-label': 'المساعد', onclick: () => assistToggle() }, '💬'), ntfBell(), isClient ? null : prefsBar('compact'), h('a', { class: 'dz-me', href: '#/me', title: 'حسابي', onclick: isClient ? (e) => { e.preventDefault(); clientQuick(); } : null }, h('span', {}, name, h('small', {}, hm ? `${KIND_LBL[hm.kind]} • ${hm.party.code}` : '')), h('u', {}, String((isClient && hm && hm.party.name) ? hm.party.name : (name || '?')).trim().charAt(0))), isClient ? h('button', { type: 'button', class: 'btn ghost sm dz-ham', title: 'القائمة', 'aria-label': 'القائمة', onclick: () => clientMenu() }, icon(IC.menu, 20)) : null,),
     h('div', { class: 'dz-wrap' },
-      h('aside', { class: 'dz-rail' }, items.map(link), isClient ? null : link(['guide', 'دليل الاستخدام', 'doc']), h('hr'), null, wa ? h('a', { href: waLink(wa, `استفسار - ${name}${hm ? ' (' + hm.party.code + ')' : ''}: `), target: '_blank', rel: 'noopener' }, icon(IC.phone, 21), h('span', {}, 'واتساب الشركة')) : null, link(['me', 'حسابي وخروج', 'user'])),
+      h('aside', { class: 'dz-rail' }, items.map(link), link(['roles', 'الأدوار والصلاحيات', 'user']), isClient ? null : link(['guide', 'دليل الاستخدام', 'doc']), h('hr'), null, wa ? h('a', { href: waLink(wa, `استفسار - ${name}${hm ? ' (' + hm.party.code + ')' : ''}: `), target: '_blank', rel: 'noopener' }, icon(IC.phone, 21), h('span', {}, 'واتساب الشركة')) : null, link(['me', 'حسابي وخروج', 'user'])),
       h('main', { class: 'dz-main p-main', id: 'pmain' }, body)),
     isClient
       ? h('nav', { class: 'dz-tabs dz-tabs4', 'aria-label': 'التنقل الرئيسي' }, [['home', 'الطلبات', 'req', hm && hm.summary.requests_active], ['trips', 'الرحلات', 'doc', hm && hm.summary.active], ['bols', 'البوالص', 'bol', hm && hm.summary.bols_pending], ['projects', 'المشاريع', 'proj']].map(link))
