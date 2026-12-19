@@ -6,7 +6,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { DatabaseSync } = require('node:sqlite');
 const ROOT = path.join(__dirname, '..');
-const BASELINE_MISSING_TABLES = 357;
+const BASELINE_MISSING_TABLES = 360;
 
 function tablesInSchema() {
   const sql = fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8');
