@@ -268,7 +268,7 @@ const QD = [
       return { columns: ['المستند', 'الرقم', 'ينتهي', 'الحالة'], rows: docs.map(dd => row([dd.kind || '', dd.number || '', dmy(dd.expires_at), dd.state])), empty: 'المكان مفيهوش مستندات مسجلة — كلّم المكتب', note: p.name || code }; } },
   { id: 'd_license', g: 'شغلي النهاردة', q: 'كام يوم باقي على الترخيص؟', kw: ['الترخيص', 'الرخصه', 'باقي كام يوم', 'انتهاء الرخصه'], need: (x) => x.u.role === 'driver',
     run: (x) => { const d = drvOf(x.u); if (!d || !d.license_exp) return { columns: [], rows: [], empty: 'لا يوجد تاريخ انتهاء رخصة مسجَّل — تواصل مع الإدارة.' };
-      const days = Math.round((Date.parse(String(d.license_exp).slice(0, 10)) - Date.parse(require('./dzday').today())) / 86400000);
+      const days = Math.round((Date.parse(String(d.license_exp).slice(0, 10)) - Date.parse(require('./cairoday').todayISO())) / 86400000);
       return { columns: ['انتهاء الرخصة', 'الباقي'], rows: [row([dmy(d.license_exp), days >= 0 ? `${days} يوم` : `منتهية من ${Math.abs(days)} يوم`])], empty: '', note: days < 0 ? 'الرخصة منتهية — لازم تجديد قبل أي رحلة' : null }; } },
 ];
 const QP = [

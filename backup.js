@@ -71,13 +71,29 @@ async function publicRoute({ req, res, p, method, send, readBody, HttpErr, ip })
   if (method === 'POST' && p[1] === 'ack') { const b = await readBody(req); saveState({ last_ack: new Date().toISOString(), ack_name: String(b.saved || '').slice(0, 80), ack_files: Math.max(0, Math.trunc(+b.files || 0)), ack_missing: Math.max(0, Math.trunc(+b.missing || 0)), ack_folder: String(b.folder || '').slice(0, 120) }); return send(res, 200, { ok: true }), true; }
   throw new HttpErr(404, 'غير موجود');
 }
+// آخر نسخة ناجحة من النسخة الليلية (الملف المشفّر اللي بيتحفظ على السيرفر وبيتنسخ لدرايف) — مصدر تاني للطزاجة
+// 2026-12-20 (DEF-12): التنبيه كان بيقرأ last_ack بتاع سكريبت جوجل درايف المتقاعد، فالنسخ شغالة والتنبيه بيصرخ.
+function nightlyState() {
+  try {
+    // 2026-12-20: السكيما الحقيقية لـbackup_auto فيها (id, enabled, pw_enc, set_by, set_at, last_day, last_at, last_ok, last_note, verify_ok)
+    // — مفيش عمود last_success_at، والاستعلام القديم كان بيرمي استثناء ويتخفي في catch فالتنبيه يفضل شغال.
+    const r = D.db.prepare('SELECT last_ok,last_at,last_note FROM backup_auto WHERE id=1').get();
+    if (!r) return { at: null, name: null };
+    const at = r.last_ok === 1 ? (r.last_at || null) : null;
+    const nm = at && /^[Dd]iziel-backup-/.test(String(r.last_note || '')) ? String(r.last_note) : null;
+    return { at: at || null, name: nm };
+  } catch { return { at: null, name: null }; }
+}
+
 // حالة النسخ كما يراها مدير النظام (والتنبيه لو النسخ وقف)
 function status() {
   const s = state();
   const hours = s.last_ack ? Math.round((Date.now() - Date.parse(s.last_ack)) / 3600000) : null;
   const pullHours = s.last_pull ? Math.round((Date.now() - Date.parse(s.last_pull)) / 3600000) : null;
   const stage = !getKey(false) ? 'no_key' : !s.last_pull ? 'no_pull' : !s.last_ack ? 'pulled_no_ack' : hours > 50 ? 'ack_stale' : 'ok';
-  return { configured: !!getKey(false), enc: !!getEncKey(false), stage, last_pull: s.last_pull || null, pull_hours: pullHours, last_ack: s.last_ack || null, last_name: s.ack_name || s.last_name || null, bytes: s.last_bytes || null, gz: s.last_gz || null, files: s.ack_files ?? null, missing: s.ack_missing ?? null, folder: s.ack_folder || null, hours, late: (pullHours != null && pullHours > 26) || (hours != null && hours > 50), local_files: fileList().length };
+  const n = nightlyState(); const nightlyHours = n.at ? Math.round((Date.now() - Date.parse(n.at)) / 3600000) : null;
+  const fresh = [hours != null ? { h: hours, src: 'ack' } : null, nightlyHours != null ? { h: nightlyHours, src: 'nightly' } : null].filter(Boolean).sort((a, b) => a.h - b.h)[0] || null;
+  return { configured: !!getKey(false), enc: !!getEncKey(false), stage, last_pull: s.last_pull || null, pull_hours: pullHours, last_ack: s.last_ack || null, last_name: s.ack_name || s.last_name || null, bytes: s.last_bytes || null, gz: s.last_gz || null, files: s.ack_files ?? null, missing: s.ack_missing ?? null, folder: s.ack_folder || null, hours, late: (pullHours != null && pullHours > 26) || (hours != null && hours > 50), local_files: fileList().length, nightly_at: n.at, nightly_name: n.name, nightly_hours: nightlyHours, fresh_hours: fresh ? fresh.h : null, fresh_src: fresh ? fresh.src : null };
 }
 
 function keepDays() { try { var v = +require('./db').getSettings().backup_keep_days; return v > 0 ? Math.round(v) : 30; } catch (e) { return 30; } }   // 2026-12-07: مدة الاحتفاظ بنسخ قاعدة البيانات (افتراضي 30 يوم)

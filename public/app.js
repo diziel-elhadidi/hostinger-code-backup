@@ -434,7 +434,7 @@ function cell(ent, f, v, row) {
   if (cellTxt && f.badBad) return h('span', { class: 'badge', style: `background:${v === 'سليم' ? '#C6EFCE' : '#F8CBAD'}` }, cellTxt);
   return cellTxt;
 }
-const todayISO = () => dzToday();   // بند «النهاردة»: يوم القاهرة في الواجهة
+const todayISO = () => { try { const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).reduce((o, v) => (o[v.type] = v.value, o), {}); return `${p.year}-${p.month}-${p.day}`; } catch (e) { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); } };   // PL-575: تاريخ القاهرة
 
 // ---------- data ----------
 // تحميل قائمة: لو نفس القائمة اتطلبت من كذا مكان في نفس اللحظة بيطلع طلب واحد للسيرفر (إلا لو حصلت كتابة بعد ما الطلب بدأ)
@@ -4678,7 +4678,8 @@ function backupPanel() {
   const rotate = async () => { if (!await askConfirm('تجديد مفتاح النسخ الاحتياطي؟ السكريبت الحالي على جوجل هيقف، ولازم تنسخ السكريبت الجديد وتلصقه مكانه.', 'تجديد المفتاح', true)) return; try { await api('backup-key', { method: 'POST' }); toast('تم تجديد المفتاح. انسخ السكريبت الجديد.'); draw(await api('backup-status')); } catch (e) { fail(e); } };
   const mb = (n) => n == null ? '' : n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
   const draw = (st) => box.replaceChildren(h('h4', {}, 'نسخة احتياطية إضافية على جوجل درايف'),
-    st.last_ack ? h('div', { class: 'asst-chk ' + (st.late ? 'warn' : 'ok') }, h('span', {}, st.late ? 'النسخ متوقف. آخر نسخة اتحفظت على درايف: ' : 'آخر نسخة اتحفظت على درايف: ', h('b', { dir: 'ltr' }, fmtDate(st.last_ack.slice(0, 10)) + ' ' + new Date(st.last_ack).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })), st.gz ? ` • ${mb(st.gz)}` : '', st.files != null ? ` • المرفقات: ${st.files}` : '', st.missing ? ` (باقي ${st.missing} للمرة الجاية)` : ''))
+    st.fresh_src === 'nightly' && st.fresh_hours != null && st.fresh_hours <= 26 ? h('div', { class: 'asst-chk ok' }, h('span', {}, 'آخر نسخة ليلية ناجحة على السيرفر: ', h('b', { dir: 'ltr' }, new Date(st.nightly_at).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', hour12: false })), st.nightly_name ? ` • ${st.nightly_name}` : '', ` • من ${st.fresh_hours} ساعة`))
+    : st.last_ack ? h('div', { class: 'asst-chk ' + (st.late ? 'warn' : 'ok') }, h('span', {}, st.late ? 'النسخ متوقف. آخر نسخة اتحفظت على درايف: ' : 'آخر نسخة اتحفظت على درايف: ', h('b', { dir: 'ltr' }, fmtDate(st.last_ack.slice(0, 10)) + ' ' + new Date(st.last_ack).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })), st.gz ? ` • ${mb(st.gz)}` : '', st.files != null ? ` • المرفقات: ${st.files}` : '', st.missing ? ` (باقي ${st.missing} للمرة الجاية)` : ''))
       : h('div', { class: 'asst-chk warn' }, st.last_pull ? 'السكريبت سحب نسخة، ولسه ما أكدش حفظها على درايف.' : 'لم تُحفظ نسخة على درايف بعد. اتبع هذه الخطوات مرة واحدة.'),
     h('p', { class: 'muted', style: 'margin:8px 0 4px' }, 'ينشئ النظام نسخة يومية على السيرفر نفسه. وهذه النسخة إضافية خارجه: سكريبت على حساب جوجل الخاص بالشركة يسحب قاعدة البيانات والمرفقات كل يوم ويحفظها في مجلد على درايف.'),
     h('ol', { class: 'bk-steps', style: 'margin:6px 18px;line-height:1.9' }, h('li', {}, 'اضغط "نسخ سكريبت درايف".'), h('li', {}, 'افتح ', h('a', { href: 'https://script.google.com/home/projects/create', target: '_blank', rel: 'noopener' }, 'script.google.com'), ' بحساب جوجل بتاع الشركة واعمل مشروع جديد، وامسح اللي فيه والصق السكريبت.'), h('li', {}, 'اختار الدالة setup من فوق واضغط Run، ووافق على الصلاحيات (مرة واحدة).'), h('li', {}, 'خلاص: كل يوم الساعة 3 الفجر النسخة بتتحفظ في فولدر "نسخ احتياطية - ديزل" على درايف، وبتفضل آخر 30 نسخة.')),

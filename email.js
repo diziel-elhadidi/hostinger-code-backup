@@ -34,7 +34,7 @@ const unsubLink = (email) => `${siteUrl()}/api/unsub?e=${encodeURIComponent(emai
 const footer = (email) => fill(D.getSettings().email_footer || 'إذا لم تكن تريد أن تصلك رسائل منّا مرة أخرى: {unsub}', { unsub: unsubLink(email) });
 
 // ---------- الإرسال ----------
-const todayCount = (user) => D.db.prepare("SELECT COUNT(*) n FROM email_log WHERE by_user=? AND status='sent' AND substr(at,1,10)=?").get(user, require('./dzday').today()).n;
+const todayCount = (user) => D.db.prepare("SELECT COUNT(*) n FROM email_log WHERE by_user=? AND status='sent' AND substr(at,1,10)=?").get(user, require('./cairoday').todayISO()).n;
 const limitOf = () => { const n = +D.getSettings().email_daily_limit; return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 50; };
 async function sendAs({ u, to, subject, body, entity, ref, marketing, follow_up_days, bad }) {
   if (entity && ref && Object.prototype.hasOwnProperty.call(M.entities, entity) && D.isTestRow(entity, ref)) throw bad('هذا السجل موسوم كبيانات اختبار، ولا يمكن إرسال بريد أو حملة حقيقية منه.');   // حارس قبل الإرسال (PH-02-F04)
