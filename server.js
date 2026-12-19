@@ -1800,6 +1800,9 @@ async function apiInner(req, res, url) {
     { m: 'POST', p: '/password', k: 'session', w: 'تغيير باسورد المستخدم لنفسه' },
     { m: 'POST', p: '/2fa', k: 'self-state', w: 'إعداد التحقق الثنائي لنفس المستخدم' },
     { m: 'POST', p: '/webauthn', k: 'session', w: 'تسجيل/دخول البصمة — مفاتيح المستخدم نفسه' },
+    // 2026-12-19 (قرار محمد): مسار المراجعة بيمس البند نفسه — الكود جوه المسار/الجسم، فمش محتاج X-Task-Ref
+    { m: 'POST', p: '/tasknotes', k: 'review', w: 'ملاحظة مراجعة على بند — الكود في الجسم' },
+    { m: 'POST', p: '/planflow', k: 'review', w: 'خطوة في سلسلة الاعتماد — الكود في الجسم' },
     { m: 'POST', p: '/me', k: 'self-state', w: 'ملف المستخدم لنفسه' },
     { m: 'PUT', p: '/me', k: 'self-state', w: 'ملف المستخدم لنفسه' },
     { m: 'PUT', p: '/prefs', k: 'self-state', w: 'تفضيلات المستخدم لنفسه' },
