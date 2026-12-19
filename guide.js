@@ -176,6 +176,8 @@ function getGuide(u, reqRole) {
   const pct = total ? Math.round((doneCount / total) * 100) : 0;
   const firstIncomplete = steps.find(s => !s.done && !s.deferred) || steps.find(s => !s.done) || null;   // 2026-12-06: null لما الكل مكتمل (كان بيرجّع أول خطوة غلط)
   const seenOpen = D.db.prepare("SELECT 1 FROM guide_events WHERE user_id=? AND role=? AND event='opened' LIMIT 1").get(u.id, role);
+  // 2026-12-19 (طلب محمد): الدليل ما يفتحش لوحده للمالك والأدمن — هما اللي بيديروا النظام، مش محتاجين دليل خطوات.
+  const _noGuide = ['admin', 'executive'].includes(String(u.role || '')) || (() => { try { return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } })();
   return {
     role,
     roles: Object.keys(STEPS),
@@ -186,7 +188,8 @@ function getGuide(u, reqRole) {
     first_incomplete: firstIncomplete ? firstIncomplete.id : null,
     skipped: skippedRole,
     dismissed: dismissedForever,
-    auto_open: !seenOpen && !skippedRole && !dismissedForever && doneCount < total,
+    hidden: _noGuide,
+    auto_open: !_noGuide && !seenOpen && !skippedRole && !dismissedForever && doneCount < total,
   };
 }
 

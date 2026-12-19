@@ -13596,7 +13596,7 @@ function guideShot(step) {
 async function guideBoot() {
   if (GUIDE.booted || !S.meta) return; GUIDE.booted = true;
   if (S.meta.portal) return;   // 2026-12-07 (قرار محمد): مفيش دليل خطوات ولا فتح تلقائي في تطبيق العميل
-  const g = await guideLoad(); if (g && g.auto_open) guideOpen(g.first_incomplete, true);
+  const g = await guideLoad(); if (g && g.auto_open && !g.hidden) guideOpen(g.first_incomplete, true);
 }
 function guideClose() {
   if (!GUIDE.drawer) return;
@@ -13616,7 +13616,7 @@ async function guideOpen(stepId, isAuto = false) {
       h('div', { class: 'dz-gd-h' },
         h('div', {}, h('h3', {}, `دليل خطواتك · ${GUIDE_ROLE_NAME[g.role] || g.role}`),
           h('small', { class: 'muted' }, `خطوة ${cur.ord} من ${g.total} · ${g.pct}% مكتمل${nextStep ? ' · القادمة: ' + nextStep.title : (g.done_count >= g.total ? ' · خلّصت كل الخطوات' : '')}`)),
-        h('button', { type: 'button', class: 'btn ghost sm dz-gd-x', 'aria-label': 'إغلاق الدليل', onclick: guideClose }, '×')),
+        h('button', { type: 'button', class: 'btn ghost sm dz-gd-x', 'aria-label': 'إغلاق الدليل', onclick: async () => { await guideEvent('dismissed'); guideClose(); } }, '×')),
       h('div', { class: 'dz-gd-bar' }, h('i', { style: `width:${g.pct}%` })),
       h('ol', { class: 'dz-gd-steps' }, g.steps.map(s => h('li', { class: (s.done ? 'done ' : '') + (s.id === cur.id ? 'now' : '') },
         h('button', { type: 'button', onclick: () => { GUIDE.stepId = s.id; render(); } },
@@ -13648,7 +13648,7 @@ async function guideOpen(stepId, isAuto = false) {
 }
 async function guideAttachStartCard(container) {
   if (!container) return;
-  const g = await guideLoad(); if (!g || g.skipped || g.dismissed || g.done_count >= g.total) return;
+  const g = await guideLoad(); if (!g || g.hidden || g.skipped || g.dismissed || g.done_count >= g.total) return;
   if (container.querySelector('.dz-gstart')) return;
   const top3 = g.steps.slice(0, 3);
   const card = h('details', { class: 'panel dz-gstart', 'aria-label': 'ابدأ من هنا' },
