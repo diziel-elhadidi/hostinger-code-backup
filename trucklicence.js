@@ -318,6 +318,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   }
 
   if (method === 'POST' && p[2] === 'doc-review') {
+    // 2026-12-19 (مراجعة أمنية — بند ٢): مسار اعتماد/رفض مستند العربية كان بلا أي فحص دور — أي حساب داخل يعتمد مستندات أي عربية.
+    //   نفس قائمة اعتماد الرخصة (APPROVE_ROLES) بالظبط.
+    if (APPROVE_ROLES.indexOf(String(u.role || '')) === -1) { try { D.audit(u.username, 'truck_doc_review_denied', 'trucks', truckCode, { ip: '-' }); } catch (e) {} throw forbid('اعتماد أو رفض مستندات العربية للتشغيل ومدير التشغيل والإدارة بس'); }
     const b = await readBody(req);
     let outF = null;
     try { outF = reviewDoc(truckCode, b.kind, String(b.action || ''), b.reason, { username: u.username, role: u.role }); } catch (e) { throw bad(e.message); }

@@ -51,6 +51,7 @@ require('./codes');   // تحميل مبكر: يجهّز جدول phone_verify �
 try { require('./axleload').ensure(); } catch (e) { console.error('axleload.ensure', e.message); }
 try { require('./legal').warnIfMissing(); } catch (e) { console.error('legal.enforceState', e.message); }   // 2026-12-15: تحذير واضح في اللوج لو مفتاح الإجبار القانوني غايب
 try { require('./combination').ensure(); } catch (e) { console.error('combination.ensure', e.message); }   // 2026-12-15: تشكيلة الرحلة (قاطرة + مقطورة)
+try { require('./periodlock').ensure(); } catch (e) { console.error('periodlock.ensure', e.message); }   // 2026-12-19 (مراجعة أمنية — بند ٤): ensure() مكانش بيتنادى خالص، فجدول الأقفال والترجرز ماكانوش موجودين وقفل الفترات مش شغال
 // 2026-12-15 17:54 (main، رسالة «ضيف TM.ensure() وقت البوت» + مراجعة مستقلة): الجداول التي كانت تُنشأ كسولًا تُوجد وقت البوت.
 // جدول جديد على برود (truck_managers): أي فشل في إنشائه = البوت لا يقلع، والترانزاكشن يرجّع كل شيء.
 // جداول موجودة أصلًا: التسامح صريح — سطر لوج ونكمل، وليس exit.
@@ -753,6 +754,14 @@ function prepare(e, input, u, existing, opts = {}) {
     const byClient = of_ && of_.source === 'تطبيق';
     if (!existing && byClient) out.client_ok = full.client_ok = 'بانتظار موافقة العميل';
     if (existing && existing.client_ok && (full.truck !== existing.truck || full.driver !== existing.driver)) { out.client_ok = full.client_ok = 'بانتظار موافقة العميل'; out.client_ok_at = null; out.client_ok_note = null; }
+    // 2026-12-19 (مراجعة أمنية — بند ٢٣): تغيير السواق أو العربية كان بيسيب قبول السواق وموافقة المالك القديمين
+    //   على العربية/السواق الجديد. أي تغيير في أي منهما يرجّع الموافقتين لـ«بانتظار»، والعميل كمان.
+    if (existing && (String(full.truck || '') !== String(existing.truck || '') || String(full.driver || '') !== String(existing.driver || ''))) {
+      out.driver_ok = null; out.driver_ok_at = null; out.driver_ok_by = null; out.driver_ok_note = null;
+      out.owner_ok = null; out.owner_ok_at = null; out.owner_ok_by = null; out.owner_ok_note = null;
+      if (existing.client_ok) { out.client_ok = 'بانتظار موافقة العميل'; out.client_ok_at = null; out.client_ok_note = null; }
+      try { D.audit(u && u.username, 'op_assignment_reset_approvals', 'operations', existing.code, { from_truck: existing.truck || null, to_truck: full.truck || null, from_driver: existing.driver || null, to_driver: full.driver || null }); } catch (e) {}
+    }
     // إصلاح 2026-12-09: موافقة العميل تمنع بدء الرحلة (تحميل/في الطريق) فقط — بعد تحرك البضاعة لا يمكن قفل البوليصة والتسليم على موافقة ما زالت معلقة
     if (full.client_ok && full.client_ok !== 'موافق' && 'status' in out && existing && out.status !== existing.status && ['تم التحميل', 'في الطريق'].includes(out.status)) throw bad(full.client_ok === 'مرفوض' ? 'العميل رفض السيارة. غيّر السيارة أو السائق وأرسلها لموافقته مرة أخرى.' : 'الرحلة في انتظار موافقة العميل على السيارة ولن تتحرك قبلها.');
     if (full.client_ok === 'مرفوض' && 'status' in out && existing && out.status !== existing.status && out.status === 'تم التسليم') throw bad('العميل رفض السيارة — لا يمكن تأكيد تسليم الرحلة. غيّر السيارة أو السائق وأرسلها لموافقته مرة أخرى.');
@@ -1164,7 +1173,12 @@ async function apiInner(req, res, url) {
   if (method === 'GET' && p[0] === 'tasks') { try { require('./tasksync').maybeRun(D); } catch (e) {} }   // مزامنة مهام الشغل الحقيقي (مرة كل دقيقتين)
   // map-pick: أماكن العميل المحفوظة (دفتر العناوين) — فورم عرض السعر بيعرض مكان العميل الأساسي كافتراضي
   if (p[0] === 'parties' && p[1] && p[2] === 'places' && method === 'GET') {
+    // 2026-12-19 (مراجعة أمنية — بند ١): كان بيقرا عناوين العميل من غير أي جلسة (طلب مجهول رجّع العنوان والإحداثيات).
+    //   الجلسة شرط، وحساب الطرف يشوف عناوينه هو بس — أي كود تاني يتلغى (نفس قاعدة idor-guard فوق).
+    const _plu = (() => { try { return getUser(req); } catch (e) { return null; } })();
+    if (!_plu) throw new HttpErr(401, 'سجّل الدخول الأول.');
     const pt = D.getRow('parties', decodeURIComponent(p[1])); if (!pt) throw nf();
+    if (_plu.party && ['portal', 'driver', 'agent'].includes(String(_plu.role || '')) && String(pt.code).toUpperCase() !== String(_plu.party).toUpperCase()) { try { D.audit(_plu.username, 'party_places_denied', 'parties', String(pt.code), { ip: clientIp(req) }); } catch (e) {} throw forbid('غير مسموح لك بهذه العملية'); }
     let rows = []; try { rows = D.db.prepare("SELECT id,label,name,addr,city,lat,lng,COALESCE(is_default,0) is_default,COALESCE(pinned,0) pinned,COALESCE(uses,0) uses FROM client_places WHERE party_code=? ORDER BY COALESCE(is_default,0) DESC, COALESCE(pinned,0) DESC, COALESCE(uses,0) DESC, id DESC LIMIT 50").all(pt.code); } catch (e) { rows = []; }
     return send(res, 200, { party: pt.code, places: rows });
   }
@@ -1857,7 +1871,10 @@ async function apiInner(req, res, url) {
     }
     throw nf('طريقة غير مدعومة');
   }
-  if (p[0] === 'sysstatus' && method === 'GET') { if (!u) throw new HttpErr(401, 'سجّل الدخول'); return send(res, 200, require('./sysstatus').strip()); }   // 2026-12-17 (أمر main): شريط حالة — كل رقم لحظة العرض
+  if (p[0] === 'sysstatus' && method === 'GET') {   // 2026-12-19 (مراجعة أمنية — بند ١٨): كان أي حساب داخل ينادي مسار بينفّذ أوامر git متزامنة (ls-remote بمهلة ٦ ثواني) — حجب العملية كلها. شريط الحالة للإدارة بس.
+    if (!u) throw new HttpErr(401, 'سجّل الدخول');
+    if (!['admin', 'executive'].includes(String(u.role || ''))) throw forbid('شريط حالة النظام للإدارة بس');
+    return send(res, 200, require('./sysstatus').strip()); }   // 2026-12-17 (أمر main): شريط حالة — كل رقم لحظة العرض
   if (p[0] === 'doccenter') { if (await require('./doccenter').route({ req, res, p, method, u, send, readBody })) return true; }   // قسم التوثيق والقرارات (2026-12-12)
   if (p[0] === 'caps') { if (await require('./caps').route({ req, res, p, method, u, send, readBody })) return true; }   // الصلاحيات: جدول واحد ودالة واحدة (2026-12-12)
   if (p[0] === 'mytodo') { if (await require('./mytodo').route({ req, res, url, p, method, u, send })) return true; }
@@ -2067,8 +2084,19 @@ async function apiInner(req, res, url) {
 // وبين /api/ledger-summary. صفر SQL جديد وصفر معادلة فلوس جديدة.
 const RECEIVABLE_SQL = "SELECT p.code, p.name, ROUND(SUM(l.net),2) AS bal, '' AS late FROM ledger l JOIN parties p ON p.code = l.party WHERE l.void = 0 AND substr(l.date,1,10) <= ? GROUP BY p.code, p.name HAVING SUM(l.net) > 0 ORDER BY bal DESC LIMIT ";
 if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصيل رقم اللوحة — الصفوف التي كوّنت الرقم
+    // 2026-12-19 (مراجعة أمنية — بند ٢١): كان بلا أي فحص دور: أي حساب داخل (منهم العمليات) بيقرا أسعار العروض وأرصدة العملاء.
+    //   القراءة لموظفي اللوحة بس، والمستحق على العملاء للمالية (نفس صلاحية /api/ledger-summary).
+    const _dd = (() => { try { return getUser(req); } catch (e) { return null; } })();
+    if (!_dd) throw new HttpErr(401, 'سجّل الدخول');
+    const _DASH_ROLES = ['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr', 'operations', 'ops_mgr', 'sales', 'sales_mgr', 'data', 'reviewer', 'fleet_mgr', 'privacy_officer'];
+    if (!_DASH_ROLES.includes(String(_dd.role || ''))) { try { D.audit(_dd.username, 'dash_drill_denied', 'dashboard', null, { ip: clientIp(req), role: _dd.role }); } catch (e) {} throw forbid('هذه الشاشة غير متاحة لنوع حسابك.'); }
     const qs = new URL(url, 'http://x').searchParams;
     const k = String(qs.get('k') || 'trips');
+    // أرصدة العملاء مالية — نفس صلاحية /api/ledger-summary بالظبط
+    if (k === 'receivable') {
+      const _finOk = ['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr'].includes(String(_dd.role || '')) || (() => { try { return require('./backupx').ownerNames().includes(String(_dd.username || '').toLowerCase()); } catch (e) { return false; } })();
+      if (!_finOk) { try { D.audit(_dd.username, 'dash_drill_receivable_denied', 'dashboard', null, { ip: clientIp(req), role: _dd.role }); } catch (e) {} throw forbid('أرصدة العملاء للحسابات والإدارة بس.'); }
+    }
     const to = String(qs.get('to') || require('./dzday').today());
     const from = String(qs.get('from') || to.slice(0, 8) + '01');
     const lim = Math.min(Math.max(parseInt(qs.get('limit') || '200', 10) || 200, 1), 500);
@@ -3061,13 +3089,19 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     const ensure = () => { D.db.prepare("CREATE TABLE IF NOT EXISTS owner_pay_accounts(id INTEGER PRIMARY KEY AUTOINCREMENT, owner_code TEXT, label TEXT, bank TEXT, account_no TEXT, iban TEXT, active INTEGER DEFAULT 1, approved_by TEXT, approved_at TEXT, created_by TEXT, created_at TEXT, changed_by TEXT, changed_at TEXT)").run(); D.db.prepare("CREATE TABLE IF NOT EXISTS owner_pay_accounts_log(id INTEGER PRIMARY KEY AUTOINCREMENT, account_id INTEGER, owner_code TEXT, action TEXT, by_user TEXT, at TEXT, detail TEXT)").run(); };
     ensure();
     const S4 = D.getSettings(); const approvers = String(S4.owner_acct_approver_roles || 'admin,executive').split(',').map(x => x.trim()).filter(Boolean);
+    // 2026-12-19 (مراجعة أمنية — بند ١٩ + قرار Main): قراءة حسابات بنك الملاك للمالية والإدارة العليا بس،
+    //   وأي إضافة أو إلغاء لحساب صرف = المالك أو مدير النظام بس (التنفيذي يقرأ ولا يضيف).
+    const _ownerAcct = (() => { try { return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } })();
+    const _acctRead = ['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr'].includes(String(u.role || '')) || _ownerAcct;
+    const _acctWrite = String(u.role || '') === 'admin' || _ownerAcct;
+    if (!_acctRead) { try { D.audit(u.username, 'owner_accounts_denied', 'owner_pay_accounts', null, { ip: clientIp(req), method: method }); } catch (e) {} throw forbid('حسابات مالك السيارة للمالية والإدارة العليا بس'); }
     if (method === 'GET') {
       const oc = String((p[1] || '') + '').trim();
       const rows = oc ? D.db.prepare('SELECT * FROM owner_pay_accounts WHERE owner_code=? ORDER BY active DESC, id DESC').all(oc) : D.db.prepare('SELECT * FROM owner_pay_accounts ORDER BY id DESC LIMIT 500').all();
       return send(res, 200, { accounts: rows }), true;
     }
     if (method === 'POST' && !p[1]) {
-      if (!approvers.includes(u.role) && !require('./backupx').ownerNames().includes(String(u.username).toLowerCase())) throw forbid('اعتماد حسابات مالك السيارة: ' + approvers.map(a => M.ROLES[a] || a).join(' أو ') + ' فقط');   // EX-117c: نص الرفض يُولد من نفس الإعداد owner_acct_approver_roles
+      if (!_acctWrite) { try { D.audit(u.username, 'owner_account_add_denied', 'owner_pay_accounts', null, { ip: clientIp(req), role: u.role }); } catch (e) {} throw forbid('إضافة حساب صرف معتمد: المالك أو مدير النظام بس'); }
       const b = await readBody(req); const owner = String(b.owner_code || '').trim(); const acct = String(b.account_no || '').replace(/\s+/g, '');
       if (!owner) throw bad('كود مالك السيارة مطلوب'); if (!acct && !String(b.iban || '').trim()) throw bad('رقم الحساب أو الآيبان مطلوب');
       const now2 = D.now(); let id = null;
@@ -3075,7 +3109,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       return send(res, 200, { ok: true, id }), true;
     }
     if (method === 'POST' && p[1] && p[2] === 'deactivate') {
-      if (!approvers.includes(u.role) && !require('./backupx').ownerNames().includes(String(u.username).toLowerCase())) throw forbid('إلغاء حساب معتمد: ' + approvers.map(a => M.ROLES[a] || a).join(' أو ') + ' فقط');   // EX-117c: نفس المصدر
+      if (!_acctWrite) { try { D.audit(u.username, 'owner_account_deactivate_denied', 'owner_pay_accounts', String(p[1]), { ip: clientIp(req), role: u.role }); } catch (e) {} throw forbid('إلغاء حساب صرف معتمد: المالك أو مدير النظام بس'); }
       const row = D.db.prepare('SELECT * FROM owner_pay_accounts WHERE id=?').get(+p[1]); if (!row) throw nf('الحساب غير موجود');
       const b = await readBody(req); const why = String(b.reason || '').trim().slice(0, 300); const now3 = D.now();
       D.tx(() => { D.db.prepare('UPDATE owner_pay_accounts SET active=0, changed_by=?, changed_at=? WHERE id=?').run(u.username, now3, row.id); D.db.prepare("INSERT INTO owner_pay_accounts_log(account_id,owner_code,action,by_user,at,detail) VALUES(?,?,?,?,?,?)").run(row.id, row.owner_code, 'deactivated', u.username, now3, why || null); D.audit(u.username, 'owner_account_deactivated', 'owner_pay_accounts', String(row.id), { owner: row.owner_code, reason: why }); });

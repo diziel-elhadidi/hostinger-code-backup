@@ -62,6 +62,19 @@ function stageNoOf(o) { let ev = 0; try { const r = D.db.prepare('SELECT MAX(sta
   const st = o.status === 'مقفلة مالياً' ? 'تم التسليم' : o.status; return Math.max(ev, STATUS_STAGE[st] || NUM.CREATE); }
 const driverOf = (u) => { if (!u) return null; if (u.role === 'driver') return u.party; if (u.role !== 'portal') return null; const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; };
 const goodTime = (s, back) => { const t = Date.parse(s); if (!isFinite(t)) return null; const n = Date.now(); if (t > n + 120e3) return null; if (!back && n - t > OFFLINE_MS) return null; return new Date(t).toISOString(); };
+// 2026-12-19 (مراجعة أمنية — بند 8): مسار السواق كان بيسجل «تم التسليم» بلا أي إثبات. بوابة الإثبات هنا:
+//   POD مرفوع على النقلة أو بوليصة موقّعة (bol_signatures). التحميل والتحرك مش متأثرين.
+function deliveryProofOk(op) {
+  try { if (require('./payproof').hasPod(String(op))) return { ok: true, via: 'pod' }; } catch (e) {}
+  try { const r = D.db.prepare('SELECT COUNT(*) c FROM bol_signatures s JOIN bols b ON b.id=s.bol_id WHERE b.op_code=?').get(String(op)); if (r && +r.c > 0) return { ok: true, via: 'bol_signature' }; } catch (e) {}
+  return { ok: false, why: 'تسجيل «تم التسليم» محتاج إثبات تسليم الأول: مستند POD مرفوع على النقلة أو بوليصة موقّعة. ارفع المستند وبعدها سجّل التسليم.' };
+}
+// 2026-12-19 (مراجعة أمنية — بند 10): حد الوزن كان بيتحسب ويتعرض وبس. لو فيه وزن مسجل فوق السقف (band=block)
+//   الحركة بتتقفل — قبل كده النقلة كانت بتتحرك 70 طن على عربية حدها 40.
+function weightBlock(op) {
+  try { const W = require('./weigh'); const lc = W.limitCheck(String(op)); if (lc && lc.blocked) return { ok: false, why: lc.message || 'الوزن فوق السقف المسموح — قلّل الحمولة أو قسّمها.' }; } catch (e) {}
+  return { ok: true };
+}
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] === 'driver' && p[1] === 'stage' && method === 'POST') {
     const dc = driverOf(u); if (!dc) throw forbid('هذه الصفحة لحسابات السائقين فقط');
@@ -77,6 +90,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (!has(o.code, PREV[st])) throw bad(`لازم تسجّل «${NAMES[PREV[st]]}» الأول.`);
     // قرار محمد 2026-12-15: لا تحميل من غير توقيع السائق على إقرار التضامن (البوابة بإعداد bol_driver_joint_sig_gate)
     if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }   // بند 494: حاجز سعر العميل
+    if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }
+    if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }
     const at = goodTime(b.event_at || new Date().toISOString(), false); if (!at) throw bad('وقت الحدث غير صالح أو أقدم من ساعة. حدّث الصفحة.');
     const to = STATUS_OF[st];
     D.tx(() => {
@@ -99,7 +114,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const at = b.event_at ? goodTime(b.event_at, true) : new Date().toISOString(); if (!at) throw bad('وقت الحدث غير صالح.');
     if (st !== NUM.ASSIGN && st > 2 && !has(o.code, PREV[st])) throw bad(`لازم «${NAMES[PREV[st]]}» تتسجل الأول.`); if (has(o.code, st)) throw bad('هذه المرحلة مسجلة بالفعل.');
     if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }   // بند 494: حاجز سعر العميل
+    if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }
+    if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }
     D.tx(() => rec(o.code, st, { user: u.username, role: u.role, event_at: at, reason: why || null })); D.bump(); return send(res, 200, { ok: true, stages: view(o.code) }), true; }
   return false; }
-module.exports = { route, rec, has, view, backfill, ensureAssigned, stageNoOf, clientPriceOk, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
+module.exports = { route, rec, has, view, backfill, ensureAssigned, stageNoOf, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
 try { const n = module.exports.backfill(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }

@@ -174,8 +174,12 @@ function restoreDeleted(id, user, ip) {
   if (!cols.size) throw Object.assign(new Error('الجدول غير موجود: ' + tbl), { status: 400 });
   const keys = Object.keys(row).filter(k => cols.has(k));
   if (!keys.length) throw Object.assign(new Error('لا توجد أعمدة قابلة للاسترجاع'), { status: 400 });
-  const sql = 'INSERT OR REPLACE INTO "' + tbl + '" (' + keys.map(k => '"' + k + '"').join(',') + ') VALUES (' + keys.map(() => '?').join(',') + ')';
-  D.db.prepare(sql).run(...keys.map(k => row[k]));
+  // 2026-12-19 (مراجعة أمنية — بند ٢٠): استرجاع صف محذوف كان بيعيد جلسات مقفولة للحياة،
+  //   و INSERT OR REPLACE بيكتب الصف القديم فوق الصف الحالي. الجلسات مستثناة، والاسترجاع ما يمسحش صف موجود.
+  if (/^(sessions|auth_tokens)$/i.test(tbl)) throw Object.assign(new Error('صفوف الجلسات/التوكنات ما تترجعش من اللقطات — الدخول يتعمل من جديد'), { status: 400 });
+  const sql = 'INSERT OR IGNORE INTO "' + tbl + '" (' + keys.map(k => '"' + k + '"').join(',') + ') VALUES (' + keys.map(() => '?').join(',') + ')';
+  const _ins = D.db.prepare(sql).run(...keys.map(k => row[k]));
+  if (!_ins.changes) throw Object.assign(new Error('الصف موجود بالفعل — الاسترجاع مش بيكتب فوق الصف الحالي'), { status: 409 });
   D.bump();
   log({ action: 'restore', entity: tbl, entity_id: r.code || '', before: { deleted_row_id: r.id, at: r.at }, after: { restored: keys.length + ' عمود' }, detail: 'استرجاع صف محذوف من اللقطة', username: (user && (user.username || user)) || 'system:script', role: (user && user.role) || 'system', surface: 'script', ip: ip || '-', request_id: 'rst-' + r.id });
   return { ok: true, tbl, code: r.code, restored_columns: keys.length };
