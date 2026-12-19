@@ -1840,6 +1840,8 @@ async function apiInner(req, res, url) {
     { m: 'POST', p: '/driver/load-photo', k: 'append', w: 'صورة التحميل — إلحاق مرفق' },
     { m: 'POST', p: '/driver/pod', k: 'append', w: 'إثبات التسليم — إلحاق مرفق' },
     { m: 'POST', p: '/driver/sos', k: 'append', w: 'بلاغ طوارئ — إلحاق بلاغ' },
+    { m: 'POST', p: '/portal/credit-ack', k: 'self-state', w: 'إقرار حد ائتماني — العميل بيوقّع على حدّه هو (2026-12-19 بند ٣)' },
+    { m: 'POST', p: '/hr/my-docs', k: 'append', w: 'رفع مستند الموظف — إلحاق مرفق في سجله (2026-12-19 بند ٨)' },
     { m: 'POST', p: '/bol', k: 'doc', w: 'إصدار/نسخة جديدة/توقيع مستند بوليصة — ليس تحريرًا على بيانات، ووثيقة يجب أن تصدر' }   // 2026-12-14 (قرار محمد عبر main): حارس المهمة للتحرير وليس للمستندات
   ];
   { const W = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
