@@ -240,20 +240,9 @@ try { seedRisks(); } catch (e) { console.error('seedRisks', e.message); }
 try { D.db.prepare("UPDATE dev_defects SET kind='خطر أمني' WHERE kind NOT IN ('عطل','خطر أمني','خطر بيانات','خطر مالي','خطر تشغيلي')").run(); } catch (e) { console.error('defect kind normalize', e.message); }
 
 // ===== غرفة العمليات: ٤ بوابات + شريط «الواقف النهاردة» — كل رقم محسوب من القاعدة لحظة العرض =====
-const GATES = [
-  ['legal', 'جاهز قانونيًا', 'عقد، بوليصة، سجل تجاري، رقم ضريبي، ترخيص'],
-  ['tech', 'جاهز تقنيًا', 'النظام بيصدر بوليصة ويطبعها ويحسب فلوس ويقفل الاعتماد'],
-  ['ops', 'جاهز تشغيليًا', 'سواقين، مشرفين، عربيات، مسار'],
-  ['run', 'شغّل واقيس', 'أول ١٠ نقلات بفلوس، وكل رقم حقيقي'],
-];
+// البوابات وقواعدها في gateof.js (دالة نقية) — نفس التعريف بيستخدمه devplan.opsRoom وشاشة «سير العمل» (workflow.js).
+const { GATES, GATE_RULES, gateOf } = require('./gateof');
 if (!D.db.prepare('PRAGMA table_info(dev_plan)').all().some(c => c.name === 'gate')) D.db.exec('ALTER TABLE dev_plan ADD COLUMN gate TEXT');
-const GATE_RULES = [
-  ['legal', /بوليصة|بوليص|عقد|سجل تجاري|ضريبي|ضريبة|ترخيص|قانون|امتثال|شروط|محامي/],
-  ['tech', /باتش|نظام|شاشة|كود|قاعدة|تقني|API|اختبار|إصدار|تشفير|نسخ احتياطي/],
-  ['ops', /سائق|سواق|شوفير|عربية|شاحنة|مقطورة|مسار|تشغيل|مشرف|أسطول|صيانة|مستودع/],
-  ['run', /نقلة|نقلات|عميل|سعر|فلوس|فاتورة|تحصيل|مدفوع|عهدة|عمولة/],
-];
-const gateOf = (r) => { if (r.gate) return r.gate; const t = String(r.title || '') + ' ' + String(r.note || ''); for (const [g, re] of GATE_RULES) if (re.test(t)) return g; return null; };
 function opsRoom() {
   const now_ = now();
   const items = list();
@@ -284,4 +273,4 @@ function opsRoom() {
   return { read_at: now_, strip, gates, side: { n: side.length, rows: side.slice(0, 200) }, total: items.length };
 }
 
-module.exports = { opsRoom, GATES, freezeMode, decisionOf, frozenGuard, histMax, stampDec, planLog, freeze, unfreeze, planLogs, decisionList, plans, planOf, savePlan, savePhase, removePlanDef, KINDS, REVIEW, DEF_STATUS, DEF_SEV, DEF_KIND, seedRisks, defects, saveDefect, removeDefect, list, save, remove: removePlan, proofsOf, proofCounts, proofRow, planExists, addProof, reviewProof, removeProof, histOf, histAll, docSet, DOC_ST };
+module.exports = { opsRoom, GATES, GATE_RULES, gateOf, freezeMode, decisionOf, frozenGuard, histMax, stampDec, planLog, freeze, unfreeze, planLogs, decisionList, plans, planOf, savePlan, savePhase, removePlanDef, KINDS, REVIEW, DEF_STATUS, DEF_SEV, DEF_KIND, seedRisks, defects, saveDefect, removeDefect, list, save, remove: removePlan, proofsOf, proofCounts, proofRow, planExists, addProof, reviewProof, removeProof, histOf, histAll, docSet, DOC_ST };
