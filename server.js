@@ -1492,6 +1492,8 @@ async function apiInner(req, res, url) {
   }
   if (p[0] === 'public' && p[1] === 'places' && p[2] === 'crossings' && method === 'GET') { const GC = require('./geocatalog'); return send(res, 200, { crossings: GC.crossings().map(x => ({ code: x.code, name: x.name, lat: +x.lat, lng: +x.lng, source: x.source })), crossings_i18n: GC.crossings().map(x => Object.assign(require('./i18n').pair(require('./i18n').T.crossings, x.name), { geo_code: x.code })) }), true; }   // 2026-12-14: المعابر الأربعة للتطبيق
   if (p[0] === 'deleted-rows' && method === 'GET' && (getUser(req) || {}).role === 'admin') {   // 2026-12-19 (عيب): u هنا كانت بتقع في TDZ لأن const u معرّفة في نفس الدالة بعد السطر ده   // 2026-12-15: لقطات الحذف — عرض
+    // 2026-12-19 (CI): الجدول بيتعمل عند أول حذف — قاعدة جديدة كانت بتضرب no such table: deleted_rows
+    try { D.db.exec('CREATE TABLE IF NOT EXISTS deleted_rows (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, tbl TEXT, code TEXT, row_json TEXT, src TEXT)'); } catch (e) { /* موجود */ }
     const rows = D.db.prepare('SELECT id,at,tbl,code,substr(row_json,1,400) AS head,src FROM deleted_rows ORDER BY id DESC LIMIT 200').all();
     return send(res, 200, { rows, count: rows.length }), true;
   }

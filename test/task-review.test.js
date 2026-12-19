@@ -11,6 +11,10 @@ const copy = new DatabaseSync(SRC, { readOnly: true }); copy.exec("VACUUM INTO '
 const db = new DatabaseSync(DB);
 let n = 0, bad = 0;
 const t = (ok, m) => { n++; if (!ok) { bad++; console.log('✗ ' + m); } else console.log('  ✓ ' + m); };
+// 2026-12-19 (CI): قاعدة الريبو ممكن تكون مفيهاش بنود «جديدة» — نزرع فيكستشر بدل ما التيست يقع
+{ const have = db.prepare("SELECT COUNT(*) c FROM tasks WHERE status='جديدة'").get().c;
+  if (!have) { const ins = db.prepare("INSERT INTO tasks(code,title,status,created_by,proof_kind,dept) VALUES(?,?,?,?,?,?)");
+    for (const c of ['TST-RN-1','TST-RN-2','TST-RN-3']) { try { ins.run(c, 'بند اختبار ' + c, 'جديدة', 'test', 'none', 'التطوير'); } catch (e) {} } } }
 const code = db.prepare("SELECT code FROM tasks WHERE status='جديدة' LIMIT 1").get().code;
 console.log('بند الاختبار: ' + code);
 t(RN.ensure(db) === 2, 'الجداول task_notes وtask_edits اتعملوا');
