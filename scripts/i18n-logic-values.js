@@ -174,25 +174,31 @@ function main() {
     console.log('\n+ قيم منطقية جديدة (' + added.length + ') — مش فشل، بس راجعها:');
     for (const a of added.slice(0, 20)) console.log('  + ' + a.value + '   [' + a.file + ':' + a.line + ']');
   }
+  // 2026-12-19 (أمر محمد): التراجع الحقيقي = قيمة اختفت من المستودع كله، مش من ملف واحد.
+  // نقل قاعدة من ملف لملف مش تراجع. وأي قيمة تختفي فعلًا لازم تتسجل في قايمة الاستثناءات بسبب مكتوب، وإلا تفشل.
+  const EXC = path.join(__dirname, 'i18n-logic-values.exceptions.json');
+  let exc = {};
+  try { exc = JSON.parse(fs.readFileSync(EXC, 'utf8')) || {}; } catch (e) { exc = {}; }
+  const unexcused = missing.filter((v) => !(exc[v] && String(exc[v]).trim()));
+  const stale = Object.keys(exc).filter((v) => !missing.includes(v));
+  if (missing.length) {
+    console.log('\nقيم اختفت من المستودع كله (' + missing.length + '):');
+    for (const m of missing) console.log('  - ' + m + (exc[m] ? '   [مستثناة: ' + exc[m] + ']' : '   [مش مستثناة — هتفشل]'));
+  }
+  if (stale.length) console.log('\nملاحظة: استثناءات مش مستخدمة (' + stale.length + '): ' + stale.slice(0, 10).join('، '));
   const nowByFile = {};
   for (const h of rawFound) { (nowByFile[h.file] = nowByFile[h.file] || {}); nowByFile[h.file][h.value] = (nowByFile[h.file][h.value] || 0) + 1; }
-  const goneFromFile = [];
+  let moved = 0;
   for (const f of Object.keys(base.files || {})) {
     const cur = nowByFile[f];
-    if (!cur) continue;                                  // الملف اتشال/اتغيّر اسمه — ملاحظة، مش فشل
+    if (!cur) continue;
     const b = base.files[f];
     const entries = Array.isArray(b) ? b.map((v) => [v, 1]) : Object.entries(b);
-    for (const [v, n] of entries) {
-      const have = cur[v] || 0;
-      if (have < n) goneFromFile.push({ value: v, file: f, was: n, now: have });
-    }
+    for (const [v, n] of entries) if ((cur[v] || 0) < n) moved++;
   }
-  if (goneFromFile.length) {
-    console.log('\n✗ قيم قلّت في نفس الملف اللي كانت فيه (' + goneFromFile.length + '):');
-    for (const g of goneFromFile.slice(0, 40)) console.log('  - ' + g.value + '   [' + g.file + '] كان ' + g.was + ' بقى ' + g.now);
-  }
-  if (!missing.length && !goneFromFile.length) console.log('\n✓ مفيش قيمة منطقية اتغيّرت');
-  process.exit((missing.length || goneFromFile.length) ? 1 : 0);
+  if (moved) console.log('\nملاحظة (مش فشل): ' + moved + ' قيمة قلّت في ملف — القيمة موجودة في المستودع، فده نقل مش تراجع.');
+  if (!unexcused.length) console.log('\n✓ مفيش قيمة منطقية اختفت من المستودع');
+  process.exit(unexcused.length ? 1 : 0);
 }
 
 main();
