@@ -2756,6 +2756,33 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     try { out.humans = D.db.prepare("SELECT COUNT(*) c FROM tasks WHERE assignee_type='human'").get().c; } catch (e) { out.humans = null; }
     return send(res, 200, out), true;
   }
+  if (p[0] === 'tasknotes') {   // 2026-12-19 (قرار محمد): ملاحظات المراجعة وتاريخ التعديلات — إلحاق بس، مفيش حذف
+    const RN = require('./reviewnote'); RN.ensure(D.db);
+    const who = u.name || u.username;
+    if (method === 'GET') {
+      const code = String(url.searchParams.get('code') || '').trim(); if (!code) throw bad('كود البند مطلوب');
+      return send(res, 200, { code, notes: RN.listNotes(D.db, code), edits: RN.history(D.db, code) }), true;
+    }
+    if (method === 'POST') {
+      const b = await readBody(req);
+      try { const row = RN.addNote(D.db, { code: b.code, body: b.body, by: who, at: D.now() }); return send(res, 200, { ok: true, note: row }), true; }
+      catch (e) { throw bad(e.message); }
+    }
+  }
+  if (p[0] === 'tasks' && p[2] === 'edit' && method === 'POST') {   // تعديل حقل من شاشة المهام — بيسجل قديم/جديد ويمر على بوابة الإقفال
+    const RN = require('./reviewnote'); RN.ensure(D.db);
+    const isRev = ['admin', 'executive', 'reviewer'].includes(String(u.role)) || (() => { try { return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } })();
+    if (!isRev) throw forbid('التعديل والمراجعة للإدارة التنفيذية أو المراجع');
+    const b = await readBody(req);
+    try { const r = RN.editTask(D.db, { code: decodeURIComponent(p[1]), field: b.field, value: b.value, by: u.name || u.username, at: D.now() }); return send(res, 200, Object.assign({ ok: true }, r)), true; }
+    catch (e) { throw bad(e.message); }
+  }
+  if (p[0] === 'tasks' && p[2] === 'proof-image' && method === 'POST') {   // رفع لقطة شاشة مربوطة بالبند
+    const RN = require('./reviewnote'); RN.ensure(D.db);
+    const b = await readBody(req, 12e6);
+    try { const row = RN.saveImage(D.db, { code: decodeURIComponent(p[1]), dataUrl: b.image, note: b.note, screen_no: b.screen_no, button_no: b.button_no, by: u.name || u.username, at: D.now(), dir: D.DATA_DIR }); return send(res, 200, { ok: true, proof: row }), true; }
+    catch (e) { throw bad(e.message); }
+  }
   if (p[0] === 'planflow' && method === 'POST') {
     // 2026-12-19 (طلب محمد): سلسلة اعتماد بنود الخطة — بلا دليل → بانتظار مراجعة كلود → بانتظار اعتماد المالك → معتمد ومنفّذ.
     // كل خطوة تتسجل في action_log: مين، امتى، والدليل. الحالة النهائية مش بتوصل غير بعد المراجعة والاعتماد الاتنين.

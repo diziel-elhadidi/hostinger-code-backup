@@ -34,6 +34,13 @@ const pr = RN.saveImage(db, { code, dataUrl: png, by: 'rev1', at: '2026-12-19T09
 t(pr && pr.kind === 'file' && /\.png$/.test(pr.ref), 'صف الدليل اتسجل كصورة: ' + pr.ref);
 t(fs.existsSync(path.join(TMP, pr.ref)), 'الملف موجود على القرص');
 t(CG.hasImage(db, code) === true, 'hasImage بقى true — اللقطة مربوطة بالبند');
+// ٣ب) تحصين proof_url: ممنوع يوجّه لدليل بند تاني
+const other = db.prepare("SELECT code FROM tasks WHERE code<>? LIMIT 1").get(code).code;
+db.prepare('INSERT INTO task_proofs(task_code,kind,ref,note,by,at,screen_no,button_no) VALUES(?,?,?,?,?,?,?,?)').run(other,'file','proofs/other.png','','x','2026-12-19T09:20:00Z',0,0);
+let blocked = false; try { RN.editTask(db, { code, field: 'proof_url', value: 'proofs/other.png', by: 'rev1', at: '2026-12-19T09:21:00Z' }); } catch (e4) { blocked = /بند تاني/.test(e4.message); }
+t(blocked, 'proof_url مش بيتوجّه لدليل بند تاني');
+const own = RN.editTask(db, { code, field: 'proof_url', value: pr.ref, by: 'rev1', at: '2026-12-19T09:22:00Z' });
+t(own.changed, 'proof_url بيقبل دليل نفس البند');
 // ٤) البوابة: قبل اللقطة كان الإقفال بيترفض، وبعدها بيعدي
 CG.install(db);
 const code2 = db.prepare("SELECT code FROM tasks WHERE status='جديدة' AND code<>? LIMIT 1").get(code).code;
@@ -41,6 +48,11 @@ let rejected = false; try { db.prepare("UPDATE tasks SET status='مكتملة' W
 t(rejected, 'بند تاني من غير لقطة: الإقفال اترفض');
 let ok2 = true; try { db.prepare("UPDATE tasks SET status='مكتملة' WHERE code=?").run(code); } catch (e3) { ok2 = false; console.log('  (' + e3.message + ')'); }
 t(ok2, 'البند اللي عليه لقطة: الإقفال عدّى');
+// ٥) الباب الخلفي: تعديل الحالة من editTask بيمر على نفس البوابة
+let viaEdit = false; try { RN.editTask(db, { code: code2, field: 'status', value: 'مكتملة', by: 'rev1', at: '2026-12-19T09:30:00Z' }); } catch (e5) { viaEdit = /لقطة شاشة|دليل معتمد/.test(e5.message); console.log('  (رفض editTask: ' + e5.message.slice(0, 70) + '…)'); }
+t(viaEdit, 'editTask لتغيير الحالة لمقفول من غير لقطة = مرفوض بالبوابة');
+const st2 = db.prepare('SELECT status FROM tasks WHERE code=?').get(code2).status;
+t(st2 !== 'مكتملة', 'حالة البند ماتغيّرتش بعد الرفض (' + st2 + ')');
 console.log((bad ? '✗ ' : '✓ ') + (n - bad) + '/' + n);
 try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
 process.exit(bad ? 1 : 0);
