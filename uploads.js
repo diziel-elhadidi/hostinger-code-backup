@@ -65,7 +65,7 @@ function kinds() {
     '/api/driver/profile-docs': { accepted: driver, en: { 'رخصة قيادة': 'Driving licence', 'بطاقة / سجل تجاري': 'ID / commercial register', 'صورة': 'Photo', 'شهادة تحليل مخدرات': 'Drug test certificate', 'فيش جنائي': 'Criminal record', 'تصريح دخول': 'Entry permit', 'تأشيرة': 'Visa' }, unknown: 'KIND_NOT_ALLOWED (400)' },
     '/api/driver/docs': { accepted: trip, en: { 'مصروفات طريق': 'Road expenses', 'صورة': 'Photo', 'بوليصة شحن': 'Waybill', 'إثبات تسليم (POD)': 'Proof of delivery (POD)' }, unknown: 'KIND_NOT_ALLOWED (400)' },
     '/api/portal/docs': { accepted: ['صورة', 'أخرى'], note: 'صور الطلب/النقلة من تطبيق العميل — القيمة الافتراضية أخرى', unknown: 'other (fallback, no error)' },
-    '/api/attachments': { accepted: ATT, note: 'المرفقات العامة: رخصة عربية / رخصة مقطورة / التأمين / بطاقة الرقم القومي — على الشاحنة (entity=trucks) والسواق (entity=drivers)', unknown: "أخرى (fallback — لا 400)" },
+    '/api/attachments': { accepted: ATT, note: 'المرفقات العامة: رخصة شاحنة / رخصة مقطورة / التأمين / بطاقة الرقم القومي — على الشاحنة (entity=trucks) والسواق (entity=drivers)', unknown: "أخرى (fallback — لا 400)" },
     '/api/chat/<op>/img': { accepted: [], note: 'chat photos have no kind', unknown: 'n/a' },
   };
 }

@@ -172,7 +172,7 @@ const KW = {
   waybill: ['بوليصة', 'بوليصه', 'بوالص', 'بوليصه شحن', 'waybill', 'bill of lading', 'bol', 'شحنه رقم', 'نقله رقم'],
   pod: ['اثبات تسليم', 'إثبات التسليم', 'تسليم', 'استلام', 'توقيع العميل', 'proof of delivery', 'pod', 'delivery note'],
   shipment_photos: ['صور الشحنه', 'صور شحنه', 'صوره شحنه', 'شحنه', 'تحميل', 'تفريغ', 'shipment photo'],
-  truck_driver: ['اوراق العربيه', 'أوراق العربية', 'رخصه عربيه', 'رخصه القياده', 'رخصة القيادة', 'دفتر العربيه', 'السائق', 'driver', 'vehicle papers', 'truck papers'],
+  truck_driver: ['اوراق العربيه', 'أوراق الشاحنة', 'رخصه عربيه', 'رخصه القياده', 'رخصة القيادة', 'دفتر العربيه', 'السائق', 'driver', 'vehicle papers', 'truck papers'],
   media: ['صوره', 'صور', 'photo', 'image', 'pic', 'screenshot', 'لقطه'],
   brand: ['لوجو', 'شعار', 'هويه', 'براند', 'logo', 'brand', 'identity', 'icon', 'ايقونه', 'banner', 'بانر', 'cover', 'غلاف'],
   videos: ['فيديو', 'مقطع', 'video', 'clip', 'reel'],
@@ -188,7 +188,7 @@ const DEFAULT_SECTIONS = [
   ['waybill', 'البوالص', 'admin,executive,operations,data', 'admin,executive,operations,data', 5],
   ['pod', 'إثبات التسليم', 'admin,executive,operations,data', 'admin,executive,operations,data', 6],
   ['shipment_photos', 'صور الشحنة', 'admin,executive,operations,data', 'admin,executive,operations,data', 7],
-  ['truck_driver', 'أوراق العربية والسائق', 'admin,executive,operations,data', 'admin,executive,operations,data', 8],
+  ['truck_driver', 'أوراق الشاحنة والسائق', 'admin,executive,operations,data', 'admin,executive,operations,data', 8],
   ['media', 'الميديا', 'admin,executive,sales,operations', 'admin,executive,sales', 9],
   ['other', 'مستندات أخرى', 'admin,executive', 'admin,executive', 10],
 ];

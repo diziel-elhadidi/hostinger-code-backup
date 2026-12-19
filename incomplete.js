@@ -19,7 +19,7 @@ const DEFS = [
     steps: [['البيانات الأساسية', (r) => !!(r.name && r.phone)], ['العنوان', (r) => !!r.address], ['الرقم الضريبي أو القومي', (r) => !!(r.tax_no || r.national_id)]] },
   { key: 'trucks', label: 'عربية', table: 'trucks', hasArch: true,
     name: (r) => r.code, phone: (r) => r.owner_phone, src: (r) => r.source,
-    steps: [['بيانات العربية', (r) => !!(r.head_plate && r.type)], ['المالك', (r) => !!(r.owner1 || r.owner_name)], ['الحمولة', (r) => !!r.tons], ['التأمين أو الترخيص', (r) => !!(r.insurance_exp || r.license_unit)]] },
+    steps: [['بيانات الشاحنة', (r) => !!(r.head_plate && r.type)], ['المالك', (r) => !!(r.owner1 || r.owner_name)], ['الحمولة', (r) => !!r.tons], ['التأمين أو الترخيص', (r) => !!(r.insurance_exp || r.license_unit)]] },
   { key: 'leads', label: 'فرصة', table: 'leads', hasArch: false,
     name: (r) => r.name, phone: (r) => r.phone, src: (r) => r.source,
     steps: [['شاشة الفرص — المرحلة: ' + '\u0000', () => true]],

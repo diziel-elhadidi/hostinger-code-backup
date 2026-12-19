@@ -95,7 +95,7 @@ const MAP = {
 "اكتب المسار: مكان التحميل ومكان التسليم":"Enter the route: loading place and delivery place",
 "اكتب مدة العقد (تاريخ البداية والنهاية)":"Enter the contract term (start and end date)",
 "اكتب اسم الشركة / الجهة":"Enter the company / entity name",
-"اكتب عدد العربيات المطلوبة":"Enter the number of trucks required",
+"اكتب عدد الشاحنات المطلوبة":"Enter the number of trucks required",
 "اكتب تاريخ بداية ونهاية العقد":"Enter the contract start and end dates",
 "تاريخ النهاية لازم يكون بعد تاريخ البداية":"The end date must be after the start date",
 "السداد الآجل محتاج عدد أيام":"Credit payment needs a number of days",

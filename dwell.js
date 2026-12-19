@@ -110,11 +110,11 @@ function invoiceLines(o) {
     if (!blocks) continue;
     const billedHours = round2(blocks * (m.block_hours || 6));
     const amount = round2(blocks * m.block_fee_egp);
-    lines.push({ kind: 'dwell', op: o.code, truck: o.truck || '', plate, side: SIDE[side], excess_hours: m.hours[side], blocks, block_hours: m.block_hours, block_fee_egp: m.block_fee_egp, billed_hours: billedHours, basis: 'per_block', amount, text: `عطلة ${SIDE[side]} — عربية ${plate}: ${billedHours} ${(billedHours >= 3 && billedHours <= 10) ? 'ساعات' : 'ساعة'} زيادة × ${m.block_fee_egp} = ${amount} ج` });
+    lines.push({ kind: 'dwell', op: o.code, truck: o.truck || '', plate, side: SIDE[side], excess_hours: m.hours[side], blocks, block_hours: m.block_hours, block_fee_egp: m.block_fee_egp, billed_hours: billedHours, basis: 'per_block', amount, text: `عطلة ${SIDE[side]} — شاحنة ${plate}: ${billedHours} ${(billedHours >= 3 && billedHours <= 10) ? 'ساعات' : 'ساعة'} زيادة × ${m.block_fee_egp} = ${amount} ج` });
   }
   if (m.discount_egp > 0) {
     lines.push({ kind: 'dwell_discount', op: o.code, truck: o.truck || '', plate, side: null, basis: m.discount_pct ? 'pct' : 'egp', pct: m.discount_pct, amount: -m.discount_egp, reason: m.discount_reason || '', by: m.discount_by || null, at: m.discount_at || null,
-      text: `خصم عطلة — عربية ${plate}: ${m.fee_before_discount} − ${m.discount_egp} = ${m.fee_after_discount} ج${m.discount_reason ? ' (السبب: ' + m.discount_reason + ')' : ''}` });
+      text: `خصم عطلة — شاحنة ${plate}: ${m.fee_before_discount} − ${m.discount_egp} = ${m.fee_after_discount} ج${m.discount_reason ? ' (السبب: ' + m.discount_reason + ')' : ''}` });
   }
   return { lines, total: round2(lines.reduce((s, x) => s + x.amount, 0)), state: m.state, flagged: m.flagged, deltas: m.deltas, fee_before_discount: m.fee_before_discount, discount_egp: m.discount_egp, fee_after_discount: m.fee_after_discount };
 }

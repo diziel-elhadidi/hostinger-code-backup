@@ -128,7 +128,7 @@ function assignAgent({ partyCode, truck, agentCode, bad, nf }) {
   if (t.approval && t.approval !== 'معتمد') throw bad('العربية غير معتمدة من الإدارة بعد.');
   const ag = AG.activeAgent(agentCode); if (!ag || !isLinked(ag.code, partyCode)) throw bad('هذا الوكيل غير مربوط بحسابك. أرسل له دعوة وانتظر القبول أولًا.');
   const cur = D.db.prepare("SELECT * FROM truck_agents WHERE truck=? AND status IN ('pending','active')").get(truck);
-  if (cur && cur.status === 'active') throw bad('العربية لها وكيل بالفعل. تغيير الوكيل بيتم بطلب تغيير بسبب.');
+  if (cur && cur.status === 'active') throw bad('الشاحنة لها وكيل بالفعل. تغيير الوكيل بيتم بطلب تغيير بسبب.');
   if (cur) throw bad('فيه تعيين بانتظار تأكيد الوكيل بالفعل.');
   const id = D.db.prepare('INSERT INTO truck_agents(truck,agent,party,status,created_at) VALUES(?,?,?,?,?)').run(truck, ag.code, partyCode, 'pending', D.now()).lastInsertRowid;
   D.audit(partyCode, 'truck_agent_assign', 'trucks', truck, { agent: ag.code });
@@ -243,7 +243,7 @@ function ownerDecide({ partyCode, op, action, reason, bad, nf }) {
 // الإدارة تحدد النسبة على الرحلة (في حدود السقف). التعديل بيرجّع الحالة لانتظار موافقة المالك.
 function setMargin({ by, op, pct, bad, nf }) {
   const o = require('./compute').computeAll().maps.ops.get(op); if (!o) throw nf('الرحلة غير موجودة');
-  const r = ensureMargin(o); if (!r) throw bad('هذه العربية ليس لها وكيل مفعّل.');
+  const r = ensureMargin(o); if (!r) throw bad('هذه الشاحنة ليس لها وكيل مفعّل.');
   const v = Number(pct); const cfg = marginCfg(); if (!Number.isFinite(v) || v < 0 || v > cfg.max) throw bad('النسبة من 0 إلى ' + cfg.max + '% (السقف من الإعدادات).');
   D.db.prepare("UPDATE op_agent SET pct=?, status='pending', reason=NULL, decided_at=NULL, set_by=? WHERE operation=?").run(v, by, op);
   D.audit(by, 'agent_margin_set', 'operations', op, { pct: v, was: r.pct });
@@ -359,11 +359,11 @@ Object.assign(module.exports, { trackingFor });
 const TRUCK_KEYS = ['head_plate', 'type', 'brand', 'model', 'year', 'tons', 'head_exp', 'insurance_exp', 'notes', 'trailer_plate', 'trailer_exp'];
 function truckRequestCreate({ agentCode, body, bad, nf }) {
   const party = D.getRow('parties', clip(body.party, 20)); if (!party || !isLinked(agentCode, party.code)) throw nf('هذا المالك غير مربوط بك. أرسل له دعوة وانتظر القبول.');
-  const data = {}; for (const k of TRUCK_KEYS) if (body[k] !== undefined && body[k] !== null && String(body[k]).trim() !== '') data[k] = clip(body[k], 120); if (!data.head_plate || data.head_plate.length < 3) throw bad('اكتب لوحة العربية'); if (!data.type) throw bad('اختر نوع العربية');
+  const data = {}; for (const k of TRUCK_KEYS) if (body[k] !== undefined && body[k] !== null && String(body[k]).trim() !== '') data[k] = clip(body[k], 120); if (!data.head_plate || data.head_plate.length < 3) throw bad('اكتب لوحة الشاحنة'); if (!data.type) throw bad('اختر نوع الشاحنة');
   const open = D.db.prepare("SELECT COUNT(*) n FROM agent_truck_requests WHERE agent=? AND status='pending'").get(agentCode).n; if (open >= 20) throw bad('عندك طلبات عربيات كتير مستنية. استنى رد الملّاك.');
   const id = Number(D.db.prepare('INSERT INTO agent_truck_requests(agent,party,data,status,created_at) VALUES(?,?,?,?,?)').run(agentCode, party.code, JSON.stringify(data), 'pending', D.now()).lastInsertRowid);
   D.audit(agentCode, 'agent_truck_request', 'agent_truck_requests', String(id), { party: party.code, plate: data.head_plate });
-  const NT = require('./notify'); NT.safe(() => { const ids = NT.party(party.code); if (ids.length) NT.notify(ids, { title: 'وكيلك اقترح عربية', body: 'اقترح تسجيل العربية ' + data.head_plate + ' باسمك. ادخل ووافق أو ارفض.', url: '/', tag: 'atr-' + id }); });
+  const NT = require('./notify'); NT.safe(() => { const ids = NT.party(party.code); if (ids.length) NT.notify(ids, { title: 'وكيلك اقترح شاحنة', body: 'اقترح تسجيل الشاحنة ' + data.head_plate + ' باسمك. ادخل ووافق أو ارفض.', url: '/', tag: 'atr-' + id }); });
   return { id };
 }
 const truckRequestView = (r, side) => { const d = JSON.parse(r.data || '{}'); const ag = D.db.prepare('SELECT name FROM agents WHERE code=?').get(r.agent); const pa = D.getRow('parties', r.party); return { id: r.id, status: r.status, plate: d.head_plate || '', type: d.type || '', data: d, truck: r.truck || null, reason: r.reason || '', other_name: side === 'agent' ? (pa ? pa.name : '') : (ag ? ag.name : ''), created_at: r.created_at, decided_at: r.decided_at || null, can_cancel: side === 'agent' && r.status === 'pending', can_decide: side === 'owner' && r.status === 'pending' }; };

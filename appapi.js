@@ -63,7 +63,7 @@ const myOwner = (u) => { if (u.role !== 'portal') return null; const p = partyRo
 // عربية باسم الوكيل نفسه (قرار محمد 7 ديسمبر 2026، يُلغي قرار D4 من 28 نوفمبر): كل وكيل له طرف مورد خاص به، يُنشأ أول مرة يحتاجه
 function ensureOwnParty(a, user) {
   const cur = L.ownParty(a.code); if (cur && partyRow(cur)) return cur;
-  const code = D.insert('parties', { type: 'مالك فرد', name: `${a.name} (أسطول خاص)`, phone: a.phone || '', status: 'نشط', source: 'تطبيق', notes: `طرف المورد الخاص بالوكيل ${a.code}: عربياته المسجّلة باسمه` }, user || 'system');
+  const code = D.insert('parties', { type: 'مالك فرد', name: `${a.name} (أسطول خاص)`, phone: a.phone || '', status: 'نشط', source: 'تطبيق', notes: `طرف المورد الخاص بالوكيل ${a.code}: شاحناته المسجّلة باسمه` }, user || 'system');
   D.db.prepare('UPDATE agents SET own_party=? WHERE code=?').run(code, a.code);
   return code;
 }
@@ -106,7 +106,7 @@ function fleetView(a) {
   const extra = D.db.prepare("SELECT * FROM trucks WHERE 1=1" + D.noTest('trucks') + " AND agent=? AND owner_phone IS NOT NULL AND owner_phone<>''").all(a.code).filter(t => !seen.has(t.code));
   const ownRows = L.ownTrucks(a.code).map(x => one(x));
   const managedRows = [...managed.map(r => one(r.truck, (partyRow(r.party) || {}).name || '')), ...extra.map(t => one(t.code, t.owner_name || ''))];
-  return { own_party: ownCode, own: ownRows, managed: managedRows, own_count: ownRows.length, managed_count: managedRows.length, axle_configs: Object.keys(_CAT).map((k) => ({ code: k, title: _CAT[k].title || k, tons: _CAT[k].printed_tons != null ? _CAT[k].printed_tons : _CAT[k].tons, axles: _CAT[k].axles })), axle_config_mismatch_count: (() => { try { return _TL.mismatchCount(); } catch (e) { return null; } })(), note: 'عربياتك الخاصة بتتسجّل على حسابك كمورد، والباقي بتديره لملّاك.' };
+  return { own_party: ownCode, own: ownRows, managed: managedRows, own_count: ownRows.length, managed_count: managedRows.length, axle_configs: Object.keys(_CAT).map((k) => ({ code: k, title: _CAT[k].title || k, tons: _CAT[k].printed_tons != null ? _CAT[k].printed_tons : _CAT[k].tons, axles: _CAT[k].axles })), axle_config_mismatch_count: (() => { try { return _TL.mismatchCount(); } catch (e) { return null; } })(), note: 'شاحناتك الخاصة بتتسجّل على حسابك كمورد، والباقي بتديره لملّاك.' };
 }
 
 // ---------- طلبات الأسعار على طرف الوكيل الخاص وعلى مركبات الملّاك التي يديرها ----------
@@ -213,7 +213,7 @@ async function agentRoutes(ctx) {
   if (p1 === 'own-trucks' && method === 'POST') {
     // الوكيل يسجّل مركبة باسمه: طرف المورد الخاص به يُنشأ تلقائيًا أول مرة
     const own = ensureOwnParty(a, u.username);
-    const x = await b(); const hp = String(x.head_plate || '').trim(); if (hp.length < 3) throw bad('اكتب لوحة العربية'); const ty = String(x.type || '').trim(); if (!ty) throw bad('اختر نوع العربية');
+    const x = await b(); const hp = String(x.head_plate || '').trim(); if (hp.length < 3) throw bad('اكتب لوحة الشاحنة'); const ty = String(x.type || '').trim(); if (!ty) throw bad('اختر نوع الشاحنة');
     const actor = { role: 'data', username: u.username, name: u.name };
     // نوع الجسم القياسي مطلوب في سجل العربية، وشاشة الوكيل ما بتسألش عليه: بنستنبطه من نوع العربية بقايمة أنواع المقطورات القياسية
     const bodyType = (() => {

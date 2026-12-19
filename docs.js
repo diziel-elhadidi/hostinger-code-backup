@@ -45,7 +45,7 @@ function listFor(who) {
   if (who.kind === 'supplier' || who.kind === 'owner') {
     const mineOwnD = require('./linking').ownerTruckSet(who.code);
     const trucks = c.R.trucks.filter(t => who.kind === 'supplier' ? t.supplier === who.code : mineOwnD.has(t.code));
-    for (const t of trucks) push(`العربية ${t.head_plate || t.code}`, rows('trucks', [t.code]));
+    for (const t of trucks) push(`الشاحنة ${t.head_plate || t.code}`, rows('trucks', [t.code]));
     const trailers = c.R.trailers.filter(t => t.supplier === who.code || t.owner === who.code || trucks.some(k => k.trailer === t.code));
     for (const t of trailers) push(`المقطورة ${t.plate || t.code}`, rows('trailers', [t.code]));
     const drv = new Set([...(c.maps.supDrivers.get(who.code) || []), ...trips.map(o => o.driver)]);

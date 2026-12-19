@@ -60,7 +60,7 @@ function checks(opCode, c) {
   const d = o.driver ? cc.maps.drv.get(String(o.driver)) : null;
   const t = o.truck ? cc.maps.trk.get(String(o.truck)) : null;
   if (o.driver && !d) blockers.push('كود السائق غير موجود');
-  if (o.truck && !t) blockers.push('كود العربية غير موجود');
+  if (o.truck && !t) blockers.push('كود الشاحنة غير موجود');
   if (d) {
     const dl = String(d.license_exp || '').slice(0, 10);
     if (!isDate(dl) || dl < today()) blockers.push('رخصة السائق منتهية أو غير مسجَّلة');

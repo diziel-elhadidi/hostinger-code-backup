@@ -153,12 +153,12 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   function renderFleet() {
     var box = $('#fleet'); if (!box) return; box.innerHTML = '';
     var tr = S.trucks || [];
-    if (!tr.length) { box.appendChild(el('div', 'muted', S.err.trucks ? ('تعذّرت قراءة الأسطول: ' + S.err.trucks) : 'لا عربيات مسجلة')); return; }
+    if (!tr.length) { box.appendChild(el('div', 'muted', S.err.trucks ? ('تعذّرت قراءة الأسطول: ' + S.err.trucks) : 'لا شاحنات مسجلة')); return; }
     var inOp = tr.filter(function (t) { return String(t.status) === 'في عملية'; }).length;
     var free = tr.filter(function (t) { return String(t.status) === 'متاحة'; }).length;
     var bad = tr.filter(function (t) { var l = String(t.license_status || ''); return l && !/ساري|معتمد/.test(l); }).length;
     var done = tr.filter(function (t) { return String(t.completeness || '').indexOf('ناقص') < 0 && t.completeness; }).length;
-    var big = el('div', 'big'); big.innerHTML = fmt(tr.length) + ' <small>عربية في الأسطول</small>';
+    var big = el('div', 'big'); big.innerHTML = fmt(tr.length) + ' <small>شاحنة في الأسطول</small>';
     box.appendChild(big);
     var bar = el('div', 'fbar');
     var a = el('i', 'a'); a.style.width = (tr.length ? Math.round(inOp / tr.length * 100) : 0) + '%'; bar.appendChild(a);
@@ -189,7 +189,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         btn.disabled = true;
         put('/api/trucks/' + encodeURIComponent(t.code), { ops_emp: sel.value })
           .then(function () { return reload(['trucks']); })
-          .then(function () { renderFleet(); flash('العربية اتسندت', 'ok'); })
+          .then(function () { renderFleet(); flash('الشاحنة اتسندت', 'ok'); })
           .catch(function (e) { btn.disabled = false; flash('تعذّر الإسناد: ' + e.message, 'bad'); });
       };
       r.appendChild(sel); r.appendChild(btn);
@@ -226,7 +226,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       (S.drivers || []).slice(0, 20).forEach(function (d) { var op = el('option', '', String(d.name || d.code)); op.value = d.code; dsel.appendChild(op); });
       var btn = el('button', 'btn sm brand', 'أسند');
       btn.onclick = function () {
-        if (!tsel.value && !dsel.value) { flash('اختار عربية أو سائق', 'warn'); return; }
+        if (!tsel.value && !dsel.value) { flash('اختار شاحنة أو سائق', 'warn'); return; }
         var body = {}; if (tsel.value) body.truck = tsel.value; if (dsel.value) body.driver = dsel.value;
         btn.disabled = true;
         put('/api/operations/' + encodeURIComponent(o.code), body)
