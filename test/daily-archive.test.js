@@ -14,6 +14,17 @@ if (!fs.existsSync(SRC_DB)) { console.log('SKIP: no source db — ' + SRC_DB); p
 fs.copyFileSync(SRC_DB, path.join(D, 'app.db'));
   fs.writeFileSync(path.join(D, 'files', 'x.txt'), 'hello');
   process.env.DATA_DIR = D;
+  // 2026-12-19 (أمر main): قاعدة الـCI مفيهاش مفتاح نسخة (المفتاح بيتولد من المتصفح على برود).
+  // بنولّد زوج RSA-3072 هنا للاختبار بس — بيئة تيست، مش سلوك منتج.
+  try {
+    const { generateKeyPairSync } = require("node:crypto");
+    const BK = require(path.join(ROOT, "bkkeypair"));
+    if (!BK.activeKey()) {
+      const { publicKey } = generateKeyPairSync("rsa", { modulusLength: 3072 });
+      BK.registerPublic("ci-drill", publicKey.export({ type: "spki", format: "pem" }), false);
+      console.log("seeded backup keypair for the drill");
+    }
+  } catch (e) { console.log("keypair seed failed: " + (e && e.message)); }
   process.env.DZ_ARCHIVE_HOUR = '0';
   const A = require(path.join(ROOT, 'backuparchive'));
   (async () => {
