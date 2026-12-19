@@ -2063,3 +2063,6 @@ CREATE INDEX IF NOT EXISTS truck_maint_truck ON truck_maint(truck, kind);
 
 -- ==== 2026-12-19: terms_versions — فيه كاتب حقيقي (render566/test/pw.test.js:2550 INSERT OR REPLACE) ====
 CREATE TABLE IF NOT EXISTS terms_versions(version INTEGER PRIMARY KEY, date TEXT, waybill_terms TEXT, agreement_terms TEXT, by TEXT, at TEXT);
+
+-- ==== 2026-12-19: retention_runs — الكاتب مش موجود في الريبو. اتلاقى بيتم الكتابة فيه على برود كل ~4 دقايق (kind=gps) ====
+CREATE TABLE IF NOT EXISTS retention_runs ( id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, cutoff_ms INTEGER NOT NULL, deleted INTEGER NOT NULL, kept INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL, note TEXT );
