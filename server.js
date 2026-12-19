@@ -3352,7 +3352,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     const _res = LS.applyList(rows, def, url.searchParams, { isAutoCreated, isHumanCreated });   // 2026-12-19: نفس تعريف «مولّد» اللي بيستخدمه عدّاد /api/taskstats
     if (e === 'tasks') { const _h = humanSet(); for (const r of _res.rows) r._cls = isAutoCreated(r.created_by) ? 'auto' : (isHumanCreated(r.created_by, _h) ? 'human' : 'review'); }   // تصنيف المنشئ من السيرفر
     if (e === 'tasks' && String(url.searchParams.get('brief') || '') === '1') {   // 2026-12-19 (طلب المالك): أعمدة مختصرة للبورد
-      const BK = ['id', 'code', 'title', 'status', 'dept', 'assignee', 'assignee_type', 'kind', 'created_by', '_cls', 'plan_item', 'proof_kind', 'review_state', 'priority', 'due', 'updated_at'];
+      const BK = ['id', 'code', 'title', 'status', 'dept', 'assignee', 'assignee_type', 'kind', 'created_by', '_cls', 'plan_item', 'proof_kind', 'review_state', 'priority', 'due', 'updated_at', 'project', 'proof_url', 'proof_at', 'reject_reason', 'reviewer_name', 'reviewed_at', 'review_note', 'proof_location', 'plan_steps', 'expected_proof'];   // 2026-12-19: نفس القيم بنفس الأنواع — الـbrief بيقلّل الأعمدة بس، وزوّدنا اللي الكارت بيقراه
       _res.rows = _res.rows.map((r) => { const o = {}; for (const k of BK) o[k] = r[k]; return o; });
     }
     return send(res, 200, _res);
