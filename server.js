@@ -98,7 +98,7 @@ function permErr(p, role) {
   const re = ROLE_EN[String(role || '')] || 'your account';
   const ar = hit
     ? ('هذه الشاشة تحتاج صلاحية «' + hit.ar + '». نوع حسابك الحالي «' + r + '» — كلّم مسؤول الحساب لو محتاجها.')
-    : ('هذه الشاشة غير متاحة لنوع حسابك «' + r + '». كلّم مسؤول الحساب لو محتاجها.');
+    : ('هذه الشاشة غير متاحة لنوع حسابك «' + r + '». تواصل مع مسؤول الحساب إن احتجتها.');
   const en = hit
     ? ('This screen needs the "' + hit.en + '" permission. Your account type is ' + re + '. Ask your account admin if you need it.')
     : ('This screen is not available for your account type (' + re + '). Ask your account admin if you need it.');
@@ -194,7 +194,7 @@ async function sendAgreementCode(offerCode, clientCode, price) {
     const tos = D.db.prepare("SELECT email FROM users WHERE role='portal' AND active=1 AND party=? AND email IS NOT NULL AND email<>''").all(clientCode).map(r => r.email).filter(e => ML.EMAIL_RE.test(e));
     if (!tos.length) return;
     const { code, expires_in_min } = AC.issue(offerCode, price);
-    const mm = ML.render('كود الموافقة على الاتفاق — ' + offerCode, [`كود الموافقة: ${code}`, `الكود صالح ${expires_in_min} دقايق ويُستخدم مرة واحدة.`, 'لو مش متوقّع الرسالة دي تجاهلها.']);
+    const mm = ML.render('كود الموافقة على الاتفاق — ' + offerCode, [`كود الموافقة: ${code}`, `الكود صالح ${expires_in_min} دقائق ويُستخدم مرة واحدة.`, 'إن لم تكن متوقعًا هذه الرسالة فتجاهلها.']);
     await ML.send(tos.map(to => ({ to, subject: 'كود الموافقة على الاتفاق', text: mm.text, html: mm.html })));
   } catch (e) { console.error('agreement code send:', e && e.message); }
 }
@@ -486,7 +486,7 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'operations' && full.ins_price != null && +full.ins_price > 0) { const ic = String((full.ins_company != null ? full.ins_company : (existing ? existing.ins_company : '')) || '').trim(); if (!ic) throw bad('تأمين البضاعة: اكتب شركة التأمين (ins_company) قبل مبلغ التأمين — المبلغ لا يدخل الفاتورة بدونها'); }
   if (e === 'operations' && full.driver && K.ACTIVE.has(full.status)) {
     const other = comp.R.operations.find(o => o.driver === full.driver && K.ACTIVE.has(o.status) && (!existing || o.code !== existing.code));
-    if (other) throw bad(`السائق ماسك رحلة نشطة: ${other.code} (${other.truck}) — اقفلها أو أسند لسائق تاني.`);   // سطرين بس على الموبايل، والتفاصيل في تفاصيل العملية
+    if (other) throw bad(`السائق مرتبط برحلة نشطة: ${other.code} (${other.truck}) — أغلقها أو أسندها إلى سائق آخر.`);   // سطرين بس على الموبايل، والتفاصيل في تفاصيل العملية
   }
   // ---- business rules ----
   // المقطورة: بتتربط بقاطرة واحدة. لو مربوطة بقاطرة تانية فاضية بتتنقل، ولو القاطرة التانية في رحلة جارية ممنوع.
@@ -556,7 +556,7 @@ function prepare(e, input, u, existing, opts = {}) {
     else {
       const cls = full.supplier_class == null ? '' : String(full.supplier_class).trim();
       if (cls && !M.FIXED.supplier_classes.includes(cls)) throw bad('تصنيف المورد لازم يكون «عام» أو «فرد»');
-      if (!existing && !cls) throw bad('اختار تصنيف المورد: «عام» أو «فرد» — التصنيف إجباري عند إنشاء مورد جديد');
+      if (!existing && !cls) throw bad('اختر تصنيف المورد: «عام» أو «فرد» — التصنيف إجباري عند إنشاء مورد جديد');
       if (existing && cls && existing.supplier_class && cls !== existing.supplier_class) {
         const moved = (comp.R.ledger || []).some(r => !r._void && r.party === existing.code) || (comp.R.operations || []).some(o => o.supplier === existing.code);
         if (moved && !['admin','executive'].includes(u.role)) throw forbid('تغيير تصنيف مورد عليه حركات مالية للإدارة فقط');
@@ -717,14 +717,14 @@ function prepare(e, input, u, existing, opts = {}) {
         const _L = { exec: 'المدير التنفيذي', admin: 'الأدمن' };
         const _who = _left ? _left.map((x) => _L[x] || x).join(' و ') : null;
         throw bad(_who ? `النقلة ${existing.code} في انتظار اعتماد ${_who} — لا يمكن بدء التنفيذ قبل اكتمال الاعتماد.` : `النقلة ${existing.code} ما زالت تنتظر اعتماد الإدارة، ولن تتحرك قبله.`); }
-      if (existing && ['تم التحميل', 'في الطريق'].includes(to)) { const _oa = require('./opsaccept'); const _st = _oa.stateOf(existing); if (_st !== 'accepted') throw forbid(_st === 'pending_owner' ? 'الرحلة مستنية موافقة مالك الشاحنة — مالك العربية يوافق من بوابته وبعدها السواق يقبل.' : _st === 'pending_driver' ? 'الرحلة تنتظر قبول السائق من تطبيق السواق — العميل والمالك وافقا بالفعل.' : 'الرحلة ' + _oa.label(_st) + ' — لا يمكن البدء.'); }   // موافقة المالك وقبول السواق قبل البدء (قرار محمد 2026-12-07)
+      if (existing && ['تم التحميل', 'في الطريق'].includes(to)) { const _oa = require('./opsaccept'); const _st = _oa.stateOf(existing); if (_st !== 'accepted') throw forbid(_st === 'pending_owner' ? 'الرحلة بانتظار موافقة مالك الشاحنة — يوافق المالك من بوابته ثم يقبل السائق.' : _st === 'pending_driver' ? 'الرحلة تنتظر قبول السائق من تطبيق السواق — العميل والمالك وافقا بالفعل.' : 'الرحلة ' + _oa.label(_st) + ' — لا يمكن البدء.'); }   // موافقة المالك وقبول السواق قبل البدء (قرار محمد 2026-12-07)
       if (existing && ['تم التحميل', 'في الطريق'].includes(to) && r !== 'admin') throw forbid('بدء الرحلة وتحريكها للسائق من تطبيقه أو لمدير النظام فقط');
       // 2026-12-16 (main): نفس بوابة القبول على التسليم — قرار محمد 2026-12-07 «مافيش طرف سلب يتفك ولا بضاعة تنزل إلا وصاحب العربية واخد حقه».
       // سابقًا كانت البوابة على بدء الرحلة فقط، فكان التسليم المباشر يتخطى موافقة المالك وقبول السواق بالكامل.
-      if (existing && to === 'تم التسليم') { const _oa2 = require('./opsaccept'); const _st2 = _oa2.stateOf(existing); if (_st2 !== 'accepted') throw forbid(_st2 === 'pending_owner' ? 'لا يمكن تأكيد التسليم قبل موافقة مالك الشاحنة — مالك العربية يوافق من بوابته، وبعدها يقبل السائق الرحلة. اطلب من المالك الموافقة أولًا.' : _st2 === 'pending_driver' ? 'لا يمكن تأكيد التسليم قبل قبول السائق للرحلة من تطبيقه — الرحلة ما زالت على السواق.' : 'لا يمكن تأكيد التسليم: ' + _oa2.label(_st2) + '.'); }
+      if (existing && to === 'تم التسليم') { const _oa2 = require('./opsaccept'); const _st2 = _oa2.stateOf(existing); if (_st2 !== 'accepted') throw forbid(_st2 === 'pending_owner' ? 'لا يمكن تأكيد التسليم قبل موافقة مالك الشاحنة — يوافق المالك من بوابته، ثم يقبل السائق الرحلة. اطلب من المالك الموافقة أولًا.' : _st2 === 'pending_driver' ? 'لا يمكن تأكيد التسليم قبل قبول السائق للرحلة من تطبيقه — الرحلة ما زالت على السواق.' : 'لا يمكن تأكيد التسليم: ' + _oa2.label(_st2) + '.'); }
       if (existing && to === 'تم التحميل') { const _cp = require('./stages').clientPriceOk(existing.code); if (!_cp.ok) throw bad(_cp.why); }   // بند 494: حاجز سعر العميل عند المصدر
       if (existing && to === 'تم التحميل') { const _lp = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(existing.code).c; if (!_lp) throw bad('لا تحميل بدون صورة: ارفع صورة الشحنة أثناء التحميل (نوع المرفق «صور التحميل») ثم سجّل المرحلة.'); }   // 2026-12-13 (محمد)
-      if (existing && to === 'تم التسليم' && r !== 'accountant' && !(r === 'admin' && String(input.deliver_override || '').trim().length >= 5)) throw forbid(r === 'admin' ? 'تأكيد التسليم من مدير النظام محتاج سبب مكتوب (5 أحرف على الأقل) في (deliver_override)' : 'تأكيد التسليم يتم من السائق في تطبيقه أو من الحسابات');   // PH-07-F19: السوبر أدمن يتخطى بسبب مكتوب ومسجّل
+      if (existing && to === 'تم التسليم' && r !== 'accountant' && !(r === 'admin' && String(input.deliver_override || '').trim().length >= 5)) throw forbid(r === 'admin' ? 'تأكيد التسليم من مدير النظام يتطلب سببًا مكتوبًا (5 أحرف على الأقل) في (deliver_override)' : 'تأكيد التسليم يتم من السائق في تطبيقه أو من الحسابات');   // PH-07-F19: السوبر أدمن يتخطى بسبب مكتوب ومسجّل
       if (existing && to === 'تم التسليم' && r === 'admin') { const prevA = after; const why0 = String(input.deliver_override).trim(); after = (code) => { if (prevA) prevA(code); D.audit(u.username, 'op_admin_deliver', 'operations', existing.code, { from: existing.status, reason: why0.slice(0, 300) }); }; }
       if (existing && to === 'تم التسليم') {   // PH-07-F11: التسليم من الحسابات بإثبات تسليم وكمية فعلية، أو بسبب تجاوز مكتوب (5 أحرف على الأقل) يُسجل في التدقيق
         const dm = []; if (!(ex && ex._pod > 0)) dm.push('إثبات تسليم مرفوع (POD)'); if (K.calcBasis(full) && ex && ex.qty_status === M.QTY_NONE && !('tons' in out && out.tons > 0)) dm.push('الكمية الفعلية المسلّمة');
@@ -767,7 +767,7 @@ function prepare(e, input, u, existing, opts = {}) {
         if (['تم التسليم', 'مقفلة مالياً'].includes(full.status) && !dd) throw bad('رحلة «تم التسليم» لازم يكون عليها تاريخ تسليم صحيح');
         if (dd && sd && dd < sd) throw bad(`تاريخ التسليم (${dd}) قبل تاريخ بداية التشغيل (${sd}). صحّح تاريخ التسليم.`);
       } }
-    if ('tons' in out && out.tons !== null && !(+out.tons > 0 && +out.tons <= TONS_MAX)) throw bad(`الوزن / العدد لازم يكون أكبر من صفر ولا يزيد عن ${TONS_MAX} طن (سيبه فاضي بس لو النولون مبلغ مقطوع)`);
+    if ('tons' in out && out.tons !== null && !(+out.tons > 0 && +out.tons <= TONS_MAX)) throw bad(`الوزن / العدد يجب أن يكون أكبر من صفر ولا يزيد عن ${TONS_MAX} طن (اتركه فارغًا فقط إن كان النولون مبلغًا مقطوعًا)`);
     if (full.calc !== M.CALC_LUMP && ['تم التسليم', 'مقفلة مالياً'].includes(full.status) && ('tons' in out || ('status' in out && out.status !== (existing && existing.status))) && !(nz(full.tons) && +full.tons > 0)) throw bad('الوزن / الكمية الفعلية مطلوبان على الرحلة التي تم تسليمها — سجّلهما قبل التسليم أو القفل المالي.');
     if ('qty_plan' in out && out.qty_plan !== null && !(out.qty_plan > 0)) throw bad('الكمية المتفق عليها لازم تكون أكبر من صفر');
     if (existing && K.calcBasis(full) && !nz(full.qty_plan)) throw bad(`الكمية المتفق عليها قبل التحميل: مطلوبة مع طريقة الحساب (${full.calc})`);
@@ -871,7 +871,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if (p && isCl && !p.type.startsWith('عميل')) throw bad('هذا النوع من الحركات للعملاء فقط'); if (p && !isCl && p.type.startsWith('عميل')) throw bad('هذا النوع من الحركات للموردين/البروكر/الملاك فقط');
     if (['تحصيل من عميل', 'سداد لمورد'].includes(full.type) && !full.method) throw bad('اختر طريقة الدفع');
     // الخصم الضريبي: المبلغ يتكتب، أو يتحسب من (المبلغ الخاضع × النسبة). قيد غير نقدي فمفيش طريقة دفع
-    if (isWht) { if (full.method) throw bad('الخصم الضريبي قيد غير نقدي: سيب طريقة الدفع فاضية');
+    if (isWht) { if (full.method) throw bad('الخصم الضريبي قيد غير نقدي: اترك طريقة الدفع فارغة');
       if (nz(full.wht_rate) && !(+full.wht_rate > 0 && +full.wht_rate < 1)) throw bad('نسبة الخصم الضريبي: اكتب نسبة أقل من 100%');
       if (nz(full.wht_base) && !(+full.wht_base > 0)) throw bad('المبلغ الخاضع للخصم لازم يكون أكبر من صفر');
       if ((full.net == null || full.net === '') && nz(full.wht_base) && nz(full.wht_rate)) out.net = full.net = K.mul(full.wht_base, full.wht_rate);
@@ -1469,8 +1469,8 @@ async function apiInner(req, res, url) {
           if (!D.db.prepare("SELECT 1 FROM pw_email_req WHERE user_id=? AND email=? AND status='pending'").get(tu.id, em))
             D.db.prepare('INSERT INTO pw_email_req(user_id,email,phone,ip,at,status) VALUES(?,?,?,?,?,?)').run(tu.id, em, String(tu.phone || ''), String(ip || ''), D.now(), 'pending');
           D.audit(tu.username, 'pw_email_request', 'users', tu.username, { email: em, via: 'google', typed: hint, ip: String(ip || '') });
-          try { NT.safe(() => NT.notify(NT.staffExact(['admin', 'executive']), { title: 'طلب ربط إيميل جوجل بحساب', body: `${tu.username} سجل بجوجل بإيميل ${em} والحساب مالوش إيميل. راجع الرقم والإيميل واعتمد من شاشة المستخدمين.`, url: '/staff/#/users', tag: 'pwemail-g-' + tu.username })); } catch (e) {}
-          const ge = new HttpErr(403, 'طلبك اتسجل. الإدارة هتفعّل الإيميل على حسابك، وبعدها تقدر تدخل بجوجل.');
+          try { NT.safe(() => NT.notify(NT.staffExact(['admin', 'executive']), { title: 'طلب ربط إيميل جوجل بحساب', body: `${tu.username} سجل بجوجل بإيميل ${em} والحساب ليس له إيميل. راجع الرقم والإيميل واعتمد من شاشة المستخدمين.`, url: '/staff/#/users', tag: 'pwemail-g-' + tu.username })); } catch (e) {}
+          const ge = new HttpErr(403, 'تم تسجيل طلبك. ستُفعّل الإدارة الإيميل على حسابك، وبعد ذلك يمكنك الدخول بجوجل.');
           ge.extra = { google_email_requested: true, typed_user: tu.username, google_email: em };
           throw ge;
         }
@@ -1580,7 +1580,7 @@ async function apiInner(req, res, url) {
       if (_blk.blocked) { note429(ip, un, 'lock:' + _blk.reason); try { D.audit(String(un || '-').slice(0, 60), 'login_blocked_lock', 'users', String(un || '').slice(0, 60), { reason: _blk.reason, seconds: _blk.seconds }); } catch (e) {} throw new HttpErr(429, 'محاولات كثيرة على هذا الحساب. حاول مرة أخرى بعد ' + Math.max(1, Math.ceil(_blk.seconds / 60)) + ' دقيقة.'); } }
     { const _fb = LLF.fpBlocked(D, _akey, ip, req.headers['user-agent'], Date.now());
       if (_fb.blocked) { note429(ip, un, 'dayfp:' + _fb.reason); try { D.audit(String(un || '-').slice(0, 60), 'login_blocked_dayfp', 'users', String(un || '').slice(0, 60), { reason: _fb.reason, seconds: _fb.seconds }); } catch (e) {} throw new HttpErr(429, 'محاولات كثيرة من هذا العميل. حاول مرة أخرى بعد ' + Math.max(1, Math.ceil(_fb.seconds / 60)) + ' دقيقة.'); } }
-    if (!u || !u.hash || !D.checkPw(String(b.password || ''), u.salt, u.hash)) { noteFail(ip, un); { try { const _af = LLF.noteFailAccount(D, _akey, ip); if (_af && _af.alert) { try { console.error(LLF.auditLock(D, _akey, ip, _af, req)); } catch (e) {} } } catch (e) {} } D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), failDetail(req, !u ? 'no_such_user' : (!u.hash ? 'no_password_set' : 'wrong_password'))); { try { LLF.noteFail(D, ip, _akey, Date.now()); } catch (e) {} } { try { const _df = LLF.noteFailDay(D, _akey, ip, req.headers['user-agent'], Date.now()); if (_df && _df.alerted && u && u.id) { try { NT.safe(() => NT.notify([u.id], { title: 'محاولات دخول فاشلة على حسابك', body: 'فيه عميل بيحاول يدخل حسابك بكلمة سر قديمة — ' + _df.total + ' مرة في آخر 24 ساعة من ' + _df.sources + ' مصدر. حدّث كلمة السر في العميل ده.', url: '/staff/', tag: 'dayfail-' + require('./dzday').today() })); } catch (e) {} } } catch (e) {} } throw new HttpErr(401, 'اسم المستخدم أو كلمة المرور غير صحيحة'); }
+    if (!u || !u.hash || !D.checkPw(String(b.password || ''), u.salt, u.hash)) { noteFail(ip, un); { try { const _af = LLF.noteFailAccount(D, _akey, ip); if (_af && _af.alert) { try { console.error(LLF.auditLock(D, _akey, ip, _af, req)); } catch (e) {} } } catch (e) {} } D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), failDetail(req, !u ? 'no_such_user' : (!u.hash ? 'no_password_set' : 'wrong_password'))); { try { LLF.noteFail(D, ip, _akey, Date.now()); } catch (e) {} } { try { const _df = LLF.noteFailDay(D, _akey, ip, req.headers['user-agent'], Date.now()); if (_df && _df.alerted && u && u.id) { try { NT.safe(() => NT.notify([u.id], { title: 'محاولات دخول فاشلة على حسابك', body: 'يوجد عميل يحاول الدخول إلى حسابك بكلمة سر قديمة — ' + _df.total + ' مرة في آخر 24 ساعة من ' + _df.sources + 'مصدر. حدّث كلمة السر في هذا العميل.', url: '/staff/', tag: 'dayfail-' + require('./dzday').today() })); } catch (e) {} } } catch (e) {} } throw new HttpErr(401, 'اسم المستخدم أو كلمة المرور غير صحيحة'); }
     { const wa = wrongApp(req, u); if (wa) { D.audit(u.username, 'login_wrong_app', 'users', u.username, { area: String(req.headers['x-app-area'] || '').toLowerCase().slice(0, 20) }); return send(res, 403, wa); } }   // لا نُنشئ جلسة ولا كود دخول لحساب في تطبيق خاطئ
     try { LLF.resetAccount(D, _akey); } catch (e) {}   // كلمة السر صح = تصفير عدّاد الحساب
     const didOld = parseCookies(req.headers.cookie).did, did = DV.validDid(didOld) ? didOld : DV.newDid(); const didCk = !DV.validDid(didOld) ? `did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}` : null; if (didCk) { try { res.setHeader('Set-Cookie', didCk); } catch (e) {} } const errCk = (e) => { if (didCk) e.ck = didCk; return e; }; const sendL = (st, body, ck2) => { const cks = [didCk, ck2].filter(Boolean); return send(res, st, body, cks.length ? { 'Set-Cookie': cks } : {}); };   // DF-014: هوية الجهاز تُثبت من أول محاولة، نجحت أو فشلت const errCk = (e) => { if (didCk) e.ck = didCk; return e; };   // p54h19 (بند أ): الكوكي بيتثبت من أول رد عشان محاولات نفس الجهاز تتجمع في صف واحد
@@ -1616,7 +1616,7 @@ async function apiInner(req, res, url) {
         const oc1 = OTPm.issue(u, did); const code = oc1 && oc1.code;
         if (oc1) {
           if (process.env.DIZIEL_OTP_ECHO_FILE) require('./otpecho').append(u.username, code);
-          else { const CH = require('./channels').active(); if (!CH.available({ email: emNew })) throw new HttpErr(503, 'إرسال الإيميل غير متاح حاليًا. تواصل مع مدير النظام.'); const mm = ML.render('كود تأكيد الإيميل — ديزل', [`كود التأكيد: ${code}`, 'الكود صالح 5 دقايق ويُستخدم مرة واحدة.', 'إن لم تكن قد طلبت إضافة هذا الإيميل فتجاهل الرسالة.']); let okS = false; try { okS = !!(await ML.send([{ to: emNew, subject: 'كود تأكيد الإيميل', text: mm.text, html: mm.html }])).sent; } catch {} if (!okS) throw new HttpErr(503, 'تعذر إرسال الكود. حاول بعد قليل أو كلّم مدير النظام.'); }
+          else { const CH = require('./channels').active(); if (!CH.available({ email: emNew })) throw new HttpErr(503, 'إرسال الإيميل غير متاح حاليًا. تواصل مع مدير النظام.'); const mm = ML.render('كود تأكيد الإيميل — ديزل', [`كود التأكيد: ${code}`, 'الكود صالح 5 دقائق ويُستخدم مرة واحدة.', 'إن لم تكن قد طلبت إضافة هذا الإيميل فتجاهل الرسالة.']); let okS = false; try { okS = !!(await ML.send([{ to: emNew, subject: 'كود تأكيد الإيميل', text: mm.text, html: mm.html }])).sent; } catch {} if (!okS) throw new HttpErr(503, 'تعذر إرسال الكود. حاول بعد قليل أو تواصل مع مدير النظام.'); }
           D.audit(u.username, 'login_email_add_sent', 'users', u.username);
         }
         return sendL(401, { error: `أرسلنا كودًا من 6 أرقام على ${OTPm.mask(emNew)}. الكود صالح لمدة 5 دقائق. إن لم يصلك الكود خلال دقيقتين فتواصل مع الشركة.`, need_staff_email: true, need_email_otp2: true }, oc1 && oc1.cookie);
@@ -1693,12 +1693,12 @@ async function apiInner(req, res, url) {
     if (p[2] === 'send') {
       const r = await CO.request(b.email, { ip });
       if (r.status === 400) throw new HttpErr(400, 'اكتب بريدًا إلكترونيًا صحيحًا');
-      if (r.status === 429) throw new HttpErr(429, 'طلبت كودًا كتير على البريد ده — جرّب بعد ساعة');
+      if (r.status === 429) throw new HttpErr(429, 'طلبت أكوادًا كثيرة على هذا البريد — حاول بعد ساعة');
       return send(res, 200, { ok: true, sent: true, ttl_seconds: 300, message: 'إذا كان هذا البريد مسجلًا عندنا فسيصلك كود من 6 أرقام صالح 5 دقائق. إن لم يصلك، تحقق من البريد أو تواصل مع الشركة.' }), true;
     }
     const r = CO.verify(b.email, b.code, { ip });
     if (r.status === 400) throw new HttpErr(400, 'اكتب بريدًا إلكترونيًا صحيحًا');
-    if (r.status === 429) throw new HttpErr(429, 'محاولات كتير على الكود — جرّب بعد 15 دقيقة');
+    if (r.status === 429) throw new HttpErr(429, 'محاولات كثيرة على الكود — حاول بعد 15 دقيقة');
     if (!r.ok) { D.audit('client_otp', 'client_otp_verify_fail', 'users', CO.norm(b.email)); throw new HttpErr(401, 'الكود غير صحيح أو منتهي. اطلب كودًا جديدًا.'); }
     const u = r.user;
     if (EX.FEATURES.twofa && u.totp_enabled && !FAST_LOGIN()) { D.audit(u.username, 'client_otp_2fa_required', 'users', u.username); throw new HttpErr(403, 'حسابك عليه تطبيق توثيق: ادخل من شاشة الدخول العادية بكلمة المرور وكود التطبيق.'); }   // كود الإيميل مايتخطاش تطبيق التوثيق
@@ -2086,7 +2086,7 @@ if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصي
   // بند 239 (18 ديسمبر 2026): ملخّص أرصدة العملاء لتطبيق الموظفين — نفس RECEIVABLE_SQL ونفس بوابة قراءة «الحسابات».
   if (p[0] === 'ledger-summary' && method === 'GET') {
     const _lsRead = (M.ENT && M.ENT.ledger && M.ENT.ledger.read) || ['admin', 'executive', 'accountant', 'fin_mgr'];
-    if (!(_lsRead.includes(u.role) || u.is_owner)) throw new HttpErr(403, 'الحسابات مش ضمن صلاحيات حسابك.');
+    if (!(_lsRead.includes(u.role) || u.is_owner)) throw new HttpErr(403, 'الحسابات ليست ضمن صلاحيات حسابك.');
     const qs = new URL(url, 'http://x').searchParams;
     const to = String(qs.get('to') || require('./dzday').today());
     const rows = D.db.prepare(RECEIVABLE_SQL + 10000).all(to);
@@ -2425,7 +2425,7 @@ if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصي
     const b = await readBody(req); const nm = String(b.name || '').replace(/[^\w.\u0600-\u06FF -]/g, '').slice(0, 80); D.audit(u.username, 'export_csv', 'export', nm || 'csv', { role: u.role, rows: Math.max(0, Math.trunc(+b.rows) || 0), range: String(b.range || '').slice(0, 60) }); return send(res, 200, { ok: true });
   }
   if (p[0] === 'insurance-approval' && method === 'POST') {   // اعتماد معالجة تأمين البضاعة: مرة واحدة من المحاسب القانوني (محاسب أو مدير النظام)، وبعدها بيتطبق في الفواتير والقيود
-    if (!(M.entities.tax_payments.update || []).includes(u.role)) throw forbid('اعتماد التأمين لنفس أدوار القرارات الضريبية والمحاسبية في مصفوفة الصلاحيات (سداد الضرايب: تعديل)');   // يُربط بالمصفوفة الموجودة (perms.js)، وليس مصفوفة جديدة
+    if (!(M.entities.tax_payments.update || []).includes(u.role)) throw forbid('اعتماد التأمين لنفس أدوار القرارات الضريبية والمحاسبية في مصفوفة الصلاحيات (سداد الضرائب: تعديل)');   // يُربط بالمصفوفة الموجودة (perms.js)، وليس مصفوفة جديدة
     const b = await readBody(req); const cur = D.getSettings().insurance_approval; if (cur && cur.ok) throw bad('معالجة التأمين معتمدة بالفعل من ' + cur.by);
     D.setSetting('insurance_approval', { ok: true, by: u.name || u.username, at: D.now(), note: String(b.note || '').slice(0, 300) }); D.bump(); D.audit(u.username, 'insurance_approve', 'settings', 'insurance', { note: String(b.note || '').slice(0, 300) }); return send(res, 200, { ok: true });
   }
@@ -2433,7 +2433,7 @@ if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصي
     const DV = require('./devices');
     if (method === 'GET' && !p[1]) { const out = DV.list(u.id, u.token); if (require('./backupx').ownerNames().includes(String(u.username).toLowerCase())) { const cd = (D.db.prepare('SELECT did FROM sessions WHERE token=?').get(u.token) || {}).did; out.registered = DV.regList(u.id, cd); } return send(res, 200, out); }
     if (method === 'POST' && p[1] && p[2] === 'revoke') { const r = DV.revoke(u.id, p[1], u.token); if (r === 'self') throw bad('هذا هو الجهاز الحالي. استخدم تسجيل الخروج'); if (!r) throw nf(); D.audit(u.username, 'session_revoke', 'users', u.username); return send(res, 200, { ok: true }); }
-    if (method === 'POST' && p[1] && p[2] === 'block') { const r = DV.block(u.id, p[1], u.token, u.username); if (r === 'self') throw bad('لا يمكن حظر الجهاز الحالي'); if (!r) throw nf(); D.audit(u.username, 'device_block', 'users', u.username); return send(res, 200, { ok: true, note: r === 'nodid' ? 'الجهاز قديم وليس له بصمة: أُقفلت جلسته فقط، غيّر كلمة المرور لو شككت فيه' : null }); }
+    if (method === 'POST' && p[1] && p[2] === 'block') { const r = DV.block(u.id, p[1], u.token, u.username); if (r === 'self') throw bad('لا يمكن حظر الجهاز الحالي'); if (!r) throw nf(); D.audit(u.username, 'device_block', 'users', u.username); return send(res, 200, { ok: true, note: r === 'nodid' ? 'الجهاز قديم وليس له بصمة: أُقفلت جلسته فقط، غيّر كلمة المرور إن شككت فيه' : null }); }
     if (method === 'POST' && p[1] && p[2] === 'unblock') { if (!DV.unblock(u.id, p[1])) throw nf(); D.audit(u.username, 'device_unblock', 'users', u.username); return send(res, 200, { ok: true }); }
     if (method === 'POST' && p[1] && ['reg-approve', 'reg-reject', 'reg-revoke', 'reg-confirm'].includes(p[2])) {   // سجل أجهزة المالك: اعتماد/رفض/إلغاء تسجيل (p54h17) وتأكيد المالك الصريح لجهازه (p54h18، طلب 51482539)
       if (!require('./backupx').ownerNames().includes(String(u.username).toLowerCase())) throw forbid('سجل الأجهزة المسجلة لحساب المالك فقط');
@@ -2501,7 +2501,7 @@ if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصي
   if (p[0] === 'devicepos' && method === 'POST') {   // الجهاز يسجل موقعه هو، وليس موقع أحد آخر
     const b = await readBody(req);
     // موجة ١: حد ٦٠ طلب/دقيقة
-    if (rateHit('devpos|' + u.id, 60)) { D.audit(u.username, 'rate_limited', 'device_locs', String(u.id), { cls: 'devpos' }); throw new HttpErr(429, 'طلبات مواقع كتير في وقت قصير. المشاركة هتشتغل لوحدها بعد دقيقة.'); }
+    if (rateHit('devpos|' + u.id, 60)) { D.audit(u.username, 'rate_limited', 'device_locs', String(u.id), { cls: 'devpos' }); throw new HttpErr(429, 'طلبات مواقع كثيرة في وقت قصير. ستعمل المشاركة تلقائيًا بعد دقيقة.'); }
     const dv = require('./devices'), did = parseCookies(req.headers.cookie).did;
     if (!dv.validDid(did)) throw bad('جهاز غير معروف');
     // p86: نقطة واحدة (lat/lng) أو دفعة points (٣٠ نقطة بحد أقصى) — والوقت من السيرفر إن أرسل الجهاز وقتًا غير منطقي
@@ -2600,7 +2600,7 @@ if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصي
       if (okq) { if (D.db.prepare('SELECT 1 FROM users WHERE lower(email)=? AND id<>?').get(String(rq.email).toLowerCase(), rq.user_id)) throw bad('هذا الإيميل صار مسجلًا على حساب آخر — ارفض الطلب وسجّله يدويًا'); D.db.prepare('UPDATE users SET email=?, email_verified=0 WHERE id=?').run(rq.email, rq.user_id); }   // بند 339: إيميل باعتماد أدمن (مش تأكيد ذاتي بكود) يفضل غير متحقق لحد أول كود دخول ناجح — لو غلط، الحساب يتقفل بدل ما يتمرّر
       D.db.prepare('UPDATE pw_email_req SET status=?,decided_by=?,decided_at=? WHERE id=?').run(okq ? 'approved' : 'rejected', u.username, D.now(), rq.id);
       D.audit(u.username, okq ? 'pw_email_approve' : 'pw_email_reject', 'users', rq.username, { email: rq.email, req: rq.id });
-      try { NT.safe(() => NT.notify([rq.user_id], { title: okq ? 'اتضاف إيميل لحسابك' : 'طلب إضافة الإيميل اترفض', body: okq ? 'يمكنك استخدام «نسيت كلمة المرور» الآن.' : 'كلّم الدعم لو محتاج تضيف إيميل.', url: '/staff/', tag: 'pwemailres-' + rq.id })); } catch (e) {}
+      try { NT.safe(() => NT.notify([rq.user_id], { title: okq ? 'اتضاف إيميل لحسابك' : 'طلب إضافة الإيميل اترفض', body: okq ? 'يمكنك استخدام «نسيت كلمة المرور» الآن.' : 'تواصل مع الدعم إن احتجت إضافة إيميل.', url: '/staff/', tag: 'pwemailres-' + rq.id })); } catch (e) {}
       return send(res, 200, { ok: true });
     }
     if (method === 'GET') return send(res, 200, D.db.prepare("SELECT id,username,name,role,active,employee,hr_officer,email,totp_enabled,created_at FROM users WHERE role NOT IN ('portal','driver','applicant','agent') ORDER BY id").all().map(x => Object.assign(x, { is_owner: require('./backupx').ownerNames().includes(String(x.username).toLowerCase()) })));
@@ -2933,7 +2933,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   if (p[0] === 'operations' && p[1] && p[2] === 'detention' && method === 'POST') {
     const c = K.computeAll(); const o = c.maps.ops.get(p[1]); if (!o || !SC.see('operations', o, u, c) || !M.entities.operations.read.includes(u.role)) throw nf('العملية غير موجودة'); const b = await readBody(req); const who = u.name || u.username; const boss = SC.canApprove(u, 'operations', o);
     if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} ما زالت تنتظر موافقة الإدارة`); if (o.status === 'ملغاة') throw bad(`النقلة ${o.code} ملغاة`); if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.`);
-    if (o._settled) throw bad(`النقلة ${o.code} معتمدة للصرف وحساب المورد عليها اتقفل. الإدارة تلغي اعتماد التسوية أولاً.`);
+    if (o._settled) throw bad(`النقلة ${o.code} معتمدة للصرف وحساب المورد عليها مُقفل. تُلغي الإدارة اعتماد التسوية أولًا.`);
     // تثبيت مبلغ العطلة بالساعات وأسعارها على النقلة وقت الاعتماد
     // بيرجّع الحسبة. ناقص = missing فيه أسباب، والمبلغ ما يتثبتش
     const detCalc = (x, lh, uh) => K.detHoursCalc(Object.assign({}, x, { det_load_hours: lh, det_unload_hours: uh }), { S: D.getSettings(), par: c.maps.par, trk: c.maps.trk });
@@ -2982,7 +2982,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   if (p[0] === 'operations' && p[1] && p[2] === 'quantity' && ['approve', 'reject'].includes(p[3]) && method === 'POST') {
     const c = K.computeAll(); const o = c.maps.ops.get(p[1]); if (!o || !SC.see('operations', o, u, c) || !M.entities.operations.read.includes(u.role)) throw nf('العملية غير موجودة'); const b = await readBody(req); const who = u.name || u.username; const ok = p[3] === 'approve';
     if (!qtyBoss(u, o)) throw forbid('اعتماد الكمية الفعلية لمدير التشغيل أو مدير الحسابات أو الإدارة'); if (!o._qty_wait) throw bad('لا توجد كمية بانتظار الاعتماد على هذه النقلة');
-    if (o._settled) throw bad(`النقلة ${o.code} معتمدة للصرف وحساب المورد عليها اتقفل. الإدارة تلغي اعتماد التسوية أولاً.`);
+    if (o._settled) throw bad(`النقلة ${o.code} معتمدة للصرف وحساب المورد عليها مُقفل. تُلغي الإدارة اعتماد التسوية أولًا.`);
     const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب الرفض'); const unit = K.calcUnit(o);
     D.tx(() => { D.update('operations', o.code, { qty_review: ok ? M.QTY_OK : M.QTY_NO, qty_review_by: who, qty_review_at: K.todayISO(), qty_review_note: ok ? null : note }, u.username); D.audit(u.username, 'quantity_' + p[3], 'operations', o.code, { qty: o.tons, unit, plan: o.qty_plan ?? undefined, note: note || undefined }); });
     const row = D.db.prepare('SELECT id FROM users WHERE active=1 AND (name=? OR username=?)').get(o.qty_by || '', o.qty_by || ''); if (row && row.id !== u.id) NT.safe(() => NT.notify([row.id], { title: ok ? 'الكمية الفعلية اتعتمدت' : 'الكمية الفعلية اترفضت', body: ok ? `كمية النقلة ${o.code} (${o.tons} ${unit}) اتعتمدت ودخلت الحساب.` : `كمية النقلة ${o.code}: ${note}`, url: '/staff/#/operations/' + o.code, tag: 'qty-' + o.code }));
@@ -3060,7 +3060,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     }
     if (u.role !== 'admin') throw forbid('إلغاء اعتماد التسوية لمدير النظام فقط'); if (!o._settled) throw bad('النقلة غير معتمدة للصرف');
     const reason = String(b.reason || b.note || '').trim().slice(0, 300); if (!reason) throw bad('اكتب سبب إلغاء اعتماد التسوية');
-    if (o._slinked > 0) throw bad('فيه دفعات مسجلة للمورد على النقلة. الغِ قيودها أولاً من صفحة الحسابات.');
+    if (o._slinked > 0) throw bad('توجد دفعات مسجلة للمورد على النقلة. ألغِ قيودها أولًا من صفحة الحسابات.');
     D.tx(() => { D.update('operations', o.code, { settled: null, settled_by: null, settled_at: null }, u.username); D.audit(u.username, 'unsettle', 'operations', o.code, { reason }); });
     return send(res, 200, { ok: true });
   }
@@ -3248,7 +3248,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       const _amt = Number(out.net != null ? out.net : out.amount);
       if (_SG.supplierPayNeedsReview(_S, _amt)) {
         out.review = 'بانتظار الاعتماد';
-        out.review_note = 'سداد مورد فوق سقف التأكيد (' + _amt + ') — محتاج اعتماد شخص تاني';
+        out.review_note = 'سداد مورد فوق سقف التأكيد (' + _amt + ') — يحتاج اعتماد شخص آخر';
       }
     }
     reqPlaces(e, out);
@@ -3279,7 +3279,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if (e === 'operations') { try { bolAutoTry(code, u, 'create'); } catch (e2) {} }   // bol-auto
     if (e === 'operations' && out.qty_review === M.QTY_WAIT) qtyAsk(u, code, out.tons, K.calcUnit(full));
     if (e === 'rent_bills') { if (out.review === M.RB_WAIT) NT.safe(() => NT.notify(NT.staffExact(['acc_mgr', 'admin']), { title: 'فاتورة إيجار بانتظار الاعتماد', body: `${u.name || u.username} سجّل فاتورة إيجار على النقلة ${out.operation} عن الفترة ${out.from_date} ← ${out.to_date}. اعتمدها أو ارفضها.`, url: '/staff/#/rent_bills/' + code, tag: code })); else { const o = K.computeAll().maps.ops.get(out.operation); if (o) require('./rent').announce(o, Object.assign({ code }, out)); } }
-    if (e === 'ledger' && out.review === 'بانتظار الاعتماد') NT.safe(() => NT.notify(NT.staffExact(['acc_mgr', 'admin']).filter(id => id !== u.id), { title: 'قيد بانتظار الاعتماد', body: `${u.name || u.username} سجّل ${out.type || 'قيد'} (${out.net ?? out.amount ?? ''}) لـ ${out.party || ''}. محتاج اعتماد شخص تاني.`, url: '/staff/#/ledger', tag: 'ledrev-' + code }));
+    if (e === 'ledger' && out.review === 'بانتظار الاعتماد') NT.safe(() => NT.notify(NT.staffExact(['acc_mgr', 'admin']).filter(id => id !== u.id), { title: 'قيد بانتظار الاعتماد', body: `${u.name || u.username} سجّل ${out.type || 'قيد'} (${out.net ?? out.amount ?? ''}) لـ ${out.party || ''}. يحتاج اعتماد شخص آخر.`, url: '/staff/#/ledger', tag: 'ledrev-' + code }));
     if (e === 'custody' && out.review === K.CU_WAIT) NT.safe(() => NT.notify(NT.staffExact(['acc_mgr', 'admin']), { title: 'عهدة بانتظار الاعتماد', body: `${u.name || u.username} سجّل عهدة ${out.amount} ${(() => { const o9 = K.computeAll().maps.ops.get(out.operation); return o9 ? (out.side === 'المورد فقط' ? o9.s_cur : o9.c_cur) : M.BASE_CUR; })()} على النقلة ${out.operation}. اعتمدها أو ارفضها.`, url: '/staff/#/custody/' + code, tag: code }));
     if (e === 'operations' && custOut && custOut.review === K.CU_WAIT) NT.safe(() => NT.notify(NT.staffExact(['acc_mgr', 'admin']), { title: 'عهدة بانتظار الاعتماد', body: `${u.name || u.username} سجّل عهدة ${custOut.amount} ${(() => { const o9 = K.computeAll().maps.ops.get(code); return o9 ? (custOut.side === 'المورد فقط' ? o9.s_cur : o9.c_cur) : M.BASE_CUR; })()} على النقلة ${code}. اعتمدها أو ارفضها.`, url: '/staff/#/custody/' + custCode, tag: custCode }));
     return send(res, 200, { code });
@@ -3294,7 +3294,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       if (String(ex.approval || '') !== 'معتمد') throw bad('الطلب غير معتمد بعد — تلزم موافقة الإدارة قبل تحويله إلى أمر شغل.');
       b = await readBody(req, 20000);
       const _ks = Object.keys(b || {});
-      if (_ks.length !== 1 || b.status !== 'تم الاتفاق') throw forbid('مدير التشغيل يقدر يعمل خطوة واحدة بس على الطلب: تحويله لأمر شغل بعد الاعتماد.');
+      if (_ks.length !== 1 || b.status !== 'تم الاتفاق') throw forbid('يستطيع مدير التشغيل تنفيذ خطوة واحدة فقط على الطلب: تحويله إلى أمر شغل بعد الاعتماد.');
     } else { if (!ex || hideRow(ex)) throw nf(); b = await readBody(req); }
     let conv = null; if (e === 'leads' && b.stage === 'تم الفوز' && !ex.client) { if (!M.entities.parties.create.includes(u.role)) throw forbid('تحويل العميل المحتمل إلى عميل يتطلب صلاحية تسجيل العملاء'); if (ex.stage === 'مفقودة' && !('stage' in b)) throw bad('غيّر المرحلة أولاً'); conv = ['عميل مباشر', 'عميل باطن'].includes(b.client_type) ? b.client_type : 'عميل مباشر'; delete b.stage; }   // التحويل لعميل تلقائي لما المرحلة تبقى (تم الفوز)
     delete b.client_type; const { out, after } = prepare(e, b, u, ex);
@@ -3305,7 +3305,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if (e === 'custody' && String(ex.void || '') !== 'نعم' && !['بانتظار الاعتماد', 'مرفوضة'].includes(String(ex.review || '')) && Object.keys(patch).length) throw bad('العهدة معتمدة ولا يمكن تعديلها. التصحيح بإلغاء بسبب أو قيد عكسي.');   // 2026-12-09: منع تعديل العهدة المعتمدة
     if (e === 'expenses') { const _mg = require('./moneyguard').expenseEditBlocked(ex, patch); if (_mg) throw bad(_mg); }   // بند ٦: مصروف معتمد ما يتعدلش مبلغه من غير قرار جديد
     if (e === 'shortages') { const _sg = require('./moneyguard').shortageEditBlocked(ex, patch); if (_sg) throw bad(_sg); }   // بند ٦: عجز اتقرر فيه ما يتعدلش مبلغه/طرفه/تاريخه
-    let ntl = null; if (e === 'trucks' && b.new_trailer) { if (ex.trailer && !('trailer' in patch)) throw bad('القاطرة مربوطة بمقطورة بالفعل. افصلها الأول وبعدين ضيف المقطورة الجديدة.'); ntl = newTrailerFor(b, u, Object.assign({}, ex, out)); }
+    let ntl = null; if (e === 'trucks' && b.new_trailer) { if (ex.trailer && !('trailer' in patch)) throw bad('القاطرة مربوطة بمقطورة بالفعل. افصلها أولًا ثم أضف المقطورة الجديدة.'); ntl = newTrailerFor(b, u, Object.assign({}, ex, out)); }
     D.tx(() => { if (ntl) { patch.trailer = D.insert('trailers', ntl, u.username); D.audit(u.username, 'trailer_new', 'trailers', patch.trailer, { truck: p[1], plate: ntl.plate }); } if (Object.keys(patch).length) { D.update(e, p[1], patch, u.username); } if (after) after(p[1]); });
     if (e === 'tasks') { try { TRV.after(ex, patch, u); } catch (e2) {} }   // سجل المراجعة append-only + reviewed_at
     if (e === 'operations') { try { bolAutoTry(p[1], u, 'update'); } catch (e2) {} }   // bol-auto
@@ -3355,7 +3355,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if (e === 'offers' && D.db.prepare('SELECT COUNT(*) c FROM supplier_quotes WHERE offer=?').get(p[1]).c) throw bad('لا يمكن حذف طلب عليه عروض أسعار موردين. غيّر حالته إلى (ملغي) بدلاً من الحذف.');
     if (e === 'parties' && D.db.prepare('SELECT COUNT(*) c FROM supplier_quotes WHERE supplier=?').get(p[1]).c) throw bad('لا يمكن الحذف: المورد عليه عروض أسعار مسجّلة. غيّر الحالة إلى غير نشط بدلاً من الحذف.');
     if (e === 'parties') { const n = D.db.prepare('SELECT COUNT(*) c FROM operations WHERE supplier_snap=? OR owner1_snap=? OR owner2_snap=?').get(p[1], p[1], p[1]).c; if (n) throw bad(`لا يمكن الحذف: الطرف مورد أو مالك في ${n} عملية. غيّر الحالة إلى غير نشط بدلاً من الحذف.`); }
-    if (e === 'parties') { const ua = D.db.prepare("SELECT username FROM users WHERE party=? AND COALESCE(active,1)=1").all(p[1]).map((r) => r.username); if (ua.length) throw bad(`لا يمكن الحذف: الطرف عليه حساب دخول (${ua.join('، ')}). عطّل الحساب أو اربطه بطرف تاني الأول، أو غيّر حالة الطرف إلى غير نشط بدل الحذف.`); }   // 2026-12-10: حساب بوابة مربوط بطرف لا يوقف الحذف قبل ذلك
+    if (e === 'parties') { const ua = D.db.prepare("SELECT username FROM users WHERE party=? AND COALESCE(active,1)=1").all(p[1]).map((r) => r.username); if (ua.length) throw bad(`لا يمكن الحذف: الطرف عليه حساب دخول (${ua.join('، ')}). عطّل الحساب أو اربطه بطرف آخر أولًا، أو غيّر حالة الطرف إلى غير نشط بدل الحذف.`); }   // 2026-12-10: حساب بوابة مربوط بطرف لا يوقف الحذف قبل ذلك
     for (const [oe, od] of Object.entries(M.entities)) for (const f of od.fields) if (f.ref === e && !f.computed) { const n = D.db.prepare(`SELECT COUNT(*) c FROM "${oe}" WHERE "${f.k}"=?`).get(p[1]).c; if (n) throw bad(`لا يمكن الحذف: مرتبط بـ ${n} سجل في (${od.title}). غيّر الحالة إلى غير نشط بدلاً من الحذف.`); }
     D.tx(() => { D.remove(e, p[1], u.username); if (e === 'offers') D.db.prepare('DELETE FROM offer_prices WHERE offer=?').run(p[1]); }); EX.removeAttachmentsFor(e, p[1]); return send(res, 200, { ok: true });
   }
@@ -3503,7 +3503,7 @@ function serveStatic(req, res, url) {
     const fdel = path.join(__dirname, 'public', cleanPth === '/account-deletion-en' ? 'account-deletion-en.html' : 'account-deletion.html');
     if (fs.existsSync(fdel)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'index, follow' })); return res.end(fs.readFileSync(fdel)); }
   }
-  if (req.method === 'GET' && cleanPth === '/download') { try { const PL = require('./pubs').pickLang(req); const _dlLang = PL.fresh ? 'ar' : PL.lang; const H = require('./apkpage').page(_dlLang, req); const hd = Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Vary': 'Cookie' }); if (PL.setCookie) hd['Set-Cookie'] = PL.setCookie; res.writeHead(200, hd); return res.end(H); } catch (e) { console.error('apkpage:', e && e.message); res.writeHead(503, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' })); return res.end(require('./htmlmsg').msgPage(req, { titleAr: 'صفحة التحميل مش متاحة دلوقتي', titleEn: 'Download page unavailable', bodyAr: 'جرّب تاني بعد شوية. لو استمرت المشكلة، التطبيقات متاحة على جوجل بلاي.', bodyEn: 'Try again in a moment. If it keeps happening, the apps are on Google Play.' })); } }   // 2026-12-14: صفحة تحميل التطبيقات — إنجليزي افتراضي وعربي بزرار
+  if (req.method === 'GET' && cleanPth === '/download') { try { const PL = require('./pubs').pickLang(req); const _dlLang = PL.fresh ? 'ar' : PL.lang; const H = require('./apkpage').page(_dlLang, req); const hd = Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Vary': 'Cookie' }); if (PL.setCookie) hd['Set-Cookie'] = PL.setCookie; res.writeHead(200, hd); return res.end(H); } catch (e) { console.error('apkpage:', e && e.message); res.writeHead(503, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' })); return res.end(require('./htmlmsg').msgPage(req, { titleAr: 'صفحة التحميل غير متاحة الآن', titleEn: 'Download page unavailable', bodyAr: 'حاول مرة أخرى بعد قليل. إن استمرت المشكلة فالتطبيقات متاحة على جوجل بلاي.', bodyEn: 'Try again in a moment. If it keeps happening, the apps are on Google Play.' })); } }   // 2026-12-14: صفحة تحميل التطبيقات — إنجليزي افتراضي وعربي بزرار
   if (req.method === 'GET' && (cleanPth === '/dashboard' || cleanPth === '/dashboard/external')) {   // 2026-12-11: شاشتين الداشبورد ورا بوابة الجلسة (حسابات الستاف بس)
     const du = getUser(req); const fp = path.join(__dirname, 'private', 'dash.html');
     if (!du || EXT_ROLES_CK.includes(du.role)) {
@@ -3810,7 +3810,7 @@ async function handle(req, res) {
       if (!_su) {
         try { D.audit('staging', 'staging_gate_deny', 'staging_window', 'flag', { why: String(_g.why || '?'), ip: _sgIp(req), path: STAGING_FLAG, uri: String(req.url || '').slice(0, 120) }); } catch (e) {}
         res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'x-dz-gate': 'closed:' + String(_g.why || '?'), 'x-dz-gate-ip': _sgIp(req), 'x-dz-gate-path': STAGING_FLAG });
-        return res.end(JSON.stringify({ error: 'البيئة دي مقفولة.', error_en: 'This environment is locked.' }));
+        return res.end(JSON.stringify({ error: 'هذه البيئة مقفولة.', error_en: 'This environment is locked.' }));
       }
     } }
   try { if (TILEDARK && TILEDARK.tryServe(req, res)) return; } catch (e) { console.error('tiledark:', e && e.message); }   // 2026-12-12 (test): /tiles/dark/z/x/y.png
@@ -3829,7 +3829,7 @@ async function handle(req, res) {
       const ok = !GT || ck.split(';').map(x => x.trim()).indexOf('dzops=' + GT) >= 0 || (m[1] === 'client' && _sgIsTestEnv());   // 2026-12-18 (أمر main): العميل عام على التيست
       if (!ok) { let kk = ''; try { kk = new URL(String(req.url || ''), 'https://x').searchParams.get('k') || ''; } catch (e) {}
         if (kk && kk === GT) { res.writeHead(302, { 'Set-Cookie': 'dzops=' + GT + '; Path=/; Max-Age=604800; HttpOnly; Secure; SameSite=Lax', 'Location': _p0 || '/', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); }
-        res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }); return sendErr(res, 403, 'النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعدها سيفتح كل شيء.', 'This demo needs an access link. Open the link (?k=…) once in this browser and everything will open.', { extra: { gate: true, need_gate: true } }); }
+        res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }); return sendErr(res, 403, 'النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعد ذلك سيفتح كل شيء.', 'This demo needs an access link. Open the link (?k=…) once in this browser and everything will open.', { extra: { gate: true, need_gate: true } }); }
       let rel = m[1] + String(m[2] || '/');
       if (rel.endsWith('/')) rel += 'index.html';
       const base = path.join(__dirname, 'app-private', 'app');
@@ -3864,7 +3864,7 @@ async function handle(req, res) {
         // 2026-12-07: صفحة ودّية بدل 403 العارية — 403 بسيطة كانت بتخلي المستخدم يفكر إن الموقع واقع
         if (/^\/api\//.test(_pu) || !(req.method === 'GET' && /text\/html/.test(String(req.headers.accept || '')))) {
           res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' });
-          return sendErr(res, 403, 'النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعدها سيفتح كل شيء.', 'This demo needs an access link. Open the link (?k=…) once in this browser and everything will open.', { extra: { gate: true, need_gate: true } });
+          return sendErr(res, 403, 'النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعد ذلك سيفتح كل شيء.', 'This demo needs an access link. Open the link (?k=…) once in this browser and everything will open.', { extra: { gate: true, need_gate: true } });
         }
         const wantsHtml = req.method === 'GET' && /text\/html/.test(String(req.headers.accept || '')) && !/^\/api\//.test(_pu);
         if (wantsHtml) {

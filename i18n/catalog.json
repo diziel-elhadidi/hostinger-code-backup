@@ -1291,7 +1291,7 @@
    "src": "error"
   },
   "err.0257": {
-   "ar": "النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعدها سيفتح كل شيء.",
+   "ar": "النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعد ذلك سيفتح كل شيء.",
    "en": "The demo copy needs a login link. Open the login link (?k=…) once in this browser and everything will open.",
    "src": "error"
   },
@@ -15551,7 +15551,7 @@
    "src": "ui"
   },
   "ui.2672": {
-   "ar": "فيه دفعات مسجلة للمورد على النقلة. الغِ قيودها أولاً من صفحة الحسابات.",
+   "ar": "توجد دفعات مسجلة للمورد على النقلة. ألغِ قيودها أولًا من صفحة الحسابات.",
    "en": "There are supplier payments recorded on the trip. Void their entries first from the Accounts page.",
    "src": "ui"
   },
@@ -23441,7 +23441,7 @@
    "src": "ui"
   },
   "ui.4253": {
-   "ar": "القاطرة مربوطة بمقطورة بالفعل. افصلها الأول وبعدين ضيف المقطورة الجديدة.",
+   "ar": "القاطرة مربوطة بمقطورة بالفعل. افصلها أولًا ثم أضف المقطورة الجديدة.",
    "en": "The tractor already pulls a trailer. Separate it first, then add the new trailer.",
    "src": "ui"
   },
@@ -25751,7 +25751,7 @@
    "src": "ui"
   },
   "ui.4715": {
-   "ar": "الخصم الضريبي قيد غير نقدي: سيب طريقة الدفع فاضية",
+   "ar": "الخصم الضريبي قيد غير نقدي: اترك طريقة الدفع فارغة",
    "en": "A withholding is a non-cash entry: leave the payment method empty",
    "src": "ui"
   },
@@ -32799,7 +32799,7 @@
    "src": "error"
   },
   "err.0451": {
-   "ar": "الرحلة مستنية موافقة مالك الشاحنة — مالك العربية يوافق من بوابته وبعدها السواق يقبل.",
+   "ar": "الرحلة بانتظار موافقة مالك الشاحنة — يوافق المالك من بوابته ثم يقبل السائق.",
    "en": "The trip is waiting for the truck owner's approval — the owner approves from their portal, then the driver accepts.",
    "src": "error"
   },
@@ -35009,7 +35009,7 @@
    "src": "error"
   },
   "err.0751": {
-   "ar": "اختار تصنيف المورد: «عام» أو «فرد» — التصنيف إجباري عند إنشاء مورد جديد",
+   "ar": "اختر تصنيف المورد: «عام» أو «فرد» — التصنيف إجباري عند إنشاء مورد جديد",
    "en": "Choose the supplier category: «company» or «individual» — the category is mandatory when creating a new supplier",
    "src": "error"
   },
@@ -35279,7 +35279,7 @@
    "src": "error"
   },
   "err.0805": {
-   "ar": "اعتماد التأمين لنفس أدوار القرارات الضريبية والمحاسبية في مصفوفة الصلاحيات (سداد الضرايب: تعديل)",
+   "ar": "اعتماد التأمين لنفس أدوار القرارات الضريبية والمحاسبية في مصفوفة الصلاحيات (سداد الضرائب: تعديل)",
    "en": "Insurance approval follows the same roles as tax and accounting decisions in the permissions matrix (tax payment: edit)",
    "src": "error"
   },
@@ -40474,7 +40474,7 @@
    "src": "error"
   },
   "err.1856": {
-   "ar": "مدير التشغيل يقدر يعمل خطوة واحدة بس على الطلب: تحويله لأمر شغل بعد الاعتماد.",
+   "ar": "يستطيع مدير التشغيل تنفيذ خطوة واحدة فقط على الطلب: تحويله إلى أمر شغل بعد الاعتماد.",
    "en": "The operations manager can take one step only on the request: convert it to a work order after approval.",
    "src": "error"
   },

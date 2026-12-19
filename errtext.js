@@ -266,7 +266,7 @@ const MAP = {
 "لازم توافق على النصوص القانونية الأول (":"You must accept the legal texts first (",
 "لازم تفعّل التحقق بخطوتين أولاً":"You must enable two-step verification first",
 "شاشات الستاف محتاجة تسجيل دخول":"Staff screens need a sign-in",
-"النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعدها سيفتح كل شيء.":"The demo copy needs a login link. Open the login link (?k=…) once in this browser and everything will open.",
+"النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعد ذلك سيفتح كل شيء.":"The demo copy needs a login link. Open the login link (?k=…) once in this browser and everything will open.",
 "الملف كبير":"The file is too large",
 "ملف غير مدعوم":"Unsupported file",
 "الملف فاضي":"The file is empty",
