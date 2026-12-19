@@ -882,7 +882,7 @@ async function route(ctx) {
     }
     if (p[1] === 'driver' && p[2] === 'docs' && method === 'POST') {   // رفع/استبدال مستند لسجل السائق من البوابة
       const gx = context(u); if (!gx) throw nf('الطرف المرتبط بالحساب غير موجود');
-      if (!gx.perms.owner && !gx.perms.fleet) throw forbid('رفع مستندات السائق محتاج صلاحية المالك أو الأسطول.');
+      if (!gx.perms.owner && !gx.perms.fleet) throw forbid('رفع مستندات السائق يتطلب صلاحية المالك أو الأسطول.');
       const DOCS = ['رخصة قيادة', 'بطاقة / سجل تجاري', 'صورة'];
       const row = D.db.prepare('SELECT * FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND user_id=?').get(u.id); if (!row) throw nf('لا يوجد سجل سائق مربوط بحسابك');
       if (TR.tooMany('pdrvdocs|' + u.id, 12)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
@@ -1170,7 +1170,7 @@ async function route(ctx) {
         const out2 = {};
         for (const k of ['facebook', 'instagram', 'linkedin', 'whatsapp']) {
           const v = String((b && b[k]) || '').trim().slice(0, 200);
-          if (v && !/^https?:\/\//i.test(v)) throw bad('اللينك لازم يبدأ بـ http أو https');
+          if (v && !/^https?:\/\//i.test(v)) throw bad('يجب أن يبدأ الرابط بـ http أو https');
           out2[k] = v;
         }
         D.db.prepare('UPDATE parties SET social=? WHERE code=?').run(JSON.stringify(out2), x2.p.code);
@@ -1417,16 +1417,16 @@ async function route(ctx) {
             const d = String(b.pickup_date || '').trim(), t = String(b.pickup_time || '').trim();
             if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^\d{2}:\d{2}$/.test(t)) throw bad('اختار تاريخ ووقت التحميل — إجباريين في «ميعاد محدد».');
             b.pickup_at = d + 'T' + t + ':00'; b.pickup_mode = 'حجز ميعاد';
-            { const cairoToday = require('./dzday').today(); if (d < cairoToday) throw bad('ميعاد التحميل في الماضي — اختر تاريخ اليوم أو ما بعده.'); }   // 2026-12-08 (عيب D-I): ميعاد في الماضي كان بيتقبل ويتحفظ
+            { const cairoToday = require('./dzday').today(); if (d < cairoToday) throw bad('موعد التحميل في الماضي — اختر تاريخ اليوم أو ما بعده.'); }   // 2026-12-08 (عيب D-I): ميعاد في الماضي كان بيتقبل ويتحفظ
           } else { b.pickup_mode = 'حجز الآن'; b.pickup_at = D.now(); }
           // 2026-12-14 (قرار محمد): نافذة تحميل بالساعة + مرجع العميل + آخر ميعاد تسليم + مُخطر إضافي
           { const _f = String(b.pickup_from || '').trim(), _t = String(b.pickup_to || '').trim();
-            if (_f || _t) { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(_f) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(_t)) throw bad('نافذة التحميل لازم تكون بالشكل HH:MM — من وإلى الاتنين.'); if (_t <= _f) throw bad('نافذة التحميل: «إلى» لازم يكون بعد «من».'); b.pickup_from = _f; b.pickup_to = _t; }
+            if (_f || _t) { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(_f) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(_t)) throw bad('يجب أن تكون نافذة التحميل بصيغة HH:MM للبداية والنهاية.'); if (_t <= _f) throw bad('نافذة التحميل: «إلى» لازم يكون بعد «من».'); b.pickup_from = _f; b.pickup_to = _t; }
             else { b.pickup_from = null; b.pickup_to = null; } }
           { const _cr = String(b.client_ref || '').trim(); if (_cr.length > 60) throw bad('مرجع العميل أطول من ٦٠ حرف.'); b.client_ref = _cr || null; }
           { const _db = String(b.deliver_by || '').trim(); if (_db) { if (!/^\d{4}-\d{2}-\d{2}$/.test(_db)) throw bad('آخر ميعاد تسليم لازم يكون تاريخ YYYY-MM-DD.'); const _ct = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10); if (_db < _ct) throw bad('آخر ميعاد تسليم في الماضي.'); b.deliver_by = _db; } else b.deliver_by = null; }
           { const _nn = String(b.notify_name || '').trim().slice(0, 60), _np = String(b.notify_phone || '').replace(/[^0-9+]/g, '');
-            if ((_nn && !_np) || (_np && !_nn)) throw bad('المُخطر الإضافي: الاسم والتليفون الاتنين مع بعض أو سيبهم فاضيين.');
+            if ((_nn && !_np) || (_np && !_nn)) throw bad('المُخطر الإضافي: الاسم والتليفون معًا أو اتركهما فارغين.');
             if (_np && !/^\+?\d{7,15}$/.test(_np)) throw bad('تليفون المُخطر غير صالح.'); b.notify_name = _nn || null; b.notify_phone = _np || null; }
           // mload-order (2026-12-10): العدد الأول (من العميل أو من حمولة نوع الشاحنة)، وبعده max_load = الحمولة الكلية ÷ العدد
           if (!(Number(b.trucks_needed) > 0) && Number(b.tons) > 0) { try { const _PR = require('./pricing'); const _cap = _PR.capacityOf(_PR.get(), String(b.truck_type || '')); if (_cap > 0) b.trucks_needed = Math.max(1, Math.ceil(Number(b.tons) / _cap)); } catch (e) {} }   // mload-order: العدد من حمولة نوع الشاحنة الأول
@@ -1599,7 +1599,7 @@ async function route(ctx) {
         if ('return_leg' in patch) patch.return_leg = jsonText(patch.return_leg, 2000);   // نوع البضاعة + «أخرى»
         if (!Object.keys(patch).length) throw bad('لا يوجد أي تعديل في الطلب');
         if (!patch.price_reason && (patch.tons != null || patch.unit_price != null)) patch.price_reason = 'تعديل العميل للطلب قبل الموافقة';   // سجل التفاوض: سبب التعديل من العميل نفسه
-        if (patch.from_place != null && patch.to_place != null && String(patch.from_place).trim() === String(patch.to_place).trim()) throw bad('نقطة التحميل ونقطة التسليم لازم يكونوا مختلفين.');
+        if (patch.from_place != null && patch.to_place != null && String(patch.from_place).trim() === String(patch.to_place).trim()) throw bad('يجب أن تكون نقطة التحميل ونقطة التسليم مختلفتين.');
         if (patch.tons != null && !(Number(patch.tons) > 0)) throw bad('الوزن لازم يكون أكبر من صفر.');
         if (patch.ins_type != null && !['insured', 'uninsured'].includes(String(patch.ins_type))) delete patch.ins_type;
         if (patch.pay_terms != null) { const _m = { 'فوري': 'immediate', 'بعد التفريغ': 'on_delivery', 'آجل بعدد أيام': 'credit', immediate: 'immediate', advance: 'advance', on_delivery: 'on_delivery', credit: 'credit' }; const _p = _m[String(patch.pay_terms).trim()]; if (_p) patch.pay_terms = _p; else delete patch.pay_terms; }
@@ -1743,7 +1743,7 @@ async function route(ctx) {
         const _LS = D.getSettings().lists || {}; const types = _LS[kind === 'client' ? 'client_report_types' : 'incident_types'] || _LS.incident_types || []; const type = types.includes(String(b.type || '')) ? String(b.type) : (types.includes('أخرى') ? 'أخرى' : String(b.type || 'أخرى').slice(0, 40));
         const details = String(b.details || '').trim().slice(0, 1500); if (details.length < 5) throw bad('اكتب تفاصيل المشكلة');
         let op = null; if (b.shipment) { const o = mineOps(c, party.code, kind).find(r => r.code === String(b.shipment)); if (!o) throw nf('الرحلة غير موجودة'); op = o.code; }
-        if (D.db.prepare("SELECT COUNT(*) c FROM incidents WHERE party=? AND status='مفتوح'").get(party.code).c >= 20) throw bad('عندك بلاغات كتير مفتوحة. فريق ديزل هيرد عليها الأول.');
+        if (D.db.prepare("SELECT COUNT(*) c FROM incidents WHERE party=? AND status='مفتوح'").get(party.code).c >= 20) throw bad('لديك بلاغات كثيرة مفتوحة. سيرد عليها فريق ديزل أولًا.');
         // complaint-photos: نتحقق من الصور ونخزنها قبل ما البلاغ يتسجل — صورة مرفوضة = الطلب كله مرفوض
         const EXP = require('./extras'); const phFiles = [];
         if (b.photos !== undefined && b.photos !== null) {
@@ -1767,7 +1767,7 @@ async function route(ctx) {
       }
       // ---- العميل يرفع صورة التحويل: تُحفظ على ملفه وتذهب إلى الحسابات لتسجيلها (لا قيد يُعمل تلقائيًا) ----
       if (p[1] === 'payments' && !p[2] && kind === 'client') {
-        if (!x.perms.accounts && !x.perms.owner) throw forbid('رفع إيصالات الدفع محتاج صلاحية الحسابات. كلّم الشخص المفوَّض في مؤسستك.');
+        if (!x.perms.accounts && !x.perms.owner) throw forbid('رفع إيصالات الدفع يتطلب صلاحية الحسابات. تواصل مع الشخص المفوَّض في مؤسستك.');
         if (TR.tooMany('pay|' + u.id, 10)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
         const amount = Number(String(b.amount ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, '')); if (!(amount > 0 && amount < 1e9)) throw bad('اكتب المبلغ الذي حوّلته');
         const METHODS = ['تحويل بنكي', 'إنستاباي', 'محفظة إلكترونية', 'نقدي', 'شيك']; const method = METHODS.includes(b.method) ? b.method : null; if (!method) throw bad('اختار طريقة الدفع');
@@ -1810,7 +1810,7 @@ async function route(ctx) {
         D.bump(); return send(res, 200, { ok: true, truck: tk.code, cap: valC }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'expenses' && (kind === 'supplier' || kind === 'owner')) {   // مصروف/صيانة على الشاحنة من البوابة (2026-12-08)
-        if (kind === 'supplier' && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات محتاج صلاحية الأسطول.');
+        if (kind === 'supplier' && !x.perms.fleet) throw forbid('تسجيل مصروفات الشاحنات يتطلب صلاحية الأسطول.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
         if (!mineT) throw nf('العربية غير موجودة');
@@ -1842,7 +1842,7 @@ async function route(ctx) {
         D.bump(); return send(res, 200, { ok: true, code: exCode }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'trailer' && (kind === 'supplier' || kind === 'owner')) {   // ربط/فك مقطورة بعد الإنشاء (قرار محمد 2026-12-08)
-        if (kind === 'supplier' && !x.perms.fleet) throw forbid('ربط المقطورات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
+        if (kind === 'supplier' && !x.perms.fleet) throw forbid('ربط المقطورات يتطلب صلاحية الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
         if (!mineT) throw nf('العربية غير موجودة');
@@ -1870,7 +1870,7 @@ async function route(ctx) {
         D.bump(); return send(res, 200, { ok: true, trailer: tcode, created: !ex }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'docs' && (kind === 'supplier' || kind === 'owner')) {   // رفع مستند لعربية من البوابة (2026-12-08)
-        if (kind === 'supplier' && !x.perms.fleet) throw forbid('رفع مستندات العربيات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
+        if (kind === 'supplier' && !x.perms.fleet) throw forbid('رفع مستندات الشاحنات يتطلب صلاحية الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mine = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
         if (!mine) throw nf('العربية غير موجودة');
@@ -2326,7 +2326,7 @@ async function route(ctx) {
       return send(res, 200, require('./credits')(D).summary(xc.p.code)), true;
     }
     if (p[1] === 'collections' && !p[2] && method === 'GET') {   // collections: تذاكر تحصيلات بمواعيد وقيمة (العميل)
-      const xc = context(u); if (!xc) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!xc.perms.accounts) throw forbid('التحصيلات محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
+      const xc = context(u); if (!xc) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!xc.perms.accounts) throw forbid('التحصيلات تتطلب صلاحية «الحسابات والأسعار». تواصل مع الشخص المفوَّض في مؤسستك.');
       const today = require('./dzday').today();
       const rows = [];
       if (xc.kind === 'client') {
@@ -2347,7 +2347,7 @@ async function route(ctx) {
       return send(res, 200, { rows, total: Math.round(sum * 100) / 100, today, kind: xc.kind }), true;
     }
     if (p[1] === 'credit-limit' && !p[2] && method === 'GET') {   // credit-limit: الحد الائتماني والتعرّض وسجل القرار
-      const xc2 = context(u); if (!xc2) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!xc2.perms.accounts) throw forbid('الحد الائتماني محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
+      const xc2 = context(u); if (!xc2) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!xc2.perms.accounts) throw forbid('الحد الائتماني يتطلب صلاحية «الحسابات والأسعار». تواصل مع الشخص المفوَّض في مؤسستك.');
       const pc2 = xc2.p;
       let decisions = [];
       try {
@@ -2397,7 +2397,7 @@ async function route(ctx) {
       return send(res, 200, { reminders, tasks }), true;
     }
     if (p[1] === 'dues' && !p[2]) {   // 2026-12-07: مستحقات العميل للدفع أونلاين
-      const xd = context(u); if (!xd) throw nf('الطرف المرتبط بالحساب غير موجود'); if (xd.kind !== 'client') throw forbid('الدفع أونلاين للعملاء فقط'); if (!xd.perms.accounts) throw forbid('المستحقات محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
+      const xd = context(u); if (!xd) throw nf('الطرف المرتبط بالحساب غير موجود'); if (xd.kind !== 'client') throw forbid('الدفع أونلاين للعملاء فقط'); if (!xd.perms.accounts) throw forbid('المستحقات تتطلب صلاحية «الحسابات والأسعار». تواصل مع الشخص المفوَّض في مؤسستك.');
       return send(res, 200, { enabled: clientPayEnabled(), dues: clientDuesFor(xd.p.code) }), true;
     }
     if (p[1] === 'pay-method' && !p[2]) {   // 2026-12-06: طرق الدفع المتاحة + اختيار العميل المحفوظ
@@ -2407,7 +2407,7 @@ async function route(ctx) {
       const curPm = (up.pay_method && methods.includes(up.pay_method)) ? up.pay_method : null;
       return send(res, 200, { methods, current: curPm, saved: up.pay_method || null }), true;
     }
-    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!xs.perms.accounts) throw forbid('كشف الحساب محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح'); return send(res, 200, s), true; }
+    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!xs.perms.accounts) throw forbid('كشف الحساب يتطلب صلاحية «الحسابات والأسعار». تواصل مع الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح'); return send(res, 200, s), true; }
     throw nf();
   }
 
