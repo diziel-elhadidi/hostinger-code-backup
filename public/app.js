@@ -2008,7 +2008,7 @@ const BOARDS = {
       const body = { stage: to }; if (to === 'مفقودة') { const why = await askText('سبب الخسارة:', '', { required: true, ok: 'تحديد كمفقودة' }); if (why === null) return false; body.reason = why.trim(); }
       if (to === 'تم الفوز' && !r.client) { const ct = await askClientType(r.name); if (!ct) return false; body.client_type = ct; }
       const res = await api('leads/' + r.code, { method: 'PUT', body }); offerNote(res); return res && res.client ? { status: `${to} (${res.client})` } : null; } },
-  tasks: { col: 'status', cols: () => ['جديدة', 'قيد التنفيذ', 'بانتظار الاعتماد', 'مكتملة'],
+  tasks: { col: 'status', cols: () => ['جديدة', 'تم التنفيذ — بانتظار التوثيق', 'بانتظار مراجعة كلود', 'بانتظار اعتمادك', 'معتمد'],
     // 2026-12-19 (طلب محمد): ٣ عدّادات فوق شاشة المهام — محسوبة من البيانات، مش مكتوبة بالإيد.
     // الإجمالي = بنود الخطة المستوردة · المنفّذ = مكتملة AND proof_kind='proof' · الباقي = الفرق.
     only: (r) => { const f = S.dzPlanF || ''; if (!f) return true;
@@ -2034,8 +2034,17 @@ const BOARDS = {
           pill('p:pending_review', tr('بانتظار مراجعة (بنود الخطة)'), c.pending_review),
           pill('p:none', tr('بلا دليل (بنود الخطة)'), c.none)),
         h('div', { class: 'muted', style: 'font-size:.85em;margin-top:6px' },
-          tr('{} بنود خطة · {} مهام قديمة').replace('{}', p.length).replace('{}', all.length - p.length))); },
-    colors: { 'جديدة': '#6C5CE7', 'قيد التنفيذ': '#F39C12', 'بانتظار الاعتماد': '#2D8CFF', 'مكتملة': '#27AE60' }, addIn: (c) => c === 'جديدة', addLabel: 'مهمة جديدة', projects: true,
+          tr('{} بنود خطة · {} مهام قديمة').replace('{}', p.length).replace('{}', all.length - p.length)),
+        h('details', { style: 'margin-top:10px;border:1px solid #1B2A31;border-radius:10px;padding:8px 12px;background:var(--card,#fff)' },
+          h('summary', { style: 'cursor:pointer;font-weight:700;color:#1B2A31' }, tr('قواعد الشغل')),
+          h('ol', { style: 'margin:8px 0 0;padding-inline-start:20px;font-size:13px;line-height:1.9;color:var(--ink)' },
+            h('li', {}, tr('تسلسل البند: جديدة ← تم التنفيذ (بانتظار التوثيق) ← بانتظار مراجعة كلود ← بانتظار اعتماد المالك ← معتمد.')),
+            h('li', {}, tr('مفيش بند يتقفل من غير دليل مرفق. البند اللي مكتوب عليه «مبني» وبلا دليل = مفتوح.')),
+            h('li', {}, tr('الدليل: تيست بيعدي، أو سكرين من متصفح حقيقي، أو سطر لوج. مش كلام.')),
+            h('li', {}, tr('معايير القبول: ألوان الهوية بس (كحلي #1B2A31 وأبيض) في المودين، مفيش زرار مخفي بلا سبب، مفيش زرار ميت، كل شاشة توصلها من القايمة، مفيش شاشة معلّقة.')),
+            h('li', {}, tr('كل خطوة تتسجل: مين عملها وامتى.')),
+            h('li', {}, tr('مفيش حد يغيّر حالة مهمة غير صاحبها بالسحب — مفيش إقفال تلقائي.'))))); },
+    colors: { 'جديدة': '#1B2A31', 'تم التنفيذ — بانتظار التوثيق': '#33505D', 'بانتظار مراجعة كلود': '#3E5F6E', 'بانتظار اعتمادك': '#486B7B', 'معتمد': '#2A4552' }, addIn: (c) => c === 'جديدة', addLabel: 'مهمة جديدة', projects: true,
     card: (r, ui) => { const noPf = r.status === 'بانتظار الاعتماد' && !String(r.proof_url || '').trim();
       const sub = [ui && ui.project ? '' : (r.project_name || ''), r.assignee_name ? ('المكلّف: ' + r.assignee_name) : '', r.created_by ? ('أنشأها: ' + r.created_by + (r.created_at ? ' • ' + fmtDate(r.created_at) : '')) : ''].filter(Boolean).join(' • ');
       const next = [r.due ? ('الاستحقاق: ' + fmtDate(r.due) + (r.due_status && r.due_status !== 'قادمة' ? ' • ' + r.due_status : '')) : 'بدون تاريخ استحقاق', r.approved_by ? ('اعتمدها: ' + r.approved_by + (r.approved_at ? ' • ' + fmtDate(r.approved_at) : '')) : '', r.reject_reason ? ('سبب الرفض: ' + r.reject_reason) : '', noPf ? 'مفيش إثبات — مينفعش تتعمد' : '',
@@ -2056,7 +2065,7 @@ function rowCmp(fields, sort) { const desc = sort.startsWith('-'), k = sort.repl
 function orderCtl(key, ui, rows, draw) { const O = ROW_ORDERS[key]; if (!O) return null; const n = rows.filter(isLate).length;
   return [h('select', { class: 'kfilter', title: 'الترتيب', onchange: (e) => { ui.sort = e.target.value; ui.page = 0; draw(); } }, O.some(([v]) => v === ui.sort) ? null : h('option', { value: ui.sort, selected: true }, 'حسب عمود الجدول'), O.map(([v, l]) => h('option', { value: v, selected: ui.sort === v }, l))),
     n || ui.late ? h('button', { class: 'btn ghost' + (ui.late ? ' on' : ''), onclick: () => { ui.late = !ui.late; ui.page = 0; draw(); } }, '⏰ المتأخر بس', h('small', {}, ` (${n})`)) : null]; }
-function viewTabs(ui, draw, reload) { const tab = (k, l) => h('button', { class: 'vtab' + ((ui.view || 'board') === k ? ' on' : ''), onclick: () => { const was = (ui.view || 'board'); ui.view = k; if (was !== k && k === 'table' && typeof reload === 'function') reload(); else draw(); } }, l); return h('div', { class: 'vtabs' }, tab('board', 'عرض اللوحة'), tab('table', 'عرض الجدول')); }
+function viewTabs(ui, draw, reload, extra) { const tab = (k, l) => h('button', { class: 'vtab' + ((ui.view || 'board') === k ? ' on' : ''), onclick: () => { const was = (ui.view || 'board'); ui.view = k; if (was !== k && k === 'table' && typeof reload === 'function') reload(); else draw(); } }, l); return h('div', { class: 'vtabs' }, tab('board', 'عرض اللوحة'), tab('table', 'عرض الجدول'), (extra || []).map(([k, l]) => tab(k, l))); }
 const initials = (n) => String(n || '').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0)).join('‌');
 const AV_COLORS = ['#6C5CE7', '#00A3A3', '#E67E22', '#2D8CFF', '#C0392B', '#27AE60', '#8E44AD'];
 const avColor = (n) => AV_COLORS[[...String(n || '')].reduce((a, ch) => a + ch.charCodeAt(0), 0) % AV_COLORS.length];
@@ -2596,6 +2605,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     return h('div', { class: 'chips', style: 'margin:2px 0 8px' }, tab('', 'الكل'), tab('عام', 'عام'), tab('فرد', 'فرد'), tab('__none', 'غير مصنّف'));
   }
   function draw() {
+    if (key === 'tasks' && ui.view === 'byemp') { if (typeof window.tasksByEmpView === 'function') { window.tasksByEmpView(main, { ui, draw, rows }); } else main.replaceChildren(h('p', { class: 'err' }, 'عرض الموظفين مش متحمّل.')); return; }   // عرض «بالموظف» في شاشة المهام (19 ديسمبر)
     if (BOARDS[key] && ui.view !== 'table') { [0, 250, 900, 2000].forEach(ms => setTimeout(() => { try { let rr = (pageData && pageData.rows) || []; try { rr = rows; } catch (e2) { } dzTasksRevChips(main, { facets: pageData.facets, rows: rr }, ui, apply); } catch (e) { } }, ms)); const out = boardView(main, { key, ent, rows, ui, openForm, draw }); const hd = main.querySelector('.head'), at = archTgl(); if (hd && at) hd.append(at); return out; }
     const v = view(); const groups = Object.entries(ent.groups || {});
     // 2026-12-14 (طلب محمد عبر main): فلتر حالة المراجعة من عدّادات السيرفر — مش فلترة في المتصفح
@@ -2603,7 +2613,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
       return h('div', { class: 'chips' }, [''].concat(vals).map(q => h('button', { class: 'chip' + ((ui.filters.review_state || '') === q ? ' on' : ''), onclick: () => { ui.filters.review_state = q; apply(); } }, q || 'كل حالات المراجعة', h('small', {}, q ? (fc[q] || 0) : tot)))); };
     const search = h('input', { type: 'search', placeholder: 'بحث في كل البيانات…', value: ui.search, oninput: (e) => { ui.search = e.target.value; clearTimeout(ui.t); ui.t = setTimeout(() => { apply(); const s = $('input[type=search]'); if (s) { const pos = e.target.selectionStart; s.focus(); s.setSelectionRange(pos, pos); } }, 300); } });
     main.replaceChildren(
-      h('div', { class: 'head' }, h('h2', {}, pv ? pv.title : (accTabs(key) && key === 'ledger') ? 'الحسابات' : ent.title), all.some(r => r.sample) ? dzSampleBadge() : null, BOARDS[key] ? viewTabs(ui, draw, reload) : null, BOARD_CFG[key] && !BOARDS[key] ? h('a', { class: 'btn ghost', href: BOARD_HASH(key) }, 'عرض كانبان') : null, h('span', { class: 'sp' }), orderCtl(key, ui, rows, draw),
+      h('div', { class: 'head' }, h('h2', {}, pv ? pv.title : (accTabs(key) && key === 'ledger') ? 'الحسابات' : ent.title), all.some(r => r.sample) ? dzSampleBadge() : null, BOARDS[key] ? viewTabs(ui, draw, reload, key === 'tasks' ? [['byemp', 'بالموظف']] : null) : null, BOARD_CFG[key] && !BOARDS[key] ? h('a', { class: 'btn ghost', href: BOARD_HASH(key) }, 'عرض كانبان') : null, h('span', { class: 'sp' }), orderCtl(key, ui, rows, draw),
         ent.can.create && !ent.system ? [h('button', { class: 'btn', onclick: () => openForm(null) }, '+ جديد'), h('button', { class: 'btn ghost', onclick: () => importSheet() }, 'استيراد Excel / CSV')] : null,
         h('button', { class: 'btn ghost', onclick: () => exportCsv(v.list, v.cols) }, 'تصدير CSV'), ent.system ? null : h('button', { class: 'btn ghost', onclick: () => colsDialog() }, 'الأعمدة'), archTgl(), advFilterCtl(), savedFiltersCtl(),
         listHasFilter(ui) || ui.quick ? h('button', { class: 'btn ghost', onclick: () => { ui.filters = {}; ui.search = ''; ui.quick = ''; ui.late = false; ui.adv = null; ui.page = 0; listSyncUrl(key, ui, navKey); reload(); } }, 'مسح الفلاتر') : null),

@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 90051,
+   "ui": 90077,
    "enum": 1
   },
   "counts": {
-   "total": 15623,
+   "total": 15643,
    "error": 2082,
-   "ui": 13428,
+   "ui": 13448,
    "enum": 113
   }
  },
@@ -78354,6 +78354,106 @@
   "ui.90050": {
    "ar": "البند مش هيدخل «بانتظار الاعتماد» من غير إثبات: ارفع لينك الدليل أو الملف الأول.",
    "en": "An item cannot move to \"awaiting approval\" without proof: upload the proof link or file first.",
+   "src": "ui"
+  },
+  "ui.90051": {
+   "ar": "بالموظف",
+   "en": "By employee",
+   "src": "ui"
+  },
+  "ui.90052": {
+   "ar": "المهام — بالموظف",
+   "en": "Tasks — by employee",
+   "src": "ui"
+  },
+  "ui.90053": {
+   "ar": "بلا دليل: ",
+   "en": "No proof: ",
+   "src": "ui"
+  },
+  "ui.90054": {
+   "ar": "مفيش",
+   "en": "None",
+   "src": "ui"
+  },
+  "ui.90055": {
+   "ar": "آخر حركة: ",
+   "en": "Last activity: ",
+   "src": "ui"
+  },
+  "ui.90056": {
+   "ar": "و{} غيرهم",
+   "en": "and {} more",
+   "src": "ui"
+  },
+  "ui.90057": {
+   "ar": "عرض الموظفين مش متحمّل.",
+   "en": "The by-employee view did not load.",
+   "src": "ui"
+  },
+  "ui.90058": {
+   "ar": "مفيش مهام مسندة لحد.",
+   "en": "No tasks are assigned to anyone.",
+   "src": "ui"
+  },
+  "ui.90059": {
+   "ar": "كل موظف بأرقامه: بنوده في كل المراحل، واللي بلا دليل بالرقم، وآخر حركة عملها، والمرحلة اللي واقف فيها والمستني منه. الدوس على الكارت يفلتر اللوحة على بنوده.",
+   "en": "Every employee with their numbers: items in each stage, the items with no proof by number, their last activity, and the stage they are stuck at and what is expected of them. Clicking a card filters the board to their items.",
+   "src": "ui"
+  },
+  "ui.90060": {
+   "ar": "محتاج إثبات",
+   "en": "Needs proof",
+   "src": "ui"
+  },
+  "ui.90061": {
+   "ar": "مستني اعتماد",
+   "en": "Awaiting approval",
+   "src": "ui"
+  },
+  "ui.90062": {
+   "ar": "لسه مابدأش",
+   "en": "Not started",
+   "src": "ui"
+  },
+  "ui.90063": {
+   "ar": "اضغط لعرض بنود {} على اللوحة",
+   "en": "Click to see {}'s items on the board",
+   "src": "ui"
+  },
+  "ui.90070": {
+   "ar": "قواعد الشغل",
+   "en": "Work rules",
+   "src": "ui"
+  },
+  "ui.90071": {
+   "ar": "تسلسل البند: جديدة ← تم التنفيذ (بانتظار التوثيق) ← بانتظار مراجعة كلود ← بانتظار اعتماد المالك ← معتمد.",
+   "en": "Item flow: new → done (awaiting documentation) → awaiting Claude review → awaiting owner approval → approved.",
+   "src": "ui"
+  },
+  "ui.90072": {
+   "ar": "مفيش بند يتقفل من غير دليل مرفق. البند اللي مكتوب عليه «مبني» وبلا دليل = مفتوح.",
+   "en": "No item closes without attached proof. An item marked \"built\" with no proof counts as open.",
+   "src": "ui"
+  },
+  "ui.90073": {
+   "ar": "الدليل: تيست بيعدي، أو سكرين من متصفح حقيقي، أو سطر لوج. مش كلام.",
+   "en": "Proof is a passing test, a screenshot from a real browser, or a log line. Not words.",
+   "src": "ui"
+  },
+  "ui.90074": {
+   "ar": "معايير القبول: ألوان الهوية بس (كحلي #1B2A31 وأبيض) في المودين، مفيش زرار مخفي بلا سبب، مفيش زرار ميت، كل شاشة توصلها من القايمة، مفيش شاشة معلّقة.",
+   "en": "Acceptance: identity colors only (navy #1B2A31 and white) in both modes, no hidden button without a reason, no dead button, every screen reachable from the menu, no orphan screen.",
+   "src": "ui"
+  },
+  "ui.90075": {
+   "ar": "كل خطوة تتسجل: مين عملها وامتى.",
+   "en": "Every step is logged: who did it and when.",
+   "src": "ui"
+  },
+  "ui.90076": {
+   "ar": "مفيش حد يغيّر حالة مهمة غير صاحبها بالسحب — مفيش إقفال تلقائي.",
+   "en": "Only a person changes a task's status, by dragging it. No automatic closing.",
    "src": "ui"
   }
  }
