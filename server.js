@@ -2755,27 +2755,13 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if (!code) throw bad('كود البند مطلوب');
     const row = D.db.prepare("SELECT * FROM tasks WHERE code = ? AND auto_key LIKE 'plan:%'").get(code);
     if (!row) throw bad('البند مش موجود');
+    const PF = require('./planflow');
     const cur = String(row.proof_kind || 'none');
     const who = u.name || u.username; const at = D.now();
-    if (act === 'submit') {                                  // صاحب البند يبعت دليله
-      if (!ev && !note) throw bad('الدليل مطلوب: لينك أو ملاحظة');
-      if (!['none', 'pending_review'].includes(cur)) throw bad('البند مش في مرحلة تسمح بإرسال دليل');
-      D.db.prepare("UPDATE tasks SET proof_kind='pending_review', proof_url=?, proof_at=?, review_state='بانتظار المراجعة' WHERE code=?").run(ev || row.proof_url || '', at, code);
-    } else if (act === 'review') {                            // مراجعة كلود
-      if (!['admin', 'executive'].includes(u.role)) throw forbid();
-      if (cur !== 'pending_review') throw bad('البند مش بانتظار مراجعة');
-      if (!note) throw bad('المراجعة لازم تتكتب: الدليل اتراجع إزاي');
-      D.db.prepare("UPDATE tasks SET proof_kind='pending_approval', review_state='اتمراجعت', reviewer_name=?, reviewed_at=?, review_note=? WHERE code=?").run(who, at, note, code);
-    } else if (act === 'approve') {                           // اعتماد المالك
-      if (!['admin', 'executive'].includes(u.role)) throw forbid();
-      if (cur !== 'pending_approval') throw bad('البند مش بانتظار اعتماد');
-      D.db.prepare("UPDATE tasks SET proof_kind='proof', status='مكتملة', approved_by=?, approved_at=?, approval_note=? WHERE code=?").run(who, at, note, code);
-    } else if (act === 'reject') {                            // رجوع بسبب — من المراجعة أو من الاعتماد
-      if (!['admin', 'executive'].includes(u.role)) throw forbid();
-      if (!['pending_review', 'pending_approval'].includes(cur)) throw bad('مفيش مراجعة أو اعتماد مفتوح يترفض');
-      if (!note) throw bad('سبب الرفض مطلوب');
-      D.db.prepare("UPDATE tasks SET proof_kind='none', status='جديدة', review_state='مرفوضة', reject_reason=? WHERE code=?").run(note, code);
-    } else throw bad('فعل غير معروف');
+    let pf;
+    try { pf = PF.apply(row, { action: act, note: note, evidence: ev, role: u.role, who: who, at: at }); }
+    catch (e) { if (e.pf === 'forbidden') throw forbid(e.message); throw bad(e.message); }
+    { const ks = Object.keys(pf.set); D.db.prepare('UPDATE tasks SET ' + ks.map((k) => k + '=?').join(',') + ' WHERE code=?').run(...ks.map((k) => pf.set[k]), code); }
     const after = D.db.prepare("SELECT code, status, proof_kind, proof_url, review_state, reviewer_name, reviewed_at, review_note, approved_by, approved_at, approval_note, reject_reason FROM tasks WHERE code=?").get(code);
     try { D.audit(u.username, 'planflow_' + act, 'tasks', code, { from: cur, to: String(after.proof_kind || 'none'), note: note.slice(0, 300), evidence: ev.slice(0, 300), at }); } catch (e) {}
     return send(res, 200, { ok: true, task: after }), true;
