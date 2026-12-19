@@ -3618,6 +3618,31 @@ function leaveForm(emp, empName) {
   modal(empName ? 'طلب إجازة لـ ' + empName : 'طلب إجازة', h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'نوع الإجازة'), kd), h('div', { class: 'field' }, h('label', {}, 'من'), f), h('div', { class: 'field' }, h('label', {}, 'إلى'), t), h('div', { class: 'field full' }, h('label', {}, 'السبب'), rs), h('small', { class: 'muted full' }, 'الطلب بيروح للإدارة ومدير القسم للموافقة. الإجازة بدون مرتب بتتخصم من مرتب الشهر.'), err),
     [h('button', { class: 'btn', onclick: async () => { try { const r = await api('hr/leaves', { method: 'POST', body: { emp: emp || undefined, kind: kd.value, from_date: f.value, to_date: t.value, reason: rs.value } }); closeModal(); S.hrMe = null; toast(`تم إرسال الطلب (${r.days} يوم)`); route(); } catch (e) { err.textContent = tr(e.message); } } }, 'إرسال الطلب')], 560);
 }
+async function hrEmpDocsPanel() {   // 2026-12-19 (بند ٨): قايمة مستندات الموظف في حسابه
+  const box = h('div', { class: 'panel' }, h('h3', {}, 'مستنداتي'), h('div', { class: 'muted' }, 'جاري التحميل…'));
+  const draw = async () => {
+    let d; try { d = await api('hr/my-docs'); } catch (e) { box.replaceChildren(h('h3', {}, 'مستنداتي'), h('div', { class: 'err' }, e.message)); return; }
+    const rows = (d.items || []).map((it) => {
+      const inp = h('input', { type: 'file', accept: '.pdf,.jpg,.jpeg,.png,.webp', style: 'display:none' });
+      inp.onchange = async () => {
+        const f = inp.files[0]; if (!f) return;
+        if (f.size > 8 * 1024 * 1024) return toast('حجم الملف أكبر من 8 ميجا');
+        try {
+          const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('تعذرت قراءة الملف')); r.readAsDataURL(f); });
+          await api('hr/my-docs', { method: 'POST', body: { kind: it.kind, name: f.name, data: b64 } });
+          toast('تم رفع ' + it.kind); draw();
+        } catch (e) { toast(e.message); }
+      };
+      return h('div', { style: 'display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #eee' },
+        h('b', { style: 'flex:1' }, it.kind),
+        it.doc ? h('a', { href: '/api/attachments/' + it.doc.id + '/file', target: '_blank', rel: 'noopener', class: 'muted' }, it.doc.name || 'المستند') : h('span', { class: 'muted' }, 'لم يُرفع'),
+        it.doc ? h('span', { class: 'badge' }, it.doc.review || 'مستني مراجعة') : null,
+        h('button', { class: 'btn ghost sm', onclick: () => inp.click() }, it.doc ? 'استبدال' : 'رفع'), inp);
+    });
+    box.replaceChildren(h('h3', {}, 'مستنداتي'), h('p', { class: 'muted' }, 'المستندات المطلوبة في ملفك الوظيفي. الملف بيتحفظ في سجلك وتراجعه الموارد البشرية.'), ...rows);
+  };
+  draw(); return box;
+}
 async function pageMyHR(main) {
   const me = await hrMeLoad(true); if (!me.linked) { main.replaceChildren(h('div', { class: 'panel muted' }, 'حسابك غير مرتبط بموظف. تواصل مع مدير النظام.')); return; } const op = me.open;
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'حضوري وإجازاتي'), h('span', { class: 'sp' }), h('span', { class: 'muted' }, me.emp.name, ' — ', me.emp.code)),
@@ -3627,6 +3652,7 @@ async function pageMyHR(main) {
     h('div', { class: 'panel shift_screen' }, me.assign && me.assign.shift
       ? [h('p', {}, 'شيفتك: ', h('b', {}, me.assign.shift)), me.assign.sites && me.assign.sites.length ? h('p', { class: 'muted' }, 'مواقعك: ', me.assign.sites.join('، ')) : null]
       : h('p', { class: 'muted' }, 'لسه ما تعيّنتش شيفت ولا موقع.')),
+    hrEmpDocsPanel(),
     h('div', { class: 'cards' }, hrCard(me.balance.left, 'رصيد الإجازات السنوية المتبقي'), hrCard(me.balance.used, 'أيام إجازة سنوية مستخدمة'), hrCard(me.today.length, 'تسجيلات النهارده')),
     h('div', { class: 'head' }, h('h3', {}, 'إجازاتي'), h('span', { class: 'sp' }), h('button', { class: 'btn', onclick: () => leaveForm() }, '+ طلب إجازة')),
     leavesTable(me.leaves, { cancel: (r) => r.status === 'قيد المراجعة' }),
@@ -7451,7 +7477,7 @@ function ctForm(kind, row, d, after) {
 // ---------- h49: الأماكن (تحميل/تنزيل) + مستنداتها ----------
 const PLACE_KINDS = ['تحميل', 'تنزيل', 'تحميل وتنزيل'];
 const SITE_TYPES = ['مقر رئيسي', 'فرع', 'موقع تحميل/تنزيل'];
-const PLACE_DOC_KINDS = ['تصريح دخول', 'تفويض شاحنة وسائق', 'متطلبات سلامة', 'أخرى'];
+const PLACE_DOC_KINDS = ['تصريح دخول', 'تفويض شاحنة وسائق', 'متطلبات سلامة', 'تصريح ميناء', 'تصريح معبر', 'أخرى'];
 const plBadge = (r) => r.expired ? h('span', { class: 'badge', style: 'background:#F8D7DA' }, `منتهي ${r.expired}`) : r.soon ? h('span', { class: 'badge', style: 'background:#FFE699' }, `ينتهي قريباً ${r.soon}`) : r.docs ? h('span', { class: 'badge' }, `${r.docs} مستند`) : h('span', { class: 'badge', style: 'background:#E3E6EE' }, 'لا توجد مستندات');
 const plExp = (d) => d.state === 'منتهي' ? h('span', { class: 'badge', style: 'background:#F8D7DA' }, 'منتهي') : d.state === 'ينتهي قريباً' ? h('span', { class: 'badge', style: 'background:#FFE699' }, `باقي ${d.days} يوم`) : d.state === 'ساري' ? h('span', { class: 'badge' }, 'ساري') : h('span', { class: 'badge', style: 'background:#E3E6EE' }, 'غير محدد');
 async function pagePlaces(main) {
