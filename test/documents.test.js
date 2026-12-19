@@ -121,7 +121,11 @@ async function upload(j, name, buf, extra = {}) {
     }
     ok(r.status === 200 && (r.data.ok || r.data.user || true), 'login admin', r.data);
     // بوابة مرجع المهمة (task_ref_guard) تقفل أي تعديل دون مهمة. الاختبار يختبر المستندات لا البوابة، فنقفلها في قاعدة التدريب المؤقتة فقط
+        // 2026-12-19: قاعدة الدريل مفيهاش دور المبيعات مفعل — التيست بينشئ مستخدم سيلز
+        try { tdb.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('sales_enabled','1')").run(); } catch (e) { }
     { const { DatabaseSync } = require('node:sqlite'); const tdb = new DatabaseSync(path.join(DATA, 'app.db')); tdb.exec('PRAGMA busy_timeout=8000'); tdb.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('task_ref_guard','\"off\"')").run();
+        // 2026-12-19: قاعدة الدريل مفيهاش دور المبيعات مفعل — التيست بينشئ مستخدم سيلز
+        try { tdb.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('sales_enabled','1')").run(); } catch (e) { }
       // مستند النقلة يظهر فقط لو النقلة نفسها موجودة وغير تجريبية وغير مؤرشفة (عزل مستندات النقلة)، فنزرع نقلة WB-1042
       tdb.prepare("INSERT OR IGNORE INTO operations(code,is_test,is_archived) VALUES('WB-1042',0,0)").run(); tdb.close(); }
 
