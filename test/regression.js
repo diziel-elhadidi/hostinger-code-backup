@@ -63,6 +63,9 @@ async function live() {
   fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
   process.env.DATA_DIR = DIR;
   process.env.NODE_ENV = 'test';
+  // 2026-12-19 (أمر main): bootfp بيكتب في ../../../.dz-security افتراضيًا — بره الـworkspace في الـCI.
+  // نفس اللي بتعمله التيستات التانية: خزنه في مجلد الدريل.
+  process.env.BOOTFP_STORE = path.join(DIR, 'bootfp.json');
   process.env.PORT = String(3900 + (process.pid % 90));
   process.env.ADMIN_PASSWORD = 'Rg!pass1234';
   process.env.FEATURE_2FA = '0';
