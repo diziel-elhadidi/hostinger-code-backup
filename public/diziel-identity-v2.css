@@ -1,0 +1,243 @@
+/* ============================================================================
+   diziel-identity-v2.css — نسخة «مليانة هوية» (اقتراح تاني جنب الأساسي)
+   ----------------------------------------------------------------------------
+   الفرق عن diziel-tokens.css:
+     · الهيدر والسايدبار بلون الهوية الغامق #466872، واللوجو والنص أبيض.
+     · شريط تدرج الشعلة (6BC0D5 → BFF8F1) تحت الهيدر — أكسنت واحد بس.
+     · أرقام الـKPI بخط Libre Franklin Heavy كبير وباللون الغامق.
+     · الكروت أبيض على خلفية رمادية فاتحة، حدود #96afb8، استدارة واحدة 16px.
+     · الجداول: رأس #466872 بنص أبيض، وصفوف متبادلة خفيفة.
+   الملف بيتحمّل بعد diziel-tokens.css، فبيغلب قيمه بس مش بيلغيه.
+   ============================================================================ */
+
+:root{
+  --v2-ink:#466872;          /* الأساسي الغامق */
+  --v2-accent:#4cb3cd;       /* الأكسنت */
+  --v2-mid:#96afb8;          /* الحدود */
+  --v2-bg:#f1f4f5;           /* خلفية الشاشة */
+  --v2-card:#ffffff;
+  --v2-zebra:#f6f9fa;
+  --v2-r:16px;               /* استدارة واحدة لكل حاجة */
+  --v2-flame:linear-gradient(90deg,#6BC0D5 0%,#BFF8F1 100%);
+}
+html[data-theme="dark"]{
+  --v2-ink:#3d5b64;
+  --v2-bg:#181f22;
+  --v2-card:#212a2e;
+  --v2-zebra:#263135;
+}
+
+/* ===== ١) الهيدر والسايدبار بالهوية الغامقة ===== */
+body.brand.lx .side,
+html[data-theme="dark"] body.brand.lx .side{
+  background:var(--v2-ink)!important;
+  color:#eaf2f4!important;
+  border-inline-end:0!important;
+  box-shadow:none!important;
+}
+body.brand.lx .side a,
+html[data-theme="dark"] body.brand.lx .side a{color:#dbe7ea!important}
+body.brand.lx .side a:hover{background:rgba(255,255,255,.09)!important}
+body.brand.lx .side a.on,
+html[data-theme="dark"] body.brand.lx .side a.on{
+  background:rgba(255,255,255,.16)!important;
+  color:#fff!important;
+  font-weight:800!important;
+  border-inline-end:3px solid var(--v2-accent)!important;
+}
+body.brand.lx .side .sep{color:#b9ccd2!important}
+body.brand.lx .side .user{color:#dbe7ea!important;border-top-color:rgba(255,255,255,.16)!important}
+body.brand.lx .side .brand{color:#fff!important;border-bottom-color:rgba(255,255,255,.16)!important}
+body.brand.lx .side .brand small{color:#c7d8dd!important}
+body.brand.lx .side .pill{background:var(--v2-accent)!important;color:#08313c!important}
+
+/* الهيدر */
+body.brand.lx .sys-top,
+html[data-theme="dark"] body.brand.lx .sys-top{
+  background:var(--v2-ink)!important;
+  color:#fff!important;
+  border-bottom:0!important;
+  /* شريط الشعلة: أكسنت واحد تحت الهيدر */
+  box-shadow:inset 0 -3px 0 0 rgba(0,0,0,0), 0 3px 0 0 #6BC0D5;
+  position:relative;
+}
+body.brand.lx .sys-top::after{
+  content:"";
+  position:absolute;inset-inline:0;bottom:-3px;height:3px;
+  background:var(--v2-flame);
+  pointer-events:none;
+}
+body.brand.lx .sys-top *{color:#fff}
+body.brand.lx .sys-top .sys-search,
+body.brand.lx .sys-top input,
+body.brand.lx .sys-top .nav-search{
+  background:rgba(255,255,255,.14)!important;
+  border-color:rgba(255,255,255,.28)!important;
+  color:#fff!important;
+}
+body.brand.lx .sys-top .sys-search *,
+body.brand.lx .sys-top .nav-search *{color:#fff!important}
+body.brand.lx .mtop,
+html[data-theme="dark"] body.brand.lx .mtop{background:var(--v2-ink)!important;color:#fff!important}
+
+/* ===== ٢) الخلفية والكروت ===== */
+body.brand.lx .main,
+body.brand.lx .sys-body{background:var(--v2-bg)!important}
+body.brand.lx .card,
+body.brand.lx .panel,
+html[data-theme="dark"] body.brand.lx .card,
+html[data-theme="dark"] body.brand.lx .panel{
+  background:var(--v2-card)!important;
+  border:1px solid var(--v2-mid)!important;
+  border-radius:var(--v2-r)!important;
+  box-shadow:0 1px 2px rgba(70,104,114,.08)!important;
+}
+body.brand.lx .cards{gap:14px!important}
+
+/* ===== ٣) أرقام الـKPI: الرقم الأول ===== */
+body.brand.lx .card .n,
+body.brand.lx .card .kpi-n,
+body.brand.lx .stat .n{
+  font-family:var(--dz-font-display)!important;
+  font-weight:800!important;
+  font-size:30px!important;
+  line-height:1.15!important;
+  letter-spacing:-.4px!important;
+  color:var(--v2-ink)!important;
+}
+html[data-theme="dark"] body.brand.lx .card .n{color:#eaf2f4!important}
+body.brand.lx .card .l,
+body.brand.lx .card .u{
+  font-size:12px!important;
+  color:#647880!important;
+  font-weight:600!important;
+}
+html[data-theme="dark"] body.brand.lx .card .l{color:#a7bcc2!important}
+
+/* ===== ٤) الجداول ===== */
+body.brand.lx thead th,
+body.brand.lx table.mini thead th,
+html[data-theme="dark"] body.brand.lx thead th{
+  background:var(--v2-ink)!important;
+  color:#fff!important;
+  font-weight:700!important;
+  border-bottom:0!important;
+}
+body.brand.lx tbody tr:nth-child(even) td{background:var(--v2-zebra)!important}
+body.brand.lx tbody tr:hover td{background:color-mix(in srgb,var(--v2-accent) 12%,var(--v2-card))!important}
+body.brand.lx td,body.brand.lx th{border-bottom:1px solid #e3eaec!important}
+html[data-theme="dark"] body.brand.lx td,html[data-theme="dark"] body.brand.lx th{border-bottom:1px solid #33424a!important}
+body.brand.lx .tbl,body.brand.lx table.mini{
+  border:1px solid var(--v2-mid)!important;
+  border-radius:var(--v2-r)!important;
+  overflow:hidden!important;
+}
+
+/* ===== ٥) الأزرار ===== */
+body.brand.lx .btn{
+  background:var(--v2-ink)!important;
+  color:#fff!important;
+  border-radius:12px!important;
+  font-weight:700!important;
+}
+body.brand.lx .btn:hover{background:color-mix(in srgb,var(--v2-ink) 86%,#000)!important}
+body.brand.lx .btn.ghost{
+  background:transparent!important;
+  color:var(--v2-ink)!important;
+  border:1.5px solid var(--v2-mid)!important;
+}
+body.brand.lx .btn.gold{background:var(--v2-accent)!important;color:#08313c!important}
+
+/* ===== 6) شريط الأقسام العلوي (المحاسبة والقرارات ...) ===== */
+body.brand.lx .dz-nav,
+html[data-theme="dark"] body.brand.lx .dz-nav{
+  background:var(--v2-ink)!important;
+  border-radius:0!important;
+}
+body.brand.lx .dz-nav button,
+body.brand.lx .dz-nav a{
+  color:#dbe7ea!important;
+  background:none!important;
+  font-weight:600!important;
+}
+body.brand.lx .dz-nav button:hover,
+body.brand.lx .dz-nav a:hover{background:rgba(255,255,255,.12)!important;color:#fff!important}
+body.brand.lx .dz-nav .on,
+body.brand.lx .dz-nav button.on{background:rgba(255,255,255,.16)!important;color:#fff!important}
+
+/* ===== 7) اللوجو على السايدبار الغامق: من غير صندوق أبيض ===== */
+body.brand.lx .side .brand a.dz-logo,
+html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo{
+  background:transparent!important;
+  box-shadow:none!important;
+}
+
+/* ===== 8) شريط الأقسام .dzsec ===== */
+body.brand.lx .dzsec,
+html[data-theme="dark"] body.brand.lx .dzsec{
+  background:var(--v2-ink)!important;
+  color:#eaf2f4!important;
+  border-radius:0!important;
+  border:0!important;
+}
+body.brand.lx .dzsec a,
+body.brand.lx .dzsec button,
+body.brand.lx .dzsec span,
+body.brand.lx .dzsec i{color:#dbe7ea!important}
+body.brand.lx .dzsec a:hover,
+body.brand.lx .dzsec button:hover{background:rgba(255,255,255,.12)!important;color:#fff!important}
+body.brand.lx .dzsec a.on,
+body.brand.lx .dzsec .on{color:#fff!important}
+
+/* ===== 9) مفيش فراغات بيضا في الشل ===== */
+body.brand.lx .shell,
+body.brand.lx .sys-body{background:var(--v2-bg)!important}
+
+/* ===== 10) تنضيف بقايا الأبيض في الهيدر والسايدبار ===== */
+body.brand.lx .side .brand,
+body.brand.lx .side .brand *,
+html[data-theme="dark"] body.brand.lx .side .brand{background:transparent!important}
+body.brand.lx .sys-top .sys-search,
+body.brand.lx .sys-top input,
+body.brand.lx .sys-top button,
+body.brand.lx .sys-top .chip,
+body.brand.lx .sys-top .seg,
+body.brand.lx .sys-top .prefs{
+  background:rgba(255,255,255,.14)!important;
+  border-color:rgba(255,255,255,.30)!important;
+  color:#fff!important;
+}
+body.brand.lx .sys-top input::placeholder{color:rgba(255,255,255,.75)!important}
+body.brand.lx .sys-top svg{stroke:#fff!important;fill:none!important}
+
+/* ===== 11) أزرار الهيدر الطايرة (rq-nav · sc-nav · aihq-nav) ===== */
+body.brand.lx .rq-nav,
+body.brand.lx .sc-nav,
+body.brand.lx .aihq-nav,
+body.brand.lx .dz-top-wrap .rq-nav,
+body.brand.lx .dz-top-wrap .sc-nav,
+body.brand.lx .dz-top-wrap .aihq-nav{
+  background:var(--v2-ink)!important;
+  color:#fff!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+body.brand.lx .rq-nav *,
+body.brand.lx .sc-nav *,
+body.brand.lx .aihq-nav *{color:#fff!important}
+
+/* ===== 12) السايدبار: مفيش أسطح بيضا جوه ===== */
+body.brand.lx .side a:not(.on),
+body.brand.lx .side a:not(.on) *,
+body.brand.lx .side .grp,
+body.brand.lx .side .grp *,
+body.brand.lx .side .sep,
+body.brand.lx .side .user,
+body.brand.lx .side .user *,
+html[data-theme="dark"] body.brand.lx .side a:not(.on){background-color:transparent!important}
+body.brand.lx .side a.on{background:rgba(255,255,255,.16)!important}
+
+/* ===== 13) كل أبناء السايدبار شفافين ===== */
+body.brand.lx .side > *,
+body.brand.lx .side > * > *{background-color:transparent!important}
+body.brand.lx .side a.on{background:rgba(255,255,255,.16)!important}
