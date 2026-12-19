@@ -14770,7 +14770,7 @@ async function portalFuel() {
       var parts = h.split("?")[0].split("/");
       var k = parts[0] || "";
       var code = parts[1] || "";
-      if (k === "tasks" && /^TK-/.test(code)) { window.__dzTaskRef = code; window.__dzTaskTitle = ""; return; }
+      if (k === "tasks" && code) { window.__dzTaskRef = code; window.__dzTaskTitle = ""; return; }   // 2026-12-19: أي كود مهمة (PL/VRF/MAN/AUTO/PRF مش TK بس) — كان بيخلي كل كتابة من مهمة مفتوحة تترفض بـ428
       window.__dzTaskTitle = "تعديل " + (LBL[k] || k) + (code ? " " + code : "");
     } catch (e) {}
   }
