@@ -102,6 +102,14 @@ function blockReason(code) {
     return { blocked: false, why: '' };
   } catch (e) { return { blocked: false, why: '' }; }
 }
+// ٢٠٢٦-١٢-١٩ (قرار محمد، بند ٢): مفيش صرف لمستحقات المورد قبل إثبات التسليم — دالة واحدة تستخدمها كل مسارات الصرف
+function supplierPayBlock(o) {
+  if (!o) return { blocked: false, why: '' };
+  const pod = Number(o._pod || o.pod_count || 0);
+  if (pod > 0) return { blocked: false, why: '' };
+  return { blocked: true, why: 'ممنوع صرف مستحقات المورد على النقلة ' + (o.code || '') + ' قبل رفع إثبات التسليم (POD) — المورد مش مستحق للصرف قبل التسليم وإثباته.' };
+}
+
 // المسح اليومي: تذكير قبل الميعاد + تأخير + تصعيد
 function sweep({ remindDays, user } = {}) {
   ensure();
@@ -157,4 +165,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { ensure, route, start, statusOf, stageOf, invoicesOf, clientRows, setOwner, setStop, isStopped, blockReason, sweep, log, STATUS };
+module.exports = { ensure, route, start, supplierPayBlock, statusOf, stageOf, invoicesOf, clientRows, setOwner, setStop, isStopped, blockReason, sweep, log, STATUS };

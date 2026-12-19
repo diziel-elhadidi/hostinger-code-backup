@@ -36,6 +36,13 @@ ok(/collect_owner/.test(SRC) && /collect_stop/.test(SRC), 'مسؤول مطالب
 ok(/UNIQUE\(party, invoice, cur, stage, due\)/.test(SRC), 'سجل المطالبات بيمنع تكرار نفس الإشعار لنفس الفاتورة والمرحلة');
 ok(/statusOf\(iv, today, stopped\)/.test(SRC), 'الحالة بتتحسب من المبالغ وتاريخ الاستحقاق، مش من عمود يدوي');
 ok(/blockReason/.test(SRC) && /تجاوز حد الائتمان/.test(SRC), 'بوابة الطلبات الجديدة بتقرأ الوقف/التجاوز/التأخر');
+// ---- بند ٢: منع صرف المورد قبل إثبات التسليم ----
+ok(C.supplierPayBlock({ code: 'OP-1', _pod: 0 }).blocked === true, 'نقلة من غير إثبات تسليم: الصرف ممنوع');
+ok(C.supplierPayBlock({ code: 'OP-1', _pod: 2 }).blocked === false, 'نقلة عليها إثبات تسليم: الصرف مسموح');
+ok(/قبل رفع إثبات التسليم/.test(C.supplierPayBlock({ code: 'OP-9', _pod: 0 }).why), 'رسالة المنع بتقول السبب');
+ok(/supplierPayBlock/.test(SRV) && /spay_prepod_override/.test(SRV), 'حارس الصرف متوصل على مسار الدفتر (سداد لمورد) مع مسار استثناء مسجل');
+ok(/if \(!o\._pod\) throw bad\('إثبات تسليم البوليصة غير مرفوع/.test(SRV), 'مسار اعتماد التسوية بيمنع برضه قبل إثبات التسليم');
+ok(/\+o\._pod > 0/.test(R('agent.js')), 'عمولة الوكيل مربوطة بإثبات التسليم كمان');
 ok(/require\('\.\/collect'\)\.route/.test(SRV), 'مسارات التحصيل متوصلة في السيرفر');
 ok(/collect'\)\.start/.test(R('hostinger.js')), 'المسح اليومي بيتشغّل مع الإقلاع');
 
