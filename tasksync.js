@@ -133,9 +133,12 @@ function run(D, force) {
       let demo = false;
       if (String(key).startsWith('op:')) { try { const r = db.prepare('SELECT is_test FROM operations WHERE code=?').get(String(key).slice(3)); demo = !!(r && r.is_test === 1); } catch (e) {} }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
       // 2026-12-19 (قرار المالك): ممنوع أي تغيير حالة تلقائي — بنسجل الحدث في action_log بس.
-      try { db.prepare("INSERT INTO action_log (at,user_id,username,role,surface,action,entity,entity_id,item_code,detail,ok) VALUES (?,0,'system:auto-close','service','script','auto_close_noop','tasks',?,?,?,1)").run(now, String(cur.id), String(cur.code || ''), JSON.stringify({ auto_key: key, would_be: demo ? 'ملغاة' : 'مكتملة', note: 'إقفال تلقائي متوقف بقرار المالك 19 ديسمبر' })); } catch (e) {}
+      // 2026-12-19 (طلب المالك): سطر ملخّص واحد لكل تشغيل — مش صف لكل مهمة (كان بيغرق action_log).
       closed++;
     }
+  }
+  if (closed || created || updated) {
+    try { db.prepare("INSERT INTO action_log (at,user_id,username,role,surface,action,entity,entity_id,detail,ok) VALUES (?,0,'system:auto-close','service','script','auto_close_summary','tasks','sync',?,1)").run(now, JSON.stringify({ would_close: closed, changed: 0, created, updated, note: 'الإقفال التلقائي متوقف بقرار المالك 19 ديسمبر — الحالة بتتغير بس بسحب المستخدم' })); } catch (e) {}
   }
   if (created || closed || updated) { try { D.bump(); } catch (e) {} }   //   if (created || closed || updated) { try { D.bump(); } catch (e) {} }   // كسر كاش computeAll حتى تظهر المهام الجديدة فورًا من غير إعادة تشغيل
   return { scanned: want.size, created, updated, closed };
