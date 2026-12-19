@@ -41,7 +41,7 @@ if (require.main === module) {
   const tree = tArg ? tArg.slice(7) : process.cwd();
   // 2026-12-19 (طلب main): البوابة تفحص كل ملفات الجذر، مش سبعة مسمّين — عشان require('./x') ناقص ميتكررش
   const roots = fs.readdirSync(tree).filter((f) => f.endsWith('.js') && fs.statSync(path.join(tree, f)).isFile());
-  for (const d of ['monitor', 'scripts']) { try { if (fs.statSync(path.join(tree, d)).isDirectory()) roots.push(d + '/index.js'); } catch (e) {} }
+  for (const d of ['monitor', 'scripts']) { try { if (fs.statSync(path.join(tree, d, 'index.js')).isFile()) roots.push(d + '/index.js'); } catch (e) {} }
   const missing = check(tree, roots);
   console.log(JSON.stringify({ tree: tree, files_checked: roots.length, missing: missing.length, detail: missing.slice(0, 40) }, null, 1));
   process.exit(missing.length ? 1 : 0);
