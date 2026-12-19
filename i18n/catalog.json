@@ -1807,7 +1807,7 @@
   },
   "err.0359": {
    "ar": "حسابك محتاج إيميل جوجل (Gmail) عشان تدخل. اكتبه هنا وهنبعت عليه كود تأكيد.",
-   "en": "Your account needs a Google (Gmail) email to sign in. Enter it here and we will send a verification code to it.",
+   "en": "Google (Gmail) address",
    "src": "error"
   },
   "err.0360": {
@@ -26771,7 +26771,7 @@
    "src": "ui"
   },
   "ui.4912": {
-   "ar": "الصافي = الراتب + العمولة + المكافآت − الخصومات − السلف − خصم الإجازة بدون مرتب. العمولة التلقائية على النقلات اللي اتسلّمت في الشهر. افتح الموظف عشان تسجّل خصم أو سلفة أو مكافأة.",
+   "ar": "الصافي = الراتب + العمولة + المكافآت − الخصومات − السلف − خصم الإجازة بدون مرتب. العمولة التلقائية على النقلات اللي اتسلّمت في الشهر. افتح بيانات الموظف لتسجيل خصم أو سلفة أو مكافأة.",
    "en": "Net = salary + commission + bonuses − deductions − advances − unpaid leave. Automatic commission is on trips delivered in the month. Open an employee to record a deduction, advance or bonus.",
    "src": "ui"
   },
@@ -29886,7 +29886,7 @@
    "src": "ui"
   },
   "ui.5537": {
-   "ar": "لو الحساب موجود، وصله كود من 6 أرقام على إيميله. اكتب الكود هنا (صالح 10 دقايق).",
+   "ar": "لو الحساب موجود، وصله كود من 6 أرقام على إيميله. اكتب الكود هنا (صالح 10 دقائق).",
    "en": "If the account exists, a 6-digit code was sent to its email. Enter the code here (valid for 10 minutes).",
    "src": "ui"
   },
@@ -29951,7 +29951,7 @@
    "src": "ui"
   },
   "ui.5550": {
-   "ar": "كود من 6 أرقام، صالح 10 دقايق.",
+   "ar": "كود من 6 أرقام، صالح 10 دقائق.",
    "en": "A 6-digit code, valid for 10 minutes.",
    "src": "ui"
   },
@@ -37619,7 +37619,7 @@
    "src": "error"
   },
   "err.1251": {
-   "ar": "الكود انتهت صلاحيته (10 دقايق). اطلب كود جديد.",
+   "ar": "الكود انتهت صلاحيته (10 دقائق). اطلب كود جديد.",
    "en": "The code has expired (10 minutes). Request a new code.",
    "src": "error"
   },
@@ -44219,7 +44219,7 @@
    "src": "ui"
   },
   "ui.6666": {
-   "ar": "\\nالكود صالح 10 دقايق ومرة واحدة بس. لو مش أنت اللي طالب العملية، غيّر كلمة سر حسابك فورًا وراجع سجل النشاط.",
+   "ar": "\\nالكود صالح 10 دقائق ومرة واحدة بس. لو مش أنت اللي طالب العملية، غيّر كلمة سر حسابك فورًا وراجع سجل النشاط.",
    "en": "\nThe code is valid for 10 minutes and once only. If you are not the one who requested the operation, change your account password immediately and review the activity log.",
    "src": "ui"
   },
@@ -45999,7 +45999,7 @@
    "src": "ui"
   },
   "ui.7022": {
-   "ar": ", 'المورد اللي اخترت عرضه اعتذر عن التنفيذ.', 'العروض التانية لسه متاحة: ادخل على تطبيقك واختار عرض تاني، أو كلّمنا ونرشّحلك سيارة.',",
+   "ar": ", 'المورد اللي اخترت عرضه اعتذر عن التنفيذ.', 'العروض التانية لسه متاحة: ادخل على تطبيقك واختار عرض تاني، أو اتصل بنا لنرشح لك سيارة.',",
    "en": ", 'The supplier whose quote you chose has declined to carry it out.', 'The other quotes are still available: open your app and choose another quote, or contact us and we will assign you a vehicle.',",
    "src": "ui"
   },
@@ -58593,12 +58593,12 @@
   },
   "ui.9508": {
    "ar": "اتلغى: لازم كلمة المرور",
-   "en": "Cancelled: the password is required",
+   "en": "Not saved: the password is required",
    "src": "ui"
   },
   "ui.9509": {
    "ar": "النظام بيتعرّف على دورك تلقائياً من حسابك (عميل، سائق، وكيل، مالك، أو موظف).",
-   "en": "The system recognises your role automatically from your account (customer, driver, agent, owner or employee).",
+   "en": "The system recognizes your role automatically from your account (customer, driver, agent, owner or employee).",
    "src": "ui"
   },
   "ui.9510": {
@@ -58612,13 +58612,13 @@
    "src": "ui"
   },
   "ui.9512": {
-   "ar": "ما وصلكش الكود؟ تقدر تطلبه تاني بعد {} ثانية",
+   "ar": "لم يصلك الكود؟ يمكنك طلبه مرة أخرى بعد {} ثانية",
    "en": "Didn't get the code? You can request it again in {} seconds",
    "src": "ui"
   },
   "ui.9513": {
    "ar": "إيميل جوجل (Gmail)",
-   "en": "Google email (Gmail)",
+   "en": "Google (Gmail) address",
    "src": "ui"
   },
   "ui.9514": {
@@ -58647,7 +58647,7 @@
    "src": "ui"
   },
   "ui.9519": {
-   "ar": "لو الحساب موجود، وصله كود من 6 أرقام على إيميله. الكود صالح لمدة 10 دقايق.",
+   "ar": "لو الحساب موجود، وصله كود من 6 أرقام على إيميله. الكود صالح لمدة 10 دقائق.",
    "en": "If the account exists, a 6-digit code was sent to its email. The code is valid for 10 minutes.",
    "src": "ui"
   },
@@ -58687,7 +58687,7 @@
    "src": "ui"
   },
   "ui.9527": {
-   "ar": "⏰ المتأخر بس",
+   "ar": "⏰ المتأخر فقط",
    "en": "⏰ Overdue only",
    "src": "ui"
   },
@@ -58697,12 +58697,12 @@
    "src": "ui"
   },
   "ui.9529": {
-   "ar": "طلبات إضافة إيميل مستنية (",
+   "ar": "طلبات إضافة بريد إلكتروني قيد الانتظار (",
    "en": "Pending email addition requests (",
    "src": "ui"
   },
   "ui.9530": {
-   "ar": "حساب قديم مالوش إيميل طلب إضافته من شاشة «نسيت كلمة المرور». الاعتماد بيحط الإيميل على حسابه فيقدر يسترجع كلمة المرور بنفسه.",
+   "ar": "حساب قديم ليس له بريد إلكتروني طلب إضافته من شاشة «نسيت كلمة المرور». الاعتماد يضع البريد على حسابه فيستطيع استرجاع كلمة المرور بنفسه.",
    "en": "An old account without an email requested to add one from the \"forgot password\" screen. Approving puts the email on the account so they can recover the password themselves.",
    "src": "ui"
   },
@@ -58712,12 +58712,12 @@
    "src": "ui"
   },
   "ui.9532": {
-   "ar": "— اتساب {} (من غير راتب)",
+   "ar": "— استُثني {} (بدون راتب)",
    "en": "— {} left out (without salary)",
    "src": "ui"
   },
   "ui.9533": {
-   "ar": "الصافي = الراتب + العمولة + المكافآت − الخصومات − السلف − خصم الإجازة بدون مرتب. العمولة التلقائية على الرحلات اللي اتسلّمت في الشهر. افتح الموظف عشان تسجّل خصم أو سلفة أو مكافأة.",
+   "ar": "الصافي = الراتب + العمولة + المكافآت − الخصومات − السلف − خصم الإجازة بدون مرتب. العمولة التلقائية على الرحلات اللي اتسلّمت في الشهر. افتح بيانات الموظف لتسجيل خصم أو سلفة أو مكافأة.",
    "en": "Net = salary + commission + bonuses − deductions − advances − unpaid leave deduction. The automatic commission is on trips delivered in the month. Open the employee to record a deduction, advance or bonus.",
    "src": "ui"
   },
@@ -58742,7 +58742,7 @@
    "src": "ui"
   },
   "ui.9538": {
-   "ar": "العروض التانية لسه متاحة: ادخل على تطبيقك واختار عرض تاني، أو كلّمنا ونرشّحلك سيارة.",
+   "ar": "العروض التانية لسه متاحة: ادخل على تطبيقك واختار عرض تاني، أو اتصل بنا لنرشح لك سيارة.",
    "en": "The other offers are still available: open your app and choose another offer, or call us and we will recommend a vehicle.",
    "src": "ui"
   },
@@ -58752,7 +58752,7 @@
    "src": "ui"
   },
   "ui.9540": {
-   "ar": "سعر العميل = سعر المورد للشاحنة + عمولة ديزل (العرض بالطن × حمولة الطلب). بعد القبول المورد يقدر ينسحب خلال {} دقيقة بس، والرحلة الجديدة بتاخد الأسعار من العرض المقبول.",
+   "ar": "سعر العميل = سعر المورد للشاحنة + عمولة ديزل (العرض بالطن × حمولة الطلب). بعد القبول المورد يقدر ينسحب خلال {} دقيقة بس، والرحلة الجديدة تأخذ الأسعار من العرض المقبول.",
    "en": "The customer price = the supplier's price for the truck + the Diziel commission (the offer per tonne × the request payload). After acceptance the supplier can withdraw within {} minutes only, and the new trip takes its prices from the accepted offer.",
    "src": "ui"
   },
@@ -58783,7 +58783,7 @@
   },
   "ui.9546": {
    "ar": "قائمة {} (دولي): القاع {} {}",
-   "en": "List {} (international): the floor {} {}",
+   "en": "List {} (international): the minimum {} {}",
    "src": "ui"
   },
   "ui.9547": {
@@ -58812,7 +58812,7 @@
    "src": "ui"
   },
   "ui.9552": {
-   "ar": "هيتعمل طلب (أمر شغل) بحالة «تم الاتفاق» لكل خط من خطوط العرض ({})، بنفس العميل والسعر والعملة وشروط العطلة، والعرض هيبقى «محوَّل للعمليات» ومش هيتعدّل بعد كده. العملية نفسها بتتفتح من الطلب. هل تريد المتابعة؟",
+   "ar": "هيتعمل طلب (أمر شغل) بحالة «تم الاتفاق» لكل خط من خطوط العرض ({})، بنفس العميل والسعر والعملة وشروط العطلة، والعرض هيبقى «محوَّل للعمليات» ولا يمكن تعديله بعد ذلك. العملية نفسها بتتفتح من الطلب. هل تريد المتابعة؟",
    "en": "A request (work order) will be created with the status \"agreed\" for each of the quotation lines ({}), with the same customer, price, currency and idle-day terms, and the quotation will become \"transferred to operations\" and cannot be edited afterwards. The operation itself is opened from the request. Do you want to continue?",
    "src": "ui"
   },
@@ -58827,7 +58827,7 @@
    "src": "ui"
   },
   "ui.9555": {
-   "ar": "العرض هيختفي من قايمة العروض، ويتشاف من زرار (الأرشيف) ويترجّع منه في أي وقت. حالته ما بتتغيرش.",
+   "ar": "العرض هيختفي من قايمة العروض، ويتشاف من زرار (الأرشيف) ويترجّع منه في أي وقت. لا تتغير حالته.",
    "en": "The quotation disappears from the quotations list, is visible from the (archive) button and can be restored from there at any time. Its status does not change.",
    "src": "ui"
   },
@@ -58912,7 +58912,7 @@
    "src": "ui"
   },
   "ui.9572": {
-   "ar": "أمر الشغل هو عرض سعر اتفقنا عليه مع العميل. ضيف عليه السيارة والسائق، وأول ما الرحلة تبدأ فاتورة العميل بتنزل في كشف حسابه وفاتورة المورد تبقى تحت التسوية.",
+   "ar": "أمر الشغل هو عرض سعر اتفقنا عليه مع العميل. ضيف عليه السيارة والسائق، وبمجرد أن تبدأ الرحلة فاتورة العميل بتنزل في كشف حسابه وفاتورة المورد تبقى تحت التسوية.",
    "en": "A work order is a quotation we agreed with the customer. Add the vehicle and the driver to it, and as soon as the trip starts the customer invoice goes into their statement and the supplier invoice sits under settlement.",
    "src": "ui"
   },
