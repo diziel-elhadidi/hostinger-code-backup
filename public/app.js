@@ -1988,6 +1988,7 @@ function offerInsights(rows, ui, draw) {
     h('div', { class: 'card' }, h('div', { class: 'n' }, rate == null ? '—' : rate + '%'), h('div', { class: 'l' }, 'نسبة التحويل لأمر شغل (آخر 90 يوم)'), h('small', {}, [String(won.length), ' ', 'اتفقنا', ' • ', String(lost.length), ' ', 'خسرنا'])),
     top ? h('div', { class: 'card txt' }, h('div', { class: 'n' }, top[0]), h('div', { class: 'l' }, 'أكتر سبب بنخسر بيه (آخر 90 يوم)'), h('small', {}, [String(top[1]), ' ', 'عرض'])) : null);
 }
+function planState(r) { const k = String((r && r.proof_kind) || 'none'); return (k === 'proof' || k === 'operational' || k === 'pending_review' || k === 'pending_approval') ? k : 'none'; }
 const BOARDS = {
   offers: { col: 'status', cols: () => ['جديد', 'قيد التسعير', 'مرسل للعميل', 'تفاوض', 'تم الاتفاق', 'مرفوض', 'ملغي'], colors: { 'جديد': '#6C5CE7', 'قيد التسعير': '#F39C12', 'مرسل للعميل': '#2D8CFF', 'تفاوض': '#E67E22', 'تم الاتفاق': '#27AE60', 'مرفوض': '#C0392B', 'ملغي': '#95A0B4' }, addIn: (c) => c === 'جديد', addLabel: 'عرض سعر جديد', countTip: 'جولات التفاوض على السعر',
     keep: (r) => OFFER_OPEN.includes(r.status) || (daysAgo(r.date) ?? 0) <= 30, note: 'اسحب الكارت من عمود لعمود عشان تغيّر حالته. السحب على "تم الاتفاق" بيحوله لأمر شغل، وعلى "مرفوض" أو "ملغي" بيطلب السبب. أعمدة العروض المقفولة بتعرض آخر 30 يوم بس، والباقي في عرض الجدول.',
@@ -2008,10 +2009,18 @@ const BOARDS = {
   tasks: { col: 'status', cols: () => ['جديدة', 'قيد التنفيذ', 'بانتظار الاعتماد', 'مكتملة'],
     // 2026-12-19 (طلب محمد): ٣ عدّادات فوق شاشة المهام — محسوبة من البيانات، مش مكتوبة بالإيد.
     // الإجمالي = بنود الخطة المستوردة · المنفّذ = مكتملة AND proof_kind='proof' · الباقي = الفرق.
-    top: (rows) => { const p = (rows || []).filter((r) => r.plan_item); const done = p.filter((r) => r.status === 'مكتملة' && String(r.proof_kind || '') === 'proof').length;
-      const pill = (t, v, c) => h('span', { class: 'pill', style: 'background:' + c + ';color:#fff;padding:6px 12px;border-radius:8px;font-weight:700' }, t + ': ' + v);
+    only: (r) => { const f = S.dzPlanF || ''; if (!f) return true; if (!r.plan_item) return false; return planState(r) === f; },
+    top: (rows) => { const p = (rows || []).filter((r) => r.plan_item);
+      const c = { none: 0, pending_review: 0, pending_approval: 0, proof: 0, operational: 0 };
+      for (const r of p) { const k = planState(r); c[k] = (c[k] || 0) + 1; }
+      const pill = (key, t, v, bg) => { const on = (S.dzPlanF || '') === key; return h('button', { class: 'pill', style: 'cursor:pointer;border:' + (on ? '2px solid #1B2A31' : '2px solid transparent') + ';background:' + bg + ';color:#fff;padding:6px 12px;border-radius:8px;font-weight:700', onclick: () => { S.dzPlanF = (S.dzPlanF || '') === key ? '' : key; route(); } }, t + ': ' + v); };
       return h('div', { style: 'display:flex;gap:10px;margin:0 0 10px;flex-wrap:wrap' },
-        pill('الإجمالي', p.length, '#1B2A31'), pill('المنفّذ بدليل', done, '#27AE60'), pill('الباقي', p.length - done, '#F39C12')); }, colors: { 'جديدة': '#6C5CE7', 'قيد التنفيذ': '#F39C12', 'بانتظار الاعتماد': '#2D8CFF', 'مكتملة': '#27AE60' }, addIn: (c) => c === 'جديدة', addLabel: 'مهمة جديدة', projects: true,
+        pill('', 'الإجمالي', p.length, '#1B2A31'),
+        pill('none', 'بلا دليل', c.none, '#7A8794'),
+        pill('pending_review', 'بانتظار مراجعة كلود', c.pending_review, '#6C5CE7'),
+        pill('pending_approval', 'بانتظار اعتمادك', c.pending_approval, '#2D8CFF'),
+        pill('proof', 'معتمد ومنفّذ', c.proof, '#27AE60'),
+        pill('operational', 'مقفول بلا دليل واضح', c.operational, '#F39C12')); }, colors: { 'جديدة': '#6C5CE7', 'قيد التنفيذ': '#F39C12', 'بانتظار الاعتماد': '#2D8CFF', 'مكتملة': '#27AE60' }, addIn: (c) => c === 'جديدة', addLabel: 'مهمة جديدة', projects: true,
     card: (r, ui) => { const noPf = r.status === 'بانتظار الاعتماد' && !String(r.proof_url || '').trim();
       const sub = [ui && ui.project ? '' : (r.project_name || ''), r.assignee_name ? ('المكلّف: ' + r.assignee_name) : '', r.created_by ? ('أنشأها: ' + r.created_by + (r.created_at ? ' • ' + fmtDate(r.created_at) : '')) : ''].filter(Boolean).join(' • ');
       const next = [r.due ? ('الاستحقاق: ' + fmtDate(r.due) + (r.due_status && r.due_status !== 'قادمة' ? ' • ' + r.due_status : '')) : 'بدون تاريخ استحقاق', r.approved_by ? ('اعتمدها: ' + r.approved_by + (r.approved_at ? ' • ' + fmtDate(r.approved_at) : '')) : '', r.reject_reason ? ('سبب الرفض: ' + r.reject_reason) : '', noPf ? 'مفيش إثبات — مينفعش تتعمد' : '',
