@@ -3397,7 +3397,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     // الحل: التصنيف يتفلتر على السيرفر قبل الترقيم، فالعدّاد والصفوف من نفس المصدر.
     if (e === 'tasks') { const _sc0 = String(url.searchParams.get('scope') || '').trim();
       const _clsq = String(url.searchParams.get('cls') || '').trim() || (_sc0 === 'شغل' ? 'human' : _sc0 === 'مولّدة' ? 'auto' : _sc0 === 'مراجعة' ? 'review' : '');
-      if (['auto', 'human', 'review'].includes(_clsq)) { const _hs2 = humanSet(); rows = rows.filter((r) => (isAutoCreated(r.created_by) ? 'auto' : (isHumanCreated(r.created_by, _hs2) ? 'human' : 'review')) === _clsq); }
+      if (['auto', 'human', 'review'].includes(_clsq)) { const _hs2 = humanSet(); const _keep = rows.filter((r) => (isAutoCreated(r.created_by) ? 'auto' : (isHumanCreated(r.created_by, _hs2) ? 'human' : 'review')) === _clsq); rows.splice(0, rows.length, ..._keep); }   // 2026-12-19: rows const — splice بدل الإسناد (كان بيرمي Assignment to constant variable → صفر صف)
     }
     const _res = LS.applyList(rows, def, url.searchParams, { isAutoCreated, isHumanCreated });   // 2026-12-19: نفس تعريف «مولّد» اللي بيستخدمه عدّاد /api/taskstats
     if (e === 'tasks') { const _h = humanSet(); for (const r of _res.rows) r._cls = isAutoCreated(r.created_by) ? 'auto' : (isHumanCreated(r.created_by, _h) ? 'human' : 'review'); }   // تصنيف المنشئ من السيرفر
