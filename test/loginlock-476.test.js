@@ -58,4 +58,5 @@ function chk(name,cond,extra){ if(cond){pass++;console.log('OK   '+name);} else 
   chk('6. passwordBlocked مستخدمة في مكان واحد (مسار كلمة السر)', n===1, 'count='+n);
 }
 console.log('\nRESULT '+(fail===0?'YES':'NO')+' pass='+pass+' fail='+fail);
+console.log(fail===0?'OK 476 (login lockdown/partner-suspension guards) — كل الفحوصات نجحت':'');
 process.exit(fail===0?0:1);
