@@ -11,6 +11,10 @@ function block(ex, patch) {
   const to = String((patch && patch.status) || '').trim();
   if (to === 'قيد التنفيذ') {
     if (!pick(patch, ex, 'plan_steps')) return { status: 400, message: 'المهمة مش هتتحرك لـ«قيد التنفيذ» من غير خطة: اكتب خطوات التنفيذ (plan_steps) الأول.' };
+    // 2026-12-19 (قاعدة المالك): مفيش مهمة تبدأ من غير المُكلَّف — موظف بالاسم أو وكيل، مش none ولا تسمية قسم
+    const asg = pick(patch, ex, 'assignee');
+    const aty = String((patch && patch.assignee_type != null) ? patch.assignee_type : ((ex && ex.assignee_type) || '')).trim();
+    if (!asg || !['human', 'agent'].includes(aty)) return { status: 400, message: 'مفيش مهمة تبدأ من غير المُكلَّف اللي هيقوم بيها' };
     return null;
   }
   if (!GATE_DONE.includes(to)) return null;
