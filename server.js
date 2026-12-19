@@ -2318,6 +2318,22 @@ if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصي
     if (method === 'POST' && p[1] === 'enable') { const b = await readBody(req); const r = R.enable(String(b.code || ''), !!b.on, b.reason); if (!r) throw nf(); D.audit(u.username, 'roster_enable', 'ops_roles', r.code, { on: !!b.on }); return send(res, 200, r); }
     throw nf();
   }
+  if (p[0] === 'workflow') {   // شاشة «سير العمل» (طلب المالك 19 ديسمبر): كل بند وحالته من الدليل — قراءة فقط من dev_plan وdev_plan_proof
+    const isOwnerW = (() => { try { return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } })();
+    if (!(isOwnerW || ['admin', 'reviewer'].includes(String(u.role)))) throw forbid('سير العمل للمالك والأدمن والمراجع');
+    require('./devplan');   // يضمن وجود جداول الخطة والإثباتات قبل أي قراءة
+    const WF = require('./workflow'), GO = require('./gateof');
+    if (method === 'GET' && p[1] === 'proof' && p[2]) {   // ملف إثبات: نفس صلاحية الشاشة
+      const pr = D.db.prepare('SELECT kind,stored,name FROM dev_plan_proof WHERE id=?').get(+p[2]); if (!pr || pr.kind !== 'file') throw nf();
+      require('./extras').sendStored(res, url, pr.stored, pr.name, nf); return;
+    }
+    if (method === 'GET' && p[1] && p[2] === 'proofs') {   // دليل بند واحد (قراءة)
+      const it = D.db.prepare('SELECT id,title FROM dev_plan WHERE id=?').get(+p[1]); if (!it) throw nf();
+      return send(res, 200, { item: { id: it.id, code: WF.codeOf(it.id), title: it.title }, rows: WF.proofsOf(D, it.id) });
+    }
+    if (method === 'GET' && !p[1]) return send(res, 200, WF.build(D, { filter: url.searchParams.get('filter'), q: url.searchParams.get('q'), limit: url.searchParams.get('limit'), offset: url.searchParams.get('offset'), gateOf: GO.gateOf, gateLabel: GO.GATE_LABEL }));
+    throw nf();
+  }
   if (p[0] === 'devplan') {   // خطة تطوير النظام: القراءة للمدير والتنفيذي ومسؤولي الأقسام، والتعديل للمدير والتنفيذي
     const DDOC = require('./devdocs'), PL = require('./devplan'); const mgr = DDOC.isMgr(u);
     // 2026-12-09 (طلب المالك): فحص بند واحد — هل البند تابع لخطة قسم المستخدم؟ (دالة مرفوعة لتُستخدم قبل تعريف allowedPlan)
