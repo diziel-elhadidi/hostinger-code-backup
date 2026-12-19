@@ -1,0 +1,240 @@
+/* ============================================================================
+   diziel-tokens.css — هوية ديزل البصرية (v5)
+   ----------------------------------------------------------------------------
+   ملف واحد بيملك الشكل: الألوان، الخطوط، المسافات، الاستدارة، الظلال، وحالات
+   المكوّنات (كروت · جداول · أزرار · مدخلات · شارات).
+
+   البالِت المعتمد من محمد (ديسمبر ٢٠٢٦) — أربع قيم بس:
+     #4cb3cd تيل · #116492 أزرق عميق · #9dd9e3 تيل فاتح · #3c5961 أردوازي
+   ممنوع: البالِت القديم (#48AFC7 · #0B0F13 · #F1EEE6) والليموني #C8F03A.
+
+   الترتيب: الملف بيتحمّل بعد style.css و identity-tokens.css، فقيمه بتغلب.
+   أي شاشة جديدة تستهلك المتغيرات دي بس — مفيش لون محروق في الشاشة.
+   ============================================================================ */
+
+/* ===== ٠) الخطوط — الاتنين OFL (مفتوحة، مجانية) ===== */
+@font-face{
+  font-family:'Libre Franklin';
+  src:url('/fonts/LibreFranklin-var-latin.woff2') format('woff2');
+  font-weight:100 900;font-style:normal;font-display:swap;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+FEFF,U+FFFD;
+}
+/* Cairo للعربي — الملفات موجودة في /fonts من قبل (Cairo-400/500/600/700) */
+
+/* ===== ١) البالِت — القيم الأربع المعتمدة ===== */
+:root{
+  --dz-teal:#4cb3cd;        /* التيل: العنصر النشط والتمييز */
+  --dz-deep:#116492;        /* الأزرق العميق: الأساسي (أزرار، روابط، رأس الجدول) */
+  --dz-pale:#9dd9e3;        /* التيل الفاتح: خلفيات التمييز والشارات */
+  --dz-slate:#3c5961;       /* الأردوازي: الهيدر والسايدبار والنص الغامق */
+
+  /* مشتقات محسوبة من الأربعة — مفيش لون جديد خارج العائلة */
+  --dz-deep-2:#0d4f74;      /* hover للأزرق العميق */
+  --dz-deep-ink:#0a3d5a;    /* نص أزرق غامق على خلفية فاتحة */
+  --dz-teal-ink:#1c7f96;    /* نص تيل مقروء على أبيض */
+  --dz-tint:#eef7fa;        /* خلفية تمييز خفيفة جدًا */
+  --dz-tint-2:#e2f1f6;      /* خلفية تمييز أقوى درجة */
+  --dz-line-brand:#c6e3eb;  /* حدود خفيفة بلون الهوية */
+
+  /* محايد (مش هوية): أسطح ونص وحدود */
+  --dz-bg:#eef1f3;
+  --dz-card:#ffffff;
+  --dz-line:#e2e7ea;
+  --dz-line-2:#edf1f3;
+  --dz-text:#26343a;
+  --dz-text-2:#3f555d;
+  --dz-muted:#5f7076;
+  --dz-heading:#213a41;
+
+  /* حالات */
+  --dz-ok:#16794a;   --dz-ok-bg:#e3f4ea;
+  --dz-warn:#8a5a00; --dz-warn-bg:#fdf4e3; --dz-warn-line:#f0d9a8;
+  --dz-bad:#b42318;  --dz-bad-bg:#fdf0ee;
+
+  /* ===== ٢) مقياس التباعد (4px) — كل شاشة بتستهلكه ===== */
+  --dz-s1:4px; --dz-s2:8px; --dz-s3:12px; --dz-s4:16px; --dz-s5:24px; --dz-s6:32px;
+
+  /* ===== ٣) الاستدارة والظل ===== */
+  --dz-r-sm:10px; --dz-r:14px; --dz-r-lg:18px; --dz-r-pill:999px;
+  --dz-sh-1:0 1px 2px rgba(60,89,97,.07);
+  --dz-sh-2:0 6px 18px -10px rgba(60,89,97,.35);
+  --dz-sh-3:0 18px 44px -22px rgba(33,58,65,.45);
+
+  /* ===== ٤) الخطوط ===== */
+  --dz-font-ar:'Cairo','Plex Arabic',system-ui,'Segoe UI',Tahoma,sans-serif;
+  --dz-font-en:'Libre Franklin','Cairo',system-ui,'Segoe UI',Tahoma,sans-serif;
+  --dz-fs-body:14.5px; --dz-fs-sm:12.5px; --dz-fs-title:20px; --dz-fs-kpi:26px;
+}
+
+/* ===== ٥) ربط أسماء التوكنز القديمة بالجديدة =====
+   الكود الحالي بيستهلك --id-* و--navy/--accent/--ink، فالربط هنا بيحوّل
+   كل الشاشات للهوية الجديدة من غير ما نلمس كل سطر. */
+:root{
+  --id-brand:var(--dz-deep);
+  --id-brand-2:var(--dz-teal);
+  --id-brand-dark:var(--dz-deep-2);
+  --id-navy:var(--dz-slate);
+  --id-navy-2:color-mix(in srgb, var(--dz-slate) 86%, #ffffff);
+  --id-navy-3:color-mix(in srgb, var(--dz-slate) 92%, #000000);
+  --id-on-brand:#ffffff;
+  --id-brand-soft:var(--dz-tint-2);
+  --id-brand-tint:var(--dz-tint);
+  --id-brand-line:var(--dz-line-brand);
+  --id-brand-ink:var(--dz-teal-ink);
+  --id-link:var(--dz-deep);
+  --id-bg:var(--dz-bg);
+  --id-card:var(--dz-card);
+  --id-line:var(--dz-line);
+  --id-line-2:var(--dz-line-2);
+  --id-text:var(--dz-text);
+  --id-text-2:var(--dz-text-2);
+  --id-muted:var(--dz-muted);
+  --id-heading:var(--dz-heading);
+  --id-ink-2:var(--dz-heading);
+  --id-radius:var(--dz-r);
+  --id-radius-sm:var(--dz-r-sm);
+  --id-shadow:var(--dz-sh-1);
+  --id-good:var(--dz-ok); --id-good-bg:var(--dz-ok-bg);
+  --id-warn-bg:var(--dz-warn-bg); --id-warn-line:var(--dz-warn-line); --id-warn-text:var(--dz-warn);
+  --id-bad-bg:var(--dz-bad-bg); --id-bad-text:var(--dz-bad);
+  --id-info-bg:var(--dz-tint-2); --id-info-text:var(--dz-teal-ink);
+  --id-cyan:var(--dz-teal); --id-teal-2:var(--dz-teal); --id-blue-2:var(--dz-deep);
+}
+/* body.brand بيعرّف نفس الأسماء على مستوى أعلى — بنغلبها بنفس المستوى */
+body.brand{
+  --navy:var(--dz-slate); --navy2:color-mix(in srgb, var(--dz-slate) 86%, #ffffff);
+  --gold:var(--dz-deep); --gold-soft:var(--dz-tint-2);
+  --bg:var(--dz-bg); --surf:var(--dz-card); --card:var(--dz-card);
+  --tint:var(--dz-tint); --tint2:var(--dz-tint-2);
+  --line:var(--dz-line); --line2:var(--dz-line-2);
+  --txt:var(--dz-text); --mut:var(--dz-muted);
+  --accent:var(--dz-deep); --accent2:var(--dz-teal);
+  --accent-ink:var(--dz-teal-ink); --accent-soft:var(--dz-tint-2);
+  --on-accent:#ffffff; --ink:var(--dz-heading); --primary:var(--dz-deep); --primary-hover:var(--dz-deep-2);
+  font-family:var(--dz-font-ar);
+  font-size:var(--dz-fs-body);
+}
+body.brand h1,body.brand h2,body.brand h3,body.brand h4,body.brand .k,
+.dz h1,.dz h2,.dz h3,.dz h4{
+  font-family:var(--dz-font-en);
+  letter-spacing:0;
+}
+
+/* ===== ٦) الوضع الغامق: نفس الهوية على أسطح غامقة ===== */
+html[data-theme="dark"]{
+  --dz-bg:#181f22;
+  --dz-card:#212a2e;
+  --dz-line:#33424a;
+  --dz-line-2:#2b373d;
+  --dz-text:#e9eef0;
+  --dz-text-2:#c6d2d6;
+  --dz-muted:#9aacb2;
+  --dz-heading:#f0f5f6;
+  --dz-deep:#3f9dc4;      /* الأزرق العميق بيفتح في الغامق للتباين */
+  --dz-deep-2:#57b0d4;
+  --dz-teal:#63c3da;
+  --dz-teal-ink:#8fd3e4;
+  --dz-tint:#1f2a2f;
+  --dz-tint-2:#243238;
+  --dz-line-brand:#33505a;
+  --dz-ok:#5bd69a; --dz-ok-bg:#1f2f28;
+  --dz-warn:#e8c27a; --dz-warn-bg:#2f2a1e; --dz-warn-line:#4d4327;
+  --dz-bad:#ffb4ab; --dz-bad-bg:#33211f;
+  --dz-sh-1:0 1px 2px rgba(0,0,0,.4);
+  --dz-sh-2:0 6px 18px -10px rgba(0,0,0,.6);
+  --dz-sh-3:0 18px 44px -22px rgba(0,0,0,.7);
+
+  --id-brand:var(--dz-deep);
+  --id-brand-2:var(--dz-teal);
+  --id-navy:var(--dz-card);
+  --id-navy-2:#28343a;
+  --id-bg:var(--dz-bg);
+  --id-card:var(--dz-card);
+  --id-line:var(--dz-line);
+  --id-text:var(--dz-text);
+  --id-heading:var(--dz-heading);
+  --id-muted:var(--dz-muted);
+}
+html[data-theme="dark"] body.brand{
+  --navy:#1b2529; --navy2:#243238;
+  --bg:var(--dz-bg); --surf:var(--dz-card); --card:var(--dz-card);
+  --line:var(--dz-line); --txt:var(--dz-text); --ink:var(--dz-heading); --mut:var(--dz-muted);
+  --accent:var(--dz-deep); --gold:var(--dz-deep);
+}
+
+/* ===== ٧) الكروت ===== */
+.card,.panel,.tbl,.info,.modal,.ship,.dz-acc,.dz-nav{
+  border-radius:var(--dz-r);
+}
+.card,.panel{
+  border:1px solid var(--dz-line);
+  box-shadow:var(--dz-sh-1);
+  padding:var(--dz-s4);
+}
+.card + .card{margin-top:var(--dz-s3)}
+.card .n{font-family:var(--dz-font-en);font-size:var(--dz-fs-kpi);font-weight:800;line-height:1.25;color:var(--dz-heading)}
+.card .l{font-size:var(--dz-fs-sm);color:var(--dz-muted);margin-top:2px}
+.panel h4,.panel h3{margin:0 0 var(--dz-s3);font-size:15px;color:var(--dz-heading);font-weight:700}
+.cards{gap:var(--dz-s3);margin-bottom:var(--dz-s4)}
+
+/* ===== ٨) الجداول: رأس واضح + صفوف متبادلة + أرقام على اليسار ===== */
+.tbl{border:1px solid var(--dz-line);box-shadow:var(--dz-sh-1);background:var(--dz-card)}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th,td{padding:var(--dz-s2) var(--dz-s3);border-bottom:1px solid var(--dz-line-2);font-size:13.5px}
+thead th{
+  background:var(--dz-slate);color:#fff;font-weight:700;font-family:var(--dz-font-en);
+  font-size:12.5px;letter-spacing:.2px;position:sticky;top:0;z-index:2;
+}
+tbody tr:nth-child(even){background:color-mix(in srgb, var(--dz-tint) 70%, var(--dz-card))}
+tbody tr:hover{background:var(--dz-tint-2)}
+tbody tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:left;direction:ltr;font-variant-numeric:tabular-nums}
+tfoot td{background:var(--dz-tint-2);font-weight:700;color:var(--dz-heading)}
+
+/* ===== ٩) الأزرار وحالاتها ===== */
+.btn{
+  border-radius:var(--dz-r-sm);
+  background:var(--dz-deep);color:#fff;
+  border:1px solid transparent;
+  padding:var(--dz-s2) 14px;font-weight:700;font-size:13.5px;
+  transition:background .15s ease,border-color .15s ease,box-shadow .15s ease;
+}
+.btn:hover{background:var(--dz-deep-2)}
+.btn:focus-visible{outline:3px solid var(--dz-teal);outline-offset:2px}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed;box-shadow:none}
+.btn.ghost{background:transparent;color:var(--dz-deep);border:1.5px solid var(--dz-line-brand)}
+.btn.ghost:hover{background:var(--dz-tint)}
+.btn.gold{background:var(--dz-teal);color:#08313c}
+.btn.gold:hover{background:color-mix(in srgb, var(--dz-teal) 84%, #000)}
+.btn.danger{background:var(--dz-bad)}
+.btn.sm{padding:4px 10px;font-size:12px;border-radius:8px}
+
+/* ===== ١٠) المدخلات والشارات ===== */
+input,select,textarea{
+  border:1px solid var(--dz-line);border-radius:var(--dz-r-sm);
+  padding:var(--dz-s2) var(--dz-s3);background:var(--dz-card);color:var(--dz-text);
+}
+input:focus,select:focus,textarea:focus{
+  outline:2px solid var(--dz-teal);outline-offset:-1px;border-color:var(--dz-teal);
+}
+.badge,.chip{border-radius:var(--dz-r-pill)}
+.chip{border:1px solid var(--dz-line);background:var(--dz-card);padding:4px 12px}
+.chip.on{background:var(--dz-deep);color:#fff;border-color:var(--dz-deep)}
+
+/* ===== ١١) ترتيب الأولويات: الرقم المهم الأول، والتفاصيل بعده ===== */
+.head h2{font-size:var(--dz-fs-title);font-weight:800;color:var(--dz-heading)}
+.head{margin-bottom:var(--dz-s3)}
+.muted{color:var(--dz-muted);font-size:var(--dz-fs-sm)}
+
+/* ===== ١٢) اللوجو: الريشة على مربع كحلي في الثيمين ===== */
+.dz-logo img.dz-mark,
+.login .dz-logo img.dz-mark,
+.dz-foot .dz-logo img.dz-mark,
+.mtop .dz-logo img.dz-mark,
+.sys-top .dz-logo img.dz-mark,
+.side .brand .dz-logo img.dz-mark{
+  background:var(--dz-slate);
+  border-radius:12px;
+  padding:6px 8px;
+  box-sizing:content-box;
+}
