@@ -20,7 +20,7 @@ for (const f of files) {
     for (let j = Math.max(0, i - 60); j < i; j++) {
       const l = lines[j];
       // حدود النطاق: أي سطر على عمود 0 بيفتح/بيقفل نطاق أعلى — بره نطاق الدالة الحالية
-      if (!/^\s/.test(l) && /^(?:function\s|async\s+function\s|\}|const\s|let\s|var\s)/.test(l)) break;
+      if (!/^\s/.test(l) && /^(?:function\s|async\s+function\s|\})/.test(l)) break;
       if (!call.test(l)) continue;
       const lind = (l.match(/^\s*/) || [''])[0].length;
       if (lind < ind) continue;
