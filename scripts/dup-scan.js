@@ -10,6 +10,22 @@ const toks = (s) => {
   return new Set(t.split(' ').filter((x) => x.length > 1));
 };
 
+const STD_FALLBACK = ['رجوع', 'إغلاق', 'حفظ', 'إلغاء', 'اعتماد', 'رفض', 'تعديل', 'حذف', 'إضافة', 'بحث', 'تصفير', 'طباعة', 'تصدير', 'تحديث', 'إرسال', 'التالي', 'السابق', 'موافق', 'لا', 'تم', 'تأكيد'];
+
+// قايمة الأزرار القياسية: من إعدادات النظام (k='dup_std_labels')، والقيمة الافتراضية للحالة الأولى بس
+function stdLabels(db) {
+  try {
+    const r = db.prepare("SELECT v FROM settings WHERE k='dup_std_labels'").get();
+    if (r) { const a = JSON.parse(String(r.v)); if (Array.isArray(a) && a.length) return a.map((x) => norm(x)).filter(Boolean); }
+  } catch (e) { /* الجدول مش موجود في التيست */ }
+  return STD_FALLBACK.map((x) => norm(x));
+}
+function isStd(label, std) {
+  const l = norm(label).replace(/^[+📁📎🔗✕✓\s]+/, '').trim();
+  if (!l) return false;
+  return std.includes(l);
+}
+
 function ensure(db) {
   db.exec("CREATE TABLE IF NOT EXISTS dup_findings(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, a TEXT, b TEXT, evidence TEXT, score REAL, seen INTEGER DEFAULT 0, decided TEXT, decided_by TEXT, decided_at TEXT, created_at TEXT NOT NULL)");
 }
@@ -18,10 +34,12 @@ function scan(db, opts) {
   const o = Object.assign({ minHandler: 15, screenJaccard: 0.60, titleSim: 0.90, skipAutoTasks: false }, opts || {});
   const out = { button_groups: [], screen_pairs: [], exact_title_groups: [], similar_pairs: [] };
   const btns = db.prepare("SELECT screen_no, button_no, COALESCE(button_label,'') l, COALESCE(handler,'') h FROM buttons ORDER BY screen_no, button_no").all();
+  const std = stdLabels(db);
   const groups = new Map();
   for (const b of btns) {
     const h = norm(b.h);
     if (h.length < o.minHandler) continue;
+    if (isStd(b.l, std)) continue;   // زر قياسي (رجوع/إغلاق/حفظ…) — التكرار فيه طبيعي مش حقيقي
     const k = b.screen_no + '\u0001' + h;
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(b);
@@ -51,6 +69,7 @@ function scan(db, opts) {
 
   let tasks = db.prepare("SELECT code, COALESCE(title,'') t, COALESCE(auto_key,'') ak FROM tasks").all();
   if (o.skipAutoTasks) tasks = tasks.filter((t) => !/^(edit:|appr:)/.test(String(t.ak)));
+  tasks = tasks.filter((t) => !isStd(t.t, std));   // عنوان قياسي (رجوع/إغلاق/اعتماد…) مش تكرار
   const ex = new Map();
   for (const t of tasks) {
     const k = norm(t.t).toLowerCase();
@@ -96,7 +115,7 @@ function save(db, out) {
   return n;
 }
 
-module.exports = { scan, save, ensure, norm, toks };
+module.exports = { scan, save, ensure, norm, toks, stdLabels, isStd, STD_FALLBACK };
 
 if (require.main === module) {
   const argv = process.argv.slice(2);
