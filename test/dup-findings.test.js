@@ -13,7 +13,7 @@ db.exec("INSERT INTO screens VALUES(1,'pageA','a.js'),(2,'pageB','b.js')");
 const H = '() => rentDecide(row, 1)';
 const insB = db.prepare('INSERT INTO buttons(screen_no,button_no,button_label,handler) VALUES(?,?,?,?)');
 insB.run(1, 1, 'اعتماد الفاتورة', H);
-insB.run(1, 2, 'رفض', H);
+insB.run(1, 2, 'قفل الفاتورة', H);
 insB.run(1, 3, 'حفظ', '() => saveThing(row, 2)');
 insB.run(2, 1, 'فتح', '() => openThing(row, 3)');
 const insT = db.prepare('INSERT INTO tasks(code,title,auto_key) VALUES(?,?,?)');
@@ -24,7 +24,7 @@ insT.run('TK-4', 'مراجعة عقد المورد السنوى', 'plan:2');
 
 const out = DUP.scan(db);
 ok(out.button_groups.length === 1, 'زرار مكرر جوه الشاشة → مجموعة واحدة');
-ok(out.button_groups[0].length === 2, 'المجموعة فيها الزرارين');
+ok(out.button_groups[0].length === 2, 'المجموعة فيها الزرارين (لابلز أعمال مش قياسية)');
 ok(out.screen_pairs.length === 0, 'مفيش شاشتين متطابقة في العينة');
 ok(out.exact_title_groups.length === 1, 'عنوانين متطابقين → مجموعة واحدة');
 ok(out.similar_pairs.length >= 1, 'العناوين المتشابهة ≥ ٩٠٪ اتكشفت');
