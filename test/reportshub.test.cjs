@@ -20,7 +20,7 @@ ok("بطاقات القايمة موجودة", tiles.length > 300);
   ok("بطاقة " + p[1], tiles.includes("['" + p[0] + "',"));
 });
 ok("البطاقات بتمر ببوابة الصلاحية", tiles.includes("S.allowed(t[0])"));
-ok("حالة فاضية بنص", hub.includes("مفيش تقارير متاحة لحسابك"));
+ok("حالة فاضية بنص", hub.includes("لا توجد تقارير متاحة لحسابك"));
 console.log("");
 console.log(pass + " عدّوا · " + fail + " فشلوا");
 process.exit(fail ? 1 : 0);
