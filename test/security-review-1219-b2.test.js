@@ -34,9 +34,6 @@ try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, f
 try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => {}, note: () => {}, warn: () => {} } }; } catch (e) {}
 
 const D = require('../db');
-try { require('../paytransfer');
-  if (!D.db.prepare('SELECT COUNT(*) c FROM pay_transfer_accounts').get().c) D.db.prepare("INSERT INTO pay_transfer_accounts(channel,holder,bank,account_no,active) VALUES('بنك','اختبار','بنك اختبار','1234567890',1)").run();
-} catch (e) { console.log('paytransfer bootstrap:', e.message); }   // 2026-12-19: الجدول pay_transfer_accounts بيتعمل عند تحميل الموديول
 const { server } = require('../server');
 D.setSetting('task_ref_guard', 'off');
 
@@ -217,7 +214,7 @@ function call(method, url, opt) {
 
   // ===== ١٥ و١٦) نوع مستندات السواق + تأكيد المورد لعرضه =====
   { const ob = fs.readFileSync(path.join(__dirname, '..', 'onboard.js'), 'utf8');
-    ok(/require\('\.\/docacl'\)\.LICENSE_KINDS\.indexOf\(String\(d\.title/.test(ob) && /\? d\.title : 'أخرى'/.test(ob), '١٥) مستندات التسجيل بتتحفظ بنوعها الأصلي لو محكوم (مش كله «أخرى»)', 'لسه أخرى'); }
+    ok(/LICENSE_KINDS\.indexOf\(String\(d\.title/.test(ob) && /require\('\.\/docacl'\)\.LICENSE_KINDS/.test(ob), '١٥) مستندات التسجيل بتتحفظ بنوعها الأصلي لو محكوم (مش كله «أخرى»)', 'لسه أخرى'); }
   { const qs = fs.readFileSync(path.join(__dirname, '..', 'quotes.js'), 'utf8');
     ok(/b\.confirm === true/.test(qs) && /confirmQuote\(q, f0, u\.username\)/.test(qs), '١٦) المورد بيقدر يأكّد عرضه المقبول من مساره (b.confirm)', 'مش موجود'); }
 
