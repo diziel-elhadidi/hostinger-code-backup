@@ -17,9 +17,10 @@ function git() {
   const name = rem.includes('bk') ? 'bk' : rem[0];
   let branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], 2000);
   if (name) {
-    const MIRROR = 'prod-live-20261217';   //   الفرع الذي تذهب إليه كل الرفعات — هو مرآة برود
-    let out = run('git', ['ls-remote', name, 'refs/heads/' + MIRROR], 6000);
-    if (out) branch = MIRROR; else out = run('git', ['ls-remote', name, 'refs/heads/' + branch], 6000);
+    // 2026-12-19 (عيب: الشاشة بتعرض SHA غلط): كانت بتقارن مع فرع مرآة قديم «prod-live-20261217» مش مع فرع الرفع الفعلي،
+    // فكانت بتقول «مختلفين» والجيت مطابق. الصح: الفرع الحالي (اللي الرفعات بتروح عليه) وبعده المرآة كاحتياطي.
+    let out = run('git', ['ls-remote', name, 'refs/heads/' + branch], 6000);
+    if (!out) { const MIRROR = 'prod-live-20261217'; out = run('git', ['ls-remote', name, 'refs/heads/' + MIRROR], 6000); if (out) branch = MIRROR; }
     if (out) remote = (out.split(/\s+/)[0] || null); else why = 'الريموت غير متاح الآن';
   } else why = 'لا ريموت مضبوط';
   return { local, remote, equal: remote ? local === remote : null, branch, why };
