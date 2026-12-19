@@ -573,6 +573,8 @@ function prepare(e, input, u, existing, opts = {}) {
       if (_g.enforce && !existing && !_g.ok) throw bad('ممنوع تسجيل العربية: ' + _g.violations.map((x) => x.ar).join(' · ') + ' — القاعدة: تليفون المالك + بطاقة الرقم القومي + اسم الرخصة مطابق لاسم البطاقة.');
       if (!_g.ok) { try { D.audit(u && u.username, 'owner_gate_violation', 'trucks', existing ? existing.code : (out.code || full.code || ''), { violations: _g.violations.map((x) => x.code), enforced: _g.enforce, create: !existing }); } catch (e) { } } }
   }
+  // 2026-12-19: نوع الطرف إجباري — صف بنوع NULL بيوقّع computeAll كله
+  if (e === 'parties' && !String(full.type || '').trim()) throw bad('نوع الطرف إجباري — اختار النوع قبل الحفظ');
   if (e === 'parties' && !existing && full.type && !(full.type in M.PARTY_TYPES)) throw bad('نوع الطرف غير صحيح');
   if (e === 'parties' && !SC.partyTypeOk(u, full.type)) throw forbid(u.role === 'sales' ? 'المبيعات تسجّل العملاء فقط. الموردين والملاك من قسم الموردين والأسطول.' : 'قسم الموردين والأسطول يسجّل الموردين والملاك والبروكر فقط. العملاء من قسم المبيعات.');
   if (e === 'leads') {
