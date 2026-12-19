@@ -296,6 +296,13 @@ async function route(ctx) {
     const mine = !!u.employee && t.assignee === u.employee, owner = t.created_by === u.username, mgr = isMgr(u); const who = u.name || u.username; const today = K.todayISO();
     const set = (patch) => { D.tx(() => D.update('tasks', t.code, patch, u.username)); return send(res, 200, { ok: true, status: patch.status }), true; };
     if (p[2] === 'start') { if (!(mine || mgr)) throw forbid('بدء المهمة للمكلّف بها'); if (t.status !== 'جديدة') throw bad('المهمة ليست جديدة'); D.audit(u.username, 'task_start', 'tasks', t.code, {}); NT.taskFlow(t.code, t, 'started', u); return set({ status: 'قيد التنفيذ' }); }
+    // 2026-12-19 (DEF-07): مفيش مسار كان بيرجّع بند مقفول — أي إقفال بالغلط كان نهائي
+    if (p[2] === 'reopen') { if (!(mine || mgr || owner)) throw forbid('إرجاع البند للمكلّف أو المدير أو المالك');
+      if (String(t.status || '') !== 'مكتملة') throw bad('البند مش مقفول — مش محتاج إرجاع');
+      const reason = String(b.reason || '').trim().slice(0, 300); if (!reason) throw bad('اكتب سبب الإرجاع (مطلوب للتدقيق)');
+      D.tx(() => D.update('tasks', t.code, { status: 'قيد التنفيذ' }, u.username));
+      D.audit(u.username, 'task_reopen', 'tasks', t.code, { reason, from: 'مكتملة', to: 'قيد التنفيذ' });
+      return send(res, 200, { ok: true, status: 'قيد التنفيذ', reason }), true; }
     if (p[2] === 'done') { if (!(mine || mgr)) throw forbid('إنهاء المهمة للمكلّف بها'); if (!['جديدة', 'قيد التنفيذ'].includes(t.status)) throw bad('المهمة ليست قيد التنفيذ');
       const pf = String(b.proof_url || '').trim().slice(0, 500) || String(t.proof_url || '').trim();
       const pk = String(b.proof_kind || t.proof_kind || '').trim();
