@@ -545,7 +545,7 @@ function _fillNames(e, obj, cur) {
     const hasAr = /[\u0621-\u064A]/.test(src || ar);
     if (!outAr && hasAr) outAr = src;
     if (!outAr && en && /[\u0621-\u064A]/.test(String(obj.name || ''))) outAr = String(obj.name).trim();
-    if (!outEn && (outAr || src)) outEn = hasAr ? NM.translit(outAr || src) : String(outAr || src).trim();
+    if (!outEn && (outAr || src)) outEn = hasAr ? '' : String(outAr || src).trim();   // 2026-12-19 (قرار المستخدم): مفيش transliteration جديد — الاسم العربي بيفضل فاضي في الإنجليزي والشاشة تعرض العربي، بدل نطق مكسّر زي Batats
   } catch (err) { }
   if (c.ar && !ar && outAr) obj = Object.assign({}, obj, { name_ar: outAr });
   if (c.en && !en && outEn) obj = Object.assign({}, obj, { name_en: outEn });
