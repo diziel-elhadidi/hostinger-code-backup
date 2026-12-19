@@ -134,9 +134,6 @@ async function loginFinish(ctx, D, newSession, SECURE) {
   if (!u || !u.active) throw new HttpErr(403, 'الحساب معطّل.');
   const ck = parseCookies(req.headers.cookie);
   const didOld = ck.did, did = DV.validDid(didOld) ? didOld : DV.newDid();
-  // بند ٤٧٦ (٢٠٢٦-١٢-١٨): دخول البصمة ماكانش بيتحقق من «تطبيق غلط» زي مسار الباسورد بالظبط (server.js) — نفس الفحص هنا قبل الحارس العام
-  { const wa = require('./server').wrongApp(req, u);
-    if (wa) { try { D.audit(u.username, 'login_wrong_app', 'users', u.username, { area: String(req.headers['x-app-area'] || '').toLowerCase().slice(0, 20), via: 'passkey' }); } catch (e) {} return send(ctx.res, 403, wa); } }
   // بند 477: دخول البصمة يمرّ بنفس حارس الباسورد (حظر الجهاز · ownerGate · الإغلاق الطارئ · قفل الحساب الواحد · وقف الشريك).
   { const G = require('./guards').loginGuard(u, { did, ua: req.headers['user-agent'], ip, req, agent: String(req.headers['x-actor'] || '').toLowerCase() === 'agent' });
     if (G && G.status) { try { D.audit(u.username, G.action, 'users', u.username, { via: 'passkey' }); } catch (e) {} throw new HttpErr(G.status, G.msg); }

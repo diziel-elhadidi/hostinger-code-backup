@@ -37,7 +37,7 @@ function unitWhy(table, code, startISO) {
   const r = rowOf(table, code);
   if (!r) return 'وحدة مش موجودة (' + code + ')';
   const doc = docOf(table, r);
-  if (!doc) return 'لا توجد وثيقة تأمين مربوطة بـ' + code;
+  if (!doc) return 'مفيش وثيقة تأمين مربوطة بـ' + code;
   const exp = day(r.insurance_exp || doc.expiry);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(exp)) return 'تاريخ انتهاء تأمين ' + code + ' مش مسجّل';
   if (exp < day(startISO)) return 'تأمين ' + code + ' منتهي في ' + exp;

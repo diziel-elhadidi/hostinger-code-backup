@@ -25,7 +25,7 @@ const APP = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const SERVER = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 
 // ---------- ١) المولّد بيطلع نفس الملفات المرفوعة ----------
-const tmp = require('./_drill').mk('sites565-');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sites565-'));
 const run = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'build-site-pages.js')], { env: Object.assign({}, process.env, { SP_OUT: tmp }), encoding: 'utf8' });
 ok(run.status === 0, 'المولّد اشتغل', (run.stderr || '').slice(0, 200));
 for (const p of PAGES) {

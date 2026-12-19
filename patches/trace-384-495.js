@@ -11,7 +11,7 @@ function assertTrue(label, cond) { console.log((cond ? 'OK  ' : 'FAIL') + ' ' + 
 assertTrue('495: رخصة قيادة قابلة للاعتماد الآن', REVIEW_DOCS.includes('رخصة قيادة'));
 assertTrue('495: بطاقة / سجل تجاري قابلة للاعتماد الآن', REVIEW_DOCS.includes('بطاقة / سجل تجاري'));
 assertTrue('495: تأمين قابل للاعتماد الآن', REVIEW_DOCS.includes('تأمين'));
-assertTrue('495: المستندات الاختيارية القديمة لا تزال موجودة', OPT_DOCS.every(k => REVIEW_DOCS.includes(k)));
+assertTrue('495: المستندات الاختيارية القديمة لسه موجودة', OPT_DOCS.every(k => REVIEW_DOCS.includes(k)));
 assertTrue('تأمين قابل للرفع (DOC_KINDS)', DOC_KINDS.includes('تأمين'));
 
 // بند 384: محاكاة docsIssues() لسواق بمستندات مختلفة
@@ -24,6 +24,6 @@ function driverDocIssues(approvedKinds) {
 }
 assertTrue('384: سواق بلا مستندات → ناقص سجل وتأمين', JSON.stringify(driverDocIssues([])) === JSON.stringify(['doc_registry','doc_insurance']));
 assertTrue('384: سواق بسجل بس → ناقص تأمين بس', JSON.stringify(driverDocIssues(['بطاقة / سجل تجاري'])) === JSON.stringify(['doc_insurance']));
-assertTrue('384: سائق بالاثنين معتمدين → لا نواقص', driverDocIssues(['بطاقة / سجل تجاري','تأمين']).length === 0);
+assertTrue('384: سواق بالاتنين معتمدين → مفيش نواقص', driverDocIssues(['بطاقة / سجل تجاري','تأمين']).length === 0);
 
 console.log(process.exitCode ? 'TRACE FAILED' : 'TRACE OK — كل الحالات طابقت المتوقع');

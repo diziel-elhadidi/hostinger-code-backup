@@ -13,7 +13,7 @@ const ms = (v) => { const s = String(v || '').trim(); if (!s) return 0; const n 
 const DEFS = [
   { key: 'drivers', label: 'سواق', table: 'drivers', hasArch: true,
     name: (r) => r.name, phone: (r) => r.phone, src: (r) => r.acquired_by || r.source,
-    steps: [['البيانات الأساسية', (r) => !!(r.name && r.phone)], ['الرقم القومي', (r) => !!r.national_id], ['بيانات الرخصة', (r) => !!r.license_no], ['صورة الوجه المعتمدة', (r) => !!r.face_ref_approved]] },
+    steps: [['البيانات الأساسية', (r) => !!(r.name && r.phone)], ['الرقم القومي', (r) => !!r.national_id], ['بيانات الرخصة', (r) => !!r.license_no], ['صورة الوش المعتمدة', (r) => !!r.face_ref_approved]] },
   { key: 'parties', label: 'طرف', table: 'parties', hasArch: true,
     name: (r) => r.name, phone: (r) => r.phone, src: (r) => r.acquired_by || r.source,
     steps: [['البيانات الأساسية', (r) => !!(r.name && r.phone)], ['العنوان', (r) => !!r.address], ['الرقم الضريبي أو القومي', (r) => !!(r.tax_no || r.national_id)]] },

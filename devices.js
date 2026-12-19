@@ -92,7 +92,7 @@ function ownerGate(u, did, ua, ip, code, isAgent, hints) {   // null = مسمو�
     const _code = String(Math.floor(100000 + Math.random() * 900000));
     D.db.prepare('INSERT INTO registered_devices(user_id,did,label,ua,ip,first_seen,last_seen,status,approved_by,approved_at,dev_code,dev_code_exp) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,did) DO UPDATE SET dev_code=excluded.dev_code, dev_code_exp=excluded.dev_code_exp').run(u.id, did, lb, String(ua || '').slice(0, 300), ip45, t, t, 'pending', null, null, _code, t + 15 * 60e3);
     try { require('./mail').send([{ to: _mail, subject: 'كود تأكيد أول جهاز لحسابك', text: 'ده أول جهاز يدخل حسابك على ديزل. كود التأكيد: ' + _code + '\nالكود صالح 15 دقيقة. لو مش أنت اللي بتحاول تدخل، غيّر كلمة السر فورًا.' }]).catch(() => {}); } catch (e) { console.error('device code mail', e && e.message); }
-    return { action: 'owner_device_first_code', need_device_code: true, msg: 'هذا أول جهاز يدخل حساب المالك، فيحتاج تأكيدًا. أرسلنا كودًا من ٦ أرقام على إيميل حسابك — اكتبه لنُدخلك.' };
+    return { action: 'owner_device_first_code', need_device_code: true, msg: 'ده أول جهاز يدخل حساب المالك، فمحتاج تأكيد. بعتنا كود من ٦ أرقام على إيميل حسابك — اكتبه عشان ندخّلك.' };
   }
   // DF-013 (قرار المالك 7 ديسمبر): التنبيه يتبعت بس لو الجهاز من شبكة مختلفة عن أجهزة المالك المُرخّصة
   // ولا جلسة سارية للمالك. الصف يُسجَّل والجهاز يبقى محجوزًا حتى الموافقة في كل الحالات.

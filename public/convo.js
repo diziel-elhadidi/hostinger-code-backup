@@ -192,7 +192,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     const decBox = h('div', { class: 'cv-dec' }, h('div', { class: 'muted', style: 'font-size:12px' }, 'يُحمَّل…'));
     // EX-000063 (قرار محمد): لوحة «إزاي المحادثة بتشتغل» قابلة للطي — مفتوحة افتراضيًا على الكمبيوتر، مقفولة على الموبايل، والحالة محفوظة لكل مستخدم
     const SIDE_KEY = 'dz.convo.side.open';
-    const stogTxt = h('span', { class: 'cv-stogtxt' }, 'كيف تعمل المحادثة');
+    const stogTxt = h('span', { class: 'cv-stogtxt' }, 'إزاي المحادثة بتشتغل');
     const stogIc = h('i', { class: 'cv-stogic' }, '⌃');
     const sideToggle = h('button', { class: 'cv-stoggle', type: 'button', 'aria-expanded': 'true', title: 'اقفل اللوحة', 'aria-label': 'اقفل اللوحة', onclick: () => {
       if (window.innerWidth < 900) { side.classList.toggle('cv-open'); return; }

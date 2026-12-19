@@ -11,10 +11,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-// حارس 2026-12-12 (أمر main): قاعدة بيانات تحت /tmp = رفض صريح بدل قاعدة ظل صامتة.
-// استثناء 2026-12-18 (أمر main): الـCI بس — الشرطين في ops/tmpguard.js (كود تحت /home/runner/work + بيانات جوه RUNNER_TEMP).
-const { tmpRefusedByGuard } = require('./ops/tmpguard');
-if (tmpRefusedByGuard(DATA_DIR, __dirname)) {
+if (path.resolve(DATA_DIR) === '/tmp' || path.resolve(DATA_DIR).startsWith('/tmp/')) {
   throw new Error('DATA_DIR under /tmp refused: ' + DATA_DIR + ' — pass DATA_DIR outside /tmp explicitly');
 }
 

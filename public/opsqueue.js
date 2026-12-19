@@ -19,7 +19,7 @@ window.DZ_OPSQUEUE = async function (main) {
   const act = async (code, action, extra) => {
     try {
       await api('offers/' + encodeURIComponent(code) + '/accept', { method: 'POST', body: Object.assign({ action }, extra || {}) });
-      toast(action === 'claim' ? 'أصبح الطلب لديك' : action === 'reject' ? 'الطلب اترفض' : 'تم القبول');
+      toast(action === 'claim' ? 'الطلب بقى عندك' : action === 'reject' ? 'الطلب اترفض' : 'تم القبول');
       await draw();
     } catch (e) {
       toast(tr(e.message), true);

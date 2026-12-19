@@ -22,7 +22,7 @@ test('تاريخ الإصدار بيتكتب في المفتاحين اللي ا
 });
 
 test('من غير تاريخ بيتاخد تاريخ النهاردة', () => {
-  const today = require('../dzday').today();   // يوم القاهرة — نفس مصدر الكود (compute.js:6)، مش UTC السيرفر
+  const today = new Date().toISOString().slice(0, 10);
   assert.strictEqual(nextTermsStamp('0').terms_version_date, today);
 });
 

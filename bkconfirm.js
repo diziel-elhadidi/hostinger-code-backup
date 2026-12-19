@@ -22,7 +22,7 @@ async function requestCode(user, action, bad) {
   let mailOk = false;
   if (email && require('./mail').EMAIL_RE.test(email)) {
     try {
-      mailOk = !!(await require('./mail').send([{ to: email, subject: 'كود تأكيد عملية نسخ احتياطي', text: 'كود تأكيد عملية (' + actionLabel(action) + ') على النسخ الاحتياطي: ' + code + '\nالكود صالح ١٠ دقائق ومرة واحدة فقط. إذا لم تكن أنت من طلب العملية، فغيّر كلمة سر حسابك فوراً وراجع سجل النشاط.' }]));
+      mailOk = !!(await require('./mail').send([{ to: email, subject: 'كود تأكيد عملية نسخ احتياطي', text: 'كود تأكيد عملية (' + actionLabel(action) + ') على النسخ الاحتياطي: ' + code + '\nالكود صالح 10 دقايق ومرة واحدة بس. لو مش أنت اللي طالب العملية، غيّر كلمة سر حسابك فورًا وراجع سجل النشاط.' }]));
     } catch (e) { console.error('bkconfirm mail', e && e.message); mailOk = false; }
   }
   // إشعار فوري لكل حسابات المالك لحظة الطلب — مش بعد التنفيذ
@@ -34,7 +34,7 @@ async function requestCode(user, action, bad) {
     }
   } catch (e) { console.error('bkconfirm notify', e && e.message); }
   D.audit(user.username, 'bk_confirm_requested', 'settings', action, { mail_sent: mailOk });
-  if (!mailOk) throw bad('يجب أن يكون على حسابك بريد مسجّل وصحيح حتى يصلك كود التأكيد. سجّله من ملفك الشخصي وجرّب مرة أخرى.');
+  if (!mailOk) throw bad('محتاج إيميل مسجّل وصحيح على حسابك عشان يوصلك كود التأكيد. سجّله من ملفك الشخصي وجرّب تاني.');
   return { ok: true, expires_in_seconds: Math.round(CODE_TTL_MS / 1000) };
 }
 
@@ -43,7 +43,7 @@ function verifyCode(user, action, code, bad) {
   const un = String(user.username).toLowerCase(), c = String(code || '').trim();
   if (!/^\d{6}$/.test(c)) throw bad('اكتب كود التأكيد المكوّن من 6 أرقام الذي وصلك على إيميلك');
   const row = D.db.prepare("SELECT * FROM bk_confirm_code WHERE username=? AND action=? AND used_at IS NULL ORDER BY id DESC LIMIT 1").get(un, action);
-  if (!row) throw bad('لا يوجد كود تأكيد مطلوب بعد. اطلب كوداً أولاً.');
+  if (!row) throw bad('مفيش كود تأكيد مطلوب لسه. اطلب كود الأول.');
   if (Date.parse(row.expires_at) < Date.now()) throw bad('الكود انتهت صلاحيته (10 دقايق). اطلب كود جديد.');
   if (row.code !== c) { D.audit(user.username, 'bk_confirm_wrong_code', 'settings', action, {}); throw bad('كود التأكيد غلط'); }
   D.db.prepare('UPDATE bk_confirm_code SET used_at=? WHERE id=?').run(new Date().toISOString(), row.id);

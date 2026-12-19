@@ -29,7 +29,7 @@ function ensure() {
   // 2026-12-18: لو العمودين لسه مش موجودين، بوابة تغيير الحساب البنكي (بند 464) مش شغالة — نقف بدل ما نكمل من غيرها
   { const _now = new Set(D.db.prepare("PRAGMA table_info('pay_transfer_accounts')").all().map((r) => r.name));
     const _miss = ['account_changed_at', 'account_no_prev'].filter((c) => !_now.has(c));
-    if (_miss.length) throw Object.assign(new Error('pay_transfer_accounts ناقص أعمدة: ' + _miss.join(', ') + ' — بوابة تغيير الحساب البنكي لن تعمل'), { status: 500, code: 'SCHEMA_MISSING' }); }
+    if (_miss.length) throw Object.assign(new Error('pay_transfer_accounts ناقص أعمدة: ' + _miss.join(', ') + ' — بوابة تغيير الحساب البنكي مش هتشتغل'), { status: 500, code: 'SCHEMA_MISSING' }); }
   D.db.exec(`CREATE TABLE IF NOT EXISTS client_transfers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     operation TEXT NOT NULL, party TEXT NOT NULL, amount REAL NOT NULL, cur TEXT NOT NULL DEFAULT 'EGP',
@@ -232,7 +232,7 @@ function confirm(u, id, b, bad, nf, forbid) {
     if (v.needed && !gate.isConfirmed('client_transfers', r.id)) {
       gate.request({ entity: 'client_transfers', entityId: r.id, amount: r.amount, cur: r.cur, reason: v.reason, requester: u.username, isTest: null, party: r.party, operation: r.operation });
       D.audit(u.username, 'client_transfer_hold', 'client_transfers', String(r.id), { amount: r.amount, reason: v.reason });
-      return { ok: false, status: r.status, need_confirm: true, reason: v.reason, msg: 'هذا التحويل يحتاج تأكيد المالك قبل أن يتحول إلى قيد. سُجّل طلب التأكيد.' };
+      return { ok: false, status: r.status, need_confirm: true, reason: v.reason, msg: 'التحويل ده محتاج تأكيد المالك قبل ما يتحول لقيد. اتسجل طلب التأكيد.' };
     } }
   const now = D.now();
   const today = String(now).slice(0, 10);
@@ -361,7 +361,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (why3.length < 5) throw bad('اكتب سبب الإلغاء (5 حروف على الأقل)');
     const id3 = Number(p[2]); if (!id3) throw bad('حدد التحويل');
     const del = D.db.prepare("DELETE FROM money_confirms WHERE entity='client_transfers' AND entity_id=?").run(String(id3));
-    if (!del.changes) throw nf('لا يوجد طلب تأكيد معلّق على هذا التحويل');
+    if (!del.changes) throw nf('مفيش طلب تأكيد معلّق على التحويل ده');
     D.audit(u.username, 'client_transfer_confirm_cancelled', 'client_transfers', String(id3), { reason: why3 });
     return send(res, 200, { ok: true, cancelled: true }), true;
   }
@@ -371,7 +371,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     const b2 = await readBody(req); const id2 = Number(p[2]); if (!id2) throw bad('حدد التحويل');
     const gate = require('./ownerconfirm')({ db: D.db, audit: (uu, a, e, id, x) => D.audit(uu, a, e, id, x), roles: MR.APPROVE, settings: () => D.getSettings() || {}, now: () => D.now() });
     const res2 = gate.confirm({ entity: 'client_transfers', entityId: id2, user: u.username, role: u.role, note: b2 && b2.note });
-    if (!res2 || !res2.ok) throw forbid((res2 && res2.msg) || 'التأكيد غير مسموح');
+    if (!res2 || !res2.ok) throw forbid((res2 && res2.msg) || 'التأكيد مش مسموح');
     D.audit(u.username, 'client_transfer_confirmed', 'client_transfers', String(id2), { note: (b2 && b2.note) || null });
     return send(res, 200, { ok: true, confirmed: true }), true;
   }

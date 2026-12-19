@@ -54,7 +54,7 @@ t('zip_kdf_is_weak_pbkdf2_1000', () => {
 });
 
 t('restore_script_reads_dzbk', () => {
-  const dir = require('./_drill').mk('dz344-');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dz344-'));
   const enc = BK.encrypt(payload, pw);
   const inF = path.join(dir, 'in.dzbk'), outF = path.join(dir, 'out.db');
   fs.writeFileSync(inF, enc, { mode: 0o600 });
@@ -64,7 +64,7 @@ t('restore_script_reads_dzbk', () => {
 });
 
 t('restore_script_reads_zip_with_warning', () => {
-  const dir = require('./_drill').mk('dz344-');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dz344-'));
   const z = ZIP.encryptZip('x.db', payload, pw);
   const inF = path.join(dir, 'in.zip'), outF = path.join(dir, 'out.db');
   fs.writeFileSync(inF, z, { mode: 0o600 });
@@ -75,7 +75,7 @@ t('restore_script_reads_zip_with_warning', () => {
 });
 
 t('restore_script_wrong_password_exits_nonzero', () => {
-  const dir = require('./_drill').mk('dz344-');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dz344-'));
   const enc = BK.encrypt(payload, pw);
   const inF = path.join(dir, 'in.dzbk'), outF = path.join(dir, 'out.db');
   fs.writeFileSync(inF, enc, { mode: 0o600 });

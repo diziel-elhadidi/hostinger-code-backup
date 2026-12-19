@@ -1,6 +1,6 @@
 'use strict';
 // 2026-12-08 (قرار محمد عبر Main): لا نقلة تبدأ إلا بعد تحقق كامل من السائق.
-//   البوابات: رخصة سارية + رقم قومي مسجل + صورة وجه مرجعية معتمدة من الأدمن (مستند في المستودع) + حساب السائق غير موقوف.
+//   البوابات: رخصة سارية + رقم قومي مسجل + صورة وش مرجعية معتمدة من الأدمن (مستند في المستودع) + حساب السائق غير موقوف.
 //   الصورة نفسها لا تُخزن على جدول السواق: نحفظ رقم المستند (face_ref_doc) ومن اعتمده ومتى (face_ref_approved).
 //   وقت بدء النقلة: سيلفي إجباري يتخزن في المستودع مربوط بالنقلة + الوقت والإحداثيات في سجل التحقق.
 //   مطابقة الوش الآلية مؤجلة (خدمة مدفوعة) — مكانها دالة واحدة: faceMatch.
@@ -30,11 +30,11 @@ const WHY = {
 function faceMatch(_selfieDoc, _refDoc) { return null; }
 const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 // 2026-12-15 (قرار محمد عبر main): صورة الوجه تُقرأ من مرفقات السواق المعتمدة — لا رقم مستند يُكتب بيد.
-// المرفق المعتمد الذي نوعه «صورة» (أو «صورة وجه»/«وش»). ولو لا، نقبل رقم المستند المعتمد المسجل على السجل (توافق مع القديم).
+// المرفق المعتمد الذي نوعه «صورة» (أو «صورة وش»/«وش»). ولو لا، نقبل رقم المستند المعتمد المسجل على السجل (توافق مع القديم).
 function faceDoc(d) {
   if (!d) return null;
   try {
-    const row = D.db.prepare("SELECT id, kind, stored FROM attachments WHERE entity='drivers' AND ref_code=? AND kind IN ('صورة','صورة وجه','وش') AND COALESCE(review,'')='معتمد' ORDER BY id DESC LIMIT 1").get(String(d.code || ''));
+    const row = D.db.prepare("SELECT id, kind, stored FROM attachments WHERE entity='drivers' AND ref_code=? AND kind IN ('صورة','صورة وش','وش') AND COALESCE(review,'')='معتمد' ORDER BY id DESC LIMIT 1").get(String(d.code || ''));
     if (row) return row;
   } catch (e) { }
   if (String(d.face_ref_doc || '').trim() && String(d.face_ref_approved || '').trim()) return { id: d.face_ref_doc, kind: 'legacy' };

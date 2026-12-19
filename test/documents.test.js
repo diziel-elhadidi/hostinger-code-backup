@@ -15,10 +15,8 @@ const HOSTS = ['127.0.0.1'].concat(Object.values(os.networkInterfaces()).flat().
 // حارس البيئة (envguard) يرفض أي بيانات خارج بيئة معروفة، وdb.js يرفض /tmp. فالاختبار يعمل كتدريب (drill):
 // لازم يتشغل من نسخة من الكود جوه domains/test.diziel.app/ والبيانات المؤقتة بتتعمل في restore-drill-<اسم> + ملف .drill.
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
-// 2026-12-19 (أمر main): في الـCI الكود مش جوه شجرة التيست — نفس قاعدة الدريل (dz-test-* + .drill تحت os.tmpdir()).
-const CI = String(process.env.DZ_ENVGUARD_CI || '') === '1';
-const DATA = CI ? require('./_drill').mk('doctest') : path.join(DRILL_ROOT, 'restore-drill-doctest-' + Math.random().toString(36).slice(2, 8));
-if (!CI && !ROOT.startsWith(DRILL_ROOT + '/')) { console.log('SKIP: شغّل الاختبار من نسخة الكود جوه ' + DRILL_ROOT + ' (ليس من ' + ROOT + ')'); process.exit(0); }
+const DATA = path.join(DRILL_ROOT, 'restore-drill-doctest-' + Math.random().toString(36).slice(2, 8));
+if (!ROOT.startsWith(DRILL_ROOT + '/')) { console.log('SKIP: شغّل الاختبار من نسخة الكود جوه ' + DRILL_ROOT + ' (ليس من ' + ROOT + ')'); process.exit(2); }
 // 2026-12-18 (قرار Main): الصندوق ده بيمنع الاتصال المحلي (127.0.0.1 → ECONNREFUSED)، والاختبار ده بيشتغل
 // بسيرفر HTTP محلي — فبيتخطى بسبب البيئة، ومش بيتحسب فشل. البند: «documents.test محتاج إعادة كتابة من غير
 // سيرفر — ينادي الموديول مباشرة». يتشال الـSKIP أول ما يتكتب.

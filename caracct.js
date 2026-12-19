@@ -58,7 +58,7 @@ function add({ side, code, body, bad, nf }) {
 }
 function voidEntry({ side, code, id, reason, bad, nf }) {
   const e = D.db.prepare('SELECT * FROM car_entries WHERE id=?').get(+id); const mine = new Set(trucksOf(side, code).map(t => t.code)); if (!e || !mine.has(e.truck)) throw nf('القيد غير موجود');
-  if (e.void) throw bad('القيد ملغي بالفعل'); if (side === 'agent' && !(e.by_kind === 'agent' && e.by_code === code)) throw bad('الوكيل يلغي قيوده وحدها'); const why = clip(reason, 200); if (why.length < 3) throw bad('اكتب سبب الإلغاء');
+  if (e.void) throw bad('القيد ملغي بالفعل'); if (side === 'agent' && !(e.by_kind === 'agent' && e.by_code === code)) throw bad('الوكيل يلغي قيوده هو بس'); const why = clip(reason, 200); if (why.length < 3) throw bad('اكتب سبب الإلغاء');
   D.db.prepare('UPDATE car_entries SET void=1, void_reason=?, void_by=?, void_at=? WHERE id=? AND void=0').run(why, side + ':' + code, new Date().toISOString(), e.id); D.audit(code, 'car_entry_void', 'trucks', e.truck, { id: e.id, reason: why }); return { ok: true };
 }
 module.exports = { summary, list, add, voidEntry, cats, trucksOf };

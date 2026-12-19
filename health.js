@@ -50,7 +50,7 @@ function quotaRefresh(home, dataDir) {
   if (_q.busy) return; _q.busy = true;
   try {
     // 2026-12-15 18:08 (main): مجلدات الحفر المؤقتة مستبعدة — وجودها وقت القياس بيدي رقم كاذب
-    const p = spawn('du', ['-sk', '--max-depth=0', home], { stdio: ['ignore', 'pipe', 'ignore'] });
+    const p = spawn('du', ['-sk', '--max-depth=0', '--exclude=restore-drill-*', home], { stdio: ['ignore', 'pipe', 'ignore'] });
     let out = '';
     p.stdout.on('data', (b) => { out += b; });
     p.on('close', () => {
@@ -145,7 +145,7 @@ function procsCheck(appDir) {
 
 function orphansCheck(D) {
   try {
-    // 2026-12-15: حساب السواق يحمل كود السائق في users.party (driver.js: myDriver = u.party)، والكود هذا مكانه جدول drivers لا parties.
+    // 2026-12-15: حساب السواق يحمل كود السواق في users.party (driver.js: myDriver = u.party)، والكود هذا مكانه جدول drivers لا parties.
     let rows;
     try {
       rows = D.db.prepare("SELECT u.party AS code, u.role AS role, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) AND NOT (u.role='driver' AND EXISTS (SELECT 1 FROM drivers d WHERE d.code=u.party)) GROUP BY u.party, u.role ORDER BY accounts DESC").all();

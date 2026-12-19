@@ -12,9 +12,7 @@ let fails = 0;
 const ok = (cond, label, extra) => { if (!cond) { fails++; console.log('✗ ' + label + (extra ? ' — ' + extra : '')); } else console.log('✓ ' + label); };
 const eq = (got, want, label) => ok(+got === +want, label, `متوقع ${want} · طلع ${got}`);
 
-const DIR = require('./_drill').mk('.p490-');   // 2026-12-19 (أمر main): tmpdir مش الـhome — الأطلال كانت بتتكوم
-{ const { tmpRefusedByGuard } = require('../ops/tmpguard');
-  if (tmpRefusedByGuard(DIR, __dirname)) { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {} console.log('SKIP: حارس /tmp رفض مجلد مؤقت — شغّل من الـCI (TMPDIR=$RUNNER_TEMP)'); process.exit(0); } }
+const DIR = fs.mkdtempSync(path.join(os.homedir(), '.p490-'));
 const db = new DatabaseSync(':memory:');
 db.exec(`CREATE TABLE operations (code TEXT PRIMARY KEY, status TEXT, delivery_date TEXT, start_date TEXT, is_test INTEGER DEFAULT 0)`);
 db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, closed_at TEXT, active INTEGER DEFAULT 1, party TEXT, person_code TEXT, last_login TEXT)`);

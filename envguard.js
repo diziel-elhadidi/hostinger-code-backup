@@ -116,20 +116,6 @@ function check(opts) {
   const dataDir = realDir(opts.dataDir || process.env.DATA_DIR || _fb);
   const dbFile = path.join(dataDir, 'app.db');
   const out = { codeEnv: envOfCode(codeDir), dataEnv: envOfPath(dataDir), dataDir, dbFile, appEnv: String(process.env.APP_ENV || '').trim().toLowerCase(), drill: false, ok: false, problems: [] };
-  // استثناء CI (أمر main 2026-12-18): مسار الـrunner بالحرف + البيانات جوه RUNNER_TEMP أو GITHUB_WORKSPACE.
-  // مش بيوسّع أي حاجة على الاستضافة: لو المسار مش /home/runner/work/ بالظبط، الحارس بيفضل قافل.
-  if (String(process.env.DZ_ENVGUARD_CI || '') === '1') {
-    const ciCode = /^\/home\/runner\/work\//.test(String(codeDir || ''));
-    const ciRoots = [process.env.RUNNER_TEMP, process.env.GITHUB_WORKSPACE].filter(Boolean).map(realDir);
-    // 2026-12-19 (أمر main): نفس قاعدة الدريل بالحرف — الاسم يبدأ dz-test- والملف .drill موجود.
-    // قبل كده كان بياخد أي مسار جوه RUNNER_TEMP، والتيست السلبي اللي كان المفروض يمسك ده كان محجوب.
-    const ciData = isDrillDir(dataDir) && ciRoots.some((r) => r && (realDir(dataDir) === r || realDir(dataDir).startsWith(r + '/')));
-    const line = 'ENV GUARD CI: code=' + codeDir + ' data=' + dataDir + ' allowed=' + (ciCode && ciData);
-    try { fs.appendFileSync('/home/u203575446/private-backups-diziel/envguard-ci.log', new Date().toISOString() + ' ' + line + '\n'); } catch (e) {}
-    try { console.log(line); } catch (e) {}
-    if (ciCode && ciData) { out.ok = true; out.ci = true; return out; }
-    out.problems.push('استثناء CI اتطلب بره الـrunner: code=' + codeDir + ' data=' + dataDir);
-  }
   const drill = out.dataEnv === 'drill'; out.drill = drill;
 
   if (!out.codeEnv) out.problems.push('مكان الكود غير معروف كبيئة (ليس داخل domains/ops.diziel.app ولا test.diziel.app)');

@@ -67,7 +67,7 @@ const RULES = {
     if (u.role === 'fin_mgr') return true;   // 2026-12-07: كشوف الحساب محتاجة النقلات
     if (u.role === 'accountant') return true;
     if (u.role === 'sales') return see('parties', c.maps.par.get(o.client), u, c);
-    if (u.role === 'operations') return u.lead || (!!emp(u) && o.ops_emp === emp(u)) || !o.ops_emp || mine(o, u);   // PH-07-F15: النقلات بدون موظف أوبريشن بتظهر لقائمة الأوبريشن بوسم «غير مسندة»
+    if (u.role === 'operations') return u.lead || (!!emp(u) && o.ops_emp === emp(u)) || !o.ops_emp || mine(o, u);   // PH-07-F15: النقلات من غير موظف أوبريشن بتظهر لقائمة الأوبريشن بوسم «غير مسندة»
     return false;
   },
   trucks(t, u, c) { return u.role === 'data' || (u.role === 'operations' && (u.lead || opsSet(u, c).trucks.has(t.code))); },
@@ -120,9 +120,7 @@ function testAllowed(u) {
   if (!u || u.id == null) return true;
   if (D.isTestEnv()) return true;                     //   بيئة التيست: كل شيء كما هو
   const st = (D.reqCtx.getStore && D.reqCtx.getStore()) || {};
-  if (st.show_test !== true) return false;            // ?show_test=1 بس — ودي بوابة **الصف** مش بوابة فلتر SQL:
-  //   2026-12-19: فلتر SQL بيتخطى بـD.withTest() بس (شوف db.js showTest). الراوت اللي محتاج يعرض تيست
-  //   لازم withTest، مش reqCtx.show_test لوحدها.
+  if (st.show_test !== true) return false;            // ?show_test=1 بس
   return ROLES.view(u).role === 'admin';              // ومدير النظام لوحده
 }
 function see(e, row, u, c) {

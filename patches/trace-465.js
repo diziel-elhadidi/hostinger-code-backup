@@ -111,7 +111,7 @@ const PARTY_IND = { code: 'C-2', name: 'عميل فرد', tax_no: null, tax_clas
     const inv = { invoice_no: 'INV-2026-000125', issue_date: '2026-12-02', currency: 'جنيه', vat_rate: 0.14, vat_base: base, service_code: 'trip_lump', party_name: 'شركة العميل' };
     const lines = [{ description: 'قيمة النقل', qty: null, unit: null, unit_price: null, line_total: 10000 }];
     const doc = buildEtaDocument(inv, lines, PARTY_CO, S_BASE);
-    assert.equal(doc.taxTotals.length, 0, 'وعاء ' + base + ': لا توجد ضريبة');
+    assert.equal(doc.taxTotals.length, 0, 'وعاء ' + base + ': مفيش ضريبة خالص');
     assert.equal(doc.invoiceLines[0].taxRate, 0);
   }
   console.log('✓ 4) فاتورة معفاة/غير محدد الوعاء: صفر ضريبة في مستند ETA (يطابق vat_amount=0 على الفاتورة الحقيقية)');

@@ -88,7 +88,7 @@
       box.style.cssText = 'display:none;margin-top:12px;border-top:1px solid ' + LINE + ';padding-top:10px;font-size:13px';
       btn.onclick = async function () {
         if (box.style.display === 'block') { box.style.display = 'none'; btn.textContent = 'افتح التقرير'; return; }
-        btn.textContent = 'يحمّل…';
+        btn.textContent = 'بيحمّل…';
         try {
           var rr = await fetch(API + '/' + encodeURIComponent(it.slug), { credentials: 'same-origin', headers: { accept: 'application/json' } });
           if (!rr.ok) throw new Error('HTTP ' + rr.status);

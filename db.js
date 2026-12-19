@@ -9,10 +9,7 @@ const ACTOR = (process.env.DZ_ACTOR || '').trim();
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 // حارس 2026-12-12 (أمر main): قاعدة بيانات تحت /tmp = رفض صريح بدل قاعدة ظل صامتة.
-// حارس 2026-12-12 (أمر main): قاعدة بيانات تحت /tmp = رفض صريح بدل قاعدة ظل صامتة.
-// استثناء 2026-12-18 (أمر main): الـCI بس — الشرطين في ops/tmpguard.js (كود تحت /home/runner/work + بيانات جوه RUNNER_TEMP).
-const { tmpRefusedByGuard } = require('./ops/tmpguard');
-if (tmpRefusedByGuard(DATA_DIR, __dirname)) {
+if (path.resolve(DATA_DIR) === '/tmp' || path.resolve(DATA_DIR).startsWith('/tmp/')) {
   throw new Error('DATA_DIR under /tmp refused: ' + DATA_DIR + ' — pass DATA_DIR outside /tmp explicitly');
 }
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -79,14 +76,6 @@ function migrate() {
     db.exec(`CREATE TABLE IF NOT EXISTS "${e}" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, ${cols}${cols ? ',' : ''} created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT)`);
     const have = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name));
     for (const f of _fields) if (!have.has(f.k)) { db.exec(`ALTER TABLE "${e}" ADD COLUMN "${f.k}" ${colType(f)}`); have.add(f.k); if (have.size) (added[e] || (added[e] = new Set())).add(f.k); }
-  }
-  // 2026-12-19 (أمر main): جدول tasks في schema.sql (اللي برود مبني عليها) فيه أعمدة مش في تعريف الكيان،
-  // فقاعدة جديدة كانت بتفشل في إنشاء المهمة الآلية (optask.ensureEdit) وترجع 428 لكل تعديل موظف.
-  // إضافة فقط: PRAGMA قبل كل عمود، ومفيش DROP ولا RENAME ولا تغيير نوع.
-  if (hasTbl('tasks')) {
-    const _ht = new Set(db.prepare('PRAGMA table_info("tasks")').all().map((r) => r.name));
-    const TASK_COLS = [['project', 'TEXT'], ['assignee', 'TEXT'], ['due', 'TEXT'], ['priority', 'TEXT'], ['needs_approval', 'TEXT'], ['related', 'TEXT'], ['result', 'TEXT'], ['requested_by', 'TEXT'], ['done_at', 'TEXT'], ['approved_by', 'TEXT'], ['approved_at', 'TEXT'], ['approval_note', 'TEXT'], ['kind', 'TEXT'], ['plan_item', 'TEXT'], ['plan_label', 'TEXT'], ['link_state', 'TEXT'], ['place_id', 'TEXT'], ['pct', 'INTEGER DEFAULT 0'], ['dept', 'TEXT'], ['handoff_dept', 'TEXT'], ['handoff_state', 'TEXT'], ['decision_id', 'INTEGER'], ['proof_url', 'TEXT'], ['proof_at', 'TEXT'], ['late_at', 'TEXT'], ['scope', 'TEXT'], ['operation', 'TEXT'], ['party', 'TEXT'], ['reject_reason', 'TEXT'], ['auto_key', 'TEXT'], ['req_text', 'TEXT'], ['sec_audience', 'TEXT'], ['sec_sensitive', 'TEXT'], ['sec_level', 'TEXT'], ['close_criteria', 'TEXT'], ['origin_source', 'TEXT'], ['origin_ref', 'TEXT'], ['target_output', 'TEXT'], ['target_receiver', 'TEXT'], ['proof_kind', 'TEXT'], ['reviewer_name', 'TEXT'], ['reviewed_at', 'TEXT'], ['checklist_result', 'TEXT'], ['review_note', 'TEXT'], ['review_state', 'TEXT']];
-    for (const [c, t] of TASK_COLS) if (!_ht.has(c)) { db.exec('ALTER TABLE "tasks" ADD COLUMN "' + c + '" ' + t); _ht.add(c); }
   }
   // h50: عمود الوكيل على الشاحنة — بعد حلقة إنشاء الجداول حتى يُعمل في قاعدة جديدة فارغة أيضًا (كان قبل الحلقة فلم يكن يُعمل لأن الجدول لم يكن موجودًا بعد)
   if (hasTbl('trucks')) { const have = new Set(db.prepare('PRAGMA table_info("trucks")').all().map(r => r.name)); if (!have.has('agent')) db.exec('ALTER TABLE "trucks" ADD COLUMN "agent" TEXT'); for (const c of ['owner_phone', 'owner_name']) if (!have.has(c)) db.exec(`ALTER TABLE "trucks" ADD COLUMN "${c}" TEXT`); }
@@ -465,11 +454,7 @@ function alogFail(o, e) {   // 2026-12-14 (قرار main): فشل السجل م�
 function alog(o) { try { if (!_ALOG) _ALOG = require('./actionlog'); _ALOG.log(o); } catch (e) { alogFail(o, e); } }
 // ---- وسم بيانات الاختبار (PH-02-F04): عمود is_test على الكيانات الرئيسية، ووسم تلقائي لأي سجل جديد من بيئة test ----
 const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions', 'places'];
-function isTestEnv() { let n = ''; try { n = String((getSettings() || {}).env_name || '').trim().toLowerCase(); } catch {} if (n) return n === 'test';
-  // 2026-12-19 (أمر main): الدريل مش بيئة تيست. مجلد الدريل اسمه dz-test-* (قاعدة envguard)، والاسم ده كان
-  // بيقلب isTestEnv لتيست فيقفل طبقة الفلتر في أي تيست بيشغّل السيرفر.
-  try { if (require('./envguard').drillActive()) return false; } catch (e) { }
-  return /(^|[\/.-])test([\/.-]|$)/i.test(String(DATA_DIR)); }
+function isTestEnv() { let n = ''; try { n = String((getSettings() || {}).env_name || '').trim().toLowerCase(); } catch {} if (n) return n === 'test'; return /(^|[\/.-])test([\/.-]|$)/i.test(String(DATA_DIR)); }
 function ensureTestColumns() { for (const e of TEST_ENTITIES) { try { const cols = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name)); if (!cols.has('is_test')) db.exec(`ALTER TABLE "${e}" ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0`); }catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:434' }); } } }
 function isTestRow(e, code) { if (!TEST_ENTITIES.includes(e) || !code) return false; try { const r = db.prepare(`SELECT is_test FROM "${e}" WHERE code=?`).get(code); return !!(r && r.is_test); } catch { return false; } }
 // ---- TEST-VIEW: D.noTest(table, alias) → " AND COALESCE(a.is_test,0)=0 " (منقولة من ops db.js:360-362، ١١ ديسمبر) ----
@@ -758,9 +743,6 @@ const TEST_FILTER_TABLES = ['operations', 'places', 'trucks', 'drivers', 'offers
 const TEST_FILTER_SQL = "CAST(ifnull(is_test,'0') AS INTEGER)=0";
 const _showTestCtx = new AsyncLocalStorage();
 const withTest = (fn, ...a) => _showTestCtx.run(true, fn, ...a);
-// 2026-12-19 (تحقيق main): showTest() **مابتقرأش reqCtx.show_test خالص**. المفتاح الوحيد لتخطي فلتر SQL
-//   هو D.withTest() (أو علم الجلسة demo). reqCtx.show_test بتخصّ scope.testAllowed (ظهور الصف للمدير) وبس —
-//   فحارس/راوت بيعتمد عليها لوحده عشان يعرض صفوف تيست هيعرض صفر وهو فاكر نفسه شغال. الحارس في test/testview.js.
 const showTest = () => _showTestCtx.getStore() === true || (() => { try { return (reqCtx.getStore() || {}).demo === true; } catch (e) { return false; } })();
 let _tfOn = null;
 let _tfBusy = false;
@@ -826,20 +808,12 @@ function rewriteTestFilter(sql) {
   }
   return out + text.slice(last);
 }
-// 2026-12-19 (أمر main): أي فشل في تحضير استعلام لازم يقول الاستعلام نفسه — التشخيص من غير SQL تخمين.
-function _prepWithSql(text) {
-  try { return _rawPrepare(text); }
-  catch (e) {
-    try { e.message = String(e.message) + ' | SQL: ' + String(text).replace(/\s+/g, ' ').trim().slice(0, 300); } catch (e2) { }
-    throw e;
-  }
-}
 const _filterCache = new Map();
 const _tfStats = { filtered: 0, bypassed: 0, plain: 0 };
-function _filteredStmt(text) { let st = _filterCache.get(text); if (!st) { st = _prepWithSql(text); _filterCache.set(text, st); } return st; }
+function _filteredStmt(text) { let st = _filterCache.get(text); if (!st) { st = _rawPrepare(text); _filterCache.set(text, st); } return st; }
 db.prepare = function (sql) {
   const text = String(sql);
-  const plain = _prepWithSql(text);
+  const plain = _rawPrepare(text);
   const rw = rewriteTestFilter(text);
   if (!rw) { _tfStats.plain++; return plain; }
   const filtered = _filteredStmt(rw);

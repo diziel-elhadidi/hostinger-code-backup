@@ -190,7 +190,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
       pricing_basis: b.pricing_basis != null ? clip(b.pricing_basis, 40) : r.pricing_basis,
     };
     if (!STATUSES.includes(out.status)) throw bad('الحالة لازم تكون واحدة من: ' + STATUSES.map((k) => k + ' (' + LABEL[k] + ')').join(' · ') + '.');
-    if (out.status === CLOSED) throw bad('العقد مقفول بإخطار مسجل — لا يمكن تغييره من هنا.');
+    if (out.status === CLOSED) throw bad('العقد مقفول بإخطار مسجل — مينفعش يتغيّر من هنا.');
     if (r.status === CLOSED) throw bad('العقد مقفول بإخطار — التعديل محتاج قرار المالك.');
     if (!isDate(out.start_date)) throw bad('تاريخ البداية لازم يكون YYYY-MM-DD');
     if (!Number.isFinite(Number(out.notice_days)) || Number(out.notice_days) < 0) throw bad('مدة الإشعار بالأيام لازم تكون رقم صفر أو أكبر');
@@ -201,7 +201,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     return send(res, 200, { ok: true, row: row(r.code) }), true;
   }
 
-  // ---- الإغلاق بإخطار إجباري: التاريخ + السبب + مَن أخطر ----
+  // ---- الإغلاق بإخطار إجباري: التاريخ + السبب + مين أخطر ----
   if (method === 'POST' && code && p[2] === 'close') {
     need(); const r = row(code); if (!r) throw nf('العقد غير موجود');
     if (r.status === CLOSED) throw bad('العقد مقفول بإخطار بالفعل بتاريخ ' + (r.notice_date || '') + '.');
@@ -210,7 +210,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const miss = [];
     if (!isDate(nd)) miss.push('تاريخ الإخطار notice_date (YYYY-MM-DD)');
     if (!nr) miss.push('سبب الإخطار notice_reason');
-    if (!nb) miss.push('مَن أخطر notice_by');
+    if (!nb) miss.push('مين أخطر notice_by');
     if (miss.length) throw bad('مينفعش يتقفل العقد من غير إخطار مسجل. الناقص: ' + miss.join(' · ') + '. ابعتهم مع بعض على POST /api/open-contracts/' + r.code + '/close.');
     const now = new Date().toISOString();
     D.db.prepare("UPDATE open_contracts SET status=?,notice_date=?,notice_reason=?,notice_by=?,closed_at=?,updated_at=?,updated_by=? WHERE id=?")

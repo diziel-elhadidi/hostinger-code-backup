@@ -7,7 +7,7 @@ const ok = (n, c, e) => { if (c) { pass++; console.log('PASS ' + n); } else { fa
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 
 ok('one shared next-step component', (src.match(/function dzNextStepBar\(/g) || []).length === 1);
-ok('component renders a labelled bar with an optional action', /الخطوة (التالية|القادمة):/.test(src) && /spec\.cta \? h\('button'/.test(src));
+ok('component renders a labelled bar with an optional action', /الخطوة الجاية:/.test(src) && /spec\.cta \? h\('button'/.test(src));
 
 // ---- دالة تنسيق العدد: تتفيّذ فعلاً، مش فحص نص ----
 const m = src.match(/function dzCount\(n, forms\) \{[\s\S]*?\n\}/);

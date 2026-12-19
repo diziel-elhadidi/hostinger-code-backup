@@ -80,7 +80,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (method === 'POST' && p[1] === 'accept') {   // 2026-12-15 (قرار محمد): القبول مرة واحدة لكل النصوص الإجبارية التي تخص جمهوره
     const b = await readBody(req); const need = pendingFor(u);
     if (!need.length) throw bad('لا يوجد نص مطلوب منك الآن.');
-    if (b && b.doc_id != null && !need.some(d => d.id === +b.doc_id)) throw bad('هذا النص ليس من المطلوب عليك. المطلوب: ' + need.map(d => d.kind).join('، '));
+    if (b && b.doc_id != null && !need.some(d => d.id === +b.doc_id)) throw bad('النص ده مش من المطلوب عليك. المطلوب: ' + need.map(d => d.kind).join('، '));
     if (b && b.doc_id != null && need.length > 1 && b.all !== true) throw bad('القبول لازم يكون على كل النصوص الإجبارية مرة واحدة (' + need.length + ' نص) — مش واحدة واحدة.');
     record(u, need, ip, 'app');
     D.audit(u.username, 'legal_accept', 'legal', need.map(d => d.kind + 'v' + d.version).join(','), { count: need.length });
@@ -98,7 +98,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   const id = +p[1]; const d = D.db.prepare('SELECT * FROM legal_docs WHERE id=?').get(id); if (!d) throw nf('النص غير موجود');
   if (method === 'PUT' && !p[2]) { if (d.status !== 'draft') throw bad('النسخة المنشورة ما بتتعدّلش. اعمل نسخة جديدة.'); const body = 'body' in b ? clip(b.body, 60000) : d.body; if (body.length < 20) throw bad('النص قصير جداً'); D.db.prepare('UPDATE legal_docs SET title=?, title_ar=?, title_en=?, body=?, body_ar=?, body_en=?, required=?, note=? WHERE id=?').run('title' in b ? clip(b.title, 120) || d.title : d.title, 'title_ar' in b ? clip(b.title_ar, 120) || d.title_ar || d.title : (d.title_ar || d.title), 'title_en' in b ? clip(b.title_en, 120) || null : (d.title_en || null), body, 'body_ar' in b ? clip(b.body_ar, 60000) || d.body_ar || body : (d.body_ar || body), 'body_en' in b ? clip(b.body_en, 60000) || null : (d.body_en || null), 'required' in b ? (b.required ? 1 : 0) : d.required, 'note' in b ? clip(b.note, 300) || null : d.note, id); D.audit(u.username, 'legal_edit', 'legal', d.kind + 'v' + d.version, {}); return ok({ ok: true }); }
-  if (method === 'POST' && p[2] === 'publish') { if (d.status !== 'draft') throw bad('هذه النسخة منشورة أو قديمة بالفعل.');
+  if (method === 'POST' && p[2] === 'publish') { if (d.status !== 'draft') throw bad('النسخة دي منشورة أو قديمة بالفعل.');
     D.tx(() => { D.db.prepare("UPDATE legal_docs SET status='superseded' WHERE kind=? AND audience=? AND status='published'").run(d.kind, d.audience); D.db.prepare("UPDATE legal_docs SET status='published', published_by=?, published_at=? WHERE id=?").run(u.username, D.now(), id); });
     D.audit(u.username, 'legal_publish', 'legal', d.kind + 'v' + d.version, { audience: d.audience }); return ok({ ok: true }); }
   throw nf();

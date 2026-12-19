@@ -139,6 +139,7 @@ async function agentRoutes(ctx) {
   const TA_CODE = { pending: 'pending', active: 'active', rejected: 'rejected', ended: 'ended' };
   const TA_LABEL = { pending: { ar: 'بانتظار تأكيد الوكيل', en: 'Waiting for the agent' }, active: { ar: 'مفعّل', en: 'Active' }, rejected: { ar: 'مرفوض', en: 'Rejected' }, ended: { ar: 'منتهي', en: 'Ended' } };
   const LINK_LABEL = { active: { ar: 'نشط', en: 'Active' } };
+  const ownRows = (fn) => { try { const pc = L.ownParty(a.code) || ''; const pa = pc ? D.getRow('parties', pc) : null; return (pa && pa.is_test) ? D.withTest(fn) : fn(); } catch (e) { return fn(); } };
   if (p1 === 'trucks') {
     if (method === 'GET' && !p[2]) {
       // 2026-12-15 (قرار محمد): trucks = بانتظار قرار الوكيل · managed = المفعّلة (تعيين أو ربط) · والعدّادات من نفس الصفوف
@@ -153,18 +154,18 @@ async function agentRoutes(ctx) {
       const pending = all.filter(r => r.status === 'pending');
       const rejected = all.filter(r => r.status === 'rejected' || r.status === 'ended');
       const activeAssign = all.filter(r => r.status === 'active');
-      const links = (() => { try { return D.db.prepare("SELECT id,truck,agent_party,kind,status,requested_at,decided_at FROM truck_agent_links WHERE agent_party=? AND status IN ('نشط','active') ORDER BY id DESC LIMIT 200").all(pc).map(r => { const t = D.getRow('trucks', r.truck) || {}; return { id: r.id, truck: r.truck, plate: t.head_plate || '', type: t.type || '', ownership: r.kind || '', status: 'active', status_label: LINK_LABEL.active, since: r.decided_at || r.requested_at || '' }; }); } catch (e) { return []; } })();
+      const links = ownRows(() => { try { return D.db.prepare("SELECT id,truck,agent_party,kind,status,requested_at,decided_at FROM truck_agent_links WHERE agent_party=? AND status IN ('نشط','active') ORDER BY id DESC LIMIT 200").all(pc).map(r => { const t = D.getRow('trucks', r.truck) || {}; return { id: r.id, truck: r.truck, plate: t.head_plate || '', type: t.type || '', ownership: r.kind || '', status: 'active', status_label: LINK_LABEL.active, since: r.decided_at || r.requested_at || '' }; }); } catch (e) { return []; } });
       const seen = new Set(); const managed = [];
       for (const r of links) { const k = String(r.truck); if (seen.has(k)) continue; seen.add(k); managed.push(enrich(r)); }
       for (const r of activeAssign) { const k = String(r.truck); if (seen.has(k)) continue; seen.add(k); const _t = D.getRow('trucks', r.truck) || {}; managed.push(enrich({ id: r.id, truck: r.truck, plate: r.plate || '', type: _t.type || '', ownership: 'تعيين', status: 'active', status_label: LINK_LABEL.active, since: r.created_at || r.decided_at || '' })); }
-      const requests = (() => { try { return D.db.prepare("SELECT * FROM link_requests WHERE kind='agent_truck' AND status='مطلوب' AND to_party=? ORDER BY id DESC LIMIT 100").all(pc).map(r => { const t = r.truck ? (D.getRow('trucks', r.truck) || {}) : {}; return { id: r.id, code: r.code, truck: r.truck || '', plate: t.head_plate || '', status: 'pending', status_label: REQL.pending, from_party: r.from_party || '', from_name: r.requested_by_name || '', from_type: r.requested_by_type || '', note: r.reason || '', created_at: r.created_at, can_decide: true }; }); } catch (e) { return []; } })();
+      const requests = ownRows(() => { try { return D.db.prepare("SELECT * FROM link_requests WHERE kind='agent_truck' AND status='مطلوب' AND to_party=? ORDER BY id DESC LIMIT 100").all(pc).map(r => { const t = r.truck ? (D.getRow('trucks', r.truck) || {}) : {}; return { id: r.id, code: r.code, truck: r.truck || '', plate: t.head_plate || '', status: 'pending', status_label: REQL.pending, from_party: r.from_party || '', from_name: r.requested_by_name || '', from_type: r.requested_by_type || '', note: r.reason || '', created_at: r.created_at, can_decide: true }; }); } catch (e) { return []; } });
       return send(res, 200, { trucks: pending.map(enrich), managed, requests, rejected: rejected.map(enrich), counts: { assignments: pending.length, managed: managed.length, requests: requests.length, rejected: rejected.length } }), true;
     }
     if (p[2] && p[3] === 'managers') {
       // 2026-12-15 17:56 (main، مراجعة مستقلة): الوكيل يرى مديري مركباته هو فقط — مركبة خارج وكالته 403 لا 200.
       // الإضافة/الشيل للمالك بس، فالفعل المستحيل 403 (قرار محمد 2026-12-15 عبر main، ٢:٥٥ م).
       const TM = require('./truckmanagers'); const tk = String(p[2]).toUpperCase();
-      if (method !== 'GET') throw forbid('الوكيل لا يضيف مدراء — الإضافة من المالك فقط');
+      if (method !== 'GET') throw forbid('الوكيل مايضيفش مدراء — الإضافة من المالك بس');
       let fleet;
       try { fleet = (L.fleetOf(a.code) || []).map((x) => String(x).toUpperCase()); }
       catch (e) { const err = new Error('تعذر التحقق من شاحنات الوكيل: ' + (e && e.message ? e.message : e)); err.status = 500; throw err; }
@@ -178,7 +179,7 @@ async function agentRoutes(ctx) {
     const pc = L.ownParty(a.code) || '';
     const view = (r) => { const code = REQCODE[r.status] || r.status; const _t = r.truck ? (D.getRow('trucks', r.truck) || {}) : {}; return { id: r.id, code: r.code, truck: r.truck || '', plate: _t.head_plate || '', status: code, status_label: REQL[code] || { ar: r.status, en: '' }, from_party: r.from_party || '', from_name: r.requested_by_name || '', from_type: r.requested_by_type || '', note: r.reason || '', created_at: r.created_at, decided_at: r.decided_at || null, can_decide: r.status === 'مطلوب' }; };
     if (method === 'GET' && !p[2]) {
-      const rows = (() => D.db.prepare("SELECT * FROM link_requests WHERE kind='agent_truck' AND to_party=? ORDER BY id DESC LIMIT 100").all(pc))();
+      const rows = ownRows(() => D.db.prepare("SELECT * FROM link_requests WHERE kind='agent_truck' AND to_party=? ORDER BY id DESC LIMIT 100").all(pc));
       return send(res, 200, { requests: rows.map(view) }), true;
     }
     if (method === 'POST' && p[2] && p[3]) {
@@ -314,7 +315,7 @@ async function carRoutes(ctx) {
 }
 
 // ---------- دفعات الإصلاح (سجل صيانة لكل عربية على حساب المالك أو الوكيل) ----------
-const REP_STATUS = ['غير مدفوع', 'مدفوع جزئياً', 'مدفوع'];
+const REP_STATUS = ['غير مدفوع', 'مدفوع جزئيًا', 'مدفوع'];
 const r2v = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 async function repairRoutes(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, nf, forbid } = ctx;

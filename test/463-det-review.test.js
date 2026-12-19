@@ -47,7 +47,7 @@ ok(r && r.review_required === false && r.sites[0].over_pct === 0, 'عند حد �
 // ===== ٥) القاعدة متطبقة في مسار الحساب الكامل: مفيش اعتماد تلقائي + تنبيه أوبريشن =====
 ok(/_det_over_review = !!\(hRec && !hSnap && hc && hc\.review_required\)/.test(SRC), 'computeAll بيقرا review_required على النقلة');
 ok(/if \(o\._det_over_review && o\.det_status === M\.DET_OK\) \{ o\.det_status = M\.DET_WAIT/.test(SRC), 'زيادة فوق ١٠٪ بتحوّل الحالة لـDET_WAIT (مفيش اعتماد تلقائي)');
-ok(/o\._det_over_review[\s\S]{0,400}تحتاج مراجعة أوبريشن/.test(SRC), 'وفي تنبيه للأوبريشن بالنسبة');
+ok(/o\._det_over_review[\s\S]{0,400}محتاجة مراجعة أوبريشن/.test(SRC), 'وفي تنبيه للأوبريشن بالنسبة');
 
 console.log('\n463: ' + pass + ' ناجح، ' + fail + ' فاشل');
 process.exit(fail ? 1 : 0);

@@ -50,12 +50,12 @@ function needsSecondConfirm({ amount, threshold, isNewAccount }) {
 // مين يحق له التأكيد التاني: دور معتمد، وغير المنشئ، وغير أول من أكّد/وقّع.
 function mayConfirm({ confirmer, role, requester, firstSigners, approveRoles }) {
   const who = String(confirmer == null ? '' : confirmer).trim();
-  if (!who) return { ok: false, reason: 'no_user', msg: 'يجب أن يكون المستخدم معروفاً حتى يؤكّد.' };
+  if (!who) return { ok: false, reason: 'no_user', msg: 'لازم مستخدم معروف عشان يأكّد.' };
   const roles = Array.isArray(approveRoles) && approveRoles.length ? approveRoles : ['admin', 'acc_mgr', 'fin_mgr'];
   if (!roles.includes(String(role == null ? '' : role).trim())) return { ok: false, reason: 'role', msg: 'التأكيد التاني لدور مالي معتمد بس.' };
-  if (String(requester || '').trim() === who) return { ok: false, reason: 'same_as_requester', msg: 'التأكيد الثاني يجب أن يكون من شخص آخر — من طلب ليس من يؤكّد.' };
+  if (String(requester || '').trim() === who) return { ok: false, reason: 'same_as_requester', msg: 'التأكيد التاني لازم يكون من شخص تاني — اللي طلب مش اللي يأكّد.' };
   const signers = (Array.isArray(firstSigners) ? firstSigners : []).map((x) => String(x || '').trim()).filter(Boolean);
-  if (signers.includes(who)) return { ok: false, reason: 'same_as_signer', msg: 'من وقّع/أكّد أول مرة ليس من يؤكّد ثانياً.' };
+  if (signers.includes(who)) return { ok: false, reason: 'same_as_signer', msg: 'اللي وقّع/أكّد أول مرة مش هو اللي يأكّد تاني.' };
   return { ok: true, reason: null, msg: null };
 }
 
