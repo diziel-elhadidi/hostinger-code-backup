@@ -4743,13 +4743,14 @@ async function pageItPerms(main) {   // صلاحيات IT التفصيلية (p5
   const draw = () => { box.textContent = '';
     box.append(h('p', { class: 'muted' }, `كل قسم مقفول افتراضيًا على الأدمن. المنحة بتدول ${d.days} يوم وتنتهي تلقائيًا. الأقسام المعلّمة «للمالك فقط» لا تُمنح أبدًا (قرار المالك).`));
     const secs = d.sections, admins = d.admins.filter(a => !a.is_owner);
-    if (!admins.length) box.append(h('p', { class: 'muted' }, 'لا توجد حسابات أدمن غير حساب المالك حاليًا. بمجرد إضافة أدمن سيظهر هنا.'));
+    if (!admins.length) box.append(h('p', { class: 'muted' }, 'لا توجد حسابات غير حساب المالك حاليًا. بمجرد إضافة حساب سيظهر هنا.'));
     if (admins.length) {
       const tbl = h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, [h('th', {}, 'الأدمن'), ...secs.map(sc => h('th', {}, sc.label))].map(x => x))));
       const body = h('tbody', {});
-      for (const a of admins) body.append(h('tr', {}, h('td', {}, h('b', {}, a.name), h('small', { class: 'muted' }, ' @' + a.username)), ...secs.map(sc => {
+      for (const a of admins) body.append(h('tr', {}, h('td', {}, h('b', {}, a.name), h('small', { class: 'muted' }, ' @' + a.username + (a.role && a.role !== 'admin' ? ' · ' + (a.role || '') : '')), a.grantable === false ? h('div', {}, h('small', { class: 'muted' }, 'دور غير أدمن — المنحة تُسجَّل ولا تُفعَّل')) : null), ...secs.map(sc => {
         const g = d.rows.find(r => r.username === a.username && r.section === sc.key && r.active);
         if (sc.owner_only) return h('td', {}, h('small', { class: 'muted' }, 'للمالك فقط'));
+        if (a.grantable === false) return h('td', {}, h('small', { class: 'muted' }, g ? 'منحة مسجّلة (غير مفعّلة)' : '—'));
         return h('td', {}, g
           ? h('div', {}, h('small', {}, 'ينتهي: ' + fmt(g.expires_at)), h('button', { class: 'btn danger sm', onclick: async () => { if (!await askConfirm(`سحب منحة «${sc.label}» من ${a.name}؟`)) return; try { await api('it-perms/revoke', { method: 'POST', body: { id: g.id } }); toast('اتسحبت المنحة'); const nd = await api('it-perms'); d.rows = nd.rows; draw(); } catch (e) { toast(tr(e.message)); } } }, 'سحب'))
           : h('button', { class: 'btn ghost sm', onclick: async () => { if (!await askConfirm(`منح «${sc.label}» للأدمن ${a.name} لمدة ${d.days} يوم؟`)) return; try { const r = await api('it-perms', { method: 'POST', body: { username: a.username, section: sc.key } }); toast('اتمنحت لحد ' + fmt(r.expires_at)); const nd = await api('it-perms'); d.rows = nd.rows; draw(); } catch (e) { toast(tr(e.message)); } } }, 'منح'));

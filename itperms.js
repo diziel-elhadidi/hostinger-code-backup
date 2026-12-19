@@ -60,8 +60,10 @@ function list() {
     expired: !r.revoked_at && r.expires_at <= t,
     revoked: !!r.revoked_at, revoked_by: r.revoked_by || '',
   }));
-  const admins = D.db.prepare("SELECT username, name FROM users WHERE role='admin' AND active=1 ORDER BY username").all()
-    .map(a => ({ username: a.username, name: a.name || a.username, is_owner: isOwner(a) }));
+  // 2026-12-19 (طلب محمد): الشاشة كانت بتعرض حسابات admin بس، فحساب reviewer (claude) مش ظاهر خالص.
+  // بقت تعرض كل حساب شغال مع دوره — والعرض مش تنفيذ: has() لسه بيقصر التنفيذ على admin.
+  const admins = D.db.prepare("SELECT username, name, role FROM users WHERE active=1 ORDER BY (role='admin') DESC, username").all()
+    .map(a => ({ username: a.username, name: a.name || a.username, role: a.role, grantable: a.role === 'admin', is_owner: isOwner(a) }));
   return { sections: Object.entries(SECTIONS).map(([k, v]) => ({ key: k, label: v, owner_only: OWNER_ONLY.includes(k) })), admins, rows, days: DAYS };
 }
 
