@@ -23,28 +23,37 @@
 
 /* ===== ١) البالِت — القيم الأربع المعتمدة ===== */
 :root{
-  --dz-teal:#4cb3cd;        /* التيل: العنصر النشط والتمييز */
-  --dz-deep:#116492;        /* الأزرق العميق: الأساسي (أزرار، روابط، رأس الجدول) */
-  --dz-pale:#9dd9e3;        /* التيل الفاتح: خلفيات التمييز والشارات */
-  --dz-slate:#3c5961;       /* الأردوازي: الهيدر والسايدبار والنص الغامق */
+  /* التلاتة الأساسية — من ملف الهوية اللي محمد بعته بالحرف */
+  --dz-primary:#466872;     /* الأساسي: النص الغامق والهيدر والسايدبار والأزرار */
+  --dz-accent:#4cb3cd;      /* الأكسنت: العنصر النشط والتمييز */
+  --dz-mid:#96afb8;         /* الوسيط: الحدود والنص الثانوي */
 
-  /* مشتقات محسوبة من الأربعة — مفيش لون جديد خارج العائلة */
-  --dz-deep-2:#0d4f74;      /* hover للأزرق العميق */
-  --dz-deep-ink:#0a3d5a;    /* نص أزرق غامق على خلفية فاتحة */
-  --dz-teal-ink:#1c7f96;    /* نص تيل مقروء على أبيض */
-  --dz-tint:#eef7fa;        /* خلفية تمييز خفيفة جدًا */
-  --dz-tint-2:#e2f1f6;      /* خلفية تمييز أقوى درجة */
-  --dz-line-brand:#c6e3eb;  /* حدود خفيفة بلون الهوية */
+  /* البالِت المساعد (كان في التوكنز قبل كده) — بيفضل جنب التلاتة، مش بدالهم */
+  --dz-deep:#116492;        /* أزرق عميق: روابط وأرقام */
+  --dz-pale:#9dd9e3;        /* تيل فاتح: خلفيات التمييز */
+  --dz-slate2:#3c5961;      /* أردوازي: نص غامق ثانوي */
+
+  /* أسماء قديمة في الملفات — بتشاور على التلاتة الأساسية */
+  --dz-teal:var(--dz-accent);
+  --dz-slate:var(--dz-primary);
+
+  /* مشتقات محسوبة — مفيش لون جديد خارج العائلة */
+  --dz-deep-2:#3a5760;      /* hover للون الأساسي */
+  --dz-deep-ink:var(--dz-primary);
+  --dz-teal-ink:#2b8499;    /* نص تيل مقروء على أبيض */
+  --dz-tint:#eff5f6;        /* خلفية تمييز خفيفة جدًا */
+  --dz-tint-2:#e3eef1;      /* خلفية تمييز أقوى درجة */
+  --dz-line-brand:var(--dz-mid);  /* حدود بلون الهوية */
 
   /* محايد (مش هوية): أسطح ونص وحدود */
   --dz-bg:#eef1f3;
   --dz-card:#ffffff;
-  --dz-line:#e2e7ea;
+  --dz-line:#dfe6e8;
   --dz-line-2:#edf1f3;
-  --dz-text:#26343a;
-  --dz-text-2:#3f555d;
-  --dz-muted:#5f7076;
-  --dz-heading:#213a41;
+  --dz-text:#2d4148;
+  --dz-text-2:#4a6169;
+  --dz-muted:#647880;
+  --dz-heading:var(--dz-primary);
 
   /* حالات */
   --dz-ok:#16794a;   --dz-ok-bg:#e3f4ea;
@@ -60,9 +69,13 @@
   --dz-sh-2:0 6px 18px -10px rgba(60,89,97,.35);
   --dz-sh-3:0 18px 44px -22px rgba(33,58,65,.45);
 
-  /* ===== ٤) الخطوط ===== */
+  /* ===== ٤) الخطوط =====
+     العناوين والإنجليزي: Franklin Gothic Heavy في الهوية الأصلية، وهو خط مدفوع
+     (Monotype) مش في الريبو. البديل المجاني المعتمد: Libre Franklin Heavy (OFL).
+     لو ملف الخط الرسمي وصل: حطّه في /fonts وبدّل السطرين اللي تحت بس. */
+  --dz-font-display:'Libre Franklin','Cairo',system-ui,'Segoe UI',Tahoma,sans-serif;
   --dz-font-ar:'Cairo','Plex Arabic',system-ui,'Segoe UI',Tahoma,sans-serif;
-  --dz-font-en:'Libre Franklin','Cairo',system-ui,'Segoe UI',Tahoma,sans-serif;
+  --dz-font-en:var(--dz-font-display);
   --dz-fs-body:14.5px; --dz-fs-sm:12.5px; --dz-fs-title:20px; --dz-fs-kpi:26px;
 }
 
@@ -70,9 +83,9 @@
    الكود الحالي بيستهلك --id-* و--navy/--accent/--ink، فالربط هنا بيحوّل
    كل الشاشات للهوية الجديدة من غير ما نلمس كل سطر. */
 :root{
-  --id-brand:var(--dz-deep);
+  --id-brand:var(--dz-accent);
   --id-brand-2:var(--dz-teal);
-  --id-brand-dark:var(--dz-deep-2);
+  --id-brand-dark:var(--dz-primary);
   --id-navy:var(--dz-slate);
   --id-navy-2:color-mix(in srgb, var(--dz-slate) 86%, #ffffff);
   --id-navy-3:color-mix(in srgb, var(--dz-slate) 92%, #000000);
@@ -116,7 +129,7 @@ body.brand{
 }
 body.brand h1,body.brand h2,body.brand h3,body.brand h4,body.brand .k,
 .dz h1,.dz h2,.dz h3,.dz h4{
-  font-family:var(--dz-font-en);
+  font-family:var(--dz-font-display);font-weight:800;
   letter-spacing:0;
 }
 
@@ -182,7 +195,7 @@ html[data-theme="dark"] body.brand{
 table{border-collapse:separate;border-spacing:0;width:100%}
 th,td{padding:var(--dz-s2) var(--dz-s3);border-bottom:1px solid var(--dz-line-2);font-size:13.5px}
 thead th{
-  background:var(--dz-slate);color:#fff;font-weight:700;font-family:var(--dz-font-en);
+  background:var(--dz-primary);color:#fff;font-weight:700;font-family:var(--dz-font-en);
   font-size:12.5px;letter-spacing:.2px;position:sticky;top:0;z-index:2;
 }
 tbody tr:nth-child(even){background:color-mix(in srgb, var(--dz-tint) 70%, var(--dz-card))}
@@ -194,7 +207,7 @@ tfoot td{background:var(--dz-tint-2);font-weight:700;color:var(--dz-heading)}
 /* ===== ٩) الأزرار وحالاتها ===== */
 .btn{
   border-radius:var(--dz-r-sm);
-  background:var(--dz-deep);color:#fff;
+  background:var(--dz-primary);color:#fff;
   border:1px solid transparent;
   padding:var(--dz-s2) 14px;font-weight:700;font-size:13.5px;
   transition:background .15s ease,border-color .15s ease,box-shadow .15s ease;
@@ -226,15 +239,22 @@ input:focus,select:focus,textarea:focus{
 .head{margin-bottom:var(--dz-s3)}
 .muted{color:var(--dz-muted);font-size:var(--dz-fs-sm)}
 
-/* ===== ١٢) اللوجو: الريشة على مربع كحلي في الثيمين ===== */
-.dz-logo img.dz-mark,
-.login .dz-logo img.dz-mark,
-.dz-foot .dz-logo img.dz-mark,
-.mtop .dz-logo img.dz-mark,
-.sys-top .dz-logo img.dz-mark,
-.side .brand .dz-logo img.dz-mark{
-  background:var(--dz-slate);
-  border-radius:12px;
-  padding:6px 8px;
-  box-sizing:content-box;
+/* (اللوجو: صندوق كحلي من style.css زي ما هو — مش بنلمسه هنا) */
+
+/* ===== 13) صندوق اللوجو في السايدبار: اللوجو الرسمي على مربع #466872 ===== */
+body.brand.lx .side .brand a.dz-logo,
+body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
+html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo,
+html[data-theme="dark"] body.brand.lx .shell:not(.open) .side .brand a.dz-logo{
+  background-color:transparent!important;
+  background-image:url('/img/dz-mark.png?v=20261220b')!important;
+  background-repeat:no-repeat!important;
+  background-position:center center!important;
+  background-size:76px 76px!important;
+  width:116px!important;max-width:116px!important;height:76px!important;min-height:76px!important;
+  border-radius:var(--dz-r-sm)!important;
+  box-shadow:var(--dz-sh-1)!important;
+  margin:0 auto var(--dz-s3)!important;
+  padding:0!important;border:0!important;
+  display:block!important;
 }
