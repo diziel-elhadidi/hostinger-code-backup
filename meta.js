@@ -44,13 +44,21 @@ const FIXED = {
   project_status: ['نشط','متوقف','منتهي'],
   expense_status: ['بانتظار الاعتماد','معتمد','مرفوض','ملغى'],
   approval_status: ['بانتظار الموافقة','معتمد','مرفوض'],
-  attach_kinds: ['ترخيص','رخصة قيادة','رخصة القيادة','رخصة عربية','رخصة العربية','رخصة مقطورة','رخصة المقطورة','التأمين','بطاقة الرقم القومي','صورة الرقم القومي','الرقم القومي','بطاقة / سجل تجاري','عقد','بوليصة شحن','إثبات تسليم (POD)','إيصال / فاتورة','مصروفات طريق','صورة','أخرى'],
+  attach_kinds: ['ترخيص','رخصة قيادة','رخصة القيادة','رخصة عربية','رخصة العربية','رخصة مقطورة','رخصة المقطورة','التأمين','بطاقة الرقم القومي','صورة الرقم القومي','الرقم القومي','بطاقة / سجل تجاري','عقد','بوليصة شحن','إثبات تسليم (POD)','إيصال / فاتورة','مصروفات طريق','صورة','كراسة الشروط','مواصفات فنية','تأمين ابتدائي','سجل تجاري','رخصة نقل','عرض فني','عرض مالي','محضر فتح المظاريف','خطاب ترسية','أخرى'],
   price_sides: ['عرض ديزل','رد العميل'],
   custody_sides: ['العميل والمورد','المورد فقط','العميل فقط'],
   shortage_status: ['بانتظار القرار','معتمد','مرفوض','ملغى'],
   incident_severity: ['بسيط','متوسط','جسيم'],
   incident_status: ['مفتوح','تحت المعالجة','تم الحل','مغلق بدون حل'],
   advisor_deadline_status: ['محتاج مراجعة','نشط','تم التنبيه','منتهي'],
+  // WP-55: قوايم المناقصات — القناة والسبب قابلين للزيادة من إعدادات القوائم (lists) من غير كود
+  tender_status: ['جديدة','قيد التسعير','قيد المراجعة','جاهزة للتقديم','تم التقديم','فايزة','خاسرة','ملغاة','مسحوبة'],
+  tender_channels: ['إعلان حكومي','بوابة مناقصات','دعوة مباشرة','توصية عميل','موقع الشركة','أخرى'],
+  tender_lose_reasons: ['السعر أعلى','مواصفات فنية','نقص مستندات','خبرة أو سابقة أعمال','التأمين الابتدائي','شرط غير مطابق','أخرى'],
+  tender_bond_status: ['غير مطلوب','مطلوب - لم يُسدد','مسدد','مسترد'],
+  tender_submit_methods: ['يدوي (مظروف)','بوابة إلكترونية','بريد','أخرى'],
+  tender_review_states: ['لسه','مطلوب مراجعة','تمت المراجعة'],
+  tender_doc_kinds: ['كراسة الشروط','مواصفات فنية','تأمين ابتدائي','سجل تجاري','رخصة نقل','عرض فني','عرض مالي','محضر فتح المظاريف','خطاب ترسية','أخرى'],
 };
 const DEFAULT_LISTS = {
   // 2026-12-17: نطاق الرحلة الخارجية — external.js:34 بيقرا القايمة دي، ومن غيرها إضافة رحلة خارجية بترد 500.
@@ -146,7 +154,7 @@ const FOLLOW_BADGE = { 'متأخرة':G.bad,'اليوم':G.warn,'هذا الأس
 const CLOSED_STAGES = ['تم الفوز','مفقودة'];
 const MANAGERS = ['admin','executive'];                       // يعتمدون المهام والمصروفات ويرون الكل
 const FIN_ATTACH_KINDS = ['إيصال / فاتورة','عقد'];              // مرفقات فيها أرقام: لمن يرى الماليات فقط (ومن رفعها)
-const ATTACH_ENTITIES = ['trailers','trucks','drivers','parties','operations','offers','leads','employees','ledger','expenses','tasks','custody','shortages','incidents','rent_bills'];
+const ATTACH_ENTITIES = ['trailers','trucks','drivers','parties','operations','offers','leads','employees','ledger','expenses','tasks','custody','shortages','incidents','rent_bills','tenders'];
 // الموافقة: أي عميل / مورد / شاحنة / سائق يضيفه غير الإدارة يبقى معلّقاً حتى توافق الإدارة، ولا يدخل في عروض أو عمليات أو حسابات قبلها
 const APPROVAL_BADGE = { 'بانتظار الموافقة':'#FFE699', 'معتمد':'#C6EFCE', 'مرفوض':'#F8CBAD' };
 const approvalFields = (group) => [ F('approval','حالة الموافقة','select',Object.assign({opts:'approval_status',noform:true,filter:'select'},{badge:APPROVAL_BADGE})), F('approval_by','قرار الموافقة من','text',{noform:true,nosheet:true,group}), F('approval_at','تاريخ القرار','date',{noform:true,nosheet:true,group}), F('approval_note','سبب الرفض','text',{noform:true,nosheet:true,group}), F('source','مصدر التسجيل','text',{noform:true,nosheet:true,group}) ];
@@ -299,6 +307,30 @@ const entities = {
       F('summary','ملخص التواصل','textarea',{req:true}), F('next_action','الإجراء القادم','text'), F('next_date','موعد المتابعة القادم','date'), F('by','سجّله','text',{noform:true}) ],
     badge_status:{} },
 
+
+  // ---- المناقصات (WP-55): كيان مستقل عن العميل المحتمل. مناقصة بتتسجل برقمها ومواعيدها، تتسعّر ببنود، تتقدّم، ونتيجتها
+  //      بتتحول لعقد مفتوح وطلبات (نقلات) أو لخسارة بسبب مسجّل. القرار المعلّق عند محمد: قنوات المناقصات ومين يقدّم فيها —
+  //      الحقول هنا مرنة (قناة + مين قدّم + طريقة التقديم) فمفيش سياسة متحجرة.
+  tenders: { title:'المناقصات والعقود الكبيرة', prefix:'TN', read:['admin','executive','sales','operations','reviewer'], create:['admin','executive','sales'], update:['admin','executive','sales'], del:['admin'], defaultSort:'-id',
+    fields:[
+      F('code','كود المناقصة','text',{auto:true,w:100}), F('ref_no','رقم المناقصة عند الجهة','text',{w:150}), F('title','موضوع المناقصة','text',{req:true,w:260}),
+      F('issuer','الجهة الطالبة','text',{req:true,w:200}), F('issuer_party','الجهة كعميل مسجّل','ref',{ref:'parties',refTypes:['عميل مباشر','عميل باطن'],hint:'لو الجهة عميل مسجّل عندنا. بلازمتها عشان التحويل لعقد وطلبات بعد الفوز.'}),
+      F('channel','قناة وصول المناقصة','select',{opts:'tender_channels',filter:'select',hint:'القرار لسه عند محمد: المناقصات بتيجي منين. القايمة قابلة للزيادة من الإعدادات.'}), F('source_ref','مرجع الإعلان / اللينك','text'),
+      F('owner','مسؤول المتابعة','text',{w:160}),
+      F('announced_at','تاريخ الإعلان','date'), F('deadline','آخر ميعاد تقديم','date',{req:true,filter:'select'}), F('deadline_time','ساعة آخر ميعاد','text',{w:110,hint:'HH:MM — للتنبيه قبل الموعد.'}), F('opening_at','موعد فتح المظاريف','date'),
+      F('bond_value','التأمين الابتدائي (قيمة)','money',{fin:true}), F('bond_status','حالة التأمين الابتدائي','select',{opts:'tender_bond_status',def:'غير مطلوب'}),
+      F('estimated_value','القيمة التقديرية للمناقصة','money',{fin:true}), F('currency','العملة','select',{opts:'currencies',fin:true,group:'pricing'}),
+      F('scope_desc','نطاق العمل / المسارات المطلوبة','textarea',{hint:'المسارات والكميات والأيام زي ما هي مكتوبة في كراسة الشروط — البنود بتتسعّر تحتها.'}),
+      F('status','الحالة','select',{opts:'tender_status',def:'جديدة',req:true,filter:'select'}),
+      F('price_total','إجمالي عرضنا (من البنود)','money',{fin:true,noform:true}), F('cost_total','إجمالي التكلفة المتوقعة (من البنود)','money',{fin:true,noform:true}), F('margin_value','الهامش المتوقع','money',{fin:true,noform:true}),
+      F('review_state','مراجعة التسعير','select',{opts:'tender_review_states',def:'لسه',filter:'select',noform:true}), F('reviewed_by','راجع التسعير','text',{noform:true}), F('reviewed_at','تاريخ المراجعة','text',{noform:true}), F('review_note','ملاحظة المراجعة','text',{noform:true}),
+      F('submitted_by','قدّمها (اسم)','text',{group:'submit'}), F('submitted_at','تاريخ التقديم','date',{group:'submit'}), F('submission_ref','رقم إيصال التقديم','text',{group:'submit'}), F('submission_method','طريقة التقديم','select',{opts:'tender_submit_methods',group:'submit'}),
+      F('result_at','تاريخ النتيجة','date',{group:'result',noform:true}), F('award_value','قيمة الترسية (الفايزة)','money',{fin:true,group:'result',noform:true}), F('award_note','ملاحظة الترسية','text',{group:'result',noform:true}),
+      F('lost_to','المنافس الفايز','text',{group:'result'}), F('lose_reason','سبب الخسارة','select',{opts:'tender_lose_reasons',group:'result'}), F('lose_note','تفصيل سبب الخسارة','text',{group:'result'}),
+      F('contract','العقد المفتوح الناتج','text',{noform:true,hint:'بيتحدد أوتوماتيك عند التحويل لعقد وطلبات.'}), F('offers_count','عدد الطلبات (النقلات) الناتجة','int',{noform:true}),
+      F('notes','ملاحظات','textarea',{group:'more'}) ],
+    groups:{ pricing:'التسعير والماليات', submit:'التقديم', result:'النتيجة', more:'ملاحظات' }, hiddenGroups:['more'],
+    badge_status:{ 'جديدة':G.grey,'قيد التسعير':G.warn,'قيد المراجعة':'#F4B183','جاهزة للتقديم':G.info,'تم التقديم':'#9DC3E6','فايزة':G.ok,'خاسرة':'#E7A6A6','ملغاة':'#BFBFBF','مسحوبة':'#D9D2E9' } },
 
   // ---- المقطورات: سجل مستقل. المقطورة بتتربط بقاطرة واحدة في الوقت، ورقمها ممكن يشبه رقم قاطرة (مرة واحدة) لكن ما يتكررش بين مقطورتين ----
   trailers: { title:'المقطورات', prefix:'TL', approvable:true, read:['admin','executive','data','operations','reviewer'], create:['admin','executive','data'], update:['admin','executive','data','operations'], editDefault:['admin','executive','data'], del:['admin'], defaultSort:'code',
