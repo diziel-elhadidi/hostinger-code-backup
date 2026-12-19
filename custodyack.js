@@ -41,7 +41,23 @@ function arrivedAtLoad(o) {
   const d = parse(o && o.dwell_json) || {}; const m = d.marks || {};
   return !!(m.load_arrived && m.load_arrived.at);
 }
-function findDelegate(o, side, user) { return delegations(o).find((x) => x && x.side === side && x.active !== false && x.user && String(x.user) === String(user && user.username)); }
+// ٢٠٢٦-١٢-١٩ (قرار محمد): التفويض ماينفعش يقر مكان حد غير بعد ما المفوَّض نفسه يقبل
+function findDelegate(o, side, user) { return delegations(o).find((x) => x && x.side === side && x.active !== false && x.status === 'accepted' && x.delegate_user && String(x.delegate_user) === String(user && user.username)); }
+function pendingFor(o, side, user) { return delegations(o).find((x) => x && x.side === side && x.active !== false && x.status === 'pending' && x.delegate_user && String(x.delegate_user) === String(user && user.username)); }
+// قبول/رفض المفوَّض نفسه — بيتسجل بوقته
+function answer({ op, id, accept, user, note, ip }) {
+  ensure();
+  const o = opRow(op); if (!o) throw err(404, 'النقلة غير موجودة');
+  const list = delegations(o);
+  const rec = list.find((x) => x && String(x.id) === String(id || ''));
+  if (!rec) throw err(404, 'التفويض غير موجود');
+  if (!rec.delegate_user || String(rec.delegate_user) !== String((user && user.username) || '')) throw err(403, 'الرد على التفويض من حق المفوَّض نفسه بس');
+  if (rec.status !== 'pending') throw err(409, 'التفويض ده اترد عليه بالفعل (' + rec.status + ').');
+  rec.status = accept ? 'accepted' : 'rejected';
+  if (accept) rec.accepted_at = now(); else { rec.rejected_at = now(); rec.reject_note = String(note || '').trim().slice(0, 300) || null; }
+  save(o, { custody_delegations: JSON.stringify(list) }, accept ? 'custody_delegate_accept' : 'custody_delegate_reject', (accept ? 'قبول' : 'رفض') + ' تفويض عهدة — ' + rec.name, user, ip);
+  return { ok: true, delegation: rec, delegations: list };
+}
 
 function save(o, patch, action, detail, user, ip) {
   const sets = Object.keys(patch).map((k) => k + '=?').join(', ');
@@ -73,7 +89,7 @@ function delegate({ op, side, user, name, delegate_user, note, photo_id, ip }) {
     du = row.username; dur = row.role;
   }
   const list = delegations(o);
-  const rec = { side: sd, name: nm.slice(0, 120), user: String((user && user.username) || ''), user_role: String((user && user.role) || ''), delegate_user: du, delegate_role: dur, note: String(note || '').trim().slice(0, 300) || null, photo_id: photo_id == null ? null : Number(photo_id) || null, at: now(), active: true, by: String((user && user.username) || '') };
+  const rec = { id: 'dlg-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6), side: sd, name: nm.slice(0, 120), user: String((user && user.username) || ''), user_role: String((user && user.role) || ''), delegate_user: du, delegate_role: dur, status: 'pending', accepted_at: null, rejected_at: null, note: String(note || '').trim().slice(0, 300) || null, photo_id: photo_id == null ? null : Number(photo_id) || null, at: now(), active: true, by: String((user && user.username) || '') };
   list.push(rec);
   save(o, { custody_delegations: JSON.stringify(list) }, 'custody_delegate', 'تفويض عهدة — ' + (sd === 'client' ? 'العميل' : 'السواق') + ': ' + rec.name, user, ip);
   return { ok: true, delegations: list };
@@ -84,7 +100,7 @@ function clientAck({ op, user, note, photo_id, ip }) {
   ensure();
   const o = opRow(op); if (!o) throw err(404, 'النقلة غير موجودة');
   const isOwner = clientOwns(user, o); const del = findDelegate(o, 'client', user);
-  if (!isOwner && !del) throw err(403, 'الإقرار ده للعميل صاحب النقلة أو اللي فوضه. مش حسابك.');
+  if (!isOwner && !del) { if (pendingFor(o, 'client', user)) throw err(403, 'التفويض لسه بانتظار قبولك — اقبل التفويض الأول وبعدها تقدر تقر بالدفع.'); throw err(403, 'الإقرار ده للعميل صاحب النقلة أو اللي فوضه. مش حسابك.'); }
   if (!custodyRequired(o)) throw err(400, 'مفيش عهدة على النقلة دي، فمفيش إقرار دفع.');
   if (!arrivedAtLoad(o)) throw err(409, 'العهدة بتتاخد في موقع التحميل — سجّل «وصلت للتحميل» الأول، وبعدها أقر بالدفع.');
   const prev = ackOf(o, 'client'); if (prev && prev.at) throw err(409, 'إقرار الدفع مسجّل بالفعل في ' + prev.at + '.');
@@ -98,7 +114,7 @@ function driverAck({ op, user, note, photo_id, ip }) {
   ensure();
   const o = opRow(op); if (!o) throw err(404, 'النقلة غير موجودة');
   const dc = driverCodeOf(user); const del = findDelegate(o, 'driver', user);
-  if ((!dc || String(o.driver || '') !== dc) && !del) throw err(403, 'الإقرار ده لسواق النقلة أو اللي فوضه. مش حسابك.');
+  if ((!dc || String(o.driver || '') !== dc) && !del) { if (pendingFor(o, 'driver', user)) throw err(403, 'التفويض لسه بانتظار قبولك — اقبل التفويض الأول وبعدها تقدر تقر بالاستلام.'); throw err(403, 'الإقرار ده لسواق النقلة أو اللي فوضه. مش حسابك.'); }
   if (!custodyRequired(o)) throw err(400, 'مفيش عهدة على النقلة دي، فمفيش إقرار استلام.');
   if (!arrivedAtLoad(o)) throw err(409, 'العهدة بتتاخد في موقع التحميل — سجّل «وصلت للتحميل» الأول، وبعدها أقر بالاستلام.');
   const prev = ackOf(o, 'driver'); if (prev && prev.at) throw err(409, 'إقرار الاستلام مسجّل بالفعل في ' + prev.at + '.');
@@ -124,6 +140,12 @@ async function route(ctx) {
     if (p[3] === 'custody-ack') return send(res, 200, wrap(() => driverAck({ op: p[2], user: u, note: b.note, photo_id: b.photo_id, ip }))), true;
     return send(res, 200, wrap(() => delegate({ op: p[2], side: 'driver', user: u, name: b.name, delegate_user: b.delegate_user, note: b.note, photo_id: b.photo_id, ip }))), true;
   }
+  // المفوَّض: قبول/رفض التفويض — /api/portal/ops/<op>/custody-delegate-answer و /api/driver/ops/<op>/custody-delegate-answer
+  if (((p[0] === 'portal' && p[1] === 'ops') || (p[0] === 'driver' && p[1] === 'ops')) && p[2] && p[3] === 'custody-delegate-answer' && method === 'POST') {
+    const b = (await readBody(req, 4000)) || {};
+    if (typeof b.accept !== 'boolean') throw bad('حدد accept: true للقبول أو false للرفض');
+    return send(res, 200, wrap(() => answer({ op: p[2], id: b.id, accept: b.accept, user: u, note: b.note, ip }))), true;
+  }
   // الستاف: /api/ops/<op>/custody (قراءة الحالة)
   if (p[0] === 'ops' && p[1] && p[2] === 'custody' && method === 'GET') {
     const o = opRow(p[1]); if (!o) throw nf('النقلة غير موجودة.');
@@ -132,4 +154,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { ensure, route, state, bothOk, missingSide, clientAck, driverAck, delegate, arrivedAtLoad, custodyRequired };
+module.exports = { ensure, route, state, bothOk, missingSide, clientAck, driverAck, delegate, answer, arrivedAtLoad, custodyRequired };
