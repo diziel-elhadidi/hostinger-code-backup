@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2122,
+   "err": 2121,
    "ui": 90004,
    "enum": 1
   },
   "counts": {
-   "total": 15578,
-   "error": 2083,
+   "total": 15577,
+   "error": 2082,
    "ui": 13382,
    "enum": 113
   }
@@ -1376,8 +1376,8 @@
    "src": "error"
   },
   "err.0274": {
-   "ar": " تواصل مع التشغيل إن احتجت تغييرًا.",
-   "en": " Contact operations if a change is needed.",
+   "ar": ". تواصل مع التشغيل إن احتجت تغييرًا.",
+   "en": ". Contact operations if a change is needed.",
    "src": "error"
   },
   "err.0275": {
@@ -78124,11 +78124,6 @@
   "err.2120": {
    "ar": "لا توجد صلاحية لرؤية هاتف السائق على حسابك",
    "en": "Your account cannot see the driver phone",
-   "src": "error"
-  },
-  "err.2121": {
-   "ar": "تواصل مع التشغيل إن احتجت تغييرًا.",
-   "en": " Contact operations if a change is needed.",
    "src": "error"
   }
  }
