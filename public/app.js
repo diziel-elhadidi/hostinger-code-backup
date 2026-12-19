@@ -1813,7 +1813,7 @@ async function boot() {
   if (m.driver) { assistInit(); return driverApp(); }   // p54h48: المساعد في تطبيق السائق
   if (m.agent) { assistInit(); return agentApp(); }   // p54h49: المساعد في تطبيق الوكلاء كمان
   if (m.portal) { assistInit(); ntfStart(); if (after) history.replaceState(null, '', '#/shipment/' + encodeURIComponent(after)); else if (!/^#\/(home|shipment|order|account|trucks|drivers|requests|request|quotes|me|offers)(\/|$)/.test(location.hash)) history.replaceState(null, '', '#/home'); return portalRoute(); }
-  assistInit(); ntfStart(); if (!location.hash || /^#\/(home|shipment|account|requests|request|me)(\/|$)/.test(location.hash)) location.hash = '#/dashboard'; route();
+  assistInit(); ntfStart(); if (!location.hash || /^#\/(login|home|shipment|account|requests|request|me)(\/|$)/.test(location.hash)) location.hash = '#/dashboard'; route();
 }
 
 // ---------- الإشعارات: جرس وقائمة داخل التطبيق + إشعارات الموبايل (Web Push) ----------
