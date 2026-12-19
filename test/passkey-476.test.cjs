@@ -60,4 +60,5 @@ r = G.loginGuard(u, ctx, deps());
 ok(r == null || !r.status, 'الحساب السليم بيعدّي', JSON.stringify(r));
 
 console.log('\n' + pass + ' ناجح، ' + fail + ' فاشل');
+console.log(fail ? '' : 'OK 476 (passkey loginGuard) — كل الفحوصات نجحت');
 process.exit(fail ? 1 : 0);
