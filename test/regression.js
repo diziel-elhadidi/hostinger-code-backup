@@ -80,6 +80,8 @@ async function live() {
       check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) {}
   try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => {}, note: () => {}, warn: () => {} } }; } catch (e) {}
   const D = require('../db');
+  // 2026-12-19 (CI): قاعدة الريبو ناقصة جداول (dev_plans/deleted_rows/dup_findings/task_proofs) — نطبّق الـschema كامل قبل الإقلاع
+  try { require('../schemaboot').applyOn(D.db); } catch (e) { console.log('schemaboot:', e.message); }
   const mkUser = (name, role) => { const h = D.hashPw('pw-' + name); try { D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change,email,email_verified) VALUES(?,?,?,?,?,1,0,?,1)').run(name, name, role, h.salt, h.hash, name + '@x.test'); } catch (e) { T.notes.push('user ' + name + ': ' + e.message); } };
   mkUser('priv1', 'privacy_officer'); mkUser('admin', 'admin'); mkUser('exec', 'executive'); mkUser('sales1', 'sales'); mkUser('ops1', 'operations'); mkUser('acc1', 'accountant'); mkUser('portal1', 'portal'); mkUser('drv1', 'driver');
   const { server } = require('../server');

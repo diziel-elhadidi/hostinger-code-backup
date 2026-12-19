@@ -9,6 +9,7 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dz-rn-'));
 const DB = path.join(TMP, 'app.db');
 const copy = new DatabaseSync(SRC, { readOnly: true }); copy.exec("VACUUM INTO '" + DB + "'"); copy.close();
 const db = new DatabaseSync(DB);
+try { require('../schemaboot').applyOn(db); } catch (e) { console.log('schemaboot:', e.message); }   // 2026-12-19 (CI): الجداول الناقصة في قاعدة الريبو
 let n = 0, bad = 0;
 const t = (ok, m) => { n++; if (!ok) { bad++; console.log('✗ ' + m); } else console.log('  ✓ ' + m); };
 // 2026-12-19 (CI): قاعدة الريبو ممكن تكون مفيهاش بنود «جديدة» — نزرع فيكستشر بدل ما التيست يقع
