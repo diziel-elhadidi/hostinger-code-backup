@@ -28,6 +28,12 @@ function editTask(db, o) {
   const t = db.prepare('SELECT * FROM tasks WHERE code=?').get(code);
   if (!t) throw new Error('البند مش موجود: ' + code);
   const old = t[field] == null ? '' : String(t[field]);
+  // 2026-12-19 (تحصين): ممنوع توجيه proof_url لدليل بند تاني — المرجع لازم يكون فاضي أو بتاع نفس البند
+  if (field === 'proof_url' && val) {
+    const other = db.prepare('SELECT task_code FROM task_proofs WHERE ref=? LIMIT 1').get(val) || db.prepare('SELECT task_code FROM dev_plan_proof WHERE url=? LIMIT 1').get(val);
+    if (other && String(other.task_code || '') && String(other.task_code) !== code) throw new Error('الدليل ده تابع لبند تاني (' + other.task_code + ') — ممنوع يتربط بالبند ده');
+  }
+
   if (old === val) return { changed: false, field, old, now: val };
   db.prepare('UPDATE tasks SET ' + field + '=?, updated_at=? WHERE code=?').run(val, at, code);   // البوابة على القاعدة بتمنع الإقفال من غير لقطة
   db.prepare('INSERT INTO task_edits(task_code, field, old_value, new_value, by, at) VALUES(?,?,?,?,?,?)').run(code, field, old, val, by, at);
