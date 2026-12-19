@@ -1,5 +1,11 @@
 const NM = require('./names');
 'use strict';
+// 2026-12-19 (أمر main): نوع الطرف الفاضي ميتخفاش — الحساب يكمل بس كل صف من غير نوع يتسجل بالكود والاسم
+const _noTypeSeen = new Set();
+function _noteNoType(p) { try { const k = String((p && p.code) || '?'); if (!_noTypeSeen.has(k)) { _noTypeSeen.add(k);
+  try { require('./procsafe').note('party_type_missing', new Error('طرف من غير نوع: ' + k + ' — ' + String((p && p.name) || '')), { where: 'compute.js', code: k }); } catch (e) { /* تسجيل best-effort */ }
+  try { console.warn('[compute] party without type: ' + k + ' — ' + String((p && p.name) || '')); } catch (e) { /* console غير متاح */ } } } catch (e) { /* حماية */ } return ''; }
+
 const M = require('./meta'); const D = require('./db'); const CG = require('./cargo'); const PS = require('./paysched');
 require('./stages');   // 2026-12-11: يضمن إن جدول op_stage_events موجود قبل أي computeAll — الأتمتة كانت بتقراه قبل ما stages يتحمّل
 
@@ -136,7 +142,7 @@ function computeAll() {
     r.due = inv && r.date && p ? addDays(r.date, N(p.credit_days)) : null;
     const isCl = r.type === 'فاتورة عميل' || M.PAY_C.includes(r.type);
     r.check = blank(r.date) || blank(r.type) || blank(r.net) ? 'ناقص (تاريخ/نوع/مبلغ)' : !p ? 'كود الطرف غير موجود'
-      : isCl && !String(p.type || '').startsWith('عميل') ? 'النوع لا يناسب الطرف (ليس عميلاً)' : !isCl && String(p.type || '').startsWith('عميل') ? 'النوع لا يناسب الطرف (عميل)'
+      : isCl && !String(p.type || _noteNoType(p)).startsWith('عميل') ? 'النوع لا يناسب الطرف (ليس عميلاً)' : !isCl && String(p.type || _noteNoType(p)).startsWith('عميل') ? 'النوع لا يناسب الطرف (عميل)'
       : pay && !wht && blank(r.method) ? 'اختر طريقة الدفع' : r.operation && !ops.has(r.operation) ? 'كود العملية غير موجود' : 'سليم';
     if (r.merged) r.check = 'سليم'; if (r._void) r.check = r._hold ? r.review : 'ملغى';
   }
@@ -394,7 +400,7 @@ function computeAll() {
   for (const o of R.operations) { if (o._due) { pushTo(dueByClient, o.client, o); pushTo(dueBySupplier, o.supplier, o); } if (o._fin) for (const k of new Set([o.client, o.supplier, o._o1, o._o2, o.broker])) pushTo(finByParty, k, o); }
   const woByClient = new Map(); for (const f of R.offers) if (f.wo_inv) pushTo(woByClient, f.client, f);   // فواتير أوامر العمل (الشاحنات التي لم تُنفَّذ بعد)
   for (const p of R.parties) {
-    const lg = ledByParty.get(p.code) || []; const se = emp.get(p.sales_emp); const isCl = String(p.type || '').startsWith('عميل');
+    const lg = ledByParty.get(p.code) || []; const se = emp.get(p.sales_emp); const isCl = String(p.type || _noteNoType(p)).startsWith('عميل');
     p.sales_name = se ? se.name : ''; p.approval = p.approval || 'معتمد';   // السجلات القديمة قبل نظام الموافقات معتمدة
     if (isCl && !p.tax_class) p.tax_class = p.type === 'عميل باطن' ? 'مقاول' : 'شركة';
     // المستحق = القيم النهائية لنقلات الطرف + أي مستحقات يدوية غير مرتبطة بنقلة. المدفوع = الدفعات.
@@ -452,7 +458,7 @@ function computeAll() {
     x.followup_status = !active ? '' : x.next_followup ? (x.next_followup < today ? 'متأخرة' : x.next_followup === today ? 'اليوم' : x.next_followup <= addDays(today, 7) ? 'هذا الأسبوع' : 'قادمة')
       : l.length === 0 ? 'لم يتم التواصل' : x.days_idle > N(S.idle_days) ? 'خامل' : 'بدون موعد';
   };
-  for (const p of R.parties) if (String(p.type || '').startsWith('عميل')) crmFill(p, p.code, p.status !== 'غير نشط', null);
+  for (const p of R.parties) if (String(p.type || _noteNoType(p)).startsWith('عميل')) crmFill(p, p.code, p.status !== 'غير نشط', null);
   // أقرب تذكير مفتوح من النشاطات (activity.js) لكل فرصة ومهمة: يظهر في القائمة دون فتح السجل
   const remOf = (e) => { const m = new Map(); try { for (const r of D.db.prepare('SELECT ref_code c, MIN(remind_at) at FROM activities WHERE ref_e=? AND done=0 AND remind_at IS NOT NULL GROUP BY ref_code').all(e)) m.set(r.c, r.at); } catch {} return m; };
   const remTxt = (iso) => { if (!iso) return ''; const d = new Date(iso); let s; try { s = d.toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', ''); } catch { s = iso.slice(5, 16).replace('T', ' '); } return (d < new Date() ? '⏰ فات: ' : '⏰ ') + s; };
@@ -489,7 +495,7 @@ function computeAll() {
   for (const o of R.operations) if (o.status !== 'ملغاة' && o.client && o.start_date && (!lastOpBy.get(o.client) || o.start_date > lastOpBy.get(o.client))) lastOpBy.set(o.client, o.start_date);
   for (const p of R.parties) {
     p.health = null; p.health_label = ''; p._health = null; p.last_op = lastOpBy.get(p.code) || null;
-    if (!String(p.type || '').startsWith('عميل') || p.status === 'غير نشط') continue;
+    if (!String(p.type || _noteNoType(p)).startsWith('عميل') || p.status === 'غير نشط') continue;
     const fac = [];
     if (p.invoiced > 0) { let v = p.balance <= 0 ? 100 : p.overdue <= 0 ? 85 : Math.round(85 * (1 - Math.min(1, p.overdue / p.balance))); if (p.credit_status === 'تجاوز الحد') v = Math.max(0, v - 25); else if (p.credit_status === 'تحذير') v = Math.max(0, v - 10);
       fac.push({ k: 'pay', l: 'الدفع', w: 40, v, why: p.balance <= 0 ? 'لا يوجد رصيد مستحق' : p.overdue <= 0 ? 'رصيد مستحق لم يحل موعده' : 'عليه مبالغ متأخرة عن الاستحقاق' + (p.credit_status === 'تجاوز الحد' ? ' وتجاوز حد الائتمان' : '') }); }
@@ -566,7 +572,7 @@ function computeAll() {
 
 // كشف الحساب بشكل الشيت المعتمد: سطر لكل نقلة بتفاصيلها، وسطر لكل دفعة، والرصيد = المطلوب سداده − الدفعات
 function statement(code, curArg) {
-  const c = computeAll(); const p = c.maps.par.get(code); if (!p) return null; const isCl = String(p.type || '').startsWith('عميل');
+  const c = computeAll(); const p = c.maps.par.get(code); if (!p) return null; const isCl = String(p.type || _noteNoType(p)).startsWith('عميل');
   const cur = curArg && p._cur.has(curArg) ? curArg : BASE; const fig = p._cur.get(cur); const tcur = (o) => isCl ? o.c_cur : o.s_cur;   // كشف لكل عملة لوحدها
   const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; const val = isCl ? o.cinv : o.sinv;
     return { kind: 'trip', code: o.code, date: o.start_date, type: 'نقلة', operation: o.code, driver: o.driver_name, cargo: o.cargo, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate, trailer: o.trailer, company_permit: o.company_permit || '', contractor_permit: o.contractor_permit || '',
@@ -621,7 +627,7 @@ function dashboard(Rv, opts) {
   const testExcluded = ['operations', 'parties', 'offers', 'ledger', 'expenses'].reduce((n, e) => n + ((R0[e] || []).length - (RT[e] || []).length), 0);
   const cnt = (arr, f) => arr.filter(f).length; const act = (o) => o._due;   // الماليات: العمليات المعتمدة غير الملغاة فقط
   const byKey = (arr, k, list) => list.map(x => ({ label: x, n: cnt(arr, r => r[k] === x) }));
-  const cl = R.parties.filter(p => String(p.type || '').startsWith('عميل')), sup = R.parties.filter(p => !String(p.type || '').startsWith('عميل')); const pos = (v) => Math.max(0, N(v)), neg = (v) => Math.max(0, -N(v));
+  const cl = R.parties.filter(p => String(p.type || _noteNoType(p)).startsWith('عميل')), sup = R.parties.filter(p => !String(p.type || _noteNoType(p)).startsWith('عميل')); const pos = (v) => Math.max(0, N(v)), neg = (v) => Math.max(0, -N(v));
   // الربح النقدي من الحركات الفعلية: كل ما اتحصّل − كل ما اتسدد − المصاريف الأخرى على العمليات
   // كل إجماليات اللوحة بالجنيه. الشغل بعملات تانية بيتجمع لكل عملة لوحدها في fx (من غير تحويل)
   const revIn = (o, cur) => (o.c_cur === cur ? N(o.client_price) : 0) + (o._kx && o.k_cur === cur ? N(o.commission_amt) : 0), costIn = (o, cur) => o.s_cur === cur ? N(o.supplier_price) : 0;
@@ -647,14 +653,14 @@ function dashboard(Rv, opts) {
   // 2026-12-15 (main): عدّادات التوزيع بتعد الصفوف الحقيقية بس — نفس قاعدة FLEET والتوتالز
   return {
     period: per,
-    totals: { test_excluded: testExcluded, trucks: RT.trucks.length, drivers: RT.drivers.length, parties: RT.parties.length, clients: cnt(RT.parties, p => String(p.type || '').startsWith('عميل')), suppliers: cnt(RT.parties, p => !String(p.type || '').startsWith('عميل')), offers: RT.offers.length, operations: RT.operations.length, trucks_incomplete: cnt(RT.trucks, t => t.missing > 0), drivers_incomplete: cnt(RT.drivers, d => d.missing > 0), alerts_offers: cnt(RT.offers, o => o.flag !== 'سليم'), alerts_ops: cnt(RT.operations, o => o.flag !== 'سليم'), shortages_pending: cnt(RT.shortages, x => x.status === 'بانتظار القرار'), incidents_open: cnt(RT.incidents, x => x._open) },
+    totals: { test_excluded: testExcluded, trucks: RT.trucks.length, drivers: RT.drivers.length, parties: RT.parties.length, clients: cnt(RT.parties, p => String(p.type || _noteNoType(p)).startsWith('عميل')), suppliers: cnt(RT.parties, p => !String(p.type || _noteNoType(p)).startsWith('عميل')), offers: RT.offers.length, operations: RT.operations.length, trucks_incomplete: cnt(RT.trucks, t => t.missing > 0), drivers_incomplete: cnt(RT.drivers, d => d.missing > 0), alerts_offers: cnt(RT.offers, o => o.flag !== 'سليم'), alerts_ops: cnt(RT.operations, o => o.flag !== 'سليم'), shortages_pending: cnt(RT.shortages, x => x.status === 'بانتظار القرار'), incidents_open: cnt(RT.incidents, x => x._open) },
     offers_by_status: byKey(RT.offers, 'status', M.FIXED.offer_status), ops_by_status: byKey(RT.operations, 'status', M.FIXED.op_status),
     trucks_by_status: byKey(RT.trucks, 'status', M.FIXED.truck_status), trucks_by_type: byKey(RT.trucks, 'type', c.S.lists.truck_types).filter(x => x.n), trucks_by_license: byKey(RT.trucks, 'license_status', ['ساري', 'ينتهي قريباً', 'منتهي', 'غير مسجل']),
     parties_by_type: byKey(RT.parties, 'type', M.FIXED.party_types),
     finance: Object.assign((() => { let rec = 0, def = 0; for (const o of R.operations) { if (!act(o) || o.c_cur !== BASE || o.client_price == null) continue; const net = round2(N(o.client_price) - round2(N(o.c_office) + N(o.c_short))); if (o._fin && o._pod > 0) rec = round2(rec + net); else def = round2(def + net); } for (const f of R.offers) if (f.wo_inv && f.currency === BASE) def = round2(def + N(f.wo_inv)); return { revenue_recognized: rec, revenue_deferred: def }; })(), { sales: round2(sum(R.operations.filter(act), o => revIn(o, BASE))), cost: round2(sum(R.operations.filter(act), o => costIn(o, BASE))), expected_profit: round2(sum(R.operations.filter(act), o => profitIn(o, BASE))), cash_profit: cashProfitAll, invoiced_clients: round2(sum(R.operations.filter(act), o => cinvIn(o, BASE))), invoiced_suppliers: round2(sum(R.operations.filter(act), o => sinvIn(o, BASE))),
       fx: (() => { const cs = new Set(); for (const o of R.operations) if (act(o) && o._fx) for (const k of [o.c_cur, o.s_cur, o._kx ? o.k_cur : null]) if (k && k !== BASE) cs.add(k); for (const p of R.parties) for (const f of p._fx || []) cs.add(f.cur);
         return [...cs].sort().map(cur => ({ cur, sales: round2(sum(R.operations.filter(act), o => revIn(o, cur))), cost: round2(sum(R.operations.filter(act), o => costIn(o, cur))), profit: round2(sum(R.operations.filter(act), o => profitIn(o, cur))), receivable: round2(sum(cl, p => pos(balIn(p, cur)))), payable: round2(sum(sup, p => pos(balIn(p, cur)))), mixed: cnt(R.operations, o => act(o) && o.c_cur !== o.s_cur && (o.c_cur === cur || o.s_cur === cur)) })); })(),
-      archived_clients: Rv ? null : (() => { const a = (R.archived_parties || []).filter(p => String(p.type || '').startsWith('عميل') && (showTest || !TEST_FLAG(p))); const r2 = round2(sum(a, p => Math.max(0, N(p.balance)))), cr2 = round2(sum(a, p => Math.max(0, -N(p.balance)))); return { count: a.length, receivable: r2, credits: cr2, net: round2(r2 - cr2), overdue: round2(sum(a, p => N(p.overdue))) }; })(),
+      archived_clients: Rv ? null : (() => { const a = (R.archived_parties || []).filter(p => String(p.type || _noteNoType(p)).startsWith('عميل') && (showTest || !TEST_FLAG(p))); const r2 = round2(sum(a, p => Math.max(0, N(p.balance)))), cr2 = round2(sum(a, p => Math.max(0, -N(p.balance)))); return { count: a.length, receivable: r2, credits: cr2, net: round2(r2 - cr2), overdue: round2(sum(a, p => N(p.overdue))) }; })(),
       receivable: round2(sum(cl, p => pos(p.balance))), payable: round2(sum(sup, p => pos(p.balance))), client_credits: round2(sum(cl, p => neg(p.balance))), supplier_advances: round2(sum(sup, p => neg(p.balance))),
       overdue_clients: round2(sum(cl, p => p.overdue)), overdue_suppliers: round2(sum(sup, p => p.overdue)),
       pending_settlement: round2(sum(R.operations.filter(o => act(o) && !o._spay), o => sinvIn(o, BASE))), ready_to_settle: cnt(R.operations, o => o.settle_status === ST.ready), missing_pod: cnt(R.operations, o => o.settle_status === ST.pod), loss_ops: cnt(R.operations, o => act(o) && o.margin != null && o.margin < 0), loss_total: round2(sum(R.operations, o => act(o) && o.margin != null && o.margin < 0 ? -o.margin : 0)), unpriced_ops: cnt(R.operations, o => act(o) && o.supplier_price != null && o.client_price == null), over_credit: cnt(cl, p => p.credit_status === 'تجاوز الحد'), warn_credit: cnt(cl, p => p.credit_status === 'تحذير'), weak_commit: cnt(R.parties, p => p.commit_label === 'ضعيف'), on_time: cnt(R.operations, o => o._fin && o.on_time === 'نعم'), late: cnt(R.operations, o => o._fin && o.on_time === 'لا') }),
@@ -696,7 +702,7 @@ function alerts(u, Rv) {
   const month = today.slice(0, 7); const mineSales = (p) => !!Rv || u.role !== 'sales' || !u.employee || p.sales_emp === u.employee;   // Rv متفلترة بالفعل على شغل المستخدم
   const add = (key, kind, level, title, detail, link, extra) => out.push(Object.assign({ key, kind, level, title, detail: detail || '', link: link || null }, extra || {}));
   if (['admin', 'executive', 'sales'].includes(u.role)) {
-    for (const p of R.parties) { if (!String(p.type || '').startsWith('عميل') || !mineSales(p)) continue;
+    for (const p of R.parties) { if (!String(p.type || _noteNoType(p)).startsWith('عميل') || !mineSales(p)) continue;
       if (['متأخرة', 'اليوم'].includes(p.followup_status)) add(`fu:${p.code}:${p.next_followup}`, 'متابعات العملاء', p.followup_status === 'متأخرة' ? 'bad' : 'warn', `متابعة ${p.followup_status}: ${p.name}`, `${p.next_action || 'متابعة'} — الموعد ${p.next_followup}`, '#/party/' + p.code, { phone: p.phone, name: p.name });
       else if (['خامل', 'لم يتم التواصل'].includes(p.followup_status)) add(`idle:${p.code}:${month}`, 'متابعات العملاء', 'info', `عميل بلا متابعة: ${p.name}`, p.followup_status === 'خامل' ? `لا تواصل منذ ${p.days_idle} يوم` : 'لم يُسجَّل أي تواصل', '#/party/' + p.code, { phone: p.phone, name: p.name }); }
     { const n = R.leads.filter(l => mineSales(l) && l.data_quality === 'محتاجة تصحيح').length; if (n) add(`dq:${today}`, 'متابعات العملاء', 'warn', `${n} فرصة بياناتها محتاجة تصحيح`, 'افتح العملاء المحتملين واضغط (⚠ المحتاج تصحيح بس)', '#/leads'); }   // تنبيه واحد في اليوم بدل تنبيه لكل فرصة
@@ -714,7 +720,7 @@ function alerts(u, Rv) {
     for (const p of R.parties) if (String(p.supplier_class || '') === 'عام') { const _ex = p.transport_license_exp ? String(p.transport_license_exp).slice(0, 10) : null; const _dl = _ex && /^\d{4}-\d{2}-\d{2}$/.test(_ex) ? dayDiff(_ex, today) : null; p.transport_license_state = _dl === null ? 'غير مسجل' : _dl < 0 ? 'منتهي' : _dl <= S.alert_days ? 'ينتهي قريباً' : 'ساري'; p.transport_license_days = _dl; if (p.transport_license_state !== 'ساري') add('cl:' + p.code + ':' + (_ex || 'none'), 'التراخيص', p.transport_license_state === 'منتهي' ? 'bad' : 'warn', 'رخصة نقل بري ' + p.transport_license_state + ': ' + p.code + ' (' + (p.name || '') + ')', _dl === null ? 'تاريخ انتهاء الرخصة غير مسجل — اطلبه من المورد' : _dl < 0 ? 'انتهت من ' + (-_dl) + ' يوم (' + _ex + ')' : 'باقي ' + _dl + ' يوم (' + _ex + ')', '#/parties/' + p.code); }
     for (const d of R.drivers) if (['منتهية', 'تنتهي قريباً'].includes(d.license_status) && d.status !== 'غير نشط') add(`dlic:${d.code}:${d.license_exp}`, 'التراخيص', d.license_status === 'منتهية' ? 'bad' : 'warn', `رخصة سائق ${d.license_status}: ${d.name}`, `تاريخ الانتهاء ${d.license_exp}`, '#/drivers/' + d.code, { phone: d.phone, name: d.name });
   }
-  if (fin) for (const p of R.parties) { if (!String(p.type || '').startsWith('عميل') || !mineSales(p)) continue;
+  if (fin) for (const p of R.parties) { if (!String(p.type || _noteNoType(p)).startsWith('عميل') || !mineSales(p)) continue;
     for (const x of (p._cur ? p._cur.values() : [])) if (x.overdue > 0) add(`ovd:${p.code}:${x.cur}:${month}`, 'المستحقات', 'bad', `مستحقات متأخرة على ${p.name} (${x.cur})`, `المتأخر ${x.overdue.toLocaleString('en-US')} من رصيد ${x.balance.toLocaleString('en-US')} ${x.cur}`, '#/party/' + p.code, { phone: p.phone, name: p.name });   // إنذار التأخير سطر لكل عملة — لا رقم مجمّع (قرار المالك عبر Main ٢١:٢٦)
     if (p.credit_status === 'تجاوز الحد') add(`crd:${p.code}:${month}`, 'المستحقات', 'bad', `تجاوز حد الائتمان: ${p.name}`, `الرصيد ${p.balance.toLocaleString('en-US')} والحد ${N(p.credit_limit).toLocaleString('en-US')} جنيه`, '#/party/' + p.code); }
   // 2026-12-18 (بند ٣٧١): فرق العهدة صفر بعد التسوية الأسبوعية — أي عهدة على نقلة اتسوت في آخر ٧ أيام
@@ -806,7 +812,7 @@ function alerts(u, Rv) {
       add('inv48:' + o.code, 'الفواتير', 'bad', `فاتورة متأخرة: النقلة ${o.code} اتسلمت من ${late} يوم ومفيش فاتورة`, `${o.client_name || ''} — التسليم ${o.delivery_date} · المطلوب فاتورة خلال ٤٨ ساعة من التسليم`, '#/operations/' + o.code);
     }
   }
-  if (M.FINANCE.includes(u.role)) for (const p of R.parties) { if (String(p.type || '').startsWith('عميل') || !p._cur) continue; for (const x of p._cur.values()) if (x.overdue > 0) add(`pay:${p.code}:${x.cur}:${month}`, 'المستحقات', 'warn', `مستحق متأخر للطرف ${p.name} (${x.cur})`, `المتأخر ${x.overdue.toLocaleString('en-US')} ${x.cur}`, '#/party/' + p.code); }
+  if (M.FINANCE.includes(u.role)) for (const p of R.parties) { if (String(p.type || _noteNoType(p)).startsWith('عميل') || !p._cur) continue; for (const x of p._cur.values()) if (x.overdue > 0) add(`pay:${p.code}:${x.cur}:${month}`, 'المستحقات', 'warn', `مستحق متأخر للطرف ${p.name} (${x.cur})`, `المتأخر ${x.overdue.toLocaleString('en-US')} ${x.cur}`, '#/party/' + p.code); }
   for (const t of R.tasks) {
     const mine = u.employee && t.assignee === u.employee, owner = t.created_by === u.username;
     if (mine && ['جديدة', 'قيد التنفيذ'].includes(t.status)) { if (['متأخرة', 'اليوم'].includes(t.due_status)) add(`tk:${t.code}:${t.due}`, 'المهام', t.due_status === 'متأخرة' ? 'bad' : 'warn', `مهمة ${t.due_status}: ${t.title}`, `الموعد ${t.due} — من ${t.requested_by || ''}`, '#/tasks/' + t.code); else if (t.status === 'جديدة') add(`tknew:${t.code}`, 'المهام', 'info', `مهمة جديدة لك: ${t.title}`, `من ${t.requested_by || ''}${t.due ? ' — الموعد ' + t.due : ''}`, '#/tasks/' + t.code); }
@@ -837,7 +843,7 @@ function aging(Rin) {
   const c = computeAll(); const today = c.today; const rows = [];
   const days = (d) => { const t = new Date(String(d || today).slice(0, 10) + 'T00:00:00Z').getTime(), n = new Date(today + 'T00:00:00Z').getTime(); const x = Math.floor((n - t) / 86400000); return Number.isFinite(x) ? Math.max(0, x) : 0; };
   for (const p of c.R.parties) {
-    if (!String(p.type || '').startsWith('عميل')) continue;
+    if (!String(p.type || _noteNoType(p)).startsWith('عميل')) continue;
     if (Rin && !Rin.parties.some(x => x.code === p.code)) continue;
     const st = statement(p.code, BASE);
     const fxo0 = [...(p._cur ? p._cur.values() : [])].filter(x => x.cur !== BASE && x.overdue > 0).map(x => ({ cur: x.cur, overdue: x.overdue }));
