@@ -519,17 +519,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     return send(res, 200, { ok: true, ticket: view(u, opRow(o.code)) }), true;
   }
 
-  // العميل: تعديل نسبة السماح على طلبه — قبل ما النقلة تبدأ بس
+  // 2026-12-19 (قرار محمد عبر main): نسبة السماح بتتحدد وقت إنشاء الطلب وبتتثبت عليه — مفيش تعديل بعد كده من العميل
   if (p[1] === 'tolerance' && method === 'POST') {
-    const b = await readBody(req);
-    if (u.role !== PT.ROLE) throw forbid('تعديل نسبة السماح من حساب العميل');
-    const of_ = offerRow(b.offer); if (!of_) throw nf('الطلب غير موجود');
-    if (String(of_.client || '') !== String(u.party || '')) throw forbid('هذا الطلب ليس لك');
-    const ops = D.db.prepare('SELECT code,status FROM operations WHERE offer=?' + D.noTest('operations')).all(of_.code);
-    if (ops.length) throw forbid('النقلة بدأت بالفعل — ونسبة السماح صارت من حق التشغيل أو الإدارة بسبب مسجل');
-    const v = nn(b.value); if (v == null || !(v > 0) || v > TOL_MAX) throw bad('نسبة السماح لازم تكون أكبر من صفر وأقل من ' + (TOL_MAX * 100) + '٪');
-    D.tx(() => { D.db.prepare('UPDATE offers SET weigh_tol=? WHERE code=?').run(v, of_.code); D.audit(me, 'weigh_tolerance', 'offers', of_.code, { value: v, pct: pctOf(v) }); });
-    return send(res, 200, { ok: true, offer: of_.code, value: v, pct: pctOf(v) }), true;
+    throw forbid('نسبة السماح بتتحدد وقت إنشاء الطلب وبتتثبت عليه من ساعتها، ومابتتغيرش بعد كده. لو محتاج تغييرها كلّم التشغيل بسبب مسجل.');
   }
 
   throw nf();

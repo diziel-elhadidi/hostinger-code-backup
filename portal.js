@@ -1520,7 +1520,8 @@ async function route(ctx) {
             b.credit_days = cd; b.credit_kind = 'آجل'; }
         }
         if (b.note != null && !String(b.notes || '').trim()) b.notes = String(b.note).trim().slice(0, 500);
-        { const raw = b.weigh_tol; const wt = (raw == null || String(raw).trim() === '') ? 0.003 : Number(raw); if (!(wt > 0) || wt > 0.1) throw bad('نسبة السماح لازم تكون أكبر من صفر وأقل من 10٪ — مثال: 0.003 = ٠٫٣٪'); b.weigh_tol = wt; }   // 2026-12-10: الافتراضي 0.003 لقيمة العرض (لا افتراضي وقت التشغيل — النقلة تقرأ المثبت أو صفر) بدل الإجبارية — والفورم لا يرسل الحقل // قرار محمد ٩ ديسمبر ٢٠٢٦
+        // 2026-12-19 (قرار محمد عبر main): نسبة السماح بتتسأل هنا وقت إنشاء الطلب (مع البضاعة) وبتتثبت على الطلب من ساعتها — مفيش تعديل بعد كده.
+        { const raw = b.weigh_tol; const wt = (raw == null || String(raw).trim() === '') ? 0.003 : Number(raw); if (!(wt > 0) || wt > 0.1) throw bad('نسبة السماح لازم تكون أكبر من صفر وأقل من 10٪ — مثال: 0.003 = ٠٫٣٪'); b.weigh_tol = wt; try { D.audit(me, 'weigh_tol_at_create', 'offers', b.code || '', { value: wt, pct: Math.round(wt * 100000) / 1000, source: (raw == null || String(raw).trim() === '') ? 'default' : 'client' }); } catch (e) {} }   // 2026-12-10: الافتراضي 0.003 لقيمة العرض (لا افتراضي وقت التشغيل — النقلة تقرأ المثبت أو صفر) بدل الإجبارية — والفورم لا يرسل الحقل // قرار محمد ٩ ديسمبر ٢٠٢٦
         // 2026-12-15 (قرار محمد): نقاط الرحلة المتعددة وحقول الحاوية — تتحقق قبل أي كتابة
         ensureTripCols(); normalizeStops(b, bad); normalizeContainer(b, bad);
         // 2026-12-19 (قرار محمد): خطة النقل — بنودها تتنقل للطلب من غير إعادة كتابة (والحقل اللي العميل كتبه بيفضل زي ما هو)
