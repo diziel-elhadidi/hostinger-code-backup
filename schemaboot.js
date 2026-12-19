@@ -32,6 +32,23 @@ function applyOn(db, opts = {}) {
   try { db.exec('PRAGMA busy_timeout=5000;'); } catch (e) {}
   db.exec('BEGIN');
   try {
+    // 2026-12-19 (CI): الأعمدة الناقصة بتتضاف **قبل** schema.sql — لأن schema.sql فيها triggers/views
+    // بتشاور على أعمدة جديدة (auto_key مثلًا)، فقاعدة قديمة كانت بتفشل كلها وترجع من غير أي عمود.
+    const addMissing = () => {
+      for (const [tbl, defs] of Object.entries(manifest.tables || {})) {
+        let have;
+        try { have = new Set(db.prepare('PRAGMA table_info(' + q(tbl) + ')').all().map(r => r.name)); } catch (e) { continue; }
+        if (!have.size) continue;
+        for (const c of defs) {
+          if (have.has(c.name)) continue;
+          const type = c.type || 'TEXT';
+          const def = c.dflt !== null && c.dflt !== undefined ? ' DEFAULT ' + c.dflt : '';
+          try { db.exec('ALTER TABLE ' + q(tbl) + ' ADD COLUMN ' + q(c.name) + ' ' + type + def); out.colsAdded++; }
+          catch (e) { out.failed.push(tbl + '.' + c.name + ': ' + e.message); }
+        }
+      }
+    };
+    addMissing();
     db.exec(schema);
     const after = snap();
     for (const k of after) if (!before.has(k)) { if (k.startsWith('table:')) out.createdTables++; else out.createdOther++; }

@@ -23,6 +23,11 @@ db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=50
 // 2026-12-15: قاعدة جديدة كانت بتتعمل 644 (مقروءة لغير المالك) — بنقفلها على المالك عند كل فتح (secureDbFile متعرّفة تحت وبتتنادى هنا بسبب الـhoisting)
 secureDbFile(path.join(DATA_DIR, 'app.db'));
 
+// 2026-12-19 (CI أحمر): schemaboot مكانش بيتنادى عند الإقلاع خالص — أي قاعدة قديمة كانت تفضل ناقصة أعمدة
+// (verified_at/verified_by مثال)، فأي إنشاء مهمة كان بيرجع 428. التطبيق هنا: schema.sql (IF NOT EXISTS) + أعمدة schema-cols.json.
+try { const _sb = require('./schemaboot').applyOn(db); if (_sb && _sb.failed && _sb.failed.length) console.error('[schemaboot] failed: ' + _sb.failed.join(' | ')); }
+catch (e) { console.error('[schemaboot] ' + (e && e.message)); }
+
 const NUM = new Set(['number','money','pct','int','rating']);
 const stored = (e) => M.entities[e].fields.filter(f => !f.computed && f.k !== 'code');
 const colType = (f) => NUM.has(f.t) ? 'REAL' : 'TEXT';
