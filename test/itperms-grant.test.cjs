@@ -23,7 +23,7 @@ ok(IT.has(U, 'backup') === true, 'بعد المنحة: مسموح فورًا');
 const row = D.db.prepare("SELECT * FROM admin_grants WHERE username='claude' AND section='backup' AND revoked_at IS NULL ORDER BY id DESC LIMIT 1").get();
 ok(!!row, 'المنحة اتسجلت في admin_grants');
 ok(row && row.expires_at > Date.now(), 'المدة لسه ما انتهتش');
-const au = D.db.prepare("SELECT * FROM audit WHERE action='it_grant' AND entity_id='claude' ORDER BY id DESC LIMIT 1").get();
+const au = D.db.prepare("SELECT * FROM audit WHERE action='it_grant' AND code='claude' ORDER BY id DESC LIMIT 1").get();
 ok(!!au, 'المنحة اتسجلت في سجل التدقيق (it_grant)');
 
 D.db.prepare("UPDATE admin_grants SET expires_at=? WHERE id=?").run(Date.now() - 1000, row.id);
