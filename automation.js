@@ -69,7 +69,7 @@ async function deliver(k, channels, msgs) {
 }
 
 // ---------- محتوى الرسايل ----------
-const ymd = (d) => require('./dzday').today(d);
+const ymd = (d) => require('./cairoday').ymd(d);   // PL-575: تاريخ القاهرة مش UTC
 const fmt = (n) => Math.round(+n || 0).toLocaleString('en-US');
 const alertsOf = (u) => K.alerts(u, SC.scopedR(u)).items;
 const top3 = (items) => items.slice(0, 3).map(a => `${a.title}${a.detail ? ' — ' + a.detail : ''}`);
@@ -92,8 +92,10 @@ const BUILD = {
   overdue: (u) => [fromAlerts(u, 'المستحقات', null, (it) => `${it.length} تنبيه مستحقات متأخرة`, '/staff/#/ledger')],
   tasks: (u) => [fromAlerts(u, 'المهام', a => a.level === 'bad', (it) => `عندك ${it.length} مهمة متأخرة`, '/staff/#/tasks')],
   backup(u) { const s = require('./backup').status(); if (!s.configured) return [];
-    const h = s.last_ack ? Math.round((Date.now() - Date.parse(s.last_ack)) / 3600e3) : null; if (h != null && h < BACKUP_HOURS) return [];
-    return [{ user: u, title: 'تنبيه: الباك أب على جوجل درايف واقف', lines: [h == null ? 'لم تُحفظ نسخة على درايف بعد' : `آخر نسخة اتحفظت من ${h} ساعة`, 'اتأكد إن سكريبت جوجل درايف شغال'], url: '/staff/#/settings' }]; },
+    // 2026-12-20 (DEF-12): الحكم على أطزج نسخة متاحة (سحب السكريبت أو النسخة الليلية)، مش على last_ack لوحده
+    const h = s.fresh_hours != null ? s.fresh_hours : (s.last_ack ? Math.round((Date.now() - Date.parse(s.last_ack)) / 3600e3) : null); if (h != null && h < BACKUP_HOURS) return [];
+    const src = s.fresh_src === 'nightly' ? 'النسخة الليلية' : 'سحب سكريبت جوجل درايف';
+    return [{ user: u, title: 'تنبيه: الباك أب متوقف', lines: [h == null ? 'مفيش أي نسخة ناجحة متسجلة' : `آخر ${src} من ${h} ساعة (أكتر من ${BACKUP_HOURS})`, 'اتأكد إن النسخة الليلية شغالة وإن سكريبت جوجل درايف شغال'], url: '/staff/#/settings' }]; },
 };
 // الأحداث: كل حدث له مرجع (ref) يُسجَّل أول ما يُرسَل
 const AP_ = () => require('./approve');

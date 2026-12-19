@@ -1048,7 +1048,7 @@ async function route(ctx) {
           {
             const exp = clean.find((x) => x.key === 'expiry_date');
             if (exp) {
-              const today0 = require('./dzday').today();
+              const today0 = require('./cairoday').todayISO();   // PL-575: تاريخ القاهرة مش UTC
               const days = Math.round((Date.parse(exp.value + 'T00:00:00Z') - Date.parse(today0 + 'T00:00:00Z')) / 86400000);
               if (Number.isFinite(days) && days >= 0 && days <= 30 && b.expiry_ack !== true) {
                 throw bad('«' + labelOf(exp.key) + '» بينتهي خلال ' + days + ' يوم (' + exp.value + '). هذا تحذير لا منع — راجع التاريخ في الصورة وأكّد أنك رأيته قبل الحفظ.');

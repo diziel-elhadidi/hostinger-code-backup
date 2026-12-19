@@ -59,7 +59,7 @@ const DAY = 86400000;
 const num = (v) => (v === '' || v == null || isNaN(+v)) ? null : +v;
 const r2 = (v) => Math.round(v * 100) / 100;
 const iso = (d) => d.toISOString().slice(0, 10);
-const todayISO = () => { const d = new Date(); return iso(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))); };
+const todayISO = require('./cairoday').todayISO;   // PL-575: تاريخ القاهرة مش UTC
 
 // ---------------- الحساب ----------------
 

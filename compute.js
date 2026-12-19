@@ -9,7 +9,7 @@ function _noteNoType(p) { try { const k = String((p && p.code) || '?'); if (!_no
 const M = require('./meta'); const D = require('./db'); const CG = require('./cargo'); const PS = require('./paysched');
 require('./stages');   // 2026-12-11: يضمن إن جدول op_stage_events موجود قبل أي computeAll — الأتمتة كانت بتقراه قبل ما stages يتحمّل
 
-const todayISO = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة من مصدر واحد (dzday) بدل يوم السيرفر
+const todayISO = require('./cairoday').todayISO;   // PL-575: تاريخ القاهرة مش UTC
 const dayDiff = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000);
 const addDays = (iso, n) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10);
 const N = (v) => (v === null || v === undefined || v === '' || Number.isNaN(+v)) ? 0 : +v;
