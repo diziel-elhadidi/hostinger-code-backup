@@ -2011,20 +2011,31 @@ const BOARDS = {
   tasks: { col: 'status', cols: () => ['جديدة', 'قيد التنفيذ', 'بانتظار الاعتماد', 'مكتملة'],
     // 2026-12-19 (طلب محمد): ٣ عدّادات فوق شاشة المهام — محسوبة من البيانات، مش مكتوبة بالإيد.
     // الإجمالي = بنود الخطة المستوردة · المنفّذ = مكتملة AND proof_kind='proof' · الباقي = الفرق.
-    only: (r) => { const f = S.dzPlanF || ''; if (!f) return true; if (!r.plan_item) return false; return planState(r) === f; },
+    only: (r) => { const f = S.dzPlanF || ''; if (!f) return true;
+      if (f.indexOf('s:') === 0) { const st = f.slice(2); if (st === 'done_proof') return String(r.status || '') === 'مكتملة' && !!r.plan_item && ['proof', 'operational'].includes(planState(r)); return String(r.status || 'جديدة') === st; }
+      if (!r.plan_item) return false; return planState(r) === f.slice(2); },
     top: (rows) => { const all = rows || []; const p = all.filter((r) => r.plan_item);
       const c = { none: 0, pending_review: 0, pending_approval: 0, proof: 0, operational: 0 };
       for (const r of p) { const k = planState(r); c[k] = (c[k] || 0) + 1; }
-      const pill = (key, t, v, bg) => { const on = (S.dzPlanF || '') === key; return h('button', { class: 'pill', style: 'cursor:pointer;border:' + (on ? '2px solid #1B2A31' : '2px solid transparent') + ';background:' + bg + ';color:#fff;padding:6px 12px;border-radius:8px;font-weight:700', onclick: () => { S.dzPlanF = (S.dzPlanF || '') === key ? '' : key; route(); } }, t + ': ' + v); };
+      const st = (s) => all.filter((r) => String(r.status || 'جديدة') === s).length;
+      const doneWithProof = all.filter((r) => String(r.status || '') === 'مكتملة' && !!r.plan_item && ['proof', 'operational'].includes(planState(r))).length;
+      const pill = (key, t, v) => { const on = (S.dzPlanF || '') === key; return h('button', { class: 'pill', style: 'cursor:pointer;border:1px solid #1B2A31;background:' + (on ? '#1B2A31' : '#FFFFFF') + ';color:' + (on ? '#FFFFFF' : '#1B2A31') + ';padding:6px 12px;border-radius:8px;font-weight:700', onclick: () => { S.dzPlanF = (S.dzPlanF || '') === key ? '' : key; route(); } }, t + ': ' + v); };
       return h('div', { style: 'margin:0 0 10px' },
-        h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' },
-          pill('', tr('الإجمالي'), all.length, '#1B2A31'),
-          pill('none', tr('بلا دليل (بنود الخطة)'), c.none, '#7A8794'),
-          pill('pending_review', tr('بانتظار مراجعة كلود (بنود الخطة)'), c.pending_review, '#6C5CE7'),
-          pill('pending_approval', tr('بانتظار اعتمادك (بنود الخطة)'), c.pending_approval, '#2D8CFF'),
-          pill('proof', tr('معتمد ومنفّذ (بنود الخطة)'), c.proof, '#27AE60'),
-          pill('operational', tr('مقفول بلا دليل واضح (بنود الخطة)'), c.operational, '#F39C12')),
-        h('div', { class: 'muted', style: 'font-size:.85em;margin-top:6px' }, planSplit(all, p))); }, colors: { 'جديدة': '#6C5CE7', 'قيد التنفيذ': '#F39C12', 'بانتظار الاعتماد': '#2D8CFF', 'مكتملة': '#27AE60' }, addIn: (c) => c === 'جديدة', addLabel: 'مهمة جديدة', projects: true,
+        h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' },
+          pill('', tr('الإجمالي'), all.length),
+          pill('s:جديدة', tr('جديدة'), st('جديدة')),
+          pill('s:قيد التنفيذ', tr('قيد التنفيذ'), st('قيد التنفيذ')),
+          pill('s:بانتظار الاعتماد', tr('بانتظار الاعتماد'), st('بانتظار الاعتماد')),
+          pill('s:مكتملة', tr('مكتملة'), st('مكتملة')),
+          pill('s:done_proof', tr('مكتمل بدليل'), doneWithProof)),
+        h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px' },
+          pill('p:proof', tr('بدليل (بنود الخطة)'), c.proof),
+          pill('p:operational', tr('بلا دليل واضح (بنود الخطة)'), c.operational),
+          pill('p:pending_review', tr('بانتظار مراجعة (بنود الخطة)'), c.pending_review),
+          pill('p:none', tr('بلا دليل (بنود الخطة)'), c.none)),
+        h('div', { class: 'muted', style: 'font-size:.85em;margin-top:6px' },
+          tr('{} بنود خطة · {} مهام قديمة').replace('{}', p.length).replace('{}', all.length - p.length))); },
+    colors: { 'جديدة': '#6C5CE7', 'قيد التنفيذ': '#F39C12', 'بانتظار الاعتماد': '#2D8CFF', 'مكتملة': '#27AE60' }, addIn: (c) => c === 'جديدة', addLabel: 'مهمة جديدة', projects: true,
     card: (r, ui) => { const noPf = r.status === 'بانتظار الاعتماد' && !String(r.proof_url || '').trim();
       const sub = [ui && ui.project ? '' : (r.project_name || ''), r.assignee_name ? ('المكلّف: ' + r.assignee_name) : '', r.created_by ? ('أنشأها: ' + r.created_by + (r.created_at ? ' • ' + fmtDate(r.created_at) : '')) : ''].filter(Boolean).join(' • ');
       const next = [r.due ? ('الاستحقاق: ' + fmtDate(r.due) + (r.due_status && r.due_status !== 'قادمة' ? ' • ' + r.due_status : '')) : 'بدون تاريخ استحقاق', r.approved_by ? ('اعتمدها: ' + r.approved_by + (r.approved_at ? ' • ' + fmtDate(r.approved_at) : '')) : '', r.reject_reason ? ('سبب الرفض: ' + r.reject_reason) : '', noPf ? 'مفيش إثبات — مينفعش تتعمد' : '',

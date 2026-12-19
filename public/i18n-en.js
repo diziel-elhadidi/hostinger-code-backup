@@ -15503,5 +15503,11 @@ window.I18N_EN={
   "معتمد ومنفّذ (بنود الخطة)":"Approved and done (plan items)",
   "مقفول بلا دليل واضح (بنود الخطة)":"Closed without clear proof (plan items)",
   "منهم بنود الخطة {} · مهام قديمة {}":"Of which {} are plan items · {} older tasks",
-  "{} بنود خطة · {} مهام قديمة ({})":"{} plan items · {} older tasks ({})"
+  "{} بنود خطة · {} مهام قديمة ({})":"{} plan items · {} older tasks ({})",
+  "مكتمل بدليل":"Done with proof",
+  "بدليل (بنود الخطة)":"With proof (plan items)",
+  "بلا دليل واضح (بنود الخطة)":"Closed without clear proof (plan items)",
+  "بانتظار مراجعة (بنود الخطة)":"Awaiting review (plan items)",
+  "{} بنود خطة · {} مهام قديمة":"{} plan items · {} older tasks",
+  "البند مش هيدخل «بانتظار الاعتماد» من غير إثبات: ارفع لينك الدليل أو الملف الأول.":"An item cannot move to \"awaiting approval\" without proof: upload the proof link or file first."
 };
