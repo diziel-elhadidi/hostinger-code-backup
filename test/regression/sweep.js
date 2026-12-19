@@ -33,7 +33,9 @@ const D = require('../../db');
 // ---------- بيانات الاختبار ----------
 function cols(t) { try { return new Set(D.db.prepare(`PRAGMA table_info("${t}")`).all().map((r) => r.name)); } catch (e) { return new Set(); } }
 function ins(t, o) { const have = cols(t); const k = Object.keys(o).filter((x) => have.has(x)); if (!k.length) return; D.db.prepare(`INSERT INTO "${t}" (${k.map((x) => `"${x}"`).join(',')}) VALUES (${k.map(() => '?').join(',')})`).run(...k.map((x) => o[x])); }
-function user(name, role, party) { const h = D.hashPw('pw-' + name); ins('users', { username: name, name, role, salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: name + '@gmail.com', party: party || null }); return name; }
+// 2026-12-19 (CI): تسجيل الدخول بيرفض أي حساب موظف بريده مش متحقق (need_staff_email) —
+// الفيكستشر كان بيزرع الحسابات من غير email_verified، فالسويب كان بيقف عند «دخول admin».
+function user(name, role, party) { const h = D.hashPw('pw-' + name); ins('users', { username: name, name, role, salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: name + '@gmail.com', email_verified: 1, phone_verified: 1, totp_enabled: 0, party: party || null }); return name; }
 
 function fixture() {
   const today = new Date().toISOString().slice(0, 10);
