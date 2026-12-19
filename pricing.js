@@ -667,4 +667,19 @@ try { const PX = require('./places-extra');
 } catch (e) { /* مايوقفش التحميل */ }
 
 
-module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, costFloor, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS };
+// ---- WP-34 (UJ-KA-7): تسعير بالحجم التراكمي — شرائح الحجم في إعدادات ka.volume_tiers والحساب هنا (مصدر واحد) ----
+// الحجم = إجمالي تعامل العميل مع ديزل في آخر ١٢ شهر (بيتحسب في keyaccounts.metricsOf من نقلاته).
+// الشرائح محتاجة قرار محمد لحد ما تتسجل: من غير شرائح، الخصم صفر وبنقولها صريح بدل ما نخترع نسبة.
+function kaVolumeTiers(list) {
+  const arr = Array.isArray(list) ? list : [];
+  return arr.map((t) => ({ from_egp: Math.max(0, +((t && t.from_egp) || 0)), pct: Math.max(0, Math.min(100, +((t && t.pct) || 0))) }))
+    .sort((a, b) => a.from_egp - b.from_egp);
+}
+function kaDiscount(volumeEgp, tiers) {
+  const list = kaVolumeTiers(tiers);
+  const v = Math.max(0, +volumeEgp || 0);
+  if (!list.length) return { pct: 0, tier: null, tiers: [], note: 'شرائح الحجم محتاجة قرار محمد — مفيش خصم بيتطبق لحد ما تتسجل' };
+  let hit = null; for (const t of list) if (v >= t.from_egp) hit = t;
+  return { pct: hit ? hit.pct : 0, tier: hit, tiers: list, note: hit ? `حجم ${v.toLocaleString('en-US')} ج.م → شريحة من ${hit.from_egp.toLocaleString('en-US')} بخصم ${hit.pct}%` : 'الحجم أقل من أول شريحة — مفيش خصم' };
+}
+module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, costFloor, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS, kaVolumeTiers, kaDiscount };

@@ -4,6 +4,7 @@
 const D = require('./db');
 const K = require('./compute');
 let OC = null; try { OC = require('./offer-cost'); } catch (e) { OC = null; }   // اختياري: لو الملف مش موجود، التقدير بيرجع لسعر العرض
+const KA = require('./keyaccounts');   // WP-34: الضمانات المسجلة على العميل بتوسّع السقف (مصدر واحد في keyaccounts.guaranteeOf)
 const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
 // قرار محمد 2026-12-16: حد الائتمان صفر = ممنوع البيع بالأجل. الحد بيترفع بعد التوثيق والتقييم.
 // الكاش/الدفع عند التسليم مش بيع بالأجل فمش بيتقفل بالسقف (نفس قاعدة invoices.js EX-105).
@@ -19,6 +20,8 @@ function check(offerCode) {
   const p = (R.parties || []).find((x) => x.code === f.client);
   if (!p) return { ok: false, why: 'client_not_found', client: f.client };
   const limit = N(p.credit_limit);
+  const guar = KA.guaranteeOf(p);   // WP-34: ضمان ساري = تغطية فوق الحد
+  const ceiling = limit + N(guar.amount);
   const open = r2(N(p.balance) + N(p.open_wo_value));
   const trucks = N(f.trucks_needed) > 0 ? N(f.trucks_needed) : 1;
   let perTruck = null;
@@ -26,10 +29,11 @@ function check(offerCode) {
   if (perTruck == null) perTruck = N(f.price);
   const order = r2(perTruck * trucks);
   const after = r2(open + order);
-  const over = limit > 0 && after > limit;
+  const over = ceiling > 0 && after > ceiling;
   return {
     ok: true, client: f.client, client_name: p.name || f.client, limit, open, order, after, over,
-    ratio: limit > 0 ? Math.round(after / limit * 100) / 100 : null,
+    guarantee: guar, ceiling,
+    ratio: ceiling > 0 ? Math.round(after / ceiling * 100) / 100 : null,
     per_truck_price: perTruck, trucks, status: p.credit_status || null
   };
 }
@@ -57,21 +61,24 @@ function evaluate(clientCode, value, opts) {
   const p = (R.parties || []).find((x) => x.code === clientCode);
   if (!p) return null;
   const limit = N(p.credit_limit);
+  const guar = KA.guaranteeOf(p);   // WP-34: الضمان الساري بيغطي فوق حد الائتمان
+  const ceiling = limit + N(guar.amount);
   const open = r2(N(p.balance) + N(p.open_wo_value));
   const order = r2(N(value));
   const after = r2(open + order);
   const terms = termsClass(opts && opts.payTerms);
+  const gTxt = N(guar.amount) > 0 ? ' + ضمان ' + N(guar.amount).toLocaleString('en-US') + ' (' + guar.kind + ')' : '';
   // بيع كاش/عند التسليم: مفيش ائتمان، السقف مش بيمنعه
   if (terms === 'cash') {
-    return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: false, terms,
+    return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, ceiling, guarantee: guar, open, order, after, over: false, terms,
       msg: 'العميل ' + (p.name || clientCode) + ' بيدفع ' + String((opts && opts.payTerms) || '') + ' — لا يوجد ائتمان على هذا الطلب.', status: p.credit_status || null };
   }
-  // الحد > 0: اسمح لحد الحد. الحد = 0 (أو مش متسجل): ممنوع أي بيع بالأجل.
-  const over = limit > 0 ? after > limit : order > 0;
-  const msg = limit > 0
-    ? 'العميل ' + (p.name || clientCode) + ' بعده سيصبح هذا الالتزام عليه ' + after.toLocaleString('en-US') + ' على حد ائتمان ' + limit.toLocaleString('en-US') + ' (×' + (Math.round(after / limit * 100) / 100) + ').'
+  // الحد > 0: اسمح لحد الحد (+ الضمان الساري). الحد = 0 (أو مش متسجل): ممنوع أي بيع بالأجل.
+  const over = ceiling > 0 ? after > ceiling : order > 0;
+  const msg = ceiling > 0
+    ? 'العميل ' + (p.name || clientCode) + ' بعده سيصبح هذا الالتزام عليه ' + after.toLocaleString('en-US') + ' على سقف ' + ceiling.toLocaleString('en-US') + ' (حد ائتمان ' + limit.toLocaleString('en-US') + gTxt + ') (×' + (Math.round(after / ceiling * 100) / 100) + ').'
     : 'حد ائتمان العميل ' + (p.name || clientCode) + ' صفر — البيع بالأجل ممنوع. وثّق بياناته وقيّمه وارفع حده الأول، أو خلّي الدفع كاش/عند التسليم.';
-  return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over, msg, terms, status: p.credit_status || null };
+  return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, ceiling, guarantee: guar, open, order, after, over, msg, terms, status: p.credit_status || null };
 }
 
 // وضع البوابة: block (افتراضي) بيوقف العملية، warn بيسجل تنبيه بس ويسيب العملية تعدي، off بيقفلها
