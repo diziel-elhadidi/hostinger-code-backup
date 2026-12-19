@@ -25,6 +25,7 @@ function openOps(db) {
   // أكواد النقلات المفتوحة + اللي عليها عجز مسجل (نزاع) — دي محمية من المسح
   const set = new Set();
   try {
+    // TEST-FILTER: سكربت احتفاظ — بيمسح كل النقاط الأقدم من 90 يوم، ومفيش معنى لفلتر is_test هنا
     const rows = db.prepare('SELECT code, status FROM operations').all();
     for (const r of rows) if (CLOSED_OP.indexOf(String(r.status || '')) < 0) set.add(String(r.code));
   } catch (e) { /* لو الجدول مش موجود، منمسحش حاجة */ return null; }
@@ -60,6 +61,7 @@ function run(db, opts) {
   // 2) مواقع الأجهزة: مالهاش ربط مباشر بالنقلة، فبنحمي مستخدمين السواقين اللي عليهم نقلة مفتوحة
   const keepUsers = new Set();
   try {
+    // TEST-FILTER: نفس السبب — حماية النقاط لمستخدم سواق على نقلة مفتوحة، مش فلتر بيانات
     const rows = db.prepare('SELECT code, user_id FROM drivers WHERE user_id IS NOT NULL').all();
     for (const d of rows) {
       let codes = [];
