@@ -17,9 +17,11 @@ ok("شرط صلاحية للمفتاح الجديد", src.includes("k === 'admin
 ok("التوجيه #/admin", src.includes("else if (k === 'admin') await pageAdminHub(main)"));
 ok("دالة الهَب موجودة", hub.length > 400 && hub.includes("الإدارة"));
 ok("بطاقات القايمة موجودة", tiles.length > 400);
-[["#/users", "المستخدمين والموظفين"], ["#/itperms", "الأدوار والصلاحيات"], ["#/audit", "سجل التدقيق"], ["#/settings", "الإعدادات"], ["#/examarchive", "أرشيف نتايج الفحص"], ["#/alertfollow", "متابعة التنبيهات"]].forEach(function (p) {
+[["#/users", "المستخدمين والموظفين"], ["#/itperms", "الأدوار والصلاحيات"], ["#/audit", "سجل التدقيق"], ["#/settings", "الإعدادات"], ["#/examarchive", "أرشيف نتايج الفحص"]].forEach(function (p) {
   ok("بطاقة " + p[1] + " (" + p[0] + ")", tiles.includes("'" + p[0] + "'"));
 });
+// 2026-12-19 (DEF-01، قرار محمد): بطاقة «متابعة التنبيهات» اتشالت من الهَب — التيست كان لسه بيطلبها
+ok("بطاقة متابعة التنبيهات اتشالت من الهَب", !tiles.includes("'#/alertfollow'"));
 ok("مفيش مسار الموظفين الملغي", !src.includes("employeesadmin"));
 ok("قاعدة my2fa القديمة ما اتلمستش", src.includes("k === 'my2fa' ? !!(m.user && m.user.is_owner)"));
 ok("S.allowed مربوط زي ما هو", src.includes("S.allowed = allowed;"));
