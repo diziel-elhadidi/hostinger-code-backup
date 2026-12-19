@@ -136,9 +136,9 @@ async function live() {
 
   // مسؤول الخصوصية: الشاشة للمالك/المسؤول بس — السيلز ممنوع
   const pv = await http(base, '/api/privacy/overview', jar.priv1);
-  ok('perm: مسؤول الخصوصية يفتح شاشته', pv.status === 200 && /privacy_officer/.test(pv.body), 'status ' + pv.status);
+  ok('perm: مسؤول الخصوصية يفتح شاشته', pv.status === 200 && /privacy_officer/.test(pv.body), 'status ' + pv.status + ' — ' + String(pv.body||'').slice(0,180));
   const pvx = await http(base, '/api/privacy/overview', jar.admin);
-  ok('perm: مدير النظام يفتح شاشة الخصوصية (قرار محمد ١٨ ديسمبر)', pvx.status === 200, 'status ' + pvx.status);
+  ok('perm: مدير النظام يفتح شاشة الخصوصية (قرار محمد ١٨ ديسمبر)', pvx.status === 200, 'status ' + pvx.status + ' — ' + String(pvx.body||'').slice(0,180));
   const pvs = await http(base, '/api/privacy/overview', jar.sales1);
   ok('perm: السيلز ممنوع من شاشة الخصوصية', pvs.status === 403, 'status ' + pvs.status);
   // بند ٥٧٨: ملف APK مش موجود ⇒ 404 صريح (مش صفحة الهبوط بـ200)
@@ -146,7 +146,7 @@ async function live() {
   ok('apk: ملف مش موجود بيرجع 404', apk.status === 404, 'status ' + apk.status);
   ok('apk: الرد مش صفحة الموقع', !/<html[^>]*>\s*<head[^>]*>\s*<title>\s*ديزل/i.test(apk.body.slice(0, 400)), 'body=' + apk.body.slice(0, 80));
   const ct = await http(base, '/api/invoices/auto-queue', jar.acc1);
-  ok('perm: المحاسب يفتح طابور الفواتير الآلية', ct.status === 200 && /window_hours/.test(ct.body), 'status ' + ct.status);
+  ok('perm: المحاسب يفتح طابور الفواتير الآلية', ct.status === 200 && /window_hours/.test(ct.body), 'status ' + ct.status + ' — ' + String(ct.body||'').slice(0,180));
 
   try { server.close(); } catch (e) {}
   return { swept, prefixes: lits.size };
