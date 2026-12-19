@@ -111,7 +111,9 @@ function permErr(p, role) {
 // ---------- helpers ----------
 // من برود 2026-12-07: عدادات شاشة المهام
 const AUTO_CREATORS = new Set(['system','instinct','النظام','EM-097']);
-const isAutoCreated = (v) => { const s = String(v || '').trim(); return AUTO_CREATORS.has(s) || /وكيل/.test(s) || /instinct/i.test(s) || /^agent/i.test(s) || /مولّد آلي/.test(s); };
+const isAutoCreated = (v) => { const s = String(v || '').trim(); return AUTO_CREATORS.has(s) || /وكيل/.test(s) || /instinct/i.test(s) || /^agent/i.test(s) || /مولّد آلي/.test(s) || /^main$/i.test(s) || /^النظام/.test(s); };   // 2026-12-19 (قرار المستخدم): main وكيل، وأي «النظام …» منشئ آلي
+function humanSet() { try { const st = new Set(['المالك']); for (const r of D.db.prepare('SELECT username, name FROM users').all()) { if (r.username) st.add(String(r.username).trim().toLowerCase()); if (r.name) st.add(String(r.name).trim()); } return st; } catch (e) { return new Set(['المالك']); } }
+const isHumanCreated = (v, set) => { const s = String(v || '').trim(); if (!s) return false; if (isAutoCreated(s)) return false; const st = set || humanSet(); return s === 'المالك' || st.has(s.toLowerCase()) || st.has(s); };   // بشري = المالك أو اسم مستخدم حقيقي — غير كده «محتاج مراجعة»
 let _awLogged = false;
 function awLogOnce(e) { if (_awLogged) return; _awLogged = true; try { console.error('adminwatch:', (e && e.message) || e); } catch (x) {} }
 const lists = () => Object.assign({}, M.FIXED, D.getSettings().lists, { std_body: CG.stdBodyNames(), truck_types_i18n: require('./meta').truckTypesI18n((D.getSettings().lists || {}).truck_types || []), axle_cfg: (() => { try { return require('./axleload').optionNames(); } catch (e) { return []; } })() });   // 2026-12-15: تكوينات المحاور من جدولها   // h53b: الأنواع القياسية من جدول أنواع المقطورات (مصدر واحد)
@@ -2716,13 +2718,15 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     const norm = (s) => (String(s || 'جديدة') === 'منفذ' ? 'مكتملة' : String(s || 'جديدة'));
     const ST = ['جديدة', 'قيد التنفيذ', 'بانتظار الاعتماد', 'مكتملة', 'ملغاة'];
     const blank = () => { const o = { total: 0, by: {} }; for (const s of ST) o.by[s] = 0; return o; };
-    const out = { human: blank(), ops: blank(), work: blank(), all: blank(), dev: blank(), auto: 0, autoBy: blank() };
+    const out = { human: blank(), ops: blank(), work: blank(), review: blank(), all: blank(), dev: blank(), auto: 0, autoBy: blank() };
+    const _hum = humanSet();
     for (const r of D.db.prepare('SELECT kind, status, created_by FROM tasks').all()) {
-      const isOps = String(r.kind || '') === 'وظيفة دور'; const isAuto = isAutoCreated(r.created_by);
+      const isOps = String(r.kind || '') === 'وظيفة دور'; const isAuto = isAutoCreated(r.created_by); const isHum = !isAuto && isHumanCreated(r.created_by, _hum);
       const b = isOps ? out.ops : out.human; const s = norm(r.status);
       b.total++; b.by[s] = (b.by[s] || 0) + 1;
       out.all.total++; out.all.by[s] = (out.all.by[s] || 0) + 1;
-      if (!isOps && !isAuto) { out.work.total++; out.work.by[s] = (out.work.by[s] || 0) + 1; }
+      if (!isOps && isHum) { out.work.total++; out.work.by[s] = (out.work.by[s] || 0) + 1; }
+      if (!isOps && !isAuto && !isHum) { out.review.total++; out.review.by[s] = (out.review.by[s] || 0) + 1; }
       if (isAuto) { out.auto++; out.autoBy.total++; out.autoBy.by[s] = (out.autoBy.by[s] || 0) + 1; }
     }
     try { out.plan_items = D.db.prepare("SELECT COUNT(*) c FROM tasks WHERE COALESCE(plan_item,'')<>''").get().c; } catch (e) { out.plan_items = null; }
@@ -3349,9 +3353,10 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       return send(res, 200, rows, _hid > 0 ? { 'X-Test-Hidden': String(_hid) } : undefined); }
     // 2026-12-08 (قرار محمد): المؤرشف بعمود is_archived يدخل شاشة (الأرشيف) — الصف يبقى في الداتابيز وغير صالح للربط حتى يترجع
     try { const seen = new Set(rows.map(r => r.code)); for (const r of D.db.prepare('SELECT * FROM "' + e + '" WHERE is_archived=1').all()) { if (seen.has(r.code) || hideRow(r)) continue; rows.push(Object.assign(visibleRow(e, r, u), { _arch: 1 })); } } catch (err) { }
-    const _res = LS.applyList(rows, def, url.searchParams, { isAutoCreated });   // 2026-12-19: نفس تعريف «مولّد» اللي بيستخدمه عدّاد /api/taskstats
+    const _res = LS.applyList(rows, def, url.searchParams, { isAutoCreated, isHumanCreated });   // 2026-12-19: نفس تعريف «مولّد» اللي بيستخدمه عدّاد /api/taskstats
+    if (e === 'tasks') { const _h = humanSet(); for (const r of _res.rows) r._cls = isAutoCreated(r.created_by) ? 'auto' : (isHumanCreated(r.created_by, _h) ? 'human' : 'review'); }   // تصنيف المنشئ من السيرفر
     if (e === 'tasks' && String(url.searchParams.get('brief') || '') === '1') {   // 2026-12-19 (طلب المالك): أعمدة مختصرة للبورد
-      const BK = ['id', 'code', 'title', 'status', 'dept', 'assignee', 'assignee_type', 'kind', 'created_by', 'plan_item', 'proof_kind', 'review_state', 'priority', 'due', 'updated_at'];
+      const BK = ['id', 'code', 'title', 'status', 'dept', 'assignee', 'assignee_type', 'kind', 'created_by', '_cls', 'plan_item', 'proof_kind', 'review_state', 'priority', 'due', 'updated_at'];
       _res.rows = _res.rows.map((r) => { const o = {}; for (const k of BK) o[k] = r[k]; return o; });
     }
     return send(res, 200, _res);

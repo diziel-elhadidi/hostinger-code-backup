@@ -2288,8 +2288,10 @@ async function pageTasksTabs(main, openCode, appKey) {
   const scope = ui.scope || 'الكل'; ui.scope = scope;   // 2026-12-19 (طلب المالك): الشاشة تفتح على «الكل» — الإجمالي المعروض = إجمالي الجدول   // فلتر داخلي للشاشة (مش عمود في الكيان) — مايتحطّش في ui.filters عشان مايتبعتش للسيرفر كـf.scope ويرجّع صفر   // الافتراضي: المهام المولّدة من الشغل الحقيقي
   const autoOnly = !!ui.autoOnly;
   const stats = await fetch('/api/taskstats', { headers: { 'x-requested-with': 'app' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null); S.dzTaskStats = stats;   // 2026-12-19 (طلب المالك): مصدر عدّ واحد لكل الشاشات   // عدادات التابات (إجمالي + تفريد حالات)
-  const isAutoRow = (r) => { const s = String(r.created_by || '').trim(); return /^(system|instinct|النظام|EM-097)$/i.test(s) || /مولّد آلي|وكيل|instinct/i.test(s) || /^agent/i.test(s); };   // 2026-12-19: نفس isAutoCreated في السيرفر بالحرف — auto_key مش علامة توليد آلي   // نفس تعريف isAutoCreated في السيرفر بالحرف   // نفس تعريف عدّاد المولّدة في السيرفر   // مهمة مولّدة من الشغل الحقيقي
-  await pageEntity(main, 'tasks', openCode, null, (r) => { const k = String(r.kind || ''); if (scope === 'الكل') return true; if (scope === 'مولّدة') return isAutoRow(r); if (scope === 'شغل') return k !== 'وظيفة دور' && !isAutoRow(r); if (scope === 'فريق AI') return k === 'وظيفة دور' && !isAutoRow(r); return k !== 'وظيفة دور' && !isAutoRow(r) && (!autoOnly || r.source === 'تلقائي'); });   // 2026-12-19: نفس شرط السيرفر بالحرف — العدّاد والصفوف من نفس التعريف
+  const isAutoRow = (r) => (r && r._cls ? r._cls === 'auto' : (() => { const s = String(r.created_by || '').trim(); return /^(system|instinct|النظام|EM-097)$/i.test(s) || /مولّد آلي|وكيل|instinct/i.test(s) || /^agent/i.test(s) || /^main$/i.test(s) || /^النظام/.test(s); })());   // 2026-12-19: التصنيف من السيرفر (_cls)
+  const isHumRow = (r) => (r && r._cls ? r._cls === 'human' : (r && String(r.created_by || '').trim() === 'المالك'));
+  const isRevRow = (r) => (r && r._cls ? r._cls === 'review' : false);   // نفس تعريف isAutoCreated في السيرفر بالحرف   // نفس تعريف عدّاد المولّدة في السيرفر   // مهمة مولّدة من الشغل الحقيقي
+  await pageEntity(main, 'tasks', openCode, null, (r) => { const k = String(r.kind || ''); if (scope === 'الكل') return true; if (scope === 'مولّدة') return isAutoRow(r); if (scope === 'شغل') return isHumRow(r); if (scope === 'مراجعة') return isRevRow(r); if (scope === 'فريق AI') return k === 'وظيفة دور' && !isAutoRow(r); return isHumRow(r) && (!autoOnly || r.source === 'تلقائي'); });
   if ($('#main') !== main || !main.firstChild) return;
   const holder = h('div', {});
   while (main.firstChild) holder.appendChild(main.firstChild);
@@ -2298,7 +2300,7 @@ async function pageTasksTabs(main, openCode, appKey) {
   const fit = () => { try { frame.style.height = (frame.contentDocument.documentElement.scrollHeight + 24) + 'px'; } catch (e) {} };
   frame.addEventListener('load', fit);
   const STL = ['جديدة', 'قيد التنفيذ', 'بانتظار الاعتماد', 'مكتملة', 'ملغاة'];
-  const cnt = (k) => { if (!stats) return null; if (k === 'auto') return stats.autoBy || null; if (k === 'all') return stats.all || null; if (k === 'human') return stats.work || null; const o = stats[k]; return (o && typeof o === 'object') ? o : null; };   // 2026-12-19: كل عدّاد من /api/taskstats   // auto: الإجمالي في stats.auto وتفريد الحالات في stats.autoBy
+  const cnt = (k) => { if (!stats) return null; if (k === 'auto') return stats.autoBy || null; if (k === 'all') return stats.all || null; if (k === 'human') return stats.work || null; if (k === 'review') return stats.review || null; const o = stats[k]; return (o && typeof o === 'object') ? o : null; };   // 2026-12-19: كل عدّاد من /api/taskstats   // auto: الإجمالي في stats.auto وتفريد الحالات في stats.autoBy
   const tabScope = (k) => (k === 'human' ? 'شغل' : k === 'ops' ? 'فريق AI' : k === 'auto' ? 'مولّدة' : '');
   const tabRows = (sc) => { const all = S.data.tasks || []; return all.filter((x) => { const kk = String(x.kind || ''); if (sc === 'مولّدة') return isAutoRow(x); if (sc === 'شغل') return String(x.assignee_type || '') === 'human'; if (sc === 'فريق AI') return kk === 'وظيفة دور' && !isAutoRow(x); return kk !== 'وظيفة دور' && !isAutoRow(x); }); };
   const totTxt = (k) => { const o = cnt(k); return o ? ('الإجمالي ' + (o.total || 0)) : ''; };   // 2026-12-19: عدّاد كل تاب من taskstats — مفيش عدّ من الصفوف المحمّلة   // 2026-12-19: عدّاد كل تاب من نفس صفوفه
@@ -2307,6 +2309,7 @@ async function pageTasksTabs(main, openCode, appKey) {
   const b1 = tabBtn('شغل', 'مهام البشر', 'human');   // شغل البشري
   const b2 = tabBtn('فريق AI', 'مهام العمليات', 'ops');   // توصيفات فريق AI
   const bAll = tabBtn('الكل', 'كل المهام', 'all');   // 2026-12-19 (طلب المالك): تاب الكل — عدّاده = إجمالي الجدول من السيرفر
+  const bRev = tabBtn('مراجعة', 'محتاج مراجعة', 'review');   // 2026-12-19 (قرار المستخدم): منشئ غير معروف
   const b0 = tabBtn('مولّدة', 'مهام مولّدة', 'auto');   // مهام مولّدة آليًا من الرحلات/الموافقات/المستندات/النزاعات
   const b3 = h('button', { type: 'button', class: 'btn ghost sm', style: 'display:none', title: 'خطة التطوير القديمة — اتحولت بنود خطة بأقسامها (قرار المستخدم 2026-12-19)' }, h('b', {}, 'مهام التطوير'), h('small', { style: 'font-weight:400;font-size:11px;opacity:.85' }, totTxt('dev')));
   const devBox = h('div', { style: 'display:none' });
@@ -2408,7 +2411,7 @@ async function pageTasksTabs(main, openCode, appKey) {
       GCOLS.map(([n, c]) => h('span', { class: 'badge', style: 'background:' + c + '26' }, n + ' ' + items.filter((x) => gcol(x.status) === n).length)));
     appsBox.replaceChildren(head, board);
   };
-  const curKey = scope === 'مولّدة' ? 'auto' : scope === 'فريق AI' ? 'ops' : scope === 'الكل' ? 'all' : 'human';
+  const curKey = scope === 'مولّدة' ? 'auto' : scope === 'فريق AI' ? 'ops' : scope === 'الكل' ? 'all' : scope === 'مراجعة' ? 'review' : 'human';
   const SC_BG = { 'جديدة': '#E4E9FB', 'قيد التنفيذ': '#FDE3C8', 'بانتظار الاعتماد': '#DCE9FB', 'مكتملة': '#DDF3E4', 'ملغاة': '#E8EAF0' };
   const scopeTotal = () => ((cnt(curKey) || {}).total || 0);   // 2026-12-19 (طلب المالك): من taskstats — نفس الرقم في كل الشاشات
   const stN = (s) => (((cnt(curKey) || {}).by || {})[s] || 0);
@@ -2425,7 +2428,7 @@ async function pageTasksTabs(main, openCode, appKey) {
   const DEV_BG = { 'جديد': '#E4E9FB', 'قيد التنفيذ': '#FDE3C8', 'قيد المراجعة': '#DCE9FB', 'تحت الرفع': '#FDF3D7', 'تم الرفع': '#DDF3E4', 'تم من الوكيل': '#DDF3E4', 'جاهز، ينتظر إعداد المالك': '#FDF3D7', 'معتمد': '#DDF3E4', 'منفذ': '#DDF3E4', 'مؤجل': '#E8EAF0', 'مفتوح': '#E4E9FB', 'محتاج تصميم': '#FDE3C8', 'مش محتاج كود': '#E8EAF0' };
   const devStrip = () => { const o = stats && stats.dev; if (!o) return; const ks = Object.keys(o.by || {}).filter((k) => o.by[k]);
     strip.replaceChildren(h('b', {}, 'الإجمالي ' + (o.total || 0)), ...ks.map((k) => h('span', { class: 'badge', style: 'background:' + (DEV_BG[k] || '#EEF1F8') }, k + ' ' + o.by[k]))); };
-  const bar = h('div', { class: 'head' }, h('a', { class: 'btn ghost sm', href: '#/taskcheck' }, 'تحقق'), h('span', { class: 'sp' }), h('div', { class: 'seg', role: 'group', 'aria-label': 'نوع المهام', style: 'display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;align-items:stretch' }, bAll, b0, b1, b2, b3, b4));
+  const bar = h('div', { class: 'head' }, h('a', { class: 'btn ghost sm', href: '#/taskcheck' }, 'تحقق'), h('span', { class: 'sp' }), h('div', { class: 'seg', role: 'group', 'aria-label': 'نوع المهام', style: 'display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;align-items:stretch' }, bAll, b0, b1, bRev, b2, b3, b4));
   main.replaceChildren(bar, strip, holder, frame, devBox, appsBox);
   if (openCode === 'apps') { b4.click(); if (appKey) appGroup(appKey, ''); }
 }
