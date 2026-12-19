@@ -80,6 +80,14 @@ function migrate() {
     const have = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name));
     for (const f of _fields) if (!have.has(f.k)) { db.exec(`ALTER TABLE "${e}" ADD COLUMN "${f.k}" ${colType(f)}`); have.add(f.k); if (have.size) (added[e] || (added[e] = new Set())).add(f.k); }
   }
+  // 2026-12-19 (أمر main): جدول tasks في schema.sql (اللي برود مبني عليها) فيه أعمدة مش في تعريف الكيان،
+  // فقاعدة جديدة كانت بتفشل في إنشاء المهمة الآلية (optask.ensureEdit) وترجع 428 لكل تعديل موظف.
+  // إضافة فقط: PRAGMA قبل كل عمود، ومفيش DROP ولا RENAME ولا تغيير نوع.
+  if (hasTbl('tasks')) {
+    const _ht = new Set(db.prepare('PRAGMA table_info("tasks")').all().map((r) => r.name));
+    const TASK_COLS = [['project', 'TEXT'], ['assignee', 'TEXT'], ['due', 'TEXT'], ['priority', 'TEXT'], ['needs_approval', 'TEXT'], ['related', 'TEXT'], ['result', 'TEXT'], ['requested_by', 'TEXT'], ['done_at', 'TEXT'], ['approved_by', 'TEXT'], ['approved_at', 'TEXT'], ['approval_note', 'TEXT'], ['kind', 'TEXT'], ['plan_item', 'TEXT'], ['plan_label', 'TEXT'], ['link_state', 'TEXT'], ['place_id', 'TEXT'], ['pct', 'INTEGER DEFAULT 0'], ['dept', 'TEXT'], ['handoff_dept', 'TEXT'], ['handoff_state', 'TEXT'], ['decision_id', 'INTEGER'], ['proof_url', 'TEXT'], ['proof_at', 'TEXT'], ['late_at', 'TEXT'], ['scope', 'TEXT'], ['operation', 'TEXT'], ['party', 'TEXT'], ['reject_reason', 'TEXT'], ['auto_key', 'TEXT'], ['req_text', 'TEXT'], ['sec_audience', 'TEXT'], ['sec_sensitive', 'TEXT'], ['sec_level', 'TEXT'], ['close_criteria', 'TEXT'], ['origin_source', 'TEXT'], ['origin_ref', 'TEXT'], ['target_output', 'TEXT'], ['target_receiver', 'TEXT'], ['proof_kind', 'TEXT'], ['reviewer_name', 'TEXT'], ['reviewed_at', 'TEXT'], ['checklist_result', 'TEXT'], ['review_note', 'TEXT'], ['review_state', 'TEXT']];
+    for (const [c, t] of TASK_COLS) if (!_ht.has(c)) { db.exec('ALTER TABLE "tasks" ADD COLUMN "' + c + '" ' + t); _ht.add(c); }
+  }
   // h50: عمود الوكيل على الشاحنة — بعد حلقة إنشاء الجداول حتى يُعمل في قاعدة جديدة فارغة أيضًا (كان قبل الحلقة فلم يكن يُعمل لأن الجدول لم يكن موجودًا بعد)
   if (hasTbl('trucks')) { const have = new Set(db.prepare('PRAGMA table_info("trucks")').all().map(r => r.name)); if (!have.has('agent')) db.exec('ALTER TABLE "trucks" ADD COLUMN "agent" TEXT'); for (const c of ['owner_phone', 'owner_name']) if (!have.has(c)) db.exec(`ALTER TABLE "trucks" ADD COLUMN "${c}" TEXT`); }
   // 2026-12-15 (قرار main): سجل إدخال واعتماد بيانات الرخصة — أعمدة جديدة على الشاحنات (إضافة فقط)
