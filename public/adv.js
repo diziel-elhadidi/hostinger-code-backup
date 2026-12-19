@@ -69,7 +69,7 @@ var ADV = {};
   // ---------- التقارير: المتوقع والمستحق، التصنيف، تاريخ البارامترات المالية، جدول الحالات ----------
   ADV.reports2 = async (main) => {
     const fin = S.meta.user.finance || S.meta.user.manager;
-    const [rp, cl, hs, st] = await Promise.all([fin ? api('reports/expected-vs-due').catch(() => null) : null, api('classes').catch(() => null), fin ? api('finance-params/history').catch(() => null) : null, ['admin', 'executive'].includes(S.meta.user.role) ? api('states').catch(() => null) : null]);
+    const [rp, cl, hs, st] = await Promise.all([fin ? api('reports/expected-vs-due').catch(() => null) : null, null   /* 2026-12-19: /api/classes مالوش route ولا مصدر بيانات في meta — النداء اتشال بدل 404 */, fin ? api('finance-params/history').catch(() => null) : null, ['admin', 'executive'].includes(S.meta.user.role) ? api('states').catch(() => null) : null]);
     const secs = [];
     if (rp) secs.push(h('div', { class: 'panel' }, h('h4', { class: 'set-h' }, 'المتوقع مقابل المستحق (قراءة بس)'), h('p', { class: 'muted' }, `${rp.trips} رحلة بالجنيه. التقرير ما بيعدّلش أي بيانات.`),
       ...(rp.by_currency && Object.keys(rp.by_currency).length ? [h('p', { class: 'muted' }, 'رحلات بعملات تانية (كل عملة لوحدها، مش مجموعة مع الجنيه):'), tbl(['العملة', 'الطرف', 'المتوقع', 'المستحق', 'المدفوع', 'المتبقي'], Object.entries(rp.by_currency).flatMap(([c, g]) => [['العميل', g.client], ['المورد', g.supplier]].map(([l, s]) => h('tr', {}, h('td', {}, c), h('td', {}, l), h('td', {}, money(s.expected)), h('td', {}, money(s.due)), h('td', {}, money(s.paid)), h('td', {}, money(s.remaining))))))] : []),
