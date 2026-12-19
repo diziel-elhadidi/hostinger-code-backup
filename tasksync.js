@@ -128,6 +128,10 @@ function run(D, force) {
     const cur = have.get(key);
     if (!cur) {
       const code = 'AUTO-' + crypto.createHash('md5').update(key).digest('hex').slice(0, 8).toUpperCase();
+      // 2026-12-19 (قرار المستخدم: مفيش استثناء — كل المهام بنود خطة): المفتاح اللي اتحوّل لبند خطة مايتولّدش تاني
+      let _covered = null;
+      try { _covered = db.prepare('SELECT 1 FROM tasks WHERE origin_ref=?').get(key); } catch (e) { _covered = null; }
+      if (_covered) { have.set(key, { id: 0, code: '', title: t.title, status: 'جديدة', auto_key: key }); continue; }
       try {
         ins.run(code, t.title, PROJECT, t.assignee || '', t.due || null, t.priority || 'متوسطة', 'جديدة', t.related || '', t.details || '', now, now, AUTO_BY, key, t.title + (t.details ? ' — ' + t.details : ''), 'مزامنة آلية: ' + PROJECT, t.related || key, 'إقفال البند: ' + t.title, t.assignee || 'الإدارة', 'دليل إقفال على البند (لينك/صورة/فيديو)', t.assignee || 'الإدارة', 'لا', 'عادي', 'system:source', now, 'تحقق آلي: المهمة مولّدة من مصدر موثّق (' + key + ')', deptFor(key));
         created++;
