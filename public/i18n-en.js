@@ -272,7 +272,7 @@ window.I18N_EN={
   "% بتأكيد صريح. أكّد الزيادة (load_confirm=true) أو قلّل الحمولة.":"% with explicit confirmation. Confirm the increase (load_confirm=true) or reduce the load.",
   "هذا الطلب مسجَّل عندنا بالفعل برقم":"This request is already registered with us as ",
   "وما زال قيد المراجعة — لا تحتاج إلى إرساله مرة أخرى، وستجده في «طلباتي». وإن أردت طلبًا مختلفًا فغيّر بياناته، وإن كانت إعادة إرسال للطلب نفسه فأرسل Idempotency-Key نفسه.":" and is still under review — you do not need to send it again, you will find it in «My requests». To make a different request change its details; if this is a retry of the same request, send the same Idempotency-Key.",
-  ". تواصل مع التشغيل إن احتجت تغييرًا.":". Contact operations if a change is needed.",
+  " تواصل مع التشغيل إن احتجت تغييرًا.":" Contact operations if a change is needed.",
   "طلب عقد التشغيل من حساب العميل فقط":"Operating contract requests are only from a client account",
   "طلبات عقود التشغيل لفريق ديزل فقط":"Operating contract requests are for the Diziel team only",
   "مراجعة وتحويل طلبات العقود للمبيعات والإدارة والتشغيل فقط":"Reviewing and converting contract requests is for sales, admin and operations only",
@@ -15463,5 +15463,6 @@ window.I18N_EN={
   "البوليصة دي ملغاة ومش متاحة على حسابك":"This policy is cancelled and not available on your account",
   "الإيميل ده مسجل على أكتر من حساب. اتصل بمدير النظام.":"This email is registered on more than one account. Contact the system administrator.",
   "هذا التعديل يحتاج موافقة مستخدم آخر. الطلب رقم":"This edit needs another user's approval. Request number",
-  "لا توجد صلاحية لرؤية هاتف السائق على حسابك":"Your account cannot see the driver phone"
+  "لا توجد صلاحية لرؤية هاتف السائق على حسابك":"Your account cannot see the driver phone",
+  "تواصل مع التشغيل إن احتجت تغييرًا.":" Contact operations if a change is needed."
 };
