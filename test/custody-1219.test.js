@@ -58,6 +58,8 @@ ok(/x\.status === 'accepted'/.test(SRC), 'الإقرار بالتفويض ماي
 ok(/custody-delegate-answer/.test(SRC) && /accepted_at = now\(\)/.test(SRC), 'قبول/رفض المفوَّض بيتسجل بوقته');
 ok(/لسه بانتظار قبولك/.test(SRC), 'رسالة واضحة للمفوَّض قبل ما يقبل');
 ok(/reject_note/.test(SRC), 'الرفض بيتسجل بسببه (اختياري) عشان العميل يختار غيره');
+ok(/تفويض عهدة بانتظار قبولك/.test(SRC), 'المفوَّض بيوصله إشعار إن فيه تفويض مستني قبوله');
+ok(/المفوَّض رفض التفويض/.test(SRC), 'صاحب النقلة بيوصله إشعار بالقبول أو الرفض');
 
 console.log(fails ? `\nFAILED (${fails})` : '\nALL OK');
 process.exit(fails ? 1 : 0);

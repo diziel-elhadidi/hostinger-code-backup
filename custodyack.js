@@ -56,6 +56,10 @@ function answer({ op, id, accept, user, note, ip }) {
   rec.status = accept ? 'accepted' : 'rejected';
   if (accept) rec.accepted_at = now(); else { rec.rejected_at = now(); rec.reject_note = String(note || '').trim().slice(0, 300) || null; }
   save(o, { custody_delegations: JSON.stringify(list) }, accept ? 'custody_delegate_accept' : 'custody_delegate_reject', (accept ? 'قبول' : 'رفض') + ' تفويض عهدة — ' + rec.name, user, ip);
+  try {
+    const owner = rec.user ? D.db.prepare('SELECT id FROM users WHERE username=?').get(rec.user) : null;
+    if (owner && owner.id) { const NT = require('./notify'); NT.safe(() => NT.notify([owner.id], { title: accept ? 'المفوَّض قبل التفويض' : 'المفوَّض رفض التفويض', body: 'النقلة ' + o.code + ': ' + rec.name + (accept ? ' قبل يقبل بالعهدة مكانك.' : ' رفض التفويض — اختار حد تاني.') + (rec.reject_note ? ' (السبب: ' + rec.reject_note + ')' : ''), url: '/staff/#/operations/' + o.code, tag: 'custdelans-' + o.code + '-' + rec.id })); }
+  } catch (e) {}
   return { ok: true, delegation: rec, delegations: list };
 }
 
@@ -92,7 +96,12 @@ function delegate({ op, side, user, name, delegate_user, note, photo_id, ip }) {
   const rec = { id: 'dlg-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6), side: sd, name: nm.slice(0, 120), user: String((user && user.username) || ''), user_role: String((user && user.role) || ''), delegate_user: du, delegate_role: dur, status: 'pending', accepted_at: null, rejected_at: null, note: String(note || '').trim().slice(0, 300) || null, photo_id: photo_id == null ? null : Number(photo_id) || null, at: now(), active: true, by: String((user && user.username) || '') };
   list.push(rec);
   save(o, { custody_delegations: JSON.stringify(list) }, 'custody_delegate', 'تفويض عهدة — ' + (sd === 'client' ? 'العميل' : 'السواق') + ': ' + rec.name, user, ip);
-  return { ok: true, delegations: list };
+  // ٢٠٢٦-١٢-١٩: المفوَّض لازم يعرف إن فيه تفويض مستني قبوله
+  try {
+    const du2 = rec.delegate_user ? D.db.prepare('SELECT id FROM users WHERE username=?').get(rec.delegate_user) : null;
+    if (du2 && du2.id) { const NT = require('./notify'); NT.safe(() => NT.notify([du2.id], { title: 'تفويض عهدة بانتظار قبولك', body: (sd === 'client' ? 'العميل' : 'السواق') + ' فوّضك تقر بالعهدة على النقلة ' + o.code + '. اقبل أو ارفض من شاشة النقلة.', url: (sd === 'client' ? '/staff/#/operations/' : '/staff/#/operations/') + o.code, tag: 'custdel-' + o.code + '-' + rec.id })); }
+  } catch (e) {}
+  return { ok: true, delegation: rec, delegations: list };
 }
 
 // إقرار العميل إنه دفع
