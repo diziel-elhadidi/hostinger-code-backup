@@ -8809,7 +8809,7 @@ window.I18N_EN={
   "هذه الحركة تأكدت بالفعل (":"This transaction has already been confirmed (",
   "الحركة تأكدت بالفعل — الإلغاء غير مسموح.":"The transaction is already confirmed — cancellation is not allowed.",
   "لا يوجد قفل ساري على النقلة":"No active lock on the trip",
-  "لا يوجد قفل مستحق لصاحب الشاحنة على النقلة":"No lock due to the truck owner on the trip",
+  "مفيش قفل مستحق لصاحب الشاحنة على النقلة":"No lock due to the truck owner on the trip",
   "» مش ممنوحة للشريك.":"» is not granted to the partner.",
   "495: المستندات الاختيارية القديمة لا تزال موجودة":"495: the old optional documents still exist",
   "384: سائق بالاثنين معتمدين → لا نواقص":"384: a driver with both approved → no gaps",
