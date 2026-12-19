@@ -25,8 +25,6 @@ secureDbFile(path.join(DATA_DIR, 'app.db'));
 
 // 2026-12-19 (CI أحمر): schemaboot مكانش بيتنادى عند الإقلاع خالص — أي قاعدة قديمة كانت تفضل ناقصة أعمدة
 // (verified_at/verified_by مثال)، فأي إنشاء مهمة كان بيرجع 428. التطبيق هنا: schema.sql (IF NOT EXISTS) + أعمدة schema-cols.json.
-try { const _sb = require('./schemaboot').applyOn(db, { schema: false }); if (_sb && _sb.failed && _sb.failed.length) console.error('[schemaboot] failed: ' + _sb.failed.join(' | ')); }
-catch (e) { console.error('[schemaboot] ' + (e && e.message)); }
 
 const NUM = new Set(['number','money','pct','int','rating']);
 const stored = (e) => M.entities[e].fields.filter(f => !f.computed && f.k !== 'code');
@@ -361,6 +359,10 @@ const SCHEMA_VER = '2026-12-18-truck-maint-carrier-equip-restoredrill';   // 4 �
   } catch (e) { console.error('pre-upgrade backup failed:', e.message); }
 })();
 migrate();
+// 2026-12-19 (CI): بعد migrate — migrate هي اللي بتعمل جدول tasks من meta (54 عمود، من غير verified_at)،
+// فالتطبيق قبلها كان بيلاقي الجدول لسه مش موجود ويعدي، وبعدها الإدراج يفشل: no column named verified_at.
+try { const _sb = require('./schemaboot').applyOn(db, { schema: false }); if (_sb && _sb.failed && _sb.failed.length) console.error('[schemaboot] failed: ' + _sb.failed.join(' | ')); }
+catch (e) { console.error('[schemaboot] ' + (e && e.message)); }
 // 2026-12-18 (بند ثغرة التدقيق): بصمة سلامة عند الإقلاع — بعد migrate وقبل أي كتابة تانية.
 // تقريري مش حاجز: لو فشل بنسجّل في اللوج والإقلاع بيكمل.
 try {
