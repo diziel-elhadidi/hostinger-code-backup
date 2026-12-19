@@ -129,7 +129,7 @@ jobs:
           DZ_ENVGUARD_CI: '1'
           TMPDIR: ${{ runner.temp }}
         run: |
-          DD="$RUNNER_TEMP/restore-drill-ci"
+          DD="$RUNNER_TEMP/dz-test-restore-ci"   # 2026-12-19: حارس البيئة بيقبل دريل باسم يبدأ dz-test- + ملف .drill
           mkdir -p "$DD"
           : > "$DD/.drill"
           : > "$DD/app.db"
