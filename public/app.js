@@ -1989,6 +1989,7 @@ function offerInsights(rows, ui, draw) {
     h('div', { class: 'card' }, h('div', { class: 'n' }, rate == null ? '—' : rate + '%'), h('div', { class: 'l' }, 'نسبة التحويل لأمر شغل (آخر 90 يوم)'), h('small', {}, [String(won.length), ' ', 'اتفقنا', ' • ', String(lost.length), ' ', 'خسرنا'])),
     top ? h('div', { class: 'card txt' }, h('div', { class: 'n' }, top[0]), h('div', { class: 'l' }, 'أكتر سبب بنخسر بيه (آخر 90 يوم)'), h('small', {}, [String(top[1]), ' ', 'عرض'])) : null);
 }
+function planSplit(all, plan) { const old = (all || []).filter((r) => !r.plan_item); const m = {}; for (const r of old) { const s = String(r.status || 'جديدة'); m[s] = (m[s] || 0) + 1; } const LAB = { 'مكتملة': 'مكتملة', 'جديدة': 'شغالة', 'قيد التنفيذ': 'قيد التنفيذ', 'بانتظار الاعتماد': 'بانتظار الاعتماد', 'ملغاة': 'ملغاة' }; const parts = Object.keys(m).map((s) => m[s] + ' ' + (LAB[s] || s)); return tr('{} بنود خطة · {} مهام قديمة ({})').replace('{}', plan.length).replace('{}', old.length).replace('{}', parts.join(' + ')); }
 function planState(r) { const k = String((r && r.proof_kind) || 'none'); return (k === 'proof' || k === 'operational' || k === 'pending_review' || k === 'pending_approval') ? k : 'none'; }
 const BOARDS = {
   offers: { col: 'status', cols: () => ['جديد', 'قيد التسعير', 'مرسل للعميل', 'تفاوض', 'تم الاتفاق', 'مرفوض', 'ملغي'], colors: { 'جديد': '#6C5CE7', 'قيد التسعير': '#F39C12', 'مرسل للعميل': '#2D8CFF', 'تفاوض': '#E67E22', 'تم الاتفاق': '#27AE60', 'مرفوض': '#C0392B', 'ملغي': '#95A0B4' }, addIn: (c) => c === 'جديد', addLabel: 'عرض سعر جديد', countTip: 'جولات التفاوض على السعر',
@@ -2023,8 +2024,7 @@ const BOARDS = {
           pill('pending_approval', tr('بانتظار اعتمادك (بنود الخطة)'), c.pending_approval, '#2D8CFF'),
           pill('proof', tr('معتمد ومنفّذ (بنود الخطة)'), c.proof, '#27AE60'),
           pill('operational', tr('مقفول بلا دليل واضح (بنود الخطة)'), c.operational, '#F39C12')),
-        h('div', { class: 'muted', style: 'font-size:.85em;margin-top:6px' },
-          tr('منهم بنود الخطة {} · مهام قديمة {}').replace('{}', p.length).replace('{}', all.length - p.length))); }, colors: { 'جديدة': '#6C5CE7', 'قيد التنفيذ': '#F39C12', 'بانتظار الاعتماد': '#2D8CFF', 'مكتملة': '#27AE60' }, addIn: (c) => c === 'جديدة', addLabel: 'مهمة جديدة', projects: true,
+        h('div', { class: 'muted', style: 'font-size:.85em;margin-top:6px' }, planSplit(all, p))); }, colors: { 'جديدة': '#6C5CE7', 'قيد التنفيذ': '#F39C12', 'بانتظار الاعتماد': '#2D8CFF', 'مكتملة': '#27AE60' }, addIn: (c) => c === 'جديدة', addLabel: 'مهمة جديدة', projects: true,
     card: (r, ui) => { const noPf = r.status === 'بانتظار الاعتماد' && !String(r.proof_url || '').trim();
       const sub = [ui && ui.project ? '' : (r.project_name || ''), r.assignee_name ? ('المكلّف: ' + r.assignee_name) : '', r.created_by ? ('أنشأها: ' + r.created_by + (r.created_at ? ' • ' + fmtDate(r.created_at) : '')) : ''].filter(Boolean).join(' • ');
       const next = [r.due ? ('الاستحقاق: ' + fmtDate(r.due) + (r.due_status && r.due_status !== 'قادمة' ? ' • ' + r.due_status : '')) : 'بدون تاريخ استحقاق', r.approved_by ? ('اعتمدها: ' + r.approved_by + (r.approved_at ? ' • ' + fmtDate(r.approved_at) : '')) : '', r.reject_reason ? ('سبب الرفض: ' + r.reject_reason) : '', noPf ? 'مفيش إثبات — مينفعش تتعمد' : '',
