@@ -2264,7 +2264,7 @@ async function pageTasksTabs(main, openCode, appKey) {
   const autoOnly = !!ui.autoOnly;
   const stats = await fetch('/api/taskstats', { headers: { 'x-requested-with': 'app' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);   // عدادات التابات (إجمالي + تفريد حالات)
   const isAutoRow = (r) => { const s = String(r.created_by || '').trim(); return !!r.auto_key || /^(system|instinct|النظام|EM-097)$/i.test(s) || /مولّد آلي|وكيل|instinct/i.test(s) || /^agent/i.test(s); };   // نفس تعريف isAutoCreated في السيرفر بالحرف   // نفس تعريف عدّاد المولّدة في السيرفر   // مهمة مولّدة من الشغل الحقيقي
-  await pageEntity(main, 'tasks', openCode, null, (r) => { const k = String(r.kind || ''); if (scope === 'مولّدة') return isAutoRow(r); if (scope === 'فريق AI') return k === 'وظيفة دور' && !isAutoRow(r); return k !== 'وظيفة دور' && !isAutoRow(r) && (!autoOnly || r.source === 'تلقائي'); });
+  await pageEntity(main, 'tasks', openCode, null, (r) => { const k = String(r.kind || ''); if (scope === 'مولّدة') return isAutoRow(r); if (scope === 'شغل') return String(r.assignee_type || '') === 'human'; if (scope === 'فريق AI') return k === 'وظيفة دور' && !isAutoRow(r); return k !== 'وظيفة دور' && !isAutoRow(r) && (!autoOnly || r.source === 'تلقائي'); });
   if ($('#main') !== main || !main.firstChild) return;
   const holder = h('div', {});
   while (main.firstChild) holder.appendChild(main.firstChild);
@@ -2274,7 +2274,7 @@ async function pageTasksTabs(main, openCode, appKey) {
   frame.addEventListener('load', fit);
   const STL = ['جديدة', 'قيد التنفيذ', 'بانتظار الاعتماد', 'مكتملة', 'ملغاة'];
   const cnt = (k) => { if (k === 'auto') return (stats && stats.autoBy) ? stats.autoBy : null; const o = stats && stats[k]; return (o && typeof o === 'object') ? o : null; };   // auto: الإجمالي في stats.auto وتفريد الحالات في stats.autoBy
-  const totTxt = (k) => { if (k === 'auto') return (stats && stats.auto != null) ? ('الإجمالي ' + stats.auto) : ''; const o = cnt(k); return o ? ('الإجمالي ' + o.total) : ''; };
+  const totTxt = (k) => { if (k === 'auto') return (stats && stats.auto != null) ? ('الإجمالي ' + stats.auto) : ''; if (k === 'human') return (stats && stats.humans != null) ? ('الإجمالي ' + stats.humans) : ''; const o = cnt(k); return o ? ('الإجمالي ' + o.total) : ''; };
   const pickScope = (sc) => { ui.scope = sc; ui.autoOnly = false; main.replaceChildren(); pageTasksTabs(main, openCode); };
   const tabBtn = (sc, label, k) => h('button', { type: 'button', class: scope === sc ? 'btn sm on' : 'btn ghost sm', style: 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.3;min-width:150px;padding:6px 12px', onclick: () => pickScope(sc) }, h('b', {}, label), h('small', { style: 'font-weight:400;font-size:11px;opacity:.85' }, totTxt(k)));
   const b1 = tabBtn('شغل', 'مهام البشر', 'human');   // شغل البشري

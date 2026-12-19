@@ -2664,6 +2664,20 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       if (isAutoCreated(r.created_by)) { out.auto++; out.autoBy.total++; out.autoBy.by[s] = (out.autoBy.by[s] || 0) + 1; }
     }
     try { for (const r of D.db.prepare('SELECT status, COUNT(*) c FROM dev_plan GROUP BY status').all()) { out.dev.total += r.c; out.dev.by[String(r.status || 'جديد')] = r.c; } } catch (e) {}
+    try {
+      const pl = { total: 0, none: 0, pending_review: 0, pending_approval: 0, approved: 0, closed_no_proof: 0 };
+      for (const r of D.db.prepare("SELECT status, proof_kind FROM tasks WHERE auto_key LIKE 'plan:%'").all()) {
+        pl.total++;
+        const k = String(r.proof_kind || 'none');
+        if (k === 'proof') pl.approved++;
+        else if (k === 'operational') pl.closed_no_proof++;
+        else if (k === 'pending_review') pl.pending_review++;
+        else if (k === 'pending_approval') pl.pending_approval++;
+        else pl.none++;
+      }
+      out.plan = pl;
+    } catch (e) { out.plan = null; }
+    try { out.humans = D.db.prepare("SELECT COUNT(*) c FROM tasks WHERE assignee_type='human'").get().c; } catch (e) { out.humans = null; }
     return send(res, 200, out), true;
   }
   if (p[0] === 'planflow' && method === 'POST') {
