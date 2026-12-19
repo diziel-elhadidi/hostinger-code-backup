@@ -135,11 +135,13 @@ function platformOf(ua) { ua = String(ua || ''); if (/^Dart\//i.test(ua) || /dar
 function seen(token, did, ua) { try { const s = D.db.prepare('SELECT user_id FROM sessions WHERE token=?').get(token), pl = platformOf(ua); if (!s || !pl) return; const t = Date.now(); D.db.prepare('INSERT INTO device_platforms(user_id,platform,did,ua,first_seen,last_seen,n) VALUES(?,?,?,?,?,?,1) ON CONFLICT(user_id,platform) DO UPDATE SET did=excluded.did, ua=excluded.ua, last_seen=excluded.last_seen, n=n+1').run(s.user_id, pl, did, String(ua || '').slice(0, 300), t, t); } catch (e) { try { console.error('devices:seen:device_platforms', String((e && e.message) || e).slice(0, 140)); } catch (_) {} } }
 
 function touch(token) { D.db.prepare('UPDATE sessions SET last_seen=? WHERE token=? AND (last_seen IS NULL OR last_seen<?)').run(Date.now(), token, Date.now() - 60000); }
+// 2026-12-19 (CI): تواريخ الجلسات في قواعد قديمة ممكن تكون غير صالحة — toISOString كان بيرمي RangeError
+const iso = (v) => { if (!v) return null; const d = new Date(v); return Number.isNaN(d.getTime()) ? null : d.toISOString(); };
 function list(userId, curToken) {
   D.db.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());
   // حالة توثيق الجهاز على كل جلسة (طلب المالك 51484126 عبر Main، p54h18): أي جلسة على حساب المالك، منه أو من غيره، يظهر عليها الجهاز موثوق ولا لا
   const reg = new Map(D.db.prepare('SELECT did,status,confirmed,label,is_agent FROM registered_devices WHERE user_id=?').all(userId).map(r => [r.did, r]));
-  const sessions = D.db.prepare('SELECT token,did,ua,ip,created,last_seen,expires FROM sessions WHERE user_id=? ORDER BY COALESCE(last_seen,0) DESC').all(userId).map(s => { const rg = s.did ? reg.get(s.did) : null; return { id: sid(s.token), device: rg ? (rg.is_agent ? AGENT_LABEL : (rg.label || label(s.ua))) : label(s.ua), ip: s.ip || '', created: s.created ? new Date(s.created).toISOString() : null, last_seen: s.last_seen ? new Date(s.last_seen).toISOString() : null, current: s.token === curToken, reg: rg ? rg.status : (reg.size ? 'unregistered' : null), reg_confirmed: rg ? !!rg.confirmed : false }; });
+  const sessions = D.db.prepare('SELECT token,did,ua,ip,created,last_seen,expires FROM sessions WHERE user_id=? ORDER BY COALESCE(last_seen,0) DESC').all(userId).map(s => { const rg = s.did ? reg.get(s.did) : null; return { id: sid(s.token), device: rg ? (rg.is_agent ? AGENT_LABEL : (rg.label || label(s.ua))) : label(s.ua), ip: s.ip || '', created: iso(s.created), last_seen: iso(s.last_seen), current: s.token === curToken, reg: rg ? rg.status : (reg.size ? 'unregistered' : null), reg_confirmed: rg ? !!rg.confirmed : false }; });
   const blocked = D.db.prepare('SELECT did,label,blocked_at FROM blocked_devices WHERE user_id=? ORDER BY blocked_at DESC').all(userId).map(b => ({ id: sid(b.did), device: b.label, blocked_at: new Date(b.blocked_at).toISOString() }));
   return { sessions, blocked };
 }
