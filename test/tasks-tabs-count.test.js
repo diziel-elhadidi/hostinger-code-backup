@@ -21,7 +21,11 @@ const REAL = { 'instinct-import': 608, agent: 100, 'النظام (تعديل آ�
 t(REAL['المالك'] === 33, 'الـ٣٣ اللي في العدّاد منشئهم «المالك» — ' + REAL['المالك']);
 const mr = src.match(/const isRevRow = \(r\) =>[^;]+;/);
 t(!!mr, 'isRevRow موجودة');
-if (mr) { const f = eval('(' + mr[0].replace(/^const isRevRow = /, '').replace(/;$/, '') + ')');
+if (mr) {
+  const hm = src.match(/const isHumRow = \(r\) =>[^;]+;/);
+  const hum = eval('(' + hm[0].replace(/^const isHumRow = /, '').replace(/;$/, '') + ')');
+  const auto = (r) => /^(system|instinct|النظام|EM-097)$/i.test(String((r && r.created_by) || '').trim()) || String((r && r.created_by) || '').indexOf('آلي') > -1;
+  const f = new Function('isAutoRow', 'isHumRow', 'return (' + mr[0].replace(/^const isRevRow = /, '').replace(/;$/, '') + ')')(auto, hum);
   t(f({ created_by: 'main' }) === true, 'منشئ main (مش آلي ومش مالك) بيدخل تاب المراجعة');
   t(f({ created_by: 'المالك' }) === false, 'المالك مش في تاب المراجعة');
   t(f({ created_by: 'agent' }) === false, 'الآلي مش في تاب المراجعة');
