@@ -10,7 +10,7 @@
     "regression": "node test/regression/sweep.js"
   },
   "dependencies": {
-    "@simplewebauthn/server": "13.3.3"
+    "@simplewebauthn/server": "^13.3.3"
   },
   "engines": {
     "node": ">=22.13"
