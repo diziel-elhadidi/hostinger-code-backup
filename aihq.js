@@ -173,17 +173,19 @@ function payload() {
 
 // ---- شاشة المقر: القرارات + الأقسام + المستشارين + نسبة المشروع (من نفس قاعدة النظام) ----
 // الأقسام: عمود tasks.dept لو موجود ومليان، وإلا من وظيفة المكلّف (نفس قاعدة صفحة الأقسام)
-const HQ_ROLE_DEPT = { 'سيلز': 'sales', 'أوبريشن': 'ops', 'محاسب': 'acc', 'إدارة': 'exec', 'مدير تنفيذي': 'exec', 'مسؤول بيانات': 'data', 'صيانة': 'maint', 'تسويق': 'mkt', 'أمن': 'sec', 'تقنية': 'it' };
+// 2026-12-19 (قرار المستخدم): الأقسام الـ١٧ هي مصدر العدّ الوحيد — tasks.dept. الخريطة دي للعرض/الفلترة بس.
+const ROLE_HUB = { 'سيلز': 'المبيعات والعملاء', 'أوبريشن': 'التشغيل', 'محاسب': 'المالية والتحصيل', 'إدارة': 'حوكمة', 'مدير تنفيذي': 'حوكمة', 'مسؤول بيانات': 'البيانات والتقارير', 'صيانة': 'الأسطول', 'تسويق': 'التسويق', 'أمن': 'الأمن والـIT', 'تقنية': 'الأمن والـIT' };
+const DEPT_LIST = (require('./meta').FIXED || {}).task_depts || [];
 const hqHasCol = (t, c) => { try { return D.db.prepare('PRAGMA table_info("' + t + '")').all().some(r => String(r.name) === c); } catch (e) { return false; } };
 function hqExtra() {
   const TASKS_DEPT = hqHasCol('tasks', 'dept'), TASKS_PCT = hqHasCol('tasks', 'pct');
   let emps = [];
   try { emps = D.db.prepare('SELECT code,name,role,status FROM employees').all(); } catch (e) { emps = []; }
   const roleOf = {}; for (const e of emps) roleOf[String(e.code || '').trim()] = String(e.role || '');
-  const deptOfEmp = (code) => HQ_ROLE_DEPT[roleOf[String(code || '').trim()]] || '';
+  const deptOfEmp = () => '';   // 2026-12-19: مفيش استنتاج قسم من الدور — القسم من tasks.dept بس
   let tks = [];
   try { tks = D.db.prepare('SELECT code,title,status,assignee,created_at,done_at,updated_at,due' + (TASKS_DEPT ? ',dept' : '') + (TASKS_PCT ? ',pct' : '') + ' FROM tasks').all(); } catch (e) { console.error('hq tasks read', e && e.message); tks = []; }
-  const allTasks = tks.map(t => Object.assign({}, t, { dept: (TASKS_DEPT && String(t.dept || '').trim()) ? String(t.dept).trim() : deptOfEmp(t.assignee), pct: TASKS_PCT ? (t.pct || 0) : 0 }));
+  const allTasks = tks.map(t => Object.assign({}, t, { dept: (TASKS_DEPT && String(t.dept || '').trim()) ? String(t.dept).trim() : '', pct: TASKS_PCT ? (t.pct || 0) : 0 }));
   const isDone = (s) => /^(منفذ|منفذة|مكتملة)$/.test(String(s || ''));
   const by = {}; for (const t of allTasks) { const k = String(t.assignee || '').trim(); if (!k) continue; (by[k] = by[k] || []).push(t); }
   const org = emps.map((e) => {
@@ -196,8 +198,9 @@ function hqExtra() {
     return { code: e.code, name: e.name, role: e.role || '', status: e.status || '', dept, tasks: list.length, done, open: list.length - done, pct, last_at: last ? new Date(last).toISOString() : null, ai: /\(AI\)/.test(String(e.name)) };
   });
   const tbp = {}; for (const t of allTasks) { const k = String(t.assignee || '').trim(); if (!k) continue; (tbp[k] = tbp[k] || []).push({ code: t.code, title: t.title, status: t.status, due: t.due, dept: t.dept, pct: t.pct, at: t.updated_at || '' }); }
-  const dc = {}; allTasks.forEach((t) => { const k = t.dept; if (!k) return; dc[k] = dc[k] || { dept: k, total: 0, done: 0 }; dc[k].total++; if (isDone(t.status)) dc[k].done++; });
-  const deptStats = Object.keys(dc).map((k) => dc[k]);
+  const dc = {}; for (const d of DEPT_LIST) dc[d] = { dept: d, total: 0, done: 0 };   // الـ١٧ قسم كلهم بيظهروا حتى لو صفر
+  allTasks.forEach((t) => { const k = t.dept; if (!k) return; dc[k] = dc[k] || { dept: k, total: 0, done: 0 }; dc[k].total++; if (isDone(t.status)) dc[k].done++; });
+  const deptStats = Object.keys(dc).map((k) => dc[k]).sort((a, b) => b.total - a.total || String(a.dept).localeCompare(String(b.dept), 'ar'));
   let decs = [], decisionStats = null;
   try {
     decs = D.db.prepare('SELECT id,text,decided_by,decided_at,source,dept,task_id,artifact_url,status,needs_analysis,to_ref,routing_reason FROM decisions ORDER BY id DESC LIMIT 40').all();
