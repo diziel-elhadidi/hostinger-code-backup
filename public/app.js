@@ -2802,7 +2802,9 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
           if (why == null) return; if (why.trim().length < 5) throw new Error('سبب التجاوز لازم 5 أحرف على الأقل'); body.fin_close_override = why.trim(); } }
 
       if (key === 'offers' && creditOv && creditOv.checked) { const why = (creditOvWhy && creditOvWhy.value || '').trim(); if (why.length < 3) throw new Error('اكتب سبب الموافقة الاستثنائية على الحد الائتماني (3 أحرف على الأقل)'); body.credit_override = true; body.credit_override_reason = why; }   // credit-override-ui
-      if (creating && key === 'tasks') {   // 2026-12-19 (قاعدة المالك): مفيش مهمة تتسجل من غير تحقق — خطوة تانية إلزامية
+      if (creating && key === 'tasks') {   // 2026-12-19 (قاعدة المالك): مفيش مهمة من غير قسم ومكلّف — خطوة تانية إلزامية
+        if (!String(body.dept || '').trim()) { err.textContent = 'مفيش مهمة من غير قسم'; toast('مفيش مهمة من غير قسم — اختار القسم', true); return; }
+        if (!String(body.assignee || '').trim()) { err.textContent = 'مفيش مهمة من غير المكلّف اللي هيقوم بيها'; toast('مفيش مهمة من غير المكلّف اللي هيقوم بيها', true); return; }
         const what = await askText('انت بتتأكد من إيه بالظبط؟', '', { required: true, ok: 'التالي' });
         if (what === null || !String(what).trim()) { err.textContent = 'مفيش مهمة تتسجل من غير تحقق'; toast('مفيش مهمة تتسجل من غير تحقق', true); return; }
         const src = await askText('مصدره إيه؟ (ورقة/شخص/لينك/سجل)', '', { required: true, ok: 'تأكيد وتسجيل' });
