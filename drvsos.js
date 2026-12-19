@@ -206,7 +206,20 @@ function mine(u, driverCode) {
     device_at: r.device_at, arrived_at: r.arrived_at, late: !!r.late, late_by_seconds: r.late_by_seconds || 0,
     lat: r.last_lat || r.lat, lng: r.last_lng || r.lng, last_point_at: r.last_point_at, points: r.points_count || 0,
     ack_by: r.ack_by || null, ack_at: r.ack_at || null, escalated_at: r.escalated_at || null, closed_at: r.closed_at || null });
-  return { open: open ? view(open) : null, history: rows.filter(r => r.status === 'closed').slice(0, 5).map(view), every: 60 };
+  // WP-41 (UJ-DISP-14-4/-6): مع التنبيه بترجع أرقام الطوارئ وناقص شنطة السلامة والبدائل — السواق والغرفة
+  // بيلاقوا الرقم والبديل في نفس الشاشة بدل ما يدوروا.
+  let help = null;
+  try {
+    const EM = require('./emgprep');
+    const rd = EM.readiness({ truck: open ? open.truck : '', op: open ? open.op : '' });
+    help = {
+      numbers: rd.numbers,
+      kit_missing: (rd.kit && rd.kit.missing) || [], kit_unchecked: (rd.kit && rd.kit.unchecked) || [], kit_ok: !!(rd.kit && rd.kit.ok),
+      workshops: [].concat(rd.alternatives.tows || [], rd.alternatives.workshops || []).slice(0, 5).map(function (p) { return { kind: p.kind, name: p.name, phone: p.phone, area: p.area }; }),
+      surveyors: (rd.alternatives.surveyors || []).slice(0, 3).map(function (p) { return { name: p.name, phone: p.phone }; }),
+    };
+  } catch (e) { console.error('sos help:', e && e.message); }
+  return { open: open ? view(open) : null, history: rows.filter(r => r.status === 'closed').slice(0, 5).map(view), every: 60, help: help };
 }
 
 function ack(code, user) {
@@ -320,7 +333,8 @@ async function route(o) {
     const r = D.db.prepare('SELECT * FROM driver_sos WHERE code=?').get(decodeURIComponent(p[1]));
     if (!r) throw nf('التنبيه غير موجود');
     let _ph = ''; try { const _d = D.db.prepare('SELECT phone FROM drivers WHERE code=?').get(String(r.driver || '')); _ph = (_d && _d.phone) || ''; } catch (e) {}   // 2026-12-15: زرار اتصال حقيقي في شاشة الطوارئ
-    return send(res, 200, Object.assign({}, r, { driver_phone: _ph, report_code: r.report || null, points: points(r.code).points, status_ar: STATUS[r.status] || r.status })), true;
+    let _rd = null; try { _rd = require('./emgprep').readiness({ truck: r.truck || '', op: r.op || '' }); } catch (e) { }   // WP-41: البدائل والأرقام والشنطة مع التنبيه
+    return send(res, 200, Object.assign({}, r, { driver_phone: _ph, report_code: r.report || null, points: points(r.code).points, status_ar: STATUS[r.status] || r.status, readiness: _rd })), true;
   }
   if (method === 'POST' && p[1] && p[2] === 'ack') return send(res, 200, ack(decodeURIComponent(p[1]), u)), true;
   if (method === 'POST' && p[1] && p[2] === 'close') { let b = {}; try { b = (await readBody(o.req)) || {}; } catch (e) { b = {}; } return send(res, 200, close(decodeURIComponent(p[1]), u, (b && b.note) || '')), true; }

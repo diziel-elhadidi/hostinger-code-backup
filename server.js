@@ -623,6 +623,12 @@ function prepare(e, input, u, existing, opts = {}) {
     }
     if (moved && (full.driver || full.truck)) { const _pA = after; after = (code) => { if (_pA) _pA(code); try { require('./stages').ensureAssigned(code); } catch (e) {} }; }   // مرحلة الإسناد (٤) — قرار محمد 2026-12-14: بتتسجل أول ما النقلة يبقى عليها عربية وسواق
     if (t && ['في صيانة', 'خارج الخدمة'].includes(t.status) && isAct && moved) throw bad(`الشاحنة ${t.code} حالتها «${t.status}» ومينفعش تتسند لنقلة. غيّر حالتها لـ «متاحة» الأول أو اختار شاحنة تانية.`);   // PH-06-F11
+    // WP-41/UJ-CAP-7: العربية المحجوزة لنقلة تانية ما تتسندش — الحجز قبل النقلة بيمنع التعارض
+    if (isAct && moved && full.truck && String(t ? t.status : '') === 'محجوز') {
+      const _rv = require('./emgprep').activeReservation(full.truck);
+      const _thisOp = String((existing && existing.code) || (input && input.code) || '');
+      if (!_rv || !_rv.operation || String(_rv.operation) !== _thisOp) throw bad(`الشاحنة ${full.truck} محجوزة${_rv && _rv.operation ? ' على النقلة ' + _rv.operation : ' قبل النقلة'} — فكّ الحجز من شاشة الطوارئ أو اختار شاحنة تانية.`);
+    }
     if (isAct && moved) { const _LG = require('./licgate'), _imp = !!(existing && _LG.isImported(existing.source)); if (_imp) _LG.noteImportedSkip(u.username, existing && existing.code, existing && existing.source); try { const _lr = _imp ? null : _LG.assert({ truck: full.truck, driver: full.driver }); if (_lr && _lr.waived && _lr.waived.length) { const _pw = after; after = (code) => { if (_pw) _pw(code); D.audit(u.username, 'op_license_allow', 'operations', code, { waived: _lr.waived, truck: full.truck || null, driver: full.driver || null }); }; } } catch (e) { if (e && e.status === 400) throw bad(e.message); throw e; } }   // LICGATE: رد 400 بالسبب مش 500 + تسجيل أي سماح مؤقت
     // PH-07-F14: بعد القفل المالي الأسعار والكميات ما تتعدّلش، إلا لمدير النظام بسبب مكتوب (5 أحرف على الأقل) بيتسجل في التدقيق
     if (existing && existing.status === 'مقفلة مالياً') {
@@ -1715,6 +1721,7 @@ async function apiInner(req, res, url) {
   }
   if (await require('./reportblock').serve({ req, res, p, method, u, send, readBody, bad, nf })) return;
   if (await require('./drvsos').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
+  if (await require('./emgprep').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // WP-41: الطوارئ قبل الحادث — شركاء/أرقام/شنطة/بدائل/حجز/محضر
   if (await require('./share').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, HttpErr, ip: clientIp(req) })) return;   // 2026-12-15 (عقد المشاركة): share/start · ping · stop · mine · live   // 2026-12-15: تنبيهات طوارئ السواقين (داشبورد: /api/sos)   // RB-1 (2026-12-12): الإبلاغ عن رسالة + حجب مستخدم في محادثة الرحلة (تيست)
   if (await NT.route({ req, res, p, method, u, send, readBody, bad, nf })) return;   // الإشعارات لكل أنواع الحسابات
   if (await require('./adhan').route({ req, res, p, method, u, send, readBody, bad })) return;   // مواقيت الصلاة: تفضيلات + اختبار (2026-12-07)

@@ -17,7 +17,7 @@ const FIXED = {
   party_types: Object.keys(PARTY_TYPES),
   supplier_classes: ['عام','فرد'],   // تقسيم الموردين (م٢): NULL = غير مصنّف
   party_status: ['نشط','غير نشط'],
-  truck_status: ['متاحة','في عملية','في صيانة','خارج الخدمة'],
+  truck_status: ['متاحة','محجوز','في عملية','في صيانة','خارج الخدمة'],   // WP-41/UJ-CAP-7: «محجوز» = حجز قبل النقلة (emgprep.reserve) — مش متاحة لغيره لحد فك الحجز
   driver_status: ['نشط','إجازة','موقوف','غير نشط'],
   employee_roles: ['سيلز','أوبريشن','مدير تنفيذي','محاسب','مسؤول بيانات','إدارة'],
   gap_reasons: ['خصم عميل دائم','منافسة','تحميل جزئي','خطأ تسعير','تاني'],
@@ -395,7 +395,7 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
       F('on_time','تمت في الميعاد؟','select',{opts:'yes_no',edit:['admin','executive','operations','accountant']}), F('issue','مشكلة تشغيلية','text',{edit:['admin','executive','operations','accountant']}), F('cancel_reason','سبب الإلغاء','text',{edit:['admin','executive'],hint:'مطلوب عند تغيير الحالة إلى ملغاة. العملية لا تُحذف.'}),
       C('kinv','العمولة بعملتها (حساب منفصل)','money',{fin:true,group:'cl'}), C('kamt','المدفوع من العمولة','money',{fin:true,group:'cl'}), C('krem','المتبقي من العمولة','money',{fin:true,group:'cl'}),
       C('cinv','القيمة النهائية للعميل','money',{fin:true}), C('camt','دفعات العميل','money',{fin:true}), C('crem','المتبقي على العميل','money',{fin:true}), C('cst','حالة التحصيل','text',Object.assign({fin:true,filter:'select'},badge({'لم يُسعَّر':G.grey,'غير مستحق':G.grey,'لم يُحصّل':G.bad,'محصّل جزئياً':G.warn,'محصّل بالكامل':G.ok}))),
-      C('sinv','القيمة النهائية للمورد','money',{fin:true}), C('s_payable','المعتمد للصرف للمورد','money',{fin:true}), C('samt','دفعات المورد','money',{fin:true}), C('srem','المتبقي للمورد','money',{fin:true}), C('sst','حالة سداد المورد','text',Object.assign({fin:true,filter:'select'},badge({'لم يُسعَّر':G.grey,'غير مستحق':G.grey,'تحت التسوية':G.info,'دفعة مقدمة (تحت التسوية)':G.warn,'لم يُسدد':G.bad,'مسدد جزئياً':G.warn,'مسدد بالكامل':G.ok}))),
+      C('sinv','القيمة النهائية للمورد','money',{fin:true}), C('s_payable','المعتمد للصرف للمورد','money',{fin:true}), C('s_dispute_hold','محتجز نزاع (من مستحق المورد)','money',{fin:true}), C('dispute_claim','مطالبات نزاعات مفتوحة','money',{fin:true}), C('samt','دفعات المورد','money',{fin:true}), C('srem','المتبقي للمورد','money',{fin:true}), C('sst','حالة سداد المورد','text',Object.assign({fin:true,filter:'select'},badge({'لم يُسعَّر':G.grey,'غير مستحق':G.grey,'تحت التسوية':G.info,'دفعة مقدمة (تحت التسوية)':G.warn,'لم يُسدد':G.bad,'مسدد جزئياً':G.warn,'مسدد بالكامل':G.ok}))),
       // استحقاق المورد: بعد التسليم + إثبات التسليم + اعتماد التسوية من الحسابات
       C('pod','إثبات التسليم','text'), C('settle_status','استحقاق المورد','text',Object.assign({filter:'select'},badge({'غير مستحق بعد':G.grey,'ناقص نولون المورد':G.warn,'ناقص إثبات التسليم':G.bad,'ناقص اعتماد الكمية':G.bad,'ناقص البوليصة':G.bad,'ناقص حساب مالك معتمد':G.bad,'ناقص موافقة العميل':G.bad,'جاهز للتسوية':G.warn,'معتمد للصرف':G.ok,'فواتير إيجار دورية':G.info}))),
       F('settled','معتمد للصرف','text',{noform:true,hidden:true}), F('settled_by','اعتمد التسوية','text',{noform:true,nosheet:true}), F('settled_at','تاريخ اعتماد التسوية','date',{noform:true,nosheet:true}),

@@ -111,6 +111,9 @@ function computeAll() {
   const S = D.getSettings(); const today = day;
   const R = {}; for (const e of Object.keys(M.entities)) R[e] = D.allRows(e);
   const by = (arr) => new Map(arr.map(r => [r.code, r]));
+  // WP-41: نزاعات مفتوحة لكل نقلة في استعلام واحد (بدل استعلام لكل نقلة)
+  const disputeBy = new Map();
+  try { for (const _r of D.db.prepare("SELECT operation, COUNT(*) n, COALESCE(SUM(claim),0) c FROM incidents WHERE operation<>'' AND operation IS NOT NULL AND status NOT IN ('تم الحل','مغلق بدون حل') GROUP BY operation").all()) disputeBy.set(String(_r.operation), { n: +_r.n, c: +_r.c }); } catch (e) { }
   const emp = by(R.employees), par = by(R.parties), trk = by(R.trucks), drv = by(R.drivers), off = by(R.offers), ops = by(R.operations);
   // 2026-12-08: المؤرشف يفضل في الخرايط (عشان أسماء السواقين تفضل بترّد جوه النقلات) وبيتشال من قوايم الكيانات
   // الرقم القومي المؤقت: علم واضح لكل صف عشان الشاشات والمستندات تفرّقه عن الحقيقي
@@ -333,7 +336,11 @@ function computeAll() {
     o._clinked = paid(M.PAY_C, x => x.party === o.client && x.cur === cc); o.camt = o._clinked;
     o.kinv = o._due && kx ? round2(o.commission_amt + o.k_vat_amt) : (kx ? 0 : null); o._klinked = kx ? paid(M.PAY_C, x => x.party === o.client && x.cur === kc) : 0; o.kamt = kx ? o._klinked : null;
     o.sinv = o._due && hasS ? round2(o.supplier_price - o._sded) : 0; o._slinked = paid(M.PAY_S, x => x.party === o.supplier && x.cur === sc); o.samt = o._slinked;
-    o.s_payable = o._spay ? o.sinv : 0;                                                          // المستحق للصرف فعلاً (بعد اعتماد التسوية)
+    // WP-41 / UJ-DISP-10-1 (الطوارئ قبل الحادث): النزاع المفتوح على النقلة مش بيمنع القفل المالي.
+    // المبلغ المتنازع عليه بيتحجز من مستحق المورد (ما يتصرفش) ويفضل ظاهر لحد ما النزاع يتقفل.
+    { const _dp = disputeBy.get(String(o.code)) || null; o.dispute_open = _dp ? +_dp.n : 0; o.dispute_claim = _dp ? round2(+_dp.c || 0) : 0;
+      o.s_dispute_hold = (hasS && o._due && o.dispute_claim > 0) ? Math.round(Math.min(o.dispute_claim, Math.max(0, round2(N(o.sinv) - N(o.samt)))) * 100) / 100 : 0; }
+    o.s_payable = o._spay ? round2(o.sinv - N(o.s_dispute_hold)) : 0;                                                          // المستحق للصرف فعلاً (بعد اعتماد التسوية، وناقص المبلغ المتنازع عليه)
     o._others = paid(M.PAY_S, x => x.party !== o.supplier);                                    // دفعات لملاك أو بروكر على نفس النقلة
     const busy = ACTIVE.has(o.status) && (activeByTruck.get(o.truck) || 0) > 1;
     const live = ACTIVE.has(o.status);   // تنبيهات التراخيص وتبعية السائق تخص العمليات الجارية فقط، لا العمليات المنتهية

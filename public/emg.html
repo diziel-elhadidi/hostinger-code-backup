@@ -1,0 +1,181 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الطوارئ قبل الحادث — ديزل</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#14181f;--mut:#66707d;--line:#e3e6eb;--acc:#0d6efd;--ok:#1a7f37;--warn:#b25e00;--bad:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:14px;overflow-x:hidden}
+header.top{background:#fff;border-bottom:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header.top h1{font-size:18px;margin:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
+.chip{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:#fafbfc;color:var(--mut)}
+.chip.ok{color:var(--ok);border-color:#bfe3c8;background:#f0fbf2}
+.chip.bad{color:var(--bad);border-color:#f3c2bd;background:#fdf3f2}
+nav.tabs{display:flex;gap:6px;padding:12px 20px 0;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:8px 8px 0 0;cursor:pointer;font:inherit}
+nav.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{padding:16px 20px 60px;max-width:1180px}
+section{display:none}
+section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px}
+.card h3{font-size:13px;margin:14px 0 8px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th{color:var(--mut);font-weight:600;background:#fafbfc}
+tr.empty td{color:var(--mut);text-align:center;padding:18px}
+input,select,textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:64px;resize:vertical}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+button.btn{font:inherit;border:1px solid var(--acc);background:var(--acc);color:#fff;padding:8px 14px;border-radius:8px;cursor:pointer}
+button.btn.ghost{background:#fff;color:var(--acc)}
+button.btn.danger{background:#fff;color:var(--bad);border-color:#f3c2bd}
+button.btn.sm{padding:5px 10px;font-size:12px}
+.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.row > div{flex:1;min-width:150px}
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.pill.ok{color:var(--ok);border-color:#bfe3c8;background:#f0fbf2}
+.pill.bad{color:var(--bad);border-color:#f3c2bd;background:#fdf3f2}
+.pill.warn{color:var(--warn);border-color:#f0d9b5;background:#fff8ec}
+.msg{font-size:12px;margin-top:8px;min-height:16px}
+.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.help{font-size:12px;color:var(--mut);margin:6px 0 0}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>الطوارئ قبل الحادث</h1>
+  <span class="chip" id="who">—</span>
+  <div class="chips" id="chips"></div>
+</header>
+<nav class="tabs">
+  <button data-tab="prep" class="on">التجهيزات (ورش / ونش / مندوب معاينة)</button>
+  <button data-tab="alt">بدائل وحجز العربية</button>
+  <button data-tab="kit">شنطة السلامة وأرقام الطوارئ</button>
+  <button data-tab="sheets">بلاغات ومحاضر للطباعة</button>
+</nav>
+<main>
+  <!-- ===== التجهيزات ===== -->
+  <section id="tab-prep" class="on">
+    <div class="card">
+      <h2>عقد ورشة / ونش + مندوب معاينة تأمين</h2>
+      <p class="help">كل شريك بيتسجل بأرقامه وشروط العقد والأسعار. زرار «عقد للطباعة» بيطلع العقد بالشروط والأرقام جاهز للتوقيع.</p>
+      <div id="prep-tables"></div>
+    </div>
+    <div class="card">
+      <h2>إضافة / تعديل شريك</h2>
+      <div class="grid">
+        <div><label>النوع</label><select id="p-kind"><option>ورشة</option><option>ونش</option><option>مندوب معاينة تأمين</option></select></div>
+        <div><label>الاسم</label><input id="p-name" placeholder="اسم الورشة / الونش / المندوب"></div>
+        <div><label>التليفون</label><input id="p-phone" placeholder="01xxxxxxxxx"></div>
+        <div><label>تليفون تاني</label><input id="p-phone2"></div>
+        <div><label>المنطقة</label><input id="p-area" placeholder="القاهرة / الإسكندرية / الطريق الصحراوي"></div>
+        <div><label>التغطية</label><input id="p-coverage" placeholder="المحافظات اللي بيغطيها"></div>
+        <div><label>المسؤول</label><input id="p-contact"></div>
+        <div><label>رقم العقد</label><input id="p-contract-no"></div>
+        <div><label>تاريخ العقد</label><input id="p-contract-date" type="date"></div>
+        <div><label>قيمة الاستدعاء (جنيه)</label><input id="p-rate-call" type="number" step="any"></div>
+        <div><label>سعر الكيلومتر (جنيه)</label><input id="p-rate-km" type="number" step="any"></div>
+        <div><label>سعر الساعة (جنيه)</label><input id="p-rate-hour" type="number" step="any"></div>
+        <div><label>شروط السداد</label><input id="p-payment" placeholder="٣٠ يوم من الفاتورة المعتمدة"></div>
+        <div style="grid-column:1/-1"><label>شروط إضافية</label><textarea id="p-terms"></textarea></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div style="flex:0"><button class="btn" id="p-save">حفظ الشريك</button></div>
+        <div style="flex:0"><button class="btn ghost" id="p-reset">جديد</button></div>
+      </div>
+      <div class="msg" id="p-msg"></div>
+    </div>
+  </section>
+
+  <!-- ===== بدائل وحجز ===== -->
+  <section id="tab-alt">
+    <div class="card">
+      <h2>بدائل جاهزة للعربية / النقلة</h2>
+      <div class="row">
+        <div><label>كود العربية</label><input id="a-truck" placeholder="TR-0001"></div>
+        <div><label>كود النقلة (اختياري)</label><input id="a-op" placeholder="OP-0001"></div>
+        <div><label>المنطقة (اختياري)</label><input id="a-area" placeholder="القاهرة"></div>
+        <div style="flex:0"><button class="btn" id="a-load">هات البدائل</button></div>
+      </div>
+      <div class="msg" id="a-msg"></div>
+      <div class="two" style="margin-top:10px">
+        <div><h3>شاحنات بديلة</h3><div id="a-trucks"></div></div>
+        <div><h3>سواقين بدلاء</h3><div id="a-drivers"></div></div>
+      </div>
+      <div class="two">
+        <div><h3>ورش وونش</h3><div id="a-partners"></div></div>
+        <div><h3>مندوب معاينة تأمين</h3><div id="a-surv"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>حجز العربية قبل النقلة</h2>
+      <p class="help">الحجز بيحوّل حالة العربية لـ«محجوز» ويمنع إسنادها لنقلة تانية لحد فك الحجز.</p>
+      <div class="row">
+        <div><label>كود العربية</label><input id="r-truck" placeholder="TR-0001"></div>
+        <div><label>كود النقلة</label><input id="r-op" placeholder="OP-0001"></div>
+        <div><label>من</label><input id="r-from" type="datetime-local"></div>
+        <div><label>إلى</label><input id="r-to" type="datetime-local"></div>
+        <div><label>ملاحظة</label><input id="r-note"></div>
+        <div style="flex:0"><button class="btn" id="r-save">احجز</button></div>
+      </div>
+      <div class="msg" id="r-msg"></div>
+      <h3>الحجوزات القائمة</h3>
+      <div id="r-list"></div>
+    </div>
+  </section>
+
+  <!-- ===== شنطة وأرقام ===== -->
+  <section id="tab-kit">
+    <div class="two">
+      <div class="card">
+        <h2>أرقام الطوارئ</h2>
+        <div id="n-list"></div>
+        <h3>إضافة / تعديل رقم</h3>
+        <div class="grid">
+          <div><label>الاسم</label><input id="n-label"></div>
+          <div><label>الرقم</label><input id="n-number"></div>
+          <div><label>النوع</label><input id="n-kind" placeholder="رسمي / داخلي / تأمين"></div>
+        </div>
+        <div class="row" style="margin-top:10px"><div style="flex:0"><button class="btn" id="n-save">حفظ الرقم</button></div></div>
+        <div class="msg" id="n-msg"></div>
+      </div>
+      <div class="card">
+        <h2>شنطة السلامة</h2>
+        <div class="row">
+          <div><label>العربية</label><input id="k-truck" placeholder="TR-0001"></div>
+          <div style="flex:0"><button class="btn ghost" id="k-load">اعرض</button></div>
+        </div>
+        <div class="msg" id="k-msg"></div>
+        <div id="k-list" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:10px"><div style="flex:0"><button class="btn" id="k-save">تسجيل الفحص</button></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== محاضر ===== -->
+  <section id="tab-sheets">
+    <div class="card">
+      <h2>محضر حادث / بلاغ جاهز للطباعة</h2>
+      <div class="row">
+        <div><label>رقم السجل (IC-…)</label><input id="s-code" placeholder="IC-0001"></div>
+        <div style="flex:0"><button class="btn" id="s-open">افتح المحضر</button></div>
+        <div style="flex:0"><button class="btn ghost" id="s-blank">نموذج فاضي للطباعة</button></div>
+      </div>
+      <p class="help">المحضر بيطلع ببيانات الواقعة والعربية والسائق والموقع وقيمة المطالبة، وخانات توقيع.</p>
+      <div class="msg" id="s-msg"></div>
+      <h3>آخر السجلات المفتوحة</h3>
+      <div id="s-list"></div>
+    </div>
+  </section>
+</main>
+<script src="/emg.js?v=1" defer></script>
+</body>
+</html>
