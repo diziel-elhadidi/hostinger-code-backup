@@ -30,12 +30,13 @@ async function route({ req, res, p, method, send, readBody }) {
   }
   const EMP = String(t.assignee || '').trim();
   if (!EMP) { send(res, 400, { error: 'assignee (كود الموظف المنفذ) مطلوب لكي تُفتح المهمة' }); return true; }
-  const emp = D.db.prepare('SELECT code FROM employees WHERE code=?').get(EMP);
+  const emp = D.db.prepare('SELECT code,dept FROM employees WHERE code=?').get(EMP);
   if (!emp) { send(res, 400, { error: 'كود الموظف غير موجود: ' + EMP }); return true; }
   const mx = D.db.prepare("SELECT COALESCE(MAX(CAST(SUBSTR(code,4) AS INTEGER)),0) c FROM tasks WHERE code LIKE 'TK-%'").get().c;
   const code = 'TK-' + String(mx + 1).padStart(3, '0');
-  D.db.prepare('INSERT INTO tasks(code,title,kind,assignee,status,details,req_text,sec_audience,sec_sensitive,sec_level,close_criteria,origin_source,origin_ref,target_output,target_receiver,requested_by,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .run(code, String(t.title || text.slice(0, 120)), 'وظيفة دور', EMP, 'جديدة', String(t.details || ''), val('req_text'), val('sec_audience'), val('sec_sensitive'), val('sec_level'), val('close_criteria'), val('origin_source'), val('origin_ref'), val('target_output'), val('target_receiver'), 'intake', now, 'intake');
+  const empDept = String((emp && emp.dept) || '').trim() || 'غير مصنّف';   // 2026-12-19 (قاعدة المالك): قسم الطلب الوارد = قسم الموظف المكلّف
+  D.db.prepare('INSERT INTO tasks(code,title,kind,assignee,status,details,req_text,sec_audience,sec_sensitive,sec_level,close_criteria,origin_source,origin_ref,target_output,target_receiver,requested_by,created_at,created_by,dept) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(code, String(t.title || text.slice(0, 120)), 'وظيفة دور', EMP, 'جديدة', String(t.details || ''), val('req_text'), val('sec_audience'), val('sec_sensitive'), val('sec_level'), val('close_criteria'), val('origin_source'), val('origin_ref'), val('target_output'), val('target_receiver'), 'intake', now, 'intake', empDept);
   const r = D.db.prepare('INSERT INTO intake_requests(source,telegram_message_id,chat_id,sender,text,sent_at,kind,status,task_code,missing,link,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .run('telegram', msgId, String(b.chat_id || ''), String(b.sender || ''), text, String(b.sent_at || now), String(b.kind || 'طلب'), 'مهمة', code, null, link, now, 'intake');
   D.audit('intake', 'task_create', 'tasks', code, { from: 'telegram', message: msgId });

@@ -102,6 +102,17 @@ function collect(db) {
   return want;
 }
 
+function deptFor(key) {   // 2026-12-19 (قاعدة المالك): مفيش مهمة من غير قسم — المولّدة بتاخد قسمها من مصدرها
+  const k = String(key || '');
+  if (k.indexOf('appr:signup') === 0) return 'المبيعات والعملاء';
+  if (k.indexOf('edit:/it-perms') === 0 || k.indexOf('edit:/backup-x') === 0) return 'الأمن والـIT';
+  if (k.indexOf('edit:/client-errors') === 0) return 'الكود';
+  if (k.indexOf('edit:/driver-accounts') === 0) return 'الأسطول';
+  if (k.indexOf('edit:/operations') === 0) return 'التشغيل';
+  if (k.indexOf('edit:/expenses') === 0) return 'المالية والتحصيل';
+  return 'غير مصنّف';
+}
+
 function run(D, force) {
   const db = D.db;
   const nowMs = Date.now();
@@ -112,13 +123,13 @@ function run(D, force) {
   const want = collect(db);
   let created = 0, closed = 0, updated = 0;
   const have = new Map(db.prepare('SELECT id,code,title,status,auto_key FROM tasks WHERE auto_key IS NOT NULL').all().map((r) => [r.auto_key, r]));
-  const ins = db.prepare('INSERT INTO tasks(code,title,project,assignee,due,priority,status,related,details,created_at,updated_at,created_by,auto_key,req_text,origin_source,origin_ref,target_output,target_receiver,close_criteria,sec_audience,sec_sensitive,sec_level,verified_by,verified_at,verify_note) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');   // 2026-12-19: بوابة التحقق — المهمة المولّدة متحققة من مصدرها   // 2026-12-13: المهام الآلية بتتفتح كاملة بالحقول التسعة
+  const ins = db.prepare('INSERT INTO tasks(code,title,project,assignee,due,priority,status,related,details,created_at,updated_at,created_by,auto_key,req_text,origin_source,origin_ref,target_output,target_receiver,close_criteria,sec_audience,sec_sensitive,sec_level,verified_by,verified_at,verify_note,dept) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');   // 2026-12-19: بوابة التحقق — المهمة المولّدة متحققة من مصدرها   // 2026-12-13: المهام الآلية بتتفتح كاملة بالحقول التسعة
   for (const [key, t] of want) {
     const cur = have.get(key);
     if (!cur) {
       const code = 'AUTO-' + crypto.createHash('md5').update(key).digest('hex').slice(0, 8).toUpperCase();
       try {
-        ins.run(code, t.title, PROJECT, t.assignee || '', t.due || null, t.priority || 'متوسطة', 'جديدة', t.related || '', t.details || '', now, now, AUTO_BY, key, t.title + (t.details ? ' — ' + t.details : ''), 'مزامنة آلية: ' + PROJECT, t.related || key, 'إقفال البند: ' + t.title, t.assignee || 'الإدارة', 'دليل إقفال على البند (لينك/صورة/فيديو)', t.assignee || 'الإدارة', 'لا', 'عادي', 'system:source', now, 'تحقق آلي: المهمة مولّدة من مصدر موثّق (' + key + ')');
+        ins.run(code, t.title, PROJECT, t.assignee || '', t.due || null, t.priority || 'متوسطة', 'جديدة', t.related || '', t.details || '', now, now, AUTO_BY, key, t.title + (t.details ? ' — ' + t.details : ''), 'مزامنة آلية: ' + PROJECT, t.related || key, 'إقفال البند: ' + t.title, t.assignee || 'الإدارة', 'دليل إقفال على البند (لينك/صورة/فيديو)', t.assignee || 'الإدارة', 'لا', 'عادي', 'system:source', now, 'تحقق آلي: المهمة مولّدة من مصدر موثّق (' + key + ')', deptFor(key));
         created++;
       } catch (e) { /* كود مكرر */ }
     } else if (cur.title !== t.title || cur.status === 'مكتملة') {
@@ -146,4 +157,4 @@ function run(D, force) {
 
 function maybeRun(D) { try { return run(D, false); } catch (e) { return { error: e.message }; } }
 
-module.exports = { run, maybeRun };
+module.exports = { run, maybeRun, deptFor };
