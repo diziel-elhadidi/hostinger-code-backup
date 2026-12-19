@@ -128,6 +128,7 @@ function run(D, force) {
     }
   }
   for (const [key, cur] of have) {
+    if (String(key).indexOf('plan:') === 0) continue;   // 2026-12-19 (قرار المالك): بنود الخطة حالتها بيد المالك — المزامنة متلمسهاش
     if (!want.has(key) && cur.status !== 'مكتملة' && cur.status !== 'ملغاة') {
       let demo = false;
       if (String(key).startsWith('op:')) { try { const r = db.prepare('SELECT is_test FROM operations WHERE code=?').get(String(key).slice(3)); demo = !!(r && r.is_test === 1); } catch (e) {} }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
