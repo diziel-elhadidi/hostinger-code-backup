@@ -10,6 +10,11 @@ function run(cmd, args, ms) {
 }
 
 function git() {
+  // 2026-12-19 (قرار main): الكوميت المعروض = الكوميت اللي اتنشر فعلًا (deployed.json)، مش git rev-parse لشجرة واقفة.
+  try { const dp = require('./deployed').read(D);
+    if (dp.commit) return { local: dp.commit, remote: dp.commit, equal: !!dp.ok, branch: 'deployed', why: dp.why || null, deployed: { at: dp.at, pid: dp.pid, files: (dp.files || []).length, live: !!dp.live } };
+    return { local: null, remote: null, equal: false, branch: 'deployed', why: dp.why, deployed: null };
+  } catch (e) {}
   const local = run('git', ['rev-parse', 'HEAD'], 3000);
   if (!local) return { local: null, remote: null, equal: null, why: 'تعذّرت قراءة كوميت الشجرة' };
   let remote = null, why = null;

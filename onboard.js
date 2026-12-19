@@ -269,7 +269,7 @@ function convert(s, b, admin, bad) {
   }
   // المستندات المعتمدة تنتقل لمرفقات السجل الجديد
   if (attachTo) for (const d of docsOf(s.id)) if (d.stored) { const isOpt = attachTo[0] === 'drivers' && ['شهادة تحليل مخدرات', 'فيش جنائي', 'تصريح دخول', 'تأشيرة'].includes(d.title);   // مستندات السائق الاختيارية تبقى بنوعها حتى تظهر في شاشة المستندات
-      const ar = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run(attachTo[0], attachTo[1], isOpt ? d.title : 'أخرى', d.name, d.mime, d.size, d.stored, d.title, d.uploaded_at || D.now(), user.username);
+      const ar = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run(attachTo[0], attachTo[1], ((isOpt || (() => { try { return require('./docacl').LICENSE_KINDS.indexOf(String(d.title || '')) >= 0; } catch (e) { return false; } })()) ? d.title : 'أخرى'), d.name, d.mime, d.size, d.stored, d.title, d.uploaded_at || D.now(), user.username);   // 2026-12-19 (بند 15): نوع المستند الأصلي بيتحفظ لو محكوم (docacl بيعتمد على النوع)
       D.bump();   // D21: كتابة SQL مباشرة لازم تبطل كاش compute
       if (isOpt && d.status === DOC.ok) D.db.prepare("UPDATE attachments SET review='معتمد', review_by=?, review_at=? WHERE id=?").run(d.decided_by || user.username, d.decided_at || D.now(), ar.lastInsertRowid); D.db.prepare('UPDATE signup_docs SET stored=NULL WHERE id=?').run(d.id); }
       D.bump();   // D21: كتابة SQL مباشرة لازم تبطل كاش compute

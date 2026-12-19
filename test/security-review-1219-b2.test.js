@@ -34,6 +34,9 @@ try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, f
 try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => {}, note: () => {}, warn: () => {} } }; } catch (e) {}
 
 const D = require('../db');
+try { require('../paytransfer');
+  if (!D.db.prepare('SELECT COUNT(*) c FROM pay_transfer_accounts').get().c) D.db.prepare("INSERT INTO pay_transfer_accounts(channel,holder,bank,account_no,active) VALUES('بنك','اختبار','بنك اختبار','1234567890',1)").run();
+} catch (e) { console.log('paytransfer bootstrap:', e.message); }   // 2026-12-19: الجدول pay_transfer_accounts بيتعمل عند تحميل الموديول
 const { server } = require('../server');
 D.setSetting('task_ref_guard', 'off');
 
@@ -202,6 +205,21 @@ function call(method, url, opt) {
   D.db.prepare("UPDATE offers SET client='CD-002' WHERE code='OF-1'").run();
   { const out = require('../ocprice').applyOnCreate('OP-1'); const row = D.db.prepare("SELECT c_rate, calc, priced_by FROM operations WHERE code='OP-1'").get();
     ok(out && out.priced_by === 'agreement' && row.c_rate === 500 && row.calc === 'بالوزن (طن)', '٢٥ب) نفس العميل: السعر والوحدة اتكتبوا (كان calc فاضي)', { out, row }); }
+
+  // ===== ١٤) البصمة تتلغي مع تغيير كلمة المرور =====
+  { const uPk = user('b2-pk', 'operations'); const tPk = sess(uPk);
+    try { require('../webauthn').ensure(D); } catch (e) {}
+    ins('webauthn_creds', { credential_id: 'b2-cred-1', user_id: uPk, public_key: Buffer.from([0]), sign_count: 0, transports: '[]', created_at: now });
+    ok(!!D.db.prepare('SELECT 1 FROM webauthn_creds WHERE user_id=?').get(uPk), '١٤أ) بصمة مسجلة على الحساب');
+    r = await call('POST', '/api/password', { cookie: 'sid=' + tPk, body: { old: 'pw-b2-pk', new: 'newpw-b2-pk-123456' } });
+    ok(r.status === 200, '١٤ب) تغيير كلمة المرور → ٢٠٠', r.status + ' ' + r.body.slice(0, 120));
+    ok(!D.db.prepare('SELECT 1 FROM webauthn_creds WHERE user_id=?').get(uPk), '١٤ج) بصمات الحساب اتلغت مع تغيير كلمة المرور (كانت بتفضل للأبد)', 'لسه موجودة'); }
+
+  // ===== ١٥ و١٦) نوع مستندات السواق + تأكيد المورد لعرضه =====
+  { const ob = fs.readFileSync(path.join(__dirname, '..', 'onboard.js'), 'utf8');
+    ok(/require\('\.\/docacl'\)\.LICENSE_KINDS\.indexOf\(String\(d\.title/.test(ob) && /\? d\.title : 'أخرى'/.test(ob), '١٥) مستندات التسجيل بتتحفظ بنوعها الأصلي لو محكوم (مش كله «أخرى»)', 'لسه أخرى'); }
+  { const qs = fs.readFileSync(path.join(__dirname, '..', 'quotes.js'), 'utf8');
+    ok(/b\.confirm === true/.test(qs) && /confirmQuote\(q, f0, u\.username\)/.test(qs), '١٦) المورد بيقدر يأكّد عرضه المقبول من مساره (b.confirm)', 'مش موجود'); }
 
   // ===== ٢٦) سكريبت من برة الريبو =====
   { const src = fs.readFileSync(path.join(__dirname, '..', 'nightly.js'), 'utf8');
