@@ -867,7 +867,7 @@ async function route(ctx) {
       const docs = (code) => D.db.prepare("SELECT id,kind,name,mime,size,created_at,created_by FROM attachments WHERE entity='drivers' AND ref_code=? ORDER BY id DESC").all(String(code || ''));
       if (method === 'GET') return send(res, 200, { driver: row ? { code: row.code, name: row.name, phone: row.phone, license_no: row.license_no || '', license_exp: row.license_exp || null, status: row.status, approval: row.approval } : null, docs: row ? docs(row.code) : [], kinds: DOCS }), true;
       if (method === 'POST') {
-        if (row) throw bad('عندك سجل سائق بالفعل (' + row.code + ')');
+        if (row) throw bad('لديك سجل سائق بالفعل (' + row.code + ')');
         const b = await readBody(req);
         const name = String(b.name || u.name || '').trim().slice(0, 80); if (name.length < 3) throw bad('اكتب الاسم كامل');
         const phone = String(b.phone || '').replace(/[^0-9]/g, ''); if (!/^01[0-9]{9}$/.test(phone)) throw bad('اكتب رقم موبايل صحيح (11 رقم يبدأ بـ01)');
@@ -943,7 +943,7 @@ async function route(ctx) {
     }
     if (method === 'POST' && p[1] === 'account' && p[2] === 'delete') {   // 2026-12-15 (قرار main): مسار واحد للحذف — طلب في نفس الطابور، والحساب يبقى شغال حتى التنفيذ
       const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود');
-      if (!x.perms.owner) throw forbid('حذف الحساب لصاحب الحساب بس. كلّم الشخص المفوَّض في مؤسستك.');
+      if (!x.perms.owner) throw forbid('حذف الحساب لصاحب الحساب فقط. تواصل مع الشخص المفوَّض في مؤسستك.');
       const b = await readBody(req);
       if (String(b.confirm || '').trim() !== 'حذف') throw bad('للتأكيد اكتب كلمة «حذف» في الخانة.');
       const AD = require('./accountdel'); AD.ensure();
@@ -1367,7 +1367,7 @@ async function route(ctx) {
       }
       if (p[1] === 'requests' && p[2] === 'draft' && !p[3] && kind === 'client') {   // 2026-12-06 (تليجرام 67459358): مسودة برقم من أول الفلو
         if (!x.perms.request) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
-        if (waiting('offers', r => r.client === party.code && r.status === 'مسودة') >= 5) throw bad('عندك مسودات كتير مفتوحة. كمّل واحدة منها الأول.');
+        if (waiting('offers', r => r.client === party.code && r.status === 'مسودة') >= 5) throw bad('لديك مسودات كثيرة مفتوحة. أكمل واحدة منها أولًا.');
         const dr = ctx.prepare('offers', { client: party.code, status: 'مسودة', from_place: '', to_place: '', source: 'تطبيق' }, { role: 'sales', username: u.username, name: u.name }, null, { source: 'تطبيق' });
         const dcode = D.tx(() => D.insert('offers', dr.out, u.username));
         return send(res, 200, { code: dcode, status: 'مسودة' }), true;
@@ -1755,7 +1755,7 @@ async function route(ctx) {
             const approx = Math.floor(rawData.length * 3 / 4);
             if (!(approx > 0)) throw bad('هناك صورة فارغة. أزلها وأرسل مرة أخرى.');
             if (approx > 2 * 1024 * 1024) throw bad('الصورة «' + String((it && it.name) || '') + '» أكبر من ٢ ميجا. صغّرها وأرسل مرة أخرى — البلاغ لم يُسجل.');
-            if (phTotal + approx > 5 * 1024 * 1024) throw bad('مجموع الصور أكبر من ٥ ميجا. قلّل عدد الصور أو صغّرها — البلاغ ماتسجلش.');
+            if (phTotal + approx > 5 * 1024 * 1024) throw bad('مجموع الصور أكبر من ٥ ميجا. قلّل عدد الصور أو صغّرها — لم يُسجَّل البلاغ.');
             phTotal += approx;
           }
           for (const it of b.photos) phFiles.push(EXP.storeUpload((it && it.name) || 'photo.jpg', String((it && it.data) || '').replace(/^data:[^,]*,/, ''), bad, ['.jpg', '.jpeg', '.png', '.webp']));

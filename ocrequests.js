@@ -3,7 +3,7 @@
 // وفريق ديزل هو الذي يحوّله عقدًا مفتوحًا بالسعر والشروط. لا تحويل تلقائي، والعميل لا يوافق على سعر.
 const D = require('./db');
 const OC = require('./opencontracts');
-const LABEL = { new: 'جديد', review: 'تحت المراجعة', converted: 'اتحوّل لعقد', rejected: 'مرفوض' };
+const LABEL = { new: 'جديد', review: 'تحت المراجعة', converted: 'تم التحويل إلى عقد', rejected: 'مرفوض' };
 const STATUSES = ['new', 'review', 'converted', 'rejected'];
 const CLIENT_ROLES = ['portal'];
 const STAFF_READ = ['admin', 'executive', 'sales_mgr', 'acc_mgr', 'accountant', 'ops_mgr', 'sales', 'operations'];
@@ -73,7 +73,7 @@ async function ocCall(p, method, body, u) {
 async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }) {
   // ---------- العميل: /api/portal/contract-requests ----------
   if (p[0] === 'portal' && p[1] === 'contract-requests') {
-    if (!u || !CLIENT_ROLES.includes(String(u.role || ''))) throw forbid('طلب عقد التشغيل من حساب العميل بس');
+    if (!u || !CLIENT_ROLES.includes(String(u.role || ''))) throw forbid('طلب عقد التشغيل من حساب العميل فقط');
     ensure();
     const myParty = U(String(u.party || '').trim());
     if (!myParty) throw forbid('الحساب غير مربوط بطرف');
@@ -112,10 +112,10 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
 
   // ---------- فريق ديزل: /api/open-contract-requests ----------
   if (p[0] !== 'open-contract-requests') return false;
-  if (!u || !STAFF_READ.includes(String(u.role || ''))) throw forbid('طلبات عقود التشغيل لفريق ديزل بس');
+  if (!u || !STAFF_READ.includes(String(u.role || ''))) throw forbid('طلبات عقود التشغيل لفريق ديزل فقط');
   ensure();
   const canWrite = STAFF_WRITE.includes(String(u.role || ''));
-  const need = () => { if (!canWrite) throw forbid('مراجعة وتحويل طلبات العقود للمبيعات والإدارة والتشغيل بس'); };
+  const need = () => { if (!canWrite) throw forbid('مراجعة وتحويل طلبات العقود للمبيعات والإدارة والتشغيل فقط'); };
   const code = p[1] ? decodeURIComponent(p[1]) : null;
 
   if (method === 'GET' && !code) {

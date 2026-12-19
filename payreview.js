@@ -100,7 +100,7 @@ async function route({ req, res, p, method, u, send, forbid }) {
   if (p[0] !== 'pay' || p[1] !== 'review') return false;
   if (!u) throw forbid('سجّل الدخول');
   // مراجعة الدفعات فيها مبالغ ومراجع دفع: للمالية والإدارة بس (كانت مفتوحة لأي حساب مسجّل دخول)
-  { const SC = require('./scope'), EX = require('./extras'); if (!(SC.top(u) || SC.moneyBoss(u) || EX.isFin(u))) throw forbid('مراجعة الدفعات للمالية والإدارة بس'); }
+  { const SC = require('./scope'), EX = require('./extras'); if (!(SC.top(u) || SC.moneyBoss(u) || EX.isFin(u))) throw forbid('مراجعة الدفعات للمالية والإدارة فقط'); }
   if (method !== 'GET') return false;
   const rows = pendingRows();
   send(res, 200, { count: rows.length, rows });

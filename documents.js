@@ -752,7 +752,7 @@ async function route(ctx) {
   if (p[0] !== 'documents') return false;
   const ip = clientIp(req);
   const isAdmin = u.role === 'admin';
-  if (!visibleSections(u).length && !isAdmin) throw forbid('مالكش صلاحية على أي قسم في المستودع. كلّم مدير النظام.');
+  if (!visibleSections(u).length && !isAdmin) throw forbid('ليست لديك صلاحية على أي قسم في المستودع. تواصل مع مدير النظام.');
 
   // الأقسام
   if (p[1] === 'sections') {
