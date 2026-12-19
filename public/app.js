@@ -3634,7 +3634,11 @@ async function pageMyHR(main) {
     me.slips.length ? [h('h3', {}, 'كشوف مرتبي'), h('div', { class: 'tbl' }, h('table', { class: 'mini' }, thd(['الشهر', 'الصافي', 'تاريخ الترحيل']), h('tbody', {}, me.slips.map(x => h('tr', { style: 'cursor:default' }, h('td', {}, x.month), h('td', { class: 'num' }, h('b', {}, money2(x.net))), h('td', {}, fmtDate(x.posted_at)))))))] : null);
 }
 async function pageLeaves(main) {
-  const ui = S.ui.leaves || (S.ui.leaves = { st: '' }); const d = await api('hr/leaves' + (ui.st ? '?status=' + encodeURIComponent(ui.st) : '')); const hr = S.meta.user.hr;
+  const ui = S.ui.leaves || (S.ui.leaves = { st: '' });
+  // 2026-12-19 (عيب IT-06): السيرفر بيطلب from وto — الكلاينت كان بيبعتهم فاضيين فكان بيرجع 400 «مطلوبين بصيغة YYYY-MM-DD».
+  { const _t = new Date(), _f = new Date(Date.now() - 365 * 86400000), _p2 = (x) => String(x.getDate()).padStart(2, '0'), _ymd = (x) => x.getFullYear() + '-' + _p2(x) + '-' + String(x.getMonth() + 1).padStart(2, '0');
+    ui.from = ui.from || _ymd(_f); ui.to = ui.to || _ymd(_t); }
+  const d = await api('hr/leaves?from=' + encodeURIComponent(ui.from) + '&to=' + encodeURIComponent(ui.to) + (ui.st ? '&status=' + encodeURIComponent(ui.st) : '')); const hr = S.meta.user.hr;
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'الإجازات'), h('span', { class: 'sp' }), hr.self ? h('button', { class: 'btn', onclick: () => leaveForm() }, '+ طلب إجازة') : null),
     h('div', { class: 'chips' }, [''].concat(d.statuses).map(s => h('button', { class: 'chip' + (ui.st === s ? ' on' : ''), onclick: () => { ui.st = s; route(); } }, s || 'الكل'))),
     leavesTable(d.rows, { name: true, decide: (r) => r.can_decide, cancel: (r) => r.can_cancel }));
@@ -4951,7 +4955,9 @@ async function pageNotifications(main) {
   await load(true);
 }
 async function pageActlog(main) {   // سجل النشاط الموحد (p54h17): تدقيق + نسخ + بريد في مكان واحد، الاحتفاظ 180 يوم
-  const d = await api('actlog'); const rows = d.rows || [];
+  // 2026-12-19 (عيب IT-07): الشاشة كانت بتطلع فاضية لما السيرفر يرفض (403 «مقفول: محتاج منحة من المالك») — الوقتي بتوري السبب.
+  let d; try { d = await api('actlog'); } catch (e) { main.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل سجل النشاط'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة'))); return; }
+  const rows = d.rows || [];
   const q = h('input', { placeholder: 'بحث في المستخدم أو الكود أو التفاصيل', 'aria-label': 'بحث' });
   const src = h('select', { 'aria-label': 'المصدر' }, h('option', { value: '' }, 'كل المصادر'), [...new Set(rows.map(r => r.src))].sort().map(x => h('option', { value: x }, x)));
   const act = h('select', { 'aria-label': 'الحدث' }, h('option', { value: '' }, 'كل الأحداث'), [...new Set(rows.map(r => r.action))].sort().map(a => h('option', { value: a }, AUDIT_AR[a] || a)));
