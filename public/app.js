@@ -2114,7 +2114,32 @@ function boardView(main, { key, ent, rows, ui, openForm, draw, reload, pageData 
       c.tag || c.label ? h('div', { class: 'ktags' }, c.tag ? h('span', { class: 'ktag', style: 'background:' + c.tagBg }, c.tag) : null, c.label ? h('span', { class: 'ktag', style: 'background:' + (c.labelBg || '#EEF1F8') }, c.label) : null) : null, h('b', {}, txt(c.title)), c.sub ? h('small', {}, txt(c.sub)) : null, c.next ? h('small', { class: c.late ? 'err' : '' }, c.next) : null, r.next_reminder ? h('small', { class: 'krem' + (/فات/.test(String(r.next_reminder)) ? ' late' : '') }, txt(r.next_reminder)) : null, c.act ? h('button', { class: 'kact', draggable: 'false', onclick: (e) => { e.stopPropagation(); c.act.run(); }, onkeydown: (e) => e.stopPropagation() }, c.act.label) : null,
       h('div', { class: 'kfoot' }, c.who ? h('span', { class: 'kav', style: 'background:' + avColor(c.who), title: c.who }, initials(c.who)) : h('span', {}), c.who ? h('span', { class: 'kwho' }, c.who) : null, h('span', { class: 'sp' }), c.extra ? h('span', { class: 'kx' }, c.extra) : null, c.count != null ? h('span', { class: 'kx', title: B.countTip || 'عدد التواصلات' }, icon(['M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z'], 15), ' ' + c.count) : null));
     el.addEventListener('dragstart', (e) => { dragged = r; el.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', r.code); } catch {} }); el.addEventListener('dragend', () => { dragged = null; el.classList.remove('drag'); }); return el; };
-  const moreBtn = (() => { const cap = Math.max(1, +(ui.cardCap || 100)); const loaded = (rows || []).length, total = (pageData && pageData.total) || loaded; if (loaded >= total && cap >= loaded) return null; return h('div', { style: 'display:flex;justify-content:center;margin:14px 0 4px' }, h('button', { class: 'btn ghost', onclick: async () => { ui.cardCap = cap + 100; if (ui.cardCap > loaded && loaded < total && reload) { ui.appendRows = true; ui.page = (ui.page || 0) + 1; await reload(); } else draw(); } }, 'حمّل الباقي (+100 كارت) — معروض ' + Math.min(cap, loaded) + ' من ' + total)); })();   // 2026-12-19 (طلب المالك): مفيش رسم 799 كارت مرة واحدة
+  // 2026-12-19 (قرار محمد): تحميل تدريجي بدل سقف ١٠٠ وزرار — أول ١٠٠ فورًا، والباقي مع النزول
+  const moreBtn = (() => {
+    const cap = Math.max(1, +(ui.cardCap || 100));
+    const loaded = (rows || []).length, total = (pageData && pageData.total) || loaded;
+    const shown = Math.min(cap, loaded);
+    const done = loaded >= total && cap >= loaded;
+    const box = h('div', { style: 'display:flex;justify-content:center;margin:14px 0 4px' });
+    const lbl = h('small', { class: 'muted' }, done ? ('وصلت لآخر ' + total) : ('معروض ' + shown + ' من ' + total));
+    box.append(lbl);
+    if (!done) {
+      const spin = h('small', { class: 'muted', style: 'margin-inline-start:8px' }, '');
+      box.append(spin);
+      const more = async () => {
+        if (box.getAttribute('data-busy')) return; box.setAttribute('data-busy', '1'); spin.textContent = 'بيحمّل…';
+        ui.cardCap = cap + 100;
+        if (ui.cardCap > loaded && loaded < total && reload) { ui.appendRows = true; ui.page = (ui.page || 0) + 1; try { await reload(); } catch (e) { spin.textContent = ''; } }
+        else draw();
+      };
+      box.addEventListener('click', more);
+      try {
+        const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); more(); } }, { rootMargin: '300px' });
+        io.observe(box);
+      } catch (e) { /* متصفح قديم: الضغط على الشريط */ }
+    }
+    return box;
+  })();
   const isShut = (name) => !!(B.fold && B.fold.includes(name) && !(ui.unfold || {})[name]);   // عمود مطوي زي الفولدر (زي مفقودة)
   const colEl = (name) => { const items = list.filter(r => r[B.col] === name).sort(ROW_ORDERS[key] ? rowCmp(ent.fields, ui.sort || '-id') : (a, b) => (+b.id || 0) - (+a.id || 0)); /* الأحدث فوق: الكارت الجديد يظهر أول العمود، إلا لو اختار ترتيب تاني */ const color = B.colors[name] || '#6C5CE7';
     const fold = B.fold && B.fold.includes(name), shut = isShut(name), tgl = () => { ui.unfold = Object.assign({}, ui.unfold, { [name]: shut }); draw(); };   // عمود مطوي زي الفولدر (زي مفقودة): بيتفتح بالضغط، والسحب عليه شغال وهو مقفول
@@ -2674,7 +2699,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     const search = h('input', { type: 'search', placeholder: 'بحث في كل البيانات…', value: ui.search, oninput: (e) => { ui.search = e.target.value; clearTimeout(ui.t); ui.t = setTimeout(() => { apply(); const s = $('input[type=search]'); if (s) { const pos = e.target.selectionStart; s.focus(); s.setSelectionRange(pos, pos); } }, 300); } });
     main.replaceChildren(
       h('div', { class: 'head' }, h('h2', {}, pv ? pv.title : (accTabs(key) && key === 'ledger') ? 'الحسابات' : ent.title), all.some(r => r.sample) ? dzSampleBadge() : null,
-        key === 'tasks' ? (() => { const _n = (rows || []).length, _t = (pageData && (pageData.total || 0)) || 0, _a = (((S.dzTaskStats || {}).all) || {}).total || 0; const _ok = _t === _a && _a > 0; return h('span', { class: 'badge', title: 'عداد تشخيصي: إجمالي السيرفر مقابل عدّاد /api/taskstats', style: 'background:' + (_ok ? '#DDF3E4' : '#FDE2E2') + ';color:' + (_ok ? '#1B2A31' : '#C0392B') + ';font-weight:700' }, 'السيرفر ' + _t + ' = العدّاد ' + _a + (_ok ? ' ✓' : ' ✗') + ' · معروض ' + _n); })() : null, BOARDS[key] ? viewTabs(ui, draw, reload, key === 'tasks' ? [['byemp', 'بالموظف']] : null) : null, BOARD_CFG[key] && !BOARDS[key] ? h('a', { class: 'btn ghost', href: BOARD_HASH(key) }, 'عرض كانبان') : null, h('span', { class: 'sp' }), orderCtl(key, ui, rows, draw),
+        key === 'tasks' ? (() => { const _n = (rows || []).length, _t = (pageData && (pageData.total || 0)) || 0, _a = (((S.dzTaskStats || {}).all) || {}).total || 0; const _ok = _t === _a && _a > 0; return h('span', { class: 'badge', title: 'عداد تشخيصي: إجمالي السيرفر مقابل عدّاد /api/taskstats', style: 'background:' + (_ok ? '#DDF3E4' : '#FDE2E2') + ';color:' + (_ok ? '#1B2A31' : '#C0392B') + ';font-weight:700' }, 'السيرفر ' + _t + ' = العدّاد ' + _a + (_ok ? ' ✓' : ' ✗') + ' · معروض ' + _n + ' من ' + (_a || _t)); })() : null, BOARDS[key] ? viewTabs(ui, draw, reload, key === 'tasks' ? [['byemp', 'بالموظف']] : null) : null, BOARD_CFG[key] && !BOARDS[key] ? h('a', { class: 'btn ghost', href: BOARD_HASH(key) }, 'عرض كانبان') : null, h('span', { class: 'sp' }), orderCtl(key, ui, rows, draw),
         ent.can.create && !ent.system ? [h('button', { class: 'btn', onclick: () => openForm(null) }, '+ جديد'), h('button', { class: 'btn ghost', onclick: () => importSheet() }, 'استيراد Excel / CSV')] : null,
         h('button', { class: 'btn ghost', onclick: () => exportCsv(v.list, v.cols) }, 'تصدير CSV'), ent.system ? null : h('button', { class: 'btn ghost', onclick: () => colsDialog() }, 'الأعمدة'), archTgl(), advFilterCtl(), savedFiltersCtl(),
         listHasFilter(ui) || ui.quick ? h('button', { class: 'btn ghost', onclick: () => { ui.filters = {}; ui.search = ''; ui.quick = ''; ui.late = false; ui.adv = null; ui.page = 0; listSyncUrl(key, ui, navKey); reload(); } }, 'مسح الفلاتر') : null),
