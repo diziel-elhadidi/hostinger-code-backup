@@ -4988,6 +4988,35 @@ function taskProofsBox(t) {   // 2026-12-19 (قاعدة المستخدم): قس�
       try { await api('taskproofs', { method: 'POST', body: { code: t.code, kind: kind.value, ref: ref.value, note: note.value, screen_no: sc.value, button_no: bt.value } }); toast('اتسجل الدليل ' + sc.value + '/' + bt.value); ref.value = ''; note.value = ''; draw(); }
       catch (e) { err.textContent = tr(e.message); }
     } }, '+ دليل')), err);
+  // 2026-12-19 (طلب محمد): سلسلة الاعتماد على البند — الزرار بيظهر بس لما يكون مسموح بالدور والحالة، ومفيش زرار بيضرب 403.
+  const chain = h('div', {});
+  const cbox = h('div', {});
+  chain.append(h('b', { style: 'display:block;margin:10px 0 4px' }, 'سلسلة الاعتماد'), cbox);
+  const drawChain = () => {
+    const cur = String(t.proof_kind || 'none');
+    const role = String((S.meta && S.meta.user && S.meta.user.role) || '');
+    const rev = ['admin', 'executive'].includes(role);
+    const btns = [];
+    if (cur === 'none' || cur === 'pending_review') btns.push(['submit', 'إرسال للمراجعة', 'gold']);
+    if (rev && cur === 'pending_review') { btns.push(['review', 'مراجعة ورفع للاعتماد', 'gold']); btns.push(['reject', 'رفض', 'ghost']); }
+    if (rev && cur === 'pending_approval') { btns.push(['approve', 'اعتماد', 'gold']); btns.push(['reject', 'رفض', 'ghost']); }
+    const evIn = h('input', { placeholder: 'الدليل: لينك أو ملاحظة', dir: 'ltr', style: 'min-width:240px' });
+    const noteIn = h('input', { placeholder: 'ملاحظة المراجعة / سبب الرفض', style: 'min-width:200px' });
+    const e2 = h('div', { class: 'err' });
+    const NEXT = { submit: 'pending_review', review: 'pending_approval', approve: 'proof', reject: 'none' };
+    const fire = async (act) => {
+      e2.textContent = '';
+      const note = act === 'submit' ? (noteIn.value || evIn.value) : noteIn.value;
+      try { await api('planflow', { method: 'POST', body: { code: t.code, action: act, evidence: evIn.value, note } }); toast('اتسجل: ' + act); t.proof_kind = NEXT[act]; if (act === 'reject') t.status = 'قيد التنفيذ'; drawChain(); }
+      catch (e) { e2.textContent = tr(e.message); }
+    };
+    cbox.replaceChildren(
+      h('div', { style: 'margin:4px 0;font-size:.92em' }, h('span', { class: 'badge', style: 'background:#E8EEF1' }, ({ none: 'بلا دليل', pending_review: 'بانتظار مراجعة كلود', pending_approval: 'بانتظار اعتماد المالك', proof: 'معتمد بدليل' })[cur] || cur), t.reject_reason ? h('span', { class: 'muted' }, ' · سبب الرفض: ' + t.reject_reason) : null),
+      btns.length ? h('div', { class: 'bar', style: 'flex-wrap:wrap;gap:6px' }, evIn, noteIn, ...btns.map(([act, label, cls]) => h('button', { class: 'btn sm ' + cls, onclick: () => fire(act) }, label))) : h('div', { class: 'muted', style: 'font-size:.9em' }, 'مفيش إجراء متاح لدورك في الحالة دي'),
+      e2);
+  };
+  drawChain();
+  box.append(chain);
   draw();
   return box;
 }
