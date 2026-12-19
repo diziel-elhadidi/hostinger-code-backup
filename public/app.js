@@ -262,7 +262,7 @@ function tr(s) {
   out = str.match(/^\s*/)[0] + out + str.match(/\s*$/)[0]; L10N.memo.set(str, out); return out;
 }
 // 2026-12-19 (عطل رندر): أي نص بيتعرض في كارت/خلية لازم يبقى نص — لو وصل كائن بناخد منه العنوان بدل [object Object]
-const txt = (v) => { if (v == null || v === false) return ''; if (typeof v === 'string') return v; if (typeof v === 'number' || typeof v === 'boolean') return String(v); if (Array.isArray(v)) return v.map(txt).filter(Boolean).join(' • '); if (typeof v === 'object') return txt(v.title || v.name || v.ar || v.label || v.code || ''); return String(v); };
+function txt(v) { if (v == null || v === false) return ''; if (typeof v === 'string') return v; if (typeof v === 'number' || typeof v === 'boolean') return String(v); if (Array.isArray(v)) return v.map(txt).filter(Boolean).join(' • '); if (typeof v === 'object') return txt(v.title || v.name || v.ar || v.label || v.code || ''); return String(v); };
 // الثيم
 const THEME = { pref: ['light', 'dark', 'system'].includes(PREF.theme) ? PREF.theme : 'dark', mq: window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null };
 function themeApply() { const eff = THEME.pref === 'system' ? (THEME.mq && THEME.mq.matches ? 'dark' : 'light') : THEME.pref; document.documentElement.dataset.theme = eff; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = eff === 'dark' ? '#1E2023' : '#DDE2E7'; }
@@ -428,11 +428,11 @@ function cell(ent, f, v, row) {
   v = txt(v);   // 2026-12-19: خلية الجدول نص دايمًا — كائن = عنوانه
   if (f && f.k === 'national_id' && row && (row.nid_placeholder || row.id_is_placeholder)) return String(v || '').slice(0, 4) + '***' + String(v || '').slice(-2);   // الرقم المؤقت مقنّع في القوايم كمان (2026-12-09)
   if (v && f.t === 'date' && /(^|_)(exp|expiry)$|^expires_at$|^expiry$/.test(String(f.k || ''))) return expChip(v);   // أي تاريخ انتهاء: أصفر قبل 30 يوم وأحمر بعده
-  let txt = fmt(f, v); if (txt && f.cur && row) txt += curSfx(row[f.cur]);
+  let cellTxt = fmt(f, v); if (cellTxt && f.cur && row) cellTxt += curSfx(row[f.cur]);   // 2026-12-19 (عطل TDZ): الاسم كان txt وظلّل الدالة العامة
   const map = f.badge || (f.k === 'status' || f.k === 'type' ? ent.badge_status : null);
-  if (txt && map && map[v]) return h('span', { class: 'badge', style: `background:${map[v]}` }, txt);
-  if (txt && f.badBad) return h('span', { class: 'badge', style: `background:${v === 'سليم' ? '#C6EFCE' : '#F8CBAD'}` }, txt);
-  return txt;
+  if (cellTxt && map && map[v]) return h('span', { class: 'badge', style: `background:${map[v]}` }, cellTxt);
+  if (cellTxt && f.badBad) return h('span', { class: 'badge', style: `background:${v === 'سليم' ? '#C6EFCE' : '#F8CBAD'}` }, cellTxt);
+  return cellTxt;
 }
 const todayISO = () => dzToday();   // بند «النهاردة»: يوم القاهرة في الواجهة
 
