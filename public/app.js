@@ -3638,7 +3638,8 @@ async function pageLeaves(main) {
   // 2026-12-19 (عيب IT-06): السيرفر بيطلب from وto — الكلاينت كان بيبعتهم فاضيين فكان بيرجع 400 «مطلوبين بصيغة YYYY-MM-DD».
   { const _t = new Date(), _f = new Date(Date.now() - 365 * 86400000), _p2 = (x) => String(x.getDate()).padStart(2, '0'), _ymd = (x) => x.getFullYear() + '-' + _p2(x) + '-' + String(x.getMonth() + 1).padStart(2, '0');
     ui.from = ui.from || _ymd(_f); ui.to = ui.to || _ymd(_t); }
-  const _lr = await api('hr/leaves?from=' + encodeURIComponent(ui.from) + '&to=' + encodeURIComponent(ui.to) + (ui.st ? '&status=' + encodeURIComponent(ui.st) : '')); const d = Array.isArray(_lr) ? { rows: _lr, statuses: [] } : Object.assign({ rows: [], statuses: [] }, _lr || {});   // 2026-12-19: السيرفر بيرجع مصفوفة مش {rows} const hr = S.meta.user.hr;
+  const _lr = await api('hr/leaves?from=' + encodeURIComponent(ui.from) + '&to=' + encodeURIComponent(ui.to) + (ui.st ? '&status=' + encodeURIComponent(ui.st) : '')); const d = Array.isArray(_lr) ? { rows: _lr, statuses: [] } : Object.assign({ rows: [], statuses: [] }, _lr || {});   // 2026-12-19: السيرفر بيرجع مصفوفة مش {rows}
+  const hr = S.meta.user.hr;
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'الإجازات'), h('span', { class: 'sp' }), hr.self ? h('button', { class: 'btn', onclick: () => leaveForm() }, '+ طلب إجازة') : null),
     h('div', { class: 'chips' }, [''].concat(d.statuses).map(s => h('button', { class: 'chip' + (ui.st === s ? ' on' : ''), onclick: () => { ui.st = s; route(); } }, s || 'الكل'))),
     leavesTable(d.rows, { name: true, decide: (r) => r.can_decide, cancel: (r) => r.can_cancel }));
