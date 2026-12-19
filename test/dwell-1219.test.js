@@ -58,5 +58,31 @@ ok(!/stage 7[^\n]*approve|approve[^\n]*load_arrived/i.test(DRV), 'مفيش مس�
 ok(/det: \(\(\) => \{ try \{ return require\('\.\/dwell'\)\.driverDet\(o\)/.test(DRV), 'شاشة السواق بتاخد العطلة من driverDet المخفية');
 ok(/odo/.test(R('odo.js')) && !/throw[^\n]*odo/i.test(DRV), 'العداد مفيش حاجة بتمنع بيها في مسار السواق');
 
+// ٧) ٢٠٢٦-١٢-١٩ (قرار محمد عبر main): تأكيد العميل لكل علامة اتشال، والمراجعة بقت على (أ) عطلة عدّت السماح (ب) علامة خارج الترتيب
+{
+  const withAck = Object.assign(opWith({ load_arrived: { at: at(3), by: 'd', role: 'driver' }, load_done: { at: at(2), by: 'd', role: 'driver' } }), {});
+  withAck.dwell_json = JSON.stringify({ marks: { load_arrived: { at: at(3), by: 'd', role: 'driver' }, load_done: { at: at(2), by: 'd', role: 'driver' } }, acks: { load_arrived: { at: at(2.2), by: 'client' }, load_done: { at: at(1.2), by: 'client' } } });
+  const m = DW.compute(withAck);
+  ok(!m.stages.load_arrived.client_at && !m.stages.load_done.client_at, 'تأكيد العميل لكل علامة مش بيتقرأ خلاص (مفيش client_at)');
+  ok(!m.deltas || !Object.keys(m.deltas).length, 'مفيش دلتا بين وقت السواق وتأكيد العميل');
+  ok(!m.flagged.includes('load_arrived'), 'علامة السواق مش بتتعلم لمجرد إن فيه تأكيد عميل متأخر');
+  ok(!m.review.reasons.some(r => r.kind === 'client_diff'), 'مفيش سبب مراجعة من نوع فرق تأكيد العميل');
+  // علامة خارج الترتيب: خلص قبل ما يوصل
+  const oo = DW.compute(opWith({ load_done: { at: at(5), by: 'd', role: 'driver' }, load_arrived: { at: at(4), by: 'd', role: 'driver' } }));
+  ok(oo.review.reasons.some(r => r.kind === 'out_of_order' && r.stage === 'load_done'), 'علامة خارج الترتيب بتدخل المراجعة', JSON.stringify(oo.review.reasons));
+  ok(oo.review.needs === true, 'النقلة اللي فيها علامة خارج الترتيب محتاجة مراجعة');
+  ok(/تحتاج مراجعة/.test(oo.state), 'حالة العطلة «تحتاج مراجعة»', oo.state);
+  // عطلة عدّت السماح
+  const over = DW.compute(opWith({ load_arrived: { at: at(9), by: 'd', role: 'driver' }, load_done: { at: at(1), by: 'd', role: 'driver' } }));
+  ok(over.review.reasons.some(r => r.kind === 'dwell_over_free' && r.side === 'load'), 'العطلة اللي عدّت السماح بتدخل المراجعة');
+  const clean = DW.compute(opWith({ load_arrived: { at: at(3), by: 'd', role: 'driver' }, load_done: { at: at(1), by: 'd', role: 'driver' } }));
+  ok(clean.review.needs === false && /مسجّلة/.test(clean.state), 'نقلة سليمة تحت السماح: مفيش مراجعة والحالة «مسجّلة»', clean.state);
+  // البلاغ بدل التأكيد
+  ok(typeof DW.report === 'function' && typeof DW.ack !== 'function', 'فيه report() ومفيش ack() خلاص');
+  const DWs = R('dwell.js');
+  ok(/dwell-report/.test(DWs) && /DWELL_ACK_REMOVED/.test(DWs), 'مسار البلاغ موجود وتأكيد العميل بيرجع ٤١٠ برسالة واضحة');
+  ok(/d\.reports/.test(DWs), 'البلاغات بتتخزن على النقلة (reports)');
+}
+
 console.log(fails ? `\nFAILED (${fails})` : '\nALL OK');
 process.exit(fails ? 1 : 0);
