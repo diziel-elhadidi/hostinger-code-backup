@@ -817,7 +817,7 @@
   },
   "err.0162": {
    "ar": "عندك بلاغات كتير مفتوحة. فريق ديزل هيرد عليها الأول.",
-   "en": "You have too many open reports. The Dizel team will respond to them first.",
+   "en": "You have too many open reports. The Diziel team will respond to them first.",
    "src": "error"
   },
   "err.0163": {
@@ -1387,7 +1387,7 @@
   },
   "err.0276": {
    "ar": "طلبات عقود التشغيل لفريق ديزل فقط",
-   "en": "Operating contract requests are for the Dizel team only",
+   "en": "Operating contract requests are for the Diziel team only",
    "src": "error"
   },
   "err.0277": {
@@ -2222,7 +2222,7 @@
   },
   "ui.0003": {
    "ar": "العميل يطلب — ويحوّلها فريق ديزل إلى عقد بسعر وشروط",
-   "en": "The client requests — Dizel turns it into a contract with price and terms",
+   "en": "The client requests — Diziel turns it into a contract with price and terms",
    "src": "ui"
   },
   "ui.0004": {
