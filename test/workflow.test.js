@@ -2,9 +2,10 @@
 // ============================================================================
 // اختبار شاشة «سير العمل» — من غير سيرفر ومن غير قاعدة حقيقية.
 //   node test/workflow.test.js
-// بيبني قاعدة SQLite مؤقتة بنفس جداول dev_plan وdev_plan_proof وdev_plan_hist،
-// وبيتأكد من: الحالة من الدليل · الفلاتر الخمسة · العدّادات · البحث بالرقم والاسم ·
+// بيبني قاعدة SQLite مؤقتة بجدول tasks (البنود اللي auto_key بتاعها plan:<رقم>)،
+// وبيتأكد من: الحالة من proof_kind · الفلاتر الخمسة · العدّادات · البحث بالرقم والاسم ·
 // آخر تحديث · التحميل على دفعات · القراءة فقط · وربط الشاشة (سيرفر + قايمة + راوت + كتالوج الإنجليزي).
+// قرار المالك 19 ديسمبر: tasks هو المصدر الوحيد — dev_plan مرجع خطة وdev_plan_proof سجل تاريخي.
 // ============================================================================
 const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
@@ -15,71 +16,61 @@ const GO = require('../gateof');
 let fails = 0;
 const ok = (cond, label, extra) => { if (!cond) { fails++; console.log('✗ ' + label + (extra ? ' — ' + extra : '')); } else console.log('✓ ' + label); };
 
-// ---------- قاعدة مؤقتة بنفس أعمدة الجداول الحقيقية ----------
+// ---------- قاعدة مؤقتة بنفس أعمدة tasks المستخدمة ----------
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'workflow-'));
 const db = new DatabaseSync(path.join(dir, 'app.db'));
-db.exec(`CREATE TABLE dev_plan (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, status TEXT NOT NULL, pct INTEGER NOT NULL DEFAULT 0, pct_set INTEGER NOT NULL DEFAULT 0, owner TEXT, owner_kind TEXT, note TEXT, ref TEXT, updated_by TEXT, updated_at TEXT, created_at TEXT, phase INTEGER NOT NULL DEFAULT 0, deployed_at TEXT, dept TEXT, depends_on TEXT, plan_id INTEGER NOT NULL DEFAULT 1, gate TEXT)`);
-db.exec(`CREATE TABLE dev_plan_proof (id INTEGER PRIMARY KEY AUTOINCREMENT, plan_id INTEGER NOT NULL, kind TEXT NOT NULL, title TEXT, url TEXT, name TEXT, mime TEXT, size INTEGER, stored TEXT, review_status TEXT NOT NULL DEFAULT 'بانتظار المراجعة', review_by TEXT, review_at TEXT, review_note TEXT, by TEXT, at TEXT)`);
-db.exec(`CREATE TABLE dev_plan_hist (id INTEGER PRIMARY KEY AUTOINCREMENT, item_id INTEGER NOT NULL, at TEXT NOT NULL, by TEXT, action TEXT NOT NULL, field TEXT, before TEXT, after TEXT)`);
+db.exec(`CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, title TEXT, project TEXT, assignee TEXT, due TEXT, priority TEXT, status TEXT, details TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT, plan_item INTEGER, plan_label TEXT, dept TEXT, proof_url TEXT, proof_at TEXT, reject_reason TEXT, auto_key TEXT, origin_source TEXT, origin_ref TEXT, proof_kind TEXT, reviewer_name TEXT, reviewed_at TEXT, review_note TEXT, review_state TEXT, approved_by TEXT, approved_at TEXT, approval_note TEXT)`);
 
-const plan = db.prepare('INSERT INTO dev_plan(id,title,status,owner,owner_kind,note,gate,updated_at) VALUES(?,?,?,?,?,?,?,?)');
-plan.run(1, 'بوليصة الشحن', 'قيد التنفيذ', 'وكيل التطوير والاختبار', 'ذكاء اصطناعي', '', null, '2026-12-10T10:00:00.000Z');
-plan.run(2, 'شاشة سير العمل', 'منفذ', 'وكيل التطوير والاختبار', 'ذكاء اصطناعي', '', null, '2026-12-12T10:00:00.000Z');
-plan.run(3, 'ترخيص الشاحنة إلزامي', 'تحت الرفع', 'وكيل التطوير والاختبار', 'ذكاء اصطناعي', '', null, '2026-12-11T10:00:00.000Z');
-plan.run(4, 'أول ١٠ نقلات بفلوس', 'جديد', 'المالك', 'شخص', '', null, '2026-12-09T10:00:00.000Z');
-plan.run(5, 'تحسين نصوص الواجهة', 'جديد', 'وكيل التصميم', 'ذكاء اصطناعي', '', null, '2026-12-08T10:00:00.000Z');
-plan.run(6, 'بند بلا كلمات بوابة', 'قيد التنفيذ', 'وكيل التشغيل', 'ذكاء اصطناعي', '', 'ops', '2026-12-13T10:00:00.000Z');
-plan.run(7, 'شاشة المستندات', 'منفذ', 'وكيل التطوير والاختبار', 'ذكاء اصطناعي', '', null, '2026-12-14T10:00:00.000Z');
-
-const proof = db.prepare('INSERT INTO dev_plan_proof(plan_id,kind,title,url,name,review_status,review_by,review_at,by,at) VALUES(?,?,?,?,?,?,?,?,?,?)');
-proof.run(2, 'link', 'تجربة الشاشة', 'https://example.com/screen', null, 'تمت المراجعة', 'مراجع', '2026-12-15T09:00:00.000Z', 'وكيل', '2026-12-14T09:00:00.000Z');
-proof.run(3, 'file', 'صورة الترخيص', null, 'license.png', 'بانتظار المراجعة', null, null, 'وكيل', '2026-12-16T09:00:00.000Z');
-proof.run(4, 'link', 'دليل مرفوض', 'https://example.com/bad', null, 'مرفوض: محتاج إثبات أفضل', 'مراجع', '2026-12-15T09:00:00.000Z', 'وكيل', '2026-12-15T08:00:00.000Z');
-proof.run(7, 'link', 'دليل قديم', 'https://example.com/old', null, 'تمت المراجعة', 'مراجع', '2026-12-15T09:00:00.000Z', 'وكيل', '2026-12-14T11:00:00.000Z');
-proof.run(7, 'link', 'دليل جديد', 'https://example.com/new', null, 'بانتظار المراجعة', null, null, 'وكيل', '2026-12-17T11:00:00.000Z');
-
-db.prepare('INSERT INTO dev_plan_hist(item_id,at,by,action,field,before,after) VALUES(?,?,?,?,?,?,?)').run(1, '2026-12-18T08:00:00.000Z', 'وكيل', 'تعديل', 'الحالة', 'جديد', 'قيد التنفيذ');
+const ins = db.prepare('INSERT INTO tasks(code,auto_key,plan_item,title,status,priority,dept,details,proof_kind,proof_url,proof_at,review_state,reviewer_name,reviewed_at,approved_by,approved_at,review_note,reject_reason,origin_ref,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+ins.run('PL-1', 'plan:1', 1, 'بوليصة الشحن', 'جديدة', 'عالية', 'الأمن', '', 'none', '', '', 'متراجعتش', '', '', '', '', '', '', '', '2026-12-18T08:00:00.000Z');
+ins.run('PL-2', 'plan:2', 2, 'شاشة سير العمل', 'مكتملة', 'متوسطة', 'التطوير', '', 'proof', 'https://example.com/screen', '2026-12-14T09:00:00.000Z', 'اتمراجعت', 'مراجع', '2026-12-15T09:00:00.000Z', 'المالك', '2026-12-16T09:00:00.000Z', 'الدليل واضح', '', 'dev_plan_proof:11', '2026-12-12T10:00:00.000Z');
+ins.run('PL-3', 'plan:3', 3, 'ترخيص الشاحنة إلزامي', 'جديدة', 'عالية', 'القانوني', '', 'pending_review', 'license.png', '2026-12-16T09:00:00.000Z', 'بانتظار المراجعة', '', '', '', '', '', '', 'dev_plan_proof:12', '2026-12-11T10:00:00.000Z');
+ins.run('PL-4', 'plan:4', 4, 'أول ١٠ نقلات بفلوس', 'جديدة', 'متوسطة', 'التشغيل', '', 'none', '', '', 'مرفوضة', '', '', '', '', '', 'محتاج إثبات أفضل', '', '2026-12-09T10:00:00.000Z');
+ins.run('PL-5', 'plan:5', 5, 'تحسين نصوص الواجهة', 'جديدة', 'متوسطة', 'التصميم', '', 'none', '', '', 'متراجعتش', '', '', '', '', '', '', '', '2026-12-08T10:00:00.000Z');
+ins.run('PL-6', 'plan:6', 6, 'تشغيل المستودع اليومي', 'قيد التنفيذ', 'عالية', 'التشغيل', '', 'none', '', '', 'متراجعتش', '', '', '', '', '', '', '', '2026-12-13T10:00:00.000Z');
+ins.run('PL-7', 'plan:7', 7, 'شاشة المستندات', 'بانتظار الاعتماد', 'متوسطة', 'التطوير', '', 'pending_approval', 'https://example.com/docs', '2026-12-17T11:00:00.000Z', 'اتمراجعت', 'مراجع', '2026-12-17T12:00:00.000Z', '', '', 'اتمراجعت', '', 'dev_plan_proof:13', '2026-12-14T10:00:00.000Z');
 
 const D = { db };
 const run = (o) => WF.build(D, Object.assign({ gateOf: GO.gateOf, gateLabel: GO.GATE_LABEL }, o || {}));
 const rowOf = (d, id) => d.rows.find((r) => r.id === id);
 const ids = (d) => d.rows.map((r) => r.id).join(',');
 
-// ---------- ١) الحالة من الدليل ----------
+// ---------- ١) الحالة من proof_kind ----------
 const all = run({});
 ok(all.filter === 'all', 'الفلتر الافتراضي = الكل (كل البنود)', all.filter);
-ok(all.counts.total === 7, 'كل البنود ظاهرة', all.counts.total);
+ok(all.counts.total === 7, 'كل بنود الخطة ظاهرة', all.counts.total);
 ok(all.shown === 7, 'كل البنود بترجع في صفحة واحدة لو العدد صغير', all.shown);
 ok(rowOf(all, 1).status === 'open' && rowOf(all, 1).status_label === 'مفتوح', 'بند من غير إثبات = مفتوح');
 ok(rowOf(all, 2).status === 'closed' && rowOf(all, 2).status_label === 'مقفول بدليل', 'إثبات معتمد = مقفول بدليل');
 ok(rowOf(all, 3).status === 'waiting' && rowOf(all, 3).status_label === 'مستني مراجعة', 'إثبات بانتظار المراجعة = مستني مراجعة');
-ok(rowOf(all, 4).status === 'open', 'إثبات مرفوض لوحده = مفتوح');
-ok(rowOf(all, 7).status === 'closed', 'معتمد + بانتظار = مقفول بدليل (المعتمد بيكسب)');
-ok(WF.statusOf([]) === 'open' && WF.statusOf([{ review_status: 'تمت المراجعة' }]) === 'closed' && WF.statusOf([{ review_status: 'بانتظار المراجعة' }]) === 'waiting', 'دالة الحالة لوحدها');
+ok(rowOf(all, 4).status === 'open', 'إثبات مرفوض = رجع مفتوح');
+ok(rowOf(all, 7).status === 'waiting' && rowOf(all, 7).status_label === 'مستني اعتماد', 'اتمراجعت وبانتظار الاعتماد = مستني اعتماد');
+ok(WF.stateOf('none') === 'open' && WF.stateOf('proof') === 'closed' && WF.stateOf('operational') === 'closed' && WF.stateOf('pending_review') === 'waiting' && WF.stateOf('pending_approval') === 'waiting', 'دالة الحالة لوحدها');
+ok(WF.stateOf('حاجة غريبة') === 'open', 'نوع دليل غير معروف بيتعامل كـ«مفتوح» مش كـ«مقفول»');
 
 // ---------- ٢) «بدليل» و«بلا دليل» ----------
 ok(rowOf(all, 1).has_proof === false, 'بند من غير إثبات: بلا دليل');
 ok(rowOf(all, 3).has_proof === true, 'بند بإثبات (حتى لو مستني): عنده دليل');
-ok(rowOf(all, 4).has_proof === true, 'الإثبات المرفوض برضه دليل مسجّل');
-ok(all.counts.with_proof === 4 && all.counts.no_proof === 3, 'عدّاد بدليل/بلا دليل صح', JSON.stringify(all.counts));
+ok(rowOf(all, 7).has_proof === true, 'بند بانتظار الاعتماد: عنده دليل');
+ok(all.counts.with_proof === 3 && all.counts.no_proof === 4, 'عدّاد بدليل/بلا دليل صح', JSON.stringify(all.counts));
 
 // ---------- ٣) الفلاتر ----------
 const nodoc = run({ filter: 'nodoc' });
-ok(ids(nodoc) === '1,5,6', 'فلتر بلا دليل', ids(nodoc));
+ok(ids(nodoc) === '1,4,5,6', 'فلتر بلا دليل', ids(nodoc));
 const waiting = run({ filter: 'waiting' });
-ok(ids(waiting) === '3', 'فلتر بانتظار مراجعة', ids(waiting));
+ok(ids(waiting) === '3,7', 'فلتر بانتظار المراجعة/الاعتماد', ids(waiting));
 const closed = run({ filter: 'closed' });
-ok(ids(closed) === '2,7', 'فلتر مقفول بدليل', ids(closed));
+ok(ids(closed) === '2', 'فلتر مقفول بدليل', ids(closed));
 const blocking = run({ filter: 'blocking' });
-ok(ids(blocking) === '1,4,6,3', 'فلتر بيمنع الإطلاق (المفتوح الأول ثم المستني)', ids(blocking));
-ok(blocking.counts.blocking === 4, 'عدد اللي بيمنع الإطلاق = 4', blocking.counts.blocking);
+ok(ids(blocking) === '1,4,6,3,7', 'فلتر بيمنع الإطلاق (المفتوح الأول ثم المستني)', ids(blocking));
+ok(blocking.counts.blocking === 5, 'عدد اللي بيمنع الإطلاق = 5', blocking.counts.blocking);
 ok(!rowOf(all, 2).blocking && rowOf(all, 1).blocking && rowOf(all, 6).blocking, 'علامة blocking: المقفول لأ، والواقف على بوابة آه');
 ok(rowOf(all, 1).gate === 'legal' && rowOf(all, 1).gate_label === 'جاهز قانونيًا', 'البوابة مستنتجة من الكلام ومسمّاة');
-ok(rowOf(all, 6).gate === 'ops', 'البوابة من العمود زي ما هي');
+ok(rowOf(all, 6).gate === 'ops', 'بوابة التشغيل مستنتجة من العنوان');
 ok(!rowOf(all, 5).gate, 'بند مش على أي بوابة');
 
 // ---------- ٤) العدّادات ----------
-ok(all.counts.open === 4 && all.counts.waiting === 1 && all.counts.closed === 2, 'عدّاد الحالات صح', JSON.stringify(all.counts));
+ok(all.counts.open === 4 && all.counts.waiting === 2 && all.counts.closed === 1, 'عدّاد الحالات صح', JSON.stringify(all.counts));
 ok(all.counts.total === all.counts.with_proof + all.counts.no_proof, 'الإجمالي = بدليل + بلا دليل');
 
 // ---------- ٥) البحث بالرقم والاسم ----------
@@ -95,9 +86,10 @@ ok(run({ q: 'كلمة مش موجودة خالص' }).shown === 0, 'بحث من �
 ok(run({ filter: 'blocking', q: 'شاشة سير العمل' }).shown === 0, 'البحث جوه الفلتر مش بيرجّع بند برّا الفلتر');
 
 // ---------- ٦) آخر تحديث ----------
-ok(rowOf(all, 1).updated_at === '2026-12-18T08:00:00.000Z', 'آخر تحديث = أحدث حركة في سجل التعديلات');
+ok(rowOf(all, 1).updated_at === '2026-12-18T08:00:00.000Z', 'آخر تحديث = تاريخ تحديث البند');
 ok(rowOf(all, 3).updated_at === '2026-12-16T09:00:00.000Z', 'آخر تحديث = تاريخ الإثبات لو أحدث من البند');
-ok(rowOf(all, 5).updated_at === '2026-12-08T10:00:00.000Z', 'من غير إثبات ولا سجل: تاريخ تحديث البند');
+ok(rowOf(all, 7).updated_at === '2026-12-17T12:00:00.000Z', 'آخر تحديث = تاريخ المراجعة لو الأحدث');
+ok(rowOf(all, 5).updated_at === '2026-12-08T10:00:00.000Z', 'من غير إثبات: تاريخ تحديث البند');
 
 // ---------- ٧) الترتيب والتحميل على دفعات ----------
 ok(all.rows[0].status === 'open' && all.rows[all.rows.length - 1].status === 'closed', 'الترتيب: المفتوح الأول والمقفول الآخر');
@@ -112,17 +104,20 @@ const paged = [].concat(p1.rows, p2.rows, run({ limit: 2, offset: 4 }).rows, p4.
 ok(paged.join(',') === '1,2,3,4,5,6,7', 'كل البنود بتتجاب على دفعات من غير ما يضيع بند', paged.join(','));
 
 // ---------- ٨) دليل بند واحد ----------
-const pr = WF.proofsOf(D, 7);
-ok(pr.length === 2 && pr[0].id > pr[1].id, 'إثباتات البند بترجع الأحدث الأول');
-ok(pr[0].review_status === 'بانتظار المراجعة', 'حالة الإثبات ظاهرة في القايمة');
-ok(WF.proofsOf(D, 999).length === 0, 'بند من غير إثباتات = قايمة فاضية');
+const pr = WF.proofsOf(D, 2);
+ok(pr.length === 1 && pr[0].url === 'https://example.com/screen', 'دليل البند بيرجع اللينك');
+ok(WF.proofsOf(D, 3)[0].review_status === 'مستني مراجعة', 'حالة الدليل ظاهرة في القايمة');
+ok(WF.proofsOf(D, 1).length === 0, 'بند من غير إثباتات = قايمة فاضية');
+ok(WF.proofsOf(D, 999).length === 0, 'بند مش موجود = قايمة فاضية');
 
-// ---------- ٩) قراءة فقط ----------
-const before = db.prepare('SELECT COUNT(*) n FROM dev_plan').get().n;
+// ---------- ٩) قراءة فقط + المصدر ----------
+const before = db.prepare('SELECT COUNT(*) n FROM tasks').get().n;
 run({ filter: 'all', q: 'شاشة' });
-ok(db.prepare('SELECT COUNT(*) n FROM dev_plan').get().n === before, 'الشاشة مش بتكتب في البنود');
+ok(db.prepare('SELECT COUNT(*) n FROM tasks').get().n === before, 'الشاشة مش بتكتب في البنود');
 const wfSrc = fs.readFileSync(path.join(__dirname, '..', 'workflow.js'), 'utf8');
 ok(!/\b(INSERT|UPDATE|DELETE|DROP|ALTER)\b/i.test(wfSrc), 'workflow.js مفيهوش أي كتابة على القاعدة');
+ok(/FROM tasks/.test(wfSrc), 'المصدر الوحيد للبنود هو tasks');
+ok(!/FROM dev_plan\b/.test(wfSrc) && !/FROM dev_plan_proof/.test(wfSrc), 'مفيش قراءة مباشرة من dev_plan أو dev_plan_proof');
 
 // ---------- ١٠) الربط: السيرفر والقايمة والراوت والكتالوج ----------
 const ROOT = path.join(__dirname, '..');
