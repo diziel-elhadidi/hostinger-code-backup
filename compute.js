@@ -251,8 +251,8 @@ function computeAll() {
       o.s_det = hasS ? (o._det_on ? round2(sum(dgS.filter(g => g.cur === sc0), g => g.amt)) : 0) : null; o._det_sx = o._det_on ? dgS.filter(g => g.cur !== sc0) : [];   // العطلة بعملة المكان: اللي بعملة غير عملة النقلة بند مستقل بعملتها
       o.c_det = hasC ? (o._det_on ? round2(sum(dgC.filter(g => g.cur === cc0), g => g.amt)) : 0) : null; o._det_cx = o._det_on ? dgC.filter(g => g.cur !== cc0) : []; o._det_gc = dgC; }   // بالساعات: المبلغين من المتثبّت وقت الاعتماد
     else { o.c_det = hasC ? (o._det_on ? mul(dd.total, o.c_det_rate) : 0) : null; o.s_det = hasS ? (o._det_on ? mul(ds.total, o.s_det_rate) : 0) : null; }
-    o.client_price = hasC ? round2(nolonC + N(o.c_overnight) + N(o.c_det) + N(o.c_road) + (kx ? 0 : o.commission_amt)) : null;
-    o.supplier_price = hasS ? round2(mul(qtyS, o.s_rate) + N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_tip)) : null;
+    o.client_price = hasC ? round2(nolonC + N(o.c_overnight) + N(o.c_det) + N(o.c_road) + N(o.c_div) + (kx ? 0 : o.commission_amt)) : null;   // WP-09: + فرق التحويلة (c_div)
+    o.supplier_price = hasS ? round2(mul(qtyS, o.s_rate) + N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_div) + N(o.s_tip)) : null;   // WP-09: + فرق التحويلة (s_div)
     // تصنيف العميل ونسبة الضريبة بيتثبتوا على النقلة وقت إنشائها: تغيير تصنيف العميل أو نسبة الضريبة بعدين لا يغيّر حساب النقلات القديمة
     const tc = o.c_class || classOf(cl); o.c_class = tc; const vr = blank(o.c_vat_rate) ? N(S.vat_rate) : N(o.c_vat_rate); o.c_vat_rate = hasC || !blank(o.c_vat_rate) ? vr : null;
     o._vat = hasC && o.c_vat === 'نعم';     // الأسعار قبل الضريبة لكل العملاء: الضريبة تدخل الحساب بعد ما الحسابات تأكدها على الفاتورة فقط، وبتتحسب على إجمالي الفاتورة
@@ -271,7 +271,7 @@ function computeAll() {
         b.c_inv = b.c_total == null ? null : round2(b.c_total + b.c_vat);
         b.s_total = b.s_rate == null ? null : mul(b.qty, b.s_rate);
         if (b._on) { cN = round2(cN + N(b._c_net)); cC = round2(cC + b._c_comm); cV = round2(cV + N(b.c_vat)); sT = round2(sT + N(b.s_total)); q = round3(q + N(b.qty)); } }
-      const xC = round2(N(o.c_overnight) + N(o.c_det) + N(o.c_road) + (pct !== 0 || kx ? 0 : N(o.commission))), xS = round2(N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_tip));
+      const xC = round2(N(o.c_overnight) + N(o.c_det) + N(o.c_road) + N(o.c_div) + (pct !== 0 || kx ? 0 : N(o.commission))), xS = round2(N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_div) + N(o.s_tip));   // WP-09: فرق التحويلة داخل الإضافات في الإيجار الدوري
       if (o._vat && _vbm === 'commission' && !(cC > 0)) o._vat_base_missing = true;   // عمولة صفر = مفيش وعاء → النقلة تتحظر بسبب مسمّى
       o.commission_amt = !hasC ? null : pct !== 0 ? cC : N(o.commission); o.client_price = hasC ? round2(cN + cC + xC) : null; o.supplier_price = hasS ? round2(sT + xS) : null; o.c_vat_amt = hasC ? (o._vat_base_missing ? null : round2(cV + (o._vat && _vbm !== 'commission' ? mul(xC, vr) : 0))) : null;
       o.qty = q; o._qc = q; o._qs = q; o.rent_billed = q; o._xc = hasC ? xC : 0; o._xcv = o._vat && _vbm !== 'commission' ? mul(xC, vr) : 0; o._xs = hasS ? xS : 0; o.calc_terms = calcTerms(o, true);

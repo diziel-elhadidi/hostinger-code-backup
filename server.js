@@ -1793,6 +1793,9 @@ async function apiInner(req, res, url) {
   if (await require("./paytransfer").route(ctx)) return;   // قناة التحويل: بنكي / إنستاباي / فودافون كاش (مقفولة بالفلاج عن العملاء)
   if (await require('./uploads').route(ctx)) return;   // 2026-12-15: عقد الرفع الموحّد — حدود + تحقق بالبصمة
   if (await PT.route(ctx)) return;
+  // WP-09 (UJ-LOAD-37): التحويلة — طلب/تسعير/اعتماد قبل ما الوجهة تتغير
+  if (await require('./tripdiversion').route(ctx)) return;
+  if (await require('./tripdiversion').routeOp(ctx)) return;
   if (await require('./stages').route(ctx)) return;   // p87: مراحل الرحلة (١٤)
   if (await DR.route(ctx)) return;
   if (await OB.route(ctx)) return;

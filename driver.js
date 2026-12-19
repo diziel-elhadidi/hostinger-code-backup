@@ -257,7 +257,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const note = String(b.note || '').trim().slice(0, 200) || null;
       list.push({ stage, at: D.now(), note, by: u.username });
       D.tx(() => { D.update('operations', o.code, { custody_confirms: JSON.stringify(list) }, u.username); D.audit(u.username, 'driver_custody_confirm', 'operations', o.code, { stage, note }); });
-      return send(res, 200, { ok: true, custody_confirms: list }), true;
+      // WP-09 (TRIP-09): إقرار استلام العهدة بعد التحميل بيسجل مرحلة العهدة (٩) في سجل الرحلة — الحدث هو الإقرار نفسه
+      let stage9 = false; if (stage === 'بعد التحميل') { try { stage9 = SG.markCustody(o.code, { user: u.username, role: u.role, event_at: (list[list.length - 1] || {}).at, reason: 'إقرار السواق باستلام العهدة بعد التحميل' }); } catch (e) {} }
+      return send(res, 200, { ok: true, custody_confirms: list, stage9 }), true;
     }
     if (p[1] === 'waybill' && method === 'POST') {
       const b = await readBody(req); const o = ops.find(x2 => x2.code === String(b.code || '')) || cur; if (!o) throw nf('الرحلة غير موجودة');
