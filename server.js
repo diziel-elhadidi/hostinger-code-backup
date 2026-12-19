@@ -2744,6 +2744,15 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       }
       out.plan = pl;
     } catch (e) { out.plan = null; }
+    // 2026-12-19 (قرار محمد «كل مجموعة تقرا أرقامها»): عدّاد مستقل لكل مجموعة شرائح، من كل المهام مش من الصفوف المحمّلة.
+    try {
+      const grp = (col) => { const o = {}; let sum = 0;
+        for (const r of D.db.prepare('SELECT COALESCE(NULLIF(TRIM("' + col + '"),\'\'),\'(بلا حالة)\') v, COUNT(*) c FROM tasks GROUP BY 1').all()) { o[r.v] = r.c; sum += r.c; }
+        return { values: o, sum };
+      };
+      out.groups = { status: grp('status'), review_state: grp('review_state'), priority: grp('priority'), dept: grp('dept') };
+      out.groups_total = D.db.prepare('SELECT COUNT(*) c FROM tasks').get().c;
+    } catch (e) { out.groups = null; }
     try { out.humans = D.db.prepare("SELECT COUNT(*) c FROM tasks WHERE assignee_type='human'").get().c; } catch (e) { out.humans = null; }
     return send(res, 200, out), true;
   }

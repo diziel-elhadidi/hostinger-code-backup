@@ -2661,8 +2661,16 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     if (BOARDS[key] && ui.view !== 'table') { [0, 250, 900, 2000].forEach(ms => setTimeout(() => { try { let rr = (pageData && pageData.rows) || []; try { rr = rows; } catch (e2) { } dzTasksRevChips(main, { facets: pageData.facets, rows: rr }, ui, apply); } catch (e) { } }, ms)); const out = boardView(main, { key, ent, rows, ui, openForm, draw, reload, pageData }); const hd = main.querySelector('.head'), at = archTgl(); if (hd && at) hd.append(at); return out; }
     const v = view(); const groups = Object.entries(ent.groups || {});
     // 2026-12-14 (طلب محمد عبر main): فلتر حالة المراجعة من عدّادات السيرفر — مش فلترة في المتصفح
-    const revChips = () => { const fc = (pageData.facets || {}).review_state || {}; const vals = Object.keys(fc).sort((a, b) => String(a).localeCompare(String(b), 'ar')); if (!vals.length) return null; const tot = Object.values(fc).reduce((a, b) => a + b, 0);
-      return h('div', { class: 'chips' }, [''].concat(vals).map(q => h('button', { class: 'chip' + ((ui.filters.review_state || '') === q ? ' on' : ''), onclick: () => { ui.filters.review_state = q; apply(); } }, q || 'كل حالات المراجعة', h('small', {}, q ? (fc[q] || 0) : tot)))); };
+    const revChips = () => {   // 2026-12-19 (قرار محمد «كل مجموعة تقرا أرقامها»): من عدّاد السيرفر مش من الصفوف المحمّلة
+      const g = (((S.dzTaskStats || {}).groups || {}).review_state || null);
+      const fc = g ? (g.values || {}) : ((pageData.facets || {}).review_state || {});
+      const vals = Object.keys(fc).sort((a, b) => String(a).localeCompare(String(b), 'ar')); if (!vals.length) return null;
+      const tot = g ? (g.sum || 0) : Object.values(fc).reduce((a, b) => a + b, 0);
+      const grand = ((S.dzTaskStats || {}).groups_total) || ((S.dzTaskStats || {}).all || {}).total || 0;
+      const gap = grand ? grand - tot : 0;
+      return h('div', { class: 'chips' }, [''].concat(vals).map(q => h('button', { class: 'chip' + ((ui.filters.review_state || '') === q ? ' on' : ''), onclick: () => { ui.filters.review_state = q; apply(); } }, q || 'كل حالات المراجعة', h('small', {}, q ? (fc[q] || 0) : tot))),
+        gap > 0 ? h('span', { class: 'badge', style: 'background:#FDE2E2;color:#C0392B' }, 'بلا حالة ' + gap) : null,
+        h('span', { class: 'muted', style: 'font-size:.8em' }, 'مجموع المجموعة ' + tot + (grand ? (' من ' + grand + (tot === grand ? ' ✓' : ' ✗')) : ''))); };
     const search = h('input', { type: 'search', placeholder: 'بحث في كل البيانات…', value: ui.search, oninput: (e) => { ui.search = e.target.value; clearTimeout(ui.t); ui.t = setTimeout(() => { apply(); const s = $('input[type=search]'); if (s) { const pos = e.target.selectionStart; s.focus(); s.setSelectionRange(pos, pos); } }, 300); } });
     main.replaceChildren(
       h('div', { class: 'head' }, h('h2', {}, pv ? pv.title : (accTabs(key) && key === 'ledger') ? 'الحسابات' : ent.title), all.some(r => r.sample) ? dzSampleBadge() : null,
