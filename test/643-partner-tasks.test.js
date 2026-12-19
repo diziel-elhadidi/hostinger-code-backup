@@ -54,4 +54,5 @@ ok(!/sec_audience|sec_level|review_note|reviewer_name|requested_by/.test(PORTAL.
 ok(/return send\(res, 200, \{ reminders, tasks \}\), true;/.test(PORTAL), 'الرد النهائي فيه reminders و tasks مع بعض (قرار محمد: الاتنين مع بعض)');
 
 console.log(fails ? `\n${fails} فشل` : '\nكل الفحوصات عدّت');
+console.log(fails ? '' : 'OK 643 (partner-tasks: reminders + staff-assigned) — كل الفحوصات نجحت');
 process.exit(fails ? 1 : 0);
