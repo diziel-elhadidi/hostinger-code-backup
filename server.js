@@ -3387,7 +3387,8 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     try { const seen = new Set(rows.map(r => r.code)); for (const r of D.db.prepare('SELECT * FROM "' + e + '" WHERE is_archived=1').all()) { if (seen.has(r.code) || hideRow(r)) continue; rows.push(Object.assign(visibleRow(e, r, u), { _arch: 1 })); } } catch (err) { }
     // 2026-12-19 (عيب تاب «مهام بشرية» ٣٣/صفر): الفلتر كان على الصفوف المحمّلة (٥٠٠ كلها آلي) والعدّاد على ٨٢٩.
     // الحل: التصنيف يتفلتر على السيرفر قبل الترقيم، فالعدّاد والصفوف من نفس المصدر.
-    if (e === 'tasks') { const _clsq = String(url.searchParams.get('cls') || '').trim();
+    if (e === 'tasks') { const _sc0 = String(url.searchParams.get('scope') || '').trim();
+      const _clsq = String(url.searchParams.get('cls') || '').trim() || (_sc0 === 'شغل' ? 'human' : _sc0 === 'مولّدة' ? 'auto' : _sc0 === 'مراجعة' ? 'review' : '');
       if (['auto', 'human', 'review'].includes(_clsq)) { const _hs2 = humanSet(); rows = rows.filter((r) => (isAutoCreated(r.created_by) ? 'auto' : (isHumanCreated(r.created_by, _hs2) ? 'human' : 'review')) === _clsq); }
     }
     const _res = LS.applyList(rows, def, url.searchParams, { isAutoCreated, isHumanCreated });   // 2026-12-19: نفس تعريف «مولّد» اللي بيستخدمه عدّاد /api/taskstats
