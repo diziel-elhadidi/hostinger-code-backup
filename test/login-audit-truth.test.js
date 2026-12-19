@@ -8,11 +8,11 @@ ok('1. review_account never exempts financial roles', /!!u\.review_account && !_
 ok('2a. login row via password', /'login', 'users', u\.username, \{ via: 'password'/.test(src));
 ok('2b. login row via google', /'login', 'users', u\.username, \{ via: 'google(_staff)?'/.test(src));
 ok('3. login row has otp_verified', /otp_verified: !!otpVerified/.test(src));
-const D = path.join(os.homedir(), 'domains/test.diziel.app/restore-drill-loginaudit');
+const D = require('./_drill').mk('loginaudit');   // 2026-12-19: نفس قاعدة الدريل — يشتغل في الـCI كمان
 fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true });
 fs.writeFileSync(path.join(D, '.drill'), '');
 // 2026-12-18 (أمر main): المصدر من مكان الملف نفسه مش من مكان التشغيل — ولو مش موجود، skip واضح بدل ENOENT.
-const SRC_DB = path.join(ROOT, '..', 'ops-data', 'app.db');
+const SRC_DB = process.env.DZ_SRC_DB || path.join(ROOT, '..', 'ops-data', 'app.db');   // 2026-12-19: مسار الـCI
 if (!fs.existsSync(SRC_DB)) { console.log('SKIP: no source db — ' + SRC_DB); process.exit(0); }
 fs.copyFileSync(SRC_DB, path.join(D, 'app.db'));
 process.env.DATA_DIR = D;
