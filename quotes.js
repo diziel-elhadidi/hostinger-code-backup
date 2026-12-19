@@ -263,6 +263,13 @@ function forSupplier(c, code, markSeen) {
 function portalReply(ctx, x, code, b) {
   const { u, bad, forbid, nf } = ctx; if (!x.perms.quote) throw forbid('حسابك مالوش صلاحية الرد على طلبات الأسعار. كلّم الشخص المفوَّض في مؤسستك.');
   const q = one(code); if (!q || q.supplier !== x.p.code) throw nf('طلب عرض السعر غير موجود');
+  // 2026-12-19 (بند 16): المورد يقدر يأكّد عرضه المقبول من مساره.
+  if (b && b.confirm === true) {
+    if (q.status !== ST.accepted) throw bad('التأكيد للعرض المقبول بس');
+    const f0 = x.c.maps.off.get(q.offer) || null;
+    const r0 = confirmQuote(q, f0, u.username);
+    return { ok: true, confirmed_at: r0.confirmed_at || q.confirm_at || null, already: !!r0.already };
+  }
   if (b.cancel === true) return withdraw(q, x.c, u, String(b.note || '').trim().slice(0, 300), bad);
   //   طلب فات موعده أو اعتذر عنه المورد: لا سعر جديد ولا تعديل — لا من الشاشة ولا من الـAPI
   if (b.decline !== true) { if (isLate(q, D.now())) throw bad('فات ميعاد الرد على الطلب ده، فمش هينفع تبعت أو تعدّل سعر. كلّم الشركة.'); if (q.status === ST.declined) throw bad('لقد اعتذرت عن هذا الطلب بالفعل، فلا يمكنك إرسال سعر عليه. تواصل مع الشركة إن أردت الرجوع.'); }
