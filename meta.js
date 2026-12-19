@@ -39,6 +39,9 @@ const FIXED = {
   task_scopes: ['شغل','فريق AI'],
   task_status: ['جديدة','قيد التنفيذ','بانتظار الاعتماد','مكتملة','ملغاة'],
   project_status: ['نشط','متوقف','منتهي'],
+  // WP-06 (2026-12-20): أدوار فريق المشروع — الأدوار المطلوبة على مشروع العميل والأدوار اللي بتتسند للموظف عليه
+  project_roles: ['مدير مشروع','مشرف موقع','مشتريات','حسابات','تشغيل','مخزن','جودة','سلامة','إدارة'],
+  project_member_perms: ['trips','money','tasks','requests','bols'],
   expense_status: ['بانتظار الاعتماد','معتمد','مرفوض','ملغى'],
   approval_status: ['بانتظار الموافقة','معتمد','مرفوض'],
   attach_kinds: ['ترخيص','رخصة قيادة','رخصة القيادة','رخصة عربية','رخصة العربية','رخصة مقطورة','رخصة المقطورة','التأمين','بطاقة الرقم القومي','صورة الرقم القومي','الرقم القومي','بطاقة / سجل تجاري','عقد','بوليصة شحن','إثبات تسليم (POD)','إيصال / فاتورة','مصروفات طريق','صورة','أخرى'],
@@ -437,9 +440,26 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
   // المهام: تتغير حالتها بالأزرار (بدء / إنهاء / اعتماد / رفض) وليس من النموذج
   // المشاريع: كل مشروع يجمع مهاماً فرعية. المشروع ظاهر لكل الموظفين، والمهام داخله تتبع صلاحيات المهام (المكلَّف، من كلّف، الإدارة)
   projects: { title:'المشاريع', prefix:'PJ', read:ALL, create:ALL, update:ALL, del:['admin'], defaultSort:'-id',
-    fields:[ F('code','كود المشروع','text',{auto:true,w:90}), F('name','اسم المشروع','text',{req:true,w:240}), F('manager','مسؤول المشروع','ref',{ref:'employees'}), C('manager_name','اسم المسؤول','text'),
+    fields:[ F('code','كود المشروع','text',{auto:true,w:90}), F('name','اسم المشروع','text',{req:true,w:240}),
+      // WP-06 (2026-12-20): المشروع بيتبع عميل واحد — العمود ده هو أساس عزل بيانات المشروع في بوابة العميل
+      F('client','العميل','ref',{ref:'parties',refTypes:['عميل مباشر','عميل باطن'],filter:'select',hint:'المشروع بيتبع عميل واحد. بيانات المشروع (نقلاته وفلوسه) بتتعزل في بوابة العميل على العميل ده.'}), C('client_name','اسم العميل','text',{filter:'select'}),
+      F('manager','مسؤول المشروع','ref',{ref:'employees'}), C('manager_name','اسم المسؤول','text'),
+      // WP-06: المكان والأدوار المطلوبة على المشروع (UJ-PROJ-01 / UJ-PROJ-01-2)
+      F('place','مكان المشروع','text',{hint:'المدينة أو الموقع اللي المشروع شغال فيه.'}), F('place_id','المكان (من الأماكن)','text',{noform:true,hidden:true,nosheet:true}),
+      F('roles_required','الأدوار المطلوبة','text',{hint:'أدوار فريق العميل المطلوبة على المشروع، مفصولة بفاصلة (من قايمة أدوار المشروع).'}),
       F('status','الحالة','select',{opts:'project_status',def:'نشط',filter:'select'}), F('due','موعد الانتهاء','date'), F('details','الوصف','textarea'), F('created_by_name','أنشأه','text',{noform:true}) ],
     badge_status:{ 'نشط':G.info,'متوقف':G.warn,'منتهي':G.ok } },
+
+  // WP-06 (2026-12-20): ربط الموظف بصلاحية على مشروع معين (UJ-PROJ-04-1 / UJ-PROJ-05).
+  // الموظف (موظف ديزل أو موظف العميل في البوابة) بيتسند لمشروع بدور وحدود صلاحيات،
+  // ووجود صف له على مشروع معناه إن شغله يتقفل على المشروع ده (scope.js للستاف و portal.js لبوابة العميل).
+  project_members: { title:'فريق المشروع (صلاحية على مشروع)', prefix:'PM', read:ALL, create:[...ALL,'reviewer'], update:ALL, del:['admin'], defaultSort:'-id',
+    fields:[ F('code','الكود','text',{auto:true,w:90}), F('project','المشروع','ref',{ref:'projects',req:true,filter:'select'}), C('project_name','اسم المشروع','text',{filter:'select'}),
+      F('username','حساب الموظف','text',{req:true,w:160,hint:'اسم الدخول بالظبط (موظف ديزل أو موظف العميل في البوابة).'}), F('member_name','اسم الموظف','text'),
+      F('role','الدور على المشروع','select',{opts:'project_roles',def:'مدير مشروع',filter:'select'}),
+      F('perms','الصلاحيات','text',{hint:'trips, money, tasks, requests, bols — مفصولة بفاصلة. فاضية = كل اللي دوره يسمح بيه.'}),
+      F('active','مفعّل','select',{opts:'yes_no',def:'نعم',filter:'select'}), F('added_by','أضافه','text',{noform:true}) ],
+    badge_status:{ 'نعم':G.ok,'لا':'#BFBFBF' } },
 
   tasks: { title:'المهام', prefix:'TK', read:[...ALL,'reviewer'], create:ALL, update:ALL, del:[], defaultSort:'-id', rowScoped:true,
     fields:[

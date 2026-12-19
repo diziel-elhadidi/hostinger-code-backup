@@ -39,6 +39,25 @@ const sys = (u) => { if (!u || u.id == null) return true; if (ROLES.isUnknown(u)
 const mine = (row, u) => !!row && !!row.created_by && row.created_by === u.username;
 const emp = (u) => u.employee || null;
 
+// WP-06 (2026-12-20): نطاق المشاريع للستاف — الموظف اللي متسند على مشاريع في project_members
+// بيتقفل على شغل المشاريع دي (نقلات وأوامر شغل). مفيش صفوف = زي الأول (من غير تقييد).
+// ده اللي بيخلي «ربط الموظف بصلاحية على مشروع معين» قاعدة واحدة في السيرفر مش في الشاشة.
+function projectScope(u, c) {
+  if (!u || !u.username) return null;
+  c = c || K.computeAll();
+  c._projScope = c._projScope || new Map();
+  const key = String(u.username);
+  if (c._projScope.has(key)) return c._projScope.get(key);
+  let s = null;
+  try {
+    const rows = D.db.prepare("SELECT project FROM project_members WHERE username=? AND COALESCE(active,'نعم')<>'لا'").all(key);
+    if (rows.length) { s = new Set(rows.map((r) => String(r.project || '')).filter(Boolean)); if (!s.size) s = null; }
+  } catch (e) { s = null; }
+  c._projScope.set(key, s); return s;
+}
+const projOfOpRow = (o, c) => { const f = o && o.offer && c && c.maps && c.maps.off ? c.maps.off.get(o.offer) : null; return f ? (f.project || null) : null; };
+const inProject = (u, c, code) => { const s = projectScope(u, c); return !s || (!!code && s.has(String(code))); };
+
 // شاحنات موظف الأوبريشن (المكلَّف بها) وما يتبعها: موردين وملاك ومقطورات
 function opsSet(u, c) {
   const key = 'ops:' + u.id + ':' + (u.employee || ''); c._scope = c._scope || new Map(); let s = c._scope.get(key); if (s) return s;
@@ -58,12 +77,14 @@ const RULES = {
   },
   leads(l, u) { return u.role === 'sales' && (u.lead || (!!emp(u) && l.sales_emp === emp(u)) || mine(l, u)); },
   offers(f, u, c) {
+    if (!inProject(u, c, f.project)) return false;   // WP-06: أوامر شغل مشاريعه بس
     if (u.role === 'fin_mgr') return true;   // 2026-12-07: المدير المالي بيشوف الطلبات بأسعارها
     if (u.role === 'operations') return true;                                             // أوامر الشغل وطلبات عروض الموردين (من غير أسعار العميل)
     if (u.role === 'sales') return mine(f, u) || (f.client ? see('parties', c.maps.par.get(f.client), u, c) : !!f.lead && see('leads', c.maps.lead.get(f.lead), u, c));
     return false;
   },
   operations(o, u, c) {
+    if (!inProject(u, c, projOfOpRow(o, c))) return false;   // WP-06: شغل مشروع مش من مشاريعه = مش شايفه
     if (u.role === 'fin_mgr') return true;   // 2026-12-07: كشوف الحساب محتاجة النقلات
     if (u.role === 'accountant') return true;
     if (u.role === 'sales') return see('parties', c.maps.par.get(o.client), u, c);
@@ -171,4 +192,4 @@ function scopedR(u, c) {
   return out;
 }
 
-module.exports = { norm, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };
+module.exports = { norm, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, projectScope, inProject, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };

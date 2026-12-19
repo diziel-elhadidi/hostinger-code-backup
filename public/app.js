@@ -7583,6 +7583,7 @@ async function portalRoute() {
     if (k === 'trips') return portalTrips();
     if (k === 'track') return await portalTrack();
     if (k === 'team') return portalTeam();
+    if (k === 'projects' && parts[1]) return await portalProject(decodeURIComponent(parts[1]));
     if (k === 'projects') return portalProjects();
     if (k === 'bols') return portalBols();
     if (k === 'bol' && parts[1]) return await portalBolDoc(decodeURIComponent(parts[1]));
@@ -8030,19 +8031,96 @@ function portalTeam() {
     h('div', { class: 'muted dz-hello' }, 'موظفين مؤسستك وصلاحيات كل واحد، والحسابات اللي بتستنى موافقتك.'),
     hm.perms.owner ? portalTeamBox() : h('div', { class: 'panel muted' }, 'إدارة الموظفين للشخص المفوَّض عن المؤسسة فقط.'));
 }
-async function portalProjects() {   // 2026-12-06: المشاريع = العقود المفتوحة المربوطة بالعميل
-  const hm = PORTAL.home; let d = { projects: [], can_create: false };
+// WP-06 (2026-12-20): مشاريع العميل — قايمة بملخص كل مشروع (مكان، أدوار، نقلات، فلوس، تقدم)
+async function portalProjects() {
+  const hm = PORTAL.home || {}; let d = { projects: [], can_create: false };
   try { d = await api('portal/projects'); } catch (e) { return portalShell('projects', h('h1', { class: 'dz-h1' }, 'إدارة المشاريع'), h('p', { class: 'err' }, e.message)); }
-  const newBtn = d.can_create ? h('button', { class: 'btn gold', onclick: () => portalForm('مشروع / عقد جديد', 'portal/projects', [['name', 'اسم المشروع أو العقد *'], ['status', 'الحالة', 'select', ['نشط', 'متوقف', 'منتهي']], ['due', 'تاريخ الانتهاء', 'date'], ['details', 'تفاصيل (اختياري)', 'textarea']], 'تم إنشاء المشروع', portalRoute, ['name']) }, icon(IC.plus, 18), h('span', {}, 'مشروع جديد')) : null;
+  const money = hm.perms && hm.perms.accounts;
+  const newBtn = d.can_create ? h('button', { class: 'btn gold', onclick: () => portalProjectNew() }, icon(IC.plus, 18), h('span', {}, 'مشروع جديد')) : null;
   const BG = { 'نشط': '#C6EFCE', 'متوقف': '#FFE699', 'منتهي': '#D9D9D9' };
+  const bar = (pct) => h('div', { style: 'height:6px;background:#E7EDF6;border-radius:6px;overflow:hidden;margin-top:8px' }, h('i', { style: 'display:block;height:100%;width:' + Math.max(0, Math.min(100, pct || 0)) + '%;background:#22C55E' }));
+  const card = (x) => h('div', { class: 'ship', style: 'cursor:pointer', onclick: () => { location.hash = '#/projects/' + encodeURIComponent(x.code); } },
+    h('div', { class: 'ship-h' }, h('b', {}, x.name), h('span', { class: 'badge', style: 'background:' + (BG[x.status] || '#eee') }, x.status)),
+    h('div', { class: 'muted' }, [x.code, x.place || '', x.due ? 'ينتهي ' + fmtDate(x.due) : 'بدون تاريخ انتهاء'].filter(Boolean).join(' • ')),
+    (x.roles_required && x.roles_required.length) ? h('div', { class: 'muted', style: 'margin-top:4px' }, 'الأدوار المطلوبة: ' + x.roles_required.join('، ')) : null,
+    h('div', { class: 'muted', style: 'margin-top:6px' }, 'نقلات ' + x.trips.total + ' • اتسلمت ' + x.trips.delivered + ' • شغالة ' + x.trips.active + (money && x.money ? ' • محسوب ' + fmtNum(x.money.invoiced) + ' • باقي ' + fmtNum(x.money.balance) : '')),
+    bar(x.progress_pct));
   portalShell('projects', h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'إدارة المشاريع'), h('span', { class: 'sp' }), newBtn),
-    h('div', { class: 'muted dz-hello' }, 'عقودك ومشاريعك المفتوحة مع الشركة في مكان واحد.'),
-    h('div', { class: 'p-list' }, d.projects.length ? d.projects.map(x => h('div', { class: 'ship', style: 'cursor:default' },
-      h('div', { class: 'ship-h' }, h('b', {}, x.name), h('span', { class: 'badge', style: 'background:' + (BG[x.status] || '#eee') }, x.status)),
-      h('div', { class: 'muted' }, [x.code, x.due ? 'ينتهي ' + fmtDate(x.due) : 'بدون تاريخ انتهاء'].filter(Boolean).join(' • ')),
-      x.details ? h('div', { class: 'muted', style: 'margin-top:6px;white-space:pre-wrap' }, String(x.details).slice(0, 400)) : null))
-      : h('div', { class: 'panel muted' }, hm.perms.owner ? 'مفيش مشاريع أو عقود مفتوحة على حسابك. اضغط «مشروع جديد».' : 'مفيش مشاريع أو عقود مفتوحة على حسابك.')));
+    h('div', { class: 'muted dz-hello' }, 'عقودك ومشاريعك المفتوحة مع الشركة في مكان واحد — اضغط على المشروع تشوف نقلاته وفلوسه وتقدمه.'),
+    h('div', { class: 'p-list' }, d.projects.length ? d.projects.map(card)
+      : h('div', { class: 'panel muted' }, (hm.perms && hm.perms.owner) ? 'مفيش مشاريع أو عقود مفتوحة على حسابك. اضغط «مشروع جديد».' : 'مفيش مشاريع أو عقود مفتوحة على حسابك.')));
 }
+
+// WP-06: شاشة تفاصيل المشروع — نقلاته وفلوسه وتقدمه وفريقه (المفوَّض بس)
+async function portalProject(code) {
+  const hm = PORTAL.home || {}; const money = hm.perms && hm.perms.accounts;
+  const back = h('a', { class: 'btn ghost sm dz-back', href: '#/projects' }, '→ كل المشاريع');
+  let d; try { d = await api('portal/projects/' + encodeURIComponent(code)); } catch (e) { return portalShell('projects', back, h('div', { class: 'panel muted' }, tr(e.message))); }
+  const BG = { 'نشط': '#C6EFCE', 'متوقف': '#FFE699', 'منتهي': '#D9D9D9' };
+  const kpi = (l, v) => h('div', { class: 'panel', style: 'padding:10px 12px;min-width:120px' }, h('div', { class: 'muted', style: 'font-size:12px' }, l), h('b', {}, v));
+  const bar = h('div', { style: 'height:8px;background:#E7EDF6;border-radius:6px;overflow:hidden;margin-top:8px' }, h('i', { style: 'display:block;height:100%;width:' + Math.max(0, Math.min(100, d.progress_pct || 0)) + '%;background:#22C55E' }));
+  const trips = (d.trips_list || []).map(o => h('div', { class: 'ship', style: 'cursor:pointer', onclick: () => { location.hash = '#/shipment/' + encodeURIComponent(o.code); } },
+    h('div', { class: 'ship-h' }, h('b', {}, o.code), h('span', { class: 'badge' }, o.status || '')),
+    h('div', { class: 'muted' }, [[o.from_place_name || o.from_place, o.to_place_name || o.to_place].filter(Boolean).join(' ← '), o.cargo || '', o.tons ? fmtNum(o.tons) + ' طن' : '', o.start_date ? fmtDate(o.start_date) : ''].filter(Boolean).join(' • '))));
+  const team = d.can_manage ? h('div', {},
+    h('div', { class: 'head' }, h('h2', { class: 'dz-h2' }, 'فريق المشروع'), h('span', { class: 'sp' }), h('button', { class: 'btn sm', onclick: () => portalProjectTeamAdd(code) }, 'إضافة موظف')),
+    h('div', { class: 'p-list' }, (d.team || []).length ? d.team.map(t => h('div', { class: 'ship', style: 'cursor:default' },
+      h('div', { class: 'ship-h' }, h('b', {}, t.name || t.username), h('span', { class: 'badge' }, t.role)),
+      h('div', { class: 'muted' }, [t.username, (t.perms || []).map(k => (PERM_AR[k] || k)).join('، ')].filter(Boolean).join(' • ')),
+      h('div', { style: 'margin-top:6px' }, h('button', { class: 'btn ghost sm', onclick: async () => { try { await api('portal/projects/' + encodeURIComponent(code) + '/team/' + t.id + '/delete', { method: 'POST', body: {} }); toast('اتشال من المشروع'); portalProject(code); } catch (e) { toast(tr(e.message), true); } } }, 'شيل من المشروع')))
+      ) : h('div', { class: 'panel muted' }, 'مفيش موظفين مسندين على المشروع. الموظف المسند بيشوف نقلات وفلوس المشروع ده بس.'))) : null;
+  portalShell('projects', back,
+    h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, d.name), h('span', { class: 'badge', style: 'background:' + (BG[d.status] || '#eee') }, d.status)),
+    h('div', { class: 'muted dz-hello' }, [d.code, d.place ? 'المكان: ' + d.place : '', d.due ? 'ينتهي ' + fmtDate(d.due) : '', d.client_name ? 'العميل: ' + d.client_name : ''].filter(Boolean).join(' • ')),
+    (d.roles_required && d.roles_required.length) ? h('div', { class: 'panel' }, h('div', { class: 'muted' }, 'الأدوار المطلوبة'), h('div', {}, d.roles_required.join('، '))) : null,
+    d.details ? h('div', { class: 'panel', style: 'white-space:pre-wrap' }, String(d.details)) : null,
+    h('div', { class: 'grid', style: 'display:flex;flex-wrap:wrap;gap:8px' },
+      kpi('النقلات', fmtNum(d.trips.total)), kpi('اتسلمت', fmtNum(d.trips.delivered)), kpi('شغالة', fmtNum(d.trips.active)),
+      money && d.money ? kpi('محسوب', fmtNum(d.money.invoiced)) : null, money && d.money ? kpi('محصّل', fmtNum(d.money.paid)) : null, money && d.money ? kpi('الباقي', fmtNum(d.money.balance)) : null),
+    bar,
+    h('h2', { class: 'dz-h2', style: 'margin-top:16px' }, 'نقلات المشروع'),
+    h('div', { class: 'p-list' }, trips.length ? trips : h('div', { class: 'panel muted' }, 'مفيش نقلات على المشروع ده لسه.')),
+    team);
+}
+const PERM_AR = { trips: 'النقلات', money: 'الفلوس', tasks: 'المهام', requests: 'الطلبات', bols: 'البوالص' };
+// WP-06: إضافة مشروع جديد من التطبيق — المكان والأدوار المطلوبة
+function portalProjectNew() {
+  const roles = (PORTAL.home && PORTAL.home.lists && PORTAL.home.lists.project_roles) || ['مدير مشروع', 'مشرف موقع', 'مشتريات', 'حسابات', 'تشغيل', 'مخزن', 'جودة', 'سلامة', 'إدارة'];
+  const w = {}; const err = h('div', { class: 'err' });
+  const inp = (k, label, type) => { const el = h('input', { type: type || 'text' }); w[k] = el; return h('div', { class: 'field' }, h('label', {}, label), el); };
+  const boxes = roles.map(r => { const c = h('input', { type: 'checkbox', value: r }); w['r_' + r] = c; return h('label', { style: 'display:inline-flex;align-items:center;gap:6px;margin:0 10px 6px 0' }, c, h('span', {}, r)); });
+  const det = h('textarea', { rows: 2 }); w.details = det;
+  modal('مشروع جديد', h('div', {},
+    h('div', { class: 'grid' }, inp('name', 'اسم المشروع *'), inp('place', 'مكان المشروع'), inp('due', 'تاريخ الانتهاء', 'date')),
+    h('div', { class: 'field full' }, h('label', {}, 'الأدوار المطلوبة'), h('div', {}, boxes)),
+    h('div', { class: 'field full' }, h('label', {}, 'تفاصيل (اختياري)'), det), err),
+    [h('button', { class: 'btn', onclick: async () => {
+      if (!String(w.name.value).trim()) { err.textContent = 'اكتب اسم المشروع'; return; }
+      const body = { name: w.name.value.trim(), place: w.place.value.trim(), due: w.due.value || null, details: w.details.value || null, roles_required: roles.filter(r => w['r_' + r].checked) };
+      try { const r = await api('portal/projects', { method: 'POST', body }); closeModal(); toast('تم إنشاء المشروع'); location.hash = '#/projects/' + encodeURIComponent(r.code || ''); } catch (e) { err.textContent = tr(e.message); }
+    } }, 'إنشاء المشروع')], 720);
+}
+// WP-06: إسناد موظف على المشروع بدور وحدود صلاحيات
+async function portalProjectTeamAdd(code) {
+  let d; try { d = await api('portal/projects/' + encodeURIComponent(code) + '/team'); } catch (e) { toast(tr(e.message), true); return; }
+  const members = d.members || []; const roles = d.roles || []; const perms = d.perms || [];
+  if (!members.length) { toast('مفيش موظفين على حساب مؤسستك — ضيفهم من «الموظفين» الأول', true); return; }
+  const w = {}; const err = h('div', { class: 'err' });
+  const sel = h('select', {}, members.map(m => h('option', { value: m.username }, (m.name || m.username) + ' (' + m.username + ')')));
+  const role = h('select', {}, roles.map(r => h('option', { value: r }, r)));
+  const boxes = perms.map(p => { const c = h('input', { type: 'checkbox', value: p }); w['p_' + p] = c; return h('label', { style: 'display:inline-flex;align-items:center;gap:6px;margin:0 10px 6px 0' }, c, h('span', {}, PERM_AR[p] || p)); });
+  modal('إضافة موظف على المشروع', h('div', {},
+    h('div', { class: 'field' }, h('label', {}, 'الموظف'), sel),
+    h('div', { class: 'field' }, h('label', {}, 'دوره على المشروع'), role),
+    h('div', { class: 'field full' }, h('label', {}, 'الصلاحيات على المشروع'), h('div', {}, boxes)),
+    h('small', { class: 'muted' }, 'الموظف المسند لمشروع بيشوف نقلات وفلوس المشروع ده بس. من غير تحديد صلاحيات = كل اللي دوره يسمح بيه.'),
+    err),
+    [h('button', { class: 'btn', onclick: async () => {
+      const body = { username: sel.value, role: role.value, perms: perms.filter(p => w['p_' + p].checked) };
+      try { await api('portal/projects/' + encodeURIComponent(code) + '/team', { method: 'POST', body }); closeModal(); toast('اتسند على المشروع'); portalProject(code); } catch (e) { err.textContent = tr(e.message); }
+    } }, 'إسناد')], 640);
+}
+
 // 2026-12-14: شريط الـ١٢ مرحلة القديم اتشال بالكامل — ستيبر المراحل بقى من السيرفر (١٠ للعميل)
 // ---------- الطلب المجمع: كل عربية لوحدها، وحالتها، وموافقة العميل على كل واحدة ----------
 function portalOrder(code) {
