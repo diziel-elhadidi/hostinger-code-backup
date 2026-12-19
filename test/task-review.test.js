@@ -48,7 +48,10 @@ const own = RN.editTask(db, { code, field: 'proof_url', value: pr.ref, by: 'rev1
 t(own.changed, 'proof_url بيقبل دليل نفس البند');
 // ٤) البوابة: قبل اللقطة كان الإقفال بيترفض، وبعدها بيعدي
 CG.install(db);
-const code2 = db.prepare("SELECT code FROM tasks WHERE status='جديدة' AND code<>? LIMIT 1").get(code).code;
+// 2026-12-19 (CI): التيست نفسه كان بيختار بندًا عليه دليل (صف الـproof_url المحصّن) وبيتوقع رفض الإقفال —
+// فالرفض مش بيجي لأنه فيه لقطة. الصح: البند اللي بيتقفل لازم يكون من غير أي دليل.
+const code2 = db.prepare("SELECT code FROM tasks t WHERE status='جديدة' AND code<>? AND NOT EXISTS (SELECT 1 FROM task_proofs q WHERE q.task_code=t.code) LIMIT 1").get(code).code;
+if (!code2) throw new Error('مفيش بند تاني من غير دليل — التيست محتاج فيكستشر إضافي');
 let rejected = false; try { db.prepare("UPDATE tasks SET status='مكتملة' WHERE code=?").run(code2); } catch (e2) { rejected = true; }
 t(rejected, 'بند تاني من غير لقطة: الإقفال اترفض');
 let ok2 = true; try { db.prepare("UPDATE tasks SET status='مكتملة' WHERE code=?").run(code); } catch (e3) { ok2 = false; console.log('  (' + e3.message + ')'); }
