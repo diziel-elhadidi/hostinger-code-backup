@@ -109,7 +109,7 @@ function applyList(rows, def, sp, opt) {
   if (tree) out = out.filter(tree);
   if (q) out = out.filter(r => fields.some(f => matchField({ t: 'text' }, r[f.k], q)));
   const sc = String(sp.get('scope') || '');   // 2026-12-11: تبويبات شاشة المهام بتتفلتر على السيرفر — الإجمالي والترقيم بعد الفلتر
-  if (sc) { const autoOf = (r) => !!r.auto_key || !!(opt && opt.isAutoCreated && opt.isAutoCreated(r.created_by)); const autoQ = String(sp.get('auto') || '') === '1';
+  if (sc && sc !== 'الكل') { const autoOf = (r) => !!(opt && opt.isAutoCreated && opt.isAutoCreated(r.created_by)); const autoQ = String(sp.get('auto') || '') === '1';   // 2026-12-19 (طلب المالك): «الكل» = من غير فلتر، و«مولّدة» = isAutoCreated(created_by) بس — auto_key مش علامة توليد آلي (كل بنود الخطة عندها auto_key)
     out = out.filter((r) => { const k = String(r.kind || ''); if (sc === 'مولّدة') return autoOf(r); if (sc === 'فريق AI') return k === 'وظيفة دور' && !autoOf(r); return k !== 'وظيفة دور' && !autoOf(r) && (!autoQ || r.source === 'تلقائي'); }); }
   const sort = String(sp.get('sort') || '');
   if (sort) {
