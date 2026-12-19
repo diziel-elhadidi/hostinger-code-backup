@@ -9,7 +9,7 @@ const { DatabaseSync } = require('node:sqlite');
 let fails = 0;
 const ok = (cond, label, extra) => { if (!cond) { fails++; console.log('✗ ' + label + (extra ? ' — ' + extra : '')); } else console.log('✓ ' + label); };
 
-const DIR = fs.mkdtempSync(path.join(os.tmpdir(), '.p387-'));   // 2026-12-19 (أمر main): tmpdir مش الـhome — الأطلال كانت بتتكوم
+const DIR = require('./_drill').mk('.p387-');   // 2026-12-19 (أمر main): tmpdir مش الـhome — الأطلال كانت بتتكوم
 { const { tmpRefusedByGuard } = require('../ops/tmpguard');
   if (tmpRefusedByGuard(DIR, __dirname)) { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {} console.log('SKIP: حارس /tmp رفض مجلد مؤقت — شغّل من الـCI (TMPDIR=$RUNNER_TEMP)'); process.exit(0); } }
 fs.mkdirSync(path.join(DIR, 'backups'), { recursive: true });

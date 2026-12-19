@@ -18,7 +18,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const SRC_DB = process.env.DZ_SRC_DB || '/home/u203575446/domains/test.diziel.app/ops-data/app.db';
-const DIR = process.env.DATA_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'adscrub-'));
+const DIR = process.env.DATA_DIR || require('./_drill').mk('adscrub-');
 process.env.DATA_DIR = DIR;
 process.env.NODE_ENV = 'test';
 

@@ -12,7 +12,7 @@
 // ============================================================================
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { EventEmitter } = require('node:events');
 const _OWN_DIR = !process.env.DATA_DIR;   // 2026-12-19: بنمسح بس اللي التيست عمله — لو DATA_DIR جاي من بره مايتلمسش
-const DIR = process.env.DATA_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'ar-'));
+const DIR = process.env.DATA_DIR || require('./_drill').mk('ar-');
 process.env.DATA_DIR = DIR;
 // 2026-12-19 (أمر main): مفيش أطلال في الـhome — المجلد المؤقت بيتشال على أي مسار خروج (sync، جوه 'exit').
 process.on('exit', () => { if (_OWN_DIR) { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { } } });
