@@ -50,6 +50,8 @@ const SRC = R('custodyack.js');
 ok(/custody_client_ack/.test(SRC) && /custody_driver_ack/.test(SRC) && /custody_delegations/.test(SRC), 'أعمدة الإقرارين والتفويض موجودة');
 ok(/portal\/ops/.test(SRC) && /driver\/ops/.test(SRC), 'مسار العميل ومسار السواق للعهدة');
 ok(/photo_id/.test(SRC), 'التفويض/الإقرار بيقبل صورة اختيارية');
+ok(/OPS_FIN_ROLES/.test(SRC) && /تفويض العميل لازم يكون لحد من إدارة التشغيل أو المالية/.test(SRC), 'تفويض العميل مقصور على التشغيل أو المالية');
+ok(/delegate_user/.test(SRC) && /delegate_role/.test(SRC), 'التفويض بيسجل حساب المفوَّض ودوره');
 
 console.log(fails ? `\nFAILED (${fails})` : '\nALL OK');
 process.exit(fails ? 1 : 0);

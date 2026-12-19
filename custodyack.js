@@ -52,7 +52,8 @@ function save(o, patch, action, detail, user, ip) {
 }
 
 // ٣) تفويض: العميل يفوّض من التشغيل/المالية، والسواق يفوّض من ينوب عنه
-function delegate({ op, side, user, name, note, photo_id, ip }) {
+const OPS_FIN_ROLES = ['operations', 'ops_mgr', 'accountant', 'acc_mgr', 'admin', 'executive'];
+function delegate({ op, side, user, name, delegate_user, note, photo_id, ip }) {
   ensure();
   const o = opRow(op); if (!o) throw err(404, 'النقلة غير موجودة');
   const sd = String(side || '');
@@ -61,8 +62,18 @@ function delegate({ op, side, user, name, note, photo_id, ip }) {
   else { const dc = driverCodeOf(user); if (!dc || String(o.driver || '') !== dc) throw err(403, 'التفويض من حق سواق النقلة بس'); }
   const nm = String(name || '').trim();
   if (nm.length < 3) throw err(400, 'اكتب اسم المفوَّض (٣ حروف على الأقل)');
+  // ٢٠٢٦-١٢-١٩: تفويض العميل لازم يكون لحد من التشغيل أو المالية — لو محدد حساب للمفوَّض بنتحقق من دوره
+  let du = null, dur = null;
+  const dn = String(delegate_user || '').trim();
+  if (dn) {
+    const row = D.db.prepare('SELECT id, username, name, role, active FROM users WHERE username=? OR phone=? LIMIT 1').get(dn, dn);
+    if (!row || !row.active) throw err(400, 'مفيش حساب بالموبايل/اسم المستخدم ده');
+    if (sd === 'client' && OPS_FIN_ROLES.indexOf(String(row.role || '')) < 0) throw err(400, 'تفويض العميل لازم يكون لحد من إدارة التشغيل أو المالية');
+    if (sd === 'driver' && String(row.role || '') !== 'driver') throw err(400, 'تفويض السواق لازم يكون لسواق تاني مسجّل');
+    du = row.username; dur = row.role;
+  }
   const list = delegations(o);
-  const rec = { side: sd, name: nm.slice(0, 120), user: String((user && user.username) || ''), user_role: String((user && user.role) || ''), note: String(note || '').trim().slice(0, 300) || null, photo_id: photo_id == null ? null : Number(photo_id) || null, at: now(), active: true, by: String((user && user.username) || '') };
+  const rec = { side: sd, name: nm.slice(0, 120), user: String((user && user.username) || ''), user_role: String((user && user.role) || ''), delegate_user: du, delegate_role: dur, note: String(note || '').trim().slice(0, 300) || null, photo_id: photo_id == null ? null : Number(photo_id) || null, at: now(), active: true, by: String((user && user.username) || '') };
   list.push(rec);
   save(o, { custody_delegations: JSON.stringify(list) }, 'custody_delegate', 'تفويض عهدة — ' + (sd === 'client' ? 'العميل' : 'السواق') + ': ' + rec.name, user, ip);
   return { ok: true, delegations: list };
@@ -105,13 +116,13 @@ async function route(ctx) {
   if (p[0] === 'portal' && p[1] === 'ops' && p[2] && (p[3] === 'custody-ack' || p[3] === 'custody-delegate') && method === 'POST') {
     const b = (await readBody(req, 8000)) || {};
     if (p[3] === 'custody-ack') return send(res, 200, wrap(() => clientAck({ op: p[2], user: u, note: b.note, photo_id: b.photo_id, ip }))), true;
-    return send(res, 200, wrap(() => delegate({ op: p[2], side: 'client', user: u, name: b.name, note: b.note, photo_id: b.photo_id, ip }))), true;
+    return send(res, 200, wrap(() => delegate({ op: p[2], side: 'client', user: u, name: b.name, delegate_user: b.delegate_user, note: b.note, photo_id: b.photo_id, ip }))), true;
   }
   // السواق: /api/driver/ops/<op>/custody-ack | custody-delegate
   if (p[0] === 'driver' && p[1] === 'ops' && p[2] && (p[3] === 'custody-ack' || p[3] === 'custody-delegate') && method === 'POST') {
     const b = (await readBody(req, 8000)) || {};
     if (p[3] === 'custody-ack') return send(res, 200, wrap(() => driverAck({ op: p[2], user: u, note: b.note, photo_id: b.photo_id, ip }))), true;
-    return send(res, 200, wrap(() => delegate({ op: p[2], side: 'driver', user: u, name: b.name, note: b.note, photo_id: b.photo_id, ip }))), true;
+    return send(res, 200, wrap(() => delegate({ op: p[2], side: 'driver', user: u, name: b.name, delegate_user: b.delegate_user, note: b.note, photo_id: b.photo_id, ip }))), true;
   }
   // الستاف: /api/ops/<op>/custody (قراءة الحالة)
   if (p[0] === 'ops' && p[1] && p[2] === 'custody' && method === 'GET') {
