@@ -2005,7 +2005,13 @@ const BOARDS = {
       const body = { stage: to }; if (to === 'مفقودة') { const why = await askText('سبب الخسارة:', '', { required: true, ok: 'تحديد كمفقودة' }); if (why === null) return false; body.reason = why.trim(); }
       if (to === 'تم الفوز' && !r.client) { const ct = await askClientType(r.name); if (!ct) return false; body.client_type = ct; }
       const res = await api('leads/' + r.code, { method: 'PUT', body }); offerNote(res); return res && res.client ? { status: `${to} (${res.client})` } : null; } },
-  tasks: { col: 'status', cols: () => ['جديدة', 'قيد التنفيذ', 'بانتظار الاعتماد', 'مكتملة'], colors: { 'جديدة': '#6C5CE7', 'قيد التنفيذ': '#F39C12', 'بانتظار الاعتماد': '#2D8CFF', 'مكتملة': '#27AE60' }, addIn: (c) => c === 'جديدة', addLabel: 'مهمة جديدة', projects: true,
+  tasks: { col: 'status', cols: () => ['جديدة', 'قيد التنفيذ', 'بانتظار الاعتماد', 'مكتملة'],
+    // 2026-12-19 (طلب محمد): ٣ عدّادات فوق شاشة المهام — محسوبة من البيانات، مش مكتوبة بالإيد.
+    // الإجمالي = بنود الخطة المستوردة · المنفّذ = مكتملة AND proof_kind='proof' · الباقي = الفرق.
+    top: (rows) => { const p = (rows || []).filter((r) => r.plan_item); const done = p.filter((r) => r.status === 'مكتملة' && String(r.proof_kind || '') === 'proof').length;
+      const pill = (t, v, c) => h('span', { class: 'pill', style: 'background:' + c + ';color:#fff;padding:6px 12px;border-radius:8px;font-weight:700' }, t + ': ' + v);
+      return h('div', { style: 'display:flex;gap:10px;margin:0 0 10px;flex-wrap:wrap' },
+        pill('الإجمالي', p.length, '#1B2A31'), pill('المنفّذ بدليل', done, '#27AE60'), pill('الباقي', p.length - done, '#F39C12')); }, colors: { 'جديدة': '#6C5CE7', 'قيد التنفيذ': '#F39C12', 'بانتظار الاعتماد': '#2D8CFF', 'مكتملة': '#27AE60' }, addIn: (c) => c === 'جديدة', addLabel: 'مهمة جديدة', projects: true,
     card: (r, ui) => { const noPf = r.status === 'بانتظار الاعتماد' && !String(r.proof_url || '').trim();
       const sub = [ui && ui.project ? '' : (r.project_name || ''), r.assignee_name ? ('المكلّف: ' + r.assignee_name) : '', r.created_by ? ('أنشأها: ' + r.created_by + (r.created_at ? ' • ' + fmtDate(r.created_at) : '')) : ''].filter(Boolean).join(' • ');
       const next = [r.due ? ('الاستحقاق: ' + fmtDate(r.due) + (r.due_status && r.due_status !== 'قادمة' ? ' • ' + r.due_status : '')) : 'بدون تاريخ استحقاق', r.approved_by ? ('اعتمدها: ' + r.approved_by + (r.approved_at ? ' • ' + fmtDate(r.approved_at) : '')) : '', r.reject_reason ? ('سبب الرفض: ' + r.reject_reason) : '', noPf ? 'مفيش إثبات — مينفعش تتعمد' : '',
