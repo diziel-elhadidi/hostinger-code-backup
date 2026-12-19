@@ -227,7 +227,7 @@ function propose({ op: opCode, net_kg, reason, photo, user }) {
   if (!(kg > 0)) { const e = Object.assign(new Error('اكتب الوزن المقترح بالكيلوجرام (scale_proposed_net_kg) — رقم أكبر من صفر.'), { en: 'Enter the proposed weight in kg (scale_proposed_net_kg, above zero).' }); e.status = 400; throw e; }
   const why = String(reason || '').trim();
   if (!why) { const e = Object.assign(new Error('اكتب سبب التعديل (scale_proposed_reason) — وبدون سبب لا مراجعة.'), { en: 'Enter the reason for the change (scale_proposed_reason) — no reason, no review.' }); e.status = 400; throw e; }
-  if (t.scale_dispute_state === 'pending_driver') { const e = new Error('يوجد اقتراح بانتظار قرار السائق بالفعل. انتظر ردّه أو كلّم العمليات.'); e.status = 409; throw e; }
+  if (t.scale_dispute_state === 'pending_driver') { const e = new Error('يوجد اقتراح بانتظار قرار السائق بالفعل. انتظر ردّه أو تواصل مع العمليات.'); e.status = 409; throw e; }
   D.db.prepare("UPDATE weigh_tickets SET scale_proposed_net_kg=?, scale_proposed_by=?, scale_proposed_reason=?, scale_proposed_photo=?, scale_dispute_state='pending_driver', updated_at=? WHERE id=?")
     .run(r2(kg), user.username, why.slice(0, 300), photo || null, now(), t.id);
   try { AL.log({ surface: 'api', role: user.role, ip: '-', action: 'scale_propose', entity: 'weigh_tickets', entity_id: String(t.id), before: { state: t.scale_dispute_state || 'none' }, after: { proposed_kg: r2(kg), reason: why.slice(0, 120), state: 'pending_driver' }, detail: 'اقتراح وزن من العميل على النقلة ' + o.code, username: user.username, request_id: 'scalep-' + t.id }); } catch (e) {}

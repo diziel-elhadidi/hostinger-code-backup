@@ -45,7 +45,7 @@ function rules(e, out, full, existing, u, bad, forbid, comp) {
         out.review = K.CU_WAIT; out.reported_by = who(u); } }
   }
   if (e === 'shortages') {
-    if (full.qty != null && !(+full.qty > 0)) throw bad('الكمية الناقصة لازم تكون أكبر من صفر (أو سيبها فاضية)');
+    if (full.qty != null && !(+full.qty > 0)) throw bad('يجب أن تكون الكمية الناقصة أكبر من صفر (أو اتركها فارغة)');
     if (existing) {
       if (existing.status !== 'بانتظار القرار') throw bad('لا يمكن تعديل بلاغ العجز بعد القرار');
       if (!(M.MONEY.includes(u.role) || EX.isMgr(u) || existing.created_by === u.username)) throw forbid('التعديل لمن سجّل البلاغ أو للإدارة والحسابات');

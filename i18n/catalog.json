@@ -411,7 +411,7 @@
    "src": "error"
   },
   "err.0081": {
-   "ar": "اللينك لازم يبدأ بـ http أو https",
+   "ar": "يجب أن يبدأ الرابط بـ http أو https",
    "en": "The link must start with http or https",
    "src": "error"
   },
@@ -591,12 +591,12 @@
    "src": "error"
   },
   "err.0117": {
-   "ar": "ميعاد التحميل في الماضي — اختر تاريخ اليوم أو ما بعده.",
+   "ar": "موعد التحميل في الماضي — اختر تاريخ اليوم أو ما بعده.",
    "en": "The loading time is in the past — choose today or later.",
    "src": "error"
   },
   "err.0118": {
-   "ar": "نافذة التحميل لازم تكون بالشكل HH:MM — من وإلى الاتنين.",
+   "ar": "يجب أن تكون نافذة التحميل بصيغة HH:MM للبداية والنهاية.",
    "en": "The loading window must be HH:MM — both from and to.",
    "src": "error"
   },
@@ -621,7 +621,7 @@
    "src": "error"
   },
   "err.0123": {
-   "ar": "المُخطر الإضافي: الاسم والتليفون الاتنين مع بعض أو سيبهم فاضيين.",
+   "ar": "المُخطر الإضافي: الاسم والتليفون معًا أو اتركهما فارغين.",
    "en": "Extra notifier: give both name and phone, or leave both empty.",
    "src": "error"
   },
@@ -746,7 +746,7 @@
    "src": "error"
   },
   "err.0148": {
-   "ar": "نقطة التحميل ونقطة التسليم لازم يكونوا مختلفين.",
+   "ar": "يجب أن تكون نقطة التحميل ونقطة التسليم مختلفتين.",
    "en": "The loading point and the delivery point must differ.",
    "src": "error"
   },
@@ -816,7 +816,7 @@
    "src": "error"
   },
   "err.0162": {
-   "ar": "عندك بلاغات كتير مفتوحة. فريق ديزل هيرد عليها الأول.",
+   "ar": "لديك بلاغات كثيرة مفتوحة. سيرد عليها فريق ديزل أولًا.",
    "en": "You have too many open reports. The Diziel team will respond to them first.",
    "src": "error"
   },
@@ -1051,7 +1051,7 @@
    "src": "error"
   },
   "err.0209": {
-   "ar": "رفع مستندات السائق محتاج صلاحية المالك أو الأسطول.",
+   "ar": "رفع مستندات السائق يتطلب صلاحية المالك أو الأسطول.",
    "en": "Uploading driver documents needs the owner or fleet permission.",
    "src": "error"
   },
@@ -1086,7 +1086,7 @@
    "src": "error"
   },
   "err.0216": {
-   "ar": "رفع إيصالات الدفع محتاج صلاحية الحسابات. كلّم الشخص المفوَّض في مؤسستك.",
+   "ar": "رفع إيصالات الدفع يتطلب صلاحية الحسابات. تواصل مع الشخص المفوَّض في مؤسستك.",
    "en": "Uploading payment receipts needs the accounts permission. Contact the authorized person at your company.",
    "src": "error"
   },
@@ -1096,17 +1096,17 @@
    "src": "error"
   },
   "err.0218": {
-   "ar": "تسجيل مصروفات العربيات محتاج صلاحية الأسطول.",
+   "ar": "تسجيل مصروفات الشاحنات يتطلب صلاحية الأسطول.",
    "en": "Recording truck expenses needs the fleet permission.",
    "src": "error"
   },
   "err.0219": {
-   "ar": "ربط المقطورات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.",
+   "ar": "ربط المقطورات يتطلب صلاحية الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.",
    "en": "Linking trailers needs the fleet permission. Contact the authorized person at your company.",
    "src": "error"
   },
   "err.0220": {
-   "ar": "رفع مستندات العربيات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.",
+   "ar": "رفع مستندات الشاحنات يتطلب صلاحية الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.",
    "en": "Uploading truck documents needs the fleet permission. Contact the authorized person at your company.",
    "src": "error"
   },
@@ -1156,13 +1156,13 @@
    "src": "error"
   },
   "err.0230": {
-   "ar": "التحصيلات محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.",
-   "en": "Collections need the «accounts and prices» permission. Contact the authorized person at your company.",
+   "ar": "التحصيلات تتطلب صلاحية «الحسابات والأسعار». تواصل مع الشخص المفوَّض في مؤسستك.",
+   "en": "Collections need the \"accounts and prices\" permission. Contact the authorized person at your company.",
    "src": "error"
   },
   "err.0231": {
-   "ar": "الحد الائتماني محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.",
-   "en": "The credit limit needs the «accounts and prices» permission. Contact the authorized person at your company.",
+   "ar": "الحد الائتماني يتطلب صلاحية «الحسابات والأسعار». تواصل مع الشخص المفوَّض في مؤسستك.",
+   "en": "The credit limit needs the \"accounts and prices\" permission. Contact the authorized person at your company.",
    "src": "error"
   },
   "err.0232": {
@@ -1171,13 +1171,13 @@
    "src": "error"
   },
   "err.0233": {
-   "ar": "المستحقات محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.",
-   "en": "Dues need the «accounts and prices» permission. Contact the authorized person at your company.",
+   "ar": "المستحقات تتطلب صلاحية «الحسابات والأسعار». تواصل مع الشخص المفوَّض في مؤسستك.",
+   "en": "Dues need the \"accounts and prices\" permission. Contact the authorized person at your company.",
    "src": "error"
   },
   "err.0234": {
-   "ar": "كشف الحساب محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.",
-   "en": "The account statement needs the «accounts and prices» permission. Contact the authorized person at your company.",
+   "ar": "كشف الحساب يتطلب صلاحية «الحسابات والأسعار». تواصل مع الشخص المفوَّض في مؤسستك.",
+   "en": "The account statement needs the \"accounts and prices\" permission. Contact the authorized person at your company.",
    "src": "error"
   },
   "err.0235": {
@@ -1236,7 +1236,7 @@
    "src": "error"
   },
   "err.0246": {
-   "ar": "محاولات كتير على أكواد الاسترجاع. الحساب مقفول مؤقتًا ١٥ دقيقة.",
+   "ar": "محاولات كثيرة على أكواد الاسترجاع. الحساب مقفول مؤقتًا ١٥ دقيقة.",
    "en": "Too many recovery-code attempts. The account is locked for 15 minutes.",
    "src": "error"
   },
@@ -1376,7 +1376,7 @@
    "src": "error"
   },
   "err.0274": {
-   "ar": ". كلّم التشغيل لو محتاج تغيير.",
+   "ar": ". تواصل مع التشغيل إن احتجت تغييرًا.",
    "en": ". Contact operations if a change is needed.",
    "src": "error"
   },
@@ -1706,7 +1706,7 @@
    "src": "error"
   },
   "err.0340": {
-   "ar": "الحساب موقوف. كلّم الإدارة.",
+   "ar": "الحساب موقوف. تواصل مع الإدارة.",
    "en": "The account is suspended. Contact admin.",
    "src": "error"
   },
@@ -1866,7 +1866,7 @@
    "src": "error"
   },
   "err.0372": {
-   "ar": "يوجد اقتراح بانتظار قرار السائق بالفعل. انتظر ردّه أو كلّم العمليات.",
+   "ar": "يوجد اقتراح بانتظار قرار السائق بالفعل. انتظر ردّه أو تواصل مع العمليات.",
    "en": "A suggestion is already waiting for the driver's decision. Wait for their reply or contact operations.",
    "src": "error"
   },
@@ -2556,7 +2556,7 @@
    "src": "ui"
   },
   "ui.0070": {
-   "ar": "الصوت اتقفل",
+   "ar": "الصوت مغلق",
    "en": "Sound off",
    "src": "ui"
   },
@@ -2911,7 +2911,7 @@
    "src": "ui"
   },
   "ui.0142": {
-   "ar": "تحويل العميل المحتمل لعميل محتاج صلاحية تسجيل العملاء",
+   "ar": "تحويل العميل المحتمل إلى عميل يتطلب صلاحية تسجيل العملاء",
    "en": "Converting a lead needs permission to register clients",
    "src": "ui"
   },
@@ -2926,7 +2926,7 @@
    "src": "ui"
   },
   "ui.0145": {
-   "ar": "اتسجّلت (مفقودة)",
+   "ar": "سُجّلت (مفقودة)",
    "en": "Marked as lost",
    "src": "ui"
   },
@@ -2941,7 +2941,7 @@
    "src": "ui"
   },
   "ui.0148": {
-   "ar": "اتأرشف",
+   "ar": "تمت الأرشفة",
    "en": "Archived",
    "src": "ui"
   },
@@ -6211,8 +6211,8 @@
    "src": "ui"
   },
   "ui.0803": {
-   "ar": "اتصلت",
-   "en": "called",
+   "ar": "تم الاتصال",
+   "en": "Called",
    "src": "ui"
   },
   "ui.0804": {
@@ -6226,7 +6226,7 @@
    "src": "ui"
   },
   "ui.0806": {
-   "ar": "اتكتب السعر الاسترشادي في خانة السعر. راجعه واحفظ.",
+   "ar": "كُتب السعر الاسترشادي في خانة السعر. راجعه واحفظ.",
    "en": "The indicative price was written in the price field. Review and save.",
    "src": "ui"
   },
@@ -8281,7 +8281,7 @@
    "src": "ui"
   },
   "ui.1218": {
-   "ar": "الرصيد والمتأخر وحالة الائتمان بيتحدثوا لوحدهم بعد الحفظ.",
+   "ar": "يتحدّث الرصيد والمتأخر وحالة الائتمان تلقائيًا بعد الحفظ.",
    "en": "Balance, overdue amount and credit status update themselves after saving.",
    "src": "ui"
   },
@@ -8536,7 +8536,7 @@
    "src": "ui"
   },
   "ui.1269": {
-   "ar": "السعر بيتعدّل مع تغيّر سعر السولار.",
+   "ar": "يتغيّر السعر مع تغيّر سعر السولار.",
    "en": "The price adjusts when the diesel price changes.",
    "src": "ui"
   },
@@ -8551,7 +8551,7 @@
    "src": "ui"
   },
   "ui.1272": {
-   "ar": "السعر للرحلة الواحدة (الشاحنة). الوزن الأقل من الأساسي بيتحاسب كرحلة كاملة.",
+   "ar": "السعر للرحلة الواحدة (الشاحنة). الوزن الأقل من الأساسي يُحسب رحلة كاملة.",
    "en": "The price is per trip (truck). A weight below the base is charged as a full trip.",
    "src": "ui"
   },
@@ -8881,8 +8881,8 @@
    "src": "ui"
   },
   "ui.1338": {
-   "ar": "الطرف هيتطلب منه يختار كلمة مرور خاصة بيه أول ما يدخل.",
-   "en": "The party will be asked to choose his own password at first sign-in.",
+   "ar": "سيُطلب من الطرف اختيار كلمة مرور خاصة به عند أول دخول.",
+   "en": "The party will be asked to choose their own password at first sign-in.",
    "src": "ui"
   },
   "ui.1339": {
@@ -9376,7 +9376,7 @@
    "src": "ui"
   },
   "ui.1437": {
-   "ar": "الكمية الناقصة لازم تكون أكبر من صفر (أو سيبها فاضية)",
+   "ar": "يجب أن تكون الكمية الناقصة أكبر من صفر (أو اتركها فارغة)",
    "en": "The missing quantity must be greater than zero (or leave it empty)",
    "src": "ui"
   },
@@ -9441,7 +9441,7 @@
    "src": "ui"
   },
   "ui.1450": {
-   "ar": "المالك 1 والمالك 2 لازم يكونوا مختلفين",
+   "ar": "يجب أن يكون المالك 1 والمالك 2 مختلفين",
    "en": "Owner 1 and owner 2 must be different",
    "src": "ui"
   },
@@ -10716,7 +10716,7 @@
    "src": "ui"
   },
   "ui.1705": {
-   "ar": "بعد الاعتماد: هتلاقي رحلتك في التطبيق، تبدأها وتشارك موقعك وترفع إثبات التسليم.",
+   "ar": "بعد الاعتماد: ستجد رحلتك في التطبيق، تبدأها وتشارك موقعك وترفع إثبات التسليم.",
    "en": "After approval: you'll find your trip in the app — start it, share your location and upload the proof of delivery.",
    "src": "ui"
   },
@@ -10741,7 +10741,7 @@
    "src": "ui"
   },
   "ui.1710": {
-   "ar": "بعد الحفظ هيتراجع من الشركة، وهتلاقي حالته عندك.",
+   "ar": "بعد الحفظ تراجعه الشركة، وستجد حالته عندك.",
    "en": "After saving, the company reviews it and you'll see its status here.",
    "src": "ui"
   },
@@ -10941,17 +10941,17 @@
    "src": "ui"
   },
   "ui.1750": {
-   "ar": "تأكيد: اتحركت بالحمولة؟",
+   "ar": "تأكيد: هل تحركت بالحمولة؟",
    "en": "Confirm: are you moving with the load?",
    "src": "ui"
   },
   "ui.1751": {
-   "ar": "تأكيد: الشاحنة اتحمّلت؟",
+   "ar": "تأكيد: هل تم تحميل الشاحنة؟",
    "en": "Confirm: is the truck loaded?",
    "src": "ui"
   },
   "ui.1752": {
-   "ar": "تأكيد: وصلت وسلّمت الحمولة؟ الرحلة هتتقفل ومشاركة الموقع هتقف.",
+   "ar": "تأكيد: هل وصلت وسلّمت الحمولة؟ ستُغلق الرحلة ويتوقف مشاركة الموقع.",
    "en": "Confirm: arrived and delivered the load? The trip will close and location sharing will stop.",
    "src": "ui"
   },
@@ -11806,7 +11806,7 @@
    "src": "ui"
   },
   "ui.1923": {
-   "ar": "تم إرسال الطلب، وهنرد عليك بعد المراجعة",
+   "ar": "تم إرسال الطلب، وسنرد عليك بعد المراجعة",
    "en": "Request sent; we'll reply after review",
    "src": "ui"
   },
