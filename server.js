@@ -2770,9 +2770,11 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     // 2026-12-19 (طلب المالك): تشخيص محمي — أول ٣ صفوف بأنواع الحقول
     const _own = (() => { try { return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } })();
     if (!_own && !['admin', 'executive'].includes(String(u.role))) throw forbid('التشخيص للمالك والأدمن');
-    const rows = D.db.prepare("SELECT code, title, status, dept, assignee, assignee_name, created_by, project_name, proof_kind, review_state FROM tasks ORDER BY id DESC LIMIT 3").all();
-    const shape = rows.map((r) => { const o = {}; for (const k of Object.keys(r)) o[k] = { type: r[k] === null ? 'null' : typeof r[k], value: r[k] === null ? null : String(r[k]).slice(0, 140) }; return o; });
-    return send(res, 200, { count: rows.length, rows: shape }), true;
+    const rows = D.db.prepare("SELECT code, title, status, dept, assignee, created_by, project, proof_kind, review_state FROM tasks ORDER BY id DESC LIMIT 3").all();
+    const emp = {}; try { for (const e of D.db.prepare('SELECT code,name FROM employees').all()) emp[e.code] = e.name; } catch (e) {}
+    const prj = {}; try { for (const pj of D.db.prepare('SELECT code,name FROM projects').all()) prj[pj.code] = pj.name; } catch (e) {}
+    const shape = rows.map((r) => { const o = {}; for (const k of Object.keys(r)) o[k] = { type: r[k] === null ? 'null' : typeof r[k], value: r[k] === null ? null : String(r[k]).slice(0, 140) }; o.assignee_name = { type: typeof (emp[r.assignee] || r.assignee || ''), value: emp[r.assignee] || r.assignee || '' }; o.project_name = { type: typeof (prj[r.project] || r.project || ''), value: prj[r.project] || r.project || '' }; return o; });
+    return send(res, 200, { count: rows.length, rows: shape, note: 'assignee و project حقول ref — بيتوسّعوا لكائن في طبقة القايمة، والاسم النصي بيتحسب هنا' }), true;
   }
   if (p[0] === 'settings' && method === 'PUT') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid(); if (u.role === 'admin') ITG('settings'); const b = await readBody(req);
