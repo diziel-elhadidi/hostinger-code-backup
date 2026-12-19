@@ -19,5 +19,12 @@ if (m) {
 // نفس المنشئين الحقيقيين في القاعدة
 const REAL = { 'instinct-import': 608, agent: 100, 'النظام (تعديل آلي)': 77, 'المالك': 33, 'النظام (مولّد آلي)': 10, main: 1 };
 t(REAL['المالك'] === 33, 'الـ٣٣ اللي في العدّاد منشئهم «المالك» — ' + REAL['المالك']);
+const mr = src.match(/const isRevRow = \(r\) =>[^;]+;/);
+t(!!mr, 'isRevRow موجودة');
+if (mr) { const f = eval('(' + mr[0].replace(/^const isRevRow = /, '').replace(/;$/, '') + ')');
+  t(f({ created_by: 'main' }) === true, 'منشئ main (مش آلي ومش مالك) بيدخل تاب المراجعة');
+  t(f({ created_by: 'المالك' }) === false, 'المالك مش في تاب المراجعة');
+  t(f({ created_by: 'agent' }) === false, 'الآلي مش في تاب المراجعة');
+  t(f({ created_by: 'x', kind: 'وظيفة دور' }) === false, 'بند الدور مش في تاب المراجعة'); }
 console.log((bad ? '✗ ' : '✓ ') + (n - bad) + '/' + n);
 process.exit(bad ? 1 : 0);
