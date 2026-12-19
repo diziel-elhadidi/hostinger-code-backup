@@ -17,7 +17,7 @@ for (const f of files) {
     const ind = m[1].length, name = m[2];
     if (!glob.has(name)) return;                 // مش اسم عام — الظل مش خطأ هنا
     const call = new RegExp('(^|[^\\w$.])' + name + '\\s*\\(');
-    for (let j = Math.max(0, i - 60); j < i; j++) {
+    for (let j = i - 1; j >= Math.max(0, i - 60); j--) {
       const l = lines[j];
       // حدود النطاق: أي سطر على عمود 0 بيفتح/بيقفل نطاق أعلى — بره نطاق الدالة الحالية
       if (!/^\s/.test(l) && /^(?:function\s|async\s+function\s|\})/.test(l)) break;
