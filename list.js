@@ -104,13 +104,16 @@ function applyList(rows, def, sp, opt) {
   const filters = []; for (const [k, v] of sp.entries()) if (k.startsWith('f.') && String(v) !== '') filters.push([k.slice(2), v]);
   const q = String(sp.get('q') || '').trim();
   const tree = parseFlt(sp.get('flt'), byKey);
-  let out = rows;
-  if (filters.length) out = out.filter(r => filters.every(([k, e]) => matchField(byKey[k], r[k], e)));
-  if (tree) out = out.filter(tree);
-  if (q) out = out.filter(r => fields.some(f => matchField({ t: 'text' }, r[f.k], q)));
-  const sc = String(sp.get('scope') || '');   // 2026-12-11: تبويبات شاشة المهام بتتفلتر على السيرفر — الإجمالي والترقيم بعد الفلتر
-  if (sc && sc !== 'الكل') { const autoOf = (r) => !!(opt && opt.isAutoCreated && opt.isAutoCreated(r.created_by)); const autoQ = String(sp.get('auto') || '') === '1';   // 2026-12-19 (طلب المالك): «الكل» = من غير فلتر، و«مولّدة» = isAutoCreated(created_by) بس — auto_key مش علامة توليد آلي (كل بنود الخطة عندها auto_key)
-    out = out.filter((r) => { const k = String(r.kind || ''); if (sc === 'مولّدة') return autoOf(r); if (sc === 'فريق AI') return k === 'وظيفة دور' && !autoOf(r); return k !== 'وظيفة دور' && !autoOf(r) && (!autoQ || r.source === 'تلقائي'); }); }
+  // 2026-12-19 (طلب المالك): فلترة واحدة في دالة، والـfacets بتتحسب قبل فلتر الحقل نفسه
+  const scopeFn = (() => { const sc = String(sp.get('scope') || ''); if (!sc || sc === 'الكل') return null; const autoOf = (r) => !!(opt && opt.isAutoCreated && opt.isAutoCreated(r.created_by)); const autoQ = String(sp.get('auto') || '') === '1';
+    return (r) => { const k = String(r.kind || ''); if (sc === 'مولّدة') return autoOf(r); if (sc === 'فريق AI') return k === 'وظيفة دور' && !autoOf(r); return k !== 'وظيفة دور' && !autoOf(r) && (!autoQ || r.source === 'تلقائي'); }; })();
+  const pre = (skipK) => { let o = rows;
+    if (filters.length) o = o.filter(r => filters.every(([k, e]) => k === skipK || matchField(byKey[k], r[k], e)));
+    if (tree) o = o.filter(tree);
+    if (q) o = o.filter(r => fields.some(f => matchField({ t: 'text' }, r[f.k], q)));
+    if (scopeFn) o = o.filter(scopeFn);
+    return o; };
+  let out = pre(null);
   const sort = String(sp.get('sort') || '');
   if (sort) {
     const desc = sort.startsWith('-'); const k = desc ? sort.slice(1) : sort;
@@ -128,7 +131,7 @@ function applyList(rows, def, sp, opt) {
   for (const f of fields) {
     const want = f.k === 'type' || f.k === 'status' || f.k === 'stage' || f.filter === 'select' || f.t === 'select';
     if (!want) continue;
-    const m = {}; const _undef = f.t === 'select'; for (const r of out) { const v = r[f.k]; if (v == null || v === '') { if (_undef) m['غير محدد'] = (m['غير محدد'] || 0) + 1; continue; } m[v] = (m[v] || 0) + 1; }   // 2026-12-14: الفاضي بيتعد في شريحة بدل ما يختفي من المجموع
+    const m = {}; const _undef = f.t === 'select'; for (const r of (filters.some(([k2]) => k2 === f.k) ? pre(f.k) : out)) { const v = r[f.k]; if (v == null || v === '') { if (_undef) m['غير محدد'] = (m['غير محدد'] || 0) + 1; continue; } m[v] = (m[v] || 0) + 1; }   // 2026-12-14: الفاضي بيتعد في شريحة بدل ما يختفي من المجموع
     if (Object.keys(m).length <= 60) facets[f.k] = m;   // قيم الفلاتر المنسدلة
   }
   return { rows: out.slice(page * per, page * per + per), total, page, per, filters: filters.length, tree: !!tree, q, facets, archived: archCount };

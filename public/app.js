@@ -2005,7 +2005,6 @@ function offerInsights(rows, ui, draw) {
     h('div', { class: 'card' }, h('div', { class: 'n' }, rate == null ? '—' : rate + '%'), h('div', { class: 'l' }, 'نسبة التحويل لأمر شغل (آخر 90 يوم)'), h('small', {}, [String(won.length), ' ', 'اتفقنا', ' • ', String(lost.length), ' ', 'خسرنا'])),
     top ? h('div', { class: 'card txt' }, h('div', { class: 'n' }, top[0]), h('div', { class: 'l' }, 'أكتر سبب بنخسر بيه (آخر 90 يوم)'), h('small', {}, [String(top[1]), ' ', 'عرض'])) : null);
 }
-function planSplit(all, plan) { const old = (all || []).filter((r) => !r.plan_item); const m = {}; for (const r of old) { const s = String(r.status || 'جديدة'); m[s] = (m[s] || 0) + 1; } const LAB = { 'مكتملة': 'مكتملة', 'جديدة': 'شغالة', 'قيد التنفيذ': 'قيد التنفيذ', 'بانتظار الاعتماد': 'بانتظار الاعتماد', 'ملغاة': 'ملغاة' }; const parts = Object.keys(m).map((s) => m[s] + ' ' + (LAB[s] || s)); return tr('{} بنود خطة · {} مهام قديمة ({})').replace('{}', plan.length).replace('{}', old.length).replace('{}', parts.join(' + ')); }
 function planState(r) { const k = String((r && r.proof_kind) || 'none'); return (k === 'proof' || k === 'operational' || k === 'pending_review' || k === 'pending_approval') ? k : 'none'; }
 const BOARDS = {
   offers: { col: 'status', cols: () => ['جديد', 'قيد التسعير', 'مرسل للعميل', 'تفاوض', 'تم الاتفاق', 'مرفوض', 'ملغي'], colors: { 'جديد': '#6C5CE7', 'قيد التسعير': '#F39C12', 'مرسل للعميل': '#2D8CFF', 'تفاوض': '#E67E22', 'تم الاتفاق': '#27AE60', 'مرفوض': '#C0392B', 'ملغي': '#95A0B4' }, addIn: (c) => c === 'جديد', addLabel: 'عرض سعر جديد', countTip: 'جولات التفاوض على السعر',
@@ -2030,27 +2029,27 @@ const BOARDS = {
     only: (r) => { const f = S.dzPlanF || ''; if (!f) return true;
       if (f.indexOf('s:') === 0) { const st = f.slice(2); if (st === 'done_proof') return String(r.status || '') === 'مكتملة' && !!r.plan_item && ['proof', 'operational'].includes(planState(r)); return String(r.status || 'جديدة') === st; }
       if (!r.plan_item) return false; return planState(r) === f.slice(2); },
-    top: (rows) => { const all = rows || []; const p = all.filter((r) => r.plan_item);
+    top: (rows) => { const all = rows || []; const p = all.filter((r) => r.plan_item); const _TS = S.dzTaskStats || {}; const _ALL = (_TS.all || {}).total || 0; const _PL = _TS.plan_items || 0;   // 2026-12-19: الأرقام الكلية من taskstats
       const c = { none: 0, pending_review: 0, pending_approval: 0, proof: 0, operational: 0 };
       for (const r of p) { const k = planState(r); c[k] = (c[k] || 0) + 1; }
-      const st = (s) => all.filter((r) => String(r.status || 'جديدة') === s).length;
+      const st = (s) => (((_TS.all || {}).by || {})[s] || 0);   // من taskstats — كل الجدول مش الصفوف المحمّلة
       const doneWithProof = all.filter((r) => String(r.status || '') === 'مكتملة' && !!r.plan_item && ['proof', 'operational'].includes(planState(r))).length;
       const pill = (key, t, v) => { const on = (S.dzPlanF || '') === key; return h('button', { class: 'pill', style: 'cursor:pointer;border:1px solid #1B2A31;background:' + (on ? '#1B2A31' : '#FFFFFF') + ';color:' + (on ? '#FFFFFF' : '#1B2A31') + ';padding:6px 12px;border-radius:8px;font-weight:700', onclick: () => { S.dzPlanF = (S.dzPlanF || '') === key ? '' : key; route(); } }, t + ': ' + v); };
       return h('div', { style: 'margin:0 0 10px' },
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' },
-          pill('', tr('الإجمالي'), all.length),
+          pill('', tr('الإجمالي'), _ALL),
           pill('s:جديدة', tr('جديدة'), st('جديدة')),
           pill('s:قيد التنفيذ', tr('قيد التنفيذ'), st('قيد التنفيذ')),
           pill('s:بانتظار الاعتماد', tr('بانتظار الاعتماد'), st('بانتظار الاعتماد')),
           pill('s:مكتملة', tr('مكتملة'), st('مكتملة')),
           pill('s:done_proof', tr('مكتمل بدليل'), doneWithProof)),
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px' },
-          pill('p:proof', tr('بدليل (بنود الخطة)'), c.proof),
-          pill('p:operational', tr('بلا دليل واضح (بنود الخطة)'), c.operational),
-          pill('p:pending_review', tr('بانتظار مراجعة (بنود الخطة)'), c.pending_review),
-          pill('p:none', tr('بلا دليل (بنود الخطة)'), c.none)),
+          pill('p:proof', tr('بدليل (بنود الخطة)'), ((_TS.plan || {}).approved || 0)),
+          pill('p:operational', tr('بلا دليل واضح (بنود الخطة)'), ((_TS.plan || {}).closed_no_proof || 0)),
+          pill('p:pending_review', tr('بانتظار مراجعة (بنود الخطة)'), ((_TS.plan || {}).pending_review || 0)),
+          pill('p:none', tr('بلا دليل (بنود الخطة)'), ((_TS.plan || {}).none || 0))),
         h('div', { class: 'muted', style: 'font-size:.85em;margin-top:6px' },
-          tr('{} بنود خطة · {} مهام قديمة').replace('{}', p.length).replace('{}', all.length - p.length)),
+          tr('{} بنود خطة · {} مهام قديمة').replace('{}', _PL).replace('{}', _ALL - _PL)),
         h('details', { style: 'margin-top:10px;border:1px solid #1B2A31;border-radius:10px;padding:8px 12px;background:var(--card,#fff)' },
           h('summary', { style: 'cursor:pointer;font-weight:700;color:#1B2A31' }, tr('قواعد الشغل')),
           h('ol', { style: 'margin:8px 0 0;padding-inline-start:20px;font-size:13px;line-height:1.9;color:var(--ink)' },
@@ -2286,7 +2285,7 @@ async function pageTasksTabs(main, openCode, appKey) {
   if (!ui.filters) ui.filters = {};
   const scope = ui.scope || 'الكل'; ui.scope = scope;   // 2026-12-19 (طلب المالك): الشاشة تفتح على «الكل» — الإجمالي المعروض = إجمالي الجدول   // فلتر داخلي للشاشة (مش عمود في الكيان) — مايتحطّش في ui.filters عشان مايتبعتش للسيرفر كـf.scope ويرجّع صفر   // الافتراضي: المهام المولّدة من الشغل الحقيقي
   const autoOnly = !!ui.autoOnly;
-  const stats = await fetch('/api/taskstats', { headers: { 'x-requested-with': 'app' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);   // عدادات التابات (إجمالي + تفريد حالات)
+  const stats = await fetch('/api/taskstats', { headers: { 'x-requested-with': 'app' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null); S.dzTaskStats = stats;   // 2026-12-19 (طلب المالك): مصدر عدّ واحد لكل الشاشات   // عدادات التابات (إجمالي + تفريد حالات)
   const isAutoRow = (r) => { const s = String(r.created_by || '').trim(); return /^(system|instinct|النظام|EM-097)$/i.test(s) || /مولّد آلي|وكيل|instinct/i.test(s) || /^agent/i.test(s); };   // 2026-12-19: نفس isAutoCreated في السيرفر بالحرف — auto_key مش علامة توليد آلي   // نفس تعريف isAutoCreated في السيرفر بالحرف   // نفس تعريف عدّاد المولّدة في السيرفر   // مهمة مولّدة من الشغل الحقيقي
   await pageEntity(main, 'tasks', openCode, null, (r) => { const k = String(r.kind || ''); if (scope === 'الكل') return true; if (scope === 'مولّدة') return isAutoRow(r); if (scope === 'شغل') return k !== 'وظيفة دور' && !isAutoRow(r); if (scope === 'فريق AI') return k === 'وظيفة دور' && !isAutoRow(r); return k !== 'وظيفة دور' && !isAutoRow(r) && (!autoOnly || r.source === 'تلقائي'); });   // 2026-12-19: نفس شرط السيرفر بالحرف — العدّاد والصفوف من نفس التعريف
   if ($('#main') !== main || !main.firstChild) return;
@@ -2297,10 +2296,10 @@ async function pageTasksTabs(main, openCode, appKey) {
   const fit = () => { try { frame.style.height = (frame.contentDocument.documentElement.scrollHeight + 24) + 'px'; } catch (e) {} };
   frame.addEventListener('load', fit);
   const STL = ['جديدة', 'قيد التنفيذ', 'بانتظار الاعتماد', 'مكتملة', 'ملغاة'];
-  const cnt = (k) => { if (k === 'auto') return (stats && stats.autoBy) ? stats.autoBy : null; const o = stats && stats[k]; return (o && typeof o === 'object') ? o : null; };   // auto: الإجمالي في stats.auto وتفريد الحالات في stats.autoBy
+  const cnt = (k) => { if (!stats) return null; if (k === 'auto') return stats.autoBy || null; if (k === 'all') return stats.all || null; if (k === 'human') return stats.work || null; const o = stats[k]; return (o && typeof o === 'object') ? o : null; };   // 2026-12-19: كل عدّاد من /api/taskstats   // auto: الإجمالي في stats.auto وتفريد الحالات في stats.autoBy
   const tabScope = (k) => (k === 'human' ? 'شغل' : k === 'ops' ? 'فريق AI' : k === 'auto' ? 'مولّدة' : '');
   const tabRows = (sc) => { const all = S.data.tasks || []; return all.filter((x) => { const kk = String(x.kind || ''); if (sc === 'مولّدة') return isAutoRow(x); if (sc === 'شغل') return String(x.assignee_type || '') === 'human'; if (sc === 'فريق AI') return kk === 'وظيفة دور' && !isAutoRow(x); return kk !== 'وظيفة دور' && !isAutoRow(x); }); };
-  const totTxt = (k) => { if (k === 'all') return 'الإجمالي ' + (((cnt('human') || {}).total || 0) + ((cnt('ops') || {}).total || 0)); const sc = tabScope(k); if (sc) return 'الإجمالي ' + tabRows(sc).length; const o = cnt(k); return o ? ('الإجمالي ' + o.total) : ''; };   // «الكل» = إجمالي الجدول من عدّاد السيرفر   // 2026-12-19: عدّاد كل تاب من نفس صفوفه
+  const totTxt = (k) => { const o = cnt(k); return o ? ('الإجمالي ' + (o.total || 0)) : ''; };   // 2026-12-19: عدّاد كل تاب من taskstats — مفيش عدّ من الصفوف المحمّلة   // 2026-12-19: عدّاد كل تاب من نفس صفوفه
   const pickScope = (sc) => { ui.scope = sc; ui.autoOnly = false; main.replaceChildren(); pageTasksTabs(main, openCode); };
   const tabBtn = (sc, label, k) => h('button', { type: 'button', class: scope === sc ? 'btn sm on' : 'btn ghost sm', style: 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.3;min-width:150px;padding:6px 12px', onclick: () => pickScope(sc) }, h('b', {}, label), h('small', { style: 'font-weight:400;font-size:11px;opacity:.85' }, totTxt(k)));
   const b1 = tabBtn('شغل', 'مهام البشر', 'human');   // شغل البشري
@@ -2407,16 +2406,18 @@ async function pageTasksTabs(main, openCode, appKey) {
       GCOLS.map(([n, c]) => h('span', { class: 'badge', style: 'background:' + c + '26' }, n + ' ' + items.filter((x) => gcol(x.status) === n).length)));
     appsBox.replaceChildren(head, board);
   };
-  const curKey = scope === 'مولّدة' ? 'auto' : scope === 'فريق AI' ? 'ops' : 'human';
+  const curKey = scope === 'مولّدة' ? 'auto' : scope === 'فريق AI' ? 'ops' : scope === 'الكل' ? 'all' : 'human';
   const SC_BG = { 'جديدة': '#E4E9FB', 'قيد التنفيذ': '#FDE3C8', 'بانتظار الاعتماد': '#DCE9FB', 'مكتملة': '#DDF3E4', 'ملغاة': '#E8EAF0' };
-  const scopeRows = () => (scope === 'الكل' ? (S.data.tasks || []) : tabRows(scope));   // 2026-12-19: صفوف التاب الحالي من الصفوف المحمّلة كاملة
-  const scopeTotal = () => (scope === 'الكل' ? (((cnt('human') || {}).total || 0) + ((cnt('ops') || {}).total || 0)) : scopeRows().length);
-  const stN = (s) => scopeRows().filter((r) => (String(r.status || 'جديدة') === 'منفذ' ? 'مكتملة' : String(r.status || 'جديدة')) === s).length;
+  const scopeTotal = () => ((cnt(curKey) || {}).total || 0);   // 2026-12-19 (طلب المالك): من taskstats — نفس الرقم في كل الشاشات
+  const stN = (s) => (((cnt(curKey) || {}).by || {})[s] || 0);
+  const activeFlt = () => { const u2 = S.ui.tasks || {}; const f2 = u2.filters || {}; const parts = Object.keys(f2).filter((k) => f2[k]).map((k) => k + ' = ' + f2[k]); if (u2.quick) parts.push('حالة المراجعة = ' + u2.quick); if (u2.search) parts.push('بحث = ' + u2.search); return parts; };
+  const clearFlt = () => { const u2 = S.ui.tasks; if (!u2) return; u2.filters = {}; u2.search = ''; u2.quick = ''; u2.late = false; u2.adv = null; u2.page = 0; try { listSyncUrl('tasks', u2, null); } catch (e) { } main.replaceChildren(); pageTasksTabs(main, openCode); };
   const chips = STL.filter((s) => stN(s)).map((s) => h('span', { class: 'badge', style: 'background:' + (SC_BG[s] || '#EEF1F8') }, s + ' ' + stN(s)));
   const autoN = stats ? (stats.auto || 0) : 0;
   const strip = h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surf)' },
-    h('b', { title: 'إجمالي التاب الحالي — «الكل» من عدّاد السيرفر' }, 'الإجمالي ' + scopeTotal()),
+    h('b', { title: 'إجمالي التاب الحالي من /api/taskstats' }, 'الإجمالي ' + scopeTotal()),
     chips,
+    (() => { const fl = activeFlt(); return fl.length ? [h('span', { class: 'badge', style: 'background:#FDE2E2;color:#C0392B;font-weight:700' }, 'فلتر شغّال: ' + fl.join(' · ')), h('button', { type: 'button', class: 'btn ghost sm', onclick: clearFlt }, 'مسح الفلاتر')] : h('span', { class: 'badge', style: 'background:#DDF3E4' }, 'بدون فلتر — الرقم إجمالي الجدول'); })(),
     h('span', { style: 'flex:1' }),
     autoN ? h('button', { type: 'button', class: autoOnly ? 'btn sm' : 'btn ghost sm', onclick: () => { ui.autoOnly = !autoOnly; main.replaceChildren(); pageTasksTabs(main, openCode); } }, (autoOnly ? '✓ ' : '') + 'المهام المتولدة من خارج (' + autoN + ')') : null);
   const DEV_BG = { 'جديد': '#E4E9FB', 'قيد التنفيذ': '#FDE3C8', 'قيد المراجعة': '#DCE9FB', 'تحت الرفع': '#FDF3D7', 'تم الرفع': '#DDF3E4', 'تم من الوكيل': '#DDF3E4', 'جاهز، ينتظر إعداد المالك': '#FDF3D7', 'معتمد': '#DDF3E4', 'منفذ': '#DDF3E4', 'مؤجل': '#E8EAF0', 'مفتوح': '#E4E9FB', 'محتاج تصميم': '#FDE3C8', 'مش محتاج كود': '#E8EAF0' };

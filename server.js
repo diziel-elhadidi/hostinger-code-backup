@@ -2716,12 +2716,16 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     const norm = (s) => (String(s || 'جديدة') === 'منفذ' ? 'مكتملة' : String(s || 'جديدة'));
     const ST = ['جديدة', 'قيد التنفيذ', 'بانتظار الاعتماد', 'مكتملة', 'ملغاة'];
     const blank = () => { const o = { total: 0, by: {} }; for (const s of ST) o.by[s] = 0; return o; };
-    const out = { human: blank(), ops: blank(), dev: blank(), auto: 0, autoBy: blank() };
+    const out = { human: blank(), ops: blank(), work: blank(), all: blank(), dev: blank(), auto: 0, autoBy: blank() };
     for (const r of D.db.prepare('SELECT kind, status, created_by FROM tasks').all()) {
-      const b = String(r.kind || '') === 'وظيفة دور' ? out.ops : out.human; const s = norm(r.status);
+      const isOps = String(r.kind || '') === 'وظيفة دور'; const isAuto = isAutoCreated(r.created_by);
+      const b = isOps ? out.ops : out.human; const s = norm(r.status);
       b.total++; b.by[s] = (b.by[s] || 0) + 1;
-      if (isAutoCreated(r.created_by)) { out.auto++; out.autoBy.total++; out.autoBy.by[s] = (out.autoBy.by[s] || 0) + 1; }
+      out.all.total++; out.all.by[s] = (out.all.by[s] || 0) + 1;
+      if (!isOps && !isAuto) { out.work.total++; out.work.by[s] = (out.work.by[s] || 0) + 1; }
+      if (isAuto) { out.auto++; out.autoBy.total++; out.autoBy.by[s] = (out.autoBy.by[s] || 0) + 1; }
     }
+    try { out.plan_items = D.db.prepare("SELECT COUNT(*) c FROM tasks WHERE COALESCE(plan_item,'')<>''").get().c; } catch (e) { out.plan_items = null; }
     try { for (const r of D.db.prepare('SELECT status, COUNT(*) c FROM dev_plan GROUP BY status').all()) { out.dev.total += r.c; out.dev.by[String(r.status || 'جديد')] = r.c; } } catch (e) {}
     try {
       const pl = { total: 0, none: 0, pending_review: 0, pending_approval: 0, approved: 0, closed_no_proof: 0 };
