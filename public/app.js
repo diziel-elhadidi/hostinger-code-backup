@@ -3401,7 +3401,7 @@ async function pageReports(main) {
     h('div', { class: 'head' }, h('h2', {}, 'التقارير')),
     h('p', { class: 'muted' }, 'كل تقارير النظام في مكان واحد. كل بطاقة تفتح التقرير الأصلي كما هو.'),
     h('div', { class: 'grid' }, tiles.map(card)),
-    tiles.length ? null : h('div', { class: 'card' }, h('div', { class: 'muted' }, 'مفيش تقارير متاحة لحسابك.')));
+    tiles.length ? null : h('div', { class: 'card' }, h('div', { class: 'muted' }, 'لا توجد تقارير متاحة لحسابك.')));
 }
 async function pageUsers(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المستخدمين')), h('p', { class: 'muted' }, 'جاري تحميل المستخدمين…'));
