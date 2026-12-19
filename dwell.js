@@ -118,6 +118,42 @@ function invoiceLines(o) {
   }
   return { lines, total: round2(lines.reduce((s, x) => s + x.amount, 0)), state: m.state, flagged: m.flagged, deltas: m.deltas, fee_before_discount: m.fee_before_discount, discount_egp: m.discount_egp, fee_after_discount: m.fee_after_discount };
 }
+// 2026-12-19 (قرار محمد عبر main): السواق مش بيشوف العطلة ولا البلوكات قبل ما الست ساعات المجانية تعدي.
+// الحساب: لكل جهة، من وقت الوصول (وصلت للتحميل/التفريغ) لحد الخلاص أو دلوقتي. تحت السماح = مخفي خالص.
+function driverHours(o) {
+  const d = parse(o.dwell_json); const marks = d.marks || {}; const c = cfg();
+  const nowMs = Date.now();
+  const side = (startKey, endKey, free) => {
+    const s = marks[startKey] && marks[startKey].at ? Date.parse(marks[startKey].at) : null;
+    if (s == null) return { started: false, hours: 0, free_hours: free, hours_left: free, visible: false };
+    const e = marks[endKey] && marks[endKey].at ? Date.parse(marks[endKey].at) : nowMs;
+    const h = Math.max(0, (e - s) / 3600000);
+    return { started: true, hours: round2(h), free_hours: free, hours_left: round2(Math.max(0, free - h)), visible: h > free };
+  };
+  return { load: side('load_arrived', 'load_done', c.free_load), unload: side('unload_arrived', 'unload_done', c.free_unload), block_hours: c.block_hours, block_fee_egp: c.block_fee };
+}
+// عرض السواق: قبل انتهاء السماح = مفيش فلوس ولا بلوكات ولا بنود فاتورة. بعده = البلوك بسعر الإعداد (٥٠٠ ج افتراضي).
+function driverView(o) {
+  const v = view(o); const hs = driverHours(o);
+  const anyVisible = !!(hs.load.visible || hs.unload.visible);
+  if (!anyVisible) {
+    for (const k of ['fee_egp', 'fee_per_hour', 'billable_blocks', 'billable_hours', 'invoice', 'fee_before_discount', 'discount_egp', 'discount_pct', 'discount_reason', 'discount_by', 'discount_at', 'fee_after_discount', 'block_fee_egp', 'block_hours', 'basis']) delete v[k];
+    v.dwell_hidden = true;
+  } else {
+    v.dwell_hidden = false;
+    v.block_hours = hs.block_hours; v.block_fee_egp = hs.block_fee_egp;
+  }
+  v.dwell = hs;   // كم ساعة عدت وكم فاضل من السماح لكل جهة
+  return v;
+}
+// نسخة العطلة اللي بتوصل لشاشة السواق (كانت K.detView مباشرة)
+function driverDet(o) {
+  const hs = driverHours(o);
+  if (!hs.load.visible && !hs.unload.visible) return { hidden: true, dwell: hs, terms: '', status: '', load_hours: null, unload_hours: null };
+  const K = require('./compute'); const d = K.detView(o, 'supplier', false, true) || {};
+  return Object.assign({ hidden: false, dwell: hs, block_hours: hs.block_hours, block_fee_egp: hs.block_fee_egp }, d);
+}
+
 function view(o) {
   const m = compute(o);
   return { op: o.code, truck: o.truck || null, plate: plateOf(o.truck), status: o.status || null, state: m.state, has_marks: m.has_marks,
@@ -186,9 +222,9 @@ async function route(ctx) {
     const dc = myDriverCode(u);
     if (!dc || String(o.driver || '') !== dc) throw forbid('هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.');
     if (CLOSED(o)) throw forbid('النقلة خلصت، فمفيش علامات عطلة جديدة. لو محتاج تسجّل وقت فات، كلّم التشغيل يفتح النقلة.');
-    if (method === 'GET') return send(res, 200, view(o)), true;
+    if (method === 'GET') return send(res, 200, driverView(o)), true;   // 2026-12-19: عرض السواق — العطلة مخفية قبل انتهاء السماح
     const b = (await readBody(req, 4000)) || {};
-    try { return send(res, 200, record({ op: o.code, stage: b.stage, at: b.at, lat: b.lat, lng: b.lng, user: u, ip })), true; }
+    try { return send(res, 200, driverView(Object.assign({}, opRow(o.code)))), true; }   // 2026-12-19: نفس العرض المخفي للسواق بعد التسجيل
     catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: ET.en(e.message), code: 'DWELL_DUPLICATE', stage: e.extra && e.extra.stage, at: e.extra && e.extra.at }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
   }
   // الستاف: /api/ops/<op>/dwell (قراءة) — 2026-12-17: الشاشة محتاجة الرسم قبل/بعد قبل الخصم
@@ -249,4 +285,4 @@ function applyDiscount({ op, egp, pct, reason, user, ip }) {
   return Object.assign({ ok: true }, view(fresh));
 }
 
-module.exports = { ensure, route, record, ack, view, compute, invoiceLines, applyDiscount, STAGES, LABEL, FLAG_MIN };
+module.exports = { ensure, route, record, ack, view, driverView, driverDet, driverHours, compute, invoiceLines, applyDiscount, STAGES, LABEL, FLAG_MIN };
