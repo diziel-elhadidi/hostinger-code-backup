@@ -3027,7 +3027,8 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   // تفعيل أحداث المراحل لرحلة (أدمن)
   if (await require('./driver-stage-events').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
   if (await require('./custodyack').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
-  if (await require('./collect').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // 2026-12-19: حالات السداد والمطالبة (محسوبة أوتوماتيك) + مسؤول المطالبة + مهل التصعيد   // 2026-12-19 (قرار محمد): العهدة — إقرار مزدوج + تفويض + التحرك بعد اكتمال الإقرارين
+  if (await require('./collect').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
+  if (await require('./origdocs').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // 2026-12-19: المستندات الأصلية — نوع الشحن ورقم الإرسالية والمسؤول عنها ورسومها   // 2026-12-19: حالات السداد والمطالبة (محسوبة أوتوماتيك) + مسؤول المطالبة + مهل التصعيد   // 2026-12-19 (قرار محمد): العهدة — إقرار مزدوج + تفويض + التحرك بعد اكتمال الإقرارين
   if (await require('./twoway').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // twoway-rating-v1: تقييم في الاتجاهين بعد كل رحلة (عميل ↔ سواق)
   if (await require('./rating').route({ res, url, p, method, u, send, forbid, nf })) return;        // تقييم القوة والالتزام
   if (await require('./analysis').route({ res, p, method, u, send, forbid })) return;                  // تحليل الأسعار والأرباح
@@ -3572,6 +3573,8 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if (ntl) return send(res, 200, { code, trailer: out.trailer });
     if (e === 'operations' && String(out.approval_note || '').startsWith('DUAL|')) NT.opDual(Object.assign({ code, created_by: u.username }, out), 'created', u);
     if (e === 'operations' && (!out.approval || out.approval === 'معتمد')) { try { TR.ensureLink(code, u.username); } catch {} }
+    // 2026-12-19 (قرار محمد، بند ٣): نوع شحن المستندات ورسومها بيتنسخوا من الطلب على النقلة أول ما تتفتح
+    if (e === 'operations' && out.offer) { try { require('./origdocs').fromOffer(code, K.computeAll().maps.off.get(String(out.offer))); } catch (er) { console.error('odocs fromOffer', er && er.message); } }
     if (e === 'operations' && out.driver) NT.driverAssigned(code, out, u);   // إشعار السواق: نقلة جديدة اتسندت له
     if (e === 'operations') NT.tripParty(code, out, u);
     if (e === 'operations') { try { bolAutoTry(code, u, 'create'); } catch (e2) {} }   // bol-auto
