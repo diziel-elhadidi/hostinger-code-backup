@@ -48,7 +48,7 @@ function roleOf(u) {
   try { const R = require('./roles'); const v = R.view(u); return String((v && v.role) || ''); } catch (e) { return String((u && u.role) || ''); }
 }
 // مين يشوف شاشة الخصوصية: مسؤول الخصوصية أو مدير النظام أو المالك — وكل كشف بيتسجل باسمه وسببه
-function can(u) { if (!u) return false; const r = roleOf(u); return r === ROLE || r === 'admin' || isOwner(u); }   // قرار محمد ١٨ ديسمبر: مسؤول الخصوصية + مدير النظام. الكشف بيتسجل للكل بلا استثناء
+function can(u) { if (!u) return false; const r = roleOf(u), r2 = String(u.role_full || u.role || ''); return r === ROLE || r2 === ROLE || isOwner(u); }   // 2026-12-19 (قرار المستخدم): الصلاحية تتضيّق — مسؤول الخصوصية أو المالك بس، ومدير النظام ممنوع   // قرار محمد ١٨ ديسمبر: مسؤول الخصوصية + مدير النظام. الكشف بيتسجل للكل بلا استثناء
 
 D.db.exec(`CREATE TABLE IF NOT EXISTS privacy_reveal (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
