@@ -24,7 +24,8 @@ function applyOn(db, opts = {}) {
   const schemaPath = opts.schemaPath || path.join(__dirname, 'schema.sql');
   const colsPath = opts.colsPath || path.join(__dirname, 'schema-cols.json');
   if (!fs.existsSync(schemaPath)) return { skipped: 'no schema.sql at ' + schemaPath };
-  const schema = fs.readFileSync(schemaPath, 'utf8');
+  const skipSchema = opts.schema === false;   // 2026-12-19 (CI): الإقلاع يضيف أعمدة بس — مش بينفّذ schema.sql كامل
+  const schema = skipSchema ? '' : fs.readFileSync(schemaPath, 'utf8');
   const manifest = fs.existsSync(colsPath) ? JSON.parse(fs.readFileSync(colsPath, 'utf8')) : { tables: {} };
   const out = { createdTables: 0, createdOther: 0, colsAdded: 0, failed: [] };
   const snap = () => new Set(db.prepare("SELECT type || ':' || name AS k FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all().map(r => r.k));
@@ -49,7 +50,7 @@ function applyOn(db, opts = {}) {
       }
     };
     addMissing();
-    db.exec(schema);
+    if (!skipSchema) db.exec(schema);
     const after = snap();
     for (const k of after) if (!before.has(k)) { if (k.startsWith('table:')) out.createdTables++; else out.createdOther++; }
     for (const [tbl, defs] of Object.entries(manifest.tables || {})) {
