@@ -1,0 +1,46 @@
+'use strict';
+// 2026-12-19 (قرار محمد): ملاحظات مراجعة + تعديل حقول بتاريخ + رفع لقطة — على نسخة من القاعدة، مش على برود.
+const { DatabaseSync } = require('node:sqlite');
+const fs = require('fs'), path = require('path'), os = require('os');
+const RN = require('../reviewnote');
+const CG = require('../closeguard');
+const SRC = process.env.DZ_SRC_DB || '/home/u203575446/domains/dashboard.diziel.app/ops-data/app.db';
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dz-rn-'));
+const DB = path.join(TMP, 'app.db');
+const copy = new DatabaseSync(SRC, { readOnly: true }); copy.exec("VACUUM INTO '" + DB + "'"); copy.close();
+const db = new DatabaseSync(DB);
+let n = 0, bad = 0;
+const t = (ok, m) => { n++; if (!ok) { bad++; console.log('✗ ' + m); } else console.log('  ✓ ' + m); };
+const code = db.prepare("SELECT code FROM tasks WHERE status='جديدة' LIMIT 1").get().code;
+console.log('بند الاختبار: ' + code);
+t(RN.ensure(db) === 2, 'الجداول task_notes وtask_edits اتعملوا');
+// ١) ملاحظتين على نفس البند — تتحفظوا الاتنين باسم كاتبه ووقته
+const a = RN.addNote(db, { code, body: 'الدليل ناقص شاشة', by: 'rev1', at: '2026-12-19T09:00:00Z' });
+const b = RN.addNote(db, { code, body: 'تمام بعد التعديل', by: 'rev2', at: '2026-12-19T09:05:00Z' });
+t(a.id && b.id && a.id !== b.id, 'أكتر من ملاحظة على نفس البند');
+t(RN.listNotes(db, code).length === 2, 'الملاحظتين موجودين');
+t(a.by === 'rev1' && a.at && b.by === 'rev2', 'الكاتب والوقت محفوظين');
+t(!Object.keys(RN).includes('deleteNote'), 'مفيش دالة حذف ملاحظة — بتتخزن للأبد');
+// ٢) تعديل حقل: قديم/جديد مسجلين
+const before = db.prepare('SELECT dept FROM tasks WHERE code=?').get(code).dept;
+const e = RN.editTask(db, { code, field: 'dept', value: 'المحتوى واللغة', by: 'rev1', at: '2026-12-19T09:10:00Z' });
+t(e.changed && e.old === before && e.now === 'المحتوى واللغة', 'التعديل اشتغل والقيمة القديمة مسجلة');
+const h = RN.history(db, code);
+t(h.length === 1 && h[0].field === 'dept' && h[0].old_value === before, 'التاريخ فيه مين وامتى وقديم/جديد');
+try { RN.editTask(db, { code, field: 'id', value: '1' }); t(false, 'حقل غير مسموح لازم يترفض'); } catch (err) { t(/غير مسموح/.test(err.message), 'حقل غير مسموح بيترفض: ' + err.message); }
+// ٣) رفع لقطة: ملف على القرص + صف دليل صورة + hasImage
+const png = 'data:image/png;base64,' + Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c6300010000050001' + '0d0a2db4', 'hex').toString('base64');
+const pr = RN.saveImage(db, { code, dataUrl: png, by: 'rev1', at: '2026-12-19T09:15:00Z', dir: TMP, screen_no: 12, button_no: 3 });
+t(pr && pr.kind === 'file' && /\.png$/.test(pr.ref), 'صف الدليل اتسجل كصورة: ' + pr.ref);
+t(fs.existsSync(path.join(TMP, pr.ref)), 'الملف موجود على القرص');
+t(CG.hasImage(db, code) === true, 'hasImage بقى true — اللقطة مربوطة بالبند');
+// ٤) البوابة: قبل اللقطة كان الإقفال بيترفض، وبعدها بيعدي
+CG.install(db);
+const code2 = db.prepare("SELECT code FROM tasks WHERE status='جديدة' AND code<>? LIMIT 1").get(code).code;
+let rejected = false; try { db.prepare("UPDATE tasks SET status='مكتملة' WHERE code=?").run(code2); } catch (e2) { rejected = true; }
+t(rejected, 'بند تاني من غير لقطة: الإقفال اترفض');
+let ok2 = true; try { db.prepare("UPDATE tasks SET status='مكتملة' WHERE code=?").run(code); } catch (e3) { ok2 = false; console.log('  (' + e3.message + ')'); }
+t(ok2, 'البند اللي عليه لقطة: الإقفال عدّى');
+console.log((bad ? '✗ ' : '✓ ') + (n - bad) + '/' + n);
+try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {}
+process.exit(bad ? 1 : 0);
