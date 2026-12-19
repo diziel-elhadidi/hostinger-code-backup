@@ -136,7 +136,7 @@ function computeAll() {
     r.due = inv && r.date && p ? addDays(r.date, N(p.credit_days)) : null;
     const isCl = r.type === 'فاتورة عميل' || M.PAY_C.includes(r.type);
     r.check = blank(r.date) || blank(r.type) || blank(r.net) ? 'ناقص (تاريخ/نوع/مبلغ)' : !p ? 'كود الطرف غير موجود'
-      : isCl && !p.type.startsWith('عميل') ? 'النوع لا يناسب الطرف (ليس عميلاً)' : !isCl && p.type.startsWith('عميل') ? 'النوع لا يناسب الطرف (عميل)'
+      : isCl && !String(p.type || '').startsWith('عميل') ? 'النوع لا يناسب الطرف (ليس عميلاً)' : !isCl && String(p.type || '').startsWith('عميل') ? 'النوع لا يناسب الطرف (عميل)'
       : pay && !wht && blank(r.method) ? 'اختر طريقة الدفع' : r.operation && !ops.has(r.operation) ? 'كود العملية غير موجود' : 'سليم';
     if (r.merged) r.check = 'سليم'; if (r._void) r.check = r._hold ? r.review : 'ملغى';
   }
@@ -394,7 +394,7 @@ function computeAll() {
   for (const o of R.operations) { if (o._due) { pushTo(dueByClient, o.client, o); pushTo(dueBySupplier, o.supplier, o); } if (o._fin) for (const k of new Set([o.client, o.supplier, o._o1, o._o2, o.broker])) pushTo(finByParty, k, o); }
   const woByClient = new Map(); for (const f of R.offers) if (f.wo_inv) pushTo(woByClient, f.client, f);   // فواتير أوامر العمل (الشاحنات التي لم تُنفَّذ بعد)
   for (const p of R.parties) {
-    const lg = ledByParty.get(p.code) || []; const se = emp.get(p.sales_emp); const isCl = p.type.startsWith('عميل');
+    const lg = ledByParty.get(p.code) || []; const se = emp.get(p.sales_emp); const isCl = String(p.type || '').startsWith('عميل');
     p.sales_name = se ? se.name : ''; p.approval = p.approval || 'معتمد';   // السجلات القديمة قبل نظام الموافقات معتمدة
     if (isCl && !p.tax_class) p.tax_class = p.type === 'عميل باطن' ? 'مقاول' : 'شركة';
     // المستحق = القيم النهائية لنقلات الطرف + أي مستحقات يدوية غير مرتبطة بنقلة. المدفوع = الدفعات.
@@ -452,7 +452,7 @@ function computeAll() {
     x.followup_status = !active ? '' : x.next_followup ? (x.next_followup < today ? 'متأخرة' : x.next_followup === today ? 'اليوم' : x.next_followup <= addDays(today, 7) ? 'هذا الأسبوع' : 'قادمة')
       : l.length === 0 ? 'لم يتم التواصل' : x.days_idle > N(S.idle_days) ? 'خامل' : 'بدون موعد';
   };
-  for (const p of R.parties) if (p.type.startsWith('عميل')) crmFill(p, p.code, p.status !== 'غير نشط', null);
+  for (const p of R.parties) if (String(p.type || '').startsWith('عميل')) crmFill(p, p.code, p.status !== 'غير نشط', null);
   // أقرب تذكير مفتوح من النشاطات (activity.js) لكل فرصة ومهمة: يظهر في القائمة دون فتح السجل
   const remOf = (e) => { const m = new Map(); try { for (const r of D.db.prepare('SELECT ref_code c, MIN(remind_at) at FROM activities WHERE ref_e=? AND done=0 AND remind_at IS NOT NULL GROUP BY ref_code').all(e)) m.set(r.c, r.at); } catch {} return m; };
   const remTxt = (iso) => { if (!iso) return ''; const d = new Date(iso); let s; try { s = d.toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', ''); } catch { s = iso.slice(5, 16).replace('T', ' '); } return (d < new Date() ? '⏰ فات: ' : '⏰ ') + s; };
@@ -489,7 +489,7 @@ function computeAll() {
   for (const o of R.operations) if (o.status !== 'ملغاة' && o.client && o.start_date && (!lastOpBy.get(o.client) || o.start_date > lastOpBy.get(o.client))) lastOpBy.set(o.client, o.start_date);
   for (const p of R.parties) {
     p.health = null; p.health_label = ''; p._health = null; p.last_op = lastOpBy.get(p.code) || null;
-    if (!p.type.startsWith('عميل') || p.status === 'غير نشط') continue;
+    if (!String(p.type || '').startsWith('عميل') || p.status === 'غير نشط') continue;
     const fac = [];
     if (p.invoiced > 0) { let v = p.balance <= 0 ? 100 : p.overdue <= 0 ? 85 : Math.round(85 * (1 - Math.min(1, p.overdue / p.balance))); if (p.credit_status === 'تجاوز الحد') v = Math.max(0, v - 25); else if (p.credit_status === 'تحذير') v = Math.max(0, v - 10);
       fac.push({ k: 'pay', l: 'الدفع', w: 40, v, why: p.balance <= 0 ? 'لا يوجد رصيد مستحق' : p.overdue <= 0 ? 'رصيد مستحق لم يحل موعده' : 'عليه مبالغ متأخرة عن الاستحقاق' + (p.credit_status === 'تجاوز الحد' ? ' وتجاوز حد الائتمان' : '') }); }
@@ -566,7 +566,7 @@ function computeAll() {
 
 // كشف الحساب بشكل الشيت المعتمد: سطر لكل نقلة بتفاصيلها، وسطر لكل دفعة، والرصيد = المطلوب سداده − الدفعات
 function statement(code, curArg) {
-  const c = computeAll(); const p = c.maps.par.get(code); if (!p) return null; const isCl = p.type.startsWith('عميل');
+  const c = computeAll(); const p = c.maps.par.get(code); if (!p) return null; const isCl = String(p.type || '').startsWith('عميل');
   const cur = curArg && p._cur.has(curArg) ? curArg : BASE; const fig = p._cur.get(cur); const tcur = (o) => isCl ? o.c_cur : o.s_cur;   // كشف لكل عملة لوحدها
   const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; const val = isCl ? o.cinv : o.sinv;
     return { kind: 'trip', code: o.code, date: o.start_date, type: 'نقلة', operation: o.code, driver: o.driver_name, cargo: o.cargo, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate, trailer: o.trailer, company_permit: o.company_permit || '', contractor_permit: o.contractor_permit || '',
@@ -621,7 +621,7 @@ function dashboard(Rv, opts) {
   const testExcluded = ['operations', 'parties', 'offers', 'ledger', 'expenses'].reduce((n, e) => n + ((R0[e] || []).length - (RT[e] || []).length), 0);
   const cnt = (arr, f) => arr.filter(f).length; const act = (o) => o._due;   // الماليات: العمليات المعتمدة غير الملغاة فقط
   const byKey = (arr, k, list) => list.map(x => ({ label: x, n: cnt(arr, r => r[k] === x) }));
-  const cl = R.parties.filter(p => p.type.startsWith('عميل')), sup = R.parties.filter(p => !p.type.startsWith('عميل')); const pos = (v) => Math.max(0, N(v)), neg = (v) => Math.max(0, -N(v));
+  const cl = R.parties.filter(p => String(p.type || '').startsWith('عميل')), sup = R.parties.filter(p => !String(p.type || '').startsWith('عميل')); const pos = (v) => Math.max(0, N(v)), neg = (v) => Math.max(0, -N(v));
   // الربح النقدي من الحركات الفعلية: كل ما اتحصّل − كل ما اتسدد − المصاريف الأخرى على العمليات
   // كل إجماليات اللوحة بالجنيه. الشغل بعملات تانية بيتجمع لكل عملة لوحدها في fx (من غير تحويل)
   const revIn = (o, cur) => (o.c_cur === cur ? N(o.client_price) : 0) + (o._kx && o.k_cur === cur ? N(o.commission_amt) : 0), costIn = (o, cur) => o.s_cur === cur ? N(o.supplier_price) : 0;
@@ -696,7 +696,7 @@ function alerts(u, Rv) {
   const month = today.slice(0, 7); const mineSales = (p) => !!Rv || u.role !== 'sales' || !u.employee || p.sales_emp === u.employee;   // Rv متفلترة بالفعل على شغل المستخدم
   const add = (key, kind, level, title, detail, link, extra) => out.push(Object.assign({ key, kind, level, title, detail: detail || '', link: link || null }, extra || {}));
   if (['admin', 'executive', 'sales'].includes(u.role)) {
-    for (const p of R.parties) { if (!p.type.startsWith('عميل') || !mineSales(p)) continue;
+    for (const p of R.parties) { if (!String(p.type || '').startsWith('عميل') || !mineSales(p)) continue;
       if (['متأخرة', 'اليوم'].includes(p.followup_status)) add(`fu:${p.code}:${p.next_followup}`, 'متابعات العملاء', p.followup_status === 'متأخرة' ? 'bad' : 'warn', `متابعة ${p.followup_status}: ${p.name}`, `${p.next_action || 'متابعة'} — الموعد ${p.next_followup}`, '#/party/' + p.code, { phone: p.phone, name: p.name });
       else if (['خامل', 'لم يتم التواصل'].includes(p.followup_status)) add(`idle:${p.code}:${month}`, 'متابعات العملاء', 'info', `عميل بلا متابعة: ${p.name}`, p.followup_status === 'خامل' ? `لا تواصل منذ ${p.days_idle} يوم` : 'لم يُسجَّل أي تواصل', '#/party/' + p.code, { phone: p.phone, name: p.name }); }
     { const n = R.leads.filter(l => mineSales(l) && l.data_quality === 'محتاجة تصحيح').length; if (n) add(`dq:${today}`, 'متابعات العملاء', 'warn', `${n} فرصة بياناتها محتاجة تصحيح`, 'افتح العملاء المحتملين واضغط (⚠ المحتاج تصحيح بس)', '#/leads'); }   // تنبيه واحد في اليوم بدل تنبيه لكل فرصة
@@ -714,7 +714,7 @@ function alerts(u, Rv) {
     for (const p of R.parties) if (String(p.supplier_class || '') === 'عام') { const _ex = p.transport_license_exp ? String(p.transport_license_exp).slice(0, 10) : null; const _dl = _ex && /^\d{4}-\d{2}-\d{2}$/.test(_ex) ? dayDiff(_ex, today) : null; p.transport_license_state = _dl === null ? 'غير مسجل' : _dl < 0 ? 'منتهي' : _dl <= S.alert_days ? 'ينتهي قريباً' : 'ساري'; p.transport_license_days = _dl; if (p.transport_license_state !== 'ساري') add('cl:' + p.code + ':' + (_ex || 'none'), 'التراخيص', p.transport_license_state === 'منتهي' ? 'bad' : 'warn', 'رخصة نقل بري ' + p.transport_license_state + ': ' + p.code + ' (' + (p.name || '') + ')', _dl === null ? 'تاريخ انتهاء الرخصة غير مسجل — اطلبه من المورد' : _dl < 0 ? 'انتهت من ' + (-_dl) + ' يوم (' + _ex + ')' : 'باقي ' + _dl + ' يوم (' + _ex + ')', '#/parties/' + p.code); }
     for (const d of R.drivers) if (['منتهية', 'تنتهي قريباً'].includes(d.license_status) && d.status !== 'غير نشط') add(`dlic:${d.code}:${d.license_exp}`, 'التراخيص', d.license_status === 'منتهية' ? 'bad' : 'warn', `رخصة سائق ${d.license_status}: ${d.name}`, `تاريخ الانتهاء ${d.license_exp}`, '#/drivers/' + d.code, { phone: d.phone, name: d.name });
   }
-  if (fin) for (const p of R.parties) { if (!p.type.startsWith('عميل') || !mineSales(p)) continue;
+  if (fin) for (const p of R.parties) { if (!String(p.type || '').startsWith('عميل') || !mineSales(p)) continue;
     for (const x of (p._cur ? p._cur.values() : [])) if (x.overdue > 0) add(`ovd:${p.code}:${x.cur}:${month}`, 'المستحقات', 'bad', `مستحقات متأخرة على ${p.name} (${x.cur})`, `المتأخر ${x.overdue.toLocaleString('en-US')} من رصيد ${x.balance.toLocaleString('en-US')} ${x.cur}`, '#/party/' + p.code, { phone: p.phone, name: p.name });   // إنذار التأخير سطر لكل عملة — لا رقم مجمّع (قرار المالك عبر Main ٢١:٢٦)
     if (p.credit_status === 'تجاوز الحد') add(`crd:${p.code}:${month}`, 'المستحقات', 'bad', `تجاوز حد الائتمان: ${p.name}`, `الرصيد ${p.balance.toLocaleString('en-US')} والحد ${N(p.credit_limit).toLocaleString('en-US')} جنيه`, '#/party/' + p.code); }
   // 2026-12-18 (بند ٣٧١): فرق العهدة صفر بعد التسوية الأسبوعية — أي عهدة على نقلة اتسوت في آخر ٧ أيام
@@ -806,7 +806,7 @@ function alerts(u, Rv) {
       add('inv48:' + o.code, 'الفواتير', 'bad', `فاتورة متأخرة: النقلة ${o.code} اتسلمت من ${late} يوم ومفيش فاتورة`, `${o.client_name || ''} — التسليم ${o.delivery_date} · المطلوب فاتورة خلال ٤٨ ساعة من التسليم`, '#/operations/' + o.code);
     }
   }
-  if (M.FINANCE.includes(u.role)) for (const p of R.parties) { if (p.type.startsWith('عميل') || !p._cur) continue; for (const x of p._cur.values()) if (x.overdue > 0) add(`pay:${p.code}:${x.cur}:${month}`, 'المستحقات', 'warn', `مستحق متأخر للطرف ${p.name} (${x.cur})`, `المتأخر ${x.overdue.toLocaleString('en-US')} ${x.cur}`, '#/party/' + p.code); }
+  if (M.FINANCE.includes(u.role)) for (const p of R.parties) { if (String(p.type || '').startsWith('عميل') || !p._cur) continue; for (const x of p._cur.values()) if (x.overdue > 0) add(`pay:${p.code}:${x.cur}:${month}`, 'المستحقات', 'warn', `مستحق متأخر للطرف ${p.name} (${x.cur})`, `المتأخر ${x.overdue.toLocaleString('en-US')} ${x.cur}`, '#/party/' + p.code); }
   for (const t of R.tasks) {
     const mine = u.employee && t.assignee === u.employee, owner = t.created_by === u.username;
     if (mine && ['جديدة', 'قيد التنفيذ'].includes(t.status)) { if (['متأخرة', 'اليوم'].includes(t.due_status)) add(`tk:${t.code}:${t.due}`, 'المهام', t.due_status === 'متأخرة' ? 'bad' : 'warn', `مهمة ${t.due_status}: ${t.title}`, `الموعد ${t.due} — من ${t.requested_by || ''}`, '#/tasks/' + t.code); else if (t.status === 'جديدة') add(`tknew:${t.code}`, 'المهام', 'info', `مهمة جديدة لك: ${t.title}`, `من ${t.requested_by || ''}${t.due ? ' — الموعد ' + t.due : ''}`, '#/tasks/' + t.code); }
