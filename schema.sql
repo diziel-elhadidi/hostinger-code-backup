@@ -2071,3 +2071,9 @@ CREATE INDEX IF NOT EXISTS retention_runs_kind_at ON retention_runs(kind, at);
 -- 2026-12-19 (CI): task_proofs كانت بتتعمل من كود وقت التشغيل بس، فقاعدة من غير تشغيل كامل كانت بتضرب no such table
 CREATE TABLE IF NOT EXISTS task_proofs (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER, task_code TEXT, kind TEXT, ref TEXT, note TEXT, by TEXT, at TEXT, screen_no INTEGER, button_no INTEGER);
 CREATE INDEX IF NOT EXISTS task_proofs_code_ix ON task_proofs(task_code);
+
+-- 2026-12-19 (أمر محمد): نوع الطرف إجباري — البوابة على القاعدة نفسها (الرسالة بالعربي ومفهومة)
+CREATE TRIGGER IF NOT EXISTS parties_type_required_ins BEFORE INSERT ON parties WHEN NEW.type IS NULL OR TRIM(NEW.type) = ''
+BEGIN SELECT RAISE(ABORT, 'نوع الطرف مطلوب: اختار نوع الطرف (عميل / مورد / مالك فرد) قبل الحفظ'); END;
+CREATE TRIGGER IF NOT EXISTS parties_type_required_upd BEFORE UPDATE OF type ON parties WHEN NEW.type IS NULL OR TRIM(NEW.type) = ''
+BEGIN SELECT RAISE(ABORT, 'نوع الطرف مطلوب: اختار نوع الطرف (عميل / مورد / مالك فرد) قبل الحفظ'); END;
