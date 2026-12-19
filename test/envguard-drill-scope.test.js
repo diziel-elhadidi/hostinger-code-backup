@@ -91,7 +91,8 @@ try {
   process.env.DIZIEL_DRILL = '1';
   process.env.DATA_DIR = t1;
   let threw = false;
-  try { E.assertNotProdWrite(path.join(process.env.HOME, 'domains', 'dashboard.diziel.app', 'ops-data', 'app.db')); } catch (e) { threw = !!e.envGuard; }
+  // 2026-12-19: مسار برود مطلق — assertNotProdWrite منطق مسار خالص، وكان HOME-based بيفشل في الـCI.
+  try { E.assertNotProdWrite('/home/u203575446/domains/dashboard.diziel.app/ops-data/app.db'); } catch (e) { threw = !!e.envGuard; }
   chk('assertNotProdWrite: كتابة على برود من دريل -> مرفوض', threw, true);
 } catch (e) {
   rows.push('NO  استثناء غير متوقع -> ' + (e && e.message));

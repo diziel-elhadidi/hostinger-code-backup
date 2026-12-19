@@ -1,6 +1,8 @@
 // 2026-12-15 (أمر main): يفشل لو أي ملف .db تحت ops-data أو backups مقروء لغير المالك
 'use strict';
 const fs = require('fs'), path = require('path');
+// 2026-12-19 (أمر main): دريل بالقاعدة قبل require('../db').
+process.env.DATA_DIR = process.env.DATA_DIR || require('./_drill').mk('bperms-');
 const D = require('../db');
 const roots = [D.DATA_DIR, path.join(D.DATA_DIR, 'backups'), path.join(D.DATA_DIR, 'exports')];
 const bad = [];

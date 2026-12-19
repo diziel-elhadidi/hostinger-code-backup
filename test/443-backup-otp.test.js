@@ -1,6 +1,8 @@
 'use strict';
 // بند 443: كود إيميل قبل إنشاء/تنزيل النسخة — اختبارات الإقفال.
 process.env.DZ_TEST_MODE = '1';
+// 2026-12-19 (أمر main): دريل بالقاعدة قبل require('../db').
+process.env.DATA_DIR = process.env.DATA_DIR || require('./_drill').mk('otp443-');
 const assert = require('node:assert');
 const D = require('../db');
 let O = require('../backupotp');

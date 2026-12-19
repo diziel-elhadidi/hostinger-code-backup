@@ -1,4 +1,7 @@
 'use strict';
+// 2026-12-19 (أمر main): بيانات التيست في دريل بالقاعدة (dz-test-* + .drill) — قبل كده كان
+// DATA_DIR بيقع على <repo>/data ويتقبل باستثناء الـCI الواسع اللي اتشال.
+process.env.DATA_DIR = process.env.DATA_DIR || require('./_drill').mk('bol566vers-');
 // بند ٥٦٦: إصدارات البوليصة v3.1 / v2.1 — رقم واحد ظاهر، ومفيش v4/v3 خالص.
 const fs = require('fs');
 const path = require('path');
