@@ -1,0 +1,29 @@
+diff --git a/public/i18n-en.js b/public/i18n-en.js
+index f131ce98..edfb53ea 100644
+--- a/public/i18n-en.js
++++ b/public/i18n-en.js
+@@ -15529,5 +15529,23 @@ window.I18N_EN={
+   "الدليل: تيست بيعدي، أو سكرين من متصفح حقيقي، أو سطر لوج. مش كلام.":"Proof is a passing test, a screenshot from a real browser, or a log line. Not words.",
+   "معايير القبول: ألوان الهوية بس (كحلي #1B2A31 وأبيض) في المودين، مفيش زرار مخفي بلا سبب، مفيش زرار ميت، كل شاشة توصلها من القايمة، مفيش شاشة معلّقة.":"Acceptance: identity colors only (navy #1B2A31 and white) in both modes, no hidden button without a reason, no dead button, every screen reachable from the menu, no orphan screen.",
+   "كل خطوة تتسجل: مين عملها وامتى.":"Every step is logged: who did it and when.",
+-  "مفيش حد يغيّر حالة مهمة غير صاحبها بالسحب — مفيش إقفال تلقائي.":"Only a person changes a task's status, by dragging it. No automatic closing."
++  "مفيش حد يغيّر حالة مهمة غير صاحبها بالسحب — مفيش إقفال تلقائي.":"Only a person changes a task's status, by dragging it. No automatic closing.",
++  "عقد خدمة موقّع":"Signed service contract",
++  "إقرار حد ائتماني":"Credit limit acknowledgment",
++  "إقرار سرية":"Confidentiality undertaking (NDA)",
++  "عقد وكالة موقّع":"Signed agency contract",
++  "ملكية العربية / عقد الشراء":"Vehicle ownership / purchase contract",
++  "فحص فني":"Technical inspection",
++  "المؤهل الدراسي":"Educational qualification",
++  "عقد العمل":"Employment contract",
++  "إقرار استخدام النظام":"System use acknowledgment",
++  "بيانات التأمينات":"Social insurance data",
++  "صورة شخصية":"Personal photo",
++  "تصريح ميناء":"Port permit",
++  "تصريح معبر":"Border crossing permit",
++  "مستنداتي":"My documents",
++  "لم يُرفع":"Not uploaded",
++  "المستندات المطلوبة في ملفك الوظيفي. الملف بيتحفظ في سجلك وتراجعه الموارد البشرية.":"Documents required in your employee file. The file is stored in your record and reviewed by HR.",
++  "البيع الآجل محتاج «إقرار حد ائتماني» موقّع على الحد الحالي":"Credit sales need a signed credit-limit acknowledgment for the current limit",
++  "لازم توافق على شروط الخدمة قبل إنشاء الحساب — الشروط منشورة على /terms.html":"You must accept the terms of service before creating an account — the terms are published at /terms.html",
+ };

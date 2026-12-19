@@ -2,7 +2,9 @@
 // 2026-12-19 (قرار محمد عبر main): قايمة المستندات المعتمدة — مصدر واحد لأسماء المستندات
 // اللي اتقررت النهاردة، ومكان واحد يتقرأ منه التسجيل والشاشات واختبار الحارس.
 // القاعدة: أي مستند جديد يتحط هنا وبس، وباقي الملفات بتقرا منه (meta/onboard/places/hr/portal).
-const D = require('./db');
+// ملاحظة (2026-12-19): ممنوع require('./db') هنا على المستوى الأعلى — meta.js بيستدعي docreq،
+// وdb.js بيستدعي meta، فالتحميل الدائري كان بيخلي db يقرا meta ناقصة ويفشل عند أول قاعدة جديدة.
+const DB = () => require('./db');
 
 // ---- الموظف (بند ٨): قايمة مستندات في حساب الموظف ----
 const EMPLOYEE = ['بطاقة الرقم القومي', 'المؤهل الدراسي', 'عقد العمل', 'إقرار سرية', 'إقرار استخدام النظام', 'بيانات التأمينات', 'صورة شخصية'];
@@ -32,7 +34,7 @@ const ALL = [EMPLOYEE[1], EMPLOYEE[2], EMPLOYEE[3], EMPLOYEE[4], EMPLOYEE[5], EM
 // مستندات الموظف المسجلة في مرفقاته (entity='employees') — للعرض في حساب الموظف
 function employeeDocs(empCode) {
   let rows = [];
-  try { rows = D.db.prepare("SELECT id, kind, name, mime, size, review, review_by, review_at, review_note, created_at FROM attachments WHERE entity='employees' AND ref_code=?").all(String(empCode || '')); } catch (e) { rows = []; }
+  try { rows = DB().db.prepare("SELECT id, kind, name, mime, size, review, review_by, review_at, review_note, created_at FROM attachments WHERE entity='employees' AND ref_code=?").all(String(empCode || '')); } catch (e) { rows = []; }
   const byKind = new Map(rows.map((r) => [String(r.kind || ''), r]));
   return EMPLOYEE.map((kind) => ({ kind, doc: byKind.get(kind) || null }));
 }
