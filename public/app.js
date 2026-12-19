@@ -2107,7 +2107,10 @@ function boardView(main, { key, ent, rows, ui, openForm, draw, reload, pageData 
   let _budget = Math.max(1, +(ui.cardCap || 100));   // 2026-12-19 (طلب المالك): البورد بحد 100 كارت — «حمّل الباقي» بتزيده
   const list = rows.filter(r => (!B.keep || B.keep(r)) && (!B.only || B.only(r, ui)) && inProject(r) && (!ui.late || isLate(r)) && (!q || boardHit(ent, r, q)) && Object.keys(ui.filters || {}).every(fk => !ui.filters[fk] || String(r[fk] == null ? '' : r[fk]) === String(ui.filters[fk])) && (!ui.who || (ui.who === '__nologin' ? !!(NOLOGIN && NOLOGIN.has(r.code)) : (r.sales_name || r.assignee_name) === ui.who)) && flt.every(fl => !ui.filters[fl.k] || r[fl.k] === ui.filters[fl.k]));
   const people = [...new Set(rows.map(r => r.sales_name || r.assignee_name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
-  const cardEl = (r) => { const c = B.card(r, ui); const el = h('div', { class: 'kcard' + (c.late ? ' late' : ''), draggable: ent.can.update ? 'true' : null, tabindex: 0, onclick: () => openForm(r), onkeydown: (e) => { if (e.key === 'Enter') openForm(r); } },
+  const cardEl = (r) => { const c = B.card(r, ui);
+    // 2026-12-19 (عطل كارت البورد): أي خانة نص على الكارت لازم تعدي من txt() — كارت واحد بيلم ٨ خانات وكلها ممكن توصل كائن
+    try { ['title','sub','tag','label','next','who','extra'].forEach((k) => { if (c[k] != null && typeof c[k] !== 'string') c[k] = txt(c[k]); }); } catch (e) {}
+    const el = h('div', { class: 'kcard' + (c.late ? ' late' : ''), draggable: ent.can.update ? 'true' : null, tabindex: 0, onclick: () => openForm(r), onkeydown: (e) => { if (e.key === 'Enter') openForm(r); } },
       c.tag || c.label ? h('div', { class: 'ktags' }, c.tag ? h('span', { class: 'ktag', style: 'background:' + c.tagBg }, c.tag) : null, c.label ? h('span', { class: 'ktag', style: 'background:' + (c.labelBg || '#EEF1F8') }, c.label) : null) : null, h('b', {}, txt(c.title)), c.sub ? h('small', {}, txt(c.sub)) : null, c.next ? h('small', { class: c.late ? 'err' : '' }, c.next) : null, r.next_reminder ? h('small', { class: 'krem' + (/فات/.test(r.next_reminder) ? ' late' : '') }, r.next_reminder) : null, c.act ? h('button', { class: 'kact', draggable: 'false', onclick: (e) => { e.stopPropagation(); c.act.run(); }, onkeydown: (e) => e.stopPropagation() }, c.act.label) : null,
       h('div', { class: 'kfoot' }, c.who ? h('span', { class: 'kav', style: 'background:' + avColor(c.who), title: c.who }, initials(c.who)) : h('span', {}), c.who ? h('span', { class: 'kwho' }, c.who) : null, h('span', { class: 'sp' }), c.extra ? h('span', { class: 'kx' }, c.extra) : null, c.count != null ? h('span', { class: 'kx', title: B.countTip || 'عدد التواصلات' }, icon(['M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z'], 15), ' ' + c.count) : null));
     el.addEventListener('dragstart', (e) => { dragged = r; el.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', r.code); } catch {} }); el.addEventListener('dragend', () => { dragged = null; el.classList.remove('drag'); }); return el; };
@@ -2333,17 +2336,17 @@ async function pageTasksTabs(main, openCode, appKey) {
     h('div', { class: 'ktags' }, h('span', { class: 'ktag', style: 'background:#E4E9FB' }, devCode(r)),
       h('span', { class: 'ktag', style: 'background:' + (DEV_BG[r.status] || '#EEF1F8') }, r.status || '—'),
       r.proofs ? h('span', { class: 'ktag', style: 'background:#DDF3E4' }, 'دليل ' + (r.proofs_ok || 0) + '/' + r.proofs) : null),
-    h('b', {}, r.title || ''),
-    r.owner ? h('small', {}, r.owner) : null,
+    h('b', {}, txt(r.title)),
+    r.owner ? h('small', {}, txt(r.owner)) : null,
     r.due ? h('small', {}, 'الاستحقاق ' + fmtDate(r.due)) : null,
-    h('div', { class: 'kfoot' }, h('span', { class: 'kfoot-x' }), r.phase ? h('span', { class: 'kx' }, 'مرحلة ' + r.phase) : null));
+    h('div', { class: 'kfoot' }, h('span', { class: 'kfoot-x' }), r.phase ? h('span', { class: 'kx' }, 'مرحلة ' + txt(r.phase)) : null));
   const devBoard = (rows) => h('div', { class: 'kboard' }, DEV_COLS.map(([name, color]) => { const items = rows.filter((r) => devColOf(r.status) === name);
     return h('section', { class: 'kcol' + (items.length ? '' : ' kcol-empty'), style: items.length ? null : 'min-height:0;align-self:flex-start;padding-bottom:12px' },
       h('header', {}, h('i', { style: 'background:' + color }), h('b', {}, name), h('span', { class: 'kn' }, items.length)),
       h('div', { class: 'klist' }, items.length ? items.map(devCard) : h('div', { class: 'kempty', style: 'padding:2px 0 4px;font-size:12px' }, 'لا يوجد'))); }));
   const devTable = (rows) => h('div', { class: 'tblin' }, h('table', { class: 'tbl' },
     h('thead', {}, h('tr', {}, ['البند', 'العنوان', 'الحالة', 'المسؤول', 'الاستحقاق', 'الدليل'].map((x) => h('th', {}, x)))),
-    h('tbody', {}, rows.map((r) => h('tr', {}, h('td', { dir: 'ltr' }, devCode(r)), h('td', {}, r.title || ''), h('td', {}, h('span', { class: 'badge', style: 'background:' + (DEV_BG[r.status] || '#EEF1F8') }, r.status || '—')), h('td', {}, r.owner || ''), h('td', {}, r.due ? fmtDate(r.due) : ''), h('td', {}, r.proofs ? (r.proofs_ok || 0) + '/' + r.proofs : '—'))))));
+    h('tbody', {}, rows.map((r) => h('tr', {}, h('td', { dir: 'ltr' }, devCode(r)), h('td', {}, txt(r.title)), h('td', {}, h('span', { class: 'badge', style: 'background:' + (DEV_BG[r.status] || '#EEF1F8') }, r.status || '—')), h('td', {}, r.owner || ''), h('td', {}, r.due ? fmtDate(r.due) : ''), h('td', {}, r.proofs ? (r.proofs_ok || 0) + '/' + r.proofs : '—'))))));
   const devDraw = () => {
     const rows = devRows || [];
     const byCol = {}; rows.forEach((r) => { const c = devColOf(r.status); byCol[c] = (byCol[c] || 0) + 1; });
