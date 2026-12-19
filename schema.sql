@@ -2060,3 +2060,6 @@ CREATE INDEX IF NOT EXISTS ix_agreement_codes_ref ON agreement_codes(ref, user_i
 CREATE INDEX IF NOT EXISTS carrier_equipment_sup ON carrier_equipment(supplier, kind);
 CREATE UNIQUE INDEX IF NOT EXISTS ix_dept_esc ON dept_escalations(dept, period);
 CREATE INDEX IF NOT EXISTS truck_maint_truck ON truck_maint(truck, kind);
+
+-- ==== 2026-12-19: terms_versions — فيه كاتب حقيقي (render566/test/pw.test.js:2550 INSERT OR REPLACE) ====
+CREATE TABLE IF NOT EXISTS terms_versions(version INTEGER PRIMARY KEY, date TEXT, waybill_terms TEXT, agreement_terms TEXT, by TEXT, at TEXT);
