@@ -295,8 +295,8 @@ async function portalRoutes(ctx) {
 // ---------- حساب العربية (مالك / وكيل) ----------
 async function carRoutes(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
-  const s = carSide(u); if (!s) throw forbid('حساب العربية للمالك والوكيل بس');
-  if (s.side === 'owner' && !myOwner(u)) throw forbid('حساب العربية للمالك والوكيل بس');
+  const s = carSide(u); if (!s) throw forbid('حساب الشاحنة للمالك والوكيل فقط');
+  if (s.side === 'owner' && !myOwner(u)) throw forbid('حساب الشاحنة للمالك والوكيل فقط');
   const q = url.searchParams; const from = q.get('from') || null, to = q.get('to') || null, truck = q.get('truck') || null;
   if (p[1] === 'car-account' && method === 'GET') return send(res, 200, CA.summary({ side: s.side, code: s.code, truck, from, to })), true;
   if (p[1] === 'car-entries') {

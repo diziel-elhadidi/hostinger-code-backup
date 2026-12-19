@@ -294,7 +294,7 @@ async function route(ctx) {
   }
   const r = one(p[1]); const act = p[2] || '';
   if (act === 'archive') {   // الأرشفة: العرض بيختفي من القايمة ويرجع بالاسترجاع. حالته ما بتتغيرش
-    if (!canArchive(u)) throw forbid('الأرشفة لمدير النظام والمديرين بس');
+    if (!canArchive(u)) throw forbid('الأرشفة لمدير النظام والمديرين فقط');
     if (r.status === ST.draft) throw bad('المسودة تُمسح، لا تُؤرشف');
     const on = b.on !== false; if (on === !!r.archived_at) return send(res, 200, { ok: true }), true;
     D.db.prepare('UPDATE sales_quotes SET archived_at=?, archived_by=?, updated_at=? WHERE code=?').run(on ? D.now() : null, on ? who(u) : null, D.now(), r.code);

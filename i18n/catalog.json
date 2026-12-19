@@ -246,7 +246,7 @@
    "src": "error"
   },
   "err.0048": {
-   "ar": "العقود للعملاء بس",
+   "ar": "العقود للعملاء فقط",
    "en": "Contracts are for clients only",
    "src": "error"
   },
@@ -276,7 +276,7 @@
    "src": "error"
   },
   "err.0054": {
-   "ar": "عندك سجل سائق بالفعل (",
+   "ar": "لديك سجل سائق بالفعل (",
    "en": "You already have a driver record (",
    "src": "error"
   },
@@ -531,7 +531,7 @@
    "src": "error"
   },
   "err.0105": {
-   "ar": "عندك مسودات كتير مفتوحة. كمّل واحدة منها الأول.",
+   "ar": "لديك مسودات كثيرة مفتوحة. أكمل واحدة منها أولًا.",
    "en": "You have too many open drafts. Finish one first.",
    "src": "error"
   },
@@ -841,7 +841,7 @@
    "src": "error"
   },
   "err.0167": {
-   "ar": "مجموع الصور أكبر من ٥ ميجا. قلّل عدد الصور أو صغّرها — البلاغ ماتسجلش.",
+   "ar": "مجموع الصور أكبر من ٥ ميجا. قلّل عدد الصور أو صغّرها — لم يُسجَّل البلاغ.",
    "en": "Photos total more than 5 MB. Reduce the number or shrink them — the report was not saved.",
    "src": "error"
   },
@@ -1016,12 +1016,12 @@
    "src": "error"
   },
   "err.0202": {
-   "ar": "موافقة المالك من حساب المورد أو المالك بس",
+   "ar": "موافقة المالك من حساب المورد أو المالك فقط",
    "en": "Owner approval is only from a supplier or owner account",
    "src": "error"
   },
   "err.0203": {
-   "ar": "التواصل مع السائق من حساب العميل بس",
+   "ar": "التواصل مع السائق من حساب العميل فقط",
    "en": "Contacting the driver is only from a client account",
    "src": "error"
   },
@@ -1036,7 +1036,7 @@
    "src": "error"
   },
   "err.0206": {
-   "ar": "وضع السائق لأصحاب الشاحنات بس",
+   "ar": "وضع السائق لأصحاب الشاحنات فقط",
    "en": "Driver mode is for truck owners only",
    "src": "error"
   },
@@ -1046,7 +1046,7 @@
    "src": "error"
   },
   "err.0208": {
-   "ar": "وضع السائق لحسابات البوابة بس",
+   "ar": "وضع السائق لحسابات البوابة فقط",
    "en": "Driver mode is for portal accounts only",
    "src": "error"
   },
@@ -1061,17 +1061,17 @@
    "src": "error"
   },
   "err.0211": {
-   "ar": "حذف الحساب لصاحب الحساب بس. كلّم الشخص المفوَّض في مؤسستك.",
+   "ar": "حذف الحساب لصاحب الحساب فقط. تواصل مع الشخص المفوَّض في مؤسستك.",
    "en": "Deleting the account is for the account owner only. Contact the authorized person at your company.",
    "src": "error"
   },
   "err.0212": {
-   "ar": "فتح الطلبات من حساب العميل بس",
+   "ar": "فتح الطلبات من حساب العميل فقط",
    "en": "Opening requests is only from a client account",
    "src": "error"
   },
   "err.0213": {
-   "ar": "تصاريح الدخول من حساب العميل بس",
+   "ar": "تصاريح الدخول من حساب العميل فقط",
    "en": "Entry permits are only from a client account",
    "src": "error"
   },
@@ -1111,22 +1111,22 @@
    "src": "error"
   },
   "err.0221": {
-   "ar": "طلبات الربط لأصحاب الشاحنات بس",
+   "ar": "طلبات الربط لأصحاب الشاحنات فقط",
    "en": "Link requests are for truck owners only",
    "src": "error"
   },
   "err.0222": {
-   "ar": "ملف السواق لأصحاب العربيات بس",
+   "ar": "ملف السائق لأصحاب الشاحنات فقط",
    "en": "The driver file is for truck owners only",
    "src": "error"
   },
   "err.0223": {
-   "ar": "مستندات السواق لأصحاب العربيات بس",
+   "ar": "مستندات السائق لأصحاب الشاحنات فقط",
    "en": "Driver documents are for truck owners only",
    "src": "error"
   },
   "err.0224": {
-   "ar": "الواتساب مع السواق من بوابة العميل بس",
+   "ar": "الواتساب مع السائق من بوابة العميل فقط",
    "en": "WhatsApp with the driver is only from the client portal",
    "src": "error"
   },
@@ -1136,17 +1136,17 @@
    "src": "error"
   },
   "err.0226": {
-   "ar": "دفتر الأماكن والعناوين للعملاء وأصحاب العربيات بس",
+   "ar": "دفتر الأماكن والعناوين للعملاء وأصحاب الشاحنات فقط",
    "en": "The places and addresses book is for clients and truck owners only",
    "src": "error"
   },
   "err.0227": {
-   "ar": "أماكني للعملاء وأصحاب العربيات بس",
+   "ar": "أماكني للعملاء وأصحاب الشاحنات فقط",
    "en": "My places is for clients and truck owners only",
    "src": "error"
   },
   "err.0228": {
-   "ar": "أنواع البضاعة المحفوظة للعملاء وأصحاب العربيات بس",
+   "ar": "أنواع البضاعة المحفوظة للعملاء وأصحاب الشاحنات فقط",
    "en": "Saved cargo types are for clients and truck owners only",
    "src": "error"
   },
@@ -1166,7 +1166,7 @@
    "src": "error"
   },
   "err.0232": {
-   "ar": "الدفع أونلاين للعملاء بس",
+   "ar": "الدفع أونلاين للعملاء فقط",
    "en": "Online payment is for clients only",
    "src": "error"
   },
@@ -1381,17 +1381,17 @@
    "src": "error"
   },
   "err.0275": {
-   "ar": "طلب عقد التشغيل من حساب العميل بس",
+   "ar": "طلب عقد التشغيل من حساب العميل فقط",
    "en": "Operating contract requests are only from a client account",
    "src": "error"
   },
   "err.0276": {
-   "ar": "طلبات عقود التشغيل لفريق ديزل بس",
+   "ar": "طلبات عقود التشغيل لفريق ديزل فقط",
    "en": "Operating contract requests are for the Dizel team only",
    "src": "error"
   },
   "err.0277": {
-   "ar": "مراجعة وتحويل طلبات العقود للمبيعات والإدارة والتشغيل بس",
+   "ar": "مراجعة وتحويل طلبات العقود للمبيعات والإدارة والتشغيل فقط",
    "en": "Reviewing and converting contract requests is for sales, admin and operations only",
    "src": "error"
   },
@@ -1481,12 +1481,12 @@
    "src": "error"
   },
   "err.0295": {
-   "ar": "شاشة العقود المفتوحة لفريق العمل بس",
+   "ar": "شاشة العقود المفتوحة لفريق العمل فقط",
    "en": "The open contracts screen is for the staff team only",
    "src": "error"
   },
   "err.0296": {
-   "ar": "تعديل العقود المفتوحة للمبيعات والإدارة والحسابات والتشغيل بس",
+   "ar": "تعديل العقود المفتوحة للمبيعات والإدارة والحسابات والتشغيل فقط",
    "en": "Editing open contracts is for sales, admin, accounts and operations only",
    "src": "error"
   },
@@ -1651,7 +1651,7 @@
    "src": "error"
   },
   "err.0329": {
-   "ar": "تأكيد الرقم لحسابات السواقين بس",
+   "ar": "تأكيد الرقم لحسابات السائقين فقط",
    "en": "Number confirmation is for driver accounts only",
    "src": "error"
   },
@@ -1761,7 +1761,7 @@
    "src": "error"
   },
   "err.0351": {
-   "ar": "مراجعة الدفعات للمالية والإدارة بس",
+   "ar": "مراجعة الدفعات للمالية والإدارة فقط",
    "en": "Payment review is for finance and management only",
    "src": "error"
   },
@@ -1776,7 +1776,7 @@
    "src": "error"
   },
   "err.0354": {
-   "ar": "اكتب إيميل صحيح، مثال: name@gmail.com — كود التحقق بيتبعت عليه.",
+   "ar": "اكتب إيميل صحيح، مثال: name@gmail.com — يُرسل عليه كود التحقق.",
    "en": "Enter a valid email, e.g. name@gmail.com — the verification code is sent to it.",
    "src": "error"
   },
@@ -1956,7 +1956,7 @@
    "src": "error"
   },
   "err.0390": {
-   "ar": "حساب العربية للمالك والوكيل بس",
+   "ar": "حساب الشاحنة للمالك والوكيل فقط",
    "en": "The truck account is for the owner and the agent only",
    "src": "error"
   },
@@ -2001,7 +2001,7 @@
    "src": "error"
   },
   "err.0399": {
-   "ar": "مالكش صلاحية على أي قسم في المستودع. كلّم مدير النظام.",
+   "ar": "ليست لديك صلاحية على أي قسم في المستودع. تواصل مع مدير النظام.",
    "en": "You have no access to any warehouse section. Contact the system administrator.",
    "src": "error"
   },
@@ -2221,7 +2221,7 @@
    "src": "ui"
   },
   "ui.0003": {
-   "ar": "العميل بيطلب — وفريق ديزل يحوّلها عقد بسعر وشروط",
+   "ar": "العميل يطلب — ويحوّلها فريق ديزل إلى عقد بسعر وشروط",
    "en": "The client requests — Dizel turns it into a contract with price and terms",
    "src": "ui"
   },
@@ -2276,7 +2276,7 @@
    "src": "ui"
   },
   "ui.0014": {
-   "ar": "اتحوّل لعقد",
+   "ar": "تم التحويل إلى عقد",
    "en": "Converted to contract",
    "src": "ui"
   },
@@ -2291,7 +2291,7 @@
    "src": "ui"
   },
   "ui.0017": {
-   "ar": "السعر والوحدة بيتحددوا هنا — العميل مبيوافقش على سعر.",
+   "ar": "يُحدَّد السعر والوحدة هنا — العميل لا يوافق على سعر.",
    "en": "Price and unit are set here — the client does not approve prices.",
    "src": "ui"
   },
@@ -2306,7 +2306,7 @@
    "src": "ui"
   },
   "ui.0020": {
-   "ar": "سبب الرفض (إجباري) — العميل بيشوفه",
+   "ar": "سبب الرفض (إجباري) — يراه العميل",
    "en": "Rejection reason (required) — the client sees it",
    "src": "ui"
   },
@@ -2531,7 +2531,7 @@
    "src": "ui"
   },
   "ui.0065": {
-   "ar": "صوت الإشعار والتطبيق مفتوح: مارش العربية",
+   "ar": "صوت الإشعار والتطبيق مفتوح: مارش الشاحنة",
    "en": "Sound while the app is open: truck starter",
    "src": "ui"
   },
@@ -2601,7 +2601,7 @@
    "src": "ui"
   },
   "ui.0079": {
-   "ar": "بيانات العميل والشغل",
+   "ar": "بيانات العميل والعمل",
    "en": "Client & business",
    "src": "ui"
   },
@@ -2966,7 +2966,7 @@
    "src": "ui"
   },
   "ui.0153": {
-   "ar": "الأرشفة لمدير النظام والمديرين بس",
+   "ar": "الأرشفة لمدير النظام والمديرين فقط",
    "en": "Archiving is for the system admin and managers only",
    "src": "ui"
   },
@@ -3231,7 +3231,7 @@
    "src": "ui"
   },
   "ui.0207": {
-   "ar": "أو انسخ الجدول من Excel والصقه هنا (بالعناوين أو من غيرها)",
+   "ar": "أو انسخ الجدول من Excel وألصقه هنا (بالعناوين أو بدونها)",
    "en": "Or copy the table from Excel and paste it here (with or without headers)",
    "src": "ui"
   },
@@ -3336,7 +3336,7 @@
    "src": "ui"
   },
   "ui.0228": {
-   "ar": "رحلات اتسلّمت",
+   "ar": "رحلات مسلَّمة",
    "en": "Delivered trips",
    "src": "ui"
   },
@@ -3551,22 +3551,22 @@
    "src": "ui"
   },
   "ui.0271": {
-   "ar": "اتسلّمت · إثبات التسليم اترفع",
+   "ar": "سُلِّمت · إثبات التسليم رُفع",
    "en": "Delivered · proof of delivery uploaded",
    "src": "ui"
   },
   "ui.0272": {
-   "ar": "وصلت · إثبات التسليم اترفع",
+   "ar": "وصلت · إثبات التسليم رُفع",
    "en": "Arrived · proof of delivery uploaded",
    "src": "ui"
   },
   "ui.0273": {
-   "ar": "اتأكد السعر والشاحنة",
+   "ar": "تم تأكيد السعر والشاحنة",
    "en": "Price and truck confirmed",
    "src": "ui"
   },
   "ui.0274": {
-   "ar": "اتسلّمت وإثبات التسليم اترفع",
+   "ar": "سُلِّمت ورُفع إثبات التسليم",
    "en": "Delivered and proof of delivery uploaded",
    "src": "ui"
   },
@@ -4546,7 +4546,7 @@
    "src": "ui"
   },
   "ui.0470": {
-   "ar": "كود الوكيل غير صحيح. اتأكد منه مع الوكيل أو سيبه فاضي.",
+   "ar": "كود الوكيل غير صحيح. تأكد منه مع الوكيل أو اتركه فارغًا.",
    "en": "Invalid agent code. Check it with the agent or leave it empty.",
    "src": "ui"
   },
@@ -4601,7 +4601,7 @@
    "src": "ui"
   },
   "ui.0481": {
-   "ar": "الوكيل بيتربط بالموردين وملاك السيارات بس",
+   "ar": "يرتبط الوكيل بالموردين وملاك الشاحنات فقط",
    "en": "Agents can only be linked to suppliers and truck owners",
    "src": "ui"
   },
@@ -5301,7 +5301,7 @@
    "src": "ui"
   },
   "ui.0621": {
-   "ar": "أحدّث جوجل شيت بآخر بيانات",
+   "ar": "أحدّث جوجل شيت بأحدث بيانات",
    "en": "Update Google Sheets with the latest data",
    "src": "ui"
   },
@@ -5651,7 +5651,7 @@
    "src": "ui"
   },
   "ui.0691": {
-   "ar": "أول ما الشركة تسجّل لك رحلة وتعتمدها هتظهر هنا.",
+   "ar": "بمجرد أن تسجّل الشركة لك رحلة وتعتمدها ستظهر هنا.",
    "en": "As soon as the company records and approves a trip for you, it will show here.",
    "src": "ui"
   },
@@ -5826,7 +5826,7 @@
    "src": "ui"
   },
   "ui.0726": {
-   "ar": "إصدار كلمة مرور مؤقتة جديدة؟ القديمة هتتلغي.",
+   "ar": "إصدار كلمة مرور مؤقتة جديدة؟ ستُلغى القديمة.",
    "en": "Issue a new temporary password? The old one will stop working.",
    "src": "ui"
   },
@@ -6161,7 +6161,7 @@
    "src": "ui"
   },
   "ui.0793": {
-   "ar": "اتحركت — في الطريق",
+   "ar": "تحركت — في الطريق",
    "en": "Moving — in transit",
    "src": "ui"
   },
