@@ -155,7 +155,7 @@ function guardPayout(opCode, amount, u, input, alreadyPaid) {
       try { D.audit(who, 'owner_payout_override', 'operations', code, { reason_kind: 'NO_LOCK', amount: amt, reason: why.slice(0, 300) }); } catch (e) {}
       return { ok: true, override: true, why: 'NO_LOCK', amount: amt };
     }
-    throw err('مفيش قفل مستحق لصاحب الشاحنة على النقلة ' + code + ' — مفيش صرف قبل ما حقه يتقفل عند التحميل. ' +
+    throw err('لا يوجد قفل مستحق لصاحب الشاحنة على النقلة ' + code + ' — مفيش صرف قبل ما حقه يتقفل عند التحميل. ' +
       (boss ? 'الاستثناء بسبب مكتوب (٥ حروف) في (owner_payout_override) وبيتسجل.' : 'راجع مسؤول الحسابات.'),
       400, 'OWNER_NOT_LOCKED');
   }
