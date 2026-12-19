@@ -134,4 +134,14 @@ jobs:
           : > "$DD/.drill"
           : > "$DD/app.db"
           echo "DATA_DIR=$DD"
-          DATA_DIR="$DD" node test/regression/sweep.js
+          # 2026-12-19: السويب كان بيفشل من غير أي سبب مقروء (الـannotation كان "exit code 1" وبس).
+          set +e
+          DATA_DIR="$DD" node test/regression/sweep.js > "$RUNNER_TEMP/sweep.out" 2>&1
+          rc=$?
+          tail -40 "$RUNNER_TEMP/sweep.out"
+          if [ "$rc" -ne 0 ]; then
+            reason=$(grep -m1 -E 'CRASH|Error|✗|FAIL' "$RUNNER_TEMP/sweep.out" | tr -d '\r' | cut -c1-300)
+            [ -n "$reason" ] || reason=$(grep -v '^[[:space:]]*$' "$RUNNER_TEMP/sweep.out" | tail -2 | tr '\n' ' ' | cut -c1-300)
+            echo "::error::سويب الانحدار فشل (rc=$rc) — $reason"
+          fi
+          exit $rc
