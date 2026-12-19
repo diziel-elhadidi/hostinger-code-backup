@@ -1,4 +1,5 @@
 'use strict';
+// TEST-FILTER-ALL: سكربت ترحيل — بيعدّ الأطراف من غير نوع على القاعدة الحقيقية عشان يرفض التطبيق قبل ما يلمسها.
 // تطبيق بوابة «نوع الطرف مطلوب» على قاعدة موجودة: node scripts/party-type-apply.js [--data=<ops-data>]
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
