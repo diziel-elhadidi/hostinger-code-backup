@@ -87,7 +87,9 @@ async function live() {
     const r = await fetch(base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'app' }, body: JSON.stringify({ username: who, password: 'pw-' + who }) });
     const sc = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
     jar[who] = (sc || []).map((c) => c.split(';')[0]).join('; ');
-    ok('live: دخول ' + who, r.ok && !!jar[who], 'status ' + r.status);
+    // 2026-12-19: جسم الرد في التشخيص — 401/403 من غير الرسالة مش بيقولوا حاجة
+    let _lb = ''; if (!r.ok) { try { _lb = (await r.text()).slice(0, 200); } catch (e) { _lb = '(body unreadable)'; } }
+    ok('live: دخول ' + who, r.ok && !!jar[who], 'status ' + r.status + (_lb ? ' — ' + _lb : ''));
   }
 
   // مسارات أساسية معروفة: لازم ترجع < 500 لكل دور
