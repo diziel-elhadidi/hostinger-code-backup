@@ -21,6 +21,8 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'workflow-'));
 const db = new DatabaseSync(path.join(dir, 'app.db'));
 db.exec(`CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, title TEXT, project TEXT, assignee TEXT, due TEXT, priority TEXT, status TEXT, details TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT, plan_item INTEGER, plan_label TEXT, dept TEXT, proof_url TEXT, proof_at TEXT, reject_reason TEXT, auto_key TEXT, origin_source TEXT, origin_ref TEXT, proof_kind TEXT, reviewer_name TEXT, reviewed_at TEXT, review_note TEXT, review_state TEXT, approved_by TEXT, approved_at TEXT, approval_note TEXT)`);
 
+// 2026-12-19 (CI): workflow.js بيقرا task_proofs في الاستعلام — الفيكستشر ماكانش بيعمل الجدول
+db.exec("CREATE TABLE IF NOT EXISTS task_proofs (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER, task_code TEXT, kind TEXT, ref TEXT, note TEXT, at TEXT, by TEXT)");
 const ins = db.prepare('INSERT INTO tasks(code,auto_key,plan_item,title,status,priority,dept,details,proof_kind,proof_url,proof_at,review_state,reviewer_name,reviewed_at,approved_by,approved_at,review_note,reject_reason,origin_ref,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
 ins.run('PL-1', 'plan:1', 1, 'بوليصة الشحن', 'جديدة', 'عالية', 'الأمن', '', 'none', '', '', 'متراجعتش', '', '', '', '', '', '', '', '2026-12-18T08:00:00.000Z');
 ins.run('PL-2', 'plan:2', 2, 'شاشة سير العمل', 'مكتملة', 'متوسطة', 'التطوير', '', 'proof', 'https://example.com/screen', '2026-12-14T09:00:00.000Z', 'اتمراجعت', 'مراجع', '2026-12-15T09:00:00.000Z', 'المالك', '2026-12-16T09:00:00.000Z', 'الدليل واضح', '', 'dev_plan_proof:11', '2026-12-12T10:00:00.000Z');
@@ -36,6 +38,11 @@ const rowOf = (d, id) => d.rows.find((r) => r.id === id);
 const ids = (d) => d.rows.map((r) => r.id).join(',');
 
 // ---------- ١) الحالة من proof_kind ----------
+// 2026-12-19: القاعدة الحالية «مفيش مقفول من غير دليل مسجّل» — لازم صفوف دليل فعلية للبنود اللي عليها proof/pending
+try { const ip = db.prepare("INSERT INTO task_proofs(task_code,kind,ref,note,at,by) VALUES(?,?,?,?,?,?)");
+  ip.run('PL-2','file','https://example.com/screen','لقطة الشاشة','2026-12-14T09:00:00.000Z','reviewer');
+  ip.run('PL-3','file','license.png','لقطة الترخيص','2026-12-16T09:00:00.000Z','reviewer');
+  ip.run('PL-7','file','approve.png','لقطة الاعتماد','2026-12-17T09:00:00.000Z','reviewer'); } catch (e) { console.log('seed proofs:', e.message); }
 const all = run({});
 ok(all.filter === 'all', 'الفلتر الافتراضي = الكل (كل البنود)', all.filter);
 ok(all.counts.total === 7, 'كل بنود الخطة ظاهرة', all.counts.total);
@@ -45,8 +52,8 @@ ok(rowOf(all, 2).status === 'closed' && rowOf(all, 2).status_label === 'مقفو
 ok(rowOf(all, 3).status === 'waiting' && rowOf(all, 3).status_label === 'مستني مراجعة', 'إثبات بانتظار المراجعة = مستني مراجعة');
 ok(rowOf(all, 4).status === 'open', 'إثبات مرفوض = رجع مفتوح');
 ok(rowOf(all, 7).status === 'waiting' && rowOf(all, 7).status_label === 'مستني اعتماد', 'اتمراجعت وبانتظار الاعتماد = مستني اعتماد');
-ok(WF.stateOf('none') === 'open' && WF.stateOf('proof') === 'closed' && WF.stateOf('operational') === 'closed' && WF.stateOf('pending_review') === 'waiting' && WF.stateOf('pending_approval') === 'waiting', 'دالة الحالة لوحدها');
-ok(WF.stateOf('حاجة غريبة') === 'open', 'نوع دليل غير معروف بيتعامل كـ«مفتوح» مش كـ«مقفول»');
+ok(WF.stateOf('none') === 'open' && WF.stateOf('proof', 1) === 'closed' && WF.stateOf('operational', 1) === 'closed' && WF.stateOf('pending_review', 1) === 'waiting' && WF.stateOf('pending_approval', 1) === 'waiting', 'دالة الحالة لوحدها');
+ok(WF.stateOf('حاجة غريبة') === 'open' && WF.stateOf('proof') === 'open', 'نوع دليل غير معروف بيتعامل كـ«مفتوح» مش كـ«مقفول»');
 
 // ---------- ٢) «بدليل» و«بلا دليل» ----------
 ok(rowOf(all, 1).has_proof === false, 'بند من غير إثبات: بلا دليل');

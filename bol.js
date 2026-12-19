@@ -76,8 +76,8 @@ migrate();
 migrateReceiverCols();
 migrateOfferCols();
 migrateCargoTypeCols();
-try { db.exec('ALTER TABLE bol_signatures ADD COLUMN driver_code TEXT'); } catch (e) {}
-try { db.exec('ALTER TABLE bol_signatures ADD COLUMN signed_by TEXT'); } catch (e) {}   // 2026-12-19 (بند 24): مين اللي سجّل التوقيع فعلًا — الاسم المكتوب مش دليل على صاحبه
+try { db.exec('ALTER TABLE bol_signatures ADD COLUMN driver_code TEXT'); } catch (e) { /* العمود موجود بالفعل — ALTER مكرر، مش خطأ */ }
+try { db.exec('ALTER TABLE bol_signatures ADD COLUMN signed_by TEXT'); } catch (e) { /* العمود موجود بالفعل — ALTER مكرر، مش خطأ */ }   // 2026-12-19 (بند 24): مين اللي سجّل التوقيع فعلًا — الاسم المكتوب مش دليل على صاحبه
 
 const now = () => new Date().toISOString();
 const pad = (n, w) => String(n).padStart(w, '0');
@@ -180,6 +180,7 @@ function sign(id, { role, signerName, method }, username) {
     let dc = null;
     // 2026-12-19 (بند 24): كود السواق من النقلة نفسها. قبل كده كان String(snapshot.truck.driver) واللقطة بتخزّن كائن،
     //   فالقيمة كانت بتتخزن «[object Object]» وبوابة إقرار التضامن كانت بترفض أي توقيع بحجة «السواق اتغير».
+    // TEST-FILTER: قراءة كود السواق من النقلة (SELECT على كود محدد) — قراءة مش فلترة قايمة
     try { const o = db.prepare('SELECT driver FROM operations WHERE code=?').get(String(b.op_code || '')); dc = o && o.driver ? String(o.driver) : null; } catch (e) {}
     if (!dc) try { const sn = typeof b.snapshot === 'string' ? JSON.parse(b.snapshot) : b.snapshot; const dv = sn && sn.truck && sn.truck.driver; dc = dv && typeof dv === 'object' ? (dv.code || null) : (dv ? String(dv) : null); } catch (e) {}
     try { db.prepare('UPDATE bol_signatures SET driver_code=? WHERE bol_id=? AND version=? AND role=?').run(dc, id, b.version, role); } catch (e) {}
