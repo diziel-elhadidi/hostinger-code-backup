@@ -151,7 +151,7 @@ async function route(ctx){
     if (method!=='POST') throw nf();
     const b=await readBody(req, 4000); const scope=String(b.scope||'').trim(); const ref=String(b.ref||'').trim();
     if(!['partner','truck_type','global'].includes(scope)) throw bad('النطاق: partner أو truck_type أو global');
-    if(scope!=='global' && !ref) throw bad('حدد الشريك أو نوع العربية');
+    if(scope!=='global' && !ref) throw bad('حدد الشريك أو نوع الشاحنة');
     const now=D.now();
     D.db.prepare('INSERT INTO detention_rates(scope,ref,per_block,block_hours,currency,free_hours,bearer,note,created_at,created_by,updated_at,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(scope,ref) DO UPDATE SET per_block=excluded.per_block,block_hours=excluded.block_hours,currency=excluded.currency,free_hours=excluded.free_hours,bearer=excluded.bearer,note=excluded.note,updated_at=excluded.updated_at,updated_by=excluded.updated_by')
       .run(scope, ref||'*', +b.per_block||0, +b.block_hours||6, String(b.currency||'EGP'), b.free_hours==null?null:+b.free_hours, String(b.bearer||'العميل'), String(b.note||'').slice(0,200), now, u.username, now, u.username);

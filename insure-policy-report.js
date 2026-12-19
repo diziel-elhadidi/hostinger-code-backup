@@ -20,7 +20,7 @@ const L = [];
 L.push('تقرير تأمين الناقل (بند 525) — ' + R.at);
 L.push('مفتاح القفل insure_policy_gate: ' + (R.gate ? 'مفتوح (البوليصة بتتقفل لو الرقم ناقص)' : 'مقفول (السطر بيطبع «غير مسجّل» والبوليصة بتعدي)'));
 L.push('');
-L.push('العربيات: ' + R.trucks.total + ' شغالة · مكتملة ' + R.trucks.complete + ' · ناقصها رقم وثيقة ' + R.trucks.missing_policy.length + ' · ناقصها شركة ' + R.trucks.missing_company.length + ' · ناقصها تاريخ ' + R.trucks.missing_expiry.length);
+L.push('الشاحنات: ' + R.trucks.total + ' شغالة · مكتملة ' + R.trucks.complete + ' · ناقصها رقم وثيقة ' + R.trucks.missing_policy.length + ' · ناقصها شركة ' + R.trucks.missing_company.length + ' · ناقصها تاريخ ' + R.trucks.missing_expiry.length);
 L.push('  ناقصهم رقم الوثيقة: ' + list(R.trucks.missing_policy));
 L.push('القاطرات: ' + R.trailers.total + ' شغالة · مكتملة ' + R.trailers.complete + ' · ناقصها رقم وثيقة ' + R.trailers.missing_policy.length + ' · ناقصها شركة ' + R.trailers.missing_company.length + ' · ناقصها تاريخ ' + R.trailers.missing_expiry.length);
 L.push('  ناقصهم رقم الوثيقة: ' + list(R.trailers.missing_policy));

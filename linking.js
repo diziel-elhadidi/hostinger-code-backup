@@ -161,7 +161,7 @@ function requestLink({ kind, truck, driver, to_party, side, note, user, ip }) {
   if (kind === 'driver_truck' && !driver) throw Object.assign(new Error('حدد السواق'), { status: 400 });
   if (kind === 'agent_truck' && t) {
     const adm1 = ['admin', 'executive'].includes(String((user && user.role) || ''));
-    if (!adm1 && !isRealOwner(truck, user)) throw Object.assign(new Error('تعيين الوكيل من مالك العربية بس'), { status: 403 });
+    if (!adm1 && !isRealOwner(truck, user)) throw Object.assign(new Error('تعيين الوكيل من مالك الشاحنة بس'), { status: 403 });
   }
   const code = nextCode('link_requests', 'LK');
   const at = now();
@@ -178,7 +178,7 @@ function requestLink({ kind, truck, driver, to_party, side, note, user, ip }) {
   const _actor = _NT.cleanName(user.name || user.username) || 'مستخدم';
   const _kindAr = KIND_AR[kind] || 'ربط', _kindEn = KIND_EN[kind] || 'link';
   const _plate = (t && t.head_plate) || '';
-  notifySide(kind, truck, driver, to_party, 'طلب ربط جديد', `${_actor} بعت طلب ${_kindAr}${_plate ? ' للعربية ' + _plate : ''}.`, 'New link request', `${_actor} sent a ${_kindEn} request${_plate ? ' for truck ' + _plate : ''}.`, { kind: 'link_request', ref_type: 'link_request', ref_code: code });
+  notifySide(kind, truck, driver, to_party, 'طلب ربط جديد', `${_actor} بعت طلب ${_kindAr}${_plate ? ' للشاحنة ' + _plate : ''}.`, 'New link request', `${_actor} sent a ${_kindEn} request${_plate ? ' for truck ' + _plate : ''}.`, { kind: 'link_request', ref_type: 'link_request', ref_code: code });
   return { ok: true, id, code, status: 'مطلوب', at };
 }
 
@@ -207,8 +207,8 @@ function decideLink({ id, ok, note, user, ip }) {
     const isOwner = isRealOwner(r.truck, user);
     const isAdm = ['admin', 'executive'].includes(String(user.role || ''));
     const isTargetAgent = !!r.to_party && String(user.party || '') === String(r.to_party);
-    if (!ok && !isOwner && !isAdm && !isTargetAgent) throw Object.assign(new Error('الرفض من مالك العربية أو الوكيل المعيّن لها أو الإدارة. وأنت لست من هؤلاء الثلاثة على الشاحنة ' + r.truck + '.'), { status: 403 });
-    if (ok && !isOwner && !isAdm && !isTargetAgent) throw Object.assign(new Error('الموافقة على تعيين الوكيل من مالك العربية ' + r.truck + ' أو الوكيل المعيّن لها أو الإدارة. اطلب منهم يوافقوا.'), { status: 403 });
+    if (!ok && !isOwner && !isAdm && !isTargetAgent) throw Object.assign(new Error('الرفض من مالك الشاحنة أو الوكيل المعيّن لها أو الإدارة. وأنت لست من هؤلاء الثلاثة على الشاحنة ' + r.truck + '.'), { status: 403 });
+    if (ok && !isOwner && !isAdm && !isTargetAgent) throw Object.assign(new Error('الموافقة على تعيين الوكيل من مالك الشاحنة ' + r.truck + ' أو الوكيل المعيّن لها أو الإدارة. اطلب منهم يوافقوا.'), { status: 403 });
   }
   const at = now();
   const status = ok ? 'مقبول' : 'مرفوض';
@@ -221,9 +221,9 @@ function decideLink({ id, ok, note, user, ip }) {
       if (existing) {
         linkId = existing.id;
         D.db.prepare('UPDATE link_requests SET status=?, decided_by=?, decided_at=?, decision_note=?, link_table=?, link_id=? WHERE id=?')
-          .run('مقبول', user.username, at, 'الوكيل مربوط بالعربية بالفعل — اتقفل الطلب من غير صف جديد', linkTable, linkId, r.id);
+          .run('مقبول', user.username, at, 'الوكيل مربوط بالشاحنة بالفعل — اتقفل الطلب من غير صف جديد', linkTable, linkId, r.id);
         logIt({ action: 'link_accept_idempotent', entity: 'link_requests', entity_id: String(r.id), before: { status: 'مطلوب' }, after: { status: 'مقبول', link_id: linkId }, detail: 'تعيين مكرر — الربط موجود', username: user.username, role: user.role, ip: ip || '-', request_id: 'linkreq-' + r.code });
-        return { ok: true, id: r.id, code: r.code, status: 'مقبول', link_table: linkTable, link_id: linkId, already: true, message: 'هذا الوكيل مربوط بالعربية ' + r.truck + ' بالفعل. لا قرار مطلوب — أُغلق الطلب كمقبول.' };
+        return { ok: true, id: r.id, code: r.code, status: 'مقبول', link_table: linkTable, link_id: linkId, already: true, message: 'هذا الوكيل مربوط بالشاحنة ' + r.truck + ' بالفعل. لا قرار مطلوب — أُغلق الطلب كمقبول.' };
       }
       linkId = Number(D.db.prepare(`INSERT INTO truck_agent_links(truck,agent_party,kind,status,requested_by_side,requested_by_user,requested_at,decided_by_user,decided_at,created_at,created_by)
         VALUES(?,?,?,'نشط',?,?,?,?,?,?,?)`).run(r.truck, r.to_party, (t && [t.owner1, t.owner2].filter(Boolean).includes(r.to_party)) ? 'ملكه' : 'ملك غيره', r.side, r.created_by, r.created_at, user.username, at, at, r.created_by).lastInsertRowid);
@@ -234,9 +234,9 @@ function decideLink({ id, ok, note, user, ip }) {
       if (existingOwner) {
         linkId = existingOwner.id;
         D.db.prepare('UPDATE link_requests SET status=?, decided_by=?, decided_at=?, decision_note=?, link_table=?, link_id=? WHERE id=?')
-          .run('مقبول', user.username, at, 'المالك مربوط بالعربية بالفعل — اتقفل الطلب من غير صف جديد', linkTable, linkId, r.id);
+          .run('مقبول', user.username, at, 'المالك مربوط بالشاحنة بالفعل — اتقفل الطلب من غير صف جديد', linkTable, linkId, r.id);
         logIt({ action: 'link_accept_idempotent', entity: 'link_requests', entity_id: String(r.id), before: { status: 'مطلوب' }, after: { status: 'مقبول', link_id: linkId }, detail: 'تعيين مكرر — الملكية موجودة', username: user.username, role: user.role, ip: ip || '-', request_id: 'linkreq-' + r.code });
-        return { ok: true, id: r.id, code: r.code, status: 'مقبول', link_table: linkTable, link_id: linkId, already: true, message: 'هذا المالك مربوط بالعربية ' + r.truck + ' بالفعل. لا قرار مطلوب — أُغلق الطلب كمقبول.' };
+        return { ok: true, id: r.id, code: r.code, status: 'مقبول', link_table: linkTable, link_id: linkId, already: true, message: 'هذا المالك مربوط بالشاحنة ' + r.truck + ' بالفعل. لا قرار مطلوب — أُغلق الطلب كمقبول.' };
       }
       linkId = Number(D.db.prepare(`INSERT INTO truck_owner_links(truck,owner_party,share_pct,status,requested_by_side,requested_by_user,requested_at,decided_by_user,decided_at,created_at,created_by)
         VALUES(?,?,100,'نشط',?,?,?,?,?,?,?)`).run(r.truck, r.to_party, r.side, r.created_by, r.created_at, user.username, at, at, r.created_by).lastInsertRowid);
@@ -247,9 +247,9 @@ function decideLink({ id, ok, note, user, ip }) {
       if (existingDriver) {
         linkId = existingDriver.id;
         D.db.prepare('UPDATE link_requests SET status=?, decided_by=?, decided_at=?, decision_note=?, link_table=?, link_id=? WHERE id=?')
-          .run('مقبول', user.username, at, 'السواق مربوط بالعربية بالفعل — اتقفل الطلب من غير صف جديد', linkTable, linkId, r.id);
+          .run('مقبول', user.username, at, 'السواق مربوط بالشاحنة بالفعل — اتقفل الطلب من غير صف جديد', linkTable, linkId, r.id);
         logIt({ action: 'link_accept_idempotent', entity: 'link_requests', entity_id: String(r.id), before: { status: 'مطلوب' }, after: { status: 'مقبول', link_id: linkId }, detail: 'ربط سواق مكرر', username: user.username, role: user.role, ip: ip || '-', request_id: 'linkreq-' + r.code });
-        return { ok: true, id: r.id, code: r.code, status: 'مقبول', link_table: linkTable, link_id: linkId, already: true, message: 'السواق مربوط بالعربية ' + r.truck + ' بالفعل. لا قرار مطلوب — أُغلق الطلب كمقبول.' };
+        return { ok: true, id: r.id, code: r.code, status: 'مقبول', link_table: linkTable, link_id: linkId, already: true, message: 'السواق مربوط بالشاحنة ' + r.truck + ' بالفعل. لا قرار مطلوب — أُغلق الطلب كمقبول.' };
       }
       linkId = Number(D.db.prepare(`INSERT INTO driver_links(driver,truck,party,status,note,requested_by,requested_at,decided_by,decided_at)
         VALUES(?,?,?,'active',?,?,?,?,?)`).run(r.driver, r.truck, r.to_party || null, r.reason || null, r.created_by, r.created_at, user.username, at).lastInsertRowid);
@@ -261,7 +261,7 @@ function decideLink({ id, ok, note, user, ip }) {
   //   2026-12-15 (عيب من شاشة الإشعارات): پليت ونص مفهوم — لا كود الطلب
   const _dKindAr = KIND_AR[r.kind] || 'ربط', _dKindEn = KIND_EN[r.kind] || 'link';
   const _dPlate = (t && t.head_plate) || '';
-  notifySide(r.kind, r.truck, r.driver, r.from_party, ok ? 'تم قبول طلب الربط' : 'تم رفض طلب الربط', `${_dKindAr}${_dPlate ? ' للعربية ' + _dPlate : ''} — ${ok ? 'اتقبل' : 'اترفض'}.`, ok ? 'Link request approved' : 'Link request rejected', `${_dKindEn}${_dPlate ? ' for truck ' + _dPlate : ''} — ${ok ? 'approved' : 'rejected'}.`, { kind: 'link_request', ref_type: 'link_request', ref_code: r.code });
+  notifySide(r.kind, r.truck, r.driver, r.from_party, ok ? 'تم قبول طلب الربط' : 'تم رفض طلب الربط', `${_dKindAr}${_dPlate ? ' للشاحنة ' + _dPlate : ''} — ${ok ? 'اتقبل' : 'اترفض'}.`, ok ? 'Link request approved' : 'Link request rejected', `${_dKindEn}${_dPlate ? ' for truck ' + _dPlate : ''} — ${ok ? 'approved' : 'rejected'}.`, { kind: 'link_request', ref_type: 'link_request', ref_code: r.code });
   return { ok: true, id: r.id, code: r.code, status, link_table: linkTable, link_id: linkId };
 }
 
@@ -328,7 +328,7 @@ function agentOwners(agentParty) {
   out.owners = [...byOwner.values()].sort((a, b) => String(a.name || a.party).localeCompare(String(b.name || b.party), 'ar'));
   return out;
 }
-const KIND_AR = { owner_truck: 'ملكية عربية', agent_truck: 'وكالة عربية', driver_truck: 'ربط سواق', agent_change: 'تغيير وكيل' };
+const KIND_AR = { owner_truck: 'ملكية شاحنة', agent_truck: 'وكالة شاحنة', driver_truck: 'ربط سواق', agent_change: 'تغيير وكيل' };
 // 2026-12-15: الاسم الإنجليزي منفصل عن الكود الثابت
 const KIND_EN = { owner_truck: 'ownership link', agent_truck: 'truck link to an agent', driver_truck: 'driver link', agent_change: 'agent change' };
 function enrichRequests(rows) {
@@ -428,19 +428,19 @@ function canApprovePayment(trip, user) {
   if (!trip) return { ok: false, why: 'لا رحلة' };
   const dc = driverCodeOf(user);
   if (dc && String(trip.driver || '') === dc) return { ok: false, why: 'فصل المهام: السواق ما يعتمدش مدفوعاته هو نفسه — القرار للمالك', code: 'self_approval' };
-  if (!canManage(trip.truck, user, 'payments')) return { ok: false, why: 'لست مدير مدفوعات على هذه العربية', code: 'not_manager' };
+  if (!canManage(trip.truck, user, 'payments')) return { ok: false, why: 'لست مدير مدفوعات على هذه الشاحنة', code: 'not_manager' };
   return { ok: true };
 }
 // المالك يربط نفسه سائقًا على عربيته من غير موافقة أحد (هو الأصيل). سجل السائق نفسه يُعمل من البوابة.
 function selfDriverLink({ truck, user, ip }) {
   ensure();
   if (!truckOf(truck)) throw Object.assign(new Error('العربية غير موجودة'), { status: 404 });
-  if (!isRealOwner(truck, user)) throw Object.assign(new Error('الربط الذاتي لمالك العربية بس'), { status: 403 });
+  if (!isRealOwner(truck, user)) throw Object.assign(new Error('الربط الذاتي لمالك الشاحنة بس'), { status: 403 });
   const dc = driverCodeOf(user);
   if (!dc) throw Object.assign(new Error('اعمل سجل سائق من البوابة الأول (وضع السائق) وبعدها اربط نفسك'), { status: 400 });
   const act = D.db.prepare("SELECT * FROM driver_links WHERE truck=? AND status='active'").get(truck);
   if (act && act.driver === dc) return { ok: true, id: act.id, already: true, driver: dc, truck };
-  if (act) throw Object.assign(new Error('العربية عليها سواق شغال (' + act.driver + ') — افك الربط الأول'), { status: 409 });
+  if (act) throw Object.assign(new Error('الشاحنة عليها سواق شغال (' + act.driver + ') — افك الربط الأول'), { status: 409 });
   const at = now();
   const id = Number(D.db.prepare("INSERT INTO driver_links(driver,truck,party,status,note,requested_by,requested_at,decided_by,decided_at) VALUES(?,?,?,'active',?,?,?,?,?)")
     .run(dc, truck, null, 'ربط ذاتي — المالك سايق عربيته', user.username, at, user.username, at).lastInsertRowid);
@@ -450,22 +450,22 @@ function selfDriverLink({ truck, user, ip }) {
 function grantManager({ truck, manager_party, manager_user_id, manager_name, scope, note, user, ip }) {
   ensure();
   if (!truckOf(truck)) throw Object.assign(new Error('العربية غير موجودة'), { status: 404 });
-  if (!isRealOwner(truck, user)) throw Object.assign(new Error('التفويض من مالك العربية بس'), { status: 403 });
+  if (!isRealOwner(truck, user)) throw Object.assign(new Error('التفويض من مالك الشاحنة بس'), { status: 403 });
   const sc = ['trips', 'payments', 'both'].includes(String(scope)) ? String(scope) : 'both';
   if (!manager_party && !manager_user_id) throw Object.assign(new Error('حدد المدير (كود طرف أو حساب)'), { status: 400 });
   const at = now();
   const isT = (D.db.prepare('SELECT is_test FROM trucks WHERE code=?').get(truck) || {}).is_test ? 1 : 0;   // صف تجريبي يبقى معرّفًا من داخل الصف (truckOf يرجع من الكومبيوت من غير العمود)
   const id = Number(D.db.prepare(`INSERT INTO truck_manager_links(truck,manager_party,manager_user_id,manager_name,scope,status,granted_by,granted_at,note,created_at,created_by,is_test)
     VALUES(?,?,?,?,?,'نشط',?,?,?,?,?,?)`).run(truck, manager_party || null, manager_user_id || null, String(manager_name || '').slice(0, 80) || null, sc, user.username, at, String(note || '').slice(0, 200), at, user.username, isT).lastInsertRowid);
-  logIt({ action: 'truck_manager_grant', entity: 'truck_manager_links', entity_id: String(id), before: null, after: { truck, manager_party: manager_party || null, manager_user_id: manager_user_id || null, scope: sc }, detail: 'تفويض مدير عربية', username: user.username, role: user.role, ip: ip || '-', request_id: 'tml-' + id });
-  notifySide('manager', truck, null, manager_party, 'اتفوّضت مدير عربية', 'العربية ' + truck + ' — النطاق: ' + sc, 'You were delegated as truck manager', 'Truck ' + truck + ' — scope: ' + sc);
+  logIt({ action: 'truck_manager_grant', entity: 'truck_manager_links', entity_id: String(id), before: null, after: { truck, manager_party: manager_party || null, manager_user_id: manager_user_id || null, scope: sc }, detail: 'تفويض مدير شاحنة', username: user.username, role: user.role, ip: ip || '-', request_id: 'tml-' + id });
+  notifySide('manager', truck, null, manager_party, 'اتفوّضت مدير شاحنة', 'الشاحنة ' + truck + ' — النطاق: ' + sc, 'You were delegated as truck manager', 'Truck ' + truck + ' — scope: ' + sc);
   return { ok: true, id, truck, scope: sc, status: 'نشط', granted_at: at };
 }
 function revokeManager({ id, reason, user, ip }) {
   ensure();
   const r = D.db.prepare('SELECT * FROM truck_manager_links WHERE id=?').get(Number(id) || 0);
   if (!r) throw Object.assign(new Error('التفويض غير موجود'), { status: 404 });
-  if (!isRealOwner(r.truck, user)) throw Object.assign(new Error('الشيل من مالك العربية بس'), { status: 403 });
+  if (!isRealOwner(r.truck, user)) throw Object.assign(new Error('الشيل من مالك الشاحنة بس'), { status: 403 });
   if (r.status !== 'نشط') throw Object.assign(new Error('التفويض غير نشط'), { status: 400 });
   const at = now();
   D.db.prepare("UPDATE truck_manager_links SET status='ملغي', revoked_by=?, revoked_at=? WHERE id=?").run(user.username, at, r.id);
@@ -481,7 +481,7 @@ function agentChangeRequest({ truck, new_agent, reason, user, ip }) {
   const ownerSide = [t.owner1, t.owner2].filter(Boolean);
   if (!ownerSide.includes(user.party) && !['admin', 'executive'].includes(user.role)) throw Object.assign(new Error('تغيير الوكيل من المالك بس'), { status: 403 });
   const oldAgent = activeAgentOf(truck);
-  if (!oldAgent) throw Object.assign(new Error('العربية غير مربوطة بوكيل حاليًا'), { status: 400 });
+  if (!oldAgent) throw Object.assign(new Error('الشاحنة غير مربوطة بوكيل حاليًا'), { status: 400 });
   const net = netBetween(ownerSide[0] || user.party || '', oldAgent, truck);
   const at = now();
   const scrId = Number(D.db.prepare(`INSERT INTO supplier_change_requests(truck,old_supplier,new_supplier,reason,status,requested_by,created_at,created_by,settle_required,settle_snapshot)
@@ -491,7 +491,7 @@ function agentChangeRequest({ truck, new_agent, reason, user, ip }) {
   const lrId = Number(D.db.prepare(`INSERT INTO link_requests(code,kind,truck,from_party,to_party,side,status,reason,created_at,created_by,request_id,link_table,link_id,requested_by_name,requested_by_type)
     VALUES(?,?,?,?,?,?,'مطلوب',?,?,?,?,'supplier_change_requests',?,?,?)`).run(code, 'agent_change', truck, oldAgent, new_agent, 'owner', String(reason || '').slice(0, 300), at, user.username, rid, scrId, String((user.name || user.username) || '').trim().slice(0, 120), requesterType('agent_change', truck, null, user)).lastInsertRowid);
   logIt({ action: 'agent_change_request', entity: 'supplier_change_requests', entity_id: String(scrId), before: { agent: oldAgent }, after: { new_agent, net: net.amount, settle_required: net.amount !== 0 }, detail: 'طلب تغيير وكيل', username: user.username, role: user.role, ip: ip || '-', request_id: rid });
-  notifySide('agent_change', truck, null, oldAgent, 'طلب تغيير وكيل', 'العربية ' + truck + ': طلب تغيير الوكيل. لازم تفضل الشباك.', 'Agent change request', 'Truck ' + truck + ': agent change requested — keep the link window open.');
+  notifySide('agent_change', truck, null, oldAgent, 'طلب تغيير وكيل', 'الشاحنة ' + truck + ': طلب تغيير الوكيل. لازم تفضل الشباك.', 'Agent change request', 'Truck ' + truck + ': agent change requested — keep the link window open.');
   return { ok: true, id: scrId, request_id: lrId, code, net: net.amount, settle_required: net.amount !== 0, status: 'قيد المراجعة' };
 }
 
@@ -517,7 +517,7 @@ function agentChangeDecide({ id, ok, note, user, ip }) {
     if (amount !== 0) {
       const sg = stl ? D.db.prepare('SELECT side FROM settlement_signs WHERE settlement=?').all(stl.id).map((x) => x.side) : [];
       if (!stl || String(stl.truck) !== String(r.truck) || String(stl.agent_party) !== String(r.old_supplier) || !sg.includes('owner') || !sg.includes('agent') || !stl.owner_signed_by || !stl.agent_signed_by) {
-        throw Object.assign(new Error('المخالصة غير مطابقة للطلب أو ناقصة توقيع أحد الطرفين (العربية والوكيل الحالي وتوقيعين: المالك والوكيل)'), { status: 409, extra: { amount, settlement: stl ? stl.code : null } });
+        throw Object.assign(new Error('المخالصة غير مطابقة للطلب أو ناقصة توقيع أحد الطرفين (الشاحنة والوكيل الحالي وتوقيعين: المالك والوكيل)'), { status: 409, extra: { amount, settlement: stl ? stl.code : null } });
       }
     }
     const t0 = truckOf(r.truck); const ownerParty = (t0 && (t0.owner1 || t0.owner2)) || '';
@@ -532,7 +532,7 @@ function agentChangeDecide({ id, ok, note, user, ip }) {
   D.db.prepare('UPDATE supplier_change_requests SET status=?, decided_by=?, decided_at=?, settled_at=? WHERE id=?').run(status, user.username, at, ok ? at : null, r.id);
   try { D.db.prepare("UPDATE link_requests SET status=?, decided_by=?, decided_at=?, decision_note=? WHERE link_table='supplier_change_requests' AND link_id=?").run(ok ? 'مقبول' : 'مرفوض', user.username, at, String(note || '').slice(0, 300), r.id); } catch (e) {}
   logIt({ action: ok ? 'agent_change_accept' : 'agent_change_reject', entity: 'supplier_change_requests', entity_id: String(r.id), before: { status: 'قيد المراجعة', agent: r.old_supplier }, after: { status, new_agent: r.new_supplier, net: amount }, detail: 'قرار فض الشباك', username: user.username, role: user.role, ip: ip || '-', request_id: 'agentchg-' + r.id });
-  notifySide('agent_change', r.truck, null, r.requested_by, ok ? 'تم تغيير الوكيل' : 'رفض تغيير الوكيل', 'العربية ' + r.truck + ' — ' + status, ok ? 'Agent changed' : 'Agent change rejected', 'Truck ' + r.truck + ' — ' + (ok ? 'changed' : 'rejected'));
+  notifySide('agent_change', r.truck, null, r.requested_by, ok ? 'تم تغيير الوكيل' : 'رفض تغيير الوكيل', 'الشاحنة ' + r.truck + ' — ' + status, ok ? 'Agent changed' : 'Agent change rejected', 'Truck ' + r.truck + ' — ' + (ok ? 'changed' : 'rejected'));
   return { ok: true, id: r.id, status, net: amount };
 }
 
@@ -548,7 +548,7 @@ function createSettlement({ truck, agent_change_id, amount, currency, note, user
     const _r = D.db.prepare('SELECT * FROM supplier_change_requests WHERE id=?').get(Number(agent_change_id) || 0);
     if (!_r || String(_r.truck) !== String(truck) || String(_r.old_supplier) !== String(agent) || _r.status !== 'قيد المراجعة') throw Object.assign(new Error('طلب تغيير الوكيل غير مطابق للعربية والوكيل الحالي أو غير مفتوح'), { status: 409 });
   }
-  if (!agent) throw Object.assign(new Error('العربية غير مربوطة بوكيل مفعّل — اربط وكيلًا أولًا أو حدّد الوكيل'), { status: 400 });
+  if (!agent) throw Object.assign(new Error('الشاحنة غير مربوطة بوكيل مفعّل — اربط وكيلًا أولًا أو حدّد الوكيل'), { status: 400 });
   const net = netBetween(owner, agent, truck);
   if (net.mixed && (amount == null || amount === '')) throw Object.assign(new Error('المستحقات بأكتر من عملة — حدد العملة والمبلغ'), { status: 409, extra: { by_currency: net.by_currency } });
   const amt = amount != null && amount !== '' ? Number(amount) : net.amount;
@@ -651,7 +651,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   if (method === 'GET' && p[1] === 'can') {   // صلاحياتي على الشاحنة: مالك؟ مدير رحلات؟ مدير مدفوعات؟
     const qs = new URLSearchParams(String(req.url || '').split('?')[1] || '');
     const truck = String(qs.get('truck') || '').trim();
-    if (!truck) throw Object.assign(new Error('حدد العربية'), { status: 400 });
+    if (!truck) throw Object.assign(new Error('حدد الشاحنة'), { status: 400 });
     const scopes = managerScopes(truck, u);
     return send(res, 200, { truck, owner: isRealOwner(truck, u), manager: scopes.length > 0, scopes, driver_code: driverCodeOf(u) }), true;
   }
@@ -661,7 +661,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   }
   if (method === 'POST' && p[1] === 'managers' && p[2] === 'grant') {
     const b = await body();
-    if (!b.truck) throw bad('حدد العربية');
+    if (!b.truck) throw bad('حدد الشاحنة');
     return send(res, 200, grantManager({ truck: b.truck, manager_party: b.manager_party, manager_user_id: b.manager_user_id, manager_name: b.manager_name, scope: b.scope, note: b.note, user: u, ip })), true;
   }
   if (method === 'POST' && p[1] === 'managers' && p[2] === 'revoke') {
@@ -670,7 +670,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   }
   if (method === 'POST' && p[1] === 'agent-change' && p[2] === 'request') {
     const b = await body();
-    if (!b.truck || !b.new_agent) throw bad('حدد العربية والوكيل الجديد');
+    if (!b.truck || !b.new_agent) throw bad('حدد الشاحنة والوكيل الجديد');
     return send(res, 200, agentChangeRequest({ truck: b.truck, new_agent: b.new_agent, reason: b.reason, user: u, ip })), true;
   }
   if (method === 'POST' && p[1] === 'agent-change' && p[2] === 'decide') {
@@ -679,7 +679,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   }
   if (method === 'POST' && p[1] === 'settlement' && !p[2]) {
     const b = await body();
-    if (!b.truck) throw bad('حدد العربية');
+    if (!b.truck) throw bad('حدد الشاحنة');
     return send(res, 200, createSettlement({ truck: b.truck, agent_change_id: b.agent_change_id, amount: b.amount, currency: b.currency, note: b.note, user: u, ip })), true;
   }
   if (method === 'POST' && p[1] === 'settlement' && p[2] === 'sign') {

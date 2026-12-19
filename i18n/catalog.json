@@ -436,7 +436,7 @@
    "src": "error"
   },
   "err.0086": {
-   "ar": "اكتب عدد العربيات المطلوبة",
+   "ar": "اكتب عدد الشاحنات المطلوبة",
    "en": "Enter the number of trucks required",
    "src": "error"
   },
@@ -2351,7 +2351,7 @@
    "src": "ui"
   },
   "ui.0029": {
-   "ar": "نوع العربية (فاضي = أي نوع)",
+   "ar": "نوع الشاحنة (فاضي = أي نوع)",
    "en": "Truck type (empty = any)",
    "src": "ui"
   },
@@ -14761,7 +14761,7 @@
    "src": "ui"
   },
   "ui.2514": {
-   "ar": "عربيات",
+   "ar": "شاحنات",
    "en": "trucks",
    "src": "ui"
   },
@@ -28436,12 +28436,12 @@
    "src": "ui"
   },
   "ui.5254": {
-   "ar": "عمولة ديزل من سعر العربية %",
+   "ar": "عمولة ديزل من سعر الشاحنة %",
    "en": "Diziel commission from the truck price %",
    "src": "ui"
   },
   "ui.5255": {
-   "ar": "بتتخصم من السعر المتفق عليه، والعربية بتشوف السعر بعد الخصم. العميل ما بيشوفهاش.",
+   "ar": "بتتخصم من السعر المتفق عليه، والشاحنة بتشوف السعر بعد الخصم. العميل ما بيشوفهاش.",
    "en": "Deducted from the agreed price; the truck sees the price after the deduction. The client does not see it.",
    "src": "ui"
   },
@@ -28451,17 +28451,17 @@
    "src": "ui"
   },
   "ui.5257": {
-   "ar": "بتتضاف على السعر المتفق عليه في فاتورة العميل. سعر العميل قبل الضريبة = سعر العربية × (1 + الإدارية) ÷ (1 − العمولة). تقدر تحط عمولة خاصة لطلب معيّن من خانة العمولة في الطلب.",
+   "ar": "بتتضاف على السعر المتفق عليه في فاتورة العميل. سعر العميل قبل الضريبة = سعر الشاحنة × (1 + الإدارية) ÷ (1 − العمولة). تقدر تحط عمولة خاصة لطلب معيّن من خانة العمولة في الطلب.",
    "en": "Added to the agreed price on the client invoice. Client price before VAT = truck price × (1 + admin fee) ÷ (1 − commission). You can set a special commission for one request from its commission field.",
    "src": "ui"
   },
   "ui.5258": {
-   "ar": "عمولة ديزل بقت نسبتين: عمولة ديزل من سعر العربية والمصاريف الإدارية على العميل",
+   "ar": "عمولة ديزل بقت نسبتين: عمولة ديزل من سعر الشاحنة والمصاريف الإدارية على العميل",
    "en": "The Diziel commission is now two rates: the commission from the truck price and the admin fee on the client",
    "src": "ui"
   },
   "ui.5259": {
-   "ar": "عمولة ديزل من سعر العربية: اكتب نسبة من 0 لأقل من 0.5 (مثال 0.07 يعني 7%)",
+   "ar": "عمولة ديزل من سعر الشاحنة: اكتب نسبة من 0 لأقل من 0.5 (مثال 0.07 يعني 7%)",
    "en": "Commission from the truck price: enter a rate from 0 to below 0.5 (e.g. 0.07 means 7%)",
    "src": "ui"
   },
@@ -32071,7 +32071,7 @@
    "src": "ui"
   },
   "ui.5982": {
-   "ar": "أوراق العربية والسائق",
+   "ar": "أوراق الشاحنة والسائق",
    "en": "Truck and driver papers",
    "src": "ui"
   },
@@ -33794,7 +33794,7 @@
    "src": "ui"
   },
   "ui.6134": {
-   "ar": "عدد العربيات",
+   "ar": "عدد الشاحنات",
    "en": "Number of trucks",
    "src": "ui"
   },
@@ -34289,7 +34289,7 @@
    "src": "error"
   },
   "err.0598": {
-   "ar": "اختر نوع العربية",
+   "ar": "اختر نوع الشاحنة",
    "en": "Choose the truck type",
    "src": "error"
   },
@@ -34329,7 +34329,7 @@
    "src": "error"
   },
   "err.0608": {
-   "ar": "اكتب لوحة العربية",
+   "ar": "اكتب لوحة الشاحنة",
    "en": "Enter the truck plate",
    "src": "error"
   },
@@ -34569,7 +34569,7 @@
    "src": "error"
   },
   "err.0660": {
-   "ar": "حدد العربية",
+   "ar": "حدد الشاحنة",
    "en": "Select the truck",
    "src": "error"
   },
@@ -34649,7 +34649,7 @@
    "src": "error"
   },
   "err.0679": {
-   "ar": "نوع العربية «",
+   "ar": "نوع الشاحنة «",
    "en": "Truck type «",
    "src": "error"
   },
@@ -34814,7 +34814,7 @@
    "src": "error"
   },
   "err.0712": {
-   "ar": "إدارة مدراء العربية للمالك بس",
+   "ar": "إدارة مدراء الشاحنة للمالك بس",
    "en": "Managing truck managers is for the owner only",
    "src": "error"
   },
@@ -34999,7 +34999,7 @@
    "src": "error"
   },
   "err.0749": {
-   "ar": "اختار السواق والعربية",
+   "ar": "اختار السواق والشاحنة",
    "en": "Choose the driver and the truck",
    "src": "error"
   },
@@ -35054,7 +35054,7 @@
    "src": "error"
   },
   "err.0760": {
-   "ar": "اختار عربية من أسطولك",
+   "ar": "اختار شاحنة من أسطولك",
    "en": "Choose a truck from your fleet",
    "src": "error"
   },
@@ -35529,12 +35529,12 @@
    "src": "error"
   },
   "err.0855": {
-   "ar": "اكتب الوزن الفارغ (العربية فاضية على الميزان)",
+   "ar": "اكتب الوزن الفارغ (الشاحنة فاضية على الميزان)",
    "en": "Enter the empty weight (the truck empty on the scale)",
    "src": "error"
   },
   "err.0856": {
-   "ar": "اكتب الوزن القائم (العربية محمّلة على الميزان)",
+   "ar": "اكتب الوزن القائم (الشاحنة محمّلة على الميزان)",
    "en": "Enter the laden weight (the truck loaded on the scale)",
    "src": "error"
   },
@@ -35709,7 +35709,7 @@
    "src": "error"
   },
   "err.0891": {
-   "ar": "اكتب سبب تعديل نوع العربية يدوي (خانة «سبب تعديل نوع العربية يدوي»)",
+   "ar": "اكتب سبب تعديل نوع الشاحنة يدوي (خانة «سبب تعديل نوع الشاحنة يدوي»)",
    "en": "Enter the reason for the manual truck-type change (field «manual truck-type change reason»)",
    "src": "error"
   },
@@ -35859,7 +35859,7 @@
    "src": "error"
   },
   "err.0921": {
-   "ar": "اكتب كود العربية",
+   "ar": "اكتب كود الشاحنة",
    "en": "Enter the truck code",
    "src": "error"
   },
@@ -37109,7 +37109,7 @@
    "src": "error"
   },
   "err.1183": {
-   "ar": "العربية حالتها «",
+   "ar": "الشاحنة حالتها «",
    "en": "The truck's status is «",
    "src": "error"
   },
@@ -37139,12 +37139,12 @@
    "src": "error"
   },
   "err.1189": {
-   "ar": "العربية لها وكيل بالفعل. تغيير الوكيل بيتم بطلب تغيير بسبب.",
+   "ar": "الشاحنة لها وكيل بالفعل. تغيير الوكيل بيتم بطلب تغيير بسبب.",
    "en": "The truck already has an agent. Changing the agent is done by a change request with a reason.",
    "src": "error"
   },
   "err.1190": {
-   "ar": "العربية مؤرشفة — رجّعها من الأرشيف الأول",
+   "ar": "الشاحنة مؤرشفة — رجّعها من الأرشيف الأول",
    "en": "The truck is archived — restore it from the archive first",
    "src": "error"
   },
@@ -38724,7 +38724,7 @@
    "src": "error"
   },
   "err.1506": {
-   "ar": "حدد الشريك أو نوع العربية",
+   "ar": "حدد الشريك أو نوع الشاحنة",
    "en": "Specify the partner or the truck type",
    "src": "error"
   },
@@ -38739,7 +38739,7 @@
    "src": "error"
   },
   "err.1509": {
-   "ar": "حدد العربية والوكيل الجديد",
+   "ar": "حدد الشاحنة والوكيل الجديد",
    "en": "Specify the truck and the new agent",
    "src": "error"
   },
@@ -38879,7 +38879,7 @@
    "src": "error"
   },
   "err.1537": {
-   "ar": "حمولة أنواع العربيات لمدير النظام فقط",
+   "ar": "حمولة أنواع الشاحنات لمدير النظام فقط",
    "en": "Truck-type load limits are for the system admin only",
    "src": "error"
   },
@@ -38994,7 +38994,7 @@
    "src": "error"
   },
   "err.1560": {
-   "ar": "ربط السواق بالعربيات لمدير الأسطول أو التشغيل أو الإدارة",
+   "ar": "ربط السواق بالشاحنات لمدير الأسطول أو التشغيل أو الإدارة",
    "en": "Linking drivers to trucks is for the fleet manager, operations or management",
    "src": "error"
   },
@@ -39904,7 +39904,7 @@
    "src": "error"
   },
   "err.1742": {
-   "ar": "قراءة العداد لازم تزيد عن آخر قراءة للعربية (",
+   "ar": "قراءة العداد لازم تزيد عن آخر قراءة للشاحنة (",
    "en": "The meter reading must be higher than the truck's last reading (",
    "src": "error"
   },
@@ -40359,7 +40359,7 @@
    "src": "error"
   },
   "err.1833": {
-   "ar": "ما ينفعش رحلة لعربية تراخيصها منتهية أو غير مسجلة. جدّدها الأول.",
+   "ar": "ما ينفعش رحلة لشاحنة تراخيصها منتهية أو غير مسجلة. جدّدها الأول.",
    "en": "A trip is not allowed for a truck whose licences are expired or unregistered. Renew them first.",
    "src": "error"
   },
@@ -40629,7 +40629,7 @@
    "src": "error"
   },
   "err.1887": {
-   "ar": "معاملات أنواع العربيات لمدير النظام فقط",
+   "ar": "معاملات أنواع الشاحنات لمدير النظام فقط",
    "en": "Truck-type coefficients are for the system admin only",
    "src": "error"
   },
@@ -41224,7 +41224,7 @@
    "src": "error"
   },
   "err.2007": {
-   "ar": "نوع المستند لازم «رخصة عربية» أو «التأمين».",
+   "ar": "نوع المستند لازم «رخصة شاحنة» أو «التأمين».",
    "en": "The document type must be «truck licence» or «insurance».",
    "src": "error"
   },
@@ -41799,7 +41799,7 @@
    "src": "ui"
   },
   "ui.6223": {
-   "ar": "مورد / صاحب عربية",
+   "ar": "مورد / صاحب شاحنة",
    "en": "Supplier / truck owner",
    "src": "ui"
   },
@@ -44869,7 +44869,7 @@
    "src": "ui"
   },
   "ui.6837": {
-   "ar": "مفيش طلبات ربط مستنية دلوقتي. أول ما سواق يطلب الربط بعربية من عربياتك، الطلب هيظهر هنا وتقدر تراجع مستنداته وتوافق أو ترفض بسبب.",
+   "ar": "مفيش طلبات ربط مستنية دلوقتي. أول ما سواق يطلب الربط بشاحنة من شاحناتك، الطلب هيظهر هنا وتقدر تراجع مستنداته وتوافق أو ترفض بسبب.",
    "en": "No linking requests pending right now. As soon as a driver requests to link to one of your trucks, the request will appear here and you can review their documents and approve, or reject with a reason.",
    "src": "ui"
   },
@@ -44999,7 +44999,7 @@
    "src": "ui"
   },
   "ui.6863": {
-   "ar": "مفيش طلبات إدارة عربيات لسه.",
+   "ar": "مفيش طلبات إدارة شاحنات لسه.",
    "en": "No truck management requests yet.",
    "src": "ui"
   },
@@ -45089,7 +45089,7 @@
    "src": "ui"
   },
   "ui.6881": {
-   "ar": "إيراد ومصروف وربح كل عربية على حسابك، والقيود اللي بتسجلها، ودفعات الإصلاح. ديزل ما بتشوفهوش ومش داخل في دفاترها.",
+   "ar": "إيراد ومصروف وربح كل شاحنة على حسابك، والقيود اللي بتسجلها، ودفعات الإصلاح. ديزل ما بتشوفهوش ومش داخل في دفاترها.",
    "en": "Revenue, expense and profit for every truck on your account, the entries you record, and the repair payments. Diesel does not see it and it is not part of its books.",
    "src": "ui"
   },
@@ -45109,7 +45109,7 @@
    "src": "ui"
   },
   "ui.6885": {
-   "ar": "إيراد ومصروف وربح كل عربية على حسابك، والقيود اللي بتسجلها، ودفعات الإصلاح. حساب خاص بيك — ديزل ما بتشوفهوش ومش داخل في دفاترها.",
+   "ar": "إيراد ومصروف وربح كل شاحنة على حسابك، والقيود اللي بتسجلها، ودفعات الإصلاح. حساب خاص بيك — ديزل ما بتشوفهوش ومش داخل في دفاترها.",
    "en": "Revenue, expense and profit for every truck on your account, the entries you record, and the repair payments. A private account of yours — Diesel does not see it and it is not part of its books.",
    "src": "ui"
   },
@@ -45189,7 +45189,7 @@
    "src": "ui"
   },
   "ui.6901": {
-   "ar": "المنصة موجهة لأصحاب البضاعة اللي محتاجين ينقلوا شحناتهم براحة، وكمان لموردين النقل وأصحاب العربيات والوكلاء اللي بيدوروا على عمل وتنسيق أوضح لرحلاتهم.",
+   "ar": "المنصة موجهة لأصحاب البضاعة اللي محتاجين ينقلوا شحناتهم براحة، وكمان لموردين النقل وأصحاب الشاحنات والوكلاء اللي بيدوروا على عمل وتنسيق أوضح لرحلاتهم.",
    "en": "The platform is aimed at goods owners who need to move their shipments with ease, and also at transport suppliers, truck owners and agents looking for work and clearer coordination for their trips.",
    "src": "ui"
   },
@@ -47669,7 +47669,7 @@
    "src": "ui"
   },
   "ui.7397": {
-   "ar": "بتربطك بموردين نقل معتمدين وأصحاب عربيات ووكلاء في مكان واحد، ومعاك خطوة بخطوة في متابعة الرحلة والمستندات والحسابات من البداية للنهاية.",
+   "ar": "بتربطك بموردين نقل معتمدين وأصحاب شاحنات ووكلاء في مكان واحد، ومعاك خطوة بخطوة في متابعة الرحلة والمستندات والحسابات من البداية للنهاية.",
    "en": "It connects you with approved transport suppliers, truck owners and agents in one place, and stands with you step by step through the trip, the documents and the accounts from start to finish.",
    "src": "ui"
   },
@@ -47684,7 +47684,7 @@
    "src": "ui"
   },
   "ui.7400": {
-   "ar": "وصول لمجموعة من موردين النقل وأصحاب العربيات والوكلاء المعتمدين على المنصة، بدل ما تدور وتتأكد من كل جهة لوحدها.",
+   "ar": "وصول لمجموعة من موردين النقل وأصحاب الشاحنات والوكلاء المعتمدين على المنصة، بدل ما تدور وتتأكد من كل جهة لوحدها.",
    "en": "Access to a set of approved transport suppliers, truck owners and agents on the platform, instead of searching and verifying each party on your own.",
    "src": "ui"
   },
@@ -47709,7 +47709,7 @@
    "src": "ui"
   },
   "ui.7405": {
-   "ar": "صاحب البضاعة والمورد وصاحب العربية والوكيل، كل واحد بيشتغل من خلال نفس المنصة على نفس العملية.",
+   "ar": "صاحب البضاعة والمورد وصاحب الشاحنة والوكيل، كل واحد بيشتغل من خلال نفس المنصة على نفس العملية.",
    "en": "The goods owner, the supplier, the truck owner and the agent all work through the same platform on the same operation.",
    "src": "ui"
   },
@@ -47729,7 +47729,7 @@
    "src": "ui"
   },
   "ui.7409": {
-   "ar": "اختار المورد أو العربية المناسبة: تشوف الموردين وأصحاب العربيات والوكلاء المتاحين على المنصة وتختار المناسب للرحلة.",
+   "ar": "اختار المورد أو الشاحنة المناسبة: تشوف الموردين وأصحاب الشاحنات والوكلاء المتاحين على المنصة وتختار المناسب للرحلة.",
    "en": "Choose the right supplier or truck: see the suppliers, truck owners and agents available on the platform and choose the right one for the trip.",
    "src": "ui"
   },
@@ -47749,7 +47749,7 @@
    "src": "ui"
   },
   "ui.7413": {
-   "ar": "منصة بتربط صاحب البضاعة بموردين نقل معتمدين وأصحاب عربيات ووكلاء، ومعاها إدارة للرحلات والمستندات والحسابات.",
+   "ar": "منصة بتربط صاحب البضاعة بموردين نقل معتمدين وأصحاب شاحنات ووكلاء، ومعاها إدارة للرحلات والمستندات والحسابات.",
    "en": "A platform that connects the goods owner with approved transport suppliers, truck owners and agents, with management of trips, documents and accounts.",
    "src": "ui"
   },
@@ -47819,7 +47819,7 @@
    "src": "ui"
   },
   "ui.7427": {
-   "ar": "انضم كصاحب عربية",
+   "ar": "انضم كصاحب شاحنة",
    "en": "Join as a truck owner",
    "src": "ui"
   },
@@ -49069,12 +49069,12 @@
    "src": "ui"
   },
   "ui.7677": {
-   "ar": "إدارة شحنات النقل البري بتتوزع عادة على مكالمات متفرقة ورسايل واتساب وورق وملفات إكسل منفصلة، وده بيخلي متابعة كل رحلة ومستنداتها وحساباتها مجهود يومي محتاج وقت وتركيز، خصوصًا لما يبقى فيه أكتر من مورد وأكتر من عربية في نفس الوقت.",
+   "ar": "إدارة شحنات النقل البري بتتوزع عادة على مكالمات متفرقة ورسايل واتساب وورق وملفات إكسل منفصلة، وده بيخلي متابعة كل رحلة ومستنداتها وحساباتها مجهود يومي محتاج وقت وتركيز، خصوصًا لما يبقى فيه أكتر من مورد وأكتر من شاحنة في نفس الوقت.",
    "en": "Land freight management is usually scattered across separate calls, WhatsApp messages, paper and separate Excel files, which makes following every trip, its documents and its accounts a daily effort that takes time and focus, especially when there is more than one supplier and more than one truck at the same time.",
    "src": "ui"
   },
   "ui.7678": {
-   "ar": "ديزل منصة واحدة بتجمع صاحب البضاعة مع موردين النقل المعتمدين وأصحاب العربيات والوكلاء، وبتدي مساحة لإدارة الرحلة من الطلب لحد التسليم، مع متابعة للمستندات والحسابات الخاصة بكل عملية في مكان واحد.",
+   "ar": "ديزل منصة واحدة بتجمع صاحب البضاعة مع موردين النقل المعتمدين وأصحاب الشاحنات والوكلاء، وبتدي مساحة لإدارة الرحلة من الطلب لحد التسليم، مع متابعة للمستندات والحسابات الخاصة بكل عملية في مكان واحد.",
    "en": "Diesel is one platform that brings the goods owner together with approved transport suppliers, truck owners and agents, and gives room to manage the trip from request to delivery, with follow-up of the documents and accounts of every operation in one place.",
    "src": "ui"
   },
@@ -49304,7 +49304,7 @@
    "src": "ui"
   },
   "ui.7724": {
-   "ar": "دورين لتحميل أكتر من عربية في نفس الرحلة.",
+   "ar": "دورين لتحميل أكتر من شاحنة في نفس الرحلة.",
    "en": "Two decks for carrying more than one vehicle on the same trip.",
    "src": "ui"
   },
@@ -49314,7 +49314,7 @@
    "src": "ui"
   },
   "ui.7726": {
-   "ar": "عربية نقل متوسطة بصندوق كبير.",
+   "ar": "شاحنة نقل متوسطة بصندوق كبير.",
    "en": "A medium truck with a large box.",
    "src": "ui"
   },
@@ -49324,7 +49324,7 @@
    "src": "ui"
   },
   "ui.7728": {
-   "ar": "عربية نقل خفيفة إلى متوسطة.",
+   "ar": "شاحنة نقل خفيفة إلى متوسطة.",
    "en": "A light to medium truck.",
    "src": "ui"
   },
@@ -49334,7 +49334,7 @@
    "src": "ui"
   },
   "ui.7730": {
-   "ar": "عربية نقل صغيرة.",
+   "ar": "شاحنة نقل صغيرة.",
    "en": "A small truck.",
    "src": "ui"
   },
@@ -52004,7 +52004,7 @@
    "src": "ui"
   },
   "ui.8264": {
-   "ar": "العربيات",
+   "ar": "الشاحنات",
    "en": "Vehicles",
    "src": "ui"
   },
@@ -52144,7 +52144,7 @@
    "src": "ui"
   },
   "ui.8292": {
-   "ar": "حساب العربية الخاص",
+   "ar": "حساب الشاحنة الخاص",
    "en": "The vehicle's own account",
    "src": "ui"
   },
@@ -53339,7 +53339,7 @@
    "src": "ui"
   },
   "ui.8533": {
-   "ar": "العربية/السواق",
+   "ar": "الشاحنة/السواق",
    "en": "Vehicle/driver",
    "src": "ui"
   },
@@ -54434,7 +54434,7 @@
    "src": "ui"
   },
   "ui.8752": {
-   "ar": "السعر = المسافة (كم) × الوقت (ساعة) × معامل نوع العربية × المعامل العام. المسافة والوقت بيتسجلوا على النقلة.",
+   "ar": "السعر = المسافة (كم) × الوقت (ساعة) × معامل نوع الشاحنة × المعامل العام. المسافة والوقت بيتسجلوا على النقلة.",
    "en": "Price = distance (km) × time (hours) × vehicle type coefficient × global coefficient. The distance and time are recorded on the trip.",
    "src": "ui"
   },
@@ -54699,7 +54699,7 @@
    "src": "ui"
   },
   "ui.8805": {
-   "ar": "تنفيذ الاستيراد وكتابة البيانات على العربيات؟",
+   "ar": "تنفيذ الاستيراد وكتابة البيانات على الشاحنات؟",
    "en": "Run the import and write the data to the vehicles?",
    "src": "ui"
   },
@@ -55444,7 +55444,7 @@
    "src": "ui"
   },
   "ui.8954": {
-   "ar": "بحث بكود العربية…",
+   "ar": "بحث بكود الشاحنة…",
    "en": "Search by vehicle code…",
    "src": "ui"
   },
@@ -56239,7 +56239,7 @@
    "src": "ui"
   },
   "ui.9117": {
-   "ar": "العربية بتاعتي",
+   "ar": "الشاحنة بتاعتي",
    "en": "My vehicle",
    "src": "ui"
   },
@@ -56509,7 +56509,7 @@
    "src": "ui"
   },
   "ui.9171": {
-   "ar": "عربياتي",
+   "ar": "شاحناتي",
    "en": "My vehicles",
    "src": "ui"
   },
@@ -57054,7 +57054,7 @@
    "src": "ui"
   },
   "ui.9280": {
-   "ar": "من غير عربية محددة",
+   "ar": "من غير شاحنة محددة",
    "en": "No specific vehicle",
    "src": "ui"
   },
@@ -57349,7 +57349,7 @@
    "src": "ui"
   },
   "ui.9339": {
-   "ar": "ضيف عربية",
+   "ar": "ضيف شاحنة",
    "en": "Add a vehicle",
    "src": "ui"
   },
@@ -58407,7 +58407,7 @@
    "src": "ui"
   },
   "ui.9586": {
-   "ar": "تقبل الوكيل ده؟ هتقدر تعيّنله عربياتك.",
+   "ar": "تقبل الوكيل ده؟ هتقدر تعيّنله شاحناتك.",
    "en": "Accept this agent? You will be able to assign your vehicles to them.",
    "src": "ui"
   },
@@ -77792,12 +77792,12 @@
    "src": "ui"
   },
   "ui.70035": {
-   "ar": "تسجيل عربية",
+   "ar": "تسجيل شاحنة",
    "en": "Truck registration",
    "src": "ui"
   },
   "ui.70036": {
-   "ar": "نوع العربية",
+   "ar": "نوع الشاحنة",
    "en": "Truck type",
    "src": "ui"
   },

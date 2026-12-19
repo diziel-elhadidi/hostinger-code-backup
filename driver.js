@@ -404,18 +404,18 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   if (p[0] === 'driver-links') {   // 2026-12-11 (EX-000020): ربط السواق بالعربيات من شاشة الموظفين — الجدول كان بيتكتب من تطبيق السواق وبوابة المورد بس
     const MGRS = ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'];
-    if (!MGRS.includes(u.role) && !require('./perms').can(u, 'drivers', 'view')) throw forbid('ربط السواق بالعربيات لمدير الأسطول أو التشغيل أو الإدارة');
+    if (!MGRS.includes(u.role) && !require('./perms').can(u, 'drivers', 'view')) throw forbid('ربط السواق بالشاحنات لمدير الأسطول أو التشغيل أو الإدارة');
     if (method === 'GET') {
       const rows = D.db.prepare("SELECT id,driver,truck,status,note,requested_by,requested_at,decided_by,decided_at,ended_at,end_reason FROM driver_links ORDER BY id DESC LIMIT 800").all();
       return send(res, 200, { rows }), true;
     }
     if (method === 'POST' && !p[1]) {
       const b = await readBody(req); const dc = String(b.driver || '').trim(), tc = String(b.truck || '').trim();
-      if (!dc || !tc) throw bad('اختار السواق والعربية');
+      if (!dc || !tc) throw bad('اختار السواق والشاحنة');
       const dr = D.db.prepare('SELECT code,name,is_archived FROM drivers WHERE code=?').get(dc); if (!dr) throw nf('السواق غير موجود');
       if (dr.is_archived) throw bad('السواق مؤرشف — رجّعه من الأرشيف الأول');
       const tr = D.db.prepare('SELECT code,head_plate,is_archived FROM trucks WHERE code=?').get(tc); if (!tr) throw nf('العربية غير موجودة');
-      if (tr.is_archived) throw bad('العربية مؤرشفة — رجّعها من الأرشيف الأول');
+      if (tr.is_archived) throw bad('الشاحنة مؤرشفة — رجّعها من الأرشيف الأول');
       if (D.db.prepare("SELECT 1 FROM driver_links WHERE driver=? AND status='active'").get(dc)) throw bad('هذا السائق مرتبط بشاحنة بالفعل — افكك الارتباط أولًا');
       if (D.db.prepare("SELECT 1 FROM driver_links WHERE truck=? AND status='active'").get(tc)) throw bad('هذه الشاحنة مرتبطة بسائق آخر — افكك الارتباط أولًا');
       const now = D.now();

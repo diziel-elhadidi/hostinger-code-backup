@@ -7,7 +7,7 @@ const MAP = [
   ['صورة في محادثة رحلة', 'Photo in trip chat'],
   ['قناة الرحلة', 'Trip channel'],
   ['قناة العميل والوكيل', 'Client & agent channel'],
-  ['طلب ربط عربية', 'Truck link request'],
+  ['طلب ربط شاحنة', 'Truck link request'],
   ['طلب ربط', 'Link request'],
   ['طلب ربط من وكيل', 'Link invitation from an agent'],
   ['تمت الموافقة على طلب الربط', 'Link request approved'],
@@ -92,9 +92,9 @@ const KEY_PAREN = /\(\s*([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\s*\)/g;
 const MARKER = /\[[^\]]*\]/g;
 const DATE_ANY = /\b\d{1,4}[-\/.]\d{1,2}[-\/.]\d{1,4}\b/;
 const KIND_HUMAN = {
-  agent_truck: ['طلب ربط عربية بوكيل', 'truck link request to an agent'],
-  owner_truck: ['طلب ربط ملكية عربية', 'truck ownership link request'],
-  driver_truck: ['طلب ربط سواق بعربية', 'driver link request'],
+  agent_truck: ['طلب ربط شاحنة بوكيل', 'truck link request to an agent'],
+  owner_truck: ['طلب ربط ملكية شاحنة', 'truck ownership link request'],
+  driver_truck: ['طلب ربط سواق بشاحنة', 'driver link request'],
   agent_change: ['طلب تغيير وكيل', 'agent change request'],
   link_request: ['طلب ربط', 'link request']
 };

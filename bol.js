@@ -806,11 +806,11 @@ function printHtmlRaw(bol, copyKey, opts) {
   }
   secs.push(section(N(), 'الشحنة', `<table class="t">${_cargoRows.join('')}</table>`));
 
-  secs.push(section(N(), 'العربية والسائق', `<table class="t">
+  secs.push(section(N(), 'الشاحنة والسائق', `<table class="t">
     ${row2('النوع', esc(T.type || '—'), 'اللوحة', `${esc(T.plate || '—')} · المقطورة: ${esc(T.trailer || '—')}`)}
     ${row2('السائق', esc((T.driver && T.driver.name) || '—'), 'الرخصة', `${esc((T.driver && T.driver.license_no) || '—')} · الهاتف: ${esc((T.driver && T.driver.phone) || '—')}`)}
     ${T.license_unit ? row2('رخصة النقل', esc(T.license_unit), '', '') : ''}
-    ${T.head_exp ? row2('انتهاء رخصة العربية', esc(String(T.head_exp).slice(0, 10)), '', '') : ''}
+    ${T.head_exp ? row2('انتهاء رخصة الشاحنة', esc(String(T.head_exp).slice(0, 10)), '', '') : ''}
     ${row2('تأمين الناقل', esc(INS.carrierLine({ insurance_policy_no: T.ins_policy_no, insurance_company: T.ins_company, insurance_exp: T.ins_exp }).text), '', '')}
   </table>`));
 

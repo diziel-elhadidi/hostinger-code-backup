@@ -40,7 +40,7 @@ function scan(comp, opts) {
   // ٢) نقلة اتحمّلت ومفيش عليها قفل لصاحب العربية
   if (OL) {
     const bad = ops.filter((x) => LOADED.includes(String(x.status || '')) && String(x.status) !== 'ملغاة' && !OL.current(x.code));
-    out.push(check('owner_unlocked', 'نقلات اتحمّلت من غير قفل مستحق صاحب العربية', bad));
+    out.push(check('owner_unlocked', 'نقلات اتحمّلت من غير قفل مستحق صاحب الشاحنة', bad));
   }
 
   // ٣) القفل موجود والمبلغ اتحرك بعده

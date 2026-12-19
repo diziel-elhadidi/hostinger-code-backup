@@ -136,7 +136,7 @@ function check(cfg, weight, limitOverride, tareTonsOverride) {
   const msg = a.band === 'ok' ? 'داخل الحد القانوني (' + limitT + ' طن إجمالي، الحمولة المسموحة ' + r2(limitT - tareT) + ' طن)'
     : a.band === 'grace' ? 'زيادة ' + a.over_pct + '% عن الحد (' + limitT + ' طن) — لحد ' + a.grace_pct + '% مسموح بدون غرامة'
       : a.band === 'fine' ? 'زيادة ' + a.over_pct + '% عن الحد (' + limitT + ' طن) — الغرامة ' + a.fee_egp + ' جنيه (' + a.over_tons + ' طن × ' + a.fee_per_ton + ')'
-        : 'زيادة ' + a.over_pct + '% عن الحد (' + limitT + ' طن) — فوق السقف المسموح (' + a.allow_pct + '%): ممنوع التحرك، قلّل الحمولة أو غيّر العربية';
+        : 'زيادة ' + a.over_pct + '% عن الحد (' + limitT + ' طن) — فوق السقف المسموح (' + a.allow_pct + '%): ممنوع التحرك، قلّل الحمولة أو غيّر الشاحنة';
   return Object.assign(base, {
     band: a.band, gross_tons: grossT, pct: a.over_pct,
     grace_limit: r2(limitT * (1 + a.grace_pct / 100)), limit_after_allowance: r2(limitT * (1 + a.allow_pct / 100)), block_limit: r2(limitT * (1 + a.allow_pct / 100)),
@@ -159,7 +159,7 @@ function gateOp(full, u, bad) {
   const who = (u && u.username) || 'system';
   if (c.band === 'block') {
     try { D.audit(who, 'axle_overload_block', 'operations', full.code || '', { truck: full.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
-    throw bad('الحمولة فوق الحد القانوني بأكثر من ' + PARAMS.block_pct.value + '%: الوزن ' + c.weight + ' طن والحد ' + c.limit + ' طن والمسموح ' + c.limit_after_allowance + ' طن (' + c.pct + '%). العربية بتتوقف قبل التحرك — فوق ' + PARAMS.block_pct.value + '% دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية.');
+    throw bad('الحمولة فوق الحد القانوني بأكثر من ' + PARAMS.block_pct.value + '%: الوزن ' + c.weight + ' طن والحد ' + c.limit + ' طن والمسموح ' + c.limit_after_allowance + ' طن (' + c.pct + '%). الشاحنة بتتوقف قبل التحرك — فوق ' + PARAMS.block_pct.value + '% دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية.');
   }
   if (c.band !== 'ok') { try { D.audit(who, 'axle_overload_' + c.band, 'operations', full.code || '', { truck: full.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { } }
   return c;
@@ -174,7 +174,7 @@ function gateWeigh(op, weight, me, bad) {
   const c = check(cfg, weight, _pl, _tare); if (!c) return null;
   if (c.band === 'block') {
     try { D.audit(me, 'axle_overload_block', 'operations', op.code || '', { side: 'weigh', truck: op.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
-    throw bad('وزن ' + c.weight + ' طن فوق الحد القانوني للعربية (' + c.limit + ' طن) بـ' + c.pct + '% — فوق ' + PARAMS.block_pct.value + '% ممنوع التحميل. نزّل الوزن لحد ' + c.limit_after_allowance + ' طن أو غيّر العربية.');
+    throw bad('وزن ' + c.weight + ' طن فوق الحد القانوني للشاحنة (' + c.limit + ' طن) بـ' + c.pct + '% — فوق ' + PARAMS.block_pct.value + '% ممنوع التحميل. نزّل الوزن لحد ' + c.limit_after_allowance + ' طن أو غيّر الشاحنة.');
   }
   if (c.band !== 'ok') { try { D.audit(me, 'axle_overload_' + c.band, 'operations', op.code || '', { side: 'weigh', truck: op.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { } }
   return c;
@@ -193,7 +193,7 @@ const TARE_EST = { flatbed: { tons: 20, source: 'تقدير محمد 2026-12-14'
 function tareFor(row) {
   const txt = String(row.vehicle || '') + ' ' + String(row.title || '');
   const limit = Number(row.effective_tons != null ? row.effective_tons : row.printed_tons);
-  if (!(limit >= 40)) return { tons: null, source: 'محتاج وزن فارغ من رخصة/فحص العربية', estimate: false };
+  if (!(limit >= 40)) return { tons: null, source: 'محتاج وزن فارغ من رخصة/فحص الشاحنة', estimate: false };
   return /قلاب/.test(txt) ? TARE_EST.tipper : TARE_EST.flatbed;
 }
 function payloadFor(row) {

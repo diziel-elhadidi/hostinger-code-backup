@@ -243,7 +243,7 @@ try { D.db.prepare("UPDATE dev_defects SET kind='خطر أمني' WHERE kind NOT
 const GATES = [
   ['legal', 'جاهز قانونيًا', 'عقد، بوليصة، سجل تجاري، رقم ضريبي، ترخيص'],
   ['tech', 'جاهز تقنيًا', 'النظام بيصدر بوليصة ويطبعها ويحسب فلوس ويقفل الاعتماد'],
-  ['ops', 'جاهز تشغيليًا', 'سواقين، مشرفين، عربيات، مسار'],
+  ['ops', 'جاهز تشغيليًا', 'سواقين، مشرفين، شاحنات، مسار'],
   ['run', 'شغّل واقيس', 'أول ١٠ نقلات بفلوس، وكل رقم حقيقي'],
 ];
 if (!D.db.prepare('PRAGMA table_info(dev_plan)').all().some(c => c.name === 'gate')) D.db.exec('ALTER TABLE dev_plan ADD COLUMN gate TEXT');

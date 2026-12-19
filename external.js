@@ -29,7 +29,7 @@ function create({ kind, byCode, body, bad, nf }) {
   if (body.ack !== true) throw bad('لازم توافق على الإقرار الأول.');
   const comp = K.computeAll(); const t = comp.maps.trk.get(String(body.truck || '').trim()); if (!truckAllowed(kind, byCode, t)) throw nf('هذه المركبة ليست تابعة لك');
   if (t.approval && t.approval !== 'معتمد') throw bad('المركبة لم تعتمدها الإدارة بعد.');
-  if (t.license_status === 'منتهي' || t.license_status === 'غير مسجل') throw bad('ما ينفعش رحلة لعربية تراخيصها منتهية أو غير مسجلة. جدّدها الأول.');
+  if (t.license_status === 'منتهي' || t.license_status === 'غير مسجل') throw bad('ما ينفعش رحلة لشاحنة تراخيصها منتهية أو غير مسجلة. جدّدها الأول.');
   const from = clip(body.from_place, 80), to = clip(body.to_place, 80); if (from.length < 2 || to.length < 2) throw bad('اكتب نقطة التحميل ووجهة التسليم.');
   // 2026-12-17: القائمة كانت ناقصة في meta.js ⇒ TypeError ⇒ 500 لكل POST؛ وبعد أن توجدت، النطاق الخطأ كان يرجع «داخلي» في سكوت. صار رفضًا برسالة فيها المسموح.
   const scopes = M.tripScopes((D.getSettings() || {}).lists || {});
