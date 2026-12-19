@@ -7,6 +7,7 @@
 //   • «تم التنفيذ — بانتظار التوثيق» أو «بانتظار الاعتماد» من غير دليل (proof_url) أو مكان توثيق (proof_location) = مرفوض.
 const GATE_DONE = ['بانتظار الاعتماد', 'تم التنفيذ — بانتظار التوثيق'];
 const GATE_RUN = ['قيد التنفيذ', 'تم التنفيذ — بانتظار التوثيق', 'بانتظار الاعتماد'];
+const REQ7 = ['req_text', 'sec_audience', 'sec_sensitive', 'sec_level', 'close_criteria', 'target_output', 'target_receiver'];   // 2026-12-19: الحقول السبعة إلزامية عند التنفيذ/الإغلاق بس
 function pick(patch, ex, key) {
   return String((patch && patch[key] != null) ? patch[key] : ((ex && ex[key]) || '')).trim();
 }
@@ -17,6 +18,8 @@ function block(ex, patch) {
     const sno = pick(patch, ex, 'sheet_item_no');
     const ak = pick(patch, ex, 'auto_key');
     if (!sno || !/^plan:/.test(ak)) return { status: 400, message: 'مفيش تنفيذ لمهمة من غير رقم بند ضمن خطة' };
+    const miss = REQ7.filter((k) => !pick(patch, ex, k));
+    if (miss.length) return { status: 400, message: 'المهمة ناقصة ' + miss.length + ' حقول قبل ما تبدأ: ' + miss.join('، ') };
   }
   if (to === 'قيد التنفيذ') {
     if (!pick(patch, ex, 'plan_steps')) return { status: 400, message: 'المهمة مش هتتحرك لـ«قيد التنفيذ» من غير خطة: اكتب خطوات التنفيذ (plan_steps) الأول.' };
