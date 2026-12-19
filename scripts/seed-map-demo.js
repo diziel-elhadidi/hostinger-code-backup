@@ -78,7 +78,7 @@ for (let i = 4; i <= 20; i++) {
   const trk = 'TEST-TRK-' + i, opc = 'TEST-MAP-OP-' + i;
   if (!D.getRow('trucks', trk)) { insertCopy('trucks', tplTruck, { code: trk, head_plate: PLATES[i - 4], created_by: 'instinct-test' }); madeT++; }
   if (!D.getRow('operations', opc)) {
-    insertCopy('operations', tplOp, { code: opc, offer: OFFER, truck: trk, status: 'جاري التنفيذ', note: 'اختبار: ٢٠ عربية',
+    insertCopy('operations', tplOp, { code: opc, offer: OFFER, truck: trk, status: 'جاري التنفيذ', note: 'اختبار: ٢٠ شاحنة',
       client_ok: i % 3 === 0 ? 'بانتظار موافقة العميل' : 'موافق', client_ok_at: i % 3 === 0 ? null : new Date().toISOString(), client_ok_note: null, created_by: 'instinct-test' });
     madeO++;
   } else {

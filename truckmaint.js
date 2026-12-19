@@ -63,7 +63,7 @@ function status(truck) {
 function log(b, by) {
   const truck = String((b && b.truck) || '').trim();
   const kind = String((b && b.kind) || '').trim();
-  if (!truck) throw bad('اكتب كود العربية');
+  if (!truck) throw bad('اكتب كود الشاحنة');
   if (!kind) throw bad('اختار نوع الصيانة');
   const iv = intervals();
   if (!(kind in iv)) throw bad('نوع صيانة غير معروف: ' + kind + ' — المتاح: ' + Object.keys(iv).join(' · '));

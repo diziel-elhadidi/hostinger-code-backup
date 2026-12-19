@@ -51,7 +51,7 @@ function guardEntitlement({ entity, code, amount, operation, user, bad, alreadyP
   try {
     return OL.guardPayout(String(operation), amount, user, {}, Number(alreadyPaid) || 0) || { ok: true };
   } catch (e) {
-    const msg = String((e && e.message) || 'الصرف مرفوض: حق صاحب العربية مش مقفول أو المبلغ أكبر من المقفول.');
+    const msg = String((e && e.message) || 'الصرف مرفوض: حق صاحب الشاحنة مش مقفول أو المبلغ أكبر من المقفول.');
     throw bad(msg);
   }
 }

@@ -181,7 +181,7 @@ async function route(ctx) {
       let code = String(r.code || '').trim();
       if (code && !rowOf(code)) code = '';
       if (!code && r.plate) { const hit = rowByPlate(r.plate); if (hit === 'AMBIGUOUS') { res1.ambiguous++; res1.errors.push({ row: label, why: 'لوحة مكررة على أكتر من عربية' }); continue; } code = hit || ''; }
-      if (!code) { res1.not_found++; res1.errors.push({ row: label, why: 'لا عربية بهذا الكود أو اللوحة' }); continue; }
+      if (!code) { res1.not_found++; res1.errors.push({ row: label, why: 'لا شاحنة بهذا الكود أو اللوحة' }); continue; }
       res1.matched++;
       const t = rowOf(code);
       const v = validate(r);
@@ -210,7 +210,7 @@ async function route(ctx) {
     const EX = require('./extras');
     const DG = require('./docsgate');
     const kind = UP.CANON[String(b.kind || 'رخصة عربية')] || 'رخصة عربية';
-    if (['رخصة عربية', 'التأمين'].indexOf(kind) < 0) throw bad('نوع المستند لازم «رخصة عربية» أو «التأمين».');
+    if (['رخصة عربية', 'التأمين'].indexOf(kind) < 0) throw bad('نوع المستند لازم «رخصة شاحنة» أو «التأمين».');
     UP.checkExt(b.name, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf'], bad);
     const sha = UP.hashOfB64(b.data);
     if (sha) { const dup = UP.findByHash(sha, t.code); if (dup && dup.attachment_id) return send(res, 200, { ok: true, id: dup.attachment_id, duplicate: true, sha256: sha, docs: DG.stateOf(t.code) }), true; }
@@ -237,7 +237,7 @@ async function route(ctx) {
       let code = String(r.code || '').trim();
       if (code && !rowOf(code)) code = '';
       if (!code && r.plate) { const hit = rowByPlate(r.plate); if (hit === 'AMBIGUOUS') { out.ambiguous++; out.errors.push({ row: label, why: 'لوحة على أكثر من عربية — لا تخمين' }); continue; } code = hit || ''; }
-      if (!code) { out.not_found++; out.errors.push({ row: label, why: 'لا عربية مطابقة' }); continue; }
+      if (!code) { out.not_found++; out.errors.push({ row: label, why: 'لا شاحنة مطابقة' }); continue; }
       try {
         const kind = UP.CANON[String(r.kind || 'رخصة عربية')] || 'رخصة عربية';
         UP.checkExt(r.name, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf'], bad);

@@ -160,7 +160,7 @@ function addFill(ctx, u, party, kind, c, b) {
   const lf = lastFill(t.code); const odo = b.odometer == null || b.odometer === '' ? null : num(b.odometer);
   if (odo != null) {
     if (!Number.isFinite(odo) || odo <= 0) throw ctx.bad('قراءة العداد غير صحيحة');
-    if (lf && lf.odometer != null && odo <= Number(lf.odometer)) throw ctx.bad('قراءة العداد لازم تزيد عن آخر قراءة للعربية (' + lf.odometer + '). راجع القراءة قبل الحفظ.');
+    if (lf && lf.odometer != null && odo <= Number(lf.odometer)) throw ctx.bad('قراءة العداد لازم تزيد عن آخر قراءة للشاحنة (' + lf.odometer + '). راجع القراءة قبل الحفظ.');
   }
   // الرحلة (اختياري): لازم تكون على نفس العربية
   let operation = null;
@@ -179,7 +179,7 @@ function addFill(ctx, u, party, kind, c, b) {
   if (cap > 0) {
     const used = D.db.prepare("SELECT COALESCE(SUM(amount),0) AS c FROM expenses WHERE 1=1" + D.noTest('expenses') + " AND truck=? AND status IN ('بانتظار الاعتماد','معتمد') AND substr(date,1,7)=?").get(t.code, date.slice(0, 7));
     const left = money(cap - (Number(used && used.c) || 0));
-    if (total > left + 0.005) capNote = 'تجاوز سقف العربية (السقف ' + cap + ' ج، المتبقي ' + left + ' ج)';
+    if (total > left + 0.005) capNote = 'تجاوز سقف الشاحنة (السقف ' + cap + ' ج، المتبقي ' + left + ' ج)';
   }
   const actor = { role: 'data', username: u.username, name: u.name };
   const det = ('وقود — ' + liters + ' لتر × ' + pr + ' ج' + (station ? ' @ ' + station : '') + (offNet ? ' (بره الشبكة)' : '')).slice(0, 200);

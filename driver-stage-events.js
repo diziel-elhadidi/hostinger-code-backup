@@ -33,7 +33,7 @@ const REQUIRED_SLOTS = ['weigh', 'receipts'];
 const NO_REQ_STAGES = ['arrive_load', 'arrive_drop'];
 const SLOT_AR = { cargo: 'صور البضاعة', bol: 'البوليصة', weigh: 'إيصال الميزان', receipts: 'إيصالات الطريق' };
 const SLOT_CAP = { cargo: 6, bol: 3 };
-const REASONS = ['الطريق مقفول','العربية عطلت','الشاحن غير جاهز','المستلم رفض الاستلام','وقفة جمارك','سبب تاني'];
+const REASONS = ['الطريق مقفول','الشاحنة عطلت','الشاحن غير جاهز','المستلم رفض الاستلام','وقفة جمارك','سبب تاني'];
 const KINDS = ['stage', 'problem', 'note', 'photo', 'pod'];
 const STAGE_AR = {
   arrive_load: 'الوصول للتحميل',

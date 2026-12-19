@@ -61,7 +61,7 @@ function dataQuality() {
   const truckDocs = n("SELECT COUNT(*) n FROM trucks WHERE is_test=0 AND docs_missing IS NOT NULL AND docs_missing <> ''");
   const drvLic = n("SELECT COUNT(*) n FROM drivers WHERE is_test=0 AND (license_exp IS NULL OR license_exp='')");
   const total = noPhone + noAddr + truckDocs + drvLic;
-  return { summary: (total > 0 ? 'نواقص بيانات: ' : 'بيانات العملاء والأسطول مكتملة: ') + `${ar(noPhone)} عميل بلا تليفون · ${ar(noAddr)} عميل بلا عنوان · ${ar(truckDocs)} عربية ناقصة مستندات · ${ar(drvLic)} سائق بلا تاريخ رخصة` };
+  return { summary: (total > 0 ? 'نواقص بيانات: ' : 'بيانات العملاء والأسطول مكتملة: ') + `${ar(noPhone)} عميل بلا تليفون · ${ar(noAddr)} عميل بلا عنوان · ${ar(truckDocs)} شاحنة ناقصة مستندات · ${ar(drvLic)} سائق بلا تاريخ رخصة` };
 }
 
 // ---------- ٢٥٢ المديرة التنفيذية (أسبوعي الأحد ٨:٠٠) ----------

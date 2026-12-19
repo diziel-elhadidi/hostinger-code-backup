@@ -643,7 +643,7 @@ function geoAlert(code, plate, why, ll) {
   try { const NT = require('./notify');
         if (out.status === 'ناقص بيانات') {   // مهمة لمسؤول التشغيل يكمّل البيانات قبل ما الرحلة تتسند لسواق
           try { const asg = NT.opsEmployee(); if (asg) D.insert('tasks', { title: ('ناقص بيانات — ' + code + ' ' + (out.from_place || '') + ' ← ' + (out.to_place || '')).slice(0, 200), assignee: asg, status: 'جديدة', priority: 'عالية', kind: 'مخرج', scope: 'شغل', related: code, party: party.code, link_state: 'مرتبط تلقائي', details: ('الطلب ناقص: ' + out.missing_data + '. المطلوب: تكميل البيانات قبل ما الرحلة تتسند لسواق.').slice(0, 600), requested_by: u.username, needs_approval: 'لا' }, u.username); } catch (e) { console.error('missing task', e.message); }
-        } NT.safe(() => NT.notify(NT.staff(['operations', 'admin', 'executive']), { title: 'تنبيه موقع عربية', body: (plate || code) + ': ' + why, url: '/staff/#/operations/' + code, tag: 'geo-' + code })); } catch (e) {}
+        } NT.safe(() => NT.notify(NT.staff(['operations', 'admin', 'executive']), { title: 'تنبيه موقع شاحنة', body: (plate || code) + ': ' + why, url: '/staff/#/operations/' + code, tag: 'geo-' + code })); } catch (e) {}
 }
 function lastRaw(opCode) {
   try { return D.db.prepare('SELECT lat,lng,acc,speed,ts,unverified FROM track_points WHERE operation=? ORDER BY ts DESC, id DESC LIMIT 1').get(opCode) || null; } catch (e) { return null; }
@@ -749,7 +749,7 @@ function loadGuard(truckType, cargoTon, b, u, bad) {
   const free = Number(S.load_free_pct == null ? 5 : S.load_free_pct);
   const feePer = Number(S.load_over_fee_egp == null ? 35 : S.load_over_fee_egp);
   const maxAllowed = Math.round(allowed * (1 + tol / 100) * 100) / 100;
-  if (over > tol) throw bad('الحمولة ' + load + ' طن للعربية، والمسموح لنوع «' + truckType + '» ' + allowed + ' طن (وزن إجمالي على المحاور ' + gross + ' − وزن فارغ ' + tare + ') — أقصى تجاوز مدفوع ' + tol + '% = ' + maxAllowed + ' طن، وما فوق ذلك ممنوع على الكباري. قلّل الحمولة أو زد عدد العربيات.');
+  if (over > tol) throw bad('الحمولة ' + load + ' طن للشاحنة، والمسموح لنوع «' + truckType + '» ' + allowed + ' طن (وزن إجمالي على المحاور ' + gross + ' − وزن فارغ ' + tare + ') — أقصى تجاوز مدفوع ' + tol + '% = ' + maxAllowed + ' طن، وما فوق ذلك ممنوع على الكباري. قلّل الحمولة أو زد عدد الشاحنات.');
   let fee = 0;
   if (over > 0) {
     const ok = b && (b.load_confirm === true || b.load_confirm === 1 || b.load_confirm === '1');
@@ -769,11 +769,11 @@ function assignOp(xa, u, o, ba) {
   const PAST = require('./opsaccept').PAST_START;
   if (PAST.indexOf(String(o.status || '')) >= 0 || String(o.status || '') === 'ملغاة') throw bad('الرحلة بدأت أو ملغاة — لا تغيير بعد البداية');
   const tk = xa.c.maps.trk.get(String(ba.truck || o.truck || '').toUpperCase());
-  if (!tk) throw bad('اختار عربية من أسطولك');
+  if (!tk) throw bad('اختار شاحنة من أسطولك');
   const mineT = (xa.kind === 'supplier' && tk.supplier === xa.p.code) || require('./truckmanagers').isManager(tk.code, xa.p.code);
-  if (!mineT) throw forbid('هذه العربية ليست على حسابك');
-  if (!AP.isApproved(tk)) throw bad('العربية غير معتمدة من الإدارة');
-  if (['في صيانة', 'خارج الخدمة'].indexOf(String(tk.status || '')) >= 0) throw bad('العربية حالتها «' + tk.status + '» — غيّر حالتها الأول');
+  if (!mineT) throw forbid('هذه الشاحنة ليست على حسابك');
+  if (!AP.isApproved(tk)) throw bad('الشاحنة غير معتمدة من الإدارة');
+  if (['في صيانة', 'خارج الخدمة'].indexOf(String(tk.status || '')) >= 0) throw bad('الشاحنة حالتها «' + tk.status + '» — غيّر حالتها الأول');
   const dcode = String(ba.driver || o.driver || '').toUpperCase();
   const dr = xa.c.R.drivers.find(r => r.code === dcode);
   if (!dr) throw bad('اختار سواق من سواقينك');
@@ -1201,7 +1201,7 @@ async function route(ctx) {
           if (!dur) throw bad('اكتب مدة العقد (تاريخ البداية والنهاية)');
           if (kind2 === 'long' && !cl(b.company, 120)) throw bad('اكتب اسم الشركة / الجهة');
           const tc = Math.trunc(+b.trucks_count);
-          if (kind2 === 'open' && !(tc > 0)) throw bad('اكتب عدد العربيات المطلوبة');
+          if (kind2 === 'open' && !(tc > 0)) throw bad('اكتب عدد الشاحنات المطلوبة');
           const qType = b.qty_type === 'tons' ? 'tons' : 'trips';
           const qVal = Number(b.qty_value);
           if (!(qVal > 0)) throw bad(qType === 'tons' ? 'اكتب إجمالي الأطنان المتفق عليها' : 'اكتب عدد النقلات المتفق عليها');
@@ -1803,14 +1803,14 @@ async function route(ctx) {
         if (!mineC) throw nf('العربية غير موجودة');
         const rawC = b.cap !== undefined ? b.cap : (b.amount !== undefined ? b.amount : '');
         const numC = Number(String(rawC).replace(/[\u0660-\u0669]/g, (d) => '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)).replace(/,/g, ''));
-        if (!Number.isFinite(numC) || numC < 0 || numC > 1e9) throw bad('اكتب سقفًا شهريًا صحيحًا للعربية (اكتب 0 إن لم ترد سقفًا)');
+        if (!Number.isFinite(numC) || numC < 0 || numC > 1e9) throw bad('اكتب سقفًا شهريًا صحيحًا للشاحنة (اكتب 0 إن لم ترد سقفًا)');
         const valC = numC > 0 ? Math.round(numC * 100) / 100 : null;
         const oldC = (tk.expense_cap === undefined || tk.expense_cap === null) ? null : Number(tk.expense_cap);
         D.tx(() => { D.db.prepare('UPDATE trucks SET expense_cap=?, updated_at=?, updated_by=? WHERE code=?').run(valC, D.now(), u.username, tk.code); D.audit(u.username, 'truck_expense_cap', 'trucks', tk.code, { cap: valC, old: oldC }); });
         D.bump(); return send(res, 200, { ok: true, truck: tk.code, cap: valC }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'expenses' && (kind === 'supplier' || kind === 'owner')) {   // مصروف/صيانة على الشاحنة من البوابة (2026-12-08)
-        if (kind === 'supplier' && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات محتاج صلاحية الأسطول.');
+        if (kind === 'supplier' && !x.perms.fleet) throw forbid('تسجيل مصروفات الشاحنات محتاج صلاحية الأسطول.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
         if (!mineT) throw nf('العربية غير موجودة');
@@ -1828,7 +1828,7 @@ async function route(ctx) {
           try { const _r = D.db.prepare("SELECT COALESCE(SUM(amount),0) AS c FROM expenses WHERE 1=1" + D.noTest('expenses') + " AND truck=? AND status IN ('بانتظار الاعتماد','معتمد') AND substr(date,1,7)=?").get(tk.code, _m); _used = Number(_r && _r.c) || 0; } catch (e) { _used = 0; }
           const _left = Math.round((_cap - _used) * 100) / 100;
           if (!Number.isFinite(_amt) || _amt <= 0) throw bad('اكتب مبلغ المصروف');
-          if (_amt > _left + 0.005) throw bad('المبلغ ' + _amt + ' ج.م أكبر من المتاح على سقف العربية ' + tk.code + ' (السقف ' + _cap + ' ج.م شهريًا، المستخدم ' + _used + ' ج.م، المتبقي ' + _left + ' ج.م). كلّم صاحب العربية لو محتاج سقف أعلى.');
+          if (_amt > _left + 0.005) throw bad('المبلغ ' + _amt + ' ج.م أكبر من المتاح على سقف الشاحنة ' + tk.code + ' (السقف ' + _cap + ' ج.م شهريًا، المستخدم ' + _used + ' ج.م، المتبقي ' + _left + ' ج.م). كلّم صاحب الشاحنة لو محتاج سقف أعلى.');
         } else { _capFlag = 'بدون سقف محدد'; }
         const prep = ctx.prepare('expenses', inp, actor2, null, { source: 'تطبيق' });
         const exCode = D.tx(() => {
@@ -1848,7 +1848,7 @@ async function route(ctx) {
         if (!mineT) throw nf('العربية غير موجودة');
         const act2 = String(b.action || 'link');
         if (act2 === 'unlink') {
-          if (!tk.trailer) throw bad('لا توجد مقطورة مربوطة بهذه العربية');
+          if (!tk.trailer) throw bad('لا توجد مقطورة مربوطة بهذه الشاحنة');
           const oldT = tk.trailer;
           D.tx(() => { D.update('trucks', tk.code, { trailer: null }, u.username); D.audit(u.username, 'truck_trailer_unlink', 'trucks', tk.code, { trailer: oldT, by_name: u.name || u.username }); });
           D.bump(); return send(res, 200, { ok: true, trailer: null }), true;
@@ -1870,7 +1870,7 @@ async function route(ctx) {
         D.bump(); return send(res, 200, { ok: true, trailer: tcode, created: !ex }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'docs' && (kind === 'supplier' || kind === 'owner')) {   // رفع مستند لعربية من البوابة (2026-12-08)
-        if (kind === 'supplier' && !x.perms.fleet) throw forbid('رفع مستندات العربيات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
+        if (kind === 'supplier' && !x.perms.fleet) throw forbid('رفع مستندات الشاحنات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mine = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
         if (!mine) throw nf('العربية غير موجودة');
