@@ -1694,7 +1694,7 @@ async function apiInner(req, res, url) {
       const r = await CO.request(b.email, { ip });
       if (r.status === 400) throw new HttpErr(400, 'اكتب بريدًا إلكترونيًا صحيحًا');
       if (r.status === 429) throw new HttpErr(429, 'طلبت كودًا كتير على البريد ده — جرّب بعد ساعة');
-      return send(res, 200, { ok: true, sent: true, ttl_seconds: 300, message: 'لو البريد ده مسجل عندنا هيوصلك كود من 6 أرقام صالح 5 دقايق. لو ما وصلكش، اتأكد من البريد أو كلّم الشركة.' }), true;
+      return send(res, 200, { ok: true, sent: true, ttl_seconds: 300, message: 'إذا كان هذا البريد مسجلًا عندنا فسيصلك كود من 6 أرقام صالح 5 دقائق. إن لم يصلك، تحقق من البريد أو تواصل مع الشركة.' }), true;
     }
     const r = CO.verify(b.email, b.code, { ip });
     if (r.status === 400) throw new HttpErr(400, 'اكتب بريدًا إلكترونيًا صحيحًا');
