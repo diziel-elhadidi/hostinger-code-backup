@@ -51,7 +51,7 @@ try { require('./combination').ensure(); } catch (e) { console.error('combinatio
 // 2026-12-15 17:54 (main، رسالة «ضيف TM.ensure() وقت البوت» + مراجعة مستقلة): الجداول اللي كانت بتتعمل كسول بتتوجد وقت البوت.
 // جدول جديد على برود (truck_managers): أي فشل في إنشائه = البوت ما يقلعش، والترانزاكشن بترجع كل حاجة.
 // جداول موجودة أصلًا: التسامح صريح — سطر لوج ونكمّل، مش exit.
-{ const _newEns = [['truck_managers', () => require('./truckmanagers').ensure()]];
+{ const _newEns = [['truck_managers', () => require('./truckmanagers').ensure()], ['key_accounts', () => require('./keyaccounts').ensure()]];
   const _oldEns = [['driver_stage_events', () => require('./driver-stage-events').ensureSchema(D.db)], ['weighmatch', () => require('./weighmatch').ensure()]];
   try {
     D.tx(() => {
@@ -62,7 +62,7 @@ try { require('./combination').ensure(); } catch (e) { console.error('combinatio
     console.error('BOOT ENSURE FAILED [truck_managers]: ' + (e && e.message ? e.message : e));
     process.exit(1);
   } }
-CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+CG.seedIfEmpty(); const RC = require('./recommend'); const KACC = require('./keyaccounts'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة   // WP-34: كبار العملاء
 const PORT = +process.env.PORT || 3000; const PUB = path.join(__dirname, 'public');
 const SECURE = process.env.COOKIE_SECURE !== '0'; const SESSION_DAYS = 14, SESSION_DAYS_KNOWN = 90;   /* 2026-12-12 (main): جهاز معروف = 90 يوم · جهاز جديد = 14 · نفس فحوصات الصلاحية بدون تغيير */
 const NUMT = D.NUM;
@@ -1790,6 +1790,7 @@ async function apiInner(req, res, url) {
   if (await CH.route(ctx)) return;   // h50: سجل السلسلة (قراءة)
   if (await CG.route(ctx)) return;   // h51: أنواع البضاعة والمقطورات
   if (await RC.route(ctx)) return;   // h53: ترشيح الشاحنات (قراءة بس)
+  if (await KACC.route(ctx)) return;   // WP-34: كبار العملاء — التصنيف، مدير الحساب، الضمانات، مراجعة السقف، SLA، خصم الحجم
   if (await require("./paytransfer").route(ctx)) return;   // قناة التحويل: بنكي / إنستاباي / فودافون كاش (مقفولة بالفلاج عن العملاء)
   if (await require('./uploads').route(ctx)) return;   // 2026-12-15: عقد الرفع الموحّد — حدود + تحقق بالبصمة
   if (await PT.route(ctx)) return;

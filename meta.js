@@ -32,6 +32,9 @@ const FIXED = {
   contact_topics: ['مبيعات','تحصيل','تشغيل','شكوى','متابعة عامة'],
   contact_outcomes: ['إيجابي','محايد','سلبي','لم يرد'],
   tiers: ['A','B','C'],
+  tier_modes: ['آلي','يدوي'],
+  ka_scopes: ['الحساب كامل','المبيعات والتحصيل','التشغيل'],
+  guarantee_kinds: ['لا شيء','شيك','ضمان بنكي','وديعة نقدية','كفيل'],
   tax_classes: ['شركة','فرد','مقاول','مكتب'],
   price_modes: ['سعر مسند','بانتظار موافقة المورد على السعر'],   // EX-102: وضع السعر على النقلة
   task_priority: ['منخفضة','متوسطة','عالية','عاجلة'],
@@ -260,13 +263,22 @@ const entities = {
       C('ops_finished','عمليات منتهية','int',{group:'commit'}), C('ops_ontime','منها في الميعاد','int',{group:'commit'}), C('commit_pct','نسبة الالتزام التشغيلي','pct',{group:'commit'}),
       C('commit_label','تقييم الالتزام','text',Object.assign({group:'commit',filter:'select'},badge({'ممتاز':G.ok,'جيد':'#E2EFDA','متوسط':G.warn,'ضعيف':G.bad}))),
       F('tier','تصنيف العميل (A/B/C)','select',{opts:'tiers',group:'crm',filter:'select',edit:['admin','executive','sales']}),
+      // WP-34 «كبار العملاء» (2026-12-20): التصنيف وطريقته، مدير الحساب وبديله وحد مسؤوليته، والضمانات مقابل السقف.
+      F('tier_mode','طريقة التصنيف','select',{opts:'tier_modes',def:'آلي',group:'ka',filter:'select',hint:'آلي = بيتحسب من معايير التصنيف في شاشة «كبار العملاء». يدوي = مثبت بقرار وسبب وبيتسجل في سجل التصنيف.'}),
+      F('account_manager','مدير الحساب','ref',{ref:'employees',group:'ka',filter:'select',hint:'الموظف المسؤول عن العميل: طلباته، متابعته، وتحصيله. البديل بيتولى تلقائيًا وقت إجازته المعتمدة.'}),
+      F('account_manager_backup','بديل مدير الحساب','ref',{ref:'employees',group:'ka',hint:'بيتولى الحساب تلقائيًا وقت غياب المدير (إجازة معتمدة) — ومن غير ما يتغيّر أي سجل.'}),
+      F('manager_scope','حد مسؤولية المدير','select',{opts:'ka_scopes',group:'ka',hint:'إيه اللي مدير الحساب مسؤول عنه بالظبط.'}),
+      F('guarantee_kind','نوع الضمان','select',{opts:'guarantee_kinds',def:'لا شيء',group:'ka',hint:'الضمان بيغطي الالتزام فوق حد الائتمان لحد قيمته. ضمان منتهي الصلاحية = صفر.'}),
+      F('guarantee_amount','قيمة الضمان (ج.م)','money',{group:'ka',fin:true}),
+      F('guarantee_exp','انتهاء الضمان','date',{group:'ka'}),
+      F('guarantee_ref','مرجع الضمان','text',{group:'ka',hint:'رقم الشيك / خطاب الضمان البنكي / اسم الكفيل.'}),
       C('last_contact','آخر تواصل','date',{group:'crm'}), C('days_idle','أيام منذ آخر تواصل','int',{group:'crm'}), C('contacts_count','عدد التواصلات','int',{group:'crm'}),
       C('next_followup','موعد المتابعة القادم','date',{group:'crm'}), C('next_action','الإجراء القادم','text',{group:'crm'}),
       C('followup_status','حالة المتابعة','text',Object.assign({group:'crm',filter:'select'},badge(FOLLOW_BADGE))),
       C('power','تقييم القوة والالتزام (من 100)','int',{group:'rate'}), C('power_label','التقييم','text',Object.assign({group:'rate',filter:'select'},badge(POWER_BADGE))), C('health','مؤشر صحة العميل (من 100)','int',{group:'crm',fin:true}), C('health_label','حالة العميل','text',Object.assign({group:'crm',fin:true,filter:'select'},badge(HEALTH_BADGE))),
       F('notes','ملاحظات','textarea',{group:'more'}), F('agent','وكيل ديزل اللي سجّله','text',{noform:true,hidden:true}),
       ...approvalFields('more') ],
-    groups:{ credit:'الائتمان والمسؤول', fin:'الماليات', commit:'الالتزام التشغيلي', rate:'التقييم', crm:'متابعة العملاء (CRM)', more:'بيانات إضافية' }, hiddenGroups:['more','crm'] },
+    groups:{ credit:'الائتمان والمسؤول', fin:'الماليات', commit:'الالتزام التشغيلي', rate:'التقييم', crm:'متابعة العملاء (CRM)', ka:'برنامج كبار العملاء', more:'بيانات إضافية' }, hiddenGroups:['more','crm'] },
 
   leads: { title:'العملاء المحتملون (CRM)', prefix:'LD', read:['admin','executive','sales'], create:['admin','executive','sales'], update:['admin','executive','sales'], del:['admin'], defaultSort:'-id',
     fields:[

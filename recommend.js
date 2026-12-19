@@ -95,7 +95,8 @@ function recommend(req) {
     if (why.noDriver) bits.push(`${why.noDriver} شاحنة مستبعدة لعدم وجود سائق`);
     none = bits.length ? 'مفيش شاحنة مناسبة: ' + bits.join('، ') : 'مفيش شاحنات مسجلة مطابقة لنوع البضاعة ده';
   }
-  return { rows: out.slice(0, 15), total: out.length, needs_driver: need.slice(0, 10), total_needs_driver: need.length, needs_driver_note: need.length ? `${need.length} شاحنة مستبعدة لعدم وجود سائق (مش هتتشغل من غيره) — نزّلناها تحت في قسم لوحدها` : '', cargo: { code: cargo.code, name: cargo.name_ar }, from: from ? { code: from.code, name: from.name } : null, to: to ? { code: to.code, name: to.name } : null, tons, none, distance_note: 'المسافات تقريبية بالخط المستقيم («حوالي») لحد ما محرك التوجيه يركب.' };
+  let priority = null; try { priority = require('./keyaccounts').priorityOf(req.client); } catch (e) { priority = null; }   // WP-34 (UJ-KA-3): أولوية الإسناد لكبار العملاء
+  return { rows: out.slice(0, 15), total: out.length, priority, needs_driver: need.slice(0, 10), total_needs_driver: need.length, needs_driver_note: need.length ? `${need.length} شاحنة مستبعدة لعدم وجود سائق (مش هتتشغل من غيره) — نزّلناها تحت في قسم لوحدها` : '', cargo: { code: cargo.code, name: cargo.name_ar }, from: from ? { code: from.code, name: from.name } : null, to: to ? { code: to.code, name: to.name } : null, tons, none, distance_note: 'المسافات تقريبية بالخط المستقيم («حوالي») لحد ما محرك التوجيه يركب.' };
 }
 
 async function route(ctx) {
@@ -118,7 +119,11 @@ async function route(ctx) {
     return send(res, 200, { ok: true }), true;
   }
   if (method === 'GET') {   // سجل الطلبات (لحساب نسبة القبول)
-    const rows = D.db.prepare('SELECT * FROM rec_requests ORDER BY id DESC LIMIT 200').all();
+    // WP-34 (UJ-KA-3): طلبات كبار العملاء بتطلع الأول في القايمة (A ثم B ثم C ثم غير المصنف)، وبعدها الأحدث
+    let rows = D.db.prepare('SELECT * FROM rec_requests ORDER BY id DESC LIMIT 200').all();
+    let KA = null; try { KA = require('./keyaccounts'); } catch (e) { KA = null; }
+    if (KA) { try { const snap = KA.snapshot(); if (snap) rows = rows.map((r, i) => Object.assign({}, r, { ka: KA.priorityOf(r.client, snap), _i: i }))
+      .sort((a, b) => ((a.ka && a.ka.rank) || 9) - ((b.ka && b.ka.rank) || 9) || a._i - b._i).map((r) => { const o = Object.assign({}, r); delete o._i; return o; }); } catch (e) { } }
     const asked = rows.length, chosen = rows.filter(r => r.chosen).length;
     return send(res, 200, { rows, asked, chosen, rate: asked ? Math.round(100 * chosen / asked) : null }), true;
   }

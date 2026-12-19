@@ -530,7 +530,8 @@ NAV.push(['devicesmap', 'خريطة الأجهزة'], ['opslog', 'سجل الت�
 NAV.push(['docs', 'التوثيق']);
 NAV.push(['ctrtpl', 'قوالب البنود']);
 NAV.push(['driverdocs', 'مستندات السواقين']);
-NAV.push(['features', 'مصفوفة المميزات']);   // 2026-12-07: شاشة مصفوفة المميزات (تسويق + إثباتات)
+NAV.push(['features', 'مصفوفة المميزات']);
+NAV.push(['keyaccounts', 'كبار العملاء']);   // WP-34: برنامج كبار العملاء (تصنيف/مدير حساب/ضمانات/SLA/خصم حجم)   // 2026-12-07: شاشة مصفوفة المميزات (تسويق + إثباتات)
 NAV.push(['incomplete', 'مكملوش']);   // بند محمد 81305235: بدأ ومكملش خلال 48 ساعة
 NAV.push(['acquirers', 'تقرير المستقطبين']);   // بند محمد 2026-12-08
 NAV.push(['growth', 'مركز النمو']);   // 2026-12-11: شاشة مركز النمو (adv.js) كانت مكتوبة بس مش متوصلة بالقائمة ولا بالراوتر
@@ -542,7 +543,7 @@ const HR_ALLOW = { cargotypes: (u) => ['admin', 'executive', 'operations', 'data
 function dzSampleBadge(){ return h('span', { class: 'chip dz-sample', style: 'background:#FDE3C8;color:#8a5a00;font-weight:800;margin:0 8px' }, 'بيانات مقترحة — مش حقيقية'); }
 const DZ_SAMPLE_API = { rent_bills: 'rent_bills', expenses: 'expenses', tax: 'tax_payments', supplier_change_requests: 'supplier_change_requests', attendance: 'hr_attendance', leaves: 'hr_leaves', reviews: 'dz_social_links' };
 const DZ_EMPTY_NOTE = ['expenses','rent_bills','interactions','supplier_change_requests','tax','attendance','leaves','partners','reviews','journal','trialbal','income','balancesheet','aging','statement','custody','cashbook','contracts'];
-const NAV_GROUPS = [['', ['dashboard', 'openitems', 'invites', 'depts', 'approvals', 'tasks', 'ratings']], ['المستندات', ['library', 'changelog', 'reviews', 'driverdocs', 'faceapprovals']], ['التشغيل', ['workorders', 'operations', 'places', 'cargotypes', 'opsboard', 'tracking', 'devicesmap', 'waybills', 'shortages', 'incidents']], ['المبيعات والعملاء', ['clients', 'leads', 'offers', 'contracts', 'opencontracts', 'contractrequests', 'interactions', 'incomplete', 'acquirers', 'growth']], ['العروض والتسعير', ['quotes', 'squotes', 'pricing', 'pricelog', 'intlprices']], ['الملاك والأسطول', ['fleet', 'mapplan', 'suppliers', 'trucks', 'license-entry', 'trailers', 'links', 'drivers', 'agents', 'agentroom', 'supplier_change_requests']], ['الحسابات', ['ledger', 'journal', 'bank', 'invoices', 'installments', 'statement', 'aging', 'custody', 'rent_bills', 'expenses']], ['التقارير والضرايب', ['trialbal', 'income', 'cashproj', 'balancesheet', 'tax']], ['الموظفين', ['myhr', 'employees', 'attendance', 'leaves', 'payroll']], ['التسويق', ['features']], ['الإدارة', ['hq', 'decisions', 'users', 'acctdel', 'settings', 'partners', 'security', 'my2fa', 'twofaadmin', 'testcreds', 'apikeys', 'audit', 'actlog', 'itperms']], ['النظام', ['docs', 'devdocs', 'automation', 'sitestats', 'demo', 'toolshub', 'sysdec', 'opslog', 'consistency', 'backup', 'leads-import', 'accounts-import', 'dashapp', 'testsite']]];
+const NAV_GROUPS = [['', ['dashboard', 'openitems', 'invites', 'depts', 'approvals', 'tasks', 'ratings']], ['المستندات', ['library', 'changelog', 'reviews', 'driverdocs', 'faceapprovals']], ['التشغيل', ['workorders', 'operations', 'places', 'cargotypes', 'opsboard', 'tracking', 'devicesmap', 'waybills', 'shortages', 'incidents']], ['المبيعات والعملاء', ['clients', 'keyaccounts', 'leads', 'offers', 'contracts', 'opencontracts', 'contractrequests', 'interactions', 'incomplete', 'acquirers', 'growth']], ['العروض والتسعير', ['quotes', 'squotes', 'pricing', 'pricelog', 'intlprices']], ['الملاك والأسطول', ['fleet', 'mapplan', 'suppliers', 'trucks', 'license-entry', 'trailers', 'links', 'drivers', 'agents', 'agentroom', 'supplier_change_requests']], ['الحسابات', ['ledger', 'journal', 'bank', 'invoices', 'installments', 'statement', 'aging', 'custody', 'rent_bills', 'expenses']], ['التقارير والضرايب', ['trialbal', 'income', 'cashproj', 'balancesheet', 'tax']], ['الموظفين', ['myhr', 'employees', 'attendance', 'leaves', 'payroll']], ['التسويق', ['features']], ['الإدارة', ['hq', 'decisions', 'users', 'acctdel', 'settings', 'partners', 'security', 'my2fa', 'twofaadmin', 'testcreds', 'apikeys', 'audit', 'actlog', 'itperms']], ['النظام', ['docs', 'devdocs', 'automation', 'sitestats', 'demo', 'toolshub', 'sysdec', 'opslog', 'consistency', 'backup', 'leads-import', 'accounts-import', 'dashapp', 'testsite']]];
 const NAV_IC = { hq: ['M12 3l9 5v8l-9 5-9-5V8z', 'M3 8l9 5 9-5'], documents: ['M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'], intlprices: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M3 12h18', 'M12 3a14 14 0 0 1 0 18', 'M12 3a14 14 0 0 0 0 18'], sitestats: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M22 20H2'], ratings: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'], dashboard: ['M4 4h7v7H4z', 'M13 4h7v4h-7z', 'M13 10h7v10h-7z', 'M4 13h7v7H4z'], approvals: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M8.5 12.5l2.5 2.5 4.5-5'], tasks: ['M9 6h11', 'M9 12h11', 'M9 18h11', 'M4 6h.01', 'M4 12h.01', 'M4 18h.01'],
   offers: ['M6 2h8l4 4v16H6z', 'M14 2v4h4', 'M9 13h6', 'M9 17h6'], squotes: ['M6 2h12v20H6z', 'M9 7h6', 'M9 11h6', 'M9 15h3', 'M14 15h1'], quotes: ['M4 5h16v11H9l-5 4z', 'M8 9h8', 'M8 12.5h5'], pricelog: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M21 20H3'], operations: ['M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M8 17h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6'], tracking: ['M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z', 'M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'],
   pricing: ['M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', 'M8 7h8', 'M8 12h.01', 'M12 12h.01', 'M16 12h.01', 'M8 16h.01', 'M12 16h.01', 'M16 16h.01'], trucks: ['M3 7h11v9H3z', 'M14 10h4l3 3v3h-7z', 'M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],
@@ -1367,6 +1368,179 @@ async function pageAxleLoads(main) {
     h('p', { class: 'muted' }, 'التطبيق: أي نقلة أو وزن فوق الحد القانوني بتحذّر على الشاشة وبتتسجل؛ وفوق 25% النظام بيمنع الحفظ/التحميل خالص.'));
 }
 
+// ---------- WP-34 «كبار العملاء» (2026-12-20) ----------
+// شاشة واحدة لبرنامج كبار العملاء: التصنيف A/B/C ومعاييره، مدير الحساب وبديله، الضمانات مقابل السقف،
+// مراجعة السقف باعتماد، اتفاقية مستوى الخدمة (SLA) ومستندها المطبوع، وخصم الحجم التراكمي.
+// الأرقام كلها جاية من السيرفر (compute + keyaccounts) — الواجهة مش بتحسب أي رقم بنفسها.
+async function pageKeyAccounts(main) {
+  main.textContent = '';
+  let d; try { d = await api('ka/board'); } catch (e) { main.append(h('div', { class: 'err' }, tr(e.message))); return; }
+  const role = (S.meta && S.meta.user && S.meta.user.role) || '';
+  const canTier = (d.can && (d.can.tier || []).includes(role)) || false;
+  const canAssign = (d.can && (d.can.assign || []).includes(role)) || false;
+  const canApprove = (d.can && ((d.can.approve || []).includes(role) || role === 'admin')) || false;
+  const M = (v) => (v == null || v === '' || isNaN(+v)) ? '—' : Number(v).toLocaleString('en-US');
+  const tierBadge = (t) => h('b', { style: 'padding:1px 8px;border-radius:10px;color:#fff;background:' + (t === 'A' ? '#1a7f37' : t === 'B' ? '#0b6fb8' : t === 'C' ? '#6b7280' : '#b45309') }, t || 'غير مصنف');
+  const reload = () => route();
+  let emps = []; try { emps = await api('employees'); } catch (e) { emps = []; }
+  const empOpts = (sel) => [h('option', { value: '' }, '— بدون —'), ...(emps || []).map((x) => h('option', { value: x.code, selected: sel === x.code ? '' : null }, (x.name || x.code) + ' (' + x.code + ')'))];
+
+  const post = async (path, body, msg) => { try { await api(path, { method: 'POST', body }); toast(msg || 'تم'); reload(); } catch (e) { toast(tr(e.message), true); } };
+  const put = async (path, body, msg) => { try { await api(path, { method: 'PUT', body }); toast(msg || 'تم'); reload(); } catch (e) { toast(tr(e.message), true); } };
+
+  const printSla = async (code) => { try { const r = await api('ka/sla-doc?party=' + encodeURIComponent(code)); const w = window.open('', '_blank'); if (!w) return toast('المتصفح منع فتح نافذة الطباعة', true); w.document.write(r.html); w.document.close(); } catch (e) { toast(tr(e.message), true); } };
+
+  const managerModal = (r) => {
+    const mg = h('select', { 'aria-label': 'مدير الحساب' }, empOpts(r.manager));
+    const bk = h('select', { 'aria-label': 'بديل المدير' }, empOpts(r.backup));
+    const sc = h('select', { 'aria-label': 'حد المسؤولية' }, [h('option', { value: '' }, '— بدون —'), ...(d.scopes || ['الحساب كامل', 'المبيعات والتحصيل', 'التشغيل']).map((x) => h('option', { value: x, selected: r.scope === x ? '' : null }, x))]);
+    modal('مدير حساب: ' + r.name, h('div', { class: 'form' },
+      h('p', { class: 'muted' }, 'المدير هو المسؤول عن طلبات العميل ومتابعته وتحصيله. البديل بيتولى تلقائيًا وقت إجازة المدير المعتمدة — من غير ما يتغيّر أي سجل.'),
+      h('label', {}, 'مدير الحساب'), mg, h('label', {}, 'البديل وقت الغياب'), bk, h('label', {}, 'حد المسؤولية'), sc),
+      [h('button', { class: 'btn', onclick: () => { if (mg.value && bk.value && mg.value === bk.value) return toast('البديل لازم يكون غير المدير', true); post('ka/manager', { party: r.code, manager: mg.value, backup: bk.value, scope: sc.value }, 'اتعيّن مدير الحساب'); closeModal(); } }, 'حفظ')], 560);
+  };
+
+  const tierModal = (r) => {
+    const t = h('select', { 'aria-label': 'التصنيف' }, [h('option', { value: '' }, 'إرجاع للتصنيف الآلي'), ...['A', 'B', 'C'].map((x) => h('option', { value: x, selected: r.tier === x ? '' : null }, x))]);
+    const why = h('input', { placeholder: 'سبب التصنيف اليدوي (إجباري لو اخترت تصنيف)', style: 'width:100%' });
+    modal('تصنيف العميل: ' + r.name, h('div', { class: 'form' },
+      h('p', { class: 'muted' }, 'التصنيف الآلي بيتحسب من معايير التصنيف تحت. التصنيف اليدوي بيتحفظ على العميل بسببه وبيتسجل في سجل التصنيف، ومش بيتغيّر بالتصنيف الآلي بعد كده.'),
+      h('div', { class: 'muted' }, 'الأرقام الحالية: نقلات ٩٠ يوم ' + M(r.metrics.trips90) + ' · الالتزام ' + (r.metrics.ontime_pct == null ? 'غير معروف' : r.metrics.ontime_pct + '%') + ' · حجم ١٢ شهر ' + M(r.metrics.revenue365) + ' ج.م · متأخرات ' + M(r.metrics.overdue)),
+      h('label', {}, 'التصنيف'), t, h('label', {}, 'السبب'), why),
+      [h('button', { class: 'btn', onclick: () => { if (t.value && !why.value.trim()) return toast('اكتب سبب التصنيف اليدوي', true); post('ka/tier', { party: r.code, tier: t.value, reason: why.value }, t.value ? 'اتصنّف ' + t.value : 'رجع للتصنيف الآلي'); closeModal(); } }, 'حفظ')], 560);
+  };
+
+  const reviewModal = (r) => {
+    const lim = h('input', { type: 'number', min: '0', value: r.metrics.credit_limit || 0, style: 'width:150px' });
+    const dys = h('input', { type: 'number', min: '0', value: r.metrics.credit_days || 0, style: 'width:120px' });
+    const gk = h('select', {}, ['لا شيء', 'شيك', 'ضمان بنكي', 'وديعة نقدية', 'كفيل'].map((x) => h('option', { value: x, selected: (r.guarantee && r.guarantee.kind) === x ? '' : null }, x)));
+    const ga = h('input', { type: 'number', min: '0', value: (r.guarantee && (r.guarantee.declared || r.guarantee.amount)) || 0, style: 'width:150px' });
+    const ge = h('input', { type: 'date', value: (r.guarantee && r.guarantee.exp) || '' });
+    const gr = h('input', { placeholder: 'رقم الشيك / خطاب الضمان / اسم الكفيل', style: 'width:100%' });
+    const nt = h('input', { placeholder: 'سبب المراجعة (إجباري)', style: 'width:100%' });
+    modal('مراجعة سقف: ' + r.name, h('div', { class: 'form' },
+      h('p', { class: 'muted' }, 'السقف بيتغيّر بطلب مكتوب وسبب، وبيعتمده معتمد شروط العميل الكبير (' + (d.approver || 'admin') + ') — مش بيتغيّر على طول. الضمان الساري بيغطي الالتزام فوق السقف لحد قيمته.'),
+      h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, h('div', {}, h('label', {}, 'حد الائتمان (ج.م)'), lim), h('div', {}, h('label', {}, 'مدة السداد (يوم)'), dys)),
+      h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, h('div', {}, h('label', {}, 'نوع الضمان'), gk), h('div', {}, h('label', {}, 'قيمة الضمان (ج.م)'), ga), h('div', {}, h('label', {}, 'انتهاء الضمان'), ge)),
+      h('label', {}, 'مرجع الضمان'), gr, h('label', {}, 'سبب المراجعة'), nt),
+      [h('button', { class: 'btn', onclick: () => { if (!nt.value.trim()) return toast('اكتب سبب المراجعة', true); post('ka/credit-review', { party: r.code, new_limit: lim.value, new_days: dys.value, guarantee_kind: gk.value, guarantee_amount: ga.value, guarantee_exp: ge.value, guarantee_ref: gr.value, note: nt.value }, 'اتسجل طلب مراجعة السقف — مستني اعتماد'); closeModal(); } }, 'إرسال للاعتماد')], 620);
+  };
+
+  // ملخص
+  main.append(h('div', { class: 'bar', style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center' },
+    h('h2', { style: 'margin:0' }, 'كبار العملاء'),
+    h('span', { class: 'chip' }, 'عملاء: ' + M(d.summary.total)),
+    h('span', { class: 'chip', style: 'background:#1a7f37;color:#fff' }, 'A: ' + M(d.summary.A)),
+    h('span', { class: 'chip', style: 'background:#0b6fb8;color:#fff' }, 'B: ' + M(d.summary.B)),
+    h('span', { class: 'chip', style: 'background:#6b7280;color:#fff' }, 'C: ' + M(d.summary.C)),
+    h('span', { class: 'chip', style: 'background:#b45309;color:#fff' }, 'غير مصنف: ' + M(d.summary.unclassified)),
+    h('span', { class: 'chip' }, 'عليهم مدير حساب: ' + M(d.summary.with_manager) + ' من ' + M(d.summary.total))));
+  main.append(h('p', { class: 'muted' }, 'أرقام الفترة: نقلات آخر ٩٠ يوم من ' + d.ranges.from90 + ' · الحجم التراكمي آخر ١٢ شهر من ' + d.ranges.from365 + '. كل الأرقام من حساب النقلات والأرصدة نفسه (مفيش رقم محسوب مرتين).'));
+
+  if (!d.criteria.set) main.append(h('div', { class: 'err', style: 'padding:10px;margin:8px 0;border-radius:8px' }, h('b', {}, 'معايير التصنيف محتاجة قرار محمد: '), 'مفيش تصنيف آلي لحد ما تتسجل معايير A/B/C (قرار #25 في شيت القرارات). التصنيف اليدوي شغال عادي.'));
+
+  // معايير التصنيف
+  const critBox = h('div', { class: 'panel', style: 'margin:10px 0' });
+  const critRow = (t) => { const c = (d.criteria.cfg && d.criteria.cfg[t]) || {};
+    const i = (k, ph) => h('input', { type: 'number', min: '0', value: c[k] == null ? '' : c[k], placeholder: ph, style: 'width:110px' });
+    return h('tr', {}, h('td', {}, tierBadge(t)), h('td', {}, i('min_trips', 'نقلات')), h('td', {}, i('min_ontime_pct', '٪')), h('td', {}, i('min_revenue', 'ج.م')), h('td', {}, i('max_overdue', 'ج.م')));
+  };
+  const critInputs = {};
+  const critTable = h('table', { class: 'mini' },
+    h('thead', {}, h('tr', {}, ['التصنيف', 'أقل عدد نقلات (٩٠ يوم)', 'أقل التزام %', 'أقل حجم ١٢ شهر (ج.م)', 'أقصى متأخرات مسموحة (ج.م)'].map((x) => h('th', {}, x)))),
+    h('tbody', {}, ['A', 'B', 'C'].map((t) => { const tr = critRow(t); critInputs[t] = [...tr.querySelectorAll('input')]; return tr; })));
+  critBox.append(h('h4', {}, 'معايير التصنيف A/B/C'), h('p', { class: 'muted' }, 'التصنيف بيتحدد بأول تصنيف تنطبق عليه كل شروطه، من A لـ C. سيب خانة فاضية = الشرط مش مستخدم.'),
+    critTable, h('div', { class: 'bar', style: 'margin-top:8px' }, canApprove ? h('button', { class: 'btn', onclick: () => {
+      const out = {}; for (const t of ['A', 'B', 'C']) { const [tr, on, rv, ov] = critInputs[t]; const o = {};
+        if (tr.value !== '') o.min_trips = +tr.value; if (on.value !== '') o.min_ontime_pct = +on.value; if (rv.value !== '') o.min_revenue = +rv.value; if (ov.value !== '') o.max_overdue = +ov.value;
+        if (Object.keys(o).length) out[t] = o; }
+      put('ka/criteria', { criteria: out }, 'اتحفظت معايير التصنيف');
+    } }, 'حفظ المعايير') : h('span', { class: 'muted' }, 'معايير التصنيف يعتمدها معتمد شروط العميل الكبير (' + (d.approver || 'admin') + ')')),
+    canTier ? h('button', { class: 'btn ghost', onclick: async () => { try { const r = await api('ka/classify', { method: 'POST', body: {} }); toast('اتصنّف آليًا: ' + r.changed + ' عميل اتغيّر تصنيفه'); reload(); } catch (e) { toast(tr(e.message), true); } } }, 'تشغيل التصنيف الآلي') : null);
+  main.append(critBox);
+
+  // SLA
+  const slaBox = h('div', { class: 'panel', style: 'margin:10px 0' });
+  const slaInputs = {};
+  const slaTable = h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['التصنيف', 'مهلة الرد (ساعة)', 'مهلة التنفيذ (يوم)', 'جزاء عدم الالتزام % من النقلة'].map((x) => h('th', {}, x)))),
+    h('tbody', {}, ['A', 'B', 'C'].map((t) => { const c = (d.sla.cfg && d.sla.cfg[t]) || {};
+      const a = h('input', { type: 'number', min: '0', value: c.resp_hours == null ? '' : c.resp_hours, placeholder: 'بقرار محمد', style: 'width:120px' });
+      const b = h('input', { type: 'number', min: '0', value: c.exec_days == null ? '' : c.exec_days, placeholder: 'بقرار محمد', style: 'width:120px' });
+      const p = h('input', { type: 'number', min: '0', max: '100', value: c.penalty_pct == null ? '' : c.penalty_pct, placeholder: 'بقرار محمد', style: 'width:120px' });
+      slaInputs[t] = [a, b, p];
+      return h('tr', {}, h('td', {}, tierBadge(t)), h('td', {}, a), h('td', {}, b), h('td', {}, p)); })));
+  slaBox.append(h('h4', {}, 'اتفاقية مستوى الخدمة (SLA)'), h('p', { class: 'muted' }, 'مهل الرد والتنفيذ وجزاء عدم الالتزام لكل تصنيف (قرار #26). المستند المطبوع لكل عميل بيطبع الخانة فاضية ومكتوب جنبها «بقرار محمد» لحد ما تتسجل هنا.'),
+    slaTable, h('div', { class: 'bar', style: 'margin-top:8px' }, canApprove ? h('button', { class: 'btn', onclick: () => {
+      const out = {}; for (const t of ['A', 'B', 'C']) { const [a, b, p] = slaInputs[t]; const o = {};
+        if (a.value !== '') o.resp_hours = +a.value; if (b.value !== '') o.exec_days = +b.value; if (p.value !== '') o.penalty_pct = +p.value;
+        if (Object.keys(o).length) out[t] = o; }
+      put('ka/sla', { sla: out }, 'اتحفظت مهل الاتفاقية');
+    } }, 'حفظ المهل') : h('span', { class: 'muted' }, 'المهل والجزاءات يعتمدها معتمد شروط العميل الكبير (' + (d.approver || 'admin') + ')')));
+  main.append(slaBox);
+
+  // شرائح الحجم
+  const volBox = h('div', { class: 'panel', style: 'margin:10px 0' });
+  const volRows = h('div', {});
+  const drawVol = (list) => {
+    volRows.replaceChildren(...(list || []).map((t, i) => {
+      const f = h('input', { type: 'number', min: '0', value: t.from_egp, style: 'width:140px' });
+      const p = h('input', { type: 'number', min: '0', max: '100', value: t.pct, style: 'width:100px' });
+      f.dataset.k = 'from'; p.dataset.k = 'pct';
+      return h('div', { style: 'display:flex;gap:8px;align-items:center;margin:4px 0' }, h('span', { class: 'muted' }, 'من (ج.م)'), f, h('span', { class: 'muted' }, 'خصم %'), p,
+        h('button', { class: 'btn ghost sm', onclick: () => { list.splice(i, 1); drawVol(list); } }, 'حذف'));
+    }));
+    if (!(list || []).length) volRows.append(h('p', { class: 'muted' }, 'مفيش شرائح — خصم الحجم صفر لحد ما تتسجل (قرار محمد).'));
+  };
+  const volList = (d.volume_tiers || []).map((t) => ({ from_egp: t.from_egp, pct: t.pct }));
+  drawVol(volList);
+  volBox.append(h('h4', {}, 'خصم الحجم التراكمي'), h('p', { class: 'muted' }, 'الخصم بيتحدد من إجمالي تعامل العميل مع ديزل في آخر ١٢ شهر (حجم تراكمي)، والحساب في pricing.js. الشاشة بتعرض الخصم المقترح بس — تطبيقه على عرض السعر بيحتاج اعتماد الشروط.'),
+    volRows, h('div', { class: 'bar', style: 'margin-top:8px' }, canApprove ? [h('button', { class: 'btn ghost sm', onclick: () => { volList.push({ from_egp: 0, pct: 0 }); drawVol(volList); } }, '+ شريحة'),
+      h('button', { class: 'btn', onclick: () => { const rows = [...volRows.querySelectorAll('div')].filter((x) => x.querySelector('input')); const out = rows.map((x) => ({ from_egp: +(x.querySelector('input[data-k="from"]') || {}).value || 0, pct: +(x.querySelector('input[data-k="pct"]') || {}).value || 0 })); put('ka/volume', { tiers: out }, 'اتحفظت شرائح الحجم'); } }, 'حفظ الشرائح')] : h('span', { class: 'muted' }, 'شرائح الحجم يعتمدها معتمد شروط العميل الكبير')));
+  main.append(volBox);
+
+  // مراجعات السقف المعلقة
+  let revs = []; try { revs = (await api('ka/reviews')).rows || []; } catch (e) { revs = []; }
+  const pend = revs.filter((r) => String(r.status) === 'بانتظار الاعتماد');
+  if (revs.length) {
+    const revBox = h('div', { class: 'panel', style: 'margin:10px 0' }, h('h4', {}, 'مراجعات السقف (' + pend.length + ' بانتظار الاعتماد)'),
+      h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['العميل', 'من', 'إلى', 'الضمان', 'السبب', 'مين طلب', 'الحالة', ''].map((x) => h('th', {}, x)))),
+        h('tbody', {}, revs.slice(0, 30).map((r) => h('tr', {},
+          h('td', { dir: 'ltr' }, r.party), h('td', {}, M(r.old_limit)), h('td', {}, M(r.new_limit)),
+          h('td', {}, (r.guarantee_kind || 'لا شيء') + ' ' + M(r.guarantee_amount)), h('td', { class: 'muted' }, r.note || ''),
+          h('td', {}, r.by || ''), h('td', {}, r.status + (r.decided_by ? ' · ' + r.decided_by : '')),
+          h('td', {}, (String(r.status) === 'بانتظار الاعتماد' && canApprove) ? [h('button', { class: 'btn sm', onclick: () => post('ka/decide', { id: r.id, approve: true, note: 'اعتماد من شاشة كبار العملاء' }, 'اتعتمد السقف') }, 'اعتماد'),
+            h('button', { class: 'btn ghost sm', onclick: () => post('ka/decide', { id: r.id, approve: false, note: 'مرفوض من شاشة كبار العملاء' }, 'اترفض الطلب') }, 'رفض')] : null))))));
+    main.append(revBox);
+  }
+
+  // جدول العملاء
+  const tbl = h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['العميل', 'التصنيف', 'مدير الحساب', 'نقلات ٩٠ يوم', 'الالتزام', 'حجم ١٢ شهر', 'مستحق / متأخر', 'سقف / ضمان', 'SLA', ''].map((x) => h('th', {}, x)))),
+    h('tbody', {}, (d.rows || []).map((r) => h('tr', {},
+      h('td', {}, h('a', { href: '#/party/' + encodeURIComponent(r.code) }, r.name), h('div', { class: 'muted', dir: 'ltr' }, r.code)),
+      h('td', {}, tierBadge(r.tier), h('div', { class: 'muted' }, r.tier_mode === 'يدوي' ? 'يدوي' : 'آلي')),
+      h('td', {}, r.manager_name || r.manager || '—', r.backup ? h('div', { class: 'muted' }, 'البديل: ' + (r.backup_name || r.backup) + (r.on_leave ? ' (شغال دلوقتي)' : '')) : null),
+      h('td', {}, M(r.metrics.trips90)),
+      h('td', {}, r.metrics.ontime_pct == null ? '—' : r.metrics.ontime_pct + '%'),
+      h('td', {}, M(r.metrics.revenue365)),
+      h('td', {}, M(r.metrics.balance), h('div', { class: 'muted' }, 'متأخر ' + M(r.metrics.overdue))),
+      h('td', {}, M(r.metrics.credit_limit), h('div', { class: 'muted' }, r.guarantee && r.guarantee.active ? r.guarantee.kind + ' ' + M(r.guarantee.amount) : 'بدون ضمان')),
+      h('td', {}, r.sla && (r.sla.resp_hours || r.sla.exec_days) ? [r.sla.resp_hours ? h('div', {}, 'رد ' + r.sla.resp_hours + ' س') : null, r.sla.exec_days ? h('div', {}, 'تنفيذ ' + r.sla.exec_days + ' ي') : null] : h('span', { class: 'muted' }, 'لسه')),
+      h('td', { style: 'white-space:nowrap' }, canAssign ? h('button', { class: 'btn ghost sm', onclick: () => managerModal(r) }, 'مدير') : null,
+        canTier ? h('button', { class: 'btn ghost sm', onclick: () => tierModal(r) }, 'تصنيف') : null,
+        canAssign ? h('button', { class: 'btn ghost sm', onclick: () => reviewModal(r) }, 'سقف') : null,
+        h('button', { class: 'btn ghost sm', onclick: () => printSla(r.code) }, 'SLA'),
+        r.pending_review ? h('div', { class: 'muted' }, 'مراجعة سقف معلقة #' + r.pending_review.id) : null)))));
+  main.append(h('h3', {}, 'العملاء'), h('div', { class: 'tblwrap' }, tbl));
+
+  // لوحة المدراء
+  let mgrs = null; try { mgrs = await api('ka/managers'); } catch (e) { mgrs = null; }
+  if (mgrs && (mgrs.rows || []).length) {
+    main.append(h('h3', {}, 'حسابات كل مدير'),
+      h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['المدير', 'عدد الحسابات', 'حجم ١٢ شهر', 'مستحق', 'متأخر'].map((x) => h('th', {}, x)))),
+        h('tbody', {}, mgrs.rows.map((m) => h('tr', {}, h('td', {}, m.name), h('td', {}, M(m.accounts.length)), h('td', {}, M(m.revenue365)), h('td', {}, M(m.balance)), h('td', {}, M(m.overdue)))))));
+  }
+}
+
 async function route() {
   closeOverlay(); S.routeN = (S.routeN || 0) + 1; recEl = null;
   if (!S.meta || S.meta.user.must_change || S.meta.applicant || S.meta.driver || S.meta.agent) return; clearInterval(trkTimer); if (S.meta.portal) return portalRoute(); pillsOwner(); shell();
@@ -1406,6 +1580,7 @@ async function route() {
     else if (k === 'apikeys' && ['admin', 'executive'].includes(S.meta.user.role)) await pageApiKeys(main);
     else if (k === 'mapplan') await pageMapPlan(main);
     else if (k === 'axleloads') await pageAxleLoads(main);
+    else if (k === 'keyaccounts') await pageKeyAccounts(main);   // WP-34: كبار العملاء
     else if (k === 'dashapp' || k === 'testsite') { location.hash = '#/dashboard'; return; }   // 2026-12-11: التاب بيفتح في نفس المكان، والرابط نفسه خارجي
     else if (k === 'guide') await pageGuide(main);
     else if (k === 'statement') { let c = parts[1] || ''; try { c = decodeURIComponent(c); } catch {} await pageStatement(main, c); }
