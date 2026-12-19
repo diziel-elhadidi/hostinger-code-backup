@@ -441,6 +441,20 @@ async function load(e, force) {
   const slot = { at: Date.now() }; slot.req = api(e).then((d) => { S.data[e] = d; return d; }).finally(() => { if (LOADING[e] === slot) delete LOADING[e]; }); LOADING[e] = slot; return slot.req;
 }
 const invalidate = () => { S.data = {}; S.dash = null; S.sqLeads = null; };
+async function loadAllRows(e) {
+  // 2026-12-19 (طلب المالك): البورد لازم يعرض كل الصفوف — مش أول صفحة. بنقرا صفحات per=500 لحد ما نوصل للإجمالي.
+  const out = []; let page = 0, total = null;
+  for (let i = 0; i < 20; i++) {
+    const d = await api(e + '?per=500&page=' + page);
+    const rows = Array.isArray(d) ? d : ((d && d.rows) || []);
+    if (Array.isArray(d)) total = rows.length; else total = (d && d.total) || rows.length;
+    out.push(...rows);
+    if (!rows.length || out.length >= total) break;
+    page++;
+  }
+  S.data[e] = out; return out;
+}
+
 async function ensureRefs(entKey, force) {
   const ent = S.meta.entities[entKey]; const need = new Set(ent.fields.filter(f => f.t === 'ref' && S.meta.entities[f.ref]).map(f => f.ref));
   const miss = [...need].filter(e => force || !S.data[e]); if (!miss.length) return;   // h56: طلب واحد لكل قوايم الربط بدل طلب لكل قايمة
@@ -2427,7 +2441,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     { const known = new Set((ent.fields || []).map(f => f.k)); for (const k of [...sp.keys()]) if (k.startsWith('f.') && !known.has(k.slice(2))) sp.delete(k); }
     sp.set('per', String(perPage || 100)); if (ui.arch) sp.set('arch', '1'); if (key === 'tasks' && ui.scope) sp.set('scope', ui.scope); if (key === 'tasks' && ui.autoOnly) sp.set('auto', '1'); if (navKey && pv) sp.set('pside', navKey); if (ui.quick && ui.quick !== '__open' && quickField()) sp.set('f.' + quickField(), ui.quick); return sp.toString(); };
   const quickField = () => { if (key === 'tasks') { const rv = ent.fields.find(x => x.k === 'review_state'); if (rv) return rv.k; } const f = ent.fields.find(x => (x.k === 'type' || x.k === 'status' || x.k === 'stage') && (x.opts || x.filter)); return f ? f.k : ''; };
-  if (kanban()) { await refsP; try { await load(key, true); } catch { } } else await Promise.all([refsP, loadPage()]);   // h56/h57: طلبين بالكتير وبيبدأوا مع بعض
+  if (kanban()) { await refsP; try { if (key === 'tasks') await loadAllRows('tasks'); else await load(key, true); } catch { } } else await Promise.all([refsP, loadPage()]);   // h56/h57: طلبين بالكتير وبيبدأوا مع بعض
   const all = (pv ? (kanban() ? (S.data[key] || []) : (pageData.rows || [])).filter(r => pv.is(r.type)) : (kanban() ? (S.data[key] || []) : (pageData.rows || []))).filter(r => !rowFilter || rowFilter(r));   // 2026-12-08: الفلترة والبحث بيقروا الصفحة اللي جاية من السيرفر مش الكاش القديم (كانت القايمة تفضل فاضية)
   const base = all; let rows;
   { const fromUrl = listReadUrl(); if (fromUrl && (!S.ui[uiKey]._urlSeeded || location.hash.includes('?'))) {   // h55: الشاشة تفتح بنفس الفلتر اللي في الرابط
