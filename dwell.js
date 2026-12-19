@@ -139,6 +139,8 @@ function driverView(o) {
   if (!anyVisible) {
     for (const k of ['fee_egp', 'fee_per_hour', 'billable_blocks', 'billable_hours', 'invoice', 'fee_before_discount', 'discount_egp', 'discount_pct', 'discount_reason', 'discount_by', 'discount_at', 'fee_after_discount', 'block_fee_egp', 'block_hours', 'basis']) delete v[k];
     v.dwell_hidden = true;
+    v.dwell = { load: hs.load, unload: hs.unload };   // 2026-12-19: ولا سعر البلوك ولا طوله يتسرّب جوه dwell قبل السماح
+    return v;
   } else {
     v.dwell_hidden = false;
     v.block_hours = hs.block_hours; v.block_fee_egp = hs.block_fee_egp;
@@ -149,7 +151,7 @@ function driverView(o) {
 // نسخة العطلة اللي بتوصل لشاشة السواق (كانت K.detView مباشرة)
 function driverDet(o) {
   const hs = driverHours(o);
-  if (!hs.load.visible && !hs.unload.visible) return { hidden: true, dwell: hs, terms: '', status: '', load_hours: null, unload_hours: null };
+  if (!hs.load.visible && !hs.unload.visible) return { hidden: true, dwell: { load: hs.load, unload: hs.unload }, terms: '', status: '', load_hours: null, unload_hours: null };   // 2026-12-19: مفيش سعر/طول بلوك جوه dwell قبل السماح
   const K = require('./compute'); const d = K.detView(o, 'supplier', false, true) || {};
   return Object.assign({ hidden: false, dwell: hs, block_hours: hs.block_hours, block_fee_egp: hs.block_fee_egp }, d);
 }
