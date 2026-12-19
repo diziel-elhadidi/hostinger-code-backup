@@ -48,8 +48,8 @@ function ensure(key) {
   const now = (typeof D.now === 'function') ? D.now() : new Date().toISOString();
   const code = nextCode();
   try {
-    D.db.prepare("INSERT INTO tasks(code,title,kind,assignee,status,details,operation,req_text,sec_audience,sec_sensitive,sec_level,close_criteria,origin_source,origin_ref,target_output,target_receiver,created_at,updated_at,created_by,auto_key,fields_auto,dept) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-      .run(code, title, kind, who, 'جديدة', req, operation, req, who, 'لا', 'عادي', close, (operation ? 'العملية ' : 'الطلب ') + (operation || offer), (operation || offer), out, recv, now, now, 'النظام (مهمة العملية)', key + '#' + Date.now(), 'all', (operation ? 'التشغيل' : 'المبيعات والعملاء'));
+    D.db.prepare("INSERT INTO tasks(code,title,kind,assignee,status,details,operation,req_text,sec_audience,sec_sensitive,sec_level,close_criteria,origin_source,origin_ref,target_output,target_receiver,created_at,updated_at,created_by,auto_key,fields_auto,dept,verified_at,verified_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .run(code, title, kind, who, 'جديدة', req, operation, req, who, 'لا', 'عادي', close, (operation ? 'العملية ' : 'الطلب ') + (operation || offer), (operation || offer), out, recv, now, now, 'النظام (مهمة العملية)', key + '#' + Date.now(), 'all', (operation ? 'التشغيل' : 'المبيعات والعملاء'), now, 'النظام (تلقائي)');
   } catch (e) { const h = openFor(key); if (h) return String(h.code); throw e; }
   try { D.db.prepare("INSERT INTO audit(at,user,action,entity,code,detail,executor,task_ref) VALUES(datetime('now'),?,?,?,?,?,?,?)").run('system', 'autofill', 'tasks', code, JSON.stringify({ why: 'auto task per ' + (operation ? 'operation' : 'offer'), key, fields: 'all' }), 'agent', code); } catch (e) {}
   return code;
@@ -68,8 +68,8 @@ function ensureEdit(title, ref) {
   const key = 'edit:' + String(ref || '') + '#' + Date.now();
   const now = (typeof D.now === 'function') ? D.now() : new Date().toISOString();
   const code = nextCode();
-  D.db.prepare("INSERT INTO tasks(code,title,kind,assignee,status,details,req_text,sec_audience,sec_sensitive,sec_level,close_criteria,origin_source,origin_ref,target_output,target_receiver,created_at,updated_at,created_by,auto_key,dept) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-    .run(code, t.slice(0, 160), 'تعديل آلي', 'الواجهة', 'جديدة', t, t, 'الواجهة', 'لا', 'عادي', 'حفظ التعديل', 'الواجهة', String(ref || ''), 'تعديل محفوظ', 'الواجهة', now, now, 'النظام (تعديل آلي)', key, deptOfRef(ref));
+  D.db.prepare("INSERT INTO tasks(code,title,kind,assignee,status,details,req_text,sec_audience,sec_sensitive,sec_level,close_criteria,origin_source,origin_ref,target_output,target_receiver,created_at,updated_at,created_by,auto_key,dept,verified_at,verified_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    .run(code, t.slice(0, 160), 'تعديل آلي', 'الواجهة', 'جديدة', t, t, 'الواجهة', 'لا', 'عادي', 'حفظ التعديل', 'الواجهة', String(ref || ''), 'تعديل محفوظ', 'الواجهة', now, now, 'النظام (تعديل آلي)', key, deptOfRef(ref), now, 'النظام (تلقائي)');
   try { D.db.prepare("INSERT INTO audit(at,user,action,entity,code,detail,executor,task_ref) VALUES(datetime('now'),?,?,?,?,?,?,?)").run('system', 'autocreate', 'tasks', code, JSON.stringify({ why: 'auto task for a UI edit', path: ref }), 'agent', code); } catch (e) {}
   return code;
 }
