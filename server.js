@@ -1701,6 +1701,8 @@ async function apiInner(req, res, url) {
         else if (needsEmailCode) { D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: CH.why(u), no_email: true }); throw new HttpErr(403, 'حسابك يحتاج إيميل مسجلًا للدخول. اطلب من الشركة إضافة إيميلك على الحساب، وبعدها سيصلك كود دخول على الإيميل.'); }   // قرار محمد 110220055: لا دخول بدون كود
         else { D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: CH.why(u) }); throw new HttpErr(403, 'الدخول يحتاج كودًا بالبريد وغير متاح لحسابك. كلّم مدير النظام ليضبط البريد أو يفعّل تطبيق التوثيق.'); } }
       else if (!b.otp) { let passAdmin = false;
+        // مؤقتًا (طلب المالك 2026-12-19): حساب التصوير shot يدخل من غير كود لحد ما شاشة الكود تتأكد على أجهزة حقيقية.
+        if (u && u.username === 'shot') passAdmin = true;
         // 2026-12-15: عنوان لا يستقبل = لا كود سيصل. والرد هنا بعد كلمة مرور صحيحة، فلا كشف لحساب أحد.
         if (!ML.deliverable(em)) { D.audit(u.username, 'login_otp_blocked_email', 'users', u.username, { email: em }); throw new HttpErr(403, 'البريد المسجل على حسابك لا يستقبل رسائل، فلن يصلك كود. تواصل مع الشركة لتحديث البريد أو تفعيل طريقة دخول أخرى.'); }
         const oc2 = OTP.issue(u, did); const code = oc2 && oc2.code; if (oc2) { if (process.env.DIZIEL_OTP_ECHO_FILE) { try { require('./otpecho').append(u.username, code); } catch (e) {} } let okSend = false; try { okSend = await CH.send(u, code, 5); } catch {} if (!okSend && u.role === 'admin' && !isPortal && process.env.DIZIEL_BREAKGLASS === '1') { D.audit(u.username, 'login_otp_breakglass_sendfail', 'users', u.username); passAdmin = true; D.db.prepare('DELETE FROM login_otp WHERE user_id=?').run(u.id); }
