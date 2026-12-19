@@ -132,8 +132,8 @@ function run(D, force) {
     if (!want.has(key) && cur.status !== 'مكتملة' && cur.status !== 'ملغاة') {
       let demo = false;
       if (String(key).startsWith('op:')) { try { const r = db.prepare('SELECT is_test FROM operations WHERE code=?').get(String(key).slice(3)); demo = !!(r && r.is_test === 1); } catch (e) {} }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
-      db.prepare('UPDATE tasks SET status=?,done_at=?,updated_at=?,updated_by=?,result=? WHERE id=?')
-        .run(demo ? 'ملغاة' : 'مكتملة', now, now, AUTO_BY, demo ? 'ملغاة — بيانات تجريبية: مصدرها رحلة عليها is_test' : 'اتقفلت لوحدها: المصدر اتقفل في النظام', cur.id);
+      // 2026-12-19 (قرار المالك): ممنوع أي تغيير حالة تلقائي — بنسجل الحدث في action_log بس.
+      try { db.prepare("INSERT INTO action_log (at,user_id,username,role,surface,action,entity,entity_id,item_code,detail,ok) VALUES (?,0,'system:auto-close','service','script','auto_close_noop','tasks',?,?,?,1)").run(now, String(cur.id), String(cur.code || ''), JSON.stringify({ auto_key: key, would_be: demo ? 'ملغاة' : 'مكتملة', note: 'إقفال تلقائي متوقف بقرار المالك 19 ديسمبر' })); } catch (e) {}
       closed++;
     }
   }
