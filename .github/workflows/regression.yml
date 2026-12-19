@@ -90,6 +90,36 @@ jobs:
           if [ "$skip" -gt 0 ]; then echo "::error::تيستات محجوبة ($skip):${SKIPN} — تيست بيحجب نفسه مش بيحرس"; fail=$((fail+1)); fi
           [ "$fail" -eq 0 ] || exit 1
 
+      # 2026-12-19 (أمر main): ٤٩ ملف .test.cjs و٢ ملف .check.cjs مكانوا مش بيتشغلوا في الـCI خالص.
+      # الفرع كان ممكن يطلع أخضر وهم عمرهم ما اشتغلوا. نفس القاعدة: أي ✗ أو SKIP = فشل.
+      - name: تيستات cjs (test/*.test.cjs · test/*.check.cjs)
+        env:
+          NODE_ENV: test
+          DZ_ENVGUARD_CI: '1'
+          DZ_SRC_DB: ${{ github.workspace }}/ops-data/app.db
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          set +e
+          fail=0; n=0; skip=0; SKIPN=""
+          for f in test/*.test.cjs test/*.check.cjs; do
+            [ -e "$f" ] || continue
+            n=$((n+1))
+            timeout -k 5 180 node "$f" > /tmp/dz-cjs.out 2>&1
+            rc=$?
+            if grep -qE '^SKIP' /tmp/dz-cjs.out; then skip=$((skip+1)); SKIPN="$SKIPN $(basename "$f")[$(grep -m1 -E '^SKIP' /tmp/dz-cjs.out | cut -c1-90)]"; fi
+            if [ "$rc" -ne 0 ] || grep -qE '^✗|^FAIL ' /tmp/dz-cjs.out; then
+              fail=$((fail+1))
+              err=$(grep -m1 -A2 -E "Error|✗|FAIL |Cannot find|SKIP|ENOENT|not defined" /tmp/dz-cjs.out | tr -d "\r" | tr "\n" " " | cut -c1-400)
+              echo "::error file=$f::فشل التيست $f (rc=$rc) — ${err}"
+              echo "===== FAILED: $f (rc=$rc) ====="
+              tail -30 /tmp/dz-cjs.out
+            fi
+          done
+          echo "cjs: $n · فاشلة: $fail · محجوبة: $skip"
+          echo "::warning::cjs: $n · فاشلة: $fail · محجوبة: $skip — ${SKIPN:-لا شيء}"
+          if [ "$skip" -gt 0 ]; then echo "::error::cjs محجوبة ($skip):${SKIPN} — تيست بيحجب نفسه مش بيحرس"; fail=$((fail+1)); fi
+          [ "$fail" -eq 0 ] || exit 1
+
       - name: سويب الانحدار على قاعدة مزروعة
         env:
           NODE_ENV: test
