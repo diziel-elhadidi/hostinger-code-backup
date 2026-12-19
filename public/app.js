@@ -2022,7 +2022,7 @@ const BOARDS = {
       const body = { stage: to }; if (to === 'مفقودة') { const why = await askText('سبب الخسارة:', '', { required: true, ok: 'تحديد كمفقودة' }); if (why === null) return false; body.reason = why.trim(); }
       if (to === 'تم الفوز' && !r.client) { const ct = await askClientType(r.name); if (!ct) return false; body.client_type = ct; }
       const res = await api('leads/' + r.code, { method: 'PUT', body }); offerNote(res); return res && res.client ? { status: `${to} (${res.client})` } : null; } },
-  tasks: { col: 'status', cols: () => ['جديدة', 'تم التنفيذ — بانتظار التوثيق', 'بانتظار مراجعة كلود', 'بانتظار اعتمادك', 'معتمد'],
+  tasks: { col: 'status', cols: () => ['جديدة', 'قيد التنفيذ', 'تم التنفيذ — بانتظار التوثيق', 'بانتظار مراجعة كلود', 'بانتظار اعتمادك', 'معتمد'],
     // 2026-12-19 (طلب محمد): ٣ عدّادات فوق شاشة المهام — محسوبة من البيانات، مش مكتوبة بالإيد.
     // الإجمالي = بنود الخطة المستوردة · المنفّذ = مكتملة AND proof_kind='proof' · الباقي = الفرق.
     only: (r) => { const f = S.dzPlanF || ''; if (!f) return true;
@@ -2058,7 +2058,7 @@ const BOARDS = {
             h('li', {}, tr('معايير القبول: ألوان الهوية بس (كحلي #1B2A31 وأبيض) في المودين، مفيش زرار مخفي بلا سبب، مفيش زرار ميت، كل شاشة توصلها من القايمة، مفيش شاشة معلّقة.')),
             h('li', {}, tr('كل خطوة تتسجل: مين عملها وامتى.')),
             h('li', {}, tr('مفيش حد يغيّر حالة مهمة غير صاحبها بالسحب — مفيش إقفال تلقائي.'))))); },
-    colors: { 'جديدة': '#1B2A31', 'تم التنفيذ — بانتظار التوثيق': '#33505D', 'بانتظار مراجعة كلود': '#3E5F6E', 'بانتظار اعتمادك': '#486B7B', 'معتمد': '#2A4552' }, addIn: (c) => c === 'جديدة', addLabel: 'مهمة جديدة', projects: true,
+    colors: { 'جديدة': '#1B2A31', 'قيد التنفيذ': '#2A3F49', 'تم التنفيذ — بانتظار التوثيق': '#33505D', 'بانتظار مراجعة كلود': '#3E5F6E', 'بانتظار اعتمادك': '#486B7B', 'معتمد': '#2A4552' }, addIn: (c) => c === 'جديدة', addLabel: 'مهمة جديدة', projects: true,
     card: (r, ui) => { const noPf = r.status === 'بانتظار الاعتماد' && !String(r.proof_url || '').trim();
       const sub = [ui && ui.project ? '' : (r.project_name || ''), r.assignee_name ? ('المكلّف: ' + r.assignee_name) : '', r.created_by ? ('أنشأها: ' + r.created_by + (r.created_at ? ' • ' + fmtDate(r.created_at) : '')) : ''].filter(Boolean).join(' • ');
       const next = [r.due ? ('الاستحقاق: ' + fmtDate(r.due) + (r.due_status && r.due_status !== 'قادمة' ? ' • ' + r.due_status : '')) : 'بدون تاريخ استحقاق', r.approved_by ? ('اعتمدها: ' + r.approved_by + (r.approved_at ? ' • ' + fmtDate(r.approved_at) : '')) : '', r.reject_reason ? ('سبب الرفض: ' + r.reject_reason) : '', noPf ? 'مفيش إثبات — مينفعش تتعمد' : '',
@@ -2125,6 +2125,14 @@ function boardView(main, { key, ent, rows, ui, openForm, draw }) {
       null),
     h('div', { class: 'ksearch' }, h('input', { type: 'search', placeholder: 'بحث بالاسم أو رقم الموبايل أو الكود…', value: ui.search || '', oninput: (e) => { ui.search = e.target.value; clearTimeout(ui.t); ui.t = setTimeout(() => { const pos = e.target.selectionStart; draw(); const s = main.querySelector('.ksearch input'); if (s) { s.focus(); s.setSelectionRange(pos, pos); } }, 250); } }), q ? h('small', { class: 'muted' }, `${list.length} نتيجة`) : null),
     ...[cur && cur.details ? h('p', { class: 'muted', style: 'margin:-4px 0 10px' }, cur.details) : null, pjBar, B.top ? B.top(rows, ui, draw) : null, B.note ? h('p', { class: 'muted', style: 'margin:0 0 10px' }, B.note) : null, h('div', { class: 'kboard' + (cols.length > 5 ? ' kb-slim' : ''), style: cols.some(isShut) ? 'grid-template-columns:' + cols.map(c => isShut(c) ? '52px' : matchMedia('(max-width:820px)').matches ? '82vw' : cols.length > 5 ? 'minmax(204px,1fr)' : 'minmax(264px,1fr)').join(' ') : null }, cols.map(colEl))].filter(Boolean));
+  {   // 2026-12-19 (طلب المالك): أي حالة مالهاش عمود تتعرض بتحذير ظاهر — مفيش صفوف تختفي بصمت. ومجموع الأعمدة لازم يساوي اللي فوق.
+    const seen = new Map(); for (const r of list) { const st = String(r[B.col] == null ? '' : r[B.col]); if (!cols.includes(st)) seen.set(st, (seen.get(st) || 0) + 1); }
+    const sumCols = cols.reduce((a, c) => a + list.filter((r) => String(r[B.col]) === c).length, 0);
+    const notes = [];
+    if (seen.size) notes.push('حالات مش ليها عمود في البورد: ' + [...seen.entries()].map(([s, n]) => '«' + (s || '(فاضي)') + '» ×' + n).join(' · '));
+    if (sumCols !== list.length) notes.push('مجموع الأعمدة ' + sumCols + ' لا يساوي الصفوف المعروضة ' + list.length);
+    if (notes.length) main.insertBefore(h('div', { class: 'err', style: 'margin:0 0 10px;padding:8px 10px;border:1px solid #b00020;border-radius:8px;font-size:12.5px' }, '⚠ ' + notes.join(' — ')), main.firstChild ? main.firstChild.nextSibling : null);
+  }
 }
 function projectForm(row) {
   load('employees').catch(() => []).then(E => { const nm = h('input', { value: row ? row.name : '' }), mg = h('select', {}, h('option', { value: '' }, '— بدون —'), E.map(x => h('option', { value: x.code, selected: row && row.manager === x.code }, `${x.code} — ${x.name}`))), st = h('select', {}, ['نشط', 'متوقف', 'منتهي'].map(x => h('option', { value: x, selected: row && row.status === x }, x))), due = h('input', { type: 'date', value: row ? row.due || '' : '' }), det = h('textarea', { rows: 3 }, row ? row.details || '' : ''), err = h('div', { class: 'err' });
@@ -2288,7 +2296,9 @@ async function pageTasksTabs(main, openCode, appKey) {
   frame.addEventListener('load', fit);
   const STL = ['جديدة', 'قيد التنفيذ', 'بانتظار الاعتماد', 'مكتملة', 'ملغاة'];
   const cnt = (k) => { if (k === 'auto') return (stats && stats.autoBy) ? stats.autoBy : null; const o = stats && stats[k]; return (o && typeof o === 'object') ? o : null; };   // auto: الإجمالي في stats.auto وتفريد الحالات في stats.autoBy
-  const totTxt = (k) => { if (k === 'auto') return (stats && stats.auto != null) ? ('الإجمالي ' + stats.auto) : ''; if (k === 'human') return (stats && stats.humans != null) ? ('الإجمالي ' + stats.humans) : ''; const o = cnt(k); return o ? ('الإجمالي ' + o.total) : ''; };
+  const tabScope = (k) => (k === 'human' ? 'شغل' : k === 'ops' ? 'فريق AI' : k === 'auto' ? 'مولّدة' : '');
+  const tabRows = (sc) => { const all = S.data.tasks || []; return all.filter((x) => { const kk = String(x.kind || ''); if (sc === 'مولّدة') return isAutoRow(x); if (sc === 'شغل') return String(x.assignee_type || '') === 'human'; if (sc === 'فريق AI') return kk === 'وظيفة دور' && !isAutoRow(x); return kk !== 'وظيفة دور' && !isAutoRow(x); }); };
+  const totTxt = (k) => { const sc = tabScope(k); if (sc) return 'الإجمالي ' + tabRows(sc).length; const o = cnt(k); return o ? ('الإجمالي ' + o.total) : ''; };   // 2026-12-19: عدّاد كل تاب من نفس صفوفه
   const pickScope = (sc) => { ui.scope = sc; ui.autoOnly = false; main.replaceChildren(); pageTasksTabs(main, openCode); };
   const tabBtn = (sc, label, k) => h('button', { type: 'button', class: scope === sc ? 'btn sm on' : 'btn ghost sm', style: 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.3;min-width:150px;padding:6px 12px', onclick: () => pickScope(sc) }, h('b', {}, label), h('small', { style: 'font-weight:400;font-size:11px;opacity:.85' }, totTxt(k)));
   const b1 = tabBtn('شغل', 'مهام البشر', 'human');   // شغل البشري
