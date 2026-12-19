@@ -1,33 +1,46 @@
 'use strict';
 // workflow.js — شاشة «سير العمل»: جدول لكل بند وحالته من الدليل.
-// المصدر قراءة فقط: dev_plan (البنود) وdev_plan_proof (الإثباتات). مفيش أي كتابة هنا.
-// الحالة من الدليل: إثبات معتمد = «مقفول بدليل» · إثبات بانتظار المراجعة = «مستني مراجعة» · غير كده = «مفتوح».
-// «بلا دليل» = البند ملوش أي إثبات مسجّل. «بيمنع الإطلاق» = بند على بوابة إطلاق ولسه مش مقفول بدليل.
-// الشاشة بتعرض كل بنود dev_plan، والتحميل على دفعات (limit/offset) عشان الصفحة تفضل سريعة.
-const OK = 'تمت المراجعة';
-const WAIT = 'بانتظار المراجعة';
+// المصدر الوحيد للبنود والدليل هو جدول tasks (البنود اللي auto_key بتاعها plan:<رقم>) — قرار المالك 19 ديسمبر:
+// dev_plan مرجع خطة، وdev_plan_proof سجل تاريخي، ومفيش شاشة بتقرا منهم مباشرة.
+// الحالة من tasks.proof_kind:
+//   none → «مفتوح» · pending_review → «مستني مراجعة» · pending_approval → «مستني اعتماد»
+//   proof → «مقفول بدليل» · operational → «مقفول بلا دليل واضح»
+// «بلا دليل» = مفيش أي إثبات مسجّل. «بيمنع الإطلاق» = بند على بوابة إطلاق ولسه مش مقفول بدليل.
+// الشاشة قراءة فقط، والتحميل على دفعات (limit/offset) عشان الصفحة تفضل سريعة.
 const ST_LABEL = { closed: 'مقفول بدليل', waiting: 'مستني مراجعة', open: 'مفتوح' };
+const KIND_LABEL = { proof: 'مقفول بدليل', operational: 'مقفول بلا دليل واضح', pending_review: 'مستني مراجعة', pending_approval: 'مستني اعتماد' };
 const ST_RANK = { open: 0, waiting: 1, closed: 2 };
 const FILTERS = ['all', 'nodoc', 'waiting', 'closed', 'blocking'];
+const KINDS = ['none', 'pending_review', 'pending_approval', 'proof', 'operational'];
 
 const codeOf = (id) => 'PL-' + String(id).padStart(4, '0');
 
-function statusOf(proofs) {
-  let waiting = false;
-  for (const p of proofs || []) {
-    if (p.review_status === OK) return 'closed';
-    if (p.review_status === WAIT) waiting = true;
-  }
-  return waiting ? 'waiting' : 'open';
+// الحالة من نوع الدليل المسجّل على البند
+function stateOf(kind) {
+  const k = KINDS.includes(String(kind)) ? String(kind) : 'none';
+  if (k === 'proof' || k === 'operational') return 'closed';
+  if (k === 'pending_review' || k === 'pending_approval') return 'waiting';
+  return 'open';
 }
+
+const hasProof = (kind) => ['proof', 'operational', 'pending_review', 'pending_approval'].includes(String(kind));
 
 // تطبيع بسيط للبحث: همزات الألف والياء والتاء المربوطة والمسافات
 const norm = (s) => String(s == null ? '' : s).toLowerCase()
   .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
 
 function proofsOf(D, id) {
-  return D.db.prepare('SELECT id,plan_id,kind,title,url,name,mime,size,review_status,review_by,review_at,at,by FROM dev_plan_proof WHERE plan_id=? ORDER BY id DESC').all(+id)
-    .map((p) => ({ id: p.id, kind: p.kind, title: p.title || p.name || p.url || '', url: p.url || '', name: p.name || '', mime: p.mime || '', size: p.size || 0, review_status: p.review_status, review_by: p.review_by || '', review_at: p.review_at || '', at: p.at || '', by: p.by || '' }));
+  const r = D.db.prepare("SELECT code,proof_kind,proof_url,proof_at,review_state,reviewer_name,reviewed_at,review_note,approved_by,approved_at,approval_note,reject_reason,origin_ref FROM tasks WHERE auto_key=?").get('plan:' + (+id));
+  if (!r) return [];
+  const k = String(r.proof_kind || 'none');
+  if (!hasProof(k)) return [];
+  return [{
+    id: r.origin_ref || '', kind: String(r.proof_url || '').startsWith('http') ? 'url' : 'file',
+    title: r.proof_url || (r.origin_ref || ''), url: String(r.proof_url || '').startsWith('http') ? r.proof_url : '',
+    name: String(r.proof_url || '').startsWith('http') ? '' : (r.proof_url || ''), mime: '', size: 0,
+    review_status: KIND_LABEL[k], review_by: r.reviewer_name || r.approved_by || '', review_at: r.reviewed_at || r.approved_at || '',
+    at: r.proof_at || '', by: r.review_note || r.approval_note || r.reject_reason || ''
+  }];
 }
 
 function build(D, opts) {
@@ -39,32 +52,27 @@ function build(D, opts) {
   const gateOf = typeof o.gateOf === 'function' ? o.gateOf : () => null;
   const gateLabel = o.gateLabel || {};
 
-  const items = D.db.prepare('SELECT id,title,status,owner,owner_kind,note,gate,updated_at FROM dev_plan ORDER BY id').all();
-  const proofs = D.db.prepare('SELECT id,plan_id,kind,title,url,name,review_status,at FROM dev_plan_proof ORDER BY id').all();
-  let hist = [];
-  try { hist = D.db.prepare('SELECT item_id, MAX(at) AS at FROM dev_plan_hist GROUP BY item_id').all(); } catch (e) { hist = []; }
-  const histAt = Object.fromEntries(hist.map((x) => [x.item_id, x.at]));
-  const byPlan = new Map();
-  for (const p of proofs) { const a = byPlan.get(p.plan_id) || []; a.push(p); byPlan.set(p.plan_id, a); }
+  const items = D.db.prepare("SELECT code,auto_key,title,status,priority,dept,assignee,details,proof_kind,proof_url,proof_at,review_state,reviewer_name,reviewed_at,approved_by,approved_at,review_note,approval_note,reject_reason,origin_ref,updated_at,plan_item FROM tasks WHERE auto_key LIKE 'plan:%'").all();
 
   const rows = items.map((r) => {
-    const ps = byPlan.get(r.id) || [];
-    const status = statusOf(ps);
-    const gate = gateOf(r);
-    const nOk = ps.filter((p) => p.review_status === OK).length;
-    const nWait = ps.filter((p) => p.review_status === WAIT).length;
-    const stamps = [r.updated_at, histAt[r.id]].concat(ps.map((p) => p.at)).filter(Boolean).sort();
-    const lastProof = ps.length ? ps[ps.length - 1] : null;
+    const kind = KINDS.includes(String(r.proof_kind)) ? String(r.proof_kind) : 'none';
+    const status = stateOf(kind);
+    const gate = gateOf({ title: r.title, note: r.details, gate: null });
+    const stamps = [r.updated_at, r.proof_at, r.reviewed_at, r.approved_at].filter(Boolean).sort();
     return {
-      id: r.id, code: codeOf(r.id), title: r.title,
-      status, status_label: ST_LABEL[status],
-      owner: r.owner || '', owner_kind: r.owner_kind || '—',
+      id: Number(r.plan_item || String(r.auto_key).replace('plan:', '')),
+      code: r.code || codeOf(r.plan_item), title: r.title,
+      status, status_label: KIND_LABEL[kind] || ST_LABEL[status],
+      proof_kind: kind,
+      owner: r.assignee || '', owner_kind: r.dept || '—',
       gate: gate || null, gate_label: gate ? (gateLabel[gate] || '') : '',
       blocking: !!gate && status !== 'closed',
-      has_proof: ps.length > 0,
+      has_proof: hasProof(kind),
       updated_at: stamps.length ? stamps[stamps.length - 1] : (r.updated_at || ''),
-      proofs: { n: ps.length, ok: nOk, waiting: nWait },
-      last_proof: lastProof ? { id: lastProof.id, kind: lastProof.kind, title: lastProof.title || lastProof.name || lastProof.url || '', url: lastProof.url || '', name: lastProof.name || '', review_status: lastProof.review_status, at: lastProof.at || '' } : null,
+      proofs: { n: hasProof(kind) ? 1 : 0, ok: kind === 'proof' ? 1 : 0, waiting: status === 'waiting' ? 1 : 0 },
+      last_proof: hasProof(kind) ? { id: r.origin_ref || '', kind: String(r.proof_url || '').startsWith('http') ? 'url' : 'file', title: r.proof_url || r.origin_ref || '', url: String(r.proof_url || '').startsWith('http') ? r.proof_url : '', name: String(r.proof_url || '').startsWith('http') ? '' : (r.proof_url || ''), review_status: KIND_LABEL[kind], at: r.proof_at || '' } : null,
+      task_status: r.status || '', priority: r.priority || '', review_state: r.review_state || '',
+      approved_by: r.approved_by || '', approved_at: r.approved_at || '', reviewer_name: r.reviewer_name || '', reviewed_at: r.reviewed_at || ''
     };
   });
 
@@ -90,4 +98,4 @@ function build(D, opts) {
   return { filter, q, counts, matched, offset, limit, shown: page.length, next_offset: next < matched ? next : null, rows: page, read_at: new Date().toISOString() };
 }
 
-module.exports = { build, statusOf, codeOf, proofsOf, ST_LABEL, FILTERS, OK, WAIT };
+module.exports = { build, stateOf, codeOf, proofsOf, ST_LABEL, KIND_LABEL, FILTERS, KINDS, hasProof };
