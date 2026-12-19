@@ -67,7 +67,7 @@ console.log('— قاعدة فاضية —');
   ok(!threw, 'التقرير ما بيرميش على قاعدة فاضية');
   ok(rep && rep.total === 0 && rep.ready === 0 && rep.blocked === 0 && rep.empty === true, 'التقرير بيرجع أصفار و empty=true');
   const md = AG.toMarkdown(rep);
-  ok(/السواقين: \*\*0\*\*/.test(md), 'التقرير النصي بيقول إن مفيش بيانات بدل ما يبان مكسور');
+  ok(/السائقون: \*\*0\*\*/.test(md), 'التقرير النصي بيقول إن مفيش بيانات بدل ما يبان مكسور');
   const c = AG.check('DR-404', { today: T });
   ok(c.ok === false && c.missing.join() === 'driver', 'كود غير موجود = رفض بسبب «السائق»');
   let err = null; try { AG.assertAssign('DR-404', { today: T }); } catch (e) { err = e; }
@@ -118,14 +118,14 @@ console.log('— البوابة —');
   ok(badNid.ok === false && badNid.missing.join() === 'nid' && /الرقم القومي: 5 رقم/.test(badNid.message), 'رقم قومي قصير = مرفوض والرسالة بتقول «الرقم القومي» وطوله');
 
   const noFace = AG.gate(Object.assign({}, full, { face_ref_doc: null, face_ref_approved: null }), { today: T });
-  ok(noFace.ok === false && noFace.missing.includes('face') && /صورة الوش: لا توجد صورة مرفوعة/.test(noFace.message), 'مفيش صورة = مرفوض والرسالة بتقول «صورة الوش»');
+  ok(noFace.ok === false && noFace.missing.includes('face') && /صورة الوجه: لا توجد صورة مرفوعة/.test(noFace.message), 'مفيش صورة = مرفوض والرسالة بتقول «صورة الوجه»');
 
   const pendFace = AG.gate(Object.assign({}, full, { face_ref_doc: 'DOC-9', face_ref_approved: null }), { today: T });
   ok(pendFace.ok === false && /مستنية اعتماد/.test(pendFace.message), 'صورة مرفوعة في انتظار اعتماد = مرفوضة برسالة مختلفة عن «لا صورة»');
 
   const three = AG.gate({ code: 'DR-777', name: 'ناقص التلاتة', status: 'نشط', license_exp: '', national_id: '', face_ref_doc: null }, { today: T });
   ok(three.missing.join() === 'license,nid,face', 'ناقص التلاتة = التلاتة بيتقالوا مع بعض بالترتيب');
-  ok(/رخصة القيادة/.test(three.message) && /الرقم القومي/.test(three.message) && /صورة الوش/.test(three.message), 'الرسالة تذكر اسم كل ناقص لا «غير مسموح»');
+  ok(/رخصة القيادة/.test(three.message) && /الرقم القومي/.test(three.message) && /صورة الوجه/.test(three.message), 'الرسالة تذكر اسم كل ناقص لا «غير مسموح»');
 
   const susp = AG.gate(Object.assign({}, full, { status: 'غير نشط' }), { today: T });
   ok(susp.ok === false && susp.missing.join() === 'account', 'حساب موقوف = مرفوض كمان');
@@ -165,7 +165,7 @@ console.log('— على قاعدة حقيقية —');
   ok(e3 && /الرقم القومي/.test(e3.message), 'DR-003 بيترفض بسبب الرقم القومي بالاسم');
 
   let e4 = null; try { AG.assertAssign('DR-004', { today: T }); } catch (e) { e4 = e; }
-  ok(e4 && /صورة الوش: مرفوعة ومستنية اعتماد/.test(e4.message), 'DR-004: الصورة المرفوعة المستنية اعتماد بترفض برسالتها');
+  ok(e4 && /صورة الوجه: مرفوعة ومستنية اعتماد/.test(e4.message), 'DR-004: الصورة المرفوعة المستنية اعتماد بترفض برسالتها');
 
   ok(AG.check('DR-005', { today: T }).ok, 'DR-005: المرفق المعتمد في جدول المرفقات بيعدي من غير عمود مرجعية');
   ok(AG.check('dr-001', { today: T }).ok, 'كود بحروف صغيرة (dr-001) بيلاقي السواق ومش بيترفض غلط');

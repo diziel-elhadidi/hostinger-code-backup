@@ -3,7 +3,7 @@
 // شغال = PASS (فيه فرع للفاضي + نفس نص الكيان العام) · مش شغال = FAIL مع اسم الناقص.
 const fs = require("fs");
 const path = require("path");
-const NOTE = 'مفيش بيانات لسه — الشاشة شغالة ومفيش أي سجل فيها لحد دلوقتي. أول ما يتسجل أول سجل هيظهر هنا فورًا.';
+const NOTE = 'لا توجد بيانات بعد — الشاشة تعمل ولا يوجد أي سجل فيها حتى الآن. بمجرد تسجيل أول سجل سيظهر هنا فورًا.';
 const app = fs.readFileSync(path.join(__dirname, "..", "public", "app.js"), "utf8");
 const dec = fs.readFileSync(path.join(__dirname, "..", "public", "declog.js"), "utf8");
 const only = process.argv[2] || "";

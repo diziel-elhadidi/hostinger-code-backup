@@ -136,7 +136,7 @@ function ok(name, cond, extra) { if (cond) { pass++; console.log('  ✓ ' + name
     threw = null; try { SG.check({ entity: 'custody', code: 'CU-L2', amount: 5000, operation: 'OP-LOCK', user: U.admin, bad: badFn, payout: true }); } catch (e) { threw = e; }
     ok('٥ آلاف جوه المقفول = بيعدي', !threw, threw ? threw.message : '');
     threw = null; try { SG.check({ entity: 'custody', code: 'CU-L3', amount: 5000, operation: 'OP-NOLOCK', user: U.admin, bad: badFn, payout: true }); } catch (e) { threw = e; }
-    ok('نقلة من غير قفل = الصرف مرفوض', !!threw && /مفيش قفل/.test(String(threw.message)), threw ? threw.message : 'عدّى');
+    ok('نقلة من غير قفل = الصرف مرفوض', !!threw && /لا يوجد قفل/.test(String(threw.message)), threw ? threw.message : 'عدّى');
     threw = null; try { SG.check({ entity: 'custody', code: 'CU-L4', amount: 10000, operation: 'OP-LOCK', user: U.admin, bad: badFn }); } catch (e) { threw = e; }
     ok('من غير payout: true المسار الحالي زي ما هو', !threw, threw ? threw.message : '');
   }
