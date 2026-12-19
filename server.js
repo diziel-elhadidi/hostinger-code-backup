@@ -4182,8 +4182,7 @@ async function handle(req, res) {
   catch (err) {
     if (err && err.report) return send(res, 200, err.report);
     if (err instanceof HttpErr) return send(res, err.status, Object.assign({ error: err.message, error_en: err.en || undefined, code: err.code || undefined }, err.extra || {}), Object.assign(err.ck ? { 'Set-Cookie': err.ck } : {}, err.status === 429 ? { 'Retry-After': '60' } : {}));   // PH-14-F08: Retry-After مع كل 429   // err.ck: كوكي جهاز الدخول المبكر (p54h19)
-    // 2026-12-19 (عيب: إقفال البند بيرجع ٥٠٠): رسائل بوابات الدليل بترفع من trigger في SQLite، فكانت بتطلع «خطأ داخلي».
-    // أي رسالة بوابة معروفة تتحوّل ٤٠٠ برسالتها عشان المستخدم يعرف يعمل إيه.
+    // 2026-12-19 (عيب: إقفال البند بيرجع ٥٠٠): رسائل بوابات الدليل بترفع من trigger في SQLite.
     if (err && /مفيش إغلاق من غير دليل|لازم لقطة شاشة|مقفول من غير دليل|المرجع المطلوب/.test(String(err.message || ''))) return send(res, 400, { error: String(err.message).slice(0, 300) });
     if (err && err.status && err.status >= 400 && err.status < 500) return send(res, err.status, Object.assign({ error: err.message, error_en: err.en || undefined, code: err.code || undefined }, err.extra || {}));   // 2026-12-15: e.en بتتاخد زي ما هي   // 2026-12-13: أخطاء القفل (سبب مطلوب / أربع عيون)
     if (err && /UNIQUE/.test(String(err.message))) return send(res, 400, { error: 'القيمة مكررة' });

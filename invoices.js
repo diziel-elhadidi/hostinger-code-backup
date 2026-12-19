@@ -622,12 +622,26 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
         const r = db.prepare('INSERT INTO invoice_payments(invoice_no,at,amount,currency,method,reference,note,received_by,idem_key) VALUES(?,?,?,?,?,?,?,?,?)')
           .run(inv.invoice_no, now(), applied, inv.currency, String((b && b.method) || '').slice(0, 40) || null, String((b && b.reference) || '').slice(0, 80) || null, String((b && b.note) || '').slice(0, 200) || null, u.username, idem);
         id = Number(r.lastInsertRowid);
+        // 2026-12-19 (مراجعة أمنية — بند 6 + قرار محمد): دفعة الفاتورة بتتعمل قيد تحصيل في دفتر اليومية
+        //   وتظهر في كشف الحساب — قبل كده كانت بتتسجل في invoice_payments وبس، والدفتر والكشف مش شايفينها.
+        try {
+          const _lg = D.insert('ledger', {
+            date: now().slice(0, 10), type: 'تحصيل من عميل', party: inv.party_code, operation: inv.op_code || null,
+            net: applied, currency: inv.currency, method: String((b && b.method) || '').slice(0, 40) || null,
+            ref_no: String((b && b.reference) || '').slice(0, 80) || null, pay_proof: 'مرجع',
+            pay_by: u.name || u.username, pay_at: now().slice(0, 10), review: 'معتمد',
+            is_test: Number(inv.is_test) ? 1 : 0,
+            notes: ('دفعة على الفاتورة ' + inv.invoice_no + (excess > 0 ? ' — زيادة ' + excess + ' رصيد دائن' : '') + (b && b.note ? ' · ' + String(b.note).slice(0, 120) : '')).slice(0, 400),
+          }, u.username);
+          audit(u.username, 'invoice_payment_ledger', inv.invoice_no, { ledger: _lg, amount: applied });
+        } catch (e) { try { audit(u.username, 'invoice_payment_ledger_fail', inv.invoice_no, { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} throw e; }
         if (excess > 0) creditOut = addCredit({ party: inv.party_code, cur: inv.currency, amount: excess, source: 'دفعة زيادة', ref: inv.invoice_no, user: u, note: 'زيادة على المتبقي في ' + inv.invoice_no });
         const left = r2(cur - applied);
         if (left <= 0.005) db.prepare("UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?").run(inv.invoice_no);
         else db.prepare("UPDATE invoices SET status='صادرة' WHERE invoice_no=? AND status='مدفوعة'").run(inv.invoice_no);
         audit(u.username, 'invoice_payment', inv.invoice_no, { amount, left, payment_id: id, idem_key: idem });
       }, 'immediate');
+      try { D.bump(); } catch (e) {}   // القيد الجديد يبان في الدفتر/الكشف فورًا (الذاكرة كانت بتحتفظ بالحركة القديمة)
     } catch (e) {
       if (e && e.code === 'OVERPAY') { send(res, 400, { error: e.message, code: 'OVERPAY', outstanding: e.outstanding }); return true; }
       if (e && /UNIQUE/i.test(String(e.message || '')) && idem) {
