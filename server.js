@@ -3823,6 +3823,8 @@ async function handle(req, res) {
   { const _p0 = String(req.url || '/').split('?')[0];
     const m = _p0.match(/^\/app\/(driver|agent|staff|client|partner)(\/.*)?$/);
     if (m && (req.method === 'GET' || req.method === 'HEAD')) {
+      // 2026-12-19 (بند ٤٧ محور ١): ملفات النقطة والنسخ الاحتياطية مش بتتسلم من /app/* كمان — نفس قاعدة hiddenPath.
+      if (/(^|\/)\.(?!well-known(\/|$))/.test(_p0) || /-backup-\d{6,}[^\/]*$/i.test(_p0)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end('Not found'); }
       if (m[1] === 'staff' && !staffGateOk(req)) { return sendErr(res, 403, 'شاشات الستاف محتاجة تسجيل دخول', 'Staff screens require signing in.', { headers: { 'X-Robots-Tag': 'noindex, nofollow' } }); }
       const GT = dzGateOpen() ? '' : process.env.DZOPS_TOKEN;
       const ck = String(req.headers.cookie || '');
