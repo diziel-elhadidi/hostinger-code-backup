@@ -105,8 +105,8 @@ function applyList(rows, def, sp, opt) {
   const q = String(sp.get('q') || '').trim();
   const tree = parseFlt(sp.get('flt'), byKey);
   // 2026-12-19 (طلب المالك): فلترة واحدة في دالة، والـfacets بتتحسب قبل فلتر الحقل نفسه
-  const scopeFn = (() => { const sc = String(sp.get('scope') || ''); if (!sc || sc === 'الكل') return null; const autoOf = (r) => !!(opt && opt.isAutoCreated && opt.isAutoCreated(r.created_by)); const autoQ = String(sp.get('auto') || '') === '1';
-    return (r) => { const k = String(r.kind || ''); if (sc === 'مولّدة') return autoOf(r); if (sc === 'فريق AI') return k === 'وظيفة دور' && !autoOf(r); return k !== 'وظيفة دور' && !autoOf(r) && (!autoQ || r.source === 'تلقائي'); }; })();
+  const scopeFn = (() => { const sc = String(sp.get('scope') || ''); if (!sc || sc === 'الكل') return null; const autoOf = (r) => !!(opt && opt.isAutoCreated && opt.isAutoCreated(r.created_by)); const humOf = (r) => !!(opt && opt.isHumanCreated && opt.isHumanCreated(r.created_by)); const autoQ = String(sp.get('auto') || '') === '1';
+    return (r) => { const k = String(r.kind || ''); if (sc === 'مولّدة') return autoOf(r); if (sc === 'شغل') return !autoOf(r) && humOf(r); if (sc === 'مراجعة') return !autoOf(r) && !humOf(r); if (sc === 'فريق AI') return k === 'وظيفة دور' && !autoOf(r); return k !== 'وظيفة دور' && !autoOf(r) && humOf(r) && (!autoQ || r.source === 'تلقائي'); }; })();   // 2026-12-19 (قرار المستخدم)
   const pre = (skipK) => { let o = rows;
     if (filters.length) o = o.filter(r => filters.every(([k, e]) => k === skipK || matchField(byKey[k], r[k], e)));
     if (tree) o = o.filter(tree);
