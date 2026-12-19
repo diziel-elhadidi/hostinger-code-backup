@@ -514,7 +514,9 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
   assistRemove(); const app = APP || 'staff';
   const err = h('div', { class: 'err' }); const u = h('input', { autocomplete: 'username', autofocus: true, dir: 'auto' }), p = h('input', { type: 'password', autocomplete: 'current-password', 'data-dz-eye': '1' });
   // مراحل الدخول (51835528 + 51845370): بيانات → كود تحقق (إيميل/تطبيق) → أو إضافة إيميل جوجل للموظف اللي مالوش
-  let stage = '', resendLeft = 0, resendTimer = null, titleEl = null, noteEl = null;
+  // 2026-12-19 (عيب: شاشة الدخول مش بتنقل لخطوة الكود): لو السيرفر طلب كود، الخطوة تتخزن في متغيّر عام
+  // فلو الشاشة اتعادت (boot/401/رسم تاني) ترجع على خطوة الكود مش على اليوزر/الباسورد.
+  let stage = (window.__dzOtpPending ? 'otp' : ''), resendLeft = 0, resendTimer = null, titleEl = null, noteEl = null;
   const noteTxt = typeof note === 'string' ? note : (SITE ? 'النظام بيتعرّف على دورك تلقائياً من حسابك (عميل، سائق، وكيل، مالك، أو موظف).' : 'سجّل الدخول للمتابعة');
   const FG_T = { 'fg-req': ['استرجاع كلمة المرور', 'هنبعت كود استرجاع على إيميل الحساب لو موجود.'], 'fg-code': ['اكتب كود الاسترجاع', 'كود من 6 أرقام، صالح 10 دقايق.'], 'fg-new': ['كلمة مرور جديدة', 'اختار كلمة قوية، وهتدخل بيها على طول.'] };
   const cells = otpCells(() => go());
@@ -588,11 +590,11 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
       if (stage === 'otp') { if (S.devCode) body.device_code = cells.value(); else body.otp = cells.value(); if (rem.checked) body.remember = 1; }
       if (stage === 'totp') { body.code = cells.value(); if (rem.checked) body.remember = 1; }
       if (stage === 'addmail' || stage === 'addmail-otp') { body.new_email = emIn.value.trim(); if (stage === 'addmail-otp') body.new_email_otp = cells.value(); }
-      await api('login', { method: 'POST', body }); S.tmpPw = p.value; await boot();
+      await api('login', { method: 'POST', body }); window.__dzOtpPending = null; S.tmpPw = p.value; await boot();
     } catch (e) { const d = e.data || {};
       if (d.need_staff_email) { stage = d.need_email_otp2 ? 'addmail-otp' : 'addmail'; if (stage === 'addmail-otp') { otpSay(otpMsg, e.message); err.textContent = ''; resendLeft = 30; tick(); cells.clear(); } else err.textContent = tr(e.message); draw(); }
       else if (d.need_device_code) { S.devCode = true; stage = 'otp'; otpSay(otpMsg, e.message); err.textContent = ''; resendLeft = 30; tick(); cells.clear(); draw(); }
-      else if (d.need_email_otp || d.need2fa) { stage = d.need2fa ? 'totp' : 'otp'; otpSay(otpMsg, d.need2fa ? 'افتح تطبيق الأكواد واكتب الكود الحالي، أو كود احتياطي.' : e.message); err.textContent = ''; resendLeft = 30; tick(); cells.clear(); draw(); }
+      else if (d.need_email_otp || d.need2fa) { stage = d.need2fa ? 'totp' : 'otp'; window.__dzOtpPending = { msg: e.message, at: Date.now() }; otpSay(otpMsg, d.need2fa ? 'افتح تطبيق الأكواد واكتب الكود الحالي، أو كود احتياطي.' : e.message); err.textContent = ''; resendLeft = 30; tick(); cells.clear(); draw(); try { setTimeout(() => { const f = document.querySelector('.otp-cell, .otp-box input, .otp input'); if (f) f.focus(); }, 60); } catch (x) {} }
       else { err.textContent = tr(e.message); if (stage === 'otp' || stage === 'totp' || stage === 'addmail-otp') cells.clear(); }
     } };
   const resend = async () => { err.textContent = '';
