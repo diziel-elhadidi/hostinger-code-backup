@@ -1837,7 +1837,8 @@ async function apiInner(req, res, url) {
     const _refH = String(req.headers['x-task-ref'] || '').trim();
     let _ref = _refH, _autoRef = null, _autoErr = '';
     const _logw = (action, code, detail) => { try { D.db.prepare("INSERT INTO audit(at,user,action,entity,code,detail,ip,executor,task_ref) VALUES (datetime('now'),?,?,?,?,?,?,?,?)").run(String(u.username||''), action, String(p[0]||''), String(code||''), JSON.stringify(detail||{}), String(clientIp(req)||''), _actor, _ref); } catch (e) {} };
-    if (W) {
+    // 2026-12-19: تفضيل «بيانات العرض» شخصي مش تعديل بيانات — مستثنى من حارس مرجع المهمة
+    if (W && String(_ps || '').split('/')[0] !== 'demo-pref') {
       if (_actor === 'agent' && !_aid) { _logw('task_ref_denied', '', { why: 'agent بدون X-Agent-Id', path: _ps }); throw new HttpErr(400, 'أي وكيل يجب أن يرسل X-Agent-Id مع الطلب — لا يمر مفتاح بدون مرجع مهمة.'); }
       let _exc = null;
       if (!_allow && _actor !== 'agent') { try { const r = D.db.prepare("SELECT v FROM settings WHERE k='task_ref_exception'").get(); const arr = r ? JSON.parse(String(r.v).replace(/^\"|\"$/g, '')) : []; _exc = (Array.isArray(arr) ? arr : []).find(x => x && x.prefix && (_ps === x.prefix || _ps.startsWith(x.prefix + '/')) && (!x.method || x.method === method) && x.expires_at && Date.parse(x.expires_at) > Date.now()) || null; } catch (e) {} }
