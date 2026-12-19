@@ -2697,6 +2697,13 @@ if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصي
   try { D.db.prepare('DELETE FROM webauthn_creds WHERE user_id=?').run(u.id); } catch (e) {} D.audit(u.username, 'password', 'users', u.username); return send(res, 200, { ok: true }); }
 
   // ---- admin: users / settings / audit ----
+  // 2026-12-19 (عيب: /api/demo-pref كان 404): الكلاينت بيحفظ تفضيل «بيانات العرض» والسيرفر ماكانش عنده route.
+  if (p[0] === 'demo-pref' && method === 'POST') { const _u = getUser(req); if (!_u) throw forbid('سجّل الدخول');
+    const b = await readBody(req); const on = b && (b.on === 1 || b.on === '1' || b.on === true) ? 1 : 0;
+    D.db.exec('CREATE TABLE IF NOT EXISTS demo_pref (username TEXT PRIMARY KEY, on_ INTEGER NOT NULL DEFAULT 0, at TEXT)');
+    D.db.prepare('INSERT INTO demo_pref(username,on_,at) VALUES(?,?,?) ON CONFLICT(username) DO UPDATE SET on_=excluded.on_, at=excluded.at').run(String(_u.username || '').toLowerCase(), on, D.now());
+    D.audit(_u.username, 'demo_pref_set', 'users', _u.username, { on });
+    return send(res, 200, { ok: true, on: !!on }), true; }
   if (p[0] === 'users') {
     if (u.role !== 'admin') throw forbid();
     // D8: طلبات «ضيف إيميل» — حساب قديم مالوش إيميل بيسجّل طلب، والأدمن بيعتمده أو يرفضه من هنا
