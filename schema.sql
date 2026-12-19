@@ -2066,3 +2066,4 @@ CREATE TABLE IF NOT EXISTS terms_versions(version INTEGER PRIMARY KEY, date TEXT
 
 -- ==== 2026-12-19: retention_runs — الكاتب مش موجود في الريبو. اتلاقى بيتم الكتابة فيه على برود كل ~4 دقايق (kind=gps) ====
 CREATE TABLE IF NOT EXISTS retention_runs ( id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, cutoff_ms INTEGER NOT NULL, deleted INTEGER NOT NULL, kept INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL, note TEXT );
+CREATE INDEX IF NOT EXISTS retention_runs_kind_at ON retention_runs(kind, at);
