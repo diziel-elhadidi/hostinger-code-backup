@@ -157,7 +157,30 @@ async function tick() {
     }
   } finally { busy = false; }
 }
-let timer = null; function start() { if (timer) return; timer = setInterval(() => tick().catch(() => {}), 60 * 1000); timer.unref && timer.unref(); setTimeout(() => tick().catch(() => {}), 8000).unref?.(); }
+// 2026-12-20: تنبيه يومي — فحص فعلي إن إنشاء المهمة بيعدّي بوابة verified_at.
+// العطل اللي حصل 2026-12-19 (شاشة المهام واقعة) كان بيبان من الشيت مش من النظام، فبقى فيه فحص آلي بيسأل النظام نفسه.
+function tasksGateProbe() {
+  try {
+    const D = require('./db'); const t = new Date().toISOString();
+    D.db.exec('BEGIN');
+    try {
+      D.db.prepare('INSERT INTO tasks(code,title,status,created_at,dept,verified_at,verified_by) VALUES(?,?,?,?,?,?,?)')
+        .run('TSK-PROBE-' + Date.now(), 'فحص آلي لبوابة المهام', 'جديدة', t, 'غير مصنّف', t, 'فحص آلي');
+    } finally { try { D.db.exec('ROLLBACK'); } catch (e) {} }
+    return { ok: true };
+  } catch (e) { return { ok: false, why: String((e && e.message) || e).slice(0, 200) }; }
+}
+function tasksGateAlert() {
+  const r = tasksGateProbe();
+  try { require('fs').appendFileSync(require('path').join(require('./db').DATA_DIR, 'tasksgate-probe.log'), new Date().toISOString() + ' ' + JSON.stringify(r) + '\n'); } catch (e) {}
+  if (r.ok) return;
+  try {
+    const D = require('./db'); const NT = require('./notify');
+    const ids = D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('admin','executive')").all().map((x) => x.id);
+    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تنبيه: إنشاء المهام واقع', title_en: 'Alert: task creation is broken', body: 'فحص آلي فشل: ' + r.why, url: '/staff/#/tasks', tag: 'tasksgate' }));
+  } catch (e) {}
+}
+let timer = null; function start() { if (timer) return; timer = setInterval(() => tick().catch(() => {}), 60 * 1000); timer.unref && timer.unref(); setTimeout(() => tick().catch(() => {}), 8000).unref; setTimeout(() => { try { tasksGateAlert(); } catch (e) {} }, 120000).unref(); setInterval(() => { try { tasksGateAlert(); } catch (e) {} }, 24 * 3600 * 1000).unref?.(); }
 
 // ---------- API ----------
 function view() {
@@ -212,4 +235,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   }
   throw nf();
 }
-module.exports = { route, start, tick, RULES, slotOf, baseline };
+module.exports = { route, start, tick, RULES, slotOf, baseline, tasksGateProbe, tasksGateAlert };
