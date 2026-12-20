@@ -172,6 +172,46 @@ const TR = D.insert('trucks', { head_plate: 'س ط ق 9001', type: 'تريلا',
     ok(b.get().code === 200 && Array.isArray(b.get().out.rows), 'الصندوق: ' + b.get().code);
   });
 
+  // ---------- UJ-DRV-2: السواق يطلب يركب عربية من حسابه ----------
+  const routeCtx = (p, method, u, body, qs) => {
+    const uu = new URL('http://x/api/' + p.join('/') + (qs || ''));
+    let out = null, code = 200;
+    const ctx = {
+      req: { url: uu.pathname + uu.search, headers: {} }, res: {}, url: uu, p, method, u,
+      send: (r, c, b) => { out = b; code = c; }, readBody: async () => (body || {}), bad,
+      forbid: (m) => Object.assign(new Error(m || 'forbidden'), { status: 403 }), nf,
+    };
+    return { ctx, get: () => ({ code, out }) };
+  };
+
+  await t('UJ-DRV-2 السواق بيعمل طلبه من حسابه ويشوفه في «طلباتي»', async () => {
+    const drvUser = { id: 21, username: 'drv-user', role: 'driver', driver_code: DR };
+    const a = routeCtx(['driver-req'], 'POST', drvUser, { party: OWN, truck: TR, hours: 24 });
+    await AA.route(a.ctx);
+    const A = a.get();
+    ok(A.code === 200 && A.out && A.out.ok && A.out.id, 'الطلب ماتعملش من حساب السواق: ' + A.code + ' ' + JSON.stringify(A.out));
+    const row = D.db.prepare('SELECT * FROM driver_truck_requests WHERE id=?').get(A.out.id);
+    ok(row.driver === DR, 'الطلب اتسجل باسم حد تاني: ' + row.driver);
+    ok(+row.hours === 24, 'المدة اللي طلبها السواق مش محفوظة: ' + row.hours);
+    const b = routeCtx(['driver-req', 'mine'], 'GET', drvUser);
+    await AA.route(b.ctx);
+    const B = b.get();
+    ok(B.code === 200 && B.out && Array.isArray(B.out.rows), '«طلباتي» مش راجعة: ' + B.code);
+    ok(B.out.rows.some((x) => x.id === A.out.id), 'طلبه مش ظاهر في «طلباتي»');
+    ok(B.out.rows.every((x) => x.driver === DR), '«طلباتي» فيها طلبات سواق تاني');
+  });
+
+  await t('UJ-DRV-2 السواق مش بيشوف صندوق طلبات حد تاني', async () => {
+    const drvUser = { id: 22, username: 'drv-user-2', role: 'driver', driver_code: DR2 };
+    let err = null;
+    try { await AA.route(routeCtx(['driver-req', 'inbox'], 'GET', drvUser, null, '?party=' + OWN).ctx); } catch (e) { err = e; }
+    ok(err && err.status === 403, 'السواق فتح صندوق مالك تاني: ' + (err && (err.status + ' ' + err.message)));
+    const mine = routeCtx(['driver-req', 'mine'], 'GET', drvUser);
+    await AA.route(mine.ctx);
+    const M = mine.get();
+    ok(M.code === 200 && (M.out.rows || []).every((x) => x.driver === DR2), '«طلباتي» رجّعت طلبات مش بتاعته');
+  });
+
   console.log(fail ? `\n${fail} فشل · ${pass} نجح` : `\n${pass} نجح · 0 فشل`);
   process.exit(fail ? 1 : 0);
 })();
