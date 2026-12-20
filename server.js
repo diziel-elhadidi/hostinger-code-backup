@@ -4378,6 +4378,7 @@ function startBackground() {
   try { require('./tenders').start(); log('tenders: started'); } catch (e) { log('tenders ERR ' + e.message); console.error('tenders timer', e.message); }   // WP-55: تنبيهات مواعيد التقديم
   try { D.backup(); setInterval(() => D.backup(), 24 * 3600 * 1000).unref(); log('backup: ran + daily timer'); } catch (e) { log('backup ERR ' + e.message); }
 try { require('./licalert').start(); log('licalert: started'); } catch (e) { log('licalert ERR ' + e.message); }   // بند ٢: إشعارات انتهاء التراخيص ٣٠/١٥/٧/يوم
+try { require('./agentacq').start(); log('agentacq: started'); } catch (e) { log('agentacq ERR ' + e.message); }   // UJ-AQA-6: «وكيل في خطر» في التنبيهات
   try { const _mon = require('./monitor').start(); log('monitor: ' + JSON.stringify(_mon)); } catch (e) { log('monitor ERR ' + e.message); }   // بند ٣٨٨: فحص كل دقيقة
   try { require('./devices'); log('devices: loaded'); } catch (e) { log('devices ERR ' + e.message); }
   for (const [n, m] of [['activity', './activity'], ['adhan', './adhan'], ['actlog', './actlog'], ['automation', './automation'], ['hr', './hr'], ['nightly', './nightly'], ['podpurge', './podpurge'], ['licgate', './licgate'], ['telegrambot', './telegrambot'], ['advisorbot', './advisorbot'], ['chatbot', './chatbot'], ['drvsess', './drvsess']]) {

@@ -130,6 +130,38 @@ function board(limit, kind) {
   });
 }
 
+// ===== UJ-AQA-6: «وكيل في خطر» بيظهر في التنبيهات =====
+// مش نظام تنبيه جديد: نفس notify.js ونفس مركز الإشعارات. تنبيه واحد لكل وكيل في الشهر.
+function alertLog() { D.db.prepare('CREATE TABLE IF NOT EXISTS agent_risk_alert_log(sig TEXT PRIMARY KEY, at TEXT)').run(); }
+function alertTick() {
+  const out = { scanned: 0, due: 0, sent: 0, skipped: 0 };
+  let agents = [];
+  try { agents = D.db.prepare('SELECT code,name,phone,status FROM agents ORDER BY id DESC LIMIT 500').all(); } catch (e) { return Object.assign(out, { error: e.message }); }
+  alertLog();
+  const month = todayISO().slice(0, 7);
+  const items = [];
+  for (const a of agents) {
+    out.scanned++;
+    const c = continuity(a.code, 6, 'agent');
+    if (!c || !c.at_risk) continue;
+    const why = c.trips === 0 ? 'من غير أي نقلة منفذة' : 'بقاله ' + c.idle_days + ' يوم من غير نقلة';
+    items.push({ sig: 'agent-risk:' + a.code + ':' + month, title: 'وكيل في خطر', body: (a.name || 'وكيل') + ' — ' + why + '. محتاج متابعة.', url: '/agent-acq' });
+  }
+  out.due = items.length;
+  if (!items.length) return out;
+  const N = require('./notify');
+  const ids = N.staff(['admin', 'executive', 'sales']);
+  if (!ids.length) return Object.assign(out, { skipped: items.length, why: 'NO_RECIPIENTS' });
+  for (const it of items) {
+    let ins; try { ins = D.db.prepare('INSERT OR IGNORE INTO agent_risk_alert_log(sig,at) VALUES(?,?)').run(it.sig, D.now()); } catch (e) { continue; }
+    if (!ins.changes) { out.skipped++; continue; }
+    N.notify(ids, { title: it.title, body: it.body, url: it.url, tag: it.sig, type: 'agent_risk', kind: 'agent_risk' });
+    out.sent++;
+  }
+  return out;
+}
+function start() { setTimeout(() => { try { alertTick(); } catch (e) { console.error('agentacq:', e.message); } }, 25000).unref(); setInterval(() => { try { alertTick(); } catch (e) { console.error('agentacq:', e.message); } }, 24 * 3600 * 1000).unref(); }
+
 async function route(ctx) {
   const { p, method, u, send, forbid, nf } = ctx;
   if (p[0] !== 'agent-acq') return false;
@@ -144,4 +176,4 @@ async function route(ctx) {
   throw nf('مسار الاستقطاب غير معروف');
 }
 
-module.exports = { firstTrip, verify, continuity, board, tripsOf, recordOf, route };
+module.exports = { firstTrip, verify, continuity, board, tripsOf, recordOf, route, alertTick, start };

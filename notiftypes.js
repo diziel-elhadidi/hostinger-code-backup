@@ -42,6 +42,7 @@ const SENDERS = [
   { s: 'adhan', ar: 'مواقيت الصلاة', en: 'Prayer times', cat: 'account', who: 'self', src: 'adhan.js:118', type: 'adhan' },
   { s: 'sweep', ar: 'انتهاء مستند أو قرب انتهائه', en: 'Document expired or expiring', cat: 'account', who: 'staff', src: 'docscore.js:303', type: 'doc_expiry' },
   { s: 'licExpiry', ar: 'قرب انتهاء رخصة', en: 'Licence expiring', cat: 'account', who: 'staff', src: 'licalert.js:40', type: 'lic_expiry' },
+  { s: 'agentRisk', ar: 'وكيل في خطر', en: 'Agent at risk', cat: 'account', who: 'staff', src: 'agentacq.js:158', type: 'agent_risk' },
   { s: 'mailDown', ar: 'البريد واقف', en: 'Mail down', cat: 'account', who: 'staff', src: 'mail.js:97', type: 'mail_down' },
   { s: 'offer', ar: 'عرض سعر جديد', en: 'New offer', cat: 'offers', who: 'staff', src: 'quotes.js:65', type: 'offers' },
   { s: 'rent', ar: 'إيجار', en: 'Rent', cat: 'billing', who: 'staff', src: 'rent.js:86', type: 'billing' }
