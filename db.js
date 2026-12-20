@@ -1060,6 +1060,10 @@ module.exports.sampleRows = function (entity) {
 };
 require('./marksfilter')(module.exports);
 require('./demomode')(module.exports);
+// 2026-12-20 (main): جداول مسار الفلوس تُنشأ بالهجرة مع الإقلاع — مش CREATE يدوي وقت الحاجة.
+// قفل حق صاحب العربية (owner_payables) وحجز العمولة (commission_holds): لو فشلوا، الإقلاع يفشل.
+try { require('./ownerlock').ensure(); require('./commissionhold').ensure(); }
+catch (e) { console.error('MIGRATION FAILED owner_payables/commission_holds: ' + e.message); throw e; }
 // 2026-12-19 (أمر main): فرق الأعمدة بين schema.sql وdb.js — 37 جدول، 314 عمود. إضافة فقط، محكومة بـPRAGMA table_info.
 // السبب: db.js بيبني 72 جدول من 409، فقاعدة جديدة بتطلع ناقصة أعمدة الكود بيلبس فيها (users 36 · trucks 23 · supplier_quotes 21).
 try {

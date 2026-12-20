@@ -36,8 +36,12 @@ function clientPriceOk(opCode) {
   return { ok: false, code: o.code, why: 'النقلة لسه من غير سعر عميل محسوب — سجّل سعر العميل (النولون) قبل «تم التحميل».' };
 }
 function rec(op, stage, o) { o = o || {}; const t = D.now(); const at = o.event_at || t;
+  if (stage === 8) _lockOnLoad(op, o);
   D.db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role,reason,approx,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?)').run(op, stage, at, t, o.user || null, o.role || null, o.reason || null, o.approx ? 1 : 0, o.lat ?? null, o.lng ?? null);
   D.audit(o.user || 'system', 'stage_event', 'operations', op, { stage, name: NAMES[stage], event_at: at, reason: o.reason || undefined }); }
+// 2026-12-20 (main): قفل حق صاحب العربية يتكتب مع حدث التحميل نفسه — إما الاتنين أو مفيش.
+// من غيره guardPayout بيرفض كل دفعة مورد على النقلة (server.js:921).
+function _lockOnLoad(op, o) { if (!op) return; try { require('./ownerlock').lock(op, { username: o.user || 'system' }); } catch (e) { console.error('ownerlock.lock on load ' + op + ': ' + (e && e.message)); throw e; } }
 // مرحلة الإسناد (٤) تُسجَّل أول ما يكون على النقلة مركبة وسائق — لا ضغطة يدوية
 function ensureAssigned(code) { try {
   const o = D.db.prepare('SELECT code,driver,truck,assigned_at,assigned_by FROM operations WHERE code=?').get(String(code || '')); if (!o) return false;
