@@ -8380,7 +8380,7 @@ function fleetClassify(kind, o, ctx) {   // دالة صافية: kind = trucks |
   const reasons = [], plate = kind === 'trucks' ? o.head_plate : kind === 'trailers' ? o.plate : '';
   const st = o.status; if (kind === 'drivers' ? st !== 'نشط' : st === 'في صيانة' || st === 'خارج الخدمة') reasons.push(kind === 'drivers' ? `حالة السائق: ${st}` : st);
   if (!/^ساري/.test(o.license_status || '')) reasons.push(`${kind === 'drivers' ? 'الرخصة' : 'الترخيص'}: ${o.license_status || 'غير مسجل'}`);
-  if (o.completeness && o.completeness !== 'مكتمل') reasons.push(`بيانات ${o.completeness}`);
+  if (o.completeness && o.completeness !== 'مكتمل') reasons.push(`بيانات ${String(o.completeness).replace(/^ناقص/, 'ناقصة')}`);
   if (o.approval && o.approval !== 'معتمد') reasons.push(`الاعتماد: ${o.approval}`);
   const inc = ctx.incidents.filter(i => FLEET_OPEN_INC.includes(i.status) && ((plate && i.plate && String(i.plate).replace(/\s/g, '') === String(plate).replace(/\s/g, '')) || (kind === 'drivers' && i.driver_name && i.driver_name === o.name)));
   if (inc.length) reasons.push(`نزاع/حادث مفتوح (${inc.map(i => i.code).join('، ')})`);
@@ -8410,7 +8410,7 @@ async function pageFleet(main) {
       h('p', { class: 'muted' }, 'جاهز للشغل = متاح/نشط + ترخيص ساري + بيانات مكتملة + معتمد + مربوط + مفيش نزاع مفتوح ولا عملية جارية. أي سبب بيظهر في عمود «السبب».'),
       h('div', { class: 'tblwrap' }, h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ...['الكود', ui.kind === 'drivers' ? 'الاسم' : 'اللوحة', 'المورد', 'الحالة', 'الجاهزية', 'السبب', 'العمليات المفتوحة'].map(x => h('th', {}, x)))),
         h('tbody', {}, list.length ? list.map(o => h('tr', { onclick: () => { location.hash = `#/${ui.kind}/${encodeURIComponent(o.code)}`; } }, h('td', {}, h('b', {}, o.code)), h('td', {}, label(ui.kind, o) || '—'), h('td', {}, sup(ui.kind, o) || '—'), h('td', {}, o.status || '—'), h('td', {}, h('b', {}, o._c.cat)), h('td', {}, o._c.reasons.join(' • ') || '—'),
-          h('td', {}, o._c.ops.length ? o._c.ops.map(c => h('a', { href: '#/operations/' + encodeURIComponent(c), onclick: (e) => e.stopPropagation() }, c + ' ')) : '—', ui.kind === 'trucks' ? h('button', { class: 'btn ghost sm', title: 'كشف مصاريف العربية', onclick: (e) => { e.stopPropagation(); truckExpensesModal(o.code); } }, 'مصاريف') : null))) : [h('tr', {}, h('td', { colspan: 7, class: 'muted' }, 'لا توجد عناصر بهذه الفلاتر'))]))));
+          h('td', {}, o._c.ops.length ? o._c.ops.map((c, i) => [i ? h('span', { class: 'muted' }, ' · ') : null, h('a', { href: '#/operations/' + encodeURIComponent(c), onclick: (e) => e.stopPropagation() }, c)]) : '—', ui.kind === 'trucks' ? h('button', { class: 'btn ghost sm', title: 'كشف مصاريف العربية', onclick: (e) => { e.stopPropagation(); truckExpensesModal(o.code); } }, 'مصاريف') : null))) : [h('tr', {}, h('td', { colspan: 7, class: 'muted' }, 'لا توجد عناصر بهذه الفلاتر'))]))));
   }
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'جاهزية الأسطول')), box); draw();
 }
