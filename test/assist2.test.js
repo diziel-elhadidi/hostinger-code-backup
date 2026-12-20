@@ -1,0 +1,124 @@
+'use strict';
+// اختبار طبقة المساعد التنفيذية (UJ-AI-4 · 5 · 6.1 · 7 · 8) — من غير أي اتصال بالسيرفر.
+//   node test/assist2.test.js
+const { DatabaseSync } = require('node:sqlite');
+const A2 = require('../assist2');
+
+let fails = 0;
+const ok = (c, label, extra) => { if (!c) { fails++; console.log('✗ ' + label + (extra ? ' — ' + extra : '')); } else console.log('✓ ' + label); };
+const eq = (g, w, label) => ok(String(g) === String(w), label, `متوقع ${w} · طلع ${g}`);
+
+// ---------- قاعدة مؤقتة في الذاكرة ----------
+const db = new DatabaseSync(':memory:');
+db.exec("CREATE TABLE employees(code TEXT PRIMARY KEY, name TEXT)");
+db.exec("CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, title TEXT, assignee TEXT, due TEXT, priority TEXT, details TEXT, related TEXT, origin_source TEXT, origin_ref TEXT)");
+db.exec("CREATE TABLE parties(code TEXT PRIMARY KEY, name TEXT)");
+db.exec("CREATE TABLE interactions(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, date TEXT, party TEXT, type TEXT, summary TEXT)");
+db.exec("CREATE TABLE trucks(code TEXT PRIMARY KEY, head_plate TEXT, user_id INTEGER)");
+db.exec("CREATE TABLE drivers(code TEXT PRIMARY KEY, name TEXT, user_id INTEGER)");
+db.prepare('INSERT INTO employees(code,name) VALUES(?,?)').run('EM-1', 'سامي');
+db.prepare('INSERT INTO parties(code,name) VALUES(?,?)').run('PT-1', 'شركة النور');
+db.prepare('INSERT INTO trucks(code,head_plate,user_id) VALUES(?,?,?)').run('TR-1', 'ط س 123', 7);
+
+let settings = { lists: { task_priority: ['منخفضة', 'متوسطة', 'عالية'], contact_types: ['مكالمة', 'زيارة'] } };
+const audits = []; const inserts = []; const notes = [];
+const D = {
+  db,
+  getSettings: () => settings,
+  setSetting: (k, v) => { settings = Object.assign({}, settings, { [k]: v }); },
+  audit: (u, a, e, c, d) => audits.push({ u, a, e, c, d }),
+  insert: (e, obj, user) => { const code = e === 'tasks' ? 'TK-1' : 'IN-1'; inserts.push({ e, obj, user, code }); return code; },
+  now: () => new Date().toISOString()
+};
+const NT = { safe: (f) => f(), notify: (ids) => notes.push(ids), party: () => [5, 6] };
+A2._use({ D, NT });
+
+// ---------- x و api وهميين ----------
+const u = { id: 1, username: 'admin1', role: 'admin' };
+const x = { u, can: () => true, rows: () => [], today: '2026-12-20', api: null };
+const api = {
+  menu: () => ({ questions: [{ id: 'ops_active', q: 'العمليات الجارية', group: 'العمليات' }], guides: [] }),
+  ask: (t) => ({ questions: [{ id: 'ops_active', q: 'العمليات الجارية' }], guides: [], results: [] }),
+  answer: (id) => ({ id, title: 'العمليات الجارية', columns: ['العملية'], rows: [], total: 3, more: '#/operations' }),
+  guide: () => null,
+  questions: () => [{ id: 'ops_active', q: 'العمليات الجارية', g: 'العمليات' }]
+};
+let last = null;
+const send = (res, code, body) => { last = { code, body }; return true; };
+const nf = (m) => Object.assign(new Error(m || 'not found'), { status: 404 });
+const readBody = async () => JSON.parse(readBody.body || '{}');
+function ctxOf(p, method, body) { readBody.body = JSON.stringify(body || {}); return { req: {}, res: {}, url: new URL('http://x/api/' + p.join('/')), p, method, u, send, nf, readBody, x, api }; }
+
+(async () => {
+  // ---------- UJ-AI-6.1: الحدود ----------
+  const L = A2.cfg().limits;
+  eq(L.ask_per_hour, 60, 'الحد الافتراضي للأسئلة جاي من الإعدادات (60)');
+  eq(L.action_per_hour, 10, 'الحد الافتراضي للإجراءات جاي من الإعدادات (10)');
+  settings = Object.assign({}, settings, { assist: { limits: { ask_per_hour: 2, action_per_hour: 1, window_minutes: 60 }, log_retention_days: 180, sensitive_actions: ['money', 'delete', 'publish'] } });
+  eq(A2.cfg().limits.ask_per_hour, 2, 'الحد بيتقرأ من الإعدادات لما تتغير (2)');
+  await A2.route(ctxOf(['assist', 'ask'], 'GET'));
+  await A2.route(ctxOf(['assist', 'ask'], 'GET'));
+  let threw = null; try { await A2.route(ctxOf(['assist', 'ask'], 'GET')); } catch (e) { threw = e; }
+  ok(threw && threw.status === 429, 'السؤال التالت بيرجع 429 بعد تعدّي الحد (2/ساعة)', threw && threw.message);
+  eq(A2.history(u, 10).filter((r) => r.kind === 'ask').length, 2, 'السجل سجّل سؤالين بس (الثالث اتمنع)');
+
+  // ---------- UJ-AI-7: السجل ----------
+  const h = A2.history(u, 10);
+  ok(h.length >= 2 && h[0].q === 'العمليات الجارية' || h[0].q === '', 'السجل بيرجّع آخر حركات المستخدم', JSON.stringify(h[0] || {}));
+  eq(A2.logList({ user: 'admin1' }).length, 2, 'قايمة السجل للإدارة بتفلتر بالمستخدم');
+
+  // ---------- UJ-AI-8: مصدر الإجابة ----------
+  last = null; await A2.route(ctxOf(['assist', 'answer', 'ops_active'], 'GET'));
+  const ans = last.body;
+  ok(Array.isArray(ans.sources) && ans.sources.length >= 3, 'الإجابة فيها مصادر', JSON.stringify(ans.sources));
+  ok(ans.sources.some((s) => s.kind === 'table' && /العمليات/.test(s.ar)), 'المصدر بيقول البيانات بالعربي: العمليات');
+  ok(!ans.sources.some((x) => /^[a-z_]+$/.test(String(x.ref || '')) && x.kind === 'table'), 'اسم الجدول الداخلي مش ظاهر في النص (صفر كود داخلي)');
+  ok(ans.sources.some((s) => s.kind === 'screen' && s.link === '#/operations'), 'المصدر بيقول الشاشة و رابطها');
+  ok(ans.sources.some((s) => s.kind === 'as_of' && s.value), 'المصدر فيه وقت الحساب');
+  eq(ans.sources.find((s) => s.kind === 'count').value, 3, 'المصدر فيه عدد الصفوف المحسوبة (3)');
+
+  // ---------- UJ-AI-4: الإجراءات ----------
+  settings = Object.assign({}, settings, { assist: { limits: { ask_per_hour: 2, action_per_hour: 1, window_minutes: 60 }, log_retention_days: 180, sensitive_actions: ['money', 'delete', 'publish'] } });
+  last = null; await A2.route(ctxOf(['assist', 'actions'], 'GET'));
+  ok(last.body.actions.some((a) => a.id === 'task_create'), 'قايمة الإجراءات فيها إنشاء مهمة');
+  // معاينة الأول: مفيش كتابة
+  last = null; await A2.route(ctxOf(['assist', 'action', 'task_create'], 'POST', { title: 'كلّم العميل', assignee: 'EM-1' }));
+  ok(last.body.need_confirm === true && last.body.done !== true, 'أول نداء بيرجّع معاينة ومش بينفّذ');
+  eq(inserts.length, 0, 'المعاينة ماعملتش أي صف');
+  // تنفيذ بعد التأكيد
+  last = null; await A2.route(ctxOf(['assist', 'action', 'task_create'], 'POST', { title: 'كلّم العميل', assignee: 'EM-1', confirm: true }));
+  ok(last.body.done === true && last.body.code === 'TK-1', 'التأكيد بينفّذ ويرجّع كود المهمة', JSON.stringify(last.body));
+  eq(inserts.length, 1, 'اتعمل صف مهمة واحد');
+  eq(inserts[0].obj.origin_source, 'المساعد', 'المهمة متسجلة إنها جاية من المساعد');
+  // الحد: إجراء تاني في نفس الساعة = 429
+  threw = null; try { await A2.route(ctxOf(['assist', 'action', 'task_create'], 'POST', { title: 'تاني', assignee: 'EM-1', confirm: true })); } catch (e) { threw = e; }
+  ok(threw && threw.status === 429, 'الإجراء التاني في نفس الساعة اتمنع (429)', threw && threw.message);
+  // إجراء حساس ممنوع
+  settings = Object.assign({}, settings, { assist: { limits: { ask_per_hour: 60, action_per_hour: 10, window_minutes: 60 }, log_retention_days: 180, sensitive_actions: ['money', 'delete', 'publish', 'docs'] } });
+  threw = null; try { A2.actionRun(x, 'doc_request', { entity: 'trucks', code: 'TR-1', kind: 'التأمين' }, false); } catch (e) { threw = e; }
+  ok(threw && threw.status === 403, 'إجراء حساس (docs) ممنوع على المساعد');
+  // طلب مستند شغّال لما يبقى مش حساس
+  settings = Object.assign({}, settings, { assist: { limits: { ask_per_hour: 60, action_per_hour: 10, window_minutes: 60 }, log_retention_days: 180, sensitive_actions: ['money', 'delete', 'publish'] } });
+  const dr = A2.actionRun(x, 'doc_request', { entity: 'trucks', code: 'TR-1', kind: 'التأمين', note: 'ناقص' }, true);
+  ok(dr.done && dr.request_id > 0, 'طلب المستند اتعمل واتسجل', JSON.stringify(dr));
+  eq(dr.notified, 1, 'الحساب المرتبط بالعربية اتبلّغ (1)');
+  ok(audits.some((a) => a.a === 'doc_request'), 'طلب المستند اتكتب في audit');
+
+  // ---------- UJ-AI-5: تقرير لكل دور ----------
+  const rep = A2.report({ u: { id: 2, username: 'op1', role: 'operations' }, can: (e) => e === 'operations' || e === 'trucks', rows: (e) => e === 'operations' ? [{ code: 'OP-1', status: 'في الطريق', delivery_date: '2026-12-19', start_date: '2026-12-18', truck: 'TR-1' }] : [{ code: 'TR-1' }, { code: 'TR-2' }], today: '2026-12-20' });
+  ok(rep.sections.some((s) => s.title === 'العمليات'), 'تقرير التشغيل فيه قسم العمليات');
+  const opsSec = rep.sections.find((s) => s.title === 'العمليات');
+  eq(opsSec.lines.find((l) => l.ar === 'متأخرة عن التسليم').value, 1, 'التقرير حسب المتأخر صح (1)');
+  eq(rep.sections.find((s) => s.title === 'الأسطول').lines.find((l) => l.ar === 'عربيات فاضية').value, 1, 'التقرير حسب الفاضي صح (1)');
+  ok(rep.actions.length >= 1, 'التقرير فيه الإجراءات المتاحة للدور');
+  const rep2 = A2.report({ u: { id: 3, username: 'sales1', role: 'sales' }, can: () => false, rows: () => [], today: '2026-12-20' });
+  ok(!rep2.sections.some((s) => s.title === 'الأسطول'), 'دور المبيعات مش بيشوف تقرير الأسطول');
+
+  // ---------- مدة الاحتفاظ ----------
+  db.prepare("INSERT INTO assist_log(at,user_id,username,role,kind,q) VALUES(?,?,?,?,?,?)").run('2020-01-01T00:00:00.000Z', 9, 'old', 'admin', 'ask', 'قديم');
+  const cut = A2.prune();
+  ok(cut >= 1, 'السجل القديم اتمسح حسب مدة الاحتفاظ', String(cut));
+
+  console.log(fails ? `\nFAILED (${fails})` : '\nكل الاختبارات نجحت');
+  process.exit(fails ? 1 : 0);
+})();

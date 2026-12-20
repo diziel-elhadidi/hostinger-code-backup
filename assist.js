@@ -321,12 +321,11 @@ function ask(x, text) {
 }
 
 async function route(ctx) {
-  const { res, url, p, method, u, send, nf } = ctx; if (p[0] !== 'assist' || method !== 'GET') return false;
-  const x = ctxOf(u, ctx);
-  if (p[1] === 'menu') return send(res, 200, menu(x)), true;
-  if (p[1] === 'ask') return send(res, 200, ask(x, String(url.searchParams.get('q') || '').slice(0, 200))), true;
-  if (p[1] === 'answer' && p[2]) { const a = answer(x, p[2]); if (!a) throw nf('السؤال غير متاح'); return send(res, 200, a), true; }
-  if (p[1] === 'guide' && p[2]) { const g = guide(x, p[2]); if (!g) throw nf('الدليل غير متاح'); return send(res, 200, g), true; }
-  throw nf();
+  // UJ-AI-4 · 5 · 6.1 · 7 · 8: كل مسارات /api/assist بقت في assist2.js فوق نفس المحرك ده —
+  // إجراءات بمعاينة وتأكيد، تقرير لكل دور، حدود أسئلة/إجراءات، سجل محادثات، ومصدر لكل إجابة.
+  if (!ctx.p || ctx.p[0] !== 'assist') return false;
+  const x = ctxOf(ctx.u, ctx);
+  const api = { menu: () => menu(x), ask: (t) => ask(x, t), answer: (id) => answer(x, id), guide: (id) => guide(x, id), questions: () => allQs(x) };
+  return require('./assist2').route(Object.assign({}, ctx, { x, api }));
 }
 module.exports = { route, norm, search, ask, menu, answer, guide, ctxOf };
