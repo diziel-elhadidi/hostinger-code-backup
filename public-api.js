@@ -14,7 +14,7 @@ const D = require('./db');
 const M = require('./meta');
 
 const KEY_PREFIX = 'dzk_';
-const SCOPES = ['read:shipments', 'write:shipments', 'read:bols', 'read:payments', 'read:lookups', 'write:builds'];   // 2026-12-15: write:builds = رفع ملفات التطبيقات
+const SCOPES = ['read:shipments', 'write:shipments', 'read:bols', 'read:payments', 'read:lookups', 'write:builds', 'read:partners'];   // WP-27: read:partners = حصة الشريك ومستحقاته وأداءه على أعماله   // 2026-12-15: write:builds = رفع ملفات التطبيقات
 const EVENTS = ['shipment.created', 'shipment.status_changed', 'bol.issued'];
 const OP_STATUS = ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً', 'ملغاة'];
 // الانتقالات المسموحة لمفتاح خارجي على شحناته: خطوة للأمام بس، والإلغاء قبل بدء التنفيذ بس
@@ -117,6 +117,7 @@ function openapi(host) {
       '/bols/{bol_no}': { get: Object.assign(j('تفاصيل بوليصة (الأرقام المالية متصفّاة بجانب المفتاح)'), { security: sec }) },
       '/bols/{bol_no}/print': { get: Object.assign(j('نسخة الطباعة HTML للبوليصة'), { security: sec }) },
       '/payments': { get: Object.assign(j('المدفوعات/القيود المالية للشركة — قراءة بس'), { security: sec }) },
+      '/partner/summary': { get: Object.assign(j('ملخص الشريك: حصته، مستحقاته، توزيعات الشهور، وأداؤه على الأعمال المرتبطة بطرفه — يتطلب scope read:partners'), { security: sec }) },   // WP-27: تبادل بيانات الشريك
       '/openapi.json': { get: Object.assign(j('هذا الملف'), { security: sec }) },
     } };
 }
@@ -316,6 +317,26 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       auditApi({ at: D.now(), key_id: k.id, key_name: k.name, endpoint, method, status: 200, latency_ms: Date.now() - t0, ip, request_id: requestId, detail: 'print' });
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Request-Id': requestId });
       res.end(html); return true;
+    }
+
+    if (p[1] === 'partner' && p[2] === 'summary' && method === 'GET') {   // WP-27: الشريك ياخد أرقامه هو بس — المفتاح مربوط بطرفه
+      const k = kauth('read:partners');
+      const row = D.db.prepare('SELECT * FROM partners WHERE party=?').get(String(k.party));
+      if (!row) throw nf('مفيش شريك مرتبط بالطرف ده');
+      const P = require('./partners');
+      const sp = url.searchParams;
+      const month = /^\d{4}-\d{2}$/.test(String(sp.get('month') || '')) ? String(sp.get('month')) : P.lastMonth();
+      const cur = clip(sp.get('cur'), 8) || 'EGP';
+      const share = P.shareMap().get(String(row.code)) || { now: 0, opening: 0, moved: 0 };
+      const perf = P.performance(row.code, month, cur);
+      const dues = P.duesFor(row.code, month, cur);
+      const dist = D.db.prepare('SELECT period, cur, share_pct, amount, commission, status, paid_at FROM partner_distributions WHERE partner=? AND cur=? ORDER BY period DESC LIMIT 24').all(String(row.code), cur);
+      return done(200, {
+        partner: { code: row.code, name: row.name, kind: row.kind, status: row.status, share_pct: share.now, opening_pct: share.opening, moved_pct: share.moved, commission_pct: row.commission_pct == null ? null : Number(row.commission_pct), agreement_no: row.agreement_no || null },
+        period: month, cur, dues,
+        performance: { trips: perf.trips, revenue: perf.revenue, margin: perf.margin, by_month: perf.by_month, note: perf.note || null },
+        distributions: dist,
+      }), true;
     }
 
     if (p[1] === 'payments' && method === 'GET') {
