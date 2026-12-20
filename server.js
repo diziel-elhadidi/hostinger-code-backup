@@ -991,6 +991,8 @@ function prepare(e, input, u, existing, opts = {}) {
       after = (code) => { if (_prevAfter) _prevAfter(code); D.audit((u && u.username) || 'system', 'offer_due_date_change', 'offers', code, { from: _from || null, to: _to || null, reason: _why }); };
     }
   }
+  // WP-27: قواعد حوكمة الشركاء (حصص، اتفاقيات، نصاب) على مسار الحفظ نفسه — مش على الشاشة بس
+  if (e === 'partners' || e === 'partner_shares' || e === 'partner_meetings' || e === 'partner_withdrawals') require('./partners').checkRow(e, out, full, existing, bad);
   return { out, full, after };
 }
 
@@ -1535,6 +1537,8 @@ async function apiInner(req, res, url) {
   if (await require('./combination').route({ req, res, p, method, send, readBody, u: getUser(req), ip: clientIp(req) })) return;   // 2026-12-15: تشكيلة الرحلة (فك/ربط قاطرة ومقطورة)
   if (await require('./linking').route({ req, res, p, method, send, readBody, bad, forbid, nf, HttpErr, u: getUser(req), ip: clientIp(req) })) return;   // 2026-12-15: طبقة الربط
   if (await require('./partneracct').route({ req, res, p, method, send, bad, forbid, nf, u: getUser(req) })) return;   // 2026-12-15: كشف الشريك/المالك — /api/partner/balances و /api/partner/statement
+  if (await require('./partners').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // WP-27: حوكمة الشركاء — /api/partners/overview · me · distribute · report · performance
+  if (await require('./governance').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // WP-27: ورق الحوكمة — /api/governance/docs
   if (await require('./staffdel').route({ req, res, p, method, send, readBody, bad, forbid, HttpErr, ip: clientIp(req), u: getUser(req) })) return;   // 2026-12-14: طلب حذف حساب الموظف
   if (await require('./accountdel').route({ req, res, p, method, send, readBody, bad, forbid, HttpErr, ip: clientIp(req), u: getUser(req) })) return;   // 2026-12-14: طلب حذف حساب من غير تسجيل دخول (متطلب Google Play)
   if (p[0] === 'apps' && method === 'GET' && p[1] === 'registry') { return send(res, 200, require('./apkpage').registry()); }   // 2026-12-14: سجل إصدارات التطبيقات (صفحة /download)
@@ -3451,9 +3455,11 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   if (method !== 'GET' && !(def.create || []).includes(u.role) && !(def.update || []).includes(u.role)) throw forbid('غير مسموح لك بالكتابة على هذا الكيان');
   const comp = K.computeAll();
   const hideRow = (r) => !EX.canSeeRow(e, r, u);
+  const prow = require('./partners').rowFilter(u, e);   // WP-27: حساب الشريك يشوف صفوفه هو بس (فلتر سيرفر)
+  const hideRowP = (r) => hideRow(r) || (prow ? !prow(r) : false);
   const arch = new Set(D.db.prepare('SELECT ref_code c FROM archived WHERE ref_e=?').all(e).map(x => x.c)); const withArch = (r, v) => (arch.has(r.code) ? Object.assign(v, { _arch: 1 }) : v);   // _arch: السجل مؤرشف
   if (method === 'GET' && !p[1]) {   // h55: من غير باراميتر الرد قايمة زي الأول؛ مع باراميتر رد مفلتر بصفحات
-    const rows = comp.R[e].filter(r => !hideRow(r)).map(r => withArch(r, visibleRow(e, r, u))); if (!rows.length && typeof D.sampleRows === 'function') { const _smp = D.sampleRows(e); if (_smp && _smp.length) return send(res, 200, _smp.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); }
+    const rows = comp.R[e].filter(r => !hideRowP(r)).map(r => withArch(r, visibleRow(e, r, u))); if (!rows.length && typeof D.sampleRows === 'function') { const _smp = D.sampleRows(e); if (_smp && _smp.length) return send(res, 200, _smp.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); }
     if (e === 'offers') for (const r of rows) { const _n = String(r.approval_note || ''); r.below_cost = _n.includes('قبول تحت التكلفة') ? 'نعم' : 'لا'; r.below_cost_reason = _n.includes('قبول تحت التكلفة') ? (_n.split('\n')[0].replace('قبول تحت التكلفة:', '').trim() || null) : null; }   // 2026-12-10 (قرار محمد): البيع تحت التكلفة ظاهر كعمود في تقرير العروض
 
     if (!LS.hasParams(url.searchParams)) { const _shown = rows.some((r) => K.TEST_FLAG(r)); const _hid = _shown ? 0 : comp.R[e].filter((r) => K.TEST_FLAG(r)).length;
@@ -3491,7 +3497,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     res.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${e}-template.xlsx"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     res.end(buf); return true;
   }
-  if (method === 'GET' && p[1]) { const r = comp.R[e].find(x => x.code === p[1]); if (!r || hideRow(r)) throw nf(); return send(res, 200, withArch(r, visibleRow(e, r, u))); }
+  if (method === 'GET' && p[1]) { const r = comp.R[e].find(x => x.code === p[1]); if (!r || hideRowP(r)) throw nf(); return send(res, 200, withArch(r, visibleRow(e, r, u))); }
   if (method === 'POST' && p[1] === 'import') {
     if (!def.create.includes(u.role) || def.system) throw forbid(); const b = await readBody(req, 10e6);
     const inFields = def.fields.filter(f => !f.computed && !f.auto && !f.noform);
