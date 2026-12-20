@@ -3,6 +3,7 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
+process.env.DZ_DOMAINS_ROOT = '/home/u203575446/domains';
 const G = require('../ops/cleanup-guard');
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) pass++; else { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x).slice(0, 200) : '')); } };

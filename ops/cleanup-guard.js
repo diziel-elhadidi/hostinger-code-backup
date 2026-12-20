@@ -7,8 +7,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const HOME = process.env.HOME || '/home/u203575446';
-const DOMAINS = path.join(HOME, 'domains');
+// جذر الدومينات: من DZ_DOMAINS_ROOT لو موجود (للاختبارات)، وإلا HOME/domains
+function domainsRoot() {
+  const r = process.env.DZ_DOMAINS_ROOT;
+  if (r) return path.resolve(r);
+  return path.join(process.env.HOME || '/home/u203575446', 'domains');
+}
 
 // أي مسار جواه واحد من دول ممنوع يتحذف، هو أو أي أب/ابن ليه
 const PROTECTED_DIRS = ['hbuilds', 'ops-data', 'public_html', 'nodejs', 'last-source', 'backups', 'backups-protected', 'backups-archive'];
@@ -29,12 +33,13 @@ function symlinkTargets() {
       } else if (e.isDirectory() && !['node_modules', '.git'].includes(e.name)) walk(p, depth + 1);
     }
   };
-  walk(DOMAINS, 0);
+  walk(domainsRoot(), 0);
   return out;
 }
 
 function verdict(target, links) {
   const t = real(target);
+  const DOMAINS = domainsRoot();
   const rel = path.relative(DOMAINS, t);
   const inDomains = !rel.startsWith('..') && !path.isAbsolute(rel);
   if (inDomains) {
@@ -66,4 +71,4 @@ function main(argv) {
 }
 
 if (require.main === module) process.exit(main(process.argv));
-module.exports = { verdict, symlinkTargets, real, PROTECTED_DIRS };
+module.exports = { verdict, symlinkTargets, real, PROTECTED_DIRS, domainsRoot };
