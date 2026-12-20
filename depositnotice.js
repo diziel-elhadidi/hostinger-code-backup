@@ -71,7 +71,7 @@ function sweep() {
   const skip = ['ملغي', 'ملغاة', 'مرفوض', 'قيد التسعير', 'جديد'];
   let offers = [];
   try {
-    offers = D.db.prepare("SELECT code FROM offers WHERE 1=1" + D.noTest('offers') + "COALESCE(price,0) > 0 AND COALESCE(status,'') NOT IN (" + skip.map(() => '?').join(',') + ") AND COALESCE(is_test,0)=0 ORDER BY id DESC LIMIT ?").all(...skip, PAGE);
+    offers = D.db.prepare("SELECT code FROM offers WHERE 1=1" + D.noTest('offers') + " AND COALESCE(price,0) > 0 AND COALESCE(status,'') NOT IN (" + skip.map(() => '?').join(',') + ") AND COALESCE(is_test,0)=0 ORDER BY id DESC LIMIT ?").all(...skip, PAGE);
   } catch (e) { offers = []; }
   let sent = 0, skipped = 0, noAccount = 0;
   for (const f of offers) {
