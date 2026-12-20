@@ -1,0 +1,193 @@
+'use strict';
+// ============================================================================
+// claimstore.js — ربط ملف المطالبة (claimfile.js) بالتخزين والراوتات — UJ-CLOSE-03
+//
+// claimfile.js كان موديول نقي (بحقن تبعيات) بلا تخزين ولا راوت: ١٦٤ سطر وصفر نداء.
+// الموديول ده بيعمل الجزء الناقص فقط:
+//   ١) جدول `claims` (رقم · حادث · وثيقة · شركة · مبلغ · حالة · مهلة إخطار · مستندات · تاريخ الحالات)
+//   ٢) حقول على `incidents`: policy_no · insurer · claim_amount (إضافة آمنة، NULL على القديم)
+//   ٣) راوتات: فتح · قراءة · قائمة · إضافة مستند · تسجيل إخطار · تغيير حالة
+//   ٤) قائمة «مستحقة الإخطار» للمؤقّت الموجود في server.js
+//
+// قاعدة حاكمة: **المطالبة مستند، مش فلوس.**
+//  - مفيش أي كتابة في ledger أو client_credits أو أي جدول فلوس — لا هنا ولا في claimfile.
+//  - المطالبة تتسجل «مسودة/مفتوحة» وتتعتمد بقرار بشري مكتوب.
+//  - منطق الحالات والمستندات الإلزامية ومنع حقول المسؤولية كله في claimfile.js — مش معاد كتابته.
+//  - المهلة (٢٤ ساعة) من claimfile.HOURS_TO_NOTIFY، والقيمة الافتراضية للغرامة/المبلغ من الإعدادات.
+// ============================================================================
+const D = require('./db');
+const CF = require('./claimfile');
+
+const STAFF = ['admin', 'executive', 'accountant', 'operations', 'sales'];
+const MANAGERS = ['admin', 'executive', 'accountant'];
+let _ok = false;
+
+function ensure() {
+  if (_ok) return;
+  D.db.exec(`CREATE TABLE IF NOT EXISTS claims (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT UNIQUE,
+    incident TEXT NOT NULL,
+    date TEXT,
+    party TEXT,
+    amount REAL,
+    policy_no TEXT,
+    insurer TEXT,
+    status TEXT NOT NULL DEFAULT 'مفتوحة',
+    notify_by TEXT,
+    notified_at TEXT,
+    docs TEXT,
+    history TEXT,
+    decision_note TEXT,
+    decided_by TEXT,
+    decided_at TEXT,
+    created_by TEXT,
+    created_at TEXT,
+    is_test INTEGER NOT NULL DEFAULT 0)`);
+  try { D.db.exec('CREATE INDEX IF NOT EXISTS claims_incident ON claims(incident)'); } catch (e) { }
+  try { D.db.exec('CREATE INDEX IF NOT EXISTS claims_status ON claims(status)'); } catch (e) { }
+  // حقول الحادث اللي المطالبة بتحتاجها — إضافة فقط، NULL على الصفوف القديمة
+  const have = new Set(D.db.prepare('PRAGMA table_info(incidents)').all().map((c) => c.name));
+  for (const [c, t] of [['policy_no', 'TEXT'], ['insurer', 'TEXT'], ['claim_amount', 'REAL']]) if (!have.has(c)) { try { D.db.exec('ALTER TABLE incidents ADD COLUMN ' + c + ' ' + t); } catch (e) { } }
+  _ok = true;
+}
+
+const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
+const who = (u) => (u && (u.username || u.name)) || 'system';
+const parse = (s, d) => { try { const v = JSON.parse(s || ''); return v == null ? d : v; } catch (e) { return d; } };
+
+function nextSeq() {
+  const r = D.db.prepare("SELECT code FROM claims WHERE code LIKE 'CLM-%' ORDER BY id DESC LIMIT 1").get();
+  if (!r) return 1;
+  const m = String(r.code).match(/-(\d+)$/);
+  return m ? (+m[1] + 1) : 1;
+}
+
+function view(row) {
+  if (!row) return null;
+  const claim = {
+    number: row.code, incidentCode: row.incident, date: row.date, party: row.party || '',
+    amount: row.amount == null ? null : +row.amount, policy: row.policy_no || null, insurer: row.insurer || '',
+    status: row.status, documents: parse(row.docs, []), notifiedAt: row.notified_at || null,
+    notifyBy: row.notify_by || null, history: parse(row.history, [])
+  };
+  const s = CF.summary(claim) || {};
+  return Object.assign({}, claim, {
+    missing: s.missing || [], daysToNotify: s.daysToNotify, late: CF.isLate(claim, new Date().toISOString()),
+    decision_note: row.decision_note || null, decided_by: row.decided_by || null, decided_at: row.decided_at || null,
+    created_by: row.created_by || null, created_at: row.created_at || null
+  });
+}
+
+function open(incidentCode, u, input) {
+  ensure();
+  const inc = D.getRow('incidents', String(incidentCode || ''));
+  if (!inc) throw Object.assign(new Error('الحادث غير موجود'), { status: 404 });
+  const ex = D.db.prepare('SELECT * FROM claims WHERE incident=?').get(String(inc.code));
+  if (ex) return { ok: true, existing: true, claim: view(ex) };
+  const i = input || {};
+  const amount = i.amount != null ? i.amount : (inc.claim_amount != null ? inc.claim_amount : inc.claim);
+  const policy = i.policy || inc.policy_no || '';
+  const insurer = i.insurer || inc.insurer || '';
+  const built = CF.openFromIncident({ code: inc.code, date: inc.date, party: inc.party, amount, policy, insurer }, { seq: nextSeq() });
+  if (!built.ok) throw Object.assign(new Error(built.message.ar), { status: 400 });
+  const c = built.claim, now = D.now();
+  D.db.prepare('INSERT INTO claims(code,incident,date,party,amount,policy_no,insurer,status,notify_by,notified_at,docs,history,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(c.number, String(inc.code), c.date, c.party || null, c.amount, c.policy, c.insurer, c.status, c.notifyBy, null, JSON.stringify(c.documents), JSON.stringify(c.history), who(u), now);
+  // لو الحادث لسه مفيهوش بيانات الوثيقة/المبلغ، تتسجل عليه (نفس المصدر، مش نسخة تانية)
+  try {
+    const patch = {};
+    if (!inc.policy_no && policy) patch.policy_no = String(policy);
+    if (!inc.insurer && insurer) patch.insurer = String(insurer);
+    if ((inc.claim_amount == null || inc.claim_amount === '') && amount != null) patch.claim_amount = r2(amount);
+    if (Object.keys(patch).length) D.update('incidents', String(inc.code), patch, who(u));
+  } catch (e) { }
+  try { D.audit(who(u), 'claim_open', 'claims', c.number, { incident: inc.code, amount: c.amount, policy: c.policy || null }); } catch (e) { }
+  D.bump();
+  return { ok: true, existing: false, claim: view(D.db.prepare('SELECT * FROM claims WHERE code=?').get(c.number)) };
+}
+
+function get(code) { ensure(); return view(D.db.prepare('SELECT * FROM claims WHERE code=?').get(String(code || ''))); }
+
+function list(q) {
+  ensure();
+  const o = q || {};
+  let rows = D.db.prepare('SELECT * FROM claims ORDER BY id DESC LIMIT 300').all();
+  if (o.status) rows = rows.filter((r) => r.status === o.status);
+  if (o.incident) rows = rows.filter((r) => String(r.incident) === String(o.incident));
+  return rows.map(view);
+}
+
+function addDoc(code, docName, u) {
+  ensure();
+  const row = D.db.prepare('SELECT * FROM claims WHERE code=?').get(String(code || ''));
+  if (!row) throw Object.assign(new Error('المطالبة غير موجودة'), { status: 404 });
+  const c = view(row);
+  const res = CF.addDocument(c, docName);
+  if (!res.ok) throw Object.assign(new Error(res.message.ar), { status: 400 });
+  D.db.prepare('UPDATE claims SET docs=? WHERE code=?').run(JSON.stringify(res.claim.documents), row.code);
+  try { D.audit(who(u), 'claim_doc', 'claims', row.code, { doc: String(docName).slice(0, 60), missing: res.missing.length }); } catch (e) { }
+  D.bump();
+  return { ok: true, claim: view(D.db.prepare('SELECT * FROM claims WHERE code=?').get(row.code)), missing: res.missing };
+}
+
+function markNotified(code, u, at) {
+  ensure();
+  const row = D.db.prepare('SELECT * FROM claims WHERE code=?').get(String(code || ''));
+  if (!row) throw Object.assign(new Error('المطالبة غير موجودة'), { status: 404 });
+  const now = at || D.now();
+  D.db.prepare('UPDATE claims SET notified_at=? WHERE code=?').run(now, row.code);
+  try { D.audit(who(u), 'claim_notified', 'claims', row.code, { at: now, late: CF.isLate(view(row), now) }); } catch (e) { }
+  D.bump();
+  return { ok: true, claim: view(D.db.prepare('SELECT * FROM claims WHERE code=?').get(row.code)) };
+}
+
+function setStatus(code, next, u, opts) {
+  ensure();
+  const row = D.db.prepare('SELECT * FROM claims WHERE code=?').get(String(code || ''));
+  if (!row) throw Object.assign(new Error('المطالبة غير موجودة'), { status: 404 });
+  const o = opts || {};
+  // الاعتماد أو الرفض قرار بشري مكتوب — الإدارة/الحسابات بس، وبسبب
+  if (['مقبولة', 'مرفوضة'].includes(String(next)) && !MANAGERS.includes(u && u.role)) throw Object.assign(new Error('اعتماد أو رفض المطالبة للإدارة والحسابات'), { status: 403 });
+  const res = CF.setStatus(view(row), next, { reason: o.reason, by: who(u), at: D.now() });
+  if (!res.ok) throw Object.assign(new Error(res.message.ar), { status: 400 });
+  const note = o.reason ? String(o.reason).slice(0, 600) : null;
+  D.db.prepare('UPDATE claims SET status=?, history=?, decision_note=COALESCE(?,decision_note), decided_by=?, decided_at=? WHERE code=?')
+    .run(res.claim.status, JSON.stringify(res.claim.history), note, who(u), D.now(), row.code);
+  try { D.audit(who(u), 'claim_status', 'claims', row.code, { to: res.claim.status, reason: note }); } catch (e) { }
+  D.bump();
+  return { ok: true, claim: view(D.db.prepare('SELECT * FROM claims WHERE code=?').get(row.code)) };
+}
+
+// مستحقة الإخطار: مفتوحة/ناقصة والمهلة لسه ما عدّتش والإخطار مش مسجل
+function dueList(nowIso) {
+  ensure();
+  const now = nowIso || new Date().toISOString();
+  return D.db.prepare("SELECT * FROM claims WHERE notified_at IS NULL AND status NOT IN ('مقبولة','مرفوضة')").all()
+    .map(view).filter((c) => c.notifyBy && new Date(c.notifyBy).getTime() > new Date(now).getTime())
+    .sort((a, b) => String(a.notifyBy).localeCompare(String(b.notifyBy)));
+}
+
+function overdue(nowIso) {
+  ensure();
+  const now = nowIso || new Date().toISOString();
+  return D.db.prepare("SELECT * FROM claims WHERE notified_at IS NULL AND status NOT IN ('مقبولة','مرفوضة')").all()
+    .map(view).filter((c) => c.notifyBy && new Date(c.notifyBy).getTime() <= new Date(now).getTime());
+}
+
+async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
+  if (p[0] !== 'claims') return false;
+  if (!u || !STAFF.includes(u.role)) throw forbid('ملف المطالبة للموظفين');
+  ensure();
+  if (!p[1] && method === 'GET') return send(res, 200, { ok: true, claims: list({ status: (req.url || '').includes('status=') ? decodeURIComponent(String(req.url).split('status=')[1].split('&')[0]) : null }), due: dueList().length, overdue: overdue().length }), true;
+  if (p[1] === 'due' && method === 'GET') return send(res, 200, { ok: true, due: dueList(), overdue: overdue() }), true;
+  if (p[1] === 'open' && method === 'POST') { const b = await readBody(req) || {}; if (!b.incident) throw bad('حدد الحادث'); return send(res, 200, open(b.incident, u, b)), true; }
+  if (p[1] && !p[2] && method === 'GET') { const c = get(decodeURIComponent(p[1])); if (!c) throw nf('المطالبة غير موجودة'); return send(res, 200, { ok: true, claim: c }), true; }
+  const code = decodeURIComponent(p[1] || '');
+  if (method === 'POST' && p[2] === 'doc') { const b = await readBody(req) || {}; if (!b.doc) throw bad('اسم المستند مطلوب'); return send(res, 200, addDoc(code, b.doc, u)), true; }
+  if (method === 'POST' && p[2] === 'notify') { const b = await readBody(req) || {}; return send(res, 200, markNotified(code, u, b.at)), true; }
+  if (method === 'POST' && p[2] === 'status') { const b = await readBody(req) || {}; if (!b.status) throw bad('حدد الحالة'); return send(res, 200, setStatus(code, b.status, u, { reason: b.reason })), true; }
+  return false;
+}
+
+module.exports = { ensure, open, get, list, addDoc, markNotified, setStatus, dueList, overdue, route, view, STAFF, MANAGERS };
