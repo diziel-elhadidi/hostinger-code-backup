@@ -61,7 +61,7 @@ function opsRows(from, to) {
 }
 function truckRows() {
   const x = DB();
-  try { return x.db.prepare('SELECT code,status,tons,base_place,work_areas,type FROM trucks WHERE 1=1' + x.noTest('trucks', 't')).all(); } catch (e) { return []; }
+  try { return x.db.prepare('SELECT code,status,tons,base_place,work_areas,type FROM trucks t WHERE 1=1' + x.noTest('trucks', 't')).all(); } catch (e) { return []; }
 }
 function busySet(from, to) {
   const x = DB();

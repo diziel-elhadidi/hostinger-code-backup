@@ -125,7 +125,7 @@ function utilization(rows, from, to) {
   const x = DB();
   const days = Math.max(1, daysBetween(from, to) + 1);
   let trucks = [];
-  try { trucks = x.db.prepare('SELECT code,status,tons,base_place,work_areas FROM trucks WHERE 1=1' + x.noTest('trucks', 't')).all(); } catch (e) { trucks = []; }
+  try { trucks = x.db.prepare('SELECT code,status,tons,base_place,work_areas FROM trucks t WHERE 1=1' + x.noTest('trucks', 't')).all(); } catch (e) { trucks = []; }
   const byTruck = new Map();
   for (const t of trucks) byTruck.set(String(t.code), { code: t.code, status: t.status || '', busy: new Set(), trips: 0, revenue: 0, margin: 0 });
   for (const o of rows) {
