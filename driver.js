@@ -192,6 +192,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (!OA.PAST_START.includes(String(cur.status || '')) && String(cur.price_mode || '').trim() === 'بانتظار موافقة المورد على السعر' && OA.isThirdParty(cur.truck) && String(cur.owner_ok || '') !== 'نعم') throw bad('الرحلة بانتظار موافقة المورد على السعر — لن تبدأ قبل أن يوافق.');
       if (!OA.PAST_START.includes(String(cur.status || '')) && String(cur.driver_ok || '') !== 'نعم') throw bad('لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.');
       if (cur.client_ok && cur.client_ok !== 'موافق') throw bad(cur.client_ok === 'مرفوض' ? 'العميل رفض الشاحنة. انتظر تعليمات الشركة.' : 'الرحلة في انتظار موافقة العميل على الشاحنة.');
+
       // سجل عهدة ساري · مكان ووقت العهدة · إقرار السواق · تفويض لو اللي أقر مفوَّض · إقرار العميل
       if (to === 'في الطريق') { const _g = CF.gate(cur.code); if (!_g.ok) { const _first = _g.conditions.find((x) => !x.ok) || {};
         const _msg = _first.key === 'driver_ack' ? 'أكّد استلام العهدة الأول، وبعدها تقدر تتحرك. اضغط «أكدت استلام العهدة» في نفس الشاشة.' : ('مش هتتحرك من التحميل قبل شروط بوابة العهدة: ' + _g.blocked.join(' · '));
