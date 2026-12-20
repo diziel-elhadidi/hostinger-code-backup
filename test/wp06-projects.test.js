@@ -44,7 +44,8 @@ function party(code, name, type, phone) {
   D.db.prepare('INSERT OR REPLACE INTO parties(' + keys.map(k => '"' + k + '"').join(',') + ') VALUES(' + keys.map(() => '?').join(',') + ')').run(...keys.map(k => row[k]));
 }
 function user(username, name, partyCode, perms) {
-  D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,created_at,party,perms,email) VALUES(?,?,?,?,?,1,?,?,?,?)')
+  // must_change=0 صريح: من غيره تسجيل الدخول بيرجع «لازم تغيّر كلمة المرور» من غير جلسة (زي portal-projects-212)
+  D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change,created_at,party,perms,email) VALUES(?,?,?,?,?,1,0,?,?,?,?)')
     .run(username, name, 'portal', h.salt, h.hash, now, partyCode, JSON.stringify(perms), username + '@example.com');
 }
 function row(table, code, data) {
@@ -121,7 +122,9 @@ process.on('exit', stop);
   const J = { 'content-type': 'application/json', 'x-requested-with': 'app' };
   const login = async (un) => {
     const r = await fetch('http://127.0.0.1:' + PORT + '/api/login', { method: 'POST', headers: J, body: JSON.stringify({ username: un, password: 'Test12345' }) });
-    return (r.headers.getSetCookie() || []).map(x => x.split(';')[0]).join('; ');
+    const ck = (r.headers.getSetCookie() || []).map(x => x.split(';')[0]).join('; ');
+    if (!ck) { let t = ''; try { t = await r.text(); } catch (e) {} console.log('LOGIN FAIL ' + un + ' status=' + r.status + ' body=' + String(t).slice(0, 200)); }
+    return ck;
   };
   const req = async (method, p, ck, body) => { const r = await fetch('http://127.0.0.1:' + PORT + p, { method, headers: Object.assign({ cookie: ck }, J), body: body ? JSON.stringify(body) : undefined }); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {} return { status: r.status, j, t }; };
 
