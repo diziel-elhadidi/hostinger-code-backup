@@ -102,8 +102,8 @@ function render(key, partnerCode) {
       '{{company}}': S.company_name || 'الشركة',
       '{{partner}}': p.name || '',
       '{{partner_code}}': p.code || '',
-      '{{share_pct}}': p.share_pct == null || p.share_pct === '' ? '—' : String(p.share_pct),
-      '{{capital}}': p.capital == null || p.capital === '' ? '—' : String(p.capital),
+      '{{share_pct}}': p.share_pct == null || p.share_pct === '' ? '—' : (Number.isFinite(Number(p.share_pct)) ? String(Math.round(Number(p.share_pct) * 10000) / 100) : String(p.share_pct)),   // الحصة متخزنة كسر (0.55) — الوثيقة بتطبع نسبة (55)
+      '{{capital}}': p.capital == null || p.capital === '' ? '—' : (Number.isFinite(Number(p.capital)) ? Number(p.capital).toLocaleString('en-US') : String(p.capital)),
       '{{join_date}}': p.join_date || '—',
       '{{notice_days}}': p.notice_days == null || p.notice_days === '' ? '٩٠' : String(p.notice_days),
       '{{exit_valuation}}': p.exit_valuation || 'صافي قيمة الأصول × النسبة، أو مضاعف ربح آخر ١٢ شهر — يحددها الطرفان وقت الخروج.',

@@ -166,6 +166,19 @@ ok(sv.company === null && sv.company_hidden === true, 'أرقام الشركة �
 const sv2 = P.selfView(Object.assign({}, uPartner, { _pg: { sections: { governance: 'view' }, sensitive: { profits: true }, fin_manage: 0 } }), M1, 'EGP');
 ok(sv2.company && sv2.company.net_profit === 100000, 'بمنحة الأرباح الشريك بيشوف صافي ربح الشهر');
 
+// ---------- ٥.١) ورق الحوكمة: أرقام صح في النموذج ----------
+console.log('\n— نموذج الاتفاقية —');
+G.ensure();
+const ag = G.render('agreement', p1);
+const agBody = String(ag.body);
+ok(agBody.includes('60٪'), 'الحصة بتطبع نسبة 60٪ مش الكسر 0.6', (agBody.match(/حصة الطرف الثاني[^\n]*/) || [''])[0]);
+ok(!/0\.6٪/.test(agBody), 'مفيش كسر خام في الوثيقة');
+ok(agBody.includes('600,000'), 'رأس المال مطبوع بفواصل', (agBody.match(/رأس مال مدفوع[^\n]*/) || [''])[0]);
+const term = G.render('termination', p1);
+ok(String(term.body).includes('60٪'), 'وثيقة الإنهاء كمان بتطبع النسبة صح', (String(term.body).match(/حصة الشريك[^\n]*/) || [''])[0]);
+ok(/عدم المنافسة ١٢ شهرًا/.test(agBody) && /عدم المنافسة لمدة ١٢ شهرًا/.test(String(term.body)), 'مدة عدم المنافسة ١٢ شهر في الوثيقتين (مفيش تعارض ٢٤/١٢)');
+ok(!/عدم المنافسة[^\n]*٢٤ شهرًا/.test(agBody), 'الاتفاقية ما بتوعدش بـ٢٤ شهر عدم منافسة');
+
 // ---------- ٦) تبادل البيانات على الـAPI الخارجي ----------
 console.log('\n— API الشريك —');
 const crypto = require('node:crypto');
