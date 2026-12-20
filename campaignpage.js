@@ -20,7 +20,7 @@ function ensure() {
   if (_ok) return;
   D.db.exec(`CREATE TABLE IF NOT EXISTS campaign_views (
     id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, at TEXT NOT NULL, ref TEXT, ua TEXT)`);
-  try { D.db.exec('CREATE INDEX IF NOT EXISTS campaign_views_code ON campaign_views(code)'); } catch (e) { }
+  try { D.db.exec('CREATE INDEX IF NOT EXISTS campaign_views_code ON campaign_views(code)'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'campaignpage.js:23' }); } catch (x) {} }
   _ok = true;
 }
 
@@ -38,7 +38,7 @@ function byCode(code) {
 
 function hit(code, req) {
   ensure();
-  try { D.db.prepare('INSERT INTO campaign_views(code,at,ref,ua) VALUES(?,?,?,?)').run(String(code), D.now(), String((req && req.headers && req.headers.referer) || '').slice(0, 200) || null, String((req && req.headers && req.headers['user-agent']) || '').slice(0, 200) || null); } catch (e) { }
+  try { D.db.prepare('INSERT INTO campaign_views(code,at,ref,ua) VALUES(?,?,?,?)').run(String(code), D.now(), String((req && req.headers && req.headers.referer) || '').slice(0, 200) || null, String((req && req.headers && req.headers['user-agent']) || '').slice(0, 200) || null); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'campaignpage.js:41' }); } catch (x) {} }
   try { return D.db.prepare('SELECT COUNT(*) n FROM campaign_views WHERE code=?').get(String(code)).n; } catch (e) { return 0; }
 }
 
