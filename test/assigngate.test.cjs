@@ -59,7 +59,7 @@ console.log('— قاعدة فاضية —');
   ok(!threw, 'التقرير ما بيرميش على قاعدة فاضية');
   ok(rep && rep.total === 0 && rep.ready === 0 && rep.blocked === 0 && rep.empty === true, 'التقرير بيرجع أصفار و empty=true');
   const md = AG.toMarkdown(rep);
-  ok(/مفيش سواقين مسجلين/.test(md), 'التقرير النصي بيقول إن مفيش بيانات بدل ما يبان مكسور');
+  ok(/لا يوجد سائقون مسجَّلون/.test(md), 'التقرير النصي بيقول إن مفيش بيانات بدل ما يبان مكسور');
   const c = AG.check('DR-404', { today: T });
   ok(c.ok === false && c.missing.join() === 'driver', 'كود مش موجود = رفض بسبب «السواق»');
   let err = null; try { AG.assertAssign('DR-404', { today: T }); } catch (e) { err = e; }
@@ -104,13 +104,13 @@ console.log('— البوابة —');
   ok(g.message === 'جاهز للإسناد', 'رسالة القبول واضحة');
 
   const noLic = AG.gate(Object.assign({}, full, { license_exp: '' }), { today: T });
-  ok(noLic.ok === false && noLic.missing.join() === 'license' && /رخصة القيادة: مش مسجلة/.test(noLic.message), 'ناقص الرخصة = مرفوض والرسالة بتقول «رخصة القيادة»');
+  ok(noLic.ok === false && noLic.missing.join() === 'license' && /رخصة القيادة: غير مسجَّلة/.test(noLic.message), 'ناقص الرخصة = مرفوض والرسالة بتقول «رخصة القيادة»');
 
   const badNid = AG.gate(Object.assign({}, full, { national_id: '12345' }), { today: T });
   ok(badNid.ok === false && badNid.missing.join() === 'nid' && /الرقم القومي: 5 رقم/.test(badNid.message), 'رقم قومي قصير = مرفوض والرسالة بتقول «الرقم القومي» وطوله');
 
   const noFace = AG.gate(Object.assign({}, full, { face_ref_doc: null, face_ref_approved: null }), { today: T });
-  ok(noFace.ok === false && noFace.missing.join() === 'face' && /صورة الوش: مفيش صورة/.test(noFace.message), 'مفيش صورة = مرفوض والرسالة بتقول «صورة الوش»');
+  ok(noFace.ok === false && noFace.missing.join() === 'face' && /صورة الوش: لا توجد صورة مرفوعة/.test(noFace.message), 'مفيش صورة = مرفوض والرسالة بتقول «صورة الوش»');
 
   const pendFace = AG.gate(Object.assign({}, full, { face_ref_doc: 'DOC-9', face_ref_approved: null }), { today: T });
   ok(pendFace.ok === false && /مستنية اعتماد/.test(pendFace.message), 'صورة مرفوعة ومستنية اعتماد = مرفوضة برسالة مختلفة عن «مفيش صورة»');
