@@ -3,7 +3,7 @@
 // assist2.js — طبقة المساعد التنفيذية فوق محرك assist.js (من غير ما نغيّر المحرك):
 //   UJ-AI-4    يشغّل إجراءات: معاينة أولًا، تنفيذ بعد تأكيد، كل إجراء بيتسجل ويتعمل له audit.
 //   UJ-AI-5    تقرير لكل دور: قسم لكل دور من البيانات اللي دوره بيشوفها بس.
-//   UJ-AI-6.1  حدود الأسئلة والإجراءات + قايمة إجراءات حساسة ممنوعة (من الإعدادات).
+//   UJ-AI-6.1  حدود الأسئلة والإجراءات + قايمة إجراءات حساسة ممنوعة (من الإعدادات + NEVER_AUTO الثابتة).
 //   UJ-AI-7    سجل المحادثات: كل سؤال/إجابة/إجراء في assist_log + مدة احتفاظ من الإعدادات.
 //   UJ-AI-8    مصدر الإجابة: الجدول + الشاشة + وقت الحساب + عدد الصفوف مع كل إجابة.
 // كل الحدود والمُدد من settings.assist — مفيش رقم مكتوب في الكود. مفيش أي إجراء مالي.
@@ -122,6 +122,8 @@ function sourcesFor(api, x, id, a) {
   if (screen) out.push({ kind: 'screen', ar: 'الشاشة', en: 'Screen', ref: screen, link: screen });
   out.push({ kind: 'count', ar: 'عدد الصفوف المحسوبة', en: 'Rows counted', value: a ? a.total : 0 });
   out.push({ kind: 'as_of', ar: 'وقت الحساب', en: 'Computed at', value: fmtAt((a && a.as_of) || nowISO()) });
+  // UJ-AI-8: إجابة من غير ولا صف ما تسيبش المستخدم يخمّن — بتقولها بالحرف.
+  if (Number((a && a.total) || 0) === 0) out.unshift({ kind: 'none', ar: 'مش عندي بيانات', en: 'No data', ref: '' });
   return out;
 }
 
@@ -175,11 +177,16 @@ const ACTIONS = [
       return { entity: p.entity, code: String(p.code), request_id: Number(id), notified, summary: 'اتطلب المستند «' + p.kind + '» على ' + p.code + (notified ? ' — واتبلّغ ' + notified + ' حساب' : '') };
     } }
 ];
-function actionsFor(x) { return ACTIONS.filter((a) => a.need(x) && !blockedAction(a)).map((a) => ({ id: a.id, ar: a.ar, en: a.en, params: a.params })); }
+// UJ-AI-6.1: أصناف ممنوعة على المساعد دايمًا — فلوس، حذف، إرسال لبره، نشر، صلاحيات، ائتمان.
+// الحارس ده مش من الإعدادات: حتى لو حد شال الصنف من sensitive_actions، الإجراء بيفضل مرفوض ومش بيتنفّذ تلقائيًا.
+const NEVER_AUTO = ['money', 'delete', 'send', 'external', 'publish', 'role', 'credit', 'approve_expense', 'void'];
+function hardBlocked(a) { const c = String((a && a.cls) || ''); const i = String((a && a.id) || ''); return NEVER_AUTO.includes(c) || NEVER_AUTO.includes(i); }
+function actionsFor(x) { return ACTIONS.filter((a) => a.need(x) && !blockedAction(a) && !hardBlocked(a)).map((a) => ({ id: a.id, ar: a.ar, en: a.en, params: a.params })); }
 function actionRun(x, id, params, confirm) {
   const a = ACTIONS.find((z) => z.id === id);
   if (!a) throw Object.assign(new Error('الإجراء غير معروف'), { status: 404 });
   if (!a.need(x)) throw Object.assign(new Error('الإجراء غير متاح لدورك'), { status: 403 });
+  if (hardBlocked(a)) throw Object.assign(new Error('إجراء حساس (فلوس/حذف/إرسال لبره/صلاحيات) مش بيتنفّذ من المساعد — اتعمله من الشاشة بعد مراجعة'), { status: 403 });
   if (blockedAction(a)) throw Object.assign(new Error('إجراء حساس ممنوع على المساعد — اتعمله من الشاشة'), { status: 403 });
   const p = {}; for (const f of a.params) { const v = params && params[f.k] != null ? String(params[f.k]).trim() : ''; if (f.req && !v) throw Object.assign(new Error('ناقص: ' + f.ar), { status: 400 }); if (v) p[f.k] = v; }
   const pv = a.preview ? a.preview(x, p) : { lines: [] };
@@ -324,4 +331,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, cfg, logEvent, logList, history, prune, guardLimit, usedInWindow, blockedAction, ACTIONS, actionsFor, actionRun, report, sourcesFor, DEFAULTS, _use: (o) => { ENV = Object.assign({}, ENV, o || {}); } };
+module.exports = { route, cfg, logEvent, logList, history, prune, guardLimit, usedInWindow, blockedAction, hardBlocked, NEVER_AUTO, ACTIONS, actionsFor, actionRun, report, sourcesFor, DEFAULTS, _use: (o) => { ENV = Object.assign({}, ENV, o || {}); } };

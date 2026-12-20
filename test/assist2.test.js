@@ -66,6 +66,13 @@ function ctxOf(p, method, body) { readBody.body = JSON.stringify(body || {}); re
   const h = A2.history(u, 10);
   ok(h.length >= 2 && h[0].q === 'العمليات الجارية' || h[0].q === '', 'السجل بيرجّع آخر حركات المستخدم', JSON.stringify(h[0] || {}));
   eq(A2.logList({ user: 'admin1' }).length, 2, 'قايمة السجل للإدارة بتفلتر بالمستخدم');
+  const row0 = A2.logList({ user: 'admin1' })[0];
+  ok(row0 && row0.username === 'admin1' && row0.role === 'admin', 'السجل محفوظ بمين عمل السؤال (اسم ودور)', JSON.stringify(row0));
+  ok(row0 && !isNaN(Date.parse(row0.at)), 'السجل محفوظ بامتى (وقت صالح)', row0 && row0.at);
+  threw = null; try { await A2.route(ctxOf(['assist', 'log', 'delete'], 'POST')); } catch (e) { threw = e; }
+  ok(threw && threw.status === 404, 'المساعد مالوش مسار يمسح السجل');
+  threw = null; try { await A2.route(Object.assign(ctxOf(['assist', 'log'], 'GET'), { u: { id: 5, username: 'op1', role: 'operations' } })); } catch (e) { threw = e; }
+  ok(threw && threw.status === 403, 'سجل المحادثات للإدارة بس');
 
   // ---------- UJ-AI-8: مصدر الإجابة ----------
   last = null; await A2.route(ctxOf(['assist', 'answer', 'ops_active'], 'GET'));
@@ -76,6 +83,10 @@ function ctxOf(p, method, body) { readBody.body = JSON.stringify(body || {}); re
   ok(ans.sources.some((s) => s.kind === 'screen' && s.link === '#/operations'), 'المصدر بيقول الشاشة و رابطها');
   ok(ans.sources.some((s) => s.kind === 'as_of' && s.value), 'المصدر فيه وقت الحساب');
   eq(ans.sources.find((s) => s.kind === 'count').value, 3, 'المصدر فيه عدد الصفوف المحسوبة (3)');
+  // إجابة من غير بيانات: مفيش صف → الإجابة بتقول «مش عندي بيانات»
+  api.answer = (id) => id === 'ops_none' ? { id, title: 'مفيش', columns: [], rows: [], total: 0 } : { id, title: 'العمليات الجارية', columns: ['العملية'], rows: [], total: 3, more: '#/operations' };
+  last = null; await A2.route(ctxOf(['assist', 'answer', 'ops_none'], 'GET'));
+  ok(last.body.sources.some((s) => s.kind === 'none' && /مش عندي بيانات/.test(s.ar)), 'إجابة من غير بيانات بتقول «مش عندي بيانات»');
 
   // ---------- UJ-AI-4: الإجراءات ----------
   settings = Object.assign({}, settings, { assist: { limits: { ask_per_hour: 2, action_per_hour: 1, window_minutes: 60 }, log_retention_days: 180, sensitive_actions: ['money', 'delete', 'publish'] } });
@@ -97,6 +108,21 @@ function ctxOf(p, method, body) { readBody.body = JSON.stringify(body || {}); re
   settings = Object.assign({}, settings, { assist: { limits: { ask_per_hour: 60, action_per_hour: 10, window_minutes: 60 }, log_retention_days: 180, sensitive_actions: ['money', 'delete', 'publish', 'docs'] } });
   threw = null; try { A2.actionRun(x, 'doc_request', { entity: 'trucks', code: 'TR-1', kind: 'التأمين' }, false); } catch (e) { threw = e; }
   ok(threw && threw.status === 403, 'إجراء حساس (docs) ممنوع على المساعد');
+  // UJ-AI-6.1: مفيش تنفيذ تلقائي — كل إجراء لازم تأكيد صريح، مهما كانت البيانات كاملة
+  settings = Object.assign({}, settings, { assist: { limits: { ask_per_hour: 600, action_per_hour: 600, window_minutes: 60 }, log_retention_days: 180, sensitive_actions: ['money', 'delete', 'publish'] } });
+  const PP = { title: 'مهمة', assignee: 'EM-1', party: 'PT-1', type: 'مكالمة', summary: 'ملخص', entity: 'trucks', code: 'TR-1', kind: 'التأمين' };
+  const before = inserts.length;
+  for (const a of A2.ACTIONS) { const r = A2.actionRun(x, a.id, PP, false); ok(r && r.need_confirm === true && !r.done, 'إجراء ' + a.id + ' بيرجّع معاينة بس من غير تأكيد'); }
+  eq(inserts.length, before, 'ولا إجراء اتنفّذ من غير تأكيد (صفر كتابة)');
+  // صنف فلوس/حذف/إرسال لبره: مرفوض دايمًا، حتى لو الإعدادات مفيهاش الصنف وحتى مع تأكيد
+  for (const cls of ['money', 'delete', 'send', 'external']) ok(A2.hardBlocked({ id: 'x_' + cls, cls }), 'صنف ' + cls + ' محظور ثابت (مش من الإعدادات)');
+  settings = Object.assign({}, settings, { assist: { limits: { ask_per_hour: 600, action_per_hour: 600, window_minutes: 60 }, log_retention_days: 180, sensitive_actions: [] } });
+  let paidRan = false;
+  A2.ACTIONS.push({ id: 'pay_out', ar: 'تحويل مبلغ', cls: 'money', need: () => true, params: [], run: () => { paidRan = true; return {}; } });
+  threw = null; try { A2.actionRun(x, 'pay_out', {}, true); } catch (e) { threw = e; }
+  ok(threw && threw.status === 403, 'إجراء مالي مرفوض حتى مع تأكيد وإعدادات فاضية', threw && threw.message);
+  ok(!paidRan, 'الإجراء المالي ماتنفّذش');
+  A2.ACTIONS.pop();
   // طلب مستند شغّال لما يبقى مش حساس
   settings = Object.assign({}, settings, { assist: { limits: { ask_per_hour: 60, action_per_hour: 10, window_minutes: 60 }, log_retention_days: 180, sensitive_actions: ['money', 'delete', 'publish'] } });
   const dr = A2.actionRun(x, 'doc_request', { entity: 'trucks', code: 'TR-1', kind: 'التأمين', note: 'ناقص' }, true);
