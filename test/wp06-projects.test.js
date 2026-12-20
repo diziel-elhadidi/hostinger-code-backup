@@ -123,13 +123,13 @@ process.on('exit', stop);
     const r = await fetch('http://127.0.0.1:' + PORT + '/api/login', { method: 'POST', headers: J, body: JSON.stringify({ username: un, password: 'Test12345' }) });
     return (r.headers.getSetCookie() || []).map(x => x.split(';')[0]).join('; ');
   };
-  const req = async (method, p, ck, body) => { const r = await fetch('http://127.0.0.1:' + PORT + p, { method, headers: Object.assign({ cookie: ck }, J), body: body ? JSON.stringify(body) : undefined }); let j = null; try { j = await r.json(); } catch (e) {} return { status: r.status, j }; };
+  const req = async (method, p, ck, body) => { const r = await fetch('http://127.0.0.1:' + PORT + p, { method, headers: Object.assign({ cookie: ck }, J), body: body ? JSON.stringify(body) : undefined }); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {} return { status: r.status, j, t }; };
 
   const ckA = await login('t-ownerA'), ckM = await login('t-memberA'), ckB = await login('t-ownerB');
   ok(!!ckA && !!ckM && !!ckB, 'دخول حسابات البوابة', [ckA.length, ckM.length, ckB.length]);
 
   const listA = await req('GET', '/api/portal/projects', ckA);
-  eq(listA.j.projects.length, 2, 'المفوَّض بيشوف مشاريع عميله بس (٢)');
+  ok(Array.isArray(listA.j && listA.j.projects) && listA.j.projects.length === 2, 'المفوَّض بيشوف مشاريع عميله بس (٢)', { status: listA.status, body: String(listA.t || '').slice(0, 300) });
   ok(listA.j.projects.every(p => p.place && 'roles_required' in p && 'trips' in p), 'القايمة فيها المكان والأدوار والتجميع', listA.j.projects[0]);
 
   const detA = await req('GET', '/api/portal/projects/PJ-T1', ckA);
