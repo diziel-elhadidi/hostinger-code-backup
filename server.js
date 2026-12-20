@@ -2962,10 +2962,10 @@ const SETTINGS_NOT_SAVED = ['discount_cap', 'maint_intervals', 'equip_kinds', 'e
     if ('quote_commission_pct' in b) throw bad('عمولة ديزل بقت نسبتين: عمولة ديزل من سعر العربية والمصاريف الإدارية على العميل');
     if ('dzl_comm_pct' in b) { const v = numIn(b.dzl_comm_pct); if (!(v >= 0 && v < 0.5)) throw bad('عمولة ديزل من سعر العربية: اكتب نسبة من 0 لأقل من 0.5 (مثال 0.07 يعني 7%)'); D.setSetting('dzl_comm_pct', v); }
     if ('det_hourly' in b) { const v = b.det_hourly; const err = M.detHourlyError(v); if (err) throw bad('العطلة بالساعات: ' + err); D.setSetting('det_hourly', { free_hours: v.free_hours, band1_end: v.band1_end, band2_end: v.band2_end, night: v.night, rate: Object.fromEntries(M.DET_KINDS.map(k => [k, v.rate[k]])), cap: Object.fromEntries(M.DET_KINDS.map(k => [k, v.cap[k]])) }); D.audit(u.username, 'settings_det_hourly', 'settings', 'det_hourly', v); }
-    if ('pay_sched' in b) {   // قرار محمد 2026-12-13: جدول السداد للمالك وحده — ١٠٪ حجز · ٦٠٪ تحميل · ٣٠٪ تفريغ
+    if ('pay_sched' in b) {   // قرار محمد 2026-12-21: جدول السداد للمالك وحده — ١٠٪ حجز · ٥٠٪ تحميل · ٤٠٪ تفريغ
       if (!require('./itperms').isOwner(u)) { try { D.audit(u.username, 'pay_sched_denied', 'settings', 'pay_sched', { role: u.role }); } catch (e) {} throw forbid('جدول السداد للمالك فقط'); }
       const v = b.pay_sched || {}; const g = (k, d) => { const x = numIn(v[k]); return Number.isFinite(x) && x >= 0 ? x : d; };
-      const dep = g('deposit', 10), lo = g('after_load', 60), un = g('before_unload', 30);
+      const dep = g('deposit', 10), lo = g('after_load', 50), un = g('before_unload', 40);
       if (Math.abs(dep + lo + un - 100) > 1e-9) throw bad('مجموع جدول السداد لازم ١٠٠٪ (حجز + تحميل + تفريغ)');
       const cur = D.getSettings();
       try { D.db.prepare('CREATE TABLE IF NOT EXISTS pay_sched_history (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, by_user TEXT, deposit REAL, after_load REAL, before_unload REAL, note TEXT)').run(); } catch (e) {}

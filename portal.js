@@ -8,6 +8,7 @@ const { clientIp } = require('./netip');
 //   الأسعار وكشف الحساب تظهر فقط لو صلاحية accounts مفعّلة للحساب.
 // الطرف يقدر يضيف من تطبيقه: العميل طلب نقل، والمورد شاحنة أو سائق. كل إضافة تبقى معلّقة حتى توافق الإدارة.
 const crypto = require('node:crypto');
+const PD = require('./poldeliv');   // UJ-ORDER-13: اختيارات تسليم البوليصة
 const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const TR = require('./track'); const AP = require('./approve');
 const FUEL = require('./fuel');   // وحدة الوقود (بترو اب): تسجيل التعبئة والشحن والحدود والتنبيهات
 const OT = require('./orgteam');   // UJ-ORG-16..22: أدوار فريق الوكيل والمالك وصلاحياتهم وسجل تدقيقهم
@@ -1156,9 +1157,9 @@ async function route(ctx) {
       }
       if (p[1] === 'requests' && b && typeof b === 'object') {   // d43-values: قيم موحّدة + رفض المفاتيح الغريبة على مسار الطلبات
         const _up = String(b.unload_papers == null ? '' : b.unload_papers).trim();
-        if (_up === 'نعم') b.unload_papers = 'أوراق ورقية';
-        else if (_up === 'لا') b.unload_papers = 'واتساب + توقيع إلكتروني';
-        else if (_up && _up !== 'أوراق ورقية' && _up !== 'واتساب + توقيع إلكتروني') throw bad('أوراق التفريغ: القيم المقبولة «أوراق ورقية» أو «واتساب + توقيع إلكتروني» — و«نعم» تتحول إلى أوراق ورقية، و«لا» إلى واتساب + توقيع إلكتروني.');
+        if (_up === 'نعم') b.unload_papers = PD.VALUES[0];
+        else if (_up === 'لا') b.unload_papers = PD.VALUES[1];
+        else if (_up) { const _c = PD.canon(_up); if (!_c) throw bad('البوليصة: القيم المقبولة ' + PD.VALUES.join(' · ') + ' — و«نعم» تتحول لورقية من العميل، و«لا» لتسليم واتساب.'); b.unload_papers = _c; }
         const _cl = String(b.calc == null ? '' : b.calc).trim();
         if (_cl && !M.CALCS.includes(_cl)) throw bad('وحدة الحساب (calc): القيم المقبولة ' + M.CALCS.join(' · '));   // d43-values
         const _known = new Set(['installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'expenses', 'note', 'draft', 'photos', 'advance_pct_x', 'code', 'cargo_type', 'load_confirm', 'stops', 'container_no', 'container_type', 'container_weight'].concat(D.stored('offers').map(f => f.k)));   // 2026-12-14: cargo_type كود نوع البضاعة (cargo_type_other عمود على offers)
@@ -1658,7 +1659,7 @@ async function route(ctx) {
           if (miss.length) { out.status = 'ناقص بيانات'; out.missing_data = miss.join('، ').slice(0, 200); }
         }
         { const S2v = D.getSettings(); const ansv = String(b.unload_papers || '').trim();   // 2026-12-08 (عيب D-G): التحقق قبل الكتابة — كان بيرمي 400 بعد ما الصف اتحفظ، فبتتخلق طلبات وهمية من محاولات مرفوضة
-          if (S2v.unload_papers_required !== false && !ansv) throw bad('حدد: محتاج أوراق من التفريغ؟ (نعم/لا).'); }
+          if (S2v.unload_papers_required !== false && !ansv) throw bad('حدد طريقة تسليم البوليصة (ورقية من العميل / واتساب / توقيع إلكتروني).'); }
         {   // 2026-12-14: تحقق مرفقات الطلب قبل أي كتابة — كان بيتحقق بعد الحفظ فبيسيب طلب وهمي لو المرفق مرفوض
           if (b.photos !== undefined && b.photos !== null) {
             if (!Array.isArray(b.photos)) throw bad('مرفقات الطلب لازم تكون ليستة');
@@ -1688,12 +1689,12 @@ async function route(ctx) {
         {   // 2026-12-07 (قرار محمد): أوراق التفريغ
           const S2 = D.getSettings();
           const ans = String(b.unload_papers || '').trim();
-          if (S2.unload_papers_required !== false && !ans) throw bad('حدد: محتاج أوراق من التفريغ؟ (نعم/لا).');
-          if (ans === 'أوراق ورقية') {
+          if (S2.unload_papers_required !== false && !ans) throw bad('حدد طريقة تسليم البوليصة (ورقية من العميل / واتساب / توقيع إلكتروني).');
+          if (PD.needsPaper(ans)) {
             const addr = [out.to_place, out.to_desc].filter(Boolean).join(' — ').slice(0, 300);
             const cost = Number(String(S2.unload_papers_courier_cost || 0).toString().replace(/[^0-9.]/g, '')) || 0;
             D.tx(() => {
-              D.update('offers', code, { unload_papers: 'أوراق ورقية', unload_papers_addr: addr, unload_papers_cost: cost }, u.username);   // unload-canonical: القيمة المعتمدة ليست 'نعم'
+              D.update('offers', code, { unload_papers: PD.VALUES[0], unload_papers_addr: addr, unload_papers_cost: cost }, u.username);   // unload-canonical: القيمة المعتمدة ليست 'نعم'
               D.db.prepare("CREATE TABLE IF NOT EXISTS request_expenses(id INTEGER PRIMARY KEY AUTOINCREMENT, offer_code TEXT, kind TEXT, bearer TEXT, amount REAL, created_at TEXT)").run();
               D.db.prepare("INSERT INTO request_expenses(offer_code,kind,bearer,amount,created_at) VALUES(?,?,?,?,?)").run(code, 'إرسال أوراق التفريغ', 'manager', cost, new Date().toISOString());
             });
