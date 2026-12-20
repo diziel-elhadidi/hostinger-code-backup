@@ -44,11 +44,11 @@ function ensure() {
     created_by TEXT,
     created_at TEXT,
     is_test INTEGER NOT NULL DEFAULT 0)`);
-  try { D.db.exec('CREATE INDEX IF NOT EXISTS claims_incident ON claims(incident)'); } catch (e) { }
-  try { D.db.exec('CREATE INDEX IF NOT EXISTS claims_status ON claims(status)'); } catch (e) { }
+  try { D.db.exec('CREATE INDEX IF NOT EXISTS claims_incident ON claims(incident)'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:47' }); } catch (x) {} }
+  try { D.db.exec('CREATE INDEX IF NOT EXISTS claims_status ON claims(status)'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:48' }); } catch (x) {} }
   // حقول الحادث اللي المطالبة بتحتاجها — إضافة فقط، NULL على الصفوف القديمة
   const have = new Set(D.db.prepare('PRAGMA table_info(incidents)').all().map((c) => c.name));
-  for (const [c, t] of [['policy_no', 'TEXT'], ['insurer', 'TEXT'], ['claim_amount', 'REAL']]) if (!have.has(c)) { try { D.db.exec('ALTER TABLE incidents ADD COLUMN ' + c + ' ' + t); } catch (e) { } }
+  for (const [c, t] of [['policy_no', 'TEXT'], ['insurer', 'TEXT'], ['claim_amount', 'REAL']]) if (!have.has(c)) { try { D.db.exec('ALTER TABLE incidents ADD COLUMN ' + c + ' ' + t); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:51' }); } catch (x) {} } }
   _ok = true;
 }
 
@@ -101,8 +101,8 @@ function open(incidentCode, u, input) {
     if (!inc.insurer && insurer) patch.insurer = String(insurer);
     if ((inc.claim_amount == null || inc.claim_amount === '') && amount != null) patch.claim_amount = r2(amount);
     if (Object.keys(patch).length) D.update('incidents', String(inc.code), patch, who(u));
-  } catch (e) { }
-  try { D.audit(who(u), 'claim_open', 'claims', c.number, { incident: inc.code, amount: c.amount, policy: c.policy || null }); } catch (e) { }
+  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:104' }); } catch (x) {} }
+  try { D.audit(who(u), 'claim_open', 'claims', c.number, { incident: inc.code, amount: c.amount, policy: c.policy || null }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:105' }); } catch (x) {} }
   D.bump();
   return { ok: true, existing: false, claim: view(D.db.prepare('SELECT * FROM claims WHERE code=?').get(c.number)) };
 }
@@ -126,7 +126,7 @@ function addDoc(code, docName, u) {
   const res = CF.addDocument(c, docName);
   if (!res.ok) throw Object.assign(new Error(res.message.ar), { status: 400 });
   D.db.prepare('UPDATE claims SET docs=? WHERE code=?').run(JSON.stringify(res.claim.documents), row.code);
-  try { D.audit(who(u), 'claim_doc', 'claims', row.code, { doc: String(docName).slice(0, 60), missing: res.missing.length }); } catch (e) { }
+  try { D.audit(who(u), 'claim_doc', 'claims', row.code, { doc: String(docName).slice(0, 60), missing: res.missing.length }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:129' }); } catch (x) {} }
   D.bump();
   return { ok: true, claim: view(D.db.prepare('SELECT * FROM claims WHERE code=?').get(row.code)), missing: res.missing };
 }
@@ -137,7 +137,7 @@ function markNotified(code, u, at) {
   if (!row) throw Object.assign(new Error('المطالبة غير موجودة'), { status: 404 });
   const now = at || D.now();
   D.db.prepare('UPDATE claims SET notified_at=? WHERE code=?').run(now, row.code);
-  try { D.audit(who(u), 'claim_notified', 'claims', row.code, { at: now, late: CF.isLate(view(row), now) }); } catch (e) { }
+  try { D.audit(who(u), 'claim_notified', 'claims', row.code, { at: now, late: CF.isLate(view(row), now) }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:140' }); } catch (x) {} }
   D.bump();
   return { ok: true, claim: view(D.db.prepare('SELECT * FROM claims WHERE code=?').get(row.code)) };
 }
@@ -154,7 +154,7 @@ function setStatus(code, next, u, opts) {
   const note = o.reason ? String(o.reason).slice(0, 600) : null;
   D.db.prepare('UPDATE claims SET status=?, history=?, decision_note=COALESCE(?,decision_note), decided_by=?, decided_at=? WHERE code=?')
     .run(res.claim.status, JSON.stringify(res.claim.history), note, who(u), D.now(), row.code);
-  try { D.audit(who(u), 'claim_status', 'claims', row.code, { to: res.claim.status, reason: note }); } catch (e) { }
+  try { D.audit(who(u), 'claim_status', 'claims', row.code, { to: res.claim.status, reason: note }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:157' }); } catch (x) {} }
   D.bump();
   return { ok: true, claim: view(D.db.prepare('SELECT * FROM claims WHERE code=?').get(row.code)) };
 }

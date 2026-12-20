@@ -100,7 +100,7 @@ CREATE TABLE IF NOT EXISTS client_credits (
   refund_state TEXT DEFAULT 'رصيد',
   source TEXT,
   source_ref TEXT,
-  at TEXT NOT NULL,
+  at TEXT,
   created_by TEXT,
   note TEXT,
   -- أعمدة المخطط القديم (credits.js، ٧ ديسمبر) — بتفضل موجودة عشان الكتابة القديمة تفضل شغالة.
@@ -382,8 +382,11 @@ function addCredit({ party, cur, amount, source, ref, user, note }) {
   // created_at مكتوب هنا كمان: على برود العمود ده NOT NULL من المخطط القديم ومش بياخد default،
   // فلو الـINSERT ممررهوش بيرمي "NOT NULL constraint failed" — ده اللي كان بيخلي إضافة الرصيد تفشل.
   const at = now();
-  const r = db.prepare('INSERT INTO client_credits(party_code,currency,amount,remaining,refund_state,source,source_ref,at,created_at,created_by,note) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
-    .run(String(party || ''), String(cur || 'جنيه'), amt, state === 'رصيد' ? amt : 0, state, String(source || '').slice(0, 40) || null, String(ref || '').slice(0, 60) || null, at, at, (user && user.username) || null, String(note || '').slice(0, 200) || null);
+  // ref (العمود القديم) مكتوب كمان جنب source_ref — الصف يبقى بنفس الشكل من المسارين،
+  // وأي قارئ قديم بيدوّر على ref بيلاقيه.
+  const refv = String(ref || '').slice(0, 60) || null;
+  const r = db.prepare('INSERT INTO client_credits(party_code,currency,amount,remaining,refund_state,source,source_ref,ref,at,created_at,created_by,note) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(String(party || ''), String(cur || 'جنيه'), amt, state === 'رصيد' ? amt : 0, state, String(source || '').slice(0, 40) || null, refv, refv, at, at, (user && user.username) || null, String(note || '').slice(0, 200) || null);
   audit((user && user.username) || 'system', state === 'رصيد' ? 'client_credit_add' : 'client_credit_refund_due', String(ref || party), { amount: amt, currency: cur || 'جنيه', state: state });
   return { id: Number(r.lastInsertRowid), state: state, amount: amt };
 }
