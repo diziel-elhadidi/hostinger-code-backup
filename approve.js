@@ -77,12 +77,15 @@ const count = (u) => { const p = pending(u); return p.records.length + p.signups
 
 // UJ-OWNER-13-4: الصور الإجبارية قبل الاعتماد — العربية ما تتاعتمدش وصورها الناقصة معروفة بالاسم.
 // الأدمن بس يقدر يتجاوز بسبب مكتوب (٥ أحرف على الأقل) بيتسجل في التدقيق، عشان شغل قايم ما يتقفلش بالغلط.
-function photoBlock(r, b, u, bad) {
-  const gate = require('./truckphotos').approvalGate('trucks', r && r.code);
+function photoBlock(r, b, u, bad, entity) {
+  const TP = require('./truckphotos');
+  const e = entity === 'trailers' ? 'trailers' : 'trucks';
+  if (!TP.enforce()) return true;   // المفتاح مقفول (الافتراضي): الشاشة بتوري الناقص وتحذّر، والاعتماد مفتوح. محمد بيفتحه من الإعدادات
+  const gate = TP.approvalGate(e, r && r.code);
   if (gate.ok) return true;
   const why = String((b && b.photo_override) || '').trim();
   if (u && u.role === 'admin' && why.length >= 5) {
-    try { D.audit(u.username, 'truck_photos_override', 'trucks', r.code, { reason: why.slice(0, 300), missing: gate.missing }); } catch (e) {}
+    try { D.audit(u.username, 'truck_photos_override', e, r.code, { reason: why.slice(0, 300), missing: gate.missing }); } catch (e) {}
     return true;
   }
   const hint = u && u.role === 'admin' ? ' — أو اكتب سبب تجاوز (٥ أحرف على الأقل) في photo_override' : '';
@@ -117,7 +120,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
         const have = new Set(D.db.prepare("SELECT DISTINCT kind FROM attachments WHERE entity='trucks' AND ref_code=?").all(r.code).map(x => x.kind)); const miss = need.filter(k => !have.has(k));
         if (miss.length) throw bad('ارفع مستندات الشاحنة المطلوبة قبل الاعتماد: ' + miss.join('، ') + (r.type ? ` (نوع المركبة: ${r.type})` : ''));
         if (String(r.poa_state || '') === 'مستني توكيل') throw bad('المركبة في انتظار توكيل: الاسم في الرخصة غير مطابق لاسم المالك المسجل، ولا يوجد توكيل مرفوع. ارفع التوكيل أولًا.');
-        photoBlock(r, b, u, bad);   // UJ-OWNER-13-4: صور العربية الإجبارية قبل الاعتماد
+        photoBlock(r, b, u, bad, 'trucks');   // UJ-OWNER-13-4: صور العربية الإجبارية قبل الاعتماد (بمفتاح settings.truck_photos_enforce)
         // DEV-260: لا يمكن اعتماد مركبة ترخيصها أو تأمينها غير مسجل أو منتهي — الترخيص الفارغ = غير مرخص
         const _liss = require('./licgate').truckIssues(r.code);
         if (_liss.length) throw bad('مينفعش اعتماد الشاحنة: ' + _liss.map((x) => x.msg).join(' · '));
@@ -128,6 +131,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
           const _miss = _def.steps.filter((x) => !x[1](_row)).map((x) => x[0]);
           if (_miss.length >= 1) throw bad('مينفعش اعتماد الشاحنة: ناقصة ' + _miss.length + ' من ' + _def.steps.length + ' بيانات أساسية (' + _miss.join('، ') + '). كمّلها الأول، والحفظ كمسودة مسموح.'); }
       }
+      if (e === 'trailers') photoBlock(r, b, u, bad, 'trailers');   // UJ-OWNER-13-4: نفس طقم الزوايا للمقطورة
       if (e === 'drivers') { const miss = [!nidOk(r) && 'الرقم القومي (١٤ رقمًا)', !String(r.license_no || '').trim() && 'رقم رخصة القيادة', !r.license_exp && 'انتهاء رخصة القيادة'].filter(Boolean); if (miss.length) throw bad('بيانات السائق ناقصة قبل الاعتماد: ' + miss.join('، ')); }   // PH-06-F04: التسجيل مفتوح، والاعتماد يشترط الرخصة والبطاقة
       if (e === 'parties' && b.sales_emp) { const em = c.maps.emp.get(String(b.sales_emp)); if (!em || em.role !== 'سيلز') throw bad('موظف السيلز غير صحيح'); patch.sales_emp = em.code; }
       if (e === 'trucks' && b.ops_emp) { const em = c.maps.emp.get(String(b.ops_emp)); if (!em || em.role !== 'أوبريشن') throw bad('موظف الأوبريشن غير صحيح'); patch.ops_emp = em.code; }
