@@ -43,10 +43,10 @@ function rowOrThrow(code, nf) { const r = row(code); if (!r) throw nf('المن�
 function items(code) { return D.db.prepare('SELECT * FROM tender_items WHERE tender=? ORDER BY COALESCE(seq,id), id').all(String(code || '')); }
 function events(code) { return D.db.prepare('SELECT * FROM tender_events WHERE tender=? ORDER BY id DESC LIMIT 200').all(String(code || '')); }
 function log(code, kind, note, u) {
-  try { D.db.prepare('INSERT INTO tender_events(tender,at,kind,note,by,by_name) VALUES(?,?,?,?,?,?)').run(code, D.now(), kind, clip(note, 500) || null, (u && u.username) || 'system', who(u)); } catch (e) { }
+  try { D.db.prepare('INSERT INTO tender_events(tender,at,kind,note,by,by_name) VALUES(?,?,?,?,?,?)').run(code, D.now(), kind, clip(note, 500) || null, (u && u.username) || 'system', who(u)); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'tenders.js:46' }); } catch (x) {} }
 }
 function staffRoles(roles) { try { return NT.staff(roles) || []; } catch (e) { return []; } }
-function alert(roles, t, n) { try { NT.safe(() => NT.notify(staffRoles(roles), Object.assign({ url: '/staff/#/tenders/' + encodeURIComponent(t.code), type: 'tenders', tag: t.code }, n))); } catch (e) { } }
+function alert(roles, t, n) { try { NT.safe(() => NT.notify(staffRoles(roles), Object.assign({ url: '/staff/#/tenders/' + encodeURIComponent(t.code), type: 'tenders', tag: t.code }, n))); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'tenders.js:49' }); } catch (x) {} } }
 
 // إعادة حساب مجاميع البنود على المناقصة — المصدر الوحيد لأرقام العرض
 function recalc(code) {
@@ -104,7 +104,7 @@ function card(code, nf) {
   t.events = events(code);
   try { t.docs = D.db.prepare("SELECT id,kind,name,mime,size,created_at,created_by FROM attachments WHERE entity='tenders' AND ref_code=? ORDER BY id DESC").all(code); } catch (e) { t.docs = []; }
   try { t.contract_row = t.contract ? D.db.prepare('SELECT code,client,start_date,status,notice_days FROM open_contracts WHERE code=?').get(t.contract) : null; } catch (e) { t.contract_row = null; }
-  try { t.offers = D.db.prepare('SELECT code,date,from_place,to_place,status,price,trucks_needed FROM offers WHERE notes LIKE ? ORDER BY id').all('%مناقصة ' + code + '%'); } catch (e) { t.offers = []; }
+  try { t.offers = D.db.prepare('SELECT code,date,from_place,to_place,status,price,trucks_needed FROM offers WHERE 1=1' + D.noTest('offers') + ' AND notes LIKE ? ORDER BY id').all('%مناقصة ' + code + '%'); } catch (e) { t.offers = []; }
   return t;
 }
 
@@ -247,13 +247,13 @@ function convert(t, b, u, bad) {
   if (String(t.status) !== 'فايزة') throw bad('التحويل لعقد وطلبات بعد الفوز بس (الحالة الحالية: ' + t.status + ')');
   if (t.contract) { const oc = D.db.prepare('SELECT * FROM open_contracts WHERE code=?').get(t.contract); return { ok: true, already: true, contract: t.contract, contract_row: oc || null }; }
   if (!t.issuer_party) throw bad('اربط الجهة بعميل مسجّل الأول (حقل «الجهة كعميل مسجّل») — العقد والطلبات بتتفتح على العميل');
-  const cl = D.db.prepare('SELECT code,name,type FROM parties WHERE code=?').get(t.issuer_party);
+  const cl = D.db.prepare('SELECT code,name,type FROM parties WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(t.issuer_party);
   if (!cl) throw bad('العميل المسجّل مش موجود في الأطراف');
   let list = items(t.code).filter((x) => +x.awarded === 1);
   if (!list.length) list = items(t.code).filter((x) => Number(x.unit_price) > 0);   // لو محدش اتحدد فايز: كل المسعّر
   if (!list.length) throw bad('مفيش بنود مسعّرة للتحويل — سعّر بنود المناقصة الأول');
   const now = D.now(); const start = today();
-  try { require('./opencontracts').ensure(); } catch (e) { }   // جدول العقود المفتوحة وعمود العقد على الطلبات (المصدر واحد)
+  try { require('./opencontracts').ensure(); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'tenders.js:256' }); } catch (x) {} }   // جدول العقود المفتوحة وعمود العقد على الطلبات (المصدر واحد)
   const out = D.tx(() => {
     const ocCode = nextContractCode();
     D.db.prepare('INSERT INTO open_contracts (code,client,start_date,end_date,notice_days,status,notes,pricing_basis,created_at,created_by,updated_at,updated_by,is_test) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0)')
@@ -273,8 +273,8 @@ function convert(t, b, u, bad) {
     }
     D.db.prepare('UPDATE tenders SET contract=?, offers_count=?, updated_at=? WHERE code=?').run(ocCode, made.length, now, t.code);
     log(t.code, 'convert', 'تحويل لعقد مفتوح ' + ocCode + ' و' + made.length + ' طلب (' + made.join('، ') + ')', u);
-    try { D.audit(u.username, 'tender_convert', 'tenders', t.code, { contract: ocCode, offers: made }); } catch (e) { }
-    try { AL.log({ action: 'create', entity: 'open_contracts', entity_id: ocCode, username: u.username, role: u.role, detail: 'من مناقصة ' + t.code }); } catch (e) { }
+    try { D.audit(u.username, 'tender_convert', 'tenders', t.code, { contract: ocCode, offers: made }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'tenders.js:276' }); } catch (x) {} }
+    try { AL.log({ action: 'create', entity: 'open_contracts', entity_id: ocCode, username: u.username, role: u.role, detail: 'من مناقصة ' + t.code }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'tenders.js:277' }); } catch (x) {} }
     return { ok: true, contract: ocCode, offers: made };
   });
   alert(['admin', 'executive', 'sales', 'operations'], t, { title: 'مناقصة اتحولت لعقد وطلبات', body: t.code + ' → عقد ' + out.contract + ' • ' + out.offers.length + ' طلب' });
@@ -301,7 +301,7 @@ function remindOnce() {
       NT.safe(() => NT.notify(staffRoles(['admin', 'executive', 'sales']), { title: 'مناقصة: ' + label, body: t.code + ' • ' + (t.title || '') + ' • ' + String(t.deadline).slice(0, 10), url: '/staff/#/tenders/' + encodeURIComponent(t.code), type: 'tenders', tag: 'tn-' + t.code + '-' + d }));
       D.db.prepare('INSERT INTO tender_events(tender,at,kind,note,by,by_name) VALUES(?,?,?,?,?,?)').run(t.code, D.now(), key, label, 'system', 'النظام');
       sent++;
-    } catch (e) { }
+    } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'tenders.js:304' }); } catch (x) {} }
   }
   return sent;
 }
