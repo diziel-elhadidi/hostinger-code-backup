@@ -104,7 +104,7 @@ function fieldOk(row, f) {
 }
 function stateOf(req, row, atts, appr) {
   const mine = atts.filter((a) => req.any.some((s) => s.kind && String(a.kind || '') === s.kind));
-  const apOf = (a) => appr.filter((p) => Number(p.attachment_id) === Number(a.id)).sort((x, y) => String(y.at).localeCompare(String(x.at)))[0] || null;
+  const apOf = (a) => appr.filter((p) => Number(p.attachment_id) === Number(a.id)).sort((x, y) => String(y.at).localeCompare(String(x.at)) || (Number(y.id) || 0) - (Number(x.id) || 0))[0] || null;   // نفس المللي ثانية: الأحدث رقمًا هو الأخير
   const approved = mine.map((a) => ({ a, p: apOf(a) })).filter((x) => x.p && x.p.state === 'معتمد');
   const expired = approved.filter((x) => x.p.expires_at && (daysTo(x.p.expires_at) == null || daysTo(x.p.expires_at) < 0));
   const live = approved.filter((x) => expired.indexOf(x) < 0);
