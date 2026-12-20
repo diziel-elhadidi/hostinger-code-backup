@@ -4,7 +4,7 @@
    الصور بتتخزن كمرفقات موجودة (attachments) وبتتربط بالوحدة (عربية/مقطورة) بزاوية معروفة،
    فمقدر نعرف بالظبط إيه الناقص بدل «فيه صور ولا لأ».
    نفس طقم الزوايا للعربية والمقطورة — الوحدة بس اللي بتختلف (subject).
-   بوابة الاعتماد بتشتغل بمفتاح settings.truck_photos_enforce (افتراضي مقفول):
+   بوابة الاعتماد بتشتغل بمفتاح settings.truck_photos_required (افتراضي مقفول):
    مقفول = الشاشة بتوري الناقص وتحذّر، ومفتوح = مفيش اعتماد والصور ناقصة.
    ============================================================================ */
 const D = require('./db');
@@ -47,7 +47,7 @@ const rowOf = (subject, code) => { const S = SUBJECTS[subjectOf(subject)]; try {
 
 // المفتاح: إجباري ولا لسه عرض بس
 function enforce() {
-  try { return (D.getSettings() || {}).truck_photos_enforce === true; } catch (e) { return false; }
+  try { return (D.getSettings() || {}).truck_photos_required === true; } catch (e) { return false; }
 }
 
 function add({ truck, subject, angle, attachment_id, note, by, bad, nf }) {
