@@ -23,7 +23,8 @@ const CLASS = {
 function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS secrets_registry(name TEXT PRIMARY KEY, kind TEXT, present INTEGER DEFAULT 0, where_stored TEXT, last_used_by TEXT, last_used_at TEXT, note TEXT, updated_at TEXT)`);
   D.db.exec(`CREATE TABLE IF NOT EXISTS secret_access_log(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, by TEXT, at TEXT, action TEXT, note TEXT)`);
-  for (const [c, t] of [['cls', "TEXT DEFAULT 'سري'"], ['enc', 'INTEGER DEFAULT 0']])
+  for (const [c, t] of [['cls', "TEXT DEFAULT 'سري'"], ['enc', 'INTEGER DEFAULT 0'],
+    ['category', 'TEXT'], ['status', "TEXT DEFAULT 'شغال'"], ['created_at', 'TEXT']])
     if (!D.db.prepare('PRAGMA table_info(secrets_registry)').all().some(x => x.name === c)) D.db.exec(`ALTER TABLE secrets_registry ADD COLUMN ${c} ${t}`);
 }
 ensure();
@@ -80,6 +81,10 @@ function register(name, extra) {
   D.db.prepare(`INSERT INTO secrets_registry(name,kind,present,where_stored,note,updated_at,cls,enc) VALUES(?,?,?,?,?,?,?,?)
     ON CONFLICT(name) DO UPDATE SET present=excluded.present, enc=excluded.enc, updated_at=excluded.updated_at, cls=COALESCE(NULLIF(secrets_registry.cls,''), excluded.cls)`)
     .run(name, (extra && extra.kind) || 'settings', present, 'settings.' + name, (extra && extra.note) || null, new Date().toISOString(), cls, enc);
+  // التصنيف والحالة (أمر main 2026-12-20): لو اتحددوا، يتكتبوا مع التسجيل
+  if (extra && (extra.category !== undefined || extra.status !== undefined || extra.created_at !== undefined)) {
+    setMeta(name, { category: extra.category, status: extra.status, created_at: extra.created_at });
+  }
   return { name, present, enc, cls };
 }
 
@@ -124,9 +129,36 @@ function migrate(actor) {
   }
   return { ok: true, migrated: done.length, names: done, already: skipped.length };
 }
+// تصنيف الأسرار (أمر main 2026-12-20): أربع قوايم بس — مفيش قيمة خامسة
+const CATEGORIES = ['api', 'key', 'password', 'token'];
+const CAT_LABEL = { api: 'واجهات API', key: 'المفاتيح', password: 'كلمات السر', token: 'التوكنز' };
+const STATUSES = ['شغال', 'متوقف', 'محتاج تدوير'];
+
 function status() {
-  const rows = D.db.prepare('SELECT name,cls,present,enc,where_stored,last_used_by,last_used_at,note,updated_at FROM secrets_registry ORDER BY CASE cls WHEN \'سري\' THEN 0 WHEN \'داخلي\' THEN 1 ELSE 2 END, name').all();
-  return { rows, unclassified: rows.filter(r => !r.cls || !String(r.cls).trim()).map(r => r.name), plain: rows.filter(r => r.present && !r.enc).map(r => r.name) };
+  const rows = D.db.prepare('SELECT name,cls,category,status,created_at,present,enc,where_stored,last_used_by,last_used_at,note,updated_at FROM secrets_registry ORDER BY CASE cls WHEN \'سري\' THEN 0 WHEN \'داخلي\' THEN 1 ELSE 2 END, name').all();
+  const byCategory = {};
+  for (const c of CATEGORIES) byCategory[c] = rows.filter((r) => r.category === c);
+  return {
+    rows, categories: CATEGORIES, cat_label: CAT_LABEL, statuses: STATUSES, by_category: byCategory,
+    uncategorised: rows.filter((r) => !r.category || CATEGORIES.indexOf(r.category) < 0).map((r) => r.name),
+    unclassified: rows.filter(r => !r.cls || !String(r.cls).trim()).map(r => r.name),
+    plain: rows.filter(r => r.present && !r.enc).map(r => r.name)
+  };
+}
+
+// تصنيف/حالة سر موجود — بيرجع الصف بعد التحديث، وبيرفض تصنيف برّه الأربعة
+function setMeta(name, meta) {
+  const m = meta || {};
+  const row = D.db.prepare('SELECT name,category,status,created_at FROM secrets_registry WHERE name=?').get(String(name || ''));
+  if (!row) { const e = new Error('سر غير مسجل: ' + name); e.code = 'NO_SECRET'; throw e; }
+  const cat = m.category === undefined ? row.category : m.category;
+  if (cat != null && CATEGORIES.indexOf(cat) < 0) { const e = new Error('تصنيف غير معروف: ' + cat); e.code = 'BAD_CATEGORY'; throw e; }
+  const st = m.status === undefined ? row.status : m.status;
+  if (st != null && STATUSES.indexOf(st) < 0) { const e = new Error('حالة غير معروفة: ' + st); e.code = 'BAD_STATUS'; throw e; }
+  const created = m.created_at === undefined ? row.created_at : m.created_at;
+  D.db.prepare('UPDATE secrets_registry SET category=?, status=?, created_at=?, updated_at=? WHERE name=?')
+    .run(cat || null, st || 'شغال', created || null, new Date().toISOString(), row.name);
+  return D.db.prepare('SELECT name,category,status,created_at FROM secrets_registry WHERE name=?').get(row.name);
 }
 const known = (name) => !!D.db.prepare('SELECT 1 FROM secrets_registry WHERE name=?').get(String(name || ''));
 const logRows = (n) => D.db.prepare('SELECT id,name,by,at,action,note FROM secret_access_log ORDER BY id DESC LIMIT ?').all(Math.min(+n || 100, 500));
@@ -146,4 +178,4 @@ function hydrate() {
   out.ok = true; out.loaded = n; out.skipped = sk; return out;
 }
 
-module.exports = { get, set, migrate, status, known, register, keyReady, hydrate, log: logRows, isEnc, encryptText, decryptText, ensure };
+module.exports = { CATEGORIES, CAT_LABEL, STATUSES, setMeta, get, set, migrate, status, known, register, keyReady, hydrate, log: logRows, isEnc, encryptText, decryptText, ensure };

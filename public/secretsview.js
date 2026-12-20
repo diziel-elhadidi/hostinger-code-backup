@@ -226,6 +226,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       var present = rows.filter(function (r) { return +r.present === 1; }).length;
       var missing = rows.length - present;
       var tab = 'list';
+      var cat = 'all';
       var host = el('div');
       var tabs = el('div', { style: 'display:flex;gap:8px;margin:6px 0 12px' });
 
@@ -245,18 +246,39 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         tabs.appendChild(tbtn('سجل الوصول', 'log', logs.length));
         host.textContent = '';
         if (tab === 'list') {
+          // تصنيف رباعي (أمر main 2026-12-20): أربع قوايم + الكل
+          var cats = (s && s.categories) || ['api', 'key', 'password', 'token'];
+          var lbl = (s && s.cat_label) || {};
+          var shown = cat === 'all' ? rows : rows.filter(function (r) { return r.category === cat; });
+          var catRow = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px' });
+          var catBtns = [['all', 'الكل', rows.length]].concat(cats.map(function (c) {
+            return [c, lbl[c] || c, rows.filter(function (r) { return r.category === c; }).length];
+          }));
+          catBtns.forEach(function (cb) {
+            var on = cat === cb[0];
+            var b = el('button', {
+              text: cb[1] + ' (' + cb[2] + ')',
+              style: 'cursor:pointer;padding:5px 12px;border-radius:999px;border:1px solid rgba(148,163,184,.4);font:inherit;font-size:13px;' +
+                (on ? 'background:#0ea5e9;color:#fff;border-color:#0ea5e9' : 'background:transparent')
+            });
+            b.onclick = function () { cat = cb[0]; paint2(); };
+            catRow.appendChild(b);
+          });
+          host.appendChild(catRow);
           host.appendChild(table(
-            ['السر', 'النوع', 'الحالة', 'مشفّر', 'آخر استخدام', 'مين استخدمه', 'ملاحظة'],
-            rows.map(function (r) {
+            ['السر', 'التصنيف', 'السرية', 'الحالة', 'مشفّر', 'آخر استخدام', 'مين استخدمه', 'ملاحظة'],
+            shown.map(function (r) {
               return [
-                el('b', { text: r.name }), el('span', { text: r.cls || '—' }),
-                +r.present === 1 ? pill('متسجل', 'ok') : pill('ناقص', 'bad'),
+                el('b', { text: r.name }),
+                el('span', { text: (lbl[r.category] || r.category || '—') }),
+                el('span', { text: r.cls || '—' }),
+                r.status === 'محتاج تدوير' ? pill('محتاج تدوير', 'bad') : (+r.present === 1 ? pill(r.status || 'شغال', 'ok') : pill('ناقص', 'bad')),
                 +r.enc === 1 ? 'نعم' : 'لا', when(r.last_used_at),
                 el('span', { text: r.last_used_by || '—' }),
                 el('span', { class: 'muted', text: r.note || (r.where_stored || '') })
               ];
             }),
-            'لا أسرار مسجلة في الخزنة حتى الآن.'));
+            'لا أسرار في هذا التصنيف.'));
         } else {
           host.appendChild(table(
             ['الوقت', 'السر', 'مين', 'العملية', 'ملاحظة'],
