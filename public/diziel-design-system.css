@@ -834,3 +834,19 @@ html[data-theme="dark"] body.brand.lx #main .tbl tbody tr{background:var(--dzs-c
 html[data-theme="dark"] body.brand.lx #main .tbl tbody tr:nth-child(even){background:var(--dzs-zebra) !important}
 html[data-theme="dark"] body.brand.lx #main .tbl tbody tr:hover{background:#17323b !important}
 html[data-theme="dark"] body.brand.lx #main .tbl tbody td{color:var(--dzs-txt) !important}
+
+/* أي كارت جوه #main في الوضع الغامق = نفس الكارت الداكن (بيغلب قواعد .dsec .card) */
+html[data-theme="dark"] body.brand.lx #main .card,
+html[data-theme="dark"] body.brand.lx #main .panel,
+html[data-theme="dark"] body.brand.lx #main .box,
+html[data-theme="dark"] body.brand.lx #main .stat{
+  background:var(--dzs-card) !important;
+  border-color:var(--dzs-line) !important;
+  color:var(--dzs-txt) !important;
+}
+html[data-theme="dark"] body.brand.lx #main .card .n,
+html[data-theme="dark"] body.brand.lx #main .card h3,
+html[data-theme="dark"] body.brand.lx #main .card h4,
+html[data-theme="dark"] body.brand.lx #main .card b{color:#eaf3f5 !important}
+html[data-theme="dark"] body.brand.lx #main .card .l,
+html[data-theme="dark"] body.brand.lx #main .card small{color:var(--dzs-txt-2) !important}
