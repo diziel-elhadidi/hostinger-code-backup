@@ -63,12 +63,62 @@ function notifPolicy() {
     whatsapp: { enabled: wa.enabled === true, provider: wa.provider || null, endpoint: wa.endpoint || null, sender: wa.sender || null },
   };
 }
-function priorityOf(n, pol) {
-  const asked = String((n && n.priority) || '').toLowerCase();
-  if (PRIORITIES.includes(asked)) return asked;
+// بادئة الـtag: أطول مفتاح مضبوط في الإعدادات يطابق أول الـtag ويكون بعده فاصل (- _ : | / أو مسافة).
+// أطول مفتاح بيكسب، عشان «doc_expiry» ما تتاكلش بـ«doc».
+function tagKey(tag, P) {
+  const t = String(tag || '').trim();
+  if (!t) return null;
+  let best = null;
+  for (const k of Object.keys(P || {})) {
+    const kk = String(k || '').trim();
+    if (!kk || kk.length > t.length) continue;
+    if (t.slice(0, kk.length) !== kk) continue;
+    const next = t.charAt(kk.length);
+    if (next && !/[-_:|/\s]/.test(next)) continue;
+    if (!best || kk.length > best.length) best = kk;
+  }
+  return best;
+}
+// سلسلة الأولوية (UJ-NT-03) — بتقف عند أول مفتاح موجود، ومابتجمعش:
+//   n.priority → settings.notif_priority[type] → [kind] → بادئة tag → [ref_type] → النوع المستنتج من url → «عادي»
+// كل المفاتيح من الإعدادات؛ مفيش نوع ولا أولوية مكتوبة في الكود.
+function resolvePriority(n, pol) {
   const P = (pol || notifPolicy()).priorities || {};
-  for (const k of [n && n.type, n && n.kind]) { const v = String(P[String(k || '')] || '').toLowerCase(); if (PRIORITIES.includes(v)) return v; }
-  return 'normal';
+  const val = (k) => { const v = String(P[String(k == null ? '' : k)] || '').toLowerCase(); return PRIORITIES.includes(v) ? v : null; };
+  const asked = String((n && n.priority) || '').toLowerCase();
+  if (PRIORITIES.includes(asked)) return { priority: asked, key: 'priority', via: 'explicit' };
+  const t = val(n && n.type); if (t) return { priority: t, key: String(n.type), via: 'type' };
+  const k = val(n && n.kind); if (k) return { priority: k, key: String(n.kind), via: 'kind' };
+  const tk = tagKey(n && n.tag, P);
+  if (tk) return { priority: val(tk), key: tk, via: 'tag' };
+  const rt = val(n && n.ref_type); if (rt) return { priority: rt, key: String(n.ref_type), via: 'ref_type' };
+  let ut = null; try { ut = typeFromUrl(n && n.url); } catch (e) { ut = null; }
+  const uv = val(ut); if (uv) return { priority: uv, key: String(ut), via: 'url' };
+  return { priority: 'normal', key: null, via: 'default' };
+}
+function priorityOf(n, pol) { return resolvePriority(n, pol).priority; }
+// نقطة القراءة: المفاتيح اللي ظهرت فعلًا في آخر إشعارات — عشان محمد يحدد الأولوية لأنواع حقيقية.
+// بترجّع لكل مفتاح: عدده، ومن أنهي خطوة اتقرا، وهل ليه أولوية مضبوطة ولا لسه.
+function recentKeys(limit) {
+  ensurePolicyCols();
+  const pol = notifPolicy();
+  const rows = D.db.prepare('SELECT id,title,tag,kind,ref_type,url,priority FROM notifications ORDER BY id DESC LIMIT ?').all(+limit > 0 ? +limit : 300);
+  const map = new Map();
+  let withKey = 0;
+  for (const r of rows) {
+    const res = resolvePriority(Object.assign({}, r, { priority: null }), pol);   // المفتاح من الإشارات نفسها مش من الأولوية المخزّنة
+    if (res.key == null) continue;
+    withKey++;
+    const k = res.key + '|' + res.via;
+    if (!map.has(k)) map.set(k, { key: res.key, via: res.via, count: 0, priority: res.priority, configured: true, sample_tag: r.tag || null, sample_title: String(r.title || '').slice(0, 60) });
+    const g = map.get(k);
+    g.count++;
+    if (res.via === 'default') g.configured = false;
+  }
+  const keys = [...map.values()].sort((a, b) => b.count - a.count);
+  return { scanned: rows.length, resolved: withKey, keys,
+    without_priority: keys.filter((x) => !x.configured).map((x) => ({ key: x.key, via: x.via, count: x.count, sample_title: x.sample_title })),
+    note: 'المفاتيح دي من إشعارات فعلية اتبعتت. ضيف أي مفتاح منها في settings.notif_priority عشان ياخد أولوية (urgent / normal / low).' };
 }
 // دقايق اليوم في التوقيت المطلوب (بدون أي مكتبة خارجية)
 function minutesInTz(tz, at) {
@@ -254,6 +304,12 @@ async function route(ctx) {
       //       2026-12-15 (قرار محمد): النص يُرسَل {ar,en} — الترجمة ليست على العميل
       const rows = _rows.map((r) => Object.assign({}, r, { title_i18n: { ar: r.title, en: r.title_en || r.title }, body_i18n: { ar: r.body, en: r.body_en || r.body } }));
       const more = rows.length > lim; if (more) rows.pop(); return send(res, 200, { unread: unread(u), items: rows, more }), true; }
+    if (p[1] === 'keys') {   // NT-03: المفاتيح اللي ظهرت فعلًا + اللي لسه من غير أولوية
+      const okRoles = (() => { try { const M = require('./meta'); if (M.MANAGERS.includes(String(u.role))) return true; } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); } try { return require('./itperms').isOwner(u) === true; } catch (e) { return false; } })();
+      if (!okRoles) throw forbid('مفاتيح أولويات الإشعارات للإدارة والمالك');
+      const q = new URL(req.url, 'http://x').searchParams;
+      return send(res, 200, recentKeys(q.get('limit'))), true;
+    }
     if (p[1]) throw nf();
     const _last = D.db.prepare('SELECT id,title,body,title_en,body_en,url,at,read_at,kind,ref_type,ref_code FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 40').all(u.id).map((r) => Object.assign({}, r, { title_i18n: { ar: r.title, en: r.title_en || r.title }, body_i18n: { ar: r.body, en: r.body_en || r.body } }));
     return send(res, 200, { unread: unread(u), items: _last, push_key: keys().public, devices: D.db.prepare('SELECT COUNT(*) c FROM push_subs WHERE user_id=?').get(u.id).c, fcm: FCM.enabled, fcm_devices: FCM.count(u.id) }), true; }
@@ -475,5 +531,5 @@ function offerTask(ev, code, row, actor) { return safe(() => {
   taskAssigned(tk, { title: title.slice(0, 200), assignee }, null);
   return tk; }); }
 module.exports = { driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM,
-  notifPolicy, priorityOf, inQuiet, quietEndsAt, waEnqueue, waFlush, releaseHeld, ensurePolicyCols, startPolicyTimer, PRIORITIES
+  notifPolicy, priorityOf, resolvePriority, tagKey, recentKeys, inQuiet, quietEndsAt, waEnqueue, waFlush, releaseHeld, ensurePolicyCols, startPolicyTimer, PRIORITIES
 };
