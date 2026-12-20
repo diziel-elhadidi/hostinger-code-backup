@@ -567,7 +567,7 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
       F('truck','شاحنة مرتبطة (للصيانة)','ref',{ref:'trucks'}),
       // 2026-12-20: ربط المصروف بالنقلة (كشف النقلة يطلع كامل) + مين يتحمل البند
       F('operation','النقلة المرتبطة','ref',{ref:'operations',hint:'بند مصروف طريق أو حمولة أو تفريغ يتسجل على النقلة عشان يظهر في كشفها.'}),
-      F('bearer','مين يتحمل البند','select',{opts:'expense_bearers',def:'على الشركة',filter:'select',hint:'مصاريف الطريق الافتراضي «على العميل» إلا لو الشركة قالت غير كده.'}),
+      F('bearer','مين يتحمل البند','select',{opts:'expense_bearers',def:'',filter:'select',hint:'مصاريف الطريق الافتراضي «على العميل» إلا لو الشركة قالت غير كده. سيبها «—» والنظام هياخد المسؤول الافتراضي لنوع المصروف (expbearer).'}),
       F('details','البيان','textarea',{req:true}),
       F('status','الحالة','select',{opts:'expense_status',filter:'select',noform:true}), F('requested_by','طلبه','text',{noform:true}),
       F('decided_by','اعتمده / رفضه','text',{noform:true}), F('decided_at','تاريخ القرار','text',{noform:true}), F('decision_note','ملاحظة القرار','text',{noform:true}) ],

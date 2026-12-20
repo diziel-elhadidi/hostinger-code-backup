@@ -1575,6 +1575,12 @@ async function apiInner(req, res, url) {
     const v = EXT_BOL && EXT_BOL.verifyPublicSafe ? EXT_BOL.verifyPublicSafe(p[1]) : (EXT_BOL && EXT_BOL.verifyPublic ? EXT_BOL.verifyPublic(p[1]) : null);
     if (!v) throw nf('بوليصة غير موجودة بهذا الكود');
     return send(res, 200, { verify_code: v.verify_code, version: v.version, latest: v.latest });   // فلترة صارمة: التحقق العام لا يرجع غير هذه الحقول الثلاثة مهما أرجع verifyPublic
+  if (method === 'GET' && p[0] === 'pod-verify' && /^[A-Za-z0-9-]{4,40}$/.test(p[1] || '')) {   // تحقق عام من تقرير إثبات التسليم (UJ-RP-11): كود التحقق + النقلة + تاريخ الإصدار فقط، من غير دخول ولا أي بيانات تانية
+    if (TR.tooMany('podv|' + ip, 60)) throw new HttpErr(429, 'محاولات كثيرة، انتظر دقيقة');
+    const v = require('./podreport').verifyPublic(p[1]);
+    if (!v) throw nf('تقرير إثبات تسليم غير موجود بهذا الكود');
+    return send(res, 200, { verify_code: v.verify_code, operation: v.operation, issued: v.issued, issued_at: v.issued_at });
+  }
   }
   if (await require('./pubtrack').apiRoute({ req, res, p, method, send, ip: clientIp(req) })) return;   // تتبع عام: /api/public/track/<رقم التتبع>
   if (await require('./pubtrack').pageRoute({ req, res, p, method, ip: clientIp(req) })) return;        // صفحة التتبع العامة: /t/<رقم التتبع>
@@ -3095,6 +3101,8 @@ const SETTINGS_NOT_SAVED = ['discount_cap', 'maint_intervals', 'equip_kinds', 'e
   if (await require('./moneyreview').route({ res, p, method, u, send, readBody, forbid, nf, bad })) return;   // 2026-12-18: قائمة مراجعة اعتمادات المحاسبين
   if (await require('./custodyflow').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // WP-13: إقرارات العهدة وتفويضها وحالة البوابة
   if (await require('./roadexp').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // 2026-12-20: كشف مصاريف النقلة والعربية + سقف النثريات
+  if (await require('./expbearer').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // UJ-EXP-07 (بند ٧٩): مين يتحمل المصروف — افتراضي لكل نوع + تحويل بموافقة + سجل مين حوّل لمين وامتى
+  if (await require('./podreport').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // UJ-RP-11 (بند ٢٢٤): تقرير إثبات التسليم — جاهزية + إصدار + كود تحقق + صفحة طباعة A4
   if (await CLM.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, canSeeFin })) return;
   // تفعيل أحداث المراحل لرحلة (أدمن)
   if (await require('./driver-stage-events').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
@@ -3607,6 +3615,7 @@ const SETTINGS_NOT_SAVED = ['discount_cap', 'maint_intervals', 'equip_kinds', 'e
     }
     const { out, full, after } = prepare(e, b, u, null);
     if (e === 'expenses') require('./roadexp').validateNew(out, u);   // 2026-12-20: سقف النثريات اليومي — فوقه مرفوض قبل الحفظ (مفيش صرف تلقائي)
+    if (e === 'expenses' && !String(out.bearer || '').trim()) out.bearer = require('./expbearer').defaultFor(out.category);   // UJ-EXP-07: المسؤول الافتراضي لكل نوع مصروف — بيتثبت وقت التسجيل، فتغيير الافتراضي بعد كده مايغيّرش مصاريف قديمة
     // 2026-12-15 (قرار محمد): السند القانوني قبل أي التزام تعاقدي أو مالي — نقلة أو تحصيل
     if (e === 'operations' || e === 'ledger') {
       let _tr = String(out.truck || b.truck || '');

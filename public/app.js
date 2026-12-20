@@ -6308,7 +6308,47 @@ function tripActBar(row) {
       h('button', { class: 'btn sm gold', onclick: () => waybillDoc(row) }, (d && d.bol_no) ? 'عرض البوليصة' : (n ? 'افتح شروط الإصدار' : 'إصدار البوليصة')),
       (d && d.bol_no) ? h('button', { class: 'btn sm ghost', onclick: () => bolNewVersion(row, d.bol_no) }, 'إصدار نسخة جديدة') : null);
   }).catch(() => bolW.replaceChildren(h('b', {}, 'البوليصة:'), h('span', { class: 'muted' }, 'تعذّر الفحص')));
-  return h('div', { class: 'panel', style: 'display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:10px' }, asg, bolW);
+  // UJ-RP-11 (بند ٢٢٤): إثبات التسليم من نفس شريط النقلة — جاهز / ناقص / صادر
+  const podW = h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('b', {}, 'إثبات التسليم:'), h('span', { class: 'muted' }, 'جارٍ الفحص…'));
+  api('operations/' + encodeURIComponent(row.code) + '/pod').then((d) => {
+    const rep = d && d.report; const miss = ((d && d.ready && d.ready.missing) || []).length;
+    podW.replaceChildren(h('b', {}, 'إثبات التسليم:'),
+      rep ? h('span', { style: 'color:#2E7D32;font-weight:800' }, '✓ صادر ' + rep.code) : (miss ? h('span', { style: 'color:#C62828;font-weight:800' }, miss + ' ناقص') : h('span', { style: 'color:#2E7D32;font-weight:800' }, '✓ جاهز')),
+      h('button', { class: 'btn sm gold', onclick: () => tripPodDialog(row) }, rep ? 'عرض / طباعة' : (miss ? 'افتح الناقص' : 'إصدار التقرير')));
+  }).catch(() => podW.replaceChildren(h('b', {}, 'إثبات التسليم:'), h('span', { class: 'muted' }, 'تعذّر الفحص')));
+  return h('div', { class: 'panel', style: 'display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:10px' }, asg, bolW, podW);
+}
+
+/* UJ-RP-11: تقرير إثبات التسليم — جاهزية، إصدار، وعرض/طباعة/حفظ PDF */
+async function tripPodDialog(row) {
+  let d = null; try { d = await api('operations/' + encodeURIComponent(row.code) + '/pod'); } catch (e) { toast(tr(e.message), true); return; }
+  const ready = (d && d.ready) || {}; const rep = d && d.report;
+  const blockers = (ready.blockers || []); const warnings = (ready.warnings || []);
+  const needExc = blockers.some((b) => /تأكيد/.test(b)); const hardBlock = blockers.filter((b) => !/تأكيد/.test(b));
+  const exc = h('input', { placeholder: 'سبب الاستثناء (١٠ أحرف على الأقل)', style: 'width:100%', autocomplete: 'off' });
+  const frame = h('iframe', { style: 'width:100%;min-height:640px;border:1px solid #d7dae2;border-radius:8px;background:#e8eaf0' });
+  const showPrint = async (code) => {
+    try { const r = await fetch('/api/pod-reports/' + encodeURIComponent(code) + '/print', { credentials: 'same-origin', headers: { 'X-Requested-With': 'app' } }); if (!r.ok) throw new Error('bad'); frame.srcdoc = await r.text(); }
+    catch (e) { frame.srcdoc = '<p dir="rtl" style="font-family:sans-serif;padding:20px">تعذّر تحميل التقرير.</p>'; }
+  };
+  const issue = async (withExc) => {
+    try {
+      const body = withExc ? { exception_reason: String(exc.value || '').trim() } : {};
+      const r = await api('operations/' + encodeURIComponent(row.code) + '/pod', { method: 'POST', body });
+      toast('اتصدر التقرير ' + r.code + ' — كود التحقق ' + r.verify_code + (withExc ? ' (باستثناء موثّق)' : '')); closeModal(); tripPodDialog(row);
+    } catch (e) { fail(e); }
+  };
+  const body = h('div', {},
+    h('p', { class: 'muted' }, 'تقرير إثبات التسليم: النقلة والعميل والسواق والعربية، وقت التحميل ووقت التفريغ من أحداث السواق، تأكيد/توقيع العميل وصور التسليم، وكود تحقق زي البوليصة.'),
+    blockers.length ? h('div', { class: 'panel' }, h('b', {}, 'اللي بيمنع الإصدار'), h('ul', {}, blockers.map(x => h('li', {}, x)))) : h('div', { class: 'panel', style: 'color:#1b7f3b;font-weight:700' }, '✓ كل البيانات المطلوبة موجودة'),
+    warnings.length ? h('details', { style: 'margin:6px 0' }, h('summary', { class: 'muted' }, 'تنبيهات (' + warnings.length + ')'), h('ul', {}, warnings.map(x => h('li', { class: 'muted' }, x)))) : null,
+    (needExc && !hardBlock.length && !rep) ? h('div', { class: 'panel', style: 'border-color:#f0dda8' }, h('b', {}, 'مسار الاستثناء'), h('div', { class: 'muted' }, 'لو تأكيد العميل مش ممكن يتسجل (نقلة قديمة مثلًا)، التقرير يتصدر باستثناء مكتوب بيتطبع على التقرير نفسه.'), exc) : null,
+    rep ? h('div', {}, h('div', { class: 'rv-brow' }, h('span', {}, 'التقرير'), h('b', { dir: 'ltr' }, rep.code), h('span', { class: 'muted' }, 'كود التحقق ' + rep.verify_code)), frame) : null);
+  const buttons = [h('button', { class: 'btn ghost', onclick: () => closeModal() }, 'قفل')];
+  if (rep) { buttons.unshift(h('button', { class: 'btn gold', onclick: () => showPrint(rep.code) }, 'عرض / طباعة / PDF')); setTimeout(() => showPrint(rep.code), 0); }
+  else if (!blockers.length) buttons.unshift(h('button', { class: 'btn gold', onclick: () => issue(false) }, 'إصدار التقرير'));
+  else if (needExc && !hardBlock.length) buttons.unshift(h('button', { class: 'btn gold', onclick: () => issue(true) }, 'إصدار باستثناء مكتوب'));
+  modal('إثبات التسليم — ' + row.code, body, buttons, 1000);
 }
 
 // صفحة البوالص المكتملة: كل رحلة اتسلمت، تفتح بوليصتها بالقالب الثابت وتتطبع أو تتحفظ PDF
@@ -7177,18 +7217,54 @@ function tripCustodyBox(row) {
       h('small', { class: 'muted' }, me.money ? 'بتدخل حساب الرحلة فوراً: بتتخصم للعميل من عربون الشغلانة في كشف حسابه، وعلى المورد عهدة تحت الحساب لحين التسوية. وبتنزل قيد في دفتر اليومية.' : 'المبلغ بيتبعت للحسابات. بعد اعتماده بيتخصم للعميل من عربون الشغلانة في كشف حسابه، وعلى المورد عهدة تحت الحساب لحين التسوية.')); };
   draw(); return box;
 }
-/* 2026-12-20: مصاريف النقلة — كل بند بمين يتحمله وحالته (مسجّل / معتمد). صفر صرف تلقائي: الاعتماد للمحاسب. */
+/* 2026-12-20: مصاريف النقلة — كل بند بمين يتحمله وحالته (مسجّل / معتمد). صفر صرف تلقائي: الاعتماد للمحاسب.
+   2026-12-21 (UJ-EXP-07 / بند ٧٩): المسؤول الافتراضي لكل نوع + تحويل المسؤولية بموافقة + سجل مين حوّل لمين وامتى. */
 function tripExpensesBox(row) {
   const box = h('div', { class: 'tl texp' });
+  const me = S.meta.user || {};
+  const CAN_MOVE = ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr', 'fin_mgr', 'sales', 'sales_mgr'].includes(me.role);
+  const CAN_APPROVE = ['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr'].includes(me.role);
   const draw = async () => {
-    let d = null; try { d = await api('operations/' + encodeURIComponent(row.code) + '/expenses'); } catch (e) { box.replaceChildren(); return; }
+    let d = null, bd = null, trs = [];
+    try { d = await api('operations/' + encodeURIComponent(row.code) + '/expenses'); } catch (e) { box.replaceChildren(); return; }
     if (!d) { box.replaceChildren(); return; }
+    try { bd = await api('operations/' + encodeURIComponent(row.code) + '/burden'); } catch (e) { bd = null; }
+    try { trs = ((await api('expense-transfers?operation=' + encodeURIComponent(row.code))).rows) || []; } catch (e) { trs = []; }
     const m = (v) => fmtNum(Math.round(+v || 0)) + ' ج';
     const BG = { 'معتمد': 'var(--good,#1b7f3b)', 'بانتظار الاعتماد': 'var(--warn-fg,#a15c00)', 'مرفوض': 'var(--bad,#b3261e)', 'ملغى': '#999' };
-    const rows = (d.expenses || []).map(r => h('tr', {}, h('td', { dir: 'ltr' }, r.code), h('td', { dir: 'ltr' }, String(r.date || '').slice(0, 10)), h('td', {}, r.category || '—'), h('td', {}, r.bearer || '—'), h('td', { dir: 'ltr' }, m(r.amount)), h('td', { style: 'color:' + (BG[r.status] || 'inherit') + ';font-weight:700' }, r.status || '—'), h('td', {}, r.details || '—')));
+    const byCode = {}; for (const r of ((bd && bd.rows) || [])) byCode[r.expense] = r;
+    const rows = (d.expenses || []).map(r => {
+      const b2 = byCode[r.code] || null;
+      const openT = b2 && b2.pending ? b2.pending_to : null;
+      return h('tr', {},
+        h('td', { dir: 'ltr' }, r.code),
+        h('td', { dir: 'ltr' }, String(r.date || '').slice(0, 10)),
+        h('td', {}, r.category || '—'),
+        h('td', {}, (r.bearer || '—') + (b2 && b2.moved ? ' (محوّل)' : ''),
+          b2 && b2.default_bearer && b2.default_bearer !== r.bearer ? h('small', { class: 'muted', style: 'display:block' }, 'افتراضي النوع: ' + b2.default_bearer) : null),
+        h('td', { dir: 'ltr' }, m(r.amount)),
+        h('td', { style: 'color:' + (BG[r.status] || 'inherit') + ';font-weight:700' }, r.status || '—'),
+        h('td', {}, r.details || '—'),
+        h('td', {}, openT ? h('span', { class: 'muted' }, 'طلب تحويل ← ' + openT) : (CAN_MOVE ? h('button', { class: 'btn ghost sm', onclick: () => expTransferDialog(r, b2, draw) }, 'تحويل') : '—')));
+    });
     const byB = d.by_bearer || {};
+    const pend = trs.filter(t => String(t.status) === 'بانتظار الموافقة');
+    const hist = trs.filter(t => String(t.status) !== 'بانتظار الموافقة');
+    const pendBox = pend.length ? h('div', { class: 'panel', style: 'margin-top:10px' },
+      h('b', {}, 'طلبات تحويل بانتظار الموافقة'),
+      pend.map(t => h('div', { class: 'rv-brow', style: 'align-items:center;gap:8px;flex-wrap:wrap' },
+        h('span', { dir: 'ltr' }, t.expense), h('span', {}, t.from_bearer + ' ← ' + t.to_bearer),
+        h('span', { class: 'muted' }, t.reason || ''), h('span', { class: 'muted' }, 'طلبه ' + (t.requested_by || '—') + ' · ' + fmtDate(String(t.requested_at || '').slice(0, 10))),
+        h('span', { class: 'sp' }),
+        CAN_APPROVE ? [h('button', { class: 'btn sm gold', onclick: () => expTransferDecide(t, 'approve', draw) }, 'اعتماد'),
+          h('button', { class: 'btn sm danger', onclick: () => expTransferDecide(t, 'reject', draw) }, 'رفض')] : h('span', { class: 'muted' }, 'بانتظار دور مالي')))) : null;
+    const histBox = hist.length ? h('details', { style: 'margin-top:10px' },
+      h('summary', { class: 'muted' }, 'سجل التحويلات (' + hist.length + ') — مين حوّل لمين وامتى'),
+      hist.map(t => h('div', { class: 'muted', style: 'font-size:.9em;margin-top:4px' },
+        h('span', { dir: 'ltr' }, t.expense) + ' · ' + t.from_bearer + ' ← ' + t.to_bearer + ' · ' + t.status +
+        ' · طلبه ' + (t.requested_by || '—') + ' · ' + (t.decided_by ? 'اعتمده ' + t.decided_by + ' في ' + String(t.decided_at || '').slice(0, 16).replace('T', ' ') : '') + (t.party_ref ? ' · إقرار الطرف: ' + t.party_ref : '') + (t.decision_note ? ' · ' + t.decision_note : '')))) : null;
     box.replaceChildren(
-      h('h4', {}, 'مصاريف النقلة'),
+      h('h4', {}, 'مصاريف النقلة — مين يتحملها'),
       h('div', { class: 'rv-bol' },
         h('div', { class: 'rv-brow' }, h('span', {}, 'إجمالي المسجّل'), h('b', {}, m(d.totals.all))),
         h('div', { class: 'rv-brow' }, h('span', {}, 'المعتمد'), h('b', {}, m(d.totals.approved))),
@@ -7196,16 +7272,55 @@ function tripExpensesBox(row) {
         h('div', { class: 'rv-brow' }, h('span', {}, 'على العميل'), h('b', {}, m((byB['على العميل'] || {}).total))),
         h('div', { class: 'rv-brow' }, h('span', {}, 'على الشركة'), h('b', {}, m((byB['على الشركة'] || {}).total))),
         h('div', { class: 'rv-brow' }, h('span', {}, 'على المورد'), h('b', {}, m((byB['على المورد'] || {}).total)))),
-      (d.expenses || []).length ? h('div', { class: 'tblwrap' }, h('table', { class: 'tbl mini' }, h('thead', {}, h('tr', {}, ...['الكود', 'التاريخ', 'البند', 'يتحمله', 'المبلغ', 'الحالة', 'البيان'].map(x => h('th', {}, x)))), h('tbody', {}, rows))) : h('div', { class: 'muted' }, 'مفيش مصاريف مسجلة على النقلة دي.'),
+      (d.expenses || []).length ? h('div', { class: 'tblwrap' }, h('table', { class: 'tbl mini' }, h('thead', {}, h('tr', {}, ...['الكود', 'التاريخ', 'البند', 'يتحمله', 'المبلغ', 'الحالة', 'البيان', 'تحويل'].map(x => h('th', {}, x)))), h('tbody', {}, rows))) : h('div', { class: 'muted' }, 'مفيش مصاريف مسجلة على النقلة دي.'),
       (d.order_expenses || []).length ? h('div', {},
         h('div', { class: 'rv-brow' }, h('span', {}, 'مصاريف الطلب (من نموذج الطلب)'), h('b', {}, m((d.totals || {}).order))),
         h('div', { class: 'tblwrap' }, h('table', { class: 'tbl mini' },
           h('thead', {}, h('tr', {}, ...['البند', 'يتحمله', 'المبلغ'].map(x => h('th', {}, x)))),
           h('tbody', {}, (d.order_expenses || []).map(r => h('tr', {},
             h('td', {}, r.kind || '—'), h('td', {}, r.bearer || '—'), h('td', { dir: 'ltr' }, m(r.amount)))))))) : null,
-      h('small', { class: 'muted' }, d.rule || 'أي مصروف بيتسجل «بانتظار الاعتماد» — مفيش صرف تلقائي.'));
+      pendBox, histBox,
+      h('small', { class: 'muted' }, (bd && bd.rule) || d.rule || 'أي مصروف بيتسجل «بانتظار الاعتماد» — مفيش صرف تلقائي.'));
   };
   draw(); return box;
+}
+
+/* UJ-EXP-07: طلب تحويل مسؤولية مصروف — الطرف الجديد + سبب مكتوب. الموافقة لدور مالي غير اللي طلب. */
+function expTransferDialog(r, b2, redraw) {
+  const cur = (b2 && b2.bearer) || r.bearer || '—';
+  const sel = h('select', { style: 'width:100%' }, ['على العميل', 'على الشركة', 'على المورد'].filter(x => x !== cur).map(x => h('option', { value: x }, x)));
+  const why = h('input', { placeholder: 'سبب التحويل (١٠ أحرف على الأقل)', style: 'width:100%', autocomplete: 'off' });
+  const msg = h('small', { class: 'err' });
+  const body = h('div', {},
+    h('p', { class: 'muted' }, 'المصروف ' + r.code + ' (' + (r.category || '—') + ') حاليًا على «' + cur + '». التحويل بيتسجل باسمك ويمشي لدور مالي يعتمده، ولو التحويل على العميل أو المورد لازم إقرار الطرف ده.'),
+    h('label', {}, 'الطرف الجديد'), sel, h('label', { style: 'display:block;margin-top:8px' }, 'السبب'), why, msg);
+  const send = async () => {
+    msg.textContent = '';
+    if (String(why.value || '').trim().length < 10) { msg.textContent = 'اكتب سبب التحويل (١٠ أحرف على الأقل)'; return; }
+    try { await api('expenses/' + encodeURIComponent(r.code) + '/transfer', { method: 'POST', body: { to: sel.value, reason: String(why.value).trim(), operation: r.operation || null } }); toast('طلب التحويل اتسجل — بانتظار اعتماد دور مالي'); closeModal(); if (redraw) redraw(); }
+    catch (e) { msg.textContent = tr(e.message); }
+  };
+  modal('تحويل مسؤولية مصروف ' + r.code, body, [h('button', { class: 'btn ghost', onclick: () => closeModal() }, 'إلغاء'), h('button', { class: 'btn gold', onclick: send }, 'ابعت طلب التحويل')], 620);
+}
+
+/* UJ-EXP-07: اعتماد/رفض تحويل — الإقرار مطلوب لو التحويل على العميل أو المورد */
+async function expTransferDecide(t, act, redraw) {
+  let note = '', partyOk = false, partyRef = '';
+  if (act === 'reject') {
+    note = await askText('سبب رفض التحويل:', '', { required: true });
+    if (note === null || !String(note).trim()) { if (note !== null) toast('لازم تكتب السبب', true); return; }
+  } else {
+    if (String(t.to_bearer) !== 'على الشركة') {
+      if (!await askConfirm('إقرار الطرف: هل «' + t.to_bearer + '» وافق على تحمّل المصروف ' + t.expense + '؟')) return;
+      partyOk = true;
+      partyRef = await askText('مرجع إقرار الطرف (واتساب / إيميل / محضر / رقم مستند) — اختياري بس بيثبت الإقرار:', '');
+      if (partyRef === null) partyRef = '';
+    }
+    note = await askText('ملاحظة الاعتماد (اختياري):', '');
+    if (note === null) note = '';
+  }
+  try { await api('expense-transfers/' + encodeURIComponent(t.id) + '/' + act, { method: 'POST', body: { note: String(note || '').trim(), party_ok: partyOk, party_ref: String(partyRef || '').trim() } }); toast(act === 'approve' ? 'التحويل اتعتمد ومسؤولية المصروف اتغيرت' : 'التحويل اترفض'); if (redraw) redraw(); }
+  catch (e) { fail(e); }
 }
 
 /* 2026-12-20: كشف مصاريف العربية — سولار ولتر/١٠٠كم ومصاريف العربية والفرق عن الشهر السابق (UJ-EXP-10). */

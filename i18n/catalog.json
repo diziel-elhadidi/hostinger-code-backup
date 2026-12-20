@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 90098,
+   "ui": 90131,
    "enum": 1
   },
   "counts": {
-   "total": 15664,
+   "total": 15697,
    "error": 2082,
-   "ui": 13469,
+   "ui": 13502,
    "enum": 113
   }
  },
@@ -78559,6 +78559,171 @@
   "ui.90097": {
    "ar": "عملاء موقوفين",
    "en": "Suspended clients",
+   "src": "ui"
+  },
+  "ui.90098": {
+   "ar": "مصاريف النقلة — مين يتحملها",
+   "en": "Trip expenses — who bears each item",
+   "src": "ui"
+  },
+  "ui.90099": {
+   "ar": "افتراضي النوع: ",
+   "en": "Type default: ",
+   "src": "ui"
+  },
+  "ui.90100": {
+   "ar": "طلب تحويل ← ",
+   "en": "Transfer request → ",
+   "src": "ui"
+  },
+  "ui.90101": {
+   "ar": "طلبات تحويل بانتظار الموافقة",
+   "en": "Transfer requests awaiting approval",
+   "src": "ui"
+  },
+  "ui.90102": {
+   "ar": "سجل التحويلات — مين حوّل لمين وامتى",
+   "en": "Transfer log — who moved it to whom and when",
+   "src": "ui"
+  },
+  "ui.90103": {
+   "ar": "بانتظار دور مالي",
+   "en": "Waiting for a finance role",
+   "src": "ui"
+  },
+  "ui.90104": {
+   "ar": "تحويل مسؤولية مصروف ",
+   "en": "Transfer expense responsibility ",
+   "src": "ui"
+  },
+  "ui.90105": {
+   "ar": "الطرف الجديد",
+   "en": "New party",
+   "src": "ui"
+  },
+  "ui.90106": {
+   "ar": "اكتب سبب التحويل (١٠ أحرف على الأقل)",
+   "en": "Write the transfer reason (at least 10 characters)",
+   "src": "ui"
+  },
+  "ui.90107": {
+   "ar": "طلب التحويل اتسجل — بانتظار اعتماد دور مالي",
+   "en": "Transfer request recorded — awaiting finance approval",
+   "src": "ui"
+  },
+  "ui.90108": {
+   "ar": "ابعت طلب التحويل",
+   "en": "Send transfer request",
+   "src": "ui"
+  },
+  "ui.90109": {
+   "ar": "سبب رفض التحويل:",
+   "en": "Reason for rejecting the transfer:",
+   "src": "ui"
+  },
+  "ui.90110": {
+   "ar": "ملاحظة الاعتماد (اختياري):",
+   "en": "Approval note (optional):",
+   "src": "ui"
+  },
+  "ui.90111": {
+   "ar": "التحويل اتعتمد ومسؤولية المصروف اتغيرت",
+   "en": "Transfer approved — the expense responsibility changed",
+   "src": "ui"
+  },
+  "ui.90112": {
+   "ar": "التحويل اترفض",
+   "en": "Transfer rejected",
+   "src": "ui"
+  },
+  "ui.90113": {
+   "ar": "إثبات التسليم:",
+   "en": "Delivery proof:",
+   "src": "ui"
+  },
+  "ui.90114": {
+   "ar": "عرض / طباعة",
+   "en": "View / print",
+   "src": "ui"
+  },
+  "ui.90115": {
+   "ar": "افتح الناقص",
+   "en": "Open what's missing",
+   "src": "ui"
+  },
+  "ui.90116": {
+   "ar": "إصدار التقرير",
+   "en": "Issue the report",
+   "src": "ui"
+  },
+  "ui.90117": {
+   "ar": "تقرير إثبات التسليم: النقلة والعميل والسواق والعربية، وقت التحميل ووقت التفريغ من أحداث السواق، تأكيد/توقيع العميل وصور التسليم، وكود تحقق زي البوليصة.",
+   "en": "Delivery proof report: the trip, client, driver and vehicle, load and unload times from the driver's stage events, the client confirmation/signature and delivery photos, plus a verification code like the bill of lading.",
+   "src": "ui"
+  },
+  "ui.90118": {
+   "ar": "الناقص قبل الإصدار",
+   "en": "Missing before issuing",
+   "src": "ui"
+  },
+  "ui.90119": {
+   "ar": "كل البيانات المطلوبة موجودة",
+   "en": "All required data is present",
+   "src": "ui"
+  },
+  "ui.90120": {
+   "ar": "تعذّر تحميل التقرير.",
+   "en": "Could not load the report.",
+   "src": "ui"
+  },
+  "ui.90121": {
+   "ar": "إثبات التسليم — ",
+   "en": "Delivery proof — ",
+   "src": "ui"
+  },
+  "ui.90122": {
+   "ar": "مرجع إقرار الطرف (واتساب / إيميل / محضر / رقم مستند) — اختياري بس بيثبت الإقرار:",
+   "en": "Party agreement reference (WhatsApp / email / minutes / document no.) — optional, but it evidences the agreement:",
+   "src": "ui"
+  },
+  "ui.90123": {
+   "ar": "اللي بيمنع الإصدار",
+   "en": "What blocks issuing",
+   "src": "ui"
+  },
+  "ui.90124": {
+   "ar": "تنبيهات (",
+   "en": "Warnings (",
+   "src": "ui"
+  },
+  "ui.90125": {
+   "ar": "مسار الاستثناء",
+   "en": "Exception path",
+   "src": "ui"
+  },
+  "ui.90126": {
+   "ar": "لو تأكيد العميل مش ممكن يتسجل (نقلة قديمة مثلًا)، التقرير يتصدر باستثناء مكتوب بيتطبع على التقرير نفسه.",
+   "en": "If the client confirmation cannot be recorded (an old trip, for example), the report can be issued with a written exception that is printed on the report itself.",
+   "src": "ui"
+  },
+  "ui.90127": {
+   "ar": "سبب الاستثناء (١٠ أحرف على الأقل)",
+   "en": "Exception reason (at least 10 characters)",
+   "src": "ui"
+  },
+  "ui.90128": {
+   "ar": "إصدار باستثناء مكتوب",
+   "en": "Issue with a written exception",
+   "src": "ui"
+  },
+  "ui.90129": {
+   "ar": " (باستثناء موثّق)",
+   "en": " (with a documented exception)",
+   "src": "ui"
+  },
+  "ui.90130": {
+   "ar": "إقرار الطرف: ",
+   "en": "Party agreement: ",
    "src": "ui"
   }
  }
