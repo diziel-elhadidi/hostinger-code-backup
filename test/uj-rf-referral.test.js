@@ -59,7 +59,7 @@ ok(scan.checked >= 4, 'UJ-RF-7 · الفحص بيمشي على كل الحساب
 ok(scan.flagged.some((x) => x.user_id === cheatId) && scan.flagged.some((x) => x.user_id === ipId), 'UJ-RF-7 · الحسابات المتحايلة ظاهرة في الفحص');
 ok(scan.flagged.every((x) => x.text && x.text.length > 3), 'UJ-RF-7 · كل بلاغ ليه سبب مفهوم بالعربي');
 const src = fs.readFileSync(path.join(ROOT, 'referral.js'), 'utf8');
-ok(/const status = fraud \? 'blocked' : 'eligible'/.test(src), 'UJ-RF-7 · المكافأة المتحايلة بتتسجل blocked مش eligible');
+ok(/const status = fraud \? 'blocked' : \(pay\.ok \? 'eligible' : 'blocked'\)/.test(src), 'UJ-RF-7 · المكافأة المتحايلة بتتسجل blocked مش eligible');
 ok(/reward_blocked/.test(src), 'UJ-RF-7 · البلوك بيتسجل في التدقيق');
 
 // ---------- UJ-RF-9 ----------
