@@ -207,6 +207,35 @@ const uAdmin = { id: 999, username: 'qa-admin', name: 'QA', role: 'admin', perms
     ok(after > before, 'النسبة ما زادتش للعميل: ' + before + ' → ' + after);
   });
 
+  // ---------- UJ-AQO-8.3: قاعدة القبول للملاك ----------
+  await t('UJ-AQO-8.3 المالك: مفيش قبول قبل مستنداته الإجبارية', () => {
+    const s2 = mkSignup('supplier', { supplier_class: 'فرد' });
+    const r = CR.canAccept(s2);
+    ok(r.ok === false, 'المالك اتحسب مقبول من غير مستندات');
+    ok(r.evaluate.decision === 'hold', 'القرار: ' + r.evaluate.decision);
+    ok(/بطاقة الرقم القومي|رخصة عربية|التأمين/.test(r.why), 'الرسالة مش بتسمّي المستند الناقص: ' + r.why);
+  });
+
+  await t('UJ-AQO-8.3 المالك: لما الإجباري يكمل القبول بيمشي', () => {
+    const s2 = mkSignup('supplier', { supplier_class: 'فرد' });
+    doc(s2, 'بطاقة الرقم القومي', 'معتمد'); doc(s2, 'رخصة عربية', 'معتمد'); doc(s2, 'التأمين', 'معتمد');
+    const r = CR.canAccept(s2);
+    ok(r.ok === true, 'القبول لسه ممنوع: ' + r.why);
+    ok(r.evaluate.decision === 'accept', 'القرار: ' + r.evaluate.decision);
+  });
+
+  await t('UJ-AQO-8.3 المالك: شرط مانع بيوقف القبول فورًا حتى لو الإجباري كامل', () => {
+    const s2 = mkSignup('supplier', { supplier_class: 'فرد', note: 'مالك مسجل' });
+    doc(s2, 'بطاقة الرقم القومي', 'معتمد'); doc(s2, 'رخصة عربية', 'معتمد'); doc(s2, 'التأمين', 'معتمد');
+    const a = CR.add({ kind: 'supplier', level: 'blocking', field: 'note_filled', op: 'exists', value: null, weight: 0, note: 'مالك عليه ملاحظات — مراجعة يدوية', by: 'qa', bad });
+    const ev = CR.evaluate(D.db.prepare('SELECT * FROM signups WHERE id=?').get(s2));
+    ok(ev.decision === 'reject' && ev.blocking_hits.length === 1, 'المانع مش شغال على المالك: ' + ev.decision);
+    const r = CR.canAccept(s2);
+    ok(r.ok === false && /مانع/.test(r.why), 'القبول عدّى والمانع متحقق: ' + r.why);
+    CR.toggle({ id: a.id, active: false, by: 'qa' });
+    ok(CR.canAccept(s2).ok === true, 'بعد إطفاء المانع القبول لسه ممنوع');
+  });
+
   console.log(fail ? `\n${fail} فشل · ${pass} نجح` : `\n${pass} نجح · 0 فشل`);
   process.exit(fail ? 1 : 0);
 })();
