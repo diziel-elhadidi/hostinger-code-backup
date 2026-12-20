@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 90132,
+   "ui": 90223,
    "enum": 1
   },
   "counts": {
-   "total": 15698,
+   "total": 15789,
    "error": 2082,
-   "ui": 13503,
+   "ui": 13594,
    "enum": 113
   }
  },
@@ -78562,171 +78562,626 @@
    "src": "ui"
   },
   "ui.90098": {
+   "ar": "اكتب مكان التحميل",
+   "en": "Enter the loading place",
+   "src": "ui"
+  },
+  "ui.90099": {
+   "ar": "اكتب مكان التفريغ",
+   "en": "Enter the unloading place",
+   "src": "ui"
+  },
+  "ui.90100": {
+   "ar": "اكتب وزن البضاعة بالطن (أكبر من صفر)",
+   "en": "Enter the cargo weight in tons (greater than zero)",
+   "src": "ui"
+  },
+  "ui.90101": {
+   "ar": "السعر المعلن مايكونش بالسالب",
+   "en": "The listed price cannot be negative",
+   "src": "ui"
+  },
+  "ui.90102": {
+   "ar": "موعد التحميل لازم يكون YYYY-MM-DD",
+   "en": "The loading date must be YYYY-MM-DD",
+   "src": "ui"
+  },
+  "ui.90103": {
+   "ar": "الحمل غير موجود",
+   "en": "Load not found",
+   "src": "ui"
+  },
+  "ui.90104": {
+   "ar": "العربية مش متاحة",
+   "en": "The truck is not available",
+   "src": "ui"
+  },
+  "ui.90105": {
+   "ar": "العربية مش معتمدة",
+   "en": "The truck is not approved",
+   "src": "ui"
+  },
+  "ui.90106": {
+   "ar": "نوع العربية مختلف",
+   "en": "Different truck type",
+   "src": "ui"
+  },
+  "ui.90107": {
+   "ar": "مواصفات الجسم مختلفة",
+   "en": "Different body specification",
+   "src": "ui"
+  },
+  "ui.90108": {
+   "ar": "حمولة العربية غير مسجلة",
+   "en": "The truck payload is not recorded",
+   "src": "ui"
+  },
+  "ui.90109": {
+   "ar": "حمولة العربية أقل من المطلوب",
+   "en": "The truck payload is less than required",
+   "src": "ui"
+  },
+  "ui.90110": {
+   "ar": "اختر العربية اللي هتشيل الحمل",
+   "en": "Choose the truck that will carry the load",
+   "src": "ui"
+  },
+  "ui.90111": {
+   "ar": "لوحة الأحمال للملاك بس",
+   "en": "The load board is for owners only",
+   "src": "ui"
+  },
+  "ui.90112": {
+   "ar": "أخذ الحمل للملاك بس",
+   "en": "Taking loads is for owners only",
+   "src": "ui"
+  },
+  "ui.90113": {
+   "ar": "أخذ الحمل من حساب المالك بس",
+   "en": "Loads can be taken from the owner account only",
+   "src": "ui"
+  },
+  "ui.90114": {
+   "ar": "طلب أخذ الحمل غير موجود",
+   "en": "Load claim not found",
+   "src": "ui"
+  },
+  "ui.90115": {
+   "ar": "طلب أخذ الحمل اترفض",
+   "en": "Load claim rejected",
+   "src": "ui"
+  },
+  "ui.90116": {
+   "ar": "تم قبول طلبك على الحمل",
+   "en": "Your load claim was accepted",
+   "src": "ui"
+  },
+  "ui.90117": {
+   "ar": "قفل حمل للتشغيل والمبيعات والإدارة",
+   "en": "Closing a load is for operations, sales and management",
+   "src": "ui"
+  },
+  "ui.90118": {
+   "ar": "نشر حمل للتشغيل والمبيعات والإدارة",
+   "en": "Publishing a load is for operations, sales and management",
+   "src": "ui"
+  },
+  "ui.90119": {
+   "ar": "لوحة الأحمال للتشغيل والمبيعات والإدارة",
+   "en": "The load board is for operations, sales and management",
+   "src": "ui"
+  },
+  "ui.90120": {
+   "ar": "مسار «الأحمال بتاعتي» لبوابة المالك بس",
+   "en": "The \"my loads\" route is for the owner portal only",
+   "src": "ui"
+  },
+  "ui.90121": {
+   "ar": "قرار طلب أخذ الحمل للأوبريشن والإدارة",
+   "en": "Deciding a load claim is for operations and management",
+   "src": "ui"
+  },
+  "ui.90122": {
+   "ar": "اكتب اسم المصدر",
+   "en": "Enter the source name",
+   "src": "ui"
+  },
+  "ui.90123": {
+   "ar": "مفيش إعلانات في الدفعة",
+   "en": "No tender announcements in this batch",
+   "src": "ui"
+  },
+  "ui.90124": {
+   "ar": "الدفعة كبيرة: ٥٠٠ إعلان أقصى في المرة",
+   "en": "Batch too large: 500 announcements per run at most",
+   "src": "ui"
+  },
+  "ui.90125": {
+   "ar": "الإعلان غير موجود",
+   "en": "Tender announcement not found",
+   "src": "ui"
+  },
+  "ui.90126": {
+   "ar": "المصدر لازم يكون https",
+   "en": "The source must be https",
+   "src": "ui"
+  },
+  "ui.90127": {
+   "ar": "رد المصدر مش قايمة إعلانات",
+   "en": "The source did not return a list of announcements",
+   "src": "ui"
+  },
+  "ui.90128": {
+   "ar": "الموضوع والجهة وآخر ميعاد مطلوبين عشان يتسجل",
+   "en": "Title, issuer and closing date are required to register",
+   "src": "ui"
+  },
+  "ui.90129": {
+   "ar": "طابور المناقصات للمبيعات والإدارة والتشغيل",
+   "en": "The tender queue is for sales, management and operations",
+   "src": "ui"
+  },
+  "ui.90130": {
+   "ar": "استقبال المناقصات للمبيعات والإدارة",
+   "en": "Receiving tenders is for sales and management",
+   "src": "ui"
+  },
+  "ui.90131": {
+   "ar": "تسجيل مناقصة للمبيعات والإدارة",
+   "en": "Registering a tender is for sales and management",
+   "src": "ui"
+  },
+  "ui.90132": {
+   "ar": "رفض إعلان للمبيعات والإدارة",
+   "en": "Rejecting an announcement is for sales and management",
+   "src": "ui"
+  },
+  "ui.90133": {
+   "ar": "سحب المناقصات للمبيعات والإدارة",
+   "en": "Pulling tenders is for sales and management",
+   "src": "ui"
+  },
+  "ui.90134": {
+   "ar": "الفحص للتشغيل والإدارة",
+   "en": "Running the check is for operations and management",
+   "src": "ui"
+  },
+  "ui.90135": {
+   "ar": "تعديل المهل للإدارة بس",
+   "en": "Changing SLA hours is for management only",
+   "src": "ui"
+  },
+  "ui.90136": {
+   "ar": "بند المهلة غير موجود",
+   "en": "SLA item not found",
+   "src": "ui"
+  },
+  "ui.90137": {
+   "ar": "عدد الساعات لازم يكون بين ١ و٧٢٠",
+   "en": "Hours must be between 1 and 720",
+   "src": "ui"
+  },
+  "ui.90138": {
+   "ar": "المهل والتصعيد للتشغيل والمبيعات والإدارة والحسابات",
+   "en": "SLAs and escalation are for operations, sales, management and accounts",
+   "src": "ui"
+  },
+  "ui.90139": {
+   "ar": "التحقق الآلي مقفول: مفتاح البوابة (docverify_key) مش مضبوط",
+   "en": "Automatic verification is locked: the gate key (docverify_key) is not set",
+   "src": "ui"
+  },
+  "ui.90140": {
+   "ar": "التحقق الآلي متوقف: docverify_enabled = 0",
+   "en": "Automatic verification is off: docverify_enabled = 0",
+   "src": "ui"
+  },
+  "ui.90141": {
+   "ar": "التحقق الآلي للأوبريشن والبيانات والإدارة",
+   "en": "Automatic verification is for operations, data and management",
+   "src": "ui"
+  },
+  "ui.90142": {
+   "ar": "رقم السجل التجاري فاضي",
+   "en": "The commercial register number is empty",
+   "src": "ui"
+  },
+  "ui.90143": {
+   "ar": "رقم السجل التجاري لازم ٦–١٥ رقم",
+   "en": "The commercial register number must be 6-15 digits",
+   "src": "ui"
+  },
+  "ui.90144": {
+   "ar": "الرقم الضريبي فاضي",
+   "en": "The tax number is empty",
+   "src": "ui"
+  },
+  "ui.90145": {
+   "ar": "الرقم الضريبي لازم ٩ أرقام",
+   "en": "The tax number must be 9 digits",
+   "src": "ui"
+  },
+  "ui.90146": {
+   "ar": "اسم الطرف مش مسجل",
+   "en": "The party name is not recorded",
+   "src": "ui"
+  },
+  "ui.90147": {
+   "ar": "رفض طرف من التحقق للإدارة والتنفيذي بس",
+   "en": "Rejecting a party from verification is for management and executive only",
+   "src": "ui"
+  },
+  "ui.90148": {
+   "ar": "شغّل التحقق الأول قبل الرفض",
+   "en": "Run the verification before rejecting",
+   "src": "ui"
+  },
+  "ui.90149": {
+   "ar": "بياناتك محتاجة استكمال",
+   "en": "Your documents need completion",
+   "src": "ui"
+  },
+  "ui.90150": {
+   "ar": "طلب عروض الصيانة غير موجود",
+   "en": "Maintenance quote request not found",
+   "src": "ui"
+  },
+  "ui.90151": {
+   "ar": "اختيار عرض للتشغيل والأسطول",
+   "en": "Choosing a quote is for operations and fleet",
+   "src": "ui"
+  },
+  "ui.90152": {
+   "ar": "تقديم عرض للتشغيل والأسطول",
+   "en": "Submitting a quote is for operations and fleet",
+   "src": "ui"
+  },
+  "ui.90153": {
+   "ar": "فتح طلب عروض للتشغيل والأسطول",
+   "en": "Opening a quote request is for operations and fleet",
+   "src": "ui"
+  },
+  "ui.90154": {
+   "ar": "إلغاء الطلب للتشغيل والأسطول",
+   "en": "Cancelling the request is for operations and fleet",
+   "src": "ui"
+  },
+  "ui.90155": {
+   "ar": "عروض الورش للتشغيل والأسطول والحسابات والإدارة",
+   "en": "Workshop quotes are for operations, fleet, accounts and management",
+   "src": "ui"
+  },
+  "ui.90156": {
+   "ar": "اختار ورشة واحدة على الأقل",
+   "en": "Choose at least one workshop",
+   "src": "ui"
+  },
+  "ui.90157": {
+   "ar": "٢٠ ورشة أقصى في الطلب",
+   "en": "At most 20 workshops per request",
+   "src": "ui"
+  },
+  "ui.90158": {
+   "ar": "الإجمالي لازم يكون أكبر من صفر",
+   "en": "The total must be greater than zero",
+   "src": "ui"
+  },
+  "ui.90159": {
+   "ar": "العرض غير موجود في الطلب ده",
+   "en": "That quote is not in this request",
+   "src": "ui"
+  },
+  "ui.90160": {
+   "ar": "عرض الورشة غير موجود في الطلب ده",
+   "en": "That workshop quote is not in this request",
+   "src": "ui"
+  },
+  "ui.90161": {
+   "ar": "اكتب كود عرض الورشة أو كود الورشة",
+   "en": "Enter the quote code or the workshop code",
+   "src": "ui"
+  },
+  "ui.90162": {
+   "ar": "اكتب عنوان وحدة التدريب",
+   "en": "Enter the training module title",
+   "src": "ui"
+  },
+  "ui.90163": {
+   "ar": "الوحدة لازم فيها سؤال واحد على الأقل",
+   "en": "A module needs at least one question",
+   "src": "ui"
+  },
+  "ui.90164": {
+   "ar": "١٠٠ سؤال أقصى في الوحدة",
+   "en": "At most 100 questions per module",
+   "src": "ui"
+  },
+  "ui.90165": {
+   "ar": "وحدة التدريب غير موجودة",
+   "en": "Training module not found",
+   "src": "ui"
+  },
+  "ui.90166": {
+   "ar": "مفيش إجابات في الطلب",
+   "en": "No answers in the request",
+   "src": "ui"
+  },
+  "ui.90167": {
+   "ar": "الاختبار لحساب سواق مربوط بسجل سواق",
+   "en": "Tests are for a driver account linked to a driver record",
+   "src": "ui"
+  },
+  "ui.90168": {
+   "ar": "شاشة التدريب للسواق: وحداته واختباره بس",
+   "en": "The driver training screen shows only their modules and test",
+   "src": "ui"
+  },
+  "ui.90169": {
+   "ar": "التدريب للتشغيل والأسطول والإدارة",
+   "en": "Training is for operations, fleet and management",
+   "src": "ui"
+  },
+  "ui.90170": {
+   "ar": "إنشاء وحدة تدريب للتشغيل والأسطول والإدارة",
+   "en": "Creating a training module is for operations, fleet and management",
+   "src": "ui"
+  },
+  "ui.90171": {
+   "ar": "إيقاف وحدة تدريب للتشغيل والأسطول والإدارة",
+   "en": "Stopping a training module is for operations, fleet and management",
+   "src": "ui"
+  },
+  "ui.90172": {
+   "ar": "مجتاز",
+   "en": "Passed",
+   "src": "ui"
+  },
+  "ui.90173": {
+   "ar": "قيد التدريب",
+   "en": "In training",
+   "src": "ui"
+  },
+  "ui.90174": {
+   "ar": "مفيش وحدات",
+   "en": "No modules",
+   "src": "ui"
+  },
+  "ui.90175": {
+   "ar": "مختار",
+   "en": "Selected",
+   "src": "ui"
+  },
+  "ui.90176": {
+   "ar": "مستلم",
+   "en": "Received",
+   "src": "ui"
+  },
+  "ui.90177": {
+   "ar": "منسحب",
+   "en": "Withdrawn",
+   "src": "ui"
+  },
+  "ui.90178": {
+   "ar": "مسجل",
+   "en": "Already registered",
+   "src": "ui"
+  },
+  "ui.90179": {
+   "ar": "اتقفل في مصدره",
+   "en": "Closed at its source",
+   "src": "ui"
+  },
+  "ui.90180": {
+   "ar": "اتسجلت يدويًا",
+   "en": "Registered manually",
+   "src": "ui"
+  },
+  "ui.90181": {
+   "ar": "مفيش خط مطابق — للمراجعة",
+   "en": "No matching lane - for review",
+   "src": "ui"
+  },
+  "ui.90182": {
+   "ar": "مسجلة بالفعل في المناقصات — مفيش تكرار",
+   "en": "Already registered in tenders - no duplicate",
+   "src": "ui"
+  },
+  "ui.90183": {
+   "ar": "مصدر خارجي",
+   "en": "External source",
+   "src": "ui"
+  },
+  "ui.90184": {
+   "ar": "نوع مهلة غير معروف",
+   "en": "Unknown SLA type",
+   "src": "ui"
+  },
+  "ui.90185": {
+   "ar": "قطع الغيار",
+   "en": "Spare parts",
+   "src": "ui"
+  },
+  "ui.90186": {
+   "ar": "المصنعية",
+   "en": "Labour",
+   "src": "ui"
+  },
+  "ui.90187": {
+   "ar": "مصدرها",
+   "en": "its source",
+   "src": "ui"
+  },
+  "ui.90188": {
+   "ar": "تعذّر تحميل الرصيد — الرقم مش معروض لحد ما القراءة ترجع.",
+   "en": "Could not load the balance — no figure is shown until the read works.",
+   "src": "ui"
+  },
+  "ui.90189": {
    "ar": "مصاريف النقلة — مين يتحملها",
    "en": "Trip expenses — who bears each item",
    "src": "ui"
   },
-  "ui.90099": {
+  "ui.90190": {
    "ar": "افتراضي النوع: ",
    "en": "Type default: ",
    "src": "ui"
   },
-  "ui.90100": {
+  "ui.90191": {
    "ar": "طلب تحويل ← ",
    "en": "Transfer request → ",
    "src": "ui"
   },
-  "ui.90101": {
+  "ui.90192": {
    "ar": "طلبات تحويل بانتظار الموافقة",
    "en": "Transfer requests awaiting approval",
    "src": "ui"
   },
-  "ui.90102": {
+  "ui.90193": {
    "ar": "سجل التحويلات — مين حوّل لمين وامتى",
    "en": "Transfer log — who moved it to whom and when",
    "src": "ui"
   },
-  "ui.90103": {
+  "ui.90194": {
    "ar": "بانتظار دور مالي",
    "en": "Waiting for a finance role",
    "src": "ui"
   },
-  "ui.90104": {
+  "ui.90195": {
    "ar": "تحويل مسؤولية مصروف ",
    "en": "Transfer expense responsibility ",
    "src": "ui"
   },
-  "ui.90105": {
+  "ui.90196": {
    "ar": "الطرف الجديد",
    "en": "New party",
    "src": "ui"
   },
-  "ui.90106": {
+  "ui.90197": {
    "ar": "اكتب سبب التحويل (١٠ أحرف على الأقل)",
    "en": "Write the transfer reason (at least 10 characters)",
    "src": "ui"
   },
-  "ui.90107": {
+  "ui.90198": {
    "ar": "طلب التحويل اتسجل — بانتظار اعتماد دور مالي",
    "en": "Transfer request recorded — awaiting finance approval",
    "src": "ui"
   },
-  "ui.90108": {
+  "ui.90199": {
    "ar": "ابعت طلب التحويل",
    "en": "Send transfer request",
    "src": "ui"
   },
-  "ui.90109": {
+  "ui.90200": {
    "ar": "سبب رفض التحويل:",
    "en": "Reason for rejecting the transfer:",
    "src": "ui"
   },
-  "ui.90110": {
+  "ui.90201": {
    "ar": "ملاحظة الاعتماد (اختياري):",
    "en": "Approval note (optional):",
    "src": "ui"
   },
-  "ui.90111": {
+  "ui.90202": {
    "ar": "التحويل اتعتمد ومسؤولية المصروف اتغيرت",
    "en": "Transfer approved — the expense responsibility changed",
    "src": "ui"
   },
-  "ui.90112": {
+  "ui.90203": {
    "ar": "التحويل اترفض",
    "en": "Transfer rejected",
    "src": "ui"
   },
-  "ui.90113": {
+  "ui.90204": {
    "ar": "إثبات التسليم:",
    "en": "Delivery proof:",
    "src": "ui"
   },
-  "ui.90114": {
+  "ui.90205": {
    "ar": "عرض / طباعة",
    "en": "View / print",
    "src": "ui"
   },
-  "ui.90115": {
+  "ui.90206": {
    "ar": "افتح الناقص",
    "en": "Open what's missing",
    "src": "ui"
   },
-  "ui.90116": {
+  "ui.90207": {
    "ar": "إصدار التقرير",
    "en": "Issue the report",
    "src": "ui"
   },
-  "ui.90117": {
+  "ui.90208": {
    "ar": "تقرير إثبات التسليم: النقلة والعميل والسواق والعربية، وقت التحميل ووقت التفريغ من أحداث السواق، تأكيد/توقيع العميل وصور التسليم، وكود تحقق زي البوليصة.",
    "en": "Delivery proof report: the trip, client, driver and vehicle, load and unload times from the driver's stage events, the client confirmation/signature and delivery photos, plus a verification code like the bill of lading.",
    "src": "ui"
   },
-  "ui.90118": {
+  "ui.90209": {
    "ar": "الناقص قبل الإصدار",
    "en": "Missing before issuing",
    "src": "ui"
   },
-  "ui.90119": {
+  "ui.90210": {
    "ar": "كل البيانات المطلوبة موجودة",
    "en": "All required data is present",
    "src": "ui"
   },
-  "ui.90120": {
+  "ui.90211": {
    "ar": "تعذّر تحميل التقرير.",
    "en": "Could not load the report.",
    "src": "ui"
   },
-  "ui.90121": {
+  "ui.90212": {
    "ar": "إثبات التسليم — ",
    "en": "Delivery proof — ",
    "src": "ui"
   },
-  "ui.90122": {
+  "ui.90213": {
    "ar": "مرجع إقرار الطرف (واتساب / إيميل / محضر / رقم مستند) — اختياري بس بيثبت الإقرار:",
    "en": "Party agreement reference (WhatsApp / email / minutes / document no.) — optional, but it evidences the agreement:",
    "src": "ui"
   },
-  "ui.90123": {
+  "ui.90214": {
    "ar": "اللي بيمنع الإصدار",
    "en": "What blocks issuing",
    "src": "ui"
   },
-  "ui.90124": {
+  "ui.90215": {
    "ar": "تنبيهات (",
    "en": "Warnings (",
    "src": "ui"
   },
-  "ui.90125": {
+  "ui.90216": {
    "ar": "مسار الاستثناء",
    "en": "Exception path",
    "src": "ui"
   },
-  "ui.90126": {
+  "ui.90217": {
    "ar": "لو تأكيد العميل مش ممكن يتسجل (نقلة قديمة مثلًا)، التقرير يتصدر باستثناء مكتوب بيتطبع على التقرير نفسه.",
    "en": "If the client confirmation cannot be recorded (an old trip, for example), the report can be issued with a written exception that is printed on the report itself.",
    "src": "ui"
   },
-  "ui.90127": {
+  "ui.90218": {
    "ar": "سبب الاستثناء (١٠ أحرف على الأقل)",
    "en": "Exception reason (at least 10 characters)",
    "src": "ui"
   },
-  "ui.90128": {
+  "ui.90219": {
    "ar": "إصدار باستثناء مكتوب",
    "en": "Issue with a written exception",
    "src": "ui"
   },
-  "ui.90129": {
+  "ui.90220": {
    "ar": " (باستثناء موثّق)",
    "en": " (with a documented exception)",
    "src": "ui"
   },
-  "ui.90130": {
+  "ui.90221": {
    "ar": "إقرار الطرف: ",
    "en": "Party agreement: ",
    "src": "ui"
   },
-  "ui.90131": {
+  "ui.90222": {
    "ar": "تعذّر تحميل الرصيد — الرقم مش معروض لحد ما القراءة ترجع.",
    "en": "Could not load the balance — no figure is shown until the read works.",
    "src": "ui"
