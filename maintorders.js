@@ -67,7 +67,7 @@ function nextCode() {
   return 'MO-' + String(n).padStart(4, '0');
 }
 function truckExists(code) {
-  try { return !!D.db.prepare('SELECT 1 FROM trucks WHERE 1=1' + D.noTest('trucks') + ' code=?').get(String(code || '')); } catch (e) { return false; }
+  try { return !!D.db.prepare('SELECT 1 FROM trucks WHERE 1=1' + D.noTest('trucks') + 'AND  code=?').get(String(code || '')); } catch (e) { return false; }
 }
 function log(code, kind, from, to, note, u) {
   D.db.prepare('INSERT INTO maint_order_events(code,at,kind,from_status,to_status,note,by,by_name) VALUES(?,?,?,?,?,?,?,?)')
