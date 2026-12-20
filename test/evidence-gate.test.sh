@@ -1,7 +1,7 @@
 #!/bin/bash
 # اختبار البوابة: دليل ناقص لازم يفشل، ودليل كامل لازم يعدي.
 set -u
-G="${1:?gate path}"
+G="${1:-ops-tools/evidence-gate.sh}"   # 2026-12-20: الـCI كان بينادي السكربت من غير مسار البوابة فكان بيفشل قبل أي تيست
 T=$(mktemp -d); pass=0; fail=0
 ok() { if [ "$2" = "$3" ]; then pass=$((pass+1)); echo "PASS $1"; else fail=$((fail+1)); echo "FAIL $1 — متوقع $3 وطلع $2"; fi; }
 run() { bash "$G" "$1" "$2" >/dev/null 2>&1; echo $?; }

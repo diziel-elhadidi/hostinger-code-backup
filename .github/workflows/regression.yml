@@ -99,7 +99,7 @@ jobs:
         env:
           NODE_ENV: test
           TZ: Africa/Cairo
-        run: bash test/evidence-gate.test.sh
+        run: bash test/evidence-gate.test.sh ops-tools/evidence-gate.sh
 
       - name: تيستات cjs (test/*.test.cjs · test/*.check.cjs)
         if: always()
