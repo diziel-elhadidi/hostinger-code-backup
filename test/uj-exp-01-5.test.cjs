@@ -5,7 +5,7 @@ const { D } = H.boot('exp015');
 const CF = require('../custodyflow');
 const t = H.harness();
 
-const setS = (k, v) => D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
+const setS = (k, v) => (D.setSetting ? D.setSetting(k, v) : D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)));
 const s = H.seed(D);
 H.seedCustody(D, s);
 

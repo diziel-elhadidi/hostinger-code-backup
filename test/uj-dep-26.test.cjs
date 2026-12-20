@@ -7,7 +7,7 @@ const { D } = H.boot('dep26');
 const PG = require('../paygate');
 const t = H.harness();
 
-const setS = (k, v) => D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
+const setS = (k, v) => (D.setSetting ? D.setSetting(k, v) : D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)));
 const s = H.seed(D);
 D.db.prepare('UPDATE operations SET c_rate=100, c_cur=? WHERE code=?').run('جنيه', s.op);
 
