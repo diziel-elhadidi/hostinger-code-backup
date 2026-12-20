@@ -3,7 +3,8 @@ const { clientIp } = require('./netip');
 // تطبيق السائق: السائق يدخل بحسابه (رقم موبايله) فيرى رحلته الحالية، يشارك موقعه، ويحدّث مراحل الرحلة.
 //   /api/driver/home | points | status     للسائق نفسه (role = driver). السائق يُؤخذ من الجلسة دائماً.
 //   /api/driver-accounts                   للإدارة والأوبريشن: إنشاء حساب للسائق أو تعطيله أو إصدار كلمة مرور جديدة
-const M = require('./meta'); const D = require('./db'); const CF = require('./custodyflow');   // WP-13: العهدة — مكان ووقت وإقرارات وبوابة التحرك const K = require('./compute'); const EX = require('./extras'); const TR = require('./track'); const OB = require('./onboard'); const AP = require('./approve'); const PT = require('./portal');
+const M = require('./meta'); const D = require('./db'); const CF = require('./custodyflow'); const K = require('./compute'); const EX = require('./extras'); const TR = require('./track'); const OB = require('./onboard'); const AP = require('./approve'); const PT = require('./portal');
+// WP-13: العهدة — مكان ووقت وإقرارات وبوابة التحرك (custodyflow)
 
 const ROLE = 'driver';
 // p54h41: المالك يستطيع أن يكون سائقًا بنفس حساب البوابة — الربط من drivers.user_id لا من الدور
@@ -270,14 +271,13 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const _at = D.now();
       list.push({ stage, at: _at, note, by: u.username });
       let _ack = null; let stage9 = false;
-      D.tx(() => { D.update(o.code, { custody_confirms: JSON.stringify(list) }, u.username); D.audit(u.username, 'driver_custody_confirm', 'operations', o.code, { stage, note });
+      D.tx(() => { D.update("operations", o.code, { custody_confirms: JSON.stringify(list) }, u.username); D.audit(u.username, 'driver_custody_confirm', 'operations', o.code, { stage, note });
         // WP-13: الإقرار يتسجل في custody_acks بمكانه ووقته (مكان/وقت الوصول للتحميل لو مش مبعوتين)
-        try { _ack = CF.recordDriverAck(o.code, { stage, note, at: _at, by_user: u.username, lat: b.lat, lng: b.lng }); } catch (e) { console.error('custodyflow.recordDriverAck:', e && e.message); }   // مفيش سجل عهدة = البوابة ترفض بـ400 مش 500
+        _ack = CF.recordDriverAck(o.code, { stage, note, at: _at, by_user: u.username, lat: b.lat, lng: b.lng });
         // WP-09 (TRIP-09): إقرار استلام العهدة بعد التحميل يسجّل مرحلة العهدة (٩) في سجل الرحلة
         if (stage === 'بعد التحميل') { try { stage9 = SG.markCustody(o.code, { user: u.username, role: u.role, event_at: _at, reason: 'إقرار السائق باستلام العهدة بعد التحميل' }); } catch (e) {} } });
-      try { CF.sync(o.code); } catch (e) { console.error('custodyflow.sync:', e && e.message); }
-      let _gate = null; try { _gate = CF.gate(o.code); } catch (e) { console.error('custodyflow.gate:', e && e.message); }
-      return send(res, 200, { ok: true, custody_confirms: list, stage9, ack: _ack ? { at: _ack.at, stage: _ack.stage, place: _ack.place } : null, gate: _gate }), true;
+      CF.sync(o.code);
+      return send(res, 200, { ok: true, custody_confirms: list, stage9, ack: _ack ? { at: _ack.at, stage: _ack.stage, place: _ack.place } : null, gate: CF.gate(o.code) }), true;
     }
     if (p[1] === 'waybill' && method === 'POST') {
       const b = await readBody(req); const o = ops.find(x2 => x2.code === String(b.code || '')) || cur; if (!o) throw nf('الرحلة غير موجودة');
