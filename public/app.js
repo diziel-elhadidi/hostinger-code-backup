@@ -16297,3 +16297,7 @@ async function dzSecCall(path, method, body) {
 }
 
 function dzUtcToIso(ts) { const s = String(ts || ''); return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s) ? s.replace(' ', 'T') + 'Z' : s; }
+
+const DA_ACTION = { requested: 'طلب فتح', approved: 'موافقة', rejected: 'رفض', viewed: 'فتح المستند', denied: 'منع', expired: 'انتهى الإذن', revoked: 'إلغاء الإذن', uploaded: 'رفع', corrupt: 'ملف تالف' };
+const DA_BG = { viewed: '#C6EFCE', denied: '#F8CBAD', rejected: '#F8CBAD', corrupt: '#F4CCCC', expired: '#FFE699', revoked: '#FFE699', approved: '#DDEBF7' };
+const PRV_REVEAL_FIELDS = [['name', 'الاسم'], ['phone', 'التليفون'], ['phone2', 'تليفون ٢'], ['national_id', 'الرقم القومي'], ['address', 'العنوان'], ['tax_no', 'الرقم الضريبي'], ['contact', 'مسؤول التواصل']];
