@@ -33,7 +33,8 @@ ok(cust.includes('الحسابات'), 'CUSTODY: توقيع الحسابات');
 ok(!cust.includes('المبلغ غير مسجّل'), 'CUSTODY: مفيش تحذير لما المبلغ موجود');
 
 // التوجيه
-const op = D.insert('operations', { client: 'CD-001', status: 'مقفلة مالياً', closed_at: '2026-12-19T10:00:00Z' }, 't');
+const op = D.insert('operations', { client: 'CD-001', status: 'مقفلة مالياً' }, 't');
+D.db.prepare('UPDATE operations SET closed_at=?, proof_at=?, proof_doc_id=?, proof_by_role=? WHERE code=?').run('2026-12-19T10:00:00Z', '2026-12-19T09:50:00Z', 7, 'driver', op);
 const r1 = DP.render('pod', op);
 ok(r1.ok && r1.html.includes('إثبات تسليم'), 'render(pod) على نقلة حقيقية');
 const r2 = DP.render('pod', 'OP-NOPE');
@@ -42,6 +43,26 @@ const r3 = DP.render('weird', 'X');
 ok(!r3.ok && r3.status === 404, 'نوع مستند غير معروف = 404');
 const r4 = DP.render('custody', 'CU-NOPE');
 ok(!r4.ok && r4.status === 404, 'سند مش موجود = 404');
+
+
+// ---------- قرار main: POD ما يتطبعش ناقص ----------
+const opNoProof = D.insert('operations', { client: 'CD-001', status: 'جاري التنفيذ' }, 't');
+const rNoProof = DP.render('pod', opNoProof);
+ok(!rNoProof.ok && rNoProof.status === 409 && rNoProof.locked === true, 'POD بدون إثبات = مقفول 409 مش مطبوع بتحذير');
+ok(/الطبعة مقفولة/.test(rNoProof.html || ''), 'صفحة القفل بتشرح السبب');
+const opProofNoClose = D.insert('operations', { client: 'CD-001', status: 'جاري التنفيذ', proof_at: '2026-12-19T09:00:00Z', proof_doc_id: 5 }, 't');
+ok(DP.render('pod', opProofNoClose).status === 409, 'POD بإثبات بس من غير إقفال = مقفول برضه');
+
+// ---------- قراءة فقط: مفيش أي كتابة في الجداول ----------
+const tables = ['operations', 'custody', 'incidents', 'ledger', 'client_credits', 'entry_permits'];
+const snap = () => tables.map((t) => { try { return t + ':' + D.db.prepare('SELECT COUNT(*) n FROM ' + t).get().n; } catch (e) { return t + ':na'; } }).join('|');
+const before = snap();
+DP.render('pod', op);
+DP.render('custody', 'CU-NOPE');
+DP.render('permit', 'PM-NOPE');
+DP.podHtml({ code: 'X' }); DP.permitHtml({ code: 'Y' }); DP.custodyHtml({ code: 'Z' });
+const after = snap();
+ok(before === after, 'الطباعة مش بتكتب أي صف في أي جدول', before + ' ≠ ' + after);
 
 console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + ' — ' + pass + ' ok / ' + fail + ' failed');
 try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { }
