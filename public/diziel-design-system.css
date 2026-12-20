@@ -915,7 +915,15 @@ body.brand.lx #main .tbl thead,
 body.brand.lx #main .tbl thead tr,
 body.brand.lx #main .tbl th{height:auto !important}
 body.brand.lx #main .tbl th{line-height:1.45 !important;padding-block:10px !important}
-/* صفوف الجدول ما تتخطّاش في الرسم (content-visibility) عشان ارتفاع الهيدر يتحسب صح */
+/* رأس العمود بيلتف على كام سطر كامل، مفيش قص ولا نقاط */
+body.brand.lx #main .tbl th{
+  white-space:normal !important;
+  overflow-wrap:break-word !important;
+  text-overflow:clip !important;
+  word-break:normal !important;
+  hyphens:none !important;
+  vertical-align:middle !important;
+}
 body.brand.lx #main .tbl tbody tr{content-visibility:visible !important;contain-intrinsic-size:auto !important}
 body.brand.lx #main .tbl thead th{position:static !important;top:auto !important}
 body.brand.lx #main .tbl thead tr.f th{top:auto !important}

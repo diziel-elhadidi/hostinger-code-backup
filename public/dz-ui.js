@@ -113,6 +113,14 @@
     if (cg) t.style.width = '100%';
     show(t, rows, cg, cols);
     t.dataset.dzCols = String(cols);
+
+    /* عنوان العمود كامل في tooltip، عشان لو اتفقسم على سطرين يفضل مقروء بالكامل */
+    for (var h = 0; h < head.cells.length; h++) {
+      var th = head.cells[h];
+      if (th.title) continue;
+      var txt = (th.textContent || '').replace(/\s+/g, ' ').trim();
+      if (txt.length > 10) th.title = txt;
+    }
   }
 
   function all() {
