@@ -40,8 +40,10 @@ function scan(dir, onlyCritical) {
   const add = (t, c) => { if (!need.has(t)) need.set(t, new Set()); if (c) need.get(t).add(c); };
   let files = jsFiles(dir);
   if (onlyCritical) files = files.filter((f) => CRITICAL.includes(path.basename(f)));
+  // 2026-12-20: الكومنتات كانت بتتقري كأنها SQL (سطر شرح فيه UPDATE t SET a=? طلّع جدول وهمي اسمه t)
+  const stripComments = (x) => String(x).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\n)\s*\/\/[^\n]*/g, '$1');
   for (const f of files) {
-    const src = fs.readFileSync(f, 'utf8');
+    const src = stripComments(fs.readFileSync(f, 'utf8'));
     let m;
     // INSERT [OR X] INTO t (a, b, c)
     const ins = /INSERT\s+(?:OR\s+\w+\s+)?INTO\s+"?([A-Za-z_][A-Za-z0-9_]*)"?\s*\(([^)]*)\)/g;
@@ -127,7 +129,7 @@ if (IS_MAIN) {
   if (!fs.existsSync(file)) { console.error('[schemaguard] مفيش قاعدة في ' + file + ' — شغّل السيرفر مرة الأول عشان الهجرة تتنفّذ'); process.exitCode = 2; }
   else {
     const d = new DatabaseSync(file, { readOnly: true });
-    const missing = check(d);
+    const missing = check(d, __dirname, true);
     report(missing);
     process.exitCode = missing.length ? 1 : 0;
     try { d.close(); } catch (e) {}
