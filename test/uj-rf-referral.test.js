@@ -11,8 +11,8 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== unde
 const DIR = path.join(os.homedir(), '.dz-test-uj-rf-' + process.pid);
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
-try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => true, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { }
-try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
+try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => true, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
+try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
 
 const D = require(path.join(ROOT, 'db'));
 const R = require(path.join(ROOT, 'referral'));
@@ -22,7 +22,7 @@ const now = D.now();
 function user(username, phone, extra) {
   const r = D.db.prepare("INSERT INTO users(username,name,role,salt,hash,active,phone,created_at) VALUES(?,?,?,?,?,1,?,?)").run(username, 'حساب ' + username, (extra && extra.role) || 'portal', 's', 'h', phone, now);
   const id = r.lastInsertRowid;
-  for (const [k, v] of Object.entries(extra || {})) if (k !== 'role' && v != null) { try { D.db.prepare('UPDATE users SET ' + k + '=? WHERE id=?').run(v, id); } catch (e) { } }
+  for (const [k, v] of Object.entries(extra || {})) if (k !== 'role' && v != null) { try { D.db.prepare('UPDATE users SET ' + k + '=? WHERE id=?').run(v, id); } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); } }
   return id;
 }
 function signup(uid, o) {
@@ -43,9 +43,9 @@ signup(cheatId, { phone: '01000000001', ip: '10.0.0.9', channel: 'whatsapp' });
 const ipId = user('kid_ip', '01000000004', { referrer_user: refId, ref_code: 'CLI0001AAA' });
 signup(ipId, { phone: '01000000004', ip: '10.0.0.77', channel: 'website' });
 // حلقة إحالة: ref2 مُحال بـ ref، وref مُحال بـ ref2
-try { D.db.prepare('UPDATE users SET referrer_user=? WHERE id=?').run(ref2Id, refId); } catch (e) { }
+try { D.db.prepare('UPDATE users SET referrer_user=? WHERE id=?').run(ref2Id, refId); } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
 const loopId = user('kid_loop', '01000000005', { referrer_user: ref2Id });
-try { D.db.prepare('UPDATE users SET referrer_user=? WHERE id=?').run(loopId, ref2Id); } catch (e) { }
+try { D.db.prepare('UPDATE users SET referrer_user=? WHERE id=?').run(loopId, ref2Id); } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
 
 // ---------- UJ-RF-7 ----------
 const rCheat = R.fraudReason(D.db.prepare('SELECT * FROM users WHERE id=?').get(cheatId));
@@ -81,6 +81,6 @@ const note = D.db.prepare('SELECT * FROM notifications WHERE user_id=? ORDER BY 
 ok(note && note.kind === 'referral' && note.ref_type === 'referral', 'UJ-RF-11 · الإشعار بنوع referral ومرجعه', note && (note.kind + '/' + note.ref_type));
 ok(/notifyReferrer\(owner\.id/.test(src) && /notifyReferrer\(ref\.id/.test(src), 'UJ-RF-11 · الإشعار موصول عند الانضمام وعند استحقاق المكافأة');
 
-try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { }
+try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
 console.log('\n' + (fail ? 'FAILED' : 'OK') + ' — ✓' + pass + ' ✗' + fail);
 process.exit(fail ? 1 : 0);

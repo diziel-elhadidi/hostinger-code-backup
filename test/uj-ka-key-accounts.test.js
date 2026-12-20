@@ -11,8 +11,8 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== unde
 const DIR = path.join(os.homedir(), '.dz-test-uj-ka-' + process.pid);
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
-try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => true, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { }
-try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
+try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => true, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
+try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
 
 const D = require(path.join(ROOT, 'db'));
 const KA = require(path.join(ROOT, 'keyaccounts'));
@@ -60,6 +60,6 @@ ok(rep.rows[0] && ['trips', 'revenue', 'on_time', 'late', 'avg_price', 'last_tri
 ok(rep.totals && rep.totals.clients === 1, 'UJ-KA-10 · إجماليات التقرير محسوبة', JSON.stringify(rep.totals));
 ok(typeof rep.rule === 'string' && rep.rule.length > 10, 'UJ-KA-10 · قاعدة التصنيف مكتوبة في التقرير');
 
-try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { }
+try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
 console.log('\n' + (fail ? 'FAILED' : 'OK') + ' — ✓' + pass + ' ✗' + fail);
 process.exit(fail ? 1 : 0);

@@ -42,10 +42,10 @@
     <h2>تأكيد تجديد</h2>
     <div class="row">
       <label>الوحدة (كود)<input id="r_unit" placeholder="TR-1"></label>
-      <label>النوع<input id="r_table" value="trucks" title="trucks أو trailers"></label>
+      <label>النوع<select id="r_table"><option value="trucks">شاحنة</option><option value="trailers">مقطورة</option></select></label>
       <label>رقم الوثيقة الجديدة<input id="r_policy"></label>
       <label>الشركة<input id="r_company"></label>
-      <label>تنتهي في<input id="r_exp" type="date"></label>
+      <label>تنتهي في<input id="r_exp" placeholder="dd/mm/yyyy" inputmode="numeric"></label>
       <label>المبلغ<input id="r_amount" type="number" min="0"></label>
       <button id="r_save">تأكيد التجديد</button>
     </div>
@@ -59,6 +59,9 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtDate = (v) => { const s = String(v == null ? '' : v); const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : (s ? s.slice(0, 10) : '—'); };
+// الخانة بتتكتب وتتقري dd/mm/yyyy — والمخزّن تاريخ ISO
+function toISO(v) { const s = String(v || '').trim(); if (!s) return ''; const m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/); if (!m) return ''; const d = m[1].padStart(2, '0'), mo = m[2].padStart(2, '0'); return m[3] + '-' + mo + '-' + d; }
 function fail(id, e) { const el = $(id || 'err'); el.style.display = 'block'; el.textContent = String((e && e.message) || e); }
 async function api(path, opts) {
   const r = await fetch('/api/insure-renewals/' + path, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } }, opts || {}));
@@ -72,15 +75,15 @@ async function load() {
   else $('lead').textContent = 'المهلة: ' + d.lead_days + ' يوم قبل الانتهاء. المستحق دلوقتي: ' + (d.rows || []).length + ' وحدة.';
   const el = $('due');
   if (!d.rows || !d.rows.length) el.innerHTML = '<tr><td colspan="6" class="empty">مفيش وحدات داخلة المهلة.</td></tr>';
-  else el.innerHTML = d.rows.map((x) => '<tr><td>' + esc(x.unit_code) + '</td><td>' + esc(x.plate || '—') + '</td><td>' + esc(x.policy_no || 'غير مسجّلة') + '</td><td>' + esc(x.company || '—') + '</td><td>' + esc(x.exp) + '</td><td>' + (x.expired ? '<span class="pill bad">منتهية</span>' : '<span class="pill warn">' + x.days_left + ' يوم</span>') + '</td></tr>').join('');
+  else el.innerHTML = d.rows.map((x) => '<tr><td>' + esc(x.unit_code) + '</td><td>' + esc(x.plate || '—') + '</td><td>' + esc(x.policy_no || 'غير مسجّلة') + '</td><td>' + esc(x.company || '—') + '</td><td>' + esc(fmtDate(x.exp)) + '</td><td>' + (x.expired ? '<span class="pill bad">منتهية</span>' : '<span class="pill warn">' + x.days_left + ' يوم</span>') + '</td></tr>').join('');
   const j = await api('');
   const lg = $('log');
   if (!j.rows || !j.rows.length) lg.innerHTML = '<tr><td colspan="7" class="empty">مفيش تجديدات مسجّلة.</td></tr>';
-  else lg.innerHTML = j.rows.map((x) => '<tr><td>' + esc(x.unit_code) + '</td><td>' + esc(x.old_policy_no || '—') + '</td><td>' + esc(x.old_exp) + '</td><td>' + (x.status === 'renewed' ? '<span class="pill" style="background:#e7f4f0;color:#0f6d5c">تم</span>' : '<span class="pill warn">مستحق</span>') + '</td><td>' + esc(x.new_policy_no || '—') + '</td><td>' + esc(x.new_exp || '—') + '</td><td>' + esc(x.renewed_by || '—') + '</td></tr>').join('');
+  else lg.innerHTML = j.rows.map((x) => '<tr><td>' + esc(x.unit_code) + '</td><td>' + esc(x.old_policy_no || '—') + '</td><td>' + esc(fmtDate(x.old_exp)) + '</td><td>' + (x.status === 'renewed' ? '<span class="pill" style="background:#e7f4f0;color:#0f6d5c">تم</span>' : '<span class="pill warn">مستحق</span>') + '</td><td>' + esc(x.new_policy_no || '—') + '</td><td>' + esc(x.new_exp ? fmtDate(x.new_exp) : '—') + '</td><td>' + esc(x.renewed_by || '—') + '</td></tr>').join('');
 }
 $('r_save').onclick = async () => {
   try {
-    await api('renew', { method: 'POST', body: JSON.stringify({ unit_table: $('r_table').value.trim() || 'trucks', unit_code: $('r_unit').value, policy_no: $('r_policy').value, company: $('r_company').value, exp: $('r_exp').value, amount: $('r_amount').value === '' ? null : +$('r_amount').value }) });
+    await api('renew', { method: 'POST', body: JSON.stringify({ unit_table: $('r_table').value, unit_code: $('r_unit').value, policy_no: $('r_policy').value, company: $('r_company').value, exp: toISO($('r_exp').value), amount: $('r_amount').value === '' ? null : +$('r_amount').value }) });
     $('rerr').style.display = 'none'; load();
   } catch (e) { fail('rerr', e); }
 };

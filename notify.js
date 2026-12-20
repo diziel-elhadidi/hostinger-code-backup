@@ -22,8 +22,8 @@ function setPref(uid, type, on) { prefTable(); D.db.prepare('INSERT INTO notif_p
 function allowed(uid, type) { if (!type) return true; try { const r = D.db.prepare('SELECT on_ FROM notif_prefs WHERE user_id=? AND type=?').get(uid, type); return r ? !!r.on_ : true; } catch (e) { return true; } }   // لا تفضيل = مفعّل
    //    إشعارات التطبيقات؛ يصمت إن لم توجد إعدادات
 // قرار Main 01:12 (65789480): أعمدة نوع الإشعار والمرجع + فهرس على غير المقروء (إضافة آمنة، لا ترحيل)
-try { D.db.exec('CREATE INDEX IF NOT EXISTS notifications_u_read ON notifications(user_id, read_at)'); } catch {}
-for (const _c of ['kind TEXT', 'ref_type TEXT', 'ref_code TEXT']) { try { D.db.exec('ALTER TABLE notifications ADD COLUMN ' + _c); } catch {} }
+try { D.db.exec('CREATE INDEX IF NOT EXISTS notifications_u_read ON notifications(user_id, read_at)'); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { } }
+for (const _c of ['kind TEXT', 'ref_type TEXT', 'ref_code TEXT']) { try { D.db.exec('ALTER TABLE notifications ADD COLUMN ' + _c); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { } } }
 const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|web\.push\.apple\.com|push\.apple\.com|notify\.windows\.com)$/i;   // السيرفر لا يبعت إلا لخدمات الإشعارات المعروفة
 const TEST_HOST = process.env.PUSH_ALLOW_HOST || '';             // للاختبار المحلي فقط
 const CONTACT = process.env.PUSH_CONTACT || 'https://diziel.app';
@@ -94,9 +94,9 @@ function ensurePolicyCols() {
     const cols = D.db.prepare('PRAGMA table_info(notifications)').all().map((r) => r.name);
     if (cols.indexOf('priority') < 0) D.db.exec('ALTER TABLE notifications ADD COLUMN priority TEXT');
     if (cols.indexOf('hold_until') < 0) D.db.exec('ALTER TABLE notifications ADD COLUMN hold_until TEXT');
-  } catch (e) { }
-  try { D.db.exec('CREATE TABLE IF NOT EXISTS notif_wa_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, phone TEXT, title TEXT, body TEXT, url TEXT, tag TEXT, priority TEXT, status TEXT NOT NULL DEFAULT \'pending\', tries INTEGER NOT NULL DEFAULT 0, last_err TEXT, at TEXT, sent_at TEXT)'); } catch (e) { }
-  try { D.db.exec('CREATE INDEX IF NOT EXISTS notif_wa_status ON notif_wa_outbox(status)'); } catch (e) { }
+  } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
+  try { D.db.exec('CREATE TABLE IF NOT EXISTS notif_wa_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, phone TEXT, title TEXT, body TEXT, url TEXT, tag TEXT, priority TEXT, status TEXT NOT NULL DEFAULT \'pending\', tries INTEGER NOT NULL DEFAULT 0, last_err TEXT, at TEXT, sent_at TEXT)'); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
+  try { D.db.exec('CREATE INDEX IF NOT EXISTS notif_wa_status ON notif_wa_outbox(status)'); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
 }
 // NT-07: طابور واتساب. الإرسال الفعلي بس لما مزوّد مضبوط في الإعدادات — مفيش توكن ولا رقم مكتوب في الكود.
 function waEnqueue(id, payload, pol) {
@@ -127,7 +127,7 @@ async function waFlush(limit) {
       const res2 = await fetch(W.endpoint, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, W.token ? { Authorization: 'Bearer ' + W.token } : {}), body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
       if (res2.status >= 200 && res2.status < 300) { D.db.prepare("UPDATE notif_wa_outbox SET status='sent', sent_at=?, tries=tries+1, last_err=NULL WHERE id=?").run(D.now(), r.id); sent++; }
       else { D.db.prepare("UPDATE notif_wa_outbox SET status='retry', tries=tries+1, last_err=? WHERE id=?").run(String(res2.status), r.id); }
-    } catch (e) { try { D.db.prepare("UPDATE notif_wa_outbox SET status='retry', tries=tries+1, last_err=? WHERE id=?").run(String((e && e.message) || e).slice(0, 120), r.id); } catch (x) { } }
+    } catch (e) { try { D.db.prepare("UPDATE notif_wa_outbox SET status='retry', tries=tries+1, last_err=? WHERE id=?").run(String((e && e.message) || e).slice(0, 120), r.id); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
   }
   return { sent, pending: rows.length - sent };
 }
@@ -146,10 +146,10 @@ function releaseHeld(limit) {
       const payload = { title: r.title, body: r.body, title_en: r.title_en || null, body_en: r.body_en || null, url: r.url || '/', tag: r.tag, type: r.ref_type || null, code: r.ref_code || null, kind: r.kind || null, at: r.at, priority: r.priority || 'normal' };
       const subs = D.db.prepare('SELECT * FROM push_subs WHERE user_id=?').all(r.user_id);
       for (const sb of subs) push(sb, payload).catch(() => { });
-      try { FCM.push([r.user_id], payload); } catch (e) { }
+      try { FCM.push([r.user_id], payload); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
       waEnqueue(r.user_id, payload, pol);
       n++;
-    } catch (e) { }
+    } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
   }
   return { released: n };
 }
@@ -160,14 +160,14 @@ let _policyTimer = null;
 function startPolicyTimer() {
   if (_policyTimer) return _policyTimer;
   const run = () => {
-    try { releaseHeld(); } catch (e) { }
-    try { const P = notifPolicy(); if (P.whatsapp.enabled && P.whatsapp.endpoint) waFlush().catch(() => { }); } catch (e) { }
+    try { releaseHeld(); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
+    try { const P = notifPolicy(); if (P.whatsapp.enabled && P.whatsapp.endpoint) waFlush().catch(() => { }); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
   };
   _policyTimer = setInterval(run, 5 * 60 * 1000);
   if (_policyTimer.unref) _policyTimer.unref();
   return _policyTimer;
 }
-try { startPolicyTimer(); } catch (e) { }
+try { startPolicyTimer(); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
 
 function endpointOk(ep) { let u; try { u = new URL(ep); } catch { return null; } if (TEST_HOST && u.hostname === TEST_HOST) return u; if (u.protocol !== 'https:' || !PUSH_HOSTS.test(u.hostname)) return null; return u; }
 async function push(sub, data) {
@@ -177,8 +177,8 @@ async function push(sub, data) {
     if (r.status === 404 || r.status === 410) { D.db.prepare('DELETE FROM push_subs WHERE id=?').run(sub.id); return false; }                 // الجهاز لغى الاشتراك
     if (r.status >= 200 && r.status < 300) { D.db.prepare('UPDATE push_subs SET last_ok=?, fails=0 WHERE id=?').run(D.now(), sub.id); return true; }
     D.db.prepare('UPDATE push_subs SET fails=fails+1, last_err=? WHERE id=?').run(String(r.status), sub.id);
-  } catch (e) { try { D.db.prepare('UPDATE push_subs SET fails=fails+1, last_err=? WHERE id=?').run(String(e && e.message || e).slice(0, 120), sub.id); } catch {} }
-  try { D.db.prepare('DELETE FROM push_subs WHERE id=? AND fails>=25').run(sub.id); } catch {}
+  } catch (e) { try { D.db.prepare('UPDATE push_subs SET fails=fails+1, last_err=? WHERE id=?').run(String(e && e.message || e).slice(0, 120), sub.id); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { } } }
+  try { D.db.prepare('DELETE FROM push_subs WHERE id=? AND fails>=25').run(sub.id); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { } }
   return false;
 }
 
@@ -203,21 +203,21 @@ function notify(userIds, n) {
     const _rawT = String(title), _rawB = String(body);
     title = T.sanitize(title, { plateOf }); body = T.sanitize(body, { plateOf });
     const pr = [...new Set(T.problems(_rawT).concat(T.problems(_rawB)))];
-    if (pr.length) { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'notify-lint.log'), JSON.stringify({ at: now, problems: pr, kind: n.kind || null, url: url, users: ids.length, title: _rawT.slice(0, 120), body: _rawB.slice(0, 200) }) + '\n', { mode: 0o600 }); } catch (e) {} }
-  } catch (e) {}
+    if (pr.length) { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'notify-lint.log'), JSON.stringify({ at: now, problems: pr, kind: n.kind || null, url: url, users: ids.length, title: _rawT.slice(0, 120), body: _rawB.slice(0, 200) }) + '\n', { mode: 0o600 }); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } } }
+  } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
 
   ensurePolicyCols();
   const POL = notifPolicy();
   const priority = priorityOf(n, POL);
   const url = String(n.url || '/').slice(0, 200), tag = n.tag ? String(n.tag).slice(0, 60) : null;
   let titleEn = n.title_en ? String(n.title_en).slice(0, 90) : null, bodyEn = n.body_en ? String(n.body_en).slice(0, 220) : null;
-  try { const T = require('./notifytext'); if (!titleEn) titleEn = T.en(title); if (!bodyEn) bodyEn = T.en(body); } catch (e) {}
+  try { const T = require('./notifytext'); if (!titleEn) titleEn = T.en(title); if (!bodyEn) bodyEn = T.en(body); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
   let _lang = 'ar'; try { _lang = (require('./db').reqCtx.getStore() || {}).lang || 'ar'; } catch (e) { _lang = 'ar'; }
   if (_lang === 'en') { if (titleEn) title = titleEn; if (bodyEn) body = bodyEn; }
   const kind = n.kind ? String(n.kind).slice(0, 30) : null, rt = n.ref_type ? String(n.ref_type).slice(0, 30) : null, rc = n.ref_code ? String(n.ref_code).slice(0, 40) : null;
   try { const _c = D.db.prepare('PRAGMA table_info(notifications)').all().map((r) => r.name);
     if (_c.indexOf('title_en') < 0) D.db.exec("ALTER TABLE notifications ADD COLUMN title_en TEXT NOT NULL DEFAULT ''");
-    if (_c.indexOf('body_en') < 0) D.db.exec("ALTER TABLE notifications ADD COLUMN body_en TEXT NOT NULL DEFAULT ''"); } catch (e) {}
+    if (_c.indexOf('body_en') < 0) D.db.exec("ALTER TABLE notifications ADD COLUMN body_en TEXT NOT NULL DEFAULT ''"); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
   // NT-04: مواعيد الصمت — الإشعار بيتسجل فورًا (مايضيعش) وبس الإزعاج بيتأجل. المستعجل بيعدي.
   const held = priority !== 'urgent' && inQuiet(POL.quiet);
   const holdUntil = held ? quietEndsAt(POL.quiet) : null;
@@ -232,8 +232,8 @@ function notify(userIds, n) {
   if (subs.length) setImmediate(() => { for (const s of subs) push(s, payload).catch(() => {}); });
   if (!held) { try { FCM.push(ids, payload); } catch (e) { console.error('fcm push:', e && e.message); } }
   // NT-07: واتساب — طابور دائم؛ الإرسال الفعلي لما مزوّد يضبط في الإعدادات (مفيش توكن في الكود)
-  try { if (POL.whatsapp.enabled && !held) for (const id of ids) waEnqueue(id, payload, POL); } catch (e) { }
-  if (Math.random() < 0.05) try { D.db.prepare("DELETE FROM notifications WHERE at < ?").run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch {}   // الإشعارات الأقدم من 90 يوم
+  try { if (POL.whatsapp.enabled && !held) for (const id of ids) waEnqueue(id, payload, POL); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
+  if (Math.random() < 0.05) try { D.db.prepare("DELETE FROM notifications WHERE at < ?").run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { } }   // الإشعارات الأقدم من 90 يوم
   return ids.length;
 }
 // المستلمون
@@ -280,8 +280,8 @@ function tripStage(code, to, actor) { return safe(() => { const m = STAGE_MSG[to
 // المستلمون: حساب/حسابات السائق — إما users.role='driver' وparty=كود السائق، أو drivers.user_id المربوط بالحساب.
 function driverUsers(code) {
   const ids = new Set(); const c = String(code || '').trim(); if (!c) return [];
-  try { for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role='driver' AND party=?").all(c)) ids.add(r.id); } catch (e) {}
-  try { const d = D.db.prepare('SELECT user_id FROM drivers WHERE code=?').get(c); if (d && d.user_id) { const u2 = D.db.prepare('SELECT id FROM users WHERE id=? AND active=1').get(d.user_id); if (u2) ids.add(u2.id); } } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+  try { for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role='driver' AND party=?").all(c)) ids.add(r.id); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
+  try { const d = D.db.prepare('SELECT user_id FROM drivers WHERE code=?').get(c); if (d && d.user_id) { const u2 = D.db.prepare('SELECT id FROM users WHERE id=? AND active=1').get(d.user_id); if (u2) ids.add(u2.id); } } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
   return [...ids];
 }
 function driverAssigned(code, o, actor) { return safe(() => {
