@@ -1471,7 +1471,7 @@ function disputeGuideBox(row) {
     prog.textContent = d.progress.done + ' من ' + d.progress.total + ' خطوة · أول ٣٠ دقيقة ' + d.progress.first30_done + '/' + d.progress.first30;
     body.append(h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, d.playbook.label + ' — ' + d.playbook.hint));
     if (!d.run) body.append(h('div', { class: 'bar' }, h('button', { class: 'btn sm', onclick: () => post(url('/start'), {}, 'بدأ الإجراء') }, 'ابدأ الإجراء'), h('span', { class: 'muted', style: 'font-size:12px' }, 'لحد ما يبدأ، الخطوات معروضة للمراجعة بس.')));
-    else body.append(h('div', { class: 'bar' }, h('span', { class: 'muted', style: 'font-size:12px' }, 'بدأه ' + (d.run.started_by || '—') + ' · ' + fmtDate(d.run.started_at)), h('span', { class: 'sp' }), d.run.status === 'جارية' ? h('button', { class: 'btn ghost sm', onclick: () => { const n = prompt('ملاحظة الإقفال (اختياري)'); if (n === null) return; post(url('/close'), { note: n }, 'اتقفل الإجراء'); } }, 'اقفل الإجراء') : h('span', { class: 'badge' }, 'مقفول ' + fmtDate(d.run.closed_at))));
+    else body.append(h('div', { class: 'bar' }, h('span', { class: 'muted', style: 'font-size:12px' }, 'بدأه ' + (d.run.started_by || '—') + ' · ' + dzDmy(d.run.started_at)), h('span', { class: 'sp' }), d.run.status === 'جارية' ? h('button', { class: 'btn ghost sm', onclick: () => { const n = prompt('ملاحظة الإقفال (اختياري)'); if (n === null) return; post(url('/close'), { note: n }, 'اتقفل الإجراء'); } }, 'اقفل الإجراء') : h('span', { class: 'badge' }, 'مقفول ' + dzDmy(d.run.closed_at))));
     for (const ph of ['أول ٥ دقائق', '٥–١٥ دقيقة', '١٥–٣٠ دقيقة', 'بعد ٣٠ دقيقة']) {
       const list = d.steps.filter((s) => s.phase === ph); if (!list.length) continue;
       body.append(h('div', { style: 'font-weight:700;margin:10px 0 4px;font-size:13px' }, ph));
@@ -1483,13 +1483,15 @@ function disputeGuideBox(row) {
               h('b', { style: s.done ? 'text-decoration:line-through;opacity:.7' : '' }, s.n + '. ' + s.t),
               h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, s.d),
               h('div', { class: 'muted', style: 'font-size:11px;margin-top:3px' }, 'المسؤول: ' + s.who + ' · الدليل: ' + s.ev + (s.esc && s.esc !== '—' ? ' · تصعيد: ' + s.esc : '')),
-              s.done ? h('div', { class: 'muted', style: 'font-size:11px;color:#157347;margin-top:2px' }, 'اتعمل ' + fmtDate(s.done_at) + ' — ' + (s.done_by || '') + (s.note ? ' · ' + s.note : '')) : null))));
+              s.done ? h('div', { class: 'muted', style: 'font-size:11px;color:#157347;margin-top:2px' }, 'اتعمل ' + dzDmy(s.done_at) + ' — ' + (s.done_by || '') + (s.note ? ' · ' + s.note : '')) : null))));
       }
     }
   };
   draw();
   return box;
 }
+// قرار محمد (٢٠ ديسمبر): التواريخ في الشاشات dd/mm/yyyy بأرقام لاتينية، والفاضي «—»
+function dzDmy(v) { const t = String(v == null ? '' : v).trim(); if (!t) return '—'; const m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[3]}/${m[2]}/${m[1]}`; const d = t.includes('T') ? new Date(t) : null; if (d && !Number.isNaN(d.getTime())) return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; return t; }
 // ---------- UJ-CLOSE-03-2: لوحة ملف مطالبة التأمين داخل شاشة النزاعات (claimstore.js) ----------
 function claimBox(row) {
   if (!row || !row.code) return null;
@@ -1508,10 +1510,10 @@ function claimBox(row) {
       return;
     }
     const c = d.claim;
-    st.textContent = c.number + ' · ' + c.status + ' · مهلة الإخطار ' + String(c.notifyBy || '').slice(0, 16).replace('T', ' ');
+    st.textContent = c.number + ' · ' + c.status + ' · مهلة الإخطار ' + dzDmy(c.notifyBy);
     body.append(h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 6px' },
       (c.insurer ? 'الشركة: ' + c.insurer : 'شركة التأمين: —') + ' · ' + (c.policy ? 'وثيقة ' + c.policy : 'مفيش رقم وثيقة') + ' · المبلغ: ' + (c.amount != null ? fmtNum(c.amount) : '—') +
-      (c.notifiedAt ? ' · اتخطّرت ' + String(c.notifiedAt).slice(0, 16).replace('T', ' ') : (c.late ? ' · ⚠ المهلة عدّت' : ' · لسه ما اتخطّرتش'))));
+      (c.notifiedAt ? ' · اتخطّرت ' + dzDmy(c.notifiedAt) : (c.late ? ' · ⚠ المهلة عدّت' : ' · لسه ما اتخطّرتش'))));
     if (c.missing && c.missing.length) body.append(h('div', { style: 'font-size:12px;color:#8a6d00' }, 'ناقص: ' + c.missing.map((k) => (DOCS.find((x) => x[0] === k) || [k, k])[1]).join(' · ')));
     body.append(h('div', { class: 'bar', style: 'flex-wrap:wrap;gap:6px' }, DOCS.map(([k, l]) => {
       const has = (c.documents || []).includes(k);

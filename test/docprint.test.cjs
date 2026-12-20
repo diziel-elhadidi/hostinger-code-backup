@@ -23,7 +23,7 @@ ok(podBad.includes('المستند ناقص'), 'POD: بيقول صريح إن ا
 
 const perm = DP.permitHtml({ code: 'PM-001', op_code: 'OP-2026-001', site: 'مصنع العاشر', plate: 'أ ب ج 1234', driver_name: 'محمد سيد', from_date: '2026-12-18', to_date: '2026-12-20', status_label: 'ساري' });
 ok(perm.includes('تصريح دخول') && perm.includes('PM-001') && perm.includes('مصنع العاشر'), 'PERMIT: العنوان والجهة');
-ok(perm.includes('2026-12-20'), 'PERMIT: تاريخ الانتهاء');
+ok(perm.includes('20/12/2026'), 'PERMIT: تاريخ الانتهاء dd/mm/yyyy');
 ok(!perm.includes('التصريح ناقص'), 'PERMIT: مفيش تحذير نقص لما البيانات كاملة');
 
 const cust = DP.custodyHtml({ code: 'CU-001', date: '2026-12-19', operation: 'OP-2026-001', amount: 5000, side: 'العميل والمورد', method: 'كاش', received_by: 'محمد سيد', state: 'سارية' });
@@ -63,6 +63,16 @@ DP.render('permit', 'PM-NOPE');
 DP.podHtml({ code: 'X' }); DP.permitHtml({ code: 'Y' }); DP.custodyHtml({ code: 'Z' });
 const after = snap();
 ok(before === after, 'الطباعة مش بتكتب أي صف في أي جدول', before + ' ≠ ' + after);
+
+
+// ---------- قواعد واجهة محمد (٢٠ ديسمبر): dd/mm/yyyy · أرقام لاتينية · «—» بدل الفاضي ----------
+const dmy = DP.podHtml({ code: 'OP-9', delivery_date: '2026-12-19', proof_at: '2026-12-19T09:50:00Z', closed_at: '2026-12-19T10:00:00Z', proof_doc_id: 1 });
+ok(dmy.includes('19/12/2026'), 'التاريخ بصيغة dd/mm/yyyy', (dmy.match(/\d{2}\/\d{2}\/\d{4}/) || ['none'])[0]);
+ok(!/\d{4}-\d{2}-\d{2}/.test(dmy), 'مفيش تاريخ ISO خام في المستند');
+ok(!/[٠-٩]/.test(dmy.replace(/[^\d٠-٩]/g, '')), 'أرقام المستند لاتينية مش عربي-هندي');
+const empty = DP.custodyHtml({ code: 'CU-9' });
+ok(empty.includes('—'), 'الحقل الفاضي بيطلع «—» مش فراغ');
+ok(!/undefined|null/.test(empty), 'مفيش undefined ولا null');
 
 console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + ' — ' + pass + ' ok / ' + fail + ' failed');
 try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { }
