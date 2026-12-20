@@ -1560,7 +1560,6 @@ async function apiInner(req, res, url) {
   if (await require('./depositnotice').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, nf })) return;         // إشعار العميل بمبلغ الديبوزيت
   if (await require('./agentwa').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-PRICE-11: رسائل واتساب للوكلاء (تحقق رقم + سقف + مفتاح إيقاف + سجل)
   if (await require('./contractsign').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf, ip: clientIp(req) })) return;   // UJ-CT-03: توقيع العميل على العقد (نسخة ثابتة + كود على حسابه)
-  if (await require('./agentwa').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-PRICE-11: رسائل واتساب للوكلاء (نفس طابور الإشعارات · تحقق رقم · سقف · سجل)
   if (await require('./agreement').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf, ip: clientIp(req) })) return;   // بند ٤٧٥: كود الموافقة على الاتفاق (agreement_code) — إيميل دلوقتي، SMS/واتساب في الخطة القريبة
   if (await require('./convo').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, bad })) return;   // EX-000060: شاشة المحادثة والقرارات (تيست)   // 2026-12-12: نظام صلاحيات واحد (مالك + تفويضات)   // الصلاحيات المالية: منح/سحب (أدمن فقط) + القايمة   // روابط الدفع (إيزي كاش): إنشاء/قايمة/استعلام   // حزمة التقسيط (test فقط، متوقفة افتراضيًا: installments_enabled=0)   // شاشة المدير التنفيذي (test فقط): مهام + طلبات محمد   // المقر التفاعلي: حالة الوكلاء الحقيقية
   if (p[0] === 'public' && p[1] === 'join' && p[2] && method === 'GET') {   // 2026-12-08: كود الدعوة للصفحة العامة /join
@@ -1605,12 +1604,12 @@ async function apiInner(req, res, url) {
     const v = EXT_BOL && EXT_BOL.verifyPublicSafe ? EXT_BOL.verifyPublicSafe(p[1]) : (EXT_BOL && EXT_BOL.verifyPublic ? EXT_BOL.verifyPublic(p[1]) : null);
     if (!v) throw nf('بوليصة غير موجودة بهذا الكود');
     return send(res, 200, { verify_code: v.verify_code, version: v.version, latest: v.latest });   // فلترة صارمة: التحقق العام لا يرجع غير هذه الحقول الثلاثة مهما أرجع verifyPublic
+  }
   if (method === 'GET' && p[0] === 'pod-verify' && /^[A-Za-z0-9-]{4,40}$/.test(p[1] || '')) {   // تحقق عام من تقرير إثبات التسليم (UJ-RP-11): كود التحقق + النقلة + تاريخ الإصدار فقط، من غير دخول ولا أي بيانات تانية
     if (TR.tooMany('podv|' + ip, 60)) throw new HttpErr(429, 'محاولات كثيرة، انتظر دقيقة');
     const v = require('./podreport').verifyPublic(p[1]);
     if (!v) throw nf('تقرير إثبات تسليم غير موجود بهذا الكود');
     return send(res, 200, { verify_code: v.verify_code, operation: v.operation, issued: v.issued, issued_at: v.issued_at });
-  }
   }
   if (await require('./pubtrack').apiRoute({ req, res, p, method, send, ip: clientIp(req) })) return;   // تتبع عام: /api/public/track/<رقم التتبع>
   if (await require('./pubtrack').pageRoute({ req, res, p, method, ip: clientIp(req) })) return;        // صفحة التتبع العامة: /t/<رقم التتبع>
