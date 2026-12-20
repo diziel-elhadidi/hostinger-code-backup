@@ -10,10 +10,13 @@ const path = require('node:path');
 let fails = 0;
 const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else console.log('✓ ' + l); };
 
-const DIR = path.join(os.tmpdir(), 'dz-test-nulltype');
-fs.rmSync(DIR, { recursive: true, force: true });
-fs.mkdirSync(DIR, { recursive: true });
-fs.writeFileSync(path.join(DIR, '.drill'), '');
+// 2026-12-20: لو فيه DATA_DIR جاهز (مجلد تدريب تحت domains) نستخدمه — حارس /tmp بيرفض os.tmpdir()
+const DIR = process.env.DATA_DIR || path.join(os.tmpdir(), 'dz-test-nulltype');
+if (!process.env.DATA_DIR) {
+  fs.rmSync(DIR, { recursive: true, force: true });
+  fs.mkdirSync(DIR, { recursive: true });
+  fs.writeFileSync(path.join(DIR, '.drill'), '');
+}
 process.env.DATA_DIR = DIR;
 process.env.NODE_ENV = 'test';
 
