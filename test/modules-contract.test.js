@@ -22,9 +22,13 @@ const WRITE = process.argv.includes('--write');
 // ملاحظة (GOVERNANCE §١٧): مفيش 'server' هنا — require للتطبيق جوه تيست = قلع السيرفر كامل
 // جوه عملية التيست وبيعلّق الـCI. العقد على الموديولات، والاستيرادات المدفونة بتتفحص في كل الملفات.
 const MODULES = ['db', 'meta', 'stages', 'compute', 'portal', 'driver', 'appapi', 'custodyflow', 'tripdiversion',
-  'agentcomm', 'otp', 'totp', 'bol', 'payproof', 'weigh', 'notify', 'guards', 'loginlock', 'moneyreview', 'links', 'extras'];
+  'agentcomm', 'otp', 'totp', 'bol', 'payproof', 'weigh', 'notify', 'guards', 'loginlock', 'moneyreview', 'links', 'extras', 'ownerlock', 'commissionhold', 'spendgate', 'moneyaudit'];
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; } else { fail++; console.log('✗ ' + l + (x ? ' :: ' + x : '')); } };
+
+// ===== ٠) دورة require: الموديولات اللي db بينادي ensure بتاعها لازم تتحمل الأول من غير دورة =====
+// 2026-12-20: db.js بينادي ownerlock.ensure() وقت تحميله — لو ownerlock عمل require مباشر لـdb تبقى دورة وتصدير فاضي.
+for (const n of ['ownerlock', 'commissionhold']) { try { const m = require('../' + n); ok(typeof m.ensure === 'function', 'دورة require: ' + n + '.ensure متاح لو اتحمّل الأول', 'ensure مش دالة'); } catch (e) { ok(false, 'دورة require: ' + n, e.message); } }
 
 // ===== ١) عقد التصدير =====
 const snap = { note: 'عقد التصدير — كل اسم هنا لازم يفضل موجود بنفس النوع. تحديث مقصود: node test/modules-contract.test.js --write', modules: {} };
