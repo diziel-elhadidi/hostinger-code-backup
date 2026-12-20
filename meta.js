@@ -463,6 +463,8 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
       F('client','العميل','ref',{ref:'parties',refTypes:['عميل مباشر','عميل باطن'],filter:'select',hint:'المشروع بيتبع عميل واحد. بيانات المشروع (نقلاته وفلوسه) بتتعزل في بوابة العميل على العميل ده.'}), C('client_name','اسم العميل','text',{filter:'select'}),
       F('manager','مسؤول المشروع','ref',{ref:'employees'}), C('manager_name','اسم المسؤول','text'),
       // WP-06: المكان والأدوار المطلوبة على المشروع (UJ-PROJ-01 / UJ-PROJ-01-2)
+      // قرار main 2026-12-20: مشروع داخلي (مقر/إداري) — يتستثنى من شاشات العملاء والتقارير بالكود مش بالاسم
+      F('internal','مشروع داخلي','select',{opts:'yes_no',def:'لا'}),
       F('place','مكان المشروع','text',{hint:'المدينة أو الموقع اللي المشروع شغال فيه.'}), F('place_id','المكان (من الأماكن)','text',{noform:true,hidden:true,nosheet:true}),
       F('roles_required','الأدوار المطلوبة','text',{hint:'أدوار فريق العميل المطلوبة على المشروع، مفصولة بفاصلة (من قايمة أدوار المشروع).'}),
       F('status','الحالة','select',{opts:'project_status',def:'نشط',filter:'select'}), F('due','موعد الانتهاء','date'), F('details','الوصف','textarea'), F('created_by_name','أنشأه','text',{noform:true}) ],
