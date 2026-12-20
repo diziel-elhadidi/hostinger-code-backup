@@ -1,8 +1,12 @@
 'use strict';
 // test/commission-hold.test.js — قاعدة ٥ (قرار محمد): عمولة ديزل بتتحجز الأول من كل تحصيل.
 // in-process على الموديول مباشرةً (GOVERNANCE §١٧: مفيش سيرفر).
-const path = require('node:path'); const fs = require('node:fs');
-const DIR = process.env.CH_DIR || path.join(__dirname, '..', '.chdata');
+const path = require('node:path'); const fs = require('node:fs'); const os = require('node:os');
+// في الـCI الحارس بيقبل مجلد بيانات اسمه dz-test-* جوه RUNNER_TEMP ومعاه ملف .drill (envguard.isDrillDir)
+const CI_DATA = process.env.DZ_ENVGUARD_CI === '1' || process.env.CI === 'true';
+const DIR = process.env.CH_DIR || (CI_DATA
+  ? path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'dz-test-commission-hold')
+  : path.join(__dirname, '..', '.chdata'));
 if (path.resolve(DIR) === path.resolve(path.join(__dirname, '..'))) {
   throw new Error('CH_DIR لازم يكون مجلد بيانات منفصل، مش جذر الريبو');
 }
