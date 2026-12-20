@@ -195,7 +195,16 @@ async function run(by) {   // يعمل مرة في اليوم (حسب تاريخ
     const sha = crypto.createHash('sha256').update(enc).digest('hex');
     const del = prune();
     saveVerify(name, vr); BX.log(by || 'تلقائي (12 ص)', 'server', true, enc.length, sha, 'نسخة ليلية (مفتاح عام ' + kid + ')' + (del ? ' • اتشال ' + del + ' قديمة' : ''), name, cnt, fp); D.db.prepare('UPDATE backup_auto SET last_day=?, last_at=?, last_ok=1, last_success_at=?, last_note=? WHERE id=1').run(c.day, new Date().toISOString(), new Date().toISOString(), name);
-    D.audit(by || 'النظام', 'backup_auto_run', 'settings', name, { bytes: enc.length, sha, pruned: del, keypair_kid: kid, verify_ok: vr.ok }); return { ok: true, name, sha, bytes: enc.length, pruned: del, verify: vr };
+
+    // 2026-12-20 (بند ب من قرار Main): إثبات من طرفنا إن النسخة الليلية اتعملت وارتفعت — مش إثبات استلام.
+    // الأجزاء (.part00/01/02) بتتولد عند سكريبت درايف برّه السيرفر، فمكتوب هنا صريح إن الاستلام/الرفع مش متأكدين من السيرفر.
+    try {
+      fs.appendFileSync(path.join(D.DATA_DIR, 'nightly-proof.log'), JSON.stringify({
+        at: new Date().toISOString(), name, bytes: enc.length, sha256: sha, kid,
+        status: 'اتعملت على السيرفر', upload: 'مش متأكد من السيرفر', delivery: 'NOT_CONFIRMED',
+        parts: 'الأجزاء بتتولد عند سكريبت درايف برّه السيرفر'
+      }) + '\n', { mode: 0o600 });
+    } catch (e) {}    D.audit(by || 'النظام', 'backup_auto_run', 'settings', name, { bytes: enc.length, sha, pruned: del, keypair_kid: kid, verify_ok: vr.ok }); return { ok: true, name, sha, bytes: enc.length, pruned: del, verify: vr };
   } catch (e) { const m = why(e) + (e && e.attempts ? ' (بعد ' + e.attempts + ' محاولات)' : ''); try { BX.log(by || 'تلقائي (12 ص)', 'server', false, 0, '', 'فشل النسخة الليلية: ' + m); D.db.prepare('UPDATE backup_auto SET last_day=?, last_at=?, last_ok=0, last_note=? WHERE id=1').run(c.day, new Date().toISOString(), m); D.audit(by || 'النظام', 'backup_auto_fail', 'settings', 'nightly', { note: m }); } catch (e2) { try { D.audit(by || 'النظام', 'backup_auto_fail', 'settings', 'nightly', { note: m.slice(0, 160) + ' (وتعذر تسجيل الفشل نفسه: ' + String(e2 && e2.message).slice(0, 60) + ')' }); } catch {} } return { ok: false, error: 'فشل النسخة الليلية: ' + m }; }
   finally { running = false; }
 }
