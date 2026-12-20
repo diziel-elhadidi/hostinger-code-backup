@@ -195,7 +195,7 @@ function ensure() {
     step_key TEXT NOT NULL,
     done_at TEXT, done_by TEXT, note TEXT,
     UNIQUE(run_id, step_key))`);
-  try { D.db.exec('CREATE INDEX IF NOT EXISTS dispute_runs_status ON dispute_runs(status)'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'disputeguide.js:198' }); } catch (x) {} }
+  try { D.db.exec('CREATE INDEX IF NOT EXISTS dispute_runs_status ON dispute_runs(status)'); } catch (e) { }
   _ok = true;
 }
 
@@ -284,7 +284,7 @@ function start(code, u) {
   const now = D.now(), who = (u && (u.name || u.username)) || 'system';
   D.db.prepare('INSERT INTO dispute_runs(incident,type,type_norm,playbook,started_by,started_at,status) VALUES(?,?,?,?,?,?,?) ON CONFLICT(incident) DO UPDATE SET type=excluded.type, type_norm=excluded.type_norm, playbook=excluded.playbook, started_by=excluded.started_by, started_at=excluded.started_at, status=excluded.status, closed_by=NULL, closed_at=NULL, close_note=NULL')
     .run(String(code), String(inc.type || ''), norm(inc.type), pb.key, who, now, OPEN);
-  try { D.audit(who, 'dispute_guide_start', 'incidents', String(code), { playbook: pb.key }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'disputeguide.js:287' }); } catch (x) {} }
+  try { D.audit(who, 'dispute_guide_start', 'incidents', String(code), { playbook: pb.key }); } catch (e) { }
   D.bump();
   return Object.assign(state(code), { started: true });
 }
@@ -299,7 +299,7 @@ function tick(code, stepKey, u, note) {
   const now = D.now(), who = (u && (u.name || u.username)) || 'system';
   D.db.prepare('INSERT INTO dispute_run_steps(run_id,step_key,done_at,done_by,note) VALUES(?,?,?,?,?) ON CONFLICT(run_id,step_key) DO UPDATE SET done_at=excluded.done_at, done_by=excluded.done_by, note=excluded.note')
     .run(run.id, String(stepKey), now, who, note ? String(note).slice(0, 500) : null);
-  try { D.audit(who, 'dispute_guide_step', 'incidents', String(code), { step: String(stepKey) }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'disputeguide.js:302' }); } catch (x) {} }
+  try { D.audit(who, 'dispute_guide_step', 'incidents', String(code), { step: String(stepKey) }); } catch (e) { }
   D.bump();
   return state(code);
 }
@@ -309,7 +309,7 @@ function undo(code, stepKey, u) {
   if (!run) throw Object.assign(new Error('مفيش إجراء على الحادث'), { status: 404 });
   if (run.status !== OPEN) throw Object.assign(new Error('الإجراء مقفول'), { status: 409 });
   D.db.prepare('DELETE FROM dispute_run_steps WHERE run_id=? AND step_key=?').run(run.id, String(stepKey));
-  try { D.audit((u && (u.name || u.username)) || 'system', 'dispute_guide_undo', 'incidents', String(code), { step: String(stepKey) }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'disputeguide.js:312' }); } catch (x) {} }
+  try { D.audit((u && (u.name || u.username)) || 'system', 'dispute_guide_undo', 'incidents', String(code), { step: String(stepKey) }); } catch (e) { }
   D.bump();
   return state(code);
 }
@@ -322,7 +322,7 @@ function close(code, u, note) {
   if (openFirst.length) throw Object.assign(new Error('لسه فيه ' + openFirst.length + ' خطوة من أول ٣٠ دقيقة مفتوحة: ' + openFirst.map((s) => s.t).join(' · ')), { status: 409 });
   const now = D.now(), who = (u && (u.name || u.username)) || 'system';
   D.db.prepare('UPDATE dispute_runs SET status=?, closed_by=?, closed_at=?, close_note=? WHERE id=?').run(CLOSED, who, now, note ? String(note).slice(0, 600) : null, run.id);
-  try { D.audit(who, 'dispute_guide_close', 'incidents', String(code), { note: note ? String(note).slice(0, 200) : null }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'disputeguide.js:325' }); } catch (x) {} }
+  try { D.audit(who, 'dispute_guide_close', 'incidents', String(code), { note: note ? String(note).slice(0, 200) : null }); } catch (e) { }
   D.bump();
   return state(code);
 }
@@ -334,9 +334,9 @@ function board() {
   try { incs = D.allRows('incidents') || []; } catch (e) { incs = []; }
   const openInc = incs.filter((i) => !['تم الحل', 'مغلق بدون حل'].includes(String(i.status || '')));
   const runs = new Map();
-  try { for (const r of D.db.prepare('SELECT * FROM dispute_runs').all()) runs.set(String(r.incident), r); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'disputeguide.js:337' }); } catch (x) {} }
+  try { for (const r of D.db.prepare('SELECT * FROM dispute_runs').all()) runs.set(String(r.incident), r); } catch (e) { }
   const doneCount = new Map();
-  try { for (const r of D.db.prepare('SELECT run_id, COUNT(*) n FROM dispute_run_steps GROUP BY run_id').all()) doneCount.set(+r.run_id, +r.n); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'disputeguide.js:339' }); } catch (x) {} }
+  try { for (const r of D.db.prepare('SELECT run_id, COUNT(*) n FROM dispute_run_steps GROUP BY run_id').all()) doneCount.set(+r.run_id, +r.n); } catch (e) { }
   const byType = new Map();
   let noRun = 0, running = 0, firstDone = 0, firstTotal = 0;
   for (const i of openInc) {

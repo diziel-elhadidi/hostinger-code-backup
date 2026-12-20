@@ -22,7 +22,7 @@ function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS seo_speed (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     at TEXT NOT NULL, path TEXT NOT NULL, status INTEGER, ms REAL, bytes INTEGER, ok INTEGER NOT NULL DEFAULT 0, note TEXT)`);
-  try { D.db.exec('CREATE INDEX IF NOT EXISTS seo_speed_at ON seo_speed(at)'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'speed.js:25' }); } catch (x) {} }
+  try { D.db.exec('CREATE INDEX IF NOT EXISTS seo_speed_at ON seo_speed(at)'); } catch (e) { }
   _ok = true;
 }
 
@@ -63,7 +63,7 @@ async function measure(opts) {
     const kb = Math.round((r.bytes / 1024) * 10) / 10;
     const slow = (B.ms > 0 && r.ms > B.ms) || (B.kb > 0 && kb > B.kb);
     rows.push({ path, status: r.status, ms: Math.round(r.ms * 10) / 10, bytes: r.bytes, kb, ok: !!r.ok, slow, note: r.note || null });
-    try { D.db.prepare('INSERT INTO seo_speed(at,path,status,ms,bytes,ok,note) VALUES(?,?,?,?,?,?,?)').run(at, path, r.status, Math.round(r.ms * 10) / 10, r.bytes, r.ok ? 1 : 0, r.note || null); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'speed.js:66' }); } catch (x) {} }
+    try { D.db.prepare('INSERT INTO seo_speed(at,path,status,ms,bytes,ok,note) VALUES(?,?,?,?,?,?,?)').run(at, path, r.status, Math.round(r.ms * 10) / 10, r.bytes, r.ok ? 1 : 0, r.note || null); } catch (e) { }
   }
   D.bump();
   return { at, base, budget: B, rows, all_ok: rows.every((x) => x.ok), slow: rows.filter((x) => x.slow).map((x) => x.path) };

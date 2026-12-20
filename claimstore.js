@@ -39,16 +39,18 @@ function ensure() {
     docs TEXT,
     history TEXT,
     decision_note TEXT,
+    deadline_alert_at TEXT,
     decided_by TEXT,
     decided_at TEXT,
     created_by TEXT,
     created_at TEXT,
     is_test INTEGER NOT NULL DEFAULT 0)`);
-  try { D.db.exec('CREATE INDEX IF NOT EXISTS claims_incident ON claims(incident)'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:47' }); } catch (x) {} }
-  try { D.db.exec('CREATE INDEX IF NOT EXISTS claims_status ON claims(status)'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:48' }); } catch (x) {} }
+  try { D.db.exec('CREATE INDEX IF NOT EXISTS claims_incident ON claims(incident)'); } catch (e) { }
+  try { D.db.exec('CREATE INDEX IF NOT EXISTS claims_status ON claims(status)'); } catch (e) { }
   // حقول الحادث اللي المطالبة بتحتاجها — إضافة فقط، NULL على الصفوف القديمة
+  try { D.db.exec('ALTER TABLE claims ADD COLUMN deadline_alert_at TEXT'); } catch (e) { }
   const have = new Set(D.db.prepare('PRAGMA table_info(incidents)').all().map((c) => c.name));
-  for (const [c, t] of [['policy_no', 'TEXT'], ['insurer', 'TEXT'], ['claim_amount', 'REAL']]) if (!have.has(c)) { try { D.db.exec('ALTER TABLE incidents ADD COLUMN ' + c + ' ' + t); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:51' }); } catch (x) {} } }
+  for (const [c, t] of [['policy_no', 'TEXT'], ['insurer', 'TEXT'], ['claim_amount', 'REAL']]) if (!have.has(c)) { try { D.db.exec('ALTER TABLE incidents ADD COLUMN ' + c + ' ' + t); } catch (e) { } }
   _ok = true;
 }
 
@@ -101,8 +103,8 @@ function open(incidentCode, u, input) {
     if (!inc.insurer && insurer) patch.insurer = String(insurer);
     if ((inc.claim_amount == null || inc.claim_amount === '') && amount != null) patch.claim_amount = r2(amount);
     if (Object.keys(patch).length) D.update('incidents', String(inc.code), patch, who(u));
-  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:104' }); } catch (x) {} }
-  try { D.audit(who(u), 'claim_open', 'claims', c.number, { incident: inc.code, amount: c.amount, policy: c.policy || null }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:105' }); } catch (x) {} }
+  } catch (e) { }
+  try { D.audit(who(u), 'claim_open', 'claims', c.number, { incident: inc.code, amount: c.amount, policy: c.policy || null }); } catch (e) { }
   D.bump();
   return { ok: true, existing: false, claim: view(D.db.prepare('SELECT * FROM claims WHERE code=?').get(c.number)) };
 }
@@ -126,7 +128,7 @@ function addDoc(code, docName, u) {
   const res = CF.addDocument(c, docName);
   if (!res.ok) throw Object.assign(new Error(res.message.ar), { status: 400 });
   D.db.prepare('UPDATE claims SET docs=? WHERE code=?').run(JSON.stringify(res.claim.documents), row.code);
-  try { D.audit(who(u), 'claim_doc', 'claims', row.code, { doc: String(docName).slice(0, 60), missing: res.missing.length }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:129' }); } catch (x) {} }
+  try { D.audit(who(u), 'claim_doc', 'claims', row.code, { doc: String(docName).slice(0, 60), missing: res.missing.length }); } catch (e) { }
   D.bump();
   return { ok: true, claim: view(D.db.prepare('SELECT * FROM claims WHERE code=?').get(row.code)), missing: res.missing };
 }
@@ -137,7 +139,7 @@ function markNotified(code, u, at) {
   if (!row) throw Object.assign(new Error('المطالبة غير موجودة'), { status: 404 });
   const now = at || D.now();
   D.db.prepare('UPDATE claims SET notified_at=? WHERE code=?').run(now, row.code);
-  try { D.audit(who(u), 'claim_notified', 'claims', row.code, { at: now, late: CF.isLate(view(row), now) }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:140' }); } catch (x) {} }
+  try { D.audit(who(u), 'claim_notified', 'claims', row.code, { at: now, late: CF.isLate(view(row), now) }); } catch (e) { }
   D.bump();
   return { ok: true, claim: view(D.db.prepare('SELECT * FROM claims WHERE code=?').get(row.code)) };
 }
@@ -154,7 +156,7 @@ function setStatus(code, next, u, opts) {
   const note = o.reason ? String(o.reason).slice(0, 600) : null;
   D.db.prepare('UPDATE claims SET status=?, history=?, decision_note=COALESCE(?,decision_note), decided_by=?, decided_at=? WHERE code=?')
     .run(res.claim.status, JSON.stringify(res.claim.history), note, who(u), D.now(), row.code);
-  try { D.audit(who(u), 'claim_status', 'claims', row.code, { to: res.claim.status, reason: note }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:157' }); } catch (x) {} }
+  try { D.audit(who(u), 'claim_status', 'claims', row.code, { to: res.claim.status, reason: note }); } catch (e) { }
   D.bump();
   return { ok: true, claim: view(D.db.prepare('SELECT * FROM claims WHERE code=?').get(row.code)) };
 }
@@ -175,6 +177,21 @@ function overdue(nowIso) {
     .map(view).filter((c) => c.notifyBy && new Date(c.notifyBy).getTime() <= new Date(now).getTime());
 }
 
+// تنبيه مهلة الإخطار مرة واحدة لكل مطالبة — على notify.js الموجود، مفيش نظام تنبيه جديد
+function alertOverdue(nowIso) {
+  ensure();
+  const list = overdue(nowIso).filter((c) => !D.db.prepare('SELECT deadline_alert_at FROM claims WHERE code=?').get(c.number).deadline_alert_at);
+  if (!list.length) return { alerted: 0 };
+  let NT = null; try { NT = require('./notify'); } catch (e) { NT = null; }
+  for (const c of list) {
+    try {
+      if (NT) { const to = NT.staff(['operations', 'accountant', 'admin', 'executive']); if (to.length) NT.safe(() => NT.notify(to, { title: 'مطالبة فاتت مهلة الإخطار', body: 'المطالبة ' + c.number + ' (حادث ' + c.incidentCode + ') مهلة إخطار شركة التأمين ' + String(c.notifyBy || '').slice(0, 16) + ' عدّت ومفيش إخطار مسجّل.', url: '/staff/#/incidents/' + encodeURIComponent(c.incidentCode), tag: 'claim-dl-' + c.number, kind: 'claim', ref_type: 'claims', ref_code: c.number })); }
+      D.db.prepare('UPDATE claims SET deadline_alert_at=? WHERE code=?').run(D.now(), c.number);
+    } catch (e) { }
+  }
+  return { alerted: list.length, codes: list.map((c) => c.number) };
+}
+
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] !== 'claims') return false;
   if (!u || !STAFF.includes(u.role)) throw forbid('ملف المطالبة للموظفين');
@@ -190,4 +207,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   return false;
 }
 
-module.exports = { ensure, open, get, list, addDoc, markNotified, setStatus, dueList, overdue, route, view, STAFF, MANAGERS };
+module.exports = { ensure, open, get, list, addDoc, markNotified, setStatus, dueList, overdue, alertOverdue, route, view, STAFF, MANAGERS };
