@@ -95,5 +95,17 @@ for (const f of files) {
   });
 }
 
+// 2026-12-20 (أمر main): كل require('./x') في server.js لازم ملفه موجود.
+// بند ٣٨٨ (المراقبة) اتقفل «شغال» وmonitor.js عمره ما كان في الريبو — الفحص ده هو اللي يمنع تكراره.
+{
+  const _srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+  const _mods = [...new Set([..._srv.matchAll(/require\('\.\/([A-Za-z0-9_.-]+)'\)/g)].map((m) => m[1]))];
+  // قايمة معروفة بالنقص — بند مفتوح عند محمد (بند ٣٨٨: المراقبة الدورية). أي موديول ناقص جديد يفشل.
+  const KNOWN_MISSING = ['monitor'];
+  const _missing = _mods.filter((m) => !fs.existsSync(path.join(ROOT, m + '.js')));
+  const _new = _missing.filter((m) => KNOWN_MISSING.indexOf(m) < 0);
+  ok(_new.length === 0, 'كل موديولات server.js لها ملفات (' + _mods.length + ' موديول) — الناقص المعروف: ' + (KNOWN_MISSING.join(', ') || 'لا شيء'), _new.join(', '));
+}
+
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
 process.exit(fail ? 1 : 0);
