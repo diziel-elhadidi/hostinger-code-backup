@@ -199,6 +199,22 @@ function gateCheck(q) {
     let Q;
     try { Q = PLL.quotePrice({ to_place: l.to, origin: l.from, price: l.price, client_id: q.client, currency: cur, dry: l.dry, intl_margin_usd: l.intl_margin_usd, size: l.size || null, basis: bs }); }
     catch (e) { warnings.push({ line: n, code: 'GATE_ERROR', reason: String((e && e.message) || e) }); return; }
+    // سياسة السعر (بنود UJ-RT-4 · UJ-RT-5 · UJ-RT-8 — pricepolicy.js):
+    //   الحد الأدنى للخط بيمنع البيع تحته مهما كان المرجع.
+    //   والبيع تحت المرجع (قايمة أو سعر خاص للعميل) محتاج موافقة مسجّلة على نفس السطر ونفس السعر.
+    //   الموافقة مربوطة برقم العرض، فلو العرض لسه من غير رقم (إنشاء طلب مباشر) يبقى تنبيه والبوابة القديمة هي اللي بتمنع.
+    try {
+      const PP = require('./pricepolicy');
+      const qc = q && q.code ? String(q.code) : null;
+      const G = PP.gate({ quote: qc, line: n, price: l.price, from: l.from, to: l.to, truck: l.truck, currency: cur, client: q.client, reference: (Q && Q.quoted_price != null ? Q.quoted_price : null), floor: (Q && Q.floor_price != null ? Q.floor_price : null) });
+      if (G.code === 'BELOW_MIN') blocks.push({ line: n, code: 'BELOW_MIN', list: Q.list || null, price: l.price, min_price: G.min_price, unit: G.unit || null, message: G.message });
+      else if (G.code === 'BELOW_REF') {
+        if (qc) blocks.push({ line: n, code: 'BELOW_REF', list: Q.list || null, price: l.price, reference: G.reference, special: !!G.special, discount: G.discount, discount_pct: G.discount_pct, message: G.message });
+        else warnings.push({ line: n, code: 'BELOW_REF_NO_QUOTE', reference: G.reference, special: !!G.special, reason: G.message });
+      } else if (G.code === 'BELOW_REF_APPROVED' || G.code === 'AT_SPECIAL') {
+        warnings.push({ line: n, code: G.code, reference: G.reference || null, special: !!G.special, approved_by: G.approved_by || null });
+      }
+    } catch (e) { warnings.push({ line: n, code: 'PRICE_POLICY_ERROR', reason: String((e && e.message) || e) }); }
     if (Q.skipped) { warnings.push({ line: n, code: 'GATE_OFF', reason: 'طبقة البيع مقفولة' }); return; }
     if (!Q.matched) { warnings.push({ line: n, code: 'NO_FLOOR', reason: 'لا قائمة أسعار تغطي هذا الخط — لا قاع للمقارنة' }); return; }
     if (Q.code === 'BASIS_MISMATCH') {   // قاعدة الوحدة: القايمة بوحدة والسطر بوحدة تانية — ممنوع أي مقارنة أو رقم

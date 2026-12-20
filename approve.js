@@ -128,7 +128,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     // من أرسل الطلب من تطبيقه (عميل أو مورد) يصله قرار الشركة
     // التوسعة: قرار الشاحنة/السائق يوصل للمورد مهما كان مصدر التسجيل
     if (['offers', 'trucks', 'drivers'].includes(e) && (r.source === 'تطبيق' || e !== 'offers')) { const NT = require('./notify'); const ok = p[3] === 'approve';   const pc = e === 'offers' ? r.client : r.supplier; const what = e === 'offers' ? `طلب النقل ${r.from_place || ''} ← ${r.to_place || ''}` : e === 'trucks' ? `الشاحنة ${r.head_plate || ''}` : `السائق ${r.name || ''}`;
-      NT.safe(() => NT.notify(NT.party(pc), { title: ok ? 'الشركة وافقت' : 'الشركة رفضت', body: ok ? `${what}: تمت الموافقة.` : `${what}: ${patch.approval_note}`, url: e === 'offers' ? '/client/#/requests' : '/supplier/#/' + e, tag: r.code })); }
+      NT.safe(() => NT.notify(NT.party(pc), { title: ok ? 'الشركة وافقت' : 'الشركة رفضت', body: ok ? `${what}: تمت الموافقة.` : `${what}: ${patch.approval_note}`, url: e === 'offers' ? '/client/#/requests' : '/supplier/#/' + e, tag: 'apr-' + r.code })); }   // بادئة apr: مفتاح أولوية الإشعار (UJ-NT-03)
     // قرار Main 01:12: قرار الاعتماد/الرفض يصل لصاحب السجل (غير الحالتين أعلاه)
     if (!(e === 'operations' && String(r.approval_note || '').startsWith('DUAL|')) && !(r.source === 'تطبيق' && ['offers', 'trucks', 'drivers'].includes(e))) {
       try { const NT = require('./notify'); const cr = D.db.prepare('SELECT id FROM users WHERE username=? AND active=1').get(r.created_by); const okd = p[3] === 'approve';
