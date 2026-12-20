@@ -18,7 +18,7 @@ function ensure() {
   return true;
 }
 function offerOf(code) {
-  try { return D.db.prepare('SELECT code, client, price, tons, trucks_needed, unit_price, qty_plan, currency, status, pay_terms, advance_pct, sales_quote, created_at FROM offers WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; }
+  try { return D.db.prepare('SELECT code, client, price, tons, trucks_needed, unit_price, qty_plan, currency, status, pay_terms, advance_pct, sales_quote, created_at FROM offers WHERE 1=1' + D.noTest('offers') + 'code=?').get(String(code || '')) || null; } catch (e) { return null; }
 }
 // المبلغ: جدول السداد الرسمي. لو الطلب «مقدم advance» بنسبة من العميل، النسبة دي هي المقدم بدل نسبة الجدول.
 function depositOf(code) {
@@ -71,7 +71,7 @@ function sweep() {
   const skip = ['ملغي', 'ملغاة', 'مرفوض', 'قيد التسعير', 'جديد'];
   let offers = [];
   try {
-    offers = D.db.prepare("SELECT code FROM offers WHERE COALESCE(price,0) > 0 AND COALESCE(status,'') NOT IN (" + skip.map(() => '?').join(',') + ") AND COALESCE(is_test,0)=0 ORDER BY id DESC LIMIT ?").all(...skip, PAGE);
+    offers = D.db.prepare("SELECT code FROM offers WHERE 1=1" + D.noTest('offers') + "COALESCE(price,0) > 0 AND COALESCE(status,'') NOT IN (" + skip.map(() => '?').join(',') + ") AND COALESCE(is_test,0)=0 ORDER BY id DESC LIMIT ?").all(...skip, PAGE);
   } catch (e) { offers = []; }
   let sent = 0, skipped = 0, noAccount = 0;
   for (const f of offers) {

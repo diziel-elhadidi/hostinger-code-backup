@@ -361,7 +361,7 @@ function sweepAssign() {
   const since = dayShift(T, -3);
   let ops = [], trucks = [], busy = new Set(), err = '';
   try {
-    ops = D.db.prepare("SELECT o.code, o.tons, o.offer, o.start_date, f.from_place, f.to_place, f.tons AS offer_tons, f.truck_type, f.client FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE (o.truck IS NULL OR TRIM(o.truck) = '') AND (o.start_date IS NULL OR o.start_date >= ?)").all(since);
+    ops = D.db.prepare("SELECT o.code, o.tons, o.offer, o.start_date, f.from_place, f.to_place, f.tons AS offer_tons, f.truck_type, f.client FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE 1=1" + D.noTest('operations') + "(o.truck IS NULL OR TRIM(o.truck) = '') AND (o.start_date IS NULL OR o.start_date >= ?)").all(since);
     trucks = D.db.prepare('SELECT code, head_plate, type, base_place, tons, payload_tons, rated_capacity_ton, gross_kg, empty_kg, supplier FROM trucks').all();
     busy = new Set(D.db.prepare("SELECT DISTINCT truck FROM operations WHERE truck IS NOT NULL AND TRIM(truck) <> '' AND (delivery_date IS NULL OR delivery_date >= ?)").all(since).map((r) => r.truck));
   } catch (e) {

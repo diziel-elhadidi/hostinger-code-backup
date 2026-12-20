@@ -34,7 +34,7 @@ function tierPriority(tier) {
   const i = list.findIndex((x) => norm((x && x.name) || x) === norm(tier));
   return i >= 0 ? i + 1 : 1;
 }
-function partyOf(code) { try { return D.db.prepare('SELECT code, name, name_ar, name_en, type, tier, status, credit_limit, credit_days FROM parties WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } }
+function partyOf(code) { try { return D.db.prepare('SELECT code, name, name_ar, name_en, type, tier, status, credit_limit, credit_days FROM parties WHERE 1=1' + D.noTest('parties') + 'code=?').get(String(code || '')) || null; } catch (e) { return null; } }
 // بند ٣: هل العميل كبير؟ وبأي تصنيف
 function isKey(clientCode) {
   const p = partyOf(clientCode);
@@ -86,7 +86,7 @@ function report() {
   ensure();
   const list = tiers();
   let parties = [];
-  try { parties = D.db.prepare("SELECT code, name, name_ar, tier, status FROM parties WHERE COALESCE(tier,'') <> '' ORDER BY code").all(); } catch (e) { parties = []; }
+  try { parties = D.db.prepare("SELECT code, name, name_ar, tier, status FROM parties WHERE 1=1" + D.noTest('parties') + "COALESCE(tier,'') <> '' ORDER BY code").all(); } catch (e) { parties = []; }
   const rows = parties.filter((p) => list.some((x) => norm(x) === norm(p.tier))).map((p) => metrics(p.code));
   rows.sort((a, b) => (b.revenue - a.revenue) || (b.trips - a.trips));
   const t = rows.reduce((a, x) => ({ clients: a.clients + 1, trips: a.trips + x.trips, revenue: r2(a.revenue + x.revenue), on_time: a.on_time + x.on_time, late: a.late + x.late }), { clients: 0, trips: 0, revenue: 0, on_time: 0, late: 0 });
