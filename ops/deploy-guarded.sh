@@ -32,7 +32,18 @@ fail_closed() {   # $1 = reason
   bash "$RST" dashboard >/dev/null 2>&1
   htguard
   C=000; for k in $(seq 1 "$WAIT"); do C=$(curl -s -o /dev/null -m 3 -w '%{http_code}' https://dashboard.diziel.app/api/health); [ "$C" = "200" ] && break; sleep 1; done
-  printf '%s\n' "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET ROLLED_BACK | base=$BASE | what=رفعة فشلت واترجعت | reason=$1 | verify=health بعد الرجوع=$C" >> "$LOG"
+  # 2026-12-21 (أمر main · UJ-CI-01): تحقق حي بعد النشر — فشل = رجوع فوري لـBASE.
+# قراءة بس (GET) على الحي؛ مفيش أي كتابة. الخروج ١ معناه فحص فشل باسمه.
+if [ -f ops/verify-live.sh ]; then
+  if bash ops/verify-live.sh https://dashboard.diziel.app >> "$SPAWNLOG" 2>&1; then
+    echo "verify_live=OK" >> "$SPAWNLOG"
+  else
+    echo "verify_live=FAIL — رجوع لـ$BASE" >> "$SPAWNLOG"
+    git reset --hard "$BASE" && bash "$RST" >> "$SPAWNLOG" 2>&1
+    exit 1
+  fi
+fi
+printf '%s\n' "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET ROLLED_BACK | base=$BASE | what=رفعة فشلت واترجعت | reason=$1 | verify=health بعد الرجوع=$C" >> "$LOG"
   echo "DEPLOY_ROLLED_BACK target=$TARGET base=$BASE reason=$1 health_after=$C"
   [ "$C" = "200" ] && exit 0 || exit 3
 }
