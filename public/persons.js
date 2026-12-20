@@ -50,7 +50,8 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         saveBtn.disabled = !canWrite;
-        if (!x.ok) { say((window.dzErrOf ? dzErrOf(x.j) : (x.j && x.j.error)) || 'مقدرش يحفظ', true); return; }
+        // 2026-12-21: dzErrOf معرّفة فوق في نفس الملف — شيلت الـfallback الخام لرسالة الخطأ
+        if (!x.ok) { say(dzErrOf(x.j) || 'مقدرش يحفظ', true); return; }
         say('اتحفظ: ' + x.j.person.name + ' (' + x.j.person.code + ')');
         form.reset(); load();
       })

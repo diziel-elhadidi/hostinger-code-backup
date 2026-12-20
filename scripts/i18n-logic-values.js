@@ -182,7 +182,7 @@ function main() {
   const unexcused = missing.filter((v) => !(exc[v] && String(exc[v]).trim()));
   const stale = Object.keys(exc).filter((v) => !missing.includes(v));
   if (missing.length) {
-    console.log('\nقيم اختفت من المستودع كله (' + missing.length + '):');
+    console.log('\n✗ سبب الفشل — قيم اختفت من المستودع كله (' + missing.length + ') [القايمة اللي فوق «جديدة» مش سبب فشل]:');
     for (const m of missing) console.log('  - ' + m + (exc[m] ? '   [مستثناة: ' + exc[m] + ']' : '   [مش مستثناة — هتفشل]'));
   }
   if (stale.length) console.log('\nملاحظة: استثناءات مش مستخدمة (' + stale.length + '): ' + stale.slice(0, 10).join('، '));

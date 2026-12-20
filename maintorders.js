@@ -69,9 +69,7 @@ function nextCode() {
   return 'MO-' + String(n).padStart(4, '0');
 }
 function truckExists(code) {
-  // 2026-12-21: ترتيب الشرط اتصلّح — noTest بيرجع '' في بيئة التيست، فـ «1=1 code=?» كانت بتضرب خطأ SQL
-  // وترجّع false لكل عربية. الشرط الحقيقي الأول وبعده فلتر التيست.
-  try { return !!D.db.prepare('SELECT 1 FROM trucks WHERE code=?' + D.noTest('trucks')).get(String(code || '')); } catch (e) { return false; }
+  try { return !!D.db.prepare('SELECT 1 FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(String(code || '')); } catch (e) { return false; }
 }
 function log(code, kind, from, to, note, u) {
   D.db.prepare('INSERT INTO maint_order_events(code,at,kind,from_status,to_status,note,by,by_name) VALUES(?,?,?,?,?,?,?,?)')
@@ -192,6 +190,21 @@ function list(q) {
   return rows;
 }
 
+// يوم/ثانية القاهرة لأي ختم وقت — عشان نقارن يوم الفتح (يوم قاهرة) بختم الاعتماد (UTC)
+function cairoDaySec(v) {
+  const d = new Date(v);
+  if (!Number.isFinite(d.getTime())) return null;
+  try {
+    const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(d).reduce((a, x) => (a[x.type] = x.value, a), {});
+    return { day: p.year + '-' + p.month + '-' + p.day, sec: ((+p.hour % 24) * 3600) + (+p.minute * 60) + (+p.second) };
+  } catch (e) { return null; }
+}
+function daysBetween(a, b) {
+  const A = Date.parse(String(a).slice(0, 10) + 'T00:00:00Z'), B = Date.parse(String(b).slice(0, 10) + 'T00:00:00Z');
+  if (!Number.isFinite(A) || !Number.isFinite(B)) return 0;
+  return Math.round((B - A) / 86400000);
+}
+
 // تقرير: تكلفة لكل عربية، متوسط زمن القفل (من الفتح للاعتماد)، والأنواع الأكثر
 function report(q) {
   const o = q || {};
@@ -207,7 +220,12 @@ function report(q) {
     t.orders++;
     if (OPEN.includes(String(r.status))) { t.open++; open++; } else if (r.status === 'منتهي') { closed++; t.cost = Math.round((t.cost + (Number(r.total_cost) || 0)) * 100) / 100; cost = Math.round((cost + (Number(r.total_cost) || 0)) * 100) / 100; }
     if (r.status === 'منتهي' && r.approved_at && r.opened_at) {
-      const h = (Date.parse(r.approved_at) - Date.parse(String(r.opened_at) + 'T00:00:00Z')) / 3600000;
+      // 2026-12-21: opened_at يوم قاهرة ('YYYY-MM-DD') وapproved_at ختم UTC — الطرح المباشر بينهم
+      // بيدي ساعات سالبة لأي اعتماد بين ١٠ م و١٢ م UTC (١٢–٢ ص القاهرة)، فالمؤشر كان null.
+      // بنحوّل الاعتماد ليوم/ثانية القاهرة ونقيس من منتصف يوم الفتح.
+      const cp = cairoDaySec(r.approved_at);
+      const open = String(r.opened_at).slice(0, 10);
+      const h = cp ? ((daysBetween(open, cp.day) * 86400) + cp.sec) / 3600 : NaN;
       if (Number.isFinite(h) && h >= 0) { hours += h; hoursN++; }
     }
     if (r.status === 'منتهي') { const k = byKind[r.kind] || (byKind[r.kind] = { kind: r.kind, n: 0, cost: 0 }); k.n++; k.cost = Math.round((k.cost + (Number(r.total_cost) || 0)) * 100) / 100; }

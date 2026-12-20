@@ -40,7 +40,9 @@ insOp('OP-K6', { client: 'CL-K4', is_test: 1, margin: 500 });
 // فواتير: واحدة متأخرة بمتبقي ٥٠٠، وواحدة مدفوعة كاملة
 db.prepare("INSERT INTO invoices(invoice_no,party_code,party_name,issue_date,due_date,total,status,is_test,created_at) VALUES('INV-K1','CL-K1','عميل','2026-10-01','2026-11-01',5000,'صادرة',0,?)").run(new Date().toISOString());
 db.prepare("INSERT INTO invoice_payments(invoice_no,at,amount,currency) VALUES('INV-K1',?,4500,'جنيه')").run('2026-10-20T10:00:00Z');
-db.prepare("INSERT INTO invoices(invoice_no,party_code,party_name,issue_date,due_date,total,status,is_test,created_at) VALUES('INV-K2','CL-K1','عميل','2026-12-01','2026-12-20',1000,'صادرة',0,?)").run(new Date().toISOString());
+// 2026-12-21: تاريخ الاستحقاق كان '2026-12-20' ثابت — وعدّى، فبقى متأخر فعلًا وخلّى المؤشر ١٥٠٠ بدل ٥٠٠.
+// التاريخ بقى بعيد في المستقبل عشان يفضل معنى البند: «فاتورة لسه في ميعادها مش متأخرة». الكود سليم (بيقارن الاستحقاق بالنهاردة).
+db.prepare("INSERT INTO invoices(invoice_no,party_code,party_name,issue_date,due_date,total,status,is_test,created_at) VALUES('INV-K2','CL-K1','عميل','2026-12-01','2027-06-30',1000,'صادرة',0,?)").run(new Date().toISOString());
 
 const out = K.compute(PER);
 const g = (k) => out.kpis.find((x) => x.key === k);
