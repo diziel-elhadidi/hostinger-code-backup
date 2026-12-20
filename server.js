@@ -156,14 +156,18 @@ function selfCheck() {
 }
 selfCheck();
 function getUser(req, area) {
+  // ٢١ ديسمبر ٢٠٢٦: الطلب الواحد بيسأل عن المستخدم ٣ مرات (api، حارس idor، perm-shadow) — كل مرة كانت بتعمل استعلامي جلسة.
+  // النتيجة بتتخزن على الطلب نفسه، والاستعلامات بتتشارك: من ١٢ استعلام لـ٤ لكل طلب API.
+  if (req && req._dzUser !== undefined) return req._dzUser;
   const ck = parseCookies(req.headers.cookie);
   const _bt = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();   // 2026-12-13: توكن وصول للموبايل (auth/refresh)
-  const a = sessUser(ck.sid) || (_bt ? sessUser(_bt) : null), b = sessUser(ck.csid);
+  const _sess = (t) => { if (!t) return null; if (!req._dzSess) req._dzSess = Object.create(null); if (t in req._dzSess) return req._dzSess[t]; return (req._dzSess[t] = sessUser(t)); };
+  const a = _sess(ck.sid) || (_bt ? _sess(_bt) : null), b = _sess(ck.csid);
   // D38 (2026-12-09): النطاق يُحدد من الجلسة نفسها وليس من هيدر العميل. كوكي csid = حساب بوابة، sid = حساب ستاف.
   // إن وُجد الاثنان على المتصفح نفسه فالأضيق (حساب البوابة) هو الذي يأخذ الأولوية — والهيدر لم يعد يوسّع الصلاحية أبدًا.
   const extA = a && EXT_ROLES_CK.includes(a.role) ? a : null, extB = b && EXT_ROLES_CK.includes(b.role) ? b : null;
   const r = extB || extA || (a && !EXT_ROLES_CK.includes(a.role) ? a : null);   // args area لم يعد مؤثرًا على اختيار الجلسة
-  if (!r) return null; try { require('./devices').touch(r.token); } catch { /* لا يعطل الطلب */ } const _u = SC.norm(r); try { const _st = require('./db').reqCtx.getStore(); if (_st && _u) { _st.user = _u.username || _u.name || null; _st.role = _u.role || null; _st.uid = _u.id != null ? _u.id : null; _st.demo = !!r.demo; _st.token = r.token; const _rh = String(req.headers['x-edit-reason'] || ''); _st.reason = /[\u0080-\u00ff]/.test(_rh) ? Buffer.from(_rh, 'latin1').toString('utf8') : _rh; } } catch (e) {} return _u;   // مدير القسم: دوره بيتحوّل لدور قسمه + علامة lead
+  if (!r) { req._dzUser = null; return null; } try { require('./devices').touch(r.token); } catch { /* لا يعطل الطلب */ } const _u = SC.norm(r); try { const _st = require('./db').reqCtx.getStore(); if (_st && _u) { _st.user = _u.username || _u.name || null; _st.role = _u.role || null; _st.uid = _u.id != null ? _u.id : null; _st.demo = !!r.demo; _st.token = r.token; const _rh = String(req.headers['x-edit-reason'] || ''); _st.reason = /[\u0080-\u00ff]/.test(_rh) ? Buffer.from(_rh, 'latin1').toString('utf8') : _rh; } } catch (e) {} req._dzUser = _u; return _u;   // مدير القسم: دوره بيتحوّل لدور قسمه + علامة lead
 }
 // h58: ضغط ردود JSON الكبيرة (meta حوالي 250KB بتيجي مع كل شاشة) — نفس فكرة ضغط الملفات الثابتة
 const META_CACHE = new Map();   // h58: /api/meta جاهز ومضغوط لكل مستخدم/دور لحد ما نسخة البيانات تتغير
@@ -1097,6 +1101,32 @@ function finCloseMissing(ex, full) { const miss = [];
   if (!(ex && (ex._spay || (full.spay_defer_at && full.spay_defer_reason)))) miss.push('تسوية المورد معتمدة أو أجل مسجل عليها (سبب + تاريخ)');   // التسوية ممكن تكون بأجل عادي (قرار المالك)
   return miss; }
 
+// ---------- عدّادات القائمة الجانبية: كاش + تسخين computeAll في الخلفية (٢١ ديسمبر ٢٠٢٦) ----------
+// القياس على برود (٢١ ديسمبر ١٢:٢٦ص): /api/pills كان ١٨٢٣ مللي لـ٤١ بايت — لأن الراوت بينادي K.computeAll() كامل جوه الطلب.
+// computeAll بقت بتتسخّن في الخلفية عند أي تغيير في نسخة البيانات، وجسم العدّادات بيتخزن لكل مستخدم/نسخة،
+// فالراوت بيقرا كاش في العادي، ولو النسخة اتغيرت والحساب لسه بارد بيبعت آخر جسم معروف ويحدّث في الخلفية.
+const PILLS_CACHE = new Map();
+const PILLS_BUSY = new Set();
+let WARM_V = -1, WARM_BUSY = false;
+function warmCompute() {
+  if (WARM_BUSY) return;
+  let v; try { v = D.getVersion(); } catch (e) { return; }
+  if (v === WARM_V) return;
+  WARM_BUSY = true;
+  setImmediate(() => { try { K.computeAll(); WARM_V = v; } catch (e) { } finally { WARM_BUSY = false; } });
+}
+try { setTimeout(warmCompute, 1500).unref(); setInterval(warmCompute, 5000).unref(); } catch (e) { }   // الطلب اللي بعد أي كتابة يلاقي الحساب ساخن
+function warmPillsBoot() {   // ٢١ ديسمبر ٢٠٢٦: أول تحميل بعد إعادة التشغيل كان بيدفع الحساب كامل — بنعمله مرة في الخلفية لأصحاب الجلسات السارية
+  let toks = []; try { toks = D.db.prepare('SELECT token FROM sessions WHERE expires > ? ORDER BY last_seen DESC LIMIT 30').all(Date.now()).map((r) => r.token); } catch (e) { return; }
+  let i = 0; const step = () => { if (i >= toks.length) return; const t = toks[i++]; try { const r = sessUser(t); const u = r && SC.norm(r); if (u) { const key = pillsKey(u); const hit = PILLS_CACHE.get(key); const v = D.getVersion(); if (!hit || hit.v !== v || hit.day !== K.todayISO()) PILLS_CACHE.set(key, { v: D.getVersion(), day: K.todayISO(), body: pillsBody(u) }); } } catch (e) { } setImmediate(step); };
+  setImmediate(step);
+}
+try { setTimeout(warmPillsBoot, 6000).unref(); } catch (e) { }
+// ٢١ ديسمبر ٢٠٢٦: مزامنة المهام طلعت من مسار الطلب — كانت بتشتغل جوّه /api/tasks (٢٫٤ ثانية لرد ٢ بايت).
+// بقت مؤقت في الخلفية كل دقيقة (maybeRun عندها حارس دقيقتين)، والطلب بيقرا اللي متسجل.
+try { setTimeout(() => { try { require('./tasksync').maybeRun(D); } catch (e) { } }, 8000).unref(); setInterval(() => { try { require('./tasksync').maybeRun(D); } catch (e) { } }, 60000).unref(); } catch (e) { }
+const pillsKey = (u) => [u.id, u.role, u.employee || '', u.party || '', u.lead ? 1 : 0, u.is_owner ? 1 : 0].join('|');
+
 // ---------- routes ----------
 async function api(req, res, url) {   // 2026-12-14 (main): كل /api بتتنفّذ جوه سياق الموقع — الهيدر X-Geo بيتقرا مرة واحدة هنا
   const G = require('./geoproof');
@@ -1250,7 +1280,7 @@ async function apiInner(req, res, url) {
     const _lu = (() => { try { return getUser(req); } catch (e) { return null; } })();
     if (await require('./licinput').route({ req, res, url, p, method, u: _lu, send, readBody, bad, forbid, nf })) return true;
   }
-  if (method === 'GET' && p[0] === 'tasks') { try { require('./tasksync').maybeRun(D); } catch (e) {} }   // مزامنة مهام الشغل الحقيقي (مرة كل دقيقتين)
+
   // map-pick: أماكن العميل المحفوظة (دفتر العناوين) — فورم عرض السعر بيعرض مكان العميل الأساسي كافتراضي
   if (p[0] === 'parties' && p[1] && p[2] === 'places' && method === 'GET') {
     // 2026-12-19 (مراجعة أمنية — بند ١): كان بيقرا عناوين العميل من غير أي جلسة (طلب مجهول رجّع العنوان والإحداثيات).
@@ -2282,8 +2312,20 @@ if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصي
     const late = all.filter(r => String(r.due || '').trim() && String(r.due).slice(0, 10) < today && !doneSt.includes(r.status)).map(r => Object.assign(pick(r), { days_late: Math.max(1, Math.round((new Date(today) - new Date(String(r.due).slice(0, 10))) / 86400000)) }));
     return send(res, 200, { pending: pend, closedNoProof: closed, late, counts: { pending: pend.length, closedNoProof: closed.length, late: late.length } }), true;
   }
-  if (p[0] === 'pills' && method === 'GET') {
-    const c = K.computeAll(); const E = M.entities; const can = (e) => !!E[e] && E[e].read.includes(u.role); const arch = (e) => new Set(D.db.prepare('SELECT ref_code c FROM archived WHERE ref_e=?').all(e).map(x => x.c)); const rows = (e) => { if (!can(e)) return null; const ar = arch(e); return c.R[e].filter(r => !ar.has(r.code) && !r.is_archived && r.is_test !== 1 && EX.canSeeRow(e, r, u)); }; const out = {};   // المؤرشف لا يدخل في أرقام القائمة الجانبية
+  if (p[0] === 'pills' && method === 'GET') {   // ٢١ ديسمبر ٢٠٢٦: من كاش — الحساب الكامل بيتعمل بره مسار الطلب (شوف PILLS_CACHE فوق)
+    const key = pillsKey(u), v = D.getVersion(), hit = PILLS_CACHE.get(key);
+    const build = () => { const b2 = pillsBody(u); if (PILLS_CACHE.size > 200) PILLS_CACHE.clear(); PILLS_CACHE.set(key, { v: D.getVersion(), day: K.todayISO(), body: b2 }); return b2; };
+    if (hit && hit.v === v && hit.day === K.todayISO()) return send(res, 200, hit.body);
+    if (hit) {   // نسخة البيانات اتغيرت: ابعته فورًا بآخر جسم معروف، وحدّث في الخلفية (مفيش انتظار جوه الطلب)
+      warmCompute();
+      if (!PILLS_BUSY.has(key)) { PILLS_BUSY.add(key); setImmediate(() => { try { build(); } catch (e) { } finally { PILLS_BUSY.delete(key); } }); }
+      return send(res, 200, hit.body);
+    }
+    return send(res, 200, build());
+  }
+
+function pillsBody(u) {
+    const c = K.computeAll(); const E = M.entities; const can = (e) => !!E[e] && E[e].read.includes(u.role); const arch = (e) => new Set(D.db.prepare('SELECT ref_code c FROM archived WHERE ref_e=?').all(e).map(x => x.c)); const _rowsCache = new Map(); const rows = (e) => { if (_rowsCache.has(e)) return _rowsCache.get(e); if (!can(e)) { _rowsCache.set(e, null); return null; } const ar = arch(e); const l = c.R[e].filter(r => !ar.has(r.code) && !r.is_archived && r.is_test !== 1 && EX.canSeeRow(e, r, u)); _rowsCache.set(e, l); return l; }; const out = {};   // المؤرشف لا يدخل في أرقام القائمة الجانبية
     const boss = SC.moneyBoss(u), appr = SC.approves(u), mgr = EX.isMgr(u), apOps = !!(appr && (appr.all || appr.operations)); const cnt = (e, f) => { const l = rows(e); return l ? l.filter(f).length : null; }; const put = (k, v) => { if (v != null) out[k] = v; };
     put('supplier_change_requests', cnt('supplier_change_requests', r => r.status === 'قيد المراجعة'));
     put('tasks', cnt('tasks', x => (!!u.employee && x.assignee === u.employee && ['جديدة', 'قيد التنفيذ'].includes(x.status)) || (x.status === 'بانتظار الاعتماد' && (mgr || (x.created_by === u.username && x.assignee !== u.employee)))));
@@ -2297,8 +2339,9 @@ if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصي
     if (can('rent_bills')) { const n = (boss ? cnt('rent_bills', x => x.state === M.RB_WAIT) : 0) + (E.rent_bills.create.includes(u.role) && can('operations') ? rows('operations').filter(o => o.rent_status === M.RENT_DUE).length : 0); put('rent_bills', n); }
     if (boss) { put('expenses', cnt('expenses', x => x.status === 'بانتظار الاعتماد')); put('shortages', cnt('shortages', x => x.status === 'بانتظار القرار')); }
     if (mgr) put('incidents', cnt('incidents', x => !['تم الحل', 'مغلق بدون حل'].includes(x.status)));
-    return send(res, 200, out);
-  }
+  return out;
+}
+
   if (p[0] === 'aging' && method === 'GET') { if (!M.FINANCE.includes(u.role) && u.role !== 'sales' && u.role !== 'reviewer') throw forbid(); return send(res, 200, K.aging(SC.top(u) ? null : SC.scopedR(u))); }   // PH-10-F06: أعمار المديونيات لكل عميل
   if (p[0] === 'statement' && p[1]) { if (!M.FINANCE.includes(u.role) && u.role !== 'sales' && u.role !== 'reviewer') throw forbid(); if (!SC.seeCode('parties', p[1], u)) throw nf('الطرف غير موجود'); const s = K.statement(p[1], url.searchParams.get('cur')); if (!s) throw nf('الطرف غير موجود'); return send(res, 200, s); }
   if (p[0] === 'decisions') {   // القرارات المتخذة لكل قسم
