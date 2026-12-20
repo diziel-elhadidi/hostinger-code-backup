@@ -2,7 +2,9 @@
 // 2026-12-20: الحارس بيرفض أي قاعدة بره بيئة معروفة — في الـCI لازم تكون جوه os.tmpdir (RUNNER_TEMP).
 const _os = require('node:os'), _fs = require('node:fs'), _p = require('node:path');
 const _d = _fs.mkdtempSync(_p.join(_os.tmpdir(), 'dz-test-stage-'));
-process.env.DATA_DIR = process.env.DATA_DIR || _d;
+// 2026-12-20: قاعدة الدريل (اسم يبدأ dz-test- + ملف .drill) — من غيرها حارس البيئة بيرفض التشغيل في الـCI
+try { _fs.writeFileSync(_p.join(_d, '.drill'), ''); } catch (e) {}
+process.env.DATA_DIR = _d;
 process.env.NODE_ENV = process.env.NODE_ENV || 'test';
 const { DatabaseSync } = require('node:sqlite');
 const DSE = require('../driver-stage-events');
