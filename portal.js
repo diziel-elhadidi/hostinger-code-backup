@@ -2308,7 +2308,13 @@ async function route(ctx) {
       const sc = projectScopeOf(u); if (sc && !inProj(sc, row.code)) throw forbid('المشروع ده مش ضمن مشاريعك');
       const PA = require('./projagg'); const sum = PA.summary(x.c, row, { money: !!x.perms.accounts });
       const trips = PA.opsOf(x.c, row.code).slice(0, 100).map(o => shipment(x.c, o, x.kind, x.perms));
-      return send(res, 200, Object.assign(sum, { trips_list: trips, team: x.perms.owner ? projectTeam(row.code, x.p.code) : null, can_manage: !!x.perms.owner })), true;
+      // بند ٢١٢: نفس المسار بيرجع شكل التفاصيل القديم كمان (project + operations + operations_count)
+      // عشان الشاشات والاختبارات القديمة تفضل شغالة مع شكل WP-06 الجديد — إضافة مش استبدال.
+      const legacyOps = PA.opsOf(x.c, row.code).map((o) => ({ code: o.code, status: o.status || '', date: o.delivery_date || o.start_date || null, from_place: o.from_place || '', to_place: o.to_place || '' }));
+      return send(res, 200, Object.assign(sum, {
+        project: { code: row.code, name: row.name, status: row.status || 'نشط', due: row.due || null, details: row.details || '', created_at: row.created_at || null, updated_at: row.updated_at || row.created_at || null },
+        operations: legacyOps, operations_count: legacyOps.length, can_create: !!x.perms.owner,
+        trips_list: trips, team: x.perms.owner ? projectTeam(row.code, x.p.code) : null, can_manage: !!x.perms.owner })), true;
     }
     if (p[1] === 'projects' && p[2] && p[3] === 'team' && !p[4]) {   // WP-06: فريق المشروع وصلاحيات الموظفين عليه
       const x = context(u); if (!x) throw nf(); if (x.kind !== 'client') throw nf();
