@@ -956,3 +956,45 @@ body.brand.lx .side .brand small{
   direction:rtl !important;
   text-align:center !important;
 }
+/* الوضع الغامق: المربع ورا الريشة بنفس لون خلفية السايدبار بالظبط (#3d5b64) — الهوية زي ما هي */
+html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo,
+html[data-theme="dark"] body.brand.lx .shell:not(.open) .side .brand a.dz-logo{
+  background-image:url('/img/dz-mark-tile-dark.png?v=20261220') !important;
+  box-shadow:none !important;
+}
+/* بلوك اللوجو في السايدبار: كله جوه العرض، مفيش حاجة تخرج بره الحافة */
+body.brand.lx .side .brand{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  gap:6px !important;
+  padding:12px 12px 10px !important;
+  height:auto !important;
+  max-width:100% !important;
+  box-sizing:border-box !important;
+}
+body.brand.lx .side .brand a.dz-logo{
+  max-width:100% !important;
+  margin:0 auto !important;
+  box-sizing:border-box !important;
+}
+body.brand.lx .side .brand a.dz-logo img{
+  max-width:78px !important;
+  max-height:60px !important;
+  width:auto !important;
+  height:auto !important;
+  display:block !important;
+}
+body.brand.lx .side .brand small{
+  max-width:100% !important;
+  white-space:normal !important;
+  overflow-wrap:break-word !important;
+  word-break:normal !important;
+  font-size:10.5px !important;
+  line-height:1.7 !important;
+  text-align:center !important;
+  margin:0 !important;
+}
+/* نص التاجلاين تحت اللوجو: واضح ومقروء في الوضعين */
+body.brand.lx .side .brand small{color:#c9d8dc !important;opacity:1 !important}
