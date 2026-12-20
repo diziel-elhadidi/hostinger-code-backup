@@ -4220,6 +4220,8 @@ async function handle(req, res) {
   if (url.pathname === '/site-preview-v1' || url.pathname.startsWith('/site-preview-v1/')) { if (!hiddenPath(req, res, url) && !internalPath(req, res, url)) servePreview(req, res, url, 'site-preview-v1'); return; }   // نفس المعاينة على مسار جديد غير متكاش
   if (url.pathname === '/guide' || url.pathname.startsWith('/guide/')) { servePreview(req, res, url, 'guide'); return; }
   if (url.pathname === '/preview' || url.pathname.startsWith('/preview/')) { servePreview(req, res, url, 'preview'); return; }   // معاينة صفحة الهبوط: مجلد ثابت public/preview (طلب Main 2026-12-08)   // الدليل التفاعلي (test)
+  // WP-06 (2026-12-20): صفحة تقدم المشاريع للمكتب — كانت موديول مش موصول بأي راوت
+  if ((req.method === 'GET' || req.method === 'HEAD') && /^\/tasks\/?$/.test(url.pathname)) { if (await require('./projtasks').route({ req, res, url })) return; }
   try { if (url.pathname.startsWith('/api/')) { let _st = url.searchParams.get('show_test'); if (_st == null) { try { const _u0 = getUser(req); if (_u0 && _u0.role === 'admin') _st = demoPrefFor(_u0).on ? '1' : '0'; } catch (e0) { } } await D.reqCtx.run({ ip: clientIp(req), show_test: _st === '1', lang: /^en/i.test(String(req.headers['accept-language'] || '')) ? 'en' : 'ar', surface: (url.pathname.split('/').filter(Boolean)[0] || 'root'), rid: String(req.headers['x-request-id'] || '') || null }, () => api(req, res, url)); } else if (!(await MCP.route({ req, res, url, dispatch: handle, ip: clientIp(req) }))) serveStatic(req, res, url); }
   catch (err) {
     if (err && err.report) return send(res, 200, err.report);

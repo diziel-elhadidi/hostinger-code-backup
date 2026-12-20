@@ -515,7 +515,9 @@ function computeAll() {
     p.health_label = p.health >= 80 ? 'ممتاز' : p.health >= 60 ? 'جيد' : p.health >= 40 ? 'معرّض للخطر' : 'حرج'; p._health = fac;
   }
   // ---- المشاريع والمهام والمصروفات ----
-  const prj = by(R.projects); for (const pj of R.projects) { const m2 = emp.get(pj.manager); pj.manager_name = m2 ? m2.name : ''; }
+  const prj = by(R.projects); for (const pj of R.projects) { const m2 = emp.get(pj.manager); pj.manager_name = m2 ? m2.name : ''; const cl2 = par.get(pj.client); pj.client_name = cl2 ? cl2.name : ''; }
+  // WP-06: اسم المشروع على صفوف فريق المشروع + مطابقة الحساب باسم الدخول
+  for (const pm of (R.project_members || [])) { const pj2 = prj.get(pm.project); pm.project_name = pj2 ? pj2.name : ''; }
   for (const t of R.tasks) {
     const pj = prj.get(t.project); t.project_name = pj ? pj.name : '';
     const a = emp.get(t.assignee); t.assignee_name = a ? a.name : (t.assignee ? String(t.assignee) : '');
