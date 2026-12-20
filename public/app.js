@@ -5154,7 +5154,7 @@ function tripTabs(ent, row, formFields, widgets, comp) {
   };
   const bolBtn = () => h('button', { class: 'btn gold sm', onclick: () => waybillDoc(row) }, row.waybill_status === 'صادرة وسارية' ? 'عرض البوليصة' : 'إصدار البوليصة');
   const T = [['ov', 'نظرة عامة', () => h('div', {}, !row.truck ? h('div', { class: 'asst-chk warn', style: 'margin-bottom:8px' }, 'لا توجد شاحنة مسندة إلى هذه الرحلة. أسند شاحنة وسائقًا قبل بدء التنفيذ.') : null, stepper, tripRentBox(row), tripQtyBox(row),
-              tripWeighBox(row), tripDetBox(row), tripCustodyBox(row), infoOf('ov'), gridOf('ov'), suggestBox(row), h('div', { class: 'actions', style: 'justify-content:flex-start;margin-top:10px' }, bolBtn()))], ['tl', 'المراحل', lazy(() => h('div', {}, stepper.cloneNode(true), stageEventsPanel(row), events()))], ['trk', 'التتبع', lazy(track)], ['docs', 'المستندات', lazy(docs)],
+              tripWeighBox(row), tripDetBox(row), tripCustodyBox(row), infoOf('ov'), gridOf('ov'), suggestBox(row), h('div', { class: 'actions', style: 'justify-content:flex-start;margin-top:10px' }, bolBtn()))], ['tl', 'المراحل', lazy(() => h('div', {}, stepper.cloneNode(true), stageEventsPanel(row), tripDiversionBox(row), events()))], ['trk', 'التتبع', lazy(track)], ['docs', 'المستندات', lazy(docs)],
     ['cl', 'العهد والعجز والنزاعات', lazy(() => tripClaimsBox(row) || h('div', { class: 'muted' }, 'مفيش صلاحية'))], ['wa', 'التواصل والموافقات', lazy(() => driverContactBox(row))], hasFin ? ['fin', 'الحسابات', () => { const inf = h('div', {}, infoOf('fin')); return h('div', {}, quoteHint(row), curLine(row), tripVatBox(row, (nr) => inf.replaceChildren(infoOf('fin', nr) || '')), inf, gridOf('fin'), curFold(formFields.map((f, i) => CURK.includes(f.k) ? [f, widgets[i]] : null).filter(Boolean), row)); }] : null, ['st', 'التسوية', lazy(settle)], me_.role === 'admin' ? ['au', 'سجل التدقيق', lazy(audit)] : null].filter(Boolean);
   const panes = {}; const bar = h('div', { class: 'optabs', role: 'tablist' }); const wrap = h('div', { class: 'optabs-w' }, bar);
   const show = (k) => { if (!T.some(t => t[0] === k)) k = 'ov'; tripTabLast = { code: row.code, k }; for (const b of bar.children) { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }
@@ -8104,8 +8104,65 @@ const PSTATUS = { 'جاري التنفيذ': '#BDD7EE', 'تم التحميل': '
 const pMoney = (v, cur) => (fmtNum(v, Number.isInteger(+v) ? 0 : 2) || '0') + (cur && cur !== BASE_CUR ? '\u00A0' + cur : '\u00A0ج.م');   // المبلغ بعملته (الجنيه مختصر)
 const pTime = (iso) => fmtCairo(iso);
 // 2026-12-14 (قرار محمد): توقيت مستقل لكل مرحلة + مصدره — من جدول op_stage_events
+
+// WP-09 (UJ-LOAD-37): التحويلة — تغيير وجهة بعد التحرك. طلب ← تسعير ← اعتماد ← تنفيذ.
+// مفيش وجهة بتتغير ولا جنيه بيتحسب على الرحلة قبل الاعتماد — السيرفر هو الحارس (tripdiversion.js).
+function tripDiversionBox(row) {
+  const me = S.meta.user || {};
+  const APPROVERS = ['admin', 'executive', 'ops_mgr'], PRICERS = ['admin', 'executive', 'ops_mgr', 'operations', 'accountant', 'fin_mgr'], CANREQ = ['admin', 'executive', 'ops_mgr', 'operations', 'sales'];
+  const ST_BG = { 'بانتظار التسعير': '#FFE699', 'بانتظار الاعتماد': '#BDD7EE', 'معتمدة': '#C6EFCE', 'مرفوضة': '#F8CBAD', 'ملغاة': '#D9D9D9' };
+  const box = h('div', { class: 'panel', style: 'margin-top:10px' }, h('div', { class: 'muted' }, 'بيتحمّل…'));
+  const act = async (id, action, body) => {
+    try { await api('operations/diversions/' + id + '/' + action, { method: 'POST', body: body || {} }); toast(action === 'price' ? 'تم التسعير — مستنية الاعتماد' : action === 'approve' ? 'التحويلة اتعتمدت واتنفذت' : action === 'reject' ? 'التحويلة اترفضت' : 'اتلغت'); invalidate(); load(); }
+    catch (e) { toast(tr(e.message), true); }
+  };
+  const load = async () => {
+    let d; try { d = await api('operations/' + encodeURIComponent(row.code) + '/diversions'); }
+    catch (e) { box.replaceChildren(h('div', { class: 'err' }, 'تعذّر تحميل التحويلات: ' + tr(e.message))); return; }
+    const items = d.items || [];
+    const tbl = items.length ? h('table', { class: 'tbl' },
+      h('thead', {}, h('tr', {}, ['#', 'من وجهة', 'إلى وجهة', 'زيادة كم', 'فرق العميل', 'فرق المورد', 'الحالة', 'طلبها', 'سعّرها', 'اعتمدها'].map(x => h('th', {}, x)))),
+      h('tbody', {}, items.map(x => h('tr', {},
+        h('td', {}, '#' + x.id), h('td', {}, x.old_to || '—'), h('td', {}, h('b', {}, x.new_to)),
+        h('td', { class: 'num' }, x.km_added == null ? '—' : fmtNum(x.km_added)),
+        h('td', { class: 'num' }, fmtNum(x.c_amount || 0) + ' ' + (x.c_cur || '')),
+        h('td', { class: 'num' }, fmtNum(x.s_amount || 0) + ' ' + (x.s_cur || '')),
+        h('td', {}, h('span', { class: 'badge', style: 'background:' + (ST_BG[x.status] || '#eee') }, x.status), x.reject_reason ? h('small', { class: 'muted' }, ' — ' + x.reject_reason) : null),
+        h('td', {}, x.requested_by || '—'), h('td', {}, x.priced_by || '—'), h('td', {}, x.approved_by || '—'))))) : h('div', { class: 'muted' }, 'مفيش تحويلات على الرحلة.');
+
+    // طلب تحويلة (التشغيل بيسجل طلب العميل بالتليفون، أو تحويلة بقرار التشغيل)
+    const reqBox = (d.can_request && CANREQ.includes(me.role)) ? (() => {
+      const to = h('input', { placeholder: 'الوجهة الجديدة', 'aria-label': 'الوجهة الجديدة' });
+      const km = h('input', { type: 'number', min: 0, placeholder: 'زيادة المسافة (كم) — اختياري', 'aria-label': 'زيادة المسافة' });
+      const note = h('input', { placeholder: 'ملاحظة / مين طلب التحويلة', 'aria-label': 'ملاحظة' });
+      return h('div', { style: 'margin-top:10px;border-top:1px dashed #ccc;padding-top:8px' },
+        h('b', {}, 'طلب تحويلة'),
+        h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0 6px' }, 'التحويلة بعد التحرك بس. الطلب بيفضل «بانتظار التسعير» لحد ما التشغيل يسعّرها، وبعدها الإدارة تعتمدها قبل ما الوجهة تتغير.'),
+        h('div', { class: 'dz-acts' }, to, km, note,
+          h('button', { class: 'btn gold sm', onclick: async () => { if (!to.value.trim()) { toast('اكتب الوجهة الجديدة', true); return; } try { await api('operations/' + encodeURIComponent(row.code) + '/diversions', { method: 'POST', body: { to_place: to.value.trim(), km_added: km.value || null, note: note.value || null } }); toast('طلب التحويلة اتسجل — محتاج تسعير واعتماد'); load(); } catch (e) { toast(tr(e.message), true); } } }, 'سجّل طلب التحويلة')));
+    })() : null;
+
+    // تسعير الطلب المفتوح
+    const op = d.open;
+    const priceBox = (op && op.status === 'بانتظار التسعير' && PRICERS.includes(me.role)) ? (() => {
+      const c = h('input', { type: 'number', min: 0, placeholder: 'فرق سعر العميل', 'aria-label': 'فرق سعر العميل' });
+      const sp = h('input', { type: 'number', min: 0, placeholder: 'فرق سعر المورد', 'aria-label': 'فرق سعر المورد' });
+      return h('div', { style: 'margin-top:10px;border-top:1px dashed #ccc;padding-top:8px' }, h('b', {}, 'تسعير التحويلة #' + op.id + ' → ' + op.new_to),
+        h('div', { class: 'dz-acts', style: 'margin-top:6px' }, c, sp, h('button', { class: 'btn gold sm', onclick: async () => { try { await act(op.id, 'price', { c_amount: c.value || 0, s_amount: sp.value || 0 }); } catch (e) {} } }, 'سجّل التسعير')));
+    })() : null;
+    // اعتماد الطلب المسعّر
+    const okBox = (op && op.status === 'بانتظار الاعتماد' && APPROVERS.includes(me.role)) ? h('div', { style: 'margin-top:10px;border-top:1px dashed #ccc;padding-top:8px' },
+      h('b', {}, 'اعتماد التحويلة #' + op.id + ' → ' + op.new_to),
+      h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0 6px' }, 'بالاعتماد: الوجهة بتتغير وفرق السعر بيدخل حساب الرحلة (عميل ' + fmtNum(op.c_amount || 0) + ' / مورد ' + fmtNum(op.s_amount || 0) + ').'),
+      h('div', { class: 'dz-acts' },
+        h('button', { class: 'btn gold sm', onclick: async () => { if (!await askConfirm('اعتماد التحويلة #' + op.id + ' وتنفيذها؟ الوجهة هتتغير والفرق هيتحسب على الرحلة.', 'اعتمد ونفّذ')) return; act(op.id, 'approve', {}); } }, 'اعتمد ونفّذ'),
+        h('button', { class: 'btn ghost sm', onclick: async () => { const n = await askText('سبب رفض التحويلة:', '', { required: true, ok: 'ارفض' }); if (n === null) return; act(op.id, 'reject', { reason: n }); } }, 'ارفض'))) : null;
+    box.replaceChildren(h('h4', { style: 'margin:0 0 6px' }, 'التحويلات (تغيير وجهة بعد التحرك)'), tbl, priceBox, okBox, reqBox);
+  };
+  load(); return box;
+}
 function stageEventsPanel(row) {
-  const EDITABLE = [2, 4, 5, 6, 7, 11, 12];   // 2026-12-14: ترقيم المراحل ١٥ بعد إدخال الإسناد (٤)
+  const EDITABLE = [2, 4, 5, 6, 7, 9, 11, 12, 15];   // 2026-12-14: ترقيم المراحل ١٥ بعد إدخال الإسناد (٤) · WP-09: + العهدة (٩) والانتهاء (١٥) للمكتب
   const box = h('div', { class: 'panel', style: 'margin-top:10px' }, h('div', { class: 'muted' }, 'بيتحمّل…'));
   const load = async () => {
     try {
@@ -8795,6 +8852,46 @@ function ownerAcceptBanner(rows) {
       h('button', { class: 'btn ghost sm', onclick: () => go(x.code, false) }, 'رفض'))));
 }
 function chatBtn(code, label) { return h('a', { class: 'btn ghost sm', href: '/chat.html?op=' + encodeURIComponent(code), style: 'display:inline-flex;align-items:center;gap:6px' }, '💬 ' + (label || 'محادثة الرحلة')); }
+
+// WP-09: صندوق العميل على الرحلة — طلب تحويلة (تغيير وجهة بعد التحرك) وبلاغ على مرحلة محددة.
+// الاتنين بيتسجلوا على السيرفر: التحويلة بتتقفل لحد التسعير والاعتماد، والبلاغ بيتربط بمرحلة مسجلة فعلاً.
+function portalTripActions(s) {
+  const out = [];
+  const dv = s.diversions || [];
+  const open = s.diversion_open;
+  if (open) out.push(h('div', { class: 'panel' }, h('h4', {}, 'طلب تحويلة'),
+    h('div', { class: 'asst-chk warn' }, `طلبت تحويل الرحلة إلى «${open.new_to}»${open.km_added ? ' (+' + fmtNum(open.km_added) + ' كم)' : ''}. الطلب ${open.status} — الشركة بتسعّره وتعتمده، وبعدها الوجهة بتتغير.`)));
+  else if (s.can_diversion) {
+    const to = h('input', { placeholder: 'الوجهة الجديدة', 'aria-label': 'الوجهة الجديدة' });
+    const km = h('input', { type: 'number', min: 0, placeholder: 'زيادة المسافة (كم) — اختياري', 'aria-label': 'زيادة المسافة' });
+    out.push(h('div', { class: 'panel' }, h('h4', {}, 'تحويلة — تغيير وجهة'),
+      h('div', { class: 'muted', style: 'margin-bottom:6px' }, 'لو المستلم طلب مكان تاني بعد ما الشحنة اتحركت، ابعت الطلب. الشركة هتسعّره وتوافق قبل ما الوجهة تتغير، والفرق بيظهر في حساب الرحلة.'),
+      h('div', { class: 'dz-acts' }, to, km, h('button', { class: 'btn gold', onclick: async () => {
+        if (!to.value.trim()) { toast('اكتب الوجهة الجديدة', true); return; }
+        try { await api('portal/shipments/' + encodeURIComponent(s.code) + '/diversion', { method: 'POST', body: { to_place: to.value.trim(), km_added: km.value || null } }); toast('طلب التحويلة وصل للشركة — مستني التسعير والاعتماد'); portalRoute(); }
+        catch (e) { toast(tr(e.message), true); }
+      } }, 'ابعت طلب التحويلة'))));
+  }
+  if (dv.length) out.push(h('div', { class: 'panel' }, h('h4', {}, 'التحويلات على الرحلة'),
+    h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['#', 'إلى وجهة', 'الحالة', 'فرق العميل'].map(x => h('th', {}, x)))),
+      h('tbody', {}, dv.map(x => h('tr', { style: 'cursor:default' }, h('td', {}, '#' + x.id), h('td', {}, x.new_to), h('td', {}, x.status), h('td', { class: 'num' }, x.c_amount ? pMoney(x.c_amount, x.c_cur) : '—')))))));
+  // بلاغ على مرحلة محددة: المراحل اللي وصلتلها فعلاً بس
+  const steps = (s.timeline || []).filter(t => t.key === 'stage' && t.stage).map(t => ({ no: +t.stage, name: t.status }));
+  if (steps.length) {
+    const sel = h('select', { 'aria-label': 'المرحلة' }, steps.map(x => h('option', { value: x.no }, x.no + ' — ' + x.name)));
+    const typ = h('select', { 'aria-label': 'نوع البلاغ' }, ['تأخير', 'تلف بضاعة', 'حادث', 'نزاع مالي', 'شكوى عميل', 'أخرى'].map(x => h('option', { value: x }, x)));
+    const det = h('textarea', { rows: 2, placeholder: 'اكتب اللي حصل', 'aria-label': 'تفاصيل البلاغ' });
+    out.push(h('div', { class: 'panel' }, h('h4', {}, 'بلّغ عن مشكلة في مرحلة'),
+      h('div', { class: 'muted', style: 'margin-bottom:6px' }, 'اختار المرحلة اللي حصلت فيها المشكلة — البلاغ بيتربط بيها ويظهر في سجل الرحلة.'),
+      h('div', { class: 'dz-acts' }, sel, typ), det,
+      h('div', { class: 'dz-acts', style: 'margin-top:6px' }, h('button', { class: 'btn ghost', onclick: async () => {
+        if (det.value.trim().length < 5) { toast('اكتب تفاصيل المشكلة', true); return; }
+        try { await api('portal/reports', { method: 'POST', body: { type: typ.value, details: det.value.trim(), shipment: s.code, stage: +sel.value } }); toast('البلاغ وصل للشركة على المرحلة'); portalRoute(); }
+        catch (e) { toast(tr(e.message), true); }
+      } }, 'ابعت البلاغ'))));
+  }
+  return out.length ? h('div', {}, out) : null;
+}
 async function portalShipment(code) {
   let s; try { s = await api('portal/shipment/' + encodeURIComponent(code)); } catch (e) { portalShell('shipment', h('a', { class: 'btn ghost sm dz-back', href: '#/home' }, '→ كل الرحلات'), h('p', { class: 'err' }, e.message)); return; }
   const times = {}; for (const t of s.timeline) times[t.status] = pTime(t.at);
@@ -8822,6 +8919,7 @@ async function portalShipment(code) {
     s.det ? h('div', { class: 'panel' }, h('h4', {}, 'العطلات (أيام تعطيل السيارة)'), detParty(s.det, s.currency), s.det.status === 'معتمدة' ? h('div', { class: 'info', style: 'margin-top:8px' }, row('أيام الانتظار في التحميل', fmtNum(s.det.load_days || 0)), row('أيام الانتظار في التعتيق', fmtNum(s.det.unload_days || 0)), row('أيام العطلة المحتسبة', fmtNum(s.det.days || 0)), s.det.amount != null ? row('قيمة العطلة', pMoney(s.det.amount, s.currency)) : null) : h('div', { class: 'muted', style: 'margin-top:6px' }, 'لا توجد عطلات معتمدة على هذه الرحلة.')) : null,
     s.rent ? h('div', { class: 'panel' }, h('h4', {}, 'فواتير الإيجار'), s.rent.bills.length ? h('table', { class: 'mini brk' }, h('thead', {}, h('tr', {}, ['رقم الفاتورة', 'الفترة', 'الكمية', ...(s.rent.bills.some(b => b.amount != null) ? ['المبلغ'] : [])].map(x => h('th', {}, x)))), h('tbody', {}, s.rent.bills.map(b => h('tr', { style: 'cursor:default' }, h('td', { dir: 'ltr' }, b.code), h('td', {}, rentPeriod(b)), h('td', { class: 'num' }, `${fmtNum(b.qty)} ${tr(s.rent.unit)}`), b.amount != null ? h('td', { class: 'num' }, pMoney(b.amount, s.currency)) : null)))) : h('div', { class: 'muted' }, 'لا توجد فواتير إيجار معتمدة على هذه الرحلة بعد.')) : null,
     s.breakdown ? h('div', { class: 'panel' }, h('h4', {}, 'حساب الرحلة'), h('table', { class: 'mini brk' }, h('tbody', {}, s.breakdown.map(x => h('tr', { class: x.k === 'sum' ? 'sum' : '', style: 'cursor:default' }, h('td', {}, x.l), h('td', { class: 'num' }, x.k === 'num' ? fmtNum(x.v) : pMoney(x.v, s.currency)))))), h('div', { style: 'margin-top:8px' }, h('span', { class: 'badge' }, s.pay_status)), s.commission ? h('div', { class: 'det-line', style: 'margin-top:10px' }, h('b', {}, 'العمولة (حساب بعملتها)'), h('span', {}, 'المستحق: ', h('b', {}, pMoney(s.commission.invoiced, s.commission.currency))), h('span', {}, 'المدفوع: ', h('b', {}, pMoney(s.commission.paid, s.commission.currency))), h('span', {}, 'المتبقي: ', h('b', {}, pMoney(s.commission.remaining, s.commission.currency)))) : null) : 'price' in s ? h('div', { class: 'panel muted' }, 'حساب الرحلة هيظهر هنا بعد تسجيل النولون.') : null,
+    portalTripActions(s),
     ratingBox(s.code, 'client'),
     h('div', { class: 'panel' }, h('h4', {}, 'تسلسل الرحلة'), s.timeline.map(t => h('div', { class: 'tl-i' }, h('b', {}, t.status), h('small', { class: 'muted' }, ' — ' + pTime(t.at))))));
   if (!s.live) return;
