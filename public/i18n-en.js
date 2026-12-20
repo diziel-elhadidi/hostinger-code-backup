@@ -15529,5 +15529,21 @@ window.I18N_EN={
   "الدليل: تيست بيعدي، أو سكرين من متصفح حقيقي، أو سطر لوج. مش كلام.":"Proof is a passing test, a screenshot from a real browser, or a log line. Not words.",
   "معايير القبول: ألوان الهوية بس (كحلي #1B2A31 وأبيض) في المودين، مفيش زرار مخفي بلا سبب، مفيش زرار ميت، كل شاشة توصلها من القايمة، مفيش شاشة معلّقة.":"Acceptance: identity colors only (navy #1B2A31 and white) in both modes, no hidden button without a reason, no dead button, every screen reachable from the menu, no orphan screen.",
   "كل خطوة تتسجل: مين عملها وامتى.":"Every step is logged: who did it and when.",
-  "مفيش حد يغيّر حالة مهمة غير صاحبها بالسحب — مفيش إقفال تلقائي.":"Only a person changes a task's status, by dragging it. No automatic closing."
+  "مفيش حد يغيّر حالة مهمة غير صاحبها بالسحب — مفيش إقفال تلقائي.":"Only a person changes a task's status, by dragging it. No automatic closing.",
+  "المؤشرات والتقارير":"KPIs & reports",
+  "الطاقة الاستيعابية":"Capacity",
+  "خدمة العملاء":"Customer service",
+  "الالتزام بالإجراءات":"SOP compliance",
+  "لوحة المؤشرات":"KPI board",
+  "التقرير الشهري":"Monthly report",
+  "الأهداف":"Targets",
+  "سجل التذاكر":"Ticket log",
+  "رضا العميل":"Customer satisfaction",
+  "التغطية والفجوة":"Coverage & gap",
+  "التوزيع بين العملاء":"Allocation by client",
+  "حجز العربية":"Truck reservation",
+  "استخدام الأسطول":"Fleet utilisation",
+  "مفيش نقلات منفّذة في الشهر ده.":"No delivered trips this month.",
+  "مفيش مهام في الشهر ده.":"No tasks this month.",
+  "مفيش تذاكر لسه.":"No tickets yet."
 };

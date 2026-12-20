@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 90077,
+   "ui": 90093,
    "enum": 1
   },
   "counts": {
-   "total": 15643,
+   "total": 15659,
    "error": 2082,
-   "ui": 13448,
+   "ui": 13464,
    "enum": 113
   }
  },
@@ -78454,6 +78454,86 @@
   "ui.90076": {
    "ar": "مفيش حد يغيّر حالة مهمة غير صاحبها بالسحب — مفيش إقفال تلقائي.",
    "en": "Only a person changes a task's status, by dragging it. No automatic closing.",
+   "src": "ui"
+  },
+  "ui.90077": {
+   "ar": "المؤشرات والتقارير",
+   "en": "KPIs & reports",
+   "src": "ui"
+  },
+  "ui.90078": {
+   "ar": "الطاقة الاستيعابية",
+   "en": "Capacity",
+   "src": "ui"
+  },
+  "ui.90079": {
+   "ar": "خدمة العملاء",
+   "en": "Customer service",
+   "src": "ui"
+  },
+  "ui.90080": {
+   "ar": "الالتزام بالإجراءات",
+   "en": "SOP compliance",
+   "src": "ui"
+  },
+  "ui.90081": {
+   "ar": "لوحة المؤشرات",
+   "en": "KPI board",
+   "src": "ui"
+  },
+  "ui.90082": {
+   "ar": "التقرير الشهري",
+   "en": "Monthly report",
+   "src": "ui"
+  },
+  "ui.90083": {
+   "ar": "الأهداف",
+   "en": "Targets",
+   "src": "ui"
+  },
+  "ui.90084": {
+   "ar": "سجل التذاكر",
+   "en": "Ticket log",
+   "src": "ui"
+  },
+  "ui.90085": {
+   "ar": "رضا العميل",
+   "en": "Customer satisfaction",
+   "src": "ui"
+  },
+  "ui.90086": {
+   "ar": "التغطية والفجوة",
+   "en": "Coverage & gap",
+   "src": "ui"
+  },
+  "ui.90087": {
+   "ar": "التوزيع بين العملاء",
+   "en": "Allocation by client",
+   "src": "ui"
+  },
+  "ui.90088": {
+   "ar": "حجز العربية",
+   "en": "Truck reservation",
+   "src": "ui"
+  },
+  "ui.90089": {
+   "ar": "استخدام الأسطول",
+   "en": "Fleet utilisation",
+   "src": "ui"
+  },
+  "ui.90090": {
+   "ar": "مفيش نقلات منفّذة في الشهر ده.",
+   "en": "No delivered trips this month.",
+   "src": "ui"
+  },
+  "ui.90091": {
+   "ar": "مفيش مهام في الشهر ده.",
+   "en": "No tasks this month.",
+   "src": "ui"
+  },
+  "ui.90092": {
+   "ar": "مفيش تذاكر لسه.",
+   "en": "No tickets yet.",
    "src": "ui"
   }
  }

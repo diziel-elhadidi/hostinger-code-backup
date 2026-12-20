@@ -18,8 +18,8 @@ const nf = (m) => { const e = new Error(m); e.status = 404; return e; };
 const forbid = (m) => { const e = new Error(m); e.status = 403; return e; };
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 120);
 
-function campaignOf(code) { try { return D.db.prepare('SELECT * FROM campaigns WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } }
-function contentOf(id) { try { return D.db.prepare('SELECT * FROM content_items WHERE id=?').get(+id) || null; } catch (e) { return null; } }
+function campaignOf(code) { try { return D.db.prepare('SELECT * FROM campaigns WHERE 1=1' + D.noTest('campaigns') + ' code=?').get(String(code || '')) || null; } catch (e) { return null; } }
+function contentOf(id) { try { return D.db.prepare('SELECT * FROM content_items WHERE 1=1' + D.noTest('content_items') + ' id=?').get(+id) || null; } catch (e) { return null; } }
 
 function link(id, campaign, u) {
   const c = contentOf(id); if (!c) throw nf('المحتوى رقم ' + id + ' غير موجود');
@@ -38,8 +38,8 @@ function report(q) {
   const o = q || {};
   const from = clip(o.from, 10), to = clip(o.to, 10);
   const inRange = (r) => { const d = String(r.published_at || r.scheduled_at || r.created_at || '').slice(0, 10); return (!from || d >= from) && (!to || d <= to); };
-  const items = D.db.prepare('SELECT * FROM content_items').all().filter(inRange);
-  const camps = D.db.prepare('SELECT * FROM campaigns ORDER BY id DESC').all();
+  const items = D.db.prepare('SELECT * FROM content_items WHERE 1=1' + D.noTest('content_items') + '').all().filter(inRange);
+  const camps = D.db.prepare('SELECT * FROM campaigns WHERE 1=1' + D.noTest('campaigns') + ' ORDER BY id DESC').all();
   const by = {};
   for (const cp of camps) by[cp.code] = { campaign: cp.code, name: cp.name || '', active: !!cp.active, start_date: cp.start_date || null, end_date: cp.end_date || null, content: 0, published: 0, scheduled: 0, draft: 0, views: 0, clicks: 0, leads: 0, channels: {} };
   const orphan = [];

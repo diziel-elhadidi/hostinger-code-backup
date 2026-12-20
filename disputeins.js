@@ -35,7 +35,7 @@ ensure();
 function incidentOf(code) { return D.db.prepare('SELECT * FROM incidents WHERE code=?').get(String(code || '')) || null; }
 function declaredFromOp(op) {
   if (!op) return null;
-  try { const r = D.db.prepare('SELECT declared_value FROM operations WHERE code=?').get(String(op)); return r && r.declared_value != null ? Number(r.declared_value) : null; } catch (e) { return null; }
+  try { const r = D.db.prepare('SELECT declared_value FROM operations WHERE 1=1' + D.noTest('operations') + ' code=?').get(String(op)); return r && r.declared_value != null ? Number(r.declared_value) : null; } catch (e) { return null; }
 }
 
 function view(code) {
