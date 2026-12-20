@@ -85,7 +85,9 @@ function summary(rows, of_, u, now) {
     to_decide: !market && live.some(q => q.status === ST.replied) && !acc.length, with_client: market && live.some(q => q.status === ST.replied) && taken(live) < (of_ ? need(of_) : 1) };
   const wavg = (xs) => { const n = xs.reduce((a, x) => a + x.w, 0); return n ? r2(xs.reduce((a, x) => a + x.v * x.w, 0) / n) : null; };
   const cmp = priced.map(q => ({ q, v: perTruck(q, of_), cv: clientPrice(q, of_), w: +q.take || +q.trucks || 1 })).filter(x => x.v != null).sort((a, b) => a.v - b.v); const ca = cmp.filter(x => x.q.status === ST.accepted);
-  if (seeS(u)) { s.lowest = cmp.length ? cmp[0].v : null; s.lowest_quote = cmp.length ? cmp[0].q.code : null; s.highest = cmp.length ? cmp[cmp.length - 1].v : null; s.chosen = wavg(ca.map(x => ({ v: x.v, w: x.w }))); }
+  // UJ-DEP-11 (2026-12-21): الأقل والأعلى والمتوسط من مكان واحد — الحساب في quotecmp.js (ملف نقي متست)
+  const CMP = require('./quotecmp').compare(cmp.map(x => x.v));
+  if (seeS(u)) { s.lowest = CMP.lowest; s.lowest_quote = cmp.length ? cmp[0].q.code : null; s.highest = CMP.highest; s.average = CMP.average; s.median = CMP.median; s.spread_pct = CMP.spread_pct; s.priced_count = CMP.n; s.chosen = wavg(ca.map(x => ({ v: x.v, w: x.w }))); }
   if (seeC(u)) { s.lowest_client = cmp.length ? cmp[0].cv : null; s.chosen_client = wavg(ca.map(x => ({ v: x.cv, w: x.w }))); s.client_price = of_ && of_.price != null ? of_.price : null; s.commission = commOf(of_); if (!s.lowest_quote && cmp.length) s.lowest_quote = cmp[0].q.code; }
   if (seeAll(u)) { const cost = s.chosen ?? s.lowest; const sell = s.client_price ?? s.chosen_client ?? s.lowest_client; s.margin = cost != null && sell != null ? r2(sell - cost) : null; s.margin_pct = s.margin != null && sell > 0 ? r2(s.margin / sell) : null; }
   return s;
