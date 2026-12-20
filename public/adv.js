@@ -157,7 +157,7 @@ var ADV = {};
 
   ADV.growth = async (main, tabArg) => {
     const meta = await api('growth/meta'); let tab = tabArg || ADV._gtab || 'content'; ADV._gtab = tab;
-    const tabs = [['content', 'المحتوى'], ['campaigns', 'الحملات'], ...(canCodes() ? [['codes', 'أكواد التسجيل']] : []), ...(canRew() ? [['rewards', 'المكافآت']] : []), ...(['admin', 'executive', 'data', 'sales'].includes(user().role) ? [['referrers', 'الإحالات والمستقطبين']] : []), ['report', 'التقرير الأسبوعي'], ...(['admin', 'executive'].includes(user().role) ? [['settings', 'إعدادات النمو']] : [])];
+    const tabs = [['content', 'المحتوى'], ['campaigns', 'الحملات'], ...(canCodes() ? [['codes', 'أكواد التسجيل']] : []), ...(canRew() ? [['rewards', 'المكافآت']] : []), ...(['admin', 'executive', 'data', 'sales'].includes(user().role) ? [['referrers', 'الإحالات والمستقطبين']] : []), ['channels', 'قنوات الوصول'], ['report', 'التقرير الأسبوعي'], ...(['admin', 'executive'].includes(user().role) ? [['settings', 'إعدادات النمو']] : [])];
     const body = h('div', {}); const bar = h('div', { class: 'optabs', role: 'tablist' }, tabs.map(([k, l]) => h('button', { class: 'optab' + (k === tab ? ' on' : ''), onclick: () => { ADV.growth(main, k); } }, l)));
     main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'مركز النمو')), bar, body);
     const again = () => ADV.growth(main, tab);
@@ -180,7 +180,21 @@ var ADV = {};
       const form = () => { const nm = h('input'), au = sel(meta.audiences, 'الكل'), ch = sel([['', '—'], ...meta.channels.map(c => [c, c])], ''), sd = h('input', { type: 'date' }), ed = h('input', { type: 'date' }), nt = h('input'); const err = h('div', { class: 'err' });
         modal('حملة جديدة', h('div', {}, fld('اسم الحملة', nm), h('div', { class: 'grid' }, fld('الجمهور', au), fld('القناة', ch), fld('من', sd), fld('إلى', ed)), fld('ملاحظات', nt), err), [h('button', { class: 'btn', onclick: async () => { try { const r = await api('growth/campaigns', { method: 'POST', body: { name: nm.value, audience: au.value, channel: ch.value, start_date: sd.value || null, end_date: ed.value || null, notes: nt.value } }); closeModal(); toast('كود الحملة: ' + r.code); again(); } catch (e) { err.textContent = e.message || String(e); } } }, 'حفظ'), h('button', { class: 'btn ghost', onclick: closeModal }, 'إلغاء')]); };
       body.replaceChildren(h('div', { class: 'actions', style: 'justify-content:flex-start' }, h('button', { class: 'btn gold', onclick: form }, '+ حملة جديدة')), h('p', { class: 'muted' }, 'كود الحملة بيتحط في رابط التسجيل (campaign) فتتحسب التسجيلات لكل حملة.'),
-        tb(['الكود', 'الاسم', 'الجمهور', 'القناة', 'تسجيلات', 'معتمد', 'محتوى', 'مشاهدات', 'عملاء محتملين', ''], d.campaigns.map(c => h('tr', {}, h('td', { dir: 'ltr' }, c.code), h('td', {}, c.name), h('td', {}, c.audience), h('td', {}, c.channel || '—'), h('td', {}, c.stats.signups), h('td', {}, c.stats.approved), h('td', {}, c.stats.content), h('td', {}, c.stats.views), h('td', {}, c.stats.leads), h('td', {}, c.active ? h('button', { class: 'btn ghost sm', onclick: async () => { await api(`growth/campaigns/${c.code}/stop`, { method: 'POST' }); again(); } }, 'إيقاف') : bd('cancelled', 'موقوفة')))), 'لا توجد حملات بعد'));
+        tb(['الكود', 'الاسم', 'الجمهور', 'القناة', 'الرابط المُتتبَّع', 'مشاهدة الصفحة', 'تسجيلات', 'معتمد', 'تحويل %', 'محتوى', 'مشاهدات', 'عملاء محتملين', ''], d.campaigns.map(c => h('tr', {}, h('td', { dir: 'ltr' }, c.code), h('td', {}, c.name), h('td', {}, c.audience), h('td', {}, c.channel || '—'),
+          h('td', {}, h('a', { href: c.link, target: '_blank', rel: 'noopener', dir: 'ltr' }, c.link), ' ', h('button', { class: 'btn ghost sm', onclick: () => { ADV.copy(location.origin + c.link); toast('اتنسخ رابط الحملة'); } }, 'انسخ')),
+          h('td', {}, c.stats.landing), h('td', {}, c.stats.signups), h('td', {}, c.stats.approved), h('td', {}, c.stats.landing ? Math.round((c.stats.signups / c.stats.landing) * 1000) / 10 + '%' : '—'),
+          h('td', {}, c.stats.content), h('td', {}, c.stats.views), h('td', {}, c.stats.leads), h('td', {}, c.active ? h('button', { class: 'btn ghost sm', onclick: async () => { await api(`growth/campaigns/${c.code}/stop`, { method: 'POST' }); again(); } }, 'إيقاف') : bd('cancelled', 'موقوفة')))), 'لا توجد حملات بعد'));
+    } else if (tab === 'channels') {
+      // UJ-AQC-1 · UJ-MK-09: القنوات اللي بيوصلوا منها، والتحويل من قناة لعميل — من /api/source-report
+      let d = null, err = '';
+      try { d = await api('source-report'); } catch (e) { err = e.message || String(e); }
+      if (!d) { body.replaceChildren(h('div', { class: 'err' }, err || 'مش قادر أقرا تقرير القنوات')); return; }
+      body.replaceChildren(
+        h('div', { class: 'asst-chk info' }, 'التحويل = التسجيلات اللي بقى ليها عميل ÷ تسجيلات القناة. القنوات من قايمة واحدة، وأي قيمة برّاها بتتحسب «أخرى» — مش بتختفي.'),
+        tb(['القناة', 'طلبات', 'عروض', 'اتفقنا', 'نقلات', 'مبيعات', 'تسجيلات', 'معتمد', 'عملاء', 'تحويل %'],
+          d.rows.map(r => h('tr', {}, h('td', {}, r.channel), h('td', {}, r.requests), h('td', {}, r.offers), h('td', {}, r.agreed), h('td', {}, r.ops), h('td', {}, r.money), h('td', {}, r.signups), h('td', {}, r.approved), h('td', {}, r.clients), h('td', {}, r.conv_pct == null ? '—' : r.conv_pct + '%'))).concat([
+            h('tr', { style: 'font-weight:800' }, h('td', {}, 'الإجمالي'), h('td', {}, d.total.requests), h('td', {}, d.total.offers), h('td', {}, d.total.agreed), h('td', {}, d.total.ops), h('td', {}, d.total.money), h('td', {}, d.total.signups), h('td', {}, d.total.approved), h('td', {}, d.total.clients), h('td', {}, d.total.conv_pct == null ? '—' : d.total.conv_pct + '%'))]),
+          'مفيش بيانات قنوات بعد'));
     } else if (tab === 'codes') {
       // UJ-RF-2: كود مُصدر من الشركة — بيتولّد هنا وبيتبعت بإيد الموظف على واتساب
       const d = await api('growth/codes');
