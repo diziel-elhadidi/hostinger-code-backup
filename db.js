@@ -359,6 +359,21 @@ const SCHEMA_VER = '2026-12-18-truck-maint-carrier-equip-restoredrill';   // 4 �
   } catch (e) { console.error('pre-upgrade backup failed:', e.message); }
 })();
 migrate();
+// 2026-12-20: review_account بيتقرأ في server.js/notify.js/finpermit.js — لازم يتضاف في الهجرة قبل أي prepare.
+// قاعدة جديدة كانت بتتعمل من غير العمود، وأول استعلام عليه كان بيفشل (ولاقينا الفشل مبلوع في licalert).
+try {
+  if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'review_account')) {
+    db.exec('ALTER TABLE users ADD COLUMN review_account INTEGER DEFAULT 0');
+    console.log('migrate: users.review_account added');
+  }
+} catch (e) { console.error('MIGRATION FAILED users.review_account: ' + e.message); throw e; }
+// 2026-12-20: نفس العيب على tasks — optask.ensureEdit/tasksync بيكتبوا auto_key و fields_auto،
+// والعمودين مش في سكيما tasks، فأي مهمة آلية على قاعدة جديدة كانت بتفشل والخطأ مبلوع في server.js.
+try {
+  const tc = new Set(db.prepare('PRAGMA table_info(tasks)').all().map((c) => c.name));
+  if (!tc.has('auto_key')) { db.exec('ALTER TABLE tasks ADD COLUMN auto_key TEXT'); console.log('migrate: tasks.auto_key added'); }
+  if (!tc.has('fields_auto')) { db.exec('ALTER TABLE tasks ADD COLUMN fields_auto TEXT'); console.log('migrate: tasks.fields_auto added'); }
+} catch (e) { console.error('MIGRATION FAILED tasks.auto_key/fields_auto: ' + e.message); throw e; }
 // 2026-12-19 (CI): بعد migrate — migrate هي اللي بتعمل جدول tasks من meta (54 عمود، من غير verified_at)،
 // فالتطبيق قبلها كان بيلاقي الجدول لسه مش موجود ويعدي، وبعدها الإدراج يفشل: no column named verified_at.
 try { const _sb = require('./schemaboot').applyOn(db, { schema: false }); if (_sb && _sb.failed && _sb.failed.length) console.error('[schemaboot] failed: ' + _sb.failed.join(' | ')); }
