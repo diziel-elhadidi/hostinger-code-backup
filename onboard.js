@@ -61,11 +61,12 @@ function trackSignup(uid, b, req) {
     D.db.prepare('UPDATE signups SET src_channel=?, referrer=?, utm=?, heard_from=? WHERE user_id=?').run(ch, ref || null, Object.keys(utm).length ? JSON.stringify(utm) : null, heard || null, uid);
   } catch { /* التتبع ما يوقفش التسجيل */ }
 }
-function createApplicant({ kind, name, phone, username, salt, hash, email, google_sub, contact, address, note, trucks_count, ip, agent, marketing, client_class, supplier_class, provider_specialty, ref_code, bad, HttpErr }) {
+function createApplicant({ kind, name, phone, username, salt, hash, email, google_sub, contact, address, note, trucks_count, ip, agent, marketing, client_class, supplier_class, provider_specialty, ref_code, ref_soft, bad, HttpErr }) {
   return D.tx(() => {
     const uid = Number(D.db.prepare('INSERT INTO users(username,name,role,salt,hash,perms,phone,email,google_sub,active,must_change,created_at) VALUES(?,?,?,?,?,?,?,?,?,1,0,?)').run(username, name, ROLE, salt || null, hash || null, JSON.stringify({ kind }), phone || null, email || null, google_sub || null, D.now()).lastInsertRowid);
     const RF = require('./referral'); RF.myCode(uid);   // 2026-12-11: كود الحساب نفسه يُولَّد مع إنشاء الحساب
-    if (ref_code) RF.attach(uid, { code: ref_code, kind, phone, ip, bad, HttpErr });   // الكود الذي جاء بالحساب يُحفظ على الحساب نفسه — كود خطأ = المعاملة كلها ترجع
+    // UJ-RF-1: كود جاي من لينك مشاركة (?ref=) لينك قديم أو كود غلط ما يمنعش التسجيل — الكود اللي المستخدم بيكتبه بإيده بيفضل شرط (كود غلط = الحساب ما بيتعملش)
+    if (ref_code) { if (ref_soft) { try { RF.attach(uid, { code: ref_code, kind, phone, ip, bad, HttpErr }); } catch (e) { } } else RF.attach(uid, { code: ref_code, kind, phone, ip, bad, HttpErr }); }   // الكود الذي جاء بالحساب يُحفظ على الحساب نفسه
     const sid = Number(D.db.prepare('INSERT INTO signups(user_id,kind,name,phone,contact,address,note,trucks_count,status,created_at,ip,agent,client_class,supplier_class,provider_specialty) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(uid, kind, name, phone || null, contact || null, address || null, note || null, trucks_count ?? null, ST.pending, D.now(), ip || null, agent || null, kind === 'client' && client_class === 'فرد' ? 'فرد' : null, supplier_class || null, kind === 'supplier' && supplier_class === 'خدمة' ? (provider_specialty || null) : null).lastInsertRowid);
     const ins = D.db.prepare('INSERT INTO signup_docs(signup_id,title,status,requested_by,requested_at,optional) VALUES(?,?,?,?,?,?)');
     // بند ٦٤٩: مزود الخدمة (supplier_class='خدمة') مش ناقل — مستنداته هي SERVICE_PROVIDER_DOCS بدل الـ٥ مستندات الخاصة بالأسطول
@@ -149,7 +150,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     // كود الإحالة (2026-12-11): تطبيق العميل بيبعته في خانة agent، والتسجيل الصريح في ref_code/code. كود غلط = الحساب ما بيتعملش.
     let refCode = clip(b.ref_code || b.code, 30); if (!refCode && kind === 'client') refCode = clip(b.agent, 30);   // تطبيق العميل فقط هو الذي يرسل كود الإحالة في خانة agent (السائق/المورد يرسلون كود الوكيل هناك)
     const h = D.hashPw(String(b.password));
-    const uid = createApplicant({ kind, name, phone, username: phone, salt: h.salt, hash: h.hash, contact, address: clip(b.address, 200), note: clip(b.note, 500), trucks_count: Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ip, agent, marketing: b.marketing === true, client_class: clip(b.client_class, 10), supplier_class: kind === 'supplier' ? scls : null, provider_specialty: kind === 'supplier' && scls === 'خدمة' ? pspec : null, ref_code: refCode, bad, HttpErr });
+    const uid = createApplicant({ kind, name, phone, username: phone, salt: h.salt, hash: h.hash, contact, address: clip(b.address, 200), note: clip(b.note, 500), trucks_count: Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ip, agent, marketing: b.marketing === true, client_class: clip(b.client_class, 10), supplier_class: kind === 'supplier' ? scls : null, provider_specialty: kind === 'supplier' && scls === 'خدمة' ? pspec : null, ref_code: refCode, ref_soft: b.ref_soft === true, bad, HttpErr });
     trackSignup(uid, b, req);
     if (INV) { try { require('./invites').markSignup(INV.code, { sid: (signupOf(uid) || {}).id, uid, phone }); } catch (e) {} }
     D.db.prepare('UPDATE users SET email=? WHERE id=?').run(email, uid);

@@ -134,7 +134,7 @@ function kindOf(u) {
   return 'client';
 }
 
-// ---------- كود الحساب نفسه ----------
+// ---------- UJ-RF-1: كود لكل عميل (وبادئة حسب النوع) ----------
 function myCode(uid) {
   const u = D.db.prepare('SELECT id, username, name, role, party, my_code FROM users WHERE id=?').get(+uid);
   if (!u) return null;
@@ -164,6 +164,7 @@ function backfill() {
 
 // ---------- ربط الكود بالحساب وقت التسجيل ----------
 // يرمي خطأ 400 لو الكود غير موجود أو ليس من نوع التسجيل هذا — والحساب لا يُعمل لأن النداء داخل نفس المعاملة.
+// ---------- UJ-RF-2: كود مُصدر من الشركة (بيوصل على واتساب) ----------
 function attach(uid, o) {
   const bad = (o && o.bad) || ((m) => { const e = new Error(m); e.status = 400; return e; });
   const raw = String((o && o.code) || '').trim();
@@ -190,9 +191,19 @@ function attach(uid, o) {
   return { code: c, referrer_user: ru, referrer_name: null, via: 'issued' };
 }
 
-// ---------- شرط المكافأة: كل رحلة مقفولة للمُحال ----------
+// ---------- شرط المكافأة: رحلة مكتملة ومقفولة ماليًا للمُحال (UJ-RF-4 · UJ-RF-4.1) ----------
+// UJ-RF-4: مفيش مكافأة على حساب لسه ما خلّصش أول نقلة — الاستحقاق بيبدأ من النقلة المكتملة.
+// UJ-RF-4.1: النقلة لازم تكون «مقفلة مالياً» (الحالة اللي بيحطها حارس الإقفال المالي: تحصيل كامل + تسوية المورد + إثبات تسليم).
 function closedOps() {
   try { const K = require('./compute'); const c = K.computeAll(); return (c && c.R && c.R.operations) || []; } catch (e) { return []; }
+}
+function closedSnapshot() {
+  try { const K = require('./compute'); const c = K.computeAll(); return { ops: (c && c.R && c.R.operations) || [], comp: c }; } catch (e) { return { ops: [], comp: null }; }
+}
+// بوابة الدفع (paygate.js) — فحص تاني على نفس النقلة، من غير أي رقم جديد: لو شايفة ناقص، المكافأة تتسجل blocked للمراجعة.
+function payGateCheck(opCode, comp) {
+  if (!comp) return { checked: false, ok: true };
+  try { const PG = require('./paygate'); const r = PG.check(String(opCode), comp); return { checked: true, ok: !!(r && r.ok !== false), missing: (r && r.missing) || 0, cur: (r && r.cur) || '', why: (r && r.why) || null }; } catch (e) { return { checked: false, ok: true }; }
 }
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const tripDate = (o) => String((o && (o.delivery_date || o.end_date || o.start_date)) || '');
@@ -208,14 +219,15 @@ function closedTrips(ops, u) {
 function firstTrip(ops, u) { const t = closedTrips(ops, u); return t.length ? t[0].code : null; }
 
 // ---------- تسجيل المكافأة (يُنادى من المؤقّت الدوري، لا من القراءة) ----------
-function sweep(opsArg) {
+function sweep(opsArg, compArg) {
   ensureRewardCols();
   const C = rcfg();
   const rows = D.db.prepare('SELECT id, username, name, role, party, phone, ref_code, referrer_user FROM users WHERE referrer_user IS NOT NULL AND COALESCE(active,1)=1').all();
   expireSweep();
   if (!rows.length) return { checked: 0, added: 0, value: C.referrer, referee: C.referee, enabled: C.enabled };
-  const ops = opsArg || closedOps();
-  let added = 0, trips = 0, capped = 0;
+  const snap = opsArg ? { ops: opsArg, comp: compArg || null } : closedSnapshot();
+  const ops = snap.ops, comp = snap.comp;
+  let added = 0, trips = 0, capped = 0, payblocked = 0;
   for (const u of rows) {
     const ts = closedTrips(ops, u);
     if (!ts.length) continue;
@@ -227,8 +239,10 @@ function sweep(opsArg) {
       // UJ-RF-3: ناحيتين — المُحيل والمُحال — كل واحدة بقيمتها، والاتنين على نفس النقلة
       // 2026-12-20 (دمج wp-price-ref): فحص التحايل بيمنع الصرف مش التسجيل — الصف بيتكتب blocked للمراجعة
       const fraud = fraudReason(u, ref);
-      const status = fraud ? 'blocked' : 'eligible';
-      const note = fraud ? ('مرفوض: ' + (FRAUD_TEXT[fraud] || fraud)) : null;
+      const pay = payGateCheck(t.code, comp);   // UJ-RF-4.1: مقفولة ماليًا + بوابة الدفع مش شايفة ناقص
+      const status = fraud ? 'blocked' : (pay.ok ? 'eligible' : 'blocked');
+      const note = fraud ? ('مرفوض: ' + (FRAUD_TEXT[fraud] || fraud))
+        : (pay.ok ? null : ('النقلة مقفولة ماليًا بس بوابة الدفع شايفة ناقص ' + (pay.missing || 0) + ' ' + (pay.cur || '') + ' — للمراجعة'));
       const sides = [['referrer', ref, C.referrer], ['referee', u, C.referee]];
       for (const [side, who, rawValue] of sides) {
         if (!(rawValue > 0)) continue;   // القيمة صفر = الناحية دي مش مفعّلة (الرقم من الإعدادات)
@@ -238,14 +252,15 @@ function sweep(opsArg) {
           .run(ref.id, ref.name || ref.username, u.ref_code || null, u.id, kindOf(u), u.party || null, t.code, cap.amount, status, note, D.now(), isTest, side, who.id, expiresAt(C.days), cap.capped ? 1 : 0);
         if (ins.changes) {
           added++;
+          if (!fraud && !pay.ok) payblocked++;   // UJ-RF-4.1: صف متوقف للمراجعة بسبب بوابة الدفع
           try { D.audit('system', fraud ? 'reward_blocked' : 'reward_eligible', 'rewards', String(ins.lastInsertRowid), { trip: t.code, side, value: cap.amount, capped: cap.capped, expires: expiresAt(C.days), fraud: fraud || null }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:audit' }); } catch (x) {} }
           log(fraud ? 'reward_blocked' : 'reward_eligible', u.ref_code, u.id, ref.id, { trip: t.code, side, value: cap.amount, fraud: fraud || null });
-          if (!fraud) notifyReferrer(ref.id, 'مكافأة إحالة مستحقة', 'حساب دخل بكودك خلّص نقلة ' + t.code + ' — المكافأة ' + cap.amount + ' ج.م مستحقة.', 'ref-reward-' + t.code + '-' + side);
+          if (status === 'eligible') notifyReferrer(ref.id, 'مكافأة إحالة مستحقة', 'حساب دخل بكودك خلّص نقلة ' + t.code + ' — المكافأة ' + cap.amount + ' ج.م مستحقة.', 'ref-reward-' + t.code + '-' + side);
         }
       }
     }
   }
-  return { checked: rows.length, added, trips, capped, value: C.referrer, referee: C.referee, cap: C.cap, days: C.days, enabled: C.enabled };
+  return { checked: rows.length, added, trips, capped, payblocked, value: C.referrer, referee: C.referee, cap: C.cap, days: C.days, enabled: C.enabled };
 }
 
 // ---------- UJ-RF-3 · 5 · 6: مكافأة الناحيتين + سقف ومدة + صرف رصيد/خصم ----------
@@ -341,12 +356,13 @@ function rewardsSummary() {
   return { settings: C, by_status: by, total_eligible: (by.eligible || {}).amount || 0, total_redeemed: (by.redeemed || {}).amount || 0, total_paid_cash: (by.paid || {}).amount || 0, total_expired: (by.expired || {}).amount || 0 };
 }
 
-// ---------- شاشة العميل: كودي ولينك المشاركة واللي جبتهم ونشاطهم ومكافآتي ----------
+// ---------- UJ-RF-1.1: شاشة العميل — كوده ولينك المشاركة واللي جابهم (أسماء وأرقام مقنّعة) ومكافآته ----------
 const maskName = (n) => { const p = String(n || '').trim().split(/\s+/).filter(Boolean); return p.length ? p.slice(0, 2).join(' ') : 'حساب'; };
 const maskPhone = (p) => { const s = String(p || '').replace(/\s+/g, ''); return s.length >= 6 ? s.slice(0, 4) + '****' + s.slice(-2) : ''; };
 function shareLink(code, origin) {
+  // UJ-RF-1: لينك المشاركة بيفتح تسجيل الموقع بالكود جاهز (?ref=) — الكود يتقرا في public/app.js ويروح مع طلب التسجيل.
   const base = String(origin || '').replace(/\/+$/, '') || 'https://test.diziel.app';
-  return base + '/app/client/?ref=' + encodeURIComponent(String(code || ''));
+  return base + '/?ref=' + encodeURIComponent(String(code || '')) + '#signup';
 }
 function myView(uid, origin) {
   const u = D.db.prepare('SELECT id, username, name, role, party, phone, my_code FROM users WHERE id=?').get(+uid);
@@ -465,4 +481,4 @@ function start() {
 ensure();
 start();
 
-module.exports = { ensure, myCode, attach, sweep, redeem, rewardsSummary, rcfg, capAmount, expiresAt, ensureRewardCols, expireSweep, report, removalItem, firstTrip, closedTrips, myView, shareLink, kindOf, isTestAccount, GENERIC, DEC_CODE, DEC_MSG, backfill, start, fraudScan, fraudReason, byChannel, channelOf, notifyReferrer, FRAUD_TEXT };
+module.exports = { ensure, myCode, attach, sweep, redeem, rewardsSummary, rcfg, capAmount, expiresAt, ensureRewardCols, expireSweep, report, removalItem, firstTrip, closedTrips, closedOps, closedSnapshot, payGateCheck, myView, shareLink, kindOf, isTestAccount, GENERIC, DEC_CODE, DEC_MSG, backfill, start, fraudScan, fraudReason, byChannel, channelOf, notifyReferrer, FRAUD_TEXT };
