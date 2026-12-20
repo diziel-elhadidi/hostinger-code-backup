@@ -4096,19 +4096,8 @@ function syncLeadOffers(code, stage, u, reason) {
   }
   return res;
 }
-// تحويل عميل محتمل لعميل: عميل جديد بنفس البيانات، والعروض والتواصل والتعليقات بتتنقل له
-function leadToClient(ex, type, u) {
-  return D.tx(() => {
-      const np = { name: ex.name, type: type, phone: ex.phone, contact: ex.contact, address: ex.address, reg_date: K.todayISO(), status: 'نشط', sales_emp: ex.sales_emp, notes: ex.notes }; AP.stampNew('parties', np, u); ID.canonize('parties', np); ID.check('parties', np, null, K.computeAll(), bad, { skip: { leads: ex.code } });
-      const c = D.insert('parties', np, u.username);
-      D.update('leads', ex.code, { client: c, stage: 'تم الفوز' }, u.username);
-      D.db.prepare('UPDATE sales_quotes SET client=? WHERE lead=? AND client IS NULL').run(c, ex.code);   // عروض الأسعار (المبيعات) بتنتقل للعميل الجديد
-      const offs = D.db.prepare('UPDATE offers SET client=? WHERE lead=? AND client IS NULL').run(c, ex.code).changes;   // عروض الفرصة بتتنقل للعميل الجديد
-      D.db.prepare("UPDATE comments SET ref_e='parties', ref_code=? WHERE ref_e='leads' AND ref_code=?").run(c, ex.code);
-      const moved = D.db.prepare('UPDATE interactions SET party=?, lead=NULL WHERE lead=?').run(c, ex.code).changes; D.bump(); D.audit(u.username, 'lead_convert', 'leads', ex.code, { client: c, interactions_moved: moved, offers_moved: offs });
-      return c;
-    });
-}
+// تحويل عميل محتمل لعميل (UJ-AQC-4): الكود نفسه اتنقل لـleadconvert.js عشان يبقى قابل للاختبار — السلوك زي ما هو
+const leadToClient = require('./leadconvert').toClient;
 const MCP = require('./mcp');   // ربط Claude (MCP + OAuth): قراءة فقط، بنفس صلاحيات المستخدم
 function servePreview(req, res, url, dir) {
   const fs = require('fs'), path = require('path');

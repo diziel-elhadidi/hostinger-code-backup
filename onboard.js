@@ -59,6 +59,8 @@ function trackSignup(uid, b, req) {
     const s = String(utm.source || '').toLowerCase(); let ch = HEARD[heard] || null;
     if (!ch) { const t = s + ' ' + host; ch = /whatsapp|wa\.me/.test(t) ? 'واتساب' : /facebook|fb\.|instagram|tiktok|twitter|t\.co|x\.com|linkedin|youtube|snapchat/.test(t) ? 'سوشيال' : 'الموقع'; }
     D.db.prepare('UPDATE signups SET src_channel=?, referrer=?, utm=?, heard_from=? WHERE user_id=?').run(ch, ref || null, Object.keys(utm).length ? JSON.stringify(utm) : null, heard || null, uid);
+    // UJ-ADS-4 (2026-12-21): كود الحملة من utm_campaign في رابط الإعلان — بتتحقق إنها حملة موجودة قبل الكتابة
+    try { require('./campaignattr').set(uid, utm.campaign || b.campaign || ''); } catch (e) { }
   } catch { /* التتبع ما يوقفش التسجيل */ }
 }
 function createApplicant({ kind, name, phone, username, salt, hash, email, google_sub, contact, address, note, trucks_count, ip, agent, marketing, client_class, supplier_class, provider_specialty, ref_code, ref_soft, bad, HttpErr }) {
@@ -169,8 +171,9 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     const tc = Math.trunc(+b.trucks_count);
     if (noPw) {   // طلب انضمام مورد: سجل بانتظار المراجعة من غير حساب، والحساب يُعمل وقت الموافقة
       const sid = Number(D.db.prepare('INSERT INTO signups(user_id,kind,name,phone,contact,address,note,trucks_count,status,created_at,ip,agent,client_class,supplier_class,provider_specialty,email,no_account) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(0, kind, name, phone, contact, clip(b.address, 200), clip(b.note, 500), Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ST.pending, D.now(), ip || null, agent || null, null, scls, scls === 'خدمة' ? pspec : null, email, 1).lastInsertRowid);
-      const utm = {}; if (b.source) utm.source = clip(b.source, 60); if (b.lang) utm.lang = clip(b.lang, 8);
+      const utm = {}; if (b.source) utm.source = clip(b.source, 60); if (b.lang) utm.lang = clip(b.lang, 8); const _u = (b.utm && typeof b.utm === 'object') ? b.utm : {}; if (_u.campaign) utm.campaign = clip(_u.campaign, 60);
       D.db.prepare('UPDATE signups SET src_channel=?, referrer=?, utm=?, marketing_ok=?, marketing_at=? WHERE id=?').run('الموقع', clip(req.headers.referer, 200) || null, Object.keys(utm).length ? JSON.stringify(utm) : null, b.marketing === true ? 1 : 0, b.marketing === true ? D.now() : null, sid);
+      try { const _c = require('./campaignattr'); const _v = _c.codeOf(utm.campaign || b.campaign); if (_v && _c.exists(_v)) D.db.prepare('UPDATE signups SET campaign=? WHERE id=?').run(_v, sid); } catch (e) { }   // UJ-ADS-4: نفس المصدر — كود حملة موجود بس
       D.audit(phone, 'signup_request', 'signups', String(sid), { kind, supplier_class: scls, provider_specialty: scls === 'خدمة' ? pspec : undefined, source: b.source || undefined });
       if (INV) { try { require('./invites').markSignup(INV.code, { sid, uid: 0, phone }); } catch (e) {} }
       return send(res, 200, { ok: true, pending: true, id: sid, name, supplier_class: scls, provider_specialty: scls === 'خدمة' ? pspec : undefined }), true;
