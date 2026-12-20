@@ -132,7 +132,7 @@ function notifyReorder(codes) {
     const ids = NT.staff(['operations', 'admin']);
     if (!ids.length) return 0;
     const body = rows.slice(0, 8).map((x) => x.name + ' (' + x.stock + (x.unit ? ' ' + x.unit : '') + ' ≤ ' + x.min_qty + ')').join(' · ');
-    return NT.notify(ids, { title: 'قطع غيار وصلت حد إعادة الطلب', body, url: '/parts.html', tag: 'parts-reorder', kind: 'parts', type: 'parts', ref_type: 'parts', ref_code: rows[0].code }) || 0;
+    return NT.notify(ids, { title: 'قطع غيار وصلت حد إعادة الطلب', body, url: '/staff/#/parts', tag: 'parts-reorder', kind: 'parts', type: 'parts', ref_type: 'parts', ref_code: rows[0].code }) || 0;
   } catch (e) { return 0; }
 }
 

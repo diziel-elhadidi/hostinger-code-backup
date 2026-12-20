@@ -552,6 +552,7 @@ NAV.push(['acquirers', 'تقرير المستقطبين']);   // بند محمد
 NAV.push(['growth', 'مركز النمو']);   // 2026-12-11: شاشة مركز النمو (adv.js) كانت مكتوبة بس مش متوصلة بالقائمة ولا بالراوتر
 NAV.push(['agentroom', 'غرفة الوكلاء']);   // بند محمد 2026-12-08: كل وكيل بحالته وشغله ووقفه ومكسبه
 NAV.push(['faceapprovals', 'اعتماد صور الوجه']);   // قرار محمد 2026-12-08
+NAV.push(['projects', 'المشاريع'], ['keyaccounts', 'كبار العملاء'], ['parts', 'قطع الغيار']);   // 2026-12-20: المشاريع (٨ بنود) · كبار العملاء (٣) · قطع الغيار (٢)
 NAV.push(['docaccess', 'سجل الوصول للمستندات'], ['privacy', 'خصوصية الأطراف'], ['secrets', 'خزنة الأسرار']);   // 2026-12-20 (UJ-AR-06 · UJ-PRV-9 · UJ-PRV-10): التلات شاشات اللي الـAPI بتاعها كان مبني ومحكوم والواجهة بس ناقصة
 NAV.push(['twofaadmin', 'إدارة التحقق']); NAV.push(['myroom', 'غرفتي'], ['team', 'مهام الفريق'], ['instinct', 'الوكيل']); NAV.push(['changelog', 'سجل التعديلات'], ['library', 'مكتبة المستندات']);   // 2026-12-08: شاشات المالك الثلاث   // لينك مباشر لشاشة /twofa.html   // build batch 01 (main 03:05)
 const HR_ALLOW = { cargotypes: (u) => ['admin', 'executive', 'operations', 'data'].includes(u.role), places: (u) => ['admin', 'executive', 'operations', 'data', 'accountant'].includes(u.role), placeshub: (u) => ['admin', 'executive', 'operations', 'data', 'accountant'].includes(u.role), myhr: (u) => !!(u.hr && u.hr.self), employees: (u) => !!(u.hr && u.hr.team), attendance: (u) => !!(u.hr && u.hr.team), leaves: (u) => !!(u.hr && (u.hr.self || u.hr.approve)), payroll: (u) => !!(u.hr && u.hr.pay) };
@@ -559,7 +560,7 @@ const HR_ALLOW = { cargotypes: (u) => ['admin', 'executive', 'operations', 'data
 function dzSampleBadge(){ return h('span', { class: 'chip dz-sample', style: 'background:#FDE3C8;color:#8a5a00;font-weight:800;margin:0 8px' }, 'بيانات مقترحة — غير حقيقية'); }
 const DZ_SAMPLE_API = { rent_bills: 'rent_bills', expenses: 'expenses', tax: 'tax_payments', supplier_change_requests: 'supplier_change_requests', attendance: 'hr_attendance', leaves: 'hr_leaves', reviews: 'dz_social_links' };
 const DZ_EMPTY_NOTE = ['expenses','rent_bills','interactions','supplier_change_requests','tax','attendance','leaves','partners','reviews','journal','trialbal','income','balancesheet','aging','statement','custody','cashbook','contracts'];
-const NAV_GROUPS = [['', ['dashboard', 'openitems', 'invites', 'depts', 'approvals', 'tasks', 'ratings']], ['المستندات', ['library', 'changelog', 'reviews', 'driverdocs', 'faceapprovals']], ['التشغيل', ['workorders', 'operations', 'places', 'cargotypes', 'opsboard', 'tracking', 'devicesmap', 'waybills', 'shortages', 'incidents']], ['المبيعات والعملاء', ['clients', 'leads', 'offers', 'contracts', 'opencontracts', 'contractrequests', 'interactions', 'incomplete', 'acquirers', 'growth']], ['العروض والتسعير', ['quotes', 'squotes', 'pricing', 'pricelog', 'intlprices']], ['الملاك والأسطول', ['fleet', 'mapplan', 'suppliers', 'trucks', 'license-entry', 'trailers', 'links', 'owner-hub', 'drivers', 'agents', 'agentroom', 'supplier_change_requests']], ['الحسابات', ['ledger', 'journal', 'bank', 'invoices', 'installments', 'statement', 'aging', 'custody', 'rent_bills', 'expenses', 'payaccounts']], ['التقارير والضرايب', ['trialbal', 'income', 'cashproj', 'balancesheet', 'tax']], ['الموظفين', ['myhr', 'employees', 'attendance', 'leaves', 'payroll']], ['التسويق', ['features']], ['الإدارة', ['hq', 'decisions', 'users', 'acctdel', 'settings', 'partners', 'security', 'my2fa', 'twofaadmin', 'testcreds', 'apikeys', 'audit', 'actlog', 'itperms', 'docaccess', 'privacy', 'secrets']], ['النظام', ['docs', 'devdocs', 'automation', 'sitestats', 'demo', 'toolshub', 'sysdec', 'opslog', 'consistency', 'backup', 'leads-import', 'accounts-import', 'dashapp', 'testsite']]];
+const NAV_GROUPS = [['', ['dashboard', 'openitems', 'invites', 'depts', 'approvals', 'tasks', 'ratings']], ['المستندات', ['library', 'changelog', 'reviews', 'driverdocs', 'faceapprovals']], ['التشغيل', ['workorders', 'projects', 'operations', 'parts', 'places', 'cargotypes', 'opsboard', 'tracking', 'devicesmap', 'waybills', 'shortages', 'incidents']], ['المبيعات والعملاء', ['clients', 'keyaccounts', 'leads', 'offers', 'contracts', 'opencontracts', 'contractrequests', 'interactions', 'incomplete', 'acquirers', 'growth']], ['العروض والتسعير', ['quotes', 'squotes', 'pricing', 'pricelog', 'intlprices']], ['الملاك والأسطول', ['fleet', 'mapplan', 'suppliers', 'trucks', 'license-entry', 'trailers', 'links', 'owner-hub', 'drivers', 'agents', 'agentroom', 'supplier_change_requests']], ['الحسابات', ['ledger', 'journal', 'bank', 'invoices', 'installments', 'statement', 'aging', 'custody', 'rent_bills', 'expenses', 'payaccounts']], ['التقارير والضرايب', ['trialbal', 'income', 'cashproj', 'balancesheet', 'tax']], ['الموظفين', ['myhr', 'employees', 'attendance', 'leaves', 'payroll']], ['التسويق', ['features']], ['الإدارة', ['hq', 'decisions', 'users', 'acctdel', 'settings', 'partners', 'security', 'my2fa', 'twofaadmin', 'testcreds', 'apikeys', 'audit', 'actlog', 'itperms', 'docaccess', 'privacy', 'secrets']], ['النظام', ['docs', 'devdocs', 'automation', 'sitestats', 'demo', 'toolshub', 'sysdec', 'opslog', 'consistency', 'backup', 'leads-import', 'accounts-import', 'dashapp', 'testsite']]];
 const NAV_IC = { hq: ['M12 3l9 5v8l-9 5-9-5V8z', 'M3 8l9 5 9-5'], documents: ['M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'], intlprices: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M3 12h18', 'M12 3a14 14 0 0 1 0 18', 'M12 3a14 14 0 0 0 0 18'], sitestats: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M22 20H2'], ratings: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'], dashboard: ['M4 4h7v7H4z', 'M13 4h7v4h-7z', 'M13 10h7v10h-7z', 'M4 13h7v7H4z'], approvals: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M8.5 12.5l2.5 2.5 4.5-5'], tasks: ['M9 6h11', 'M9 12h11', 'M9 18h11', 'M4 6h.01', 'M4 12h.01', 'M4 18h.01'],
   offers: ['M6 2h8l4 4v16H6z', 'M14 2v4h4', 'M9 13h6', 'M9 17h6'], squotes: ['M6 2h12v20H6z', 'M9 7h6', 'M9 11h6', 'M9 15h3', 'M14 15h1'], quotes: ['M4 5h16v11H9l-5 4z', 'M8 9h8', 'M8 12.5h5'], pricelog: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M21 20H3'], operations: ['M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M8 17h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6'], tracking: ['M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z', 'M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'],
   pricing: ['M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', 'M8 7h8', 'M8 12h.01', 'M12 12h.01', 'M16 12h.01', 'M8 16h.01', 'M12 16h.01', 'M16 16h.01'], trucks: ['M3 7h11v9H3z', 'M14 10h4l3 3v3h-7z', 'M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],
@@ -591,7 +592,7 @@ function shell() {
   setTimeout(finKeyBanner, 0);   // بند 433: تنبيه مفتاح التقارير المالية على التيست
   const m = S.meta; const E = m.entities; const cur = location.hash.replace(/^#\//, '').split('/')[0] || 'dashboard'; const LBL = Object.fromEntries([...NAV, ...ADMIN_NAV, ['parties', 'الأطراف']]);
   const DENY = { accountant: ['pricing', 'pricelog', 'ratings', 'clients', 'interactions', 'placeshub'], fin_mgr: ['placeshub'], operations: ['contracts', 'quotes', 'employees'] };   // تضييق صلاحيات 7 ديسمبر: شاشات ممنوعة بالاسم لكل دور
-  const _allowedBase = (k) => (k === 'docaccess' ? m.user.role === 'admin' : k === 'privacy' ? (m.user.role === 'privacy_officer' || !!m.user.is_owner) : k === 'secrets' ? !!m.user.is_owner : m.user.role === 'reviewer' ? ['dashboard','tasks','opslog','consistency','audit','actlog','trialbal','income','balancesheet','tax','journal','aging','statement'].includes(k) : (DENY[m.user.role] || []).indexOf(k) >= 0 ? false : HR_ALLOW[k] ? HR_ALLOW[k](m.user) : k === 'consistency' ? ['admin', 'executive', 'reviewer', 'data'].includes(m.user.role) : k === 'docs' ? true : k === 'emailcenter' ? true : k === 'agents-registry' ? true : k === 'driverdocs' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'faceapprovals' ? ['admin', 'executive', 'data', 'operations'].includes(m.user.role) : k === 'incomplete' ? ['admin', 'executive', 'data', 'sales'].includes(m.user.role) : k === 'acquirers' ? ['admin', 'executive', 'data', 'sales'].includes(m.user.role) : k === 'growth' ? (['admin', 'executive', 'data', 'sales'].includes(m.user.role) || !!m.user.finance) : k === 'ctrtpl' ? ['admin', 'executive', 'ops_mgr'].includes(m.user.role) : k === 'features' ? ['admin', 'executive', 'sales', 'ops_mgr'].includes(m.user.role) : k === 'dashboard' ? true : k === 'openitems' ? true : k === 'datagaps' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'data', 'acc_mgr', 'accountant'].includes(m.user.role)) : k === 'contractrequests' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(m.user.role)) : k === 'opencontracts' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(m.user.role)) : k === 'bank' ? (!!m.user.finance || !!m.user.money_boss) : (k === 'invoices' || k === 'installments') ? (!!m.user.finance || !!m.user.money_boss) : k === 'invites' ? !!m.user.is_owner : k === 'depts' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'documents' ? true : k === 'changelog' ? true : k === 'library' ? true : k === 'reviews' ? true : k === 'ledger' ? !!E.ledger : PARTY_VIEWS[k] ? !!E.parties && (m.user.party_sides || []).includes(k) : k === 'workorders' ? !!(E.offers && E.operations) : ['journal', 'tax', 'trialbal', 'income', 'cashproj', 'balancesheet', 'cashbook', 'aging'].includes(k) ? !!m.user.finance : k === 'statement' ? !!(E.ledger || m.user.role === 'sales') : k === 'my2fa' ? true : k === 'twofaadmin' ? ['admin', 'executive'].includes(m.user.role) : k === 'mapplan' ? ['admin', 'executive'].includes(m.user.role) : k === 'fleet' ? !!E.trucks : k === 'license-entry' ? ['admin', 'executive', 'data', 'operations', 'fleet_mgr'].includes(m.user.role) : k === 'tracking' || k === 'waybills' || k === 'opsboard' || k === 'bol' ? !!E.operations : k === 'approvals' ? !!m.user.approves : k === 'ratings' ? !!(m.user.rating_tabs && m.user.rating_tabs.length) : k === 'pricing' ? !!m.user.sees_prices : k === 'quotes' ? !!m.user.quotes : k === 'squotes' ? !!m.user.sales_quotes : k === 'pricelog' ? !!(m.user.price_log && m.user.price_log.length) : k === 'agentroom' ? !!(m.user.manager || m.user.finance || m.user.role === 'data') : k === 'agents' ? ['admin', 'executive'].includes(m.user.role) : k === 'testcreds' ? m.user.role === 'admin' : k === 'security' ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.health) : k === 'apikeys' ? ['admin', 'executive'].includes(m.user.role) : k === 'itperms' ? !!m.user.is_owner : k === 'partners' ? !!m.user.is_owner : ['audit', 'actlog'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.actlog) : k === 'demo' ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.demo) : ['backup'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.backup) : ['leads-import', 'accounts-import'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.import) : k === 'users' ? m.user.role === 'admin' : k === 'sysdec' ? (m.user.role === 'admin' || ['view', 'manage'].includes(((m.user.partner || {}).sections || {}).risks)) : k === 'sitestats' || k === 'intlprices' || k === 'automation' ? ['admin', 'executive'].includes(m.user.role) : ['devdocs', 'devplan', 'plans', 'plan'].includes(k) ? true : k === 'settings' ? (m.user.role === 'executive' || (m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.settings))) : (k === 'devicesmap' || k === 'opslog') ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'requests' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'decisions' ? (!!m.user.is_owner || !!m.user.hq_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'hq' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'toolshub' ? ['admin', 'executive'].includes(m.user.role) : k === 'dashapp' ? true : k === 'testsite' ? ['admin', 'executive'].includes(m.user.role) : k === 'links' ? ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'].includes(m.user.role) : k === 'owner-hub' ? ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations', 'accountant'].includes(m.user.role) : !!E[k]);
+  const _allowedBase = (k) => (k === 'keyaccounts' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'operations', 'accountant', 'fin_mgr', 'reports', 'followup'].includes(m.user.role)) : k === 'parts' ? (!!m.user.is_owner || ['admin', 'executive', 'operations', 'accountant', 'fin_mgr', 'data', 'followup', 'reports'].includes(m.user.role)) : k === 'docaccess' ? m.user.role === 'admin' : k === 'privacy' ? (m.user.role === 'privacy_officer' || !!m.user.is_owner) : k === 'secrets' ? !!m.user.is_owner : m.user.role === 'reviewer' ? ['dashboard','tasks','opslog','consistency','audit','actlog','trialbal','income','balancesheet','tax','journal','aging','statement'].includes(k) : (DENY[m.user.role] || []).indexOf(k) >= 0 ? false : HR_ALLOW[k] ? HR_ALLOW[k](m.user) : k === 'consistency' ? ['admin', 'executive', 'reviewer', 'data'].includes(m.user.role) : k === 'docs' ? true : k === 'emailcenter' ? true : k === 'agents-registry' ? true : k === 'driverdocs' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'faceapprovals' ? ['admin', 'executive', 'data', 'operations'].includes(m.user.role) : k === 'incomplete' ? ['admin', 'executive', 'data', 'sales'].includes(m.user.role) : k === 'acquirers' ? ['admin', 'executive', 'data', 'sales'].includes(m.user.role) : k === 'growth' ? (['admin', 'executive', 'data', 'sales'].includes(m.user.role) || !!m.user.finance) : k === 'ctrtpl' ? ['admin', 'executive', 'ops_mgr'].includes(m.user.role) : k === 'features' ? ['admin', 'executive', 'sales', 'ops_mgr'].includes(m.user.role) : k === 'dashboard' ? true : k === 'openitems' ? true : k === 'datagaps' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'data', 'acc_mgr', 'accountant'].includes(m.user.role)) : k === 'contractrequests' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(m.user.role)) : k === 'opencontracts' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(m.user.role)) : k === 'bank' ? (!!m.user.finance || !!m.user.money_boss) : (k === 'invoices' || k === 'installments') ? (!!m.user.finance || !!m.user.money_boss) : k === 'invites' ? !!m.user.is_owner : k === 'depts' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'documents' ? true : k === 'changelog' ? true : k === 'library' ? true : k === 'reviews' ? true : k === 'ledger' ? !!E.ledger : PARTY_VIEWS[k] ? !!E.parties && (m.user.party_sides || []).includes(k) : k === 'workorders' ? !!(E.offers && E.operations) : ['journal', 'tax', 'trialbal', 'income', 'cashproj', 'balancesheet', 'cashbook', 'aging'].includes(k) ? !!m.user.finance : k === 'statement' ? !!(E.ledger || m.user.role === 'sales') : k === 'my2fa' ? true : k === 'twofaadmin' ? ['admin', 'executive'].includes(m.user.role) : k === 'mapplan' ? ['admin', 'executive'].includes(m.user.role) : k === 'fleet' ? !!E.trucks : k === 'license-entry' ? ['admin', 'executive', 'data', 'operations', 'fleet_mgr'].includes(m.user.role) : k === 'tracking' || k === 'waybills' || k === 'opsboard' || k === 'bol' ? !!E.operations : k === 'approvals' ? !!m.user.approves : k === 'ratings' ? !!(m.user.rating_tabs && m.user.rating_tabs.length) : k === 'pricing' ? !!m.user.sees_prices : k === 'quotes' ? !!m.user.quotes : k === 'squotes' ? !!m.user.sales_quotes : k === 'pricelog' ? !!(m.user.price_log && m.user.price_log.length) : k === 'agentroom' ? !!(m.user.manager || m.user.finance || m.user.role === 'data') : k === 'agents' ? ['admin', 'executive'].includes(m.user.role) : k === 'testcreds' ? m.user.role === 'admin' : k === 'security' ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.health) : k === 'apikeys' ? ['admin', 'executive'].includes(m.user.role) : k === 'itperms' ? !!m.user.is_owner : k === 'partners' ? !!m.user.is_owner : ['audit', 'actlog'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.actlog) : k === 'demo' ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.demo) : ['backup'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.backup) : ['leads-import', 'accounts-import'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.import) : k === 'users' ? m.user.role === 'admin' : k === 'sysdec' ? (m.user.role === 'admin' || ['view', 'manage'].includes(((m.user.partner || {}).sections || {}).risks)) : k === 'sitestats' || k === 'intlprices' || k === 'automation' ? ['admin', 'executive'].includes(m.user.role) : ['devdocs', 'devplan', 'plans', 'plan'].includes(k) ? true : k === 'settings' ? (m.user.role === 'executive' || (m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.settings))) : (k === 'devicesmap' || k === 'opslog') ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'requests' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'decisions' ? (!!m.user.is_owner || !!m.user.hq_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'hq' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'toolshub' ? ['admin', 'executive'].includes(m.user.role) : k === 'dashapp' ? true : k === 'testsite' ? ['admin', 'executive'].includes(m.user.role) : k === 'links' ? ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'].includes(m.user.role) : k === 'owner-hub' ? ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations', 'accountant'].includes(m.user.role) : !!E[k]);
 const allowed = (k) => (k === 'my2fa' ? !!(m.user && m.user.is_owner) : k === 'acctdel' ? ['admin', 'executive'].includes(m.user.role) : k === 'sos' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'share' ? ['portal', 'applicant', 'driver', 'agent'].indexOf(m.user.role) < 0 : k === 'legal' ? ['admin', 'executive'].includes(m.user.role) : _allowedBase(k));
   const accPill = (k) => k === 'ledger' && S.pills ? ACC_TABS.reduce((a, [t]) => a + (+S.pills[t] || 0), 0) || null : S.pills && S.pills[k];   // الحسابات: صفحة واحدة لتلات تبويبات، والرقم مجموعهم
   const link = (k) => h('a', { title: LBL[k] || k, href: k === 'twofaadmin' ? '/twofa.html' : k === 'dashapp' ? '/api/sso/dash' : k === 'testsite' ? '/api/sso/test' : k === 'changelog' ? '/changelog.html' : k === 'library' ? '/docs.html' : '#/' + (k === 'ledger' ? (ACC_TABS.find(([t]) => E[t]) || ['ledger'])[0] : k), class: cur === k || (k === 'ledger' && ACC_TABS.some(([t]) => t === cur)) || (cur === 'party' && k === (S.partyNav || 'clients')) || (k === 'approvals' && cur === 'signups') ? 'on' : '' }, icon(NAV_IC[k] || NAV_IC.offers, 19), h('span', { class: 'lb' }, LBL[k]), accPill(k) ? h('span', { class: 'pill', title: PILL_TIP[k] || '' }, accPill(k)) : null);
@@ -1464,6 +1465,9 @@ async function route() {
     else if (k === 'docaccess') { if (S.meta.user.role !== 'admin') main.append(h('h2', {}, 'سجل الوصول للمستندات'), h('p', { class: 'err' }, 'هذه الشاشة لمدير النظام فقط.')); else await pageDocAccess(main); }
     else if (k === 'privacy') { if (!(S.meta.user.is_owner || S.meta.user.role === 'privacy_officer')) main.append(h('h2', {}, 'خصوصية الأطراف'), h('p', { class: 'err' }, 'هذه الشاشة لمسؤول الخصوصية أو المالك فقط.')); else await pagePrivacyDesk(main); }
     else if (k === 'secrets') { if (!S.meta.user.is_owner) main.append(h('h2', {}, 'خزنة الأسرار'), h('p', { class: 'err' }, 'هذه الشاشة للمالك فقط.')); else await pageSecrets(main); }
+    else if (k === 'projects') { if (parts[1] || /(^|[?&])table=1/.test(location.hash)) await pageEntity(main, 'projects', parts[1]); else await pageProjects(main); }   // #/projects = نظرة عامة، #/projects?table=1 أو #/projects/<كود> = شاشة الكيان (إضافة/تعديل)
+    else if (k === 'keyaccounts') await pageKeyAccounts(main);
+    else if (k === 'parts') await pageParts(main);
     else if (k === 'mapplan') await pageMapPlan(main);
     else if (k === 'axleloads') await pageAxleLoads(main);
     else if (k === 'dashapp' || k === 'testsite') { location.hash = '#/dashboard'; return; }   // 2026-12-11: التاب بيفتح في نفس المكان، والرابط نفسه خارجي
@@ -14863,4 +14867,276 @@ async function pageSecrets(main) {
   };
 
   await draw();
+}
+
+// =====================================================================
+// 2026-12-20 (دفعة تانية): شاشات المشاريع · كبار العملاء · قطع الغيار
+// كلها من مسارات الـAPI زي ما هي، ومفيش أي حقل مخترع.
+//   #/projects    ← GET /api/projects (+ /api/tasks لعدّ المهام) — عرض وتجميع، والتعديل من الجدول الكامل
+//   #/keyaccounts ← GET /api/key-accounts/report · /tiers · /priority?client=
+//   #/parts       ← GET /api/parts · /parts/moves · /parts/reorder · POST /parts/items · /parts/issue · /parts/receive
+// =====================================================================
+
+async function pageProjects(main) {
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المشاريع')), h('p', { class: 'muted' }, 'جاري تحميل المشاريع…'));
+  let rows = [], tasks = [];
+  try {
+    const r = await api('projects');
+    rows = Array.isArray(r) ? r : ((r && r.rows) || []);
+    tasks = await api('tasks').catch(() => []);
+  } catch (e) {
+    main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المشاريع')),
+      h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل المشاريع'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة')));
+    return;
+  }
+  tasks = Array.isArray(tasks) ? tasks : [];
+  const today = todayISO();
+  const byP = new Map();
+  for (const t of tasks) { const c = String(t.project || ''); if (!c) continue; const a = byP.get(c) || []; a.push(t); byP.set(c, a); }
+  const isOpenT = (t) => !['مكتملة', 'ملغاة'].includes(String(t.status || ''));
+  const isLate = (p) => String(p.status || '') === 'نشط' && p.due && String(p.due).slice(0, 10) < today;
+  const cnt = { all: rows.length, active: 0, paused: 0, done: 0, late: 0, openTasks: 0 };
+  for (const p of rows) {
+    const s = String(p.status || '');
+    if (s === 'نشط') cnt.active++; else if (s === 'متوقف') cnt.paused++; else if (s === 'منتهي') cnt.done++;
+    if (isLate(p)) cnt.late++;
+    cnt.openTasks += (byP.get(String(p.code || '')) || []).filter(isOpenT).length;
+  }
+  const stat = (val, label, color) => h('div', { class: 'card', style: 'padding:12px;margin:0' }, h('div', { style: 'font-size:22px;font-weight:700' + (color ? ';color:' + color : '') }, fmtNum(val)), h('div', { class: 'muted' }, label));
+  const q = h('input', { type: 'search', placeholder: 'ابحث بالكود أو الاسم أو العميل أو المسؤول أو المكان' });
+  const st = h('select', {}, h('option', { value: '' }, 'كل الحالات'), ['نشط', 'متوقف', 'منتهي'].map(x => h('option', { value: x }, x)));
+  const onlyLate = h('input', { type: 'checkbox' });
+  const body = h('tbody', {}), wrap = h('div', {}), note = h('div', { class: 'muted', style: 'margin:6px 0' });
+  const detail = (p) => {
+    const ts = byP.get(String(p.code || '')) || [];
+    const kv = (k, v) => h('div', { style: 'display:flex;gap:8px;padding:3px 0' }, h('b', { style: 'min-width:130px' }, k), h('span', {}, v == null || v === '' ? '—' : String(v)));
+    modal('مشروع ' + (p.code || '') + ' — ' + (p.name || ''),
+      h('div', {}, kv('الكود', p.code), kv('الاسم', p.name), kv('العميل', p.client_name || p.client), kv('مسؤول المشروع', p.manager_name || p.manager),
+        kv('الحالة', p.status), kv('موعد الانتهاء', p.due ? fmtDate(p.due) : ''), kv('مشروع داخلي', p.internal), kv('المكان', p.place), kv('الأدوار المطلوبة', p.roles_required),
+        kv('الوصف', p.details), kv('أنشأه', p.created_by_name), kv('آخر تحديث', p.updated_at ? fmtDT(p.updated_at) : ''),
+        h('h4', { style: 'margin:10px 0 4px' }, 'المهام (' + ts.length + ')'),
+        ts.length ? h('div', { class: 'tbl', style: 'max-height:45vh' }, h('table', { class: 'mini' },
+          h('thead', {}, h('tr', {}, ['رقم المهمة', 'المهمة', 'المكلّف', 'الحالة', 'آخر تحديث'].map(x => h('th', {}, x)))),
+          h('tbody', {}, ts.map(t => h('tr', { style: 'cursor:default' }, h('td', { dir: 'ltr' }, t.code || ''), h('td', {}, t.title || ''), h('td', {}, t.assignee_name || t.assignee || ''), h('td', {}, t.status || ''), h('td', {}, t.updated_at ? fmtDT(t.updated_at) : ''))))))
+          : h('p', { class: 'muted' }, 'مفيش مهام مسجّلة على المشروع ده.')),
+      [h('button', { class: 'btn ghost', onclick: () => { closeModal(); location.hash = '#/projects?table=1'; } }, 'الجدول الكامل (تعديل)')], 760);
+  };
+  const paint = () => {
+    const term = String(q.value || '').trim().toLowerCase();
+    const want = String(st.value || '');
+    const list = rows.filter(p => {
+      if (want && String(p.status || '') !== want) return false;
+      if (onlyLate.checked && !isLate(p)) return false;
+      if (!term) return true;
+      return [p.code, p.name, p.client_name, p.client, p.manager_name, p.manager, p.place, p.details].some(x => String(x == null ? '' : x).toLowerCase().includes(term));
+    });
+    note.textContent = rows.length ? `${list.length} من ${rows.length} مشروع · مهام مفتوحة على كل المشاريع: ${cnt.openTasks}` : '';
+    if (!list.length) { wrap.replaceChildren(h('div', { class: 'panel muted' }, rows.length ? 'مفيش مشاريع مطابقة للفلتر.' : 'مفيش مشاريع مسجّلة لسه — أول مشروع بيتضاف من الجدول الكامل.')); return; }
+    body.replaceChildren(...list.map(p => {
+      const ts = byP.get(String(p.code || '')) || [];
+      const open = ts.filter(isOpenT).length;
+      return h('tr', { style: 'cursor:pointer', onclick: () => detail(p) },
+        h('td', { dir: 'ltr' }, p.code || ''),
+        h('td', {}, p.name || ''),
+        h('td', {}, p.client_name || p.client || '—'),
+        h('td', {}, p.manager_name || p.manager || '—'),
+        h('td', {}, h('span', { class: 'badge', style: 'background:' + (String(p.status) === 'نشط' ? '#C6EFCE' : String(p.status) === 'متوقف' ? '#FFE699' : '#E5E7EB') }, p.status || '—')),
+        h('td', {}, p.due ? h('span', { style: isLate(p) ? 'color:#b00020;font-weight:700' : '' }, fmtDate(p.due) + (isLate(p) ? ' (متأخر)' : '')) : '—'),
+        h('td', {}, p.place || '—'),
+        h('td', { class: 'num' }, ts.length ? (open + ' / ' + ts.length) : '—'),
+        h('td', { style: 'max-width:320px;white-space:normal' }, String(p.details || '').slice(0, 120)));
+    }));
+    wrap.replaceChildren(h('div', { class: 'tbl' }, h('table', { class: 'mini' },
+      h('thead', {}, h('tr', {}, ['الكود', 'الاسم', 'العميل', 'المسؤول', 'الحالة', 'موعد الانتهاء', 'المكان', 'المهام (مفتوحة/كل)', 'الوصف'].map(x => h('th', {}, x)))),
+      body)));
+  };
+  [q, st, onlyLate].forEach(el => el.addEventListener(el === q ? 'input' : 'change', paint));
+  main.replaceChildren(
+    h('div', { class: 'head' }, h('h2', {}, 'المشاريع'), h('span', { class: 'sp' }),
+      h('button', { class: 'btn ghost sm', onclick: () => pageProjects(main) }, 'تحديث'),
+      h('button', { class: 'btn', onclick: () => { location.hash = '#/projects?table=1'; } }, 'الجدول الكامل (إضافة/تعديل)')),
+    h('div', { style: 'display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));margin:8px 0' },
+      stat(cnt.all, 'إجمالي المشاريع'), stat(cnt.active, 'نشط'), stat(cnt.paused, 'متوقف'), stat(cnt.done, 'منتهي'), stat(cnt.late, 'متأخر عن موعده', '#b00020'), stat(cnt.openTasks, 'مهام مفتوحة')),
+    h('div', { class: 'panel' }, h('div', { class: 'bar', style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center' },
+      q, st, h('label', { style: 'display:flex;gap:6px;align-items:center;font-size:13px' }, onlyLate, 'المتأخر بس'))),
+    note, wrap);
+  paint();
+}
+
+// ---------- #/keyaccounts — كبار العملاء (UJ-KA-3 · UJ-KA-8 · UJ-KA-10) ----------
+async function pageKeyAccounts(main) {
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'كبار العملاء')), h('p', { class: 'muted' }, 'جاري التحميل…'));
+  let rep, tr;
+  try { [rep, tr] = await Promise.all([api('key-accounts/report'), api('key-accounts/tiers').catch(() => ({ tiers: [], can_write: false }))]); }
+  catch (e) {
+    main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'كبار العملاء')),
+      h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل التقرير'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة')));
+    return;
+  }
+  const tiers = (rep && rep.tiers) || (tr && tr.tiers) || [];
+  const rows = (rep && rep.rows) || [];
+  const tot = (rep && rep.totals) || { clients: 0, trips: 0, revenue: 0, on_time: 0, late: 0 };
+  const pct = (tot.on_time + tot.late) > 0 ? Math.round(1000 * tot.on_time / (tot.on_time + tot.late)) / 10 : null;
+  const stat = (val, label) => h('div', { class: 'card', style: 'padding:12px;margin:0' }, h('div', { style: 'font-size:22px;font-weight:700' }, val), h('div', { class: 'muted' }, label));
+  const chk = h('input', { dir: 'ltr', placeholder: 'كود العميل (مثال: CL-001)' }), out = h('div', { class: 'muted', style: 'margin:6px 0' });
+  const check = async () => {
+    const code = String(chk.value || '').trim();
+    if (!code) { out.textContent = 'اكتب كود العميل الأول.'; return; }
+    out.textContent = 'جاري الفحص…';
+    try {
+      const r = await api('key-accounts/priority?client=' + encodeURIComponent(code));
+      const s = (r && r.state) || {};
+      out.replaceChildren(h('div', {}, h('b', {}, 'العميل ' + code + ': '),
+        s.key ? h('span', { style: 'color:#1a7f37;font-weight:700' }, 'كبير عملاء — التصنيف ' + (s.tier || '—') + ' · أولوية الإسناد ' + (r.rank === 999 ? 'عادي' : r.rank))
+          : h('span', {}, 'مش كبير عملاء' + (s.tier ? ' (تصنيفه: ' + s.tier + ')' : '') + (s.why ? ' — ' + s.why : '') + ' · أولوية الإسناد ' + (r.rank === 999 ? 'عادي' : r.rank))));
+    } catch (e) { out.textContent = tr(e.message); }
+  };
+  chk.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
+  const tbl = rows.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
+    h('thead', {}, h('tr', {}, ['العميل', 'الاسم', 'التصنيف', 'نقلات', 'منتهية', 'الإيراد', 'متوسط النقلة', 'في الموعد', 'متأخر', 'نسبة الالتزام', 'آخر نقلة', 'حد الائتمان', 'أيام السداد'].map(x => h('th', {}, x)))),
+    h('tbody', {}, rows.map(r => h('tr', { style: 'cursor:default' },
+      h('td', { dir: 'ltr' }, r.client || ''),
+      h('td', {}, r.name || '—'),
+      h('td', {}, r.tier || '—'),
+      h('td', { class: 'num' }, fmtNum(r.trips)),
+      h('td', { class: 'num' }, fmtNum(r.finished)),
+      h('td', { class: 'num' }, fmtNum(r.revenue, 2)),
+      h('td', { class: 'num' }, r.avg_price == null ? '—' : fmtNum(r.avg_price, 2)),
+      h('td', { class: 'num' }, fmtNum(r.on_time)),
+      h('td', { class: 'num' }, fmtNum(r.late)),
+      h('td', { class: 'num' }, r.on_time_pct == null ? '—' : fmtNum(r.on_time_pct, 1) + '%'),
+      h('td', {}, r.last_trip ? fmtDate(r.last_trip) : '—'),
+      h('td', { class: 'num' }, r.credit_limit == null ? '—' : fmtNum(r.credit_limit, 2)),
+      h('td', { class: 'num' }, r.credit_days == null ? '—' : fmtNum(r.credit_days)))))))
+    : h('div', { class: 'panel muted' }, tiers.length
+      ? 'مفيش عملاء مصنّفين كبار عملاء دلوقتي — التصنيفات مضبوطة (' + tiers.join(' · ') + ') بس مفيش طرف متصنّف بيها.'
+      : 'مفيش بيانات: مفيش تصنيفات كبار عملاء مضبوطة أصلًا. التصنيفات بتتظبط من إعدادات النظام (key_accounts.tiers) أو من جدول key_tiers، وبعدها الأطراف اللي تصنيفها من القايمة دي بتظهر هنا.');
+  main.replaceChildren(
+    h('div', { class: 'head' }, h('h2', {}, 'كبار العملاء'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost sm', onclick: () => pageKeyAccounts(main) }, 'تحديث')),
+    h('p', { class: 'muted' }, (rep && rep.rule) || 'كبار العملاء = الأطراف اللي تصنيفها موجود في قايمة تصنيفات كبار العملاء. الأرقام من النقلات المسجّلة بس.'),
+    h('div', { style: 'display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:8px 0' },
+      stat(fmtNum(tot.clients), 'عميل كبير'), stat(fmtNum(tot.trips), 'نقلة'), stat(fmtNum(tot.revenue, 2), 'الإيراد (ج.م)'), stat(pct == null ? '—' : fmtNum(pct, 1) + '%', 'الالتزام بالمواعيد')),
+    h('div', { class: 'panel' }, h('b', {}, 'التصنيفات المضبوطة'), tiers.length ? h('div', { class: 'chips', style: 'margin:6px 0' }, tiers.map(x => h('span', { class: 'chip' }, x))) : h('p', { class: 'muted' }, 'مفيش تصنيفات مضبوطة — الشاشة هتفضل فاضية لحد ما التصنيفات تتظبط.'),
+      (tr && tr.can_write) ? h('p', { class: 'muted' }, 'تقدر تضيف تصنيف من جدول key_tiers أو إعدادات key_accounts.tiers (المالك/الأدمن).') : null),
+    h('div', { class: 'panel' }, h('b', {}, 'أولوية إسناد عميل'), h('p', { class: 'muted' }, 'أولوية الإسناد: كبار العملاء بياخدوا الأولوية في طابور الإسناد، و«999» يعني عميل عادي.'), h('div', { class: 'bar', style: 'display:flex;gap:8px;flex-wrap:wrap;margin:6px 0' }, chk, h('button', { class: 'btn', onclick: check }, 'افحص')), out),
+    h('div', { class: 'panel' }, h('b', {}, 'تقرير كبار العملاء'), tbl),
+    h('p', { class: 'muted' }, 'تقرير للقراءة بس — مفيش أي إجراء مالي من الشاشة دي.'));
+}
+
+// ---------- #/parts — قطع الغيار والمخزون (UJ-PT-01 · UJ-PT-02 · UJ-PT-03) ----------
+async function pageParts(main) {
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'قطع الغيار')), h('p', { class: 'muted' }, 'جاري التحميل…'));
+  let data, ro;
+  try { [data, ro] = await Promise.all([api('parts'), api('parts/reorder').catch(() => ({ rows: [] }))]); }
+  catch (e) {
+    main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'قطع الغيار')),
+      h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل المخزون'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة')));
+    return;
+  }
+  const rows = (data && data.rows) || [];
+  const canWrite = !!(data && data.can_write);
+  const reorder = (ro && ro.rows) || [];
+  const stat = (val, label, color) => h('div', { class: 'card', style: 'padding:12px;margin:0' }, h('div', { style: 'font-size:22px;font-weight:700' + (color ? ';color:' + color : '') }, val), h('div', { class: 'muted' }, label));
+  const q = h('input', { type: 'search', placeholder: 'ابحث بالكود أو الاسم أو التصنيف أو الموقع' });
+  const onlyLow = h('input', { type: 'checkbox' });
+  const body = h('tbody', {}), wrap = h('div', {}), note = h('div', { class: 'muted', style: 'margin:6px 0' });
+  const post = async (path, bodyObj, doneMsg) => { try { const r = await api(path, { method: 'POST', body: bodyObj }); toast(doneMsg); return r; } catch (e) { toast(tr(e.message), true); throw e; } };
+  const addItem = () => {
+    const code = h('input', { dir: 'ltr', placeholder: 'كود الصنف (مثال: FLT-01)' }), name = h('input', { placeholder: 'اسم الصنف' });
+    const cat = h('input', { placeholder: 'التصنيف' }), unit = h('input', { placeholder: 'الوحدة (قطعة/لتر…)' });
+    const min = h('input', { type: 'number', min: '0', placeholder: 'حد إعادة الطلب' }), re = h('input', { type: 'number', min: '0', placeholder: 'كمية إعادة الطلب' });
+    const loc = h('input', { placeholder: 'الموقع في المخزن' }), sup = h('input', { placeholder: 'المورد' }), nt = h('input', { placeholder: 'ملاحظة' });
+    const er = h('div', { class: 'err' });
+    const go = async () => {
+      try {
+        await post('parts/items', { code: code.value, name: name.value, category: cat.value, unit: unit.value, min_qty: min.value, reorder_qty: re.value, location: loc.value, supplier: sup.value, note: nt.value }, 'اتحفظ الصنف');
+        closeModal(); pageParts(main);
+      } catch (e) { er.textContent = tr(e.message); }
+    };
+    modal('صنف جديد', h('div', { class: 'grid' },
+      h('div', { class: 'field' }, h('label', {}, 'الكود'), code), h('div', { class: 'field' }, h('label', {}, 'الاسم'), name),
+      h('div', { class: 'field' }, h('label', {}, 'التصنيف'), cat), h('div', { class: 'field' }, h('label', {}, 'الوحدة'), unit),
+      h('div', { class: 'field' }, h('label', {}, 'حد إعادة الطلب'), min), h('div', { class: 'field' }, h('label', {}, 'كمية إعادة الطلب'), re),
+      h('div', { class: 'field' }, h('label', {}, 'الموقع'), loc), h('div', { class: 'field' }, h('label', {}, 'المورد'), sup),
+      h('div', { class: 'field full' }, h('label', {}, 'ملاحظة'), nt), er), [h('button', { class: 'btn', onclick: go }, 'حفظ')], 720);
+  };
+  const moveForm = (row, kind) => {
+    const qty = h('input', { type: 'number', min: '0', step: 'any', placeholder: 'الكمية' });
+    const truck = h('input', { dir: 'ltr', placeholder: 'رقم العربية (اختياري)' }), op = h('input', { dir: 'ltr', placeholder: 'كود النقلة (اختياري)' });
+    const cost = h('input', { type: 'number', min: '0', step: 'any', placeholder: 'تكلفة الوحدة (اختياري)' }), nt = h('input', { placeholder: 'ملاحظة' });
+    const er = h('div', { class: 'err' });
+    const go = async () => {
+      try {
+        const r = await post(kind === 'out' ? 'parts/issue' : 'parts/receive',
+          kind === 'out' ? { item: row.code, qty: qty.value, truck: truck.value, operation: op.value, note: nt.value }
+            : { item: row.code, qty: qty.value, unit_cost: cost.value, note: nt.value }, kind === 'out' ? 'اتصرف' : 'اتورد');
+        if (r && r.below_min) toast('تنبيه: ' + row.name + ' وصل حد إعادة الطلب (الرصيد ' + r.stock + ')', true);
+        closeModal(); pageParts(main);
+      } catch (e) { er.textContent = tr(e.message); }
+    };
+    modal((kind === 'out' ? 'صرف ' : 'توريد ') + row.name + ' (' + row.code + ')', h('div', { class: 'grid' },
+      h('div', { class: 'field' }, h('label', {}, 'الكمية'), qty),
+      kind === 'out' ? h('div', { class: 'field' }, h('label', {}, 'العربية'), truck) : h('div', { class: 'field' }, h('label', {}, 'تكلفة الوحدة'), cost),
+      kind === 'out' ? h('div', { class: 'field' }, h('label', {}, 'النقلة'), op) : null,
+      h('div', { class: 'field full' }, h('label', {}, 'ملاحظة'), nt),
+      h('small', { class: 'muted full' }, 'الرصيد الحالي: ' + row.stock + ' ' + (row.unit || '') + '. الرصيد بيتحسب من الحركات بس، مفيش رصيد بيتكتب بإيد.'), er),
+      [h('button', { class: 'btn', onclick: go }, kind === 'out' ? 'صرف' : 'توريد')], 640);
+  };
+  const moves = async (row) => {
+    const box = h('div', { class: 'muted' }, 'جاري التحميل…');
+    modal('حركة ' + row.name + ' (' + row.code + ')', box, [], 720);
+    try {
+      const r = await api('parts/moves?item=' + encodeURIComponent(row.code) + '&limit=100');
+      const ms = (r && r.rows) || [];
+      box.replaceChildren(ms.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
+        h('thead', {}, h('tr', {}, ['التاريخ', 'النوع', 'الكمية', 'تكلفة الوحدة', 'العربية', 'النقلة', 'ملاحظة', 'بواسطة'].map(x => h('th', {}, x)))),
+        h('tbody', {}, ms.map(m => h('tr', { style: 'cursor:default' },
+          h('td', {}, fmtDT(m.at)), h('td', {}, m.kind === 'in' ? 'توريد' : m.kind === 'out' ? 'صرف' : 'تسوية'),
+          h('td', { class: 'num' }, fmtNum(m.qty)), h('td', { class: 'num' }, m.unit_cost == null ? '—' : fmtNum(m.unit_cost, 2)),
+          h('td', { dir: 'ltr' }, m.truck || '—'), h('td', { dir: 'ltr' }, m.operation || '—'), h('td', {}, m.note || ''), h('td', {}, m.by || ''))))))
+        : h('div', { class: 'panel muted' }, 'مفيش حركات على الصنف ده.'));
+    } catch (e) { box.replaceChildren(h('div', { class: 'err' }, e.message)); }
+  };
+  const paint = () => {
+    const term = String(q.value || '').trim().toLowerCase();
+    const list = rows.filter(r => {
+      if (onlyLow.checked && r.below_min !== true) return false;
+      if (!term) return true;
+      return [r.code, r.name, r.category, r.location, r.supplier].some(x => String(x == null ? '' : x).toLowerCase().includes(term));
+    });
+    note.textContent = rows.length ? `${list.length} من ${rows.length} صنف · تحت حد الطلب: ${rows.filter(r => r.below_min === true).length}` : '';
+    if (!list.length) { wrap.replaceChildren(h('div', { class: 'panel muted' }, rows.length ? 'مفيش أصناف مطابقة للفلتر.' : 'مفيش أصناف مسجّلة في المخزن لسه.' + (canWrite ? ' ابدأ بـ«صنف جديد».' : ''))); return; }
+    body.replaceChildren(...list.map(r => h('tr', { style: 'cursor:default' },
+      h('td', { dir: 'ltr' }, r.code || ''),
+      h('td', {}, r.name || ''),
+      h('td', {}, r.category || '—'),
+      h('td', {}, r.unit || '—'),
+      h('td', { class: 'num' }, h('b', { style: r.below_min === true ? 'color:#b00020' : '' }, fmtNum(r.stock))),
+      h('td', { class: 'num' }, fmtNum(r.moved_in)),
+      h('td', { class: 'num' }, fmtNum(r.moved_out)),
+      h('td', { class: 'num' }, r.min_qty == null ? '—' : fmtNum(r.min_qty)),
+      h('td', { class: 'num' }, r.need_order == null ? '—' : fmtNum(r.need_order)),
+      h('td', {}, r.location || '—'),
+      h('td', {}, r.supplier || '—'),
+      h('td', { class: 'num' }, r.last_cost == null ? '—' : fmtNum(r.last_cost, 2)),
+      h('td', {}, r.below_min === true ? h('span', { class: 'badge', style: 'background:#F8CBAD' }, 'تحت الحد') : h('span', { class: 'badge', style: 'background:#C6EFCE' }, 'تمام')),
+      h('td', {}, canWrite ? h('div', { class: 'actions', style: 'margin:0' },
+        h('button', { class: 'btn ghost sm', onclick: () => moveForm(r, 'out') }, 'صرف'),
+        h('button', { class: 'btn ghost sm', onclick: () => moveForm(r, 'in') }, 'توريد'),
+        h('button', { class: 'btn ghost sm', onclick: () => moves(r) }, 'الحركة')) : h('button', { class: 'btn ghost sm', onclick: () => moves(r) }, 'الحركة')))));
+    wrap.replaceChildren(h('div', { class: 'tbl' }, h('table', { class: 'mini' },
+      h('thead', {}, h('tr', {}, ['الكود', 'الاسم', 'التصنيف', 'الوحدة', 'الرصيد', 'داخل', 'خارج', 'الحد الأدنى', 'المطلوب طلبه', 'الموقع', 'المورد', 'آخر تكلفة', 'الحالة', ''].map(x => h('th', {}, x)))),
+      body)));
+  };
+  [q, onlyLow].forEach(el => el.addEventListener(el === q ? 'input' : 'change', paint));
+  main.replaceChildren(
+    h('div', { class: 'head' }, h('h2', {}, 'قطع الغيار'), h('span', { class: 'sp' }),
+      h('button', { class: 'btn ghost sm', onclick: () => pageParts(main) }, 'تحديث'),
+      canWrite ? h('button', { class: 'btn', onclick: addItem }, '+ صنف جديد') : null),
+    h('div', { style: 'display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:8px 0' },
+      stat(fmtNum(rows.length), 'أصناف'), stat(fmtNum(rows.filter(r => r.below_min === true).length), 'تحت حد الطلب', rows.some(r => r.below_min === true) ? '#b00020' : null), stat(fmtNum(reorder.length), 'في قايمة إعادة الطلب')),
+    h('div', { class: 'panel' }, h('div', { class: 'bar', style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center' }, q, h('label', { style: 'display:flex;gap:6px;align-items:center;font-size:13px' }, onlyLow, 'اللي تحت الحد بس'))),
+    note, wrap,
+    h('p', { class: 'muted' }, 'الرصيد بيتحسب من الحركات (توريد − صرف + تسويات) ومفيش رصيد بيتكتب بإيد. الصرف بيتسجل باسم اللي صرفه ووقته، وأي صنف يوصل حد إعادة الطلب بيتبعت تنبيه للمسؤولين.'));
+  paint();
 }
