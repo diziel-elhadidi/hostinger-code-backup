@@ -1797,6 +1797,7 @@ async function route() {
     else if (k === 'agents' && (S.meta.user.manager || S.meta.user.finance || S.meta.user.role === 'data')) await pageAgents(main);
     else if (k === 'admin') await pageAdminHub(main);
     else if (k === 'reports') await pageReports(main);
+    else if (k === 'noproof') await pageNoProof(main);   // UJ-LOAD-36
     else if (k === 'users' && S.meta.user.role === 'admin') await pageUsers(main);
     else if (k === 'acctdel' && ['admin', 'executive'].includes(S.meta.user.role)) await pageAcctDel(main);
     else if (k === 'sos') await pageSos(main, parts[1] ? decodeURIComponent(parts[1]) : '');
@@ -3630,6 +3631,7 @@ function reportTiles() {
     ['statement', 'كشف حساب', 'حركة عميل أو مورد برصيده'],
     ['journal', 'دفتر اليومية', 'كل قيد بتاريخه ومرجعه'],
     ['tax', 'الضرايب', 'المستحق والتوريدات الضريبية'],
+    ['noproof', 'نقلات مقفولة بلا إثبات', 'النقلات اللي خلصت ماليًا ومفيش عليها إثبات تسليم ولا بوليصة سارية'],
   ];
   return all.filter(function (t) { return typeof S.allowed === 'function' ? S.allowed(t[0]) : true; });
 }
@@ -3642,6 +3644,29 @@ async function pageReports(main) {
     h('p', { class: 'muted' }, 'كل تقارير النظام في مكان واحد. كل بطاقة تفتح التقرير الأصلي كما هو.'),
     h('div', { class: 'grid' }, tiles.map(card)),
     tiles.length ? null : h('div', { class: 'card' }, h('div', { class: 'muted' }, 'لا توجد تقارير متاحة لحسابك.')));
+}
+// UJ-LOAD-36 (2026-12-21): تقرير النقلات المقفولة بلا إثبات تسليم
+async function pageNoProof(main) {
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'نقلات مقفولة بلا إثبات')), h('div', { class: 'muted' }, 'جاري التحميل…'));
+  let d;
+  try { d = await api('reports/no-proof'); } catch (e) { main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'نقلات مقفولة بلا إثبات')), h('div', { class: 'card err' }, tr(e.message))); return; }
+  const rows = d.rows || [];
+  const body = rows.length ? h('div', { class: 'tblin' }, h('table', { class: 'mini' },
+    h('thead', {}, h('tr', {}, ['النقلة', 'العميل', 'المسار', 'تاريخ التسليم', 'أيام من التسليم', 'الحالة', 'السعر', ''].map((x) => h('th', {}, x)))),
+    h('tbody', {}, rows.map((r) => h('tr', {},
+      h('td', {}, h('b', {}, r.code)),
+      h('td', {}, r.client_name || r.client || '—'),
+      h('td', {}, (r.from_place || '؟') + ' ← ' + (r.to_place || '؟')),
+      h('td', {}, r.delivery_date ? fmtDate(r.delivery_date) : '—'),
+      h('td', { class: 'num' }, r.days_since == null ? '—' : fmtNum(r.days_since)),
+      h('td', {}, r.status || '—'),
+      h('td', { class: 'num' }, r.client_price == null ? '—' : fmtNum(r.client_price) + ' ' + (r.cur || 'EGP')),
+      h('td', {}, h('a', { class: 'btn sm ghost', href: '#/operations/' + encodeURIComponent(r.code) }, 'افتح النقلة'))))))) : h('div', { class: 'card' }, h('div', { class: 'muted' }, 'مفيش نقلات مقفولة بلا إثبات.'));
+  main.replaceChildren(
+    h('div', { class: 'head' }, h('h2', {}, 'نقلات مقفولة بلا إثبات'), h('span', { class: 'sp' }),
+      h('span', { class: 'badge', style: 'background:' + (rows.length ? '#F8CBAD' : '#C6EFCE') }, fmtNum(d.total || 0) + ' نقلة')),
+    h('p', { class: 'muted' }, 'النقلة «مقفولة» لما تخلص ماليًا. الإثبات = إثبات تسليم مرفوع أو بوليصة سارية. التقرير للقراءة بس — مفيش أي تعديل على النقلة.'),
+    body);
 }
 async function pageUsers(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المستخدمين')), h('p', { class: 'muted' }, 'جاري تحميل المستخدمين…'));
