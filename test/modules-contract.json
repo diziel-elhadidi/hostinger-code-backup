@@ -1,9 +1,6 @@
 {
  "note": "عقد التصدير — كل اسم هنا لازم يفضل موجود بنفس النوع. تحديث مقصود: node test/modules-contract.test.js --write",
  "modules": {
-  "server": {
-   "wrongApp": "function"
-  },
   "db": {
    "secureDbFile": "function",
    "secureDir": "function",
