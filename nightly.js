@@ -220,6 +220,7 @@ let imgDay = '';   // 2026-12-15: احتفاظ الصور — مرة كل يوم
 let isoDay = '';
 // 2026-12-16: نسخة يومية للقاعدة المخدومة (VACUUM INTO) — مرة كل يوم بتاريخ القاهرة
 let servedDay = '';
+let planDay = '';   // UJ-PLAN-8/9: خطط النقل المتكررة — مرة كل يوم (تنبيه الموعد + توليد نسخة)
 const LOG_MAX = 10 * 1024 * 1024;   // سقف 10 ميجا لكل لوج + نسخة واحدة قديمة (copytruncate)
 function rotateLogs() {
   const out = [];
@@ -333,6 +334,14 @@ function tick(src) {
   // بند 387 (١٨ ديسمبر ٢٠٢٦): اختبار استرجاع شهري على بيئة منفصلة — أول الشهر مرة واحدة
   try { const _rdd = cairo().day; if (rddDay !== _rdd) { rddDay = _rdd; const _o = require('./restoredrill').maybeRun({ day: _rdd }); if (_o && !_o.skipped) D.audit('النظام', _o.ok ? 'restore_drill_month_ok' : 'restore_drill_month_fail', 'settings', 'restore', { month: String(_rdd).slice(0, 7) }); } } catch (e) { try { D.audit('النظام', 'restore_drill_error', 'settings', 'restore', { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }
   try { const rd = cairo().day; if (retDay !== rd) { retDay = rd; require('./retention').report(); try { rotateLogs(); } catch (e) {} try { pruneAutoTasks(); } catch (e) {} } } catch (e) { try { D.audit('النظام', 'retention_dry_error', 'settings', 'retention', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }   // 2026-12-19 (مراجعة أمنية — بند ٢٦): شيلنا تشغيل سكريبت من برة الريبو (private-backups-diziel/tools/retention.js) — أي حد يكتب في المسار ده كان بياخد تنفيذ كود بصلاحية التطبيق كل يوم
+  // UJ-PLAN-8/9 (2026-12-20): خطط النقل المتكررة — تنبيه قبل الموعد + توليد نسخة الموعد اللي فات.
+  // الإشعار بيروح على notify.js الموجود (مفيش نظام تنبيه تاني)، مرة واحدة في اليوم بتاريخ القاهرة.
+  try { const _pd = cairo().day; if (planDay !== _pd) { planDay = _pd;
+    const TP = require('./transportplans').get(); const NT = require('./notify');
+    const dueR = TP.reminders(_pd) || []; const gen = TP.generateDue(_pd, 'النظام') || { generated: [] };
+    for (const d of dueR) { try { NT.safe(() => NT.notify(NT.party(d.party, 'request'), { title: 'موعد خطة نقل', body: 'خطة النقل #' + d.plan + ' موعدها ' + d.next_date + (d.days_left === 0 ? ' (النهاردة)' : ' (بعد ' + d.days_left + ' يوم)'), url: '/#/plans', tag: 'plan-' + d.plan + '-' + d.next_date })); } catch (e) {} }
+    if (dueR.length || (gen.generated || []).length) D.audit('النظام', 'transport_plans_daily', 'transport_plans', 'tick', { reminders: dueR.length, generated: (gen.generated || []).length });
+  } } catch (e) { try { D.audit('النظام', 'transport_plans_daily_error', 'transport_plans', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   const r = row(); if (!due(r)) return { skipped: true };
   if (r.last_attempt_at && Date.now() - new Date(r.last_attempt_at).getTime() < RETRY_MIN * 60000) return { throttled: true };
   try { D.db.prepare('UPDATE backup_auto SET last_attempt_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
