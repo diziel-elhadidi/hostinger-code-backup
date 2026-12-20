@@ -20,6 +20,10 @@ htguard() {   # صلاحية .htaccess لازم 644
 cd "$TREE" || exit 2
 htguard   # قبل أي إقلاع
 TARGET=$(git rev-parse --short HEAD)
+# 2026-12-20 (main): DEPLOY_OK لوحده مش دليل. لو آخر سطر مسجّل لنفس الكوميت ROLLED_BACK، النشرة مرفوضة
+# حتى لو health=200 — ده اللي خلّى ce8a311 يتقال عليها منشورة وهي مرجوعة.
+_prev=$(grep -F "commit=$TARGET " "$LOG" 2>/dev/null | tail -1)
+case "$_prev" in *ROLLED_BACK*) if [ "${ALLOW_REDEPLOY:-0}" != "1" ]; then echo "DEPLOY_REFUSED_KNOWN_BAD commit=$TARGET (ROLLED_BACK سابق) — استخدم ALLOW_REDEPLOY=1 لو السبب اتصلح"; echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET REFUSED_KNOWN_BAD | base=$BASE" >> "$LOG"; exit 1; fi;; esac
 echo "== $(date -u +%Y-%m-%dT%H:%M:%SZ) deploy base=$BASE target=$TARGET" >> "$SPAWNLOG"
 
 fail_closed() {   # $1 = reason
@@ -71,4 +75,5 @@ printf '%s\n' "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET |
 # بند ١٣٢: سويب انحدار بعد كل نشر. بيشتغل على كود التيست بقاعدة تدريب؛ على البرود بيتخطى (SKIP) وبيتسجل.
 # REGRESSION_BLOCK=1 => فشل السويب يرجّع النشر.
 if [ -f ops/post-deploy-regression.sh ]; then bash ops/post-deploy-regression.sh || fail_closed "regression"; fi
+if grep -F "commit=$TARGET " "$LOG" 2>/dev/null | tail -1 | grep -q ROLLED_BACK; then echo "DEPLOY_UNVERIFIED commit=$TARGET — آخر سطر ليه ROLLED_BACK"; exit 1; fi
 echo "DEPLOY_OK commit=$TARGET new_pid_after=${I}s health=200"
