@@ -30,6 +30,64 @@ function isTestAccount(u) {
 }
 const log = (action, code, userId, referrerUser, detail) => { try { D.db.prepare('INSERT INTO referral_log(at,action,code,user_id,referrer_user,detail) VALUES(?,?,?,?,?,?)').run(D.now(), action, code || null, userId || null, referrerUser || null, detail ? JSON.stringify(detail) : null); } catch (e) { } };
 
+// ---------- بند UJ-RF-7: منع التحايل ----------
+// الفحص بيمنع تسجيل المكافأة (الحالة blocked) ويسجّل السبب — مابيمسحش حساب ولا بيصرف فلوس.
+// الأنماط المفحوصة: إحالة النفس · نفس رقم التليفون/الحساب/الإيميل · حلقة إحالة (A→B→A) · نفس IP التسجيل ·
+// تكرار نفس الرقم في أكتر من حساب مُحال لنفس المُحيل · مكافأة على نفس الحساب.
+const digits = (v) => { let s = String(v == null ? '' : v).replace(/[^\d]/g, ''); if (s.startsWith('0020')) s = '0' + s.slice(4); else if (s.startsWith('20') && s.length > 10) s = '0' + s.slice(2); return s; };
+const signupOf = (uid) => { try { const r = D.db.prepare('SELECT id, phone, ip, src_channel, utm, heard_from, referrer, kind, is_test FROM signups WHERE user_id=? ORDER BY id DESC LIMIT 1').get(+uid); return r || null; } catch (e) { return null; } };
+const FRAUD_TEXT = {
+  self: 'الحساب بيحيل نفسه',
+  same_phone: 'نفس رقم تليفون المُحيل',
+  same_account: 'نفس اسم الحساب',
+  same_email: 'نفس الإيميل',
+  cycle: 'حلقة إحالة متبادلة (كل واحد أحال التاني)',
+  same_ip: 'نفس IP التسجيل',
+  duplicate_phone: 'نفس الرقم مسجّل في حساب مُحال تاني لنفس المُحيل',
+  same_referrer_referred: 'المُحيل والمُحال نفس الحساب',
+};
+function fraudReason(u, ref) {
+  if (!u || !u.referrer_user) return null;
+  if (+u.referrer_user === +u.id) return 'self';
+  const r = ref || (() => { try { return D.db.prepare('SELECT id, username, name, phone, email, referrer_user, my_code FROM users WHERE id=?').get(+u.referrer_user); } catch (e) { return null; } })();
+  if (!r) return null;
+  if (+r.id === +u.id) return 'same_referrer_referred';
+  const up = digits(u.phone || u.username), rp = digits(r.phone);
+  if (up && rp && up === rp) return 'same_phone';
+  if (String(u.username || '').toLowerCase() && String(u.username).toLowerCase() === String(r.username || '').toLowerCase()) return 'same_account';
+  if (u.email && r.email && String(u.email).toLowerCase() === String(r.email).toLowerCase()) return 'same_email';
+  if (r.referrer_user && +r.referrer_user === +u.id) return 'cycle';
+  const su = signupOf(u.id), sr = signupOf(r.id);
+  if (su && sr && su.ip && sr.ip && String(su.ip) === String(sr.ip)) return 'same_ip';
+  if (up) {
+    try {
+      const sibs = D.db.prepare('SELECT id, username, phone FROM users WHERE referrer_user=? AND id<>?').all(+r.id, +u.id) || [];
+      for (const s2 of sibs) if (digits(s2.phone || s2.username) === up) return 'duplicate_phone';
+    } catch (e) { }
+  }
+  return null;
+}
+function fraudScan() {
+  let rows = [];
+  try { rows = D.db.prepare('SELECT id, username, name, role, party, phone, email, ref_code, referrer_user, created_at, active FROM users WHERE referrer_user IS NOT NULL ORDER BY id').all(); } catch (e) { rows = []; }
+  const flagged = [];
+  for (const u of rows) {
+    const why = fraudReason(u);
+    if (why) flagged.push({ user_id: u.id, username: u.username, name: u.name || null, referrer_user: u.referrer_user, code: u.ref_code || null, reason: why, text: FRAUD_TEXT[why] || why, joined: u.created_at || null });
+  }
+  let selfRewards = [];
+  try { selfRewards = D.db.prepare('SELECT id, referrer_user, referred_user, trip, amount, status FROM rewards WHERE referrer_user=referred_user').all() || []; } catch (e) { selfRewards = []; }
+  const blocked = (() => { try { return D.db.prepare("SELECT COUNT(*) n, COALESCE(SUM(amount),0) s FROM rewards WHERE status='blocked'").get(); } catch (e) { return { n: 0, s: 0 }; } })();
+  return { checked: rows.length, flagged, self_rewards: selfRewards, blocked_rewards: { count: blocked.n || 0, value: r2(blocked.s || 0) },
+    rule: 'أي حساب بيتحايل بيتوقف تسجيل مكافأته (blocked) — الحساب نفسه ما بيتقفلش، والقرار لمحمد.' };
+}
+// إشعار الإحالة (بند UJ-RF-11): للمُحيل عند انضمام حساب بكوده، وعند استحقاق مكافأة. الإشعار داخلي فقط — مفيش فلوس بتتحرك.
+function notifyReferrer(uid, title, body, tag) {
+  try { const NT = require('./notify'); if (!uid || !NT || !NT.notify) return 0;
+    return NT.notify([+uid], { title, body, url: '/client/#/referral', tag, kind: 'referral', type: 'referral', ref_type: 'referral', ref_code: String(tag || '').slice(0, 40) }) || 0;
+  } catch (e) { return 0; }
+}
+
 // ---------- التجهيز ----------
 function ensure() {
   for (const [c, t] of [['my_code', 'TEXT'], ['ref_code', 'TEXT'], ['referrer_user', 'INTEGER']]) if (!has('users', c)) D.db.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
@@ -117,6 +175,7 @@ function attach(uid, o) {
     if (+owner.id === +uid) throw bad('لا يمكنك إحالة نفسك.');
     D.db.prepare('UPDATE users SET ref_code=?, referrer_user=? WHERE id=?').run(c, owner.id, +uid);
     log('attach', c, +uid, owner.id, { via: 'personal' });
+    notifyReferrer(owner.id, 'حساب جديد دخل بكودك', 'حساب جديد اتسجل بكود الإحالة بتاعك. مكافأتك بتتحسب على كل نقلة مقفولة ليه.', 'ref-join-' + uid);
     return { code: c, referrer_user: owner.id, referrer_name: owner.name || owner.username, via: 'personal' };
   }
   // كود مُصدر من الشركة (مرة واحدة، مربوط بنوع التسجيل والرقم)
@@ -166,12 +225,16 @@ function sweep() {
     for (const t of ts) {
       trips++;
       if (!(value > 0)) continue;   // القيمة صفر = لا تسجيل (الرقم من الإعدادات، والإدارة تضعه)
-      const ins = D.db.prepare("INSERT OR IGNORE INTO rewards(referrer_user,referrer_name,code,referred_user,referred_kind,referred_code,trip,amount,status,created_at,is_test) VALUES(?,?,?,?,?,?,?,?,'eligible',?,?)")
-        .run(ref.id, ref.name || ref.username, u.ref_code || null, u.id, kindOf(u), u.party || null, t.code, value, D.now(), isTest);
+      const fraud = fraudReason(u, ref);
+      const status = fraud ? 'blocked' : 'eligible';
+      const note = fraud ? ('مرفوض: ' + (FRAUD_TEXT[fraud] || fraud)) : null;
+      const ins = D.db.prepare("INSERT OR IGNORE INTO rewards(referrer_user,referrer_name,code,referred_user,referred_kind,referred_code,trip,amount,status,note,created_at,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
+        .run(ref.id, ref.name || ref.username, u.ref_code || null, u.id, kindOf(u), u.party || null, t.code, value, status, note, D.now(), isTest);
       if (ins.changes) {
         added++;
-        try { D.audit('system', 'reward_eligible', 'rewards', String(ins.lastInsertRowid), { trip: t.code, referrer: ref.username, value }); } catch (e) { }
-        log('reward_eligible', u.ref_code, u.id, ref.id, { trip: t.code, value, as_client: t.as_client });
+        try { D.audit('system', fraud ? 'reward_blocked' : 'reward_eligible', 'rewards', String(ins.lastInsertRowid), { trip: t.code, referrer: ref.username, value, fraud: fraud || null }); } catch (e) { }
+        log(fraud ? 'reward_blocked' : 'reward_eligible', u.ref_code, u.id, ref.id, { trip: t.code, value, as_client: t.as_client, fraud: fraud || null });
+        if (!fraud) notifyReferrer(ref.id, 'مكافأة إحالة مستحقة', 'حساب دخل بكودك خلّص نقلة ' + t.code + ' — المكافأة ' + value + ' ج.م مستحقة.', 'ref-reward-' + t.code);
       }
     }
   }
@@ -214,6 +277,42 @@ function myView(uid, origin) {
   };
 }
 
+// ---------- بند UJ-RF-9: تقرير إحالات لكل قناة ----------
+// القناة = المصدر المسجّل في signups (src_channel / utm.source / heard_from)، وطريقة وصول الكود
+// (personal = كود شخصي من لينك المشاركة · issued = كود مصدر من الشركة/الوكيل) من referral_log.
+const chanKey = (v) => { const s = String(v == null ? '' : v).trim(); return s ? s.slice(0, 40) : null; };
+function channelOf(u) {
+  const s = signupOf(u.id);
+  let utm = null; try { utm = s && s.utm ? (typeof s.utm === 'string' ? JSON.parse(s.utm) : s.utm) : null; } catch (e) { utm = null; }
+  const raw = (s && (s.src_channel || (utm && (utm.source || utm.medium)) || s.heard_from)) || null;
+  let via = null;
+  try { const l = D.db.prepare("SELECT detail FROM referral_log WHERE user_id=? AND action='attach' ORDER BY id DESC LIMIT 1").get(+u.id); if (l && l.detail) { try { via = (JSON.parse(l.detail) || {}).via || null; } catch (e) { via = null; } } } catch (e) { via = null; }
+  return { channel: chanKey(raw) || 'غير مسجّل', via: via || 'غير مسجّل', utm_source: chanKey(utm && utm.source), kind: kindOf(u) };
+}
+function byChannel() {
+  let rows = [];
+  try { rows = D.db.prepare('SELECT id, username, name, role, party, phone, ref_code, referrer_user, created_at FROM users WHERE referrer_user IS NOT NULL ORDER BY id').all(); } catch (e) { rows = []; }
+  const ops = closedOps();
+  const map = new Map();
+  for (const u of rows) {
+    const c = channelOf(u);
+    const key = c.channel + '|' + c.via;
+    if (!map.has(key)) map.set(key, { channel: c.channel, via: c.via, accounts: 0, test: 0, active: 0, trips: 0, reward_count: 0, reward_value: 0, blocked: 0 });
+    const g = map.get(key);
+    const test = isTestAccount(u);
+    g.accounts++; if (test) g.test++;
+    if (u.party && !test) g.active++;
+    g.trips += closedTrips(ops, u).length;
+    try {
+      const m = D.db.prepare("SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN status IN ('eligible','paid') THEN amount ELSE 0 END),0) s, COALESCE(SUM(CASE WHEN status='blocked' THEN 1 ELSE 0 END),0) b FROM rewards WHERE referred_user=?").get(u.id);
+      g.reward_count += m.n || 0; g.reward_value += +(m.s || 0); g.blocked += +(m.b || 0);
+    } catch (e) { }
+  }
+  const rowsOut = [...map.values()].map((g) => Object.assign(g, { reward_value: r2(g.reward_value) })).sort((a, b) => b.accounts - a.accounts);
+  return { rows: rowsOut, totals: rowsOut.reduce((a, x) => ({ accounts: a.accounts + x.accounts, test: a.test + x.test, active: a.active + x.active, trips: a.trips + x.trips, reward_count: a.reward_count + x.reward_count, reward_value: r2(a.reward_value + x.reward_value), blocked: a.blocked + x.blocked }), { accounts: 0, test: 0, active: 0, trips: 0, reward_count: 0, reward_value: 0, blocked: 0 }),
+    note: 'القناة من signups.src_channel / utm.source / heard_from، وطريقة وصول الكود من referral_log (personal/issued). «غير مسجّل» = الحساب قديم قبل تسجيل القناة.' };
+}
+
 // ---------- تقرير المستقطبين ----------
 function report() {
   const ops = closedOps();
@@ -236,7 +335,7 @@ function report() {
     return { referrer: r.name || r.username, username: r.username, code: r.my_code || myCode(r.id), brought: realBrought, brought_test: testBrought, active, first_trip: tripped, trips: accounts.reduce((a, x) => a + x.closed_trips, 0), eligible_value: money.e, paid_value: money.p, accounts };
   }).sort((a, b) => (b.brought + b.brought_test) - (a.brought + a.brought_test));
   const totals = out.reduce((a, x) => ({ referrers: a.referrers + 1, brought: a.brought + x.brought, brought_test: a.brought_test + x.brought_test, active: a.active + x.active, first_trip: a.first_trip + x.first_trip, trips: a.trips + x.trips, eligible_value: Math.round((a.eligible_value + x.eligible_value) * 100) / 100, paid_value: Math.round((a.paid_value + x.paid_value) * 100) / 100 }), { referrers: 0, brought: 0, brought_test: 0, active: 0, first_trip: 0, trips: 0, eligible_value: 0, paid_value: 0 });
-  return { referrers: out, totals, rule: 'المكافأة تُسجَّل على كل رحلة مقفولة للمُحال (لا أول رحلة فقط)، ومكافأة واحدة على النقلة. القيمة من إعدادات النظام (settings.reward_referral_value).', removal: removalItem() };
+  return { referrers: out, totals, channels: byChannel(), fraud: fraudScan(), rule: 'المكافأة تُسجَّل على كل رحلة مقفولة للمُحال (لا أول رحلة فقط)، ومكافأة واحدة على النقلة. القيمة من إعدادات النظام (settings.reward_referral_value).', removal: removalItem() };
 }
 
 // ---------- بند الإزالة (بتاريخ، في سجل القرارات) ----------
@@ -266,4 +365,4 @@ function start() {
 ensure();
 start();
 
-module.exports = { ensure, myCode, attach, sweep, report, removalItem, firstTrip, closedTrips, myView, shareLink, kindOf, isTestAccount, GENERIC, DEC_CODE, DEC_MSG, backfill, start };
+module.exports = { ensure, myCode, attach, sweep, report, removalItem, firstTrip, closedTrips, myView, shareLink, kindOf, isTestAccount, GENERIC, DEC_CODE, DEC_MSG, backfill, start, fraudScan, fraudReason, byChannel, channelOf, notifyReferrer, FRAUD_TEXT };
