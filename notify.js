@@ -147,6 +147,7 @@ function ensurePolicyCols() {
   } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
   try { D.db.exec('CREATE TABLE IF NOT EXISTS notif_wa_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, phone TEXT, title TEXT, body TEXT, url TEXT, tag TEXT, priority TEXT, status TEXT NOT NULL DEFAULT \'pending\', tries INTEGER NOT NULL DEFAULT 0, last_err TEXT, at TEXT, sent_at TEXT)'); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
   try { D.db.exec('CREATE INDEX IF NOT EXISTS notif_wa_status ON notif_wa_outbox(status)'); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
+  try { const oc = D.db.prepare('PRAGMA table_info(notif_wa_outbox)').all().map((r) => r.name); if (oc.indexOf('party_code') < 0) D.db.exec('ALTER TABLE notif_wa_outbox ADD COLUMN party_code TEXT'); } catch (e) { console.error('policy outbox col:', e && e.message); }   // PRICE-11: رسالة لطرف مش مستخدم
 }
 // NT-07: طابور واتساب. الإرسال الفعلي بس لما مزوّد مضبوط في الإعدادات — مفيش توكن ولا رقم مكتوب في الكود.
 function waEnqueue(id, payload, pol) {
@@ -161,6 +162,20 @@ function waEnqueue(id, payload, pol) {
     return 1;
   } catch (e) { return 0; }
 }
+// PRICE-11: رسالة لرقم مش تابع لمستخدم (وكيل/مالك) — نفس الطابور، صف من غير user_id.
+// الإرسال الفعلي برضه من waFlush: طابور واحد بس في النظام.
+function waEnqueuePhone(phone, payload, pol, partyCode) {
+  ensurePolicyCols();
+  const W = (pol || notifPolicy()).whatsapp;
+  const num = String(phone || '').replace(/[^\d+]/g, '');
+  if (!num) return 0;
+  try {
+    const ins = D.db.prepare('INSERT INTO notif_wa_outbox(user_id,phone,title,body,url,tag,priority,status,at,party_code) VALUES(NULL,?,?,?,?,?,?,?,?,?)')
+      .run(num, String(payload.title || '').slice(0, 90), String(payload.body || '').slice(0, 220), payload.url || '/', payload.tag || null, payload.priority || 'normal', W.enabled && W.provider && W.endpoint ? 'pending' : 'no_provider', D.now(), partyCode || null);
+    return Number(ins.lastInsertRowid);
+  } catch (e) { console.error('policy wa phone:', e && e.message); return 0; }
+}
+
 // إرسال الطابور: مزوّد HTTP عام (Meta Cloud API أو أي مزوّد بنفس الشكل) — الشكل من الإعدادات
 async function waFlush(limit) {
   ensurePolicyCols();
@@ -531,5 +546,5 @@ function offerTask(ev, code, row, actor) { return safe(() => {
   taskAssigned(tk, { title: title.slice(0, 200), assignee }, null);
   return tk; }); }
 module.exports = { driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM,
-  notifPolicy, priorityOf, resolvePriority, tagKey, recentKeys, inQuiet, quietEndsAt, waEnqueue, waFlush, releaseHeld, ensurePolicyCols, startPolicyTimer, PRIORITIES
+  notifPolicy, priorityOf, resolvePriority, tagKey, recentKeys, inQuiet, quietEndsAt, waEnqueue, waEnqueuePhone, waFlush, releaseHeld, ensurePolicyCols, startPolicyTimer, PRIORITIES
 };
