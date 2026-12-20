@@ -694,7 +694,7 @@ function shell() {
   setTimeout(finKeyBanner, 0);   // بند 433: تنبيه مفتاح التقارير المالية على التيست
   const m = S.meta; const E = m.entities; const cur = location.hash.replace(/^#\//, '').split('/')[0] || 'dashboard'; const LBL = Object.fromEntries([...NAV, ...ADMIN_NAV, ['parties', 'الأطراف']]);
   const DENY = { accountant: ['pricing', 'pricelog', 'ratings', 'clients', 'interactions', 'placeshub'], fin_mgr: ['placeshub'], operations: ['contracts', 'quotes', 'employees'] };   // تضييق صلاحيات 7 ديسمبر: شاشات ممنوعة بالاسم لكل دور
-  const _allowedBase = (k) => (k === 'admin' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'reports' ? (!!m.user.finance || !!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : m.user.role === 'reviewer' ? ['dashboard','workflow','tasks','opslog','consistency','audit','actlog','aging','statement','operations'].includes(k) : (DENY[m.user.role] || []).indexOf(k) >= 0 ? false : k === 'workflow' ? (!!m.user.is_owner || ['admin', 'reviewer'].includes(m.user.role)) : HR_ALLOW[k] ? HR_ALLOW[k](m.user) : k === 'consistency' ? ['admin', 'executive', 'reviewer', 'data'].includes(m.user.role) : k === 'docs' ? true : k === 'emailcenter' ? true : k === 'agents-registry' ? true : k === 'driverdocs' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'faceapprovals' ? ['admin', 'executive', 'data', 'operations'].includes(m.user.role) : k === 'incomplete' ? ['admin', 'executive', 'data', 'sales'].includes(m.user.role) : k === 'acquirers' ? ['admin', 'executive', 'data', 'sales'].includes(m.user.role) : k === 'growth' ? (['admin', 'executive', 'data', 'sales'].includes(m.user.role) || !!m.user.finance) : k === 'ctrtpl' ? ['admin', 'executive', 'ops_mgr'].includes(m.user.role) : k === 'features' ? ['admin', 'executive', 'sales', 'ops_mgr'].includes(m.user.role) : k === 'opsagents' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'data'].includes(m.user.role)) : k === 'dashboard' ? true : k === 'openitems' ? true : k === 'datagaps' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'data', 'acc_mgr', 'accountant'].includes(m.user.role)) : k === 'contractrequests' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(m.user.role)) : k === 'opencontracts' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(m.user.role)) : k === 'bank' ? (!!m.user.finance || !!m.user.money_boss) : (k === 'invoices' || k === 'installments') ? (!!m.user.finance || !!m.user.money_boss) : k === 'invites' ? !!m.user.is_owner : k === 'depts' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'documents' ? true : k === 'changelog' ? true : k === 'library' ? true : k === 'reviews' ? true : k === 'ledger' ? !!E.ledger : PARTY_VIEWS[k] ? !!E.parties && (m.user.party_sides || []).includes(k) : k === 'workorders' ? !!(E.offers && E.operations) : ['journal', 'tax', 'trialbal', 'income', 'cashproj', 'balancesheet', 'cashbook', 'aging'].includes(k) ? !!m.user.finance : k === 'statement' ? !!(E.ledger || m.user.role === 'sales') : k === 'my2fa' ? true : k === 'twofaadmin' ? ['admin', 'executive'].includes(m.user.role) : k === 'keyaccounts' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'operations', 'accountant', 'fin_mgr', 'reports', 'followup'].includes(m.user.role)) : k === 'parts' ? (!!m.user.is_owner || ['admin', 'executive', 'operations', 'accountant', 'fin_mgr', 'data', 'followup', 'reports'].includes(m.user.role)) : k === 'projects' ? !!(E.projects || E.operations) : k === 'mapplan' ? ['admin', 'executive'].includes(m.user.role) : k === 'fleet' ? !!E.trucks : k === 'license-entry' ? ['admin', 'executive', 'data', 'operations', 'fleet_mgr'].includes(m.user.role) : k === 'tracking' || k === 'waybills' || k === 'opsboard' || k === 'bol' ? !!E.operations : k === 'approvals' ? !!m.user.approves : k === 'ratings' ? !!(m.user.rating_tabs && m.user.rating_tabs.length) : k === 'pricing' ? !!m.user.sees_prices : k === 'quotes' ? !!m.user.quotes : k === 'squotes' ? !!m.user.sales_quotes : k === 'pricelog' ? !!(m.user.price_log && m.user.price_log.length) : k === 'agentroom' ? !!(m.user.manager || m.user.finance || m.user.role === 'data') : k === 'agents' ? ['admin', 'executive'].includes(m.user.role) : k === 'testcreds' ? m.user.role === 'admin' : k === 'security' ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.health) : k === 'apikeys' ? ['admin', 'executive'].includes(m.user.role) : k === 'itperms' ? !!m.user.is_owner : k === 'partners' ? !!m.user.is_owner : ['audit', 'actlog'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.actlog) : k === 'demo' ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.demo) : ['backup'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.backup) : ['leads-import', 'accounts-import'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.import) : k === 'users' ? m.user.role === 'admin' : k === 'sysdec' ? (m.user.role === 'admin' || ['view', 'manage'].includes(((m.user.partner || {}).sections || {}).risks)) : k === 'sitestats' || k === 'intlprices' || k === 'automation' ? ['admin', 'executive'].includes(m.user.role) : ['devdocs', 'devplan', 'plans', 'plan'].includes(k) ? true : k === 'settings' ? (m.user.role === 'executive' || (m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.settings))) : (k === 'devicesmap' || k === 'opslog') ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'requests' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'decisions' ? (!!m.user.is_owner || !!m.user.hq_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'hq' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'toolshub' ? ['admin', 'executive'].includes(m.user.role) : k === 'dashapp' ? true : k === 'testsite' ? ['admin', 'executive'].includes(m.user.role) : k === 'links' ? ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'].includes(m.user.role) : k === 'owner-hub' ? ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations', 'accountant'].includes(m.user.role) : !!E[k]);
+  const _allowedBase = (k) => (k === 'admin' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'reports' ? (!!m.user.finance || !!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : m.user.role === 'reviewer' ? ['dashboard','workflow','tasks','opslog','consistency','audit','actlog','aging','statement','operations'].includes(k) : (DENY[m.user.role] || []).indexOf(k) >= 0 ? false : k === 'workflow' ? (!!m.user.is_owner || ['admin', 'reviewer'].includes(m.user.role)) : HR_ALLOW[k] ? HR_ALLOW[k](m.user) : k === 'consistency' ? ['admin', 'executive', 'reviewer', 'data'].includes(m.user.role) : k === 'docs' ? true : k === 'emailcenter' ? true : k === 'agents-registry' ? true : k === 'driverdocs' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'faceapprovals' ? ['admin', 'executive', 'data', 'operations'].includes(m.user.role) : k === 'incomplete' ? ['admin', 'executive', 'data', 'sales'].includes(m.user.role) : k === 'acquirers' ? ['admin', 'executive', 'data', 'sales'].includes(m.user.role) : k === 'growth' ? (['admin', 'executive', 'data', 'sales'].includes(m.user.role) || !!m.user.finance) : k === 'ctrtpl' ? ['admin', 'executive', 'ops_mgr'].includes(m.user.role) : k === 'features' ? ['admin', 'executive', 'sales', 'ops_mgr'].includes(m.user.role) : k === 'opsagents' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'data'].includes(m.user.role)) : k === 'dashboard' ? true : k === 'openitems' ? true : k === 'datagaps' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'data', 'acc_mgr', 'accountant'].includes(m.user.role)) : k === 'contractrequests' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(m.user.role)) : k === 'opencontracts' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(m.user.role)) : k === 'bank' ? (!!m.user.finance || !!m.user.money_boss) : (k === 'invoices' || k === 'installments') ? (!!m.user.finance || !!m.user.money_boss) : k === 'invites' ? !!m.user.is_owner : k === 'depts' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'documents' ? true : k === 'changelog' ? true : k === 'library' ? true : k === 'reviews' ? true : k === 'ledger' ? !!E.ledger : PARTY_VIEWS[k] ? !!E.parties && (m.user.party_sides || []).includes(k) : k === 'workorders' ? !!(E.offers && E.operations) : ['journal', 'tax', 'trialbal', 'income', 'cashproj', 'balancesheet', 'cashbook', 'aging'].includes(k) ? !!m.user.finance : k === 'statement' ? !!(E.ledger || m.user.role === 'sales') : k === 'my2fa' ? true : k === 'twofaadmin' ? ['admin', 'executive'].includes(m.user.role) : k === 'keyaccounts' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'operations', 'accountant', 'fin_mgr', 'reports', 'followup'].includes(m.user.role)) : k === 'parts' ? (!!m.user.is_owner || ['admin', 'executive', 'operations', 'accountant', 'fin_mgr', 'data', 'followup', 'reports'].includes(m.user.role)) : k === 'projects' ? !!(E.projects || E.operations) : k === 'docaccess' ? m.user.role === 'admin' : k === 'privacy' ? (m.user.role === 'privacy_officer' || !!m.user.is_owner) : k === 'secrets' ? !!m.user.is_owner : k === 'payaccounts' ? (!!m.user.money || !!m.user.finance || m.user.role === 'admin') : k === 'mapplan' ? ['admin', 'executive'].includes(m.user.role) : k === 'fleet' ? !!E.trucks : k === 'license-entry' ? ['admin', 'executive', 'data', 'operations', 'fleet_mgr'].includes(m.user.role) : k === 'tracking' || k === 'waybills' || k === 'opsboard' || k === 'bol' ? !!E.operations : k === 'approvals' ? !!m.user.approves : k === 'ratings' ? !!(m.user.rating_tabs && m.user.rating_tabs.length) : k === 'pricing' ? !!m.user.sees_prices : k === 'quotes' ? !!m.user.quotes : k === 'squotes' ? !!m.user.sales_quotes : k === 'pricelog' ? !!(m.user.price_log && m.user.price_log.length) : k === 'agentroom' ? !!(m.user.manager || m.user.finance || m.user.role === 'data') : k === 'agents' ? ['admin', 'executive'].includes(m.user.role) : k === 'testcreds' ? m.user.role === 'admin' : k === 'security' ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.health) : k === 'apikeys' ? ['admin', 'executive'].includes(m.user.role) : k === 'itperms' ? !!m.user.is_owner : k === 'partners' ? !!m.user.is_owner : ['audit', 'actlog'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.actlog) : k === 'demo' ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.demo) : ['backup'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.backup) : ['leads-import', 'accounts-import'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.import) : k === 'users' ? m.user.role === 'admin' : k === 'sysdec' ? (m.user.role === 'admin' || ['view', 'manage'].includes(((m.user.partner || {}).sections || {}).risks)) : k === 'sitestats' || k === 'intlprices' || k === 'automation' ? ['admin', 'executive'].includes(m.user.role) : ['devdocs', 'devplan', 'plans', 'plan'].includes(k) ? true : k === 'settings' ? (m.user.role === 'executive' || (m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.settings))) : (k === 'devicesmap' || k === 'opslog') ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'requests' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'decisions' ? (!!m.user.is_owner || !!m.user.hq_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'hq' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'toolshub' ? ['admin', 'executive'].includes(m.user.role) : k === 'dashapp' ? true : k === 'testsite' ? ['admin', 'executive'].includes(m.user.role) : k === 'links' ? ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'].includes(m.user.role) : k === 'owner-hub' ? ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations', 'accountant'].includes(m.user.role) : !!E[k]);
 const allowed = (k) => (k === 'my2fa' ? !!(m.user && m.user.is_owner) : k === 'acctdel' ? ['admin', 'executive'].includes(m.user.role) : k === 'sos' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'share' ? ['portal', 'applicant', 'driver', 'agent'].indexOf(m.user.role) < 0 : k === 'legal' ? ['admin', 'executive'].includes(m.user.role) : _allowedBase(k));
   S.allowed = allowed;   // W1: الراوتر بيستخدم نفس قاعدة الصلاحية اللي القايمة بتستخدمها (من a726dd5 — كان مفقود في df66fe5 فـfirstAllowedRoute بترجع null)
   const accPill = (k) => k === 'ledger' && S.pills ? ACC_TABS.reduce((a, [t]) => a + (+S.pills[t] || 0), 0) || null : S.pills && S.pills[k];   // الحسابات: صفحة واحدة لتلات تبويبات، والرقم مجموعهم
@@ -1642,6 +1642,10 @@ async function route() {
     else if (k === 'projects') { if (parts[1] || /(^|[?&])table=1/.test(location.hash)) await pageEntity(main, 'projects', parts[1]); else await pageProjects(main); }
     else if (k === 'keyaccounts') await pageKeyAccounts(main);
     else if (k === 'parts') await pageParts(main);
+    else if (k === 'docaccess') { if (S.meta.user.role !== 'admin') main.append(h('h2', {}, 'سجل الوصول للمستندات'), h('p', { class: 'err' }, 'هذه الشاشة لمدير النظام فقط.')); else await pageDocAccess(main); }
+    else if (k === 'privacy') { if (!(S.meta.user.is_owner || S.meta.user.role === 'privacy_officer')) main.append(h('h2', {}, 'خصوصية الأطراف'), h('p', { class: 'err' }, 'هذه الشاشة لمسؤول الخصوصية والمالك فقط.')); else await pagePrivacyDesk(main); }
+    else if (k === 'secrets') { if (!S.meta.user.is_owner) main.append(h('h2', {}, 'خزنة الأسرار'), h('p', { class: 'err' }, 'هذه الشاشة للمالك فقط.')); else await pageSecrets(main); }
+    else if (k === 'payaccounts' && (S.meta.user.money || S.meta.user.finance || S.meta.user.role === 'admin')) await pagePayAccounts(main);
     else if (k === 'mapplan') await pageMapPlan(main);
     else if (k === 'axleloads') await pageAxleLoads(main);
     else if (k === 'dashapp' || k === 'testsite') { location.hash = '#/dashboard'; return; }   // 2026-12-11: التاب بيفتح في نفس المكان، والرابط نفسه خارجي
@@ -15957,3 +15961,338 @@ async function pageParts(main) {
     h('p', { class: 'muted' }, 'الرصيد بيتحسب من الحركات (توريد − صرف + تسويات) ومفيش رصيد بيتكتب بإيد. الصرف بيتسجل باسم اللي صرفه ووقته، وأي صنف يوصل حد إعادة الطلب بيتبعت تنبيه للمسؤولين.'));
   paint();
 }
+
+// 2026-12-20: منقولة من app.js — docaccess/privacy/secrets/payaccounts كانت في app.js بس
+async function pageDocAccess(main) {
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'سجل الوصول للمستندات')), h('p', { class: 'muted' }, 'جاري تحميل السجل…'));
+  let users = [];
+  try { users = await api('users'); } catch (e) { users = []; }
+  const uMap = new Map((users || []).map(u => [Number(u.id), u]));
+  const whoName = (id) => { const u = uMap.get(Number(id)); return u ? ((u.name || u.username) + ' — ' + u.username) : ('مستخدم #' + id); };
+  const from = h('input', { type: 'date', 'aria-label': 'من تاريخ' });
+  const to = h('input', { type: 'date', 'aria-label': 'إلى تاريخ' });
+  const who = h('select', { 'aria-label': 'المستخدم' }, h('option', { value: '' }, 'كل المستخدمين'), (users || []).map(u => h('option', { value: u.id }, (u.name || u.username) + ' — ' + u.username)));
+  const act = h('select', { 'aria-label': 'الإجراء' }, h('option', { value: '' }, 'كل الإجراءات'), Object.entries(DA_ACTION).map(([k, v]) => h('option', { value: k }, v)));
+  const box = h('div', {}), note = h('div', { class: 'muted', style: 'margin:6px 0' });
+  let rows = [];
+  const paint = () => {
+    const want = String(act.value || '');
+    const list = rows.filter(r => !want || String(r.action) === want);
+    note.textContent = rows.length ? `${list.length} من ${rows.length} سجل معروض (السيرفر بيرجّع آخر ٥٠٠ سجل بعد الفلتر بالتاريخ والمستخدم)` : '';
+    if (!list.length) { box.replaceChildren(h('div', { class: 'panel muted' }, rows.length ? 'مفيش سجلات بالإجراء المختار.' : 'مفيش أي سجل وصول في الفترة المختارة.')); return; }
+    box.replaceChildren(h('div', { class: 'tbl' }, h('table', { class: 'mini' },
+      h('thead', {}, h('tr', {}, ['الوقت', 'المستخدم', 'الدور', 'الإجراء', 'الطلب', 'المستند', 'صاحب المستند', 'المنصة', 'IP'].map(x => h('th', {}, x)))),
+      h('tbody', {}, list.map(r => h('tr', { style: 'cursor:default' },
+        h('td', {}, fmtDT(dzUtcToIso(r.ts))),
+        h('td', {}, whoName(r.user_id)),
+        h('td', {}, r.role || ''),
+        h('td', {}, h('span', { class: 'badge', style: 'background:' + (DA_BG[String(r.action)] || '#eee') }, DA_ACTION[String(r.action)] || String(r.action))),
+        h('td', { dir: 'ltr' }, r.request_id == null ? '—' : ('#' + r.request_id)),
+        h('td', { dir: 'ltr' }, r.attachment_id == null ? '—' : ('#' + r.attachment_id)),
+        h('td', { dir: 'ltr' }, r.owner_ref || '—'),
+        h('td', { dir: 'ltr' }, r.platform || '—'),
+        h('td', { dir: 'ltr', style: 'font-size:.85em' }, r.ip || '—')))))));
+  };
+  const load = async () => {
+    const qs = new URLSearchParams();
+    const f = dzDayBoundUtc(from.value, false), t = dzDayBoundUtc(to.value, true);
+    if (f) qs.set('from', f);
+    if (t) qs.set('to', t);
+    if (who.value) qs.set('user', who.value);
+    note.textContent = '';
+    box.replaceChildren(h('div', { class: 'muted', style: 'padding:10px' }, 'جاري التحميل…'));
+    try { const r = await api('document-access-log' + (qs.toString() ? '?' + qs.toString() : '')); rows = (r && r.rows) || []; paint(); }
+    catch (e) { box.replaceChildren(h('div', { class: 'err', style: 'padding:10px' }, (e && e.message) || 'تعذر تحميل السجل')); }
+  };
+  [from, to, who].forEach(el => el.addEventListener('change', load));
+  act.addEventListener('change', paint);
+  main.replaceChildren(
+    h('div', { class: 'head' }, h('h2', {}, 'سجل الوصول للمستندات'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost sm', onclick: load }, 'تحديث')),
+    h('p', { class: 'muted' }, 'كل مرة حد يطلب مستندًا محكومًا أو يفتحه أو يُمنع منه بتتسجل هنا: مين، إمتى، من أنهي طلب، وبأي دور. السجل للقراءة فقط: مفيش تعديل ولا حذف (مقفول بقاعدة على مستوى قاعدة البيانات).'),
+    h('div', { class: 'panel' }, h('div', { class: 'bar', style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end' },
+      h('label', { style: 'display:flex;flex-direction:column;gap:4px;font-size:13px' }, 'من تاريخ', from),
+      h('label', { style: 'display:flex;flex-direction:column;gap:4px;font-size:13px' }, 'إلى تاريخ', to),
+      h('label', { style: 'display:flex;flex-direction:column;gap:4px;font-size:13px' }, 'المستخدم', who),
+      h('label', { style: 'display:flex;flex-direction:column;gap:4px;font-size:13px' }, 'الإجراء', act))),
+    note, box);
+  await load();
+}
+
+async function pagePrivacyDesk(main) {
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'خصوصية الأطراف')), h('p', { class: 'muted' }, 'جاري التحميل…'));
+  let ov;
+  try { ov = await api('privacy'); }
+  catch (e) {
+    main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'خصوصية الأطراف')),
+      h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل شاشة الخصوصية'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة')));
+    return;
+  }
+  const cnt = (ov && ov.counts) || {};
+  const revealsN = h('div', { style: 'font-size:22px;font-weight:700' }, fmtNum(cnt.reveals || 0));
+  const stat = (val, label) => h('div', { class: 'card', style: 'padding:12px;margin:0' }, h('div', { style: 'font-size:22px;font-weight:700' }, fmtNum(val || 0)), h('div', { class: 'muted' }, label));
+  const q = h('input', { type: 'search', placeholder: 'ابحث بكود الطرف أو اسمه', style: 'min-width:280px' });
+  const msg = h('div', { class: 'muted', style: 'margin:6px 0' }), tblWrap = h('div', {}), tbody = h('tbody', {});
+  const reveal = (code, field, label, td) => {
+    const rs = h('textarea', { rows: 2, placeholder: 'سبب الكشف (٥ حروف على الأقل) — بيتسجل باسمك ووقته' }), er = h('div', { class: 'err' });
+    const go = async () => {
+      try {
+        const r = await api('privacy/reveal', { method: 'POST', body: { kind: 'parties', ref: code, field, reason: rs.value } });
+        td.replaceChildren(h('span', { dir: 'ltr' }, String(r && r.value != null && r.value !== '' ? r.value : '—')), h('small', { class: 'muted', style: 'display:block' }, 'كُشف — اتسجل في سجل الخصوصية'));
+        revealsN.textContent = fmtNum((Number(cnt.reveals) || 0) + 1);
+        cnt.reveals = (Number(cnt.reveals) || 0) + 1;
+        closeModal(); toast('اتكشف واتسجل في سجل الخصوصية');
+      } catch (e) { er.textContent = tr(e.message); }
+    };
+    modal('كشف ' + label + ' — ' + code, h('div', { class: 'form' },
+      h('p', { class: 'muted' }, 'البيانات الشخصية بتظهر مقنّعة. الكشف الكامل بيتسجل باسمك ووقته وسببه، ومفيش كشف بدون سبب.'),
+      rs, er), [h('button', { class: 'btn gold', onclick: go }, 'كشف وسجّل')], 560);
+  };
+  const cellFor = (row, field) => {
+    const v = row[field];
+    if (v == null || v === '') return h('td', { class: 'muted' }, '—');
+    const label = (PRV_REVEAL_FIELDS.find(x => x[0] === field) || [field, field])[1];
+    const td = h('td', { dir: 'ltr' }, h('span', {}, String(v)));
+    td.append(h('button', { class: 'btn ghost sm', style: 'margin-inline-start:6px;padding:1px 8px;font-size:11px', onclick: () => reveal(row.code, field, label, td) }, 'كشف'));
+    return td;
+  };
+  const search = async () => {
+    msg.textContent = 'جاري البحث…';
+    try {
+      const r = await api('privacy/parties?q=' + encodeURIComponent(String(q.value || '').trim()));
+      const rows = (r && r.rows) || [];
+      msg.textContent = rows.length ? `${rows.length} طرف — القيم مقنّعة، وكل كشف بيتسجل` : 'مفيش أطراف مطابقة.';
+      tbody.replaceChildren(...rows.map(row => h('tr', { style: 'cursor:default' },
+        h('td', { dir: 'ltr' }, row.code || ''), cellFor(row, 'name'), h('td', {}, row.type || ''), h('td', {}, row.status || ''),
+        cellFor(row, 'phone'), cellFor(row, 'phone2'), cellFor(row, 'national_id'), cellFor(row, 'address'), cellFor(row, 'tax_no'))));
+      tblWrap.replaceChildren(rows.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
+        h('thead', {}, h('tr', {}, ['الكود', 'الاسم', 'النوع', 'الحالة', 'التليفون', 'تليفون ٢', 'الرقم القومي', 'العنوان', 'الرقم الضريبي'].map(x => h('th', {}, x)))),
+        tbody)) : h('div', { class: 'panel muted' }, 'مفيش أطراف مطابقة للبحث.'));
+    } catch (e) { msg.textContent = ''; tblWrap.replaceChildren(h('div', { class: 'err', style: 'padding:10px' }, (e && e.message) || 'تعذر البحث')); }
+  };
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } });
+  const officers = (ov && ov.officer) || [];
+  const last = (ov && ov.last_reveals) || [];
+  main.replaceChildren(
+    h('div', { class: 'head' }, h('h2', {}, 'خصوصية الأطراف'), h('span', { class: 'sp' }), h('button', { class: 'btn sm', onclick: search }, 'بحث')),
+    h('p', { class: 'muted' }, (ov && ov.policy) || 'البيانات الشخصية بتظهر مقنّعة، والكشف الكامل بيتسجل باسم المستخدم والسبب والوقت.'),
+    h('div', { style: 'display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin:8px 0' },
+      stat(cnt.parties, 'طرف مسجّل'), stat(cnt.drivers, 'سائق'), stat(cnt.users_with_phone, 'حساب برقم موبايل'), h('div', { class: 'card', style: 'padding:12px;margin:0' }, revealsN, h('div', { class: 'muted' }, 'عملية كشف مسجّلة'))),
+    h('div', { class: 'panel' }, h('b', {}, 'مسؤول الخصوصية'), officers.length
+      ? h('ul', { style: 'margin:6px 0' }, officers.map(x => h('li', {}, (x.name || x.username) + ' — ', h('span', { dir: 'ltr' }, x.username))))
+      : h('p', { class: 'muted' }, 'مفيش حساب بدور «مسؤول الخصوصية» معيّن دلوقتي — المالك بس اللي بيشوف الشاشة.'),
+      h('p', { class: 'muted' }, 'الحقول المقنّعة: ' + ((ov && ov.masked_fields) || []).length + ' حقل (اسم، تليفون، إيميل، رقم قومي، عنوان، رقم ضريبي).')),
+    h('div', { class: 'panel' }, h('b', {}, 'بحث الأطراف'), h('div', { class: 'bar', style: 'display:flex;gap:8px;flex-wrap:wrap;margin:8px 0' }, q, h('button', { class: 'btn', onclick: search }, 'بحث')), msg, tblWrap),
+    h('div', { class: 'panel' }, h('b', {}, 'آخر عمليات الكشف'), last.length
+      ? h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['الوقت', 'المستخدم', 'السجل', 'الحقل', 'السبب'].map(x => h('th', {}, x)))),
+        h('tbody', {}, last.map(x => h('tr', { style: 'cursor:default' }, h('td', {}, fmtDT(x.at)), h('td', { dir: 'ltr' }, x.username || ''), h('td', { dir: 'ltr' }, String(x.kind || '') + ' / ' + String(x.ref || '')), h('td', {}, (PRV_REVEAL_FIELDS.find(y => y[0] === x.field) || [x.field, x.field])[1]), h('td', {}, x.reason || ''))))))
+      : h('p', { class: 'muted' }, 'مفيش عمليات كشف لسه.')),
+    h('p', { class: 'muted' }, 'الصلاحية: مسؤول الخصوصية أو المالك بس — مدير النظام نفسه ممنوع من الشاشة (السيرفر بيرد ٤٠٣).'));
+  await search();
+}
+
+async function pageSecrets(main) {
+  const head = (extra) => h('div', { class: 'head' }, h('h2', {}, 'خزنة الأسرار'), h('span', { class: 'sp' }), extra || null);
+  const draw = async () => {
+    let st;
+    try { st = await dzSecCall('gate'); } catch (e) { main.replaceChildren(head(), h('div', { class: 'card' }, h('div', { class: 'err' }, e.message))); return; }
+    if (st.status === 403) { main.replaceChildren(head(), h('div', { class: 'card' }, h('div', { class: 'err' }, st.body.error || 'خزنة الأسرار للمالك فقط.'))); return; }
+    if (!st.ok) { main.replaceChildren(head(), h('div', { class: 'card' }, h('div', { class: 'err' }, st.body.error || ('تعذر قراءة حالة القفل (' + st.status + ')')))); return; }
+    const g = st.body;
+    if (!g.enrolled) return drawEnroll(g);
+    if (!g.unlocked) return drawLock(g);
+    return drawVault();
+  };
+
+  const drawEnroll = (g) => {
+    if (!g.enroll_open) {
+      main.replaceChildren(head(),
+        h('div', { class: 'card' }, h('b', {}, 'التسجيل مقفول'), h('p', { class: 'muted' }, 'الخزنة لسه مش متسجّلة، والتسجيل الأول محتاج نافذة تفتح من السيرفر (مش من الويب) عشان محدش يقدر يسجّل تطبيق توثيق من برّه.'),
+          h('p', {}, 'على السيرفر شغّل:'), h('code', { dir: 'ltr', style: 'display:block;padding:8px;background:#eef4f6;border-radius:6px' }, 'node reset-vault-gate.js --open-enroll'),
+          h('p', { class: 'muted' }, 'بعد كده ارجع للشاشة دي واضغط «تحديث». النافذة بتقفل لوحدها.')),
+        h('div', { class: 'bar', style: 'margin-top:10px' }, h('button', { class: 'btn ghost sm', onclick: draw }, 'تحديث')));
+      return;
+    }
+    main.replaceChildren(head(),
+      h('div', { class: 'card' },
+        h('b', {}, 'تسجيل أول مرة'), h('p', { class: 'muted' }, 'الخزنة بتتقفل بتطبيق مصادقة (TOTP). سجّل مرة واحدة، وبعدها كل فتح محتاج كود من التطبيق.'),
+        h('button', { class: 'btn', onclick: async (ev) => {
+          ev.target.disabled = true;
+          try {
+            const r = await dzSecCall('gate/enroll', 'POST', {});
+            if (!r.ok) throw new Error(r.body.error || 'تعذر بدء التسجيل');
+            const qrBox = h('div', { style: 'background:#fff;padding:10px;border-radius:8px;display:inline-block' });
+            try { qrBox.innerHTML = String(r.body.qr || ''); } catch (e) {}
+            const sec = h('code', { class: 'dz-gen', dir: 'ltr', style: 'display:block;padding:8px;background:#eef4f6;border-radius:6px;font-size:15px;letter-spacing:1px' }, String(r.body.secret || ''));
+            const code = h('input', { inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: 'الكود المكوّن من ٦ أرقام', maxlength: '6', style: 'max-width:220px' });
+            const er = h('div', { class: 'err' });
+            const fin = async () => {
+              try {
+                const c = await dzSecCall('gate/confirm', 'POST', { code: String(code.value || '').trim() });
+                if (!c.ok) throw new Error(c.body.error || 'الكود غلط');
+                const codes = (c.body.codes || []).join('\n');
+                main.replaceChildren(head(),
+                  h('div', { class: 'card' }, h('b', {}, 'الخزنة اتقفلت بتطبيقك ✔'),
+                    h('p', {}, 'دي أكواد الاسترجاع — كل كود يشتغل مرة واحدة لو ضاع الموبايل. احفظها في مكان آمن دلوقتي: مش هتظهر تاني.'),
+                    codes ? h('pre', { class: 'dz-gen', dir: 'ltr', style: 'padding:10px;background:#eef4f6;border-radius:8px;font-size:14px;line-height:1.9' }, codes) : h('p', { class: 'muted' }, 'مفيش أكواد استرجاع في الرد — اطلب توليدها من داخل الخزنة.'),
+                    h('button', { class: 'btn', onclick: draw }, 'افتح الخزنة')),
+                  h('p', { class: 'muted' }, 'التسجيل اتقفل نهائيًا. إعادة الفتح بتحتاج نافذة من السيرفر (reset-vault-gate.js --open-enroll).'));
+              } catch (e) { er.textContent = tr(e.message); }
+            };
+            modal('تسجيل الخزنة', h('div', { class: 'form' },
+              h('p', { class: 'muted' }, 'امسح الكود بتطبيق المصادقة (Google Authenticator أو أي تطبيق TOTP)، أو اكتب المفتاح بإيدك. بعدين اكتب الكود اللي ظهر في التطبيق.'),
+              qrBox, sec, h('small', { class: 'muted' }, 'المفتاح اليدوي (Base32) — لو الماسح مش شغال.'), code, er),
+              [h('button', { class: 'btn gold', onclick: fin }, 'تأكيد واقفل الخزنة')], 620);
+          } catch (e) { toast(tr(e.message), true); ev.target.disabled = false; }
+        } }, 'ابدأ التسجيل')),
+      h('div', { class: 'bar', style: 'margin-top:10px' }, h('button', { class: 'btn ghost sm', onclick: draw }, 'تحديث')));
+  };
+
+  const drawLock = (g) => {
+    const code = h('input', { inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: 'الكود من تطبيق المصادقة', maxlength: '6', style: 'max-width:240px' });
+    const rec = h('input', { dir: 'ltr', placeholder: 'كود استرجاع (لو الموبايل ضاع)', style: 'max-width:280px' });
+    const er = h('div', { class: 'err' }), ok = h('div', { class: 'muted' });
+    const go = async (kind) => {
+      er.textContent = ''; ok.textContent = '';
+      try {
+        const r = kind === 'recovery' ? await dzSecCall('gate/recovery', 'POST', { code: String(rec.value || '').trim() }) : await dzSecCall('gate/verify', 'POST', { code: String(code.value || '').trim() });
+        if (!r.ok) throw new Error(r.body.error || 'الكود غلط');
+        if (kind === 'recovery' && r.body.left != null) ok.textContent = 'فضل معاك ' + r.body.left + ' كود استرجاع.';
+        await draw();
+      } catch (e) { er.textContent = tr(e.message); }
+    };
+    code.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go('verify'); } });
+    main.replaceChildren(head(),
+      h('div', { class: 'card' }, h('b', {}, 'الخزنة مقفولة'), h('p', { class: 'muted' }, 'اكتب الكود اللي في تطبيق المصادقة عشان تفتح الخزنة. الجلسة ١٥ دقيقة، وبعدها تقفل لوحدها.'),
+        g.locked_until ? h('div', { class: 'err', style: 'padding:10px' }, 'محاولات غلط كتير — القفل شغال لحد ' + fmtDT(g.locked_until) + '.') : null,
+        h('div', { class: 'bar', style: 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0' }, code, h('button', { class: 'btn', onclick: () => go('verify') }, 'فتح')),
+        h('details', { style: 'margin-top:8px' }, h('summary', {}, 'ضاع الموبايل؟ استخدم كود استرجاع'),
+          h('div', { class: 'bar', style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px' }, rec, h('button', { class: 'btn ghost', onclick: () => go('recovery') }, 'فتح بكود استرجاع'))),
+        er, ok,
+        h('p', { class: 'muted', style: 'margin-top:8px' }, 'أكواد الاسترجاع المتبقية: ' + (g.recovery_left == null ? '—' : g.recovery_left) + ' · محاولات فاشلة في آخر ١٥ دقيقة: ' + (g.fails_recent == null ? '—' : g.fails_recent))),
+      h('div', { class: 'bar', style: 'margin-top:10px' }, h('button', { class: 'btn ghost sm', onclick: draw }, 'تحديث')));
+  };
+
+  const drawVault = async () => {
+    let v;
+    try { v = await dzSecCall(''); } catch (e) { main.replaceChildren(head(), h('div', { class: 'card' }, h('div', { class: 'err' }, e.message))); return; }
+    if (v.status === 401) return draw();
+    if (!v.ok) { main.replaceChildren(head(), h('div', { class: 'card' }, h('div', { class: 'err' }, v.body.error || ('تعذر قراءة الخزنة (' + v.status + ')')))); return; }
+    const names = v.body.names || [];
+    const setValue = (row) => {
+      const val = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'القيمة الجديدة (٨ أحرف على الأقل)', style: 'min-width:320px' });
+      const why = h('input', { placeholder: 'السبب (اختياري) — بيتسجل في سجل الخزنة' });
+      const er = h('div', { class: 'err' });
+      const go = async () => {
+        try {
+          const r = await dzSecCall('', 'POST', { name: row ? row.name : '', value: val.value, why: why.value });
+          if (!r.ok) throw new Error(r.body.error || 'تعذر الحفظ');
+          closeModal(); toast(r.body.enc ? 'اتحفظ مشفّر' : 'اتحفظ — لكن مفتاح التشفير مش مضبوط على السيرفر');
+          drawVault();
+        } catch (e) { er.textContent = tr(e.message); }
+      };
+      modal('قيمة السر — ' + (row ? row.name : ''), h('div', { class: 'form' },
+        h('p', { class: 'muted' }, 'القيمة مش هتترجع أبدًا من أي مسار في النظام. الكتابة بتتسجل باسمك في سجل الخزنة.'),
+        val, why, er), [h('button', { class: 'btn gold', onclick: go }, 'حفظ القيمة')], 620);
+    };
+    const addKey = () => {
+      const nm = h('input', { dir: 'ltr', placeholder: 'مثال: eta_client_secret (حروف إنجليزي وأرقام ونقطة/شرطة)' });
+      const cls = h('select', {}, ['سري', 'داخلي', 'عام'].map(x => h('option', { value: x }, x)));
+      const note = h('input', { placeholder: 'ملاحظة (اختياري)' });
+      const er = h('div', { class: 'err' });
+      const go = async () => {
+        try {
+          const r = await dzSecCall('register', 'POST', { name: String(nm.value || '').trim(), cls: cls.value, note: note.value });
+          if (!r.ok) throw new Error(r.body.error || 'تعذر التسجيل');
+          closeModal(); toast('اتسجل المفتاح — ضيف قيمته من الجدول'); drawVault();
+        } catch (e) { er.textContent = tr(e.message); }
+      };
+      modal('مفتاح جديد في الخزنة', h('div', { class: 'form' }, h('p', { class: 'muted' }, 'التسجيل بيحجز الاسم في الخزنة بس. القيمة بتتحفظ بعد كده من صف الجدول.'), nm, cls, note, er), [h('button', { class: 'btn gold', onclick: go }, 'تسجيل')], 620);
+    };
+    const chips = [];
+    if (v.body.key_ready === false) chips.push(h('div', { class: 'err', style: 'padding:10px;margin:0 0 8px' }, 'مفتاح التشفير (DIZIEL_SECRET_KEY) مش مضبوط على السيرفر — أي قيمة جديدة هتتخزن نص عادي لحد ما المفتاح يتظبط وتشغّل migrate.'));
+    if ((v.body.plain || []).length) chips.push(h('div', { class: 'err', style: 'padding:10px;margin:0 0 8px' }, 'أسرار مخزّنة نص عادي (مش مشفّرة): ' + v.body.plain.join('، ')));
+    if ((v.body.unclassified || []).length) chips.push(h('p', { class: 'muted' }, 'أسرار من غير تصنيف: ' + v.body.unclassified.join('، ')));
+    const logBox = h('div', {});
+    const loadLog = async () => {
+      logBox.replaceChildren(h('div', { class: 'muted', style: 'padding:8px' }, 'جاري تحميل السجل…'));
+      try {
+        const r = await dzSecCall('log');
+        const rows = (r.body && r.body.rows) || [];
+        logBox.replaceChildren(rows.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
+          h('thead', {}, h('tr', {}, ['الوقت', 'السر', 'بواسطة', 'العملية', 'ملاحظة'].map(x => h('th', {}, x)))),
+          h('tbody', {}, rows.map(x => h('tr', { style: 'cursor:default' }, h('td', {}, fmtDT(x.at)), h('td', { dir: 'ltr' }, x.name || ''), h('td', { dir: 'ltr' }, x.by || ''), h('td', {}, x.action || ''), h('td', {}, x.note || ''))))))
+          : h('div', { class: 'panel muted' }, 'مفيش حركة على الخزنة لسه.'));
+      } catch (e) { logBox.replaceChildren(h('div', { class: 'err', style: 'padding:8px' }, e.message)); }
+    };
+    main.replaceChildren(head(),
+      h('div', { class: 'bar', style: 'display:flex;gap:8px;flex-wrap:wrap' },
+        h('button', { class: 'btn', onclick: addKey }, '+ مفتاح جديد'),
+        h('button', { class: 'btn ghost sm', onclick: () => drawVault() }, 'تحديث'),
+        h('button', { class: 'btn ghost sm', onclick: async () => { try { await dzSecCall('gate/logout', 'POST', {}); await draw(); } catch (e) { toast(tr(e.message), true); } } }, 'اقفل الخزنة الآن')),
+      ...chips,
+      h('div', { class: 'panel' }, h('b', {}, 'المفاتيح (' + names.length + ')'), names.length
+        ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
+          h('thead', {}, h('tr', {}, ['الاسم', 'التصنيف', 'الحالة', 'التشفير', 'مكان التخزين', 'آخر استخدام', 'ملاحظة', ''].map(x => h('th', {}, x)))),
+          h('tbody', {}, names.map(r => h('tr', { style: 'cursor:default' },
+            h('td', { dir: 'ltr' }, r.name || ''),
+            h('td', {}, r.cls || '—'),
+            h('td', {}, h('span', { class: 'badge', style: 'background:' + (r.present ? '#C6EFCE' : '#F8CBAD') }, r.present ? 'موجود' : 'فاضي')),
+            h('td', {}, h('span', { class: 'badge', style: 'background:' + (r.enc ? '#C6EFCE' : '#FFE699') }, r.enc ? 'مشفّر' : 'نص عادي')),
+            h('td', { dir: 'ltr', style: 'font-size:.85em' }, r.where_stored || ''),
+            h('td', {}, r.last_used_at ? fmtDT(r.last_used_at) : '—'),
+            h('td', {}, r.note || ''),
+            h('td', {}, h('button', { class: 'btn ghost sm', onclick: () => setValue(r) }, 'تعيين القيمة')))))))
+        : h('p', { class: 'muted' }, 'الخزنة فاضية — سجّل أول مفتاح.')),
+      h('div', { class: 'panel' }, h('b', {}, 'سجل الخزنة'), logBox),
+      h('p', { class: 'muted' }, 'القيم نفسها مش بترجع من أي مسار في الـAPI (أسماء وحالة وسجل بس). الصلاحية للمالك فقط، وكل فتح للخزنة محتاج كود من تطبيق المصادقة.'));
+    await loadLog();
+  };
+
+  await draw();
+}
+
+async function pagePayAccounts(main) {
+  const box = h('div', { class: 'panel' });
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'حسابات التحصيل — السقوف'), h('p', { class: 'muted' }, 'السقف اليومي والشهري لكل حساب تحويل (بنكي · إنستاباي · فودافون كاش). الحساب اللي استهلاكه الشهري وصل السقف بيتخطاه النظام تلقائيًا عند اختيار الحساب.')), box);
+  const money = (v) => (v == null || v === '' ? '—' : Number(v).toLocaleString('en-US'));
+  const draw = (data) => {
+    const accs = (data && data.accounts) || [];
+    if (!accs.length) { box.replaceChildren(h('p', { class: 'muted' }, 'مفيش حسابات تحويل مسجلة لسه. ضيف حساب من شاشة إعدادات التحصيل.')); return; }
+    const rows = accs.map((a) => {
+      const dIn = h('input', { type: 'number', min: '0', step: '1', value: a.daily_limit == null ? '' : a.daily_limit, 'aria-label': 'السقف اليومي', style: 'width:120px' });
+      const mIn = h('input', { type: 'number', min: '0', step: '1', value: a.monthly_limit == null ? '' : a.monthly_limit, 'aria-label': 'السقف الشهري', style: 'width:120px' });
+      const save = h('button', { class: 'btn sm', onclick: async () => {
+        const body = Object.assign({}, a, { daily_limit: dIn.value === '' ? null : Number(dIn.value), monthly_limit: mIn.value === '' ? null : Number(mIn.value) });
+        try { const r = await api('pay/transfer-accounts', { method: 'POST', body }); toast('اتحفظت السقوف'); draw(r); }
+        catch (e) { toast(e.message || 'تعذر الحفظ', true); }
+      } }, 'حفظ');
+      const room = a.room === false ? h('b', { style: 'color:#c0392b' }, 'واصل السقف') : h('span', { class: 'muted' }, 'متاح');
+      return h('tr', {},
+        h('td', {}, a.channel || '—'),
+        h('td', {}, a.bank || a.holder || '—'),
+        h('td', {}, dIn),
+        h('td', {}, mIn),
+        h('td', {}, money(a.used_today)),
+        h('td', {}, money(a.used_month)),
+        h('td', {}, room),
+        h('td', {}, save));
+    });
+    box.replaceChildren(h('div', { class: 'tbl' }, h('table', { class: 'mini' },
+      h('thead', {}, h('tr', {}, ['القناة', 'الحساب', 'السقف اليومي', 'السقف الشهري', 'المستهلك اليوم', 'المستهلك الشهر', 'الحالة', ''].map((t) => h('th', {}, t)))),
+      h('tbody', {}, rows))));
+  };
+  try { draw(await api('pay/transfer-accounts')); } catch (e) { box.replaceChildren(h('p', { class: 'muted' }, e.message || 'تعذر تحميل الحسابات')); }
+}
+
+function dzDayBoundUtc(day, end) { const s = String(day || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return ''; const d = new Date(s + (end ? 'T23:59:59' : 'T00:00:00')); if (Number.isNaN(d.getTime())) return ''; return d.toISOString().slice(0, 19).replace('T', ' '); }
+
+async function dzSecCall(path, method, body) {
+  const opt = { method: method || 'GET', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' } };
+  if (body) opt.body = JSON.stringify(body);
+  let r;
+  try { r = await fetch('/api/secrets' + (path ? '/' + path : ''), opt); } catch (e) { throw new Error('تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول تاني.'); }
+  let j = null; try { j = await r.json(); } catch (e) { j = null; }
+  return { status: r.status, ok: r.ok, body: j || {} };
+}
+
+function dzUtcToIso(ts) { const s = String(ts || ''); return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s) ? s.replace(' ', 'T') + 'Z' : s; }
