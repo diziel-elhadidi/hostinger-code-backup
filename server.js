@@ -471,6 +471,12 @@ function prepare(e, input, u, existing, opts = {}) {
     try { require('./assigngate').assertAssign(full.driver, { today: K.todayISO() }); }
     catch (_ag) { if (_ag && _ag.status === 400) throw bad(_ag.message); throw _ag; }
   }
+  // 2026-12-20 (أمر main): عربية برخصة منتهية أو غير مسجلة ما تتسندش على نقلة — البوابة على مسار الحفظ نفسه.
+  // مابتلمسش نقلة شغالة على نفس العربية: الفحص بيتم بس لما العربية تتغيّر أو النقلة جديدة (truckAssignIssues).
+  if (e === 'operations' && String(full.truck || '').trim()) {
+    const _tl = require('./licgate').truckAssignIssues(full.truck, existing ? existing.truck : null, K.todayISO());
+    if (_tl.length) throw bad('لن تُسند العربية قبل الرخصة: ' + _tl.map(i => i.msg).join(' · '));
+  }
   // 2026-12-09: نقطة التحميل ونقطة التفريغ ما يبقوش نفس المكان (في الطلب والنقلة)
   if (e === 'offers' && !String(full.from_place || '').trim()) throw bad('مكان التحميل مطلوب — اكتبه قبل الحفظ');
   if (e === 'offers' && !String(full.to_place || '').trim()) throw bad('مكان التفريغ مطلوب — اكتبه قبل الحفظ');

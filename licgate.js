@@ -276,7 +276,17 @@ function tick() {
 }
 function start() { setTimeout(tick, 25000).unref(); setInterval(tick, 60 * 1000).unref(); }
 
-module.exports = { docsIssues, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
+// 2026-12-20 (أمر main): بوابة إسناد العربية — مفيش إسناد لعربية رخصتها منتهية أو مش مسجلة.
+// نفس العربية اللي على نقلة شغالة = مفيش إسناد جديد، فمفيش فحص (النقلة الجارية ما تتوقفش في نص الطريق).
+function truckAssignIssues(code, existingTruck, today) {
+  const c = String(code == null ? '' : code).trim().toUpperCase();
+  if (!c) return [];
+  const prev = String(existingTruck == null ? '' : existingTruck).trim().toUpperCase();
+  if (prev && prev === c) return [];
+  return truckIssues(c, today);
+}
+
+module.exports = { truckAssignIssues, docsIssues, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
 
 // ===== بوابة الناقل المورد (بند ٢ — وكيل آخر، نفس اسم الملف): الطرف المورد الذي تصنيفه «عام» يجب أن يكون له رخصة نقل بري سارية =====
 // نفس منطق النسخة الثانية بالحرف: تاريخ فارغ = غير مقفول (يظهر في تقرير النواقص)، تاريخ مضى = مقفول.
