@@ -11,4 +11,8 @@ ok(b.status === 'مسودة' && b.est_price == null, 'خطة من غير حمو�
 ok(/حمولة/.test(b.est_note || ''), 'وفيها سبب إنها مش متسعّرة', b.est_note);
 const up = p.update('CL01', b.id, { tons: 12, truck_type: 'جامبو' }, 'c');
 ok(up.est_price === 1200 && up.status === 'متسعّرة', 'التعديل بيعيد التسعير فورًا', String(up.est_price));
+// نوع عربيته بتتسعّر بالمعاينة: السعر مش رقم — الرسالة تقول كده بدل «مش قادر أسعّر»
+const onreq = boot({ onRequest: true });
+const z = onreq.p.create('CL01', Object.assign({}, PLAN, { truck_type: 'ونش / رافعة' }), 'c');
+ok(z.est_price == null && /معاينة/.test(z.est_note || ''), 'نوع بيتسعّر بالمعاينة → سبب واضح مش رقم', z.est_note);
 finish();
