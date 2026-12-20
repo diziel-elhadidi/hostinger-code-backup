@@ -228,6 +228,13 @@ module.exports = {
     'متوسط': ['MODERATE', 'Moderate'],
     'جسيم': ['MAJOR', 'Major'],
   },
+  ins_claim_status: {
+    'لا مطالبة': ['NO_CLAIM', 'No claim'],
+    'مطالبة مقدمة': ['CLAIM_FILED', 'Claim filed'],
+    'قيد التسوية': ['IN_SETTLEMENT', 'In settlement'],
+    'مسددة': ['SETTLED', 'Settled'],
+    'مرفوضة': ['REJECTED', 'Rejected'],
+  },
   incident_status: {
     'مفتوح': ['OPEN', 'Open'],
     'تحت المعالجة': ['IN_PROGRESS', 'In progress'],
