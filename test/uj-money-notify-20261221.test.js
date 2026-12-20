@@ -19,7 +19,7 @@ let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + x : '')); } };
 const D = require(path.join(ROOT, 'db'));
 const L = require(path.join(ROOT, 'links'));
-let TM = null; try { TM = require(path.join(ROOT, 'truckmoney')); } catch (e) { TM = null; }   // الموديل اتوقف بقرار main — مش في الشجرة
+const TM = require(path.join(ROOT, 'truckmoney'));   // نسخة trip-split: مبنية على مثال محمد (٤٪ · ٧٪ · ٢٪)
 const PL = require(path.join(ROOT, 'pricelog'));
 const AP = require(path.join(ROOT, 'agentpublish'));
 
@@ -39,18 +39,65 @@ D.db.prepare('INSERT OR IGNORE INTO truck_agents(truck,agent,party,status,create
   console.log('ops cols used:', cols.join(','));
   D.db.prepare('INSERT OR IGNORE INTO operations(' + cols.join(',') + ') VALUES(' + cols.map(() => '?').join(',') + ')').run(...cols.map((k) => want[k]));
 })();
-D.db.prepare('INSERT OR REPLACE INTO op_agent(operation,agent,party,pct,status,created_at,set_by) VALUES(?,?,?,?,?,?,?)').run('OP-SMOKE', 'AG1', 'AG1', 5, 'accepted', now, 'test');
+D.db.prepare('INSERT OR REPLACE INTO op_agent(operation,agent,party,pct,status,created_at,set_by) VALUES(?,?,?,?,?,?,?)').run('OP-SMOKE', 'AG1', 'AG1', 2, 'accepted', now, 'test');
 
 const c = require(path.join(ROOT, 'compute')).computeAll();
 const o = c.maps.ops.get('OP-SMOKE');
 console.log('op:', { client_price: o.client_price, supplier_price: o.supplier_price, margin: o.margin });
 
+const TS = require(path.join(ROOT, 'tripsplit'));
+
+// ---------- المثال المرجعي بتاع محمد: ١٠٬٠٠٠ → ١٠٬٤٠٠ / ٩٬٣٠٠ / ٢٠٠ / ٩٠٠ ----------
+const ex = TS.calc(10000, { admin_fee_pct: 0.04, diesel_margin_pct: 0.07, agent_commission_pct: 0.02 });
+ok(ex.client_account === 10400, 'UJ-TRUCK-04 · المثال: حساب العميل ١٠٬٤٠٠', ex.client_account);
+ok(ex.truck_take === 9300, 'UJ-TRUCK-06 · المثال: اللي العربية بتاخده ٩٬٣٠٠', ex.truck_take);
+ok(ex.agent_commission === 200, 'UJ-TRUCK-05 · المثال: عمولة الوكيل ٢٠٠', ex.agent_commission);
+ok(ex.diesel_net === 900, 'UJ-TRUCK-06 · المثال: صافي ديزل ٩٠٠', ex.diesel_net);
+ok(ex.admin_fee === 400 && ex.diesel_margin === 700, 'UJ-TRUCK-04 · المثال: مصاريف ٤٠٠ وهامش ٧٠٠', JSON.stringify({ admin: ex.admin_fee, margin: ex.diesel_margin }));
+ok(ex.check === true, 'UJ-TRUCK-06 · الحساب مقفول (عميل − عربية − عمولة = صافي ديزل)', ex.check);
+
+// الافتراضيات من الإعدادات = أرقام محمد
+const def = TS.cfg();
+ok(def.admin_fee_pct === 0.04 && def.diesel_margin_pct === 0.07 && def.agent_commission_pct === 0.02, 'UJ-TRUCK-04 · الافتراضي ٤٪ · ٧٪ · ٢٪ من الإعدادات', JSON.stringify(def));
+const defCalc = TS.calc(10000);
+ok(defCalc.client_account === 10400 && defCalc.truck_take === 9300 && defCalc.agent_commission === 200 && defCalc.diesel_net === 900, 'UJ-TRUCK-06 · نفس المثال من الافتراضيات من غير أي تمرير', JSON.stringify(defCalc));
+
+// تعديل الإعدادات بيغيّر الحساب
+TS.saveCfg(Object.assign({}, TS.cfg(), { admin_fee_pct: 0.05 })); D.bump();
+const s5 = TS.calc(10000);
+ok(s5.client_account === 10500 && s5.diesel_net === 1000, 'UJ-TRUCK-04 · تعديل المصاريف الإدارية في الإعدادات بيغيّر حساب العميل', s5.client_account);
+TS.saveCfg(Object.assign({}, TS.cfg(), { admin_fee_pct: 0.04 })); D.bump();
+
+// تعديل على النقلة الواحدة (override) بسبب + سجل
+const su = { username: 'owner_test', role: 'admin', name: 'اختبار' };
+let threwOv = null; try { TS.setOverride('OP-SMOKE', { diesel_margin_pct: 10 }, su); } catch (e) { threwOv = e.message; }
+ok(!!threwOv && /سبب/.test(threwOv), 'UJ-TRUCK-06 · تعديل نسب النقلة من غير سبب مرفوض', threwOv);
+TS.setOverride('OP-SMOKE', { diesel_margin_pct: 10, reason: 'منافسة على الخط' }, su);
+const ov = TS.resolve('OP-SMOKE');
+ok(ov.source === 'trip' && ov.pct.diesel_margin_pct === 0.10, 'UJ-TRUCK-06 · النسبة اتعدلت على النقلة لوحدها', JSON.stringify(ov.pct_text));
+const ovc = TS.calc(10000, ov.pct);
+ok(ovc.truck_take === 9000 && ovc.diesel_net === 1200, 'UJ-TRUCK-06 · الهامش ١٠٪ على النقلة: العربية ٩٬٠٠٠ وصافي ديزل ١٬٢٠٠', JSON.stringify({ truck: ovc.truck_take, net: ovc.diesel_net }));
+const aud = D.db.prepare("SELECT * FROM audit WHERE action='op_split_set' AND code=? ORDER BY id DESC LIMIT 1").get('OP-SMOKE');
+ok(!!aud && !!aud.user, 'UJ-TRUCK-06 · التعديل اتسجل في audit بمين وامتى', aud && aud.user);
+TS.clearOverride('OP-SMOKE', su);
+ok(TS.resolve('OP-SMOKE').source === 'settings', 'UJ-TRUCK-06 · شيل التعديل بيرجّع نسب الإعدادات', TS.resolve('OP-SMOKE').source);
+
+
 // ١) التخصيص: المالك كامل والعمولة فوق
 const sp = L.splitOf(c, o);
 const u = { username: 't', role: 'admin', name: 'اختبار' };
-// UJ-TRUCK-04/05/06: الموديل ده اتوقف بقرار main (٢١ ديسمبر) — العمولة مش فوق النولون،
-// ديزل بتدفعها من هامشها. السطور دي هترجع لما الموديل الصح يتبني.
-console.log('SKIP UJ-TRUCK-04/05/06 — truckmoney مش في الشجرة، الموديل الصح لسه بيتبني');
+// ---------- السطور على شاحنة النقلة ----------
+const ln = TM.lines('OP-SMOKE', u);
+ok(!!ln && ln.client && ln.agent && ln.profit && ln.split, 'UJ-TRUCK-04 · السطور التلاتة راجعة للإدارة');
+ok(ln.split.rows.length === 7 && ln.split.rows.map((x) => x.k).join(',') === 'base,admin_fee,client_account,diesel_margin,truck_take,agent_commission,diesel_net', 'UJ-TRUCK-06 · سطر الحساب الكامل بالسبع سطور بالترتيب', ln.split.rows.map((x) => x.k).join(','));
+ok(ln.client.base === 1000 && ln.client.account === 1040 && ln.profit.diesel_net === 90, 'UJ-TRUCK-06 · الشاشة بتحسب على نولون النقلة (١٬٠٠٠ → عميل ١٬٠٤٠ وصافي ٩٠)', JSON.stringify({ base: ln.client.base, account: ln.client.account, net: ln.profit.diesel_net }));
+ok(ln.agent.amount === 20 && ln.agent.paid_by && ln.agent.pct === 2, 'UJ-TRUCK-05 · سطر الوكيل: ٢٪ من النولون وديزل اللي بتدفعها', JSON.stringify({ pct: ln.agent.pct, amount: ln.agent.amount }));
+ok(ln.agent.owner_net === 930, 'UJ-TRUCK-05 · المالك بياخد النقلة − هامش ديزل بس (مش ناقص العمولة)', ln.agent.owner_net);
+const uOps = { username: 'x', role: 'operations' };
+const l2 = TM.lines('OP-SMOKE', uOps);
+ok(l2.profit === null && l2.hidden.includes('profit') && !!l2.agent, 'UJ-TRUCK-06 · الربحية محجوبة عن الأوبريشن والنولونين ظاهرين', JSON.stringify(l2.hidden));
+const uPortal = { username: 'p', role: 'portal' };
+ok(TM.canSeeFreight(uPortal) === false, 'UJ-TRUCK-04 · العميل/البوابة ما يشوفش السطور');
 
 // ٣) المرجع لكل مسار ونوع عربية
 const r0 = PL.reference({ from: 'القاهرة', to: 'الإسكندرية', truck: 'تريلا' });
