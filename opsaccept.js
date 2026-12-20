@@ -65,6 +65,23 @@ function sidesOf(t) {
 }
 function isThirdParty(truckCode) { return sidesOf(truckOf(truckCode)).length > 0; }
 
+// UJ-SEC-PARTYROLES (قرار محمد ٢١ ديسمبر ٢٠٢٦) — بوابة واحدة لاعتماد شحنة العربية:
+//   ١) الاعتماد من مالك العربية نفسه أو مسؤول التشغيل اللي هو عيّنه — مش من أي حد عنده دور «مالك»، ومش أي موظف.
+//      «مسؤول التشغيل» = عضو فريق على نفس حساب الطرف بصلاحية «يوافق على الشحنة» (orgteam) — مفيش دور جديد.
+//   ٢) عربية مسجلة باسم الشركة (مفيش مالك ولا مورد عليها) — ديزل هي اللي بتعتمدها بمسار الشركة، مش مالك خارجي.
+//   ٣) الاعتماد مربوط بالعربية: الطرف لازم تكون العربية على اسمه (مالك أو المورد اللي سجّلها).
+// كل مسار بيعتمد أو يبدأ شحنة لازم يعدي من هنا — مش فحص صلاحية مكتوب بالإيد في الراوت.
+function approveAuthority(u, partyCode, truckCode) {
+  const t = truckOf(truckCode);
+  if (!t) return { ok: false, code: 'no_truck', why: 'العربية غير موجودة' };
+  const sides = sidesOf(t);
+  if (!sides.length) return { ok: false, code: 'company', why: 'هذه العربية مسجلة باسم الشركة — اعتماد شحنتها بمسار الشركة، مش من بوابة مالك' };
+  if (sides.indexOf(String(partyCode || '')) < 0) return { ok: false, code: 'not_yours', why: 'هذه الشحنة ليست على حسابك — الاعتماد على عربياتك أنت فقط' };
+  const OT = require('./orgteam');
+  if (OT.isMember(u) && OT.can(u, 'approve_shipment') !== true) return { ok: false, code: 'not_designated', why: OT.ERR.approve_shipment };
+  return { ok: true, truck: String(t.code) };
+}
+
 // الحالة الحالية للرحلة
 function stateOf(o) {
   if (!o) return 'accepted';
@@ -132,9 +149,8 @@ function notifyClientRefused(code) {
 // موافقة/رفض المالك (من بوابة المورد أو المالك)
 function decideOwner(u, partyCode, opCode, ok, note) {
   const o = get(opCode);
-  const sides = sidesOf(truckOf(o.truck));
-  if (!sides.length) throw err(400, 'هذه الشاحنة ملك الشركة — لا تحتاج موافقة مالك');
-  if (!sides.includes(String(partyCode || ''))) throw err(403, 'هذه الشاحنة ليست على حسابك');
+  const auth = approveAuthority(u, partyCode, o.truck);   // UJ-SEC-PARTYROLES: مالك العربية أو مسؤول التشغيل اللي عيّنه، وعلى عربيته هو بس
+  if (!auth.ok) throw err(auth.code === 'company' ? 400 : 403, auth.why);
   const st = stateOf(o);
   if (st !== 'pending_owner') throw err(400, st === 'pending_driver' || st === 'accepted' ? 'الرحلة عدّت مرحلة موافقة المالك' : 'الرحلة ' + label(st));
   const why = String(note || '').trim().slice(0, 300);
@@ -196,4 +212,4 @@ function view(o, side, code) {
   };
 }
 
-module.exports = { ensure, stateOf, label, view, decideOwner, decideDriver, isThirdParty, sidesOf, truckOf, PAST_START, startBlock };
+module.exports = { ensure, stateOf, label, view, decideOwner, decideDriver, isThirdParty, sidesOf, truckOf, approveAuthority, PAST_START, startBlock };
