@@ -2,7 +2,20 @@
 // 2026-12-07: رصيد دائن للعميل (دفع زيادة عن المتبقي). يُسجل ويُعرض فقط، ولا يُخصم تلقائيًا من بوليصات جديدة (قرار محمد لم يصدر بعد).
 module.exports = function (D) {
   function ensure() {
-    D.db.exec("CREATE TABLE IF NOT EXISTS client_credits (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, amount REAL NOT NULL, cur TEXT NOT NULL DEFAULT 'EGP', bol_id INTEGER, bol_no TEXT, ref TEXT, source TEXT, created_at TEXT NOT NULL)");
+    // 2026-12-20: مفيش تعريف تاني للجدول هنا — التعريف الوحيد في invoices.js (ensureClientCredits).
+    // الجدول على برود كان متعرّف من هنا بمخطط قديم، فالكود التاني كان بيفشل على أعمدة مش موجودة.
+    require('./invoices').ensureClientCredits();
+    const have = D.db.prepare('PRAGMA table_info(client_credits)').all().map((c) => c.name);
+    const ADD = [
+      ['currency', "currency TEXT NOT NULL DEFAULT 'جنيه'"],
+      ['remaining', 'remaining REAL NOT NULL DEFAULT 0'],
+      ['refund_state', "refund_state TEXT DEFAULT 'رصيد'"],
+      ['source_ref', 'source_ref TEXT'],
+      ['at', 'at TEXT'],
+      ['created_by', 'created_by TEXT'],
+      ['note', 'note TEXT'],
+    ];
+    for (const [name, ddl] of ADD) if (!have.includes(name)) D.db.exec('ALTER TABLE client_credits ADD COLUMN ' + ddl);
     D.db.exec("CREATE UNIQUE INDEX IF NOT EXISTS client_credits_ref ON client_credits(ref) WHERE ref IS NOT NULL");
     D.db.exec("CREATE INDEX IF NOT EXISTS client_credits_party ON client_credits(party_code)");
   }
@@ -14,7 +27,11 @@ module.exports = function (D) {
     ensure(); amount = Math.round(Number(amount) * 100) / 100; if (!party || !(amount > 0)) return null;
     if (ref && D.db.prepare('SELECT 1 FROM client_credits WHERE ref=?').get(ref)) return null;
     const source = 'دفعة زيادة على بوليصة رقم ' + (bolNo || bolId);
-    D.db.prepare('INSERT INTO client_credits(party_code,amount,bol_id,bol_no,ref,source,created_at) VALUES(?,?,?,?,?,?,?)').run(party, amount, bolId || null, bolNo || null, ref || null, source, D.now());
+    // 2026-12-20: بيكتب الأعمدة الجديدة كمان (currency/remaining/refund_state/at) — قبل كده كان
+    // بيدخل بـremaining=0 فالرصيد ميبانش في creditOf، يعني فلوس العميل مسجّلة ومش ظاهرة.
+    const at = D.now();
+    D.db.prepare('INSERT INTO client_credits(party_code,amount,cur,currency,remaining,refund_state,bol_id,bol_no,ref,source,source_ref,at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(party, amount, 'EGP', 'جنيه', amount, 'رصيد', bolId || null, bolNo || null, ref || null, source, ref || null, at, at);
     try { D.audit('easykash', 'client_credit_added', 'client_credits', party, { amount, bol_no: bolNo || null, ref: ref || null, source }); } catch (e) {}
     return { party, amount, source };
   }
