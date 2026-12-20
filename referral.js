@@ -149,14 +149,14 @@ function closedTrips(ops, u) {
 function firstTrip(ops, u) { const t = closedTrips(ops, u); return t.length ? t[0].code : null; }
 
 // ---------- تسجيل المكافأة (يُنادى من المؤقّت الدوري، لا من القراءة) ----------
-function sweep() {
-  const S0 = D.getSettings() || {};
-  const v = +S0.reward_referral_value;
-  const value = Number.isFinite(v) && v >= 0 ? r2(v) : 0;
+function sweep(opsArg) {
+  ensureRewardCols();
+  const C = rcfg();
   const rows = D.db.prepare('SELECT id, username, name, role, party, phone, ref_code, referrer_user FROM users WHERE referrer_user IS NOT NULL AND COALESCE(active,1)=1').all();
-  if (!rows.length) return { checked: 0, added: 0, value, enabled: S0.rewards_enabled !== false };
-  const ops = closedOps();
-  let added = 0, trips = 0;
+  expireSweep();
+  if (!rows.length) return { checked: 0, added: 0, value: C.referrer, referee: C.referee, enabled: C.enabled };
+  const ops = opsArg || closedOps();
+  let added = 0, trips = 0, capped = 0;
   for (const u of rows) {
     const ts = closedTrips(ops, u);
     if (!ts.length) continue;
@@ -165,17 +165,116 @@ function sweep() {
     const isTest = isTestAccount(u) ? 1 : 0;
     for (const t of ts) {
       trips++;
-      if (!(value > 0)) continue;   // القيمة صفر = لا تسجيل (الرقم من الإعدادات، والإدارة تضعه)
-      const ins = D.db.prepare("INSERT OR IGNORE INTO rewards(referrer_user,referrer_name,code,referred_user,referred_kind,referred_code,trip,amount,status,created_at,is_test) VALUES(?,?,?,?,?,?,?,?,'eligible',?,?)")
-        .run(ref.id, ref.name || ref.username, u.ref_code || null, u.id, kindOf(u), u.party || null, t.code, value, D.now(), isTest);
-      if (ins.changes) {
-        added++;
-        try { D.audit('system', 'reward_eligible', 'rewards', String(ins.lastInsertRowid), { trip: t.code, referrer: ref.username, value }); } catch (e) { }
-        log('reward_eligible', u.ref_code, u.id, ref.id, { trip: t.code, value, as_client: t.as_client });
+      // UJ-RF-3: ناحيتين — المُحيل والمُحال — كل واحدة بقيمتها، والاتنين على نفس النقلة
+      const sides = [['referrer', ref, C.referrer], ['referee', u, C.referee]];
+      for (const [side, who, rawValue] of sides) {
+        if (!(rawValue > 0)) continue;   // القيمة صفر = الناحية دي مش مفعّلة (الرقم من الإعدادات)
+        const cap = capAmount(rawValue, C.cap);
+        if (cap.capped) capped++;
+        const ins = D.db.prepare("INSERT OR IGNORE INTO rewards(referrer_user,referrer_name,code,referred_user,referred_kind,referred_code,trip,amount,status,created_at,is_test,side,beneficiary_user,expires_at,capped) VALUES(?,?,?,?,?,?,?,?,'eligible',?,?,?,?,?,?)")
+          .run(ref.id, ref.name || ref.username, u.ref_code || null, u.id, kindOf(u), u.party || null, t.code, cap.amount, D.now(), isTest, side, who.id, expiresAt(C.days), cap.capped ? 1 : 0);
+        if (ins.changes) {
+          added++;
+          try { D.audit('system', 'reward_eligible', 'rewards', String(ins.lastInsertRowid), { trip: t.code, side, value: cap.amount, capped: cap.capped, expires: expiresAt(C.days) }); } catch (e) { }
+          log('reward_eligible', u.ref_code, u.id, ref.id, { trip: t.code, side, value: cap.amount });
+        }
       }
     }
   }
-  return { checked: rows.length, added, trips, value, enabled: S0.rewards_enabled !== false };
+  return { checked: rows.length, added, trips, capped, value: C.referrer, referee: C.referee, cap: C.cap, days: C.days, enabled: C.enabled };
+}
+
+// ---------- UJ-RF-3 · 5 · 6: مكافأة الناحيتين + سقف ومدة + صرف رصيد/خصم ----------
+// كل الأرقام من الإعدادات: reward_referral_value (المُحيل) · reward_referee_value (المُحال) ·
+// reward_cap_egp (سقف المكافأة الواحدة) · reward_expiry_days (مدة الصلاحية بالأيام) ·
+// reward_payout_mode (credit = رصيد دائن على حساب الطرف، أو discount = خصم على أول فاتورة).
+// مفيش رقم مكتوب في الكود، والقيمة صفر = الناحية مقفولة.
+function rcfg() {
+  const S = D.getSettings() || {};
+  const num = (k) => { const v = +S[k]; return Number.isFinite(v) && v >= 0 ? r2(v) : 0; };
+  return {
+    enabled: S.rewards_enabled !== false,
+    referrer: num('reward_referral_value'),
+    referee: num('reward_referee_value'),
+    cap: num('reward_cap_egp'),
+    days: Math.round(num('reward_expiry_days')),
+    payout: String(S.reward_payout_mode || 'credit') === 'discount' ? 'discount' : 'credit'
+  };
+}
+function capAmount(amount, cap) {
+  const a = r2(amount);
+  if (!(cap > 0) || a <= cap) return { amount: a, capped: false };
+  return { amount: r2(cap), capped: true };
+}
+function expiresAt(days) {
+  if (!(days > 0)) return null;
+  const d = new Date(Date.now() + days * 86400000);
+  return d.toISOString().slice(0, 10);
+}
+function ensureRewardCols() {
+  const cols = [['side', "TEXT NOT NULL DEFAULT 'referrer'"], ['beneficiary_user', 'INTEGER'], ['expires_at', 'TEXT'], ['redeemed_at', 'TEXT'], ['redeemed_by', 'TEXT'], ['redeemed_ref', 'TEXT'], ['payout_mode', 'TEXT'], ['capped', 'INTEGER NOT NULL DEFAULT 0']];
+  const have = new Set(D.db.prepare('PRAGMA table_info(rewards)').all().map((c) => c.name));
+  for (const [c, t] of cols) if (!have.has(c)) { try { D.db.exec('ALTER TABLE rewards ADD COLUMN ' + c + ' ' + t); } catch (e) { } }
+  // التفرّد بقى على (النقلة + الناحية) — مكافأة للمُحيل ومكافأة للمُحال على نفس النقلة مسموحتين
+  try {
+    const idx = D.db.prepare("SELECT sql FROM sqlite_master WHERE type='index' AND name='rewards_trip'").get();
+    if (idx && /UNIQUE/.test(String(idx.sql)) && !/side/.test(String(idx.sql))) {
+      D.db.exec('DROP INDEX IF EXISTS rewards_trip');
+      D.db.exec("CREATE UNIQUE INDEX IF NOT EXISTS rewards_trip_side ON rewards(trip, side) WHERE trip IS NOT NULL");
+      log('rewards_index_migrated', null, null, null, { from: 'trip', to: 'trip+side' });
+    }
+  } catch (e) { }
+  try { D.db.exec("CREATE INDEX IF NOT EXISTS rewards_status ON rewards(status)"); } catch (e) { }
+  try { D.db.exec("CREATE INDEX IF NOT EXISTS rewards_benef ON rewards(beneficiary_user)"); } catch (e) { }
+}
+function expireSweep() {
+  const today = new Date().toISOString().slice(0, 10);
+  try { return D.db.prepare("UPDATE rewards SET status='expired' WHERE status='eligible' AND expires_at IS NOT NULL AND expires_at<>'' AND expires_at < ?").run(today).changes; } catch (e) { return 0; }
+}
+// صرف المكافأة: رصيد دائن على حساب الطرف (أو خصم على أول فاتورة = نفس القيد لكن بوسم مختلف).
+// مفيش صرف كاش ومفيش تغيير حالة نصي من غير قيد: الصرف لازم ينتج صف في client_credits.
+function redeem(id, u, opts) {
+  ensureRewardCols();
+  const o = opts || {};
+  const r = D.db.prepare('SELECT * FROM rewards WHERE id=?').get(+id);
+  if (!r) throw Object.assign(new Error('المكافأة غير موجودة'), { status: 404 });
+  if (r.status === 'redeemed') throw Object.assign(new Error('المكافأة اتصرفت قبل كده (' + (r.redeemed_ref || '') + ')'), { status: 409 });
+  if (r.status !== 'eligible') throw Object.assign(new Error('المكافأة مش مستحقة — حالتها: ' + r.status), { status: 409 });
+  const today = new Date().toISOString().slice(0, 10);
+  if (r.expires_at && String(r.expires_at) < today) {
+    D.db.prepare("UPDATE rewards SET status='expired' WHERE id=? AND status='eligible'").run(r.id);
+    throw Object.assign(new Error('المكافأة منتهية — انتهت في ' + r.expires_at), { status: 409 });
+  }
+  const C = rcfg();
+  const cap = capAmount(r.amount, C.cap);
+  const uid = +r.beneficiary_user || +r.referrer_user;
+  const ben = D.db.prepare('SELECT id, username, name, party, role FROM users WHERE id=?').get(uid);
+  const party = ben && ben.party ? String(ben.party).toUpperCase() : null;
+  if (!party) throw Object.assign(new Error('المكافأة بتتصرف رصيد على حساب طرف — الحساب ده مش مربوط بطرف (' + ((ben && ben.username) || uid) + ')'), { status: 400 });
+  const mode = o.mode === 'discount' ? 'discount' : C.payout;
+  const ref = 'RW-' + r.id;
+  const now = D.now(), who = (u && (u.username || u.name)) || 'system';
+  // القيد المالي أولًا في نفس المعاملة: لو القيد فشل، المكافأة تفضل مستحقة (مفيش «مصروفة» بلا فلوس)
+  let credit = null;
+  D.tx(() => {
+    const upd = D.db.prepare("UPDATE rewards SET status='redeemed', redeemed_at=?, redeemed_by=?, redeemed_ref=?, payout_mode=?, amount=?, capped=? WHERE id=? AND status='eligible'").run(now, who, ref, mode, cap.amount, cap.capped ? 1 : 0, r.id);
+    if (!upd.changes) throw Object.assign(new Error('المكافأة اتصرفت أو اتغيرت حالتها — أعد التحميل'), { status: 409 });
+    try {
+      const INV = require('./invoices');
+      credit = INV.addCredit({ party, amount: cap.amount, source: 'مكافأة إحالة', ref, user: { username: who }, note: 'مكافأة رقم ' + r.id + ' — ' + (mode === 'discount' ? 'خصم على أول فاتورة' : 'رصيد دائن') });
+    } catch (e) { credit = null; }
+    if (!credit) credit = require('./credits')(D).add({ party, amount: cap.amount, ref, bolNo: null });
+    if (!credit) throw Object.assign(new Error('مفيش قيد رصيد اتعمل — المكافأة رجعت مستحقة'), { status: 500 });
+  });
+  try { D.audit(who, 'reward_redeem', 'rewards', String(r.id), { amount: cap.amount, party, mode, ref, capped: cap.capped }); } catch (e) { }
+  return { ok: true, id: r.id, status: 'redeemed', amount: cap.amount, capped: cap.capped, party, mode, ref, credit: credit || null };
+}
+function rewardsSummary() {
+  ensureRewardCols();
+  const C = rcfg();
+  const rows = D.db.prepare('SELECT status, COALESCE(SUM(amount),0) s, COUNT(*) n FROM rewards GROUP BY status').all();
+  const by = {}; for (const x of rows) by[x.status] = { amount: r2(x.s), count: +x.n };
+  return { settings: C, by_status: by, total_eligible: (by.eligible || {}).amount || 0, total_redeemed: (by.redeemed || {}).amount || 0, total_paid_cash: (by.paid || {}).amount || 0, total_expired: (by.expired || {}).amount || 0 };
 }
 
 // ---------- شاشة العميل: كودي ولينك المشاركة واللي جبتهم ونشاطهم ومكافآتي ----------
@@ -266,4 +365,4 @@ function start() {
 ensure();
 start();
 
-module.exports = { ensure, myCode, attach, sweep, report, removalItem, firstTrip, closedTrips, myView, shareLink, kindOf, isTestAccount, GENERIC, DEC_CODE, DEC_MSG, backfill, start };
+module.exports = { ensure, myCode, attach, sweep, redeem, rewardsSummary, rcfg, capAmount, expiresAt, ensureRewardCols, expireSweep, report, removalItem, firstTrip, closedTrips, myView, shareLink, kindOf, isTestAccount, GENERIC, DEC_CODE, DEC_MSG, backfill, start };
