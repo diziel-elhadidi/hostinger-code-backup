@@ -29,6 +29,11 @@ function issue(u, did) {   // يرجع { code, cookie } أو null لو لا يز
 // ربط الكود بجهاز المحاولة (إجباري): المتصفح بكوكي dzo، وتطبيق الموبايل بنفس did (بيحفظ الجلسة و did بس وعمره ما يرجّع dzo).
 function bindOf(req) {
   const h = (req && req.headers) || {}; const ck = (n) => (String(h.cookie || '').match(new RegExp('(?:^|;\\s*)' + n + '=([^;]+)')) || [])[1];
+  // 2026-12-20 (بند «تطبيق العميل: كود الإيميل بيترفض دايمًا»): تطبيق الموبايل معندوش جرّة كوكيز،
+  // فـdzo بيرمي وdid بيتولّد جديد كل طلب → التحقق كان بيرجع false دايمًا. التطبيق بيبعت نفس المعرّف
+  // في هيدر x-device-id، وبنقبله كربط صريح (32 hex) بدل الكوكي.
+  const hdr = String(h['x-device-id'] || '').trim().toLowerCase();
+  if (/^[a-f0-9]{32}$/.test(hdr)) return { nonce: ck('dzo'), did: hdr };
   return { nonce: ck('dzo'), did: String(h['x-app-area'] || '').trim() ? ck('did') : undefined };
 }
 function verify(u, code, bind) {
