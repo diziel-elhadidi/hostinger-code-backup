@@ -707,6 +707,8 @@ function prepare(e, input, u, existing, opts = {}) {
       if (ex && t && t.supplier !== ex.supplier && (ex._slinked > 0 || ex._settled)) throw bad('النقلة عليها دفعات أو تسوية للمورد الحالي، ولا تُنقل لمورد آخر');
       const sp = t ? comp.maps.par.get(t.supplier) : null; if (sp && !AP.isApproved(sp)) throw bad(`مورد الشاحنة (${sp.code}) غير معتمد من الإدارة بعد`);
       if (full.truck && (!existing || full.truck !== existing.truck)) { out.assigned_at = full.assigned_at = D.now(); out.assigned_by = full.assigned_by = u.username; }   // معايير القياس: وقت ومين عيّن العربية
+      // UJ-TRUCK-08: حفظ الإسناد بيختم الوقت والمسؤول كمان لما العربية متسجلة والسواق هو اللي بيتسند، ولما الحقول تبقى فاضية أصلًا
+      { const _as = require('./metrics').assignStamp(existing, full, u, D.now()); if (_as) Object.assign(out, _as, full); }
     }
     if (moved && (full.driver || full.truck)) { const _pA = after; after = (code) => { if (_pA) _pA(code); try { require('./stages').ensureAssigned(code); } catch (e) {} }; }   // مرحلة الإسناد (٤) — قرار محمد 2026-12-14: تُسجل أول ما يصبح على النقلة عربية وسائق
     if (t && ['في صيانة', 'خارج الخدمة'].includes(t.status) && isAct && moved) throw bad(`الشاحنة ${t.code} حالتها «${t.status}» ولا يمكن إسنادها لنقلة. غيّر حالتها إلى «متاحة» أولًا أو اختر شاحنة أخرى.`);   // PH-06-F11

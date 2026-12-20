@@ -75,6 +75,19 @@ function board(limit) {
   return trucks.map((t) => { const g = gaps(t.code); return { truck: t.code, plate: t.head_plate, status: t.status, percent: g.percent, complete: g.complete, missing: g.missing }; });
 }
 
+// UJ-OWNER-13-4: بوابة الاعتماد — صور العربية الإجبارية لازم تكتمل قبل اعتماد العربية.
+// بترجع الناقص بالاسم (مش «فيه صور ولا لأ») والسبب جاهز للرسالة.
+function approvalGate(entity, code) {
+  const e = String(entity || '');
+  if (e !== 'trucks') return { ok: true, entity: e, missing: [], missing_keys: [], why: '' };   // المقطورة: طقم الصور بالزوايا لسه للعربية بس
+  const g = gaps(code);
+  return {
+    ok: g.complete, entity: 'trucks', truck: g.truck, plate: g.plate,
+    missing: g.missing, missing_keys: g.missing_keys, percent: g.percent,
+    why: g.complete ? '' : 'صور العربية ناقصة قبل الاعتماد: ' + g.missing.join('، ') + ' (' + g.percent + '٪ مكتمل)'
+  };
+}
+
 async function route(ctx) {
   const { p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'truck-photos') return false;
@@ -92,4 +105,4 @@ async function route(ctx) {
   throw nf('مسار صور العربية غير معروف');
 }
 
-module.exports = { ANGLES, REQUIRED, add, list, gaps, board, route };
+module.exports = { ANGLES, REQUIRED, add, list, gaps, board, approvalGate, route };

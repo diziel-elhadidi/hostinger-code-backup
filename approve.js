@@ -75,6 +75,20 @@ function pending(u) {
 }
 const count = (u) => { const p = pending(u); return p.records.length + p.signups.length + (p.team || []).length; };   // العداد من غير البيانات التجريبية
 
+// UJ-OWNER-13-4: الصور الإجبارية قبل الاعتماد — العربية ما تتاعتمدش وصورها الناقصة معروفة بالاسم.
+// الأدمن بس يقدر يتجاوز بسبب مكتوب (٥ أحرف على الأقل) بيتسجل في التدقيق، عشان شغل قايم ما يتقفلش بالغلط.
+function photoBlock(r, b, u, bad) {
+  const gate = require('./truckphotos').approvalGate('trucks', r && r.code);
+  if (gate.ok) return true;
+  const why = String((b && b.photo_override) || '').trim();
+  if (u && u.role === 'admin' && why.length >= 5) {
+    try { D.audit(u.username, 'truck_photos_override', 'trucks', r.code, { reason: why.slice(0, 300), missing: gate.missing }); } catch (e) {}
+    return true;
+  }
+  const hint = u && u.role === 'admin' ? ' — أو اكتب سبب تجاوز (٥ أحرف على الأقل) في photo_override' : '';
+  throw bad(gate.why + hint);
+}
+
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] !== 'approvals') return false;
   if (!SC.approves(u)) throw forbid('الموافقات للإدارة ومديري الأقسام');
@@ -103,6 +117,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
         const have = new Set(D.db.prepare("SELECT DISTINCT kind FROM attachments WHERE entity='trucks' AND ref_code=?").all(r.code).map(x => x.kind)); const miss = need.filter(k => !have.has(k));
         if (miss.length) throw bad('ارفع مستندات الشاحنة المطلوبة قبل الاعتماد: ' + miss.join('، ') + (r.type ? ` (نوع المركبة: ${r.type})` : ''));
         if (String(r.poa_state || '') === 'مستني توكيل') throw bad('المركبة في انتظار توكيل: الاسم في الرخصة غير مطابق لاسم المالك المسجل، ولا يوجد توكيل مرفوع. ارفع التوكيل أولًا.');
+        photoBlock(r, b, u, bad);   // UJ-OWNER-13-4: صور العربية الإجبارية قبل الاعتماد
         // DEV-260: لا يمكن اعتماد مركبة ترخيصها أو تأمينها غير مسجل أو منتهي — الترخيص الفارغ = غير مرخص
         const _liss = require('./licgate').truckIssues(r.code);
         if (_liss.length) throw bad('مينفعش اعتماد الشاحنة: ' + _liss.map((x) => x.msg).join(' · '));
@@ -138,4 +153,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   }
   throw nf();
 }
-module.exports = { pending, DUALW, route, stampNew, refBlocked, isApproved, count, ENTS, PENDING, OK, NO };
+module.exports = { pending, DUALW, route, stampNew, refBlocked, isApproved, count, ENTS, PENDING, OK, NO, photoBlock };
