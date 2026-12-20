@@ -26,8 +26,12 @@ require('../invoices');   // السكيما بتتبني وقت التحميل
 
 let pass = 0, fail = 0;
 const ok = (cond, label, extra) => { if (!cond) { fail++; console.log('x ' + label + (extra ? ' — ' + extra : '')); } else { pass++; console.log('ok ' + label); } };
-const ymd = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const daysAgo = (n) => ymd(new Date(Date.now() - n * 864e5));
+// 2026-12-21: الفيكستشر كان بيحسب يوم الجهاز (UTC على runner الـCI) والتطبيق بيحسب يوم القاهرة (cairoday.todayISO).
+// «اتسلمت من ٣ أيام» كانت بتتخزن يوم أقدم فيوم، فالتنبيه يقول «من ٢ يوم» بدل «من يوم واحد» — ٤ بنود يوم بتفشل على UTC.
+// الحل: نفس مصدر التطبيق (cairoday) بدل toISOString المحلي.
+const CD = require('../cairoday');
+const ymd = (d) => CD.todayISO(d);
+const daysAgo = (n) => CD.addDays(CD.todayISO(), -n);
 
 D.db.exec('CREATE TABLE IF NOT EXISTS alert_seen(key TEXT, user_id INTEGER)');
 
@@ -99,7 +103,10 @@ const cy = K.alerts(ADM).items.find((x) => x.key === 'cyc:LD-1');
 ok(cy && cy.kind === 'دورة البيع' && /يوم 10 من ٢١/.test(cy.title), 'نص تنبيه دورة البيع صح', cy && cy.title);
 
 // ---- بند ٣٥٥: تقرير المالك كل أحد ----
-const isSun = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z').getUTCDay() === 0;
+// 2026-12-21: كان بيحسب اليوم من UTC والتطبيق بيحسبه من يوم القاهرة — بعد ١٠ م UTC الاتنين بيختلفوا
+// (٢١ ديسمبر ٢٢:٣٩ UTC = الأحد، والقاهرة الاثنين). البند بيقيس سلوك التطبيق، فيومه يوم القاهرة.
+const cairoDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+const isSun = new Date(cairoDay + 'T00:00:00Z').getUTCDay() === 0;
 const hasOwner = K.alerts(ADM).items.some((a) => a.key.startsWith('owner:'));
 ok(isSun ? hasOwner : !hasOwner, isSun ? 'النهارده أحد → تقرير المالك ظاهر' : 'مش أحد → تقرير المالك مش ظاهر', 'isSun=' + isSun);
 ok(!K.alerts({ id: 5, username: 's2', role: 'sales', name: 's2' }).items.some((a) => a.key.startsWith('owner:')), 'تقرير المالك مش بيظهر لدور المبيعات');

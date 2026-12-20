@@ -16,8 +16,11 @@ const D = require('../db'); const K = require('../compute');
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x ? ' — ' + x : '')); } else { pass++; console.log('ok ' + l); } };
 const db = D.db;
-const ymd = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const daysAgo = (n) => ymd(new Date(Date.now() - n * 864e5));
+// 2026-12-21: نفس عيب invoice48 — الفيكستشر بيحسب يوم الجهاز (UTC على runner الـCI) والتطبيق بيحسب يوم القاهرة.
+// «عدّى 10 يوم» كانت بتطلع 11 على UTC. مصدر اليوم بقى من التطبيق نفسه (cairoday).
+const CD = require('../cairoday');
+const ymd = (d) => CD.todayISO(d);
+const daysAgo = (n) => CD.addDays(CD.todayISO(), -n);
 db.exec('CREATE TABLE IF NOT EXISTS alert_seen(key TEXT, user_id INTEGER)');
 require('../periodlock').ensure();   // جدول period_locks
 function ins(t, row) { const cols = db.prepare('PRAGMA table_info(' + t + ')').all().map((c) => c.name);

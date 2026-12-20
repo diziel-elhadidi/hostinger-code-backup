@@ -64,11 +64,17 @@
     document.body.appendChild(ov);
     return ov;
   }
+  // 2026-12-21 (بند dz-today): «النهاردة» = يوم القاهرة مش UTC. نفس dzToday في app.js، وبنسخة محلية
+  // احتياطية لو الصفحة اتحمّلت لوحدها. قبل كده كان toISOString() فبين ١٠ م و٢ ص القاهرة التاريخ بيبقى امبارح.
+  var dzToday = (typeof window !== 'undefined' && typeof window.dzToday === 'function') ? window.dzToday : function (when) {
+    var d = when ? new Date(when) : new Date();
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); } catch (e) { return new Date(d.getTime() + 2 * 3600e3).toISOString().slice(0, 10); }
+  };
   function input(attrs) { return h('input', attrs || {}); }
 
   window.pageCapacity = async function (main) {
     css();
-    var today = new Date().toISOString().slice(0, 10);
+    var today = dzToday();
     if (!MONTH) MONTH = today.slice(0, 7);
     if (!DATE) DATE = today;
     main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'الطاقة الاستيعابية'), h('span', { class: 'sp' }),
@@ -143,7 +149,7 @@
   }
 
   async function reserve(body, main) {
-    var from = new Date().toISOString().slice(0, 10), to = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+    var from = dzToday(), to = dzToday(new Date(Date.now() + 30 * 86400000));
     var r = await api('capacity/reservations?from=' + from + '&to=' + to);
     var add = h('button', { class: 'btn gold sm' }, '+ حجز جديد');
     add.onclick = function () { reserveModal(null, function () { window.pageCapacity(main); }); };
@@ -158,8 +164,8 @@
     overlay(function (box, close) {
       var truck = input({ type: 'text', placeholder: 'كود العربية (مثال: TR-001)', dir: 'ltr' });
       var route = input({ type: 'text', placeholder: 'الخط (مثال: القاهرة → الإسكندرية)' });
-      var f = dateInput(new Date().toISOString().slice(0, 10), function () { });
-      var t = dateInput(new Date(Date.now() + 86400000).toISOString().slice(0, 10), function () { });
+      var f = dateInput(dzToday(), function () { });
+      var t = dateInput(dzToday(new Date(Date.now() + 86400000)), function () { });
       var note = input({ type: 'text', placeholder: 'ملاحظة', maxlength: '200' });
       var msg = h('div', { class: 'cap-msg' });
       var save = h('button', { class: 'btn gold' }, 'حجز');

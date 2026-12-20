@@ -554,4 +554,78 @@ module.exports = {
     'صهريج': ['TANKER', 'Tanker'],
     'ناقلة سيارات': ['CAR_CARRIER', 'Car carrier'],
   },
+  // 2026-12-21: قوايم UJ-PLAN / الشراكات / الاجتماعات / التوزيعات / السحب / فئات المصروف —
+  // كانت ناقصة إنجليزي تمامًا (41 قيمة)، والتيست بيفشل عليها. الكود إنجليزي ثابت والليبل إنجليزي.
+  plan_frequency: {
+    'مرة واحدة': ['ONCE', 'Once'],
+    'كل أسبوع': ['WEEKLY', 'Weekly'],
+    'كل أسبوعين': ['BIWEEKLY', 'Every two weeks'],
+    'كل شهر': ['MONTHLY', 'Monthly'],
+  },
+  plan_status: {
+    'مسودة': ['DRAFT', 'Draft'],
+    'متسعّرة': ['PRICED', 'Priced'],
+    'مستخدمة': ['IN_USE', 'In use'],
+    'مقفلة': ['CLOSED', 'Closed'],
+    'ملغاة': ['CANCELLED', 'Cancelled'],
+  },
+  partner_kinds: {
+    'شريك حصص': ['EQUITY', 'Equity partner'],
+    'شريك تجاري': ['COMMERCIAL', 'Commercial partner'],
+    'شريك تشغيلي': ['OPERATING', 'Operating partner'],
+  },
+  partner_status: {
+    'نشط': ['ACTIVE', 'Active'],
+    'موقوف': ['SUSPENDED', 'Suspended'],
+    'منسحب': ['WITHDRAWN', 'Withdrawn'],
+  },
+  share_move_kinds: {
+    'إصدار': ['ISSUE', 'Issue'],
+    'نقل': ['TRANSFER', 'Transfer'],
+    'تخفيض': ['REDUCE', 'Reduction'],
+    'استرداد': ['BUYBACK', 'Redemption'],
+  },
+  meeting_kinds: {
+    'عادي': ['ORDINARY', 'Ordinary'],
+    'طارئ': ['EMERGENCY', 'Emergency'],
+    'جمعية عمومية': ['GENERAL_ASSEMBLY', 'General assembly'],
+  },
+  meeting_status: {
+    'مسودة': ['DRAFT', 'Draft'],
+    'معتمد': ['APPROVED', 'Approved'],
+    'ملغي': ['CANCELLED', 'Cancelled'],
+  },
+  distribution_status: {
+    'محسوب': ['COMPUTED', 'Computed'],
+    'معتمد': ['APPROVED', 'Approved'],
+    'مدفوع': ['PAID', 'Paid'],
+    'ملغى': ['CANCELLED', 'Cancelled'],
+  },
+  withdrawal_status: {
+    'مسودة': ['DRAFT', 'Draft'],
+    'بانتظار الاعتماد': ['PENDING_APPROVAL', 'Pending approval'],
+    'معتمد': ['APPROVED', 'Approved'],
+    'مصروف': ['DISBURSED', 'Disbursed'],
+    'ملغى': ['CANCELLED', 'Cancelled'],
+  },
+  expense_categories: {
+    'إيجار': ['RENT', 'Rent'],
+    'مرتبات وأجور': ['PAYROLL', 'Salaries and wages'],
+    'صيانة': ['MAINTENANCE', 'Maintenance'],
+    'وقود': ['FUEL', 'Fuel'],
+    'كهرباء ومياه واتصالات': ['UTILITIES', 'Electricity, water and telecom'],
+    'تراخيص ورسوم حكومية': ['LICENCES_FEES', 'Licences and government fees'],
+    'تأمين': ['INSURANCE', 'Insurance'],
+    'مصروفات إدارية': ['ADMIN', 'Administrative expenses'],
+    'ضيافة وانتقالات': ['HOSPITALITY_TRAVEL', 'Hospitality and travel'],
+    'كارتة الطريق': ['ROAD_CARD', 'Road card'],
+    'بوابات': ['GATES', 'Gates'],
+    'موازين': ['SCALES', 'Scales'],
+    'نثريات': ['MISC', 'Miscellaneous'],
+  },
+  expense_bearers: {
+    'على العميل': ['CLIENT', 'On client'],
+    'على الشركة': ['COMPANY', 'On company'],
+    'على المورد': ['SUPPLIER', 'On supplier'],
+  },
 };
