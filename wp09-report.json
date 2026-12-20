@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-20T12:32:30.204Z",
+  "pass": 40,
+  "fail": [],
+  "op": "OP-2026-001",
+  "offer": "ORD-2026-000001",
+  "diversion_id": 1,
+  "agent": {
+    "source": "agentcomm",
+    "agent": "AG-001",
+    "pct": 2,
+    "base": 1890,
+    "amount": 37.8,
+    "currency": "EGP"
+  }
+}

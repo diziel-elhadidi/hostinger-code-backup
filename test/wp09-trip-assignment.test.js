@@ -31,7 +31,7 @@ const T = { pass: 0, fail: [] };
 const ok = (name, cond, extra) => { if (cond) { T.pass++; console.log('✓ ' + name); } else { T.fail.push(name + (extra ? ' :: ' + extra : '')); console.log('✗ ' + name + (extra ? ' :: ' + extra : '')); } };
 const cols = (t) => { try { return new Set(D.db.prepare(`PRAGMA table_info("${t}")`).all().map(r => r.name)); } catch (e) { return new Set(); } };
 const ins = (t, o) => { const have = cols(t); const k = Object.keys(o).filter(x => have.has(x)); if (!k.length) return null; return D.db.prepare(`INSERT INTO "${t}" (${k.map(x => `"${x}"`).join(',')}) VALUES (${k.map(() => '?').join(',')})`).run(...k.map(x => o[x])); };
-const user = (name, role, party, pw) => { const h = D.hashPw(pw || ('pw-' + name)); ins('users', { username: name, name, role, salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: name + '@diziel.test', party: party || null }); return name; };
+const user = (name, role, party, pw) => { const h = D.hashPw(pw || ('pw-' + name)); ins('users', { username: name, name, role, salt: h.salt, hash: h.hash, active: 1, must_change: 0, email_verified: 1, email: name + '@diziel.test', party: party || null }); return name; };   // بوابة الإيميل: حساب بإيميل غير متحقق = دخول مقفول
 const today = new Date().toISOString().slice(0, 10);
 const future = '2028-12-31';
 
@@ -49,6 +49,9 @@ function fixture() {
   ins('agents', { code: 'AG-001', user_id: null, name: 'وكيل ديزل', phone: '01000000004', own_party: 'AG-1', status: 'نشط', reg_fee: 500, trip_pct: 2, join_date: today, created_at: D.now(), created_by: 'admin' });
   // أعمدة موجودة على برود ومش في meta (مكتوبة بكود قديم) — قاعدة فاضية محتاجةاها عشان مسار الموافقة يشتغل
   if (!cols('operations').has('client_ok_by')) D.db.exec('ALTER TABLE operations ADD COLUMN client_ok_by TEXT');
+  // أعمدة موجودة على برود ومش بتتعمل من migrate على قاعدة فاضية (الحاسبة/التسعير)
+  for (const c of ['c_calc', 'calc', 's_calc', 'c_calc_at']) if (!cols('operations').has(c)) D.db.exec(`ALTER TABLE operations ADD COLUMN ${c} TEXT`);
+  for (const c of ['agent_code', 'agent_pct']) if (!cols('offers').has(c)) D.db.exec(`ALTER TABLE offers ADD COLUMN ${c} TEXT`);   // WP-01: عمولة الوكيل
   try { require('../linking'); require('../appapi'); } catch (e) { console.log('  (linking/appapi: ' + e.message + ')'); }   // بيعملوا جداول ربط الوكيل بالعربية
   // جداول موجودة على برود ومش بتتعمل من migrate على قاعدة فاضية (زي testview)
   D.db.exec('CREATE TABLE IF NOT EXISTS place_distances(id INTEGER PRIMARY KEY AUTOINCREMENT, a_code TEXT, b_code TEXT, km REAL, source TEXT, computed_at TEXT, UNIQUE(a_code,b_code))');
@@ -67,6 +70,11 @@ function fixture() {
   ins('driver_links', { driver: 'DR-1', truck: 'TK-1', party: 'SP-1', status: 'active', requested_at: D.now(), decided_at: D.now(), decided_by: 'admin' });
   // حارس مرجع المهمة على الكتابة: الاختبار بيكتب زي الواجهة، فبنسيبه مقفول بالكود نفسه (settings.task_ref_guard)
   try { D.setSetting('task_ref_guard', 'off'); } catch (e) { ins('settings', { k: 'task_ref_guard', v: 'off' }); }
+  // بوابة الإسناد (assigngate): رخصة سارية + رقم قومي حقيقي + صورة معتمدة + سجل تجاري وتأمين معتمدين قبل أول نقلة
+  D.db.prepare("UPDATE drivers SET license_exp='2029-12-31', national_id='29001011234567', face_ref_doc='face-dr1', face_ref_approved='نعم' WHERE code='DR-1'").run();
+  for (const k of ['بطاقة / سجل تجاري', 'تأمين']) {
+    try { D.db.prepare("INSERT INTO attachments (entity,ref_code,kind,name,mime,size,stored,review,created_at,created_by) VALUES('drivers','DR-1',?,?,'application/pdf',1,?,?,?,'test')").run(k, 'dr-1-' + k, 'store-' + k, 'معتمد', D.now()); } catch (e) { console.log('  (attach ' + k + ': ' + e.message + ')'); }
+  }
   // حسابات: ستاف + عميل + سواق
   user('admin', 'admin'); user('ops1', 'operations'); user('acc1', 'accountant'); user('exec1', 'executive');
   user('client1', 'portal', 'CL-1'); user('drv1', 'driver', 'DR-1');
@@ -75,25 +83,49 @@ function fixture() {
   D.db.prepare('UPDATE users SET phone_verified=1 WHERE username IN (?,?)').run('drv1', 'client1');
 }
 
-// ---------- HTTP ----------
+// ---------- in-process (GOVERNANCE §٦: مفيش سوكِت — بننادي الـhandler مباشرة) ----------
+const { Readable } = require('node:stream');
 const jar = {};
-async function login(who, pw) {
-  const r = await fetch(BASE + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'app' }, body: JSON.stringify({ username: who, password: pw || ('pw-' + who) }) });
-  const sc = (r.headers.getSetCookie ? r.headers.getSetCookie() : []).map(c => c.split(';')[0]).join('; ');
-  jar[who] = sc; return r.status;
+function mkReq(method, path, body, headers) {
+  const r = new Readable({ read() {} });
+  r.method = method; r.url = path;
+  r.headers = Object.assign({ 'content-type': 'application/json', 'x-requested-with': 'app', 'user-agent': 'wp09-inproc' }, headers || {});
+  r.socket = { remoteAddress: '127.0.0.1', remotePort: 1, encrypted: false };
+  r.connection = r.socket;
+  const _buf = Buffer.from(body === undefined ? "" : JSON.stringify(body));
+  r.headers["content-length"] = String(_buf.length);
+  r.push(_buf.length ? _buf : null); r.push(null);
+  return r;
 }
+function mkRes() {
+  const o = { status: 0, text: '', headers: {} };
+  const res = { statusCode: 0, headersSent: false, finished: false };
+  res.setHeader = (k, v) => { o.headers[String(k).toLowerCase()] = v; };
+  res.getHeader = (k) => o.headers[String(k).toLowerCase()];
+  res.removeHeader = () => {};
+  res.getHeaders = () => o.headers;
+  res.writeHead = (c, h) => { o.status = c; res.statusCode = c; res.headersSent = true; if (h) for (const k of Object.keys(h)) o.headers[k.toLowerCase()] = h[k]; return res; };
+  res.write = (b) => { o.text += String(b); return true; };
+  res.end = (b) => { if (b !== undefined) o.text += String(b); res.finished = true; o.done = true; return res; };
+  res.on = () => res; res.once = () => res; res.emit = () => false; res.removeListener = () => res;
+  return { res, o };
+}
+let handle = null;
 async function call(who, method, p, body) {
-  const r = await fetch(BASE + '/api/' + p, { method, headers: Object.assign({ 'content-type': 'application/json', 'x-requested-with': 'app' }, jar[who] ? { cookie: jar[who] } : {}), body: body === undefined ? undefined : JSON.stringify(body) });
-  let j = null; const txt = await r.text(); try { j = JSON.parse(txt); } catch (e) { j = { raw: txt.slice(0, 300) }; }
-  return { status: r.status, body: j };
+  const req = mkReq(method, '/api/' + p, body, jar[who] ? { cookie: jar[who] } : {});
+  const { res, o } = mkRes();
+  try { await handle(req, res); } catch (e) { o.status = (e && e.status) || 500; o.text = JSON.stringify({ error: e && e.message }); }
+  const sc = o.headers['set-cookie'];
+  if (sc) jar[who] = (Array.isArray(sc) ? sc : [sc]).map((c) => String(c).split(';')[0]).join('; ');
+  let jn = null; try { jn = JSON.parse(o.text); } catch (e) { jn = { raw: String(o.text).slice(0, 300) }; }
+  return { status: o.status, body: jn };
 }
+async function login(who, pw) { const r = await call(who, 'POST', 'login', { username: who, password: pw || ('pw-' + who) }); return r.status; }
 
 // ---------- التشغيل ----------
 (async () => {
   fixture();
-  const { server } = require('../server');
-  server.listen(process.env.PORT, "127.0.0.1");   // 2026-12-20: listen(port) لوحده بيربط :: والمضيف ده مش بيوصّل IPv4 — fetch على 127.0.0.1 بيرجع ECONNREFUSED (نفس درس sweep.js:221)
-  await new Promise(r => setTimeout(r, 3000));
+  const { server } = require("../server"); handle = server._events.request;   // in-process: مفيش listen ولا سوكِت
   const _s0 = await login('admin'); ok('دخول مدير النظام', _s0 === 200, 'status ' + _s0);
   for (const u of ['ops1', 'acc1', 'exec1', 'client1', 'drv1']) { const s = await login(u); ok('دخول ' + u, s === 200, 'status ' + s); }
 
@@ -168,6 +200,8 @@ async function call(who, method, p, body) {
 
   // ===== ٦) باقي المراحل: ١٢ ← ١٣ (تسليم) =====
   const s12 = await stage(12); ok('«وصلت للتسليم» (١٢)', s12.status === 200, s12.status + ' ' + JSON.stringify(s12.body).slice(0, 160));
+  // بوابة إثبات التسليم (stages.deliveryProofOk): مرفق POD على النقلة قبل تسجيل «تم التسليم»
+  try { const K = require('../compute'); D.db.prepare("INSERT INTO attachments (entity,ref_code,kind,name,mime,size,stored,created_at,created_by) VALUES('operations',?,?,'pod.pdf','application/pdf',1,'pod-store',?,'test')").run(opCode, K.POD_KIND, D.now()); } catch (e) { console.log('  (POD: ' + e.message + ')'); }
   const s13 = await stage(13); ok('«تم التسليم» (١٣)', s13.status === 200, s13.status + ' ' + JSON.stringify(s13.body).slice(0, 160));
 
   // إثبات التسليم (POD) — لازمة لعمولة الوكيل وللقفل المالي
@@ -189,10 +223,11 @@ async function call(who, method, p, body) {
   // المصدر الوحيد للعمولة هو agentcomm.js (WP-01): نسبة الوكيل × تكلفة العربية (supplier_price، ولو null فـ sinv).
   // لو الفرع لسه مش مدموج مع agentcomm، بنتحقق من مسار agent.js القديم كبديل مؤقت — بعد الدمج الفحص بيتحول تلقائياً للمصدر الواحد.
   const AG = require('../agent');
-  const c3 = require('../compute').computeAll();
+  let c3 = require('../compute').computeAll();
   const ag = D.db.prepare('SELECT * FROM agents WHERE code=?').get('AG-001');
   // بعد دمج WP-01: الطلب بيحمل كود الوكيل ونسبته، وعمولة agentcomm بتتحسب عليهم
   if (cols('offers').has('agent_code')) D.db.prepare('UPDATE offers SET agent_code=?, agent_pct=? WHERE code=?').run('AG-001', 2, ofr);
+  D.bump(); c3 = require('../compute').computeAll();   // الكاش لازم يشوف ربط الوكيل قبل حساب العمولة
   let comm = null, commSrc = 'legacy agent.js';
   try {
     const AC = require('../agentcomm');
