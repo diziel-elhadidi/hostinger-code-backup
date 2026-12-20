@@ -8671,7 +8671,19 @@ function stageEventsPanel(row) {
           h('td', {}, e && e.reason ? e.reason : ''),
           h('td', {}, (EDITABLE.includes(n) && !e) ? h('button', { class: 'btn ghost sm', onclick: () => rec(n) }, 'سجّل الوقت') : null));
       });
+      // UJ-DEP-27: شروط التحرك — تظهر كلها، والزر يظهر لما تتحقق كلها
+      let mvBox = null;
+      try {
+        const mv = await api('op-stages/' + encodeURIComponent(row.code) + '/move-ready');
+        if (mv && mv.stage_no < 5) {
+          mvBox = h('div', { class: 'panel', style: 'margin:0 0 10px;border:1px solid ' + (mv.can_move ? '#9AD0A8' : '#F3C08B') },
+            h('b', {}, mv.can_move ? 'النقلة جاهزة للتحرك للتحميل' : 'التحرك للتحميل مش متاح — ' + mv.blockers.length + ' شرط ناقص'),
+            h('div', { style: 'margin-top:6px;display:grid;gap:4px' }, mv.conditions.map((c) => h('div', { style: 'font-size:13px' }, (c.ok ? '✓ ' : '✗ ') + c.label + (c.ok ? '' : (c.why ? ' — ' + c.why : ''))))),
+            mv.can_move ? h('div', { class: 'dz-acts', style: 'margin-top:8px' }, h('button', { class: 'btn gold sm', onclick: async () => { const why = await askText('تأكيد التحرك للتحميل — اكتب ملاحظة (اختياري):', '', { ok: 'تحرك للتحميل' }); if (why === null) return; try { await api('op-stages', { method: 'POST', body: { code: row.code, stage: 5, reason: why || 'تحرك للتحميل' } }); toast('اتسجل التحرك للتحميل'); load(); } catch (e) { toast(tr(e.message), true); } } }, 'تحرك للتحميل')) : null);
+        }
+      } catch (e) { mvBox = h('div', { class: 'muted', style: 'margin:0 0 10px;font-size:12px' }, 'تعذّر فحص شروط التحرك: ' + tr(e.message)); }
       box.replaceChildren(
+        mvBox || h('div', {}),
         h('h4', { style: 'margin:0 0 6px' }, 'توقيت كل مرحلة ومصدره'),
         h('div', { class: 'muted', style: 'margin:0 0 8px;font-size:12px' }, 'الوقت والمصدر يُسجَّلان في جدول أحداث المراحل — لا في سجل التدقيق. «تقريبي» يعني سُحب من السجل القديم.'),
         h('table', { class: 'tbl' },

@@ -154,6 +154,18 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     }); D.bump();
     if (to) { try { require('./notify').tripStage(o.code, to, u); } catch (e) {} }
     return send(res, 200, { ok: true, status: to || o.status, stages: view(o.code) }), true; }
+  // UJ-DEP-27 (2026-12-21): شروط «تحرك للتحميل» — كل الشروط بتظهر (المتحقق والناقص)، والزر يظهر لما تتحقق كلها
+  if (p[0] === 'op-stages' && p[1] && p[2] === 'move-ready' && method === 'GET') {
+    const code = decodeURIComponent(p[1]);
+    const o = D.db.prepare('SELECT code, truck, driver, client_ok, status FROM operations WHERE code=?' + D.noTest('operations')).get(code);
+    if (!o) throw nf('الرحلة غير موجودة');
+    if (!(u && (OFFICE.includes(u.role) || u.role === 'accountant' || (driverOf(u) && driverOf(u) === o.driver)))) throw forbid('غير مسموح');
+    let acc = null; try { acc = require('./opsaccept').stateOf(o); } catch (e) { acc = null; }
+    let dep = null; try { dep = require('./paygate').checkMove(code, require('./compute').computeAll()); } catch (e) { dep = null; }
+    let today = null; try { today = require('./dzday').today(); } catch (e) { today = null; }
+    const ready = require('./movegate').readiness({ stage_no: stageNoOf(o), has_truck: !!o.truck, has_driver: !!o.driver, client_ok: o.client_ok, accept_state: acc, deposit: dep, today: today });
+    return send(res, 200, Object.assign(ready, { code })), true;
+  }
   if (p[0] === 'op-stages' && p[1] && method === 'GET') { const code = decodeURIComponent(p[1]); const o = D.db.prepare('SELECT code, driver, status FROM operations WHERE code=?' + D.noTest('operations')).get(code); if (!o) throw nf('الرحلة غير موجودة');
     if (!(u && (OFFICE.includes(u.role) || u.role === 'accountant' || (driverOf(u) && driverOf(u) === o.driver)))) throw forbid('غير مسموح');
     return send(res, 200, { code, names: NAMES, names_i18n: Object.fromEntries(Object.entries(NAMES).map(([k, v]) => [k, require('./i18n').statePair(v)])), client_stages: CLIENT_STAGES, driver_stages: DRIVER_STAGES, current: stageNoOf(o), stages: view(code) }), true; }
