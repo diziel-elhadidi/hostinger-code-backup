@@ -15,6 +15,10 @@ const FASTLOGIN = () => process.env.DIZIEL_TEST_FAST_LOGIN === '1'
  const D = require('./db'); const K = require('./compute'); const EX = require('./extras'); const AP = require('./approve'); const PR = require('./pricing'); const SC = require('./scope');
 
 const CLOSED = ['تم الحل', 'مغلق بدون حل'];
+// UJ-DISP-11-3 (٢١ ديسمبر): مطالبة النزاع المالي بتتقيد في الدفتر — قيد بانتظار اعتماد المحاسب،
+// والقيد بيتربط بالحادث نفسه في العمود ده (claim_ledger) عشان يبان في سجل النزاع.
+try { if (!D.db.prepare('PRAGMA table_info(incidents)').all().some((c) => c.name === 'claim_ledger')) D.db.exec('ALTER TABLE incidents ADD COLUMN claim_ledger TEXT'); } catch (e) {}
+const LEDGER_TYPES = () => { try { const L = (D.getSettings().lists || {}).ledger_types; if (Array.isArray(L) && L.length) return L; } catch (e) {} try { const M2 = require('./meta'); return (M2.FIXED && M2.FIXED.ledger_types) || (M2.DEFAULT_LISTS && M2.DEFAULT_LISTS.ledger_types) || []; } catch (e) { return []; } };
 const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 const who = (u) => u.name || u.username;
 const money = (v) => { if (v === '' || v === null || v === undefined) return 0; const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').replace(/[,٬\s]/g, '')); return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
@@ -62,6 +66,30 @@ function rules(e, out, full, existing, u, bad, forbid, comp) {
     if (full.operation && !comp.maps.ops.get(full.operation)) throw bad('كود النقلة غير موجود');
     if (!existing) out.reported_by = who(u);
   }
+}
+
+// UJ-DISP-11-3: قيد مطالبة النزاع في الحسابات — المبلغ من الحادث، والطرف والنقلة من الحادث،
+// والقيد «بانتظار الاعتماد» (مايدخلش أي كشف قبل اعتماد محاسب تاني — نفس قاعدة القيود اليدوية).
+function postClaim(code, u, b, bad, nf) {
+  const inc = D.db.prepare('SELECT * FROM incidents WHERE code=?').get(String(code || ''));
+  if (!inc) throw nf('الحادث غير موجود');
+  const amt = money(inc.claim);
+  if (!(amt > 0)) throw bad('مفيش مبلغ مطالبة على الحادث — سجّل قيمة المطالبة الأول');
+  if (!inc.party) throw bad('الحادث مش مربوط بطرف — المطالبة بتتحسب على طرف لازم يتحدد');
+  if (inc.claim_ledger) { let ex = null; try { ex = D.db.prepare('SELECT code,review FROM ledger WHERE code=?').get(String(inc.claim_ledger)); } catch (e) {} if (ex) throw bad('المطالبة اتقيدت بالفعل في الحسابات (' + ex.code + ')'); }
+  const types = LEDGER_TYPES();
+  const type = String((b && b.type) || '').trim();
+  if (!type) { let hint = ''; try { const pt = String((D.db.prepare('SELECT type FROM parties WHERE code=?').get(String(inc.party)) || {}).type || ''); if (/عميل/.test(pt)) hint = ' — على عميل عادةً «فاتورة عميل»'; } catch (e) {} throw bad('اختار نوع الحركة (' + types.join(' · ') + ')' + hint); }
+  if (!types.includes(type)) throw bad('نوع الحركة غير معروف: ' + type + ' — المتاح: ' + types.join(' · '));
+  const cur = String((b && b.currency) || '').trim() || K.BASE;
+  const lg = D.insert('ledger', {
+    date: K.todayISO(), type, party: String(inc.party), operation: inc.operation || null, doc_no: inc.code,
+    net: amt, currency: cur, review: 'بانتظار الاعتماد',
+    notes: ('مطالبة نزاع ' + inc.code + ' — ' + (inc.title || '')).slice(0, 400),
+  }, u.username);
+  D.db.prepare('UPDATE incidents SET claim_ledger=? WHERE id=?').run(lg, inc.id);
+  try { D.audit(u.username, 'incident_claim_post', 'incidents', inc.code, { ledger: lg, amount: amt, type, currency: cur }); } catch (e) {}
+  return { ok: true, ledger: lg, amount: amt, type, currency: cur };
 }
 
 // ---------- مطابقة السيارات ----------
@@ -129,6 +157,10 @@ async function route(ctx) {
     if (!M.entities.operations.create.includes(u.role)) throw forbid('ترشيح السيارات لمن يفتح العمليات');
     const r = match(String(url.searchParams.get('offer') || ''), u, canSeeFin, url.searchParams.get('all') === '1'); if (!r) throw nf('الطلب غير موجود'); return send(res, 200, r), true;
   }
+  if (p[0] === 'incidents' && p[1] && p[2] === 'claim' && method === 'POST') {   // UJ-DISP-11-3: قيد المطالبة في الحسابات
+    if (!(M.MONEY.includes(u.role) || EX.isMgr(u))) throw forbid('قيد المطالبة للحسابات والإدارة');
+    return send(res, 200, postClaim(p[1], u, await readBody(req), bad, nf)), true;
+  }
   if (p[0] === 'custody' && p[1] && p[2] === 'void' && method === 'POST') {
     try { require('./finpermit').check(u, 'custody'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١+٤ مالي)
     if (!SC.moneyBoss(u)) throw forbid('إلغاء العهدة لمدير الحسابات ومدير النظام فقط'); const c = K.computeAll(); const x = c.R.custody.find(r => r.code === p[1]); if (!x) throw nf(); if (x._void) throw bad('العهدة ملغاة بالفعل'); if (x._wait) throw bad('العهدة ما زالت في انتظار الاعتماد: ارفضها بدل الإلغاء'); if (x._no) throw bad('العهدة مرفوضة ولا تدخل الحساب');
@@ -190,5 +222,5 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { route, rules, match, CLOSED };
+module.exports = { route, rules, match, postClaim, CLOSED };
 

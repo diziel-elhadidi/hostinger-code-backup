@@ -140,6 +140,56 @@ const inc = (code, type, status, op) => D.db.prepare('INSERT INTO incidents(code
     ok(!row.published_at, 'البوست اتسجل منشور وهو تجربة جافة');
   });
 
+  // ================= UJ-DISP-11-3 (بناء ٢١ ديسمبر) =================
+  await t('UJ-DISP-11-3 «عطل» نوع في قايمة الأنواع الافتراضية وبيوصل لقايمة محفوظة قديمة', () => {
+    const M = require('../meta');
+    ok((M.DEFAULT_LISTS.incident_types || []).includes('عطل'), 'النوع «عطل» مش في الافتراضي');
+    D.setSetting('lists', Object.assign({}, (D.getSettings().lists || {}), { incident_types: ['حادث', 'تأخير'] }));
+    const ls = (D.getSettings().lists || {}).incident_types || [];
+    ok(ls.includes('عطل'), 'النوع مش وصل لقايمة محفوظة قديمة: ' + ls.join(','));
+    ok(ls[0] === 'حادث' && ls[1] === 'تأخير', 'الترتيب المحفوظ اتغيّر: ' + ls.join(','));
+  });
+
+  await t('UJ-DISP-11-3 العربية اتخبطت: أمر صيانة بيتفتح من الحادث ومربوط بيه', () => {
+    const MO = require('../maintorders');
+    D.db.prepare("INSERT INTO trucks(code,head_plate,type,status,approval,supplier,is_test) VALUES('TK-9','ط ب ج 9001','تريلا','متاحة','معتمد','SP-9',0)").run();
+    D.db.prepare("INSERT INTO operations(code,truck,status,start_date) VALUES('OP-I1','TK-9','في الطريق','2026-12-18')").run();
+    inc('IC-M1', 'عطل', 'مفتوح', 'OP-I1');
+    const u = { username: 'ops1', name: 'تشغيل', role: 'operations' };
+    const o = MO.fromIncident('IC-M1', {}, u);
+    ok(o && o.code && o.incident === 'IC-M1', 'الأمر مش راجع مربوط بالحادث: ' + JSON.stringify(o));
+    ok(o.truck === 'TK-9', 'العربية جاية غلط: ' + o.truck);
+    ok(o.kind === 'عطل', 'نوع الأمر: ' + o.kind);
+    ok(String(o.opened_at).slice(0, 10) === '2026-12-19', 'تاريخ الفتح مش تاريخ الحادث: ' + o.opened_at);
+    ok(MO.downtimeHours(o) >= 0, 'مدة التوقف مش محسوبة');
+    let e = null; try { MO.fromIncident('IC-M1', {}, u); } catch (x) { e = x; }
+    ok(e && /أمر صيانة مفتوح/.test(e.message), 'اتفتح أمرين على نفس الحادث');
+  });
+
+  await t('UJ-DISP-11-3 مطالبة النزاع بتتقيد في الحسابات بانتظار اعتماد ومش بتدخل الكشف قبل كده', () => {
+    const CL = require('../claims');
+    D.db.prepare("INSERT INTO parties(code,name,type,status,approval) VALUES('CL-9','عميل نزاع','عميل مباشر','نشط','معتمد')").run();
+    inc('IC-M2', 'نزاع مالي', 'مفتوح', 'OP-I1');
+    D.db.prepare("UPDATE incidents SET party='CL-9', claim=7500 WHERE code='IC-M2'").run();
+    const u = { username: 'acc1', name: 'محاسب', role: 'accountant' };
+    const bad = (m) => Object.assign(new Error(m), { status: 400 });
+    const nf = (m) => Object.assign(new Error(m || 'nf'), { status: 404 });
+    let e1 = null; try { CL.postClaim('IC-M2', u, {}, bad, nf); } catch (x) { e1 = x; }
+    ok(e1 && /اختار نوع الحركة/.test(e1.message), 'المطالبة اتقيدت من غير نوع حركة');
+    const r = CL.postClaim('IC-M2', u, { type: 'فاتورة عميل' }, bad, nf);
+    ok(r.ok && r.ledger && +r.amount === 7500, 'القيد مش راجع: ' + JSON.stringify(r));
+    const row = D.db.prepare('SELECT * FROM ledger WHERE code=?').get(r.ledger);
+    ok(row && row.review === 'بانتظار الاعتماد', 'القيد مش بانتظار الاعتماد: ' + (row && row.review));
+    ok(row.party === 'CL-9' && row.operation === 'OP-I1' && row.doc_no === 'IC-M2', 'القيد مش مربوط بالطرف/النقلة/الحادث');
+    const incRow = D.db.prepare('SELECT claim_ledger FROM incidents WHERE code=?').get('IC-M2');
+    ok(incRow.claim_ledger === r.ledger, 'الحادث مش مربوط بالقيد');
+    const K2 = require('../compute'); const c = K2.computeAll();
+    const lg = (c.R.ledger || []).find((x) => x.code === r.ledger);
+    ok(lg && lg._hold === true, 'القيد دخل الحسابات قبل الاعتماد');
+    let e2 = null; try { CL.postClaim('IC-M2', u, { type: 'فاتورة عميل' }, bad, nf); } catch (x) { e2 = x; }
+    ok(e2 && /اتقيدت بالفعل/.test(e2.message), 'المطالبة اتقيدت مرتين');
+  });
+
   console.log(fail ? `\n${fail} فشل · ${pass} نجح` : `\n${pass} نجح · 0 فشل`);
   process.exit(fail ? 1 : 0);
 })();

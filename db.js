@@ -461,6 +461,14 @@ function getSettings() {
   for (const r of db.prepare('SELECT k,v FROM settings').all()) { try { out[r.k] = JSON.parse(r.v); } catch { out[r.k] = r.v; } }
   // قوائم جديدة تُضاف في إصدار لاحق تظهر بقيمها الافتراضية حتى لو سبق حفظ القوائم
   out.lists = Object.assign(JSON.parse(JSON.stringify(M.DEFAULT_LISTS)), out.lists || {});
+  // UJ-DISP-11-3 (٢١ ديسمبر): الأنواع الجديدة جوه قايمة محفوظة (زي «عطل») لازم توصل للإعدادات المحفوظة —
+  // القايمة المحفوظة بتفضل زي ما هي، وأي نوع افتراضي ناقص بيتضاف في الآخر (مفيش مسح ولا إعادة ترتيب).
+  try {
+    const it = Array.isArray(out.lists.incident_types) ? out.lists.incident_types.slice() : [];
+    const def = M.DEFAULT_LISTS.incident_types || [];
+    const add = def.filter((x) => x && !it.includes(x));
+    if (it.length && add.length) out.lists.incident_types = it.concat(add);
+  } catch (e) {}
   return out;
 }
 // 2026-12-10: كل كتابة إعداد بتتسجل في audit — اسم المفتاح + القيمة القديمة + الجديدة + الحساب.
