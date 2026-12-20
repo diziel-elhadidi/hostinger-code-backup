@@ -311,7 +311,7 @@ function create(opts) {
         est.price > 0 ? STATUS.PRICED : STATUS.DRAFT, est.price == null ? null : est.price, est.per_ton == null ? null : est.per_ton,
         est.km == null ? null : est.km, est.cur || 'EGP', est.price ? at : null, est.note || null, at, r.id, String(party));
     audit(by || null, 'plan_update', 'transport_plans', String(r.id), { price: est.price });
-    try { checkRisks(party, r.id, by); } catch (e) { }
+    try { checkRisks(party, r.id, by); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'transportplans.js:314' }); } catch (x) {} }
     return view(rowOf(party, r.id), true);
   }
 
@@ -331,7 +331,7 @@ function create(opts) {
     if (!r) { const e = new Error('الخطة غير موجودة'); e.status = 404; throw e; }
     if (r.locked || usesOf(r.id).length) { const e = new Error('الخطة مستخدمة في طلب — مينفعش تتمسح. تقدر تلغيها بدل ما تمسحها.'); e.status = 409; throw e; }
     db.prepare('DELETE FROM transport_plans WHERE id=? AND party_code=?').run(r.id, String(party));
-    try { db.prepare('DELETE FROM transport_plan_alerts WHERE plan_id=?').run(r.id); } catch (e) { }
+    try { db.prepare('DELETE FROM transport_plan_alerts WHERE plan_id=?').run(r.id); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'transportplans.js:334' }); } catch (x) {} }
     audit(by || null, 'plan_delete', 'transport_plans', String(r.id), { party: String(party) });
     return { ok: true, id: r.id };
   }
@@ -361,7 +361,7 @@ function create(opts) {
     const at = now();
     db.prepare('INSERT INTO transport_plan_uses (plan_id,offer,price,cur,at,by) VALUES (?,?,?,?,?,?)').run(r.id, String(code), r.est_price, r.est_cur || 'EGP', at, by || null);
     db.prepare('UPDATE transport_plans SET status=?, locked=1, updated_at=? WHERE id=?').run(STATUS.USED, at, r.id);
-    try { db.prepare('UPDATE offers SET plan_id=? WHERE code=?').run(r.id, String(code)); } catch (e) { }
+    try { db.prepare('UPDATE offers SET plan_id=? WHERE code=?').run(r.id, String(code)); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'transportplans.js:364' }); } catch (x) {} }
     audit(by || null, 'plan_order', 'transport_plans', String(r.id), { offer: String(code), tons, trucks });
     return { ok: true, plan: view(rowOf(party, r.id)), offer: String(code) };
   }
@@ -411,7 +411,7 @@ function create(opts) {
       .run(String(party), 'fixed', r.trucks_count || 1, r.truck_type || null, duration, r.from_place, r.to_place,
         r.cargo || r.cargo_type || null, r.tons ? r.tons + ' طن' : null, null,
         ('من خطة نقل #' + r.id + (r.notes ? ' — ' + r.notes : '')).slice(0, 400), 'بانتظار تسعير', price, r.est_cur || 'EGP', at);
-    try { db.prepare('UPDATE client_contracts SET price_note=? WHERE id=?').run('سعر تقديري من خطة النقل — بانتظار تأكيد العمليات', cid); } catch (e) { }
+    try { db.prepare('UPDATE client_contracts SET price_note=? WHERE id=?').run('سعر تقديري من خطة النقل — بانتظار تأكيد العمليات', cid); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'transportplans.js:414' }); } catch (x) {} }
     const cid = Number(info.lastInsertRowid);
     db.prepare('INSERT INTO transport_plan_uses (plan_id,contract,price,cur,at,by) VALUES (?,?,?,?,?,?)').run(r.id, cid, price, r.est_cur || 'EGP', at, by || null);
     audit(by || null, 'plan_contract', 'transport_plans', String(r.id), { contract: cid, price });
@@ -652,7 +652,7 @@ function real() {
   _real = create({
     db: D.db,
     now: () => D.now(),
-    audit: (by, action, entity, id, detail) => { try { D.audit(by, action, entity, id, detail); } catch (e) { } },
+    audit: (by, action, entity, id, detail) => { try { D.audit(by, action, entity, id, detail); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'transportplans.js:655' }); } catch (x) {} } },
     settings: () => D.getSettings(),
     saveSetting: (k, v, by) => D.setSetting(k, v, by),
     insertOffer: (row, by) => D.insert('offers', row, by),
