@@ -126,6 +126,20 @@ function create(opts) {
     };
   }
 
+  // زرع القايمة في الإعدادات — **مقفول بمفتاح** لحد ما محمد يوافق على القايمة (قرار main 2026-12-20).
+  // مفيش أي نداء ليها في التشغيل التلقائي: اللي بيشغّلها لازم يفتح plan_banned_seed بنفسه.
+  function seedBanned(by) {
+    const S = settingsOf() || {};
+    if (S.plan_banned_seed !== true) return { ok: false, reason: 'المفتاح plan_banned_seed مقفول — مفيش زرع قبل موافقة محمد على القايمة' };
+    if (Array.isArray(S.banned_materials) && S.banned_materials.length) return { ok: true, already: true, list: S.banned_materials.slice() };
+    const save = typeof o.saveSetting === 'function' ? o.saveSetting : null;
+    if (!save) return { ok: false, reason: 'مفيش دالة حفظ إعدادات' };
+    save('banned_materials', DEFAULT_BANNED.slice(), by || 'النظام');
+    save('plan_banned_seed', false, by || 'النظام');   // يتقفل بعد الزرع مرة واحدة — تعديل القايمة بعد كده يدوي
+    audit(by || null, 'plan_banned_seed', 'settings', 'banned_materials', { count: DEFAULT_BANNED.length });
+    return { ok: true, seeded: DEFAULT_BANNED.slice() };
+  }
+
   function bannedList() {
     const S = settingsOf() || {};
     const v = S.banned_materials;
@@ -141,6 +155,7 @@ function create(opts) {
     if (!cfg || cfg.enabled === false) return { price: null, note: 'التسعير مقفول حاليًا' };
     let q;
     try { q = p.quote(cfg, { from: input.from_place, to: input.to_place, tons: input.tons, truck_type: input.truck_type || undefined }, (m) => { throw new Error(m); }); } catch (e) { return { price: null, note: String((e && e.message) || e) }; }
+    if (q && q.on_request) return { price: null, note: 'السعر بعد معاينة الحمولة والطريق — اطلب عرض سعر' };   // نوع عربيته بيتسعّر بالمعاينة (pricing: mode=ask)
     if (!q || !(q.price > 0)) return { price: null, note: 'مش قادر أسعّر الخط ده — اطلب عرض سعر' };
     return { price: r2(q.price), per_ton: q.per_ton != null ? r2(q.per_ton) : null, km: q.km != null ? r2(q.km) : null, cur: 'EGP', on_request: !!q.on_request, note: q.note || null };
   }
@@ -619,7 +634,7 @@ function create(opts) {
   }
 
   return {
-    ensure, lists, bannedList, create: createPlan, update: updatePlan, copy: copyPlan, remove: removePlan,
+    ensure, lists, bannedList, seedBanned, create: createPlan, update: updatePlan, copy: copyPlan, remove: removePlan,
     list, get: (party, id) => view(rowOf(party, id), true), view, rowOf,
     order: orderPlan, share: sharePlan, unshare: unsharePlan, byToken, toContract,
     estimate, priceCheck, scanPrices, reminders, generateDue, nextDateOf,
@@ -639,6 +654,7 @@ function real() {
     now: () => D.now(),
     audit: (by, action, entity, id, detail) => { try { D.audit(by, action, entity, id, detail); } catch (e) { } },
     settings: () => D.getSettings(),
+    saveSetting: (k, v, by) => D.setSetting(k, v, by),
     insertOffer: (row, by) => D.insert('offers', row, by),
   });
   return _real;

@@ -19,12 +19,13 @@ function boot(extra) {
   db.exec("CREATE TABLE client_contracts (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT, kind TEXT, trucks_count INTEGER, truck_type TEXT, duration TEXT, from_place TEXT, to_place TEXT, cargo TEXT, quantities TEXT, company TEXT, notes TEXT, status TEXT, price REAL, price_cur TEXT, price_note TEXT, price_by TEXT, price_at TEXT, created_at TEXT)");
   const pricing = {
     get: () => ({ enabled: true }),
-    quote: (cfg, input) => { if (!input.tons || !input.from || !input.to) throw new Error('ناقص'); return { price: Math.round(input.tons * 100), per_ton: 100, km: 220 }; },
+    quote: (cfg, input) => { if (!input.tons || !input.from || !input.to) throw new Error('ناقص'); if (extra && extra.onRequest) return { on_request: true, label: 'معاينة', price: null }; return { price: Math.round(input.tons * 100), per_ton: 100, km: 220 }; },
     distance: () => ({ km: 220, exact: true }),
   };
   const settings = (extra && extra.settings) || { lists: { truck_types: ['تريلا ستارة', 'جامبو', 'فرداني', 'دينا'], permit_options: ['لا تصاريح', 'مطلوب تصريح نقل', 'مطلوب تصريح ميناء', 'مطلوب تصريح مصنع'] } };
   const p = TP.create({
     db, now: () => clock.t, settings: () => settings,
+    saveSetting: (k, v) => { settings[k] = v; },
     audit: (by, action, entity, id, detail) => audited.push({ by, action, id, detail }),
     pricing, truckcap,
     insertOffer: (row, by) => {
