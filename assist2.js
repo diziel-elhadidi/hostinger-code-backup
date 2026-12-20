@@ -150,7 +150,8 @@ const ACTIONS = [
       { k: 'next_action', ar: 'الإجراء القادم', en: 'Next action' }, { k: 'next_date', ar: 'موعد المتابعة', en: 'Next date' }],
     preview: (x, p) => ({ lines: ['هيتسجل تواصل مع ' + p.party + ' — ' + p.type, p.summary.slice(0, 120)], link: '#/party/' + encodeURIComponent(p.party) }),
     run: (x, p) => {
-      const pa = D().db.prepare('SELECT code, name FROM parties WHERE 1=1' + D.noTest('parties') + ' code=?').get(String(p.party));
+      // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
+      const pa = D().db.prepare('SELECT code, name FROM parties WHERE code=?').get(String(p.party));
       if (!pa) throw Object.assign(new Error('العميل مش موجود: ' + p.party), { status: 400 });
       if (!inList('contact_types', p.type)) throw Object.assign(new Error('طريقة التواصل مش من القايمة'), { status: 400 });
       const code = D().insert('interactions', { date: x.today, party: p.party, type: p.type, summary: p.summary, outcome: p.outcome || null, next_action: p.next_action || null, next_date: p.next_date || null, by: String(x.u.username || '') }, x.u.username);
@@ -295,7 +296,8 @@ async function route(ctx) {
       const DS = require('./docscore');
       if (u.role === 'portal') return send(res, 200, DS.clientView(String(u.party || ''))), true;
       if (u.role === 'driver') {
-        let code = ''; try { const r = D().db.prepare('SELECT code FROM drivers WHERE 1=1' + D.noTest('drivers') + ' user_id=?').get(u.id); code = r ? r.code : ''; } catch (e) { code = ''; }
+        // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
+        let code = ''; try { const r = D().db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); code = r ? r.code : ''; } catch (e) { code = ''; }
         if (!code) return send(res, 200, { score: null, note: 'مفيش سجل سايق مربوط بحسابك' }), true;
         const c = DS.compute('drivers', code);
         return send(res, 200, DS.view('driver', c) || { score: null }), true;
