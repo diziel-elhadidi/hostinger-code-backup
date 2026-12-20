@@ -747,6 +747,8 @@ function update(e, code, patch, user) {
   const _act = (e === 'operations' && patch && patch.status === 'ملغاة') ? 'op_cancel' : 'update';   // DEV-302: إلغاء النقلة له اسم حركة واضح
   // WP-09 (TRIP-15): القفل المالي يسجّل مرحلة الانتهاء (١٥) — مكان واحد لكل مسارات القفل
   if (e === 'operations' && patch && patch.status === 'مقفلة مالياً') { try { require('./stages').recordEnd(code, { user: (typeof user === 'string' ? user : (user && (user.username || user.name)) || 'system'), role: 'staff' }); } catch (err) { console.error('stages.recordEnd:', err && err.message); } }
+  // قاعدة ٥: عند الإقفال المالي، العمولة المحجوزة تتحول لمستحق الشركة (release) — مش تفضل معلّقة
+  if (e === 'operations' && patch && patch.status === 'مقفلة مالياً') { try { const _st = require('./commissionhold').state(code); if (_st && _st.exists) { const _left = Math.max(0, (+_st.due || 0) - (+_st.reserved || 0) - (+_st.released || 0)); if (_left > 0) require('./commissionhold').release(code, _left, { username: (typeof user === 'string' ? user : 'system') }, 'إقفال مالي'); } } catch (err) { console.error('commissionhold.release:', err && err.message); } }
   let _afterRow = null; try { _afterRow = db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code) || null; } catch (err) { _afterRow = null; }   // 2026-12-14 (main): صورة الصف بعد التعديل — التدقيق بقى قابل للتحقق
   bump(); audit(user, _act, e, code, patch); alog({ action: _act, entity: e, entity_id: code, before: _beforeRow, after: _afterRow || patch, username: (user && typeof user === 'object') ? (user.username || user.name || null) : (user || null) });
   try { diffAudit(e, code, _beforeRow, patch, user); } catch (err) { }

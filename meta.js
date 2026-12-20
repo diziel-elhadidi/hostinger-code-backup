@@ -120,7 +120,9 @@ const DEFAULT_SETTINGS = {
   custody_client_ack_mode: 'electronic',   // electronic | paper | both
   custody_client_ack_signer: 'either',     // client | delegate | either
   custody_client_ack_gate: true,           // الشرط الخامس في بوابة التحرك من التحميل
-  custody_client_ack_decided: false,       // false = الافتراضي مؤقت (معلّم في الشاشة)
+  custody_client_ack_decided: false,
+  // قرار main 2026-12-20: الشركة بتستحمل مخاطرة العميل — حق صاحب العربية يتثبت عند التحميل ويُصرف عنده التسليم/الإقفال، مش عند التحميل.
+  owner_pay_before_client_pays: false,       // false = الافتراضي مؤقت (معلّم في الشاشة)
   // 2026-12-15 (قرار main): بوابة مستندات الرخصة — false = تحذير والنقلة تعدي، true = منع صريح
   docs_gate_enforce: false,
   // 2026-12-15 (قاعدة محمد): منع تسجيل عربية على مالك من غير تليفون + بطاقة رقم قومي + تطابق اسم الرخصة — false = تسجيل بس بدون منع
