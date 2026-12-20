@@ -204,6 +204,15 @@ async function route(ctx) {
       if (!mine && !canStaff(u)) throw forbid('أرشيف العقد للعميل صاحب العقد أو للستاف');
       return send(res, 200, Object.assign({ ok: true }, CA.summary(id))), true;
     }
+    // UJ-CT-09: إشعار انتهاء العقد — المستحق والتنبيه
+    if (p[1] === 'expiry') {
+      const CE = require('./contractexpiry');
+      if (!canStaff(u)) throw forbid('إشعارات انتهاء العقود للمبيعات والإدارة');
+      if (p[2] === 'config') return send(res, 200, { lead_days: CE.leadDays(), need_setting: CE.leadDays() == null, kinds: CE.KINDS }), true;
+      if (p[2] === 'due') return send(res, 200, CE.due()), true;
+      if (p[2] === 'notices') return send(res, 200, { kind: url.searchParams.get('kind') || '', ref: url.searchParams.get('ref') || '', rows: CE.noticesOf(url.searchParams.get('kind') || '', url.searchParams.get('ref') || '') }), true;
+      throw nf();
+    }
     throw nf();
   }
   if (method !== 'POST') throw nf();
@@ -215,6 +224,8 @@ async function route(ctx) {
   if (p[1] === 'sign') return send(res, 200, sign(b.contract_id, b, u, meta)), true;
   // UJ-CT-07: ترشيح الأرشيف للماضي — للستاف بس
   if (p[1] === 'archive' && p[2] === 'backfill') { if (!canStaff(u)) throw forbid('ترشيح أرشيف العقود للإدارة والمبيعات'); return send(res, 200, require('./contractarchive').backfill(u)), true; }
+  // UJ-CT-09: ترشيح إشعارات الانتهاء بإيد (نفس اللي بيشتغل من التايمر)
+  if (p[1] === 'expiry' && p[2] === 'sweep') { if (!canStaff(u)) throw forbid('إشعارات انتهاء العقود للمبيعات والإدارة'); return send(res, 200, require('./contractexpiry').sweep()), true; }
   throw nf();
 }
 
