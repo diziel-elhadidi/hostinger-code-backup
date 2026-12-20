@@ -12,7 +12,9 @@ function ensure() {
   if (ready) return;
   D.db.exec("CREATE TABLE IF NOT EXISTS account_delete_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, party TEXT, status TEXT, note TEXT, at TEXT)");
   const cols = new Set(D.db.prepare('PRAGMA table_info(account_delete_requests)').all().map((r) => r.name));
-  const add = [['source', 'TEXT'], ['contact', 'TEXT'], ['due_at', 'TEXT'], ['verified_at', 'TEXT'], ['appr1', 'TEXT'], ['appr1_at', 'TEXT'], ['appr2', 'TEXT'], ['appr2_at', 'TEXT'], ['executed_at', 'TEXT'], ['backup_path', 'TEXT'], ['warned_at', 'TEXT'], ['err', 'TEXT']];
+  // 2026-12-21 (UJ-PRV-5 · قرار محمد): حساب الأدمن محتاج موافقة المالك فوق الموافقتين — أدمن بيتمسح
+  // بموافقتين من زمايله = تصفية حسابات. المالك نفسه ميتشالش من النظام خالص.
+  const add = [['source', 'TEXT'], ['contact', 'TEXT'], ['due_at', 'TEXT'], ['verified_at', 'TEXT'], ['appr1', 'TEXT'], ['appr1_at', 'TEXT'], ['appr2', 'TEXT'], ['appr2_at', 'TEXT'], ['owner_appr', 'TEXT'], ['owner_appr_at', 'TEXT'], ['executed_at', 'TEXT'], ['backup_path', 'TEXT'], ['warned_at', 'TEXT'], ['err', 'TEXT']];
   for (const [c, t] of add) if (!cols.has(c)) D.db.exec(`ALTER TABLE account_delete_requests ADD COLUMN ${c} ${t}`);
   ready = true;
 }
@@ -44,6 +46,16 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       const r = D.db.prepare('SELECT * FROM account_delete_requests WHERE id=?').get(Number(b.id) || 0);
       if (!r) throw bad('لا يوجد طلب بهذا الرقم.');
       if (r.executed_at) throw bad('نُفِّذ هذا الطلب بالفعل.');
+      // 2026-12-21 (قرار محمد): حساب دوره admin محتاج موافقة المالك صريحة، منفصلة عن موافقتين الموظفين.
+      const _tgt = targetOf(r.user_id);
+      const _isAdminTarget = !!(_tgt && _tgt.user && String(_tgt.user.role) === 'admin');
+      if (_isAdminTarget && isOwnerU(u)) {
+        if (r.owner_appr) throw bad('موافقة المالك مسجّلة على الطلب ده بالفعل.');
+        D.db.prepare('UPDATE account_delete_requests SET owner_appr=?, owner_appr_at=? WHERE id=?').run(u.username, D.now(), r.id);
+        try { require('./actionlog').log({ action: 'account_delete_owner_approve', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'موافقة المالك ' + u.username }); } catch (e) {}
+        D.audit(u.username, 'account_delete_owner_approve', 'account_delete_requests', String(r.id), {});
+        return send(res, 200, { ok: true, id: r.id, slot: 'owner', approvals: [r.appr1, r.appr2].filter(Boolean), owner_appr: u.username }), true;
+      }
       if (String(r.appr1 || '') === String(u.username) || String(r.appr2 || '') === String(u.username)) throw bad('أنت وافقت على هذا الطلب بالفعل — يجب أن تكون الموافقة الثانية من موظف آخر.');
       const slot = !r.appr1 ? 'appr1' : (!r.appr2 ? 'appr2' : null);
       if (!slot) throw bad('هذا الطلب لديه موافقتان بالفعل.');
@@ -240,6 +252,9 @@ function executeOne(r, by, opts) {
   const t = targetOf(r.user_id);
   if (!t) { out.why = 'user not found'; return out; }
   if (isOwnerU(t.user) || t.user.id === 4) { out.why = 'owner account protected'; return out; }   // 2026-12-15: المالك الحقيقي (owner_accounts) كان غير محمي — الحماية كانت على id=4 فقط
+  // 2026-12-21 (UJ-PRV-5 · قرار محمد): حساب أدمن = موافقتين + موافقة المالك. أدمن بيتمسح بموافقتين من
+  // زمايله = تصفية حسابات، فموافقة المالك شرط مش اختيار.
+  if (String(t.user.role || '') === 'admin' && !r.owner_appr) { out.why = 'owner approval required for admin accounts'; return out; }
   let backup;
   try { backup = backupNow('req' + r.id); } catch (e) {
     const msg = 'backup failed: ' + (e && e.message);

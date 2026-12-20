@@ -15583,5 +15583,6 @@ window.I18N_EN={
   "سبب الاستثناء (١٠ أحرف على الأقل)":"Exception reason (at least 10 characters)",
   "إصدار باستثناء مكتوب":"Issue with a written exception",
   " (باستثناء موثّق)":" (with a documented exception)",
-  "إقرار الطرف: ":"Party agreement: "
+  "إقرار الطرف: ":"Party agreement: ",
+  "تعذّر تحميل الرصيد — الرقم مش معروض لحد ما القراءة ترجع.":"Could not load the balance — no figure is shown until the read works."
 };

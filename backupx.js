@@ -72,6 +72,10 @@ const COUNT_T = [['operations', 'عمليات'], ['ledger', 'قيود'], ['expen
 function counts() { const o = {}; for (const [t, l] of COUNT_T) { try { o[l] = D.db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch {} } return o; }
 let last = 0;
 async function run(user, dest, pw, opts = {}) {   // بيرجع { ok, name, buf? } أو { ok:false, error } · opts.format = 'dzbk' (افتراضي) | 'zip'
+  // 2026-12-21 (UJ-MONEY-04 · قرار main): نسخة بتتاخد والمشغلات المكسورة جواها بتحفظ العيب، وأي استرجاع ليها
+  // بيرجّعه. النسخ بيتوقف بصوت عالي لحد ما الإصلاح اليدوي يتنفذ — مش يتخطى بصمت.
+  const _dqb = require('./dqtrig').blockReason(D.db);
+  if (_dqb) { try { D.audit(user, 'backup_blocked_dqtriggers', 'settings', dest, { reason: _dqb.slice(0, 300) }); } catch (e) {} return { ok: false, error: _dqb }; }
   if (!DESTS[dest] || !DESTS[dest].on) return { ok: false, error: 'هذه الوجهة مجهَّزة ومقفولة حاليًا' };
   if (String(pw || '').length < MIN_PW) return { ok: false, error: `كلمة سر النسخة يجب ألا تقل عن ${MIN_PW} حرفًا. احتفظ بها في مكان آمن: إن ضاعت فلن تُفتح النسخة أبدًا.` };
   const fp = (() => { try { return fingerprint(); } catch { return null; } })(), dup = fp && (dest === 'server' || dest === 'download') ? findDup(fp, dest) : null;

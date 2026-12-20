@@ -2551,7 +2551,21 @@ async function route(ctx) {
     }
     if (p[1] === 'credit' && !p[2] && method === 'GET') {   // رصيد العميل الدائن (عرض بس)
       const xc = context(u); if (!xc) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!xc.perms.accounts) throw forbid('الكشف والأرقام المالية محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
-      return send(res, 200, require('./credits')(D).summary(xc.p.code)), true;
+      // 2026-12-21 (UJ-MONEY-03): الرصيد اللي بيتعرض للعميل من invoices.creditOf — اللي بيجمع remaining
+      // لصفوف refund_state='رصيد' بس. قبل كده كان credits.summary بيجمع amount، يعني أرصدة اتخصمت خلاص
+      // وأرصدة حالتها «رد مطلوب» كانت بتظهر للعميل كرصيد متاح. والقراءة الفاشلة بتظهر «تعذّر تحميل الرصيد»
+      // مش صفر — الصفر ادعاء «مفيش رصيد» ومش صحيح لما القراءة نفسها تكون واقعة.
+      const _IV = require('./invoices'), _code = String(xc.p.code || '').toUpperCase();
+      let _bal = null, _why = null;
+      try {
+        const _vars = D.db.prepare("SELECT DISTINCT party_code pc, COALESCE(currency,'جنيه') cur FROM client_credits WHERE UPPER(party_code)=?").all(_code);
+        _bal = 0; for (const v of _vars) _bal = Math.round((_bal + _IV.creditOf(v.pc, v.cur)) * 100) / 100;
+      } catch (e) {
+        _bal = null; _why = 'تعذّر تحميل الرصيد — الرقم مش معروض لحد ما القراءة ترجع.';
+        try { require('./procsafe').alert('portal_credit_read', e, { where: 'portal.js:credit' }); } catch (e2) {}
+      }
+      const _S = require('./credits')(D).summary(xc.p.code);
+      return send(res, 200, Object.assign({}, _S, { balance: _bal, unavailable: _bal === null, message_ar: _why, message_en: _bal === null ? 'Could not load the balance — no figure is shown until the read works.' : null })), true;
     }
     if (p[1] === 'collections' && !p[2] && method === 'GET') {   // collections: تذاكر تحصيلات بمواعيد وقيمة (العميل)
       const xc = context(u); if (!xc) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!xc.perms.accounts) throw forbid('التحصيلات محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');

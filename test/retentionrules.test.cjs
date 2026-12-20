@@ -2,7 +2,7 @@
 // retentionrules.test.js — اختبار قواعد الاحتفاظ الناقصة (بند ٤٩٠)
 // node retentionrules.test.js  (مفيش قاعدة بيانات ولا مكتبات)
 const assert = require('assert');
-const R = require('./retentionrules');
+const R = require('../retentionrules');
 
 let pass = 0, fail = 0; const failures = [];
 function t(name, fn) { try { fn(); pass += 1; } catch (e) { fail += 1; failures.push(name + ' :: ' + (e && e.message ? e.message : String(e))); } }
