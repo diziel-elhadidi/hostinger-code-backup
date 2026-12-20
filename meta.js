@@ -58,6 +58,8 @@ const FIXED = {
   incident_severity: ['بسيط','متوسط','جسيم'],
   incident_status: ['مفتوح','تحت المعالجة','تم الحل','مغلق بدون حل'],
   advisor_deadline_status: ['محتاج مراجعة','نشط','تم التنبيه','منتهي'],
+  plan_frequency: ['مرة واحدة','كل أسبوع','كل أسبوعين','كل شهر'],   // UJ-PLAN-3: تكرار خطة النقل
+  plan_status: ['مسودة','متسعّرة','مستخدمة','مقفلة','ملغاة'],   // UJ-PLAN: حالات خطة النقل
 };
 const DEFAULT_LISTS = {
   // 2026-12-17: نطاق الرحلة الخارجية — external.js:34 يقرأ القائمة هذه، ومن غيرها إضافة رحلة خارجية ترد 500.
@@ -576,6 +578,22 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
       F('owner','مسؤول المتابعة','ref',{ref:'employees'}), C('owner_name','اسم المسؤول','text',{filter:'select'}), C('age','مفتوح منذ (يوم)','int'), F('resolution','الحل / القرار','textarea'),
       F('reported_by','سجّله','text',{noform:true}), F('closed_by','أغلقه','text',{noform:true}), F('closed_at','تاريخ الإغلاق','text',{noform:true}), F('lat','خط العرض','text',{noform:true}), F('lng','خط الطول','text',{noform:true}) ],
     badge_status:{ 'مفتوح':G.bad,'تحت المعالجة':G.warn,'تم الحل':G.ok,'مغلق بدون حل':'#BFBFBF' } },
+
+  // UJ-PLAN-1..18.3 (2026-12-20): كيان «خطة النقل» — الخطة بتتعمل من بوابة العميل (transportplans.js)
+  // وتظهر هنا للإدارة والمبيعات للقراءة والمتابعة. الجدول بيتعمل في transportplans.ensure().
+  transport_plans: { title:'خطط النقل', prefix:'TP', read:ALL, create:['admin','executive','sales'], update:['admin','executive','sales'], del:['admin'], defaultSort:'-id',
+    fields:[ F('code','#','text',{auto:true,w:70}), F('party_code','العميل','ref',{ref:'parties',refTypes:['عميل مباشر','عميل باطن'],filter:'select',req:true}), C('party_name','اسم العميل','text',{filter:'select'}),
+      F('name','اسم الخطة','text',{w:200}), F('from_place','من','text',{w:160}), F('to_place','إلى','text',{w:160}),
+      F('cargo_type','نوع البضاعة','select',{opts:'cargo_types',filter:'select'}), F('cargo','البضاعة','text'),
+      F('truck_type','نوع العربية','select',{opts:'truck_types',filter:'select'}), F('tons','الحمولة (طن)','number'), F('pallets','عدد البالتات','number'), F('trucks_count','عدد العربيات','number'),
+      F('frequency','التكرار','select',{opts:'plan_frequency',def:'مرة واحدة',filter:'select'}), F('next_date','الموعد القادم','date'), F('end_date','آخر موعد','date'),
+      F('permit_req','التصاريح','select',{opts:'permit_options',def:'لا تصاريح',filter:'select'}), F('permit_exp','صلاحية التصريح','date'),
+      F('notes','ملاحظات','textarea'),
+      F('status','الحالة','select',{opts:'plan_status',filter:'select'}),
+      F('est_price','السعر التقديري','money',{fin:true}), F('est_per_ton','سعر الطن','money',{fin:true}), F('est_km','المسافة (كم)','number'), F('est_cur','العملة','text',{noform:true}), F('est_at','آخر تسعير','text',{noform:true}), F('est_note','ملاحظة التسعير','text',{noform:true}),
+      C('locked','مقفلة','text',{filter:'select'}), F('share_token','توكن المشاركة','text',{noform:true,hidden:true,nosheet:true}), C('uses','مرات الاستخدام','number'),
+      F('created_by','أنشأها','text',{noform:true}), F('created_at','تاريخ الإنشاء','text',{noform:true}) ],
+    badge_status:{ 'مسودة':'#EDEDED','متسعّرة':G.info,'مستخدمة':G.ok,'مقفلة':G.warn,'ملغاة':G.bad } },
 
   driver_moves: { title:'سجل نقل السائقين بين الموردين', prefix:null, read:['admin','executive','data'], create:[], update:[], del:[], system:true, defaultSort:'-id',
     fields:[ F('code','#','text'), F('date','التاريخ','date'), F('driver','السائق','text'), C('driver_name','اسم السائق','text'), F('from_supplier','من مورد','text'), F('to_supplier','إلى مورد','text'), F('by','بواسطة','text') ] },

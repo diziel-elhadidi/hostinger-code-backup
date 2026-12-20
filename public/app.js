@@ -8272,6 +8272,7 @@ async function portalRoute() {
     if (k === 'requests' && hm.requests) return portalRequests();
     if (k === 'account') { if (hm.perms.accounts) return await portalAccount(); return portalShell('account', h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('div', { class: 'panel muted' }, 'كشف الحساب غير مفعّل على حسابك. تواصل مع الشخص المفوَّض في مؤسستك.')); }
     if (k === 'contracts' && hm.kind === 'client') return portalContracts();
+    if (k === 'plans' && hm.kind === 'client') { for (let w = 0; w < 60 && typeof window.pageTransportPlans !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageTransportPlans === 'function') return window.pageTransportPlans(); }   // UJ-PLAN: شاشة خطط النقل (public/plan.js)
     if (k === 'offers' && hm.kind === 'client') return portalOffersIn();   // 2026-12-06 (تليجرام 67767629): صفحة العروض الواردة
     if (k === 'quotes' && hm.quotes) return portalQuotes();
     if (k === 'trucks' && hm.trucks) return portalTrucks();
@@ -9074,7 +9075,7 @@ function startRequest() {
   modal('إيه نوع الطلب؟', box, [], 520);
 }
 async function contractForm(kind) {
-  const isOpen = kind === 'open';
+  const isOpen = kind === 'open'; const isFixed = kind === 'fixed';   // UJ-PLAN-15: عقد سعر ثابت من خطة نقل
   const f = {};
   const row = (k, label, ph, opt, pick) => { f[k] = h('input', { placeholder: ph || '', inputmode: opt || undefined }); const kid = [h('label', {}, label), f[k]]; if (pick) kid.push(h('button', { type: 'button', class: 'btn ghost', style: 'margin-top:6px', onclick: () => placesSheet('أماكني — ' + String(label).replace(/[*]/g, '').trim(), (p) => { f[k].value = p.name || p.desc || ''; }) }, 'اختار من أماكني')); return h('div', { class: 'field full' }, kid); };   // placesbook4
   const err = h('div', { class: 'err' });
@@ -9229,7 +9230,7 @@ async function contractsSheet() {
   const box = h('div', { class: 'spk-list' });
   const draw = () => {
     const rows = list.map((c) => {
-      const head = h('div', {}, h('b', {}, (c.kind === 'open' ? 'طلبات متعددة' : 'عقد مفتوح') + ' #' + c.id), h('span', { class: 'badge', style: 'margin-inline-start:8px;background:' + (c.status === 'متسعّر' ? '#D7F5E3' : '#FFE699') }, c.status));
+      const head = h('div', {}, h('b', {}, (c.kind === 'open' ? 'طلبات متعددة' : c.kind === 'fixed' ? 'عقد سعر ثابت' : 'عقد مفتوح') + ' #' + c.id), h('span', { class: 'badge', style: 'margin-inline-start:8px;background:' + (c.status === 'متسعّر' ? '#D7F5E3' : '#FFE699') }, c.status));
       const meta = h('div', { class: 'muted', style: 'font-size:12.5px;margin-top:4px' }, [(c.from_place || '') + ' ← ' + (c.to_place || ''), c.qty_value ? (fmtNum(c.qty_value) + ' ' + (c.qty_unit || '')) : c.quantities, c.duration, c.trucks_count ? c.trucks_count + ' عربية' : '', c.company, c.pay_method ? (CTR_PAY_AR[c.pay_method] + (c.pay_days ? ' ' + c.pay_days + ' يوم' : '')) : '', c.price ? ('السعر: ' + fmtNum(c.price) + ' ' + (c.price_cur || 'EGP') + ' ' + (CTR_BASIS_AR[c.price_basis || 'trip'] || '')) : '', c.ins_type ? (c.ins_type === 'insured' ? ('التأمين: مؤمن — قيمة معلنة ' + fmtNum(c.cargo_value || 0) + ' + تأمين ' + fmtNum(c.ins_premium || 0) + ' ' + (c.price_cur || 'EGP') + (c.total_price ? ' • الإجمالي ' + fmtNum(c.total_price) : '')) : 'التأمين: غير مؤمن — المسؤولية محدودة بالسقف المتفق عليه') : ''].filter(Boolean).join(' • '));
       const kids = [head, meta];
       if (['متسعّر', 'بانتظار العميل', 'بانتظار الإدارة', 'معتمد'].includes(String(c.status))) {
@@ -10335,7 +10336,7 @@ function portalOffersIn() {
 function ctrKindBox() {   // طلبات متعددة / عقود مفتوحة جوه «طلباتي» + المتوقع في كل نوع
   const box = h('div', {});
   const KL = { open: 'طلبات متعددة', long: 'عقد مفتوح' }, BGc = { 'بانتظار تسعير': '#FFE699', 'متسعّر': '#C6EFCE', 'مرفوض': '#F8CBAD' };
-  const EXP = (c) => c.status === 'متسعّر' ? 'اتسعّر. افتح «عقودي» تشوف السعر وتطلب نقلة بضغطة.' : c.status === 'مرفوض' ? 'اترفض' + (c.price_note ? ': ' + c.price_note : '') + '.' : c.kind === 'open' ? 'العمليات بتسعّر الطلب وهيوصلك إشعار. بعدها تطلب نقلة بضغطة.' : 'العمليات بتراجع طلب العرض وبترد عليك بسعر وبنود العقد.';
+  const EXP = (c) => c.status === 'متسعّر' ? 'اتسعّر. افتح «عقودي» تشوف السعر وتطلب نقلة بضغطة.' : c.status === 'مرفوض' ? 'اترفض' + (c.price_note ? ': ' + c.price_note : '') + '.' : c.kind === 'open' ? 'العمليات بتسعّر الطلب وهيوصلك إشعار. بعدها تطلب نقلة بضغطة.' : c.kind === 'fixed' ? 'عقد سعر ثابت متفق عليه — اطلب نقلة بضغطة من العقد.' : 'العمليات بتراجع طلب العرض وبترد عليك بسعر وبنود العقد.';
   api('portal/contracts').then((j) => {
     const list = (j && j.contracts) || []; if (!list.length) return;
     box.replaceChildren(h('h4', { style: 'margin:8px 0 6px' }, 'طلباتك المتعددة وعقودك المفتوحة'), ...list.map((c) => h('div', { class: 'ship', style: 'cursor:pointer', onclick: () => { location.hash = '#/contracts'; } },
@@ -12748,6 +12749,7 @@ function portalNav() {
     const offN = (hm.requests || []).reduce((a, x) => a + (x.market ? x.market.offers.filter(o => o.can_choose).length : 0), 0);
     items.push(['offers', 'العروض الواردة', 'list', offN]);
     items.push(['contracts', 'عقودي', 'proj']);
+    items.push(['plans', 'خطط النقل', 'proj']);   // UJ-PLAN-1: شاشة خطط النقل في تطبيق العميل
     items.push(['places', 'الأماكن والعناوين', 'pin']);   // placesbook8-nav
     items.push(['room', 'غرفتي', 'doc']);   // شاشة العميل: نقلاته وبوليصة كل نقلة ومدفوعاته ومستنداته
     items.push(['deficit', 'العجز والشكاوي', 'list']);
