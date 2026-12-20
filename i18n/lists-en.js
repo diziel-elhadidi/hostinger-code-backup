@@ -358,6 +358,10 @@ module.exports = {
     'مرتبات وأجور': ['PAYROLL', 'Salaries and wages'],
     'صيانة': ['MAINTENANCE', 'Maintenance'],
     'وقود': ['FUEL', 'Fuel'],
+    'كارتة الطريق': ['ROAD_CARD', 'Road toll card'],
+    'بوابات': ['GATES', 'Gates'],
+    'موازين': ['WEIGHBRIDGES', 'Weighbridges'],
+    'نثريات': ['MISCELLANEOUS', 'Miscellaneous'],
     'كهرباء ومياه واتصالات': ['UTILITIES', 'Electricity, water and telecom'],
     'تراخيص ورسوم حكومية': ['LICENCES_FEES', 'Licences and government fees'],
     'تأمين': ['INSURANCE', 'Insurance'],
@@ -480,6 +484,65 @@ module.exports = {
     'لتر': ['LITRE', 'Litre'],
     'عربية': ['TRUCK', 'Truck'],
     'بالتة': ['PALLET', 'Pallet'],
+  },
+  // 2026-12-21 (بند ٤٦ / UJ-I18N-5): القوايم اللي اتضافت مع خطط النقل والشركاء والاجتماعات
+  // والتوزيعات والسحب ومصاريف الطريق كانت من غير ترجمة، فالمنسدلة في الواجهة الإنجليزية تفضل عربي.
+  plan_frequency: {
+    'مرة واحدة': ['ONCE', 'One time'],
+    'كل أسبوع': ['WEEKLY', 'Every week'],
+    'كل أسبوعين': ['BIWEEKLY', 'Every two weeks'],
+    'كل شهر': ['MONTHLY', 'Every month'],
+  },
+  plan_status: {
+    'مسودة': ['DRAFT', 'Draft'],
+    'متسعّرة': ['PRICED', 'Priced'],
+    'مستخدمة': ['USED', 'Used'],
+    'مقفلة': ['LOCKED', 'Locked'],
+    'ملغاة': ['CANCELLED', 'Cancelled'],
+  },
+  partner_kinds: {
+    'شريك حصص': ['EQUITY', 'Equity partner'],
+    'شريك تجاري': ['COMMERCIAL', 'Commercial partner'],
+    'شريك تشغيلي': ['OPERATING', 'Operating partner'],
+  },
+  partner_status: {
+    'نشط': ['ACTIVE', 'Active'],
+    'موقوف': ['SUSPENDED', 'Suspended'],
+    'منسحب': ['WITHDRAWN', 'Withdrawn'],
+  },
+  share_move_kinds: {
+    'إصدار': ['ISSUE', 'Issue'],
+    'نقل': ['TRANSFER', 'Transfer'],
+    'تخفيض': ['REDUCTION', 'Reduction'],
+    'استرداد': ['REDEMPTION', 'Redemption'],
+  },
+  meeting_kinds: {
+    'عادي': ['ORDINARY', 'Ordinary'],
+    'طارئ': ['EXTRAORDINARY', 'Extraordinary'],
+    'جمعية عمومية': ['GENERAL_ASSEMBLY', 'General assembly'],
+  },
+  meeting_status: {
+    'مسودة': ['DRAFT', 'Draft'],
+    'معتمد': ['APPROVED', 'Approved'],
+    'ملغي': ['CANCELLED', 'Cancelled'],
+  },
+  distribution_status: {
+    'محسوب': ['CALCULATED', 'Calculated'],
+    'معتمد': ['APPROVED', 'Approved'],
+    'مدفوع': ['PAID', 'Paid'],
+    'ملغى': ['CANCELLED', 'Cancelled'],
+  },
+  withdrawal_status: {
+    'مسودة': ['DRAFT', 'Draft'],
+    'بانتظار الاعتماد': ['PENDING_APPROVAL', 'Pending approval'],
+    'معتمد': ['APPROVED', 'Approved'],
+    'مصروف': ['PAID', 'Paid'],
+    'ملغى': ['CANCELLED', 'Cancelled'],
+  },
+  expense_bearers: {
+    'على العميل': ['ON_CLIENT', 'On the client'],
+    'على الشركة': ['ON_COMPANY', 'On the company'],
+    'على المورد': ['ON_SUPPLIER', 'On the supplier'],
   },
   trailer_types: {
     'ستارة': ['CURTAIN', 'Curtain-side'],
