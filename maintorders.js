@@ -67,7 +67,7 @@ function nextCode() {
   return 'MO-' + String(n).padStart(4, '0');
 }
 function truckExists(code) {
-  try { return !!D.db.prepare('SELECT 1 FROM trucks WHERE 1=1' + D.noTest('trucks') + ' code=?').get(String(code || '')); } catch (e) { return false; }
+  try { return !!D.db.prepare('SELECT 1 FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(String(code || '')); } catch (e) { return false; }
 }
 function log(code, kind, from, to, note, u) {
   D.db.prepare('INSERT INTO maint_order_events(code,at,kind,from_status,to_status,note,by,by_name) VALUES(?,?,?,?,?,?,?,?)')
@@ -173,7 +173,7 @@ function report(q) {
     if (OPEN.includes(String(r.status))) { t.open++; open++; } else if (r.status === 'منتهي') { closed++; t.cost = Math.round((t.cost + (Number(r.total_cost) || 0)) * 100) / 100; cost = Math.round((cost + (Number(r.total_cost) || 0)) * 100) / 100; }
     if (r.status === 'منتهي' && r.approved_at && r.opened_at) {
       const h = (Date.parse(r.approved_at) - Date.parse(String(r.opened_at) + 'T00:00:00Z')) / 3600000;
-      if (Number.isFinite(h) && h >= 0) { hours += h; hoursN++; }
+      if (Number.isFinite(h)) { hours += Math.max(0, h); hoursN++; }   // فرق سالب = نفس اليوم بتوقيت UTC — يتحسب صفر مش null
     }
     if (r.status === 'منتهي') { const k = byKind[r.kind] || (byKind[r.kind] = { kind: r.kind, n: 0, cost: 0 }); k.n++; k.cost = Math.round((k.cost + (Number(r.total_cost) || 0)) * 100) / 100; }
   }

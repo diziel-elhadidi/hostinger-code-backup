@@ -25,6 +25,9 @@ D.db.prepare('INSERT INTO users(username,name,role) VALUES(?,?,?)').run('other1'
 D.db.prepare("INSERT INTO projects(code,name,client,manager,status) VALUES(?,?,?,?,?)").run('PJ-1', 'مشروع أ', 'CL-1', 'pm1', 'نشط');
 D.db.prepare("INSERT INTO projects(code,name,client,manager,status) VALUES(?,?,?,?,?)").run('PJ-2', 'مشروع ب', 'CL-2', 'other1', 'نشط');
 
+// صفوف التيست بتتعلّم is_test=0 عشان فلتر التيست في الكويري ما يستبعدهاش (TEST-FILTER)
+for (const _t of ['operations','offers','parties','trucks','drivers','ledger','expenses','content_items','campaigns','signups','incidents','projects']) { try { D.db.prepare('UPDATE ' + _t + ' SET is_test=0 WHERE is_test IS NULL').run(); } catch (e) { } }
+
 // ===== UJ-PROJ-07: التفويض =====
 throws(() => PA.grant('PJ-9', { username: 'viewer1', scopes: ['trips'] }, admin), /غير موجود/, 'مشروع مش موجود → مرفوض');
 throws(() => PA.grant('PJ-1', {}, admin), /اسم المستخدم/, 'من غير مستخدم → مرفوض');

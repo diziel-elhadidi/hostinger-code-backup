@@ -29,6 +29,9 @@ SA.act(b.id, 'submit', {}, mk);
 // بوست مسودة ومستحق
 const c = SA.create({ platform: 'فيسبوك', body: 'مسودة', scheduled_at: '2026-12-19T09:00' }, mk);
 
+// صفوف التيست بتتعلّم is_test=0 عشان فلتر التيست في الكويري ما يستبعدهاش (TEST-FILTER)
+for (const _t of ['operations','offers','parties','trucks','drivers','ledger','expenses','content_items','campaigns','signups','incidents','projects']) { try { D.db.prepare('UPDATE ' + _t + ' SET is_test=0 WHERE is_test IS NULL').run(); } catch (e) { } }
+
 // ===== ١) الجوب مقفول افتراضيًا =====
 const off = N.socialTick(true);
 ok(off && off.skipped === 'off', 'الجوب مقفول افتراضيًا (settings.social_auto مش true)', off);

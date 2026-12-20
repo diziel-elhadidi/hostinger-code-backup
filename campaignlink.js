@@ -18,8 +18,8 @@ const nf = (m) => { const e = new Error(m); e.status = 404; return e; };
 const forbid = (m) => { const e = new Error(m); e.status = 403; return e; };
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 120);
 
-function campaignOf(code) { try { return D.db.prepare('SELECT * FROM campaigns WHERE 1=1' + D.noTest('campaigns') + ' code=?').get(String(code || '')) || null; } catch (e) { return null; } }
-function contentOf(id) { try { return D.db.prepare('SELECT * FROM content_items WHERE 1=1' + D.noTest('content_items') + ' id=?').get(+id) || null; } catch (e) { return null; } }
+function campaignOf(code) { try { return D.db.prepare('SELECT * FROM campaigns WHERE 1=1' + D.noTest('campaigns') + ' AND code=?').get(String(code || '')) || null; } catch (e) { return null; } }
+function contentOf(id) { try { return D.db.prepare('SELECT * FROM content_items WHERE 1=1' + D.noTest('content_items') + ' AND id=?').get(+id) || null; } catch (e) { return null; } }
 
 function link(id, campaign, u) {
   const c = contentOf(id); if (!c) throw nf('المحتوى رقم ' + id + ' غير موجود');

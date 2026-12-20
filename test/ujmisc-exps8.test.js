@@ -23,6 +23,9 @@ insExp.run('EX-2', '2026-12-11', 'صيانة', 500, 'مرفوض', 'مرفوض');
 const insOp = D.db.prepare('INSERT INTO operations(code,status) VALUES(?,?)');
 insOp.run('OP-1', 'تم التسليم'); insOp.run('OP-2', 'في الطريق'); insOp.run('OP-3', 'ملغاة');
 
+// صفوف التيست بتتعلّم is_test=0 عشان فلتر التيست في الكويري ما يستبعدهاش (TEST-FILTER)
+for (const _t of ['operations','offers','parties','trucks','drivers','ledger','expenses','content_items','campaigns','signups','incidents','projects']) { try { D.db.prepare('UPDATE ' + _t + ' SET is_test=0 WHERE is_test IS NULL').run(); } catch (e) { } }
+
 // ===== ١) التحقق =====
 throws(() => EX.set('EX-9', { lines: [{ operation: 'OP-1', amount: 100 }] }, acc), /غير موجود/, 'مصروف مش موجود → مرفوض');
 throws(() => EX.set('EX-2', { lines: [{ operation: 'OP-1', amount: 500 }] }, acc), /مرفوض/, 'مصروف مرفوض مايتوزعش');

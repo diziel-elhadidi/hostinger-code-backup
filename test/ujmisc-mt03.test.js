@@ -21,6 +21,9 @@ const ops = { username: 'ops1', name: 'أوبريشن', role: 'operations' };
 const acc = { username: 'acc1', name: 'محاسب', role: 'accountant' };
 const sales = { username: 'sl1', name: 'سيلز', role: 'sales' };
 
+// صفوف التيست بتتعلّم is_test=0 عشان فلتر التيست في الكويري ما يستبعدهاش (TEST-FILTER)
+for (const _t of ['operations','offers','parties','trucks','drivers','ledger','expenses','content_items','campaigns','signups','incidents','projects']) { try { D.db.prepare('UPDATE ' + _t + ' SET is_test=0 WHERE is_test IS NULL').run(); } catch (e) { } }
+
 // ===== ١) التحقق عند الفتح =====
 throws(() => MO.create({}, ops), /كود العربية/, 'من غير كود عربية → مرفوض');
 throws(() => MO.create({ truck: 'TR-999' }, ops), /مش موجودة/, 'عربية مش في الأسطول → مرفوض');

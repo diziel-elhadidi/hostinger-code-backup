@@ -28,6 +28,9 @@ D.db.prepare('INSERT INTO offers(code,client,from_place,to_place,cargo,tons,pric
 D.db.prepare('INSERT INTO operations(code,start_date,status,offer,truck,driver) VALUES(?,?,?,?,?,?)').run('OP-1', '2026-12-14', 'تم التسليم', 'OF-1', 'TR-1', 'DR-1');
 D.db.prepare("INSERT INTO ledger(operation,party,type,net,currency,date) VALUES(?,?,?,?,?,?)").run('OP-1', 'CL-1', 'تحصيل من عميل', 5000, 'EGP', '2026-12-16');
 
+// صفوف التيست بتتعلّم is_test=0 عشان فلتر التيست في الكويري ما يستبعدهاش (TEST-FILTER)
+for (const _t of ['operations','offers','parties','trucks','drivers','ledger','expenses','content_items','campaigns','signups','incidents','projects']) { try { D.db.prepare('UPDATE ' + _t + ' SET is_test=0 WHERE is_test IS NULL').run(); } catch (e) { } }
+
 // ===== ١) التواريخ والأرقام =====
 ok(DOC.dmy('2026-12-14') === '14/12/2026', 'التاريخ dd/mm/yyyy (مش أمريكي)', DOC.dmy('2026-12-14'));
 ok(DOC.money(12345.5, 'EGP') === 'EGP 12,345.50', 'الأرقام لاتينية بفاصلة الآلاف ورقمين عشريين', DOC.money(12345.5, 'EGP'));
