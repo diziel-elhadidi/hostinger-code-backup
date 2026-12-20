@@ -34,6 +34,8 @@ const PORT = 3199;
 process.env.PORT = String(PORT);
 
 const D = require('../db');
+// 2026-12-20: كود الدخول بالبريد بيقفل مسار كلمة السر في التيست (زي s47-rulings) — السيرفر بيبعت كود ومابيديش جلسة.
+D.setSetting('portal_login_otp', false); D.setSetting('staff_login_otp', false);
 const M = require('../meta');
 const now = D.now();
 const h = D.hashPw('Test12345');
