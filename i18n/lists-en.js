@@ -243,6 +243,7 @@ module.exports = {
   },
   incident_types: {
     'حادث': ['ACCIDENT', 'Accident'],
+    'عطل': ['BREAKDOWN', 'Breakdown'],
     'تلف بضاعة': ['CARGO_DAMAGE', 'Cargo damage'],
     'تأخير': ['DELAY', 'Delay'],
     'نزاع مالي': ['FINANCIAL_DISPUTE', 'Financial dispute'],
@@ -250,6 +251,11 @@ module.exports = {
     'شكوى مورد': ['SUPPLIER_COMPLAINT', 'Supplier complaint'],
     'مخالفة / غرامة': ['VIOLATION_FINE', 'Violation or fine'],
     'تقييم سلبي': ['NEGATIVE_RATING', 'Negative rating'],
+    'وفاة': ['DEATH', 'Death'],
+    'سرقة بضاعة': ['CARGO_THEFT', 'Cargo theft'],
+    'سرقة العربية أو الوقود': ['TRUCK_OR_FUEL_THEFT', 'Truck or fuel theft'],
+    'غش في الوزن أو المستندات': ['WEIGHT_OR_DOCUMENT_FRAUD', 'Weight or document fraud'],
+    'حجز العربية (مرور أو جمارك)': ['TRUCK_DETENTION', 'Truck detained (traffic or customs)'],
     'أخرى': ['OTHER', 'Other'],
   },
   client_report_types: {
