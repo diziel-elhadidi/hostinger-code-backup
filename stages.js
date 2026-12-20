@@ -129,8 +129,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     ensureAssigned(o.code);
     if (has(o.code, st)) return send(res, 200, { ok: true, dup: true, stages: view(o.code) }), true;
     if (!has(o.code, PREV[st])) throw bad(`لازم تسجّل «${NAMES[PREV[st]]}» الأول.`);
-    // WP-09: النقلة التي عليها عهدة لا تتحرك للتسليم (١٠) قبل أن يسجّل السائق استلام العهدة (٩)
-    if (st === NUM.MOVE_UNLOAD && custodyRequired(o) && !has(o.code, NUM.CUSTODY)) throw bad('على الرحلة عهدة: سجّل «عهدة» (استلام العهدة) أولًا ثم تحرّك للتسليم.');
+    // WP-13: التحرك للتسليم (١٠) يمر ببوابة العهدة — خمسة شروط من مصدر واحد مع مسار السائق
+    if (st === NUM.MOVE_UNLOAD) { const _g = require('./custodyflow').gate(o.code); if (!_g.ok) { const _e = bad('مش هيتحرك من التحميل قبل شروط بوابة العهدة: ' + _g.blocked.join(' · ')); _e.extra = { custody_gate: _g, code: o.code }; throw _e; } }
     // قرار محمد 2026-12-15: لا تحميل من غير توقيع السائق على إقرار التضامن (البوابة بإعداد bol_driver_joint_sig_gate)
     if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }   // بند 494: حاجز سعر العميل
     if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }
