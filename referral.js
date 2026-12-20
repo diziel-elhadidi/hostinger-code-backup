@@ -25,10 +25,10 @@ function isTestAccount(u) {
     if (u.party && typeof D.isTestRow === 'function' && (D.isTestRow('parties', u.party) || D.isTestRow('drivers', u.party))) return true;
     const s = D.db.prepare('SELECT is_test FROM signups WHERE user_id=? ORDER BY id DESC LIMIT 1').get(u.id);
     if (s && s.is_test) return true;
-  } catch (e) { }
+  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:28' }); } catch (x) {} }
   return false;
 }
-const log = (action, code, userId, referrerUser, detail) => { try { D.db.prepare('INSERT INTO referral_log(at,action,code,user_id,referrer_user,detail) VALUES(?,?,?,?,?,?)').run(D.now(), action, code || null, userId || null, referrerUser || null, detail ? JSON.stringify(detail) : null); } catch (e) { } };
+const log = (action, code, userId, referrerUser, detail) => { try { D.db.prepare('INSERT INTO referral_log(at,action,code,user_id,referrer_user,detail) VALUES(?,?,?,?,?,?)').run(D.now(), action, code || null, userId || null, referrerUser || null, detail ? JSON.stringify(detail) : null); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:31' }); } catch (x) {} } };
 
 // ---------- التجهيز ----------
 function ensure() {
@@ -72,7 +72,7 @@ function kindOf(u) {
   const role = String((u && u.role) || '');
   if (role === 'driver') return 'driver';
   if (role === 'agent') return 'agent';
-  if (u && u.party) { try { const p = D.db.prepare('SELECT type FROM parties WHERE code=?').get(String(u.party)); if (p && String(p.type) === 'مورد') return 'supplier'; } catch (e) { } }
+  if (u && u.party) { try { const p = D.db.prepare('SELECT type FROM parties WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(String(u.party)); if (p && String(p.type) === 'مورد') return 'supplier'; } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:75' }); } catch (x) {} } }
   return 'client';
 }
 
@@ -175,7 +175,7 @@ function sweep(opsArg) {
           .run(ref.id, ref.name || ref.username, u.ref_code || null, u.id, kindOf(u), u.party || null, t.code, cap.amount, D.now(), isTest, side, who.id, expiresAt(C.days), cap.capped ? 1 : 0);
         if (ins.changes) {
           added++;
-          try { D.audit('system', 'reward_eligible', 'rewards', String(ins.lastInsertRowid), { trip: t.code, side, value: cap.amount, capped: cap.capped, expires: expiresAt(C.days) }); } catch (e) { }
+          try { D.audit('system', 'reward_eligible', 'rewards', String(ins.lastInsertRowid), { trip: t.code, side, value: cap.amount, capped: cap.capped, expires: expiresAt(C.days) }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:178' }); } catch (x) {} }
           log('reward_eligible', u.ref_code, u.id, ref.id, { trip: t.code, side, value: cap.amount });
         }
       }
@@ -214,7 +214,7 @@ function expiresAt(days) {
 function ensureRewardCols() {
   const cols = [['side', "TEXT NOT NULL DEFAULT 'referrer'"], ['beneficiary_user', 'INTEGER'], ['expires_at', 'TEXT'], ['redeemed_at', 'TEXT'], ['redeemed_by', 'TEXT'], ['redeemed_ref', 'TEXT'], ['payout_mode', 'TEXT'], ['capped', 'INTEGER NOT NULL DEFAULT 0']];
   const have = new Set(D.db.prepare('PRAGMA table_info(rewards)').all().map((c) => c.name));
-  for (const [c, t] of cols) if (!have.has(c)) { try { D.db.exec('ALTER TABLE rewards ADD COLUMN ' + c + ' ' + t); } catch (e) { } }
+  for (const [c, t] of cols) if (!have.has(c)) { try { D.db.exec('ALTER TABLE rewards ADD COLUMN ' + c + ' ' + t); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:217' }); } catch (x) {} } }
   // التفرّد بقى على (النقلة + الناحية) — مكافأة للمُحيل ومكافأة للمُحال على نفس النقلة مسموحتين
   try {
     const idx = D.db.prepare("SELECT sql FROM sqlite_master WHERE type='index' AND name='rewards_trip'").get();
@@ -223,9 +223,9 @@ function ensureRewardCols() {
       D.db.exec("CREATE UNIQUE INDEX IF NOT EXISTS rewards_trip_side ON rewards(trip, side) WHERE trip IS NOT NULL");
       log('rewards_index_migrated', null, null, null, { from: 'trip', to: 'trip+side' });
     }
-  } catch (e) { }
-  try { D.db.exec("CREATE INDEX IF NOT EXISTS rewards_status ON rewards(status)"); } catch (e) { }
-  try { D.db.exec("CREATE INDEX IF NOT EXISTS rewards_benef ON rewards(beneficiary_user)"); } catch (e) { }
+  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:226' }); } catch (x) {} }
+  try { D.db.exec("CREATE INDEX IF NOT EXISTS rewards_status ON rewards(status)"); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:227' }); } catch (x) {} }
+  try { D.db.exec("CREATE INDEX IF NOT EXISTS rewards_benef ON rewards(beneficiary_user)"); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:228' }); } catch (x) {} }
 }
 function expireSweep() {
   const today = new Date().toISOString().slice(0, 10);
@@ -266,7 +266,7 @@ function redeem(id, u, opts) {
     if (!credit) credit = require('./credits')(D).add({ party, amount: cap.amount, ref, bolNo: null });
     if (!credit) throw Object.assign(new Error('مفيش قيد رصيد اتعمل — المكافأة رجعت مستحقة'), { status: 500 });
   });
-  try { D.audit(who, 'reward_redeem', 'rewards', String(r.id), { amount: cap.amount, party, mode, ref, capped: cap.capped }); } catch (e) { }
+  try { D.audit(who, 'reward_redeem', 'rewards', String(r.id), { amount: cap.amount, party, mode, ref, capped: cap.capped }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:269' }); } catch (x) {} }
   return { ok: true, id: r.id, status: 'redeemed', amount: cap.amount, capped: cap.capped, party, mode, ref, credit: credit || null };
 }
 function rewardsSummary() {
@@ -347,7 +347,7 @@ function removalItem() {
     if (!cur) {
       D.db.prepare('INSERT INTO sys_decisions(decided_on,msg_no,source,title,details,area,status,code,decider,lifecycle,entry_type,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
         .run('2026-12-11', DEC_MSG, 'تيليجرام', title, details, 'الإحالة', 'ساري', DEC_CODE, 'محمد', 'مفتوح', 'قرار', 'instinct', D.now());
-      try { D.audit('system', 'referral_removal_item', 'sys_decisions', DEC_CODE, { msg_no: DEC_MSG }); } catch (e) { }
+      try { D.audit('system', 'referral_removal_item', 'sys_decisions', DEC_CODE, { msg_no: DEC_MSG }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:350' }); } catch (x) {} }
     }
     return { code: DEC_CODE, decided_on: '2026-12-11', msg_no: DEC_MSG, title, status: 'ساري', lifecycle: 'مفتوح', removed_after: 'أول عميل حقيقي' };
   } catch (e) { return { code: DEC_CODE, decided_on: '2026-12-11', msg_no: DEC_MSG, title, error: e.message }; }
