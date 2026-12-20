@@ -197,11 +197,55 @@ function backupAckAlert() {
 let timer = null; function start() { if (timer) return; timer = setInterval(() => tick().catch(() => {}), 60 * 1000); timer.unref && timer.unref(); setTimeout(() => tick().catch(() => {}), 8000).unref; setTimeout(() => { try { tasksGateAlert(); } catch (e) {} }, 120000).unref(); setTimeout(() => { try { backupAckAlert(); } catch (e) {} }, 180000).unref(); setInterval(() => { try { backupAckAlert(); } catch (e) {} }, 24 * 3600 * 1000).unref(); setInterval(() => { try { tasksGateAlert(); } catch (e) {} }, 24 * 3600 * 1000).unref?.(); }
 
 // ---------- API ----------
+// 2026-12-20 (أمر main): الشاشة كانت بتعرض رقم واحد اسمه «فشل» وهو خلطة:
+// (١) فشل SMTP حقيقي، (٢) «مفيش حاجة وصلت»، (٣) «عنوان مش بيستلم»، (٤) أرشيف ٧ أيام فيه انقطاع اتصلح،
+// (٥) صفوف تجربة (test=1). وكانت بتجمّع على النص الكامل، وكل صف فيه كود العملية — فالتجميع ما بيلاقيش سبب واحد.
+// دلوقتي: عدّادات منفصلة، وسبب مجمّع بعد شيل كود العملية، و«حالي» = بعد آخر إرسال ناجح (يعني ٠ لو النظام سليم).
+// ltrim بمجموعة الفواصل بدل حساب إزاحة: الأرقام والحروف العربية مش بايت واحد، والإزاحة اليدوية بتاكل حرف
+const _REASON = "CASE WHEN instr(detail,' — ')>0 THEN ltrim(substr(detail, instr(detail,' — ')), ' —:') " +
+  "WHEN instr(detail,': ')>0 THEN ltrim(substr(detail, instr(detail,': ')), ' :') ELSE detail END";
+function _autoStats() {
+  const since7 = new Date(Date.now() - 7 * 864e5).toISOString();
+  const day0 = new Date(); day0.setHours(0, 0, 0, 0);
+  const one = (sql, ...a) => { try { const r = D.db.prepare(sql).get(...a); return r ? (r.n == null ? null : r.n) : null; } catch (e) { return null; } };
+  const lastOk = one("SELECT at FROM auto_log WHERE ok=1 AND sent>0 AND test=0 ORDER BY id DESC LIMIT 1");
+  const lastOkAt = (() => { try { const r = D.db.prepare('SELECT at FROM auto_log WHERE ok=1 AND sent>0 AND test=0 ORDER BY id DESC LIMIT 1').get(); return r ? r.at : null; } catch (e) { return null; } })();
+  const lastFailAt = (() => { try { const r = D.db.prepare('SELECT at FROM auto_log WHERE ok=0 AND test=0 ORDER BY id DESC LIMIT 1').get(); return r ? r.at : null; } catch (e) { return null; } })();
+  const top = (() => { try { return D.db.prepare("SELECT " + _REASON + " AS reason, COUNT(*) n FROM auto_log WHERE ok=0 AND test=0 AND at>=? GROUP BY reason ORDER BY n DESC LIMIT 3").all(since7); } catch (e) { return []; } })();
+  // سبب الفشل الحالي لازم يتجمّع على نفس نافذة «حالي» — مش على الـ٧ أيام، وإلا البطاقة تخلط سبب قديم برقم حالي
+  const topNow = (() => { try { return D.db.prepare("SELECT " + _REASON + " AS reason, COUNT(*) n FROM auto_log WHERE ok=0 AND test=0 AND at > COALESCE(?, '') GROUP BY reason ORDER BY n DESC LIMIT 3").all(lastOkAt || ''); } catch (e) { return []; } })();
+  return {
+    // حالي: فشل بعد آخر إرسال ناجح — الرقم اللي يهم محمد
+    fails_now: one("SELECT COUNT(*) n FROM auto_log WHERE ok=0 AND test=0 AND at > COALESCE(?, '')", lastOkAt || ''),
+    // أرشيف: فشل قبل آخر إرسال ناجح (اتصلح أو اتعدّى)
+    fails_archive: one("SELECT COUNT(*) n FROM auto_log WHERE ok=0 AND test=0 AND at <= COALESCE(?, '')", lastOkAt || ''),
+    // تفصيل الـ٧ أيام: تلات أنواع مختلفة متتحسبش رقم واحد
+    fails_7d: one("SELECT COUNT(*) n FROM auto_log WHERE ok=0 AND test=0 AND at>=?", since7),
+    fails_smtp_7d: one("SELECT COUNT(*) n FROM auto_log WHERE ok=0 AND test=0 AND at>=? AND detail LIKE '%خطأ الإيميل%'", since7),
+    fails_blocked_7d: one("SELECT COUNT(*) n FROM auto_log WHERE ok=0 AND test=0 AND at>=? AND detail LIKE '%مش بيستلم%'", since7),
+    fails_nothing_7d: one("SELECT COUNT(*) n FROM auto_log WHERE ok=0 AND test=0 AND at>=? AND detail NOT LIKE '%خطأ الإيميل%' AND detail NOT LIKE '%مش بيستلم%'", since7),
+    fails_last: lastFailAt,
+    last_ok: lastOkAt,
+    fails_top: top.length ? { reason: String(top[0].reason || '').slice(0, 120), n: top[0].n, list: top.map((x) => ({ reason: String(x.reason || '').slice(0, 120), n: x.n })) } : null,
+    fails_top_now: topNow.length ? { reason: String(topNow[0].reason || '').slice(0, 120), n: topNow[0].n, list: topNow.map((x) => ({ reason: String(x.reason || '').slice(0, 120), n: x.n })) } : null,
+    today: one('SELECT COALESCE(SUM(sent),0) n FROM auto_log WHERE at>=? AND test=0', day0.toISOString()),
+    today_runs: one('SELECT COUNT(*) n FROM auto_log WHERE at>=? AND test=0', day0.toISOString()),
+    empty: one("SELECT COUNT(*) n FROM auto_log WHERE ok=1 AND sent=0 AND at>=? AND test=0 AND detail NOT LIKE '%مش بيستلم%'", since7),
+    skipped: one("SELECT COUNT(*) n FROM auto_log WHERE ok=1 AND sent=0 AND at>=? AND test=0 AND detail LIKE '%مش بيستلم%'", since7),
+    _lastOk: lastOk
+  };
+}
 function view() {
-  const day0 = new Date(); day0.setHours(0, 0, 0, 0); const rules = Object.keys(RULES).map(cfgOf).map(c => { delete c.base; return c; });
+  const rules = Object.keys(RULES).map(cfgOf).map(c => { delete c.base; return c; });
+  const st = _autoStats();
   return { rules, days: DAYS, roles: Object.fromEntries(STAFF.map(r => [r, M.ROLES[r]])), mail: Object.assign(ML.publicCfg(), { suppressed_count: ML.suppressedList ? ML.suppressedList().length : 0 }), backup: (() => { try { return require('./backup').status(); } catch { return null; } })(),
-    log: D.db.prepare('SELECT * FROM auto_log ORDER BY id DESC LIMIT 60').all(), today: D.db.prepare('SELECT COALESCE(SUM(sent),0) n FROM auto_log WHERE at>=? AND test=0').get(day0.toISOString()).n,
-    fails: D.db.prepare("SELECT COUNT(*) n FROM auto_log WHERE ok=0 AND at>=?").get(new Date(Date.now() - 7 * 864e5).toISOString()).n };
+    log: D.db.prepare('SELECT * FROM auto_log ORDER BY id DESC LIMIT 60').all(),
+    today: st.today, today_runs: st.today_runs,
+    fails: st.fails_7d,                 // متوافق مع الشكل القديم — بس بقى مفلتر من صفوف التجربة
+    fails_now: st.fails_now, fails_archive: st.fails_archive,
+    fails_7d: st.fails_7d, fails_smtp_7d: st.fails_smtp_7d, fails_blocked_7d: st.fails_blocked_7d, fails_nothing_7d: st.fails_nothing_7d,
+    fails_last: st.fails_last, last_ok: st.last_ok,
+    fails_top: st.fails_top, fails_top_now: st.fails_top_now, empty: st.empty, skipped: st.skipped };
 }
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] !== 'automation' && p[0] !== 'automation-mail') return false;
@@ -249,4 +293,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   }
   throw nf();
 }
-module.exports = { route, start, tick, RULES, slotOf, baseline, tasksGateProbe, tasksGateAlert, backupAckAlert };
+module.exports = { route, start, tick, RULES, slotOf, baseline, tasksGateProbe, tasksGateAlert, backupAckAlert, view };
