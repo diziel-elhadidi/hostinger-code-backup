@@ -159,6 +159,9 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   const stage = (n, extra) => call('drv1', 'POST', 'driver/stage', Object.assign({ stage: n }, extra || {}));
   const s7 = await stage(7); ok('السواق سجل «وصلت للتحميل» (٧)', s7.status === 200, s7.status + ' ' + JSON.stringify(s7.body).slice(0, 160));
   const s8 = await stage(8); ok('السواق سجل «تم التحميل» (٨)', s8.status === 200, s8.status + ' ' + JSON.stringify(s8.body).slice(0, 160));
+  // CUSTODY_GATE_FIXTURE — بوابة WP-13 بتطلب سجل عهدة ساري + إقرار العميل قبل التحرك من التحميل
+  try { D.db.prepare("INSERT INTO custody (operation, party, amount, method, received_by, custody_place, custody_at, created_at, created_by) VALUES (?, 'CL-1', 5000, 'كاش', 'drv1', 'القاهرة', ?, ?, 'test')").run(opCode, D.now(), D.now()); } catch (e) { console.log('  (custody row: ' + e.message + ')'); }
+  try { require('../custodyflow').recordClientAck(opCode, { mode: 'electronic', signer_kind: 'client', by_user: 'client1' }); } catch (e) { console.log('  (client ack: ' + e.message + ')'); }
   // تحويل: على النقلة عهدة (قرار السواق إنه استلمها بعد التحميل)
   if (opCode) D.db.prepare('UPDATE operations SET has_custody=? WHERE code=?').run('نعم', opCode);
   const s10a = await stage(10);

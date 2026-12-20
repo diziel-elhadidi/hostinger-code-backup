@@ -4616,6 +4616,7 @@ function pageSettings(main) {
       const ttClean = [];
       for (const v of ttList) { const lb = String(v || '').trim(); if (lb) ttClean.push(lb); }
       if (ttClean.length) lists.trip_types = ttClean; await api('settings', { method: 'PUT', body: { vehicle_required_docs: vrd, company_name: co.value, brand_name: bn.value, emergency_whatsapp: sos.value, sos_phone: sosPhone.value, company_address: dAddr.value, company_phone: dPhone.value, company_tax_id: dTax.value, company_cr: dCr.value, company_hours: dHours.value, dzl_comm_pct: parseFloat(arDigits(qComm.value)) / 100, admin_fee_pct: parseFloat(arDigits(qFee.value)) / 100, quote_cancel_minutes: arDigits(qMin.value), waybill_terms: dWb.value, agreement_terms: dAg.value, quote_valid_days: arDigits(qValid.value), ...(isAdmin ? { pricing_factor: +arDigits(pFact.value), truck_type_factor: Object.fromEntries(Object.entries(ttInp).map(([t, i]) => [t, +arDigits(i.value) || 1])), casual_leave_cap: Math.trunc(+arDigits(clCap.value)), otp_channel: otpChSel.value, ai_staff_block: String(aiStaffIn.value || '').split(',').map((x) => x.trim()).filter(Boolean), gl_approve_limit: +arDigits(glCap.value) } : {}), ...(isAdmin && gid.value.trim() !== (s.google_client_id || '') ? { google_client_id: gid.value } : {}), vat_rate: vat.value.trim(), wht_client_rate: whtC.value.trim(), wht_supplier_rate: whtS.value.trim(), alert_days: alert.value.trim(), credit_warn: warn.value.trim(), idle_days: idle.value.trim(), ...(isAdmin ? { drvgate_enabled: dgOn.checked, drvgate_drivers: dgList.value, sales_enabled: salesOn.checked } : {}), lists } }); S.meta = await api('meta'); toast('تم الحفظ'); route(); } catch (e) { err.textContent = tr(e.message); } } }, 'حفظ')), isAdmin ? backupPanel() : null);
+  if (isAdmin) main.appendChild(custodyAckCard(s));
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'معادلة التسعير'),
     h('p', { class: 'muted' }, 'السعر = المسافة (كم) × الوقت (ساعة) × معامل نوع العربية × المعامل العام. المسافة والوقت بيتسجلوا على النقلة.'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'المعامل العام'), pFact),
@@ -4669,6 +4670,24 @@ function bgPanel() {
         active ? h('button', { class: 'btn ghost sm', onclick: async () => { try { await api('settings', { method: 'PUT', body: { otp_breakglass_until: '' } }); S.meta = await api('meta'); toast('اتقفل'); render(); } catch (e) { toast(tr(e.message), true); } } }, 'إيقاف الآن') : null));
   };
   render(); return box;
+}
+// WP-13 (القرار ٧ لسه عند محمد): مسار إقرار العميل على العهدة — إلكتروني/ورقي ومين يقر. الافتراضي معلّم «مؤقت».
+function custodyAckCard(s) {
+  const mode = h('select', { 'aria-label': 'مسار إقرار العميل' }, [['electronic', 'إلكتروني من التطبيق'], ['paper', 'ورقي موقّع'], ['both', 'الاتنين مسموحين']].map(([v, l]) => h('option', { value: v, selected: (s.custody_client_ack_mode || 'electronic') === v }, l)));
+  const signer = h('select', { 'aria-label': 'مين يقر' }, [['client', 'العميل نفسه'], ['delegate', 'المفوَّض بالنيابة'], ['either', 'العميل أو المفوَّض']].map(([v, l]) => h('option', { value: v, selected: (s.custody_client_ack_signer || 'either') === v }, l)));
+  const gate = h('input', { type: 'checkbox', checked: s.custody_client_ack_gate !== false });
+  const err = h('div', { class: 'err' });
+  const decided = !!s.custody_client_ack_decided;
+  const save = async () => { err.textContent = '';
+    try { await api('settings', { method: 'PUT', body: { custody_client_ack_mode: mode.value, custody_client_ack_signer: signer.value, custody_client_ack_gate: gate.checked, custody_client_ack_decided: true } }); S.meta = await api('meta'); toast('تم حفظ مسار إقرار العهدة'); route(); } catch (e) { err.textContent = tr(e.message); } };
+  return h('div', { class: 'panel' }, h('h4', {}, 'إقرار العميل على العهدة (بوابة التحرك من التحميل)'),
+    decided ? null : h('div', { class: 'asst-chk warn' }, 'المسار الافتراضي مؤقت لحد قرار محمد (القرار ٧): إلكتروني من التطبيق، والعميل أو المفوَّض. لما تقرر، اختار من تحت واضغط حفظ — والاختيار ده بيقفل السؤال.'),
+    h('div', { class: 'grid' },
+      h('div', { class: 'field' }, h('label', {}, 'مسار إقرار العميل'), mode),
+      h('div', { class: 'field' }, h('label', {}, 'مين يقر'), signer),
+      h('div', { class: 'field' }, h('label', { style: 'display:flex;gap:8px;align-items:center;font-weight:400' }, gate, h('span', {}, 'إقرار العميل شرط خامس لبوابة التحرك من التحميل')))),
+    h('small', { class: 'muted' }, 'المسارين مبنيين وشغالين: الإلكتروني من تطبيق العميل، والورقي بيتسجل من شاشة النقلة برقم المستند الموقّع. الشرط الخامس بيمنع «في الطريق» قبل ما الطرفين يقرّوا.'),
+    err, h('button', { class: 'btn', onclick: save }, 'حفظ مسار الإقرار'));
 }
 // النسخة الاحتياطية الإضافية على جوجل درايف (لمدير النظام): الحالة، السكريبت الجاهز، وتجديد المفتاح
 function backupPanel() {
@@ -6722,8 +6741,47 @@ function tripCustodyBox(row) {
       rows.length ? h('div', { class: 'cl-rows' }, rows.map(r => h('div', { class: 'cl-r' + (['ملغاة', 'مرفوضة'].includes(r.state) ? ' off' : '') }, h('a', { href: '#/custody/' + r.code, onclick: () => closeModal() }, h('b', { dir: 'ltr' }, r.code)), h('span', {}, fmtDate(r.date)), h('span', {}, r.side), h('b', {}, moneyC(r.amount, r.cur)), h('span', { class: 'badge', style: 'background:' + (BG[r.state] || '#EDEDED') }, r.state), r.reported_by ? h('span', { class: 'muted' }, 'سجّلها ' + r.reported_by) : null, h('span', { class: 'sp' }),
         r.state === 'بانتظار الاعتماد' && me.money_boss ? [h('button', { class: 'btn sm gold', onclick: decide(r, 'approve') }, 'اعتماد'), h('button', { class: 'btn sm danger', onclick: decide(r, 'reject') }, 'رفض')] : null))) : null,
       canAdd ? h('div', { class: 'att-up' }, am, mt, dn, h('button', { class: 'btn sm', onclick: save }, 'تسجيل العهدة'), msg) : null,
+      tripCustodyAckPanel(row),
       h('small', { class: 'muted' }, me.money ? 'بتدخل حساب الرحلة فوراً: بتتخصم للعميل من عربون الشغلانة في كشف حسابه، وعلى المورد عهدة تحت الحساب لحين التسوية. وبتنزل قيد في دفتر اليومية.' : 'المبلغ بيتبعت للحسابات. بعد اعتماده بيتخصم للعميل من عربون الشغلانة في كشف حسابه، وعلى المورد عهدة تحت الحساب لحين التسوية.')); };
   draw(); return box;
+}
+/* WP-13: حالة العهدة والإقرارات في شاشة النقلة — مكان ووقت + إقرار السواق + إقرار العميل + التفويض + بوابة التحرك (٥ شروط).
+   القرار (٧) لسه عند محمد (إلكتروني ولا ورقي، ومين يقر): المسارين شغالين، والافتراضي معلّم «مؤقت» هنا وفي الإعدادات. */
+function tripCustodyAckPanel(row) {
+  const me = S.meta.user || {}; const wrap = h('div', { class: 'tcu-ack' });
+  const STAFF = ['admin', 'executive', 'operations', 'ops_mgr', 'accountant'].includes(me.role) || !!me.money;
+  const load = async () => {
+    let st = null; try { st = await api('operations/' + encodeURIComponent(row.code) + '/custody-state'); } catch (e) { wrap.replaceChildren(); return; }
+    if (!st || !st.gate || !st.gate.required) { wrap.replaceChildren(); return; }
+    const c = st.custody || {}; const g = st.gate;
+    const rowLine = (l, v) => h('div', { class: 'rv-brow' }, h('span', {}, l), h('b', {}, v == null || v === '' ? '—' : String(v)));
+    const OKC = 'var(--good,#1b7f3b)', BADC = 'var(--warn-fg,#a15c00)';
+    const conds = (g.conditions || []).map(x => h('div', { style: 'padding:5px 0;font-size:13px;line-height:1.7;color:' + (x.ok ? OKC : BADC) }, (x.ok ? '✓ ' : '✗ ') + x.no + ') ' + x.label + (x.reason ? ' — ' + x.reason : '')));
+    const ackLine = (a, who) => a ? h('div', { style: 'padding:4px 0;font-size:13px;color:var(--good,#1b7f3b)' }, '✓ ' + who + ': ' + (a.signer_name || '—') + (a.signer_role ? ' (' + a.signer_role + ')' : '') + ' · ' + (a.mode_ar || a.mode || '') + ' · ' + fmtDate(String(a.at || '').slice(0, 10)) + (a.doc_no ? ' · مستند ' + a.doc_no : '')) : h('div', { style: 'padding:4px 0;font-size:13px;color:var(--warn-fg,#a15c00)' }, '✗ ' + who + ': لسه ما أقرش');
+    const err = h('small', { class: 'err' });
+    // --- إقرار العميل الورقي (الستاف) — بيظهر لو المسار بيسمح بالورقي ---
+    const sName = h('input', { placeholder: 'اسم اللي بيقر', autocomplete: 'off' }), sRole = h('input', { placeholder: 'صفته (مدير / محاسب / مندوب)', autocomplete: 'off' }), sDoc = h('input', { placeholder: 'رقم المستند الموقّع أو رقم الإيصال', autocomplete: 'off' }), sNote = h('input', { placeholder: 'ملاحظة (اختياري)', autocomplete: 'off' });
+    const sKind = h('select', { 'aria-label': 'مين بيقر' }, h('option', { value: 'client' }, 'العميل نفسه'), h('option', { value: 'delegate' }, 'مفوَّض بالنيابة'));
+    const savePaper = async () => { err.textContent = '';
+      if (!sName.value.trim()) { err.textContent = tr('اكتب اسم اللي بيقر'); return; }
+      if (!sDoc.value.trim()) { err.textContent = tr('الإقرار الورقي لازم معاه رقم المستند الموقّع'); return; }
+      try { await api('custody/' + encodeURIComponent(row.code) + '/client-ack', { method: 'POST', body: { signer_kind: sKind.value, signer_name: sName.value.trim(), signer_role: sRole.value.trim(), doc_no: sDoc.value.trim(), note: sNote.value.trim() || null } }); toast('تم تسجيل إقرار العميل الورقي'); S.data.operations = null; load(); } catch (e) { err.textContent = tr(e.message); } };
+    // --- تفويض بالنيابة (اسم / صفة / وقت / مستند) ---
+    const dName = h('input', { placeholder: 'اسم المفوَّض', value: (c.delegation && c.delegation.name) || '', autocomplete: 'off' }), dRole = h('input', { placeholder: 'صفته', value: (c.delegation && c.delegation.role) || '', autocomplete: 'off' }), dAt = h('input', { type: 'datetime-local', value: String((c.delegation && c.delegation.at) || new Date().toISOString()).slice(0, 16) }), dDoc = h('input', { placeholder: 'مستند التفويض (اختياري)', value: (c.delegation && c.delegation.doc) || '', autocomplete: 'off' });
+    const saveDeleg = async () => { err.textContent = ''; if (!dName.value.trim() || !dRole.value.trim()) { err.textContent = tr('التفويض محتاج اسم وصفة'); return; }
+      try { await api('custody/' + encodeURIComponent(row.code) + '/delegation', { method: 'POST', body: { name: dName.value.trim(), role: dRole.value.trim(), at: dAt.value ? new Date(dAt.value).toISOString() : null, doc: dDoc.value.trim() || null } }); toast('تم تسجيل التفويض'); load(); } catch (e) { err.textContent = tr(e.message); } };
+    wrap.replaceChildren(
+      h('h4', {}, 'حالة العهدة والإقرارات — بوابة التحرك من التحميل'),
+      st.temporary ? h('div', { style: 'padding:6px 0;font-size:12px;color:var(--warn-fg,#a15c00)' }, 'المسار الحالي مؤقت لحد قرار محمد: ' + (st.mode_ar || st.mode) + ' · ' + (st.signer_ar || st.signer) + '. المسارين شغالين، والتبديل من الإعدادات بدون كود.') : null,
+      h('div', { class: 'rv-bol' }, rowLine('مكان العهدة', c.place), rowLine('وقت العهدة', c.at ? String(c.at).replace('T', ' ').slice(0, 16) : ''), rowLine('مصدرهم', c.place_source), rowLine('تفويض بالنيابة', c.delegation ? (c.delegation.name + ' — ' + c.delegation.role + (c.delegation.at ? ' · ' + String(c.delegation.at).slice(0, 10) : '')) : 'مفيش')),
+      h('div', { style: 'margin:8px 0' }, conds),
+      ackLine(st.driver_ack, 'إقرار السواق'), ackLine(st.client_ack, 'إقرار العميل'),
+      h('div', { style: 'padding:8px 10px;margin:8px 0;border-radius:8px;font-weight:700;font-size:13px;border:1px solid ' + (g.ok ? 'var(--good,#1b7f3b)' : 'var(--warn-fg,#a15c00)') + ';color:' + (g.ok ? 'var(--good,#1b7f3b)' : 'var(--warn-fg,#a15c00)') }, g.ok ? '✓ بوابة التحرك من التحميل مفتوحة' : ('✗ بوابة التحرك مقفولة على: ' + (g.blocked || []).join(' · '))),
+      (STAFF && st.can && st.can.client_ack_paper && !st.client_ack) ? h('div', { class: 'att-up' }, h('small', { class: 'muted' }, 'تسجيل إقرار العميل الورقي (مستند موقّع)'), sKind, sName, sRole, sDoc, sNote, h('button', { class: 'btn sm', onclick: savePaper }, 'تسجيل الإقرار الورقي')) : null,
+      (STAFF) ? h('div', { class: 'att-up' }, h('small', { class: 'muted' }, 'تفويض بالنيابة (لو اللي بيقر مش العميل نفسه)'), dName, dRole, dAt, dDoc, h('button', { class: 'btn sm ghost', onclick: saveDeleg }, 'حفظ التفويض')) : null,
+      err);
+  };
+  load(); return wrap;
 }
 // ---------- دفتر اليومية: قيود مدين / دائن مشتقة من الرحلات والعُهد والتحصيل والسداد ----------
 async function pageJournal(main) {

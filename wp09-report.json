@@ -1,7 +1,13 @@
 {
-  "at": "2026-12-20T12:32:30.204Z",
-  "pass": 40,
-  "fail": [],
+  "at": "2026-12-20T13:01:47.406Z",
+  "pass": 35,
+  "fail": [
+    "TRIP-09: إقرار استلام العهدة سجل المرحلة ٩ :: 500 {\"error\":\"خطأ داخلي. المرجع: EVUUV1JC4\",\"error_en\":\"Internal error. Reference: EVUUV1JC4\",\"ref\":\"EVUUV1JC4\"}",
+    "بعد العهدة «تحرك للتسليم» (١٠) اشتغل :: 400 {\"error\":\"مش هيتحرك من التحميل قبل شروط بوابة العهدة: سجل عهدة ساري على النقلة (مفيش سجل عهدة ساري على النقلة (كل السجلات ملغاة أو مرفوضة)) · إقرار السواق باستل",
+    "«وصلت للتسليم» (١٢) :: 400 {\"error\":\"الرحلة تحدّثت من مكان آخر. حدّث الصفحة.\",\"error_en\":\"Something went wrong. Try again, and contact support if it keeps happening.\"}",
+    "«تم التسليم» (١٣) :: 400 {\"error\":\"الرحلة تحدّثت من مكان آخر. حدّث الصفحة.\",\"error_en\":\"Something went wrong. Try again, and contact support if it keeps happening.\"}",
+    "القفل المالي اتسجل مرحلة ١٥ (انتهاء) :: status=مقفلة مالياً ev15=null http=200"
+  ],
   "op": "OP-2026-001",
   "offer": "ORD-2026-000001",
   "diversion_id": 1,
