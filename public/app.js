@@ -1797,6 +1797,7 @@ async function route() {
     else if (k === 'agents' && (S.meta.user.manager || S.meta.user.finance || S.meta.user.role === 'data')) await pageAgents(main);
     else if (k === 'admin') await pageAdminHub(main);
     else if (k === 'reports') await pageReports(main);
+    else if (k === 'noproof') await pageNoProof(main);   // UJ-LOAD-36
     else if (k === 'users' && S.meta.user.role === 'admin') await pageUsers(main);
     else if (k === 'acctdel' && ['admin', 'executive'].includes(S.meta.user.role)) await pageAcctDel(main);
     else if (k === 'sos') await pageSos(main, parts[1] ? decodeURIComponent(parts[1]) : '');
@@ -3630,6 +3631,7 @@ function reportTiles() {
     ['statement', 'كشف حساب', 'حركة عميل أو مورد برصيده'],
     ['journal', 'دفتر اليومية', 'كل قيد بتاريخه ومرجعه'],
     ['tax', 'الضرايب', 'المستحق والتوريدات الضريبية'],
+    ['noproof', 'نقلات مقفولة بلا إثبات', 'النقلات اللي خلصت ماليًا ومفيش عليها إثبات تسليم ولا بوليصة سارية'],
   ];
   return all.filter(function (t) { return typeof S.allowed === 'function' ? S.allowed(t[0]) : true; });
 }
@@ -3642,6 +3644,29 @@ async function pageReports(main) {
     h('p', { class: 'muted' }, 'كل تقارير النظام في مكان واحد. كل بطاقة تفتح التقرير الأصلي كما هو.'),
     h('div', { class: 'grid' }, tiles.map(card)),
     tiles.length ? null : h('div', { class: 'card' }, h('div', { class: 'muted' }, 'لا توجد تقارير متاحة لحسابك.')));
+}
+// UJ-LOAD-36 (2026-12-21): تقرير النقلات المقفولة بلا إثبات تسليم
+async function pageNoProof(main) {
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'نقلات مقفولة بلا إثبات')), h('div', { class: 'muted' }, 'جاري التحميل…'));
+  let d;
+  try { d = await api('reports/no-proof'); } catch (e) { main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'نقلات مقفولة بلا إثبات')), h('div', { class: 'card err' }, tr(e.message))); return; }
+  const rows = d.rows || [];
+  const body = rows.length ? h('div', { class: 'tblin' }, h('table', { class: 'mini' },
+    h('thead', {}, h('tr', {}, ['النقلة', 'العميل', 'المسار', 'تاريخ التسليم', 'أيام من التسليم', 'الحالة', 'السعر', ''].map((x) => h('th', {}, x)))),
+    h('tbody', {}, rows.map((r) => h('tr', {},
+      h('td', {}, h('b', {}, r.code)),
+      h('td', {}, r.client_name || r.client || '—'),
+      h('td', {}, (r.from_place || '؟') + ' ← ' + (r.to_place || '؟')),
+      h('td', {}, r.delivery_date ? fmtDate(r.delivery_date) : '—'),
+      h('td', { class: 'num' }, r.days_since == null ? '—' : fmtNum(r.days_since)),
+      h('td', {}, r.status || '—'),
+      h('td', { class: 'num' }, r.client_price == null ? '—' : fmtNum(r.client_price) + ' ' + (r.cur || 'EGP')),
+      h('td', {}, h('a', { class: 'btn sm ghost', href: '#/operations/' + encodeURIComponent(r.code) }, 'افتح النقلة'))))))) : h('div', { class: 'card' }, h('div', { class: 'muted' }, 'مفيش نقلات مقفولة بلا إثبات.'));
+  main.replaceChildren(
+    h('div', { class: 'head' }, h('h2', {}, 'نقلات مقفولة بلا إثبات'), h('span', { class: 'sp' }),
+      h('span', { class: 'badge', style: 'background:' + (rows.length ? '#F8CBAD' : '#C6EFCE') }, fmtNum(d.total || 0) + ' نقلة')),
+    h('p', { class: 'muted' }, 'النقلة «مقفولة» لما تخلص ماليًا. الإثبات = إثبات تسليم مرفوع أو بوليصة سارية. التقرير للقراءة بس — مفيش أي تعديل على النقلة.'),
+    body);
 }
 async function pageUsers(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المستخدمين')), h('p', { class: 'muted' }, 'جاري تحميل المستخدمين…'));
@@ -5807,7 +5832,10 @@ function quotesBox(row, onPrice) {
       h('td', { class: 'num' }, q.trucks ?? ''), h('td', {}, fmtDate(q.available_date)), h('td', {}, q.replied_at ? [hrsTxt(q.response_hours), q.via && q.via !== 'تطبيق المورد' ? h('small', { class: 'muted' }, ' • ' + q.via) : null] : ''),
       h('td', { style: 'white-space:normal' }, [q.note, q.status !== 'انسحب المورد' ? q.decision_note : ''].filter(Boolean).join(' • ')), h('td', {}, h('div', { class: 'q-acts' }, acts(q)))))))) : h('div', { class: 'muted' }, 'لم يُطلب عرض من أي مورد على هذا الطلب بعد.');
     const line = rows.length ? h('div', { class: 'q-sum' }, s.market ? h('span', { class: 'good' }, 'منشور للموردين: العميل بيختار من تطبيقه') : null, h('span', {}, `اتطلب من ${s.asked}`), h('span', {}, `رد بسعر ${s.replied}`), s.waiting ? h('span', {}, `مستني ${s.waiting}`) : null, s.late ? h('span', { class: 'bad' }, `متأخر ${s.late}`) : null, s.declined ? h('span', {}, `اعتذر ${s.declined}`) : null, s.accepted ? h('span', { class: 'good' }, `مقبول ${s.accepted_trucks} من ${s.needed} شاحنة`) : null, s.to_notify ? h('span', { class: 'bad' }, 'مورد انسحب: بلّغ العميل') : null,
-      sp && s.lowest != null ? h('span', {}, 'أقل عرض مورد للشاحنة ', h('b', {}, fmtNum(s.lowest))) : null, sp && s.chosen != null ? h('span', {}, 'المورد المقبول ', h('b', {}, fmtNum(s.chosen))) : null,
+      sp && s.lowest != null ? h('span', {}, 'أقل عرض مورد للشاحنة ', h('b', {}, fmtNum(s.lowest))) : null,
+      sp && s.highest != null && s.priced_count > 1 ? h('span', {}, 'أعلى ', h('b', {}, fmtNum(s.highest))) : null,
+      sp && s.average != null && s.priced_count > 1 ? h('span', {}, 'متوسط ', h('b', {}, fmtNum(s.average)), s.spread_pct != null ? h('small', { class: 'muted' }, ` • فرق ${fmtNum(s.spread_pct)}%`) : null) : null,
+      sp && s.chosen != null ? h('span', {}, 'المورد المقبول ', h('b', {}, fmtNum(s.chosen))) : null,
       cp && s.commission != null ? h('span', {}, 'عمولة ديزل ', h('b', {}, pctTxt(s.commission))) : null, cp && s.client_price != null ? h('span', {}, 'سعر العميل ', h('b', {}, fmtNum(s.client_price))) : cp && s.lowest_client != null ? h('span', {}, 'أقل سعر للعميل ', h('b', {}, fmtNum(s.lowest_client))) : null,
       d.can.all && s.margin != null ? h('span', { class: s.margin < 0 ? 'bad' : 'good' }, 'هامش ديزل للشاحنة ', h('b', {}, fmtNum(s.margin)), s.margin_pct != null ? ` (${pctTxt(s.margin_pct)})` : '') : null) : null;
     const foot = h('div', { class: 'q-foot' }, d.can.request && !d.closed && !s.market ? btn('انشر لكل الموردين', 'gold', async () => { const r = await quotePublishDialog(row.code, sp); if (r) { toast(`اتنشر الطلب لـ ${r.created.length} مورد`); refresh(); } }) : null,
@@ -8670,7 +8698,19 @@ function stageEventsPanel(row) {
           h('td', {}, e && e.reason ? e.reason : ''),
           h('td', {}, (EDITABLE.includes(n) && !e) ? h('button', { class: 'btn ghost sm', onclick: () => rec(n) }, 'سجّل الوقت') : null));
       });
+      // UJ-DEP-27: شروط التحرك — تظهر كلها، والزر يظهر لما تتحقق كلها
+      let mvBox = null;
+      try {
+        const mv = await api('op-stages/' + encodeURIComponent(row.code) + '/move-ready');
+        if (mv && mv.stage_no < 5) {
+          mvBox = h('div', { class: 'panel', style: 'margin:0 0 10px;border:1px solid ' + (mv.can_move ? '#9AD0A8' : '#F3C08B') },
+            h('b', {}, mv.can_move ? 'النقلة جاهزة للتحرك للتحميل' : 'التحرك للتحميل مش متاح — ' + mv.blockers.length + ' شرط ناقص'),
+            h('div', { style: 'margin-top:6px;display:grid;gap:4px' }, mv.conditions.map((c) => h('div', { style: 'font-size:13px' }, (c.ok ? '✓ ' : '✗ ') + c.label + (c.ok ? '' : (c.why ? ' — ' + c.why : ''))))),
+            mv.can_move ? h('div', { class: 'dz-acts', style: 'margin-top:8px' }, h('button', { class: 'btn gold sm', onclick: async () => { const why = await askText('تأكيد التحرك للتحميل — اكتب ملاحظة (اختياري):', '', { ok: 'تحرك للتحميل' }); if (why === null) return; try { await api('op-stages', { method: 'POST', body: { code: row.code, stage: 5, reason: why || 'تحرك للتحميل' } }); toast('اتسجل التحرك للتحميل'); load(); } catch (e) { toast(tr(e.message), true); } } }, 'تحرك للتحميل')) : null);
+        }
+      } catch (e) { mvBox = h('div', { class: 'muted', style: 'margin:0 0 10px;font-size:12px' }, 'تعذّر فحص شروط التحرك: ' + tr(e.message)); }
       box.replaceChildren(
+        mvBox || h('div', {}),
         h('h4', { style: 'margin:0 0 6px' }, 'توقيت كل مرحلة ومصدره'),
         h('div', { class: 'muted', style: 'margin:0 0 8px;font-size:12px' }, 'الوقت والمصدر يُسجَّلان في جدول أحداث المراحل — لا في سجل التدقيق. «تقريبي» يعني سُحب من السجل القديم.'),
         h('table', { class: 'tbl' },
@@ -9296,7 +9336,7 @@ function portalOrder(code) {
   portalShell('order', h('div', {}, back, cancelBox),
     h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 4px' }, tripTitle(req)),
       h('div', { class: 'muted' }, [`طلب ${req.code}`, fmtDate(req.date), req.state].filter(Boolean).join(' • ')),
-      h('div', { class: 'info' }, row('التوقيت', (req.pickup_mode === 'حجز ميعاد' || req.pickup_mode === 'scheduled') && req.pickup_at ? fmtCairo(req.pickup_at) : 'فورًا'), row('نوع النقل', req.truck_type), row('وصف الشاحنة', req.truck_desc), req.temp_req ? row('درجة الحرارة المطلوبة', req.temp_req) : null, req.trailer_len ? row('طول المقطورة', req.trailer_len + ' م') : null, row('إحداثيات التحميل', req.from_lat != null ? `خط العرض ${req.from_lat} • خط الطول ${req.from_lng}` : null), row('إحداثيات التسليم', req.to_lat != null ? `خط العرض ${req.to_lat} • خط الطول ${req.to_lng}` : null), row('الدولة', req.country), row('المنفذ الجمركي', req.customs_port), row('وحدة الحساب', req.calc ? (req.calc.terms || req.calc.unit || (typeof req.calc === 'string' ? req.calc : '')) : null), row('البضاعة', req.cargo), row('الحمولة الكلية', req.tons != null ? fmtNum(req.tons) + ' طن' : null), row('أقصى حمولة للشاحنة', req.max_load != null ? fmtNum(req.max_load) + ' طن' : null), row('عدد الشاحنات المطلوبة', need || null), row('المشروع', req.project), 'price' in req && req.price != null ? row('السعر للشاحنة', pMoney(req.price, req.currency)) : null, (function () { var y = req.pay || null, b = []; if (y) { if (y.method) b.push(y.method); if (y.terms) b.push(y.terms); if (y.advance_pct != null) b.push('مقدم ' + y.advance_pct + '%'); } return row('طريقة السداد', b.length ? b.join(' • ') : 'مش محددة'); })()   /* PH-PAYLINE */)),
+      h('div', { class: 'info' }, row('التوقيت', (req.pickup_mode === 'حجز ميعاد' || req.pickup_mode === 'scheduled') && req.pickup_at ? fmtCairo(req.pickup_at) : 'فورًا'), row('نوع النقل', req.truck_type), row('وصف الشاحنة', req.truck_desc), req.temp_req ? row('درجة الحرارة المطلوبة', req.temp_req) : null, req.trailer_len ? row('طول المقطورة', req.trailer_len + ' م') : null, row('إحداثيات التحميل', req.from_lat != null ? `خط العرض ${req.from_lat} • خط الطول ${req.from_lng}` : null), row('إحداثيات التسليم', req.to_lat != null ? `خط العرض ${req.to_lat} • خط الطول ${req.to_lng}` : null), row('الدولة', req.country), row('المنفذ الجمركي', req.customs_port), row('يتحمل التخليص', req.customs_bearer), row('وحدة الحساب', req.calc ? (req.calc.terms || req.calc.unit || (typeof req.calc === 'string' ? req.calc : '')) : null), row('البضاعة', req.cargo), row('الحمولة الكلية', req.tons != null ? fmtNum(req.tons) + ' طن' : null), row('أقصى حمولة للشاحنة', req.max_load != null ? fmtNum(req.max_load) + ' طن' : null), row('عدد الشاحنات المطلوبة', need || null), row('المشروع', req.project), 'price' in req && req.price != null ? row('السعر للشاحنة', pMoney(req.price, req.currency)) : null, (function () { var y = req.pay || null, b = []; if (y) { if (y.method) b.push(y.method); if (y.terms) b.push(y.terms); if (y.advance_pct != null) b.push('مقدم ' + y.advance_pct + '%'); } return row('طريقة السداد', b.length ? b.join(' • ') : 'مش محددة'); })()   /* PH-PAYLINE */)),
     h('div', { class: 'cards' },
       h('div', { class: 'card' + (assigned < need ? ' warn' : '') }, h('div', { class: 'n' }, `${assigned} من ${need || assigned}`), h('div', { class: 'l' }, 'شاحنات معيّنة')),
       h('div', { class: 'card' + (nWait ? ' warn' : '') }, h('div', { class: 'n' }, String(nWait)), h('div', { class: 'l' }, 'مستنية موافقتك')),
@@ -10022,7 +10062,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     wrapEl.__paint = paint;
     return wrapEl;
   })();
-  const intlBox = h('div', { class: 'grid', style: 'display:none' }, fld('country', 'الدولة *', h('input', { placeholder: 'مثال: السعودية' })), fld('customs_port', 'المنفذ الجمركي *', h('input', { placeholder: 'مثال: منفذ حالة عمار' })));   // 2026-12-06 (بند 8): النقل الدولي
+  const intlBox = h('div', { class: 'grid', style: 'display:none' }, fld('country', 'الدولة *', h('input', { placeholder: 'مثال: السعودية' })), fld('customs_port', 'المنفذ الجمركي *', h('input', { placeholder: 'مثال: منفذ حالة عمار' })), fld('customs_bearer', 'مين يتحمل التخليص', h('select', {}, ['حسب الاتفاق', 'العميل', 'ديزل'].map(function (o) { return h('option', { value: o }, o); }))));   // 2026-12-06 (بند 8): النقل الدولي · UJ-ORDER-04: مين يتحمل التخليص
   // 2026-12-06 (تليجرام 67751139): عدد الشاحنات = العدد الكلي ÷ أقصى حمولة للشاحنة، تقريب لأعلى، وقابل للتعديل
   const autoTrucks = () => { const q = +tons.value, m = +maxLoad.value; if (q > 0 && m > 0) trucks.value = String(Math.max(1, Math.ceil(q / m))); };
   tons.oninput = autoTrucks; maxLoad.oninput = autoTrucks;
@@ -10648,7 +10688,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (CRED_OK && creditKind.value) { b.credit_kind = creditKind.value; b.pay_due_date = String(payDue.value || ''); }   // آجل/قسط للعميل الموثوق بس
 
     b.ins_type = w.ins_type.value === 'مؤمن' ? 'insured' : 'uninsured'; if (b.ins_type === 'insured') b.cargo_value = String(cvIn.value).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660);
-    for (const k of ['cargo', 'cargo_safety', 'notes', 'project', 'country', 'customs_port', 'truck_desc', 'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'permit_cargo_auth', 'safety_tools', 'unload_papers']) if (w[k] && w[k].value) b[k] = w[k].value;
+    for (const k of ['cargo', 'cargo_safety', 'notes', 'project', 'country', 'customs_port', 'customs_bearer', 'truck_desc', 'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'permit_cargo_auth', 'safety_tools', 'unload_papers']) if (w[k] && w[k].value) b[k] = w[k].value;
     {   // 2026-12-07: تفاصيل النوع — درجة الحرارة وطول المقطورة أعمدة مستقلة، والباقي متجمّع في وصف الشاحنة
       const tl = String(tfVal({ k: 'trailer_len' }) || '').replace(/[^0-9.]/g, ''); if (tl && +tl > 0) b.trailer_len = +tl;
       const tq = tfVal({ k: 'temp_req' }); if (tq) b.temp_req = tq;

@@ -464,6 +464,37 @@ function create(opts) {
     return out;
   }
 
+  // ---------- تصاريح العربية والسواق بعد الإسناد (UJ-PLAN-18.1.1) ----------
+  // الخطة نفسها مش مربوطة بعربية؛ بعد ما تتحول لطلب وتتسند، بنقرا وثائق العربية والسواق الفعليين
+  // من جداول trucks/drivers الموجودة — مفيش نسخة تانية من بيانات التراخيص.
+  function permitsOf(party, id) {
+    const r = rowOf(party, id);
+    if (!r) return [];
+    const uses = usesOf(r.id).filter((u) => u.offer);
+    if (!uses.length) return [];
+    const offer = uses[uses.length - 1].offer;
+    const out = []; const seen = new Set();
+    try {
+      const ops = db.prepare("SELECT code, truck, driver FROM operations WHERE offer=? AND COALESCE(status,'')<>'ملغاة'").all(String(offer));
+      for (const op of ops) {
+        if (op.truck && !seen.has('t' + op.truck)) {
+          seen.add('t' + op.truck);
+          const t = db.prepare('SELECT code, license_exp, insurance_exp FROM trucks WHERE code=?').get(String(op.truck));
+          if (t) {
+            out.push({ label: 'رخصة عربية ' + t.code, exp: t.license_exp || null, kind: 'truck_license', ref: t.code });
+            if (t.insurance_exp) out.push({ label: 'تأمين عربية ' + t.code, exp: t.insurance_exp || null, kind: 'truck_insurance', ref: t.code });
+          }
+        }
+        if (op.driver && !seen.has('d' + op.driver)) {
+          seen.add('d' + op.driver);
+          const d = db.prepare('SELECT code, license_exp FROM drivers WHERE code=?').get(String(op.driver));
+          if (d) out.push({ label: 'رخصة سواق ' + d.code, exp: d.license_exp || null, kind: 'driver_license', ref: d.code });
+        }
+      }
+    } catch (e) { return out; }
+    return out;
+  }
+
   // ---------- مخاطر الخطة (UJ-PLAN-18 / 18.1 / 18.2 / 18.3) ----------
   function maxLoadOf(truckType) {
     const tc = truckcap();
@@ -486,6 +517,13 @@ function create(opts) {
     const cap = maxLoadOf(r.truck_type);
     if (cap && r.tons != null && +r.tons > cap + TOL) {
       found.push(raise(r.id, 'حمولة', 'خطر', 'الحمولة ' + r.tons + ' طن أكبر من حمولة ' + r.truck_type + ' (' + cap + ' طن) — محتاج أكتر من عربية أو نوع أكبر', { cap, tons: +r.tons }));
+    }
+    // 18.1.1 وثائق العربية والسواق بعد الإسناد
+    const perms = permitsOf(party, r.id);
+    if (perms.length) {
+      const today = isoDay(now());
+      const badP = perms.filter((x) => !x.exp || isoDay(x.exp) < today);
+      if (badP.length) found.push(raise(r.id, 'تصريح', 'خطر', 'وثائق ناقصة أو منتهية على العربية/السواق: ' + badP.map((x) => x.label + (x.exp ? ' (تنتهي ' + isoDay(x.exp) + ')' : ' (مفيش تاريخ)')).join(' · '), null));
     }
     // 18.3 مادة ممنوعة
     const hit = bannedHit({ cargo_type: r.cargo_type, cargo: r.cargo });
@@ -639,7 +677,7 @@ function create(opts) {
     order: orderPlan, share: sharePlan, unshare: unsharePlan, byToken, toContract,
     estimate, priceCheck, scanPrices, reminders, generateDue, nextDateOf,
     templates, seedTemplates, applyTemplate, suggest, analyze, checkRisks, marketFor,
-    alertsOf, usesOf, raise, serve,
+    alertsOf, usesOf, raise, permitsOf, serve,
     FREQ, STATUS, DEFAULT_BANNED, PERMIT_REQS, REMIND_DAYS, PRICE_ALERT_PCT, MAX_PLANS,
   };
 }
