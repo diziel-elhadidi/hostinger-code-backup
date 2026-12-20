@@ -65,7 +65,11 @@ function deptOfRef(ref) {   // 2026-12-19 (قاعدة المالك): مهمة ا
 }
 function ensureEdit(title, ref) {
   const t = String(title || '').trim() || 'تعديل آلي';
-  const key = 'edit:' + String(ref || '') + '#' + Date.now();
+  // 2026-12-20: ref ممكن يكون كائن — String(كائن) بيطلع [object Object] والمفتاح بيبقى مش مقروء.
+  const _refId = (ref && typeof ref === 'object')
+    ? [ref.entity || ref.kind || ref.table || '', ref.code || ref.id || ref.key || ''].filter(Boolean).join(':')
+    : String(ref || '');
+  const key = 'edit:' + _refId + '#' + Date.now();
   const now = (typeof D.now === 'function') ? D.now() : new Date().toISOString();
   const code = nextCode();
   D.db.prepare("INSERT INTO tasks(code,title,kind,assignee,status,details,req_text,sec_audience,sec_sensitive,sec_level,close_criteria,origin_source,origin_ref,target_output,target_receiver,created_at,updated_at,created_by,auto_key,dept,verified_at,verified_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
