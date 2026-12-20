@@ -17,7 +17,7 @@ const FASTLOGIN = () => process.env.DIZIEL_TEST_FAST_LOGIN === '1'
 const CLOSED = ['تم الحل', 'مغلق بدون حل'];
 // UJ-DISP-11-3 (٢١ ديسمبر): مطالبة النزاع المالي بتتقيد في الدفتر — قيد بانتظار اعتماد المحاسب،
 // والقيد بيتربط بالحادث نفسه في العمود ده (claim_ledger) عشان يبان في سجل النزاع.
-try { if (!D.db.prepare('PRAGMA table_info(incidents)').all().some((c) => c.name === 'claim_ledger')) D.db.exec('ALTER TABLE incidents ADD COLUMN claim_ledger TEXT'); } catch (e) {}
+try { if (!D.db.prepare('PRAGMA table_info(incidents)').all().some((c) => c.name === 'claim_ledger')) D.db.exec('ALTER TABLE incidents ADD COLUMN claim_ledger TEXT'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claims.js:19' }); } catch (e2) { } }
 const LEDGER_TYPES = () => { try { const L = (D.getSettings().lists || {}).ledger_types; if (Array.isArray(L) && L.length) return L; } catch (e) {} try { const M2 = require('./meta'); return (M2.FIXED && M2.FIXED.ledger_types) || (M2.DEFAULT_LISTS && M2.DEFAULT_LISTS.ledger_types) || []; } catch (e) { return []; } };
 const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 const who = (u) => u.name || u.username;
