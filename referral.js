@@ -175,7 +175,7 @@ function sweep(opsArg) {
           .run(ref.id, ref.name || ref.username, u.ref_code || null, u.id, kindOf(u), u.party || null, t.code, cap.amount, D.now(), isTest, side, who.id, expiresAt(C.days), cap.capped ? 1 : 0);
         if (ins.changes) {
           added++;
-          try { D.audit('system', 'reward_eligible', 'rewards', String(ins.lastInsertRowid), { trip: t.code, side, value: cap.amount, capped: cap.capped, expires: expiresAt(C.days) }); } catch (e) { }
+          try { D.audit('system', 'reward_eligible', 'rewards', String(ins.lastInsertRowid), { trip: t.code, side, value: cap.amount, capped: cap.capped, expires: expiresAt(C.days) }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:178' }); } catch (x) {} }
           log('reward_eligible', u.ref_code, u.id, ref.id, { trip: t.code, side, value: cap.amount });
         }
       }
@@ -214,7 +214,7 @@ function expiresAt(days) {
 function ensureRewardCols() {
   const cols = [['side', "TEXT NOT NULL DEFAULT 'referrer'"], ['beneficiary_user', 'INTEGER'], ['expires_at', 'TEXT'], ['redeemed_at', 'TEXT'], ['redeemed_by', 'TEXT'], ['redeemed_ref', 'TEXT'], ['payout_mode', 'TEXT'], ['capped', 'INTEGER NOT NULL DEFAULT 0']];
   const have = new Set(D.db.prepare('PRAGMA table_info(rewards)').all().map((c) => c.name));
-  for (const [c, t] of cols) if (!have.has(c)) { try { D.db.exec('ALTER TABLE rewards ADD COLUMN ' + c + ' ' + t); } catch (e) { } }
+  for (const [c, t] of cols) if (!have.has(c)) { try { D.db.exec('ALTER TABLE rewards ADD COLUMN ' + c + ' ' + t); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:217' }); } catch (x) {} } }
   // التفرّد بقى على (النقلة + الناحية) — مكافأة للمُحيل ومكافأة للمُحال على نفس النقلة مسموحتين
   try {
     const idx = D.db.prepare("SELECT sql FROM sqlite_master WHERE type='index' AND name='rewards_trip'").get();
@@ -223,9 +223,9 @@ function ensureRewardCols() {
       D.db.exec("CREATE UNIQUE INDEX IF NOT EXISTS rewards_trip_side ON rewards(trip, side) WHERE trip IS NOT NULL");
       log('rewards_index_migrated', null, null, null, { from: 'trip', to: 'trip+side' });
     }
-  } catch (e) { }
-  try { D.db.exec("CREATE INDEX IF NOT EXISTS rewards_status ON rewards(status)"); } catch (e) { }
-  try { D.db.exec("CREATE INDEX IF NOT EXISTS rewards_benef ON rewards(beneficiary_user)"); } catch (e) { }
+  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:226' }); } catch (x) {} }
+  try { D.db.exec("CREATE INDEX IF NOT EXISTS rewards_status ON rewards(status)"); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:227' }); } catch (x) {} }
+  try { D.db.exec("CREATE INDEX IF NOT EXISTS rewards_benef ON rewards(beneficiary_user)"); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:228' }); } catch (x) {} }
 }
 function expireSweep() {
   const today = new Date().toISOString().slice(0, 10);
@@ -266,7 +266,7 @@ function redeem(id, u, opts) {
     if (!credit) credit = require('./credits')(D).add({ party, amount: cap.amount, ref, bolNo: null });
     if (!credit) throw Object.assign(new Error('مفيش قيد رصيد اتعمل — المكافأة رجعت مستحقة'), { status: 500 });
   });
-  try { D.audit(who, 'reward_redeem', 'rewards', String(r.id), { amount: cap.amount, party, mode, ref, capped: cap.capped }); } catch (e) { }
+  try { D.audit(who, 'reward_redeem', 'rewards', String(r.id), { amount: cap.amount, party, mode, ref, capped: cap.capped }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:269' }); } catch (x) {} }
   return { ok: true, id: r.id, status: 'redeemed', amount: cap.amount, capped: cap.capped, party, mode, ref, credit: credit || null };
 }
 function rewardsSummary() {
