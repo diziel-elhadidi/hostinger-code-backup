@@ -1,0 +1,22 @@
+'use strict';
+// UJ-PLAN-9 — خطة متكررة تتولد لوحدها
+const { boot, ok, finish, PLAN } = require('./ujplan-harness.cjs');
+const { p } = boot();
+const a = p.create('CL01', Object.assign({}, PLAN, { frequency: 'كل أسبوع', next_date: '2026-12-18' }), 'c');
+const g = p.generateDue('2026-12-20', 'النظام');
+ok(g.generated.length === 1, 'خطة جديدة اتولدت للموعد اللي فات');
+const child = p.get('CL01', g.generated[0].plan);
+ok(child.from_place === PLAN.from_place && child.tons === PLAN.tons, 'النسخة واخدة نفس بيانات الخطة');
+ok(child.parent_id === a.id && child.frequency === 'مرة واحدة', 'النسخة مربوطة بالأصل ومش متكررة');
+const parent = p.get('CL01', a.id);
+ok(parent.next_date === '2026-12-25', 'موعد الأصل اتحرك للأسبوع اللي بعده', parent.next_date);
+const again = p.generateDue('2026-12-20', 'النظام');
+ok(again.generated.length === 0, 'تشغيل تاني في نفس اليوم مبيولّدش نسخة مكررة');
+const other = p.create('CL02', Object.assign({}, PLAN, { frequency: 'كل أسبوع', next_date: '2026-12-19' }), 'c');
+ok(p.generateDue('2026-12-20', 'النظام', 'CL02').generated.length === 1, 'التوليد بنطاق طرف بيعمل خطط الطرف ده بس');
+ok(p.list('CL01').filter(x => x.next_date === '2026-12-19').length === 0, 'خطط عميل تاني متلمستش');
+const fs2 = require('node:fs'); const path2 = require('node:path');
+const N2 = fs2.readFileSync(path2.join(__dirname, '..', 'nightly.js'), 'utf8');
+ok(/TP\.generateDue\(_pd, 'النظام'\)/.test(N2), 'nightly.js بيولّد خطط المواعيد اللي فاتت يوميًا');
+ok(/planDay/.test(N2), 'التشغيل اليومي محروس بتاريخ اليوم (مرة واحدة)');
+finish();
