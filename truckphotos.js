@@ -27,7 +27,7 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS truck_photos (
   at TEXT NOT NULL,
   by_user TEXT
 )`);
-try { D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS truck_photos_u ON truck_photos(truck, angle)'); } catch (e) {}
+try { D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS truck_photos_u ON truck_photos(truck, angle)'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'truckphotos.js:30' }); } catch (e2) {} }
 
 // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
 const truckOf = (code) => { try { return D.db.prepare('SELECT * FROM trucks WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } };

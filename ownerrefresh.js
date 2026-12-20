@@ -21,7 +21,7 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS owner_refresh (
   trucks_snapshot INTEGER,
   note TEXT
 )`);
-try { D.db.exec('CREATE INDEX IF NOT EXISTS owner_refresh_p ON owner_refresh(party, at)'); } catch (e) {}
+try { D.db.exec('CREATE INDEX IF NOT EXISTS owner_refresh_p ON owner_refresh(party, at)'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'ownerrefresh.js:24' }); } catch (e2) {} }
 
 // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
 const partyOf = (code) => { try { return D.db.prepare('SELECT * FROM parties WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } };

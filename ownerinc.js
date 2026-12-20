@@ -33,7 +33,7 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS owner_incentive_awards (
   status TEXT NOT NULL DEFAULT 'مستحق',
   created_at TEXT NOT NULL
 )`);
-try { D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS owner_award_u ON owner_incentive_awards(month, party, rule_id)'); } catch (e) {}
+try { D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS owner_award_u ON owner_incentive_awards(month, party, rule_id)'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'ownerinc.js:36' }); } catch (e2) {} }
 
 // قواعد افتراضية عند أول تشغيل — قيم مبدئية بسيطة وقابلة للتعديل من الشاشة
 function seedDefaults() {
@@ -92,7 +92,7 @@ function computeMonth(month, opts) {
         try {
           D.db.prepare('INSERT OR IGNORE INTO owner_incentive_awards(month,party,rule_id,amount,basis,status,created_at) VALUES(?,?,?,?,?,?,?)')
             .run(m, o.code, a.rule_id, a.amount, a.basis, 'مستحق', nowISO());
-        } catch (e) {}
+        } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'ownerinc.js:92' }); } catch (e2) {} }
       }
     }
   }
