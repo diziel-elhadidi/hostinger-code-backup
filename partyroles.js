@@ -15,11 +15,15 @@ const D = require('./db');
 const MATRIX = {
   client: { driver_phone: true, map: true, request: true, approve_truck: true, fleet: false, quote: false, offers: true, fuel_wallet: false, approve_shipment: false, accountant: false, finance_read: false },
   owner: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: true, quote: false, offers: false, fuel_wallet: true, approve_shipment: true, accountant: true, finance_read: true },
+  // UJ-SEC-PARTYROLES (قرار محمد ٢١ ديسمبر ٢٠٢٦): المورد كان ساقط من المصفوفة، فكان بيرجع لمصفوفة العميل
+  // وfleet=false — يعني مايقدرش يضيف عربية ولا سواق. الصف ده بيرجّع له صلاحيات الأسطول اللي كانت شغالة على برود،
+  // من غير صلاحيات العميل (approve_truck / offers)، والاعتماد مربوط بالعربية في opsaccept.approveAuthority.
+  supplier: { driver_phone: false, map: true, request: true, approve_truck: false, fleet: true, quote: true, offers: false, fuel_wallet: true, approve_shipment: true, accountant: true, finance_read: true },
   agent: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: true, quote: true, offers: true, fuel_wallet: true, approve_shipment: true, accountant: true, finance_read: true },
   broker: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: false, quote: true, offers: true, fuel_wallet: false, approve_shipment: false, accountant: false, finance_read: false },
   driver: { driver_phone: false, map: true, request: false, approve_truck: false, fleet: false, quote: false, offers: false, fuel_wallet: false, approve_shipment: false, accountant: false, finance_read: false },
 };
-const ROLE_LABELS = { client: { ar: 'عميل', en: 'Client' }, owner: { ar: 'مالك', en: 'Owner' }, agent: { ar: 'وكيل', en: 'Agent' }, broker: { ar: 'بروكر', en: 'Broker' }, driver: { ar: 'سائق', en: 'Driver' } };
+const ROLE_LABELS = { client: { ar: 'عميل', en: 'Client' }, owner: { ar: 'مالك', en: 'Owner' }, supplier: { ar: 'مورد', en: 'Supplier' }, agent: { ar: 'وكيل', en: 'Agent' }, broker: { ar: 'بروكر', en: 'Broker' }, driver: { ar: 'سائق', en: 'Driver' } };
 // أي صلاحية بتخص الدور ده؟ (المصفوفة + اللي على مستوى الحساب)
 const roleHas = (role, key) => { const m = MATRIX[role]; if (!m) return false; if (key in m) return m[key] === true; return key === 'accounts' || key === 'trusted' || key === 'owner'; };
 
