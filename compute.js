@@ -386,7 +386,7 @@ function computeAll() {
     // فاتورة أمر الشغل: أول ما العرض يتحول لأمر شغل (تم الاتفاق ومعتمد) بتنزل في كشف العميل بإجمالي (الشاحنات × سعر الشاحنة). كل نقلة بتتفتح بتاخد مكان شاحنة بفاتورتها الفعلية،
     //   فالمتبقي هنا = الشاحنات التي لم تُنفَّذ بعد (لا شيء يُحسب مرتين). النقلة الملغاة تخرج من الفاتورة. الإيجار بفاتورة كل شهر له فواتيره، فلا يدخل هنا. السعر قبل الضريبة
     { const need = N(f.trucks_needed) > 0 ? N(f.trucks_needed) : 1; const _fops = (opsByOffer.get(f.code) || []); const taken = _fops.filter(o => o._due).length;   // 2026-12-14 (أمر المالك): النقلة الملغاة لا تأكل مكانًا — العربية تلغي وتفتح مكانها
-      f._wo = f.status === 'تم الاتفاق' && f.approval === 'معتمد' && !!cl && cl.type.startsWith('عميل'); f.wo_left = f._wo ? Math.max(0, need - taken) : 0;
+      f._wo = f.status === 'تم الاتفاق' && f.approval === 'معتمد' && !!cl && String(cl.type || '').startsWith('عميل');   // 2026-12-20: طرف نوعه NULL كان بيوقّع computeAll كله (نفس عطل 18-19 ديسمبر) f.wo_left = f._wo ? Math.max(0, need - taken) : 0;
       f.wo_quote = f._wo && !isPeriodic(f) && N(f.price) > 0 ? mul(f.wo_left, f.price) : 0;   // PH-10-F01: قبل تعيين السيارة والسائق يستلم العميل عرض سعر فقط (لا فاتورة)، والفاتورة تُصدر مع كل نقلة بعد التعيين
       f.wo_inv = 0; }
     { const last =String(f.updated_at || f.created_at || f.date || '').slice(0, 10); f.idle_days = /^\d{4}-\d{2}-\d{2}$/.test(last) ? Math.max(0, dayDiff(today, last)) : null; }   // أيام من آخر حركة على العرض (للمتابعة)
