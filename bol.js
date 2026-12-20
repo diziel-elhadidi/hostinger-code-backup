@@ -217,6 +217,12 @@ function verifyPublic(code) {
   if (!b) return null;
   return { verify_code: b.verify_code, version: b.version, latest: b.status === 'valid' };
 }
+// UJ-LOAD-23: الرد العام ٣ حقول بالظبط مهما كان اللي في السجل — الفلترة هنا مش في السيرفر، عشان تتختبر
+function verifyPublicSafe(code) {
+  const v = verifyPublic(code);
+  if (!v) return null;
+  return { verify_code: v.verify_code, version: v.version, latest: !!v.latest };
+}
 
 // buildSnapshot: يبني الـJSON الكامل للبوليصة من سجل النقلة الحي + إثراء من جداول parties/drivers/trucks.
 // كل الأرقام المالية مشتقة من C واحد (سعر الجهة المشغلة المقبول) — ممنوع أرقام مكتوبة.
@@ -1403,4 +1409,4 @@ function autoIssue(opCode, opts) {
 // نفس الواجهة القديمة: كل من ينادي printHtml يأخذ الـHTML بالعناوين
 function printHtml(bol, copyKey, opts) { return addDataLabels(printHtmlRaw(bol, copyKey, opts)); }
 
-module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, sign, verify, verifyPublic, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS };
+module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS };
