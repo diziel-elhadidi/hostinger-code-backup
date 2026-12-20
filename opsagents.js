@@ -604,7 +604,11 @@ function listSuggestions(agent, status, limit) {
 
 function start() {
   if (String(process.env.DZ_STAGING_NO_JOBS || '') === '1') return;
-  const tick = () => { try { runAgent('all'); } catch (e) { try { console.error('opsagents sweep', e.message); } catch (e2) { } } };
+  const tick = () => {
+    try { runAgent('all'); } catch (e) { try { console.error('opsagents sweep', e.message); } catch (e2) { } }
+    // UJ-CT-09: إشعار انتهاء العقد بيشتغل على نفس التايمر (كل ١٠ دقايق) — تنبيه داخلي للستاف، مرة واحدة لكل عقد/تاريخ
+    try { require('./contractexpiry').sweep(); } catch (e) { try { console.error('contractexpiry sweep', e && e.message); } catch (e2) { } }
+  };
   const t = setInterval(tick, 10 * 60 * 1000); if (t.unref) t.unref();
   const t2 = setTimeout(tick, 45 * 1000); if (t2.unref) t2.unref();
 }
