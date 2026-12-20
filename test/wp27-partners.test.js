@@ -92,6 +92,19 @@ eq(shareOf(p4), 0, 'استرداد الحصة بيرجعها صفر');
 P.checkRow('partners', {}, { name: 'شريك موقوف', status: 'منسحب', kind: 'شريك حصص', agreement_no: 'A', exit_date: '2026-12-31' }, { code: p4 }, bad);
 ok(true, 'انسحاب شريك حصته صفر بتاريخ انسحاب بيعدي');
 
+// اتفاقية الشريك §٦: نقل الحصة لطرف خارجي بموافقة ٧٥٪
+console.log('\n— نقل الحصة لطرف خارجي —');
+const outsider = addPartner({ name: 'شريك جديد من بره', share_pct: 0, kind: 'شريك حصص', status: 'موقوف' });
+badThrow(() => P.checkRow('partner_shares', {}, { partner: outsider, kind: 'نقل', pct: 0.05, from_partner: p1 }, null, bad), '٧٥٪', 'نقل لطرف خارجي من غير موافقة ٧٥٪ بيترفض');
+badThrow(() => P.checkRow('partner_shares', {}, { partner: outsider, kind: 'نقل', pct: 0.05, from_partner: p1, consent_pct: 0.5 }, null, bad), '٧٥٪', 'موافقة ٥٠٪ مش كفاية');
+badThrow(() => P.checkRow('partner_shares', {}, { partner: outsider, kind: 'نقل', pct: 0.05, from_partner: p1, consent_pct: 0.75 }, null, bad), 'مرجع الموافقة', 'موافقة ٧٥٪ من غير مستند بتترفض');
+P.checkRow('partner_shares', {}, { partner: outsider, kind: 'نقل', pct: 0.05, from_partner: p1, consent_pct: 0.75, consent_ref: 'محضر PM-001' }, null, bad);
+ok(true, 'نقل لطرف خارجي بموافقة ٧٥٪ ومحضر بيعدي');
+P.checkRow('partner_shares', {}, { partner: p2, kind: 'نقل', pct: 0.05, from_partner: p1 }, null, bad);
+ok(true, 'نقل بين شريكين موجودين مش محتاج ٧٥٪ (حق أولوية، مش طرف خارجي)');
+const newP = addPartner({ name: 'شريك إصدار', share_pct: 0, kind: 'شريك حصص', status: 'موقوف' });
+badThrow(() => P.checkRow('partner_shares', {}, { partner: newP, kind: 'إصدار', pct: 0.05 }, null, bad), '٧٥٪', 'إصدار حصة لشريك جديد من غير موافقة بيترفض');
+
 // النصاب من الحضور
 const q = P.quorumFromAttendees('محمد الحديدي — شريك تاني');
 eq(q.pct, 1, 'النصاب بيتحسب من أسماء الحاضرين (١٠٠٪)');

@@ -228,6 +228,19 @@ function checkRow(e, out, full, existing, bad) {
   }
   if (e === 'partner_shares') {
     const pct = num(full.pct);
+    // اتفاقية الشريك §٦: نقل الحصة لطرف خارجي أو إصدار حصة لشريك جديد = موافقة ٧٥٪ من الحصص
+    {
+      const kind0 = String(full.kind || '');
+      const target0 = D.getRow('partners', String(full.partner || ''));
+      const sm0 = shareMap();
+      const before0 = target0 && sm0.has(String(target0.code)) ? sm0.get(String(target0.code)).now : 0;
+      const outside = !target0 || before0 <= 0;   // شريك جديد أو مفيش حصة سابقة = طرف خارجي
+      if (['نقل', 'إصدار'].includes(kind0) && outside) {
+        const c = num(full.consent_pct);
+        if (!(c >= 0.75)) throw bad('نقل حصة لطرف خارجي أو إصدار حصة جديدة لازم موافقة ٧٥٪ من الحصص — سجّل نسبة الموافقة في «موافقة الشركاء %» (الحالي ' + pctTxt(c) + ').');
+        if (blank(full.consent_ref)) throw bad('سجّل مرجع الموافقة (رقم المحضر أو مستند التوقيعات) — موافقة من غير مستند مش موافقة.');
+      }
+    }
     if (!(pct > 0) || pct > 1) throw bad('نسبة الحركة لازم تكون أكبر من صفر وأقل من أو تساوي ١٠٠٪.');
     const kind = String(full.kind || '');
     const target = D.getRow('partners', String(full.partner || ''));
