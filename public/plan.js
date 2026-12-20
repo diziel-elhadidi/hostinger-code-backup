@@ -6,7 +6,11 @@
 
   const FREQ_ICON = { 'مرة واحدة': '•', 'كل أسبوع': '↻', 'كل أسبوعين': '↻', 'كل شهر': '↻' };
 
-  function money(v, cur) { return v == null ? '—' : fmtNum(v) + ' ' + (cur || 'EGP'); }
+  // قاعدة محمد (2026-12-20): أرقام لاتينية 0-9 في كل الجداول والكروت، وتاريخ dd/mm/yyyy مش أمريكي.
+  // مش بنستخدم fmtNum/fmtDate بتوع app.js لأنهم بيطلّعوا أرقام عربي-هندي وشهر بالاسم.
+  const num = (v, d) => (v == null || v === '' || isNaN(Number(v))) ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: 2 });
+  const dmy = (v) => { const t = String(v == null ? '' : v).slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return '—'; const a = t.split('-'); return a[2] + '/' + a[1] + '/' + a[0]; };
+  function money(v, cur) { return v == null ? '—' : num(v) + ' ' + (cur || 'EGP'); }
 
   function pageTransportPlans() {
     const box = h('div', {});
@@ -98,14 +102,14 @@
         pl.from_place + ' ← ' + pl.to_place,
         pl.cargo_type || pl.cargo || '',
         pl.truck_type || '',
-        pl.tons ? fmtNum(pl.tons) + ' طن' : '',
+        pl.tons ? num(pl.tons) + ' طن' : '',
         pl.trucks_count > 1 ? pl.trucks_count + ' عربية' : '',
-        pl.frequency !== 'مرة واحدة' ? (FREQ_ICON[pl.frequency] || '') + ' ' + pl.frequency + (pl.next_date ? ' — ' + fmtDate(pl.next_date) : '') : '',
+        pl.frequency !== 'مرة واحدة' ? (FREQ_ICON[pl.frequency] || '') + ' ' + pl.frequency + (pl.next_date ? ' — ' + dmy(pl.next_date) : '') : '',
         pl.uses ? 'اتستخدمت ' + pl.uses + ' مرة' : '',
       ].filter(Boolean).join(' • '));
 
       const price = h('div', { class: 'ship-m' }, h('span', {}, 'السعر التقديري: ', h('b', {}, money(pl.est_price, pl.est_cur))),
-        pl.est_km ? h('span', { class: 'muted' }, ' • ' + fmtNum(pl.est_km) + ' كم') : null,
+        pl.est_km ? h('span', { class: 'muted' }, ' • ' + num(pl.est_km) + ' كم') : null,
         pl.est_note ? h('span', { class: 'muted' }, ' • ' + pl.est_note) : null);
 
       const acts = [];
@@ -140,7 +144,7 @@
       const rows = state.plans.map(planCard);
       const an = (state.analysis || []).slice(0, 5).map((a) => h('div', { class: 'dz-sec-row' },
         h('div', { style: 'min-width:0' }, h('b', {}, a.from_place + ' ← ' + a.to_place),
-          h('div', { class: 'muted' }, ['خطط ' + a.plans, a.used ? 'استُخدمت ' + a.used + ' مرة' : '', a.avg_price ? 'متوسط ' + money(a.avg_price) : '', a.market_avg ? 'وسط السوق ' + money(a.market_avg) : '', a.saving_vs_market != null ? 'الوفر ' + money(a.saving_vs_market) : ''].filter(Boolean).join(' • '))),
+          h('div', { class: 'muted' }, ['خطط ' + num(a.plans), a.used ? 'استُخدمت ' + num(a.used) + ' مرة' : '', a.avg_price ? 'متوسط ' + money(a.avg_price) : '', a.market_avg ? 'وسط السوق ' + money(a.market_avg) : '', a.saving_vs_market != null ? 'الوفر ' + money(a.saving_vs_market) : ''].filter(Boolean).join(' • '))),
         h('div', { class: 'muted' }, a.frequency)));
       portalShell('plans',
         h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'خطط النقل'),
