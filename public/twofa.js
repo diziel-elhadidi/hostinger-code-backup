@@ -199,7 +199,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         if (!codes.length) { toast('الملف رجع فاضي — جرّب تاني', true); return; }
         var box = codesBox(codes, 'أكواد الاسترجاع — تظهر مرة واحدة بس');
         var host = $('#viewMe'); if (host) host.insertBefore(box, host.firstChild);
-        toast('اتولّدت ' + codes.length + ' أكواد — نزّل الملف');
+        toast('تم الإنشاء ' + codes.length + ' أكواد — نزّل الملف');
       } catch (e) { toast('تعذر الاتصال بالسيرفر', true); }
     });
   }
@@ -306,14 +306,14 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var bSet = el('button', { class: 'btn ghost' }, d.policy.review_code ? 'تغيير الكود الثابت' : 'تعيين كود ثابت');
     bSet.onclick = function () {
       ask({ title: 'كود المراجعة الثابت', desc: 'من 6 لـ32 حرف/رقم إنجليزي. بيتحفظ مشفّر ومش بيظهر تاني في أي شاشة.', password: true, newcode: true, ok: 'حفظ' })
-        .then(function (v) { if (!v) return; api('twofa-admin/review-code', { method: 'POST', body: { account_password: v.account_password, code: v.newcode } }).then(function () { toast('اتحفظ'); loadAdmin(); }).catch(function (e) { toast(e.message, true); }); });
+        .then(function (v) { if (!v) return; api('twofa-admin/review-code', { method: 'POST', body: { account_password: v.account_password, code: v.newcode } }).then(function () { toast('تم الحفظ'); loadAdmin(); }).catch(function (e) { toast(e.message, true); }); });
     };
     rr.appendChild(bSet);
     if (d.policy.review_code) {
       var bClr = el('button', { class: 'btn danger sm' }, 'مسح الكود');
       bClr.onclick = function () {
         ask({ title: 'مسح كود المراجعة', desc: 'بعد المسح الحسابات التجريبية بتدخل بكلمة المرور بس.', password: true, ok: 'امسح', danger: true })
-          .then(function (v) { if (!v) return; api('twofa-admin/review-code', { method: 'POST', body: { account_password: v.account_password, code: '' } }).then(function () { toast('اتمسح'); loadAdmin(); }).catch(function (e) { toast(e.message, true); }); });
+          .then(function (v) { if (!v) return; api('twofa-admin/review-code', { method: 'POST', body: { account_password: v.account_password, code: '' } }).then(function () { toast('تم الحذف'); loadAdmin(); }).catch(function (e) { toast(e.message, true); }); });
       };
       rr.appendChild(bClr);
     }
@@ -361,7 +361,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         }));
         cell.appendChild(btnSm('إيقاف', function () {
           ask({ title: 'إيقاف التحقق لـ ' + u.username, desc: 'هيتقفل التحقق على الحساب ويترجع للمهلة تاني. السبب إجباري وبيتسجل.', password: true, reason: true, ok: 'إيقاف', danger: true })
-            .then(function (v) { if (!v) return; post('twofa-admin/' + u.id + '/disable', v).then(function () { toast('اتوقف'); loadAdmin(); }); });
+            .then(function (v) { if (!v) return; post('twofa-admin/' + u.id + '/disable', v).then(function () { toast('تم الإيقاف'); loadAdmin(); }); });
         }, 'danger'));
       }
       if (!u.enabled && !u.is_owner && !u.review) {
@@ -421,9 +421,9 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     wrap.appendChild(box);
     var row = el('div', { class: 'tf-row' });
     var bCopy = el('button', { class: 'btn ghost sm' }, 'نسخ المفتاح');
-    bCopy.onclick = function () { navigator.clipboard.writeText(r.secret || '').then(function () { toast('اتنسخ'); }, function () { toast('النسخ غير متاح', false); }); };
+    bCopy.onclick = function () { navigator.clipboard.writeText(r.secret || '').then(function () { toast('تم النسخ'); }, function () { toast('النسخ غير متاح', false); }); };
     var bUri = el('button', { class: 'btn ghost sm' }, 'نسخ رابط الإضافة');
-    bUri.onclick = function () { navigator.clipboard.writeText(r.uri || '').then(function () { toast('اتنسخ'); }, function () { toast('النسخ غير متاح', false); }); };
+    bUri.onclick = function () { navigator.clipboard.writeText(r.uri || '').then(function () { toast('تم النسخ'); }, function () { toast('النسخ غير متاح', false); }); };
     row.appendChild(bCopy); row.appendChild(bUri);
     wrap.appendChild(row);
     $('#viewAdmin').prepend(codesBox(r.recovery || [], 'أكواد طوارئ ' + (r.username || '') + ' — سلّمها للمستخدم مرة واحدة'));

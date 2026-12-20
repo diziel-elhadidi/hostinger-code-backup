@@ -38,7 +38,7 @@
     const save = async () => {
       const b = { id: r.id || 0, title: f.title.value.trim(), party: f.party.value.trim(), owner: f.owner.value.trim(), status: f.status.value, due_date: f.due_date.value || '', last_action: f.last_action.value.trim(), last_action_at: f.last_action_at.value || '', next_step: f.next_step.value.trim(), evidence: f.evidence.value.trim() };
       if (!b.title) { err.textContent = 'اكتب اسم البند'; return; }
-      try { await api('followups', { method: 'POST', body: b }); closeModal(); toast('اتحفظ'); after(); }
+      try { await api('followups', { method: 'POST', body: b }); closeModal(); toast('تم الحفظ'); after(); }
       catch (e) { err.textContent = (e && e.message) || 'ماحصلش الحفظ'; }
     };
     modal(r.id ? 'تعديل متابعة' : 'متابعة جديدة', h('div', {}, body, err), [h('button', { class: 'btn', onclick: save }, 'حفظ')], 720);

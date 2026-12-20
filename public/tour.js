@@ -139,7 +139,7 @@
     var nx = mk('button', 'dzt-btn dzt-next'); nx.type = 'button'; nx.textContent = (S.i + 1 >= n) ? 'خلصت' : 'التالي';
     nx.onclick = function () { next(); }; ft.appendChild(nx);
     var sk = mk('button', 'dzt-btn dzt-skip'); sk.type = 'button'; sk.textContent = 'تخطي';
-    sk.onclick = function () { track('tour_skipped', step.id); close(false); toastIt('تقدر تفتح الجولة تاني من «دليل الخطوات».'); };
+    sk.onclick = function () { track('tour_skipped', step.id); close(false); toastIt('يمكنك فتح الجولة مرة أخرى من «دليل الخطوات».'); };
     ft.appendChild(sk);
     c.appendChild(hd); c.appendChild(p); c.appendChild(bar); c.appendChild(ft);
     return c;

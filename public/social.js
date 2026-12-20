@@ -63,7 +63,7 @@
       var row = h('div', { class: 'sc-row' });
       var top = h('div', { class: 'sc-top' }, h('span', { class: 'sc-ic' }, ICON[p.platform]), h('span', { class: 'sc-name' }, p.label), it ? stBadge(it) : null);
       var save = h('button', { class: 'btn sm', type: 'button', onclick: async function () {
-        try { await api('social/mine/' + p.platform, { method: 'PUT', body: { url: inp.value } }); say('اتحفظ'); await load(); }
+        try { await api('social/mine/' + p.platform, { method: 'PUT', body: { url: inp.value } }); say('تم الحفظ'); await load(); }
         catch (e) { say(errMsg(e), true); }
       } }, it ? 'تحديث الرابط' : 'حفظ');
       row.append(top, h('div', { class: 'sc-in' }, inp, save));

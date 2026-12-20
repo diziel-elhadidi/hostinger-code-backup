@@ -401,7 +401,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
             r.favorite = !!res.favorite;
             favBtn.classList.toggle('on', r.favorite);
             favBtn.title = r.favorite ? 'شيلها من المفضلة' : 'ضيفها للمفضلة';
-            toast(r.favorite ? 'اتضافت للمفضلة' : 'اتشالت من المفضلة');
+            toast(r.favorite ? 'أُضيفت إلى المفضلة' : 'أُزيلت من المفضلة');
             if (st.fav && !r.favorite) load();
           } catch (err) { toast(err.message || String(err), true); }
         } }, ico('star', 15));
@@ -596,7 +596,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
           const res = await api('documents/' + full.id + '/favorite', { method: full.favorite ? 'DELETE' : 'POST' });
           full.favorite = !!res.favorite;
           favAct.textContent = full.favorite ? '★ في المفضلة' : '☆ ضيفها للمفضلة';
-          toast(full.favorite ? 'اتضافت للمفضلة' : 'اتشالت من المفضلة');
+          toast(full.favorite ? 'أُضيفت إلى المفضلة' : 'أُزيلت من المفضلة');
           load();
         } catch (e) { toast(e.message || String(e), true); }
       } }, full.favorite ? '★ في المفضلة' : '☆ ضيفها للمفضلة');
@@ -887,7 +887,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
           };
           return el('label', { style: 'display:inline-flex;align-items:center;gap:4px;margin-inline-end:12px;font-size:13px' }, cb, r === 'admin' ? 'مدير النظام' : (ROLE_LABEL[r] || r));
         });
-        row.append(el('div', {}, el('span', { class: 'muted', style: 'font-size:12px;margin-inline-end:8px' }, 'مشاهدة:'), boxes));
+        row.append(el('div', {}, el('span', { class: 'muted', style: 'font-size:12px;margin-inline-end:8px' }, 'عرض:'), boxes));
         const upBoxes = roles.map((r) => {
           const cb = el('input', { type: 'checkbox', checked: (s.upload_roles || []).includes(r) });
           cb.disabled = r === 'admin';
@@ -961,7 +961,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
         el('div', { style: 'font-weight:700' }, 'توكن جديد' + (st.newTokenName ? ': ' : '') + (st.newTokenName ? '' : ''), st.newTokenName ? el('span', { 'data-noi18n': '1' }, st.newTokenName) : null, ' — احفظه الآن، لن يظهر مرة أخرى'),
           el('div', { style: 'display:flex;gap:6px' },
             el('button', { class: 'btn sm', onclick: async () => {
-              try { await navigator.clipboard.writeText(st.newToken); toast('اتنسخ'); } catch { toast('انسخه يدوي من الصندوق', true); }
+              try { await navigator.clipboard.writeText(st.newToken); toast('تم النسخ'); } catch { toast('انسخه يدوي من الصندوق', true); }
             } }, 'نسخ'),
             el('button', { class: 'btn sm ghost', onclick: () => { st.newToken = ''; renderTokens(); } }, 'حفظته'))),
         el('div', { class: 'dz-doc-tok', style: 'margin-top:8px' }, st.newToken),

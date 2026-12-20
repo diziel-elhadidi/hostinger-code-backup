@@ -93,7 +93,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     try {
       const r = await call('POST', { points: batch }); queue = queue.slice(batch.length);
       if (r.ended) return finish();
-      lastSent = Date.now(); every = r.every || every; setState('on', 'جاري مشاركة موقعك');
+      lastSent = Date.now(); every = r.every || every; setState('on', 'جارٍ مشاركة موقعك');
       $('last').textContent = 'آخر إرسال: ' + new Date().toLocaleTimeString(dzLoc(), { hour: '2-digit', minute: '2-digit' }) + (batch[batch.length - 1].acc ? ' • الدقة ' + Math.round(batch[batch.length - 1].acc) + ' متر' : '');
     } catch (e) {
       if (e.status === 404) { stop(true); mem.set(false); return dead(e.message); }

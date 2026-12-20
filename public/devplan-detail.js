@@ -224,7 +224,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       opsSection(sheet, it.id);
 
       var foot = el('div', 'dzpd-foot');
-      var b = el('button', 'dzpd-btn is-main', 'تمام');
+      var b = el('button', 'dzpd-btn is-main', 'حسنًا');
       b.type = 'button';
       b.addEventListener('click', close);
       foot.appendChild(b);

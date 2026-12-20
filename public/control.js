@@ -286,7 +286,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
 
   function sub(txt) {
     var me = S.me || {};
-    $('#sub').textContent = (txt || '') + 'أهلاً ' + (me.name || me.username || '') + ' · ' + (me.role || '') + ' · ' + (S.health && S.health.ok ? 'النظام شغال' : 'النظام غير متاح') + ' · ' + when(new Date());
+    $('#sub').textContent = (txt || '') + 'أهلاً ' + (me.name || me.username || '') + ' · ' + (me.role || '') + ' · ' + (S.health && S.health.ok ? 'النظام يعمل' : 'النظام غير متاح') + ' · ' + when(new Date());
   }
 
   function boot() {

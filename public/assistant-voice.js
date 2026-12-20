@@ -251,13 +251,13 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     stopAudio(); V.lastSpoken = text; V.playing = text; V.until = Date.now() + 2500;   //     stopAudio(); V.lastSpoken = text; V.playing = text; V.until = Date.now() + 2500;   // نقفل مراقب الـDOM قليلًا حتى لا يقرأ نفس الرد مرتين
     if (btn) btn.textContent = '⏳ بجهّز الصوت…';
     // صوت الجهاز هو المسار الأساسي الآن: لو السيرفر معروف أنه غير مفعّل، لا نذهب إليه أصلًا
-    if (Date.now() < (V.srvOffUntil || 0) && deviceSpeak(text, btn)) { V.lastSpoken = text; V.until = Date.now() + 8000; state('الرد بيتقري بصوت الجهاز.'); return; }
+    if (Date.now() < (V.srvOffUntil || 0) && deviceSpeak(text, btn)) { V.lastSpoken = text; V.until = Date.now() + 8000; state('تُقرأ الرد بصوت الجهاز.'); return; }
     try {
       var r = await fetch('/api/assist/speak', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (window.APP || '') }, body: JSON.stringify({ text: text }) });
       if (!r.ok) {
         V.playing = '';
         if (r.status === 503 || r.status === 404) V.srvOffUntil = Date.now() + 600000;   // بنجرّب السيرفر تاني بعد ١٠ دقايق
-        if (deviceSpeak(text, btn)) { V.lastSpoken = text; V.until = Date.now() + 8000; state('الرد بيتقري بصوت الجهاز.'); return; }
+        if (deviceSpeak(text, btn)) { V.lastSpoken = text; V.until = Date.now() + 8000; state('تُقرأ الرد بصوت الجهاز.'); return; }
         if (btn) btn.textContent = '🔈 اسمع الرد';
         state(r.status === 429 ? 'الصوت مشغول الآن (حد الاستخدام). الرد مكتوب أمامك.' : 'الصوت غير متاح الآن. الرد مكتوب أمامك.', true); return;
       }
@@ -269,7 +269,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       if (btn) btn.textContent = '⏸ وقّف الصوت';
     } catch (e) {
       V.playing = '';
-      if (deviceSpeak(text, btn)) { V.lastSpoken = text; V.until = Date.now() + 8000; state('الرد بيتقري بصوت الجهاز.'); return; }
+      if (deviceSpeak(text, btn)) { V.lastSpoken = text; V.until = Date.now() + 8000; state('تُقرأ الرد بصوت الجهاز.'); return; }
       if (btn) btn.textContent = '🔈 اسمع الرد';
       state('الصوت غير متاح الآن. الرد مكتوب أمامك.', true);
     }

@@ -139,12 +139,12 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
     stopAudio(); S.lastSpoken = text;
     if (btn) btn.textContent = '⏳ بجهّز الصوت…';
     //     صوت الجهاز هو المسار الأساسي الآن: إن كان السيرفر معروفًا أنه غير مفعّل، لا نذهب إليه أصلًا
-    if (srvOff() && deviceSpeak(text, btn)) { state('الرد بيتقري بصوت الجهاز.'); return; }
+    if (srvOff() && deviceSpeak(text, btn)) { state('تُقرأ الرد بصوت الجهاز.'); return; }
     try {
       var r = await jpost('assist/speak', { text: text });
       if (!r.ok) {
         if (r.status === 503 || r.status === 404) markSrvOff();
-        if (deviceSpeak(text, btn)) { state(r.status === 429 ? 'صوت الوكيل مشغول الآن — والرد يُقرأ بصوت الجهاز.' : 'الرد بيتقري بصوت الجهاز.'); return; }
+        if (deviceSpeak(text, btn)) { state(r.status === 429 ? 'صوت الوكيل مشغول الآن — والرد يُقرأ بصوت الجهاز.' : 'تُقرأ الرد بصوت الجهاز.'); return; }
         if (btn) btn.textContent = '🔈 اسمع الرد';
         state(r.status === 429 ? 'الصوت مشغول الآن (حد الاستخدام). والرد مكتوب أمامك.' : 'الصوت غير متاح الآن. والرد مكتوب أمامك.', true);
         return;
@@ -156,7 +156,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
       await S.audio.play().catch(function () {});
       if (btn) btn.textContent = '⏸ وقّف الصوت';
     } catch (e) {
-      if (deviceSpeak(text, btn)) { state('الرد بيتقري بصوت الجهاز.'); return; }
+      if (deviceSpeak(text, btn)) { state('تُقرأ الرد بصوت الجهاز.'); return; }
       if (btn) btn.textContent = '🔈 اسمع الرد';
       state('الصوت غير متاح الآن. والرد مكتوب أمامك.', true);
     }

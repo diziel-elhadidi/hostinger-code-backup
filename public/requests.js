@@ -305,7 +305,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         if (isPoll) return;
         var box = el('div', 'rq-err', [
           el('div', '', 'تعذّر تحميل الطلبات: ' + (e && e.message ? e.message : 'خطأ غير معروف')),
-          el('button', { class: 'btn sm', type: 'button' }, 'حاول تاني')
+          el('button', { class: 'btn sm', type: 'button' }, 'حاول مرة أخرى')
         ]);
         box.querySelector('button').addEventListener('click', function () { load(); });
         listBox.replaceChildren(box);
@@ -431,7 +431,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         stBadge(it.status),
         srcBadge(it.source),
         it.owner_label ? el('span', 'rq-own', 'المسؤول: ' + it.owner_label) : null,
-        el('span', 'rq-time', 'اتسجل ' + absTime(it.created_at)),
+        el('span', 'rq-time', 'تم التسجيل ' + absTime(it.created_at)),
         it.done_at ? el('span', 'rq-time', 'خلص ' + absTime(it.done_at)) : null
       ]),
       el('h3', 'rq-p-title', it.title || ''),

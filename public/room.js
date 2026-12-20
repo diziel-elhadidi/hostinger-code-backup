@@ -111,7 +111,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       title: 'موافقات مستنية منك',
       sub: aprErr ? cant('apr', 'الموافقات') : ((pills.approvals || 0) ? ((S.apr && S.apr.records ? S.apr.records.length : 0) + ' طلب/عرض ظاهر تحت — اعتمد أو ارفض من هنا') : 'لا موافقات منتظرة'),
       extra: aprErr ? null : apr,
-      btn: aprErr ? 'حاول تاني' : ((pills.approvals || 0) ? 'كل الموافقات' : 'تمام'), href: aprErr ? null : '/staff/#/approvals',
+      btn: aprErr ? 'حاول مرة أخرى' : ((pills.approvals || 0) ? 'كل الموافقات' : 'حسنًا'), href: aprErr ? null : '/staff/#/approvals',
       run: aprErr ? function () { S.err = {}; reload(['apr', 'pills']).then(function () { renderDecisions(); }); } : null,
     });
     if (pend.length) {
@@ -127,13 +127,13 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     items.push({
       n: S.err.pills ? '—' : (pills.quotes || 0), title: 'عروض أسعار مستنية رد الموردين',
       sub: S.err.pills ? cant('pills', 'العروض') : ((pills.quotes || 0) ? 'افتح المقارنة واختار' : 'لا عروض منتظرة'),
-      btn: (pills.quotes || 0) ? 'افتح المقارنة' : 'تمام', href: '/staff/#/quotes',
+      btn: (pills.quotes || 0) ? 'افتح المقارنة' : 'حسنًا', href: '/staff/#/quotes',
     });
     var cargo = (S.deficit && S.deficit.counts && S.deficit.counts.cargo) || {};
     items.push({
       n: S.err.deficit ? '—' : (cargo.no_report || 0), title: 'عجز بضاعة مسجل بلا بلاغ',
       sub: S.err.deficit ? cant('deficit', 'العجز') : (cargo.no_report ? ('من ' + fmt(cargo.rows || 0) + ' صف عجز مسجل — صف واحد بلا بلاغ') : 'كل صفوف العجز ليها بلاغ'),
-      btn: cargo.no_report ? 'افتح العجز' : 'تمام', href: '/staff/#/deficit',
+      btn: cargo.no_report ? 'افتح العجز' : 'حسنًا', href: '/staff/#/deficit',
     });
     items.forEach(function (o) { box.appendChild(row(o)); });
     $('#decCount').textContent = '· ' + items.length + ' حاجات بس';
@@ -298,7 +298,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       run.style.display = 'none';
       if (o.kind === 'action' && o.action && o.action.ready === false) { $('#cA').textContent = lines + ' — هذا الأمر لم يُوصل بعد: ' + (o.action.reason || ''); $('#cA').style.color = '#FFD479'; }
     }
-    $('#cCancel').textContent = o.kind === 'action' ? 'الغِ' : 'تمام';
+    $('#cCancel').textContent = o.kind === 'action' ? 'الغِ' : 'حسنًا';
   }
   function hideCmd() { $('#confirm').style.display = 'none'; S.pendingCmd = null; }
 
@@ -306,7 +306,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var me = (S.meta && S.meta.user) || {};
     var ok = !!(S.health && S.health.ok);
     $('#sys').className = 'pill' + (ok ? '' : ' bad');
-    $('#sys').innerHTML = '<span class="dot"></span> ' + (ok ? 'النظام شغال' : 'النظام غير متاح');
+    $('#sys').innerHTML = '<span class="dot"></span> ' + (ok ? 'النظام يعمل' : 'النظام غير متاح');
     var roleTxt = (me.role_name || me.role || ''); var nameTxt = (me.name || me.username || '');
     $('#sub').textContent = 'أهلاً ' + nameTxt + (roleTxt && roleTxt !== nameTxt ? ' · ' + roleTxt : '') + ' · آخر تحديث ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     renderDecisions(); renderLive();
@@ -363,7 +363,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     $('#mic').onclick = function () { flash('الصوت غير مفعّل بعد — يُفتح بفلاج بعد قرار محمد', 'warn'); };
     function submit() {
       var t = $('#q').value.trim(); if (!t) return;
-      $('#cQ').textContent = 'بيفهم…'; $('#cA').textContent = ''; $('#confirm').style.display = 'flex'; $('#cRun').style.display = 'none'; $('#cCancel').textContent = 'تمام';
+      $('#cQ').textContent = 'بيفهم…'; $('#cA').textContent = ''; $('#confirm').style.display = 'flex'; $('#cRun').style.display = 'none'; $('#cCancel').textContent = 'حسنًا';
       askCmd(t, false).then(showCmd).catch(function (e) { $('#cQ').textContent = 'لم أفهم'; $('#cA').textContent = e.message; });
     }
     load().then(paint).catch(function (e) { $('#sub').textContent = 'خطأ: ' + e.message; });

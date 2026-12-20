@@ -119,7 +119,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       require('./actionlog').log({ action: 'account_delete_request', entity: 'users', entity_id: String(u.id), before: { active: u.active, party: u.party || null, username: u.username }, after: { request: id, source: 'self', target: t.kind + ':' + t.code, due_at: due }, detail: 'طلب حذف من داخل التطبيق — الحساب فضل شغال لحد التنفيذ', username: u.username, role: u.role, surface: 'self', ip: ip || '-', request_id: 'accdel-' + id });
     } catch (e) {}
     D.audit(u.username, 'account_delete_request', 'users', u.username, { request: id, source: 'self', target: t.kind + ':' + t.code, due_at: due });
-    notifyManagers('طلب حذف حساب', `${u.name || u.username} (${u.username} · ${t.kind}:${t.code}) طلب حذف حسابه من التطبيق. التنفيذ بعد ٣٠ يوم (${String(due).slice(0, 10)}) بموافقتين.`, '/staff/#/acctdel');
+    notifyManagers('طلب حذف حساب', `${u.name || u.username} (${u.username} · ${t.kind}:${t.code}) طلب حذف حسابه من التطبيق. التنفيذ بعد ${DUE_DAYS} يوم (${String(due).slice(0, 10)}) بموافقتين.`, '/staff/#/acctdel');
     return send(res, 200, { ok: true, id, due_at: due, target: t.kind + ':' + t.code }), true;
   }
   if (p[0] !== 'account-deletion-request') return false;
@@ -156,7 +156,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     const id = Number(D.db.prepare('INSERT INTO account_delete_requests (user_id,username,party,status,note,at,source,contact,due_at,verified_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
       .run(uu.id, uu.username, party, 'بانتظار التنفيذ', String(b.note || '').trim().slice(0, 300), now, 'web', mask(contact), plusDays(now, DUE_DAYS), now).lastInsertRowid);
     D.audit(uu.username, 'account_delete_request', 'users', uu.username, { request: id, source: 'web', due_at: plusDays(now, DUE_DAYS) });
-    notifyManagers('طلب حذف حساب من الموقع', `الحساب ${uu.username} طلب حذف حسابه من صفحة الحذف. التنفيذ التلقائي بعد ٣٠ يوم (${plusDays(now, DUE_DAYS).slice(0, 10)}).`, '/staff/#/acctdel');
+    notifyManagers('طلب حذف حساب من الموقع', `الحساب ${uu.username} طلب حذف حسابه من صفحة الحذف. التنفيذ التلقائي بعد ${DUE_DAYS} يوم (${plusDays(now, DUE_DAYS).slice(0, 10)}).`, '/staff/#/acctdel');
     return send(res, 200, { ok: true, id, due_at: plusDays(now, DUE_DAYS), blocks }), true;
   }
 

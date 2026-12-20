@@ -303,7 +303,7 @@ function buildSnapshot(trip, extra) {
   const admin3 = nawlon == null ? null : r2m(nawlon * 0.03); // داخلي فقط
   const _ct = require('./compute').clientTotal(trip);   // EX-000033: إجمالي العميل (لا سعر الوحدة)
   const clientPreVat = _ct == null ? null : r2m(_ct + expC);   // 2026-12-09 (F2b): الأساس من client_price المحسوب (سعر الطن × الكمية + العطلة + الانتظار + الطريق + العمولة) — c_rate سعر الطن لوحده
-  const vatRate = trip.c_vat_rate != null ? +trip.c_vat_rate : 0.14;
+  const vatRate = trip.c_vat_rate != null ? +trip.c_vat_rate : vatCfgRate();
   const vatRecorded = (trip.c_vat_amt != null && trip.c_vat_amt !== '') ? +trip.c_vat_amt : null;   // 2026-12-09 (F2): c_vat نص ('نعم'/'لا') و+نص = NaN — الرقم في c_vat_amt
   const vat = vatRecorded != null ? r2m(vatRecorded) : (clientPreVat == null ? null : r2m(clientPreVat * vatRate));
   const clientTotal = (trip.cinv != null && +trip.cinv > 0) ? r2m(+trip.cinv) : (clientPreVat == null ? null : r2m(clientPreVat + (vatRecorded != null ? vatRecorded : 0)));   // 2026-12-09 (F2): الإجمالي من cinv
@@ -576,26 +576,30 @@ function section(n, title, body) {
 
 // 2026-12-09: قاعدة المحاسب للشروط — وعاء الضريبة بقى محسوب من البوليصة نفسها بدل علامة يدوية.
 // القاعدة المعتمدة: ١٤٪ على نقل البضائع، والوعاء إما الإجمالي قبل الضريبة (ديزل بائع) أو العمولة (ديزل وكيل) — الاتنين مسموحين.
+// نسبة الضريبة بتتقرا من الإعدادات (settings.vat_rate) — مفيش رقم مكتوب في الكود
+function vatCfgRate() { try { const S = (typeof D !== 'undefined' && D.getSettings && D.getSettings()) || {}; const v = +S.vat_rate; return (isFinite(v) && v > 0) ? v : 0.14; } catch (e) { return 0.14; } }
 function vatBaseCheck(snap, opCode) {
   const m = (snap && snap.money) || {};
   const r2 = (x) => Math.round(x * 100) / 100;
-  const rate = (m.vat_rate != null && m.vat_rate !== '') ? +m.vat_rate : 0.14;
+  const cfgRate = vatCfgRate();
+  const rate = (m.vat_rate != null && m.vat_rate !== '') ? +m.vat_rate : cfgRate;
   const vat = (m.vat != null && m.vat !== '') ? r2(+m.vat) : null;
   const total = (m.client_prevat != null && m.client_prevat !== '') ? +m.client_prevat : null;
   let comm = 0;
   try { const o = require('./compute').computeAll().maps.ops.get(opCode); comm = o ? (+o.commission_amt || 0) : 0; } catch (e) { comm = 0; }
   if (!comm) { try { const r = db.prepare('SELECT commission FROM operations WHERE code=?').get(opCode); comm = r ? (+r.commission || 0) : 0; } catch (e) {} }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
-  const onTotal = total == null ? null : r2(total * 0.14);
-  const onComm = comm > 0 ? r2(comm * 0.14) : null;
+  const onTotal = total == null ? null : r2(total * rate);
+  const onComm = comm > 0 ? r2(comm * rate) : null;
   const out = { key: 'vat_base', rate: rate, vat: vat, on_total: onTotal, on_commission: onComm, commission: comm };
   if (vat == null) return Object.assign(out, { ok: false, why: 'الضريبة غير محسوبة على البوليصة' });
-  if (Math.abs(rate - 0.14) > 1e-9) return Object.assign(out, { ok: false, why: 'نسبة الضريبة على البوليصة ' + r2(rate * 100) + '% ليست ١٤٪' });
+  const pctOf = (x) => r2(x * 100) + '%';
+  if (Math.abs(rate - cfgRate) > 1e-9) return Object.assign(out, { ok: false, why: 'نسبة الضريبة على البوليصة ' + pctOf(rate) + ' مش مطابقة لنسبة الإعدادات ' + pctOf(cfgRate) });
   const okT = onTotal != null && Math.abs(vat - onTotal) <= 0.01;
   const okC = onComm != null && Math.abs(vat - onComm) <= 0.01;
   const _m = String(m.vat_base_mode || 'value');
-  if (_m === 'commission') { if (onComm != null && Math.abs(vat - onComm) <= 0.01) return Object.assign(out, { ok: true, base: 'commission' }); return Object.assign(out, { ok: false, why: 'وعاء الضريبة على النقلة = العمولة، والضريبة المحسوبة ' + vat + ' ج.م ليست ١٤٪ على العمولة (' + (onComm == null ? 'العمولة غير مسجّلة' : onComm) + ')' }); }
+  if (_m === 'commission') { if (onComm != null && Math.abs(vat - onComm) <= 0.01) return Object.assign(out, { ok: true, base: 'commission' }); return Object.assign(out, { ok: false, why: 'وعاء الضريبة على النقلة = العمولة، والضريبة المحسوبة ' + vat + ' ج.م مش ' + pctOf(rate) + ' على العمولة (' + (onComm == null ? 'العمولة غير مسجّلة' : onComm) + ')' }); }
   if (okT || okC) return Object.assign(out, { ok: true, base: okT ? 'total' : 'commission' });
-  return Object.assign(out, { ok: false, why: 'الضريبة المحسوبة ' + vat + ' ج.م ليست ١٤٪ على الإجمالي (' + (onTotal == null ? '—' : onTotal) + ') ولا على العمولة (' + (onComm == null ? '—' : onComm) + ')' });
+  return Object.assign(out, { ok: false, why: 'الضريبة المحسوبة ' + vat + ' ج.م مش ' + pctOf(rate) + ' على الإجمالي (' + (onTotal == null ? '—' : onTotal) + ') ولا على العمولة (' + (onComm == null ? '—' : onComm) + ')' });
 }
 
 // أسباب قفل الطباعة (print-gate): كل سبب + مين مسؤول عنه
@@ -641,7 +645,7 @@ function gateReasons(snap, opts) {
   if (!opts || !opts.broker_reg_ready) r.push('تسجيل السجل التجاري والرقم الضريبي في الإعدادات (مدير النظام)');
   const vb = (opts && opts.vat_base) || null;
   const vatOk = !!(vb === true || (vb && vb.ok));
-  if (!vatOk) r.push('وعاء الضريبة على العمولة (قاعدة المحاسب: ١٤٪ على الإجمالي أو على العمولة)' + ((vb && vb.why) ? ' — ' + vb.why : ''));
+  if (!vatOk) r.push('وعاء الضريبة على العمولة (قاعدة المحاسب: النسبة من الإعدادات، على الإجمالي أو على العمولة)' + ((vb && vb.why) ? ' — ' + vb.why : ''));
   if (snap && snap.money && snap.money.vat_base_missing) { const _l = 'العمولة'; r.push('وعاء الضريبة المختار على النقلة (' + _l + ') والعمولة غير مسجلة — سجّل نسبة أو مبلغ العمولة، أو غيّر وعاء الضريبة'); }
   const MISS_AR = { 'route.from_place': 'مكان التحميل غير مسجَّل على العرض', 'route.to_place': 'مكان التنزيل غير مسجَّل على العرض' };
   for (const m of (snap.missing || [])) r.push((MISS_AR[m] ? MISS_AR[m] + ' — ' + m : m) + ' (الأوبريشن)');
@@ -657,7 +661,7 @@ function gateConditions(snap, opts) {
   const vbc = (opts && opts.vat_base) || null;
   const vatOk2 = !!(vbc === true || (vbc && vbc.ok));
   try { if (INS.policyGateOn()) out.push({ key: 'insure_policy', label: 'رقم وثيقة تأمين الناقل مسجَّل على الشاحنة', ok: !!(snap && snap.truck && String(snap.truck.ins_policy_no || '').trim()), owner: 'العمليات' }); } catch (e) {}
-  out.push({ key: 'vat_base', label: 'وعاء الضريبة على العمولة (قاعدة المحاسب: ١٤٪ على الإجمالي أو على العمولة)', ok: vatOk2, owner: 'المحاسب', why: (vbc && vbc.why) || null, detail: (vbc && typeof vbc === 'object') ? { rate: vbc.rate, vat: vbc.vat, on_total: vbc.on_total, on_commission: vbc.on_commission, base: vbc.base || null } : null });
+  out.push({ key: 'vat_base', label: 'وعاء الضريبة على العمولة (قاعدة المحاسب: النسبة من الإعدادات، على الإجمالي أو على العمولة)', ok: vatOk2, owner: 'المحاسب', why: (vbc && vbc.why) || null, detail: (vbc && typeof vbc === 'object') ? { rate: vbc.rate, vat: vbc.vat, on_total: vbc.on_total, on_commission: vbc.on_commission, base: vbc.base || null } : null });
   for (const c of (snap && snap.conditions) || []) out.push(Object.assign({ level: 'required' }, c));
   return out;
 }
