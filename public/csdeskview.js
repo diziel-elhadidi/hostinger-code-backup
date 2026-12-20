@@ -34,6 +34,22 @@
     ].join('\n');
     document.head.appendChild(s);
   }
+  // ---- تواريخ بالعُرف المصري: dd/mm/yyyy (قرار Main 2026-12-20: ممنوع MM/DD/YYYY) ----
+  function fmtD(v) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(v || '')); return m ? (m[3] + '/' + m[2] + '/' + m[1]) : (v ? String(v) : '—'); }
+  function fmtM(v) { var m = /^(\d{4})-(\d\d)$/.exec(String(v || '')); return m ? (m[2] + '/' + m[1]) : String(v || ''); }
+  function parseD(t) { var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(t || '').trim()); if (!m) return null; var d = +m[1], mo = +m[2], y = +m[3]; if (mo < 1 || mo > 12 || d < 1 || d > 31) return null; return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+  function parseM(t) { var m = /^(\d{1,2})\/(\d{4})$/.exec(String(t || '').trim()); if (!m) return null; var mo = +m[1], y = +m[2]; if (mo < 1 || mo > 12) return null; return y + '-' + String(mo).padStart(2, '0'); }
+  function box(ph, val) { return h('input', { type: 'text', dir: 'ltr', placeholder: ph, value: val, style: 'padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-family:inherit;width:110px;text-align:center' }); }
+  function dateInput(iso, onchange) {
+    var i = box('dd/mm/yyyy', fmtD(iso));
+    i.onchange = function () { var v = parseD(i.value); if (!v) { i.style.borderColor = '#b3261e'; return; } i.style.borderColor = ''; onchange(v); };
+    return i;
+  }
+  function monthInput(ym, onchange) {
+    var i = box('mm/yyyy', fmtM(ym));
+    i.onchange = function () { var v = parseM(i.value); if (!v) { i.style.borderColor = '#b3261e'; return; } i.style.borderColor = ''; onchange(v); };
+    return i;
+  }
   var nf = function (v, d) { return v == null || v === '' ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: d == null ? 1 : d }); };
   function table(head, rows) { return h('div', { class: 'csd-scroll' }, tableRaw(head, rows)); }
   function tableRaw(head, rows) { return h('table', { class: 'csd-tbl' }, h('thead', {}, h('tr', {}, head.map(function (x) { return h('th', {}, x); }))), h('tbody', {}, rows)); }
@@ -49,7 +65,7 @@
     css();
     if (!MONTH) MONTH = new Date().toISOString().slice(0, 7);
     main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'خدمة العملاء'), h('span', { class: 'sp' }),
-      h('span', { class: 'muted' }, 'الشهر'), h('input', { type: 'month', value: MONTH, onchange: function (e) { MONTH = e.target.value; window.pageCsdesk(main); }, style: 'padding:6px 8px;border:1px solid var(--line);border-radius:8px' })));
+      h('span', { class: 'muted' }, 'الشهر'), monthInput(MONTH, function (v) { MONTH = v; window.pageCsdesk(main); })));
     var tabs = h('div', { class: 'csd-tabs' });
     [['tickets', 'سجل التذاكر'], ['sat', 'رضا العميل']].forEach(function (t) {
       tabs.append(h('button', { class: 'chip' + (TAB === t[0] ? ' on' : ''), onclick: function () { TAB = t[0]; window.pageCsdesk(main); } }, t[1]));
@@ -78,7 +94,7 @@
         return h('tr', { onclick: function () { ticketModal(x, function () { window.pageCsdesk(main); }); } },
           h('td', {}, x.code), h('td', {}, x.party_name || x.party || '—'), h('td', {}, x.subject), h('td', {}, x.category || '—'), h('td', {}, x.priority || '—'),
           h('td', {}, x.overdue ? h('span', { style: 'color:#b3261e;font-weight:700' }, x.status + ' ⚠') : x.status),
-          h('td', { class: 'n' }, (x.opened_at || '').slice(0, 10)), h('td', { class: 'n' }, (x.due_at || '').slice(0, 10)), h('td', {}, x.assignee || '—'));
+          h('td', { class: 'n' }, fmtD(x.opened_at)), h('td', { class: 'n' }, fmtD(x.due_at)), h('td', {}, x.assignee || '—'));
       })), r.rows.length ? null : h('div', { class: 'muted' }, 'مفيش تذاكر لسه.')));
   }
 
@@ -105,7 +121,7 @@
         } catch (e) { msg.textContent = e.message; } finally { save.disabled = false; }
       };
       box.append(h('h3', {}, isNew ? 'تذكرة جديدة' : row.code + ' — ' + row.subject));
-      if (!isNew) box.append(h('div', { class: 'csd-row' }, h('span', { class: 'muted' }, 'فُتحت ' + (row.opened_at || '').slice(0, 16).replace('T', ' ')), h('span', { class: 'muted' }, 'المسؤول: ' + (row.assignee || '—'))));
+      if (!isNew) box.append(h('div', { class: 'csd-row' }, h('span', { class: 'muted' }, 'فُتحت ' + fmtD(row.opened_at)), h('span', { class: 'muted' }, 'المسؤول: ' + (row.assignee || '—'))));
       box.append(h('label', {}, 'العميل'), party, h('label', {}, 'النقلة'), op, h('label', {}, 'الموضوع'), subject,
         h('div', { class: 'csd-row' }, h('div', { style: 'flex:1' }, h('label', {}, 'النوع'), cat), h('div', { style: 'flex:1' }, h('label', {}, 'الأولوية'), pri)));
       if (!isNew) box.append(h('label', {}, 'الحالة'), st, h('label', {}, 'الحل'), res);
@@ -130,7 +146,7 @@
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'الرضا لكل عميل'),
       table(['العميل', 'تقييمات', 'المتوسط'], s.clients.map(function (c) { return h('tr', {}, h('td', {}, c.client), h('td', { class: 'n' }, c.n), h('td', { class: 'n' }, nf(c.avg, 2))); })), s.clients.length ? null : h('div', { class: 'muted' }, 'مفيش تقييمات في الشهر ده.')));
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'الاتجاه — ٦ شهور'),
-      table(['الشهر', 'المتوسط', 'عدد التقييمات'], s.trend.map(function (t) { return h('tr', {}, h('td', {}, t.month), h('td', { class: 'n' }, t.avg == null ? '—' : nf(t.avg, 2)), h('td', { class: 'n' }, t.n)); }))));
+      table(['الشهر', 'المتوسط', 'عدد التقييمات'], s.trend.map(function (t) { return h('tr', {}, h('td', {}, fmtM(t.month)), h('td', { class: 'n' }, t.avg == null ? '—' : nf(t.avg, 2)), h('td', { class: 'n' }, t.n)); }))));
     if (s.low && s.low.length) body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'تقييمات ١–٢ (محتاجة متابعة)'),
       table(['النقلة', 'العميل', 'التقييم', 'التعليق'], s.low.map(function (x) { return h('tr', {}, h('td', {}, x.operation), h('td', {}, x.party_name || x.party || '—'), h('td', { class: 'n' }, x.score), h('td', {}, x.comment || '—')); }))));
   }

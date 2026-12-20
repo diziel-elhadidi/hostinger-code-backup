@@ -34,6 +34,22 @@
     ].join('\n');
     document.head.appendChild(s);
   }
+  // ---- تواريخ بالعُرف المصري: dd/mm/yyyy (قرار Main 2026-12-20: ممنوع MM/DD/YYYY) ----
+  function fmtD(v) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(v || '')); return m ? (m[3] + '/' + m[2] + '/' + m[1]) : (v ? String(v) : '—'); }
+  function fmtM(v) { var m = /^(\d{4})-(\d\d)$/.exec(String(v || '')); return m ? (m[2] + '/' + m[1]) : String(v || ''); }
+  function parseD(t) { var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(t || '').trim()); if (!m) return null; var d = +m[1], mo = +m[2], y = +m[3]; if (mo < 1 || mo > 12 || d < 1 || d > 31) return null; return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+  function parseM(t) { var m = /^(\d{1,2})\/(\d{4})$/.exec(String(t || '').trim()); if (!m) return null; var mo = +m[1], y = +m[2]; if (mo < 1 || mo > 12) return null; return y + '-' + String(mo).padStart(2, '0'); }
+  function box(ph, val) { return h('input', { type: 'text', dir: 'ltr', placeholder: ph, value: val, style: 'padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-family:inherit;width:110px;text-align:center' }); }
+  function dateInput(iso, onchange) {
+    var i = box('dd/mm/yyyy', fmtD(iso));
+    i.onchange = function () { var v = parseD(i.value); if (!v) { i.style.borderColor = '#b3261e'; return; } i.style.borderColor = ''; onchange(v); };
+    return i;
+  }
+  function monthInput(ym, onchange) {
+    var i = box('mm/yyyy', fmtM(ym));
+    i.onchange = function () { var v = parseM(i.value); if (!v) { i.style.borderColor = '#b3261e'; return; } i.style.borderColor = ''; onchange(v); };
+    return i;
+  }
   var nf = function (v, d) { return v == null || v === '' ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: d == null ? 1 : d }); };
   var money = function (v) { return v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 }); };
   var pctTxt = function (v) { return v == null ? '—' : nf(v, 1) + '%'; };
@@ -56,8 +72,8 @@
     if (!MONTH) MONTH = today.slice(0, 7);
     if (!DATE) DATE = today;
     main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'الطاقة الاستيعابية'), h('span', { class: 'sp' }),
-      h('span', { class: 'muted' }, 'الشهر'), h('input', { type: 'month', value: MONTH, onchange: function (e) { MONTH = e.target.value; window.pageCapacity(main); }, style: 'padding:6px 8px;border:1px solid var(--line);border-radius:8px' }),
-      h('span', { class: 'muted' }, 'اليوم'), h('input', { type: 'date', value: DATE, onchange: function (e) { DATE = e.target.value; window.pageCapacity(main); }, style: 'padding:6px 8px;border:1px solid var(--line);border-radius:8px' })));
+      h('span', { class: 'muted' }, 'الشهر'), monthInput(MONTH, function (v) { MONTH = v; window.pageCapacity(main); }),
+      h('span', { class: 'muted' }, 'اليوم'), dateInput(DATE, function (v) { DATE = v; window.pageCapacity(main); })));
     var tabs = h('div', { class: 'cap-tabs' });
     [['coverage', 'التغطية والفجوة'], ['allocation', 'التوزيع بين العملاء'], ['reserve', 'حجز العربية'], ['fleet', 'استخدام الأسطول']].forEach(function (t) {
       tabs.append(h('button', { class: 'chip' + (TAB === t[0] ? ' on' : ''), onclick: function () { TAB = t[0]; window.pageCapacity(main); } }, t[1]));
@@ -76,7 +92,7 @@
     var r = await api('capacity/routes?month=' + encodeURIComponent(MONTH) + '&date=' + encodeURIComponent(DATE));
     var short = r.routes.filter(function (x) { return x.gap < 0; }).length;
     body.append(h('div', { class: 'cap-grid' },
-      h('div', { class: 'cap-c' }, h('div', { class: 'l' }, 'عربيات متاحة يوم ' + r.date), h('div', { class: 'n', dir: 'ltr', style: 'text-align:right' }, r.available_total + ' / ' + r.trucks_total)),
+      h('div', { class: 'cap-c' }, h('div', { class: 'l' }, 'عربيات متاحة يوم ' + fmtD(r.date)), h('div', { class: 'n', dir: 'ltr', style: 'text-align:right' }, r.available_total + ' / ' + r.trucks_total)),
       h('div', { class: 'cap-c ' + (short ? 'bad' : 'ok') }, h('div', { class: 'l' }, 'خطوط عليها نقص تغطية'), h('div', { class: 'n' }, short)),
       h('div', { class: 'cap-c' }, h('div', { class: 'l' }, 'خطوط متابَعة'), h('div', { class: 'n' }, r.routes.length)),
       h('div', { class: 'cap-c ' + (r.alerts.length ? 'warn' : 'ok') }, h('div', { class: 'l' }, 'تنبيهات'), h('div', { class: 'n' }, r.alerts.length))));
@@ -106,7 +122,7 @@
         try { await api('capacity/forecast', { method: 'POST', body: { route: row.route, period: MONTH, expected: exp.value, note: note.value } }); toast('اتحفظ التوقّع'); close(); done && done(); }
         catch (e) { msg.textContent = e.message; } finally { save.disabled = false; }
       };
-      box.append(h('h3', {}, 'الطلب المتوقع — ' + row.route), h('label', {}, 'عدد النقلات المتوقعة في ' + MONTH), exp, h('label', {}, 'ملاحظة'), note, msg,
+      box.append(h('h3', {}, 'الطلب المتوقع — ' + row.route), h('label', {}, 'عدد النقلات المتوقعة في ' + fmtM(MONTH)), exp, h('label', {}, 'ملاحظة'), note, msg,
         h('div', { class: 'cap-row' }, save, h('button', { class: 'btn ghost', onclick: close }, 'إلغاء')));
     });
   }
@@ -133,7 +149,7 @@
     add.onclick = function () { reserveModal(null, function () { window.pageCapacity(main); }); };
     body.append(h('div', { class: 'panel' }, h('div', { class: 'cap-row', style: 'justify-content:space-between' }, h('h4', { style: 'margin:0' }, 'حجوزات الـ٣٠ يوم القادمة'), add),
       table(['الحجز', 'العربية', 'الخط', 'من', 'إلى', 'الحالة', 'بواسطة', ''], r.rows.map(function (x) {
-        return h('tr', {}, h('td', {}, x.code), h('td', {}, x.truck), h('td', {}, x.route || '—'), h('td', { class: 'n' }, x.from_date), h('td', { class: 'n' }, x.to_date), h('td', {}, x.status), h('td', {}, x.by || '—'),
+        return h('tr', {}, h('td', {}, x.code), h('td', {}, x.truck), h('td', {}, x.route || '—'), h('td', { class: 'n' }, fmtD(x.from_date)), h('td', { class: 'n' }, fmtD(x.to_date)), h('td', {}, x.status), h('td', {}, x.by || '—'),
           h('td', {}, x.status !== 'ملغي' ? h('button', { class: 'btn ghost sm', onclick: async function () { if (!await askConfirm('تلغي الحجز ' + x.code + '؟', 'الغاء', true)) return; try { await api('capacity/reservations/' + encodeURIComponent(x.code), { method: 'POST', body: { status: 'ملغي' } }); toast('اتلغى الحجز'); window.pageCapacity(main); } catch (e) { toast(e.message, true); } } }, 'إلغاء') : null));
       })), r.rows.length ? null : h('div', { class: 'muted' }, 'مفيش حجوزات في الفترة دي.')));
   }
@@ -142,14 +158,14 @@
     overlay(function (box, close) {
       var truck = input({ type: 'text', placeholder: 'كود العربية (مثال: TR-001)', dir: 'ltr' });
       var route = input({ type: 'text', placeholder: 'الخط (مثال: القاهرة → الإسكندرية)' });
-      var f = input({ type: 'date', value: new Date().toISOString().slice(0, 10) });
-      var t = input({ type: 'date', value: new Date(Date.now() + 86400000).toISOString().slice(0, 10) });
+      var f = dateInput(new Date().toISOString().slice(0, 10), function () { });
+      var t = dateInput(new Date(Date.now() + 86400000).toISOString().slice(0, 10), function () { });
       var note = input({ type: 'text', placeholder: 'ملاحظة', maxlength: '200' });
       var msg = h('div', { class: 'cap-msg' });
       var save = h('button', { class: 'btn gold' }, 'حجز');
       save.onclick = async function () {
         msg.textContent = ''; save.disabled = true;
-        try { var rr = await api('capacity/reservations', { method: 'POST', body: { truck: truck.value.trim(), route: route.value.trim(), from_date: f.value, to_date: t.value, note: note.value } }); toast('اتحجزت ' + rr.code); close(); done && done(); }
+        try { var rr = await api('capacity/reservations', { method: 'POST', body: { truck: truck.value.trim(), route: route.value.trim(), from_date: parseD(f.value), to_date: parseD(t.value), note: note.value } }); toast('اتحجزت ' + rr.code); close(); done && done(); }
         catch (e) { msg.textContent = e.message; } finally { save.disabled = false; }
       };
       box.append(h('h3', {}, 'حجز عربية قبل النقلة'), h('label', {}, 'العربية'), truck, h('label', {}, 'الخط'), route,

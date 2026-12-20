@@ -41,9 +41,20 @@
     var up = v >= 0, good = invert ? !up : up;
     return h('span', { style: 'color:' + (good ? '#1a7f4b' : '#b3261e') }, (up ? '▲ ' : '▼ ') + nf(Math.abs(v), 1) + (unit || ''));
   }
-  function monthInput(val, onchange) {
-    var i = h('input', { type: 'month', value: val, style: 'padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-family:inherit' });
-    i.onchange = function () { if (i.value) onchange(i.value); };
+  // ---- تواريخ بالعُرف المصري: dd/mm/yyyy (قرار Main 2026-12-20: ممنوع MM/DD/YYYY) ----
+  function fmtD(v) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(v || '')); return m ? (m[3] + '/' + m[2] + '/' + m[1]) : (v ? String(v) : '—'); }
+  function fmtM(v) { var m = /^(\d{4})-(\d\d)$/.exec(String(v || '')); return m ? (m[2] + '/' + m[1]) : String(v || ''); }
+  function parseD(t) { var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(t || '').trim()); if (!m) return null; var d = +m[1], mo = +m[2], y = +m[3]; if (mo < 1 || mo > 12 || d < 1 || d > 31) return null; return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+  function parseM(t) { var m = /^(\d{1,2})\/(\d{4})$/.exec(String(t || '').trim()); if (!m) return null; var mo = +m[1], y = +m[2]; if (mo < 1 || mo > 12) return null; return y + '-' + String(mo).padStart(2, '0'); }
+  function box(ph, val) { return h('input', { type: 'text', dir: 'ltr', placeholder: ph, value: val, style: 'padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-family:inherit;width:110px;text-align:center' }); }
+  function dateInput(iso, onchange) {
+    var i = box('dd/mm/yyyy', fmtD(iso));
+    i.onchange = function () { var v = parseD(i.value); if (!v) { i.style.borderColor = '#b3261e'; return; } i.style.borderColor = ''; onchange(v); };
+    return i;
+  }
+  function monthInput(ym, onchange) {
+    var i = box('mm/yyyy', fmtM(ym));
+    i.onchange = function () { var v = parseM(i.value); if (!v) { i.style.borderColor = '#b3261e'; return; } i.style.borderColor = ''; onchange(v); };
     return i;
   }
   function table(head, rows) { return h('div', { class: 'kpi-scroll' }, tableRaw(head, rows)); }
@@ -87,7 +98,7 @@
     body.append(grid);
     body.append(h('div', { class: 'panel' }, h('h4', {}, 'آخر ٦ شهور'),
       table(['الشهر', 'نقلات', 'إيراد', 'الالتزام', 'العجز', 'الاستخدام', 'الهامش'], d.series.map(function (r) {
-        return h('tr', {}, h('td', {}, r.month), h('td', { class: 'n' }, nf(r.ops, 0)), h('td', { class: 'n' }, money(r.revenue)),
+        return h('tr', {}, h('td', {}, fmtM(r.month)), h('td', { class: 'n' }, nf(r.ops, 0)), h('td', { class: 'n' }, money(r.revenue)),
           h('td', { class: 'n' }, pctTxt(r.on_time)), h('td', { class: 'n' }, pctTxt(r.deficit)), h('td', { class: 'n' }, pctTxt(r.utilization)), h('td', { class: 'n' }, pctTxt(r.margin_pct)));
       }))));
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' },
@@ -114,7 +125,7 @@
         return h('tr', {}, h('td', {}, x.name), h('td', { class: 'n' }, nf(x.ops, 0)), h('td', { class: 'n' }, money(x.revenue)), h('td', { class: 'n' }, money(x.margin)), h('td', { class: 'n' }, pctTxt(x.margin_pct)), h('td', { class: 'n' }, nf(x.clients, 0)), h('td', { class: 'n' }, money(x.avg_price)), h('td', { class: 'n' }, pctTxt(x.share_pct)));
       })), b.rows.length ? null : h('div', { class: 'muted' }, 'مفيش نقلات منفّذة في الشهر ده.')));
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'تقرير مبيعات لكل موظف — ٣ شهور'),
-      table(['الموظف', pe.months[0], pe.months[1], pe.months[2], 'الفرق', 'أفضل عميل'], pe.rows.map(function (x) {
+      table(['الموظف', fmtM(pe.months[0]), fmtM(pe.months[1]), fmtM(pe.months[2]), 'الفرق', 'أفضل عميل'], pe.rows.map(function (x) {
         return h('tr', {}, h('td', {}, x.name),
           h('td', { class: 'n' }, money(x.months[0].revenue)), h('td', { class: 'n' }, money(x.months[1].revenue)), h('td', { class: 'n' }, money(x.months[2].revenue)),
           h('td', { class: 'n' }, deltaTxt(x.delta_pct, '%')),
@@ -138,7 +149,7 @@
   async function report(body, month) {
     var r = await api('kpi/report?month=' + encodeURIComponent(month));
     if (r.alerts && r.alerts.length) r.alerts.forEach(function (a) { body.append(h('div', { class: 'kpi-al ' + (a.level || 'info') }, a.text)); });
-    body.append(h('div', { class: 'panel' }, h('h4', {}, 'الحجم والربح — ' + r.month),
+    body.append(h('div', { class: 'panel' }, h('h4', {}, 'الحجم والربح — ' + fmtM(r.month)),
       table(['البند', 'القيمة'], [
         h('tr', {}, h('td', {}, 'نقلات (كلها / منفّذة / مفتوحة / ملغاة)'), h('td', { class: 'n' }, [r.volume.ops, r.volume.delivered, r.volume.open, r.volume.cancelled].join(' / '))),
         h('tr', {}, h('td', {}, 'الإيراد'), h('td', { class: 'n' }, money(r.volume.revenue))),
