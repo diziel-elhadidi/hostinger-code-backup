@@ -102,6 +102,11 @@ function recordEnd(opCode, o) { o = o || {}; try {
   if (!has(code, NUM.COLLECT)) rec(code, NUM.COLLECT, { user: 'system', role: 'system', approx: 1, reason: 'مكمّلة تلقائياً' });
   rec(code, NUM.END, { user: o.user || 'system', role: o.role || 'system', event_at: o.event_at || undefined, reason: o.reason || 'إقفال حساب الرحلة' });
   return true; } catch (e) { return false; } }
+// UJ-DISP-11-12: نزاع مالي مفتوح على النقلة بيمنع القفل المالي — الشروط في مسار القفل (server.js)
+function openFinancialDispute(opCode) { try {
+  const code = String(opCode || ''); if (!code) return null;
+  return D.db.prepare("SELECT code,type,status,title FROM incidents WHERE operation=? AND type='نزاع مالي' AND COALESCE(status,'') NOT IN ('تم الحل','مغلق بدون حل') ORDER BY id LIMIT 1").get(code) || null;
+} catch (e) { return null; } }
 // على النقلة عهدة؟ (علم أو مبلغ مخصوم أو سجل عهدة ساري)
 function custodyRequired(o) { try {
   if (!o) return false;
@@ -183,5 +188,5 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }
     D.tx(() => rec(o.code, st, { user: u.username, role: u.role, event_at: at, reason: why || null })); D.bump(); if (st === 13) { try { require('./weightdeficit').check(o.code, u.username); } catch (e) {} } return send(res, 200, { ok: true, stages: view(o.code) }), true; }
   return false; }
-module.exports = { route, rec, has, view, backfill, ensureAssigned, stageNoOf, offerRequest, tripCreated, markCustody, recordEnd, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
+module.exports = { route, rec, has, view, backfill, ensureAssigned, stageNoOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
 try { const n = module.exports.backfill(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }
