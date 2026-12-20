@@ -111,6 +111,59 @@ function guard(opCode, u, input, comp) {
   throw e;
 }
 
+// ---- بوابة التحرك من غير ديبوزيت (UJ-DEP-26) ----
+// المطلوب قبل التحرك هو نصيب العربون وحده من جدول السداد (paysched[0])، مش نصيب الوصول كمان.
+// نفس الوضع والاستثناء بتاع بوابة التحميل: warn بيسجل، block بيمنع، off بيسيبها.
+function requiredMove(comp, opCode) {
+  const o = comp.maps.ops.get(opCode);
+  if (!o) return 0;
+  const p = PS.pcts();
+  return r2(num(o.client_price) * p[0] / 100);
+}
+
+function checkMove(opCode, comp) {
+  try { comp = comp || K.computeAll(); } catch (e) { return { ok: true, why: 'COMPUTE_FAILED', mode: mode() }; }
+  const o = comp.maps.ops.get(opCode);
+  if (!o) return { ok: true, why: 'NO_OP', mode: mode() };
+  if (String(o.status || '') === 'ملغاة') return { ok: true, why: 'CANCELED', mode: mode() };
+  const m = mode();
+  if (m === 'off') return { ok: true, why: 'OFF', mode: m };
+  const base = num(o.client_price);
+  if (!(base > 0)) return { ok: true, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0] };
+  const paid = paidFor(comp, opCode);
+  const req = requiredMove(comp, opCode);
+  const missing = r2(Math.max(0, req - paid.collected));
+  return {
+    ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur), pct: PS.pcts()[0],
+    required: req, collected: paid.collected, missing, base,
+  };
+}
+
+// حارس مرحلة «تحرك للحميل» (٥): بيرمي 400 في وضع block، وبيسجل في warn.
+function guardMove(opCode, u, input, comp) {
+  const r = checkMove(opCode, comp);
+  const m = r.mode || mode();
+  if (r.ok || m === 'off') return r;
+  if (r.why === 'NO_PRICE') return r;   // من غير سعر مفيش مبلغ نحاسبه — بنسجل ومش بنمنع
+  const who = (u && (u.name || u.username)) || 'system';
+  const why = String((input && (input.pay_gate_override || input.move_override)) || '').trim().slice(0, 300);
+  let boss = false;
+  try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
+  if (boss && why.length >= 5) {
+    try { D.audit(who, 'move_pay_gate_override', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, reason: why }); } catch (e) { }
+    return Object.assign({ override: true }, r);
+  }
+  if (m === 'warn') {
+    try { D.audit(who, 'move_pay_gate_warn', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, role: (u && u.role) || null }); } catch (e) { }
+    return Object.assign({ warn: true }, r);
+  }
+  const e = new Error('مفيش تحرك للتحميل قبل ديبوزيت الحجز: ' + (r.pct || 0) + '% = ' + (r.required || 0).toLocaleString('en-US') + ' ' + r.cur +
+    '، والمتحصل المعتمد على النقلة ' + (r.collected || 0).toLocaleString('en-US') + ' ' + r.cur +
+    ' — ناقص ' + (r.missing || 0).toLocaleString('en-US') + ' ' + r.cur + '. سجّل التحصيل، أو استثناء بسبب مكتوب من مسؤول مالي.');
+  e.status = 400; e.code = 'MOVE_PAY_GATE';
+  throw e;
+}
+
 // حالة البوابة للأسبوع التجريبي: الوضع + عدّاد التحذيرات والاستثناءات + آخر الصفوف
 function status() {
   const since = new Date(Date.now() - 7 * 24 * 3600e3).toISOString();
@@ -140,4 +193,4 @@ async function route({ res, p, method, u, send, forbid, nf }) {
   throw nf();
 }
 
-module.exports = { mode, check, guard, paidFor, required, status, route, MODES, KEY, DEF_MODE };
+module.exports = { mode, check, checkMove, guard, guardMove, paidFor, required, requiredMove, status, route, MODES, KEY, DEF_MODE };

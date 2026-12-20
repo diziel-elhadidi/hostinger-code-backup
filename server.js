@@ -2139,6 +2139,7 @@ async function apiInner(req, res, url) {
   if (await require('./drvrequests').route(ctx)) return;   // UJ-DRV-11: تقرير طلبات السواقين
   if (await require('./projaccess').route(ctx)) return;   // UJ-PROJ-07 + UJ-PROJ-05: التفويض بالنيابة وعزل المشاريع
   if (await require('./disputeins').route(ctx)) return;   // UJ-DISP-07-1: تلف البضاعة والتأمين
+  if (await require('./incidentscen').route(ctx)) return;   // UJ-DISP-11-4/5/6/10/11: مسار دليل سيناريوهات التشغيل الخمسة
   if (await require('./socialauto').route(ctx)) return;   // UJ-SOC-3: النشر التلقائي (بموافقة بشرية)
   if (await require('./campaignlink').route(ctx)) return;   // UJ-VID-4: ربط المحتوى بحملة
   if (await require('./axleload').route(ctx)) return;   // 2026-12-14: حدود الحمولة القانونية (ملحق أ) - قراءة بس
