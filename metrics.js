@@ -39,4 +39,25 @@ function range(from, to) {
     cost_per_ton_km: { sample: tkN, avg: tkN ? +(tkCost / tkTons).toFixed(2) : null, currency: 'EGP', note: tkN ? 'متوسط تكلفة المورد للطن-كيلومتر' : 'لا عيّنة: يحتاج نقلة فيها كيلومترات + طن + سعر مورد' }
   };
 }
-module.exports = { ensure, range };
+// ============================================================================
+// UJ-TRUCK-08 — حفظ الإسناد: العربية والسواق لما يتحفظوا على النقلة، وقت الإسناد ومين أسند
+// لازم يتكتبوا. قبل كده كان الوقت بيتكتب بس لما العربية تتغير؛ لو العربية كانت متسجلة والسواق
+// هو اللي اتسند، الحقول كانت تفضل فاضية والنقلة تبان من غير إسناد في معايير القياس.
+// القاعدة: العربية اتغيرت = ختم جديد. ولا يوجد ختم أصلًا والعربية والسواق بقوا على النقلة = ختم.
+// والختم الموجود ما يتكتبش عليه (الوقت الحقيقي للإسناد ما يتزحلقش).
+function assignStamp(existing, full, user, nowISO) {
+  const e = existing || null;
+  const f = full || {};
+  const truckNow = String(f.truck == null ? (e && e.truck) || '' : f.truck).trim();
+  const driverNow = String(f.driver == null ? (e && e.driver) || '' : f.driver).trim();
+  const truckChanged = !!truckNow && (!e || truckNow !== String(e.truck || '').trim());
+  const noStamp = !(e && String(e.assigned_at || '').trim());
+  const bothOnTrip = !!truckNow && !!driverNow;
+  if (!truckChanged && !(noStamp && bothOnTrip)) return null;
+  const at = String(nowISO || '').trim() || new Date().toISOString();
+  const by = String((user && (user.username || user.name)) || '').trim();
+  const src = String((e && e.assigned_source) || '').trim();
+  return { assigned_at: at, assigned_by: by, assigned_source: src || 'staff' };
+}
+
+module.exports = { ensure, range, assignStamp };
