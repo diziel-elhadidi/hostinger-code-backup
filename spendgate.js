@@ -70,7 +70,7 @@ function check({ entity, code, amount, cur, requester, party, operation, user, b
   try {
     const m = g.notice({ amount: amount, cur: cur || 'EGP', party: party || null, operation: operation || null, reason: v.reason, threshold: v.threshold });
     const ids = ownerIds();
-    if (ids.length && NT && typeof NT.safe === 'function') NT.safe(() => NT.notify(ids, { title: m.title, body: m.lines.join(' · '), tag: entity + ':' + code }));
+    if (ids.length && NT && typeof NT.safe === 'function') NT.safe(() => NT.notify(ids, { title: m.title, body: m.lines.join(' · '), tag: 'spend-' + entity + ':' + code }));   // بادئة spend: مفتاح أولوية الإشعار (UJ-NT-03)
   } catch (e) { /* الإشعار مش شرط للتحقق — الطلب متسجل في money_confirms */ }
   const why = v.reason === 'above_tier_ceiling' ? 'المبلغ فوق سقف الشريحة العليا (' + Number(v.threshold || 0).toLocaleString('en-US') + ' جنيه) — يلزمه توقيع ثانٍ'
     : v.reason === 'unknown_requester' ? 'منشئ الحركة مش معروف'
