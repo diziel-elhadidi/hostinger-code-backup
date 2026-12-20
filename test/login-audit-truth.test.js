@@ -13,7 +13,7 @@ fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: tru
 fs.writeFileSync(path.join(D, '.drill'), '');
 // 2026-12-18 (أمر main): المصدر من مكان الملف نفسه مش من مكان التشغيل — ولو مش موجود، skip واضح بدل ENOENT.
 const SRC_DB = process.env.DZ_SRC_DB || path.join(ROOT, '..', 'ops-data', 'app.db');   // 2026-12-19: مسار الـCI
-if (!fs.existsSync(SRC_DB)) { console.log('SKIP: no source db — ' + SRC_DB); process.exit(0); }
+if (!fs.existsSync(SRC_DB)) { console.error('FAIL: مفيش قاعدة مصدر — ' + SRC_DB + ' — التيست مامتحنش حاجة، والعدّاد الأخضر الكاذب ممنوع (٢٠ ديسمبر ٢٠٢٦). لو التخطّي مقصود في بيئة معينة، حدّد DIZIEL_ALLOW_SKIP=1 صراحةً.'); process.exit(process.env.DIZIEL_ALLOW_SKIP === '1' ? 0 : 1); }
 fs.copyFileSync(SRC_DB, path.join(D, 'app.db'));
 process.env.DATA_DIR = D;
 const DB = require(path.join(ROOT, 'db'));
