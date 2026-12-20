@@ -117,9 +117,12 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     if (!tokenOk(req) && !staff) throw forbid('توكن غير صحيح');
     const tasks = listTasks(url.searchParams.get('limit'));
     const requests = listRequests(url.searchParams.get('requests_limit'));
+    // WP-27: ملخص توزيع أرباح الشركاء للشهر اللي فات — سطر واحد للتقرير الشهري (partners=0 يقفله)
+    let partner_monthly = null;
+    if (url.searchParams.get('partners') !== '0') { try { partner_monthly = require('./partners').monthlyReport(require('./partners').lastMonth(), 'EGP'); } catch (e) { partner_monthly = null; } }
     send(res, 200, {
       ok: true, version: 1, served_at: new Date().toISOString(),
-      counts: countsOf(tasks), tasks: tasks, requests: requests
+      counts: countsOf(tasks), tasks: tasks, requests: requests, partner_monthly: partner_monthly
     });
     return true;
   }

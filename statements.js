@@ -10,6 +10,8 @@ const GTYPE = {
   'الموردين': 'liability', [A.hold]: 'liability', [A.vat]: 'liability', [A.wht_out]: 'liability', [A.tax_settle]: 'liability', [A.wo]: 'liability',
   [A.ins_rev]: 'revenue', [A.ins_cost]: 'expense', [A.ins_pay]: 'liability', [A.rev]: 'revenue', [A.comm]: 'revenue', [A.other_rev]: 'revenue',
   [A.cost]: 'expense', [A.other_cost]: 'expense', [A.exp]: 'expense',
+  // أرباح الشركاء (WP-27): مستحق للشركاء = خصم، والتوزيع = حقوق ملكية سالبة
+  'أرباح موزعة مستحقة للشركاء': 'liability', 'توزيعات أرباح الشركاء': 'equity',
 };
 const typeOf = (g) => GTYPE[g] || 'asset';
 const TYPE_AR = { asset: 'الأصول', liability: 'الخصوم', equity: 'حقوق الملكية', revenue: 'الإيرادات', expense: 'المصروفات والتكاليف' };
@@ -58,8 +60,9 @@ function balanceSheet(cur, to) {
   const liab = groups.filter(g => g.type === 'liability').map(g => ({ group: g.group, amount: round2(g.credit - g.debit) })).filter(x => x.amount);
   const income = round2(groups.filter(g => g.type === 'revenue').reduce((s, g) => s + (g.credit - g.debit), 0) - groups.filter(g => g.type === 'expense').reduce((s, g) => s + (g.debit - g.credit), 0));
   const tA = round2(assets.reduce((s, x) => s + x.amount, 0)), tL = round2(liab.reduce((s, x) => s + x.amount, 0));
-  const equity = [{ group: 'الأرباح المحتجزة (صافي النتيجة حتى التاريخ)', amount: income }];
-  const tEq = income;
+  const eqGroups = groups.filter((g) => g.type === 'equity').map((g) => ({ group: g.group, amount: round2(g.credit - g.debit) })).filter((x) => x.amount);
+  const equity = [{ group: 'الأرباح المحتجزة (صافي النتيجة حتى التاريخ)', amount: income }, ...eqGroups];
+  const tEq = round2(income + eqGroups.reduce((s2, x) => s2 + x.amount, 0));
   return { cur: cur || K.BASE, currencies, to: to || null, assets, liabilities: liab, equity, total_assets: tA, total_liabilities: tL, total_equity: tEq, net_profit: income, balanced: Math.abs(tA - (tL + tEq)) < 0.01, diff: round2(tA - (tL + tEq)) };
 }
 
