@@ -103,6 +103,12 @@ const DEFAULT_LISTS = {
 };
 const LOAD_CATS = [['خفيفة (أقل من 3 طن)',0],['متوسطة (3 إلى أقل من 10)',3],['ثقيلة (10 إلى أقل من 40)',10],['ثقيلة جداً (40 إلى أقل من 60)',40],['حمولات خاصة (60 طن فأكثر)',60]];
 const DEFAULT_SETTINGS = {
+  // WP-13 (القرار ٧ لسه عند محمد): إقرار العميل على العهدة — إلكتروني/ورقي ومين يقر.
+  // المسارين شغالين، والافتراضي مؤقت لحد قرار محمد (custody_client_ack_decided=false).
+  custody_client_ack_mode: 'electronic',   // electronic | paper | both
+  custody_client_ack_signer: 'either',     // client | delegate | either
+  custody_client_ack_gate: true,           // الشرط الخامس في بوابة التحرك من التحميل
+  custody_client_ack_decided: false,       // false = الافتراضي مؤقت (معلّم في الشاشة)
   // 2026-12-15 (قرار main): بوابة مستندات الرخصة — false = تحذير والنقلة تعدي، true = منع صريح
   docs_gate_enforce: false,
   // 2026-12-15 (قاعدة محمد): منع تسجيل عربية على مالك من غير تليفون + بطاقة رقم قومي + تطابق اسم الرخصة — false = تسجيل بس بدون منع
@@ -478,7 +484,11 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
       F('code','رقم العهدة','text',{auto:true,w:100}), F('date','التاريخ','date',{req:true,def:'today',imm:true}), C('state','الحالة','text',Object.assign({filter:'select'},badge({'سارية':G.ok,'بانتظار الاعتماد':G.warn,'مرفوضة':G.bad,'ملغاة':'#BFBFBF'}))),
       F('operation','النقلة','ref',{ref:'operations',req:true,imm:true}), C('route','خط السير','text'), C('client_name','العميل','text',{filter:'select'}), C('supplier_name','المورد','text',{filter:'select'}), C('plate','الشاحنة','text'), C('driver_name','السائق','text'),
       F('side','تُخصم من','select',{opts:'custody_sides',req:true,imm:true,filter:'select',hint:'العميل والمورد: العميل سلّم السائق نقدية (تتخصم من مستحقنا عند العميل ومن مستحق المورد). المورد فقط: سلفة من الشركة للمورد أو السائق. العميل فقط: مبلغ استلمته الشركة مقدماً من العميل على النقلة.'}),
-      F('amount','المبلغ','money',{req:true,imm:true}), F('method','طريقة الدفع','select',{opts:'payment_methods'}), F('received_by','المستلم','text'), F('doc_no','رقم الإيصال','text'), F('notes','ملاحظات','textarea'),
+      F('amount','المبلغ','money',{req:true,imm:true}), F('method','طريقة الدفع','select',{opts:'payment_methods'}), F('received_by','المستلم','text'), F('doc_no','رقم الإيصال','text'),
+      // WP-13: مكان العهدة ووقتها (بيتعبّوا من مرحلة الوصول للتحميل) + تفويض بالنيابة
+      F('custody_place','مكان العهدة','text',{hint:'بيتعبى تلقائياً من مرحلة «الوصول للتحميل»، ويتعدل لو المكان اتسجل غلط.'}), F('custody_at','وقت العهدة','text',{hint:'بيتعبى تلقائياً من وقت الوصول للتحميل (ISO).'}), F('custody_place_source','مصدر المكان والوقت','text',{noform:true,hidden:true,nosheet:true}),
+      F('delegate_name','المفوَّض بالنيابة','text',{hint:'لو اللي استلم أو أقر مش العميل نفسه.'}), F('delegate_role','صفة المفوَّض','text'), F('delegate_at','وقت التفويض','text'), F('delegate_doc','مستند التفويض','text'), F('delegate_by','سجّل التفويض','text',{noform:true,nosheet:true}),
+      F('notes','ملاحظات','textarea'),
       // الأوبريشن يسجّل العهدة اللي السائق استلمها من العميل، ولا تدخل حساب النقلة إلا بعد اعتماد الحسابات
       F('review','مراجعة الحسابات','text',{noform:true,hidden:true}), F('reported_by','سجّلها','text',{noform:true}), F('review_by','قرار الحسابات من','text',{noform:true}), F('review_at','تاريخ القرار','date',{noform:true}), F('review_note','سبب الرفض','text',{noform:true}),
       F('void','ملغاة','text',{noform:true,hidden:true}), F('void_reason','سبب الإلغاء','text',{noform:true}), F('void_by','ألغاها','text',{noform:true}), F('void_at','تاريخ الإلغاء','date',{noform:true}) ] },
