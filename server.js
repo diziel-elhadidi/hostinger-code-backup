@@ -2494,7 +2494,8 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   if (await require('./tax').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
   if (await require('./backup').route({ req, res, url, p, method, u, send, forbid })) return;
   if (await require('./rent').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, visibleRow })) return;
-  if (await AS.route({ res, url, p, method, u, send, nf, canSeeFin })) return;   // المساعد الداخلي: بحث / أسئلة جاهزة / دليل خطوات
+  if (await AS.route({ req, res, url, p, method, u, send, nf, bad, forbid, readBody, canSeeFin })) return;   // المساعد الداخلي: بحث / أسئلة جاهزة / دليل خطوات + إجراءات وتقرير وسجل ومصادر (assist2)
+  if (await require('./docscore').route({ req, res, url, p, method, u, send, readBody, nf })) return;   // نسبة التوثيق: البوابات · النواقص · المشروع · الاعتماد قبل الاحتساب
   if (await require('./assist-voice').route({ req, res, url, p, method, u, send, nf, bad, forbid, readBody, canSeeFin })) return;   // المساعد الصوتي: كلام→نص + رد + صوت
   if (await TR.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // التتبع المباشر على الخريطة
 
@@ -3172,7 +3173,7 @@ function serveStatic(req, res, url) {
     if (/(\.(pre-[^.\/]*|bak|bak-.*|orig|old|save|swp|sql|log)$|-(bak|old|backup)([-.\/].*)?$|\.v3-.*$|(^|[-.\/])backup([-.\/]|$))/i.test(dec)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); } }
   // 2026-12-11 (خط الإغلاق، قرار المالك عبر Main): صفحات الستاف اتنقلت لـprivate/ ومش موجودة في public/ خلاص.
   // تُقدَّم من Node بعد التحقق من الجلسة فقط. القايمة المفتوحة (PUBLIC_HTML) طبقة تانية للمسارات النضيفة.
-  { const PRIV_PAGES = { '/changelog.html': 1, '/docs.html': 1, '/today-mock.html': 1, '/today-mock-en.html': 1, '/dash.html': 1, '/control.html': 1, '/hq.html': 1, '/room.html': 1, '/staff-reports.html': 1, '/pricing-calc.html': 1, '/mock-req.html': 1, '/assistant.html': 1, '/trackpub.html': 1, '/chat.html': 1 };
+  { const PRIV_PAGES = { '/docscore.html': 1, '/changelog.html': 1, '/docs.html': 1, '/today-mock.html': 1, '/today-mock-en.html': 1, '/dash.html': 1, '/control.html': 1, '/hq.html': 1, '/room.html': 1, '/staff-reports.html': 1, '/pricing-calc.html': 1, '/mock-req.html': 1, '/assistant.html': 1, '/trackpub.html': 1, '/chat.html': 1 };
     const PUB_HTML = new Set(['/index.html', '/privacy.html', '/offline.html', '/partners.html', '/quote.html', '/join.html', '/track.html', '/twofa.html', '/bol_notfound.html', '/google9742a9a999cd1d0b.html', '/account-deletion.html', '/account-deletion-en.html', '/report.html', '/share.html', '/plan4.html', '/snt-quote.html']);
     const bn = String(f);
     if (PRIV_PAGES[bn]) {

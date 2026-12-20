@@ -71,7 +71,8 @@ function ctxOf(p, method, body) { readBody.body = JSON.stringify(body || {}); re
   last = null; await A2.route(ctxOf(['assist', 'answer', 'ops_active'], 'GET'));
   const ans = last.body;
   ok(Array.isArray(ans.sources) && ans.sources.length >= 3, 'الإجابة فيها مصادر', JSON.stringify(ans.sources));
-  ok(ans.sources.some((s) => s.kind === 'table' && s.ref === 'operations'), 'المصدر بيقول الجدول: operations');
+  ok(ans.sources.some((s) => s.kind === 'table' && /العمليات/.test(s.ar)), 'المصدر بيقول البيانات بالعربي: العمليات');
+  ok(!ans.sources.some((x) => /^[a-z_]+$/.test(String(x.ref || '')) && x.kind === 'table'), 'اسم الجدول الداخلي مش ظاهر في النص (صفر كود داخلي)');
   ok(ans.sources.some((s) => s.kind === 'screen' && s.link === '#/operations'), 'المصدر بيقول الشاشة و رابطها');
   ok(ans.sources.some((s) => s.kind === 'as_of' && s.value), 'المصدر فيه وقت الحساب');
   eq(ans.sources.find((s) => s.kind === 'count').value, 3, 'المصدر فيه عدد الصفوف المحسوبة (3)');

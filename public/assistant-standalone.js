@@ -196,7 +196,8 @@
     var box = el('div', 'dzv-src');
     box.append(el('div', 'dzv-h', 'مصدر الإجابة'));
     a.sources.forEach(function (s) {
-      var line = el('div', 'dzv-muted', (s.ar || '') + (s.value != null ? ': ' + s.value : '') + (s.ref && !s.link ? ' — ' + s.ref : ''));
+      var line = el('div', 'dzv-muted', (s.ar || '') + (s.value != null ? ': ' : '') + (s.ref && !s.link && s.kind !== 'table' && String(s.ar || '').indexOf(String(s.ref)) < 0 ? ' — ' + s.ref : ''));
+      if (s.value != null) { var vv = el('span', null, String(s.value)); vv.dir = 'ltr'; line.append(vv); }
       if (s.link) {
         var b = el('button', 'dzv-chip', 'افتح ' + (s.ar || 'الشاشة')); b.type = 'button';
         b.addEventListener('click', function () { openRoute(s.link); });
@@ -250,7 +251,7 @@
       var r = await jget('assist/report');
       clear();
       var box = el('div', 'dzv-turn');
-      box.append(el('div', 'dzv-q', 'تقرير دورك — ' + (r.role || '')));
+      box.append(el('div', 'dzv-q', 'تقرير دورك — ' + (r.role_ar || r.role || '')));
       (r.sections || []).forEach(function (sec) {
         box.append(el('div', 'dzv-h', sec.title));
         var t = el('table', 'dzv-tbl');

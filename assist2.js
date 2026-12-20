@@ -90,6 +90,8 @@ function blockedAction(a) {
 }
 
 // ---------- UJ-AI-8: مصدر الإجابة ----------
+const TABLE_AR = { operations: 'العمليات', trucks: 'الشاحنات', trailers: 'المقطورات', drivers: 'السائقين', parties: 'الأطراف', places: 'الأماكن', place_docs: 'مستندات الأماكن', ledger: 'الحسابات', attachments: 'المستندات', tasks: 'المهام', expenses: 'المصروفات', employees: 'الموظفين', projects: 'المشاريع' };
+const ROLE_AR = { admin: 'مدير النظام', executive: 'تنفيذي', operations: 'تشغيل', sales: 'مبيعات', accountant: 'محاسب', fin_mgr: 'مدير مالي', data: 'مسؤول بيانات', reviewer: 'مراجع', driver: 'سواق', portal: 'عميل', agent: 'وكيل' };
 const GROUP_SRC = {
   'العمليات': { table: 'operations', screen: '#/operations' },
   'الأسطول': { table: 'trucks', screen: '#/trucks' },
@@ -115,7 +117,7 @@ function sourcesFor(api, x, id, a) {
   const q = qs.find((i) => i.id === id) || {};
   const map = ID_SRC[id] || GROUP_SRC[q.g] || { table: '', screen: '' };
   const out = [];
-  if (map.table) out.push({ kind: 'table', ar: 'الجدول', en: 'Table', ref: map.table });
+  if (map.table) out.push({ kind: 'table', ar: 'بيانات ' + (TABLE_AR[map.table] || map.table), en: 'Source table', ref: TABLE_AR[map.table] || map.table });
   const screen = (a && a.more) || map.screen;
   if (screen) out.push({ kind: 'screen', ar: 'الشاشة', en: 'Screen', ref: screen, link: screen });
   out.push({ kind: 'count', ar: 'عدد الصفوف المحسوبة', en: 'Rows counted', value: a ? a.total : 0 });
@@ -250,7 +252,7 @@ function report(x) {
   let docs = null;
   try { const DS = ENV.DS || require('./docscore'); if (DS && DS.canSee && DS.canSee(role)) docs = DS.report({ limit: 5 }); } catch (e) { docs = null; }
   if (docs && docs.total) push('التوثيق', 'Documentation', [{ ar: 'سجلات ناقصة', en: 'Incomplete records', value: docs.total }, { ar: 'أقل سجلات توثيقًا', en: 'Lowest scores', value: (docs.rows || []).slice(0, 3).map((r) => r.name + ' (' + r.score + '٪)').join(' · ') || '—' }], '#/docscore');
-  return { role, at: nowISO(), period: 'live', sections: sec, actions: actionsFor(x), questions: (x.api && x.api.menu ? x.api.menu().questions.length : null) };
+  return { role, role_ar: ROLE_AR[role] || role, at: nowISO(), period: 'live', sections: sec, actions: actionsFor(x), questions: (x.api && x.api.menu ? x.api.menu().questions.length : null) };
 }
 
 // ---------- المسارات ----------
