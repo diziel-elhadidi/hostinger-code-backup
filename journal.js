@@ -10,7 +10,7 @@ const M = require('./meta'); const K = require('./compute'); const D = require('
 const { N, round2, blank } = K;
 const ACC = { ins_rev: 'إيرادات تأمين بضاعة', ins_cost: 'تكلفة تأمين بضاعة', ins_pay: 'مستحق لشركات التأمين', comm: 'إيرادات عمولات', wht_in: 'ضرائب مخصومة من العملاء (لنا عند المصلحة)', wht_out: 'ضرائب خصم وتحصيل (مستحقة للمصلحة)', tax_settle: 'تسويات ضريبية', rev: 'إيرادات النقل', vat: 'ضريبة القيمة المضافة', cost: 'تكلفة النقل', hold: 'موردين تحت التسوية', other_rev: 'إيرادات أخرى', other_cost: 'تكاليف موردين أخرى', exp: 'مصروفات عامة', wait: 'عُهد على نقلات غير مسعّرة', wo: 'إيرادات أوامر شغل لم تُنفذ بعد' };
 const KIND = { wht: 'خصم ضريبي', vat: 'ضريبة مؤكدة', tax: 'سداد ضريبة', cinv: 'فاتورة عميل', sinv: 'فاتورة مورد', shold: 'فاتورة مورد (تحت التسوية)', cust: 'عهدة', recog: 'اعتراف إيراد', recv: 'تحصيل من عميل', pay: 'سداد لمورد', charge: 'مستحق يدوي', exp: 'مصروف عام' };
-const ORDER = [KIND.cinv, KIND.recog, KIND.vat, KIND.shold, KIND.sinv, KIND.cust, KIND.charge, KIND.recv, KIND.pay, KIND.wht, KIND.tax, KIND.exp];
+const ORDER = [KIND.cinv, KIND.recog, KIND.vat, KIND.shold, KIND.sinv, KIND.cust, KIND.charge, KIND.recv, KIND.pay, KIND.wht, KIND.tax, KIND.exp, 'توزيع أرباح الشركاء', 'صرف أرباح الشركاء'];
 
 function build(opts) {
   const c = K.computeAll(); const R = (opts && opts.showTest) ? c.R : K.dropTest(c.R);   // بيانات الاختبار مستثناة من الدفتر افتراضياً
@@ -84,6 +84,9 @@ function build(opts) {
     else add(x.date, x.code, KIND.tax, `سداد ضريبة القيمة المضافة عن ${x.period}`, [[g(ACC.vat), a, 0], [cash(x.method), 0, a]], more); }
   // ---- المصروفات العامة المعتمدة ----
   for (const x of R.expenses || []) { if (x.status !== 'معتمد') continue; add(x.date, x.code, KIND.exp, `${x.category || 'مصروف'}${x.payee ? ' — ' + x.payee : ''}`, [[g(ACC.exp, x.category), N(x.amount), 0], [cash(x.method), 0, N(x.amount)]]); }
+  // ---- أرباح الشركاء: اعتماد التوزيع (حقوق ملكية ← التزام) وصرف السحب (التزام ← نقدية) ----
+  // القيود نفسها بتتولد في partners.distributionEntries() — نفس المصدر اللي شاشة الخزنة بتقرا منه، فمفيش رقمين متضاربين
+  try { for (const e of require('./partners').distributionEntries()) out.push(Object.assign({}, e, { partner_entry: true })); } catch (e) { console.error('journal partner distributions: ' + (e && e.message)); }
   // قيود اليومية اليدوية (gl.js): بتتضاف للعرض بس — كل قيد مشتق فوق زي ما هو بالحرف
   try { for (const e of require('./gl').entries({ showTest: opts && opts.showTest })) out.push(e); } catch (e) { console.error('gl.entries', e.message); }
   out.sort((a, b) => (a.date || '').localeCompare(b.date || '') || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || String(a.ref).localeCompare(String(b.ref)));

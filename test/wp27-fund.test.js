@@ -118,6 +118,49 @@ eq(fUsd.totals.earned, 0, 'خزنة الدولار فاضية — كل عملة 
 eq(P.balanceOf(p1, 'USD').available, 0, 'رصيد الشريك بالدولار صفر');
 
 // ---------- مسار السيرفر ----------
+console.log('\n— الشجرة والمركز المالي —');
+const JR = require('../journal'); const ST2 = require('../statements');
+const ents = P.distributionEntries();
+eq(ents.length, 3, '٣ قيود: توزيع معتمد + سحب مصروف + توزيع الشريك التاني');
+const e1 = ents.find((x) => x.kind === 'توزيع أرباح الشركاء' && x.partner === p1);
+ok(!!e1, 'قيد توزيع الشريك الأول موجود');
+eq(e1.lines[0].debit, 60000, 'مدين «توزيعات أرباح الشركاء» (حقوق ملكية) ٦٠٬٠٠٠');
+same(e1.lines[0].group, 'توزيعات أرباح الشركاء', 'مجموعة الطرف المدين = حقوق ملكية');
+eq(e1.lines[1].credit, 60000, 'دائن «أرباح موزعة مستحقة للشركاء — محمد الحديدي» ٦٠٬٠٠٠');
+same(e1.lines[1].group, 'أرباح موزعة مستحقة للشركاء', 'مجموعة الطرف الدائن = خصوم');
+same(e1.lines[1].party, p1, 'القيد مربوط بكود الشريك');
+ok(ents.every((e) => { const d = e.lines.reduce((s2, l) => s2 + l.debit, 0), c2 = e.lines.reduce((s2, l) => s2 + l.credit, 0); return Math.abs(d - c2) < 0.01; }), 'كل قيد متوازن (مدين = دائن)');
+const e2 = ents.find((x) => x.kind === 'صرف أرباح الشركاء');
+ok(!!e2, 'قيد صرف السحب موجود');
+eq(e2.lines[0].debit, 20000, 'مدين الالتزام ٢٠٬٠٠٠ عند الصرف');
+same(e2.lines[1].group, 'النقدية', 'دائن النقدية');
+ok(String(e2.lines[1].account).includes('تحويل بنكي'), 'النقدية بتتفرع بطريقة الصرف (تحويل بنكي)');
+const jr = JR.build();
+eq(jr.filter((e) => e.partner_entry).length, 3, 'الدفتر فيه نفس الـ٣ قيود');
+const tb = ST2.trialBalance('EGP');
+const gLiab = tb.groups.find((g) => g.group === 'أرباح موزعة مستحقة للشركاء');
+ok(!!gLiab, 'المجموعة ظهرت في ميزان المراجعة');
+same(gLiab.type, 'liability', 'مصنّفة خصوم');
+eq(gLiab.balance, -80000, 'رصيدها دائن ٨٠٬٠٠٠ = رصيد الخزنة (١٠٠٬٠٠٠ − ٢٠٬٠٠٠)');
+const gEq = tb.groups.find((g) => g.group === 'توزيعات أرباح الشركاء');
+same(gEq.type, 'equity', 'التوزيعات مصنّفة حقوق ملكية');
+eq(gEq.balance, 100000, 'مدين ١٠٠٬٠٠٠ (بيقلل حقوق الملكية)');
+ok(tb.balanced, 'ميزان المراجعة متوازن');
+const bs = ST2.balanceSheet('EGP');
+ok((bs.liabilities || []).some((x) => x.group === 'أرباح موزعة مستحقة للشركاء'), 'المركز المالي بيوري الالتزام تجاه الشركاء');
+ok((bs.equity || []).some((x) => x.group === 'توزيعات أرباح الشركاء'), 'المركز المالي بيوري التوزيعات في حقوق الملكية');
+ok(bs.balanced, 'المركز المالي متوازن بعد القيود', JSON.stringify({ a: bs.total_assets, l: bs.total_liabilities, e: bs.total_equity }));
+const inc2 = ST2.incomeStatement('EGP', '2026-11-01', '2026-11-30');
+eq(inc2.net_profit, 100000, 'قائمة الدخل ما اتغيرتش — التوزيع مش مصروف');
+const f3 = P.fund('EGP');
+eq(f3.totals.ledger_balance, 80000, 'رصيد الخزنة في الشاشة = رصيد حساب الالتزام');
+eq(f3.totals.available, 80000, 'المتاح للصرف = رصيد الشجرة (مفيش معلّق)');
+require('../gl').ensure();
+const acc2100 = D.db.prepare("SELECT code, name, type, grp FROM gl_accounts WHERE code='2100'").get();
+ok(!!acc2100 && acc2100.type === 'liability', 'حساب 2100 «أرباح موزعة مستحقة للشركاء» في دليل الحسابات كخصم');
+const acc6020 = D.db.prepare("SELECT code, type FROM gl_accounts WHERE code='6020'").get();
+ok(!!acc6020 && acc6020.type === 'equity', 'حساب 6020 «توزيعات أرباح الشركاء» في الدليل كحقوق ملكية');
+
 console.log('\n— التركيب —');
 const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 ok(srv.includes("e === 'partner_withdrawals'"), 'قواعد السحب مربوطة بمسار الحفظ');
@@ -130,7 +173,8 @@ ok(meta.entities.partner_withdrawals.read.includes('accountant') && !meta.entiti
 const pg = fs.readFileSync(path.join(__dirname, '..', 'partnergrants.js'), 'utf8');
 ok(pg.includes('partner_withdrawals: { sec:'), 'قسم الحوكمة في منح الشريك بيغطي السحوبات');
 const pjs = fs.readFileSync(path.join(__dirname, '..', 'partners.js'), 'utf8');
-ok(!/journal|ledger/i.test(pjs.split('\n').filter((l) => /INSERT|UPDATE/.test(l)).join('\n')), 'السحب والتوزيع ما بيكتبوش في دفتر اليومية');
+ok(!/INSERT INTO (gl_entries|gl_lines)/i.test(pjs), 'أرباح الشركاء ما بتكتبش قيود يدوية — القيود مشتقة من نفس السجلات');
+ok(pjs.includes('function distributionEntries'), 'القيود بتتولد من دالة واحدة يستخدمها الدفتر والشاشة');
 
 console.log('\n' + (fails ? 'FAILED' : 'ALL PASS') + ': ✓' + passes + ' ✗' + fails);
 process.exit(fails ? 1 : 0);

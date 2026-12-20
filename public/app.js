@@ -4559,7 +4559,8 @@ async function pagePartnerFund(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'توزيع وسحب أرباح الشركاء'), h('span', { class: 'sp' }), mIn, curSel), box);
   const d = await api('partners/fund?cur=' + encodeURIComponent(ui.cur || 'EGP'));
   const t = d.totals || {};
-  box.append(h('p', { class: 'muted', style: 'margin-top:-4px' }, 'خزنة الأرباح الموزعة وعاء مستقل عن الخزينة التشغيلية: رصيدها = التوزيعات المعتمدة − المسحوب. مفيش قيد في دفتر اليومية، والفلوس بتتحرك من مسار السداد العادي.'));
+  const led = d.ledger || {};
+  box.append(h('p', { class: 'muted', style: 'margin-top:-4px' }, 'خزنة الأرباح الموزعة حساب في شجرة الحسابات: «' + (led.name || 'أرباح موزعة مستحقة للشركاء') + '» (التزام على الشركة تجاه الشركاء). الرصيد اللي تحت مقروء من القيود نفسها: اعتماد التوزيع مدين «' + (led.equity_group || 'توزيعات أرباح الشركاء') + '» ودائن الالتزام، والصرف مدين الالتزام ودائن النقدية بطريقة الصرف.'));
   box.append(h('div', { class: 'cards' },
     h('div', { class: 'card' }, h('div', { class: 'n' }, STMO(t.available) + ' ' + d.cur), h('div', { class: 'l' }, 'المتاح للصرف')),
     h('div', { class: 'card' }, h('div', { class: 'n' }, STMO(t.earned)), h('div', { class: 'l' }, 'مستحق معتمد')),

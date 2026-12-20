@@ -14,6 +14,10 @@ const r2 = (v) => Math.round(num(v) * 100) / 100;
 const blank = (v) => v == null || String(v).trim() === '';
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const PERIOD_STATUS_LOCKED = ['معتمد', 'مدفوع'];
+// أرباح الشركاء في شجرة الحسابات: مستحق للشركاء (خصم) + توزيعات (حقوق ملكية سالبة)
+const PDIST_GRP = 'أرباح موزعة مستحقة للشركاء';
+const PDIST_EQ = 'توزيعات أرباح الشركاء';
+const PDIST_ACC = 'أرباح موزعة مستحقة للشركاء';
 const pctTxt = (v) => { const n = r2(num(v) * 100); return (Number.isInteger(n) ? String(n) : n.toFixed(2)) + '٪'; };
 
 // شريك داخل بحساب شريك؟ (partnergrants بتحط u._pg على الطلب)
@@ -375,7 +379,7 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, checkRow, rowFilter, figures, plan, commit, overview, monthlyReport, performance, duesFor, shareMap, totalShares, quorumFromAttendees, selfView, myPartnerCode, isPartnerAccount, monthBounds, lastMonth, approvePeriod, fund, balanceOf, movements, requestWithdrawal, approveWithdrawal, payWithdrawal, cancelWithdrawal };
+module.exports = { route, checkRow, rowFilter, figures, plan, commit, overview, monthlyReport, performance, duesFor, shareMap, totalShares, quorumFromAttendees, selfView, myPartnerCode, isPartnerAccount, monthBounds, lastMonth, approvePeriod, distributionEntries, ledgerFund, PDIST_GRP, PDIST_EQ, PDIST_ACC, fund, balanceOf, movements, requestWithdrawal, approveWithdrawal, payWithdrawal, cancelWithdrawal };
 
 // ================= سحب وتوزيع الأرباح (WP-27 تكملة) =================
 // خزنة الأرباح الموزعة: وعاء مستقل عن الخزينة التشغيلية، رصيده = التوزيعات المعتمدة − المسحوب.
@@ -409,6 +413,53 @@ function approvePeriod(month, cur, actor) {
   return { ok: true, period: String(month), cur: c, approved: n, amount: r2(rows.reduce((s, r) => s + num(r.amount), 0)) };
 }
 
+// ---------- أرباح الشركاء في شجرة الحسابات ----------
+// التوزيع المعتمد والمسحوب مصدرهما واحد: القيود اللي بتتولد هنا هي نفسها اللي بتظهر في دفتر اليومية
+// (journal.js بينادي الدالة دي)، فرصيد الخزنة = رصيد حساب الالتزام في الشجرة، مش رقم محسوب في مكان تاني.
+function partnerNameOf() { return new Map(D.db.prepare('SELECT code, name FROM partners').all().map((r) => [String(r.code), String(r.name || r.code)])); }
+
+function distributionEntries() {
+  const out = []; const nm = partnerNameOf();
+  const dist = D.db.prepare("SELECT code, period, cur, partner, amount, status, updated_at, paid_at FROM partner_distributions WHERE status IN ('معتمد','مدفوع')").all();
+  for (const d of dist) {
+    const amount = r2(d.amount); if (!(amount > 0)) continue;
+    const code = String(d.partner); const name = nm.get(code) || code;
+    const date = String(d.updated_at || d.paid_at || (String(d.period) + '-28')).slice(0, 10);
+    out.push({ date, ref: d.code, kind: 'توزيع أرباح الشركاء', text: 'اعتماد توزيع أرباح ' + d.period + ' — ' + name, cur: String(d.cur || K.BASE), partner: code,
+      lines: [
+        { account: PDIST_EQ, group: PDIST_EQ, party: null, debit: amount, credit: 0 },
+        { account: PDIST_ACC + ' — ' + name, group: PDIST_GRP, party: code, debit: 0, credit: amount },
+      ] });
+  }
+  const wd = D.db.prepare("SELECT code, date, partner, amount, cur, method, status, paid_at FROM partner_withdrawals WHERE status='مصروف'").all();
+  for (const w of wd) {
+    const amount = r2(w.amount); if (!(amount > 0)) continue;
+    const code = String(w.partner); const name = nm.get(code) || code;
+    const date = String(w.paid_at || w.date || '').slice(0, 10);
+    out.push({ date, ref: w.code, kind: 'صرف أرباح الشركاء', text: 'صرف أرباح ' + name + (w.method ? ' — ' + w.method : ''), cur: String(w.cur || K.BASE), partner: code,
+      lines: [
+        { account: PDIST_ACC + ' — ' + name, group: PDIST_GRP, party: code, debit: amount, credit: 0 },
+        { account: 'النقدية — ' + (w.method || 'غير محدد'), group: 'النقدية', party: null, debit: 0, credit: amount },
+      ] });
+  }
+  return out;
+}
+
+// رصيد الخزنة من القيود نفسها: دائن − مدين على مجموعة «أرباح موزعة مستحقة للشركاء»
+function ledgerFund(cur) {
+  const c = cur || K.BASE;
+  const rows = distributionEntries().filter((e) => e.cur === c);
+  const per = new Map();
+  let earned = 0, paid = 0;
+  for (const e of rows) for (const l of e.lines) {
+    if (l.group !== PDIST_GRP) continue;
+    const k = String(l.party || ''); const x = per.get(k) || per.set(k, { earned: 0, paid: 0 }).get(k);
+    x.earned = r2(x.earned + l.credit); x.paid = r2(x.paid + l.debit);
+    earned = r2(earned + l.credit); paid = r2(paid + l.debit);
+  }
+  return { cur: c, earned, paid, balance: r2(earned - paid), per_partner: per, entries: rows };
+}
+
 // رصيد الشريك: مستحق − مسحوب − معلّق
 function balanceOf(partnerCode, cur) {
   const c = cur || K.BASE;
@@ -427,11 +478,18 @@ function balanceOf(partnerCode, cur) {
 function fund(cur) {
   const c = cur || K.BASE;
   const shares = [...shareMap().values()];
-  const rows = shares.map((s) => Object.assign({ code: String(s.row.code), name: s.row.name || '', status: s.row.status || '', share_pct: s.now, commission_pct: r2(s.row.commission_pct) }, balanceOf(s.row.code, c)));
+  const led = ledgerFund(c);
+  const rows = shares.map((s) => {
+    const b = balanceOf(s.row.code, c);
+    const lp = led.per_partner.get(String(s.row.code)) || { earned: 0, paid: 0 };
+    return Object.assign({ code: String(s.row.code), name: s.row.name || '', status: s.row.status || '', share_pct: s.now, commission_pct: r2(s.row.commission_pct) }, b,
+      { ledger_earned: r2(lp.earned), ledger_paid: r2(lp.paid), ledger_balance: r2(lp.earned - lp.paid), available: r2(lp.earned - lp.paid - b.inflight) });
+  });
   const active = rows.filter((r) => String(r.status) === 'نشط');
   const totals = {
-    earned: r2(rows.reduce((s, r) => s + r.earned, 0)),
-    paid: r2(rows.reduce((s, r) => s + r.paid, 0)),
+    earned: r2(led.earned),          // من الشجرة
+    paid: r2(led.paid),              // من الشجرة
+    ledger_balance: r2(led.balance), // رصيد حساب الالتزام = المتاح قبل المعلّق
     inflight: r2(rows.reduce((s, r) => s + r.inflight, 0)),
     available: r2(rows.reduce((s, r) => s + r.available, 0)),
     unapproved: r2(rows.reduce((s, r) => s + r.unapproved, 0)),
@@ -442,7 +500,7 @@ function fund(cur) {
   const pending = D.db.prepare("SELECT code, date, partner, period, amount, cur, method, ref_no, receipt_doc, status, approved_by, approved_at, paid_by, paid_at, note FROM partner_withdrawals WHERE cur=? AND status<>'ملغى' ORDER BY date DESC, id DESC").all(c);
   const nameOf = new Map(rows.map((r) => [r.code, r.name]));
   for (const p of pending) p.partner_name = nameOf.get(String(p.partner)) || String(p.partner);
-  return { cur: c, totals, partners: rows, active_count: active.length, withdrawals: pending, periods_unapproved, as_of: K.todayISO() };
+  return { cur: c, totals, partners: rows, active_count: active.length, withdrawals: pending, periods_unapproved, ledger: { account: '2100', name: PDIST_ACC, group: PDIST_GRP, equity_group: PDIST_EQ, balance: r2(led.balance) }, as_of: K.todayISO() };
 }
 
 // سجل حركة الشريك: توزيعات + سحوبات برصيد جارٍ

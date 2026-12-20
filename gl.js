@@ -44,9 +44,11 @@ const SEED = [
   ['4020', 'تكلفة تأمين بضاعة', 'Cargo insurance cost', 'expense', 'تكلفة تأمين بضاعة', 0, 52],
   ['4030', 'مصروفات عامة', 'General expenses', 'expense', 'مصروفات عامة', 0, 53],
   ['4040', 'عمولات ومرتبات', 'Salaries and commissions', 'expense', 'عمولات ومرتبات', 0, 54],
+  ['2100', 'أرباح موزعة مستحقة للشركاء', 'Partner profit distributions payable', 'liability', 'أرباح موزعة مستحقة للشركاء', 0, 25],
   ['5000', 'مستحق لشركات التأمين', 'Due to insurers', 'liability', 'مستحق لشركات التأمين', 0, 60],
   ['6000', 'رأس المال', 'Capital', 'equity', 'رأس المال', 0, 70],
   ['6010', 'أرباح مرحلة', 'Retained earnings', 'equity', 'أرباح مرحلة', 0, 71],
+  ['6020', 'توزيعات أرباح الشركاء', 'Partner profit distributions', 'equity', 'توزيعات أرباح الشركاء', 0, 72],
   ['7000', 'قيود تسوية معلقة', 'Suspense', 'asset', 'قيود تسوية معلقة', 0, 80]
 ];
 
@@ -59,8 +61,8 @@ function ensure() {
   db.prepare("CREATE TABLE IF NOT EXISTS gl_lines (id INTEGER PRIMARY KEY AUTOINCREMENT, entry_id INTEGER NOT NULL, seq INTEGER NOT NULL DEFAULT 0, account_code TEXT NOT NULL, party_code TEXT, op_code TEXT, debit REAL NOT NULL DEFAULT 0, credit REAL NOT NULL DEFAULT 0, note TEXT)").run();
   db.prepare('CREATE INDEX IF NOT EXISTS gl_lines_entry ON gl_lines(entry_id)').run();
   db.prepare('CREATE INDEX IF NOT EXISTS gl_entries_date ON gl_entries(entry_date)').run();
-  const n = db.prepare('SELECT count(*) c FROM gl_accounts').get().c || 0;
-  if (!n) {
+  // كل مرة: الحسابات اللي ناقصة من الدليل الابتدائي بتتضاف (INSERT OR IGNORE) — الحسابات اللي المستخدم ضافها أو عدّلها ما بتتلمسش
+  {
     const ins = db.prepare('INSERT OR IGNORE INTO gl_accounts (code,name,name_en,type,grp,is_bank,sort,created_at) VALUES (?,?,?,?,?,?,?,?)');
     const t = nowISO();
     for (const [code, name, en, type, grp, bank, sort] of SEED) ins.run(code, name, en, type, grp, bank, sort, t);
