@@ -565,6 +565,7 @@ function handle(req, res, url, SEC) {
   let m = p.match(/^\/routes\/([a-z0-9-]+)-to-([a-z0-9-]+)$/);
   if (m) { const a = BY_SLUG[m[1]], z = BY_SLUG[m[2]]; const ok = a && z && a !== z && HUBS.includes(a); const s = ok && routePage(base, a, z); return s ? html(s) : html(notFound(base), 404); }
   m = p.match(/^\/cities\/([a-z0-9-]+)$/); if (m) { const a = BY_SLUG[m[1]]; return a ? html(cityPage(base, a)) : html(notFound(base), 404); }
+  { const cm = p.match(/^\/c\/([A-Za-z0-9-]+)$/); if (cm) { const body = require('./campaignpage').handle(base, cm[1], req, brand()); return body ? html(body) : html(notFound(base), 404); } }   // UJ-MKT-8: صفحة هبوط لكل حملة
   m = p.match(/^\/trucks\/([a-z0-9-]+)$/); if (m) { const t = TRUCKS.find(x => x.s === m[1]); return t ? html(truckPage(base, t)) : html(notFound(base), 404); }
   return false;
 }
