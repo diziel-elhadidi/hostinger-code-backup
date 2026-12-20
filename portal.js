@@ -92,6 +92,17 @@ const projectScopeOf = (u) => {
 };
 const projOfOp = (c, o) => { try { return require('./projagg').projectOfOp(c, o); } catch (e) { return null; } };
 const inProj = (scope, code) => !scope || (!!code && scope.has(String(code)));
+// WP-06 (2026-12-20، أمر main): صلاحيات الموظف على المشروع بقت **مفروضة في السيرفر** مش معروضة بس.
+// صف في project_members بـperms فاضية = كل اللي دوره يسمح بيه. مش عضو = مفيش تقييد.
+const memberPermsOf = (u, code) => {
+  try {
+    const row = D.db.prepare("SELECT perms FROM project_members WHERE username=? AND project=? AND COALESCE(active,'نعم')<>'لا'").get(String(u.username || ''), String(code || ''));
+    if (!row) return null;
+    const list = String(row.perms || '').split(',').map((x) => x.trim()).filter(Boolean);
+    return list.length ? new Set(list) : null;
+  } catch (e) { return null; }
+};
+const hasMemberPerm = (u, code, key) => { const s = memberPermsOf(u, code); return !s || s.has(key); };
 const scopeOps = (c, u, ops) => { const sc = projectScopeOf(u); return sc ? ops.filter((o) => inProj(sc, projOfOp(c, o))) : ops; };
 const MAX_TEAM = 15;
 // 2026-12-06 (قرار محمد — تليجرام 67072280): قرار العميل على البوليصة (موافقة/اعتراض) في جدول حقيقي + أثر في audit
@@ -594,10 +605,10 @@ function home(u) {
   if (kind === 'client') out.lists = { truck_types_i18n: truckTypesI18n((S.lists && S.lists.truck_types) || []), truck_types: (S.lists && S.lists.truck_types) || [], truck_type_specs: M.truckSpecs(S.lists), transport_types: (S.lists && S.lists.transport_types) || M.DEFAULT_LISTS.transport_types || [], payment_methods: payMethodsFor(u), calc_units: M.CALCS, dropdowns: uiLists(), project_roles: (S.lists && S.lists.project_roles) || M.FIXED.project_roles, project_member_perms: (S.lists && S.lists.project_member_perms) || M.FIXED.project_member_perms, cargo_types: /* بند 194 (FM-30): قواعد السلامة بتوصل للعميل مع نوع البضاعة نفسه */ D.db.prepare('SELECT code,name_ar AS name,safety_rules FROM cargo_types WHERE active=1 ORDER BY sort, code').all(), cargo_safety: (() => { try { return D.db.prepare('SELECT code,name_ar AS name FROM cargo_safety WHERE active=1 ORDER BY sort, code').all(); } catch (e) { return []; } })() };   // 2026-12-06: أنواع النقل وطرق الدفع — والدفع حسب صلاحية الحساب (قرار محمد)
   if (kind === 'client') { const _lp = Number(String(S.late_penalty_pct || '').replace('%','')) || null, _ep = Number(String(S.easykash_pct || '').replace('%','')) || null; out.pay_cfg = { late_penalty_pct: _lp, easykash_pct: _ep }; }   // 2026-12-07 (74450760): النسب من الإعدادات
   if (kind === 'client') { let up = {}; try { up = u.prefs ? JSON.parse(u.prefs) : {}; } catch (e) { up = {}; } const okPm = payMethodsFor(u); out.pay_method = (up.pay_method && okPm.includes(up.pay_method)) ? up.pay_method : null; }   // 2026-12-06: الطريقة المحفوظة فقط إن كانت ما زالت مسموحة للحساب
-  if (kind === 'client') out.requests = c.R.offers.filter(f => f.client === p.code && inProj(_scope, f.project) && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))   /* TEST-FILTER: نفس القرار — بيئة التيست بس */)   /* testparty-sees-own: على تيست كل الصفوف موسومة، فكان العميل بيشوف صفر طلبات */.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
+  if (kind === 'client') out.requests = c.R.offers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))   /* TEST-FILTER: نفس القرار — بيئة التيست بس */)   /* testparty-sees-own: على تيست كل الصفوف موسومة، فكان العميل بيشوف صفر طلبات */.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
   if (x.role === 'agent') {   // WP-01: الوكيل يشوف طلباته هو (اللي عملها بشخصية العميل) وشروطه
     out.terms = agentTermsOf(p.code);
-    out.requests = c.R.offers.filter(f => f.client === p.code && inProj(_scope, f.project) && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
+    out.requests = c.R.offers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
     out.summary.requests_active = (out.requests || []).filter(r => !['مرفوض', 'ملغي'].includes(r.state)).length;
   }
   out.reports = D.db.prepare('SELECT code, date, type, status, operation, details, resolution FROM incidents WHERE party=? ORDER BY id DESC LIMIT 20').all(p.code).map(r => ({ code: r.code, date: r.date, type: r.type, status: r.status, shipment: r.operation || null, details: r.details || '', resolution: ['تم الحل', 'مغلق بدون حل'].includes(r.status) ? r.resolution || '' : '' }));
@@ -635,7 +646,10 @@ function oneShipment(u, code) {
   return Object.assign(s, { timeline: timeline(o.code), stages: CLIENT_STAGE_LIST, stages_i18n: CLIENT_STAGE_LIST.map(x => require('./i18n').statePair(x)) });
 }
 function statement(u, cur) {
-  const x = context(u); if (!x || !x.perms.accounts) return null; const s = K.statement(x.p.code, cur);
+  const x = context(u); if (!x || !x.perms.accounts) return null;
+  // WP-06: موظف متقفل على مشاريع ومفيش ولا مشروع منها بصلاحية «money» = مفيش كشف
+  { const sc0 = projectScopeOf(u); if (sc0) { const any = [...sc0].some((c) => hasMemberPerm(u, c, 'money')); if (!any) return null; } }
+  const s = K.statement(x.p.code, cur);
   const sc = projectScopeOf(u);
   if (sc) {
     const keep = (l) => { if (!l.operation) return false; const o = x.c.maps.ops.get(String(l.operation)); return inProj(sc, projOfOp(x.c, o)); };
@@ -2298,7 +2312,7 @@ async function route(ctx) {
       const x = context(u); if (!x) throw nf(); if (x.kind !== 'client') throw nf();
       const sc = projectScopeOf(u); const PA = require('./projagg');
       const rows = D.db.prepare("SELECT * FROM projects WHERE UPPER(COALESCE(client,''))=UPPER(?) ORDER BY COALESCE(due,'') , id").all(x.p.code);
-      const list = rows.filter(r => inProj(sc, r.code)).map((r) => Object.assign(PA.summary(x.c, r, { money: !!x.perms.accounts }), { updated_at: r.updated_at || r.created_at || null, can_manage: !!x.perms.owner }));
+      const list = rows.filter(r => inProj(sc, r.code)).map((r) => { const mp = memberPermsOf(u, r.code); const _m = !!x.perms.accounts && (!mp || mp.has('money')); const _t = (!mp || mp.has('tasks')); const sum0 = PA.summary(x.c, r, { money: _m, tasks: _t }); if (mp && !mp.has('trips')) { sum0.trips = { total: 0, active: 0, delivered: 0, open: 0, pct: 0 }; sum0.progress_pct = 0; } return Object.assign(sum0, { updated_at: r.updated_at || r.created_at || null, can_manage: !!x.perms.owner, perms: mp ? [...mp] : null }); });
       return send(res, 200, { projects: list, can_create: !!x.perms.owner, scoped: !!sc }), true;
     }
     if (p[1] === 'projects' && p[2] && !p[3]) {   // WP-06: تفاصيل مشروع — نقلاته وفلوسه وتقدمه (معزول على عميل الطرف)
@@ -2306,15 +2320,16 @@ async function route(ctx) {
       const row = D.db.prepare("SELECT * FROM projects WHERE code=? AND UPPER(COALESCE(client,''))=UPPER(?)").get(String(p[2]), x.p.code);
       if (!row) throw nf('المشروع مش موجود على حسابك');   // عزل: مشروع عميل تاني = مش موجود
       const sc = projectScopeOf(u); if (sc && !inProj(sc, row.code)) throw forbid('المشروع ده مش ضمن مشاريعك');
-      const PA = require('./projagg'); const sum = PA.summary(x.c, row, { money: !!x.perms.accounts });
-      const trips = PA.opsOf(x.c, row.code).slice(0, 100).map(o => shipment(x.c, o, x.kind, x.perms));
+      const PA = require('./projagg'); const mp = memberPermsOf(u, row.code); const canTrips = !mp || mp.has('trips'), canMoney = !!x.perms.accounts && (!mp || mp.has('money')), canTasks = !mp || mp.has('tasks');
+      const sum = PA.summary(x.c, row, { money: canMoney, tasks: canTasks });
+      const trips = canTrips ? PA.opsOf(x.c, row.code).slice(0, 100).map(o => shipment(x.c, o, x.kind, x.perms)) : [];
       // بند ٢١٢: نفس المسار بيرجع شكل التفاصيل القديم كمان (project + operations + operations_count)
       // عشان الشاشات والاختبارات القديمة تفضل شغالة مع شكل WP-06 الجديد — إضافة مش استبدال.
-      const legacyOps = PA.opsOf(x.c, row.code).map((o) => ({ code: o.code, status: o.status || '', date: o.delivery_date || o.start_date || null, from_place: o.from_place || '', to_place: o.to_place || '' }));
+      const legacyOps = canTrips ? PA.opsOf(x.c, row.code).map((o) => ({ code: o.code, status: o.status || '', date: o.delivery_date || o.start_date || null, from_place: o.from_place || '', to_place: o.to_place || '' })) : [];
       return send(res, 200, Object.assign(sum, {
         project: { code: row.code, name: row.name, status: row.status || 'نشط', due: row.due || null, details: row.details || '', created_at: row.created_at || null, updated_at: row.updated_at || row.created_at || null },
         operations: legacyOps, operations_count: legacyOps.length, can_create: !!x.perms.owner,
-        trips_list: trips, team: x.perms.owner ? projectTeam(row.code, x.p.code) : null, can_manage: !!x.perms.owner })), true;
+        trips_list: trips, team: x.perms.owner ? projectTeam(row.code, x.p.code) : null, can_manage: !!x.perms.owner, perms: mp ? [...mp] : null })), true;
     }
     if (p[1] === 'projects' && p[2] && p[3] === 'team' && !p[4]) {   // WP-06: فريق المشروع وصلاحيات الموظفين عليه
       const x = context(u); if (!x) throw nf(); if (x.kind !== 'client') throw nf();
