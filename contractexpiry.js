@@ -99,24 +99,36 @@ function sweep() {
   let sent = 0, already = 0, skipped = 0;
   const NT = require('./notify');
   for (const r of d.rows) {
-    const have = (() => { try { return D.db.prepare('SELECT id FROM contract_expiry_notices WHERE kind=? AND ref=? AND due_date=?').get(r.kind, r.ref, r.due_date); } catch (e) { return null; } })();
-    if (have) { already++; continue; }
+    // الحجز الأول: المفتاح UNIQUE(kind,ref,due_date) هو القفل. اللي اتحجز قبل كده = مش هيتبعت تاني،
+    // حتى لو دورتين اشتغلوا في نفس اللحظة. الإشعار بيتبعت بس للي اتحجزه دلوقتي.
+    let claim = null;
+    try {
+      claim = D.db.prepare('INSERT OR IGNORE INTO contract_expiry_notices(kind,ref,due_date,days_left,notified_at,notified_to,created_at) VALUES(?,?,?,?,?,?,?)')
+        .run(r.kind, r.ref, r.due_date, r.days_left, null, null, now);
+    } catch (e) { console.error('contractexpiry claim:', e && e.message); skipped++; continue; }
+    if (!claim || !claim.changes) { already++; continue; }
+    const claimId = Number(claim.lastInsertRowid);
     const when = r.expired ? 'انتهى في ' + showDate(r.end_date) + ' (متأخر ' + Math.abs(r.days_left) + ' يوم)' : 'بينتهي في ' + showDate(r.end_date) + ' (باقي ' + r.days_left + ' يوم)';
     const who = r.client_name || r.client || 'عميل غير معروف';
     const body = (r.contract_no || r.ref) + ' — ' + who + ' — ' + when + (r.kind === OPEN ? ' · مدة الإشعار ' + r.notice_days + ' يوم' : '') + '. القرار عندك: تجديد أو إغلاق بإخطار.';
     let ids = [];
     try { ids = NT.staff(['sales', 'sales_mgr', 'admin', 'executive']) || []; } catch (e) { ids = []; }
-    if (!ids.length) { skipped++; continue; }
+    if (!ids.length) { releaseClaim(claimId); skipped++; continue; }   // مفيش مستلم: الحجز بيترجع عشان الدورة الجاية تجرب
     try {
       NT.notify(ids, { title: r.expired ? 'عقد انتهى' : 'عقد قرب ينتهي', body, url: r.url,
         tag: 'ctexpir-' + r.kind + '-' + r.ref + '-' + r.due_date, kind: 'contract_expiry', type: 'contract',
         ref_type: 'contract', ref_code: String(r.contract_no || r.ref), priority: r.expired ? 'urgent' : 'normal' });
-    } catch (e) { skipped++; continue; }
-    try { D.db.prepare('INSERT OR IGNORE INTO contract_expiry_notices(kind,ref,due_date,days_left,notified_at,notified_to,created_at) VALUES(?,?,?,?,?,?,?)')
-      .run(r.kind, r.ref, r.due_date, r.days_left, now, ids.length, now); } catch (e) { console.error('contractexpiry log:', e && e.message); }
+    } catch (e) { releaseClaim(claimId); skipped++; continue; }
+    try { D.db.prepare('UPDATE contract_expiry_notices SET notified_at=?, notified_to=? WHERE id=?').run(now, ids.length, claimId); }
+    catch (e) { console.error('contractexpiry stamp:', e && e.message); }
     sent++;
   }
   return { ok: true, lead_days: d.lead_days, due: d.rows.length, sent, already, skipped, need_setting: d.skipped || null };
+}
+// الحجز بيترجع لو ماقدرناش نبعت — عشان مايتقفلش التنبيه للأبد من غير إرسال
+function releaseClaim(id) {
+  try { D.db.prepare('DELETE FROM contract_expiry_notices WHERE id=? AND notified_at IS NULL').run(+id); }
+  catch (e) { console.error('contractexpiry release:', e && e.message); }
 }
 
 function noticesOf(kind, ref) {

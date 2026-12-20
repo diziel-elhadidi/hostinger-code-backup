@@ -87,6 +87,23 @@ ok(n2 && n2.title === 'عقد انتهى', 'UJ-CT-09 · عنوان العقد ا
 ok(n2 && String(n2.priority || '') === 'urgent', 'UJ-CT-09 · العقد المنتهي أولويته urgent', n2 && n2.priority);
 ok(n2 && /متأخر 4 يوم/.test(n2.body), 'UJ-CT-09 · التنبيه بيقول متأخر كام يوم', n2 && n2.body.slice(0, 90));
 
+// ---------- مفيش تنبيه مكرر ولا صف مكرر ----------
+{
+  const tagLike = "SELECT count(*) c FROM notifications WHERE tag LIKE 'ctexpir-open-OC-DUE-%'";
+  const before = D.db.prepare(tagLike).get().c;
+  const s5 = CE.sweep(); const s6 = CE.sweep();
+  const after = D.db.prepare(tagLike).get().c;
+  ok(s5.sent === 0 && s6.sent === 0, 'UJ-CT-09 · دورتين زيادة مابعتوش ولا تنبيه', JSON.stringify({ a: s5.sent, b: s6.sent }));
+  ok(after === before, 'UJ-CT-09 · عدد إشعارات العقد ما اتغيرش بعد دورتين (مفيش إرسال مكرر للستاف)', before + ' -> ' + after);
+  const rowIns = "INSERT OR IGNORE INTO contract_expiry_notices(kind,ref,due_date,days_left,notified_at,notified_to,created_at) VALUES('open','OC-DUE',?,1,NULL,NULL,?)";
+  const dueRow = CE.due().rows.find((x) => x.contract_no === 'OC-DUE').due_date;
+  D.db.prepare(rowIns).run(dueRow, now); D.db.prepare(rowIns).run(dueRow, now);
+  ok(D.db.prepare("SELECT count(*) c FROM contract_expiry_notices WHERE kind='open' AND ref='OC-DUE' AND due_date=?").get(dueRow).c === 1, 'UJ-CT-09 · المفتاح UNIQUE بيمنع تكرار (نوع، عقد، تاريخ)');
+  const onlyOpen = CE.noticesOf('open', '');
+  const onlySigned = CE.noticesOf('signed', '');
+  ok(onlyOpen.every((r) => r.kind === 'open') && onlySigned.every((r) => r.kind === 'signed'), 'UJ-CT-09 · قراءة السجل مفصولة بالنوع (مفيش صفوف مكررة في الشاشة)', onlyOpen.length + '/' + onlySigned.length);
+}
+
 // ---------- التسميات والمسارات ----------
 ok(CE.KINDS.open.ar === 'عقد مفتوح' && CE.KINDS.open.en === 'Open contract' && CE.KINDS.signed.ar === 'عقد موقّع' && CE.KINDS.signed.en === 'Signed contract', 'UJ-CT-09 · تسميات النوعين عربي/إنجليزي');
 ok(CE.showDate('2027-01-05') === '05/01/2027', 'UJ-CT-09 · عرض التاريخ dd/mm/yyyy', CE.showDate('2027-01-05'));
