@@ -55,6 +55,35 @@ const rel = N.releaseHeld();
 ok(rel.released >= 1, 'UJ-NT-04 · الإشعارات المحبوسة بتتطلق بعد النافذة', JSON.stringify(rel));
 ok(D.db.prepare('SELECT COUNT(*) n FROM notifications WHERE user_id=? AND hold_until IS NOT NULL').get(uid).n === 0, 'UJ-NT-04 · مفيش إشعار فاضل محبوس');
 
+// ---------- UJ-NT-03: سلسلة القرار (type → kind → بادئة tag → ref_type → url → عادي) ----------
+D.setSetting('notif_priority', { pay: 'urgent', doc: 'low', doc_expiry: 'urgent', trip: 'urgent', billing: 'low' });
+const P2 = N.notifPolicy();
+let rp = N.resolvePriority({ tag: 'pay-OP-1' }, P2);
+ok(rp.priority === 'urgent' && rp.via === 'tag', 'UJ-NT-03 · بادئة الـtag بتحل الأولوية (pay → مستعجل)', JSON.stringify(rp));
+rp = N.resolvePriority({ tag: 'doc_expiry-12' }, P2);
+ok(rp.priority === 'urgent' && rp.key === 'doc_expiry', 'UJ-NT-03 · أطول بادئة تكسب (doc_expiry مش doc)', JSON.stringify(rp));
+rp = N.resolvePriority({ tag: 'doc-12' }, P2);
+ok(rp.priority === 'low' && rp.key === 'doc', 'UJ-NT-03 · بادئة قصيرة بتشتغل لما مفيش أطول منها', JSON.stringify(rp));
+rp = N.resolvePriority({ tag: 'docreq-12' }, P2);
+ok(rp.via !== 'tag', 'UJ-NT-03 · البادئة ما بتاكلش كلمة مش منفصلة (docreq مش doc)', JSON.stringify(rp));
+rp = N.resolvePriority({ type: 'billing', tag: 'pay-1' }, P2);
+ok(rp.priority === 'low' && rp.via === 'type', 'UJ-NT-03 · السلسلة بتقف عند أول مفتاح (type قبل tag)', JSON.stringify(rp));
+rp = N.resolvePriority({ ref_type: 'trip' }, P2);
+ok(rp.priority === 'urgent' && rp.via === 'ref_type', 'UJ-NT-03 · ref_type بيلقط لما مفيش type/tag', JSON.stringify(rp));
+rp = N.resolvePriority({ url: '/operations/OP-2026-001' }, P2);
+ok(rp.priority === 'urgent' && rp.via === 'url', 'UJ-NT-03 · النوع المستنتج من الرابط بيلقط كآخر خطوة', JSON.stringify(rp));
+rp = N.resolvePriority({ title: 'بدون أي مفتاح' }, P2);
+ok(rp.priority === 'normal' && rp.via === 'default', 'UJ-NT-03 · من غير أي مفتاح = عادي', JSON.stringify(rp));
+// الإشعار الفعلي بياخد الأولوية من الـtag
+N.notify([uid], { title: 'دفعة', body: 'اختبار بادئة', tag: 'pay-OP-77' });
+const payRow = D.db.prepare('SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid);
+ok(payRow && payRow.priority === 'urgent', 'UJ-NT-03 · إشعار بـtag pay اتخزن مستعجل', payRow && payRow.priority);
+// نقطة القراءة: المفاتيح اللي ظهرت فعلًا
+const rk = N.recentKeys(50);
+ok(rk && Array.isArray(rk.keys), 'UJ-NT-03 · قراءة المفاتيح بترجع قايمة', rk && rk.scanned);
+ok((rk.keys || []).some((x) => x.key === 'pay' && x.via === 'tag'), 'UJ-NT-03 · المفتاح الظاهر فعلًا (pay) مسجّل بخطوته', JSON.stringify((rk.keys || []).map((x) => x.key + '/' + x.via).slice(0, 6)));
+ok(Array.isArray(rk.without_priority), 'UJ-NT-03 · فيه قايمة بالمفاتيح اللي لسه من غير أولوية');
+
 // ---------- UJ-NT-07 ----------
 D.setSetting('notif_quiet', {});
 D.setSetting('notif_whatsapp', { enabled: false });
