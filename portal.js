@@ -443,6 +443,19 @@ function cancelInfo(f, c) {
   const left = t0 + CANCEL_MIN * 60000 - Date.now(); if (!(left > 0)) return no;
   const s = Math.ceil(left / 1000); return { can_cancel: true, cancel_left: Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
 }
+// UJ-CLIENT-15: قرار إلغاء الطلب من تطبيق العميل — نفس قواعد المسار في مكان واحد قابل للاختبار.
+// مقفول: مقفول بالفعل (400) · بعد الاتفاق: نسجل الطلب ونبعته للتشغيل (409) · بعد فتح رحلة أو بعد فترة السماح (409).
+const LATE_CANCEL_MSG = 'فترة الإلغاء الذاتي انتهت. أرسل لنا على واتساب وسنلغيه لك.';
+const AGREEMENT_CANCEL_MSG = 'هذا الطلب وصل إلى مرحلة الاتفاق، فلا يُلغى من التطبيق. سجلنا طلبك وأرسلناه للتشغيل، وسيتواصل معك بالمستحق قبل الإلغاء.';
+function cancelRule(o) {
+  const x = o || {}; const st = String(x.status || '');
+  if (['مرفوض', 'ملغي'].includes(st)) return { ok: false, code: 400, reason: 'closed', error: 'هذا الطلب مقفل بالفعل' };
+  if (st === 'تم الاتفاق' || (+x.accepted_quotes || 0) > 0) return { ok: false, code: 409, reason: 'agreement', cancel_requested: true, error: AGREEMENT_CANCEL_MSG };
+  if (x.has_open_trip) return { ok: false, code: 409, reason: 'trip_open', error: LATE_CANCEL_MSG };
+  const t0 = Date.parse(x.created_at || ''); const left = t0 > 0 ? t0 + CANCEL_MIN * 60000 - (+x.now || Date.now()) : 0;
+  if (!(left > 0)) return { ok: false, code: 409, reason: 'window', error: LATE_CANCEL_MSG };
+  return { ok: true, left_ms: left, minutes_left: Math.round(left / 60000) };
+}
 const REQ_STATE = { 'ناقص بيانات': 'ناقص بيانات', 'جديد': 'جاري التسعير', 'قيد التسعير': 'جاري التسعير', 'مرسل للعميل': 'تم إرسال عرض السعر', 'تفاوض': 'تم إرسال عرض السعر', 'تم الاتفاق': 'تم الاتفاق', 'مرفوض': 'مرفوض', 'ملغي': 'ملغي' };
 // أبناء الطلب (2026-12-14 — أمر المالك): كل نقلة بسطورها — كود، حالة، مرحلة، كمية، سعر، فاتورة
 function reqChildren(f, perms, c) {
@@ -604,6 +617,25 @@ function home(u) {
       return { code: d.code, name: d.name, phone_available: !!d.phone, status: d.status, license_status: d.license_status, license_exp: d.license_exp || null, approval: d.approval, approval_note: d.approval_note || '', docs: nd, docs_state, truck: tk ? { code: tk.code, plate: tk.head_plate || tk.code, type: tk.type || '' } : null, link_id: lk ? lk.id : null };
     });
     out.invites = invRows.map(i => ({ id: i.id, driver: i.driver, driver_name: maskName(i.driver_name || i.driver), phone_available: !!i.driver_phone, status: i.status, note: i.note || '', created_at: i.created_at, decided_at: i.decided_at || null }));
+  }
+  // UJ-VENDOR-14: المورد بيشوف تقييمه وتجديداته — تقييم القوة والالتزام (rating.js) + اللي داخل على الانتهاء
+  if (kind === 'supplier') {
+    try {
+      const RT = require('./rating'); let me = (c.R.parties || []).find(x => x.code === p.code) || null;
+      if (me && !me._power) RT.fill(c, { dayDiff: K.dayDiff || ((a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000)), N: (v) => +v || 0 });
+      out.rating = (me && RT.viewOf(me, false)) || { score: null, label: '', factors: [] };
+    } catch (e) { out.rating = { score: null, label: '', factors: [] }; }
+    try {
+      const mineT = (c.R.trucks || []).filter(t => t.supplier === p.code);
+      const expiring = mineT.filter(t => ['منتهي', 'ينتهي قريباً'].includes(t.license_status));
+      const meP = (c.R.parties || []).find(x => x.code === p.code) || {};
+      out.renewals = {
+        trucks: expiring.map(t => ({ code: t.code, plate: t.head_plate || t.code, state: t.license_status, days_left: t.days_left, date: t.nearest_exp || null })).slice(0, 50),
+        transport_license: { state: meP.transport_license_state || null, days_left: meP.transport_license_days == null ? null : meP.transport_license_days, exp: meP.transport_license_exp || null },
+        counts: { trucks: mineT.length, expiring: expiring.length },
+        note: 'التجديد مش تلقائي: النظام بيقول اللي داخل على الانتهاء قبلها، والتجديد بيتطلب من ديزل ويتسجل من التشغيل.',
+      };
+    } catch (e) { out.renewals = { trucks: [], counts: { trucks: 0, expiring: 0 }, note: '' }; }
   }
   if (kind === 'supplier' && perms.quote) { out.quotes = require('./quotes').forSupplier(c, p.code, true); out.summary.quotes_open = out.quotes.filter(q => q.status === 'بانتظار الرد' && q.open).length; }
   if ((kind === 'supplier' || kind === 'owner') && !perms.fleet) out.lists = { truck_types_i18n: truckTypesI18n((S.lists && S.lists.truck_types) || M.DEFAULT_LISTS.tru), truck_types: (S.lists && S.lists.truck_types) || M.DEFAULT_LISTS.truck_types };   // 2026-12-09: الأنواع تصل حتى بدون صلاحية أسطول، لكي توضح الشاشة السبب بدل قائمة فارغة
@@ -1867,21 +1899,20 @@ async function route(ctx) {
       if (p[1] === 'requests' && p[2] && p[3] === 'cancel' && REQ_ACCT(x)) {
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية على الطلبات. تواصل مع الشخص المفوَّض في مؤسستك.');
         const f = c.R.offers.find(r => r.code === p[2] && r.client === party.code); if (!f) throw nf('الطلب غير موجود');
-        const fLive = D.getRow('offers', f.code); if (fLive && ['مرفوض', 'ملغي'].includes(fLive.status)) throw bad('هذا الطلب مقفل بالفعل');   // الحالة من قاعدة البيانات وليس من الكاش
-        const lateMsg = 'فترة الإلغاء الذاتي انتهت. أرسل لنا على واتساب وسنلغيه لك.';   // بند 5 (قرار محمد 2026-12-07): لا إلغاء ذاتي بعد 10 دقائق
-        {   // 2026-12-09: بعد الاتفاق لا إلغاء ذاتي — كان يلغي فورًا بدون أي مستحق
-          const _accQ = D.db.prepare("SELECT COUNT(*) c FROM supplier_quotes WHERE offer=? AND status='مقبول'").get(f.code).c;
-          const _stNow = String(fLive ? fLive.status : f.status);
-          if (_stNow === 'تم الاتفاق' || _accQ > 0) {
+        const fLive = D.getRow('offers', f.code);   // الحالة من قاعدة البيانات وليس من الكاش
+        const _accQ = D.db.prepare("SELECT COUNT(*) c FROM supplier_quotes WHERE offer=? AND status='مقبول'").get(f.code).c;
+        const _rule = cancelRule({ status: String(fLive ? fLive.status : f.status), accepted_quotes: _accQ, has_open_trip: c.R.operations.some(o => o.offer === f.code && o.status !== 'ملغاة'), created_at: f.created_at });
+        if (!_rule.ok) {
+          if (_rule.reason === 'closed') throw bad(_rule.error);
+          if (_rule.reason === 'agreement') {
             const _why = String(b.reason || '').trim().slice(0, 300);
-            D.audit(u.username, 'client_cancel_after_agreement', 'offers', f.code, { reason: _why, status: _stNow, accepted_quotes: _accQ });
+            D.audit(u.username, 'client_cancel_after_agreement', 'offers', f.code, { reason: _why, status: String(fLive ? fLive.status : f.status), accepted_quotes: _accQ });
             const NT2 = require('./notify'); NT2.safe(() => NT2.notify(NT2.staff([...M.MANAGERS, 'operations', 'sales']), { title: 'العميل طلب إلغاء بعد الاتفاق', body: `${party.name}: ${f.from_place || ''} ← ${f.to_place || ''} • ${_why || 'من غير سبب'} — الإلغاء محتاج موافقة الشركة وتحديد المستحق قبل التنفيذ.`, url: '/staff/#/offers', tag: 'cancelreq-' + f.code }));
-            return send(res, 409, { error: 'هذا الطلب وصل إلى مرحلة الاتفاق، فلا يُلغى من التطبيق. سجلنا طلبك وأرسلناه للتشغيل، وسيتواصل معك بالمستحق قبل الإلغاء.', cancel_requested: true }), true;
+            return send(res, 409, { error: _rule.error, cancel_requested: true }), true;
           }
+          return send(res, 409, { error: _rule.error }), true;
         }
-        if (c.R.operations.some(o => o.offer === f.code && o.status !== 'ملغاة')) return send(res, 409, { error: lateMsg }), true;
-        const _t0 = Date.parse(f.created_at || ''); const _leftMs = _t0 > 0 ? _t0 + CANCEL_MIN * 60000 - Date.now() : 0;
-        if (!(_leftMs > 0)) return send(res, 409, { error: lateMsg }), true;
+        const _leftMs = _rule.left_ms;
         const reason = String(b.reason || '').trim().slice(0, 300) || 'العميل ألغى خلال فترة السماح';
         const QT = require('./quotes'); const accepted = D.db.prepare("SELECT COUNT(*) c FROM supplier_quotes WHERE offer=? AND status='مقبول'").get(f.code).c;
         D.tx(() => { D.update('offers', f.code, { status: 'ملغي', reason: 'العميل ألغى خلال فترة السماح: ' + reason }, u.username); QT.onOfferClosed(f.code, u.username); D.audit(u.username, 'client_cancel', 'offers', f.code, { reason, within_grace: true, minutes_left: Math.round(_leftMs / 60000) }); D.bump(); });
@@ -2638,7 +2669,7 @@ async function route(ctx) {
     if (require('./transportplans').serve(p, method, { u, b: (typeof b !== 'undefined' ? b : null), res, send, bad, nf, forbid, context })) return true;
   return false;
 }
-module.exports = { route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, loginBlockReason, teamPending, assignOp, context };
+module.exports = { route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, loginBlockReason, teamPending, assignOp, context, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
 
 // ---- 2026-12-07 (محمد): قوائم صفحة الطلب تؤخذ من شيت «قوائم منسدله» (diziel.xlsx) ومخزنة في قاعدة البيانات وليس في الكود ----
 const UI_LISTS = {
