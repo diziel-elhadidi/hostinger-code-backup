@@ -1457,6 +1457,76 @@ function incidentMapBox(row) {
   }).catch((e) => { el.replaceChildren(h('p', { class: 'muted', style: 'padding:12px' }, 'الخريطة غير متاحة: ' + e.message)); });
   return box;
 }
+// ---------- UJ-DISP-13: دليل الاستجابة السريعة لكل نوع نزاع/حادث (disputeguide.js) ----------
+function disputeGuideBox(row) {
+  if (!row || !row.code) return null;
+  const prog = h('span', { class: 'muted' }, 'بيتحمّل…');
+  const body = h('div', {});
+  const box = h('div', { class: 'panel' }, h('div', { class: 'bar', style: 'align-items:center;gap:8px;flex-wrap:wrap' }, h('b', {}, 'دليل الاستجابة — أول ٣٠ دقيقة'), h('span', { class: 'sp' }), prog), body);
+  const url = (x) => 'disputes/guide/' + encodeURIComponent(row.code) + (x || '');
+  const post = async (path, payload, msg) => { try { await api(path, { method: 'POST', body: payload || {} }); if (msg) toast(msg); await draw(); } catch (e) { toast(tr(e.message), true); } };
+  const draw = async () => {
+    body.textContent = '';
+    let d; try { d = await api(url()); } catch (e) { prog.textContent = ''; body.append(h('div', { class: 'err' }, tr(e.message))); return; }
+    prog.textContent = d.progress.done + ' من ' + d.progress.total + ' خطوة · أول ٣٠ دقيقة ' + d.progress.first30_done + '/' + d.progress.first30;
+    body.append(h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, d.playbook.label + ' — ' + d.playbook.hint));
+    if (!d.run) body.append(h('div', { class: 'bar' }, h('button', { class: 'btn sm', onclick: () => post(url('/start'), {}, 'بدأ الإجراء') }, 'ابدأ الإجراء'), h('span', { class: 'muted', style: 'font-size:12px' }, 'لحد ما يبدأ، الخطوات معروضة للمراجعة بس.')));
+    else body.append(h('div', { class: 'bar' }, h('span', { class: 'muted', style: 'font-size:12px' }, 'بدأه ' + (d.run.started_by || '—') + ' · ' + fmtDate(d.run.started_at)), h('span', { class: 'sp' }), d.run.status === 'جارية' ? h('button', { class: 'btn ghost sm', onclick: () => { const n = prompt('ملاحظة الإقفال (اختياري)'); if (n === null) return; post(url('/close'), { note: n }, 'اتقفل الإجراء'); } }, 'اقفل الإجراء') : h('span', { class: 'badge' }, 'مقفول ' + fmtDate(d.run.closed_at))));
+    for (const ph of ['أول ٥ دقائق', '٥–١٥ دقيقة', '١٥–٣٠ دقيقة', 'بعد ٣٠ دقيقة']) {
+      const list = d.steps.filter((s) => s.phase === ph); if (!list.length) continue;
+      body.append(h('div', { style: 'font-weight:700;margin:10px 0 4px;font-size:13px' }, ph));
+      for (const s of list) {
+        body.append(h('div', { style: 'border:1px solid #0001;border-radius:10px;padding:8px;margin-bottom:6px;' + (s.done ? 'background:#00000006' : '') },
+          h('div', { style: 'display:flex;gap:8px;align-items:flex-start' },
+            h('button', { class: 'btn sm ' + (s.done ? 'ghost' : ''), onclick: () => d.run ? post(url('/' + (s.done ? 'undo' : 'step')), { key: s.k }, s.done ? 'اترجعت الخطوة' : 'تم تسجيل الخطوة') : toast('ابدأ الإجراء الأول', true) }, s.done ? '✓ تم' : 'تم'),
+            h('div', { style: 'flex:1' },
+              h('b', { style: s.done ? 'text-decoration:line-through;opacity:.7' : '' }, s.n + '. ' + s.t),
+              h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, s.d),
+              h('div', { class: 'muted', style: 'font-size:11px;margin-top:3px' }, 'المسؤول: ' + s.who + ' · الدليل: ' + s.ev + (s.esc && s.esc !== '—' ? ' · تصعيد: ' + s.esc : '')),
+              s.done ? h('div', { class: 'muted', style: 'font-size:11px;color:#157347;margin-top:2px' }, 'اتعمل ' + fmtDate(s.done_at) + ' — ' + (s.done_by || '') + (s.note ? ' · ' + s.note : '')) : null))));
+      }
+    }
+  };
+  draw();
+  return box;
+}
+// ---------- UJ-CLOSE-03-2: لوحة ملف مطالبة التأمين داخل شاشة النزاعات (claimstore.js) ----------
+function claimBox(row) {
+  if (!row || !row.code) return null;
+  const st = h('span', { class: 'muted' }, 'بيتحمّل…');
+  const body = h('div', {});
+  const box = h('div', { class: 'panel' }, h('div', { class: 'bar', style: 'align-items:center;gap:8px;flex-wrap:wrap' }, h('b', {}, 'ملف مطالبة التأمين'), h('span', { class: 'sp' }), st), body);
+  const DOCS = [['incident_report', 'تقرير الحادث'], ['policy', 'وثيقة التأمين'], ['bol', 'البوليصة'], ['delivery_proof', 'إثبات التسليم'], ['photos', 'صور الواقعة']];
+  const post = async (path, payload, msg) => { try { await api(path, { method: 'POST', body: payload || {} }); if (msg) toast(msg); await draw(); } catch (e) { toast(tr(e.message), true); } };
+  const draw = async () => {
+    body.textContent = '';
+    let d = null; try { d = await api('claims/' + encodeURIComponent(row.code)); } catch (e) { d = null; }
+    if (!d || !d.claim) {
+      st.textContent = 'مفيش مطالبة';
+      body.append(h('p', { class: 'muted', style: 'font-size:12px' }, 'المطالبة مستند مش فلوس: تتسجل «مفتوحة» وتتعتمد بقرار بشري مكتوب، ومفيش أي قيد مالي على النقلة.'),
+        h('button', { class: 'btn sm', onclick: () => post('claims/open', { incident: row.code }, 'اتفتحت مطالبة') }, 'افتح مطالبة'));
+      return;
+    }
+    const c = d.claim;
+    st.textContent = c.number + ' · ' + c.status + ' · مهلة الإخطار ' + String(c.notifyBy || '').slice(0, 16).replace('T', ' ');
+    body.append(h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 6px' },
+      (c.insurer ? 'الشركة: ' + c.insurer : 'شركة التأمين: —') + ' · ' + (c.policy ? 'وثيقة ' + c.policy : 'مفيش رقم وثيقة') + ' · المبلغ: ' + (c.amount != null ? fmtNum(c.amount) : '—') +
+      (c.notifiedAt ? ' · اتخطّرت ' + String(c.notifiedAt).slice(0, 16).replace('T', ' ') : (c.late ? ' · ⚠ المهلة عدّت' : ' · لسه ما اتخطّرتش'))));
+    if (c.missing && c.missing.length) body.append(h('div', { style: 'font-size:12px;color:#8a6d00' }, 'ناقص: ' + c.missing.map((k) => (DOCS.find((x) => x[0] === k) || [k, k])[1]).join(' · ')));
+    body.append(h('div', { class: 'bar', style: 'flex-wrap:wrap;gap:6px' }, DOCS.map(([k, l]) => {
+      const has = (c.documents || []).includes(k);
+      return h('button', { class: 'btn sm ' + (has ? 'ghost' : ''), disabled: has || c.status === 'مقبولة' || c.status === 'مرفوضة' ? '' : null, onclick: () => post('claims/' + encodeURIComponent(c.number) + '/doc', { doc: k }, 'اتسجل المستند') }, (has ? '✓ ' : '+ ') + l);
+    })));
+    body.append(h('div', { class: 'bar', style: 'flex-wrap:wrap;gap:6px;margin-top:6px' },
+      c.notifiedAt ? null : h('button', { class: 'btn sm', onclick: () => post('claims/' + encodeURIComponent(c.number) + '/notify', {}, 'اتسجل الإخطار') }, 'سجّل إخطار الشركة'),
+      ['مفتوحة', 'مستندات ناقصة', 'متقدمة'].filter((x) => x !== c.status).map((x) => h('button', { class: 'btn ghost sm', onclick: () => post('claims/' + encodeURIComponent(c.number) + '/status', { status: x }, 'اتغيرت الحالة') }, '→ ' + x)),
+      ['مقبولة', 'مرفوضة'].includes(c.status) ? null : h('button', { class: 'btn danger sm', onclick: () => { const r = prompt('سبب القرار (إجباري للرفض)'); if (r === null) return; post('claims/' + encodeURIComponent(c.number) + '/status', { status: 'مرفوضة', reason: r }, 'اترفضت'); } }, 'رفض بقرار'),
+      h('span', { class: 'muted', style: 'font-size:11px' }, 'الاعتماد والرفض للإدارة والحسابات')));
+    if (c.decision_note) body.append(h('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, 'القرار: ' + c.decision_note + (c.decided_by ? ' — ' + c.decided_by : '')));
+  };
+  draw();
+  return box;
+}
 function axleWarnBox(row) { if (!row || !row.truck) return null; const tons = row.tons != null && row.tons !== '' ? row.tons : row.load_weight; return axleLine(row.truck, tons); }
 async function pageAxleLoads(main) {
   main.textContent = '';
@@ -2949,7 +3019,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
         key === 'custody' && (creating || row.state !== 'ملغاة') ? h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'العهدة سجل مستقل مربوط بالرحلة، ومجموع العُهد السارية هو اللي بيتخصم في حسابها. التاريخ والرحلة والجهة والمبلغ لا تتعدل بعد الحفظ: لو فيه خطأ الغِ العهدة بسبب وسجّل واحدة جديدة.') : null,
         key === 'shortages' ? h('div', { class: 'asst-chk ' + (!creating && row.status === 'معتمد' ? 'ok' : 'warn') }, creating || row.status === 'بانتظار القرار' ? 'العجز إجراء: البلاغ بيتسجل هنا، والحسابات أو مدير النظام يقرروا المبلغ. مفيش خصم بيدخل حساب الرحلة قبل الاعتماد.' : row.status === 'معتمد' ? `معتمد${row.decided_by ? ' من ' + row.decided_by : ''}. الخصم دخل حساب الرحلة.` : `${row.status}${row.decision_note ? ': ' + row.decision_note : ''}. لا يوجد خصم على الرحلة.`) : null,
         !creating && key === 'expenses' && row.status === 'بانتظار الاعتماد' && row.created_by === me_.username ? h('div', { class: 'asst-chk warn' }, 'هذا المصروف طلبته أنت، فلن تعتمده بنفسك — يعتمده مسؤول مالي آخر (مدير النظام أو مدير الحسابات).') : null, !creating && key === 'ledger' && row.state === 'ملغى' ? h('div', { class: 'asst-chk warn' }, `قيد ملغى${row.void_reason ? ': ' + row.void_reason : ''}. لا يدخل في أي رصيد.`) : null,
-        !creating && key === 'leads' ? issuesBox(row) : null, !creating && key === 'ledger' && row.state !== 'ملغى' ? h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'التاريخ والنوع والطرف والمبلغ لا تتعدل بعد التسجيل. إن كان هناك خطأ: ألغِ القيد بسبب وسجّل قيداً جديداً.') : null, opTabs ? opTabs : LL ? LL.top : [!creating && comp.length ? h('div', { class: 'info' }, comp.filter(f => !(f.group === 'cur' && curOf(row[f.k]) === BASE_CUR)).map(f => h('div', {}, h('span', {}, f.l), cell(ent, f, row[f.k], row) || '—'))) : null, h('div', { class: 'grid' }, widgets.filter((w, i) => !inCur(formFields[i]) && formFields[i].k !== 'notes')), curFold(formFields.map((f, i) => inCur(f) ? [f, widgets[i]] : null).filter(Boolean), creating ? presets : row)], veh ? veh.sec : null, err, !creating && key === 'operations' ? axleWarnBox(row) : null, !creating && key === 'incidents' ? incidentMapBox(row) : null, !creating && key === 'tasks' ? taskProofsBox(row) : null, !creating && key === 'drivers' && !waiting ? drvGateBox(row) : null, !creating && key === 'drivers' && !waiting && (me_.manager || me_.role === 'operations') ? driverAccountBox(row) : null, !creating && key === 'offers' && fields.some(f => f.k === 'price') ? negotiationBox(row) : null, !creating && key === 'offers' ? weightWarnBox(row) : null, !creating && key === 'offers' ? creditBox(row) : null, creditOvBox, !creating && key === 'offers' ? expensesBox(row) : null, !creating && key === 'offers' && !waiting ? quotesBox(row, () => { closeModal(); invalidate(); location.hash = '#/offers/' + encodeURIComponent(row.code); route(); }) : null, !creating && !opTabs && S.meta.attach.entities.includes(key) ? attachBox(key, row.code, null) : null, LL ? leadComms(fields, row, null, notesSection(key, row, widgets[formFields.findIndex(f => f.k === 'notes')], { remind: true }), LL.sales) : [!creating && ACT_KEYS.includes(key) ? activityPanel(key, row) : null, notesSection(key, creating ? null : row, opTabs ? null : widgets[formFields.findIndex(f => f.k === 'notes')])], !creating && key !== 'operations' && (me_.role === 'admin' || me_.manager) ? historyBox(key, row.code) : null), acts, '#/' + uiKey, pv ? pv.title : ent.title, [...leadNew, lostBtn, archBtn, delBtn]);
+        !creating && key === 'leads' ? issuesBox(row) : null, !creating && key === 'ledger' && row.state !== 'ملغى' ? h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'التاريخ والنوع والطرف والمبلغ لا تتعدل بعد التسجيل. إن كان هناك خطأ: ألغِ القيد بسبب وسجّل قيداً جديداً.') : null, opTabs ? opTabs : LL ? LL.top : [!creating && comp.length ? h('div', { class: 'info' }, comp.filter(f => !(f.group === 'cur' && curOf(row[f.k]) === BASE_CUR)).map(f => h('div', {}, h('span', {}, f.l), cell(ent, f, row[f.k], row) || '—'))) : null, h('div', { class: 'grid' }, widgets.filter((w, i) => !inCur(formFields[i]) && formFields[i].k !== 'notes')), curFold(formFields.map((f, i) => inCur(f) ? [f, widgets[i]] : null).filter(Boolean), creating ? presets : row)], veh ? veh.sec : null, err, !creating && key === 'operations' ? axleWarnBox(row) : null, !creating && key === 'incidents' ? h('div', {}, incidentMapBox(row), disputeGuideBox(row), claimBox(row)) : null, !creating && key === 'tasks' ? taskProofsBox(row) : null, !creating && key === 'drivers' && !waiting ? drvGateBox(row) : null, !creating && key === 'drivers' && !waiting && (me_.manager || me_.role === 'operations') ? driverAccountBox(row) : null, !creating && key === 'offers' && fields.some(f => f.k === 'price') ? negotiationBox(row) : null, !creating && key === 'offers' ? weightWarnBox(row) : null, !creating && key === 'offers' ? creditBox(row) : null, creditOvBox, !creating && key === 'offers' ? expensesBox(row) : null, !creating && key === 'offers' && !waiting ? quotesBox(row, () => { closeModal(); invalidate(); location.hash = '#/offers/' + encodeURIComponent(row.code); route(); }) : null, !creating && !opTabs && S.meta.attach.entities.includes(key) ? attachBox(key, row.code, null) : null, LL ? leadComms(fields, row, null, notesSection(key, row, widgets[formFields.findIndex(f => f.k === 'notes')], { remind: true }), LL.sales) : [!creating && ACT_KEYS.includes(key) ? activityPanel(key, row) : null, notesSection(key, creating ? null : row, opTabs ? null : widgets[formFields.findIndex(f => f.k === 'notes')])], !creating && key !== 'operations' && (me_.role === 'admin' || me_.manager) ? historyBox(key, row.code) : null), acts, '#/' + uiKey, pv ? pv.title : ent.title, [...leadNew, lostBtn, archBtn, delBtn]);
   }
   draw();
   if (openCode) {   // فتح سجل أو نموذج جديد من الرابط، ثم تنظيف الرابط حتى لا يُعاد فتحه بعد الحفظ
