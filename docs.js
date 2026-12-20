@@ -45,7 +45,7 @@ function listFor(who) {
   if (who.kind === 'supplier' || who.kind === 'owner') {
     const mineOwnD = require('./linking').ownerTruckSet(who.code);
     const trucks = c.R.trucks.filter(t => who.kind === 'supplier' ? t.supplier === who.code : mineOwnD.has(t.code));
-    for (const t of trucks) push(`العربية ${t.head_plate || t.code}`, rows('trucks', [t.code]));
+    for (const t of trucks) push(`الشاحنة ${t.head_plate || t.code}`, rows('trucks', [t.code]));
     const trailers = c.R.trailers.filter(t => t.supplier === who.code || t.owner === who.code || trucks.some(k => k.trailer === t.code));
     for (const t of trailers) push(`المقطورة ${t.plate || t.code}`, rows('trailers', [t.code]));
     const drv = new Set([...(c.maps.supDrivers.get(who.code) || []), ...trips.map(o => o.driver)]);
@@ -114,7 +114,7 @@ async function route(ctx) {
     const TR = require('./track'); if (TR.tooMany('drvdoc|' + u.id, 60)) { const e = new Error('محاولات كتير على رفع المستندات. استنى دقيقة وجرّب تاني.'); e.status = 429; e.code = 'RATE_LIMITED'; e.en = 'Too many document uploads. Wait a minute and try again.'; throw e; }
     const b = await readBody(req, 12e6); const kinds = [KIND.road, KIND.photo, KIND.waybill, KIND.pod]; const kind = kinds.includes(b.kind) ? b.kind : null; if (!kind) { const e = bad('اختار نوع المستند. المسموح: ' + kinds.join(' / ')); e.code = 'KIND_NOT_ALLOWED'; e.en = 'Choose a document type. Allowed: Road expenses / Photo / Waybill / Proof of delivery (POD).'; throw e; }
     const o = tripsOf(K.computeAll(), who).find(x => x.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
-    if (o._settled) throw bad('حساب الرحلة اتقفل');
+    if (o._settled) throw bad('أُغلق حساب الرحلة');
     const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
     const UP = require('./uploads'); UP.checkExt(b.name, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf'], bad); const _sha = UP.hashOfB64(b.data);
     const _dup = _sha ? UP.findByHash(_sha, o.code) : null;

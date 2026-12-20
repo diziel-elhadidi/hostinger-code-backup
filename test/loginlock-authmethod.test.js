@@ -7,7 +7,10 @@ const ok = (n, c, x) => { if (c) { pass++; console.log('PASS ' + n); } else { fa
 fs.rmSync(D, { recursive: true, force: true });
 fs.mkdirSync(D, { recursive: true });
 fs.writeFileSync(path.join(D, '.drill'), '');
-fs.copyFileSync(path.join(ROOT, '..', 'ops-data', 'app.db'), path.join(D, 'app.db'));
+// 2026-12-18 (أمر main): لو مفيش قاعدة مصدر (زي الـCI) — skip واضح بدل ENOENT.
+const SRC_DB = path.join(ROOT, '..', 'ops-data', 'app.db');
+if (!fs.existsSync(SRC_DB)) { console.log('SKIP: no source db — ' + SRC_DB); process.exit(0); }
+fs.copyFileSync(SRC_DB, path.join(D, 'app.db'));
 process.env.DATA_DIR = D;
 const LL = require(path.join(ROOT, 'loginlock'));
 const DB = require(path.join(ROOT, 'db'));

@@ -106,7 +106,7 @@ function verifyCode(u, code, payload) {
   ensure();
   const row = D.db.prepare('SELECT * FROM pod_codes WHERE op_code=?').get(String(code));
   if (!row) throw new Error('لا كود متولد لهذه النقلة — اطلبه من التشغيل.');
-  if (row.used_at) throw new Error('الكود اتستخدم بالفعل.');
+  if (row.used_at) throw new Error('الكود استُخدم بالفعل.');
   if (new Date(row.expires_at).getTime() < Date.now()) throw new Error('الكود انتهت صلاحيته — اطلب كود جديد.');
   if (Number(row.attempts) >= 5) throw new Error('محاولات كثيرة على هذا الكود — اطلب كودًا جديدًا من التشغيل.');
   const v = String(payload || '').replace(/\D/g, '');
@@ -157,7 +157,7 @@ async function serve(p, method, u, req, res, ctx) {
   if (p[0] === 'operations' && p[1] && p[2] === 'pod-alt' && method === 'POST') {   // إثبات بديل: توقيع العميل أو كود ٤ أرقام
     const o = K.computeAll().maps.ops.get(p[1]); if (!o) throw nf('العملية غير موجودة');
     const isDrv = u.role === 'driver';
-    if (isDrv) { const dr = require('./driver'); if (typeof dr.ownsOp === 'function' && !dr.ownsOp(u, o)) throw forbid('الإثبات بيتسجل على رحلة السواق بس'); }
+    if (isDrv) { const dr = require('./driver'); if (typeof dr.ownsOp === 'function' && !dr.ownsOp(u, o)) throw forbid('الإثبات يُسجَّل على رحلة السائق فقط'); }
     else if (!M.entities.operations.update.includes(u.role)) throw forbid('الإثبات البديل للسواق المسؤول أو فريق التشغيل');
     const b = await readBody(req);
     try {

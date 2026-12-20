@@ -47,6 +47,9 @@
       <label for="trucks_count">عدد العربيات (اختياري)</label>
       <input id="trucks_count" name="trucks_count" inputmode="numeric" placeholder="0">
       <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">
+        <input type="checkbox" id="terms" required style="width:auto;margin-top:3px"> أوافق على <a href="/terms.html" target="_blank" rel="noopener">شروط الخدمة</a> وسياسة الخصوصية
+      </label>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">
         <input type="checkbox" id="marketing" style="width:auto;margin-top:3px"> موافق على التواصل معايا من ديزل
       </label>
       <button id="go" type="submit">إنشاء الحساب</button>
@@ -80,7 +83,8 @@
 
   $('f').addEventListener('submit', function (e) {
     e.preventDefault();
-    var body = { kind: kind, invite: code, name: $('name').value.trim(), phone: $('phone').value.trim(), email: $('email').value.trim(), marketing: $('marketing').checked };
+    if (!$('terms').checked) { $('msg').innerHTML = '<div class="err">لازم توافق على شروط الخدمة الأول.</div>'; return; }
+    var body = { kind: kind, invite: code, name: $('name').value.trim(), phone: $('phone').value.trim(), email: $('email').value.trim(), accept_terms: $('terms').checked, marketing: $('marketing').checked };
     if (kind !== 'supplier') body.password = $('password').value;
     else body.supplier_class = $('supplier_class').value;
     var tc = parseInt($('trucks_count').value, 10); if (tc > 0) body.trucks_count = tc;

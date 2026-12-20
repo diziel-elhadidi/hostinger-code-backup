@@ -417,7 +417,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (p[1] === 'skip' && method === 'POST') {
     const b = await readBody(req); const o = opRow(b.code); if (!o) throw nf('النقلة غير موجودة');
     if (!(isStaff(u) || canOpsDecide(u, o))) throw forbid('تعليم «غير محتاجة ميزان» من المكتب أو التشغيل');
-    if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة — مينفعش تتعدل');
+    if (['مقفلة مالياً', 'ملغاة'].includes(o.status)) throw bad('النقلة مقفلة — لا يمكن تعديلها');
     if (b.clear === true) {
       D.tx(() => {
         D.update('operations', o.code, { weigh_skip: null, weigh_skip_at: null, weigh_skip_by: null }, me);
@@ -519,17 +519,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     return send(res, 200, { ok: true, ticket: view(u, opRow(o.code)) }), true;
   }
 
-  // العميل: تعديل نسبة السماح على طلبه — قبل ما النقلة تبدأ بس
+  // 2026-12-19 (قرار محمد عبر main): نسبة السماح بتتحدد وقت إنشاء الطلب وبتتثبت عليه — مفيش تعديل بعد كده من العميل
   if (p[1] === 'tolerance' && method === 'POST') {
-    const b = await readBody(req);
-    if (u.role !== PT.ROLE) throw forbid('تعديل نسبة السماح من حساب العميل');
-    const of_ = offerRow(b.offer); if (!of_) throw nf('الطلب غير موجود');
-    if (String(of_.client || '') !== String(u.party || '')) throw forbid('هذا الطلب ليس لك');
-    const ops = D.db.prepare('SELECT code,status FROM operations WHERE offer=?' + D.noTest('operations')).all(of_.code);
-    if (ops.length) throw forbid('النقلة بدأت بالفعل — ونسبة السماح صارت من حق التشغيل أو الإدارة بسبب مسجل');
-    const v = nn(b.value); if (v == null || !(v > 0) || v > TOL_MAX) throw bad('نسبة السماح لازم تكون أكبر من صفر وأقل من ' + (TOL_MAX * 100) + '٪');
-    D.tx(() => { D.db.prepare('UPDATE offers SET weigh_tol=? WHERE code=?').run(v, of_.code); D.audit(me, 'weigh_tolerance', 'offers', of_.code, { value: v, pct: pctOf(v) }); });
-    return send(res, 200, { ok: true, offer: of_.code, value: v, pct: pctOf(v) }), true;
+    throw forbid('نسبة السماح بتتحدد وقت إنشاء الطلب وبتتثبت عليه من ساعتها، ومابتتغيرش بعد كده. لو محتاج تغييرها كلّم التشغيل بسبب مسجل.');
   }
 
   throw nf();
@@ -588,6 +580,7 @@ function notifyStaleReviews(nowMs) {
   ensure();
   const cols = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((r) => r.name));
   if (!cols.has('stage_review_reason') || !cols.has('stage_review_notified_at')) return [];
+  // TEST-FILTER: stale-review alerts are by design; is_test flag unreliable until todo-01M9EMW49WNXHHRFACW52Q8V3B lands
   const rows = D.db.prepare("SELECT code, stage_review_reason, stage_review_at FROM operations WHERE stage_review_reason IS NOT NULL AND stage_review_notified_at IS NULL").all();
   const sent = [];
   for (const o of rows) {

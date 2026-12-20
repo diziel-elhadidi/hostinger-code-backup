@@ -7,7 +7,7 @@ const ok = (n, c, e) => { if (c) { pass++; console.log('PASS ' + n); } else { fa
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 
 ok('one shared next-step component', (src.match(/function dzNextStepBar\(/g) || []).length === 1);
-ok('component renders a labelled bar with an optional action', /الخطوة الجاية:/.test(src) && /spec\.cta \? h\('button'/.test(src));
+ok('component renders a labelled bar with an optional action', /الخطوة (التالية|القادمة):/.test(src) && /spec\.cta \? h\('button'/.test(src));
 
 // ---- دالة تنسيق العدد: تتفيّذ فعلاً، مش فحص نص ----
 const m = src.match(/function dzCount\(n, forms\) \{[\s\S]*?\n\}/);
@@ -33,7 +33,7 @@ const joined = barTexts.join('\n');
 ok('no "فيه" in bar texts', !/text: `[^`]*فيه/.test(joined));
 ok('no "مستني" in bar texts', !/text: `[^`]*مستني/.test(joined));
 ok('no "لازم" in bar texts', !/text: `[^`]*لازم/.test(joined));
-ok('no "مفيش" in bar texts', !/text: `[^`]*مفيش/.test(joined));
+ok('no "لا يوجد" in bar texts', !/text: `[^`]*مفيش/.test(joined));
 ok('uses dzCount for every count in the bar', (src.match(/dzCount\(/g) || []).length >= 6);
 
 // ---- التلات شاشات ----

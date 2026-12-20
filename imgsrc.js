@@ -94,7 +94,7 @@ function verify(abs, kind, source, owner) {
   if (h) {
     const prev = D.db.prepare('SELECT owner, kind, at FROM img_hashes WHERE phash=?').get(h);
     if (prev && String(prev.owner || '') !== String(owner || '')) {
-      const e = new Error('هذه الصورة مستخدمة من قبل على (' + prev.owner + '). مينفعش نفس الصورة تتحط على حسابين أو عربيتين — صوّر المستند الأصلي بنفسك.');
+      const e = new Error('هذه الصورة مستخدمة من قبل على (' + prev.owner + '). مينفعش نفس الصورة تتحط على حسابين أو شاحنتين — صوّر المستند الأصلي بنفسك.');
       e.status = 409; e.code = 'PHOTO_DUPLICATE'; e.en = 'This photo was already used for (' + prev.owner + '). The same photo cannot be attached to another account or truck — photograph the original document yourself.';
       throw e;
     }

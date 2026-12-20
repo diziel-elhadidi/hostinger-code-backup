@@ -15,9 +15,9 @@ const deadDomains = () => { try { const v = D.getSettings().dead_email_domains; 
 const domainOf = (e) => { const x = String(e || '').toLowerCase().trim(); const i = x.lastIndexOf('@'); return i < 0 ? '' : x.slice(i + 1); };
 function deadReason(email) { const d = domainOf(email); if (!d) return null; const hit = deadDomains().find((x) => d === x || d.endsWith('.' + x)); return hit ? ('نطاق ميت: ' + hit) : null; }
 const DEFAULT_TEMPLATES = [
-  { key: 'intro', title: 'تعريف بالخدمة', subject: 'ديزل لنقل البضائع: تعريف بالخدمة', body: 'السلام عليكم {name}،\n\nأنا {me} من {company}. ديزل منصة وساطة لنقل البضائع بين المدن في مصر، بنربط صاحب الشحنة بعربية مناسبة ونتابع الرحلة لحد التسليم.\n\nلو عندكم شحنات قريبة، ابعتولي من فين لفين ونوع البضاعة والوزن وأرجّع لكم بالسعر.\n\nتحياتي،\n{me}\n{phone}' },
+  { key: 'intro', title: 'تعريف بالخدمة', subject: 'ديزل لنقل البضائع: تعريف بالخدمة', body: 'السلام عليكم {name}،\n\nأنا {me} من {company}. ديزل منصة وساطة لنقل البضائع بين المدن في مصر، بنربط صاحب الشحنة بشاحنة مناسبة ونتابع الرحلة لحد التسليم.\n\nلو عندكم شحنات قريبة، ابعتولي من فين لفين ونوع البضاعة والوزن وأرجّع لكم بالسعر.\n\nتحياتي،\n{me}\n{phone}' },
   { key: 'followup', title: 'متابعة بعد مكالمة', subject: 'متابعة مكالمتنا', body: 'السلام عليكم {name}،\n\nشكراً لوقتك في المكالمة. بلخّص اللي اتكلمنا فيه وأنا في انتظار تفاصيل الشحنة (من فين لفين، نوع البضاعة، الوزن، الميعاد) عشان أبعت لكم السعر.\n\nتحياتي،\n{me}\n{phone}' },
-  { key: 'quote_followup', title: 'متابعة عرض سعر', subject: 'بخصوص عرض السعر الذي أرسلناه', body: 'السلام عليكم {name}،\n\nبرجع لحضرتك بخصوص عرض السعر اللي بعتناه. لو محتاجين تعديل في الميعاد أو الحمولة قولوا لي، أو لو العرض مناسب أبدأ في ترتيب العربية.\n\nتحياتي،\n{me}\n{phone}' },
+  { key: 'quote_followup', title: 'متابعة عرض سعر', subject: 'بخصوص عرض السعر الذي أرسلناه', body: 'السلام عليكم {name}،\n\nبرجع لحضرتك بخصوص عرض السعر اللي بعتناه. لو محتاجين تعديل في الميعاد أو الحمولة قولوا لي، أو لو العرض مناسب أبدأ في ترتيب الشاحنة.\n\nتحياتي،\n{me}\n{phone}' },
   { key: 'thanks', title: 'شكر بعد التسليم', subject: 'شكراً لتعاملكم مع ديزل', body: 'السلام عليكم {name}،\n\nالشحنة اتسلمت. شكراً لتعاملكم معانا، وأي ملاحظة على الرحلة أنا موجود أسمعها وأعالجها.\n\nتحياتي،\n{me}\n{phone}' },
   { key: 'reactivate', title: 'عودة لعميل قديم', subject: 'محتاجين نقل قريب؟', body: 'السلام عليكم {name}،\n\nمن فترة ما اتعاملناش. لو عندكم نقل قريب ابعتوا لي التفاصيل وأرجّع لكم بالسعر في نفس اليوم.\n\nتحياتي،\n{me}\n{phone}' },
 ];
@@ -31,7 +31,7 @@ const tokenOf = (email) => crypto.createHmac('sha256', secret()).update(String(e
 const optedOut = (email) => !!D.db.prepare('SELECT 1 FROM email_optout WHERE email=?').get(String(email).toLowerCase());
 const siteUrl = () => ((ML.config() || {}).site_url || process.env.PUBLIC_URL || 'https://ops.diziel.app').replace(/\/+$/, '');
 const unsubLink = (email) => `${siteUrl()}/api/unsub?e=${encodeURIComponent(email)}&t=${tokenOf(email)}`;
-const footer = (email) => fill(D.getSettings().email_footer || 'لو مش عايز توصلك رسايل منّا تاني: {unsub}', { unsub: unsubLink(email) });
+const footer = (email) => fill(D.getSettings().email_footer || 'إذا لم تكن تريد أن تصلك رسائل منّا مرة أخرى: {unsub}', { unsub: unsubLink(email) });
 
 // ---------- الإرسال ----------
 const todayCount = (user) => D.db.prepare("SELECT COUNT(*) n FROM email_log WHERE by_user=? AND status='sent' AND substr(at,1,10)=?").get(user, require('./dzday').today()).n;

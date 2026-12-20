@@ -33,7 +33,7 @@ const REQUIRED_SLOTS = ['weigh', 'receipts'];
 const NO_REQ_STAGES = ['arrive_load', 'arrive_drop'];
 const SLOT_AR = { cargo: 'صور البضاعة', bol: 'البوليصة', weigh: 'إيصال الميزان', receipts: 'إيصالات الطريق' };
 const SLOT_CAP = { cargo: 6, bol: 3 };
-const REASONS = ['الطريق مقفول','العربية عطلت','الشاحن غير جاهز','المستلم رفض الاستلام','وقفة جمارك','سبب تاني'];
+const REASONS = ['الطريق مقفول','الشاحنة عطلت','الشاحن غير جاهز','المستلم رفض الاستلام','وقفة جمارك','سبب تاني'];
 const KINDS = ['stage', 'problem', 'note', 'photo', 'pod'];
 const STAGE_AR = {
   arrive_load: 'الوصول للتحميل',
@@ -259,7 +259,7 @@ function handleStageEvent(db, body, opts) {
   if (kind === 'stage' && action === 'ok' && stage === 'load_end') {
     const _op = db.prepare('SELECT * FROM operations WHERE code = ?').get(trip);
     if (_op && require('./compute').clientTotal(_op) == null) {
-      return { status: 409, json: { ok: false, code: 'CLIENT_PRICE_MISSING', error: 'سعر العميل مش محسوب على الرحلة دي. مش هينفع تتسجل «تم التحميل» قبل ما التسعير يتحدد.', error_en: 'Client price is not set for this trip.', stage_times: stageTimes(db, trip) } };
+      return { status: 409, json: { ok: false, code: 'CLIENT_PRICE_MISSING', error: 'سعر العميل غير محسوب على هذه الرحلة. لا يمكن تسجيل «تم التحميل» قبل تحديد التسعير.', error_en: 'Client price is not set for this trip.', stage_times: stageTimes(db, trip) } };
     }
   }
   if (kind === 'stage' && action === 'ok' && PHOTO_STAGES.indexOf(stage) >= 0) {
@@ -488,7 +488,7 @@ async function route(ctx) {
     // 2026-12-15 (main): التفعيل اليدوي لنقلة بعينها استثناء صريح لقرار «القديمة تفضل زي ما هي» —
     // يلزم سبب مكتوب وسطر تدقيق، لا زر عادي يُضغط بالخطأ.
     const reason = String(b.reason || '').trim();
-    if (reason.length < 10) throw bad('سبب تفعيل أو إلغاء المسار على نقلة موجودة إجباري (١٠ أحرف على الأقل) — بيتسجل في سجل التدقيق');
+    if (reason.length < 10) throw bad('سبب تفعيل أو إلغاء المسار على نقلة موجودة إجباري (١٠ أحرف على الأقل) — يُسجَّل في سجل التدقيق');
     const o = D.db.prepare('SELECT code, status, stage_events_on FROM operations WHERE code=?').get(code); if (!o) throw nf('الرحلة غير موجودة');
     if (['مقفلة مالياً', 'ملغاة'].indexOf(String(o.status || '')) >= 0) throw bad('النقلة ' + String(o.status || '') + ' — لا يوجد تغيير مسار عليها');
     const on = b.on === false || b.on === 0 || b.on === '0' ? 0 : 1;

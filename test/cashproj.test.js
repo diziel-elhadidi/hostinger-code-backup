@@ -16,7 +16,7 @@ const eq = (got, want, label) => ok(Math.abs((+got) - (+want)) <= 0.011, label, 
 const same = (got, want, label) => ok(String(got) === String(want), label, `متوقع ${want} · طلع ${got}`);
 
 // ---------- قاعدة مؤقتة ----------
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cashproj-'));
+const dir = require('./_drill').mk('cashproj-');
 const db = new DatabaseSync(path.join(dir, 'app.db'));
 db.exec(`CREATE TABLE expenses (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, date TEXT, category TEXT, amount REAL, status TEXT, is_test INTEGER DEFAULT 0)`);
 const exp = db.prepare('INSERT INTO expenses(code,date,category,amount,status,is_test) VALUES(?,?,?,?,?,?)');

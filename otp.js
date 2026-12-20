@@ -7,7 +7,10 @@ D.db.exec('CREATE TABLE IF NOT EXISTS login_otp (user_id INTEGER PRIMARY KEY, ha
   if (!lc.has('csalt')) D.db.exec('ALTER TABLE login_otp ADD COLUMN csalt TEXT');      // ملح عشوائي لكل كود
   if (!lc.has('nonce')) D.db.exec('ALTER TABLE login_otp ADD COLUMN nonce TEXT'); }     // ربط الكود بمحاولة الدخول/الجهاز
 if (!D.db.prepare('PRAGMA table_info(users)').all().some(c => c.name === 'twofa_grace')) D.db.exec('ALTER TABLE users ADD COLUMN twofa_grace TEXT');
-const TTL = 5 * 60 * 1000, MAX_TRIES = 5, COOLDOWN = 30 * 1000, GRACE_DAYS = 7;
+const TTL = 5 * 60 * 1000, MAX_TRIES = 5, COOLDOWN = 30 * 1000;
+// بند ٤٧٨ (2026-12-18): مفيش رقم مهلة في الملف ده — المصدر الوحيد هو twofa.js (GRACE_DEFAULT + graceDays).
+const GRACE_DAYS = require('./twofa').GRACE_DEFAULT;
+const graceDays = () => require('./twofa').graceDays();
 const NON_STAFF = ['portal', 'driver', 'applicant', 'agent'];
 const staffRole = (role) => !NON_STAFF.includes(role);
 const hashOf = (u, code, salt) => crypto.createHash('sha256').update(`${salt || ''}|${u.id}|${u.salt || ''}|${code}`).digest('hex');
@@ -56,7 +59,7 @@ function graceOf(id) {
     return TWOFA_DEADLINE();
   }
   if (D.getSettings().require_2fa) return TWOFA_DEADLINE();
-  if (!r.twofa_grace) { const g = addDays(K.todayISO(), GRACE_DAYS); D.db.prepare('UPDATE users SET twofa_grace=? WHERE id=?').run(g, id); return g; } return r.twofa_grace;
+  if (!r.twofa_grace) { const g = addDays(K.todayISO(), graceDays()); D.db.prepare('UPDATE users SET twofa_grace=? WHERE id=?').run(g, id); return g; } return r.twofa_grace;
 }
 const enforced = (id) => {
   const r = D.db.prepare('SELECT role,totp_enabled,twofa_enroll_required,twofa_enroll_set_at,last_login FROM users WHERE id=?').get(id);
@@ -92,7 +95,7 @@ const __TF = require('./twofa');
 // 2026-12-11: استثناء عرض تجريبي - demo-staff معفي من اجبار 2FA لحد ما نافذة .dzops-open-until تقفل
 const __demoGate = () => { try { const t = Date.parse(require('fs').readFileSync(require('path').join(__dirname, '.dzops-open-until'), 'utf8').trim()); return !!t && Date.now() < t; } catch (e) { return false; } };
 const __demoStaff = (id) => { try { const r = D.db.prepare('SELECT username FROM users WHERE id=?').get(id); return !!(r && r.username === 'demo-staff'); } catch (e) { return false; } };
-module.exports = { trustIssue, trustOk, TRUST_DAYS, issue, verify, bindOf, mask, staffRole, TTL, GRACE_DAYS,
+module.exports = { trustIssue, trustOk, TRUST_DAYS, issue, verify, bindOf, mask, staffRole, TTL, GRACE_DAYS, graceDays,
   graceOf: (id) => __TF.graceOf(id),
   enforced: (id) => {
     // إلزام تفعيل مصادق لحساب بعينه بيسبق الإيقاف العام (قرار محمد 2026-12-15)

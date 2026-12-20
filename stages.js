@@ -3,7 +3,7 @@
 // الحالة (operations.status) ما بتتغيرش من هنا، غير في المراحل 8 و10 و13 وبنفس مسار السواق القديم.
 // الإسناد (٤) دخل بين القبول والتحرك للتحميل، والباقي اتزح ٤→٥ … ١٤→١٥ بترحيل واحد على op_stage_events.
 const D = require('./db');
-const NAMES = { 1: 'طلب', 2: 'مراجعة الطلب', 3: 'قبول', 4: 'إسناد العربية والسواق', 5: 'تحرك للتحميل', 6: 'في الطريق للتحميل', 7: 'وصول للتحميل', 8: 'تم التحميل', 9: 'عهدة', 10: 'تحرك للتسليم', 11: 'في الطريق', 12: 'وصول للتسليم', 13: 'تم التسليم', 14: 'تحصيل', 15: 'انتهاء' };
+const NAMES = { 1: 'طلب', 2: 'مراجعة الطلب', 3: 'قبول', 4: 'إسناد الشاحنة والسواق', 5: 'تحرك للتحميل', 6: 'في الطريق للتحميل', 7: 'وصول للتحميل', 8: 'تم التحميل', 9: 'عهدة', 10: 'تحرك للتسليم', 11: 'في الطريق', 12: 'وصول للتسليم', 13: 'تم التسليم', 14: 'تحصيل', 15: 'انتهاء' };
 const NUM = { CREATE: 1, REVIEW: 2, ACCEPT: 3, ASSIGN: 4, MOVE_LOAD: 5, TO_LOAD: 6, AT_LOAD: 7, LOAD: 8, CUSTODY: 9, MOVE_UNLOAD: 10, TO_UNLOAD: 11, AT_UNLOAD: 12, UNLOAD: 13, COLLECT: 14, END: 15 };
 const CLIENT_STAGES = [1, 3, 4, 5, 7, 8, 11, 12, 13, 14];   // الذي يراه العميل (١٠ مراحل) — الباقي داخلي
 const DRIVER_LABELS = { 7: 'وصلت إلى موقع التحميل', 8: 'تم التحميل', 10: 'بدأت التحرك إلى موقع التسليم', 12: 'وصلت إلى موقع التسليم', 13: 'تم التسليم' };   // أسماء أزرار السواق
@@ -43,7 +43,7 @@ function ensureAssigned(code) { try {
   if (!(String(o.driver || '').trim() && String(o.truck || '').trim())) return false;
   if (has(code, NUM.ASSIGN)) return false;
   if (!has(code, NUM.ACCEPT)) rec(code, NUM.ACCEPT, { user: 'system', role: 'system', approx: 1, reason: 'مكمّلة تلقائياً' });
-  rec(code, NUM.ASSIGN, { user: o.assigned_by || 'system', role: o.assigned_by ? 'staff' : 'system', event_at: o.assigned_at || undefined, approx: o.assigned_at ? 0 : 1, reason: 'إسناد العربية والسواق' });
+  rec(code, NUM.ASSIGN, { user: o.assigned_by || 'system', role: o.assigned_by ? 'staff' : 'system', event_at: o.assigned_at || undefined, approx: o.assigned_at ? 0 : 1, reason: 'إسناد الشاحنة والسواق' });
   return true;
 } catch (e) { return false; } }
 // تعبئة تقريبية من audit للنقلات القديمة (وقت التسجيل لا الفعلي، معلّمة approx)
@@ -70,7 +70,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const o = D.db.prepare("SELECT code,status,client_ok,delivery_date FROM operations WHERE driver=?" + D.noTest('operations') + " AND status IN ('جاري التنفيذ','تم التحميل','في الطريق') ORDER BY start_date DESC, rowid DESC LIMIT 1").get(dc); if (!o) throw bad('لا توجد رحلة جارية');
     if (o.client_ok && o.client_ok !== 'موافق') throw bad('الرحلة في انتظار موافقة العميل على الشاحنة.');
     const need = { 7: 'جاري التنفيذ', 8: 'جاري التنفيذ', 10: 'تم التحميل', 12: 'في الطريق', 13: 'في الطريق' }[st];
-    if (need && o.status !== need) throw bad('الرحلة اتحدّثت من مكان تاني. حدّث الصفحة.');
+    if (need && o.status !== need) throw bad('الرحلة تحدّثت من مكان آخر. حدّث الصفحة.');
     if (!has(o.code, NUM.ACCEPT)) rec(o.code, NUM.ACCEPT, { user: 'system', role: 'system', approx: 1, reason: 'مكمّلة تلقائياً' });
     ensureAssigned(o.code);
     if (has(o.code, st)) return send(res, 200, { ok: true, dup: true, stages: view(o.code) }), true;

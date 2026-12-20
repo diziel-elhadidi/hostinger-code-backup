@@ -47,16 +47,22 @@ function plateOf(truck) { try { const t = D.db.prepare('SELECT head_plate FROM t
 const CLOSED = (o) => !!(o && (o.closed_at || ['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(o.status || ''))));
 
 function compute(o) {
-  const d = parse(o.dwell_json); const marks = d.marks || {}, acks = d.acks || {}; const c = cfg();
-  const out = { stages: {}, deltas: {}, flagged: [], hours: { load: 0, unload: 0 }, free: { load: c.free_load, unload: c.free_unload }, fee_egp: 0, state: '', scope: c.scope, fee_per_hour: c.fee, block_hours: c.block_hours, block_fee_egp: c.block_fee, basis: 'per_block' };
+  const d = parse(o.dwell_json); const marks = d.marks || {}; const c = cfg();
+  const out = { stages: {}, deltas: {}, flagged: [], review: { needs: false, reasons: [] }, reports: Array.isArray(d.reports) ? d.reports : [], hours: { load: 0, unload: 0 }, free: { load: c.free_load, unload: c.free_unload }, fee_egp: 0, state: '', scope: c.scope, fee_per_hour: c.fee, block_hours: c.block_hours, block_fee_egp: c.block_fee, basis: 'per_block' };
+  // 2026-12-19 (قرار محمد عبر main): مفيش تأكيد عميل لكل علامة. السواق هو اللي بيوثّق، والعميل بيشوف بعدين
+  // ولو عنده خلاف بيعمل بلاغ على المرحلة (d.reports). فوقت السواق هو الأساس ومفيش دلتا مع تأكيد عميل.
   for (const st of STAGES) {
-    const m = marks[st] || null, a = acks[st] || null;
-    out.stages[st] = { label: LABEL[st], at: m ? m.at : null, by: m ? m.by : null, role: m ? m.role : null, lat: m && m.lat != null ? +m.lat : null, lng: m && m.lng != null ? +m.lng : null, client_at: a ? a.at : null, client_by: a ? a.by : null };
-    if (m && a) {
-      const diff = Math.round(Math.abs(Date.parse(a.at) - Date.parse(m.at)) / 60000);
-      out.deltas[st] = diff;
-      if (diff > FLAG_MIN) out.flagged.push(st);
-    }
+    const m = marks[st] || null;
+    out.stages[st] = { label: LABEL[st], at: m ? m.at : null, by: m ? m.by : null, role: m ? m.role : null, lat: m && m.lat != null ? +m.lat : null, lng: m && m.lng != null ? +m.lng : null };
+  }
+  // (أ) علامة خارج الترتيب: وقت مرحلة أقدم من اللي قبلها، أو خلاص من غير وصول على نفس الجهة
+  const seq = STAGES.map((st) => ({ st, t: marks[st] && marks[st].at ? Date.parse(marks[st].at) : null })).filter((x) => x.t != null && !isNaN(x.t));
+  for (let i = 1; i < seq.length; i++) {
+    if (seq[i].t < seq[i - 1].t) { out.review.reasons.push({ kind: 'out_of_order', stage: seq[i].st, at: marks[seq[i].st].at, after_stage: seq[i - 1].st, detail: '«' + LABEL[seq[i].st] + '» اتسجلت قبل «' + LABEL[seq[i - 1].st] + '»' }); out.flagged.push(seq[i].st); }
+  }
+  for (const side of ['load', 'unload']) {
+    const a0 = marks[side + '_arrived'], a1 = marks[side + '_done'];
+    if (a1 && !a0) { out.review.reasons.push({ kind: 'out_of_order', stage: side + '_done', at: a1.at, after_stage: side + '_arrived', detail: '«' + LABEL[side + '_done'] + '» اتسجلت من غير «' + LABEL[side + '_arrived'] + '»' }); out.flagged.push(side + '_done'); }
   }
   out.blocks = { load: 0, unload: 0 };
   for (const side of ['load', 'unload']) {
@@ -67,6 +73,8 @@ function compute(o) {
       out.hours[side] = excess;   // للعرض بس — الحساب بالبلوكات
       // 2026-12-15 (قرار محمد): أي زيادة موجبة بتفتح بلوك كامل — ceil(الزيادة ÷ 6)
       out.blocks[side] = excess > 0 ? Math.ceil(round2(excess / (c.block_hours || 6))) : 0;
+      // (ب) عطلة عدّت السماح المجاني
+      if (excess > 0) { const free = side === 'load' ? c.free_load : c.free_unload; out.review.reasons.push({ kind: 'dwell_over_free', side: side, stage: side + '_done', hours: excess, free: free, blocks: out.blocks[side], detail: 'عطلة ' + SIDE[side] + ' ' + excess + ' ساعة زيادة عن السماح (' + free + ' ساعات)' }); out.flagged.push(side + '_done'); }
     }
   }
   out.billable_blocks = round2(out.blocks.load + out.blocks.unload);
@@ -85,8 +93,8 @@ function compute(o) {
   out.discount_at = o.dwell_discount_at || null;
   out.fee_after_discount = round2(out.fee_before_discount - disc);
   out.fee_egp = out.fee_after_discount;
-  const anyAck = Object.keys(acks).length > 0;
-  out.state = !anyAck ? 'غير مؤكدة' : (out.flagged.length ? 'فيها فرق' : 'مؤكدة');
+  out.review.needs = out.review.reasons.length > 0;
+  out.state = !Object.keys(marks).length ? 'من غير علامات' : (out.review.needs ? 'تحتاج مراجعة' : 'مسجّلة');   // 2026-12-19: الحالة من المراجعة الجديدة، مفيش «مؤكدة/غير مؤكدة» بتأكيد عميل
   out.has_marks = Object.keys(marks).length > 0;
   return out;
 }
@@ -118,6 +126,44 @@ function invoiceLines(o) {
   }
   return { lines, total: round2(lines.reduce((s, x) => s + x.amount, 0)), state: m.state, flagged: m.flagged, deltas: m.deltas, fee_before_discount: m.fee_before_discount, discount_egp: m.discount_egp, fee_after_discount: m.fee_after_discount };
 }
+// 2026-12-19 (قرار محمد عبر main): السواق مش بيشوف العطلة ولا البلوكات قبل ما الست ساعات المجانية تعدي.
+// الحساب: لكل جهة، من وقت الوصول (وصلت للتحميل/التفريغ) لحد الخلاص أو دلوقتي. تحت السماح = مخفي خالص.
+function driverHours(o) {
+  const d = parse(o.dwell_json); const marks = d.marks || {}; const c = cfg();
+  const nowMs = Date.now();
+  const side = (startKey, endKey, free) => {
+    const s = marks[startKey] && marks[startKey].at ? Date.parse(marks[startKey].at) : null;
+    if (s == null) return { started: false, hours: 0, free_hours: free, hours_left: free, visible: false };
+    const e = marks[endKey] && marks[endKey].at ? Date.parse(marks[endKey].at) : nowMs;
+    const h = Math.max(0, (e - s) / 3600000);
+    return { started: true, hours: round2(h), free_hours: free, hours_left: round2(Math.max(0, free - h)), visible: h > free };
+  };
+  return { load: side('load_arrived', 'load_done', c.free_load), unload: side('unload_arrived', 'unload_done', c.free_unload), block_hours: c.block_hours, block_fee_egp: c.block_fee };
+}
+// عرض السواق: قبل انتهاء السماح = مفيش فلوس ولا بلوكات ولا بنود فاتورة. بعده = البلوك بسعر الإعداد (٥٠٠ ج افتراضي).
+function driverView(o) {
+  const v = view(o); const hs = driverHours(o);
+  const anyVisible = !!(hs.load.visible || hs.unload.visible);
+  if (!anyVisible) {
+    for (const k of ['fee_egp', 'fee_per_hour', 'billable_blocks', 'billable_hours', 'invoice', 'fee_before_discount', 'discount_egp', 'discount_pct', 'discount_reason', 'discount_by', 'discount_at', 'fee_after_discount', 'block_fee_egp', 'block_hours', 'basis']) delete v[k];
+    v.dwell_hidden = true;
+    v.dwell = { load: hs.load, unload: hs.unload };   // 2026-12-19: ولا سعر البلوك ولا طوله يتسرّب جوه dwell قبل السماح
+    return v;
+  } else {
+    v.dwell_hidden = false;
+    v.block_hours = hs.block_hours; v.block_fee_egp = hs.block_fee_egp;
+  }
+  v.dwell = hs;   // كم ساعة عدت وكم فاضل من السماح لكل جهة
+  return v;
+}
+// نسخة العطلة اللي بتوصل لشاشة السواق (كانت K.detView مباشرة)
+function driverDet(o) {
+  const hs = driverHours(o);
+  if (!hs.load.visible && !hs.unload.visible) return { hidden: true, dwell: { load: hs.load, unload: hs.unload }, terms: '', status: '', load_hours: null, unload_hours: null };   // 2026-12-19: مفيش سعر/طول بلوك جوه dwell قبل السماح
+  const K = require('./compute'); const d = K.detView(o, 'supplier', false, true) || {};
+  return Object.assign({ hidden: false, dwell: hs, block_hours: hs.block_hours, block_fee_egp: hs.block_fee_egp }, d);
+}
+
 function view(o) {
   const m = compute(o);
   return { op: o.code, truck: o.truck || null, plate: plateOf(o.truck), status: o.status || null, state: m.state, has_marks: m.has_marks,
@@ -154,19 +200,25 @@ function record({ op, stage, at, lat, lng, user, ip }) {
   return Object.assign({ ok: true, stage, label: LABEL[stage], at: d.marks[stage].at, state: m.state, duplicate: false }, view(Object.assign({}, o, { dwell_json: JSON.stringify(d) })));
 }
 
-function ack({ op, stage, at, user, ip }) {
+// 2026-12-19 (قرار محمد عبر main): بدل «تأكيد العميل لكل علامة» — العميل بيعمل بلاغ على مرحلة.
+// البلاغ مش تأكيد: مش بيغيّر وقت العلامة ولا بيمنع حساب العطلة، وبيوصل للتشغيل في المراجعة.
+function report({ op, stage, note, user, ip }) {
   ensure();
   const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة'); e.status = 404; throw e; }
   if (!STAGES.includes(String(stage))) { const e = new Error('اختار مرحلة من الستة: ' + STAGES.join(' · ') + ' — وابعت الحقل stage بالقيمة الإنجليزية.'); e.status = 400; throw e; }
-  const d = parse(o.dwell_json); d.marks = d.marks || {}; d.acks = d.acks || {};
-  if (!d.marks[stage]) { const e = new Error('لا توجد علامة سائق على «' + LABEL[stage] + '» بعد. انتظر السائق ليسجّلها من تطبيقه، أو سجّلها من شاشة النقلة، ثم أكّد.'); e.status = 409; throw e; }
-  if (d.acks[stage]) { const e = new Error('تأكيدك على «' + LABEL[stage] + '» مسجّل بالفعل في ' + d.acks[stage].at + ' — أكّد مرحلة تانية، ولو الوقت غلط كلّم التشغيل.'); e.status = 409; e.extra = { stage, at: d.acks[stage].at }; throw e; }
-  const when = at ? new Date(String(at)) : new Date();
-  if (isNaN(when.getTime())) { const e = new Error('الوقت غير مقروء — أرسله بصيغة ISO 8601 مثل 2026-12-15T09:30:00Z.'); e.status = 400; throw e; }
-  d.acks[stage] = { at: when.toISOString().replace(/\.\d+Z$/, 'Z'), by: user.username };
+  const d = parse(o.dwell_json); d.marks = d.marks || {}; d.reports = Array.isArray(d.reports) ? d.reports : [];
+  if (!d.marks[stage]) { const e = new Error('مفيش علامة على «' + LABEL[stage] + '» لسه — البلاغ بيتسجل على مرحلة السواق سجّلها.'); e.status = 409; throw e; }
+  const why = String(note || '').trim();
+  if (why.length < 3) { const e = new Error('اكتب سبب البلاغ (٣ حروف على الأقل) وابعت تاني.'); e.status = 400; throw e; }
+  const at = now();
+  const who = String((user && user.username) || '');
+  const prev = d.reports.find((r) => r && r.stage === stage && r.by === who);
+  if (prev) { prev.note = why.slice(0, 500); prev.at = at; }
+  else d.reports.push({ stage: stage, at: at, by: who, role: 'client', note: why.slice(0, 500) });
   const m = save(o, d);
-  try { AL.log({ surface: 'api', role: user.role, ip: ip || '-', action: 'dwell_ack', entity: 'operations', entity_id: o.code, before: null, after: { stage, at: d.acks[stage].at, state: m.state, flagged: m.flagged }, detail: 'تأكيد عميل على عطلة: ' + LABEL[stage], username: user.username, request_id: 'dwellack-' + o.code + '-' + stage }); } catch (e) {}
-  return Object.assign({ ok: true, stage, label: LABEL[stage], at: d.acks[stage].at, state: m.state }, view(Object.assign({}, o, { dwell_json: JSON.stringify(d) })));
+  try { AL.log({ surface: 'api', role: user.role, ip: ip || '-', action: 'dwell_report', entity: 'operations', entity_id: o.code, before: null, after: { stage, note: why.slice(0, 120), state: m.state }, detail: 'بلاغ عميل على مرحلة: ' + LABEL[stage], username: user.username, request_id: 'dwellrep-' + o.code + '-' + stage }); } catch (e) {}
+  try { D.audit(user.username, 'dwell_report', 'operations', o.code, { stage: stage, note: why.slice(0, 300) }); } catch (e) {}
+  return Object.assign({ ok: true, stage, label: LABEL[stage], at: at, state: m.state, reports: m.reports }, view(Object.assign({}, o, { dwell_json: JSON.stringify(d) })));
 }
 
 function myDriverCode(u) {
@@ -182,13 +234,13 @@ async function route(ctx) {
   ensure();
   // السواق: /api/driver/ops/<op>/dwell
   if (p[0] === 'driver' && p[1] === 'ops' && p[2] && p[3] === 'dwell') {
-    const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.');
+    const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وأعد الإرسال.');
     const dc = myDriverCode(u);
     if (!dc || String(o.driver || '') !== dc) throw forbid('هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.');
     if (CLOSED(o)) throw forbid('النقلة خلصت، فمفيش علامات عطلة جديدة. لو محتاج تسجّل وقت فات، كلّم التشغيل يفتح النقلة.');
-    if (method === 'GET') return send(res, 200, view(o)), true;
+    if (method === 'GET') return send(res, 200, driverView(o)), true;   // 2026-12-19: عرض السواق — العطلة مخفية قبل انتهاء السماح
     const b = (await readBody(req, 4000)) || {};
-    try { return send(res, 200, record({ op: o.code, stage: b.stage, at: b.at, lat: b.lat, lng: b.lng, user: u, ip })), true; }
+    try { return send(res, 200, driverView(Object.assign({}, opRow(o.code)))), true; }   // 2026-12-19: نفس العرض المخفي للسواق بعد التسجيل
     catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: ET.en(e.message), code: 'DWELL_DUPLICATE', stage: e.extra && e.extra.stage, at: e.extra && e.extra.at }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
   }
   // الستاف: /api/ops/<op>/dwell (قراءة) — 2026-12-17: الشاشة محتاجة الرسم قبل/بعد قبل الخصم
@@ -207,14 +259,16 @@ async function route(ctx) {
     catch (e) { if (e.status === 404) throw nf(e.message); throw bad(e.message); }
   }
   // العميل: /api/portal/ops/<op>/dwell  و  /dwell-ack
-  if (p[0] === 'portal' && p[1] === 'ops' && p[2] && (p[3] === 'dwell' || p[3] === 'dwell-ack')) {
-    const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.');
+  if (p[0] === 'portal' && p[1] === 'ops' && p[2] && (p[3] === 'dwell' || p[3] === 'dwell-ack' || p[3] === 'dwell-report')) {
+    const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وأعد الإرسال.');
     if (!clientOwns(u, o)) throw forbid('هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.');
     if (p[3] === 'dwell' && method === 'GET') return send(res, 200, view(o)), true;
-    if (p[3] === 'dwell-ack' && method === 'POST') {
+    // 2026-12-19: تأكيد العميل لكل علامة اتشال نهائيًا — المسار بقى بلاغ على مرحلة
+    if (p[3] === 'dwell-ack' && method === 'POST') return send(res, 410, { error: 'تأكيد العميل لكل علامة اتلغى. لو عندك خلاف على مرحلة، ابعت بلاغ على المرحلة دي من نفس الشاشة.', error_en: 'Client confirmation per mark was removed. File a report on the stage instead.', code: 'DWELL_ACK_REMOVED' }), true;
+    if (p[3] === 'dwell-report' && method === 'POST') {
       const b = (await readBody(req, 4000)) || {};
-      try { return send(res, 200, ack({ op: o.code, stage: b.stage, at: b.at, user: u, ip })), true; }
-      catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: ET.en(e.message), code: 'DWELL_ACK_CONFLICT', stage: e.extra && e.extra.stage, at: e.extra && e.extra.at }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
+      try { return send(res, 200, report({ op: o.code, stage: b.stage, note: b.note, user: u, ip })), true; }
+      catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: ET.en(e.message), code: 'DWELL_REPORT_CONFLICT', stage: e.stage || null }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
     }
   }
   return false;
@@ -223,7 +277,7 @@ async function route(ctx) {
 // 2026-12-15 (طلب محمد): خصم على بند العطلة — مبلغ أو نسبة (واحد بس)، بسبب إجباري، والإجمالي مايقلبش سالب
 function applyDiscount({ op, egp, pct, reason, user, ip }) {
   ensure();
-  const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.'); e.status = 404; throw e; }
+  const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وأعد الإرسال.'); e.status = 404; throw e; }
   const hasEgp = egp != null && String(egp).trim() !== '';
   const hasPct = pct != null && String(pct).trim() !== '';
   if (hasEgp && hasPct) { const e = new Error('اختر واحدًا فقط: مبلغًا (discount_egp) أو نسبة (discount_pct) — لا الاثنين معًا.'); e.status = 400; throw e; }
@@ -249,4 +303,4 @@ function applyDiscount({ op, egp, pct, reason, user, ip }) {
   return Object.assign({ ok: true }, view(fresh));
 }
 
-module.exports = { ensure, route, record, ack, view, compute, invoiceLines, applyDiscount, STAGES, LABEL, FLAG_MIN };
+module.exports = { ensure, route, record, report, view, driverView, driverDet, driverHours, compute, invoiceLines, applyDiscount, STAGES, LABEL, FLAG_MIN };

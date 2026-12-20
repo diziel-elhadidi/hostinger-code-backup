@@ -25,7 +25,7 @@ function quoteForm() {
   box.append(
     h('div', { class: 'panel' }, h('h4', {}, 'طلب عرض سعر'), h('p', { class: 'muted', style: 'margin-top:0' }, 'اكتب تفاصيل الشحنة، وتسعّرها الشركة وتعود إليك بعرض له مدة صلاحية. والعرض لا يُلزمك — تطلب النقل عندما تقرر.'),
       h('div', { class: 'grid' }, fld('from_place', 'مكان التحميل *'), fld('to_place', 'مكان التسليم *'),
-        fld('cargo', 'نوع البضاعة'), fld('tons', 'الوزن (طن)', 'decimal'), fld('trucks_needed', 'عدد العربيات', 'numeric'), fld('notes', 'ملاحظات')),
+        fld('cargo', 'نوع البضاعة'), fld('tons', 'الوزن (طن)', 'decimal'), fld('trucks_needed', 'عدد الشاحنات', 'numeric'), fld('notes', 'ملاحظات')),
       h('div', { class: 'dz-acts' }, pickBtn('from_place', 'التحميل'), pickBtn('to_place', 'التسليم')),
       err, h('div', { class: 'dz-acts' }, h('button', { class: 'btn gold', onclick: async () => {
         err.textContent = '';
@@ -34,7 +34,7 @@ function quoteForm() {
           await api('portal/quote-req', { method: 'POST', body: { from_place: f.from_place.value, to_place: f.to_place.value, cargo: f.cargo.value, tons: f.tons.value, trucks_needed: f.trucks_needed.value, notes: f.notes.value } });
           toast('اتبعت — هنرد عليك بالسعر'); f.cargo.value = ''; f.tons.value = ''; f.notes.value = ''; draw();
         } catch (e) { err.textContent = tr(e.message); }
-      } }, 'ابعت طلب العرض'))),
+      } }, 'أرسل طلب العرض'))),
     h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'طلبات العروض'), list));
   modal('طلب عرض سعر', box, [h('button', { class: 'btn ghost', onclick: closeModal }, 'رجوع')], 620);
   draw();

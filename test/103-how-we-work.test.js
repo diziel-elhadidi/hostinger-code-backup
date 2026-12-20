@@ -20,7 +20,7 @@ const SERVER = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 ok(fs.existsSync(PAGE), 'الصفحة موجودة: public/how-we-work.html');
 const html = fs.existsSync(PAGE) ? fs.readFileSync(PAGE, 'utf8') : '';
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hww103-'));
+const tmp = require('./_drill').mk('hww103-');
 const run = spawnSync(process.execPath, [GEN], { env: Object.assign({}, process.env, { SP_OUT: tmp }), encoding: 'utf8' });
 ok(run.status === 0, 'المولّد اشتغل', (run.stderr || '').slice(0, 200));
 let gen = '';

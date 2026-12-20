@@ -418,7 +418,7 @@ function buildSnapshot(trip, extra) {
   // قرار محمد ١٠ ديسمبر ٢٠٢٦: رخصة العربية وانتهاؤها خرجوا من شروط القفل — صفر من ٥٧٣ عربية على برود عندها license_unit،
   // وحقل فارغ على الأسطول ليس سببًا يمنع شحنة تتحرك. لو موجودين يُطبعان في «بيانات العربية»، ولو فاضيين لا يُطبع السطر إطلاقًا.
   // قرار Main ١٠ ديسمبر ٢٠٢٦: head_exp يبقى شرط قفل — ٥٤٠ من ٥٤٠ عربية على برود عندها التاريخ، وصفر منتهٍ اليوم
-  if (!(truck && truck.head_exp) || String(truck.head_exp).slice(0, 10) < now().slice(0, 10)) missing.push('truck.head_exp (رخصة العربية سارية وقت الإصدار)');
+  if (!(truck && truck.head_exp) || String(truck.head_exp).slice(0, 10) < now().slice(0, 10)) missing.push('truck.head_exp (رخصة الشاحنة سارية وقت الإصدار)');
   // p79: شرط 16 يُضاف فقط إن كانت بيانات الوسيط ناقصة فعلًا (قبل ذلك كانت null ثابتة فمستحيل أن يُقفل)
   if (!brTax || !brCr) missing.push('parties.broker.tax_no/commercial_reg (بيانات الوسيط)');
   if (!(driver && driver.phone)) missing.push('truck.driver.phone');
@@ -435,7 +435,7 @@ function buildSnapshot(trip, extra) {
     'cargo.declared_value (جديد)',
     'cargo.requirements (جديد)',
   ]);
-  snap.conditions = BOL_COND.map((l) => ({ key: l, label: l, ok: !missing.includes(l), owner: 'الأوبريشن', level: BOL_INFO.has(l) ? 'info' : 'required' }));
+  snap.conditions = BOL_COND.map((l) => ({ key: l, label: l, ok: !missing.includes(l), owner: 'العمليات', level: BOL_INFO.has(l) ? 'info' : 'required' }));
   return snap;
 }
 
@@ -631,7 +631,7 @@ function gateReasons(snap, opts) {
   const r = [];
   // بند 525 (قرار محمد ١٨ ديسمبر): رقم وثيقة تأمين الناقل — القفل خلف مفتاح insure_policy_gate (مطفي افتراضيًا).
   // مطفي = السطر بيطبع «غير مسجّل» والبوليصة بتعدي؛ مفتوح = البوليصة بتتقفل لحد ما الرقم يتسجل.
-  try { if (INS.policyGateOn() && !(snap && snap.truck && String(snap.truck.ins_policy_no || '').trim())) r.push('رقم وثيقة تأمين الناقل غير مسجَّل على العربية — سجّله في بيانات العربية (الأوبريشن)'); } catch (e) {}
+  try { if (INS.policyGateOn() && !(snap && snap.truck && String(snap.truck.ins_policy_no || '').trim())) r.push('رقم وثيقة تأمين الناقل غير مسجَّل على الشاحنة — سجّله في بيانات العربية (الأوبريشن)'); } catch (e) {}
   if (opts && opts.lawyer_draft !== false) r.push('مراجعة المحامي للبنود (المالك)');
   if (!opts || !opts.broker_reg_ready) r.push('تسجيل السجل التجاري والرقم الضريبي في الإعدادات (مدير النظام)');
   const vb = (opts && opts.vat_base) || null;
@@ -651,7 +651,7 @@ function gateConditions(snap, opts) {
   out.push({ key: 'broker_reg', label: 'تسجيل السجل التجاري والرقم الضريبي في الإعدادات (مدير النظام)', ok: !!(opts && opts.broker_reg_ready), owner: 'مدير النظام' });
   const vbc = (opts && opts.vat_base) || null;
   const vatOk2 = !!(vbc === true || (vbc && vbc.ok));
-  try { if (INS.policyGateOn()) out.push({ key: 'insure_policy', label: 'رقم وثيقة تأمين الناقل مسجَّل على العربية', ok: !!(snap && snap.truck && String(snap.truck.ins_policy_no || '').trim()), owner: 'الأوبريشن' }); } catch (e) {}
+  try { if (INS.policyGateOn()) out.push({ key: 'insure_policy', label: 'رقم وثيقة تأمين الناقل مسجَّل على الشاحنة', ok: !!(snap && snap.truck && String(snap.truck.ins_policy_no || '').trim()), owner: 'العمليات' }); } catch (e) {}
   out.push({ key: 'vat_base', label: 'وعاء الضريبة على العمولة (قاعدة المحاسب: ١٤٪ على الإجمالي أو على العمولة)', ok: vatOk2, owner: 'المحاسب', why: (vbc && vbc.why) || null, detail: (vbc && typeof vbc === 'object') ? { rate: vbc.rate, vat: vbc.vat, on_total: vbc.on_total, on_commission: vbc.on_commission, base: vbc.base || null } : null });
   for (const c of (snap && snap.conditions) || []) out.push(Object.assign({ level: 'required' }, c));
   return out;
@@ -796,7 +796,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     ['condition', 'حالة البضاعة عند الشحن', esc(CG.condition || 'غير مسجّلة')],
     ['pack', 'كيفية الحزم', esc(CG.pack || 'غير مسجّلة')],
     ['declared_value', 'القيمة المعلنة', CG.declared_value != null ? num(CG.declared_value) + ' ج.م' : '—'],
-    ['insurance', 'التأمين', esc(CG.insurance || 'مفيش')],
+    ['insurance', 'التأمين', esc(CG.insurance || 'لا يوجد')],
     ['requirements', 'اشتراطات', esc(CG.requirements || '—')],
   ].filter((x) => _cw.includes(x[0]));
   const _cargoRows = [];
@@ -806,11 +806,11 @@ function printHtmlRaw(bol, copyKey, opts) {
   }
   secs.push(section(N(), 'الشحنة', `<table class="t">${_cargoRows.join('')}</table>`));
 
-  secs.push(section(N(), 'العربية والسائق', `<table class="t">
+  secs.push(section(N(), 'الشاحنة والسائق', `<table class="t">
     ${row2('النوع', esc(T.type || '—'), 'اللوحة', `${esc(T.plate || '—')} · المقطورة: ${esc(T.trailer || '—')}`)}
     ${row2('السائق', esc((T.driver && T.driver.name) || '—'), 'الرخصة', `${esc((T.driver && T.driver.license_no) || '—')} · الهاتف: ${esc((T.driver && T.driver.phone) || '—')}`)}
     ${T.license_unit ? row2('رخصة النقل', esc(T.license_unit), '', '') : ''}
-    ${T.head_exp ? row2('انتهاء رخصة العربية', esc(String(T.head_exp).slice(0, 10)), '', '') : ''}
+    ${T.head_exp ? row2('انتهاء رخصة الشاحنة', esc(String(T.head_exp).slice(0, 10)), '', '') : ''}
     ${row2('تأمين الناقل', esc(INS.carrierLine({ insurance_policy_no: T.ins_policy_no, insurance_company: T.ins_company, insurance_exp: T.ins_exp }).text), '', '')}
   </table>`));
 
@@ -1147,7 +1147,7 @@ function trackPage(code) {
   </div>
   <div class="card">
     <div class="k" style="margin-bottom:8px">مراحل الشحنة${last ? ' — آخر مرحلة: ' + esc(last.name) : ''}</div>
-    <ul class="tl">${STAGE_NAMES.map((nm, i) => { const e = st.find((x) => x.n === i + 1); return `<li class="${e ? 'done' : ''}"><b>${esc(nm)}</b><small>${e ? esc(fmtDt(e.at)) + (e.by ? ' · ' + esc(e.by) : '') : 'لسه'}</small></li>`; }).join('')}</ul>
+    <ul class="tl">${STAGE_NAMES.map((nm, i) => { const e = st.find((x) => x.n === i + 1); return `<li class="${e ? 'done' : ''}"><b>${esc(nm)}</b><small>${e ? esc(fmtDt(e.at)) + (e.by ? ' · ' + esc(e.by) : '') : 'لم يتم بعد'}</small></li>`; }).join('')}</ul>
   </div>`);
 }
 
@@ -1232,7 +1232,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     if (!u || !BOL_ISSUE_ROLES.includes(u.role)) throw forbid('إصدار نسخة جديدة للتشغيل والإدارة بس');
     const _row = db.prepare('SELECT * FROM bols WHERE bol_no=?').get(String(p[1]));
     if (!_row) throw nf('بوليصة غير موجودة');
-    if (_row.status === 'canceled') throw bad('البوليصة ملغاة — مينفعش تطلع منها نسخة');
+    if (_row.status === 'canceled') throw bad('البوليصة ملغاة — لا يمكن إصدار نسخة منها');
     const _b = await readBody(req);
     const _note = String((_b && _b.change_note) || '').trim();
     if (_note.length < 5) throw bad('اكتب سبب النسخة الجديدة (٥ أحرف على الأقل) — يُسجَّل في سجل إصدارات البوليصة');

@@ -9,7 +9,10 @@ const ACTOR = (process.env.DZ_ACTOR || '').trim();
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 // حارس 2026-12-12 (أمر main): قاعدة بيانات تحت /tmp = رفض صريح بدل قاعدة ظل صامتة.
-if (path.resolve(DATA_DIR) === '/tmp' || path.resolve(DATA_DIR).startsWith('/tmp/')) {
+// حارس 2026-12-12 (أمر main): قاعدة بيانات تحت /tmp = رفض صريح بدل قاعدة ظل صامتة.
+// استثناء 2026-12-18 (أمر main): الـCI بس — الشرطين في ops/tmpguard.js (كود تحت /home/runner/work + بيانات جوه RUNNER_TEMP).
+const { tmpRefusedByGuard } = require('./ops/tmpguard');
+if (tmpRefusedByGuard(DATA_DIR, __dirname)) {
   throw new Error('DATA_DIR under /tmp refused: ' + DATA_DIR + ' — pass DATA_DIR outside /tmp explicitly');
 }
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -19,6 +22,9 @@ const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
 db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
 // 2026-12-15: قاعدة جديدة كانت بتتعمل 644 (مقروءة لغير المالك) — بنقفلها على المالك عند كل فتح (secureDbFile متعرّفة تحت وبتتنادى هنا بسبب الـhoisting)
 secureDbFile(path.join(DATA_DIR, 'app.db'));
+
+// 2026-12-19 (CI أحمر): schemaboot مكانش بيتنادى عند الإقلاع خالص — أي قاعدة قديمة كانت تفضل ناقصة أعمدة
+// (verified_at/verified_by مثال)، فأي إنشاء مهمة كان بيرجع 428. التطبيق هنا: schema.sql (IF NOT EXISTS) + أعمدة schema-cols.json.
 
 const NUM = new Set(['number','money','pct','int','rating']);
 const stored = (e) => M.entities[e].fields.filter(f => !f.computed && f.k !== 'code');
@@ -76,6 +82,14 @@ function migrate() {
     db.exec(`CREATE TABLE IF NOT EXISTS "${e}" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, ${cols}${cols ? ',' : ''} created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT)`);
     const have = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name));
     for (const f of _fields) if (!have.has(f.k)) { db.exec(`ALTER TABLE "${e}" ADD COLUMN "${f.k}" ${colType(f)}`); have.add(f.k); if (have.size) (added[e] || (added[e] = new Set())).add(f.k); }
+  }
+  // 2026-12-19 (أمر main): جدول tasks في schema.sql (اللي برود مبني عليها) فيه أعمدة مش في تعريف الكيان،
+  // فقاعدة جديدة كانت بتفشل في إنشاء المهمة الآلية (optask.ensureEdit) وترجع 428 لكل تعديل موظف.
+  // إضافة فقط: PRAGMA قبل كل عمود، ومفيش DROP ولا RENAME ولا تغيير نوع.
+  if (hasTbl('tasks')) {
+    const _ht = new Set(db.prepare('PRAGMA table_info("tasks")').all().map((r) => r.name));
+    const TASK_COLS = [['project', 'TEXT'], ['assignee', 'TEXT'], ['due', 'TEXT'], ['priority', 'TEXT'], ['needs_approval', 'TEXT'], ['related', 'TEXT'], ['result', 'TEXT'], ['requested_by', 'TEXT'], ['done_at', 'TEXT'], ['approved_by', 'TEXT'], ['approved_at', 'TEXT'], ['approval_note', 'TEXT'], ['kind', 'TEXT'], ['plan_item', 'TEXT'], ['plan_label', 'TEXT'], ['link_state', 'TEXT'], ['place_id', 'TEXT'], ['pct', 'INTEGER DEFAULT 0'], ['dept', 'TEXT'], ['handoff_dept', 'TEXT'], ['handoff_state', 'TEXT'], ['decision_id', 'INTEGER'], ['proof_url', 'TEXT'], ['proof_at', 'TEXT'], ['late_at', 'TEXT'], ['scope', 'TEXT'], ['operation', 'TEXT'], ['party', 'TEXT'], ['reject_reason', 'TEXT'], ['auto_key', 'TEXT'], ['req_text', 'TEXT'], ['sec_audience', 'TEXT'], ['sec_sensitive', 'TEXT'], ['sec_level', 'TEXT'], ['close_criteria', 'TEXT'], ['origin_source', 'TEXT'], ['origin_ref', 'TEXT'], ['target_output', 'TEXT'], ['target_receiver', 'TEXT'], ['proof_kind', 'TEXT'], ['reviewer_name', 'TEXT'], ['reviewed_at', 'TEXT'], ['checklist_result', 'TEXT'], ['review_note', 'TEXT'], ['review_state', 'TEXT']];
+    for (const [c, t] of TASK_COLS) if (!_ht.has(c)) { db.exec('ALTER TABLE "tasks" ADD COLUMN "' + c + '" ' + t); _ht.add(c); }
   }
   // h50: عمود الوكيل على الشاحنة — بعد حلقة إنشاء الجداول حتى يُعمل في قاعدة جديدة فارغة أيضًا (كان قبل الحلقة فلم يكن يُعمل لأن الجدول لم يكن موجودًا بعد)
   if (hasTbl('trucks')) { const have = new Set(db.prepare('PRAGMA table_info("trucks")').all().map(r => r.name)); if (!have.has('agent')) db.exec('ALTER TABLE "trucks" ADD COLUMN "agent" TEXT'); for (const c of ['owner_phone', 'owner_name']) if (!have.has(c)) db.exec(`ALTER TABLE "trucks" ADD COLUMN "${c}" TEXT`); }
@@ -171,6 +185,23 @@ function migrate() {
     CREATE TABLE IF NOT EXISTS mcp_used_codes (nonce TEXT PRIMARY KEY, at INTEGER NOT NULL);`);   // سجل الشات الشخصي مع المساعد العام على تليجرام (محمد فقط)
   // p54h38 (بند 8): ربط حساب المالك بسجل سائق — عمود nullable من غير default، ALTER واحد محمي بفحص، والـindex جزئي على القيم المش NULL بس
   // رسم المزود على دفعات البوليصة (الفرق بين ما دفعه العميل والمستحق) — عمود جديد فقط
+  // 2026-12-19 (أمر main): bol_payments كان في schema.sql بس، فقاعدة جديدة كانت بتقع في s47-rulings (no such table).
+  db.exec(`CREATE TABLE IF NOT EXISTS bol_payments (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  bol_id         INTEGER,
+  operation      TEXT,
+  amount         REAL NOT NULL CHECK (amount >= 0),
+  cur            TEXT NOT NULL,
+  paid_at        TEXT NOT NULL,
+  ref            TEXT,
+  status         TEXT NOT NULL DEFAULT 'مدفوعة' CHECK (status IN ('مدفوعة','معلقة','مرفوضة')),
+  payer          TEXT,
+  in_channel_id  INTEGER,
+  out_channel_id INTEGER,
+  note           TEXT,
+  created_by     TEXT NOT NULL,
+  created_at     TEXT NOT NULL,
+  fee            REAL)`);
   if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bol_payments'").get()) { const bp = new Set(db.prepare('PRAGMA table_info(bol_payments)').all().map(r => r.name)); if (!bp.has('fee')) db.exec('ALTER TABLE bol_payments ADD COLUMN fee REAL'); }
   // رسم المزود على دفعات البوليصة (الفرق بين ما دفعه العميل والمستحق) — عمود جديد فقط
   if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bol_payments'").get()) { const bp = new Set(db.prepare('PRAGMA table_info(bol_payments)').all().map(r => r.name)); if (!bp.has('fee')) db.exec('ALTER TABLE bol_payments ADD COLUMN fee REAL'); }
@@ -328,6 +359,25 @@ const SCHEMA_VER = '2026-12-18-truck-maint-carrier-equip-restoredrill';   // 4 �
   } catch (e) { console.error('pre-upgrade backup failed:', e.message); }
 })();
 migrate();
+// 2026-12-20: review_account بيتقرأ في server.js/notify.js/finpermit.js — لازم يتضاف في الهجرة قبل أي prepare.
+// قاعدة جديدة كانت بتتعمل من غير العمود، وأول استعلام عليه كان بيفشل (ولاقينا الفشل مبلوع في licalert).
+try {
+  if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'review_account')) {
+    db.exec('ALTER TABLE users ADD COLUMN review_account INTEGER DEFAULT 0');
+    console.log('migrate: users.review_account added');
+  }
+} catch (e) { console.error('MIGRATION FAILED users.review_account: ' + e.message); throw e; }
+// 2026-12-20: نفس العيب على tasks — optask.ensureEdit/tasksync بيكتبوا auto_key و fields_auto،
+// والعمودين مش في سكيما tasks، فأي مهمة آلية على قاعدة جديدة كانت بتفشل والخطأ مبلوع في server.js.
+try {
+  const tc = new Set(db.prepare('PRAGMA table_info(tasks)').all().map((c) => c.name));
+  if (!tc.has('auto_key')) { db.exec('ALTER TABLE tasks ADD COLUMN auto_key TEXT'); console.log('migrate: tasks.auto_key added'); }
+  if (!tc.has('fields_auto')) { db.exec('ALTER TABLE tasks ADD COLUMN fields_auto TEXT'); console.log('migrate: tasks.fields_auto added'); }
+} catch (e) { console.error('MIGRATION FAILED tasks.auto_key/fields_auto: ' + e.message); throw e; }
+// 2026-12-19 (CI): بعد migrate — migrate هي اللي بتعمل جدول tasks من meta (54 عمود، من غير verified_at)،
+// فالتطبيق قبلها كان بيلاقي الجدول لسه مش موجود ويعدي، وبعدها الإدراج يفشل: no column named verified_at.
+try { const _sb = require('./schemaboot').applyOn(db, { schema: false }); if (_sb && _sb.failed && _sb.failed.length) console.error('[schemaboot] failed: ' + _sb.failed.join(' | ')); }
+catch (e) { console.error('[schemaboot] ' + (e && e.message)); }
 // 2026-12-18 (بند ثغرة التدقيق): بصمة سلامة عند الإقلاع — بعد migrate وقبل أي كتابة تانية.
 // تقريري مش حاجز: لو فشل بنسجّل في اللوج والإقلاع بيكمل.
 try {
@@ -454,7 +504,11 @@ function alogFail(o, e) {   // 2026-12-14 (قرار main): فشل السجل م�
 function alog(o) { try { if (!_ALOG) _ALOG = require('./actionlog'); _ALOG.log(o); } catch (e) { alogFail(o, e); } }
 // ---- وسم بيانات الاختبار (PH-02-F04): عمود is_test على الكيانات الرئيسية، ووسم تلقائي لأي سجل جديد من بيئة test ----
 const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions', 'places'];
-function isTestEnv() { let n = ''; try { n = String((getSettings() || {}).env_name || '').trim().toLowerCase(); } catch {} if (n) return n === 'test'; return /(^|[\/.-])test([\/.-]|$)/i.test(String(DATA_DIR)); }
+function isTestEnv() { let n = ''; try { n = String((getSettings() || {}).env_name || '').trim().toLowerCase(); } catch {} if (n) return n === 'test';
+  // 2026-12-19 (أمر main): الدريل مش بيئة تيست. مجلد الدريل اسمه dz-test-* (قاعدة envguard)، والاسم ده كان
+  // بيقلب isTestEnv لتيست فيقفل طبقة الفلتر في أي تيست بيشغّل السيرفر.
+  try { if (require('./envguard').drillActive()) return false; } catch (e) { }
+  return /(^|[\/.-])test([\/.-]|$)/i.test(String(DATA_DIR)); }
 function ensureTestColumns() { for (const e of TEST_ENTITIES) { try { const cols = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name)); if (!cols.has('is_test')) db.exec(`ALTER TABLE "${e}" ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0`); }catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:434' }); } } }
 function isTestRow(e, code) { if (!TEST_ENTITIES.includes(e) || !code) return false; try { const r = db.prepare(`SELECT is_test FROM "${e}" WHERE code=?`).get(code); return !!(r && r.is_test); } catch { return false; } }
 // ---- TEST-VIEW: D.noTest(table, alias) → " AND COALESCE(a.is_test,0)=0 " (منقولة من ops db.js:360-362، ١١ ديسمبر) ----
@@ -513,7 +567,7 @@ function _fillNames(e, obj, cur) {
     const hasAr = /[\u0621-\u064A]/.test(src || ar);
     if (!outAr && hasAr) outAr = src;
     if (!outAr && en && /[\u0621-\u064A]/.test(String(obj.name || ''))) outAr = String(obj.name).trim();
-    if (!outEn && (outAr || src)) outEn = hasAr ? NM.translit(outAr || src) : String(outAr || src).trim();
+    if (!outEn && (outAr || src)) outEn = hasAr ? '' : String(outAr || src).trim();   // 2026-12-19 (قرار المستخدم): مفيش transliteration جديد — الاسم العربي بيفضل فاضي في الإنجليزي والشاشة تعرض العربي، بدل نطق مكسّر زي Batats
   } catch (err) { }
   if (c.ar && !ar && outAr) obj = Object.assign({}, obj, { name_ar: outAr });
   if (c.en && !en && outEn) obj = Object.assign({}, obj, { name_en: outEn });
@@ -743,6 +797,9 @@ const TEST_FILTER_TABLES = ['operations', 'places', 'trucks', 'drivers', 'offers
 const TEST_FILTER_SQL = "CAST(ifnull(is_test,'0') AS INTEGER)=0";
 const _showTestCtx = new AsyncLocalStorage();
 const withTest = (fn, ...a) => _showTestCtx.run(true, fn, ...a);
+// 2026-12-19 (تحقيق main): showTest() **مابتقرأش reqCtx.show_test خالص**. المفتاح الوحيد لتخطي فلتر SQL
+//   هو D.withTest() (أو علم الجلسة demo). reqCtx.show_test بتخصّ scope.testAllowed (ظهور الصف للمدير) وبس —
+//   فحارس/راوت بيعتمد عليها لوحده عشان يعرض صفوف تيست هيعرض صفر وهو فاكر نفسه شغال. الحارس في test/testview.js.
 const showTest = () => _showTestCtx.getStore() === true || (() => { try { return (reqCtx.getStore() || {}).demo === true; } catch (e) { return false; } })();
 let _tfOn = null;
 let _tfBusy = false;
@@ -808,12 +865,20 @@ function rewriteTestFilter(sql) {
   }
   return out + text.slice(last);
 }
+// 2026-12-19 (أمر main): أي فشل في تحضير استعلام لازم يقول الاستعلام نفسه — التشخيص من غير SQL تخمين.
+function _prepWithSql(text) {
+  try { return _rawPrepare(text); }
+  catch (e) {
+    try { e.message = String(e.message) + ' | SQL: ' + String(text).replace(/\s+/g, ' ').trim().slice(0, 300); } catch (e2) { }
+    throw e;
+  }
+}
 const _filterCache = new Map();
 const _tfStats = { filtered: 0, bypassed: 0, plain: 0 };
-function _filteredStmt(text) { let st = _filterCache.get(text); if (!st) { st = _rawPrepare(text); _filterCache.set(text, st); } return st; }
+function _filteredStmt(text) { let st = _filterCache.get(text); if (!st) { st = _prepWithSql(text); _filterCache.set(text, st); } return st; }
 db.prepare = function (sql) {
   const text = String(sql);
-  const plain = _rawPrepare(text);
+  const plain = _prepWithSql(text);
   const rw = rewriteTestFilter(text);
   if (!rw) { _tfStats.plain++; return plain; }
   const filtered = _filteredStmt(rw);
@@ -956,3 +1021,20 @@ module.exports.sampleRows = function (entity) {
 };
 require('./marksfilter')(module.exports);
 require('./demomode')(module.exports);
+// 2026-12-19 (أمر main): فرق الأعمدة بين schema.sql وdb.js — 37 جدول، 314 عمود. إضافة فقط، محكومة بـPRAGMA table_info.
+// السبب: db.js بيبني 72 جدول من 409، فقاعدة جديدة بتطلع ناقصة أعمدة الكود بيلبس فيها (users 36 · trucks 23 · supplier_quotes 21).
+try {
+  const _COLS37 = [  [   "agents",   [    [     "license_no",     "TEXT"    ],    [     "license_issue",     "TEXT"    ],    [     "license_exp",     "TEXT"    ],    [     "own_party",     "TEXT"    ],    [     "name_ar",     "TEXT"    ],    [     "name_en",     "TEXT"    ],    [     "is_test",     "TEXT"    ]   ]  ],  [   "alerts",   [    [     "at",     "TEXT"    ],    [     "kind",     "TEXT"    ],    [     "entity",     "TEXT"    ],    [     "code",     "TEXT"    ],    [     "field",     "TEXT"    ],    [     "before",     "TEXT"    ],    [     "after",     "TEXT"    ],    [     "task_ref",     "TEXT"    ],    [     "reason",     "TEXT"    ],    [     "actor",     "TEXT"    ],    [     "executor",     "TEXT"    ],    [     "sent",     "TEXT"    ],    [     "sent_at",     "TEXT"    ]   ]  ],  [   "attachments",   [    [     "expiry",     "TEXT"    ],    [     "review",     "TEXT"    ],    [     "review_by",     "TEXT"    ],    [     "review_at",     "TEXT"    ],    [     "review_note",     "TEXT"    ],    [     "source",     "TEXT"    ],    [     "shot_at",     "TEXT"    ],    [     "lat",     "TEXT"    ],    [     "lng",     "TEXT"    ],    [     "sha256",     "TEXT"    ]   ]  ],  [   "audit",   [    [     "ip",     "TEXT"    ]   ]  ],  [   "cargo_types",   [    [     "ins_rate",     "TEXT"    ]   ]  ],  [   "custody",   [    [     "is_test",     "TEXT"    ]   ]  ],  [   "dash_sample",   [    [     "payload",     "TEXT"    ],    [     "at",     "TEXT"    ]   ]  ],  [   "drivers",   [    [     "is_test",     "TEXT"    ],    [     "user_id",     "TEXT"    ],    [     "driver_code",     "TEXT"    ],    [     "display_handle",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "face_ref_note",     "TEXT"    ],    [     "id_is_placeholder",     "TEXT"    ],    [     "national_id_suggested",     "TEXT"    ]   ]  ],  [   "edit_approvals",   [    [     "at",     "TEXT"    ],    [     "entity",     "TEXT"    ],    [     "code",     "TEXT"    ],    [     "user",     "TEXT"    ],    [     "task_ref",     "TEXT"    ],    [     "patch_json",     "TEXT"    ],    [     "fields",     "TEXT"    ],    [     "status",     "TEXT"    ],    [     "approved_by",     "TEXT"    ],    [     "approved_at",     "TEXT"    ],    [     "reason",     "TEXT"    ]   ]  ],  [   "employees",   [    [     "manager_code",     "TEXT"    ],    [     "dept",     "TEXT"    ],    [     "national_id",     "TEXT"    ],    [     "id_is_placeholder",     "TEXT"    ],    [     "name_ar",     "TEXT"    ],    [     "name_en",     "TEXT"    ]   ]  ],  [   "expenses",   [    [     "is_test",     "TEXT"    ]   ]  ],  [   "guide_steps",   [    [     "title_en",     "TEXT"    ]   ]  ],  [   "interactions",   [    [     "is_test",     "TEXT"    ]   ]  ],  [   "intl_rates",   [    [     "amount_min",     "TEXT"    ],    [     "amount_max",     "TEXT"    ],    [     "detention_per_day_amount",     "TEXT"    ],    [     "detention_per_day_currency",     "TEXT"    ]   ]  ],  [   "leads",   [    [     "is_archived",     "TEXT"    ],    [     "is_dup",     "TEXT"    ],    [     "dup_of",     "TEXT"    ]   ]  ],  [   "ledger",   [    [     "is_test",     "TEXT"    ]   ]  ],  [   "license_docs_map",   [    [     "truck",     "TEXT"    ],    [     "attachment_id",     "TEXT"    ],    [     "at",     "TEXT"    ],    [     "by",     "TEXT"    ]   ]  ],  [   "notifications",   [    [     "kind",     "TEXT"    ],    [     "ref_type",     "TEXT"    ],    [     "ref_code",     "TEXT"    ],    [     "title_en",     "TEXT"    ],    [     "body_en",     "TEXT"    ]   ]  ],  [   "offers",   [    [     "is_test",     "TEXT"    ],    [     "excl_items",     "TEXT"    ],    [     "missing_data",     "TEXT"    ],    [     "cargo_w",     "TEXT"    ],    [     "cargo_h",     "TEXT"    ],    [     "cargo_overhang",     "TEXT"    ],    [     "custody_amount",     "TEXT"    ],    [     "settle_amount",     "TEXT"    ],    [     "pay_notes",     "TEXT"    ],    [     "expense_bearer",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "ops_claimed_at",     "TEXT"    ],    [     "cargo_pack",     "TEXT"    ],    [     "ins_premium",     "TEXT"    ],    [     "liability_cap",     "TEXT"    ]   ]  ],  [   "operations",   [    [     "waybill_status",     "TEXT"    ],    [     "channel",     "TEXT"    ],    [     "receiver_name",     "TEXT"    ],    [     "receiver_phone",     "TEXT"    ],    [     "receiver_contact",     "TEXT"    ],    [     "owner_ok",     "TEXT"    ],    [     "owner_ok_at",     "TEXT"    ],    [     "owner_ok_by",     "TEXT"    ],    [     "owner_ok_note",     "TEXT"    ],    [     "driver_ok",     "TEXT"    ],    [     "driver_ok_at",     "TEXT"    ],    [     "driver_ok_by",     "TEXT"    ],    [     "driver_ok_note",     "TEXT"    ],    [     "client_ok_by",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "weigh_state",     "TEXT"    ],    [     "weigh_client",     "TEXT"    ],    [     "weigh_ops",     "TEXT"    ],    [     "settle_client_note",     "TEXT"    ],    [     "load_units",     "TEXT"    ],    [     "unload_units",     "TEXT"    ],    [     "weigh_basis",     "TEXT"    ],    [     "load_arrived_at",     "TEXT"    ],    [     "load_arrived_lat",     "TEXT"    ],    [     "load_arrived_lng",     "TEXT"    ],    [     "load_done_at",     "TEXT"    ],    [     "trip_scope",     "TEXT"    ],    [     "vat_base_mode",     "TEXT"    ],    [     "closed_by",     "TEXT"    ],    [     "closed_at",     "TEXT"    ],    [     "proof_doc_id",     "TEXT"    ],    [     "proof_by_role",     "TEXT"    ],    [     "proof_at",     "TEXT"    ],    [     "proof_source",     "TEXT"    ],    [     "dispute_open",     "TEXT"    ],    [     "dispute_deadline",     "TEXT"    ],    [     "priced_by",     "TEXT"    ],    [     "agreed_rate_id",     "TEXT"    ],    [     "stops",     "TEXT"    ],    [     "container_no",     "TEXT"    ],    [     "container_type",     "TEXT"    ],    [     "container_weight",     "TEXT"    ],    [     "dwell_json",     "TEXT"    ],    [     "dwell_state",     "TEXT"    ],    [     "dwell_delta_min",     "TEXT"    ],    [     "dwell_flagged",     "TEXT"    ],    [     "dwell_fee",     "TEXT"    ],    [     "dwell_calc",     "TEXT"    ],    [     "dwell_discount_egp",     "TEXT"    ],    [     "dwell_discount_pct",     "TEXT"    ],    [     "dwell_discount_reason",     "TEXT"    ],    [     "dwell_discount_by",     "TEXT"    ],    [     "dwell_discount_at",     "TEXT"    ],    [     "declared_value",     "TEXT"    ],    [     "insurance",     "TEXT"    ],    [     "waiver_signed",     "TEXT"    ],    [     "waiver_by",     "TEXT"    ],    [     "waiver_doc",     "TEXT"    ],    [     "cargo_condition_loading",     "TEXT"    ],    [     "cargo_condition_loading_note",     "TEXT"    ],    [     "cargo_condition_loading_at",     "TEXT"    ],    [     "cargo_condition_loading_by",     "TEXT"    ],    [     "cargo_condition_delivery",     "TEXT"    ],    [     "cargo_condition_delivery_note",     "TEXT"    ],    [     "cargo_condition_delivery_at",     "TEXT"    ],    [     "cargo_condition_delivery_by",     "TEXT"    ],    [     "receiver_address",     "TEXT"    ],    [     "waiver_approved_by",     "TEXT"    ],    [     "waiver_note",     "TEXT"    ],    [     "stage_events_on",     "TEXT"    ],    [     "stage_review_reason",     "TEXT"    ],    [     "stage_review_at",     "TEXT"    ],    [     "stage_review_notified_at",     "TEXT"    ],    [     "weigh_tol_frozen_at",     "TEXT"    ],    [     "weigh_tol_frozen_by",     "TEXT"    ],    [     "weigh_tol_started_by",     "TEXT"    ],    [     "stage_review_stage",     "TEXT"    ],    [     "stage_override_stages",     "TEXT"    ],    [     "stage_override_at",     "TEXT"    ],    [     "load_started_at",     "TEXT"    ],    [     "unload_arrived_at",     "TEXT"    ],    [     "unload_started_at",     "TEXT"    ],    [     "unload_done_at",     "TEXT"    ],    [     "moving_to_load_at",     "TEXT"    ]   ]  ],  [   "parties",   [    [     "is_test",     "TEXT"    ],    [     "social",     "TEXT"    ],    [     "telegram_chat_id",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "owner_class",     "TEXT"    ],    [     "needs_review",     "TEXT"    ]   ]  ],  [   "places",   [    [     "det_profile",     "TEXT"    ],    [     "country",     "TEXT"    ],    [     "is_test",     "TEXT"    ],    [     "name_en",     "TEXT"    ]   ]  ],  [   "price_log",   [    [     "currency",     "TEXT"    ],    [     "truck",     "TEXT"    ]   ]  ],  [   "projects",   [    [     "client",     "TEXT"    ]   ]  ],  [   "pw_audit",   [    [     "at",     "TEXT"    ],    [     "pid",     "TEXT"    ],    [     "ip",     "TEXT"    ],    [     "user_id",     "TEXT"    ],    [     "username",     "TEXT"    ],    [     "old_prefix",     "TEXT"    ],    [     "new_prefix",     "TEXT"    ],    [     "salt_changed",     "TEXT"    ],    [     "src",     "TEXT"    ]   ]  ],  [   "rent_bills",   [    [     "is_test",     "TEXT"    ]   ]  ],  [   "sessions",   [    [     "did",     "TEXT"    ],    [     "ua",     "TEXT"    ],    [     "ip",     "TEXT"    ],    [     "created",     "TEXT"    ],    [     "last_seen",     "TEXT"    ],    [     "demo",     "TEXT"    ],    [     "active_party",     "TEXT"    ],    [     "active_role",     "TEXT"    ]   ]  ],  [   "signup_docs",   [    [     "optional",     "TEXT"    ]   ]  ],  [   "signup_requests",   [    [     "status",     "TEXT"    ]   ]  ],  [   "signups",   [    [     "agent",     "TEXT"    ],    [     "is_test",     "TEXT"    ],    [     "marketing_ok",     "TEXT"    ],    [     "marketing_at",     "TEXT"    ],    [     "client_class",     "TEXT"    ],    [     "src_channel",     "TEXT"    ],    [     "referrer",     "TEXT"    ],    [     "utm",     "TEXT"    ],    [     "heard_from",     "TEXT"    ],    [     "supplier_class",     "TEXT"    ],    [     "email",     "TEXT"    ],    [     "no_account",     "TEXT"    ]   ]  ],  [   "supplier_change_requests",   [    [     "settle_required",     "TEXT"    ],    [     "settle_snapshot",     "TEXT"    ],    [     "settle_id",     "TEXT"    ],    [     "settled_at",     "TEXT"    ]   ]  ],  [   "supplier_quotes",   [    [     "client_price",     "TEXT"    ],    [     "commission_pct",     "TEXT"    ],    [     "take",     "TEXT"    ],    [     "accepted_at",     "TEXT"    ],    [     "accepted_via",     "TEXT"    ],    [     "cancel_until",     "TEXT"    ],    [     "withdrawn_at",     "TEXT"    ],    [     "withdraw_note",     "TEXT"    ],    [     "client_notified_at",     "TEXT"    ],    [     "client_notified_by",     "TEXT"    ],    [     "target",     "TEXT"    ],    [     "target_at",     "TEXT"    ],    [     "target_by",     "TEXT"    ],    [     "agreed",     "TEXT"    ],    [     "confirm_at",     "TEXT"    ],    [     "confirm_by",     "TEXT"    ],    [     "lapsed_at",     "TEXT"    ],    [     "valid_until",     "TEXT"    ],    [     "client_counter",     "TEXT"    ],    [     "counter_at",     "TEXT"    ],    [     "client_remind_at",     "TEXT"    ]   ]  ],  [   "track_links",   [    [     "wtoken",     "TEXT"    ]   ]  ],  [   "track_points",   [    [     "unverified",     "TEXT"    ]   ]  ],  [   "trailers",   [    [     "is_test",     "TEXT"    ],    [     "insurance_amount_egp",     "TEXT"    ],    [     "insurance_cover_egp",     "TEXT"    ],    [     "insurance_doc_id",     "TEXT"    ]   ]  ],  [   "trucks",   [    [     "is_test",     "TEXT"    ],    [     "agent",     "TEXT"    ],    [     "owner_phone",     "TEXT"    ],    [     "owner_name",     "TEXT"    ],    [     "expense_cap",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "empty_weight_ton",     "TEXT"    ],    [     "rated_capacity_ton",     "TEXT"    ],    [     "needs_review",     "TEXT"    ],    [     "head_exp_source",     "TEXT"    ],    [     "license_entered_by",     "TEXT"    ],    [     "license_entered_at",     "TEXT"    ],    [     "license_source",     "TEXT"    ],    [     "license_approved_by",     "TEXT"    ],    [     "license_approved_at",     "TEXT"    ],    [     "license_drive_file_id",     "TEXT"    ],    [     "license_exp",     "TEXT"    ],    [     "insurance_doc_id",     "TEXT"    ],    [     "driver_photo_state",     "TEXT"    ],    [     "driver_photo_note",     "TEXT"    ],    [     "insurance_amount_egp",     "TEXT"    ],    [     "insurance_cover_egp",     "TEXT"    ],    [     "supplier_name_en",     "TEXT"    ]   ]  ],  [   "users",   [    [     "totp_secret",     "TEXT"    ],    [     "totp_enabled",     "TEXT"    ],    [     "totp_recovery",     "TEXT"    ],    [     "totp_last",     "TEXT"    ],    [     "party",     "TEXT"    ],    [     "perms",     "TEXT"    ],    [     "must_change",     "TEXT"    ],    [     "last_login",     "TEXT"    ],    [     "phone",     "TEXT"    ],    [     "email",     "TEXT"    ],    [     "google_sub",     "TEXT"    ],    [     "prefs",     "TEXT"    ],    [     "hr_officer",     "TEXT"    ],    [     "twofa_grace",     "TEXT"    ],    [     "review_account",     "TEXT"    ],    [     "twofa_off_at",     "TEXT"    ],    [     "twofa_off_by",     "TEXT"    ],    [     "twofa_off_reason",     "TEXT"    ],    [     "phone_verified",     "TEXT"    ],    [     "pv_grace",     "TEXT"    ],    [     "person_code",     "TEXT"    ],    [     "extra_roles",     "TEXT"    ],    [     "email_verified",     "TEXT"    ],    [     "twofa_grace_by",     "TEXT"    ],    [     "is_archived",     "TEXT"    ],    [     "closed_at",     "TEXT"    ],    [     "anonymized_at",     "TEXT"    ],    [     "is_super",     "TEXT"    ],    [     "my_code",     "TEXT"    ],    [     "ref_code",     "TEXT"    ],    [     "referrer_user",     "TEXT"    ],    [     "updated_at",     "TEXT"    ],    [     "updated_by",     "TEXT"    ],    [     "is_test",     "TEXT"    ],    [     "twofa_enroll_required",     "TEXT"    ],    [     "twofa_enroll_set_at",     "TEXT"    ]   ]  ] ];
+  const _hasT = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
+  let _added = 0;
+  for (const [t, cols] of _COLS37) {
+    if (!_hasT(t)) continue;
+    const have = new Set(db.prepare('PRAGMA table_info("' + t + '")').all().map((r) => r.name));
+    for (const [name, type, def] of cols) {
+      if (have.has(name)) continue;
+      db.exec('ALTER TABLE "' + t + '" ADD COLUMN "' + name + '" ' + type + (def !== undefined ? ' DEFAULT ' + def : ''));
+      have.add(name); _added++;
+    }
+  }
+  if (_added && process.env.DZ_SCHEMA_VERBOSE === '1') console.log('db.js: أعمدة schema.sql المضافة = ' + _added);
+} catch (e) { console.error('db.js: فرق أعمدة schema.sql فشل — ' + (e && e.message)); }

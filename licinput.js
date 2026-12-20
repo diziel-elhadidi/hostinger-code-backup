@@ -158,7 +158,7 @@ async function route(ctx) {
     if (!t) throw nf('العربية غير موجودة');
     const DG = require('./docsgate');
     const st = DG.stateOf(t.code);
-    if (st.status_code === 'no_doc') throw bad('لا صورة رخصة على العربية — ارفعها أولًا، فالاعتماد ليس بديلًا عن المستند.');
+    if (st.status_code === 'no_doc') throw bad('لا صورة رخصة على الشاحنة — ارفعها أولًا، فالاعتماد ليس بديلًا عن المستند.');
     if (st.status_code === 'doc_unreadable') throw bad('بيانات الرخصة ناقصة (' + st.missing_fields.map((f) => f.ar).join('، ') + ') — كمّلها قبل الاعتماد.');
     const now = new Date().toISOString();
     D.db.prepare('UPDATE trucks SET license_approved_by=?, license_approved_at=?, updated_at=?, updated_by=? WHERE code=?').run(u.username, now, now, u.username, t.code);
@@ -181,7 +181,7 @@ async function route(ctx) {
       let code = String(r.code || '').trim();
       if (code && !rowOf(code)) code = '';
       if (!code && r.plate) { const hit = rowByPlate(r.plate); if (hit === 'AMBIGUOUS') { res1.ambiguous++; res1.errors.push({ row: label, why: 'لوحة مكررة على أكتر من عربية' }); continue; } code = hit || ''; }
-      if (!code) { res1.not_found++; res1.errors.push({ row: label, why: 'لا عربية بهذا الكود أو اللوحة' }); continue; }
+      if (!code) { res1.not_found++; res1.errors.push({ row: label, why: 'لا شاحنة بهذا الكود أو اللوحة' }); continue; }
       res1.matched++;
       const t = rowOf(code);
       const v = validate(r);
@@ -200,7 +200,7 @@ async function route(ctx) {
     return send(res, 200, res1), true;
   }
 
-  // رفع صورة الرخصة أو التأمين على العربية من شاشة الإدخال
+  // رفع صورة الرخصة أو التأمين على الشاحنة من شاشة الإدخال
   if (method === 'POST' && p[0] === 'trucks' && p[1] && p[2] === 'license' && p[3] === 'doc') {
     if (ENTER_ROLES.indexOf(role) < 0) throw forbid('رفع مستند الرخصة ليس من صلاحيتك.');
     const t = rowOf(p[1]);
@@ -210,7 +210,7 @@ async function route(ctx) {
     const EX = require('./extras');
     const DG = require('./docsgate');
     const kind = UP.CANON[String(b.kind || 'رخصة عربية')] || 'رخصة عربية';
-    if (['رخصة عربية', 'التأمين'].indexOf(kind) < 0) throw bad('نوع المستند لازم «رخصة عربية» أو «التأمين».');
+    if (['رخصة عربية', 'التأمين'].indexOf(kind) < 0) throw bad('نوع المستند لازم «رخصة شاحنة» أو «التأمين».');
     UP.checkExt(b.name, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf'], bad);
     const sha = UP.hashOfB64(b.data);
     if (sha) { const dup = UP.findByHash(sha, t.code); if (dup && dup.attachment_id) return send(res, 200, { ok: true, id: dup.attachment_id, duplicate: true, sha256: sha, docs: DG.stateOf(t.code) }), true; }
@@ -237,7 +237,7 @@ async function route(ctx) {
       let code = String(r.code || '').trim();
       if (code && !rowOf(code)) code = '';
       if (!code && r.plate) { const hit = rowByPlate(r.plate); if (hit === 'AMBIGUOUS') { out.ambiguous++; out.errors.push({ row: label, why: 'لوحة على أكثر من عربية — لا تخمين' }); continue; } code = hit || ''; }
-      if (!code) { out.not_found++; out.errors.push({ row: label, why: 'لا عربية مطابقة' }); continue; }
+      if (!code) { out.not_found++; out.errors.push({ row: label, why: 'لا شاحنة مطابقة' }); continue; }
       try {
         const kind = UP.CANON[String(r.kind || 'رخصة عربية')] || 'رخصة عربية';
         UP.checkExt(r.name, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf'], bad);

@@ -1,6 +1,6 @@
 'use strict';
 // وحدة الوقود (بترو اب) — المرحلة الأولى: تسجيل يدوي بالكامل (الرصيد صفر والتكامل مقفول).
-//   المحفظة عند بترو اب، والعقل هنا: كل تعبئة تتسجل، تتوزع على العربية والسواق والرحلة، وتتحول مصروف على العربية.
+//   المحفظة عند بترو اب، والعقل هنا: كل تعبئة تتسجل، تتوزع على الشاحنة والسواق والرحلة، وتتحول مصروف على الشاحنة.
 //   نفس الجداول تستقبل بيانات الـAPI بعدين، فمفيش شغل هيتلغي.
 const D = require('./db'); const K = require('./compute');
 const PRICE_DEFAULT = 13.5;   // سعر اللتر الافتراضي (ملف محطات بترو اب 19 يناير 2025 — قديم، بيتعدل في كل تسجيل)
@@ -141,7 +141,7 @@ function home(c, party, kind, perms) {
   return out;
 }
 
-// تسجيل تعبئة: بيتحقق من الإجمالي والعداد، ويسجّل مصروف على العربية في نفس الحركة
+// تسجيل تعبئة: بيتحقق من الإجمالي والعداد، ويسجّل مصروف على الشاحنة في نفس الحركة
 function addFill(ctx, u, party, kind, c, b) {
   ensureTables();
   const t = mine(c, party, kind, b.truck); if (!t) throw ctx.nf('هذه الشاحنة ليست تابعة لك');
@@ -160,7 +160,7 @@ function addFill(ctx, u, party, kind, c, b) {
   const lf = lastFill(t.code); const odo = b.odometer == null || b.odometer === '' ? null : num(b.odometer);
   if (odo != null) {
     if (!Number.isFinite(odo) || odo <= 0) throw ctx.bad('قراءة العداد غير صحيحة');
-    if (lf && lf.odometer != null && odo <= Number(lf.odometer)) throw ctx.bad('قراءة العداد لازم تزيد عن آخر قراءة للعربية (' + lf.odometer + '). راجع القراءة قبل الحفظ.');
+    if (lf && lf.odometer != null && odo <= Number(lf.odometer)) throw ctx.bad('قراءة العداد لازم تزيد عن آخر قراءة للشاحنة (' + lf.odometer + '). راجع القراءة قبل الحفظ.');
   }
   // الرحلة (اختياري): لازم تكون على نفس العربية
   let operation = null;
@@ -173,13 +173,13 @@ function addFill(ctx, u, party, kind, c, b) {
   const station = String(b.station || '').trim().slice(0, 120);
   const offNet = b.off_network === true || b.off_network === 'true' || b.off_network === 1 || b.off_network === '1';
   const driver = b.driver ? String(b.driver).trim().slice(0, 40) : null;
-  // مصروف على العربية في نفس الحركة — الوقود مصروف، وبيظهر في «مصروفات العربية» فورًا
+  // مصروف على الشاحنة في نفس الحركة — الوقود مصروف، وبيظهر في «مصروفات الشاحنة» فورًا
   const cap = Number(t.expense_cap) || 0;
   let capNote = null;
   if (cap > 0) {
     const used = D.db.prepare("SELECT COALESCE(SUM(amount),0) AS c FROM expenses WHERE 1=1" + D.noTest('expenses') + " AND truck=? AND status IN ('بانتظار الاعتماد','معتمد') AND substr(date,1,7)=?").get(t.code, date.slice(0, 7));
     const left = money(cap - (Number(used && used.c) || 0));
-    if (total > left + 0.005) capNote = 'تجاوز سقف العربية (السقف ' + cap + ' ج، المتبقي ' + left + ' ج)';
+    if (total > left + 0.005) capNote = 'تجاوز سقف الشاحنة (السقف ' + cap + ' ج، المتبقي ' + left + ' ج)';
   }
   const actor = { role: 'data', username: u.username, name: u.name };
   const det = ('وقود — ' + liters + ' لتر × ' + pr + ' ج' + (station ? ' @ ' + station : '') + (offNet ? ' (بره الشبكة)' : '')).slice(0, 200);

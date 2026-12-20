@@ -1,4 +1,7 @@
 'use strict';
+// 2026-12-19 (أمر main): بيانات التيست في دريل بالقاعدة (dz-test-* + .drill) — قبل كده كان
+// DATA_DIR بيقع على <repo>/data ويتقبل باستثناء الـCI الواسع اللي اتشال.
+process.env.DATA_DIR = process.env.DATA_DIR || require('./_drill').mk('wording566-');
 // 2026-12-18 (قرار main على بند ٥٦٦): فصحى في النص المطبوع — «يُحسب» · «التي تتحملها» · «خمسة عشر يومًا»
 const fs = require('fs'), path = require('path');
 let pass = 0, fail = 0;

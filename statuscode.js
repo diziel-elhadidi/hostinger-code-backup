@@ -38,18 +38,18 @@ const MAP = {
   'تم من الوكيل': 'done_by_agent', 'تيست': 'test', 'قيد البناء': 'building',
   'قيد الدراسة القانونية': 'legal_review',
   'جاهز، ينتظر إعداد المالك': 'ready_pending_owner',
-  'مش محتاج كود': 'no_code_needed', 'محتاج تصميم': 'needs_design',
-  'متراجعتش': 'not_reviewed', 'مؤكد': 'confirmed', 'مؤقت': 'provisional',
+  'لا يحتاج كود': 'no_code_needed', 'محتاج تصميم': 'needs_design',
+  'لم تُراجع': 'not_reviewed', 'مؤكد': 'confirmed', 'مؤقت': 'provisional',
   'تم الحل': 'resolved', 'تم الحل (تحت الرفع)': 'resolved_pending_deploy',
   // ليدز
   'تم التواصل': 'contacted', 'تم إرسال العرض': 'offer_sent',
   'قيد التفاوض': 'negotiating', 'تم الفوز': 'won', 'مفقودة': 'lost',
   // فلوس
-  'مدفوع': 'paid', 'غير مدفوع': 'unpaid', 'مدفوع جزئيًا': 'partially_paid',
+  'مدفوع': 'paid', 'غير مدفوع': 'unpaid', 'مدفوع جزئياً': 'partially_paid',
   'مستحق': 'due', 'مسدد': 'settled', 'مخالصة': 'settlement',
   // 2026-12-18: قيم ظهرت في فحص التغطية على الشجرة الحية (CHECK statuscoverage كان NO)
   'لم يتم التواصل': 'not_contacted', 'بانتظار الرد': 'awaiting_reply', 'موافق': 'agreed',
-  'تجاوز حد الائتمان': 'credit_limit_exceeded', 'بدون بلاغ': 'no_report', 'لسه': 'not_started',
+  'تجاوز حد الائتمان': 'credit_limit_exceeded', 'بدون بلاغ': 'no_report', 'لم يتم بعد': 'not_started',
   'نشطة': 'active', 'مباع / مستغنى عنه': 'sold_or_disposed', 'في الصيانة': 'in_maintenance',
   'مقبولة من المورد': 'supplier_accepted', 'في عملية': 'in_operation', 'مقفول': 'closed',
   'متسعّر': 'priced', 'انسحب المورد': 'supplier_withdrew', 'غير مطلوبة': 'not_required',

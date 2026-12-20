@@ -105,13 +105,13 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
         if (String(r.poa_state || '') === 'مستني توكيل') throw bad('المركبة في انتظار توكيل: الاسم في الرخصة غير مطابق لاسم المالك المسجل، ولا يوجد توكيل مرفوع. ارفع التوكيل أولًا.');
         // DEV-260: لا يمكن اعتماد مركبة ترخيصها أو تأمينها غير مسجل أو منتهي — الترخيص الفارغ = غير مرخص
         const _liss = require('./licgate').truckIssues(r.code);
-        if (_liss.length) throw bad('مينفعش اعتماد العربية: ' + _liss.map((x) => x.msg).join(' · '));
+        if (_liss.length) throw bad('مينفعش اعتماد الشاحنة: ' + _liss.map((x) => x.msg).join(' · '));
         // DEV-260: ولا عربية ناقصة أي خطوة من بياناتها الأساسية (٤ من ٤)
         const _def = (require('./incomplete').DEFS || []).find((d) => d.key === 'trucks');
         // TEST-FILTER: قراءة صف واحد بالكود لفحص خطوات البيانات الأساسية قبل الاعتماد — لا قائمة ولا عدّاد
         if (_def) { const _row = D.db.prepare('SELECT * FROM trucks WHERE code=?').get(r.code) || {};
           const _miss = _def.steps.filter((x) => !x[1](_row)).map((x) => x[0]);
-          if (_miss.length >= 1) throw bad('مينفعش اعتماد العربية: ناقصة ' + _miss.length + ' من ' + _def.steps.length + ' بيانات أساسية (' + _miss.join('، ') + '). كمّلها الأول، والحفظ كمسودة مسموح.'); }
+          if (_miss.length >= 1) throw bad('مينفعش اعتماد الشاحنة: ناقصة ' + _miss.length + ' من ' + _def.steps.length + ' بيانات أساسية (' + _miss.join('، ') + '). كمّلها الأول، والحفظ كمسودة مسموح.'); }
       }
       if (e === 'drivers') { const miss = [!nidOk(r) && 'الرقم القومي (١٤ رقمًا)', !String(r.license_no || '').trim() && 'رقم رخصة القيادة', !r.license_exp && 'انتهاء رخصة القيادة'].filter(Boolean); if (miss.length) throw bad('بيانات السائق ناقصة قبل الاعتماد: ' + miss.join('، ')); }   // PH-06-F04: التسجيل مفتوح، والاعتماد يشترط الرخصة والبطاقة
       if (e === 'parties' && b.sales_emp) { const em = c.maps.emp.get(String(b.sales_emp)); if (!em || em.role !== 'سيلز') throw bad('موظف السيلز غير صحيح'); patch.sales_emp = em.code; }

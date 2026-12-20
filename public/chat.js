@@ -263,7 +263,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         var f = document.createElement('div'); f.className = 'gform';
         var nm = document.createElement('input'); nm.placeholder = 'اسم الجروب (اختياري)'; nm.className = 'gname';
         f.appendChild(nm);
-        var parties = [['driver', 'السواق'], ['client', 'العميل'], ['ops', 'الأوبريشن']];
+        var parties = [['driver', 'السواق'], ['client', 'العميل'], ['ops', 'العمليات']];
         var picked = { driver: true, client: true, ops: true };
         var rowp = document.createElement('div'); rowp.className = 'gpick';
         parties.forEach(function (p) {

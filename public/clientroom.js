@@ -168,12 +168,12 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
     var refBox = h('div', { class: 'rv-ref', style: 'margin:10px 0' });
     (function () {
       var chip = function (lbl, val) { return h('div', { class: 'rv-kpi', style: 'min-width:96px' }, h('b', {}, String(val)), h('span', {}, lbl)); };
-      var copyBtn = function (label, txt) { var b = h('button', { type: 'button', class: 'btn ghost sm' }, label); b.onclick = function () { try { navigator.clipboard.writeText(txt); b.textContent = 'اتنسخ ✓'; setTimeout(function () { b.textContent = label; }, 1500); } catch (e) { b.textContent = 'انسخ يدوي'; } }; return b; };
+      var copyBtn = function (label, txt) { var b = h('button', { type: 'button', class: 'btn ghost sm' }, label); b.onclick = function () { try { navigator.clipboard.writeText(txt); b.textContent = 'نُسخ ✓'; setTimeout(function () { b.textContent = label; }, 1500); } catch (e) { b.textContent = 'انسخ يدوي'; } }; return b; };
       api('portal/client-room/referral').then(function (r) {
         if (!r || !r.code) return;
         var wa = 'https://wa.me/?text=' + encodeURIComponent('سجّل في ديزل بكودي ' + r.code + ' من اللينك: ' + r.share_link);
         var rows = (r.accounts || []).map(function (a) {
-          return h('tr', {}, h('td', {}, a.name + (a.test ? ' (تجربة)' : '')), h('td', { dir: 'ltr' }, a.phone || '—'), h('td', {}, a.active ? 'نشط' : 'لسه'), h('td', {}, String(a.closed_trips)), h('td', {}, money(a.reward_total)));
+          return h('tr', {}, h('td', {}, a.name + (a.test ? ' (تجربة)' : '')), h('td', { dir: 'ltr' }, a.phone || '—'), h('td', {}, a.active ? 'نشط' : 'لم يتم بعد'), h('td', {}, String(a.closed_trips)), h('td', {}, money(a.reward_total)));
         });
         refBox.replaceChildren(
           h('div', { class: 'panel', style: 'padding:12px' },

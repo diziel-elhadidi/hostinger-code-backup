@@ -31,7 +31,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
   function badge(label, tone) { return h('span', { class: 'badge', style: toneStyle(tone) }, label); }
   function money(v) { return v == null ? '—' : fmtNum(v, Number.isInteger(+v) ? 0 : 2); }
   function day(v) { return v ? fmtDate(v) : '—'; }
-  function age(d) { return d == null ? '' : d === 0 ? 'النهاردة' : d + ' يوم'; }
+  function age(d) { return d == null ? '' : d === 0 ? 'اليوم' : d + ' يوم'; }
 
   /* ---- كروت الوكلاء: شبكة على الداشبورد، شريط أفقي على الموبايل (CSS) ---- */
   function agentCards(rows, pick, onPick) {

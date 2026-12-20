@@ -880,7 +880,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
     main.replaceChildren(wrap);
     // صفحة المقر: لا بانرات (إعلان / تثبيت التطبيق / توثيق / نسخ احتياطي) — مكانها مركز التنبيهات
     try { document.querySelectorAll('.dz-ann,.dz-2fa-banner,.dz-al-bk,.app-ban').forEach(function (x) { x.remove(); }); } catch (e0) { }
-    tdet.append(el('div', 'hq-empty', [el('p', 'muted', 'بيحمّل الغرفة…')]));
+    tdet.append(el('div', 'hq-empty', [el('p', 'muted', 'يحمّل الغرفة…')]));
     if (pageAIHQ._onRz) window.removeEventListener('resize', pageAIHQ._onRz);
     pageAIHQ._onRz = function () { redraw(); };
     window.addEventListener('resize', pageAIHQ._onRz);
@@ -896,7 +896,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
       t.forEach(function (x) { if (isDone(x)) done++; });
       return { total: t.length, done: done };
     }
-    function hasTask(a) { return !!(a && a.current_task && a.current_task !== 'لا heartbeat'); }
+    function hasTask(a) { return !!(a && a.current_task && a.current_task !== 'مفيش heartbeat'); }
     function taskAgents() {
       var rank = { working: 0, waiting: 1, idle: 2 };
       return ((cfg && cfg.agents) || []).filter(hasTask).slice().sort(function (x, y) {

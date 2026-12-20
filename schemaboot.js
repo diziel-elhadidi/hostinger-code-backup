@@ -11,7 +11,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-if (path.resolve(DATA_DIR) === '/tmp' || path.resolve(DATA_DIR).startsWith('/tmp/')) {
+// حارس 2026-12-12 (أمر main): قاعدة بيانات تحت /tmp = رفض صريح بدل قاعدة ظل صامتة.
+// استثناء 2026-12-18 (أمر main): الـCI بس — الشرطين في ops/tmpguard.js (كود تحت /home/runner/work + بيانات جوه RUNNER_TEMP).
+const { tmpRefusedByGuard } = require('./ops/tmpguard');
+if (tmpRefusedByGuard(DATA_DIR, __dirname)) {
   throw new Error('DATA_DIR under /tmp refused: ' + DATA_DIR + ' — pass DATA_DIR outside /tmp explicitly');
 }
 
@@ -21,7 +24,8 @@ function applyOn(db, opts = {}) {
   const schemaPath = opts.schemaPath || path.join(__dirname, 'schema.sql');
   const colsPath = opts.colsPath || path.join(__dirname, 'schema-cols.json');
   if (!fs.existsSync(schemaPath)) return { skipped: 'no schema.sql at ' + schemaPath };
-  const schema = fs.readFileSync(schemaPath, 'utf8');
+  const skipSchema = opts.schema === false;   // 2026-12-19 (CI): الإقلاع يضيف أعمدة بس — مش بينفّذ schema.sql كامل
+  const schema = skipSchema ? '' : fs.readFileSync(schemaPath, 'utf8');
   const manifest = fs.existsSync(colsPath) ? JSON.parse(fs.readFileSync(colsPath, 'utf8')) : { tables: {} };
   const out = { createdTables: 0, createdOther: 0, colsAdded: 0, failed: [] };
   const snap = () => new Set(db.prepare("SELECT type || ':' || name AS k FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all().map(r => r.k));
@@ -29,7 +33,24 @@ function applyOn(db, opts = {}) {
   try { db.exec('PRAGMA busy_timeout=5000;'); } catch (e) {}
   db.exec('BEGIN');
   try {
-    db.exec(schema);
+    // 2026-12-19 (CI): الأعمدة الناقصة بتتضاف **قبل** schema.sql — لأن schema.sql فيها triggers/views
+    // بتشاور على أعمدة جديدة (auto_key مثلًا)، فقاعدة قديمة كانت بتفشل كلها وترجع من غير أي عمود.
+    const addMissing = () => {
+      for (const [tbl, defs] of Object.entries(manifest.tables || {})) {
+        let have;
+        try { have = new Set(db.prepare('PRAGMA table_info(' + q(tbl) + ')').all().map(r => r.name)); } catch (e) { continue; }
+        if (!have.size) continue;
+        for (const c of defs) {
+          if (have.has(c.name)) continue;
+          const type = c.type || 'TEXT';
+          const def = c.dflt !== null && c.dflt !== undefined ? ' DEFAULT ' + c.dflt : '';
+          try { db.exec('ALTER TABLE ' + q(tbl) + ' ADD COLUMN ' + q(c.name) + ' ' + type + def); out.colsAdded++; }
+          catch (e) { out.failed.push(tbl + '.' + c.name + ': ' + e.message); }
+        }
+      }
+    };
+    addMissing();
+    if (!skipSchema) db.exec(schema);
     const after = snap();
     for (const k of after) if (!before.has(k)) { if (k.startsWith('table:')) out.createdTables++; else out.createdOther++; }
     for (const [tbl, defs] of Object.entries(manifest.tables || {})) {

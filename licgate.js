@@ -51,10 +51,10 @@ function truckIssues(code, today) {
   const t = truckOf(code);
   if (!t) return [{ kind: 'truck', code: String(code), field: 'head_exp', days: null, msg: `المركبة ${code} غير موجودة في سجل الشاحنات` }];
   const out = [];
-  for (const [field, label] of [['head_exp', 'ترخيص العربية'], ['insurance_exp', 'تأمين العربية']]) {
+  for (const [field, label] of [['head_exp', 'ترخيص الشاحنة'], ['insurance_exp', 'تأمين الشاحنة']]) {
     const dl = daysLeft(t[field], today), plate = String(t.head_plate || '').trim();
     if (dl === null) out.push({ kind: 'truck', code: t.code, field, days: null, msg: `${label} ${plate || t.code} غير مسجّل — الترخيص الفارغ = غير مرخص` });
-    else if (dl < 0) out.push({ kind: 'truck', code: t.code, field, days: dl, msg: `${label} ${plate || t.code} منتهي من ${-dl} يوم (${isoDate(t[field])})` });
+    else if (dl < 0) out.push({ kind: 'truck', code: t.code, field, days: dl, msg: `${label} ${plate || t.code} منتهٍ من ${-dl} يوم (${isoDate(t[field])})` });
   }
   return out;
 }
@@ -148,20 +148,20 @@ function docsIssues(truckCode, driverCode) {
     const has = (x) => kinds.some((k) => k === x);
     let insDoc = '';
     try { const r = D.db.prepare('SELECT insurance_doc_id FROM trucks WHERE code=?').get(t); insDoc = String((r && r.insurance_doc_id) || '').trim(); } catch (e) {}
-    if (!has('رخصة عربية')) out.push({ kind: 'truck', code: t, field: 'doc_license', msg: 'العربية ' + t + ': مستند رخصة العربية مش مرفوع' });
-    if (!has('التأمين') && !insDoc) out.push({ kind: 'truck', code: t, field: 'doc_insurance', msg: 'العربية ' + t + ': مستند التأمين مش مرفوع' });
+    if (!has('رخصة عربية')) out.push({ kind: 'truck', code: t, field: 'doc_license', msg: 'الشاحنة ' + t + ': مستند رخصة الشاحنة غير مرفوع' });
+    if (!has('التأمين') && !insDoc) out.push({ kind: 'truck', code: t, field: 'doc_insurance', msg: 'الشاحنة ' + t + ': مستند التأمين غير مرفوع' });
   }
   if (d) {
     let r = null;
     try { r = D.db.prepare('SELECT face_ref_doc,face_ref_approved FROM drivers WHERE code=?').get(d); } catch (e) { r = null; }
-    if (!r || !String(r.face_ref_doc || '').trim() || !String(r.face_ref_approved || '').trim()) out.push({ kind: 'driver', code: d, field: 'doc_face', msg: 'السواق ' + d + ': صورة وش السواق مش مرفوعة ومعتمدة' });
+    if (!r || !String(r.face_ref_doc || '').trim() || !String(r.face_ref_approved || '').trim()) out.push({ kind: 'driver', code: d, field: 'doc_face', msg: 'السواق ' + d + ': صورة وجه السواق مش مرفوعة ومعتمدة' });
     // بند 384 (الموانع — إغلاق): سجل سواق الناقل مكتمل قبل أول نقلة = رخصة (فوق، driverIssue license_exp) + سجل
     // تجاري + تأمين، والتحقق على ديزل (موظف بيعتمد من driver-accounts/docs، بعد إصلاح بند 495 في driver.js
     // اللي خلّى النوعين دول قابلين للاعتماد أصلاً). نفس بوابة docsgate.enforce() فوق — مفيش قفل مفاجئ على
     // القائم، بيتفعّل بقرار المالك زي باقي بوابة المستندات التلاتة.
     const hasApproved = (kind) => { try { return !!D.db.prepare("SELECT 1 FROM attachments WHERE entity='drivers' AND ref_code=? AND kind=? AND COALESCE(review,'')='معتمد' LIMIT 1").get(d, kind); } catch (e) { return false; } };
-    if (!hasApproved('بطاقة / سجل تجاري')) out.push({ kind: 'driver', code: d, field: 'doc_registry', msg: 'السواق ' + d + ': مستند السجل التجاري/البطاقة مش مرفوع ومعتمد' });
-    if (!hasApproved('تأمين')) out.push({ kind: 'driver', code: d, field: 'doc_insurance', msg: 'السواق ' + d + ': مستند التأمين مش مرفوع ومعتمد' });
+    if (!hasApproved('بطاقة / سجل تجاري')) out.push({ kind: 'driver', code: d, field: 'doc_registry', msg: 'السواق ' + d + ': مستند السجل التجاري/البطاقة غير مرفوع ومعتمد' });
+    if (!hasApproved('تأمين')) out.push({ kind: 'driver', code: d, field: 'doc_insurance', msg: 'السواق ' + d + ': مستند التأمين غير مرفوع ومعتمد' });
   }
   return out;
 }
@@ -170,7 +170,7 @@ function assert(o) {
   if (!r.ok) {
     const _docs = (r.issues || []).filter((x) => /^doc_/.test(String(x.field || '')));
     if (_docs.length) { try { D.audit('النظام', 'op_docs_blocked', 'operations', String(o && (o.truck || o.driver) || ''), { truck: (o && o.truck) || null, driver: (o && o.driver) || null, missing: _docs.map((x) => x.msg) }); } catch (e) {} }
-    const e = new Error('النقلة لن تُفتح: ' + r.issues.map((x) => x.msg).join(' · ') + ' — جدّد الترخيص الأول أو اختار ناقل/عربية تانية.');
+    const e = new Error('النقلة لن تُفتح: ' + r.issues.map((x) => x.msg).join(' · ') + ' — جدّد الترخيص الأول أو اختار ناقل/شاحنة تانية.');
     e.status = 400; e.license = r; throw e;
   }
   return r;
@@ -209,14 +209,14 @@ function scan(today) {   // كل الكيانات التي تحتاج إشعار
   const push = (kind, code, field, label, exp) => {
     const dl = daysLeft(exp, day);
     if (dl === null) return;
-    if (dl < 0) out.push({ kind, code, field, days: dl, exp: isoDate(exp), level: 'bad', msg: `${label} منتهي من ${-dl} يوم (${isoDate(exp)}) — النقلات مقفولة` });
+    if (dl < 0) out.push({ kind, code, field, days: dl, exp: isoDate(exp), level: 'bad', msg: `${label} منتهٍ من ${-dl} يوم (${isoDate(exp)}) — النقلات مقفولة` });
     else if (ALERT_DAYS.includes(dl)) out.push({ kind, code, field, days: dl, exp: isoDate(exp), level: 'warn', msg: `${label} باقي ${dl} يوم (${isoDate(exp)})` });
   };
   try { for (const d of D.db.prepare('SELECT code,name,license_exp FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND COALESCE(is_archived,0)=0').all()) push('driver', d.code, 'license_exp', `رخصة الناقل ${d.code}${d.name ? ' (' + d.name + ')' : ''}`, d.license_exp); } catch {}
   try { for (const t of D.db.prepare('SELECT code,head_plate,head_exp,insurance_exp FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND COALESCE(is_archived,0)=0').all()) {
     const p = t.head_plate ? ` (${t.head_plate})` : '';
-    push('truck', t.code, 'head_exp', `ترخيص العربية ${t.code}${p}`, t.head_exp);
-    push('truck', t.code, 'insurance_exp', `تأمين العربية ${t.code}${p}`, t.insurance_exp);
+    push('truck', t.code, 'head_exp', `ترخيص الشاحنة ${t.code}${p}`, t.head_exp);
+    push('truck', t.code, 'insurance_exp', `تأمين الشاحنة ${t.code}${p}`, t.insurance_exp);
   } } catch {}
   return { day, items: out };
 }

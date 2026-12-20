@@ -172,7 +172,7 @@ const KW = {
   waybill: ['بوليصة', 'بوليصه', 'بوالص', 'بوليصه شحن', 'waybill', 'bill of lading', 'bol', 'شحنه رقم', 'نقله رقم'],
   pod: ['اثبات تسليم', 'إثبات التسليم', 'تسليم', 'استلام', 'توقيع العميل', 'proof of delivery', 'pod', 'delivery note'],
   shipment_photos: ['صور الشحنه', 'صور شحنه', 'صوره شحنه', 'شحنه', 'تحميل', 'تفريغ', 'shipment photo'],
-  truck_driver: ['اوراق العربيه', 'أوراق العربية', 'رخصه عربيه', 'رخصه القياده', 'رخصة القيادة', 'دفتر العربيه', 'السائق', 'driver', 'vehicle papers', 'truck papers'],
+  truck_driver: ['اوراق العربيه', 'أوراق الشاحنة', 'رخصه عربيه', 'رخصه القياده', 'رخصة القيادة', 'دفتر العربيه', 'السائق', 'driver', 'vehicle papers', 'truck papers'],
   media: ['صوره', 'صور', 'photo', 'image', 'pic', 'screenshot', 'لقطه'],
   brand: ['لوجو', 'شعار', 'هويه', 'براند', 'logo', 'brand', 'identity', 'icon', 'ايقونه', 'banner', 'بانر', 'cover', 'غلاف'],
   videos: ['فيديو', 'مقطع', 'video', 'clip', 'reel'],
@@ -188,7 +188,7 @@ const DEFAULT_SECTIONS = [
   ['waybill', 'البوالص', 'admin,executive,operations,data', 'admin,executive,operations,data', 5],
   ['pod', 'إثبات التسليم', 'admin,executive,operations,data', 'admin,executive,operations,data', 6],
   ['shipment_photos', 'صور الشحنة', 'admin,executive,operations,data', 'admin,executive,operations,data', 7],
-  ['truck_driver', 'أوراق العربية والسائق', 'admin,executive,operations,data', 'admin,executive,operations,data', 8],
+  ['truck_driver', 'أوراق الشاحنة والسائق', 'admin,executive,operations,data', 'admin,executive,operations,data', 8],
   ['media', 'الميديا', 'admin,executive,sales,operations', 'admin,executive,sales', 9],
   ['other', 'مستندات أخرى', 'admin,executive', 'admin,executive', 10],
 ];
@@ -752,7 +752,7 @@ async function route(ctx) {
   if (p[0] !== 'documents') return false;
   const ip = clientIp(req);
   const isAdmin = u.role === 'admin';
-  if (!visibleSections(u).length && !isAdmin) throw forbid('مالكش صلاحية على أي قسم في المستودع. كلّم مدير النظام.');
+  if (!visibleSections(u).length && !isAdmin) throw forbid('ليست لديك صلاحية على أي قسم في المستودع. تواصل مع مدير النظام.');
 
   // الأقسام
   if (p[1] === 'sections') {
@@ -882,7 +882,7 @@ async function route(ctx) {
     }
     if (p[2] === 'preset' && method === 'POST') {
       if (d.kind !== 'image') return send(res, 400, { error: 'المقاسات الجاهزة للصور بس.' }), true;
-      if (String(d.ext || '') === '.svg') return send(res, 400, { error: 'الأصل SVG (متجه) وبيتحفظ زي ما هو. لو محتاج مقاس جاهز، ارفع نسخة PNG من اللوجو وجهّز منها المقاسات.' }), true;
+      if (String(d.ext || '') === '.svg') return send(res, 400, { error: 'الأصل SVG (متجه) ويُحفظ كما هو. إن احتجت مقاسًا جاهزًا، ارفع نسخة PNG من اللوجو وجهّز منها المقاسات.' }), true;
       const key = String(req.headers['x-preset'] || '').trim();
       const spec = PRESETS[key];
       if (!spec) return send(res, 400, { error: 'مقاس غير معروف. المتاح: ' + PRESET_KEYS.join(', ') }), true;

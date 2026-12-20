@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// TEST-FILTER-ALL: نفس scripts/seed-map-demo.js في الفرع — زرع/تنضيف تجريبي للخريطة على قاعدة التيست بس.
 'use strict';
 const D = require('./db');
 const OFFER = 'TEST-MAP-RQ-1';

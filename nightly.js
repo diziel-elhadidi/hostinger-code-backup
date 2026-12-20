@@ -61,7 +61,7 @@ function verifyFile(name, pw) {   // اختبار استرجاع للملفات 
 }
 function saveVerify(name, v) { D.db.prepare('UPDATE backup_auto SET verify_ok=?, verify_at=?, verify_note=? WHERE id=1').run(v.ok ? 1 : 0, new Date().toISOString(), (name ? name + ' • ' : '') + v.note); D.audit('النظام', v.ok === null ? 'backup_verify_skip' : v.ok ? 'backup_verify_ok' : 'backup_verify_fail', 'settings', name || 'nightly', { note: v.note }); }
 function verifyLatest(by) {   // إعادة فحص الملف الأخير: شغالة بس للملفات القديمة بكلمة سر. الجديدة (DZBK2) اتفحصت وقت الإنشاء ومفيش إعادة فحص من السيرفر لها.
-  let fl = []; try { fl = fs.readdirSync(BX.DIR).filter(f => AUTO_RE.test(f)).sort().reverse(); } catch {} if (!fl.length) return { ok: false, error: 'مفيش نسخة ليلية تتفحص لسه' };
+  let fl = []; try { fl = fs.readdirSync(BX.DIR).filter(f => AUTO_RE.test(f)).sort().reverse(); } catch {} if (!fl.length) return { ok: false, error: 'لا توجد نسخة ليلية تُفحص بعد' };
   const name = fl[0]; let raw; try { raw = fs.readFileSync(path.join(BX.DIR, name)); } catch (e) { return { ok: false, error: 'تعذر فتح الملف' }; }
   if (raw.subarray(0, 5).toString() === 'DZBK2') return { ok: true, name, verified: null, note: 'آخر نسخة مشفّرة بالمفتاح العام — نتيجة الفحص وقت الإنشاء محفوظة، ومفيش إعادة فحص ممكنة من السيرفر (محتاجة الخاص اللي عند المالك).' };
   purgeStoredPassword(by);   // بند 347: مفيش كلمة سر بتتفك من السيرفر
@@ -72,7 +72,7 @@ function alertState() { const r = row();
   //   EX-000063: نسخة احتياطية مقفولة = خطر، لا صمت. يلزم تحذير واضح للمالك فيه من متى.
   const TN = (() => { try { return D.isTestEnv() ? 'نسخة التيست الليلية' : 'النسخة الليلية'; } catch (e) { return 'النسخة الليلية'; } })();
   if (!r || !r.enabled) { const ls = r && (r.last_success_at || r.last_at) ? (r.last_success_at || r.last_at) : null; const since = r && r.set_at ? String(r.set_at).slice(0, 10) : null; const days = ls ? Math.floor((Date.now() - new Date(ls).getTime()) / 864e5) : null;
-    return { level: 'error', msg: TN + ' مقفولة' + (since ? ' من ' + since : '') + ' · آخر نسخة ناجحة ' + (ls ? String(ls).slice(0, 10) + (days != null ? ' (بقالها ' + days + ' يوم)' : '') : 'ولا مرة') + '. النسخ الاحتياطي متوقف — افتح شاشة النسخ وفعّلها.' }; }
+    return { level: 'error', msg: TN + ' مقفلة' + (since ? ' من ' + since : '') + ' · آخر نسخة ناجحة ' + (ls ? String(ls).slice(0, 10) + (days != null ? ' (منذ ' + days + ' يوم)' : '') : 'ولا مرة') + '. النسخ الاحتياطي متوقف — افتح شاشة النسخ وفعّلها.' }; }
    const ls = r.last_success_at || (r.last_ok ? r.last_at : null), age = ls ? (Date.now() - new Date(ls).getTime()) / 36e5 : null;
   if (r.last_ok === 0 && r.last_note) return { level: 'error', msg: TN + ': آخر محاولة فشلت — ' + r.last_note };
   if (r.verify_ok === 0) return { level: 'error', msg: 'اختبار الاسترجاع لـ' + TN + ' فشل: ' + (r.verify_note || '') };

@@ -29,10 +29,11 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     if (!(v.address || '').trim()) { err.textContent = 'اكتب المحافظة والمنطقة التي ستعمل فيها'; return; }
     if ((v.password || '').length < 16) { err.textContent = 'كلمة المرور 16 حرف على الأقل'; return; }
     if (v.password !== v.password2) { err.textContent = 'كلمتا المرور غير متطابقتين'; return; }
+    if (!(v.accept_terms === 'on' || v.accept_terms === 'true' || v.accept_terms === true)) { err.textContent = 'لازم توافق على شروط الخدمة الأول'; return; }   // 2026-12-19 (بند ١)
     btn.disabled = true; btn.textContent = 'جاري التسجيل…';
     try {
       const r = await fetch('/api/signup', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' },
-        body: JSON.stringify({ kind: 'agent', name: v.name, phone: v.phone, password: v.password, address: v.address, contact: v.contact, trucks_count: v.trucks_count, note: v.note, website: v.website, email: v.email }) });
+        body: JSON.stringify({ kind: 'agent', name: v.name, phone: v.phone, password: v.password, address: v.address, contact: v.contact, trucks_count: v.trucks_count, note: v.note, website: v.website, email: v.email, accept_terms: (v.accept_terms === 'on' || v.accept_terms === 'true' || v.accept_terms === true) }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(dzErrOf(j) || 'حصل خطأ، حاول تاني');
       if (j.need_email_otp) {   // لا جلسة قبل تأكيد الكود
@@ -56,6 +57,6 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   });
   if (otpAgain) otpAgain.addEventListener('click', async () => {
     otpMsg.textContent = '';
-    try { const r = await fetch('/api/signup/resend', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify({ phone }) }); const j = await r.json().catch(() => ({})); otpMsg.textContent = r.ok ? (j.cooldown ? 'استنى شوية قبل ما تطلب كود تاني.' : 'بعتنالك كود جديد.') : (dzErrOf(j) || 'تعذر الإرسال'); } catch { otpMsg.textContent = 'تعذر الإرسال'; }
+    try { const r = await fetch('/api/signup/resend', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify({ phone }) }); const j = await r.json().catch(() => ({})); otpMsg.textContent = r.ok ? (j.cooldown ? 'استنى شوية قبل ما تطلب كود تاني.' : 'بعتنالك كود جديد.') : (dzErrOf(j) || 'تعذّر الإرسال'); } catch { otpMsg.textContent = 'تعذّر الإرسال'; }
   });
 })();
