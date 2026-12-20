@@ -121,6 +121,15 @@ const ownerOk = (code) => String((D.getRow('operations', code) || {}).owner_ok |
   const r8 = await callPortal(uSp, ['ops', op8, 'owner'], 'POST', { ok: true });
   ok(r8.code === 200 && ownerOk(op8) === 'نعم', 'المورد بيعتمد شحنة عربيته', r8);
 
+  // ---- ٨) المورد: صلاحية الأسطول مفتوحة (كانت ساقطة من MATRIX) ومايعتمدش عربية مش بتاعته ----
+  const PR = require('../partyroles');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'portal.js'), 'utf8');
+  const fleetGate = /kind === 'supplier' && !x\.perms\.fleet/.test(src);   // بوابة إضافة العربية/السواق بقت على perms.fleet
+  ok(PR.permsFor('supplier', {}).fleet === true && fleetGate, 'المورد بيقدر يضيف عربية (بوابة الأسطول مفتوحة)', { fleet: PR.permsFor('supplier', {}).fleet, fleetGate });
+  const op9 = mkOp(T1);   // عربية OW-1 ومفيش عليها مورد
+  const r9 = await callPortal(uSp, ['ops', op9, 'owner'], 'POST', { ok: true });
+  ok(r9.code === 403 && ownerOk(op9) !== 'نعم', 'المورد مايعتمدش شحنة عربية مش بتاعته', r9);
+
   console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
   fs.rmSync(DIR, { recursive: true, force: true });
   process.exit(fail ? 1 : 0);
