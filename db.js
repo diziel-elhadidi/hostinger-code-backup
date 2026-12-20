@@ -407,6 +407,18 @@ const SCHEMA_VER = '2026-12-20-roadexp';   // WP-13: جدول إقرارات ا�
   } catch (e) { console.error('pre-upgrade backup failed:', e.message); }
 })();
 migrate();
+
+// 2026-12-20 (أمر main): إصلاح السكيما عند الإقلاع — CREATE IF NOT EXISTS + ALTER محروس.
+// القاعدة: أي فشل هنا بيتسجّل ويكمّل، عمره ما يوقف الإقلاع. نظام بيقف عشان جدول ناقص أسوأ من نظام بيشتغل وينبّه.
+try {
+  const _fixed = require('./schemafix').ensure(db);
+  if (_fixed && _fixed.length) console.log('schemafix: اتصلح ' + _fixed.length + ' بند — ' + _fixed.join(', ').slice(0, 300));
+} catch (e) { try { console.error('schemafix ERR ' + (e && e.message)); } catch (e2) {} }
+// حارس السكيما: يطبع تحذير بصوت عالي لو جدول أساسي ناقص — مش بوابة إقلاع.
+try {
+  const _g = require('./schemaguard').checkAtBoot(db);
+  if (_g && _g.missing && _g.missing.length) console.error('SCHEMA GUARD: ناقص ' + _g.missing.join(', '));
+} catch (e) { try { console.error('schemaguard ERR ' + (e && e.message)); } catch (e2) {} }
 // 2026-12-20: review_account بيتقرأ في server.js/notify.js/finpermit.js — لازم يتضاف في الهجرة قبل أي prepare.
 // قاعدة جديدة كانت بتتعمل من غير العمود، وأول استعلام عليه كان بيفشل (ولاقينا الفشل مبلوع في licalert).
 try {
