@@ -51,13 +51,15 @@ function quotaRefresh(home, dataDir) {
   if (_q.busy) return; _q.busy = true;
   try {
     // 2026-12-15 18:08 (main): مجلدات الحفر المؤقتة مستبعدة — وجودها وقت القياس بيدي رقم كاذب
-    const p = spawn('du', ['-sk', '--max-depth=0', home], { stdio: ['ignore', 'pipe', 'ignore'] });
+    // قرار main 2026-12-20: du -sk بيعدّ بلوكات ٤ كيلو فبيقرا أعلى من الحقيقة (٩٣.٣٩ مقابل ٩١.١٤).
+    // -sb بيرجّع مجموع البايتات الفعلية، فالمؤشر مايكذبش في الاتجاهين.
+    const p = spawn('du', ['-sb', '--max-depth=0', home], { stdio: ['ignore', 'pipe', 'ignore'] });
     let out = '';
     p.stdout.on('data', (b) => { out += b; });
     p.on('close', () => {
-      const kb = parseInt(String(out).trim().split(/\s+/)[0], 10);
-      if (kb > 0) {
-        _q.used = kb / 1048576; _q.at = Date.now();
+      const bytes = parseInt(String(out).trim().split(/\s+/)[0], 10);
+      if (bytes > 0) {
+        _q.used = bytes / 1073741824; _q.at = Date.now();
         try { fs.writeFileSync(quotaStateFile(dataDir), JSON.stringify({ used: _q.used, at: _q.at })); } catch (e) {}
       }
       _q.busy = false;
