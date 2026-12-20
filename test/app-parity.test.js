@@ -7,7 +7,7 @@ const b = fs.readFileSync(path.join(R, 'public', 'app.js'), 'utf8');
 const fns = (s) => new Set((s.match(/^(?:async )?function ([A-Za-z_$][\w$]*)/gm) || []).map((l) => l.replace(/^(?:async )?function /, '')));
 const fa = fns(a), fb = fns(b);
 const missing = [...fa].filter((n) => !fb.has(n)).sort();
-const navs = (s) => new Set((s.match(/\['[a-z][a-z0-9_-]*', '[^']+'\]/g) || []));
+const navs = (s) => { const out = new Set(); for (const m of s.matchAll(/^NAV\.push\((.*)\);/gm)) for (const p of m[1].matchAll(/\['[a-z][a-z0-9_-]*', '[^']+'\]/g)) out.add(p[0]); return out; };
 const na = navs(a), nb = navs(b);
 const navMissing = [...na].filter((n) => !nb.has(n)).sort();
 let fail = 0;
