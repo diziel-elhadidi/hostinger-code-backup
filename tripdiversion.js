@@ -77,6 +77,7 @@ function request(o) {
   const to = String(o.to_place || '').trim().slice(0, 120); if (to.length < 2) throw Object.assign(new Error('اكتب الوجهة الجديدة'), { status: 400 });
   // كود الوجهة من دفتر الأماكن بالاسم — عشان النقلة تتحدّث بمكان حقيقي مش بنص حر
   let toId = o.to_place_id ? String(o.to_place_id) : null;
+  // TEST-FILTER: قراءة صف مكان واحد بالاسم — ليست قائمة ولا عدّاد
   if (!toId) { try { const p = D.db.prepare('SELECT code FROM places WHERE TRIM(name)=? AND COALESCE(active,1)=1 ORDER BY id LIMIT 1').get(to); if (p) toId = String(p.code); } catch (e) {} }
   if (String(t.to_place || '').trim() && String(t.to_place).trim() === to) throw Object.assign(new Error('الوجهة الجديدة هي نفس الوجهة الحالية.'), { status: 400 });
   const op = openOf(code); if (op) throw Object.assign(new Error('فيه طلب تحويلة مفتوح على النقلة دي (' + op.status + ') — استنى قراره الأول.'), { status: 409 });

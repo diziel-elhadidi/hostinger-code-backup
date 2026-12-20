@@ -1810,7 +1810,14 @@ async function route(ctx) {
       // WP-09 (UJ-LOAD-37): العميل يطلب تحويلة — تغيير وجهة بعد ما الشحنة تتحرك. مفيش وجهة بتتغير ولا سعر
       // بيتحسب غير بعد تسعير من التشغيل واعتماد الإدارة (tripdiversion.js).
       //   POST /api/portal/shipments/<code>/diversion  { to_place, km_added?, note? }
-            if (p[1] === 'shipments' && p[2] && p[3] === 'settle-ok' && kind === 'client') {   // D24: العميل يوافق على التسوية نفسها (وليس على السيارة)
+      if (p[1] === 'shipments' && p[2] && p[3] === 'diversion' && kind === 'client' && method === 'POST') {
+        if (!x.perms.request) throw forbid('حسابك ليس لديه صلاحية طلب تحويلة. تواصل مع الشخص المفوَّض في مؤسستك.');
+        const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
+        const TD = require('./tripdiversion');
+        try { return send(res, 200, { ok: true, diversion: TD.request({ op: o.code, to_place: b.to_place, to_place_id: b.to_place_id, km_added: b.km_added, note: b.note, u, role: kind }) }), true; }
+        catch (e) { if (e && e.status === 409) return send(res, 409, { error: e.message }), true; if (e && e.status === 404) throw nf(e.message); throw bad(e.message); }
+      }
+      if (p[1] === 'shipments' && p[2] && p[3] === 'settle-ok' && kind === 'client') {   // D24: العميل يوافق على التسوية نفسها (وليس على السيارة)
         if (!(x.perms.accounts || x.perms.owner || x.perms.approve_truck)) throw forbid('حسابك لا يملك صلاحية الموافقة على التسوية. تواصل مع الشخص المفوَّض في مؤسستك.');
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
         if (o._settled) throw bad('التسوية معتمدة بالفعل — لا شيء يتطلب موافقتك');

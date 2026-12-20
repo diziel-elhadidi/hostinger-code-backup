@@ -65,15 +65,18 @@ function stageNoOf(o) { let ev = 0; try { const r = D.db.prepare('SELECT MAX(sta
 // العرض بيتسجل عليه حدث المرحلة ١ وقت إنشائه (مفتاح السجل = كود العرض)، وأول ما تتفتح منه نقلة
 // بننقل نفس الحدث (بنفس وقت الطلب) على كود النقلة — فسجل النقلة يبتدي «طلب» بوقت الطلب الحقيقي.
 function offerRequest(code, user) { try {
+  // TEST-FILTER: قراءة صف عرض واحد بالكود — ليست قائمة ولا عدّاد
   const of_ = D.db.prepare('SELECT code, created_at, date, source FROM offers WHERE code=?').get(String(code || '')); if (!of_) return false;
   if (has(of_.code, NUM.CREATE)) return false;
   const at = of_.created_at || (of_.date ? String(of_.date).slice(0, 10) + 'T00:00:00.000Z' : undefined);
   rec(of_.code, NUM.CREATE, { user: user || 'system', role: user ? 'staff' : 'system', event_at: at, approx: of_.created_at ? 0 : 1, reason: 'طلب العميل' });
   return true; } catch (e) { return false; } }
 function tripCreated(opCode) { try {
+  // TEST-FILTER: قراءة صف نقلة واحد بالكود — ليست قائمة ولا عدّاد
   const o = D.db.prepare('SELECT code, offer FROM operations WHERE code=?').get(String(opCode || '')); if (!o || !o.offer) return false;
   if (has(o.code, NUM.CREATE)) return false;
   let at = null; try { const r = D.db.prepare('SELECT event_at FROM op_stage_events WHERE op=? AND stage=? AND COALESCE(void,0)=0 ORDER BY id LIMIT 1').get(String(o.offer), NUM.CREATE); at = r && r.event_at; } catch (e) {}
+  // TEST-FILTER: قراءة صف عرض واحد بالكود — ليست قائمة ولا عدّاد
   if (!at) { const of_ = D.db.prepare('SELECT created_at, date FROM offers WHERE code=?').get(String(o.offer)); at = (of_ && (of_.created_at || (of_.date ? String(of_.date).slice(0, 10) + 'T00:00:00.000Z' : null))) || undefined; }
   rec(o.code, NUM.CREATE, { user: 'system', role: 'system', event_at: at, approx: at ? 0 : 1, reason: 'طلب العميل (من العرض ' + o.offer + ')' });
   return true; } catch (e) { return false; } }

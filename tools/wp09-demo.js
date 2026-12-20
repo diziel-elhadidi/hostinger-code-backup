@@ -35,6 +35,7 @@ function demoSecondTrip() {
   const rep0 = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'wp09-report.json'), 'utf8')); } catch (e) { return {}; } })();
   const of = rep0.offer; if (!of) return null;
   const code = 'OP-2026-002';
+  // TEST-FILTER: سكربت عرض: فحص وجود صف واحد بالكود
   if (!D0.db.prepare('SELECT 1 FROM operations WHERE code=?').get(code)) {
     D0.db.prepare("INSERT INTO operations(code,offer,start_date,to_place_id,truck,driver,status,approval,tons,c_rate,s_rate,client_ok,created_at,updated_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
       .run(code, of, new Date().toISOString().slice(0, 10), 'PL-2', 'TK-1', 'DR-1', 'في الطريق', 'معتمد', 20, 100, 90, 'موافق', D0.now(), D0.now(), 'ops1');

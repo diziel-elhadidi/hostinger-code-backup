@@ -1,6 +1,6 @@
 {
  "note": "خط أساس استعلامات testguard — الحارس بيفشل على الجديد أو اللي اختفى. حدّثه بأمر مقصود بس.",
- "count": 320,
+ "count": 319,
  "keys": [
   "accountdel.js|7a2fab478f3a",
   "accountdel.js|8917070925e0",
@@ -305,7 +305,6 @@
   "site.js|faed28c5225f",
   "stages.js|1873cbb4a073",
   "stages.js|46702781db8b",
-  "stages.js|f3e0c9248d0b",
   "teamroles.js|7f7934fe033e",
   "tripproblems.js|0cbc91d691a9",
   "tripreopen.js|3c17cb31419a",
