@@ -215,7 +215,7 @@ function ensureMargin(o) {
 }
 function marginView(o, r, side) {
   const price = o.supplier_price != null && o.s_cur === require('./meta').BASE_CUR ? +o.supplier_price : null; const amount = price == null ? null : r2(price * r.pct / 100);
-  const v = { operation: o.code, route: [o.from_place, o.to_place].filter(Boolean).join(' ← '), date: o.start_date || '', plate: o.plate || '', price, pct: r.pct, agent_amount: amount, owner_net: price == null ? null : r2(price - amount), status: r.status, status_label: OPST[r.status], reason: r.reason || '' };
+  const v = { operation: o.code, route: [o.from_place, o.to_place].filter(Boolean).join(' ← '), date: o.start_date || '', plate: o.plate || '', price, pct: r.pct, agent_amount: amount, owner_net: price, commission_on_top: true, status: r.status, status_label: OPST[r.status], reason: r.reason || '' };
   if (side === 'owner') { v.can_decide = r.status === 'pending'; const ag = D.db.prepare('SELECT name FROM agents WHERE code=?').get(r.agent); v.agent_name = ag ? ag.name : ''; }
   else { const pa = D.getRow('parties', r.party); v.owner_name = pa ? pa.name : ''; }
   return v;
@@ -264,12 +264,14 @@ function beneficiaryCode(o, kindAr) {
 }
 function splitOf(c, o) {
   const price = o.supplier_price != null && o.s_cur === require('./meta').BASE_CUR ? +o.supplier_price : null; const r = ensureMargin(o);
-  const due = { agent: 0, owner: 0 }; if (price != null) { due.agent = r ? r2(price * r.pct / 100) : 0; due.owner = r2(price - due.agent); }
+  // قرار محمد ٢١ ديسمبر: «الوكيل له عمولة فوق الناولون الأصلي للعربية» — العمولة بند مستقل **فوق** النولون،
+  // مش خصم من فلوس المالك. المالك بياخد نولونه كامل، والوكيل بياخد عمولته فوقه.
+  const due = { agent: 0, owner: 0 }; if (price != null) { due.agent = r ? r2(price * r.pct / 100) : 0; due.owner = r2(price); }
   const paid = { agent: 0, owner: 0 };
   for (const l of c.R.ledger) { if (l._void || l.operation !== o.code || l.type !== 'سداد لمورد') continue; const k = KIND_KEY[l.beneficiary_kind] || 'owner'; paid[k] = r2(paid[k] + (+l.net || 0)); }
-  const out = { operation: o.code, price, agent: r ? r.agent : null, pct: r ? r.pct : 0, parts: {} };
+  const out = { operation: o.code, price, agent: r ? r.agent : null, pct: r ? r.pct : 0, commission_on_top: true, parts: {} };
   for (const k of ['owner', 'agent']) out.parts[k] = { label: KIND_AR[k], due: due[k], paid: paid[k], remaining: r2(due[k] - paid[k]) };
-  out.total = { due: price, paid: r2(paid.owner + paid.agent), remaining: price == null ? null : r2(price - paid.owner - paid.agent) };
+  out.total = { due: price == null ? null : r2(price + due.agent), paid: r2(paid.owner + paid.agent), remaining: price == null ? null : r2(price + due.agent - paid.owner - paid.agent) };
   // السائق: عهدته جزء من حساب العربية (لا أجرته) وإكراميته بند إضافة. من بنود الرحلة الموجودة، لا من تقسيم السعر.
   const cust = (c.R.custody || []).filter(x => x.operation === o.code && x.state === 'سارية').reduce((t, x) => t + (+x.amount || 0), 0);
   out.driver = { custody: r2(cust), tip: r2(+o.s_tip || 0) };
