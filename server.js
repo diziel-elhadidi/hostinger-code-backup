@@ -2768,11 +2768,6 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       if (!isOps && !isAuto && !isHum) { out.review.total++; out.review.by[s] = (out.review.by[s] || 0) + 1; }
       if (isAuto) { out.auto++; out.autoBy.total++; out.autoBy.by[s] = (out.autoBy.by[s] || 0) + 1; }
     }
-      // 2026-12-19 (قرار الإقفال): العدّاد الرئيسي من status + وجود دليل، مش من review_state (اللي بقى حقل داخلي).
-      try { const _tot2 = D.db.prepare("SELECT COUNT(*) c FROM tasks WHERE COALESCE(review_state,'') <> ?").get(_AUTO).c;
-        const _done2 = D.db.prepare("SELECT COUNT(*) c FROM tasks t WHERE t.status='مكتملة' AND EXISTS (SELECT 1 FROM task_proofs q WHERE q.task_code=t.code)").get().c;
-        out.groups.closure = { values: { 'مكتمل بدليل': _done2, 'غير مكتمل': Math.max(0, _tot2 - _done2) }, sum: _tot2 };
-      } catch (e) { out.groups.closure = null; }
     try { out.plan_items = D.db.prepare("SELECT COUNT(*) c FROM tasks WHERE COALESCE(plan_item,'')<>''").get().c; } catch (e) { out.plan_items = null; }
     try { for (const r of D.db.prepare('SELECT status, COUNT(*) c FROM dev_plan GROUP BY status').all()) { out.dev.total += r.c; out.dev.by[String(r.status || 'جديد')] = r.c; } } catch (e) {}
     try {
