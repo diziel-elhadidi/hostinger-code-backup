@@ -17,9 +17,14 @@ const ok = (cond, label, extra) => { if (!cond) { fails++; console.log('✗ ' + 
 const eq = (got, want, label) => ok(String(got) === String(want), label, { got, want });
 
 // 2026-12-20: التيست بيجهّز مجلد بياناته بنفسه (زي test/portal-projects-212) — CI مابيمررش DATA_DIR
-const DIR = process.env.WP06_DIR || path.join(require('node:os').homedir(), '.dz-test-wp06');
+// على الـCI: مجلد بيانات دريل (اسمه dz-test- + ملف .drill) جوه RUNNER_TEMP، وتفعيل استثناء CI
+// عشان السيرفر اللي التيست بيشغّله كعملية لوحده يعدي envguard. بره الـCI: مجلد في الهوم.
+const _ciRoot = process.env.RUNNER_TEMP || process.env.GITHUB_WORKSPACE || '';
+const DIR = process.env.WP06_DIR || path.join(_ciRoot || require('node:os').homedir(), 'dz-test-wp06');
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+fs.writeFileSync(path.join(DIR, '.drill'), '');
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
+if (_ciRoot) process.env.DZ_ENVGUARD_CI = '1';
 try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, filename: ep, loaded: true,
   exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => {}, assertNotProdWrite: () => {}, drillActive: () => false,
     testAllowOn: () => false, isDrillDir: () => false, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test',
