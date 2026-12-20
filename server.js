@@ -1792,6 +1792,8 @@ async function apiInner(req, res, url) {
   if (await RC.route(ctx)) return;   // h53: ترشيح الشاحنات (قراءة بس)
   if (await require("./paytransfer").route(ctx)) return;   // قناة التحويل: بنكي / إنستاباي / فودافون كاش (مقفولة بالفلاج عن العملاء)
   if (await require('./uploads').route(ctx)) return;   // 2026-12-15: عقد الرفع الموحّد — حدود + تحقق بالبصمة
+  // 2026-12-20: مساحة إدارة المالك والوكيل (طلب محمد: إدارات كاملة للوكيل والمالك) — العزل على السيرفر من الجلسة
+  if (await require('./partnerdesk').route(ctx)) return;
   if (await PT.route(ctx)) return;
   if (await require('./stages').route(ctx)) return;   // p87: مراحل الرحلة (١٤)
   if (await DR.route(ctx)) return;
@@ -3290,8 +3292,18 @@ async function handle(req, res) {
   { const _pu0 = String(req.url || '/').split('?')[0];   // 2026-12-11: /supplier/ و/driver/ كانوا 404 — الكود نفسه بيبعت الناس عليهم (quotes.js:64، guide.js:27-40). التحويل قبل بوابة النسخة التجريبية عشان يبان من بره؛ الوجهة نفسها لسه محمية بالبوابة
     // 2026-12-15 (main): /driver/ كان بيروح على /app/partner/ اللي 404 — بقى يروح لصفحة التحميل
     if ((req.method === 'GET' || req.method === 'HEAD') && /^\/driver(\/|$)/.test(_pu0)) { res.writeHead(301, { Location: '/download', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); }
+    // 2026-12-20: المالك أو المورد اللي داخل بحسابه بياخد شاشة الويب بتاعته (فيها إدارة المالك) — والزائر الغريب لسه بيروح صفحة التحميل
+    const _ownerWeb = (() => {
+      try {
+        const _ck2 = parseCookies(String(req.headers.cookie || ''));
+        const _su = sessUser(_ck2.csid);
+        if (!_su || _su.role !== PT.ROLE) return false;
+        const _pt = _su.party ? D.getRow('parties', _su.party) : null;
+        return !!_pt && ['مالك فرد', 'مورد', 'ورثة', 'قاصر', 'جهة', 'بروكر'].includes(String(_pt.type || ''));
+      } catch (e) { return false; }
+    })();
     // 2026-12-15 (main): /supplier/ كان بيروح على /app/partner/ اللي 404 — بقى يروح لصفحة التحميل زي /driver/
-    if ((req.method === 'GET' || req.method === 'HEAD') && /^\/supplier(\/|$)/.test(_pu0)) { res.writeHead(301, { Location: '/download', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); } }
+    if ((req.method === 'GET' || req.method === 'HEAD') && /^\/supplier(\/|$)/.test(_pu0) && !_ownerWeb) { res.writeHead(301, { Location: '/download', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); } }
   // APP-PRIVATE-SERVE 2026-12-10: ملفات الشاشات بتتسلم من Node بعد التحقق من كوكي dzops
   { const _p0 = String(req.url || '/').split('?')[0];
     const m = _p0.match(/^\/app\/(driver|agent|staff|client|partner)(\/.*)?$/);
