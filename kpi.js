@@ -85,6 +85,13 @@ function daysBetween(a, b) {
 }
 
 // ---------------------------------------------------------------- تحميل البيانات
+// 2026-12-21 (بند UJ-RP-7/8): كان بيقرا أعمدة مش موجودة في السكيما الحقيقية
+// (client · client_name · from_place · to_place · sales_emp_name · c_amt · s_payable · margin · weight_diff)
+// فكل النقلات كانت بتتجمّع تحت «—» كعميل واحد، والإيراد كان بيقع على agreed_price بس.
+// الحقيقة: العميل والمسار والموظف على offers/parties/employees، والإيراد والتكلفة من compute.js (clientTotal/supplierTotal).
+const C = (() => { try { return require('./compute'); } catch (e) { return null; } })();
+const CT = (o) => { try { return C ? C.clientTotal(o) : null; } catch (e) { return null; } };
+const ST = (o) => { try { return C ? C.supplierTotal(o) : null; } catch (e) { return null; } };
 function opsRows(from, to) {
   const x = DB();
   // 2026-12-21 (دليل السلوك): المصدر الواحد — نفس محرك الحساب اللي الشاشات بتقرا منه (compute.js).
@@ -102,14 +109,27 @@ function opsRows(from, to) {
     } catch (e) { /* نكمل بالاستعلام المباشر */ }
   }
   const w = x.noTest('operations', 'o');
-  return x.db.prepare("SELECT o.* FROM operations o WHERE COALESCE(NULLIF(o.delivery_date,''), o.start_date) >= ? AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) <= ?" + w + ' ORDER BY o.start_date').all(from, to);
+  return x.db.prepare(
+    'SELECT o.*, f.client AS client, p.name AS client_name, f.from_place AS from_place, f.to_place AS to_place,' +
+    ' se.name AS sales_emp_name, (COALESCE(o.load_weight,0) - COALESCE(o.unload_weight,0)) AS weight_diff' +
+    ' FROM operations o' +
+    ' LEFT JOIN offers f ON f.code=o.offer' +
+    ' LEFT JOIN parties p ON p.code=f.client' +
+    ' LEFT JOIN employees se ON se.code=p.sales_emp' +
+    " WHERE COALESCE(NULLIF(o.delivery_date,''), o.start_date) >= ? AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) <= ?" + w +
+    ' ORDER BY o.start_date').all(from, to);
 }
 function isDelivered(o) { return cfg().delivered_statuses.includes(String(o.status || '')); }
 function isCancelled(o) { return String(o.status || '') === 'ملغاة'; }
-// 2026-12-21: السعر المحسوب (compute) الأول — c_amt/s_payable/samt مش أعمدة على جدول operations
-const revenue = (o) => N(o.client_price) || N(o.agreed_price) || N(o.c_amt) || N(o.calc_price);
-const cost = (o) => (o.supplier_price != null && o.supplier_price !== '' ? N(o.supplier_price) : (N(o.s_payable) || N(o.samt)));
-const marginOf = (o) => (o.margin != null && o.margin !== '' ? N(o.margin) : revenue(o) - cost(o));
+// 2026-12-21: الإيراد والتكلفة من أعمدة حقيقية: agreed_price المتفق عليه، وإلا clientTotal/supplierTotal من compute.js
+// (اللي بيحسب من c_rate/s_rate والكمية وبنود العطلات). c_amt/s_payable مش أعمدة على operations.
+const revenue = (o) => N(o.agreed_price) || N(CT(o)) || 0;
+const cost = (o) => N(o.samt) || N(ST(o)) || 0;
+const marginOf = (o) => {
+  if (o.margin != null && o.margin !== '') return N(o.margin);
+  const c = CT(o), s = ST(o);
+  return (c != null && s != null) ? R2(N(c) - N(s) - N(o.other_costs)) : 0;
+};
 
 // ---------------------------------------------------------------- المؤشرات
 function onTime(rows) {
