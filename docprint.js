@@ -129,6 +129,18 @@ function custodyHtml(c) {
   return page('سند عهدة نقدية', 'CUSTODY — ' + String(r.code || ''), body + signatures(['المستلم (السائق)', 'المسلّم', 'الحسابات']), note);
 }
 
+// ---------- قفل الطباعة: المستند اللي بياناته ناقصة ما يتطبعش ----------
+function podLock(o) {
+  const r = o || {};
+  if (!r.proof_doc_id && !r.proof_at) return 'مفيش إثبات تسليم مسجّل على النقلة — الطبعة مقفولة لحد ما الإثبات يترفع.';
+  if (!r.closed_at) return 'النقلة لسه مش مقفولة — الطبعة مقفولة لحد الإقفال.';
+  return null;
+}
+function lockedHtml(title, code, why) {
+  return page(title, 'LOCKED — ' + code, `<div class="warn"><b>الطبعة مقفولة.</b><br>${esc(why)}</div>
+<p style="font-size:13px">ده مش تحذير على مستند مطبوع — المستند نفسه مش بيتولّد. رفع الإثبات أو إقفال النقلة بيفتح الطبعة تلقائيًا.</p>`, null);
+}
+
 // ---------- التوجيه ----------
 const KINDS = { pod: 'operations', permit: 'entry_permits', custody: 'custody' };
 
@@ -136,7 +148,13 @@ function render(kind, code) {
   const k = String(kind || '').toLowerCase();
   if (!KINDS[k]) return { ok: false, status: 404, error: 'نوع مستند غير معروف' };
   let row = null;
-  if (k === 'pod') { row = D.getRow('operations', code); if (!row) return { ok: false, status: 404, error: 'النقلة غير موجودة' }; return { ok: true, html: podHtml(row), title: 'إثبات تسليم — ' + code }; }
+  if (k === 'pod') {
+    row = D.getRow('operations', code); if (!row) return { ok: false, status: 404, error: 'النقلة غير موجودة' };
+    // UJ-CLOSE-03 (قرار main): مستند إثبات التسليم ما يتطبعش ناقص — لو مفيش إثبات أو النقلة مش مقفولة، الطبعة مقفولة.
+    const lock = podLock(row);
+    if (lock) return { ok: false, status: 409, locked: true, error: lock, html: lockedHtml('إثبات تسليم البضاعة', String(code), lock) };
+    return { ok: true, html: podHtml(row), title: 'إثبات تسليم — ' + code };
+  }
   if (k === 'custody') { row = D.getRow('custody', code); if (!row) return { ok: false, status: 404, error: 'سند العهدة غير موجود' }; return { ok: true, html: custodyHtml(row), title: 'سند عهدة — ' + code }; }
   // تصريح الدخول: جدول خاص — القراءة متسامحة مع أسماء الأعمدة
   try {
@@ -152,10 +170,10 @@ async function route({ req, res, p, method, u, send, bad, forbid }) {
   if (!u || !STAFF.includes(u.role)) throw forbid('الطباعة للموظفين');
   if (method !== 'GET') throw bad('الطباعة GET بس');
   const out = render(p[1], decodeURIComponent(p[2] || ''));
-  if (!out.ok) { res.writeHead(out.status || 400, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<p dir="rtl" style="font-family:sans-serif">' + esc(out.error) + '</p>'); return true; }
+  if (!out.ok) { res.writeHead(out.status || 400, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(out.html || ('<p dir="rtl" style="font-family:sans-serif">' + esc(out.error) + '</p>')); return true; }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(out.html);
   return true;
 }
 
-module.exports = { route, render, podHtml, permitHtml, custodyHtml, KINDS };
+module.exports = { route, render, podHtml, permitHtml, custodyHtml, podLock, lockedHtml, KINDS };
