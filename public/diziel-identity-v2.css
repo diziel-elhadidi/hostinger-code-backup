@@ -23,8 +23,9 @@
 html[data-theme="dark"]{
   --v2-ink:#3d5b64;
   --v2-bg:#181f22;
-  --v2-card:#212a2e;
-  --v2-zebra:#263135;
+  /* كروت المحتوى في الوضع الليلي لسه فاتحة في التطبيق، فالتبادل يفضل فاتح */
+  --v2-card:#ffffff;
+  --v2-zebra:#f6f9fa;
 }
 
 /* ===== ١) الهيدر والسايدبار بالهوية الغامقة ===== */
@@ -241,3 +242,183 @@ body.brand.lx .side a.on{background:rgba(255,255,255,.16)!important}
 body.brand.lx .side > *,
 body.brand.lx .side > * > *{background-color:transparent!important}
 body.brand.lx .side a.on{background:rgba(255,255,255,.16)!important}
+
+/* ===== 14) إصلاحات: شريط الأقسام · البحث · السايدبار ===== */
+
+/* (أ) شريط الأقسام: كان sticky وبيتداخل تحت الهيدر — بقى في المسار العادي */
+body.brand.lx .dzsec,
+html[data-theme="dark"] body.brand.lx .dzsec{
+  position:static!important;
+  top:auto!important;
+  height:auto!important;
+  min-height:56px!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:6px!important;
+  padding:6px 14px!important;
+  z-index:auto!important;
+}
+body.brand.lx .dzsec a,
+body.brand.lx .dzsec button{
+  display:inline-flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:2px!important;
+  min-height:46px!important;
+  padding:5px 10px!important;
+  font-size:12px!important;
+  line-height:1.25!important;
+  white-space:nowrap!important;
+  color:#e6f0f2!important;
+  opacity:1!important;
+}
+body.brand.lx .dzsec a svg,
+body.brand.lx .dzsec button svg{stroke:#e6f0f2!important;opacity:1!important}
+
+/* (ب) مربع البحث: خلفية شفافة فاتحة + النص والأيقونة باينين */
+body.brand.lx .sys-top .sys-search,
+body.brand.lx .sys-top .nav-search,
+body.brand.lx .sys-top .mtop-search{
+  background:rgba(255,255,255,.16)!important;
+  border:1px solid rgba(255,255,255,.34)!important;
+  border-radius:10px!important;
+  color:#fff!important;
+}
+body.brand.lx .sys-top .sys-search *,
+body.brand.lx .sys-top .nav-search *,
+body.brand.lx .sys-top .mtop-search *{
+  color:#fff!important;
+  fill:#fff!important;
+  stroke:#fff!important;
+  opacity:1!important;
+}
+body.brand.lx .sys-top .sys-search span,
+body.brand.lx .sys-top .nav-search span{color:#f2f8f9!important}
+body.brand.lx .sys-top kbd{
+  background:rgba(255,255,255,.18)!important;
+  color:#fff!important;
+  border-color:rgba(255,255,255,.3)!important;
+}
+
+/* (ج) السايدبار: مفيش أي سطح أبيض + كونتراست أعلى */
+body.brand.lx .side details,
+body.brand.lx .side summary,
+body.brand.lx .side .grp,
+body.brand.lx .side .grp-h,
+body.brand.lx .side .sec,
+body.brand.lx .side .grp *:not(a.on),
+body.brand.lx .side div:not(.user):not(.brand),
+body.brand.lx .side span{background-color:transparent!important}
+body.brand.lx .side a{color:#eaf3f5!important;font-weight:600!important}
+body.brand.lx .side a:hover{color:#fff!important}
+body.brand.lx .side .sep{color:#c8dade!important}
+body.brand.lx .side small{color:#c8dade!important}
+
+/* ===== 15) الهيدر وشريط الأقسام في المسار العادي (مفيش sticky/mتداخل) ===== */
+body.brand.lx .sys-top,
+html[data-theme="dark"] body.brand.lx .sys-top{
+  position:static!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  z-index:auto!important;
+}
+body.brand.lx .dzsec,
+html[data-theme="dark"] body.brand.lx .dzsec{
+  position:static!important;
+  top:auto!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  z-index:auto!important;
+  margin:0!important;
+}
+/* ===== 16) تباين عناوين مجموعات القائمة الجانبية ===== */
+body.brand.lx .side .grp.acc>.sep,
+body.brand.lx .side .sep,
+html[data-theme="dark"] body.brand.lx .side .grp.acc>.sep,
+html[data-theme="dark"] body.brand.lx .side .sep{
+  background:transparent!important;
+  color:#e6f0f2!important;
+  font-weight:700!important;
+  border:0!important;
+  box-shadow:none!important;
+  opacity:1!important;
+}
+body.brand.lx .side .grp.acc>.sep .lb,
+body.brand.lx .side .sep .lb,
+html[data-theme="dark"] body.brand.lx .side .sep .lb{color:#e6f0f2!important;opacity:1!important}
+body.brand.lx .side .grp.acc>.sep svg,
+html[data-theme="dark"] body.brand.lx .side .sep svg{color:#cfe3e8!important;opacity:.9!important}
+body.brand.lx .side .grp.acc>.sep:hover,
+html[data-theme="dark"] body.brand.lx .side .grp.acc>.sep:hover{background:rgba(255,255,255,.10)!important;color:#fff!important}
+body.brand.lx .side .grp.acc{border-top:1px solid rgba(255,255,255,.14)!important;margin-top:4px!important}
+/* ===== 17) منع أي خلفية/إطار أبيض على عناوين المجموعات في كل الحالات ===== */
+body.brand.lx .side .grp.acc>.sep,
+body.brand.lx .side .grp.acc>.sep:hover,
+body.brand.lx .side .grp.acc>.sep:focus,
+body.brand.lx .side .grp.acc>.sep:focus-visible,
+body.brand.lx .side .grp.acc>.sep:active,
+html[data-theme="dark"] body.brand.lx .side .grp.acc>.sep,
+html[data-theme="dark"] body.brand.lx .side .grp.acc>.sep:focus{
+  background:transparent!important;
+  background-image:none!important;
+  outline:0!important;
+  box-shadow:none!important;
+  border:0!important;
+  -webkit-tap-highlight-color:transparent;
+}
+body.brand.lx .side .grp.acc>.sep:focus-visible,
+html[data-theme="dark"] body.brand.lx .side .grp.acc>.sep:focus-visible{
+  box-shadow:inset 0 0 0 2px var(--v2-accent)!important;
+}
+body.brand.lx .side .grp.acc>.sep::before,
+body.brand.lx .side .grp.acc>.sep::after,
+html[data-theme="dark"] body.brand.lx .side .grp.acc>.sep::before{background:transparent!important;content:none!important}
+/* ===== 18) إلغاء شكل الزرار الأصلي للمتصفح على عناوين المجموعات ===== */
+body.brand.lx .side .grp.acc>.sep,
+body.brand.lx .side .sep,
+html[data-theme="dark"] body.brand.lx .side .grp.acc>.sep{
+  -webkit-appearance:none!important;
+  appearance:none!important;
+  background-color:transparent!important;
+}
+/* ===== 19) خلفية صريحة لعناوين المجموعات بلون السايدبار نفسه ===== */
+body.brand.lx .side .grp.acc>button.sep,
+html[data-theme="dark"] body.brand.lx .side .grp.acc>button.sep{
+  background-color:var(--v2-ink)!important;
+  background-image:none!important;
+  color:#e6f0f2!important;
+}
+body.brand.lx .side .grp.acc>button.sep:hover,
+body.brand.lx .side .grp.acc>button.sep:focus,
+html[data-theme="dark"] body.brand.lx .side .grp.acc>button.sep:hover{
+  background-color:rgba(255,255,255,.10)!important;
+  color:#fff!important;
+}
+body.brand.lx .side .grp.acc>button.sep .lb{color:inherit!important}
+/* ===== 20) الحالة المفتوحة لعنوان المجموعة: تغلب على قاعدة style.css (7 كلاسات) ===== */
+body.brand.lx .side .grp.acc.open>button.sep,
+body.brand.lx .side .grp.acc.open>button.sep:hover,
+body.brand.lx .side .grp.acc.open>button.sep:focus,
+html[data-theme="dark"] body.brand.lx .side .grp.acc.open>button.sep,
+html[data-theme="dark"] body.brand.lx .side .grp.acc.open>button.sep:hover{
+  background-color:var(--v2-ink)!important;
+  background-image:none!important;
+  color:#e6f0f2!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+body.brand.lx .side .grp.acc.open>button.sep .lb,
+html[data-theme="dark"] body.brand.lx .side .grp.acc.open>button.sep .lb{color:#e6f0f2!important}
+body.brand.lx .side .grp.acc.open>button.sep:hover .lb,
+html[data-theme="dark"] body.brand.lx .side .grp.acc.open>button.sep:hover .lb{color:#fff!important}
+body.brand.lx .side .grp.acc.open>button.sep svg,
+html[data-theme="dark"] body.brand.lx .side .grp.acc.open>button.sep svg{color:#cfe3e8!important;opacity:.95!important}
+
+/* ===== 21) هامش بسيط لشريط الأقسام عشان أول/آخر تاب ميبقاش ملزوق في الحرف ===== */
+body.brand.lx .dzsec,
+html[data-theme="dark"] body.brand.lx .dzsec{padding-inline:8px!important}
