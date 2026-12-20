@@ -35,7 +35,7 @@ const log = (action, code, userId, referrerUser, detail) => { try { D.db.prepare
 // الأنماط المفحوصة: إحالة النفس · نفس رقم التليفون/الحساب/الإيميل · حلقة إحالة (A→B→A) · نفس IP التسجيل ·
 // تكرار نفس الرقم في أكتر من حساب مُحال لنفس المُحيل · مكافأة على نفس الحساب.
 const digits = (v) => { let s = String(v == null ? '' : v).replace(/[^\d]/g, ''); if (s.startsWith('0020')) s = '0' + s.slice(4); else if (s.startsWith('20') && s.length > 10) s = '0' + s.slice(2); return s; };
-const signupOf = (uid) => { try { const r = D.db.prepare('SELECT id, phone, ip, src_channel, utm, heard_from, referrer, kind, is_test FROM signups WHERE user_id=? ORDER BY id DESC LIMIT 1').get(+uid); return r || null; } catch (e) { return null; } };
+const signupOf = (uid) => { try { const r = D.db.prepare('SELECT id, phone, ip, src_channel, utm, heard_from, referrer, kind, is_test FROM signups WHERE 1=1' + D.noTest('signups') + ' AND user_id=? ORDER BY id DESC LIMIT 1').get(+uid); return r || null; } catch (e) { return null; } };
 const FRAUD_TEXT = {
   self: 'الحساب بيحيل نفسه',
   same_phone: 'نفس رقم تليفون المُحيل',
