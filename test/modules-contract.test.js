@@ -19,7 +19,9 @@ try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, f
 
 const BASE = path.join(__dirname, 'modules-contract.json');
 const WRITE = process.argv.includes('--write');
-const MODULES = ['server', 'db', 'meta', 'stages', 'compute', 'portal', 'driver', 'appapi', 'custodyflow', 'tripdiversion',
+// ملاحظة (GOVERNANCE §١٧): مفيش 'server' هنا — require للتطبيق جوه تيست = قلع السيرفر كامل
+// جوه عملية التيست وبيعلّق الـCI. العقد على الموديولات، والاستيرادات المدفونة بتتفحص في كل الملفات.
+const MODULES = ['db', 'meta', 'stages', 'compute', 'portal', 'driver', 'appapi', 'custodyflow', 'tripdiversion',
   'agentcomm', 'otp', 'totp', 'bol', 'payproof', 'weigh', 'notify', 'guards', 'loginlock', 'moneyreview', 'links', 'extras'];
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; } else { fail++; console.log('✗ ' + l + (x ? ' :: ' + x : '')); } };
