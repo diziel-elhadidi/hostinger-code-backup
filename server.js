@@ -1310,7 +1310,11 @@ async function apiInner(req, res, url) {
   if (await require('./intlprice').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, ip })) return;
   if (await require('./followups').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid })) return;   // شاشة المتابعات (بند محمد 92447053)
   if (await require('./leadform').route({ req, res, p, method, send, readBody, bad, forbid, ip })) return;
-  if (await require('./report').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, ip })) return;   // البلاغ العام: /report بدون تسجيل دخول + صندوق مراجعة للموظفين   // طلب عرض سعر من صفحة /quote (إيميلات الحملة)   // أسعار النقل الدولي من الشيت + الحجز من الموقع   // أرقام الموقع الحقيقية + عدّاد الاستخدام
+  if (await require('./report').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, ip })) return;
+  if (await require('./disputeguide').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid })) return;
+  if (await require('./docprint').route({ req, res, p, method, u: getUser(req), send, bad, forbid })) return;
+  if (await require('./claimstore').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
+  if (await require('./speed').route({ req, res, p, method, u: getUser(req), send, forbid, bad })) return;   // UJ-SEO-5: قياس سرعة الصفحات العامة المسجّل   // UJ-CLOSE-03: ملف مطالبة التأمين — مستند مش فلوس (صفر قيود مالية)   // UJ-CLOSE-03: طباعة إثبات التسليم وتصريح الدخول وسند العهدة   // UJ-DISP-13: دليل الاستجابة السريعة لكل نوع نزاع/حادث — خطوات مرتّبة + تنفيذ مسجّل   // البلاغ العام: /report بدون تسجيل دخول + صندوق مراجعة للموظفين   // طلب عرض سعر من صفحة /quote (إيميلات الحملة)   // أسعار النقل الدولي من الشيت + الحجز من الموقع   // أرقام الموقع الحقيقية + عدّاد الاستخدام
   if (await require('./ctrtpl').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // قوالب بنود العقد + قرارات البنود
   if (await require('./ccontract').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   if (await require('./opencontracts').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
@@ -4319,6 +4323,7 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { log
     setInterval(_bkRun, 60 * 60 * 1000).unref();
     log('backuparchive: timer');
   } catch (e) { log('backuparchive ERR ' + e.message); }
+  try { const _clm = () => { try { const r = require('./claimstore').alertOverdue(); if (r && r.alerted) log('claims deadline alerted ' + r.codes.join(',')); } catch (e) { log('claims sweep ERR ' + e.message); } }; setTimeout(_clm, 45000).unref(); setInterval(_clm, 1800000).unref(); log('claimstore: timer'); } catch (e) { log('claimstore ERR ' + e.message); }
   try { const _sos = () => { try { const r = require('./drvsos').sweep(); if (r.stage1.length || r.stage2.length || r.stale.length) log('sos sweep ' + JSON.stringify(r)); } catch (e) { log('sos sweep ERR ' + e.message); } }; setTimeout(_sos, 20000).unref(); setInterval(_sos, 60000).unref(); log('drvsos: timer'); } catch (e) { log('drvsos ERR ' + e.message); }
 }
 if (process.env.DZ_STAGING_NO_JOBS !== '1') startBackground();
