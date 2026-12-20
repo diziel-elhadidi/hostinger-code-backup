@@ -58,7 +58,7 @@ function init() {
   if (!D.db.prepare('PRAGMA table_info(sales_quotes)').all().some(r => r.name === 'lead')) D.db.exec('ALTER TABLE sales_quotes ADD COLUMN lead TEXT');   // العرض لعميل محتمل (فرصة) قبل ما يبقى عميل
   if (!D.db.prepare('PRAGMA table_info(sales_quotes)').all().some(r => r.name === 'info')) D.db.exec('ALTER TABLE sales_quotes ADD COLUMN info TEXT');   // تفاصيل الشحنة والعطلة ووسيلة الإرسال (JSON)
   { const have = new Set(D.db.prepare('PRAGMA table_info(sales_quotes)').all().map(r => r.name));   // التحويل للعمليات والأرشفة: أعمدة جديدة بس
-    for (const c of ['offers', 'converted_at', 'converted_by', 'archived_at', 'archived_by']) if (!have.has(c)) D.db.exec('ALTER TABLE sales_quotes ADD COLUMN ' + c + ' TEXT'); }
+    for (const c of ['offers', 'converted_at', 'converted_by', 'archived_at', 'archived_by', 'contracts']) if (!have.has(c)) D.db.exec('ALTER TABLE sales_quotes ADD COLUMN ' + c + ' TEXT'); }   // contracts: العقود اللي اتفتحت من العرض (UJ-SLS-10)
   if (!D.db.prepare('PRAGMA table_info(price_log)').all().some(r => r.name === 'truck')) D.db.exec('ALTER TABLE price_log ADD COLUMN truck TEXT');   // نوع العربية (عروض المبيعات)
   if (!D.db.prepare("SELECT 1 FROM settings WHERE k='sales_quotes_seed_done'").get()) {
     D.tx(() => { for (const q of require('./salesquotes-seed')) seedOne(q); });
@@ -130,6 +130,7 @@ function lookup(u, from, to, truck, currency, basis, client, dry, margin, size) 
 const parse = (r) => { if (!r) return r; const o = Object.assign({}, r); for (const k of ['lines', 'terms']) { try { o[k] = JSON.parse(r[k] || '[]') || []; } catch { o[k] = []; } } try { o.info = JSON.parse(r.info || '{}') || {}; } catch { o.info = {}; } return o; };
 const BASES = ['للنقلة', 'للطن', 'للبالتة'];
 const offersOf = (r) => { try { return JSON.parse(r.offers || '[]') || []; } catch { return []; } };
+const contractsOf = (r) => { try { return JSON.parse(r.contracts || '[]') || []; } catch { return []; } };
 const basisOf = (q) => BASES.includes(q && q.info && q.info.basis) ? q.info.basis : BASES[0];
 function canSee(u, r) {
   if (isLead(u)) return true; if (r.created_by === u.username) return true; const SC = require('./scope');
@@ -291,7 +292,7 @@ async function route(ctx) {
       return send(res, 200, { rows: all.filter(r => !!r.archived_at === arch).map(summary), archived: all.filter(r => r.archived_at).length, can_write: WRITE.includes(u.role), can_archive: canArchive(u) }), true; }
     if (p[1] === 'meta') return send(res, 200, Object.assign(lists(), { currencies: D.getSettings().lists.currencies || [M.BASE_CUR], base_cur: M.BASE_CUR, channels: M.FIXED.contact_types || [], bases: BASES, terms: TERMS, def_terms: DEF_TERMS, letter: LETTER, brands: Object.fromEntries(Object.keys(BRANDS).map(k => [k, brandInfo(k)])), statuses: ST, sees_cost: M.FINANCE.includes(u.role), can_write: WRITE.includes(u.role) })), true;
     if (p[1] === 'lookup') { const q = url.searchParams; return send(res, 200, lookup(u, q.get('from'), q.get('to'), q.get('truck'), q.get('currency'), q.get('basis'), q.get('client'), q.get('dry'), q.get('margin'), q.get('size'))), true; }
-    const r = parse(one(p[1])); r.can_edit = canEdit(u, r); r.can_reopen = u.role === 'admin' && r.status !== ST.draft && r.status !== ST.conv; r.can_convert = r.status === ST.won && canConvert(u); r.can_archive = canArchive(u) && r.status !== ST.draft; r.offers = offersOf(r); r.archived = !!r.archived_at; r.brand_info = brandInfo(r.brand); return send(res, 200, r), true;
+    const r = parse(one(p[1])); r.can_edit = canEdit(u, r); r.can_reopen = u.role === 'admin' && r.status !== ST.draft && r.status !== ST.conv; r.can_convert = r.status === ST.won && canConvert(u); r.can_contract = r.status === ST.won && canMakeContract(u) && !contractsOf(r).length; r.contracts = contractsOf(r); r.can_archive = canArchive(u) && r.status !== ST.draft; r.offers = offersOf(r); r.archived = !!r.archived_at; r.brand_info = brandInfo(r.brand); return send(res, 200, r), true;
   }
   if (method !== 'POST') throw nf();
   W(); const b = await readBody(req).catch(() => ({})) || {};
@@ -317,6 +318,7 @@ async function route(ctx) {
     D.audit(u.username, on ? 'archive' : 'unarchive', 'sales_quotes', r.code, { no: r.no }); D.bump(); return send(res, 200, { ok: true }), true;
   }
   if (act === 'convert') return convert(ctx, u, r, b), true;
+  if (act === 'contract') return toContracts(ctx, u, r, b), true;
   if (r.archived_at) throw bad('العرض مؤرشف. استرجعه الأول.');
   if (!canEdit(u, r)) throw forbid('هذا العرض خاص بزميل آخر. يمكن لمدير المبيعات تعديله، أو أنشئ نسخة منه.');
   if (act === 'review') {   // مراجعة يدوية: خطوط ليها قائمة بوحدة مختلفة — تتحوّل لمحمد
@@ -406,6 +408,60 @@ async function route(ctx) {
 // العرض المقبول يتحول لطلب (RQ) لكل خط، بحالة «تم الاتفاق». كل طلب يعدي على نفس التحقق والاعتماد الخاص بالطلب العادي (createOffer من server.js)،
 // والكل في معاملة واحدة: لو خط واحد رُفض، لا طلب واحد يُعمل والعرض يبقى «مقبول». العملية نفسها تُفتح بعد ذلك من الطلب (للتشغيل والإدارة)
 const canConvert = (u) => require('./scope').canApprove(u, 'offers', null);
+// ---------- عرض السعر كعقد (UJ-SLS-10) ----------
+// العرض المقبول بيتحوّل لعقد عميل بسعره وشروطه وصلاحيته — العقد بيدخل على نفس مسار التوقيع (CT-03).
+// مفيش سعر جديد بيتحسب هنا: السعر من سطور العرض المقبول نفسه، والقرار المالي فضل في العرض.
+const canMakeContract = (u) => WRITE.includes(u.role);
+// الأعمدة اللي بنكتبها على العقد: تتأكد إنها موجودة قبل الكتابة (قاعدة جديدة = نفس الشكل، مش انهيار)
+function ensureContractCols() {
+  const COLS = [['price_basis', 'TEXT'], ['total_price', 'REAL'], ['valid_until', 'TEXT'], ['ops_terms', 'TEXT'], ['contract_no', 'TEXT'], ['ins_type', 'TEXT'], ['cargo_value', 'REAL'], ['ins_rate', 'REAL'], ['ins_premium', 'REAL']];
+  let have = [];
+  try { have = D.db.prepare('PRAGMA table_info(client_contracts)').all().map((r) => r.name); } catch (e) { return false; }
+  for (const [c, t] of COLS) { if (!have.includes(c)) { try { D.db.exec('ALTER TABLE client_contracts ADD COLUMN ' + c + ' ' + t); } catch (e) { console.error('salesquotes ensure col ' + c + ':', e && e.message); } } }
+  return true;
+}
+function toContracts(ctx, u, r, b) {
+  const { res, send, bad, forbid } = ctx;
+  if (!canMakeContract(u)) throw forbid('تحويل العرض لعقد للمبيعات والإدارة');
+  if (r.archived_at) throw bad('العرض مؤرشف. استرجعه الأول.');
+  if (r.status !== ST.won) throw bad('تحويل العرض لعقد للعرض المقبول بس');
+  const had = contractsOf(r);
+  if (had.length) throw bad('العرض اتحوّل لعقد قبل كده: ' + had.map((x) => x.contract_no || ('#' + x.id)).join('، '));
+  const q = parse(r);
+  const client = q.client || null;
+  if (!client) throw bad('العرض على عميل محتمل — حوّله لعميل الأول، وبعدين اعمله عقد.');
+  const party = D.getRow('parties', client);
+  if (!party) throw bad('العميل ' + client + ' مش موجود في الأطراف');
+  const lines = (q.lines || []).filter((l) => +l.price > 0);
+  if (!lines.length) throw bad('مفيش سطر فيه سعر — مينفعش يتحوّل لعقد من غير سعر');
+  const validity = +q.validity > 0 ? Math.round(+q.validity) : null;
+  const baseDate = /^\d{4}-\d{2}-\d{2}$/.test(String(q.date || '')) ? String(q.date) : today();
+  const validUntil = validity ? require('./dzday').addDays(baseDate, validity) : null;
+  const terms = Array.isArray(q.terms) ? q.terms.join('\n') : (typeof q.terms === 'string' ? q.terms : '');
+  ensureContractCols();
+  const now = D.now();
+  const made = [];
+  D.tx(() => {
+    for (const [i, l] of lines.entries()) {
+      const price = +l.price;
+      const cur = String(l.currency || M.BASE_CUR);
+      const basis = basisOf(q) === 'للطن' ? 'ton' : 'trip';
+      const note = 'من عرض السعر ' + q.no + ' (خط ' + (i + 1) + ')' + (l.note ? ' • ' + l.note : '');
+      const ins = D.db.prepare(`INSERT INTO client_contracts(party_code,kind,from_place,to_place,cargo,company,notes,status,price,price_cur,price_basis,total_price,valid_until,ops_terms,price_by,price_at,created_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+        .run(client, 'long', l.from || null, l.to || null, (q.info && q.info.cargo) || null, party.name || q.client_name || null, note, 'بانتظار العميل',
+          price, cur, basis, price, validUntil, terms || null, u.username, now, now);
+      const id = Number(ins.lastInsertRowid);
+      const no = 'CTR-' + baseDate.slice(0, 4) + '-' + String(id).padStart(4, '0');
+      D.db.prepare('UPDATE client_contracts SET contract_no=? WHERE id=?').run(no, id);
+      made.push({ id, contract_no: no, line: i + 1, from: l.from || null, to: l.to || null, price, cur, basis, valid_until: validUntil });
+    }
+    D.db.prepare('UPDATE sales_quotes SET contracts=?, updated_at=? WHERE code=?').run(JSON.stringify(made), now, r.code);
+  });
+  D.audit(u.username, 'quote_to_contract', 'sales_quotes', r.code, { no: q.no, contracts: made.map((x) => x.contract_no) });
+  D.bump();
+  return send(res, 200, { ok: true, contracts: made, note: 'العقد اتفتح «بانتظار العميل» — التوقيع من شاشة توقيع العقد، وأي تعديل بعده محتاج ملحق.' }), true;
+}
 function convert(ctx, u, r, b) {
   const { res, send, bad, forbid } = ctx;
   if (!canConvert(u)) throw forbid('التحويل للعمليات للإدارة ومدير المبيعات (بيعتمد الطلبات)');
@@ -447,4 +503,4 @@ function manualPriceGuard(q, price, u, reason) {
   if (String(reason || '').trim().length < 10) return { ok: false, code: 'REASON_REQUIRED', floor, message: 'خصم تحت القاع محتاج سبب مكتوب (10 أحرف على الأقل) يتسجل في التدقيق.' };
   return { ok: true, override: true, code: m.code, floor };
 }
-module.exports = { init, route, caps, lookup, priceGate, gateCheck, manualPriceGuard, BRANDS, ST, nextNo, nextCode };   // nextNo/nextCode: للاختبار المباشر لترقيم العرض (بند ١٨١)
+module.exports = { init, route, caps, lookup, priceGate, gateCheck, manualPriceGuard, BRANDS, ST, nextNo, nextCode, toContracts };   // toContracts: للاختبار المباشر لتحويل العرض لعقد (UJ-SLS-10)   // nextNo/nextCode: للاختبار المباشر لترقيم العرض (بند ١٨١)
