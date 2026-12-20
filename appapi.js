@@ -18,6 +18,7 @@
 //   GET  /api/portal/car-account | /api/portal/car-entries (+ POST, /:id/void)
 //   GET  /api/driver/car-account | /api/driver/car-entries (+ POST, /:id/void)   للوكيل والمالك حسب دور الحساب
 const D = require('./db'); const K = require('./compute'); const L = require('./links'); const CA = require('./caracct');
+const OT = require('./orgteam'); const TD = require('./truckdefects');   // UJ-ORG-19..22 · UJ-TRUCK-17/18
 const SUP_TYPES = ['مورد', 'مالك فرد', 'ورثة', 'قاصر', 'جهة'];
 
 let ready = false;
@@ -41,6 +42,9 @@ CREATE TABLE IF NOT EXISTS external_trips (id INTEGER PRIMARY KEY AUTOINCREMENT,
 CREATE TABLE IF NOT EXISTS repair_payments (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT, date TEXT, workshop TEXT, description TEXT, amount REAL, status TEXT, by_kind TEXT, by_code TEXT, created_at TEXT, void INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS idx_rep_truck ON repair_payments(truck, void);
 `);
+  // ٢٠ ديسمبر ٢٠٢٦ (قرار main): العطل ودفعة الصيانة مايتحسبوش مرتين في كشف العربية.
+  // الدفعة بتربط بالعطل (breakdown_id)، والفلوس بتتحسب من الدفعة مرة واحدة.
+  try { if (!D.db.prepare('PRAGMA table_info(repair_payments)').all().some((c) => c.name === 'breakdown_id')) D.db.exec('ALTER TABLE repair_payments ADD COLUMN breakdown_id INTEGER'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'appapi.js:breakdown_id' }); }
   const cols = D.db.prepare('PRAGMA table_info(agents)').all().map(r => r.name);
   // طرف المورد الخاص بالوكيل (عربياته باسمه)
   if (!cols.includes('own_party')) D.db.exec('ALTER TABLE agents ADD COLUMN own_party TEXT');
@@ -67,7 +71,15 @@ function ensureOwnParty(a, user) {
   D.db.prepare('UPDATE agents SET own_party=? WHERE code=?').run(code, a.code);
   return code;
 }
-function carSide(u) { if (u.role === 'agent') return { side: 'agent', code: u.party }; if (u.role === 'portal') return { side: 'owner', code: u.party }; return null; }
+function carSide(u) {
+  if (u.role === 'agent') return { side: 'agent', code: u.party };
+  if (u.role !== 'portal') return null;
+  // ٢٠ ديسمبر ٢٠٢٦: عضو فريق الوكيل حسابه portal — الدور الحقيقي من الطرف مش من role الحساب
+  try { const pr = require('./partyroles').partyRoleOf(partyRow(u.party)); if (pr === 'agent') return { side: 'agent', code: u.party }; } catch (e) {}
+  return { side: 'owner', code: u.party };
+}
+// كائن الصلاحيات: orgteam بيقرا الطرف ويطلع الدور الصح (صاحب حساب / محاسب / مراجع / عضو)
+const orgCtx = (code) => ({ p: partyRow(code) || { code, type: '' } });
 
 // ---------- أسطول الوكيل: مركباته الخاصة (طرف المورد الخاص به) + التي يديرها لملّاك ----------
 function fleetView(a) {
@@ -297,18 +309,29 @@ async function carRoutes(ctx) {
   const s = carSide(u); if (!s) throw forbid('حساب العربية للمالك والوكيل بس');
   if (s.side === 'owner' && !myOwner(u)) throw forbid('حساب العربية للمالك والوكيل بس');
   const q = url.searchParams; const from = q.get('from') || null, to = q.get('to') || null, truck = q.get('truck') || null;
-  if (p[1] === 'car-account' && method === 'GET') return send(res, 200, CA.summary({ side: s.side, code: s.code, truck, from, to })), true;
+  // UJ-AGENT-10: فلتر مستقل لكل مجموعة — own (عربياتي) / managed (عربيات الغير)
+  const group = ['own', 'managed'].includes(String(q.get('group') || '')) ? String(q.get('group')) : null;
+  if (p[1] === 'car-account' && method === 'GET') return send(res, 200, CA.summary({ side: s.side, code: s.code, truck, from, to, group })), true;
   if (p[1] === 'car-entries') {
-    if (method === 'GET' && !p[2]) return send(res, 200, { entries: CA.list({ side: s.side, code: s.code, truck, from, to }) || [] }), true;
+    if (method === 'GET' && !p[2]) {
+      // قرار محمد (٢٠ ديسمبر): المراجع بيشوف أرقام مجمعة ونقلة بعينها — مش كشف بكل سطر
+      if (OT.isReviewerOnly(u)) {
+        const sum = CA.summary({ side: s.side, code: s.code, truck, from, to, group });
+        return send(res, 200, { aggregated: true, role: 'reviewer', trucks: (sum.trucks || []).map((x) => ({ truck: x.truck, plate: x.plate, group: x.group, group_label: x.group_label, income: x.income.total, expenses: x.expenses.total, profit: x.profit, defects_unpriced: x.expenses.defects_unpriced })), total: sum.total, groups: sum.groups, note: 'المراجع بيشوف الأرقام المجمعة لكل عربية. تفاصيل نقلة بعينها من شاشة النقلة.' }), true;
+      }
+      return send(res, 200, { entries: CA.list({ side: s.side, code: s.code, truck, from, to, group }) || [] }), true;
+    }
     if (method === 'POST' && !p[2]) {
       const b = await readBody(req);
       // 2026-12-15: نفس client_event_id (أو Idempotency-Key) = نفس القيد، لا قيد مكرر من إعادة المحاولة
       const IDM = require('./idem'); const _ik = IDM.keyOf(req) || String((b && b.client_event_id) || '').trim().slice(0, 120); const _prv = IDM.prior(u.id, 'car-entries', _ik);
       if (_prv) return send(res, 200, IDM.replay(_prv)), true;
+      OT.needAccount(u, orgCtx(s.code), 'accountant');   // UJ-ORG-21: مفيش قيد من غير صلاحية محاسب
       const _out = CA.add({ side: s.side, code: s.code, body: b, bad, nf }); IDM.save(u.id, 'car-entries', _ik, _out);
+      OT.log({ party: s.code, u, action: 'car_entry', ref_type: 'trucks', ref_code: (b && b.truck) || null, detail: { kind: b && b.kind, category: b && b.category, amount: b && b.amount } });   // UJ-ORG-22
       return send(res, 200, _out), true;
     }
-    if (method === 'POST' && p[2] && p[3] === 'void') { const b = await readBody(req); return send(res, 200, CA.voidEntry({ side: s.side, code: s.code, id: p[2], reason: b.reason, bad, nf })), true; }
+    if (method === 'POST' && p[2] && p[3] === 'void') { const b = await readBody(req); OT.needAccount(u, orgCtx(s.code), 'accountant'); const _v = CA.voidEntry({ side: s.side, code: s.code, id: p[2], reason: b.reason, bad, nf }); OT.log({ party: s.code, u, action: 'car_entry_void', ref_type: 'trucks', ref_code: null, detail: { id: p[2], reason: b.reason } }); return send(res, 200, _v), true; }
   }
   throw nf();
 }
@@ -323,14 +346,18 @@ async function repairRoutes(ctx) {
   const plateOf = (code) => { const t = c.maps.trk.get(code) || D.getRow('trucks', code) || {}; return t.head_plate || ''; };
   const mine = new Set(CA.trucksOf(s.side, s.code).map(t => t.code));
   const truck = url.searchParams.get('truck') || null;
-  const view = (r) => ({ id: r.id, truck: r.truck, plate: plateOf(r.truck), date: r.date, workshop: r.workshop, description: r.description || '', amount: r.amount, status: r.status });
+  const view = (r) => ({ id: r.id, truck: r.truck, plate: plateOf(r.truck), date: r.date, workshop: r.workshop, description: r.description || '', amount: r.amount, status: r.status, breakdown_id: r.breakdown_id || null });
   if (method === 'GET') {
-    const rows = D.db.prepare('SELECT * FROM repair_payments WHERE void=0 ORDER BY date DESC, id DESC LIMIT 800').all().filter(r => mine.has(r.truck) && (!truck || r.truck === truck));
-    return send(res, 200, { payments: rows.map(view), statuses: REP_STATUS, note: 'دفعات الصيانة التي سجّلتها على شاحناتك. وديزل لا تراها.' }), true;
+    const grp = ['own', 'managed'].includes(String(url.searchParams.get('group') || '')) ? String(url.searchParams.get('group')) : null;   // UJ-AGENT-10
+    const rows = D.db.prepare('SELECT * FROM repair_payments WHERE void=0 ORDER BY date DESC, id DESC LIMIT 800').all().filter(r => mine.has(r.truck) && (!truck || r.truck === truck) && (!grp || CA.groupOf(s.side, s.code, r.truck) === grp));
+    return send(res, 200, { payments: rows.map((r) => Object.assign(view(r), { group: CA.groupOf(s.side, s.code, r.truck), group_label: CA.GROUP_LABEL[CA.groupOf(s.side, s.code, r.truck)] })), statuses: REP_STATUS, groups: CA.GROUP_LABEL, note: 'دفعات الصيانة التي سجّلتها على شاحناتك. وديزل لا تراها.' }), true;
   }
   if (method === 'POST' && !p[2]) {
+    OT.needAccount(u, orgCtx(s.code), 'accountant');   // UJ-ORG-21
     const b = await readBody(req, 20000);
     const t = String(b.truck || '').trim(); if (!mine.has(t)) throw nf('هذه المركبة ليست على حسابك');
+    // UJ-TRUCK-18: دفعة الصيانة ممنوعة على عربيات الغير للوكيل — بتتحسب على عربيته هو بس
+    if (s.side === 'agent' && CA.groupOf('agent', s.code, t) === 'managed') throw forbid('دفعة الصيانة على عربيات الغير ممنوعة للوكيل — العربية دي بتاعة مالك تاني. سجّلها صاحبها من حسابه.');
     const workshop = String(b.workshop || '').trim().slice(0, 120); if (workshop.length < 2) throw bad('اكتب اسم الورشة');
     const description = String(b.description || '').trim().slice(0, 300);
     const amount = +b.amount; if (!(amount > 0 && amount < 1e9)) throw bad('المبلغ لازم يكون أكبر من صفر');
@@ -338,10 +365,37 @@ async function repairRoutes(ctx) {
     const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date || '')) ? String(b.date) : K.todayISO();
     const last = D.db.prepare('SELECT COUNT(*) n FROM repair_payments WHERE by_code=? AND created_at>?').get(s.code, new Date(Date.now() - 3600000).toISOString()).n;
     if (last > 300) throw bad('دفعات كتير في ساعة. استنى شوية.');
-    const id = Number(D.db.prepare('INSERT INTO repair_payments(truck,date,workshop,description,amount,status,by_kind,by_code,created_at) VALUES(?,?,?,?,?,?,?,?,?)').run(t, date, workshop, description || null, r2v(amount), status, s.side, s.code, D.now()).lastInsertRowid);
+    // ربط اختياري بعطل مسجّل على نفس العربية — الربط بيمنع تحسيب نفس الفلوس مرتين
+    let breakdown_id = null;
+    if (b.breakdown_id) {
+      const d = D.db.prepare('SELECT id FROM truck_defects WHERE id=? AND truck=? AND void=0').get(+b.breakdown_id, t);
+      if (!d) throw bad('العطل مش على العربية دي');
+      breakdown_id = d.id;
+    }
+    const id = Number(D.db.prepare('INSERT INTO repair_payments(truck,date,workshop,description,amount,status,by_kind,by_code,created_at,breakdown_id) VALUES(?,?,?,?,?,?,?,?,?,?)').run(t, date, workshop, description || null, r2v(amount), status, s.side, s.code, D.now(), breakdown_id).lastInsertRowid);
     D.audit(s.code, 'repair_payment', 'trucks', t, { id, amount: r2v(amount), status });
+    OT.log({ party: s.code, u, action: 'repair_payment', ref_type: 'trucks', ref_code: t, detail: { id, amount: r2v(amount), workshop } });   // UJ-ORG-22
     return send(res, 200, { id, payment: view(D.db.prepare('SELECT * FROM repair_payments WHERE id=?').get(id)) }), true;
   }
+  throw nf();
+}
+
+// ---------- سجل الأعطال (UJ-TRUCK-17): المالك والوكيل على عربياتهم ----------
+async function defectRoutes(ctx) {
+  const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
+  const s = carSide(u); if (!s || (s.side === 'owner' && !myOwner(u))) throw forbid('سجل الأعطال للمالك والوكيل بس');
+  const truck = url.searchParams.get('truck') || null;
+  const status = url.searchParams.get('status') || null;
+  if (method === 'GET' && !p[2]) {
+    const rows = TD.list({ side: s.side, code: s.code, truck, status });
+    if (rows === null) throw nf('هذه المركبة ليست على حسابك');
+    const grp = ['own', 'managed'].includes(String(url.searchParams.get('group') || '')) ? String(url.searchParams.get('group')) : null;
+    const list = grp ? rows.filter((r) => CA.groupOf(s.side, s.code, r.truck) === grp) : rows;
+    return send(res, 200, { defects: list.map((r) => Object.assign({}, r, { group: CA.groupOf(s.side, s.code, r.truck), group_label: CA.GROUP_LABEL[CA.groupOf(s.side, s.code, r.truck)] })), statuses: TD.STATUS, kinds: TD.KINDS, groups: CA.GROUP_LABEL, note: 'سجل أعطال عربياتك. ديزل ما بتشوفوش.' }), true;
+  }
+  if (method === 'POST' && !p[2]) { const b = await readBody(req, 20000); return send(res, 200, TD.add({ side: s.side, code: s.code, body: b, bad, nf })), true; }
+  if ((method === 'PUT' || method === 'POST') && p[2] && !p[3]) { const b = await readBody(req, 20000); return send(res, 200, TD.update({ side: s.side, code: s.code, id: p[2], body: b, bad, nf })), true; }
+  if (method === 'POST' && p[2] && p[3] === 'void') { const b = await readBody(req, 20000); return send(res, 200, TD.voidDefect({ side: s.side, code: s.code, id: p[2], reason: b.reason, bad, nf })), true; }
   throw nf();
 }
 
@@ -368,15 +422,18 @@ async function route(ctx) {
   if (portalClaims(p) && u.role === 'portal') return portalRoutes(ctx);
   if (p[0] === 'driver' && (p[1] === 'car-account' || p[1] === 'car-entries')) return carRoutes(ctx);
   if ((p[0] === 'driver' || p[0] === 'agent' || p[0] === 'portal') && p[1] === 'repair-payments') return repairRoutes(ctx);
-  if (p[0] === 'agent-changes' || (p[0] === 'staff' && p[1] === 'agent-changes')) return adminChangeRoutes(ctx);
-  // UJ-AQA/AQD/AQO/AQC/DRV — موديول الوكيل والمالك والصلاحيات (٢٠ ديسمبر ٢٠٢٦)
+  if ((p[0] === 'agent' || p[0] === 'portal') && p[1] === 'truck-defects') return defectRoutes(ctx);
+  // UJ-MGR-1/2/6/8: شاشة المدير وتقاريره ومتابعة فريقه وتفويضه — الراوت بيتنادى من هنا
+  // لأن server.js بيتحكم في سلسلة الموديولات (ومش من ملفاتي)، والـctx كامل عندنا.
+  if (p[0] === 'manager') return require('./mgrdesk').route(ctx);
   if (p[0] === 'cand-rules') return require('./candrules').route(ctx);
-  if (p[0] === 'agent-acq') return require('./agentacq').route(ctx);
-  if (p[0] === 'driver-req') return require('./drvreq').route(ctx);
-  if (p[0] === 'owner-inc') return require('./ownerinc').route(ctx);
-  if (p[0] === 'acq-cost') return require('./acqcost').route(ctx);
-  if (p[0] === 'owner-refresh') return require('./ownerrefresh').route(ctx);
-  if (p[0] === 'truck-photos') return require('./truckphotos').route(ctx);
+  if (p[0] === 'agent-acq') return require('./agentacq').route(ctx);   // UJ-AQA-4/5/6: أول نقلة · إثبات الوكيل · الاستمرارية
+  if (p[0] === 'driver-req') return require('./drvreq').route(ctx);   // UJ-DRV-7/3/8: طلب السواق — الحالة والصلاحية · العرض · الإلغاء وفك الربط
+  if (p[0] === 'owner-inc') return require('./ownerinc').route(ctx);   // UJ-AQO-3: حوافز الملاك
+  if (p[0] === 'acq-cost') return require('./acqcost').route(ctx);     // UJ-AQC-6: تكلفة اكتساب العميل
+  if (p[0] === 'owner-refresh') return require('./ownerrefresh').route(ctx);   // UJ-OWNER-13-5: تحديث بيانات المالك كل ٦ شهور أو عند تغيير الحالة
+  if (p[0] === 'truck-photos') return require('./truckphotos').route(ctx);     // UJ-AQO-7: صور العربية بالزوايا والناقص   // UJ-AQH-8/8.1/8.2/8.3: شروط قبول المرشح
+  if (p[0] === 'agent-changes' || (p[0] === 'staff' && p[1] === 'agent-changes')) return adminChangeRoutes(ctx);
   return false;
 }
 

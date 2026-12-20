@@ -9,12 +9,15 @@ const D = require('./db');
 // ---- مصفوفة الصلاحيات لكل دور طرف (WP-01 / UJ-ORG-10) ----
 // المصدر الوحيد لصلاحيات الطرف: الدور النشط بيحدد الافتراضي، وusers.perms بيقفل أو يفتح في حدوده.
 // owner (المفوَّض) وtrusted (الائتمان) وaccounts (الفلوس) مش في المصفوفة عن قصد: دول على مستوى الحساب مش الدور.
+// UJ-ORG-16/18/19/20 (٢٠ ديسمبر ٢٠٢٦): مفاتيح فريق الوكيل والمالك:
+//   request (يطلب شحنة) · approve_shipment (يوافق على الشحنة) · accountant (محاسب) · finance_read (مراجع).
+//   المالك بقى يقدر يطلب شحنة من حسابه (UJ-OWNER-14) — كان ممنوع في المصفوفة.
 const MATRIX = {
-  client: { driver_phone: true, map: true, request: true, approve_truck: true, fleet: false, quote: false, offers: true, fuel_wallet: false },
-  owner: { driver_phone: true, map: true, request: false, approve_truck: false, fleet: true, quote: false, offers: false, fuel_wallet: true },
-  agent: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: true, quote: true, offers: true, fuel_wallet: true },
-  broker: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: false, quote: true, offers: true, fuel_wallet: false },
-  driver: { driver_phone: false, map: true, request: false, approve_truck: false, fleet: false, quote: false, offers: false, fuel_wallet: false },
+  client: { driver_phone: true, map: true, request: true, approve_truck: true, fleet: false, quote: false, offers: true, fuel_wallet: false, approve_shipment: false, accountant: false, finance_read: false },
+  owner: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: true, quote: false, offers: false, fuel_wallet: true, approve_shipment: true, accountant: true, finance_read: true },
+  agent: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: true, quote: true, offers: true, fuel_wallet: true, approve_shipment: true, accountant: true, finance_read: true },
+  broker: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: false, quote: true, offers: true, fuel_wallet: false, approve_shipment: false, accountant: false, finance_read: false },
+  driver: { driver_phone: false, map: true, request: false, approve_truck: false, fleet: false, quote: false, offers: false, fuel_wallet: false, approve_shipment: false, accountant: false, finance_read: false },
 };
 const ROLE_LABELS = { client: { ar: 'عميل', en: 'Client' }, owner: { ar: 'مالك', en: 'Owner' }, agent: { ar: 'وكيل', en: 'Agent' }, broker: { ar: 'بروكر', en: 'Broker' }, driver: { ar: 'سائق', en: 'Driver' } };
 // أي صلاحية بتخص الدور ده؟ (المصفوفة + اللي على مستوى الحساب)
