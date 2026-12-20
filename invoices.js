@@ -282,8 +282,8 @@ function linesFor(o) {
   push('رسوم طريق', null, null, null, N(o.c_road));
   if (o.commission_amt != null && N(o.commission_amt) > 0) push('عمولة ديزل', null, null, null, N(o.commission_amt));
   // EX-108 (قرار محمد 2026-12-12): الرسوم الإدارية سطر صريح على نولون النقل، قبل الضريبة.
-  //   النسبة من الإعداد admin_fee_pct — لا مكتوبة في الكود. إن كانت صفرًا، لا يظهر السطر أصلًا.
-  const afp = N((settings() || {}).admin_fee_pct);
+  //   النسبة من pricelayer (ratesFor) — المصدر الواحد لكل نسبة فلوس. مش من إعداد تاني.
+  const afp = N(require('./pricelayer').adminPct());
   const adminAmt = afp > 0 ? r2(base * afp) : 0;
   const sub0 = r2(o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0));
   const sum0 = r2(out.reduce((s, l) => s + l.line_total, 0));

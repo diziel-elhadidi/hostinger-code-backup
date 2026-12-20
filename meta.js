@@ -586,8 +586,10 @@ for (const f of entities.operations.fields) if (SUPPLIER_SIDE.includes(f.k)) f.n
 // والعميل يدفع C + مصاريف إدارية (نسبة من C) + الضريبة. أي سعر العميل قبل الضريبة = سعر العربية × (1 + الإدارية) ÷ (1 − العمولة).
 // بالنسب الحالية (7% و 3%): سعر العميل = سعر العربية × 1.03 ÷ 0.93.
 function quoteMarkup(S) {
-  const k = Number(S && S.dzl_comm_pct), a = Number(S && S.admin_fee_pct);
-  const kk = Number.isFinite(k) && k >= 0 && k < 1 ? k : 0.07, aa = Number.isFinite(a) && a >= 0 && a <= 1 ? a : 0.03;
+  // قرار main 2026-12-20: أي نسبة فلوس من مكان واحد — pricelayer.ratesFor. الإعدادين القديمين
+  // (dzl_comm_pct/admin_fee_pct) مابقوش مصدر حساب؛ وجودهم في الإعدادات مايغيّرش الرقم.
+  const r = require('./pricelayer').ratesFor('single');
+  const kk = r.comm_pct, aa = r.admin_pct;
   return (1 + aa) / (1 - kk) - 1;
 }
 
