@@ -1,5 +1,5 @@
 'use strict';
-// اختبار التحصيل (collect.js): نسبة التحصيل · قائمة التحصيلات · إيقاف الخدمة
+// اختبار التحصيل (collect.js): UJ-RP-3 نسبة التحصيل · UJ-OPS-12 قائمة التحصيلات · UJ-PAY-01-3 إيقاف الخدمة
 //   node test/collect.test.js
 const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
@@ -49,7 +49,7 @@ C.ensure();
 const r = C.rate('2026-12');
 eq(r.invoiced, 15000, 'المفوتر في الشهر (بدون المسودة)');
 eq(r.collected, 8000, 'المحصّل في الشهر (بدون الدفعة الملغاة)');
-eq(r.rate, 53.3, 'نسبة التحصيل = ٨٠٠٠ ÷ ١٥٠٠٠');
+eq(r.rate, 53.3, 'UJ-RP-3 نسبة التحصيل = ٨٠٠٠ ÷ ١٥٠٠٠');
 eq(r.clients.length, 2, 'عملاء في التقرير');
 const c1 = r.clients.find((x) => x.party === 'C-1');
 eq(c1.invoiced, 10000, 'مفوتر العميل الأول');
