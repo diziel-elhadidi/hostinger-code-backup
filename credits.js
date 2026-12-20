@@ -29,9 +29,14 @@ module.exports = function (D) {
     const source = 'دفعة زيادة على بوليصة رقم ' + (bolNo || bolId);
     // 2026-12-20: بيكتب الأعمدة الجديدة كمان (currency/remaining/refund_state/at) — قبل كده كان
     // بيدخل بـremaining=0 فالرصيد ميبانش في creditOf، يعني فلوس العميل مسجّلة ومش ظاهرة.
+    // ونفس قاعدة الـ٥٠٠٠ بتاعة invoices.addCredit (بند ١٨٩): تحت الحد رصيد يتخصم آليًا،
+    // وفوقه «رد مطلوب» — الحد بيتقرا من invoices.js مش رقم جديد هنا، عشان الفلوس تتصرف
+    // بنفس الطريقة مهما كان الباب اللي دخلت منه.
+    const { CREDIT_REFUND_MIN } = require('./invoices');
+    const state = amount >= CREDIT_REFUND_MIN ? 'رد مطلوب' : 'رصيد';
     const at = D.now();
     D.db.prepare('INSERT INTO client_credits(party_code,amount,cur,currency,remaining,refund_state,bol_id,bol_no,ref,source,source_ref,at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(party, amount, 'EGP', 'جنيه', amount, 'رصيد', bolId || null, bolNo || null, ref || null, source, ref || null, at, at);
+      .run(party, amount, 'EGP', 'جنيه', state === 'رصيد' ? amount : 0, state, bolId || null, bolNo || null, ref || null, source, ref || null, at, at);
     try { D.audit('easykash', 'client_credit_added', 'client_credits', party, { amount, bol_no: bolNo || null, ref: ref || null, source }); } catch (e) {}
     return { party, amount, source };
   }
