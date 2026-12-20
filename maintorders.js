@@ -48,6 +48,8 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS maint_orders (
   updated_at TEXT
 )`);
 D.db.exec('CREATE INDEX IF NOT EXISTS maint_orders_truck ON maint_orders(truck, status)');
+// UJ-DISP-11-3 (٢١ ديسمبر): أمر الصيانة بيتفتح من الحادث/العطل نفسه — العمود بيربط الاتنين
+try { if (!D.db.prepare('PRAGMA table_info(maint_orders)').all().some((c) => c.name === 'incident')) D.db.exec('ALTER TABLE maint_orders ADD COLUMN incident TEXT'); } catch (e) {}
 D.db.exec(`CREATE TABLE IF NOT EXISTS maint_order_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, at TEXT NOT NULL,
   kind TEXT NOT NULL, from_status TEXT, to_status TEXT, note TEXT, by TEXT, by_name TEXT
@@ -67,7 +69,9 @@ function nextCode() {
   return 'MO-' + String(n).padStart(4, '0');
 }
 function truckExists(code) {
-  try { return !!D.db.prepare('SELECT 1 FROM trucks WHERE 1=1' + D.noTest('trucks') + 'AND  code=?').get(String(code || '')); } catch (e) { return false; }
+  // 2026-12-21: ترتيب الشرط اتصلّح — noTest بيرجع '' في بيئة التيست، فـ «1=1 code=?» كانت بتضرب خطأ SQL
+  // وترجّع false لكل عربية. الشرط الحقيقي الأول وبعده فلتر التيست.
+  try { return !!D.db.prepare('SELECT 1 FROM trucks WHERE code=?' + D.noTest('trucks')).get(String(code || '')); } catch (e) { return false; }
 }
 function log(code, kind, from, to, note, u) {
   D.db.prepare('INSERT INTO maint_order_events(code,at,kind,from_status,to_status,note,by,by_name) VALUES(?,?,?,?,?,?,?,?)')
@@ -96,6 +100,37 @@ function create(b, u) {
   log(code, 'open', null, 'مفتوح', clip(b && b.description, 200), u);
   try { D.audit((u && u.username) || 'system', 'maint_order_open', 'trucks', truck, { code, kind, total }); } catch (e) { }
   return get(code);
+}
+
+// UJ-DISP-11-3: العربية اتخبطت أو اتعطلت — أمر الصيانة بيتفتح من الحادث، والعربية بتتجاب منه
+// (من النقلة المرتبطة، أو من لوحة العربية، أو تتحدد بإيد). مفيش أمر مكرر مفتوح على نفس الحادث.
+function fromIncident(incidentCode, b, u) {
+  const code = clip(incidentCode, 40);
+  let inc = null; try { inc = D.db.prepare('SELECT * FROM incidents WHERE code=?').get(code) || null; } catch (e) { inc = null; }
+  if (!inc) throw nf('الحادث غير موجود');
+  let truck = clip(b && b.truck, 40);
+  if (!truck && inc.operation) { try { const o = D.db.prepare('SELECT truck FROM operations WHERE code=?').get(String(inc.operation)); truck = clip(o && o.truck, 40); } catch (e) {} }
+  if (!truck && inc.plate) { try { const t = D.db.prepare('SELECT code FROM trucks WHERE head_plate=?').get(String(inc.plate)); truck = clip(t && t.code, 40); } catch (e) {} }
+  if (!truck) throw err('حدد العربية — الحادث مش مربوط بعربية ولا بنقلة');
+  if (!truckExists(truck)) throw err('العربية ' + truck + ' مش موجودة في الأسطول');
+  const open = D.db.prepare("SELECT code FROM maint_orders WHERE incident=? AND status IN ('مفتوح','قيد التنفيذ','بانتظار الاعتماد') ORDER BY id DESC LIMIT 1").get(code);
+  if (open) throw err('فيه أمر صيانة مفتوح على الحادث ده (' + open.code + ')');
+  const kind = clip(b && b.kind, 80) || (String(inc.type || '') === 'حادث' ? 'حادث' : 'عطل');
+  const desc = clip(b && b.description, 500) || [inc.title, inc.details].filter(Boolean).join(' — ').slice(0, 500) || ('حادث ' + code);
+  const order = create(Object.assign({}, b, { truck, kind, description: desc, opened_at: clip(inc.date, 10) || undefined }), u);
+  D.db.prepare('UPDATE maint_orders SET incident=? WHERE code=?').run(code, order.code);
+  log(order.code, 'from_incident', null, 'مفتوح', code, u);
+  try { D.audit((u && u.username) || 'system', 'maint_order_from_incident', 'incidents', code, { order: order.code, truck }); } catch (e) { }
+  return Object.assign({}, get(order.code), { incident: code });
+}
+
+// مدة توقف العربية على الأمر: من فتحه لحد قفله (أو لحد دلوقتي لو لسه مفتوح)
+function downtimeHours(r) {
+  if (!r || !r.opened_at) return null;
+  const from = Date.parse(String(r.opened_at).length === 10 ? r.opened_at + 'T00:00:00Z' : r.opened_at);
+  const to = r.closed_at ? Date.parse(String(r.closed_at).length === 10 ? r.closed_at + 'T00:00:00Z' : r.closed_at) : Date.now();
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to < from) return null;
+  return Math.round(((to - from) / 3600000) * 10) / 10;
 }
 
 function move(code, action, b, u) {
@@ -197,7 +232,11 @@ async function route(ctx) {
     send(ctx.res, 200, { rows: list({ status: q && q.get('status'), truck: q && q.get('truck'), open: q && q.get('open') === '1' }) });
     return true;
   }
-  if (method === 'GET' && p[1]) { const r = get(decodeURIComponent(p[1])); if (!r) throw nf('أمر الصيانة غير موجود'); send(ctx.res, 200, Object.assign(r, { events: events(r.code) })); return true; }
+  if (method === 'GET' && p[1]) { const r = get(decodeURIComponent(p[1])); if (!r) throw nf('أمر الصيانة غير موجود'); send(ctx.res, 200, Object.assign(r, { events: events(r.code), downtime_hours: downtimeHours(r) })); return true; }
+  if (method === 'POST' && p[1] === 'from-incident' && p[2]) {   // UJ-DISP-11-3: أمر صيانة من الحادث
+    if (!WRITE_ROLES.includes(u.role)) throw forbid('فتح أمر صيانة للتشغيل والأسطول');
+    send(ctx.res, 200, fromIncident(decodeURIComponent(p[2]), await readBody(ctx.req), u)); return true;
+  }
   if (method === 'POST' && !p[1]) {
     if (!WRITE_ROLES.includes(u.role)) throw forbid('فتح أمر صيانة للتشغيل والأسطول');
     send(ctx.res, 200, create(await readBody(ctx.req), u)); return true;
@@ -209,4 +248,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { create, move, get, list, report, events, nextCode, OPEN, ALL, MONEY_ROLES, route };
+module.exports = { create, fromIncident, downtimeHours, move, get, list, report, events, nextCode, OPEN, ALL, MONEY_ROLES, route };
