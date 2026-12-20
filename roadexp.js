@@ -46,6 +46,10 @@ function tripExpenses(code) {
   try { exp = D.db.prepare("SELECT code, date, category, amount, method, bearer, details, status, requested_by, decided_by, decided_at, truck FROM expenses WHERE 1=1" + D.noTest('expenses') + " AND operation=? ORDER BY date, id").all(op); } catch (e) { exp = []; }
   let orderExp = [];
   try { orderExp = row.offer ? D.db.prepare('SELECT kind, bearer, amount FROM request_expenses WHERE offer_code=? ORDER BY id').all(row.offer) : []; } catch (e) { orderExp = []; }
+  // UJ-EXP-07 (بند ٧٩): المصروف اللي «مين يتحمل» فاضي بياخد المسؤول الافتراضي لنوعه — نفس مصدر expbearer،
+  // والتحويل المعتمد بيثبت على الصف وقت الموافقة. فالقراءة هنا ما بتفترضش حاجة من عندها.
+  const resolveB = (r) => String((r && r.bearer) || '').trim() || (() => { try { return require('./expbearer').defaultFor(r && r.category); } catch (e) { return ''; } })();
+  exp = exp.map((r) => Object.assign({}, r, { bearer: resolveB(r) }));
   const sum = (rows, k) => Math.round(rows.reduce((a, r) => a + (+r[k] || 0), 0) * 100) / 100;
   const approved = exp.filter((r) => String(r.status || '') === 'معتمد');
   const byBearer = {};
@@ -122,4 +126,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { ROAD_CATS, BEARERS, cfg, validateNew, tripExpenses, truckStatement, monthFuel, route };
+module.exports = { ROAD_CATS, BEARERS, OPEN_STATUS, cfg, validateNew, tripExpenses, truckStatement, monthFuel, route };
