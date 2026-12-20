@@ -153,7 +153,7 @@ try {   // placesbook8-move: نقل عناوين client_addresses لدفتر ا�
         moved++;
       }
     } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:111' }); }
-    D.db.prepare("INSERT INTO settings(k,v) VALUES('places_book_merged',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify({ at: D.now(), moved }));
+    D.db.prepare("INSERT INTO settings(k,v) VALUES('places_book_merged',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify({ at: D.now(), moved })); try { D.bump && D.bump(); } catch (e) { }   // 2026-12-21: كاش الإعدادات لازم يتلغى بعد أي كتابة خام
   }
 } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:107' }); }
 // 2026-12-15 (قرار محمد): لا كود مكان على الشاشة — الاسم من جدول places، وإن كانت القيمة اسمًا أصلًا فترجع كما هي
