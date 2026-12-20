@@ -79,7 +79,7 @@ function opsOf(empCode, from, to) {
   const out = { active: 0, delivered: 0 };
   if (!empCode) return out;
   try {
-    for (const r of D.db.prepare('SELECT status,delivery_date,start_date FROM operations WHERE ops_emp=?' + D.noTest('operations')).all(String(empCode))) {
+    for (const r of D.db.prepare('SELECT operations.status,operations.delivery_date,operations.start_date FROM operations JOIN trucks t ON t.code=operations.truck WHERE t.ops_emp=?' + D.noTest('operations')).all(String(empCode))) {
       if (['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(String(r.status || ''))) out.active++;
       if (['تم التسليم', 'مقفلة مالياً'].includes(String(r.status || ''))) { const d = String(r.delivery_date || r.start_date || '').slice(0, 10); if ((!from || d >= from) && (!to || d <= to)) out.delivered++; }
     }

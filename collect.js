@@ -13,8 +13,8 @@
 //   GET  /api/collect/status?party=CODE         حالة عميل: مستحق/متأخر/موقوف وليه
 //   GET  /api/collect/settings · POST نفس المسار (مالي/أدمن) يعدّل حدود الإيقاف
 // ============================================================================
-let _x = null;
-function setDb(x) { _x = x; return module.exports; }
+let _x = null, _injected = false;
+function setDb(x) { _x = x; _injected = true; return module.exports; }
 function DB() {
   if (_x) return _x;
   const d = require('./db');
@@ -75,8 +75,25 @@ function opCollected() {
 }
 function deliveredOps(from, to) {
   const x = DB();
+  // 2026-12-21 (بند منفصل بأمر main — نفس نمط capacity/kpi):
+  // الاستعلام القديم كان بيقرا من operations أعمدة مش موجودة (client · client_name · ops_emp_name ·
+  // c_amt · client_price · kinv) → «no such column» → الـcatch بيرجّع [] → قايمة التحصيلات فاضية دايمًا.
+  // العميل والخط على offers، وموظف الأوبريشن على trucks، والمبالغ محسوبة في compute — المصدر الواحد.
+  if (!_injected) {
+    try {
+      const R = (require('./compute').computeAll() || {}).R || {};
+      if (Array.isArray(R.operations) && R.operations.length) {
+        const DONE = ['تم التسليم', 'مقفلة مالياً'];
+        return R.operations.filter((o) => {
+          if (!DONE.includes(String(o.status || ''))) return false;
+          const d = day(o.delivery_date) || day(o.start_date);
+          return !!d && d >= from && d <= to;
+        });
+      }
+    } catch (e) { /* نكمل بالاستعلام المباشر */ }
+  }
   try {
-    return x.db.prepare("SELECT o.code, o.client, o.client_name, o.ops_emp_name, o.delivery_date, o.start_date, o.c_amt, o.client_price, o.c_cur, o.kinv, o.status FROM operations o WHERE COALESCE(o.status,'') IN ('تم التسليم','مقفلة مالياً') AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) >= ? AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) <= ?" + x.noTest('operations', 'o')).all(from, to);
+    return x.db.prepare("SELECT o.code, f.client AS client, p.name AS client_name, o.delivery_date, o.start_date, o.c_cur, o.qty_plan, o.c_rate, o.status, (SELECT e.name FROM trucks t LEFT JOIN employees e ON e.code=t.ops_emp WHERE t.code=o.truck) AS ops_emp_name FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties p ON p.code=f.client WHERE COALESCE(o.status,'') IN ('تم التسليم','مقفلة مالياً') AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) >= ? AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) <= ?" + x.noTest('operations', 'o')).all(from, to);
   } catch (e) { return []; }
 }
 
@@ -114,7 +131,7 @@ function ops(period, onlyNoDue) {
   const rows = deliveredOps(p.from, p.to);
   const coll = opCollected();
   const out = rows.map((o) => {
-    const due = N(o.c_amt) || N(o.client_price);
+    const due = N(o.c_amt) || N(o.client_price) || N(o.qty_plan) * N(o.c_rate);   // آخر حل: الكمية × النولون لما السعر المحسوب مش متاح
     const got = coll.get(String(o.code)) || 0;
     const d = day(o.delivery_date) || day(o.start_date);
     return {

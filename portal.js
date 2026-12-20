@@ -1267,7 +1267,8 @@ async function route(ctx) {
         // 2026-12-18 (بند ١٧١): التحفظ يوصل للناقل نفسه — مش للمدراء بس
         if (!ok) {
           try {
-            const _op = D.db.prepare('SELECT code,supplier FROM operations WHERE code=(SELECT op_code FROM bols WHERE bol_no=?)').get(row.bol_no);
+            // 2026-12-21: supplier مش عمود على operations — من لقطة النقلة أو من العربية (كان الاستعلام بيرمي فالإشعار ما بيخرجش)
+            const _op = D.db.prepare('SELECT o.code, COALESCE(NULLIF(o.supplier_snap,\'\'), (SELECT t.supplier FROM trucks t WHERE t.code=o.truck)) AS supplier FROM operations o WHERE o.code=(SELECT op_code FROM bols WHERE bol_no=?)').get(row.bol_no);
             const _ids = _op && _op.supplier ? require('./notify').party(_op.supplier) : [];
             if (_ids.length) { const _n = require('./bolobj').objectionNotice(row.bol_no, why); if (_n) require('./notify').safe(() => require('./notify').notify(_ids, _n)); }
           } catch (e) {}
@@ -2460,7 +2461,7 @@ async function route(ctx) {
         try { const r = D.db.prepare("SELECT driver FROM driver_links WHERE truck=? AND status='active' LIMIT 1").get(String(t.code)); if (r) drv = String(r.driver || ''); } catch (e) {}
         if (!drv) continue;
         const uid = userOfDriver(drv); if (!uid) continue;
-        let loc = null; try { loc = D.db.prepare('SELECT lat,lng,at FROM device_locs WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid); } catch (e) {}
+        let loc = null; try { loc = D.db.prepare('SELECT lat,lng,ts AS at FROM device_locs WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid); } catch (e) {}
         if (!loc) continue;
         const at = Date.parse(String(loc.at || '')) || Number(loc.at) || 0;
         if (!at || (now - at) > FRESH) continue;

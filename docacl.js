@@ -73,14 +73,15 @@ const CLIENT_KINDS = ['رخصة قيادة', 'رخصة القيادة', 'رخص�
 const OPEN_TRIP = (op) => !!op && !op.closed_at && ['', 'جاري التنفيذ'].includes(String(op.status || ''));
 function truckParties(truck) {
   const out = { owners: [], agents: [] };
-  try { const t = D.db.prepare('SELECT owner1,owner2 FROM trucks WHERE truck=?').get(String(truck)) || {}; for (const x of [t.owner1, t.owner2]) if (x) out.owners.push(String(x)); } catch (e) {}
+  try { const t = D.db.prepare('SELECT owner1,owner2 FROM trucks WHERE code=?').get(String(truck)) || {}; for (const x of [t.owner1, t.owner2]) if (x) out.owners.push(String(x)); } catch (e) {}
   try { for (const r of D.db.prepare("SELECT owner_party FROM truck_owner_links WHERE truck=? AND status='نشط'").all(String(truck))) if (r.owner_party) out.owners.push(String(r.owner_party)); } catch (e) {}
   try { for (const r of D.db.prepare("SELECT agent_party FROM truck_agent_links WHERE truck=? AND status='نشط'").all(String(truck))) if (r.agent_party) out.agents.push(String(r.agent_party)); } catch (e) {}
   return out;
 }
 function driverParties(code) {
   const out = { owners: [], agents: [] };
-  try { const d = D.db.prepare('SELECT party,agent FROM drivers WHERE code=?').get(String(code)) || {}; if (d.party) out.owners.push(String(d.party)); if (d.agent) out.agents.push(String(d.agent)); } catch (e) {}
+  // 2026-12-21: drivers ملهاش عمود party — الملاك بيتقروا من driver_links تحت، والوكيل من drivers.agent
+  try { const d = D.db.prepare('SELECT agent FROM drivers WHERE code=?').get(String(code)) || {}; if (d.agent) out.agents.push(String(d.agent)); } catch (e) {}
   try { for (const r of D.db.prepare("SELECT party FROM driver_links WHERE driver=? AND status='active'").all(String(code))) if (r.party) out.owners.push(String(r.party)); } catch (e) {}
   return out;
 }

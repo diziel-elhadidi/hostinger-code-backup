@@ -15,10 +15,10 @@ const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 const portal = fs.readFileSync(path.join(__dirname, '..', 'portal.js'), 'utf8');
 
 // أمان: الكود نفسه ميتخزنش، بس الهاش والملح
-const createCodesTbl = (ac.match(/CREATE TABLE IF NOT EXISTS agreement_codes \([^)]*\)/) || [''])[0];
-ok(!!createCodesTbl, 'جدول agreement_codes موجود');
+const createCodesTbl = (ac.match(/CREATE TABLE IF NOT EXISTS agreement_offer_codes \([^)]*\)/) || [''])[0];
+ok(!!createCodesTbl, 'جدول agreement_offer_codes موجود (منفصل عن جدول agreement.js)');
 ok(/hash TEXT NOT NULL/.test(createCodesTbl) && /salt TEXT NOT NULL/.test(createCodesTbl), 'الجدول بيخزن hash+salt بس، مش الكود');
-ok(!/\bcode\b/.test(createCodesTbl.replace(/agreement_codes/, '')), 'مفيش عمود اسمه code (الكود الصافي) في تعريف الجدول نفسه');
+ok(!/\bcode\b/.test(createCodesTbl.replace(/agreement_offer_codes/, '')), 'مفيش عمود اسمه code (الكود الصافي) في تعريف الجدول نفسه');
 ok(/createHash\('sha256'\)/.test(ac), 'الهاش بـ sha256 زي نمط otp.js');
 ok(/timingSafeEqual/.test(ac), 'المقارنة بـ timingSafeEqual (مش ==) زي نمط otp.js');
 ok(/randomInt\(100000, 1000000\)/.test(ac), 'الكود رقم من 6 خانات');
@@ -26,8 +26,8 @@ ok(/randomInt\(100000, 1000000\)/.test(ac), 'الكود رقم من 6 خانات
 // الصلاحية والاستخدام الواحد والمحاولات
 ok(/TTL = 10 \* 60 \* 1000/.test(ac), 'صلاحية الكود 10 دقايق');
 ok(/MAX_TRIES = 5/.test(ac), 'حد أقصى 5 محاولات');
-ok(/DELETE FROM agreement_codes WHERE offer=\?/.test(ac), 'الكود بيتمسح بعد الاستخدام الناجح (استخدام مرة واحدة)');
-ok(/UPDATE agreement_codes SET attempts=attempts\+1/.test(ac), 'المحاولات الغلط بتتعد');
+ok(/DELETE FROM agreement_offer_codes WHERE offer=\?/.test(ac), 'الكود بيتمسح بعد الاستخدام الناجح (استخدام مرة واحدة)');
+ok(/UPDATE agreement_offer_codes SET attempts=attempts\+1/.test(ac), 'المحاولات الغلط بتتعد');
 ok(/attempts >= MAX_TRIES/.test(ac), 'الكود بيتقفل بعد تجاوز حد المحاولات');
 ok(/Date\.now\(\) > row\.expires/.test(ac), 'الكود بيترفض لو انتهت صلاحيته');
 

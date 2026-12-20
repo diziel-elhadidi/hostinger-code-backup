@@ -52,21 +52,21 @@ function create(deps) {
   /* تقرير مسؤول التقارير 9:00 — أرقام اليوم من الداتابيز، ومفيش رقم من غير مصدر */
   function dailyReport(day) {
     const q = (sql, ...a) => { try { return db.prepare(sql).get(...a) || {}; } catch (e) { return { _err: String(e.message || e) }; } };
-    const r = q("SELECT (SELECT count(*) FROM operations WHERE date=? ) AS trips, (SELECT count(*) FROM tasks WHERE status NOT IN ('منفذ','منفذة','مكتملة')) AS open_tasks", day);
+    const r = q("SELECT (SELECT count(*) FROM operations op JOIN offers f ON f.code=op.offer WHERE f.date=? ) AS trips, (SELECT count(*) FROM tasks WHERE status NOT IN ('منفذ','منفذة','مكتملة')) AS open_tasks", day);
     return { kind: 'daily_report', day, trips: r.trips ?? null, open_tasks: r.open_tasks ?? null, source: 'db', at: now().toISOString() };
   }
 
   /* تقرير الأمن 8:00 — جلسات مفتوحة وأجهزة معلّقة ومديرين بلا تحقق */
   function securityReport(day) {
     const q = (sql, ...a) => { try { return db.prepare(sql).get(...a) || {}; } catch (e) { return { _err: String(e.message || e) }; } };
-    const r = q("SELECT (SELECT count(*) FROM sessions WHERE active=1) AS sessions, (SELECT count(*) FROM devices WHERE approved=0) AS pending_devices");
+    const r = q("SELECT (SELECT count(*) FROM sessions WHERE active=1) AS sessions, (SELECT count(*) FROM registered_devices WHERE COALESCE(confirmed,0)=0) AS pending_devices");
     return { kind: 'security_report', day, sessions: r.sessions ?? null, pending_devices: r.pending_devices ?? null, source: 'db', at: now().toISOString() };
   }
 
   /* تقرير مسؤول المتابعة 9:30 — أسماء ومتابعات بس، بدون مبالغ */
   function followupReport(day) {
     const q = (sql) => { try { return db.prepare(sql).get() || {}; } catch (e) { return { _err: String(e.message || e) }; } };
-    const r = q("SELECT (SELECT count(*) FROM followups WHERE due<=date('now')) AS due, (SELECT count(*) FROM clients WHERE standing=1) AS standing");
+    const r = q("SELECT (SELECT count(*) FROM followups WHERE due<=date('now')) AS due, (SELECT count(*) FROM parties WHERE type LIKE '%عميل%' AND COALESCE(status,'')='نشط') AS standing");
     return { kind: 'followup_report', day, due: r.due ?? null, standing: r.standing ?? null, amounts: null, source: 'db', at: now().toISOString() };
   }
 

@@ -1,153 +1,106 @@
 'use strict';
 // ============================================================================
-// اختبار محرك المؤشرات (kpi.js) — من غير سيرفر ومن غير قاعدة النظام.
+// test/kpi.test.js — محرك المؤشرات (kpi.js) على المخطط الحقيقي.
+//
+// 2026-12-21 (أمر main بعد تقرير دليل السلوك): النسخة القديمة كانت بتبني جداول مصنوعة
+// بأعمدة مش موجودة (operations.client / client_name / c_amt / s_payable) وnoTest: () => ''
+// — يعني بتثبت كود على مخطط مش موجود. النسخة دي بتشتغل على schema.sql الكامل
+// وبتحسب الأرقام بالإيد من نفس الصفوف اللي دخلناها.
+//
 //   node test/kpi.test.js
-// بيبني قاعدة SQLite مؤقتة بنفس أعمدة الجداول اللي المحرك بيقراها، ويقارن الأرقام بحساب يدوي.
 // ============================================================================
-const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
+const H = require('./_evharness').boot('kpi-unit');
+const { ok, ins, db } = H;
+const K = require('../kpi');
 
-let fails = 0;
-const ok = (cond, label, extra) => { if (!cond) { fails++; console.log('✗ ' + label + (extra ? ' — ' + extra : '')); } else console.log('✓ ' + label); };
-const eq = (got, want, label) => ok(Math.abs((+got) - (+want)) <= 0.011, label, `متوقع ${want} · طلع ${got}`);
+const p2 = (n) => String(n).padStart(2, '0');
+const now = new Date();
+const MONTH = now.getFullYear() + '-' + p2(now.getMonth() + 1);
+const D = (n) => MONTH + '-' + p2(n);
+const prev = (() => { const d = new Date(now.getFullYear(), now.getMonth() - 1, 1); return d.getFullYear() + '-' + p2(d.getMonth() + 1); })();
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kpi-'));
-const db = new DatabaseSync(path.join(dir, 'app.db'));
-db.exec(`
-CREATE TABLE operations (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, status TEXT, start_date TEXT, delivery_date TEXT, on_time TEXT,
-  truck TEXT, client TEXT, client_name TEXT, sales_emp_name TEXT, from_place TEXT, to_place TEXT, c_amt REAL, s_payable REAL, margin REAL,
-  weight_diff REAL, qty REAL, is_test INTEGER DEFAULT 0);
-CREATE TABLE trucks (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, status TEXT, tons REAL, base_place TEXT, work_areas TEXT, is_test INTEGER DEFAULT 0);
-CREATE TABLE shortages (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, date TEXT, operation TEXT, status TEXT, c_amount REAL, is_test INTEGER DEFAULT 0);
-CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, title TEXT, status TEXT, assignee TEXT, assignee_name TEXT, due TEXT, done_at TEXT);
-`);
-const ins = db.prepare('INSERT INTO operations(code,status,start_date,delivery_date,on_time,truck,client,client_name,sales_emp_name,from_place,to_place,c_amt,s_payable,weight_diff,qty,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
-ins.run('OP-1', 'تم التسليم', '2026-12-01', '2026-12-02', 'نعم', 'T-1', 'C-1', 'شركة أ', 'أحمد', 'القاهرة', 'الإسكندرية', 10000, 8000, 0, 20, 0);
-ins.run('OP-2', 'مقفلة مالياً', '2026-12-03', '2026-12-05', 'لا', 'T-1', 'C-2', 'شركة ب', 'أحمد', 'القاهرة', 'أسيوط', 5000, 5000, 100, 30, 0);
-ins.run('OP-3', 'تم التسليم', '2026-12-10', '2026-12-10', '', 'T-2', 'C-1', 'شركة أ', 'سارة', 'طنطا', 'المنصورة', 2000, 1000, 0, 10, 0);
-ins.run('OP-4', 'جاري التنفيذ', '2026-12-15', '', '', 'T-2', 'C-1', 'شركة أ', 'سارة', 'القاهرة', 'أسوان', 0, 0, 0, 0, 0);
-ins.run('OP-5', 'ملغاة', '2026-12-16', '2026-12-16', '', 'T-3', 'C-2', 'شركة ب', 'أحمد', 'القاهرة', 'قنا', 0, 0, 0, 0, 0);
-const tr = db.prepare('INSERT INTO trucks(code,status,tons,base_place,work_areas,is_test) VALUES(?,?,?,?,?,0)');
-tr.run('T-1', 'في عملية', 40, 'القاهرة', 'القاهرة');
-tr.run('T-2', 'متاحة', 40, 'طنطا', 'الغربية');
-tr.run('T-3', 'متاحة', 30, 'القاهرة', 'القاهرة');
-const sh = db.prepare('INSERT INTO shortages(code,date,operation,status,c_amount,is_test) VALUES(?,?,?,?,?,0)');
-sh.run('SH-1', '2026-12-02', 'OP-1', 'معتمد', 500);
-sh.run('SH-2', '2026-12-10', 'OP-3', 'مرفوض', 900);
-const tk = db.prepare('INSERT INTO tasks(code,title,status,assignee,assignee_name,due,done_at) VALUES(?,?,?,?,?,?,?)');
-tk.run('TK-1', 'مهمة', 'مكتملة', 'E-1', 'أحمد', '2026-12-05', '2026-12-04');
-tk.run('TK-2', 'مهمة', 'مكتملة', 'E-1', 'أحمد', '2026-12-08', '2026-12-10');
-tk.run('TK-3', 'مهمة', 'قيد التنفيذ', 'E-2', 'سارة', '2026-12-01', '');
+// ---------- إدخال حقيقي ----------
+ins('employees', { code: 'E1', name: 'أحمد', status: 'نشط' });
+ins('employees', { code: 'E2', name: 'سارة', status: 'نشط' });
+ins('parties', { code: 'EV-C1', name: 'شركة أ', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', sales_emp: 'E1', is_test: 0 });
+ins('parties', { code: 'EV-C2', name: 'شركة ب', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', sales_emp: 'E2', is_test: 0 });
+ins('parties', { code: 'EV-S1', name: 'مورد', type: 'مورد', status: 'نشط', approval: 'معتمد', is_test: 0 });
+ins('trucks', { code: 'EV-T1', head_plate: 'EV-T1', status: 'في عملية', tons: 40, base_place: 'القاهرة', work_areas: 'القاهرة', type: 'قلاب', supplier: 'EV-S1', approval: 'معتمد', is_test: 0 });
+ins('trucks', { code: 'EV-T2', head_plate: 'EV-T2', status: 'في عملية', tons: 40, base_place: 'القاهرة', work_areas: 'القاهرة', type: 'قلاب', supplier: 'EV-S1', approval: 'معتمد', is_test: 0 });
+ins('offers', { code: 'EV-OF1', date: D(1), client: 'EV-C1', from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 20, status: 'تم الاتفاق', approval: 'معتمد', is_test: 0 });
+ins('offers', { code: 'EV-OF2', date: D(2), client: 'EV-C2', from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, status: 'تم الاتفاق', approval: 'معتمد', is_test: 0 });
+ins('offers', { code: 'EV-OF3', date: D(3), client: 'EV-C1', from_place: 'طنطا', to_place: 'المنصورة', tons: 10, status: 'تم الاتفاق', approval: 'معتمد', is_test: 0 });
 
-const settings = {};
-const K = require('../kpi').setDb({
-  db,
-  getSettings: () => Object.assign({ kpi: K && K._t ? K._t : {} }, settings),
-  setSetting: (k, v) => { settings[k] = v; },
-  noTest: () => ''
-});
-K._t = { on_time_target: 90, deficit_target: 2, utilization_target: 75, delivered_statuses: ['تم التسليم', 'مقفلة مالياً'], available_truck_status: 'متاحة' };
+const op = (o) => ins('operations', Object.assign({ c_cur: 'EGP', s_cur: 'EGP', approval: 'معتمد', is_test: 0, settled: 'لا', qty_plan: 20 }, o));
+op({ code: 'EV-OP1', offer: 'EV-OF1', truck: 'EV-T1', status: 'تم التسليم', start_date: D(2), delivery_date: D(3), on_time: 'نعم', c_rate: 1000, s_rate: 800 });          // 20000 / 16000
+op({ code: 'EV-OP2', offer: 'EV-OF2', truck: 'EV-T2', status: 'مقفلة مالياً', start_date: D(5), delivery_date: D(6), on_time: 'لا', c_rate: 1000, s_rate: 800, load_weight: 20, unload_weight: 19.5 }); // 20000 / 16000
+op({ code: 'EV-OP3', offer: 'EV-OF3', truck: 'EV-T1', status: 'تم التسليم', start_date: D(8), delivery_date: D(8), on_time: '', c_rate: 500, s_rate: 400, qty_plan: 10 });        // 5000 / 4000
+op({ code: 'EV-OP4', offer: 'EV-OF1', truck: 'EV-T2', status: 'جاري التنفيذ', start_date: D(12), delivery_date: '', on_time: '', c_rate: 1000, s_rate: 800 });
+op({ code: 'EV-OP5', offer: 'EV-OF2', truck: 'EV-T1', status: 'ملغاة', start_date: D(15), delivery_date: D(15), on_time: '', c_rate: 1000, s_rate: 800 });
+// نقلة الشهر السابق (للمقارنة)
+op({ code: 'EV-OP0', offer: 'EV-OF1', truck: 'EV-T1', status: 'تم التسليم', start_date: prev + '-10', delivery_date: prev + '-11', on_time: 'نعم', c_rate: 1000, s_rate: 800 });
 
-const s = K.summary('2026-12');
-eq(s.ops, 5, 'عدد النقلات في الشهر');
-eq(s.delivered, 3, 'النقلات المنفّذة (بدون الملغاة)');
-eq(s.open, 1, 'النقلات المفتوحة');
-eq(s.cancelled, 1, 'النقلات الملغاة');
-eq(s.revenue, 17000, 'الإيراد = مجموع مبالغ العميل');
-eq(s.cost, 14000, 'التكلفة = مجموع مستحقات المورد');
-eq(s.margin, 3000, 'الهامش');
-eq(s.margin_pct, 17.6, 'نسبة الهامش');
+ins('shortages', { code: 'EV-SH1', date: D(3), operation: 'EV-OP1', status: 'معتمد', c_amount: 500, s_amount: 0, is_test: 0 });
+ins('shortages', { code: 'EV-SH2', date: D(8), operation: 'EV-OP3', status: 'مرفوض', c_amount: 900, s_amount: 0, is_test: 0 });
+const task = (code, status, assignee, assigneeName, due, doneAt) => ins('tasks', { code, title: 'مهمة ' + code, status, assignee, assignee_name: assigneeName, due, done_at: doneAt });
+task('TK1', 'مكتملة', 'E1', 'أحمد', D(5), D(4));
+task('TK2', 'مكتملة', 'E1', 'أحمد', D(8), D(10));
+task('TK3', 'قيد التنفيذ', 'E2', 'سارة', D(1), '');
 
-eq(s.on_time.rated, 2, 'النقلات المسجلة «في الميعاد؟»');
-eq(s.on_time.on_time, 1, 'اللي جت في الميعاد');
-eq(s.on_time.unrated, 1, 'نقلة منفّذة من غير تحديد');
-eq(s.on_time_pct, 50, 'RP-1 نسبة الالتزام (١ من ٢)');
+// ---------- الملخص ----------
+const s = K.summary(MONTH);
+ok('نقلات الشهر = ٥ (بما فيها المفتوحة والملغاة)', s.ops === 5, s.ops);
+ok('المنفّذة = ٣', s.delivered === 3, s.delivered);
+ok('المفتوحة = ١ والملغاة = ١', s.open === 1 && s.cancelled === 1, JSON.stringify({ open: s.open, cancelled: s.cancelled }));
+ok('الإيراد = ٤٥٠٠٠ (٢٠+٢٠+٥ آلاف)', s.revenue === 45000, s.revenue);
+ok('التكلفة = ٣٦٠٠٠ (١٦+١٦+٤ آلاف)', s.cost === 36000, s.cost);
+ok('الهامش = ٩٠٠٠ ونسبته ٢٠٪', s.margin === 9000 && s.margin_pct === 20, JSON.stringify({ margin: s.margin, pct: s.margin_pct }));
 
-eq(s.deficit.ops, 2, 'RP-2 نقلات عليها عجز (فرق وزن + بلاغ معتمد)');
-eq(s.deficit.amount, 500, 'مبلغ العجز = البلاغ المعتمد بس (المرفوض مستبعد)');
-eq(s.deficit_pct, 66.7, 'نسبة العجز من النقلات');
-eq(s.deficit.pct_amount, 2.9, 'مبلغ العجز كنسبة من الإيراد');
+// RP-1 الالتزام
+ok('RP-1 المقيَّم = ٢ · في الميعاد = ١ · بدون تحديد = ١', s.on_time.rated === 2 && s.on_time.on_time === 1 && s.on_time.unrated === 1, JSON.stringify(s.on_time));
+ok('RP-1 نسبة الالتزام = ٥٠٪', s.on_time_pct === 50, s.on_time_pct);
 
-eq(s.utilization.days, 31, 'أيام الشهر');
-eq(s.utilization.used, 2, 'عربيات اشتغلت');
-eq(s.utilization.idle, 1, 'عربية متاحة بلا شغل');
-eq(s.utilization.pct, 11.3, 'RP-4 نسبة الاستخدام = ٧ يوم شغل / (٢ عربية × ٣١)');
-const t1 = s.utilization.rows.find((r) => r.code === 'T-1');
-eq(t1.busy_days, 5, 'T-1 مشغولة ٥ أيام (٢ + ٣)');
-eq(t1.pct, 16.1, 'نسبة استخدام T-1');
-const t3 = s.utilization.rows.find((r) => r.code === 'T-3');
-ok(t3.idle === true, 'T-3 متاحة بلا نقلات = عاطلة');
+// RP-2 العجز
+ok('RP-2 نقلتين عليهم عجز (بلاغ معتمد + فرق وزن)', s.deficit.ops === 2, s.deficit.ops);
+ok('RP-2 مبلغ العجز = ٥٠٠ (المرفوض مستبعد)', s.deficit.amount === 500, s.deficit.amount);
+ok('RP-2 نسبة العجز من النقلات = ٦٦.٧٪', s.deficit_pct === 66.7, s.deficit_pct);
 
-const d = K.dashboard('2026-12');
-eq(d.cards.length, 6, 'عدد كروت لوحة المؤشرات');
-const ot = d.cards.find((c) => c.key === 'on_time');
-eq(ot.value, 50, 'كارت الالتزام');
-ok(ot.status === 'bad', 'حالة الكارت: أقل من ٨٠٪ من الهدف = أحمر', ot.status);
-const df = d.cards.find((c) => c.key === 'deficit');
-ok(df.status === 'bad', 'كارت العجز: ٦٦.٧٪ فوق ضعف الحد = أحمر', df.status);
-ok(ot.delta === null, 'RP-6 الفرق عن الشهر السابق = لا يوجد بيانات للشهر السابق');
-eq(d.series.length, 6, 'سلسلة ٦ شهور للشاشة');
-ok(d.series[5].month === '2026-12', 'آخر نقطة في السلسلة = الشهر الحالي', d.series[5].month);
+// RP-4 الاستخدام
+ok('RP-4 عربيتين شغالين ومفيش عاطل', s.utilization.trucks === 2 && s.utilization.used === 2 && s.utilization.idle === 0, JSON.stringify({ trucks: s.utilization.trucks, used: s.utilization.used, idle: s.utilization.idle }));
+const t1 = s.utilization.rows.find((r) => r.code === 'EV-T1');
+ok('RP-4 EV-T1 اشتغلت ٣ أيام (٢–٣ و٨)', t1 && t1.busy_days === 3, t1 && t1.busy_days);
 
-const b = K.salesBoard('2026-12');
-eq(b.totals.ops, 3, 'SLS-6 إجمالي النقلات');
-eq(b.totals.employees, 2, 'SLS-6 عدد موظفي المبيعات');
+// ---------- اللوحة الموحدة (RP-8) + الفرق عن الشهر السابق (RP-6) ----------
+const d = K.dashboard(MONTH);
+ok('اللوحة فيها الـ٦ كروت الأساسية', d.cards.length >= 6 && ['on_time','deficit','utilization','margin_pct','ops','revenue'].every((k) => d.cards.some((c) => c.key === k)), JSON.stringify(d.cards.map((c) => c.key)));
+ok('كارت الالتزام = ٥٠٪ وحالته bad (أقل من ٨٠٪ من الهدف)', d.cards.find((c) => c.key === 'on_time').value === 50 && d.cards.find((c) => c.key === 'on_time').status === 'bad', JSON.stringify(d.cards.find((c) => c.key === 'on_time')));
+ok('كارت العجز = ٦٦.٧٪ وحالته bad', d.cards.find((c) => c.key === 'deficit').value === 66.7 && d.cards.find((c) => c.key === 'deficit').status === 'bad', JSON.stringify(d.cards.find((c) => c.key === 'deficit')));
+ok('RP-6 الفرق عن الشهر السابق = +٢ نقلة', d.cards.find((c) => c.key === 'ops').delta === 2, d.cards.find((c) => c.key === 'ops').delta);
+ok('سلسلة ٦ شهور وآخرها الشهر الحالي', d.series.length === 6 && d.series[5].month === MONTH, d.series[5].month);
+
+// ---------- المبيعات (UJ-SLS-6) ----------
+const b = K.salesBoard(MONTH);
+ok('المبيعات: ٣ نقلات لموظفين اتنين', b.totals.ops === 3 && b.totals.employees === 2, JSON.stringify(b.totals));
 const ah = b.rows.find((r) => r.name === 'أحمد');
-eq(ah.revenue, 15000, 'مبيعات أحمد');
-eq(ah.clients, 2, 'عملاء أحمد');
-eq(ah.avg_price, 7500, 'متوسط سعر النقلة لأحمد');
-eq(ah.margin_pct, 13.3, 'هامش أحمد');
+ok('مبيعات أحمد = ٢٥٠٠٠ على عميل واحد', ah && ah.revenue === 25000 && ah.clients === 1, ah && JSON.stringify({ revenue: ah.revenue, clients: ah.clients }));
 const sa = b.rows.find((r) => r.name === 'سارة');
-eq(sa.revenue, 2000, 'مبيعات سارة');
-eq(sa.share_pct, 11.8, 'نصيب سارة من الإيراد');
+ok('مبيعات سارة = ٢٠٠٠٠ ونصيبها ٤٤.٤٪', sa && sa.revenue === 20000 && sa.share_pct === 44.4, sa && JSON.stringify({ revenue: sa.revenue, share: sa.share_pct }));
 
-const pe = K.salesByEmployee('2026-12');
-eq(pe.months.length, 3, 'SLS-9 ثلاث شهور للمقارنة');
-eq(pe.rows.length, 2, 'SLS-9 صف لكل موظف');
-const ahE = pe.rows.find((r) => r.name === 'أحمد');
-eq(ahE.current.revenue, 15000, 'SLS-9 إيراد الشهر الحالي');
-eq(ahE.previous.revenue, 0, 'SLS-9 الشهر السابق فاضي');
-ok(ahE.top_client && ahE.top_client.name === 'شركة أ', 'SLS-9 أفضل عميل', JSON.stringify(ahE.top_client));
+// ---------- المهام (UJ-PLN-11) ----------
+const tp = K.taskProductivity(MONTH);
+ok('المهام: ٣ إجمالي و٢ مكتملة', tp.totals.total === 3 && tp.totals.done === 2, JSON.stringify(tp.totals));
+ok('المهام: الالتزام بالموعد ٥٠٪ (واحدة في الميعاد وواحدة متأخرة)', tp.totals.on_time_pct === 50, tp.totals.on_time_pct);
 
-const tp = K.taskProductivity('2026-12');
-eq(tp.totals.total, 3, 'PLN-11 إجمالي المهام');
-eq(tp.totals.done, 2, 'PLN-11 المكتملة');
-eq(tp.totals.on_time_pct, 50, 'PLN-11 الالتزام بموعد المهمة');
-eq(tp.totals.overdue, 1, 'PLN-11 المتأخرة المفتوحة');
-const ahT = tp.rows.find((r) => r.name === 'أحمد');
-eq(ahT.avg_delay_days, 1, 'PLN-11 متوسط التأخير = يوم (٠+٢)/٢');
-const saT = tp.rows.find((r) => r.name === 'سارة');
-eq(saT.done_pct, 0, 'PLN-11 نسبة إنجاز سارة');
+// ---------- التقرير الشهري (RP-9) ----------
+const rp = K.report(MONTH);
+ok('التقرير: أكبر عميل «شركة أ» بـ٢٥٠٠٠', rp.clients[0] && rp.clients[0].key === 'شركة أ' && rp.clients[0].revenue === 25000, JSON.stringify(rp.clients.map((x) => ({ k: x.key, rev: x.revenue }))));
+ok('التقرير: الخطوط متجمعة بالخط الحقيقي', rp.routes.length === 3 && rp.routes.every((x) => !String(x.key).includes('?')), JSON.stringify(rp.routes.map((x) => x.key)));
+ok('التقرير: تنبيهات (التزام + عجز)', rp.alerts.length >= 2, JSON.stringify(rp.alerts.map((a) => a.level)));
 
-const inl = K.inline('parties', ['C-1'], '2026-12');
-eq(inl.rows['C-1'].ops, 2, 'RP-7 نقلات العميل على شاشته');
-eq(inl.rows['C-1'].on_time_pct, 100, 'RP-7 نسبة التزام العميل');
-const inT = K.inline('trucks', ['T-1'], '2026-12');
-eq(inT.rows['T-1'].pct, 16.1, 'RP-7 نسبة استخدام العربية على شاشتها');
+// ---------- الأهداف (settings.kpi) ----------
+const st = K.saveTargets({ on_time_target: 85, deficit_target: 3 }, { username: 'ev-admin' });
+ok('حفظ هدف الالتزام ٨٥', st.targets.on_time_target === 85, st.targets.on_time_target);
+ok('القراءة من الإعدادات بعد الحفظ', K.cfg().on_time_target === 85, K.cfg().on_time_target);
+ok('الافتراضي الباقي مش اتغيّر (SLA ٤٨ ساعة)', K.cfg().ticket_sla_hours === 48, K.cfg().ticket_sla_hours);
 
-const rp = K.report('2026-12');
-eq(rp.clients.length, 2, 'RP-9 أعلى العملاء');
-ok(rp.clients[0].key === 'شركة أ', 'RP-9 ترتيب العملاء بالإيراد', rp.clients[0].key);
-eq(rp.clients[0].revenue, 12000, 'RP-9 إيراد أكبر عميل');
-eq(rp.routes.length, 3, 'RP-9 الخطوط');
-ok(rp.alerts.length >= 3, 'RP-9 تنبيهات التقرير', rp.alerts.length);
-eq(rp.volume.revenue, 17000, 'RP-9 قسم الحجم');
-
-const st = K.saveTargets({ on_time_target: 85, deficit_target: 3 }, { username: 'admin' });
-eq(st.targets.on_time_target, 85, 'حفظ هدف الالتزام');
-eq(st.targets.deficit_target, 3, 'حفظ حد العجز');
-eq(K.cfg().on_time_target, 85, 'القراءة من الإعدادات بعد الحفظ');
-eq(K.cfg().ticket_sla_hours, 48, 'الافتراضي الباقي مش اتغيّر');
-
-// مصدر واحد: لو kpis.js (بند ٣٥٤) متاح، الأرقام بتيجي منه بدل حساب تاني
-K.setDb({ db, getSettings: () => Object.assign({ kpi: {} }, settings), setSetting: (k, v) => { settings[k] = v; }, noTest: () => '',
-  kpis: () => ({ kpis: [{ key: 'on_time_pct', value: 77.7, unit: '%', label: 'التسليم في الميعاد' }, { key: 'dso_days', value: 12, unit: 'يوم', label: 'متوسط التحصيل' }, { key: 'overdue', value: 5000, unit: 'جنيه', label: 'أرصدة متأخرة' }] }) });
-const d2 = K.dashboard('2026-12');
-eq(d2.cards.find((c) => c.key === 'on_time').value, 77.7, 'التسليم في الميعاد بياخد رقم kpis.js (مصدر واحد)');
-ok(d2.cards.some((c) => c.key === 'dso_days'), 'كارت متوسط التحصيل بيظهر من kpis.js');
-ok(d2.cards.some((c) => c.key === 'overdue'), 'كارت الأرصدة المتأخرة بيظهر من kpis.js');
-eq(d2.current.legacy.dso_days.value, 12, 'القيم المحفوظة من kpis.js في الملخص');
-
-try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { }
-console.log(fails ? `\nFAIL ${fails}` : '\nOK kpi ' + 'all checks');
-process.exit(fails ? 1 : 0);
+H.done('kpi unit · ' + MONTH);

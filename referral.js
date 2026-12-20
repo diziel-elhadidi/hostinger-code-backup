@@ -307,6 +307,7 @@ function ensureRewardCols() {
   try { D.db.exec("CREATE INDEX IF NOT EXISTS rewards_benef ON rewards(beneficiary_user)"); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:228' }); } catch (x) {} }
 }
 function expireSweep() {
+  ensureRewardCols();   // 2026-12-21: كانت بتشتغل قبل الترحيل فبترمي وترجع صفر
   const today = new Date().toISOString().slice(0, 10);
   try { return D.db.prepare("UPDATE rewards SET status='expired' WHERE status='eligible' AND expires_at IS NOT NULL AND expires_at<>'' AND expires_at < ?").run(today).changes; } catch (e) { return 0; }
 }

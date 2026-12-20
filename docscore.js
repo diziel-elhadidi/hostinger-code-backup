@@ -170,7 +170,7 @@ function projectScore(code) {
   const d = D();
   let ops = [];
   // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
-  try { ops = d.db.prepare('SELECT * FROM operations WHERE project=?').all(String(code)); } catch (e) { ops = []; }
+  try { ops = d.db.prepare('SELECT o.* FROM operations o JOIN offers f ON f.code=o.offer WHERE f.project=?').all(String(code)); } catch (e) { ops = []; }
   // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
   if (!ops.length) { try { ops = d.db.prepare('SELECT o.* FROM operations o JOIN tasks t ON t.operation=o.code WHERE t.project=?').all(String(code)); } catch (e) { ops = []; } }
   const trucks = [...new Set(ops.map((o) => o.truck).filter(Boolean))];
@@ -233,7 +233,7 @@ function view(role, c) {
 function clientView(partyCode) {
   const d = D(); let ops = [];
   // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
-  try { ops = d.db.prepare("SELECT * FROM operations WHERE client=? ORDER BY id DESC LIMIT 200").all(String(partyCode || '')); } catch (e) { ops = []; }
+  try { ops = d.db.prepare("SELECT o.* FROM operations o JOIN offers f ON f.code=o.offer WHERE f.client=? ORDER BY o.id DESC LIMIT 200").all(String(partyCode || '')); } catch (e) { ops = []; }
   const trucks = [...new Set(ops.map((o) => o.truck).filter(Boolean))];
   const out = trucks.map((t) => { const c = compute('trucks', t); if (!c) return null; return { truck: t, name: c.name, score: c.score, missing: c.missing, ready: c.gate ? c.gate.ok : c.score >= (Number(cfg().gates.trucks.min) || 0) }; }).filter(Boolean);
   return { at: new Date().toISOString(), trucks: out, trips: ops.length, note: 'نسبة التوثيق بتاعت العربية المسندة ليك — الناقص بيتظبط مع الشركة قبل التحميل.' };

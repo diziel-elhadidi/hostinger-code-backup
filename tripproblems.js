@@ -34,7 +34,7 @@ function index() {
     if (CLOSED_INC.includes(String(r.status || ''))) continue;
     put(r.operation, { inc: { code: r.code, type: r.type, severity: r.severity, title: r.title } });
   }
-  for (const r of q('SELECT code, status, reason, operation FROM shortages')) {
+  for (const r of q('SELECT code, status, details AS reason, operation FROM shortages')) {
     if (CLOSED_SH.includes(String(r.status || ''))) continue;
     put(r.operation, { sh: { code: r.code, status: r.status } });
   }

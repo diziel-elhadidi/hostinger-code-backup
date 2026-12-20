@@ -226,7 +226,7 @@ function reconProblems(month) {
   const BR = require('./bankrecon');
   let accounts = [], statements = [], lines = [];
   try { accounts = D.db.prepare('SELECT id,code,label,active FROM bank_accounts').all(); } catch (e) { accounts = []; }
-  try { statements = D.db.prepare('SELECT id,account_id,period_from,period_to,imported_at,created_at,status FROM bank_statements').all(); } catch (e) { statements = []; }
+  try { statements = D.db.prepare('SELECT id,account_id,period_from,period_to,imported_at,status FROM bank_statements').all(); } catch (e) { statements = []; }
   try { lines = D.db.prepare('SELECT statement_id,match_status FROM bank_statement_lines').all(); } catch (e) { lines = []; }
   return BR.problems({ accounts, statements, lines, month });
 }
