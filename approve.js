@@ -97,6 +97,27 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (!SC.approves(u)) throw forbid('الموافقات للإدارة ومديري الأقسام');
   if (method === 'GET' && p[1] === 'count') return send(res, 200, { count: count(u) }), true;
   if (method === 'GET' && !p[1]) return send(res, 200, pending(u)), true;
+  if (method === 'POST' && p[1] === 'team' && p[2] && ['approve', 'reject'].includes(p[3])) {
+    // UJ-PROJ-03-3 (٢١ ديسمبر ٢٠٢٦): تفعيل حساب الموظف — الحساب بيفضل «بانتظار التفعيل» لحد ما الإدارة
+    // العليا تقرر. قبل كده الحساب كان بيظهر في قايمة المراجعة من غير أي إجراء يفعّله (المفوَّض نفسه ممنوع يفعّله).
+    if (!EX.isMgr(u)) throw forbid('تفعيل حسابات الموظفين للإدارة العليا');
+    const id = Number(p[2]); if (!id) throw bad('رقم الحساب مطلوب');
+    const t = D.db.prepare('SELECT * FROM users WHERE id=? AND role=?').get(id, require('./portal').ROLE);
+    if (!t) throw nf('الحساب غير موجود');
+    let perms = {}; try { perms = JSON.parse(t.perms || '{}') || {}; } catch (e) { perms = {}; }
+    if (perms.member !== true) throw bad('ده صاحب الحساب مش عضو فريق');
+    if (perms.pending !== true) throw bad('الحساب مش في انتظار التفعيل');
+    const yes = p[3] === 'approve';
+    perms.pending = false; perms.rejected = !yes; perms.decided_by = u.username; perms.decided_at = D.now();
+    D.tx(() => {
+      D.db.prepare('UPDATE users SET active=?, perms=? WHERE id=?').run(yes ? 1 : 0, JSON.stringify(perms), id);
+      D.audit(u.username, yes ? 'team_approve' : 'team_reject', 'users', t.username, { party: t.party, name: t.name });
+      if (!yes) { try { D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(id); } catch (e) { /* مفيش جلسات */ } }
+    });
+    D.bump();
+    try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.party(t.party), { title: yes ? 'حساب موظف اتفعّل' : 'حساب موظف اترفض', body: (t.name || t.username) + (yes ? ' — الحساب اتفعّل.' : ' — الشركة رفضت الحساب.'), tag: 'team-' + id })); } catch (e) { /* الإشعار مش شرط */ }
+    return send(res, 200, { ok: true, id, active: yes }), true;
+  }
   if (method === 'POST' && p[1] === 'demo') {   // استبعاد/إرجاع بيانات تجريبية (لا حذف)
     if (!EX.isMgr(u)) throw forbid('الاستبعاد للإدارة العليا');
     const b = await readBody(req); const r = setDemoHidden(String(b.list || ''), String(b.key || ''), !!b.hidden, u.username);
@@ -146,7 +167,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (e === 'operations' && p[3] === 'approve') { try { require('./track').ensureLink(r.code, u.username); } catch {} }
     // من أرسل الطلب من تطبيقه (عميل أو مورد) يصله قرار الشركة
     // التوسعة: قرار الشاحنة/السائق يوصل للمورد مهما كان مصدر التسجيل
-    if (['offers', 'trucks', 'drivers'].includes(e) && (r.source === 'تطبيق' || e !== 'offers')) { const NT = require('./notify'); const ok = p[3] === 'approve';   const pc = e === 'offers' ? r.client : r.supplier; const what = e === 'offers' ? `طلب النقل ${r.from_place || ''} ← ${r.to_place || ''}` : e === 'trucks' ? `الشاحنة ${r.head_plate || ''}` : `السائق ${r.name || ''}`;
+    if (['offers', 'trucks', 'drivers'].includes(e) && (r.source === 'تطبيق' || e !== 'offers')) { const NT = require('./notify'); const ok = p[3] === 'approve';   const pc = e === 'offers' ? r.client : (r.supplier || r.owner1 || '');   // UJ-OWNER-04: عربية المالك مالها supplier — الإشعار بيروح للمالك (owner1) const what = e === 'offers' ? `طلب النقل ${r.from_place || ''} ← ${r.to_place || ''}` : e === 'trucks' ? `الشاحنة ${r.head_plate || ''}` : `السائق ${r.name || ''}`;
       NT.safe(() => NT.notify(NT.party(pc), { title: ok ? 'الشركة وافقت' : 'الشركة رفضت', body: ok ? `${what}: تمت الموافقة.` : `${what}: ${patch.approval_note}`, url: e === 'offers' ? '/client/#/requests' : '/supplier/#/' + e, tag: 'apr-' + r.code })); }   // بادئة apr: مفتاح أولوية الإشعار (UJ-NT-03)
     // قرار Main 01:12: قرار الاعتماد/الرفض يصل لصاحب السجل (غير الحالتين أعلاه)
     if (!(e === 'operations' && String(r.approval_note || '').startsWith('DUAL|')) && !(r.source === 'تطبيق' && ['offers', 'trucks', 'drivers'].includes(e))) {

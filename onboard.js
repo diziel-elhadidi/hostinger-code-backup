@@ -118,6 +118,30 @@ async function googleVerify(credential, clientId) {
 // ---------- مسارات عامة: إنشاء حساب / دخول بجوجل ----------
 async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, ip, newSession, staffGoogle }) {
   if (await require('./emailauth').route({ req, res, p, method, send, readBody, bad, HttpErr, ip, newSession })) return true;   // التحقق بالإيميل: كود التسجيل + دخول بكود بدون باسورد (قرار محمد 2026-12-07)
+  if (p[0] === 'signup' && p[1] === 'options' && method === 'GET') {   // UJ-VENDOR-05: أنواع الحساب من السيرفر بدل ما التطبيق يثبّت تلات أنواع
+    return send(res, 200, {
+      kinds: [
+        { kind: 'client', ar: KINDS.client, en: 'Client' },
+        { kind: 'supplier', ar: KINDS.supplier, en: 'Supplier' },
+        { kind: 'driver', ar: KINDS.driver, en: 'Driver' },
+        { kind: 'agent', ar: KINDS.agent, en: 'Agent' },
+      ],
+      // أنواع حساب تطبيق الشريك الأربعة — مزود الخدمة هو الدور الرابع (قرار محمد ١٩ ديسمبر ٢٠٢٦)
+      partner_types: [
+        { key: 'owner', kind: 'supplier', party_type: 'مالك فرد', supplier_class: null, ar: 'مالك عربية', en: 'Truck owner' },
+        { key: 'agent', kind: 'agent', party_type: 'مورد', supplier_class: null, ar: 'وكيل', en: 'Agent' },
+        { key: 'driver', kind: 'driver', party_type: null, supplier_class: null, ar: 'سائق', en: 'Driver' },
+        { key: 'service_provider', kind: 'supplier', party_type: 'مورد', supplier_class: 'خدمة', ar: 'مزود خدمة', en: 'Service provider' },
+      ],
+      supplier_classes: [
+        { key: 'عام', ar: 'عام', en: 'General' },
+        { key: 'فرد', ar: 'فرد', en: 'Individual' },
+        { key: 'خدمة', ar: 'خدمة', en: 'Service provider' },
+      ],
+      provider_specialties: PROVIDER_SPECIALTIES,
+      tracks: AG.TRACKS,
+    }), true;
+  }
   if (p[0] === 'signup' && method === 'POST') {
     const busy = () => new HttpErr(429, 'محاولات كثيرة. حاول بعد ساعة أو تواصل معنا على الواتساب.'); if (limited('sa|' + ip, 40, 3600000)) throw busy();
     const b = await readBody(req); if (b.website) return send(res, 200, { ok: true }), true;    // حقل مخفي يملؤه الروبوت فقط
@@ -134,7 +158,11 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     let agent = null; if (b.agent && (kind === 'driver' || kind === 'supplier')) { const a = AG.activeAgent(String(b.agent).trim().toUpperCase()); if (!a) throw bad('كود الوكيل غير صحيح. اتأكد منه مع الوكيل أو سيبه فاضي.'); agent = a.code; }   // سجّل عن طريق وكيل ديزل
     const scls = clip(b.supplier_class, 10); if (kind === 'supplier' && scls !== 'عام' && scls !== 'فرد' && scls !== 'خدمة') throw bad('اختر نوع المورد: عام أو فرد أو خدمة');    // قرار ٤ ديسمبر: نوع المورد إلزامي من السيرفر لا من الفورم فقط — بند ٦٤٩ ضاف «خدمة»
     const pspec = clip(b.provider_specialty, 20); if (kind === 'supplier' && scls === 'خدمة' && !PROVIDER_SPECIALTIES.includes(pspec)) throw bad('اختر تخصص مزود الخدمة (قطع غيار/سولار/زيوت/كروت/كاوتش/تأمين)');   // بند ٦٤٩
-    let contact = clip(b.contact, 80); if (kind === 'agent') { if (!clip(b.address, 200)) throw bad('اكتب المحافظة والمنطقة التي ستعمل فيها'); contact = AG.TRACKS.includes(b.contact) ? b.contact : null; }   // للوكيل: الخانة دي = مجال الوكالة
+    let contact = clip(b.contact, 80); if (kind === 'agent') {   // للوكيل: الخانة دي = مجال الوكالة (UJ-AGENT-02)
+      if (!clip(b.address, 200)) throw bad('اكتب المحافظة والمنطقة التي ستعمل فيها');
+      if (!AG.TRACKS.includes(String(b.contact || ''))) throw bad('اختر مجال الوكالة: ' + AG.TRACKS.join(' · '));
+      contact = String(b.contact);
+    }
     const MLm = require('./mail'); const email = String(b.email || '').trim().toLowerCase().slice(0, 120);
     if (!MLm.EMAIL_RE.test(email)) throw bad('اكتب إيميل صحيح، مثال: name@gmail.com — كود التحقق بيتبعت عليه.');
     if (D.db.prepare('SELECT 1 FROM users WHERE lower(email)=?').get(email)) throw bad('هذا الإيميل مستخدم على حساب آخر. اكتب إيميلًا آخر أو سجّل الدخول.');
@@ -222,6 +250,12 @@ function convert(s, b, admin, bad) {
     D.db.prepare('UPDATE signups SET user_id=? WHERE id=?').run(uid, s.id); user = D.db.prepare('SELECT * FROM users WHERE id=?').get(uid);
   }
   if (!user) throw bad('حساب المتقدّم غير موجود');
+  // UJ-VR-07 (٢١ ديسمبر ٢٠٢٦): الفيش الجنائي (للفرد) والسجل التجاري والبطاقة الضريبية (للشركة)
+  // قبل تفعيل الحساب — البوابة بمفتاح settings.id_verify_enforce (افتراضي مقفول زي باقي بوابات المستندات).
+  try {
+    const IV = require('./idverify');
+    IV.gate(s.kind, s.kind === 'client' ? s.client_class : s.supplier_class, IV.docsFromSignup(s.id));
+  } catch (e) { if (e && e.code === 'ID_VERIFY_MISSING') throw bad(e.message); throw e; }
   const stamp = { approval: 'معتمد', approval_by: admin.name || admin.username, approval_at: K.todayISO(), source: 'تطبيق' }; let ref, attachTo = null;
   if (s.kind === 'client' || s.kind === 'supplier') {
     const allowed = s.kind === 'client' ? ['عميل مباشر', 'عميل باطن'] : ['مورد', 'مالك فرد', 'بروكر']; const type = allowed.includes(b.type) ? b.type : allowed[0];

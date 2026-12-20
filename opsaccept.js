@@ -71,14 +71,26 @@ function isThirdParty(truckCode) { return sidesOf(truckOf(truckCode)).length > 0
 //   ٢) عربية مسجلة باسم الشركة (مفيش مالك ولا مورد عليها) — ديزل هي اللي بتعتمدها بمسار الشركة، مش مالك خارجي.
 //   ٣) الاعتماد مربوط بالعربية: الطرف لازم تكون العربية على اسمه (مالك أو المورد اللي سجّلها).
 // كل مسار بيعتمد أو يبدأ شحنة لازم يعدي من هنا — مش فحص صلاحية مكتوب بالإيد في الراوت.
+// UJ-ORG-17 (قرار محمد ٢١ ديسمبر ٢٠٢٦): صلاحية «يوافق على الشحنة» على مستوى الحساب لا العربية —
+//   صاحب الحساب بيمنحها لعضو بعينه (orgteam) وطلب الشحنة صلاحية تانية خالص، والاتنين ما يتخلطوش.
+//   وعربية مسجّلة باسم ديزل نفسها (مفيش مالك ولا مورد عليها) اعتمادها بيد ديزل، مش من بوابة مالك.
+const DIESEL_APPROVE_ROLES = ['admin', 'executive', 'operations', 'ops_mgr'];
+function shipmentApproval(u) {
+  const OT = require('./orgteam');
+  return { allowed: OT.can(u, 'approve_shipment') === true, role: OT.roleOf(u), member: OT.isMember(u), why: OT.ERR.approve_shipment };
+}
 function approveAuthority(u, partyCode, truckCode) {
   const t = truckOf(truckCode);
   if (!t) return { ok: false, code: 'no_truck', why: 'العربية غير موجودة' };
   const sides = sidesOf(t);
-  if (!sides.length) return { ok: false, code: 'company', why: 'هذه العربية مسجلة باسم الشركة — اعتماد شحنتها بمسار الشركة، مش من بوابة مالك' };
+  // عربية الشركة: مفيش مالك ولا مورد عليها — الاعتماد بيد ديزل (التشغيل/الإدارة)، وأي حد تاني ممنوع
+  if (!sides.length) {
+    if (u && DIESEL_APPROVE_ROLES.includes(String(u.role || ''))) return { ok: true, truck: String(t.code), code: 'company', by: 'diesel' };
+    return { ok: false, code: 'company', why: 'هذه العربية مسجلة باسم الشركة — اعتماد شحنتها بيد ديزل (التشغيل أو الإدارة)، مش من بوابة مالك' };
+  }
   if (sides.indexOf(String(partyCode || '')) < 0) return { ok: false, code: 'not_yours', why: 'هذه الشحنة ليست على حسابك — الاعتماد على عربياتك أنت فقط' };
   const OT = require('./orgteam');
-  if (OT.isMember(u) && OT.can(u, 'approve_shipment') !== true) return { ok: false, code: 'not_designated', why: OT.ERR.approve_shipment };
+  if (OT.isMember(u) && shipmentApproval(u).allowed !== true) return { ok: false, code: 'not_designated', why: OT.ERR.approve_shipment };
   return { ok: true, truck: String(t.code) };
 }
 
@@ -212,4 +224,4 @@ function view(o, side, code) {
   };
 }
 
-module.exports = { ensure, stateOf, label, view, decideOwner, decideDriver, isThirdParty, sidesOf, truckOf, approveAuthority, PAST_START, startBlock };
+module.exports = { ensure, stateOf, label, view, decideOwner, decideDriver, isThirdParty, sidesOf, truckOf, approveAuthority, shipmentApproval, DIESEL_APPROVE_ROLES, PAST_START, startBlock };
