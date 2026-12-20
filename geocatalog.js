@@ -27,7 +27,9 @@ function ensure() {
   D.db.exec('CREATE TABLE IF NOT EXISTS geo_alias (alias_norm TEXT PRIMARY KEY, code TEXT NOT NULL)');
   D.db.exec('CREATE TABLE IF NOT EXISTS geo_nocoords (name TEXT PRIMARY KEY, name_norm TEXT, reason TEXT, source TEXT)');
   D.db.exec('CREATE TABLE IF NOT EXISTS geo_crossing (code TEXT PRIMARY KEY, name TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, source TEXT, note TEXT)');
-  for (const col of ['duration_min', 'truck_empty_min', 'truck_loaded_min']) { try { D.db.exec('ALTER TABLE place_distances ADD COLUMN ' + col + ' REAL'); } catch (e) {} }
+  // P7 (20 ديسمبر 2026): الجدول مكانش بيتعمل في أي هجرة، فالكود كان بيرمي 500 "no such table" على أي قاعدة جديدة
+  D.db.exec('CREATE TABLE IF NOT EXISTS place_distances (a_code TEXT NOT NULL, b_code TEXT NOT NULL, km REAL, minutes REAL, duration_min REAL, truck_empty_min REAL, truck_loaded_min REAL, source TEXT, computed_at TEXT, PRIMARY KEY (a_code,b_code))');
+  for (const col of ['duration_min', 'truck_empty_min', 'truck_loaded_min']) { try { D.db.exec('ALTER TABLE place_distances ADD COLUMN ' + col + ' REAL'); } catch (e) { if (!/duplicate column name/i.test(String(e && e.message))) console.error('[geocatalog] تعذر إضافة العمود ' + col + ' على place_distances:', e && e.message); } }
   const n = D.db.prepare('SELECT COUNT(*) c FROM geo_city').get().c;
   if (!n) {
     try {
