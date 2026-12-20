@@ -691,3 +691,146 @@ html[data-theme="dark"] body.brand.lx .tn-wrap .tn-btn.ghost{
 html[data-theme="dark"] body.brand.lx .tn-wrap .tn-badge{
   background:#123039 !important;color:#8ed4e4 !important;border-color:#2b4c56 !important;
 }
+
+/* كارت تنبيهات الأمان (بقى card err بدل inline) */
+body.brand.lx .card.err b{color:var(--dzs-err) !important}
+html[data-theme="dark"] body.brand.lx .card.err b{color:#f4b9b2 !important}
+body.brand.lx .dz-sec-alert{margin:var(--dzs-2) 0 !important;padding:var(--dzs-3) var(--dzs-4) !important;font-size:var(--dzs-fs-2) !important}
+
+/* ==========================================================================
+   ١٥) صف الفلاتر جوه رأس الجدول — يبقى فاتح، والرأس الأسود لأسامي الأعمدة بس
+   ========================================================================== */
+body.brand.lx #main thead tr:nth-child(2) th,
+body.brand.lx #main thead tr:nth-child(2) td{
+  background:var(--dzs-brand-3) !important;
+  color:var(--dzs-ink) !important;
+  border-bottom:1px solid var(--dzs-line) !important;
+  font-weight:600 !important;
+  padding:var(--dzs-1) var(--dzs-2) !important;
+}
+body.brand.lx #main thead tr:nth-child(2) input,
+body.brand.lx #main thead tr:nth-child(2) select{
+  height:30px !important;
+  min-height:30px !important;
+  font-size:var(--dzs-fs-1) !important;
+  border-radius:7px !important;
+  padding:0 var(--dzs-2) !important;
+}
+html[data-theme="dark"] body.brand.lx #main thead tr:nth-child(2) th,
+html[data-theme="dark"] body.brand.lx #main thead tr:nth-child(2) td{
+  background:#123039 !important;
+  color:#dbe7ea !important;
+  border-bottom-color:var(--dzs-line) !important;
+}
+html[data-theme="dark"] body.brand.lx #main thead tr:nth-child(2) input,
+html[data-theme="dark"] body.brand.lx #main thead tr:nth-child(2) select{
+  background:#12222a !important;
+  color:#e2ecef !important;
+  -webkit-text-fill-color:#e2ecef !important;
+  border-color:var(--dzs-line-2) !important;
+}
+
+/* ==========================================================================
+   ١٦) الحالة الفاضية في مستودع المستندات = نفس شكل الـ empty state
+   ========================================================================== */
+body.brand.lx .dz-doc-empty{
+  border:1px dashed var(--dzs-line-2) !important;
+  border-radius:var(--dzs-r) !important;
+  background:var(--dzs-surf) !important;
+  color:var(--dzs-mut) !important;
+  font-size:var(--dzs-fs-3) !important;
+  padding:var(--dzs-7) var(--dzs-5) !important;
+  margin:var(--dzs-4) 0 !important;
+  text-align:center !important;
+}
+html[data-theme="dark"] body.brand.lx .dz-doc-empty{
+  background:#14242b !important;color:var(--dzs-txt-2) !important;border-color:#3d5560 !important;
+}
+
+/* ==========================================================================
+   ١٧) مستودع المستندات (documents.js) — شريط الفلاتر والشرائح بنفس النظام
+   ========================================================================== */
+body.brand.lx .dz-doc-bar{
+  background:var(--dzs-surf) !important;
+  border:1px solid var(--dzs-line) !important;
+  border-radius:var(--dzs-r) !important;
+  padding:var(--dzs-3) var(--dzs-4) !important;
+  gap:var(--dzs-2) !important;
+  margin:var(--dzs-3) 0 !important;
+  box-shadow:var(--dzs-shadow) !important;
+}
+body.brand.lx .dz-doc-bar input[type=search],
+body.brand.lx .dz-doc-bar input[type=date],
+body.brand.lx .dz-doc-bar select,
+body.brand.lx .dz-doc-bar input{
+  background:var(--dzs-surf) !important;
+  border:1px solid var(--dzs-line-2) !important;
+  border-radius:var(--dzs-r-sm) !important;
+  height:38px !important;
+  padding:0 var(--dzs-3) !important;
+  font-size:var(--dzs-fs-2) !important;
+  color:var(--dzs-txt) !important;
+}
+body.brand.lx .dz-doc-bar input:focus,
+body.brand.lx .dz-doc-bar select:focus{
+  outline:none !important;
+  border-color:var(--dzs-accent) !important;
+  box-shadow:0 0 0 3px var(--dzs-ring) !important;
+}
+body.brand.lx .dz-doc-chips{gap:var(--dzs-2) !important;margin:var(--dzs-2) 0 var(--dzs-3) !important}
+body.brand.lx .dz-doc-chip{
+  background:var(--dzs-surf) !important;
+  border:1px solid var(--dzs-line-2) !important;
+  border-radius:999px !important;
+  padding:5px 12px !important;
+  font-size:var(--dzs-fs-1) !important;
+  font-weight:600 !important;
+  color:var(--dzs-txt-2) !important;
+  transition:background var(--dzs-t),border-color var(--dzs-t),color var(--dzs-t) !important;
+}
+body.brand.lx .dz-doc-chip:hover{border-color:var(--dzs-accent) !important;color:var(--dzs-ink) !important}
+body.brand.lx .dz-doc-chip.on{
+  background:var(--dzs-accent) !important;
+  border-color:var(--dzs-accent) !important;
+  color:#06333d !important;
+}
+body.brand.lx .dz-doc-tabs .btn.on{
+  background:var(--dzs-accent) !important;
+  border-color:var(--dzs-accent) !important;
+  color:#06333d !important;
+}
+
+/* جداول مالية كثيفة: صفوف أقصر عشان الأعمدة تعدّي من غير قطع */
+body.brand.lx #main table.tbl td{
+  padding:9px 10px !important;
+  font-size:12.5px !important;
+}
+body.brand.lx #main table.tbl th{
+  padding:10px 10px !important;
+  font-size:12px !important;
+}
+html[data-theme="dark"] body.brand.lx .dz-doc-bar{background:#16242a !important;border-color:var(--dzs-line) !important}
+html[data-theme="dark"] body.brand.lx .dz-doc-bar input,
+html[data-theme="dark"] body.brand.lx .dz-doc-bar select{
+  background:#12222a !important;color:#e2ecef !important;
+  -webkit-text-fill-color:#e2ecef !important;border-color:var(--dzs-line-2) !important;
+}
+html[data-theme="dark"] body.brand.lx .dz-doc-chip{
+  background:#16242a !important;border-color:var(--dzs-line-2) !important;color:#b9cbd1 !important;
+}
+html[data-theme="dark"] body.brand.lx .dz-doc-chip.on{
+  background:var(--dzs-accent) !important;border-color:var(--dzs-accent) !important;color:#06333d !important;
+}
+
+/* ==========================================================================
+   ١٨) خلفية الصفوف على مستوى tr (بعض الشاشات بتحط خلفية بيضاء على tr
+       فبتفضل بيضا في الوضع الغامق) — نوحّدها في الوضعين
+   ========================================================================== */
+body.brand.lx #main .tbl tbody tr{background:var(--dzs-surf) !important}
+body.brand.lx #main .tbl tbody tr:nth-child(even){background:var(--dzs-zebra) !important}
+body.brand.lx #main .tbl tbody tr:hover{background:var(--dzs-brand-3) !important}
+body.brand.lx #main .tbl tbody td{background:transparent !important}
+html[data-theme="dark"] body.brand.lx #main .tbl tbody tr{background:var(--dzs-card) !important}
+html[data-theme="dark"] body.brand.lx #main .tbl tbody tr:nth-child(even){background:var(--dzs-zebra) !important}
+html[data-theme="dark"] body.brand.lx #main .tbl tbody tr:hover{background:#17323b !important}
+html[data-theme="dark"] body.brand.lx #main .tbl tbody td{color:var(--dzs-txt) !important}
