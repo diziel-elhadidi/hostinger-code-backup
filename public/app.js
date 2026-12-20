@@ -6187,8 +6187,9 @@ function tripCustodyAckPanel(row) {
     if (!st || !st.gate || !st.gate.required) { wrap.replaceChildren(); return; }
     const c = st.custody || {}; const g = st.gate;
     const rowLine = (l, v) => h('div', { class: 'rv-brow' }, h('span', {}, l), h('b', {}, v == null || v === '' ? '—' : String(v)));
-    const conds = (g.conditions || []).map(x => h('div', { class: 'asst-chk ' + (x.ok ? 'ok' : 'warn') }, (x.ok ? '✓ ' : '✗ ') + x.no + ') ' + x.label + (x.reason ? ' — ' + x.reason : '')));
-    const ackLine = (a, who) => a ? h('div', { class: 'asst-chk ok' }, '✓ ' + who + ': ' + (a.signer_name || '—') + (a.signer_role ? ' (' + a.signer_role + ')' : '') + ' · ' + (a.mode_ar || a.mode || '') + ' · ' + fmtDate(String(a.at || '').slice(0, 10)) + (a.doc_no ? ' · مستند ' + a.doc_no : '')) : h('div', { class: 'asst-chk warn' }, '✗ ' + who + ': لسه ما أقرش');
+    const OKC = 'var(--good,#1b7f3b)', BADC = 'var(--warn-fg,#a15c00)';
+    const conds = (g.conditions || []).map(x => h('div', { style: 'padding:5px 0;font-size:13px;line-height:1.7;color:' + (x.ok ? OKC : BADC) }, (x.ok ? '✓ ' : '✗ ') + x.no + ') ' + x.label + (x.reason ? ' — ' + x.reason : '')));
+    const ackLine = (a, who) => a ? h('div', { style: 'padding:4px 0;font-size:13px;color:var(--good,#1b7f3b)' }, '✓ ' + who + ': ' + (a.signer_name || '—') + (a.signer_role ? ' (' + a.signer_role + ')' : '') + ' · ' + (a.mode_ar || a.mode || '') + ' · ' + fmtDate(String(a.at || '').slice(0, 10)) + (a.doc_no ? ' · مستند ' + a.doc_no : '')) : h('div', { style: 'padding:4px 0;font-size:13px;color:var(--warn-fg,#a15c00)' }, '✗ ' + who + ': لسه ما أقرش');
     const err = h('small', { class: 'err' });
     // --- إقرار العميل الورقي (الستاف) — بيظهر لو المسار بيسمح بالورقي ---
     const sName = h('input', { placeholder: 'اسم اللي بيقر', autocomplete: 'off' }), sRole = h('input', { placeholder: 'صفته (مدير / محاسب / مندوب)', autocomplete: 'off' }), sDoc = h('input', { placeholder: 'رقم المستند الموقّع أو رقم الإيصال', autocomplete: 'off' }), sNote = h('input', { placeholder: 'ملاحظة (اختياري)', autocomplete: 'off' });
@@ -6203,11 +6204,11 @@ function tripCustodyAckPanel(row) {
       try { await api('custody/' + encodeURIComponent(row.code) + '/delegation', { method: 'POST', body: { name: dName.value.trim(), role: dRole.value.trim(), at: dAt.value ? new Date(dAt.value).toISOString() : null, doc: dDoc.value.trim() || null } }); toast('تم تسجيل التفويض'); load(); } catch (e) { err.textContent = tr(e.message); } };
     wrap.replaceChildren(
       h('h4', {}, 'حالة العهدة والإقرارات — بوابة التحرك من التحميل'),
-      st.temporary ? h('div', { class: 'asst-chk warn' }, 'المسار الحالي مؤقت لحد قرار محمد: ' + (st.mode_ar || st.mode) + ' · ' + (st.signer_ar || st.signer) + '. المسارين شغالين، والتبديل من الإعدادات بدون كود.') : null,
+      st.temporary ? h('div', { style: 'padding:6px 0;font-size:12px;color:var(--warn-fg,#a15c00)' }, 'المسار الحالي مؤقت لحد قرار محمد: ' + (st.mode_ar || st.mode) + ' · ' + (st.signer_ar || st.signer) + '. المسارين شغالين، والتبديل من الإعدادات بدون كود.') : null,
       h('div', { class: 'rv-bol' }, rowLine('مكان العهدة', c.place), rowLine('وقت العهدة', c.at ? String(c.at).replace('T', ' ').slice(0, 16) : ''), rowLine('مصدرهم', c.place_source), rowLine('تفويض بالنيابة', c.delegation ? (c.delegation.name + ' — ' + c.delegation.role + (c.delegation.at ? ' · ' + String(c.delegation.at).slice(0, 10) : '')) : 'مفيش')),
       h('div', { style: 'margin:8px 0' }, conds),
       ackLine(st.driver_ack, 'إقرار السواق'), ackLine(st.client_ack, 'إقرار العميل'),
-      h('div', { class: 'asst-chk ' + (g.ok ? 'ok' : 'warn') }, g.ok ? '✓ بوابة التحرك من التحميل مفتوحة' : ('✗ بوابة التحرك مقفولة على: ' + (g.blocked || []).join(' · '))),
+      h('div', { style: 'padding:8px 10px;margin:8px 0;border-radius:8px;font-weight:700;font-size:13px;border:1px solid ' + (g.ok ? 'var(--good,#1b7f3b)' : 'var(--warn-fg,#a15c00)') + ';color:' + (g.ok ? 'var(--good,#1b7f3b)' : 'var(--warn-fg,#a15c00)') }, g.ok ? '✓ بوابة التحرك من التحميل مفتوحة' : ('✗ بوابة التحرك مقفولة على: ' + (g.blocked || []).join(' · '))),
       (STAFF && st.can && st.can.client_ack_paper && !st.client_ack) ? h('div', { class: 'att-up' }, h('small', { class: 'muted' }, 'تسجيل إقرار العميل الورقي (مستند موقّع)'), sKind, sName, sRole, sDoc, sNote, h('button', { class: 'btn sm', onclick: savePaper }, 'تسجيل الإقرار الورقي')) : null,
       (STAFF) ? h('div', { class: 'att-up' }, h('small', { class: 'muted' }, 'تفويض بالنيابة (لو اللي بيقر مش العميل نفسه)'), dName, dRole, dAt, dDoc, h('button', { class: 'btn sm ghost', onclick: saveDeleg }, 'حفظ التفويض')) : null,
       err);
