@@ -3565,12 +3565,20 @@ const SETTINGS_NOT_SAVED = ['discount_cap', 'maint_intervals', 'equip_kinds', 'e
   const prow = require('./partners').rowFilter(u, e);   // WP-27: حساب الشريك يشوف صفوفه هو بس (فلتر سيرفر)
   const hideRowP = (r) => hideRow(r) || (prow ? !prow(r) : false);
   const arch = new Set(D.db.prepare('SELECT ref_code c FROM archived WHERE ref_e=?').all(e).map(x => x.c)); const withArch = (r, v) => (arch.has(r.code) ? Object.assign(v, { _arch: 1 }) : v);   // _arch: السجل مؤرشف
+  // 2026-12-21 (أمر main): brief=1 على القايمة الكاملة — نفس الصفوف بنفس العدد، وأعمدة البورد بس.
+  // الحقول دي هي اللي الكارت والأعمدة والفلاتر والبحث على لوحة العمليات بيقروا منها (public/app.js: BOARD_CFG.operations).
+  // brief لوحده بس هو اللي بيتفعّل؛ مع أي باراميتر تاني (per/page/q/f./sort/flt) الرد زي ما هو بالحرف.
+  const BRIEF_COLS = { operations: ['id', 'code', 'status', 'client', 'client_name', 'client_type', 'sales_emp_name', 'ops_emp_name', 'from_place', 'to_place', 'start_date', 'date', 'truck', 'trailer_code', 'plate', 'driver', 'driver_name', 'supplier', 'supplier_name', 'cargo', 'tons', 'client_price', 'is_test', '_arch'] };
   if (method === 'GET' && !p[1]) {   // h55: من غير باراميتر الرد قايمة زي الأول؛ مع باراميتر رد مفلتر بصفحات
     const rows = comp.R[e].filter(r => !hideRowP(r)).map(r => withArch(r, visibleRow(e, r, u))); if (!rows.length && typeof D.sampleRows === 'function') { const _smp = D.sampleRows(e); if (_smp && _smp.length) return send(res, 200, _smp.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); }
     if (e === 'offers') for (const r of rows) { const _n = String(r.approval_note || ''); r.below_cost = _n.includes('قبول تحت التكلفة') ? 'نعم' : 'لا'; r.below_cost_reason = _n.includes('قبول تحت التكلفة') ? (_n.split('\n')[0].replace('قبول تحت التكلفة:', '').trim() || null) : null; }   // 2026-12-10 (قرار محمد): البيع تحت التكلفة ظاهر كعمود في تقرير العروض
 
     if (!LS.hasParams(url.searchParams)) { const _shown = rows.some((r) => K.TEST_FLAG(r)); const _hid = _shown ? 0 : comp.R[e].filter((r) => K.TEST_FLAG(r)).length;
       const _stq2 = url.searchParams.get('show_test'); const _stx = u.role === 'admin' && (_stq2 === '1' || (_stq2 == null && demoPrefFor(u).on));
+      // 2026-12-21 (أمر main): brief=1 — نفس الصفوف (مفيش سقف ومفيش قص) بحقول البورد بس. القيمة بتتاخد زي ما هي من visibleRow.
+      const _bf = BRIEF_COLS[e] && String(url.searchParams.get('brief') || '') === '1' ? BRIEF_COLS[e] : null;
+      if (_bf) { const _briefRows = rows.map((r) => { const o = {}; for (const k of _bf) if (k in r) o[k] = r[k]; return o; });
+        return send(res, 200, _briefRows, _hid > 0 ? { 'X-Test-Hidden': String(_hid) } : undefined); }
       return send(res, 200, rows, _hid > 0 ? { 'X-Test-Hidden': String(_hid) } : undefined); }
     // 2026-12-08 (قرار محمد): المؤرشف بعمود is_archived يدخل شاشة (الأرشيف) — الصف يبقى في الداتابيز وغير صالح للربط حتى يترجع
     try { const seen = new Set(rows.map(r => r.code)); for (const r of D.db.prepare('SELECT * FROM "' + e + '" WHERE is_archived=1').all()) { if (seen.has(r.code) || hideRow(r)) continue; rows.push(Object.assign(visibleRow(e, r, u), { _arch: 1 })); } } catch (err) { }

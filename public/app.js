@@ -8473,22 +8473,25 @@ async function copyText(t) { try { await navigator.clipboard.writeText(t); } cat
 // الفعلية لعمليات.status (meta.js: op_status، 6 حالات)، وفلاتر مفتوحة (عميل/مدى تاريخ/بحث نصي)
 // مع زرار «مسح الفلاتر». النظام بيطبّق نفس قواعد الانتقال والصلاحيات على أي نقلة بالسحب (move()).
 const BOARD_CFG = {
-  operations: { title: 'لوحة العمليات', st: 'status', name: (o) => o.client_name, sub: (o) => `${o.from_place || '—'} ← ${o.to_place || '—'}`, date: 'date', fk: 'client_name', fl: 'كل العملاء', search: ['code', 'client_name', 'from_place', 'to_place', 'truck', 'driver_name'], cols: [['date', 'التاريخ'], ['client_name', 'العميل'], ['route', 'المسار'], ['truck', 'الشاحنة']] },
+  operations: { title: 'لوحة العمليات', st: 'status', name: (o) => o.client_name, sub: (o) => `${o.from_place || '—'} ← ${o.to_place || '—'}`, date: 'start_date', fk: 'client_name', fl: 'كل العملاء', search: ['code', 'client_name', 'from_place', 'to_place', 'truck', 'driver_name'], cols: [['start_date', 'التاريخ'], ['client_name', 'العميل'], ['route', 'المسار'], ['truck', 'الشاحنة']] },
   expenses: { title: 'كانبان المصروفات', st: 'status', name: (o) => o.payee || o.category, sub: (o) => `${o.category || ''} ${o.amount != null ? '• ' + o.amount : ''}`, date: 'date', fk: 'category', fl: 'كل البنود', search: ['code', 'payee', 'category', 'details'], cols: [['date', 'التاريخ'], ['payee', 'المستفيد'], ['category', 'البند'], ['amount', 'المبلغ']] },
   incidents: { title: 'كانبان النزاعات والحوادث', st: 'status', name: (o) => o.title, sub: (o) => `${o.type || ''} ${o.severity ? '• ' + o.severity : ''}`, date: 'date', fk: 'severity', fl: 'كل الخطورة', search: ['code', 'title', 'plate', 'driver_name', 'party_name'], cols: [['date', 'التاريخ'], ['title', 'البلاغ'], ['type', 'النوع'], ['severity', 'الخطورة'], ['lat', 'خط العرض'], ['lng', 'خط الطول']] },
   shortages: { title: 'كانبان العجز', st: 'status', name: (o) => o.operation || o.title, sub: (o) => o.details || '', date: 'date', fk: '', fl: '', search: ['code', 'operation', 'details'], cols: [['date', 'التاريخ'], ['operation', 'العملية'], ['details', 'التفاصيل']] },
   trucks: { title: 'كانبان الشاحنات', st: 'status', name: (o) => o.head_plate, sub: (o) => o.supplier_name || '', date: '', fk: 'supplier_name', fl: 'كل الموردين', search: ['code', 'head_plate', 'supplier_name', 'trailer_plate'], cols: [['head_plate', 'اللوحة'], ['supplier_name', 'المورد'], ['trailer_plate', 'المقطورة'], ['license_status', 'الترخيص']] },
   trailers: { title: 'كانبان المقطورات', st: 'status', name: (o) => o.plate, sub: (o) => o.supplier_name || '', date: '', fk: 'supplier_name', fl: 'كل الموردين', search: ['code', 'plate', 'supplier_name', 'truck_plate'], cols: [['plate', 'اللوحة'], ['supplier_name', 'المورد'], ['truck_plate', 'القاطرة'], ['license_status', 'الترخيص']] },
   drivers: { title: 'كانبان السائقين', st: 'status', name: (o) => o.name, sub: (o) => o.phone || '', date: '', fk: 'last_supplier_name', fl: 'كل الموردين', search: ['code', 'name', 'phone', 'last_plate'], cols: [['name', 'الاسم'], ['phone', 'الموبايل'], ['last_plate', 'آخر لوحة'], ['license_status', 'الرخصة']] },
-  projects: { title: 'كانبان المشاريع', st: 'status', name: (o) => o.name || o.title, sub: (o) => o.client_name || '', date: '', fk: '', fl: '', search: ['code', 'name', 'title'], cols: [['name', 'المشروع'], ['client_name', 'العميل']] },
+  projects: { title: 'كانبان المشاريع', st: 'status', name: (o) => o.name, sub: (o) => o.client_name || '', date: '', fk: '', fl: '', search: ['code', 'name'], cols: [['name', 'المشروع'], ['client_name', 'العميل']] },
 };
 const BOARD_HASH = (k) => k === 'operations' ? '#/opsboard' : '#/board/' + k;
-async function bolIssueBar() {   // شريط البوالص فوق شاشة العمليات: إصدار بوليصة لرحلة من غير بوليصة، ولينك لكل بوليصة موجودة
+// 2026-12-21 (أمر main): كيانات ليها أعمدة بورد مختصرة على السيرفر (server.js: BRIEF_COLS). البورد بيطلب brief=1
+// فياخد كل الصفوف زي الأول بس بالحقول اللي الكارت والأعمدة والفلاتر والبحث بيقروا منها — مفيش صف بيتقص.
+const BOARD_BRIEF = { operations: 1 };
+async function bolIssueBar(opsIn) {   // شريط البوالص فوق شاشة العمليات: إصدار بوليصة لرحلة من غير بوليصة، ولينك لكل بوليصة موجودة
   try {
     const role = (S.meta && S.meta.user && S.meta.user.role) || '';
     if (!['admin', 'executive'].includes(role)) return h('div', {});
     const bols = await api('bol/list');
-    let ops = null; try { ops = await api('operations'); } catch (e) { toast('مقدرناش نجيب قائمة العمليات — الاختيارات تحت ناقصة'); }
+    let ops = Array.isArray(opsIn) ? opsIn : null; if (!ops) { try { ops = await api('operations?brief=1'); } catch (e) { toast('مقدرناش نجيب قائمة العمليات — الاختيارات تحت ناقصة'); } }   // 2026-12-21: بيلاقي الصفوف جاهزة من البورد — مفيش نداء كامل تاني
     const have = new Set((bols || []).map(b => b.op_code));
     const free = (ops || []).filter(o => !have.has(o.code));
     const sel = h('select', { style: 'min-width:220px;max-width:340px' }, free.length ? free.map(o => h('option', { value: o.code }, o.code + ' · ' + (o.client || 'بدون عميل') + ' · ' + (o.status || ''))) : h('option', { value: '' }, 'كل الرحلات لها بوليصة'));
@@ -8522,10 +8525,10 @@ async function bolIssueBar() {   // شريط البوالص فوق شاشة ال
       (bols || []).length ? h('div', { style: 'font-size:.85em;margin-top:6px' }, (bols || []).slice(0, 8).map(b => h('a', { href: '#/bol/' + encodeURIComponent(b.bol_no), style: 'margin-inline-end:12px' }, b.bol_no + (b.is_test ? ' (تجريبي)' : '')))) : null);
   } catch (e) { return h('div', {}); }
 }
-async function pageOpsBoard(main) { try { const bl = await api('bol/list'); S.bolMap = {}; for (const b of (bl || [])) S.bolMap[b.op_code] = b.bol_no; } catch { S.bolMap = {}; toast('تعذّر جلب أرقام البوالص'); } await pageBoard(main, 'operations'); try { main.prepend(await bolIssueBar()); } catch {}
+async function pageOpsBoard(main) { try { const bl = await api('bol/list'); S.bolMap = {}; for (const b of (bl || [])) S.bolMap[b.op_code] = b.bol_no; } catch { S.bolMap = {}; toast('تعذّر جلب أرقام البوالص'); } const _ops = await pageBoard(main, 'operations'); try { main.prepend(await bolIssueBar(_ops)); } catch {}
   // بند ١٢١: شريط الخطوة الجاية على شاشة العمليات — من نفس البيانات المحمّلة، بدون نداء إضافي
   try {
-    const _rows = await api('operations');
+    const _rows = Array.isArray(_ops) ? _ops : [];   // 2026-12-21: نفس صفوف البورد — الشريط كان بيعمل نداء كامل تالت
     const _noTruck = _rows.filter((o) => o && !o.truck), _noDriver = _rows.filter((o) => o && !o.driver), _noBol = _rows.filter((o) => o && !(S.bolMap || {})[o.code]);
     const _go = (c) => { location.hash = '#/operations/' + encodeURIComponent(c); };
     const _bar = _noTruck.length ? dzNextStepBar({ text: `${dzCount(_noTruck.length, { one: 'نقلة واحدة', two: 'نقلتان', few: 'نقلات', many: 'نقلة' })} بلا عربة — يجب الإسناد قبل التحميل.`, cta: 'افتح أول نقلة', onclick: () => _go(_noTruck[0].code) })
@@ -8538,13 +8541,14 @@ async function pageOpsBoard(main) { try { const bl = await api('bol/list'); S.bo
 async function pageBoard(main, key) {
   const cfg = BOARD_CFG[key], ent = S.meta.entities[key]; if (!cfg || !ent) { main.replaceChildren(h('p', { class: 'muted' }, 'الشاشة غير متاحة')); return; }
   const stf = ent.fields.find(f => f.k === cfg.st), STS = Array.isArray(stf.opts) ? stf.opts : (S.meta.lists[stf.opts] || []);
+  const fetchRows = () => api(key + (BOARD_BRIEF[key] ? '?brief=1' : ''));   // 2026-12-21: البورد بيطلب الحقول المختصرة لو موجودة — نفس الصفوف كلها
   const ui = (S.ui.boards || (S.ui.boards = {}))[key] || (S.ui.boards[key] = { view: 'board', fk: '', from: '', to: '', q: '', st: '' });
-  let rows = await api(key); const can = ent.can.update !== false && ent.can.update !== 0 && !!ent.can.update; const box = h('div', {}); const url = (o) => `#/${key}/${encodeURIComponent(o.code)}`;
+  let rows = await fetchRows(); const can = ent.can.update !== false && ent.can.update !== 0 && !!ent.can.update; const box = h('div', {}); const url = (o) => `#/${key}/${encodeURIComponent(o.code)}`;
   const bolOf = (o) => (key === 'operations' && S.bolMap && S.bolMap[o.code]) || null;   // رقم البوليصة على كارت/صف الرحلة
   const val = (o, k) => k === 'route' ? `${o.from_place || '—'} ← ${o.to_place || '—'}` : (o[k] == null || o[k] === '' ? '—' : o[k]);
   async function move(o, to, extra) {
     if (!to || to === o[cfg.st]) return;
-    try { await api(`${key}/${encodeURIComponent(o.code)}`, { method: 'PUT', body: Object.assign({ [cfg.st]: to }, extra || {}) }); toast(`تم نقل ${o.code} إلى: ${to}`); rows = await api(key); draw(); }
+    try { await api(`${key}/${encodeURIComponent(o.code)}`, { method: 'PUT', body: Object.assign({ [cfg.st]: to }, extra || {}) }); toast(`تم نقل ${o.code} إلى: ${to}`); rows = await fetchRows(); draw(); }
     catch (e) {   // السيرفر هو المرجع في قواعد الانتقال والصلاحيات؛ لو طلب سبب مكتوب نسأل عنه ونعيد المحاولة
       const m = /\((deliver_override|fin_close_override|cancel_reason|price_override)\)/.exec(e.message || '');
       if (m) { const why = await askText(e.message, '', { required: true }); if (why) return move(o, to, Object.assign({}, extra, { [m[1]]: why })); }
@@ -8582,6 +8586,7 @@ async function pageBoard(main, key) {
       ui.view === 'board' && can ? h('p', { class: 'muted' }, 'اسحب الكارت لعمود تاني (أو اختار من «نقل إلى…»). النظام بيطبّق نفس قواعد الانتقال والصلاحيات، ولو الانتقال مش مسموح هتظهر رسالة السبب والكارت يرجع مكانه.') : null, body);
   }
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, cfg.title)), box); draw();
+  return rows;   // 2026-12-21: الشريطين اللي فوق الشاشة بيقروا نفس الصفوف بدل نداء تاني
 }
 
 // ---------- جاهزية الأسطول: شاحنات ومقطورات وسائقين مصنّفين (جاهز للشغل / داخل عملية / عليه مشكلة / غير مربوط) ----------
