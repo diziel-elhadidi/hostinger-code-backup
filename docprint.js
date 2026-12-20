@@ -18,7 +18,7 @@ const STAFF = ['admin', 'executive', 'accountant', 'operations', 'sales'];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dash = (v) => { const s = String(v == null ? '' : v).trim(); return s ? esc(s) : '—'; };
 const money = (v) => { const n = +v; return Number.isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'; };
-const day = (v) => String(v || '').slice(0, 10);
+const day = (v) => { const t = String(v || '').trim(); const m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[3]}/${m[2]}/${m[1]}`; const d = t && t.includes('T') ? new Date(t) : null; if (d && !Number.isNaN(d.getTime())) return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`; return t; };   // قرار محمد: dd/mm/yyyy بأرقام لاتينية
 
 function settings() { try { return D.getSettings() || {}; } catch (e) { return {}; } }
 function brand() { const S = settings(); return { name: S.company_name || 'ديزل', phone: S.company_phone || S.emergency_whatsapp || '', email: S.company_email || '' }; }
@@ -52,10 +52,11 @@ function page(title, subtitle, body, note) {
 <h1>${esc(title)}</h1>
 ${note ? `<div class="warn">${note}</div>` : ''}
 ${body}
-<footer><span>${esc(b.name)} — مستند مطبوع من النظام</span><span>${esc(new Date().toISOString().slice(0, 16).replace('T', ' '))}</span></footer>
+<footer><span>${esc(b.name)} — مستند مطبوع من النظام</span><span>${esc((() => { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; })())}</span></footer>
 </div></body></html>`;
 }
 
+const dt = (v) => { const t = String(v || '').trim(); if (!t) return ''; const m = t.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/); if (m) return `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}`; return day(t); };
 function rows(pairs) { return `<table>${pairs.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${v}</td></tr>`).join('')}</table>`; }
 function signatures(list) { return `<div class="sign">${list.map((x) => `<div>${esc(x)}</div>`).join('')}</div>`; }
 
@@ -76,7 +77,7 @@ function podHtml(op) {
     ['حالة البضاعة عند التسليم', dash(o.cargo_condition_delivery)],
     ['ملاحظة حالة البضاعة', dash(o.cargo_condition_delivery_note)],
     ['مين رفع إثبات التسليم', dash(o.proof_by_role)],
-    ['وقت الإثبات', dash(o.proof_at)],
+    ['وقت الإثبات', dash(dt(o.proof_at))],
     ['مصدر الإثبات', dash(o.proof_source)]
   ]);
   const note = missing.length ? 'المستند ناقص: ' + missing.map(esc).join(' · ') : null;
