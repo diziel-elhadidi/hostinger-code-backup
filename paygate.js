@@ -10,6 +10,12 @@ const D = require('./db');
 const K = require('./compute');
 const PS = require('./paysched');
 
+// 2026-12-21 (UJ-RF-4.1): تعريف واحد للنقلة «المقفولة ماليًا» — الحالة اللي بيدخلها مسار الإقفال
+// المالي في server.js بعد شروط الإقفال. أي بند بيبني استحقاقه على «النقلة اتقفلت فلوسها» بيسأل هنا،
+// عشان مفيش تعريف تاني بيتفرّع وبيتناقض مع مسار الفلوس.
+const FIN_CLOSED = 'مقفلة مالياً';
+const finClosed = (o) => !!o && String(o.status || '') === FIN_CLOSED;
+
 const MODES = ['warn', 'block', 'off'];
 const DEF_MODE = 'warn';
 const KEY = 'load_pay_gate_mode';
@@ -140,4 +146,4 @@ async function route({ res, p, method, u, send, forbid, nf }) {
   throw nf();
 }
 
-module.exports = { mode, check, guard, paidFor, required, status, route, MODES, KEY, DEF_MODE };
+module.exports = { mode, check, guard, paidFor, required, status, route, finClosed, FIN_CLOSED, MODES, KEY, DEF_MODE };

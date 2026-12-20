@@ -45,11 +45,30 @@ const FRAUD_TEXT = {
   same_ip: 'نفس IP التسجيل',
   duplicate_phone: 'نفس الرقم مسجّل في حساب مُحال تاني لنفس المُحيل',
   same_referrer_referred: 'المُحيل والمُحال نفس الحساب',
+  same_device: 'الحسابين اتسجلوا من نفس الجهاز',
+  same_truck: 'المُحيل والمُحال على نفس العربية',
 };
+// نفس الجهاز: بصمة الجهاز (did) مسجّلة للحسابين في registered_devices.
+// أجهزة الوكلاء (is_agent) مستثناة — الوكلاء بيدخلوا من أجهزة مشتركة، وده مش تحايل.
+function sameDevice(a, b) {
+  try {
+    return !!D.db.prepare('SELECT 1 FROM registered_devices x JOIN registered_devices y ON x.did=y.did WHERE x.user_id=? AND y.user_id=? AND x.user_id<>y.user_id AND COALESCE(x.is_agent,0)=0 AND COALESCE(y.is_agent,0)=0 LIMIT 1').get(+a, +b);
+  } catch (e) { return false; }
+}
+// نفس العربية: الاتنين سواقين، وكل واحد اتغربط على نفس العربية في driver_links.
+// الجدول بيسمح بسواق واحد نشط على العربية، فالمقصود هنا تاريخ الارتباط: واحد سلّم العربية للتاني
+// (status='ended') والتاني شغّال عليها ('active') — أو الاتنين ليهم تاريخ على نفس العربية.
+function sameTruck(u, r) {
+  const dp = String((u && u.party) || ''), rp = String((r && r.party) || '');
+  if (!dp || !rp || dp === rp) return false;
+  try {
+    return !!D.db.prepare("SELECT 1 FROM driver_links a JOIN driver_links b ON a.truck=b.truck WHERE a.driver=? AND b.driver=? AND a.status IN ('active','ended') AND b.status IN ('active','ended') AND a.truck<>'' LIMIT 1").get(dp, rp);
+  } catch (e) { return false; }
+}
 function fraudReason(u, ref) {
   if (!u || !u.referrer_user) return null;
   if (+u.referrer_user === +u.id) return 'self';
-  const r = ref || (() => { try { return D.db.prepare('SELECT id, username, name, phone, email, referrer_user, my_code FROM users WHERE id=?').get(+u.referrer_user); } catch (e) { return null; } })();
+  const r = ref || (() => { try { return D.db.prepare('SELECT id, username, name, phone, email, referrer_user, my_code, party, role FROM users WHERE id=?').get(+u.referrer_user); } catch (e) { return null; } })();
   if (!r) return null;
   if (+r.id === +u.id) return 'same_referrer_referred';
   const up = digits(u.phone || u.username), rp = digits(r.phone);
@@ -59,6 +78,9 @@ function fraudReason(u, ref) {
   if (r.referrer_user && +r.referrer_user === +u.id) return 'cycle';
   const su = signupOf(u.id), sr = signupOf(r.id);
   if (su && sr && su.ip && sr.ip && String(su.ip) === String(sr.ip)) return 'same_ip';
+  // UJ-RF-7 (٢١ ديسمبر): الجهاز والعربية — نفس الجهاز المسجّل للحسابين، أو نفس العربية المرتبطة بالاتنين
+  if (sameDevice(u.id, r.id)) return 'same_device';
+  if (sameTruck(u, r)) return 'same_truck';
   if (up) {
     try {
       const sibs = D.db.prepare('SELECT id, username, phone FROM users WHERE referrer_user=? AND id<>?').all(+r.id, +u.id) || [];
@@ -201,7 +223,8 @@ const tripDate = (o) => String((o && (o.delivery_date || o.end_date || o.start_d
 function closedTrips(ops, u) {
   const party = String((u && u.party) || '');
   if (!party) return [];
-  const rows = (ops || []).filter((o) => o && o.status === 'مقفلة مالياً' && (o.client === party || o.driver === party || o.supplier === party || o._o1 === party || o._o2 === party));
+  const PG = require('./paygate');   // UJ-RF-4.1: تعريف «مقفولة ماليًا» عند بوابة الفلوس، مش نسخة تانية هنا
+  const rows = (ops || []).filter((o) => o && PG.finClosed(o) && (o.client === party || o.driver === party || o.supplier === party || o._o1 === party || o._o2 === party));
   rows.sort((a, b) => ((a.client === party ? 0 : 1) - (b.client === party ? 0 : 1)) || tripDate(a).localeCompare(tripDate(b)) || String(a.code).localeCompare(String(b.code)));
   return rows.map((o) => ({ code: o.code, date: tripDate(o), as_client: o.client === party }));
 }
@@ -211,6 +234,8 @@ function firstTrip(ops, u) { const t = closedTrips(ops, u); return t.length ? t[
 function sweep(opsArg) {
   ensureRewardCols();
   const C = rcfg();
+  // UJ-RF-10: مفتاح إيقاف البرنامج — بيوقف تسجيل مكافآت جديدة. الصفوف القديمة بتفضل زي ما هي، والانتهاء بيمشي.
+  if (!C.enabled) { const expired = expireSweep(); return { checked: 0, added: 0, expired, disabled: true, value: C.referrer, referee: C.referee, needs_setup: C.needs_setup, missing: C.missing }; }
   const rows = D.db.prepare('SELECT id, username, name, role, party, phone, ref_code, referrer_user FROM users WHERE referrer_user IS NOT NULL AND COALESCE(active,1)=1').all();
   expireSweep();
   if (!rows.length) return { checked: 0, added: 0, value: C.referrer, referee: C.referee, enabled: C.enabled };
@@ -245,7 +270,7 @@ function sweep(opsArg) {
       }
     }
   }
-  return { checked: rows.length, added, trips, capped, value: C.referrer, referee: C.referee, cap: C.cap, days: C.days, enabled: C.enabled };
+  return { checked: rows.length, added, trips, capped, value: C.referrer, referee: C.referee, cap: C.cap, days: C.days, enabled: C.enabled, needs_setup: C.needs_setup, missing: C.missing };
 }
 
 // ---------- UJ-RF-3 · 5 · 6: مكافأة الناحيتين + سقف ومدة + صرف رصيد/خصم ----------
@@ -256,13 +281,16 @@ function sweep(opsArg) {
 function rcfg() {
   const S = D.getSettings() || {};
   const num = (k) => { const v = +S[k]; return Number.isFinite(v) && v >= 0 ? r2(v) : 0; };
+  const st = require('./rewardsettings').state(S);   // UJ-RF-6: الناقص اسمه «محتاج إعداد»، مش صفر مخترع
   return {
-    enabled: S.rewards_enabled !== false,
+    enabled: st.enabled,
+    needs_setup: st.needs_setup,
+    missing: st.missing,
     referrer: num('reward_referral_value'),
     referee: num('reward_referee_value'),
     cap: num('reward_cap_egp'),
     days: Math.round(num('reward_expiry_days')),
-    payout: String(S.reward_payout_mode || 'credit') === 'discount' ? 'discount' : 'credit'
+    payout: st.payout_mode
   };
 }
 function capAmount(amount, cap) {
@@ -310,6 +338,7 @@ function redeem(id, u, opts) {
     throw Object.assign(new Error('المكافأة منتهية — انتهت في ' + r.expires_at), { status: 409 });
   }
   const C = rcfg();
+  if (!C.enabled) throw Object.assign(new Error('برنامج الإحالة موقوف من الإعدادات — الصرف متوقف لحد ما يتفتح تاني.'), { status: 409 });   // UJ-RF-10
   const cap = capAmount(r.amount, C.cap);
   const uid = +r.beneficiary_user || +r.referrer_user;
   const ben = D.db.prepare('SELECT id, username, name, party, role FROM users WHERE id=?').get(uid);
@@ -338,7 +367,8 @@ function rewardsSummary() {
   const C = rcfg();
   const rows = D.db.prepare('SELECT status, COALESCE(SUM(amount),0) s, COUNT(*) n FROM rewards GROUP BY status').all();
   const by = {}; for (const x of rows) by[x.status] = { amount: r2(x.s), count: +x.n };
-  return { settings: C, by_status: by, total_eligible: (by.eligible || {}).amount || 0, total_redeemed: (by.redeemed || {}).amount || 0, total_paid_cash: (by.paid || {}).amount || 0, total_expired: (by.expired || {}).amount || 0 };
+  // paid = صفوف قديمة من قبل ما الصرف يبقى رصيد/خصم بقيد مالي (UJ-RF-5) — بتتعرض للمراجعة، ومفيش مسار بيكتبها تاني
+  return { settings: C, program: { enabled: C.enabled, needs_setup: C.needs_setup, missing: C.missing, payout_mode: C.payout }, by_status: by, total_eligible: (by.eligible || {}).amount || 0, total_redeemed: (by.redeemed || {}).amount || 0, total_paid_cash: (by.paid || {}).amount || 0, total_expired: (by.expired || {}).amount || 0 };
 }
 
 // ---------- شاشة العميل: كودي ولينك المشاركة واللي جبتهم ونشاطهم ومكافآتي ----------
@@ -435,7 +465,8 @@ function report() {
     return { referrer: r.name || r.username, username: r.username, code: r.my_code || myCode(r.id), brought: realBrought, brought_test: testBrought, active, first_trip: tripped, trips: accounts.reduce((a, x) => a + x.closed_trips, 0), eligible_value: money.e, paid_value: money.p, accounts };
   }).sort((a, b) => (b.brought + b.brought_test) - (a.brought + a.brought_test));
   const totals = out.reduce((a, x) => ({ referrers: a.referrers + 1, brought: a.brought + x.brought, brought_test: a.brought_test + x.brought_test, active: a.active + x.active, first_trip: a.first_trip + x.first_trip, trips: a.trips + x.trips, eligible_value: Math.round((a.eligible_value + x.eligible_value) * 100) / 100, paid_value: Math.round((a.paid_value + x.paid_value) * 100) / 100 }), { referrers: 0, brought: 0, brought_test: 0, active: 0, first_trip: 0, trips: 0, eligible_value: 0, paid_value: 0 });
-  return { referrers: out, totals, channels: byChannel(), fraud: fraudScan(), rule: 'المكافأة تُسجَّل على كل رحلة مقفولة للمُحال (لا أول رحلة فقط)، ومكافأة واحدة على النقلة. القيمة من إعدادات النظام (settings.reward_referral_value).', removal: removalItem() };
+  const C = rcfg();
+  return { program: { enabled: C.enabled, needs_setup: C.needs_setup, missing: C.missing, payout_mode: C.payout, value: C.referrer, referee: C.referee, cap: C.cap, days: C.days }, referrers: out, totals, channels: byChannel(), fraud: fraudScan(), rule: 'المكافأة تُسجَّل على كل رحلة مقفولة للمُحال (لا أول رحلة فقط)، ومكافأة واحدة على النقلة. القيمة من إعدادات النظام (settings.reward_referral_value).', removal: removalItem() };
 }
 
 // ---------- بند الإزالة (بتاريخ، في سجل القرارات) ----------
@@ -465,4 +496,4 @@ function start() {
 ensure();
 start();
 
-module.exports = { ensure, myCode, attach, sweep, redeem, rewardsSummary, rcfg, capAmount, expiresAt, ensureRewardCols, expireSweep, report, removalItem, firstTrip, closedTrips, myView, shareLink, kindOf, isTestAccount, GENERIC, DEC_CODE, DEC_MSG, backfill, start, fraudScan, fraudReason, byChannel, channelOf, notifyReferrer, FRAUD_TEXT };
+module.exports = { ensure, myCode, attach, sweep, redeem, rewardsSummary, rcfg, capAmount, expiresAt, ensureRewardCols, expireSweep, report, removalItem, firstTrip, closedTrips, myView, shareLink, kindOf, isTestAccount, GENERIC, DEC_CODE, DEC_MSG, backfill, start, fraudScan, fraudReason, sameDevice, sameTruck, byChannel, channelOf, notifyReferrer, FRAUD_TEXT };

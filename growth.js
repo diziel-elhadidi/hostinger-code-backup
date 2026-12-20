@@ -91,7 +91,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (p[1] === 'referrers' && method === 'GET') { const RR = ['admin', 'executive', 'data', 'sales']; if (!RR.includes(u.role)) throw forbid('تقرير الإحالة للإدارة والمبيعات والبيانات'); return ok(require('./referral').report()); }
   if (!mayEdit(u) && !mayRewards(u)) throw forbid('مركز النمو للإدارة والمبيعات والحسابات');
   const sub = p[1];
-  if (sub === 'meta' && method === 'GET') return ok({ channels: CHANNELS, audiences: AUDIENCES, kinds: KINDS, states: STATES, social: socialLinks(), ai: aiStatus(), rewards: { enabled: D.getSettings().rewards_enabled !== false, value: +D.getSettings().reward_referral_value || 0 } });
+  if (sub === 'meta' && method === 'GET') return ok({ channels: CHANNELS, audiences: AUDIENCES, kinds: KINDS, states: STATES, social: socialLinks(), ai: aiStatus(), rewards: Object.assign({ value: +D.getSettings().reward_referral_value || 0 }, require('./referral').rcfg()) });
   // ----- المحتوى -----
   if (sub === 'content') {
     if (!mayEdit(u)) throw forbid(); const id = +p[2];
@@ -124,9 +124,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (method === 'GET') { sweepRewards(); const rows = D.db.prepare('SELECT * FROM rewards ORDER BY id DESC LIMIT 300').all(); return ok({ rewards: rows.map(rewardView), totals: { eligible: r2(rows.filter(r => r.status === 'eligible').reduce((a, r) => a + r.amount, 0)), paid: r2(rows.filter(r => r.status === 'paid').reduce((a, r) => a + r.amount, 0)), count: rows.length }, rule: 'المكافأة بتتسجل على كل رحلة مقفولة للمُحال، ومكافأة واحدة على النقلة مهما كان عدد المُحيلين. القيمة من الإعدادات (0 لحد بعد الدخل).' }); }
     // UJ-RF-5: الصرف رصيد دائن أو خصم على حساب الطرف — قيد مالي، مش تغيير حالة نصي
     if (method === 'POST' && p[2] && p[3] === 'redeem') { if (!M.MANAGERS.includes(u.role)) throw forbid('صرف المكافآت للإدارة'); const b = await readBody(req) || {}; const out = require('./referral').redeem(p[2], u, { mode: b.mode }); return ok(out); }
-    if (method === 'POST' && p[2] && p[3]) { if (!M.MANAGERS.includes(u.role)) throw forbid('صرف المكافآت للإدارة'); const b = await readBody(req); const r = D.db.prepare('SELECT * FROM rewards WHERE id=?').get(+p[2]); if (!r) throw nf('المكافأة غير موجودة'); if (r.status !== 'eligible') throw bad('المكافأة تقرر فيها من قبل.'); const note = clip(b.note, 200);
-      if (p[3] === 'pay') { if (!(r.amount > 0)) throw bad('قيمة المكافأة صفر. حدد القيمة من الإعدادات الأول.'); } else if (p[3] !== 'void') throw nf(); if (note.length < 3) throw bad('اكتب ملاحظة القرار');
-      D.db.prepare('UPDATE rewards SET status=?, note=?, decided_at=?, decided_by=? WHERE id=? AND status=?').run(p[3] === 'pay' ? 'paid' : 'void', note, D.now(), u.username, r.id, 'eligible'); D.audit(u.username, 'reward_' + p[3], 'rewards', String(r.id), { amount: r.amount }); return ok({ ok: true }); }
+    if (method === 'POST' && p[2] && p[3]) { if (!M.MANAGERS.includes(u.role)) throw forbid('صرف المكافآت للإدارة'); const b = await readBody(req) || {}; const r = D.db.prepare('SELECT * FROM rewards WHERE id=?').get(+p[2]); if (!r) throw nf('المكافأة غير موجودة'); if (r.status !== 'eligible') throw bad('المكافأة تقرر فيها من قبل.'); const note = clip(b.note, 200);
+      // UJ-RF-5 (٢١ ديسمبر): مسار «pay» القديم كان بيكتب حالة 'paid' من غير أي قيد مالي — ده مسار صرف من غير فلوس، واتوقف.
+      // الصرف بقى من مسار واحد بس: رصيد دائن أو خصم على حساب الطرف بقيد في client_credits (referral.redeem).
+      if (p[3] === 'pay') return ok(Object.assign({ redirected: 'redeem' }, require('./referral').redeem(r.id, u, { mode: b.mode })));
+      if (p[3] !== 'void') throw nf(); if (note.length < 3) throw bad('اكتب ملاحظة القرار');
+      D.db.prepare("UPDATE rewards SET status='void', note=?, decided_at=?, decided_by=? WHERE id=? AND status='eligible'").run(note, D.now(), u.username, r.id); D.audit(u.username, 'reward_void', 'rewards', String(r.id), { amount: r.amount, note }); return ok({ ok: true }); }
     throw nf();
   }
   if (sub === 'draft' && method === 'POST') { if (!mayEdit(u)) throw forbid(); const b = await readBody(req); if (!CHANNELS.includes(b.channel)) throw bad('اختر القناة'); return ok({ drafts: draft(b), note: 'مسودات من قوالب. راجعها وعدّلها قبل النشر. ما فيهاش أرقام ولا ادعاءات.' }); }
