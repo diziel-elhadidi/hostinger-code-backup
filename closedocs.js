@@ -15,10 +15,12 @@ function D() { return require('./db'); }
 function DG() { return require('./docsgate'); }
 
 function opRow(code) {
+  // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
   try { return D().db.prepare('SELECT * FROM operations WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; }
 }
 function truckRow(code) {
   if (!code) return null;
+  // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
   try { return D().db.prepare('SELECT * FROM trucks WHERE code=?').get(String(code)) || null; } catch (e) { return null; }
 }
 function attachmentsOf(kind, code) {
