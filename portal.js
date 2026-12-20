@@ -950,7 +950,8 @@ async function route(ctx) {
       const xo = context(u); if (!xo) throw nf('الطرف المرتبط بالحساب غير موجود');
       if (xo.kind !== 'supplier' && xo.kind !== 'owner') throw forbid('موافقة المالك من حساب المورد أو المالك فقط');
       let bo = {}; try { bo = (await readBody(req, 4000)) || {}; } catch (e) { bo = {}; }
-      OT.needAccount(u, xo, 'approve_shipment');   // UJ-ORG-18: بدء الرحلة محتاج صلاحية «يوافق على الشحنة» — مش أي عضو فريق
+      // UJ-SEC-PARTYROLES (قرار محمد ٢١ ديسمبر ٢٠٢٦): بوابة الاعتماد الواحدة في opsaccept.approveAuthority —
+      // مالك العربية أو مسؤول التشغيل اللي المالك عيّنه، وعلى عربيته هو بس. مفيش فحص تاني هنا عشان تفضل بوابة واحدة.
       try { const rr = OA.decideOwner(u, xo.p.code, String(p[2]).trim(), bo.ok === true, bo.note); OT.log({ party: xo.p.code, u, action: bo.ok === true ? 'ship_approve' : 'ship_reject', ref_type: 'operations', ref_code: String(p[2]).trim(), detail: { note: bo.note || null } }); return send(res, 200, rr), true; }
       catch (e) { if (e.status === 403) throw forbid(e.message); if (e.status === 404) throw nf(e.message); throw bad(e.message); }
     }
@@ -1839,7 +1840,11 @@ async function route(ctx) {
         if (kind !== 'supplier' && kind !== 'owner') throw forbid('دورة هذه النقلة للشريك أو المالك فقط');
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
         const PF = require('./pflow');
-        if (p[3] === 'accept') return send(res, 200, PF.accept(o, kind, u.username, b && b.ok === true, b && b.reason)), true;
+        if (p[3] === 'accept') {
+          const _auth = OA.approveAuthority(u, party.code, o.truck);   // UJ-SEC-PARTYROLES: بدء الرحلة بنفس بوابة الاعتماد — مالك العربية أو مسؤول التشغيل اللي عيّنه
+          if (!_auth.ok) throw forbid(_auth.why);
+          return send(res, 200, PF.accept(o, kind, u.username, b && b.ok === true, b && b.reason)), true;
+        }
         if (p[3] === 'pod') {
           if (!b || !b.name || !b.data) throw bad('ارفع صورة أو PDF لإثبات التسليم');
           const EX2 = require('./extras');
