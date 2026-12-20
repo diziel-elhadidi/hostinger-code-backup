@@ -930,6 +930,16 @@ function prepare(e, input, u, existing, opts = {}) {
           const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); D.audit(u.username, 'supplier_overpay_override', 'ledger', code, { operation: o.code, payable: o.sinv, paid_before: o.samt, amount: amt, reason: why.slice(0, 300) }); };
         } } }
   }
+  // قاعدة ٥ (قرار محمد): من كل تحصيل على نقلة، أول جزء بيتحجز لعمولة ديزل. الباقي هو المتاح لصاحب العربية.
+  if (e === 'ledger' && String(out.type || '') === 'تحصيل من عميل' && out.operation) {
+    const _op = String(out.operation); const _amt = Number(out.net) || 0; const _prevA = after;
+    after = (code) => { if (_prevA) _prevA(code);
+      const CH = require('./commissionhold');
+      try { CH.reserve(_op, _amt, u, code); }
+      catch (err) { if (err && err.code === 'NO_HOLD') { const x = comp && comp.maps && comp.maps.ops ? comp.maps.ops.get(_op) : null; CH.open(_op, Number(x && x.commission_amt) || 0, (x && (x.k_cur || x.c_cur)) || 'جنيه', u); CH.reserve(_op, _amt, u, code); }
+        else { D.audit(u.username, 'commission_hold_failed', 'operations', _op, { reason: String(err && err.message || '').slice(0, 200), amount: _amt, ledger: code }); throw err; } }
+    };
+  }
   if (e === 'projects' && !existing) out.created_by_name = u.name || u.username;
   EX.rules(e, out, full, existing, u, bad, forbid);
   CLM.rules(e, out, full, existing, u, bad, forbid, comp);

@@ -41,7 +41,10 @@ function rec(op, stage, o) { o = o || {}; const t = D.now(); const at = o.event_
   D.audit(o.user || 'system', 'stage_event', 'operations', op, { stage, name: NAMES[stage], event_at: at, reason: o.reason || undefined }); }
 // 2026-12-20 (main): قفل حق صاحب العربية يتكتب مع حدث التحميل نفسه — إما الاتنين أو مفيش.
 // من غيره guardPayout بيرفض كل دفعة مورد على النقلة (server.js:921).
-function _lockOnLoad(op, o) { if (!op) return; try { require('./ownerlock').lock(op, { username: o.user || 'system' }); } catch (e) { console.error('ownerlock.lock on load ' + op + ': ' + (e && e.message)); throw e; } }
+function _lockOnLoad(op, o) { if (!op) return;
+  try { require('./ownerlock').lock(op, { username: o.user || 'system' }); } catch (e) { console.error('ownerlock.lock on load ' + op + ': ' + (e && e.message)); throw e; }
+  // قاعدة ٥ (قرار محمد): عمولة ديزل بتتحجز الأول من أي تحصيل — الحجز بيفتح مع التحميل بمبلغ العمولة من compute
+  try { const c = require('./compute').computeAll(); const x = c && c.maps && c.maps.ops ? c.maps.ops.get(String(op)) : null; if (x) require('./commissionhold').open(op, Number(x.commission_amt) || 0, (x.k_cur || x.c_cur) || 'جنيه', { username: o.user || 'system' }); } catch (e) { console.error('commissionhold.open on load ' + op + ': ' + (e && e.message)); throw e; } }
 // مرحلة الإسناد (٤) تُسجَّل أول ما يكون على النقلة مركبة وسائق — لا ضغطة يدوية
 function ensureAssigned(code) { try {
   const o = D.db.prepare('SELECT code,driver,truck,assigned_at,assigned_by FROM operations WHERE code=?').get(String(code || '')); if (!o) return false;
