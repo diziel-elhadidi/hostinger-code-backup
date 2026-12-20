@@ -190,6 +190,81 @@
     if (S.auto && j.answer) speak(j.answer, null);
   }
 
+  // ---------- UJ-AI-8: مصدر الإجابة ----------
+  function sourcesBlock(a) {
+    if (!a || !a.sources || !a.sources.length) return null;
+    var box = el('div', 'dzv-src');
+    box.append(el('div', 'dzv-h', 'مصدر الإجابة'));
+    a.sources.forEach(function (s) {
+      var line = el('div', 'dzv-muted', (s.ar || '') + (s.value != null ? ': ' + s.value : '') + (s.ref && !s.link ? ' — ' + s.ref : ''));
+      if (s.link) {
+        var b = el('button', 'dzv-chip', 'افتح ' + (s.ar || 'الشاشة')); b.type = 'button';
+        b.addEventListener('click', function () { openRoute(s.link); });
+        box.append(line); box.append(b);
+      } else box.append(line);
+    });
+    return box;
+  }
+
+  // ---------- UJ-AI-4: الإجراءات (معاينة ثم تأكيد) ----------
+  async function doAction(a, body, w) {
+    try {
+      var r = await jpost('assist/action/' + encodeURIComponent(a.id), body || {});
+      var box = el('div', 'dzv-turn');
+      box.append(el('div', 'dzv-q', a.ar || a.id));
+      if (r.need_confirm) {
+        (r.preview && r.preview.lines || []).forEach(function (l) { box.append(el('div', 'dzv-a', l)); });
+        box.append(el('div', 'dzv-muted', 'راجع قبل التنفيذ — مفيش حاجة اتعملت لسه.'));
+        var ok = el('button', 'dzv-chip', '✅ نفّذ'); ok.type = 'button';
+        ok.addEventListener('click', function () { doAction(a, Object.assign({}, body, { confirm: true })); });
+        var no = el('button', 'dzv-chip', 'إلغاء'); no.type = 'button';
+        no.addEventListener('click', function () { home(); });
+        box.append(ok); box.append(no);
+      } else {
+        box.append(el('div', 'dzv-a', r.summary || 'تم'));
+        if (r.link) { var go = el('button', 'dzv-chip', 'افتح'); go.type = 'button'; go.addEventListener('click', function () { openRoute(r.link); }); box.append(go); }
+      }
+      if (w) clear();
+      push(box);
+    } catch (e) { push(el('div', 'dzv-turn', e.message || 'الإجراء ما اتنفذش')); }
+  }
+  function actionItem(a) {
+    var b = el('button', 'dzv-item'); b.type = 'button';
+    b.append(el('b', null, a.ar || a.id));
+    b.addEventListener('click', function () {
+      var body = {}; var need = (a.params || []).filter(function (p) { return p.req; });
+      for (var i = 0; i < need.length; i++) {
+        var v = prompt(need[i].ar + (need[i].en ? ' (' + need[i].en + ')' : ''));
+        if (v == null || !String(v).trim()) return;
+        body[need[i].k] = String(v).trim();
+      }
+      doAction(a, body, true);
+    });
+    return b;
+  }
+
+  // ---------- UJ-AI-5: تقرير لكل دور ----------
+  async function doReport() {
+    clear(); push(el('div', 'dzv-muted', 'بجهّز التقرير…'));
+    try {
+      var r = await jget('assist/report');
+      clear();
+      var box = el('div', 'dzv-turn');
+      box.append(el('div', 'dzv-q', 'تقرير دورك — ' + (r.role || '')));
+      (r.sections || []).forEach(function (sec) {
+        box.append(el('div', 'dzv-h', sec.title));
+        var t = el('table', 'dzv-tbl');
+        (sec.lines || []).forEach(function (l) {
+          var tr = el('tr'); tr.append(el('td', null, l.ar || '')); tr.append(el('td', null, String(l.value == null ? '' : l.value))); t.append(tr);
+        });
+        box.append(t);
+        if (sec.link) { var b = el('button', 'dzv-chip', 'افتح'); b.type = 'button'; b.addEventListener('click', function () { openRoute(sec.link); }); box.append(b); }
+      });
+      if (!(r.sections || []).length) box.append(el('div', 'dzv-muted', 'مفيش أرقام متاحة لدورك دلوقتي.'));
+      push(box);
+    } catch (e) { clear(); push(el('div', 'dzv-turn', e.message || 'التقرير مش متاح')); }
+  }
+
   function listBlock(title, items, render) {
     if (!items || !items.length) return null;
     var box = el('div');
@@ -228,7 +303,16 @@
       var g = listBlock('عايز أعمل إيه؟', S.menu.guides, gItem);
       if (q) push(q); if (g) push(g);
       if (!q && !g) push(el('div', 'dzv-muted', 'مفيش أسئلة جاهزة لدورك — اكتب سؤالك فوق أو اسأل بصوتك.'));
+      var rep = el('button', 'dzv-chip', '📋 تقرير دوري'); rep.type = 'button';
+      rep.addEventListener('click', doReport); push(rep);
+      try {
+        if (!S.actions) S.actions = (await jget('assist/actions')).actions || [];
+        var acts = listBlock('إجراءات المساعد', S.actions, actionItem);
+        if (acts) push(acts);
+      } catch (e) {}
       push(el('div', 'dzv-muted', 'المساعد بيشتغل من بيانات النظام مباشرة، وكل مستخدم يشوف اللي صلاحياته تسمح بيه.'));
+      var _a = new URLSearchParams(location.search).get('a');   // رابط مباشر لسؤال: /assistant.html?a=trucks_free
+      if (_a) doAnswer(_a);
     } catch (e) { clear(); push(el('div', 'dzv-turn', e.message || 'تعذر تحميل الأسئلة.')); }
   }
 
@@ -273,6 +357,7 @@
         if (a.total > a.rows.length) w.append(el('div', 'dzv-muted', 'معروض أول ' + a.rows.length + ' من ' + a.total + '.'));
       } else w.append(el('div', 'dzv-a', a.empty || txt || 'مفيش نتائج.'));
       if (a.note) w.append(el('div', 'dzv-muted', a.note));
+      var src = sourcesBlock(a); if (src) w.append(src);
       var row2 = el('div', 'dzv-row');
       var play = el('button', 'dzv-chip', '🔈 اسمع الرد'); play.type = 'button';
       play.addEventListener('click', function () { speak(txt, play); });
