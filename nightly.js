@@ -342,8 +342,25 @@ function tick(src) {
 function start() { const fire = () => Promise.resolve(tick('timer')).catch((e) => { try { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); } catch {} }); setInterval(fire, 60000).unref(); setTimeout(fire, 20000).unref(); }   // أول فحص بعد 20 ثانية من الإقلاع: لو فات الميعاد بيعوّض فورًا
 let lastLight = 0;
 function lightTick() {   // فحص خفيف مع أي طلب مسجّل (حد أقصى كل 5 دقايق) — قرار 51928975: لو الجدولة وقفت مع recycle أي حركة بتلحقها
+  try { socialTick(); } catch (e) {}   // UJ-SOC-3: النشر التلقائي (مقفول لحد ما settings.social_auto = true)
   const n = Date.now(); if (n - lastLight < 5 * 60000) return; lastLight = n;
   Promise.resolve(tick('request')).catch((e) => { try { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { src: 'request', err: String(e && e.message || e).slice(0, 160) }); } catch {} });
+}
+// UJ-SOC-3 (٢٠٢٦-١٢-٢٠): جوب النشر التلقائي على السوشيال.
+//   بيشتغل بس لو settings.social_auto === true (مقفول افتراضيًا)، وبيحاول كل ٥ دقايق على الأكثر.
+//   الأمان: socialauto.publishOne بيرفض أي بوست مش «معتمد» — والموافقة لازم تكون من شخص غير اللي كتب البوست
+//   (socialauto.act 'approve'). يعني الجوب ده ماينشرش حاجة من غير موافقة بشرية، ومابينشرش نفس البوست مرتين.
+let lastSocial = 0;
+function socialTick(force) {
+  const n = Date.now(); if (!force && n - lastSocial < 5 * 60000) return { skipped: 'throttled' };
+  lastSocial = n;
+  try { const S = D.getSettings() || {}; if (S.social_auto !== true) return { skipped: 'off' }; } catch (e) { return { skipped: 'no_settings' }; }
+  try {
+    const SA = require('./socialauto'); const out = SA.dueNow() || [];
+    const published = out.filter((x) => x.ok && !x.already).length;
+    if (out.length) { try { D.audit('system', 'social_auto_tick', 'social', 'job', { tried: out.length, published }); } catch (e) {} }
+    return { tried: out.length, published };
+  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'nightly.js:socialTick' }); } catch (x) {} return { error: String((e && e.message) || e).slice(0, 160) }; }
 }
 const TOKF = path.join(D.DATA_DIR, 'keys', 'tick.token');   // توكن الكرون في ملف بصلاحيات 600 داخل مجلد البيانات (ops-data) لا في env — تغيير env يمسح الكود
 function tickToken() { try { const t = fs.readFileSync(TOKF, 'utf8').trim(); if (t.length >= 32) return t; } catch {}
@@ -357,4 +374,4 @@ async function tickApi(req, res, send, readBody, ip) {   // endpoint الكرو�
 }
 // بند 432: ما فيش password() بعد كده — محدش غير المالك بالخاص بتاعه يقدر يفك كلمة سر أو مفتاح النسخة الليلية.
 // landing.js بقى ليه كلمة سره المستقلة (landing-pw.js)، مش من هنا.
-module.exports = { purgeStoredPassword, withRetry, retryGapMs, RETRY_TRIES, auditPlainBackups, servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, info, setup, registerKeypair, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
+module.exports = { socialTick, purgeStoredPassword, withRetry, retryGapMs, RETRY_TRIES, auditPlainBackups, servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, info, setup, registerKeypair, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
