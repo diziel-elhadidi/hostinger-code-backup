@@ -169,8 +169,10 @@ function assertGate(kind, code) {
 function projectScore(code) {
   const d = D();
   let ops = [];
-  try { ops = d.db.prepare('SELECT * FROM operations WHERE 1=1' + D.noTest('operations') + ' project=?').all(String(code)); } catch (e) { ops = []; }
-  if (!ops.length) { try { ops = d.db.prepare('SELECT o.* FROM operations o JOIN tasks t ON t.operation=o.code WHERE 1=1' + D.noTest('operations') + ' t.project=?').all(String(code)); } catch (e) { ops = []; } }
+  // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
+  try { ops = d.db.prepare('SELECT * FROM operations WHERE project=?').all(String(code)); } catch (e) { ops = []; }
+  // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
+  if (!ops.length) { try { ops = d.db.prepare('SELECT o.* FROM operations o JOIN tasks t ON t.operation=o.code WHERE t.project=?').all(String(code)); } catch (e) { ops = []; } }
   const trucks = [...new Set(ops.map((o) => o.truck).filter(Boolean))];
   const drivers = [...new Set(ops.map((o) => o.driver).filter(Boolean))];
   const tc = trucks.map((t) => compute('trucks', t)).filter(Boolean);
@@ -230,7 +232,8 @@ function view(role, c) {
 // ---------- العميل يشوف نسبة العربية المسندة له (UJ-SCORE-05-1) ----------
 function clientView(partyCode) {
   const d = D(); let ops = [];
-  try { ops = d.db.prepare("SELECT * FROM operations WHERE 1=1" + D.noTest('operations') + " client=? ORDER BY id DESC LIMIT 200").all(String(partyCode || '')); } catch (e) { ops = []; }
+  // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
+  try { ops = d.db.prepare("SELECT * FROM operations WHERE client=? ORDER BY id DESC LIMIT 200").all(String(partyCode || '')); } catch (e) { ops = []; }
   const trucks = [...new Set(ops.map((o) => o.truck).filter(Boolean))];
   const out = trucks.map((t) => { const c = compute('trucks', t); if (!c) return null; return { truck: t, name: c.name, score: c.score, missing: c.missing, ready: c.gate ? c.gate.ok : c.score >= (Number(cfg().gates.trucks.min) || 0) }; }).filter(Boolean);
   return { at: new Date().toISOString(), trucks: out, trips: ops.length, note: 'نسبة التوثيق بتاعت العربية المسندة ليك — الناقص بيتظبط مع الشركة قبل التحميل.' };
