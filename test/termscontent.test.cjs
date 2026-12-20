@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const c = require('./termscontent.js');
+const c = require('../termscontent.js');
 
 const HASH = 'a'.repeat(64);
 

@@ -25,20 +25,15 @@ if (!fs.existsSync(abs)) { console.error('مفيش ملف قاعدة في: ' + a
 
 const db = new DatabaseSync(abs);
 db.exec('PRAGMA busy_timeout = 10000');
+const DQT = require('../dqtrig');   // 2026-12-21 (UJ-MONEY-04): نفس المنطق اللي الحارس والاختبار بيستخدموه — مصدر واحد
 const trg = db.prepare("SELECT name, tbl_name, sql FROM sqlite_master WHERE type='trigger'").all();
-const bad = trg.filter(t => /VALUES\s*\(\s*"/.test(t.sql || ''));
+const bad = DQT.scan(db).map(t => ({ name: t.name, tbl_name: t.table, sql: t.sql }));
 
 console.log('قاعدة البيانات: ' + abs);
 console.log('وضع التشغيل: ' + (apply ? 'إصلاح فعلي (--apply)' : 'فحص بس — مفيش كتابة'));
 console.log('إجمالي المشغلات: ' + trg.length + ' · فيها نص بين تنصيص مزدوج: ' + bad.length);
 
-function fixedSql(sql) {
-  const i = sql.indexOf('VALUES');
-  if (i < 0) return null;
-  const head = sql.slice(0, i);
-  const tail = sql.slice(i).replace(/"([^"]*)"/g, "'$1'");
-  return head + tail;
-}
+const fixedSql = DQT.fixedSql;
 
 const plan = [];
 for (const t of bad) {

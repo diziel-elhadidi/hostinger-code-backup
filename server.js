@@ -2464,7 +2464,14 @@ function pillsBody(u) {
   if (await require('./hrv1').route({ req, res, url, method, u, send, bad, forbid, readBody })) return;   // بند ٥٣٣-٥٣٦: مسارات الموارد البشرية لتطبيق الموظفين
   if (p[0] === 'backup-x') {   // نسخة احتياطية مشفرة من داخل النظام: للأدمن فقط، وإعادة إدخال كلمة مرور الحساب قبل أي نسخة
     ITG('backup');
-    const BX = require('./backupx'); if (!BX.isOwner(u)) throw forbid('النسخ الاحتياطي لحساب المالك بس: ' + BX.ownerInfo(u).owners.join('، ') + '. إن كان هذا حسابك فادخل به.');
+    const BX = require('./backupx');
+    // 2026-12-21 (UJ-ADMIN-07 · UJ-AR-04 · UJ-IT-3): قراءة الحالة مش كتابة. كانت القراءة كمان مقفولة على
+    // حساب المالك، والأدمن اللي المالك منحه قسم «النسخ الاحتياطي» كان بياخد 403 على القراءة،
+    // فشاشة #/backup كانت بتقول «تعذر قراءة الحالة» و«محتاج منحة من المالك» في نفس الوقت.
+    // القراءة: المالك أو أدمن عليه منحة «backup» سارية. أي كتابة (نسخة/حذف/استرجاع/تنزيل) تفضل للمالك بس.
+    const _bxRead = BX.isOwner(u) || (u && u.role === 'admin' && require('./itperms').has(u, 'backup'));
+    if (method !== 'GET' && !BX.isOwner(u)) throw forbid('النسخ الاحتياطي لحساب المالك بس: ' + BX.ownerInfo(u).owners.join('، ') + '. إن كان هذا حسابك فادخل به.');
+    if (method === 'GET' && !_bxRead) throw forbid('حالة النسخ الاحتياطي محتاجة منحة «النسخ الاحتياطي» من المالك (٣٠ يوم) من شاشة صلاحيات IT.');
 
     if (p[1] === 'confirm' && method === 'POST') { const b = await readBody(req); const act = String(b.action || ''); if (!['restore', 'delete', 'get', 'run', 'keypair_generate'].includes(act)) throw bad('عملية غير معروفة لكود التأكيد'); return send(res, 200, await require('./bkconfirm').requestCode(u, act, bad)); }   // بند 443: طلب كود تأكيد (10 دقايق) على إيميل المالك + إشعار فوري لحظة الطلب
     if (p[1] === 'otp' && method === 'POST') { const b = await readBody(req); return send(res, 200, await require('./backupotp').issue(u, String(b.purpose || 'backup_create'))); }   // بند 443: كود إيميل قبل الإنشاء/التنزيل

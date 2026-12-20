@@ -232,10 +232,11 @@ function migrate() {
   try { db.exec("CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END"); db.exec("CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END"); } catch (e) { require('./procsafe').note('audit_trigger_boot', e, { where: 'db.js:audit-triggers' }); }
   if (!db.prepare('PRAGMA table_info(drivers)').all().some(r => r.name === 'user_id')) db.exec('ALTER TABLE drivers ADD COLUMN user_id INTEGER');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS drivers_user_uq ON drivers(user_id) WHERE user_id IS NOT NULL');
-  // H8: فهرس فريد على lower(username) و lower(email) — بدون COLLATE NOCASE وبدون triggers. لو فيه تصادم موجود الفهرس لا يُعمل (والأسماء تُبلَّغ في اللوج) بدل أن يقع الإقلاع.
-  for (const [nm, col, w] of [['users_username_lower_uq', 'lower(username)', ''], ['users_email_lower_uq', 'lower(email)', " WHERE email IS NOT NULL AND email <> ''"]]) {
-    try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ' + nm + ' ON users(' + col + ')' + w); } catch (e) { console.error('H8 index ' + nm + ' skipped:', e.message); }
-  }
+  // H8: فهرس فريد على lower(username) — بدون COLLATE NOCASE وبدون triggers. لو فيه تصادم موجود الفهرس لا يُعمل (والاسم يُبلَّغ في اللوج) بدل أن يقع الإقلاع.
+  // 2026-12-21 (UJ-VR-11): فهرس الإيميل اتشال من هنا — عمود users.email بيتضاف في الهجرة اللي تحت،
+  // فالمحاولة هنا كانت بتفشل بـ«no such column: email» ورسالة «H8 index skipped» تفضل في اللوج
+  // كأنها تصادم أسماء وهو مش تصادم. الفهرس بيتعمل مرة واحدة بعد إضافة الأعمدة (شوف تحت).
+  try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_uq ON users(lower(username))'); } catch (e) { console.error('H8 index users_username_lower_uq skipped (تكرار موجود):', e.message); }
   if (!db.prepare('PRAGMA table_info(signups)').all().some(r => r.name === 'marketing_ok')) db.exec('ALTER TABLE signups ADD COLUMN marketing_ok INTEGER DEFAULT 0; ALTER TABLE signups ADD COLUMN marketing_at TEXT');   // PH-01-F03: موافقة تسويقية اختيارية، غير مفعّلة افتراضيًا
   // p83: تتبع المصدر على التسجيلات (أعمدة جديدة فقط)
   { const hs = new Set(db.prepare('PRAGMA table_info(signups)').all().map(r => r.name)); for (const c of ['src_channel', 'referrer', 'utm', 'heard_from']) if (!hs.has(c)) db.exec(`ALTER TABLE signups ADD COLUMN ${c} TEXT`); }
@@ -254,8 +255,25 @@ function migrate() {
   // P8 (20 ديسمبر 2026): فهرس H8 الفريد كان بيتعمل قبل ما أعمدة users (email) تتضاف في الهجرة،
   // فقاعدة جديدة كانت بتعدّي من غير فهرس فريد على الإيميل والخطأ مبلوع ("H8 index skipped"). بنعيده هنا بعد الأعمدة.
   for (const [nm, col, w] of [['users_username_lower_uq', 'lower(username)', ''], ['users_email_lower_uq', 'lower(email)', " WHERE email IS NOT NULL AND email <> ''"]]) {
-    try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ' + nm + ' ON users(' + col + ')' + w); } catch (e) { console.error('H8 index ' + nm + ' skipped (تكرار موجود):', e.message); }
+    try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ' + nm + ' ON users(' + col + ')' + w); } catch (e) { console.error('H8 index ' + nm + ' skipped: ' + ((e && e.message) || e)); }
   }
+  // 2026-12-21 (UJ-MONEY-04): المشغلات المكتوبة بنص بين تنصيص مزدوج بتقفل الحذف (no such column في node:sqlite).
+  // المشغلات دي بتتعمل على القاعدة مباشرة مش من الريبو، فالحارس بيقرا القاعدة نفسها وقت الإقلاع
+  // ويسجل بصوت عالي بدل ما العيب يفضل مبلوع لحد أول حذف. القراءة بس — الإصلاح: node ops/fix-dq-triggers.js <db> --apply
+  try { require('./dqtrig').bootCheck(db, (bad) => {
+    try { audit('system', 'dq_triggers_found', 'sqlite_master', bad.map((b) => b.name).slice(0, 5).join(','), { count: bad.length, tables: bad.map((b) => b.table).slice(0, 5) }); } catch (e) {}
+    // 2026-12-21 (قرار main): التنبيه لازم يوصل، مش لوج بس — إشعار للأدمن النشطين. والنسخ الاحتياطي بيتوقف
+    // لحد ما يتصلح (dqtrig.blockReason) عشان أي نسخة تتاخد دلوقتي بتحفظ العيب جواها.
+    try {
+      const ids = db.prepare("SELECT id FROM users WHERE role='admin' AND COALESCE(active,1)=1").all().map((r) => r.id);
+      if (ids.length) require('./notify').notify(ids, {
+        title: 'مشغلات حذف مكسورة — النسخ الاحتياطي موقوف',
+        body: bad.length + ' مشغل بنص بين تنصيص مزدوج، والحذف على جداولهم بيرمي no such column: ' + bad.map((b) => b.table).slice(0, 4).join(' · ') + '. الإصلاح: node ops/fix-dq-triggers.js <db> --apply. النسخ الاحتياطي موقوف لحد ما يتصلح.',
+        url: '/staff/#/backup', tag: 'dqtrig'
+      });
+    } catch (e) { console.error('[DQTRIG] إشعار الأدمن فشل: ' + ((e && e.message) || e)); }
+  }); } catch (e) { console.error('[DQTRIG] فحص المشغلات فشل: ' + ((e && e.message) || e)); }
+
   // ---- تحويل الحسابات القديمة (سعر إجمالي للرحلة + فواتير) إلى الطريقة المعتمدة. آمن للتكرار. ----
   const oc = new Set(db.prepare('PRAGMA table_info(operations)').all().map(r => r.name));
   const flag = (k) => !!db.prepare('SELECT 1 FROM settings WHERE k=?').get(k), setFlag = (k) => db.prepare('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)').run(k, '1');
