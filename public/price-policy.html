@@ -75,7 +75,8 @@
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
-const money = (v) => v == null ? '—' : Number(v).toLocaleString('ar-EG');
+const money = (v) => v == null || v === '' ? '—' : new Intl.NumberFormat('en-US').format(Number(v));
+const fmtDate = (v) => { const s = String(v == null ? '' : v); const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : (s ? s.slice(0, 10) : '—'); };
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function fail(e) { const el = $('err'); el.style.display = 'block'; el.textContent = String((e && e.message) || e); }
 async function api(path, opts) {
@@ -99,7 +100,7 @@ async function loadSpecial() {
 }
 async function loadDev() {
   const j = await api('deviation');
-  rows('dev', (j.rows || []).slice(0, 40), [(x) => esc((x.at || '').slice(0, 10)), (x) => esc(x.offer || '—'), (x) => esc(x.client_name || x.client || '—'), (x) => esc((x.from || '') + ' ← ' + (x.to || '')), (x) => money(x.price), (x) => money(x.reference), (x) => (x.deviation == null ? '—' : '<span class="pill ' + (x.deviation < 0 ? 'bad' : 'ok') + '">' + money(x.deviation) + '</span>'), (x) => (x.deviation_pct == null ? '—' : x.deviation_pct + '%')], 'مفيش سجلات أسعار للمقارنة.');
+  rows('dev', (j.rows || []).slice(0, 40), [(x) => esc(fmtDate(x.at)), (x) => esc(x.offer || '—'), (x) => esc(x.client_name || x.client || '—'), (x) => esc((x.from || '') + ' ← ' + (x.to || '')), (x) => money(x.price), (x) => money(x.reference), (x) => (x.deviation == null ? '—' : '<span class="pill ' + (x.deviation < 0 ? 'bad' : 'ok') + '">' + money(x.deviation) + '</span>'), (x) => (x.deviation_pct == null ? '—' : x.deviation_pct + '%')], 'مفيش سجلات أسعار للمقارنة.');
 }
 $('f_save').onclick = async () => {
   try {

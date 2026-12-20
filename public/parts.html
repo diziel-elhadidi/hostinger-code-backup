@@ -75,7 +75,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const num = (v) => v == null ? '—' : Number(v).toLocaleString('ar-EG');
+const num = (v) => v == null || v === '' ? '—' : new Intl.NumberFormat('en-US').format(Number(v));
 function fail(id, e) { const el = $(id || 'err'); el.style.display = 'block'; el.textContent = String((e && e.message) || e); }
 async function api(path, opts) {
   const r = await fetch('/api/parts/' + path, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } }, opts || {}));

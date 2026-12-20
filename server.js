@@ -1508,6 +1508,13 @@ async function apiInner(req, res, url) {
   if (await require('./escalation').route2({ req, res, p, method, u: getUser(req), send, readBody, forbid, bad, nf })) return;   // بند ٤٢٢: وضع خطة القسم (dept_plans) — مسار الكتابة الوحيد
   if (await require('./kpis').route({ req, res, p, method, u: getUser(req), send, forbid, bad, nf })) return;   // بند ٣٥٤: لوحة الـ٧ مؤشرات الشهرية بتعريفاتها
   if (await require('./quotepdf').route({ req, res, p, method, u: getUser(req), send, forbid, bad, nf })) return;   // بند ١٨١: مخرج PDF لِعرض السعر (صفحة A4 للطباعة/الحفظ)
+  // 2026-12-20 — بنود UJ-RT-4/5/6/8 · UJ-KA-3/8/10 · UJ-PT-01/02/03 · UJ-IN-05 · UJ-DEP-31
+  // (خمسة مسارات بس، كل واحد سطر؛ الملفات نفسها على فرع wp-price-ref-keyacc والاختبارات خضرا)
+  if (await require('./pricepolicy').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // سياسة السعر: حد أدنى · موافقة تحت المرجع · انحراف · سعر خاص
+  if (await require('./keyaccounts').route({ req, res, url, p, method, u: getUser(req), send, readBody, forbid, nf })) return;      // كبار العملاء: أولوية الإسناد · بوابة التقارير · تقرير الإدارة
+  if (await require('./parts').route({ req, res, url, p, method, u: getUser(req), send, readBody, forbid, nf })) return;            // قطع الغيار: مخزون · صرف · حد إعادة الطلب
+  if (await require('./insure').route({ req, res, url, p, method, u: getUser(req), send, readBody, forbid, nf })) return;           // تجديد التأمين: تجهيز وتنبيه آلي وتأكيد بشري
+  if (await require('./depositnotice').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, nf })) return;         // إشعار العميل بمبلغ الديبوزيت
   if (await require('./agreement').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf, ip: clientIp(req) })) return;   // بند ٤٧٥: كود الموافقة على الاتفاق (agreement_code) — إيميل دلوقتي، SMS/واتساب في الخطة القريبة
   if (await require('./convo').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, bad })) return;   // EX-000060: شاشة المحادثة والقرارات (تيست)   // 2026-12-12: نظام صلاحيات واحد (مالك + تفويضات)   // الصلاحيات المالية: منح/سحب (أدمن فقط) + القايمة   // روابط الدفع (إيزي كاش): إنشاء/قايمة/استعلام   // حزمة التقسيط (test فقط، متوقفة افتراضيًا: installments_enabled=0)   // شاشة المدير التنفيذي (test فقط): مهام + طلبات محمد   // المقر التفاعلي: حالة الوكلاء الحقيقية
   if (p[0] === 'public' && p[1] === 'join' && p[2] && method === 'GET') {   // 2026-12-08: كود الدعوة للصفحة العامة /join

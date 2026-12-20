@@ -12,8 +12,8 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== unde
 const DIR = path.join(os.homedir(), '.dz-test-uj-rt-' + process.pid);
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
-try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => true, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { }
-try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
+try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => true, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
+try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
 
 const D = require(path.join(ROOT, 'db'));
 const PP = require(path.join(ROOT, 'pricepolicy'));
@@ -22,7 +22,7 @@ const SQ = require(path.join(ROOT, 'salesquotes'));
 const now = D.now();
 const user = { username: 'owner_test', role: 'admin', name: 'اختبار' };
 function party(code, tier) {
-  try { D.db.prepare('INSERT INTO parties(code,name,type,tier,status,created_at) VALUES(?,?,?,?,?,?)').run(code, 'عميل ' + code, 'عميل', tier || null, 'نشط', now); } catch (e) { }
+  try { D.db.prepare('INSERT INTO parties(code,name,type,tier,status,created_at) VALUES(?,?,?,?,?,?)').run(code, 'عميل ' + code, 'عميل', tier || null, 'نشط', now); } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
   return code;
 }
 party('C-KEY', 'كبار');
@@ -74,7 +74,7 @@ g = PP.gate({ quote: 'SQ-T3', line: 1, price: 9000, from: 'القاهرة', to: 
 ok(g.ok === false && g.code === 'BELOW_MIN', 'UJ-RT-4 · الحد الأدنى بيغلب السعر الخاص (مفيش بيع تحته)', g.code);
 
 // ---------- UJ-RT-6: تقرير انحراف الأسعار ----------
-try { D.db.prepare('INSERT INTO price_log(at,side,kind,party,party_name,offer,from_place,to_place,price,per_truck,basis,currency) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(now, 'عميل', 'اتفاق', 'C-2', 'عميل C-2', 'OP-1', 'القاهرة', 'الإسكندرية', 10000, 10000, 'للنقلة', 'EGP'); } catch (e) { }
+try { D.db.prepare('INSERT INTO price_log(at,side,kind,party,party_name,offer,from_place,to_place,price,per_truck,basis,currency) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(now, 'عميل', 'اتفاق', 'C-2', 'عميل C-2', 'OP-1', 'القاهرة', 'الإسكندرية', 10000, 10000, 'للنقلة', 'EGP'); } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
 const rep = PP.deviationReport({});
 ok(rep && Array.isArray(rep.rows), 'UJ-RT-6 · التقرير بيرجع صفوف', rep && rep.rows.length);
 const row = (rep.rows || []).find((x) => x.offer === 'OP-1');
@@ -89,6 +89,6 @@ ok(/BELOW_MIN/.test(sqSrc) && /BELOW_REF/.test(sqSrc), 'البلوك بيطلع 
 const g2 = SQ.gateCheck({ code: 'SQ-T9', client: 'C-2', lines: [{ from: 'القاهرة', to: 'الإسكندرية', truck: 'تريلا', price: 5000, currency: null }], info: { basis: 'للنقلة' } });
 ok(g2 && Array.isArray(g2.blocks) && g2.blocks.some((b) => b.code === 'BELOW_MIN'), 'gateCheck بيمنع سطر تحت الحد الأدنى فعليًا', JSON.stringify((g2.blocks || []).map((b) => b.code)));
 
-try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { }
+try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
 console.log('\n' + (fail ? 'FAILED' : 'OK') + ' — ✓' + pass + ' ✗' + fail);
 process.exit(fail ? 1 : 0);

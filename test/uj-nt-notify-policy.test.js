@@ -11,8 +11,8 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== unde
 const DIR = path.join(os.homedir(), '.dz-test-uj-nt-' + process.pid);
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
-try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => true, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { }
-try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
+try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => true, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
+try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
 
 const D = require(path.join(ROOT, 'db'));
 const N = require(path.join(ROOT, 'notify'));
@@ -80,7 +80,7 @@ setTimeout(() => {
   ok(flushRes && (flushRes.skipped === 'no_provider' || typeof flushRes.sent === 'number'), 'UJ-NT-07 · الإرسال بيمشي على المزوّد المضبوط (عنوان وهمي في الاختبار، والفشل بيتسجل retry)', JSON.stringify(flushRes));
   const retry = D.db.prepare("SELECT COUNT(*) n FROM notif_wa_outbox WHERE status IN ('retry','sent')").get().n;
   ok(retry >= 1, 'UJ-NT-07 · المحاولة الفاشلة بتتسجل على الطلب مش بتضيع', retry);
-  try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { }
+  try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
   console.log('\n' + (fail ? 'FAILED' : 'OK') + ' — ✓' + pass + ' ✗' + fail);
   process.exit(fail ? 1 : 0);
 }, 1500);

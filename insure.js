@@ -16,7 +16,7 @@ function ensure() {
     try {
       const have = new Set(D.db.prepare('PRAGMA table_info(' + t + ')').all().map((r) => r.name));
       for (const pair of (TCOLS[t] || COLS)) if (!have.has(pair[0])) D.db.exec('ALTER TABLE ' + t + ' ADD COLUMN ' + pair[0] + ' ' + pair[1]);
-    } catch (e) {}
+    } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
   }
   ready = true;
 }
@@ -98,7 +98,7 @@ function policyReport() {
 // مفتاح القفل: مقفول افتراضيًا (قرار محمد ١٨ ديسمبر) — يتفتح بـsettings.insure_policy_gate = 'on' لما البيانات تكتمل.
 function policyGateOn() {
   try { const r = D.db.prepare("SELECT v FROM settings WHERE k='insure_policy_gate'").get(); if (!r) return false;
-    let v = r.v; try { v = JSON.parse(v); } catch (e) {}
+    let v = r.v; try { v = JSON.parse(v); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
     return v === 'on' || v === true || v === 1 || v === '1' || v === 'true'; } catch (e) { return false; }
 }
 
@@ -168,11 +168,11 @@ function renewalSweep() {
           if (ids.length) {
             NT.notify(ids, { title: 'تجديد تأمين مستحق', body: (r.plate || r.unit_code) + ' — الوثيقة ' + (r.policy_no || 'غير مسجّلة') + ' تنتهي ' + r.exp + (r.expired ? ' (منتهية)' : ' (باقي ' + r.days_left + ' يوم)') + '. التجديد محتاج تأكيدك.', url: '/insure-renewals.html', tag: 'insure-renew-' + r.unit_table + '-' + r.unit_code, kind: 'insurance', type: 'insurance', ref_type: 'insurance', ref_code: String(r.unit_code) });
           }
-        } catch (e) { }
+        } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
         D.db.prepare('UPDATE insure_renewals SET notified_at=? WHERE id=?').run(now, row.id);
         notified++;
       }
-    } catch (e) { }
+    } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
   }
   return { ok: true, lead_days: due.lead_days, due: due.rows.length, created, notified };
 }
@@ -193,11 +193,11 @@ function renew(unitTable, unitCode, data, u) {
   const amount = data && data.amount != null && +data.amount > 0 ? +data.amount : null;
   const by = (u && u.username) || 'system', now = D.now();
   D.db.prepare('UPDATE ' + table + ' SET insurance_policy_no=?, insurance_company=?, insurance_exp=? WHERE code=?').run(policyNo, company, exp, code);
-  if (amount != null) { try { D.db.prepare('UPDATE ' + table + ' SET insurance_amount_egp=? WHERE code=?').run(amount, code); } catch (e) { } }
+  if (amount != null) { try { D.db.prepare('UPDATE ' + table + ' SET insurance_amount_egp=? WHERE code=?').run(amount, code); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } } }
   try {
     D.db.prepare("UPDATE insure_renewals SET status='renewed', renewed_at=?, renewed_by=?, new_policy_no=?, new_company=?, new_exp=?, new_amount=?, note=? WHERE unit_table=? AND unit_code=? AND status='pending'")
       .run(now, by, policyNo, company, exp, amount, String((data && data.note) || '').slice(0, 300) || null, table, code);
-  } catch (e) { }
+  } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
   D.audit(by, 'insure_renew', table, code, { before: { policy_no: row.insurance_policy_no || null, exp: row.insurance_exp || null }, after: { policy_no: policyNo, exp }, amount });
   D.bump();
   return { ok: true, unit: code, table, policy_no: policyNo, company, exp, amount };
