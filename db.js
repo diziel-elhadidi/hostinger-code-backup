@@ -383,9 +383,20 @@ function migrate() {
     by_user TEXT, ip TEXT, note TEXT, doc_no TEXT, attachment_id INTEGER,
     void INTEGER NOT NULL DEFAULT 0, void_reason TEXT, void_by TEXT, void_at TEXT, created_at TEXT NOT NULL)`);
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS custody_acks_one ON custody_acks(operation, party) WHERE void=0');
+  // 2026-12-20: بنود مصاريف الطريق (كارتة/بوابات/موازين) والنثريات تتضاف لقايمة المصروفات المحفوظة مرة واحدة (من غير ما تمسح بند زوّده محمد)
+  try {
+    if (!flag('exp_cats_road_v1')) {
+      const row = db.prepare("SELECT v FROM settings WHERE k='lists'").get(); const L = row && JSON.parse(row.v);
+      if (L && Array.isArray(L.expense_categories)) {
+        for (const c of ['كارتة الطريق', 'بوابات', 'موازين', 'نثريات']) if (!L.expense_categories.includes(c)) L.expense_categories.push(c);
+        db.prepare("INSERT INTO settings(k,v) VALUES('lists',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(L));
+      }
+      setFlag('exp_cats_road_v1');
+    }
+  } catch (e) { console.error('exp_cats_road_v1: ' + (e && e.message)); }
 }
 // نسخة احتياطية كاملة قبل أي ترقية: لو إصدار البيانات المخزّن مختلف عن إصدار الكود، تتاخد نسخة من القاعدة قبل أي تغيير فيها (لا تُمسح تلقائياً)
-const SCHEMA_VER = '2026-12-20-wp13-custody-acks';   // WP-13: جدول إقرارات العهدة (سواق + عميل) وأعمدة مكان/وقت العهدة والتفويض. قبلها: 2026-12-07-advisor-chat-bots   // 4 نوفمبر: خانة الإيميل للعميل المحتمل (leads.email). قبلها: 2026-11-04-automation — 4 نوفمبر: جداول الأتمتة (auto_rules و auto_log و auto_sent). قبلها: 2026-10-28-squotes2 — 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
+const SCHEMA_VER = '2026-12-20-roadexp';   // WP-13: جدول إقرارات العهدة (سواق + عميل) وأعمدة مكان/وقت العهدة والتفويض. قبلها: 2026-12-07-advisor-chat-bots   // 4 نوفمبر: خانة الإيميل للعميل المحتمل (leads.email). قبلها: 2026-11-04-automation — 4 نوفمبر: جداول الأتمتة (auto_rules و auto_log و auto_sent). قبلها: 2026-10-28-squotes2 — 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
 (function preUpgradeBackup() {
   try {
     if (!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='settings'").get()) return;   // قاعدة جديدة فاضية
