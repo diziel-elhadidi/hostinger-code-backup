@@ -11,6 +11,7 @@
     if (document.getElementById('kpi-css')) return;
     var s = document.createElement('style'); s.id = 'kpi-css';
     s.textContent = [
+      '.kpi-scroll{overflow-x:auto;max-width:100%}',
       '.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0}',
       '.kpi-c{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:12px 14px}',
       '.kpi-c .l{font-size:12.5px;color:var(--mut,#667089);font-weight:700}',
@@ -35,17 +36,18 @@
   function nf(v, d) { return v == null || v === '' ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: d == null ? 1 : d }); }
   function money(v) { return v == null || v === '' ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 }); }
   function pctTxt(v) { return v == null ? '—' : nf(v, 1) + '%'; }
-  function deltaTxt(v, unit) {
+  function deltaTxt(v, unit, invert) {
     if (v == null) return h('span', { class: 'muted' }, 'مفيش مقارنة');
-    var up = v >= 0;
-    return h('span', { style: 'color:' + (up ? '#1a7f4b' : '#b3261e') }, (up ? '▲ ' : '▼ ') + nf(Math.abs(v), 1) + (unit || ''));
+    var up = v >= 0, good = invert ? !up : up;
+    return h('span', { style: 'color:' + (good ? '#1a7f4b' : '#b3261e') }, (up ? '▲ ' : '▼ ') + nf(Math.abs(v), 1) + (unit || ''));
   }
   function monthInput(val, onchange) {
     var i = h('input', { type: 'month', value: val, style: 'padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-family:inherit' });
     i.onchange = function () { if (i.value) onchange(i.value); };
     return i;
   }
-  function table(head, rows) {
+  function table(head, rows) { return h('div', { class: 'kpi-scroll' }, tableRaw(head, rows)); }
+  function tableRaw(head, rows) {
     return h('table', { class: 'kpi-tbl' },
       h('thead', {}, h('tr', {}, head.map(function (x) { return h('th', {}, x); }))),
       h('tbody', {}, rows));
@@ -79,7 +81,7 @@
       grid.append(h('div', { class: 'kpi-c ' + c.status },
         h('div', { class: 'l' }, c.label + (c.target != null ? ' · الهدف ' + c.target + c.unit : '')),
         h('div', { class: 'n' }, val),
-        h('div', { class: 'd' }, 'مقارنة بالشهر السابق: ', deltaTxt(c.delta, c.unit)),
+        h('div', { class: 'd' }, 'مقارنة بالشهر السابق: ', deltaTxt(c.delta, c.unit, c.key === 'deficit')),
         h('div', { class: 'h' }, c.hint)));
     });
     body.append(grid);

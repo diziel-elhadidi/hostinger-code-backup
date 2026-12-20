@@ -11,6 +11,7 @@
     if (document.getElementById('sop-css')) return;
     var s = document.createElement('style'); s.id = 'sop-css';
     s.textContent = [
+      '.sop-scroll{overflow-x:auto;max-width:100%}',
       '.sop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}',
       '.sop-c{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:12px 14px}',
       '.sop-c .l{font-size:12.5px;color:var(--mut,#667089);font-weight:700}',
@@ -32,7 +33,8 @@
     document.head.appendChild(s);
   }
   var nf = function (v, d) { return v == null || v === '' ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: d == null ? 1 : d }); };
-  function table(head, rows) { return h('table', { class: 'sop-tbl' }, h('thead', {}, h('tr', {}, head.map(function (x) { return h('th', {}, x); }))), h('tbody', {}, rows)); }
+  function table(head, rows) { return h('div', { class: 'sop-scroll' }, tableRaw(head, rows)); }
+  function tableRaw(head, rows) { return h('table', { class: 'sop-tbl' }, h('thead', {}, h('tr', {}, head.map(function (x) { return h('th', {}, x); }))), h('tbody', {}, rows)); }
   function overlay(build) {
     var box = h('div', { class: 'sop-box' });
     var ov = h('div', { class: 'sop-ovl', onclick: function (e) { if (e.target === ov) ov.remove(); } }, box);

@@ -11,6 +11,7 @@
     if (document.getElementById('cap-css')) return;
     var s = document.createElement('style'); s.id = 'cap-css';
     s.textContent = [
+      '.cap-scroll{overflow-x:auto;max-width:100%}',
       '.cap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:10px 0}',
       '.cap-c{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:12px 14px}',
       '.cap-c .l{font-size:12.5px;color:var(--mut,#667089);font-weight:700}',
@@ -36,7 +37,8 @@
   var nf = function (v, d) { return v == null || v === '' ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: d == null ? 1 : d }); };
   var money = function (v) { return v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 }); };
   var pctTxt = function (v) { return v == null ? '—' : nf(v, 1) + '%'; };
-  function table(head, rows) {
+  function table(head, rows) { return h('div', { class: 'cap-scroll' }, tableRaw(head, rows)); }
+  function tableRaw(head, rows) {
     return h('table', { class: 'cap-tbl' }, h('thead', {}, h('tr', {}, head.map(function (x) { return h('th', {}, x); }))), h('tbody', {}, rows));
   }
   function overlay(build) {
@@ -74,7 +76,7 @@
     var r = await api('capacity/routes?month=' + encodeURIComponent(MONTH) + '&date=' + encodeURIComponent(DATE));
     var short = r.routes.filter(function (x) { return x.gap < 0; }).length;
     body.append(h('div', { class: 'cap-grid' },
-      h('div', { class: 'cap-c' }, h('div', { class: 'l' }, 'عربيات متاحة يوم ' + r.date), h('div', { class: 'n' }, r.available_total + ' / ' + r.trucks_total)),
+      h('div', { class: 'cap-c' }, h('div', { class: 'l' }, 'عربيات متاحة يوم ' + r.date), h('div', { class: 'n', dir: 'ltr', style: 'text-align:right' }, r.available_total + ' / ' + r.trucks_total)),
       h('div', { class: 'cap-c ' + (short ? 'bad' : 'ok') }, h('div', { class: 'l' }, 'خطوط عليها نقص تغطية'), h('div', { class: 'n' }, short)),
       h('div', { class: 'cap-c' }, h('div', { class: 'l' }, 'خطوط متابَعة'), h('div', { class: 'n' }, r.routes.length)),
       h('div', { class: 'cap-c ' + (r.alerts.length ? 'warn' : 'ok') }, h('div', { class: 'l' }, 'تنبيهات'), h('div', { class: 'n' }, r.alerts.length))));

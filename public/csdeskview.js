@@ -11,6 +11,7 @@
     if (document.getElementById('csd-css')) return;
     var s = document.createElement('style'); s.id = 'csd-css';
     s.textContent = [
+      '.csd-scroll{overflow-x:auto;max-width:100%}',
       '.csd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}',
       '.csd-c{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:12px 14px}',
       '.csd-c .l{font-size:12.5px;color:var(--mut,#667089);font-weight:700}',
@@ -34,7 +35,8 @@
     document.head.appendChild(s);
   }
   var nf = function (v, d) { return v == null || v === '' ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: d == null ? 1 : d }); };
-  function table(head, rows) { return h('table', { class: 'csd-tbl' }, h('thead', {}, h('tr', {}, head.map(function (x) { return h('th', {}, x); }))), h('tbody', {}, rows)); }
+  function table(head, rows) { return h('div', { class: 'csd-scroll' }, tableRaw(head, rows)); }
+  function tableRaw(head, rows) { return h('table', { class: 'csd-tbl' }, h('thead', {}, h('tr', {}, head.map(function (x) { return h('th', {}, x); }))), h('tbody', {}, rows)); }
   function overlay(build) {
     var box = h('div', { class: 'csd-box' });
     var ov = h('div', { class: 'csd-ovl', onclick: function (e) { if (e.target === ov) ov.remove(); } }, box);
@@ -114,7 +116,7 @@
   async function sat(body, main) {
     var s = await api('csdesk/satisfaction?month=' + encodeURIComponent(MONTH));
     body.append(h('div', { class: 'csd-grid' },
-      h('div', { class: 'csd-c ' + (s.status === 'none' ? '' : (s.status === 'ok' ? 'ok' : 'bad')) }, h('div', { class: 'l' }, 'متوسط الرضا (من ٥) · الهدف ' + s.target), h('div', { class: 'n' }, s.avg == null ? '—' : nf(s.avg, 2))),
+      h('div', { class: 'csd-c ' + (s.status === 'none' ? '' : (s.status === 'ok' ? 'ok' : 'bad')) }, h('div', { class: 'l' }, 'متوسط الرضا (من ٥)'), h('div', { class: 'n' }, s.avg == null ? '—' : nf(s.avg, 2)), h('div', { class: 'l', style: 'font-weight:400' }, 'الهدف ' + s.target)),
       h('div', { class: 'csd-c' }, h('div', { class: 'l' }, 'تقييمات'), h('div', { class: 'n' }, s.count)),
       h('div', { class: 'csd-c' }, h('div', { class: 'l' }, 'نقلات منفّذة'), h('div', { class: 'n' }, s.delivered)),
       h('div', { class: 'csd-c' }, h('div', { class: 'l' }, 'نسبة الاستجابة'), h('div', { class: 'n' }, s.response_rate == null ? '—' : nf(s.response_rate, 1) + '%'))));
