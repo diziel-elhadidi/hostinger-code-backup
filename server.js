@@ -831,11 +831,9 @@ function prepare(e, input, u, existing, opts = {}) {
     // 2026-12-09: حالة الرحلة لازم تكون واحدة من الستة — الحالة الفاضية كانت بتتخزن وتلغي حالة النقلة
     if ('status' in out && !['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(out.status || '').trim())) throw bad('اختار حالة صحيحة للرحلة');
     if (full.status === 'ملغاة' && (!existing || existing.status !== 'ملغاة')) {
-      if (!String(full.cancel_reason || '').trim()) throw bad('سبب الإلغاء مطلوب عند إلغاء الرحلة. اكتبه في (cancel_reason)');
-      if (ex && (ex._clinked > 0 || ex._slinked > 0 || ex._others > 0)) throw bad('فيه دفعات مسجلة على النقلة. الغِ قيود الدفعات أولاً من صفحة الحسابات.');
-      if (ex && ex._settled) throw bad('النقلة معتمدة للصرف للمورد. الإدارة تلغي اعتماد التسوية أولاً.');
-      if (ex && ex._rent_all.some(b => b._on || b._wait)) throw bad('على النقلة فواتير إيجار. الغِها أو ارفضها أولاً من (فواتير الإيجار).');
-      if (ex && (nz(ex.c_custody) || nz(ex.s_custody))) throw bad('على النقلة عُهد سارية. الغِ العُهد أولاً من سجل العُهد.');
+      // UJ-LOAD-34: شروط إلغاء النقلة في الطريق — في opcancel.js عشان تتختبر لوحدها
+      const _oc = require('./opcancel').check(full, ex);
+      if (!_oc.ok) throw bad(_oc.msg);
     }
     // بعد اعتماد التسوية حساب المورد يتقفل
     if (ex && ex._settled) {
