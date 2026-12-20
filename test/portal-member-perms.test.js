@@ -62,6 +62,15 @@ const call = async (uid, pp) => {
   const n = await call(memberNone, ['projects', pj]);
   ok(n.code === 200 && n.out.money === null && Array.isArray(n.out.trips_list), 'perms فاضية = مفيش تقييد صلاحيات المشروع (والفلوس لسه مربوطة بصلاحية الحساب)', { money: n.out.money });
 
+  // المشروع الداخلي: مايظهرش للعميل ولا في تفاصيله
+  const pjInt = D.insert('projects', { name: 'مقر داخلي', status: 'نشط', client: cl.code, internal: 'نعم' }, 'test');
+  const pjIntCode = (pjInt && pjInt.code) || pjInt;
+  db.prepare("UPDATE projects SET client=?, internal='نعم' WHERE code=?").run(cl.code, pjIntCode);
+  const li = await call(owner, ['projects']);
+  ok(li.code === 200 && !(li.out.projects || []).some((x) => x.code === pjIntCode), 'المشروع الداخلي مش في قايمة العميل', (li.out.projects || []).map((x) => x.code));
+  const di = await call(owner, ['projects', pjIntCode]);
+  ok(di.code === 404, 'المشروع الداخلي = 404 على مسار العميل', di.code);
+
   const st = await call(memberTrips, ['statement']);
   ok(st.out === null || st.code === 403, 'عضو بصلاحية trips بس: مفيش كشف حساب', { code: st.code, out: st.out });
 

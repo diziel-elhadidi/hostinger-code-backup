@@ -83,7 +83,7 @@ function summary(c, project, opts) {
 function all(c, opts) {
   const o2 = opts || {};
   const only = o2.only ? new Set([...o2.only].map(String)) : null;
-  const rows = (c.R.projects || []).filter((p) => (!o2.client || String(p.client || '') === String(o2.client)) && (!only || only.has(String(p.code))));
+  const rows = (c.R.projects || []).filter((p) => (o2.internal === true || String(p.internal || 'لا') !== 'نعم') && (!o2.client || String(p.client || '') === String(o2.client)) && (!only || only.has(String(p.code))));
   return rows.map((p) => summary(c, p, o2));
 }
 

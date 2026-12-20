@@ -2311,13 +2311,13 @@ async function route(ctx) {
     if (p[1] === 'projects' && !p[2]) {   // WP-06 (2026-12-20): مشاريع العميل — قايمة بملخص كل مشروع (مكان + أدوار + نقلات + فلوس + تقدم)
       const x = context(u); if (!x) throw nf(); if (x.kind !== 'client') throw nf();
       const sc = projectScopeOf(u); const PA = require('./projagg');
-      const rows = D.db.prepare("SELECT * FROM projects WHERE UPPER(COALESCE(client,''))=UPPER(?) ORDER BY COALESCE(due,'') , id").all(x.p.code);
+      const rows = D.db.prepare("SELECT * FROM projects WHERE UPPER(COALESCE(client,''))=UPPER(?) AND COALESCE(internal,'لا')<>'نعم' ORDER BY COALESCE(due,'') , id").all(x.p.code);   // مشاريع داخلية مش بتظهر للعميل
       const list = rows.filter(r => inProj(sc, r.code)).map((r) => { const mp = memberPermsOf(u, r.code); const _m = !!x.perms.accounts && (!mp || mp.has('money')); const _t = (!mp || mp.has('tasks')); const sum0 = PA.summary(x.c, r, { money: _m, tasks: _t }); if (mp && !mp.has('trips')) { sum0.trips = { total: 0, active: 0, delivered: 0, open: 0, pct: 0 }; sum0.progress_pct = 0; } return Object.assign(sum0, { updated_at: r.updated_at || r.created_at || null, can_manage: !!x.perms.owner, perms: mp ? [...mp] : null }); });
       return send(res, 200, { projects: list, can_create: !!x.perms.owner, scoped: !!sc }), true;
     }
     if (p[1] === 'projects' && p[2] && !p[3]) {   // WP-06: تفاصيل مشروع — نقلاته وفلوسه وتقدمه (معزول على عميل الطرف)
       const x = context(u); if (!x) throw nf(); if (x.kind !== 'client') throw nf();
-      const row = D.db.prepare("SELECT * FROM projects WHERE code=? AND UPPER(COALESCE(client,''))=UPPER(?)").get(String(p[2]), x.p.code);
+      const row = D.db.prepare("SELECT * FROM projects WHERE code=? AND UPPER(COALESCE(client,''))=UPPER(?) AND COALESCE(internal,'لا')<>'نعم'").get(String(p[2]), x.p.code);
       if (!row) throw nf('المشروع مش موجود على حسابك');   // عزل: مشروع عميل تاني = مش موجود
       const sc = projectScopeOf(u); if (sc && !inProj(sc, row.code)) throw forbid('المشروع ده مش ضمن مشاريعك');
       const PA = require('./projagg'); const mp = memberPermsOf(u, row.code); const canTrips = !mp || mp.has('trips'), canMoney = !!x.perms.accounts && (!mp || mp.has('money')), canTasks = !mp || mp.has('tasks');
