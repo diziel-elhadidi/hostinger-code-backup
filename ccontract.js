@@ -43,6 +43,8 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const c = D.db.prepare('SELECT * FROM client_contracts WHERE id=?').get(+p[1]);
     if (!c) throw nf('العقد غير موجود');
     if (c.status === 'مرفوض') throw bad('العقد مرفوض — لن يُسعّر.');
+    // UJ-CT-03: العقد الموقّع ملف ثابت — مفيش إعادة تسعير بعد التوقيع (البصمة هي المرجع)
+    try { require('./contractsign').assertEditable(c.id); } catch (e) { throw bad(e.message); }
     const b = await readBody(req);
     const price = Number(b.price);
     if (!(price > 0)) throw bad('اكتب السعر (رقم أكبر من صفر)');
