@@ -89,6 +89,26 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (p[0] !== 'growth') return false; const ok = (x) => (send(res, 200, x), true);
   // 2026-12-11 (EX-000041): تقرير الإحالة لكل مستقطب — نفس صلاحية تقرير المستقطبين (incomplete.js)
   if (p[1] === 'referrers' && method === 'GET') { const RR = ['admin', 'executive', 'data', 'sales']; if (!RR.includes(u.role)) throw forbid('تقرير الإحالة للإدارة والمبيعات والبيانات'); return ok(require('./referral').report()); }
+  // ----- UJ-RF-2: كود مُصدر من الشركة (بيوصل على واتساب) -----
+  // الكود مربوط بنوع التسجيل ورقم الموبايل، يتستخدم مرة واحدة، وله مدة من الإعدادات (referral_code_ttl_min).
+  // الموظف بيولّده ويبعت نص واتساب جاهز بإيده — الكود ما بيظهرش في أي مكان قبل التوليد.
+  if (p[1] === 'codes') {
+    const CD = require('./codes');
+    const ISSUE = ['admin', 'executive'];   // قرار main 2026-12-21: إصدار الأكواد للإدارة بس — التشغيل مش بيصدر أكواد تسجيل
+    if (!ISSUE.includes(String(u.role))) throw forbid('أكواد التسجيل للتشغيل والإدارة');
+    const company = (D.getSettings() || {}).company_name;
+    if (method === 'GET' && !p[2]) return ok({ codes: CD.list({ status: url.searchParams.get('status') || undefined }).map((c) => Object.assign(c, { whatsapp: CD.whatsappText(CD.row(c.id), company) })), kinds: CD.KINDS, kind_names: CD.KIND_NAMES, ttl_min: CD.ttlMin(), required: CD.requiredKinds(), note: 'الكود بيتولّد للسيرفر وبيتبعت يدوي على واتساب، مربوط بنوع الحساب والرقم، ويتستخدم مرة واحدة.' });
+    if (method === 'POST' && !p[2]) {
+      const b = await readBody(req) || {};
+      const r = CD.issue({ kind: String(b.kind || ''), phone: String(b.phone || '').replace(/\D/g, ''), agent: b.agent ? String(b.agent).toUpperCase() : null, by: u.username, note: clip(b.note, 200) || null, bad });
+      D.audit(u.username, 'referral_code_issue', 'referral_codes', CD.pretty(r.code), { kind: r.kind, phone: r.phone });
+      return ok({ code: CD.view(r), whatsapp: CD.whatsappText(r, company) });
+    }
+    const id = +p[2];
+    if (method === 'POST' && p[3] === 'revoke') { if (!CD.revoke(id, u.username)) throw bad('الكود مش صادر أو اتستخدم/اتلغى'); return ok({ ok: true }); }
+    if (method === 'POST' && p[3] === 'renew') { if (!CD.renew(id, u.username)) throw bad('الكود مش صادر أو اتستخدم/اتلغى'); const r = CD.row(id); return ok({ code: CD.view(r), whatsapp: CD.whatsappText(r, company) }); }
+    throw nf();
+  }
   if (!mayEdit(u) && !mayRewards(u)) throw forbid('مركز النمو للإدارة والمبيعات والحسابات');
   const sub = p[1];
   if (sub === 'meta' && method === 'GET') return ok({ channels: CHANNELS, audiences: AUDIENCES, kinds: KINDS, states: STATES, social: socialLinks(), ai: aiStatus(), rewards: { enabled: D.getSettings().rewards_enabled !== false, value: +D.getSettings().reward_referral_value || 0 } });
