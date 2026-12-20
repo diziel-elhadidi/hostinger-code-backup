@@ -9331,9 +9331,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   basisSel.addEventListener('change', paintBasis);
   const papersReq = () => !(PORTAL && PORTAL.home && PORTAL.home.settings && PORTAL.home.settings.unload_papers_required === false);   // 2026-12-07: إجباري حسب إعداد unload_papers_required
-  const unloadPapersSel = sel(['أوراق ورقية', 'واتساب + توقيع إلكتروني'], '— اختار —');   // 2026-12-07 (قرار محمد): العميل يختار ورق ولا واتساب وتوقيع إلكتروني
+  const PAPERS_PAPER = 'ورقية من العميل — توصيلها بعمولة', PAPERS_WA = 'تسليم واتساب', PAPERS_ESIGN = 'توقيع إلكتروني مجاني';   // UJ-ORDER-13: البوليصة بتتسلم بواحدة من تلات طرق (قرار محمد)
+  const unloadPapersSel = sel([PAPERS_PAPER, PAPERS_WA, PAPERS_ESIGN], '— اختار —');
   const papersNote = h('div', { class: 'field full muted', style: 'display:none;font-size:13px;line-height:1.6' }, '');
-  const paintPapers = () => { const y = String(unloadPapersSel.value || '') === 'أوراق ورقية'; papersNote.style.display = y ? '' : 'none'; if (y) papersNote.textContent = 'هنبلّغ مدير الشاحنة، وتكلفة إرسال الورق عليه، والعنوان: ' + ([w.to_place && w.to_place.value, w.to_desc && w.to_desc.value].filter(Boolean).join(' — ') || 'مكان التفريغ'); };
+  const paintPapers = () => { const v = String(unloadPapersSel.value || ''); papersNote.style.display = v ? '' : 'none'; if (v === PAPERS_PAPER) papersNote.textContent = 'البوليصة ورقية من العميل: بنستلمها ونوصّلها لمكان التسليم، والعمولة تتحسب على العميل حسب الإعدادات. العنوان: ' + ([w.to_place && w.to_place.value, w.to_desc && w.to_desc.value].filter(Boolean).join(' — ') || 'مكان التفريغ'); else if (v === PAPERS_WA) papersNote.textContent = 'تسليم البوليصة على واتساب — مفيش ورق ومفيش عمولة.'; else if (v === PAPERS_ESIGN) papersNote.textContent = 'توقيع إلكتروني مجاني — مفيش ورق ومفيش عمولة.'; };
   unloadPapersSel.addEventListener('change', paintPapers);
   const paneB = h('div', {},
     h('div', { class: 'dz-sec-h' }, '13. الدفع — 14. السداد'),
@@ -9354,9 +9355,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       fld('permit_exp', 'صلاحية التصريح (تاريخ الانتهاء)', h('input', { type: 'date' })),
       projSel ? fld('project', 'المشروع / المصنع (اختياري)', projSel) : null,
       fld('notes', 'ملاحظات (تفاصيل التحميل، رقم التواصل…)', h('textarea', { rows: 2 }), true)),
-    h('div', { class: 'dz-sec-h' }, '17. أوراق التفريغ'),
+    h('div', { class: 'dz-sec-h' }, '17. البوليصة'),
     h('div', { class: 'grid' },
-      fld('unload_papers', 'أوراق التفريغ: ورق أم واتساب وتوقيع إلكتروني؟ *', unloadPapersSel, false, 'لو «أوراق ورقية»: بنبلّغ مدير الشاحنة، وتكلفة إرسال الورق عليه، وبنبعتله عنوان التفريغ. لو «واتساب + توقيع إلكتروني»: مفيش ورق ومفيش تكلفة.'),
+      fld('unload_papers', 'البوليصة: إزاي تتسلم؟ *', unloadPapersSel, false, 'ورقية من العميل: بنستلمها ونوصّلها بعمولة. تسليم واتساب: مفيش ورق ومفيش عمولة. توقيع إلكتروني: مجاني.'),
       papersNote),
     h('div', { class: 'dz-sec-h' }, 'السعر شامل أم غير شامل؟'),
     h('div', { class: 'field full' }, h('label', {}, 'أساس السعر *'), basisSel),
@@ -9508,7 +9509,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (!w.det_load_yn.value) miss.push('حسبة عطلة التحميل');
       if (!w.det_unload_yn.value) miss.push('حسبة عطلة التفريغ');
       const tdv = String(w.trip_days.value || '').trim(); if (tdv && !(+tdv > 0)) miss.push('مدة الرحلة (أيام)');
-      if (papersReq() && !w.unload_papers.value) miss.push('أوراق التفريغ: ورق ولا واتساب وتوقيع إلكتروني؟');
+      if (papersReq() && !w.unload_papers.value) miss.push('البوليصة: اختار طريقة التسليم (ورقية من العميل / واتساب / توقيع إلكتروني)');
       if (!priceState) miss.push('ردّك على السعر (أوافق / أقترح سعر / أطلب تسعير من الوكلاء)');
       if (priceState === 'counter' && !(+counterIn.value > 0)) miss.push('السعر المقترح');
     }
