@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>توقيع العقد — ديزل</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#1c2530;--mut:#6b7a8d;--line:#e3e8ee;--acc:#0f6d5c;--bad:#b3261e;--warn:#8a5a00}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI",Tahoma,Arial,sans-serif}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+  h1{font-size:19px;margin:0}.sub{color:var(--mut);font-size:13px}
+  main{padding:18px;display:grid;gap:16px;max-width:1000px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  h2{font-size:15px;margin:0 0 4px}.hint{color:var(--mut);font-size:12.5px;margin:0 0 10px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+  th{color:var(--mut);font-weight:600;font-size:12.5px}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;background:#eef2f6;color:var(--mut)}
+  .pill.ok{background:#e7f4f0;color:var(--acc)}.pill.bad{background:#fdecea;color:var(--bad)}.pill.warn{background:#fff4e0;color:var(--warn)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px}
+  label{display:grid;gap:3px;font-size:12.5px;color:var(--mut)}
+  input,button{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  button{background:var(--acc);color:#fff;border-color:transparent;cursor:pointer}
+  button[disabled]{opacity:.5;cursor:not-allowed}
+  .empty{color:var(--mut);font-size:13px;padding:10px 0}
+  .err{background:#fdecea;color:var(--bad);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px;display:none}
+  .okmsg{background:#e7f4f0;color:var(--acc);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px;display:none}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:10px;font-size:13px;background:#fbfcfd}
+</style>
+</head>
+<body>
+<header>
+  <h1>توقيع العقد</h1>
+  <span class="sub">التوقيع بيتم على نسخة ثابتة من العقد — بعد التوقيع مفيش تعديل</span>
+</header>
+<main>
+  <div class="err" id="err"></div>
+  <div class="okmsg" id="ok"></div>
+
+  <section>
+    <h2>١) اطلب كود التوقيع</h2>
+    <p class="hint" id="ttl">الكود بيتبعت على حسابك في التطبيق. مدة صلاحية الكود بتتحدد من الإعدادات.</p>
+    <div class="row">
+      <label>رقم العقد<input id="cid" placeholder="123" inputmode="numeric"></label>
+      <button id="start">ابعت الكود</button>
+    </div>
+    <div class="box" id="startinfo" style="display:none;margin-top:10px"></div>
+  </section>
+
+  <section>
+    <h2>٢) وقّع</h2>
+    <p class="hint">اكتب اسمك الكامل زي ما هو في العقد، والكود اللي وصلك. التوقيع بيتم على النسخة اللي اتبعتتلك — لو العقد اتغيّر، الطلب بيترفض.</p>
+    <div class="row">
+      <label>الاسم الكامل<input id="name" placeholder="محمد أحمد علي"></label>
+      <label>الكود<input id="code" placeholder="000000" inputmode="numeric" autocomplete="one-time-code"></label>
+      <button id="sign">أوقّع العقد</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>سجل التوقيع</h2>
+    <p class="hint">الاسم · الوقت · IP · بصمة النسخة · إصدار العقد. التصدير للستاف (المحامي).</p>
+    <table><thead><tr><th>#</th><th>الإصدار</th><th>الحالة</th><th>الاسم</th><th>وقت التوقيع</th><th>IP</th><th>بصمة النسخة</th></tr></thead><tbody id="log"><tr><td colspan="7" class="empty">اكتب رقم العقد فوق وشوف السجل.</td></tr></tbody></table>
+    <div class="row"><button id="export">تصدير السجل (CSV)</button></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (v) => { const s = String(v == null ? '' : v); const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] + ' ' + m[4] + ':' + m[5] : (s ? s.slice(0, 16) : '—'); };
+// إصدار العقد: رقم العقد للعرض، والباقي (سعر/صلاحية) في عنوان الخانة — مفيش مفتاح داخلي في الواجهة
+const docVer = (v) => { const parts = String(v == null ? '' : v).split('|'); const no = parts[0] || '—'; const price = parts[2] ? Number(parts[2]).toLocaleString('en-US') : null; const until = parts[3] ? fmt(parts[3]) : null; return { no, title: [price ? 'سعر ' + price : null, until ? 'صالح حتى ' + until : null].filter(Boolean).join(' · ') }; };
+function fail(e) { const el = $('err'); el.style.display = 'block'; el.textContent = String((e && e.message) || e); $('ok').style.display = 'none'; }
+function good(t) { const el = $('ok'); el.style.display = 'block'; el.textContent = t; $('err').style.display = 'none'; }
+async function api(path, opts) {
+  const r = await fetch('/api/contract-sign/' + path, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } }, opts || {}));
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || j.message || ('خطأ ' + r.status));
+  return j;
+}
+async function loadConfig() {
+  const c = await api('config');
+  if (c.need_setting) { $('ttl').innerHTML = '<span class="pill bad">محتاج إعداد</span> مدة صلاحية كود التوقيع مش مضبوطة — تتحدد من الإعدادات (contract_sign.code_ttl_min).'; $('start').disabled = true; $('sign').disabled = true; }
+  else { $('ttl').textContent = 'الكود صالح ' + c.ttl_min + ' دقيقة — يتحدد من الإعدادات.'; }
+}
+async function loadLog() {
+  const id = +$('cid').value; if (!id) return;
+  const j = await api('log?contract=' + id);
+  const el = $('log');
+  if (!j.rows || !j.rows.length) { el.innerHTML = '<tr><td colspan="7" class="empty">مفيش طلبات توقيع على العقد ده.</td></tr>'; return; }
+  el.innerHTML = j.rows.map((x) => { const dv = docVer(x.doc_version); return '<tr><td>' + x.id + '</td><td title="' + esc(dv.title) + '">' + esc(dv.no) + '</td><td>' + (x.status === 'signed' ? '<span class="pill ok">موقّع</span>' : x.status === 'pending' ? '<span class="pill warn">مستني</span>' : x.status === 'expired' ? '<span class="pill bad">انتهى</span>' : '<span class="pill">' + esc(x.status) + '</span>') + '</td><td>' + esc(x.signer_name || '—') + '</td><td>' + esc(x.signed_at ? fmt(x.signed_at) : '—') + '</td><td>' + esc(x.ip || '—') + '</td><td dir="ltr" style="font-family:monospace;font-size:11px">' + esc((x.snapshot_hash || '').slice(0, 16) || '—') + '</td></tr>'; }).join('');
+}
+$('start').onclick = async () => {
+  try {
+    const j = await api('start', { method: 'POST', body: JSON.stringify({ contract_id: +$('cid').value }) });
+    $('startinfo').style.display = 'block';
+    $('startinfo').innerHTML = 'طلب توقيع رقم <b>' + j.signature_id + '</b> · بصمة النسخة <span dir="ltr" style="font-family:monospace">' + esc(String(j.hash).slice(0, 16)) + '…</span><br>الكود اتبعت على حسابك. صالح لحد ' + esc(fmt(j.expires_at)) + (j.warning ? '<br><span style="color:#8a5a00">' + esc(j.warning) + '</span>' : '');
+    good('الكود اتبعت على حسابك في التطبيق.');
+    loadLog();
+  } catch (e) { fail(e); }
+};
+$('sign').onclick = async () => {
+  try {
+    const j = await api('sign', { method: 'POST', body: JSON.stringify({ contract_id: +$('cid').value, full_name: $('name').value, code: $('code').value }) });
+    good('تم التوقيع — ' + (j.contract_no || ('#' + j.contract_id)) + ' · ' + esc(j.name) + ' · ' + fmt(j.signed_at) + '. العقد مقفول، وأي تعديل بعده محتاج ملحق.');
+    loadLog();
+  } catch (e) { fail(e); }
+};
+$('export').onclick = async () => {
+  try {
+    const r = await fetch('/api/contract-sign/export', { credentials: 'same-origin' });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || ('خطأ ' + r.status));
+    const blob = new Blob([j.csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'contract-signatures.csv'; a.click();
+    good('اتصدّر ' + j.count + ' توقيع.');
+  } catch (e) { fail(e); }
+};
+$('cid').addEventListener('change', () => loadLog().catch(fail));
+const q = new URLSearchParams(location.search).get('c');
+if (q) $('cid').value = q;
+loadConfig().catch(fail);
+if (q) loadLog().catch(fail);
+</script>
+</body>
+</html>
