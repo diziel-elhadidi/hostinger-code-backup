@@ -31,8 +31,9 @@ const { spawn } = require('node:child_process');
 // الحد الحقيقي ضرب يوم 2026-12-15 عند 102 جيجا والأرشيف فشل بـ"Disk quota exceeded" وهو لا يزال يقول 9.6 تيرا فارغة.
 // الحساب بـdu في الخلفية، مرة كل ساعة كحد أقصى، وعمره لا يُحسب على مسار الطلب.
 const QUOTA_GB = 102, QUOTA_WARN_GB = 80, QUOTA_DOWN_GB = 92;
-// إعادة قياس كل ساعة في الخلفية
-const QUOTA_REFRESH_MS = 60 * 60 * 1000;
+// قرار main 2026-12-20: المؤشر مايقولش «تحت» من رقم قديم. القياس الحقيقي بياخد ~٧ ثواني (du على ٩٠ جيجا)،
+// فبيتعاد في الخلفية كل ٥ دقايق كحد أقصى، وأي رقم أقدم من كده بيتقال عنه «بيتقاس» مش «تحت».
+const QUOTA_REFRESH_MS = 5 * 60 * 1000;
 // 2026-12-15 18:08 (main): حد التقادم لازم يبقى أكبر من دورة إعادة القياس،
 // وإلا نص كل ساعة الصفحة تقول degraded والاستخدام ٢٠٪. ٧٥ دقيقة = ساعة + ربع ساعة سماحية.
 const QUOTA_STALE_MS = 75 * 60 * 1000;
@@ -73,6 +74,8 @@ function quotaCheck(home, dataDir) {
     if (!_q.used) return { status: 'checking', note: 'كوتا الحساب: أول قياس لا يزال جاريًا', quota_gb: QUOTA_GB };
     const used = r1(_q.used), free = r1(Math.max(0, QUOTA_GB - _q.used));
     const base = { used_gb: used, free_gb: free, quota_gb: QUOTA_GB, measured_at: new Date(_q.at).toISOString() };
+    // رقم قديم = «بيتقاس» ومش «تحت» — القرار (down) من قياس عمره ٥ دقايق أو أقل بس
+    if (age > QUOTA_REFRESH_MS) return Object.assign({ status: 'checking', note: 'كوتا الحساب: قياس جديد شغال دلوقتي (آخر رقم من ' + Math.round(age / 60000) + ' دقيقة)' }, base);
     //     2026-12-15 18:08 (main): القياس القديم معناه «لا أعرف» لا «هناك مشكلة» — unknown لا warn
     if (age > QUOTA_STALE_MS) return Object.assign({ status: 'unknown', note: 'كوتا الحساب: القياس واقف من ' + Math.round(age / 60000) + ' دقيقة — الحالة غير معروفة' }, base);
     return Object.assign({ status: lvl(used < QUOTA_WARN_GB, used < QUOTA_DOWN_GB) }, base);
