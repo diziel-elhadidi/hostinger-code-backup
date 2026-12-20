@@ -67,6 +67,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (!has(o.code, PREV[st])) throw bad(`لازم تسجّل «${NAMES[PREV[st]]}» الأول.`);
     // قرار محمد 2026-12-15: مفيش تحميل من غير توقيع السواق على إقرار التضامن (البوابة بإعداد bol_driver_joint_sig_gate)
     if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); }
+    // WP-13: التحرك للتسليم (١٠) بيعدّي من نفس بوابة العهدة الخمسة شروط — مصدر واحد مع مسار السواق القديم
+    if (st === NUM.MOVE_UNLOAD) { const _g = require('./custodyflow').gate(o.code); if (!_g.ok) { const _e = bad('مش هيتحرك من التحميل قبل شروط بوابة العهدة: ' + _g.blocked.join(' · ')); _e.extra = { custody_gate: _g, code: o.code }; throw _e; } }
     const at = goodTime(b.event_at || new Date().toISOString(), false); if (!at) throw bad('وقت الحدث غير صالح أو أقدم من ساعة. حدّث الصفحة.');
     const to = STATUS_OF[st];
     D.tx(() => {

@@ -312,7 +312,7 @@ function shipment(c, o, kind, perms) {
   try { s.entry_permit = require('./entrypermits').ofOp(o.code); } catch (e) { s.entry_permit = null; }   // تصريح الدخول على النقلة
   let cc = []; try { cc = o.custody_confirms ? JSON.parse(o.custody_confirms) : []; } catch {}
   const cuAmt = +(((kind === 'supplier' ? o.s_custody : o.c_custody)) || 0);   // العهدة الفعلية على الرحلة: العلم لوحده كان بيقول «لا» وفي نفس الوقت فيه عهدة مخصومة من الحساب
-  Object.assign(s, { has_custody: (o.has_custody === 'نعم' || cuAmt > 0) ? 'نعم' : 'لا', custody_amount: perms.accounts && cuAmt > 0 ? cuAmt : null, custody_currency: kind === 'supplier' ? o.s_cur : o.c_cur, custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (o.need_waybill === 'نعم' ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null });
+  Object.assign(s, { has_custody: (o.has_custody === 'نعم' || cuAmt > 0) ? 'نعم' : 'لا', custody_amount: perms.accounts && cuAmt > 0 ? cuAmt : null, custody_currency: kind === 'supplier' ? o.s_cur : o.c_cur, custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], custody_state: (() => { try { return require('./custodyflow').summary(o.code); } catch (e) { return null; } })(), need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (o.need_waybill === 'نعم' ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null });
   if (kind === 'client' && o.client_ok) { const t = c.maps.trk.get(o.truck); Object.assign(s, { client_ok: o.client_ok, client_ok_note: o.client_ok_note || '', truck_type: t ? t.type || '' : '', trailer: o.trailer || '', can_decide: perms.approve_truck && o.status === 'جاري التنفيذ' && o.client_ok !== 'موافق' }); }
   return s;
 }
@@ -756,6 +756,21 @@ async function route(ctx) {
 
   if (p[0] === 'portal') {
     if (u.role !== ROLE) throw forbid('هذه الصفحة لحسابات الأطراف فقط');
+    // ---- WP-13: إقرار العميل على دفع العهدة (المسار الإلكتروني من التطبيق) ----
+    if (p[1] === 'ops' && p[2] && p[3] === 'custody-ack') {
+      if (method !== 'POST') throw nf('طريقة غير مدعومة');
+      const xc = context(u); if (!xc) throw nf('الطرف المرتبط بالحساب غير موجود');
+      if (xc.kind !== 'client') throw forbid('إقرار العهدة من حساب العميل بس');
+      const code = String(p[2]).trim().toUpperCase();
+      const o = mineOps(xc.c, xc.p.code, xc.kind).find(r => r.code === code);
+      if (!o) throw nf('الرحلة مش على حسابك');
+      if (['ملغاة'].includes(String(o.status || ''))) throw bad('الرحلة ملغاة — مفيش إقرار عليها');
+      const bc = (await readBody(req, 4000)) || {};
+      try {
+        const ack = require('./custodyflow').recordClientAck(code, { mode: 'electronic', signer_kind: bc.signer_kind === 'delegate' ? 'delegate' : 'client', signer_name: bc.signer_name || xc.p.name || u.name, signer_role: bc.signer_role || null, note: bc.note || null, by_user: u.username, ip: require('./netip').clientIp(req) });
+        return send(res, 200, { ok: true, ack: { at: ack.at, signer_name: ack.signer_name, signer_kind: ack.signer_kind }, custody_state: require('./custodyflow').summary(code) }), true;
+      } catch (e) { if (e.status === 403) throw forbid(e.message); throw bad(e.message); }
+    }
     // ---- موافقة/رفض المالك على رحلة شاحنته (قرار محمد 2026-12-07) ----
     if (p[1] === 'ops' && p[2] && p[3] === 'owner') {
       if (method !== 'POST') throw nf('طريقة غير مدعومة');
