@@ -78,6 +78,37 @@ function view(q, c, u, now) {
 const supHead = (f) => Object.assign(offerHead(f, null), { det_terms: f.det_terms_s || '', det_rate_s: f.det_rate_s ?? null });   // رسالة الطلب للمورد: الشرط وسعر يوم العطلة للمورد
 const offerHead = (f, u) => { const o = { code: f.code, from_place: f.from_place || '', to_place: f.to_place || '', cargo: f.cargo || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, status: f.status, client_name: f.client_name || '', date: f.date, market: f.market === 'نعم', det_terms: f.det_terms || '', calc: f.calc || '', calc_terms: f.calc_terms || '', unit: f.unit || 'طن', unit_review: f.unit_review ? true : false   /* 2026-12-13: الوحدة مع السعر في العرض */, currency: K.curOf(f.currency), s_currency: K.curOf(f.s_currency) }; if (u && seeC(u)) { o.price = f.price ?? null; o.unit_price = f.unit_price ?? null; o.commission = commOf(f); o.det_rate = f.det_rate ?? null; } if (u && seeS(u)) { o.det_rate_s = f.det_rate_s ?? null; o.det_terms_s = f.det_terms_s || ''; } return o; };
 
+// UJ-RP-5: متوسط زمن الرد — من وقت وصول الاستفسار للمورد (requested_at) لوقت ردّه (replied_at).
+// الرقم محسوب من البيانات نفسها: صفوف supplier_quotes اللي عليها replied_at. مفيش رقم مكتوب في الكود،
+// والطلبات اللي لسه مستنية رد بتتعدّ لوحدها (pending) ومش بتدخل في المتوسط.
+function responseHoursOf(rows) {
+  const out = [];
+  for (const q of rows || []) { if (!q || !q.replied_at) continue; const h = hoursBetween(q.requested_at, q.replied_at); if (h != null && Number.isFinite(h)) out.push(h); }
+  return out;
+}
+const avgHours = (a) => (a && a.length ? r2(a.reduce((x, y) => x + y, 0) / a.length) : null);
+function responseStats(rowsArg, nowIso) {
+  const rows = rowsArg || all();
+  const h = responseHoursOf(rows);
+  const sorted = h.slice().sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const median = !sorted.length ? null : r2(sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2);
+  const now = Date.parse(nowIso || D.now()); const from30 = now - 30 * 86400000;
+  const h30 = responseHoursOf(rows.filter(q => q && q.replied_at && Date.parse(q.replied_at) >= from30));
+  const byCh = new Map();
+  for (const q of rows) { if (!q || !q.replied_at) continue; const hh = hoursBetween(q.requested_at, q.replied_at); if (hh == null) continue; const k = String(q.via || 'غير مسجّل').slice(0, 30); (byCh.get(k) || byCh.set(k, []).get(k)).push(hh); }
+  return {
+    answered: h.length,
+    avg_hours: avgHours(h),
+    median_hours: median,
+    avg_hours_30d: avgHours(h30),
+    fastest_hours: h.length ? r2(Math.min(...h)) : null,
+    slowest_hours: h.length ? r2(Math.max(...h)) : null,
+    pending: rows.filter(q => q && !q.replied_at && q.status === ST.wait).length,
+    by_channel: [...byCh.entries()].map(([via, a]) => ({ via, answered: a.length, avg_hours: avgHours(a) })).sort((x, y) => y.answered - x.answered),
+    rule: 'متوسط زمن الرد = من وقت إرسال طلب السعر للمورد (requested_at) لوقت ردّه أو اعتذاره (replied_at). الطلبات اللي لسه ما اتردش عليها بتظهر في «مستني رد» ومش بتدخل في المتوسط.'
+  };
+}
 function summary(rows, of_, u, now) {
   const live = rows.filter(q => q.status !== ST.void); const priced = live.filter(q => PRICED.includes(q.status) && q.price != null); const acc = live.filter(q => q.status === ST.accepted); const market = !!of_ && of_.market === 'نعم';
   const s = { asked: live.length, replied: priced.length, waiting: live.filter(q => q.status === ST.wait).length, late: live.filter(q => isLate(q, now)).length, declined: live.filter(q => q.status === ST.declined).length, accepted: acc.length, accepted_trucks: taken(live), needed: of_ ? need(of_) : 1, market,
@@ -90,6 +121,7 @@ function summary(rows, of_, u, now) {
   if (seeS(u)) { s.lowest = CMP.lowest; s.lowest_quote = cmp.length ? cmp[0].q.code : null; s.highest = CMP.highest; s.average = CMP.average; s.median = CMP.median; s.spread_pct = CMP.spread_pct; s.priced_count = CMP.n; s.chosen = wavg(ca.map(x => ({ v: x.v, w: x.w }))); }
   if (seeC(u)) { s.lowest_client = cmp.length ? cmp[0].cv : null; s.chosen_client = wavg(ca.map(x => ({ v: x.cv, w: x.w }))); s.client_price = of_ && of_.price != null ? of_.price : null; s.commission = commOf(of_); if (!s.lowest_quote && cmp.length) s.lowest_quote = cmp[0].q.code; }
   if (seeAll(u)) { const cost = s.chosen ?? s.lowest; const sell = s.client_price ?? s.chosen_client ?? s.lowest_client; s.margin = cost != null && sell != null ? r2(sell - cost) : null; s.margin_pct = s.margin != null && sell > 0 ? r2(s.margin / sell) : null; }
+  s.response = responseStats(rows);
   return s;
 }
 
@@ -116,7 +148,7 @@ function board(u, showAll, arch) {   // arch: يعرض الطلبات المؤر
     list.push(Object.assign(offerHead(of_, u), { active, first_at: qs[0].requested_at, last_at: qs.reduce((a, q) => (q.updated_at || q.requested_at) > a ? (q.updated_at || q.requested_at) : a, ''), next_deadline: waits[0] || null, s })); }
   list.sort((a, b) => (b.active - a.active) || (b.s.to_notify - a.s.to_notify) || (b.s.late - a.s.late) || (b.s.to_decide - a.s.to_decide) || (b.last_at || '').localeCompare(a.last_at || ''));
   const act = list.filter(x => x.active);
-  return { can: can(u), arch_count: archN, offers: list.slice(0, 200), suppliers: supplierStats(rows, c, seeS(u), now), totals: { open: act.length, waiting: act.reduce((a, x) => a + x.s.waiting, 0), late: act.reduce((a, x) => a + x.s.late, 0), to_decide: act.filter(x => x.s.to_decide).length, with_client: act.filter(x => x.s.with_client).length, to_notify: act.reduce((a, x) => a + x.s.to_notify, 0) } };
+  return { can: can(u), arch_count: archN, response: responseStats(rows), offers: list.slice(0, 200), suppliers: supplierStats(rows, c, seeS(u), now), totals: { open: act.length, waiting: act.reduce((a, x) => a + x.s.waiting, 0), late: act.reduce((a, x) => a + x.s.late, 0), to_decide: act.filter(x => x.s.to_decide).length, with_client: act.filter(x => x.s.with_client).length, to_notify: act.reduce((a, x) => a + x.s.to_notify, 0) } };
 }
 const can = (u) => ({ request: REQUESTERS.includes(u.role), sprices: seeS(u), cprices: seeC(u), all: seeAll(u), enter: ENTER.includes(u.role), decide: canDecide(u), reopen: M.MANAGERS.includes(u.role), notify: READERS.includes(u.role) });
 function count(u) { if (!READERS.includes(u.role)) return 0; const now = D.now(); const mk = new Set(D.db.prepare("SELECT code FROM offers WHERE 1=1" + D.noTest('offers') + " AND market='نعم'").all().map(r => r.code)); const ar = new Set(D.db.prepare("SELECT ref_code c FROM archived WHERE ref_e='offers'").all().map(x => x.c)); const byOf = new Map(); for (const q of D.db.prepare('SELECT offer,status,deadline,client_notified_at FROM supplier_quotes WHERE status IN (?,?,?,?)').all(ST.wait, ST.replied, ST.accepted, ST.withdrawn)) if (!ar.has(q.offer)) (byOf.get(q.offer) || byOf.set(q.offer, []).get(q.offer)).push(q);
@@ -154,7 +186,9 @@ function applyReply(q, b, c, by, via, bad, opt = {}) {   // opt.agreed: المو
   const now = D.now(); const note = String(b.note || '').trim().slice(0, 300);
   const spn = (c.maps.par.get(q.supplier) || {}).name || q.supplier;
   if (b.decline === true) { D.tx(() => { set(q.code, { status: ST.declined, note: note || null, replied_at: q.replied_at || now, updated_at: now, replied_by: by, via, agreed: 0 }); D.audit(by, 'quote_decline', 'offers', q.offer, { quote: q.code, supplier: q.supplier, via, note: note || undefined }); });
-    if (!opt.actor) toStaff(REQUESTERS, f, { title: 'مورد رفض طلب العرض', body: `${spn} • ${f.code} ${routeTxt(f)}${note ? ' • ' + note : ''}`, tag: q.code }); return { ok: true, status: ST.declined }; }
+    if (!opt.actor) toStaff(REQUESTERS, f, { title: 'مورد رفض طلب العرض', body: `${spn} • ${f.code} ${routeTxt(f)}${note ? ' • ' + note : ''}`, tag: q.code });
+    try { require('./followups').closeQuote(q.code, 'رد المورد: اعتذار عن الطلب'); } catch (e) {}
+    return { ok: true, status: ST.declined }; }
   const price = money(b.price); if (!(price > 0)) throw bad('اكتب السعر رقم أكبر من صفر'); if (price > 1e8) throw bad('السعر غير منطقي');
   const basis = b.basis == null || b.basis === '' ? BASIS[0] : String(b.basis); if (!BASIS.includes(basis)) throw bad('السعر يكون للنقلة أو للطن أو للبالتة');
   if (basis === 'للطن' && !(+f.tons > 0)) throw bad('الحمولة غير محددة في الطلب. اكتب السعر للنقلة كلها.');
@@ -164,6 +198,7 @@ function applyReply(q, b, c, by, via, bad, opt = {}) {   // opt.agreed: المو
   const h = hist(q); h.push({ price, basis, trucks, at: now, by, via }); if (h.length > 30) h.splice(0, h.length - 30);
   D.tx(() => { set(q.code, { status: ST.replied, price, basis, trucks, available_date: av, valid_until: vu, client_counter: null, counter_at: null, note: note || null, replied_at: q.replied_at || now, updated_at: now, replied_by: by, via, rounds: (q.rounds || 0) + 1, history: JSON.stringify(h), agreed: opt.agreed ? 1 : 0 }); PL.add(PL.SUP, 'عرض مورد', f, { party: q.supplier, price, basis, trucks, via, by, ref: q.code }); D.audit(by, 'quote_reply', 'offers', q.offer, { quote: q.code, supplier: q.supplier, price, basis, trucks, via }); });
   if (!opt.actor) toStaff(REQUESTERS, f, { title: opt.agreed ? 'مورد قبل السعر المعروض' : q.price != null ? 'مورد عدّل سعره' : 'مورد بعت سعره', body: `${spn} • ${f.code} ${routeTxt(f)}`, tag: q.code });
+  try { require('./followups').closeQuote(q.code, 'رد المورد بسعر ' + price); } catch (e) {}
   if (f.market === 'نعم') { const cp = clientPrice(Object.assign({}, q, { status: ST.replied, price, basis, client_price: null }), f); if (cp != null) toClient(f, { title: 'وصلك عرض سعر على طلبك', body: `${routeTxt(f)}: ${egp(cp, f)} للشاحنة. افتح التطبيق واختار.`, tag: 'offer-' + f.code }); }
   return { ok: true, status: ST.replied };
 }
@@ -222,7 +257,7 @@ function remindDue() {
 let _remindTimer = null;
 function start() {   // تشغيل دوري كل دقيقة — مرة واحدة بس في العملية
   if (_remindTimer) return _remindTimer;
-  _remindTimer = setInterval(() => { try { remindDue(); } catch (e) {} try { lapseDue(); } catch (e) {} }, 60000);   // 2026-12-09: انتهاء مهلة التأكيد أيضًا على المؤقّت، لا فقط وقت نشاط المستخدم   // 2026-12-09: انتهاء مهلة التأكيد أيضًا على المؤقّت، لا فقط وقت نشاط المستخدم — حتى يخرج إشعار العميل في وقته
+  _remindTimer = setInterval(() => { try { remindDue(); } catch (e) {} try { lapseDue(); } catch (e) {} try { require('./followups').syncQuotes(); } catch (e) {} }, 60000);   // 2026-12-09: انتهاء مهلة التأكيد أيضًا على المؤقّت، لا فقط وقت نشاط المستخدم   // 2026-12-09: انتهاء مهلة التأكيد أيضًا على المؤقّت، لا فقط وقت نشاط المستخدم — حتى يخرج إشعار العميل في وقته
   if (_remindTimer.unref) _remindTimer.unref();
   return _remindTimer;
 }
@@ -354,7 +389,7 @@ function opRates(of0, q, calc, qtyPlan) { const basis = K.calcBasis({ calc }); c
   return { s_rate: s, s_lump: sLump, c_rate: c, unit_unknown: !calc }; }
 function clientRateFor(q, tons) { const t = +tons; if (!q || q.accepted_via !== 'العميل' || q.client_price == null || !(t > 0)) return null; return exact(q.client_price, t); }
 // الطلب اتقفل (مرفوض / ملغي): الطلبات المفتوحة للموردين تتقفل معاه
-function onOfferClosed(offer, by) { const now = D.now(); for (const q of byOffer(offer)) { if (q.status === ST.wait || q.status === ST.declined) set(q.code, { status: ST.void, decided_by: by, decided_at: now, decision_note: 'تم إغلاق الطلب' }); else if (q.status === ST.replied) set(q.code, { status: ST.lost, decided_by: by, decided_at: now, decision_note: 'تم إغلاق الطلب' }); } }
+function onOfferClosed(offer, by) { const now = D.now(); for (const q of byOffer(offer)) { try { require('./followups').closeQuote(q.code, 'الطلب اتقفل'); } catch (e) {} if (q.status === ST.wait || q.status === ST.declined) set(q.code, { status: ST.void, decided_by: by, decided_at: now, decision_note: 'تم إغلاق الطلب' }); else if (q.status === ST.replied) set(q.code, { status: ST.lost, decided_by: by, decided_at: now, decision_note: 'تم إغلاق الطلب' }); } }
 
 function requestFrom(f, codes, c, u, deadline, note, target) {
   const now = D.now(); const created = [], skipped = []; const existing = byOffer(f.code).filter(q => q.status !== ST.void);
@@ -365,6 +400,8 @@ function requestFrom(f, codes, c, u, deadline, note, target) {
     const code = 'SPQ-' + String(id).padStart(4, '0'); D.db.prepare('UPDATE supplier_quotes SET code=? WHERE id=?').run(code, id); created.push({ code, supplier: sc, name: sp.name, phone: sp.phone || '', has_account: acc.has(sc) });   // عرض سعر المورد: SPQ حتى لا يتلخبط مع عرض العميل SQ0001 (قرار المالك 3 ديسمبر). الأكواد القديمة SQ- تبقى كما هي
     D.bump();   // D21: كتابة SQL مباشرة لازم تبطل كاش compute
     toSupplier(sc, { title: 'طلب عرض سعر جديد', body: `${routeTxt(f)}${loadTxt(f) ? ' • ' + loadTxt(f) : ''}. ${target ? `السعر المعروض ${egpS(target, f)} للشاحنة: اقبل أو اقترح سعرك.` : 'ابعت سعرك من التطبيق.'}`, tag: code }); }
+  // UJ-PRICE-12: كل طلب سعر بيتبعت للمورد بيفتح بند متابعة في شاشة المتابعات — من غير مكالمات
+  try { const FU = require('./followups'); for (const x of created) FU.upsertQuoteFollowup({ code: x.code, offer: f.code, supplier: x.supplier, supplier_name: x.name, deadline, requested_by: u.username, requested_name: who(u), requested_at: now, replied_at: null, status: ST.wait, price: null }); } catch (e) {}
   return { created, skipped };
 }
 const targetOf = (b, bad) => { if (b.target == null || b.target === '') return null; const t = money(b.target); if (!(t > 0) || t > 1e8) throw bad('السعر المعروض على المورد: اكتب رقم أكبر من صفر'); return t; };
@@ -459,4 +496,4 @@ function priceGuard(full, of0, S, bad) {
   if (Math.abs(total - ref) > Math.max(ref * 0.01, 100)) throw bad('الإجمالي غير مطابق للعرض: ' + shown + '. إن كان هذا الإجمالي فاكتب سعر الوحدة بدلًا منه.');
 }
 
-module.exports = { priceGuard, caps, candidates, supplierStats, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };
+module.exports = { responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };
