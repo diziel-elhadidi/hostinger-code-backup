@@ -15545,5 +15545,10 @@ window.I18N_EN={
   "استخدام الأسطول":"Fleet utilisation",
   "مفيش نقلات منفّذة في الشهر ده.":"No delivered trips this month.",
   "مفيش مهام في الشهر ده.":"No tasks this month.",
-  "مفيش تذاكر لسه.":"No tickets yet."
+  "مفيش تذاكر لسه.":"No tickets yet.",
+  "تغيير/إلغاء النقلة":"Change/cancel trip",
+  "قائمة التحصيلات":"Collections list",
+  "إيقاف الخدمة":"Service suspension",
+  "بلا ميعاد صرف":"No payment date",
+  "عملاء موقوفين":"Suspended clients"
 };
