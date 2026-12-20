@@ -1312,7 +1312,8 @@ async function apiInner(req, res, url) {
   if (await require('./leadform').route({ req, res, p, method, send, readBody, bad, forbid, ip })) return;
   if (await require('./report').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, ip })) return;
   if (await require('./docscore').route({ req, res, url, p, method, u: getUser(req), send, readBody, nf })) return;   // نسبة التوثيق: الحساب · الشارات · البوابات · النواقص · الاعتماد (UJ-SCORE)
-  if (await require('./notiftypes').route({ req, res, url, p, method, u: getUser(req), send, forbid, nf })) return;   // أنواع الإشعارات: سجل واحد + عدّاد (UJ-NT-02)   // البلاغ العام: /report بدون تسجيل دخول + صندوق مراجعة للموظفين   // طلب عرض سعر من صفحة /quote (إيميلات الحملة)   // أسعار النقل الدولي من الشيت + الحجز من الموقع   // أرقام الموقع الحقيقية + عدّاد الاستخدام
+  if (await require('./notiftypes').route({ req, res, url, p, method, u: getUser(req), send, forbid, nf })) return;   // أنواع الإشعارات: سجل واحد + عدّاد (UJ-NT-02)
+  if (await require('./closedocs').route({ req, res, p, method, u: getUser(req), send, forbid, nf })) return;   // مراجعة مستندات الإقفال + أثر النزاع (UJ-CLOSE-04-2 · UJ-DISP-10-1)   // البلاغ العام: /report بدون تسجيل دخول + صندوق مراجعة للموظفين   // طلب عرض سعر من صفحة /quote (إيميلات الحملة)   // أسعار النقل الدولي من الشيت + الحجز من الموقع   // أرقام الموقع الحقيقية + عدّاد الاستخدام
   if (await require('./ctrtpl').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // قوالب بنود العقد + قرارات البنود
   if (await require('./ccontract').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   if (await require('./opencontracts').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
