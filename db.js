@@ -513,6 +513,7 @@ function bump() {
   } catch (e) { /* الكتابة ما توقفش العملية اللي طلبتها */ }
   // القراءة الجاية تقرا من القاعدة
   _verCache = { v: 0, at: 0 };
+  _testEnvCache = { at: 0, v: false };   // 2026-12-21: أي كتابة إعداد تلغي كاش isTestEnv فورًا (مش تستنى الثانية)
 }
 
 // ---------- passwords / users ----------
@@ -560,7 +561,16 @@ function alogFail(o, e) {   // 2026-12-14 (قرار main): فشل السجل م�
 function alog(o) { try { if (!_ALOG) _ALOG = require('./actionlog'); _ALOG.log(o); } catch (e) { alogFail(o, e); } }
 // ---- وسم بيانات الاختبار (PH-02-F04): عمود is_test على الكيانات الرئيسية، ووسم تلقائي لأي سجل جديد من بيئة test ----
 const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions', 'places'];
-function isTestEnv() { let n = ''; try { n = String((getSettings() || {}).env_name || '').trim().toLowerCase(); } catch {} if (n) return n === 'test';
+// 2026-12-21 (أمر main): isTestEnv كانت بتقرا الإعدادات من القاعدة في **كل نداء** — وجوه حلقة الصفوف ده كان
+// استعلام settings لكل صف (٥٤٠٠ صف = ٥٤٠٠ استعلام = ~١٫٨ ثانية في فتحة لوحة العمليات). القيمة دي هوية بيئة
+// ثابتة مش بتتغير أثناء التشغيل، فبتتكاش ثانية واحدة، والكاش بيتفضّى فورًا مع أي bump (أي كتابة إعداد).
+let _testEnvCache = { at: 0, v: false };
+function isTestEnv() {
+  const _now = Date.now();
+  if (_testEnvCache.at && _now - _testEnvCache.at < 1000) return _testEnvCache.v;
+  const _v = _isTestEnvUncached(); _testEnvCache = { at: _now, v: _v }; return _v;
+}
+function _isTestEnvUncached() { let n = ''; try { n = String((getSettings() || {}).env_name || '').trim().toLowerCase(); } catch {} if (n) return n === 'test';
   // 2026-12-19 (أمر main): الدريل مش بيئة تيست. مجلد الدريل اسمه dz-test-* (قاعدة envguard)، والاسم ده كان
   // بيقلب isTestEnv لتيست فيقفل طبقة الفلتر في أي تيست بيشغّل السيرفر.
   try { if (require('./envguard').drillActive()) return false; } catch (e) { }
