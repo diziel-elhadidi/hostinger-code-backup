@@ -52,7 +52,7 @@
       h('span', { class: 'muted' }, 'الفترة'), monthBox(PERIOD, function (v) { PERIOD = v; window.pageCollect(main); })));
     var tabs = h('div', { class: 'col-tabs' });
     [['rate', 'نسبة التحصيل'], ['ops', 'قائمة التحصيلات'], ['stop', 'إيقاف الخدمة']].forEach(function (t) {
-      tabs.append(h('button', { class: 'chip' + (TAB === t[0] ? ' on' : ''), onclick: function () { TAB = t[0]; window.pageCollect(main); } }, t[1]));
+      tabs.append(h('button', { class: 'chip' + (TAB === t[0] ? ' on' : ''), style: TAB === t[0] ? 'background:#B8892B;border-color:#B8892B;color:#fff' : null, onclick: function () { TAB = t[0]; window.pageCollect(main); } }, t[1]));
     });
     main.append(tabs);
     var body = h('div', {}); main.append(body);
@@ -89,14 +89,14 @@
       h('div', { class: 'col-c' }, h('div', { class: 'l' }, 'المستحق'), h('div', { class: 'n' }, money(o.totals.due))),
       h('div', { class: 'col-c' }, h('div', { class: 'l' }, 'المحصّل'), h('div', { class: 'n' }, money(o.totals.collected))),
       h('div', { class: 'col-c ' + (o.totals.left ? 'warn' : 'ok') }, h('div', { class: 'l' }, 'المتبقي'), h('div', { class: 'n' }, money(o.totals.left)))));
-    var tgl = h('button', { class: 'chip' + (NODUE ? ' on' : ''), onclick: function () { NODUE = !NODUE; window.pageCollect(main); } }, 'بلا ميعاد صرف (' + o.totals.no_due + ')');
+    var tgl = h('button', { class: 'chip' + (NODUE ? ' on' : ''), style: NODUE ? 'background:#B8892B;border-color:#B8892B;color:#fff' : null, onclick: function () { NODUE = !NODUE; window.pageCollect(main); } }, 'بلا ميعاد صرف (' + o.totals.no_due + ')');
     body.append(h('div', { class: 'panel' }, h('div', { class: 'col-row', style: 'justify-content:space-between;margin-bottom:6px' }, h('h4', { style: 'margin:0' }, 'التحصيلات من ناحية التشغيل'), tgl),
-      table(['النقلة', 'العميل', 'موظف الأوبريشن', 'تسليم', 'أيام', 'مستحق', 'محصّل', 'متبقي', 'فاتورة'], o.rows.map(function (x) {
+      table(['النقلة', 'العميل', 'موظف الأوبريشن', 'تسليم', 'أيام', 'مستحق', 'محصّل', 'متبقّي', 'فاتورة'], o.rows.map(function (x) {
         return h('tr', {}, h('td', {}, h('a', { href: '#/operations/' + encodeURIComponent(x.code) }, x.code)), h('td', {}, x.client), h('td', {}, x.ops_emp || '—'),
           h('td', { class: 'n' }, fmtD(x.delivered)), h('td', { class: 'n' }, x.days == null ? '—' : x.days),
           h('td', { class: 'n' }, money(x.due)), h('td', { class: 'n' }, money(x.collected)), h('td', { class: 'n', style: x.left > 0 ? 'color:#b3261e;font-weight:700' : '' }, money(x.left)),
           h('td', {}, x.no_due ? h('span', { class: 'col-badge' }, 'بلا ميعاد صرف') : h('span', { class: 'col-badge ok' }, 'فاتورة')));
-      })), o.rows.length ? null : h('div', { class: 'muted' }, 'مفيش نقلات منفّذة في الفترة دي.')));
+      })), h('p', { class: 'muted', style: 'margin-top:8px' }, 'متبقّي = مستحق − محصّل من العميل. ده مش مدفوع للمورد — مدفوعات المورد بتظهر في التسوية.'), o.rows.length ? null : h('div', { class: 'muted' }, 'مفيش نقلات منفّذة في الفترة دي.')));
   }
 
   async function stopTab(body, main) {
@@ -113,7 +113,7 @@
     var mode = h('select', { style: 'padding:6px 8px;border:1px solid var(--line);border-radius:8px' },
       [['block', 'منع (block)'], ['warn', 'تحذير (warn)'], ['off', 'مقفول (off)']].map(function (m) { return h('option', { value: m[0], selected: cfg.service_stop_mode === m[0] ? '' : null }, m[1]); }));
     var msg = h('div', { class: 'col-msg' });
-    var save = h('button', { class: 'btn gold sm' }, 'حفظ الحدود');
+    var save = h('button', { class: 'btn sm', style: 'background:#B8892B;color:#fff;border:0;border-radius:9px;padding:6px 14px;font-weight:700;cursor:pointer' }, 'حفظ الحدود');
     save.onclick = async function () {
       msg.textContent = ''; save.disabled = true;
       try { await api('collect/settings', { method: 'POST', body: { service_stop_days: days.value, service_stop_min_amount: minAmt.value, service_stop_mode: mode.value } }); toast('اتحفظت الحدود'); window.pageCollect(main); }
