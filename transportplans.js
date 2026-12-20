@@ -205,7 +205,7 @@ function create(opts) {
     if (w.status) rows = rows.filter((r) => r.status === w.status);
     if (w.frequency) rows = rows.filter((r) => r.frequency === w.frequency);
     if (w.q) { const q = norm(w.q); rows = rows.filter((r) => [r.name, r.from_place, r.to_place, r.cargo, r.cargo_type, r.truck_type].some((v) => norm(v).includes(q))); }
-    return rows.map((r) => view(r));
+    return rows.map((r) => Object.assign(view(r), { alerts: alertsOf(r.id, true).slice(0, 5) }));   // UJ-PLAN-18: التنبيهات مع الكارت
   }
 
   // ---------- التحقق ----------
@@ -614,7 +614,7 @@ function create(opts) {
 
     if (method === 'GET' && !seg) return send(c.res, 200, { plans: list(code), lists: lists(), templates: templates(), analysis: analyze(code) }), true;
     if (method === 'GET' && seg === 'lists') return send(c.res, 200, lists()), true;
-    if (method === 'GET' && seg === 'suggest') return send(c.res, 200, suggest(b || {})), true;
+    if (method === 'POST' && seg === 'suggest') return send(c.res, 200, suggest(b || {})), true;
     if (method === 'GET' && seg === 'alerts') return send(c.res, 200, { alerts: db.prepare('SELECT a.* FROM transport_plan_alerts a JOIN transport_plans t ON t.id=a.plan_id WHERE t.party_code=? AND a.seen=0 ORDER BY a.id DESC LIMIT 100').all(code) }), true;
     if (method === 'POST' && seg === 'alerts-seen') { db.prepare('UPDATE transport_plan_alerts SET seen=1 WHERE plan_id IN (SELECT id FROM transport_plans WHERE party_code=?)').run(code); return send(c.res, 200, { ok: true }), true; }
     if (method === 'POST' && !seg) return send(c.res, 200, createPlan(code, b || {}, u.username)), true;
