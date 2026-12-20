@@ -1,0 +1,67 @@
+name: sheet-guard
+# 2026-12-21 (بند UJ-CI-03): حارس الشيت — أي صف بحالة متقدمة لازم دليله تيست موجود وبيعدّي.
+# الخطوة **تحذيرية** في الأول (continue-on-error + || true): بتطبع وبتعمل annotation وترفع تقرير،
+# ومش بتفشّل البناء. لما الأرقام تنزل، محمد يقرر تحويلها لخطوة مانعة.
+#
+# مصدر الشيت: SHEET_SYNC_KEY + SHEET_SYNC_URL (رابط /api/sheet-key والهيدر X-Sync-Key)،
+# أو SHEET_API_KEY (مفتاح Google API والشيت متشارك للقراءة). مفيش مفتاح = الحارس محجوب مش بايت.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: ['**']
+  workflow_dispatch:
+
+jobs:
+  sheet-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: تثبيت الاعتماديات
+        run: |
+          if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi
+
+      - name: قاعدة مصدر للتيستات (من schema.sql)
+        env:
+          NODE_ENV: test
+        run: node scripts/ci-src-db.js
+
+      - name: حارس الشيت (تحذيري)
+        continue-on-error: true
+        env:
+          NODE_ENV: test
+          DZ_ENVGUARD_CI: '1'
+          DZ_SRC_DB: ${{ github.workspace }}/ops-data/app.db
+          TMPDIR: ${{ runner.temp }}
+          SHEET_API_KEY: ${{ secrets.SHEET_API_KEY }}
+          SHEET_SYNC_KEY: ${{ secrets.SHEET_SYNC_KEY }}
+          SHEET_SYNC_URL: ${{ vars.SHEET_SYNC_URL }}
+        run: |
+          set +e
+          if [ -n "$SHEET_SYNC_KEY" ] && [ -n "$SHEET_SYNC_URL" ]; then
+            node tools/sheet-guard/guard.mjs --run-tests --budget 1500 --test-timeout 180 \
+              --url "$SHEET_SYNC_URL" --header "X-Sync-Key: $SHEET_SYNC_KEY" \
+              --out sheet-guard-report.json
+          elif [ -n "$SHEET_API_KEY" ]; then
+            node tools/sheet-guard/guard.mjs --run-tests --budget 1500 --test-timeout 180 \
+              --out sheet-guard-report.json
+          else
+            echo "::warning title=حارس الشيت::مفيش مفتاح (SHEET_SYNC_KEY+SHEET_SYNC_URL أو SHEET_API_KEY) — الحارس محجوب (مش بايت)"
+            exit 0
+          fi
+          echo "حارس الشيت خلص (تحذيري — مش بيفشّل البناء)"
+          exit 0
+
+      - name: ارفع تقرير حارس الشيت
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sheet-guard-report
+          path: sheet-guard-report.json
+          if-no-files-found: ignore

@@ -1,0 +1,87 @@
+{
+  "spreadsheetId": "1xfGxfhpzksR0OydksXeXOOXie5XVnfHMcUc8qwax6Xc",
+  "tab": "بنود الكود",
+  "gid": 846364029,
+  "headerRow": 1,
+  "columnHeaders": {
+    "section": [
+      "القسم"
+    ],
+    "name": [
+      "البند"
+    ],
+    "id": [
+      "المعرّف",
+      "المعرف"
+    ],
+    "evidence": [
+      "الدليل"
+    ],
+    "status": [
+      "الحالة التنفيذية"
+    ],
+    "ownerSection": [
+      "القسم المسؤول"
+    ],
+    "owner": [
+      "الوكيل المسؤول"
+    ],
+    "lastMove": [
+      "آخر حركة"
+    ]
+  },
+  "notesHeaderCandidates": [
+    "ملاحظات",
+    "الملاحظات",
+    "ملاحظة",
+    "سبب",
+    "السبب",
+    "سبب الاستبعاد",
+    "سبب الإيقاف"
+  ],
+  "allowedStatuses": [
+    "مقفول",
+    "على برود",
+    "مرفوع على فرع",
+    "شغال",
+    "لم يبدأ",
+    "مستبعد",
+    "موقوف"
+  ],
+  "statusAliases": {
+    "مقفول — بدليل": "مقفول",
+    "مقفول - بدليل": "مقفول",
+    "مقفول بدليل": "مقفول",
+    "على البرود": "على برود",
+    "علي برود": "على برود",
+    "مرفوع على الفرع": "مرفوع على فرع"
+  },
+  "proofStatuses": [
+    "مقفول",
+    "على برود",
+    "مرفوع على فرع"
+  ],
+  "reasonStatuses": [
+    "مستبعد",
+    "موقوف"
+  ],
+  "minReasonChars": 10,
+  "testFilePattern": "\\.(test|check)\\.(mjs|js|cjs|sh)$",
+  "testCueWords": [
+    "تيست",
+    "تست",
+    "test",
+    "spec",
+    "حارس",
+    "فحص",
+    "اختبار"
+  ],
+  "skipDirs": [
+    "node_modules",
+    ".git",
+    ".github",
+    "ops-data",
+    "uploads",
+    "backups"
+  ]
+}
