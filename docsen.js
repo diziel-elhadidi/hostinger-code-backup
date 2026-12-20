@@ -51,13 +51,13 @@ function many(sql, ...a) { try { return D.db.prepare(sql).all(...a); } catch (e)
 
 // بيانات المستند: النقلة + عرضها (العميل والمسار والحمولة) + الطرف
 function dataOf(code) {
-  const op = one('SELECT * FROM operations WHERE 1=1' + D.noTest('operations') + ' code=?', String(code || ''));
+  const op = one('SELECT * FROM operations WHERE 1=1' + D.noTest('operations') + 'AND  code=?', String(code || ''));
   if (!op) throw nf('النقلة ' + code + ' غير موجودة');
-  const of = op.offer ? one('SELECT * FROM offers WHERE 1=1' + D.noTest('offers') + ' code=?', String(op.offer)) : null;
+  const of = op.offer ? one('SELECT * FROM offers WHERE 1=1' + D.noTest('offers') + 'AND  code=?', String(op.offer)) : null;
   const clientCode = (of && of.client) || op.client || null;
-  const client = clientCode ? one('SELECT * FROM parties WHERE 1=1' + D.noTest('parties') + ' code=?', String(clientCode)) : null;
-  const truck = op.truck ? one('SELECT * FROM trucks WHERE 1=1' + D.noTest('trucks') + ' code=?', String(op.truck)) : null;
-  const driver = op.driver ? one('SELECT * FROM drivers WHERE 1=1' + D.noTest('drivers') + ' code=?', String(op.driver)) : null;
+  const client = clientCode ? one('SELECT * FROM parties WHERE 1=1' + D.noTest('parties') + 'AND  code=?', String(clientCode)) : null;
+  const truck = op.truck ? one('SELECT * FROM trucks WHERE 1=1' + D.noTest('trucks') + 'AND  code=?', String(op.truck)) : null;
+  const driver = op.driver ? one('SELECT * FROM drivers WHERE 1=1' + D.noTest('drivers') + 'AND  code=?', String(op.driver)) : null;
   return { op, of, client, truck, driver, cur: (of && of.currency) || op.c_cur || 'EGP' };
 }
 
@@ -94,7 +94,7 @@ function invoice(code) {
   const vatRate = Number(S.vat_rate) || 0;   // نسبة كسرية زي النظام (0.14 = ١٤٪)
   const vat = Math.round(net * vatRate * 100) / 100;
   const total = Math.round((net + vat) * 100) / 100;
-  const paid = many('SELECT * FROM ledger WHERE 1=1' + D.noTest('ledger') + ' operation=? AND party=?', d.op.code, (d.client && d.client.code) || '')
+  const paid = many('SELECT * FROM ledger WHERE 1=1' + D.noTest('ledger') + 'AND  operation=? AND party=?', d.op.code, (d.client && d.client.code) || '')
     .filter((r) => String(r.type || '').includes('تحصيل') && !r.merged).reduce((s, r) => s + (Number(r.net) || 0), 0);
   const paidR = Math.round(paid * 100) / 100;
   const rows = [
@@ -113,10 +113,10 @@ function invoice(code) {
 
 function statement(clientCode, q) {
   const o = q || {};
-  const party = one('SELECT * FROM parties WHERE 1=1' + D.noTest('parties') + ' code=?', String(clientCode || ''));
+  const party = one('SELECT * FROM parties WHERE 1=1' + D.noTest('parties') + 'AND  code=?', String(clientCode || ''));
   if (!party) throw nf('الطرف ' + clientCode + ' غير موجود');
   const from = String(o.from || '').slice(0, 10), to = String(o.to || '').slice(0, 10);
-  const rows = many('SELECT * FROM ledger WHERE 1=1' + D.noTest('ledger') + ' party=?', party.code).filter((r) => {
+  const rows = many('SELECT * FROM ledger WHERE 1=1' + D.noTest('ledger') + 'AND  party=?', party.code).filter((r) => {
     if (r.merged) return false;
     const d = String(r.date || '').slice(0, 10);
     return (!from || d >= from) && (!to || d <= to);

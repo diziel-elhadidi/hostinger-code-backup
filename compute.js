@@ -232,6 +232,10 @@ function computeAll() {
     o.c_custody = custC.get(o.code) ?? null; o.s_custody = custS.get(o.code) ?? null; o._cu_wait = custW.get(o.code) || 0; o.c_short = shC.get(o.code) ?? null; o.s_short = shS.get(o.code) ?? null;
     o.client = of_ ? of_.client : ''; o.client_name = cl ? cl.name : ''; o.client_type = cl ? cl.type : ''; o.from_place = of_ ? of_.from_place : (PLACE_NM.get(o.from_place_id) || ''); o.to_place = of_ ? of_.to_place : '';
     const se = cl ? emp.get(cl.sales_emp) : null; o.sales_emp = cl ? cl.sales_emp || '' : ''; o.sales_emp_name = se ? se.name : '';
+    // UJ-ORDER-20: شاشة العمليات تفرّق طلب الوكيل/المالك بمصدره وبشروطه (نفس حقول العرض، مفيش مسار تاني)
+    o.requester_role = of_ ? String(of_.requester_role || '') || (of_.client ? 'client' : '') : '';
+    o.requester_label = o.requester_role === 'agent' ? 'وكيل' : o.requester_role === 'owner' ? 'مالك' : o.requester_role === 'client' ? 'عميل' : '';
+    o.requester_terms = of_ ? { pay_terms: of_.pay_terms || null, pay_method: of_.pay_method || null, credit_days: of_.credit_days ?? null, advance_pct: of_.advance_pct ?? null, price_basis: of_.price_basis || null, special_terms: of_.special_terms || null } : null;
     o.plate = t ? t.head_plate : ''; o.supplier = o.supplier_snap || (t ? t.supplier || '' : ''); const osp = par.get(o.supplier); o.supplier_name = osp ? osp.name : (o.supplier ? 'كود غير موجود' : '');
     const oe = t ? emp.get(t.ops_emp) : null; o.ops_emp = t ? t.ops_emp || '' : ''; o.ops_emp_name = oe ? oe.name : 'غير مسندة';   // PH-07-F15
     o.driver_name = d ? d.name : '';
@@ -394,6 +398,9 @@ function computeAll() {
   const leadOf = by(R.leads);
   for (const f of R.offers) { f.pay_schedule = PS.schedule(f); f.price_rounds = rounds.get(f.code) || 0; f.currency = curOf(f.currency); f.s_currency = curOf(f.s_currency); f.comm_currency = curOf(f.comm_currency || f.currency); f._fx = f.currency !== BASE || f.s_currency !== BASE || f.comm_currency !== BASE;
     const cl = par.get(f.client); const ld = !f.client && f.lead ? leadOf.get(f.lead) : null; const se = cl ? emp.get(cl.sales_emp) : ld ? emp.get(ld.sales_emp) : null; const oc = (opsByOffer.get(f.code) || []).length; const ocLive = (opsByOffer.get(f.code) || []).filter(o => o.status !== 'ملغاة').length;   // بدون الملغاة   // عرض لفرصة (عميل محتمل) لم يتحول بعد إلى عميل
+    // UJ-ORDER-20 (٢٠ ديسمبر ٢٠٢٦): مصدر الطلب — عميل / وكيل / مالك — ظاهر على الطلب وعلى نقلته
+    f.requester_role = String(f.requester_role || '') || (f.client ? 'client' : '');
+    f.requester_label = f.requester_role === 'agent' ? 'وكيل' : f.requester_role === 'owner' ? 'مالك' : f.requester_role === 'client' ? 'عميل' : '';
     f.client_name = cl ? cl.name : ld ? ld.name : (f.client ? 'كود غير موجود' : ''); f.client_type = cl ? cl.type : ld ? 'عميل محتمل' : ''; f.client_appr = cl ? (cl.approval || 'معتمد') : ''; f.sales_name = se ? se.name : '';
     f.total = blank(f.trucks_needed) || blank(f.price) ? null : round2(N(f.trucks_needed) * N(f.price)); f.ops_count = oc;
     f.det_terms = detTerms(f); f.det_terms_s = detTerms(f, 's'); f.calc_terms = calcTerms(f);
