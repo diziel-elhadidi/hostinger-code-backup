@@ -26,7 +26,7 @@ io.run('OP-5', 'جاري التنفيذ', 'T-3', '2026-12-21', '', 'شركة ه�
 const tr = db.prepare('INSERT INTO trucks(code,status,type,tons,is_test) VALUES(?,?,?,?,0)');
 tr.run('T-1', 'في عملية', 'قلاب', 40); tr.run('T-2', 'متاحة', 'قلاب', 40); tr.run('T-3', 'متاحة', 'فرش', 30); tr.run('T-9', 'خارج الخدمة', 'قلاب', 40);
 
-const settings = { cancel: { before_move: 0, after_move: 500, after_load: 1000 } };
+const settings = { cancel: { before_move: 0, after_move: 500, after_load: 1000, after_delivery: 1500 } };
 const inj = { db, getSettings: () => settings, setSetting: (k, v) => { settings[k] = v; }, noTest: () => '' };
 const O = require('../optruck').setDb(inj);
 O.ensure();
@@ -74,7 +74,11 @@ ok(err && /اتسوّت/.test(err), 'إلغاء نقلة اتسوّت ماليً
 // معلومات + إعدادات
 const inf = O.info('OP-3');
 ok(inf.settled === true, 'معلومات النقلة بتبين التسوية');
-same(inf.cancel_basis, 'بعد التحميل', 'الأساس المتوقع للإلغاء');
+same(inf.cancel_basis, 'بعد التسليم', 'الأساس المتوقع للإلغاء لنقلة متسلّمة');
+eq(inf.cancel_fee, 1500, 'شريحة بعد التسليم أعلى من بعد التحميل');
+// شريحة «بعد التسليم» لازم متقلش عن «بعد التحميل» حتى لو الإعدادات اتظبطت غلط
+same(O.saveSettings({ after_delivery: 300 }, { username: 'admin' }).settings.after_delivery, 300, 'حفظ شريحة بعد التسليم');
+eq(O.info('OP-3').cancel_fee, 1000, 'الشريحة مبتنزلش تحت شريحة بعد التحميل');
 const sv = O.saveSettings({ after_load: 1500 }, { username: 'admin' });
 eq(sv.settings.after_load, 1500, 'حفظ رسوم الإلغاء');
 eq(O.cfg().after_load, 1500, 'القراءة من الإعدادات');

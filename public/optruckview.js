@@ -27,7 +27,7 @@
   window.pageOptruck = async function (main) {
     css();
     var code = h('input', { class: 'otk-in', type: 'text', dir: 'ltr', placeholder: 'كود النقلة', value: CODE });
-    var go = h('button', { class: 'btn' }, 'اعرض');
+    var go = h('button', { class: 'btn', style: 'background:#B8892B;color:#fff;border:0;border-radius:9px;padding:8px 14px;font-weight:700;cursor:pointer' }, 'اعرض');
     var msg = h('div', { class: 'otk-msg' });
     var body = h('div', {});
     main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'تغيير العربية أو إلغاء النقلة'), h('span', { class: 'sp' })),
@@ -52,7 +52,7 @@
     var truck = h('input', { class: 'otk-in', type: 'text', dir: 'ltr', placeholder: 'كود العربية الجديدة' });
     var reason = h('input', { class: 'otk-in', type: 'text', placeholder: 'السبب (مطلوب لو النقلة بدأت)', style: 'min-width:260px' });
     var clr = h('input', { type: 'checkbox' });
-    var save = h('button', { class: 'btn gold sm' }, 'تغيير العربية');
+    var save = h('button', { class: 'btn sm', style: 'background:#B8892B;color:#fff;border:0;border-radius:9px;padding:6px 14px;font-weight:700;cursor:pointer' }, 'تغيير العربية');
     save.onclick = async function () {
       msg.textContent = ''; save.disabled = true;
       try { var r = await api('optruck/' + encodeURIComponent(CODE) + '/truck', { method: 'POST', body: { truck: truck.value.trim(), reason: reason.value, clear_driver: clr.checked } }); toast('اتغيرت العربية من ' + (r.from || '—') + ' لـ ' + r.to); window.pageOptruck(main); }
@@ -62,7 +62,7 @@
       h('div', { class: 'otk-row' }, truck, reason, h('label', { class: 'otk-row' }, clr, 'اشيل السواق'), save), msg));
 
     var creason = h('input', { class: 'otk-in', type: 'text', placeholder: 'سبب الإلغاء (إجباري)', style: 'min-width:300px' });
-    var cbtn = h('button', { class: 'btn danger sm' }, 'إلغاء النقلة');
+    var cbtn = h('button', { class: 'btn sm', style: 'background:#b3261e;color:#fff;border:0;border-radius:9px;padding:6px 14px;font-weight:700;cursor:pointer' }, 'إلغاء النقلة');
     var cmsg = h('div', { class: 'otk-msg' });
     cbtn.onclick = async function () {
       if (!await askConfirm('تلغي النقلة ' + CODE + '؟ الرسوم المتوقعة ' + money(d.cancel_fee) + ' (' + d.cancel_basis + ')', 'الغاء', true)) return;
@@ -71,7 +71,7 @@
       catch (e) { cmsg.textContent = e.message; } finally { cbtn.disabled = false; }
     };
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'إلغاء النقلة'),
-      h('p', { class: 'muted', style: 'margin-top:0' }, 'الرسوم بتتحسب من الإعدادات على حسب مرحلة النقلة: قبل التحرك · بعد التحرك · بعد التحميل.'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'الرسوم بتتحسب من الإعدادات على حسب مرحلة النقلة: قبل التحرك · بعد التحرك · بعد التحميل · بعد التسليم (أعلى شريحة).'),
       h('div', { class: 'otk-row' }, creason, cbtn), cmsg));
   }
 })();

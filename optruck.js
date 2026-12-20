@@ -10,7 +10,7 @@
 //   POST /api/optruck/<code>/truck   { truck, reason?, clear_driver? }
 //   POST /api/optruck/<code>/cancel  { reason }
 //   GET  /api/optruck/<code>         حالة النقلة + الرسوم المتوقعة للإلغاء
-//   GET  /api/optruck/settings · POST { before_move, after_move, after_load } (مالي/أدمن)
+//   GET  /api/optruck/settings · POST { before_move, after_move, after_load, after_delivery } (مالي/أدمن)
 // ============================================================================
 let _x = null;
 function setDb(x) { _x = x; return module.exports; }
@@ -20,7 +20,7 @@ function DB() {
   _x = { db: d.db, getSettings: d.getSettings, setSetting: d.setSetting, noTest: d.noTest };
   return _x;
 }
-const DEFAULTS = { before_move: 0, after_move: 500, after_load: 1000 };
+const DEFAULTS = { before_move: 0, after_move: 500, after_load: 1000, after_delivery: 1500 };
 function cfg() {
   const s = (DB().getSettings() || {}).cancel || {};
   const out = Object.assign({}, DEFAULTS, s);
@@ -34,7 +34,8 @@ function ensure() {
 const N = (v) => (Number.isFinite(+v) ? +v : 0);
 const day = (v) => String(v || '').slice(0, 10);
 const CANCELLED = 'ملغاة';
-const LOADED = ['تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً'];
+const LOADED = ['تم التحميل', 'في الطريق'];
+const DELIVERED = ['تم التسليم', 'مقفلة مالياً', 'مسلّمة', 'تم التسليم للعميل'];
 
 function opRow(code) {
   const x = DB();
@@ -43,6 +44,8 @@ function opRow(code) {
 function feeFor(op) {
   const c = cfg();
   const st = String((op && op.status) || '');
+  // 2026-12-20 (ملاحظة Main): النقلة المسلّمة أعلى شريحة — بعد التسليم، مش بعد التحميل.
+  if (DELIVERED.includes(st)) return { amount: Math.max(+c.after_delivery || 0, +c.after_load || 0), basis: 'بعد التسليم' };
   if (LOADED.includes(st)) return { amount: c.after_load, basis: 'بعد التحميل' };
   if (st === 'جاري التنفيذ') {
     const started = !!(op.assigned_at && String(op.assigned_at).slice(0, 10) < new Date().toISOString().slice(0, 10));
