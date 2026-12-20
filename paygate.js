@@ -13,6 +13,7 @@ const PS = require('./paysched');
 const MODES = ['warn', 'block', 'off'];
 const DEF_MODE = 'warn';
 const KEY = 'load_pay_gate_mode';
+const MOVE_KEY = 'move_pay_gate_mode';   // UJ-DEP-26: بوابة الديبوزيت قبل التحرك (مرحلة ٥)
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 
@@ -20,6 +21,15 @@ function mode() {
   let v = '';
   try { v = String((D.getSettings() || {})[KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
   if (!MODES.includes(v)) v = String(process.env.LOAD_PAY_GATE_MODE || '').trim().toLowerCase();
+  return MODES.includes(v) ? v : DEF_MODE;
+}
+
+// UJ-DEP-26 (2026-12-20): بوابة الديبوزيت قبل **التحرك للتحميل** (مرحلة ٥) — مفيش تحرك قبل العربون.
+// بتمنع التحرك وبس: صفر خصم وصفر حركة فلوس تلقائية — نفس فلسفة بوابة التحميل، ونفس جدول السداد.
+function moveMode() {
+  let v = '';
+  try { v = String((D.getSettings() || {})[MOVE_KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
+  if (!MODES.includes(v)) v = String(process.env.MOVE_PAY_GATE_MODE || '').trim().toLowerCase();
   return MODES.includes(v) ? v : DEF_MODE;
 }
 
@@ -58,6 +68,55 @@ function required(comp, opCode) {
   if (!o) return 0;
   const p = PS.pcts();
   return r2(num(o.client_price) * (p[0] + p[1]) / 100);
+}
+
+// المستحق قبل التحرك = العربون فقط (أول نسبة في جدول السداد) × سعر النقلة للعميل قبل الضريبة
+function requiredDeposit(comp, opCode) {
+  const o = comp.maps.ops.get(opCode);
+  if (!o) return 0;
+  return r2(num(o.client_price) * PS.pcts()[0] / 100);
+}
+
+// فحص بوابة التحرك — قراءة بس، مفيش كتابة
+function checkMove(opCode, comp) {
+  const o = comp.maps.ops.get(opCode);
+  const m = moveMode();
+  if (!o) return { ok: true, why: 'NO_OP', mode: m };
+  if (String(o.status || '') === 'ملغاة') return { ok: true, why: 'CANCELED', mode: m };
+  if (m === 'off') return { ok: true, why: 'OFF', mode: m };
+  const base = num(o.client_price);
+  if (!(base > 0)) return { ok: true, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur) };
+  const paid = paidFor(comp, opCode);
+  const req = requiredDeposit(comp, opCode);
+  const missing = r2(Math.max(0, req - paid.collected));
+  return { ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur), required: req, collected: paid.collected, missing, own: paid.own, offer_share: paid.share, base, deposit_pct: PS.pcts()[0] };
+}
+
+// الحارس اللي بيتنادى من مسارات تسجيل المرحلة (٥). بيرمي 400 في وضع block — ومبيخصمش ومبيدفعش حاجة.
+function guardMove(opCode, u, input, comp) {
+  const m = moveMode();
+  if (m === 'off') return { ok: true, why: 'OFF', mode: m };
+  if (!comp) { try { comp = K.computeAll(); } catch (e) { return { ok: true, why: 'COMPUTE_FAILED', mode: m, error: e && e.message }; } }
+  const r = checkMove(opCode, comp);
+  if (r.ok) return r;
+  const who = (u && (u.name || u.username)) || 'system';
+  const why = String((input && (input.pay_gate_override || input.move_override)) || '').trim().slice(0, 300);
+  let boss = false;
+  try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
+  if (boss && why.length >= 5) {
+    try { D.audit(who, 'move_pay_gate_override', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, reason: why, deposit_pct: r.deposit_pct }); } catch (e) {}
+    return Object.assign({ override: true }, r);
+  }
+  if (m === 'warn') {
+    try { D.audit(who, 'move_pay_gate_warn', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, role: (u && u.role) || null, deposit_pct: r.deposit_pct }); } catch (e) {}
+    return Object.assign({ warn: true }, r);
+  }
+  const e = new Error('مفيش تحرك قبل الديبوزيت: العربون (' + r.deposit_pct + '%) = ' +
+    r.required.toLocaleString('en-US') + ' ' + r.cur + '، والمتحصل المعتمد على النقلة ' + r.collected.toLocaleString('en-US') +
+    ' ' + r.cur + ' — ناقص ' + r.missing.toLocaleString('en-US') + ' ' + r.cur + '. ' +
+    'سجّل التحصيل من شاشة الحسابات، أو استثناء بسبب مكتوب من مسؤول مالي.');
+  e.status = 400; e.code = 'MOVE_PAY_GATE';
+  throw e;
 }
 
 // فحص من غير أي كتابة. why موجود = الحالة مش قابلة للحساب (مش خطأ في النقلة)
@@ -118,9 +177,12 @@ function status() {
   const rows = (sql, args) => { try { const st = D.db.prepare(sql); return st.all.apply(st, args || []); } catch (e) { return []; } };
   return {
     mode: mode(),
+    move_mode: moveMode(),
     pcts: PS.pcts(),
     threshold_pct: PS.pcts()[0] + PS.pcts()[1],
     warns_7d: n("SELECT COUNT(*) n FROM audit WHERE action='load_pay_gate_warn' AND at>=?", [since]),
+    move_warns_7d: n("SELECT COUNT(*) n FROM audit WHERE action='move_pay_gate_warn' AND at>=?", [since]),
+    move_overrides_7d: n("SELECT COUNT(*) n FROM audit WHERE action='move_pay_gate_override' AND at>=?", [since]),
     overrides_7d: n("SELECT COUNT(*) n FROM audit WHERE action='load_pay_gate_override' AND at>=?", [since]),
     last: rows("SELECT at, \"user\", action, code, detail FROM audit WHERE action IN ('load_pay_gate_warn','load_pay_gate_override') ORDER BY id DESC LIMIT 15", []),
   };
@@ -133,6 +195,10 @@ async function route({ res, p, method, u, send, forbid, nf }) {
     if (!u || !FIN.includes(u.role)) throw forbid('حالة بوابة الدفع للمالية والإدارة بس');
     return send(res, 200, status()), true;
   }
+  if (method === 'GET' && p[1] === 'move-check' && p[2]) {
+    if (!u || !FIN.includes(u.role)) throw forbid('فحص بوابة التحرك للمالية والإدارة بس');
+    return send(res, 200, checkMove(decodeURIComponent(p[2]), K.computeAll())), true;
+  }
   if (method === 'GET' && p[1] === 'check' && p[2]) {
     if (!u || !FIN.includes(u.role)) throw forbid('فحص بوابة الدفع للمالية والإدارة بس');
     return send(res, 200, check(decodeURIComponent(p[2]), K.computeAll())), true;
@@ -140,4 +206,4 @@ async function route({ res, p, method, u, send, forbid, nf }) {
   throw nf();
 }
 
-module.exports = { mode, check, guard, paidFor, required, status, route, MODES, KEY, DEF_MODE };
+module.exports = { mode, moveMode, check, checkMove, guard, guardMove, paidFor, required, requiredDeposit, status, route, MODES, KEY, MOVE_KEY, DEF_MODE };
