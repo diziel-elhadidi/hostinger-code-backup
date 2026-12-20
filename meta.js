@@ -55,6 +55,7 @@ const FIXED = {
   meeting_kinds: ['عادي','طارئ','جمعية عمومية'],
   meeting_status: ['مسودة','معتمد','ملغي'],
   distribution_status: ['محسوب','معتمد','مدفوع','ملغى'],
+  withdrawal_status: ['مسودة','بانتظار الاعتماد','معتمد','مصروف','ملغى'],
 };
 const DEFAULT_LISTS = {
   // 2026-12-17: نطاق الرحلة الخارجية — external.js:34 بيقرا القايمة دي، ومن غيرها إضافة رحلة خارجية بترد 500.
@@ -597,6 +598,23 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
       F('note','ملاحظة','text',{group:'more'}) ],
     groups:{ fin:'الماليات', pay:'الصرف', more:'بيانات إضافية' }, hiddenGroups:['more'],
     badge_status:{ 'محسوب':G.info,'معتمد':G.warn,'مدفوع':G.ok,'ملغى':'#BFBFBF' } },
+
+  // سحب أرباح الشركاء: طلب سحب من الرصيد المستحق، اعتماد، وبعدين صرف بمرجع وإيصال.
+  // ده سجل تنفيذ مش حركة بنكية: الفلوس بتتحرك من مسار السداد العادي، وهنا بيتسجل مين اعتمد ومتى وبأي طريقة.
+  partner_withdrawals: { title:'سحب أرباح الشركاء', prefix:'PW', read:['admin','executive','fin_mgr','acc_mgr','accountant'], create:['admin','executive','fin_mgr'], update:['admin','executive','fin_mgr'], del:['admin'], defaultSort:'-date',
+    fields:[
+      F('code','رقم السحب','text',{auto:true,w:100}), F('date','التاريخ','date',{req:true,def:'today',imm:true}),
+      F('partner','الشريك','ref',{ref:'partners',req:true,imm:true}), C('partner_name','اسم الشريك','text'),
+      F('period','عن فترة','text',{w:90,hint:'الشهر اللي السحب منه (2026-11). سيبه فاضي لو السحب من رصيد متراكم.'}),
+      F('amount','المبلغ','money',{req:true,fin:true}), F('cur','العملة','select',{opts:'currencies',def:'EGP',filter:'select'}),
+      F('method','طريقة الصرف','select',{opts:'payment_methods',filter:'select'}),
+      F('ref_no','مرجع التحويل / رقم الشيك','text'), F('receipt_doc','الإيصال / المستند','text',{hint:'رقم المستند في مستودع المستندات — شرط لما السحب يبقى «مصروف».'}),
+      F('status','الحالة','select',{opts:'withdrawal_status',def:'مسودة',filter:'select'}),
+      F('approved_by','اعتمده','text',{noform:true,hidden:true}), F('approved_at','تاريخ الاعتماد','text',{noform:true,hidden:true}),
+      F('paid_by','صرفه','text',{noform:true,hidden:true}), F('paid_at','تاريخ الصرف','text',{noform:true,hidden:true}),
+      F('note','ملاحظة','textarea',{group:'more'}) ],
+    groups:{ more:'بيانات إضافية' }, hiddenGroups:['more'],
+    badge_status:{ 'مسودة':G.grey,'بانتظار الاعتماد':G.warn,'معتمد':G.info,'مصروف':G.ok,'ملغى':'#BFBFBF' } },
 };
 // فصل الأقسام: المبيعات تشوف حالة نقلات عملائها من غير بيانات المورد وتكلفته وهامش الربح
 const SUPPLIER_SIDE = ['supplier', 'supplier_name', 'broker', 'capital', 's_calc', 's_rate', 's_overnight', 's_det_rate', 's_det', 'det_free_load_s', 'det_free_unload_s', 'det_terms_s', 'det_days_s', 's_road', 's_tip', 'supplier_price', 's_custody', 's_office', 's_short', 'other_costs', 'margin', 'margin_pct', 'sinv', 's_payable', 'samt', 'srem', 'sst', 'settle_status', 'settled_by', 'settled_at', 'cash'];

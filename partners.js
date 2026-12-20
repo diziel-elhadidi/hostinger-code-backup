@@ -249,6 +249,12 @@ function checkRow(e, out, full, existing, bad) {
       if (cur2 > 1.0001) throw bad('إصدار ' + pctTxt(pct) + ' يخلي مجموع الحصص ' + pctTxt(cur2) + ' — أكبر من ١٠٠٪.');
     }
   }
+  if (e === 'partner_withdrawals') {
+    const st = String(full.status || '');
+    if (!existing && ['معتمد', 'مصروف'].includes(st)) throw bad('السحب بيتسجل «مسودة» أو «بانتظار الاعتماد»، والاعتماد والصرف ليهم خطواتهم.');
+    if (existing && String(existing.status) === 'مصروف') throw bad('السحب اتصرف — مينفعش يتعدل. الإلغاء بعكس مستند.');
+    if (existing && String(existing.status) === 'معتمد' && st === 'معتمد' && num(full.amount) !== num(existing.amount)) throw bad('مبلغ السحب المعتمد ما يتعدلش — الغِ السحب واطلب مبلغ جديد.');
+  }
   if (e === 'partner_meetings') {
     // النصاب بيتحسب الأول من أسماء الحاضرين، وبعدين الاعتماد بيتفحص على الرقم المحسوب
     let qOk = String(full.quorum_ok || '');
@@ -285,6 +291,7 @@ function rowFilter(u, e) {
   if (e === 'partners') return (r) => !!code && String(r.code) === code;
   if (e === 'partner_distributions') return (r) => !!code && String(r.partner) === code;
   if (e === 'partner_shares') return (r) => !!code && (String(r.partner) === code || String(r.from_partner) === code);
+  if (e === 'partner_withdrawals') return (r) => !!code && String(r.partner) === code;
   return null;
 }
 
@@ -293,7 +300,7 @@ async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid } = ctx;
   if (p[0] !== 'partners') return false;
   if (!u) { const e = new Error('سجّل الدخول'); e.status = 401; throw e; }
-  const known = ['overview', 'me', 'distribute', 'report', 'performance'];
+  const known = ['overview', 'me', 'distribute', 'report', 'performance', 'fund', 'withdrawals', 'movements', 'withdraw'];
   if (!known.includes(String(p[1] || ''))) return false;   // /api/partners و /api/partners/PT-001 مسار الكيانات العام
   const q = url.searchParams;
   const month = String(q.get('month') || lastMonth());
@@ -318,6 +325,44 @@ async function route(ctx) {
     if (!fin) throw forbid('التقرير الشهري للإدارة العليا');
     return send(res, 200, monthlyReport(month, cur)), true;
   }
+  if (method === 'GET' && p[1] === 'fund') {
+    if (partner) return send(res, 200, selfView(u, month, cur)), true;
+    if (!fin) throw forbid('خزنة أرباح الشركاء للماليات والإدارة فقط');
+    return send(res, 200, fund(cur)), true;
+  }
+  if (method === 'GET' && p[1] === 'movements') {
+    const code = partner ? myPartnerCode(u) : String(q.get('partner') || '');
+    if (!code) throw bad('حدد الشريك');
+    if (!partner && !fin) throw forbid('سجل حركة الشريك للماليات والإدارة فقط');
+    return send(res, 200, movements(code, cur)), true;
+  }
+  if (method === 'GET' && p[1] === 'withdrawals') {
+    if (partner) throw forbid('قايمة السحوبات للماليات والإدارة');
+    if (!fin) throw forbid('قايمة السحوبات للماليات والإدارة');
+    return send(res, 200, { cur, withdrawals: fund(cur).withdrawals }), true;
+  }
+  if (method === 'POST' && p[1] === 'withdraw' && !p[2]) {
+    if (partner) throw forbid('طلب السحب بيتعمل من الإدارة المالية');
+    if (!WRITE_ROLES.includes(String(u.role || ''))) throw forbid('طلب السحب للمدير المالي أو الإدارة');
+    const b = await readBody(req);
+    return send(res, 200, requestWithdrawal(b || {}, u.username)), true;
+  }
+  if (method === 'POST' && p[1] === 'withdraw' && p[2] && p[3]) {
+    if (partner) throw forbid('السحب بيتنفذ من الإدارة المالية');
+    if (!WRITE_ROLES.includes(String(u.role || ''))) throw forbid('تنفيذ السحب للمدير المالي أو الإدارة');
+    const b = await readBody(req);
+    const code = decodeURIComponent(p[2]);
+    if (p[3] === 'approve') return send(res, 200, approveWithdrawal(code, u.username)), true;
+    if (p[3] === 'pay') return send(res, 200, payWithdrawal(code, b || {}, u.username)), true;
+    if (p[3] === 'cancel') return send(res, 200, cancelWithdrawal(code, b || {}, u.username)), true;
+    throw bad('إجراء غير معروف على السحب');
+  }
+  if (method === 'POST' && p[1] === 'distribute' && p[2] === 'approve') {
+    if (partner) throw forbid('اعتماد التوزيع للإدارة المالية');
+    if (!WRITE_ROLES.includes(String(u.role || ''))) throw forbid('اعتماد التوزيع للمدير المالي أو الإدارة');
+    const b = await readBody(req);
+    return send(res, 200, approvePeriod(String((b && b.period) || month), String((b && b.cur) || cur), u.username)), true;
+  }
   if (method === 'POST' && p[1] === 'distribute') {
     if (partner) throw forbid('توزيع الأرباح للإدارة المالية');
     if (!WRITE_ROLES.includes(String(u.role || ''))) throw forbid('توزيع الأرباح للمدير المالي أو الإدارة');
@@ -330,4 +375,148 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, checkRow, rowFilter, figures, plan, commit, overview, monthlyReport, performance, duesFor, shareMap, totalShares, quorumFromAttendees, selfView, myPartnerCode, isPartnerAccount, monthBounds, lastMonth };
+module.exports = { route, checkRow, rowFilter, figures, plan, commit, overview, monthlyReport, performance, duesFor, shareMap, totalShares, quorumFromAttendees, selfView, myPartnerCode, isPartnerAccount, monthBounds, lastMonth, approvePeriod, fund, balanceOf, movements, requestWithdrawal, approveWithdrawal, payWithdrawal, cancelWithdrawal };
+
+// ================= سحب وتوزيع الأرباح (WP-27 تكملة) =================
+// خزنة الأرباح الموزعة: وعاء مستقل عن الخزينة التشغيلية، رصيده = التوزيعات المعتمدة − المسحوب.
+// ما بيكتبش قيد في دفتر اليومية (نفس قاعدة التوزيع)، والفلوس بتتحرك من مسار السداد العادي.
+const WITHDRAW_INFLIGHT = ['بانتظار الاعتماد', 'معتمد'];
+const WITHDRAW_PAID = 'مصروف';
+const CUR_OK = (c) => /^[A-Z]{3}$/.test(String(c || ''));
+
+function distributionsOf(partnerCode, cur) {
+  return D.db.prepare('SELECT code, period, cur, share_pct, net_profit, amount, commission, status, paid_at FROM partner_distributions WHERE partner=?').all(String(partnerCode))
+    .filter((r) => String(r.cur || '') === String(cur));
+}
+function withdrawalsOf(partnerCode, cur) {
+  return D.db.prepare('SELECT code, date, partner, period, amount, cur, method, ref_no, receipt_doc, status, approved_by, approved_at, paid_by, paid_at, note FROM partner_withdrawals WHERE partner=?').all(String(partnerCode))
+    .filter((r) => String(r.cur || '') === String(cur));
+}
+
+// اعتماد توزيع فترة: «محسوب» → «معتمد» — بعد كده بيدخل خزنة الأرباح كرصيد مستحق للشريك
+function approvePeriod(month, cur, actor) {
+  const c = cur || K.BASE;
+  const rows = D.db.prepare("SELECT * FROM partner_distributions WHERE period=? AND cur=? AND status='محسوب'").all(String(month), c);
+  if (!rows.length) { const e = new Error('مفيش سطور توزيع «محسوب» لفترة ' + month + ' بالعملة ' + c + ' — احسب التوزيع الأول.'); e.status = 400; throw e; }
+  const plan2 = plan(month, c);
+  const drift = r2(plan2.figures.net_profit) - r2(rows[0].net_profit);
+  if (Math.abs(drift) > 0.01) { const e = new Error('صافي الربح اتغيّر بعد حساب التوزيع (كان ' + r2(rows[0].net_profit) + ' وبقى ' + r2(plan2.figures.net_profit) + '). أعد حساب التوزيع قبل الاعتماد.'); e.status = 400; throw e; }
+  const now = D.now();
+  let n = 0;
+  for (const r of rows) { D.db.prepare("UPDATE partner_distributions SET status='معتمد', updated_at=?, updated_by=? WHERE id=?").run(now, actor, r.id); n++; }
+  D.audit(actor, 'partner_distribute_approve', 'partner_distributions', String(month), { cur: c, rows: n, amount: r2(rows.reduce((s, r) => s + num(r.amount), 0)), net_profit: r2(rows[0].net_profit) });
+  D.bump();
+  return { ok: true, period: String(month), cur: c, approved: n, amount: r2(rows.reduce((s, r) => s + num(r.amount), 0)) };
+}
+
+// رصيد الشريك: مستحق − مسحوب − معلّق
+function balanceOf(partnerCode, cur) {
+  const c = cur || K.BASE;
+  const dist = distributionsOf(partnerCode, c);
+  const earned = r2(dist.filter((r) => ['معتمد', 'مدفوع'].includes(String(r.status))).reduce((s, r) => s + num(r.amount), 0));
+  const legacyPaid = r2(dist.filter((r) => String(r.status) === 'مدفوع' || !!r.paid_at).reduce((s, r) => s + num(r.amount), 0));
+  const wd = withdrawalsOf(partnerCode, c);
+  const paidW = r2(wd.filter((r) => String(r.status) === WITHDRAW_PAID).reduce((s, r) => s + num(r.amount), 0));
+  const inflight = r2(wd.filter((r) => WITHDRAW_INFLIGHT.includes(String(r.status))).reduce((s, r) => s + num(r.amount), 0));
+  const paid = r2(paidW + legacyPaid);
+  const unapproved = r2(dist.filter((r) => String(r.status) === 'محسوب').reduce((s, r) => s + num(r.amount), 0));
+  return { cur: c, earned, paid, paid_withdrawals: paidW, legacy_paid: legacyPaid, inflight, unapproved, available: r2(earned - paid - inflight), drafts: r2(wd.filter((r) => String(r.status) === 'مسودة').reduce((s, r) => s + num(r.amount), 0)) };
+}
+
+// صفوف الخزنة: كل شريك ورصيده + إجمالي الخزنة
+function fund(cur) {
+  const c = cur || K.BASE;
+  const shares = [...shareMap().values()];
+  const rows = shares.map((s) => Object.assign({ code: String(s.row.code), name: s.row.name || '', status: s.row.status || '', share_pct: s.now, commission_pct: r2(s.row.commission_pct) }, balanceOf(s.row.code, c)));
+  const active = rows.filter((r) => String(r.status) === 'نشط');
+  const totals = {
+    earned: r2(rows.reduce((s, r) => s + r.earned, 0)),
+    paid: r2(rows.reduce((s, r) => s + r.paid, 0)),
+    inflight: r2(rows.reduce((s, r) => s + r.inflight, 0)),
+    available: r2(rows.reduce((s, r) => s + r.available, 0)),
+    unapproved: r2(rows.reduce((s, r) => s + r.unapproved, 0)),
+  };
+  // توزيعات اتحسبت ولسه محتاجة اعتماد — الخزنة ما بتحسبهاش مستحق لحد ما تُعتمد
+  const pend = D.db.prepare("SELECT period, cur, COUNT(*) n, SUM(amount) amount FROM partner_distributions WHERE cur=? AND status='محسوب' GROUP BY period, cur ORDER BY period DESC").all(c);
+  const periods_unapproved = pend.map((x) => ({ period: String(x.period), cur: String(x.cur), rows: +x.n, amount: r2(x.amount) }));
+  const pending = D.db.prepare("SELECT code, date, partner, period, amount, cur, method, ref_no, receipt_doc, status, approved_by, approved_at, paid_by, paid_at, note FROM partner_withdrawals WHERE cur=? AND status<>'ملغى' ORDER BY date DESC, id DESC").all(c);
+  const nameOf = new Map(rows.map((r) => [r.code, r.name]));
+  for (const p of pending) p.partner_name = nameOf.get(String(p.partner)) || String(p.partner);
+  return { cur: c, totals, partners: rows, active_count: active.length, withdrawals: pending, periods_unapproved, as_of: K.todayISO() };
+}
+
+// سجل حركة الشريك: توزيعات + سحوبات برصيد جارٍ
+function movements(partnerCode, cur) {
+  const c = cur || K.BASE;
+  const rows = [];
+  for (const d of distributionsOf(partnerCode, c)) if (['معتمد', 'مدفوع'].includes(String(d.status))) rows.push({ date: String(d.period) + '-28', kind: 'توزيع أرباح', ref: d.code, in: r2(d.amount), out: 0, status: d.status, by: '' });
+  for (const w of withdrawalsOf(partnerCode, c)) if ([WITHDRAW_PAID, 'معتمد', 'بانتظار الاعتماد'].includes(String(w.status))) rows.push({ date: w.date || '', kind: 'سحب', ref: w.code, in: 0, out: r2(w.amount), status: w.status, by: w.paid_by || w.approved_by || '' });
+  rows.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.ref).localeCompare(String(b.ref)));
+  let bal = 0;
+  for (const r of rows) { bal = r2(bal + r.in - r.out); r.balance = bal; }
+  return { partner: String(partnerCode), cur: c, rows, balance: bal };
+}
+
+function wdRow(code) { return D.db.prepare('SELECT * FROM partner_withdrawals WHERE code=?').get(String(code || '')); }
+
+function requestWithdrawal(b, actor) {
+  const partner = D.getRow('partners', String((b && b.partner) || ''));
+  if (!partner) { const e = new Error('الشريك غير موجود'); e.status = 400; throw e; }
+  if (String(partner.status) === 'منسحب') { const e = new Error('الشريك ' + partner.code + ' منسحب — مفيش سحب.'); e.status = 400; throw e; }
+  const amount = r2(num(b && b.amount));
+  if (!(amount > 0)) { const e = new Error('اكتب مبلغ السحب.'); e.status = 400; throw e; }
+  const cur = String((b && b.cur) || K.BASE);
+  if (!CUR_OK(cur)) { const e = new Error('عملة غير معروفة'); e.status = 400; throw e; }
+  const bal = balanceOf(partner.code, cur);
+  if (amount > bal.available + 0.011) {
+    const e = new Error('المبلغ أكبر من المتاح للشريك ' + (partner.name || partner.code) + ': المتاح ' + bal.available + ' ' + cur + ' (مستحق ' + bal.earned + ' − مسحوب ' + bal.paid + ' − معلّق ' + bal.inflight + ').');
+    e.status = 400; throw e;
+  }
+  const status = ['مسودة', 'بانتظار الاعتماد'].includes(String((b && b.status) || '')) ? String(b.status) : 'بانتظار الاعتماد';
+  const code = D.insert('partner_withdrawals', {
+    date: /^\d{4}-\d{2}-\d{2}$/.test(String((b && b.date) || '')) ? b.date : K.todayISO(),
+    partner: partner.code, period: String((b && b.period) || '').slice(0, 40) || null, amount, cur,
+    method: String((b && b.method) || '').slice(0, 40) || null, ref_no: String((b && b.ref_no) || '').slice(0, 120) || null,
+    receipt_doc: String((b && b.receipt_doc) || '').slice(0, 120) || null, status, note: String((b && b.note) || '').slice(0, 300) || null,
+  }, actor);
+  D.audit(actor, 'partner_withdraw_request', 'partner_withdrawals', code, { partner: partner.code, amount, cur, status });
+  D.bump();
+  return { ok: true, code, status, balance: balanceOf(partner.code, cur) };
+}
+
+function approveWithdrawal(code, actor) {
+  const w = wdRow(code); if (!w) { const e = new Error('السحب غير موجود'); e.status = 404; throw e; }
+  if (!['مسودة', 'بانتظار الاعتماد'].includes(String(w.status))) { const e = new Error('السحب ' + code + ' حالته «' + w.status + '» — مينفعش يتعتمد.'); e.status = 400; throw e; }
+  const bal = balanceOf(w.partner, w.cur);
+  if (num(w.amount) > bal.available + 0.011) { const e = new Error('المتاح للشريك اتغيّر: المتاح دلوقتي ' + bal.available + ' ' + w.cur + ' والمطلوب ' + w.amount + '. ارفض السحب واطلب مبلغ جديد.'); e.status = 400; throw e; }
+  D.db.prepare("UPDATE partner_withdrawals SET status='معتمد', approved_by=?, approved_at=?, updated_at=?, updated_by=? WHERE code=?").run(actor, D.now(), D.now(), actor, code);
+  D.audit(actor, 'partner_withdraw_approve', 'partner_withdrawals', code, { partner: w.partner, amount: w.amount, cur: w.cur });
+  D.bump();
+  return { ok: true, code, status: 'معتمد' };
+}
+
+function payWithdrawal(code, b, actor) {
+  const w = wdRow(code); if (!w) { const e = new Error('السحب غير موجود'); e.status = 404; throw e; }
+  if (String(w.status) !== 'معتمد') { const e = new Error('السحب ' + code + ' لازم يكون «معتمد» قبل الصرف (حالته «' + w.status + '»).'); e.status = 400; throw e; }
+  const method = String((b && b.method) || w.method || '').trim();
+  if (!method) { const e = new Error('اكتب طريقة الصرف (تحويل بنكي / إنستاباي / كاش).'); e.status = 400; throw e; }
+  const ref = String((b && b.ref_no) || w.ref_no || '').trim();
+  if (!ref && method !== 'كاش' && method !== 'نقدي') { const e = new Error('طريقة «' + method + '» محتاجة مرجع التحويل أو رقم الشيك.'); e.status = 400; throw e; }
+  const receipt = String((b && b.receipt_doc) || w.receipt_doc || '').trim();
+  if (!receipt) { const e = new Error('الصرف لازم يتسجل معاه إيصال/مستند (رقم المستند في مستودع المستندات).'); e.status = 400; throw e; }
+  D.db.prepare("UPDATE partner_withdrawals SET status='مصروف', method=?, ref_no=?, receipt_doc=?, paid_by=?, paid_at=?, updated_at=?, updated_by=? WHERE code=?").run(method, ref || null, receipt, actor, D.now(), D.now(), actor, code);
+  D.audit(actor, 'partner_withdraw_pay', 'partner_withdrawals', code, { partner: w.partner, amount: w.amount, cur: w.cur, method, ref });
+  D.bump();
+  return { ok: true, code, status: 'مصروف', balance: balanceOf(w.partner, w.cur) };
+}
+
+function cancelWithdrawal(code, b, actor) {
+  const w = wdRow(code); if (!w) { const e = new Error('السحب غير موجود'); e.status = 404; throw e; }
+  if (String(w.status) === WITHDRAW_PAID) { const e = new Error('السحب ' + code + ' اتصرف — الإلغاء بعكس مستند، مش بإلغاء السجل.'); e.status = 400; throw e; }
+  if (String(w.status) === 'ملغى') return { ok: true, code, status: 'ملغى', already: true };
+  const reason = String((b && b.reason) || '').slice(0, 300);
+  D.db.prepare("UPDATE partner_withdrawals SET status='ملغى', note=COALESCE(NULLIF(?,''),note), updated_at=?, updated_by=? WHERE code=?").run(reason, D.now(), actor, code);
+  D.audit(actor, 'partner_withdraw_cancel', 'partner_withdrawals', code, { partner: w.partner, amount: w.amount, reason });
+  D.bump();
+  return { ok: true, code, status: 'ملغى' };
+}

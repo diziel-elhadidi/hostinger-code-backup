@@ -66,6 +66,7 @@ const ROUTES = {
   partner_shares: { sec: 'governance', read: 'accountant' },
   partner_meetings: { sec: 'governance', read: 'accountant' },
   partner_distributions: { sec: 'governance', read: 'accountant' },
+  partner_withdrawals: { sec: 'governance', read: 'accountant' },
   governance: { sec: 'governance', read: 'accountant' },
 };
 // الأرقام الحساسة اللي بتتخفي من الردود (قيمة null) لما تكون مش ممنوحة

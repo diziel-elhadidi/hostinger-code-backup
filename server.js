@@ -876,7 +876,7 @@ function prepare(e, input, u, existing, opts = {}) {
     }
   }
   // WP-27: قواعد حوكمة الشركاء (حصص، اتفاقيات، نصاب) على مسار الحفظ نفسه — مش على الشاشة بس
-  if (e === 'partners' || e === 'partner_shares' || e === 'partner_meetings') require('./partners').checkRow(e, out, full, existing, bad);
+  if (e === 'partners' || e === 'partner_shares' || e === 'partner_meetings' || e === 'partner_withdrawals') require('./partners').checkRow(e, out, full, existing, bad);
   return { out, full, after };
 }
 
