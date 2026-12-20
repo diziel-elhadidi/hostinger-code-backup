@@ -361,7 +361,7 @@ function sweepAssign() {
   const since = dayShift(T, -3);
   let ops = [], trucks = [], busy = new Set(), err = '';
   try {
-    ops = D.db.prepare("SELECT o.code, o.tons, o.offer, o.start_date, f.from_place, f.to_place, f.tons AS offer_tons, f.truck_type FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE (o.truck IS NULL OR TRIM(o.truck) = '') AND (o.start_date IS NULL OR o.start_date >= ?)").all(since);
+    ops = D.db.prepare("SELECT o.code, o.tons, o.offer, o.start_date, f.from_place, f.to_place, f.tons AS offer_tons, f.truck_type, f.client FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE (o.truck IS NULL OR TRIM(o.truck) = '') AND (o.start_date IS NULL OR o.start_date >= ?)").all(since);
     trucks = D.db.prepare('SELECT code, head_plate, type, base_place, tons, payload_tons, rated_capacity_ton, gross_kg, empty_kg, supplier FROM trucks').all();
     busy = new Set(D.db.prepare("SELECT DISTINCT truck FROM operations WHERE truck IS NOT NULL AND TRIM(truck) <> '' AND (delivery_date IS NULL OR delivery_date >= ?)").all(since).map((r) => r.truck));
   } catch (e) {
@@ -381,6 +381,9 @@ function sweepAssign() {
     return 0;
   };
   const free = trucks.filter((t) => !busy.has(t.code) && capOf(t) > 0);
+  // UJ-KA-3 (keyaccounts.js): نقلة العميل الكبير بتاخد الأولوية في الطابور — قبل الترتيب الزمني.
+  try { const KA = require('./keyaccounts'); ops = KA.orderForAssignment(ops, (r) => r && r.client); } catch (e) { logErr(e, 'assign.keypriority'); }
+  const keyOf = (code) => { try { return require('./keyaccounts').isKey(code); } catch (e) { return { key: false }; } };
   let made = 0; const skipped = [];
   for (const op of ops.slice(0, 80)) {
     const tons = +op.tons || +op.offer_tons || 0;
@@ -395,12 +398,13 @@ function sweepAssign() {
     }).sort((a, b) => (b.fits - a.fits) || ((a.km_from_pickup == null ? 1e9 : a.km_from_pickup) - (b.km_from_pickup == null ? 1e9 : b.km_from_pickup)) || (a.capacity - b.capacity));
     const top = scored.slice(0, 3);
     const best = top[0];
+    const kk = keyOf(op.client);
     const reason = 'اقرب عربية مطابقة: ' + (best.plate || best.truck) + ' — حمولة ' + best.capacity + ' طن' + (best.km_from_pickup != null ? ' · على ' + best.km_from_pickup + ' كم من ' + (op.from_place || 'نقطة التحميل') : '') + (top.length > 1 ? ' · وبدائل: ' + top.slice(1).map((x) => (x.plate || x.truck)).join('، ') : '');
     const id = putSuggestion({
       agent: 'assign', kind: 'truck', ref_entity: 'operations', ref_code: op.code,
-      title: 'اقتراح عربية — ' + (best.plate || best.truck) + ' (' + best.capacity + ' طن) للنقلة ' + op.code,
-      reason: reason, payload: { candidates: top, tons: tons, from_place: op.from_place || '' },
-      score: best.fits ? 2 : 1,
+      title: (kk.key ? '★ عميل كبير — ' : '') + 'اقتراح عربية — ' + (best.plate || best.truck) + ' (' + best.capacity + ' طن) للنقلة ' + op.code,
+      reason: reason, payload: { candidates: top, tons: tons, from_place: op.from_place || '', key_account: kk.key === true, tier: kk.tier || null },
+      score: (best.fits ? 2 : 1) + (kk.key ? 1 : 0),
       dedupe: 'assign|operations|' + op.code + '|' + T
     });
     if (id) made++;

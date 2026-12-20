@@ -45,6 +45,130 @@ function encrypt(payload, p256dh, auth) {
   const c = crypto.createCipheriv('aes-128-gcm', cek, nonce); const ct = Buffer.concat([c.update(Buffer.concat([payload, Buffer.from([2])])), c.final(), c.getAuthTag()]);
   const head = Buffer.alloc(21); salt.copy(head, 0); head.writeUInt32BE(4096, 16); head[20] = as.length; return Buffer.concat([head, as, ct]);
 }
+// ================= NT-03 / NT-04 / NT-07: سياسة الإشعار =================
+// كل الأرقام والمواعيد من الإعدادات — مفيش ساعة أو مدة مكتوبة في الكود.
+//   settings.notif_priority = { "<نوع الإشعار>": "urgent" | "normal" | "low" }   (نوع = n.type أو n.kind)
+//   settings.notif_quiet    = { from: "HH:MM", to: "HH:MM", tz: "Africa/Cairo" }  (فاضي = مفيش مواعيد صمت)
+//   settings.notif_whatsapp = { enabled: true, provider: "...", endpoint: "...", token: "...", sender: "..." }
+const PRIORITIES = ['urgent', 'normal', 'low'];
+function notifPolicy() {
+  let st = {}; try { st = D.getSettings() || {}; } catch (e) { st = {}; }
+  const pr = st.notif_priority && typeof st.notif_priority === 'object' ? st.notif_priority : {};
+  const q = st.notif_quiet && typeof st.notif_quiet === 'object' ? st.notif_quiet : {};
+  const wa = st.notif_whatsapp && typeof st.notif_whatsapp === 'object' ? st.notif_whatsapp : {};
+  const hhmm = (v) => { const m = String(v == null ? '' : v).match(/^(\d{1,2}):(\d{2})$/); if (!m) return null; const h = +m[1], mi = +m[2]; return (h >= 0 && h < 24 && mi >= 0 && mi < 60) ? h * 60 + mi : null; };
+  return {
+    priorities: pr,
+    quiet: { from: hhmm(q.from), to: hhmm(q.to), tz: String(q.tz || 'Africa/Cairo') },
+    whatsapp: { enabled: wa.enabled === true, provider: wa.provider || null, endpoint: wa.endpoint || null, sender: wa.sender || null },
+  };
+}
+function priorityOf(n, pol) {
+  const asked = String((n && n.priority) || '').toLowerCase();
+  if (PRIORITIES.includes(asked)) return asked;
+  const P = (pol || notifPolicy()).priorities || {};
+  for (const k of [n && n.type, n && n.kind]) { const v = String(P[String(k || '')] || '').toLowerCase(); if (PRIORITIES.includes(v)) return v; }
+  return 'normal';
+}
+// دقايق اليوم في التوقيت المطلوب (بدون أي مكتبة خارجية)
+function minutesInTz(tz, at) {
+  try {
+    const f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(at || new Date());
+    const m = f.match(/^(\d{1,2}):(\d{2})$/); return m ? (+m[1]) * 60 + (+m[2]) : null;
+  } catch (e) { return null; }
+}
+// جوه مواعيد الصمت؟ (يدعم النافذة اللي بتعدي نص الليل)
+function inQuiet(quiet, at) {
+  if (!quiet || quiet.from == null || quiet.to == null || quiet.from === quiet.to) return false;
+  const now = minutesInTz(quiet.tz, at); if (now == null) return false;
+  return quiet.from < quiet.to ? (now >= quiet.from && now < quiet.to) : (now >= quiet.from || now < quiet.to);
+}
+// آخر لحظة في نافذة الصمت (ISO) — الإشعار بيتحبس لحد ما تنتهي
+function quietEndsAt(quiet, at) {
+  const base = at || new Date(); const now = minutesInTz(quiet.tz, base); if (now == null) return null;
+  const mins = quiet.from < quiet.to ? (quiet.to - now) : (now >= quiet.from ? (1440 - now + quiet.to) : (quiet.to - now));
+  return new Date(base.getTime() + Math.max(0, mins) * 60000).toISOString();
+}
+function ensurePolicyCols() {
+  try {
+    const cols = D.db.prepare('PRAGMA table_info(notifications)').all().map((r) => r.name);
+    if (cols.indexOf('priority') < 0) D.db.exec('ALTER TABLE notifications ADD COLUMN priority TEXT');
+    if (cols.indexOf('hold_until') < 0) D.db.exec('ALTER TABLE notifications ADD COLUMN hold_until TEXT');
+  } catch (e) { }
+  try { D.db.exec('CREATE TABLE IF NOT EXISTS notif_wa_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, phone TEXT, title TEXT, body TEXT, url TEXT, tag TEXT, priority TEXT, status TEXT NOT NULL DEFAULT \'pending\', tries INTEGER NOT NULL DEFAULT 0, last_err TEXT, at TEXT, sent_at TEXT)'); } catch (e) { }
+  try { D.db.exec('CREATE INDEX IF NOT EXISTS notif_wa_status ON notif_wa_outbox(status)'); } catch (e) { }
+}
+// NT-07: طابور واتساب. الإرسال الفعلي بس لما مزوّد مضبوط في الإعدادات — مفيش توكن ولا رقم مكتوب في الكود.
+function waEnqueue(id, payload, pol) {
+  const W = (pol || notifPolicy()).whatsapp;
+  if (!W.enabled) return 0;
+  try {
+    const u = D.db.prepare('SELECT id, phone, username FROM users WHERE id=?').get(+id);
+    const phone = String((u && (u.phone || (/^\+?\d{8,15}$/.test(String(u.username || '')) ? u.username : ''))) || '').replace(/[^\d+]/g, '');
+    if (!phone) return 0;
+    D.db.prepare('INSERT INTO notif_wa_outbox(user_id,phone,title,body,url,tag,priority,status,at) VALUES(?,?,?,?,?,?,?,?,?)')
+      .run(+id, phone, String(payload.title || '').slice(0, 90), String(payload.body || '').slice(0, 220), payload.url || '/', payload.tag || null, payload.priority || 'normal', W.provider && W.endpoint ? 'pending' : 'no_provider', D.now());
+    return 1;
+  } catch (e) { return 0; }
+}
+// إرسال الطابور: مزوّد HTTP عام (Meta Cloud API أو أي مزوّد بنفس الشكل) — الشكل من الإعدادات
+async function waFlush(limit) {
+  ensurePolicyCols();
+  const pol = notifPolicy(); const W = pol.whatsapp;
+  if (!W.enabled) return { sent: 0, skipped: 'disabled' };
+  if (!W.provider || !W.endpoint) return { sent: 0, skipped: 'no_provider' };
+  const rows = D.db.prepare("SELECT * FROM notif_wa_outbox WHERE status IN ('pending','retry') ORDER BY id LIMIT ?").all(+limit > 0 ? +limit : 25);
+  let sent = 0;
+  for (const r of rows) {
+    try {
+      const body = W.provider === 'meta'
+        ? { messaging_product: 'whatsapp', to: r.phone, type: 'text', text: { body: (r.title ? r.title + '\n' : '') + r.body } }
+        : { to: r.phone, sender: W.sender || null, title: r.title, body: r.body, url: r.url, tag: r.tag };
+      const res2 = await fetch(W.endpoint, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, W.token ? { Authorization: 'Bearer ' + W.token } : {}), body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+      if (res2.status >= 200 && res2.status < 300) { D.db.prepare("UPDATE notif_wa_outbox SET status='sent', sent_at=?, tries=tries+1, last_err=NULL WHERE id=?").run(D.now(), r.id); sent++; }
+      else { D.db.prepare("UPDATE notif_wa_outbox SET status='retry', tries=tries+1, last_err=? WHERE id=?").run(String(res2.status), r.id); }
+    } catch (e) { try { D.db.prepare("UPDATE notif_wa_outbox SET status='retry', tries=tries+1, last_err=? WHERE id=?").run(String((e && e.message) || e).slice(0, 120), r.id); } catch (x) { } }
+  }
+  return { sent, pending: rows.length - sent };
+}
+// إطلاق الإشعارات المحبوسة في مواعيد الصمت
+function releaseHeld(limit) {
+  ensurePolicyCols();
+  const now = D.now();
+  let rows = [];
+  try { rows = D.db.prepare('SELECT * FROM notifications WHERE hold_until IS NOT NULL AND hold_until<=? ORDER BY id LIMIT ?').all(now, +limit > 0 ? +limit : 100); } catch (e) { return { released: 0 }; }
+  if (!rows.length) return { released: 0 };
+  const pol = notifPolicy();
+  let n = 0;
+  for (const r of rows) {
+    try {
+      D.db.prepare('UPDATE notifications SET hold_until=NULL WHERE id=?').run(r.id);
+      const payload = { title: r.title, body: r.body, title_en: r.title_en || null, body_en: r.body_en || null, url: r.url || '/', tag: r.tag, type: r.ref_type || null, code: r.ref_code || null, kind: r.kind || null, at: r.at, priority: r.priority || 'normal' };
+      const subs = D.db.prepare('SELECT * FROM push_subs WHERE user_id=?').all(r.user_id);
+      for (const sb of subs) push(sb, payload).catch(() => { });
+      try { FCM.push([r.user_id], payload); } catch (e) { }
+      waEnqueue(r.user_id, payload, pol);
+      n++;
+    } catch (e) { }
+  }
+  return { released: n };
+}
+
+// مؤقّت السياسة: كل شوية بيفتح الإشعارات اللي انتهت نافذة صمتها، وبيحاول يبعت طابور واتساب لو مزوّد مضبوط.
+// (المدة تشغيلية مش قاعدة عمل — وقاعدة NT-04 نفسها كلها من الإعدادات.)
+let _policyTimer = null;
+function startPolicyTimer() {
+  if (_policyTimer) return _policyTimer;
+  const run = () => {
+    try { releaseHeld(); } catch (e) { }
+    try { const P = notifPolicy(); if (P.whatsapp.enabled && P.whatsapp.endpoint) waFlush().catch(() => { }); } catch (e) { }
+  };
+  _policyTimer = setInterval(run, 5 * 60 * 1000);
+  if (_policyTimer.unref) _policyTimer.unref();
+  return _policyTimer;
+}
+try { startPolicyTimer(); } catch (e) { }
+
 function endpointOk(ep) { let u; try { u = new URL(ep); } catch { return null; } if (TEST_HOST && u.hostname === TEST_HOST) return u; if (u.protocol !== 'https:' || !PUSH_HOSTS.test(u.hostname)) return null; return u; }
 async function push(sub, data) {
   const u = endpointOk(sub.endpoint); if (!u) { D.db.prepare('DELETE FROM push_subs WHERE id=?').run(sub.id); return false; }
@@ -82,6 +206,9 @@ function notify(userIds, n) {
     if (pr.length) { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'notify-lint.log'), JSON.stringify({ at: now, problems: pr, kind: n.kind || null, url: url, users: ids.length, title: _rawT.slice(0, 120), body: _rawB.slice(0, 200) }) + '\n', { mode: 0o600 }); } catch (e) {} }
   } catch (e) {}
 
+  ensurePolicyCols();
+  const POL = notifPolicy();
+  const priority = priorityOf(n, POL);
   const url = String(n.url || '/').slice(0, 200), tag = n.tag ? String(n.tag).slice(0, 60) : null;
   let titleEn = n.title_en ? String(n.title_en).slice(0, 90) : null, bodyEn = n.body_en ? String(n.body_en).slice(0, 220) : null;
   try { const T = require('./notifytext'); if (!titleEn) titleEn = T.en(title); if (!bodyEn) bodyEn = T.en(body); } catch (e) {}
@@ -91,14 +218,21 @@ function notify(userIds, n) {
   try { const _c = D.db.prepare('PRAGMA table_info(notifications)').all().map((r) => r.name);
     if (_c.indexOf('title_en') < 0) D.db.exec("ALTER TABLE notifications ADD COLUMN title_en TEXT NOT NULL DEFAULT ''");
     if (_c.indexOf('body_en') < 0) D.db.exec("ALTER TABLE notifications ADD COLUMN body_en TEXT NOT NULL DEFAULT ''"); } catch (e) {}
-  const ins = D.db.prepare('INSERT INTO notifications(user_id,title,body,title_en,body_en,url,tag,at,kind,ref_type,ref_code) VALUES(?,?,?,?,?,?,?,?,?,?,?)'); for (const id of ids) ins.run(id, title, body, titleEn || '', bodyEn || '', url, tag, now, kind, rt, rc);
+  // NT-04: مواعيد الصمت — الإشعار بيتسجل فورًا (مايضيعش) وبس الإزعاج بيتأجل. المستعجل بيعدي.
+  const held = priority !== 'urgent' && inQuiet(POL.quiet);
+  const holdUntil = held ? quietEndsAt(POL.quiet) : null;
+  const ins = D.db.prepare('INSERT INTO notifications(user_id,title,body,title_en,body_en,url,tag,at,kind,ref_type,ref_code,priority,hold_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');
+  for (const id of ids) ins.run(id, title, body, titleEn || '', bodyEn || '', url, tag, now, kind, rt, rc, priority, holdUntil);
   const dtype = rt || typeFromUrl(url) || (kind || null);   // نوع الكيان: order/trip/chat/contract/doc
   const dcode = rc || codeFromTag(tag) || codeFromUrl(url) || null;   // كود الكيان: ORD-… / OP-… / OC-…
   //   التاريخ ISO في حقل مستقل — العميل هو من ينسّقه
-  const payload = { title, body, title_en: titleEn || null, body_en: bodyEn || null, lang: _lang, url, tag, type: dtype, code: dcode, kind, at: now };
-  const subs = D.db.prepare(`SELECT * FROM push_subs WHERE user_id IN (${ids.map(() => '?').join(',')})`).all(...ids);
+  const payload = { title, body, title_en: titleEn || null, body_en: bodyEn || null, lang: _lang, url, tag, type: dtype, code: dcode, kind, at: now, priority };
+  // المحبوس في مواعيد الصمت مايتدفعش على الأجهزة، ومايتبعتش واتساب، لحد ما النافذة تخلص (releaseHeld).
+  const subs = held ? [] : D.db.prepare(`SELECT * FROM push_subs WHERE user_id IN (${ids.map(() => '?').join(',')})`).all(...ids);
   if (subs.length) setImmediate(() => { for (const s of subs) push(s, payload).catch(() => {}); });
-  try { FCM.push(ids, payload); } catch (e) { console.error('fcm push:', e && e.message); }
+  if (!held) { try { FCM.push(ids, payload); } catch (e) { console.error('fcm push:', e && e.message); } }
+  // NT-07: واتساب — طابور دائم؛ الإرسال الفعلي لما مزوّد يضبط في الإعدادات (مفيش توكن في الكود)
+  try { if (POL.whatsapp.enabled && !held) for (const id of ids) waEnqueue(id, payload, POL); } catch (e) { }
   if (Math.random() < 0.05) try { D.db.prepare("DELETE FROM notifications WHERE at < ?").run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch {}   // الإشعارات الأقدم من 90 يوم
   return ids.length;
 }
@@ -116,7 +250,7 @@ async function route(ctx) {
   if (method === 'GET') { if (p[1] === 'count') return send(res, 200, { unread: unread(u) }), true;
     // المرحلة ١: قايمة صفحة الإشعارات — فلتر غير المقروء + ترقيم بسيط بـ before (id)
     if (p[1] === 'list') { const q = new URL(req.url, 'http://x').searchParams; const lim = Math.min(200, Math.max(1, parseInt(q.get('limit'), 10) || 100)); const before = parseInt(q.get('before'), 10) || 0; const un = q.get('unread') === '1';
-      const _rows = D.db.prepare(`SELECT id,title,body,title_en,body_en,url,at,read_at,kind,ref_type,ref_code FROM notifications WHERE user_id=?${un ? ' AND read_at IS NULL' : ''}${before ? ' AND id<?' : ''} ORDER BY id DESC LIMIT ${lim + 1}`).all(...[u.id].concat(before ? [before] : []));
+      const _rows = D.db.prepare(`SELECT id,title,body,title_en,body_en,url,at,read_at,kind,ref_type,ref_code,priority,hold_until FROM notifications WHERE user_id=?${un ? ' AND read_at IS NULL' : ''}${before ? ' AND id<?' : ''} ORDER BY id DESC LIMIT ${lim + 1}`).all(...[u.id].concat(before ? [before] : []));
       //       2026-12-15 (قرار محمد): النص يُرسَل {ar,en} — الترجمة ليست على العميل
       const rows = _rows.map((r) => Object.assign({}, r, { title_i18n: { ar: r.title, en: r.title_en || r.title }, body_i18n: { ar: r.body, en: r.body_en || r.body } }));
       const more = rows.length > lim; if (more) rows.pop(); return send(res, 200, { unread: unread(u), items: rows, more }), true; }
@@ -340,4 +474,6 @@ function offerTask(ev, code, row, actor) { return safe(() => {
   const tk = D.insert('tasks', { title: title.slice(0, 200), assignee, status: 'جديدة', priority, kind: 'مخرج', scope: 'شغل', related: code, party: cli || null, link_state: 'مرتبط تلقائي', details: details.slice(0, 600), requested_by: (actor && actor.username) || 'system', needs_approval: 'لا' }, 'system');
   taskAssigned(tk, { title: title.slice(0, 200), assignee }, null);
   return tk; }); }
-module.exports = { driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM };
+module.exports = { driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM,
+  notifPolicy, priorityOf, inQuiet, quietEndsAt, waEnqueue, waFlush, releaseHeld, ensurePolicyCols, startPolicyTimer, PRIORITIES
+};
