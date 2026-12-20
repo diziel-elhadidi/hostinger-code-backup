@@ -57,6 +57,7 @@ const FIXED = {
   shortage_status: ['بانتظار القرار','معتمد','مرفوض','ملغى'],
   incident_severity: ['بسيط','متوسط','جسيم'],
   incident_status: ['مفتوح','تحت المعالجة','تم الحل','مغلق بدون حل'],
+  ins_claim_status: ['لا مطالبة','مطالبة مقدمة','قيد التسوية','مسددة','مرفوضة'],   // UJ-DISP-07-1: حالات مطالبة التأمين على سجل النزاع
   advisor_deadline_status: ['محتاج مراجعة','نشط','تم التنبيه','منتهي'],
   // WP-55: قوايم المناقصات — القناة والسبب قابلين للزيادة من إعدادات القوائم (lists) من غير كود
   tender_status: ['جديدة','قيد التسعير','قيد المراجعة','جاهزة للتقديم','تم التقديم','فايزة','خاسرة','ملغاة','مسحوبة'],
@@ -615,6 +616,11 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
       F('status','الحالة','select',{opts:'incident_status',def:'مفتوح',filter:'select',hint:'الإغلاق (تم الحل / مغلق بدون حل) للإدارة فقط، ولازم يتكتب الحل أو القرار.'}), F('title','العنوان','text',{req:true,w:220}),
       F('operation','النقلة (إن وجدت)','ref',{ref:'operations'}), F('op_stage','المرحلة اللي عليها البلاغ (WP-09)','number',{hint:'رقم مرحلة الرحلة اللي العميل بلّغ عليها — بيتسجل من بلاغ العميل.'}), C('route','خط السير','text'), C('plate','الشاحنة','text'), C('driver_name','السائق','text'),
       F('party','الطرف المعني','ref',{ref:'parties'}), C('party_name','اسم الطرف','text',{filter:'select'}), F('details','التفاصيل','textarea',{req:true}), F('claim','قيمة المطالبة / الخسارة','money',{fin:true}),
+      // UJ-DISP-07-1 (٢٠٢٦-١٢-٢٠): مطالبة التأمين على تلف البضاعة — حقول إضافة فقط، والصفوف القديمة NULL (مفيش تعبئة تقديرية)
+      F('ins_company','شركة التأمين','text',{w:150,hint:'شركة تأمين الشحنة. لو فاضية يبقى مفيش مطالبة مسجلة.'}), F('ins_policy_no','رقم الوثيقة','text',{w:120}),
+      F('ins_declared_value','القيمة المعلنة للبضاعة','money',{fin:true,hint:'بتتاخد من النقلة لو مش متسجلة هنا. مطالبة التأمين ما تزيدش عنها.'}),
+      F('ins_claim_no','رقم المطالبة عند شركة التأمين','text',{w:120}), F('ins_claim_status','حالة المطالبة','select',{opts:'ins_claim_status',filter:'select',badge:{'لا مطالبة':'#BFBFBF','مطالبة مقدمة':G.warn,'قيد التسوية':G.warn,'مسددة':G.ok,'مرفوضة':G.bad}}),
+      F('ins_claim_amount','مبلغ المطالبة','money',{fin:true}), F('ins_recovered_amount','المسترد من التأمين','money',{fin:true,hint:'التحصيل الفعلي بيتسجل في دفتر الحسابات بإيد محاسب — الرقم هنا توثيق للمطالبة.'}),
       F('owner','مسؤول المتابعة','ref',{ref:'employees'}), C('owner_name','اسم المسؤول','text',{filter:'select'}), C('age','مفتوح منذ (يوم)','int'), F('resolution','الحل / القرار','textarea'),
       F('reported_by','سجّله','text',{noform:true}), F('closed_by','أغلقه','text',{noform:true}), F('closed_at','تاريخ الإغلاق','text',{noform:true}), F('lat','خط العرض','text',{noform:true}), F('lng','خط الطول','text',{noform:true}) ],
     badge_status:{ 'مفتوح':G.bad,'تحت المعالجة':G.warn,'تم الحل':G.ok,'مغلق بدون حل':'#BFBFBF' } },
