@@ -38,8 +38,8 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS expense_split_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT, expense TEXT NOT NULL, at TEXT NOT NULL, kind TEXT NOT NULL, detail TEXT, by TEXT
 )`);
 
-function expenseOf(code) { return D.db.prepare('SELECT * FROM expenses WHERE code=?').get(String(code || '')) || null; }
-function opOf(code) { try { return D.db.prepare('SELECT code,status,truck,offer FROM operations WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } }
+function expenseOf(code) { return D.db.prepare('SELECT * FROM expenses WHERE 1=1' + D.noTest('expenses') + ' code=?').get(String(code || '')) || null; }
+function opOf(code) { try { return D.db.prepare('SELECT code,status,truck,offer FROM operations WHERE 1=1' + D.noTest('operations') + ' code=?').get(String(code || '')) || null; } catch (e) { return null; } }
 function rowsOf(expense) { return D.db.prepare('SELECT * FROM expense_splits WHERE expense=? ORDER BY id').all(String(expense || '')); }
 
 // توزيع مصروف: استبدال كامل داخل معاملة واحدة (يا كله يا مفيش)
@@ -89,7 +89,7 @@ function view(expense) {
 
 // مصاريف ليها باقي غير موزع (أو مش متوزعة خالص)
 function unallocated() {
-  const exs = D.db.prepare('SELECT * FROM expenses').all().filter((e) => !DEAD.includes(String(e.status || '')));
+  const exs = D.db.prepare('SELECT * FROM expenses WHERE 1=1' + D.noTest('expenses') + '').all().filter((e) => !DEAD.includes(String(e.status || '')));
   const out = [];
   for (const ex of exs) {
     const rows = rowsOf(ex.code); const allocated = r2(rows.reduce((s, x) => s + (Number(x.amount) || 0), 0));
