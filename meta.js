@@ -48,6 +48,13 @@ const FIXED = {
   incident_severity: ['بسيط','متوسط','جسيم'],
   incident_status: ['مفتوح','تحت المعالجة','تم الحل','مغلق بدون حل'],
   advisor_deadline_status: ['محتاج مراجعة','نشط','تم التنبيه','منتهي'],
+  // WP-27: حوكمة الشركاء — قوايم الشراكة والحصص والاجتماعات والتوزيع
+  partner_kinds: ['شريك حصص','شريك تجاري','شريك تشغيلي'],
+  partner_status: ['نشط','موقوف','منسحب'],
+  share_move_kinds: ['إصدار','نقل','تخفيض','استرداد'],
+  meeting_kinds: ['عادي','طارئ','جمعية عمومية'],
+  meeting_status: ['مسودة','معتمد','ملغي'],
+  distribution_status: ['محسوب','معتمد','مدفوع','ملغى'],
 };
 const DEFAULT_LISTS = {
   // 2026-12-17: نطاق الرحلة الخارجية — external.js:34 بيقرا القايمة دي، ومن غيرها إضافة رحلة خارجية بترد 500.
@@ -526,6 +533,70 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
 
   driver_moves: { title:'سجل نقل السائقين بين الموردين', prefix:null, read:['admin','executive','data'], create:[], update:[], del:[], system:true, defaultSort:'-id',
     fields:[ F('code','#','text'), F('date','التاريخ','date'), F('driver','السائق','text'), C('driver_name','اسم السائق','text'), F('from_supplier','من مورد','text'), F('to_supplier','إلى مورد','text'), F('by','بواسطة','text') ] },
+
+  // ================= WP-27: حوكمة الشركاء والقرارات =================
+  // سجل الشركاء: الحصة الافتتاحية في share_pct، والحصة الحالية = الافتتاحية + حركة الحصص (partner_shares).
+  // مصدر واحد للحصة الحالية = سجل الحركة، عشان مايبقاش فيه رقمين متضاربين.
+  partners: { title:'الشركاء', prefix:'PT', read:['admin','executive','fin_mgr','acc_mgr','accountant'], create:['admin','executive','fin_mgr'], update:['admin','executive','fin_mgr'], del:['admin'], defaultSort:'code',
+    fields:[
+      F('code','كود الشريك','text',{auto:true,w:90}), F('name','اسم الشريك','text',{req:true,w:200}), F('name_en','الاسم (إنجليزي)','text',{w:180}),
+      F('kind','نوع الشراكة','select',{opts:'partner_kinds',req:true,def:'شريك حصص',filter:'select',hint:'شريك حصص: له نسبة في الشركة. شريك تجاري: بيجيب عملاء وله عمولة. شريك تشغيلي: بيدير جزء من التشغيل.'}),
+      F('party','الطرف المرتبط','ref',{ref:'parties',hint:'لو الشريك مسجل كطرف (عميل/مورد/بروكر) اربطه هنا — منه بيتحسب أداء الشريك وتبادل البيانات.'}),
+      F('username','حساب الدخول','text',{hint:'اسم مستخدم حساب الشريك (دور «شريك الشركة») — الشريك بيشوف حصته ومستحقاته من حسابه بس.'}),
+      F('share_pct','الحصة الافتتاحية %','pct',{fin:true,hint:'نسبة التأسيس وقت دخول الشريك. الحصة الحالية = الافتتاحية + حركة الحصص.'}),
+      C('share_moved','صافي حركة الحصص %','pct',{fin:true}), C('share_now','الحصة الحالية %','pct',{fin:true,filter:'select'}),
+      F('capital','رأس المال المدفوع','money',{fin:true,group:'fin'}),
+      F('commission_pct','نسبة العمولة %','pct',{fin:true,group:'fin',hint:'للشريك التجاري: عمولته على الأعمال اللي جابها.'}),
+      F('join_date','تاريخ بدء الشراكة','date',{req:true,def:'today',imm:true}), F('status','الحالة','select',{opts:'partner_status',def:'نشط',filter:'select'}),
+      F('agreement_no','رقم اتفاقية الشريك','text',{hint:'رقم/مرجع الاتفاقية المرفوعة في مستندات الشركة — شرط لأي شريك نشط.'}),
+      F('agreement_at','تاريخ الاتفاقية','date',{group:'more'}),
+      F('notice_days','مهلة الإخطار للانسحاب (يوم)','int',{def:90,group:'exit'}),
+      F('exit_date','تاريخ الانسحاب','date',{group:'exit'}),
+      F('exit_valuation','طريقة تقييم الحصة عند الخروج','text',{group:'exit',hint:'مثال: صافي قيمة الأصول × النسبة، أو مضاعف ربح آخر ١٢ شهر.'}),
+      F('notes','ملاحظات','textarea',{group:'more'}) ],
+    groups:{ fin:'الماليات', exit:'الانسحاب', more:'بيانات إضافية' }, hiddenGroups:['more'],
+    badge_status:{ 'نشط':G.ok,'موقوف':G.warn,'منسحب':'#BFBFBF' } },
+
+  // حركة الحصص: كل إصدار/نقل/تخفيض/استرداد بيتسجل هنا، ومنه بتتحسب الحصة الحالية لكل شريك.
+  partner_shares: { title:'حركة الحصص', prefix:'PS', read:['admin','executive','fin_mgr','acc_mgr','accountant'], create:['admin','executive','fin_mgr'], update:['admin','executive','fin_mgr'], del:[], defaultSort:'-date',
+    fields:[
+      F('code','رقم الحركة','text',{auto:true,w:100}), F('date','التاريخ','date',{req:true,def:'today',imm:true}),
+      F('partner','الشريك','ref',{ref:'partners',req:true,imm:true}), C('partner_name','اسم الشريك','text'), F('kind','نوع الحركة','select',{opts:'share_move_kinds',req:true,def:'إصدار',filter:'select'}),
+      F('pct','النسبة %','pct',{req:true,fin:true,hint:'النسبة المنقولة أو المصدرة أو المخفّضة.'}),
+      F('from_partner','من شريك (للنقل)','ref',{ref:'partners',dep:{k:'kind',v:['نقل']}}), C('from_partner_name','اسم الشريك المنقول منه','text'),
+      F('value','قيمة الحركة','money',{fin:true,group:'fin'}), F('doc_no','مستند / محضر','text'), F('meeting','الاجتماع','ref',{ref:'partner_meetings',group:'more'}),
+      F('notes','ملاحظات','textarea',{group:'more'}) ],
+    groups:{ fin:'الماليات', more:'بيانات إضافية' }, hiddenGroups:['more'] },
+
+  // اجتماعات الشركاء وقراراتها: المحضر والقرارات وسجل التصويت. الاعتماد للإدارة، والتعديل بعد الاعتماد ممنوع.
+  partner_meetings: { title:'اجتماعات الشركاء وقراراتها', prefix:'PM', read:['admin','executive','fin_mgr','acc_mgr','accountant'], create:['admin','executive','fin_mgr'], update:['admin','executive','fin_mgr'], del:['admin'], defaultSort:'-date',
+    fields:[
+      F('code','رقم الاجتماع','text',{auto:true,w:100}), F('date','تاريخ الاجتماع','date',{req:true,def:'today'}),
+      F('kind','نوع الاجتماع','select',{opts:'meeting_kinds',req:true,def:'عادي',filter:'select'}),
+      F('title','موضوع الاجتماع','text',{req:true,w:220}), F('attendees','الحاضرون','textarea',{hint:'اسم كل حاضر في سطر — والمحتجز عن الحضور كمان.'}),
+      F('quorum_pct','نسبة الحصص الحاضرة %','pct',{fin:true,hint:'مجموع حصص الحاضرين. النظام بيحسب النصاب من الحصص الحالية وقت الحفظ.'}),
+      F('quorum_ok','النصاب مكتمل','select',{opts:'yes_no',filter:'select'}),
+      F('agenda','جدول الأعمال','textarea'), F('decisions','القرارات','textarea',{hint:'كل قرار في سطر: القرار — الأغلبية — المعترضون.'}),
+      F('votes','نتيجة التصويت','text',{group:'more'}), F('doc_no','محضر الاجتماع في المستندات','text'),
+      F('status','الحالة','select',{opts:'meeting_status',def:'مسودة',filter:'select',edit:['admin','executive','fin_mgr']}),
+      F('approved_by','اعتمده','text',{noform:true,hidden:true}), F('approved_at','تاريخ الاعتماد','date',{noform:true,hidden:true}) ],
+    groups:{ more:'بيانات إضافية' }, hiddenGroups:['more'],
+    badge_status:{ 'مسودة':G.grey,'معتمد':G.ok,'ملغي':'#BFBFBF' } },
+
+  // توزيع أرباح الشركاء: صف لكل شريك في كل شهر وعملة. الحساب من قائمة الدخل (statements.js) مش رقم مكتوب بالإيد.
+  partner_distributions: { title:'توزيع أرباح الشركاء', prefix:'PD', read:['admin','executive','fin_mgr','acc_mgr','accountant'], create:[], update:[], del:[], defaultSort:'-id',
+    fields:[
+      F('code','رقم السطر','text',{auto:true,w:100}), F('period','الشهر','text',{req:true,w:90,hint:'بالشكل 2026-12 — التوزيع بيتحسب من قائمة دخل الشهر ده.'}),
+      F('partner','الشريك','ref',{ref:'partners',req:true}), C('partner_name','اسم الشريك','text'),
+      F('cur','العملة','select',{opts:'currencies',def:'EGP',filter:'select'}),
+      F('share_pct','النسبة المستخدمة %','pct',{fin:true}), F('net_profit','صافي ربح الفترة','money',{fin:true}),
+      F('amount','نصيب الشريك','money',{fin:true}), F('commission','العمولة المستحقة','money',{fin:true,group:'fin'}),
+      F('status','الحالة','select',{opts:'distribution_status',def:'محسوب',filter:'select'}),
+      F('approved_by','اعتمده','text',{noform:true,hidden:true}), F('approved_at','تاريخ الاعتماد','text',{noform:true,hidden:true}),
+      F('paid_at','تاريخ الصرف','date',{group:'pay'}), F('pay_ref','مرجع الصرف','text',{group:'pay'}),
+      F('note','ملاحظة','text',{group:'more'}) ],
+    groups:{ fin:'الماليات', pay:'الصرف', more:'بيانات إضافية' }, hiddenGroups:['more'],
+    badge_status:{ 'محسوب':G.info,'معتمد':G.warn,'مدفوع':G.ok,'ملغى':'#BFBFBF' } },
 };
 // فصل الأقسام: المبيعات تشوف حالة نقلات عملائها من غير بيانات المورد وتكلفته وهامش الربح
 const SUPPLIER_SIDE = ['supplier', 'supplier_name', 'broker', 'capital', 's_calc', 's_rate', 's_overnight', 's_det_rate', 's_det', 'det_free_load_s', 'det_free_unload_s', 'det_terms_s', 'det_days_s', 's_road', 's_tip', 'supplier_price', 's_custody', 's_office', 's_short', 'other_costs', 'margin', 'margin_pct', 'sinv', 's_payable', 'samt', 'srem', 'sst', 'settle_status', 'settled_by', 'settled_at', 'cash'];

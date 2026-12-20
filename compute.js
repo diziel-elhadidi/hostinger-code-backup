@@ -117,6 +117,21 @@ function computeAll() {
   try { const NG = require('./nidguard'); for (const _e of ['drivers', 'persons', 'employees']) for (const r of (R[_e] || [])) r.nid_placeholder = NG.isPh(r) ? 1 : 0; } catch (e) { console.error('compute nid flag: ' + (e && e.message)); }
   for (const _e of ['drivers', 'trucks', 'operations', 'offers', 'leads']) if (Array.isArray(R[_e])) R[_e] = R[_e].filter((r) => !r.is_archived);
 
+  // ---- الشركاء (WP-27): اسم الشريك على السطور، والحصة الحالية = الافتتاحية + حركة الحصص ----
+  {
+    const prt = by(R.partners || []);
+    for (const p of (R.partners || [])) { p.share_moved = 0; }
+    for (const m of (R.partner_shares || [])) {
+      const sign = (m.kind === 'تخفيض' || m.kind === 'استرداد') ? -1 : 1;
+      if (prt.has(m.partner)) prt.get(m.partner).share_moved = round2(N(prt.get(m.partner).share_moved) + sign * N(m.pct));
+      if (m.kind === 'نقل' && m.from_partner && prt.has(m.from_partner)) prt.get(m.from_partner).share_moved = round2(N(prt.get(m.from_partner).share_moved) - N(m.pct));
+      const pn = prt.get(m.partner); m.partner_name = pn ? pn.name : (m.partner ? 'كود غير موجود' : '');
+      const fn = prt.get(m.from_partner); m.from_partner_name = fn ? fn.name : '';
+    }
+    for (const p of (R.partners || [])) p.share_now = round2(N(p.share_pct) + N(p.share_moved));
+    for (const d of (R.partner_distributions || [])) { const pn = prt.get(d.partner); d.partner_name = pn ? pn.name : (d.partner ? 'كود غير موجود' : ''); }
+  }
+
   // ---- ledger ----
   for (const r of R.ledger) {
     const p = par.get(r.party); const inv = r.type === 'فاتورة عميل' || r.type === 'فاتورة مورد'; const wht = M.WHT_TYPES.includes(r.type); r._wht = wht; const pay = r.type === 'تحصيل من عميل' || r.type === 'سداد لمورد' || wht;   // الخصم الضريبي بينقص الرصيد زي الدفعة، لكنه مش نقدية

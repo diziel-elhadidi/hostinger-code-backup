@@ -28,6 +28,7 @@ const SECTIONS = {
   expenses: 'المصروفات والعهد',
   hr: 'الموظفون والرواتب',
   risks: 'سجل القرارات',
+  governance: 'الحوكمة والشراكة',   // WP-27: ورق الحوكمة وحصص الشركاء والتوزيعات
 };
 const SENSITIVE = {
   profits: 'الأرباح والهوامش',
@@ -60,6 +61,12 @@ const ROUTES = {
   shortages: { sec: 'expenses', read: 'executive' },
   employees: { sec: 'hr', read: 'hr', write: 'hr' },
   hr: { sec: 'hr', read: 'hr', write: 'hr' },
+  // WP-27: الشريك يشوف حصته وتوزيع الشهر ومستحقاته — الصفوف بتتفلتر عليه في partners.js (rowFilter)
+  partners: { sec: 'governance', read: 'accountant' },
+  partner_shares: { sec: 'governance', read: 'accountant' },
+  partner_meetings: { sec: 'governance', read: 'accountant' },
+  partner_distributions: { sec: 'governance', read: 'accountant' },
+  governance: { sec: 'governance', read: 'accountant' },
 };
 // الأرقام الحساسة اللي بتتخفي من الردود (قيمة null) لما تكون مش ممنوحة
 const PROFIT_KEYS = new Set(['margin', 'exp_profit', 'commission', 'commission_pct', 'commission_amt', 'ins_margin', 'capital', 'profit', 'net_profit', 'quote_commission']);
