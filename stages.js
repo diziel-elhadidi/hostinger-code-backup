@@ -12,7 +12,7 @@ const PREV = { 4: 3, 5: 4, 6: 5, 7: 3, 8: 7, 9: 8, 10: 8, 11: 10, 12: 11, 13: 12
 const OFFICE = ['admin', 'executive', 'operations'];
 const OFFICE_STAGES = [2, 4, 5, 6, 7, 11, 12];       // الذي يسجّله المكتب (معاينة أو بأثر رجعي بسبب)
 const STATUS_OF = { 8: 'تم التحميل', 10: 'في الطريق', 13: 'تم التسليم' };   // المرحلة ← الحالة
-const STATUS_STAGE = { 'جاري التنفيذ': 3, 'تم التحميل': 8,'في الطريق': 11, 'تم التسليم': 13, 'مقفلة مالياً': 13 };   // الحالة ← أقل مرحلة مقابلة (الـfallback)
+const STATUS_STAGE = { 'جاري التنفيذ': 3, 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13, 'مقفلة مالياً': 15 };   // الحالة ← أقل مرحلة مقابلة (الـfallback)
 const OFFLINE_MS = 3600e3;
 D.db.exec(`CREATE TABLE IF NOT EXISTS op_stage_events(id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, stage INTEGER NOT NULL, event_at TEXT NOT NULL, recorded_at TEXT NOT NULL, by_user TEXT, by_role TEXT, reason TEXT, approx INTEGER DEFAULT 0, lat REAL, lng REAL, void INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS op_stage_events_op ON op_stage_events(op, stage);`);
@@ -59,7 +59,7 @@ function backfill() { let n = 0; const ops = D.db.prepare('SELECT code, offer, d
 const view = (op) => D.db.prepare('SELECT stage,event_at,recorded_at,by_user,by_role,reason,approx FROM op_stage_events WHERE op=? AND void=0 ORDER BY stage, id').all(op).map(r => Object.assign(r, { name: NAMES[r.stage] }));
 // المرحلة الحالية: الأبعد بين الأحداث والحالة — لا نقلة تظهر واقفة على «طلب» خطأً
 function stageNoOf(o) { let ev = 0; try { const r = D.db.prepare('SELECT MAX(stage) m FROM op_stage_events WHERE op=? AND COALESCE(void,0)=0').get(o.code); ev = r && r.m ? +r.m : 0; } catch (e) {}
-  const st = o.status === 'مقفلة مالياً' ? 'تم التسليم' : o.status; return Math.max(ev, STATUS_STAGE[st] || NUM.CREATE); }
+  return Math.max(ev, STATUS_STAGE[o.status] || NUM.CREATE); }   // 2026-12-20: مفيش تحويل «مقفلة مالياً» لـ«تم التسليم» — المقفلة = الانتهاء (١٥)
 const driverOf = (u) => { if (!u) return null; if (u.role === 'driver') return u.party; if (u.role !== 'portal') return null; const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; };
 const goodTime = (s, back) => { const t = Date.parse(s); if (!isFinite(t)) return null; const n = Date.now(); if (t > n + 120e3) return null; if (!back && n - t > OFFLINE_MS) return null; return new Date(t).toISOString(); };
 // 2026-12-19 (مراجعة أمنية — بند 8): مسار السواق كان بيسجل «تم التسليم» بلا أي إثبات. بوابة الإثبات هنا:
