@@ -48,7 +48,17 @@ function seedIfEmpty() {
 }
 
 const cargoList = (all) => D.db.prepare(`SELECT * FROM cargo_types ${all ? '' : 'WHERE active=1'} ORDER BY sort, code`).all();
-const trailerList = (all) => D.db.prepare(`SELECT * FROM trailer_types ${all ? '' : 'WHERE active=1'} ORDER BY sort, code`).all();
+// 2026-12-21 (أداء، بند main): trailer_types كانت تُقرأ في كل نداء codeOfBody — ٢٧٠ استعلام في computeAll واحدة.
+// قراءة واحدة لكل إصدار بيانات، وبنرجّع نسخة من المصفوفة حتى ما يعدّلهاش مستدعٍ.
+let _trlCache = { ver: -1, all: [], active: [] };
+const trailerList = (all) => {
+  const v = D.getVersion();
+  if (_trlCache.ver !== v) {
+    const rows = D.db.prepare('SELECT * FROM trailer_types ORDER BY sort, code').all();
+    _trlCache = { ver: v, all: rows, active: rows.filter((r) => r.active == 1) };
+  }
+  return (all ? _trlCache.all : _trlCache.active).slice();
+};
 const trucksOf = (code) => { try { return D.db.prepare('SELECT truck FROM cargo_trucks WHERE cargo=?').all(String(code || '')).map(r => r.truck); } catch (e) { return []; } };   // المركبات المطابقة لنوع بضاعة (فاضية = لا ربط)
 const truckMap = () => { const m = {}; for (const r of D.db.prepare('SELECT cargo, truck FROM cargo_trucks').all()) (m[r.cargo] || (m[r.cargo] = [])).push(r.truck); return m; };
 const mapOf = () => { const m = {}; for (const r of D.db.prepare('SELECT cargo, trailer FROM cargo_trailers').all()) (m[r.cargo] || (m[r.cargo] = [])).push(r.trailer); return m; };
