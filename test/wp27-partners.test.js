@@ -179,6 +179,22 @@ ok(String(term.body).includes('60٪'), 'وثيقة الإنهاء كمان بت�
 ok(/عدم المنافسة ١٢ شهرًا/.test(agBody) && /عدم المنافسة لمدة ١٢ شهرًا/.test(String(term.body)), 'مدة عدم المنافسة ١٢ شهر في الوثيقتين (مفيش تعارض ٢٤/١٢)');
 ok(!/عدم المنافسة[^\n]*٢٤ شهرًا/.test(agBody), 'الاتفاقية ما بتوعدش بـ٢٤ شهر عدم منافسة');
 
+// ---------- ٥.٢) المحضر بعد الاعتماد مقفول ----------
+console.log('\n— قفل المحضر المعتمد —');
+const bad2 = (m) => { const e = new Error(m); e.status = 400; throw e; };
+const mt = { code: 'PM-900', date: '2026-12-10', kind: 'عادي', title: 'اجتماع اختبار القفل', attendees: 'محمد الحديدي', decisions: 'اعتماد التوزيع', status: 'معتمد' };
+P.checkRow('partner_meetings', {}, mt, { code: 'PM-900', status: 'مسودة' }, bad2);
+ok(true, 'تعديل اجتماع مسودة مسموح');
+let locked = null;
+try { P.checkRow('partner_meetings', {}, Object.assign({}, mt, { decisions: 'قرار متغير' }), { code: 'PM-900', status: 'معتمد' }, bad2); } catch (e) { locked = e.message; }
+ok(!!locked && locked.includes('التعديل بعد الاعتماد ممنوع'), 'تعديل محضر معتمد بيترفض', locked || 'ما رفضش');
+ok(!!locked && locked.includes('ملحق'), 'الرسالة بترشد لملحق اجتماع جديد');
+let pendOk = true;
+try { P.checkRow('partner_meetings', {}, Object.assign({}, mt, { status: 'معتمد' }), { code: 'PM-901', status: 'مسودة' }, bad2); } catch (e) { pendOk = false; }
+ok(pendOk, 'اعتماد محضر مسودة لسه مسموح (القفل بعد الاعتماد بس)');
+ok(/حسب سياسة الاحتفاظ المعتمدة/.test(require('fs').readFileSync(path.join(__dirname, '..', 'governance-docs.js'), 'utf8')), 'مدة الاحتفاظ مكتوبة «حسب السياسة» مش رقم مثبت');
+ok(!/تُحفظ ٧ سنوات/.test(require('fs').readFileSync(path.join(__dirname, '..', 'governance-docs.js'), 'utf8')), 'مفيش رقم احتفاظ مثبت في الوثائق');
+
 // ---------- ٦) تبادل البيانات على الـAPI الخارجي ----------
 console.log('\n— API الشريك —');
 const crypto = require('node:crypto');

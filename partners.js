@@ -260,6 +260,8 @@ function checkRow(e, out, full, existing, bad) {
     if (existing && String(existing.status) === 'معتمد' && st === 'معتمد' && num(full.amount) !== num(existing.amount)) throw bad('مبلغ السحب المعتمد ما يتعدلش — الغِ السحب واطلب مبلغ جديد.');
   }
   if (e === 'partner_meetings') {
+    // بعد الاعتماد المحضر مقفول: التصحيح بملحق اجتماع جديد بتاريخ جديد (نظام الاجتماعات §٨)
+    if (existing && String(existing.status) === 'معتمد') throw bad('الاجتماع ' + String(existing.code || '') + ' معتمد — التعديل بعد الاعتماد ممنوع. أي تصحيح بيتسجل بملحق اجتماع جديد بتاريخ جديد.');
     // النصاب بيتحسب الأول من أسماء الحاضرين، وبعدين الاعتماد بيتفحص على الرقم المحسوب
     let qOk = String(full.quorum_ok || '');
     if (!blank(full.attendees)) {
