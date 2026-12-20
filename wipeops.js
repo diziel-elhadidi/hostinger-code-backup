@@ -7,9 +7,10 @@
 const fs = require('fs'), path = require('path'), https = require('https');
 const D = require('./db');
 const AL = require('./actionlog');
+const GATE = require('./wipegate');   // UJ-ADMIN-09: بوابة التأكيد المزدوج (موديول نقي)
 
 const ID = 'wipe-ops-2026-12-15';
-const CONFIRM = 'I-CONFIRM-WIPE-OPERATIONAL-KEEP-REFERENCE';
+const CONFIRM = GATE.CONFIRM_TOKEN;   // UJ-ADMIN-09: مصدر واحد للتوكن (wipegate.js)
 
 // مرجعي: إعدادات وأنواع وأماكن وتراخيص وأدوار وحسابات موظفين + الليدز والكوتيشنز وتسجيلات الموقع (قرار محمد)
 const REFERENCE = ['settings', 'ui_lists', 'axle_configs', 'trailer_types', 'cargo_types', 'cargo_trailers', 'cargo_safety',
@@ -205,7 +206,7 @@ function dryRun() {
 }
 
 async function run(opts) {
-  if (String(process.env.DIZIEL_ALLOW_WIPE || '') !== '1') throw new Error('wipeops refused: explicit order only (DIZIEL_ALLOW_WIPE=1 with --confirm=...)');
+  if (String(process.env.DIZIEL_ALLOW_WIPE || '') !== '1' && !opts.allow) throw new Error('wipeops refused: explicit order only (DIZIEL_ALLOW_WIPE=1 with --confirm=... · أو مسار الـAPI بعد التأكيد المزدوج)');
   opts = opts || {};
   if (opts.confirm !== CONFIRM) throw new Error('توكن التأكيد خطأ — لا تصفير');
   const done = (D.getSettings().wipe_done || []);
@@ -260,7 +261,36 @@ async function run(opts) {
   return report;
 }
 
-module.exports = { ID: ID, CONFIRM: CONFIRM, REFERENCE: REFERENCE, OPS: OPS, PENDING: PENDING, PURGE_BY: PURGE_BY, SEQ_RESET: SEQ_RESET,
+
+// ---------- UJ-ADMIN-09 (٢١ ديسمبر ٢٠٢٦): مسار الـAPI ----------
+// GET  /api/wipeops  → معاينة بس (dryRun): عدد الجداول والصفوف اللي هتتصفر + الجداول اللي مش محسومة.
+// POST /api/wipeops  → تنفيذ. مدير النظام + كلمة مروره + التوكن + العبارة العربية، وتدقيق قبل وبعد.
+// المسار ده مش بديل عن الحارس اللي جوه run(): run() لسه بيرفض لوحده من غير opts.allow،
+// والـallow مش بيتحط غير بعد ما GATE.check يعدّي.
+async function route(ctx) {
+  const { p, method, u, send, readBody, forbid, bad } = ctx;
+  if (!p || p[0] !== 'wipeops') return false;
+  if (!u) throw forbid('محتاج تسجيل دخول');
+  if (String(u.role) !== 'admin') throw forbid('تصفير بيانات التشغيل لمدير النظام فقط');
+  if (method === 'GET' && !p[1]) { send(ctx.res, 200, dryRun()); return true; }
+  if (method === 'POST' && !p[1]) {
+    const b = (await readBody(ctx.req)) || {};
+    let reauthOk = false;
+    try { if (typeof ctx.reauth === 'function') { ctx.reauth(u, b); reauthOk = true; } } catch (e) { reauthOk = false; }
+    const g = GATE.check(u, b, reauthOk);
+    try { D.audit(u.username, g.ok ? 'wipeops_start' : 'wipeops_refused', 'system', ID, { why: g.ok ? 'confirmed' : g.msg }); } catch (e) {}
+    if (!g.ok) { if (g.status === 403) throw forbid(g.msg); throw bad(g.msg); }
+    let rep;
+    try { rep = await run({ confirm: b.confirm, allow: true }); }
+    catch (e) { try { D.audit(u.username, 'wipeops_failed', 'system', ID, { why: String((e && e.message) || e).slice(0, 200) }); } catch (_) {} throw bad(String((e && e.message) || e)); }
+    try { D.audit(u.username, 'wipeops_done', 'system', ID, { opsRowsBefore: rep.opsRowsBefore, tables: (rep.wiped || []).length, files: rep.filesDeleted }); } catch (e) {}
+    send(ctx.res, 200, { ok: true, id: rep.id, at: rep.at, backup: (rep.backup || {}).file || null, export: (rep.export || {}).dir || null, wiped: rep.wiped, purged: rep.purged, seq: rep.seq, after: rep.after, report_file: rep.report_file || null });
+    return true;
+  }
+  return false;
+}
+
+module.exports = { route: route, ID: ID, CONFIRM: CONFIRM, REFERENCE: REFERENCE, OPS: OPS, PENDING: PENDING, PURGE_BY: PURGE_BY, SEQ_RESET: SEQ_RESET,
   plan: plan, dryRun: dryRun, run: run, backupNow: backupNow, exportAll: exportAll, smoke: smoke, resetSeq: resetSeq };
 
 if (require.main === module) {

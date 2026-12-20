@@ -1,0 +1,124 @@
+test_file	example_branch	branches	result	bucket	decision	evidence
+test/accountdelete-failclosed.test.js	dev-phone-test-1217	19	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: DATA_DIR under /tmp refused: /tmp/dz-test-r5vrcx3i — pass DATA_DIR outside /tmp explicitly
+test/agent-targets-203.test.cjs	work/eight2	1	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: DATA_DIR under /tmp refused: /tmp/dz-test-d7ovo2kj — pass DATA_DIR outside /tmp explicitly
+test/documents-photos.test.js	dev-ch105	7	fail	blocked-run-on-server	مراجعة (سيرفر)	FAILED: السيرفر ما قامش
+test/drvgate-384.test.cjs	claude-20261218	1	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: DATA_DIR under /tmp refused: /tmp/dz-test-_iby6tbl — pass DATA_DIR outside /tmp explicitly
+test/dwell-1219.test.js	docs-1219-1122	1	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: DATA_DIR under /tmp refused: /tmp/dz-test-3x_pmxei — pass DATA_DIR outside /tmp explicitly
+test/gl-500.test.cjs	claude-20261218	1	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: DATA_DIR under /tmp refused: /tmp/dz-test-rjce029q — pass DATA_DIR outside /tmp explicitly
+test/h11.test.js	dev-37	35	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: DATA_DIR under /tmp refused: /tmp/dz-test-uvvuwewo — pass DATA_DIR outside /tmp explicitly
+test/itperms-157.test.cjs	claude-20261218	1	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: DATA_DIR under /tmp refused: /tmp/dz-test-y24e57_7 — pass DATA_DIR outside /tmp explicitly
+test/leave-casual.test.js	money-path-1217	12	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: DATA_DIR under /tmp refused: /tmp/dz-test-gk5y3tly — pass DATA_DIR outside /tmp explicitly
+test/loginlock.test.js	test-live-20261218	1	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: ENV GUARD: تم منع التشغيل.
+test/m1.test.js	dev-37	35	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: DATA_DIR under /tmp refused: /tmp/dz-test-j10s31to — pass DATA_DIR outside /tmp explicitly
+test/m454-device-label.test.js	test-live-20261218	1	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: DATA_DIR under /tmp refused: /tmp/dz-test-10e34kfn — pass DATA_DIR outside /tmp explicitly
+test/notify-request-link.test.js	dev-37	9	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: DATA_DIR under /tmp refused: /tmp/dz-test-9fv9pcq2 — pass DATA_DIR outside /tmp explicitly
+test/owner-first-device.test.js	test-live-20261218	1	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: ENOENT: no such file or directory, copyfile '/home/sandbox/domains/test.diziel.app/ops-data/app.db' -> '/home/san
+test/ownerbackup.test.js	test-live-20261218	1	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: ENOENT: no such file or directory, copyfile '/home/sandbox/domains/test.diziel.app/ops-data/app.db' -> '/home/san
+test/place-straight.test.js	money-path-1217	12	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: DATA_DIR under /tmp refused: /tmp/dz-test-9o_wpeg3 — pass DATA_DIR outside /tmp explicitly
+test/podpolicy-3.test.cjs	claude-20261218	1	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: DATA_DIR under /tmp refused: /tmp/dz-test-n62mgpqp — pass DATA_DIR outside /tmp explicitly
+test/portal-me-partial.test.js	dev-37	27	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: DATA_DIR under /tmp refused: /tmp/dz-test-rhtk0irb — pass DATA_DIR outside /tmp explicitly
+test/push-token-delete.test.js	dev-37	27	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: DATA_DIR under /tmp refused: /tmp/dz-test-mrxw5he9 — pass DATA_DIR outside /tmp explicitly
+test/refresh-revoke.test.js	dev-47-sweep	7	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: DATA_DIR under /tmp refused: /tmp/dz-test-ovumiyg8 — pass DATA_DIR outside /tmp explicitly
+test/sessionkill.test.js	test-live-20261218	1	fail	blocked-run-on-server	مراجعة (سيرفر)	Error: ENOENT: no such file or directory, copyfile '/home/sandbox/domains/test.diziel.app/ops-data/app.db' -> '/home/san
+test/acc-approve.test.js	dev-37	33	fail	blocked-needs-branch	مع فرعه	_harness
+test/agent-price.test.js	dev-37	33	fail	blocked-needs-branch	مع فرعه	_harness
+test/axle-cap25.test.js	dev-47-sweep	3	fail	blocked-needs-branch	مع فرعه	_harness
+test/axle-cfg.test.js	money-path-1217	12	fail	blocked-needs-branch	مع فرعه	_harness
+test/collect-1219.test.js	docs-1219-1122	1	fail	needs-branch-code	مع فرعه	TypeError: C.statusOf is not a function
+test/credit-editor.test.js	dev-47-sweep	3	fail	blocked-needs-branch	مع فرعه	_harness
+test/custody-1219.test.js	docs-1219-1122	1	fail	needs-branch-code	مع فرعه	Error: Cannot find module '../custodyack'
+test/docs-1219-lists.test.js	docs-1219-1122	1	fail	blocked-needs-branch	مع فرعه	docreq
+test/docs-1219.test.js	docs-1219-1122	1	fail	needs-branch-code	مع فرعه	Error: ENOENT: no such file or directory, open '/workspace/src/hostinger-code-backup-03875307/docreq.js'
+test/docscore-badges.test.cjs	wp-score-a8b025b	1	fail	needs-branch-code	مع فرعه	TypeError: DS.badge is not a function
+test/emgprep.test.cjs	wp-41-emergency	1	fail	needs-branch-code	مع فرعه	H8 index users_email_lower_uq skipped: no such column: email
+test/expenses-scope.test.js	dev-37	33	fail	blocked-needs-branch	مع فرعه	_harness
+test/h12.test.js	dev-37	35	fail	needs-branch-code	مع فرعه	TypeError: R.gateRole is not a function
+test/h12create.test.js	dev-37	35	fail	needs-branch-code	مع فرعه	TypeError: R.allows is not a function
+test/h12seed.test.js	dev-37	35	fail	needs-branch-code	مع فرعه	TypeError: R.allows is not a function
+test/h1links.test.js	dev-37	35	fail	blocked-needs-branch	مع فرعه	_harness
+test/h2settle.test.js	dev-37	35	fail	blocked-needs-branch	مع فرعه	_harness
+test/h3credit.test.js	dev-37	35	fail	blocked-needs-branch	مع فرعه	_harness
+test/health-explain.test.js	release/health-explain2-test-20261217	1	fail	needs-branch-code	مع فرعه	code: 'ERR_TEST_FAILURE'
+test/hr-caps.test.js	dev-37	33	fail	blocked-needs-branch	مع فرعه	_harness
+test/i18n-catalog.test.js	archive/i18n-apply-newar-20261218	3	fail	needs-branch-code	مع فرعه	Error: Cannot find module '/workspace/src/hostinger-code-backup-03875307/i18n/index.js'
+test/insurance-1219.test.js	docs-1219-1122	1	fail	needs-branch-code	مع فرعه	Error: Cannot find module '../insurance'
+test/invoice-adjust.test.js	money-path-1217	12	fail	blocked-needs-branch	مع فرعه	_harness
+test/keyaccounts.test.cjs	wp-34-key-accounts	2	fail	needs-branch-schema	مع فرعه	✗ قبل تسجيل المعايير: criteria.set = false (مفيش تصنيف مخترع)
+test/licalert-dedupe.test.cjs	claude-work-20261217	1	fail	needs-branch-schema	مع فرعه	✗ 498: أول تشغيل بيطلّع تنبيه واحد لرخصة المقطورة — تنبيهات المقطورة: []
+test/license-exp.test.js	dev-37	33	fail	blocked-needs-branch	مع فرعه	_harness
+test/license-waivers.test.js	dev-47-sweep	3	fail	blocked-needs-branch	مع فرعه	_harness
+test/loginlock-24h.test.js	test-live-20261218	1	fail	needs-branch-code	مع فرعه	FAIL slow_bot_never_trips_15min_rule -> LL.accountLocked24For is not a function
+test/m19.test.js	dev-37	35	fail	needs-branch-code	مع فرعه	TypeError: H._checks.testBypassCheck is not a function
+test/m191-claims.test.cjs	test-live-20261218	1	fail	needs-branch-schema	مع فرعه	FAIL POST /claims/open من غير كود حادث → 400 INCIDENT_MISSING :: Cannot read properties of null (reading 'status')
+test/m25.test.js	dev-37	35	fail	blocked-needs-branch	مع فرعه	_harness
+test/m338-twofa.test.js	release/health-explain2-test-20261217	8	fail	needs-branch-code	مع فرعه	Cannot find module './sec2fa'
+test/m421-truck-types.test.js	test-live-20261218	1	fail	needs-branch-code	مع فرعه	code: 'ERR_TEST_FAILURE'
+test/odocs-1219.test.js	docs-1219-1122	1	fail	needs-branch-code	مع فرعه	Error: Cannot find module '../origdocs'
+test/offer-notify-link.test.js	dev-phone-test-1217	19	fail	blocked-needs-branch	مع فرعه	_harness
+test/otp-binding.test.js	dev-47-sweep	22	fail	blocked-needs-branch	مع فرعه	_harness
+test/otp-cap.test.js	dev-47-sweep	3	fail	blocked-needs-branch	مع فرعه	_harness
+test/partnerdesk.test.js	feat/partner-admin-20261220	1	fail	blocked-needs-branch	مع فرعه	partnerdesk
+test/patch11-449-routes.test.cjs	test-live-20261218	1	fail	needs-branch-schema	مع فرعه	FAIL بند 449: عارضة 7 أيام بترفض والرسالة فيها الحد :: The input did not match the regular expression /أقصاها 6/. Input:
+test/perms-approval.test.js	dev-47-sweep	3	fail	blocked-needs-branch	مع فرعه	_harness
+test/perms-default.test.js	dev-37	23	fail	blocked-needs-branch	مع فرعه	_harness
+test/perms-trusted.test.js	dev-47-sweep	6	fail	blocked-needs-branch	مع فرعه	_harness
+test/permtable.test.js	dev-phone-test-1217	1	fail	needs-branch-code	مع فرعه	Error: Cannot find module '../permtable'
+test/plan-1219.test.js	docs-1219-1122	1	fail	needs-branch-code	مع فرعه	Error: Cannot find module '../transpplan'
+test/quotes-owners.test.js	dev-37	33	fail	blocked-needs-branch	مع فرعه	_harness
+test/s14plate-db.test.js	dev-37	35	fail	needs-branch-code	مع فرعه	FAIL 2
+test/s20.test.js	dev-37	33	fail	blocked-needs-branch	مع فرعه	_harness
+test/s8km.test.js	dev-37	35	fail	blocked-needs-branch	مع فرعه	_harness
+test/shares-1219.test.js	docs-1219-1122	1	fail	needs-branch-code	مع فرعه	Error: Cannot find module '../shares'
+test/tasks-create-verified.test.js	fix/tasks-verify-gate	1	fail	needs-branch-schema	مع فرعه	✗ POST /api/tasks بيرجّع 200 (مش 500) — "400 \"مفيش مهمة تتسجل من غير تحقق: verified_at مطلوب\""
+test/termscontent.test.cjs	test-live-20261218	1	fail	needs-branch-code	مع فرعه	Error: Cannot find module './termscontent.js'
+test/tons-only-38.test.js	dev-38	8	fail	blocked-needs-branch	مع فرعه	_harness
+test/uj-ct03-contract-sign.test.js	wp-contracts-pricing	1	fail	needs-branch-code	مع فرعه	H8 index users_email_lower_uq skipped: no such column: email
+test/uj-ct07-contract-archive.test.js	wp-contracts-pricing	1	fail	needs-branch-code	مع فرعه	H8 index users_email_lower_uq skipped: no such column: email
+test/uj-ct09-contract-expiry.test.js	wp-contracts-pricing	1	fail	needs-branch-code	مع فرعه	H8 index users_email_lower_uq skipped: no such column: email
+test/uj-dep-11.test.cjs	uj-items-20261221	1	fail	needs-branch-code	مع فرعه	Error: Cannot find module '../quotecmp'
+test/uj-dep-27.test.cjs	uj-items-20261221	1	fail	needs-branch-code	مع فرعه	Error: Cannot find module '../movegate'
+test/uj-load-30.test.cjs	uj-items-20261221	1	fail	needs-branch-code	مع فرعه	Error: Cannot find module '../weightdeficit'
+test/uj-load-36.test.cjs	uj-items-20261221	1	fail	needs-branch-code	مع فرعه	Error: Cannot find module '../noproof'
+test/uj-plan-18-1-1.test.cjs	uj-items-20261221	1	fail	needs-branch-code	مع فرعه	TypeError: p.permitsOf is not a function
+test/vat-rate.test.js	i18n-audit-fix-20261220	1	fail	needs-branch-schema	مع فرعه	✗ بوليصة 15% بتعدّي لما الإعداد 15% — المتوقع قبول، والنتيجة: {"key":"vat_base","rate":0.15,"vat":150,"on_total":140,"on
+test/vat-zero-basis.test.js	dev-vat-1217	1	fail	blocked-needs-branch	مع فرعه	_harness
+test/error-en.test.js	i18n-audit-fix-20261220	1	fail	stale-assertion	يتشال	✗ رسايل شائعة ليها ترجمة — مفيش ترجمة إنجليزية: الطلب مش موجود → null
+test/h10.test.js	dev-37	35	fail	stale-assertion	يتشال	FAIL
+test/loginlock-account.test.js	test-live-20261218	1	fail	stale-assertion	يتشال	FAIL lock_after_10_fails_from_different_ips -> no alert on lock
+test/m20.test.js	dev-37	35	fail	stale-assertion	يتشال	FAIL
+test/m28.test.js	dev-37	35	fail	stale-assertion	يتشال	FAIL
+test/m4.test.js	dev-37	35	fail	stale-assertion	يتشال	FAIL
+test/m479-revocation.test.js	release/health-explain2-test-20261217	3	fail	stale-assertion	يتشال	AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+test/m494-load-price.test.js	release/health-explain2-test-20261217	6	fail	stale-assertion	يتشال	AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+test/m498-license-alert-contracts.test.js	release/health-explain2-test-20261217	4	fail	stale-assertion	يتشال	AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+test/m500-gl-ceiling.test.js	release/health-explain2-test-20261217	5	fail	stale-assertion	يتشال	AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+test/order-1219.test.js	docs-1219-1122	1	fail	stale-assertion	يتشال	✗ trip_types = محلي/دولي بس — ["نقل محلي","نقل دولي","نقل متعدد","نقل حاويات"]
+test/owner-device-auth-contracts.test.js	release/health-explain2-test-20261217	8	fail	stale-assertion	يتشال	name: 'AssertionError'
+test/s14plate.test.js	dev-37	35	fail	stale-assertion	يتشال	FAIL 8
+test/s19.test.js	dev-37	35	fail	stale-assertion	يتشال	ReferenceError: operatorOf is not defined
+test/s26.test.js	dev-37	35	fail	stale-assertion	يتشال	FAIL server.js لسه فيه الفحص العام القديم
+test/s27s6.test.js	dev-37	35	fail	stale-assertion	يتشال	FAIL
+test/s2c.test.js	dev-37	35	fail	stale-assertion	يتشال	FAIL
+test/sos-fmtat.test.js	fix/sos-fmtat	1	fail	stale-assertion	يتشال	✗ fmtAt معرّفة مرة واحدة على مستوى الموديول — عدد التعريفات: 0
+test/tol-1219.test.js	docs-1219-1122	1	fail	stale-assertion	يتشال	✗ إنشاء الطلب بيسجّل نسبة السماح وقت الإنشاء (weigh_tol_at_create)
+test/trip-scopes.test.js	dev-37	32	fail	stale-assertion	يتشال	FAIL
+test/truck-status.test.js	dev-37	33	fail	stale-assertion	يتشال	FAIL
+test/uj-dep-26.test.cjs	uj-dep-20261220	1	fail	stale-assertion	يتشال	✗ مفتاح وضع مستقل لبوابة التحرك (move_pay_gate_mode)
+test/uj-order-04.test.cjs	uj-items-20261221	1	fail	stale-assertion	يتشال	✗ حقل customs_bearer منسدلة بثلاث قيم (العميل · ديزل · حسب الاتفاق)
+test/w11.test.js	dev-37	35	fail	stale-assertion	يتشال	FAIL
+test/w13.test.js	dev-37	35	fail	stale-assertion	يتشال	FAIL
+test/316-apk-404.test.js	claude/evidence-316-and-naming	1	pass	pass	ينشر	H8 index users_email_lower_uq skipped: no such column: email
+test/car-account-maintenance.test.cjs	claude-work-20261217	1	pass	pass	ينشر	H8 index users_email_lower_uq skipped: no such column: email
+test/commissionhold.test.js	test-live-20261218	1	pass	pass	ينشر	
+test/csrf.test.js	dev-37	35	pass	pass	ينشر	
+test/driver-docs-review.test.cjs	claude-work-20261217	1	pass	pass	ينشر	H8 index users_email_lower_uq skipped: no such column: email
+test/evt2-disp072-proof.test.cjs	wp-score-a8b025b	1	pass	pass	ينشر	H8 index users_email_lower_uq skipped: no such column: email
+test/keyvault.test.js	test-live-20261218	1	pass	pass	ينشر	
+test/m477-parity.test.cjs	test-live-20261218	1	pass	pass	ينشر	H8 index users_email_lower_uq skipped: no such column: email
+test/moneyaudit.test.js	test-live-20261218	1	pass	pass	ينشر	
+test/moneyconfirm.test.js	test-live-20261218	1	pass	pass	ينشر	
+test/ownerlock.test.js	test-live-20261218	1	pass	pass	ينشر	
+test/paygate.test.js	test-live-20261218	1	pass	pass	ينشر	
+test/paylink-code.test.js	dev-ch105	7	pass	pass	ينشر	
+test/retentiongate.test.js	test-live-20261218	1	pass	pass	ينشر	
+test/zipaes-344.test.cjs	claude-20261218	1	pass	pass	ينشر	

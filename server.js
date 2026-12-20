@@ -2092,6 +2092,7 @@ async function apiInner(req, res, url) {
   if (await require('./tenders').route(ctx)) return;   // WP-55: المناقصات — البنود والمراجعة والتقديم والنتيجة والتحويل لعقد
   // 2026-12-20 (بناء البنود المتناثرة): ٨ بنود UJ — كل موديول بيرجّع false لو المسار مش بتاعه
   if (await require('./i18nlists').route(ctx)) return;   // UJ-I18N-5: قيم قوايم meta بالإنجليزي
+  if (await require('./wipeops').route(Object.assign({ reauth: reauth }, ctx))) return;   // UJ-ADMIN-09: تصفير بيانات التشغيل — معاينة GET + تنفيذ POST بتأكيد مزدوج وتدقيق
   if (await require('./docsen').route(ctx)) return;   // UJ-I18N-7: نسخة إنجليزية للمستند
   if (await require('./maintorders').route(ctx)) return;   // UJ-MT-03: أمر صيانة
   if (await require('./expsplit').route(ctx)) return;   // UJ-EXPS-8: مصروف على أكتر من نقلة
