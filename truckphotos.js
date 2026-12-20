@@ -50,6 +50,44 @@ function enforce() {
   try { return (D.getSettings() || {}).truck_photos_required === true; } catch (e) { return false; }
 }
 
+// UJ-OWNER-13-3 (٢١ ديسمبر ٢٠٢٦) — مين بيرفع صور الوحدة:
+//   صاحب الوحدة (المالك اللي العربية على اسمه أو المورد اللي سجلها أو الوكيل المفعّل عليها)،
+//   أو عضو من فريقه بصلاحية الأسطول، أو ستاف ديزل. أي حساب تاني مايرفعش.
+// UJ-OWNER-13-6 — مين بيشوفها: نفس الطرف المسؤول عن الوحدة وستاف ديزل؛ العميل مايشوفش صور عربية الغير.
+const STAFF_ROLES = ['admin', 'executive', 'data', 'operations', 'ops_mgr'];
+const isStaff = (u) => !!u && STAFF_ROLES.includes(String(u.role || ''));
+function sidesOfUnit(subject, code) {
+  const sub = subjectOf(subject);
+  const row = rowOf(sub, code);
+  if (!row) return null;
+  const sides = new Set();
+  if (sub === 'trucks') {
+    for (const k of ['supplier', 'owner1', 'owner2']) if (row[k]) sides.add(String(row[k]));
+    try { for (const r of D.db.prepare("SELECT owner_party FROM truck_owner_links WHERE truck=? AND status='نشط'").all(String(code))) if (r && r.owner_party) sides.add(String(r.owner_party)); } catch (e) { /* الجدول مش موجود */ }
+    try { for (const r of D.db.prepare("SELECT agent_party FROM truck_agent_links WHERE truck=? AND status IN ('نشط','active')").all(String(code))) if (r && r.agent_party) sides.add(String(r.agent_party)); } catch (e) { /* الجدول مش موجود */ }
+  } else if (row.supplier) sides.add(String(row.supplier));
+  return { row, sides: [...sides] };
+}
+// عضو الفريق مايلمسش الوحدة من غير صلاحية الأسطول — صاحب الحساب مش محتاج منحة
+function memberAllowsFleet(u, partyCode) {
+  let raw = {}; try { raw = JSON.parse((u && u.perms) || '{}') || {}; } catch (e) { raw = {}; }
+  if (raw.member !== true) return true;
+  try {
+    const PR = require('./partyroles');
+    const p = D.db.prepare('SELECT type FROM parties WHERE code=?').get(String(partyCode || ''));
+    return PR.permsFor(PR.partyRoleOf(p || {}), raw).fleet === true;
+  } catch (e) { return false; }
+}
+function canUpload(u, subject, code) {
+  if (!u) return false;
+  if (isStaff(u)) return true;
+  const s = sidesOfUnit(subject, code);
+  if (!s) return false;
+  if (!u.party || s.sides.indexOf(String(u.party)) < 0) return false;
+  return memberAllowsFleet(u, u.party);
+}
+function canSee(u, subject, code) { return canUpload(u, subject, code); }
+
 function add({ truck, subject, angle, attachment_id, note, by, bad, nf }) {
   const sub = subjectOf(subject);
   const S = SUBJECTS[sub];
@@ -122,20 +160,24 @@ async function route(ctx) {
   const staff = ['admin', 'executive', 'data', 'operations', 'ops_mgr'].includes(role);
   const q = (url && url.searchParams) || new URLSearchParams();
   const sub = subjectOf(q.get('subject'));
-  if (method === 'GET' && !p[1]) return send(ctx.res, 200, {
-    angles: ANGLES, required: REQUIRED, enforce: enforce(),
-    subjects: Object.keys(SUBJECTS).map((k) => ({ key: k, ar: SUBJECTS[k].ar })),
-    trucks: board(q.get('limit'), 'trucks'), trailers: board(q.get('limit'), 'trailers')
-  }), true;
-  if (method === 'GET' && p[1] === 'gaps' && p[2]) return send(ctx.res, 200, gaps(p[2], sub)), true;
-  if (method === 'GET' && p[1]) return send(ctx.res, 200, { subject: sub, truck: p[1], photos: list(p[1], sub), gaps: gaps(p[1], sub), enforce: enforce() }), true;
+  if (method === 'GET' && !p[1]) {
+    if (!staff) throw forbid('لوحة صور الوحدات لستاف ديزل — UJ-OWNER-13-6');
+    return send(ctx.res, 200, {
+      angles: ANGLES, required: REQUIRED, enforce: enforce(),
+      subjects: Object.keys(SUBJECTS).map((k) => ({ key: k, ar: SUBJECTS[k].ar })),
+      trucks: board(q.get('limit'), 'trucks'), trailers: board(q.get('limit'), 'trailers')
+    }), true;
+  }
+  if (method === 'GET' && p[1] === 'gaps' && p[2]) { if (!canSee(u, sub, p[2])) throw forbid('صور هذه الوحدة لصاحبها أو ستاف ديزل — UJ-OWNER-13-6'); return send(ctx.res, 200, gaps(p[2], sub)), true; }
+  if (method === 'GET' && p[1]) { if (!canSee(u, sub, p[1])) throw forbid('صور هذه الوحدة لصاحبها أو ستاف ديزل — UJ-OWNER-13-6'); return send(ctx.res, 200, { subject: sub, truck: p[1], photos: list(p[1], sub), gaps: gaps(p[1], sub), enforce: enforce() }), true; }
   if (method === 'POST' && !p[1]) {
     const b = (await readBody(ctx.req, 6000)) || {};
     const s2 = subjectOf(b.subject || q.get('subject'));
-    if (!staff && !b.truck) throw forbid('حدد الوحدة');
+    if (!b.truck) throw bad('حدد الوحدة');
+    if (!canUpload(u, s2, b.truck)) throw forbid('رفع صور الوحدة لصاحبها أو الوكيل المفعّل عليها بصلاحية الأسطول، أو لستاف ديزل — UJ-OWNER-13-3');
     return send(ctx.res, 200, add({ truck: b.truck, subject: s2, angle: b.angle, attachment_id: b.attachment_id, note: b.note, by: u.username, bad, nf })), true;
   }
   throw nf('مسار صور الوحدات غير معروف');
 }
 
-module.exports = { ANGLES, REQUIRED, SUBJECTS, subjectOf, add, list, gaps, board, enforce, approvalGate, route };
+module.exports = { ANGLES, REQUIRED, SUBJECTS, subjectOf, add, list, gaps, board, enforce, approvalGate, route, STAFF_ROLES, isStaff, sidesOfUnit, canUpload, canSee };
