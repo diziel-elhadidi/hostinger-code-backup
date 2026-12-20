@@ -364,6 +364,38 @@
    "waNumber": "function",
    "isMgr": "function",
    "isFin": "function"
+  },
+  "ownerlock": {
+   "ensure": "function",
+   "lock": "function",
+   "current": "function",
+   "openRow": "function",
+   "isLocked": "function",
+   "amountOf": "function",
+   "guardChange": "function",
+   "guardPayout": "function",
+   "reopen": "function",
+   "payableOf": "function",
+   "snapshot": "function"
+  },
+  "commissionhold": {
+   "ensure": "function",
+   "open": "function",
+   "reserve": "function",
+   "state": "function",
+   "ownerShare": "function",
+   "release": "function"
+  },
+  "spendgate": {
+   "on": "function",
+   "check": "function",
+   "gate": "function",
+   "guardEntitlement": "function",
+   "supplierPayNeedsReview": "function"
+  },
+  "moneyaudit": {
+   "scan": "function",
+   "route": "function"
   }
  }
 }

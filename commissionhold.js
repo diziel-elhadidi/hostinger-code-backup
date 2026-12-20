@@ -4,7 +4,9 @@
 // الموديول مابيحددش «العمولة» كام — دي بتيجي من اللي بينادي (commission_amt أو الفرق، حسب نوع العميل)،
 // عشان الحساب يفضل في compute.js ومكان واحد.
 // الجدول بيتعمل من الموديول نفسه، زي paylink.js.
-const D = require('./db');
+// __lazyDb: db.js بيستدعي ensure() بتاعنا وقت تحميله — require مباشر هنا بيعمل دورة (ownerlock→db→ownerlock)
+// ويوصل لتصدير فاضي. القراءة تتأجل لحد أول استخدام.
+let __D = null; const D = new Proxy({}, { get: (t, k) => { if (!__D) __D = require('./db'); return __D[k]; } });
 
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const N = (v) => (+v || 0);
