@@ -127,7 +127,7 @@
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'العملاء'),
       table(['العميل', 'مستحق', 'متأخر', 'أقدم تأخر (يوم)', 'الحالة', 'السبب'], st.clients.map(function (c) {
         return h('tr', {}, h('td', {}, c.client), h('td', { class: 'n' }, money(c.outstanding)), h('td', { class: 'n' }, money(c.overdue)), h('td', { class: 'n' }, c.oldest_days || 0),
-          h('td', {}, c.suspended ? h('span', { class: 'col-badge' }, 'موقوف') : h('span', { class: 'col-badge ok' }, 'شغال')), h('td', { class: 'muted', style: 'font-size:12px' }, c.why || '—'));
+          h('td', {}, c.suspended ? h('span', { class: 'col-badge' }, 'موقوف') : h('span', { class: 'col-badge ok' }, 'منتظم')), h('td', { class: 'muted', style: 'font-size:12px' }, c.why || '—'));
       })), st.clients.length ? null : h('div', { class: 'muted' }, 'مفيش مستحقات.')));
   }
 })();
