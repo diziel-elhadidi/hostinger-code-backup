@@ -4252,8 +4252,11 @@ if (require.main === module) {
   try { const _kf = require('./mcp').ensureKey(); console.log('mcp key ready fp=' + _kf); } catch (e) { console.error('mcp key init failed: ' + String((e && e.message) || e).slice(0, 120)); }
   if (pw) { const pf = path.join(D.DATA_DIR, 'admin-initial-password.txt'); try { fs.writeFileSync(pf, 'admin\n' + pw + '\n', { mode: 0o600 }); console.log(`\n=== تم إنشاء مستخدم admin ===\nكلمة المرور لن تُطبع في اللوج. حُفظت في: ${pf} — اقرأها وامسح الملف.\n`); } catch (e) { console.log('\n=== تم إنشاء مستخدم admin ===\nمقدرناش نكتب ملف كلمة المرور. عيّن كلمة مرور من لينك تعيين.\n'); } }
   try { const _R = require('./ops/roster'); _R.registerQaTester(PORT); require('./ops/roster_roles').registerAll(_R); _R.start(); } catch (e) { console.error('roster:', e && e.message); }   // بند ٢٦٥: مُوزّع واحد لكل الأدوار المجدولة
+  // P9 + حارس السكيما (20 ديسمبر 2026): التنفيذ هنا **بره** callback بتاع listen — لأن Passenger بيعترض
+  // listen والـcallback مش بيتنفّذ على برود، فالحارس كان بيبقى كود ميت. دلوقتي بيشتغل مع تحميل السيرفر نفسه.
+  try { require('./schemafix').ensure(D.db); } catch (e) { console.error('[schemafix] ' + (e && e.message)); if (process.env.SCHEMA_GUARD_STRICT === '1') throw e; }
+  try { require('./schemaguard').checkAtBoot(D.db); } catch (e) { console.error('[schemaguard] ' + (e && e.message)); if (process.env.SCHEMA_GUARD_STRICT === '1') throw e; }
   server.listen(PORT, () => console.log(`Server on :${PORT}  data=${D.DATA_DIR}`));
-  // p54b: تسخين الكاش: أول فتح للوحة بعد أي كتابة كان يحسب كل شيء من الصفر. نحسبها في الخلفية عند التشغيل وبعد أي تغيير، فأول طلب يجدها جاهزة
   { let warmV = 0; const warm = () => { try { const v = D.getVersion(); if (v !== warmV) { K.computeAll(); warmV = v; } } catch (e) { /* التسخين اختياري */ } }; setTimeout(zprewarm, 200); setTimeout(warm, 1500).unref(); let lastV = -1, still = 0; setInterval(() => { try { const v = D.getVersion(); if (v !== lastV) { lastV = v; still = 0; return; } if (++still === 1 && v !== warmV) warm(); } catch {} }, 3000).unref(); }   // التسخين بعد ما التشغيل يهدى، ومش كل 5 ثواني أثناء الكتابة
   startBackground();   // تذكيرات النشاطات والأتمتة وبوتات تليجرام (الموردين، المستشار الشخصي، الشات الشخصي) كل دقيقة
   const stop = () => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000); }; process.on('SIGTERM', stop); process.on('SIGINT', stop);

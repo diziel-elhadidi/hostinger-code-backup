@@ -38,6 +38,10 @@ try {
 } catch (e) {}
 const D = require('../db');
 const db = D.db;
+// 2026-12-20 (P8): برود عنده فهرس فريد على lower(email) — فالإيميل المكرر مستحيل يتخزن.
+// التيست ده بيختبر منطق البوابة على بيانات قديمة (قبل ما الفهرس يتعمل)، فبنشيل الفهرس هنا
+// عشان نقدر نزرع حسابين بنفس الإيميل. اللي بيمنع التكرار في الواقع هو الفهرس نفسه.
+try { db.exec('DROP INDEX IF EXISTS users_email_lower_uq'); } catch (e) {}
 for (const c of ['email', 'role', 'active', 'google_sub']) { try { db.exec('ALTER TABLE users ADD COLUMN ' + c + ' TEXT'); } catch (e) {} }
 const Q = "SELECT * FROM users WHERE LOWER(TRIM(email))=? AND role NOT IN ('portal','driver','applicant','agent')";
 const gate = (em) => { const rows = db.prepare(Q).all(String(em).trim().toLowerCase()); if (!rows.length) return 'not_staff'; if (rows.length > 1) return 'rejected_duplicate'; return 'allowed'; };

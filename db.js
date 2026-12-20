@@ -26,6 +26,24 @@ secureDbFile(path.join(DATA_DIR, 'app.db'));
 // 2026-12-19 (CI أحمر): schemaboot مكانش بيتنادى عند الإقلاع خالص — أي قاعدة قديمة كانت تفضل ناقصة أعمدة
 // (verified_at/verified_by مثال)، فأي إنشاء مهمة كان بيرجع 428. التطبيق هنا: schema.sql (IF NOT EXISTS) + أعمدة schema-cols.json.
 
+// حارس السكيما وقت التشغيل (20 ديسمبر 2026، أمر main): أي "no such table" أو "no such column" بيتسجل بصوت عالي
+// بدل ما يفضل مبلوع في catch فاضي ويظهر كـ500 من غير سبب. ده اللي كان هيمسك review_account و auto_key و place_distances
+// في أول لحظة استُخدموا فيها، من غير أي إيجابية كاذبة (بنسمع الخطأ الحقيقي مش بنخمّن السكيما).
+const _schemaHits = new Map();
+function noteSchemaErr(e, sql) {
+  try {
+    const m = /no such (table|column):\s*([\w.]+)/i.exec(String((e && e.message) || ''));
+    if (!m) return;
+    const key = m[1].toLowerCase() + ':' + m[2].toLowerCase();
+    if (_schemaHits.has(key)) return;
+    _schemaHits.set(key, Date.now());
+    console.error('[SCHEMA] ' + (m[1].toLowerCase() === 'table' ? 'جدول ناقص' : 'عمود ناقص') + ': ' + m[2] + ' — SQL: ' + String(sql).replace(/\s+/g, ' ').slice(0, 180));
+    try { _dbPrepare("INSERT INTO settings(k,v) VALUES('schema_missing',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify({ at: new Date().toISOString(), key })); } catch (_e2) { console.error('[SCHEMA] تسجيل الخطأ نفسه فشل:', (_e2 && _e2.message) || _e2); }
+  } catch (_e4) { console.error('[SCHEMA] خطأ داخلي في الحارس:', (_e4 && _e4.message) || _e4); }
+}
+const _dbPrepare = db.prepare.bind(db), _dbExec = db.exec.bind(db);
+db.prepare = function (sql) { try { return _dbPrepare(sql); } catch (e) { noteSchemaErr(e, sql); throw e; } };
+db.exec = function (sql) { try { return _dbExec(sql); } catch (e) { noteSchemaErr(e, sql); throw e; } };
 const NUM = new Set(['number','money','pct','int','rating']);
 const stored = (e) => M.entities[e].fields.filter(f => !f.computed && f.k !== 'code');
 const colType = (f) => NUM.has(f.t) ? 'REAL' : 'TEXT';
@@ -217,7 +235,9 @@ function migrate() {
   if (!db.prepare('PRAGMA table_info(signups)').all().some(r => r.name === 'marketing_ok')) db.exec('ALTER TABLE signups ADD COLUMN marketing_ok INTEGER DEFAULT 0; ALTER TABLE signups ADD COLUMN marketing_at TEXT');   // PH-01-F03: موافقة تسويقية اختيارية، غير مفعّلة افتراضيًا
   // p83: تتبع المصدر على التسجيلات (أعمدة جديدة فقط)
   { const hs = new Set(db.prepare('PRAGMA table_info(signups)').all().map(r => r.name)); for (const c of ['src_channel', 'referrer', 'utm', 'heard_from']) if (!hs.has(c)) db.exec(`ALTER TABLE signups ADD COLUMN ${c} TEXT`); }
-  if (!db.prepare('PRAGMA table_info(signups)').all().some(r => r.name === 'agent')) db.exec('ALTER TABLE signups ADD COLUMN agent TEXT');   // كود وكيل ديزل الذي جاء بالمتقدّم (لو سجّل من رابط الوكيل)
+  if (!db.prepare('PRAGMA table_info(signups)').all().some(r => r.name === 'agent')) db.exec('ALTER TABLE signups ADD COLUMN agent TEXT');   // كود وكيل ديزل اللي جاب المتقدّم (لو سجّل من رابط الوكيل)
+  // P7 (20 ديسمبر 2026): place_distances كان ناقص من كل الهجرات — disttable/geocatalog/places بيقروا ويكتبوا فيه، فأي قاعدة جديدة كانت بترجع 500 على تعديل النقلات
+  db.exec('CREATE TABLE IF NOT EXISTS place_distances (a_code TEXT NOT NULL, b_code TEXT NOT NULL, km REAL, minutes REAL, duration_min REAL, truck_empty_min REAL, truck_loaded_min REAL, source TEXT, computed_at TEXT, PRIMARY KEY (a_code,b_code))');
   if (!db.prepare('PRAGMA table_info(price_log)').all().some(r => r.name === 'currency')) db.exec('ALTER TABLE price_log ADD COLUMN currency TEXT');   // عملة السعر (الفاضي = جنيه)
   // بروفايل العطلة على الأماكن (3 ديسمبر 2026): عمود جديد فقط إن لم يكن موجودًا، دون تعديل أي عمود قديم
   if (!new Set(db.prepare('PRAGMA table_info(places)').all().map(r => r.name)).has('det_profile')) db.exec('ALTER TABLE places ADD COLUMN det_profile TEXT');
@@ -227,6 +247,11 @@ function migrate() {
   // أعمدة أُضيفت للمستخدمين في إصدارات لاحقة: التحقق بخطوتين، حسابات الأطراف والسائقين (party / perms / must_change)، والتسجيل الذاتي (phone / email / google_sub)، ومسؤول شؤون الموظفين (hr_officer)
   const ucols = new Set(db.prepare('PRAGMA table_info(users)').all().map(r => r.name));
   for (const [c, t] of [['totp_secret', 'TEXT'], ['totp_enabled', 'INTEGER DEFAULT 0'], ['totp_recovery', 'TEXT'], ['totp_last', 'INTEGER'], ['party', 'TEXT'], ['perms', 'TEXT'], ['must_change', 'INTEGER DEFAULT 0'], ['last_login', 'TEXT'], ['phone', 'TEXT'], ['email', 'TEXT'], ['google_sub', 'TEXT'], ['prefs', 'TEXT'], ['hr_officer', 'INTEGER DEFAULT 0']]) if (!ucols.has(c)) db.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
+  // P8 (20 ديسمبر 2026): فهرس H8 الفريد كان بيتعمل قبل ما أعمدة users (email) تتضاف في الهجرة،
+  // فقاعدة جديدة كانت بتعدّي من غير فهرس فريد على الإيميل والخطأ مبلوع ("H8 index skipped"). بنعيده هنا بعد الأعمدة.
+  for (const [nm, col, w] of [['users_username_lower_uq', 'lower(username)', ''], ['users_email_lower_uq', 'lower(email)', " WHERE email IS NOT NULL AND email <> ''"]]) {
+    try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ' + nm + ' ON users(' + col + ')' + w); } catch (e) { console.error('H8 index ' + nm + ' skipped (تكرار موجود):', e.message); }
+  }
   // ---- تحويل الحسابات القديمة (سعر إجمالي للرحلة + فواتير) إلى الطريقة المعتمدة. آمن للتكرار. ----
   const oc = new Set(db.prepare('PRAGMA table_info(operations)').all().map(r => r.name));
   const flag = (k) => !!db.prepare('SELECT 1 FROM settings WHERE k=?').get(k), setFlag = (k) => db.prepare('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)').run(k, '1');
