@@ -90,6 +90,16 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'carrierequip.js'), 'utf8
 ok(!/INSERT INTO (trucks|assets|fixed_assets)/.test(src), 'مفيش أي كتابة على جدول أصول أو شاحنات — التسجيل في جدول المعدات بس');
 ok(/carrier_equipment/.test(src), 'البيانات في جدول مستقل اسمه carrier_equipment');
 
-try { db.close(); fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {}
-console.log(fails ? `\n${fails} فشل` : '\nكله نجح');
-process.exit(fails ? 1 : 0);
+// ---------- ١٠) route(): المسار بيرد ٢٠٠ من غير ReferenceError ----------
+(async () => {
+  let got = null; const resStub = {};
+  const routed = await CE.route({ p: ['carrier-equipment'], method: 'GET', u: { role: 'admin', username: 't' },
+    res: resStub, send: (r, st, body) => { got = { r, st, body }; },
+    readBody: async () => ({}), forbid: (m) => { throw new Error(m); }, bad: (m) => { throw new Error(m); } });
+  ok(routed === true, 'route بيمسك /api/carrier-equipment');
+  ok(!!got && got.st === 200 && got.r === resStub, 'route بيرد ٢٠٠ على res اللي جاي من ctx');
+  ok(!!got && got.body && Array.isArray(got.body.kinds) && Array.isArray(got.body.problems), 'رد route فيه kinds وproblems');
+  try { db.close(); fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {}
+  console.log(fails ? `\n${fails} فشل` : '\nكله نجح');
+  process.exit(fails ? 1 : 0);
+})();
