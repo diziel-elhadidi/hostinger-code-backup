@@ -111,7 +111,7 @@
       const acts = [];
       if (pl.can_order) acts.push(h('button', { type: 'button', class: 'btn sm gold', onclick: async () => {
         if (!await askConfirm('تحوّل الخطة لطلب نقل بالسعر التقديري ' + money(pl.est_price, pl.est_cur) + '؟ الشركة هتراجع السعر وتأكده.', 'اطلب', false)) return;
-        const r = await act('portal/plans/' + pl.id + '/order', {}, 'اتعمل طلب ' + '');
+        const r = await act('portal/plans/' + pl.id + '/order', {}, null);
         if (r && r.offer) toast('اتعمل طلب ' + r.offer);
       } }, 'اطلب بضغطة'));
       if (pl.can_edit) acts.push(h('button', { type: 'button', class: 'btn sm ghost', onclick: () => form(pl, draw) }, 'تعديل'));
