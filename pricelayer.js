@@ -22,9 +22,11 @@ const UNIT_BASIS = { trip: 'للنقلة', ton: 'للطن', pallet: 'للبال�
 // stacking: inside (العمولة جوه السعر) أو on_top (تتضاف على الفاتورة) — إجابة محمد بتتغير من الإعدادات
 // agent_from: price (بند مستقل من السعر) أو dizel_share (خصم من نصيب ديزل)
 const DEFAULT_ADMIN_PCT = 0.03;
+// قرار محمد 2026-12-19: ٨٧٪ مالك · ٨٪ شركة · ٥٪ وكيل — والتأمين بيتخصم من السعر قبل التوزيع.
+// الشركة ٨٪ = ٣٪ إداري + ٥٪ عمولة (نفس الرقم، مقسوم على بندين موجودين).
 const DEFAULT_CASES = {
-  single:       { label: 'نقلة فردية',  admin_pct: 0.03, comm_pct: 0.07, agent_pct: 0.02, admin_applies_to: 'all' },
-  consolidated: { label: 'طلبات مجمعة', admin_pct: 0.03, comm_pct: 0.07, agent_pct: 0.02, admin_applies_to: 'all' },
+  single:       { label: 'نقلة فردية',  admin_pct: 0.03, comm_pct: 0.05, agent_pct: 0.05, admin_applies_to: 'all' },
+  consolidated: { label: 'طلبات مجمعة', admin_pct: 0.03, comm_pct: 0.05, agent_pct: 0.05, admin_applies_to: 'all' },
   contract:     { label: 'عقد',         admin_pct: 0.00, comm_pct: 0.00, agent_pct: 0.02, admin_applies_to: 'all', admin_negotiable: true }
 };
 const CASE_KEYS = Object.keys(DEFAULT_CASES);
@@ -384,20 +386,26 @@ function assertPriceAllowed(price, quote) {
 // ---- تقسيم السعر النهائي على الحالات: إداري + عمولة + وكيل + تكلفة ----
 // P = سعر العميل للخط. inside: العمولة جوه السعر · on_top: تتضاف على الفاتورة.
 // agent_from = price: الوكيل بند مستقل بيقلل ميزانية التكلفة · dizel_share: بياخده من نصيب ديزل، فميزانية التكلفة أعلى.
-function splitPrice(price, caseKey, cost) {
+function splitPrice(price, caseKey, cost, insurance) {
   const P = +price, r = ratesFor(caseKey);
   if (!(P > 0)) return { ok: false, code: 'NO_PRICE', message: 'لا سعر' };
-  const admin = +(P * r.admin_pct).toFixed(2), comm = +(P * r.comm_pct).toFixed(2), agent = +(P * r.agent_pct).toFixed(2);
+  // قرار محمد 2026-12-19: قسط التأمين بيتخصم من السعر **قبل** التوزيع. القسط غير المسعّر = صفر،
+  // فالحساب شغال من أول يوم، وبيبقى صح لوحده لما القسط يتحط على النقلة.
+  const ins = +(insurance) > 0 ? +(+insurance).toFixed(2) : 0;
+  if (ins > P) return { ok: false, code: 'INSURANCE_OVER_PRICE', price: P, insurance: ins,
+    message: 'قسط التأمين ' + ins + ' أكبر من سعر النقلة ' + P + ' — مرفوض قبل أي توزيع' };
+  const base = +(P - ins).toFixed(2);
+  const admin = +(base * r.admin_pct).toFixed(2), comm = +(base * r.comm_pct).toFixed(2), agent = +(base * r.agent_pct).toFixed(2);
   const commInPrice = r.stacking === 'inside', agentInPrice = r.agent_from === 'price';
   let cost_budget, dizel_take;
   if (r.key === 'contract') {
     //     العقد = فرق لا نسبة (محمد، 2026-12-10): نصيب ديزل = رقم العقد − تكلفة المورد − الوكيل.
     // أقصى تكلفة = رقم العقد − الوكيل، والوكيل دايمًا من الفرق.
     const c = +cost > 0 ? +cost : null;
-    cost_budget = +(P - agent).toFixed(2);
-    dizel_take = c == null ? null : +(P - c - agent).toFixed(2);
+    cost_budget = +(base - agent).toFixed(2);
+    dizel_take = c == null ? null : +(base - c - agent).toFixed(2);
   } else {
-    cost_budget = +(P - admin - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
+    cost_budget = +(base - admin - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
     dizel_take = +(admin + comm - (agentInPrice ? 0 : agent)).toFixed(2);
     if (dizel_take < -1e-9) {   // حماية عامة: ممنوع أي توزيع يجعل نصيب ديزل سالبًا (ليست خاصة بالعقد)
       return { ok: false, code: 'NEGATIVE_TAKE', case: r.key, price: P, admin, comm, agent, dizel_take, cost_budget,
@@ -405,24 +413,24 @@ function splitPrice(price, caseKey, cost) {
     }
   }
   const invoice = commInPrice ? P : +(P + comm).toFixed(2);
-  return { ok: true, case: r.key, label: r.label, price: P, invoice, stacking: r.stacking, agent_from: r.agent_from,
+  return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, stacking: r.stacking, agent_from: r.agent_from,
     admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct,
     admin, comm, agent, dizel_take, cost_budget };
 }
-function netSplit(price, caseKey) {
-  const s = splitPrice(price, caseKey);
+function netSplit(price, caseKey, insurance) {
+  const s = splitPrice(price, caseKey, null, insurance);
   if (!s.ok) return s;
   return { ok: true, price: s.price, admin_pct: s.admin_pct, take: +(s.admin + s.comm).toFixed(2), cost_budget: s.cost_budget, split: s };
 }
 // أقل سعر للعميل يغطي تكلفة معينة بنسب الحالة دي
-function minPriceForCost(cost, caseKey) {
-  const c = +cost, r = ratesFor(caseKey);
+function minPriceForCost(cost, caseKey, insurance) {
+  const c = +cost, r = ratesFor(caseKey), ins = +insurance > 0 ? +insurance : 0;
   if (!(c > 0)) return null;
   const denom = r.key === 'contract'
     ? 1 - r.agent_pct
     : 1 - r.admin_pct - (r.stacking === 'inside' ? r.comm_pct : 0) - (r.agent_from === 'price' ? r.agent_pct : 0);
   if (!(denom > 0)) return null;
-  return Math.ceil(c / denom - 1e-9);
+  return Math.ceil((c + ins) / denom - 1e-9);
 }
 // السعر النهائي يجب أن يغطي تكلفة المورد + كل النسب. تكلفة مجهولة = غير متحقق، لا موافقة.
 function assertNetAllowed(price, cost, caseKey) {
