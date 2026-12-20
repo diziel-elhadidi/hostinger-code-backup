@@ -850,3 +850,75 @@ html[data-theme="dark"] body.brand.lx #main .card h4,
 html[data-theme="dark"] body.brand.lx #main .card b{color:#eaf3f5 !important}
 html[data-theme="dark"] body.brand.lx #main .card .l,
 html[data-theme="dark"] body.brand.lx #main .card small{color:var(--dzs-txt-2) !important}
+
+/* ==========================================================================
+   ١٩) حقول التاريخ: عرض عربي (يوم/شهر/سنة) والمنتقي الأصلي مخفي ورا الزرار
+   ========================================================================== */
+body.brand.lx input.dz-date-native{
+  position:absolute !important;
+  width:1px !important;height:1px !important;
+  opacity:0 !important;pointer-events:none !important;
+  margin:0 !important;padding:0 !important;border:0 !important;
+}
+body.brand.lx .dz-date-btn{
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  min-height:38px !important;
+  min-width:150px !important;
+  padding:0 var(--dzs-3) !important;
+  background:var(--dzs-surf) !important;
+  border:1px solid var(--dzs-line-2) !important;
+  border-radius:var(--dzs-r-sm) !important;
+  color:var(--dzs-mut) !important;
+  font:inherit !important;
+  font-size:var(--dzs-fs-2) !important;
+  font-variant-numeric:tabular-nums !important;
+  cursor:pointer !important;
+  transition:border-color var(--dzs-t) ease,box-shadow var(--dzs-t) ease,background var(--dzs-t) ease !important;
+}
+body.brand.lx .dz-date-btn.dz-date-has{color:var(--dzs-txt) !important;font-weight:600 !important}
+body.brand.lx .dz-date-btn:hover{border-color:var(--dzs-accent) !important;background:var(--dzs-brand-3) !important}
+body.brand.lx .dz-date-btn.dz-date-focus{border-color:var(--dzs-accent) !important;box-shadow:0 0 0 3px var(--dzs-ring) !important}
+html[data-theme="dark"] body.brand.lx .dz-date-btn{
+  background:#12222a !important;border-color:var(--dzs-line-2) !important;color:var(--dzs-txt-2) !important;
+}
+html[data-theme="dark"] body.brand.lx .dz-date-btn.dz-date-has{color:#e2ecef !important}
+html[data-theme="dark"] body.brand.lx .dz-date-btn:hover{background:#17323b !important;border-color:var(--dzs-accent) !important}
+
+/* ==========================================================================
+   ٢٠) الجداول: تفضل جوه الكارت، مفيش عمود متقطع ومفيش سحب أفقي
+   الأعمدة الثانوية بتختفي/تظهر عن طريق dz-ui.js حسب عرض الكارت الحقيقي
+   ========================================================================== */
+body.brand.lx #main .tbl,
+body.brand.lx #main .tblwrap{overflow-x:hidden !important;max-width:100% !important}
+body.brand.lx #main .tbl table,
+body.brand.lx #main table.tbl{
+  width:100% !important;
+  max-width:100% !important;
+  min-width:0 !important;
+  table-layout:fixed !important;
+}
+body.brand.lx #main .tbl th,
+body.brand.lx #main .tbl td,
+body.brand.lx #main table.tbl th,
+body.brand.lx #main table.tbl td{
+  white-space:normal !important;
+  overflow-wrap:break-word !important;
+  word-break:normal !important;
+  vertical-align:middle !important;
+  min-width:0 !important;
+}
+body.brand.lx #main .tbl table,
+body.brand.lx #main table.tbl{height:auto !important}
+body.brand.lx #main .tbl thead,
+body.brand.lx #main .tbl thead tr,
+body.brand.lx #main .tbl th{height:auto !important}
+body.brand.lx #main .tbl th{line-height:1.45 !important;padding-block:10px !important}
+/* صفوف الجدول ما تتخطّاش في الرسم (content-visibility) عشان ارتفاع الهيدر يتحسب صح */
+body.brand.lx #main .tbl tbody tr{content-visibility:visible !important;contain-intrinsic-size:auto !important}
+body.brand.lx #main .tbl thead th{position:static !important;top:auto !important}
+body.brand.lx #main .tbl thead tr.f th{top:auto !important}
+body.brand.lx #main .tbl td{line-height:1.5 !important}
+body.brand.lx #main .tbl td[dir="ltr"],
+body.brand.lx #main .tbl td.num{white-space:nowrap !important;overflow-wrap:normal !important}
