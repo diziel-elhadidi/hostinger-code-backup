@@ -28,18 +28,19 @@ try { D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ix_ops_track_no ON operations
 const newTrackNo = () => 'DZ' + Array.from(crypto.randomBytes(10)).map((b) => ALPHA[b % ALPHA.length]).join('');
 function ensureTrackNo(opCode) {
   const code = String(opCode || ''); if (!code) return null;
-  const row = (() => { try { return D.db.prepare('SELECT track_no FROM operations WHERE code=?').get(code); } catch (e) { return { track_no: null, err: String(e.message) }; } })();
+  // 2026-12-21: track_no على العرض (offers) مش على العملية — القراءة والكتابة الاتنين كانوا بيرموا
+  const row = (() => { try { return D.db.prepare('SELECT f.track_no FROM operations o JOIN offers f ON f.code=o.offer WHERE o.code=?').get(code); } catch (e) { return { track_no: null, err: String(e.message) }; } })();
   if (row && row.track_no) return row.track_no;
   for (let i = 0; i < 8; i++) {
     const no = newTrackNo();
-    try { D.db.prepare('UPDATE operations SET track_no=? WHERE code=?').run(no, code); return no; } catch (e) { if (!/UNIQUE/i.test(String(e.message))) return null; }
+    try { D.db.prepare('UPDATE offers SET track_no=? WHERE code=(SELECT offer FROM operations WHERE code=?)').run(no, code); return no; } catch (e) { if (!/UNIQUE/i.test(String(e.message))) return null; }
   }
   return null;
 }
 function byTrackNo(no) {
   const t = String(no || '').trim().toUpperCase();
   if (!/^DZ[A-Z0-9]{10}$/.test(t)) return null;
-  try { return D.db.prepare('SELECT * FROM operations WHERE UPPER(track_no)=?').get(t) || null; } catch (e) { return { err: String(e.message) }; }
+  try { return D.db.prepare('SELECT o.* FROM operations o JOIN offers f ON f.code=o.offer WHERE UPPER(f.track_no)=?').get(t) || null; } catch (e) { return { err: String(e.message) }; }
 }
 
 function payload(token) {

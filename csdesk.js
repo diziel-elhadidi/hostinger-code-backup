@@ -136,7 +136,8 @@ function invite(operation, u) {
   const r = x.db.prepare("SELECT code FROM cs_satisfaction WHERE code LIKE 'CS-%' ORDER BY CAST(substr(code,4) AS INTEGER) DESC LIMIT 1").get();
   const code = 'CS-' + String(r ? parseInt(String(r.code).slice(3), 10) + 1 : 1).padStart(3, '0');
   let party = '', partyName = '';
-  try { const o = x.db.prepare('SELECT o.client, o.client_name FROM operations o WHERE o.code=?' + x.noTest('operations', 'o')).get(op); if (o) { party = o.client || ''; partyName = o.client_name || ''; } } catch (e) { }
+  // 2026-12-21: العميل على العرض (offers) والاسم على parties — كان الاستعلام بيرمي فالدعوة بتتسجل بلا طرف
+  try { const o = x.db.prepare('SELECT f.client, p.name AS client_name FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties p ON p.code=f.client WHERE o.code=?' + x.noTest('operations', 'o')).get(op); if (o) { party = o.client || ''; partyName = o.client_name || ''; } } catch (e) { }
   x.db.prepare('INSERT INTO cs_satisfaction(code,party,party_name,operation,score,comment,channel,at,by,invited_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run(code, party, partyName, op, null, '', 'دعوة', null, (u && (u.username || u.name)) || '', nowIso());
   return { ok: true, code, invited: true };
 }

@@ -28,10 +28,15 @@ const has = (op, st) => !!D.db.prepare('SELECT 1 FROM op_stage_events WHERE op=?
 // بند 494 (١٨ ديسمبر ٢٠٢٦): مفيش انتقال لمرحلة «تم التحميل» من غير سعر عميل محسوب على النقلة.
 // الحاجز عند المصدر: السعر (c_rate) بيتسجل قبل التحميل — مش بعد ما العربية تشيل وتتحرك.
 function clientPriceOk(opCode) {
+  // 2026-12-21 (قرار main): مفيش عمود c_calc مخزّن — السعر بيتحسب في compute.
+  // القراءة من صف compute مباشرة (كان الاستعلام بيرمي على العمود الوهمي فالحاجز بيفشل دايمًا).
   let o = null;
-  try { o = D.db.prepare('SELECT code, c_rate, c_cur, calc, c_calc FROM operations WHERE code=?').get(String(opCode || '')); } catch (e) { return { ok: false, why: 'تعذّر قراءة النقلة: ' + (e && e.message) }; }
+  try { const c = require('./compute').computeAll(); o = c && c.maps && c.maps.ops ? c.maps.ops.get(String(opCode || '')) : null; } catch (e) { o = null; }
+  if (!o) { try { o = D.db.prepare('SELECT code, c_rate FROM operations WHERE code=?').get(String(opCode || '')); } catch (e) { return { ok: false, why: 'تعذّر قراءة النقلة: ' + (e && e.message) }; } }
   if (!o) return { ok: false, why: 'النقلة غير موجودة' };
+  const price = o.client_price != null && o.client_price !== '' ? +o.client_price : null;
   const v = (o.c_rate == null || o.c_rate === '') ? NaN : +o.c_rate;
+  if (Number.isFinite(price) && price > 0) return { ok: true, price };
   if (Number.isFinite(v) && v > 0) return { ok: true, price: v };
   return { ok: false, code: o.code, why: 'النقلة لسه من غير سعر عميل محسوب — سجّل سعر العميل (النولون) قبل «تم التحميل».' };
 }
@@ -186,7 +191,14 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }   // بند 494: حاجز سعر العميل
     if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }
     if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }
-    D.tx(() => rec(o.code, st, { user: u.username, role: u.role, event_at: at, reason: why || null })); D.bump(); if (st === 13) { try { require('./weightdeficit').check(o.code, u.username); } catch (e) {} } return send(res, 200, { ok: true, stages: view(o.code) }), true; }
+    const odo = (b.odo != null && isFinite(+b.odo) && +b.odo > 0) ? +b.odo : null;   // 2026-12-21: العدّاد من شاشة المكتب كمان (٧ بداية · ١٣ نهاية)
+    D.tx(() => {
+      rec(o.code, st, { user: u.username, role: u.role, event_at: at, reason: why || null });
+      if (odo != null && (st === NUM.AT_LOAD || st === NUM.UNLOAD)) {
+        D.update('operations', o.code, st === NUM.AT_LOAD ? { odo_start: odo } : { odo_end: odo }, u.username);
+        if (st === NUM.UNLOAD) require('./odo').settle(o.code);
+      }
+    }); D.bump(); if (st === 13) { try { require('./weightdeficit').check(o.code, u.username); } catch (e) {} } return send(res, 200, { ok: true, stages: view(o.code), odo: odo }), true; }
   return false; }
 module.exports = { route, rec, has, view, backfill, ensureAssigned, stageNoOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
 try { const n = module.exports.backfill(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }

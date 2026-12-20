@@ -149,7 +149,14 @@ function delFile(user, name) {
 }
 function previewRestore(user, name, pw) {   // قراءة فقط: يفك النسخة بكلمة سرها في ملف مؤقت ويقارن عدد صفوف كل جدول بالحالي. لا أي كتابة على قاعدة اللايف
   if (!NAME_RE.test(String(name || ''))) return { ok: false, error: 'اسم النسخة غير صالح' }; const f = path.join(DIR, name); if (!fs.existsSync(f)) return { ok: false, error: 'النسخة غير موجودة' };
-  let raw; try { const buf = fs.readFileSync(f); raw = buf.readUInt32LE(0) === 0x04034b50 ? require('./zipaes').decryptZip(buf, String(pw || '')) : zlib.gunzipSync(decrypt(buf, String(pw || ''))); } catch (e) { return { ok: false, error: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
+  let raw; try { const buf = fs.readFileSync(f); if (buf.readUInt32LE(0) === 0x04034b50) { raw = require('./zipaes').decryptZip(buf, String(pw || '')); }
+    else {
+      // 2026-12-21: decrypt() بيرجّع ملف SQLite خام — الـgunzip كان بيتمسّح على نسخة سليمة ويرمي
+      // 'incorrect header check'، فالباك أب كان بيبان مش قابل للفتح وهو سليم. بنقبل الصيغتين (خام أو gzip).
+      const d = decrypt(buf, String(pw || '')); const b = Buffer.from(d);
+      raw = (b[0] === 0x1f && b[1] === 0x8b) ? zlib.gunzipSync(b) : b;
+    }
+  } catch (e) { return { ok: false, error: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
   const tmp = path.join(require('node:os').tmpdir(), 'dzprev-' + crypto.randomBytes(6).toString('hex') + '.db'); fs.writeFileSync(tmp, raw, { mode: 0o600 });
   try { const { DatabaseSync } = require('node:sqlite'); const b = new DatabaseSync(tmp, { readOnly: true }); const names = b.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(r => r.name), rows = [];
     for (const t of names) { let nb = null, nc = null; try { nb = b.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch {} try { nc = D.db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch {} rows.push({ table: t, backup: nb, current: nc, protected: PROTECTED.test(t) }); } b.close();
@@ -162,7 +169,14 @@ function restoreTables(user, name, pw, tables) {
   if (!NAME_RE.test(String(name || ''))) return { ok: false, error: 'اسم النسخة غير صالح' }; const f = path.join(DIR, name); if (!fs.existsSync(f)) return { ok: false, error: 'النسخة غير موجودة' };
   const want = [...new Set((Array.isArray(tables) ? tables : []).map(String))]; if (!want.length) return { ok: false, error: 'اختر جدولاً واحداً على الأقل' }; if (want.length > 80) return { ok: false, error: 'عدد الجداول كبير' };
   for (const t of want) { if (!/^[A-Za-z0-9_]+$/.test(t)) return { ok: false, error: 'اسم جدول غير صالح' }; if (PROTECTED.test(t)) return { ok: false, error: `الجدول ${t} محمي ومينفعش يتسترجع (المستخدمين والإعدادات والجلسات وسجلات التدقيق والنسخ)` }; }
-  let raw; try { const buf = fs.readFileSync(f); raw = buf.readUInt32LE(0) === 0x04034b50 ? require('./zipaes').decryptZip(buf, String(pw || '')) : zlib.gunzipSync(decrypt(buf, String(pw || ''))); } catch (e) { return { ok: false, error: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
+  let raw; try { const buf = fs.readFileSync(f); if (buf.readUInt32LE(0) === 0x04034b50) { raw = require('./zipaes').decryptZip(buf, String(pw || '')); }
+    else {
+      // 2026-12-21: decrypt() بيرجّع ملف SQLite خام — الـgunzip كان بيتمسّح على نسخة سليمة ويرمي
+      // 'incorrect header check'، فالباك أب كان بيبان مش قابل للفتح وهو سليم. بنقبل الصيغتين (خام أو gzip).
+      const d = decrypt(buf, String(pw || '')); const b = Buffer.from(d);
+      raw = (b[0] === 0x1f && b[1] === 0x8b) ? zlib.gunzipSync(b) : b;
+    }
+  } catch (e) { return { ok: false, error: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
   const tmp = path.join(require('node:os').tmpdir(), 'dzrest-' + crypto.randomBytes(6).toString('hex') + '.db'); fs.writeFileSync(tmp, raw, { mode: 0o600 });
   try {
     const ck = new DatabaseSync(tmp, { readOnly: true }); const plan = [];

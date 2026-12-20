@@ -14,8 +14,8 @@
 //   GET  /api/kpi/inline?e=parties&codes=  النسب جوه الشاشات (عميل/عربية/موظف)
 //   GET  /api/kpi/settings · POST نفس المسار (أدمن/تنفيذي) يعدّل الأهداف
 // ============================================================================
-let _x = null;
-function setDb(x) { _x = x; return module.exports; }
+let _x = null, _injected = false;
+function setDb(x) { _x = x; _injected = true; return module.exports; }
 function DB() {
   if (_x) return _x;
   const d = require('./db');
@@ -87,13 +87,28 @@ function daysBetween(a, b) {
 // ---------------------------------------------------------------- تحميل البيانات
 function opsRows(from, to) {
   const x = DB();
+  // 2026-12-21 (دليل السلوك): المصدر الواحد — نفس محرك الحساب اللي الشاشات بتقرا منه (compute.js).
+  // الأعمدة المحسوبة (سعر العميل/المورد، الهامش، العميل، الخط، موظف المبيعات) مش موجودة على جدول operations،
+  // فكانت التكلفة بترجع صفر (الهامش بيتضخم) والعملاء والخطوط بتتجمع في «—».
+  // لما يتم حقن قاعدة بالـsetDb (اختبارات الوحدة) بنكمل بالاستعلام المباشر زي الأول.
+  if (!_injected) {
+    try {
+      const R = (require('./compute').computeAll() || {}).R || {};
+      if (Array.isArray(R.operations) && R.operations.length) {
+        return R.operations
+          .filter((o) => { const d = day(o.delivery_date || o.start_date); return !!d && d >= from && d <= to; })
+          .sort((a, b) => String(a.start_date || '').localeCompare(String(b.start_date || '')));
+      }
+    } catch (e) { /* نكمل بالاستعلام المباشر */ }
+  }
   const w = x.noTest('operations', 'o');
   return x.db.prepare("SELECT o.* FROM operations o WHERE COALESCE(NULLIF(o.delivery_date,''), o.start_date) >= ? AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) <= ?" + w + ' ORDER BY o.start_date').all(from, to);
 }
 function isDelivered(o) { return cfg().delivered_statuses.includes(String(o.status || '')); }
 function isCancelled(o) { return String(o.status || '') === 'ملغاة'; }
-const revenue = (o) => N(o.c_amt) || N(o.agreed_price) || N(o.client_price) || N(o.calc_price);
-const cost = (o) => N(o.s_payable) || N(o.samt) || N(o.supplier_price);
+// 2026-12-21: السعر المحسوب (compute) الأول — c_amt/s_payable/samt مش أعمدة على جدول operations
+const revenue = (o) => N(o.client_price) || N(o.agreed_price) || N(o.c_amt) || N(o.calc_price);
+const cost = (o) => (o.supplier_price != null && o.supplier_price !== '' ? N(o.supplier_price) : (N(o.s_payable) || N(o.samt)));
 const marginOf = (o) => (o.margin != null && o.margin !== '' ? N(o.margin) : revenue(o) - cost(o));
 
 // ---------------------------------------------------------------- المؤشرات
@@ -125,7 +140,8 @@ function utilization(rows, from, to) {
   const x = DB();
   const days = Math.max(1, daysBetween(from, to) + 1);
   let trucks = [];
-  try { trucks = x.db.prepare('SELECT code,status,tons,base_place,work_areas FROM trucks WHERE 1=1' + x.noTest('trucks', 't')).all(); } catch (e) { trucks = []; }
+  // 2026-12-21: نفس عيب الـalias في capacity.js — الاستعلام كان بيرمي ويرجع [] (العربيات بتتضاف من النقلات بس)
+  try { trucks = x.db.prepare('SELECT t.code,t.status,t.tons,t.base_place,t.work_areas FROM trucks t WHERE 1=1' + x.noTest('trucks', 't')).all(); } catch (e) { trucks = []; }
   const byTruck = new Map();
   for (const t of trucks) byTruck.set(String(t.code), { code: t.code, status: t.status || '', busy: new Set(), trips: 0, revenue: 0, margin: 0 });
   for (const o of rows) {

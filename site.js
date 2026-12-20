@@ -13,7 +13,8 @@ function stats() {
   const one = (sql, ...a) => { try { return D.db.prepare(sql).get(...a).c || 0; } catch { return 0; } };
   const qs = DONE.map(() => '?').join(',');
   let routes = [];
-  try { routes = D.db.prepare(`SELECT from_place a, to_place b, COUNT(*) c FROM operations WHERE status IN (${qs}) AND from_place IS NOT NULL AND to_place IS NOT NULL AND from_place<>'' AND to_place<>'' AND is_test=0 GROUP BY from_place, to_place HAVING c>=? ORDER BY c DESC LIMIT 30`).all(...DONE, ROUTE_MIN).map(r => ({ a: r.a, b: r.b, c: r.c })); } catch {}
+  // 2026-12-21: الخط على العرض (offers) مش على العملية — القسم كان فاضي على الموقع العام
+  try { routes = D.db.prepare(`SELECT f.from_place a, f.to_place b, COUNT(*) c FROM operations o JOIN offers f ON f.code=o.offer WHERE o.status IN (${qs}) AND f.from_place IS NOT NULL AND f.to_place IS NOT NULL AND f.from_place<>'' AND f.to_place<>'' AND o.is_test=0 GROUP BY f.from_place, f.to_place HAVING c>=? ORDER BY c DESC LIMIT 30`).all(...DONE, ROUTE_MIN).map(r => ({ a: r.a, b: r.b, c: r.c })); } catch {}
   const _all = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs})`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE approval='معتمد'"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE approval='معتمد'") };   // 2026-12-14 (أمر المالك): الأرقام المعروضة تستثني بيانات الاختبار — دي أرقام الحقيقة
   cache = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs}) AND is_test=0`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE is_test=0"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE is_test=0"), routes, with_demo: _all };   // 2026-12-14 (قرار المالك): الاعتماد غير مستخدم في القاعدة، فالعدّاد يعدّ is_test=0 فقط
   // 2026-12-13 (main 18:01Z): expose the truth next to the displayed numbers WITHOUT changing them.

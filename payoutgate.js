@@ -7,8 +7,8 @@
 // والاستثناء لمسؤول مالي بسبب مكتوب، وبيتسجل في audit باسمه وسببه.
 // المصدر: قيود «تحصيل من عميل» المعتمدة على النقلة + نصيب النقلة من دفعات أمر الشغل (نفس حساب paygate).
 // ============================================================================
-let _x = null;
-function setDb(x) { _x = x; return module.exports; }
+let _x = null, _injected = false;
+function setDb(x) { _x = x; _injected = true; return module.exports; }
 function DB() {
   if (_x) return _x;
   const d = require('./db');
@@ -28,10 +28,22 @@ function mode() {
 }
 
 // المتحصل المعتمد على النقلة (بنفس عملة النقلة)
+// 2026-12-21 (بند phantom-columns): كان بيقرا c_amt وclient_price من operations — مش أعمدة → الاستعلام بيرمي
+// → collectedFor بترجع أصفار وpayoutOf بترجع null → بوابة الصرف كانت بتفتح على أي مبلغ.
+// المصدر الواحد: صف compute (فيه client_price وsupplier_price وsinv المحسوبة).
+function opOf(opCode) {
+  if (!_injected) {
+    try {
+      const c = require('./compute').computeAll();
+      const o = c && c.maps && c.maps.ops ? c.maps.ops.get(String(opCode || '')) : null;
+      if (o) return o;
+    } catch (e) { /* نكمل بالاستعلام المباشر */ }
+  }
+  try { return DB().db.prepare('SELECT * FROM operations WHERE code=?').get(String(opCode || '')) || null; } catch (e) { return null; }
+}
 function collectedFor(opCode) {
   const x = DB();
-  let op = null;
-  try { op = x.db.prepare('SELECT code, offer, c_cur, c_amt, client_price FROM operations WHERE code=?' + x.noTest('operations', 'operations')).get(opCode); } catch (e) { op = null; }
+  const op = opOf(opCode);
   if (!op) return { own: 0, share: 0, collected: 0, cur: '' };
   const cur = String(op.c_cur || 'جنيه');
   let rows = [];
@@ -47,9 +59,13 @@ function collectedFor(opCode) {
   let share = 0;
   if (offerLevel > 0 && op.offer) {
     let trips = [];
-    try { trips = x.db.prepare("SELECT c_amt, client_price FROM operations WHERE offer=? AND COALESCE(status,'')<>'ملغاة'" + x.noTest('operations', 'operations')).all(op.offer); } catch (e) { trips = []; }
-    const total = trips.reduce((a, t) => a + (N(t.c_amt) || N(t.client_price)), 0);
-    const mine = N(op.c_amt) || N(op.client_price);
+    try {
+      const c = _injected ? null : require('./compute').computeAll();
+      if (c && c.R && Array.isArray(c.R.operations)) trips = c.R.operations.filter((o) => o.offer === op.offer && String(o.status || '') !== 'ملغاة');
+      else trips = x.db.prepare("SELECT * FROM operations WHERE offer=? AND COALESCE(status,'')<>'ملغاة'" + x.noTest('operations', 'operations')).all(op.offer);
+    } catch (e) { trips = []; }
+    const total = trips.reduce((a, t) => a + (N(t.client_price) || N(t.agreed_price) || N(t.qty_plan) * N(t.c_rate)), 0);
+    const mine = N(op.client_price) || N(op.agreed_price) || N(op.qty_plan) * N(op.c_rate);
     if (total > 0 && mine > 0) share = offerLevel * mine / total;
   }
   return { own: R2(own), share: R2(share), collected: R2(own + share), cur };
@@ -57,13 +73,10 @@ function collectedFor(opCode) {
 
 // المبلغ المطلوب صرفه = مستحق المورد على النقلة (نفس اللي بيتسوّى)
 function payoutOf(opCode) {
-  const x = DB();
-  try {
-    const o = x.db.prepare('SELECT code, sinv, s_payable, supplier_price, s_cur, status FROM operations WHERE code=?' + x.noTest('operations', 'operations')).get(opCode);
-    if (!o) return null;
-    const amount = N(o.sinv) || N(o.s_payable) || N(o.supplier_price);
-    return { amount: R2(amount), cur: String(o.s_cur || 'جنيه'), status: String(o.status || '') };
-  } catch (e) { return null; }
+  const o = opOf(opCode);   // 2026-12-21: sinv/s_payable/supplier_price محسوبة في compute — مش أعمدة على operations
+  if (!o) return null;
+  const amount = N(o.sinv) || N(o.s_payable) || N(o.supplier_price);
+  return { amount: R2(amount), cur: String(o.s_cur || 'جنيه'), status: String(o.status || '') };
 }
 
 function check(opCode) {
@@ -118,8 +131,8 @@ function status() {
   const n = (sql, args) => { try { const r = x.db.prepare(sql).get(...(args || [])); return Number(r && r.n) || 0; } catch (e) { return 0; } };
   return {
     mode: mode(),
-    overrides_7d: n("SELECT count(*) n FROM audit WHERE act='payout_gate_override' AND at >= ?", [since]),
-    warns_7d: n("SELECT count(*) n FROM audit WHERE act='payout_gate_warn' AND at >= ?", [since])
+    overrides_7d: n("SELECT count(*) n FROM audit WHERE action='payout_gate_override' AND at >= ?", [since]),
+    warns_7d: n("SELECT count(*) n FROM audit WHERE action='payout_gate_warn' AND at >= ?", [since])
   };
 }
 

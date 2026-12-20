@@ -95,14 +95,14 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       return send(res, 200, { agent: agentView(a), company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', sos_phone: c.S.sos_phone || '', sum: x.sum, recruits: x.recruits, trips: x.trips.slice(0, 200), payouts: x.payouts.map(y => ({ amount: y.amount, date: y.date, note: y.note || '' })), signups: pendingSignups(a.code), invites }), true;
     }
     if (p[1] === 'search' && method === 'GET') {   // بحث على السيرفر في سائقين وملاك وعربيات وطلبات الوكيل — بنفس مطبّع البحث الموحّد
-      const L = require('./list'); const q = String((url.searchParams && url.searchParams.get('q')) || '').trim().slice(0, 60);
+      const L = require('./list'); const LK = require('./links'); const q = String((url.searchParams && url.searchParams.get('q')) || '').trim().slice(0, 60);   // 2026-12-21: managedTrucksOf في links مش list
       const out = { q, drivers: [], parties: [], trucks: [], signups: [] };
       if (L.dzFlat(q).length >= 2) {
         const f = L.dzFlatLike(q);
         out.drivers = D.db.prepare(`SELECT code, name, phone FROM drivers WHERE 1=1${D.noTest('drivers')} AND agent=? AND (${L.SQ('code')} LIKE ? OR ${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY code LIMIT 50`).all(a.code, f, f, f);
         out.parties = D.db.prepare(`SELECT code, name, type, phone FROM parties WHERE 1=1${D.noTest('parties')} AND agent=? AND (${L.SQ('code')} LIKE ? OR ${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY code LIMIT 50`).all(a.code, f, f, f);
         // 2026-12-15 (قرار محمد): بحث مركبات الوكيل على اتحاد الجدولين، لا truck_agents وحده
-        out.trucks = L.managedTrucksOf(a.code).map((tk) => { const t = D.getRow('trucks', tk) || {}; return { truck: tk, status: 'active', head_plate: t.head_plate || '', type: t.type || '' }; })
+        out.trucks = LK.managedTrucksOf(a.code).map((tk) => { const t = D.getRow('trucks', tk) || {}; return { truck: tk, status: 'active', head_plate: t.head_plate || '', type: t.type || '' }; })
           .filter((r) => [r.truck, r.head_plate, r.type].some((x) => L.dzFlatLike(x).indexOf(f) !== -1)).slice(0, 50);
         out.signups = D.db.prepare(`SELECT id, kind, name, phone, status FROM signups WHERE 1=1${D.noTest('signups')} AND agent=? AND (${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY id DESC LIMIT 50`).all(a.code, f, f);
       }
@@ -213,9 +213,10 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     // قرار محمد (2026-12-08 01:02): الشركة ترى كل مركبة تابعة لأي وكيل وحالتها — عرض للقراءة فقط، لا تغيير من هنا
     // 2026-12-15 (قرار محمد): كارت الوكيل يعرض كل مركباته — اتحاد الجدولين، لا truck_agents وحده
     const trucksOf = () => {
+      const LK = require('./links');   // 2026-12-21: managedTrucksOf في links.js — كان مستخدم من غير تعريف → 500 على صفحة الوكيل
       const out = []; const seen = new Set();
       for (const r of D.db.prepare("SELECT ta.truck, ta.party, ta.status, ta.created_at, ta.decided_at, t.head_plate, t.type, t.status AS truck_status, t.approval, p.name AS party_name FROM truck_agents ta LEFT JOIN trucks t ON t.code=ta.truck LEFT JOIN parties p ON p.code=ta.party WHERE ta.agent=? ORDER BY ta.id DESC").all(a.code)) { seen.add(String(r.truck)); out.push(r); }
-      for (const tk of L.managedTrucksOf(a.code)) { if (seen.has(String(tk))) continue; seen.add(String(tk)); const t = D.getRow('trucks', tk) || {}; const own = (require('./linking').ownersOfTruck(tk) || [])[0] || ''; const pr = own ? (D.getRow('parties', own) || {}) : {}; out.push({ truck: tk, party: own || null, status: 'active', created_at: null, decided_at: null, head_plate: t.head_plate || '', type: t.type || '', truck_status: t.status || '', approval: t.approval || '', party_name: pr.name || '' }); }
+      for (const tk of LK.managedTrucksOf(a.code)) { if (seen.has(String(tk))) continue; seen.add(String(tk)); const t = D.getRow('trucks', tk) || {}; const own = (require('./linking').ownersOfTruck(tk) || [])[0] || ''; const pr = own ? (D.getRow('parties', own) || {}) : {}; out.push({ truck: tk, party: own || null, status: 'active', created_at: null, decided_at: null, head_plate: t.head_plate || '', type: t.type || '', truck_status: t.status || '', approval: t.approval || '', party_name: pr.name || '' }); }
       return out;
     };
     if (!moneySee(u)) return send(res, 200, { agent: agentLite(a), can_edit: false, can_pay: false, trucks: trucksOf() }), true;
