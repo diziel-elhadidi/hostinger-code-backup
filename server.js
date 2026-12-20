@@ -1548,6 +1548,7 @@ async function apiInner(req, res, url) {
   if (await require('./combination').route({ req, res, p, method, send, readBody, u: getUser(req), ip: clientIp(req) })) return;   // 2026-12-15: تشكيلة الرحلة (فك/ربط قاطرة ومقطورة)
   if (await require('./linking').route({ req, res, p, method, send, readBody, bad, forbid, nf, HttpErr, u: getUser(req), ip: clientIp(req) })) return;   // 2026-12-15: طبقة الربط
   if (await require('./partneracct').route({ req, res, p, method, send, bad, forbid, nf, u: getUser(req) })) return;   // 2026-12-15: كشف الشريك/المالك — /api/partner/balances و /api/partner/statement
+  if (await require('./noproof').route({ res, p, method, u: getUser(req), send, forbid, nf })) return;   // UJ-LOAD-36: تقرير النقلات المقفولة بلا إثبات
   if (await require('./partners').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // WP-27: حوكمة الشركاء — /api/partners/overview · me · distribute · report · performance
   if (await require('./governance').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // WP-27: ورق الحوكمة — /api/governance/docs
   if (await require('./staffdel').route({ req, res, p, method, send, readBody, bad, forbid, HttpErr, ip: clientIp(req), u: getUser(req) })) return;   // 2026-12-14: طلب حذف حساب الموظف
