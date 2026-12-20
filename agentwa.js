@@ -34,6 +34,13 @@ const STATUS_LABEL = {
   blocked: { ar: 'مرفوضة', en: 'Blocked' },
 };
 const label = (k) => STATUS_LABEL[k] || { ar: k, en: k };
+const STATE_LABEL = {
+  verified: { ar: 'الرقم متأكد', en: 'Verified' },
+  NEED_VERIFY: { ar: 'محتاج تأكيد الرقم', en: 'Unverified' },
+  PHONE_CHANGED: { ar: 'الرقم اتغيّر — أكّده تاني', en: 'Phone changed' },
+  NO_PHONE: { ar: 'مفيش رقم', en: 'No phone' },
+  NOT_FOUND: { ar: 'الطرف مش موجود', en: 'Not found' },
+};
 
 let ready = false;
 function ensure() {
@@ -158,6 +165,32 @@ async function flush(u, limit) {
   return { ok: true, sent: r.sent, skipped: r.skipped || null, synced, at: D.now(), by: (u && u.username) || 'system' };
 }
 
+// قايمة الوكلاء/الملاك بأرقام مقنّعة وحالة التأكيد — للشاشة
+const AGENT_TYPES = ['مورد', 'مالك فرد', 'بروكر'];
+function agents(q) {
+  ensure();
+  const term = String(q || '').trim();
+  let rows = [];
+  try { rows = D.db.prepare("SELECT code,name,type,phone,status FROM parties WHERE type IN (" + AGENT_TYPES.map(() => '?').join(',') + ") ORDER BY name LIMIT 500").all(...AGENT_TYPES); } catch (e) { rows = []; }
+  const out = rows.filter((r) => !term || String(r.name || '').includes(term) || String(r.code || '').toUpperCase().includes(term.toUpperCase())).map((r) => {
+    const st = state(r.code);
+    const status = st.ok ? 'verified' : (st.code || 'unverified');
+    return { code: r.code, name: r.name, type: r.type, phone_mask: st.phone_mask || (r.phone ? mask(r.phone) : null), has_phone: !!digits(r.phone),
+      state: status, state_label: STATE_LABEL[status] || { ar: status, en: status }, verified_at: st.verified_at || null, verified_by: st.verified_by || null, can_send: st.ok === true, why: st.ok ? null : st.reason };
+  });
+  return { rows: out, count: out.length, types: AGENT_TYPES, labels: STATE_LABEL };
+}
+// معاينة نص الرسالة قبل الإرسال — مفيش رسالة بتخرج من غير ما حد يشوف نصها
+function preview(code, opts) {
+  const o = opts || {};
+  const p = partyOf(code);
+  if (!p) { const e = new Error('الطرف غير موجود'); e.status = 404; throw e; }
+  const tpl = TEMPLATES[o.template] ? o.template : 'custom';
+  const built = TEMPLATE_TEXT[tpl](String(p.code), String(o.ref || '').slice(0, 80));
+  const st = state(code);
+  return { ok: true, template: tpl, template_label: TEMPLATES[tpl], title: String(o.title || built.title), body: String(o.body || built.body), to: st.phone_mask || null, can_send: st.ok === true, why: st.ok ? null : st.reason };
+}
+
 function logList(opts) {
   ensure();
   const o = opts || {};
@@ -166,7 +199,7 @@ function logList(opts) {
   const sql = 'SELECT * FROM agent_wa_log' + (where.length ? ' WHERE ' + where.join(' AND ') : '') + ' ORDER BY id DESC LIMIT ?';
   let rows = [];
   try { rows = D.db.prepare(sql).all(...args, +o.limit > 0 ? +o.limit : 100); } catch (e) { rows = []; }
-  return { rows: rows.map((r) => Object.assign({}, r, { status_label: label(r.status) })), labels: STATUS_LABEL };
+  return { rows: rows.map((r) => Object.assign({}, r, { status_label: label(r.status), template_label: TEMPLATES[r.template] || { ar: r.template || '—', en: r.template || '—' } })), labels: STATUS_LABEL, templates: TEMPLATES };
 }
 
 function overview() {
@@ -180,6 +213,20 @@ function overview() {
   };
 }
 
+// المفتاحين من الشاشة نفسها — أدمن/تنفيذي بس
+function setCfg(b, u) {
+  const o = b || {};
+  const out = {};
+  if (o.on != null) { const v = (o.on === true || o.on === 'on' || o.on === 1 || o.on === 'true') ? 'on' : 'off'; D.setSetting('agent_wa_on', v); out.on = v === 'on'; }
+  if (o.max_per_hour != null && o.max_per_hour !== '') {
+    const v = Math.trunc(+o.max_per_hour);
+    if (!(v > 0)) { const e = new Error('السقف لازم يكون رقم أكبر من صفر'); e.status = 400; throw e; }
+    D.setSetting('agent_wa_max_per_hour', v); out.cap_per_hour = v;
+  }
+  try { D.audit((u && u.username) || 'system', 'agent_wa_settings', 'settings', 'agent_wa', out); } catch (e) { console.error('agentwa audit:', e && e.message); }
+  return Object.assign({ ok: true }, overview(), out);
+}
+
 async function route(ctx) {
   const { req, res, url, p, method, u, send: out, readBody, bad, forbid, nf } = ctx;
   if (!p || p[0] !== 'agent-wa') return false;
@@ -191,6 +238,8 @@ async function route(ctx) {
     if (!a) return out(res, 200, overview()), true;
     if (a === 'log') return out(res, 200, logList({ party: url.searchParams.get('party'), limit: +url.searchParams.get('limit') })), true;
     if (a === 'state') return out(res, 200, state(url.searchParams.get('party'))), true;
+    if (a === 'agents') return out(res, 200, agents(url.searchParams.get('q'))), true;
+    if (a === 'preview') return out(res, 200, preview(url.searchParams.get('party'), { template: url.searchParams.get('template'), ref: url.searchParams.get('ref') })), true;
     throw nf();
   }
   if (method !== 'POST') throw nf();
@@ -199,8 +248,9 @@ async function route(ctx) {
   if (p[1] === 'verify') return out(res, 200, verify(b.party_code, u, b.note)), true;
   if (p[1] === 'send') return out(res, 200, send(b.party_code, b, u)), true;
   if (p[1] === 'flush') return out(res, 200, await flush(u, +b.limit)), true;
+  if (p[1] === 'settings') { if (!(u && (['admin', 'executive'].includes(String(u.role)) || u.is_owner))) throw forbid('المفتاحين للإدارة بس'); return out(res, 200, setCfg(b, u)), true; }
   throw nf();
 }
 
 ensure();
-module.exports = { ensure, state, verify, send, flush, logList, overview, route, cfgOn, cfgCap, sentLastHour, TEMPLATES, TEMPLATE_TEXT, STATUS_LABEL, label, mask };
+module.exports = { ensure, state, verify, send, flush, logList, overview, agents, preview, setCfg, route, cfgOn, cfgCap, sentLastHour, TEMPLATES, TEMPLATE_TEXT, STATUS_LABEL, label, mask };
