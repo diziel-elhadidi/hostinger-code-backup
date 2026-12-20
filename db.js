@@ -47,6 +47,10 @@ db.exec = function (sql) { try { return _dbExec(sql); } catch (e) { noteSchemaEr
 const NUM = new Set(['number','money','pct','int','rating']);
 const stored = (e) => M.entities[e].fields.filter(f => !f.computed && f.k !== 'code');
 const colType = (f) => NUM.has(f.t) ? 'REAL' : 'TEXT';
+// كاش الإعدادات (2026-12-21): يُعرَّف قبل أي نداء — getSettings بتتنادى أثناء الإقلاع قبل موضع تعريفها.
+var _setCache = { at: 0, ver: -1, built: -1, json: '' };
+// أي كتابة على settings في نفس العملية (إقلاع/ترحيل/حفظ إعداد) تُسقط الكاش فورًا — الإصدار مش بيتزوّد على كتابات الإقلاع.
+function _dropSetCache() { _setCache = { at: 0, ver: -1, built: -1, json: '' }; }
 
 function migrate() {
   const added = {};   // أعمدة أُضيفت الآن لجدول موجود من قبل (ترقية من إصدار أقدم)
@@ -454,9 +458,15 @@ try { db.prepare("UPDATE leads SET tag='نقل دولي' WHERE source='المو�
   try { const up = db.prepare('UPDATE leads SET stage=? WHERE stage=?'); for (const [a, b] of Object.entries(ST)) up.run(b, a); }catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:332' }); }
   try { const r = db.prepare("SELECT v FROM settings WHERE k='lists'").get(); const L = r && JSON.parse(r.v); if (L && Array.isArray(L.lead_stages)) { L.lead_stages = L.lead_stages.map(x => ST[x] || x); db.prepare("UPDATE settings SET v=? WHERE k='lists'").run(JSON.stringify(L)); } }catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:333' }); } }
 db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run('schema_ver', JSON.stringify(SCHEMA_VER));
+try { _dropSetCache(); } catch (e) {}
 
 // ---------- settings ----------
+// 2026-12-21 (أداء، بند main): الإعدادات كانت تُقرأ من القاعدة وتُحلَّل لكل نداء — ٢٧ ألف نداء في computeAll واحدة (٥.١ ثانية).
+// الكاش مربوط بإصدار البيانات (نفس نافذة getVersion: ثانية واحدة)، وكل نداء بياخد نسخة جديدة (JSON) حتى لا يعدّل مستدعٍ نسخة غيره.
 function getSettings() {
+  const _now = Date.now();
+  if (!_setCache.at || _now - _setCache.at >= 1000) { _setCache.at = _now; try { _setCache.ver = getVersion(); } catch (e) { _setCache.ver = -1; } }
+  if (_setCache.json && _setCache.built === _setCache.ver) return JSON.parse(_setCache.json);
   const out = Object.assign({}, M.DEFAULT_SETTINGS, { lists: JSON.parse(JSON.stringify(M.DEFAULT_LISTS)) });
   for (const r of db.prepare('SELECT k,v FROM settings').all()) { try { out[r.k] = JSON.parse(r.v); } catch { out[r.k] = r.v; } }
   // قوائم جديدة تُضاف في إصدار لاحق تظهر بقيمها الافتراضية حتى لو سبق حفظ القوائم
@@ -469,6 +479,7 @@ function getSettings() {
     const add = def.filter((x) => x && !it.includes(x));
     if (it.length && add.length) out.lists.incident_types = it.concat(add);
   } catch (e) {}
+  _setCache.built = _setCache.ver; _setCache.json = JSON.stringify(out);
   return out;
 }
 // 2026-12-10: كل كتابة إعداد بتتسجل في audit — اسم المفتاح + القيمة القديمة + الجديدة + الحساب.

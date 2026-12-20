@@ -227,6 +227,12 @@ function computeAll() {
   const PLACE_NM = new Map(D.db.prepare('SELECT code, name FROM places').all().map(r => [r.code, r.name]));   // 2026-12-14: اسم مكان التحميل من from_place_id لما النقلة ملهاش عرض
   const opsByOffer = new Map(); const activeByTruck = new Map();   // فهارس بتتبني مرة واحدة: كل حسبة بعدها بتاخد من الفهرس بدل ما تلف على كل النقلات
   for (const o of R.operations) { (opsByOffer.get(o.offer) || opsByOffer.set(o.offer, []).get(o.offer)).push(o); if (ACTIVE.has(o.status)) activeByTruck.set(o.truck, (activeByTruck.get(o.truck) || 0) + 1); }
+  // 2026-12-21 (أداء، بند main): تاريخ السعر كان استعلام COUNT على price_log لكل نقلة — ٥٤٠٠ استعلام في computeAll واحدة.
+  // بقى استعلام تجميع واحد على مستوى الجدول، والقراءة من خريطة. نفس النتيجة بالحرف: صفوف NULL مكان لا تطابق ''.
+  const _histKey = (a, b) => String(a == null ? '' : a) + '\u0000' + String(b == null ? '' : b);
+  const priceHist = new Map();
+  try { for (const r of D.db.prepare('SELECT from_place, to_place, COUNT(*) c FROM price_log GROUP BY from_place, to_place').all()) { if (r.from_place == null || r.to_place == null) continue; priceHist.set(_histKey(r.from_place, r.to_place), +r.c || 0); } }
+  catch (e) { console.error('compute price history: ' + (e && e.message)); }
   for (const o of R.operations) {
     const of_ = off.get(o.offer); const cl = of_ ? par.get(of_.client) : null; const t = trk.get(o.truck); const d = drv.get(o.driver);
     o.c_custody = custC.get(o.code) ?? null; o.s_custody = custS.get(o.code) ?? null; o._cu_wait = custW.get(o.code) || 0; o.c_short = shC.get(o.code) ?? null; o.s_short = shS.get(o.code) ?? null;
@@ -360,7 +366,7 @@ function computeAll() {
       const q = PR.quote(pc, { km, tons });
       const step = +pc.round_to || 500;   // بند 543: التقريب الافتراضي لأقرب ٥٠٠
       const price = Math.round((q.price * cal + sur) / step) * step;
-      let hist = 0; try { const h = D.db.prepare('SELECT COUNT(*) c FROM price_log WHERE from_place=? AND to_place=?').get(String(o.from_place || ''), String(o.to_place || '')); hist = h ? +h.c : 0; } catch (e) { console.error('compute price history: ' + (e && e.message)); }
+      const hist = priceHist.get(_histKey(o.from_place, o.to_place)) || 0;
       return { km: km, tons: tons, engine: q.price, factor: cal, surcharge: sur, price: price, history: hist, provisional: !!(pc.sinai_surcharge && pc.sinai_surcharge.provisional && sur) };
     } catch (e) { console.error('compute price suggestion ' + String(o && o.code) + ': ' + (e && e.message)); return null; } })();
     const lg = ledByOp.get(o.code) || []; const paid = (types, f) => round2(sum(lg.filter(x => types.includes(x.type) && f(x)), x => x.total));
