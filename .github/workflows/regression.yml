@@ -3,7 +3,7 @@ name: regression-sweep
 # مش قادر يكلم نفسه. هنا الـrunner بيقوم السيرفر محليًا وبيشغّل السويب على قاعدة مزروعة.
 on:
   push:
-    branches: [colloquial-v3]
+    branches: [colloquial-v3, "fix/**"]
   pull_request:
     branches: [colloquial-v3]
   workflow_dispatch:
