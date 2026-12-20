@@ -3049,6 +3049,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   if (await EX.route({ req, res, url, p, method, u, send, readBody, HttpErr, bad, forbid, nf, visibleRow, canSeeFin, dropMeta })) return;
   if (await require('./moneyreview').route({ res, p, method, u, send, readBody, forbid, nf, bad })) return;   // 2026-12-18: قائمة مراجعة اعتمادات المحاسبين
   if (await require('./custodyflow').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // WP-13: إقرارات العهدة وتفويضها وحالة البوابة
+  if (await require('./roadexp').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // 2026-12-20: كشف مصاريف النقلة والعربية + سقف النثريات
   if (await CLM.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, canSeeFin })) return;
   // تفعيل أحداث المراحل لرحلة (أدمن)
   if (await require('./driver-stage-events').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
@@ -3557,6 +3558,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       if (String(_of.status) !== 'تم الاتفاق' && String(_of.source || '') !== 'api') throw bad('لا يمكن فتح نقلة على عرض حالته «' + _of.status + '» — العرض لازم يكون «تم الاتفاق» الأول.');
     }
     const { out, full, after } = prepare(e, b, u, null);
+    if (e === 'expenses') require('./roadexp').validateNew(out, u);   // 2026-12-20: سقف النثريات اليومي — فوقه مرفوض قبل الحفظ (مفيش صرف تلقائي)
     // 2026-12-15 (قرار محمد): السند القانوني قبل أي التزام تعاقدي أو مالي — نقلة أو تحصيل
     if (e === 'operations' || e === 'ledger') {
       let _tr = String(out.truck || b.truck || '');
