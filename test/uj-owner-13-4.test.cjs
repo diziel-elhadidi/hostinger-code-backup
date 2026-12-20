@@ -2,7 +2,7 @@
 // ============================================================================
 // UJ-OWNER-13-4 — صور العربية والمقطورة: الإجبارية قبل الاعتماد
 //   القاعدة: نفس طقم الزوايا (٥ إجبارية) للعربية والمقطورة.
-//   الإجبارية بمفتاح settings.truck_photos_enforce — الافتراضي مقفول:
+//   الإجبارية بمفتاح settings.truck_photos_required — الافتراضي مقفول:
 //     مقفول = الشاشة بتوري الناقص وتحذّر، والاعتماد مفتوح.
 //     مفتوح = مفيش اعتماد والصور ناقصة، والأدمن بس يتجاوز بسبب مكتوب (٥+ حروف) بيتسجل في التدقيق.
 // التشغيل: node test/uj-owner-13-4.test.cjs
@@ -54,12 +54,13 @@ ok(TP.gaps('TR-1', 'trailers').complete === false, 'صور المقطورة ما
 
 ok(TP.enforce() === false, 'المفتاح مقفول من غير أي إعداد (الافتراضي)', TP.enforce());
 let passed = AP.photoBlock({ code: 'TR-2' }, {}, { role: 'operations', username: 'ops1' }, bad, 'trucks');
-ok(passed === true, 'والمفتاح مقفول: اعتماد عربية من غير صور بيمشي عادي', passed);
+ok(passed === null, 'والمفتاح مقفول: photoBlock بترجع null — تحذير بس ومفيش منع', passed);
 passed = AP.photoBlock({ code: 'TL-1' }, {}, { role: 'operations', username: 'ops1' }, bad, 'trailers');
-ok(passed === true, 'ونفس الشيء للمقطورة', passed);
+ok(passed === null, 'ونفس الشيء للمقطورة', passed);
+ok(TP.approvalGate('trucks', 'TR-2').missing.length === 5, 'والناقص بيتعرض برضه للعلم (٥ زوايا)', TP.approvalGate('trucks', 'TR-2').missing);
 
-D.setSetting('truck_photos_enforce', true);
-ok(TP.enforce() === true, 'بعد تفعيل settings.truck_photos_enforce', TP.enforce());
+D.setSetting('truck_photos_required', true);
+ok(TP.enforce() === true, 'بعد تفعيل settings.truck_photos_required', TP.enforce());
 let threw = null;
 try { AP.photoBlock({ code: 'TR-2' }, {}, { role: 'operations', username: 'ops1' }, bad, 'trucks'); } catch (e) { threw = e; }
 ok(!!threw && /صور العربية ناقصة/.test(threw.message), 'مفعّل: اعتماد عربية من غير صور مرفوض بالاسم', threw && threw.message);
@@ -75,7 +76,7 @@ ok(AP.photoBlock({ code: 'TR-2' }, { photo_override: 'الصور في الورش
 const after = Number((db.prepare("SELECT COUNT(*) c FROM audit WHERE action='truck_photos_override'").get() || {}).c || 0);
 ok(after === before + 1, 'والتجاوز اتسجل في التدقيق', { before, after });
 ok(AP.photoBlock({ code: 'TR-1' }, {}, { role: 'operations', username: 'ops1' }, bad, 'trucks') === true, 'عربية كاملة الصور: بتعدي من غير تجاوز');
-D.setSetting('truck_photos_enforce', false);
+D.setSetting('truck_photos_required', false);
 ok(TP.enforce() === false, 'والمفتاح بيرجع يتقفل من الإعدادات', TP.enforce());
 
 const SV = fs.readFileSync(path.join(__dirname, '..', 'approve.js'), 'utf8');
@@ -101,10 +102,10 @@ ok(/\['truck-photos', 'صور العربية'\]/.test(APP2), 'ولها مدخل 
 
 // ===== ٦) المفتاح من الإعدادات =====
 const SV2 = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-ok(/const KNOWN = \[[^\]]*'truck_photos_enforce'/.test(SV2), 'المفتاح مسموح في حفظ الإعدادات (KNOWN)');
-ok(/if \('truck_photos_enforce' in b\)/.test(SV2), 'وله معالج حفظ صريح');
-ok(/settings_truck_photos_enforce/.test(SV2), 'وتغييره بيتسجل في التدقيق');
-ok(/truck_photos_enforce: tpOn\.checked/.test(APP2), 'وفي الشاشة مفتاح «إجبارية صور العربية والمقطورة» في الإعدادات');
+ok(/const KNOWN = \[[^\]]*'truck_photos_required'/.test(SV2), 'المفتاح مسموح في حفظ الإعدادات (KNOWN)');
+ok(/if \('truck_photos_required' in b\)/.test(SV2), 'وله معالج حفظ صريح');
+ok(/settings_truck_photos_required/.test(SV2), 'وتغييره بيتسجل في التدقيق');
+ok(/truck_photos_required: tpOn\.checked/.test(APP2), 'وفي الشاشة مفتاح «إجبارية صور العربية والمقطورة» في الإعدادات');
 
 console.log('\nUJ-OWNER-13-4: ' + pass + ' ناجح، ' + fail + ' فاشل');
 process.exit(fail ? 1 : 0);
