@@ -126,6 +126,8 @@ try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_cargo_types (id INTEGER PR
 try { if (!D.db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'trip_type')) D.db.exec('ALTER TABLE offers ADD COLUMN trip_type TEXT'); } catch (e) { console.error('portal migrate:', (e && e.message) || e); }   // 2026-12-15: نوع النقلة منفصل عن نوع العربية
 try { for (const c of ['agent_code TEXT', 'agent_pct REAL']) { if (!D.db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === c.split(' ')[0])) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c); } } catch (e) { console.error('portal migrate:', (e && e.message) || e); }   // WP-01: شروط الوكيل على طلبه (كود الوكيل + نسبته وقت الطلب)
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_contracts (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, kind TEXT NOT NULL, trucks_count INTEGER, truck_type TEXT, duration TEXT, from_place TEXT, to_place TEXT, cargo TEXT, quantities TEXT, company TEXT, notes TEXT, status TEXT NOT NULL, price REAL, price_cur TEXT, price_note TEXT, price_by TEXT, price_at TEXT, created_at TEXT NOT NULL)").run(); } catch (e) { console.error('portal migrate:', (e && e.message) || e); }
+// UJ-PLAN (2026-12-20): جداول خطط النقل — الكيان والتسعير والتنبيهات والقوالب
+try { require('./transportplans').ensure(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:transportplans' }); }
 const contractsOf = (code) => { try { return D.db.prepare('SELECT * FROM client_contracts WHERE party_code=? ORDER BY id DESC LIMIT 60').all(String(code)); } catch (e) { return []; } };
 // 2026-12-07 (قرار محمد 71584180): وسائل التواصل الخاصة بالعميل + توثيق الحساب
 try { D.db.exec('ALTER TABLE parties ADD COLUMN social TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:100' }); }
@@ -1300,6 +1302,7 @@ async function route(ctx) {
         return send(res, 200, { ok: true, social: out2 }), true;
       }
       if (require('./reqquote').serve(p, method, { u, b: (typeof b !== 'undefined' ? b : null), res, send, bad, nf, forbid, context })) return true;   /* reqquote-post */
+      if (require('./transportplans').serve(p, method, { u, b: (typeof b !== 'undefined' ? b : null), res, send, bad, nf, forbid, context })) return true;   /* transportplans-post */
       if (p[1] === 'contracts' && kind === 'client') {   // 2026-12-07 (قرار محمد): طلبات متعددة (open) أو عقد مفتوح — طلب عرض (long)
         const cl = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
         if (p[2] && p[3] === 'order') {   // اطلب نقلة بضغطة من عقد متسعّر
@@ -2275,6 +2278,7 @@ async function route(ctx) {
       const rows = D.db.prepare('SELECT * FROM users WHERE role=? AND party=? ORDER BY id').all(ROLE, x.p.code).filter(r => rawPerms(r).member === true);
       return send(res, 200, { members: rows.map(r => Object.assign(accRow(r), { rejected: rawPerms(r).rejected === true, pay_methods: Array.isArray(rawPerms(r).pay_methods) ? rawPerms(r).pay_methods : null })), labels: Object.fromEntries(keys.map(k => [k, PERM_LABELS[k]])), pay_methods: payMethodsFor(u), max: MAX_TEAM }), true; }
     if (require('./reqquote').serve(p, method, { u, b: (typeof b !== 'undefined' ? b : null), res, send, bad, nf, forbid, context })) return true;   /* reqquote-get */
+    if (require('./transportplans').serve(p, method, { u, b: (typeof b !== 'undefined' ? b : null), res, send, bad, nf, forbid, context })) return true;   /* transportplans-get */
     if (p[1] === 'contracts' && !p[2]) {   // 2026-12-07 (قرار محمد): عقود العميل (مفتوح / طويل)
       const kx = context(u); if (!kx) throw nf('الطرف المرتبط بالحساب غير موجود');
       if (kx.kind !== 'client') throw forbid('العقود للعملاء فقط');
