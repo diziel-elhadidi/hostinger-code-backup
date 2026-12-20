@@ -314,6 +314,21 @@ function citiesIndex(base) {
   const body = `<h1>نقل البضائع في كل محافظات ومدن مصر</h1><p class="sx-lead">اختار المدينة لمعرفة المسافة والسعر الاسترشادي للنقل من وإليها.</p><ul class="sx-grid">${places().map(a => `<li><a href="/cities/${SLUG[a]}">${esc(a)}</a>${ABOUT[a] ? `<small>${esc(ABOUT[a])}</small>` : ''}</li>`).join('')}</ul>${cta()}`;
   return page(base, { title: `نقل بضائع لكل محافظات مصر — ${brandT()}`, desc: 'نقل بري للبضائع لكل محافظات ومدن مصر: الموانئ والمناطق الصناعية والصعيد والبحر الأحمر وسيناء.', canon: '/cities', body, crumbs: [['المحافظات والمدن', '/cities']] });
 }
+// GEO-7: بيانات منظمة للموديلات — Product + Vehicle لكل صفحة نوع شاحنة (بلا سعر مختلق)
+function vehicleLd(t, base) {
+  const url = base + '/trucks/' + t.s;
+  return {
+    '@context': 'https://schema.org', '@type': ['Product', 'Vehicle'],
+    name: t.n, description: `${t.d} ${t.use}`.trim(), url,
+    brand: { '@type': 'Brand', name: brandT() },
+    category: 'شاحنات نقل بضائع',
+    additionalProperty: [
+      { '@type': 'PropertyValue', name: 'الاستخدام', value: t.use },
+      { '@type': 'PropertyValue', name: 'فئة', value: 'نقل بري للبضائع' }
+    ],
+    isRelatedTo: { '@type': 'Service', name: 'نقل بري للبضائع', provider: { '@type': 'Organization', name: brandT() }, areaServed: { '@type': 'Country', name: 'مصر' }, url: base + '/' }
+  };
+}
 function trucksIndex(base) {
   const body = `<h1>أنواع الشاحنات والتريلات لنقل البضائع</h1><p class="sx-lead">اختيار نوع الشاحنة الصح بيوفر في السعر وبيحمي البضاعة. ده دليل مختصر لكل نوع والبضائع المناسبة ليه.</p>
 <h2>فئات الحمولة</h2><div class="sx-tw"><table><thead><tr><th scope="col">الفئة</th><th scope="col">الحمولة</th></tr></thead><tbody>${LOAD_CLASSES.map(([x, y]) => `<tr><td>${x}</td><td>${y}</td></tr>`).join('')}</tbody></table></div>
@@ -324,7 +339,7 @@ function truckPage(base, t) {
   const faq = [[`إمتى أستخدم ${t.n}؟`, `${t.d} مناسبة لـ: ${t.use}`], [`أطلب ${t.n} إزاي؟`, `من الموقع: احسب السعر واختار نوع الشاحنة، أو افتح حساب عميل واطلب النقلة، وهنأكدلك الشاحنة والسائق قبل التحميل.`]];
   const body = `<h1>${esc(t.n)}: الاستخدامات والبضائع المناسبة</h1><p class="sx-lead">${esc(t.d)}</p><h2>مناسبة لنقل</h2><p>${esc(t.use)}</p>
 <h2>أنواع تانية</h2><ul class="sx-grid">${TRUCKS.filter(x => x !== t).map(x => `<li><a href="/trucks/${x.s}">${esc(x.n)}</a></li>`).join('')}</ul>${cta(`اطلب ${t.n}`)}${faqHtml(faq)}`;
-  return page(base, { title: `${t.n} لنقل البضائع — الاستخدامات والسعر | ${brandT()}`, desc: `${t.n}: ${t.d} مناسبة لـ ${t.use}`.slice(0, 160), canon: `/trucks/${t.s}`, body, ld: [faqLd(faq)], crumbs: [['أنواع الشاحنات', '/trucks'], [t.n, `/trucks/${t.s}`]] });
+  return page(base, { title: `${t.n} لنقل البضائع — الاستخدامات والسعر | ${brandT()}`, desc: `${t.n}: ${t.d} مناسبة لـ ${t.use}`.slice(0, 160), canon: `/trucks/${t.s}`, body, ld: [vehicleLd(t, base), faqLd(faq)], crumbs: [['أنواع الشاحنات', '/trucks'], [t.n, `/trucks/${t.s}`]] });   // GEO-7
 }
 function faqPage(base) {
   const faq = commonFaq(cfg()); const body = `<h1>أسئلة شائعة عن نقل البضائع مع ${esc(brand())}</h1>${faqHtml(faq).replace('<h2>أسئلة شائعة</h2>', '')}${cta()}`;
@@ -572,4 +587,4 @@ function redirect(req, res, url) {
   if (!(www || (old && PUBLIC_PATHS.test(pth === '/' ? '/' : pth)))) return false;
   res.writeHead(301, { Location: PUBLIC + (pth === '/index.html' ? '/' : url.pathname) + url.search, 'Cache-Control': 'public, max-age=3600' }); res.end(); return true;
 }
-module.exports = { handle, homeHtml, baseOf, redirect, urls, SLUG, HUBS, TRUCKS };
+module.exports = { handle, homeHtml, baseOf, redirect, urls, SLUG, HUBS, TRUCKS, vehicleLd, truckPage };
