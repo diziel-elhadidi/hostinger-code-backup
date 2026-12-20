@@ -3,7 +3,7 @@ name: regression-sweep
 # مش قادر يكلم نفسه. هنا الـrunner بيقوم السيرفر محليًا وبيشغّل السويب على قاعدة مزروعة.
 on:
   push:
-    branches: [colloquial-v3, "fix/**"]
+    branches: ["**"]
   pull_request:
     branches: [colloquial-v3]
   workflow_dispatch:
@@ -93,6 +93,14 @@ jobs:
 
       # 2026-12-19 (أمر main): ٤٩ ملف .test.cjs و٢ ملف .check.cjs مكانوا مش بيتشغلوا في الـCI خالص.
       # الفرع كان ممكن يطلع أخضر وهم عمرهم ما اشتغلوا. نفس القاعدة: أي ✗ أو SKIP = فشل.
+      # 2026-12-20 (أمر main): test/evidence-gate.test.sh كان مش بيتشغل في أي مكان — تيست شل
+      # بيقول إنه بيغطي بوابة الدليل وهو عمره ما اشتغل. أي ملف تيست مش بيتشغل = تغطية وهمية.
+      - name: تيست بوابة الدليل (shell)
+        env:
+          NODE_ENV: test
+          TZ: Africa/Cairo
+        run: bash test/evidence-gate.test.sh
+
       - name: تيستات cjs (test/*.test.cjs · test/*.check.cjs)
         if: always()
         env:
