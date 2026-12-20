@@ -343,7 +343,7 @@ function coerce(f, v) {
   if (f.t === 'date') { const s = String(v).trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s))) throw bad(`${f.l}: تاريخ غير صحيح`); return s; }
   const s = String(v).trim(); if (f.len && s && s.length !== f.len) throw bad(`${f.l}: لازم ${f.len} رقم`); return s || null;
 }
-function checkRef(e, f, code, comp, u) {
+function checkRef(e, f, code, comp, u, opts) {
   if (!code) return;
   // 2026-12-15 (إصلاح 500 على POST /api/operations): المرجع قد يكون جدولًا وليس كيانًا (مثل places)،
   // فـ comp.R[ref] بيبقى undefined والكود كان بيفشل بـ.find على undefined. المرجع الغير-كيان بيتقرا من جدوله.
@@ -353,8 +353,9 @@ function checkRef(e, f, code, comp, u) {
   if (!r) { let ar = null; try { ar = D.db.prepare('SELECT is_archived FROM "' + f.ref + '" WHERE code=?').get(code); } catch (err) { } throw bad(ar && ar.is_archived ? `${f.l}: الكود ${code} مؤرشف — غير صالح للربط. أرجعه من الأرشيف أولًا.` : `${f.l}: الكود ${code} غير موجود`); }   // 2026-12-08: رسالة واضحة بدل «غير موجود» لما الصف يكون مؤرشف
   let _see = true; try { _see = SC.see(f.ref, r, u, comp); } catch (err) { _see = true; }   // مرجع ليس كيانًا (مثل places) لا نطاق رؤية له
   if (!_see && !(e === 'ledger' && f.k === 'offer' && M.FINANCE.includes(u.role))) throw bad(`${f.l}: الكود ${code} غير موجود`);   // الحسابات بتسجّل دفعات على أمر الشغل من غير ما تشوف العروض   // سجل خارج شغل المستخدم = غير موجود بالنسبة له
-  const blk = AP.refBlocked(e, f, r); if (blk && !(e === 'offers' && f.k === 'client' && r.approval === AP.PENDING)) throw bad(`${f.l}: ${code} ${blk}`);   // عرض لعميل ما زال معلقًا (عميل محتمل سُجل وقت أول عرض): يُسجل العرض معلقًا معه
-  if (f.refTypes && !f.refTypes.includes(r.type)) throw bad(`${f.l}: الكود ${code} نوعه (${r.type}) ولا يناسب هذا الحقل`);
+  const blk = AP.refBlocked(e, f, r); if (blk && !(e === 'offers' && f.k === 'client' && r.approval === AP.PENDING)) throw bad(`${f.l}: ${code} ${blk}`);   // عرض لعميل لسه معلّق (عميل محتمل اتسجّل وقت أول عرض): العرض بيتسجّل معلّق معاه
+  const _selfParty = !!(opts && opts.selfParty && e === 'offers' && f.k === 'client' && String(opts.selfParty) === String(code));   // WP-01: الوكيل بيطلب على طرفه هو (نوعه مورد) — الشروط بتتحدد في partyroles
+  if (f.refTypes && !f.refTypes.includes(r.type) && !_selfParty) throw bad(`${f.l}: الكود ${code} نوعه (${r.type}) ولا يناسب هذا الحقل`);
   if (f.refRoles && !f.refRoles.includes(r.role)) throw bad(`${f.l}: ${r.name} وظيفته (${r.role}) ولا تناسب هذا الحقل`);
 }
 // خانة المقطورة تقبل كود المقطورة أو رقم لوحتها (بأي شكل كتابة)
@@ -440,7 +441,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if (existing && f.imm && String(existing[f.k] ?? '') !== String(input[f.k] ?? '')) throw bad(`${f.l}: لا يمكن تغييره بعد الإنشاء`);
     let v = coerce(f, input[f.k]); if (v !== null && f.t === 'ref' && f.ref === 'trailers') v = trailerRef(v, comp); out[f.k] = v;
     if (v !== null && f.t === 'select') { const o = optsOf(f); const _dyn = (f.opts === 'axle_cfg' && v) ? (() => { try { return !!D.db.prepare('SELECT 1 FROM axle_configs WHERE code=? AND active=1').get(String(v)); } catch (e) { return false; } })() : false; if (o && !o.includes(v) && !_dyn) { if (!f.free || v.length > 40) throw bad(`${f.l}: القيمة (${v}) ليست من القائمة`); const ls = D.getSettings().lists; D.setSetting('lists', Object.assign({}, ls, { [f.opts]: (ls[f.opts] || []).concat([v]) })); } }   // free (الوسم): القيمة الجديدة بتتضاف للقائمة
-    if (v !== null && f.t === 'ref' && !(existing && String(existing[f.k] ?? '') === String(v))) checkRef(e, f, v, comp, u);   // المرجع الذي لم يتغير لا يُفحص مرة أخرى
+    if (v !== null && f.t === 'ref' && !(existing && String(existing[f.k] ?? '') === String(v))) checkRef(e, f, v, comp, u, opts);   // المرجع اللي ما اتغيّرش مش بيتفحص تاني
   }
   {   // 2026-12-07 (قرار محمد): حد الائتمان وأيام السماح يحددهما مدير النظام فقط — بحراسة على السيرفر وليس في الواجهة فقط
     if (e === 'parties' && existing) {

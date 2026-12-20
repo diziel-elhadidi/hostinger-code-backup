@@ -5,6 +5,33 @@
 // • roles[] = كل أدوار الحساب مشتقة من الهوية (الطرف المربوط + نفس رقم الموبايل + سجل الوكيل + سجل السواق).
 // • الدور النشط يُحفظ على الجلسة (sessions.active_party) — لا على الحساب.
 const D = require('./db');
+
+// ---- مصفوفة الصلاحيات لكل دور طرف (WP-01 / UJ-ORG-10) ----
+// المصدر الوحيد لصلاحيات الطرف: الدور النشط بيحدد الافتراضي، وusers.perms بيقفل أو يفتح في حدوده.
+// owner (المفوَّض) وtrusted (الائتمان) وaccounts (الفلوس) مش في المصفوفة عن قصد: دول على مستوى الحساب مش الدور.
+const MATRIX = {
+  client: { driver_phone: true, map: true, request: true, approve_truck: true, fleet: false, quote: false, offers: true, fuel_wallet: false },
+  owner: { driver_phone: true, map: true, request: false, approve_truck: false, fleet: true, quote: false, offers: false, fuel_wallet: true },
+  agent: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: true, quote: true, offers: true, fuel_wallet: true },
+  broker: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: false, quote: true, offers: true, fuel_wallet: false },
+  driver: { driver_phone: false, map: true, request: false, approve_truck: false, fleet: false, quote: false, offers: false, fuel_wallet: false },
+};
+const ROLE_LABELS = { client: { ar: 'عميل', en: 'Client' }, owner: { ar: 'مالك', en: 'Owner' }, agent: { ar: 'وكيل', en: 'Agent' }, broker: { ar: 'بروكر', en: 'Broker' }, driver: { ar: 'سائق', en: 'Driver' } };
+// أي صلاحية بتخص الدور ده؟ (المصفوفة + اللي على مستوى الحساب)
+const roleHas = (role, key) => { const m = MATRIX[role]; if (!m) return false; if (key in m) return m[key] === true; return key === 'accounts' || key === 'trusted' || key === 'owner'; };
+
+// الصلاحيات الفعلية = افتراضي الدور، وملف الحساب (users.perms) بيقفل أو يفتح في حدود الدور.
+// العضو (member) بياخد اللي المفوَّض فعّله له بس، ومش أكتر من الدور. صاحب الحساب بياخد افتراضي الدور إلا اللي متقفّل صريح.
+function permsFor(role, raw) {
+  const p = raw || {}; const r = MATRIX[role] ? role : 'client'; const member = p.member === true; const base = MATRIX[r]; const out = {};
+  for (const k of Object.keys(base)) out[k] = member ? (p[k] === true && base[k] === true) : (p[k] === false ? false : base[k]);
+  out.accounts = p.accounts === true && r !== 'driver';   // 2026-12-17 (قرار محمد): الفلوس صريحة — الغياب = ممنوع
+  out.trusted = r === 'client' && (p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم');
+  out.owner = !member && p.owner !== false;
+  out.member = member; out.pending = p.pending === true; out.role = r;
+  return out;
+}
+
 let ready = false;
 function ensure() {
   if (ready) return;
@@ -101,8 +128,15 @@ function setActive(u, party, role) {
 
 function view(u) {
   const ap = activeParty(u);
-  const roles = listFor(u).map((r) => Object.assign({}, r, { active: r.party === ap }));
-  return { active_party: ap, roles };
+  const roles = listFor(u).map((r) => Object.assign({}, r, { active: r.party === ap, label: ROLE_LABELS[r.party_role] || null }));
+  return { active_party: ap, active_role: activeRole(u), roles };
 }
 
-module.exports = { ensure, kindOfParty, partyRoleOf, listFor, activeParty, activeRole, setActive, view };
+// دور الحساب من غير مسح كامل: الدور النشط المحفوظ على الجلسة، وإلا دور الطرف المربوط بالحساب
+function roleOfUser(u) {
+  ensure();
+  try { if (u && u.token) { const r = D.db.prepare('SELECT active_role, active_party FROM sessions WHERE token=?').get(String(u.token)); if (r && r.active_role && r.active_party) return String(r.active_role); } } catch (e) {}
+  try { const p = partyOf(u && u.party); return p ? partyRoleOf(p) : null; } catch (e) { return null; }
+}
+
+module.exports = { ensure, kindOfParty, partyRoleOf, listFor, activeParty, activeRole, setActive, view, roleOfUser, permsFor, roleHas, MATRIX, ROLE_LABELS };

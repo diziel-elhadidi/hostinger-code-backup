@@ -38,6 +38,7 @@ function buildLines(scope) {
   const owner = String(scope.owner || '');
   const showTest = !!scope.showTest;
   const ops = (c.R.operations || []).filter(o => trucks.has(String(o.truck || '')) && (showTest || !isTest(o)));
+  const offs = new Map(((c && c.R && c.R.offers) || []).map((f) => [String(f.code), f]));   // WP-01: عمولة الوكيل بتتقرا من الطلب
   const byKey = new Map();
   const mk = (code, cur) => {
     const k = code + '|' + cur;
@@ -53,6 +54,10 @@ function buildLines(scope) {
       if (!l.roles.includes('مورد')) l.roles.push('مورد');
       l.supplier_side = true; l.paid = r2(l.paid + num(o.samt)); l.pending = !o._spay;
       if (o._spay) l.due = r2(l.due + num(o.sinv)); else l.pending_due = r2((l.pending_due || 0) + num(o.sinv));
+      // WP-01 (قرار محمد 2026-12-20): عمولة الوكيل على طلبه بتتخصم من حساب العربية — نفس رقم كشف الوكيل
+      const _ac = require('./agentcomm').ofOperation(o, offs.get(String(o.offer || '')));
+      if (_ac) { l.agent_commission = r2((l.agent_commission || 0) + _ac.amount); l.agent_code = _ac.agent; l.agent_pct = _ac.pct;
+        if (o._spay) l.due = r2(l.due - _ac.amount); else l.pending_due = r2((l.pending_due || 0) - _ac.amount); }
     }
   }
   for (const r of (c.R.ledger || [])) {
