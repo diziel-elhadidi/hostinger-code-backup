@@ -930,3 +930,29 @@ body.brand.lx #main .tbl thead tr.f th{top:auto !important}
 body.brand.lx #main .tbl td{line-height:1.5 !important}
 body.brand.lx #main .tbl td[dir="ltr"],
 body.brand.lx #main .tbl td.num{white-space:nowrap !important;overflow-wrap:normal !important}
+
+/* ==========================================================================
+   ٢١) صندوق اللوجو في السايدبار: مفيش مستطيل فاتح في الغامق، والنص مش بيتقطع
+   ========================================================================== */
+body.brand.lx .side .brand{overflow:visible !important;padding:10px 14px 8px !important;max-width:100% !important;height:auto !important}
+body.brand.lx .side .brand a.dz-logo{max-width:100% !important;margin-inline:auto !important}
+/* سطر التاجلاين يلتف جوه السايدبار بدل ما يتقطع عند الحافة */
+body.brand.lx .side .brand small{
+  display:block !important;
+  max-width:100% !important;
+  white-space:normal !important;
+  overflow:visible !important;
+  text-overflow:clip !important;
+  font-size:11px !important;
+  line-height:1.7 !important;
+  text-align:center !important;
+}
+body.brand.lx .side .brand small{
+  white-space:normal !important;
+  overflow-wrap:break-word !important;
+  word-break:normal !important;
+  max-width:230px !important;
+  margin-inline:auto !important;
+  direction:rtl !important;
+  text-align:center !important;
+}
