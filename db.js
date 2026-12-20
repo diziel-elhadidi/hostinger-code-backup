@@ -562,6 +562,14 @@ function insert(e, obj, user) {
   const fs_ = stored(e).filter(f => !SYS.includes(f.k)); const code = nextCode(e, obj);
   const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
   const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
+  // 2026-12-20 (عيب: إنشاء مهمة بيرجع ٤٠٠/٥٠٠): بوابة tasks_verify_required بترفض أي مهمة من غير verified_at،
+  // والأعمدة دي مش من حقول الميتا فكانت بتتشال من الإدخال حتى بعد ما مسار الإنشاء بيحطها في الكائن.
+  if (e === 'tasks') {
+    const _tc = new Set(db.prepare('PRAGMA table_info(tasks)').all().map((c) => c.name));
+    for (const k of ['verified_at', 'verified_by', 'verify_note']) {
+      if (_tc.has(k) && !cols.includes(k) && obj[k] != null && String(obj[k]).trim() !== '') { cols.push(k); vals.push(obj[k]); }
+    }
+  }
   if (TEST_ENTITIES.includes(e)) { cols.push('is_test'); vals.push(obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0)); }   // أي سجل جديد من بيئة test بيتوسم تلقائياً
   db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
   // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
