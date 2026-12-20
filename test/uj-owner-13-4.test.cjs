@@ -67,5 +67,18 @@ const trucksBlock = (SV.match(/if \(e === 'trucks'\) \{[\s\S]*?\n      \}/) || [
 ok(/photoBlock\(r, b, u, bad\)/.test(trucksBlock), 'الفحص متوصّل جوه فرع اعتماد الشاحنة في approve.js');
 ok(/p\[3\] === 'approve'/.test(SV), 'الفحص بيمشي على قرار الاعتماد نفسه');
 
+// ===== ٤) شاشة تسجيل الزوايا (من غيرها البوابة مش قابلة للتنفيذ) =====
+const VIEW = path.join(__dirname, '..', 'public', 'truckphotosview.js');
+ok(fs.existsSync(VIEW), 'شاشة صور العربية موجودة (public/truckphotosview.js)');
+const VW = fs.readFileSync(VIEW, 'utf8');
+ok(/window\.pageTruckPhotos = async function/.test(VW), 'الشاشة مسجّلة كـpageTruckPhotos');
+ok(/api\('truck-photos'\)/.test(VW) && /api\('truck-photos', \{ method: 'POST'/.test(VW), 'بتقرا الزوايا الناقصة وبتسجل الزاوية من الشاشة');
+ok(/api\('attachments', \{ method: 'POST'/.test(VW) && /entity: 'trucks'/.test(VW), 'والصورة بتترفع كمستند على العربية نفسها');
+const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+ok(/truckphotosview\.js/.test(HTML), 'الشاشة متحمّلة كـ<script> في index.html');
+const APP2 = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+ok(/k === 'truck-photos'.*pageTruckPhotos/.test(APP2), 'وراوتر app.js بيفتح #/truck-photos');
+ok(/\['truck-photos', 'صور العربية'\]/.test(APP2), 'ولها مدخل في القائمة جنب الشاحنات');
+
 console.log('\nUJ-OWNER-13-4: ' + pass + ' ناجح، ' + fail + ' فاشل');
 process.exit(fail ? 1 : 0);
