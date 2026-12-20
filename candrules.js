@@ -11,7 +11,7 @@
    ============================================================================ */
 const D = require('./db');
 
-try { if (!D.db.prepare('PRAGMA table_info(cand_rules)').all().some((c) => c.name === 'scope')) D.db.exec('ALTER TABLE cand_rules ADD COLUMN scope TEXT'); } catch (e) {}
+try { if (!D.db.prepare('PRAGMA table_info(cand_rules)').all().some((c) => c.name === 'scope')) D.db.exec('ALTER TABLE cand_rules ADD COLUMN scope TEXT'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'candrules.js:14' }); } catch (e2) {} }
 D.db.exec(`CREATE TABLE IF NOT EXISTS cand_rules (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   kind TEXT NOT NULL DEFAULT '*',
@@ -158,7 +158,7 @@ function toggle({ id, active, by }) {
 // ---------- الافتراضي (مرة واحدة) ----------
 function seedDefaults() {
   try {
-    try { D.db.prepare("UPDATE cand_rules SET field='phone_dup' WHERE field='phone_unique'").run(); } catch (e) {}
+    try { D.db.prepare("UPDATE cand_rules SET field='phone_dup' WHERE field='phone_unique'").run(); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'candrules.js:161' }); } catch (e2) {} }
     const ins = D.db.prepare('INSERT INTO cand_rules(kind,scope,level,field,op,value,weight,active,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,1,?,?,?)');
     const has = D.db.prepare("SELECT 1 AS x FROM cand_rules WHERE kind=? AND COALESCE(scope,'')=? AND level=? AND field=? AND op=? AND COALESCE(value,'')=? LIMIT 1");
     const rows = [
