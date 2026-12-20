@@ -100,7 +100,14 @@ CREATE TABLE IF NOT EXISTS client_credits (
   source_ref TEXT,
   at TEXT NOT NULL,
   created_by TEXT,
-  note TEXT
+  note TEXT,
+  -- أعمدة المخطط القديم (credits.js، ٧ ديسمبر) — بتفضل موجودة عشان الكتابة القديمة تفضل شغالة.
+  -- شيلها بند مستقل بعد ما كل الكتابة تبقى على المخطط الجديد.
+  created_at TEXT,
+  cur TEXT,
+  bol_id INTEGER,
+  bol_no TEXT,
+  ref TEXT
 );
 CREATE INDEX IF NOT EXISTS client_credits_party ON client_credits(party_code, currency);
 `);
@@ -358,13 +365,21 @@ function partyOutstanding(partyCode) {
 // في الدفتر، وبيتعلّم كده لحد ما الحسابات تعمل القيد العكسي (الدفعة نفسها مش بتولّد قيد في الدفتر).
 const CREDIT_REFUND_MIN = 5000;
 function creditOf(partyCode, cur) {
-  try { const r = db.prepare("SELECT COALESCE(SUM(remaining),0) s FROM client_credits WHERE party_code=? AND currency=? AND COALESCE(refund_state,'رصيد')='رصيد'").get(String(partyCode || ''), String(cur || 'جنيه')); return r2(r ? r.s : 0); } catch (e) { return 0; }
+  // 2026-12-20: كان فيه catch بيرجع 0 — يعني أي خطأ في القاعدة كان بيظهر كـ«مفيش رصيد».
+  // ده خطر ائتمان: صفر معناه إن العميل مالوش فلوس عندنا، والخطأ الحقيقي كان بيختفي.
+  // دلوقتي: استعلام سليم بيرجع مجموع (وصفر لو مفيش صفوف)، وأي خطأ قاعدة بيانات بيرمي.
+  const r = db.prepare("SELECT COALESCE(SUM(remaining),0) s FROM client_credits WHERE party_code=? AND currency=? AND COALESCE(refund_state,'رصيد')='رصيد'").get(String(partyCode || ''), String(cur || 'جنيه'));
+  if (!r) return 0;
+  return r2(r.s);
 }
 function addCredit({ party, cur, amount, source, ref, user, note }) {
   const amt = r2(N(amount)); if (!(amt > 0)) return null;
   const state = amt >= CREDIT_REFUND_MIN ? 'رد مطلوب' : 'رصيد';
-  const r = db.prepare('INSERT INTO client_credits(party_code,currency,amount,remaining,refund_state,source,source_ref,at,created_by,note) VALUES(?,?,?,?,?,?,?,?,?,?)')
-    .run(String(party || ''), String(cur || 'جنيه'), amt, state === 'رصيد' ? amt : 0, state, String(source || '').slice(0, 40) || null, String(ref || '').slice(0, 60) || null, now(), (user && user.username) || null, String(note || '').slice(0, 200) || null);
+  // created_at مكتوب هنا كمان: على برود العمود ده NOT NULL من المخطط القديم ومش بياخد default،
+  // فلو الـINSERT ممررهوش بيرمي "NOT NULL constraint failed" — ده اللي كان بيخلي إضافة الرصيد تفشل.
+  const at = now();
+  const r = db.prepare('INSERT INTO client_credits(party_code,currency,amount,remaining,refund_state,source,source_ref,at,created_at,created_by,note) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+    .run(String(party || ''), String(cur || 'جنيه'), amt, state === 'رصيد' ? amt : 0, state, String(source || '').slice(0, 40) || null, String(ref || '').slice(0, 60) || null, at, at, (user && user.username) || null, String(note || '').slice(0, 200) || null);
   audit((user && user.username) || 'system', state === 'رصيد' ? 'client_credit_add' : 'client_credit_refund_due', String(ref || party), { amount: amt, currency: cur || 'جنيه', state: state });
   return { id: Number(r.lastInsertRowid), state: state, amount: amt };
 }
@@ -383,7 +398,10 @@ function useCredit(partyCode, cur, want, invoiceNo, user) {
 function creditCheck(partyCode, addAmount) {
   let lim = db.prepare('SELECT * FROM client_credit_limits WHERE party_code=? AND active=1').get(partyCode);
   if (!lim) {   // EX-107: السقف الحقيقي بيتكتب على الطرف (parties) وفيه شاشة بتملاه — الجدول التاني احتياطي
-    try { const p = db.prepare('SELECT credit_limit, credit_days FROM parties WHERE code=?').get(partyCode); if (p && N(p.credit_limit) > 0) lim = { limit_amount: N(p.credit_limit), currency: 'جنيه', set_by: 'parties', set_at: null, from_parties: true, credit_days: p.credit_days }; } catch (e) { /* الطرف مش موجود */ }
+    // 2026-12-20: كان فيه catch بيبلع أي خطأ. «مفيش صف» مش خطأ (.get بترجع undefined)،
+    // وأي خطأ تاني (عمود ناقص/جدول مش موجود) المفروض يبان مش يتحول لـ«مفيش سقف».
+    const p = db.prepare('SELECT credit_limit, credit_days FROM parties WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(partyCode);
+    if (p && N(p.credit_limit) > 0) lim = { limit_amount: N(p.credit_limit), currency: 'جنيه', set_by: 'parties', set_at: null, from_parties: true, credit_days: p.credit_days };
   }
   const outstanding = partyOutstanding(partyCode);
   const after = r2(outstanding + N(addAmount));
