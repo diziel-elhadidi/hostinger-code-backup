@@ -319,6 +319,9 @@ const DZ_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو
 // صيغة واحدة للتواريخ في كل الشاشات: «7 ديسمبر 2026». الأرقام لاتينية، والشهر عربي.
 const fmtDate = (v) => { if (!v) return ''; const t = String(v); let d = null; if (t.length > 10 && t.includes('T')) d = new Date(t); else if (/^\d{4}-\d{2}-\d{2}/.test(t)) d = new Date(t.slice(0, 10) + 'T00:00'); if (d && !Number.isNaN(d.getTime())) { if (typeof L10N !== 'undefined' && L10N && L10N.lang === 'en') return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; return `${d.getDate()} ${DZ_MONTHS[d.getMonth()]} ${d.getFullYear()}`; } return t.slice(0, 10).split('-').reverse().join('/'); };
 const fmtDT = (v) => { const d = new Date(v); return !v || Number.isNaN(d.getTime()) ? String(v || '') : `${fmtDate(v)} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+// 2026-12-20: شاشة الطوارئ (#/sos) بتنادي fmtAt، وكانت معرّفة جوه notesSection بس — فالشاشة كانت بترمي ReferenceError.
+// التعريف بقى على مستوى الموديول جنب باقي دوال التنسيق، والنسخة الداخلية اتشالت (مفيش تكرار).
+const fmtAt = (iso) => new Date(iso).toLocaleString(L10N.lang === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fmtCairo = (v) => { if (!v) return ''; const t = String(v).trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t.split('-').reverse().join('/'); const naive = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(t) && !/(Z|[+-]\d{2}:?\d{2})$/.test(t); const d = new Date(naive ? t.replace(' ', 'T') + 'Z' : t); if (Number.isNaN(d.getTime())) return t.slice(0, 16); return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d).replace(',', ''); };   // توقيت القاهرة dd/mm/yyyy HH:MM — أرقام لاتينية دايمًا
 const arDigits = (v) => String(v == null ? '' : v).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));   // الأرقام العربية تُقرأ كأرقام عادية
 const tripTitle = (x) => (x.from_place || x.to_place) ? `${x.from_place || '؟'} ← ${x.to_place || '؟'}` : 'رحلة ' + (x.code || '');
@@ -2704,7 +2707,6 @@ function notesSection(key, row, notesW, opts = {}) {   // opts.remind: تذكي�
   const canLog = withLog && IE.can.create && !(key === 'leads' && S.meta.user.role === 'accountant');
   const list = row ? h('div', { class: 'cmt-list' }, h('p', { class: 'muted' }, 'بنحمّل التعليقات…')) : null;
   const ta = h('textarea', { rows: 2, placeholder: withLog ? 'اكتب التحديث أو ملخص التواصل…' : 'اكتب تعليق…', 'aria-label': withLog ? 'تحديث جديد' : 'تعليق جديد' }); const err = h('div', { class: 'err' }); let busy = false;
-  const fmtAt = (iso) => new Date(iso).toLocaleString(L10N.lang === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const me = S.meta.user; const mgr = ['admin', 'executive'].includes(me.role);
   // خانات التواصل: بتظهر بس لما تختار طريقة التواصل
   const F = canLog ? Object.fromEntries(IE.fields.map(f => [f.k, f])) : {};
