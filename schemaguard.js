@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 // الجداول الأساسية: لازم تكون موجودة دايمًا، حتى لو مفيش كود لمسها في الملفات المفحوصة
-const CORE = ['operations', 'tasks', 'users', 'trucks', 'parties', 'place_distances', 'drivers', 'offers', 'ledger', 'settings'];
+const CORE = ['operations', 'tasks', 'users', 'trucks', 'parties', 'place_distances', 'drivers', 'offers', 'ledger', 'settings', 'fin_audit'];   // fin_audit: nightly.js:197 بيقراها كل ساعة (نبض الفحص المالي) — غيابها كان بيترمي في صمت
 const SKIP_DIRS = new Set(['node_modules', 'public', 'backups', '.git', 'test', 'tests', 'uploads', 'data', 'media', 'files']);
 const SQL_WORDS = new Set(['where', 'set', 'values', 'select', 'from', 'and', 'or', 'on', 'null', 'not', 'default',
   'primary', 'key', 'unique', 'table', 'if', 'exists', 'conflict', 'do', 'update', 'insert', 'into', 'returning']);
@@ -40,10 +40,8 @@ function scan(dir, onlyCritical) {
   const add = (t, c) => { if (!need.has(t)) need.set(t, new Set()); if (c) need.get(t).add(c); };
   let files = jsFiles(dir);
   if (onlyCritical) files = files.filter((f) => CRITICAL.includes(path.basename(f)));
-  // 2026-12-20: الكومنتات كانت بتتقري كأنها SQL (سطر شرح فيه UPDATE t SET a=? طلّع جدول وهمي اسمه t)
-  const stripComments = (x) => String(x).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\n)\s*\/\/[^\n]*/g, '$1');
   for (const f of files) {
-    const src = stripComments(fs.readFileSync(f, 'utf8'));
+    const src = fs.readFileSync(f, 'utf8');
     let m;
     // INSERT [OR X] INTO t (a, b, c)
     const ins = /INSERT\s+(?:OR\s+\w+\s+)?INTO\s+"?([A-Za-z_][A-Za-z0-9_]*)"?\s*\(([^)]*)\)/g;
