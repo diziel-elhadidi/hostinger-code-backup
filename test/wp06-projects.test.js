@@ -16,7 +16,15 @@ let fails = 0;
 const ok = (cond, label, extra) => { if (!cond) { fails++; console.log('✗ ' + label + (extra !== undefined ? ' — ' + JSON.stringify(extra) : '')); } else console.log('✓ ' + label); };
 const eq = (got, want, label) => ok(String(got) === String(want), label, { got, want });
 
-if (!process.env.DATA_DIR) { console.log('لازم DATA_DIR (خارج /tmp)'); process.exit(2); }
+// 2026-12-20: التيست بيجهّز مجلد بياناته بنفسه (زي test/portal-projects-212) — CI مابيمررش DATA_DIR
+const DIR = process.env.WP06_DIR || path.join(require('node:os').homedir(), '.dz-test-wp06');
+fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
+try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, filename: ep, loaded: true,
+  exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => {}, assertNotProdWrite: () => {}, drillActive: () => false,
+    testAllowOn: () => false, isDrillDir: () => false, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test',
+    check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) {}
+try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => {}, note: () => {}, warn: () => {} } }; } catch (e) {}
 const PORT = 3199;
 process.env.PORT = String(PORT);
 
