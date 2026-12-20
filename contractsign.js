@@ -140,8 +140,11 @@ function sign(contractId, body, u, meta) {
     D.audit((u && u.username) || 'system', 'contract_sign', 'client_contracts', String(row.id), { signature: Number(pend.id), hash: pend.snapshot_hash, name, ip });
   });
   D.bump();
-  try { const NT = require('./notify'); const staff = NT.staff(['sales', 'admin']); if (staff.length) NT.notify(staff, { title: 'عقد اتوقّع', body: (row.contract_no || ('#' + row.id)) + ' — وقّعه ' + name + '.', url: '/contract-sign.html?c=' + row.id, tag: 'ctsigned-' + row.id, kind: 'contract_sign', type: 'contract', ref_type: 'contract', ref_code: String(row.contract_no || row.id) }); } catch (e) { try { console.error('contractsign:', e && e.message); } catch (x) { } }
-  return { ok: true, contract_id: row.id, contract_no: row.contract_no || null, signature_id: Number(pend.id), signed_at: now, name, hash: pend.snapshot_hash };
+  // UJ-CT-07: أرشفة النسخة الموقّعة فورًا (ملف + بصمة). فشل الأرشفة مبيوقفش التوقيع — بس بيتقال.
+  let archive = null, archiveWhy = null;
+  try { archive = require('./contractarchive').archiveSignature(pend.id, u); } catch (e) { archiveWhy = (e && e.message) || 'تعذر أرشفة النسخة الموقّعة'; }
+  try { const NT = require('./notify'); const staff = NT.staff(['sales', 'admin']); if (staff.length) NT.notify(staff, { title: 'عقد اتوقّع', body: (row.contract_no || ('#' + row.id)) + ' — وقّعه ' + name + (archive && archive.file ? '. النسخة المؤرشفة: ' + archive.sha256.slice(0, 12) : ''), url: '/contract-sign.html?c=' + row.id, tag: 'ctsigned-' + row.id, kind: 'contract_sign', type: 'contract', ref_type: 'contract', ref_code: String(row.contract_no || row.id) }); } catch (e) { try { console.error('contractsign:', e && e.message); } catch (x) { } }
+  return { ok: true, contract_id: row.id, contract_no: row.contract_no || null, signature_id: Number(pend.id), signed_at: now, name, hash: pend.snapshot_hash, archive, archive_warning: archiveWhy };
 }
 
 // ---------- السجل والتصدير ----------
@@ -178,6 +181,29 @@ async function route(ctx) {
     if (p[1] === 'log') { const id = +url.searchParams.get('contract'); if (!id) throw bad('رقم العقد مطلوب'); const row = contractOf(id); if (!row) throw nf('العقد غير موجود'); const mine = String(u && u.party || '') === String(row.party_code || ''); if (!mine && !canStaff(u)) throw forbid('سجل التوقيع للعميل صاحب العقد أو للستاف'); return send(res, 200, { contract_id: id, signed: isSigned(id), current_hash: currentHash(id), rows: logOf(id) }), true; }
     if (p[1] === 'export') { if (!canStaff(u)) throw forbid('تصدير سجل التوقيع للإدارة والمبيعات'); const q = url.searchParams; return send(res, 200, exportLog({ from: q.get('from'), to: q.get('to') })), true; }
     if (p[1] === 'record') { const r = record(+url.searchParams.get('id')); if (!r) throw nf('التوقيع غير موجود'); const row = contractOf(r.contract_id); const mine = String(u && u.party || '') === String(row && row.party_code || ''); if (!mine && !canStaff(u)) throw forbid(); return send(res, 200, r), true; }
+    // UJ-CT-07: أرشيف العقد الموقّع — قراءة للعميل صاحب العقد أو الستاف، والملف نفسه للتنزيل
+    if (p[1] === 'archive') {
+      const CA = require('./contractarchive');
+      if (p[2] === 'file') {
+        const f = CA.fileOf(+url.searchParams.get('id'));
+        const mine = String(u && u.party || '') === String(f.row.party_code || '');
+        if (!mine && !canStaff(u)) throw forbid('ملف الأرشيف للعميل صاحب العقد أو للستاف');
+        const buf = f.buf;
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="' + f.name + '"', 'Content-Length': buf.length, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+        res.end(buf); return true;
+      }
+      if (p[2] === 'verify') {
+        const row = CA.rowOfId(+url.searchParams.get('id')); if (!row) throw nf('الأرشيف غير موجود');
+        const mine = String(u && u.party || '') === String(row.party_code || '');
+        if (!mine && !canStaff(u)) throw forbid();
+        return send(res, 200, Object.assign({ ok: true, archive: CA.publicOf(row) }, CA.verify(row))), true;
+      }
+      const id = +url.searchParams.get('contract'); if (!id) throw bad('رقم العقد مطلوب');
+      const row = contractOf(id); if (!row) throw nf('العقد غير موجود');
+      const mine = String(u && u.party || '') === String(row.party_code || '');
+      if (!mine && !canStaff(u)) throw forbid('أرشيف العقد للعميل صاحب العقد أو للستاف');
+      return send(res, 200, Object.assign({ ok: true }, CA.summary(id))), true;
+    }
     throw nf();
   }
   if (method !== 'POST') throw nf();
@@ -187,6 +213,8 @@ async function route(ctx) {
     return send(res, 200, r), true;
   }
   if (p[1] === 'sign') return send(res, 200, sign(b.contract_id, b, u, meta)), true;
+  // UJ-CT-07: ترشيح الأرشيف للماضي — للستاف بس
+  if (p[1] === 'archive' && p[2] === 'backfill') { if (!canStaff(u)) throw forbid('ترشيح أرشيف العقود للإدارة والمبيعات'); return send(res, 200, require('./contractarchive').backfill(u)), true; }
   throw nf();
 }
 

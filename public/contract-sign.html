@@ -64,6 +64,13 @@
     <table><thead><tr><th>#</th><th>الإصدار</th><th>الحالة</th><th>الاسم</th><th>وقت التوقيع</th><th>IP</th><th>بصمة النسخة</th></tr></thead><tbody id="log"><tr><td colspan="7" class="empty">اكتب رقم العقد فوق وشوف السجل.</td></tr></tbody></table>
     <div class="row"><button id="export">تصدير السجل (CSV)</button></div>
   </section>
+
+  <section>
+    <h2>أرشيف العقد الموقّع</h2>
+    <p class="hint">كل توقيع بيتحفظ منه ملف كامل بره الموقع ببصمة SHA-256. أي تغيير في الملف بيتكشف من البصمة.</p>
+    <table><thead><tr><th>#</th><th>الاسم</th><th>وقت التوقيع</th><th>بصمة الملف</th><th>الحالة</th><th>الملف</th></tr></thead><tbody id="arch"><tr><td colspan="6" class="empty">اكتب رقم العقد فوق وشوف الأرشيف.</td></tr></tbody></table>
+    <div class="row"><button id="verifyAll">تحقق من الأرشيف</button></div>
+  </section>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -90,7 +97,23 @@ async function loadLog() {
   const el = $('log');
   if (!j.rows || !j.rows.length) { el.innerHTML = '<tr><td colspan="7" class="empty">مفيش طلبات توقيع على العقد ده.</td></tr>'; return; }
   el.innerHTML = j.rows.map((x) => { const dv = docVer(x.doc_version); return '<tr><td>' + x.id + '</td><td title="' + esc(dv.title) + '">' + esc(dv.no) + '</td><td>' + (x.status === 'signed' ? '<span class="pill ok">موقّع</span>' : x.status === 'pending' ? '<span class="pill warn">مستني</span>' : x.status === 'expired' ? '<span class="pill bad">انتهى</span>' : '<span class="pill">' + esc(x.status) + '</span>') + '</td><td>' + esc(x.signer_name || '—') + '</td><td>' + esc(x.signed_at ? fmt(x.signed_at) : '—') + '</td><td>' + esc(x.ip || '—') + '</td><td dir="ltr" style="font-family:monospace;font-size:11px">' + esc((x.snapshot_hash || '').slice(0, 16) || '—') + '</td></tr>'; }).join('');
+  loadArch(id);
 }
+// UJ-CT-07: أرشيف النسخ الموقّعة — بصمة الملف وحالتها (مؤرشف / البصمة مختلفة / الملف مفقود)
+async function loadArch(id, check) {
+  const el = $('arch');
+  let j; try { j = await api('archive?contract=' + id); } catch (e) { el.innerHTML = '<tr><td colspan="6" class="empty">' + esc(e.message || 'تعذر تحميل الأرشيف') + '</td></tr>'; return; }
+  if (!j.rows || !j.rows.length) { el.innerHTML = '<tr><td colspan="6" class="empty">مفيش نسخة مؤرشفة على العقد ده بعد.</td></tr>'; return; }
+  const rows = [];
+  for (const a of j.rows) {
+    let st = a.status_label || { ar: 'مؤرشف' };
+    if (check) { try { const v = await api('archive/verify?id=' + encodeURIComponent(a.id)); st = v.label || st; } catch (e) { } }
+    const cls = /مفقود/.test(st.ar) ? 'bad' : /مختلفة/.test(st.ar) ? 'bad' : 'ok';
+    rows.push('<tr><td>' + a.id + '</td><td>' + esc(a.signer_name || '—') + '</td><td>' + esc(a.signed_at ? fmt(a.signed_at) : '—') + '</td><td dir="ltr" style="font-family:monospace;font-size:11px">' + esc(String(a.sha256 || '').slice(0, 16)) + '…</td><td><span class="pill ' + cls + '">' + esc(st.ar) + '</span> <span class="muted" dir="ltr">' + esc(st.en || '') + '</span></td><td><a href="/api/contract-sign/archive/file?id=' + encodeURIComponent(a.id) + '" download>تنزيل</a></td></tr>');
+  }
+  el.innerHTML = rows.join('');
+}
+$('verifyAll').onclick = () => { const id = +$('cid').value; if (!id) { fail('اكتب رقم العقد الأول'); return; } loadArch(id, true); };
 $('start').onclick = async () => {
   try {
     const j = await api('start', { method: 'POST', body: JSON.stringify({ contract_id: +$('cid').value }) });
@@ -104,6 +127,21 @@ $('sign').onclick = async () => {
   try {
     const j = await api('sign', { method: 'POST', body: JSON.stringify({ contract_id: +$('cid').value, full_name: $('name').value, code: $('code').value }) });
     good('تم التوقيع — ' + (j.contract_no || ('#' + j.contract_id)) + ' · ' + esc(j.name) + ' · ' + fmt(j.signed_at) + '. العقد مقفول، وأي تعديل بعده محتاج ملحق.');
+    // UJ-CT-07: النسخة المؤرشفة — بصمة الملف وقابلية التنزيل
+    if (j.archive && j.archive.id) {
+      const a = j.archive;
+      const box = document.createElement('div');
+      box.className = 'ok';
+      box.style.display = 'block';
+      box.innerHTML = 'النسخة المؤرشفة اتحفظت · بصمة الملف <span dir="ltr" style="font-family:monospace">' + esc(String(a.sha256 || '').slice(0, 16)) + '…</span> · <a href="/api/contract-sign/archive/file?id=' + encodeURIComponent(a.id) + '" download>تنزيل نسخة العقد الموقّع</a>';
+      $('ok').insertAdjacentElement('afterend', box);
+    } else if (j.archive_warning) {
+      const w = document.createElement('div');
+      w.className = 'err';
+      w.style.display = 'block';
+      w.textContent = 'التوقيع تم، بس أرشفة النسخة ما تمّتش: ' + j.archive_warning;
+      $('ok').insertAdjacentElement('afterend', w);
+    }
     loadLog();
   } catch (e) { fail(e); }
 };
