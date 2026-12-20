@@ -40,7 +40,8 @@ const K = require('./compute');
     ['twofa_off_reason', 'TEXT'],
     ['twofa_grace_by', 'TEXT'],                    //     ['twofa_grace_by', 'TEXT'],                    // من منح المهلة اليدوية (شاشة الإدارة) — المهلة اليدوية فقط هي التي تُحترم
     ['twofa_enroll_required', 'INTEGER DEFAULT 0'],  // إلزام تفعيل مصادق لحساب بعينه عند أول دخول (قرار Main 2026-12-15)
-    ['twofa_enroll_set_at', 'TEXT'],                //     ['twofa_enroll_set_at', 'TEXT'],                // وقت تفعيل الإلزام — الفرض يبدأ من أول دخول بعده لا من الجلسة الشغالة
+    ['twofa_enroll_set_at', 'TEXT'],
+    ['twofa_exempt', 'TEXT'],                       // إعفاء صريح من 2FA — بديل review_account في معادلة 2FA بس                //     ['twofa_enroll_set_at', 'TEXT'],                // وقت تفعيل الإلزام — الفرض يبدأ من أول دخول بعده لا من الجلسة الشغالة
   ]) if (!cols.has(c)) D.db.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
 })();
 
@@ -144,7 +145,7 @@ function graceUntil(row, P) {
 // هل التحقق إجباري على هذا المستخدم الآن؟ (المستخدم الذي لم يفعّل يُقفل عليه كل شيء ما عدا شاشة التفعيل)
 function enforcedRow(row, P = policy()) {
   if (!row) return false;
-  if (row.review_account) return false;                  // حسابات المراجعة معفية
+  if (row.twofa_exempt) return false;                    // إعفاء صريح من 2FA (twofa_exempt) — قرار main 2026-12-20
   // إلزام التفعيل لحساب بعينه — من أول دخول بعد تفعيل الإلزام، لا على الجلسة الشغالة، ويسبق إعفاء المالك
   if (row.twofa_enroll_required && !row.totp_enabled) {
     const _set = row.twofa_enroll_set_at ? Date.parse(row.twofa_enroll_set_at) : 0;
@@ -166,7 +167,7 @@ function enforced(id) {
 }
 function graceOf(id) {
   const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(id);
-  if (!row || classIn(row.role, policy()) !== 'mandatory' || row.totp_enabled || row.review_account) return null;
+  if (!row || classIn(row.role, policy()) !== 'mandatory' || row.totp_enabled || row.twofa_exempt) return null;
   if (sensitiveWrite(row.role)) return null;   //   فلوس/مستخدمون: لا مهلة، الفرض فوري
   return graceUntil(row, policy());
 }
@@ -178,7 +179,7 @@ function info(id) {
   return {
     enabled: !!row.totp_enabled,
     class: cls,
-    required: cls === 'mandatory' && !row.review_account,
+    required: cls === 'mandatory' && !row.twofa_exempt,
     grace_until: row.totp_enabled ? null : graceUntil(row, P),
     enforced: enforcedRow(row, P),
     recovery_left: recLeft(row),
@@ -284,7 +285,7 @@ async function route(ctx) {
   if (p[0] === 'twofa' && p[1] === 'me') {
     const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(u.id);
     if (!row) throw nf();
-    if (method === 'GET') return send(res, 200, { me: userView(row), can_self_disable: classOf(row.role) !== 'mandatory' || !!row.review_account }), true;
+    if (method === 'GET') return send(res, 200, { me: userView(row), can_self_disable: classOf(row.role) !== 'mandatory' || !!row.twofa_exempt }), true;
     const b = await readBody(req);
     if (method === 'POST' && p[2] === 'recovery') {
       if (!row.totp_enabled) throw bad('التحقق بخطوتين غير مفعّل على حسابك');

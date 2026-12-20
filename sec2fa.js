@@ -16,6 +16,7 @@ const MONEY_ENTITIES = ["ledger", "custody", "tax_payments", "rent_bills", "expe
 function isSensitive(role) {
   const r = String(role || "");
   if (r === "admin") return true;
+  if (r === "seed") return false;   // دور الزرع مش بيدير مستخدمين ولا إعدادات — مش حساس
   if (EXTRA_SENSITIVE.includes(r)) return true;
   for (const k of MONEY_ENTITIES) {
     const e = M.entities[k];
