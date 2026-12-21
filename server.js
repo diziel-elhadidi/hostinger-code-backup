@@ -2212,6 +2212,29 @@ async function apiInner(req, res, url) {
   if (await require('./tour').route({ req, res, url, p, method, u, send, readBody, bad })) return;   // الجولات التفاعلية
   if (await require('./social').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, prepare })) return;   // توثيق صفحات التواصل: أي مستخدم مسجّل، قبل بوابات الأدوار
   // p54h43: صاحب سجل السائق (مالك سايق من البوابة أو السائق نفسه) يفتح مرفقات سجله هو فقط — قبل بوابة الأدوار
+  // 2026-12-21 (طلب محمد عبر Main): أرشيف المستندات — كل المرفقات في مكان واحد، قراءة بس.
+  //   مسار منفصل عن /api/library الموجود (docslib · جدول docs) — ده على جدول attachments.
+  if (method === 'GET' && p[0] === 'docarchive') {
+    if (u.role === PT.ROLE || u.role === DR.ROLE) throw forbid();
+    const qq = (k) => String(url.searchParams.get(k) || '').trim();
+    const w = ['1=1'], a = [];
+    if (qq('entity')) { w.push('entity=?'); a.push(qq('entity')); }
+    if (qq('by')) { w.push('created_by=?'); a.push(qq('by')); }
+    if (qq('from')) { w.push('substr(created_at,1,10)>=?'); a.push(qq('from')); }
+    if (qq('to')) { w.push('substr(created_at,1,10)<=?'); a.push(qq('to')); }
+    if (qq('q')) { w.push('(name LIKE ? OR ref_code LIKE ? OR kind LIKE ?)'); a.push('%' + qq('q') + '%', '%' + qq('q') + '%', '%' + qq('q') + '%'); }
+    let rows = [];
+    try { rows = D.db.prepare('SELECT id,entity,ref_code,kind,name,mime,size,created_at,created_by,review FROM attachments WHERE ' + w.join(' AND ') + ' ORDER BY id DESC LIMIT 800').all(...a); } catch (e) { rows = []; }
+    const EXL = require('./extras'), out = [];
+    for (const r of rows) {
+      const def = M.entities[r.entity];
+      if (def && !(def.read || []).includes(u.role)) continue;          // نفس صلاحية الكيان
+      try { const rr = D.getRow(r.entity, r.ref_code); if (rr && !EXL.canSeeRow(r.entity, rr, u)) continue; } catch (e) { }   // نفس نطاق الرؤية
+      out.push(r);
+    }
+    const byEnt = {}; for (const r of out) byEnt[r.entity] = (byEnt[r.entity] || 0) + 1;
+    return send(res, 200, { rows: out, total: out.length, by_entity: byEnt }), true;
+  }
   if (method === 'GET' && p[0] === 'attachments' && p[2] === 'file' && (u.role === PT.ROLE || u.role === DR.ROLE)) {
     const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[1]);
     const own = !!a && a.entity === 'drivers' && ((u.role === PT.ROLE && !!D.db.prepare('SELECT 1 FROM drivers WHERE code=? AND user_id=?').get(String(a.ref_code || ''), u.id)) || (u.role === DR.ROLE && String(u.party || '') === String(a.ref_code || '')));
