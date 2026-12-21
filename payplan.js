@@ -47,7 +47,7 @@ function ensure() {
     const n = D.db.prepare("SELECT COUNT(*) n FROM contract_pay_terms WHERE COALESCE(active,0)=1").get().n;
     if (!n) { const P0 = pcts(); D.db.prepare("INSERT INTO contract_pay_terms(party_code,code,name,deposit_pct,after_load_pct,before_unload_pct,active,notes,created_at,updated_at) VALUES(NULL,?,'القياسي',?,?,?,1,?,?,?)")
       .run('STD-' + P0.deposit + '-' + P0.on_arrival + '-' + P0.before_unload, P0.deposit, P0.on_arrival, P0.before_unload, 'النسب من إعدادات paysched (قرار محمد 2026-12-21)', D.now(), D.now()); }
-  } catch (e) {}
+  } catch (e) { process.stderr.write('payplan init: ' + (e && e.message) + '\n'); }   // 2026-12-21: فشل التهيئة كان بيختفي في صمت
   _ready = true;
 }
 const now = () => D.now();
@@ -81,7 +81,7 @@ function mark(id, status, opts) {
   if (!r) throw Object.assign(new Error('الدفعة غير موجودة'), { status: 404 });
   D.db.prepare('UPDATE dz_trip_payplan SET status=?, paid_at=?, paid_amount=?, method=?, note=?, updated_at=? WHERE id=?')
     .run(status, opts.paid_at || (status === ST.paid ? now() : r.paid_at), opts.paid_amount != null ? N(opts.paid_amount) : r.paid_amount, opts.method || r.method, opts.note || r.note, now(), r.id);
-  try { require('./actionlog').log({ action: 'payplan_' + status, entity: 'dz_trip_payplan', entity_id: String(r.id), detail: r.op_code + ' ' + r.label, before: { status: r.status }, after: { status } }); } catch (e) {}
+  try { require('./actionlog').log({ action: 'payplan_' + status, entity: 'dz_trip_payplan', entity_id: String(r.id), detail: r.op_code + ' ' + r.label, before: { status: r.status }, after: { status } }); } catch (e) { process.stderr.write('payplan log: ' + (e && e.message) + '\n'); }   // 2026-12-21: سجل التدقيق كان بيفشل في صمت
   return D.db.prepare('SELECT * FROM dz_trip_payplan WHERE id=?').get(r.id);
 }
 function depositPaid(opCode) {
@@ -126,7 +126,7 @@ function warnLog(op, dep, why) {
     D.db.prepare('INSERT INTO dz_payplan_warn(op_code,party,deposit_amount,paid_amount,trip_status,at) VALUES(?,?,?,?,?,?)')
       .run(String((op && op.code) || ''), String(party || ''), N(dep && dep.amount), N(dep && dep.paid_amount), String((op && op.status) || ''), now());
     D.audit('النظام', 'payplan_warn_would_block', 'operations', String((op && op.code) || ''), { party, deposit: N(dep && dep.amount), why: why || null });
-  } catch (e) { }
+  } catch (e) { process.stderr.write('payplan init: ' + (e && e.message) + '\n'); }   // 2026-12-21: فشل إنشاء جدول التحذيرات كان بيختفي في صمت
 }
 function warnCount() {
   try { return D.db.prepare('SELECT COUNT(*) c FROM dz_payplan_warn').get().c; } catch (e) { return 0; }
@@ -135,7 +135,7 @@ function warnCount() {
 function canStart(opCode, opts) {
   ensure(); opts = opts || {};
   // أمان النشر: لو الترحيل ماجراش لسه، بيتعمل هنا أول مرة قبل أي حكم — عشان مفيش نقلة شغالة تتقفل قبل الترحيل.
-  try { if (!String((D.getSettings() || {}).payplan_backfill_done || '')) migrate({ by: 'system:payplan-auto-backfill' }); } catch (e) { }
+  try { if (!String((D.getSettings() || {}).payplan_backfill_done || '')) migrate({ by: 'system:payplan-auto-backfill' }); } catch (e) { process.stderr.write('payplan auto-backfill: ' + (e && e.message) + '\n'); }   // 2026-12-21: كان بلع فاضي — فشل الترحيل التلقائي كان بيختفي
   const md = mode();
   const code = String(opCode || '');
   if (md === 'off') return { ok: true, mode: 'off' };
@@ -176,7 +176,7 @@ function cancel(opCode, opts) {
     try { const of = op && op.offer ? D.db.prepare('SELECT client FROM offers WHERE code=?').get(op.offer) : null; if (of && of.client) party = String(of.client); } catch (e) {}
     D.db.prepare('INSERT INTO dz_party_credit(party,op_code,amount,reason,created_at) VALUES(?,?,?,?,?)').run(party, String(opCode), N(dep.paid_amount || dep.amount), why, now());
   }
-  try { require('./actionlog').log({ action: 'payplan_cancel', entity: 'dz_trip_payplan', entity_id: String(dep.id), detail: why, before: { status: dep.status }, after: { status: state } }); } catch (e) {}
+  try { require('./actionlog').log({ action: 'payplan_cancel', entity: 'dz_trip_payplan', entity_id: String(dep.id), detail: why, before: { status: dep.status }, after: { status: state } }); } catch (e) { process.stderr.write('payplan log: ' + (e && e.message) + '\n'); }   // 2026-12-21: سجل التدقيق كان بيفشل في صمت
   return { ok: true, state, why, deposit: dep.id };
 }
 
