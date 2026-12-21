@@ -49,7 +49,10 @@ const emps = Object.keys(A).filter((k) => A[k].kind === 'employee');
 ok(execs.length === 5, '٥ تنفيذيين — واحد لكل بلوك (طلع ' + execs.length + ')');
 ok(mgrs.length === 1 && mgrs[0] === 'mgr.ops', 'مسؤول واحد بس في بلوك التشغيل (طلع ' + mgrs.join(',') + ')');
 ok(emps.length === R.DEPTS.length + R.LINES.length, 'وكيل لكل قسم (' + R.DEPTS.length + ') ولكل خط (' + R.LINES.length + ') = ' + emps.length);
-ok(reg.created === 5 + 1 + R.DEPTS.length + R.LINES.length + 6, 'إجمالي المسجلين ' + reg.created);
+// 2026-12-21: الحساب الـ٤٣ هو «موظف الذاكرة» (memory.keeper) — registerAll بيضيفه بعد الـ٦ مدققين
+// (ops/agent_roster.js:629 و:773). مش حساب أدمن ومش زيادة غير متوقعة: دوره executive وكتبه على knowledge_entries بس.
+ok(reg.created === 5 + 1 + R.DEPTS.length + R.LINES.length + 6 + 1, 'إجمالي المسجلين ' + reg.created);
+ok(R.KEEPER && R.KEEPER.key === 'memory.keeper' && reg.agents.some((a) => a.key === 'memory.keeper'), 'موظف الذاكرة مسجل ضمن الوكلاء');
 ok(R.LINES.length === 12, '١٢ خط عمل (طلع ' + R.LINES.length + ')');
 ok(R.STOPPED.length > 0, 'فيه أقسام واقفة متسجلة: ' + R.STOPPED.length);
 
