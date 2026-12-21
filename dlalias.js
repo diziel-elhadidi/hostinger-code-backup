@@ -22,6 +22,6 @@ function fromDisk(key) {
     return '/download/apk/' + key + '/' + encodeURIComponent(best.f);
   } catch (e) { return ''; }
 }
-function targetOrDisk(registry, key) { return target(registry, key) || fromDisk(key); }
+function targetOrDisk(registry, key) { return fromDisk(key) || target(registry, key); }
 
 module.exports = { pick, target, fromDisk, targetOrDisk };
