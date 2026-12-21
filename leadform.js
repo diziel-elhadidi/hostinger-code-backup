@@ -15,7 +15,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, ip }) {
   if (p[0] !== 'quote-request' || method !== 'POST') return false;
   if (req.headers['x-requested-with'] !== 'app') throw forbid('طلب غير صالح');
   const b = await readBody(req, 20000); if (b.website) return send(res, 200, { ok: true }), true;   // خانة مخفية: إن امتلأت فهو روبوت
-  if (limited(ip)) throw bad('طلبات كتير من نفس الجهاز، جرّب بعد شوية أو كلّمنا على الواتساب 01000192313');
+  if (limited(ip)) throw bad('طلبات كتير من نفس الجهاز، جرّب بعد شوية أو ابعتلنا على الإيميل');
   const name = clean(b.name).slice(0, 100), phone = clean(b.phone).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d+]/g, '').slice(0, 20);
   if (name.length < 2) throw bad('اكتب اسم الشركة أو اسمك');
   if (phone.replace(/\D/g, '').length < 8) throw bad('اكتب رقم موبايل صحيح');

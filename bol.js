@@ -337,7 +337,7 @@ function buildSnapshot(trip, extra) {
         name: trip.receiver_name || null, address: trip.receiver_address || null, contact: trip.receiver_contact || null,
         phone: trip.receiver_phone || null, delivery_date: trip.delivery_date || null,
       },
-      broker: { name: 'شركة الشبكة العنكبوتية للنقل البري (ديزل)', tax_no: brTax, commercial_reg: brCr, emergency: '01000192313', ops_contact: trip.ops_emp_name || null },
+      broker: { name: 'شركة الشبكة العنكبوتية للنقل البري (ديزل)', tax_no: brTax, commercial_reg: brCr, emergency: '', ops_contact: trip.ops_emp_name || null },
       operator: { code: trip.supplier || null, name: req(trip.supplier_name || (supplier && supplier.name) || (trip.supplier_snap && !supplier ? trip.supplier_snap : null), 'parties.operator.name'), supplier_class: (supplier && supplier.supplier_class) || null, tax_no: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.tax_no) || null), transport_license: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.transport_license) || null) },
     },
     route: {

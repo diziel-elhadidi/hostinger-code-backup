@@ -351,7 +351,7 @@ function migrate() {
   // عنوان الشركة وتليفونها (من صاحب الشركة، 8 أكتوبر 2026): بيتكتبوا مرة واحدة لو الخانات فاضية، وبعدها التعديل من الإعدادات
   if (!flag('company_nap_done')) { const sv = (k) => { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); try { return r ? JSON.parse(r.v) : ''; } catch { return ''; } };
     const put = db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v');
-    if (!String(sv('company_phone') || '').trim()) put.run('company_phone', JSON.stringify('01000192313'));
+    if (!String(sv('company_phone') || '').trim()) put.run('company_phone', JSON.stringify(''));
     setFlag('company_nap_done'); }
   if (!flag('clear_old_address_done')) {
     const r = db.prepare("SELECT v FROM settings WHERE k='company_address'").get();
