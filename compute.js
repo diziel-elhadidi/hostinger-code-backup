@@ -410,7 +410,7 @@ function computeAll(opts) {
       return { km: km, tons: tons, engine: q.price, factor: cal, surcharge: sur, price: price, history: hist, provisional: !!(pc.sinai_surcharge && pc.sinai_surcharge.provisional && sur) };
     } catch (e) { console.error('compute price suggestion ' + String(o && o.code) + ': ' + (e && e.message)); return null; } })();
     const lg = ledByOp.get(o.code) || []; const paid = (types, f) => round2(sum(lg.filter(x => types.includes(x.type) && f(x)), x => x.total));
-    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (S.insurance_approval && S.insurance_approval.ok && !blank(o.ins_company) ? N(o.ins_price) : 0)   /* I1: لازم شركة تأمين مسجلة على النقلة */) : 0;   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
+    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded) : 0;   // قرار محمد ١٩ ديسمبر (تنفيذ ٢١ ديسمبر): العميل بيدفع سعر النقلة كامل — قسط التأمين جزء من السعر، فممنوع يتضاف تاني (تحصيل مزدوج)   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
     // FIX(camt-live): o.camt كان داخل تعليق فلم يكن يُحسب
     o._clinked = paid(M.PAY_C, x => x.party === o.client && x.cur === cc); o.camt = o._clinked;
     o.kinv = o._due && kx ? round2(o.commission_amt + o.k_vat_amt) : (kx ? 0 : null); o._klinked = kx ? paid(M.PAY_C, x => x.party === o.client && x.cur === kc) : 0; o.kamt = kx ? o._klinked : null;
