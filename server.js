@@ -3717,10 +3717,13 @@ const SETTINGS_NOT_SAVED = ['discount_cap', 'maint_intervals', 'equip_kinds', 'e
   }
   if (p[0] === 'opsagents') return require('./opsagents').route({ req, res, p, method, url, send, readBody, bad, forbid, nf, u });   // 2026-12-18: وكلاء التشغيل (بند 584/585) — اقتراحات مسجلة بسبابها، صفر إرسال تلقائي
   const e = p[0]; const def = M.entities[e]; if (!def || def.custom) throw nf('مسار غير موجود');
-  // 2026-12-15 (قرار محمد): المراجع المستقل ممنوع من الكيانات المالية الستة بالكامل — والقراءة زي الكتابة
-  if (u.role === 'reviewer' && require('./moneyroles').blocksReviewer(e)) { try { D.audit(u.username, 'reviewer_money_denied', e, '', { path: 'server' }); } catch (er) {} throw forbid('حساب المراجع المستقل ليس لديه وصول إلى الكيانات المالية'); }
+  // بند 380 (قرار main 2026-12-21): المراجع المستقل **يقرأ** كل الماليات، و**ممنوع من الكتابة**.
+  //   (قبل كده كان ممنوع من الستة كيانات قراءة وكتابة — ده اللي البند بيصلحه.)
+  const _revMoney = u.role === 'reviewer' && require('./moneyroles').blocksReviewer(e);
+  if (_revMoney && method !== 'GET') { try { D.audit(u.username, 'reviewer_money_write_denied', e, '', { path: 'server', method: method }); } catch (er) {} throw forbid('حساب المراجع المستقل: قراءة الماليات مسموحة، والكتابة ممنوعة'); }
+  if (_revMoney) { try { D.audit(u.username, 'reviewer_money_read', e, '', { path: 'server' }); } catch (er) {} }
   // 2026-12-07 (إجابة محمد): رسالة صلاحية واضحة بدل ما تبان كأنها صفحة ناقصة
-  if (!def.read.includes(u.role)) throw forbid(method === 'GET' ? 'هذه الشاشة ليست من صلاحيتك' : 'غير مسموح لك بهذه العملية');
+  if (!def.read.includes(u.role) && !_revMoney) throw forbid(method === 'GET' ? 'هذه الشاشة ليست من صلاحيتك' : 'غير مسموح لك بهذه العملية');
   if (method !== 'GET' && !(def.create || []).includes(u.role) && !(def.update || []).includes(u.role)) throw forbid('غير مسموح لك بالكتابة على هذا الكيان');
   const comp = K.computeAll();
   const hideRow = (r) => !EX.canSeeRow(e, r, u);
