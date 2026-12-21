@@ -4598,6 +4598,7 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { log
     try { require(m).start(); log(n + ': started'); } catch (e) { log(n + ' ERR ' + e.message); console.error('bg ' + n, e.message); }
   }
   try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
+try { setInterval(() => { try { const _q = require('./quotaguard').tick(); if (_q && _q.cleaned) log('quotaguard: cleaned removed=' + _q.removed + ' pct=' + _q.pct); } catch (e) {} }, 30 * 60 * 1000).unref(); log('quotaguard: timer 30m'); } catch (e) {}   // 2026-12-21: الحصة عند ٨٥٪ تنضّف مخلفات التيستات قبل ما الموقع يقف
   try {
     const _bkA = require('./backuparchive');
     const _bkRun = () => { _bkA.dailyTick().then((r) => { if (r && r.built) log('ARCHIVE_DAILY built ' + r.name); }).catch(() => {}); };
