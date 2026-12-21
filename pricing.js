@@ -130,8 +130,8 @@ function defaults() {
     sample: null,   // 2026-12-10: عيّنة الكشوف — أرقامها null لحد ما تتحقق (التحذير بيترسم منها)
     // ---- 2026-12-07 (قواعد محمد): العطلة/الغرامة (demurrage) — كل رقم في الجدول ده بيتعدّل من الشاشة ----
     demurrage: { on: true, rules: [
-      { id: 'local', label: 'محلي / فرش', match: 'محلي', truck: '', free_load_h: 6, free_unload_h: 6, free_days: 0, amount: 500, currency: 'EGP', unit: 'once', unsure: 'unit', note: '٦ ساعات تحميل + ٦ ساعات تفريغ مجانًا' },
-      { id: 'local_reefer', label: 'محلي / براد', match: 'محلي', truck: 'براد', free_load_h: 6, free_unload_h: 6, free_days: 0, amount: 3000, currency: 'EGP', unit: 'once', unsure: 'unit', note: 'زي الفرش بس ٣٠٠٠ ج' },
+      { id: 'local', label: 'محلي / فرش', match: 'محلي', truck: '', free_load_h: 6, free_unload_h: 6, free_days: 0, amount: 500, currency: 'EGP', unit: 'block6', note: '٦ ساعات تحميل + ٦ ساعات تفريغ مجانًا، وبعدها ٥٠٠ ج لكل بلوك ٦ ساعات (قرار محمد ٢١ ديسمبر)' },
+      { id: 'local_reefer', label: 'محلي / براد', match: 'محلي', truck: 'براد', free_load_h: 6, free_unload_h: 6, free_days: 0, amount: 750, currency: 'EGP', unit: 'block6', note: 'زي الفرش بس ٧٥٠ ج لكل بلوك ٦ ساعات — ٤ بلوكات = ٣٠٠٠ في اليوم (قرار محمد ٢١ ديسمبر)' },
       { id: 'gulf', label: 'الخليج (دولي)', match: 'السعودية، الإمارات، الكويت، قطر، البحرين، عمان', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 0, amount: 100, currency: 'USD', unit: 'once', unsure: 'unit', note: 'بعد المدة المتفق عليها' },
       { id: 'sudan', label: 'السودان', match: 'السودان', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 15, amount: 1500, currency: 'EGP', unit: 'once', unsure: 'currency', note: 'بعد ١٥ يوم من التحميل' },
       { id: 'libya', label: 'ليبيا', match: 'ليبيا', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 8, amount: 1500, currency: 'EGP', unit: 'once', unsure: 'currency', note: 'بعد ٨ أيام من التحميل' },
@@ -470,7 +470,7 @@ function demurrageOf(cfg, o) {
   const base = { on: true, rule_id: r.id, label: r.label, currency: r.currency, unit: r.unit, amount_rate: +r.amount || 0, free_hours: r2(freeH), free_days: freeDays, from_origin: fromOrigin ? r.origin : null, missing: [] };
   if (!loadAt) return Object.assign(base, { missing: ['وقت التحميل الفعلي'], amount: null, hours: null, over_hours: null, provisional: true });
   const endAt = unloadAt || Date.now(); const hours = r2((endAt - loadAt) / 3600000); const over = r2(hours - freeH);
-  const units = over > 0 ? (r.unit === 'hour' ? Math.ceil(over - 1e-9) : r.unit === 'day' ? Math.ceil(over / 24 - 1e-9) : 1) : 0;
+  const units = over > 0 ? (r.unit === 'hour' ? Math.ceil(over - 1e-9) : r.unit === 'day' ? Math.ceil(over / 24 - 1e-9) : r.unit === 'block6' ? Math.ceil(over / 6 - 1e-9) : 1) : 0;   // 2026-12-21 (قرار محمد): بلوك ٦ ساعات — أي جزء من البلوك = بلوك كامل
   return Object.assign(base, { hours, days: r2(hours / 24), over_hours: over > 0 ? over : 0, units, amount: r2(units * (+r.amount || 0)), provisional: !unloadAt, basis: unloadAt ? 'وقت التفريغ الفعلي' : 'حتى الآن (لم يُفرّغ بعد)' });
 }
 // سطر نصي واضح يتحط في عرض السعر وصفحة الطلب قبل الموافقة
@@ -488,7 +488,7 @@ function demurrageTerms(cfg, o) {
   if (+r.free_unload_h) parts.push(hw(+r.free_unload_h) + ' تفريغ');
   if (+r.free_days) parts.push(dw(+r.free_days) + ' من التحميل');
   const free = parts.length ? parts.join(' + ') + ' مجانًا' : 'من أول يوم';
-  const unitTxt = r.unit === 'hour' ? 'لكل ساعة' : r.unit === 'day' ? 'لكل يوم' : 'مرة واحدة';
+  const unitTxt = r.unit === 'hour' ? 'لكل ساعة' : r.unit === 'day' ? 'لكل يوم' : r.unit === 'block6' ? 'لكل بلوك ٦ ساعات' : 'مرة واحدة';
   let txt = `العطلة (${r.label}): ${free}، وبعدها ${r.amount} ${r.currency} ${unitTxt}`;
   if (r.origin && +r.origin_free_days) txt += ` (ولو التحميل من ${r.origin}: ${dw(+r.origin_free_days)} بس)`;
   if (r.unsure === 'unit') txt += ' — وحدة الحساب (ساعة/يوم) ما زالت قيد التأكيد';
@@ -502,7 +502,7 @@ function demurrageDefaultsText(cfg) {
   const rules = Array.isArray(dm.rules) ? dm.rules : []; if (!rules.length) return '';
   const hw = (n) => n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : `${n} ساعات`; const DW_W2 = { 11: 'أحد عشر', 12: 'اثنا عشر', 13: 'ثلاثة عشر', 14: 'أربعة عشر', 15: 'خمسة عشر', 16: 'ستة عشر', 17: 'سبعة عشر', 18: 'ثمانية عشر', 19: 'تسعة عشر', 20: 'عشرون' }; const dw = (n) => n === 1 ? 'يوم' : n === 2 ? 'يومين' : (n >= 11 ? `${DW_W2[n] || n} يومًا` : `${n} أيام`);
   const freeOf = (r) => { const p = []; if (+r.free_load_h) p.push(hw(+r.free_load_h) + ' تحميل'); if (+r.free_unload_h) p.push(hw(+r.free_unload_h) + ' تفريغ'); if (+r.free_days) p.push(dw(+r.free_days) + ' من التحميل'); return p.length ? ' بعد ' + p.join(' + ') : ''; };
-  const unitTxt = (r) => r.unit === 'hour' ? ' لكل ساعة' : r.unit === 'day' ? ' لكل يوم' : '';
+  const unitTxt = (r) => r.unit === 'hour' ? ' لكل ساعة' : r.unit === 'day' ? ' لكل يوم' : r.unit === 'block6' ? ' لكل بلوك ٦ ساعات' : '';
   const parts = rules.map(r => `${r.label}: ${r.amount} ${r.currency}${unitTxt(r)}${freeOf(r)}` + (r.origin && +r.origin_free_days ? ` (${dw(+r.origin_free_days)} لو التحميل من ${r.origin})` : ''));
   return 'العطلة (غرامة التأخير): ' + parts.join(' · ') + '. أي استثناء يُكتب على الطلب ويطغى على الافتراضي.';
 }
