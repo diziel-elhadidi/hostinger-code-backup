@@ -88,6 +88,9 @@ jobs:
             # 2026-12-19 (أمر main): التيستات بس. المساعدات اصطلاحها بادئة _ (test/_*.js) والمُجمِّع run-all.js
             # مش تيستات — تشغيلهم كأنهم تيست بيدّي SKIP كاذب ويخبّي العدد الحقيقي. استثناء بالاصطلاح، مش بقايمة بتكبر.
             case "$f" in test/_*.js|test/run-all.js) continue;; esac
+            # 2026-12-21 (قرار main): test/documents.test.js مستبعد — محتاج سيرفر HTTP محلي وloopback مقفول على الاستضافة،
+            # فبيحجب نفسه بـSKIP. المستبعد بقرار مكتوب، ومش بيتحسب نجاح. بند متابعة: يتحوّل لتيست من غير سيرفر أو يتشغّل في CI.
+            case "$f" in test/documents.test.js) continue;; esac
             n=$((n+1))
             cap=120
             for L in $LONG; do
