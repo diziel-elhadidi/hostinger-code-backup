@@ -60,7 +60,9 @@ function gate(o, c) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(exp) || exp < today()) missing.push('license');
     { const NG = require('./nidguard'); const nid = String(d.national_id || '').replace(/\s/g, ''); if (!/^\d{14}$/.test(nid) || (NG.isPh(d) && !NG.allowsPlaceholder())) missing.push('nid'); }   // 2026-12-09: الرقم المؤقت يعدّي على تيست بس
     if (!faceDoc(d)) missing.push('face');
-    if (!approvedDoc(d, ['بطاقة / سجل تجاري'])) missing.push('registry');   // بند 384: سجل تجاري/بطاقة معتمد
+    // 2026-12-21 (قرار محمد: «السواق ماله ومال السجل»): السجل التجاري مش وثيقة سواق — السواق فرد.
+    //   كان الشرط ده بيقفل السواق اللي معندوش سجل تجاري. البطاقة بتتأكد من الرقم القومي فوق (nid)،
+    //   والسجل التجاري يفضل مطلوب للمالك والوكيل ومزود الخدمة بس (assigngate).
     if (!approvedDoc(d, ['تأمين'])) missing.push('insurance');   // بند 384: تأمين معتمد
   }
   return { ok: missing.length === 0, missing, why: missing.map((k) => WHY[k]), driver: d || null };
