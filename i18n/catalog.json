@@ -57578,17 +57578,17 @@
   },
   "ui.9358": {
    "ar": "حسابك لا يملك صلاحية إضافة شاحنات أو سائقين. تواصل مع الشخص المفوَّض في مؤسستك.",
-   "en": "Your account cannot add trucks or drivers. Contact the authorized person at your company.",
+   "en": "Your account has no permission to add trucks or drivers. Contact your organisation's authorised person.",
    "src": "ui"
   },
   "ui.9359": {
    "ar": "حسابك لا يملك صلاحية الموافقة على السيارات. تواصل مع الشخص المفوَّض في مؤسستك.",
-   "en": "Your account cannot approve trucks. Contact the authorized person at your company.",
+   "en": "Your account has no permission to approve trucks. Contact your organisation's authorised person.",
    "src": "ui"
   },
   "ui.9360": {
    "ar": "حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.",
-   "en": "Your account cannot request transport. Contact the authorized person at your company.",
+   "en": "Your account has no permission to request transport. Contact your organisation's authorised person.",
    "src": "ui"
   },
   "ui.9361": {
@@ -57628,7 +57628,7 @@
   },
   "ui.9368": {
    "ar": "حسابك لا يملك صلاحية إدارة الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.",
-   "en": "Your account cannot manage the fleet. Contact the authorized person at your company.",
+   "en": "Your account cannot manage the fleet. Contact the authorised person in your company.",
    "src": "ui"
   },
   "ui.9400": {
@@ -75578,7 +75578,7 @@
   },
   "ui.80115": {
    "ar": "هذا الرقم له حساب بالفعل. سجّل الدخول، ولو نسيت كلمة المرور تواصل معنا.",
-   "en": "This number already has an account. Sign in, and if you forgot your password contact us.",
+   "en": "This number already has an account. Sign in, and if you forgot the password contact us.",
    "src": "ui"
   },
   "err.2093": {
@@ -78562,573 +78562,573 @@
    "src": "ui"
   },
   "ui.90098": {
+   "ar": "مصاريف النقلة — مين يتحملها",
+   "en": "Trip expenses — who bears each item",
+   "src": "ui"
+  },
+  "ui.90099": {
+   "ar": "افتراضي النوع: ",
+   "en": "Type default: ",
+   "src": "ui"
+  },
+  "ui.90100": {
+   "ar": "طلب تحويل ← ",
+   "en": "Transfer request → ",
+   "src": "ui"
+  },
+  "ui.90101": {
+   "ar": "طلبات تحويل بانتظار الموافقة",
+   "en": "Transfer requests awaiting approval",
+   "src": "ui"
+  },
+  "ui.90102": {
+   "ar": "سجل التحويلات — مين حوّل لمين وامتى",
+   "en": "Transfer log — who moved it to whom and when",
+   "src": "ui"
+  },
+  "ui.90103": {
+   "ar": "بانتظار دور مالي",
+   "en": "Waiting for a finance role",
+   "src": "ui"
+  },
+  "ui.90104": {
+   "ar": "تحويل مسؤولية مصروف ",
+   "en": "Transfer expense responsibility ",
+   "src": "ui"
+  },
+  "ui.90105": {
+   "ar": "الطرف الجديد",
+   "en": "New party",
+   "src": "ui"
+  },
+  "ui.90106": {
+   "ar": "اكتب سبب التحويل (١٠ أحرف على الأقل)",
+   "en": "Write the transfer reason (at least 10 characters)",
+   "src": "ui"
+  },
+  "ui.90107": {
+   "ar": "طلب التحويل اتسجل — بانتظار اعتماد دور مالي",
+   "en": "Transfer request recorded — awaiting finance approval",
+   "src": "ui"
+  },
+  "ui.90108": {
+   "ar": "ابعت طلب التحويل",
+   "en": "Send transfer request",
+   "src": "ui"
+  },
+  "ui.90109": {
+   "ar": "سبب رفض التحويل:",
+   "en": "Reason for rejecting the transfer:",
+   "src": "ui"
+  },
+  "ui.90110": {
+   "ar": "ملاحظة الاعتماد (اختياري):",
+   "en": "Approval note (optional):",
+   "src": "ui"
+  },
+  "ui.90111": {
+   "ar": "التحويل اتعتمد ومسؤولية المصروف اتغيرت",
+   "en": "Transfer approved — the expense responsibility changed",
+   "src": "ui"
+  },
+  "ui.90112": {
+   "ar": "التحويل اترفض",
+   "en": "Transfer rejected",
+   "src": "ui"
+  },
+  "ui.90113": {
+   "ar": "إثبات التسليم:",
+   "en": "Delivery proof:",
+   "src": "ui"
+  },
+  "ui.90114": {
+   "ar": "عرض / طباعة",
+   "en": "View / print",
+   "src": "ui"
+  },
+  "ui.90115": {
+   "ar": "افتح الناقص",
+   "en": "Open what's missing",
+   "src": "ui"
+  },
+  "ui.90116": {
+   "ar": "إصدار التقرير",
+   "en": "Issue the report",
+   "src": "ui"
+  },
+  "ui.90117": {
+   "ar": "تقرير إثبات التسليم: النقلة والعميل والسواق والعربية، وقت التحميل ووقت التفريغ من أحداث السواق، تأكيد/توقيع العميل وصور التسليم، وكود تحقق زي البوليصة.",
+   "en": "Delivery proof report: the trip, client, driver and vehicle, load and unload times from the driver's stage events, the client confirmation/signature and delivery photos, plus a verification code like the bill of lading.",
+   "src": "ui"
+  },
+  "ui.90118": {
+   "ar": "الناقص قبل الإصدار",
+   "en": "Missing before issuing",
+   "src": "ui"
+  },
+  "ui.90119": {
+   "ar": "كل البيانات المطلوبة موجودة",
+   "en": "All required data is present",
+   "src": "ui"
+  },
+  "ui.90120": {
+   "ar": "تعذّر تحميل التقرير.",
+   "en": "Could not load the report.",
+   "src": "ui"
+  },
+  "ui.90121": {
+   "ar": "إثبات التسليم — ",
+   "en": "Delivery proof — ",
+   "src": "ui"
+  },
+  "ui.90122": {
+   "ar": "مرجع إقرار الطرف (واتساب / إيميل / محضر / رقم مستند) — اختياري بس بيثبت الإقرار:",
+   "en": "Party agreement reference (WhatsApp / email / minutes / document no.) — optional, but it evidences the agreement:",
+   "src": "ui"
+  },
+  "ui.90123": {
+   "ar": "اللي بيمنع الإصدار",
+   "en": "What blocks issuing",
+   "src": "ui"
+  },
+  "ui.90124": {
+   "ar": "تنبيهات (",
+   "en": "Warnings (",
+   "src": "ui"
+  },
+  "ui.90125": {
+   "ar": "مسار الاستثناء",
+   "en": "Exception path",
+   "src": "ui"
+  },
+  "ui.90126": {
+   "ar": "لو تأكيد العميل مش ممكن يتسجل (نقلة قديمة مثلًا)، التقرير يتصدر باستثناء مكتوب بيتطبع على التقرير نفسه.",
+   "en": "If the client confirmation cannot be recorded (an old trip, for example), the report can be issued with a written exception that is printed on the report itself.",
+   "src": "ui"
+  },
+  "ui.90127": {
+   "ar": "سبب الاستثناء (١٠ أحرف على الأقل)",
+   "en": "Exception reason (at least 10 characters)",
+   "src": "ui"
+  },
+  "ui.90128": {
+   "ar": "إصدار باستثناء مكتوب",
+   "en": "Issue with a written exception",
+   "src": "ui"
+  },
+  "ui.90129": {
+   "ar": " (باستثناء موثّق)",
+   "en": " (with a documented exception)",
+   "src": "ui"
+  },
+  "ui.90130": {
+   "ar": "إقرار الطرف: ",
+   "en": "Party agreement: ",
+   "src": "ui"
+  },
+  "ui.90131": {
+   "ar": "رادار العربيات الفاضية",
+   "en": "Empty trucks radar",
+   "src": "ui"
+  },
+  "ui.90132": {
+   "ar": "شاشة الرادار مش متحمّلة.",
+   "en": "The radar screen did not load.",
+   "src": "ui"
+  },
+  "ui.90133": {
+   "ar": "ابحث باللوحة أو كود العربية أو الوكيل",
+   "en": "Search by plate, truck code or agent",
+   "src": "ui"
+  },
+  "ui.90134": {
+   "ar": "كل الوكلاء",
+   "en": "All agents",
+   "src": "ui"
+  },
+  "ui.90135": {
+   "ar": "مواقع مباشرة بس",
+   "en": "Live locations only",
+   "src": "ui"
+  },
+  "ui.90136": {
+   "ar": "عربيات فاضية",
+   "en": "Empty trucks",
+   "src": "ui"
+  },
+  "ui.90137": {
+   "ar": "مواقع مباشرة (أقل من ١٥ د)",
+   "en": "Live locations (under 15 min)",
+   "src": "ui"
+  },
+  "ui.90138": {
+   "ar": "مواقع قديمة",
+   "en": "Stale locations",
+   "src": "ui"
+  },
+  "ui.90139": {
+   "ar": "بدون موقع",
+   "en": "No location",
+   "src": "ui"
+  },
+  "ui.90140": {
+   "ar": "عليها وكيل",
+   "en": "With an agent",
+   "src": "ui"
+  },
+  "ui.90141": {
+   "ar": "الرادار بيعرض العربيات اللي مش في نقلة (مش مسلَّمة ولا مقفولة ولا ملغاة). الموقع بييجي من تطبيق السواق كل ٥ دقايق، وأقدم من ١٥ دقيقة بيتحسب «قديم». الوكيل والمالك من ملف العربية.",
+   "en": "The radar lists trucks that are not on a trip (not delivered, closed or cancelled). Location comes from the driver app every 5 minutes; older than 15 minutes counts as stale. Agent and owner come from the truck file.",
+   "src": "ui"
+  },
+  "ui.90142": {
+   "ar": "حالة العربية",
+   "en": "Truck status",
+   "src": "ui"
+  },
+  "ui.90143": {
+   "ar": "دقة الموقع",
+   "en": "Location accuracy",
+   "src": "ui"
+  },
+  "ui.90144": {
+   "ar": "مفيش عربيات فاضية مطابقة.",
+   "en": "No empty trucks match.",
+   "src": "ui"
+  },
+  "ui.90145": {
+   "ar": "مش قادر أقرا الرادار",
+   "en": "Could not read the radar",
+   "src": "ui"
+  },
+  "ui.90146": {
+   "ar": "قنوات الوصول",
+   "en": "Acquisition channels",
+   "src": "ui"
+  },
+  "ui.90147": {
+   "ar": "الرابط المُتتبَّع",
+   "en": "Tracked link",
+   "src": "ui"
+  },
+  "ui.90148": {
+   "ar": "مشاهدة الصفحة",
+   "en": "Landing views",
+   "src": "ui"
+  },
+  "ui.90149": {
+   "ar": "تحويل %",
+   "en": "Conversion %",
+   "src": "ui"
+  },
+  "ui.90150": {
+   "ar": "انسخ",
+   "en": "Copy",
+   "src": "ui"
+  },
+  "ui.90151": {
+   "ar": "اتنسخ رابط الحملة",
+   "en": "Campaign link copied",
+   "src": "ui"
+  },
+  "ui.90152": {
+   "ar": "التحويل = التسجيلات اللي بقى ليها عميل ÷ تسجيلات القناة. القنوات من قايمة واحدة، وأي قيمة برّاها بتتحسب «أخرى» — مش بتختفي.",
+   "en": "Conversion = signups that became a client ÷ signups of the channel. Channels come from one list; any value outside it counts as \"other\" and is not hidden.",
+   "src": "ui"
+  },
+  "ui.90153": {
+   "ar": "مفيش بيانات قنوات بعد",
+   "en": "No channel data yet",
+   "src": "ui"
+  },
+  "ui.90154": {
+   "ar": "مش قادر أقرا تقرير القنوات",
+   "en": "Could not read the channel report",
+   "src": "ui"
+  },
+  "ui.90155": {
    "ar": " · أعمدة مش معروفة: ",
    "en": " · unknown columns: ",
    "src": "ui"
   },
-  "ui.90099": {
+  "ui.90156": {
    "ar": " · الحد الأدنى ",
    "en": " · minimum ",
    "src": "ui"
   },
-  "ui.90100": {
+  "ui.90157": {
    "ar": " · بيانات غير كافية: ",
    "en": " · insufficient data: ",
    "src": "ui"
   },
-  "ui.90101": {
+  "ui.90158": {
    "ar": " · سليمة: ",
    "en": " · valid: ",
    "src": "ui"
   },
-  "ui.90102": {
+  "ui.90159": {
    "ar": " · عند عملاء: ",
    "en": " · at clients: ",
    "src": "ui"
   },
-  "ui.90103": {
+  "ui.90160": {
    "ar": " · عند: ",
    "en": " · at: ",
    "src": "ui"
   },
-  "ui.90104": {
+  "ui.90161": {
    "ar": " · فوق حد ",
    "en": " · above threshold ",
    "src": "ui"
   },
-  "ui.90105": {
+  "ui.90162": {
    "ar": " · فيها خطأ: ",
    "en": " · with errors: ",
    "src": "ui"
   },
-  "ui.90106": {
+  "ui.90163": {
    "ar": " · قربت تخلص (أقل من ",
    "en": " · nearing end of life (under ",
    "src": "ui"
   },
-  "ui.90107": {
+  "ui.90164": {
    "ar": " · ليها مؤشر: ",
    "en": " · indexed: ",
    "src": "ui"
   },
-  "ui.90108": {
+  "ui.90165": {
    "ar": " · متأخرة الرجوع: ",
    "en": " · overdue returns: ",
    "src": "ui"
   },
-  "ui.90109": {
+  "ui.90166": {
    "ar": " · متوسط الأسطول: ",
    "en": " · fleet average: ",
    "src": "ui"
   },
-  "ui.90110": {
+  "ui.90167": {
    "ar": " · من غير بيانات كفاية: ",
    "en": " · without enough data: ",
    "src": "ui"
   },
-  "ui.90111": {
+  "ui.90168": {
    "ar": " · وصلت درجة تذكير: ",
    "en": " · reached a reminder tier: ",
    "src": "ui"
   },
-  "ui.90112": {
+  "ui.90169": {
    "ar": " بالتة",
    "en": " pallets",
    "src": "ui"
   },
-  "ui.90113": {
+  "ui.90170": {
    "ar": " تذكير · اتوقف ",
    "en": " reminders · stopped ",
    "src": "ui"
   },
-  "ui.90114": {
+  "ui.90171": {
    "ar": " تنبيه",
    "en": " alerts",
    "src": "ui"
   },
-  "ui.90115": {
+  "ui.90172": {
    "ar": " سعر للخط",
    "en": " prices per lane",
    "src": "ui"
   },
-  "ui.90116": {
+  "ui.90173": {
    "ar": " صف سليم",
    "en": " valid rows",
    "src": "ui"
   },
-  "ui.90117": {
+  "ui.90174": {
    "ar": " طلب · اترفض ",
    "en": " requests · rejected ",
    "src": "ui"
   },
-  "ui.90118": {
+  "ui.90175": {
    "ar": " كم): ",
    "en": " km): ",
    "src": "ui"
   },
-  "ui.90119": {
+  "ui.90176": {
    "ar": " لتر/١٠٠كم",
    "en": " L/100km",
    "src": "ui"
   },
-  "ui.90120": {
+  "ui.90177": {
    "ar": " يوم · مستحقات: ",
    "en": " days · receivables: ",
    "src": "ui"
   },
-  "ui.90121": {
+  "ui.90178": {
    "ar": ") · خطوط: ",
    "en": ") · lanes: ",
    "src": "ui"
   },
-  "ui.90122": {
+  "ui.90179": {
    "ar": "+ باقة جديدة",
    "en": "+ New package",
    "src": "ui"
   },
-  "ui.90123": {
+  "ui.90180": {
    "ar": "+ بالتات",
    "en": "+ Pallets",
    "src": "ui"
   },
-  "ui.90124": {
+  "ui.90181": {
    "ar": "+ تركيب إطار",
    "en": "+ Install tyre",
    "src": "ui"
   },
-  "ui.90125": {
+  "ui.90182": {
    "ar": "، ",
    "en": ", ",
    "src": "ui"
   },
-  "ui.90126": {
+  "ui.90183": {
    "ar": "أقل / أعلى",
    "en": "Min / Max",
    "src": "ui"
   },
-  "ui.90127": {
+  "ui.90184": {
    "ar": "أو الصق الصفوف",
    "en": "Or paste the rows",
    "src": "ui"
   },
-  "ui.90128": {
+  "ui.90185": {
    "ar": "أولويته: ",
    "en": "Priority: ",
    "src": "ui"
   },
-  "ui.90129": {
+  "ui.90186": {
    "ar": "إدارة عمر الإطارات",
    "en": "Tyre life management",
    "src": "ui"
   },
-  "ui.90130": {
+  "ui.90187": {
    "ar": "إضافة بالتات",
    "en": "Add pallets",
    "src": "ui"
   },
-  "ui.90131": {
+  "ui.90188": {
    "ar": "إطارات: ",
    "en": "Tyres: ",
    "src": "ui"
   },
-  "ui.90132": {
+  "ui.90189": {
    "ar": "اتحفظ ",
    "en": "Saved ",
    "src": "ui"
   },
-  "ui.90133": {
+  "ui.90190": {
    "ar": "اتحفظت الباقة",
    "en": "Package saved",
    "src": "ui"
   },
-  "ui.90134": {
+  "ui.90191": {
    "ar": "اتخلع",
    "en": "Removed",
    "src": "ui"
   },
-  "ui.90135": {
+  "ui.90192": {
    "ar": "اتركب",
    "en": "Installed",
    "src": "ui"
   },
-  "ui.90136": {
+  "ui.90193": {
    "ar": "اتسجل الإرسال",
    "en": "Send recorded",
    "src": "ui"
   },
-  "ui.90137": {
+  "ui.90194": {
    "ar": "اتسجل الاشتراك",
    "en": "Subscription recorded",
    "src": "ui"
   },
-  "ui.90138": {
+  "ui.90195": {
    "ar": "اتضافت ",
    "en": "Added ",
    "src": "ui"
   },
-  "ui.90139": {
+  "ui.90196": {
    "ar": "اتولّد ",
    "en": "Generated ",
    "src": "ui"
   },
-  "ui.90140": {
+  "ui.90197": {
    "ar": "احفظ ",
    "en": "Save ",
    "src": "ui"
   },
-  "ui.90141": {
+  "ui.90198": {
    "ar": "احفظ التنبيهات",
    "en": "Save alerts",
    "src": "ui"
   },
-  "ui.90142": {
+  "ui.90199": {
    "ar": "اختار ملف أو الصق صفوف الأول",
    "en": "Choose a file or paste rows first",
    "src": "ui"
   },
-  "ui.90143": {
+  "ui.90200": {
    "ar": "استهلك (كم)",
    "en": "Used (km)",
    "src": "ui"
   },
-  "ui.90144": {
+  "ui.90201": {
    "ar": "اشتراك",
    "en": "Subscribe",
    "src": "ui"
   },
-  "ui.90145": {
+  "ui.90202": {
    "ar": "اشتراك في ",
    "en": "Subscribe to ",
    "src": "ui"
   },
-  "ui.90146": {
+  "ui.90203": {
    "ar": "اعرض العميل",
    "en": "Show client",
    "src": "ui"
   },
-  "ui.90147": {
+  "ui.90204": {
    "ar": "اعرض معاينة",
    "en": "Preview",
    "src": "ui"
   },
-  "ui.90148": {
+  "ui.90205": {
    "ar": "الأرقام دي من سجل أسعار السوق (price_log) بس. الخط اللي أسعاره أقل من الحد الأدنى بيطلع «بيانات غير كافية» — مفيش رقم مخترع.",
    "en": "These numbers come only from the market price log (price_log). A lane below the minimum sample shows \"insufficient data\" — no invented figure.",
    "src": "ui"
   },
-  "ui.90149": {
+  "ui.90206": {
    "ar": "الأسبوع",
    "en": "Week",
    "src": "ui"
   },
-  "ui.90150": {
+  "ui.90207": {
    "ar": "الأسبوع ",
    "en": "Week ",
    "src": "ui"
   },
-  "ui.90151": {
+  "ui.90208": {
    "ar": "الأولوية (١ = الأعلى)",
    "en": "Priority (1 = highest)",
    "src": "ui"
   },
-  "ui.90152": {
+  "ui.90209": {
    "ar": "الاستهلاك من قراءات العدّاد في تعبئات السولار. المرجع: الرقم المسجل للعربية، وإن مكنش موجود فوسيط الأسطول. مفيش قراءة عدّاد = العربية مش داخلة الحساب.",
    "en": "Consumption from odometer readings in diesel fills. Baseline: the truck's recorded figure, otherwise the fleet median. No odometer reading means the truck is left out.",
    "src": "ui"
   },
-  "ui.90153": {
+  "ui.90210": {
    "ar": "الاسم بالإنجليزي",
    "en": "Name in English",
    "src": "ui"
   },
-  "ui.90154": {
+  "ui.90211": {
    "ar": "الانحراف",
    "en": "Deviation",
-   "src": "ui"
-  },
-  "ui.90155": {
-   "ar": "الباقة",
-   "en": "Package",
-   "src": "ui"
-  },
-  "ui.90156": {
-   "ar": "الباقة بتحدد أولوية العميل والتقارير المشمولة. الاشتراك بيربط عميل بباقة لمدة، والأولوية بتتطبق على الترتيب.",
-   "en": "A package sets the client's priority and included reports. A subscription links a client to a package for a period, and priority drives ordering.",
-   "src": "ui"
-  },
-  "ui.90157": {
-   "ar": "الباقي",
-   "en": "Remaining",
-   "src": "ui"
-  },
-  "ui.90158": {
-   "ar": "الباقي (كم)",
-   "en": "Remaining (km)",
-   "src": "ui"
-  },
-  "ui.90159": {
-   "ar": "التقارير المشمولة",
-   "en": "Included reports",
-   "src": "ui"
-  },
-  "ui.90160": {
-   "ar": "التقارير المشمولة: ",
-   "en": "Included reports: ",
-   "src": "ui"
-  },
-  "ui.90161": {
-   "ar": "التقارير المشمولة، مفصولة بفاصلة",
-   "en": "Included reports, comma separated",
-   "src": "ui"
-  },
-  "ui.90162": {
-   "ar": "التكلفة",
-   "en": "Cost",
-   "src": "ui"
-  },
-  "ui.90163": {
-   "ar": "الجانبين",
-   "en": "Both sides",
-   "src": "ui"
-  },
-  "ui.90164": {
-   "ar": "الحالة عند الرجوع (سليمة/مكسورة)",
-   "en": "Condition on return (good/damaged)",
-   "src": "ui"
-  },
-  "ui.90165": {
-   "ar": "الحالة: ",
-   "en": "State: ",
-   "src": "ui"
-  },
-  "ui.90166": {
-   "ar": "الحركة",
-   "en": "Movement",
-   "src": "ui"
-  },
-  "ui.90167": {
-   "ar": "الدرجات: ",
-   "en": "Tiers: ",
-   "src": "ui"
-  },
-  "ui.90168": {
-   "ar": "الدورة",
-   "en": "Cycle",
-   "src": "ui"
-  },
-  "ui.90169": {
-   "ar": "الدورة (شهري/سنوي)",
-   "en": "Cycle (monthly/yearly)",
-   "src": "ui"
-  },
-  "ui.90170": {
-   "ar": "السبب (تلف / انتهاء عمر / تبديل)",
-   "en": "Reason (damage / worn out / swap)",
-   "src": "ui"
-  },
-  "ui.90171": {
-   "ar": "السعر (إلزامي)",
-   "en": "Price (required)",
-   "src": "ui"
-  },
-  "ui.90172": {
-   "ar": "السيريال",
-   "en": "Serial",
-   "src": "ui"
-  },
-  "ui.90173": {
-   "ar": "الصفوف اللي فيها خطأ مش هتتحفظ، والباقي بيتحفظ عادي.",
-   "en": "Rows with errors are not saved; the rest are saved normally.",
-   "src": "ui"
-  },
-  "ui.90174": {
-   "ar": "الصفوف: ",
-   "en": "Rows: ",
-   "src": "ui"
-  },
-  "ui.90175": {
-   "ar": "الصق صفوف CSV هنا — أو اختار ملف من تحت",
-   "en": "Paste CSV rows here — or choose a file below",
-   "src": "ui"
-  },
-  "ui.90176": {
-   "ar": "العداد الحالي",
-   "en": "Current odometer",
-   "src": "ui"
-  },
-  "ui.90177": {
-   "ar": "العداد الحالي بيتاخد من آخر قراءة عدّاد في تعبئات السولار لنفس العربية. مفيش قراءة = مفيش حساب عمر، والنظام بيقول كده بدل ما يخمّن.",
-   "en": "The current odometer comes from the latest odometer reading in that truck's diesel fills. No reading means no life calculation, and the system says so instead of guessing.",
-   "src": "ui"
-  },
-  "ui.90178": {
-   "ar": "العمر المتوقع (كم)",
-   "en": "Expected life (km)",
-   "src": "ui"
-  },
-  "ui.90179": {
-   "ar": "العميل ",
-   "en": "Client ",
-   "src": "ui"
-  },
-  "ui.90180": {
-   "ar": "المقاس",
-   "en": "Size",
-   "src": "ui"
-  },
-  "ui.90181": {
-   "ar": "المقاس 315/80R22.5",
-   "en": "Size 315/80R22.5",
-   "src": "ui"
-  },
-  "ui.90182": {
-   "ar": "الموقع (أمامي يمين…)",
-   "en": "Position (front right…)",
-   "src": "ui"
-  },
-  "ui.90183": {
-   "ar": "النظام بيولّد التذكير عند درجات ٣/٧/١٥/٣٠ يوم، بيسجل نصه عربي وإنجليزي، وبيوقف التذكير لوحده لما المستند يتصفّى. الإرسال بيتسجل بعد ما يتبعت.",
-   "en": "The system generates reminders at 3/7/15/30 days, records the text in Arabic and English, and stops them automatically once the document is settled. Sending is recorded after it happens.",
-   "src": "ui"
-  },
-  "ui.90184": {
-   "ar": "النوع (خشب/بلاستيك)",
-   "en": "Type (wood/plastic)",
-   "src": "ui"
-  },
-  "ui.90185": {
-   "ar": "امسح/اكتب كود البالتة PLT-…",
-   "en": "Scan or type the pallet code PLT-…",
-   "src": "ui"
-  },
-  "ui.90186": {
-   "ar": "انحراف استهلاك السولار",
-   "en": "Diesel consumption deviation",
-   "src": "ui"
-  },
-  "ui.90187": {
-   "ar": "باقات اشتراك العملاء",
-   "en": "Client subscription packages",
-   "src": "ui"
-  },
-  "ui.90188": {
-   "ar": "باقة جديدة",
-   "en": "New package",
-   "src": "ui"
-  },
-  "ui.90189": {
-   "ar": "بالتات: ",
-   "en": "Pallets: ",
-   "src": "ui"
-  },
-  "ui.90190": {
-   "ar": "بالتة ",
-   "en": "Pallet ",
-   "src": "ui"
-  },
-  "ui.90191": {
-   "ar": "بيانات غير كافية",
-   "en": "Insufficient data",
-   "src": "ui"
-  },
-  "ui.90192": {
-   "ar": "تالف",
-   "en": "Damaged",
-   "src": "ui"
-  },
-  "ui.90193": {
-   "ar": "تتبع البالتات والمرتجع",
-   "en": "Pallets and returns tracking",
-   "src": "ui"
-  },
-  "ui.90194": {
-   "ar": "تجميع أسبوعي من سجل أسعار السوق: لكل خط عدد الأسعار وأقل/متوسط/أعلى سعر. المنتج بيتفتح للمشتركين — مفيش اشتراك مفتوح للكل.",
-   "en": "Weekly aggregation from the market price log: per lane the number of prices and min/average/max. The product opens for subscribers only.",
-   "src": "ui"
-  },
-  "ui.90195": {
-   "ar": "تذكير السداد الآلي",
-   "en": "Automated payment reminders",
-   "src": "ui"
-  },
-  "ui.90196": {
-   "ar": "تذكيرات مستحقة (لسه ماتبعتتش)",
-   "en": "Due reminders (not sent yet)",
-   "src": "ui"
-  },
-  "ui.90197": {
-   "ar": "تركيب",
-   "en": "Install",
-   "src": "ui"
-  },
-  "ui.90198": {
-   "ar": "تركيب إطار",
-   "en": "Install tyre",
-   "src": "ui"
-  },
-  "ui.90199": {
-   "ar": "تعبئات",
-   "en": "Fills",
-   "src": "ui"
-  },
-  "ui.90200": {
-   "ar": "تكلفة/كم",
-   "en": "Cost/km",
-   "src": "ui"
-  },
-  "ui.90201": {
-   "ar": "جاري الفحص…",
-   "en": "Checking…",
-   "src": "ui"
-  },
-  "ui.90202": {
-   "ar": "حد التنبيه %",
-   "en": "Alert threshold %",
-   "src": "ui"
-  },
-  "ui.90203": {
-   "ar": "خرجت",
-   "en": "Out",
-   "src": "ui"
-  },
-  "ui.90204": {
-   "ar": "خروج بالتة ",
-   "en": "Send pallet ",
-   "src": "ui"
-  },
-  "ui.90205": {
-   "ar": "خلع",
-   "en": "Remove",
-   "src": "ui"
-  },
-  "ui.90206": {
-   "ar": "خلع إطار ",
-   "en": "Remove tyre ",
-   "src": "ui"
-  },
-  "ui.90207": {
-   "ar": "درجة ",
-   "en": "Tier ",
-   "src": "ui"
-  },
-  "ui.90208": {
-   "ar": "رجعت",
-   "en": "Returned",
-   "src": "ui"
-  },
-  "ui.90209": {
-   "ar": "رجوع بالتة ",
-   "en": "Return pallet ",
-   "src": "ui"
-  },
-  "ui.90210": {
-   "ar": "رصيد العملاء",
-   "en": "Client balances",
-   "src": "ui"
-  },
-  "ui.90211": {
-   "ar": "رفع طلبات بالجملة",
-   "en": "Bulk request upload",
    "src": "ui"
   },
   "ui.90212": {

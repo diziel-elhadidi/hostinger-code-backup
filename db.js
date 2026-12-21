@@ -239,7 +239,7 @@ function migrate() {
   try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_uq ON users(lower(username))'); } catch (e) { console.error('H8 index users_username_lower_uq skipped (تكرار موجود):', e.message); }
   if (!db.prepare('PRAGMA table_info(signups)').all().some(r => r.name === 'marketing_ok')) db.exec('ALTER TABLE signups ADD COLUMN marketing_ok INTEGER DEFAULT 0; ALTER TABLE signups ADD COLUMN marketing_at TEXT');   // PH-01-F03: موافقة تسويقية اختيارية، غير مفعّلة افتراضيًا
   // p83: تتبع المصدر على التسجيلات (أعمدة جديدة فقط)
-  { const hs = new Set(db.prepare('PRAGMA table_info(signups)').all().map(r => r.name)); for (const c of ['src_channel', 'referrer', 'utm', 'heard_from']) if (!hs.has(c)) db.exec(`ALTER TABLE signups ADD COLUMN ${c} TEXT`); }
+  { const hs = new Set(db.prepare('PRAGMA table_info(signups)').all().map(r => r.name)); for (const c of ['src_channel', 'referrer', 'utm', 'heard_from', 'campaign']) if (!hs.has(c)) db.exec(`ALTER TABLE signups ADD COLUMN ${c} TEXT`); }   // campaign = UJ-ADS-4 (2026-12-21): كود الحملة اللي جاء منه التسجيل
   if (!db.prepare('PRAGMA table_info(signups)').all().some(r => r.name === 'agent')) db.exec('ALTER TABLE signups ADD COLUMN agent TEXT');   // كود وكيل ديزل اللي جاب المتقدّم (لو سجّل من رابط الوكيل)
   // P7 (20 ديسمبر 2026): place_distances كان ناقص من كل الهجرات — disttable/geocatalog/places بيقروا ويكتبوا فيه، فأي قاعدة جديدة كانت بترجع 500 على تعديل النقلات
   db.exec('CREATE TABLE IF NOT EXISTS place_distances (a_code TEXT NOT NULL, b_code TEXT NOT NULL, km REAL, minutes REAL, duration_min REAL, truck_empty_min REAL, truck_loaded_min REAL, source TEXT, computed_at TEXT, PRIMARY KEY (a_code,b_code))');

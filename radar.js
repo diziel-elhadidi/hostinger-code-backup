@@ -44,11 +44,13 @@ function emptyTrucks() {
   const rows = D.db.prepare("SELECT code, head_plate, type, tons, status, supplier, owner1, agent FROM trucks WHERE COALESCE(is_archived,0)=0" + D.noTest('trucks')).all();
   const busy = new Set(D.db.prepare("SELECT DISTINCT truck FROM operations WHERE COALESCE(truck,'')<>'' AND status NOT IN " + BUSY).all().map((r) => r.truck));
   const pos = new Map(D.db.prepare('SELECT truck,lat,lng,acc,speed,ts,source,driver FROM truck_positions').all().map((r) => [r.truck, r]));
+  // UJ-DEP-22 (2026-12-21): الوكيل المسؤول عن العربية بيظهر بالاسم في الرادار — مش كود لوحده
+  let agents = new Map(); try { agents = new Map(D.db.prepare('SELECT code, name FROM agents WHERE 1=1' + D.noTest('agents')).all().map((r) => [r.code, r.name])); } catch (e) { agents = new Map(); }
   const now = Date.now();
   return rows.filter((t) => !busy.has(t.code)).map((t) => {
     const p = pos.get(t.code) || null; const age = p ? Math.max(0, Math.round((now - p.ts) / 60000)) : null;
     return { truck: t.code, plate: t.head_plate || '', type: t.type || '', tons: t.tons == null ? null : +t.tons, status: t.status || '',
-      supplier: t.supplier || '', owner: t.owner1 || '', agent: t.agent || '',
+      supplier: t.supplier || '', owner: t.owner1 || '', agent: t.agent || '', agent_name: t.agent ? (agents.get(t.agent) || '') : '',
       last: p ? { lat: p.lat, lng: p.lng, acc: p.acc, speed: p.speed, at: new Date(p.ts).toISOString(), age_min: age, state: age <= STALE_MIN ? 'live' : 'stale', source: p.source, driver: p.driver } : null };
   });
 }
