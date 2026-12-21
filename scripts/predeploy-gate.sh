@@ -27,7 +27,7 @@ declare -a NAMES RESULTS TIMES
 step() {
   local name="$1"; shift
   local t0=$(date +%s)
-  ( cd "$RUN" && timeout "$1" "${@:2}" ) > "$RUN/step.log" 2>&1
+  ( cd "$RUN" && timeout "$1" "${@:2}" ) 2>&1 | tee "$RUN/step.log" | grep --line-buffered -E "^(OK|FAIL|SKIP) |✗" | sed "s/^/    /" 
   local rc=$?
   local t1=$(date +%s); local dt=$((t1-t0))
   local res="PASS"
@@ -43,7 +43,7 @@ step() {
 step "i18n-logic-values" 600 node scripts/i18n-logic-values.js
 
 # ٢) كل التيستات (نفس sweep الـregression: test/*.test.js)
-step "regression-sweep (كل التيستات)" 2400 node test/run-all.js
+step "regression-sweep (كل التيستات)" 5400 node test/run-all.js   # 2026-12-21: السقف ٤٠ دقيقة كان بيقطع السويب (٤٧١ تيست)
 
 # ٣) حارس الشيت — محتاج أسرار الـCI (مش موجودة محليًا)
 if [ -n "${SHEET_SYNC_KEY:-}" ] && [ -n "${SHEET_SYNC_URL:-}" ]; then
