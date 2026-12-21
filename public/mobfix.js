@@ -58,7 +58,27 @@
     side.appendChild(a);
   }
 
+  // 2026-12-21: ارتفاع هيدر الموبايل الحقيقي في متغيّر CSS — شريط الأقسام بيلزق تحته بالظبط
+  function topH() {
+    var m = document.querySelector('.mtop');
+    var h = m ? Math.round(m.getBoundingClientRect().height) : 0;
+    if (h > 0) document.documentElement.style.setProperty('--dz-mtop-h', h + 'px');
+  }
+
+  // 2026-12-21: عرض أول عمود في كل جدول — العمود التاني بيلزق بعده وإنت بتسحب الجدول أفقي
+  function colW() {
+    var ts = document.querySelectorAll('.tbl table');
+    for (var i = 0; i < ts.length; i++) {
+      var th = ts[i].querySelector('thead th');
+      if (!th) continue;
+      var w = Math.round(th.getBoundingClientRect().width);
+      if (w > 0) ts[i].style.setProperty('--dz-c1w', w + 'px');
+    }
+  }
+
   function run() {
+    try { topH(); } catch (e) {}
+    try { colW(); } catch (e) {}
     try { foldDash(); } catch (e) {}
     try { foldOps(); } catch (e) {}
     try { guideToMenu(); } catch (e) {}
@@ -68,5 +88,6 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', soon);
   else soon();
   window.addEventListener('hashchange', soon);
+  window.addEventListener('resize', soon);
   // أُزيل MutationObserver (2026-12-06): كان بيعيد ترتيب الصفحة مع كل تغيير فيلفّ في حلقة على الموبايل ويعلّق التطبيق
 })();
