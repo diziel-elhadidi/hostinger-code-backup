@@ -46,7 +46,7 @@ const beWrite = (BE.match(/const WRITE = \[([^\]]+)\];/) || [])[1] || '';
 const list = (s) => s.split(',').map(x => x.trim().replace(/^'|'$/g, '')).filter(Boolean);
 const uiRead = list((APP.match(/const PAYPLAN_READ = \[([^\]]+)\];/) || [])[1] || '');
 const uiWrite = list((APP.match(/const PAYPLAN_WRITE = \[([^\]]+)\];/) || [])[1] || '');
-ok(list(beRead).length === 7, 'السيرفر بيحدد ٧ أدوار قراءة (' + list(beRead).join(' · ') + ')');
+ok(list(beRead).length === 8 && list(beRead).includes('sales_mgr'), 'السيرفر بيحدد ٨ أدوار قراءة (' + list(beRead).join(' · ') + ')');   // 2026-12-21: sales_mgr اتضاف للكود وده الصح — التيست كان متوقع ٧
 ok(JSON.stringify(list(beRead).sort()) === JSON.stringify(uiRead.sort()), 'أدوار القراءة في الشاشة = السيرفر بالحرف', list(beRead) + ' ≠ ' + uiRead);
 ok(JSON.stringify(list(beWrite).sort()) === JSON.stringify(uiWrite.sort()), 'أدوار التحصيل في الشاشة = السيرفر بالحرف', list(beWrite) + ' ≠ ' + uiWrite);
 

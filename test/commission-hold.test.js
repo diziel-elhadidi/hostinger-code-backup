@@ -3,10 +3,8 @@
 // in-process على الموديول مباشرةً (GOVERNANCE §١٧: مفيش سيرفر).
 const path = require('node:path'); const fs = require('node:fs'); const os = require('node:os');
 // في الـCI الحارس بيقبل مجلد بيانات اسمه dz-test-* جوه RUNNER_TEMP ومعاه ملف .drill (envguard.isDrillDir)
-const CI_DATA = process.env.DZ_ENVGUARD_CI === '1' || process.env.CI === 'true';
-const DIR = process.env.CH_DIR || (CI_DATA
-  ? path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'dz-test-commission-hold')
-  : path.join(__dirname, '..', '.chdata'));
+// 2026-12-21: كان بيعمل مجلد بنفسه (.chdata) وحارس البيئة بيرفضه — بقى يستخدم _drill.mk زي باقي التيستات
+const DIR = process.env.CH_DIR || require('./_drill').mk('ch-');
 if (path.resolve(DIR) === path.resolve(path.join(__dirname, '..'))) {
   throw new Error('CH_DIR لازم يكون مجلد بيانات منفصل، مش جذر الريبو');
 }

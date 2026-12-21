@@ -22,7 +22,16 @@ const DAY = 86400000;
   const R = require('../retention');
   const d = R.dry();
   ok('المسح الجاف بيلاقي حساب واحد قديم على الأقل', d.a >= 1, JSON.stringify(d));
+  // 2026-12-21 (بند ٤٩٠ + قرار محمد): الحذف التلقائي مقفول افتراضيًا. التيست بيثبت القفل،
+  // وبعدين بيفتح المفتاح صراحةً عشان يختبر المسح نفسه، وبيرجّع الإعداد زي ما كان.
+  let _locked = null; try { R.run(); } catch (e) { _locked = String((e && e.message) || e); }
+  ok('الحذف التلقائي مقفول افتراضيًا (قرار المالك)', /مقفول/.test(_locked || ''), _locked);
+  const _D = require('../db'); const _prev = (_D.getSettings() || {}).retention_enforce;
+  _D.setSetting('retention_enforce', '1');
+  if (!require('../retentiongate').enforceOn(_D.getSettings())) _D.setSetting('retention_enforce', 'on');
+  ok('المفتاح اتفتح صراحةً للاختبار', require('../retentiongate').enforceOn(_D.getSettings()));
   R.run();
+  try { _D.setSetting('retention_enforce', _prev == null ? '' : _prev); } catch (e) {}
   const a = db.prepare('SELECT email, phone, anonymized_at, active FROM users WHERE id=?').get(oldUser);
   const b = db.prepare('SELECT email, phone, anonymized_at FROM users WHERE id=?').get(newUser);
   ok('الحساب القديم: الإيميل والتليفون اتمسحوا واتعلم عليه anonymized_at', a && a.email === null && a.phone === null && a.anonymized_at != null, JSON.stringify(a));
