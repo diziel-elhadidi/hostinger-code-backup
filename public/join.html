@@ -80,7 +80,9 @@
 
   $('f').addEventListener('submit', function (e) {
     e.preventDefault();
+    var utm = {}; ['source', 'medium', 'campaign', 'term', 'content'].forEach(function (k) { var v = (q.get('utm_' + k) || '').trim(); if (v) utm[k] = v.slice(0, 60); });
     var body = { kind: kind, invite: code, name: $('name').value.trim(), phone: $('phone').value.trim(), email: $('email').value.trim(), marketing: $('marketing').checked };
+    if (Object.keys(utm).length) body.utm = utm;   // UJ-ADS-4: كود الحملة يوصل للتسجيل من رابط الإعلان
     if (kind !== 'supplier') body.password = $('password').value;
     else body.supplier_class = $('supplier_class').value;
     var tc = parseInt($('trucks_count').value, 10); if (tc > 0) body.trucks_count = tc;
