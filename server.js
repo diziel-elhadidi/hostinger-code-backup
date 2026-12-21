@@ -4557,7 +4557,8 @@ function startBackground() {
   try { require('./sla').start(); log('sla: started'); } catch (e) { log('sla ERR ' + e.message); console.error('sla timer', e.message); }   // مهلة الاستجابة والتصعيد: فحص كل ٣٠ دقيقة
   try { D.backup(); setInterval(() => D.backup(), 24 * 3600 * 1000).unref(); log('backup: ran + daily timer'); } catch (e) { log('backup ERR ' + e.message); }
 try { require('./licalert').start(); log('licalert: started'); } catch (e) { log('licalert ERR ' + e.message); }   // بند ٢: إشعارات انتهاء التراخيص ٣٠/١٥/٧/يوم
-  try { const _mon = require('./monitor').start(); log('monitor: ' + JSON.stringify(_mon)); } catch (e) { log('monitor ERR ' + e.message); }   // بند ٣٨٨: فحص كل دقيقة
+  try { const _mon = require('./monitor').start(); log('monitor: ' + JSON.stringify(_mon)); } catch (e) { log('monitor ERR ' + e.message); }
+  try { require('./nightly').start(); log('nightly: started'); } catch (e) { log('nightly ERR ' + e.message); console.error('nightly timer', e.message); }   // 2026-12-21: النسخة الليلية كان ليها start() ومحدش بينادي عليه — عشان كده الجوب وقف. دلوقتي بيشتغل من التطبيق نفسه (مفيش cron/systemd).   // بند ٣٨٨: فحص كل دقيقة
   try { require('./devices'); log('devices: loaded'); } catch (e) { log('devices ERR ' + e.message); }
   for (const [n, m] of [['activity', './activity'], ['adhan', './adhan'], ['actlog', './actlog'], ['automation', './automation'], ['hr', './hr'], ['nightly', './nightly'], ['podpurge', './podpurge'], ['licgate', './licgate'], ['telegrambot', './telegrambot'], ['advisorbot', './advisorbot'], ['chatbot', './chatbot'], ['drvsess', './drvsess']]) {
     try { require(m).start(); log(n + ': started'); } catch (e) { log(n + ' ERR ' + e.message); console.error('bg ' + n, e.message); }
