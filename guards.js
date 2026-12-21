@@ -45,4 +45,24 @@ function loginGuard(u, ctx, deps) {
 
   return og && og.ok ? { status: 0, action: og.action, msg: og.msg || null } : null;
 }
-module.exports = { loginGuard, defaultLockdownOn, defaultIsLockOwner };
+// 2026-12-21 (قرار محمد عبر main): التحقق لا يمنع الدخول — يمنع العمليات الحساسة بس.
+// «متحقق» = إيميل مؤكد أو موبايل مؤكد. غير كده: تحويل فلوس · صرف مورد · اعتماد/إقفال · تعديل مالي · صلاحيات.
+const VERIFY_SENSITIVE = [
+  ['wallet', ['POST', 'PUT', 'DELETE']], ['payout', ['POST', 'PUT']], ['transfer', ['POST', 'PUT']],
+  ['settle', ['POST', 'PUT']], ['approve', ['POST', 'PUT']], ['close', ['POST', 'PUT']],
+  ['itperms', ['POST', 'PUT', 'DELETE']], ['users', ['POST', 'PUT', 'DELETE']], ['pricing', ['PUT']],
+];
+const VERIFY_MSG = 'لازم تأكيد حسابك الأول (إيميل أو موبايل) قبل العملية دي. افتح «حسابي» واضغط «تأكيد الحساب».';
+function isVerified(u) {
+  if (!u) return true;
+  if (u.role === 'admin') return true;   // المالك/الإدارة العليا مش بيتقفلوا — حساب المالك إيميله غير متحقق على برود
+  return Number(u.email_verified) === 1 || Number(u.phone_verified) === 1;
+}
+function verifyGate(u, p, method) {
+  if (!u || isVerified(u)) return null;
+  const seg = String((p && p[0]) || ''), m = String(method || '').toUpperCase();
+  const hit = VERIFY_SENSITIVE.find((x) => x[0] === seg && x[1].includes(m));
+  return hit ? { need_verify: true, msg: VERIFY_MSG } : null;
+}
+
+module.exports = { loginGuard, verifyGate, isVerified, VERIFY_MSG, defaultLockdownOn, defaultIsLockOwner };
