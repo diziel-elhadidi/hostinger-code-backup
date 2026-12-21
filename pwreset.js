@@ -9,14 +9,21 @@
 const crypto = require('crypto'); const D = require('./db'); const ML = require('./mail'); const PW = require('./password');
 D.db.exec('CREATE TABLE IF NOT EXISTS pw_reset (user_id INTEGER PRIMARY KEY, hash TEXT NOT NULL, expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, sent_at INTEGER NOT NULL, req_count INTEGER NOT NULL DEFAULT 1, req_window INTEGER NOT NULL, verified INTEGER NOT NULL DEFAULT 0, rtoken TEXT)');
 { const pc = new Set(D.db.prepare('PRAGMA table_info(pw_reset)').all().map((r) => r.name));
-  if (!pc.has('csalt')) D.db.exec('ALTER TABLE pw_reset ADD COLUMN csalt TEXT'); }   // 2026-12-08 (أمن): ملح عشوائي لكل كود
+  if (!pc.has('csalt')) D.db.exec('ALTER TABLE pw_reset ADD COLUMN csalt TEXT');
+  if (!pc.has('ltoken')) D.db.exec('ALTER TABLE pw_reset ADD COLUMN ltoken TEXT');   // 2026-12-21 (طلب محمد): لينك استرجاع ٣٠ دقيقة مرة واحدة
+  if (!pc.has('lexp')) D.db.exec('ALTER TABLE pw_reset ADD COLUMN lexp INTEGER'); }   // 2026-12-08 (أمن): ملح عشوائي لكل كود
 D.db.exec('CREATE TABLE IF NOT EXISTS pw_email_req (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, email TEXT NOT NULL, phone TEXT, ip TEXT, at TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'pending\', decided_by TEXT, decided_at TEXT)');   // D8: طلبات إضافة إيميل لحساب قديم مالوش إيميل
-const TTL = 10 * 60 * 1000, MAX_TRIES = 5, COOLDOWN = 60 * 1000, MAX_REQ_HOUR = 3;
+const TTL = 10 * 60 * 1000, LINK_TTL = 30 * 60 * 1000, MAX_TRIES = 5, COOLDOWN = 60 * 1000, MAX_REQ_HOUR = 3;
 const STAFF_ROLES = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data', 'hr'];
-const MANUAL_ONLY = ['elhadidi', 'admin']; // 52025663: المالك وadmin يدوي فقط، ممنوع الاسترجاع الذاتي
+const MANUAL_ONLY = ['admin']; // 2026-12-21 (طلب محمد): المالك بقى يقدر يسترجع بنفسه من الإيميل — admin العام يفضل يدوي
 const NO_EMAIL_MSG = 'هذا الحساب ليس له إيميل — تواصل مع الدعم';
 const MANUAL_MSG = 'استرجاع كلمة المرور لهذا الحساب يدوي — تواصل مع الدعم';
 const GENERIC = 'إن كان هذا الحساب موجودًا وله إيميل، فسيصله كود من 6 أرقام خلال دقائق. لم يصلك؟ تأكد من الاسم أو تواصل مع مدير النظام.';
+function baseUrl() {   // أساس اللينك في إيميل الاسترجاع
+  const e = String(process.env.DIZIEL_BASE_URL || '').trim(); if (e) return e.replace(/\/$/, '');
+  try { if (D.isTestEnv()) return 'https://test.diziel.app'; } catch (x) {}
+  return 'https://dashboard.diziel.app';
+}
 const hashOf = (u, code, salt) => crypto.createHash('sha256').update(`${salt || ''}|${u.id}|${u.salt || ''}|${code}`).digest('hex');
 const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
 function findUser(key) {
@@ -41,8 +48,10 @@ async function request(key) {
   const code = String(crypto.randomInt(100000, 1000000));
   const csalt = crypto.randomBytes(12).toString('hex');
   const cnt = row && now - row.req_window < 3600000 ? row.req_count + 1 : 1;
-  D.db.prepare('INSERT OR REPLACE INTO pw_reset(user_id,hash,expires,attempts,sent_at,req_count,req_window,verified,rtoken,csalt) VALUES(?,?,?,?,?,?,?,0,NULL,?)').run(u.id, hashOf(u, code, csalt), now + TTL, 0, now, cnt, now, csalt);
-  const ok = await mailTo(u, 'كود استرجاع كلمة المرور — ديزل', [`كود الاسترجاع: ${code}`, 'الكود صالح 10 دقايق ويُستخدم مرة واحدة.', 'لو ما طلبتش استرجاع كلمة المرور، تجاهل الرسالة وكلمة مرورك زي ما هي.']);
+  const lt = crypto.randomBytes(24).toString('hex');
+  D.db.prepare('INSERT OR REPLACE INTO pw_reset(user_id,hash,expires,attempts,sent_at,req_count,req_window,verified,rtoken,csalt,ltoken,lexp) VALUES(?,?,?,?,?,?,?,0,NULL,?,?,?)').run(u.id, hashOf(u, code, csalt), now + TTL, 0, now, cnt, now, csalt, sha(lt), now + LINK_TTL);
+  const link = baseUrl() + '/reset.html?t=' + lt;
+  const ok = await mailTo(u, 'استرجاع كلمة المرور — ديزل', [`افتح هذا الرابط وحدد كلمة مرور جديدة: ${link}`, 'الرابط صالح 30 دقيقة ويُستخدم مرة واحدة.', `أو اكتب الكود: ${code} (صالح 10 دقايق).`, 'لو ما طلبتش استرجاع كلمة المرور، تجاهل الرسالة وكلمة مرورك زي ما هي.']);
   D.audit(u.username, 'pw_reset_request', 'users', u.username, { sent: ok, why: ok ? 'sent' : 'mail_failed' });
   return { msg: GENERIC };
 }
@@ -60,10 +69,11 @@ function verify(key, code) {
 }
 // 3) تعيين كلمة المرور الجديدة بالـreset_token. استخدام واحد، وبيمسح كل الجلسات ويبعت تنبيه.
 async function confirm(token, pw1, pw2) {
-  const t = String(token || ''); if (!/^[a-f0-9]{48}$/.test(t)) return { error: 'انتهت صلاحية الاسترجاع. اطلب كود جديد.' };
-  const row = D.db.prepare('SELECT * FROM pw_reset WHERE rtoken=?').get(sha(t));
+  const t = String(token || ''); if (!/^[a-f0-9]{48}$/.test(t)) return { error: 'انتهت صلاحية الاسترجاع. اطلب رابطًا جديدًا.' };
+  let row = D.db.prepare('SELECT * FROM pw_reset WHERE rtoken=?').get(sha(t));
+  if (!row || !row.verified || Date.now() > row.expires) row = D.db.prepare('SELECT * FROM pw_reset WHERE ltoken=? AND lexp>?').get(sha(t), Date.now());   // 2026-12-21: توكن اللينك (٣٠ دقيقة، مرة واحدة)
   const u = row && D.db.prepare('SELECT * FROM users WHERE id=?').get(row.user_id);
-  if (!row || !u || !row.verified || Date.now() > row.expires) return { error: 'انتهت صلاحية الاسترجاع. اطلب كود جديد.' };
+  if (!row || !u) return { error: 'انتهت صلاحية الاسترجاع. اطلب رابطًا جديدًا.' };
   if (String(pw1) !== String(pw2)) return { error: 'كلمتا السر غير متطابقتين' };
   const weak = PW.weakReason(String(pw1), { staff: STAFF_ROLES.includes(u.role), username: u.username, phone: u.phone, name: u.name });
   if (weak) return { error: weak };
