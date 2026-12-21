@@ -120,9 +120,15 @@ function hasCompletedTrip(code) {
     return !!(r && +r.c > 0);
   } catch (e) { return true; }
 }
+// 2026-12-21 (عيب: «التأمين» مش بتتحسب): الشاشة بترفع بأسماء DOC_KINDS («التأمين» · «بطاقة / سجل تجاري»)
+// والبوابة كانت بتدوّر على «تأمين» · «بطاقة / سجل تجاري» بالحرف — فكل تأمين مرفوع ومعتمد عمره ما اتحسب.
+// المطابقة بقت على الشكل المطبَّع (بدون «ال» التعريف وبدون مسافات زايدة)، والاسم الأصلي لسه بيتحفظ زي ما هو.
+const _nk = (s) => String(s || '').replace(/\s+/g, ' ').trim().replace(/^ال/, '');
 function approvedDoc(code, kind) {
   try {
-    return db().db.prepare("SELECT id, expiry, review FROM attachments WHERE entity='drivers' AND ref_code=? AND kind=? AND COALESCE(review,'')='معتمد' ORDER BY id DESC LIMIT 1").get(String(code), String(kind)) || null;
+    const rows = db().db.prepare("SELECT id, expiry, review, kind FROM attachments WHERE entity='drivers' AND ref_code=? AND COALESCE(review,'')='معتمد' ORDER BY id DESC").all(String(code));
+    const want = _nk(kind);
+    return rows.find((r) => _nk(r.kind) === want) || null;
   } catch (e) { return null; }
 }
 function firstTripDocsCheck(row, today) {
