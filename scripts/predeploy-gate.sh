@@ -15,6 +15,7 @@ DEPLOY=0
 for a in "$@"; do [ "$a" = "--deploy" ] && DEPLOY=1; done
 
 SHA=$(git -C "$REPO" rev-parse --short HEAD) || { echo "مش قادر أقرا الكوميت"; exit 2; }
+export GATE_SHA=$(git -C "$REPO" rev-parse HEAD)   # 2026-12-21: النسخة بتتنسخ من غير .git — التيستات بتقرا الكوميت من هنا
 RUN="$TESTROOT/gate-$(date -u +%Y%m%dT%H%M%S)"
 mkdir -p "$RUN" || exit 2
 echo "بوابة الرفعة — كوميت $SHA — $(date -u +%FT%TZ)"

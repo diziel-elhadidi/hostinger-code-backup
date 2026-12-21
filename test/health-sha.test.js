@@ -2,7 +2,8 @@ const assert = require('node:assert');
 const { execSync } = require('node:child_process');
 const H = require('../health');
 let n = 0; const ok = (m) => { n++; console.log('OK ' + m); };
-const real = execSync('git rev-parse HEAD', { cwd: __dirname + '/..' }).toString().trim().slice(0, 10);
+// 2026-12-21: نسخة البوابة بتتنسخ من غير .git — البوابة بتبعت GATE_SHA، وبنسقط على git لو مش موجود
+const real = String(process.env.GATE_SHA || '').trim().slice(0, 10) || execSync('git rev-parse HEAD', { cwd: __dirname + '/..' }).toString().trim().slice(0, 10);
 assert.ok(H.BUILD_SHA, 'BUILD_SHA not computed');
 assert.strictEqual(H.BUILD_SHA.slice(0, 10), real);
 ok('BUILD_SHA = real git sha (' + real + ')');

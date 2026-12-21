@@ -1,6 +1,8 @@
 'use strict';
 // test/items-batch3.test.js — UJ-PLN-9 خطة التطوير (إنشاء · قراءة · تجميد بقرار مرجعي)
 process.env.NODE_ENV = process.env.NODE_ENV || 'test';
+// 2026-12-21: مجلد بيانات دريل بدل <repo>/data — البوابة بتنسخ الكود لمسار مش معروف للحارس
+process.env.DATA_DIR = process.env.DATA_DIR || require('./_drill').mk('itemb3-');
 const D = require('../db');
 const DP = require('../devplan');
 let pass = 0, fail = 0;

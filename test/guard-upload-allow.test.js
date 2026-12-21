@@ -12,7 +12,7 @@ const path = require('node:path');
 let fails = 0;
 const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else console.log('✓ ' + l); };
 
-const DIR = path.join(os.tmpdir(), 'dz-test-guardup');
+const DIR = require('./_drill').mk('guardup-');   // 2026-12-21: دريل تحت شجرة التيست — /tmp مرفوض
 fs.rmSync(DIR, { recursive: true, force: true });
 fs.mkdirSync(DIR, { recursive: true });
 fs.writeFileSync(path.join(DIR, '.drill'), '');

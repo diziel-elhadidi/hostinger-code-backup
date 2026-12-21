@@ -40,6 +40,8 @@ const histOf = (id) => D.db.prepare('SELECT id,item_id,at,by,action,field,before
 const histAll = (n) => D.db.prepare('SELECT h.id,h.item_id,h.at,h.by,h.action,h.field,h.before,h.after,h.decision_txt,p.title FROM dev_plan_hist h LEFT JOIN dev_plan p ON p.id=h.item_id ORDER BY h.id DESC LIMIT ?').all(Math.min(+n || 100, 500));
 // هيكل الخطط (طلب المالك 50048606 و50050414): خطط متعددة، كل خطة ليها اسم ومراحل، وكل قسم له خطته. خطة تطوير النظام = الخطة رقم 1 بمراحلها 1-3.
 D.db.exec('CREATE TABLE IF NOT EXISTS dev_plans (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, kind TEXT NOT NULL, dept TEXT, note TEXT, created_by TEXT, created_at TEXT)');
+// 2026-12-21: الجدول كان مفيهوش owner وsavePlan بيكتبه — كل حفظ لخطة كان بيرمي «no column named owner»
+try { const _pc = new Set(D.db.prepare("PRAGMA table_info('dev_plans')").all().map(r => r.name)); if (!_pc.has('owner')) D.db.exec('ALTER TABLE dev_plans ADD COLUMN owner TEXT'); } catch (e) { try { console.error('devplan owner col', e && e.message); } catch (e2) {} }
 D.db.exec('CREATE TABLE IF NOT EXISTS dev_plan_phases (plan_id INTEGER NOT NULL, no INTEGER NOT NULL, name TEXT NOT NULL, PRIMARY KEY(plan_id, no))');
 if (!D.db.prepare('PRAGMA table_info(dev_plan)').all().some(c => c.name === 'plan_id')) D.db.exec('ALTER TABLE dev_plan ADD COLUMN plan_id INTEGER NOT NULL DEFAULT 1');
 if (!D.db.prepare('SELECT 1 FROM dev_plans WHERE id=1').get()) { D.db.prepare("INSERT INTO dev_plans(id,name,kind,dept,note,created_by,created_at) VALUES(1,'خطة تطوير النظام','system',NULL,'تطوير النظام نفسه: الرفعات والباتشات والتطبيق','النظام',?)").run(new Date().toISOString());
