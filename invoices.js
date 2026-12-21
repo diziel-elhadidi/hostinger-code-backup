@@ -464,8 +464,8 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   let _split = null;
   try {
     const PL = require('./pricelayer');
-    const _price = o.client_price != null ? N(o.client_price) : subtotal;
-    const _ins = PL.premiumOf(o);   // قرار محمد ٢١ ديسمبر (نهائي): الوعاء = الريت − القسط، والتوزيع من الوعاء
+    const _price = (o.client_price != null ? N(o.client_price) : subtotal) + PL.premiumOf(o);   // الوعاء قبل الضريبة = الريت + قسط التأمين
+    const _ins = 0;   // قرار محمد ٢١ ديسمبر (نهائي): الوعاء = الريت + القسط، بلا خصم — القسط مدفون في الإجمالي
     _split = PL.splitPrice(_price, String(o.case_key || 'single'), null, _ins);
     if (_split && _split.ok) audit(user, 'invoice_pricelayer_check', opCode, { subtotal: subtotal, split_invoice: _split.invoice, split_cost_budget: _split.cost_budget, diff: r2(_split.invoice - subtotal), insurance: _ins });
     else audit(user, 'invoice_pricelayer_check_fail', opCode, { subtotal: subtotal, code: (_split && _split.code) || null, price: _price });
