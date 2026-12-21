@@ -15,7 +15,10 @@ function mode(name) {
   let v = '';
   try { v = String((D.getSettings() || {})[key(name)] || '').trim().toLowerCase(); } catch (e) { v = ''; }
   if (!MODES.includes(v)) v = String(process.env[String(name).toUpperCase() + '_GATE_MODE'] || '').trim().toLowerCase();
-  return MODES.includes(v) ? v : DEF_MODE;
+  if (MODES.includes(v)) return v;
+  // 2026-12-21 (بند ٣٦٦): بوابة التعاقد التزام مش تحذير — تقفل افتراضيًا، والباقي زي ما هو.
+  const HARD = { contractgate: 'block' };
+  return HARD[name] || DEF_MODE;
 }
 function log(name, ref, detail) {
   try {
