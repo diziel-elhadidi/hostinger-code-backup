@@ -2158,6 +2158,7 @@ async function apiInner(req, res, url) {
     for (const [k, ok] of Object.entries(PREFS)) if (k in b) { if (!ok.includes(b[k])) throw bad('قيمة غير صحيحة'); if (cur[k] !== b[k]) { cur[k] = b[k]; _touched = true; } }
     if (!_touched) return send(res, 200, { ok: true, changed: false, prefs: cur, note: 'لم يتغير أي تفضيل — لم يُحفظ شيء.' });
     D.db.prepare('UPDATE users SET prefs=? WHERE id=?').run(JSON.stringify(cur), u.id);
+    try { D.bump(); } catch (e) {}   // 2026-12-21: كاش /api/meta مفتاحه نسخة البيانات — من غير bump التفضيل الجديد مايوصلش للعميل، وboot بيرجّع اللغة القديمة بعد الريلود (عيب تبديل EN→عربي)
     D.audit(u.username, 'prefs', 'users', u.username, { prefs: cur });
     return send(res, 200, { ok: true, changed: true, prefs: cur });
   }
