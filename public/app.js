@@ -2619,6 +2619,8 @@ async function route() {
     else if (k === 'myroom') { if (typeof window.pageMyRoom === 'function') await window.pageMyRoom(main); else main.append(h('p', { class: 'err' }, 'صفحة غرفتي لم تُحمّل.')); }
     else if (k === 'team') { if (typeof window.pageTeamTasks === 'function') await window.pageTeamTasks(main); else main.append(h('p', { class: 'err' }, 'صفحة مهام الفريق لم تُحمّل.')); }
     else if (k === 'instinct') { if (typeof window.pageInstinct === 'function') await window.pageInstinct(main); else main.append(h('p', { class: 'err' }, 'صفحة الوكيل لم تُحمّل.')); }
+    else if (k === 'bol' && !parts[1]) main.append(h('div', { class: 'card' }, h('h3', {}, 'اختار نقلة'), h('p', { class: 'muted' }, 'شاشة البوليصة بتفتح على نقلة محددة — مش لوحدها. افتح القايمة واختار نقلة، أو استخدم #/bol/<كود النقلة>.'), h('a', { class: 'btn sm', href: '#/bols' }, 'قايمة البوالص')));   // 2026-12-21 (أمر main): #/bol من غير كود نقلة كان بيقول «الصفحة غير موجودة»
+    else if (k === 'settings' || k === 'fuel' || k === 'parts') main.append(h('div', { class: 'card' }, h('h3', {}, 'مش عندك صلاحية الشاشة دي'), h('p', { class: 'muted' }, 'الشاشة «' + ((typeof LBL !== 'undefined' && LBL[k]) ? LBL[k] : k) + '» مش متاحة لدورك الحالي — ودي مش صفحة مفقودة ولا عيب في النظام. لو محتاجها اطلبها من مدير النظام.'), h('a', { class: 'btn sm', href: '#/dashboard' }, 'الرجوع للوحة التحكم')));   // 2026-12-21 (أمر main): رسالة صلاحية واضحة بدل «الصفحة غير موجودة» لما الشرط بيرفض الدور
     else if (S.meta.entities[k]) await pageEntity(main, k, parts[1]);
     else if (permCard(k, main)) { }
     else if (!permCard(k, main)) main.append(h('p', {}, 'الصفحة غير موجودة'));

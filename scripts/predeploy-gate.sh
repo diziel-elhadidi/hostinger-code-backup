@@ -1,0 +1,87 @@
+#!/bin/bash
+# ============================================================================
+# 2026-12-21 (أمر main): بوابة الرفعة المحلية — بديل الـCI اللي واقف على الفواتير.
+#   أمر واحد: يشغّل كل التيستات اللي الـworkflows بتشغلها، وأي فشل = ممنوع النشر.
+#   الاستخدام:
+#     scripts/predeploy-gate.sh            # فحص بس
+#     scripts/predeploy-gate.sh --deploy   # فحص، ولو كله عدّى ينشر ويطبع الـsha
+# ============================================================================
+set -uo pipefail
+export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
+REPO="${REPO:-/home/u203575446/work/src-publish}"
+TESTROOT="/home/u203575446/domains/test.diziel.app"
+BACKUPS="/home/u203575446/private-backups-diziel"
+DEPLOY=0
+for a in "$@"; do [ "$a" = "--deploy" ] && DEPLOY=1; done
+
+SHA=$(git -C "$REPO" rev-parse --short HEAD) || { echo "مش قادر أقرا الكوميت"; exit 2; }
+RUN="$TESTROOT/gate-$(date -u +%Y%m%dT%H%M%S)"
+mkdir -p "$RUN" || exit 2
+echo "بوابة الرفعة — كوميت $SHA — $(date -u +%FT%TZ)"
+echo "نسخة الفحص: $RUN"
+rsync -a --exclude node_modules --exclude .git --exclude 'ops-data' "$REPO/" "$RUN/" || { echo "FAIL نسخ الكود"; exit 2; }
+[ -d "$REPO/node_modules" ] && ln -sfn "$REPO/node_modules" "$RUN/node_modules"
+
+FAILED=0
+declare -a NAMES RESULTS TIMES
+step() {
+  local name="$1"; shift
+  local t0=$(date +%s)
+  ( cd "$RUN" && timeout "$1" "${@:2}" ) > "$RUN/step.log" 2>&1
+  local rc=$?
+  local t1=$(date +%s); local dt=$((t1-t0))
+  local res="PASS"
+  if [ $rc -eq 124 ]; then res="FAIL(timeout)"; FAILED=1
+  elif [ $rc -eq 2 ]; then res="SKIP"
+  elif [ $rc -ne 0 ]; then res="FAIL"; FAILED=1; fi
+  NAMES+=("$name"); RESULTS+=("$res"); TIMES+=("${dt}s")
+  printf '%-42s %-14s %ss\n' "$name" "$res" "${dt}"
+  if [ "$res" != "PASS" ] && [ "$res" != "SKIP" ]; then tail -12 "$RUN/step.log" | sed 's/^/    /'; fi
+}
+
+# ١) بوابة قيم المنطق (i18n-gate + خطوة regression)
+step "i18n-logic-values" 600 node scripts/i18n-logic-values.js
+
+# ٢) كل التيستات (نفس sweep الـregression: test/*.test.js)
+step "regression-sweep (كل التيستات)" 2400 node test/run-all.js
+
+# ٣) حارس الشيت — محتاج أسرار الـCI (مش موجودة محليًا)
+if [ -n "${SHEET_SYNC_KEY:-}" ] && [ -n "${SHEET_SYNC_URL:-}" ]; then
+  step "sheet-guard" 1800 node tools/sheet-guard/guard.mjs --run-tests --budget 1500 --test-timeout 180 --url "$SHEET_SYNC_URL" --header "X-Sync-Key: $SHEET_SYNC_KEY"
+else
+  NAMES+=("sheet-guard"); RESULTS+=("SKIP(مفيش أسرار)"); TIMES+=("0s")
+  printf '%-42s %-14s\n' "sheet-guard" "SKIP(مفيش أسرار)"
+fi
+
+# ٤) النسخة الاحتياطية: آخر نسخة موجودة وسليمة
+t0=$(date +%s)
+LAST=$(ls -t "$BACKUPS"/pre-seed-*.db "$BACKUPS"/*.db 2>/dev/null | head -1)
+if [ -n "$LAST" ] && [ -s "$LAST" ]; then
+  INT=$(sqlite3 "$LAST" "PRAGMA integrity_check;" 2>/dev/null | head -1)
+  if [ "$INT" = "ok" ]; then
+    NAMES+=("نسخة احتياطية"); RESULTS+=("PASS"); TIMES+=("$(( $(date +%s)-t0 ))s")
+    printf '%-42s %-14s %s\n' "نسخة احتياطية" "PASS" "$(basename "$LAST")"
+  else
+    NAMES+=("نسخة احتياطية"); RESULTS+=("FAIL"); TIMES+=("$(( $(date +%s)-t0 ))s"); FAILED=1
+    printf '%-42s %-14s %s\n' "نسخة احتياطية" "FAIL" "integrity=$INT"
+  fi
+else
+  NAMES+=("نسخة احتياطية"); RESULTS+=("FAIL"); TIMES+=("0s"); FAILED=1
+  printf '%-42s %-14s\n' "نسخة احتياطية" "FAIL(مفيش نسخة)"
+fi
+
+echo
+if [ $FAILED -ne 0 ]; then
+  echo "النتيجة: ممنوع النشر — فيه فشل. الكوميت $SHA ما اتنشرش."
+  exit 1
+fi
+echo "النتيجة: كل الفحوص عدّت — الكوميت $SHA جاهز للنشر."
+if [ $DEPLOY -eq 1 ]; then
+  PROD_SHA=$(git -C /home/u203575446/domains/dashboard.diziel.app/hbuilds/current/nodejs rev-parse --short HEAD)
+  echo "بنشر فوق $PROD_SHA ..."
+  bash "$REPO/ops/deploy-guarded.sh" "$PROD_SHA" || { echo "النشر فشل"; exit 1; }
+  NEW=$(git -C /home/u203575446/domains/dashboard.diziel.app/hbuilds/current/nodejs rev-parse --short HEAD)
+  echo "DEPLOYED $NEW"
+fi
+rm -rf "$RUN" 2>/dev/null
+exit 0
