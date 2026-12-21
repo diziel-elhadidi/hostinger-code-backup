@@ -1893,7 +1893,17 @@ async function route(ctx) {
       // WP-09 (UJ-LOAD-37): العميل يطلب تحويلة — تغيير وجهة بعد ما الشحنة تتحرك. مفيش وجهة بتتغير ولا سعر
       // بيتحسب غير بعد تسعير من التشغيل واعتماد الإدارة (tripdiversion.js).
       //   POST /api/portal/shipments/<code>/diversion  { to_place, km_added?, note? }
-      if (p[1] === 'shipments' && p[2] && p[3] === 'diversion' && kind === 'client' && method === 'POST') {
+      // 2026-12-21 (قرار محمد — ٣ تأكيدات قبل تنفيذ التحويلة): العميل والمالك/الوكيل بيأكدوا من بوابتهم هنا.
+      //   قبل كده كان التأكيد مفتوح على راوتر الموظفين بس، واللي بيرفض حسابات البوابة — يعني التحويلة ماكانتش تتنفذ أبدًا.
+      //   POST /api/portal/shipments/<code>/diversion/confirm
+      if (p[1] === 'shipments' && p[2] && p[3] === 'diversion' && p[4] === 'confirm' && method === 'POST') {
+        const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
+        const TD = require('./tripdiversion'); const _open = TD.openOf(o.code); if (!_open) throw bad('مفيش طلب تحويلة مفتوح على الرحلة دي');
+        const _want = (kind === 'owner' || kind === 'supplier') ? 'owner' : 'client';
+        try { return send(res, 200, { ok: true, diversion: TD.confirm(_open.id, _want, { u }) }), true; }
+        catch (e) { if (e && e.status === 409) return send(res, 409, { error: e.message }), true; if (e && e.status === 403) throw forbid(e.message); if (e && e.status === 404) throw nf(e.message); throw bad(e.message); }
+      }
+      if (p[1] === 'shipments' && p[2] && p[3] === 'diversion' && kind === 'client' && method === 'POST' && !p[4]) {
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك ليس لديه صلاحية طلب تحويلة. تواصل مع الشخص المفوَّض في مؤسستك.');
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
         const TD = require('./tripdiversion');

@@ -9,7 +9,7 @@ let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x ? ' — ' + x : '')); } else { pass++; console.log('ok ' + l); } };
 
 // ---- ١) مفيش عامية في النصوص الظاهرة ----
-const visible = ['public/intl-book.js', 'public/trucks.html', 'public/quote.html', 'public/app.js', 'app.js'];
+const visible = ['public/intl-book.js', 'public/trucks.html', 'public/quote.html', 'public/app.js', 'server.js'];
 const banned = ['نوع التريلا', 'عدد العربيات المطلوبة', 'نوع العربيات', 'معدات تقيلة'];
 for (const f of visible) {
   const t = read(f);

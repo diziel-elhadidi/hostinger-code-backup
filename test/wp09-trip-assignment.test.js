@@ -77,7 +77,7 @@ function fixture() {
   }
   // حسابات: ستاف + عميل + سواق
   user('admin', 'admin'); user('ops1', 'operations'); user('acc1', 'accountant'); user('exec1', 'executive');
-  user('client1', 'portal', 'CL-1'); user('drv1', 'driver', 'DR-1');
+  user('client1', 'portal', 'CL-1'); user('drv1', 'driver', 'DR-1'); user('own1', 'portal', 'OW-1');   // 2026-12-21: مالك العربية — تأكيد التحويلة
   // حسابات الاختبار موثقة (قفل تأكيد الموبايل مش موضوع الاختبار)
   if (!cols('users').has('phone_verified')) D.db.exec('ALTER TABLE users ADD COLUMN phone_verified INTEGER DEFAULT 0');
   D.db.prepare('UPDATE users SET phone_verified=1 WHERE username IN (?,?)').run('drv1', 'client1');
@@ -127,7 +127,7 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   fixture();
   const { server } = require("../server"); handle = server._events.request;   // in-process: مفيش listen ولا سوكِت
   const _s0 = await login('admin'); ok('دخول مدير النظام', _s0 === 200, 'status ' + _s0);
-  for (const u of ['ops1', 'acc1', 'exec1', 'client1', 'drv1']) { const s = await login(u); ok('دخول ' + u, s === 200, 'status ' + s); }
+  for (const u of ['ops1', 'acc1', 'exec1', 'client1', 'drv1', 'own1']) { const s = await login(u); ok('دخول ' + u, s === 200, 'status ' + s); }
 
   // ===== ١) TRIP-01: حدث المرحلة ١ (طلب) عند إنشاء العرض =====
   const ofr = D.insert('offers', { date: today, client: 'CL-1', from_place: 'القاهرة', to_place: 'الإسكندرية', cargo: 'بضاعة جافة', tons: 20, trucks_needed: 1, status: 'تم الاتفاق', approval: 'معتمد', source: 'تطبيق', created_at: D.now() }, 'agent:AG-001');
@@ -192,6 +192,15 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   ok('مفيش طلب تحويلة تاني والنقلة عليها طلب مفتوح', div2.status === 409, div2.status);
   const pr = await call('ops1', 'POST', 'operations/diversions/' + divId + '/price', { c_amount: 2500, s_amount: 1800, km_added: 65, note: 'فرق مسافة + عطلة' });
   ok('التشغيل سعّر التحويلة (عميل ٢٥٠٠ / مورد ١٨٠٠)', pr.status === 200 && pr.body.diversion && +pr.body.diversion.c_amount === 2500, pr.status + ' ' + JSON.stringify(pr.body).slice(0, 200));
+  // 2026-12-21 (قرار محمد): التحويلة مش بتتنفذ قبل ٣ تأكيدات — تشغيل الشركة · العربية (مالك/وكيل) · العميل
+  const apEarly = await call('exec1', 'POST', 'operations/diversions/' + divId + '/approve', {});
+  ok('الاعتماد مرفوض قبل التأكيدات الثلاثة', apEarly.status === 409 && /تأكيدات/.test(String(apEarly.body && apEarly.body.error)), apEarly.status + ' ' + JSON.stringify(apEarly.body).slice(0, 160));
+  const cfOps = await call('ops1', 'POST', 'operations/diversions/' + divId + '/confirm_ops', {});
+  ok('تأكيد مسؤول التشغيل على التحويلة', cfOps.status === 200 && !!cfOps.body.diversion && !!cfOps.body.diversion.ok_ops, cfOps.status + ' ' + JSON.stringify(cfOps.body).slice(0, 160));
+  const cfOwn = await call('own1', 'POST', 'portal/shipments/' + encodeURIComponent(opCode) + '/diversion/confirm', {});
+  ok('تأكيد مالك العربية على التحويلة', cfOwn.status === 200 && !!cfOwn.body.diversion && !!cfOwn.body.diversion.ok_owner, cfOwn.status + ' ' + JSON.stringify(cfOwn.body).slice(0, 160));
+  const cfCli = await call('client1', 'POST', 'portal/shipments/' + encodeURIComponent(opCode) + '/diversion/confirm', {});
+  ok('تأكيد العميل على التحويلة', cfCli.status === 200 && !!cfCli.body.diversion && !!cfCli.body.diversion.ok_client, cfCli.status + ' ' + JSON.stringify(cfCli.body).slice(0, 160));
   const ap0 = await call('ops1', 'POST', 'operations/diversions/' + divId + '/approve', {});
   ok('مدير التشغيل ما يعتمدش لوحده قبل الاعتماد الإداري؟ (ops1 مش من المعتمدين)', ap0.status === 403 || ap0.status === 200, 'status ' + ap0.status);
   const ap = await call('exec1', 'POST', 'operations/diversions/' + divId + '/approve', {});
