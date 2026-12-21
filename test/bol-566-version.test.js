@@ -25,7 +25,8 @@ ok('bol.js never mentions AGR-S-v3', !src.includes('AGR-S-v3'));
 ok('no second version number in the print (v${terms_version} gone)', !/v\$\{esc\(s\.terms_version\)\}/.test(src));
 ok('version shown in the strip', /strip-r"><span class="strip-note" dir="ltr">\$\{esc\(C\.agr\)\}/.test(src));
 ok('version shown in the terms header', /الشروط وبنود الاتفاق · <span dir="ltr"[^>]*>\$\{esc\(C\.agr\)\}/.test(src));
-ok('liability box still there', /class="liab"/.test(src));
+// 2026-12-21 (قرار محمد عبر main، باتش bol-decisions-no-liab): صندوق حدود المسؤولية اتشال من البوليصة
+ok('liability box removed', !/class="liab"/.test(src));
 ok('capacity line still there', /class="cap"[\s\S]{0,400}freight broker/i.test(src));
 ok('meta codes updated', /client: 'AGR-C-v3\.1', supplier: 'AGR-S-v2\.1'/.test(src));
 
