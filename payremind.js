@@ -172,7 +172,7 @@ async function route(ctx) {
   const { req, res, p, method, u, send, readBody, forbid, nf } = ctx;
   if (!p || p[0] !== 'pay-reminders') return false;
   const role = String((u && u.role) || '');
-  const SEE = ['admin', 'executive', 'accountant', 'fin_mgr', 'acc_mgr', 'followup'];
+  const SEE = ['admin', 'reviewer', 'executive', 'accountant', 'fin_mgr', 'acc_mgr', 'followup'];
   const RUN = ['admin', 'executive', 'accountant', 'fin_mgr', 'acc_mgr'];
   if (!SEE.includes(role)) throw forbid('تذكيرات السداد للحسابات والإدارة');
   if (method === 'GET' && p[1] === 'templates') return send(res, 200, { tiers: tiers(), templates: TEMPLATES }), true;

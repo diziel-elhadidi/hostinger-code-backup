@@ -69,7 +69,7 @@ function view(code) {
 
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid }) {
   if (p[0] !== 'credit-score') return false;
-  if (!['admin', 'executive', 'fin_mgr', 'accountant'].includes(u.role)) throw forbid('التقييم الائتماني للإدارة والحسابات');
+  if (!['admin', 'reviewer', 'executive', 'fin_mgr', 'accountant'].includes(u.role)) throw forbid('التقييم الائتماني للإدارة والحسابات');
   const body = method === 'POST' ? ((await readBody(req, 5000)) || {}) : {};
   const code = String(body.client || url.searchParams.get('client') || '');
   if (!view(code)) throw bad('العميل غير موجود');

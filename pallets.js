@@ -133,7 +133,7 @@ async function route(ctx) {
   const { req, res, p, method, u, send, readBody, forbid, nf } = ctx;
   if (!p || p[0] !== 'pallets') return false;
   const role = String((u && u.role) || '');
-  const SEE = ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr', 'data', 'fleet_mgr', 'sales', 'sales_mgr'];
+  const SEE = ['admin', 'reviewer', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr', 'data', 'fleet_mgr', 'sales', 'sales_mgr'];
   const WRITE = ['admin', 'executive', 'operations', 'ops_mgr', 'data', 'fleet_mgr'];
   if (!SEE.includes(role)) throw forbid('البالتات للتشغيل والإدارة');
   const url = new URL(req.url, 'https://x');
