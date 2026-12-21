@@ -8,7 +8,10 @@
 # ============================================================================
 set -uo pipefail
 export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
-REPO="${REPO:-/home/u203575446/work/src-publish}"
+# 2026-12-22 (عيب في البوابة — أمر main): البوابة كانت بتقرا الـsha من work/src-publish
+# وبتنسخ الكود من نفس المكان، فأي تشغيل من شجرة تانية كان بيفحص كود غير اللي في الشجرة
+# اللي انت فيها ويطبع sha مضلل. الافتراضي بقى شجرة السكربت نفسه: الكود والـsha من نفس المصدر.
+REPO="${REPO:-$(cd "$(dirname "$0")/.." && pwd)}"
 TESTROOT="/home/u203575446/domains/test.diziel.app"
 BACKUPS="/home/u203575446/private-backups-diziel"
 DEPLOY=0
@@ -18,7 +21,7 @@ SHA=$(git -C "$REPO" rev-parse --short HEAD) || { echo "مش قادر أقرا �
 export GATE_SHA=$(git -C "$REPO" rev-parse HEAD)   # 2026-12-21: النسخة بتتنسخ من غير .git — التيستات بتقرا الكوميت من هنا
 RUN="$TESTROOT/gate-$(date -u +%Y%m%dT%H%M%S)"
 mkdir -p "$RUN" || exit 2
-echo "بوابة الرفعة — كوميت $SHA — $(date -u +%FT%TZ)"
+echo "بوابة الرفعة — كوميت $SHA — شجرة $REPO — $(date -u +%FT%TZ)"
 echo "نسخة الفحص: $RUN"
 rsync -a --exclude node_modules --exclude .git --exclude 'ops-data' "$REPO/" "$RUN/" || { echo "FAIL نسخ الكود"; exit 2; }
 [ -d "$REPO/node_modules" ] && ln -sfn "$REPO/node_modules" "$RUN/node_modules"
