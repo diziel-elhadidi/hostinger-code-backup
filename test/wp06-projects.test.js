@@ -118,6 +118,8 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const stop = () => { try { srv.kill(); } catch (e) {} };
 process.on('exit', stop);
 (async () => {
+  // 2026-12-21: البيئة دي بتمنع اللوكال — منسجّل SKIP بدل فشل كاذب
+  if (!(await require('./_loopback').available())) { console.log(require('./_loopback').skipMsg('بوابة المشاريع')); process.exit(0); }
   let up = false;
   for (let i = 0; i < 120; i++) { try { const r = await fetch('http://127.0.0.1:' + PORT + '/api/health'); if (r.ok) { up = true; break; } } catch (e) {} await sleep(250); }
   if (!up) { console.log('✗ السيرفر ماشتغلش على ' + PORT); stop(); process.exit(1); }

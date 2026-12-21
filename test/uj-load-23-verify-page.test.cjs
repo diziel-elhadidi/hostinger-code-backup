@@ -28,6 +28,7 @@ const SNAP = {
   const OP = D.insert('operations', { status: 'جاري التنفيذ', start_date: '2026-12-20' }, 'qa23p');
   const bol = B.issue({ opCode: OP, woCode: 'WO-9401', snapshot: SNAP, isTest: true }, 'qa23p');
   const { server } = require('../server');
+  if (!(await require('./_loopback').available())) { console.log(require('./_loopback').skipMsg('صفحة التحقق')); process.exit(0); }
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + server.address().port;
   const get = async (p) => { const r = await fetch(base + p, { redirect: 'manual' }); return { status: r.status, html: await r.text(), headers: r.headers }; };
