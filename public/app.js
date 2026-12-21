@@ -1300,6 +1300,55 @@ async function pageAcctDel(main) {
   await draw();
 }
 
+// 2026-12-21 (طلب محمد عبر Main): أرشيف المستندات — كل المرفقات في مكان واحد، قراءة بس (مفيش حذف).
+async function pageLibrary(main) {
+  main.textContent = '';
+  const ENT_AR = { operations: 'رحلات', parties: 'عملاء وأطراف', drivers: 'سواقين', trucks: 'عربيات', trailers: 'مقطورات', offers: 'أوامر شغل', employees: 'موظفين', incidents: 'نزاعات', ledger: 'حسابات', expenses: 'مصروفات', tasks: 'مهام', custody: 'عُهد', shortages: 'عجز', rent_bills: 'إيجارات', tenders: 'مناقصات', leads: 'عملاء محتملون' };
+  const st = { entity: '', by: '', from: '', to: '', q: '' };
+  const entSel = h('select', {}, h('option', { value: '' }, 'كل الأنواع'));
+  const byIn = h('input', { placeholder: 'اللي رفعه', style: 'max-width:150px' });
+  const fromIn = h('input', { type: 'date' }), toIn = h('input', { type: 'date' });
+  const qIn = h('input', { placeholder: 'اسم المستند أو كود السجل', style: 'max-width:220px' });
+  const cnt = h('span', { class: 'muted' }, '');
+  const tbl = h('div', {});
+  const qs = () => Object.keys(st).filter((k) => st[k]).map((k) => k + '=' + encodeURIComponent(st[k])).join('&');
+  const draw = async () => {
+    tbl.textContent = '';
+    let d;
+    try { d = await api('docarchive' + (qs() ? '?' + qs() : '')); } catch (e) { tbl.append(h('div', { class: 'err' }, tr(e.message))); return; }
+    const rows = (d && d.rows) || [];
+    if (entSel.options.length === 1) {
+      const ents = Object.keys(d.by_entity || {}).sort((a, b) => d.by_entity[b] - d.by_entity[a]);
+      for (const e of ents) entSel.append(h('option', { value: e }, (ENT_AR[e] || e) + ' (' + d.by_entity[e] + ')'));
+      entSel.value = st.entity;
+    }
+    cnt.textContent = rows.length + ' مستند';
+    if (!rows.length) { tbl.append(h('div', { class: 'muted', style: 'padding:14px' }, 'مفيش مستندات بالفلتر ده.')); return; }
+    const head = ['النوع', 'المستند', 'السجل', 'الحجم', 'رفعه', 'التاريخ', 'الملف'];
+    const trs = rows.map((r) => h('tr', {},
+      h('td', {}, h('span', { class: 'badge' }, r.kind || 'أخرى')),
+      h('td', {}, r.name || '—'),
+      h('td', {}, h('a', { href: '#/' + r.entity + '/' + encodeURIComponent(r.ref_code) }, (ENT_AR[r.entity] || r.entity) + ' · ' + (r.ref_code || ''))),
+      h('td', { class: 'num' }, r.size ? Math.round(r.size / 1024) + ' ك' : '—'),
+      h('td', {}, r.created_by || '—'),
+      h('td', {}, fmtDate ? fmtDate(String(r.created_at || '').slice(0, 10)) : String(r.created_at || '').slice(0, 10)),
+      h('td', {}, h('a', { class: 'btn ghost sm', href: '/api/attachments/' + r.id + '/file', target: '_blank', rel: 'noopener' }, 'عرض'), ' ',
+        h('a', { class: 'btn ghost sm', href: '/api/attachments/' + r.id + '/file?dl=1' }, 'تنزيل'))));
+    tbl.append(h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, head.map((x) => h('th', {}, x)))), h('tbody', {}, trs)));
+  };
+  entSel.addEventListener('change', () => { st.entity = entSel.value; draw(); });
+  byIn.addEventListener('change', () => { st.by = byIn.value.trim(); draw(); });
+  fromIn.addEventListener('change', () => { st.from = fromIn.value; draw(); });
+  toIn.addEventListener('change', () => { st.to = toIn.value; draw(); });
+  qIn.addEventListener('input', () => { clearTimeout(pageLibrary._t); pageLibrary._t = setTimeout(() => { st.q = qIn.value.trim(); draw(); }, 350); });
+  main.append(h('div', { class: 'panel' },
+    h('div', { class: 'bar', style: 'gap:8px;flex-wrap:wrap;align-items:center' }, h('b', {}, 'أرشيف المستندات'), cnt, h('span', { class: 'sp' })),
+    h('p', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, 'كل المستندات المرفوعة على أي سجل في النظام، بصلاحياتك نفسها. قراءة وتنزيل فقط — مفيش حذف من هنا.'),
+    h('div', { class: 'bar', style: 'gap:8px;flex-wrap:wrap' }, entSel, qIn, byIn, h('span', { class: 'muted' }, 'من'), fromIn, h('span', { class: 'muted' }, 'إلى'), toIn),
+    tbl));
+  draw();
+}
+
 async function pageApiKeys(main) {
   main.textContent = '';
   const isOwner = !!(S.meta.user && S.meta.user.is_owner);
@@ -2356,6 +2405,7 @@ async function route() {
       else if (k === 'conversation') await DZSEC.page(main);
       else await DZSEC.section(main, parts[1] ? decodeURIComponent(parts[1]) : ''); }
     else if (k === 'testcreds') { main.textContent = ''; main.append(h('div', { class: 'card' }, h('h2', {}, 'حسابات التيست'), h('p', { class: 'muted' }, 'كل حسابات التجربة وكلمات مرورها في مكان واحد. أي حساب جديد أو كلمة مرور تتغير أو حساب يُعطّل من شاشة المستخدمين يُسجّل هنا تلقائياً، مع مَن فعلها ومتى.'), h('a', { class: 'btn', href: '/test-creds.html', target: '_blank', rel: 'noopener' }, 'افتح سجل حسابات التيست'))); return; }
+    else if (k === 'library') await pageLibrary(main);
     else if (k === 'apikeys' && ['admin', 'executive'].includes(S.meta.user.role)) await pageApiKeys(main);
     else if (k === 'projects') { if (parts[1] || /(^|[?&])table=1/.test(location.hash)) await pageEntity(main, 'projects', parts[1]); else await pageProjects(main); }
     else if (k === 'keyaccounts') await pageKeyAccounts(main);
