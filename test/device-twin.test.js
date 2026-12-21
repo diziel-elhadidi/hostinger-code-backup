@@ -11,8 +11,8 @@ ok(/status='approved' AND COALESCE\(ip/.test(DEV), 'فيه مطابقة توأم
 ok(/login_owner_device_twin_approved/.test(DEV), 'التوأم المعتمد بيرجّع سماح مسجّل');
 ok(/SET last_seen=\?, attempts=COALESCE\(attempts,0\)\+1/.test(DEV), 'آخر ظهور وعدد المحاولات بيتحدثوا');
 const iTwin = DEV.indexOf("const twinOk");
-const iPend = DEV.indexOf("const twin =");
-ok(iTwin > 0 && iPend > iTwin, 'المعتمد بيتفحص قبل المعلّق');
-ok(/INSERT INTO registered_devices[\s\S]{0,200}'pending'/.test(DEV), 'الصف المعلّق بيتسجل');
+ok(iTwin > 0, 'مطابقة التوأم المعتمد موجودة');
+ok(!/INSERT INTO registered_devices[\s\S]{0,220}'pending'/.test(DEV), 'مفيش صفوف معلّقة — الجهاز بيتسجل معتمد من أول دخول');
+ok(/INSERT INTO registered_devices[\s\S]{0,220}'approved'/.test(DEV), 'الجهاز الجديد بيتسجل معتمد من أول دخول (مفيش باب موافقة)');
 console.log((fails ? '✗ ' : '✓ ') + checks + ' فحص، ' + fails + ' فشل');
 process.exit(fails ? 1 : 0);
