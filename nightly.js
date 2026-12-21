@@ -165,9 +165,13 @@ function registerKeypair(user, publicPem, confirmReplace, bad) {
 }
 function weekKey(day) { const d = new Date(day + 'T00:00:00Z'); const w = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - w); return d.toISOString().slice(0, 10); }
 function prune() {   // آخر 14 يوم + أقدم نسخة من كل أسبوع لآخر 8 أسابيع
-  let fl = []; try { fl = fs.readdirSync(BX.DIR).filter(f => AUTO_RE.test(f)).sort().reverse(); } catch { return 0; } const keep = new Set(fl.slice(0, DAILY)), weeks = new Map();
+  let fl = []; try { fl = fs.readdirSync(BX.DIR).filter(f => AUTO_RE.test(f)).sort().reverse(); } catch { return 0; }
+  // 2026-12-21 (أمر محمد عبر main): مفيش مسح لنسخة محلية قبل تحقق فعلي من الرفع.
+  // اللي بيتشال بس: نسخة عندها سطر رفع متحقق (uploaded:true + verified) وعدّت مدة الاحتفاظ.
+  const verifiedNames = (() => { const st = new Set(); try { for (const ln of fs.readFileSync(path.join(D.DATA_DIR, 'nightly-proof.log'), 'utf8').split('\n')) { if (!ln) continue; let j = null; try { j = JSON.parse(ln); } catch { continue; } if (j && j.uploaded === true && j.verified && String(j.verified).trim() && j.name) st.add(j.name); } } catch { } return st; })();
+  const keep = new Set(fl.slice(0, DAILY)), weeks = new Map();
   for (const f of fl.slice().reverse()) { const wk = weekKey(f.match(AUTO_RE)[1]); if (!weeks.has(wk)) weeks.set(wk, f); }
-  [...weeks.entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, WEEKLY).forEach(([, f]) => keep.add(f)); let n = 0; for (const f of fl) if (!keep.has(f)) { try { require('./actionlog').purgeFileSafe(path.join(BX.DIR, f), 'دوران النسخ الأسبوعية — الاحتفاظ بآخر ' + WEEKLY, { by: 'system', role: 'system' }); n++; } catch {} } return n;
+  [...weeks.entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, WEEKLY).forEach(([, f]) => keep.add(f)); let n = 0; for (const f of fl) if (!keep.has(f) && verifiedNames.has(f)) { try { require('./actionlog').purgeFileSafe(path.join(BX.DIR, f), 'دوران النسخ الأسبوعية — الاحتفاظ بآخر ' + WEEKLY, { by: 'system', role: 'system' }); n++; } catch {} } return n;
 }
 let running = false;
 // 2026-12-15 (قرار محمد): مسح الصور المنتهية — dry-run افتراضيًا، وسطر واحد في اللوج بالنتيجة
