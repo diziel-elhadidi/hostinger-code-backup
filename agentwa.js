@@ -172,7 +172,7 @@ function agents(q) {
   ensure();
   const term = String(q || '').trim();
   let rows = [];
-  try { rows = D.db.prepare("SELECT code,name,type,phone,status FROM parties WHERE type IN (" + AGENT_TYPES.map(() => '?').join(',') + ") ORDER BY name LIMIT 500").all(...AGENT_TYPES); } catch (e) { rows = []; }
+  try { rows = D.db.prepare("SELECT code,name,type,phone,status FROM parties WHERE type IN (" + AGENT_TYPES.map(() => '?').join(',') + ")" + D.noTest('parties') + " ORDER BY name LIMIT 500").all(...AGENT_TYPES); } catch (e) { rows = []; }
   const out = rows.filter((r) => !term || String(r.name || '').includes(term) || String(r.code || '').toUpperCase().includes(term.toUpperCase())).map((r) => {
     const st = state(r.code);
     const status = st.ok ? 'verified' : (st.code || 'unverified');

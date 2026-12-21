@@ -106,7 +106,7 @@ function migrate(opts) {
   if (done && !opts.force) return { skipped: true, batch: done };
   const batch = String(opts.batch || ('bf-' + new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)));
   const at = now(), by = String(opts.by || 'system:payplan-backfill');
-  const rows = D.db.prepare("SELECT code FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل','في الطريق')").all();
+  const rows = D.db.prepare("SELECT code FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل','في الطريق')" + D.noTest('operations')).all();
   const ins = D.db.prepare('INSERT OR IGNORE INTO dz_payplan_grandfather(op_code,batch,at,by) VALUES(?,?,?,?)');
   let n = 0;
   D.tx(() => { for (const r of rows) n += ins.run(String(r.code), batch, at, by).changes; });
