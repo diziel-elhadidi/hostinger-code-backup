@@ -8,7 +8,7 @@ const D = require('./db');
 const MODES = ['off', 'warn', 'block'];
 const DEF_MODE = 'off';
 const NAMES = ['periodlock', 'ownerlock', 'linking_pay', 'priceapprove', 'customerowner', 'contractgate',
-  'closeguard', 'closedocs', 'places_docs', 'ownergate', 'linking_owner', 'orgteam', 'axleload'];
+  'closeguard', 'closedocs', 'places_docs', 'ownergate', 'linking_owner', 'orgteam', 'axleload', 'axleweigh', 'credithold'];
 const key = (name) => String(name).replace(/[^a-z0-9_]/gi, '') + '_gate_mode';
 const tbl = (name) => 'dz_' + String(name).replace(/[^a-z0-9_]/gi, '') + '_warn';
 function mode(name) {

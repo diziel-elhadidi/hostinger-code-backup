@@ -180,6 +180,13 @@ function candidates(code, u, bad, nf) {
 }
 
 // رد المورد: سعر أو اعتذار. يُستخدم من تطبيق المورد ومن الموظف الذي يسجّل الرد بالنيابة عنه.
+// 2026-12-21 (تدقيق): النداء في telegrambot.js كان لدالة مش موجودة → رد المورد على تليجرام بيرمي
+function openAsksFor(code) {
+  const sup = String(code || '').trim(); if (!sup) return [];
+  const now = D.now();
+  const rows = D.db.prepare('SELECT * FROM supplier_quotes WHERE supplier=? ORDER BY id DESC LIMIT 80').all(sup);
+  return rows.filter(q => OPEN.includes(q.status) && !isLate(q, now));
+}
 function applyReply(q, b, c, by, via, bad, opt = {}) {   // opt.agreed: المورد قبل السعر المعروض عليه. opt.actor: الموظف الذي سجّل الرد
   if (!OPEN.includes(q.status)) throw bad(q.status === ST.void ? 'طلب عرض السعر هذا أُلغي' : 'تم البت في عرض السعر هذا ولا يُعدل');
   const f = c.maps.off.get(q.offer); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('الطلب اتقفل ولا يقبل عروض أسعار');
@@ -496,4 +503,4 @@ function priceGuard(full, of0, S, bad) {
   if (Math.abs(total - ref) > Math.max(ref * 0.01, 100)) throw bad('الإجمالي غير مطابق للعرض: ' + shown + '. إن كان هذا الإجمالي فاكتب سعر الوحدة بدلًا منه.');
 }
 
-module.exports = { responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };
+module.exports = { applyReply, openAsksFor, responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };

@@ -254,6 +254,19 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.start_date || '')) ? b.start_date : D.now().slice(0, 10);
       // أمر شغل (عرض) بحالة «جديد» + نقلة مرتبطة «جاري التنفيذ» — نفس مسار التحويل الداخلي
       const offerCode = D.insert('offers', { date, client: k.party, from_place: from, to_place: to, cargo: clip(b.cargo, 120) || null, tons, status: 'جديد', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
+      // 2026-12-21 (تدقيق): حجز الائتمان على طلبات API — الوضع off افتراضي، فمفيش أي تغيير في السلوك لحد ما يتفتح.
+      { const _chm = require('./warngate').mode('credithold');
+        if (_chm !== 'off') {
+          try {
+            const CH = require('./credit-holds'); CH.ensure();
+            const _of = D.db.prepare('SELECT * FROM offers WHERE code=?').get(offerCode);
+            const _amt = require('./credit-gate').orderValue(_of);
+            CH.insert({ offer: offerCode, party: k.party, amount: _amt, pickup: b.pickup_date || date, createdAt: D.now(), settings: D.getSettings() }, 'api:' + k.name);
+          } catch (e) {
+            if (_chm === 'block') throw new HttpErr(402, String((e && e.message) || e));
+            try { D.audit('api:' + k.name, 'credit_hold_would_reject', 'offers', offerCode, { error: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { }
+          }
+        } }
       const opCode = D.insert('operations', { offer: offerCode, start_date: date, delivery_date: /^\d{4}-\d{2}-\d{2}$/.test(String(b.delivery_date || '')) ? b.delivery_date : null, cargo: clip(b.cargo, 120) || null, tons, status: 'جاري التنفيذ', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
       try { require('./stages').rec(opCode, 1, { user: 'api:' + k.name, role: 'api', reason: 'إنشاء نقلة من الـAPI' }); } catch (e) {}
       const resp = { code: opCode, offer: offerCode, status: 'جاري التنفيذ' };
