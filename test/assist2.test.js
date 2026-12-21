@@ -14,11 +14,12 @@ db.exec("CREATE TABLE employees(code TEXT PRIMARY KEY, name TEXT)");
 db.exec("CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, title TEXT, assignee TEXT, due TEXT, priority TEXT, details TEXT, related TEXT, origin_source TEXT, origin_ref TEXT)");
 db.exec("CREATE TABLE parties(code TEXT PRIMARY KEY, name TEXT)");
 db.exec("CREATE TABLE interactions(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, date TEXT, party TEXT, type TEXT, summary TEXT)");
-db.exec("CREATE TABLE trucks(code TEXT PRIMARY KEY, head_plate TEXT, user_id INTEGER)");
+// 2026-12-21: trucks مفيهاش user_id في السكيما الحقيقية (اللي بيستخدم user_id هو جداول assist_log/assist_reports)
+db.exec("CREATE TABLE trucks(code TEXT PRIMARY KEY, head_plate TEXT, owner1 TEXT, owner2 TEXT, supplier TEXT, agent TEXT)");
 db.exec("CREATE TABLE drivers(code TEXT PRIMARY KEY, name TEXT, user_id INTEGER)");
 db.prepare('INSERT INTO employees(code,name) VALUES(?,?)').run('EM-1', 'سامي');
 db.prepare('INSERT INTO parties(code,name) VALUES(?,?)').run('PT-1', 'شركة النور');
-db.prepare('INSERT INTO trucks(code,head_plate,user_id) VALUES(?,?,?)').run('TR-1', 'ط س 123', 7);
+db.prepare('INSERT INTO trucks(code,head_plate,owner1) VALUES(?,?,?)').run('TR-1', 'ط س 123', 'PT-1');
 
 let settings = { lists: { task_priority: ['منخفضة', 'متوسطة', 'عالية'], contact_types: ['مكالمة', 'زيارة'] } };
 const audits = []; const inserts = []; const notes = [];
@@ -30,7 +31,8 @@ const D = {
   insert: (e, obj, user) => { const code = e === 'tasks' ? 'TK-1' : 'IN-1'; inserts.push({ e, obj, user, code }); return code; },
   now: () => new Date().toISOString()
 };
-const NT = { safe: (f) => f(), notify: (ids) => notes.push(ids), party: () => [5, 6] };
+// stub بيعمل زي notify.party الحقيقي: بيرجّع حسابات الطرف بمعرّفه، مش [5,6] لأي كود
+const NT = { safe: (f) => f(), notify: (ids) => notes.push(ids), party: (code) => (code === 'PT-1' ? [5] : []) };
 A2._use({ D, NT });
 
 // ---------- x و api وهميين ----------
@@ -103,6 +105,26 @@ function ctxOf(p, method, body) { readBody.body = JSON.stringify(body || {}); re
   ok(dr.done && dr.request_id > 0, 'طلب المستند اتعمل واتسجل', JSON.stringify(dr));
   eq(dr.notified, 1, 'الحساب المرتبط بالعربية اتبلّغ (1)');
   ok(audits.some((a) => a.a === 'doc_request'), 'طلب المستند اتكتب في audit');
+
+  // ---------- فشل الإشعار مايسكتش: السبب في الصف وفي الرد ----------
+  A2._use({ D, NT: { safe: (f) => f(), notify: () => { throw new Error('قناة الإشعار مقفولة'); }, party: () => [5] } });
+  const dr2 = A2.actionRun(x, 'doc_request', { entity: 'trucks', code: 'TR-1', kind: 'الرخصة' }, true);
+  eq(dr2.notified, 0, 'الإشعار اللي وقع مابيدّعيش إنه اتبعت');
+  ok(/قناة الإشعار مقفولة/.test(String(dr2.notify_error || '')), 'سبب فشل الإشعار رجع في الرد', JSON.stringify(dr2));
+  const row2 = db.prepare('SELECT notify_error FROM assist_doc_requests WHERE id=?').get(dr2.request_id);
+  ok(row2 && /قناة الإشعار مقفولة/.test(String(row2.notify_error || '')), 'سبب فشل الإشعار اتكتب في صف الطلب', JSON.stringify(row2));
+  A2._use({ D, NT: { safe: (f) => f(), notify: () => {}, party: () => [] } });
+  const dr3 = A2.actionRun(x, 'doc_request', { entity: 'trucks', code: 'TR-1', kind: 'الرخصة' }, true);
+  eq(dr3.notified, 0, 'مفيش حساب مربوط = صفر مستلمين');
+  ok(/مفيش حساب مربوط/.test(String(dr3.notify_error || '')), 'سبب عدم وجود مستلم اتكتب في الرد', JSON.stringify(dr3));
+  A2._use({ D, NT });
+  last = null; await A2.route(ctxOf(['assist', 'doc-requests'], 'GET'));
+  const dq = last && last.body;
+  ok(dq && dq.rows.length >= 3, 'شاشة طلبات المستندات بترجّع الطلبات', JSON.stringify(dq && dq.count));
+  ok(dq && dq.rows.some((r) => /قناة الإشعار مقفولة/.test(String(r.notify_error || ''))), 'سبب فشل الإشعار ظاهر في شاشة الطلبات');
+  const ctxPortal = Object.assign({}, ctxOf(['assist', 'doc-requests'], 'GET'), { u: { id: 77, username: 'p1', role: 'portal' } });
+  threw = null; try { await A2.route(ctxPortal); } catch (e) { threw = e; }
+  ok(threw && threw.status === 403, 'شاشة الطلبات ممنوعة على بوابة العملاء (403)');
 
   // ---------- UJ-AI-5: تقرير لكل دور ----------
   const rep = A2.report({ u: { id: 2, username: 'op1', role: 'operations' }, can: (e) => e === 'operations' || e === 'trucks', rows: (e) => e === 'operations' ? [{ code: 'OP-1', status: 'في الطريق', delivery_date: '2026-12-19', start_date: '2026-12-18', truck: 'TR-1' }] : [{ code: 'TR-1' }, { code: 'TR-2' }], today: '2026-12-20' });

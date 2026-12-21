@@ -64,7 +64,7 @@ const view = (r) => r ? ({
 function notifyDiversion(r, title, body, tag) {
   try { const NT = require('./notify'); const ids = new Set(NT.staffExact(['ops_mgr', 'operations', 'admin', 'executive']));
     const t = tripOf(r.op); if (t) { if (t.client) for (const id of NT.party(t.client)) ids.add(id); }
-    NT.safe(() => NT.notify([...ids], { title, body, url: '/staff/#/operations/' + encodeURIComponent(r.op), tag: tag + '-' + r.id })); } catch (e) {}
+    NT.safe(() => NT.notify([...ids], { title, body, url: '/staff/#/operations/' + encodeURIComponent(r.op), tag: tag + '-' + r.id }), { module: 'tripdiversion', ref: tag + '-' + r.id }); } catch (e) { require('./notifyfail').record({ module: 'tripdiversion', ref: tag + '-' + r.id }, e); }
 }
 
 // ---- ١) طلب التحويلة --------------------------------------------------------

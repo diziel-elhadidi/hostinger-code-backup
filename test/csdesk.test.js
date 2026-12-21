@@ -9,13 +9,17 @@ const same = (g, w, l) => ok(String(g) === String(w), l, `متوقع ${w} · ط�
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'csdesk-'));
 const db = new DatabaseSync(path.join(dir, 'app.db'));
-db.exec(`CREATE TABLE operations (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, status TEXT, start_date TEXT, delivery_date TEXT, client TEXT, client_name TEXT, is_test INTEGER DEFAULT 0);
+// 2026-12-21: operations مفيهاش client ولا client_name — الموديول نفسه بيـJOIN على offers/parties (csdesk.js:140).
+// الفيكستشر بقى على نفس الموديل بدل أعمدة مخترعة.
+db.exec(`CREATE TABLE operations (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, offer TEXT, status TEXT, start_date TEXT, delivery_date TEXT, is_test INTEGER DEFAULT 0);
+CREATE TABLE offers (code TEXT PRIMARY KEY, client TEXT);
 CREATE TABLE parties (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, name TEXT);`);
 db.prepare('INSERT INTO parties(code,name) VALUES(?,?)').run('C-1', 'شركة أ');
-const io = db.prepare('INSERT INTO operations(code,status,start_date,delivery_date,client,client_name,is_test) VALUES(?,?,?,?,?,?,0)');
-io.run('OP-1', 'تم التسليم', '2026-12-01', '2026-12-02', 'C-1', 'شركة أ');
-io.run('OP-2', 'تم التسليم', '2026-12-03', '2026-12-04', 'C-1', 'شركة أ');
-io.run('OP-3', 'جاري التنفيذ', '2026-12-10', '', 'C-1', 'شركة أ');
+db.prepare('INSERT INTO offers(code,client) VALUES(?,?)').run('OF-1', 'C-1');
+const io = db.prepare('INSERT INTO operations(code,offer,status,start_date,delivery_date,is_test) VALUES(?,?,?,?,?,0)');
+io.run('OP-1', 'OF-1', 'تم التسليم', '2026-12-01', '2026-12-02');
+io.run('OP-2', 'OF-1', 'تم التسليم', '2026-12-03', '2026-12-04');
+io.run('OP-3', 'OF-1', 'جاري التنفيذ', '2026-12-10', '');
 
 const settings = { kpi: { ticket_sla_hours: 48, satisfaction_target: 4 } };
 const S = require('../csdesk').setDb({ db, getSettings: () => settings, setSetting: (k, v) => { settings[k] = v; }, noTest: () => '' });
