@@ -67,3 +67,9 @@ test('compute: العميل بيدفع الريت + القسط + الضريبة'
   const line = src.split('\n').find((l) => l.includes('o.cinv ='));
   assert.ok(line && line.includes('ins_price') && line.includes('c_vat_amt'));
 });
+
+test("أساس الضريبة = الريت + القسط (قرار ٢١ ديسمبر)", () => {
+  const src = fs.readFileSync(path.join(ROOT, "compute.js"), "utf8");
+  const line = src.split("\n").find((l) => l.includes("const _vbAmt"));
+  assert.ok(line && line.includes("ins_price"), "أساس الضريبة مش شامل القسط");
+});
