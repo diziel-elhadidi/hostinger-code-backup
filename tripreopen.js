@@ -19,6 +19,7 @@ function reopenCount(opCode) {
   try { return D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='trip_reopen' AND entity='operations' AND code=?").get(String(opCode || '')).c || 0; } catch (e) { return 0; }
 }
 function state(opCode) {
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   const o = D.db.prepare('SELECT code,status,reopen_reason,reopened_at,reopened_by FROM operations WHERE code=?').get(String(opCode || ''));
   if (!o) return null;
   let invoices = [];

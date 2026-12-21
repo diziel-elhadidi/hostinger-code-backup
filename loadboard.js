@@ -122,6 +122,7 @@ function ownerTrucks(party) {
     try { return D.db.prepare('SELECT code, head_plate, type, body_type, tons, status FROM trucks WHERE (supplier=? OR owner1=? OR owner2=?) ORDER BY code').all(party, party, party); } catch (e2) { return []; }
   }
 }
+// TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
 function partyOf(code) { try { return D.db.prepare('SELECT code, name, kind, approval, status FROM parties WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } }
 
 // ---------- القراءة ----------

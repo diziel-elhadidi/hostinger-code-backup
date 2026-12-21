@@ -63,6 +63,7 @@ function due() {
     const noticeOn = addDays(end, -nd);
     if (t < noticeOn) continue;
     let clientName = '';
+    // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
     try { const p = D.db.prepare('SELECT name FROM parties WHERE UPPER(code)=?').get(String(c.client || '').toUpperCase()); clientName = (p && p.name) || ''; } catch (e) { clientName = ''; }
     rows.push({ kind: OPEN, ref: String(c.code), contract_no: String(c.code), client: c.client || null, client_name: clientName || null,
       end_date: end, notice_on: noticeOn, notice_days: nd, days_left: daysBetween(t, end), expired: end < t, due_date: noticeOn,
@@ -81,6 +82,7 @@ function due() {
       const vu = day(c.valid_until); if (!isoOk(vu)) continue;
       if (vu > until) continue;
       let clientName = '';
+      // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
       try { const p = D.db.prepare('SELECT name FROM parties WHERE UPPER(code)=?').get(String(c.party_code || '').toUpperCase()); clientName = (p && p.name) || ''; } catch (e) { clientName = ''; }
       rows.push({ kind: SIGNED, ref: String(c.id), contract_no: c.contract_no || ('#' + c.id), client: c.party_code || null, client_name: clientName || null,
         end_date: vu, notice_on: vu, notice_days: null, days_left: daysBetween(t, vu), expired: vu < t, due_date: vu,

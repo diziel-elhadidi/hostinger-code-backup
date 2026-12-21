@@ -29,6 +29,7 @@ const newTrackNo = () => 'DZ' + Array.from(crypto.randomBytes(10)).map((b) => AL
 function ensureTrackNo(opCode) {
   const code = String(opCode || ''); if (!code) return null;
   // 2026-12-21: track_no على العرض (offers) مش على العملية — القراءة والكتابة الاتنين كانوا بيرموا
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   const row = (() => { try { return D.db.prepare('SELECT f.track_no FROM operations o JOIN offers f ON f.code=o.offer WHERE o.code=?').get(code); } catch (e) { return { track_no: null, err: String(e.message) }; } })();
   if (row && row.track_no) return row.track_no;
   for (let i = 0; i < 8; i++) {
@@ -40,6 +41,7 @@ function ensureTrackNo(opCode) {
 function byTrackNo(no) {
   const t = String(no || '').trim().toUpperCase();
   if (!/^DZ[A-Z0-9]{10}$/.test(t)) return null;
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   try { return D.db.prepare('SELECT o.* FROM operations o JOIN offers f ON f.code=o.offer WHERE UPPER(f.track_no)=?').get(t) || null; } catch (e) { return { err: String(e.message) }; }
 }
 

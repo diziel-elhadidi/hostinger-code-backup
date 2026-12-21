@@ -56,6 +56,7 @@ const forbid = (m) => { const e = new Error(m); e.status = 403; return e; };
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 400);
 
 function offerOf(code) {
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   try { return D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; }
 }
 
@@ -67,6 +68,7 @@ function isLocked(f) {
   if (Number(f.price || 0) > 0 || Number(f.counter_price || 0) > 0) return true;
   if (['accepted', 'counter'].includes(String(f.pricing_state || '').trim().toLowerCase())) return true;
   if (!['مسودة', 'جديد', 'ناقص بيانات'].includes(st)) return true;
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   try { if (D.db.prepare("SELECT 1 FROM operations WHERE offer=? AND status<>'ملغاة' LIMIT 1").get(f.code)) return true; } catch (e) {}
   return false;
 }

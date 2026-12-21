@@ -93,6 +93,7 @@ function gate() {
 }
 function assertOpen() { const g = gate(); if (!g.open) throw forbid(g.reason); return g; }
 
+// TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
 function party(code) { try { return D.db.prepare('SELECT code,name,type,kind,supplier_class,approval,status,commercial_reg,tax_no FROM parties WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } }
 
 function docsOf(code) {

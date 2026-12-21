@@ -121,6 +121,7 @@ function warnLog(op, dep, why) {
     D.db.exec(`CREATE TABLE IF NOT EXISTS dz_payplan_warn (
       id INTEGER PRIMARY KEY AUTOINCREMENT, op_code TEXT NOT NULL, party TEXT, deposit_amount REAL,
       paid_amount REAL, trip_status TEXT, at TEXT)`);
+    // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
     const party = (() => { try { const f = op && op.offer ? D.db.prepare('SELECT client FROM offers WHERE code=?').get(op.offer) : null; return (f && f.client) || ''; } catch (e) { return ''; } })();
     D.db.prepare('INSERT INTO dz_payplan_warn(op_code,party,deposit_amount,paid_amount,trip_status,at) VALUES(?,?,?,?,?,?)')
       .run(String((op && op.code) || ''), String(party || ''), N(dep && dep.amount), N(dep && dep.paid_amount), String((op && op.status) || ''), now());
@@ -143,6 +144,7 @@ function canStart(opCode, opts) {
   if (!rows.length) return { ok: true, mode: md, why: 'مفيش خطة — مش بنمنع' };
   const dep = rows.find((x) => x.key === 'deposit');
   if (dep && dep.status === ST.paid) return { ok: true, mode: md };
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   const op = (() => { try { return D.db.prepare('SELECT * FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
   // استثناء مسؤول مالي بسبب مكتوب ≥٥ حروف — بيتسجل في التدقيق باسمه. مفيش استثناء صامت.
   const reason = String(opts.reason || '').trim();

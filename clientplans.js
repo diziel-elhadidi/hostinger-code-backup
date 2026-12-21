@@ -79,6 +79,7 @@ function subscribe(input, user) {
   const p = x.db.prepare('SELECT * FROM plan_packages WHERE code=?').get(pkg);
   if (!p) { const e = new Error('الباقة غير موجودة: ' + pkg); e.status = 400; throw e; }
   if (!p.active) { const e = new Error('الباقة موقوفة — مش ينفع اشتراك جديد'); e.status = 400; throw e; }
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   let party = null; try { party = x.db.prepare('SELECT code FROM parties WHERE code=?').get(client); } catch (e) { party = { code: client }; }
   if (!party) { const e = new Error('العميل غير موجود: ' + client); e.status = 400; throw e; }
   const from = day(input.from_date) || today();

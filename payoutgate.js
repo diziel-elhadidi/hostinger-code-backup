@@ -39,6 +39,7 @@ function opOf(opCode) {
       if (o) return o;
     } catch (e) { /* نكمل بالاستعلام المباشر */ }
   }
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   try { return DB().db.prepare('SELECT * FROM operations WHERE code=?').get(String(opCode || '')) || null; } catch (e) { return null; }
 }
 function collectedFor(opCode) {

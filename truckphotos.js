@@ -74,6 +74,7 @@ function memberAllowsFleet(u, partyCode) {
   if (raw.member !== true) return true;
   try {
     const PR = require('./partyroles');
+    // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
     const p = D.db.prepare('SELECT type FROM parties WHERE code=?').get(String(partyCode || ''));
     return PR.permsFor(PR.partyRoleOf(p || {}), raw).fleet === true;
   } catch (e) { return false; }

@@ -84,6 +84,7 @@ const digits = (v) => String(v == null ? '' : v).replace(/[^\d+]/g, '');
 const mask = (v) => { const s = digits(v); return s.length <= 4 ? '****' : s.slice(0, 3) + '****' + s.slice(-3); };
 const hash = (v) => require('node:crypto').createHash('sha256').update(digits(v)).digest('hex');
 
+// TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
 function partyOf(code) { try { return D.db.prepare('SELECT * FROM parties WHERE UPPER(code)=?').get(String(code || '').toUpperCase()) || null; } catch (e) { return null; } }
 function verifyRow(code) { ensure(); try { return D.db.prepare('SELECT * FROM agent_wa_verify WHERE UPPER(party_code)=?').get(String(code || '').toUpperCase()) || null; } catch (e) { return null; } }
 
