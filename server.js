@@ -4031,6 +4031,18 @@ function serveStatic(req, res, url) {
   // 2026-12-16: أسماء ملفات التطبيقات القديمة فيها '+' قبل رقم البيلد، وأي طرف في السكة
   //   يحوّله %2B فيرجع 404 على الموبايل. الأسماء الجديدة بـ'-'، والقديم يرجع يعمل من
   // الملف نفسه (alias) — لا نسخ ولا rename.
+  // 2026-12-21: الاسم الثابت /download/diziel-client.apk كان بيرجع صفحة HTML بـ200 (الملف مش موجود)،
+  //   فاللي بيضغط «نزّل» بيحمّل صفحة باسم APK. دلوقتي بيحوّل 302 على آخر نسخة موجودة فعلًا من السجل.
+  if (req.method === 'GET' && /^\/download\/diziel-(client|partner|staff)\.apk$/.test(pth)) {
+    const _k = /diziel-(client|partner|staff)/.exec(pth)[1];
+    let _u = '';
+    try {
+      _u = require('./dlalias').target(require('./apkpage').registry(), _k);
+    } catch (e) { console.error('dl-alias:', e && e.message); }
+    if (_u) { res.writeHead(302, Object.assign(SEC(false), { Location: _u, 'Cache-Control': 'no-store' })); return res.end(); }
+    res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }));
+    return res.end(require('./htmlmsg').msgPage(req, { titleAr: 'الملف غير موجود', titleEn: 'File not found', bodyAr: 'ملف التطبيق غير متاح حاليًا. افتح صفحة التحميل.', bodyEn: 'This app file is not available right now. Open the download page.' }));
+  }
   if (pth.indexOf('/download/apk/') === 0 && /-\d+\.(apk|aab)$/.test(pth)) {
     const alt = pth.replace(/-(\d+)\.(apk|aab)$/, '+$1.$2');
     let hit = null;
