@@ -165,7 +165,7 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   let cs = PP.canStart('OP-OLD');
   ok(cs.ok === true && cs.grandfathered === true, 'نقلة مورّثة بتعدي في block', cs);
   cs = PP.canStart('OP-NEW');
-  ok(cs.ok === false && cs.mode === 'block' && /العربون ١٠٪ لسه مش مدفوع/.test(cs.why), 'نقلة جديدة من غير عربون بترفض', cs);
+  ok(cs.ok === false && cs.mode === 'block' && /العربون (١٠|10)٪ لسه مش مدفوع/.test(cs.why), 'نقلة جديدة من غير عربون بترفض', cs);   // 2026-12-21: الأرقام بقت لاتينية — التيست كان بيدوّر على ١٠
   PP.planFor('OP-PAID');
   mem.prepare("UPDATE dz_trip_payplan SET status='مدفوعة' WHERE op_code='OP-PAID' AND key='deposit'").run();
   cs = PP.canStart('OP-PAID');
