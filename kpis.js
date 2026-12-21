@@ -13,8 +13,13 @@ function compute(period) {
   const per = /^\d{4}-\d{2}$/.test(String(period || '')) ? String(period) : (() => { try { return require('./dzday').today().slice(0, 7); } catch (e) { return new Date().toISOString().slice(0, 7); } })();
   let c = null; try { c = require('./compute').computeAll(); } catch (e) { c = null; }
   const R = (c && c.R) || {};
+  // 2026-12-21 (عطل لوحة التحكم — قرار محمد «حالا»): كان هنا استثناء صريح للصفوف is_test،
+  // وkpi.js (اللي بيغذّي كروت لوحة التحكم) مش بيستثنيها. فكانت نفس النقلة بتتحسب في الكارت
+  // (٣ نقلات · ٣٩٠٠٠ إيراد) وتتصرّف صفر هنا (trips_month=0 · on_time_pct=null).
+  // المصدر الواحد: نفس سياسة kpi.js بالظبط، والفلاج في الإعدادات لو احتاجنا نفصل التجريبي بعدين.
+  const includeTest = (() => { try { const k = (require('./db').getSettings() || {}).kpi; return !k || typeof k !== 'object' || k.include_test !== false; } catch (e) { return true; } })();
   const isTest = (o) => Number(o.is_test) === 1 || o.is_test === true || String(o.is_test) === '1';
-  const ops = (R.operations || []).filter((o) => o && !isTest(o) && String(o.status || '') !== 'ملغاة');
+  const ops = (R.operations || []).filter((o) => o && (includeTest || !isTest(o)) && String(o.status || '') !== 'ملغاة');
   const done = ops.filter((o) => ['تم التسليم', 'مقفلة مالياً'].includes(String(o.status || '')));
   const inMonth = (o) => ymd(o.delivery_date || o.start_date).slice(0, 7) === per;
   const monthDone = done.filter(inMonth);
