@@ -1,16 +1,15 @@
 'use strict';
 // ============================================================================
 // خطة سداد النقلة — قرار محمد ١٧ ديسمبر ٢٠٢٦ (رسالة 155914846 + 155917316)
-//   ١٠٪ عربون حجز قبل تحرك العربية — النقلة ماتتحركش من غيره.
-//   ٥٠٪ عند وصول العربية.
-//   ٤٠٪ قبل التفريغ، بعد استلام الكمية ومطابقتها (العجز بيتخصم ويتسوى قبل التفريغ).
+//   النسب **من إعدادات paysched** (مصدر واحد للنظام كله — قرار محمد 2026-12-21 عبر Main).
+//   الافتراضي المعتمد: عربون حجز قبل تحرك العربية (النقلة ماتتحركش من غيره) · عند وصول العربية · قبل التفريغ،
+//   بعد استلام الكمية ومطابقتها (العجز بيتخصم ويتسوى قبل التفريغ).
 // كل دفعة بحالة (مستحقة · مدفوعة · متأخرة) وتاريخ استحقاق.
 // الإلغاء: قبل ٢٤ ساعة من التحميل → العربون يترد كامل · أقل من ٢٤ ساعة → رصيد
 // للنقلة الجاية (مش كاش) · إلغاء ديزل → رد كاش في كل الحالات.
 // ============================================================================
 const D = require('./db');
 
-const PCT = { deposit: 10, on_arrival: 50, before_unload: 40 };
 // 2026-12-21 (تدقيق + أمر main): الوضع من الإعداد payplan_gate_mode — off (افتراضي) / warn / block.
 // off: البوابة مش شغالة (زي النهاردة). warn: بيسجّل كل نقلة كانت هتترفض (رقم النقلة + العربون + العميل)
 // من غير ما يمنع. block: يمنع تحريك العربية قبل تسجيل العربون.
@@ -23,7 +22,11 @@ function mode() {
   if (!MODES.includes(v)) v = String(process.env.PAYPLAN_GATE_MODE || '').trim().toLowerCase();
   return MODES.includes(v) ? v : DEF_MODE;
 }
-const LABELS = { deposit: 'عربون حجز (١٠٪)', on_arrival: 'عند وصول العربية (٥٠٪)', before_unload: 'قبل التفريغ (٤٠٪)' };
+const PS = require('./paysched');
+// 2026-12-21 (قرار محمد عبر Main): مفيش نسب مدفونة هنا — كلها من paysched (نفس مصدر بوابة الدفع وجدول السداد).
+const NAMES = { deposit: 'عربون حجز', on_arrival: 'عند وصول العربية', before_unload: 'قبل التفريغ' };
+function pcts() { const q = PS.pcts(); return { deposit: Number(q[0]) || 0, on_arrival: Number(q[1]) || 0, before_unload: Number(q[2]) || 0 }; }
+const labelOf = (k, p) => NAMES[k] + ' (' + p + '٪)';
 const ST = { due: 'مستحقة', paid: 'مدفوعة', late: 'متأخرة', refunded: 'مردود', credit: 'رصيد' };
 const ACTIVE_OPS = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 
@@ -42,8 +45,8 @@ function ensure() {
   // شرط السداد القياسي ١٠/٥٠/٤٠ — صف واحد نشط لو مفيش
   try {
     const n = D.db.prepare("SELECT COUNT(*) n FROM contract_pay_terms WHERE COALESCE(active,0)=1").get().n;
-    if (!n) D.db.prepare("INSERT INTO contract_pay_terms(party_code,code,name,deposit_pct,after_load_pct,before_unload_pct,active,notes,created_at,updated_at) VALUES(NULL,'STD-10-50-40','القياسي ١٠/٥٠/٤٠',?,?,?,1,?,?,?)")
-      .run(PCT.deposit, PCT.on_arrival, PCT.before_unload, 'قرار محمد 2026-12-17', D.now(), D.now());
+    if (!n) { const P0 = pcts(); D.db.prepare("INSERT INTO contract_pay_terms(party_code,code,name,deposit_pct,after_load_pct,before_unload_pct,active,notes,created_at,updated_at) VALUES(NULL,?,'القياسي',?,?,?,1,?,?,?)")
+      .run('STD-' + P0.deposit + '-' + P0.on_arrival + '-' + P0.before_unload, P0.deposit, P0.on_arrival, P0.before_unload, 'النسب من إعدادات paysched (قرار محمد 2026-12-21)', D.now(), D.now()); }
   } catch (e) {}
   _ready = true;
 }
@@ -68,7 +71,8 @@ function planFor(opCode) {
   const start = String(op.start_date || op.load_date || '').slice(0, 10);
   const dueAt = (k) => (start ? start + 'T00:00:00' : null);
   const seqs = [['deposit', 1], ['on_arrival', 2], ['before_unload', 3]];
-  D.tx(() => { for (const [k, s] of seqs) ins.run(code, s, k, LABELS[k], PCT[k], r2(total * PCT[k] / 100), dueAt(k), ST.due, now(), now()); });
+  const P = pcts();
+  D.tx(() => { for (const [k, s] of seqs) ins.run(code, s, k, labelOf(k, P[k]), P[k], r2(total * P[k] / 100), dueAt(k), ST.due, now(), now()); });
   return D.db.prepare('SELECT * FROM dz_trip_payplan WHERE op_code=? ORDER BY seq').all(code);
 }
 function mark(id, status, opts) {
@@ -147,8 +151,8 @@ function canStart(opCode, opts) {
     try { D.audit((who && who.username) || 'system', 'payplan_override', 'operations', code, { reason: reason, deposit: N(dep && dep.amount), by: (who && who.username) || '' }); } catch (e) { }
     return { ok: true, mode: md, overridden: true, reason: reason };
   }
-  if (md === 'warn') { warnLog(op, dep, 'العربون ١٠٪ مش مسجل مدفوع'); return { ok: true, mode: 'warn', would_block: true, why: 'كانت هتترفض: العربون ١٠٪ مش مسجل مدفوع.', deposit: dep }; }
-  return { ok: false, mode: 'block', why: 'العربون ١٠٪ لسه مش مدفوع — سجّل التحصيل الأول.', deposit: dep };
+  if (md === 'warn') { warnLog(op, dep, 'العربون ' + pcts().deposit + '٪ مش مسجل مدفوع'); return { ok: true, mode: 'warn', would_block: true, why: 'كانت هتترفض: العربون ' + pcts().deposit + '٪ مش مسجل مدفوع.', deposit: dep }; }
+  return { ok: false, mode: 'block', why: 'العربون ' + pcts().deposit + '٪ لسه مش مدفوع — سجّل التحصيل الأول.', deposit: dep };
 }
 // الإلغاء: بيرجّع الحالة والقرار والسبب
 function cancel(opCode, opts) {
@@ -188,4 +192,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid }) {
   throw bad('مسار غير معروف.');
 }
 
-module.exports = { route, ensure, planFor, mark, canStart, depositPaid, cancel, tripTotal, PCT, ST, mode, warnCount, warnLog, migrate, isGrandfathered, MODES, KEY, DEF_MODE };
+module.exports = { route, ensure, planFor, mark, canStart, depositPaid, cancel, tripTotal, pcts, ST, mode, warnCount, warnLog, migrate, isGrandfathered, MODES, KEY, DEF_MODE };
