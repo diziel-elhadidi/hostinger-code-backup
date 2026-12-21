@@ -116,11 +116,50 @@ const PENDING_RULES = [
 function pendingItems(o) { return PENDING_RULES.filter(r => o && r.when(o)).map(r => ({ key: r.key, label: r.label, who: r.who })); }
 const pendingMsg = (o) => { const p = pendingItems(o); return p.length ? 'مينفعش إصدار الفاتورة قبل ما كل البنود المعلّقة على النقلة تتحسم: ' + p.map(x => x.label + ' (مستني ' + x.who + ')').join('، ') + '.' : null; };
 
-function computeAll() {
+// 2026-12-21 (ذاكرة، بند main): نطاق اختياري — الموديل الكامل لكل الطلبات مش بيعيش سنة.
+// النداء من غير opts زي ما هو بالحرف (نفس الكاش ونفس النتيجة). النداء بنطاق بيجهّز الصفوف المطلوبة
+// والمرجعيات اللي بتخصها بس. الحساب نفسه هو نفسه — مفيش مسار تاني للحساب.
+const SCOPE_REF = ['parties', 'trucks', 'drivers', 'employees', 'trailers', 'partners', 'partner_shares', 'partner_meetings', 'partner_distributions', 'partner_withdrawals'];
+const SCOPE_LINK = ['custody', 'shortages', 'rent_bills', 'expenses', 'incidents', 'tax_payments'];
+function _scopeLoad(sc) {
+  const ent = String((sc && sc.entity) || 'operations');
+  if (!M.entities[ent]) throw new Error('computeAll scope: كيان غير معروف: ' + ent);
+  const lim = Math.max(1, Math.min(+((sc && sc.limit) || 50), 2000));
+  const off = Math.max(0, +((sc && sc.offset) || 0));
+  const where = []; const params = [];
+  const w = (sc && sc.where) || {};
+  for (const k of Object.keys(w)) {
+    const col = String(k).replace(/[^\w]/g, ''); if (!col) continue;
+    const val = w[k];
+    if (Array.isArray(val)) { if (!val.length) continue; where.push('"' + col + '" IN (' + val.map(() => '?').join(',') + ')'); params.push(...val); }
+    else if (val !== null && val !== undefined) { where.push('"' + col + '" = ?'); params.push(val); }
+  }
+  const page = D.db.prepare('SELECT * FROM "' + ent + '"' + (where.length ? ' WHERE ' + where.join(' AND ') : '') + ' ORDER BY id LIMIT ? OFFSET ?').all(...params, lim, off);
+  const R = {}; for (const e of Object.keys(M.entities)) R[e] = [];
+  R[ent] = page;
+  for (const e of SCOPE_REF) if (M.entities[e] && e !== ent) { try { R[e] = D.allRows(e); } catch (err) { R[e] = []; } }
+  const codes = page.map((r) => String(r.code || '')).filter(Boolean);
+  const inList = (tbl, col) => (codes.length ? D.db.prepare('SELECT * FROM "' + tbl + '" WHERE "' + col + '" IN (' + codes.map(() => '?').join(',') + ') ORDER BY id').all(...codes) : []);
+  if (ent === 'operations') {
+    const ofs = [...new Set(page.map((o) => o.offer).filter(Boolean))];
+    R.offers = ofs.length ? D.db.prepare('SELECT * FROM offers WHERE code IN (' + ofs.map(() => '?').join(',') + ') ORDER BY id').all(...ofs) : [];
+    R.ledger = inList('ledger', 'operation');
+    for (const e of SCOPE_LINK) if (M.entities[e]) { try { R[e] = inList(e, 'operation'); } catch (err) { R[e] = []; } }
+  } else if (ent === 'offers') {
+    const ocode = [...new Set(page.map((f) => String(f.code || '')).filter(Boolean))];
+    R.operations = ocode.length ? D.db.prepare('SELECT * FROM operations WHERE offer IN (' + ocode.map(() => '?').join(',') + ') ORDER BY id').all(...ocode) : [];
+    R.ledger = inList('ledger', 'offer');
+  } else {
+    R.ledger = inList('ledger', 'party');
+  }
+  return R;
+}
+function computeAll(opts) {
   const v = D.getVersion(), day = todayISO();
-  if (cache && cacheV === v && cacheDay === day) return cache;
+  const sc = (opts && opts.scope) || null;
+  if (!sc && cache && cacheV === v && cacheDay === day) return cache;
   const S = D.getSettings(); const today = day;
-  const R = {}; for (const e of Object.keys(M.entities)) R[e] = D.allRows(e);
+  const R = sc ? _scopeLoad(sc) : (() => { const o = {}; for (const e of Object.keys(M.entities)) o[e] = D.allRows(e); return o; })();
   // 2026-12-19: صف واحد في parties نوعه NULL كان بيوقّع computeAll كله (p.type.startsWith) وكل الشاشات 500.
   // التطبيع قبل أي استخدام — الديف الأصغر الآمن.
   for (const _p of (R.parties || [])) _p.type = String(_p.type || '');
@@ -595,9 +634,12 @@ function computeAll() {
   // أرصدتهم بتظهر سطر منفصل في اللوحة (قرار محمد عبر Main 14:06) ومش بتدخل في إجماليات المستحقات.
   R.archived_parties = R.parties.filter(p => p.is_archived);
   R.parties = R.parties.filter(p => !p.is_archived);
-  cache = { S, today, R, maps: { emp, par, trk, trl, drv, off, ops, lead: leadMap, supDrivers }, ledByParty };
-  try { require('./rating').fill(cache, { dayDiff, N }); } catch (e) { console.error('rating:', e.message); }
-  cacheV = v; cacheDay = day; return cache;
+  const out = { S, today, R, maps: { emp, par, trk, trl, drv, off, ops, lead: leadMap, supDrivers }, ledByParty };
+  try { require('./rating').fill(out, { dayDiff, N }); } catch (e) { console.error('rating:', e.message); }
+  // الموديل المنطّق مش بيتحط في كاش الموديل الكامل — عشان نداء عادي بعده ما ياخدش موديل ناقص
+  if (!sc) { cache = out; cacheV = v; cacheDay = day; }
+  else { out.scoped = true; out.scope = { entity: sc.entity || 'operations', limit: sc.limit || 50, offset: sc.offset || 0, where: sc.where || {} }; }
+  return out;
 }
 
 // كشف الحساب بشكل الشيت المعتمد: سطر لكل نقلة بتفاصيلها، وسطر لكل دفعة، والرصيد = المطلوب سداده − الدفعات
