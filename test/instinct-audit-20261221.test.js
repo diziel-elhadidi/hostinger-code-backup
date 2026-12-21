@@ -205,7 +205,8 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   // ١٣) warngate: تلات أوضاع — off (افتراضي) / warn / block، ومفيش تغيير سلوك في off
   const WG = require(path.join(ROOT, 'warngate.js'));
   ok(WG.NAMES.length === 15 && !WG.NAMES.includes('easykash_withdraw') && WG.NAMES.includes('axleload') && WG.NAMES.includes('axleweigh') && WG.NAMES.includes('credithold'), 'warngate: ١٥ بوابة (easykash_withdraw اتشالت، axleload + axleweigh + credithold اتضافوا)', WG.NAMES);
-  ok(WG.NAMES.every((n) => WG.mode(n) === 'off'), 'warngate: الافتراضي off لكل البوابات', WG.NAMES.filter((n) => WG.mode(n) !== 'off'));
+  const HARD = ['contractgate', 'closedocs'];   // 2026-12-21: البوابتين دول HARD في warngate.js (block بالقرار) — التيست كان بيفترض إن كلهم off
+  ok(WG.NAMES.every((n) => (HARD.includes(n) ? WG.mode(n) === 'block' : WG.mode(n) === 'off')), 'warngate: الافتراضي off لكل البوابات ما عدا بوابتين HARD (contractgate، closedocs)', WG.NAMES.filter((n) => WG.mode(n) !== 'off' && !HARD.includes(n)));
   let g = WG.gate('periodlock', true, '2026-01', { x: 1 });
   ok(g.ok === true && !g.would_block && WG.count('periodlock') === 0, 'warngate off: مابيسجلش ومابيمنعش', g);
   SETTINGS.periodlock_gate_mode = 'warn';
