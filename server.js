@@ -3575,15 +3575,11 @@ const SETTINGS_NOT_SAVED = ['discount_cap', 'maint_intervals', 'equip_kinds', 'e
           const scOK = (String(o.settle_client_ok || '') === 'موافق' && o.settle_client_at && o.settle_client_by);   // D24: موافقة الصرف من بوابة العميل
           if (!scOK) throw bad('موافقة العميل على الصرف يجب أن تكون مسجلة في النظام بمن وافق ومتى — العميل يوافق على التسوية من بوابته. الموافقة الشفهية أو موافقة حجز العربية لا تكفي.');
         }
-        {   // EX-117: ممنوع صرف مستحقات المورد قبل تحصيل فاتورة العميل على نفس النقلة — إلا استثناء مدير الحسابات/النظام بسبب مكتوب ومسجّل
-          const row = D.db.prepare("SELECT COALESCE(SUM(net),0) s FROM ledger WHERE operation=? AND type='تحصيل من عميل' AND COALESCE(void,'')<>'نعم'").get(o.code);
-          const collected = Number(row && row.s) || 0;
-          if (!(collected > 0)) {
-            const why = String(b.override_reason || '').trim().slice(0, 300);
-            if (!SC.moneyBoss(u)) throw forbid('صرف مستحقات المورد قبل تحصيل فاتورة العميل ممنوع. الاستثناء لمدير الحسابات أو مدير النظام فقط، بسبب مكتوب.');
-            if (why.length < 10) throw bad('لا يوجد تحصيل على هذه النقلة. إن كان الصرف لازمًا فاكتب سبب الاستثناء (١٠ حروف على الأقل) — سيُسجل باسمك في السجل.');
-            D.audit(u.username, 'settle_before_collection', 'operations', o.code, { supplier: o.supplier, amount: o.sinv, collected, reason: why });
-          }
+        {   // بند ٨٢ (UJ-PAY-03-3): بوابة صرف المورد — مفيش صرف قبل تحصيل يغطي المصروف نفسه.
+          //   القديم كان بيمنع بس لما التحصيل = صفر (تحصيل ١٠٠ جنيه كان يفتح صرف ٥٠ ألف).
+          //   الوضع من payout_gate_mode (block افتراضي) والاستثناء لمسؤول مالي بسبب مكتوب، مسجّل باسمه.
+          const _pg = require('./payoutgate').enforce(o.code, u, b);
+          if (!_pg.ok) throw bad(_pg.message);
         }
         {
           const owners = [o._o1, o._o2].filter(Boolean);
