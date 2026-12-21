@@ -1,6 +1,6 @@
 'use strict';
 // مستندات التطوير (طلب المالك 49884059/49885119): مواصفات، قرارات، باتشات، أدلة تشغيل، تقارير اختبار، خطط، وحالة كل مستند بالنسبة للتطوير.
-// مش للمستندات التشغيلية ولا القانونية (دي ليها أماكنها). معزول في جدول لوحده.
+// ليس للمستندات التشغيلية ولا القانونية (تلك لها أماكنها). معزول في جدول وحده.
 const D = require('./db');
 D.db.exec('CREATE TABLE IF NOT EXISTS dev_docs (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, kind TEXT NOT NULL, status TEXT NOT NULL, link TEXT, note TEXT, role TEXT NOT NULL DEFAULT \'all\', updated_by TEXT, updated_at TEXT, created_at TEXT)');
 if (!D.db.prepare('PRAGMA table_info(dev_docs)').all().some(c => c.name === 'role')) D.db.exec("ALTER TABLE dev_docs ADD COLUMN role TEXT NOT NULL DEFAULT 'all'");
@@ -39,10 +39,10 @@ function setStaff(u, b, bad) {
 }
 function removeStaff(u, dept, un, bad) {
   const mgr = isMgr(u); const ex = staffRow({ username: un }, dept); if (!ex) return 0;
-  if (!mgr && !((staffRow(u, dept) || {}).level === 'owner' && ex.level === 'sub')) throw bad('مش مسموح لك تشيل المسؤول ده');
+  if (!mgr && !((staffRow(u, dept) || {}).level === 'owner' && ex.level === 'sub')) throw bad('غير مسموح لك بإزالة هذا المسؤول');
   return D.db.prepare('DELETE FROM dept_staff WHERE dept=? AND username=?').run(dept, un).changes;
 }
-// نسبة التنفيذ التلقائية من كلمات الحالة (موافقة المالك 49912786) مع تجاوز يدوي لكل بند. null = ملغي (بيتشال من متوسط القائمة).
+// نسبة التنفيذ التلقائية من كلمات الحالة (موافقة المالك 49912786) مع تجاوز يدوي لكل بند. null = ملغي (يُستبعد من متوسط القائمة).
 function autoPct(status) {
   const s = String(status || '');
   if (/ملغ|ملغي/.test(s)) return null; if (/تحت الرفع/.test(s)) return 90; if (/^غير|لم ي|مش /.test(s)) return 0;
@@ -58,14 +58,14 @@ const now = () => new Date().toISOString();
 function seed() {
   if (D.db.prepare('SELECT COUNT(*) n FROM dev_docs').get().n) return;
   const ins = D.db.prepare('INSERT INTO dev_docs(title,kind,status,link,note,role,updated_by,updated_at,created_at) VALUES(?,?,?,?,?,?,?,?,?)'); const t = now();
-  for (const [a, b, c, n] of [['قرارات ديزل (سجل قرارات المالك)', 'قرارات', 'قيد التنفيذ', 'القرارات بتتنفذ باتش باتش'], ['خطة إغلاق العيوب (126 بند)', 'خطة وخارطة طريق', 'قيد التنفيذ', 'التطبيق الموبايل (23 بند) مرحلة لاحقة'], ['مصفوفة المستشارين الأربعة', 'مصفوفة صلاحيات', 'قيد المراجعة', 'بتتعرض على المستشارين مرة واحدة'], ['موديول OTP/2FA كمنتج قابل للبيع', 'خطة وخارطة طريق', 'مؤجل', 'REQ-A50، مرحلة استراتيجية لاحقة'], ['قالب التصميم B', 'مواصفات', 'معتمد', 'بيندمج آخر حاجة بعد باتشات app.js وstyle.css']]) ins.run(a, b, c, '', n, 'admin', 'النظام', t, t);
+  for (const [a, b, c, n] of [['قرارات ديزل (سجل قرارات المالك)', 'قرارات', 'قيد التنفيذ', 'القرارات بتتنفذ باتش باتش'], ['خطة إغلاق العيوب (١٢٦ بندًا)', 'خطة وخارطة طريق', 'قيد التنفيذ', 'تطبيق الهاتف (٢٣ بندًا) مرحلة لاحقة'], ['مصفوفة المستشارين الأربعة', 'مصفوفة صلاحيات', 'قيد المراجعة', 'بتتعرض على المستشارين مرة واحدة'], ['موديول OTP/2FA كمنتج قابل للبيع', 'خطة وخارطة طريق', 'مؤجل', 'REQ-A50، مرحلة استراتيجية لاحقة'], ['قالب التصميم B', 'مواصفات', 'معتمد', 'يُدمج في آخر خطوة بعد باتشات app.js وstyle.css']]) ins.run(a, b, c, '', n, 'admin', 'النظام', t, t);
 }
 seed();
 const all = (roles) => D.db.prepare('SELECT * FROM dev_docs ' + (roles ? 'WHERE role IN (\'all\'' + roles.map(() => ',?').join('') + ') ' : '') + 'ORDER BY CASE status WHEN \'قيد التنفيذ\' THEN 0 WHEN \'قيد المراجعة\' THEN 1 WHEN \'جديد\' THEN 2 WHEN \'معتمد\' THEN 3 WHEN \'مؤجل\' THEN 4 WHEN \'منفذ\' THEN 5 ELSE 6 END, id DESC').all(...(roles || [])).map(withPct).map(function (r) { return Object.assign(r, { files: (this[r.id] || 0) }); }, fileCounts());
 function save(b, by, bad) {
   const title = String(b.title || '').trim().slice(0, 160), kind = String(b.kind || ''), status = String(b.status || ''), link = String(b.link || '').trim().slice(0, 400), note = String(b.note || '').slice(0, 800), role = String(b.role || 'all'), pctSet = b.pct !== '' && b.pct != null && b.pct !== 'auto' ? 1 : 0, pct = Math.max(0, Math.min(100, Math.round(+b.pct || 0)));
   if (!ROLES[role]) throw bad('الدور غير صحيح');
-  if (!title) throw bad('اكتب اسم المستند'); if (!KINDS.includes(kind)) throw bad('نوع المستند غير صحيح'); if (!status || status.length > 40) throw bad('اكتب حالة المستند (لحد 40 حرف)');
+  if (!title) throw bad('اكتب اسم المستند'); if (!KINDS.includes(kind)) throw bad('نوع المستند غير صحيح'); if (!status || status.length > 40) throw bad('اكتب حالة المستند (حتى ٤٠ حرفًا)');
   if (link && !/^(https?:\/\/|\/)/i.test(link)) throw bad('الرابط لازم يبدأ بـ http أو /');
   if (b.id) { const r = D.db.prepare('SELECT * FROM dev_docs WHERE id=?').get(+b.id); if (!r) return null; D.db.prepare('UPDATE dev_docs SET title=?,kind=?,status=?,link=?,note=?,role=?,pct=?,pct_set=?,updated_by=?,updated_at=? WHERE id=?').run(title, kind, status, link, note, role, pct, pctSet, by, now(), r.id); return { before: r, id: r.id, title, status }; }
   const i = D.db.prepare('INSERT INTO dev_docs(title,kind,status,link,note,role,pct,pct_set,updated_by,updated_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(title, kind, status, link, note, role, pct, pctSet, by, now(), now()); return { id: Number(i.lastInsertRowid), title, status };

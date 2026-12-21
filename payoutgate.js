@@ -1,0 +1,139 @@
+'use strict';
+// ============================================================================
+// payoutgate.js — بوابة صرف مستحقات المورد (UJ-PAY-03-3)
+// القاعدة: مفيش صرف للمورد قبل ما يتحصّل من العميل ما يغطي المصروف نفسه.
+// (الموجود قبل كده في server.js كان بيمنع بس لما التحصيل = صفر — يعني تحصيل ١٠٠ جنيه كان يفتح صرف ٥٠ ألف.)
+// نفس شكل paygate.js: الوضع من الإعداد payout_gate_mode = block (افتراضي) | warn | off،
+// والاستثناء لمسؤول مالي بسبب مكتوب، وبيتسجل في audit باسمه وسببه.
+// المصدر: قيود «تحصيل من عميل» المعتمدة على النقلة + نصيب النقلة من دفعات أمر الشغل (نفس حساب paygate).
+// ============================================================================
+let _x = null, _injected = false;
+function setDb(x) { _x = x; _injected = true; return module.exports; }
+function DB() {
+  if (_x) return _x;
+  const d = require('./db');
+  _x = { db: d.db, getSettings: d.getSettings, setSetting: d.setSetting, noTest: d.noTest };
+  return _x;
+}
+const MODES = ['block', 'warn', 'off'];
+const DEF_MODE = 'block';
+const KEY = 'payout_gate_mode';
+const N = (v) => (Number.isFinite(+v) ? +v : 0);
+const R2 = (v) => Math.round((N(v) + Number.EPSILON) * 100) / 100;
+
+function mode() {
+  let v = '';
+  try { v = String((DB().getSettings() || {})[KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
+  return MODES.includes(v) ? v : DEF_MODE;
+}
+
+// المتحصل المعتمد على النقلة (بنفس عملة النقلة)
+// 2026-12-21 (بند phantom-columns): كان بيقرا c_amt وclient_price من operations — مش أعمدة → الاستعلام بيرمي
+// → collectedFor بترجع أصفار وpayoutOf بترجع null → بوابة الصرف كانت بتفتح على أي مبلغ.
+// المصدر الواحد: صف compute (فيه client_price وsupplier_price وsinv المحسوبة).
+function opOf(opCode) {
+  if (!_injected) {
+    try {
+      const c = require('./compute').computeAll();
+      const o = c && c.maps && c.maps.ops ? c.maps.ops.get(String(opCode || '')) : null;
+      if (o) return o;
+    } catch (e) { /* نكمل بالاستعلام المباشر */ }
+  }
+  try { return DB().db.prepare('SELECT * FROM operations WHERE code=?').get(String(opCode || '')) || null; } catch (e) { return null; }
+}
+function collectedFor(opCode) {
+  const x = DB();
+  const op = opOf(opCode);
+  if (!op) return { own: 0, share: 0, collected: 0, cur: '' };
+  const cur = String(op.c_cur || 'جنيه');
+  let rows = [];
+  try {
+    rows = x.db.prepare("SELECT operation, offer, net, currency FROM ledger WHERE type='تحصيل من عميل' AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')='معتمد' AND (operation=? OR (offer=? AND COALESCE(operation,'')=''))").all(opCode, op.offer || '');
+  } catch (e) { rows = []; }
+  let own = 0, offerLevel = 0;
+  for (const r of rows) {
+    if (String(r.currency || 'جنيه') !== cur) continue;
+    if (String(r.operation || '') === opCode) own += N(r.net);
+    else if (!r.operation && op.offer && String(r.offer || '') === op.offer) offerLevel += N(r.net);
+  }
+  let share = 0;
+  if (offerLevel > 0 && op.offer) {
+    let trips = [];
+    try {
+      const c = _injected ? null : require('./compute').computeAll();
+      if (c && c.R && Array.isArray(c.R.operations)) trips = c.R.operations.filter((o) => o.offer === op.offer && String(o.status || '') !== 'ملغاة');
+      else trips = x.db.prepare("SELECT * FROM operations WHERE offer=? AND COALESCE(status,'')<>'ملغاة'" + x.noTest('operations', 'operations')).all(op.offer);
+    } catch (e) { trips = []; }
+    const total = trips.reduce((a, t) => a + (N(t.client_price) || N(t.agreed_price) || N(t.qty_plan) * N(t.c_rate)), 0);
+    const mine = N(op.client_price) || N(op.agreed_price) || N(op.qty_plan) * N(op.c_rate);
+    if (total > 0 && mine > 0) share = offerLevel * mine / total;
+  }
+  return { own: R2(own), share: R2(share), collected: R2(own + share), cur };
+}
+
+// المبلغ المطلوب صرفه = مستحق المورد على النقلة (نفس اللي بيتسوّى)
+function payoutOf(opCode) {
+  const o = opOf(opCode);   // 2026-12-21: sinv/s_payable/supplier_price محسوبة في compute — مش أعمدة على operations
+  if (!o) return null;
+  const amount = N(o.sinv) || N(o.s_payable) || N(o.supplier_price);
+  return { amount: R2(amount), cur: String(o.s_cur || 'جنيه'), status: String(o.status || '') };
+}
+
+function check(opCode) {
+  const m = mode();
+  if (m === 'off') return { ok: true, why: 'OFF', mode: m };
+  const p = payoutOf(opCode);
+  if (!p) return { ok: true, why: 'NO_OP', mode: m };
+  if (p.status === 'ملغاة') return { ok: true, why: 'CANCELED', mode: m };
+  if (!(p.amount > 0)) return { ok: true, why: 'NO_AMOUNT', mode: m, payout: 0, collected: 0, missing: 0, cur: p.cur };
+  const c = collectedFor(opCode);
+  const missing = R2(Math.max(0, p.amount - c.collected));
+  return { ok: missing <= 0.009, mode: m, cur: p.cur, payout: p.amount, collected: c.collected, missing, own: c.own, offer_share: c.share };
+}
+
+// الحارس اللي بيتنادى من مسار التسوية. بيرجّع {ok:false, message} والمتصل يرمي bad(message)
+function enforce(opCode, u, input) {
+  const r = check(opCode);
+  if (r.ok) return r;
+  const who = (u && (u.username || u.name)) || 'system';
+  const why = String((input && (input.payout_override || input.override_reason)) || '').trim().slice(0, 300);
+  let boss = false;
+  try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
+  if (boss && why.length >= 5) {
+    try { require('./db').audit(who, 'payout_gate_override', 'operations', opCode, { payout: r.payout, collected: r.collected, missing: r.missing, cur: r.cur, reason: why }); } catch (e) { }
+    return Object.assign({}, r, { ok: true, override: true });
+  }
+  if (r.mode === 'warn') {
+    try { require('./db').audit(who, 'payout_gate_warn', 'operations', opCode, { payout: r.payout, collected: r.collected, missing: r.missing, cur: r.cur, role: (u && u.role) || null }); } catch (e) { }
+    return Object.assign({}, r, { ok: true, warn: true });
+  }
+  const fmt = (v) => Number(v || 0).toLocaleString('en-US');
+  return Object.assign({}, r, {
+    ok: false,
+    message: 'صرف المورد ممنوع قبل التحصيل: المصروف ' + fmt(r.payout) + ' ' + r.cur + '، والمحصّل المعتمد على النقلة ' + fmt(r.collected) + ' ' + r.cur +
+      ' — ناقص ' + fmt(r.missing) + ' ' + r.cur + '. سجّل التحصيل من شاشة الحسابات، أو خُد استثناء بسبب مكتوب من مسؤول مالي (بيتسجل باسمه).'
+  });
+}
+
+function saveMode(body, u) {
+  const v = String((body && body.mode) || '').trim().toLowerCase();
+  if (!MODES.includes(v)) throw new Error('الوضع لازم يكون block أو warn أو off');
+  const s = DB().getSettings() || {};
+  const next = Object.assign({}, s[KEY] && typeof s[KEY] === 'object' ? s[KEY] : {}, {});
+  DB().setSetting(KEY, v);
+  try { require('./db').audit((u && u.username) || 'system', 'payout_gate_mode', 'settings', KEY, { from: s[KEY] || null, to: v }); } catch (e) { }
+  return { ok: true, mode: v };
+}
+
+function status() {
+  const x = DB();
+  const since = new Date(Date.now() - 7 * 24 * 3600e3).toISOString();
+  const n = (sql, args) => { try { const r = x.db.prepare(sql).get(...(args || [])); return Number(r && r.n) || 0; } catch (e) { return 0; } };
+  return {
+    mode: mode(),
+    overrides_7d: n("SELECT count(*) n FROM audit WHERE action='payout_gate_override' AND at >= ?", [since]),
+    warns_7d: n("SELECT count(*) n FROM audit WHERE action='payout_gate_warn' AND at >= ?", [since])
+  };
+}
+
+module.exports = { setDb, mode, collectedFor, payoutOf, check, enforce, saveMode, status, MODES, DEF_MODE };

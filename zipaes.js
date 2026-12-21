@@ -19,8 +19,8 @@ function encryptZip(name, raw, pw, when) {
   const cd = Buffer.concat([ch, nm, EXTRA]), end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(1, 8); end.writeUInt16LE(1, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(local.length, 16);
   return Buffer.concat([local, cd, end]);
 }
-function decryptZip(buf, pw) {   // بيفك ملف الـZIP اللي عملناه (مدخل واحد). بيرمي خطأ لو كلمة السر غلط أو الملف اتغيّر
-  if (buf.readUInt32LE(0) !== 0x04034b50 || buf.readUInt16LE(8) !== 99) throw new Error('الملف مش نسخة ديزل مشفرة (ZIP AES)');
+function decryptZip(buf, pw) {   // يفك ملف الـZIP الذي أنشأناه (مدخل واحد). يرمي خطأ إن كانت كلمة السر خطأ أو تغيّر الملف
+  if (buf.readUInt32LE(0) !== 0x04034b50 || buf.readUInt16LE(8) !== 99) throw new Error('الملف ليس نسخة ديزل مشفرة (ZIP AES)');
   const nl = buf.readUInt16LE(26), xl = buf.readUInt16LE(28), cs = buf.readUInt32LE(18), start = 30 + nl + xl, body = buf.subarray(start, start + cs), salt = body.subarray(0, 16), k = derive(pw, salt);
   if (!k.pv.equals(body.subarray(16, 18))) throw new Error('كلمة السر غلط'); const ct = body.subarray(18, body.length - 10), mac = crypto.createHmac('sha1', k.auth).update(ct).digest().subarray(0, 10);
   if (!crypto.timingSafeEqual(mac, body.subarray(body.length - 10))) throw new Error('الملف اتغيّر أو ناقص (فشل التوثيق)'); return zlib.inflateRawSync(ctr(k.enc, ct));

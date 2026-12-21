@@ -1,0 +1,59 @@
+'use strict';
+// UJ-DEP-26 — بوابة الديبوزيت قبل التحرك: مفيش «تحرك للتحميل» قبل تحصيل العربون.
+// قبل البند: مرحلة ٥ كانت بتتسجل عادي، والكود بينادي paygate.checkMove اللي مكانش موجود —
+// الخطأ كان بيتغطى في try/catch فالديبوزيت مكانش بيتحقق خالص.
+const H = require('./_ujops');
+const { D } = H.boot('dep26');
+const PG = require('../paygate');
+const t = H.harness();
+
+const setS = (k, v) => (D.setSetting ? D.setSetting(k, v) : D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)));
+const s = H.seed(D);
+D.db.prepare('UPDATE operations SET c_rate=100, c_cur=? WHERE code=?').run('جنيه', s.op);
+
+const comp = { maps: { ops: new Map([[s.op, { code: s.op, offer: s.offer, client_price: 10000, c_cur: 'جنيه', status: 'جاري التنفيذ' }]]) } };
+
+console.log('== الدالة موجودة وبتحسب نصيب العربون وحده ==');
+t.ok('paygate.checkMove موجودة (كانت ناقصة والخطأ بيتغطى)', typeof PG.checkMove === 'function');
+t.ok('paygate.guardMove موجودة', typeof PG.guardMove === 'function');
+const r0 = PG.checkMove(s.op, comp);
+t.ok('المطلوب = نسبة العربون من جدول السداد (١٠٪ من ١٠٠٠٠ = ١٠٠٠)', r0.required === 1000, JSON.stringify(r0));
+t.ok('المتحصل صفر في الأول والناقص ١٠٠٠', r0.collected === 0 && r0.missing === 1000);
+t.ok('البوابة مقفولة قبل التحصيل', r0.ok === false);
+
+console.log('== التحصيل المعتمد بيفتح البوابة ==');
+H.code(D.insert('ledger', { date: '2026-12-20', type: 'تحصيل من عميل', operation: s.op, net: 1000, currency: 'جنيه', review: 'معتمد' }, 'test'));
+const r1 = PG.checkMove(s.op, comp);
+t.ok('بعد تحصيل ١٠٠٠: البوابة مفتوحة', r1.ok === true, JSON.stringify(r1));
+t.ok('الناقص بقى صفر', r1.missing === 0);
+
+console.log('== وضع المنع ==');
+setS('load_pay_gate_mode', 'block');
+const s2 = H.seed(D);
+const comp2 = { maps: { ops: new Map([[s2.op, { code: s2.op, offer: s2.offer, client_price: 5000, c_cur: 'جنيه', status: 'جاري التنفيذ' }]]) } };
+let threw = null;
+try { PG.guardMove(s2.op, { username: 'ops1', role: 'operations' }, {}, comp2); } catch (e) { threw = e; }
+t.ok('وضع block: تسجيل التحرك بيرمي 400', !!threw && threw.status === 400 && threw.code === 'MOVE_PAY_GATE', threw && threw.message);
+t.ok('الرسالة فيها المطلوب والمتحصل والناقص', /ديبوزيت الحجز/.test(threw.message) && /ناقص/.test(threw.message));
+const ov = PG.guardMove(s2.op, { username: 'admin1', role: 'admin' }, { move_override: 'تحصيل نقدي في المكتب' }, comp2);
+t.ok('مسؤول مالي + سبب مكتوب = استثناء متسجل', ov.override === true);
+
+console.log('== وضع التحذير (الافتراضي) ==');
+setS('load_pay_gate_mode', 'warn');
+const s3 = H.seed(D);
+const comp3 = { maps: { ops: new Map([[s3.op, { code: s3.op, offer: s3.offer, client_price: 5000, c_cur: 'جنيه', status: 'جاري التنفيذ' }]]) } };
+const w = PG.guardMove(s3.op, { username: 'ops1', role: 'operations' }, {}, comp3);
+t.ok('وضع warn: بيسجل تحذير ومش بيمنع', w.warn === true && w.ok === false);
+t.ok('التحذير اتكتب في سجل التدقيق', !!D.db.prepare("SELECT 1 FROM audit WHERE action='move_pay_gate_warn' AND code=?").get(s3.op));
+
+console.log('== الوضع off ==');
+setS('load_pay_gate_mode', 'off');
+t.ok('وضع off: مفيش فحص', PG.checkMove(s3.op, comp3).why === 'OFF');
+
+console.log('== الربط بمرحلة «تحرك للتحميل» ==');
+const stg = H.read('stages.js');
+t.ok('stages.js بينادي guardMove على مرحلة ٥', /if \(st === NUM\.MOVE_LOAD\) require\('\.\/paygate'\)\.guardMove\(o\.code, u, b\);/.test(stg));
+t.ok('move-ready بيرجّع شرط الديبوزيت من paygate.checkMove', /checkMove\(code, require\('\.\/compute'\)\.computeAll\(\)\)/.test(stg));
+t.ok('movegate بيعرض شرط الديبوزيت ضمن شروط التحرك', /add\('deposit', 'الديبوزيت متحصل'/.test(H.read('movegate.js')));
+
+t.done();

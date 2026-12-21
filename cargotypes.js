@@ -1,0 +1,62 @@
+'use strict';
+// ============================================================================
+// cargotypes.js — المصدر الوحيد لأنواع البضاعة في النظام (بند ٤٨٤ — ١٨ ديسمبر ٢٠٢٦)
+// كان فيه ٣ قوايم متعارضة: cargo.js (٢١ نوع بكود ومقطورات) · meta.js lists.cargo_types (١٣ نص) ·
+// i18n.js cargo_types (١٤ اسم بكود وإنجليزي) — والمطابق بينهم كان ٢ بس.
+// من هنا ورايح: أي حد عايز القايمة يقراها من الملف ده — مفيش قايمة تانية مكتوبة في أي ملف تاني.
+//   CANON      = [code, ar, en, trailers[]] — الأنواع الرسمية بكودها ومقطوراتها
+//   LEGACY_ONLY= أنواع كانت في قوايم قديمة (شاشة الطلب/i18n) ومش في cargo.js — اتضمّت بدل ما تختفي،
+//                عشان طلبات قديمة وأصناف عملاء ما تبقاش قيمة مش معروفة. محمد يراجعها ويقول اللي يتشال.
+// ============================================================================
+const CANON = [
+  ['GENERAL', 'بضائع عامة', 'General cargo', ['CURTAIN', 'OPEN', 'CONTAINER']],
+  ['DRYFOOD', 'مواد غذائية جافة', 'Dry foodstuffs', ['CURTAIN', 'CONTAINER']],
+  ['CHILLED', 'مواد غذائية مبردة', 'Chilled food', ['REEFER']],
+  ['FROZEN', 'مواد غذائية مجمدة', 'Frozen food', ['REEFER']],
+  ['BEVERAGES', 'مشروبات', 'Beverages', ['CURTAIN', 'FLATBED']],
+  ['CONSTRUCTION', 'مواد بناء', 'Construction materials', ['FLATBED', 'OPEN', 'CONTAINER']],
+  ['CEMENT', 'أسمنت وكلنكر', 'Cement & clinker', ['TIPPER', 'TANKER', 'OPEN']],
+  ['BULK', 'بضائع سائبة', 'Bulk cargo', ['TIPPER', 'OPEN']],
+  ['STEEL', 'حديد وصلب', 'Steel', ['FLATBED', 'OPEN']],
+  ['LIQUIDCHEM', 'كيماويات سائلة', 'Liquid chemicals', ['TANKER']],
+  ['OILS', 'زيوت وشحوم', 'Oils & lubricants', ['TANKER']],
+  ['FERTILIZER', 'أسمدة', 'Fertilizers', ['CURTAIN', 'OPEN']],
+  ['CONTAINERS', 'حاويات', 'Containers', ['CONTAINER']],
+  ['HEAVY', 'معدات ثقيلة', 'Heavy equipment', ['LOWBED']],
+  ['VEHICLES', 'سيارات', 'Vehicles', ['CARCARRIER']],
+  ['FEED', 'أعلاف', 'Animal feed', ['CURTAIN', 'OPEN']],
+  ['TEXTILES', 'منسوجات', 'Textiles', ['CURTAIN', 'CONTAINER']],
+  ['ELECTRONICS', 'أجهزة كهربائية', 'Electronics', ['CURTAIN', 'CONTAINER']],
+  ['TIMBER', 'أخشاب', 'Timber', ['OPEN', 'FLATBED']],
+  ['MARBLE', 'رخام وجرانيت', 'Marble & granite', ['FLATBED']],
+  ['HAZMAT', 'مواد خطرة', 'Hazardous (ADR)', ['TANKER', 'CURTAIN']],
+  // ---- أنواع كانت في القوايم القديمة بس (شاشة الطلب في meta.js / i18n.js) ----
+  ['STEEL_METALS', 'حديد ومعادن', 'Steel & metals', ['FLATBED', 'OPEN'], true],
+  ['CEMENT_BUILDING', 'أسمنت ومواد بناء', 'Cement & building materials', ['FLATBED', 'OPEN', 'CONTAINER'], true],
+  ['BAGS_SAND_GRAVEL', 'أجولة ورمل وزلط', 'Bags, sand & gravel', ['OPEN', 'TIPPER'], true],
+  ['PHARMA_MEDICAL', 'أدوية ومستلزمات طبية', 'Pharmaceuticals & medical supplies', ['CURTAIN'], true],
+  ['EQUIPMENT_DEVICES', 'أجهزة ومعدات', 'Equipment & machinery', ['FLATBED', 'LOWBED'], true],
+  ['FURNITURE_TIMBER', 'موبيليا وأخشاب', 'Furniture & timber', ['CURTAIN', 'FLATBED'], true],
+  ['PAPER_CARTON', 'ورق وكرتون', 'Paper & cardboard', ['CURTAIN', 'CONTAINER'], true],
+  ['PLASTICS_RAW', 'بلاستيك وخامات', 'Plastics & raw materials', ['CURTAIN', 'OPEN'], true],
+  ['POTATOES', 'بطاطس', 'Potatoes', ['OPEN', 'CURTAIN'], true],
+  ['FOOD_BEVERAGE', 'أغذية ومشروبات', 'Food & beverages', ['CURTAIN', 'REEFER'], true],
+  ['FERTILIZER_CROPS', 'أسمدة ومحاصيل', 'Fertilizers & crops', ['CURTAIN', 'OPEN'], true],
+  ['OTHER', 'أخرى', 'Other', ['CURTAIN', 'OPEN'], true],
+];
+
+const AR = CANON.map(x => x[1]);
+const BY_CODE = new Map(CANON.map(x => [x[0], { code: x[0], ar: x[1], en: x[2], trailers: x[3], legacy: x[4] === true }]));
+const BY_AR = new Map(CANON.map(x => [x[1], BY_CODE.get(x[0])]));
+
+// القايمة العربية بالترتيب — دي اللي بتظهر في شاشات الطلب والتطبيقات
+function arList() { return AR.slice(); }
+// خريطة { عربي: [كود, إنجليزي] } — نفس شكل i18n.js
+function i18nMap() { const o = {}; for (const [code, ar, en] of CANON) o[ar] = [code, en]; return o; }
+// صفوف cargo.js: [code, ar, en, trailers]
+function seedRows() { return CANON.map(([code, ar, en, tr]) => [code, ar, en, tr.slice()]); }
+function byAr(name) { return BY_AR.get(String(name == null ? '' : name).trim()) || null; }
+function byCode(code) { return BY_CODE.get(String(code == null ? '' : code).trim().toUpperCase()) || null; }
+function enOf(name) { const r = byAr(name); return r ? r.en : null; }
+
+module.exports = { CANON, arList, i18nMap, seedRows, byAr, byCode, enOf, AR };

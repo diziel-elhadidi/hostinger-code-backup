@@ -2,7 +2,7 @@
    - تسجيل من الميكروفون أو رفع ملف صوتي → /api/assist/voice (تحويل الكلام لنص + رد)
    - الرد يظهر مكتوب + يتقري بصوت الوكيل من /api/assist/speak
    - زر «🔊» في هيدر المساعد بيخلّي أي رد (مكتوب أو صوتي) يتقري لوحده
-   - لو السيرفر لسه مش مفعّل، بيقول كده بوضوح ومش بيكسر المساعد القديم */
+   - إن كان السيرفر غير مفعّل بعد، يقول ذلك بوضوح ولا يكسر المساعد القديم */
 (function () {
   'use strict';
   if (window.__dzv) return; window.__dzv = 1;
@@ -91,9 +91,9 @@
   async function startRec() {
     if (V.busy) return;
     openPanel();
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { state('المتصفح ده مش بيسجل صوت. ارفع ملف صوتي بدل التسجيل.', true); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { state('هذا المتصفح لا يسجّل صوتًا. ارفع ملفًا صوتيًا بدل التسجيل.', true); return; }
     try { V.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-    catch (e) { state('مش قادر أوصل للميكروفون. لازم تسمح للموقع بالميكروفون، أو ارفع ملف صوتي.', true); return; }
+    catch (e) { state('تعذر الوصول إلى الميكروفون. يجب أن تسمح للموقع بالميكروفون، أو ارفع ملفًا صوتيًا.', true); return; }
     var mime = pickMime(); V.chunks = [];
     try { V.rec = new MediaRecorder(V.stream, mime ? { mimeType: mime } : undefined); }
     catch (e) { V.rec = new MediaRecorder(V.stream); }
@@ -102,7 +102,7 @@
       var blob = new Blob(V.chunks, { type: V.rec.mimeType || 'audio/webm' });
       V.rec = null; V.chunks = []; if (V.stream) { V.stream.getTracks().forEach(function (t) { t.stop(); }); V.stream = null; }
       clearInterval(V.timer); setMic(false);
-      if (blob.size < 1200) { state('التسجيل قصير جدًا. دوس واتكلم تاني.', true); return; }
+      if (blob.size < 1200) { state('التسجيل قصير جداً. اضغط وتحدّث مرة أخرى.', true); return; }
       sendAudio(blob);
     };
     V.rec.start(); V.t0 = Date.now(); setMic(true);
@@ -164,7 +164,7 @@
       });
       var j = null; try { j = await r.json(); } catch (e) {}
       if (!r.ok) {
-        var m = (j && j.error) || (r.status === 404 ? 'خدمة الصوت لسه مش متفعّلة على السيرفر.' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وجرب تاني.' : r.status === 413 ? 'التسجيل أطول من المسموح.' : 'مش قادر أكمّل دلوقتي. حاول تاني.');
+        var m = (j && j.error) || (r.status === 404 ? 'خدمة الصوت غير مفعَّلة على السيرفر بعد.' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وجرب تاني.' : r.status === 413 ? 'التسجيل أطول من المسموح.' : 'تعذر المتابعة الآن. حاول مرة أخرى.');
         state(m, true); if (body) body.replaceChildren(mk('div', { class: 'dzv-turn' }, [mk('div', { class: 'dzv-a', text: m })]));
         return;
       }
@@ -202,17 +202,17 @@
     text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, SPEAK_MAX);
     if (!text) return;
     if (V.playing === text && V.audio && !V.audio.paused) { V.audio.pause(); if (btn) btn.textContent = '🔈 اسمع الرد'; V.playing = ''; return; }
-    stopAudio(); V.lastSpoken = text; V.playing = text; V.until = Date.now() + 2500;   // بنقفل مراقب الـDOM شوية عشان ما يقراش نفس الرد مرتين
+    stopAudio(); V.lastSpoken = text; V.playing = text; V.until = Date.now() + 2500;   // نوقف مراقب الـDOM قليلًا حتى لا يقرأ نفس الرد مرتين
     if (btn) btn.textContent = '⏳ بجهّز الصوت…';
     try {
       var r = await fetch('/api/assist/speak', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (window.APP || '') }, body: JSON.stringify({ text: text }) });
-      if (!r.ok) { if (btn) btn.textContent = '🔈 اسمع الرد'; V.playing = ''; state(r.status === 429 ? 'الصوت مشغول دلوقتي (حد الاستخدام). الرد مكتوب قدامك.' : 'الصوت مش متاح دلوقتي. الرد مكتوب قدامك.', true); return; }
+      if (!r.ok) { if (btn) btn.textContent = '🔈 اسمع الرد'; V.playing = ''; state(r.status === 429 ? 'الصوت مشغول الآن (حد الاستخدام). الرد مكتوب أمامك.' : 'الصوت غير متاح الآن. والرد مكتوب أمامك.', true); return; }
       var b = await r.blob(); if (V.url) URL.revokeObjectURL(V.url);
       V.url = URL.createObjectURL(b); V.audio = new Audio(V.url); V.lastSpoken = text;
       V.audio.addEventListener('ended', function () { if (btn) btn.textContent = '🔈 اسمع الرد'; });
       await V.audio.play().catch(function () {});
       if (btn) btn.textContent = '⏸ وقّف الصوت';
-    } catch (e) { if (btn) btn.textContent = '🔈 اسمع الرد'; V.playing = ''; state('الصوت مش متاح دلوقتي. الرد مكتوب قدامك.', true); }
+    } catch (e) { if (btn) btn.textContent = '🔈 اسمع الرد'; V.playing = ''; state('الصوت غير متاح الآن. الرد مكتوب أمامك.', true); }
   }
   function stopAudio() { try { if (V.audio) { V.audio.pause(); V.audio.currentTime = 0; } } catch (e) {} }
 

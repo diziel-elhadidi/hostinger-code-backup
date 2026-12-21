@@ -1,6 +1,6 @@
 'use strict';
-// نسخة احتياطية إضافية خارج السيرفر (جوجل درايف): سكريبت في حساب جوجل بتاع الشركة بيسحب النسخة كل يوم بمفتاح خاص ويحفظها في فولدر على درايف.
-// السيرفر مش بيخزن أي بيانات دخول لجوجل: الاتجاه واحد (درايف بيسحب من النظام)، زي ربط الشيت بالظبط لكن بمفتاح مستقل لأن النسخة فيها كل البيانات.
+// نسخة احتياطية إضافية خارج السيرفر (جوجل درايف): سكريبت في حساب جوجل الخاص بالشركة يسحب النسخة كل يوم بمفتاح خاص ويحفظها في مجلد على درايف.
+// السيرفر لا يخزن أي بيانات دخول لجوجل: الاتجاه واحد (درايف يسحب من النظام)، مثل ربط الشيت تمامًا لكن بمفتاح مستقل لأن النسخة فيها كل البيانات.
 //   GET  /api/backup-export            بهيدر X-Backup-Key → نسخة كاملة من قاعدة البيانات (gzip) من غير جلسات الدخول المفتوحة
 //   GET  /api/backup-export/files      قائمة المرفقات (الاسم المخزن + الحجم)
 //   GET  /api/backup-export/file/<stored>   مرفق واحد
@@ -9,11 +9,13 @@
 const fs = require('node:fs'); const path = require('node:path'); const crypto = require('node:crypto'); const zlib = require('node:zlib'); const { DatabaseSync } = require('node:sqlite');
 const D = require('./db');
 
-const KEY_FILE = path.join(D.DATA_DIR, 'backup-sync.key');
+const _KV = require('./keyvault');
+// بند 347 (2026-12-17): المفاتيح برّه DATA_DIR — القراءة بتقع على القديم لحد الترحيل.
+const KEY_FILE = _KV.resolveRead(D.DATA_DIR, 'backup-sync.key', 'backup-sync.key').path;
 // 2026-12-11: تشفير النسخة على السيرفر قبل ما تطلع — مفتاح مستقل عن مفتاح السحب، ومايتطبعش في أي رسالة
-// تنبيه صريح (أمر main 09:33Z): الملف ده مفتاح أرشيف المزامنة (DZENC1) وبس — مش مفتاح كلمة سر النسخة الليلية.
-// كلمة سر النسخة الليلية بتتقفل وتتفك في nightly.js بمفتاح <DATA_DIR>/keys/bk.key وبس، ومفيش أي مسار تاني ليها.
-const DRIVESYNC_ARCHIVE_KEY_FILE = path.join(D.DATA_DIR, 'backup-enc.key');
+// تنبيه صريح (أمر main 09:33Z): هذا الملف مفتاح أرشيف المزامنة (DZENC1) فقط — لا مفتاح كلمة سر النسخة الليلية.
+// كلمة سر النسخة الليلية تُقفل وتُفك في nightly.js بمفتاح <DATA_DIR>/keys/bk.key فقط، ولا أي مسار آخر لها.
+const DRIVESYNC_ARCHIVE_KEY_FILE = _KV.resolveRead(D.DATA_DIR, 'backup-enc.key', 'backup-enc.key').path;
 function getEncKey(create) {
   try { const b = Buffer.from(fs.readFileSync(DRIVESYNC_ARCHIVE_KEY_FILE, 'utf8').trim(), 'base64'); if (b.length === 32) return b; } catch {}
   if (!create) return null;
@@ -69,13 +71,29 @@ async function publicRoute({ req, res, p, method, send, readBody, HttpErr, ip })
   if (method === 'POST' && p[1] === 'ack') { const b = await readBody(req); saveState({ last_ack: new Date().toISOString(), ack_name: String(b.saved || '').slice(0, 80), ack_files: Math.max(0, Math.trunc(+b.files || 0)), ack_missing: Math.max(0, Math.trunc(+b.missing || 0)), ack_folder: String(b.folder || '').slice(0, 120) }); return send(res, 200, { ok: true }), true; }
   throw new HttpErr(404, 'غير موجود');
 }
+// آخر نسخة ناجحة من النسخة الليلية (الملف المشفّر اللي بيتحفظ على السيرفر وبيتنسخ لدرايف) — مصدر تاني للطزاجة
+// 2026-12-20 (DEF-12): التنبيه كان بيقرأ last_ack بتاع سكريبت جوجل درايف المتقاعد، فالنسخ شغالة والتنبيه بيصرخ.
+function nightlyState() {
+  try {
+    // 2026-12-20: السكيما الحقيقية لـbackup_auto فيها (id, enabled, pw_enc, set_by, set_at, last_day, last_at, last_ok, last_note, verify_ok)
+    // — مفيش عمود last_success_at، والاستعلام القديم كان بيرمي استثناء ويتخفي في catch فالتنبيه يفضل شغال.
+    const r = D.db.prepare('SELECT last_ok,last_at,last_note FROM backup_auto WHERE id=1').get();
+    if (!r) return { at: null, name: null };
+    const at = r.last_ok === 1 ? (r.last_at || null) : null;
+    const nm = at && /^[Dd]iziel-backup-/.test(String(r.last_note || '')) ? String(r.last_note) : null;
+    return { at: at || null, name: nm };
+  } catch { return { at: null, name: null }; }
+}
+
 // حالة النسخ كما يراها مدير النظام (والتنبيه لو النسخ وقف)
 function status() {
   const s = state();
   const hours = s.last_ack ? Math.round((Date.now() - Date.parse(s.last_ack)) / 3600000) : null;
   const pullHours = s.last_pull ? Math.round((Date.now() - Date.parse(s.last_pull)) / 3600000) : null;
   const stage = !getKey(false) ? 'no_key' : !s.last_pull ? 'no_pull' : !s.last_ack ? 'pulled_no_ack' : hours > 50 ? 'ack_stale' : 'ok';
-  return { configured: !!getKey(false), enc: !!getEncKey(false), stage, last_pull: s.last_pull || null, pull_hours: pullHours, last_ack: s.last_ack || null, last_name: s.ack_name || s.last_name || null, bytes: s.last_bytes || null, gz: s.last_gz || null, files: s.ack_files ?? null, missing: s.ack_missing ?? null, folder: s.ack_folder || null, hours, late: (pullHours != null && pullHours > 26) || (hours != null && hours > 50), local_files: fileList().length };
+  const n = nightlyState(); const nightlyHours = n.at ? Math.round((Date.now() - Date.parse(n.at)) / 3600000) : null;
+  const fresh = [hours != null ? { h: hours, src: 'ack' } : null, nightlyHours != null ? { h: nightlyHours, src: 'nightly' } : null].filter(Boolean).sort((a, b) => a.h - b.h)[0] || null;
+  return { configured: !!getKey(false), enc: !!getEncKey(false), stage, last_pull: s.last_pull || null, pull_hours: pullHours, last_ack: s.last_ack || null, last_name: s.ack_name || s.last_name || null, bytes: s.last_bytes || null, gz: s.last_gz || null, files: s.ack_files ?? null, missing: s.ack_missing ?? null, folder: s.ack_folder || null, hours, late: (pullHours != null && pullHours > 26) || (hours != null && hours > 50), local_files: fileList().length, nightly_at: n.at, nightly_name: n.name, nightly_hours: nightlyHours, fresh_hours: fresh ? fresh.h : null, fresh_src: fresh ? fresh.src : null };
 }
 
 function keepDays() { try { var v = +require('./db').getSettings().backup_keep_days; return v > 0 ? Math.round(v) : 30; } catch (e) { return 30; } }   // 2026-12-07: مدة الاحتفاظ بنسخ قاعدة البيانات (افتراضي 30 يوم)
@@ -89,7 +107,7 @@ async function route({ req, res, p, method, u, send, forbid, url }) {
   return false;
 }
 
-// السكريبت اللي بيتلصق في script.google.com على حساب جوجل بتاع الشركة (فيه رابط النظام والمفتاح جاهزين)
+// السكريبت الذي يُلصق في script.google.com على حساب جوجل الخاص بالشركة (فيه رابط النظام والمفتاح جاهزان)
 const SCRIPT = `/**
  * نسخة احتياطية يومية من نظام ديزل على جوجل درايف.
  * التشغيل: الصق الكود ده في مشروع جديد على script.google.com، واختار الدالة setup واضغط Run مرة واحدة ووافق على الصلاحيات.

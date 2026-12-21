@@ -1,16 +1,22 @@
 'use strict';
 // invoices.js — الفواتير والتحصيل وسقف الائتمان (نسخة أولى — تيست فقط).
-// ملف مستقل: جداوله الخاصة، ومش بيكتب في أي جدول تاني غير audit (سطر تدقيق).
+// ملف مستقل: جداوله الخاصة، ولا يكتب في أي جدول آخر غير audit (سطر تدقيق).
 // التربيط: server.js ← /api/invoices/* .
-// مفيش أي إرسال للمصلحة (ETA): الحالة بتتسجل محليًا، والإرسال مقفول على ETA_MODE=live + مفاتيح موجودة، ومحدش بينداه.
+// بند 465 (2026-12-18): تجهيز كامل على وضع sandbox/dry-run — eta-invoice-service.js متربط فعليًا في مسار إصدار الفاتورة،
+// خلف إعداد eta_enabled (مقفول افتراضيًا false). طول ما eta_enabled=true، كل فاتورة بتتبنى وتتسجل في audit (eta_dry_run)
+// من غير أي إرسال فعلي. الإرسال الحي للمصلحة محتاج 3 أقفال مع بعض (eta_enabled + ETA_MODE=live + ETA_LIVE_SEND_CONFIRMED=true
+// + ETA_DRY_RUN=false) — وممنوع يتفعلوا قبل ما محمد يقول.
 
 const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
-
+// 2026-12-17 (بند ٣): اتصال واحد للتطبيق كله. قبل ذلك كان هذا الملف يفتح اتصال SQLite آخر على نفس الملف،
+// وكل كتابة فلوس كانت بتتم جوّه D.tx على الاتصال التاني — فالـROLLBACK ما كانش بيرجّعها.
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
-db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
 const D = require('./db');
+const db = D.db;   // الـPRAGMA (WAL / foreign_keys / busy_timeout) بيتظبط في db.js بنفس القيم.
+const ETA = require('./eta-invoice-service');   // بند 465: موديول نقي مستقل — إعدادات ETA_* كلها بتتقرا من settings.js، مفيش أي مفتاح مكتوب هنا
+// بند 465: تسجيل أسماء أسرار ETA في خزنة secrets.js (اسم وتصنيف بس — مفيش قيمة) عشان تظهر جاهزة في شاشة المالك
+// الحالية لخزنة الأسرار (secretsui.js، مش بتتعدّل هنا) أول ما المفاتيح الحقيقية توصل، من غير أي تعديل كود.
+try { const SEC = require('./secrets'); SEC.register('ETA_CLIENT_ID', { cls: 'داخلي', note: 'بند 465 — عميل OAuth لإرسال الفاتورة الإلكترونية (ETA)، وضع sandbox لحد ما توصل' }); SEC.register('ETA_CLIENT_SECRET', { cls: 'سري', note: 'بند 465 — سر OAuth لإرسال الفاتورة الإلكترونية (ETA)، وضع sandbox لحد ما توصل' }); } catch (e) {}
 
 const now = () => new Date().toISOString();
 const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
@@ -80,23 +86,56 @@ CREATE INDEX IF NOT EXISTS ix_inv_party ON invoices(party_code);
 CREATE INDEX IF NOT EXISTS ix_inv_op ON invoices(op_code);
 CREATE INDEX IF NOT EXISTS ix_invpay_no ON invoice_payments(invoice_no);
 `);
+function ensureClientCredits() {
+  // التعريف الوحيد لجدول client_credits — credits.js بينده الدالة دي بدل ما يعرّف جدول تاني.
+  db.exec(`
+-- 2026-12-18 (بند ١٨٩ — قرار محمد): رصيد دائن للعميل. الزيادة أقل من ٥٠٠٠ تفضل رصيد
+-- يتخصم آليًا من أول فاتورة جديدة؛ ٥٠٠٠ وأكتر بتتحول لرد بقيد عكسي (بيتعلّم «رد مطلوب»).
+CREATE TABLE IF NOT EXISTS client_credits (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  party_code TEXT NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'جنيه',
+  amount REAL NOT NULL,
+  remaining REAL NOT NULL,
+  refund_state TEXT DEFAULT 'رصيد',
+  source TEXT,
+  source_ref TEXT,
+  at TEXT,
+  created_by TEXT,
+  note TEXT,
+  -- أعمدة المخطط القديم (credits.js، ٧ ديسمبر) — بتفضل موجودة عشان الكتابة القديمة تفضل شغالة.
+  -- شيلها بند مستقل بعد ما كل الكتابة تبقى على المخطط الجديد.
+  created_at TEXT,
+  cur TEXT,
+  bol_id INTEGER,
+  bol_no TEXT,
+  ref TEXT
+);
+CREATE INDEX IF NOT EXISTS client_credits_party ON client_credits(party_code, currency);
+`);
+}
+ensureClientCredits();
 
 // migration: عمود نوع الخدمة (الجدول ممكن يكون موجود من نسخة أقدم)
 try {
   const _cols = db.prepare("PRAGMA table_info(invoices)").all().map((c) => c.name);
   if (!_cols.includes('service_code')) db.exec('ALTER TABLE invoices ADD COLUMN service_code TEXT');
   if (!_cols.includes('vat_base')) db.exec('ALTER TABLE invoices ADD COLUMN vat_base TEXT');
+  // بند 465 (فاتورة إلكترونية ETA — وضع sandbox/dry-run): أعمدة تتبّع بس، مفيش تعديل على eta_status الموجود أصلاً
+  if (!_cols.includes('eta_submission_id')) db.exec('ALTER TABLE invoices ADD COLUMN eta_submission_id TEXT');
+  if (!_cols.includes('eta_document_hash')) db.exec('ALTER TABLE invoices ADD COLUMN eta_document_hash TEXT');
+  if (!_cols.includes('eta_dry_run_at')) db.exec('ALTER TABLE invoices ADD COLUMN eta_dry_run_at TEXT');
 } catch (e) { console.error('invoices migrate:', e.message); }
 
 const CREDIT_WARN = 0.7;
 
-// 2026-12-12 (قرار محمد): الوعاء بيتحدد بنوع الخدمة، مش إعداد واحد للكل.
+// 2026-12-12 (قرار محمد): الوعاء يُحدَّد بنوع الخدمة، لا إعداد واحد للكل.
 // settings.vat_base_by_service = { "<service_code>": "total" | "commission" | "exempt" }
-// مفيش قيمة افتراضية: النوع اللي مش محدد → ضريبة صفر + «وعاء الضريبة مش محدد».
+// لا قيمة افتراضية: النوع غير المحدد → ضريبة صفر + «وعاء الضريبة غير محدد».
 function vatBaseFor(serviceCode) {
   let map = setting('vat_base_by_service');
   for (let i = 0; i < 3 && typeof map === 'string'; i++) { try { map = JSON.parse(map); } catch (e) { map = null; break; } }
-  // 2026-12-16 (قرار محمد): أي نوع خدمة مش في الماب بياخد total افتراضيًا، والاستثناء الوحيد هو exempt صريح.
+  // 2026-12-16 (قرار محمد): أي نوع خدمة ليس في الماب يأخذ total افتراضيًا، والاستثناء الوحيد هو exempt صريح.
   if (!map || typeof map !== 'object') return { set: true, base: 'total', defaulted: 'no_map' };
   const has = Object.prototype.hasOwnProperty.call(map, serviceCode);
   const v = has ? String(map[serviceCode] || '').trim().toLowerCase() : '';
@@ -110,17 +149,126 @@ function settings() { try { return D.getSettings() || {}; } catch (e) { return {
 function setting(k) { const s = settings(); return s[k] == null ? null : s[k]; }
 
 function nextNo(prefix, scope) {
-  const row = db.prepare('SELECT last_no FROM invoice_counters WHERE scope=?').get(scope);
-  const next = (row ? row.last_no : 0) + 1;
-  db.prepare('INSERT INTO invoice_counters(scope,last_no) VALUES(?,?) ON CONFLICT(scope) DO UPDATE SET last_no=excluded.last_no').run(scope, next);
-  return prefix + String(next).padStart(6, '0');
+  // 2026-12-17 (ملاحظة #٧): الرقم يُخصص في جملة واحدة ذرية — لا قراءة-ثم-كتابة ولا رقم يُحرق.
+  const n = require('./moneyatomic').nextCounter(db, scope);
+  return prefix + String(n).padStart(6, '0');
 }
 
 function audit(user, action, code, detail) {
+  // 2026-12-17 (ملاحظة #٦): التدقيق جزء من العملية المالية. لو فشل، الكتابة ما تتمش (كان بيبلع الخطأ ويكمّل).
+  db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
+    .run(now(), user || 'system', action, 'invoices', code, JSON.stringify(detail || {}), null);
+}
+
+// ========================================================================
+// بند 465 — الفاتورة الإلكترونية (ETA): تجهيز كامل على وضع Sandbox/dry-run.
+// ممنوع أي إرسال حقيقي للمصلحة قبل ما محمد يقول (راجع eta-invoice-service.js لتفاصيل off/sandbox/live).
+//
+// القفل متعدد الطبقات (دفاع في العمق — ولا طبقة فيهم بتثق في التانية):
+//   1) eta_enabled (إعداد، مقفول افتراضيًا false): المفتاح الرئيسي. لو false: ولا بناء ولا تسجيل، مفيش أي أثر خالص.
+//   2) ETA_DRY_RUN (إعداد، افتراضيًا true إلا لو اتسجل false صراحة): طول ما true، أي استدعاء بيتحول لوضع sandbox
+//      إجباريًا (بناء + تحقق من غير شبكة) مهما كانت قيمة ETA_MODE المسجّلة.
+//   3) ETA_LIVE_SEND_CONFIRMED (إعداد، مقفول افتراضيًا false، للمالك وحده): لازم يتفعّل صراحة هو كمان، بالإضافة
+//      لـ ETA_MODE=live و ETA_DRY_RUN=false، قبل ما أي طلب فعلي يوصل لباب eta-invoice-service.js الحي.
+// الثلاثة كلهم لازم يتظبطوا صراحة عشان أي إرسال حقيقي يحصل — غياب واحد منهم كافي إنه يرجع الوضع sandbox تلقائيًا.
+// ========================================================================
+function etaSettings(s) {
+  const raw = s || settings();
+  return {
+    eta_enabled: raw.eta_enabled === true,
+    mode: String(raw.ETA_MODE || 'off').toLowerCase(),
+    dryRun: raw.ETA_DRY_RUN !== false,            // الافتراضي dry-run=true؛ لازم false صريحة عشان يتعطّل
+    liveConfirmed: raw.ETA_LIVE_SEND_CONFIRMED === true,
+  };
+}
+
+// نوع المشتري لـ ETA: B شركة/مقاول، P فرد. من parties.tax_class لو موجود، وإلا B افتراضيًا (زي buildInvoice الأصلي).
+function etaBuyerFromParty(party, inv) {
+  const taxClass = String((party && party.tax_class) || '').trim();
+  const type = taxClass === 'فرد' ? 'P' : 'B';
+  const id = party && party.tax_no ? String(party.tax_no) : undefined;
+  return { type, id, name: (party && party.name) || inv.party_name || undefined };
+}
+
+// توزيع الضريبة على البنود حسب وعاء الفاتورة (vat_base) المحفوظ وقت الإصدار — نفس منطق الطباعة بالظبط،
+// عشان مجموع ضريبة مستند ETA يطابق invoices.vat_amount دايمًا (تحقق ذاتي في trace-465).
+function etaLinesFromInvoiceLines(lines, inv) {
+  const base = String(inv.vat_base || '').trim().toLowerCase();
+  const rate = N(inv.vat_rate);
+  return (lines || []).map((l, idx) => {
+    const hasQty = l.qty != null && N(l.qty) > 0;
+    const quantity = hasQty ? N(l.qty) : 1;
+    const unitPrice = hasQty ? N(l.unit_price) : N(l.line_total);
+    const isCommissionLine = base === 'commission' && /عمولة ديزل/.test(String(l.description || ''));
+    const lineTaxRate = (base === 'total') ? rate : (isCommissionLine ? rate : 0);
+    return {
+      description: String(l.description || '').slice(0, 500),
+      itemType: 'EGS',   // خدمة (نقل بري) — مفيش كتالوج أصناف منفصل في النظام حاليًا
+      itemCode: 'DZL-' + String(inv.service_code || 'FRT').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20) || 'DZL-FRT',
+      unitType: 'EA',
+      quantity,
+      unitPrice,
+      taxRate: lineTaxRate,
+      taxType: 'T1',
+    };
+  });
+}
+
+function buildEtaDocument(inv, lines, party, s) {
+  const seller = {
+    trn: s.ETA_SELLER_TRN || '',
+    name: s.ETA_SELLER_NAME || s.company_name || '',
+    branchId: s.ETA_SELLER_BRANCH_ID || '0',
+    activityCode: s.ETA_ACTIVITY_CODE || '',
+    address: (s.ETA_SELLER_ADDRESS && typeof s.ETA_SELLER_ADDRESS === 'object') ? s.ETA_SELLER_ADDRESS : {},
+  };
+  return ETA.buildInvoice({
+    internalId: inv.invoice_no,
+    issuedAt: inv.issue_date,
+    seller,
+    buyer: etaBuyerFromParty(party, inv),
+    lines: etaLinesFromInvoiceLines(lines, inv),
+    currency: inv.currency || 'EGP',
+  });
+}
+
+// بند 465: نداء مرّة واحدة بعد ما الفاتورة تتسجل (D.tx خلصت) — غير متزامن ومتسامح مع الفشل (best-effort):
+// أي خطأ هنا (مفتاح ناقص، بيانات بائع ناقصة...) يتسجل في audit ومايوقفش ولا يرجّع إصدار الفاتورة نفسها.
+async function etaProcessInvoice(invNo) {
+  const es = etaSettings();
+  if (!es.eta_enabled) return { skipped: true, reason: 'eta_enabled=false' };   // القفل الرئيسي: مقفول = مفيش أي أثر خالص
   try {
-    db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
-      .run(now(), user || 'system', action, 'invoices', code, JSON.stringify(detail || {}), null);
-  } catch (e) { /* التدقيق مش بيمنع العملية */ }
+    const s = settings();
+    const inv = db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(invNo);
+    if (!inv) return { skipped: true, reason: 'invoice_not_found' };
+    if (String(inv.status || '') === 'ملغاة') return { skipped: true, reason: 'invoice_cancelled' };   // دفاعي: فاتورة ملغاة ما تتبعتش
+    const lines = db.prepare('SELECT * FROM invoice_lines WHERE invoice_no=? ORDER BY line_no').all(invNo);
+    const party = inv.party_code ? db.prepare('SELECT * FROM parties WHERE code=?').get(inv.party_code) : null;
+
+    const wantsLive = es.mode === 'live';
+    const canGoLive = wantsLive && es.liveConfirmed && !es.dryRun;   // الطبقات التلاتة لازم تتظبط مع بعض — غياب واحدة = sandbox
+    const effectiveMode = canGoLive ? 'live' : 'sandbox';   // dry-run = sandbox دايمًا: بناء + تحقق من غير شبكة (مضمون في الموديول نفسه)
+
+    const document = buildEtaDocument(inv, lines, party, s);
+    const service = ETA.createService(Object.assign({}, s, { ETA_MODE: effectiveMode }), {
+      log: (ev, data) => audit('system', ev, invNo, data),
+    });
+    const result = await service.submit(document);
+    const status = canGoLive ? 'submitted' : 'dry_run';
+    const submissionId = result.submissionId || (result.acceptedDocuments && result.acceptedDocuments[0] && result.acceptedDocuments[0].uuid) || null;
+    db.prepare('UPDATE invoices SET eta_status=?, eta_submission_id=?, eta_document_hash=?, eta_dry_run_at=? WHERE invoice_no=?')
+      .run(status, submissionId, result.documentHash || null, canGoLive ? null : now(), invNo);
+    audit('system', canGoLive ? 'eta_submit' : 'eta_dry_run', invNo, {
+      mode: effectiveMode,
+      live_gate: { wantsLive, dryRun: es.dryRun, liveConfirmed: es.liveConfirmed, canGoLive },
+      result,
+      document_preview: { internalId: document.internalId, totalAmount: document.totalAmount, taxTotals: document.taxTotals, lines: document.invoiceLines.length },
+    });
+    return Object.assign({ dryRun: !canGoLive }, result);
+  } catch (err) {
+    try { audit('system', 'eta_error', invNo, { message: (err && err.message) || String(err), code: (err && err.code) || null }); } catch (e2) {}
+    return { error: true, message: (err && err.message) || String(err) };
+  }
 }
 
 // ---------- قراءة النقلة المحسوبة ----------
@@ -145,8 +293,8 @@ function linesFor(o) {
   push('رسوم طريق', null, null, null, N(o.c_road));
   if (o.commission_amt != null && N(o.commission_amt) > 0) push('عمولة ديزل', null, null, null, N(o.commission_amt));
   // EX-108 (قرار محمد 2026-12-12): الرسوم الإدارية سطر صريح على نولون النقل، قبل الضريبة.
-  // النسبة من الإعداد admin_fee_pct — مش مكتوبة في الكود. لو صفر، السطر مايظهرش خالص.
-  const afp = N((settings() || {}).admin_fee_pct);
+  //   النسبة من pricelayer (ratesFor) — المصدر الواحد لكل نسبة فلوس. مش من إعداد تاني.
+  const afp = N(require('./pricelayer').adminPct());
   const adminAmt = afp > 0 ? r2(base * afp) : 0;
   const sub0 = r2(o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0));
   const sum0 = r2(out.reduce((s, l) => s + l.line_total, 0));
@@ -163,23 +311,103 @@ function linesFor(o) {
   return { currency: cur, subtotal, lines };
 }
 
+// 2026-12-17 (بند ٤ + ٥): إلغاء دفعة باعتماد مزدوج + مفتاح منع التكرار. الإضافة تراكمية — لا مسح ولا تعديل بيانات.
+let _voidMig = false;
+function migrateVoids() {
+  if (_voidMig) return;
+  try {
+    // سطر action_log جزء من الإلغاء — لازم الجدول يكون موجود قبل ما نعتمد عليه.
+    try { require('./actionlog').ensure(); } catch (e2) {}
+    const cols = db.prepare('PRAGMA table_info(invoice_payments)').all().map((c) => c.name);
+    if (!cols.length) return;
+    if (!cols.includes('voided_at')) db.exec('ALTER TABLE invoice_payments ADD COLUMN voided_at TEXT');
+    if (!cols.includes('voided_by')) db.exec('ALTER TABLE invoice_payments ADD COLUMN voided_by TEXT');
+    if (!cols.includes('void_reason')) db.exec('ALTER TABLE invoice_payments ADD COLUMN void_reason TEXT');
+    if (!cols.includes('idem_key')) db.exec('ALTER TABLE invoice_payments ADD COLUMN idem_key TEXT');
+    db.exec("CREATE UNIQUE INDEX IF NOT EXISTS ux_inv_pay_idem ON invoice_payments(invoice_no, idem_key) WHERE idem_key IS NOT NULL");
+    db.exec("CREATE TABLE IF NOT EXISTS invoice_payment_voids (id INTEGER PRIMARY KEY AUTOINCREMENT, payment_id INTEGER NOT NULL, invoice_no TEXT NOT NULL, reason TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'معلق', requested_by TEXT, requested_at TEXT, decided_by TEXT, decided_at TEXT, decision_note TEXT)");
+    _voidMig = true;
+  } catch (e) { console.error('migrateVoids:', e && e.message); }
+}
+migrateVoids();
+
 function paidOf(invoiceNo) {
-  const r = db.prepare('SELECT COALESCE(SUM(amount),0) s FROM invoice_payments WHERE invoice_no=?').get(invoiceNo);
+  const r = db.prepare("SELECT COALESCE(SUM(amount),0) s FROM invoice_payments WHERE invoice_no=? AND COALESCE(voided_at,'')=''").get(invoiceNo);
   return r2(r ? r.s : 0);
 }
 function outstandingOf(inv) { return r2(N(inv.total) - paidOf(inv.invoice_no)); }
+
+// ---------- سلامة الفاتورة (بند ٣٨١: «فواتير من غير خطأ») ----------
+// بيتأكد إن الفاتورة متسقة مع سطورها: مجموع السطور = الإجمالي قبل الضريبة، والضريبة = الوعاء × النسبة،
+// والإجمالي = قبل الضريبة + الضريبة، ومفيش فاتورتين صادرتين لنفس النقلة. بيرجّع {ok, problems[]}.
+function integrity(invoiceNo) {
+  const no = String(invoiceNo || '');
+  const inv = db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(no);
+  if (!inv) return { ok: false, invoice_no: no, problems: ['الفاتورة غير موجودة'] };
+  const problems = [];
+  const lines = db.prepare('SELECT * FROM invoice_lines WHERE invoice_no=? ORDER BY line_no').all(no);
+  const lsum = r2(lines.reduce((a, l) => a + N(l.line_total), 0));
+  if (lines.length && Math.abs(lsum - r2(N(inv.subtotal))) > 0.01) problems.push('مجموع السطور ' + lsum + ' مش مطابق للإجمالي قبل الضريبة ' + r2(N(inv.subtotal)));
+  if (!lines.length) problems.push('الفاتورة من غير سطور');
+  const wantVat = r2(N(inv.subtotal) * (N(inv.vat_rate) / 100));
+  if (Math.abs(wantVat - r2(N(inv.vat_amount))) > 0.01) problems.push('الضريبة ' + r2(N(inv.vat_amount)) + ' مش مطابقة للنسبة ' + N(inv.vat_rate) + '% (' + wantVat + ')');
+  if (Math.abs(r2(N(inv.subtotal) + N(inv.vat_amount)) - r2(N(inv.total))) > 0.01) problems.push('الإجمالي ' + r2(N(inv.total)) + ' مش مطابق لقبل الضريبة + الضريبة');
+  if (N(inv.vat_amount) > 0 && String(inv.vat_base == null ? '' : inv.vat_base).trim().toLowerCase() === 'undetermined') problems.push('ضريبة بلا وعاء محدد');
+  if (inv.op_code) { const dup = db.prepare("SELECT COUNT(*) c FROM invoices WHERE op_code=? AND invoice_no<>? AND COALESCE(status,'')<>'ملغاة' AND COALESCE(is_test,0)=0").get(inv.op_code, no); if (dup && dup.c > 0) problems.push('فيه ' + dup.c + ' فاتورة تانية لنفس النقلة ' + inv.op_code); }
+  return { ok: problems.length === 0, invoice_no: no, op_code: inv.op_code || null, total: r2(N(inv.total)), lines: lines.length, problems: problems };
+}
 
 function partyOutstanding(partyCode) {
   const rows = db.prepare("SELECT invoice_no,total FROM invoices WHERE party_code=? AND status='صادرة'").all(partyCode);
   return r2(rows.reduce((s, r) => s + outstandingOf(r), 0));
 }
 
-// 2026-12-12 (قرار محمد): السقف الافتراضي لكل عميل = ٠، والصفر بيمنع مش بيعدّي.
-// مفيش صف = سقف صفر. السقف بيتفتح بقرار من المحاسب أو الإدارة بس.
+// 2026-12-12 (قرار محمد): السقف الافتراضي لكل عميل = ٠، والصفر يمنع لا يمر.
+// لا صف = سقف صفر. والسقف يُفتح بقرار من المحاسب أو الإدارة فقط.
+// ---------- الرصيد الدائن للعميل (بند ١٨٩ — قرار محمد ١٨ ديسمبر) ----------
+// الزيادة أقل من ٥٠٠٠ = رصيد يتخصم آليًا من أول فاتورة جديدة. ٥٠٠٠ وأكتر = «رد مطلوب» بقيد عكسي
+// في الدفتر، وبيتعلّم كده لحد ما الحسابات تعمل القيد العكسي (الدفعة نفسها مش بتولّد قيد في الدفتر).
+const CREDIT_REFUND_MIN = 5000;
+function creditOf(partyCode, cur) {
+  // 2026-12-20: كان فيه catch بيرجع 0 — يعني أي خطأ في القاعدة كان بيظهر كـ«مفيش رصيد».
+  // ده خطر ائتمان: صفر معناه إن العميل مالوش فلوس عندنا، والخطأ الحقيقي كان بيختفي.
+  // دلوقتي: استعلام سليم بيرجع مجموع (وصفر لو مفيش صفوف)، وأي خطأ قاعدة بيانات بيرمي.
+  const r = db.prepare("SELECT COALESCE(SUM(remaining),0) s FROM client_credits WHERE party_code=? AND currency=? AND COALESCE(refund_state,'رصيد')='رصيد'").get(String(partyCode || ''), String(cur || 'جنيه'));
+  if (!r) return 0;
+  return r2(r.s);
+}
+function addCredit({ party, cur, amount, source, ref, user, note }) {
+  const amt = r2(N(amount)); if (!(amt > 0)) return null;
+  const state = amt >= CREDIT_REFUND_MIN ? 'رد مطلوب' : 'رصيد';
+  // created_at مكتوب هنا كمان: على برود العمود ده NOT NULL من المخطط القديم ومش بياخد default،
+  // فلو الـINSERT ممررهوش بيرمي "NOT NULL constraint failed" — ده اللي كان بيخلي إضافة الرصيد تفشل.
+  const at = now();
+  // ref (العمود القديم) مكتوب كمان جنب source_ref — الصف يبقى بنفس الشكل من المسارين.
+  const refv = String(ref || '').slice(0, 60) || null;
+  const r = db.prepare('INSERT INTO client_credits(party_code,currency,amount,remaining,refund_state,source,source_ref,ref,at,created_at,created_by,note) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(String(party || ''), String(cur || 'جنيه'), amt, state === 'رصيد' ? amt : 0, state, String(source || '').slice(0, 40) || null, refv, refv, at, at, (user && user.username) || null, String(note || '').slice(0, 200) || null);
+  audit((user && user.username) || 'system', state === 'رصيد' ? 'client_credit_add' : 'client_credit_refund_due', String(ref || party), { amount: amt, currency: cur || 'جنيه', state: state });
+  return { id: Number(r.lastInsertRowid), state: state, amount: amt };
+}
+function useCredit(partyCode, cur, want, invoiceNo, user) {
+  let left = r2(N(want)); if (!(left > 0)) return 0; let used = 0;
+  const rows = db.prepare("SELECT * FROM client_credits WHERE party_code=? AND currency=? AND remaining>0 AND COALESCE(refund_state,'رصيد')='رصيد' ORDER BY id").all(String(partyCode || ''), String(cur || 'جنيه'));
+  for (const row of rows) { if (left <= 0) break; const take = Math.min(r2(N(row.remaining)), left); if (!(take > 0)) continue;
+    db.prepare('UPDATE client_credits SET remaining=? WHERE id=?').run(r2(N(row.remaining) - take), row.id);
+    db.prepare('INSERT INTO invoice_payments(invoice_no,at,amount,currency,method,reference,note,received_by) VALUES(?,?,?,?,?,?,?,?)')
+      .run(invoiceNo, now(), take, cur || 'جنيه', 'رصيد دائن', 'CREDIT-' + row.id, 'خصم آلي من رصيد دائن', (user && user.username) || null);
+    used = r2(used + take); left = r2(left - take); }
+  if (used > 0) audit((user && user.username) || 'system', 'client_credit_used', invoiceNo, { used: used, currency: cur || 'جنيه' });
+  return used;
+}
+
 function creditCheck(partyCode, addAmount) {
   let lim = db.prepare('SELECT * FROM client_credit_limits WHERE party_code=? AND active=1').get(partyCode);
   if (!lim) {   // EX-107: السقف الحقيقي بيتكتب على الطرف (parties) وفيه شاشة بتملاه — الجدول التاني احتياطي
-    try { const p = db.prepare('SELECT credit_limit, credit_days FROM parties WHERE code=?').get(partyCode); if (p && N(p.credit_limit) > 0) lim = { limit_amount: N(p.credit_limit), currency: 'جنيه', set_by: 'parties', set_at: null, from_parties: true, credit_days: p.credit_days }; } catch (e) { /* الطرف مش موجود */ }
+    // 2026-12-20: كان فيه catch بيبلع أي خطأ. «مفيش صف» مش خطأ (.get بترجع undefined)،
+    // وأي خطأ تاني (عمود ناقص/جدول مش موجود) المفروض يبان مش يتحول لـ«مفيش سقف».
+    const p = db.prepare('SELECT credit_limit, credit_days FROM parties WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(partyCode);
+    if (p && N(p.credit_limit) > 0) lim = { limit_amount: N(p.credit_limit), currency: 'جنيه', set_by: 'parties', set_at: null, from_parties: true, credit_days: p.credit_days };
   }
   const outstanding = partyOutstanding(partyCode);
   const after = r2(outstanding + N(addAmount));
@@ -202,8 +430,8 @@ const CREDIT_TERMS = /آجل|اجل|credit|تقسيط|days/i;
 function payTermsOf(o) {
   const own = String((o && o.pay_terms) || '').trim();
   let pt = own;
-  if (!pt && o && o.offer) { try { const r = db.prepare('SELECT pay_terms FROM offers WHERE code=?').get(o.offer); pt = String((r && r.pay_terms) || '').trim(); } catch (e) { pt = ''; } }   // الصف المحسوب مش شايل pay_terms
-  if (!pt && o && o.client) {   // مفيش pay_terms على الطرف: نستدل من إعداد الائتمان — سقف أو أيام آجل = عميل آجل
+  if (!pt && o && o.offer) { try { const r = db.prepare('SELECT pay_terms FROM offers WHERE code=?').get(o.offer); pt = String((r && r.pay_terms) || '').trim(); } catch (e) { pt = ''; } }   // الصف المحسوب لا يحمل pay_terms
+  if (!pt && o && o.client) {   // لا pay_terms على الطرف: نستدل من إعداد الائتمان — سقف أو أيام آجل = عميل آجل
     try { const r = db.prepare('SELECT credit_limit, credit_days FROM parties WHERE code=?').get(o.client); if (r && (N(r.credit_limit) > 0 || N(r.credit_days) > 0)) pt = 'آجل'; } catch (e) { pt = ''; }
   }
   if (!pt) return 'unknown';
@@ -213,16 +441,16 @@ function payTermsOf(o) {
 }
 function createFromOp({ opCode, dueDays, user, notes }) {
   const o = computedOp(opCode);
-  if (!o) { const e = new Error('النقلة غير موجودة أو مش محسوبة'); e.status = 404; throw e; }
+  if (!o) { const e = new Error('النقلة غير موجودة أو غير محسوبة'); e.status = 404; throw e; }
   const dup = db.prepare("SELECT invoice_no FROM invoices WHERE op_code=? AND status='صادرة'").get(opCode);
-  if (dup) { const e = new Error('فيه فاتورة صادرة بالفعل للنقلة دي: ' + dup.invoice_no); e.status = 409; e.invoice_no = dup.invoice_no; throw e; }
+  if (dup) { const e = new Error('توجد فاتورة صادرة بالفعل لهذه النقلة: ' + dup.invoice_no); e.status = 409; e.invoice_no = dup.invoice_no; throw e; }
   const { currency, subtotal, lines } = linesFor(o);
-  if (!lines.length || subtotal <= 0) { const e = new Error('النقلة مفيهاش مبلغ عميل محسوب — الفاتورة مش هتتولد على رقم مش موجود'); e.status = 400; throw e; }
-  // EX-105 (قرار محمد 2026-12-12): السقف أداة إدارية للعميل الآجل بس. الكاش/الدفع عند التسليم مش محتاج سقف،
-  // وطريقة الدفع لو مش مسجلة أو مش مفهومة: نقف ونسأل — مش نعدّي.
+  if (!lines.length || subtotal <= 0) { const e = new Error('النقلة ليس فيها مبلغ عميل محسوب — لن تُولَّد الفاتورة على رقم غير موجود'); e.status = 400; throw e; }
+  // EX-105 (قرار محمد 2026-12-12): السقف أداة إدارية للعميل الآجل فقط. الكاش/الدفع عند التسليم لا يحتاج سقف،
+  //   وطريقة الدفع إن لم تكن مسجلة أو مفهومة: نقف ونسأل — لا نمر.
   const _terms = payTermsOf(o);
   if (_terms === 'unknown') {
-    const e = new Error('طريقة الدفع مش مسجلة على النقلة ولا على العميل «' + (o.client || '') + '» — حدّدها (كاش/عند التسليم أو آجل) قبل إصدار الفاتورة.');
+    const e = new Error('طريقة الدفع غير مسجَّلة على النقلة ولا على العميل «' + (o.client || '') + '» — حدّدها (كاش/عند التسليم أو آجل) قبل إصدار الفاتورة.');
     e.status = 400; throw e;
   }
   const cr = _terms === 'cash' ? { block: false, cash: true } : creditCheck(o.client, subtotal);
@@ -230,14 +458,14 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     const who = 'السقف بيتفتح بقرار من المحاسب أو مدير الحسابات أو مدير النظام (POST /api/invoices/limits).';
     const e = new Error(cr.limit > 0
       ? 'سقف الائتمان اتعدّى: المستحق الحالي ' + cr.outstanding + ' + الفاتورة ' + subtotal + ' = ' + cr.after + ' مقابل سقف ' + cr.limit + ' ' + cr.currency + '. ' + who
-      : 'العميل ' + (o.client || '') + ' سقفه الافتراضي ٠ — مفيش استلاف ولا تقسيط قبل ما حد يفتحله سقف. ' + who);
+      : 'العميل ' + (o.client || '') + ' سقفه الافتراضي ٠ — لا استلاف ولا تقسيط قبل أن يفتح له أحد سقفًا. ' + who);
     e.status = 409; e.credit = cr; throw e;
   }
   const serviceCode = String(o.c_calc || o.calc || 'trip_lump').trim() || 'trip_lump';
   const vb = vatBaseFor(serviceCode);
   if (vb.defaulted) { try { audit(user, 'vat_base_default', 'invoices', serviceCode, { reason: vb.defaulted, invalid: vb.invalid || null, base: vb.base, op: opCode }); } catch (e) {} }
-  // 2026-12-12 (قرار محمد): الوعاء بيتحفظ على الفاتورة وقت الإصدار — الإعداد العام للفواتير الجديدة بس،
-  // والفاتورة الصادرة معناها ما يتغيّرش لو الإعداد اتغيّر بعد كده.
+  // 2026-12-12 (قرار محمد): الوعاء يُحفظ على الفاتورة وقت الإصدار — الإعداد العام للفواتير الجديدة فقط،
+  //   والفاتورة الصادرة معناها لا تتغير إن تغيّر الإعداد بعد ذلك.
   const vatBase = vb.set ? vb.base : 'undetermined';
   const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
   let vatAmount = 0;
@@ -247,9 +475,9 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   }
   const total = r2(subtotal + vatAmount);
   const issue = now().slice(0, 10);
-  const due = dueDays != null && dueDays !== '' ? new Date(Date.now() + (N(dueDays) * 86400000)).toISOString().slice(0, 10) : null;
+  const due = dueDays != null && dueDays !== '' ? require('./dzday').addDays(require('./dzday').today(), N(dueDays)) : null;   // 2026-12-18: ميعاد الاستحقاق من يوم القاهرة
   let invNo = null;
-  D.tx(() => {
+  D.tx(() => {   //   IMMEDIATE حتى لا يتداخلا تخصيص الرقم والكتابة
     invNo = nextNo('INV-' + issue.slice(0, 4) + '-', 'inv-' + issue.slice(0, 4));
     db.prepare(`INSERT INTO invoices(invoice_no,op_code,party_code,party_name,issue_date,due_date,currency,subtotal,vat_rate,vat_amount,total,status,notes,is_test,eta_status,vat_base,created_by,created_at)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(invNo, opCode, o.client || null, o.client_name || null, issue, due, currency,
@@ -262,7 +490,14 @@ function createFromOp({ opCode, dueDays, user, notes }) {
         .run(invNo, n, l.description, l.qty, l.unit, l.unit_price, l.line_total);
     }
     audit(user, 'invoice_issue', invNo, { op_code: opCode, total, service_code: serviceCode, vat_base: vatBase });
-  });
+    // 2026-12-18 (بند ١٨٩ — قرار محمد): الرصيد الدائن بيتخصم آليًا من أول فاتورة جديدة للعميل،
+    // بحد أقصى إجمالي الفاتورة، وبيدخل كدفعة بطريقة «رصيد دائن».
+    try { const _c = creditOf(o.client, currency); if (_c > 0) { const _u2 = useCredit(o.client, currency, Math.min(_c, total), invNo, user); if (_u2 > 0) { if (r2(total - _u2) <= 0.005) db.prepare("UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?").run(invNo); } } } catch (e) { try { audit((user && user.username) || 'system', 'client_credit_apply_failed', invNo, { err: String((e && e.message) || e).slice(0, 200) }); } catch (e2) {} }
+  }, 'immediate');
+  // بند 465: خطوة ETA بعد ما الفاتورة اتسجلت وخلصت المعاملة (D.tx) — غير متزامنة ومتسامحة مع الفشل،
+  // ما بتأخرش ولا بتأثر على رجوع الفاتورة نفسها (raw promise rejection ما توصلش هنا أصلاً: etaProcessInvoice بيمسك كل خطأ جواه).
+  const _etaFail = (e) => { try { audit(null, 'eta_invoice_failed', 'invoices', invNo, { err: String((e && e.message) || e).slice(0, 200) }); } catch (_) { console.error('eta_invoice_failed', invNo, e); } };
+  try { etaProcessInvoice(invNo).catch(_etaFail); } catch (e) { _etaFail(e); }
   return { invoice_no: invNo, credit: cr };
 }
 
@@ -275,7 +510,7 @@ function printHtml(inv) {
   const pays = db.prepare('SELECT * FROM invoice_payments WHERE invoice_no=? ORDER BY id').all(inv.invoice_no);
   const paid = paidOf(inv.invoice_no);
   const company = s.company_name || 'ديزل';
-  // 2026-12-12: الرقم الضريبي مش بيتطبع غير لما يبقى مؤكَّد من المالك (settings.tax_no_confirmed=true).
+  // 2026-12-12: الرقم الضريبي لا يُطبع إلا لما يصبح مؤكَّدًا من المالك (settings.tax_no_confirmed=true).
   // السبب: قيمته مختلفة بين البيئتين (تيست 762-692-901 · برود 762-692-401) مقابل ETA_SELLER_TRN = 762692901.
   const taxNoRaw = s.company_tax_id || null;
   const taxConfirmed = s.tax_no_confirmed === true || s.tax_no_confirmed === 'true';
@@ -283,13 +518,14 @@ function printHtml(inv) {
   const cr = s.company_cr || null;
   const addr = s.company_address || null;
   // 2026-12-12 (قرار محمد): الفاتورة وثيقة بتصف نفسها — الوعاء بيتقرا من الفاتورة نفسها (invoices.vat_base)،
-  // مش من إعدادات النهاردة. والقاعدة: «غير محدد» مستحيل تظهر جنبها ضريبة محصّلة.
+  //   ليس من إعدادات اليوم. والقاعدة: «غير محدد» مستحيل أن تظهر بجانبها ضريبة محصّلة.
   const VAT_BASE_LABEL = { total: 'إجمالي', commission: 'عمولة', exempt: 'معفى', undetermined: 'غير محدد' };
   const _ib = String(inv.vat_base == null ? '' : inv.vat_base).trim().toLowerCase();
   const _base = VAT_BASE_LABEL[_ib] ? _ib : 'undetermined';
   const _baseLabel = (_base === 'undetermined' && N(inv.vat_amount) > 0) ? 'محسوب وقت الإصدار' : VAT_BASE_LABEL[_base];
   const vatNote = ' — الوعاء: ' + _baseLabel;
-  const vatRateShow = N(inv.vat_rate) ? Math.round(N(inv.vat_rate) * 1000) / 10 : Math.round(N(setting('vat_rate') || 0.14) * 1000) / 10;
+  // 2026-12-17 (قرار محمد): صفر يبقى صفر — نسبة النقلة ٠ ما ترجعش لنسبة الإعداد العام في الطباعة
+  const vatRateShow = (inv.vat_rate != null && inv.vat_rate !== '') ? Math.round(N(inv.vat_rate) * 1000) / 10 : Math.round(N(setting('vat_rate') || 0.14) * 1000) / 10;
   const rows = lines.map((l) => `<tr><td>${esc(l.description)}</td><td>${l.qty != null ? esc(l.qty) : '—'}</td><td>${esc(l.unit || '—')}</td><td>${l.unit_price != null ? money(l.unit_price, inv.currency) : '—'}</td><td>${money(l.line_total, inv.currency)}</td></tr>`).join('');
   const payRows = pays.length ? pays.map((p) => `<tr><td>${esc(p.at.slice(0, 10))}</td><td>${esc(p.method || '—')}</td><td><span dir="ltr" style="unicode-bidi:isolate">${esc(p.reference || '—')}</span></td><td>${money(p.amount, p.currency || inv.currency)}</td></tr>`).join('') : '<tr><td colspan="4">لا توجد دفعات مسجلة</td></tr>';
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فاتورة ${esc(inv.invoice_no)}</title>
@@ -326,7 +562,7 @@ th{background:#eef2f6}
 
 // ---------- الراوتر ----------
 async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }) {
-  const canSee = (user) => !!user && ['admin', 'executive', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(user.role);
+  const canSee = (user) => require('./moneydocs').allows(user, 'invoices', 'view');   // 2026-12-17: القرار من moneydocs — نفس قايمة الأدوار القديمة بالحرف
   if (method === 'GET' && (!p[1] || p[1] === 'list')) {
     if (!canSee(u)) throw forbid('الفواتير للمحاسب والإدارة والتشغيل بس');
     const q = String(new URL(req.url, 'https://x').searchParams.get('q') || '').trim();
@@ -336,8 +572,29 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     send(res, 200, rows.map((r) => Object.assign({}, r, { paid: paidOf(r.invoice_no), outstanding: outstandingOf(r) })));
     return true;
   }
+  // بند ٣٧٦: طابور الفواتير المستحقة (قراءة) + توليد المسودات + إصدار مسودة
+  if (method === 'GET' && p[1] === 'auto-queue') {
+    if (!canSee(u)) throw forbid('الفواتير للمحاسب والإدارة والتشغيل بس');
+    const rows = autoCandidates();
+    send(res, 200, { window_hours: AUTO_WINDOW_HOURS, count: rows.length, late: rows.filter((x) => x.late).length, rows });
+    return true;
+  }
+  if (method === 'POST' && p[1] === 'auto-drafts') {
+    if (!require('./moneydocs').allows(u, 'invoices', 'create')) throw forbid('توليد الفواتير للمحاسب والإدارة والتشغيل بس');
+    const b = await readBody(req);
+    const r = autoGenerateDrafts({ user: u, limit: b && b.limit });
+    send(res, 200, Object.assign({ ok: true }, r));
+    return true;
+  }
+  if (method === 'POST' && p[1] && p[2] === 'issue' && p[1] !== 'from-op') {
+    if (!require('./moneydocs').allows(u, 'invoices', 'create')) throw forbid('إصدار الفاتورة للمحاسب والإدارة والتشغيل بس');
+    const b = await readBody(req);
+    try { send(res, 200, Object.assign({ ok: true }, issueDraft({ opCode: decodeURIComponent(p[1]), dueDays: b && b.due_days, user: u, notes: b && b.notes }))); }
+    catch (e) { if (e.status) { send(res, e.status, { error: e.message, code: e.credit ? 'CREDIT_LIMIT' : undefined, credit: e.credit }); return true; } throw e; }
+    return true;
+  }
   if (method === 'POST' && p[1] === 'from-op') {
-    if (!canSee(u)) throw forbid('إصدار الفاتورة للمحاسب والإدارة والتشغيل بس');
+    if (!require('./moneydocs').allows(u, 'invoices', 'create')) throw forbid('إصدار الفاتورة للمحاسب والإدارة والتشغيل بس');
     const b = await readBody(req);
     const opCode = String((b && b.op_code) || '').trim();
     if (!opCode) throw bad('op_code مطلوب');
@@ -355,29 +612,128 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     if (!canSee(u)) throw forbid('طباعة الفاتورة للمحاسب والإدارة والتشغيل بس');
     const inv = db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(decodeURIComponent(p[1]));
     if (!inv) throw nf('الفاتورة غير موجودة');
+    // 2026-12-17 (قرار محمد): الوعاء غير محدد = لا طباعة — الفاتورة لا تخرج بضريبة بلا وعاء معروف
+    if (String(inv.vat_base == null ? '' : inv.vat_base).trim().toLowerCase() === 'undetermined') {
+      throw Object.assign(new Error('الفاتورة ' + inv.invoice_no + ' وعاء الضريبة فيها «غير محدد» — اضبط vat_base_by_service لنوع الخدمة (' + (inv.service_code || 'غير معروف') + ') قبل الطباعة.'), { status: 409 });
+    }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(printHtml(inv));
     return true;
   }
-  if (p[1] && p[2] === 'payments' && method === 'POST') {
-    if (!canSee(u)) throw forbid('تسجيل الدفعة للمحاسب والإدارة بس');
+  if (p[1] && p[2] === 'payments' && !p[3] && method === 'POST') {
+    // 2026-12-17 (بند ١): صلاحية تسجيل الدفعة مالهاش علاقة بصلاحية العرض — operations/ops_mgr بيشوفوا ومش بيسجلوا.
+    if (!require('./moneydocs').allows(u, 'invoices', 'pay')) throw forbid('تسجيل الدفعة اعتماد مالي — للمحاسب ومدير الحسابات والإدارة');
+    migrateVoids();
     const inv = db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(decodeURIComponent(p[1]));
     if (!inv) throw nf('الفاتورة غير موجودة');
     const b = await readBody(req);
     const amount = r2(N(b && b.amount));
     if (!(amount > 0)) throw bad('المبلغ لازم يكون أكبر من صفر');
-    const out = outstandingOf(inv);
-    if (amount > out + 0.005) { send(res, 400, { error: 'المبلغ أكبر من المتبقي على الفاتورة (' + out + ' ' + inv.currency + ')', code: 'OVERPAY', outstanding: out }); return true; }
-    let id = null;
+    const idem = String((b && b.idempotency_key) || '').trim().slice(0, 120) || null;
+    if (idem) {
+      const dup = db.prepare('SELECT * FROM invoice_payments WHERE invoice_no=? AND idem_key=?').get(inv.invoice_no, idem);
+      if (dup) { send(res, 200, { ok: true, duplicate: true, payment_id: Number(dup.id), invoice_no: inv.invoice_no, paid: paidOf(inv.invoice_no), outstanding: outstandingOf(inv) }); return true; }
+    }
+    let id = null, creditOut = null;
+    try {
+      // 2026-12-17 (بند ٥): الفحص والكتابة في نفس المعاملة بـBEGIN IMMEDIATE.
+      D.tx(() => {
+        const cur = outstandingOf(db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(inv.invoice_no));
+        // 2026-12-18 (بند ١٨٩ — قرار محمد): الدفعة الأكبر من المتبقي مبقتش تترفض. اللي بيتسدد على الفاتورة
+        // = المتبقي بس، والزيادة تروح رصيد دائن للعميل: أقل من ٥٠٠٠ رصيد يتخصم آليًا، و٥٠٠٠ وأكتر «رد مطلوب».
+        const applied = Math.min(amount, r2(cur));
+        const excess = r2(amount - applied);
+        const r = db.prepare('INSERT INTO invoice_payments(invoice_no,at,amount,currency,method,reference,note,received_by,idem_key) VALUES(?,?,?,?,?,?,?,?,?)')
+          .run(inv.invoice_no, now(), applied, inv.currency, String((b && b.method) || '').slice(0, 40) || null, String((b && b.reference) || '').slice(0, 80) || null, String((b && b.note) || '').slice(0, 200) || null, u.username, idem);
+        id = Number(r.lastInsertRowid);
+        // 2026-12-19 (مراجعة أمنية — بند 6 + قرار محمد): دفعة الفاتورة بتتعمل قيد تحصيل في دفتر اليومية
+        //   وتظهر في كشف الحساب — قبل كده كانت بتتسجل في invoice_payments وبس، والدفتر والكشف مش شايفينها.
+        try {
+          const _lg = D.insert('ledger', {
+            date: now().slice(0, 10), type: 'تحصيل من عميل', party: inv.party_code, operation: inv.op_code || null,
+            net: applied, currency: inv.currency, method: String((b && b.method) || '').slice(0, 40) || null,
+            ref_no: String((b && b.reference) || '').slice(0, 80) || null, pay_proof: 'مرجع',
+            pay_by: u.name || u.username, pay_at: now().slice(0, 10), review: 'معتمد',
+            is_test: Number(inv.is_test) ? 1 : 0,
+            notes: ('دفعة على الفاتورة ' + inv.invoice_no + (excess > 0 ? ' — زيادة ' + excess + ' رصيد دائن' : '') + (b && b.note ? ' · ' + String(b.note).slice(0, 120) : '')).slice(0, 400),
+          }, u.username);
+          audit(u.username, 'invoice_payment_ledger', inv.invoice_no, { ledger: _lg, amount: applied });
+        } catch (e) { try { audit(u.username, 'invoice_payment_ledger_fail', inv.invoice_no, { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} throw e; }
+        if (excess > 0) creditOut = addCredit({ party: inv.party_code, cur: inv.currency, amount: excess, source: 'دفعة زيادة', ref: inv.invoice_no, user: u, note: 'زيادة على المتبقي في ' + inv.invoice_no });
+        const left = r2(cur - applied);
+        if (left <= 0.005) db.prepare("UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?").run(inv.invoice_no);
+        else db.prepare("UPDATE invoices SET status='صادرة' WHERE invoice_no=? AND status='مدفوعة'").run(inv.invoice_no);
+        audit(u.username, 'invoice_payment', inv.invoice_no, { amount, left, payment_id: id, idem_key: idem });
+      }, 'immediate');
+      try { D.bump(); } catch (e) {}   // القيد الجديد يبان في الدفتر/الكشف فورًا (الذاكرة كانت بتحتفظ بالحركة القديمة)
+    } catch (e) {
+      if (e && e.code === 'OVERPAY') { send(res, 400, { error: e.message, code: 'OVERPAY', outstanding: e.outstanding }); return true; }
+      if (e && /UNIQUE/i.test(String(e.message || '')) && idem) {
+        const dup = db.prepare('SELECT * FROM invoice_payments WHERE invoice_no=? AND idem_key=?').get(inv.invoice_no, idem);
+        if (dup) { send(res, 200, { ok: true, duplicate: true, payment_id: Number(dup.id), invoice_no: inv.invoice_no, paid: paidOf(inv.invoice_no), outstanding: outstandingOf(inv) }); return true; }
+      }
+      throw e;
+    }
+    send(res, 200, { ok: true, payment_id: id, invoice_no: inv.invoice_no, paid: paidOf(inv.invoice_no), outstanding: outstandingOf(inv), credit: creditOut, credit_balance: creditOf(inv.party_code, inv.currency) });
+    return true;
+  }
+  // 2026-12-17 (بند ٤): إلغاء دفعة — لا حذف أبدًا. سبب مكتوب + اعتماد من مستخدم آخر + سطر في action_log.
+  if (p[1] && p[2] === 'payments' && p[3] && p[4] === 'void' && !p[5] && method === 'POST') {
+    if (!require('./moneydocs').allows(u, 'invoices', 'pay')) throw forbid('طلب إلغاء دفعة اعتماد مالي — للمحاسب ومدير الحسابات والإدارة');
+    migrateVoids();
+    const no = decodeURIComponent(p[1]);
+    const pay = db.prepare('SELECT * FROM invoice_payments WHERE id=? AND invoice_no=?').get(Number(p[3]), no);
+    if (!pay) throw nf('الدفعة غير موجودة');
+    if (String(pay.voided_at || '')) throw bad('الدفعة ملغية بالفعل — ' + pay.voided_at);
+    const b = await readBody(req);
+    const reason = String((b && b.reason) || '').trim();
+    if (reason.length < 10) throw bad('سبب الإلغاء مكتوب إلزامي (١٠ حروف على الأقل)');
+    const open = db.prepare("SELECT * FROM invoice_payment_voids WHERE payment_id=? AND status='معلق'").get(Number(pay.id));
+    if (open) throw bad('يوجد طلب إلغاء معلَّق على هذه الدفعة (# ' + open.id + ')');
+    let vid = 0;
+    D.tx(() => {   // 2026-12-17 (ملاحظة #٦): الطلب وسطر التدقيق في معاملة واحدة
+      const r = db.prepare("INSERT INTO invoice_payment_voids(payment_id,invoice_no,reason,status,requested_by,requested_at) VALUES(?,?,?,'معلق',?,?)")
+        .run(Number(pay.id), no, reason.slice(0, 500), u.username, now());
+      vid = Number(r.lastInsertRowid);
+      audit(u.username, 'invoice_payment_void_request', no, { payment_id: Number(pay.id), void_id: vid, amount: N(pay.amount), reason: reason.slice(0, 200) });
+    }, 'immediate');
+    send(res, 200, { ok: true, void_id: vid, payment_id: Number(pay.id), status: 'معلق', needs_approval: true });
+    return true;
+  }
+  if (p[1] && p[2] === 'payments' && p[3] && p[4] === 'void' && p[5] === 'decide' && method === 'POST') {
+    if (!require('./moneydocs').allows(u, 'invoices', 'pay')) throw forbid('اعتماد إلغاء الدفعة اعتماد مالي — للمحاسب ومدير الحسابات والإدارة');
+    migrateVoids();
+    const no = decodeURIComponent(p[1]);
+    const pay = db.prepare('SELECT * FROM invoice_payments WHERE id=? AND invoice_no=?').get(Number(p[3]), no);
+    if (!pay) throw nf('الدفعة غير موجودة');
+    const v = db.prepare("SELECT * FROM invoice_payment_voids WHERE payment_id=? AND invoice_no=? AND status='معلق' ORDER BY id DESC LIMIT 1").get(Number(pay.id), no);
+    if (!v) throw nf('لا يوجد طلب إلغاء معلَّق على هذه الدفعة');
+    if (String(v.requested_by || '').toLowerCase() === String(u.username || '').toLowerCase()) throw forbid('الأربع عيون: من طلب الإلغاء ليس من يعتمده');
+    const b = await readBody(req);
+    const action = String((b && b.action) || 'اعتماد').trim();
+    if (['اعتماد', 'رفض'].indexOf(action) < 0) throw bad('القرار «اعتماد» أو «رفض»');
+    const note = String((b && b.note) || '').slice(0, 300) || null;
+    let out = null;
     D.tx(() => {
-      const r = db.prepare('INSERT INTO invoice_payments(invoice_no,at,amount,currency,method,reference,note,received_by) VALUES(?,?,?,?,?,?,?,?)')
-        .run(inv.invoice_no, now(), amount, inv.currency, String((b && b.method) || '').slice(0, 40) || null, String((b && b.reference) || '').slice(0, 80) || null, String((b && b.note) || '').slice(0, 200) || null, u.username);
-      id = Number(r.lastInsertRowid);
-      const left = r2(out - amount);
-      if (left <= 0.005) db.prepare("UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?").run(inv.invoice_no);
-      audit(u.username, 'invoice_payment', inv.invoice_no, { amount, left });
-    });
-    send(res, 200, { ok: true, payment_id: id, invoice_no: inv.invoice_no, paid: paidOf(inv.invoice_no), outstanding: outstandingOf(inv) });
+      db.prepare('UPDATE invoice_payment_voids SET status=?, decided_by=?, decided_at=?, decision_note=? WHERE id=?')
+        .run(action === 'رفض' ? 'مرفوض' : 'معتمد', u.username, now(), note, v.id);
+      if (action !== 'رفض') {
+        if (String(pay.voided_at || '')) throw bad('الدفعة ملغية بالفعل');
+        db.prepare('UPDATE invoice_payments SET voided_at=?, voided_by=?, void_reason=? WHERE id=?')
+          .run(now(), u.username, String(v.reason || '').slice(0, 300), Number(pay.id));
+        const left = outstandingOf(db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(no));
+        db.prepare("UPDATE invoices SET status='صادرة' WHERE invoice_no=? AND status='مدفوعة'").run(no);
+        // سطر سجل الحركة جوّه نفس المعاملة: لو مكاتبش، الإلغاء ما بيحصلش.
+        db.prepare('INSERT INTO action_log (at,username,role,surface,action,entity,entity_id,item_code,before_json,after_json,detail,ok) VALUES (?,?,?,?,?,?,?,?,?,?,?,1)')
+          .run(now(), u.username, String((u && u.role) || ''), 'invoices', 'invoice_payment_void', 'invoice_payments', String(pay.id), no,
+            JSON.stringify({ amount: N(pay.amount), received_by: pay.received_by || null, received_at: pay.at || null }),
+            JSON.stringify({ voided_at: now(), voided_by: u.username, outstanding: left }),
+            'سبب الإلغاء: ' + String(v.reason || '').slice(0, 200) + (note ? ' | ملاحظة الاعتماد: ' + note : ''));
+        out = { voided_payment_id: Number(pay.id), amount: N(pay.amount), outstanding: left, void_id: v.id };
+      }
+      audit(u.username, action === 'رفض' ? 'invoice_payment_void_reject' : 'invoice_payment_void_approve', no, { payment_id: Number(pay.id), void_id: v.id, amount: N(pay.amount), note: note });
+    }, 'immediate');
+    send(res, 200, Object.assign({ ok: true, status: action === 'رفض' ? 'مرفوض' : 'معتمد', void_id: v.id }, out || {}));
     return true;
   }
   if (p[1] && !p[2] && method === 'GET') {
@@ -416,17 +772,157 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
   if (p[1] === 'eta' && p[2] === 'status' && method === 'GET') {
     if (!canSee(u)) throw forbid('حالة الفاتورة الإلكترونية للإدارة بس');
     const s = settings();
+    const es = etaSettings(s);
+    const liveReady = es.mode === 'live' && es.liveConfirmed && !es.dryRun;
     send(res, 200, {
-      mode: s.ETA_MODE || 'sandbox',
+      eta_enabled: es.eta_enabled,
+      mode: es.mode,
+      dry_run: es.dryRun,
+      live_send_confirmed: es.liveConfirmed,
+      effective: !es.eta_enabled ? 'off (eta_enabled=false)' : (liveReady ? 'live' : 'sandbox/dry-run'),
       client_id_present: !!(s.ETA_CLIENT_ID && String(s.ETA_CLIENT_ID).trim()),
       client_secret_present: !!(s.ETA_CLIENT_SECRET && String(s.ETA_CLIENT_SECRET).trim()),
+      seller_trn_present: !!(s.ETA_SELLER_TRN && String(s.ETA_SELLER_TRN).trim()),
       signing_enabled: s.ETA_SIGNING_ENABLED === true,
       submissions: db.prepare('SELECT eta_status, COUNT(*) n FROM invoices GROUP BY eta_status').all(),
-      note: 'مفيش أي إرسال للمصلحة من النسخة دي — الإرسال مقفول على ETA_MODE=live + مفاتيح موجودة، ومحدش بينداه.'
+      note: liveReady
+        ? 'الإرسال الحي للمصلحة مفعّل (eta_enabled + ETA_MODE=live + ETA_LIVE_SEND_CONFIRMED + ETA_DRY_RUN=false).'
+        : (es.eta_enabled
+          ? 'بند 465 (وضع sandbox): بيبني ويتحقق من كل فاتورة ويسجلها في audit (eta_dry_run) من غير أي إرسال فعلي للمصلحة — مفيش شبكة خالص في الوضع ده.'
+          : 'ETA معطل بالكامل (eta_enabled=false) — مفيش أي بناء ولا تسجيل.'),
     });
     return true;
   }
   return false;
 }
 
-module.exports = { route, createFromOp, creditCheck, paidOf, outstandingOf, CREDIT_WARN };
+// ============================================================================
+// بند ٣٧٦ — فاتورة لكل نقلة في ٤٨ ساعة من البوليصة وإثبات التسليم.
+//   اللي بيتولّد هنا: **مسودة** فاتورة (status = «مسودة»)، مفيش إرسال ولا مطالبة ولا دفع تلقائي لأي حد.
+//   شرط التوليد: النقلة منتهية (_fin) + إثبات تسليم مرفوع (_pod) + بوليصة سارية (_bol) + مفيش فاتورة شغالة عليها.
+//   الميعاد: ٤٨ ساعة من تاريخ التسليم (delivery_date)؛ اللي عدّى الميعاد بيظهر late:true في الطابور.
+//   إصدار المسودة (تحويلها لفاتورة صادرة) فعل ستاف عنده صلاحية الفواتير — مش تلقائي.
+// ============================================================================
+const AUTO_WINDOW_HOURS = 48;
+const AUTO_DRAFT_PREFIX = 'DRAFT-';
+// عمود «متولدة تلقائيًا» على جدول الفواتير (ترحيل خفيف)
+// 2026-12-18 (حارس البلع): الكتابة هنا لا تُبلع. لو فشلت الترقية والعمود لسه ناقص فعلًا → الخطأ يطلع؛
+// ولو العمود موجود (فشل عابر)، الخطأ يتسجل ويكمل التحميل. مفيش تغيير في منطق الفاتورة.
+try {
+  if (!db.prepare('PRAGMA table_info(invoices)').all().map((c) => c.name).includes('auto_generated')) db.exec('ALTER TABLE invoices ADD COLUMN auto_generated INTEGER DEFAULT 0');
+} catch (e) {
+  let present = false;
+  try { present = db.prepare('PRAGMA table_info(invoices)').all().map((c) => c.name).includes('auto_generated'); } catch (x) { present = false; }
+  try { require('./procsafe').note('invoices_auto_generated_migrate', e, { where: 'invoices.js:771', column_present: present }); } catch (x) { console.error('invoices migrate log fail: ' + String((x && x.message) || x)); }
+  if (!present) throw e;
+}
+
+function ymdOf(v) { const s = String(v || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; }
+
+// طابور النقلات اللي مستحقة فاتورة (قراءة وحساب بس — مفيش كتابة)
+function autoCandidates(opts) {
+  const nowMs = (opts && opts.now) || Date.now();
+  let c = null; try { c = require('./compute').computeAll(); } catch (e) { c = null; }
+  const ops = (c && c.R && c.R.operations) || [];
+  const invoiced = new Set(db.prepare("SELECT DISTINCT op_code FROM invoices WHERE op_code IS NOT NULL AND COALESCE(status,'')<>'ملغاة'").all().map((r) => r.op_code));
+  const drafts = new Set(db.prepare("SELECT op_code FROM invoices WHERE status='مسودة' AND op_code IS NOT NULL").all().map((r) => r.op_code));
+  const out = [];
+  for (const o of ops) {
+    if (!o || !o.code) continue;
+    if (String(o.status || '') === 'ملغاة') continue;
+    if (o.is_test) continue;
+    if (!o._fin) continue;                       // لسه ما خلصتش
+    if (!o._pod) continue;                       // مفيش إثبات تسليم
+    if (!o._bol) continue;                       // مفيش بوليصة سارية
+    if (invoiced.has(o.code)) continue;          // عليها فاتورة بالفعل (صادرة/مدفوعة/مسودة)
+    const d = ymdOf(o.delivery_date);
+    const t0 = d ? Date.parse(d + 'T00:00:00Z') : null;
+    const deadline = t0 != null ? t0 + AUTO_WINDOW_HOURS * 3600e3 : null;
+    out.push({
+      op_code: o.code, client: o.client || null, client_name: o.client_name || null,
+      delivery_date: d || null, deadline: deadline ? new Date(deadline).toISOString() : null,
+      hours_since_delivery: t0 != null ? Math.round((nowMs - t0) / 3600e3) : null,
+      late: deadline != null ? nowMs > deadline : false,
+      draft_exists: drafts.has(o.code),
+      client_price: o.client_price != null ? r2(N(o.client_price)) : null,
+      currency: o.c_cur || 'جنيه',
+    });
+  }
+  return out.sort((a, b) => String(a.delivery_date || '').localeCompare(String(b.delivery_date || '')) || String(a.op_code).localeCompare(String(b.op_code)));
+}
+
+// توليد مسودة فاتورة لنقلة واحدة. بيرجع {skipped} لو مش مستحقة أو عليها فاتورة.
+function createDraftFromOp({ opCode, user, notes }) {
+  const o = computedOp(opCode);
+  if (!o) { const e = new Error('النقلة غير موجودة أو غير محسوبة'); e.status = 404; throw e; }
+  if (!o._fin || !o._pod || !o._bol) return { skipped: true, reason: 'not_delivered_with_bol_pod', op_code: opCode };
+  const existing = db.prepare("SELECT invoice_no,status FROM invoices WHERE op_code=? AND COALESCE(status,'')<>'ملغاة' ORDER BY id DESC LIMIT 1").get(opCode);
+  if (existing) return { skipped: true, reason: 'already_invoiced', op_code: opCode, invoice_no: existing.invoice_no, status: existing.status };
+  const { currency, subtotal, lines } = linesFor(o);
+  if (!lines.length || subtotal <= 0) return { skipped: true, reason: 'no_client_amount', op_code: opCode };
+  const serviceCode = String(o.c_calc || o.calc || 'trip_lump').trim() || 'trip_lump';
+  const vb = vatBaseFor(serviceCode);
+  const vatBase = vb.set ? vb.base : 'undetermined';
+  const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
+  let vatAmount = 0;
+  if (vb.set && vb.base !== 'exempt') vatAmount = r2((vb.base === 'total' ? subtotal : N(o.commission_amt)) * vatRate);
+  const total = r2(subtotal + vatAmount);
+  const issue = now().slice(0, 10);
+  const invNo = AUTO_DRAFT_PREFIX + opCode;
+  D.tx(() => {
+    db.prepare(`INSERT INTO invoices(invoice_no,op_code,party_code,party_name,issue_date,due_date,currency,subtotal,vat_rate,vat_amount,total,status,notes,is_test,eta_status,vat_base,created_by,created_at,service_code,auto_generated)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`).run(invNo, opCode, o.client || null, o.client_name || null, issue, null, currency,
+      subtotal, vatRate, vatAmount, total, 'مسودة', notes || ('مسودة آلية: نقلة اتسلمت ' + (ymdOf(o.delivery_date) || '') + ' ببوليصة وإثبات تسليم'), o.is_test ? 1 : 0, 'not_sent', vatBase, (user && user.username) || 'system', now(), serviceCode);
+    let n = 0;
+    for (const l of lines) { n += 1; db.prepare('INSERT INTO invoice_lines(invoice_no,line_no,description,qty,unit,unit_price,line_total) VALUES(?,?,?,?,?,?,?)').run(invNo, n, l.description, l.qty, l.unit, l.unit_price, l.line_total); }
+    audit((user && user.username) || 'system', 'invoice_draft_auto', invNo, { op_code: opCode, total, service_code: serviceCode, vat_base: vatBase, delivery_date: ymdOf(o.delivery_date) || null });
+  }, 'immediate');
+  return { invoice_no: invNo, op_code: opCode, total, draft: true, status: 'مسودة' };
+}
+
+// توليد المسودات لطابور المستحق (بحد أقصى limit في النداء الواحدة)
+function autoGenerateDrafts({ user, limit } = {}) {
+  const max = Math.max(1, Math.min(200, Number(limit) || 50));
+  const queue = autoCandidates().filter((x) => !x.draft_exists);
+  const done = [], skipped = [];
+  for (const q of queue.slice(0, max)) {
+    try { const r = createDraftFromOp({ opCode: q.op_code, user }); if (r && r.skipped) skipped.push(r); else done.push(r); }
+    catch (e) { skipped.push({ op_code: q.op_code, reason: 'error', message: String((e && e.message) || e).slice(0, 160) }); }
+  }
+  return { generated: done, skipped, remaining: Math.max(0, queue.length - done.length - skipped.length) };
+}
+
+// إصدار مسودة (تحويلها لفاتورة صادرة): نفس شروط createFromOp — طريقة دفع معروفة وسقف ائتمان.
+function issueDraft({ opCode, dueDays, user, notes }) {
+  const o = computedOp(opCode);
+  if (!o) { const e = new Error('النقلة غير موجودة أو غير محسوبة'); e.status = 404; throw e; }
+  const d = db.prepare("SELECT * FROM invoices WHERE op_code=? AND status='مسودة' ORDER BY id DESC LIMIT 1").get(opCode);
+  if (!d) { const e = new Error('مفيش مسودة فاتورة للنقلة ' + opCode); e.status = 404; throw e; }
+  const { currency, subtotal, lines } = linesFor(o);
+  if (!lines.length || subtotal <= 0) { const e = new Error('النقلة ليس فيها مبلغ عميل محسوب'); e.status = 400; throw e; }
+  const terms = payTermsOf(o);
+  if (terms === 'unknown') { const e = new Error('طريقة الدفع غير مسجَّلة على النقلة ولا على العميل — حدّدها قبل الإصدار.'); e.status = 400; throw e; }
+  const cr = terms === 'cash' ? { block: false, cash: true } : creditCheck(o.client, subtotal);
+  if (cr.block) { const e = new Error('سقف الائتمان اتعدّى: المستحق ' + cr.outstanding + ' + الفاتورة ' + subtotal + ' مقابل سقف ' + cr.limit + ' ' + cr.currency + '.'); e.status = 409; e.credit = cr; throw e; }
+  const serviceCode = String(o.c_calc || o.calc || 'trip_lump').trim() || 'trip_lump';
+  const vb = vatBaseFor(serviceCode);
+  const vatBase = vb.set ? vb.base : 'undetermined';
+  const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
+  let vatAmount = 0;
+  if (vb.set && vb.base !== 'exempt') vatAmount = r2((vb.base === 'total' ? subtotal : N(o.commission_amt)) * vatRate);
+  const total = r2(subtotal + vatAmount);
+  const issue = now().slice(0, 10);
+  const due = dueDays != null && dueDays !== '' ? require('./dzday').addDays(require('./dzday').today(), N(dueDays)) : null;
+  let invNo = null;
+  D.tx(() => {
+    invNo = nextNo('INV-' + issue.slice(0, 4) + '-', 'inv-' + issue.slice(0, 4));
+    db.prepare('UPDATE invoices SET invoice_no=?,issue_date=?,due_date=?,currency=?,subtotal=?,vat_rate=?,vat_amount=?,total=?,status=?,notes=?,vat_base=?,service_code=?,created_by=? WHERE id=?')
+      .run(invNo, issue, due, currency, subtotal, vatRate, vatAmount, total, 'صادرة', notes || d.notes || null, vatBase, serviceCode, (user && user.username) || null, d.id);
+    db.prepare('UPDATE invoice_lines SET invoice_no=? WHERE invoice_no=?').run(invNo, d.invoice_no);
+    audit((user && user.username) || 'system', 'invoice_issue', invNo, { op_code: opCode, total, service_code: serviceCode, vat_base: vatBase, from_draft: d.invoice_no });
+  }, 'immediate');
+  return { invoice_no: invNo, credit: cr, issued_from_draft: d.invoice_no };
+}
+
+module.exports = { route, createFromOp, creditCheck, paidOf, outstandingOf, integrity, CREDIT_WARN, creditOf, addCredit, useCredit, CREDIT_REFUND_MIN, ensureClientCredits,
+  AUTO_WINDOW_HOURS, autoCandidates, createDraftFromOp, autoGenerateDrafts, issueDraft, etaBuyerFromParty };   // UJ-DEP-23: نوع المشتري (فرد=P / غير كده=B) متاح للاختبار والاستخدام

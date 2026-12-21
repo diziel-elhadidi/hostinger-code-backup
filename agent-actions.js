@@ -1,6 +1,6 @@
 'use strict';
-// 2026-12-13: سجل أفعال الوكلاء — جدول مستقل عن action_log (action_log بتاع النشر).
-// كل فعل بيتكتب مرة واحدة، بالنتيجة الحقيقية: allowed=1 أو allowed=0، والسبب، والمصدر (file:line) اللي نادى.
+// 2026-12-13: سجل أفعال الوكلاء — جدول مستقل عن action_log (action_log الخاص بالنشر).
+// كل فعل يُكتب مرة واحدة، بالنتيجة الحقيقية: allowed=1 أو allowed=0، والسبب، والمصدر (file:line) الذي نادى.
 // الكتابة عمرها ما تكسر الفعل نفسه: أي خطأ هنا بيتسجّل في الكونسول وبس.
 let ready = false;
 function ensure(D) {
@@ -17,7 +17,7 @@ function log(D, o) {
   } catch (e) { try { console.error('agent_actions log failed:', e.message); } catch (_) {} }
 }
 const seen = new Set();
-// قراءة متكررة (استعلام شاشة/دردشة) تتسجّل مرة واحدة في الساعة لكل وكيل+فعل+هدف — مش كل طلب.
+// قراءة متكررة (استعلام شاشة/دردشة) تُسجل مرة واحدة في الساعة لكل وكيل+فعل+هدف — وليس كل طلب.
 function logRead(D, o) {
   const k = String(o.agent) + '|' + String(o.action) + '|' + String(o.target) + '|' + new Date().toISOString().slice(0, 13);
   if (seen.has(k)) return;

@@ -1,8 +1,8 @@
 'use strict';
 // مراجعة الدفعات المعلّقة (قرار محمد ٩ ديسمبر ٢٠٢٦ عبر Main):
-// الدفعة اللي الكولباك بتاعها بيوصل ومش بيتأكد (مبلغ مستحق مش معروف / مبلغ مختلف) بتتكتب
+// الدفعة التي يصل كولباكها ولا يُتأكد (مبلغ مستحق غير معروف / مبلغ مختلف) تُكتب
 // بحالة «معلقة» — الموديول ده بيخليها مرئية: عدّاد + قايمة، وإشعار تليجرام لمحمد.
-// الإشعار: أول دفعة في اليوم = فوري. اللي بعدها = ملخص واحد الساعة ٨ مساءً.
+// الإشعار: أول دفعة في اليوم = فوري. وما بعدها = ملخص واحد الساعة ٨ مساءً.
 
 const D = require('./db');
 const TOKEN = () => process.env.TELEGRAM_BOT_TOKEN;
@@ -10,7 +10,7 @@ const ADMIN = () => process.env.ADMIN_CHAT_ID;
 const HOUR = 20;   // ساعة الملخص اليومي بتوقيت القاهرة (السيرفر شغال UTC)
 function cairoHour(d) { try { return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hour12: false }).format(d || new Date())); } catch (e) { return (d || new Date()).getHours(); } }
 
-function todayISO() { return new Date().toISOString().slice(0, 10); }
+function todayISO() { return require('./dzday').today(); }
 function pendingRows() {
   try { return D.db.prepare("SELECT id,bol_id,operation,amount,cur,ref,note,created_at FROM bol_payments WHERE status='معلقة' ORDER BY created_at ASC, id ASC").all(); }
   catch (e) { return []; }
@@ -30,7 +30,7 @@ function age(r) {
 
 function line(r) {
   const amt = (r.amount == null ? '?' : r.amount) + ' ' + (r.cur || 'EGP');
-  const why = String(r.note || '').split(' · ').filter((x) => /مش معروف|مختلف/.test(x)).join(' / ') || 'محتاجة مراجعة';
+  const why = String(r.note || '').split(' · ').filter((x) => /مش معروف|مختلف/.test(x)).join(' / ') || 'تحتاج مراجعة';
   const a = age(r);
   return `بوليصة ${r.bol_id} · ${amt} · مرجع ${r.ref || '—'} · السبب: ${why}` + (a ? ' · ' + a : '');
 }
@@ -73,7 +73,7 @@ async function notifyFlagged(row, opts) {
   let firstToday = 0;
   try { firstToday = Number(D.db.prepare("SELECT COUNT(*) c FROM bol_payments WHERE status='معلقة' AND substr(created_at,1,10)=?").get(today).c) || 0; }
   catch (e) { firstToday = 1; }
-  const text = 'دفعة محتاجة مراجعة\n' + line(row);
+  const text = 'دفعة تحتاج مراجعة\n' + line(row);
   if (firstToday > 1) return { sent: false, reason: 'digest', text };   // هتتجمع في ملخص آخر اليوم
   if (dry) return { sent: false, reason: 'dry', text };
   const ok = await tgSend(text);
@@ -90,7 +90,7 @@ async function tick() {
     if (S.pay_review_digest_day === today) return;
     const rows = pendingRows();
     if (!rows.length) return;
-    const text = 'ملخص دفعات محتاجة مراجعة (' + rows.length + ')\n' + rows.slice(0, 15).map(line).join('\n') + (rows.length > 15 ? `\n… و${rows.length - 15} غيرهم` : '');
+    const text = 'ملخص دفعات تحتاج مراجعة (' + rows.length + ')\n' + rows.slice(0, 15).map(line).join('\n') + (rows.length > 15 ? `\n… و${rows.length - 15} غيرهم` : '');
     const ok = await tgSend(text);
     if (ok && D.setSetting) D.setSetting('pay_review_digest_day', today);
   } catch (e) { console.error('payreview tick', e.message); }

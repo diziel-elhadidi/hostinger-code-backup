@@ -1,0 +1,266 @@
+'use strict';
+// ============================================================================
+// collect.js — التحصيل: تقرير نسبة التحصيل · قائمة التحصيلات من ناحية التشغيل · إيقاف الخدمة عند التأخر
+//   UJ-RP-3   نسبة التحصيل: محصّل ÷ مفوتر في الفترة، لكل عميل، بجانب أعمار المديونيات.
+//   UJ-OPS-12 قائمة التحصيلات: كل نقلة منفّذة بمستحقها ومحصّلها والمتبقي، وبفلتر «بلا ميعاد صرف».
+//   UJ-PAY-01-3 إيقاف الخدمة: عميل عدّى حد التأخر (أيام/مبلغ) الخدمة تتوقف — warn (تسجيل) أو block (منع)
+//              أو off. الاستثناء: مسؤول مالي + سبب مكتوب، وبيتسجل في audit باسمه.
+// الأرقام من الفواتير والمدفوعات ودفتر اليومية — مفيش جدول تحصيل جديد. الحدود من الإعدادات collect.
+//
+//   GET  /api/collect?period=YYYY-MM            ملخص: نسبة التحصيل + المتحصل + المتأخر + عدد الموقوفين
+//   GET  /api/collect/rate?period=YYYY-MM       تقرير نسبة التحصيل (إجمالي + لكل عميل + ٦ شهور)
+//   GET  /api/collect/ops?period=YYYY-MM&nodue=1  قائمة التحصيلات من ناحية التشغيل
+//   GET  /api/collect/status?party=CODE         حالة عميل: مستحق/متأخر/موقوف وليه
+//   GET  /api/collect/settings · POST نفس المسار (مالي/أدمن) يعدّل حدود الإيقاف
+// ============================================================================
+let _x = null, _injected = false;
+function setDb(x) { _x = x; _injected = true; return module.exports; }
+function DB() {
+  if (_x) return _x;
+  const d = require('./db');
+  _x = { db: d.db, getSettings: d.getSettings, setSetting: d.setSetting, noTest: d.noTest };
+  return _x;
+}
+
+// الحدود الافتراضية — بتتحفظ مرة واحدة في settings.collect، وبعدها الكود بيقرا من الإعدادات بس
+const DEFAULTS = { service_stop_mode: 'warn', service_stop_days: 30, service_stop_min_amount: 0, rate_window_months: 6 };
+const MODES = ['warn', 'block', 'off'];
+function cfg() {
+  const x = DB();
+  const s = (x.getSettings() || {}).collect || {};
+  const out = Object.assign({}, DEFAULTS, s);
+  if (!MODES.includes(String(out.service_stop_mode))) out.service_stop_mode = DEFAULTS.service_stop_mode;
+  return out;
+}
+function ensure() {
+  const x = DB();
+  const s = x.getSettings() || {};
+  if (!s.collect || typeof s.collect !== 'object') { try { x.setSetting('collect', DEFAULTS); } catch (e) { } }
+}
+
+const N = (v) => { const n = +v; return Number.isFinite(n) ? n : 0; };
+const R2 = (v) => Math.round(N(v) * 100) / 100;
+const pct = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : null);
+const day = (v) => String(v || '').slice(0, 10);
+function todayStr() { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+function monthRange(m) {
+  const mm = /^\d{4}-\d\d$/.test(String(m || '')) ? String(m) : todayStr().slice(0, 7);
+  const y = +mm.slice(0, 4), mo = +mm.slice(5, 7);
+  const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  return { month: mm, from: mm + '-01', to: mm + '-' + String(last).padStart(2, '0'), days: last };
+}
+function addMonths(m, n) { const y = +m.slice(0, 4), mo = +m.slice(5, 7); const d = new Date(Date.UTC(y, mo - 1 + n, 1)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); }
+function daysBetween(a, b) { const t1 = Date.parse(day(a) + 'T00:00:00Z'), t2 = Date.parse(day(b) + 'T00:00:00Z'); return Number.isFinite(t1) && Number.isFinite(t2) ? Math.round((t2 - t1) / 86400000) : 0; }
+
+// ---------------------------------------------------------------- قراءة
+function invoices(from, to) {
+  const x = DB();
+  try {
+    return x.db.prepare("SELECT invoice_no, op_code, party_code, party_name, issue_date, due_date, currency, total, status FROM invoices WHERE issue_date >= ? AND issue_date <= ? AND COALESCE(status,'') NOT IN ('ملغاة','مسودة')" + x.noTest('invoices', 'invoices')).all(from, to);
+  } catch (e) { return []; }
+}
+function payments(from, to) {
+  const x = DB();
+  try {
+    return x.db.prepare("SELECT p.invoice_no, p.at, p.amount, p.currency FROM invoice_payments p WHERE p.at >= ? AND p.at <= ? AND p.voided_at IS NULL").all(from, to + 'T23:59:59');
+  } catch (e) { return []; }
+}
+function opCollected() {
+  const x = DB();
+  const m = new Map();
+  try {
+    for (const r of x.db.prepare("SELECT l.operation, SUM(l.net) s FROM ledger l WHERE l.type='تحصيل من عميل' AND COALESCE(l.void,'')<>'نعم' AND COALESCE(l.review,'')='معتمد' AND COALESCE(l.operation,'')<>''" + x.noTest('ledger', 'l') + " GROUP BY l.operation").all()) m.set(String(r.operation), N(r.s));
+  } catch (e) { }
+  return m;
+}
+function deliveredOps(from, to) {
+  const x = DB();
+  // 2026-12-21 (بند منفصل بأمر main — نفس نمط capacity/kpi):
+  // الاستعلام القديم كان بيقرا من operations أعمدة مش موجودة (client · client_name · ops_emp_name ·
+  // c_amt · client_price · kinv) → «no such column» → الـcatch بيرجّع [] → قايمة التحصيلات فاضية دايمًا.
+  // العميل والخط على offers، وموظف الأوبريشن على trucks، والمبالغ محسوبة في compute — المصدر الواحد.
+  if (!_injected) {
+    try {
+      const R = (require('./compute').computeAll() || {}).R || {};
+      if (Array.isArray(R.operations) && R.operations.length) {
+        const DONE = ['تم التسليم', 'مقفلة مالياً'];
+        return R.operations.filter((o) => {
+          if (!DONE.includes(String(o.status || ''))) return false;
+          const d = day(o.delivery_date) || day(o.start_date);
+          return !!d && d >= from && d <= to;
+        });
+      }
+    } catch (e) { /* نكمل بالاستعلام المباشر */ }
+  }
+  try {
+    return x.db.prepare("SELECT o.code, f.client AS client, p.name AS client_name, o.delivery_date, o.start_date, o.c_cur, o.qty_plan, o.c_rate, o.status, (SELECT e.name FROM trucks t LEFT JOIN employees e ON e.code=t.ops_emp WHERE t.code=o.truck) AS ops_emp_name FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties p ON p.code=f.client WHERE COALESCE(o.status,'') IN ('تم التسليم','مقفلة مالياً') AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) >= ? AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) <= ?" + x.noTest('operations', 'o')).all(from, to);
+  } catch (e) { return []; }
+}
+
+// ---------------------------------------------------------------- RP-3
+function rate(period) {
+  const p = monthRange(period);
+  const inv = invoices(p.from, p.to), pay = payments(p.from, p.to);
+  const invoiced = inv.reduce((a, r) => a + N(r.total), 0);
+  const collected = pay.reduce((a, r) => a + N(r.amount), 0);
+  const byClient = new Map();
+  const bump = (code, name, k, v) => {
+    const key = String(code || name || '—');
+    const e = byClient.get(key) || { party: String(code || ''), client: name || code || '—', invoiced: 0, collected: 0 };
+    e[k] += v; byClient.set(key, e);
+  };
+  for (const r of inv) bump(r.party_code, r.party_name, 'invoiced', N(r.total));
+  const invByNo = new Map(inv.map((r) => [String(r.invoice_no), r]));
+  for (const r of pay) { const i = invByNo.get(String(r.invoice_no)); if (i) bump(i.party_code, i.party_name, 'collected', N(r.amount)); }
+  const clients = [...byClient.values()].map((e) => Object.assign(e, { invoiced: R2(e.invoiced), collected: R2(e.collected), rate: pct(e.collected, e.invoiced), outstanding: R2(Math.max(0, e.invoiced - e.collected)) })).sort((a, b) => b.invoiced - a.invoiced);
+  const trend = [];
+  const win = Math.max(1, Math.min(24, +cfg().rate_window_months || 6));
+  for (let i = win - 1; i >= 0; i--) {
+    const mm = addMonths(p.month, -i);
+    if (i === 0) { trend.push({ month: mm, invoiced: R2(invoiced), collected: R2(collected), rate: pct(collected, invoiced) }); continue; }
+    const r = monthRange(mm); const i2 = invoices(r.from, r.to), p2 = payments(r.from, r.to);
+    const a = i2.reduce((s, x) => s + N(x.total), 0), b = p2.reduce((s, x) => s + N(x.amount), 0);
+    trend.push({ month: mm, invoiced: R2(a), collected: R2(b), rate: pct(b, a) });
+  }
+  return { period: p.month, invoiced: R2(invoiced), collected: R2(collected), rate: pct(collected, invoiced), invoices: inv.length, payments: pay.length, clients, trend };
+}
+
+// ---------------------------------------------------------------- OPS-12
+function ops(period, onlyNoDue) {
+  const p = monthRange(period);
+  const rows = deliveredOps(p.from, p.to);
+  const coll = opCollected();
+  // 2026-12-21: «مفوترة» كانت بتتقرأ من عمود operations.kinv — عمود مش موجود، فكانت دايمًا false
+  // وكل نقلة كانت بتطلع «بلا ميعاد صرف» (والفلتر بيرجّع الكل). المصدر الحقيقي: invoices.op_code.
+  const invByOp = new Map();
+  try {
+    // فواتير الشهر نفسه — نقلة اتأجرت في شهر تاني مالهاش ميعاد صرف في الشهر ده
+    for (const r of DB().db.prepare("SELECT op_code, total FROM invoices WHERE COALESCE(status,'') NOT IN ('ملغاة','مسودة') AND COALESCE(op_code,'')<>'' AND issue_date >= ? AND issue_date <= ?" + DB().noTest('invoices', 'invoices')).all(p.from, p.to)) {
+      const k = String(r.op_code); invByOp.set(k, (invByOp.get(k) || 0) + N(r.total));
+    }
+  } catch (e) { process.stderr.write('collect: قراءة فواتير النقلات فشلت\n'); }
+  const out = rows.map((o) => {
+    const invTotal = invByOp.get(String(o.code)) || 0;
+    const due = N(o.c_amt) || N(o.client_price) || N(invTotal) || N(o.qty_plan) * N(o.c_rate);   // آخر حل: الكمية × النولون لما السعر المحسوب مش متاح
+    const got = coll.get(String(o.code)) || 0;
+    const d = day(o.delivery_date) || day(o.start_date);
+    return {
+      code: o.code, client: o.client_name || o.client || '', client_code: o.client || '', ops_emp: o.ops_emp_name || '',
+      delivered: d, days: d ? daysBetween(d, todayStr()) : null, due: R2(due), collected: R2(got), left: R2(Math.max(0, due - got)),
+      cur: o.c_cur || 'جنيه', invoiced: !!invTotal, no_due: !invTotal, status: o.status
+    };
+  }).sort((a, b) => b.left - a.left);
+  const totals = out.reduce((a, r) => ({ due: a.due + r.due, collected: a.collected + r.collected, left: a.left + r.left, no_due: a.no_due + (r.no_due ? 1 : 0) }), { due: 0, collected: 0, left: 0, no_due: 0 });
+  return { period: p.month, rows: onlyNoDue ? out.filter((r) => r.no_due) : out, totals: { due: R2(totals.due), collected: R2(totals.collected), left: R2(totals.left), no_due: totals.no_due, count: out.length } };
+}
+
+// ---------------------------------------------------------------- PAY-01-3
+// حالة كل عميل: مستحق/متأخر من الفواتير الصادرة (مش المدفوعة)
+function status(partyCode) {
+  const x = DB();
+  const c = cfg();
+  const today = todayStr();
+  let rows = [];
+  try {
+    rows = x.db.prepare("SELECT i.invoice_no, i.party_code, i.party_name, i.issue_date, i.due_date, i.total, (SELECT COALESCE(SUM(p.amount),0) FROM invoice_payments p WHERE p.invoice_no=i.invoice_no AND p.voided_at IS NULL) paid FROM invoices i WHERE i.status='صادرة'" + (partyCode ? ' AND i.party_code=?' : '') + x.noTest('invoices', 'i')).all(...(partyCode ? [partyCode] : []));
+  } catch (e) { rows = []; }
+  const m = new Map();
+  for (const r of rows) {
+    const left = R2(N(r.total) - N(r.paid));
+    if (left <= 0.005) continue;
+    const key = String(r.party_code || r.party_name || '—');
+    const e = m.get(key) || { party: String(r.party_code || ''), client: r.party_name || r.party_code || '—', outstanding: 0, overdue: 0, invoices: 0, oldest_days: 0, due_dates: [] };
+    e.outstanding = R2(e.outstanding + left); e.invoices++;
+    if (r.due_date && day(r.due_date) < today) {
+      e.overdue = R2(e.overdue + left);
+      const dd = daysBetween(r.due_date, today);
+      if (dd > e.oldest_days) e.oldest_days = dd;
+      e.due_dates.push(day(r.due_date));
+    }
+    m.set(key, e);
+  }
+  const list = [...m.values()].map((e) => {
+    const overDays = e.oldest_days >= +c.service_stop_days;
+    const overAmount = e.overdue >= +c.service_stop_min_amount;
+    const suspended = c.service_stop_mode !== 'off' && e.overdue > 0.005 && overDays && overAmount;
+    return Object.assign(e, {
+      suspended, mode: c.service_stop_mode,
+      why: suspended ? ('متأخر ' + e.overdue.toLocaleString('en-US') + ' من ' + e.oldest_days + ' يوم (الحد ' + c.service_stop_days + ' يوم)') : ''
+    });
+  }).sort((a, b) => b.overdue - a.overdue);
+  const totals = list.reduce((a, r) => ({ outstanding: R2(a.outstanding + r.outstanding), overdue: R2(a.overdue + r.overdue), suspended: a.suspended + (r.suspended ? 1 : 0) }), { outstanding: 0, overdue: 0, suspended: 0 });
+  return { today, mode: c.service_stop_mode, days: c.service_stop_days, min_amount: c.service_stop_min_amount, clients: list, totals, rules: { service_stop_days: c.service_stop_days, service_stop_min_amount: c.service_stop_min_amount } };
+}
+
+// الحارس: بيتنادى من مسارات إنشاء/قبول الشغل. block = يرمي خطأ، warn = يسجل بس.
+function guard(partyCode, u, input) {
+  const c = cfg();
+  if (c.service_stop_mode === 'off' || !partyCode) return { ok: true, why: 'OFF' };
+  const st = status(String(partyCode));
+  const me = st.clients.find((x) => String(x.party) === String(partyCode));
+  if (!me || !me.suspended) return { ok: true, why: 'OK' };
+  const why = String((input && (input.service_stop_override || input.override_reason)) || '').trim().slice(0, 300);
+  const who = (u && (u.username || u.name)) || 'system';
+  let boss = false;
+  try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
+  if (boss && why.length >= 5) {
+    try { DB().db; require('./db').audit(who, 'service_stop_override', 'parties', partyCode, { overdue: me.overdue, oldest_days: me.oldest_days, reason: why }); } catch (e) { }
+    return { ok: true, override: true, why: 'OVERRIDE', client: me };
+  }
+  if (c.service_stop_mode === 'warn') {
+    try { require('./db').audit(who, 'service_stop_warn', 'parties', partyCode, { overdue: me.overdue, oldest_days: me.oldest_days, role: (u && u.role) || null }); } catch (e) { }
+    return { ok: true, warn: true, why: 'WARN', client: me };
+  }
+  const e = new Error('الخدمة موقوفة للعميل ' + me.client + ': متأخر ' + me.overdue.toLocaleString('en-US') + ' من ' + me.oldest_days + ' يوم (الحد ' + c.service_stop_days + ' يوم). ' +
+    'حصّل المتأخر أو خُد استثناء بسبب مكتوب من مسؤول مالي.');
+  e.status = 400; e.code = 'SERVICE_STOP';
+  throw e;
+}
+
+function summary(period) {
+  const r = rate(period), o = ops(period), s = status();
+  return {
+    period: r.period, rate: r.rate, invoiced: r.invoiced, collected: r.collected,
+    ops: { count: o.totals.count, left: o.totals.left, no_due: o.totals.no_due },
+    clients: { outstanding: s.totals.outstanding, overdue: s.totals.overdue, suspended: s.totals.suspended },
+    mode: s.mode, days: s.days
+  };
+}
+
+function saveSettings(body, u) {
+  const x = DB();
+  const cur = cfg(), next = Object.assign({}, cur);
+  if (body.service_stop_mode != null && MODES.includes(String(body.service_stop_mode))) next.service_stop_mode = String(body.service_stop_mode);
+  for (const k of ['service_stop_days', 'service_stop_min_amount', 'rate_window_months']) {
+    if (body[k] != null && body[k] !== '') { const v = +body[k]; if (Number.isFinite(v) && v >= 0) next[k] = v; }
+  }
+  x.setSetting('collect', next);
+  try { require('./db').audit((u && u.username) || 'system', 'collect_settings', 'settings', 'collect', next); } catch (e) { }
+  return { ok: true, settings: next };
+}
+
+// ---------------------------------------------------------------- المسارات
+const READ_ROLES = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];
+function isReader(u) {
+  if (!u) return false;
+  if (READ_ROLES.includes(u.role)) return true;
+  try { return ['sales_mgr', 'ops_mgr', 'acc_mgr', 'fleet_mgr', 'partner_owner', 'fin_mgr'].includes(require('./roles').fullRole(u)); } catch (e) { return false; }
+}
+function isMoney(u) { try { return !!u && (u.role === 'admin' || u.role === 'executive' || require('./scope').moneyBoss(u)); } catch (e) { return !!u && (u.role === 'admin' || u.role === 'executive'); } }
+
+async function route(ctx) {
+  const { req, res, url, p, method, u, send, readBody, forbid, bad } = ctx;
+  if (p[0] !== 'collect') return false;
+  if (!isReader(u)) throw forbid('التحصيل للإدارة والأقسام المسؤولة بس');
+  const q = url.searchParams;
+  const guardFn = (fn) => { try { return fn(); } catch (e) { throw bad(e.message || 'خطأ'); } };
+  if (method === 'GET' && p.length === 1) { send(res, 200, summary(q.get('period'))); return true; }
+  if (method === 'GET' && p[1] === 'rate') { send(res, 200, rate(q.get('period'))); return true; }
+  if (method === 'GET' && p[1] === 'ops') { send(res, 200, ops(q.get('period'), q.get('nodue') === '1')); return true; }
+  if (method === 'GET' && p[1] === 'status') { send(res, 200, status(q.get('party') || null)); return true; }
+  if (method === 'GET' && p[1] === 'settings') { send(res, 200, { settings: cfg() }); return true; }
+  if (method === 'POST' && p[1] === 'settings') { if (!isMoney(u)) throw forbid('حدود إيقاف الخدمة للمالية بس'); const b = await readBody(req); send(res, 200, guardFn(() => saveSettings(b, u))); return true; }
+  return false;
+}
+
+module.exports = { setDb, cfg, ensure, rate, ops, status, guard, summary, saveSettings, route, DEFAULTS };

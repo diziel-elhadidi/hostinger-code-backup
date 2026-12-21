@@ -1,7 +1,7 @@
 'use strict';
 // ---------- صفحات الموقع العامة لمحركات البحث (SEO) ولمحركات الإجابة بالذكاء الاصطناعي (GEO) ----------
 // كل صفحة هنا HTML جاهز من السيرفر (من غير JavaScript)، فأي محرك بحث أو زاحف ذكاء اصطناعي يقرا المحتوى كامل.
-// الأسعار والمسافات محسوبة من نفس محرك التسعير اللي بيستخدمه الموقع والنظام (pricing.js)، فمفيش رقم مكتوب باليد.
+// الأسعار والمسافات محسوبة من نفس محرك التسعير الذي يستخدمه الموقع والنظام (pricing.js)، فلا رقم مكتوب باليد.
 const fs = require('fs'); const path = require('path');
 const D = require('./db'); const PR = require('./pricing'); const OB = require('./onboard'); const AG = require('./agent');
 
@@ -14,7 +14,7 @@ const SLUG = { 'القاهرة': 'cairo', 'الجيزة': 'giza', 'الإسكن�
 const BY_SLUG = Object.fromEntries(Object.entries(SLUG).map(([a, s]) => [s, a]));
 // المراكز: الموانئ والمناطق الصناعية الكبيرة. صفحات الخطوط بتطلع منها لكل الأماكن التانية (اتجاه واحد لكل صفحة)
 const HUBS = ['القاهرة', 'الإسكندرية', 'العين السخنة', 'بورسعيد', 'دمياط', 'العاشر من رمضان'];
-// معلومة ثابتة عن المكان (كيان واضح لمحركات الإجابة): بس للأماكن اللي المعلومة عنها معروفة وثابتة
+// معلومة ثابتة عن المكان (كيان واضح لمحركات الإجابة): فقط للأماكن التي المعلومة عنها معروفة وثابتة
 const ABOUT = { 'القاهرة': 'العاصمة وأكبر سوق استهلاك وتوزيع في مصر.', 'الإسكندرية': 'أكبر موانئ مصر على البحر المتوسط، ومعاها ميناء الدخيلة والمنطقة الصناعية في برج العرب.',
   'العين السخنة': 'ميناء على خليج السويس ومنطقة صناعية كبيرة ضمن المنطقة الاقتصادية لقناة السويس.', 'بورسعيد': 'ميناء على المدخل الشمالي لقناة السويس، ومعاه ميناء شرق بورسعيد.', 'دمياط': 'ميناء على البحر المتوسط ومركز لصناعة الأثاث.',
   'السويس': 'مدينة على المدخل الجنوبي لقناة السويس وفيها موانئ ومصانع.', 'العاشر من رمضان': 'من أكبر المدن الصناعية في مصر، على طريق القاهرة الإسماعيلية الصحراوي.', 'السادس من أكتوبر': 'مدينة صناعية كبيرة غرب القاهرة.',
@@ -29,7 +29,7 @@ const TRUCKS = [
   { n: 'تريلا قلاب', s: 'tipper-trailer', d: 'صندوق بيترفع هيدروليك ويتقلب، فالتفريغ بيتم في دقايق من غير عمالة.', use: 'الحمولات السائبة: رمل، زلط، سن، تراب، دولوميت، فحم، كلنكر.' },
   { n: 'تريلا مبردة', s: 'reefer-trailer', d: 'صندوق معزول بوحدة تبريد بتحافظ على درجة حرارة ثابتة طول الرحلة.', use: 'الأغذية المبردة والمجمدة، الخضار والفاكهة، منتجات الألبان، والمنتجات اللي محتاجة حرارة مضبوطة.' },
   { n: 'تريلا حاويات', s: 'container-trailer', d: 'شاسيه مجهز بأقفال لتثبيت الحاوية.', use: 'نقل الحاويات 20 و40 قدم من وإلى الموانئ والمخازن والمناطق الصناعية.' },
-  { n: 'تريلا لوبد (معدات ثقيلة)', s: 'lowbed-trailer', d: 'أرضية واطية قريبة من الأرض عشان ارتفاع الحمولة الكلي يفضل في المسموح.', use: 'المعدات الثقيلة والماكينات العالية: لوادر، حفارات، محولات، ماكينات مصانع.' },
+  { n: 'تريلا لوبد (معدات ثقيلة)', s: 'lowbed-trailer', d: 'أرضية منخفضة قريبة من الأرض حتى يبقى ارتفاع الحمولة الكلي في المسموح.', use: 'المعدات الثقيلة والماكينات العالية: لوادر، حفارات، محولات، ماكينات مصانع.' },
   { n: 'تريلا صهريج', s: 'tanker-trailer', d: 'خزان مقفول للسوائل أو المواد الناعمة السائبة، حسب نوع الصهريج وترخيصه.', use: 'المياه والزيوت والسوائل الصناعية، أو الأسمنت السائب في صهاريج البودرة.' },
   { n: 'تريلا سيارات (ناقلة)', s: 'car-carrier', d: 'دورين لتحميل أكتر من عربية في نفس الرحلة.', use: 'نقل السيارات من الموانئ والمصانع للمعارض والتوكيلات.' },
   { n: 'جامبو', s: 'jumbo', d: 'عربية نقل متوسطة بصندوق كبير.', use: 'التوزيع بين المدن والمخازن للحمولات المتوسطة.' },
@@ -44,10 +44,11 @@ const n0 = (v) => Math.round(+v || 0).toLocaleString('en-US');
 const brand = () => { const S = D.getSettings(); return String(S.brand_name || '').trim() || String(S.company_name || '').trim().split(/\s+/)[0] || 'ديزل'; };
 const brandT = () => (brand() === 'ديزل' ? 'Diziel - ديزل' : brand());   // الاسم في العناوين: "ديزل" لوحدها كلمة زحمة في البحث
 const legal = () => String(D.getSettings().company_name || '').trim();
-const cfg = () => PR.get();
+const cfg = () => { try { return PR.get(); } catch { return {}; } };   // 2026-12-17: فشل التسعير ما يوقّعش الصفحة
 const pricesOn = (c) => false; // قرار محمد: لا أسعار ولا شرائح عامة
 const bad = (m) => Object.assign(new Error(m), { status: 400 });
 function q(c, from, to, tons) { try { return PR.quote(c, { from, to, tons }, bad); } catch { return null; } }
+const pd = (c, a, z) => { try { return PR.distance(c, a, z); } catch { return null; } };   // 2026-12-17: أي حساب مسافة بيفشل ما يوقّعش الصفحة
 const routeUrl = (a, b) => `/routes/${SLUG[a]}-to-${SLUG[b]}`;
 const ASSET_V = () => { try { const c = require('node:crypto'); const fs2 = fs; return c.createHash('sha1').update(fs2.readFileSync(path.join(__dirname, 'public', 'seo.css'))).update(fs2.readFileSync(path.join(__dirname, 'public', 'index.html'))).digest('hex').slice(0, 10); } catch { return ''; } };
 function places() { return PR.PLACES.map(p => p[0]).filter(n => SLUG[n]); }
@@ -99,7 +100,7 @@ ${band}<main class="sx-main">${rest}</main>
 </body>
 </html>`;
 }
-// العنوان والتليفون (من الإعدادات): نفس الصيغة في كل مكان عشان جوجل يربطهم بالشركة
+// العنوان والتليفون (من الإعدادات): نفس الصيغة في كل مكان حتى يربطهم جوجل بالشركة
 const intlPhone = (v) => { const d = String(v || '').replace(/\D/g, ''); return d ? (d.startsWith('0') ? '+2' + d : d.startsWith('20') ? '+' + d : '+' + d) : ''; };
 function addr() { const a = String(D.getSettings().company_address || '').trim(); if (!a) return null; const parts = a.split(/[،,]\s*/).map(x => x.trim()).filter(Boolean);
   return { '@type': 'PostalAddress', streetAddress: parts[0], addressLocality: parts[1] || undefined, addressRegion: parts[2] || parts[1] || undefined, addressCountry: 'EG' }; }
@@ -128,7 +129,7 @@ const priceStr = (x) => x ? (x.low !== undefined ? `${n0(x.low)} – ${n0(x.high
 function commonFaq(c) {
   const S = D.getSettings(); const pm = (S.lists && S.lists.payment_methods) || []; const docs = OB.DEFAULT_DOCS; const out = [];
   if (pricesOn(c)) {
-    out.push(['إزاي بيتحسب سعر النقل الثقيل؟', `السعر بيتحسب بالشرائح زي الكهربا: كل جزء من المسافة بيتحاسب بسعر شريحته (${tiersText(c)}). الناتج هو سعر الطن، وبيتضرب في الوزن الأساسي ${c.base_tons} طن. كل ما المسافة تطول، متوسط سعر الكيلو يقل.`]);
+    out.push(['كيف يُحسب سعر النقل الثقيل؟', `السعر بيتحسب بالشرائح زي الكهربا: كل جزء من المسافة بيتحاسب بسعر شريحته (${tiersText(c)}). الناتج هو سعر الطن، وبيتضرب في الوزن الأساسي ${c.base_tons} طن. كل ما المسافة تطول، متوسط سعر الكيلو يقل.`]);
     out.push(['هل السعر اللي في الموقع نهائي؟', 'لأ، ده سعر استرشادي وغير ملزم، وهو قبل ضريبة القيمة المضافة. السعر النهائي بيتأكد بعد مراجعة فريق ' + brand() + ' لتفاصيل الشحنة: نوع البضاعة، مواعيد التحميل، وظروف الطريق.']);
     out.push(['أقل وزن وأقل مسافة بيتحاسبوا كام؟', `الوزن الأقل من ${c.base_tons} طن بيتحاسب كرحلة كاملة (${c.base_tons} طن)، وأقل مسافة بتتحاسب ${n0(c.min_km)} كم.`]);
   }
@@ -172,7 +173,7 @@ const HOME_COPY = {
   ],
   [
    "مرونة التعامل مع أكتر من طرف",
-   "المنصة مبنية عشان تستوعب تعاملك مع أكتر من مورد وأكتر من عربية في نفس الوقت من غير تعارض في المتابعة."
+   "المنصة مبنية لاستيعاب تعاملك مع أكثر من مورد وأكثر من شاحنة في الوقت نفسه دون تعارض في المتابعة."
   ]
  ],
  "steps": [
@@ -188,10 +189,10 @@ const HOME_COPY = {
   ],
   [
    "مين يقدر يستخدم المنصة؟",
-   "أصحاب البضاعة اللي محتاجين ينقلوا شحناتهم، وكمان موردين النقل وأصحاب العربيات والوكلاء."
+   "أصحاب البضاعة الذين يحتاجون إلى نقل شحناتهم، وكذلك موردو النقل وأصحاب الشاحنات والوكلاء."
   ],
   [
-   "إزاي بتتابع الرحلة بعد التسجيل؟",
+   "كيف تتابع الرحلة بعد التسجيل؟",
    "من خلال المنصة نفسها، هتقدر تتابع حالة الرحلة من التسجيل لحد التسليم."
   ],
   [
@@ -204,7 +205,7 @@ const HOME_COPY = {
   ],
   [
    "لو عندي أكتر من شحنة في نفس الوقت؟",
-   "المنصة مصممة عشان تستوعب متابعة أكتر من رحلة ومورد وعربية في نفس الوقت."
+   "المنصة مصممة لاستيعاب متابعة أكثر من رحلة ومورد وشاحنة في الوقت نفسه."
   ]
  ],
  "buttons": [
@@ -228,7 +229,7 @@ function homeCopyHtml() {
 function homeSsr(base) {
   const c = cfg(); const b = brand(); const on = pricesOn(c); const faq = HOME_COPY.faq;
   const popular = []; for (const a of HUBS.slice(0, 3)) for (const z of ['أسيوط', 'المنيا', 'أسوان', 'القاهرة', 'الإسكندرية']) if (a !== z) popular.push([a, z]);
-  const rows = popular.slice(0, 10).map(([a, z]) => { const x = on ? q(c, a, z, c.base_tons) : null; const d = PR.distance(c, a, z); return `<li><a href="${routeUrl(a, z)}">نقل بضائع من ${esc(a)} إلى ${esc(z)}</a>${d ? ` — حوالي ${n0(d.km)} كم` : ''}${x ? ` — ${priceStr(x)} للتريلا` : ''}</li>`; }).join('');
+  const rows = popular.slice(0, 10).map(([a, z]) => { const x = on ? q(c, a, z, c.base_tons) : null; const d = pd(c, a, z); return `<li><a href="${routeUrl(a, z)}">نقل بضائع من ${esc(a)} إلى ${esc(z)}</a>${d ? ` — حوالي ${n0(d.km)} كم` : ''}${x ? ` — ${priceStr(x)} للتريلا` : (on ? ' — الحساب مش متاح دلوقتي' : '')}</li>`; }).join('');
   const html = `<div class="sx-ssr" id="ssr-root">
 <h1>${esc(HOME_COPY.h1)}</h1>
 <p>${esc(HOME_COPY.sub)}</p>
@@ -242,9 +243,9 @@ ${`<div class="sx-cta"><div><b>عايز تعرف سعر شحنتك؟</b><span>ا
   return { html: html + faqBlock, ld: [orgLd(base), site, service, faqLd(faq)] };
 }
 function homeHtml(base, raw) {
-  const s = homeSsr(base); const desc = `${brand()}: نقل بري للبضائع بين كل محافظات مصر بسعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة على الخريطة لحد التسليم. تريلات ستارة وجوانب وفرش وقلاب ومبردة وحاويات.`;
+  const s = homeSsr(base); const desc = `${brand()}: وسيط شحن بري للبضائع بين كل محافظات مصر بسعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة على الخريطة لحد التسليم. تريلات ستارة وجوانب وفرش وقلاب ومبردة وحاويات.`;   // بند 455: «وسيط شحن بري» ظاهرة في وصف صفحة الهبوط (meta description + og:description)
   const head = `<link rel="canonical" href="${esc(base)}/">\n<meta property="og:type" content="website"><meta property="og:locale" content="ar_EG"><meta property="og:site_name" content="${esc(brandT())}"><meta property="og:title" content="${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(base)}/"><meta property="og:image" content="${esc(base)}/icons/site-512.png">\n` + s.ld.map(x => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n');
-  return raw.replace(/<title>[^<]*<\/title>/, `<title>${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر وتتبع مباشر</title>`)
+  return raw.replace(/<title>[^<]*<\/title>/, `<title>${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر بسعر واضح وتتبع مباشر</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(desc)}">`).replace('<!--manifest-->', '<!--manifest-->\n' + head)
     .replace('<div id="app"></div>', `<a class="dz-login-fab" href="/staff/" style="position:fixed;top:22px;left:20px;z-index:2147483000;display:inline-flex;align-items:center;background:#4CB3CD;color:#06121a;font:600 14px/1 system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;padding:11px 18px;border-radius:999px;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.35)">دخول لوحة التشغيل</a><div id="app">${s.html}</div>`);
 }
@@ -274,13 +275,13 @@ ${cta()}${faqHtml(faq)}`;
 
 // ---- صفحة خط: من ← إلى ----
 function routePage(base, a, z) {
-  const c = cfg(); const on = pricesOn(c); const b = brand(); const d = PR.distance(c, a, z); if (!d || !(d.km > 0)) return null;
+  const c = cfg(); const on = pricesOn(c); const b = brand(); const d = pd(c, a, z); if (!d || !(d.km > 0)) return null;
   const tons = [c.base_tons, c.base_tons + 10, c.base_tons + 20]; const qs = on ? tons.map(t => [t, q(c, a, z, t)]).filter(x => x[1]) : []; const main = qs[0] && qs[0][1];
   const approx = d.exact ? '' : ' (تقريبية)';
   const faq = [[`كام سعر نقلة من ${a} إلى ${z}؟`, main ? `السعر الاسترشادي لتريلا ${c.base_tons} طن من ${a} إلى ${z} حوالي ${priceStr(main)}، على مسافة حوالي ${n0(d.km)} كم${approx}. السعر النهائي بيتأكد بعد مراجعة تفاصيل الشحنة.` : `السعر بيتحدد حسب الوزن ونوع الشاحنة. المسافة حوالي ${n0(d.km)} كم${approx}. اطلب عرض سعر من الموقع.`],
     [`المسافة من ${a} إلى ${z} كام كيلو؟`, `حوالي ${n0(d.km)} كم بالطريق${d.exact ? '، وده رقم المسافة المسجلة عندنا للخط ده' : '، محسوبة تقريبياً من إحداثيات المدينتين'}.`],
-    ['أتابع الشحنة إزاي على الطريق؟', 'السائق بيشارك موقعه من تطبيق السائقين، والشاحنة بتظهر على الخريطة عندك لحد التسليم ورفع إثبات التسليم.']];
-  const near = places().filter(x => x !== a && x !== z && HUBS.includes(a)).map(x => [x, PR.distance(c, z, x)]).filter(x => x[1]).sort((u, v) => u[1].km - v[1].km).slice(0, 6).map(x => x[0]);
+    ['كيف أتابع الشحنة على الطريق؟', 'السائق بيشارك موقعه من تطبيق السائقين، والشاحنة بتظهر على الخريطة عندك لحد التسليم ورفع إثبات التسليم.']];
+  const near = places().filter(x => x !== a && x !== z && HUBS.includes(a)).map(x => [x, pd(c, z, x)]).filter(x => x[1]).sort((u, v) => u[1].km - v[1].km).slice(0, 6).map(x => x[0]);
   const ex = main ? main.slabs : [];
   const body = `<h1>نقل بضائع من ${esc(a)} إلى ${esc(z)}</h1>
 <p class="sx-lead">نقل بري من ${esc(a)} إلى ${esc(z)} على مسافة حوالي <b>${n0(d.km)} كم</b>${approx}.${main ? ` السعر الاسترشادي لتريلا ${c.base_tons} طن: <b>${priceStr(main)}</b>.` : ''} الشاحنة بتظهر على الخريطة من موبايل السائق لحد التسليم.</p>
@@ -299,11 +300,11 @@ function routePairs() { const ps = places(); const out = []; for (const a of HUB
 function routesIndex(base) {
   const c = cfg(); const on = pricesOn(c);
   const body = `<h1>خطوط نقل البضائع بين محافظات مصر</h1><p class="sx-lead">خطوط النقل الثقيل من الموانئ والمناطق الصناعية الكبيرة لكل المحافظات، مع المسافة${on ? ' والسعر الاسترشادي' : ''} لكل خط.</p>
-${HUBS.map(a => `<section class="sx-hub"><h2 id="${SLUG[a]}">من ${esc(a)}</h2><ul class="sx-grid">${places().filter(z => z !== a).map(z => { const d = PR.distance(c, a, z); const x = on ? q(c, a, z, c.base_tons) : null; return `<li><a href="${routeUrl(a, z)}">${esc(a)} ← ${esc(z)}</a><small>${d ? n0(d.km) + ' كم' : ''}${x ? ' • ' + priceStr(x) : ''}</small></li>`; }).join('')}</ul></section>`).join('')}${cta()}`;
+${HUBS.map(a => `<section class="sx-hub"><h2 id="${SLUG[a]}">من ${esc(a)}</h2><ul class="sx-grid">${places().filter(z => z !== a).map(z => { const d = pd(c, a, z); const x = on ? q(c, a, z, c.base_tons) : null; return `<li><a href="${routeUrl(a, z)}">${esc(a)} ← ${esc(z)}</a><small>${d ? n0(d.km) + ' كم' : ''}${x ? ' • ' + priceStr(x) : ''}</small></li>`; }).join('')}</ul></section>`).join('')}${cta()}`;
   return page(base, { title: `خطوط النقل الثقيل بين محافظات مصر — المسافات والأسعار | ${brandT()}`, desc: 'خطوط النقل الثقيل من القاهرة والإسكندرية والعين السخنة وبورسعيد ودمياط والعاشر من رمضان لكل محافظات مصر، بالمسافة والسعر الاسترشادي.', canon: '/routes', body, crumbs: [['خطوط النقل', '/routes']] });
 }
 function cityPage(base, a) {
-  const c = cfg(); const on = pricesOn(c); const rows = HUBS.filter(h => h !== a).map(h => { const d = PR.distance(c, h, a); const x = on ? q(c, h, a, c.base_tons) : null; return d ? `<tr><td><a href="${routeUrl(h, a)}">${esc(h)} ← ${esc(a)}</a></td><td>${n0(d.km)} كم</td>${on ? `<td>${priceStr(x)}</td>` : ''}</tr>` : ''; }).join('');
+  const c = cfg(); const on = pricesOn(c); const rows = HUBS.filter(h => h !== a).map(h => { const d = pd(c, h, a); const x = on ? q(c, h, a, c.base_tons) : null; return d ? `<tr><td><a href="${routeUrl(h, a)}">${esc(h)} ← ${esc(a)}</a></td><td>${n0(d.km)} كم</td>${on ? `<td>${priceStr(x)}</td>` : ''}</tr>` : ''; }).join('');
   const out = HUBS.includes(a) ? `<h2>من ${esc(a)} لكل المحافظات</h2><ul class="sx-grid">${places().filter(z => z !== a).map(z => `<li><a href="${routeUrl(a, z)}">${esc(a)} ← ${esc(z)}</a></li>`).join('')}</ul>` : '';
   const body = `<h1>نقل بضائع من وإلى ${esc(a)}</h1><p class="sx-lead">${ABOUT[a] ? esc(ABOUT[a]) + ' ' : ''}${esc(brand())} بتنقل البضائع من وإلى ${esc(a)} مع تتبع مباشر للشاحنة لحد التسليم.</p>
 <h2>المسافة${on ? ' والسعر' : ''} من المراكز الرئيسية إلى ${esc(a)}</h2><div class="sx-tw"><table><thead><tr><th scope="col">الخط</th><th scope="col">المسافة التقريبية</th>${on ? `<th scope="col">تريلا ${c.base_tons} طن</th>` : ''}</tr></thead><tbody>${rows}</tbody></table></div>${out}${cta()}`;
@@ -312,6 +313,21 @@ function cityPage(base, a) {
 function citiesIndex(base) {
   const body = `<h1>نقل البضائع في كل محافظات ومدن مصر</h1><p class="sx-lead">اختار المدينة لمعرفة المسافة والسعر الاسترشادي للنقل من وإليها.</p><ul class="sx-grid">${places().map(a => `<li><a href="/cities/${SLUG[a]}">${esc(a)}</a>${ABOUT[a] ? `<small>${esc(ABOUT[a])}</small>` : ''}</li>`).join('')}</ul>${cta()}`;
   return page(base, { title: `نقل بضائع لكل محافظات مصر — ${brandT()}`, desc: 'نقل بري للبضائع لكل محافظات ومدن مصر: الموانئ والمناطق الصناعية والصعيد والبحر الأحمر وسيناء.', canon: '/cities', body, crumbs: [['المحافظات والمدن', '/cities']] });
+}
+// GEO-7: بيانات منظمة للموديلات — Product + Vehicle لكل صفحة نوع شاحنة (بلا سعر مختلق)
+function vehicleLd(t, base) {
+  const url = base + '/trucks/' + t.s;
+  return {
+    '@context': 'https://schema.org', '@type': ['Product', 'Vehicle'],
+    name: t.n, description: `${t.d} ${t.use}`.trim(), url,
+    brand: { '@type': 'Brand', name: brandT() },
+    category: 'شاحنات نقل بضائع',
+    additionalProperty: [
+      { '@type': 'PropertyValue', name: 'الاستخدام', value: t.use },
+      { '@type': 'PropertyValue', name: 'فئة', value: 'نقل بري للبضائع' }
+    ],
+    isRelatedTo: { '@type': 'Service', name: 'نقل بري للبضائع', provider: { '@type': 'Organization', name: brandT() }, areaServed: { '@type': 'Country', name: 'مصر' }, url: base + '/' }
+  };
 }
 function trucksIndex(base) {
   const body = `<h1>أنواع الشاحنات والتريلات لنقل البضائع</h1><p class="sx-lead">اختيار نوع الشاحنة الصح بيوفر في السعر وبيحمي البضاعة. ده دليل مختصر لكل نوع والبضائع المناسبة ليه.</p>
@@ -323,7 +339,7 @@ function truckPage(base, t) {
   const faq = [[`إمتى أستخدم ${t.n}؟`, `${t.d} مناسبة لـ: ${t.use}`], [`أطلب ${t.n} إزاي؟`, `من الموقع: احسب السعر واختار نوع الشاحنة، أو افتح حساب عميل واطلب النقلة، وهنأكدلك الشاحنة والسائق قبل التحميل.`]];
   const body = `<h1>${esc(t.n)}: الاستخدامات والبضائع المناسبة</h1><p class="sx-lead">${esc(t.d)}</p><h2>مناسبة لنقل</h2><p>${esc(t.use)}</p>
 <h2>أنواع تانية</h2><ul class="sx-grid">${TRUCKS.filter(x => x !== t).map(x => `<li><a href="/trucks/${x.s}">${esc(x.n)}</a></li>`).join('')}</ul>${cta(`اطلب ${t.n}`)}${faqHtml(faq)}`;
-  return page(base, { title: `${t.n} لنقل البضائع — الاستخدامات والسعر | ${brandT()}`, desc: `${t.n}: ${t.d} مناسبة لـ ${t.use}`.slice(0, 160), canon: `/trucks/${t.s}`, body, ld: [faqLd(faq)], crumbs: [['أنواع الشاحنات', '/trucks'], [t.n, `/trucks/${t.s}`]] });
+  return page(base, { title: `${t.n} لنقل البضائع — الاستخدامات والسعر | ${brandT()}`, desc: `${t.n}: ${t.d} مناسبة لـ ${t.use}`.slice(0, 160), canon: `/trucks/${t.s}`, body, ld: [vehicleLd(t, base), faqLd(faq)], crumbs: [['أنواع الشاحنات', '/trucks'], [t.n, `/trucks/${t.s}`]] });   // GEO-7
 }
 function faqPage(base) {
   const faq = commonFaq(cfg()); const body = `<h1>أسئلة شائعة عن نقل البضائع مع ${esc(brand())}</h1>${faqHtml(faq).replace('<h2>أسئلة شائعة</h2>', '')}${cta()}`;
@@ -366,11 +382,11 @@ function agentPage(base) {
 <label>الاسم الرباعي *<input name="name" autocomplete="name" required minlength="3" maxlength="120"></label>
 <label>رقم الموبايل * <small>(هو اسم المستخدم)</small><input name="phone" type="tel" inputmode="tel" dir="ltr" placeholder="01012345678" autocomplete="tel" required></label>
 <label>الإيميل * <small>(هيوصلك عليه كود تأكيد الحساب)</small><input name="email" type="email" dir="ltr" inputmode="email" autocomplete="email" required maxlength="120" placeholder="name@gmail.com"></label>
-<label>المحافظة والمنطقة اللي هتشتغل فيها *<input name="address" required maxlength="200" placeholder="مثال: المنيا — مركز ملوي"></label>
+<label>المحافظة والمنطقة التي ستعمل فيها *<input name="address" required maxlength="200" placeholder="مثال: المنيا — مركز ملوي"></label>
 <label>مجال الوكالة<select name="contact">${AG.TRACKS.map(opt).join('')}</select></label>
-<label>عدد السائقين والملاك اللي تقدر تسجّلهم تقريباً<input name="trucks_count" type="number" inputmode="numeric" min="1"></label>
+<label>عدد السائقين والملّاك الذين يمكنك تسجيلهم تقريباً<input name="trucks_count" type="number" inputmode="numeric" min="1"></label>
 <label class="full">خبرتك في النقل (اختياري)<textarea name="note" rows="3" maxlength="500" placeholder="شغلك الحالي، علاقاتك بالسائقين والملاك، عندك مكتب؟"></textarea></label>
-<label>كلمة المرور * <small>(8 أحرف على الأقل)</small><input name="password" type="password" autocomplete="new-password" required minlength="8"></label>
+<label>كلمة المرور * <small>(16 حرفًا على الأقل)</small><input name="password" type="password" autocomplete="new-password" required minlength="8"></label>
 <label>أعد كتابة كلمة المرور *<input name="password2" type="password" autocomplete="new-password" required></label>
 <div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
 <p class="ag-err full" id="ag-err" role="alert"></p>
@@ -407,7 +423,7 @@ const CARGO = [
   { s: 'agricultural', n: 'نقل الحاصلات والمنتجات الزراعية', short: 'المنتجات الزراعية', trucks: ['tipper-trailer', 'box-trailer', 'reefer-trailer'], from: ['شرق العوينات', 'توشكى', 'القاهرة'],
     d: 'القمح والذرة والحبوب بتتنقل سائبة على تريلا قلاب أو جوانب، والخضار والفاكهة اللي محتاجة تبريد بتتنقل على تريلا مبردة. وفيه مواسم شغل تقيل زي موسم حصاد القمح.',
     tips: ['الحبوب السائبة بتتغطى بمشمع عشان ما تقعش في الطريق وما تتأثرش بالجو.', 'المنتجات اللي بتبوظ محتاجة تريلا مبردة بدرجة حرارة مضبوطة طول الرحلة.', 'في المواسم الطلب على الشاحنات بيزيد، فالحجز بدري بيضمن الشاحنة في معادها.'],
-    faq: [['بتنقلوا قمح من شرق العوينات وتوشكى؟', 'أيوه، النقل من مناطق الاستصلاح في الجنوب لمحافظات الصعيد والدلتا من الخطوط اللي بنشتغل عليها.'], ['أنهي شاحنة للخضار والفاكهة؟', 'تريلا مبردة للمنتجات اللي محتاجة حرارة مضبوطة، وتريلا ستارة أو جوانب للمنتجات اللي بتستحمل.']] },
+    faq: [['بتنقلوا قمح من شرق العوينات وتوشكى؟', 'نعم، النقل من مناطق الاستصلاح في الجنوب إلى محافظات الصعيد والدلتا من الخطوط التي نعمل عليها.'], ['أنهي شاحنة للخضار والفاكهة؟', 'تريلا مبردة للمنتجات اللي محتاجة حرارة مضبوطة، وتريلا ستارة أو جوانب للمنتجات اللي بتستحمل.']] },
   { s: 'fertilizers', n: 'نقل الأسمدة', short: 'الأسمدة', trucks: ['curtain-trailer', 'box-trailer', 'tipper-trailer'], from: ['دمياط', 'الإسكندرية', 'العين السخنة'],
     d: 'الأسمدة المعبأة في شكاير بتتنقل على تريلا ستارة أو جوانب، والسائبة على قلاب أو جوانب متغطية. الأهم إنها تفضل بعيد عن الرطوبة والمطر.',
     tips: ['الشكاير بتتغطى كويس، لأن الرطوبة بتأثر على السماد.', 'الأسمدة السائبة محتاجة صندوق نضيف ومشمع محكم.', 'الوزن والعدد بيتكتبوا على البوليصة وقت التحميل.'],
@@ -423,7 +439,7 @@ const CARGO = [
 const CARGO_BY = Object.fromEntries(CARGO.map(c => [c.s, c]));
 function cargoPage(base, g) {
   const c = cfg(); const on = pricesOn(c); const dests = ['القاهرة', 'الإسكندرية', 'أسيوط', 'المنيا', 'سوهاج', 'أسوان', 'المنصورة', 'العاشر من رمضان'];
-  const rows = []; for (const a of g.from.filter(x => HUBS.includes(x))) for (const z of dests) if (a !== z && rows.length < 8) { const d = PR.distance(c, a, z); const x = on ? q(c, a, z, c.base_tons) : null; if (d) rows.push(`<tr><td><a href="${routeUrl(a, z)}">${esc(a)} ← ${esc(z)}</a></td><td>${n0(d.km)} كم</td>${on ? `<td>${priceStr(x)}</td>` : ''}</tr>`); }
+  const rows = []; for (const a of g.from.filter(x => HUBS.includes(x))) for (const z of dests) if (a !== z && rows.length < 8) { const d = pd(c, a, z); const x = on ? q(c, a, z, c.base_tons) : null; if (d) rows.push(`<tr><td><a href="${routeUrl(a, z)}">${esc(a)} ← ${esc(z)}</a></td><td>${n0(d.km)} كم</td>${on ? `<td>${priceStr(x)}</td>` : ''}</tr>`); }
   const body = `<h1>${esc(g.n)} في مصر</h1><p class="sx-lead">${esc(g.d)} ${esc(brandT())} بتوفر الشاحنة المناسبة من شبكة موردين متراجعين، مع تتبع مباشر لحد التسليم وإثباته.</p>
 <h2>الشاحنات المناسبة لنقل ${esc(g.short)}</h2><ul class="sx-cards">${g.trucks.filter(k => T[k]).map(k => `<li><h3>${tl(k)}</h3><p>${esc(T[k].d)}</p></li>`).join('')}</ul>
 <h2>نصايح قبل التحميل</h2><ul>${g.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
@@ -454,7 +470,7 @@ function roadPage(base) {
   const c = cfg(); const on = pricesOn(c); const pairs = [['القاهرة', 'الإسكندرية'], ['العاشر من رمضان', 'القاهرة'], ['العين السخنة', 'القاهرة'], ['الإسكندرية', 'القاهرة'], ['القاهرة', 'أسوان'], ['العاشر من رمضان', 'الإسكندرية'], ['دمياط', 'القاهرة'], ['بورسعيد', 'العاشر من رمضان']];
   const faq = [['بتنقلوا بين أي محافظات؟', 'بين كل محافظات مصر: من الموانئ والمناطق الصناعية للقاهرة والدلتا والصعيد والبحر الأحمر وسيناء والوادي الجديد.'], ['أتابع شحنتي إزاي؟', 'الشاحنة بتظهر على الخريطة من موبايل السائق، والموقع بيتحدّث كل 20 ثانية لحد التسليم.']];
   const body = `<h1>النقل البري للبضائع في مصر</h1><p class="sx-lead">نقل بضائع بالتريلا والشاحنات بين كل محافظات مصر مع ${esc(brandT())}: سعر استرشادي من الحاسبة في ثواني، شاحنة وسائق متراجعين، وتتبع مباشر لحد التسليم.</p>
-<h2>خطوط مطلوبة</h2><div class="sx-tw"><table><thead><tr><th scope="col">الخط</th><th scope="col">المسافة التقريبية</th>${on ? `<th scope="col">تريلا ${c.base_tons} طن</th>` : ''}</tr></thead><tbody>${pairs.map(([a, z]) => { const d = PR.distance(c, a, z); const x = on ? q(c, a, z, c.base_tons) : null; return d ? `<tr><td><a href="${routeUrl(a, z)}">${esc(a)} ← ${esc(z)}</a></td><td>${n0(d.km)} كم</td>${on ? `<td>${priceStr(x)}</td>` : ''}</tr>` : ''; }).join('')}</tbody></table></div>
+<h2>خطوط مطلوبة</h2><div class="sx-tw"><table><thead><tr><th scope="col">الخط</th><th scope="col">المسافة التقريبية</th>${on ? `<th scope="col">تريلا ${c.base_tons} طن</th>` : ''}</tr></thead><tbody>${pairs.map(([a, z]) => { const d = pd(c, a, z); const x = on ? q(c, a, z, c.base_tons) : null; return d ? `<tr><td><a href="${routeUrl(a, z)}">${esc(a)} ← ${esc(z)}</a></td><td>${n0(d.km)} كم</td>${on ? `<td>${priceStr(x)}</td>` : ''}</tr>` : ''; }).join('')}</tbody></table></div>
 <p><a href="/routes">كل خطوط النقل</a> • <a href="/cities">المحافظات والمدن</a></p>
 <h2>حسب نوع الحمولة</h2><ul class="sx-grid">${CARGO.map(g => `<li><a href="/cargo/${g.s}">${esc(g.n)}</a></li>`).join('')}</ul>
 ${cta()}${faqHtml(faq)}`;
@@ -494,7 +510,7 @@ const intlCta = (c) => `<div class="sx-cta"><div><b>عايز تحجز نقلة $
 const intlBook = (c) => `<section class="sx-book" id="book"><h2>احسب السعر واحجز</h2><div id="intl-book" data-country="${c ? esc(c.n) : ''}"><p class="sx-note">بنحمّل الأسعار…</p></div><noscript><p>شغّل الجافاسكريبت عشان تشوف الأسعار وتحجز.</p></noscript></section>`;
 function intlPage(base, c) {
   const tk = c.trucks.map(s => TRUCKS.find(t => t.s === s)).filter(Boolean);
-  const faq = c.faq.concat([['محتاج مستندات إيه للتصدير؟', `أهمها: ${INTL_DOCS.slice(0, 4).join('، ')}. والمستندات النهائية بنأكدها معاك حسب نوع البضاعة.`], ['السعر بيتحسب إزاي؟', 'السعر حسب مدينة التحميل ومدينة التسليم ونوع التريلا، وبيظهرلك من الحاسبة اللي في الصفحة وتقدر تحجز على طول.']]);
+  const faq = c.faq.concat([['محتاج مستندات إيه للتصدير؟', `أهمها: ${INTL_DOCS.slice(0, 4).join('، ')}. والمستندات النهائية بنأكدها معاك حسب نوع البضاعة.`], ['كيف يُحسب السعر؟', 'السعر حسب مدينة التحميل ومدينة التسليم ونوع التريلا، وبيظهرلك من الحاسبة اللي في الصفحة وتقدر تحجز على طول.']]);
   const body = `<h1>النقل البري للبضائع من مصر ${esc(c.to)}</h1><p class="sx-lead">${esc(brandT())} بتنقل بضايعك من أي محافظة في مصر ${esc(c.to)}: بنرتب الشاحنة والسائق، وبنتابع الشحنة لحد ما توصل.</p>
 ${intlBook(c)}
 <h2>الطريق والمنفذ</h2><p>${esc(c.way)}</p><ul class="sx-facts">${c.gates.map(g => `<li>${esc(g)}</li>`).join('')}</ul>
@@ -517,7 +533,7 @@ ${cta('عندك شحنة داخل مصر؟')}`;
 }
 function robots(base) { return `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /staff/\nDisallow: /client/\nDisallow: /supplier/\nDisallow: /driver/\nDisallow: /agent/\nDisallow: /t/\nDisallow: /app-manifest/\n\nSitemap: ${base}/sitemap.xml\n`; }
 function urls() { return ['/', '/track', '/calculator', '/apps', '/terms', '/privacy', '/account-deletion', '/account-deletion-en', '/heavy-transport-egypt', '/road-freight-egypt', '/heavy-loads', '/cargo', '/prices', '/routes', '/cities', '/trucks', '/faq', '/become-agent', '/international'].concat(INTL.map(c => '/international/' + c.s), CARGO.map(g => '/cargo/' + g.s)).concat(routePairs().map(([a, z]) => routeUrl(a, z)), places().map(a => `/cities/${SLUG[a]}`), TRUCKS.map(t => `/trucks/${t.s}`)); }
-function sitemap(base) { const day = new Date().toISOString().slice(0, 10); return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls().map(u => `<url><loc>${esc(base + u)}</loc><lastmod>${day}</lastmod></url>`).join('\n')}\n</urlset>\n`; }
+function sitemap(base) { const day = require('./dzday').today(); return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls().map(u => `<url><loc>${esc(base + u)}</loc><lastmod>${day}</lastmod></url>`).join('\n')}\n</urlset>\n`; }
 function llms(base) {
   const c = cfg(); const on = pricesOn(c);
   return `# ${brand()} (${legal()})\n\n> وسيط شحن بري للبضائع في مصر: بيوصّل صاحب البضاعة بمقدّم خدمة النقل. السعر بعد مراجعة تفاصيل الشحنة، وتتبع مباشر للشاحنة من موبايل السائق لحد التسليم. Diziel is an Egyptian road freight broker that connects shippers with transport providers, with quotes confirmed per shipment and live truck tracking.\n\n` + (hours() ? `- مواعيد العمل: ${hours()}${open247() ? ' (Open 24 hours, 7 days a week)' : ''}\n\n` : '') +
@@ -549,11 +565,12 @@ function handle(req, res, url, SEC) {
   let m = p.match(/^\/routes\/([a-z0-9-]+)-to-([a-z0-9-]+)$/);
   if (m) { const a = BY_SLUG[m[1]], z = BY_SLUG[m[2]]; const ok = a && z && a !== z && HUBS.includes(a); const s = ok && routePage(base, a, z); return s ? html(s) : html(notFound(base), 404); }
   m = p.match(/^\/cities\/([a-z0-9-]+)$/); if (m) { const a = BY_SLUG[m[1]]; return a ? html(cityPage(base, a)) : html(notFound(base), 404); }
+  { const cm = p.match(/^\/c\/([A-Za-z0-9-]+)$/); if (cm) { const body = require('./campaignpage').handle(base, cm[1], req, brand()); return body ? html(body) : html(notFound(base), 404); } }   // UJ-MKT-8: صفحة هبوط لكل حملة
   m = p.match(/^\/trucks\/([a-z0-9-]+)$/); if (m) { const t = TRUCKS.find(x => x.s === m[1]); return t ? html(truckPage(base, t)) : html(notFound(base), 404); }
   return false;
 }
 // ---- الدومين العام: الموقع العام اتنقل لـ diziel.app (التطبيقات شغالة على الدومينين) ----
-// أول ما يوصل طلب حقيقي على https://diziel.app (يعني الدومين متوصّل والشهادة شغالة) بيتسجل إن الدومين الجديد شغال،
+// أول ما يصل طلب حقيقي على https://diziel.app (أي الدومين متوصل والشهادة شغالة) يُسجل أن الدومين الجديد شغال،
 // ومن ساعتها الروابط الأساسية (canonical) بتبقى عليه، وصفحات الموقع العامة على ops.diziel.app بتتحوّل له تحويل دائم (301).
 const PUBLIC = (process.env.SITE_URL || 'https://diziel.app').replace(/\/+$/, ''); const PUBLIC_HOST = (() => { try { return new URL(PUBLIC).host; } catch { return ''; } })();
 const hostOf = (req) => String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
@@ -564,11 +581,11 @@ function baseOf(req) {
   return isLive() ? PUBLIC : `${protoOf(req)}://${req.headers.host || 'localhost'}`;
 }
 const PUBLIC_PATHS = /^\/(?:|index\.html|track|calculator|apps|terms|privacy|account-deletion|account-deletion-en|prices|routes(?:\/[a-z0-9-]+)?|cities(?:\/[a-z0-9-]+)?|trucks(?:\/[a-z0-9-]+)?|cargo(?:\/[a-z0-9-]+)?|heavy-transport-egypt|road-freight-egypt|heavy-loads|faq|become-agent|sitemap\.xml|llms\.txt)$/;
-// تحويل دائم لصفحات الموقع العامة للدومين الأساسي (www والدومين القديم). يرجّع true لو اتعمل تحويل.
+// تحويل دائم لصفحات الموقع العامة للدومين الأساسي (www والدومين القديم). يرجع true لو عُمل تحويل.
 function redirect(req, res, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return false; const h = hostOf(req); const pth = url.pathname.replace(/\/+$/, '') || '/';
   const www = PUBLIC_HOST && h === 'www.' + PUBLIC_HOST; const old = isLive() && h && h !== PUBLIC_HOST && !www && !/^(localhost|127\.|\[::1\])/.test(h);
   if (!(www || (old && PUBLIC_PATHS.test(pth === '/' ? '/' : pth)))) return false;
   res.writeHead(301, { Location: PUBLIC + (pth === '/index.html' ? '/' : url.pathname) + url.search, 'Cache-Control': 'public, max-age=3600' }); res.end(); return true;
 }
-module.exports = { handle, homeHtml, baseOf, redirect, urls, SLUG, HUBS, TRUCKS };
+module.exports = { handle, homeHtml, baseOf, redirect, urls, SLUG, HUBS, TRUCKS, vehicleLd, truckPage };

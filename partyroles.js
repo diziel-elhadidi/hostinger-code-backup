@@ -1,10 +1,44 @@
 'use strict';
 // roles.js — 2026-12-15 (قرار محمد): الكيان الواحد له أدوار متعددة.
 // • party_role = الدور الحقيقي: client / supplier / owner / agent / broker
-// • kind فضل زي ما هو (توافق) — الوكيل لسه kind=supplier عشان مايتكسرش أي فحص قديم.
+// • kind بقي كما هو (توافق) — الوكيل ما زال kind=supplier حتى لا يُكسر أي فحص قديم.
 // • roles[] = كل أدوار الحساب مشتقة من الهوية (الطرف المربوط + نفس رقم الموبايل + سجل الوكيل + سجل السواق).
-// • الدور النشط بيتحفظ على الجلسة (sessions.active_party) — مش على الحساب.
+// • الدور النشط يُحفظ على الجلسة (sessions.active_party) — لا على الحساب.
 const D = require('./db');
+
+// ---- مصفوفة الصلاحيات لكل دور طرف (WP-01 / UJ-ORG-10) ----
+// المصدر الوحيد لصلاحيات الطرف: الدور النشط بيحدد الافتراضي، وusers.perms بيقفل أو يفتح في حدوده.
+// owner (المفوَّض) وtrusted (الائتمان) وaccounts (الفلوس) مش في المصفوفة عن قصد: دول على مستوى الحساب مش الدور.
+// UJ-ORG-16/18/19/20 (٢٠ ديسمبر ٢٠٢٦): مفاتيح فريق الوكيل والمالك:
+//   request (يطلب شحنة) · approve_shipment (يوافق على الشحنة) · accountant (محاسب) · finance_read (مراجع).
+//   المالك بقى يقدر يطلب شحنة من حسابه (UJ-OWNER-14) — كان ممنوع في المصفوفة.
+const MATRIX = {
+  client: { driver_phone: true, map: true, request: true, approve_truck: true, fleet: false, quote: false, offers: true, fuel_wallet: false, approve_shipment: false, accountant: false, finance_read: false },
+  owner: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: true, quote: false, offers: false, fuel_wallet: true, approve_shipment: true, accountant: true, finance_read: true },
+  // UJ-SEC-PARTYROLES (قرار محمد ٢١ ديسمبر ٢٠٢٦): المورد كان ساقط من المصفوفة، فكان بيرجع لمصفوفة العميل
+  // وfleet=false — يعني مايقدرش يضيف عربية ولا سواق. الصف ده بيرجّع له صلاحيات الأسطول اللي كانت شغالة على برود،
+  // من غير صلاحيات العميل (approve_truck / offers)، والاعتماد مربوط بالعربية في opsaccept.approveAuthority.
+  supplier: { driver_phone: false, map: true, request: true, approve_truck: false, fleet: true, quote: true, offers: false, fuel_wallet: true, approve_shipment: true, accountant: true, finance_read: true },
+  agent: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: true, quote: true, offers: true, fuel_wallet: true, approve_shipment: true, accountant: true, finance_read: true },
+  broker: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: false, quote: true, offers: true, fuel_wallet: false, approve_shipment: false, accountant: false, finance_read: false },
+  driver: { driver_phone: false, map: true, request: false, approve_truck: false, fleet: false, quote: false, offers: false, fuel_wallet: false, approve_shipment: false, accountant: false, finance_read: false },
+};
+const ROLE_LABELS = { client: { ar: 'عميل', en: 'Client' }, owner: { ar: 'مالك', en: 'Owner' }, supplier: { ar: 'مورد', en: 'Supplier' }, agent: { ar: 'وكيل', en: 'Agent' }, broker: { ar: 'بروكر', en: 'Broker' }, driver: { ar: 'سائق', en: 'Driver' } };
+// أي صلاحية بتخص الدور ده؟ (المصفوفة + اللي على مستوى الحساب)
+const roleHas = (role, key) => { const m = MATRIX[role]; if (!m) return false; if (key in m) return m[key] === true; return key === 'accounts' || key === 'trusted' || key === 'owner'; };
+
+// الصلاحيات الفعلية = افتراضي الدور، وملف الحساب (users.perms) بيقفل أو يفتح في حدود الدور.
+// العضو (member) بياخد اللي المفوَّض فعّله له بس، ومش أكتر من الدور. صاحب الحساب بياخد افتراضي الدور إلا اللي متقفّل صريح.
+function permsFor(role, raw) {
+  const p = raw || {}; const r = MATRIX[role] ? role : 'client'; const member = p.member === true; const base = MATRIX[r]; const out = {};
+  for (const k of Object.keys(base)) out[k] = member ? (p[k] === true && base[k] === true) : (p[k] === false ? false : base[k]);
+  out.accounts = p.accounts === true && r !== 'driver';   // 2026-12-17 (قرار محمد): الفلوس صريحة — الغياب = ممنوع
+  out.trusted = r === 'client' && (p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم');
+  out.owner = !member && p.owner !== false;
+  out.member = member; out.pending = p.pending === true; out.role = r;
+  return out;
+}
+
 let ready = false;
 function ensure() {
   if (ready) return;
@@ -19,29 +53,29 @@ const kindOfParty = (type) => String(type || '').startsWith('عميل') ? 'clien
 const isAgentParty = (code) => { try { return !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? LIMIT 1').get(String(code || '')); } catch (e) { return false; } };
 function partyRoleOf(p) { if (!p) return null; const k = kindOfParty(p.type); return k === 'supplier' && isAgentParty(p.code) ? 'agent' : k; }
 const digits = (s) => String(s == null ? '' : s).replace(/[^0-9]/g, '').replace(/^20/, '').replace(/^0+/, '');
-const partyOf = (code) => { try { return D.db.prepare('SELECT code,name,type,status FROM parties WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } };
+const partyOf = (code) => { try { return D.db.prepare('SELECT code,name,name_en,type,status FROM parties WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } };
 function truckCount(code) { try { return D.db.prepare('SELECT count(*) c FROM trucks WHERE owner1=? OR owner2=? OR supplier=? OR agent=?').get(String(code), String(code), String(code), String(code)).c; } catch (e) { return 0; } }
 
 // كل أدوار الحساب
 function listFor(u) {
   ensure();
   const out = [], seen = new Set();
-  const push = (partyCode, role, name, extra) => {
+  const push = (partyCode, role, name, extra, nameEn) => {
     if (!partyCode || !role) return;
     const key = role + ':' + partyCode;
     if (seen.has(key)) return;
     seen.add(key);
-    out.push(Object.assign({ party_role: role, kind: role === 'agent' ? 'supplier' : role, party: partyCode, name: name || partyCode, trucks: 0, active: false }, extra || {}));
+    out.push(Object.assign({ party_role: role, kind: role === 'agent' ? 'supplier' : role, party: partyCode, name: name || partyCode, name_en: nameEn || name || partyCode, trucks: 0, active: false }, extra || {}));
   };
   const own = partyOf(u.party);
-  if (own) push(own.code, partyRoleOf(own), own.name);
+  if (own) push(own.code, partyRoleOf(own), own.name, null, own.name_en);
   // نفس رقم الموبايل = نفس الشخص بأدوار تانية
-  const ph = digits(((() => { try { return (D.db.prepare('SELECT phone FROM users WHERE id=?').get(u.id) || {}).phone; } catch (e) { return null; } })()) || u.phone);   // 2026-12-15: رقم الموبايل من users (مش موجود في كائن الجلسة)
+  const ph = digits(((() => { try { return (D.db.prepare('SELECT phone FROM users WHERE id=?').get(u.id) || {}).phone; } catch (e) { return null; } })()) || u.phone);   // 2026-12-15: رقم الموبايل من users (غير موجود في كائن الجلسة)
   if (ph && ph.length >= 8) {
     try {
       for (const p of D.db.prepare('SELECT code,name,type,phone,phone2 FROM parties WHERE COALESCE(is_archived,0)=0').all()) {
         const a = digits(p.phone), b = digits(p.phone2);
-        if ((a && a === ph) || (b && b === ph)) push(p.code, partyRoleOf(p), p.name);
+        if ((a && a === ph) || (b && b === ph)) push(p.code, partyRoleOf(p), p.name, null, p.name_en);
       }
     } catch (e) {}
   }
@@ -58,7 +92,7 @@ function listFor(u) {
     const d = D.db.prepare('SELECT code,name FROM drivers WHERE user_id=?').get(u.id);
     if (d) push(d.code, 'driver', d.name || d.code);
   } catch (e) {}
-  // لو الحساب نفسه سواق (party = كود السواق)
+  // لو الحساب نفسه سواق (party = كود السائق)
   if (u.role === 'driver' && u.party) {
     const d = (() => { try { return D.db.prepare('SELECT code,name FROM drivers WHERE code=?').get(String(u.party)); } catch (e) { return null; } })();
     if (d) push(d.code, 'driver', d.name || d.code);
@@ -67,7 +101,7 @@ function listFor(u) {
   return out;
 }
 
-// الدور النشط على الجلسة (لو مش موجود أو بقى مش صالح → الطرف المربوط بالحساب)
+// الدور النشط على الجلسة (إن لم يكن موجودًا أو لم يبقَ صالحًا → الطرف المربوط بالحساب)
 function activeParty(u) {
   ensure();
   let ap = null;
@@ -91,7 +125,7 @@ function setActive(u, party, role) {
   const roles = listFor(u);
   const hit = roles.find((r) => r.party === String(party || '') && (!role || r.party_role === String(role)));
   if (!hit) {
-    const e = new Error('الدور ده مش على حسابك. اختار دور من القايمة اللي راجعة في roles.');
+    const e = new Error('هذا الدور ليس على حسابك. اختر دورًا من القائمة الراجعة في roles.');
     e.status = 403; throw e;
   }
   try { D.db.prepare('UPDATE sessions SET active_party=?, active_role=? WHERE token=?').run(hit.party, hit.party_role, String(u.token || '')); } catch (e) {}
@@ -101,8 +135,15 @@ function setActive(u, party, role) {
 
 function view(u) {
   const ap = activeParty(u);
-  const roles = listFor(u).map((r) => Object.assign({}, r, { active: r.party === ap }));
-  return { active_party: ap, roles };
+  const roles = listFor(u).map((r) => Object.assign({}, r, { active: r.party === ap, label: ROLE_LABELS[r.party_role] || null }));
+  return { active_party: ap, active_role: activeRole(u), roles };
 }
 
-module.exports = { ensure, kindOfParty, partyRoleOf, listFor, activeParty, activeRole, setActive, view };
+// دور الحساب من غير مسح كامل: الدور النشط المحفوظ على الجلسة، وإلا دور الطرف المربوط بالحساب
+function roleOfUser(u) {
+  ensure();
+  try { if (u && u.token) { const r = D.db.prepare('SELECT active_role, active_party FROM sessions WHERE token=?').get(String(u.token)); if (r && r.active_role && r.active_party) return String(r.active_role); } } catch (e) {}
+  try { const p = partyOf(u && u.party); return p ? partyRoleOf(p) : null; } catch (e) { return null; }
+}
+
+module.exports = { ensure, kindOfParty, partyRoleOf, listFor, activeParty, activeRole, setActive, view, roleOfUser, permsFor, roleHas, MATRIX, ROLE_LABELS };

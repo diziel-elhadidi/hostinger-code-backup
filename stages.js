@@ -5,14 +5,15 @@
 const D = require('./db');
 const NAMES = { 1: 'طلب', 2: 'مراجعة الطلب', 3: 'قبول', 4: 'إسناد العربية والسواق', 5: 'تحرك للتحميل', 6: 'في الطريق للتحميل', 7: 'وصول للتحميل', 8: 'تم التحميل', 9: 'عهدة', 10: 'تحرك للتسليم', 11: 'في الطريق', 12: 'وصول للتسليم', 13: 'تم التسليم', 14: 'تحصيل', 15: 'انتهاء' };
 const NUM = { CREATE: 1, REVIEW: 2, ACCEPT: 3, ASSIGN: 4, MOVE_LOAD: 5, TO_LOAD: 6, AT_LOAD: 7, LOAD: 8, CUSTODY: 9, MOVE_UNLOAD: 10, TO_UNLOAD: 11, AT_UNLOAD: 12, UNLOAD: 13, COLLECT: 14, END: 15 };
-const CLIENT_STAGES = [1, 3, 4, 5, 7, 8, 11, 12, 13, 14];   // اللي العميل بيشوفه (١٠ مراحل) — الباقي داخلي
-const DRIVER_LABELS = { 7: 'وصلت إلى موقع التحميل', 8: 'تم التحميل', 10: 'بدأت التحرك إلى موقع التسليم', 12: 'وصلت إلى موقع التسليم', 13: 'تم التسليم' };   // أسماء أزرار السواق
-const DRIVER_STAGES = [7, 8, 10, 12, 13];            // خمس دسات للسواق في الرحلة (قرار محمد 66413233)
-const PREV = { 4: 3, 5: 4, 6: 5, 7: 3, 8: 7, 9: 8, 10: 8, 11: 10, 12: 11, 13: 12, 14: 13, 15: 14 };   // كل مرحلة بتتطلب اللي قبلها
+const CLIENT_STAGES = [1, 3, 4, 5, 7, 8, 11, 12, 13, 14];   // الذي يراه العميل (١٠ مراحل) — الباقي داخلي
+const DRIVER_LABELS = { 7: 'وصلت إلى موقع التحميل', 8: 'تم التحميل', 9: 'استلمت العهدة', 10: 'بدأت التحرك إلى موقع التسليم', 12: 'وصلت إلى موقع التسليم', 13: 'تم التسليم' };   // أسماء أزرار السائق
+// WP-09 (TRIP-09): العهدة (٩) صارت مرحلة في السجل بين التحميل والتحرك — يسجّلها السائق عند استلام العهدة بعد التحميل.
+const DRIVER_STAGES = [7, 8, 9, 10, 12, 13];         // ست نقرات للسائق في الرحلة (قرار محمد 66413233 + WP-09)
+const PREV = { 4: 3, 5: 4, 6: 5, 7: 3, 8: 7, 9: 8, 10: 8, 11: 10, 12: 10, 13: 12, 14: 13, 15: 14 };   // WP-09: «في الطريق» (١١) علامة داخلية للمكتب — وصول السائق للتسليم (١٢) يتطلب التحرك (١٠) لا ١١ (كان السائق يُقفل فلا يستطيع تسجيل الوصول)
 const OFFICE = ['admin', 'executive', 'operations'];
-const OFFICE_STAGES = [2, 4, 5, 6, 7, 11, 12];       // اللي المكتب يسجّله (معاينة أو بأثر رجعي بسبب)
+const OFFICE_STAGES = [2, 4, 5, 6, 7, 9, 11, 12, 15];   // الذي يسجّله المكتب (معاينة أو بأثر رجعي بسبب) — WP-09: + العهدة (٩) والانتهاء (١٥)
 const STATUS_OF = { 8: 'تم التحميل', 10: 'في الطريق', 13: 'تم التسليم' };   // المرحلة ← الحالة
-const STATUS_STAGE = { 'جاري التنفيذ': 3, 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13, 'مقفلة مالياً': 13 };   // الحالة ← أقل مرحلة مقابلة (الـfallback)
+const STATUS_STAGE = { 'جاري التنفيذ': 3, 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13, 'مقفلة مالياً': 15 };   // الحالة ← أقل مرحلة مقابلة (الـfallback) — WP-09 (TRIP-15): «مقفلة مالياً» تظهر «انتهاء» (١٥) لا «تم التسليم» (١٣)
 const OFFLINE_MS = 3600e3;
 D.db.exec(`CREATE TABLE IF NOT EXISTS op_stage_events(id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, stage INTEGER NOT NULL, event_at TEXT NOT NULL, recorded_at TEXT NOT NULL, by_user TEXT, by_role TEXT, reason TEXT, approx INTEGER DEFAULT 0, lat REAL, lng REAL, void INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS op_stage_events_op ON op_stage_events(op, stage);`);
@@ -24,10 +25,32 @@ CREATE INDEX IF NOT EXISTS op_stage_events_op ON op_stage_events(op, stage);`);
   console.log('stages shift v2: ' + n + ' rows');
 } catch (e) { console.error('stages shift v2', e.message); } })();
 const has = (op, st) => !!D.db.prepare('SELECT 1 FROM op_stage_events WHERE op=? AND stage=? AND void=0').get(op, st);
+// بند 494 (١٨ ديسمبر ٢٠٢٦): مفيش انتقال لمرحلة «تم التحميل» من غير سعر عميل محسوب على النقلة.
+// الحاجز عند المصدر: السعر (c_rate) بيتسجل قبل التحميل — مش بعد ما العربية تشيل وتتحرك.
+function clientPriceOk(opCode) {
+  // 2026-12-21 (قرار main): مفيش عمود c_calc مخزّن — السعر بيتحسب في compute.
+  // القراءة من صف compute مباشرة (كان الاستعلام بيرمي على العمود الوهمي فالحاجز بيفشل دايمًا).
+  let o = null;
+  try { const c = require('./compute').computeAll(); o = c && c.maps && c.maps.ops ? c.maps.ops.get(String(opCode || '')) : null; } catch (e) { o = null; }
+  if (!o) { try { o = D.db.prepare('SELECT code, c_rate FROM operations WHERE code=?').get(String(opCode || '')); } catch (e) { return { ok: false, why: 'تعذّر قراءة النقلة: ' + (e && e.message) }; } }
+  if (!o) return { ok: false, why: 'النقلة غير موجودة' };
+  const price = o.client_price != null && o.client_price !== '' ? +o.client_price : null;
+  const v = (o.c_rate == null || o.c_rate === '') ? NaN : +o.c_rate;
+  if (Number.isFinite(price) && price > 0) return { ok: true, price };
+  if (Number.isFinite(v) && v > 0) return { ok: true, price: v };
+  return { ok: false, code: o.code, why: 'النقلة لسه من غير سعر عميل محسوب — سجّل سعر العميل (النولون) قبل «تم التحميل».' };
+}
 function rec(op, stage, o) { o = o || {}; const t = D.now(); const at = o.event_at || t;
+  if (stage === 8) _lockOnLoad(op, o);
   D.db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role,reason,approx,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?)').run(op, stage, at, t, o.user || null, o.role || null, o.reason || null, o.approx ? 1 : 0, o.lat ?? null, o.lng ?? null);
   D.audit(o.user || 'system', 'stage_event', 'operations', op, { stage, name: NAMES[stage], event_at: at, reason: o.reason || undefined }); }
-// مرحلة الإسناد (٤) بتتسجل أول ما النقلة يبقى عليها عربية وسواق — مش دوسة يدوية
+// 2026-12-20 (main): قفل حق صاحب العربية يتكتب مع حدث التحميل نفسه — إما الاتنين أو مفيش.
+// من غيره guardPayout بيرفض كل دفعة مورد على النقلة (server.js:921).
+function _lockOnLoad(op, o) { if (!op) return;
+  try { require('./ownerlock').lock(op, { username: o.user || 'system' }); } catch (e) { console.error('ownerlock.lock on load ' + op + ': ' + (e && e.message)); throw e; }
+  // قاعدة ٥ (قرار محمد): عمولة ديزل بتتحجز الأول من أي تحصيل — الحجز بيفتح مع التحميل بمبلغ العمولة من compute
+  try { const c = require('./compute').computeAll(); const x = c && c.maps && c.maps.ops ? c.maps.ops.get(String(op)) : null; if (x) require('./commissionhold').open(op, Number(x.commission_amt) || 0, (x.k_cur || x.c_cur) || 'جنيه', { username: o.user || 'system' }); } catch (e) { console.error('commissionhold.open on load ' + op + ': ' + (e && e.message)); throw e; } }
+// مرحلة الإسناد (٤) تُسجَّل أول ما يكون على النقلة مركبة وسائق — لا ضغطة يدوية
 function ensureAssigned(code) { try {
   const o = D.db.prepare('SELECT code,driver,truck,assigned_at,assigned_by FROM operations WHERE code=?').get(String(code || '')); if (!o) return false;
   if (!(String(o.driver || '').trim() && String(o.truck || '').trim())) return false;
@@ -36,8 +59,8 @@ function ensureAssigned(code) { try {
   rec(code, NUM.ASSIGN, { user: o.assigned_by || 'system', role: o.assigned_by ? 'staff' : 'system', event_at: o.assigned_at || undefined, approx: o.assigned_at ? 0 : 1, reason: 'إسناد العربية والسواق' });
   return true;
 } catch (e) { return false; } }
-// تعبئة تقريبية من audit للنقلات القديمة (وقت التسجيل مش الفعلي، معلّمة approx)
-// TEST-FILTER: تعبئة تقريبية للنقلات القديمة من سجل التدقيق — وظيفة تشغيل بتشتغل على كل الصفوف بقصد
+// تعبئة تقريبية من audit للنقلات القديمة (وقت التسجيل لا الفعلي، معلّمة approx)
+// TEST-FILTER: تعبئة تقريبية للنقلات القديمة من سجل التدقيق — وظيفة تشغيل تعمل على كل الصفوف بقصد
 function backfill() { let n = 0; const ops = D.db.prepare('SELECT code, offer, driver, truck, assigned_at FROM operations').all();
   for (const o of ops) { if (D.db.prepare('SELECT 1 FROM op_stage_events WHERE op=? LIMIT 1').get(o.code)) continue;
     const t = {}; const q = D.db.prepare("SELECT at FROM audit WHERE entity='offers' AND action='create' AND code=? ORDER BY id LIMIT 1").get(o.offer || ''); if (q) t[1] = q.at;
@@ -47,49 +70,150 @@ function backfill() { let n = 0; const ops = D.db.prepare('SELECT code, offer, d
     for (const k of Object.keys(t)) { D.db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role,reason,approx) VALUES(?,?,?,?,?,?,?,1)').run(o.code, +k, t[k], D.now(), 'system', 'system', 'تعبئة من سجل التدقيق (تقريبي)'); n++; } }
   return n; }
 const view = (op) => D.db.prepare('SELECT stage,event_at,recorded_at,by_user,by_role,reason,approx FROM op_stage_events WHERE op=? AND void=0 ORDER BY stage, id').all(op).map(r => Object.assign(r, { name: NAMES[r.stage] }));
-// المرحلة الحالية: الأبعد بين الأحداث والحالة — مفيش نقلة تظهر واقفة على «طلب» غلط
+// المرحلة الحالية: الأبعد بين الأحداث والحالة — لا نقلة تظهر واقفة على «طلب» خطأً
 function stageNoOf(o) { let ev = 0; try { const r = D.db.prepare('SELECT MAX(stage) m FROM op_stage_events WHERE op=? AND COALESCE(void,0)=0').get(o.code); ev = r && r.m ? +r.m : 0; } catch (e) {}
-  const st = o.status === 'مقفلة مالياً' ? 'تم التسليم' : o.status; return Math.max(ev, STATUS_STAGE[st] || NUM.CREATE); }
+  return Math.max(ev, STATUS_STAGE[o.status] || NUM.CREATE); }   // 2026-12-20: مفيش تحويل «مقفلة مالياً» لـ«تم التسليم» — المقفلة = الانتهاء (١٥)
+// ---- WP-09: مرحلة الطلب (١) تبتدي من العرض ----------------
+// العرض بيتسجل عليه حدث المرحلة ١ وقت إنشائه (مفتاح السجل = كود العرض)، وأول ما تتفتح منه نقلة
+// بننقل نفس الحدث (بنفس وقت الطلب) على كود النقلة — فسجل النقلة يبتدي «طلب» بوقت الطلب الحقيقي.
+function offerRequest(code, user) { try {
+  // TEST-FILTER: قراءة صف عرض واحد بالكود — ليست قائمة ولا عدّاد
+  const of_ = D.db.prepare('SELECT code, created_at, date, source FROM offers WHERE code=?').get(String(code || '')); if (!of_) return false;
+  if (has(of_.code, NUM.CREATE)) return false;
+  const at = of_.created_at || (of_.date ? String(of_.date).slice(0, 10) + 'T00:00:00.000Z' : undefined);
+  rec(of_.code, NUM.CREATE, { user: user || 'system', role: user ? 'staff' : 'system', event_at: at, approx: of_.created_at ? 0 : 1, reason: 'طلب العميل' });
+  return true; } catch (e) { return false; } }
+function tripCreated(opCode) { try {
+  // TEST-FILTER: قراءة صف نقلة واحد بالكود — ليست قائمة ولا عدّاد
+  const o = D.db.prepare('SELECT code, offer FROM operations WHERE code=?').get(String(opCode || '')); if (!o || !o.offer) return false;
+  if (has(o.code, NUM.CREATE)) return false;
+  let at = null; try { const r = D.db.prepare('SELECT event_at FROM op_stage_events WHERE op=? AND stage=? AND COALESCE(void,0)=0 ORDER BY id LIMIT 1').get(String(o.offer), NUM.CREATE); at = r && r.event_at; } catch (e) {}
+  // TEST-FILTER: قراءة صف عرض واحد بالكود — ليست قائمة ولا عدّاد
+  if (!at) { const of_ = D.db.prepare('SELECT created_at, date FROM offers WHERE code=?').get(String(o.offer)); at = (of_ && (of_.created_at || (of_.date ? String(of_.date).slice(0, 10) + 'T00:00:00.000Z' : null))) || undefined; }
+  rec(o.code, NUM.CREATE, { user: 'system', role: 'system', event_at: at, approx: at ? 0 : 1, reason: 'طلب العميل (من العرض ' + o.offer + ')' });
+  return true; } catch (e) { return false; } }
+// WP-09 (TRIP-09): العهدة (٩) بتتسجل مرة واحدة — من دوسة السواق أو من إقراره باستلام العهدة بعد التحميل
+function markCustody(opCode, o) { o = o || {}; try {
+  const code = String(opCode || ''); if (!code) return false;
+  if (has(code, NUM.CUSTODY)) return false;
+  if (!has(code, NUM.LOAD)) return false;   // العهدة بعد التحميل
+  rec(code, NUM.CUSTODY, { user: o.user || 'system', role: o.role || 'system', event_at: o.event_at || undefined, reason: o.reason || 'استلام العهدة' });
+  return true; } catch (e) { return false; } }
+// WP-09 (TRIP-15): مرحلة الانتهاء (١٥) تتسجل لما النقلة تتقفل مالياً — مش «تم التسليم» (١٣)
+function recordEnd(opCode, o) { o = o || {}; try {
+  const code = String(opCode || ''); if (!code) return false;
+  if (has(code, NUM.END)) return false;
+  if (!has(code, NUM.UNLOAD)) return false;
+  if (!has(code, NUM.COLLECT)) rec(code, NUM.COLLECT, { user: 'system', role: 'system', approx: 1, reason: 'مكمّلة تلقائياً' });
+  rec(code, NUM.END, { user: o.user || 'system', role: o.role || 'system', event_at: o.event_at || undefined, reason: o.reason || 'إقفال حساب الرحلة' });
+  return true; } catch (e) { return false; } }
+// UJ-DISP-11-12: نزاع مالي مفتوح على النقلة بيمنع القفل المالي — الشروط في مسار القفل (server.js)
+function openFinancialDispute(opCode) { try {
+  const code = String(opCode || ''); if (!code) return null;
+  return D.db.prepare("SELECT code,type,status,title FROM incidents WHERE operation=? AND type='نزاع مالي' AND COALESCE(status,'') NOT IN ('تم الحل','مغلق بدون حل') ORDER BY id LIMIT 1").get(code) || null;
+} catch (e) { return null; } }
+// على النقلة عهدة؟ (علم أو مبلغ مخصوم أو سجل عهدة ساري)
+function custodyRequired(o) { try {
+  if (!o) return false;
+  if (String(o.has_custody || '') === 'نعم') return true;
+  if (+o.c_custody > 0 || +o.s_custody > 0) return true;   // لو الحقول المحسوبة موجودة على الصف
+  return !!D.db.prepare("SELECT 1 FROM custody WHERE 1=1" + D.noTest('custody') + " AND operation=? AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')<>'مرفوض' LIMIT 1").get(String(o.code || '')); } catch (e) { return false; } }
 const driverOf = (u) => { if (!u) return null; if (u.role === 'driver') return u.party; if (u.role !== 'portal') return null; const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; };
 const goodTime = (s, back) => { const t = Date.parse(s); if (!isFinite(t)) return null; const n = Date.now(); if (t > n + 120e3) return null; if (!back && n - t > OFFLINE_MS) return null; return new Date(t).toISOString(); };
+// 2026-12-19 (مراجعة أمنية — بند 8): مسار السواق كان بيسجل «تم التسليم» بلا أي إثبات. بوابة الإثبات هنا:
+//   POD مرفوع على النقلة أو بوليصة موقّعة (bol_signatures). التحميل والتحرك مش متأثرين.
+function deliveryProofOk(op) {
+  try { if (require('./payproof').hasPod(String(op))) return { ok: true, via: 'pod' }; } catch (e) {}
+  try { const r = D.db.prepare('SELECT COUNT(*) c FROM bol_signatures s JOIN bols b ON b.id=s.bol_id WHERE b.op_code=?').get(String(op)); if (r && +r.c > 0) return { ok: true, via: 'bol_signature' }; } catch (e) {}
+  return { ok: false, why: 'تسجيل «تم التسليم» محتاج إثبات تسليم الأول: مستند POD مرفوع على النقلة أو بوليصة موقّعة. ارفع المستند وبعدها سجّل التسليم.' };
+}
+// 2026-12-19 (مراجعة أمنية — بند 10): حد الوزن كان بيتحسب ويتعرض وبس. لو فيه وزن مسجل فوق السقف (band=block)
+//   الحركة بتتقفل — قبل كده النقلة كانت بتتحرك 70 طن على عربية حدها 40.
+function weightBlock(op) {
+  try { const W = require('./weigh'); const lc = W.limitCheck(String(op)); if (lc && lc.blocked) return { ok: false, why: lc.message || 'الوزن فوق السقف المسموح — قلّل الحمولة أو قسّمها.' }; } catch (e) {}
+  return { ok: true };
+}
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] === 'driver' && p[1] === 'stage' && method === 'POST') {
     const dc = driverOf(u); if (!dc) throw forbid('هذه الصفحة لحسابات السائقين فقط');
     const b = await readBody(req, 4000); const st = +b.stage; if (!DRIVER_STAGES.includes(st)) throw bad('مرحلة غير صالحة');
     const odo = (b.odo != null && isFinite(+b.odo) && +b.odo > 0) ? +b.odo : null;
-    const o = D.db.prepare("SELECT code,status,client_ok,delivery_date FROM operations WHERE driver=?" + D.noTest('operations') + " AND status IN ('جاري التنفيذ','تم التحميل','في الطريق') ORDER BY start_date DESC, rowid DESC LIMIT 1").get(dc); if (!o) throw bad('لا توجد رحلة جارية');
+    const o = D.db.prepare("SELECT code,status,client_ok,delivery_date,has_custody FROM operations WHERE driver=?" + D.noTest('operations') + " AND status IN ('جاري التنفيذ','تم التحميل','في الطريق') ORDER BY start_date DESC, rowid DESC LIMIT 1").get(dc); if (!o) throw bad('لا توجد رحلة جارية');
     if (o.client_ok && o.client_ok !== 'موافق') throw bad('الرحلة في انتظار موافقة العميل على الشاحنة.');
     const need = { 7: 'جاري التنفيذ', 8: 'جاري التنفيذ', 10: 'تم التحميل', 12: 'في الطريق', 13: 'في الطريق' }[st];
-    if (need && o.status !== need) throw bad('الرحلة اتحدّثت من مكان تاني. حدّث الصفحة.');
+    if (need && o.status !== need) throw bad('الرحلة تحدّثت من مكان آخر. حدّث الصفحة.');
     if (!has(o.code, NUM.ACCEPT)) rec(o.code, NUM.ACCEPT, { user: 'system', role: 'system', approx: 1, reason: 'مكمّلة تلقائياً' });
     ensureAssigned(o.code);
     if (has(o.code, st)) return send(res, 200, { ok: true, dup: true, stages: view(o.code) }), true;
     if (!has(o.code, PREV[st])) throw bad(`لازم تسجّل «${NAMES[PREV[st]]}» الأول.`);
-    // قرار محمد 2026-12-15: مفيش تحميل من غير توقيع السواق على إقرار التضامن (البوابة بإعداد bol_driver_joint_sig_gate)
-    if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); }
+    // WP-13: التحرك للتسليم (١٠) يمر ببوابة العهدة — خمسة شروط من مصدر واحد مع مسار السائق
+    if (st === NUM.MOVE_UNLOAD) { const _g = require('./custodyflow').gate(o.code); if (!_g.ok) { const _e = bad('مش هيتحرك من التحميل قبل شروط بوابة العهدة: ' + _g.blocked.join(' · ')); _e.extra = { custody_gate: _g, code: o.code }; throw _e; } }
+    // قرار محمد 2026-12-15: لا تحميل من غير توقيع السائق على إقرار التضامن (البوابة بإعداد bol_driver_joint_sig_gate)
+    if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }   // بند 494: حاجز سعر العميل
+    if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }
+    if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }
     const at = goodTime(b.event_at || new Date().toISOString(), false); if (!at) throw bad('وقت الحدث غير صالح أو أقدم من ساعة. حدّث الصفحة.');
     const to = STATUS_OF[st];
     D.tx(() => {
       rec(o.code, st, { user: u.username, role: u.role, event_at: at, lat: isFinite(+b.lat) ? +b.lat : null, lng: isFinite(+b.lng) ? +b.lng : null });
-      const patch = {}; if (to) { patch.status = to; if (st === NUM.UNLOAD && !o.delivery_date) patch.delivery_date = new Date().toISOString().slice(0, 10); }
+      const patch = {}; if (to) { patch.status = to; if (st === NUM.UNLOAD && !o.delivery_date) patch.delivery_date = require('./dzday').today(); }
       if (st === NUM.AT_LOAD && odo != null) patch.odo_start = odo;
       if (st === NUM.UNLOAD && odo != null) patch.odo_end = odo;
       if (Object.keys(patch).length) D.update('operations', o.code, patch, u.username);
       if (st === NUM.UNLOAD) require('./odo').settle(o.code);
     }); D.bump();
+    // UJ-LOAD-30: تنبيه عجز الوزن بعد التسليم — إشعار بس، مفيش أثر مالي
+    if (st === NUM.UNLOAD) { try { require('./weightdeficit').check(o.code, u.username); } catch (e) {} }
     if (to) { try { require('./notify').tripStage(o.code, to, u); } catch (e) {} }
     return send(res, 200, { ok: true, status: to || o.status, stages: view(o.code) }), true; }
+  // UJ-DEP-27 (2026-12-21): شروط «تحرك للتحميل» — كل الشروط بتظهر (المتحقق والناقص)، والزر يظهر لما تتحقق كلها
+  if (p[0] === 'op-stages' && p[1] && p[2] === 'move-ready' && method === 'GET') {
+    const code = decodeURIComponent(p[1]);
+    const o = D.db.prepare('SELECT code, truck, driver, client_ok, status FROM operations WHERE code=?' + D.noTest('operations')).get(code);
+    if (!o) throw nf('الرحلة غير موجودة');
+    if (!(u && (OFFICE.includes(u.role) || u.role === 'accountant' || (driverOf(u) && driverOf(u) === o.driver)))) throw forbid('غير مسموح');
+    let acc = null; try { acc = require('./opsaccept').stateOf(o); } catch (e) { acc = null; }
+    let dep = null; try { dep = require('./paygate').checkMove(code, require('./compute').computeAll()); } catch (e) { dep = null; }
+    let today = null; try { today = require('./dzday').today(); } catch (e) { today = null; }
+    const ready = require('./movegate').readiness({ stage_no: stageNoOf(o), has_truck: !!o.truck, has_driver: !!o.driver, client_ok: o.client_ok, accept_state: acc, deposit: dep, today: today });
+    return send(res, 200, Object.assign(ready, { code })), true;
+  }
   if (p[0] === 'op-stages' && p[1] && method === 'GET') { const code = decodeURIComponent(p[1]); const o = D.db.prepare('SELECT code, driver, status FROM operations WHERE code=?' + D.noTest('operations')).get(code); if (!o) throw nf('الرحلة غير موجودة');
     if (!(u && (OFFICE.includes(u.role) || u.role === 'accountant' || (driverOf(u) && driverOf(u) === o.driver)))) throw forbid('غير مسموح');
     return send(res, 200, { code, names: NAMES, names_i18n: Object.fromEntries(Object.entries(NAMES).map(([k, v]) => [k, require('./i18n').statePair(v)])), client_stages: CLIENT_STAGES, driver_stages: DRIVER_STAGES, current: stageNoOf(o), stages: view(code) }), true; }
   if (p[0] === 'op-stages' && p[1] === undefined && method === 'POST') {   // الأوبريشن/الأدمن: معاينة (٢) أو تسجيل/تصحيح بأثر رجعي بسبب مكتوب
     if (!(u && OFFICE.includes(u.role))) throw forbid('غير مسموح: لا تملك صلاحية تعديل هذه المرحلة.'); const b = await readBody(req, 4000); const st = +b.stage; if (!OFFICE_STAGES.includes(st)) throw bad('مرحلة غير صالحة');
-    const o = D.db.prepare('SELECT code,status FROM operations WHERE code=?' + D.noTest('operations')).get(String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
+    const o = D.db.prepare('SELECT code,status,has_custody FROM operations WHERE code=?' + D.noTest('operations')).get(String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
+    if (st === NUM.MOVE_UNLOAD && custodyRequired(o) && !has(o.code, NUM.CUSTODY)) throw bad('على الرحلة عهدة: سجّل «عهدة» (٩) الأول وبعدها «تحرك للتسليم».');
+    // UJ-DEP-26 (٢١ ديسمبر): بوابة الديبوزيت قبل التحرك — مرحلة ٥ ما تتسجلش في وضع block قبل تحصيل العربون (warn بيسجل بس)
+    if (st === NUM.MOVE_LOAD) require('./paygate').guardMove(o.code, u, b);
     const back = !!b.event_at; const why = String(b.reason || '').trim(); if (back && why.length < 3) throw bad('اكتب سبب التسجيل بأثر رجعي.');
     const at = b.event_at ? goodTime(b.event_at, true) : new Date().toISOString(); if (!at) throw bad('وقت الحدث غير صالح.');
-    if (st !== NUM.ASSIGN && st > 2 && !has(o.code, PREV[st])) throw bad(`لازم «${NAMES[PREV[st]]}» تتسجل الأول.`); if (has(o.code, st)) throw bad('المرحلة دي متسجلة بالفعل.');
-    if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); }
-    D.tx(() => rec(o.code, st, { user: u.username, role: u.role, event_at: at, reason: why || null })); D.bump(); return send(res, 200, { ok: true, stages: view(o.code) }), true; }
+    if (st !== NUM.ASSIGN && st > 2 && !has(o.code, PREV[st])) throw bad(`لازم «${NAMES[PREV[st]]}» تتسجل الأول.`); if (has(o.code, st)) throw bad('هذه المرحلة مسجلة بالفعل.');
+    if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }   // بند 494: حاجز سعر العميل
+    if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }
+    if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }
+    const odo = (b.odo != null && isFinite(+b.odo) && +b.odo > 0) ? +b.odo : null;   // 2026-12-21: العدّاد من شاشة المكتب كمان (٧ بداية · ١٣ نهاية)
+    D.tx(() => {
+      rec(o.code, st, { user: u.username, role: u.role, event_at: at, reason: why || null });
+      if (odo != null && (st === NUM.AT_LOAD || st === NUM.UNLOAD)) {
+        D.update('operations', o.code, st === NUM.AT_LOAD ? { odo_start: odo } : { odo_end: odo }, u.username);
+        if (st === NUM.UNLOAD) require('./odo').settle(o.code);
+      }
+    }); D.bump(); if (st === 13) { try { require('./weightdeficit').check(o.code, u.username); } catch (e) {} } return send(res, 200, { ok: true, stages: view(o.code), odo: odo }), true; }
   return false; }
-module.exports = { route, rec, has, view, backfill, ensureAssigned, stageNoOf, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
+// 2026-12-21 (أمر main): أي مرحلة بتغيّر حالة فلوس لازم تسجل حدث في op_stage_events.
+// القفل المالي (١٥) والتسليم (١٣) كانوا بيغيّروا الحالة بس، والشاشة بتعرض المرحلة من الحالة (STATUS_STAGE)
+// فالسجل كان فاضي — فلوس اتقفلت من غير أثر. الدالة دي بتسجّل الحدث الناقص مرة واحدة بس (idempotent).
+function syncMoneyStage(op, o) {
+  o = o || {};
+  const r = D.db.prepare('SELECT code, status FROM operations WHERE code=?').get(String(op || ''));
+  if (!r) return 0;
+  const st = STATUS_STAGE[String(r.status || '')];
+  if (!st || st < 13) return 0;
+  if (has(r.code, st)) return 0;
+  rec(r.code, st, { user: o.user || 'system', role: o.role || 'system', reason: 'حدث مرحلة من تغيير الحالة' });
+  return st;
+}
+module.exports = { route, rec, syncMoneyStage, has, view, backfill, ensureAssigned, stageNoOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
 try { const n = module.exports.backfill(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }

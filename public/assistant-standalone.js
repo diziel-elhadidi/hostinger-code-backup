@@ -3,9 +3,15 @@
    مفيش أي مفتاح ولا إعداد محلي: كل حاجة من السيرفر وصلاحيات المستخدم. */
 (function () {
   'use strict';
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
   var $ = function (id) { return document.getElementById(id); };
   var S = { app: 'staff', user: null, menu: null, seq: 0, rec: null, stream: null, chunks: [], busy: false, audio: null, url: null, device: false, lastSpoken: '', auto: (function () { try { return sessionStorage.getItem('dzvAuto') !== '0'; } catch (e) { return true; } })() };
-  var SRV_OFF_MS = 10 * 60 * 1000;   // لو السيرفر قال مش متفعّل، بنجرّب تاني بعد ١٠ دقايق (عشان لما المفتاح يتحط يشتغل لوحده)
+  var SRV_OFF_MS = 10 * 60 * 1000;   //   var SRV_OFF_MS = 10 * 60 * 1000;   // لو السيرفر قال غير مفعّل، نجرّب ثانيًا بعد ١٠ دقائق (حتى يعمل وحده لما يوضع المفتاح)
   function srvOff() { try { return Date.now() < (+sessionStorage.getItem('dzvSrvOff') || 0); } catch (e) { return false; } }
   function markSrvOff() { try { sessionStorage.setItem('dzvSrvOff', String(Date.now() + SRV_OFF_MS)); } catch (e) {} }
   function clearSrvOff() { try { sessionStorage.removeItem('dzvSrvOff'); } catch (e) {} }
@@ -59,7 +65,7 @@
 
   async function startRec() {
     if (S.busy) return;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { state('الجهاز مش بيسمح بالتسجيل من هنا. استخدم زر الرفع.', true); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { state('الجهاز لا يسمح بالتسجيل من هنا. استخدم زر الرفع.', true); return; }
     try {
       S.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
       var mime = window.MediaRecorder && MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
@@ -72,9 +78,9 @@
         S.stream = null; S.rec = null; setMic(false);
         if (b.size > 800) sendAudio(b); else state('التسجيل قصير جداً. جرّب تاني.');
       };
-      S.rec.start(); setMic(true); state('بسجّل… دوس تاني عشان توقف.');
+      S.rec.start(); setMic(true); state('جارٍ التسجيل… اضغط مرة أخرى للتوقف.');
       S.timer = setTimeout(function () { stopRec(); }, MAX_SEC * 1000);
-    } catch (e) { state('مش قادر أفتح المايك. اتأكد من إذن الميكروفون.', true); }
+    } catch (e) { state('تعذّر فتح المايك. تأكد من إذن الميكروفون.', true); }
   }
   function stopRec() { clearTimeout(S.timer); try { if (S.rec && S.rec.state !== 'inactive') S.rec.stop(); } catch (e) {} }
   function setMic(on) { var b = $('dzv-mic'); if (!b) return; b.classList.toggle('rec', !!on); b.textContent = on ? '⏹' : '🎙'; }
@@ -82,13 +88,13 @@
   async function sendAudio(blob) {
     if (S.busy) return; S.busy = true;
     clear(); var wait = el('div', 'dzv-turn'); wait.append(el('div', 'dzv-q', 'سؤالك بالصوت'), el('div', 'dzv-a', '…')); push(wait);
-    state('بفهم اللي قلته…');
+    state('أفهم ما قلته…');
     try {
       var wav = await toWav(blob);
       var r = await jpost('assist/voice', wav, 'audio/wav');
       var d = null; try { d = await r.json(); } catch (e) {}
       if (!r.ok) {
-        var msg = (d && d.error) || 'مش قادر أسمع التسجيل دلوقتي.';
+        var msg = (d && d.error) || 'تعذّر سماع التسجيل الآن.';
         clear(); push(el('div', 'dzv-turn', msg)); state('', true); return;
       }
       renderTurn(d);
@@ -107,17 +113,17 @@
     var t = String(text || '').replace(/\s+/g, ' ').trim(); if (!t) return false;
     try {
       if (window.DizielNativeTTS && typeof window.DizielNativeTTS.speak === 'function') {
-        window.DizielNativeTTS.speak(t, 'ar-EG'); S.device = true; if (btn) btn.textContent = '⏸ وقّف الصوت'; return true;
+        window.DizielNativeTTS.speak(t, dzLoc()); S.device = true; if (btn) btn.textContent = '⏸ وقّف الصوت'; return true;
       }
     } catch (e) {}
     try {
       var ss = window.speechSynthesis, U = window.SpeechSynthesisUtterance;
       if (!ss || typeof U !== 'function') return false;
-      var u = new U(t); u.lang = 'ar-EG'; u.rate = 1; u.pitch = 1;
+      var u = new U(t); u.lang = dzLoc(); u.rate = 1; u.pitch = 1;
       var vs = []; try { vs = ss.getVoices() || []; } catch (e) {}
       for (var i = 0; i < vs.length; i++) { if (String(vs[i].lang || '').toLowerCase().indexOf('ar') === 0) { u.voice = vs[i]; break; } }
       u.onend = function () { S.device = false; if (btn) btn.textContent = '🔈 اسمع الرد'; };
-      u.onerror = function () { S.device = false; if (btn) btn.textContent = '🔈 اسمع الرد'; state('مفيش صوت متاح على الجهاز ده. الرد مكتوب قدامك.', true); };
+      u.onerror = function () { S.device = false; if (btn) btn.textContent = '🔈 اسمع الرد'; state('لا صوت متاح على هذا الجهاز. والرد مكتوب أمامك.', true); };
       ss.cancel(); ss.speak(u); S.device = true;
       if (btn) btn.textContent = '⏸ وقّف الصوت';
       return true;
@@ -132,15 +138,15 @@
     if (S.device) { deviceStop(); if (btn) btn.textContent = '🔈 اسمع الرد'; return; }
     stopAudio(); S.lastSpoken = text;
     if (btn) btn.textContent = '⏳ بجهّز الصوت…';
-    // صوت الجهاز هو المسار الأساسي دلوقتي: لو السيرفر معروف إنه مش متفعّل، منروحش له أصلاً
+    //     صوت الجهاز هو المسار الأساسي الآن: إن كان السيرفر معروفًا أنه غير مفعّل، لا نذهب إليه أصلًا
     if (srvOff() && deviceSpeak(text, btn)) { state('الرد بيتقري بصوت الجهاز.'); return; }
     try {
       var r = await jpost('assist/speak', { text: text });
       if (!r.ok) {
         if (r.status === 503 || r.status === 404) markSrvOff();
-        if (deviceSpeak(text, btn)) { state(r.status === 429 ? 'صوت الوكيل مشغول دلوقتي — الرد بيتقري بصوت الجهاز.' : 'الرد بيتقري بصوت الجهاز.'); return; }
+        if (deviceSpeak(text, btn)) { state(r.status === 429 ? 'صوت الوكيل مشغول الآن — والرد يُقرأ بصوت الجهاز.' : 'الرد بيتقري بصوت الجهاز.'); return; }
         if (btn) btn.textContent = '🔈 اسمع الرد';
-        state(r.status === 429 ? 'الصوت مشغول دلوقتي (حد الاستخدام). الرد مكتوب قدامك.' : 'الصوت مش متاح دلوقتي. الرد مكتوب قدامك.', true);
+        state(r.status === 429 ? 'الصوت مشغول الآن (حد الاستخدام). والرد مكتوب أمامك.' : 'الصوت غير متاح الآن. والرد مكتوب أمامك.', true);
         return;
       }
       clearSrvOff();
@@ -152,7 +158,7 @@
     } catch (e) {
       if (deviceSpeak(text, btn)) { state('الرد بيتقري بصوت الجهاز.'); return; }
       if (btn) btn.textContent = '🔈 اسمع الرد';
-      state('الصوت مش متاح دلوقتي. الرد مكتوب قدامك.', true);
+      state('الصوت غير متاح الآن. والرد مكتوب أمامك.', true);
     }
   }
   function stopAudio() { deviceStop(); try { if (S.audio) { S.audio.pause(); S.audio.currentTime = 0; } } catch (e) {} }
@@ -190,6 +196,82 @@
     if (S.auto && j.answer) speak(j.answer, null);
   }
 
+  // ---------- UJ-AI-8: مصدر الإجابة ----------
+  function sourcesBlock(a) {
+    if (!a || !a.sources || !a.sources.length) return null;
+    var box = el('div', 'dzv-src');
+    box.append(el('div', 'dzv-h', 'مصدر الإجابة'));
+    a.sources.forEach(function (s) {
+      var line = el('div', 'dzv-muted', (s.ar || '') + (s.value != null ? ': ' : '') + (s.ref && !s.link && s.kind !== 'table' && String(s.ar || '').indexOf(String(s.ref)) < 0 ? ' — ' + s.ref : ''));
+      if (s.value != null) { var vv = el('span', null, String(s.value)); vv.dir = 'ltr'; line.append(vv); }
+      if (s.link) {
+        var b = el('button', 'dzv-chip', 'افتح ' + (s.ar || 'الشاشة')); b.type = 'button';
+        b.addEventListener('click', function () { openRoute(s.link); });
+        box.append(line); box.append(b);
+      } else box.append(line);
+    });
+    return box;
+  }
+
+  // ---------- UJ-AI-4: الإجراءات (معاينة ثم تأكيد) ----------
+  async function doAction(a, body, w) {
+    try {
+      var r = await jpost('assist/action/' + encodeURIComponent(a.id), body || {});
+      var box = el('div', 'dzv-turn');
+      box.append(el('div', 'dzv-q', a.ar || a.id));
+      if (r.need_confirm) {
+        (r.preview && r.preview.lines || []).forEach(function (l) { box.append(el('div', 'dzv-a', l)); });
+        box.append(el('div', 'dzv-muted', 'راجع قبل التنفيذ — مفيش حاجة اتعملت لسه.'));
+        var ok = el('button', 'dzv-chip', '✅ نفّذ'); ok.type = 'button';
+        ok.addEventListener('click', function () { doAction(a, Object.assign({}, body, { confirm: true })); });
+        var no = el('button', 'dzv-chip', 'إلغاء'); no.type = 'button';
+        no.addEventListener('click', function () { home(); });
+        box.append(ok); box.append(no);
+      } else {
+        box.append(el('div', 'dzv-a', r.summary || 'تم'));
+        if (r.link) { var go = el('button', 'dzv-chip', 'افتح'); go.type = 'button'; go.addEventListener('click', function () { openRoute(r.link); }); box.append(go); }
+      }
+      if (w) clear();
+      push(box);
+    } catch (e) { push(el('div', 'dzv-turn', e.message || 'الإجراء ما اتنفذش')); }
+  }
+  function actionItem(a) {
+    var b = el('button', 'dzv-item'); b.type = 'button';
+    b.append(el('b', null, a.ar || a.id));
+    b.addEventListener('click', function () {
+      var body = {}; var need = (a.params || []).filter(function (p) { return p.req; });
+      for (var i = 0; i < need.length; i++) {
+        var v = prompt(need[i].ar + (need[i].en ? ' (' + need[i].en + ')' : ''));
+        if (v == null || !String(v).trim()) return;
+        body[need[i].k] = String(v).trim();
+      }
+      doAction(a, body, true);
+    });
+    return b;
+  }
+
+  // ---------- UJ-AI-5: تقرير لكل دور ----------
+  async function doReport() {
+    clear(); push(el('div', 'dzv-muted', 'بجهّز التقرير…'));
+    try {
+      var r = await jget('assist/report');
+      clear();
+      var box = el('div', 'dzv-turn');
+      box.append(el('div', 'dzv-q', 'تقرير دورك — ' + (r.role_ar || r.role || '')));
+      (r.sections || []).forEach(function (sec) {
+        box.append(el('div', 'dzv-h', sec.title));
+        var t = el('table', 'dzv-tbl');
+        (sec.lines || []).forEach(function (l) {
+          var tr = el('tr'); tr.append(el('td', null, l.ar || '')); tr.append(el('td', null, String(l.value == null ? '' : l.value))); t.append(tr);
+        });
+        box.append(t);
+        if (sec.link) { var b = el('button', 'dzv-chip', 'افتح'); b.type = 'button'; b.addEventListener('click', function () { openRoute(sec.link); }); box.append(b); }
+      });
+      if (!(r.sections || []).length) box.append(el('div', 'dzv-muted', 'مفيش أرقام متاحة لدورك دلوقتي.'));
+      push(box);
+    } catch (e) { clear(); push(el('div', 'dzv-turn', e.message || 'التقرير مش متاح')); }
+  }
+
   function listBlock(title, items, render) {
     if (!items || !items.length) return null;
     var box = el('div');
@@ -225,10 +307,19 @@
       if (!S.menu) S.menu = await jget('assist/menu');
       clear();
       var q = listBlock('اسأل عن…', S.menu.questions, qChip);
-      var g = listBlock('عايز أعمل إيه؟', S.menu.guides, gItem);
+      var g = listBlock('ماذا تريد أن تفعل؟', S.menu.guides, gItem);
       if (q) push(q); if (g) push(g);
-      if (!q && !g) push(el('div', 'dzv-muted', 'مفيش أسئلة جاهزة لدورك — اكتب سؤالك فوق أو اسأل بصوتك.'));
-      push(el('div', 'dzv-muted', 'المساعد بيشتغل من بيانات النظام مباشرة، وكل مستخدم يشوف اللي صلاحياته تسمح بيه.'));
+      if (!q && !g) push(el('div', 'dzv-muted', 'لا أسئلة جاهزة لدورك — اكتب سؤالك أعلى الشاشة أو اسأل بصوتك.'));
+      push(el('div', 'dzv-muted', 'المساعد يعمل من بيانات النظام مباشرة، وكل مستخدم يرى ما تسمح به صلاحياته.'));
+      var rep = el('button', 'dzv-chip', '📋 تقرير دوري'); rep.type = 'button';
+      rep.addEventListener('click', doReport); push(rep);
+      try {
+        if (!S.actions) S.actions = (await jget('assist/actions')).actions || [];
+        var acts = listBlock('إجراءات المساعد', S.actions, actionItem);
+        if (acts) push(acts);
+      } catch (e) {}
+      var _a = new URLSearchParams(location.search).get('a');   // رابط مباشر لسؤال: /assistant.html?a=trucks_free
+      if (_a) doAnswer(_a);
     } catch (e) { clear(); push(el('div', 'dzv-turn', e.message || 'تعذر تحميل الأسئلة.')); }
   }
 
@@ -245,7 +336,7 @@
     var parts = r.how ? [gs, qs, res] : [qs, res, gs];
     parts.forEach(function (p) { if (p) push(p); });
     if (!res && !gs && !qs) {
-      push(el('div', 'dzv-turn', 'مالقيتش حاجة بالكلمات دي. جرّب اسم أو كود أو رقم لوحة، أو اسأل بصوتك.'));
+      push(el('div', 'dzv-turn', 'لم أجد شيئًا بهذه الكلمات. جرّب اسمًا أو كودًا أو رقم لوحة، أو اسأل بصوتك.'));
     }
   }
 
@@ -271,8 +362,9 @@
         });
         w.append(el('div', 'dzv-a', txt)); w.append(tbl);
         if (a.total > a.rows.length) w.append(el('div', 'dzv-muted', 'معروض أول ' + a.rows.length + ' من ' + a.total + '.'));
-      } else w.append(el('div', 'dzv-a', a.empty || txt || 'مفيش نتائج.'));
+      } else w.append(el('div', 'dzv-a', a.empty || txt || 'لا نتائج.'));
       if (a.note) w.append(el('div', 'dzv-muted', a.note));
+      var src = sourcesBlock(a); if (src) w.append(src);
       var row2 = el('div', 'dzv-row');
       var play = el('button', 'dzv-chip', '🔈 اسمع الرد'); play.type = 'button';
       play.addEventListener('click', function () { speak(txt, play); });
@@ -326,7 +418,7 @@
     } catch (e) {
       clear();
       var box = el('div', 'dzv-login');
-      box.append(el('p', null, 'محتاج تسجّل الدخول الأول عشان المساعد يشتغل بصلاحياتك.'));
+      box.append(el('p', null, 'يجب تسجيل الدخول أولًا ليعمل المساعد بصلاحياتك.'));
       var a = el('a', null, 'افتح التطبيق وسجّل الدخول'); a.href = '/' + (S.app || 'staff') + '/';
       box.append(a); push(box);
       state('', true);

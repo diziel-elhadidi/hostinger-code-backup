@@ -1,6 +1,6 @@
 'use strict';
 // دردشة الرحلة (قرار محمد 2026-12-08): محادثة واحدة لكل رحلة بين السواق والعميل وموظف الأوبريشن.
-//   GET  /api/chat/trips            رحلات المستخدم اللي ليه فيها محادثة + آخر رسالة + عدد غير المقروء
+//   GET  /api/chat/trips            رحلات المستخدم التي له فيها محادثة + آخر رسالة + عدد غير المقروء
 //   GET  /api/chat/unread           عدّاد للشاشة (رقم واحد)
 //   GET  /api/chat/<op>?since=<id>  الرسائل (سواق/عميل/أوبريشن بس)
 //   POST /api/chat/<op>             إرسال رسالة { body }
@@ -8,10 +8,10 @@
 //   GET  /api/chat/<op>/evidence    نسخة كاملة للمحادثة كدليل (الأوبريشن بس) — لشاشة النزاعات
 //
 // قواعد ثابتة:
-//   • الرسائل محفوظة مع الرحلة للأبد: مفيش تعديل ولا حذف — trigger في قاعدة البيانات بيرفض UPDATE/DELETE.
-//   • ممنوع تبادل أرقام تليفونات ولا روابط خارجية: بتتحجب قبل الحفظ (بتتحفظ محجوبة) وبتتعلّم في الرد.
-//   • الأطراف: سواق الرحلة + عميل الشحنة + موظفي الأوبريشن. الأدمن مش طرف إلا بمنحة صريحة في trip_chat_grants.
-//   • مفيش صور ولا مرفقات في النسخة دي (المرحلة الثانية).
+//   • الرسائل محفوظة مع الرحلة للأبد: لا تعديل ولا حذف — trigger في قاعدة البيانات يرفض UPDATE/DELETE.
+//   • ممنوع تبادل أرقام تليفونات ولا روابط خارجية: تُحجب قبل الحفظ (تُحفظ محجوبة) وتُعلَّم في الرد.
+//   • الأطراف: سواق الرحلة + عميل الشحنة + موظفي الأوبريشن. الأدمن ليس طرفًا إلا بمنحة صريحة في trip_chat_grants.
+//   • لا صور ولا مرفقات في هذه النسخة (المرحلة الثانية).
 const D = require('./db'); const K = require('./compute'); const AP = require('./approve'); const PT = require('./portal'); const NT = require('./notify');
 const EX = require('./extras');
 const fs = require('node:fs'); const path = require('node:path'); const { spawnSync } = require('node:child_process');
@@ -19,9 +19,9 @@ const fs = require('node:fs'); const path = require('node:path'); const { spawnS
 const MAX_LEN = 1000;
 const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 const LABEL_EN = { driver: 'Driver', client: 'Client', ops: 'Operations', sales: 'Sales', agent: 'Agent', system: 'System' };
-const LABEL = { driver: 'السائق', client: 'العميل', ops: 'الأوبريشن', sales: 'المبيعات', agent: 'الوكيل', system: 'النظام' };
-// أزرار الرد السريع (قرار Main 2026-12-08): نص بس — مش بتغيّر حالة الرحلة ولا بتسجل استلام. التسليم بإيد الأوبريشن.
-const QUICK = { driver: ['وصلت', 'مستني', 'تأخير'], client: ['استلمت الشحنة', 'فيه مشكلة'] };
+const LABEL = { driver: 'السائق', client: 'العميل', ops: 'العمليات', sales: 'المبيعات', agent: 'الوكيل', system: 'النظام' };
+// أزرار الرد السريع (قرار Main 2026-12-08): نص فقط — لا تغيّر حالة الرحلة ولا تسجل استلام. التسليم بيد الأوبريشن.
+const QUICK = { driver: ['وصلت', 'مستني', 'تأخير'], client: ['استلمت الشحنة', 'توجد مشكلة'] };
 
 let _ready = false;
 function ensure() {
@@ -38,7 +38,7 @@ function ensure() {
     created_at TEXT NOT NULL)`).run();
   D.db.prepare('CREATE INDEX IF NOT EXISTS ix_trip_chat_op ON trip_chat(op, id)').run();
   D.db.prepare(`CREATE TABLE IF NOT EXISTS trip_chat_read (op TEXT NOT NULL, user_id INTEGER NOT NULL, last_id INTEGER NOT NULL DEFAULT 0, at TEXT, PRIMARY KEY(op, user_id))`).run();
-  // مقروء لكل رسالة ولكل طرف (مين قرأ وإمتى) — مش جزء من الدليل، فمسموح يتشال لما الطرف يعلّم المحادثة غير مقروء
+  // مقروء لكل رسالة ولكل طرف (من قرأ ومتى) — ليس جزءًا من الدليل، فمسموح أن يُزال لما يعلّم الطرف المحادثة غير مقروء
   D.db.prepare(`CREATE TABLE IF NOT EXISTS trip_chat_seen (chat_id INTEGER NOT NULL, op TEXT NOT NULL, user_id INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY(chat_id, user_id))`).run();
   D.db.prepare('CREATE INDEX IF NOT EXISTS ix_trip_chat_seen_op ON trip_chat_seen(op, user_id)').run();
   // جروبات المحادثة على النقلة
@@ -47,13 +47,22 @@ function ensure() {
   if (!D.db.prepare('PRAGMA table_info(trip_chat)').all().some((c) => c.name === 'group_id')) D.db.exec('ALTER TABLE trip_chat ADD COLUMN group_id INTEGER NOT NULL DEFAULT 0');
   if (!D.db.prepare('PRAGMA table_info(trip_chat_groups)').all().some((c) => c.name === 'kind')) D.db.exec("ALTER TABLE trip_chat_groups ADD COLUMN kind TEXT NOT NULL DEFAULT 'custom'");
   D.db.prepare(`CREATE TABLE IF NOT EXISTS trip_chat_grants (op TEXT NOT NULL, user_id INTEGER NOT NULL, by_user TEXT, at TEXT, PRIMARY KEY(op, user_id))`).run();
-  // صور المحادثة: الأصل محفوظ + نسخة مضغوطة للعرض. مفيش تعديل ولا حذف زي الرسائل
+  // صور المحادثة: الأصل محفوظ + نسخة مضغوطة للعرض. لا تعديل ولا حذف مثل الرسائل
   D.db.prepare(`CREATE TABLE IF NOT EXISTS trip_chat_files (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER NOT NULL, op TEXT NOT NULL, stored TEXT NOT NULL, thumb TEXT, mime TEXT, size INTEGER, created_at TEXT NOT NULL)`).run();
   D.db.prepare('CREATE INDEX IF NOT EXISTS ix_trip_chat_files_chat ON trip_chat_files(chat_id)').run();
   try { D.db.prepare(`CREATE TRIGGER IF NOT EXISTS tr_trip_chat_files_no_update BEFORE UPDATE ON trip_chat_files BEGIN SELECT RAISE(ABORT, 'trip chat file is immutable'); END`).run(); } catch (e) {}
   try { D.db.prepare(`CREATE TRIGGER IF NOT EXISTS tr_trip_chat_files_no_delete BEFORE DELETE ON trip_chat_files BEGIN SELECT RAISE(ABORT, 'trip chat file is immutable'); END`).run(); } catch (e) {}
   if (!D.db.prepare('PRAGMA table_info(trip_chat)').all().some((c) => c.name === 'kind')) D.db.exec("ALTER TABLE trip_chat ADD COLUMN kind TEXT NOT NULL DEFAULT 'msg'");
-  // الدليل: الرسائل مش بتتعدل ولا بتتمسح — القاعدة نفسها بترفض
+  // واتساب (٢٠ ديسمبر ٢٠٢٦): الرد على رسالة + الموقع + مدة الصوت — أعمدة زيادة بس، لا مساس بالقديم
+  { const tc = D.db.prepare('PRAGMA table_info(trip_chat)').all().map((c) => c.name);
+    if (!tc.includes('reply_to')) D.db.exec('ALTER TABLE trip_chat ADD COLUMN reply_to INTEGER NOT NULL DEFAULT 0');
+    if (!tc.includes('lat')) D.db.exec('ALTER TABLE trip_chat ADD COLUMN lat REAL');
+    if (!tc.includes('lng')) D.db.exec('ALTER TABLE trip_chat ADD COLUMN lng REAL');
+    if (!tc.includes('dur')) D.db.exec('ALTER TABLE trip_chat ADD COLUMN dur INTEGER NOT NULL DEFAULT 0'); }
+  // التسليم على نفس جدول المقروء (عمود واحد) — مصدر حقيقة واحد للعلامات: ✓ اتبعتت · ✓✓ اتوصلت · ✓✓ زرقا اتقرت
+  { const sn = D.db.prepare('PRAGMA table_info(trip_chat_seen)').all().map((c) => c.name);
+    if (!sn.includes('delivered_at')) D.db.exec('ALTER TABLE trip_chat_seen ADD COLUMN delivered_at TEXT'); }
+  // الدليل: الرسائل لا تُعدَّل ولا تُمسح — القاعدة نفسها ترفض
   D.db.prepare(`CREATE TRIGGER IF NOT EXISTS tr_trip_chat_no_update BEFORE UPDATE ON trip_chat BEGIN SELECT RAISE(ABORT, 'trip chat is immutable'); END`).run();
   D.db.prepare(`CREATE TRIGGER IF NOT EXISTS tr_trip_chat_no_delete BEFORE DELETE ON trip_chat BEGIN SELECT RAISE(ABORT, 'trip chat is immutable'); END`).run();
   _ready = true;
@@ -78,20 +87,20 @@ function scrub(raw) {
 function driverCodeOf(u) {
   if (!u) return '';
   if (u.role === 'driver') return String(u.party || '');
-  try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : ''; } catch (e) { return ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+  try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : ''; } catch (e) { return ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
 }
 function whoami(u) {
   if (!u) return null;
   const dc = driverCodeOf(u);
   if (dc) return { role: 'driver', code: dc, id: u.id, username: u.username };
   if (u.role === PT.ROLE) {
-    let p = null; try { p = D.db.prepare('SELECT * FROM parties WHERE code=?').get(String(u.party || '')); } catch (e) { p = null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+    let p = null; try { p = D.db.prepare('SELECT * FROM parties WHERE code=?').get(String(u.party || '')); } catch (e) { p = null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
     if (!p) return null;
     let kind = 'client'; try { kind = PT.kindOf(p); } catch (e) { kind = 'client'; }
     return { role: kind === 'client' ? 'client' : kind, code: String(p.code), id: u.id, username: u.username };
   }
   if (u.role === 'operations') return { role: 'ops', code: '', id: u.id, username: u.username };
-  return { role: 'staff', code: '', id: u.id, username: u.username };   // أدمن/غيره: مش طرف إلا بمنحة
+  return { role: 'staff', code: '', id: u.id, username: u.username };   // أدمن/غيره: ليس طرفًا إلا بمنحة
 }
 function granted(op, uid) { try { return !!D.db.prepare('SELECT 1 FROM trip_chat_grants WHERE op=? AND user_id=?').get(String(op), uid); } catch (e) { return false; } }
 
@@ -105,11 +114,11 @@ function access(u, code, c) {
   if (who.role === 'client' && o.client === who.code && AP.isApproved(o)) return { who, o, label: LABEL.client };
   if (who.role === 'ops') {   // 2026-12-08: الأوبريشن على النقلات المكلّف عليها بس (التكليف على الشاحنة)
     const emp = String(u.employee || '');
-    const lead = !!(u.lead || u.role_full === 'ops_mgr');
-    let tOps = ''; try { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+    const lead = !!(u.lead || require('./roles').fullRole(u) === 'ops_mgr');
+    let tOps = ''; try { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
     const creator = String(o.created_by || '') === String(u.username || '');
     if (lead || creator || !tOps || (emp && tOps === emp)) return { who, o, label: LABEL.ops };
-    return null;   // مش مكلّف على النقلة دي
+    return null;   // ليس مكلّفًا على هذه النقلة
   }
   if (granted(o.code, u.id)) return { who, o, label: who.role === 'ops' ? LABEL.ops : LABEL.ops };
   return null;
@@ -125,18 +134,18 @@ function partyLabels(o) {
   out.push({ role: 'ops', label: LABEL.ops });
   return out;
 }
-function participants(o) {   // 2026-12-08: أطراف النقلة بس — مش كل الأقسام وكل الموردين
+function participants(o) {   // 2026-12-08: أطراف النقلة فقط — لا كل الأقسام وكل الموردين
   const ids = [];
   const dcode = String(o.driver || '');
   if (dcode) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role='driver' AND party=?").all(dcode)) ids.push({ id: r.id, role: 'driver' });
   const ccode = String(o.client || '');
   if (ccode) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role='portal' AND party=?").all(ccode)) ids.push({ id: r.id, role: 'client' });
-  let tOps = ''; try { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
-  // 2026-12-08 (قرار محمد): لو الشاحنة مش متكلف عليها حد، كل موظفي الأوبريشن النشطين أطراف — نفس منطق access()
+  let tOps = ''; try { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+  // 2026-12-08 (قرار محمد): لو الشاحنة غير متكلف عليها أحد، كل موظفي الأوبريشن النشطين أطراف — نفس منطق access()
   if (tOps) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('operations','ops_mgr') AND employee=?").all(tOps)) ids.push({ id: r.id, role: 'ops' });
   else for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('operations','ops_mgr')").all()) ids.push({ id: r.id, role: 'ops' });
-  let sEmp = ''; try { const cp = D.db.prepare('SELECT sales_emp FROM parties WHERE code=?').get(String(o.client || '')); sEmp = cp && cp.sales_emp ? String(cp.sales_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
-  // نفس المنطق للمبيعات: لو العميل مش عليه مندوب، كل مندوبي المبيعات النشطين أطراف
+  let sEmp = ''; try { const cp = D.db.prepare('SELECT sales_emp FROM parties WHERE code=?').get(String(o.client || '')); sEmp = cp && cp.sales_emp ? String(cp.sales_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+  // نفس المنطق للمبيعات: إن لم يكن على العميل مندوب، فكل مندوبي المبيعات النشطين أطراف
   if (sEmp) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('sales','sales_mgr') AND employee=?").all(sEmp)) ids.push({ id: r.id, role: 'sales' });
   else if (String(o.client || '')) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('sales','sales_mgr')").all()) ids.push({ id: r.id, role: 'sales' });
   const sup = String(o.supplier || '');
@@ -187,14 +196,64 @@ function imgOf(ids) {
   for (const f of q) out[f.chat_id] = { id: f.id, url: '/api/chat/file/' + f.id, orig_url: '/api/chat/file/' + f.id + '?orig=1', mime: f.mime || '', size: f.size || 0 };
   return out;
 }
+// حزمة الرسالة الواحدة: الفقاعة + الرد + العلامة + المرفق + الموقع
+function pack(rows, seen, roles, scopeSql, scopeArgs) {
+  const fileKinds = ['img', 'voice', 'doc'];
+  const files = imgOf(rows.filter((r) => fileKinds.indexOf(r.kind || 'msg') >= 0).map((r) => r.id));
+  const rid = Array.from(new Set(rows.map((r) => +r.reply_to || 0).filter(Boolean)));
+  const rep = {};
+  if (rid.length) {
+    try {
+      const q = D.db.prepare(`SELECT id,role,body,kind FROM trip_chat WHERE id IN (${rid.map(() => '?').join(',')}) AND ${scopeSql}`).all(...rid, ...scopeArgs);
+      for (const x of q) rep[x.id] = { id: x.id, role: x.role, who: LABEL[x.role] || x.role, snippet: snippetOf(x) };
+    } catch (e) {}
+  }
+  return rows.map((r) => {
+    const s = seen[r.id];
+    return { id: r.id, role: r.role, who: LABEL[r.role] || LABEL.ops, body: r.body, at: r.created_at, quick: !!r.quick, redacted: !!r.redacted, kind: r.kind || 'msg', img: files[r.id] || null, file: files[r.id] || null, lat: r.lat == null ? null : +r.lat, lng: r.lng == null ? null : +r.lng, dur: +r.dur || 0, reply: (+r.reply_to && rep[+r.reply_to]) || null, reply_to: +r.reply_to || 0, status: statusOf(r.role, s, roles), readers: (s && s.readers) || [] };
+  });
+}
+function replyCheck(id, scopeSql, args) {
+  if (!id) return 0;
+  try { const r = D.db.prepare(`SELECT id FROM trip_chat WHERE id=? AND ${scopeSql}`).get(+id, ...args); return r ? +id : 0; } catch (e) { return 0; }
+}
+// حفظ مرفقات المحادثة (صوت/مستند) + الموقع — نفس جدول الملفات المحفوظة كدليل
+const VOICE_MAX = 12 * 1024 * 1024;
+const VOICE_MAGIC = {
+  'audio/webm': (b) => b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3,
+  'audio/ogg': (b) => b.subarray(0, 4).toString('latin1') === 'OggS',
+  'audio/mp4': (b) => b.subarray(4, 8).toString('latin1') === 'ftyp',
+  'audio/mpeg': (b) => (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)
+};
+const VOICE_EXT = { 'audio/webm': '.webm', 'audio/ogg': '.ogg', 'audio/mp4': '.m4a', 'audio/mpeg': '.mp3' };
+function saveVoice(b, bad) {
+  let mime = String((b && b.mime) || '').toLowerCase().split(';')[0].trim();
+  if (!VOICE_MAGIC[mime]) mime = 'audio/webm';
+  const buf = Buffer.from(String((b && b.data) || '').replace(/^data:[^,]*,/, ''), 'base64');
+  if (!buf.length) throw bad('التسجيل فاضي');
+  if (buf.length > VOICE_MAX) throw bad('التسجيل أطول من ١٢ ميجا — سجّل مقطع أقصر');
+  if (!VOICE_MAGIC[mime](buf)) throw bad('محتوى التسجيل لا يطابق نوعه');
+  const stored = require('node:crypto').randomBytes(16).toString('hex') + VOICE_EXT[mime];
+  fs.mkdirSync(EX.FILES_DIR, { recursive: true });
+  fs.writeFileSync(path.join(EX.FILES_DIR, stored), buf, { mode: 0o600 });
+  return { stored, mime, size: buf.length };
+}
+function snippetOf(x) {
+  const k = x.kind || 'msg';
+  if (k === 'img') return '📷 صورة';
+  if (k === 'voice') return '🎤 رسالة صوتية';
+  if (k === 'doc') return '📎 مستند: ' + String(x.body || '');
+  if (k === 'loc') return '📍 موقع على الخريطة';
+  return String(x.body || '').slice(0, 120);
+}
 function msgs(code, since, o) {
   ensure();
   const rows = since
     ? D.db.prepare('SELECT * FROM trip_chat WHERE op=? AND group_id=0 AND id>? ORDER BY id').all(String(code), +since || 0)
     : D.db.prepare('SELECT * FROM trip_chat WHERE op=? AND group_id=0 ORDER BY id').all(String(code));
-  const imgs = imgOf(rows.filter((r) => r.kind === 'img').map((r) => r.id));
   const seen = o ? seenOf(code, o) : {};
-  return rows.map((r) => ({ id: r.id, role: r.role, who: LABEL[r.role] || LABEL.ops, body: r.body, at: r.created_at, quick: !!r.quick, redacted: !!r.redacted, kind: r.kind || 'msg', img: imgs[r.id] || null, readers: seen[r.id] || [] }));
+  const roles = o ? Array.from(new Set(participants(o).map((p) => p.role))) : [];
+  return pack(rows, seen, roles, 'op=? AND group_id=0', [String(code)]);
 }
 function unreadOf(code, uid) {
   ensure();
@@ -208,8 +267,37 @@ function markRead(code, uid, last) {
   const m = D.db.prepare('SELECT COALESCE(MAX(id),0) mx FROM trip_chat WHERE op=? AND group_id=0').get(String(code));
   const v = Math.min(+last || 0, m ? m.mx : 0);
   D.db.prepare('INSERT INTO trip_chat_read(op,user_id,last_id,at) VALUES(?,?,?,?) ON CONFLICT(op,user_id) DO UPDATE SET last_id=MAX(last_id,excluded.last_id), at=excluded.at').run(String(code), uid, v, D.now());
-  try { D.db.prepare('INSERT INTO trip_chat_seen(chat_id,op,user_id,at) SELECT id,op,?,? FROM trip_chat WHERE op=? AND group_id=0 AND id<=? AND user_id<>? ON CONFLICT(chat_id,user_id) DO NOTHING').run(uid, D.now(), String(code), v, uid); } catch (e) {}
+  try { D.db.prepare('INSERT INTO trip_chat_seen(chat_id,op,user_id,at,delivered_at) SELECT id,op,?,?,? FROM trip_chat WHERE op=? AND group_id=0 AND id<=? AND user_id<>? ON CONFLICT(chat_id,user_id) DO UPDATE SET at=excluded.at, delivered_at=COALESCE(trip_chat_seen.delivered_at, excluded.delivered_at)').run(uid, D.now(), D.now(), String(code), v, uid); } catch (e) {}
   return v;
+}
+// التسليم: جهاز الطرف سحب الرسالة فعلًا — نفس جدول المقروء بعمود delivered_at (قراءة ضمنًا = تسليم)
+function markDelivered(key, uid, upTo, groupId) {
+  try {
+    const at = D.now();
+    if (groupId) D.db.prepare("INSERT INTO trip_chat_seen(chat_id,op,user_id,at,delivered_at) SELECT id,?,?,'',? FROM trip_chat WHERE group_id=? AND id<=? AND user_id<>? ON CONFLICT(chat_id,user_id) DO UPDATE SET delivered_at=COALESCE(trip_chat_seen.delivered_at, excluded.delivered_at)").run(String(key), uid, at, +groupId, +upTo || 0, uid);
+    else D.db.prepare("INSERT INTO trip_chat_seen(chat_id,op,user_id,at,delivered_at) SELECT id,?,?,'',? FROM trip_chat WHERE op=? AND group_id=0 AND id<=? AND user_id<>? ON CONFLICT(chat_id,user_id) DO UPDATE SET delivered_at=COALESCE(trip_chat_seen.delivered_at, excluded.delivered_at)").run(String(key), uid, at, String(key), +upTo || 0, uid);
+  } catch (e) {}
+}
+// علامة الرسالة: ✓ اتبعتت · ✓✓ اتوصلت · ✓✓ زرقا اتقرت (القراءة/التسليم لأدوار الأطراف التانية)
+function statusOf(role, s, roles) {
+  if (String(role) === 'system') return '';
+  const others = (roles || []).filter((x) => x !== String(role));
+  if (!others.length) return 'sent';
+  const rd = (s && s.readRoles) || {}, dl = (s && s.delivRoles) || {};
+  if (others.every((x) => rd[x])) return 'read';
+  if (others.every((x) => dl[x])) return 'delivered';
+  return 'sent';
+}
+// مؤشر «بيكتب…» — في الذاكرة بس: حالة عابرة، مش دليل ومش جزء من الرحلة
+const TYPING = new Map();
+function noteTyping(key, uid, role) {
+  try { const m = TYPING.get(key) || {}; m[uid] = { role: String(role || ''), at: Date.now() }; TYPING.set(key, m);
+    if (TYPING.size > 500) { const cut = Date.now() - 30000; for (const [k, v] of TYPING) { for (const id of Object.keys(v)) if (v[id].at < cut) delete v[id]; if (!Object.keys(v).length) TYPING.delete(k); } } } catch (e) {}
+}
+function typingOf(key, uid) {
+  try { const m = TYPING.get(key) || {}; const cut = Date.now() - 6000; const out = [];
+    for (const id of Object.keys(m)) { if (+id === +uid) continue; if (m[id].at < cut) continue; out.push({ role: m[id].role, label: LABEL[m[id].role] || m[id].role }); }
+    return out; } catch (e) { return []; }
 }
 // تعليم المحادثة غير مقروءة من رسالة معينة (last) — بيمسح علامات المقروء من الرسالة دي وطالع
 function markUnread(code, uid, from) {
@@ -217,7 +305,8 @@ function markUnread(code, uid, from) {
   const m = D.db.prepare('SELECT COALESCE(MIN(id),0) mn, COALESCE(MAX(id),0) mx FROM trip_chat WHERE op=? AND group_id=0').get(String(code));
   const start = Math.max(+from || 0, m ? m.mn : 0);
   let n = 0;
-  try { n = D.db.prepare('DELETE FROM trip_chat_seen WHERE op=? AND user_id=? AND chat_id>=?').run(String(code), uid, start).changes; } catch (e) { n = 0; }
+  // ٢٠ ديسمبر: بدل الحذف — بنفضّي وقت القراءة ونسيب وقت التسليم (تعليم غير مقروء ما يلغيش وصول الرسالة)
+  try { n = D.db.prepare("UPDATE trip_chat_seen SET at='' WHERE op=? AND user_id=? AND chat_id>=? AND at<>''").run(String(code), uid, start).changes; } catch (e) { n = 0; }
   const keep = Math.max(0, start - 1);
   D.db.prepare('INSERT INTO trip_chat_read(op,user_id,last_id,at) VALUES(?,?,?,?) ON CONFLICT(op,user_id) DO UPDATE SET last_id=MIN(last_id,excluded.last_id), at=excluded.at').run(String(code), uid, keep, D.now());
   return { from: start, cleared: n };
@@ -227,16 +316,17 @@ function seenOf(code, o) {
   try {
     const role = {};
     for (const p of participants(o)) role[p.id] = p.role;
-    const rows = D.db.prepare('SELECT chat_id,user_id,at FROM trip_chat_seen WHERE op=?').all(String(code));
-    for (const r of rows) {
+    for (const r of D.db.prepare('SELECT chat_id,user_id,at,delivered_at FROM trip_chat_seen WHERE op=?').all(String(code))) {
       const rr = role[r.user_id] || 'ops';
-      (out[r.chat_id] = out[r.chat_id] || []).push({ role: rr, label: LABEL[rr] || rr, at: r.at });
+      const e = out[r.chat_id] = out[r.chat_id] || { readers: [], readRoles: {}, delivRoles: {} };
+      if (r.delivered_at || r.at) e.delivRoles[rr] = true;
+      if (r.at) { e.readRoles[rr] = true; e.readers.push({ role: rr, label: LABEL[rr] || rr, at: r.at }); }
     }
   } catch (e) {}
   return out;
 }
 // ===== جروبات المحادثة على النقلة =====
-// ===== رسايل النظام (2026-12-15، قرار محمد): مقروءة بس، مش بتتعد في عدّاد غير المقروء =====
+// ===== رسائل النظام (2026-12-15، قرار محمد): مقروءة فقط، لا تُعدّ في عدّاد غير المقروء =====
 function sys(opCode, text) {
   try {
     ensure();
@@ -275,9 +365,11 @@ function gSeen(g) {
   try {
     const role = {};
     for (const m of grpMembers(g.id)) role[m.user_id] = m.role;
-    for (const r of D.db.prepare('SELECT chat_id,user_id,at FROM trip_chat_seen WHERE op=?').all(gkey(g))) {
+    for (const r of D.db.prepare('SELECT chat_id,user_id,at,delivered_at FROM trip_chat_seen WHERE op=?').all(gkey(g))) {
       const rr = role[r.user_id] || 'ops';
-      (out[r.chat_id] = out[r.chat_id] || []).push({ role: rr, label: LABEL[rr] || rr, at: r.at });
+      const e = out[r.chat_id] = out[r.chat_id] || { readers: [], readRoles: {}, delivRoles: {} };
+      if (r.delivered_at || r.at) e.delivRoles[rr] = true;
+      if (r.at) { e.readRoles[rr] = true; e.readers.push({ role: rr, label: LABEL[rr] || rr, at: r.at }); }
     }
   } catch (e) {}
   return out;
@@ -287,22 +379,22 @@ function gMsgs(g, since) {
   const rows = since
     ? D.db.prepare('SELECT * FROM trip_chat WHERE group_id=? AND id>? ORDER BY id').all(g.id, +since || 0)
     : D.db.prepare('SELECT * FROM trip_chat WHERE group_id=? ORDER BY id').all(g.id);
-  const imgs = imgOf(rows.filter((r) => r.kind === 'img').map((r) => r.id));
   const seen = gSeen(g);
-  return rows.map((r) => ({ id: r.id, role: r.role, who: LABEL[r.role] || r.role, body: r.body, at: r.created_at, quick: !!r.quick, redacted: !!r.redacted, kind: r.kind || 'msg', img: imgs[r.id] || null, readers: seen[r.id] || [] }));
+  const roles = Array.from(new Set(grpMembers(g.id).map((m) => m.role)));
+  return pack(rows, seen, roles, 'group_id=?', [g.id]);
 }
 function gMarkRead(g, uid, last) {
   const m = D.db.prepare('SELECT COALESCE(MAX(id),0) mx FROM trip_chat WHERE group_id=?').get(g.id);
   const v = Math.min(+last || 0, m ? m.mx : 0);
   D.db.prepare('INSERT INTO trip_chat_read(op,user_id,last_id,at) VALUES(?,?,?,?) ON CONFLICT(op,user_id) DO UPDATE SET last_id=MAX(last_id,excluded.last_id), at=excluded.at').run(gkey(g), uid, v, D.now());
-  try { D.db.prepare('INSERT INTO trip_chat_seen(chat_id,op,user_id,at) SELECT id,?,?,? FROM trip_chat WHERE group_id=? AND id<=? AND user_id<>? ON CONFLICT(chat_id,user_id) DO NOTHING').run(gkey(g), uid, D.now(), g.id, v, uid); } catch (e) {}
+  try { D.db.prepare('INSERT INTO trip_chat_seen(chat_id,op,user_id,at,delivered_at) SELECT id,?,?,?,? FROM trip_chat WHERE group_id=? AND id<=? AND user_id<>? ON CONFLICT(chat_id,user_id) DO UPDATE SET at=excluded.at, delivered_at=COALESCE(trip_chat_seen.delivered_at, excluded.delivered_at)').run(gkey(g), uid, D.now(), D.now(), g.id, v, uid); } catch (e) {}
   return v;
 }
 function gUnread(g, uid, from) {
   const m = D.db.prepare('SELECT COALESCE(MIN(id),0) mn FROM trip_chat WHERE group_id=?').get(g.id);
   const start = Math.max(+from || 0, m ? m.mn : 0);
   let n = 0;
-  try { n = D.db.prepare('DELETE FROM trip_chat_seen WHERE op=? AND user_id=? AND chat_id>=?').run(gkey(g), uid, start).changes; } catch (e) { n = 0; }
+  try { n = D.db.prepare("UPDATE trip_chat_seen SET at='' WHERE op=? AND user_id=? AND chat_id>=? AND at<>''").run(gkey(g), uid, start).changes; } catch (e) { n = 0; }
   D.db.prepare('INSERT INTO trip_chat_read(op,user_id,last_id,at) VALUES(?,?,?,?) ON CONFLICT(op,user_id) DO UPDATE SET last_id=MIN(last_id,excluded.last_id), at=excluded.at').run(gkey(g), uid, Math.max(0, start - 1), D.now());
   return { from: start, cleared: n };
 }
@@ -313,14 +405,14 @@ const CHANNELS = [
 ];
 function projectOf(o) {
   try {
-    const r = D.db.prepare('SELECT f.project FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(o.code));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+    const r = D.db.prepare('SELECT f.project FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(o.code));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
     return r && r.project ? String(r.project) : '';
   } catch (e) { return ''; }
 }
 function scopeOf(o) { const p = projectOf(o); return p ? ('PROJ:' + p) : ('TRIP:' + String(o.code)); }
 function agentPartyOf(o) {
   try {
-    const r = D.db.prepare('SELECT agent FROM parties WHERE code=?').get(String(o.client || ''));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+    const r = D.db.prepare('SELECT agent FROM parties WHERE code=?').get(String(o.client || ''));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
     return r && r.agent ? String(r.agent) : '';
   } catch (e) { return ''; }
 }
@@ -371,7 +463,7 @@ function opCard(o) {
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody } = ctx;
   // ممكن تتنادى من نقطة توجيه مبسّطة (notify) — فنكمّل الأدوات الناقصة هنا بدل ما نفترض وجودها
-  // الأخطاء لازم تكون من نفس نوع HttpErr بتاع السيرفر (server.js بيعمل instanceof)، فاللي مش موجود في ctx بنبنيه من bad بتاعه
+  // الأخطاء يجب أن تكون من نفس نوع HttpErr الخاص بالسيرفر (server.js يعمل instanceof)، فالذي غير موجود في ctx نبنيه من bad الخاص به
   const mk = (code, m) => { try { if (typeof ctx.bad === 'function') { const e = ctx.bad(m); e.status = code; return e; } } catch (e) {} const e2 = new Error(m); e2.status = code; return e2; };
   const forbid = ctx.forbid || ((m) => mk(403, m || 'ممنوع'));
   const bad = ctx.bad || ((m) => mk(400, m || 'طلب غير صالح'));
@@ -415,14 +507,21 @@ async function route(ctx) {
     return send(res, 200, { unread: n }), true;
   }
 
-  // GET /api/chat/file/<id> — صورة من المحادثة (الأطراف بس) أو الأصل بـ ?orig=1
+  // GET /api/chat/file/<id> — مرفق من المحادثة (الأطراف بس) أو الأصل بـ ?orig=1
   if (p[1] === 'file' && p[2] && method === 'GET') {
     const f = D.db.prepare('SELECT * FROM trip_chat_files WHERE id=?').get(+p[2]);
-    if (!f) throw nf('الصورة غير موجودة');
-    if (!access(u, f.op)) throw forbid('مالكش صلاحية على الصورة دي');
+    if (!f) throw nf('المرفق غير موجود');
+    if (!access(u, f.op)) throw forbid('ليس لك صلاحية على هذا المرفق');
     const orig = url.searchParams.get('orig') === '1';
     const file = orig || !f.thumb ? f.stored : f.thumb;
-    const nm = orig ? ('photo' + (path.extname(f.stored) || '.jpg')) : 'photo.jpg';
+    const full = path.join(EX.FILES_DIR, path.basename(String(file || '')));
+    if (!file || !fs.existsSync(full)) throw nf('الملف غير موجود على الخادم');
+    const mime = String(f.mime || '');
+    if (/^audio\//.test(mime) || /^video\//.test(mime)) {   // صوت/فيديو: يتشغل في المتصفح مش يتنزّل
+      res.writeHead(200, { 'Content-Type': mime, 'Content-Length': fs.statSync(full).size, 'Content-Disposition': 'inline', 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' });
+      return fs.createReadStream(full).pipe(res), true;
+    }
+    const nm = orig || !f.thumb ? ('file' + (path.extname(f.stored) || '')) : 'photo.jpg';
     return EX.sendStored(res, url, file, nm, nf), true;
   }
 
@@ -430,14 +529,14 @@ async function route(ctx) {
   const code = String(p[1] || '').trim();
   if (!code) throw nf('الرحلة غير محددة');
   const ax = access(u, code);
-  if (!ax) { try { D.audit(u.username, 'chat_denied', 'operations', code, { path: String(url && url.pathname || '') }); } catch (e) {} throw forbid('مالكش صلاحية على محادثة الرحلة دي'); }
+  if (!ax) { try { D.audit(u.username, 'chat_denied', 'operations', code, { path: String(url && url.pathname || '') }); } catch (e) {} throw forbid('ليس لديك صلاحية على محادثة هذه الرحلة'); }
   const o = ax.o;
 
   // GET /api/chat/<op>/evidence  (الأوبريشن بس — دليل النزاعات)
   if (p[2] === 'evidence' && method === 'GET') {
     if (who.role !== 'ops' && who.role !== 'staff') throw forbid('نسخة الدليل للأوبريشن بس');
     const rows = D.db.prepare('SELECT * FROM trip_chat WHERE op=? AND group_id=0 ORDER BY id').all(o.code);
-    const imgs = imgOf(rows.filter((r) => r.kind === 'img').map((r) => r.id));
+    const imgs = imgOf(rows.filter((r) => ['img', 'voice', 'doc'].indexOf(r.kind || 'msg') >= 0).map((r) => r.id));
     const seen = seenOf(o.code, o);
     let chans = [];
     try {
@@ -445,7 +544,7 @@ async function route(ctx) {
       const keys = [String(o.code), scopeOf(o)];
       chans = D.db.prepare(`SELECT * FROM trip_chat_groups WHERE op IN (${keys.map(() => '?').join(',')}) ORDER BY id`).all(...keys).map((g) => ({ id: g.id, name: g.name, kind: g.kind, scope: g.op, members: grpMembers(g.id).map((m) => LABEL[m.role] || m.role), messages: gMsgs(g, 0) }));
     } catch (e) { chans = []; }
-    return send(res, 200, { op: opCard(o), parties: partyLabels(o), count: rows.length, channels: chans, messages: rows.map((r) => ({ id: r.id, role: r.role, username: r.username, body: r.body, at: r.created_at, quick: !!r.quick, redacted: !!r.redacted, kind: r.kind || 'msg', img: imgs[r.id] || null, readers: seen[r.id] || [] })) }), true;
+    return send(res, 200, { op: opCard(o), parties: partyLabels(o), count: rows.length, channels: chans, messages: rows.map((r) => ({ id: r.id, role: r.role, username: r.username, body: r.body, at: r.created_at, quick: !!r.quick, redacted: !!r.redacted, kind: r.kind || 'msg', img: imgs[r.id] || null, file: imgs[r.id] || null, lat: r.lat == null ? null : +r.lat, lng: r.lng == null ? null : +r.lng, dur: +r.dur || 0, reply_to: +r.reply_to || 0, readers: (seen[r.id] && seen[r.id].readers) || [] })) }), true;
   }
 
   // POST /api/chat/<op>/read
@@ -470,7 +569,7 @@ async function route(ctx) {
   }
   if (p[2] === 'groups' && method === 'POST') {
     if (who.role !== 'ops' && who.role !== 'staff') throw forbid('إنشاء الجروب من الأوبريشن');
-    if (ACTIVE.indexOf(String(o.status)) < 0) throw bad('النقلة مش مفتوحة — مينفعش يبدأ جروب عليها');
+    if (ACTIVE.indexOf(String(o.status)) < 0) throw bad('النقلة غير مفتوحة — لا يمكن بدء مجموعة عليها');
     let b = {}; try { b = (await readBody(req, 4000)) || {}; } catch (e) { throw bad('الطلب غير صالح'); }
     const want = Array.isArray(b.parties) && b.parties.length ? b.parties.map(String) : ['driver', 'client', 'ops'];
     const ps = participants(o).filter((x) => want.indexOf(x.role) >= 0);
@@ -490,8 +589,8 @@ async function route(ctx) {
     const okScope = (String(g.op) === String(o.code)) || (String(g.op) === scopeOf(o));
     if (!okScope) throw nf('الجروب غير موجود');
     const myRole = grpMemberRole(g.id, u.id);
-    if (g.kind === 'agent' && who.role === 'driver') throw forbid('السواق مش طرف في قناة العميل والوكيل');
-    if (!myRole && who.role !== 'ops' && who.role !== 'staff' && who.role !== 'sales') throw forbid('مالكش صلاحية على الجروب ده');
+    if (g.kind === 'agent' && who.role === 'driver') throw forbid('السائق ليس طرفًا في قناة العميل والوكيل');
+    if (!myRole && who.role !== 'ops' && who.role !== 'staff' && who.role !== 'sales') throw forbid('ليس لديك صلاحية على هذه المجموعة');
     const open = grpOpen(g);
     if (p[4] === 'invite' && method === 'POST') {
       if (who.role !== 'ops' && who.role !== 'staff') throw forbid('الدعوة للمحادثة من الأوبريشن');
@@ -501,7 +600,7 @@ async function route(ctx) {
       const pushUsers = (partyCode, role) => { if (!partyCode) return; try { D.db.prepare('SELECT id FROM users WHERE active=1 AND party=?').all(String(partyCode)).forEach((r) => ids.push({ id: r.id, role })); } catch (e) {} };
       if (want.indexOf('owner') >= 0) { try { require('./linking').ownersOfTruck(o.truck).forEach((pc) => pushUsers(pc, 'owner')); } catch (e) {} }
       if (want.indexOf('agent') >= 0) { try { pushUsers(require('./linking').activeAgentOf(o.truck), 'agent'); } catch (e) {} }
-      if (!ids.length) throw bad('مفيش حساب مستخدم للمالك أو الوكيل على العربية دي');
+      if (!ids.length) throw bad('لا يوجد حساب مستخدم للمالك أو الوكيل على هذه الشاحنة');
       const at = D.now(); let added = 0, skipped = 0;
       const stm = D.db.prepare('INSERT INTO trip_chat_group_members(group_id,user_id,role,added_at) VALUES(?,?,?,?) ON CONFLICT(group_id,user_id) DO NOTHING');
       for (const m of ids) { try { const r = stm.run(g.id, m.id, m.role, at); if (r.changes) added++; else skipped++; } catch (e) {} }
@@ -519,23 +618,25 @@ async function route(ctx) {
       return send(res, 200, Object.assign({ ok: true }, r)), true;
     }
     if (method === 'POST' && !p[4]) {
-      if (!open) throw bad('الجروب اتقفل — النقلة خلصت، مفيش رسايل جديدة');
+      if (!open) throw bad('اتقفلت المجموعة — انتهت النقلة، فلا رسائل جديدة');
       let b = {}; try { b = (await readBody(req, 4000)) || {}; } catch (e) { throw bad('الطلب غير صالح'); }
       const sc = scrub(b.body);
       if (!sc.body) throw bad('الرسالة فاضية');
       if (sc.body.length > MAX_LEN) throw bad('الرسالة أطول من ' + MAX_LEN + ' حرف');
       const at = D.now();
-      const ins = D.db.prepare("INSERT INTO trip_chat(op,user_id,username,role,body,redacted,quick,kind,created_at,group_id) VALUES(?,?,?,?,?,?,?,'msg',?,?)").run(o.code, u.id, String(u.username || ''), myRole || who.role, sc.body, sc.redacted ? 1 : 0, b.quick ? 1 : 0, at, g.id);
+      const rp = replyCheck(b.reply_to, 'group_id=?', [g.id]);
+      const ins = D.db.prepare("INSERT INTO trip_chat(op,user_id,username,role,body,redacted,quick,kind,created_at,group_id,reply_to) VALUES(?,?,?,?,?,?,?,'msg',?,?,?)").run(o.code, u.id, String(u.username || ''), myRole || who.role, sc.body, sc.redacted ? 1 : 0, b.quick ? 1 : 0, at, g.id, rp);
       const id = Number(ins.lastInsertRowid);
       gMarkRead(g, u.id, id);
       const others = grpMembers(g.id).filter((m) => m.user_id !== u.id).map((m) => m.user_id);
       if (others.length) NT.safe(() => NT.notify(others, { title: g.name + ' — ' + require('./notifytext').tripLabel(o).ar, title_en: 'New message in a trip group — ' + require('./notifytext').tripLabel(o).en, body: (LABEL[myRole || who.role] || '') + ': ' + sc.body.slice(0, 80), body_en: (LABEL_EN[myRole || who.role] || '') + ': ' + sc.body.slice(0, 80), url: '/chat.html?op=' + encodeURIComponent(o.code) + '&g=' + g.id, tag: 'tripchatg-' + g.id }));
       try { D.audit(u.username, 'chat_group_send', 'operations', o.code, { gid: g.id, id, redacted: !!sc.redacted }); } catch (e) {}
-      return send(res, 200, { ok: true, id, at, redacted: !!sc.redacted, body: sc.body }), true;
+      return send(res, 200, { ok: true, id, at, redacted: !!sc.redacted, body: sc.body, reply_to: rp }), true;
     }
     if (method === 'GET') {
       const since = url.searchParams.get('since');
-      return send(res, 200, { group: { id: g.id, name: g.name, open, members: grpMembers(g.id).map((m) => ({ role: m.role, label: LABEL[m.role] || m.role })) }, me: { role: myRole || who.role, label: LABEL[myRole || who.role] || '' }, op: opCard(o), messages: gMsgs(g, since), rules: { max_len: MAX_LEN, no_edit: true, no_delete: true, no_phones: true, no_links: true, quick: QUICK[myRole || who.role] || [] } }), true;
+      if (since) markDelivered(gkey(g), u.id, +since || 0, g.id);
+      return send(res, 200, { group: { id: g.id, name: g.name, open, members: grpMembers(g.id).map((m) => ({ role: m.role, label: LABEL[m.role] || m.role })) }, me: { role: myRole || who.role, label: LABEL[myRole || who.role] || '' }, op: opCard(o), messages: gMsgs(g, since), typing: typingOf(gkey(g), u.id), rules: { max_len: MAX_LEN, no_edit: true, no_delete: true, no_phones: true, no_links: true, quick: QUICK[myRole || who.role] || [] } }), true;
     }
     throw bad('طلب غير معروف');
   }
@@ -545,28 +646,38 @@ async function route(ctx) {
     const since = Number(url && url.searchParams ? url.searchParams.get('since') : 0) || 0;
     const ur = unreadOf(o.code, u.id);
     if (!since) markRead(o.code, u.id, ur.last_id);
-    return send(res, 200, { op: opCard(o), me: { role: who.role, label: LABEL[who.role] || '' }, parties: partyLabels(o), messages: require('./reportblock').hideFor(u, msgs(o.code, since, o)), unread: since ? ur.unread : 0, rules: { max_len: MAX_LEN, no_edit: true, no_delete: true, no_phones: true, no_links: true, quick: QUICK[who.role] || [] } }), true;
+    markDelivered(o.code, u.id, since || ur.last_id || 0, 0);   // وصول الرسايل لجهاز الطرف = ✓✓
+    return send(res, 200, { op: opCard(o), me: { role: who.role, label: LABEL[who.role] || '' }, parties: partyLabels(o), messages: require('./reportblock').hideFor(u, msgs(o.code, since, o)), unread: since ? ur.unread : 0, typing: typingOf(String(o.code), u.id), rules: { max_len: MAX_LEN, no_edit: true, no_delete: true, no_phones: true, no_links: true, quick: QUICK[who.role] || [] } }), true;
+  }
+
+  // POST /api/chat/<op>/typing — «بيكتب…» (حالة عابرة في الذاكرة، مش دليل)
+  if (p[2] === 'typing' && method === 'POST') {
+    let b = {}; try { b = (await readBody(req, 2000)) || {}; } catch (e) { b = {}; }
+    let tkey = String(o.code), trole = who.role;
+    if (b.gid) { const g = grp(b.gid); if (g && (String(g.op) === String(o.code) || String(g.op) === scopeOf(o))) { tkey = gkey(g); trole = grpMemberRole(g.id, u.id) || who.role; } }
+    noteTyping(tkey, u.id, trole);
+    return send(res, 200, { ok: true }), true;
   }
 
   // POST /api/chat/<op>/img  { name, data(base64) } — صورة كدليل (الأصل محفوظ + نسخة مضغوطة للعرض)
   if (p[2] === 'img' && method === 'POST') {
-    let b = {}; try { b = (await readBody(req, 12e6)) || {}; } catch (e) { throw bad('الصورة كبيرة — الحد 8 ميجا'); }
+    let b = {}; try { b = (await readBody(req, 12e6)) || {}; } catch (e) { throw bad('الصورة كبيرة — الحد ٨ ميجابايت'); }
     const _SRC = require('./imgsrc'); const _sm = _SRC.meta(b);   // حدود صور المحادثة بتتطبق بعد الحفظ (تحت)
     const _UP = require('./uploads'); _UP.checkExt(String(b.name || 'photo.jpg'), ['.jpg', '.jpeg', '.png', '.webp', '.heic'], bad);
     const _sha = _UP.hashOfB64(b.data);
-    // 2026-12-15 (عيب: ٣ نسخ في نفس الثانية): الفحص لوحده مش كفاية — لازم حجز ذرّي قبل الحفظ
-    if (_sha) { const _d = _UP.findByHash(_sha, o.code); if (_d && _d.attachment_id) { try { D.audit(u.username, 'chat_img_duplicate', 'operations', o.code, { sha256: _sha, kept: _d.attachment_id, why: 'same_sha_same_trip' }); } catch (e) { } return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d.attachment_id, message: 'الصورة دي مبعوتة قبل كده في نفس المحادثة — مفيش نسخة تانية.' }), true; }
-      if (!_UP.claim(_sha, o.code, 'chat', o.code)) { const _d2 = _UP.findByHash(_sha, o.code); try { D.audit(u.username, 'chat_img_duplicate', 'operations', o.code, { sha256: _sha, kept: _d2 && _d2.attachment_id ? _d2.attachment_id : null, why: 'claim_race' }); } catch (e) { } return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d2 && _d2.attachment_id ? _d2.attachment_id : null, message: 'الصورة دي مبعوتة قبل كده في نفس المحادثة — مفيش نسخة تانية.' }), true; } }
+    // 2026-12-15 (عيب: ٣ نسخ في نفس الثانية): الفحص وحده لا يكفي — يلزم حجز ذرّي قبل الحفظ
+    if (_sha) { const _d = _UP.findByHash(_sha, o.code); if (_d && _d.attachment_id) { try { D.audit(u.username, 'chat_img_duplicate', 'operations', o.code, { sha256: _sha, kept: _d.attachment_id, why: 'same_sha_same_trip' }); } catch (e) { } return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d.attachment_id, message: 'هذه الصورة أُرسلت من قبل في المحادثة نفسها — لا نسخة أخرى.' }), true; }
+      if (!_UP.claim(_sha, o.code, 'chat', o.code)) { const _d2 = _UP.findByHash(_sha, o.code); try { D.audit(u.username, 'chat_img_duplicate', 'operations', o.code, { sha256: _sha, kept: _d2 && _d2.attachment_id ? _d2.attachment_id : null, why: 'claim_race' }); } catch (e) { } return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d2 && _d2.attachment_id ? _d2.attachment_id : null, message: 'هذه الصورة أُرسلت من قبل في المحادثة نفسها — لا نسخة أخرى.' }), true; } }
     let up = null; try { up = EX.storeUpload(String(b.name || 'photo.jpg'), b.data, bad, ['.jpg', '.jpeg', '.png', '.webp']); } catch (e) { if (_sha) _UP.release(_sha, o.code); throw e; }
     try { _SRC.checkSize(require('node:path').join(EX.FILES_DIR, up.stored), up.size, 'chat', true); } catch (e) { if (_sha) _UP.release(_sha, o.code); try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, up.stored)); } catch (e2) {} throw e; }   // 2026-12-15: حد صور المحادثة
-    // بعد الحجز: أي فشل تحت بيحرّر البصمة عشان إعادة المحاولة تشتغل
+    // بعد الحجز: أي فشل أدناه يحرّر البصمة حتى تعمل إعادة المحاولة
     let thumb = null;
     try {
       const out = up.stored.replace(/\.[^.]+$/, '') + '-sm.jpg';
       const r = spawnSync('/usr/bin/gm', ['convert', path.join(EX.FILES_DIR, up.stored), '-resize', '1600x1600>', '-quality', '78', path.join(EX.FILES_DIR, out)], { timeout: 25000 });
       if (r && r.status === 0 && fs.existsSync(path.join(EX.FILES_DIR, out))) thumb = out;
     } catch (e) { thumb = null; }
-    // OCR على نسخة العرض بس — الأصل بيفضل زي ما هو
+    // OCR على نسخة العرض فقط — الأصل يبقى كما هو
     let ocr = 'unavailable', ocrHits = 0, ocrRedacted = false;
     try {
       const scan = ocrScan(path.join(EX.FILES_DIR, thumb || up.stored));
@@ -610,7 +721,8 @@ async function route(ctx) {
     if (!sc.body) throw bad('الرسالة بعد الحجب فاضية — اكتب نص عادي');
     const quick = !!b.quick && (QUICK[who.role] || []).includes(sc.body) ? 1 : 0;
     const at = D.now();
-    const r = D.db.prepare('INSERT INTO trip_chat(op,user_id,username,role,body,redacted,quick,created_at) VALUES(?,?,?,?,?,?,?,?)').run(o.code, u.id, String(u.username || ''), who.role, sc.body, sc.redacted ? 1 : 0, quick, at);
+    const rp = replyCheck(b.reply_to, 'op=? AND group_id=0', [String(o.code)]);
+    const r = D.db.prepare('INSERT INTO trip_chat(op,user_id,username,role,body,redacted,quick,created_at,reply_to) VALUES(?,?,?,?,?,?,?,?,?)').run(o.code, u.id, String(u.username || ''), who.role, sc.body, sc.redacted ? 1 : 0, quick, at, rp);
     const id = Number(r.lastInsertRowid);
     try { D.audit(u.username, 'chat_send', 'operations', o.code, { id, role: who.role, redacted: sc.redacted }); } catch (e) {}
     markRead(o.code, u.id, id);
@@ -619,7 +731,47 @@ async function route(ctx) {
       const preview = sc.body.length > 90 ? sc.body.slice(0, 90) + '…' : sc.body;
       NT.safe(() => NT.notify(ids, { title: 'رسالة جديدة — ' + (require('./notifytext').tripLabel(o).ar || 'محادثة الرحلة'), title_en: 'New message — ' + (require('./notifytext').tripLabel(o).en || 'trip chat'), body: (LABEL[who.role] || '') + ': ' + preview, body_en: (LABEL_EN[who.role] || '') + ': ' + preview, url: '/chat.html?op=' + encodeURIComponent(o.code), tag: 'tripchat-' + o.code }));
     }
-    return send(res, 200, { ok: true, id, at, body: sc.body, redacted: sc.redacted, warn: sc.redacted ? 'الأرقام والروابط بتتحجب في المحادثة — الرسالة اتحفظت من غيرها.' : null }), true;
+    return send(res, 200, { ok: true, id, at, body: sc.body, redacted: sc.redacted, reply_to: rp, warn: sc.redacted ? 'الأرقام والروابط بتتحجب في المحادثة — الرسالة اتحفظت من غيرها.' : null }), true;
+  }
+
+  // POST /api/chat/<op>/attach { kind:'voice'|'doc'|'loc' } — صوت / مستند / موقع (والجروب بـ gid)
+  if (p[2] === 'attach' && method === 'POST') {
+    let b = {}; try { b = (await readBody(req, 14e6)) || {}; } catch (e) { throw bad('المرفق كبير — الحد ١٢ ميجابايت'); }
+    const kind = String(b.kind || '');
+    if (['voice', 'doc', 'loc'].indexOf(kind) < 0) throw bad('نوع المرفق غير معروف');
+    let gid = 0, role = who.role;
+    if (b.gid) {
+      const g = grp(b.gid);
+      if (!g) throw nf('المجموعة غير موجودة');
+      if (!((String(g.op) === String(o.code)) || (String(g.op) === scopeOf(o)))) throw nf('المجموعة غير موجودة');
+      if (g.kind === 'agent' && who.role === 'driver') throw forbid('السائق ليس طرفًا في قناة العميل والوكيل');
+      const mr = grpMemberRole(g.id, u.id);
+      if (!mr && who.role !== 'ops' && who.role !== 'staff' && who.role !== 'sales') throw forbid('ليس لديك صلاحية على هذه المجموعة');
+      if (!grpOpen(g)) throw bad('اتقفلت المجموعة — انتهت النقلة، فلا رسائل جديدة');
+      role = mr || who.role; gid = g.id;
+    }
+    const rp = replyCheck(b.reply_to, gid ? 'group_id=?' : 'op=? AND group_id=0', [gid || String(o.code)]);
+    const at = D.now();
+    let body = '', lat = null, lng = null, dur = 0, stored = null, mime = '', size = 0;
+    if (kind === 'voice') { const v = saveVoice(b, bad); stored = v.stored; mime = v.mime; size = v.size; dur = Math.max(0, Math.min(600, Math.round(+b.dur || 0))); body = 'رسالة صوتية'; }
+    else if (kind === 'doc') { const up = EX.storeUpload(String(b.name || 'document.pdf'), b.data, bad); stored = up.stored; mime = up.mime; size = up.size; body = up.name; }
+    else { lat = Number(b.lat); lng = Number(b.lng); if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw bad('الاحداثيات غير صحيحة'); body = String(b.label || 'موقع على الخريطة').slice(0, 80); }
+    let id = 0, fid = 0;
+    try {
+      D.tx(() => {
+        const ins = D.db.prepare("INSERT INTO trip_chat(op,user_id,username,role,body,redacted,quick,kind,created_at,group_id,reply_to,lat,lng,dur) VALUES(?,?,?,?,?,0,0,?,?,?,?,?,?,?)").run(o.code, u.id, String(u.username || ''), role, body, kind, at, gid, rp, lat, lng, dur);
+        id = Number(ins.lastInsertRowid);
+        if (stored) { const ins2 = D.db.prepare('INSERT INTO trip_chat_files(chat_id,op,stored,thumb,mime,size,created_at) VALUES(?,?,?,?,?,?,?)').run(id, o.code, stored, null, mime, size, at); fid = Number(ins2.lastInsertRowid); }
+      });
+    } catch (e) { try { if (stored) fs.unlinkSync(path.join(EX.FILES_DIR, path.basename(stored))); } catch (e2) {} throw e; }
+    try { D.audit(u.username, 'chat_' + kind, 'operations', o.code, { id, gid, size: size }); } catch (e) {}
+    if (gid) gMarkRead(grp(gid), u.id, id); else markRead(o.code, u.id, id);
+    const who2 = gid ? grpMembers(gid).filter((m) => m.user_id !== u.id).map((m) => m.user_id) : participants(o).filter((x) => x.id !== u.id).map((x) => x.id);
+    if (who2.length) {
+      const ttl = { voice: 'رسالة صوتية', doc: 'مستند', loc: 'موقع' }[kind];
+      NT.safe(() => NT.notify(who2, { title: ttl + ' في محادثة ' + (require('./notifytext').tripLabel(o).ar || 'الرحلة'), title_en: ({ voice: 'Voice note', doc: 'Document', loc: 'Location' })[kind] + ' in trip chat ' + (require('./notifytext').tripLabel(o).en || ''), body: (LABEL[role] || '') + ': ' + ttl, body_en: (LABEL_EN[role] || '') + ': ' + ({ voice: 'voice note', doc: 'document', loc: 'location' })[kind], url: '/chat.html?op=' + encodeURIComponent(o.code) + (gid ? '&g=' + gid : ''), tag: 'tripchat-' + o.code }));
+    }
+    return send(res, 200, { ok: true, id, at, kind, body, dur, lat, lng, reply_to: rp, file: fid ? { id: fid, url: '/api/chat/file/' + fid, orig_url: '/api/chat/file/' + fid + '?orig=1', mime: mime, size: size } : null }), true;
   }
 
   throw nf('المسار غير موجود');

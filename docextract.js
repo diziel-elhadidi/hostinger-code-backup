@@ -1,10 +1,10 @@
 'use strict';
 // محرك استخراج الحقول من نص المستندات — اقتراحات فقط.
-// كل الدوال هنا pure: مفيش قاعدة بيانات، مفيش ملفات، مفيش شبكة، ومفيش أي كتابة.
-// اللي بيحصل: بناخد نص (من طبقة نص PDF أو من OCR) وبنرجّع حقول مقترحة + ثقة + دليل.
-// القرار بيد المستخدم: مفيش حقل بيتحفظ غير لما يوافق عليه من الشاشة (POST /documents/:id/fields).
+// كل الدوال هنا pure: لا قاعدة بيانات، لا ملفات، لا شبكة، ولا أي كتابة.
+// ما يحدث: نأخذ نصًا (من طبقة نص PDF أو من OCR) ونرجع حقولًا مقترحة + ثقة + دليل.
+// القرار بيد المستخدم: لا حقل يُحفظ حتى يوافق عليه من الشاشة (POST /documents/:id/fields).
 
-// ---------- تطبيع الأرقام والحروف (بطول ثابت عشان الفهرس يفضل صح) ----------
+// ---------- تطبيع الأرقام والحروف (بطول ثابت حتى يبقى الفهرس صحيحًا) ----------
 const FOLD = new Map();
 '٠١٢٣٤٥٦٧٨٩'.split('').forEach((c, i) => FOLD.set(c, String(i)));        // عربية-هندية
 '۰۱۲۳۴۵۶۷۸۹'.split('').forEach((c, i) => FOLD.set(c, String(i)));        // فارسية
@@ -12,7 +12,7 @@ const FOLD = new Map();
 [['أ', 'ا'], ['إ', 'ا'], ['آ', 'ا'], ['ٱ', 'ا'], ['ى', 'ي'], ['ة', 'ه'], ['ؤ', 'و'], ['ئ', 'ي']].forEach(([a, b]) => FOLD.set(a, b));
 [['ـ', ' '], ['\u200f', ' '], ['\u200e', ' '], ['\u00a0', ' '], ['\t', ' ']].forEach(([a, b]) => FOLD.set(a, b));
 
-// تطبيع بطول ثابت: كل حرف بيتحول لحرف واحد، فالفهرس في النص المطبَّع = الفهرس في الأصل
+// تطبيع بطول ثابت: كل حرف يتحول لحرف واحد، فالفهرس في النص المطبَّع = الفهرس في الأصل
 function fold(s) {
   const src = String(s || '');
   let out = '';
@@ -74,7 +74,7 @@ function parseDate(v) {
 // ---------- مبالغ ----------
 const CUR_AFTER = '(?:جنيه|ج\\.?\\s?م|جم|EGP|L\\.?E\\.?|دولار|USD|ريال|SAR|يورو|EUR)';
 const CUR_BEFORE = '(?:جنيه|EGP|USD|\\$|EUR|يورو)';
-// اسم العملة اللي بيتعرض للمستخدم
+// اسم العملة الذي يُعرض للمستخدم
 const CUR_NICE = { 'جنيه': 'جنيه', 'جم': 'جنيه', 'ج.م': 'جنيه', 'ج. م': 'جنيه', 'egp': 'EGP', 'le': 'EGP', 'l.e': 'EGP', 'l.e.': 'EGP', 'دولار': 'دولار', 'usd': 'USD', '$': 'USD', 'ريال': 'ريال', 'sar': 'SAR', 'يورو': 'يورو', 'eur': 'EUR' };
 function cleanNumber(raw) {
   let s = toAsciiDigits(String(raw || '')).replace(/[\s\u00a0]/g, '');
@@ -87,7 +87,7 @@ function cleanNumber(raw) {
 }
 
 // ---------- أدوات بحث ----------
-// البحث بيحصل على النص المطبَّع (t)، والقيمة بترجع من النص الأصلي (raw) بنفس الفهارس
+// البحث يحدث على النص المطبَّع (t)، والقيمة ترجع من النص الأصلي (raw) بنفس الفهارس
 function grab(t, raw, labels, valueRe) {
   for (const lab of labels) {
     let re;
@@ -109,22 +109,22 @@ const letters = (s) => (String(s || '').match(/[\u0621-\u064Aa-zA-Z]/g) || []).l
 
 // ---------- تحقق الأرقام (قبل أي قبول) ----------
 // الرقم القومي المصري: 14 رقم — قرن + تاريخ ميلاد + كود محافظة + مسلسل + رقم تحقق.
-// خوارزمية رقم التحقق الأخير مش منشورة رسميًا، فمابنزعمش إننا بنتحقق منها؛
-// اللي بنتحقق منه بنيويًا: الطول، القرن، تاريخ ميلاد حقيقي ومش في المستقبل، وكود محافظة في المدى.
+// خوارزمية رقم التحقق الأخير غير منشورة رسميًا، فلا نزعم أننا نتحقق منها؛
+// ما نتحقق منه بنيويًا: الطول، القرن، تاريخ ميلاد حقيقي وليس في المستقبل، وكود محافظة في المدى.
 function checkNationalId(v) {
   const d = toAsciiDigits(String(v || '')).replace(/\D/g, '');
-  if (d.length !== 14) return { ok: false, reason: 'لازم 14 رقم' };
+  if (d.length !== 14) return { ok: false, reason: 'يجب أن يكون ١٤ رقمًا' };
   if (d[0] !== '2' && d[0] !== '3') return { ok: false, reason: 'أول رقم لازم يكون 2 أو 3 (قرن الميلاد)' };
   const y = (d[0] === '2' ? 1900 : 2000) + +d.slice(1, 3);
   const mo = +d.slice(3, 5), da = +d.slice(5, 7);
   if (!okDate(y, mo, da)) return { ok: false, reason: 'تاريخ الميلاد جوّه الرقم غلط' };
   if (y > new Date().getFullYear() - 10) return { ok: false, reason: 'تاريخ الميلاد في المستقبل' };
   const gov = +d.slice(7, 9);
-  if (!(gov >= 1 && gov <= 35) && gov !== 88) return { ok: false, reason: 'كود المحافظة مش في المدى' };
+  if (!(gov >= 1 && gov <= 35) && gov !== 88) return { ok: false, reason: 'كود المحافظة خارج المدى' };
   return { ok: true, birth: iso(y, mo, da), governorate_code: gov };
 }
 
-// قاعدة تحقق لكل حقل رقمي/مالي — الحقل اللي مايعديش القاعدة مايتقبلش
+// قاعدة تحقق لكل حقل رقمي/مالي — الحقل الذي لا يجتاز القاعدة لا يُقبل
 const VERIFIERS = {
   national_id: (v) => checkNationalId(v),
   tax_id: (v) => (/^\d{9}$/.test(String(v || '').trim()) ? { ok: true } : { ok: false, reason: 'الرقم الضريبي 9 أرقام بالظبط' }),
@@ -132,7 +132,7 @@ const VERIFIERS = {
   license_no: (v) => (/^[A-Za-z0-9\-\/]{3,24}$/.test(String(v || '').trim()) && /\d/.test(String(v || '')) ? { ok: true } : { ok: false, reason: 'رقم الرخصة حروف وأرقام من 3 لـ24' }),
   waybill_no: (v) => {
     const s = String(v || '').trim().toUpperCase();
-    return (/^[A-Z]{2,4}[- ]?\d{4,10}$/.test(s) || /^\d{6,12}$/.test(s)) ? { ok: true } : { ok: false, reason: 'رقم البوليصة لازم يكون زي WB-1042 أو 6 لـ12 رقم' };
+    return (/^[A-Z]{2,4}[- ]?\d{4,10}$/.test(s) || /^\d{6,12}$/.test(s)) ? { ok: true } : { ok: false, reason: 'رقم البوليصة يجب أن يكون مثل WB-1042 أو من ٦ إلى ١٢ رقمًا' };
   },
   issue_date: (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && okDate(+String(v).slice(0, 4), +String(v).slice(5, 7), +String(v).slice(8, 10)) ? { ok: true } : { ok: false, reason: 'تاريخ غير صحيح' }),
   expiry_date: (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && okDate(+String(v).slice(0, 4), +String(v).slice(5, 7), +String(v).slice(8, 10)) ? { ok: true } : { ok: false, reason: 'تاريخ غير صحيح' }),
@@ -144,10 +144,10 @@ const VERIFIERS = {
     // القاعدة ٣ (قرار محمد 2026-12-11): الاسم لازم يتكتب بالعربي زي الورقة — اللاتيني بيقفل الحفظ برسالة مخصوصة.
     const s = String(v || '');
     const ar = (s.match(/[\u0621-\u064A]/g) || []).length, la = (s.match(/[A-Za-z]/g) || []).length;
-    if (ar < 3 && la >= 3) return { ok: false, reason: 'الاسم مكتوب بحروف لاتينية — اكتبه بالعربي زي ما هو مكتوب في الورقة' };
-    return letters(s) >= 3 ? { ok: true } : { ok: false, reason: 'الاسم قصير أوي أو مش نص' };
+    if (ar < 3 && la >= 3) return { ok: false, reason: 'الاسم مكتوب بحروف لاتينية — اكتبه بالعربي كما هو مكتوب في الورقة' };
+    return letters(s) >= 3 ? { ok: true } : { ok: false, reason: 'الاسم قصير جدًا أو ليس نصًا' };
   },
-  issuer: (v) => (letters(v) >= 3 ? { ok: true } : { ok: false, reason: 'الجهة قصيرة أوي أو مش نص' }),
+  issuer: (v) => (letters(v) >= 3 ? { ok: true } : { ok: false, reason: 'الجهة قصيرة جدًا أو ليست نصًا' }),
 };
 const verifyField = (key, value) => (VERIFIERS[key] ? VERIFIERS[key](value) : { ok: false, reason: 'حقل غير معروف' });
 
@@ -196,7 +196,7 @@ const FIELDS = [
       const r = grab(t, raw, ['(?:رقم\\s+)?التسجيل\\s+الضريبي', '(?:رقم\\s+)?الرقم\\s+الضريبي', 'tax\\s+(?:registration\\s+)?(?:no\\.?|number)', 'tax\\s+id', 'TRN'], '(?:رقم\\s*)?(\\d[\\d\\s\\-]{7,16})');
       if (!r) return null;
       const d = toAsciiDigits(r.value).replace(/\D/g, '');
-      // بنرجّعه حتى لو مش 9 أرقام — التحقق بيعلّمه verified:false والواجهة بتوريه للمستخدم يراجعه
+      // نرجعه حتى لو لم يكن 9 أرقام — التحقق يعلّمه verified:false والواجهة تعرضه للمستخدم ليراجعه
       if (!d) return null;
       return { value: d, confidence: d.length === 9 ? 90 : 45, evidence: r.snippet };
     },
@@ -317,7 +317,7 @@ function detectType(t) {
 
 // ---------- المدخل الرئيسي ----------
 // بيرجّع { ok, doc_type, fields:[{key,label,value,confidence,evidence,meta}], text_len, notes }
-// الحقول اللي مش لاقيها مش بترجع خالص — مفيش تخمين.
+// الحقول التي لا نجدها لا ترجع أصلًا — لا تخمين.
 function extract(rawText, opts = {}) {
   const raw = String(rawText || '');
   const t = fold(raw);

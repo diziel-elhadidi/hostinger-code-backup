@@ -1,6 +1,6 @@
 'use strict';
 // رحلات خارجية (3ب): المالك أو الوكيل يشغّل رحلة خارج ديزل بعد إقرار، وبكود تتبع، وبموافقة الإدارة.
-// الحسابات بينه وبين جهته. ديزل بتشوف الرحلة وسعرها لمراقبة السوق بس، وهي **جدول مستقل**: مش في دفتر ديزل ولا العمولة ولا التقييم ولا تقارير الأرباح.
+// الحسابات بينه وبين جهته. ديزل ترى الرحلة وسعرها لمراقبة السوق فقط، وهي **جدول مستقل**: لا في دفتر ديزل ولا العمولة ولا التقييم ولا تقارير الأرباح.
 // قاعدة 27 نوفمبر: ما فيش رحلة لعربية برا الامتثال، وما فيش رحلة تبدأ من غير موافقة الأدمن أو مسؤول التشغيل.
 const crypto = require('node:crypto');
 const D = require('./db'); const M = require('./meta'); const K = require('./compute'); const S = require('./states');
@@ -27,16 +27,20 @@ function truckAllowed(kind, byCode, t) {
 function create({ kind, byCode, body, bad, nf }) {
   const c = cfg(); if (!c.enabled) throw bad('الرحلات الخارجية مقفولة حالياً.');
   if (body.ack !== true) throw bad('لازم توافق على الإقرار الأول.');
-  const comp = K.computeAll(); const t = comp.maps.trk.get(String(body.truck || '').trim()); if (!truckAllowed(kind, byCode, t)) throw nf('العربية دي مش تابعة لك');
-  if (t.approval && t.approval !== 'معتمد') throw bad('العربية لسه مش معتمدة من الإدارة.');
+  const comp = K.computeAll(); const t = comp.maps.trk.get(String(body.truck || '').trim()); if (!truckAllowed(kind, byCode, t)) throw nf('هذه المركبة ليست تابعة لك');
+  if (t.approval && t.approval !== 'معتمد') throw bad('المركبة لم تعتمدها الإدارة بعد.');
   if (t.license_status === 'منتهي' || t.license_status === 'غير مسجل') throw bad('ما ينفعش رحلة لعربية تراخيصها منتهية أو غير مسجلة. جدّدها الأول.');
   const from = clip(body.from_place, 80), to = clip(body.to_place, 80); if (from.length < 2 || to.length < 2) throw bad('اكتب نقطة التحميل ووجهة التسليم.');
-  const scope = M.DEFAULT_LISTS.trip_scopes.includes(body.trip_scope) ? body.trip_scope : 'داخلي';
+  // 2026-12-17: القائمة كانت ناقصة في meta.js ⇒ TypeError ⇒ 500 لكل POST؛ وبعد أن توجدت، النطاق الخطأ كان يرجع «داخلي» في سكوت. صار رفضًا برسالة فيها المسموح.
+  const scopes = M.tripScopes((D.getSettings() || {}).lists || {});
+  const rawScope = String(body.trip_scope == null ? '' : body.trip_scope).trim();
+  const scope = rawScope || (scopes.indexOf('داخلي') >= 0 ? 'داخلي' : (scopes[0] || 'داخلي'));
+  if (scopes.length && scopes.indexOf(scope) < 0) throw bad('نطاق النقلة «' + clip(rawScope, 40) + '» غير معروف — والمسموح: ' + scopes.join(' · '));
   const tons = body.tons === undefined || body.tons === '' || body.tons === null ? null : +body.tons; if (tons !== null && !(tons > 0 && tons < 1000)) throw bad('الحمولة بالطن: رقم صحيح.');
   const price = body.price === undefined || body.price === '' || body.price === null ? null : +body.price; if (price !== null && !(price >= 0 && price < 1e9)) throw bad('السعر: رقم صحيح.');
   let dname = clip(body.driver_name, 80), dphone = clip(body.driver_phone, 20); const dcode = clip(body.driver, 20); if (dcode) { const d = comp.maps.drv.get(dcode); if (d) { dname = dname || d.name; dphone = dphone || d.phone || ''; } }
   if (dname.length < 2) throw bad('اكتب اسم السائق.');
-  const open = D.db.prepare("SELECT COUNT(*) n FROM external_trips WHERE by_party=? AND status IN ('pending','approved')").get(byCode).n; if (open >= c.maxOpen) throw bad('عندك رحلات خارجية كتير مفتوحة. اقفل اللي خلصت الأول.');
+  const open = D.db.prepare("SELECT COUNT(*) n FROM external_trips WHERE by_party=? AND status IN ('pending','approved')").get(byCode).n; if (open >= c.maxOpen) throw bad('لديك رحلات خارجية كثيرة مفتوحة. أغلق ما اكتمل أولًا.');
   const code = nextCode(); const now = D.now();
   D.db.prepare('INSERT INTO external_trips(code,kind,by_party,truck,plate,driver_name,driver_phone,from_place,to_place,cargo,cargo_type,trip_scope,tons,price,currency,start_date,status,ack_text,ack_at,created_at,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(code, kind, byCode, t.code, t.head_plate || '', dname, dphone || null, from, to, clip(body.cargo, 120) || null, M.DEFAULT_LISTS.cargo_types.includes(body.cargo_type) ? body.cargo_type : (clip(body.cargo_type, 40) || null), scope, tons, price === null ? null : r2(price), clip(body.currency, 12) || 'جنيه', /^\d{4}-\d{2}-\d{2}$/.test(String(body.start_date || '')) ? body.start_date : K.todayISO(), 'pending', c.ack, now, now, clip(body.notes, 300) || null);
@@ -48,15 +52,15 @@ const mine = (kind, byCode, id) => D.db.prepare('SELECT * FROM external_trips WH
 function submitterAct({ kind, byCode, id, action, bad, nf }) {
   const r = mine(kind, byCode, id); if (!r) throw nf('الرحلة غير موجودة');
   if (action === 'cancel') { if (r.status !== 'pending') throw bad('الإلغاء قبل الموافقة بس.'); S.assertMove('external_trips', r.status, 'cancelled', undefined, bad); D.db.prepare("UPDATE external_trips SET status='cancelled' WHERE id=? AND status='pending'").run(r.id); }
-  else if (action === 'complete') { if (r.status !== 'approved') throw bad('الرحلة مش معتمدة وجارية.'); S.assertMove('external_trips', r.status, 'done', undefined, bad); D.tx(() => { D.db.prepare("UPDATE external_trips SET status='done', done_at=? WHERE id=? AND status='approved'").run(D.now(), r.id); D.db.prepare('UPDATE track_links SET revoked=1 WHERE operation=?').run(r.code); }); }
+  else if (action === 'complete') { if (r.status !== 'approved') throw bad('الرحلة غير معتمدة وجارية.'); S.assertMove('external_trips', r.status, 'done', undefined, bad); D.tx(() => { D.db.prepare("UPDATE external_trips SET status='done', done_at=? WHERE id=? AND status='approved'").run(D.now(), r.id); D.db.prepare('UPDATE track_links SET revoked=1 WHERE operation=?').run(r.code); }); }
   else throw nf();
   D.audit(byCode, 'external_' + action, 'external_trips', r.code, {}); return { ok: true };
 }
 function decide({ u, id, action, reason, bad, nf }) {
-  const r = D.db.prepare('SELECT * FROM external_trips WHERE id=?').get(+id); if (!r) throw nf('الرحلة غير موجودة'); if (r.status !== 'pending') throw bad('الرحلة اتردّ عليها قبل كده.');
+  const r = D.db.prepare('SELECT * FROM external_trips WHERE id=?').get(+id); if (!r) throw nf('الرحلة غير موجودة'); if (r.status !== 'pending') throw bad('تم الرد على الرحلة من قبل.');
   if (action === 'approve' || action === 'reject') S.assertMove('external_trips', r.status, action === 'approve' ? 'approved' : 'rejected', u.role, bad);
   if (action === 'approve') { const token = crypto.randomBytes(24).toString('base64url');
-    D.tx(() => { if (!D.db.prepare("UPDATE external_trips SET status='approved', approved_by=?, approved_at=? WHERE id=? AND status='pending'").run(u.username, D.now(), r.id).changes) throw bad('الرحلة اتردّ عليها قبل كده.'); D.db.prepare('INSERT INTO track_links(token,operation,created_at,created_by) VALUES(?,?,?,?)').run(token, r.code, D.now(), u.username); }); }
+    D.tx(() => { if (!D.db.prepare("UPDATE external_trips SET status='approved', approved_by=?, approved_at=? WHERE id=? AND status='pending'").run(u.username, D.now(), r.id).changes) throw bad('تم الرد على الرحلة من قبل.'); D.db.prepare('INSERT INTO track_links(token,operation,created_at,created_by) VALUES(?,?,?,?)').run(token, r.code, D.now(), u.username); }); }
   else if (action === 'reject') { const why = clip(reason, 300); if (why.length < 3) throw bad('اكتب سبب الرفض.'); D.db.prepare("UPDATE external_trips SET status='rejected', reject_reason=?, approved_by=?, approved_at=? WHERE id=? AND status='pending'").run(why, u.username, D.now(), r.id); }
   else throw nf();
   D.audit(u.username, 'external_' + action, 'external_trips', r.code, { reason: clip(reason, 300) || undefined });
@@ -64,7 +68,7 @@ function decide({ u, id, action, reason, bad, nf }) {
   return { ok: true };
 }
 const listFor = (kind, byCode) => D.db.prepare('SELECT * FROM external_trips WHERE kind=? AND by_party=? ORDER BY id DESC LIMIT 200').all(kind, byCode).map(r => view(r, false));
-// مراقبة السوق: متوسط السعر والسعر للطن لكل خط ونوع رحلة (من الرحلات الخارجية المعتمدة والمنتهية اللي ليها سعر)
+// مراقبة السوق: متوسط السعر والسعر للطن لكل خط ونوع رحلة (من الرحلات الخارجية المعتمدة والمنتهية التي لها سعر)
 function market() {
   const rows = D.db.prepare("SELECT from_place, to_place, trip_scope, tons, price FROM external_trips WHERE status IN ('approved','done') AND price IS NOT NULL").all(); const g = new Map();
   for (const r of rows) { const k = r.from_place + '|' + r.to_place + '|' + r.trip_scope; const x = g.get(k) || { from_place: r.from_place, to_place: r.to_place, trip_scope: r.trip_scope, n: 0, sum: 0, tn: 0, ts: 0 }; x.n++; x.sum += r.price; if (r.tons > 0) { x.tn++; x.ts += r.price / r.tons; } g.set(k, x); }

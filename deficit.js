@@ -2,7 +2,7 @@
 // شاشة «العجز والشكاوي والاقتراحات» — أربع تابات في مكان واحد:
 //   ١) عجز التحصيل: فلوس مستحقة على العملاء ما اتحصلتش، من كشف الحساب نفسه (تخصيص الدفعات على أقدم فاتورة FIFO زي تقرير الأعمار).
 //   ٢) عجز البضاعة: فرق وزن التحميل والتفريغ على النقلات + بلاغات العجز (shortages) وقراراتها.
-//   ٣) الشكاوي: سجلات «النزاعات والحوادث» من نوع شكوى عميل / شكوى مورد — الباك إند موجود، دي الواجهة.
+//   ٣) الشكاوي: سجلات «النزاعات والحوادث» من نوع شكوى عميل / شكوى مورد — الباك إند موجود، وهذه هي الواجهة.
 //   ٤) الاقتراحات: سجل جديد (جدول suggestions) — الستاف والعميل يقدروا يكتبوا، والإدارة ترد وتغلق.
 //   GET  /api/deficit                        عدّادات الشاشة والتابات المتاحة للدور
 //   GET  /api/deficit/collection             عجز التحصيل (عميل واحد للعميل، والكل للستاف)
@@ -24,8 +24,8 @@ const CLOSED = ['تم الحل', 'مغلق بدون حل'];
 D.db.exec(`CREATE TABLE IF NOT EXISTS suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, date TEXT, party TEXT, party_name TEXT,
   kind TEXT, title TEXT, details TEXT, status TEXT, owner TEXT, response TEXT, responded_at TEXT, created_by TEXT, created_at TEXT, updated_at TEXT)`);
 
-const isStaff = (u) => !!u && (STAFF.includes(u.role) || MGR_FULL.includes(u.role_full));
-const isBoss = (u) => !!u && (u.role === 'admin' || u.role === 'executive' || u.role_full === 'acc_mgr' || u.role_full === 'ops_mgr');
+const isStaff = (u) => !!u && (STAFF.includes(u.role) || MGR_FULL.includes(require('./roles').fullRole(u)));
+const isBoss = (u) => !!u && (u.role === 'admin' || u.role === 'executive' || require('./roles').fullRole(u) === 'acc_mgr' || require('./roles').fullRole(u) === 'ops_mgr');
 const who = (u) => (u && (u.name || u.username)) || '';
 const day = (d) => String(d || '').slice(0, 10);
 function daysSince(d, today) {
@@ -100,7 +100,7 @@ function cargo(u, party) {
     if (!(K.N(o.weight_diff) > 0)) continue;
     if (!mineOp(o)) continue;
     if (!only && !SC.top(u) && !SC.see('operations', o, u, c)) continue;
-    if (repByOp.has(o.code)) continue;   // البلاغ بيغطي الحالة، فبيظهر في صف البلاغ مش صفين
+    if (repByOp.has(o.code)) continue;   // البلاغ يغطي الحالة، فيظهر في صف البلاغ لا في صفين
     const deduct = K.round2(K.N(o.c_short) + K.N(o.s_short));
     rows.push({ source: 'وزن', code: o.code, date: day(o.start_date), operation: o.code, client: o.client || '', client_name: o.client_name || '',
       route: [o.from_place, o.to_place].filter(Boolean).join(' ← '), plate: o.plate || '', qty: K.round2(K.N(o.weight_diff)),
@@ -168,7 +168,7 @@ async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'deficit') return false;
   const x = ctxOf(u);
-  if (!x.staff && !x.party) throw forbid('الشاشة دي للستاف وللعملاء والموردين المسجلين بس');
+  if (!x.staff && !x.party) throw forbid('هذه الشاشة للموظفين والعملاء والموردين المسجَّلين فقط');
   const part = p[1] || '';
 
   if (method === 'GET' && !part) {
@@ -199,7 +199,7 @@ async function route(ctx) {
     if (!COMPLAINT_TYPES.includes(type)) type = x.kind === 'supplier' ? 'شكوى مورد' : 'شكوى عميل';
     const op = String(b.operation || '').trim() || null;
     if (op) { const o = K.computeAll().maps.ops.get(op); if (!o) throw bad('كود النقلة غير موجود');
-      if (x.party) { const own = x.kind === 'client' ? o.client === x.party.code : (o.supplier === x.party.code || o.owner1 === x.party.code || o.owner2 === x.party.code); if (!own) throw forbid('النقلة دي مش تابعة لحسابك'); } }
+      if (x.party) { const own = x.kind === 'client' ? o.client === x.party.code : (o.supplier === x.party.code || o.owner1 === x.party.code || o.owner2 === x.party.code); if (!own) throw forbid('هذه النقلة ليست تابعة لحسابك'); } }
     const code = D.insert('incidents', { date: K.todayISO(), type, severity: 'متوسط', status: 'مفتوح', title, operation: op,
       party: x.party ? x.party.code : (String(b.party || '').trim() || null), details, reported_by: (x.staff ? 'من شاشة العجز: ' : 'من التطبيق: ') + who(u) }, u.username);
     notifyRoles(['admin', 'executive', 'accountant', 'operations'], { title: 'شكوى جديدة: ' + title, body: title + (x.party ? ' — ' + x.party.name : ''), url: '/staff/#/deficit', tag: 'cmp-' + code });
@@ -209,7 +209,7 @@ async function route(ctx) {
   if (part === 'complaints' && p[2] && method === 'POST') {
     if (!x.staff) throw forbid('تحديث الشكاوي للستاف بس');
     const r = D.getRow('incidents', p[2]); if (!r) throw nf('الشكوى غير موجودة');
-    if (!COMPLAINT_TYPES.includes(r.type)) throw bad('السجل ده مش شكوى — عدّله من شاشة النزاعات والحوادث');
+    if (!COMPLAINT_TYPES.includes(r.type)) throw bad('هذا السجل ليس شكوى — عدّله من شاشة النزاعات والحوادث');
     const b = await readBody(req); const patch = {};
     if (b.status) {
       if (!M.FIXED.incident_status.includes(b.status)) throw bad('حالة غير معروفة');
@@ -219,7 +219,7 @@ async function route(ctx) {
       patch.status = b.status;
     }
     if (b.resolution && !patch.resolution) patch.resolution = String(b.resolution).trim().slice(0, 2000);
-    if (!Object.keys(patch).length) throw bad('مفيش تغيير');
+    if (!Object.keys(patch).length) throw bad('لا يوجد تغيير');
     D.update('incidents', r.code, patch, u.username);
     return send(res, 200, { ok: true }), true;
   }
@@ -251,7 +251,7 @@ async function route(ctx) {
       if (b.status !== 'جديد' && b.status !== 'قيد المراجعة') { patch.owner = who(u); patch.responded_at = K.todayISO(); }
     }
     if (b.response) { patch.response = String(b.response).trim().slice(0, 2000); if (!patch.responded_at) { patch.responded_at = K.todayISO(); patch.owner = who(u); } }
-    if (!Object.keys(patch).length) throw bad('مفيش تغيير');
+    if (!Object.keys(patch).length) throw bad('لا يوجد تغيير');
     const cols = Object.keys(patch);
     D.db.prepare(`UPDATE suggestions SET ${cols.map((k) => `"${k}"=?`).join(',')}, updated_at=? WHERE code=?`).run(...cols.map((k) => patch[k]), D.now(), r.code);
     D.bump(); D.audit(u.username, 'update', 'suggestions', r.code, patch);

@@ -1,0 +1,76 @@
+/* mobile.css — 2026-12-21 · شاشات الداشبورد على الموبايل لموظفين ديزل اللي بيشتغلوا برّه المكتب.
+   مش تصميم جديد: نفس الشاشات ونفس المكوّنات، بس مقاسات اللمس والجداول والفورم والنوافذ تبقى شغالة على التليفون.
+   Mobile pass for the dashboard on phones: same screens, same components — only touch sizes, table panning,
+   single-column forms and full-height panels. No new layout, no new colours.
+   نطاق: ≤720px (نفس حد كروت القوائم الموجودة في app.js) */
+
+@media (max-width:720px) {
+
+  /* 1) كل حاجة بتتلمس: 44px على الأقل (مقاوم للماء والشمس والقفاز) */
+  .btn, a.btn, button.btn, .chip, .dz-doc-chip, .dz-sec-btn, .ntf-i, .ntf-bell, .mbtn,
+  .dzsec a, summary, .mcard .mc-h, .cv-q-act, .q-acts .btn { min-height: 44px !important; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; padding-block: 9px; }
+  .btn.sm { min-height: 40px; padding-block: 8px; }
+  .ntf-bell, .mbtn { width: 44px !important; height: 44px !important; padding: 0; }
+  /* قواعد لاحقة في ملفات تانية بتقفّل ارتفاع زرار الإشعارات والقائمة على 36px — دي أعلى منها */
+  html body .shell .mtop .ntf-bell, html body .shell .mtop .mbtn { height: 44px !important; min-height: 44px !important; }
+  html body .dzp-chip { min-height: 36px !important; }
+  .chip, .dz-doc-chip { display: inline-flex; align-items: center; }
+  .dzsec a { min-width: 88px; padding-block: 8px; }
+
+  /* 2) الفورم على عمود واحد + خط 16px (أقل من كده سفاري بزوّم الشاشة لوحده) */
+  input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea { font-size: 16px !important; min-height: 44px !important; }
+  .grid, .info, .cols, .cols.wide, .stm-head { grid-template-columns: 1fr !important; }
+  .field { margin-bottom: 10px; }
+
+  /* 3) الجداول: تفضل جدول بيتسحب أفقي (قرار محمد 21/12: مفيش تحويل لكروت في الشاشات المالية)
+     — الهيدر يثبت فوق، وأول عمودين (الكود + الاسم) يثبتوا وإنت بتسحب، وارتفاع الصف 44px للمس */
+  .tbl { max-height: calc(100dvh - 200px); overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .tbl table { min-width: max-content; }
+  .tbl th, .tbl td { padding: 8px 10px; }
+  .tbl tbody td { height: 44px; }
+  .tbl thead th { position: sticky; top: 0; z-index: 4; }
+  .tbl th:nth-child(1), .tbl td:nth-child(1) {
+    position: sticky; inset-inline-start: 0; z-index: 2;
+    background: var(--card, #fff); box-shadow: 1px 0 0 var(--line, #DDE2EC);
+  }
+  .tbl th:nth-child(2), .tbl td:nth-child(2) {
+    position: sticky; inset-inline-start: var(--dz-c1w, 0px); z-index: 2;
+    background: var(--card, #fff); box-shadow: 1px 0 0 var(--line, #DDE2EC);
+  }
+  .tbl thead th:nth-child(1), .tbl thead th:nth-child(2) { z-index: 5; background: var(--navy); }
+
+  /* 4) شريط الأقسام ما يغطّيش المحتوى: يلزق تحت الهيدر بارتفاعه الحقيقي */
+  .dzsec { top: var(--dz-mtop-h, 60px); }
+
+  /* 5) المحادثات: طول الشاشة الحقيقي (مش 100vh بتاع سفاري) عشان مربع الكتابة يفضل ظاهر */
+  .cv-chat { height: calc(100dvh - 210px); max-height: calc(100dvh - 210px); min-height: 300px; }
+  .cv-list { min-height: 0; }
+  .cv-m { max-width: 88%; }
+
+  /* 6) الإشعارات: القايمة تاخد باقي النافذة بدل ما تسيب فراغ */
+  .ntf-box { display: flex; flex-direction: column; }
+  .ntf-box .ntf-list { max-height: none; flex: 1 1 auto; min-height: 0; }
+  .ntf-i { padding: 12px 12px; }
+
+  /* 7) النوافذ: الأزرار في الآخر تفضل في المتناول، ومفيش حاجة تحت شريط الهوم */
+  .modal > .actions, .modal .actions { position: sticky; bottom: 0; background: var(--surf, #fff); padding-block: 10px; }
+  .overlay { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+
+  /* 8) مساحة تحت للزرار العايم (المساعد) وشريط الهوم */
+  .main { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .asst-fab, .dzp-chip { bottom: calc(14px + env(safe-area-inset-bottom)); }
+
+  /* 9) روابط جوه الجداول: تبقى قابلة للمس من غير ما السطر يبوظ */
+  .tbl td a, .tbl td button { display: inline-flex; align-items: center; min-height: 40px; }
+  /* 10) شريط الفلاتر والتواريخ: يلف بدل ما يخرج بره الشاشة */
+  .bar { align-items: center; }
+  .bar .jr-d { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+  .bar input, .bar select, .bar .btn { max-width: 100%; }
+  .bar input[type=search] { max-width: none; width: 100%; }
+}
+
+@media (max-width:380px) {
+  .btn { font-size: 13px; padding-inline: 10px; }
+  .dzsec a { min-width: 76px; font-size: 11px; }
+}

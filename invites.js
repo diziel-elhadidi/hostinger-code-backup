@@ -9,13 +9,13 @@ function ensure() {
   D.db.exec("CREATE TABLE IF NOT EXISTS invite_campaigns (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, kind TEXT, count INTEGER, created_by TEXT, created_at TEXT)");
   D.db.exec("CREATE TABLE IF NOT EXISTS invite_links (code TEXT PRIMARY KEY, campaign_id INTEGER, kind TEXT, created_at TEXT, signup_id INTEGER, user_id INTEGER, phone TEXT, signup_at TEXT)");
   D.db.exec("CREATE TABLE IF NOT EXISTS invite_sends (id INTEGER PRIMARY KEY AUTOINCREMENT, link_code TEXT, campaign_id INTEGER, day TEXT, marked_by TEXT, marked_at TEXT)");
-  if (!D.db.prepare('PRAGMA table_info(invite_links)').all().some((c) => c.name === 'recipient')) D.db.exec('ALTER TABLE invite_links ADD COLUMN recipient TEXT');   // 2026-12-08: الرقم اللي هيتبعتله اللينك (اختياري)
+  if (!D.db.prepare('PRAGMA table_info(invite_links)').all().some((c) => c.name === 'recipient')) D.db.exec('ALTER TABLE invite_links ADD COLUMN recipient TEXT');   // 2026-12-08: الرقم الذي سيُرسل إليه الرابط (اختياري)
 }
 
 const ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';
 function newCode() { const b = crypto.randomBytes(8); let c = ''; for (let i = 0; i < 8; i++) c += ALPHA[b[i] % ALPHA.length]; return c; }
 
-const day = () => new Date().toISOString().slice(0, 10);
+const day = () => require('./dzday').today();
 
 function cap() {
   try { const r = D.db.prepare("SELECT v FROM settings WHERE k='invite_daily_cap'").get(); const n = r ? Math.trunc(+(JSON.parse(r.v) || 0)) : 0; return n > 0 ? n : DEFAULT_CAP; } catch (e) { return DEFAULT_CAP; }
@@ -48,7 +48,7 @@ function create(name, kind, count, by) {
   const c = cap(), madeToday = createdAllToday();
   if (madeToday >= c) throw Object.assign(new Error('وصلت لحد اللينكات النهاردة (' + c + '). جرّب بكرة.'), { http: 400 });
   if (count > c - madeToday) count = Math.max(0, c - madeToday);
-  if (!count) throw Object.assign(new Error('مفيش مساحة للينكات جديدة النهاردة — الحد ' + c + ' في اليوم.'), { http: 400 });
+  if (!count) throw Object.assign(new Error('لا مساحة لروابط جديدة اليوم — الحد ' + c + ' في اليوم.'), { http: 400 });
   const id = Number(D.db.prepare('INSERT INTO invite_campaigns(name,kind,count,created_by,created_at) VALUES(?,?,?,?,?)').run(name, kind, count, by, D.now()).lastInsertRowid);
   const ins = D.db.prepare('INSERT OR IGNORE INTO invite_links(code,campaign_id,kind,created_at) VALUES(?,?,?,?)');
   let made = 0, tries = 0;
@@ -92,7 +92,7 @@ function markSent(code, by, on) {
   const L = byCode(code); if (!L) return null;
   if (on) {
     const t = todayOf(L.campaign_id);
-    if (t.sent >= t.cap) throw Object.assign(new Error('وصلت لحد ' + t.cap + ' لينك في اليوم للحملة دي. جرّب بكرة.'), { http: 400 });
+    if (t.sent >= t.cap) throw Object.assign(new Error('وصلت لحد ' + t.cap + ' رابط في اليوم لهذه الحملة. جرّب غدًا.'), { http: 400 });
     D.db.prepare('INSERT INTO invite_sends(link_code,campaign_id,day,marked_by,marked_at) VALUES(?,?,?,?,?)').run(L.code, L.campaign_id, day(), by || '-', D.now());
   } else {
     D.db.prepare('DELETE FROM invite_sends WHERE link_code=? AND day=?').run(L.code, day());

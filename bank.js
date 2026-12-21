@@ -1,6 +1,6 @@
 'use strict';
 // المطابقة البنكية: حسابات بنكية + كشوف مستوردة + مطابقة آلية/يدوية + قيد تسوية.
-// كله إضافة: مفيش أي تغيير على جداول أو مسارات قائمة. القيد اليدوي بيتعمل عبر gl.js نفسه.
+// كله إضافة: لا أي تغيير على جداول أو مسارات قائمة. القيد اليدوي يُنشأ عبر gl.js نفسه.
 const D = require('./db'); const K = require('./compute'); const M = require('./meta');
 const GL = require('./gl');
 
@@ -10,7 +10,7 @@ const BASE = M.BASE_CUR;
 const WRITE_ROLES = ['admin', 'accountant', 'fin_mgr'];
 const READ_ROLES = ['admin', 'executive', 'accountant', 'fin_mgr'];
 const nowISO = () => new Date().toISOString();
-const today = () => new Date().toISOString().slice(0, 10);
+const today = require('./cairoday').todayISO;   // PL-575: تاريخ القاهرة مش UTC
 const err = (code, m) => { const e = new Error(m); e.status = code; return e; };
 const logAct = (action, entity, id, extra) => { try { require('./actionlog').log(Object.assign({ action, entity, entity_id: id || null, surface: 'system' }, extra || {})); } catch (x) { console.error('bank.alog', x.message); } };
 // موجة ١: اتسمّى lineRef — كان بيتعارض مع باراميتر settle/setMatch/unmatch المسمّى lineId فبيرمي TypeError بعد نجاح العملية
@@ -48,7 +48,7 @@ function cashMovements(opts) {
     for (const x of (R.tax_payments || [])) { if (x._void) continue; out.push({ kind: 'ledger', ref: x.code, date: x.date, amount: r2(x.amount), dir: 'out', method: x.method || '', label: 'سداد ضريبة ' + (x.period || ''), cur: K.curOf(x.currency), reference: x.ref_no || '' }); }
     for (const x of (R.expenses || [])) { if (x.status !== 'معتمد') continue; out.push({ kind: 'ledger', ref: x.code, date: x.date, amount: r2(x.amount), dir: 'out', method: x.method || '', label: 'مصروف ' + (x.category || ''), cur: BASE, reference: '' }); }
   } catch (e) { }
-  // ٣) القيود اليدوية المرحّلة اللي بتلمس حساب بنكي/نقدي
+  // ٣) القيود اليدوية المرحّلة التي تلمس حسابًا بنكيًا/نقديًا
   try {
     const cashCodes = new Set(D.db.prepare("SELECT code FROM gl_accounts WHERE is_bank=1 OR name LIKE 'النقدية%'").all().map((a) => a.code));
     const sql = "SELECT e.* FROM gl_entries e WHERE e.status='posted'" + (showTest ? '' : ' AND coalesce(e.is_test,0)=0');
@@ -79,7 +79,7 @@ function daysDiff(a, b) {
 function autoMatch(statementId, u) {
   ensure();
   const st = D.db.prepare('SELECT * FROM bank_statements WHERE id=?').get(+statementId);
-  if (!st) throw err(404, 'الكشف مش موجود');
+  if (!st) throw err(404, 'الكشف غير موجود');
   const used = matchedRefs();
   const cands = cashMovements({ showTest: true }).filter((c) => !used.has(c.kind + '|' + c.ref));
   const lines = D.db.prepare("SELECT * FROM bank_statement_lines WHERE statement_id=? AND match_status='unmatched' ORDER BY seq").all(st.id);
@@ -146,7 +146,7 @@ function createStatement(body, u) {
 
 function setMatch(lineId, kind, ref, amount, u, type) {
   const l = D.db.prepare('SELECT * FROM bank_statement_lines WHERE id=?').get(+lineId);
-  if (!l) throw err(404, 'السطر مش موجود');
+  if (!l) throw err(404, 'السطر غير موجود');
   if (l.match_status === 'settled') throw err(400, 'السطر متسوّى بقيد — مينفعش يتربط بحركة تانية');
   D.db.prepare("UPDATE bank_statement_lines SET match_status='matched', match_type=?, matched_kind=?, matched_ref=?, matched_amount=?, matched_by=?, matched_at=? WHERE id=?").run(type || 'manual', kind, ref, r2(amount), (u && u.username) || null, nowISO(), l.id);
   logAct('match', 'bank_statement_lines', lineRef(l), { after: { matched: kind + '|' + ref, amount: r2(amount) } });
@@ -155,7 +155,7 @@ function setMatch(lineId, kind, ref, amount, u, type) {
 
 function unmatch(lineId, u) {
   const l = D.db.prepare('SELECT * FROM bank_statement_lines WHERE id=?').get(+lineId);
-  if (!l) throw err(404, 'السطر مش موجود');
+  if (!l) throw err(404, 'السطر غير موجود');
   if (l.match_status === 'settled') throw err(400, 'السطر متسوّى بقيد — اعكس القيد الأول');
   D.db.prepare("UPDATE bank_statement_lines SET match_status='unmatched', match_type=NULL, matched_kind=NULL, matched_ref=NULL, matched_amount=NULL, matched_by=?, matched_at=? WHERE id=?").run((u && u.username) || null, nowISO(), l.id);
   logAct('unmatch', 'bank_statement_lines', lineRef(l), { before: { matched: l.matched_kind + '|' + l.matched_ref } });
@@ -165,7 +165,7 @@ function unmatch(lineId, u) {
 function settle(lineId, u, body) {
   ensure();
   const l = D.db.prepare('SELECT * FROM bank_statement_lines WHERE id=?').get(+lineId);
-  if (!l) throw err(404, 'السطر مش موجود');
+  if (!l) throw err(404, 'السطر غير موجود');
   if (l.match_status === 'settled') throw err(400, 'السطر متسوّى بالفعل');
   const st = D.db.prepare('SELECT * FROM bank_statements WHERE id=?').get(l.statement_id);
   const acc = D.db.prepare('SELECT * FROM bank_accounts WHERE id=?').get(st.account_id);
@@ -178,7 +178,7 @@ function settle(lineId, u, body) {
     ? [{ account_code: bankCode, debit: amt, credit: 0, note: l.description || '' }, { account_code: contra, debit: 0, credit: amt, note: l.description || '' }]
     : [{ account_code: contra, debit: amt, credit: 0, note: l.description || '' }, { account_code: bankCode, debit: 0, credit: amt, note: l.description || '' }];
   const _mm = 'قيد تسوية بند كشف بنكي — ' + (l.description || l.ref || ('سطر ' + l.seq));
-  // موجة ١: العلم من الطلب أو من سطر الكشف — مش ثابت ١ (كان بيدفن قيود التسوية الحقيقية)
+  // موجة ١: العلم من الطلب أو من سطر الكشف — لا ثابت ١ (كان يدفن قيود التسوية الحقيقية)
   const e = GL.create({ entry_date: l.value_date || today(), memo: _mm, ref: 'BANK-' + l.id, currency: (acc && acc.currency) || BASE, is_test: (body && body.is_test) ? 1 : ((l && l.is_test) ? 1 : 0), lines }, u);
   D.db.prepare("UPDATE bank_statement_lines SET match_status='settled', match_type='settlement', matched_kind='gl_entry', matched_ref=?, matched_amount=?, matched_by=?, matched_at=? WHERE id=?").run(e.no, amt, (u && u.username) || null, nowISO(), l.id);
   logAct('settle', 'bank_statement_lines', lineRef(l), { after: { entry: e.no, amount: amt, contra } });
@@ -209,7 +209,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const rows = D.db.prepare('SELECT * FROM bank_statements' + (acc ? ' WHERE account_id=' + acc : '') + ' ORDER BY id DESC LIMIT 100').all();
     return send(res, 200, { statements: rows.map((s) => ({ id: s.id, account_id: s.account_id, period_from: s.period_from, period_to: s.period_to, opening: s.opening, closing: s.closing, status: s.status, imported_at: s.imported_at, summary: summary(s) })) }), true;
   }
-  if (method === 'GET' && p[1] === 'statement' && p[2]) { const v = statementView(p[2]); if (!v) throw nf('الكشف مش موجود'); return send(res, 200, v), true; }
+  if (method === 'GET' && p[1] === 'statement' && p[2]) { const v = statementView(p[2]); if (!v) throw nf('الكشف غير موجود'); return send(res, 200, v), true; }
   if (method === 'POST' && p[1] === 'statements' && !p[2]) { need(); return send(res, 200, createStatement(await readBody(req), u)), true; }
   if (method === 'POST' && p[1] === 'statement' && p[2] && p[3] === 'auto') { need(); return send(res, 200, autoMatch(p[2], u)), true; }
   if (method === 'POST' && p[1] === 'line' && p[2] && p[3] === 'match') { need(); const b = await readBody(req); return send(res, 200, setMatch(p[2], String(b.kind || 'ledger'), String(b.ref || ''), N(b.amount), u, 'manual')), true; }
@@ -219,4 +219,16 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   return false;
 }
 
-module.exports = { ensure, route, cashMovements, statementView, createStatement, autoMatch, settle, summary };
+// 2026-12-18 (قرار محمد: «الإقفال الشهري يشترط مطابقة بنكية»): مشاكل المطابقة لشهر معين.
+// القاعدة نفسها في bankrecon.js (نقية ومختبرة)؛ هنا قراءة من قاعدة البيانات فقط.
+function reconProblems(month) {
+  ensure();
+  const BR = require('./bankrecon');
+  let accounts = [], statements = [], lines = [];
+  try { accounts = D.db.prepare('SELECT id,code,label,active FROM bank_accounts').all(); } catch (e) { accounts = []; }
+  try { statements = D.db.prepare('SELECT id,account_id,period_from,period_to,imported_at,status FROM bank_statements').all(); } catch (e) { statements = []; }
+  try { lines = D.db.prepare('SELECT statement_id,match_status FROM bank_statement_lines').all(); } catch (e) { lines = []; }
+  return BR.problems({ accounts, statements, lines, month });
+}
+
+module.exports = { ensure, route, cashMovements, statementView, createStatement, autoMatch, settle, summary, reconProblems };

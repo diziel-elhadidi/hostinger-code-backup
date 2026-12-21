@@ -1,4 +1,4 @@
-// مستندات السواقين الاختيارية: تحليل مخدرات، فيش جنائي، تصريح دخول، تأشيرة (اختيارية: مفيش حاجة بتتقفل لو ناقصة)
+// مستندات السائقين الاختيارية: تحليل مخدرات، فيش جنائي، تصريح دخول، تأشيرة (اختيارية: لا شيء يُقفل إن كانت ناقصة)
 // 1) للسواق: كارت في شاشته (drvDocsPanel)   2) للموظفين: صفحة #/driverdocs (pageDriverDocs)
 (function () {
   const ST = { expired: ['منتهي', '#F8D7DA'], soon: ['قرب ينتهي', '#FFE699'], valid: ['ساري', '#D4EDDA'], none: ['من غير تاريخ انتهاء', '#ECEFF1'] };
@@ -11,7 +11,7 @@
     const file = h('input', { type: 'file', accept: '.pdf,.jpg,.jpeg,.png,.webp', class: 'dlg-in' }), exp = h('input', { type: 'date', class: 'dlg-in' }), er = h('div', { class: 'err' });
     modal('رفع: ' + kind + ' (اختياري)', h('div', {}, h('p', { class: 'muted', style: 'margin-top:0' }, 'الرفع اختياري، وتقدر تكمّل شغلك من غيره. PDF أو صورة، حتى 8 ميجا.'), file, h('label', { class: 'muted', style: 'display:block;margin-top:8px' }, 'تاريخ الانتهاء (اختياري)'), exp, er),
       [h('button', { class: 'btn', onclick: async (ev) => {
-        const f = file.files[0]; if (!f) { er.textContent = 'اختار ملف الأول'; return; } if (f.size > 8 * 1024 * 1024) { er.textContent = 'حجم الملف أكبر من 8 ميجا'; return; }
+        const f = file.files[0]; if (!f) { er.textContent = 'اختر ملفاً أولاً'; return; } if (f.size > 8 * 1024 * 1024) { er.textContent = 'حجم الملف أكبر من 8 ميجا'; return; }
         ev.target.disabled = true; er.textContent = '';
         try { await api('driver/profile-docs', { method: 'POST', body: { kind, name: f.name, data: await readB64(f), expiry: exp.value || '' } }); closeModal(); toast('تم رفع المستند'); done(); } catch (e) { er.textContent = e.message; ev.target.disabled = false; }
       } }, 'رفع')], 460);
@@ -23,10 +23,10 @@
     const draw = async () => {
       try {
         const r = await api('driver/profile-docs');
-        box.replaceChildren(h('h3', { style: 'margin:0 0 4px' }, 'مستنداتي (اختيارية)'), h('small', { class: 'muted' }, 'الشركة بتطلب المستندات دي من كل السواقين. دلوقتي اختيارية، ومش هتتأخر رحلتك لو ناقصة.'),
+        box.replaceChildren(h('h3', { style: 'margin:0 0 4px' }, 'مستنداتي (اختيارية)'), h('small', { class: 'muted' }, 'الشركة تطلب هذه المستندات من كل السائقين. وهي الآن اختيارية، ولن تتأخر رحلتك إن كانت ناقصة.'),
           ...r.items.map(it => h('div', { style: 'margin-top:10px;padding-top:8px;border-top:1px solid #eee' },
             h('div', {}, h('b', {}, it.kind), ' ', h('small', { class: 'muted' }, '(اختياري)')),
-            it.doc ? h('div', { style: 'margin:4px 0' }, reviewBadge(it.doc), expBadge(it.doc), h('small', { class: 'muted' }, it.doc.name)) : h('div', { class: 'muted', style: 'margin:4px 0' }, 'لسه ما رفعتهوش'),
+            it.doc ? h('div', { style: 'margin:4px 0' }, reviewBadge(it.doc), expBadge(it.doc), h('small', { class: 'muted' }, it.doc.name)) : h('div', { class: 'muted', style: 'margin:4px 0' }, 'لم ترفعه بعد'),
             h('button', { class: 'btn ghost sm', onclick: () => uploadDlg(it.kind, draw) }, it.doc ? 'استبدال' : 'رفع'))));
       } catch (e) { box.replaceChildren(h('div', { class: 'err' }, e.message)); }
     };
@@ -40,7 +40,7 @@
     const q = h('input', { class: 'dlg-in', placeholder: 'بحث باسم السواق أو الموبايل' }), flt = h('select', { class: 'dlg-in' }, [['', 'الكل'], ['missing', 'فيه مستند ناقص'], ['pending', 'مستني مراجعة'], ['expiring', 'منتهي أو قرب ينتهي']].map(([v, t]) => h('option', { value: v }, t)));
     const body = h('div', { class: 'tbl-wrap' });
     const cell = (d, it) => {
-      if (!it.doc) return h('td', {}, h('span', { class: 'muted' }, 'لسه'));
+      if (!it.doc) return h('td', {}, h('span', { class: 'muted' }, 'لم يتم بعد'));
       const x = it.doc; const ST1 = ST[x.state] || ST.none;
       return h('td', { style: 'background:' + (x.state === 'expired' ? '#F8D7DA' : x.state === 'soon' ? '#FFE699' : '') }, h('a', { href: '#', onclick: (ev) => { ev.preventDefault(); open(d, x); } }, x.review || 'مستني مراجعة'), h('div', { class: 'muted' }, ST1[0] + (x.expiry ? ' • ' + x.expiry : '')));
     };
@@ -56,10 +56,10 @@
       try { r = await api('driver-accounts/docs'); } catch (e) { body.replaceChildren(h('p', { class: 'err' }, e.message)); return; }
       const t = q.value.trim(), f = flt.value;
       const rows = r.drivers.filter(d => (!t || (d.name + ' ' + d.phone + ' ' + d.code).includes(t)) && (!f || (f === 'missing' && d.items.some(i => !i.doc)) || (f === 'pending' && d.items.some(i => i.doc && !i.doc.review)) || (f === 'expiring' && d.items.some(i => i.doc && (i.doc.state === 'expired' || i.doc.state === 'soon')))));
-      body.replaceChildren(h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', {}, 'السواق'), ...r.kinds.map(k => h('th', {}, k + ' (اختياري)')))), h('tbody', {}, rows.length ? rows.map(d => h('tr', {}, h('td', {}, h('b', {}, d.name), h('div', { class: 'muted' }, d.phone || d.code)), ...d.items.map(i => cell(d, i)))) : [h('tr', {}, h('td', { colspan: 5, class: 'muted' }, 'مفيش سواقين مطابقين'))])));
+      body.replaceChildren(h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', {}, 'السواق'), ...r.kinds.map(k => h('th', {}, k + ' (اختياري)')))), h('tbody', {}, rows.length ? rows.map(d => h('tr', {}, h('td', {}, h('b', {}, d.name), h('div', { class: 'muted' }, d.phone || d.code)), ...d.items.map(i => cell(d, i)))) : [h('tr', {}, h('td', { colspan: 5, class: 'muted' }, 'لا سائقين مطابقين'))])));
     };
     q.oninput = draw; flt.onchange = draw;
-    main.replaceChildren(h('h2', {}, 'مستندات السواقين'), h('p', { class: 'muted' }, 'المستندات دي مطلوبة من كل السواقين لكنها اختيارية دلوقتي. الأصفر: قرب ينتهي (خلال ' + r.alert_days + ' يوم). الأحمر: منتهي.'), h('div', { class: 'row', style: 'display:flex;gap:8px;margin:8px 0' }, q, flt), body);
+    main.replaceChildren(h('h2', {}, 'مستندات السواقين'), h('p', { class: 'muted' }, 'هذه المستندات مطلوبة من كل السائقين لكنها اختيارية الآن. الأصفر: قارب على الانتهاء (خلال ' + r.alert_days + ' يوم). الأحمر: منتهي.'), h('div', { class: 'row', style: 'display:flex;gap:8px;margin:8px 0' }, q, flt), body);
     draw();
   };
 })();

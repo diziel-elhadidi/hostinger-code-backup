@@ -14,7 +14,7 @@ const D = require('./db');
 function isOwner(u) {
   try { return require('./backupx').ownerNames().includes(String(u && u.username).toLowerCase()); } catch (e) { return false; }
 }
-// 2026-12-15: «ملك الشركة» = مفيش مالك في العمود ولا في جدول روابط الملاك النشِطة
+// 2026-12-15: «ملك الشركة» = لا مالك في العمود ولا في جدول روابط الملّاك النشطة
 function ownerLinkedSet() { const s = new Set(); try { for (const r of D.db.prepare("SELECT truck FROM truck_owner_links WHERE status='نشط'").all()) if (r && r.truck) s.add(String(r.truck)); } catch (e) {} return s; }
 function companyOwned(t, linked) { if (!t) return false; if (String(t.owner1 || '').trim() || String(t.owner2 || '').trim()) return false; return !(linked && linked.has(String(t.code || ''))); }
 function monthNow() { return new Date().toISOString().slice(0, 7); }
@@ -30,7 +30,7 @@ async function route(ctx) {
   if (await require('./periodlock').route(ctx)) return true;   // قفل الفترات: /api/periodlock (قرار محمد ٩ ديسمبر)
   if (p[0] !== 'caps') return false;
   if (!u) throw forbid('سجّل الدخول');
-  if (!isOwner(u)) throw forbid('سقف المصروف بيتحدده صاحب العربية بس — الشاشة دي للمالك.');
+  if (!isOwner(u)) throw forbid('سقف المصروف يحدده صاحب الشاحنة وحده — وهذه الشاشة للمالك.');
   const m = monthNow();
 
   if (p[1] === 'trucks' && method === 'GET' && !p[2]) {
@@ -49,11 +49,11 @@ async function route(ctx) {
     const code = String(p[2]).toUpperCase();
     const t = D.db.prepare('SELECT * FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(code);
     if (!t) throw nf('العربية غير موجودة');
-    if (!companyOwned(t, ownerLinkedSet())) throw forbid('العربية دي مملوكة لصاحب عربية خارجي — هو بس اللي يحدد سقفها من بوابته.');
+    if (!companyOwned(t, ownerLinkedSet())) throw forbid('هذه الشاحنة مملوكة لصاحب شاحنة خارجي — وهو وحده يحدد سقفها من بوابته.');
     const b = (await readBody(ctx.req)) || {};
     const raw = b.cap !== undefined ? b.cap : b.amount;
     const num = Number(String(raw === undefined || raw === null ? '' : raw).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, ''));
-    if (!Number.isFinite(num) || num < 0 || num > 1e9) throw bad('اكتب سقف شهري صحيح (اكتب 0 لو مش عايز سقف)');
+    if (!Number.isFinite(num) || num < 0 || num > 1e9) throw bad('اكتب سقفًا شهريًا صحيحًا (اكتب ٠ إن لم ترد سقفًا)');
     const val = num > 0 ? Math.round(num * 100) / 100 : null;
     const old = (t.expense_cap === null || t.expense_cap === undefined) ? null : Number(t.expense_cap);
     D.tx(() => {

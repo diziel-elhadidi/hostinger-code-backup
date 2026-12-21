@@ -10,7 +10,7 @@
 //   الموظف يشوف شغله بس حيث يوجد تكليف: السيلز عملاءه (موظف السيلز على العميل)، والأوبريشن شاحناته ونقلاتها (موظف الأوبريشن على الشاحنة).
 //   الحسابات والأسطول مفيهمش تكليف بالاسم، فالموظف يشوف شغل قسمه، والاعتماد لمدير القسم.
 //   بين الأقسام يعدّي الحد الأدنى اللازم بس: التشغيل يشوف اسم العميل والخط والبضاعة على أمر الشغل (من غير أسعار)،
-//   والمبيعات تشوف حالة نقلات عملائها (من غير بيانات المورد)، والحسابات تشوف النقلات والأطراف عشان الفواتير.
+//   والمبيعات ترى حالة نقلات عملائها (من غير بيانات المورد)، والحسابات ترى النقلات والأطراف لأجل الفواتير.
 const M = require('./meta'); const K = require('./compute'); const ROLES = require('./roles'); const D = require('./db');
 const LEAD = M.LEAD;                                   // دور مدير القسم → دور موظف قسمه
 const TOP = M.MANAGERS;                                // مدير النظام والمدير التنفيذي
@@ -22,12 +22,12 @@ function norm(r) {
   if (!r) return r;
   r.role_full = r.role_full || r.role;
   // 2026-12-15: normalizeRole اختفت من roles.js في بناء واحد → getUser رمى استثناء → كل طلب مصادَق رجع 500 لمدة ٢٨ ثانية.
-  // المصادقة مايصحّش تسقط عشان دالة مساعدة ناقصة: نطبع الدور زي ما هو، ونسجل مرة واحدة.
+  //   المصادقة لا يصح أن تسقط بسبب دالة مساعدة ناقصة: نطبع الدور كما هو، ونسجل مرة واحدة.
   let _n = null;
   try { if (typeof ROLES.normalizeRole === 'function') _n = ROLES.normalizeRole(r.role); }
   catch (e) { _n = null; }
   if (!_n) {
-    if (!_normWarned) { _normWarned = true; try { console.error('[scope] ROLES.normalizeRole مش موجودة — الدور بيتطبع زي ما هو'); } catch (x) {} }
+    if (!_normWarned) { _normWarned = true; try { console.error('[scope] ROLES.normalizeRole غير موجودة — يُطبع الدور كما هو'); } catch (x) {} }
     _n = { role: r.role, lead: false };
   }
   r.role = _n.role; r.lead = _n.lead;
@@ -38,6 +38,25 @@ const top = (u) => TOP.includes(ROLES.view(u).role);
 const sys = (u) => { if (!u || u.id == null) return true; if (ROLES.isUnknown(u)) return false; return !STAFF.has(ROLES.view(u).role); };          // حساب نظام (تطبيق عميل / مورد) أو دور خارجي: لا يُقيَّد هنا
 const mine = (row, u) => !!row && !!row.created_by && row.created_by === u.username;
 const emp = (u) => u.employee || null;
+
+// WP-06 (2026-12-20): نطاق المشاريع للستاف — الموظف اللي متسند على مشاريع في project_members
+// بيتقفل على شغل المشاريع دي (نقلات وأوامر شغل). مفيش صفوف = زي الأول (من غير تقييد).
+// ده اللي بيخلي «ربط الموظف بصلاحية على مشروع معين» قاعدة واحدة في السيرفر مش في الشاشة.
+function projectScope(u, c) {
+  if (!u || !u.username) return null;
+  c = c || K.computeAll();
+  c._projScope = c._projScope || new Map();
+  const key = String(u.username);
+  if (c._projScope.has(key)) return c._projScope.get(key);
+  let s = null;
+  try {
+    const rows = D.db.prepare("SELECT project FROM project_members WHERE username=? AND COALESCE(active,'نعم')<>'لا'").all(key);
+    if (rows.length) { s = new Set(rows.map((r) => String(r.project || '')).filter(Boolean)); if (!s.size) s = null; }
+  } catch (e) { s = null; }
+  c._projScope.set(key, s); return s;
+}
+const projOfOpRow = (o, c) => { const f = o && o.offer && c && c.maps && c.maps.off ? c.maps.off.get(o.offer) : null; return f ? (f.project || null) : null; };
+const inProject = (u, c, code) => { const s = projectScope(u, c); return !s || (!!code && s.has(String(code))); };
 
 // شاحنات موظف الأوبريشن (المكلَّف بها) وما يتبعها: موردين وملاك ومقطورات
 function opsSet(u, c) {
@@ -58,16 +77,18 @@ const RULES = {
   },
   leads(l, u) { return u.role === 'sales' && (u.lead || (!!emp(u) && l.sales_emp === emp(u)) || mine(l, u)); },
   offers(f, u, c) {
+    if (!inProject(u, c, f.project)) return false;   // WP-06: أوامر شغل مشاريعه بس
     if (u.role === 'fin_mgr') return true;   // 2026-12-07: المدير المالي بيشوف الطلبات بأسعارها
     if (u.role === 'operations') return true;                                             // أوامر الشغل وطلبات عروض الموردين (من غير أسعار العميل)
     if (u.role === 'sales') return mine(f, u) || (f.client ? see('parties', c.maps.par.get(f.client), u, c) : !!f.lead && see('leads', c.maps.lead.get(f.lead), u, c));
     return false;
   },
   operations(o, u, c) {
+    if (!inProject(u, c, projOfOpRow(o, c))) return false;   // WP-06: شغل مشروع مش من مشاريعه = مش شايفه
     if (u.role === 'fin_mgr') return true;   // 2026-12-07: كشوف الحساب محتاجة النقلات
     if (u.role === 'accountant') return true;
     if (u.role === 'sales') return see('parties', c.maps.par.get(o.client), u, c);
-    if (u.role === 'operations') return u.lead || (!!emp(u) && o.ops_emp === emp(u)) || !o.ops_emp || mine(o, u);   // PH-07-F15: النقلات من غير موظف أوبريشن بتظهر لقائمة الأوبريشن بوسم «غير مسندة»
+    if (u.role === 'operations') return u.lead || (!!emp(u) && o.ops_emp === emp(u)) || !o.ops_emp || mine(o, u);   // PH-07-F15: النقلات بدون موظف أوبريشن بتظهر لقائمة الأوبريشن بوسم «غير مسندة»
     return false;
   },
   trucks(t, u, c) { return u.role === 'data' || (u.role === 'operations' && (u.lead || opsSet(u, c).trucks.has(t.code))); },
@@ -79,7 +100,7 @@ const RULES = {
     return false;
   },
   shortages(x, u, c) { return mine(x, u) || see('operations', c.maps.ops.get(x.operation), u, c); },
-  // incidents-visible-all (قرار محمد 2026-12-10 عبر Main): النزاع حادث لازم يتشاف من كل دور عنده صلاحية قراءة النزاعات، مش يتخبى عن اللي اتبلّغ بيه. حقول الفلوس بتفضل مقنّنة بـfin
+  // incidents-visible-all (قرار محمد 2026-12-10 عبر Main): النزاع حادث يجب أن يُرى من كل دور عنده صلاحية قراءة النزاعات، لا أن يُخفى عن الذي أُبلغ به. حقول الفلوس تبقى مقنّنة بـfin
   incidents(x, u, c) { return mine(x, u) || ((M.entities.incidents.read || []).includes(u.role)); },
   custody(x, u) { return M.FINANCE.includes(u.role) || mine(x, u); },
   rent_bills(x, u, c) { return M.FINANCE.includes(u.role) || mine(x, u) || see('operations', c.maps.ops.get(x.operation), u, c); },   // فواتير الإيجار: الحسابات كلها، والتشغيل فواتير نقلاته
@@ -87,8 +108,8 @@ const RULES = {
   supplier_change_requests(x, u) { return u.role === 'data'; },
   driver_moves(x, u) { return u.role === 'data'; },
 };
-// D38: حسابات البوابة (مورد / عميل / سواق / وكيل) مش «حساب نظام» — كل واحد يشوف اللي ملكه هو بس.
-// قبل كده sys() كانت بترجّع true لأي دور خارج الستاف، فكل فحص ملكية (see/seeRow/seeCode) كان بيتعدّى.
+// D38: حسابات البوابة (مورد / عميل / سائق / وكيل) ليست «حساب نظام» — كل واحد يرى ما يملكه هو فقط.
+// قبل ذلك كانت sys() ترجع true لأي دور خارج الستاف، فكل فحص ملكية (see/seeRow/seeCode) كان يتعدى.
 const EXT_ROLES = ['portal', 'driver', 'agent'];
 const isExt = (u) => !!u && u.id != null && EXT_ROLES.includes(u.role);
 const ownParty = (u) => String((u && u.party) || '');
@@ -113,14 +134,16 @@ const EXTRULES = {   // ملكية الطرف لحسابات البوابة — 
 };
 // هل المستخدم يرى السجل ده؟ (فوق صلاحية قراءة الكيان نفسه)
 // TEST-VIEW (قرار محمد ١١ ديسمبر ٢٠٢٦): أي مستخدم حقيقي مايشوفش صف is_test=1.
-// مكانها هنا مش في computeAll لأن computeAll متكاشة بمفتاح إصدار القاعدة، ففلتر جوّاها بيتسرب بين المستخدمين.
+// مكانها هنا لا في computeAll لأن computeAll متكاشة بمفتاح إصدار القاعدة، ففلتر داخلها يتسرب بين المستخدمين.
 // الترتيب مقصود: قبل أي استثناء، لأن مدير النظام ونائبه بيعدّوا من غير فحص صلاحيات.
-// من غير مستخدم (وظايف ونظام) بيفضل شايف كل حاجة — الحماية لطلبات المستخدمين، والحارس الآلي بيثبت مفيش مسار بيسرّب.
+// من غير مستخدم (وظايف ونظام) يبقى يرى كل شيء — الحماية لطلبات المستخدمين، والحارس الآلي يثبت أنه لا مسار يسرّب.
 function testAllowed(u) {
   if (!u || u.id == null) return true;
-  if (D.isTestEnv()) return true;                     // بيئة التيست: كل حاجة زي ما هي
+  if (D.isTestEnv()) return true;                     //   بيئة التيست: كل شيء كما هو
   const st = (D.reqCtx.getStore && D.reqCtx.getStore()) || {};
-  if (st.show_test !== true) return false;            // ?show_test=1 بس
+  if (st.show_test !== true) return false;            // ?show_test=1 بس — ودي بوابة **الصف** مش بوابة فلتر SQL:
+  //   2026-12-19: فلتر SQL بيتخطى بـD.withTest() بس (شوف db.js showTest). الراوت اللي محتاج يعرض تيست
+  //   لازم withTest، مش reqCtx.show_test لوحدها.
   return ROLES.view(u).role === 'admin';              // ومدير النظام لوحده
 }
 function see(e, row, u, c) {
@@ -140,9 +163,12 @@ const seeCode = (e, code, u) => { const c = K.computeAll(); return see(e, rowOf(
 
 // ---------- اعتماد شغل القسم: مدير القسم يعتمد قسمه، والإدارة العليا تعتمد الكل ----------
 function canApprove(u, e, row) {
-  if (!u || u.id == null) return false; u = ROLES.view(u); if (ROLES.isUnknown(u)) return false; if (top(u)) return true;
-  // منع الاعتماد الذاتي: اللي أنشأ السجل مايعتمدوش بنفسه (created_by بالـusername وapproval_by بالاسم — بنقارن الاتنين)
+  if (!u || u.id == null) return false; u = ROLES.view(u); if (ROLES.isUnknown(u)) return false;
+  // منع الاعتماد الذاتي: الذي أنشأ السجل لا يعتمده بنفسه (created_by بالـusername وapproval_by بالاسم — نقارن الاثنين)
+  // 2026-12-18 (قرار محمد: أي ثغرة مالية أو أمنية تُقفل فورًا): الفحص قبل استثناء الإدارة العليا —
+  // الأدمن والتنفيذي لا يعتمدان سجلًا أنشآه. الاستثناء بقرار موثّق، لا بالكود.
   if (row && row.created_by) { const cb = String(row.created_by); if (cb === String(u.username || '') || cb === String(u.name || '')) return false; }
+  if (top(u)) return true;
   if (!u.lead) return false;
   if (u.role === 'sales') return e === 'offers' || (e === 'parties' && isClient(row));
   if (u.role === 'operations') return e === 'operations' && !(row && String(row.approval_note || '').startsWith('DUAL|'));   // عملية مدير الأوبريشن: اعتماد ثنائي من الإدارة العليا فقط
@@ -151,7 +177,7 @@ function canApprove(u, e, row) {
 }
 const approves = (_u) => { const u = ROLES.view(_u); if (ROLES.isUnknown(u)) return null; return top(u) ? { all: true } : !u.lead ? null : u.role === 'sales' ? { offers: true, parties: 'clients' } : u.role === 'operations' ? { operations: true } : u.role === 'data' ? { trucks: true, trailers: true, drivers: true, parties: 'suppliers' } : null; };
 // اعتمادات الفلوس (تسوية المورد، إلغاء قيد أو عهدة، اعتماد عهدة الأوبريشن، قرار العجز): مدير النظام ومدير الحسابات
-// p54h35 (قرار Main): اعتماد العهدة والتسوية لمدير الحسابات ومدير النظام وللمحاسب العادي كمان
+// p54h35 (قرار Main): اعتماد العهدة والتسوية لمدير الحسابات ومدير النظام وللمحاسب العادي أيضًا
 const acctApprove = (_u) => { const u = ROLES.view(_u); if (ROLES.isUnknown(u)) return false; return u.role === 'admin' || u.role === 'accountant'; };
 const moneyBoss = (_u) => { const u = ROLES.view(_u); if (ROLES.isUnknown(u)) return false; return u.role === 'admin' || (u.role === 'accountant' && !!u.lead); };
 // أي جانب من الأطراف يراه الدور: العملاء / الموردين والملاك
@@ -171,4 +197,15 @@ function scopedR(u, c) {
   return out;
 }
 
-module.exports = { norm, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };
+// 2026-12-18 (بند ١٧٣): مفاتيح صلاحيات مستقلة — مش أي موظف.
+// terms_edit: تعديل شروط النقل (waybill_terms و agreement_terms) للمالك والتنفيذي بس.
+const PERMS = { terms_edit: ['admin', 'executive'] };
+function hasPerm(_u, key) {
+  const u = ROLES.view(_u);
+  if (!u || ROLES.isUnknown(u)) return false;
+  const roles = PERMS[key];
+  return Array.isArray(roles) && roles.includes(u.role);
+}
+const termsEdit = (_u) => hasPerm(_u, 'terms_edit');
+
+module.exports = { norm, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, PERMS, hasPerm, termsEdit, projectScope, inProject, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };

@@ -1,7 +1,7 @@
 'use strict';
-// 2026-12-08 (قرار محمد عبر Main): مفيش نقلة تبدأ إلا بعد تحقق كامل من السواق.
-//   البوابات: رخصة سارية + رقم قومي مسجل + صورة وش مرجعية معتمدة من الأدمن (مستند في المستودع) + حساب السواق مش موقوف.
-//   الصورة نفسها مش بتتخزن على جدول السواق: بنحفظ رقم المستند (face_ref_doc) ومين اعتمده وامتى (face_ref_approved).
+// 2026-12-08 (قرار محمد عبر Main): لا نقلة تبدأ إلا بعد تحقق كامل من السائق.
+//   البوابات: رخصة سارية + رقم قومي مسجل + صورة وجه مرجعية معتمدة من الأدمن (مستند في المستودع) + حساب السائق غير موقوف.
+//   الصورة نفسها لا تُخزن على جدول السواق: نحفظ رقم المستند (face_ref_doc) ومن اعتمده ومتى (face_ref_approved).
 //   وقت بدء النقلة: سيلفي إجباري يتخزن في المستودع مربوط بالنقلة + الوقت والإحداثيات في سجل التحقق.
 //   مطابقة الوش الآلية مؤجلة (خدمة مدفوعة) — مكانها دالة واحدة: faceMatch.
 const D = require('./db');
@@ -16,25 +16,38 @@ try {
 
 const TRIP_ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 const WHY = {
-  driver: 'مفيش سواق مسند للنقلة',
-  account: 'حساب السواق موقوف أو مش مفعّل',
-  license: 'رخصة السواق منتهية أو مش مسجّلة',
-  nid: 'الرقم القومي مش مسجّل (14 رقم)',
-  face: 'مفيش صورة وش معتمدة — السواق يرفع صورته من مستنداته والأدمن يعتمدها',
+  driver: 'لا يوجد سائق مسند إلى النقلة',
+  account: 'حساب السائق موقوف أو غير مفعَّل',
+  license: 'رخصة السائق منتهية أو غير مسجَّلة',
+  nid: 'الرقم القومي غير مسجَّل (١٤ رقمًا)',
+  face: 'لا توجد صورة وجه معتمدة — يرفع السائق صورته من مستنداته ويعتمدها الأدمن',
+  // بند 384 (الموانع): رخصة + سجل + تأمين — التحقق على ديزل قبل أول نقلة. الرخصة متحققة فوق (license_exp)،
+  // دول الاتنين الباقيين: مستند السجل التجاري ومستند التأمين لازم يبقوا مرفوعين ومعتمدين من الأدمن.
+  registry: 'لا يوجد سجل تجاري/بطاقة معتمد — يرفعه السواق من مستنداته ويعتمده الأدمن',
+  insurance: 'لا يوجد تأمين معتمد — يرفعه السواق من مستنداته ويعتمده الأدمن',
 };
-// مطابقة الوش الآلية — مؤجلة بقرار محمد. null = مش متاحة؛ البوابة بتعتمد على الصورة المرجعية المعتمدة.
+// مطابقة الوجه الآلية — مؤجلة بقرار محمد. null = غير متاحة؛ البوابة تعتمد على الصورة المرجعية المعتمدة.
 function faceMatch(_selfieDoc, _refDoc) { return null; }
-const today = () => new Date().toISOString().slice(0, 10);
+const today = require('./cairoday').todayISO;   // PL-575: تاريخ القاهرة مش UTC
 // 2026-12-15 (قرار محمد عبر main): صورة الوش بتتقرا من مرفقات السواق المعتمدة — مش رقم مستند بيتكتب بإيد.
 // المرفق المعتمد اللي نوعه «صورة» (أو «صورة وش»/«وش»). ولو مفيش، بنقبل رقم المستند المعتمد المسجّل على السجل (توافق مع القديم).
 function faceDoc(d) {
   if (!d) return null;
   try {
-    const row = D.db.prepare("SELECT id, kind, stored FROM attachments WHERE entity='drivers' AND ref_code=? AND kind IN ('صورة','صورة وش','وش') AND COALESCE(review,'')='معتمد' ORDER BY id DESC LIMIT 1").get(String(d.code || ''));
+    const row = D.db.prepare("SELECT id, kind, stored FROM attachments WHERE entity='drivers' AND ref_code=? AND kind IN ('صورة','صورة وجه','وش') AND COALESCE(review,'')='معتمد' ORDER BY id DESC LIMIT 1").get(String(d.code || ''));
     if (row) return row;
   } catch (e) { }
   if (String(d.face_ref_doc || '').trim() && String(d.face_ref_approved || '').trim()) return { id: d.face_ref_doc, kind: 'legacy' };
   return null;
+}
+// بند 384/495 (الموانع): نفس أسلوب faceDoc فوق — مستند معتمد من نوع معيّن. بيتفعّل بعد إصلاح بند 495
+// (driver.js REVIEW_DOCS) اللي خلى "بطاقة / سجل تجاري" و"تأمين" قابلين للاعتماد فعليًا من الأدمن.
+function approvedDoc(d, kinds) {
+  if (!d) return null;
+  try {
+    const row = D.db.prepare("SELECT id, kind FROM attachments WHERE entity='drivers' AND ref_code=? AND kind IN (" + kinds.map(() => '?').join(',') + ") AND COALESCE(review,'')='معتمد' ORDER BY id DESC LIMIT 1").get(String(d.code || ''), ...kinds);
+    return row || null;
+  } catch (e) { return null; }
 }
 function gate(o, c) {
   const cc = c || require('./compute').computeAll();
@@ -47,12 +60,14 @@ function gate(o, c) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(exp) || exp < today()) missing.push('license');
     { const NG = require('./nidguard'); const nid = String(d.national_id || '').replace(/\s/g, ''); if (!/^\d{14}$/.test(nid) || (NG.isPh(d) && !NG.allowsPlaceholder())) missing.push('nid'); }   // 2026-12-09: الرقم المؤقت يعدّي على تيست بس
     if (!faceDoc(d)) missing.push('face');
+    if (!approvedDoc(d, ['بطاقة / سجل تجاري'])) missing.push('registry');   // بند 384: سجل تجاري/بطاقة معتمد
+    if (!approvedDoc(d, ['تأمين'])) missing.push('insurance');   // بند 384: تأمين معتمد
   }
   return { ok: missing.length === 0, missing, why: missing.map((k) => WHY[k]), driver: d || null };
 }
 function assert(o, c) {
   const g = gate(o, c);
-  if (!g.ok) { const e = new Error('النقلة مش هتبدأ قبل التحقق: ' + g.why.join(' · ')); e.status = 400; e.gate = g; throw e; }
+  if (!g.ok) { const e = new Error('لن تبدأ النقلة قبل التحقق: ' + g.why.join(' · ')); e.status = 400; e.gate = g; throw e; }
   return g;
 }
 // سجل بدء النقلة: سيلفي (مستند في المستودع) + الوقت + الإحداثيات
@@ -66,7 +81,7 @@ function logStart(o, { lat, lon, selfieDoc, byUser } = {}) {
 }
 // مفتاح التشغيل (قرار محمد عبر Main 2026-12-08): البوابة بتتفعل وتتقفل من إعدادات الشركة من غير نشر.
 // drvgate_enabled = المفتاح (مقفول افتراضيًا)، drvgate_drivers = قايمة أكواد سواقين. فاضية = البوابة على كل السواقين،
-// وفيه أكواد = البوابة بتشتغل على السواقين دول بس (تجربة على سواق واحد من غير ما نقفل الباقي).
+// وفيه أكواد = البوابة تعمل على هؤلاء السائقين فقط (تجربة على سائق واحد دون إغلاق الباقي).
 function cfg() {
   let S = {};
   try { S = D.getSettings() || {}; } catch (e) { S = {}; }

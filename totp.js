@@ -21,5 +21,5 @@ function verify(secret, code, lastStep, t = Date.now()) {
 }
 const uri = (secret, account, issuer) => `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(account)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 const hashCode = (c) => crypto.createHash('sha256').update(String(c).replace(/[\s-]/g, '').toUpperCase()).digest('hex');
-function newRecovery() { const codes = Array.from({ length: 8 }, () => { const r = crypto.randomBytes(5).toString('hex').toUpperCase(); return r.slice(0, 5) + '-' + r.slice(5); }); return { codes, hashes: codes.map(hashCode) }; }
+function newRecovery() { const codes = Array.from({ length: 10 }, () => { const r = crypto.randomBytes(5).toString('hex').toUpperCase(); return r.slice(0, 5) + '-' + r.slice(5); }); return { codes, hashes: codes.map(hashCode) }; }
 module.exports = { newSecret, verify, hotp, stepNow, uri, newRecovery, hashCode, b32encode, b32decode };

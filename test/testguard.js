@@ -3,10 +3,10 @@
 // TEST-GUARD — حارس ساكن لفلتر is_test (قرار محمد ١١ ديسمبر ٢٠٢٦)
 //   node test/testguard.js            → يفشل لو فيه استعلام جديد على جدول فيه is_test
 //                                       من غير D.noTest(...) أو تعليق // TEST-FILTER:
-//   node test/testguard.js --update   → بيكتب/بيحدّث test/test-allowlist.txt بالحالة الحالية
+//   node test/testguard.js --update   → يكتب/يحدّث test/test-allowlist.txt بالحالة الحالية
 //   node test/testguard.js --list     → بيطبع المتبقي (PENDING) مجموعة بالجدول
 //
-//   ليه الحارس ده: القاعدة نفسها في scope.js، لكن استعلامات SQL المباشرة مش بتمر عليها.
+//   سبب هذا الحارس: القاعدة نفسها في scope.js، لكن استعلامات SQL المباشرة لا تمر عليها.
 //   أي استعلام جديد على جداول التيست لازم ياخد قرار صريح، وإلا الاختبار بيفشل.
 // ============================================================================
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -43,9 +43,23 @@ for (const abs of files(ROOT, [])) {
 
 
 
+// 2026-12-18 (أمر main): خط أساس زي بوابة قيم المنطق — الحارس بيفشل على استعلام جديد
+// مش في الأساس، أو على واحد من الأساس اختفى. مش بيفشل على الـ٣٣٤ القديمة.
+const BASE_FILE = path.join(__dirname, 'testguard-baseline.json');
 const unhandled = hits.filter(h => !h.handled);
-const fresh = unhandled;
-const pending = [];
+let baseKeys = [];
+try { baseKeys = (JSON.parse(fs.readFileSync(BASE_FILE, 'utf8')).keys) || []; } catch (e) { baseKeys = []; }
+const baseSet = new Set(baseKeys);
+if (process.argv.includes('--write-baseline')) {
+  const keys = unhandled.map(h => h.k).sort();
+  fs.writeFileSync(BASE_FILE, JSON.stringify({ note: 'خط أساس استعلامات testguard — الحارس بيفشل على الجديد أو اللي اختفى. حدّثه بأمر مقصود بس.', count: keys.length, keys: keys }, null, 1) + '\n');
+  console.log('كتبت خط الأساس: ' + keys.length + ' استعلام → test/testguard-baseline.json');
+  process.exit(0);
+}
+const pending = unhandled.filter(h => baseSet.has(h.k));
+const fresh = unhandled.filter(h => !baseSet.has(h.k));
+const nowKeys = new Set(unhandled.map(h => h.k));
+const gone = [...baseSet].filter(k => !nowKeys.has(k));
 
 if (process.argv.includes('--list')) {
   const by = {};
@@ -58,10 +72,14 @@ if (process.argv.includes('--list')) {
 }
 
 console.log('استعلامات على جداول فيها is_test: ' + hits.length + ' · متعالجة: ' + hits.filter(h => h.handled).length + ' · PENDING: ' + pending.length + ' · جديدة: ' + fresh.length);
+if (gone.length) {
+  console.log('\nاستعلامات من خط الأساس اختفت (' + gone.length + ') — لو ده مقصود حدّث الأساس بـ--write-baseline:');
+  for (const k of gone.slice(0, 40)) console.log('  - ' + k);
+}
 if (fresh.length) {
   console.log('\nفشل: استعلامات جديدة على جداول فيها is_test من غير قرار (D.noTest أو // TEST-FILTER:):');
   for (const h of fresh) console.log('  ✗ ' + h.rel + ':' + h.line + ' [' + h.table + '] ' + h.text);
-  console.log('\nلو الاستعلام مش المفروض يتفلتر (كتابة/ترحيل/سكريبت) اكتب // TEST-FILTER: السبب فوقه.');
-  process.exit(1);
+  console.log('\nلو كان الاستعلام لا يُفترض أن يُفلتر (كتابة/ترحيل/سكريبت) فاكتب // TEST-FILTER: السبب فوقه.');
 }
-console.log('تمام: مفيش استعلام جديد من غير قرار.');
+if (fresh.length || gone.length) process.exit(1);
+console.log('تمام: مفيش استعلام جديد بدون قرار، ومفيش حاجة من خط الأساس اختفت.');

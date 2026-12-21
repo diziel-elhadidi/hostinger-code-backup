@@ -1,12 +1,12 @@
 'use strict';
-// خدمة الأكواد الموحّدة. دلوقتي: أكواد الإحالة للتسجيل (سواق، مالك/مورد، وكيل، موظف).
+// خدمة الأكواد الموحّدة. الآن: أكواد الإحالة للتسجيل (سائق، مالك/مورد، وكيل، موظف).
 // الفكرة: الأدمن يصدر كود لدور ورقم موبايل، يبعته للمستخدم يدوي على واتساب، والسيرفر يتحقق منه وقت التسجيل.
-//   - النظام هو اللي يولّد الكود. المستخدم عمره ما يختار أو يكتب كود من عنده.
+//   - النظام هو الذي يولّد الكود. المستخدم لا يختار ولا يكتب كودًا من عنده أبدًا.
 //   - الكود مربوط بالدور والرقم، ويتستخدم مرة واحدة، وله مدة صلاحية (إعداد referral_code_ttl_min).
 //   - متسلسل لكل دور (DRV-0007-...) وفيه جزء عشوائي غير قابل للتخمين.
 //   - التوليد والاستهلاك بيتموا داخل معاملة قاعدة بيانات (ذرّي) وبقيد UNIQUE يمنع التكرار.
-// مهم: كود الإحالة بيتحكم في مين يسجّل، لكنه مش بيثبت إن الرقم بتاع صاحبه (ده محتاج SMS لاحقاً).
-// الواجهة (issue / verify / consume) متقصودة تكون واحدة، عشان لما نركّب SMS OTP نبدّل التنفيذ من غير ما نغيّر المنادين.
+// مهم: كود الإحالة يتحكم في مَن يسجّل، لكنه لا يثبت أن الرقم لصاحبه (هذا يحتاج SMS لاحقًا).
+// الواجهة (issue / verify / consume) مقصودة أن تكون واحدة، حتى إذا ركّبنا SMS OTP نبدّل التنفيذ من غير أن نغيّر المنادين.
 const crypto = require('node:crypto'); const D = require('./db');
 
 // 2026-12-11: الجداول كانت ناقصة — issue/verify/consume كانوا بيرموا «no such table: referral_codes» فمفيش كود اشتغل فعلاً.
@@ -18,11 +18,11 @@ const KINDS = { driver: 'DRV', supplier: 'SUP', agent: 'AGT' };   // الموظ�
 const KIND_NAMES = { driver: 'سائق', supplier: 'مورد / مالك', agent: 'وكيل' };
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // من غير أحرف متشابهة (O/0 وI/1)
 const DEFAULT_TTL = 60, DEFAULT_REQUIRED = ['driver', 'supplier', 'agent'];
-const ST = { issued: 'صادر', used: 'مستخدم', revoked: 'ملغي' };   // "منتهي" بيتحسب من تاريخ الانتهاء
+const ST = { issued: 'صادر', used: 'مستخدم', revoked: 'ملغي' };   // «منتهي» يُحسب من تاريخ الانتهاء
 
 const num = (v, d) => (Number.isFinite(+v) && +v > 0 ? Math.trunc(+v) : d);
 const ttlMin = () => Math.min(10080, Math.max(5, num(D.getSettings().referral_code_ttl_min, DEFAULT_TTL)));
-// الأنواع اللي التسجيل فيها بيحتاج كود. العميل (فرد وشركة) من غير كود.
+// الأنواع التي تحتاج التسجيل فيها كودًا. العميل (فرد وشركة) من غير كود.
 function requiredKinds() { const s = D.getSettings().referral_required_kinds; const arr = Array.isArray(s) ? s : typeof s === 'string' ? s.split(',') : DEFAULT_REQUIRED; return arr.map((x) => String(x).trim()).filter((x) => KINDS[x]); }
 const required = (kind) => requiredKinds().includes(kind);
 
@@ -33,7 +33,7 @@ const pretty = (c) => { const x = norm(c); return /^[A-Z]{3}\d{4,}[A-Z0-9]{6}$/.
 // منع التخمين: محاولات التحقق بتتحدد بالـ IP وبالرقم
 const hits = new Map();
 function limited(key, max, ms) { const now = Date.now(); let r = hits.get(key); if (!r || now - r.t > ms) { r = { n: 0, t: now }; hits.set(key, r); } r.n++; if (hits.size > 5000) for (const [k, v] of hits) if (now - v.t > 3600000) hits.delete(k); return r.n > max; }
-const GENERIC = 'الكود غير صحيح أو منتهي أو مش مخصص لرقمك. اطلب كود جديد من الشركة.';
+const GENERIC = 'الكود غير صحيح أو منتهٍ أو غير مخصَّص لرقمك. اطلب كودًا جديدًا من الشركة.';
 
 const row = (id) => D.db.prepare('SELECT * FROM referral_codes WHERE id=?').get(id);
 const expired = (r) => r.status === 'issued' && new Date(r.expires_at).getTime() <= Date.now();
@@ -42,8 +42,8 @@ const view = (r) => ({ id: r.id, code: pretty(r.code), kind: r.kind, kind_name: 
 // ---- إصدار كود (للموظفين فقط، المنادي بيتأكد من الصلاحية) ----
 function issue({ kind, phone, agent, by, note, bad }) {
   if (!KINDS[kind]) throw bad('اختار نوع الحساب');
-  if (!phone) throw bad('رقم الموبايل غير صحيح. اكتبه 11 رقم، مثال: 01012345678');
-  if (D.db.prepare('SELECT 1 FROM users WHERE username=? OR phone=?').get(phone, phone)) throw bad('الرقم ده له حساب بالفعل');
+  if (!phone) throw bad('رقم الهاتف غير صحيح. اكتبه ١١ رقمًا، مثال: 01012345678');
+  if (D.db.prepare('SELECT 1 FROM users WHERE username=? OR phone=?').get(phone, phone)) throw bad('هذا الرقم له حساب بالفعل');
   const ttl = ttlMin(); const cap = Math.max(1, num(D.getSettings().referral_issue_max_per_hour, 20));
   const recent = D.db.prepare('SELECT COUNT(*) c FROM referral_codes WHERE issued_by=? AND issued_at>?').get(by, new Date(Date.now() - 3600000).toISOString()).c;
   if (recent >= cap) { const e = bad('وصلت للحد الأقصى لإصدار الأكواد في الساعة (' + cap + '). لو محتاج أكتر كلّم مدير النظام.'); e.capHit = true; if (typeof module.exports.onCap === 'function') module.exports.onCap(by, cap); throw e; }   // حماية من حساب موظف مخترق بيصدر أكواد بالجملة
@@ -61,7 +61,7 @@ function issue({ kind, phone, agent, by, note, bad }) {
   });
 }
 
-// ---- تحقق (بدون استهلاك). بيرجّع صف الكود أو بيرمي نفس الرسالة العامة لأي سبب، عشان ما نكشفش أي جزء صح ----
+// ---- تحقق (بدون استهلاك). يرجع صف الكود أو يرمي نفس الرسالة العامة لأي سبب، حتى لا نكشف أي جزء صحيح ----
 function verify({ code, phone, kind, ip, HttpErr, bad }) {
   if (limited('rc|' + (ip || '-'), 30, 600000) || limited('rp|' + phone, 10, 600000)) throw new HttpErr(429, 'محاولات كثيرة. حاول بعد شوية أو اطلب كود جديد من الشركة.');
   const c = norm(code); if (c.length < 10) throw bad(GENERIC);
@@ -69,7 +69,7 @@ function verify({ code, phone, kind, ip, HttpErr, bad }) {
   if (!r || r.status !== 'issued' || expired(r) || r.phone !== phone || r.kind !== kind) throw bad(GENERIC);
   return r;
 }
-// ---- استهلاك: لازم يتنادى جوه نفس معاملة إنشاء الحساب. UPDATE شرطي: لو اتستخدم قبل كده يبقى changes=0 ----
+// ---- استهلاك: يجب أن يُنادى داخل نفس معاملة إنشاء الحساب. UPDATE شرطي: إن استُخدم قبل ذلك فـchanges=0 ----
 function consume(id, signupInfo) {
   const r = D.db.prepare("UPDATE referral_codes SET status='used', used_at=?, used_phone=? WHERE id=? AND status='issued' AND expires_at>?").run(D.now(), signupInfo && signupInfo.phone || null, id, D.now());
   if (!r.changes) { const e = new Error(GENERIC); e.codeUsed = true; throw e; }   // المنادي بيحوّلها لخطأ 400
@@ -84,7 +84,7 @@ function revoke(id, by) {
   const r = row(id); if (!r) return null; if (r.status !== 'issued') return false;
   D.db.prepare("UPDATE referral_codes SET status='revoked' WHERE id=?").run(id); D.audit(by, 'referral_revoke', 'referral_codes', pretty(r.code), {}); return true;
 }
-// تجديد: نفس الكود بمدة جديدة (بس لو لسه ما اتستخدمش ولا اتلغى)
+// تجديد: نفس الكود بمدة جديدة (فقط إن لم يُستخدم ولم يُلغ بعد)
 function renew(id, by) {
   const r = row(id); if (!r) return null; if (r.status !== 'issued') return false;
   D.db.prepare('UPDATE referral_codes SET expires_at=? WHERE id=?').run(new Date(Date.now() + ttlMin() * 60000).toISOString(), id); D.audit(by, 'referral_renew', 'referral_codes', pretty(r.code), {}); return true;
@@ -95,7 +95,7 @@ function whatsappText(r, company) { return `السلام عليكم، ده كو�
 
 // ===== تأكيد ملكية رقم الموبايل (مرحلة ١: توليد الكود هنا، والإرسال يدوي على واتساب الشركة) =====
 // السواق يطلب كود من تطبيقه، الموظف يولّده ويبعته بإيده على واتساب، والسواق يكتبه فيتعلّم رقمه «متأكد».
-// الكود نفسه مش بيتخزن: الهاش بس، والنص بيظهر مرة واحدة للموظف وقت التوليد. مفيش قفل لأي حساب هنا.
+// الكود نفسه لا يُخزَّن: الهاش فقط، والنص يظهر مرة واحدة للموظف وقت التوليد. لا قفل لأي حساب هنا.
 const PV = { TTL_MIN: 24 * 60, MAX_TRIES: 5, COOLDOWN: 60 * 1000, MAX_REQ_HOUR: 3, GEN_CAP_HOUR: 60 };
 D.db.exec(`CREATE TABLE IF NOT EXISTS phone_verify (user_id INTEGER PRIMARY KEY, phone TEXT NOT NULL, hash TEXT, expires INTEGER, attempts INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'requested', req_count INTEGER NOT NULL DEFAULT 1, req_window INTEGER NOT NULL, requested_at INTEGER NOT NULL, generated_at INTEGER, generated_by TEXT, sent_at INTEGER, sent_by TEXT, used_at INTEGER)`);
 try { if (!D.db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'phone_verified')) D.db.exec('ALTER TABLE users ADD COLUMN phone_verified INTEGER NOT NULL DEFAULT 0'); } catch {}
@@ -111,7 +111,7 @@ function pvState(u) {
 }
 function pvRequest(u) {
   const phone = pvPhone(u);
-  if (!phone || phone.length < 10) throw new Error('مفيش رقم موبايل مسجل على حسابك. كلّم الإدارة تسجّله الأول.');
+  if (!phone || phone.length < 10) throw new Error('لا يوجد رقم هاتف مسجَّل على حسابك. تواصل مع الإدارة لتسجيله أولًا.');
   const st = pvState(u); if (st.verified) return { ok: true, already: true, state: st };
   const now = Date.now(); const r = pvRow(u.id);
   if (r && now - (r.requested_at || 0) < PV.COOLDOWN) return { ok: true, cooldown: Math.ceil((PV.COOLDOWN - (now - (r.requested_at || 0))) / 1000), state: st };
@@ -127,9 +127,9 @@ function pvWhatsapp(u, phone, code, exp) {
 }
 function pvGenerate(userId, by) {
   const u = D.db.prepare('SELECT id,username,name,phone,role,active,phone_verified FROM users WHERE id=?').get(+userId);
-  if (!u || !u.active) throw new Error('الحساب مش موجود أو معطّل');
-  if (u.role !== 'driver') throw new Error('تأكيد الرقم لحسابات السواقين بس دلوقتي');
-  const phone = pvPhone(u); if (!phone || phone.length < 10) throw new Error('مفيش رقم مسجّل على الحساب ده');
+  if (!u || !u.active) throw new Error('الحساب غير موجود أو معطَّل');
+  if (u.role !== 'driver') throw new Error('تأكيد الرقم لحسابات السائقين فقط الآن');
+  const phone = pvPhone(u); if (!phone || phone.length < 10) throw new Error('لا يوجد رقم مسجَّل على هذا الحساب');
   if (u.phone_verified) throw new Error('رقم السواق متأكد بالفعل');
   const cap = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='phone_verify_code_gen' AND at>?").get(new Date(Date.now() - 3600000).toISOString()).c;
   if (cap >= PV.GEN_CAP_HOUR) throw new Error('عدد كبير من توليد الأكواد في ساعة. حاول بعد شوية.');
@@ -140,17 +140,17 @@ function pvGenerate(userId, by) {
 }
 function pvSent(userId, by) {
   const r = D.db.prepare('SELECT user_id,status FROM phone_verify WHERE user_id=?').get(+userId);
-  if (!r || r.status !== 'ready') throw new Error('مفيش كود جاهز للإرسال على الحساب ده');
+  if (!r || r.status !== 'ready') throw new Error('لا يوجد كود جاهز للإرسال على هذا الحساب');
   D.db.prepare('UPDATE phone_verify SET sent_at=?, sent_by=? WHERE user_id=?').run(Date.now(), by, +userId);
   D.audit(by, 'phone_verify_sent', 'users', String(userId), {});
   return { ok: true };
 }
 function pvConfirm(u, code) {
   const r = pvRow(u.id); const c = String(code || '').replace(/\D/g, '');
-  if (!r || r.status !== 'ready' || !r.hash) throw new Error('مفيش كود شغّال. اطلب كود جديد من الشركة.');
+  if (!r || r.status !== 'ready' || !r.hash) throw new Error('لا يوجد كود فعّال. اطلب كودًا جديدًا من الشركة.');
   if (!r.expires || Date.now() > r.expires) throw new Error('الكود انتهت صلاحيته. اطلب كود جديد من الشركة.');
-  if ((r.attempts || 0) >= PV.MAX_TRIES) throw new Error('محاولات كتير على الكود ده. اطلب كود جديد.');
-  if (c.length !== 6) throw new Error('اكتب الكود 6 أرقام.');
+  if ((r.attempts || 0) >= PV.MAX_TRIES) throw new Error('محاولات كثيرة على هذا الكود. اطلب كودًا جديدًا.');
+  if (c.length !== 6) throw new Error('اكتب الكود المكوَّن من ٦ أرقام.');
   const a = Buffer.from(pvHash(u, r.phone, c)), b = Buffer.from(r.hash);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) { D.db.prepare('UPDATE phone_verify SET attempts=attempts+1 WHERE user_id=?').run(u.id); D.audit(u.username, 'phone_verify_fail', 'users', u.username, { tries: (r.attempts || 0) + 1 }); throw new Error('الكود غلط. راجع الرسالة وجرّب تاني، أو اطلب كود جديد من الشركة.'); }
   D.db.prepare("UPDATE phone_verify SET status='used', used_at=? WHERE user_id=?").run(Date.now(), u.id);
@@ -171,7 +171,7 @@ try {
   const addD = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   D.db.prepare("UPDATE users SET pv_grace=? WHERE role='driver' AND COALESCE(phone_verified,0)=0 AND pv_grace IS NULL AND substr(created_at,1,10) < ?").run(addD(PV_ACTIVATION, 7), PV_ACTIVATION);   // الموجودين قبل التفعيل: 7 أيام
 } catch {}
-const pvToday = () => new Date().toISOString().slice(0, 10);
+const pvToday = require('./cairoday').todayISO;   // PL-575: تاريخ القاهرة مش UTC
 const pvGraceOf = (u) => { const r = D.db.prepare('SELECT pv_grace FROM users WHERE id=?').get(u.id); return r ? r.pv_grace : null; };
 function pvLocked(u) {
   if (!u || u.role !== 'driver') return false;
@@ -186,6 +186,6 @@ module.exports = { KINDS, KIND_NAMES, required, requiredKinds, ttlMin, issue, ve
 // ---------- تشغيل مؤقّت الإحالة مع الإقلاع ----------
 // referral.js بيسجّل مكافأة على كل رحلة مقفولة من مؤقّت كل ٣٠ دقيقة. الموديول ده كان
 // بيتحمّل كسول (growth.js بيعمله require جوه مسار الشاشة)، فالمؤقّت ما كانش بيبدأ غير لما
-// حد يفتح مركز النمو — يعني المكافآت ما كانتش بتتسجل لوحدها. codes.js بيتحمّل مع إقلاع
+// أحدهم يفتح مركز النمو — أي أن المكافآت لم تكن تُسجَّل وحدها. codes.js يُحمَّل مع الإقلاع
 // السيرفر (server.js)، فبنبدأ المؤقّت من هنا. start() آمن لو اتندى أكتر من مرة.
 try { require('./referral').start(); } catch (e) { try { console.error('referral start:', e.message); } catch (x) { } }

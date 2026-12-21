@@ -2165,6 +2165,9 @@ html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::pla
 html[data-theme="dark"] input[readonly],html[data-theme="dark"] input:disabled,html[data-theme="dark"] select:disabled{background:var(--id-card);color:var(--id-muted)}
 html[data-theme="dark"] table{background:transparent;color:var(--id-text)}
 html[data-theme="dark"] th{background:var(--id-brand-line);color:var(--id-text-2);border-color:var(--id-line)}
+/* 2026-12-20: هيدر الجداول في الوضع الغامق — قاعدة الهوية `body.brand.lx thead th` أسبقيتها (0,2,2) وبتغلب `html[data-theme="dark"] th` (0,1,1)، فالنص بيطلع كحلي على كحلي. الحل: نفس القاعدة بسكوب الغامق وبأسبقية أعلى، من غير !important. */
+html[data-theme="dark"] body.brand.lx thead th,
+html[data-theme="dark"] body.brand.lx .mini th{background:var(--id-brand-soft);color:var(--id-text);border-color:var(--id-line)}
 html[data-theme="dark"] td{border-color:var(--id-line);color:var(--id-text)}
 html[data-theme="dark"] tr:nth-child(even) td{background:var(--id-card)}
 html[data-theme="dark"] tr:hover td{background:var(--id-brand-line)}
@@ -3065,3 +3068,5 @@ html[data-theme="dark"] body.brand.lx .shell:not(.open) .side .brand a.dz-logo{
 /* 2026-12-14 labels */
 
 /* 2026-12-14 hide datagaps nav */
+.lx-disc{grid-column:1/-1;font-size:13.5px;line-height:1.75;color:#C9D6E0;margin:0;padding-top:8px;border-top:1px solid rgba(255,255,255,.1)}
+@media (max-width:640px){.lx-disc{font-size:12.5px}}

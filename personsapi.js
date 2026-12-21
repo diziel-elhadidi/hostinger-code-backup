@@ -25,7 +25,7 @@ async function route(ctx) {
   if (method === 'POST' && !p[1]) {
     if (!canWrite) throw forbid();
     const b = await readBody(req);
-    // 2026-12-11: create() بيرمي Error عادي بـstatus=400 — من غير التحويل ده السيرفر بيرد 500 «خطأ داخلي» على جسم ناقص
+    // 2026-12-11: create() يرمي Error عاديًا بـstatus=400 — وبدون هذا التحويل يرد السيرفر 500 «خطأ داخلي» على جسم ناقص
     let row; try { row = P.create(b, u.username); } catch (e) { if (e && e.status && Number(e.status) < 500) throw bad(e.message); throw e; }
     return send(res, 200, { ok: true, person: { code: row.code, name: row.name, kind: row.kind } }), true;
   }
@@ -40,7 +40,7 @@ async function route(ctx) {
     const row = D.db.prepare('SELECT * FROM persons WHERE code=?').get(p[1]);
     if (!row) throw nf('الشخص غير موجود');
     const NG = require('./nidguard');
-    const links = D.db.prepare('SELECT entity_type,entity_code,role,created_at FROM person_links WHERE person_code=? ORDER BY id').all(p[1]);
+    const links = D.db.prepare('SELECT entity_type,entity_code,role,created_at FROM person_links WHERE person_code=? ORDER BY id').all(p[1]).map((l) => Object.assign({}, l, { role: l.role === 'المسؤول اللي فاتح الحساب' ? 'المسؤول الذي فتح الحساب' : l.role }));   // العرض فصحى، والمخزّن زي ما هو
     return send(res, 200, { person: Object.assign({}, row, { national_id: NG.shown(row) }), links }), true;
   }
   return false;

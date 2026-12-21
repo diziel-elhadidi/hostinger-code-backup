@@ -1,8 +1,8 @@
 'use strict';
 // offer-cost.js (2026-12-10) — تقدير تكلفة المورد لعرض، بنفس ترتيب compute.js وبنفس قوته:
 // نقلات العرض المنفذة ← عرض مورد مقبول ← أقل عرض مورد ← متوسط آخر 5 نقلات على نفس الخط **بنفس الحمولة**.
-// 2026-12-10: إصلاح ٣ عيوب: (1) كان بيقرا عمود supplier_price غير موجود فالمصدر الأول كان كود ميت،
-// (2) كان بيقارن سعر الطن بتكلفة النقلة من غير تحويل، (3) مكانش فيه فرع متوسط الخط اللي في الشاشة.
+// 2026-12-10: إصلاح ٣ عيوب: (1) كان يقرأ عمود supplier_price غير موجود فالمصدر الأول كان كود ميت،
+// (2) كان يقارن سعر الطن بتكلفة النقلة من غير تحويل، (3) لم يكن فيه فرع متوسط الخط الذي في الشاشة.
 const D = require('./db');
 const N = (v) => (v == null || v === '' || isNaN(+v)) ? null : +v;
 const round2 = (v) => Math.round(v * 100) / 100;
@@ -12,7 +12,7 @@ const perTruck = (q, tons) => { const p = N(q.price); if (p == null) return null
 const avg = (a) => a.length ? round2(a.reduce((x, y) => x + y, 0) / a.length) : null;
 
 // سعر النقلة الواحدة من العرض: لو العرض متسعّر بالطن (unit_price موجود ووحدة الحساب «طن»)
-// بنحوّله لسعر شاحنة = سعر الطن × حمولة الشاحنة الواحدة. غير كده السعر هو سعر الشاحنة زي ما هو (compute.js:312).
+// نحوّله لسعر شاحنة = سعر الطن × حمولة الشاحنة الواحدة. غير ذلك السعر هو سعر الشاحنة كما هو (compute.js:312).
 function pricePerTruck(f) {
   const p = N(f.price); if (p == null) return null;
   const up = N(f.unit_price), tons = N(f.tons), trucks = N(f.trucks_needed) > 0 ? N(f.trucks_needed) : 1;
@@ -20,7 +20,7 @@ function pricePerTruck(f) {
   return p;
 }
 
-// نقلات كل العروض بحساب compute.js نفسه (نفس supplier_price اللي في الشاشة) — مش عمود في القاعدة
+// نقلات كل العروض بحساب compute.js نفسه (نفس supplier_price الموجود في الشاشة) — لا عمود في القاعدة
 function opsAll() { try { const C = require('./compute'); const K = C && C.computeAll ? C.computeAll() : null; return (K && K.R && K.R.operations) || []; } catch (e) { return []; } }
 
 // متوسط آخر 5 نقلات مقفلة على نفس الخط ونفس عملة المورد — بنفس الحمولة، وبعدها أقرب حمولة ±30%، وبعدها كل الحمولات
@@ -39,12 +39,12 @@ function laneAvg(f, tons, cur) {
 }
 
 function estimate(code) {
-  const f = D.db.prepare('SELECT code,price,unit_price,unit,tons,trucks_needed,currency,s_currency,from_place,to_place FROM offers WHERE code=?').get(code);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+  const f = D.db.prepare('SELECT code,price,unit_price,unit,tons,trucks_needed,currency,s_currency,from_place,to_place FROM offers WHERE code=?').get(code);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
   if (!f) return { ok: false, why: 'offer_not_found' };
   const price = pricePerTruck(f);
   const cur = f.s_currency || f.currency || null;
   let cost = null, src = '';
-  // 1) نقلات العرض نفسه (بالحساب المحسوب مش بعمود مخزّن)
+  //   1) نقلات العرض نفسه (بالحساب المحسوب لا بعمود مخزّن)
   try {
     const tr = opsAll().filter((o) => o.offer === code && o.supplier_price != null && o._due !== false);
     if (tr.length) { cost = avg(tr.map((o) => o.supplier_price)); src = '\u0646\u0642\u0644\u0627\u062a \u0627\u0644\u0639\u0631\u0636 \u0627\u0644\u0645\u0646\u0641\u0630\u0629'; }

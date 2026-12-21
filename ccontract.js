@@ -3,7 +3,7 @@
 // 2026-12-07: توسيع العقد — كمية + مدة + شروط + طريقة سداد + أساس السعر + صلاحية العرض + رقم عقد متسلسل.
 const D = require('./db');
 const READ_ROLES = ['admin', 'executive', 'sales_mgr', 'sales'];   // 7 ديسمبر: العمليات اتشالت من تسعير عقود العملاء
-const PRICE_ROLES = ['admin', 'executive'];   // 2026-12-11 (قرار محمد عبر الأب): الأوبريشن مش بيسعّر عقود — الشروط التجارية مع المبيعات/الإدارة
+const PRICE_ROLES = ['admin', 'executive'];   // 2026-12-11 (قرار محمد عبر الأب): الأوبريشن لا يسعّر عقودًا — الشروط التجارية مع المبيعات/الإدارة
 const CUR = ['EGP', 'SAR', 'USD', 'AED'];
 const BASIS = ['trip', 'ton', 'month', 'total'];
 const BASIS_AR = { trip: 'للنقلة', ton: 'للطن', month: 'للشهر', total: 'إجمالي العقد' };
@@ -42,7 +42,9 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     if (!PRICE_ROLES.includes(String(u.role))) throw forbid('تسعير العقود للعمليات والإدارة بس');
     const c = D.db.prepare('SELECT * FROM client_contracts WHERE id=?').get(+p[1]);
     if (!c) throw nf('العقد غير موجود');
-    if (c.status === 'مرفوض') throw bad('العقد مرفوض — مش هيتسعّر.');
+    if (c.status === 'مرفوض') throw bad('العقد مرفوض — لن يُسعّر.');
+    // UJ-CT-03: العقد الموقّع ملف ثابت — مفيش إعادة تسعير بعد التوقيع (البصمة هي المرجع)
+    try { require('./contractsign').assertEditable(c.id); } catch (e) { throw bad(e.message); }
     const b = await readBody(req);
     const price = Number(b.price);
     if (!(price > 0)) throw bad('اكتب السعر (رقم أكبر من صفر)');
@@ -79,7 +81,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     if (!c) throw nf('العقد غير موجود');
     const b = await readBody(req);
     const note = clip(b.note, 300);
-    if (note.length < 3) throw bad('اكتب سبب الرفض (هيظهر للعميل)');
+    if (note.length < 3) throw bad('اكتب سبب الرفض (سيظهر للعميل)');
     D.db.prepare("UPDATE client_contracts SET status='مرفوض', price_note=?, price_by=?, price_at=? WHERE id=?").run(note, u.username, D.now(), c.id);
     D.audit(u.username, 'contract_reject', 'client_contracts', String(c.id), { note });
     try {

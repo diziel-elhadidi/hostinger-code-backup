@@ -1,6 +1,6 @@
 'use strict';
 // المقر التفاعلي — حالة الوكلاء الحقيقية: جدولين + heartbeat بتوكن سري + قراءة عامة للشاشة.
-// الحالة اللي الشاشة بتعرضها derived من قائمة المهام، مش مبلّغة من الوكيل.
+// الحالة التي تعرضها الشاشة derived من قائمة المهام، لا مبلّغة من الوكيل.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -42,14 +42,6 @@ ensure();
 
 function hbToken() {   // توكن AI HQ من خزنة الأسرار (مشفّر ومتسجل الوصول) — باتش مرحلة (د)
   return require('./secrets').get('aihq_hb_token', { actor: 'system', why: 'aihq heartbeat token check' });
-}
-function ensureToken() {
-  let t = hbToken();
-  if (!t) {
-    t = crypto.randomBytes(24).toString('hex');
-    require('./secrets').set('aihq_hb_token', t, { actor: 'system', why: 'auto-generated heartbeat token' });
-  }
-  return t;
 }
 
 function layout() {
@@ -116,12 +108,12 @@ function payload() {
     seen.add(key);
     const r = byKey[key];
     const d = r ? deriveState(r, nowMs) : { state: 'stopped', label: 'واقف', stale: true };
-    const noPulse = d.stale;   // مفيش نبض حديث = «لا يوجد نبض»، مش «واقف»
+    const noPulse = d.stale;   // لا نبض حديث = «لا يوجد نبض»، لا «واقف»
     return Object.assign({}, a, {
       status: noPulse ? 'idle' : d.state,
       status_label: noPulse ? 'لا يوجد نبض' : ((r && String(r.state_label || '').trim()) || d.label),
       state_source: 'derived',
-      current_task: r && !d.stale ? (r.current_task || '') : (r ? '' : 'مفيش heartbeat'),
+      current_task: r && !d.stale ? (r.current_task || '') : (r ? '' : 'لا توجد نبضة (heartbeat)'),
       has_pulse: !!(r && !d.stale),
       pulse_label: (r && !d.stale) ? 'نبض حديث' : 'لا يوجد نبض',
       last_heartbeat: r ? r.last_heartbeat : null,
@@ -134,7 +126,7 @@ function payload() {
   for (const r of rows) {
     if (seen.has(r.agent_key)) continue;
     const d = deriveState(r, nowMs);
-    // صفوف مش في اللّايوت ومفيهاش نبض حديث = بيانات قديمة، مش وكلاء على الشاشة
+    // صفوف ليست في اللّايوت ولا نبض حديث لها = بيانات قديمة، لا وكلاء على الشاشة
     if (d.stale) { hidden_stale++; continue; }
     unmapped++;
     agents.push({
@@ -173,17 +165,19 @@ function payload() {
 
 // ---- شاشة المقر: القرارات + الأقسام + المستشارين + نسبة المشروع (من نفس قاعدة النظام) ----
 // الأقسام: عمود tasks.dept لو موجود ومليان، وإلا من وظيفة المكلّف (نفس قاعدة صفحة الأقسام)
-const HQ_ROLE_DEPT = { 'سيلز': 'sales', 'أوبريشن': 'ops', 'محاسب': 'acc', 'إدارة': 'exec', 'مدير تنفيذي': 'exec', 'مسؤول بيانات': 'data', 'صيانة': 'maint', 'تسويق': 'mkt', 'أمن': 'sec', 'تقنية': 'it' };
+// 2026-12-19 (قرار المستخدم): الأقسام الـ١٧ هي مصدر العدّ الوحيد — tasks.dept. الخريطة دي للعرض/الفلترة بس.
+const ROLE_HUB = { 'سيلز': 'المبيعات والعملاء', 'أوبريشن': 'التشغيل', 'محاسب': 'المالية والتحصيل', 'إدارة': 'حوكمة', 'مدير تنفيذي': 'حوكمة', 'مسؤول بيانات': 'البيانات والتقارير', 'صيانة': 'الأسطول', 'تسويق': 'التسويق', 'أمن': 'الأمن والـIT', 'تقنية': 'الأمن والـIT' };
+const DEPT_LIST = (require('./meta').FIXED || {}).task_depts || [];
 const hqHasCol = (t, c) => { try { return D.db.prepare('PRAGMA table_info("' + t + '")').all().some(r => String(r.name) === c); } catch (e) { return false; } };
 function hqExtra() {
   const TASKS_DEPT = hqHasCol('tasks', 'dept'), TASKS_PCT = hqHasCol('tasks', 'pct');
   let emps = [];
   try { emps = D.db.prepare('SELECT code,name,role,status FROM employees').all(); } catch (e) { emps = []; }
   const roleOf = {}; for (const e of emps) roleOf[String(e.code || '').trim()] = String(e.role || '');
-  const deptOfEmp = (code) => HQ_ROLE_DEPT[roleOf[String(code || '').trim()]] || '';
+  const deptOfEmp = () => '';   // 2026-12-19: مفيش استنتاج قسم من الدور — القسم من tasks.dept بس
   let tks = [];
   try { tks = D.db.prepare('SELECT code,title,status,assignee,created_at,done_at,updated_at,due' + (TASKS_DEPT ? ',dept' : '') + (TASKS_PCT ? ',pct' : '') + ' FROM tasks').all(); } catch (e) { console.error('hq tasks read', e && e.message); tks = []; }
-  const allTasks = tks.map(t => Object.assign({}, t, { dept: (TASKS_DEPT && String(t.dept || '').trim()) ? String(t.dept).trim() : deptOfEmp(t.assignee), pct: TASKS_PCT ? (t.pct || 0) : 0 }));
+  const allTasks = tks.map(t => Object.assign({}, t, { dept: (TASKS_DEPT && String(t.dept || '').trim()) ? String(t.dept).trim() : '', pct: TASKS_PCT ? (t.pct || 0) : 0 }));
   const isDone = (s) => /^(منفذ|منفذة|مكتملة)$/.test(String(s || ''));
   const by = {}; for (const t of allTasks) { const k = String(t.assignee || '').trim(); if (!k) continue; (by[k] = by[k] || []).push(t); }
   const org = emps.map((e) => {
@@ -196,8 +190,9 @@ function hqExtra() {
     return { code: e.code, name: e.name, role: e.role || '', status: e.status || '', dept, tasks: list.length, done, open: list.length - done, pct, last_at: last ? new Date(last).toISOString() : null, ai: /\(AI\)/.test(String(e.name)) };
   });
   const tbp = {}; for (const t of allTasks) { const k = String(t.assignee || '').trim(); if (!k) continue; (tbp[k] = tbp[k] || []).push({ code: t.code, title: t.title, status: t.status, due: t.due, dept: t.dept, pct: t.pct, at: t.updated_at || '' }); }
-  const dc = {}; allTasks.forEach((t) => { const k = t.dept; if (!k) return; dc[k] = dc[k] || { dept: k, total: 0, done: 0 }; dc[k].total++; if (isDone(t.status)) dc[k].done++; });
-  const deptStats = Object.keys(dc).map((k) => dc[k]);
+  const dc = {}; for (const d of DEPT_LIST) dc[d] = { dept: d, total: 0, done: 0 };   // الـ١٧ قسم كلهم بيظهروا حتى لو صفر
+  allTasks.forEach((t) => { const k = t.dept; if (!k) return; dc[k] = dc[k] || { dept: k, total: 0, done: 0 }; dc[k].total++; if (isDone(t.status)) dc[k].done++; });
+  const deptStats = Object.keys(dc).map((k) => dc[k]).sort((a, b) => b.total - a.total || String(a.dept).localeCompare(String(b.dept), 'ar'));
   let decs = [], decisionStats = null;
   try {
     decs = D.db.prepare('SELECT id,text,decided_by,decided_at,source,dept,task_id,artifact_url,status,needs_analysis,to_ref,routing_reason FROM decisions ORDER BY id DESC LIMIT 40').all();
@@ -223,7 +218,7 @@ function hqExtra() {
   return { org, tasks_by_person: tbp, decisions: decs, decision_stats: decisionStats, dept_stats: deptStats, all_tasks: allTasks, advisors: advisors, warnings: warnings, opinions: opinions, project: project };
 }
 
-// غرفة تحكم المالك: الجلسات المفتوحة دلوقتي (قراءة بس) — مالك/أدمن/تنفيذي
+// غرفة تحكم المالك: الجلسات المفتوحة الآن (قراءة فقط) — مالك/أدمن/تنفيذي
 function ctlSessions() {
   const safeIso = (v) => { const n = Number(v); if (!Number.isFinite(n) || n <= 0) return null; const d = new Date(n); return isNaN(d.getTime()) ? null : d.toISOString(); };
   const devLabel = (ua) => { const x = String(ua || ''); const os = /Android/i.test(x) ? 'أندرويد' : /iPhone|iPad|iOS/i.test(x) ? 'آيفون/آيباد' : /Windows/i.test(x) ? 'ويندوز' : /Mac OS|Macintosh/i.test(x) ? 'ماك' : /Linux/i.test(x) ? 'لينكس' : 'جهاز'; const br = /Edg\//.test(x) ? 'Edge' : /Chrome\//.test(x) ? 'Chrome' : /Safari\//.test(x) ? 'Safari' : /Firefox\//.test(x) ? 'Firefox' : ''; return br ? os + ' · ' + br : os; };
@@ -258,8 +253,8 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     if (!okTok && !staff) throw forbid('توكن غير صحيح');
     send(res, 200, payload()); return true;
   }
-  if (p[1] === 'agents' && method === 'GET') {   // قراءة حالة الوكلاء بجلسة موظف مخوّل (كان بيرجع 404/403 للواجهة)
-    if (!u || !(isOwnerUser(u) || ['admin', 'executive', 'ops_mgr'].indexOf(String(u.role)) >= 0)) throw forbid('الشاشة دي للمالك والإدارة بس');
+  if (p[1] === 'agents' && method === 'GET') {   // قراءة حالة الوكلاء بجلسة موظف مخوّل (كان يرجع 404/403 للواجهة)
+    if (!u || !(isOwnerUser(u) || ['admin', 'executive', 'ops_mgr'].indexOf(String(u.role)) >= 0)) throw forbid('هذه الشاشة للمالك والإدارة فقط');
     send(res, 200, payload()); return true;
   }
   if (p[1] === 'agents-admin' && method === 'GET') {
@@ -272,7 +267,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     if (!u || u.role !== 'admin') throw forbid('للأدمن فقط');
     let as = null;
     try { as = JSON.parse(fs.readFileSync(path.join(D.DATA_DIR, 'agent_assignment.json'), 'utf8')); } catch (e) { as = null; }
-    if (!as) throw bad('ملف إسناد المهام مش موجود');
+    if (!as) throw bad('ملف إسناد المهام غير موجود');
     send(res, 200, as); return true;
   }
   if (p[1] === 'standards' && method === 'GET') {
@@ -280,7 +275,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     if (!u || u.role !== 'admin') throw forbid('للأدمن فقط');
     let sm = null;
     try { sm = JSON.parse(fs.readFileSync(path.join(D.DATA_DIR, 'standards_map.json'), 'utf8')); } catch (e) { sm = null; }
-    if (!sm) throw bad('ملف المعايير مش موجود');
+    if (!sm) throw bad('ملف المعايير غير موجود');
     send(res, 200, sm); return true;
   }
   if (p[1] === 'hq' && method === 'GET') {
@@ -309,7 +304,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     if (!key) throw bad('اكتب مفتاح النبض');
     if (b && b.remove) { D.db.prepare('DELETE FROM agent_alias WHERE agent_key=?').run(key); D.bump(); send(res, 200, { ok: true, removed: key }); return true; }
     const target = String((b && (b.layout_id || b.agent || b.to)) || '').trim();
-    if (!layoutKeys(layout()).ids.has(target)) throw bad('مفتاح اللّايوت مش موجود');
+    if (!layoutKeys(layout()).ids.has(target)) throw bad('مفتاح التخطيط غير موجود');
     const nowIso = new Date().toISOString();
     D.db.prepare('INSERT INTO agent_alias(agent_key,layout_id,note,created_at,created_by) VALUES(?,?,?,?,?) ON CONFLICT(agent_key) DO UPDATE SET layout_id=excluded.layout_id, note=excluded.note, created_at=excluded.created_at, created_by=excluded.created_by').run(key, target, String((b && b.note) || '').slice(0, 200) || null, nowIso, String(u.username || ''));
     try { D.audit(u.username, 'aihq_alias', 'aihq', key, { layout_id: target }); } catch (e) { console.error('audit', e && e.message); }
@@ -317,10 +312,10 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     send(res, 200, { ok: true, agent_key: key, layout_id: target }); return true;
   }
   if (p[1] === 'ctl-sessions' && method === 'GET') {
-    // غرفة تحكم المالك: مين داخل دلوقتي — قراءة بس، مالك أو إدارة تنفيذية
-    if (!u || !(isOwnerUser(u) || ['admin', 'executive'].indexOf(String(u.role)) >= 0)) throw forbid('الشاشة دي للمالك والإدارة التنفيذية بس');
+    // غرفة تحكم المالك: مَن داخل الآن — قراءة فقط، مالك أو إدارة تنفيذية
+    if (!u || !(isOwnerUser(u) || ['admin', 'executive'].indexOf(String(u.role)) >= 0)) throw forbid('هذه الشاشة للمالك والإدارة التنفيذية فقط');
     let out = null;
-    try { out = ctlSessions(); } catch (e) { console.error('ctl-sessions failed', e && e.message); throw bad('مش قادر أقرا الجلسات دلوقتي'); }
+    try { out = ctlSessions(); } catch (e) { console.error('ctl-sessions failed', e && e.message); throw bad('تعذر قراءة الجلسات الآن'); }
     send(res, 200, out); return true;
   }
   if (p[1] === 'cmd' && method === 'POST') {
@@ -335,12 +330,12 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
   }
   if (p[1] === 'heartbeat' && method === 'POST') {
     const want = hbToken();
-    if (!want) throw forbid('التوكن لسه ما اتولدش');
+    if (!want) throw forbid('لم يُولَّد التوكن بعد');
     const got = String(req.headers['x-aihq-token'] || '');
     if (!got || got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) throw forbid('توكن غير صحيح');
     const b = await readBody(req);
     const list = Array.isArray(b && b.agents) ? b.agents : [];
-    if (!list.length) throw bad('مفيش وكلاء في الطلب');
+    if (!list.length) throw bad('لا يوجد وكلاء في الطلب');
     const now = new Date().toISOString();
     const up = D.db.prepare("INSERT INTO agent_status(agent_key,name_ar,role,state,current_task,last_heartbeat,updated_by,updated_at,state_label) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(agent_key) DO UPDATE SET name_ar=excluded.name_ar, role=excluded.role, state=excluded.state, current_task=excluded.current_task, last_heartbeat=excluded.last_heartbeat, updated_by=excluded.updated_by, updated_at=excluded.updated_at, state_label=excluded.state_label");
     const delT = D.db.prepare('DELETE FROM agent_todos WHERE agent_key=?');
@@ -372,4 +367,5 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
   return false;
 }
 
-module.exports = { route, payload, ensureToken, hbToken };
+// 2026-12-21: ensureToken كانت اتشالت من الملف وباقية في التصدير → ReferenceError عند التحميل (كل مسارات AI HQ بترجع 500)
+module.exports = { route, payload, hbToken };

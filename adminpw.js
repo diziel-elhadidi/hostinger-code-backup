@@ -1,8 +1,8 @@
 'use strict';
 // إعادة تعيين كلمة سر مستخدم من صفحة HTML عادية (أدمن فقط).
-// ليه صفحة HTML مش مودال في الواجهة: الفورم العادي بيتبعت من المتصفح نفسه، فأي أداة تعبئة (vault) تقدر تحقن كلمة السر
+// لماذا صفحة HTML لا مودال في الواجهة: الفورم العادي يُرسَل من المتصفح نفسه، فأي أداة تعبئة (vault) تستطيع حقن كلمة السر
 // في خانة <input type="password"> وتضغط حفظ من غير ما تحتاج JavaScript أو خطوة إضافية.
-// الحماية: جلسة أدمن سارية + توقيع sha256 مربوط بجلسة الأدمن (اللي مش بيتقري من JavaScript) + ممنوع لمس حسابات المالك.
+// الحماية: جلسة أدمن سارية + توقيع sha256 مربوط بجلسة الأدمن (الذي لا يُقرأ من JavaScript) + ممنوع لمس حسابات المالك.
 // إضافة: إعادة إدخال كلمة مرور الأدمن نفسه (reauth) قبل أي تغيير + فحص الأصل (Origin) + حد لمحاولات كلمة المرور الغلط مع تدقيق كل محاولة.
 const crypto = require('node:crypto');
 const D = require('./db');
@@ -31,6 +31,14 @@ function who(req) {
     if (r && r.active && r.expires > Date.now()) return r;
   }
   return null;
+}
+// 2026-12-21: كلمة سر مؤقتة عشوائية — حروف وأرقام بدون المتشابهة (0/O, 1/l/I) عشان تنكتب صح لو اتقالت بالتليفون
+function genTempPw() {
+  const AB = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  const n = 16; const bytes = crypto.randomBytes(n * 2); let out = '';
+  for (let i = 0; i < bytes.length && out.length < n; i++) { if (bytes[i] < 256 - (256 % AB.length)) out += AB[bytes[i] % AB.length]; }
+  while (out.length < n) out += AB[crypto.randomBytes(1)[0] % AB.length];
+  return out + '!';
 }
 const sigOf = (tok, uid) => crypto.createHash('sha256').update('pwreset|' + tok + '|' + uid).digest('hex');
 const isOwner = (t) => { try { return require('./backupx').ownerNames().includes(String(t.username).toLowerCase()); } catch (e) { console.error('[adminpw] ownerNames() فشلت: ' + ((e && e.message) || e) + ' — نفشل مقفول: الحساب بيتعامل كأنه مالك ومش بيتغيّر'); return true; } };
@@ -65,7 +73,7 @@ function noteFail(k, u, req, target) {
   try { D.audit(u.username, 'password_reset_denied', 'users', target ? target.username : null, { via: 'admin-page', ip: clientIp(req), fails: r.n }); } catch { /* التدقيق مش بيعطّل */ }
 }
 
-// فحص الأصل: طبقة تانية جانب SameSite=Strict. الأصل لازم يطابق الهوست، ولو مفيش أصل نرجع للـReferer
+// فحص الأصل: طبقة ثانية جانب SameSite=Strict. الأصل يجب أن يطابق الهوست، وإن لم يوجد أصل نرجع للـReferer
 function sameOrigin(req) {
   const host = String((req.headers && req.headers.host) || '').toLowerCase();
   const ok = (v) => { try { const x = new URL(String(v)); return !host || x.host.toLowerCase() === host; } catch { return false; } };
@@ -85,21 +93,18 @@ async function readForm(req) {
 function formHtml(t, u, sig, errMsg) {
   return page('إعادة تعيين كلمة السر', `<div class="sub">الحساب: <b>${esc(t.username)}</b>${t.name ? ' — ' + esc(t.name) : ''} (${esc(t.role)})</div>
 ${errMsg ? `<div class="err">${esc(errMsg)}</div>` : ''}
+<div class="err" style="background:#2a2440;border-color:#5b4b8a;color:#e6dcff">كلمة السر الجديدة بتتولّد في النظام ومابتظهرش هنا ولا في أي شاشة. بتتبعت للحساب صاحبه بس (إشعار جوه النظام + إيميل لو مسجل)، ولازم يغيّرها أول دخول.</div>
 <form method="post" action="/admin/password" autocomplete="off">
 <input type="hidden" name="u" value="${esc(t.id)}"><input type="hidden" name="sig" value="${esc(sig)}">
 <label for="apw">كلمة مرورك الحالية (تأكيد الإجراء)</label>
 <input id="apw" type="password" name="account_password" autocomplete="current-password" required>
-<label for="pw1">كلمة المرور الجديدة</label>
-<input id="pw1" type="password" name="password" autocomplete="new-password" minlength="8" required>
-<label for="pw2">تأكيد كلمة المرور</label>
-<input id="pw2" type="password" name="password2" autocomplete="new-password" minlength="8" required>
-<button type="submit">حفظ كلمة المرور</button>
+<button type="submit">أعِد التعيين وابعت كلمة سر مؤقتة</button>
 </form>
-<p><small>لازم تكتب كلمة مرورك الحالية الأول. كلمة السر الجديدة 8 أحرف على الأقل. كل جلسات الحساب ده هتتقفل بعد الحفظ، وهيتسجل الإجراء في سجل التدقيق.</small></p>`);
+<p><small>كل جلسات الحساب وتوكنات تجديده هتتقفل في نفس اللحظة، والإجراء كله (مين · لمين · امتى · من أي IP) بيتسجل في التدقيق.</small></p>`);
 }
 
 function listHtml(rows) {
-  return page('اختر حسابًا لإعادة تعيين كلمة السر', `<div class="sub">الحسابات النشطة. اضغط على الحساب عشان تفتح فورم كلمة السر.</div>
+  return page('اختر حسابًا لإعادة تعيين كلمة السر', `<div class="sub">الحسابات النشطة. اضغط على الحساب لتفتح نموذج كلمة السر.</div>
 <table><thead><tr><th>الحساب</th><th>الاسم</th><th>الدور</th></tr></thead><tbody>
 ${rows.map((r) => `<tr><td><a href="/admin/password?u=${esc(r.id)}">${esc(r.username)}</a></td><td>${esc(r.name || '')}</td><td>${esc(r.role)}</td></tr>`).join('')}
 </tbody></table>`);
@@ -110,14 +115,16 @@ async function route({ req, res, url }) {
   if (p !== '/admin/password' && p !== '/admin/password/') return false;
   const H = (code, html) => { res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, no-cache, must-revalidate', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff' }); res.end(html); };
   const u = who(req);
-  if (!u || u.role !== 'admin') { H(403, page('غير مسموح', '<div class="err">الصفحة دي للأدمن بس. سجّل دخولك من <a href="/">الداشبورد</a> الأول.</div>')); return true; }
+  // 2026-12-21 (قرار محمد): المالك وحده يعيد تعيين كلمة سر. أدمن يعمل باسورد لأدمن تاني = تصعيد صلاحيات.
+  const isOwnerUser = (x) => { try { if (!x) return false; if (require('./itperms').isOwner(x)) return true; } catch (e) { } try { return require('./backupx').ownerNames().includes(String(x.username).toLowerCase()); } catch (e) { return false; } };
+  if (!u || !isOwnerUser(u)) { H(403, page('غير مسموح', '<div class="err">إعادة تعيين كلمة السر للمالك فقط. الأدمن مايعملش كلمة سر لأدمن تاني — ده تصعيد صلاحيات.</div>')); return true; }
 
   if (req.method === 'GET') {
     const id = Number(url.searchParams.get('u') || 0);
     if (!id) { const rows = D.db.prepare('SELECT id,username,name,role FROM users WHERE active=1 ORDER BY id').all(); H(200, listHtml(rows)); return true; }
     const t = D.db.prepare('SELECT id,username,name,role FROM users WHERE id=?').get(id);
-    if (!t) { H(404, page('مستخدم غير موجود', '<div class="err">مفيش مستخدم بالرقم ده.</div><p><a href="/admin/password">رجوع للقايمة</a></p>')); return true; }
-    if (isOwner(t) || LOCKED.includes(String(t.username).toLowerCase())) { H(403, page('ممنوع', `<div class="err">حساب <b>${esc(t.username)}</b> محمي — كلمة سره مش بتتغير من هنا.</div>`)); return true; }
+    if (!t) { H(404, page('مستخدم غير موجود', '<div class="err">لا مستخدم بهذا الرقم.</div><p><a href="/admin/password">رجوع للقايمة</a></p>')); return true; }
+    if (isOwner(t) || LOCKED.includes(String(t.username).toLowerCase())) { H(403, page('ممنوع', `<div class="err">حساب <b>${esc(t.username)}</b> محمي — لا تُغيَّر كلمة سره من هنا.</div>`)); return true; }
     H(200, formHtml(t, u, sigOf(u.token, t.id))); return true;
   }
 
@@ -128,27 +135,39 @@ async function route({ req, res, url }) {
     if (isBlocked(fk)) { H(429, page('محاولات كتير', '<div class="err">محاولات كتير في وقت قصير. استنى 10 دقايق وجرب تاني.</div>')); return true; }
     const id = Number(b.u || 0);
     const t = id ? D.db.prepare('SELECT id,username,name,role FROM users WHERE id=?').get(id) : null;
-    if (!t) { H(404, page('مستخدم غير موجود', '<div class="err">مفيش مستخدم بالرقم ده.</div>')); return true; }
+    if (!t) { H(404, page('مستخدم غير موجود', '<div class="err">لا مستخدم بهذا الرقم.</div>')); return true; }
     if (isOwner(t) || LOCKED.includes(String(t.username).toLowerCase())) { H(403, page('ممنوع', `<div class="err">حساب <b>${esc(t.username)}</b> محمي.</div>`)); return true; }
-    if (String(b.sig || '') !== sigOf(u.token, t.id)) { H(403, page('الرابط مش صالح', '<div class="err">افتح الصفحة من جديد من الداشبورد.</div>')); return true; }
-    // REAUTH قبل أي تغيير: كلمة مرور الأدمن نفسه
-    if (!reauth(u, b)) { noteFail(fk, u, req, t); H(400, formHtml(t, u, sigOf(u.token, t.id), 'كلمة مرورك الحالية مش صحيحة. اكتبها صح لتأكيد الإجراء.')); return true; }
-    const p1 = String(b.password || ''), p2 = String(b.password2 || '');
-    let why = null;
-    if (p1.length < 8) why = 'كلمة المرور 8 أحرف على الأقل';
-    else if (p1 !== p2) why = 'تأكيد كلمة المرور مش مطابق';
-    else { try { const r = require('./password').weakReason(p1, { role: t.role }); if (typeof r === 'string' && r) why = r; } catch { /* سياسة اختيارية */ } }
-    if (why) { H(400, formHtml(t, u, sigOf(u.token, t.id), why)); return true; }
-    const h = D.hashPw(p1);
+    if (String(b.sig || '') !== sigOf(u.token, t.id)) { H(403, page('الرابط غير صالح', '<div class="err">افتح الصفحة من جديد من الداشبورد.</div>')); return true; }
+    // REAUTH قبل أي تغيير: كلمة مرور المالك نفسه
+    if (!reauth(u, b)) { noteFail(fk, u, req, t); H(400, formHtml(t, u, sigOf(u.token, t.id), 'كلمة مرورك الحالية غير صحيحة. اكتبها صحيحة لتأكيد الإجراء.')); return true; }
+    // 2026-12-21 (قرار محمد): كلمة السر بتتولّد هنا ومابتظهرش للمالك ولا في الشاشة. القناة: إشعار للحساب نفسه + إيميله لو مسجل.
+    const tempPw = genTempPw();
+    const h = D.hashPw(tempPw);
     try { D.db.prepare('UPDATE users SET salt=?, hash=?, must_change=1 WHERE id=?').run(h.salt, h.hash, t.id); }
-    catch (e) { console.error('[adminpw] must_change مش متاح: ' + ((e && e.message) || e)); D.db.prepare('UPDATE users SET salt=?, hash=? WHERE id=?').run(h.salt, h.hash, t.id); }
-    D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(t.id);
+    catch (e) { console.error('[adminpw] must_change غير متاح: ' + ((e && e.message) || e)); D.db.prepare('UPDATE users SET salt=?, hash=? WHERE id=?').run(h.salt, h.hash, t.id); }
+    const killed = (() => { try { return require('./sessionkill').killAll(D, t.id, 'owner_password_reset'); } catch (e) { try { return require('./authtok').endSessions(t.id); } catch (e2) { return null; } } })();
     fails.delete(fk);
-    try { D.audit(u.username, 'password_reset', 'users', t.username, { via: 'admin-page' }); } catch { /* التدقيق مش بيعطّل */ }
+    const ip = clientIp(req);
+    const deliver = { inapp: false, email: false, email_to: null };
+    try { require('./notify').notify([t.id], { title: 'كلمة سر مؤقتة', body: 'المالك أعاد تعيين كلمة سرك. كلمة السر المؤقتة: ' + tempPw + ' — غيّرها فورًا بعد الدخول.', url: '/#/account' }); deliver.inapp = true; } catch (e) { }
+    let to = null; try { to = D.db.prepare('SELECT email FROM users WHERE id=?').get(t.id); } catch (e) { to = null; }
+    const mailTo = to && to.email ? String(to.email) : null;
+    if (mailTo) {
+      deliver.email_to = mailTo;
+      Promise.resolve().then(async () => {
+        try {
+          const ML = require('./mail');
+          await ML.send([{ to: mailTo, subject: 'كلمة سر مؤقتة — ديزل', text: 'المالك أعاد تعيين كلمة سرك في نظام ديزل.\nكلمة السر المؤقتة: ' + tempPw + '\nلازم تغيّرها أول ما تدخل.\nلو مش انت اللي طلبت ده، كلّم الإدارة فورًا.' }]);
+          deliver.email = true;
+          try { D.audit('النظام', 'password_reset_delivered', 'users', t.username, { channel: 'email' }); } catch (e) { }
+        } catch (e) { try { D.audit('النظام', 'password_reset_delivery_failed', 'users', t.username, { channel: 'email', error: String((e && e.message) || e).slice(0, 120) }); } catch (e2) { } }
+      });
+    }
+    try { D.audit(u.username, 'password_reset', 'users', t.username, { via: 'owner-page', ip: ip, target_role: t.role, sessions_killed: killed && killed.sessions, tokens_revoked: killed && killed.tokens, must_change: true, inapp: deliver.inapp, email: deliver.email, email_to: deliver.email_to }); } catch { /* التدقيق مش بيعطّل */ }
     try { D.bump(); } catch { /* */ }
-    H(200, page('تم', `<div class="ok">اتغيرت كلمة سر <b>${esc(t.username)}</b>. كل جلساته القديمة اتقفلت.</div><p><a href="/admin/password">إعادة تعيين حساب تاني</a> · <a href="/#/users">رجوع للمستخدمين</a></p>`)); return true;
+    H(200, page('تم', `<div class="ok">اتغيرت كلمة سر <b>${esc(t.username)}</b>، وكل جلساته وتوكناته اتقفلت. كلمة السر المؤقتة اتبعتت للحساب صاحبه${deliver.email_to ? ' على إيميله ' + esc(deliver.email_to) : ' على إشعاراته جوه النظام'}، ومش هتظهر هنا ولا في أي شاشة. لازم يغيّرها أول دخول.</div><p><a href="/admin/password">إعادة تعيين حساب تاني</a></p>`));
   }
-  H(405, page('غير مسموح', '<div class="err">الطريقة دي مش مدعومة.</div>')); return true;
+  H(405, page('غير مسموح', '<div class="err">هذه الطريقة غير مدعومة.</div>')); return true;
 }
 
-module.exports = { route };
+module.exports = { route, genTempPw, clientIp, sigOf };
