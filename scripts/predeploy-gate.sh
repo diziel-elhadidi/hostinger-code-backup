@@ -27,8 +27,12 @@ declare -a NAMES RESULTS TIMES
 step() {
   local name="$1"; shift
   local t0=$(date +%s)
-  ( cd "$RUN" && timeout "$1" "${@:2}" ) 2>&1 | tee "$RUN/step.log" | grep --line-buffered -E "^(OK|FAIL|SKIP) |✗" | sed "s/^/    /" 
-  local rc=$?
+  # 2026-12-21 (عيب في البوابة): rc كان بياخد حالة آخر أمر في الأنبوب (sed/grep) مش حالة الخطوة نفسها.
+  # مع pipefail، أي خطوة مخرجها مفيهوش سطر يبدأ بـOK/FAIL/SKIP كانت بتتحسب FAIL وهي ناجحة (زي i18n-logic-values).
+  # دلوقتي: بنشغّل الخطوة، بناخد حالتها الحقيقية، وبعدها بنطبع السطور المهمة من اللوج.
+  local rc=0
+  ( cd "$RUN" && timeout "$1" "${@:2}" ) > "$RUN/step.log" 2>&1 || rc=$?
+  grep -E "^(OK|FAIL|SKIP) |✗|✓" "$RUN/step.log" | sed "s/^/    /" || true
   local t1=$(date +%s); local dt=$((t1-t0))
   local res="PASS"
   if [ $rc -eq 124 ]; then res="FAIL(timeout)"; FAILED=1
