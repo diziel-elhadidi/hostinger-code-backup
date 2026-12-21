@@ -76,6 +76,12 @@ function ownerGate(u, did, ua, ip, code, isAgent, hints) {   // null = مسمو�
   // DF-014 (قرار المالك 7 ديسمبر): نفس الـIP ونفس المتصفح = نفس الجهاز. لا صف جديد لكل محاولة ناقصة،
   // والحالة لا تتغير أبدًا: الصف الموجود يبقى pending حتى موافقة المالك.
   const ip45 = String(ip || '').slice(0, 45), lb = label(ua, isAgent, hints);
+  // 2026-12-21 (عطل التطبيق): تطبيق الموبايل مايبعتش x-device-id ومايحفظش كوكي، فكل محاولة بتاخد did جديد
+  // والملك بيفضل في حلقة «جهاز جديد» حتى بعد الموافقة. القاعدة الموجودة أصلًا (DF-014، قرار المالك 7 ديسمبر):
+  // نفس الـIP + نفس المتصفح/التطبيق = نفس الجهاز. بنطبّقها على المعتمد كمان مش على المعلّق بس.
+  const twinOk = D.db.prepare("SELECT did FROM registered_devices WHERE user_id=? AND status='approved' AND COALESCE(ip,'')=? AND COALESCE(label,'')=? ORDER BY COALESCE(last_seen,0) DESC LIMIT 1").get(u.id, ip45, lb);
+  if (twinOk) { D.db.prepare('UPDATE registered_devices SET last_seen=?, attempts=COALESCE(attempts,0)+1 WHERE user_id=? AND did=?').run(t, u.id, twinOk.did);
+    return { action: 'login_owner_device_twin_approved', ok: true }; }
   const twin = D.db.prepare("SELECT did FROM registered_devices WHERE user_id=? AND status='pending' AND COALESCE(ip,'')=? AND COALESCE(label,'')=? ORDER BY COALESCE(last_seen,0) DESC LIMIT 1").get(u.id, ip45, lb);
   if (twin) { D.db.prepare('UPDATE registered_devices SET attempts=COALESCE(attempts,0)+1, last_seen=? WHERE user_id=? AND did=?').run(t, u.id, twin.did);
     return { action: 'login_owner_device_pending', msg: 'هذا الجهاز ما زال في انتظار موافقتك. افتح «أجهزتي» من جهازك المسجَّل ووافق عليه أولًا.' }; }
