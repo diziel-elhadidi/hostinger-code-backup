@@ -16301,5 +16301,13 @@ window.I18N_EN={
   "محفظة الوقود: الرصيد والشحن واعتماده، وحدود الصرف لكل عربية، وتنبيهات الرصيد والاستهلاك الشاذ.":"Fuel wallet: balance, top-ups and their approval, spend limits per truck, and alerts for balance and abnormal consumption.",
   "مفيش تنبيهات مفتوحة.":"No open alerts.",
   "مفيش شحن مسجل.":"No top-ups recorded.",
-  "مفيش عربيات على المحفظة.":"No trucks on the wallet."
+  "مفيش عربيات على المحفظة.":"No trucks on the wallet.",
+  " ومصروفها ":" and its expense ",
+  "اتسجلت تعبئة ":"Fill recorded ",
+  "اكتب عدد لتر صحيح":"Enter a valid litre count",
+  "الإجمالي = اللتر × السعر، وبيتسجل معاه مصروف على العربية في نفس الحركة.":"Total = litres × price, and a truck expense is recorded with it in the same action.",
+  "العداد":"Odometer",
+  "تسجيل تعبئة سولار":"Record a diesel fill",
+  "سجّل تعبئة":"Record fill",
+  "قراءة العداد (اختياري)":"Odometer reading (optional)"
 };
