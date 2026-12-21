@@ -1082,7 +1082,10 @@ function demoDataFor() {
 // لوحة التحكم بعد حذف ما لا يراه دور المستخدم (تستخدمها الصفحة والمساعد)
 function dashboardFor(u, url) {
   // كل قسم يشوف أرقام شغله فقط
-  const _sq = url && url.searchParams.get('show_test'); const showTest = u.role === 'admin' && (_sq === '1' || (_sq == null && demoPrefFor(u).on));   // بيانات الاختبار مستثناة افتراضياً، ومدير النظام بس يقدر يعرضها
+  const _sq = url && url.searchParams.get('show_test');
+  // 2026-12-21 (عيب: زرار «إظهار» مش بيعمل حاجة): تفضيل المستخدم المحفوظ في demo_pref كان بيتقري لمدير النظام بس،
+  // فالبانر بيعدّ الصفوف المخفية ويوري «إظهار»، والزرار بيحفظ التفضيل، والسيرفر بيتجاهله. التفضيل اختيار صريح من صاحب الحساب نفسه.
+  const showTest = (_sq === '1' && u.role === 'admin') || (_sq == null && demoPrefFor(u).on);   // بيانات الاختبار مستثناة افتراضياً، ومدير النظام بس يقدر يعرضها
   const sp = url && url.searchParams; const d = K.dashboard(SC.top(u) ? null : SC.scopedR(u), { showTest, period: sp ? { range: sp.get('range'), from: sp.get('from'), to: sp.get('to') } : null }); if (!SC.top(u)) delete d.employees; if (!EX.isFin(u)) delete d.expenses; if (!canSeeFin(u) && d.period) for (const k of ['revenue_recognized', 'revenue_deferred', 'costs', 'net_profit']) delete d.period[k]; else if (!EX.isFin(u) && d.period) for (const k of ['costs', 'net_profit']) delete d.period[k]; if (!canSeeFin(u)) { delete d.finance; delete d.top_balances; delete d.payment_methods; if (d.crm) delete d.crm.pipeline_value; }
   if (u.role === 'sales' && d.finance) { const fx = (d.finance.fx || []).map(x => ({ cur: x.cur, sales: x.sales, receivable: x.receivable })).filter(x => x.sales || x.receivable); d.finance = Object.fromEntries(['sales', 'invoiced_clients', 'receivable', 'overdue_clients', 'client_credits', 'over_credit', 'warn_credit'].filter(k => k in d.finance).map(k => [k, d.finance[k]])); d.finance.fx = fx; }   // السيلز: جانب العميل فقط، بالجنيه وبكل عملة
   const rl = M.entities.leads.read.includes(u.role), ri = M.entities.interactions.read.includes(u.role);
