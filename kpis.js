@@ -9,6 +9,24 @@ const pct = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : null);
 const ymd = (d) => String(d || '').slice(0, 10);
 const days = (a, b) => { const t1 = Date.parse(ymd(a)), t2 = Date.parse(ymd(b)); return isFinite(t1) && isFinite(t2) ? Math.round((t2 - t1) / 864e5) : null; };
 
+// 2026-12-21 (قرار محمد عبر main): «تمت في الميعاد» = تاريخ التسليم الفعلي <= آخر ميعاد تسليم متفق عليه.
+// اليدوي (on_time = نعم/لا) بيسبق دايمًا ومش بنغيّر أي صف قديم — الحساب على القراءة بس.
+let _dbm = null, _dbmAt = 0;
+function deliverByMap() {
+  if (_dbm && Date.now() - _dbmAt < 60000) return _dbm;
+  const m = new Map();
+  try { for (const r of D.db.prepare("SELECT code, deliver_by FROM offers WHERE deliver_by IS NOT NULL AND deliver_by<>''").all()) m.set(String(r.code), ymd(r.deliver_by)); } catch (e) { }
+  _dbm = m; _dbmAt = Date.now(); return m;
+}
+function onTimeOf(o, m) {
+  const v = String((o && o.on_time) || '').trim();
+  if (v === 'نعم' || v === 'لا') return v;
+  const due = (m || deliverByMap()).get(String((o && o.offer) || ''));
+  const act = ymd(o && o.delivery_date);
+  if (!due || !act) return '';
+  return act <= due ? 'نعم' : 'لا';
+}
+
 function compute(period) {
   const per = /^\d{4}-\d{2}$/.test(String(period || '')) ? String(period) : (() => { try { return require('./dzday').today().slice(0, 7); } catch (e) { return new Date().toISOString().slice(0, 7); } })();
   let c = null; try { c = require('./compute').computeAll(); } catch (e) { c = null; }
@@ -40,8 +58,9 @@ function compute(period) {
   const avgMarginPct = margined.length ? Math.round(margined.reduce((s, o) => s + N(o.margin_pct), 0) / margined.length * 1000) / 10 : null;
 
   // ٥) نسبة التسليم في الميعاد
-  const onTime = monthDone.filter((o) => o.on_time === 'نعم').length;
-  const withTime = monthDone.filter((o) => o.on_time === 'نعم' || o.on_time === 'لا').length;
+  const _dbm = deliverByMap();
+  const onTime = monthDone.filter((o) => onTimeOf(o, _dbm) === 'نعم').length;
+  const withTime = monthDone.filter((o) => { const v = onTimeOf(o, _dbm); return v === 'نعم' || v === 'لا'; }).length;
   const onTimePct = pct(onTime, withTime);
 
   // ٦) متوسط مدة التحصيل (DSO): من تاريخ الفاتورة لأول دفعة عليها
@@ -81,4 +100,4 @@ async function route({ req, res, p, method, u, send, forbid, bad, nf }) {
   throw nf();
 }
 
-module.exports = { compute, route };
+module.exports = { compute, route, deliverByMap, onTimeOf };
