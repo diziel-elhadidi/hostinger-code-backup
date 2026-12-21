@@ -1,6 +1,6 @@
 'use strict';
 // شاشة المتابعات — بتتحمّل عند فتح #/followups (السيرفر بيرجّعها من /followups.js).
-// الصلاحيات: نفس شاشات التشغيل — القراءة والكتابة محسوبة في السيرفر، والشاشة بتخفي أزرار التعديل لو مش مسموح.
+// الصلاحيات: نفس شاشات التشغيل — القراءة والكتابة محسوبة في السيرفر، والشاشة تخفي أزرار التعديل لو غير مسموح.
 // بتستخدم نفس أدوات الواجهة (h / api / toast / modal / pageErr / fmtDate) من app.js.
 (function () {
   if (window.pageFollowups) return;
@@ -23,16 +23,16 @@
       return h('div', { class: 'field' }, h('label', {}, label), el);
     };
     const body = h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 14px' },
-      field('title', 'البند *', { ph: 'اللي محتاج متابعة' }),
+      field('title', 'البند *', { ph: 'ما يحتاج متابعة' }),
       field('party', 'الجهة', { ph: 'جوجل / أوراكل / مكتب محاماة…' }),
       field('owner', 'المسؤول', { ph: 'مين بيتابع' }),
       field('status', 'الحالة', { select: ['مفتوح', 'مستني رد', 'متعطل', 'مقفول'], def: 'مفتوح' }),
       field('due_date', 'تاريخ الاستحقاق', { type: 'date' }),
       field('last_action', 'آخر إجراء', { ph: 'آخر خطوة اتعملت' }),
       field('last_action_at', 'وقت آخر إجراء', { type: 'datetime-local', ltr: true }),
-      field('next_step', 'الخطوة الجاية', { ph: 'اللي بعده' }),
+      field('next_step', 'الخطوة الجاية', { ph: 'الذي بعده' }),
       h('div', { style: 'grid-column:1/-1' }, field('evidence', 'الإثبات / المرجع', { area: true, ph: 'رقم قضية، رقم بلاغ، إيميل، لينك…' })));
-    // آخر إجراء محفوظ كنص حر، وinput datetime-local محتاج yyyy-mm-ddThh:mm
+    //     آخر إجراء محفوظ كنص حر، وinput datetime-local يحتاج yyyy-mm-ddThh:mm
     if (r.last_action_at && String(r.last_action_at).length > 16) f.last_action_at.value = String(r.last_action_at).slice(0, 16);
     const err = h('div', { class: 'err' });
     const save = async () => {
@@ -56,7 +56,7 @@
     const parties = d.parties || [];
     const isLate = (r) => !!r.due_date && r.status !== 'مقفول' && r.due_date < today;
     const reload = () => pageFollowups(main);
-    // مربع البحث بيفضل موجود بين الرسمات عشان الكتابة ما تفقدش التركيز
+    //     مربع البحث يبقى موجودًا بين الرسمات حتى لا تفقد الكتابة التركيز
     const srch = h('input', { type: 'search', placeholder: 'بحث في البند أو الجهة أو الإثبات', value: FLT.q, style: 'width:300px;flex:0 0 auto', oninput: (e) => { FLT.q = e.target.value; paint(); } });
 
     function paint() {
@@ -87,11 +87,11 @@
           h('td', {}, ed ? h('select', { style: 'font-size:12px;padding:2px 4px', onchange: async (e) => { const v = e.target.value; try { await api('followups/status/' + r.id, { method: 'POST', body: { status: v } }); toast('اتغيرت الحالة إلى ' + v); reload(); } catch (er) { toast((er && er.message) || 'ماحصلش التغيير', true); reload(); } } }, statuses.map((s) => h('option', { value: s, selected: r.status === s }, s))) : badge(r.status)),
           h('td', { class: 'muted', title: r.evidence || '', style: 'max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:start' }, r.evidence || '—'),
           h('td', {}, ed ? h('button', { class: 'btn ghost sm', onclick: () => rowEdit(r, reload) }, 'تعديل') : ''))) :
-          h('tr', {}, h('td', { colspan: 9, class: 'muted', style: 'padding:18px;text-align:center' }, all.length ? 'مفيش صفوف بالفلتر ده' : 'مفيش متابعات مسجلة لسه')))));
+          h('tr', {}, h('td', { colspan: 9, class: 'muted', style: 'padding:18px;text-align:center' }, all.length ? 'لا صفوف بهذا الفلتر' : 'لا متابعات مسجلة بعد')))));
       main.replaceChildren(
         h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px' },
           h('h2', { style: 'margin:0;font-size:20px' }, 'متابعات'),
-          h('span', { class: 'muted', style: 'font-size:12.5px' }, 'كل اللي مستني رد أو إجراء — من غير ما تفتكر'),
+          h('span', { class: 'muted', style: 'font-size:12.5px' }, 'كل ما ينتظر ردًا أو إجراءً — دون أن تتذكر'),
           h('span', { style: 'flex:1' }),
           can.create ? h('button', { class: 'btn', onclick: () => rowEdit({}, reload) }, '+ متابعة جديدة') : null),
         counts, filters, table);

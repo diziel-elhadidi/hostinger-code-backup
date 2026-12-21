@@ -1,8 +1,8 @@
 'use strict';
-// عروض الأسعار للعملاء (قسم المبيعات): عرض فيه خطوط كتير (من ← إلى، نوع العربية، سعر النقلة) بيطلع للعميل ملف بتصميم البراند (SNT حالياً).
-//   كل خط بيقترح سعره من سجل أسعار السوق: أحدث سعر اتعرض على عميل على نفس الخط ونفس العربية، ولو مفيش فمن حاسبة التسعير.
+// عروض الأسعار للعملاء (قسم المبيعات): عرض فيه خطوط كثيرة (من ← إلى، نوع العربية، سعر النقلة) يخرج للعميل ملف بتصميم البراند (SNT حاليًا).
+//   كل خط يقترح سعره من سجل أسعار السوق: أحدث سعر عُرض على عميل على نفس الخط ونفس العربية، ولو لا فمن حاسبة التسعير.
 //   لما العرض يطلع (مرسل) كل سعر فيه بيتسجّل في سجل أسعار السوق، فيبقى هو أحدث سعر المرة الجاية. ولو العميل وافق بيتسجّل تاني كسعر نهائي (✓).
-//   المسودة بتتعدّل وتتمسح. العرض اللي طلع ما بيتعدّلش: يتعمل منه نسخة جديدة، أو الأدمن يرجّعه مسودة.
+//   المسودة تُعدّل وتُمسح. العرض الذي خرج لا يُعدّل: يُعمل منه نسخة جديدة، أو يرجعه الأدمن مسودة.
 //   GET  /api/sales-quotes                         القايمة
 //   GET  /api/sales-quotes/meta                    الأماكن وأنواع العربيات والشروط الجاهزة والبراندات
 //   GET  /api/sales-quotes/lookup?from=&to=&truck= أسعار الخط (الأحدث أولاً) + آخر تكلفة مورد للإدارة والحسابات + سعر الحاسبة
@@ -20,12 +20,12 @@ const curOf = (v) => v || M.BASE_CUR;   // الفاضي = جنيه
 const ST = { draft: 'مسودة', sent: 'مرسل', won: 'مقبول', lost: 'مرفوض', conv: 'محوَّل للعمليات', review: 'مراجعة يدوية' };
 const KIND = 'عرض سعر للعميل', KIND_OK = 'عرض سعر مقبول';
 const WRITE = ['admin', 'executive', 'sales'];
-const READ = [...WRITE];   // 2026-12-07 (إجابة محمد): المحاسب مش بيشوف عروض أسعار العملاء
+const READ = [...WRITE];   // 2026-12-07 (إجابة محمد): المحاسب لا يرى عروض أسعار العملاء
 const BRANDS = {
-  SNT: { prefix: 'SNT-Q', label: 'SNT', name: 'الشبكة العنكبوتية للنقل الثقيل', short: 'SNT', en: 'Spider Network Transportation', phone: '010 0019 2313', slogan: 'بأمان .. نوصل لأبعد نقطة' },
+  SNT: { prefix: 'SNT-Q', label: 'SNT', name: 'الشبكة العنكبوتية للنقل البري', short: 'SNT', en: 'Spider Network Transportian', phone: '010 0019 2313', slogan: 'بأمان .. نوصل لأبعد نقطة' },
   DZ: { prefix: 'DZ-Q', label: 'ديزل', name: 'ديزل', short: 'Diziel', en: 'Diziel Land Transport', phone: '', slogan: 'نقل بري ونقل ثقيل' },
 };
-// بيانات البراند وقت العرض: ديزل بياخد الاسم والتليفون من إعدادات الشركة
+// بيانات البراند وقت العرض: ديزل يأخذ الاسم والتليفون من إعدادات الشركة
 const brandInfo = (k) => { const b = Object.assign({ key: BRANDS[k] ? k : 'SNT' }, BRANDS[k] || BRANDS.SNT); if (b.key === 'DZ') { const st = D.getSettings(); b.name = st.brand_name || 'ديزل'; b.phone = String(st.company_phone || '').replace(/^(\d{3})(\d{4})(\d{4})$/, '$1 $2 $3'); } return b; };
 const TERMS = [
   'الأسعار الواردة بالجدول **بالجنيه المصري للنقلة الواحدة** من مكان التحميل إلى مكان التفريغ المذكور.',
@@ -49,7 +49,7 @@ const who = (u) => u.name || u.username;
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
 const cleanTxt = (v, max) => String(v ?? '').trim().slice(0, max);
 const isLead = (u) => u.role !== 'sales' || !!u.lead;
-const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 
 function init() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS sales_quotes (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, no TEXT UNIQUE, brand TEXT NOT NULL, status TEXT NOT NULL, client TEXT, client_name TEXT NOT NULL, client_en TEXT, attn TEXT, date TEXT, validity INTEGER, cover1 TEXT, cover2 TEXT, lead_text TEXT, letter TEXT, terms TEXT, note TEXT, subtitle TEXT, lines TEXT NOT NULL, reason TEXT,
@@ -58,14 +58,14 @@ function init() {
   if (!D.db.prepare('PRAGMA table_info(sales_quotes)').all().some(r => r.name === 'lead')) D.db.exec('ALTER TABLE sales_quotes ADD COLUMN lead TEXT');   // العرض لعميل محتمل (فرصة) قبل ما يبقى عميل
   if (!D.db.prepare('PRAGMA table_info(sales_quotes)').all().some(r => r.name === 'info')) D.db.exec('ALTER TABLE sales_quotes ADD COLUMN info TEXT');   // تفاصيل الشحنة والعطلة ووسيلة الإرسال (JSON)
   { const have = new Set(D.db.prepare('PRAGMA table_info(sales_quotes)').all().map(r => r.name));   // التحويل للعمليات والأرشفة: أعمدة جديدة بس
-    for (const c of ['offers', 'converted_at', 'converted_by', 'archived_at', 'archived_by']) if (!have.has(c)) D.db.exec('ALTER TABLE sales_quotes ADD COLUMN ' + c + ' TEXT'); }
+    for (const c of ['offers', 'converted_at', 'converted_by', 'archived_at', 'archived_by', 'contracts']) if (!have.has(c)) D.db.exec('ALTER TABLE sales_quotes ADD COLUMN ' + c + ' TEXT'); }   // contracts: العقود اللي اتفتحت من العرض (UJ-SLS-10)
   if (!D.db.prepare('PRAGMA table_info(price_log)').all().some(r => r.name === 'truck')) D.db.exec('ALTER TABLE price_log ADD COLUMN truck TEXT');   // نوع العربية (عروض المبيعات)
   if (!D.db.prepare("SELECT 1 FROM settings WHERE k='sales_quotes_seed_done'").get()) {
     D.tx(() => { for (const q of require('./salesquotes-seed')) seedOne(q); });
     D.db.prepare('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)').run('sales_quotes_seed_done', '1');
   }
 }
-// العروض اللي اتعملت على جوجل درايف قبل النظام: بتدخل كعروض طلعت، وأسعارها في سجل أسعار السوق بتاريخها
+// العروض التي عُملت على جوجل درايف قبل النظام: تدخل كعروض خرجت، وأسعارها في سجل أسعار السوق بتاريخها
 function seedOne(q) {
   if (D.db.prepare('SELECT 1 FROM sales_quotes WHERE no=?').get(q.no)) return;
   const p = findParty(q.client_name, q.client_en); const at = q.date + 'T09:00:00.000Z';
@@ -81,7 +81,7 @@ function findParty(...names) {
 }
 const nextCode = () => { const r = D.db.prepare("SELECT code FROM sales_quotes WHERE code LIKE 'SQ%' ORDER BY id DESC LIMIT 1").get(); const n = r ? (+String(r.code).replace(/\D/g, '') || 0) + 1 : 1; return 'SQ' + String(n).padStart(4, '0'); };
 // رقم العرض: البادئة-السنة-الشهرواليوم-تسلسل يومي من رقمين (01 لأول عرض في اليوم، وبيتصفّر كل يوم جديد). قرار المالك 3 ديسمبر 2026
-// الأرقام القديمة ما بتتغيرش: الرقم من غير لاحقة بيتحسب 1، و«-2» بيتحسب 2، فالجديد بيكمّل بعد أكبر رقم في نفس اليوم ونفس البادئة
+// الأرقام القديمة لا تتغير: الرقم من غير لاحقة يُحسب 1، و«-2» يُحسب 2، فالجديد يكمل بعد أكبر رقم في نفس اليوم ونفس البادئة
 function nextNo(brand, date) {
   const base = `${BRANDS[brand].prefix}-${date.slice(0, 4)}-${date.slice(5, 7)}${date.slice(8, 10)}`;
   let max = 0; for (const r of D.db.prepare("SELECT no FROM sales_quotes WHERE no = ? OR no LIKE ? || '-%'").all(base, base)) { const t = r.no.slice(base.length); const n = t === '' ? 1 : /^-[0-9]+$/.test(t) ? +t.slice(1) : 0; if (n > max) max = n; }
@@ -111,7 +111,7 @@ function lookup(u, from, to, truck, currency, basis, client, dry, margin, size) 
   const SC = require('./scope'); const seeAll = isLead(u) || u.id == null;
   const out = rows.filter(r => r.kind !== KIND_OK).map(r => ({ at: r.at, basis: r.basis === 'للطن' ? 'للطن' : (r.basis === 'للبالتة' ? 'للبالتة' : 'للنقلة'), price: r.basis === 'للطن' && bs === 'للطن' ? r.price : r.per_truck != null ? r.per_truck : r.price, truck: r.truck || null, ref: r.ref || r.offer || null, kind: r.kind, final: !!r.final || ok.has([r.ref, norm(r.truck), r.price].join('|')),
     party_name: !r.party || seeAll || SC.seeCode('parties', r.party, u) ? (r.party_name || r.party || '') : 'عميل آخر', currency: r.currency || M.BASE_CUR }));
-  // المقترح: نفس العربية ونفس العملة. الباقي (عربيات تانية أو عملات تانية) بيظهر في كل الأسعار
+  //   المقترح: نفس المركبة ونفس العملة. والباقي (مركبات أخرى أو عملات أخرى) يظهر في كل الأسعار
   const hit = (r) => nk && norm(r.truck) === nk && r.currency === cur && r.basis === bs;   // نفس العربية والعملة وطريقة الحساب (للنقلة / للطن)
   const same = out.filter(hit), other = out.filter(r => !hit(r));
   let supplier = null;
@@ -130,6 +130,7 @@ function lookup(u, from, to, truck, currency, basis, client, dry, margin, size) 
 const parse = (r) => { if (!r) return r; const o = Object.assign({}, r); for (const k of ['lines', 'terms']) { try { o[k] = JSON.parse(r[k] || '[]') || []; } catch { o[k] = []; } } try { o.info = JSON.parse(r.info || '{}') || {}; } catch { o.info = {}; } return o; };
 const BASES = ['للنقلة', 'للطن', 'للبالتة'];
 const offersOf = (r) => { try { return JSON.parse(r.offers || '[]') || []; } catch { return []; } };
+const contractsOf = (r) => { try { return JSON.parse(r.contracts || '[]') || []; } catch { return []; } };
 const basisOf = (q) => BASES.includes(q && q.info && q.info.basis) ? q.info.basis : BASES[0];
 function canSee(u, r) {
   if (isLead(u)) return true; if (r.created_by === u.username) return true; const SC = require('./scope');
@@ -160,13 +161,13 @@ function clean(b, bad) {
     return { from, to, truck, size, currency, price: price == null ? null : r2(price), note, dry, intl_margin_usd: im, sug: Number.isFinite(+l.sug) && +l.sug > 0 ? +l.sug : null, src: ['log', 'calc', 'manual'].includes(l.src) ? l.src : null };
   });
   const terms = (Array.isArray(b.terms) ? b.terms : []).map(t => cleanTxt(t, 400)).filter(Boolean).slice(0, 20);
-  // تفاصيل الشحنة والعطلة (اختيارية): نفس اللي كان في نموذج الطلب القديم
+  //   تفاصيل الشحنة والعطلة (اختيارية): نفس ما كان في نموذج الطلب القديم
   const I = b.info && typeof b.info === 'object' ? b.info : {}; const numIn = (v, l, min, max) => { if (v === '' || v == null) return null; const n = +v; if (!Number.isFinite(n) || n < min || n > max) throw bad(`${l}: أدخل رقماً من ${min} إلى ${max}`); return n; };
   const chans = M.FIXED.contact_types || []; const channel = cleanTxt(I.channel, 40) || null; if (channel && !chans.includes(channel)) throw bad('وسيلة الإرسال غير موجودة في القائمة');
   const info = { cargo: cleanTxt(I.cargo, 80) || null, tons: cleanTxt(I.tons, 20) || null, basis: BASES.includes(I.basis) ? I.basis : BASES[0],
     det_load: numIn(I.det_load, 'أيام السماح في التحميل', 0, 30), det_unload: numIn(I.det_unload, 'أيام السماح في التعتيق', 0, 30), det_rate: numIn(I.det_rate, 'سعر يوم العطلة', 0, 1e7), channel, notes: cleanTxt(I.notes, 1000) || null,
     dem_exception: cleanTxt(I.dem_exception, 300) || null, dem_amount: numIn(I.dem_amount, 'مبلغ استثناء العطلة', 0, 1e7) };   // 2026-12-07 (قواعد محمد): استثناء العطلة المكتوب على العرض
-  // 2026-12-07 (قواعد محمد): بند العطلة بيتحط أول شروط العرض — الافتراضي من جدول التسعير، ولو في استثناء على العرض بيطغى عليه
+  // 2026-12-07 (قواعد محمد): بند العطلة يُوضع أول شروط العرض — الافتراضي من جدول التسعير، ولو فيه استثناء على العرض يطغى عليه
   try { const PRc = require('./pricing'); const base = PRc.get();
     const line = info.dem_amount != null ? PRc.demurrageTerms(base, { exception_text: info.dem_exception || '', exception_amount: info.dem_amount }) : PRc.demurrageDefaultsText(base);
     for (let i = terms.length - 1; i >= 0; i--) if (/^العطلة/.test(terms[i])) terms.splice(i, 1);
@@ -176,7 +177,7 @@ function clean(b, bad) {
 }
 // ---------- بوابة القاع (قوائم الأسعار) ----------
 // resolve → quotePrice → assertPriceAllowed على كل خط قبل ما العرض يطلع للعميل.
-// أي سعر تحت القاع = مرفوض. لو مفيش قائمة بتغطي الخط، أو العملة/طريقة الحساب مختلفة، الخط بيطلع بتحذير مسجّل.
+// أي سعر تحت القاع = مرفوض. لو لا قائمة تغطي الخط، أو العملة/طريقة الحساب مختلفة، يخرج الخط بتحذير مسجّل.
 const UNIT_BASIS = { trip: 'للنقلة', ton: 'للطن', pallet: 'للبالتة' };
 function gateCheck(q) {
   const bs = basisOf(q);
@@ -199,24 +200,56 @@ function gateCheck(q) {
     let Q;
     try { Q = PLL.quotePrice({ to_place: l.to, origin: l.from, price: l.price, client_id: q.client, currency: cur, dry: l.dry, intl_margin_usd: l.intl_margin_usd, size: l.size || null, basis: bs }); }
     catch (e) { warnings.push({ line: n, code: 'GATE_ERROR', reason: String((e && e.message) || e) }); return; }
+    // سياسة السعر (بنود UJ-RT-4 · UJ-RT-5 · UJ-RT-8 — pricepolicy.js):
+    //   الحد الأدنى للخط بيمنع البيع تحته مهما كان المرجع.
+    //   والبيع تحت المرجع (قايمة أو سعر خاص للعميل) محتاج موافقة مسجّلة على نفس السطر ونفس السعر.
+    //   الموافقة مربوطة برقم العرض، فلو العرض لسه من غير رقم (إنشاء طلب مباشر) يبقى تنبيه والبوابة القديمة هي اللي بتمنع.
+    try {
+      const PP = require('./pricepolicy');
+      const qc = q && q.code ? String(q.code) : null;
+      const G = PP.gate({ quote: qc, line: n, price: l.price, from: l.from, to: l.to, truck: l.truck, currency: cur, client: q.client, reference: (Q && Q.quoted_price != null ? Q.quoted_price : null), floor: (Q && Q.floor_price != null ? Q.floor_price : null) });
+      if (G.code === 'BELOW_MIN') blocks.push({ line: n, code: 'BELOW_MIN', list: Q.list || null, price: l.price, min_price: G.min_price, unit: G.unit || null, message: G.message });
+      else if (G.code === 'BELOW_REF') {
+        if (qc) blocks.push({ line: n, code: 'BELOW_REF', list: Q.list || null, price: l.price, reference: G.reference, special: !!G.special, discount: G.discount, discount_pct: G.discount_pct, message: G.message });
+        else warnings.push({ line: n, code: 'BELOW_REF_NO_QUOTE', reference: G.reference, special: !!G.special, reason: G.message });
+      } else if (G.code === 'BELOW_REF_APPROVED' || G.code === 'AT_SPECIAL') {
+        warnings.push({ line: n, code: G.code, reference: G.reference || null, special: !!G.special, approved_by: G.approved_by || null });
+      }
+    } catch (e) { warnings.push({ line: n, code: 'PRICE_POLICY_ERROR', reason: String((e && e.message) || e) }); }
     if (Q.skipped) { warnings.push({ line: n, code: 'GATE_OFF', reason: 'طبقة البيع مقفولة' }); return; }
-    if (!Q.matched) { warnings.push({ line: n, code: 'NO_FLOOR', reason: 'مفيش قائمة أسعار بتغطي الخط ده — مفيش قاع للمقارنة' }); return; }
+    if (!Q.matched) { warnings.push({ line: n, code: 'NO_FLOOR', reason: 'لا قائمة أسعار تغطي هذا الخط — لا قاع للمقارنة' }); return; }
     if (Q.code === 'BASIS_MISMATCH') {   // قاعدة الوحدة: القايمة بوحدة والسطر بوحدة تانية — ممنوع أي مقارنة أو رقم
       blocks.push({ line: n, code: 'BASIS_MISMATCH', list: Q.list, unit: Q.unit, list_basis: Q.list_basis || null, basis: Q.basis || bs, price: l.price,
-        message: Q.reason || ('القايمة ' + Q.list + ' ' + (Q.list_basis || '') + ' والسطر ' + bs + ' — مفيش مقارنة بين وحدتين مختلفتين') }); return;
+        message: Q.reason || ('القايمة ' + Q.list + ' ' + (Q.list_basis || '') + ' والسطر ' + bs + ' — لا مقارنة بين وحدتين مختلفتين') }); return;
     }
     if (Q.code === 'NEEDS_LIST' || Q.code === 'NEEDS_ORIGIN' || Q.code === 'NO_TYPE') {
       warnings.push({ line: n, code: Q.code, reason: Q.reason || '', lists: Q.lists || null, origins: Q.origins || null }); return;
     }
-    // قرار Main 2026-12-10: عرض بدون مقاس = مرفوض (بلوك) مش تحذير — عشان 12م ميتسعّرش بسعر 2م
+    //     قرار Main 2026-12-10: عرض بدون مقاس = مرفوض (بلوك) لا تحذير — حتى لا يُسعَّر 12م بسعر 2م
     if (Q.code === 'NEEDS_SIZE' || Q.code === 'SIZE_UNKNOWN') {
       blocks.push({ line: n, code: Q.code, list: Q.list || null, sizes: Q.sizes || null, price: l.price,
         message: Q.reason || 'حدّد المقاس الأول' }); return;
     }
     const want = UNIT_BASIS[Q.unit] || null;
     if (want && want !== bs) { blocks.push({ line: n, code: 'BASIS_MISMATCH', list: Q.list, unit: Q.unit, basis: bs, price: l.price, message: 'القائمة ' + Q.list + ' ' + want + ' والعرض ' + bs + ' — اختار قائمة/وحدة مطابقة، أو ابعت العرض لمراجعة يدوية' }); return; }
-    if (cur !== curOf(Q.currency)) { warnings.push({ line: n, code: 'CURRENCY_MISMATCH', list: Q.list, currency: curOf(Q.currency), reason: 'القائمة ' + Q.list + ' بـ' + curOf(Q.currency) + ' والخط بـ' + cur + ' — مفيش مقارنة' }); return; }
+    if (cur !== curOf(Q.currency)) { warnings.push({ line: n, code: 'CURRENCY_MISMATCH', list: Q.list, currency: curOf(Q.currency), reason: 'القائمة ' + Q.list + ' بـ' + curOf(Q.currency) + ' والخط بـ' + cur + ' — لا مقارنة' }); return; }
     const A = PLL.assertPriceAllowed(l.price, Q);
+    // بند 492 (١٨ ديسمبر ٢٠٢٦): سقف الخصم — الخصم بيتقاس عن سعر القايمة (quoted_price)، والسقف إعداد من الشاشة.
+    // مفيش رقم مدفون في الكود: pct وegp بصفر = السقف مش مفعّل لحد ما محمد يحدد الرقم.
+    try {
+      const cap = (D.getSettings() || {}).discount_cap || {};
+      const capPct = +cap.pct || 0, capEgp = +cap.egp || 0;
+      if (cap.on !== false && (capPct > 0 || capEgp > 0) && Q.quoted_price != null && +Q.quoted_price > 0 && +l.price < +Q.quoted_price) {
+        const disc = r2(+Q.quoted_price - +l.price), pct = disc / +Q.quoted_price;
+        const over = (capPct > 0 && pct > capPct + 1e-9) || (capEgp > 0 && disc > capEgp + 0.005);
+        if (over) {
+          const info = { line: n, code: 'DISCOUNT_CAP', list: Q.list || null, quoted_price: r2(Q.quoted_price), price: r2(l.price), discount: disc,
+            discount_pct: +(pct * 100).toFixed(2), cap_pct: capPct, cap_egp: capEgp,
+            message: `الخصم ${+(pct * 100).toFixed(2)}% (${disc} جنيه) أكبر من سقف الخصم${capPct > 0 ? ` ${+(capPct * 100).toFixed(2)}%` : ''}${capEgp > 0 ? ` / ${capEgp} جنيه` : ''}` };
+          if (String(cap.mode) === 'warn') warnings.push(info); else blocks.push(info);
+        }
+      }
+    } catch (e) { warnings.push({ line: n, code: 'DISCOUNT_CAP_ERROR', reason: String((e && e.message) || e) }); }
     if (!A.ok) {
       blocks.push({ line: n, code: A.code, list: Q.list, type: Q.type, price: l.price, floor_price: Q.floor_price, quoted_price: Q.quoted_price,
         message: A.message || ('السعر ' + l.price + ' أقل من القاع ' + Q.floor_price) });
@@ -259,7 +292,7 @@ async function route(ctx) {
       return send(res, 200, { rows: all.filter(r => !!r.archived_at === arch).map(summary), archived: all.filter(r => r.archived_at).length, can_write: WRITE.includes(u.role), can_archive: canArchive(u) }), true; }
     if (p[1] === 'meta') return send(res, 200, Object.assign(lists(), { currencies: D.getSettings().lists.currencies || [M.BASE_CUR], base_cur: M.BASE_CUR, channels: M.FIXED.contact_types || [], bases: BASES, terms: TERMS, def_terms: DEF_TERMS, letter: LETTER, brands: Object.fromEntries(Object.keys(BRANDS).map(k => [k, brandInfo(k)])), statuses: ST, sees_cost: M.FINANCE.includes(u.role), can_write: WRITE.includes(u.role) })), true;
     if (p[1] === 'lookup') { const q = url.searchParams; return send(res, 200, lookup(u, q.get('from'), q.get('to'), q.get('truck'), q.get('currency'), q.get('basis'), q.get('client'), q.get('dry'), q.get('margin'), q.get('size'))), true; }
-    const r = parse(one(p[1])); r.can_edit = canEdit(u, r); r.can_reopen = u.role === 'admin' && r.status !== ST.draft && r.status !== ST.conv; r.can_convert = r.status === ST.won && canConvert(u); r.can_archive = canArchive(u) && r.status !== ST.draft; r.offers = offersOf(r); r.archived = !!r.archived_at; r.brand_info = brandInfo(r.brand); return send(res, 200, r), true;
+    const r = parse(one(p[1])); r.can_edit = canEdit(u, r); r.can_reopen = u.role === 'admin' && r.status !== ST.draft && r.status !== ST.conv; r.can_convert = r.status === ST.won && canConvert(u); r.can_contract = r.status === ST.won && canMakeContract(u) && !contractsOf(r).length; r.contracts = contractsOf(r); r.can_archive = canArchive(u) && r.status !== ST.draft; r.offers = offersOf(r); r.archived = !!r.archived_at; r.brand_info = brandInfo(r.brand); return send(res, 200, r), true;
   }
   if (method !== 'POST') throw nf();
   W(); const b = await readBody(req).catch(() => ({})) || {};
@@ -279,12 +312,13 @@ async function route(ctx) {
   const r = one(p[1]); const act = p[2] || '';
   if (act === 'archive') {   // الأرشفة: العرض بيختفي من القايمة ويرجع بالاسترجاع. حالته ما بتتغيرش
     if (!canArchive(u)) throw forbid('الأرشفة لمدير النظام والمديرين بس');
-    if (r.status === ST.draft) throw bad('المسودة بتتمسح، مش بتتأرشف');
+    if (r.status === ST.draft) throw bad('المسودة تُمسح، لا تُؤرشف');
     const on = b.on !== false; if (on === !!r.archived_at) return send(res, 200, { ok: true }), true;
     D.db.prepare('UPDATE sales_quotes SET archived_at=?, archived_by=?, updated_at=? WHERE code=?').run(on ? D.now() : null, on ? who(u) : null, D.now(), r.code);
     D.audit(u.username, on ? 'archive' : 'unarchive', 'sales_quotes', r.code, { no: r.no }); D.bump(); return send(res, 200, { ok: true }), true;
   }
   if (act === 'convert') return convert(ctx, u, r, b), true;
+  if (act === 'contract') return toContracts(ctx, u, r, b), true;
   if (r.archived_at) throw bad('العرض مؤرشف. استرجعه الأول.');
   if (!canEdit(u, r)) throw forbid('هذا العرض خاص بزميل آخر. يمكن لمدير المبيعات تعديله، أو أنشئ نسخة منه.');
   if (act === 'review') {   // مراجعة يدوية: خطوط ليها قائمة بوحدة مختلفة — تتحوّل لمحمد
@@ -292,7 +326,7 @@ async function route(ctx) {
     const q = parse(r); readyToIssue(q, bad);
     const g = gateCheck(q);
     const mis = g.blocks.filter(x => x.code === 'BASIS_MISMATCH');
-    if (!mis.length) throw bad('مفيش خط محتاج مراجعة — كل الخطوط ليها قائمة بنفس الوحدة. جرّب الإصدار.');
+    if (!mis.length) throw bad('لا خط يحتاج مراجعة — كل الخطوط لها قائمة بنفس الوحدة. جرّب الإصدار.');
     const reason = cleanTxt(b.reason, 400) || null;
     const info = q.info || {};
     info.review = { at: D.now(), by: who(u), reason, lines: mis.map(x => ({ line: x.line, list: x.list, unit: x.unit, basis: x.basis, price: x.price })) };
@@ -300,7 +334,7 @@ async function route(ctx) {
       D.db.prepare('UPDATE sales_quotes SET status=?, info=?, updated_at=? WHERE code=?').run(ST.review, JSON.stringify(info), D.now(), r.code);
       D.audit(u.username, 'review_request', 'sales_quotes', r.code, { lines: mis.length, reason: reason || undefined });
     });
-    try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title: 'عرض سعر محتاج مراجعة يدوية', body: (q.client_name || '') + ': ' + mis.length + ' خط مفيش له قائمة بنفس الوحدة.' + (reason ? ' ' + reason : ''), url: '/staff/#/squotes/' + encodeURIComponent(r.code), tag: 'sqrev-' + r.code })); } catch (e) {}
+    try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title: 'عرض سعر محتاج مراجعة يدوية', body: (q.client_name || '') + ': ' + mis.length + ' خط لا قائمة له بنفس الوحدة.' + (reason ? ' ' + reason : ''), url: '/staff/#/squotes/' + encodeURIComponent(r.code), tag: 'sqrev-' + r.code }), { module: 'salesquotes', ref: 'sqrev-' + r.code }); } catch (e) { require('./notifyfail').record({ module: 'salesquotes', ref: 'sqrev-' + r.code }, e); }
     D.bump(); return send(res, 200, { ok: true, status: ST.review, lines: mis.length }), true;
   }
   if (act === '') {
@@ -315,15 +349,20 @@ async function route(ctx) {
     if (![ST.draft, ST.review].includes(r.status)) throw bad('تم إصدار هذا العرض من قبل');
     const inReview = r.status === ST.review;
     if (inReview && u.role !== 'admin') throw forbid('العرض في مراجعة يدوية — الإصدار لمدير النظام بعد المراجعة');
-    const q = parse(r); readyToIssue(q, bad); const gate = priceGate(q, bad, { allow_basis: inReview }); const now = D.now(); const no = r.no && r.no.startsWith(BRANDS[q.brand].prefix + '-') ? r.no : nextNo(q.brand, q.date);   // العرض اللي الأدمن رجّعه مسودة بيطلع بنفس رقمه
+    const q = parse(r); readyToIssue(q, bad);
+    // بند 543 (قرار محمد ١٨ ديسمبر ٢٠٢٦): كل عرض بيتقرّب لأقرب ٥٠٠ جنيه عند الإصدار — والفرق بيتسجل في التدقيق.
+    const _rstep = (() => { try { const v = D.getSettings().round_quotes_to; return v == null ? 500 : +v; } catch (e) { return 500; } })();
+    const _rchg = []; for (const l of q.lines) { const _nv = require('./pricing').roundMoney(l.price, _rstep); if (+_nv !== +l.price) { _rchg.push({ from: l.from, to: l.to, before: +l.price, after: +_nv }); l.price = _nv; } }
+    if (_rchg.length) D.db.prepare('UPDATE sales_quotes SET lines=? WHERE code=?').run(JSON.stringify(q.lines), r.code);
+    const gate = priceGate(q, bad, { allow_basis: inReview }); const now = D.now(); const no = r.no && r.no.startsWith(BRANDS[q.brand].prefix + '-') ? r.no : nextNo(q.brand, q.date);   // العرض اللي الأدمن رجّعه مسودة بيطلع بنفس رقمه
     D.tx(() => {
       D.db.prepare('UPDATE sales_quotes SET status=?, no=?, issued_at=?, issued_by=?, updated_at=? WHERE code=?').run(ST.sent, no, now, who(u), now, r.code);
       for (const l of q.lines) logLine(l, { party: q.client, party_name: q.client_name, ref: no, at: now, by: who(u), kind: KIND, final: 0, basis: basisOf(q), cargo: q.info.cargo });
-      // الفرصة اللي لسه في أول مراحلها بتتنقل لـ (تم إرسال العرض)، زي نموذج الطلب القديم
+      //       الفرصة التي لا تزال في أول مراحلها تنتقل إلى (تم إرسال العرض)، مثل نموذج الطلب القديم
       const ld = q.lead && D.getRow('leads', q.lead); const stages = D.getSettings().lists.lead_stages || M.FIXED.lead_stages || []; const sent = 'تم إرسال العرض';
       if (ld && stages.includes(sent) && stages.indexOf(ld.stage) > -1 && stages.indexOf(ld.stage) < stages.indexOf(sent)) D.update('leads', ld.code, { stage: sent }, u.username);
     });
-    D.audit(u.username, 'issue', 'sales_quotes', r.code, { no, lines: q.lines.length, gate_warnings: gate.warnings.length ? gate.warnings : undefined, review_override: gate.override ? gate.override : undefined, review: inReview ? ((q.info || {}).review || true) : undefined }); D.bump(); return send(res, 200, { ok: true, no, price_gate: gate }), true;
+    D.audit(u.username, 'issue', 'sales_quotes', r.code, { no, lines: q.lines.length, round_543: _rchg.length ? _rchg : undefined, gate_warnings: gate.warnings.length ? gate.warnings : undefined, review_override: gate.override ? gate.override : undefined, review: inReview ? ((q.info || {}).review || true) : undefined }); D.bump(); return send(res, 200, { ok: true, no, price_gate: gate }), true;
   }
   if (act === 'decide') {
     if (r.status === ST.conv) throw bad('العرض اتحوّل للعمليات. أي تغيير بيبقى على الطلبات نفسها.');
@@ -345,11 +384,11 @@ async function route(ctx) {
     D.db.prepare('UPDATE sales_quotes SET lead=?, info=? WHERE code=?').run(q.lead || null, JSON.stringify(q.info || {}), code);
     D.audit(u.username, 'copy', 'sales_quotes', code, { from: r.code }); D.bump(); return send(res, 200, { code }), true;
   }
-  if (act === 'reopen') {   // الأدمن بس: يرجّع العرض الصادر مسودة عشان يتعدّل. سجل الأسعار إضافة بس، فأسعاره القديمة بتفضل تاريخ والجديدة بتتسجل كأحدث سعر لما يطلع تاني بنفس رقمه
+  if (act === 'reopen') {   // الأدمن فقط: يرجّع العرض الصادر مسودة حتى يُعدّل. سجل الأسعار إضافة فقط، فأسعاره القديمة تبقى تاريخًا والجديدة تُسجل كأحدث سعر لما يخرج ثانيًا بنفس رقمه
     if (u.role !== 'admin') throw forbid('تعديل عرض صادر متاح لمدير النظام فقط');
     if (r.status === ST.draft) throw bad('العرض مسودة بالفعل');
     if (r.status === ST.review) { D.db.prepare('UPDATE sales_quotes SET status=?, updated_at=? WHERE code=?').run(ST.draft, D.now(), r.code); D.audit(u.username, 'review_back_to_draft', 'sales_quotes', r.code, {}); D.bump(); return send(res, 200, { ok: true }), true; }
-    if (r.status === ST.conv) throw bad('العرض اتحوّل للعمليات، فمينفعش يرجع مسودة. أي تعديل بيبقى على الطلبات نفسها.');
+    if (r.status === ST.conv) throw bad('العرض تحوّل للعمليات، فلا يمكن إرجاعه مسودة. أي تعديل يكون على الطلبات نفسها.');
     D.db.prepare('UPDATE sales_quotes SET status=?, reason=NULL, issued_at=NULL, issued_by=NULL, decided_at=NULL, decided_by=NULL, updated_at=? WHERE code=?').run(ST.draft, D.now(), r.code);
     D.audit(u.username, 'reopen', 'sales_quotes', r.code, { no: r.no, status: r.status }); D.bump(); return send(res, 200, { ok: true }), true;
   }
@@ -366,18 +405,72 @@ async function route(ctx) {
   throw nf();
 }
 // ---------- التحويل للعمليات ----------
-// العرض المقبول بيتحوّل لطلب (RQ) لكل خط، بحالة «تم الاتفاق». كل طلب بيعدّي على نفس التحقق والاعتماد بتاع الطلب العادي (createOffer من server.js)،
-// والكل في معاملة واحدة: لو خط واحد اترفض، مفيش ولا طلب بيتعمل والعرض بيفضل «مقبول». العملية نفسها بتتفتح بعدين من الطلب (للتشغيل والإدارة)
+// العرض المقبول يتحول لطلب (RQ) لكل خط، بحالة «تم الاتفاق». كل طلب يعدي على نفس التحقق والاعتماد الخاص بالطلب العادي (createOffer من server.js)،
+// والكل في معاملة واحدة: لو خط واحد رُفض، لا طلب واحد يُعمل والعرض يبقى «مقبول». العملية نفسها تُفتح بعد ذلك من الطلب (للتشغيل والإدارة)
 const canConvert = (u) => require('./scope').canApprove(u, 'offers', null);
+// ---------- عرض السعر كعقد (UJ-SLS-10) ----------
+// العرض المقبول بيتحوّل لعقد عميل بسعره وشروطه وصلاحيته — العقد بيدخل على نفس مسار التوقيع (CT-03).
+// مفيش سعر جديد بيتحسب هنا: السعر من سطور العرض المقبول نفسه، والقرار المالي فضل في العرض.
+const canMakeContract = (u) => WRITE.includes(u.role);
+// الأعمدة اللي بنكتبها على العقد: تتأكد إنها موجودة قبل الكتابة (قاعدة جديدة = نفس الشكل، مش انهيار)
+function ensureContractCols() {
+  const COLS = [['price_basis', 'TEXT'], ['total_price', 'REAL'], ['valid_until', 'TEXT'], ['ops_terms', 'TEXT'], ['contract_no', 'TEXT'], ['ins_type', 'TEXT'], ['cargo_value', 'REAL'], ['ins_rate', 'REAL'], ['ins_premium', 'REAL']];
+  let have = [];
+  try { have = D.db.prepare('PRAGMA table_info(client_contracts)').all().map((r) => r.name); } catch (e) { return false; }
+  for (const [c, t] of COLS) { if (!have.includes(c)) { try { D.db.exec('ALTER TABLE client_contracts ADD COLUMN ' + c + ' ' + t); } catch (e) { console.error('salesquotes ensure col ' + c + ':', e && e.message); } } }
+  return true;
+}
+function toContracts(ctx, u, r, b) {
+  const { res, send, bad, forbid } = ctx;
+  if (!canMakeContract(u)) throw forbid('تحويل العرض لعقد للمبيعات والإدارة');
+  if (r.archived_at) throw bad('العرض مؤرشف. استرجعه الأول.');
+  if (r.status !== ST.won) throw bad('تحويل العرض لعقد للعرض المقبول بس');
+  const had = contractsOf(r);
+  if (had.length) throw bad('العرض اتحوّل لعقد قبل كده: ' + had.map((x) => x.contract_no || ('#' + x.id)).join('، '));
+  const q = parse(r);
+  const client = q.client || null;
+  if (!client) throw bad('العرض على عميل محتمل — حوّله لعميل الأول، وبعدين اعمله عقد.');
+  const party = D.getRow('parties', client);
+  if (!party) throw bad('العميل ' + client + ' مش موجود في الأطراف');
+  const lines = (q.lines || []).filter((l) => +l.price > 0);
+  if (!lines.length) throw bad('مفيش سطر فيه سعر — مينفعش يتحوّل لعقد من غير سعر');
+  const validity = +q.validity > 0 ? Math.round(+q.validity) : null;
+  const baseDate = /^\d{4}-\d{2}-\d{2}$/.test(String(q.date || '')) ? String(q.date) : today();
+  const validUntil = validity ? require('./dzday').addDays(baseDate, validity) : null;
+  const terms = Array.isArray(q.terms) ? q.terms.join('\n') : (typeof q.terms === 'string' ? q.terms : '');
+  ensureContractCols();
+  const now = D.now();
+  const made = [];
+  D.tx(() => {
+    for (const [i, l] of lines.entries()) {
+      const price = +l.price;
+      const cur = String(l.currency || M.BASE_CUR);
+      const basis = basisOf(q) === 'للطن' ? 'ton' : 'trip';
+      const note = 'من عرض السعر ' + q.no + ' (خط ' + (i + 1) + ')' + (l.note ? ' • ' + l.note : '');
+      const ins = D.db.prepare(`INSERT INTO client_contracts(party_code,kind,from_place,to_place,cargo,company,notes,status,price,price_cur,price_basis,total_price,valid_until,ops_terms,price_by,price_at,created_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+        .run(client, 'long', l.from || null, l.to || null, (q.info && q.info.cargo) || null, party.name || q.client_name || null, note, 'بانتظار العميل',
+          price, cur, basis, price, validUntil, terms || null, u.username, now, now);
+      const id = Number(ins.lastInsertRowid);
+      const no = 'CTR-' + baseDate.slice(0, 4) + '-' + String(id).padStart(4, '0');
+      D.db.prepare('UPDATE client_contracts SET contract_no=? WHERE id=?').run(no, id);
+      made.push({ id, contract_no: no, line: i + 1, from: l.from || null, to: l.to || null, price, cur, basis, valid_until: validUntil });
+    }
+    D.db.prepare('UPDATE sales_quotes SET contracts=?, updated_at=? WHERE code=?').run(JSON.stringify(made), now, r.code);
+  });
+  D.audit(u.username, 'quote_to_contract', 'sales_quotes', r.code, { no: q.no, contracts: made.map((x) => x.contract_no) });
+  D.bump();
+  return send(res, 200, { ok: true, contracts: made, note: 'العقد اتفتح «بانتظار العميل» — التوقيع من شاشة توقيع العقد، وأي تعديل بعده محتاج ملحق.' }), true;
+}
 function convert(ctx, u, r, b) {
   const { res, send, bad, forbid } = ctx;
   if (!canConvert(u)) throw forbid('التحويل للعمليات للإدارة ومدير المبيعات (بيعتمد الطلبات)');
-  if (typeof ctx.createOffer !== 'function') throw bad('التحويل للعمليات مش متاح في النسخة دي');
+  if (typeof ctx.createOffer !== 'function') throw bad('التحويل للعمليات غير متاح في هذه النسخة');
   if (r.archived_at) throw bad('العرض مؤرشف. استرجعه الأول.');
-  if (r.status === ST.conv) throw bad('العرض اتحوّل للعمليات قبل كده: ' + offersOf(r).map(x => x.offer).join('، '));
+  if (r.status === ST.conv) throw bad('العرض حُوّل للعمليات من قبل: ' + offersOf(r).map(x => x.offer).join('، '));
   if (r.status !== ST.won) throw bad('التحويل للعمليات للعرض المقبول بس');
   const q = parse(r); const ld = q.lead ? D.getRow('leads', q.lead) : null; const client = q.client || (ld && ld.client) || null;
-  if (!client) throw bad('العرض لسه على عميل محتمل. حوّله لعميل الأول، واربط العرض بيه.');
+  if (!client) throw bad('العرض لا يزال على عميل محتمل. حوّله إلى عميل أولًا، واربط العرض به.');
   const per = basisOf(q) === 'للطن', tons = +q.info.tons > 0 ? +q.info.tons : null; if (per && !tons) throw bad('العرض بالطن: اكتب الحمولة بالطن في تفاصيل الشحنة قبل التحويل.');
   const det = q.info.det_load != null || q.info.det_unload != null || q.info.det_rate != null; const now = D.now(); const made = [];
   D.tx(() => {
@@ -395,4 +488,19 @@ function convert(ctx, u, r, b) {
   return send(res, 200, { ok: true, offers: made });
 }
 const caps = (u) => READ.includes(u.role) ? { write: WRITE.includes(u.role) } : null;
-module.exports = { init, route, caps, lookup, priceGate, gateCheck, BRANDS, ST };
+// بند 492 (2026-12-17): حارس السعر اليدوي — ممنوع خصم تحت القاع إلا للتنفيذي أو المالك، وبسبب مكتوب بيتسجل في التدقيق
+const OVERRIDE_ROLES = ['executive'];
+function manualPriceGuard(q, price, u, reason) {
+  let r; try { r = gateCheck(q); } catch (e) { return { ok: true, code: 'GATE_ERROR', message: String((e && e.message) || e) }; }
+  const b = ((r && r.blocks) || []).filter((x) => ['BELOW_FLOOR', 'BELOW_FINAL', 'BELOW_ADMIN'].includes(x.code));
+  if (!b.length) return { ok: true };
+  const m = b[0];
+  const floor = m.floor_price != null ? m.floor_price : (m.min_price != null ? m.min_price : null);
+  const isOwner = (() => { try { return require('./backupx').ownerNames().includes(String((u && u.username) || '').toLowerCase()); } catch (e) { return false; } })();
+  if (!(isOwner || OVERRIDE_ROLES.includes(String((u && u.role) || '')))) {
+    return { ok: false, code: m.code, floor, message: 'السعر ' + price + ' تحت القاع ' + floor + (m.code === 'BELOW_FINAL' ? ' (قائمة نهائية — ممنوع خصم)' : '') + '. الخصم تحت القاع للتنفيذي أو المالك بس، وبسبب مكتوب.' };
+  }
+  if (String(reason || '').trim().length < 10) return { ok: false, code: 'REASON_REQUIRED', floor, message: 'خصم تحت القاع محتاج سبب مكتوب (10 أحرف على الأقل) يتسجل في التدقيق.' };
+  return { ok: true, override: true, code: m.code, floor };
+}
+module.exports = { init, route, caps, lookup, priceGate, gateCheck, manualPriceGuard, BRANDS, ST, nextNo, nextCode, toContracts };   // toContracts: للاختبار المباشر لتحويل العرض لعقد (UJ-SLS-10)   // nextNo/nextCode: للاختبار المباشر لترقيم العرض (بند ١٨١)

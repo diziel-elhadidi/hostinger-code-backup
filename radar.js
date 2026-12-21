@@ -1,12 +1,12 @@
 'use strict';
 // رادار العربيات الفاضية (قرار محمد 2026-12-15): تطبيق السواق يبعت موقع كل ٥ دقايق،
-// والعمليات تشوف كل عربية فاضية على الخريطة بآخر موقع ووقته. العربية المشغولة مش بتظهر.
-// الموقع بيتحفظ في truck_positions (آخر نقطة لكل عربية) + truck_position_history (كل النقاط).
+// والعمليات ترى كل مركبة فارغة على الخريطة بآخر موقع ووقته. والمركبة المشغولة لا تظهر.
+// الموقع يُحفظ في truck_positions (آخر نقطة لكل مركبة) + truck_position_history (كل النقاط).
 const D = require('./db');
 
 // أرضية دقيقتين بين نقطتين محفوظتين
 const MIN_GAP_MS = 120000;
-// آخر موقع أقدم من كده = مش مباشر
+// آخر موقع أقدم من ذلك = غير مباشر
 const STALE_MIN = 15;
 const MAX_ACC = 3000;
 const BUSY = "('تم التسليم','مقفلة مالياً','ملغاة')";
@@ -44,11 +44,13 @@ function emptyTrucks() {
   const rows = D.db.prepare("SELECT code, head_plate, type, tons, status, supplier, owner1, agent FROM trucks WHERE COALESCE(is_archived,0)=0" + D.noTest('trucks')).all();
   const busy = new Set(D.db.prepare("SELECT DISTINCT truck FROM operations WHERE COALESCE(truck,'')<>'' AND status NOT IN " + BUSY).all().map((r) => r.truck));
   const pos = new Map(D.db.prepare('SELECT truck,lat,lng,acc,speed,ts,source,driver FROM truck_positions').all().map((r) => [r.truck, r]));
+  // UJ-DEP-22 (2026-12-21): الوكيل المسؤول عن العربية بيظهر بالاسم في الرادار — مش كود لوحده
+  let agents = new Map(); try { agents = new Map(D.db.prepare('SELECT code, name FROM agents WHERE 1=1' + D.noTest('agents')).all().map((r) => [r.code, r.name])); } catch (e) { agents = new Map(); }
   const now = Date.now();
   return rows.filter((t) => !busy.has(t.code)).map((t) => {
     const p = pos.get(t.code) || null; const age = p ? Math.max(0, Math.round((now - p.ts) / 60000)) : null;
     return { truck: t.code, plate: t.head_plate || '', type: t.type || '', tons: t.tons == null ? null : +t.tons, status: t.status || '',
-      supplier: t.supplier || '', owner: t.owner1 || '', agent: t.agent || '',
+      supplier: t.supplier || '', owner: t.owner1 || '', agent: t.agent || '', agent_name: t.agent ? (agents.get(t.agent) || '') : '',
       last: p ? { lat: p.lat, lng: p.lng, acc: p.acc, speed: p.speed, at: new Date(p.ts).toISOString(), age_min: age, state: age <= STALE_MIN ? 'live' : 'stale', source: p.source, driver: p.driver } : null };
   });
 }
@@ -60,7 +62,7 @@ async function route(ctx) {
     if (String(u.role || '') !== 'driver') throw forbid('إرسال الموقع من حساب السواق بس');
     const b = (await readBody(req, 4000)) || {};
     const truck = String(b.truck || truckOfDriver(u.party) || '').trim().toUpperCase();
-    if (!truck) throw bad('مفيش عربية مربوطة بحسابك');
+    if (!truck) throw bad('لا توجد مركبة مربوطة بحسابك');
     const r = save(truck, u.party, b);
     if (!r.ok) throw bad(r.error);
     return send(res, 200, r), true;

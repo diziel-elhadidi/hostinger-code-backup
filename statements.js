@@ -1,7 +1,7 @@
 'use strict';
 // القوائم المالية الرسمية: ميزان المراجعة، قائمة الدخل، المركز المالي، دفتر الخزينة.
 // مبنية فوق دفتر اليومية (journal.js) — نفس القيود المزدوجة المشتقة من الحركة، فالأرقام مطابقة لكشوف الحساب.
-// كل عملة قوائمها لوحدها (مفيش تحويل)، زي باقي النظام.
+// كل عملة لها قوائمها وحدها (لا تحويل)، مثل باقي النظام.
 const JR = require('./journal'); const K = require('./compute'); const M = require('./meta'); const { round2, N } = K;
 const A = JR.ACC;
 // تصنيف مجموعات دفتر اليومية إلى أصول / خصوم / إيرادات / مصروفات
@@ -10,6 +10,8 @@ const GTYPE = {
   'الموردين': 'liability', [A.hold]: 'liability', [A.vat]: 'liability', [A.wht_out]: 'liability', [A.tax_settle]: 'liability', [A.wo]: 'liability',
   [A.ins_rev]: 'revenue', [A.ins_cost]: 'expense', [A.ins_pay]: 'liability', [A.rev]: 'revenue', [A.comm]: 'revenue', [A.other_rev]: 'revenue',
   [A.cost]: 'expense', [A.other_cost]: 'expense', [A.exp]: 'expense',
+  // أرباح الشركاء (WP-27): مستحق للشركاء = خصم، والتوزيع = حقوق ملكية سالبة
+  'أرباح موزعة مستحقة للشركاء': 'liability', 'توزيعات أرباح الشركاء': 'equity',
 };
 const typeOf = (g) => GTYPE[g] || 'asset';
 const TYPE_AR = { asset: 'الأصول', liability: 'الخصوم', equity: 'حقوق الملكية', revenue: 'الإيرادات', expense: 'المصروفات والتكاليف' };
@@ -58,8 +60,9 @@ function balanceSheet(cur, to) {
   const liab = groups.filter(g => g.type === 'liability').map(g => ({ group: g.group, amount: round2(g.credit - g.debit) })).filter(x => x.amount);
   const income = round2(groups.filter(g => g.type === 'revenue').reduce((s, g) => s + (g.credit - g.debit), 0) - groups.filter(g => g.type === 'expense').reduce((s, g) => s + (g.debit - g.credit), 0));
   const tA = round2(assets.reduce((s, x) => s + x.amount, 0)), tL = round2(liab.reduce((s, x) => s + x.amount, 0));
-  const equity = [{ group: 'الأرباح المحتجزة (صافي النتيجة حتى التاريخ)', amount: income }];
-  const tEq = income;
+  const eqGroups = groups.filter((g) => g.type === 'equity').map((g) => ({ group: g.group, amount: round2(g.credit - g.debit) })).filter((x) => x.amount);
+  const equity = [{ group: 'الأرباح المحتجزة (صافي النتيجة حتى التاريخ)', amount: income }, ...eqGroups];
+  const tEq = round2(income + eqGroups.reduce((s2, x) => s2 + x.amount, 0));
   return { cur: cur || K.BASE, currencies, to: to || null, assets, liabilities: liab, equity, total_assets: tA, total_liabilities: tL, total_equity: tEq, net_profit: income, balanced: Math.abs(tA - (tL + tEq)) < 0.01, diff: round2(tA - (tL + tEq)) };
 }
 
@@ -82,6 +85,7 @@ function cashbook(cur, from, to) {
 async function route({ res, url, p, method, u, send, forbid }) {
   if (p[0] !== 'statements') return false;
   if (!M.FINANCE.includes(u.role) && u.role !== 'reviewer') throw forbid('القوائم المالية للإدارة والحسابات فقط');
+  require('./fintestkey').requireActive(forbid);   // بند 433: على بيئة التيست بس، محتاج مفتاح مؤقت (ساعة) مفعّل
   const q = url.searchParams; const cur = q.get('cur') || null, from = q.get('from') || null, to = q.get('to') || null;
   if (method === 'GET' && p[1] === 'trial-balance') return send(res, 200, Object.assign(trialBalance(cur, to, u.role === 'admin' && q.get('show_test') === '1'), (u.role === 'admin' && q.get('show_test') === '1') ? { demo_included: true } : {})), true;   // 2026-12-14: الأدمن يقدر يشوف صفوف الاختبار في الميزان (زي الدفتر وقائمة الدخل)
   if (method === 'GET' && p[1] === 'income') return send(res, 200, Object.assign(incomeStatement(cur, from, to, u.role === 'admin' && q.get('show_test') === '1'), u.role === 'admin' && q.get('show_test') === '1' ? { demo_included: true } : {})), true;   // وضع بيانات العرض (50408590): للأدمن فقط وقائمة الدخل بس

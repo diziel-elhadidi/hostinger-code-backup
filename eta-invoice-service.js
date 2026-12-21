@@ -122,7 +122,7 @@ function createTokenCache() {
 function buildInvoice(input) {
   const {
     internalId,
-    issuedAt, // Date أو ISO string — بيتحول UTC
+    issuedAt, // Date أو ISO string — يتحول UTC
     seller,
     buyer,
     lines,
@@ -134,7 +134,7 @@ function buildInvoice(input) {
   if (!internalId) throw new EtaError('BAD_INPUT', 'رقم الفاتورة الداخلي مطلوب');
   if (!seller || !seller.trn) throw new EtaError('BAD_INPUT', 'رقم تسجيل البائع مطلوب');
   if (!Array.isArray(lines) || lines.length === 0) {
-    throw new EtaError('BAD_INPUT', 'الفاتورة لازم يكون فيها بند واحد على الأقل');
+    throw new EtaError('BAD_INPUT', 'الفاتورة يجب أن يكون فيها بند واحد على الأقل');
   }
 
   const issued = new Date(issuedAt || Date.now());
@@ -252,7 +252,7 @@ function createService(rawConfig, deps = {}) {
     }
     const signatures = await cfg.signing.signer(document);
     if (!Array.isArray(signatures) || signatures.length === 0) {
-      throw new EtaError('SIGNING_REQUIRED', 'خدمة التوقيع رجّعت مفيش توقيع');
+      throw new EtaError('SIGNING_REQUIRED', 'رجعت خدمة التوقيع بلا توقيع');
     }
     const signed = Object.assign({}, document, { signatures });
 
@@ -301,7 +301,7 @@ function signingStatus(raw) {
     pkcs11_lib: !!s.pkcs11Lib,
     pin_present: !!s.pin,
     ready: !!(s.enabled && (typeof s.signer === 'function' || s.certPath || s.pkcs11Lib) && s.pin),
-    note: 'التوقيع CADES-BES على هاش SHA-256 للنسخة القانونية من المستند — التوقيع نفسه بيتم بره الموديول ده.'
+    note: 'التوقيع CADES-BES على هاش SHA-256 للنسخة القانونية من المستند — والتوقيع نفسه يتم خارج هذا الموديول.'
   };
 }
 module.exports = { createService, buildInvoice, resolveConfig, EtaError, signingStatus };
@@ -317,7 +317,7 @@ if (require.main === module) {
     address: { governate: 'القاهرة', regionCity: 'المعادي', street: 'شارع ١', buildingNumber: '١' },
   };
   const lines = [
-    { description: 'نقل شحنة تريلا القاهرة ← أسيوط', itemType: 'EGS', itemCode: 'EG-4923-001', unitType: 'EA', quantity: 1, unitPrice: 30000, taxRate: 0.14 },
+    { description: 'نقل شحنة بالشاحنة القاهرة ← أسيوط', itemType: 'EGS', itemCode: 'EG-4923-001', unitType: 'EA', quantity: 1, unitPrice: 30000, taxRate: 0.14 },
   ];
 
   const doc = buildInvoice({ internalId: 'INV-1001', issuedAt: '2026-12-06T01:00:00Z', seller, buyer: { type: 'B', id: '20020020020', name: 'شركة العميل' }, lines });

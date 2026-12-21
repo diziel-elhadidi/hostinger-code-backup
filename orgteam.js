@@ -1,0 +1,186 @@
+'use strict';
+/* ============================================================================
+   orgteam.js — فريق الوكيل والمالك: الأدوار والصلاحيات وسجل التدقيق
+   بنود: UJ-ORG-16 · UJ-ORG-18 · UJ-ORG-19 · UJ-ORG-20 · UJ-ORG-21 · UJ-ORG-22
+
+   المشكلة اللي بيحلها: portal.js كان فيه حساب لكل عضو (users.role='portal' + perms.member)
+   وصلاحيات تشغيل (طلب/موافقة/حسابات)، لكن مفيش:
+     • صلاحية «يوافق على الشحنة» مستقلة عن «يطلب شحنة»
+     • دور محاسب (يسجّل) ودور مراجع (يقرا بس)
+     • منع صريح لتسجيل قيد/مصروف/دفعة صيانة من غير صلاحية محاسب
+     • سجل تدقيق لأفعالهم في لوحة الوكيل/المالك
+
+   القاعدة: الملف ده هو المصدر الوحيد لمعنى الأدوار دي. أي راوت بيعدّل فلوس أو
+   بيوافق على شحنة لازم يعدّي من gate() هنا — مش من فحص صلاحية مكتوب بالإيد.
+
+   صاحب الحساب (principal) عنده كل حاجة. العضو (member) بياخد اللي المفوَّض فعّله له بس.
+   ============================================================================ */
+const D = require('./db');
+
+const LABELS = {
+  request: 'يطلب شحنة',
+  approve_shipment: 'يوافق على الشحنة (بدء الرحلة)',
+  accountant: 'محاسب: يسجل قيود ومصروفات ودفعات صيانة',
+  finance_read: 'مراجع: يقرا كل الماليات بدون أي كتابة',
+  accounts: 'رؤية الحسابات والأسعار',
+};
+
+// دور العضو ← المفاتيح اللي بياخدها. صاحب الحساب مش هنا (كل حاجة).
+const ROLE_KEYS = {
+  member: ['request'],
+  accountant: ['accountant', 'finance_read', 'accounts'],
+  reviewer: ['finance_read', 'accounts'],
+};
+const ROLES = ['principal', 'member', 'accountant', 'reviewer'];
+const ROLE_LABELS = { principal: 'صاحب الحساب', member: 'عضو فريق', accountant: 'محاسب', reviewer: 'مراجع' };
+
+D.db.exec(`CREATE TABLE IF NOT EXISTS org_actions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  party TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  actor_name TEXT,
+  role TEXT,
+  action TEXT NOT NULL,
+  ref_type TEXT,
+  ref_code TEXT,
+  detail TEXT,
+  at TEXT NOT NULL
+)`);
+D.db.exec('CREATE INDEX IF NOT EXISTS org_actions_party ON org_actions(party, at)');
+
+const raw = (u) => { let p = {}; try { p = JSON.parse((u && u.perms) || '{}') || {}; } catch (e) { p = {}; } return p; };
+const isMember = (u) => {
+  const m = raw(u).member === true;
+  // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
+  const g = require('./warngate').gate('orgteam', !m, (u && u.username) || '', { member: m });
+  if (g.ok === false) return false;
+  return m || !!g.would_block;
+};
+// قرار main (٢٠ ديسمبر): المراجع بيشوف أرقام مجمعة ونقلة بعينها — مش كشف بكل سطر
+const isReviewerOnly = (u) => { const p = raw(u); return p.member === true && p.finance_read === true && p.accountant !== true; };
+
+// الدور من الصلاحيات المخزنة (مش من نص حر)
+function roleOf(u) {
+  const p = raw(u);
+  if (p.member !== true) return 'principal';
+  if (p.accountant === true) return 'accountant';
+  if (p.finance_read === true) return 'reviewer';
+  return 'member';
+}
+
+// الصلاحيات الفعلية: صاحب الحساب كل حاجة، العضو اللي اتمنح له بس.
+function permsOf(u) {
+  const p = raw(u);
+  const principal = p.member !== true;
+  const out = {};
+  for (const k of Object.keys(LABELS)) out[k] = principal ? true : p[k] === true;
+  out.member = p.member === true;
+  out.role = roleOf(u);
+  return out;
+}
+const can = (u, key) => !!permsOf(u)[key];
+
+const ERR = {
+  request: 'صلاحية «يطلب شحنة» مش على حسابك. كلّم صاحب الحساب يفعّلها لك من شاشة الفريق.',
+  approve_shipment: 'الموافقة على بدء الرحلة محتاجة صلاحية «يوافق على الشحنة» — مش أي عضو فريق.',
+  accountant: 'تسجيل قيد أو مصروف أو دفعة صيانة محتاج صلاحية «محاسب».',
+  finance_read: 'قراءة الماليات محتاجة صلاحية «مراجع» أو «محاسب».',
+  accounts: 'رؤية الحسابات محتاجة صلاحية «رؤية الحسابات والأسعار».',
+};
+// null = مسموح، وإلا رسالة الرفض
+const gate = (u, key) => (can(u, key) ? null : (ERR[key] || 'الصلاحية غير متاحة على حسابك.'));
+function need(u, key) { const m = gate(u, key); if (m) { const e = new Error(m); e.status = 403; throw e; } return true; }
+
+// توحيد الصلاحيات عند الحفظ: المحاسب بياخد القراءة، والمراجع مالوش كتابة،
+// وعضو من غير أي صلاحية بياخد «يطلب شحنة» (أقل دور مفيد) — عشان مفيش عضو بلا دور.
+function normalizePerms(src, base) {
+  const o = Object.assign({}, base || {}, src || {});
+  if (o.accountant === true) o.finance_read = true;
+  if (o.finance_read === true && o.accountant !== true) o.accountant = false;
+  const any = o.request || o.approve_shipment || o.accountant || o.finance_read;
+  if (o.member === true && !any) o.request = true;
+  return o;
+}
+
+// سجل التدقيق: بيتكتب مرة واحدة هنا، وبيروح كمان لسجل النظام العام.
+function log({ party, u, action, ref_type, ref_code, detail }) {
+  const actor = String((u && u.username) || 'system');
+  const role = u ? roleOf(u) : null;
+  try {
+    D.db.prepare('INSERT INTO org_actions(party,actor,actor_name,role,action,ref_type,ref_code,detail,at) VALUES(?,?,?,?,?,?,?,?,?)')
+      .run(String(party || ''), actor, (u && (u.name || u.username)) || actor, role, String(action), ref_type || null, ref_code ? String(ref_code) : null, detail ? JSON.stringify(detail) : null, D.now());
+  } catch (e) { /* السجل ما يوقفش العملية */ }
+  try { D.audit(actor, 'org_' + action, ref_type || 'org', ref_code || party, Object.assign({ party, role }, detail || {})); } catch (e) {}
+  return true;
+}
+
+function auditList({ party, limit, action, actor } = {}) {
+  const w = ['party=?'], a = [String(party || '')];
+  if (action) { w.push('action=?'); a.push(String(action)); }
+  if (actor) { w.push('actor=?'); a.push(String(actor)); }
+  const rows = D.db.prepare('SELECT * FROM org_actions WHERE ' + w.join(' AND ') + ' ORDER BY id DESC LIMIT ?').all(...a, Math.min(Math.max(+limit || 100, 1), 500));
+  return rows.map((r) => ({ id: r.id, actor: r.actor, actor_name: r.actor_name || r.actor, role: r.role || '', role_label: ROLE_LABELS[r.role] || '', action: r.action, ref_type: r.ref_type || '', ref_code: r.ref_code || '', detail: (() => { try { return r.detail ? JSON.parse(r.detail) : null; } catch (e) { return null; } })(), at: r.at }));
+}
+
+// تعيين دور عضو فريق: بيضبط users.perms من مصدر واحد (ROLE_KEYS) وبيسجل في التدقيق.
+function setRole({ username, party, role, by, extra }) {
+  const un = String(username || '').toLowerCase();
+  const r = String(role || 'member');
+  if (!ROLES.includes(r) || r === 'principal') return { err: 'دور غير معروف — الأدوار: member / accountant / reviewer' };
+  const t = D.db.prepare("SELECT * FROM users WHERE username=? AND role='portal' AND party=?").get(un, String(party || ''));
+  if (!t) return { err: 'العضو مش موجود في فريق المؤسسة' };
+  const cur = raw(t);
+  if (cur.member !== true) return { err: 'ده صاحب الحساب نفسه — صلاحياته كاملة ولا تُحدَّد' };
+  const keys = Object.keys(LABELS);
+  const next = Object.assign({}, cur);
+  for (const k of keys) next[k] = ROLE_KEYS[r].includes(k);
+  for (const [k, v] of Object.entries(extra || {})) if (keys.includes(k)) next[k] = !!v;
+  if (next.accountant) next.finance_read = true;
+  D.db.prepare('UPDATE users SET perms=? WHERE id=?').run(JSON.stringify(next), t.id);
+  log({ party, u: { username: by || 'system', name: by || 'system' }, action: 'team_role', ref_type: 'users', ref_code: un, detail: { role: r, perms: next } });
+  return { ok: true, username: un, role: r, perms: next };
+}
+
+// دور الحساب الحقيقي من الطرف نفسه (مش من نوع الطرف المختصر).
+// owner/agent/client/broker: partyroles.partyRoleOf هي المصدر — نفس مصدر باقي الصلاحيات.
+function accountRole(x) {
+  const r = x && x.role;
+  if (r === 'agent' || r === 'owner') return r;   // حساب وكيل/مالك بنفسه (مش عضو فريق)
+  try { const pr = require('./partyroles').partyRoleOf(x && x.p); if (pr === 'agent' || pr === 'owner') return pr; } catch (e) { /* الموديول مش متاح */ }
+  return (x && (x.role || x.kind)) || null;
+}
+// الصلاحيات الفعلية للحساب على الطرف ده (الدور الصح + اللي المفوَّض فعّله للعضو)
+function permsForAccount(u, x) {
+  // حساب الوكيل/المالك نفسه (مش عضو فريق) = صاحب الحساب: كل الصلاحيات.
+  if (u && u.role && u.role !== 'portal') return permsOf({ perms: '{}' });
+  const role = accountRole(x);
+  try { return require('./partyroles').permsFor(role, raw(u)); } catch (e) { return permsOf(u); }
+}
+function needAccount(u, x, key) {
+  const p = permsForAccount(u, x);
+  if (p[key] === true) return true;
+  const e = new Error(ERR[key] || 'الصلاحية غير متاحة على حسابك.'); e.status = 403; throw e;
+}
+
+// UJ-ORDER-20 (٢٠ ديسمبر ٢٠٢٦): الطلب بيتسجل بمصدره (عميل / وكيل / مالك) على العرض نفسه،
+// عشان شاشة العمليات تفرّقه بشروطه. العمودين مش من الفورم — بيتكتبوا هنا.
+function stampRequester(code, x, partyCode, u) {
+  try {
+    const cols = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name));
+    if (!cols.has('requester_role')) D.db.exec('ALTER TABLE offers ADD COLUMN requester_role TEXT');
+    if (!cols.has('requester_party')) D.db.exec('ALTER TABLE offers ADD COLUMN requester_party TEXT');
+    const role = accountRole(x) || 'client';
+    D.db.prepare('UPDATE offers SET requester_role=?, requester_party=? WHERE code=?').run(role, String(partyCode || ''), String(code));
+    if (role === 'agent' || role === 'owner') {
+      const lbl = role === 'agent' ? 'تطبيق (وكيل)' : 'تطبيق (مالك)';
+      try { D.db.prepare('UPDATE offers SET source=? WHERE code=? AND (source IS NULL OR source=? OR source=?)').run(lbl, String(code), 'تطبيق', 'موظف'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'orgteam.js:stampRequester-source' }); } catch (e2) {} }
+      try { D.audit(u && u.username, 'request_source', 'offers', String(code), { requester_role: role, party: partyCode }); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'orgteam.js:stampRequester-audit' }); } catch (e2) {} }
+    }
+    return { ok: true, role };
+  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'orgteam.js:stampRequester' }); } catch (e2) {} return { ok: false, role: null }; }
+}
+
+// عرض الأدوار للمفوَّض (شاشة الفريق)
+const rolesView = () => ROLES.filter((r) => r !== 'principal').map((r) => ({ key: r, label: ROLE_LABELS[r], perms: ROLE_KEYS[r].map((k) => ({ key: k, label: LABELS[k] })) }));
+
+module.exports = { isReviewerOnly, LABELS, ERR, ROLE_KEYS, ROLES, ROLE_LABELS, raw, isMember, roleOf, permsOf, can, gate, need, normalizePerms, log, auditList, setRole, rolesView, accountRole, permsForAccount, needAccount, stampRequester };

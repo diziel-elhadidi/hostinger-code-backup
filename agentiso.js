@@ -24,13 +24,13 @@ function check() {
     }
   }
   if (deviations.length) {
-    try { const NT = require('./notify'); const ids = NT.staff(['admin', 'executive']); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'عزل بيانات: عربيات مش مربوطة بوكيلها', body: 'فحص العزل لقى ' + deviations.length + ' عربية في قايمة وكيل ومش مربوطة بيه. راجع التفاصيل في اللوج.', title_en: 'Isolation check: trucks not linked to their agent', body_en: 'The isolation check found ' + deviations.length + ' trucks listed for an agent but not linked to it.', url: '/staff/#/agents', tag: 'agentiso-' + Date.now() })); } catch (e) { }
+    try { const NT = require('./notify'); const ids = NT.staff(['admin', 'executive']); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'عزل بيانات: شاحنات غير مرتبطة بوكيلها', body: 'فحص العزل لقى ' + deviations.length + ' عربية في قايمة وكيل ومش مربوطة بيه. راجع التفاصيل في اللوج.', title_en: 'Isolation check: trucks not linked to their agent', body_en: 'The isolation check found ' + deviations.length + ' trucks listed for an agent but not linked to it.', url: '/staff/#/agents', tag: 'agentiso-' + Date.now() })); } catch (e) { }
     try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'agent-isolation.log'), new Date().toISOString() + ' DEVIATIONS ' + deviations.length + ' ' + JSON.stringify(deviations.slice(0, 50)) + '\n', { mode: 0o600 }); } catch (e) { }
     try { D.audit('النظام', 'agent_isolation_deviation', 'trucks', String(deviations.length), { sample: deviations.slice(0, 10) }); } catch (e) { }
   } else {
     try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'agent-isolation.log'), new Date().toISOString() + ' OK agents=' + agents.length + ' trucks=' + scanned + '\n', { mode: 0o600 }); } catch (e) { }
   }
-  // فحص بيسكت لما الحساب يفشل = فحص كذّاب: أي خطأ في الحساب معناه الفحص مش سليم
+  // فحص يسكت عندما يفشل الحساب = فحص كاذب: أي خطأ في الحساب يعني أن الفحص غير سليم
   const ok = deviations.length === 0 && errors.length === 0;
   if (errors.length) { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'agent-isolation.log'), new Date().toISOString() + ' ERRORS ' + errors.length + ' ' + JSON.stringify(errors.slice(0, 20)) + '\n', { mode: 0o600 }); } catch (e) { } }
   if (!ok) { try { const NT = require('./notify'); const ids = NT.staff(['admin', 'executive']); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'فحص عزل الوكلاء', body: 'انحرافات: ' + deviations.length + ' · أخطاء حساب: ' + errors.length + '. راجع ops-data/agent-isolation.log', title_en: 'Agent isolation check', body_en: 'Deviations: ' + deviations.length + ' · calculation errors: ' + errors.length, url: '/staff/#/agents', tag: 'agentiso2-' + Date.now() })); } catch (e) { } }

@@ -5,7 +5,7 @@
         كل مهمة: id, title, status, date, request, plan, steps[]
         (بيقبل كمان المفاتيح العربية: العنوان/الحالة/التاريخ/الطلب/الخطة/الخطوات)
    GET  /api/aihq/executive   (نفس التوكن أو جلسة موظف)  → { tasks, requests, counts, served_at }
-        requests = آخر صفوف dz_requests (طلبات محمد) عشان تظهر في الشاشة
+        requests = آخر صفوف dz_requests (طلبات محمد) لتظهر في الشاشة
    الجدول: dz_exec_tasks (id نصي، upsert بالمعرّف)
    ========================================================================== */
 const crypto = require('crypto');
@@ -117,9 +117,12 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     if (!tokenOk(req) && !staff) throw forbid('توكن غير صحيح');
     const tasks = listTasks(url.searchParams.get('limit'));
     const requests = listRequests(url.searchParams.get('requests_limit'));
+    // WP-27: ملخص توزيع أرباح الشركاء للشهر اللي فات — سطر واحد للتقرير الشهري (partners=0 يقفله)
+    let partner_monthly = null;
+    if (url.searchParams.get('partners') !== '0') { try { partner_monthly = require('./partners').monthlyReport(require('./partners').lastMonth(), 'EGP'); } catch (e) { partner_monthly = null; } }
     send(res, 200, {
       ok: true, version: 1, served_at: new Date().toISOString(),
-      counts: countsOf(tasks), tasks: tasks, requests: requests
+      counts: countsOf(tasks), tasks: tasks, requests: requests, partner_monthly: partner_monthly
     });
     return true;
   }
@@ -130,7 +133,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     const raw = Array.isArray(b) ? b : (b && Array.isArray(b.tasks) ? b.tasks : (b && b.task ? [b.task] : [b]));
     const list = [];
     for (let i = 0; i < raw.length; i++) { const n = normalize(raw[i], i); if (n) list.push(n); }
-    if (!list.length) throw bad('مفيش مهام صالحة في الطلب');
+    if (!list.length) throw bad('لا توجد مهام صالحة في الطلب');
     const now = new Date().toISOString();
     const up = D.db.prepare(`INSERT INTO dz_exec_tasks(id,title,status,task_date,request,plan,steps,source,created_at,updated_at)
       VALUES(?,?,?,?,?,?,?,?,?,?)

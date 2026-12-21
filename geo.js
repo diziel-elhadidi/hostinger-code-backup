@@ -2,7 +2,7 @@
 // 2026-12-07 (قرار محمد): بروكسي البحث الجغرافي.
 //   السبب: الصفحة بتتنادى بس من نفس الأصل (CSP connect-src 'self')، فNominatim المباشر كان بيترفض.
 //   المزوّد بيتنادى من السيرفر بـUser-Agent واضح، ونتايج البحث بتتخزن ٢٤ ساعة، والعكس بيتقرّب ٥ خانات.
-//   لو المزوّد وقع: بنرجع لجدول المدن/المراكز المصري المحلي، ولو مفيش، بنرجّع فاضي عشان الواجهة تعرض إدخال يدوي.
+//   إن سقط المزود: نرجع إلى جدول المدن/المراكز المصري المحلي، وإن لم يوجد نرجع فارغًا لكي تعرض الواجهة إدخالًا يدويًا.
 const D = require('./db');
 const TTL = 24 * 3600 * 1000;
 const UA = 'Diziel/1.0 (geocoding proxy)';
@@ -131,7 +131,7 @@ async function route({ res, p, method, url, send, bad }) {
   }
   // 2026-12-14: المسافة بين مكانين. بتقبل أسماء أماكن أو إحداثيات "lat,lng".
   // الزمن ملاكي (basis:'car')، وزمن الشاحنة فاضي/محمل محسوب من الزمن الأصلي بمعاملات القاعدة.
-  // الوجهات الدولية بتتحسب على طرفين: مكان التحميل ← المعبر ← وجهة التسليم، وكل المعابر بتترجع كخيارات.
+  // الوجهات الدولية تُحسب على طرفين: مكان التحميل ← المعبر ← وجهة التسليم، وكل المعابر تُرجع كخيارات.
   if (p[1] === 'distance') {
     const GC = require('./geocatalog');
     const from = String(url.searchParams.get('from') || '').trim();
@@ -162,21 +162,21 @@ async function route({ res, p, method, url, send, bad }) {
           leg_from_km: l1.km, leg_to_km: l2.km
         });
       }
-      if (!opts.length) return send(res, 200, { ok: false, km: null, reason: 'مسافة الوجهة الدولية مش محسوبة من أي معبر لحد دلوقتي' }), true;
+      if (!opts.length) return send(res, 200, { ok: false, km: null, reason: 'مسافة الوجهة الدولية غير محتسبة من أي معبر حتى الآن' }), true;
       const rule = GC.crossingRule(to);
-      const excluded = opts.filter(o => !rule.allowed.includes(o.crossing)).map(o => ({ crossing: o.crossing, km: o.km, reason: 'مش على طريق الوجهة دي' }));
+      const excluded = opts.filter(o => !rule.allowed.includes(o.crossing)).map(o => ({ crossing: o.crossing, km: o.km, reason: 'ليست على طريق هذه الوجهة' }));
       const kept = opts.filter(o => rule.allowed.includes(o.crossing));
-      if (!kept.length) return send(res, 200, { ok: false, km: null, reason: 'مفيش معبر منطقي محسوب للوجهة دي', excluded }), true;
+      if (!kept.length) return send(res, 200, { ok: false, km: null, reason: 'لا يوجد معبر منطقي محتسب لهذه الوجهة', excluded }), true;
       const suggested = kept.slice().sort((a, b) => a.km - b.km)[0];
       const chosen = xg ? (kept.find(o => o.crossing === xg || o.crossing_code === xg) || null) : suggested;
-      if (!chosen) return send(res, 200, { ok: false, km: null, reason: 'المعبر المطلوب مش على طريق الوجهة دي أو مش محسوب', options: kept, excluded, suggested: suggested.crossing }), true;
+      if (!chosen) return send(res, 200, { ok: false, km: null, reason: 'المعبر المطلوب ليس على طريق هذه الوجهة أو غير محتسب', options: kept, excluded, suggested: suggested.crossing }), true;
       return send(res, 200, withTimes({ ok: true, km: chosen.km, duration_min: chosen.duration_min, exact: true, source: 'intl-two-leg', crossing: chosen.crossing, crossing_code: chosen.crossing_code, leg_from_km: chosen.leg_from_km, leg_to_km: chosen.leg_to_km, suggested: suggested.crossing, suggested_crossing: suggested.crossing, options: kept, excluded })), true;
     }
     // إحداثيات حرة: حساب مباشر من محرك التوجيه
     if (isCoord(from) && isCoord(to)) {
       const a = coordPair(from), b = coordPair(to);
       const g2 = await roadKm(a.lat, a.lng, b.lat, b.lng);
-      if (!g2 || g2.kind !== 'road') return send(res, 200, { ok: false, km: null, reason: 'محرك التوجيه مش راجع مسافة طريق للنقطتين' }), true;
+      if (!g2 || g2.kind !== 'road') return send(res, 200, { ok: false, km: null, reason: 'محرك التوجيه لم يرجع مسافة طريق للنقطتين' }), true;
       return send(res, 200, withTimes({ ok: true, km: g2.km, duration_min: g2.minutes == null ? null : g2.minutes, exact: true, source: 'osrm-live' })), true;
     }
     const pair = GC.pairKm(from, to);
@@ -185,7 +185,7 @@ async function route({ res, p, method, url, send, bad }) {
     if (pair && pair.km > 0) return send(res, 200, withTimes({ ok: true, km: pair.km, duration_min: pair.duration_min, exact: true, source: pair.source })), true;
     const ca = GC.coordsOf(from), cb = GC.coordsOf(to);
     if (ca && cb) { const g2 = await roadKm(ca.lat, ca.lng, cb.lat, cb.lng); if (g2 && g2.kind === 'road') return send(res, 200, withTimes({ ok: true, km: g2.km, duration_min: g2.minutes == null ? null : g2.minutes, exact: true, source: 'osrm-live' })), true; }
-    return send(res, 200, { ok: false, km: null, reason: 'المسافة بين المكانين مش محسوبة، وسجّلها يدوي' }), true;
+    return send(res, 200, { ok: false, km: null, reason: 'المسافة بين المكانين غير محتسبة، فسجّلها يدويًا' }), true;
   }
   // 2026-12-14: كتالوج الأماكن (الاسم + المحافظة + الإحداثيات + المصدر) لشاشة اختيار الموقع
   if (p[1] === 'places') {
@@ -200,7 +200,7 @@ async function route({ res, p, method, url, send, bad }) {
   return false;
 }
 
-// 2026-12-10: مدن مؤكدة المصدر — نفس الملف بيقرأه pricing.js (مصدر واحد، مفيش كتابة مرتين)
+// 2026-12-10: مدن مؤكدة المصدر — والملف نفسه يقرأه pricing.js (مصدر واحد، لا كتابة مرتين)
 try { const PX = require('./places-extra'); for (const p of PX.PLACES_EXTRA) { if (!(p.lat > 0 && p.lng > 0)) continue; if (!SEED.some(s => s[0] === p.ar)) SEED.push([p.ar, p.en || '', p.kind || 'قرية', +p.lat, +p.lng, p.gov || '']); } } catch (e) { /* مايوقفش التحميل */ }
 
 module.exports = { route, ensure, roadKm };

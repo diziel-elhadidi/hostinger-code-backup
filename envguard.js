@@ -3,6 +3,7 @@
 // القاعدة: كل بيئة ليها مجلد بيانات واحد معروف، وكل قاعدة بيانات مختومة باسم بيئتها في settings.env_name.
 // الحارس بيقارن تلات حاجات: مكان الكود، مكان البيانات، وختم القاعدة. أي اختلاف = منع التشغيل.
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const ROOTS = {
@@ -14,10 +15,26 @@ const ROOTS = {
 // تدريب استرجاع: بيئة اسمها drill، مقفولة على مجلد واحد جوه مجلد التيست + ملف .drill
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 const DRILL_DIR_RE = /\/restore-drill(-[a-z0-9_-]+)?$/;
-function isDrillDir(r) { return DRILL_DIR_RE.test(r) && r.startsWith(DRILL_ROOT + '/') && fs.existsSync(path.join(r, '.drill')); }
+// مجلدات برود الحقيقية: المسار الميت القديم + مسار اللوحة الحقيقي + ops. القايمة كلها محمية،
+// مش واحد بدل التاني (البيانات الفعلية كانت في dashboard ومفتوحة لعملية دريل).
+const PROD_ROOTS = [
+  '/home/u203575446/ops-data',
+  '/home/u203575446/domains/dashboard.diziel.app/ops-data',
+  '/home/u203575446/domains/ops.diziel.app/ops-data',
+];
+// توسيع ضيّق (main 2026-12-18): مسار تحت os.tmpdir() باسم يبدأ بـdz-test- وملف .drill — وبس.
+function isDrillDir(r) {
+  try {
+    if (!fs.existsSync(path.join(r, '.drill'))) return false;
+    if (r.startsWith(DRILL_ROOT + '/') && DRILL_DIR_RE.test(r)) return true;
+    const tmp = realDir(os.tmpdir());
+    if (r.startsWith(tmp + '/') && path.basename(r).startsWith('dz-test-')) return true;
+    return false;
+  } catch (e) { return false; }
+}
 
-// الختم المخزّن في القواعد القديمة اسمه ops مش prod — بنوحّد الاسمين
-// قيم settings بتتخزن JSON-encoded، يعني "test" بالعلامات — بنفكها قبل المقارنة
+// الختم المخزّن في القواعد القديمة اسمه ops لا prod — نوحّد الاسمين
+// قيم settings تُخزَّن JSON-encoded، أي «test» بالعلامات — نفكها قبل المقارنة
 function plainVal(v) {
   let s = String(v == null ? '' : v).trim();
   if (!s) return '';
@@ -53,28 +70,44 @@ function drillActive() {
 // أي كتابة على برود من عملية تدريب = رفض. القراءة مسموحة (التدريب بيسترجع من نسخة برود).
 function assertNotProdWrite(p) {
   if (!drillActive()) return true;
-  const r = realDir(p), pr = realDir(ROOTS.prod);
-  if (r === pr || r.startsWith(pr + '/')) {
-    const err = new Error('ENV GUARD: عملية drill ممنوع تكتب على برود: ' + r);
-    err.envGuard = { drill: true, blockedPath: r };
-    throw err;
+  const r = realDir(p);
+  for (const root of PROD_ROOTS) {
+    const pr = realDir(root);
+    if (r === pr || r.startsWith(pr + '/')) {
+      const err = new Error('ENV GUARD: عملية drill ممنوع تكتب على برود: ' + r);
+      err.envGuard = { drill: true, blockedPath: r, root: root };
+      throw err;
+    }
   }
   return true;
 }
 
-// البيئة اللي الكود نفسه شغال جواها (مش من env — من مكان الملف، عشان مستحيل يتنسي)
+// البيئة التي يعمل الكود نفسه داخلها (لا من env — من مكان الملف، حتى يستحيل نسيانه)
 function envOfCode(dir) {
   const d = realDir(dir || __dirname);
   if (/\/domains\/ops\.diziel\.app\//.test(d + '/')) return 'prod';
   if (/\/domains\/test\.diziel\.app\//.test(d + '/')) return 'test';
   if (/\/domains\/dashboard\.diziel\.app\//.test(d + '/')) return 'dashboard';
+  // 2026-12-21 (أمر main): مسار فحص محلي معروف بدل الـstub — شجرة فيها علامة .dz-test-env بتتعتبر «test».
+  // العلامة بتقصر على التيست بس: البيانات لازم تفضل دريل (dz-test-* + .drill) وإلا الكود/البيانات مش متطابقين والحارس بيرفض.
+  // ومفيش أي مسار هنا بيرجّع «prod» — العلامة مابتوسّعش صلاحية على برود.
+  try {
+    const root = realDir(process.env.DZ_TEST_CODE_ROOT || d);
+    let cur = root, hops = 0;
+    while (cur && hops++ < 6) {
+      if (fs.existsSync(path.join(cur, '.dz-test-env'))) return 'test';
+      const up = path.dirname(cur);
+      if (up === cur) break;
+      cur = up;
+    }
+  } catch (e) { try { process.stderr.write('envguard: marker check failed\n'); } catch (x) { } }
   return null;
 }
 
 // ختم القاعدة: settings.env_name
 function stampOf(dbFile) {
   let DatabaseSync;
-  try { ({ DatabaseSync } = require('node:sqlite')); } catch (e) { return { error: 'node:sqlite مش متاح: ' + e.message }; }
+  try { ({ DatabaseSync } = require('node:sqlite')); } catch (e) { return { error: 'node:sqlite غير متاح: ' + e.message }; }
   try {
     const db = new DatabaseSync(dbFile, { readOnly: true });
     let row;
@@ -87,16 +120,36 @@ function stampOf(dbFile) {
 function check(opts) {
   opts = opts || {};
   const codeDir = opts.codeDir || __dirname;
-  const dataDir = realDir(opts.dataDir || process.env.DATA_DIR || path.join(codeDir, 'data'));
+  const _fb = (function () {
+    const m = String(codeDir).match(/^(.*?\/domains\/[^\/]+)\//);
+    const a = m ? path.join(m[1], 'ops-data') : path.join(codeDir, 'data');
+    const b = path.join(codeDir, 'data');
+    try { return require('fs').existsSync(path.join(a, 'app.db')) ? a : b; } catch (e) { return b; }
+  })();
+  const dataDir = realDir(opts.dataDir || process.env.DATA_DIR || _fb);
   const dbFile = path.join(dataDir, 'app.db');
   const out = { codeEnv: envOfCode(codeDir), dataEnv: envOfPath(dataDir), dataDir, dbFile, appEnv: String(process.env.APP_ENV || '').trim().toLowerCase(), drill: false, ok: false, problems: [] };
+  // استثناء CI (أمر main 2026-12-18): مسار الـrunner بالحرف + البيانات جوه RUNNER_TEMP أو GITHUB_WORKSPACE.
+  // مش بيوسّع أي حاجة على الاستضافة: لو المسار مش /home/runner/work/ بالظبط، الحارس بيفضل قافل.
+  if (String(process.env.DZ_ENVGUARD_CI || '') === '1') {
+    const ciCode = /^\/home\/runner\/work\//.test(String(codeDir || ''));
+    const ciRoots = [process.env.RUNNER_TEMP, process.env.GITHUB_WORKSPACE].filter(Boolean).map(realDir);
+    // 2026-12-19 (أمر main): نفس قاعدة الدريل بالحرف — الاسم يبدأ dz-test- والملف .drill موجود.
+    // قبل كده كان بياخد أي مسار جوه RUNNER_TEMP، والتيست السلبي اللي كان المفروض يمسك ده كان محجوب.
+    const ciData = isDrillDir(dataDir) && ciRoots.some((r) => r && (realDir(dataDir) === r || realDir(dataDir).startsWith(r + '/')));
+    const line = 'ENV GUARD CI: code=' + codeDir + ' data=' + dataDir + ' allowed=' + (ciCode && ciData);
+    try { fs.appendFileSync('/home/u203575446/private-backups-diziel/envguard-ci.log', new Date().toISOString() + ' ' + line + '\n'); } catch (e) {}
+    try { console.log(line); } catch (e) {}
+    if (ciCode && ciData) { out.ok = true; out.ci = true; return out; }
+    out.problems.push('استثناء CI اتطلب بره الـrunner: code=' + codeDir + ' data=' + dataDir);
+  }
   const drill = out.dataEnv === 'drill'; out.drill = drill;
 
-  if (!out.codeEnv) out.problems.push('مكان الكود مش معروف كبيئة (مش جوه domains/ops.diziel.app ولا test.diziel.app)');
-  if (!out.dataEnv) out.problems.push('مجلد البيانات مش تابع لبيئة معروفة: ' + dataDir);
-  if (out.codeEnv && out.dataEnv && out.codeEnv !== out.dataEnv && !drill) out.problems.push('الكود ' + out.codeEnv + ' والبيانات ' + out.dataEnv + ' — ده بالظبط الخلط اللي بنمنعه');
+  if (!out.codeEnv) out.problems.push('مكان الكود غير معروف كبيئة (ليس داخل domains/ops.diziel.app ولا test.diziel.app)');
+  if (!out.dataEnv) out.problems.push('مجلد البيانات لا يتبع بيئة معروفة: ' + dataDir);
+  if (out.codeEnv && out.dataEnv && out.codeEnv !== out.dataEnv && !drill) out.problems.push('الكود ' + out.codeEnv + ' والبيانات ' + out.dataEnv + ' — هذا بالضبط الخلط الذي نمنعه');
   if (out.appEnv && out.codeEnv && out.appEnv !== out.codeEnv && !drill) out.problems.push('APP_ENV=' + out.appEnv + ' بس الكود شغال في ' + out.codeEnv);
-  if (!fs.existsSync(dbFile) && !drill) out.problems.push('مفيش ملف قاعدة في: ' + dbFile);
+  if (!fs.existsSync(dbFile) && !drill) out.problems.push('لا يوجد ملف قاعدة في: ' + dbFile);
 
   if (fs.existsSync(dbFile) && drill) { const s = stampOf(dbFile); out.stamp = s.stamp || (s.error ? 'ERR: ' + s.error : ''); }
   else if (fs.existsSync(dbFile)) {
@@ -105,7 +158,7 @@ function check(opts) {
     const want = out.codeEnv || out.dataEnv;
     if (s.error) out.problems.push(s.error);
     else if (!s.stamp) out.problems.push('القاعدة مفيهاش ختم settings.env_name');
-    else if (want && s.stamp !== want) out.problems.push('ختم القاعدة "' + s.stamp + '" مش مطابق للبيئة "' + want + '" — القاعدة دي متنسخة من بيئة تانية');
+    else if (want && s.stamp !== want) out.problems.push('ختم القاعدة "' + s.stamp + '" غير مطابق للبيئة "' + want + '" — هذه القاعدة منسوخة من بيئة أخرى');
   }
   out.ok = out.problems.length === 0;
   return out;
@@ -116,12 +169,16 @@ function assertBoot(dataDir, codeDir) {
   const r = check({ dataDir, codeDir });
   if (r.drill) {
     process.env.DIZIEL_DRILL = '1';
-    const line = 'ENV GUARD: وضع تدريب (drill) — البيانات في ' + r.dataDir + ' — مفيش كتابة على برود من العملية دي';
+    const line = 'ENV GUARD: وضع تدريب (drill) — البيانات في ' + r.dataDir + ' — لا كتابة على الإنتاج من هذه العملية';
     try { console.log(line); } catch (e) {}
     try { require('fs').appendFileSync(require('path').join(r.dataDir, 'boot-jobs.log'), new Date().toISOString() + ' ' + line + '\n'); } catch (e) {}
   }
   if (!r.ok) {
     const msg = 'ENV GUARD: تم منع التشغيل.\n  ' + r.problems.join('\n  ') + '\n  بيانات: ' + r.dataDir + '\n  ختم: ' + (r.stamp || '-');
+    try {
+      require('fs').appendFileSync('/home/u203575446/private-backups-diziel/envguard-blocked.log',
+        new Date().toISOString() + ' BLOCKED pid=' + process.pid + ' problems=' + r.problems.join(' | ').slice(0, 300) + '\n');
+    } catch (_) {}
     const err = new Error(msg);
     err.envGuard = r;
     throw err;
@@ -138,9 +195,9 @@ function copyCheck(src, dst) {
   const dstStamp = norm(stampOf(dst).stamp || '');
   const from = srcStamp || srcEnv, to = dstStamp || dstEnv;
   const res = { from, to, allowed: false, why: '' };
-  if (from === 'test' && to === 'prod') { res.why = 'ممنوع: نسخ من التيست لبرود. لو محتاج بيانات تجربة في برود، تتولد هناك مش تتنسخ.'; return res; }
-  if (to === 'prod' && from !== 'prod') { res.why = 'ممنوع: المصدر مش برود (' + (from || 'مجهول') + ') والهدف برود.'; return res; }
-  if (!from || !to) { res.why = 'مش قادر أحدد بيئة المصدر أو الهدف — لازم الختم settings.env_name يكون موجود في الاتنين.'; return res; }
+  if (from === 'test' && to === 'prod') { res.why = 'ممنوع: نسخ من التيست إلى برود. وإن احتجت بيانات تجربة في برود، تُولَّد هناك ولا تُنسخ.'; return res; }
+  if (to === 'prod' && from !== 'prod') { res.why = 'ممنوع: المصدر ليس برود (' + (from || 'مجهول') + ') والهدف برود.'; return res; }
+  if (!from || !to) { res.why = 'تعذّر تحديد بيئة المصدر أو الهدف — يجب أن يكون الختم settings.env_name موجودًا في الاثنين.'; return res; }
   res.allowed = true; res.why = 'مسموح: ' + from + ' ← ' + to;
   return res;
 }

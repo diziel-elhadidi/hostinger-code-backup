@@ -1,7 +1,7 @@
 'use strict';
 // سجل الإجراءات (GOV-003) — 2026-12-11
 // جدول append-only + عرض موحّد في خط زمني واحد مع audit و dash_events.
-// مفيش UPDATE ولا DELETE على الجدول (تريجرات بتمنعهم)، ومفيش تعديل لأي جدول موجود.
+// لا UPDATE ولا DELETE على الجدول (تريجرات تمنعها)، ولا تعديل لأي جدول موجود.
 
 const D = require('./db');
 const crypto = require('node:crypto');
@@ -44,8 +44,8 @@ function ensure() { for (const s of DDL) { try { D.db.exec(s); } catch (e) { if 
 ensure();
 
 
-// 2026-12-14 (main): كل صف تدقيق لازم يبقى قابل للتحقق — مفيش before/after فاضيين.
-// لو الحدث مش رابح صورة، بناخدها من القاعدة؛ ولو الصف كبير بنخزّن بصمة sha256 بدل القص.
+// 2026-12-14 (main): كل صف تدقيق يجب أن يكون قابلًا للتحقق — لا before/after فارغين.
+// إن لم يكن الحدث يحمل صورة، نأخذها من القاعدة؛ وإن كان الصف كبيرًا نخزّن بصمة sha256 بدل القص.
 function snapEntity(entity, id) {
   try {
     const t = String(entity || '');
@@ -64,7 +64,7 @@ function packJson(v) {
   return JSON.stringify({ _sha256: crypto.createHash('sha256').update(s).digest('hex'), _bytes: s.length, _head: s.slice(0, 2000) });
 }
 
-// AL.log — التسجيل نفسه. أي خطأ هنا مينفعش يعطّل الإجراء الأصلي.
+// AL.log — التسجيل نفسه. أي خطأ هنا لا يجوز أن يعطّل الإجراء الأصلي.
 function log(o) {
   try {
     const st = D.reqCtx.getStore() || {};
@@ -89,7 +89,7 @@ function log(o) {
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
       at,
       o.user_id != null ? o.user_id : (st.uid != null ? st.uid : null),
-      clean(o.username || st.user || '', 80) || 'system:script',   // 2026-12-14 (main): الفاضي مش مقبول في سجل تدقيق
+      clean(o.username || st.user || '', 80) || 'system:script',   // 2026-12-14 (main): الفارغ غير مقبول في سجل تدقيق
       clean(o.role || st.role || '', 40) || 'system',
       clean(o.ip || st.ip || '', 60) || '-',
       clean(o.surface || st.surface || 'system', 40) || 'system',
@@ -121,7 +121,7 @@ function isProtectedPath(p) {
 }
 
 // 2026-12-14 (main): أي مسح صفوف لازم يمر من هنا — صف delete لكل صف + request_id واحد يربط المجموعة.
-// ممنوع DELETE مباشر في سكريبت تشغيل: سكريبتات /tmp هي اللي كسرت السجل قبل كده.
+// ممنوع DELETE مباشر في سكريبت تشغيل: سكريبتات /tmp هي التي كسرت السجل من قبل.
 function newRequestId() { return 'purge-' + Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex'); }
 // 2026-12-15 (فحص أمان): لقطة الحذف تغطي كل جدول — الصف بيتصوّر قبل الحذف ويبقى قابل للاسترجاع.
 // deleted_rows(at, tbl, code, row_json, src) كانت ١٠ جداول بس؛ بقت من هنا مصدر واحد لكل مسارات الحذف.
@@ -157,25 +157,29 @@ function snapDeleted(tbl, row, src) {
   try {
     if (!tbl || !row) return null;
     snapEnsure();
-    const code = _rowKey(tbl, row);   // 2026-12-15 (فحص أمان): المفتاح من PRAGMA مش افتراض code/id (sessions.token، dept.key)
+    const code = _rowKey(tbl, row);   // 2026-12-15 (فحص أمان): المفتاح من PRAGMA لا افتراض code/id (sessions.token، dept.key)
     const r = D.db.prepare('INSERT INTO deleted_rows (at,tbl,code,row_json,src) VALUES (?,?,?,?,?)')
       .run(nowIso(), String(tbl), code, JSON.stringify(row), String(src || 'app').slice(0, 40));
     return Number(r.lastInsertRowid);
   } catch (e) { return null; }
 }
-// استرجاع صف محذوف: يرجّع نفس الأعمدة اللي كانت في الصف (المفاتيح اللي الجدول بيعرفها بس)
+// استرجاع صف محذوف: يرجع نفس الأعمدة التي كانت في الصف (المفاتيح التي يعرفها الجدول فقط)
 function restoreDeleted(id, user, ip) {
   snapEnsure();
   const r = D.db.prepare('SELECT * FROM deleted_rows WHERE id=?').get(Number(id) || 0);
-  if (!r) throw Object.assign(new Error('اللقطة مش موجودة'), { status: 404 });
+  if (!r) throw Object.assign(new Error('اللقطة غير موجودة'), { status: 404 });
   let row = {}; try { row = JSON.parse(r.row_json || '{}'); } catch (e) { throw Object.assign(new Error('اللقطة تالفة'), { status: 400 }); }
   const tbl = String(r.tbl || '');
   const cols = new Set(D.db.prepare('PRAGMA table_info("' + tbl.replace(/"/g, '') + '")').all().map(c => c.name));
-  if (!cols.size) throw Object.assign(new Error('الجدول مش موجود: ' + tbl), { status: 400 });
+  if (!cols.size) throw Object.assign(new Error('الجدول غير موجود: ' + tbl), { status: 400 });
   const keys = Object.keys(row).filter(k => cols.has(k));
-  if (!keys.length) throw Object.assign(new Error('مفيش أعمدة قابلة للاسترجاع'), { status: 400 });
-  const sql = 'INSERT OR REPLACE INTO "' + tbl + '" (' + keys.map(k => '"' + k + '"').join(',') + ') VALUES (' + keys.map(() => '?').join(',') + ')';
-  D.db.prepare(sql).run(...keys.map(k => row[k]));
+  if (!keys.length) throw Object.assign(new Error('لا توجد أعمدة قابلة للاسترجاع'), { status: 400 });
+  // 2026-12-19 (مراجعة أمنية — بند ٢٠): استرجاع صف محذوف كان بيعيد جلسات مقفولة للحياة،
+  //   و INSERT OR REPLACE بيكتب الصف القديم فوق الصف الحالي. الجلسات مستثناة، والاسترجاع ما يمسحش صف موجود.
+  if (/^(sessions|auth_tokens)$/i.test(tbl)) throw Object.assign(new Error('صفوف الجلسات/التوكنات ما تترجعش من اللقطات — الدخول يتعمل من جديد'), { status: 400 });
+  const sql = 'INSERT OR IGNORE INTO "' + tbl + '" (' + keys.map(k => '"' + k + '"').join(',') + ') VALUES (' + keys.map(() => '?').join(',') + ')';
+  const _ins = D.db.prepare(sql).run(...keys.map(k => row[k]));
+  if (!_ins.changes) throw Object.assign(new Error('الصف موجود بالفعل — الاسترجاع مش بيكتب فوق الصف الحالي'), { status: 409 });
   D.bump();
   log({ action: 'restore', entity: tbl, entity_id: r.code || '', before: { deleted_row_id: r.id, at: r.at }, after: { restored: keys.length + ' عمود' }, detail: 'استرجاع صف محذوف من اللقطة', username: (user && (user.username || user)) || 'system:script', role: (user && user.role) || 'system', surface: 'script', ip: ip || '-', request_id: 'rst-' + r.id });
   return { ok: true, tbl, code: r.code, restored_columns: keys.length };
@@ -273,12 +277,12 @@ function screenHtml(qs, u) {
     '.k{display:inline-block;background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:3px 8px;font-size:11.5px;margin-left:6px}' +
     '</style></head><body><h1>سجل الإجراءات</h1>' +
     '<div class="sub">خط زمني واحد لكل ما حصل في النظام: <b>action_log</b> (سجل الإجراءات الجديد) + <b>audit</b> + <b>سجل البنود</b>. ' +
-    'السجل الجديد <b>append-only</b>: مفيش تعديل ولا حذف على أي صف.</div>' +
+    'السجل الجديد <b>append-only</b>: لا تعديل ولا حذف على أي صف.</div>' +
     '<div class="sub">' + ['action_log', 'audit', 'dash_events'].map((k) => '<span class="k">' + esc({ action_log: 'سجل الإجراءات', audit: 'audit', dash_events: 'سجل البنود' }[k]) + ': <b>' + arNum(counts[k] || 0) + '</b></span>').join('') + '</div>' +
     '<form method="get">' + inp('item', 'كود البند') + sel('surface', SURFACES) + sel('action', ACTIONS) + inp('user', 'المستخدم') + sel('source', ['action_log', 'audit', 'dash_events']) +
     inp('from', 'من YYYY-MM-DD') + inp('to', 'إلى YYYY-MM-DD') + '<button>اعرض</button></form>' +
     '<table><thead><tr><th style="width:130px">الوقت</th><th style="width:95px">المصدر</th><th style="width:110px">المستخدم</th><th style="width:85px">الشاشة</th><th style="width:85px">الإجراء</th><th style="width:95px">البند</th><th>التفصيل</th></tr></thead><tbody>' +
-    (body || '<tr><td colspan="7">مفيش صفوف مطابقة للفلتر</td></tr>') + '</tbody></table>' +
+    (body || '<tr><td colspan="7">لا صفوف مطابقة للفلتر</td></tr>') + '</tbody></table>' +
     '<div class="sub" style="margin-top:8px">آخر ' + arNum(rows.length) + ' صف · المستخدم الحالي: ' + esc((u && (u.username || u.name)) || '—') + '</div></body></html>';
 }
 
@@ -286,7 +290,7 @@ async function route(ctx) {
   const { p, method, res, url, u, send, HttpErr: H } = ctx;
   if (p[0] !== 'dashboard' || p[1] !== 'actions') return false;
   if (!u) throw new H(401, 'محتاج تسجيل دخول');
-  if (method !== 'GET') throw new H(405, 'المسار ده للقراءة بس');
+  if (method !== 'GET') throw new H(405, 'هذا المسار للقراءة فقط');
   if (p[2] === 'json') { send(res, 200, timeline(url.searchParams)); return true; }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(screenHtml(url.searchParams, u));

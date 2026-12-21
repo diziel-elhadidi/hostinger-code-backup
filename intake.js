@@ -12,7 +12,7 @@ async function route({ req, res, p, method, send, readBody }) {
   if (p[0] !== 'intake') return false;
   if (method !== 'POST') { send(res, 405, { error: 'POST بس' }); return true; }
   if (!keyOk(req)) { send(res, 401, { error: 'مفتاح الدخول (X-Intake-Key) غلط أو ناقص' }); return true; }
-  let b = {}; try { b = await readBody(req, 200000) || {}; } catch (e) { send(res, 400, { error: 'الجسم مش JSON صالح' }); return true; }
+  let b = {}; try { b = await readBody(req, 200000) || {}; } catch (e) { send(res, 400, { error: 'الجسم ليس JSON صالحًا' }); return true; }
   const text = String(b.text || '').trim().slice(0, 4000);
   if (!text) { send(res, 400, { error: 'text مطلوب' }); return true; }
   const msgId = b.telegram_message_id == null ? null : String(b.telegram_message_id).slice(0, 40);
@@ -29,13 +29,14 @@ async function route({ req, res, p, method, send, readBody }) {
     return true;
   }
   const EMP = String(t.assignee || '').trim();
-  if (!EMP) { send(res, 400, { error: 'assignee (كود الموظف المنفذ) مطلوب عشان المهمة تتفتح' }); return true; }
-  const emp = D.db.prepare('SELECT code FROM employees WHERE code=?').get(EMP);
+  if (!EMP) { send(res, 400, { error: 'assignee (كود الموظف المنفذ) مطلوب لكي تُفتح المهمة' }); return true; }
+  const emp = D.db.prepare('SELECT code,dept FROM employees WHERE code=?').get(EMP);
   if (!emp) { send(res, 400, { error: 'كود الموظف غير موجود: ' + EMP }); return true; }
   const mx = D.db.prepare("SELECT COALESCE(MAX(CAST(SUBSTR(code,4) AS INTEGER)),0) c FROM tasks WHERE code LIKE 'TK-%'").get().c;
   const code = 'TK-' + String(mx + 1).padStart(3, '0');
-  D.db.prepare('INSERT INTO tasks(code,title,kind,assignee,status,details,req_text,sec_audience,sec_sensitive,sec_level,close_criteria,origin_source,origin_ref,target_output,target_receiver,requested_by,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .run(code, String(t.title || text.slice(0, 120)), 'وظيفة دور', EMP, 'جديدة', String(t.details || ''), val('req_text'), val('sec_audience'), val('sec_sensitive'), val('sec_level'), val('close_criteria'), val('origin_source'), val('origin_ref'), val('target_output'), val('target_receiver'), 'intake', now, 'intake');
+  const empDept = String((emp && emp.dept) || '').trim() || 'غير مصنّف';   // 2026-12-19 (قاعدة المالك): قسم الطلب الوارد = قسم الموظف المكلّف
+  D.db.prepare('INSERT INTO tasks(code,title,kind,assignee,status,details,req_text,sec_audience,sec_sensitive,sec_level,close_criteria,origin_source,origin_ref,target_output,target_receiver,requested_by,created_at,created_by,dept,verified_at,verified_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(code, String(t.title || text.slice(0, 120)), 'وظيفة دور', EMP, 'جديدة', String(t.details || ''), val('req_text'), val('sec_audience'), val('sec_sensitive'), val('sec_level'), val('close_criteria'), val('origin_source'), val('origin_ref'), val('target_output'), val('target_receiver'), 'intake', now, 'intake', empDept, now, 'النظام (من الطلب)');   // 2026-12-19: tasks_verify_required كان بيرفض الإدراج
   const r = D.db.prepare('INSERT INTO intake_requests(source,telegram_message_id,chat_id,sender,text,sent_at,kind,status,task_code,missing,link,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .run('telegram', msgId, String(b.chat_id || ''), String(b.sender || ''), text, String(b.sent_at || now), String(b.kind || 'طلب'), 'مهمة', code, null, link, now, 'intake');
   D.audit('intake', 'task_create', 'tasks', code, { from: 'telegram', message: msgId });

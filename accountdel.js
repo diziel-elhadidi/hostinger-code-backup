@@ -1,7 +1,7 @@
 'use strict';
 // 2026-12-14 (متطلب Google Play + قرار محمد): طلب حذف حساب من غير تسجيل دخول.
 // الخطوة ١: contact → كود OTP على الإيميل/الموبايل المسجّل. الخطوة ٢: الكود → صف طلب في account_delete_requests بمهلة ٣٠ يوم.
-// مفيش تسريب وجود الحساب: الرد واحد في الحالتين.
+// لا تسريب لوجود الحساب: الرد واحد في الحالتين.
 const D = require('./db');
 const EA = require('./emailauth');
 const OTP = require('./otp');
@@ -12,7 +12,9 @@ function ensure() {
   if (ready) return;
   D.db.exec("CREATE TABLE IF NOT EXISTS account_delete_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, party TEXT, status TEXT, note TEXT, at TEXT)");
   const cols = new Set(D.db.prepare('PRAGMA table_info(account_delete_requests)').all().map((r) => r.name));
-  const add = [['source', 'TEXT'], ['contact', 'TEXT'], ['due_at', 'TEXT'], ['verified_at', 'TEXT'], ['appr1', 'TEXT'], ['appr1_at', 'TEXT'], ['appr2', 'TEXT'], ['appr2_at', 'TEXT'], ['executed_at', 'TEXT'], ['backup_path', 'TEXT'], ['warned_at', 'TEXT'], ['err', 'TEXT']];
+  // 2026-12-21 (UJ-PRV-5 · قرار محمد): حساب الأدمن محتاج موافقة المالك فوق الموافقتين — أدمن بيتمسح
+  // بموافقتين من زمايله = تصفية حسابات. المالك نفسه ميتشالش من النظام خالص.
+  const add = [['source', 'TEXT'], ['contact', 'TEXT'], ['due_at', 'TEXT'], ['verified_at', 'TEXT'], ['appr1', 'TEXT'], ['appr1_at', 'TEXT'], ['appr2', 'TEXT'], ['appr2_at', 'TEXT'], ['owner_appr', 'TEXT'], ['owner_appr_at', 'TEXT'], ['executed_at', 'TEXT'], ['backup_path', 'TEXT'], ['warned_at', 'TEXT'], ['err', 'TEXT']];
   for (const [c, t] of add) if (!cols.has(c)) D.db.exec(`ALTER TABLE account_delete_requests ADD COLUMN ${c} ${t}`);
   ready = true;
 }
@@ -30,7 +32,7 @@ const mask = (v) => {
 const plusDays = (iso, n) => new Date(Date.parse(iso) + n * DAY).toISOString();
 
 function notifyManagers(title, body, url) {
-  try { const NT = require('./notify'); const M = require('./meta'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title, body, url })); } catch (e) {}
+  try { const NT = require('./notify'); const M = require('./meta'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title, body, url }), { module: 'accountdel', ref: title }); } catch (e) { require('./notifyfail').record({ module: 'accountdel', ref: title }, e); }
 }
 
 async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr, ip, u }) {
@@ -42,11 +44,21 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     if (method === 'POST' && p[1] === 'approve') {
       const b = await readBody(req, 4096);
       const r = D.db.prepare('SELECT * FROM account_delete_requests WHERE id=?').get(Number(b.id) || 0);
-      if (!r) throw bad('مفيش طلب بالرقم ده.');
-      if (r.executed_at) throw bad('الطلب ده اتنفّذ بالفعل.');
-      if (String(r.appr1 || '') === String(u.username) || String(r.appr2 || '') === String(u.username)) throw bad('انت وافقت على الطلب ده بالفعل — الموافقة التانية لازم تكون من موظف تاني.');
+      if (!r) throw bad('لا يوجد طلب بهذا الرقم.');
+      if (r.executed_at) throw bad('نُفِّذ هذا الطلب بالفعل.');
+      // 2026-12-21 (قرار محمد): حساب دوره admin محتاج موافقة المالك صريحة، منفصلة عن موافقتين الموظفين.
+      const _tgt = targetOf(r.user_id);
+      const _isAdminTarget = !!(_tgt && _tgt.user && String(_tgt.user.role) === 'admin');
+      if (_isAdminTarget && isOwnerU(u)) {
+        if (r.owner_appr) throw bad('موافقة المالك مسجّلة على الطلب ده بالفعل.');
+        D.db.prepare('UPDATE account_delete_requests SET owner_appr=?, owner_appr_at=? WHERE id=?').run(u.username, D.now(), r.id);
+        try { require('./actionlog').log({ action: 'account_delete_owner_approve', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'موافقة المالك ' + u.username }); } catch (e) {}
+        D.audit(u.username, 'account_delete_owner_approve', 'account_delete_requests', String(r.id), {});
+        return send(res, 200, { ok: true, id: r.id, slot: 'owner', approvals: [r.appr1, r.appr2].filter(Boolean), owner_appr: u.username }), true;
+      }
+      if (String(r.appr1 || '') === String(u.username) || String(r.appr2 || '') === String(u.username)) throw bad('أنت وافقت على هذا الطلب بالفعل — يجب أن تكون الموافقة الثانية من موظف آخر.');
       const slot = !r.appr1 ? 'appr1' : (!r.appr2 ? 'appr2' : null);
-      if (!slot) throw bad('الطلب ده عنده موافقتين خلاص.');
+      if (!slot) throw bad('هذا الطلب لديه موافقتان بالفعل.');
       const before = { appr1: r.appr1, appr2: r.appr2 };
       D.db.prepare('UPDATE account_delete_requests SET ' + slot + '=?, ' + slot + '_at=? WHERE id=?').run(u.username, D.now(), r.id);
       const after = {}; after[slot] = u.username;
@@ -58,7 +70,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       if (!(String(u.role || '') === 'admin' || isOwnerU(u))) throw forbid('تنفيذ حذف الحساب للمالك أو مدير النظام بس — المدير التنفيذي بيشوف الطابور من غير تنفيذ.');   // قرار محمد 2026-12-14
       const b = await readBody(req, 4096);
       const r = D.db.prepare('SELECT * FROM account_delete_requests WHERE id=?').get(Number(b.id) || 0);
-      if (!r) throw bad('مفيش طلب بالرقم ده.');
+      if (!r) throw bad('لا يوجد طلب بهذا الرقم.');
       const res1 = executeOne(r, u.username, {});
       if (!res1.ok) return send(res, 409, { ok: false, why: res1.why, blocks: res1.blocks || null }), true;
       return send(res, 200, { ok: true, id: res1.id, kind: res1.kind, code: res1.code, backup: path.basename(res1.backup), users: res1.users, deleted: res1.deleted }), true;
@@ -66,8 +78,8 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     if (method === 'POST' && p[1] === 'cancel') {
       const b = await readBody(req, 4096);
       const r = D.db.prepare('SELECT * FROM account_delete_requests WHERE id=?').get(Number(b.id) || 0);
-      if (!r) throw bad('مفيش طلب بالرقم ده.');
-      if (r.executed_at) throw bad('الطلب اتنفّذ بالفعل — مينفعش يتلغي.');
+      if (!r) throw bad('لا يوجد طلب بهذا الرقم.');
+      if (r.executed_at) throw bad('الطلب نُفّذ بالفعل — لا يمكن إلغاؤه.');
       if (r.status === 'ملغي') throw bad('الطلب ملغي بالفعل.');
       D.db.prepare("UPDATE account_delete_requests SET status='ملغي' WHERE id=?").run(r.id);
       require('./actionlog').log({ action: 'account_delete_cancel', entity: 'account_delete_requests', entity_id: String(r.id), before: { status: r.status, source: r.source }, after: { status: 'ملغي' }, detail: 'إلغاء طلب حذف بواسطة ' + u.username, username: u.username, role: u.role, surface: 'dashboard', ip: ip || '-', request_id: 'accdel-' + r.id });
@@ -90,24 +102,31 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     const b = (await readBody(req, 4096)) || {};
     if (String(b.confirm || '').trim() !== 'حذف') throw bad('للتأكيد اكتب كلمة «حذف» في الخانة.');
     const t = targetOf(u.id);
-    if (!t) throw bad('مش لاقيين الحساب.');
-    if (isOwnerU(t.user) || t.user.id === 4) throw forbid('حساب المالك محمي — مش بيتمسح من هنا.');
+    if (!t) throw bad('تعذر العثور على الحساب.');
+    if (isOwnerU(t.user) || t.user.id === 4) throw forbid('حساب المالك محمي — لا يُحذف من هنا.');
     const ADel = require('./account-delete');
-    let blocks = []; try { blocks = ADel.blocked(t.kind, t.code) || []; } catch (e) { blocks = []; }
+    let blocks = [], _chk = null;
+    try { blocks = ADel.blocked(t.kind, t.code) || []; } catch (e) { _chk = e; blocks = []; }
+    if (_chk) {   // 2026-12-17 (main): fail-closed — الفحص الذي يقع ليس معناه أن الحساب سليم
+      try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(u.id), detail: String((_chk && _chk.message) || _chk).slice(0, 300), ok: 0, username: u.username, role: u.role, surface: 'self', ip: ip || '-' }); } catch (e) {}
+      D.audit(u.username, 'account_delete_check_failed', 'users', u.username, { surface: 'self' });
+      return send(res, 503, { ok: false, blocked: true, check_failed: true, error: 'تعذر التحقق من الحساب الآن، حاول بعد قليل' }), true;
+    }
     const dup = D.db.prepare("SELECT id, due_at FROM account_delete_requests WHERE user_id=? AND executed_at IS NULL AND status IN ('جديد','بانتظار التنفيذ') ORDER BY id DESC LIMIT 1").get(u.id);
     if (dup) return send(res, 200, { ok: true, id: dup.id, due_at: dup.due_at, existing: true, blocks }), true;
-    if (blocks.length) {   // الحذف بيتوقف والبديل بيتشرح — مش بنسجّل طلب مستحيل التنفيذ
+    if (blocks.length) {   // الحذف يتوقف والبديل يُشرح — لا نسجّل طلبًا مستحيل التنفيذ
       try { require('./actionlog').log({ action: 'account_delete_blocked_request', entity: 'users', entity_id: String(u.id), detail: JSON.stringify(blocks).slice(0, 400), ok: 0, username: u.username, role: u.role, surface: 'self', ip: ip || '-' }); } catch (e) {}
       D.audit(u.username, 'account_delete_blocked_request', 'users', u.username, { blocks });
       let S = {}; try { S = D.getSettings() || {}; } catch (e) { S = {}; }
       const line = S.emergency_whatsapp || S.company_phone || S.company_whatsapp || '';
-      return send(res, 409, { ok: false, blocked: true, blocks, alternative: 'الحذف بيتوقف لحد ما الالتزامات دي تتقفل: ' + blocks.map(x => x.why + ' (' + x.n + ')').join(' · ') + '. البيانات المالية نفسها مش بتتمسح لأن القانون بيلزمنا نحتفظ بيها. كلّم العمليات أو الحسابات يقفلوا الالتزامات، وبعدها اطلب الحذف تاني' + (line ? ' — أو كلّمنا على ' + line : '') + '.' }), true;
+      return send(res, 409, { ok: false, blocked: true, blocks, alternative: 'يتوقف الحذف حتى تُقفل هذه الالتزامات: ' + blocks.map(x => x.why + ' (' + x.n + ')').join(' · ') + '. والبيانات المالية نفسها لا تُحذف لأن القانون يُلزمنا بالاحتفاظ بها. تواصل مع التشغيل أو الحسابات لإقفال الالتزامات، ثم اطلب الحذف مرة أخرى' + (line ? ' — أو كلّمنا على ' + line : '') + '.' }), true;
     }
     const now = D.now();
     const due = plusDays(now, DUE_DAYS);
     const id = Number(D.db.prepare('INSERT INTO account_delete_requests(user_id,username,party,status,note,at,source,contact,due_at,verified_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
       .run(u.id, u.username, u.party || '', 'بانتظار التنفيذ', String(b.note || '').trim().slice(0, 300), now, 'self', mask(u.phone || u.email || u.username), due, now).lastInsertRowid);
-    try { D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id); } catch (e) {}   // خروج من كل الأجهزة — الحساب نفسه شغال لحد التنفيذ
+    try { require('./authtok').endSessions(u.id); } catch (e) {}   // خروج من كل الأجهزة — الحساب نفسه شغال لحد التنفيذ
+    try { require('./fcm').remove(u.id); } catch (e) { console.error('accountdel fcm remove:', e && e.message); }   // توكنات الإشعارات مع الجلسات
     try {
       require('./actionlog').log({ action: 'account_delete_request', entity: 'users', entity_id: String(u.id), before: { active: u.active, party: u.party || null, username: u.username }, after: { request: id, source: 'self', target: t.kind + ':' + t.code, due_at: due }, detail: 'طلب حذف من داخل التطبيق — الحساب فضل شغال لحد التنفيذ', username: u.username, role: u.role, surface: 'self', ip: ip || '-', request_id: 'accdel-' + id });
     } catch (e) {}
@@ -127,12 +146,25 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
   if (p[1] === 'verify') {
     const code = String(b.code || '').replace(/\D/g, '');
     if (code.length !== 6) throw bad('اكتب الكود السداسي.');
-    if (!uu || !OTP.verify(uu, code)) { if (uu) D.audit(uu.username, 'account_delete_otp_fail', 'users', uu.username, { ip }); return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.' }), true; }
+    if (!uu || !OTP.verify(uu, code, OTP.bindOf(req))) { if (uu) D.audit(uu.username, 'account_delete_otp_fail', 'users', uu.username, { ip }); return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.' }), true; }
     const now = D.now();
     const dup = D.db.prepare("SELECT id FROM account_delete_requests WHERE user_id=? AND status IN ('جديد','بانتظار التنفيذ') ORDER BY id DESC LIMIT 1").get(uu.id);
     if (dup) return send(res, 200, { ok: true, id: dup.id, already: true }), true;
     const party = String(uu.party || '');
-    let blocks = []; try { const _t = targetOf(uu.id); if (_t) blocks = require('./account-delete').blocked(_t.kind, _t.code) || []; } catch (e) { blocks = []; }
+    let blocks = [], _chk = null;
+    try { const _t = targetOf(uu.id); if (_t) blocks = require('./account-delete').blocked(_t.kind, _t.code) || []; } catch (e) { _chk = e; blocks = []; }
+    if (_chk) {   // 2026-12-17 (main): fail-closed على مسار الويب أيضًا
+      try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(uu.id), detail: String((_chk && _chk.message) || _chk).slice(0, 300), ok: 0, username: uu.username, role: uu.role, surface: 'web', ip: ip || '-' }); } catch (e) {}
+      D.audit(uu.username, 'account_delete_check_failed', 'users', uu.username, { surface: 'web' });
+      return send(res, 503, { ok: false, blocked: true, check_failed: true, error: 'تعذر التحقق من الحساب الآن، حاول بعد قليل' }), true;
+    }
+    // قرار محمد 2026-12-17: الرفض يجب أن يصل للعميل قبل أي خروج — لا طلب يُسجَّل وهو مستحيل التنفيذ.
+    if (blocks.length) {
+      const ADm = require('./account-delete');
+      try { require('./actionlog').log({ action: 'account_delete_blocked_request', entity: 'users', entity_id: String(uu.id), detail: JSON.stringify(blocks).slice(0, 400), ok: 0, username: uu.username, role: uu.role, surface: 'web', ip: ip || '-' }); } catch (e) {}
+      D.audit(uu.username, 'account_delete_blocked_request', 'users', uu.username, { blocks, surface: 'web' });
+      return send(res, 409, { ok: false, blocked: true, blocks, messages: blocks.map((x) => x.msg || x.why), error: ADm.blockMessage(blocks) || 'الحذف متوقف مؤقتًا.' }), true;
+    }
     const id = Number(D.db.prepare('INSERT INTO account_delete_requests (user_id,username,party,status,note,at,source,contact,due_at,verified_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
       .run(uu.id, uu.username, party, 'بانتظار التنفيذ', String(b.note || '').trim().slice(0, 300), now, 'web', mask(contact), plusDays(now, DUE_DAYS), now).lastInsertRowid);
     D.audit(uu.username, 'account_delete_request', 'users', uu.username, { request: id, source: 'web', due_at: plusDays(now, DUE_DAYS) });
@@ -142,10 +174,11 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
 
   // الخطوة ١ — إرسال الكود (رد واحد سواء الحساب موجود أو لأ)
   if (!uu || !uu.active) return send(res, 200, { ok: true, need_code: true, contact: mask(contact) }), true;
-  if (!uu.email) return send(res, 200, { ok: true, need_code: false, manual: true, message: 'مفيش إيميل مسجّل على الحساب. ابعت طلبك من الإيميل أو الواتساب المسجّل في حسابك.' }), true;
+  if (!uu.email) return send(res, 200, { ok: true, need_code: false, manual: true, message: 'لا يوجد بريد مسجَّل على الحساب. أرسل طلبك من البريد أو واتساب المسجَّل في حسابك.' }), true;
   const rr = await EA.issueAndDeliver(uu, 'كود تأكيد حذف الحساب — ديزل');
   if (rr.via === 'cooldown') return send(res, 200, { ok: true, need_code: true, contact: mask(uu.email), cooldown: true }), true;
   if (rr.via === 'failed') throw new HttpErr(503, 'تعذر إرسال الكود. حاول بعد شوية.');
+  if (rr.cookie) res.setHeader('Set-Cookie', rr.cookie);
   return send(res, 200, { ok: true, need_code: true, contact: mask(uu.email) }), true;
 }
 
@@ -159,7 +192,7 @@ const MANAGER_ROLES = ['admin', 'executive'];
 const KIND_OF_TYPE = { 'عميل مباشر': 'client', 'عميل باطن': 'client', 'مورد': 'supplier', 'بروكر': 'broker', 'مالك فرد': 'owner' };
 
 function managersOf(u) { return !!u && u.active && MANAGER_ROLES.includes(String(u.role || '')); }
-function isOwnerU(u) { try { return require('./itperms').isOwner(u); } catch (e) { return false; } }   // 2026-12-15: حساب المالك الحقيقي من owner_accounts، مش id ثابت
+function isOwnerU(u) { try { return require('./itperms').isOwner(u); } catch (e) { return false; } }   // 2026-12-15: حساب المالك الحقيقي من owner_accounts، لا id ثابت
 
 function targetOf(userId) {
   const u = D.db.prepare('SELECT id,username,role,party,active FROM users WHERE id=?').get(userId);
@@ -168,12 +201,12 @@ function targetOf(userId) {
   if (u.role === 'applicant') return { kind: 'applicant', code: u.username, user: u };
   try { const d = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); if (d && d.code) return { kind: 'driver', code: d.code, user: u }; } catch (e) {}
   try { const a = D.db.prepare('SELECT code FROM agents WHERE user_id=?').get(u.id); if (a && a.code) return { kind: 'agent', code: a.code, user: u }; } catch (e) {}
-  try { const e = D.db.prepare('SELECT code FROM employees WHERE user_id=?').get(u.id); if (e && e.code) return { kind: 'employee', code: e.code, user: u }; } catch (e) {}
-  return { kind: (u.role === 'applicant' ? 'applicant' : 'employee'), code: u.username, user: u };   // 2026-12-15: حساب ستاف من غير كود موظف يتعامل كموظف مش كمتقدم
+  try { const e = D.db.prepare('SELECT code FROM employees WHERE code=(SELECT employee FROM users WHERE id=?)').get(u.id); if (e && e.code) return { kind: 'employee', code: e.code, user: u }; } catch (e) {}
+  return { kind: (u.role === 'applicant' ? 'applicant' : 'employee'), code: u.username, user: u };   // 2026-12-15: حساب ستاف من غير كود موظف يُعامل كموظف لا كمتقدم
 }
 
 function backupNow(tag) {
-  const dir = path.join(path.dirname(D.DATA_DIR), 'private-backups-diziel', 'account-deletions');   // 2026-12-14: مسار ثابت مش معتمد على HOME (كان بيختلف بين الـservice والشل)
+  const dir = path.join(path.dirname(D.DATA_DIR), 'private-backups-diziel', 'account-deletions');   // 2026-12-14: مسار ثابت غير معتمد على HOME (كان يختلف بين الـservice والشل)
   fs.mkdirSync(dir, { recursive: true });
   const f = path.join(dir, 'acctdel-' + String(tag).replace(/[^0-9A-Za-z._-]/g, '') + '-' + Date.now() + '.db');
   D.db.exec("VACUUM INTO '" + f.replace(/'/g, "''") + "'"); try { require('fs').chmodSync(f, 0o600); } catch (e) { }
@@ -186,9 +219,9 @@ function backupNow(tag) {
 }
 
 function deletedRowRow(o) {
-  try { D.db.prepare('INSERT INTO deleted_rows (at,tbl,code,row_json,src) VALUES (?,?,?,?,?)').run(D.now(), o.tbl || 'account_delete_requests', String(o.code || ''), JSON.stringify(o.row || {}), o.src || 'accountdel'); } catch (e) {}
+  try { D.db.prepare('INSERT INTO deleted_rows (at,tbl,code,row_json,src) VALUES (?,?,?,?,?)').run(D.now(), o.tbl || 'account_delete_requests', String(o.code || ''), JSON.stringify(o.row || {}), o.src || 'accountdel'); } catch (e) { require('./procsafe').note('swallowed_write:deleted_rows', e, { where: 'accountdel.js:deletedRowRow', tbl: o.tbl || 'account_delete_requests', code: String(o.code || '') }); }   // 2026-12-18: كان بيتبلع — الحذف كان بيكمل من غير سجل الصف
 }
-function alogRow(o) { try { require('./actionlog').log(o); } catch (e) {} }
+function alogRow(o) { try { require('./actionlog').log(Object.assign({ username: 'svc:account-delete', role: 'service', surface: 'script' }, o)); } catch (e) {} }
 
 function warnIfDue(r) {
   try {
@@ -200,7 +233,7 @@ function warnIfDue(r) {
     if (!u || !u.email) return false;
     const ML = require('./mail');
     const day = String(r.due_at).slice(0, 10);
-    const text = 'طلبك بحذف حسابك في ديزل مسجّل عندنا وهيتنفّذ يوم ' + day + '.\n\nلو غيّرت رأيك، رد على الإيميل ده أو كلّمنا قبل التاريخ ده وهنلغي الطلب. بعد التنفيذ مش بنقدر نرجّع الحساب، بس السجلات المالية بتفضل زي ما هي (من غير بياناتك الشخصية).\n\nديزل';
+    const text = 'طلبك بحذف حسابك في ديزل مسجّل عندنا وهيتنفّذ يوم ' + day + '.\n\nإن غيّرت رأيك، فرد على هذا البريد أو تواصل معنا قبل هذا التاريخ وسنلغي الطلب. وبعد التنفيذ لا نستطيع إرجاع الحساب، لكن السجلات المالية تبقى كما هي (دون بياناتك الشخصية).\n\nديزل';
     Promise.resolve(ML.send([{ to: u.email, subject: 'تنبيه: حذف حسابك في ديزل يوم ' + day, text }]))
       .then((x) => { if (!x || !x.sent) { try { D.audit('system', 'account_delete_warn_blocked', 'users', u.id, { email: u.email, skipped: (x && x.skipped) || 0, err: (x && x.err) || null }); } catch (e) { } } })
       .catch(() => {});
@@ -218,7 +251,10 @@ function executeOne(r, by, opts) {
   if (!opts.forceDue && Date.parse(r.due_at || 0) > Date.now()) { out.why = 'not due yet: ' + r.due_at; return out; }
   const t = targetOf(r.user_id);
   if (!t) { out.why = 'user not found'; return out; }
-  if (isOwnerU(t.user) || t.user.id === 4) { out.why = 'owner account protected'; return out; }   // 2026-12-15: المالك الحقيقي (owner_accounts) كان مش محمي — الحماية كانت على id=4 بس
+  if (isOwnerU(t.user) || t.user.id === 4) { out.why = 'owner account protected'; return out; }   // 2026-12-15: المالك الحقيقي (owner_accounts) كان غير محمي — الحماية كانت على id=4 فقط
+  // 2026-12-21 (UJ-PRV-5 · قرار محمد): حساب أدمن = موافقتين + موافقة المالك. أدمن بيتمسح بموافقتين من
+  // زمايله = تصفية حسابات، فموافقة المالك شرط مش اختيار.
+  if (String(t.user.role || '') === 'admin' && !r.owner_appr) { out.why = 'owner approval required for admin accounts'; return out; }
   let backup;
   try { backup = backupNow('req' + r.id); } catch (e) {
     const msg = 'backup failed: ' + (e && e.message);
@@ -277,7 +313,7 @@ function staffList() {
   return rows.map((r) => {
     const t = targetOf(r.user_id);
     let blocks = [];
-    try { if (t) blocks = AD.blocked(t.kind, t.code) || []; } catch (e) { blocks = []; }
+    try { if (t) blocks = AD.blocked(t.kind, t.code) || []; } catch (e) { blocks = [{ why: 'فحص غير متاح', kind: 'check', msg: 'تعذّر فحص الحساب الآن' }]; }
     return Object.assign({}, r, {
       target: t ? t.kind + ':' + t.code : null,
       due_passed: r.due_at ? Date.parse(r.due_at) <= Date.now() : false,

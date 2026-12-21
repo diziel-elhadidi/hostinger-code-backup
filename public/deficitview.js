@@ -1,3 +1,6 @@
+
+/* بند «النهاردة» (١٨ ديسمبر ٢٠٢٦): يوم القاهرة في الواجهة بدل UTC */
+if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function (when) { var d = when ? new Date(when) : new Date(); try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); } catch (e) { return new Date(d.getTime() + 2 * 3600e3).toISOString().slice(0, 10); } };
 /* ==========================================================================
    deficitview.js — شاشة «العجز والشكاوي والاقتراحات» (v1)
    أربع تابات في مكان واحد: عجز التحصيل، عجز البضاعة، الشكاوي، الاقتراحات.
@@ -55,7 +58,7 @@
   var nf = function (v) { return v == null || v === '' ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }); };
   var money = function (v) { return v == null || v === '' ? '—' : nf(v); };
   function badge(st) { if (!st) return '—'; return h('span', { class: 'badge', style: 'background:' + (STATUS_BG[st] || GREY) }, st); }
-  function today() { return new Date().toISOString().slice(0, 10); }
+  function today() { return dzToday(); }
 
   /* ------------------------------ المودالات ------------------------------ */
   function overlay(build) {
@@ -70,7 +73,7 @@
       var type = h('select', {}, h('option', { value: 'شكوى عميل' }, 'شكوى عميل'), h('option', { value: 'شكوى مورد' }, 'شكوى مورد'));
       var title = h('input', { type: 'text', placeholder: 'مثال: تأخير في التسليم / تعامل السائق', maxlength: '160' });
       var op = h('input', { type: 'text', placeholder: 'كود النقلة (اختياري)', dir: 'ltr' });
-      var details = h('textarea', { placeholder: 'اكتب التفاصيل: إيه اللي حصل، امتى، ومين المعني' });
+      var details = h('textarea', { placeholder: 'اكتب التفاصيل: ما الذي حدث، ومتى، ومَن المعني' });
       var msg = h('div', { class: 'dfx-msg' });
       var save = h('button', { class: 'btn gold' }, 'تسجيل الشكوى');
       save.onclick = async function () {
@@ -220,7 +223,7 @@
 
     function paintKpis() {
       var c = count(); var k = [
-        ['collection', 'عجز التحصيل', c.collection ? money(c.collection.total) : '—', c.collection ? (c.collection.clients + ' عميل · متأخر ' + money(c.collection.overdue)) : 'مش متاح', c.collection && c.collection.over],
+        ['collection', 'عجز التحصيل', c.collection ? money(c.collection.total) : '—', c.collection ? (c.collection.clients + ' عميل · متأخر ' + money(c.collection.overdue)) : 'غير متاح', c.collection && c.collection.over],
         ['cargo', 'عجز البضاعة', c.cargo ? nf(c.cargo.pending) : '—', c.cargo ? ('محتاج إجراء · ' + c.cargo.rows + ' سجل') : '', c.cargo && c.cargo.pending],
         ['complaints', 'شكاوي مفتوحة', c.complaints ? nf(c.complaints.open) : '—', c.complaints ? c.complaints.rows + ' إجمالي' : '', c.complaints && c.complaints.open],
         ['suggestions', 'اقتراحات جديدة', c.suggestions ? nf(c.suggestions.fresh) : '—', c.suggestions ? c.suggestions.rows + ' إجمالي' : '', c.suggestions && c.suggestions.fresh]
@@ -282,11 +285,11 @@
       return 'الاقتراحات سجل مستقل: أي حد يكتب، والإدارة ترد وتغلق.';
     }
     function emptyFor() {
-      if (st.q) return 'مفيش نتايج مطابقة للبحث.';
-      if (st.tab === 'collection') return 'مفيش عملاء عليهم مبالغ مستحقة. تمام.';
-      if (st.tab === 'cargo') return 'مفيش عجز بضاعة مسجل. تمام.';
-      if (st.tab === 'complaints') return 'مفيش شكاوي مسجلة.';
-      return 'مفيش اقتراحات لسه.';
+      if (st.q) return 'لا نتائج مطابقة للبحث.';
+      if (st.tab === 'collection') return 'لا عملاء عليهم مبالغ مستحقة. تمام.';
+      if (st.tab === 'cargo') return 'لا عجز بضاعة مسجل. تمام.';
+      if (st.tab === 'complaints') return 'لا شكاوى مسجلة.';
+      return 'لا اقتراحات بعد.';
     }
     function onRow(r) {
       if (st.tab === 'collection') { location.hash = '#/statement/' + encodeURIComponent(r.code); return; }
@@ -327,7 +330,7 @@
   async function pageDeficitPortal() {
     var host = h('div', { style: 'display:flex;flex-direction:column;gap:12px' },
       h('h1', { class: 'dz-h1' }, 'العجز والشكاوي'),
-      h('div', { class: 'muted', style: 'font-size:12.5px' }, 'كل اللي يخص حسابك بس: المستحق عليك، عجز بضاعة رحلاتك، شكاويك واقتراحاتك.'));
+      h('div', { class: 'muted', style: 'font-size:12.5px' }, 'كل ما يخص حسابك فقط: المستحق عليك، وعجز بضاعة رحلاتك، وشكاويك واقتراحاتك.'));
     portalShell('deficit', host);
     build(host, { portal: true });
   }

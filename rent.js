@@ -1,7 +1,7 @@
 'use strict';
 // فواتير الإيجار الدورية: الإيجار الطويل (يومي أو شهري بفوترة "كل شهر") بيتفوتر فترة فترة للعميل والمورد.
 //   كل فترة سجل في rent_bills مربوط بالنقلة. التشغيل أو المحاسب يسجّلها، ومدير الحسابات أو مدير النظام يعتمدها.
-//   بعد الاعتماد: تدخل كشف حساب العميل بتاريخها واستحقاقها، ومستحق المورد عن الفترة يبقى قابل للصرف، والسعر بيتثبّت على الفاتورة.
+//   بعد الاعتماد: تدخل كشف حساب العميل بتاريخها واستحقاقها، ويصبح مستحق المورد عن الفترة قابلًا للصرف، ويثبت السعر على الفاتورة.
 //   حساب النقلة نفسه = مجموع الفواتير المعتمدة + الإضافات على النقلة (compute.js). لا حذف: إلغاء بسبب.
 //   GET  /api/rent/<operation>                 فواتير النقلة + الفترة التالية المقترحة
 //   POST /api/rent_bills                       { operation, from_date, to_date, qty, date?, notes? }   (المسار العام)
@@ -13,8 +13,8 @@ const RECORD = M.entities.rent_bills.create;
 // النقلة تقبل فاتورة إيجار؟
 function tripOpen(o, bad) {
   if (!o) throw bad('كود النقلة غير موجود');
-  if (!o._periodic) throw bad(`النقلة ${o.code} مش إيجار بفاتورة كل شهر. فواتير الإيجار للإيجار اليومي أو الشهري اللي فوترته (فاتورة كل شهر).`);
-  if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} لسه مستنية موافقة الإدارة`);
+  if (!o._periodic) throw bad(`النقلة ${o.code} ليست إيجارًا بفاتورة كل شهر. فواتير الإيجار للإيجار اليومي أو الشهري الذي فوترته (فاتورة كل شهر).`);
+  if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} لا تزال في انتظار موافقة الإدارة`);
   if (o.status === 'ملغاة') throw bad(`النقلة ${o.code} ملغاة`);
   if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.`);
 }
@@ -64,13 +64,13 @@ async function route(ctx) {
     const tell = (title, body) => { const row = D.db.prepare('SELECT id FROM users WHERE username=? AND active=1').get(x.created_by || ''); if (row && row.id !== u.id) NT.safe(() => NT.notify([row.id], { title, body, url: '/staff/#/rent_bills/' + x.code, tag: x.code })); };
     const period = `${x.from_date} ← ${x.to_date}`;
     if (p[2] === 'void') {
-      if (x._void) throw bad('الفاتورة ملغاة بالفعل'); if (x._wait) throw bad('الفاتورة لسه بانتظار الاعتماد: ارفضها بدل الإلغاء'); if (x._no) throw bad('الفاتورة مرفوضة ولا تدخل الحساب'); if (!note) throw bad('اكتب سبب الإلغاء');
+      if (x._void) throw bad('الفاتورة ملغاة بالفعل'); if (x._wait) throw bad('الفاتورة لا تزال بانتظار الاعتماد: ارفضها بدل الإلغاء'); if (x._no) throw bad('الفاتورة مرفوضة ولا تدخل الحساب'); if (!note) throw bad('اكتب سبب الإلغاء');
       if (o && o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.`);
       D.tx(() => { D.update('rent_bills', x.code, { void: 'نعم', void_reason: note, void_by: who(u), void_at: K.todayISO() }, u.username); D.audit(u.username, 'rent_void', 'rent_bills', x.code, { reason: note, operation: x.operation, from: x.from_date, to: x.to_date, qty: x.qty }); });
       return send(res, 200, { ok: true }), true;
     }
-    if (!x._wait) throw bad('الفاتورة مش بانتظار الاعتماد');
-    if (String(x.created_by || '') === u.username) throw forbid('فاتورة الإيجار اللي سجّلتها بنفسك لازم يعتمدها شخص تاني (فصل الصلاحيات).');
+    if (!x._wait) throw bad('الفاتورة ليست بانتظار الاعتماد');
+    if (String(x.created_by || '') === u.username) throw forbid('فاتورة الإيجار التي سجّلتها بنفسك يجب أن يعتمدها شخص آخر (فصل الصلاحيات).');
     if (p[2] === 'reject') { if (!note) throw bad('اكتب سبب الرفض');
       D.tx(() => { D.update('rent_bills', x.code, { review: M.RB_NO, review_by: who(u), review_at: K.todayISO(), review_note: note }, u.username); D.audit(u.username, 'rent_reject', 'rent_bills', x.code, { operation: x.operation, reason: note }); });
       tell('الحسابات رفضت فاتورة الإيجار', `${x.code} على النقلة ${x.operation} (${period}): ${note}`); return send(res, 200, { ok: true }), true; }

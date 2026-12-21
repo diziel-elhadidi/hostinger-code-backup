@@ -16,8 +16,8 @@ const TST = 'بيانات اختبار';
 // سجل الإجراءات: كل كتابة على القيود اليدوية بتتسجل في action_log زي أي كتابة تانية
 const logAct = (action, e, extra) => { try { const ref = e && (e.no || (e.id != null ? 'gl:' + e.id : '')); require('./actionlog').log(Object.assign({ action, entity: 'gl_entries', entity_id: ref || null, surface: 'system' }, extra || {})); } catch (x) { console.error('gl.alog', x.message); } };
 
-// دليل الحسابات الابتدائي: نفس أسماء الحسابات اللي الدفتر المشتق بيستخدمها،
-// بنفس التجميع (grp) — عشان ميزان المراجعة يلمّ الاتنين في سطر واحد.
+// دليل الحسابات الابتدائي: نفس أسماء الحسابات التي يستخدمها الدفتر المشتق،
+// بنفس التجميع (grp) — حتى يجمع ميزان المراجعة الاثنين في سطر واحد.
 // [code, name, name_en, type, grp, is_bank, sort]
 const SEED = [
   ['1000', 'النقدية', 'Cash', 'asset', 'النقدية', 0, 10],
@@ -44,9 +44,11 @@ const SEED = [
   ['4020', 'تكلفة تأمين بضاعة', 'Cargo insurance cost', 'expense', 'تكلفة تأمين بضاعة', 0, 52],
   ['4030', 'مصروفات عامة', 'General expenses', 'expense', 'مصروفات عامة', 0, 53],
   ['4040', 'عمولات ومرتبات', 'Salaries and commissions', 'expense', 'عمولات ومرتبات', 0, 54],
+  ['2100', 'أرباح موزعة مستحقة للشركاء', 'Partner profit distributions payable', 'liability', 'أرباح موزعة مستحقة للشركاء', 0, 25],
   ['5000', 'مستحق لشركات التأمين', 'Due to insurers', 'liability', 'مستحق لشركات التأمين', 0, 60],
   ['6000', 'رأس المال', 'Capital', 'equity', 'رأس المال', 0, 70],
   ['6010', 'أرباح مرحلة', 'Retained earnings', 'equity', 'أرباح مرحلة', 0, 71],
+  ['6020', 'توزيعات أرباح الشركاء', 'Partner profit distributions', 'equity', 'توزيعات أرباح الشركاء', 0, 72],
   ['7000', 'قيود تسوية معلقة', 'Suspense', 'asset', 'قيود تسوية معلقة', 0, 80]
 ];
 
@@ -59,8 +61,8 @@ function ensure() {
   db.prepare("CREATE TABLE IF NOT EXISTS gl_lines (id INTEGER PRIMARY KEY AUTOINCREMENT, entry_id INTEGER NOT NULL, seq INTEGER NOT NULL DEFAULT 0, account_code TEXT NOT NULL, party_code TEXT, op_code TEXT, debit REAL NOT NULL DEFAULT 0, credit REAL NOT NULL DEFAULT 0, note TEXT)").run();
   db.prepare('CREATE INDEX IF NOT EXISTS gl_lines_entry ON gl_lines(entry_id)').run();
   db.prepare('CREATE INDEX IF NOT EXISTS gl_entries_date ON gl_entries(entry_date)').run();
-  const n = db.prepare('SELECT count(*) c FROM gl_accounts').get().c || 0;
-  if (!n) {
+  // كل مرة: الحسابات اللي ناقصة من الدليل الابتدائي بتتضاف (INSERT OR IGNORE) — الحسابات اللي المستخدم ضافها أو عدّلها ما بتتلمسش
+  {
     const ins = db.prepare('INSERT OR IGNORE INTO gl_accounts (code,name,name_en,type,grp,is_bank,sort,created_at) VALUES (?,?,?,?,?,?,?,?)');
     const t = nowISO();
     for (const [code, name, en, type, grp, bank, sort] of SEED) ins.run(code, name, en, type, grp, bank, sort, t);
@@ -80,7 +82,7 @@ function acctOf(code) {
   try { const a = D.db.prepare('SELECT code,name,name_en,type,grp,is_bank,active,sort FROM gl_accounts WHERE code=?').get(code); return a || null; } catch (e) { return null; }
 }
 
-// قيود اليومية اليدوية بصيغة journal.build() — عشان الدفتر يدمجهم مع المشتقة
+// قيود اليومية اليدوية بصيغة journal.build() — حتى يدمجها الدفتر مع المشتقة
 function entries(opts) {
   ensure();
   const showTest = !!(opts && opts.showTest);
@@ -128,7 +130,7 @@ function list(opts) {
 }
 
 function cleanLines(raw) {
-  if (!Array.isArray(raw) || !raw.length) throw err(400, 'القيد لازم يكون فيه سطر واحد على الأقل');
+  if (!Array.isArray(raw) || !raw.length) throw err(400, 'القيد يجب أن يكون فيه سطر واحد على الأقل');
   const out = [];
   raw.forEach((l, i) => {
     const code = String((l && l.account_code) || '').trim();
@@ -136,15 +138,18 @@ function cleanLines(raw) {
     if (!code && !d && !c) return;
     if (!code) throw err(400, 'السطر ' + (i + 1) + ': اختار الحساب');
     const a = acctOf(code);
-    if (!a) throw err(400, 'السطر ' + (i + 1) + ': الحساب ' + code + ' مش موجود في الدليل');
+    if (!a) throw err(400, 'السطر ' + (i + 1) + ': الحساب ' + code + ' غير موجود في الدليل');
     if (!a.active) throw err(400, 'السطر ' + (i + 1) + ': الحساب ' + a.name + ' مقفول');
     if (!d && !c) throw err(400, 'السطر ' + (i + 1) + ': لازم مدين أو دائن');
-    if (d && c) throw err(400, 'السطر ' + (i + 1) + ': مدين أو دائن — مش الاتنين');
+    if (d && c) throw err(400, 'السطر ' + (i + 1) + ': مدين أو دائن — لا الاثنان');
+    // 2026-12-19 (مراجعة أمنية — بند ٥): المبالغ السالبة كانت بتعدّي — قيد «إجماليه ٥٠٠٠» بس بيحرّك ١٠٠٠٠
+    //   (مدين ٥٠٠٠ / دائن ١٠٠٠٠ / دائن -٥٠٠٠) فيعدّي سقف الاعتماد. القيد السالب مش قيد: التصحيح بقيد عكسي.
+    if (d < 0 || c < 0) throw err(400, 'السطر ' + (i + 1) + ': المبالغ السالبة ممنوعة — للتصحيح استخدم قيد عكسي');
     out.push({ seq: out.length + 1, account_code: code, party_code: String((l && l.party_code) || '').trim() || null, op_code: String((l && l.op_code) || '').trim() || null, debit: d, credit: c, note: String((l && l.note) || '').trim().slice(0, 200) || null });
   });
-  if (!out.length) throw err(400, 'مفيش سطور فيها مبالغ');
+  if (!out.length) throw err(400, 'لا توجد سطور فيها مبالغ');
   const dr = r2(out.reduce((a, l) => a + l.debit, 0)), cr = r2(out.reduce((a, l) => a + l.credit, 0));
-  if (dr !== cr) throw err(400, 'القيد مش متوازن: مدين ' + dr + ' / دائن ' + cr + ' — الفرق ' + r2(dr - cr));
+  if (dr !== cr) throw err(400, 'القيد غير متوازن: مدين ' + dr + ' / دائن ' + cr + ' — الفرق ' + r2(dr - cr));
   if (dr <= 0) throw err(400, 'مبلغ القيد لازم يكون أكبر من صفر');
   return { lines: out, total: dr };
 }
@@ -174,7 +179,7 @@ function create(body, u) {
 function updateEntry(id, body, u) {
   ensure();
   const e = D.db.prepare('SELECT * FROM gl_entries WHERE id=?').get(+id);
-  if (!e) throw err(404, 'القيد مش موجود');
+  if (!e) throw err(404, 'القيد غير موجود');
   if (e.status !== 'draft') throw err(400, 'القيد ' + e.no + ' ' + (e.status === 'posted' ? 'مرحّل' : e.status === 'pending' ? 'بانتظار الاعتماد' : e.status) + ' — مينفعش يتعدل. اعمل قيد عكسي.');
   const date = String((body && body.entry_date) || e.entry_date).trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw err(400, 'التاريخ لازم يكون بصيغة YYYY-MM-DD');
@@ -190,26 +195,38 @@ function updateEntry(id, body, u) {
   return upd;
 }
 
-function approveLimit() { try { const s = D.getSettings() || {}; return N(s.gl_approve_limit); } catch (e) { return 0; } }
+// 2026-12-17 (بند ٢): السقف مفتاح إلزامي. صفر أو مفتاح فارغ = «غير مضبوط»، لا «بلا سقف».
+const GL_APPROVE_LIMIT_DEFAULT = 5000;
+function approveLimitRaw() { try { const s = D.getSettings() || {}; const v = s.gl_approve_limit; if (v == null || String(v).trim() === '') return null; const n = N(v); return Number.isFinite(n) ? n : null; } catch (e) { return null; } }
+function approveLimitSet() { const v = approveLimitRaw(); return v != null && v > 0; }
+function approveLimit() { const v = approveLimitRaw(); return v != null && v > 0 ? v : 0; }
 
 function post(id, u) {
   ensure();
   const e = D.db.prepare('SELECT * FROM gl_entries WHERE id=?').get(+id);
-  if (!e) throw err(404, 'القيد مش موجود');
+  if (!e) throw err(404, 'القيد غير موجود');
   if (e.status === 'posted') return detail(e.id);
   if (e.status === 'reversed') throw err(400, 'القيد ' + e.no + ' معكوس — مينفعش يترحّل تاني');
   if (lockedPeriod(e.period || String(e.entry_date).slice(0, 7))) throw err(400, 'شهر ' + (e.period || String(e.entry_date).slice(0, 7)) + ' مقفول — ممنوع الترحيل فيه');
   const ls = D.db.prepare('SELECT debit,credit FROM gl_lines WHERE entry_id=?').all(e.id);
   const dr = r2(ls.reduce((a, l) => a + N(l.debit), 0)), cr = r2(ls.reduce((a, l) => a + N(l.credit), 0));
-  if (dr !== cr || dr <= 0) throw err(400, 'القيد مش متوازن — مدين ' + dr + ' / دائن ' + cr);
+  if (dr !== cr || dr <= 0) throw err(400, 'القيد غير متوازن — مدين ' + dr + ' / دائن ' + cr);
+  const limSet = approveLimitSet();
   const lim = approveLimit();
-  const isBoss = u && (u.role === 'admin' || u.lead);
-  if (e.status === 'draft' && lim > 0 && dr > lim && !isBoss) {
-    D.db.prepare("UPDATE gl_entries SET status='pending' WHERE id=?").run(e.id);
-    const pend = detail(e.id);
-    logAct('submit', pend, { after: { status: 'pending', total: pend.total, limit: lim } });
-    return pend;
+  const maker = String((e && e.created_by) || '').toLowerCase();
+  const me = String((u && u.username) || '').toLowerCase();
+  if (e.status === 'draft') {
+    //     لا سقف مضبوط = لا ترحيل. (كان السقف صفر معناه «أي مبلغ يترحّل فورًا».)
+    if (!limSet) throw err(400, 'سقف الاعتماد gl_approve_limit غير مضبوط في الإعدادات — الترحيل مقفول حتى تحدد الإدارة السقف (المقترح ' + GL_APPROVE_LIMIT_DEFAULT + ').');
+    if (dr > lim) {
+      // المنشئ يسلّم القيد للاعتماد (لا يعتمده)، والاعتماد نفسه من مستخدم آخر — التحقق تحت في فرع pending.
+      D.db.prepare("UPDATE gl_entries SET status='pending' WHERE id=?").run(e.id);
+      const pend = detail(e.id);
+      logAct('submit', pend, { after: { status: 'pending', total: pend.total, limit: lim } });
+      return pend;
+    }
   }
+  if (e.status === 'pending' && maker && maker === me) throw err(403, 'اعتماد القيد يجب أن يكون من مستخدم آخر غير الذي أنشأه (الأربع عيون).');
   D.db.prepare("UPDATE gl_entries SET status='posted', posted_by=?, posted_at=?, approved_by=?, approved_at=? WHERE id=?")
     .run((u && u.username) || null, nowISO(), e.status === 'pending' ? ((u && u.username) || null) : (e.approved_by || null), e.status === 'pending' ? nowISO() : (e.approved_at || null), e.id);
   const done = detail(e.id);
@@ -220,9 +237,9 @@ function post(id, u) {
 function reverse(id, u, why) {
   ensure();
   const e = D.db.prepare('SELECT * FROM gl_entries WHERE id=?').get(+id);
-  if (!e) throw err(404, 'القيد مش موجود');
-  if (e.status !== 'posted') throw err(400, 'القيد ' + e.no + ' ' + (e.status === 'draft' ? 'لسه مسودة' : e.status === 'pending' ? 'بانتظار الاعتماد' : 'معكوس بالفعل') + ' — مفيش حاجة تتعكس');
-  const today = new Date().toISOString().slice(0, 10);
+  if (!e) throw err(404, 'القيد غير موجود');
+  if (e.status !== 'posted') throw err(400, 'القيد ' + e.no + ' ' + (e.status === 'draft' ? 'لا يزال مسودة' : e.status === 'pending' ? 'بانتظار الاعتماد' : 'معكوس بالفعل') + ' — لا شيء يُعكس');
+  const today = require('./dzday').today();
   if (lockedPeriod(today.slice(0, 7))) throw err(400, 'شهر ' + today.slice(0, 7) + ' مقفول — ممنوع قيد عكسي فيه');
   const lines = D.db.prepare('SELECT * FROM gl_lines WHERE entry_id=? ORDER BY seq,id').all(e.id);
   const info = D.db.prepare('INSERT INTO gl_entries (entry_date,memo,ref,source,status,reversal_of,period,currency,total,created_by,created_at,posted_by,posted_at,is_test) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
@@ -241,7 +258,7 @@ function reverse(id, u, why) {
 function removeDraft(id) {
   ensure();
   const e = D.db.prepare('SELECT * FROM gl_entries WHERE id=?').get(+id);
-  if (!e) throw err(404, 'القيد مش موجود');
+  if (!e) throw err(404, 'القيد غير موجود');
   if (e.status !== 'draft') throw err(400, 'مينفعش تحذف قيد ' + e.status + ' — القيود المرحّلة بتتلغي بقيد عكسي بس');
   D.db.prepare('DELETE FROM gl_lines WHERE entry_id=?').run(e.id);
   D.db.prepare('DELETE FROM gl_entries WHERE id=?').run(e.id);
@@ -260,10 +277,12 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 
   if (method === 'GET' && p[1] === 'accounts' && !p[2]) return send(res, 200, { accounts: D.db.prepare('SELECT * FROM gl_accounts WHERE active=1 ORDER BY sort, code').all() }), true;
   if (method === 'GET' && p[1] === 'entries' && !p[2]) return send(res, 200, { entries: list({ status: null, showTest }) }), true;
-  if (method === 'GET' && p[1] === 'entry' && p[2]) { const e = detail(p[2]); if (!e) throw nf('القيد مش موجود'); return send(res, 200, e), true; }
+  if (method === 'GET' && p[1] === 'entry' && p[2]) { const e = detail(p[2]); if (!e) throw nf('القيد غير موجود'); return send(res, 200, e), true; }
   if (method === 'POST' && p[1] === 'entry' && !p[2]) { need(); const b = await readBody(req); return send(res, 200, create(b, u)), true; }
   if (method === 'POST' && p[1] === 'entry' && p[2] && p[3] === 'update') { need(); const b = await readBody(req); return send(res, 200, updateEntry(p[2], b, u)), true; }
-  if (method === 'POST' && p[1] === 'entry' && p[2] && p[3] === 'post') { need(); return send(res, 200, post(p[2], u)), true; }
+  if (method === 'POST' && p[1] === 'entry' && p[2] && p[3] === 'post') {   // بند 306: اعتماد القيد المعلّق لمسؤول المال غير المُنشئ
+    { const _e = detail(p[2]); if (_e && _e.status === 'pending' && !require('./scope').moneyBoss(u)) throw forbid('اعتماد القيود المعلّقة لمسؤول المال'); }
+    need(); return send(res, 200, post(p[2], u)), true; }
   if (method === 'POST' && p[1] === 'entry' && p[2] && p[3] === 'reverse') { need(); const b = await readBody(req); return send(res, 200, reverse(p[2], u, b && b.reason)), true; }
   if (method === 'POST' && p[1] === 'entry' && p[2] && p[3] === 'delete') { need(); return send(res, 200, removeDraft(p[2])), true; }
   return false;

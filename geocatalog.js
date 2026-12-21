@@ -1,9 +1,9 @@
 'use strict';
 // 2026-12-14: كتالوج الأماكن الموحّد + مسافات الطريق الحقيقية + المعابر.
 //   - كل مكان له سطر بإحداثيات ومصدر ودقة ومحافظة. الأسماء المتكررة تفضل كلها بمحافظتها،
-//     والاسم المجرد لو متكرر بيترفض (مفيش اختيار صامت).
-//   - المسافة: كم طريق حقيقي (OSRM). الزمن ملاكي duration_min، وزمن الشاحنة بيتحسب منه بمعاملات
-//     محمد (فاضي ×٢ · محمل ×٣) المخزنة في settings، ودايماً من الزمن الأصلي مش من ناتج مضروب.
+//     والاسم المجرد إن كان متكررًا يُرفض (لا اختيار صامت).
+//   - المسافة: كم طريق حقيقي (OSRM). الزمن ملاكي duration_min، وزمن الشاحنة يُحسب منه بمعاملات
+//     محمد (فارغ ×٢ · محمل ×٣) المخزنة في settings، ودائمًا من الزمن الأصلي لا من ناتج مضروب.
 const fs = require('node:fs');
 const path = require('node:path');
 const D = require('./db');
@@ -27,7 +27,9 @@ function ensure() {
   D.db.exec('CREATE TABLE IF NOT EXISTS geo_alias (alias_norm TEXT PRIMARY KEY, code TEXT NOT NULL)');
   D.db.exec('CREATE TABLE IF NOT EXISTS geo_nocoords (name TEXT PRIMARY KEY, name_norm TEXT, reason TEXT, source TEXT)');
   D.db.exec('CREATE TABLE IF NOT EXISTS geo_crossing (code TEXT PRIMARY KEY, name TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, source TEXT, note TEXT)');
-  for (const col of ['duration_min', 'truck_empty_min', 'truck_loaded_min']) { try { D.db.exec('ALTER TABLE place_distances ADD COLUMN ' + col + ' REAL'); } catch (e) {} }
+  // P7 (20 ديسمبر 2026): الجدول مكانش بيتعمل في أي هجرة، فالكود كان بيرمي 500 "no such table" على أي قاعدة جديدة
+  D.db.exec('CREATE TABLE IF NOT EXISTS place_distances (a_code TEXT NOT NULL, b_code TEXT NOT NULL, km REAL, minutes REAL, duration_min REAL, truck_empty_min REAL, truck_loaded_min REAL, source TEXT, computed_at TEXT, PRIMARY KEY (a_code,b_code))');
+  for (const col of ['duration_min', 'truck_empty_min', 'truck_loaded_min']) { try { D.db.exec('ALTER TABLE place_distances ADD COLUMN ' + col + ' REAL'); } catch (e) { if (!/duplicate column name/i.test(String(e && e.message))) console.error('[geocatalog] تعذر إضافة العمود ' + col + ' على place_distances:', e && e.message); } }
   const n = D.db.prepare('SELECT COUNT(*) c FROM geo_city').get().c;
   if (!n) {
     try {
@@ -99,7 +101,7 @@ function coordsOf(name) {
   return null;
 }
 
-// مسافة الطريق المسجّلة. الزمن ملاكي، وزمن الشاحنة بيتحسب من الزمن الأصلي بمعاملات القاعدة.
+// مسافة الطريق المسجلة. الزمن ملاكي، وزمن الشاحنة يُحسب من الزمن الأصلي بمعاملات القاعدة.
 function pairKm(a, b) {
   ensure();
   if (!a || !b) return null;
@@ -146,13 +148,13 @@ function list(q) {
   };
 }
 
-// المعبر المنطقي لكل وجهة (قرار محمد 2026-12-14: المعبر اللي مش على طريق الوجهة يتشال).
-// ليبيا = السلوم. الخليج والأردن وسوريا = طابا. رفح حدود فلسطين، وأرقين حدود السودان، مش على طرق الوجهات دي.
+// المعبر المنطقي لكل وجهة (قرار محمد 2026-12-14: المعبر غير الواقع على طريق الوجهة يُزال).
+// ليبيا = السلوم. الخليج والأردن وسوريا = طابا. رفح حدود فلسطين، وأرقين حدود السودان، ليست على طرق الوجهات هذه.
 const CROSS_RULE = { 'ليبيا بنغازي': ['السلوم'], 'الأردن': ['طابا'], 'سوريا نصيب': ['طابا'] };
 const CROSS_DEFAULT = ['طابا'];
 function crossingRule(destName) {
   const n = norm(destName);
-  for (const [k, v] of Object.entries(CROSS_RULE)) if (norm(k) === n) return { allowed: v, why: 'الوجهة دي بتتخدم من ' + v.join(' / ') };
+  for (const [k, v] of Object.entries(CROSS_RULE)) if (norm(k) === n) return { allowed: v, why: 'هذه الوجهة تُخدَم من ' + v.join(' / ') };
   return { allowed: CROSS_DEFAULT, why: 'وجهات الخليج بتتخدم من طابا' };
 }
 

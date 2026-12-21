@@ -1,0 +1,90 @@
+#!/bin/bash
+# ops/deploy-guarded.sh — نشر بمراقبة ورجوع تلقائي. fail-closed.
+# الاستخدام: deploy-guarded.sh <BASE_COMMIT> [WAIT_SECONDS]
+set -uo pipefail
+BASE=${1:?BASE_COMMIT}
+WAIT=${2:-30}
+TREE=/home/u203575446/domains/dashboard.diziel.app/hbuilds/current/nodejs
+LOG=/home/u203575446/private-backups-diziel/deploy.log
+SPAWNLOG=/home/u203575446/private-backups-diziel/spawn.log
+RST=/home/u203575446/private-backups-diziel/tools/restart-verified.sh
+SLOG=/home/u203575446/domains/dashboard.diziel.app/ops-data/startup.log
+HB=/home/u203575446/domains/dashboard.diziel.app/hbuilds   # مؤشر النشر: الملف نفسه الذي يقرأه rollback.sh
+HT=/home/u203575446/domains/dashboard.diziel.app/public_html/.htaccess   # 600 هنا بيوقع الموقع كله: ليتسبيد بيفقد PassengerAppRoot
+HT_FIX=""
+htguard() {   # صلاحية .htaccess لازم 644
+  [ -f "$HT" ] || { echo "HT_MISSING $(date -u +%FT%TZ)" >> "$SPAWNLOG"; return 0; }
+  local M; M=$(stat -c %a "$HT")
+  if [ "$M" != "644" ]; then chmod 644 "$HT"; HT_FIX="$M"; echo "HT_FIXED from=$M to=644 at=$(date -u +%FT%TZ)" >> "$SPAWNLOG"; fi
+}
+cd "$TREE" || exit 2
+htguard   # قبل أي إقلاع
+TARGET=$(git rev-parse --short HEAD)
+# 2026-12-20 (main): DEPLOY_OK لوحده مش دليل. لو آخر سطر مسجّل لنفس الكوميت ROLLED_BACK، النشرة مرفوضة
+# حتى لو health=200 — ده اللي خلّى ce8a311 يتقال عليها منشورة وهي مرجوعة.
+_prev=$(grep -F "commit=$TARGET " "$LOG" 2>/dev/null | tail -1)
+case "$_prev" in *ROLLED_BACK*) if [ "${ALLOW_REDEPLOY:-0}" != "1" ]; then echo "DEPLOY_REFUSED_KNOWN_BAD commit=$TARGET (ROLLED_BACK سابق) — استخدم ALLOW_REDEPLOY=1 لو السبب اتصلح"; echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET REFUSED_KNOWN_BAD | base=$BASE" >> "$LOG"; exit 1; fi;; esac
+echo "== $(date -u +%Y-%m-%dT%H:%M:%SZ) deploy base=$BASE target=$TARGET" >> "$SPAWNLOG"
+
+fail_closed() {   # $1 = reason
+  echo "FAIL_CLOSED reason=$1" >> "$SPAWNLOG"
+  git reset --hard "$BASE" >/dev/null 2>&1
+  bash "$RST" dashboard >/dev/null 2>&1
+  htguard
+  C=000; for k in $(seq 1 "$WAIT"); do C=$(curl -s -o /dev/null -m 3 -w '%{http_code}' https://dashboard.diziel.app/api/health); [ "$C" = "200" ] && break; sleep 1; done
+  # 2026-12-21 (أمر main · UJ-CI-01): تحقق حي بعد النشر — فشل = رجوع فوري لـBASE.
+# قراءة بس (GET) على الحي؛ مفيش أي كتابة. الخروج ١ معناه فحص فشل باسمه.
+if [ -f ops/verify-live.sh ]; then
+  if bash ops/verify-live.sh https://dashboard.diziel.app >> "$SPAWNLOG" 2>&1; then
+    echo "verify_live=OK" >> "$SPAWNLOG"
+  else
+    echo "verify_live=FAIL — رجوع لـ$BASE" >> "$SPAWNLOG"
+    git reset --hard "$BASE" && bash "$RST" >> "$SPAWNLOG" 2>&1
+    exit 1
+  fi
+fi
+printf '%s\n' "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET ROLLED_BACK | base=$BASE | what=رفعة فشلت واترجعت | reason=$1 | verify=health بعد الرجوع=$C" >> "$LOG"
+  echo "DEPLOY_ROLLED_BACK target=$TARGET base=$BASE reason=$1 health_after=$C"
+  [ "$C" = "200" ] && exit 0 || exit 3
+}
+
+# قراءة سطر البداية — وإن تعذّرت، فشل مقفول
+BEFORE=$(wc -l < "$SLOG" 2>/dev/null) || fail_closed "startup_log_unreadable"
+case "${BEFORE:-x}" in ''|*[!0-9]*) fail_closed "startup_log_unreadable";; esac
+
+# نسخة قاعدة البيانات قبل الـrestart — لو فشلت، الرفع يتوقف (fail-closed)
+DB=/home/u203575446/domains/dashboard.diziel.app/ops-data/app.db
+if ! DBBAK_OUT=$(bash "$TREE/ops/db-backup-preflight.sh" "$DB" 2>&1); then
+  echo "db_backup: $DBBAK_OUT" >> "$SPAWNLOG"
+  fail_closed "db_backup_failed"
+fi
+echo "db_backup: $DBBAK_OUT" >> "$SPAWNLOG"
+
+if [ "${SKIP_RESTART:-0}" = "1" ]; then
+  echo "restart=SKIPPED (no-op اختبار)" >> "$SPAWNLOG"; RC=0; OUT="skipped"
+else
+  OUT=$(bash "$RST" dashboard 2>&1); RC=$?
+fi
+echo "restart_rc=$RC out=$OUT" >> "$SPAWNLOG"
+
+# انتظار سطر إقلاع جديد (pid جديد)
+NEW=0; I=0
+while [ "$I" -lt "$WAIT" ]; do
+  NOW=$(wc -l < "$SLOG" 2>/dev/null || echo 0)
+  if [ "${NOW:-0}" -gt "$BEFORE" ]; then NEW=1; break; fi
+  I=$((I+1)); sleep 1
+done
+[ "$NEW" = "1" ] || fail_closed "no_new_pid"
+
+C=000; for k in $(seq 1 "$WAIT"); do C=$(curl -s -o /dev/null -m 3 -w '%{http_code}' https://dashboard.diziel.app/api/health); [ "$C" = "200" ] && break; sleep 1; done
+if [ "$C" != "200" ]; then fail_closed "health_$C"; fi
+htguard
+FULL=$(git rev-parse HEAD)
+printf '%s\n' "$FULL" > "$HB/.deployed_sha.tmp" && chmod 644 "$HB/.deployed_sha.tmp" && mv -f "$HB/.deployed_sha.tmp" "$HB/.deployed_sha"
+[ "$(cat "$HB/.deployed_sha" 2>/dev/null)" = "$FULL" ] || fail_closed "deployed_sha_write"
+printf '%s\n' "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET | base=$BASE | what=نشر بالغلاف المحروس | verify=pid جديد بعد ${I}ث · health 200 · restart_rc=$RC · htaccess=644${HT_FIX:+ (اتصلحت من $HT_FIX)} | rollback=git reset --hard $BASE + restart" >> "$LOG"
+# بند ١٣٢: سويب انحدار بعد كل نشر. بيشتغل على كود التيست بقاعدة تدريب؛ على البرود بيتخطى (SKIP) وبيتسجل.
+# REGRESSION_BLOCK=1 => فشل السويب يرجّع النشر.
+if [ -f ops/post-deploy-regression.sh ]; then bash ops/post-deploy-regression.sh || fail_closed "regression"; fi
+if grep -F "commit=$TARGET " "$LOG" 2>/dev/null | tail -1 | grep -q ROLLED_BACK; then echo "DEPLOY_UNVERIFIED commit=$TARGET — آخر سطر ليه ROLLED_BACK"; exit 1; fi
+echo "DEPLOY_OK commit=$TARGET new_pid_after=${I}s health=200"

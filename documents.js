@@ -1,16 +1,16 @@
 'use strict';
 const { clientIp } = require('./netip');
-// سياسة الصور (قرار محمد 6/12): الضغط بيحصل في المتصفح (أقصى 1600 بكسل و~300 كيلو) والأصل مش بيتبعت للسيرفر.
-// الـEXIF اللي بيتحفظ: التاريخ والكاميرا والتوجيه والأبعاد بس — الموقع (GPS) مش بيتحفظ ولا بيتبعت، والسيرفر بيستقبل
-// النسخة المضغوطة الجديدة اللي بتتبني من غير GPS. متضيفش حقن GPS في أي مسار هنا.
+// سياسة الصور (قرار محمد 6/12): الضغط يحدث في المتصفح (أقصى 1600 بكسل و~300 كيلو) والأصل لا يُرسَل للسيرفر.
+// الـEXIF الذي يُحفظ: التاريخ والكاميرا والتوجيه والأبعاد فقط — الموقع (GPS) لا يُحفظ ولا يُرسَل، والسيرفر بيستقبل
+// النسخة المضغوطة الجديدة التي تُبنى من غير GPS. لا تُضف حقن GPS في أي مسار هنا.
 // مستودع مستندات ديزل (طلب المالك 66003189 + 66007684): كل ورق/صورة/فيديو في مكان واحد، مصنّف أوتوماتيك،
 // بصلاحية لكل قسم، وبحث بالاسم والوسوم والقسم والنوع والتاريخ، وسجل وصول لكل مستند، وواجهة للوكلاء بتوكن.
 //
 // مبادئ الأمان:
 //  - الملفات بتتخزن في DATA_DIR/docstore (برة public_html تماماً) وباسم عشوائي، ومفيش أي مسار بيرجّعها كملف ثابت.
-//  - كل قراءة/تحميل بيمر على فحص صلاحية القسم + سجل وصول. مفيش ملف بيتحمّل من غير جلسة أو توكن.
+//  - كل قراءة/تحميل يمر على فحص صلاحية القسم + سجل وصول. لا ملف يُحمَّل من غير جلسة أو توكن.
 //  - فحص توقيع الملف (magic bytes) لكل الأنواع، وحد حجم واضح برسالة عربية.
-//  - التوكنات بتتخزن hash بس، والمقارنة timing-safe، والتوكن نفسه بيظهر مرة واحدة وقت الإنشاء.
+//  - التوكنات تُخزَّن hash فقط، والمقارنة timing-safe، والتوكن نفسه يظهر مرة واحدة وقت الإنشاء.
 //
 // المسارات:
 //   GET    /api/documents                 قائمة/بحث (q, section, type, from, to, sort, limit, offset)
@@ -25,22 +25,23 @@ const { clientIp } = require('./netip');
 //   GET    /api/documents/:id/file        الملف (inline للصور والفيديو، ?dl=1 للتنزيل، بيدعم Range)
 //   GET    /api/documents/tags            الوسوم المستخدمة وعددها (لفلتر الوسم)
 //   POST   /api/documents/:id/favorite    نجمة المفضلة (لكل مستخدم) — DELETE بيشيلها
-//   GET    /api/documents/:id/presets     المقاسات الجاهزة المتاحة + اللي اتجهز فعلاً
+//   GET    /api/documents/:id/presets     المقاسات الجاهزة المتاحة + التي جُهّزت فعلًا
 //   POST   /api/documents/:id/preset      تخزين نسخة بمقاس جاهز (الأصل ما بيتغيرش)
 //   POST   /api/documents/:id/preview     معاينة مضغوطة للعرض بس (الأصل البايتات محفوظ زي ما اترفع)
 //   GET    /api/documents/:id/file?original=1   تنزيل الأصل بالبايت زي ما اترفع
 //   PATCH  /api/documents/:id             تعديل القسم/الوصف/الوسوم/الاسم
-//   DELETE /api/documents/:id             حذف (بيتحوّل لسجل + الملف بيتشال)
-//   واجهة الوكلاء (توكن، مش جلسة): /api/docs-api/ping | search | list | doc/:key | doc/:key/file
+//   DELETE /api/documents/:id             حذف (يتحول لسجل + الملف يُزال)
+//   واجهة الوكلاء (توكن، لا جلسة): /api/docs-api/ping | search | list | doc/:key | doc/:key/file
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const { PassThrough } = require('node:stream');
 const D = require('./db');
+const { sendErr } = require('./httperr');   // بند تدقيق النصوص ٣
 const EX = require('./docextract');   // محرك اقتراح الحقول (نص → حقول، من غير أي كتابة)
 const OCR = require('./dococr');       // قراءة الصور (Tesseract CLI أو tesseract.js)
-const DR = require('./docrender');     // رندر صفحات الـPDF لصور — نفس مسار gs اللي القراءة بتستخدمه
+const DR = require('./docrender');     // رندر صفحات الـPDF لصور — نفس مسار gs الذي تستخدمه القراءة
 
 const DIR = path.join(D.DATA_DIR, 'docstore');
 const TMP = path.join(DIR, 'tmp');
@@ -53,16 +54,16 @@ const LIMIT_VIDEO = 250 * MB;   // فيديو
 const MAX_IMG_SIDE = 1600;          // أقصى ضلع للصورة بعد الضغط (قرار محمد 6/12: صور 1600 بكسل / ~300 كيلو)
 const MAX_IMG_BYTES = 400 * 1024;   // سقف أمان للصورة بعد الضغط (الواجهة بتضغط لحد ~300 كيلو)
 const SHIPMENT_SECTIONS = ['waybill', 'pod', 'shipment_photos', 'truck_driver'];
-const MEDIA_SECTION = 'media';   // أصول الميديا والتسويق (لوجو/هوية/صور صفحة الهبوط) — مش مرتبطة بنقلة
+const MEDIA_SECTION = 'media';   // أصول الميديا والتسويق (لوجو/هوية/صور صفحة الهبوط) — غير مرتبطة بنقلة
 const MEDIA_KINDS = ['image', 'video'];
-const MONEY_SECTIONS = ['invoices'];   // أي حاجة فيها فلوس (إيصال/فاتورة/تحويل/محضر تحصيل) تتخزن على السيرفر
-const MEDIA_OK_SECTIONS = SHIPMENT_SECTIONS.concat(MONEY_SECTIONS, [MEDIA_SECTION]);   // الأقسام اللي الميديا تتخزن فيها من غير رقم نقلة
+const MONEY_SECTIONS = ['invoices'];   // أي شيء فيه مال (إيصال/فاتورة/تحويل/محضر تحصيل) يُخزن على السيرفر
+const MEDIA_OK_SECTIONS = SHIPMENT_SECTIONS.concat(MONEY_SECTIONS, [MEDIA_SECTION]);   // الأقسام التي تُخزن فيها الميديا من غير رقم نقلة
 const ERR_MEDIA_POLICY = 'الصور والفيديوهات بتتخزن على السيرفر بس لو متعلقة بنقلة (بوليصة / إثبات تسليم / صور شحنة / أوراق العربية والسائق) أو مستند فيه فلوس (إيصال / فاتورة / تحويل / محضر تحصيل) أو أصل ميديا (لوجو/هوية/صور صفحة الهبوط). اكتب رقم البوليصة، أو حطها في قسم الميديا أو الفواتير، أو سيب الملف على تليفونك.';
 const ERR_IMG_BIG = `الصور بتتضغط قبل التخزين: أقصى ${MAX_IMG_SIDE} بكسل وأقصى ${Math.round(MAX_IMG_BYTES / 1024)} كيلو للصورة. ارفعها من شاشة المستندات وهي هتتضغط أوتوماتيك.`;
 const MAX_TAGS = 20;
 const MAX_DESC = 2000;
 // ---------- المقاسات الجاهزة لصفحة الهبوط (طلب المالك 7/12) ----------
-// كل مقاس بيتولد في المتصفح (canvas) وبيتخزن كنسخة مشتقة جنب الأصل في docstore.
+// كل مقاس يُولَّد في المتصفح (canvas) ويُخزَّن كنسخة مشتقة بجوار الأصل في docstore.
 // الأصل نفسه ما بيتلمسش ولا بيتستبدل — النسخة ليها صف لوحدها في document_variants.
 const PRESETS = {
   cover: { key: 'cover', title: 'غلاف الصفحة', w: 1600, h: 900, mime: 'image/jpeg', ext: '.jpg', fit: 'cover', note: '16:9 — هيرو صفحة الهبوط' },
@@ -152,7 +153,7 @@ function imgSize(buf) {
 }
 
 // ---------- التصنيف الأوتوماتيك ----------
-// توحيد الحروف العربية عشان البحث بالكلمات يشتغل مع كل صيغ الكتابة
+// توحيد الحروف العربية حتى يعمل البحث بالكلمات مع كل صيغ الكتابة
 function norm(s) {
   return String(s || '')
     .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
@@ -160,7 +161,7 @@ function norm(s) {
     .replace(/[^\p{L}\p{N}\s._-]/gu, ' ')
     .replace(/\s+/g, ' ')
     .toLowerCase()
-    // «ال» التعريف بتتشال من أول الكلمة عشان «السجل التجاري» تساوي «سجل تجاري» في البحث
+    // «ال» التعريف تُزال من أول الكلمة حتى تساوي «السجل التجاري» «سجل تجاري» في البحث
     .split(' ').map((w) => (w.length > 3 && w.startsWith('ال') ? w.slice(2) : w)).join(' ');
 }
 const KW = {
@@ -192,7 +193,7 @@ const DEFAULT_SECTIONS = [
   ['other', 'مستندات أخرى', 'admin,executive', 'admin,executive', 10],
 ];
 
-// نص من ملفات النص (كامل) ومن PDF (أفضل جهد: نفك ضغط الـ streams ونلم اللي بين الأقواس)
+// نص من ملفات النص (كامل) ومن PDF (أفضل جهد: نفك ضغط الـ streams ونلم ما بين الأقواس)
 function textOf(ext, buf) {
   try {
     if (TEXT_EXT.includes(ext)) return buf.subarray(0, 64 * 1024).toString('utf8');
@@ -221,14 +222,14 @@ function classify({ name, ext, buffer }) {
     for (const section of SHIPMENT_SECTIONS) {
       for (const kw of (KW[section] || [])) if (n0.includes(norm(kw))) return { section, confidence: 80, reason: 'اسم الملف بيقول: ' + kw, by: 'name' };
     }
-    for (const kw of (KW.invoices || [])) if (n0.includes(norm(kw))) return { section: 'invoices', confidence: 75, reason: 'مستند فيه فلوس: ' + kw, by: 'name' };
-    // أصول الميديا بالكلمات الدالة بس (لوجو/هوية/بانر) — «صورة» لوحدها مش دليل إنها أصل تسويقي
+    for (const kw of (KW.invoices || [])) if (n0.includes(norm(kw))) return { section: 'invoices', confidence: 75, reason: 'مستند فيه مبالغ: ' + kw, by: 'name' };
+    // أصول الميديا بالكلمات الدالة فقط (لوجو/هوية/بانر) — «صورة» وحدها ليست دليلًا على أنها أصل تسويقي
     for (const kw of KW.brand) if (n0.includes(norm(kw))) return { section: MEDIA_SECTION, confidence: 70, reason: 'أصل ميديا: ' + kw, by: 'name' };
-    return { section: 'shipment_photos', confidence: 40, reason: 'ميديا — تتخزن على السيرفر بس لو متعلقة بنقلة أو فيها فلوس', by: 'ext' };
+    return { section: 'shipment_photos', confidence: 40, reason: 'ميديا — تُخزَّن على السيرفر فقط إن كانت متعلقة بنقلة أو فيها مبالغ', by: 'ext' };
   }
   const nameN = norm(name);
   const textN = norm(textOf(ext, buffer || Buffer.alloc(0)));
-  let best = { section: 'other', score: 0, reason: 'مفيش كلمات دالة', by: 'none' };
+  let best = { section: 'other', score: 0, reason: 'لا كلمات دالة', by: 'none' };
   for (const section of SECTION_ORDER) {
     if (section === 'other') continue;
     let score = 0, reason = '';
@@ -240,7 +241,7 @@ function classify({ name, ext, buffer }) {
     }
     if (score > best.score) best = { section, score, reason, by: nameN.includes(norm(KW[section][0])) ? 'name' : 'text' };
   }
-  if (!best.score) return { section: 'other', confidence: 30, reason: 'مفيش كلمات دالة — راجعه واختار القسم', by: 'none' };
+  if (!best.score) return { section: 'other', confidence: 30, reason: 'لا كلمات دالة — راجعه واختر القسم', by: 'none' };
   const confidence = Math.min(95, 55 + best.score * 10);
   return { section: best.section, confidence, reason: best.reason, by: best.by };
 }
@@ -384,9 +385,9 @@ const now = () => new Date().toISOString();
 const sections = () => D.db.prepare('SELECT * FROM document_sections ORDER BY sort, key').all();
 const sectionOf = (key) => sections().find((s) => s.key === key) || null;
 const rolesOf = (key) => { const s = sectionOf(key); return s ? String(s.roles || '').split(',').map((x) => x.trim()).filter(Boolean) : []; };
-// الأدمن دايمًا شايف كل حاجة، وباقي الأدوار حسب صلاحية القسم
+// الأدمن دائمًا يرى كل شيء، وباقي الأدوار حسب صلاحية القسم
 const canSection = (u, key) => !!u && (u.role === 'admin' || rolesOf(key).includes(u.role));
-// الرفع والتعديل: أدوار الرفع بتاعة القسم (مش أدوار المشاهدة) — قرار محمد 6/12
+// الرفع والتعديل: أدوار الرفع الخاصة بالقسم (لا أدوار المشاهدة) — قرار محمد 6/12
 const uploadRolesOf = (key) => { const s = sectionOf(key); return s ? String(s.upload_roles || '').split(',').map((x) => x.trim()).filter(Boolean) : []; };
 const canUploadSec = (u, key) => !!u && (u.role === 'admin' || uploadRolesOf(key).includes(u.role));
 const canDeleteDoc = (u) => !!u && u.role === 'admin';   // الحذف أدمن بس في كل الأقسام
@@ -421,7 +422,7 @@ const row = (r) => r && Object.assign({}, r, {
 });
 const getDoc = (id) => D.db.prepare('SELECT * FROM documents WHERE id=? AND deleted_at IS NULL').get(+id);
 
-// ---------- اقتراح الحقول (قراءة آلية — اقتراحات بس، مفيش كتابة على السجل) ----------
+// ---------- اقتراح الحقول (قراءة آلية — اقتراحات فقط، لا كتابة على السجل) ----------
 const FIELD_KEYS = new Set(EX.FIELDS.map((f) => f.key));
 const labelOf = (k) => ((EX.FIELDS.find((f) => f.key === k) || {}).label || k);
 const fieldsOf = (id) => D.db.prepare('SELECT key,value,confidence,source,evidence,approved_by_name,approved_at,ocr_conf FROM document_fields WHERE doc_id=? ORDER BY id').all(+id).map((f) => Object.assign({}, f, { state: 'confirmed' }));
@@ -441,9 +442,9 @@ function docText(d) {
     return textOf(d.ext, full) || '';
   } catch { return ''; }
 }
-// بينفّذ القراءة ويخزّن الاقتراح كـ pending — مايلمسش document_fields خالص
-// كل حقل بيرجع بـsource (ocr|text) وstate (suggested)، والأرقام اللي جاية من قراءة آلية
-// بتتحط عليها needs_manual: مفيش رقم مقروء آليًا بيتحفظ غير لما الموظف يأكده.
+// ينفّذ القراءة ويخزّن الاقتراح كـ pending — لا يمس document_fields أصلًا
+// كل حقل يرجع بـsource (ocr|text) وstate (suggested)، والأرقام القادمة من قراءة آلية
+// تُوضع عليها needs_manual: لا رقم مقروء آليًا يُحفظ حتى يؤكده الموظف.
 const NUMERIC_KEYS = new Set(['national_id', 'tax_id', 'commercial_register', 'license_no', 'waybill', 'amount', 'issue_date', 'expiry_date']);
 
 async function runSuggest(d) {
@@ -466,14 +467,14 @@ async function runSuggest(d) {
       ok: false, needs_ocr: true, engine: null, fields: [], notes: [], text_len: 0,
       message: st.ok
         ? 'ما طلعش نص من الملف. جرّب صورة أوضح أو صفحة أوضح.'
-        : ('قراءة الصور لسه مش متفعّلة على السيرفر. ' + (st.reason || '')),
+        : ('قراءة الصور غير مفعَّلة على السيرفر بعد. ' + (st.reason || '')),
     };
   }
   const r = EX.extract(text, { section: d.section, name: d.name });
   const notes = (r.notes || []).slice();
   if (ocr) {
     notes.push('القراءة الآلية: ' + ocr.engine + (ocr.conf != null ? ' — ثقة ' + ocr.conf + '٪' : '') + (ocr.pages ? ' — ' + ocr.pages + ' صفحة' : '') + (ocr.rotated ? ' — الصفحة كانت مايلة ' + ocr.rotated + '° واتعدّلت' : ''));
-    notes.push('الأرقام اللي جاية من القراءة الآلية محتاجة تأكيد من الصورة قبل الحفظ.');
+    notes.push('الأرقام الآتية من القراءة الآلية تحتاج تأكيدًا من الصورة قبل الحفظ.');
   }
   const fields = (r.fields || []).map((f) => {
     const o = Object.assign({}, f, { source: ocr ? 'ocr' : 'text', state: 'suggested' });
@@ -484,7 +485,7 @@ async function runSuggest(d) {
   const out = {
     ok: r.ok, engine: ocr ? ocr.engine : r.engine, fields, notes,
     doc_type: r.doc_type, text_len: r.text_len, ocr,
-    message: r.ok ? null : 'مفيش حقول واضحة في النص. تقدر تكتبها بإيدك من «تعديل البيانات».',
+    message: r.ok ? null : 'لا توجد حقول واضحة في النص. ويمكنك كتابتها بيدك من «تعديل البيانات».',
   };
   D.db.prepare(`INSERT INTO document_suggestions(doc_id,status,engine,doc_type,text_len,fields,notes,created_at,ocr_engine,ocr_conf)
     VALUES(?,?,?,?,?,?,?,?,?,?)
@@ -497,7 +498,7 @@ async function runSuggest(d) {
 
 // ---------- قراءة في الخلفية ----------
 // الصفحة الممسوحة بتاخد من ١٠ لـ٤٠ ثانية (تحويل + تدوير + قراءة)، فالـPDF بيتقرا في الخلفية
-// والواجهة بتسأل «لسه بتقرا؟» بدل ما الـrequest يعلّق.
+// والواجهة تسأل «هل ما زال يقرأ؟» بدل أن يعلّق الـrequest.
 const JOBS = new Map();
 const JOB_TIMEOUT_MS = 10 * 60 * 1000;
 function jobReading(id) {
@@ -510,7 +511,7 @@ function startSuggestJob(d) {
   JOBS.set(+d.id, Date.now());
   runSuggest(d).catch(() => {}).finally(() => JOBS.delete(+d.id));
 }
-// الملف بطيء لو PDF من غير طبقة نص (سكانر) — ده اللي بيتقرا بالصور
+// الملف بطيء إن كان PDF من غير طبقة نص (سكانر) — هذا ما يُقرأ بالصور
 const isSlowRead = (d) => d.kind === 'pdf' && !String(docText(d) || '').trim();
 
 
@@ -545,7 +546,7 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   let name = '';
   try { name = decodeURIComponent(rawName); } catch { name = rawName; }
   name = path.basename(String(name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).trim().slice(0, 180);
-  if (!name) return send(res, 400, { error: 'مفيش اسم ملف. ابعته في الهيدر x-doc-name.' }), true;
+  if (!name) return send(res, 400, { error: 'لا يوجد اسم ملف. أرسله في الهيدر x-doc-name.' }), true;
   const dec = (v) => { try { return decodeURIComponent(String(v || '')); } catch { return String(v || ''); } };
   const ext = path.extname(name).toLowerCase();
   if (!TYPES[ext]) return send(res, 400, { error: `نوع الملف (${ext || 'بدون امتداد'}) غير مسموح. المسموح: PDF، صور، Word، Excel، PowerPoint، فيديو، صوت، نص، ZIP.` }), true;
@@ -564,8 +565,8 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   const cls = classify({ name, ext, buffer: full });
   const sec = forcedSection && sectionOf(forcedSection) ? forcedSection : cls.section;
   if (forcedSection && !sectionOf(forcedSection)) { cleanup(); return send(res, 400, { error: 'القسم غير معروف.' }), true; }
-  if (!canSection(u, sec)) { cleanup(); return send(res, 403, { error: 'مش مسموح لك ترفع في القسم ده.' }), true; }
-  if (!canUploadSec(u, sec)) { cleanup(); return send(res, 403, { error: 'الرفع في القسم ده للأدمن والأوبريشن بس.', code: 'upload_forbidden' }), true; }
+  if (!canSection(u, sec)) { cleanup(); return send(res, 403, { error: 'غير مسموح لك بالرفع في هذا القسم.' }), true; }
+  if (!canUploadSec(u, sec)) { cleanup(); return send(res, 403, { error: 'الرفع في هذا القسم للأدمن والتشغيل فقط.', code: 'upload_forbidden' }), true; }
   const upKind = kindOf(ext);
   const shipment = dec(req.headers['x-doc-shipment']).trim().slice(0, 60) || null;
   // الميديا تتخزن على السيرفر بس لو: فيه رقم بوليصة/رحلة، أو القسم متعلق بنقلة/فلوس واتحدد بكلمة دالة أو اختاره المستخدم
@@ -573,8 +574,8 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   if (MEDIA_KINDS.includes(upKind) && !shipment && !mediaSecOk) {
     cleanup(); return send(res, 422, { error: ERR_MEDIA_POLICY, code: 'media_needs_shipment' }), true;
   }
-  // قرار محمد 7/12: مفيش ضغط ولا تحويل صيغة عند الرفع. اللي بيوصل بيتخزن بالبايت زي ما هو،
-  // والمعاينة المضغوطة بتيجي بعد كده كنسخة إضافية (POST /:id/preview) — الأصل ما بيتغيّرش.
+  // قرار محمد 7/12: لا ضغط ولا تحويل صيغة عند الرفع. ما يصل يُخزَّن بالبايت كما هو،
+  // والمعاينة المضغوطة تأتي بعد ذلك كنسخة إضافية (POST /:id/preview) — الأصل لا يتغير.
   const dim = upKind === 'image' ? imgSize(full) : null;
   const sha = crypto.createHash('sha256').update(full).digest('hex');
   const stored = crypto.randomBytes(16).toString('hex') + ext;
@@ -615,7 +616,7 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
 // ---------- التحميل ----------
 function sendFile(req, res, doc, url, inline) {
   const full = path.join(DIR, path.basename(String(doc.stored || '')));
-  if (!doc.stored || !fs.existsSync(full)) { res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end(JSON.stringify({ error: 'الملف مش موجود على الخادم' })); }
+  if (!doc.stored || !fs.existsSync(full)) { return sendErr(res, 404, 'الملف غير موجود على الخادم', 'The file is not on the server.'); }
   const st = fs.statSync(full);
   const type = TYPES[doc.ext] || 'application/octet-stream';
   const disp = inline ? 'inline' : 'attachment';
@@ -688,14 +689,14 @@ function query(u, params) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(from)) { where.push('d.uploaded_at >= ?'); args.push(from + 'T00:00:00.000Z'); }
   if (/^\d{4}-\d{2}-\d{2}$/.test(to)) { where.push('d.uploaded_at <= ?'); args.push(to + 'T23:59:59.999Z'); }
   const order = sort === 'old' ? 'd.uploaded_at ASC, d.id ASC' : sort === 'name' ? 'd.name COLLATE NOCASE ASC' : sort === 'size' ? 'd.size DESC' : 'd.uploaded_at DESC, d.id DESC';
-  // 2026-12-14: فلتر عزل المستندات المربوطة بنقلة — جوه نفس شرط الـSQL عشان العدّاد يعدّ بعد الفلتر
+  // 2026-12-14: فلتر عزل المستندات المربوطة بنقلة — داخل نفس شرط الـSQL حتى يعدّ العدّاد بعد الفلتر
   try {
     const _SC = require('./scope');
     const _raw = new Map(D.db.prepare('SELECT code,is_test,is_archived FROM operations').all().map((r) => [r.code, r]));
     const _testEnv = D.isTestEnv();
     const _refs = D.db.prepare("SELECT DISTINCT shipment_ref FROM documents WHERE coalesce(shipment_ref,'')<>'' AND deleted_at IS NULL").all().map((r) => r.shipment_ref).filter((r) => {
       const o = _raw.get(r); if (!o) return false;
-      if (!_testEnv && (Number(o.is_test) === 1 || Number(o.is_archived) === 1)) return false;   // صفوف التيست/المؤرشفة مش بتظهر لمستخدم حقيقي
+      if (!_testEnv && (Number(o.is_test) === 1 || Number(o.is_archived) === 1)) return false;   // صفوف التيست/المؤرشفة لا تظهر لمستخدم حقيقي
       try { return _SC.seeCode('operations', r, u); } catch (e) { return false; }
     });
     where.push(`(coalesce(d.shipment_ref,'')='' OR d.shipment_ref IN (${_refs.length ? _refs.map(() => '?').join(',') : "''"}))`);
@@ -719,7 +720,7 @@ function query(u, params) {
   const totalSize = D.db.prepare(`SELECT COALESCE(SUM(size),0) n FROM documents d WHERE ${w}`).get(...args).n;
   // عدد المفضلة عند المستخدم الحالي (جوّه الأقسام المسموحة له)
   const favorites = D.db.prepare(`SELECT COUNT(*) n FROM documents d WHERE d.deleted_at IS NULL AND d.section IN (${vis.map(() => '?').join(',')}) AND d.id IN (SELECT doc_id FROM document_favorites WHERE username=?)`).get(...vis, u.username || '').n;
-  // الوسوم المتاحة للفلتر (من كل اللي المستخدم شايفه، مش من نتيجة الفلتر)
+  // الوسوم المتاحة للفلتر (من كل ما يراه المستخدم، لا من نتيجة الفلتر)
   const tagRows = D.db.prepare(`SELECT tags FROM documents WHERE deleted_at IS NULL AND section IN (${vis.map(() => '?').join(',')}) AND tags IS NOT NULL AND tags<>''`).all(...vis);
   const tagMap = new Map();
   for (const tr of tagRows) for (const t of tagsOf(tr.tags)) tagMap.set(t, (tagMap.get(t) || 0) + 1);
@@ -788,7 +789,7 @@ async function route(ctx) {
       const secs = Array.isArray(b.sections) && b.sections.length ? b.sections.filter((s) => sectionOf(s)).join(',') : 'all';
       D.db.prepare('INSERT INTO docstore_tokens(name,prefix,hash,sections,created_by,created_at) VALUES(?,?,?,?,?,?)').run(name, raw.slice(0, 14), hashTok(raw), secs, u.username, now());
       try { D.audit(u.username, 'doc_token_create', 'documents', name, { sections: secs }); } catch {}
-      return send(res, 200, { ok: true, token: raw, name, sections: secs, note: 'التوكن ده بيظهر مرة واحدة بس. احفظه في الخزنة.' }), true;
+      return send(res, 200, { ok: true, token: raw, name, sections: secs, note: 'هذا التوكن يظهر مرة واحدة فقط. احفظه في الخزنة.' }), true;
     }
     if (method === 'DELETE' && p[2]) {
       const t = D.db.prepare('SELECT * FROM docstore_tokens WHERE id=?').get(+p[2]); if (!t) throw nf();
@@ -799,7 +800,7 @@ async function route(ctx) {
     throw nf();
   }
 
-  // حالة محرك قراءة الصور (أدمن) — عشان اللي بينشر يعرف هل Tesseract متسطّب ولا لأ
+  // حالة محرك قراءة الصور (أدمن) — حتى يعرف من ينشر إن كان Tesseract مثبتًا أم لا
   if (p[1] === 'ocr' && p[2] === 'status') {
     if (!isAdmin) throw forbid('حالة محرك القراءة لمدير النظام فقط');
     return send(res, 200, OCR.status()), true;
@@ -829,7 +830,7 @@ async function route(ctx) {
   // doc-review: اعتماد/رفض مستند (مين راجعه وامتى وليه)
   if (p[1] && p[2] === 'review' && method === 'POST') {
     const doc = getDoc(+p[1]); if (!doc) throw nf('المستند غير موجود');
-    if (!canSection(u, doc.section)) throw forbid('مالكش صلاحية على قسم المستند ده');
+    if (!canSection(u, doc.section)) throw forbid('ليس لك صلاحية على قسم هذا المستند');
     const boss = ['admin', 'executive'].includes(u.role) || !!u.lead;
     if (!boss) throw forbid('اعتماد المستندات للإدارة ومدير القسم');
     const b = await readBody(req); const dec = String(b.decision || '').trim();
@@ -863,8 +864,8 @@ async function route(ctx) {
   // مستند واحد
   if (p[1] && /^\d+$/.test(p[1])) {
     const d = getDoc(p[1]); if (!d) throw nf('المستند غير موجود');
-    if (!canSection(u, d.section)) throw forbid('مش مسموح لك تشوف المستند ده');
-    // ---------- المفضلة (نجمة لكل مستخدم، مش بتغيّر المستند) ----------
+    if (!canSection(u, d.section)) throw forbid('غير مسموح لك برؤية هذا المستند');
+    //     ---------- المفضلة (نجمة لكل مستخدم، لا تغيّر المستند) ----------
     if (p[2] === 'favorite' && (method === 'POST' || method === 'DELETE')) {
       const on = method === 'POST';
       if (on) D.db.prepare('INSERT OR IGNORE INTO document_favorites(doc_id,username,at) VALUES(?,?,?)').run(d.id, u.username || '', now());
@@ -881,7 +882,7 @@ async function route(ctx) {
     }
     if (p[2] === 'preset' && method === 'POST') {
       if (d.kind !== 'image') return send(res, 400, { error: 'المقاسات الجاهزة للصور بس.' }), true;
-      if (String(d.ext || '') === '.svg') return send(res, 400, { error: 'الأصل SVG (متجه) وبيتحفظ زي ما هو. لو محتاج مقاس جاهز، ارفع نسخة PNG من اللوجو وجهّز منها المقاسات.' }), true;
+      if (String(d.ext || '') === '.svg') return send(res, 400, { error: 'الأصل SVG (متجه) ويُحفظ كما هو. إن احتجت مقاسًا جاهزًا، ارفع نسخة PNG من اللوجو وجهّز منها المقاسات.' }), true;
       const key = String(req.headers['x-preset'] || '').trim();
       const spec = PRESETS[key];
       if (!spec) return send(res, 400, { error: 'مقاس غير معروف. المتاح: ' + PRESET_KEYS.join(', ') }), true;
@@ -891,13 +892,13 @@ async function route(ctx) {
       const cleanupV = () => { try { fs.unlinkSync(got.tmp); } catch {} };
       if (!got.size) { cleanupV(); return send(res, 400, { error: 'نسخة المقاس فاضية.' }), true; }
       const vfd = fs.openSync(got.tmp, 'r'); const vhead = Buffer.alloc(4096); const vhn = fs.readSync(vfd, vhead, 0, 4096, 0); fs.closeSync(vfd);
-      // النسخة لازم تكون صورة حقيقية (JPEG أو PNG) — وبتتخزن بنوعها الحقيقي مش بالامتداد اللي في الهيدر
+      // النسخة يجب أن تكون صورة حقيقية (JPEG أو PNG) — وتُخزَّن بنوعها الحقيقي لا بالامتداد الموجود في الهيدر
       const vIsJpg = magicOk('.jpg', vhead.subarray(0, vhn)), vIsPng = magicOk('.png', vhead.subarray(0, vhn));
       if (!vIsJpg && !vIsPng) { cleanupV(); return send(res, 400, { error: 'نسخة المقاس لازم تكون صورة JPEG أو PNG.' }), true; }
       const vExt = vIsJpg ? '.jpg' : '.png';
       const vMime = vIsJpg ? 'image/jpeg' : 'image/png';
       const dim = imgSize(fs.readFileSync(got.tmp));
-      if (!dim) { cleanupV(); return send(res, 400, { error: 'مش قادر أقرا أبعاد النسخة. جرّب توليدها تاني من الشاشة.' }), true; }
+      if (!dim) { cleanupV(); return send(res, 400, { error: 'تعذر قراءة أبعاد النسخة. جرّب توليدها مرة أخرى من الشاشة.' }), true; }
       if (dim.w !== spec.w || dim.h !== spec.h) { cleanupV(); return send(res, 400, { error: `مقاس «${spec.title}» لازم يكون ${spec.w}×${spec.h} بالظبط (وصل ${dim.w}×${dim.h}).` }), true; }
       const vstored = 'v-' + crypto.randomBytes(16).toString('hex') + vExt;
       try { fs.renameSync(got.tmp, path.join(DIR, vstored)); } catch (e) { cleanupV(); throw e; }
@@ -916,7 +917,7 @@ async function route(ctx) {
     // ---------- معاينة مضغوطة (نسخة عرض) — الأصل ما بيتغيرش ----------
     if (p[2] === 'preview' && method === 'POST') {
       if (d.kind !== 'image') return send(res, 400, { error: 'المعاينة المضغوطة للصور بس.' }), true;
-      if (String(d.ext || '') === '.svg') return send(res, 400, { error: 'الأصل SVG وبيتحفظ زي ما هو — مفيش معاينة مضغوطة ليه.' }), true;
+      if (String(d.ext || '') === '.svg') return send(res, 400, { error: 'الأصل SVG ويُحفظ كما هو — لا معاينة مضغوطة له.' }), true;
       let got;
       try { got = await receiveToFile(req, VARIANT_MAX_BYTES); }
       catch (e) { if (e && e.tooBig) return send(res, 413, { error: `حجم المعاينة أكبر من ${Math.round(VARIANT_MAX_BYTES / MB)} ميجا.` }), true; throw e; }
@@ -945,7 +946,7 @@ async function route(ctx) {
     if (p[2] === 'page') {
       if (d.kind !== 'pdf') return send(res, 400, { error: 'معاينة الصفحة للملفات الممسوحة (PDF) بس.' }), true;
       const pg = Math.max(1, Math.min(20, +url.searchParams.get('p') || 1));
-      // اسم الكاش عشوائي (hash) مش متوقّع — من المستند والصفحة وبصمة الملف، فلو المستند اتغيّر الاسم بيتغيّر معاه
+      // اسم الكاش عشوائي (hash) غير متوقّع — من المستند والصفحة وبصمة الملف، فلو المستند تغيّر الاسم يتغير معه
       const pgHash = require('node:crypto').createHash('sha256')
         .update(d.id + '|' + pg + '|' + String(d.orig_stored || d.stored || '') + '|' + String(d.updated_at || '')).digest('hex').slice(0, 32);
       const cached = path.join(DIR, 'pg-' + pgHash + '.png');
@@ -955,12 +956,12 @@ async function route(ctx) {
         const psrc = path.join(DIR, path.basename(String(d.orig_stored || d.stored)));
         const pr = DR.renderPdf(psrc, { dpi: 170, maxPages: pg });
         if (!pr.ok || !pr.pages.length) {
-          return send(res, 503, { error: 'مش قادر أطلع صورة الصفحة دلوقتي: ' + (pr.reason || 'مفيش محرك رندر') }), true;
+          return send(res, 503, { error: 'تعذر إخراج صورة الصفحة الآن: ' + (pr.reason || 'لا يوجد محرك رندر') }), true;
         }
         const phit = pr.pages.find((x) => x.page === pg);
         if (!phit) {
           DR.cleanup(pr.pages.map((x) => x.path));
-          return send(res, 404, { error: `المستند فيه ${pr.pages.length} صفحة — مفيش صفحة ${pg}.`, pages: pr.pages.length }), true;
+          return send(res, 404, { error: `المستند فيه ${pr.pages.length} صفحة — لا صفحة ${pg}.`, pages: pr.pages.length }), true;
         }
         try { pbuf = fs.readFileSync(phit.path); } catch { pbuf = null; }
         DR.cleanup(pr.pages.map((x) => x.path));
@@ -982,7 +983,7 @@ async function route(ctx) {
       const pv = String(url.searchParams.get('preset') || '').trim();
       if (pv) {
         const v = D.db.prepare('SELECT * FROM document_variants WHERE doc_id=? AND preset=?').get(d.id, pv);
-        if (!v) return send(res, 404, { error: 'مفيش نسخة بالمقاس ده لسه. ولّدها من شاشة المستند.' }), true;
+        if (!v) return send(res, 404, { error: 'لا توجد نسخة بهذا المقاس بعد. ولّدها من شاشة المستند.' }), true;
         logAccess({ docId: d.id, action: 'preset_view', u, ip, detail: pv });
         return sendFile(req, res, { stored: v.stored, ext: v.ext, name: String(d.name || 'image').replace(/\.[^.]+$/, '') + '-' + pv + v.ext }, url, true), true;
       }
@@ -990,7 +991,7 @@ async function route(ctx) {
       const inline = url.searchParams.get('dl') !== '1' && ['image', 'video', 'pdf', 'audio', 'text'].includes(d.kind);
       return sendFile(req, res, d, url, inline), true;
     }
-    // اقتراح الحقول (قراءة آلية) والموافقة عليها — مفيش حقل بيتحفظ غير بـ approved:true
+    // اقتراح الحقول (قراءة آلية) والموافقة عليها — لا حقل يُحفظ إلا بـ approved:true
     if (p[2] === 'suggestions' || p[2] === 'suggest' || p[2] === 'fields') {
       if (p[2] === 'suggestions' && method === 'GET') {
         return send(res, 200, Object.assign({ doc_id: d.id, code: d.code }, suggestionOf(d.id), { reading: jobReading(d.id), approved: fieldsOf(d.id) })), true;
@@ -1008,7 +1009,7 @@ async function route(ctx) {
       }
       if (p[2] === 'fields') {
         if (method === 'GET') return send(res, 200, { doc_id: d.id, fields: fieldsOf(d.id) }), true;
-        if (!canUploadSec(u, d.section)) throw forbid('الموافقة على بيانات المستند في القسم ده للأدمن والأوبريشن بس.');
+        if (!canUploadSec(u, d.section)) throw forbid('الموافقة على بيانات المستند في هذا القسم للأدمن والتشغيل فقط.');
         if (method === 'DELETE' && p[3]) {
           const k = String(p[3]);
           D.db.prepare('DELETE FROM document_fields WHERE doc_id=? AND key=?').run(d.id, k);
@@ -1018,9 +1019,9 @@ async function route(ctx) {
         }
         if (method === 'POST') {
           const b = await readBody(req);
-          if (b.approved !== true) throw bad('مفيش حقل بيتحفظ من غير موافقتك. راجع الحقول وبعدين ابعت approved:true.');
+          if (b.approved !== true) throw bad('لا يُحفظ أي حقل دون موافقتك. راجع الحقول ثم أرسل approved:true.');
           const list = Array.isArray(b.fields) ? b.fields : [];
-          if (!list.length) throw bad('مفيش حقول موافق عليها.');
+          if (!list.length) throw bad('لا توجد حقول موافَق عليها.');
           const sug = suggestionOf(d.id);
           const sugByKey = new Map((sug.fields || []).map((f) => [f.key, f]));
           const clean = [];
@@ -1030,27 +1031,27 @@ async function route(ctx) {
             const value = String((it && it.value) !== undefined ? it.value : '').trim().slice(0, 300);
             if (!value) continue;
             const vv = EX.verifyField(key, value);
-            if (!vv.ok) throw bad(`«${labelOf(key)}» مش متحقق: ${vv.reason || 'قيمة غير مقبولة'}. صحّحه أو امسحه قبل الحفظ.`);
+            if (!vv.ok) throw bad(`«${labelOf(key)}» غير متحقق: ${vv.reason || 'قيمة غير مقبولة'}. صحّحه أو امسحه قبل الحفظ.`);
             const s = sugByKey.get(key) || {};
             // رقم جاي من قراءة آلية: لازم الموظف يأكده صراحةً (checked:true) قبل الحفظ
             if ((s.needs_manual || s.source === 'ocr') && it.checked !== true) {
               throw bad(`«${labelOf(key)}» اتقرأ آليًا ومحتاج تأكيدك من الصورة قبل الحفظ. راجعه في الصورة وبعدين علّم عليه.`);
             }
-            // السجل بيفرّق بين «اللي اتقرا آليًا» و«اللي الموظف كتبه أو صحّحه»
+            // السجل يفرّق بين «ما قُرئ آليًا» و«ما كتبه الموظف أو صحّحه»
             const src = s.source === 'ocr'
               ? ((s.value != null && String(s.value).trim() !== value) ? 'manual' : 'ocr')
               : (s.source || 'manual');
             clean.push({ key, value, conf: s.confidence != null ? s.confidence : null, ev: s.evidence || null, src, ocrConf: s.confidence != null && s.source === 'ocr' ? s.confidence : null });
           }
-          if (!clean.length) throw bad('مفيش حقول بقيمة.');
+          if (!clean.length) throw bad('لا توجد حقول بقيمة.');
           // القاعدة ٢ (قرار محمد 2026-12-11): رخصة بتنتهي خلال ٣٠ يوم = تحذير + إقرار، والحفظ مسموح بعد الإقرار.
           {
             const exp = clean.find((x) => x.key === 'expiry_date');
             if (exp) {
-              const today0 = new Date().toISOString().slice(0, 10);
+              const today0 = require('./cairoday').todayISO();   // PL-575: تاريخ القاهرة مش UTC
               const days = Math.round((Date.parse(exp.value + 'T00:00:00Z') - Date.parse(today0 + 'T00:00:00Z')) / 86400000);
               if (Number.isFinite(days) && days >= 0 && days <= 30 && b.expiry_ack !== true) {
-                throw bad('«' + labelOf(exp.key) + '» بينتهي خلال ' + days + ' يوم (' + exp.value + '). ده تحذير مش منع — راجع التاريخ في الصورة وأكّد إنك شفته قبل الحفظ.');
+                throw bad('«' + labelOf(exp.key) + '» بينتهي خلال ' + days + ' يوم (' + exp.value + '). هذا تحذير لا منع — راجع التاريخ في الصورة وأكّد أنك رأيته قبل الحفظ.');
               }
             }
           }
@@ -1080,13 +1081,13 @@ async function route(ctx) {
     }
     if (method === 'PATCH') {
       const b = await readBody(req);
-      if (!canSection(u, d.section)) throw forbid('مش مسموح لك تعدّل المستند ده');
-      if (!canUploadSec(u, d.section)) throw forbid('التعديل في القسم ده للأدمن والأوبريشن بس.', 403);
+      if (!canSection(u, d.section)) throw forbid('غير مسموح لك بتعديل هذا المستند');
+      if (!canUploadSec(u, d.section)) throw forbid('التعديل في هذا القسم للأدمن والتشغيل فقط.', 403);
       const patch = {};
       if (b.section !== undefined) {
         if (!sectionOf(String(b.section))) throw bad('القسم غير معروف');
-        if (!canSection(u, String(b.section))) throw forbid('مش مسموح لك تحوّل المستند للقسم ده');
-        if (!canUploadSec(u, String(b.section))) throw forbid('الرفع في القسم ده للأدمن والأوبريشن بس.');
+        if (!canSection(u, String(b.section))) throw forbid('غير مسموح لك بتحويل المستند إلى هذا القسم');
+        if (!canUploadSec(u, String(b.section))) throw forbid('الرفع في هذا القسم للأدمن والتشغيل فقط.');
         patch.section = String(b.section); patch.section_by = 'user'; patch.visible_roles = rolesOf(patch.section).join(',');
       }
       if (b.name !== undefined) { const n = path.basename(String(b.name).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).trim().slice(0, 180); if (!n) throw bad('اسم المستند فاضي'); patch.name = n; }
@@ -1097,7 +1098,7 @@ async function route(ctx) {
         const k = d.kind, sec = patch.section || d.section, ref = patch.shipment_ref !== undefined ? patch.shipment_ref : d.shipment_ref;
         if (MEDIA_KINDS.includes(k) && !ref && !MEDIA_OK_SECTIONS.includes(sec)) throw bad(ERR_MEDIA_POLICY);
       }
-      if (!Object.keys(patch).length) throw bad('مفيش حاجة للتعديل');
+      if (!Object.keys(patch).length) throw bad('لا يوجد ما يُعدَّل');
       patch.updated_at = now();
       const keys = Object.keys(patch);
       D.db.prepare(`UPDATE documents SET ${keys.map((k) => k + '=?').join(',')} WHERE id=?`).run(...keys.map((k) => patch[k]), d.id);
@@ -1169,7 +1170,7 @@ async function agentRoute(ctx) {
       else if (cands.length > 1) return send(res, 300, { error: 'أكتر من مستند بنفس الاسم. اختار بالـ id.', candidates: cands.map((r) => ({ id: r.id, code: r.code, name: r.name, section: r.section, uploaded_at: r.uploaded_at })) }), true;
     }
     if (!d) return send(res, 404, { error: 'المستند غير موجود.' }), true;
-    if (!scope.includes(d.section)) return send(res, 403, { error: 'التوكن ده مالوش صلاحية على قسم «' + ((sectionOf(d.section) || {}).title || d.section) + '».' }), true;
+    if (!scope.includes(d.section)) return send(res, 403, { error: 'هذا التوكن ليس له صلاحية على قسم «' + ((sectionOf(d.section) || {}).title || d.section) + '».' }), true;
     if (p[3] === 'file') {
       logAccess({ docId: d.id, action: 'agent_download', u: actor, ip, kind: 'agent', detail: d.name });
       return sendFile(req, res, d, url, url.searchParams.get('dl') !== '1'), true;

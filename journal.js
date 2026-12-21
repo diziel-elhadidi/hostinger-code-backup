@@ -1,6 +1,6 @@
 'use strict';
 // دفتر اليومية: قيود مدين / دائن مشتقة من حركة النظام نفسها (النقلات، العُهد، التحصيل والسداد، المستحقات اليدوية، المصروفات المعتمدة).
-// مفيش بيانات جديدة بتتخزن هنا: الدفتر عرض محاسبي لنفس الأرقام اللي في كشوف الحساب، فرصيد أي عميل أو مورد هنا = رصيده في كشف حسابه.
+// لا بيانات جديدة تُخزن هنا: الدفتر عرض محاسبي لنفس الأرقام التي في كشوف الحساب، فرصيد أي عميل أو مورد هنا = رصيده في كشف حسابه.
 //   فاتورة العميل   : أول ما النقلة تبقى تحت التشغيل ومتسعّرة        من ح/ العميل          إلى ح/ إيراد مؤجل + الضريبة
 //   اعتراف الإيراد  : لحظة تسجيل التسليم مع إثبات تسليم مرفوع         من ح/ الإيراد المؤجل   إلى ح/ إيرادات النقل
 //   فاتورة المورد   : تحت التسوية لحد اعتماد التسوية من الحسابات     من ح/ تكلفة النقل     إلى ح/ موردين تحت التسوية ← ثم ح/ المورد
@@ -10,7 +10,7 @@ const M = require('./meta'); const K = require('./compute'); const D = require('
 const { N, round2, blank } = K;
 const ACC = { ins_rev: 'إيرادات تأمين بضاعة', ins_cost: 'تكلفة تأمين بضاعة', ins_pay: 'مستحق لشركات التأمين', comm: 'إيرادات عمولات', wht_in: 'ضرائب مخصومة من العملاء (لنا عند المصلحة)', wht_out: 'ضرائب خصم وتحصيل (مستحقة للمصلحة)', tax_settle: 'تسويات ضريبية', rev: 'إيرادات النقل', vat: 'ضريبة القيمة المضافة', cost: 'تكلفة النقل', hold: 'موردين تحت التسوية', other_rev: 'إيرادات أخرى', other_cost: 'تكاليف موردين أخرى', exp: 'مصروفات عامة', wait: 'عُهد على نقلات غير مسعّرة', wo: 'إيرادات أوامر شغل لم تُنفذ بعد' };
 const KIND = { wht: 'خصم ضريبي', vat: 'ضريبة مؤكدة', tax: 'سداد ضريبة', cinv: 'فاتورة عميل', sinv: 'فاتورة مورد', shold: 'فاتورة مورد (تحت التسوية)', cust: 'عهدة', recog: 'اعتراف إيراد', recv: 'تحصيل من عميل', pay: 'سداد لمورد', charge: 'مستحق يدوي', exp: 'مصروف عام' };
-const ORDER = [KIND.cinv, KIND.recog, KIND.vat, KIND.shold, KIND.sinv, KIND.cust, KIND.charge, KIND.recv, KIND.pay, KIND.wht, KIND.tax, KIND.exp];
+const ORDER = [KIND.cinv, KIND.recog, KIND.vat, KIND.shold, KIND.sinv, KIND.cust, KIND.charge, KIND.recv, KIND.pay, KIND.wht, KIND.tax, KIND.exp, 'توزيع أرباح الشركاء', 'صرف أرباح الشركاء'];
 
 function build(opts) {
   const c = K.computeAll(); const R = (opts && opts.showTest) ? c.R : K.dropTest(c.R);   // بيانات الاختبار مستثناة من الدفتر افتراضياً
@@ -26,10 +26,14 @@ function build(opts) {
     out.push(Object.assign({ date: date || c.today, ref, kind, text, lines: ls, cur: K.BASE }, extra || {}));   // كل قيد بعملة واحدة، وكل عملة دفترها لوحدها
   };
   const route = (o) => [o.from_place, o.to_place].filter(Boolean).join(' ← ');
-  // الاعتراف بالإيراد مربوط بحدث التسليم: النقلة المسلَّمة بإثبات بس هي اللي إيرادها معترف بيه. أي نقلة تانية إيرادها مؤجل.
+  // الاعتراف بالإيراد مربوط بحدث التسليم: النقلة المسلَّمة بإثبات فقط هي التي إيرادها معترف به. أي نقلة أخرى إيرادها مؤجل.
   const earned = (o) => !!(o._fin && o._pod > 0);
   const recogDate = (o) => o.delivery_date || o.start_date;
   // ---- النقلات: فاتورة العميل من أول يوم تشغيل، وفاتورة المورد تحت التسوية لحد الاعتماد ----
+  // 2026-12-19 (مراجعة أمنية — بند 22 + قرار محمد): الفاتورة هي المرجع في الضريبة. أي نقلة ليها فاتورة صادرة،
+  //   الدفتر بياخد أرقامها (الإجمالي/الضريبة/الصافي) بدل ما يحسبها لوحده — عشان مايبقاش لنفس النقلة رقمين.
+  const _invOf = new Map();
+  try { for (const _iv of D.db.prepare("SELECT op_code, invoice_no, subtotal, vat_amount, total FROM invoices WHERE status IN ('صادرة','مدفوعة') AND COALESCE(op_code,'')<>''").all()) _invOf.set(String(_iv.op_code), _iv); } catch (e) {}
   for (const o of R.operations) {
     if (!o._due) continue; const hasC = !blank(o.c_rate), hasS = !blank(o.s_rate); const CC = { cur: o.c_cur }, SC_ = { cur: o.s_cur };
     if (o._kx && o.kinv) add(o.start_date, o.code, KIND.cinv, `عمولة ديزل على النقلة ${o.code}`, [[cl(o.client), o.kinv, 0], [g(ACC.comm), 0, N(o.commission_amt)], [g(ACC.vat), 0, N(o.k_vat_amt)]], { cur: o.k_cur, operation: o.code, route: route(o) });   // العمولة بعملة غير عملة النقلة: قيد لوحده في دفتر عملتها
@@ -48,17 +52,19 @@ function build(opts) {
       if (hasS) { const ded = round2(N(o.s_short)); const rest = round2(o.supplier_price - sT - ded); add(o.start_date, o.code, KIND.sinv, `إضافات وخصومات المورد على النقلة ${o.code}`, rest >= 0 ? [[g(ACC.cost), rest, 0], [sp(o.supplier), 0, rest]] : [[sp(o.supplier), -rest, 0], [g(ACC.cost), 0, -rest]], { ...SC_, operation: o.code, route: route(o), ded: ded || null }); }
       continue;
     }
-    if (hasC) { const ded = round2(N(o.c_short)); const v = N(o.c_vat_amt); const late = v !== 0 && o.c_vat_at && o.c_vat_at !== o.start_date; const total = round2(o.client_price + (late ? 0 : v) - ded);   // الضريبة المؤكدة بعد تاريخ الفاتورة بتتقيد لوحدها بتاريخ تأكيدها
+    if (hasC) { const ded = round2(N(o.c_short)); let v = N(o.c_vat_amt); let late = v !== 0 && o.c_vat_at && o.c_vat_at !== o.start_date; let total = round2(o.client_price + (late ? 0 : v) - ded);   // الضريبة المؤكدة بعد تاريخ الفاتورة بتتقيد لوحدها بتاريخ تأكيدها
+      const _iv = _invOf.get(String(o.code));
+      if (_iv) { v = round2(N(_iv.vat_amount)); total = round2(N(_iv.total)); late = false; }   // الفاتورة هي المرجع (قرار محمد 19 ديسمبر)
       if (late) add(o.c_vat_at, o.code, KIND.vat, `ضريبة القيمة المضافة على فاتورة النقلة ${o.code}`, [[cl(o.client), v, 0], [g(ACC.vat), 0, v]], { ...CC, operation: o.code, route: route(o) });
-      const net = round2(o.client_price - ded);
+      const net = _iv ? round2(N(_iv.subtotal) - v - ded) : round2(o.client_price - ded);
       add(o.start_date, o.code, KIND.cinv, `فاتورة العميل عن النقلة ${o.code}`, [[cl(o.client), total, 0], [g(ACC.wo), 0, net], [g(ACC.vat), 0, late ? 0 : v]], { ...CC, operation: o.code, route: route(o), ded: ded || null });
       if (earned(o)) add(recogDate(o), o.code, KIND.recog, `اعتراف بإيراد النقلة ${o.code} — تسليم بإثبات (${o._pod})`, [[g(ACC.wo), net, 0], [g(ACC.rev), 0, net]], { ...CC, operation: o.code, route: route(o), ded: ded || null }); }
     if (hasS) { const ded = round2(N(o.s_short)); const total = round2(o.supplier_price - ded);
       if (o._settled) add(o.settled_at || o.start_date, o.code, KIND.sinv, `فاتورة المورد عن النقلة ${o.code}`, [[g(ACC.cost), total, 0], [sp(o.supplier), 0, total]], { ...SC_, operation: o.code, route: route(o), ded: ded || null });
       else add(o.start_date, o.code, KIND.shold, `فاتورة المورد عن النقلة ${o.code}`, [[g(ACC.cost), total, 0], [hold(o.supplier), 0, total]], { ...SC_, operation: o.code, route: route(o), ded: ded || null, pending: true }); }
   }
-  // ---- فواتير أوامر الشغل: الشاحنات اللي لسه ما اتنفذتش. الفاتورة على العميل، والإيراد مؤجل (خصم) لحد ما النقلة تتنفذ وتاخد مكانها بفاتورتها الفعلية ----
-  for (const f of R.offers) if (f.wo_inv) add(f.date, f.code, KIND.cinv, `فاتورة أمر الشغل ${f.code}: ${f.wo_left} شاحنة لسه ما اتنفذتش`, [[cl(f.client), f.wo_inv, 0], [g(ACC.wo), 0, f.wo_inv]], { cur: f.currency, offer: f.code, route: route(f) });
+  // ---- فواتير أوامر العمل: الشاحنات التي لم تُنفَّذ بعد. الفاتورة على العميل، والإيراد مؤجل (خصم) حتى تُنفَّذ النقلة وتأخذ مكانها بفاتورتها الفعلية ----
+  for (const f of R.offers) if (f.wo_inv) add(f.date, f.code, KIND.cinv, `فاتورة أمر الشغل ${f.code}: ${f.wo_left} شاحنة لم تُنفَّذ بعد`, [[cl(f.client), f.wo_inv, 0], [g(ACC.wo), 0, f.wo_inv]], { cur: f.currency, offer: f.code, route: route(f) });
   // ---- العُهد السارية: دفعة مقدمة للعميل، وعهدة تحت الحساب على المورد لحين التسوية ----
   for (const x of R.custody) {
     if (!x._on) continue; const o = ops.get(x.operation); if (!o || !o._due) continue; const a = N(x.amount);
@@ -84,6 +90,9 @@ function build(opts) {
     else add(x.date, x.code, KIND.tax, `سداد ضريبة القيمة المضافة عن ${x.period}`, [[g(ACC.vat), a, 0], [cash(x.method), 0, a]], more); }
   // ---- المصروفات العامة المعتمدة ----
   for (const x of R.expenses || []) { if (x.status !== 'معتمد') continue; add(x.date, x.code, KIND.exp, `${x.category || 'مصروف'}${x.payee ? ' — ' + x.payee : ''}`, [[g(ACC.exp, x.category), N(x.amount), 0], [cash(x.method), 0, N(x.amount)]]); }
+  // ---- أرباح الشركاء: اعتماد التوزيع (حقوق ملكية ← التزام) وصرف السحب (التزام ← نقدية) ----
+  // القيود نفسها بتتولد في partners.distributionEntries() — نفس المصدر اللي شاشة الخزنة بتقرا منه، فمفيش رقمين متضاربين
+  try { for (const e of require('./partners').distributionEntries()) out.push(Object.assign({}, e, { partner_entry: true })); } catch (e) { console.error('journal partner distributions: ' + (e && e.message)); }
   // قيود اليومية اليدوية (gl.js): بتتضاف للعرض بس — كل قيد مشتق فوق زي ما هو بالحرف
   try { for (const e of require('./gl').entries({ showTest: opts && opts.showTest })) out.push(e); } catch (e) { console.error('gl.entries', e.message); }
   out.sort((a, b) => (a.date || '').localeCompare(b.date || '') || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || String(a.ref).localeCompare(String(b.ref)));
@@ -109,6 +118,7 @@ function list(url, opts) {
 async function route({ res, url, p, method, u, send, forbid }) {
   if (p[0] !== 'journal') return false;
   if (!M.FINANCE.includes(u.role) && u.role !== 'reviewer') throw forbid('دفتر اليومية للإدارة والحسابات فقط');
+  require('./fintestkey').requireActive(forbid);   // بند 433: على بيئة التيست بس، محتاج مفتاح مؤقت (ساعة) مفعّل
   if (method === 'GET' && !p[1]) return send(res, 200, list(url, { showTest: u.role === 'admin' && (url.searchParams.get('show_test') === '1' || (url.searchParams.get('show_test') == null && (() => { try { const _un2 = String(u.username || '').toLowerCase(); const r2 = D.db.prepare('SELECT on_ FROM demo_pref WHERE username=?').get(_un2); return !!(r2 ? r2.on_ : ['elhadidi', 'admin'].includes(_un2)); } catch (e2) { return false; } })())) })), true;
   return false;
 }

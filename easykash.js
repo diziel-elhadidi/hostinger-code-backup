@@ -118,7 +118,7 @@ function buildPayRequest(input) {
 async function createPayLink(input) {
   const req = buildPayRequest(input);
   const doFetch = (input && input.fetchImpl) || globalThis.fetch;
-  if (typeof doFetch !== 'function') throw fail('NO_FETCH', 'مفيش fetch متاح');
+  if (typeof doFetch !== 'function') throw fail('NO_FETCH', 'لا يوجد fetch متاح');
 
   const res = await doFetch(req.url, {
     method: req.method,
@@ -163,7 +163,7 @@ function productCodeOf(link) {
   return /^[A-Za-z0-9_-]+$/.test(tail) ? tail : '';
 }
 
-// سماحية فرق بسيط بين المدفوع والمستحق: بيتسجل كرسم مزود مش كخطأ
+// سماحية فرق بسيط بين المدفوع والمستحق: يُسجَّل كرسم مزود لا كخطأ
 const FEE_TOLERANCE_PCT = 0.02, FEE_TOLERANCE_MIN = 2;
 function feeTolerance(expected) { const e = Number(expected); if (!Number.isFinite(e) || e <= 0) return 0; return Math.max(Math.round(e * FEE_TOLERANCE_PCT * 100) / 100, FEE_TOLERANCE_MIN); }
 
@@ -235,10 +235,10 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
     throw fail('NO_STORE', 'store مطلوب (has/insert)');
   }
   if (!verifyCallback(payload, secret)) throw fail('BAD_SIGNATURE', 'توقيع الـ callback غلط');
-  if (String(payload.status) !== 'PAID') throw fail('NOT_PAID', 'الـ callback مش مدفوع: ' + payload.status);
+  if (String(payload.status) !== 'PAID') throw fail('NOT_PAID', 'الـ callback غير مدفوع: ' + payload.status);
 
   const ref = parseRef(payload.customerReference);
-  if (!ref) throw fail('BAD_REF', 'customerReference مش على شكل bol-<id>-<milestone>');
+  if (!ref) throw fail('BAD_REF', 'customerReference ليس على شكل bol-<id>-<milestone>');
 
   const amount = Number(payload.Amount);
   if (!(amount > 0)) throw fail('BAD_AMOUNT', 'مبلغ غير صحيح في الـ callback');
@@ -246,11 +246,11 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
   // mismatchPolicy 'reject' stops the write (default). 'flag' writes the row but leaves it
   // "معلقة" for a human, so a real payment is never lost and never auto-marked as settled.
   // فرق صغير (لغاية 2% أو 2 جنيه، الأكبر فيهم) بيتقبل كرسم مزود: البوليصة بتتسجل بالمستحق
-  // والفرق بيتسجل في عمود fee منفصل عشان يبان في التقارير.
+  //   والفرق يُسجَّل في عمود fee منفصل ليظهر في التقارير.
   let flag = null, base = amount, fee = 0, shortfall = 0;
   if (expectedAmount == null) {
-    // 2026-12-09: مفيش مستحق معروف = مفيش دليل إن الدفعة دي سداد كامل — تتسجل معلقة دايمًا مهما كانت السياسة
-    flag = 'المبلغ المستحق مش معروف';
+    // 2026-12-09: لا مستحق معروف = لا دليل على أن هذه الدفعة سداد كامل — تُسجل معلقة دائمًا مهما كانت السياسة
+    flag = 'المبلغ المستحق غير معروف';
   } else {
     const exp = Math.round(Number(expectedAmount) * 100) / 100;
     const diff = Math.round((amount - exp) * 100) / 100;
@@ -259,12 +259,12 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
     else if (diff > 0 && diff <= tol) { base = exp; fee = diff; }
     else if (diff < 0 && -diff <= tol) { base = amount; shortfall = Math.round(-diff * 100) / 100; }
     else if (mismatchPolicy !== 'flag') {
-      throw fail('AMOUNT_MISMATCH', `المبلغ في الـ callback ${amount} مش مطابق للمستحق ${expectedAmount}`);
+      throw fail('AMOUNT_MISMATCH', `المبلغ في الـ callback ${amount} غير مطابق للمستحق ${expectedAmount}`);
     } else { flag = `مبلغ مختلف عن المستحق (${expectedAmount})`; }
   }
 
   const easykashRef = String(payload.easykashRef || '');
-  if (!easykashRef) throw fail('NO_EASY_KASH_REF', 'مفيش easykashRef');
+  if (!easykashRef) throw fail('NO_EASY_KASH_REF', 'لا يوجد easykashRef');
 
   // Idempotency: EasyKash retries the callback, and a retry must never write a second payment.
   if (store.has(easykashRef)) return { applied: false, duplicate: true, easykashRef };
@@ -304,7 +304,7 @@ async function inquire({ apiKey, customerReference, fetchImpl }) {
   try {
     return JSON.parse(text);
   } catch {
-    throw fail('INQUIRE_BAD_BODY', 'رد الاستعلام مش JSON: ' + text.slice(0, 300));
+    throw fail('INQUIRE_BAD_BODY', 'رد الاستعلام ليس JSON: ' + text.slice(0, 300));
   }
 }
 
@@ -316,7 +316,6 @@ async function inquire({ apiKey, customerReference, fetchImpl }) {
 const ACCOUNT_ENABLED_OPTIONS = Object.freeze([1, 2, 4, 6, 8, 9, 10, 17, 21, 22, 31, 33, 34, 35]);
 const INSTALLMENT_OPTIONS = Object.freeze([3, 8, 9, 10, 17, 18, 19, 20, 21, 22, 24, 26, 27, 28]);
 const MIN_INSTALLMENTS_AMOUNT = 2000;
-const MIN_WITHDRAWAL = 500;
 
 // Installments cost the merchant 6% / 11% / 15% (contract table for NBE), so they stay
 // off small links unless the price already covers the fee.
@@ -325,9 +324,6 @@ function paymentOptionsFor({ amount, installmentsMinAmount = MIN_INSTALLMENTS_AM
   return enabled.filter((id) => !INSTALLMENT_OPTIONS.includes(id) || value >= installmentsMinAmount);
 }
 
-function canRequestWithdrawal(amount) {
-  return Number(amount) >= MIN_WITHDRAWAL;
-}
 
 // ---------------------------------------------------------------------------
 // Settlement clock, straight from the contract:
@@ -411,7 +407,7 @@ function settlementEta(paidAt, { businessDays = 5 } = {}) {
 
 // ---------------------------------------------------------------------------
 // المستحق لكل مرحلة، من إجمالي البوليصة والمدفوع عليها.
-// 2026-12-15 (قرار main): مصدر واحد للنسب — paysched (١٠/٦٠/٣٠). مفيش رقم مكتوب هنا.
+// 2026-12-15 (قرار main): مصدر واحد للنسب — paysched (١٠/٦٠/٣٠). لا رقم مكتوب هنا.
 // ---------------------------------------------------------------------------
 function pctMap() {
   let a = 10, b = 60;
@@ -421,7 +417,7 @@ function pctMap() {
 
 function milestoneDue({ total, paidTotal = 0, milestone, cumulativePct = pctMap() } = {}) {
   const sum = Number(total);
-  if (!Number.isFinite(sum) || sum <= 0) return null; // إجمالي البوليصة مش معروف: نسيبها للمراجعة
+  if (!Number.isFinite(sum) || sum <= 0) return null; // إجمالي البوليصة غير معروف: نتركها للمراجعة
   const pct = cumulativePct[milestone];
   if (pct == null) return null;
   const due = round2(pct * sum - Number(paidTotal || 0));
@@ -429,7 +425,7 @@ function milestoneDue({ total, paidTotal = 0, milestone, cumulativePct = pctMap(
 }
 
 
-// 2026-12-07: توزيع مبلغ دفعة على المراحل بالترتيب (الأولى الأول). cum = اللي اتدفع قبل كده. partial = المبلغ وقف جوه مرحلة قبل ما تتسدد.
+// 2026-12-07: توزيع مبلغ دفعة على المراحل بالترتيب (الأولى أولًا). cum = الذي دُفع قبل ذلك. partial = المبلغ توقف داخل مرحلة قبل أن تُسدد.
 function allocate({ total, paidBefore = 0, amount, cumulativePct = pctMap() } = {}) {
   const T = Number(total); let rem = round2(amount); let cum = round2(paidBefore); const out = [];
   if (!(T > 0) || !(rem > 0)) return out;
@@ -452,11 +448,10 @@ module.exports = {
   ACCOUNT_ENABLED_OPTIONS,
   INSTALLMENT_OPTIONS,
   MIN_INSTALLMENTS_AMOUNT,
-  MIN_WITHDRAWAL,
   paymentOptionsFor,
   milestoneDue,
   allocate,
-  canRequestWithdrawal,
+
   settlementEta,
   nextTransferDay,
   addBusinessDays,

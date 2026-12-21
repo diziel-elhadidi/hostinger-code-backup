@@ -1,8 +1,8 @@
 'use strict';
 // 2026-12-15 (قرار محمد عبر Main): كشف الشريك/المالك — GET /api/partner/balances و GET /api/partner/statement?cur=
 // الأساس: ملكية العربية من دالة واحدة (linking.ownerTruckSet) = جدول الربط truck_owner_links + الأعمدة القديمة.
-// النقلة بتتحسب مرة واحدة بالـop code: لو نفس المالك طالع كطرف مورد على نفس النقلة، السطر واحد والأدوار جواه —
-//   والقيود اليدوية بتتقرا بس لما المالك مش هو المورد على النقلة (وإلا يبقى حساب مرتين لنفس الفلوس).
+// النقلة تُحسب مرة واحدة بالـop code: لو نفس المالك ظاهر كطرف مورد على نفس النقلة، السطر واحد والأدوار داخله —
+//   والقيود اليدوية تُقرأ فقط عندما لا يكون المالك هو المورد على النقلة (وإلا فذلك حساب مرتين لنفس المال).
 const D = require('./db'); const K = require('./compute'); const LK = require('./linking');
 const BASE = () => String(K.BASE || 'EGP');
 const num = (v) => { const n = Number(String(v == null ? 0 : v).replace(/[^\d.\-]/g, '')); return Number.isFinite(n) ? n : 0; };
@@ -26,7 +26,7 @@ function scopeFor(u, ownerQ, showTest) {
       if (r && r.truck && (r.scope === 'payments' || r.scope === 'both')) tks.add(String(r.truck));
     }
   } catch (e) {}
-  if (!tks.size) throw Object.assign(new Error('مفيش عربيات ملكك ولا تفويض مدفوعات على عربية'), { status: 403 });
+  if (!tks.size) throw Object.assign(new Error('لا توجد مركبات ملكك ولا تفويض مدفوعات على أي مركبة'), { status: 403 });
   return { owner: '', trucks: [...tks], manager: true, as: 'manager', showTest: !!showTest };
 }
 
@@ -38,6 +38,7 @@ function buildLines(scope) {
   const owner = String(scope.owner || '');
   const showTest = !!scope.showTest;
   const ops = (c.R.operations || []).filter(o => trucks.has(String(o.truck || '')) && (showTest || !isTest(o)));
+  const offs = new Map(((c && c.R && c.R.offers) || []).map((f) => [String(f.code), f]));   // WP-01: عمولة الوكيل بتتقرا من الطلب
   const byKey = new Map();
   const mk = (code, cur) => {
     const k = code + '|' + cur;
@@ -53,6 +54,10 @@ function buildLines(scope) {
       if (!l.roles.includes('مورد')) l.roles.push('مورد');
       l.supplier_side = true; l.paid = r2(l.paid + num(o.samt)); l.pending = !o._spay;
       if (o._spay) l.due = r2(l.due + num(o.sinv)); else l.pending_due = r2((l.pending_due || 0) + num(o.sinv));
+      // WP-01 (قرار محمد 2026-12-20): عمولة الوكيل على طلبه بتتخصم من حساب العربية — نفس رقم كشف الوكيل
+      const _ac = require('./agentcomm').ofOperation(o, offs.get(String(o.offer || '')));
+      if (_ac) { l.agent_commission = r2((l.agent_commission || 0) + _ac.amount); l.agent_code = _ac.agent; l.agent_pct = _ac.pct;
+        if (o._spay) l.due = r2(l.due - _ac.amount); else l.pending_due = r2((l.pending_due || 0) - _ac.amount); }
     }
   }
   for (const r of (c.R.ledger || [])) {
@@ -67,7 +72,7 @@ function buildLines(scope) {
   }
   const lines = [...byKey.values()].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || a.operation.localeCompare(b.operation));
   const bal = {};
-  for (const l of lines) { l.pending_due = r2(l.pending_due || 0); bal[l.cur] = r2((bal[l.cur] || 0) + l.due - l.paid); l.balance = bal[l.cur]; l.state = l.pending_due ? 'تحت التسوية' : ((l.due || l.paid) ? 'مسجل' : 'مفيش قيد'); }
+  for (const l of lines) { l.pending_due = r2(l.pending_due || 0); bal[l.cur] = r2((bal[l.cur] || 0) + l.due - l.paid); l.balance = bal[l.cur]; l.state = l.pending_due ? 'تحت التسوية' : ((l.due || l.paid) ? 'مسجل' : 'لا قيد'); }
   return { lines, ops };
 }
 

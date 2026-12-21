@@ -1,17 +1,19 @@
 'use strict';
 // فحص صحة حقيقي بدل { ok: true } الثابت: قاعدة البيانات + القرص + الذاكرة + خدمة الملفات + عمر آخر باك أب + عدد العمليات.
-// كل بند بيرجع حالته لوحده ok / warn / down. النتيجة الكلية: ok أو degraded أو down (down = 503).
+// كل بند يرجع حالته وحده ok / warn / down. والنتيجة الكلية: ok أو degraded أو down (down = 503).
 // التفاصيل الحساسة (مسارات، رسائل أخطاء، أرقام داخلية) بتظهر للأدمن بس عبر /api/health?full=1 مع جلسة أدمن.
 const fs = require('node:fs');
 const path = require('node:path');
 
-const CACHE_MS = 15000;   // الإندبوينت عام: النتيجة بتتمسك 15 ثانية عشان حد ما يغرقش السيرفر بنداءات
+const CACHE_MS = 15000;   // الإندبوينت عام: النتيجة تُمسك 15 ثانية حتى لا يُغرق أحد السيرفر بنداءات
 const TH = {
   disk_warn_pct: 20, disk_down_pct: 10,
   mem_warn_pct: 15, mem_down_pct: 8,
   backup_ok_days: 2, backup_warn_days: 7,
   procs_max: 3, db_warn_ms: 800
 };
+// 2026-12-21 (أمر main): دليل النسخة الحقيقي — sha الجيت مش بصمة ٣ ملفات.
+const BUILD_SHA = (() => { try { return String(require('node:child_process').execSync('git rev-parse HEAD', { cwd: __dirname, timeout: 2000 })).trim(); } catch (e) { return null; } })();
 const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'used_gb', 'quota_gb', 'measured_at', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops'];
 
 function lvl(ok, warn) { return ok ? 'ok' : (warn ? 'warn' : 'down'); }
@@ -28,11 +30,12 @@ function diskCheck(dir) {
 
 const { spawn } = require('node:child_process');
 // كوتا الحساب: statfs بيشوف الفاييل سيستم (21 تيرا) ومش شايف حد الحساب على Hostinger.
-// الحد الحقيقي ضرب يوم 2026-12-15 عند 102 جيجا والأرشيف فشل بـ"Disk quota exceeded" وهو لسه بيقول 9.6 تيرا فاضية.
-// الحساب بـdu في الخلفية، مرة كل ساعة كحد أقصى، وعمره ما بيتحسب على مسار الطلب.
+// الحد الحقيقي ضرب يوم 2026-12-15 عند 102 جيجا والأرشيف فشل بـ"Disk quota exceeded" وهو لا يزال يقول 9.6 تيرا فارغة.
+// الحساب بـdu في الخلفية، مرة كل ساعة كحد أقصى، وعمره لا يُحسب على مسار الطلب.
 const QUOTA_GB = 102, QUOTA_WARN_GB = 80, QUOTA_DOWN_GB = 92;
-// إعادة قياس كل ساعة في الخلفية
-const QUOTA_REFRESH_MS = 60 * 60 * 1000;
+// قرار main 2026-12-20: المؤشر مايقولش «تحت» من رقم قديم. القياس الحقيقي بياخد ~٧ ثواني (du على ٩٠ جيجا)،
+// فبيتعاد في الخلفية كل ٥ دقايق كحد أقصى، وأي رقم أقدم من كده بيتقال عنه «بيتقاس» مش «تحت».
+const QUOTA_REFRESH_MS = 5 * 60 * 1000;
 // 2026-12-15 18:08 (main): حد التقادم لازم يبقى أكبر من دورة إعادة القياس،
 // وإلا نص كل ساعة الصفحة تقول degraded والاستخدام ٢٠٪. ٧٥ دقيقة = ساعة + ربع ساعة سماحية.
 const QUOTA_STALE_MS = 75 * 60 * 1000;
@@ -50,13 +53,15 @@ function quotaRefresh(home, dataDir) {
   if (_q.busy) return; _q.busy = true;
   try {
     // 2026-12-15 18:08 (main): مجلدات الحفر المؤقتة مستبعدة — وجودها وقت القياس بيدي رقم كاذب
-    const p = spawn('du', ['-sk', '--max-depth=0', '--exclude=restore-drill-*', home], { stdio: ['ignore', 'pipe', 'ignore'] });
+    // قرار main 2026-12-20: du -sk بيعدّ بلوكات ٤ كيلو فبيقرا أعلى من الحقيقة (٩٣.٣٩ مقابل ٩١.١٤).
+    // -sb بيرجّع مجموع البايتات الفعلية، فالمؤشر مايكذبش في الاتجاهين.
+    const p = spawn('du', ['-sb', '--max-depth=0', home], { stdio: ['ignore', 'pipe', 'ignore'] });
     let out = '';
     p.stdout.on('data', (b) => { out += b; });
     p.on('close', () => {
-      const kb = parseInt(String(out).trim().split(/\s+/)[0], 10);
-      if (kb > 0) {
-        _q.used = kb / 1048576; _q.at = Date.now();
+      const bytes = parseInt(String(out).trim().split(/\s+/)[0], 10);
+      if (bytes > 0) {
+        _q.used = bytes / 1073741824; _q.at = Date.now();
         try { fs.writeFileSync(quotaStateFile(dataDir), JSON.stringify({ used: _q.used, at: _q.at })); } catch (e) {}
       }
       _q.busy = false;
@@ -70,11 +75,13 @@ function quotaCheck(home, dataDir) {
     quotaLoad(dataDir);
     const age = _q.at ? Date.now() - _q.at : Infinity;
     if (age > QUOTA_REFRESH_MS) quotaRefresh(acctHome(home), dataDir);
-    if (!_q.used) return { status: 'checking', note: 'كوتا الحساب: أول قياس لسه بيدور', quota_gb: QUOTA_GB };
+    if (!_q.used) return { status: 'checking', note: 'كوتا الحساب: أول قياس لا يزال جاريًا', quota_gb: QUOTA_GB };
     const used = r1(_q.used), free = r1(Math.max(0, QUOTA_GB - _q.used));
     const base = { used_gb: used, free_gb: free, quota_gb: QUOTA_GB, measured_at: new Date(_q.at).toISOString() };
-    // 2026-12-15 18:08 (main): القياس القديم معناه «مش عارف» مش «فيه مشكلة» — unknown مش warn
-    if (age > QUOTA_STALE_MS) return Object.assign({ status: 'unknown', note: 'كوتا الحساب: القياس واقف من ' + Math.round(age / 60000) + ' دقيقة — الحالة مش معروفة' }, base);
+    // رقم قديم = «بيتقاس» ومش «تحت» — القرار (down) من قياس عمره ٥ دقايق أو أقل بس
+    if (age > QUOTA_REFRESH_MS) return Object.assign({ status: 'checking', note: 'كوتا الحساب: قياس جديد شغال دلوقتي (آخر رقم من ' + Math.round(age / 60000) + ' دقيقة)' }, base);
+    //     2026-12-15 18:08 (main): القياس القديم معناه «لا أعرف» لا «هناك مشكلة» — unknown لا warn
+    if (age > QUOTA_STALE_MS) return Object.assign({ status: 'unknown', note: 'كوتا الحساب: القياس واقف من ' + Math.round(age / 60000) + ' دقيقة — الحالة غير معروفة' }, base);
     return Object.assign({ status: lvl(used < QUOTA_WARN_GB, used < QUOTA_DOWN_GB) }, base);
   } catch (e) { return { status: 'warn', error: 'quota: ' + ((e && e.message) || e), quota_gb: QUOTA_GB }; }
 }
@@ -126,7 +133,7 @@ function backupCheck(D) {
     const N = require('./nightly').info();
     if (N && N.last_ok && N.last_at && (!last || Date.parse(N.last_at) > Date.parse(last))) { last = N.last_at; source = 'nightly'; }
   } catch (e) {}
-  if (!last) return { status: 'warn', age_days: null, source: null, note: 'مفيش نسخة احتياطية ناجحة مسجلة' };
+  if (!last) return { status: 'warn', age_days: null, source: null, note: 'لا نسخة احتياطية ناجحة مسجلة' };
   const days = Math.floor((Date.now() - Date.parse(last)) / 86400000);
   return { status: lvl(days <= TH.backup_ok_days, days <= TH.backup_warn_days), age_days: days, last, source };
 }
@@ -140,12 +147,12 @@ function procsCheck(appDir) {
       try { const c = fs.readFileSync('/proc/' + d + '/cmdline', 'utf8'); if (!/^lsnode:/.test(c)) continue; let cwd = ''; try { cwd = fs.readlinkSync('/proc/' + d + '/cwd'); } catch (e0) {} if (c.indexOf(appDir) >= 0 || c.indexOf(real) >= 0 || (cwd && cwd === real)) n++; } catch (e) { /* عملية مش متاحة */ }
     }
   } catch (e) { return { status: 'warn', count: null, error: 'proc: ' + ((e && e.message) || e), dir: appDir }; }
-  return { status: n === 0 ? 'warn' : (n <= TH.procs_max ? 'ok' : 'warn'), count: n, dir: appDir, note: n === 0 ? 'مفيش عملية lsnode مطابقة للمسار ده' : '' };
+  return { status: n === 0 ? 'warn' : (n <= TH.procs_max ? 'ok' : 'warn'), count: n, dir: appDir, note: n === 0 ? 'لا عملية lsnode مطابقة لهذا المسار' : '' };
 }
 
 function orphansCheck(D) {
   try {
-    // 2026-12-15: حساب السواق بيحمل كود السواق في users.party (driver.js: myDriver = u.party)، والكود ده مكانه جدول drivers مش parties.
+    // 2026-12-15: حساب السواق يحمل كود السائق في users.party (driver.js: myDriver = u.party)، والكود هذا مكانه جدول drivers لا parties.
     let rows;
     try {
       rows = D.db.prepare("SELECT u.party AS code, u.role AS role, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) AND NOT (u.role='driver' AND EXISTS (SELECT 1 FROM drivers d WHERE d.code=u.party)) GROUP BY u.party, u.role ORDER BY accounts DESC").all();
@@ -181,8 +188,10 @@ function serve(ctx) {
   const d = cache.data, st = Object.values(d.checks).map((c) => c.status);
   const status = st.indexOf('down') >= 0 ? 'down' : (st.indexOf('warn') >= 0 ? 'degraded' : 'ok');
   const full = !!(ctx.url && ctx.url.searchParams.get('full') === '1' && ctx.adminOf && ctx.adminOf());
-  const out = { ok: status !== 'down', status, ts: new Date(d.at).toISOString(), checks: {} };
-  for (const [k, v] of Object.entries(d.checks)) {
+  const out = { ok: status !== 'down', status, sha: BUILD_SHA ? BUILD_SHA.slice(0, 10) : null, ts: new Date(d.at).toISOString(), checks: {} };
+  // بند ٤٧ (قرار ب): من غير جلسة موظف = الحالة بس
+  if (!full && !(ctx.staffOf && ctx.staffOf())) delete out.checks;
+  for (const [k, v] of Object.entries(out.checks ? d.checks : {})) {
     if (full) { out.checks[k] = v; continue; }
     const slim = {}; for (const kk of PUBLIC_KEYS) if (kk in v) slim[kk] = v[kk];
     out.checks[k] = slim;
@@ -191,4 +200,4 @@ function serve(ctx) {
   return true;
 }
 
-module.exports = { serve, collect, TH, CACHE_MS, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck } };
+module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck } };

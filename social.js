@@ -73,7 +73,7 @@ function normWhatsApp(raw, bad) {
   }
   if (/^[+\d][\d\s\-().]*$/.test(s)) {
     const d = s.replace(/\D/g, '');
-    if (d.length < 8 || d.length > 15) throw bad('الرقم مش صحيح');
+    if (d.length < 8 || d.length > 15) throw bad('الرقم غير صحيح');
     if (d.charAt(0) === '0') throw bad('اكتب الرقم بكود الدولة، مثال 201000192313');
     return 'https://wa.me/' + d;
   }
@@ -132,10 +132,10 @@ async function safeGet(startUrl) {
 }
 
 const REASONS = {
-  dns_failed: 'الدومين مش بيتحل', fetch_failed: 'تعذر فتح الصفحة', blocked_address: 'عنوان غير مسموح',
+  dns_failed: 'الدومين لا يُحل', fetch_failed: 'تعذر فتح الصفحة', blocked_address: 'عنوان غير مسموح',
   login_wall: 'المنصة طلبت تسجيل دخول للصفحة، اطلب توثيق يدوي من الموظف',
   blocked_by_site: 'المنصة منعت الفحص الآلي، اطلب توثيق يدوي من الموظف',
-  code_not_found: 'الكود مش موجود في الصفحة. اكتبه في البيو أو الوصف وجرّب تاني',
+  code_not_found: 'الكود غير موجود في الصفحة. اكتبه في البيو أو الوصف وجرّب مرة أخرى',
   redirect_not_https: 'تحويل لرابط غير آمن', bad_redirect: 'تحويل غير صحيح', too_many_redirects: 'تحويلات كتير',
   manual_only: 'واتساب بيتوثّق يدويًا من الموظف'
 };
@@ -221,7 +221,7 @@ async function route({ req, res, url, p, method, send, readBody, bad, forbid, nf
     if (p.length === 4 && p[3] === 'verify' && method === 'POST') {
       const row = D.db.prepare('SELECT * FROM dz_social_links WHERE user_key = ? AND platform = ?').get(key, platform);
       if (!row) throw nf('ضيف الرابط الأول');
-      if (row.last_check_at && Date.now() - Date.parse(row.last_check_at.replace(' ', 'T') + 'Z') < 15000) throw bad('استنى ثواني وجرّب تاني');
+      if (row.last_check_at && Date.now() - Date.parse(row.last_check_at.replace(' ', 'T') + 'Z') < 15000) throw bad('انتظر ثوانٍ وحاول مرة أخرى');
       let r;
       try { r = await autoVerify(row); } catch (e) { r = { ok: false, reason: 'fetch_failed' }; }
       const now = D.now();
@@ -235,7 +235,7 @@ async function route({ req, res, url, p, method, send, readBody, bad, forbid, nf
   }
 
   if (p[1] === 'admin') {
-    if (!isStaff(u)) throw forbid('للموظفين بس');
+    if (!isStaff(u)) throw forbid('للموظفين فقط');
     if (p.length === 2 && method === 'GET') {
       const st = (url.searchParams.get('status') || '').trim();
       const rows = st ? D.db.prepare('SELECT * FROM dz_social_links WHERE status = ? ORDER BY updated_at DESC LIMIT 500').all(st)

@@ -1,10 +1,10 @@
 'use strict';
 // المستشار الشخصي لمحمد على تليجرام: بوت منفصل (توكنه الخاص) بيعمل حاجتين بس:
 //   1) يراجع "مواعيد ومتابعات شخصية" (advisor_deadlines) كل دقيقة وينبّه لو موعد قرّب أو فات.
-//   2) أي رسالة (نص / صورة / صوت) يبعتها محمد للبوت ده، بتتسجّل سطر جديد بحالة "محتاج مراجعة" —
+//   2) أي رسالة (نص / صورة / صوت) يبعثها محمد لهذا البوت، تُسجَّل سطرًا جديدًا بحالة «محتاج مراجعة» —
 //      النص المسجّل هو المستخرج الحرفي بس (قراءة الصورة بالذكاء الاصطناعي أو تفريغ الصوت)، من غير أي
 //      تفسير أو تلخيص أو تخمين. محمد نفسه يراجع ويغيّر الحالة والتاريخ من شاشة "مواعيد ومتابعات شخصية" في النظام.
-//   ملخص أسبوعي (الأحد): بيقتبس حرفيًا من سجل عروض أسعار الموردين (quotes.js/supplier_quotes) نفسه — بيانات النظام الحقيقية، مفيش تلخيص من عندنا.
+//   ملخص أسبوعي (الأحد): يقتبس حرفيًا من سجل عروض أسعار الموردين (quotes.js/supplier_quotes) نفسه — بيانات النظام الحقيقية، بلا تلخيص من عندنا.
 const D = require('./db'); const Q = require('./quotes');
 
 const TOKEN = () => process.env.ADVISOR_TELEGRAM_BOT_TOKEN;
@@ -36,11 +36,11 @@ async function callGemini(instruction, parts) {
   } catch { return null; }
 }
 async function readDocumentImage(base64, mime) {
-  const text = await callGemini('انت بتقرأ صورة وثيقة أو إشعار بعته محمد (عقد، إشعار تجديد، خطاب ضريبي...). اكتب بس اللي مكتوب فعليًا فيها حرفيًا (الاسم، التاريخ، الرقم المرجعي، أي مبلغ). لو فيه تاريخ استحقاق واضح اكتبه بصيغة YYYY-MM-DD في سطر منفصل أوله "due_date:". لو مش لاقي تاريخ واضح، اكتب "due_date: غير واضح". ما تخترعش أي معلومة مش مكتوبة فعليًا.', [{ inline_data: { mime_type: mime, data: base64 } }]);
+  const text = await callGemini('أنت تقرأ صورة وثيقة أو إشعارًا أرسله محمد (عقد، إشعار تجديد، خطاب ضريبي...). اكتب فقط ما هو مكتوب فيها حرفيًا (الاسم، التاريخ، الرقم المرجعي، أي مبلغ). وإن وُجد تاريخ استحقاق واضح فاكتبه بصيغة YYYY-MM-DD في سطر منفصل يبدأ بـ"due_date:". وإن لم تجد تاريخًا واضحًا فاكتب "due_date: غير واضح". لا تخترع أي معلومة غير مكتوبة فعلًا.', [{ inline_data: { mime_type: mime, data: base64 } }]);
   return text || 'تعذّرت قراءة الصورة';
 }
 async function transcribeVoice(base64, mime) {
-  const text = await callGemini('فرّغ الرسالة الصوتية دي لنص عربي حرفي، من غير أي تلخيص أو تفسير أو إضافة.', [{ inline_data: { mime_type: mime, data: base64 } }]);
+  const text = await callGemini('حوّل هذه الرسالة الصوتية إلى نص عربي حرفي، دون أي تلخيص أو تفسير أو إضافة.', [{ inline_data: { mime_type: mime, data: base64 } }]);
   return text || 'تعذّر تفريغ الرسالة الصوتية';
 }
 const extractDueDate = (text) => { const m = String(text || '').match(/due_date:\s*(\d{4}-\d{2}-\d{2})/); return m ? m[1] : null; };
@@ -61,7 +61,7 @@ async function weeklyDigest() {
   if (new Date().getUTCDay() !== 0) return;
   const since = new Date(Date.now() - 7 * 86400000).toISOString();
   const rows = D.db.prepare("SELECT * FROM supplier_quotes WHERE updated_at>=? AND status<>'بانتظار الرد' ORDER BY updated_at").all(since);
-  if (!rows.length) { await notifyAdmin('📋 ملخص الأسبوع: مفيش ردود عروض أسعار اتسجلت من الموردين الأسبوع ده.'); return; }
+  if (!rows.length) { await notifyAdmin('📋 ملخص الأسبوع: لم تُسجَّل ردود عروض أسعار من الموردين هذا الأسبوع.'); return; }
   const lines = rows.map((q) => `• ${(q.updated_at || '').slice(0, 10)} — ${q.offer} — ${q.supplier} — ${q.status}${q.price != null ? ` (${q.price} ${q.basis || ''})` : ''}${q.client_price != null ? ` → سعر العميل ${q.client_price}` : ''}`);
   await notifyAdmin(`📋 ملخص الأسبوع — ${rows.length} رد مسجّل من الموردين (من سجل عروض الأسعار الفعلي):\n\n${lines.join('\n')}`);
 }

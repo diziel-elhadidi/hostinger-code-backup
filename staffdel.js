@@ -1,7 +1,7 @@
 'use strict';
 // 2026-12-14 (قرار main): مسار طلب حذف حساب الموظف.
-// الموظف مش صاحب الحساب (عليه نقلات/عهدة/سجلات) → مش بيحذف بنفسه: بيبعت طلب، والإدارة تنفّذ بموافقتين.
-// نفس جدول account_delete_requests بـsource='staff' وحالة 'بانتظار الإدارة' — عشان جوب الـ٣٠ يوم ميمسّها.
+// الموظف ليس صاحب الحساب (عليه نقلات/عهدة/سجلات) → لا يحذف بنفسه: يرسل طلبًا، والإدارة تنفّذ بموافقتين.
+// نفس جدول account_delete_requests بـsource='staff' وحالة 'بانتظار الإدارة' — حتى لا يمسّها جوب الـ٣٠ يوم.
 const D = require('./db');
 const AD = require('./accountdel');
 
@@ -20,7 +20,7 @@ function managers() {
   try { const M = require('./meta'); return require('./notify').staff([...M.MANAGERS]); } catch (e) { return []; }
 }
 function notifyManagers(title, body, tag) {
-  try { const NT = require('./notify'); const ids = managers(); if (ids.length) NT.safe(() => NT.notify(ids, { title, body, url: '/staff/#/acctdel', tag })); } catch (e) {}
+  try { const NT = require('./notify'); const ids = managers(); if (ids.length) NT.safe(() => NT.notify(ids, { title, body, url: '/staff/#/acctdel', tag }), { module: 'staffdel', ref: tag || title }); } catch (e) { require('./notifyfail').record({ module: 'staffdel', ref: tag || title }, e); }
 }
 
 function view(r) {
@@ -31,7 +31,7 @@ function view(r) {
 async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr, u, ip }) {
   if (p[0] !== 'staff' || p[1] !== 'account-delete-request') return false;
   if (!u) throw new HttpErr(401, 'سجّل الدخول الأول.');
-  if (!isStaff(u)) throw forbid('المسار ده لحسابات الموظفين بس.');
+  if (!isStaff(u)) throw forbid('هذا المسار لحسابات الموظفين فقط.');
   AD.ensure();
 
   if (method === 'GET' && !p[2]) {
@@ -40,12 +40,12 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
 
   if (method === 'POST' && !p[2]) {
     const b = (await readBody(req, 4096)) || {};
-    if (b.user_id != null) throw bad('مينفعش تحدد حساب تاني — الطلب لحسابك انت بس.');
+    if (b.user_id != null) throw bad('لا يمكن تحديد حساب آخر — الطلب لحسابك أنت فقط.');
     const cur = openRequest(u.id);
     if (cur) return send(res, 200, { ok: true, id: cur.id, at: cur.at, status: cur.status, existing: true }), true;
     const now = D.now();
     const id = Number(D.db.prepare("INSERT INTO account_delete_requests(user_id,username,party,status,note,at,source,contact,due_at,verified_at) VALUES(?,?,?,?,?,?,?,?,NULL,?)")
-      .run(u.id, u.username, u.party || '', OPEN, String(b.note || '').trim().slice(0, 300), now, 'staff', (u.phone || u.email) ? AD.mask(u.phone || u.email) : u.username, now).lastInsertRowid);   // 2026-12-15: مفيش موبايل/إيميل → اليوزرنيم عشان الدعم يعرف صاحب الطلب
+      .run(u.id, u.username, u.party || '', OPEN, String(b.note || '').trim().slice(0, 300), now, 'staff', (u.phone || u.email) ? AD.mask(u.phone || u.email) : u.username, now).lastInsertRowid);   // 2026-12-15: لا موبايل/إيميل → اليوزرنيم حتى يعرف الدعم صاحب الطلب
     try {
       require('./actionlog').log({
         action: 'staff_account_delete_request', entity: 'users', entity_id: String(u.id),
@@ -62,7 +62,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
 
   if (method === 'POST' && p[2] === 'cancel') {
     const r = openRequest(u.id);
-    if (!r) throw bad('مفيش طلب مفتوح لحسابك.');
+    if (!r) throw bad('لا يوجد طلب مفتوح لحسابك.');
     const now = D.now();
     D.db.prepare("UPDATE account_delete_requests SET status='ملغي' WHERE id=?").run(r.id);
     try {

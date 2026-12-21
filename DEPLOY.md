@@ -68,3 +68,45 @@ docker compose up -d --build
 - `docker compose logs -f app` لمتابعة السجل.
 - `curl https://ops.example.com/api/health` يمكن وضعه في أي خدمة مراقبة مجانية (مثل UptimeRobot).
 - أعد تشغيل التطبيق تلقائياً بعد إعادة تشغيل السيرفر: مفعّل عبر `restart: unless-stopped` في ملف compose.
+
+## قاعدة إلزامية (2026-12-20): الحرّاس بعد الدمج، مش على الفرع
+
+أي فرع جاي من نقطة قديمة (زي 51befe5e) لازم يتشغّل عليه **بعد الدمج** — مش على فرعه لوحده:
+
+- node test/testguard.js
+- node test/swallow-write.test.js
+- node test/modules-contract.test.js
+
+السبب: الحرّاس بتتقيس على الشجرة كلها. فرع قديم بيعدّي تيستاته لوحده ممكن يكسر testguard (استعلام من غير حارس) أو يعدّي سقف swallow-write (عدّاد البلع في الشجرة). حصل فعلًا في دمج wp-55-tenders على 6a086b01: tenders.js:107 و:250 استعلامات من غير حارس، وعدّاد الشجرة بقى 200 والسقف 198.
+
+**ممنوع تزويد السقف عشان تعدّي.** السقف عدّاد أخطاء مستورة، مش رقم اعتباطي. زوّده = شيل الحارس.
+
+## قاعدة إلزامية (2026-12-20): بعد أي استرجاع من نسخة احتياطية، شغّل إصلاح المشغلات
+
+على قاعدة برود ٤ مشغلات (`trg_del_truck_agent_links` · `trg_del_driver_links` · `trg_del_truck_owner_links` · `trg_del_op_stage_events`) مكتوبة بعلامات تنصيص مزدوجة للنص:
+
+```sql
+VALUES ("truck_agent_links",1,…,"trigger")
+```
+
+`node:sqlite` بيعتبر التنصيص المزدوج اسم عمود، فالنتيجة إن أي `DELETE` على الجداول الأربعة بيرمي `no such column` — يعني الحذف مقفول. المشغلات دي مش في الريبو (اتعملت على القاعدة مباشرة)، فأي استرجاع لنسخة قديمة بيرجّعها مكسورة تاني.
+
+بعد أي استرجاع (أو على أي قاعدة جاية من نسخة قديمة):
+
+```bash
+node ops/fix-dq-triggers.js <path-to-app.db>            # فحص بس — بيوري المشغلات المكسورة
+node ops/fix-dq-triggers.js <path-to-app.db> --apply    # إصلاح + نسخة احتياطية متحققة الأول
+```
+
+التحقق بعدها: الأربع `DELETE ... WHERE 0` لازم تعدّي، وعدد الصفوف زي ما هو، و`PRAGMA integrity_check` = ok.
+
+## قاعدة إلزامية (2026-12-20): client_credits — إضافة أعمدة بس
+
+الجدول على برود اتعمل من `credits.js` (مخطط ٧ ديسمبر) وفيه `cur`/`amount`/`created_at`. `invoices.js` بيكتب ويقرا بـ`currency`/`remaining`/`refund_state`/`source_ref`/`at`. الهجرة `ops/migrate-credits-addcols.js` بتضيف الأعمدة الجديدة وبس — **مفيش إعادة بناء ومفيش تغيير اسم عمود**، عشان مفيش نافذة يكون فيها الكود القديم مكسور.
+
+```bash
+node ops/migrate-credits-addcols.js <path-to-app.db>            # فحص
+node ops/migrate-credits-addcols.js <path-to-app.db> --apply    # تنفيذ + نسخة احتياطية متحققة
+```
+
+الترتيب الإلزامي: **الهجرة الأول، وبعدها نشر الكود.** نشر الكود قبل الهجرة بيخلي `addCredit` تفشل على أعمدة مش موجودة.
