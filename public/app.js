@@ -8630,6 +8630,35 @@ async function pageCashbook(main) {
 }
 
 // ---------- صفحة الطرف الكاملة ----------
+// UJ-NEW-17: بطاقة التقييم الائتماني — المصدر (I-Score آلي / إدخال يدوي / مفيش)، آخر رقم وتاريخه، وزر التحديث.
+// مقفولة = بتقول «مش متاحة دلوقتي» بالسبب (من السيرفر)، مش خطأ. ولو السيرفر لسه مش فيه الربط الآلي، بتقول كده صراحة.
+function iscoreCard(code) {
+  const body = h('div', {});
+  const btn = h('button', { class: 'btn sm', onclick: async () => {
+    btn.disabled = true;
+    try { const r = await api('credit-score/iscore-refresh', { method: 'POST', body: { client: code } }); if (r && r.view) draw(r.view); }
+    catch (e) { body.append(h('div', { class: 'err' }, tr(e.message))); }
+    finally { btn.disabled = false; }
+  } }, 'تحديث من I-Score');
+  const draw = (v) => {
+    const a = v && v.iscore_auto, gate = (v && v.iscore_gate) || {};
+    const kids = [];
+    if (!a) { kids.push(h('div', { class: 'muted' }, 'الربط الآلي مش منشور على السيرفر ده بعد — التقييم بيتحسب من الإدخال اليدوي.')); btn.hidden = true; }
+    else {
+      const src = v.iscore_source === 'api' ? 'I-Score آلي' : (v.iscore_source === 'manual' ? 'إدخال يدوي' : 'مفيش');
+      kids.push(h('div', {}, h('span', {}, 'مصدر التقييم:'), ' ', h('b', {}, src)));
+      if (a.score != null) kids.push(h('div', {}, h('span', {}, 'آخر نتيجة:'), ' ', h('b', {}, String(a.score)), ' (', h('span', {}, a.band === 'good' ? 'جيد' : a.band === 'fair' ? 'متوسط' : 'ضعيف'), ')', a.at ? ' — ' + fmtDate(String(a.at).slice(0, 10)) : ''));
+      if (a.stale) kids.push(h('div', { class: 'err' }, 'النتيجة قديمة (أقدم من الحد المسموح) — حدّثها.'));
+      if (!a.available) { btn.disabled = true; kids.push(h('div', { class: 'err' }, gate.message_ar || 'مش متاحة دلوقتي')); }
+      else if (!a.configured) { btn.disabled = true; kids.push(h('div', { class: 'err' }, h('span', {}, 'الربط ناقص:'), ' ' + (a.missing || []).join(' · '))); }
+      else btn.disabled = false;
+    }
+    body.replaceChildren(...kids.filter(Boolean));
+  };
+  try { api('credit-score?client=' + encodeURIComponent(code)).then(draw).catch((e) => body.replaceChildren(h('div', { class: 'err' }, tr(e.message)))); }
+  catch (e) { body.replaceChildren(h('div', { class: 'err' }, tr(e.message))); }
+  return h('div', { class: 'panel' }, h('h4', {}, 'التقييم الائتماني — I-Score'), body, btn);
+}
 async function pageParty(main, code) {
   if (!code) { location.hash = '#/clients'; return; }
   const d = await api('party360/' + encodeURIComponent(code)); const p = d.party;
@@ -8665,6 +8694,7 @@ async function pageParty(main, code) {
       d.is_client ? notesSection('parties', p, null) : null,
       tbl('المهام المرتبطة', ['الرقم', 'المهمة', 'المكلّف', 'الموعد', 'الحالة'], d.tasks.map(t => [lnk('tasks', t.code), t.title, t.assignee_name, fmtDate(t.due), st('tasks', 'status', t.status)]), h('small', { class: 'muted' }, ` (اكتب ${p.code} في خانة "كود مرتبط" عند إنشاء المهمة)`)),
       h('div', { class: 'panel' }, attachBox('parties', p.code)), me.manager ? portalAccountsBox(p) : null));
+  if (d.is_client) main.appendChild(iscoreCard(p.code));   // UJ-NEW-17: مصدر التقييم وزر التحديث
 }
 
 
