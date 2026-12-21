@@ -107,7 +107,7 @@ function scanSource(srcRaw, file) {
     for (; k < src.length; k++) { if (src[k] === '(') depth++; else if (src[k] === ')') { depth--; if (!depth) break; } }
     const after = literalAfter(src, k + 1);
     if (after && after.text) {
-      if (!/^\s/.test(after.text) && !/^(AND|OR)\b/i.test(after.text)) {
+      if (!/^\s/.test(after.text) && !/^[);]/.test(after.text)) {   // 2026-12-21: «AND» من غير مسافة قبلها برضه باگ — noTest بترجع فاضي على برود فيبقى 1=1AND
         add(m.index, 'noTest-no-space-after', 'اللي بعد D.noTest بيبدأ بـ«' + after.text.slice(0, 12) + '» من غير مسافة ولا AND');
       } else if (/^\s*AND\s+(ORDER|GROUP|LIMIT|HAVING|OFFSET)\b/i.test(after.text)) {
         add(m.index, 'and-then-order', '«AND» جاية قبل ترتيب/تجميع من غير شرط — خطأ SQL وقت التنفيذ');
