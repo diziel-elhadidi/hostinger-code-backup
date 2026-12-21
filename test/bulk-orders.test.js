@@ -27,6 +27,7 @@ const BO = require('../bulkorders').setDb({
     return 'ORD-2026-' + String(written.length).padStart(3, '0');
   },
   tx: (fn) => fn(),
+  noTest: () => '',   // 2026-12-21: ctxOf بينادي noTest — الستب كان ناقصها فكانت بترجع صفر عملاء
   now: () => '2026-12-21T00:00:00Z',
   audit: () => {},
   getSettings: () => ({})
