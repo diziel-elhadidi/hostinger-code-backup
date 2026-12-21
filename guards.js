@@ -55,7 +55,6 @@ const VERIFY_SENSITIVE = [
 const VERIFY_MSG = 'لازم تأكيد حسابك الأول (إيميل أو موبايل) قبل العملية دي. افتح «حسابي» واضغط «تأكيد الحساب».';
 function isVerified(u) {
   if (!u) return true;
-  if (u.role === 'admin') return true;   // المالك/الإدارة العليا مش بيتقفلوا — حساب المالك إيميله غير متحقق على برود
   return Number(u.email_verified) === 1 || Number(u.phone_verified) === 1;
 }
 function verifyGate(u, p, method) {
