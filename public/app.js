@@ -1305,10 +1305,10 @@ async function pageLibrary(main) {
   main.textContent = '';
   const ENT_AR = { operations: 'رحلات', parties: 'عملاء وأطراف', drivers: 'سواقين', trucks: 'عربيات', trailers: 'مقطورات', offers: 'أوامر شغل', employees: 'موظفين', incidents: 'نزاعات', ledger: 'حسابات', expenses: 'مصروفات', tasks: 'مهام', custody: 'عُهد', shortages: 'عجز', rent_bills: 'إيجارات', tenders: 'مناقصات', leads: 'عملاء محتملون' };
   const st = { entity: '', by: '', from: '', to: '', q: '' };
-  const entSel = h('select', {}, h('option', { value: '' }, 'كل الأنواع'));
-  const byIn = h('input', { placeholder: 'اللي رفعه', style: 'max-width:150px' });
-  const fromIn = h('input', { type: 'date' }), toIn = h('input', { type: 'date' });
-  const qIn = h('input', { placeholder: 'اسم المستند أو كود السجل', style: 'max-width:220px' });
+  const entSel = h('select', { style: 'width:200px;max-width:200px' }, h('option', { value: '' }, 'كل الأنواع'));
+  const byIn = h('input', { placeholder: 'اللي رفعه', style: 'width:150px;max-width:150px' });
+  const fromIn = h('input', { type: 'date', style: 'width:150px;max-width:150px' }), toIn = h('input', { type: 'date', style: 'width:150px;max-width:150px' });
+  const qIn = h('input', { placeholder: 'اسم المستند أو كود السجل', style: 'width:220px;max-width:220px' });
   const cnt = h('span', { class: 'muted' }, '');
   const tbl = h('div', {});
   const qs = () => Object.keys(st).filter((k) => st[k]).map((k) => k + '=' + encodeURIComponent(st[k])).join('&');
@@ -1334,7 +1334,7 @@ async function pageLibrary(main) {
       h('td', {}, fmtDate ? fmtDate(String(r.created_at || '').slice(0, 10)) : String(r.created_at || '').slice(0, 10)),
       h('td', {}, h('a', { class: 'btn ghost sm', href: '/api/attachments/' + r.id + '/file', target: '_blank', rel: 'noopener' }, 'عرض'), ' ',
         h('a', { class: 'btn ghost sm', href: '/api/attachments/' + r.id + '/file?dl=1' }, 'تنزيل'))));
-    tbl.append(h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, head.map((x) => h('th', {}, x)))), h('tbody', {}, trs)));
+    tbl.append(h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl', style: 'width:100%' }, h('thead', {}, h('tr', {}, head.map((x) => h('th', {}, x)))), h('tbody', {}, trs)));
   };
   entSel.addEventListener('change', () => { st.entity = entSel.value; draw(); });
   byIn.addEventListener('change', () => { st.by = byIn.value.trim(); draw(); });
@@ -1344,7 +1344,9 @@ async function pageLibrary(main) {
   main.append(h('div', { class: 'panel' },
     h('div', { class: 'bar', style: 'gap:8px;flex-wrap:wrap;align-items:center' }, h('b', {}, 'أرشيف المستندات'), cnt, h('span', { class: 'sp' })),
     h('p', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, 'كل المستندات المرفوعة على أي سجل في النظام، بصلاحياتك نفسها. قراءة وتنزيل فقط — مفيش حذف من هنا.'),
-    h('div', { class: 'bar', style: 'gap:8px;flex-wrap:wrap' }, entSel, qIn, byIn, h('span', { class: 'muted' }, 'من'), fromIn, h('span', { class: 'muted' }, 'إلى'), toIn),
+    h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 10px' }, entSel, qIn, byIn,
+      h('span', { style: 'display:inline-flex;gap:6px;align-items:center' }, h('span', { class: 'muted' }, 'من'), fromIn),
+      h('span', { style: 'display:inline-flex;gap:6px;align-items:center' }, h('span', { class: 'muted' }, 'إلى'), toIn)),
     tbl));
   draw();
 }
