@@ -27,6 +27,13 @@ test('الأرقام: مورد ١١٤٣٣٫٢٥ + ضريبة ١٦٠٠٫٦٦ = ١
   assert.strictEqual(r2(outVat - inVat), 327.84);
 });
 
+test('ضريبة المدخلات تُحسب فقط لو فاتورة المورد مؤكدة بضريبة (s_vat=نعم)', () => {
+  const src0 = fs.readFileSync(path.join(ROOT, "compute.js"), "utf8");
+  assert.ok(src0.includes("String(o.s_vat || '') === 'نعم'"), "المدخلات لازم تكون مشروطة بتأكيد ضريبة المورد");
+  const srcM = fs.readFileSync(path.join(ROOT, "meta.js"), "utf8");
+  assert.ok(/F\('s_vat'/.test(srcM), "مفيش خانة تأكيد ضريبة فاتورة المورد");
+});
+
 test('compute بيحسب أساس فاتورة المورد وضريبتها على النقلة', () => {
   const src = fs.readFileSync(path.join(ROOT, 'compute.js'), 'utf8');
   assert.ok(src.includes('o.s_inv_base') && src.includes('o.s_vat_amt'), 'compute مش بيحسب ضريبة المدخلات');
