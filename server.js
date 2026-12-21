@@ -81,7 +81,7 @@ try { require('./periodlock').ensure(); } catch (e) { console.error('periodlock.
   } }
 CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
 const PORT = +process.env.PORT || 3000; const PUB = path.join(__dirname, 'public');
-const SECURE = process.env.COOKIE_SECURE !== '0'; const SESSION_DAYS = 14, SESSION_DAYS_KNOWN = 90;   /* 2026-12-12 (main): جهاز معروف = 90 يوم · جهاز جديد = 14 · نفس فحوصات الصلاحية بدون تغيير */
+const SECURE = process.env.COOKIE_SECURE !== '0'; const SESSION_DAYS = 30, SESSION_DAYS_KNOWN = 365;   /* 2026-12-21 (قرار محمد عبر main): جهاز جديد ٣٠ يوم · جهاز معروف ٣٦٥ يوم — مفيش خروج تلقائي وهو شغال */   /* 2026-12-12 (main): جهاز معروف = 90 يوم · جهاز جديد = 14 · نفس فحوصات الصلاحية بدون تغيير */
 const NUMT = D.NUM;
 
 class HttpErr extends Error { constructor(code, msg) { super(msg); this.status = code; } }
@@ -2076,6 +2076,7 @@ async function apiInner(req, res, url) {
   }
   if (u.role === 'driver' && require('./codes').pvLocked(u) && !(p[0] === 'driver' && p[1] === 'sos') && !['phone-verify', 'logout', 'meta', 'version', 'prefs', 'notifications'].includes(p[0])) throw new HttpErr(403, 'حسابك موقوف لحد ما تأكد رقم موبايلك. اطلب الكود من الشركة على واتساب.', { pv_locked: true });   // قفل السواق غير المؤكد (قرار محمد 2026-12-06)
   if (u.role === 'driver' && require('./drvapprove').pending(u) && !require('./drvapprove').allowPath(p)) throw new HttpErr(403, require('./drvapprove').MESSAGE, { pending_approval: true });   // بند 487: السواق غير المعتمد يدخل ويستنى — المفتوح في drvapprove.js
+  { const VG = require('./guards').verifyGate(u, p, method); if (VG) throw new HttpErr(403, VG.msg, { need_verify: true }); }   // 2026-12-21 (قرار محمد): غير المتحقق يدخل ويشوف ويعمل نقلات، بس ميعملش عملية حساسة
   if (p[0] === 'library') {   // 2026-12-13: قسم المستندات (جدول docs) — قراءة للكل، كتابة/اعتماد للمالك والمدير
     const DL = require('./docslib');
     if (method === 'GET') {
