@@ -85,6 +85,10 @@ ok(AW.state('OWN-11').ok === true, 'UJ-PRICE-11 · بعد التحقق التا�
   const http = require('node:http');
   const srv = http.createServer((req, res) => { let b = ''; req.on('data', (d) => b += d); req.on('end', () => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}'); }); });
   await new Promise((r) => srv.listen(8931, r));
+  // 2026-12-21: بعض البيئات (نسخة البوابة) بتمنع الاتصال بـ127.0.0.1 — بنكتشفها ونسجّل SKIP بدل فشل كاذب
+  const _loop = await new Promise((r) => { const q = require('node:http').get('http://127.0.0.1:8931/ping', (x) => { x.resume(); r(true); }); q.on('error', () => r(false)); setTimeout(() => r(false), 1500); });
+  if (!_loop) { console.log('SKIP: البيئة دي بتمنع الاتصال بـ127.0.0.1 — إرسال المزوّد مش قابل للاختبار هنا'); srv.close(); return; }
+
   D.setSetting('notif_whatsapp', { enabled: true, provider: 'generic', endpoint: 'http://127.0.0.1:8931/send' });
   const r2 = AW.send('OWN-11', { template: 'price_change', ref: 'OP-2026-016' }, staff);
   ok(r2.status === 'queued', 'UJ-PRICE-11 · بمزوّد مضبوط الرسالة بتدخل الطابور', r2.status);
