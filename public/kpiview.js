@@ -88,7 +88,7 @@
     var d = await api('kpi?month=' + encodeURIComponent(month));
     var grid = h('div', { class: 'kpi-grid' });
     d.cards.forEach(function (c) {
-      var val = c.unit === '%' ? pctTxt(c.value) : (c.key === 'revenue' ? money(c.value) : nf(c.value, 0));
+      var val = (c.key === 'on_time' && c.value == null) ? 'محتاج تسجيل ميعاد التسليم على العرض' : (c.unit === '%' ? pctTxt(c.value) : (c.key === 'revenue' ? money(c.value) : nf(c.value, 0)));
       grid.append(h('div', { class: 'kpi-c ' + c.status },
         h('div', { class: 'l' }, c.label + (c.target != null ? ' · الهدف ' + c.target + c.unit : '')),
         h('div', { class: 'n' }, val),
