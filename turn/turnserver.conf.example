@@ -1,0 +1,34 @@
+# turnserver.conf.example — إعداد coturn لديزل. كل الأسرار من متغيرات البيئة عند التشغيل.
+# متحطش الأسرار هنا. الملف ده مثال يُنسخ إلى /etc/coturn/turnserver.conf على السيرفر.
+
+listening-port=3478
+tls-listening-port=5349
+listening-ip=0.0.0.0
+external-ip=${TURN_PUBLIC_IP}
+
+# الترحيل: مدى محدود يقلل الهجمات ويحمي الشبكة
+min-port=49160
+max-port=49200
+
+realm=${TURN_REALM}
+server-name=diziel-turn
+fingerprint
+lt-cred-mech
+
+# اعتماد مؤقت (TURN REST API): السر من البيئة فقط
+use-auth-secret
+static-auth-secret=${TURN_STATIC_AUTH_SECRET}
+
+# TLS (اختياري لكن مستحسن لـturns:)
+cert=${TURN_TLS_CERT}
+pkey=${TURN_TLS_KEY}
+
+# حدود الجلسات لكل مستخدم
+user-quota=12
+total-quota=1200
+max-bps=1000000
+
+# تسجيل أقل (بلا محتوى مكالمات)
+no-multicast-peers
+no-cli
+stale-nonce=600

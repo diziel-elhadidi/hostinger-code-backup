@@ -2167,6 +2167,7 @@ async function apiInner(req, res, url) {
   }
   if (await require('./reportblock').serve({ req, res, p, method, u, send, readBody, bad, nf })) return;
   if (await require('./drvsos').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
+  if (await require('./iceservers').route({ res, p, method, u, send, forbid })) return;   // TURN/STUN: اعتماد مؤقت للعميل — السر من البيئة بس
   if (await require('./share').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, HttpErr, ip: clientIp(req) })) return;   // 2026-12-15 (عقد المشاركة): share/start · ping · stop · mine · live   // 2026-12-15: تنبيهات طوارئ السواقين (داشبورد: /api/sos)   // RB-1 (2026-12-12): الإبلاغ عن رسالة + حجب مستخدم في محادثة الرحلة (تيست)
   if (await NT.route({ req, res, p, method, u, send, readBody, bad, nf, forbid })) return;
   // 2026-12-21 (تدقيق): moneyaudit كان موديول كامل مش متوصل — فحص مسار الفلوس (قراءة فقط، ما بيكتبش).
