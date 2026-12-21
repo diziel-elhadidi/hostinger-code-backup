@@ -393,7 +393,7 @@ function shipment(c, o, kind, perms) {
   Object.assign(s, cargoInfo({ cargo: o.cargo || of_.cargo || '', cargo_codes: of_.cargo_codes || o.cargo_codes || '', cargo_type_other: of_.cargo_type_other || '' }));   // نوع البضاعة للعميل/المورد
   // كود + اسم مستخدم للعميل قبل بدء الرحلة، والرقم بيتكشف بعد البدء بس
   s.driver_name = (d && d.name ? String(d.name).trim().split(/\s+/)[0] : '') || o.driver_name || ''; s.driver_code = (d && d.driver_code) || o.driver || ''; s.driver_username = (d && d.display_handle) || '';
-  if (kind === 'client') { const _st = OA.stateOf(o); const _ok = !!(perms.driver_phone && _st === 'accepted' && d && d.phone); s.driver_phone_available = _ok; s.driver_phone = _ok ? d.phone : null; s.driver_contact_open = (_st === 'accepted'); s.driver_started = (_st === 'accepted'); s.accept_state = _st; }   // الرقم وبيانات التواصل بعد قبول السواق بس
+  if (kind === 'client') { const _st = OA.stateOf(o); const _ok = !!(perms.driver_phone && _st === 'accepted' && d && d.phone); s.driver_phone_available = false; s.driver_phone = null; s.driver_contact_open = (_st === 'accepted'); s.driver_started = (_st === 'accepted'); s.accept_state = _st; }   // الرقم وبيانات التواصل بعد قبول السواق بس
   if (kind !== 'client') { const _st = OA.stateOf(o); s.accept = { state: _st, label: OA.label(_st), can_act: _st === 'pending_owner' }; }   // المالك يرى ما ينتظر موافقته
   if (kind === 'supplier' || kind === 'owner') s.truck = o.truck;
   if (canMap(kind, perms) && ACTIVE.includes(o.status)) { const lv = TR.live(o.code, true); if (lv) s.live = lv; }   // موقع الشاحنة والرحلة جارية فقط
@@ -2672,7 +2672,7 @@ async function route(ctx) {
       return send(res, 200, { accounts: rows.map(r => Object.assign(accRow(r), { party: r.party })), perm_labels: Object.fromEntries(keys.map(k => [k, PERM_LABELS[k]])), perm_labels_i18n: Object.fromEntries(keys.map(k => { const _i = require('./i18n').permsI18n()[k] || {}; return [k, { code: _i.code || k, ar: PERM_LABELS[k], en: _i.en || PERM_LABELS[k] }]; })) }), true; }
     const b = await readBody(req);
     // صلاحيات يحددها موظف الشركة: تحافظ على علامات الحساب (موظف مؤسسة / بانتظار الموافقة)
-    const cleanPerms = (x, cur) => { const c0 = cur || {}; const o = { accounts: !!(x && x.accounts), driver_phone: !(x && x.driver_phone === false), map: !(x && x.map === false) };
+    const cleanPerms = (x, cur) => { const c0 = cur || {}; const o = { accounts: !!(x && x.accounts), driver_phone: !!(x && x.driver_phone === true), map: !(x && x.map === false) };
       for (const k of ['request', 'approve_truck', 'fleet']) o[k] = c0.member ? !!(x && x[k]) : !(x && x[k] === false);
       o.owner = c0.member ? false : !(x && x.owner === false); for (const k of ['member', 'pending', 'rejected', 'by']) if (c0[k] !== undefined) o[k] = c0[k]; return JSON.stringify(o); };
     if (method === 'POST' && !p[1]) {
