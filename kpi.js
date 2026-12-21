@@ -133,9 +133,13 @@ const marginOf = (o) => {
 
 // ---------------------------------------------------------------- المؤشرات
 function onTime(rows) {
+  // 2026-12-21: نفس قاعدة kpis.js بالحرف — اليدوي بيسبق، وإلا التسليم الفعلي مقابل آخر ميعاد متفق عليه.
+  const K = (() => { try { return require('./kpis'); } catch (e) { return null; } })();
+  const dbm = K && K.deliverByMap ? K.deliverByMap() : new Map();
+  const tv = (o) => (K && K.onTimeOf ? K.onTimeOf(o, dbm) : String(o.on_time || ''));
   const done = rows.filter((o) => isDelivered(o) && !isCancelled(o));
-  const rated = done.filter((o) => o.on_time === 'نعم' || o.on_time === 'لا');
-  const yes = rated.filter((o) => o.on_time === 'نعم').length;
+  const rated = done.filter((o) => { const v = tv(o); return v === 'نعم' || v === 'لا'; });
+  const yes = rated.filter((o) => tv(o) === 'نعم').length;
   return { delivered: done.length, rated: rated.length, on_time: yes, late: rated.length - yes, unrated: done.length - rated.length, pct: pct(yes, rated.length) };
 }
 
