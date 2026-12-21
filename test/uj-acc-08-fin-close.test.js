@@ -39,7 +39,7 @@ const t = (label, fn) => { try { fn(); console.log('✓ ' + label); pass++; } ca
 const ok = (c, m) => { if (!c) throw new Error(m || 'شرط مش متحقق'); };
 
 const ROOT = path.join(__dirname, '..');
-const APP = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+const APP = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const SRV = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 const bad = (m) => Object.assign(new Error(m), { status: 400 });
 
