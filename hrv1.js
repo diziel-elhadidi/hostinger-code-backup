@@ -168,7 +168,11 @@ function patchEmp(u, code, body, bad, forbid) {
   const done = [];
   if ('active' in body) {
     if (!isAdmin(u)) throw forbid('التعطيل للأدمن أو التنفيذي بس');
-    if (linked) { D.db.prepare('UPDATE users SET active=? WHERE id=?').run(body.active ? 1 : 0, linked.id); done.push('users.active'); }
+    if (linked) { D.db.prepare('UPDATE users SET active=? WHERE id=?').run(body.active ? 1 : 0, linked.id); done.push('users.active');
+      // 2026-12-21 (تدقيق — بند ٤٧٩): التعطيل من شاشة الموظفين ماكانش بيلغي الجلسات ولا توكنات التحديث.
+      // الفحص على active بيقفل الجلسة وقتها، بس لو الحساب رجع نشط الجلسة القديمة كانت بترجع تعمل.
+      if (!body.active) { try { require('./sessionkill').killAll(D, linked.id, 'hr_deactivate'); done.push('sessions.killed'); } catch (e) { } }
+    }
     else { D.db.prepare('UPDATE employees SET status=? WHERE code=?').run(body.active ? 'active' : 'inactive', String(code)); done.push('employees.status'); }
   }
   if ('hr_officer' in body) {

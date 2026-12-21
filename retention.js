@@ -115,6 +115,8 @@ function dry() {
 }
 
 function run() {
+  // 2026-12-21 (بند ٤٩٠): الحذف ممنوع من غير مفتاح retention_enforce=on — قرار المالك.
+  if (!require('./retentiongate').enforceOn(D.getSettings())) throw new Error('الحذف مقفول: فعّل retention_enforce=on الأول (قرار المالك).');
   const a = accountsDue();
   const p = personsDue();   // لازم قبل مسح الحسابات: المسح بيفضّي users.person_code فالربط يضيع
   for (const u of a) {

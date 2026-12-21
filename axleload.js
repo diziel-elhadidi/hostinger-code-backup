@@ -158,6 +158,8 @@ function gateOp(full, u, bad) {
   const c = check(cfg, w, _pl, _tare); if (!c) return null;
   const who = (u && u.username) || 'system';
   if (c.band === 'block') {
+    // 2026-12-21: warngate — off = نفس السلوك القديم (يرمي)، warn بيسجل وبيعدي.
+    const _g = require('./warngate').gate('axleload', true, full.code || '', { side: 'op', truck: full.truck, limit: c.limit, weight: c.weight, pct: c.pct });
     try { D.audit(who, 'axle_overload_block', 'operations', full.code || '', { truck: full.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
     throw bad('الحمولة فوق الحد القانوني بأكثر من ' + PARAMS.block_pct.value + '%: الوزن ' + c.weight + ' طن والحد ' + c.limit + ' طن والمسموح ' + c.limit_after_allowance + ' طن (' + c.pct + '%). العربية بتتوقف قبل التحرك — فوق ' + PARAMS.block_pct.value + '% دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية.');
   }
@@ -173,6 +175,8 @@ function gateWeigh(op, weight, me, bad) {
   const _tare = _tk && Number(_tk.empty_kg) > 0 ? Number(_tk.empty_kg) / 1000 : null;
   const c = check(cfg, weight, _pl, _tare); if (!c) return null;
   if (c.band === 'block') {
+    // 2026-12-21: warngate — off = نفس السلوك القديم (يرمي)، warn بيسجل وبيعدي.
+    const _g2 = require('./warngate').gate('axleload', true, op.code || '', { side: 'weigh', truck: op.truck, limit: c.limit, weight: c.weight, pct: c.pct });
     try { D.audit(me, 'axle_overload_block', 'operations', op.code || '', { side: 'weigh', truck: op.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
     throw bad('وزن ' + c.weight + ' طن فوق الحد القانوني للعربية (' + c.limit + ' طن) بـ' + c.pct + '% — فوق ' + PARAMS.block_pct.value + '% ممنوع التحميل. نزّل الوزن لحد ' + c.limit_after_allowance + ' طن أو غيّر العربية.');
   }

@@ -500,4 +500,11 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   return false;
 }
-module.exports = { route, ROLE, canManage, driverMe };
+// 2026-12-21 (تدقيق): كانت podpolicy.js بتنادي dr.ownsOp وهي مش موجودة — الشرط كان بيتخطى بصمت
+// (متغطي بـtypeof)، فالسواق كان يقدر يسجّل إثبات تسليم على نقلة مش بتاعته.
+function ownsOp(u, o) {
+  const dc = String(myDriver(u) || '').trim();
+  const od = String((o && o.driver) || '').trim();
+  return !!(dc && od && dc === od);
+}
+module.exports = { route, ROLE, canManage, driverMe, ownsOp };

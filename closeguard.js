@@ -42,9 +42,14 @@ function canClose(db, code) {
   const t = db.prepare('SELECT code, status, proof_kind FROM tasks WHERE code=?').get(code);
   if (!t) return { ok: false, why: 'البند مش موجود: ' + code };
   const any = db.prepare('SELECT ' + ANY_SQL.replace(/%C%/g, '?') + ' AS ok').get(code);
-  if (!(any && any.ok)) return { ok: false, why: MSG_NO_PROOF + ' — الكود ' + code };
-  if (!hasImage(db, code)) return { ok: false, why: MSG_NO_SHOT + ' — الكود ' + code };
-  return { ok: true };
+  const noProof = !(any && any.ok), noShot = !hasImage(db, code);
+  // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
+  const _g = require('./warngate').gate('closeguard', noProof || noShot, code, { no_proof: noProof, no_shot: noShot });
+  if (_g.ok === false) {
+    if (noProof) return { ok: false, why: MSG_NO_PROOF + ' — الكود ' + code };
+    return { ok: false, why: MSG_NO_SHOT + ' — الكود ' + code };
+  }
+  return { ok: true, mode: _g.mode, would_block: !!_g.would_block };
 }
 
 function reopenUnproven(db, opts) {

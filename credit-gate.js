@@ -76,4 +76,4 @@ function evaluate(clientCode, value, opts) {
 
 // وضع البوابة: block (افتراضي) يوقف العملية، warn يسجل تنبيهًا فقط ويترك العملية تمر، off يقفلها
 function mode() { const m = String(process.env.CREDIT_GATE_MODE || 'block').trim().toLowerCase(); return (m === 'warn' || m === 'off') ? m : 'block'; }
-module.exports = { check, orderValue, tripValue, evaluate, mode };
+module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass };

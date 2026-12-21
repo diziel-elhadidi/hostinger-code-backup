@@ -47,6 +47,9 @@ function approve(offerCode, u, note) {
 function requireApproved(f, bad) {
   const st = stateOf(f);
   if (st.approved) return st;
+  // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
+  const _g = require('./warngate').gate('priceapprove', true, (f && f.code) || '', { reason: st.reason || '' });
+  if (_g.ok !== false) return Object.assign({}, st, { mode: _g.mode, would_block: !!_g.would_block });
   const mk = bad || ((m) => { const e = new Error(m); e.status = 400; return e; });
   throw mk(st.reason === 'price_changed' ? 'سعر العميل اتغير بعد موافقة مدير الحساب — محتاج موافقة تانية قبل البث للملاك.' : 'سعر العميل لسه ماوافقش عليه مدير الحساب — البث للملاك مقفول لحد الموافقة.');
 }

@@ -134,7 +134,7 @@ function sessUser(t) {
 // 2026-12-13: سبب رفض الجلسة — لكي يفرّق التطبيق بين «الجلسة باطلة» و«401 عابر».
 function sessWhy(t) {
   if (!t) return 'none';
-  let r; try { const _s2 = D.db.prepare('SELECT user_id, expires FROM sessions WHERE token=?').get(D.th(t)); r = _s2 ? D.db.prepare('SELECT u.active,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s2.user_id) : null; if (r) r.expires = _s2.expires; } catch (e) { return 'unknown'; }
+  let r; try { const _s2 = D.db.prepare('SELECT user_id, expires FROM sessions WHERE token=?').get(t); r = _s2 ? D.db.prepare('SELECT u.active,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s2.user_id) : null; if (r) r.expires = _s2.expires; } catch (e) { return 'unknown'; }
   if (!r) return 'revoked';
   if (!r.active) return 'inactive';
   const exp = typeof r.expires === 'number' ? r.expires : Date.parse(r.expires);
@@ -952,6 +952,20 @@ function prepare(e, input, u, existing, opts = {}) {
     };
   }
   if (e === 'projects' && !existing) out.created_by_name = u.name || u.username;
+  // 2026-12-21 (قرار main): عميل جديد من غير مالك — بوابة warngate (warn افتراضيًا).
+  if (e === 'parties' && !existing && /عميل/.test(String(out.type || input.type || ''))) {
+    const _g = require('./warngate').gate('customerowner', !String(out.owner || input.owner_id || '').trim(), String(out.code || input.code || input.phone || ''), { type: String(out.type || input.type || '') });
+    if (_g.ok === false) throw bad('عميل جديد من غير مسؤول — حدد المسؤول الأول (بند ٣٨٥).');
+  }
+  // 2026-12-21 (قرار محمد): بوابة العربون ١٠٪ — النقلة ماتتحركش قبل تسجيل التحصيل.
+  // أي نقلة مورّثة (grandfathered) بتعدي، والجديدة لازم عربونها مسجل أو استثناء مسؤول مالي بسبب مكتوب.
+  if (e === 'operations' && existing) {
+    const _st = String(out.status || existing.status || ''), _old = String(existing.status || '');
+    if (_st === 'جاري التنفيذ' && _old !== 'جاري التنفيذ') {
+      const _pp = require('./payplan').canStart(String(existing.code), { actor: u, reason: (opts && (opts.reason || opts.override_reason)) || (input && (input.override_reason || input.reason)) });
+      if (!_pp.ok) throw bad(_pp.why);
+    }
+  }
   EX.rules(e, out, full, existing, u, bad, forbid);
   CLM.rules(e, out, full, existing, u, bad, forbid, comp);
   require('./rent').rules(e, out, full, existing, u, bad, forbid, comp);
@@ -2105,7 +2119,30 @@ async function apiInner(req, res, url) {
   if (await require('./reportblock').serve({ req, res, p, method, u, send, readBody, bad, nf })) return;
   if (await require('./drvsos').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
   if (await require('./share').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, HttpErr, ip: clientIp(req) })) return;   // 2026-12-15 (عقد المشاركة): share/start · ping · stop · mine · live   // 2026-12-15: تنبيهات طوارئ السواقين (داشبورد: /api/sos)   // RB-1 (2026-12-12): الإبلاغ عن رسالة + حجب مستخدم في محادثة الرحلة (تيست)
-  if (await NT.route({ req, res, p, method, u, send, readBody, bad, nf })) return;   // الإشعارات لكل أنواع الحسابات
+  if (await NT.route({ req, res, p, method, u, send, readBody, bad, nf, forbid })) return;
+  // 2026-12-21 (تدقيق): moneyaudit كان موديول كامل مش متوصل — فحص مسار الفلوس (قراءة فقط، ما بيكتبش).
+  if (p[0] === 'money-audit') { if (await require('./moneyaudit').route({ res, p, method, u, send, forbid, nf })) return true; }
+  // 2026-12-21 (قرار main): ملكية العميل (بند ٣٨٥) — راوت + store على parties.
+  if (p[0] === 'customer-owner') { if (await require('./customerowner').route({ req, res, p, method, u, send, readBody, forbid, nf })) return true; }
+  // 2026-12-21 (تدقيق): ownerbackup كان موديول كامل مش متوصل — نسخة مشفرة من داخل النظام (بند ١٢٤). للمالك بس.
+  if (p[0] === 'owner-backup') {
+    const _ob = require('./ownerbackup');
+    if (!require('./backupx').isOwner(u)) throw forbid('نسخة المالك المشفرة للمالك فقط');
+    if (method === 'GET') {
+      let files = []; try { files = require('node:fs').readdirSync(_ob.dirOf(D)).filter((f) => /\.dzbk$/.test(f)).sort().slice(-20); } catch (e) { files = []; }
+      return send(res, 200, { reminder: _ob.reminder(D), files, min_password: _ob.MIN_PW, remind_days: _ob.REMIND_DAYS }), true;
+    }
+    const _b = await readBody(req, 8192);
+    if (method === 'POST' && p[1] === 'create') return send(res, 200, _ob.create(D, { passphrase: String(_b.passphrase || ''), user: u.username })), true;
+    if (method === 'POST' && p[1] === 'verify') return send(res, 200, _ob.verify(D, String(_b.name || ''), String(_b.passphrase || ''))), true;
+    if (method === 'POST' && p[1] === 'downloaded') return send(res, 200, { ok: _ob.markDownloaded(D, String(_b.name || ''), u.username) }), true;
+    throw nf();
+  }
+  // 2026-12-21: عدّادات بوابات التحقق (off / warn / block) لكل بوابة — للإدارة والمالك.
+  if (p[0] === 'warn-gates' && method === 'GET') {
+    if (!['admin', 'executive'].includes(String(u && u.role))) throw forbid('عدّادات بوابات التحقق للإدارة');
+    return send(res, 200, { gates: require('./warngate').list() }), true;
+  }   // الإشعارات لكل أنواع الحسابات
   if (await require('./adhan').route({ req, res, p, method, u, send, readBody, bad })) return;   // مواقيت الصلاة: تفضيلات + اختبار (2026-12-07)
   if (await require('./guide').route({ req, res, url, p, method, u, send, readBody, bad })) return;   // لوحة الدليل التفاعلي لكل الأدوار
   if (await require('./tour').route({ req, res, url, p, method, u, send, readBody, bad })) return;   // الجولات التفاعلية

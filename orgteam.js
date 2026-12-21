@@ -49,7 +49,13 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS org_actions (
 D.db.exec('CREATE INDEX IF NOT EXISTS org_actions_party ON org_actions(party, at)');
 
 const raw = (u) => { let p = {}; try { p = JSON.parse((u && u.perms) || '{}') || {}; } catch (e) { p = {}; } return p; };
-const isMember = (u) => raw(u).member === true;
+const isMember = (u) => {
+  const m = raw(u).member === true;
+  // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
+  const g = require('./warngate').gate('orgteam', !m, (u && u.username) || '', { member: m });
+  if (g.ok === false) return false;
+  return m || !!g.would_block;
+};
 // قرار main (٢٠ ديسمبر): المراجع بيشوف أرقام مجمعة ونقلة بعينها — مش كشف بكل سطر
 const isReviewerOnly = (u) => { const p = raw(u); return p.member === true && p.finance_read === true && p.accountant !== true; };
 

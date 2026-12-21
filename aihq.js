@@ -43,14 +43,6 @@ ensure();
 function hbToken() {   // توكن AI HQ من خزنة الأسرار (مشفّر ومتسجل الوصول) — باتش مرحلة (د)
   return require('./secrets').get('aihq_hb_token', { actor: 'system', why: 'aihq heartbeat token check' });
 }
-function ensureToken() {
-  let t = hbToken();
-  if (!t) {
-    t = crypto.randomBytes(24).toString('hex');
-    require('./secrets').set('aihq_hb_token', t, { actor: 'system', why: 'auto-generated heartbeat token' });
-  }
-  return t;
-}
 
 function layout() {
   try { return JSON.parse(fs.readFileSync(LAYOUT_FILE, 'utf8')); } catch { return { site: { floor: 'الدور الأرضي', place: 'غرفة المحرك' }, agents: [] }; }

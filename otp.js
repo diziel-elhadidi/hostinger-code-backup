@@ -100,7 +100,7 @@ const __TF = require('./twofa');
 // 2026-12-11: استثناء عرض تجريبي - demo-staff معفي من اجبار 2FA لحد ما نافذة .dzops-open-until تقفل
 const __demoGate = () => { try { const t = Date.parse(require('fs').readFileSync(require('path').join(__dirname, '.dzops-open-until'), 'utf8').trim()); return !!t && Date.now() < t; } catch (e) { return false; } };
 const __demoStaff = (id) => { try { const r = D.db.prepare('SELECT username FROM users WHERE id=?').get(id); return !!(r && r.username === 'demo-staff'); } catch (e) { return false; } };
-module.exports = { trustIssue, trustOk, TRUST_DAYS, issue, verify, bindOf, mask, staffRole, TTL, GRACE_DAYS, graceDays,
+module.exports = { trustIssue, trustOk, TRUST_DAYS, issue, verify, bindOf, mask, staffRole, TTL, GRACE_DAYS, graceDays, TWOFA_DEADLINE,
   graceOf: (id) => __TF.graceOf(id),
   enforced: (id) => {
     // إلزام تفعيل مصادق لحساب بعينه بيسبق الإيقاف العام (قرار محمد 2026-12-15)
