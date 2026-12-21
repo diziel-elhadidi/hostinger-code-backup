@@ -2261,6 +2261,7 @@ async function apiInner(req, res, url) {
   // 2026-12-20 (بناء البنود المتناثرة): ٨ بنود UJ — كل موديول بيرجّع false لو المسار مش بتاعه
   if (await require('./i18nlists').route(ctx)) return;   // UJ-I18N-5: قيم قوايم meta بالإنجليزي
   if (await require('./docsen').route(ctx)) return;   // UJ-I18N-7: نسخة إنجليزية للمستند
+  if (await require('./opproject').route(ctx)) return;   // بند ٤٩: نقلات المشروع وفلوسه (GET /api/projects/<code>/trips)
   if (await require('./maintorders').route(ctx)) return;   // UJ-MT-03: أمر صيانة
   // 2026-12-21 (بناء ٦ بنود): كل موديول بيرجّع false لو المسار مش بتاعه
   if (await require('./loadboard').route(ctx)) return;   // لوحة أحمال للملاك: حمل متاح + أخذ بموافقة
