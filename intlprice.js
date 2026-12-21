@@ -78,15 +78,9 @@ function xlsx(rows, sheetName = 'أسعار النقل الدولي') {   // row
 const HEAD = ['من', 'الدولة', 'إلى', 'نوع الشاحنة', 'السعر', 'العملة', 'ملاحظات'];
 const SAMPLE = [['القاهرة', 'السعودية', 'جدة', 'تريلا ستارة', 3200, 'دولار', 'شامل العبّارة'], ['الإسكندرية', 'ليبيا', 'بنغازي', 'تريلا فرش', 2400, 'دولار', ''], ['أسوان', 'السودان', 'الخرطوم', 'تريلا جوانب', 2800, 'دولار', '']];
 // ---- CSV / لصق من Excel (فاصلة أو ; أو Tab) ----
-function csvRows(text) {
-  text = String(text || '').replace(/^﻿/, ''); const first = text.split(/\r?\n/)[0] || ''; const sep = first.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
-  const rows = []; let row = [], cell = '', q = false;
-  for (let i = 0; i < text.length; i++) { const ch = text[i];
-    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; continue; }
-    if (ch === '"') q = true; else if (ch === sep) { row.push(cell); cell = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; } else cell += ch; }
-  if (cell || row.length) { row.push(cell); rows.push(row); }
-  return rows;
-}
+// 2026-12-21: القارئ نفسه اتنقل لـcsvrows.js (من غير require لـdb) عشان الموديولات الجديدة تقرأ CSV
+// في التيستات من غير ما تفتح قاعدة. نفس الدالة بالحرف، والتصدير هنا زي ما هو.
+const csvRows = require('./csvrows').csvRows;
 // الأسطر الخام → أسطر أسعار (يتعرف على العناوين بالعربي أو الإنجليزي، ولو لا عناوين يأخذ الترتيب: من، الدولة، إلى، نوع التريلا، السعر، العملة، ملاحظات)
 function toPrices(raw) {
   raw = raw.map(r => r.map(clean)).filter(r => r.some(Boolean)); if (!raw.length) return { rows: [], errors: ['الشيت فاضي'] };

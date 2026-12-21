@@ -377,7 +377,7 @@ const MAP = {
 "هذه الصفحة لحسابات الوكلاء فقط":"This page is for agent accounts only",
 "السجل غير موجود":"The record was not found",
 "نوع التقييم غلط":"The rating type is wrong",
-"هذا الرقم له حساب بالفعل. سجّل الدخول، ولو نسيت كلمة المرور تواصل معنا.":"This number already has an account. Sign in; if you forgot your password, contact us.",
+"هذا الرقم له حساب بالفعل. سجّل الدخول، ولو نسيت كلمة المرور تواصل معنا.":"This number already has an account. Sign in, and if you forgot your password contact us.",
 "حسابك لا يزال بانتظار مراجعة الشركة. سيُفعَّل بمجرد المراجعة.":"Your account is still awaiting the company's review. It will be activated once reviewed.",
 "حساب شريك من غير منح. المالك يظبط صلاحياته من شاشة الشركاء.":"A partner account with no grants. The owner sets its permissions from the partners screen.",
 "هذا الطلب ليس لك":"This request is not yours",
