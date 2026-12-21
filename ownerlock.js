@@ -119,6 +119,9 @@ function guardChange(opCode, changedFields, u) {
   if (!l) return { ok: true };
   const hit = (changedFields || []).filter((f) => FIELDS.includes(f));
   if (!hit.length) return { ok: true, locked: true, amount: N(l.amount) };
+  // 2026-12-21: warngate — off بيحافظ على السلوك القديم (يرمي)، warn بيسجل وبيعدي، block بيرمي.
+  const _g = require('./warngate').gate('ownerlock', true, opCode, { fields: hit, amount: N(l.amount), currency: l.currency, version: l.version });
+  if (_g.ok !== false) return { ok: true, mode: _g.mode, would_block: !!_g.would_block, locked: true, amount: N(l.amount) };
   throw err('حق صاحب العربية مقفول من التحميل بمبلغ ' + N(l.amount).toLocaleString('en-US') + ' ' + l.currency +
     ' (نسخة ' + l.version + '). التعديل محتاج إعادة فتح بسبب من مدير النظام أو مسؤول الحسابات. الحقول: ' + hit.join('، '),
     400, 'OWNER_LOCKED');

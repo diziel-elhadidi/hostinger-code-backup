@@ -423,7 +423,11 @@ function ownsTruck(truck, ownerParty) {
 function isOwnerOf(truck, user) {
   if (!user) return false;
   if (['admin', 'executive'].includes(String(user.role || ''))) return true;
-  return !!user.party && ownersOfTruck(truck).includes(String(user.party));
+  const own = !!user.party && ownersOfTruck(truck).includes(String(user.party));
+  // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
+  const g = require('./warngate').gate('linking_owner', !own, String(truck || ''), { user: user.username || '', party: user.party || '' });
+  if (g.ok === false) return false;
+  return own || !!g.would_block;
 }
 // 2026-12-15 (قرار محمد): التفويض باسم المالك فقط — لا سلسلة تفويض، والإزالة فورية.
 function isRealOwner(truck, user) { return !!(user && user.party && ownersOfTruck(truck).includes(String(user.party))); }
@@ -448,9 +452,15 @@ function canManage(truck, user, scope) { return managerScopes(truck, user).inclu
 function canApprovePayment(trip, user) {
   if (!trip) return { ok: false, why: 'لا رحلة' };
   const dc = driverCodeOf(user);
-  if (dc && String(trip.driver || '') === dc) return { ok: false, why: 'فصل المهام: السواق ما يعتمدش مدفوعاته هو نفسه — القرار للمالك', code: 'self_approval' };
-  if (!canManage(trip.truck, user, 'payments')) return { ok: false, why: 'لست مدير مدفوعات على هذه العربية', code: 'not_manager' };
-  return { ok: true };
+  const self = !!(dc && String(trip.driver || '') === dc);
+  const notMgr = !canManage(trip.truck, user, 'payments');
+  // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
+  const g = require('./warngate').gate('linking_pay', self || notMgr, String(trip.code || trip.truck || ''), { driver: trip.driver || '', user: (user && user.username) || '', self: self, not_manager: notMgr });
+  if (g.ok === false) {
+    if (self) return { ok: false, why: 'فصل المهام: السواق ما يعتمدش مدفوعاته هو نفسه — القرار للمالك', code: 'self_approve' };
+    return { ok: false, why: 'لست مدير مدفوعات على هذه العربية', code: 'not_manager' };
+  }
+  return { ok: true, mode: g.mode, would_block: !!g.would_block };
 }
 // المالك يربط نفسه سائقًا على عربيته من غير موافقة أحد (هو الأصيل). سجل السائق نفسه يُعمل من البوابة.
 function selfDriverLink({ truck, user, ip }) {

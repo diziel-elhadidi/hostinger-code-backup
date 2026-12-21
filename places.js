@@ -105,10 +105,15 @@ function canSeeOpDocs(u, op) {
   if (!u || !op) return false;
   if (['admin', 'executive', 'operations', 'accountant', 'data', 'sales'].includes(u.role)) return true;
   const open = ACTIVE_OPS.includes(op.status);
-  if (!open) return false;
-  if (u.role === 'driver') return String(op.driver || '') === String(u.party || '');
-  if (u.role === 'portal') { const p = String(u.party || ''); return !!p && (String(op.client || '') === p || String(op.supplier || '') === p); }
-  return false;
+  let allow = false;
+  if (open) {
+    if (u.role === 'driver') allow = String(op.driver || '') === String(u.party || '');
+    else if (u.role === 'portal') { const p = String(u.party || ''); allow = !!p && (String(op.client || '') === p || String(op.supplier || '') === p); }
+  }
+  // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
+  const g = require('./warngate').gate('places_docs', !allow, String(op.code || ''), { role: u.role, party: u.party || '', status: op.status || '' });
+  if (g.ok === false) return false;
+  return allow || !!g.would_block;
 }
 
 

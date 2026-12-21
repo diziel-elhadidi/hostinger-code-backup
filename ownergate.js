@@ -51,7 +51,10 @@ function checkTruck(code) {
   const out = checkPayload(row);
   out.truck = row.code;
   out.plate = row.head_plate || '';
-  return out;
+  // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
+  const _g = require('./warngate').gate('ownergate', out.ok === false, row.code, { violations: (out.violations || []).map((v) => v.code) });
+  if (_g.ok === false) return out;
+  return Object.assign({}, out, { mode: _g.mode, would_block: !!_g.would_block, ok: true });
 }
 
 // قايمة العربيات المخالفة للقاعدة — للعرض والمراجعة

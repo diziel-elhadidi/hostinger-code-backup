@@ -11,6 +11,18 @@
 const D = require('./db');
 
 const PCT = { deposit: 10, on_arrival: 50, before_unload: 40 };
+// 2026-12-21 (تدقيق + أمر main): الوضع من الإعداد payplan_gate_mode — off (افتراضي) / warn / block.
+// off: البوابة مش شغالة (زي النهاردة). warn: بيسجّل كل نقلة كانت هتترفض (رقم النقلة + العربون + العميل)
+// من غير ما يمنع. block: يمنع تحريك العربية قبل تسجيل العربون.
+const MODES = ['off', 'warn', 'block'];
+const DEF_MODE = 'block';   // 2026-12-21 (قرار محمد): بوابة العربون block من الأول
+const KEY = 'payplan_gate_mode';
+function mode() {
+  let v = '';
+  try { v = String((D.getSettings() || {})[KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
+  if (!MODES.includes(v)) v = String(process.env.PAYPLAN_GATE_MODE || '').trim().toLowerCase();
+  return MODES.includes(v) ? v : DEF_MODE;
+}
 const LABELS = { deposit: 'عربون حجز (١٠٪)', on_arrival: 'عند وصول العربية (٥٠٪)', before_unload: 'قبل التفريغ (٤٠٪)' };
 const ST = { due: 'مستحقة', paid: 'مدفوعة', late: 'متأخرة', refunded: 'مردود', credit: 'رصيد' };
 const ACTIVE_OPS = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
@@ -74,13 +86,69 @@ function depositPaid(opCode) {
   const d = rows.find((x) => x.key === 'deposit');
   return !!d && d.status === ST.paid;
 }
-// البوابة: النقلة ماتتحركش من غير العربون
-function canStart(opCode) {
-  ensure();
-  const rows = planFor(opCode);
-  if (!rows.length) return { ok: true, why: 'مفيش خطة — مش بنمنع' };
-  if (depositPaid(opCode)) return { ok: true };
-  return { ok: false, why: 'العربون ١٠٪ لسه مش مدفوع — النقلة ماتتحركش قبل تحصيله.', deposit: rows.find((x) => x.key === 'deposit') };
+// 2026-12-21 (قرار محمد): ترحيل لمرة واحدة — النقلات الشغالة وقت الترحيل تتعلّم grandfathered وتعدي،
+// وأي نقلة جديدة بعد الترحيل لازم عربونها يبقى مسجل. الترحيل بمعرّف دفعة ووقت وسجل تدقيق، ومابيتكررش.
+function grandfatherTable() {
+  D.db.exec(`CREATE TABLE IF NOT EXISTS dz_payplan_grandfather (
+    op_code TEXT PRIMARY KEY, batch TEXT NOT NULL, at TEXT NOT NULL, by TEXT)`);
+}
+function isGrandfathered(opCode) {
+  try { grandfatherTable(); return !!D.db.prepare('SELECT 1 FROM dz_payplan_grandfather WHERE op_code=?').get(String(opCode || '')); } catch (e) { return false; }
+}
+function migrate(opts) {
+  ensure(); grandfatherTable(); opts = opts || {};
+  const key = 'payplan_backfill_done';
+  let done = ''; try { done = String((D.getSettings() || {})[key] || ''); } catch (e) { done = ''; }
+  if (done && !opts.force) return { skipped: true, batch: done };
+  const batch = String(opts.batch || ('bf-' + new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)));
+  const at = now(), by = String(opts.by || 'system:payplan-backfill');
+  const rows = D.db.prepare("SELECT code FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل','في الطريق')").all();
+  const ins = D.db.prepare('INSERT OR IGNORE INTO dz_payplan_grandfather(op_code,batch,at,by) VALUES(?,?,?,?)');
+  let n = 0;
+  D.tx(() => { for (const r of rows) n += ins.run(String(r.code), batch, at, by).changes; });
+  try { D.setSetting(key, batch); } catch (e) { }
+  try { D.audit(by, 'payplan_backfill', 'operations', batch, { grandfathered: n, batch: batch, at: at, rule: 'active trips at migration time pass without deposit' }); } catch (e) { }
+  return { skipped: false, batch: batch, grandfathered: n, at: at };
+}
+
+// سجل الرفض المحتمل (وضع warn) — رقم النقلة + العربون + العميل، عشان نقيس قبل ما نمنع
+function warnLog(op, dep, why) {
+  try {
+    D.db.exec(`CREATE TABLE IF NOT EXISTS dz_payplan_warn (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, op_code TEXT NOT NULL, party TEXT, deposit_amount REAL,
+      paid_amount REAL, trip_status TEXT, at TEXT)`);
+    const party = (() => { try { const f = op && op.offer ? D.db.prepare('SELECT client FROM offers WHERE code=?').get(op.offer) : null; return (f && f.client) || ''; } catch (e) { return ''; } })();
+    D.db.prepare('INSERT INTO dz_payplan_warn(op_code,party,deposit_amount,paid_amount,trip_status,at) VALUES(?,?,?,?,?,?)')
+      .run(String((op && op.code) || ''), String(party || ''), N(dep && dep.amount), N(dep && dep.paid_amount), String((op && op.status) || ''), now());
+    D.audit('النظام', 'payplan_warn_would_block', 'operations', String((op && op.code) || ''), { party, deposit: N(dep && dep.amount), why: why || null });
+  } catch (e) { }
+}
+function warnCount() {
+  try { return D.db.prepare('SELECT COUNT(*) c FROM dz_payplan_warn').get().c; } catch (e) { return 0; }
+}
+// البوابة: النقلة ماتتحركش من غير العربون — الوضع من payplan_gate_mode
+function canStart(opCode, opts) {
+  ensure(); opts = opts || {};
+  // أمان النشر: لو الترحيل ماجراش لسه، بيتعمل هنا أول مرة قبل أي حكم — عشان مفيش نقلة شغالة تتقفل قبل الترحيل.
+  try { if (!String((D.getSettings() || {}).payplan_backfill_done || '')) migrate({ by: 'system:payplan-auto-backfill' }); } catch (e) { }
+  const md = mode();
+  const code = String(opCode || '');
+  if (md === 'off') return { ok: true, mode: 'off' };
+  if (isGrandfathered(code)) return { ok: true, mode: md, grandfathered: true };
+  const rows = planFor(code);
+  if (!rows.length) return { ok: true, mode: md, why: 'مفيش خطة — مش بنمنع' };
+  const dep = rows.find((x) => x.key === 'deposit');
+  if (dep && dep.status === ST.paid) return { ok: true, mode: md };
+  const op = (() => { try { return D.db.prepare('SELECT * FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
+  // استثناء مسؤول مالي بسبب مكتوب ≥٥ حروف — بيتسجل في التدقيق باسمه. مفيش استثناء صامت.
+  const reason = String(opts.reason || '').trim();
+  const who = opts.actor || null;
+  if (reason.length >= 5 && who && (() => { try { return require('./scope').moneyBoss(who); } catch (e) { return false; } })()) {
+    try { D.audit((who && who.username) || 'system', 'payplan_override', 'operations', code, { reason: reason, deposit: N(dep && dep.amount), by: (who && who.username) || '' }); } catch (e) { }
+    return { ok: true, mode: md, overridden: true, reason: reason };
+  }
+  if (md === 'warn') { warnLog(op, dep, 'العربون ١٠٪ مش مسجل مدفوع'); return { ok: true, mode: 'warn', would_block: true, why: 'كانت هتترفض: العربون ١٠٪ مش مسجل مدفوع.', deposit: dep }; }
+  return { ok: false, mode: 'block', why: 'العربون ١٠٪ لسه مش مدفوع — سجّل التحصيل الأول.', deposit: dep };
 }
 // الإلغاء: بيرجّع الحالة والقرار والسبب
 function cancel(opCode, opts) {
@@ -113,11 +181,11 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid }) {
   const READ = ['admin', 'executive', 'accountant', 'fin_mgr', 'operations', 'ops_mgr', 'sales_mgr'];
   const WRITE = ['admin', 'accountant', 'fin_mgr'];
   const role = String(u.role || '');
-  if (method === 'GET' && p[1]) { if (!READ.includes(role)) throw forbid('ليس من صلاحيتك.'); return send(res, 200, { ok: true, plan: planFor(p[1]), can_start: canStart(p[1]) }), true; }
+  if (method === 'GET' && p[1]) { if (!READ.includes(role)) throw forbid('ليس من صلاحيتك.'); return send(res, 200, { ok: true, plan: planFor(p[1]), can_start: canStart(p[1]), gate_mode: mode(), warn_count: warnCount() }), true; }
   if (method === 'POST' && p[1] === 'build') { const b = await readBody(req, 4096); if (!WRITE.includes(role) && !READ.includes(role)) throw forbid('ليس من صلاحيتك.'); return send(res, 200, { ok: true, plan: planFor(String(b.op_code || '')) }), true; }
   if (method === 'POST' && p[1] === 'mark') { const b = await readBody(req, 4096); if (!WRITE.includes(role)) throw forbid('تحصيل الدفعات للمحاسبة والمالية بس.'); return send(res, 200, { ok: true, line: mark(b.id, String(b.status || ST.paid), b) }), true; }
   if (method === 'POST' && p[1] === 'cancel') { const b = await readBody(req, 4096); if (!WRITE.includes(role)) throw forbid('قرار الإلغاء للمحاسبة والمالية بس.'); return send(res, 200, Object.assign({ ok: true }, cancel(String(b.op_code || ''), b))), true; }
   throw bad('مسار غير معروف.');
 }
 
-module.exports = { route, ensure, planFor, mark, canStart, depositPaid, cancel, tripTotal, PCT, ST };
+module.exports = { route, ensure, planFor, mark, canStart, depositPaid, cancel, tripTotal, PCT, ST, mode, warnCount, warnLog, migrate, isGrandfathered, MODES, KEY, DEF_MODE };

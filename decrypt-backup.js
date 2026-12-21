@@ -42,8 +42,15 @@ try {
     finish(fmt);
   } else {
     const ZIP = require('./zipaes');
-    if (!pw) { console.error('النسخة تحتاج كلمة السر: مرّرها كوسيط أو DZ_BK_PW'); process.exit(1); }
-    if (typeof ZIP.isDzbk === 'function' && typeof ZIP.decryptDzbk === 'function' && ZIP.isDzbk(buf)) { fmt = 'dzbk v2 (PBKDF2-SHA256)'; out = ZIP.decryptDzbk(buf, pw); finish(fmt); }
+    // 2026-12-21 (تدقيق): كان بينادي دالتين مش موجودين في zipaes.js خالص، فنسخ DZBK2 كانت بتطلع
+    // «صيغة غير معروفة». الصيغة دي ملك bkcrypto.js (DZBK2 بمفتاح ملف مغلّف بالمفتاح العام).
+    if (buf.subarray(0, 5).toString() === 'DZBK2') {
+      const kf = String(process.env.DZ_PRIVATE_KEY_FILE || '').trim();
+      if (!kf) { console.error('نسخة DZBK2 محتاجة المفتاح الخاص: DZ_PRIVATE_KEY_FILE=<private.pem> (السيرفر مش بيحتفظ بيه)'); process.exit(1); }
+      fmt = 'dzbk v2 (DZBK2, مفتاح ملف مغلّف بالمفتاح العام)';
+      out = require('./bkcrypto').decryptKey2WithPrivate(buf, fs.readFileSync(kf, 'utf8'));
+      finish(fmt);
+    } else if (!pw) { console.error('النسخة تحتاج كلمة السر: مرّرها كوسيط أو DZ_BK_PW'); process.exit(1); }
     else if (buf.length > 4 && buf.readUInt32LE(0) === 0x04034b50) {
       fmt = 'zip (WinZip AE-2)';
       out = ZIP.decryptZip(buf, pw);

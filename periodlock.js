@@ -57,7 +57,13 @@ function isLocked(date) {
   if (!/^\d{4}-\d{2}$/.test(m)) return false;
   try { return !!D.db.prepare('SELECT 1 FROM period_locks WHERE month=?').get(m); } catch (e) { return false; }
 }
-function assertOpen(date) { if (isLocked(date)) { const e = new Error(MSG); e.status = 400; e.code = 'PERIOD_LOCKED'; throw e; } return true; }
+function assertOpen(date) {
+  // 2026-12-21: warngate — off (افتراضي) بيحافظ على السلوك القديم بالحرف.
+  const _m = String(date || '').slice(0, 7);
+  const g = require('./warngate').gate('periodlock', isLocked(date), _m, { date: String(date || ''), month: _m });
+  if (g.ok === false) { const e = new Error(MSG); e.status = 400; e.code = 'PERIOD_LOCKED'; throw e; }
+  return true;
+}
 function months() { try { return D.db.prepare('SELECT month, locked_by, locked_at, note FROM period_locks ORDER BY month DESC').all(); } catch (e) { return []; } }
 
 function pendingIn(month) {

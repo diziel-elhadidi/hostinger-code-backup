@@ -322,6 +322,7 @@ function deleteAccount(kind, code, opts) {
       for (const [c, v] of [['active', 0], ['closed_at', D.now()], ['anonymized_at', D.now()], ['must_change', 0], ['phone_verified', 0], ['email_verified', 0], ['totp_enabled', 0]]) if (has('users', c)) { sets.push(`"${c}"=?`); vals.push(v); }
       for (const f of ['name', 'email', 'phone', 'totp_secret', 'totp_recovery', 'totp_last', 'google_sub', 'prefs', 'last_login', 'hash', 'salt', 'party', 'employee']) if (has('users', f)) { sets.push(`"${f}"=${f === 'name' ? '?' : 'NULL'}`); if (f === 'name') vals.push(TOMB(c.code)); }
       db.prepare(`UPDATE users SET ${sets.join(',')} WHERE id=?`).run(...vals, id);
+      try { require('./sessionkill').killAll(D, id, 'account_delete'); } catch (e) { }   // 2026-12-21: توكنات التحديث تُلغى مع الحساب
       res.users++;
     }
 

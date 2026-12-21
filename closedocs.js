@@ -53,7 +53,12 @@ function review(opCode) {
 // بوابة الإقفال: بترفض بسبب المستندات الإجبارية بس — النزاع المفتوح مش سبب رفض
 function assertClose(opCode) {
   const r = review(opCode);
-  if (!r.can_close) { const e = new Error(r.why); e.status = 400; e.code = 'DOCS_BLOCKING'; e.review = r; throw e; }
+  if (!r.can_close) {
+    // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
+    const _g = require('./warngate').gate('closedocs', true, String(opCode || ''), { why: r.why });
+    if (_g.ok === false) { const e = new Error(r.why); e.status = 400; e.code = 'DOCS_BLOCKING'; e.review = r; throw e; }
+    return Object.assign({}, r, { mode: _g.mode, would_block: true });
+  }
   return r;
 }
 
