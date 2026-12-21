@@ -9,11 +9,13 @@ function mk(tag) {
   // 2026-12-19: نفس القاعدة في المكانين — الـCI بياخد dz-test-* تحت os.tmpdir() (=RUNNER_TEMP)،
   // وعلى السيرفر بياخد restore-drill-* تحت شجرة التيست (الاسمين هما اللي envguard.isDrillDir بيقبلهم).
   let d;
+  const rnd = () => Math.random().toString(36).slice(2, 8);
   if (String(process.env.DZ_ENVGUARD_CI || '') === '1' || !fs.existsSync(DRILL_ROOT)) {
-    d = fs.mkdtempSync(path.join(os.tmpdir(), 'dz-test-' + t + '-'));
+    d = path.join(os.tmpdir(), 'dz-test-' + t + '-' + rnd());
   } else {
-    d = fs.mkdtempSync(path.join(DRILL_ROOT, 'restore-drill-' + t + '-'));
+    d = path.join(DRILL_ROOT, 'restore-drill-' + t + '-' + rnd());
   }
+  fs.mkdirSync(d, { recursive: true });
   try { fs.writeFileSync(path.join(d, '.drill'), ''); } catch (e) { }
   return d;
 }

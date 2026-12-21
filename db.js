@@ -612,7 +612,9 @@ function isTestRow(e, code) { if (!TEST_ENTITIES.includes(e) || !code) return fa
 // ---- TEST-VIEW: D.noTest(table, alias) → " AND COALESCE(a.is_test,0)=0 " (منقولة من ops db.js:360-362، ١١ ديسمبر) ----
 // على بيئة التيست ترجع سلسلة فارغة (مثل scope.testAllowed)، والجدول من غير العمود ترجع سلسلة فارغة أيضًا
 function hasTestCol(t) { const k = String(t); try { return !!tableHasIsTest(k); } catch (e) { return false; } }
-function noTest(table, alias) { if (isTestEnv()) return ''; const a = alias || table; return hasTestCol(table) ? ` AND CAST(COALESCE(${a}.is_test,0) AS REAL)=0 ` : ''; }
+// 2026-12-21 (قرار main): توحيد الفلتر — noTest بقى بيتبع نفس مفتاح testFilterOn() بدل ما يفلتر لوحده.
+// المفتاح مقفول افتراضيًا = صفوف الاختبار ظاهرة زي باقي الشاشات، وكل نداءات noTest بتتفق مع بعض.
+function noTest(table, alias) { if (isTestEnv() || !testFilterOn()) return ''; const a = alias || table; return hasTestCol(table) ? ` AND CAST(COALESCE(${a}.is_test,0) AS REAL)=0 ` : ''; }
 function allRows(e) { return db.prepare(`SELECT * FROM "${e}" ORDER BY id`).all(); }
 function getRow(e, code) { return db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code); }
 

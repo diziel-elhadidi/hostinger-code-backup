@@ -17,7 +17,7 @@ ok(dz.today('2026-07-15T21:30:00Z') === '2026-07-16', 'الصيف: ٢٣:٣٠ ا�
 ok(dz.addDays('2026-12-31', 1) === '2027-01-01', 'addDays بيتعامل مع آخر السنة');
 
 // ---------- ٢) مواضع السيرفر ----------
-const serverFiles = ['bol.js','termsstamp.js','portal.js','invites.js','landing-rfq.js','email.js','site.js','contractgate.js','deptplan.js','docs/build.js','assist.js','server.js','app.js'];
+const serverFiles = ['bol.js','termsstamp.js','portal.js','invites.js','landing-rfq.js','email.js','site.js','contractgate.js','deptplan.js','docs/build.js','assist.js','server.js','public/app.js'];   // 2026-12-21: app.js في public/ — كان بيدوّر عليه في الجذر
 const raw = /new Date\(\)\.toISOString\(\)\.slice\(0, 10\)/;
 const offenders = [];
 for (const f of serverFiles) {

@@ -18,7 +18,8 @@ try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, f
 
 const D = require('../db');
 const PT = require('../paytransfer');
-const APP = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+// 2026-12-21: app.js في public/ — التيست كان بيقرا من الجذر فكان بيفشل ENOENT دايمًا
+const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 
 PT.ensure();
 const CH = PT.channels()[0];
