@@ -94,7 +94,7 @@ function rowsFromInput(b) {
 function ctxOf() {
   const x = DB();
   let parties = [];
-  try { parties = x.db.prepare('SELECT code, name FROM parties').all(); } catch (e) { parties = []; }
+  try { parties = x.db.prepare('SELECT code, name FROM parties WHERE 1=1' + x.noTest('parties')).all(); } catch (e) { parties = []; }
   const byCode = new Map(), byName = new Map();
   for (const p of parties) { byCode.set(String(p.code || '').trim().toUpperCase(), p.code); byName.set(norm(p.name), p.code); }
   return { byCode, byName };

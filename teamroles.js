@@ -52,7 +52,7 @@ function create(deps) {
   /* تقرير مسؤول التقارير 9:00 — أرقام اليوم من الداتابيز، ومفيش رقم من غير مصدر */
   function dailyReport(day) {
     const q = (sql, ...a) => { try { return db.prepare(sql).get(...a) || {}; } catch (e) { return { _err: String(e.message || e) }; } };
-    const r = q("SELECT (SELECT count(*) FROM operations op JOIN offers f ON f.code=op.offer WHERE f.date=? ) AS trips, (SELECT count(*) FROM tasks WHERE status NOT IN ('منفذ','منفذة','مكتملة')) AS open_tasks", day);
+    const r = q("SELECT (SELECT count(*) FROM operations op JOIN offers f ON f.code=op.offer WHERE f.date=?" + db.noTest('operations','op') + " ) AS trips, (SELECT count(*) FROM tasks WHERE status NOT IN ('منفذ','منفذة','مكتملة')) AS open_tasks", day);
     return { kind: 'daily_report', day, trips: r.trips ?? null, open_tasks: r.open_tasks ?? null, source: 'db', at: now().toISOString() };
   }
 
@@ -66,7 +66,7 @@ function create(deps) {
   /* تقرير مسؤول المتابعة 9:30 — أسماء ومتابعات بس، بدون مبالغ */
   function followupReport(day) {
     const q = (sql) => { try { return db.prepare(sql).get() || {}; } catch (e) { return { _err: String(e.message || e) }; } };
-    const r = q("SELECT (SELECT count(*) FROM followups WHERE due<=date('now')) AS due, (SELECT count(*) FROM parties WHERE type LIKE '%عميل%' AND COALESCE(status,'')='نشط') AS standing");
+    const r = q("SELECT (SELECT count(*) FROM followups WHERE due<=date('now')) AS due, (SELECT count(*) FROM parties WHERE type LIKE '%عميل%' AND COALESCE(status,'')='نشط'" + db.noTest('parties') + ") AS standing");
     return { kind: 'followup_report', day, due: r.due ?? null, standing: r.standing ?? null, amounts: null, source: 'db', at: now().toISOString() };
   }
 
