@@ -195,7 +195,7 @@ function taskLeads(def) {
 // التسويق: محتوى معاده عدى ومااتنشرش.
 function taskContent(def) {
   if (!hasTable('content_items')) return { scanned: 0, made: 0, error: null, skipped: ['الجدول مش موجود'] };
-  const rows = rowsOf("SELECT id, title, channel, status, scheduled_at FROM content_items WHERE COALESCE(scheduled_at,'')<>'' AND scheduled_at<=? AND COALESCE(published_at,'')='' LIMIT 50", today());
+  const rows = rowsOf("SELECT id, title, channel, status, scheduled_at FROM content_items WHERE COALESCE(scheduled_at,'')<>'' AND scheduled_at<=? AND COALESCE(published_at,'')=''" + D.noTest('content_items') + " LIMIT 50", today());
   let made = 0;
   for (const r of rows) {
     if (propose(def, { kind: 'content_late', ref_entity: 'content_items', ref_code: String(r.id), score: 1,
