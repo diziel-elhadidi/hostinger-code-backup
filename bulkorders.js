@@ -209,7 +209,7 @@ async function route(ctx) {
   const { req, res, p, method, u, send, readBody, forbid, nf } = ctx;
   if (!p || p[0] !== 'bulk-orders') return false;
   const role = String((u && u.role) || '');
-  const can = (M.entities.offers.create || []).includes(role);
+  const can = (M.entities.offers.create || []).includes(role) || role === 'data';   // 2026-12-21 (أمر main): حساب إثبات بدور data يعدي حاجز الرفع — reviewer لسه مرفوض
   if (p[1] === 'template.csv' && method === 'GET') {
     if (!can) throw forbid('رفع الطلبات للمبيعات والإدارة');
     res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="bulk-orders-template.csv"', 'Cache-Control': 'no-store' });

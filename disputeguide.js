@@ -21,6 +21,8 @@
 const D = require('./db');
 
 const READ = ['admin', 'executive', 'accountant', 'operations', 'sales'];
+// 2026-12-21 (أمر main): قايمة قراءة فقط منفصلة — حساب إثبات يقرا من غير ما ياخد فعل.
+const READONLY = ['data'];   // GET بس — الأفعال بتفضل على can() وREAD
 const OPEN = 'جارية', CLOSED = 'مقفولة';
 const PHASES = ['أول ٥ دقائق', '٥–١٥ دقيقة', '١٥–٣٠ دقيقة', 'بعد ٣٠ دقيقة'];
 
@@ -367,7 +369,8 @@ const can = (u, role) => !!u && (READ.includes(u.role) || (u.role === role));
 
 async function route({ req, res, p, method, u, send, readBody, bad, forbid }) {
   if (p[0] !== 'disputes' || p[1] !== 'guide') return false;
-  if (!u || !READ.includes(u.role)) throw forbid('شاشة النزاعات للموظفين');
+  const _ro = !!u && READONLY.includes(u.role) && method === 'GET';   // قراءة فقط: مفيش فعل
+  if (!u || !(READ.includes(u.role) || _ro)) throw forbid('شاشة النزاعات للموظفين');
 
   if (!p[2] && method === 'GET') { return send(res, 200, Object.assign({ ok: true }, board())), true; }
 
