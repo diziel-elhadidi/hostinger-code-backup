@@ -416,7 +416,10 @@ function computeAll(opts) {
     try { const _rv = require('./tripsplit').resolve(o.code); o.rates_source = _rv.source; o.rates_pct = _rv.pct_text;
       if (hasC) { const _ovp = _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_pct: _rv.pct.diesel_margin_pct, agent_pct: _rv.pct.agent_commission_pct } : null;
         const _sp = require('./pricelayer').splitPrice(round2(N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0)), 'single', null, 0, _ovp);
-        if (_sp && _sp.ok) { o.truck_take = _sp.cost_budget; o.dizel_take = _sp.dizel_take; o.agent_take = _sp.agent; } } } catch (e) { }
+        if (_sp && _sp.ok) { o.truck_take = _sp.cost_budget; o.dizel_take = _sp.dizel_take; o.agent_take = _sp.agent;
+          // 2026-12-21 (قرار محمد): فاتورة المورد = نصيب العربية + الوكيل، وضريبتها مدخلات على إجمالي الفاتورة.
+          o.s_inv_base = round2(_sp.cost_budget + _sp.agent);
+          o.s_vat_amt = round2(o.s_inv_base * (N(o.c_vat_rate) > 0 ? N(o.c_vat_rate) : N(S.vat_rate))); } } } catch (e) { }
     // FIX(camt-live): o.camt كان داخل تعليق فلم يكن يُحسب
     o._clinked = paid(M.PAY_C, x => x.party === o.client && x.cur === cc); o.camt = o._clinked;
     o.kinv = o._due && kx ? round2(o.commission_amt + o.k_vat_amt) : (kx ? 0 : null); o._klinked = kx ? paid(M.PAY_C, x => x.party === o.client && x.cur === kc) : 0; o.kamt = kx ? o._klinked : null;

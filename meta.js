@@ -298,6 +298,7 @@ const entities = {
     fields:[
       F('code','الكود','text',{auto:true,w:90}), F('name','الاسم','text',{req:true,w:200}), F('name_ar','الاسم (عربي)','text',{w:180}), F('name_en','الاسم (إنجليزي)','text',{w:180}), F('type','النوع','select',{opts:'party_types',req:true,imm:true,filter:'select'}), F('trusted','عميل موثوق (آجل / قسط)','select',{opts:['نعم','لا'],hint:'لما تبقى «نعم» العميل يقدر يطلب آجل أو قسط. القرار للستاف بس، ومش بيظهر للعميل في أي شاشة.'}),
       F('supplier_class','تصنيف المورد','select',{opts:'supplier_classes',filter:'select',dep:{k:'type',v:['مورد']},hint:'«عام» = شركة نقل مرخّصة (سجل تجاري + رخصة نقل بري). «فرد» = مالك عربية بصفته الشخصية (رقم قومي). «خدمة» = مزود خدمة (قطع غيار/سولار/زيوت..) مش ناقل. إجباري عند إنشاء مورد جديد.'}),
+      F('tax_no','الرقم الضريبي','text',{group:'more',hint:'الرقم الضريبي للمورد/العميل — لازم لفاتورة ضريبية صحيحة ولحساب ضريبة المدخلات.'}),
       F('transport_license','رخصة النقل البري','text',{group:'more',dep:{k:'supplier_class',v:['عام']}}),
       F('transport_license_exp','انتهاء رخصة النقل البري','date',{group:'more',dep:{k:'supplier_class',v:['عام']},hint:'بند ٢: بمجرد تجاوز التاريخ لا يُسند هذا الناقل لأي نقلة (لا مهلة سماح). وإشعارات ٣٠/١٥/٧/يوم قبل التاريخ.'}),
       F('commercial_reg','السجل التجاري','text',{group:'more',dep:{k:'supplier_class',v:['عام','خدمة']}}),
