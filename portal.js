@@ -929,6 +929,12 @@ async function route(ctx) {
 
   if (p[0] === 'portal') {
     if (u.role !== ROLE) throw forbid('هذه الصفحة لحسابات الأطراف فقط');
+    // بند ٤١٤: طلبات تعديل العميل بعد التسعير/التعاقد (reqchange.js) — العميل ينشئ ويقرأ طلباته هو بس
+    if (p[1] === 'request-changes' && !p[2]) {
+      const RC = require('./reqchange'); const xr = context(u); if (!xr) throw nf('الطرف المرتبط بالحساب غير موجود');
+      if (method === 'POST') return send(res, 200, { ok: true, row: RC.create(await readBody(req, 20000), xr.p.code, u) }), true;
+      if (method === 'GET') { const qc = (req.url || '').match(/[?&]code=([^&]+)/); return send(res, 200, { rows: RC.rows({ party: xr.p.code, code: qc ? decodeURIComponent(qc[1]) : null }) }), true; }
+    }
     // ---- WP-13: إقرار العميل على دفع العهدة (المسار الإلكتروني من التطبيق) ----
     if (p[1] === 'ops' && p[2] && p[3] === 'custody-ack') {
       if (method !== 'POST') throw nf('طريقة غير مدعومة');
@@ -1766,10 +1772,15 @@ async function route(ctx) {
         const cur = D.getRow('offers', String(p[2])); if (!cur || String(cur.client || '').toUpperCase() !== String(party.code).toUpperCase()) throw nf('الطلب غير موجود');
         // 2026-12-15: طلب بدون حالة مسجلة = قابل للتعديل — ورسالة «خرج من مرحلة التعديل ()» غير مفهومة
         const curSt = String(cur.status || '').trim() || 'جديد';
-        if (!['مسودة', 'جديد', 'ناقص بيانات'].includes(curSt)) throw bad('هذا الطلب خرج من مرحلة التعديل (' + curSt + '). كلّم التشغيل لو محتاج تغيير.');
-        if (String(cur.approval || '') === 'معتمد') throw bad('الطلب اعتمد بالفعل — التعديل يتم من التشغيل.');
-        if (isPriced(cur)) throw bad('الطلب سُعِّر بالفعل — التعديل يتم من التشغيل.');
+        // بند ٤١٤ (قرار محمد ٢١ ديسمبر): بعد التسعير، المواعيد والملاحظات وبيانات المستلم تتعدل مباشرة،
+        // وأي حاجة تلمس المسار/الوزن/البضاعة/السعر بتبقى «طلب تعديل» مكتوب للتشغيل (reqchange.js).
+        const SAFE_AFTER_PRICE = ['pickup_at', 'pickup_mode', 'notes', 'receiver_name', 'receiver_phone', 'receiver_note'];
+        const _safeOnly = Object.keys(b).filter((k) => b[k] != null && b[k] !== '').every((k) => SAFE_AFTER_PRICE.includes(k));
         if (c.R.operations.some(o => o.offer === cur.code && o.status !== 'ملغاة')) throw bad('فُتحت رحلة على هذا الطلب — التعديل يتم من التشغيل.');
+
+        if (!['مسودة', 'جديد', 'ناقص بيانات'].includes(curSt) && !_safeOnly) throw bad('هذا الطلب خرج من مرحلة التعديل (' + curSt + '). كلّم التشغيل لو محتاج تغيير.');
+        if (String(cur.approval || '') === 'معتمد' && !_safeOnly) throw bad('الطلب اعتمد بالفعل — التعديل يتم من التشغيل.');
+        if (isPriced(cur) && !_safeOnly) throw bad('الطلب سُعِّر بالفعل — التعديل يتم من التشغيل.');
         const patch = pick(['weight_kg', 'pieces', 'pallets', 'price_basis', 'unit', 'unit_price', 'special_terms', 'excl_items', 'cargo_l', 'cargo_w', 'cargo_h', 'cargo_overhang', 'from_place', 'to_place', 'cargo', 'cargo_codes', 'cargo_type', 'cargo_type_other', 'receiver_name', 'receiver_phone', 'receiver_note', 'weight_kg', 'pieces', 'pallets', 'parcels', 'return_leg', 'trip_type', 'truck_type', 'pay_method', 'installment_count', 'tons', 'trucks_needed', 'has_custody', 'custody_hint', 'need_waybill', 'notes', 'pickup_mode', 'pickup_at', 'max_load', 'calc', 'country', 'customs_port', 'customs_bearer', 'from_lat', 'from_lng', 'to_lat', 'to_lng', 'from_desc', 'to_desc', 'distance_km', 'distance_kind', 'truck_desc', 'temp_req', 'trailer_len', 'ins_type', 'cargo_value', 'pay_terms', 'advance_pct', 'credit_days', 'custody_amount', 'settle_amount', 'pay_notes', 'pay_due_date', 'credit_kind', 'cargo_codes', 'cargo_safety', 'trip_days', 'det_on', 'det_free_load', 'det_free_unload', 'det_rate', 'det_bearer', 'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'permit_cargo_auth', 'safety_tools', 'expense_bearer', 'qty_plan', 'unload_papers', 'unload_papers_addr', 'unload_papers_cost', 'price_reason']);
         if (b.note != null && !String(b.notes || '').trim()) patch.notes = String(b.note).trim().slice(0, 500);
         if ('cargo_codes' in patch || 'cargo_type' in patch || 'cargo_type_other' in patch) normalizeCargo(patch, bad);
