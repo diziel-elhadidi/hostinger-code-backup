@@ -16,6 +16,10 @@ const EXT_INV = optReq('./invoices.js');
 const EXT_KPI = optReq('./kpi.js'), EXT_CAPACITY = optReq('./capacity.js'), EXT_CSDESK = optReq('./csdesk.js'), EXT_SOP = optReq('./sop.js');
 // 2026-12-20: التحصيل · تغيير/إلغاء العربية (UJ-RP-3 · UJ-OPS-12 · UJ-PAY-01-3 · UJ-TRUCK-16)
 const EXT_COLLECT = optReq('./collect.js'), EXT_OPTRUCK = optReq('./optruck.js');
+// 2026-12-21 (دفعة الميزات السبعة): رفع طلبات بالجملة · تذكير سداد متدرّج · مؤشر أسعار الخطوط ·
+// انحراف السولار · عمر الإطارات · باقات اشتراك العميل · تتبع البالتات والمرتجع
+const EXT_BULK = optReq('./bulkorders.js'), EXT_PAYREM = optReq('./payremind.js'), EXT_RIDX = optReq('./routeindex.js'),
+  EXT_FUELDEV = optReq('./fueldev.js'), EXT_TIRES = optReq('./tires.js'), EXT_CPLANS = optReq('./clientplans.js'), EXT_PALLETS = optReq('./pallets.js');
 const TILEDARK = optReq('./tiledark.js');   // 2026-12-12 (test): بلاطات خريطة غامقة بالعربي — كاش على الديسك + حد للطلبات. تيست فقط، الرجوع: شيل السطرين   // 2026-12-12: الفواتير والتحصيل وسقف الائتمان
 const TRV = require('./taskreview');   // المراجعة على المهام (2026-12-14)
 const SEO = require('./seo'); const { sendErr } = require('./httperr');
@@ -3593,7 +3597,7 @@ const SETTINGS_NOT_SAVED = ['discount_cap', 'maint_intervals', 'equip_kinds', 'e
   // ---- نقطة توسعة (3 ديسمبر 2026): موديولات فريق dashboard في ملفات منفصلة. مكانها قبل مسار الجداول العام لأنه يرفض أي مسار ليس جدولًا. والملف إن لم يوجد يُتجاهل، وأي خطأ آخر داخله يظهر عاديًا ----
   //   /api/bol/*             → bol.js            route(ctx) بترجّع true لو خدمت الطلب
   //   /api/place-profiles/* → placeprofiles.js (وليس /api/places/* لأن places.js يأخذ كل GET /api/places/<أي شيء> ككود مكان)
-  { const mod = p[0] === 'bol' ? EXT_BOL : p[0] === 'place-profiles' ? EXT_PLACEPROF : p[0] === 'deficit' ? EXT_DEFICIT : p[0] === 'invoices' ? EXT_INV : p[0] === 'kpi' ? EXT_KPI : p[0] === 'capacity' ? EXT_CAPACITY : p[0] === 'csdesk' ? EXT_CSDESK : p[0] === 'sop' ? EXT_SOP : p[0] === 'collect' ? EXT_COLLECT : p[0] === 'optruck' ? EXT_OPTRUCK : null;
+  { const mod = p[0] === 'bol' ? EXT_BOL : p[0] === 'place-profiles' ? EXT_PLACEPROF : p[0] === 'deficit' ? EXT_DEFICIT : p[0] === 'invoices' ? EXT_INV : p[0] === 'kpi' ? EXT_KPI : p[0] === 'capacity' ? EXT_CAPACITY : p[0] === 'csdesk' ? EXT_CSDESK : p[0] === 'sop' ? EXT_SOP : p[0] === 'collect' ? EXT_COLLECT : p[0] === 'optruck' ? EXT_OPTRUCK  : p[0] === 'bulk-orders' ? EXT_BULK : p[0] === 'pay-reminders' ? EXT_PAYREM : p[0] === 'route-index' ? EXT_RIDX : p[0] === 'fuel-deviation' ? EXT_FUELDEV : p[0] === 'tires' ? EXT_TIRES : p[0] === 'client-plans' ? EXT_CPLANS : p[0] === 'pallets' ? EXT_PALLETS : null;
     if (mod && await mod.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, HttpErr })) return; }
   if (p[0] === 'tasks' && p[1] === 'by-emp' && method === 'GET') {   // عرض «بالموظف» في شاشة المهام: تجميع قراءة فقط من tasks (assignee · status · proof_kind · updated_at)
     const isOwnerT = (() => { try { return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } })();
