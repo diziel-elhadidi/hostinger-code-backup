@@ -1,44 +1,75 @@
 'use strict';
 // test/uj-proj-trips.test.js — بند ٤٩ (2026-12-21): ربط النقلة بمشروع + جدول نقلات وفلوس المشروع.
 //   node test/uj-proj-trips.test.js
-const { DatabaseSync } = require('node:sqlite');
-const db = new DatabaseSync(':memory:');
+//
+// 2026-12-21 (عيب اتلقط على برود، مرجعه EXNQFEF0J): النسخة الأولى من الاختبار ده كانت بتعمل جدول
+//   operations بإيدها وفيه client_name · client_price · supplier_price كأعمدة **مخزَّنة**. على برود
+//   الأعمدة دي محسوبة (compute.js) ومش موجودة في الجدول، فالاستعلام طلع 500 «no such column: client_name»
+//   والاختبار عدّى لأنه كان بيختبر مخطط مش موجود. دلوقتي الاختبار بيشتغل على مخطط db.js الحقيقي،
+//   وأول حاجة بيتأكد منها إن الأعمدة المحسوبة **مش** على الجدول — يعني لو حد رجّع يقراها من الجدول يفشل.
+const path = require('path'); const fs = require('fs');
+const DIR = path.join(__dirname, '..', '.projtripsdata');
+fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+process.env.DATA_DIR = DIR;
+process.env.NODE_ENV = 'test';
+const egPath = require.resolve('../envguard');
+require.cache[egPath] = { id: egPath, filename: egPath, loaded: true, children: [], paths: [], exports: {
+  ROOTS: {}, assertBoot: () => ({ ok: true }), assertNotProdWrite: () => true, drillActive: () => false,
+  isDrillDir: () => false, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test',
+  check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }),
+} };
+const D = require('../db');
+const db = D.db;
 let fails = 0, checks = 0;
 const ok = (c, l, x) => { checks++; if (c) console.log('✓ ' + l); else { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
+const OP = require('../opproject');
+const cols = (t) => new Set(db.prepare('PRAGMA table_info("' + t + '")').all().map((r) => r.name));
+const ins = (t, o) => { const have = cols(t); const k = Object.keys(o).filter((x) => have.has(x)); if (!k.length) return null; return db.prepare('INSERT INTO "' + t + '" (' + k.map((x) => '"' + x + '"').join(',') + ') VALUES (' + k.map(() => '?').join(',') + ')').run(...k.map((x) => o[x])); };
 
-db.exec('CREATE TABLE operations (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, status TEXT, start_date TEXT, delivery_date TEXT, client_name TEXT, truck TEXT, c_rate REAL, s_rate REAL, client_price REAL, supplier_price REAL, distance_km REAL)');
+// (١) مخطط زي برود: الأعمدة المحسوبة مش على الجدول
+const opCols = cols('operations');
+ok(!opCols.has('client_name'), 'operations مفيهاش client_name مخزَّن (زي برود)');
+ok(!opCols.has('client_price'), 'operations مفيهاش client_price مخزَّن (زي برود)');
+ok(!opCols.has('supplier_price'), 'operations مفيهاش supplier_price مخزَّن (زي برود)');
 
-const OP = require('../opproject').setDb(db);
-
-// العمود بيتضاف على قاعدة قديمة من غير مشروع — ومفيش backfill
 OP.ensure();
-const cols = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
-ok(cols.includes('project'), 'عمود project اتضاف على operations', cols);
+ok(cols('operations').has('project'), 'عمود project اتضاف على operations');
 
-const ins = db.prepare('INSERT INTO operations(code,status,start_date,delivery_date,client_name,truck,c_rate,s_rate,client_price,supplier_price,distance_km,project) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
-ins.run('OP-1', 'تم التسليم', '2026-12-01', '2026-12-02', 'شركة أ', 'T-1', 100, 80, 10000, 8000, 300, 'PJ-1');
-ins.run('OP-2', 'جاري التنفيذ', '2026-12-03', '', 'شركة ب', 'T-2', 90, 70, 5000, 3500, 200, 'PJ-1');
-ins.run('OP-3', 'تم التسليم', '2026-12-04', '2026-12-05', 'شركة أ', 'T-1', 100, 80, 7000, 6000, 150, 'PJ-2');
-ins.run('OP-4', 'تم التسليم', '2026-12-06', '2026-12-07', 'شركة ج', 'T-3', 100, 80, 4000, 3000, 120, null);   // نقلة قديمة من غير مشروع
+// (٢) بيانات حقيقية: طرف عميل + عرض + نقلتين على PJ-1 ونقلة على PJ-2 ونقلة قديمة من غير مشروع
+const today = new Date().toISOString().slice(0, 10);
+ins('parties', { code: 'CD-1', name: 'شركة العميل', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد' });
+ins('places', { code: 'PL-A', name: 'القاهرة', kind: 'تحميل', active: 1 });
+ins('places', { code: 'PL-B', name: 'الإسكندرية', kind: 'تنزيل', active: 1 });
+ins('offers', { code: 'OF-1', date: today, client: 'CD-1', from_place_id: 'PL-A', to_place_id: 'PL-B', tons: 30, trucks_needed: 1, currency: 'جنيه' });
+ins('operations', { code: 'OP-1', offer: 'OF-1', status: 'تم التسليم', start_date: '2026-12-01', delivery_date: '2026-12-02', truck: 'T-1', c_rate: 100, s_rate: 80, distance_km: 300, project: 'PJ-1' });
+ins('operations', { code: 'OP-2', offer: 'OF-1', status: 'جاري التنفيذ', start_date: '2026-12-03', truck: 'T-2', c_rate: 90, s_rate: 70, distance_km: 200, project: 'PJ-1' });
+ins('operations', { code: 'OP-3', offer: 'OF-1', status: 'تم التسليم', start_date: '2026-12-04', truck: 'T-1', c_rate: 100, s_rate: 80, distance_km: 150, project: 'PJ-2' });
+ins('operations', { code: 'OP-4', offer: 'OF-1', status: 'تم التسليم', start_date: '2026-12-06', truck: 'T-3', c_rate: 100, s_rate: 80, distance_km: 120, project: null });
 
+// (٣) القراءة
 const r1 = OP.tripsOf('PJ-1');
 ok(r1.rows.length === 2, 'PJ-1 بيرجّع نقلتيه بس', r1.rows.length);
-ok(r1.totals.client === 15000 && r1.totals.supplier === 11500 && r1.totals.margin === 3500, 'إجماليات PJ-1 صح (عميل ١٥٠٠٠ · مورد ١١٥٠٠ · هامش ٣٥٠٠)', r1.totals);
-ok(r1.rows.every((x) => x.margin === x.client_price - x.supplier_price), 'هامش كل نقلة = عميل − مورد', r1.rows.map((x) => x.margin));
+ok(r1.rows.every((x) => x.client_name === 'شركة العميل'), 'اسم العميل جاي من العرض/الطرف — مش من عمود مخزَّن', r1.rows.map((x) => x.client_name));
+ok(r1.rows.every((x) => x.client_price != null && x.supplier_price != null), 'سعر العميل والمورد محسوبين للمشروع', r1.rows.map((x) => [x.client_price, x.supplier_price]));
+ok(r1.rows.every((x) => Math.abs(x.margin - (x.client_price - x.supplier_price)) < 0.011), 'هامش كل نقلة = عميل − مورد', r1.rows.map((x) => x.margin));
+ok(Math.abs(r1.totals.client - r1.rows.reduce((a, x) => a + x.client_price, 0)) < 0.011, 'إجمالي العميل = مجموع النقلات', r1.totals);
+ok(Math.abs(r1.totals.supplier - r1.rows.reduce((a, x) => a + x.supplier_price, 0)) < 0.011, 'إجمالي المورد = مجموع النقلات', r1.totals);
+ok(Math.abs(r1.totals.margin - (r1.totals.client - r1.totals.supplier)) < 0.011, 'إجمالي الهامش = عميل − مورد', r1.totals);
+ok(r1.rows[0].start_date >= r1.rows[1].start_date, 'الأحدث الأول', r1.rows.map((x) => x.start_date));
 
 const r2 = OP.tripsOf('PJ-2');
-ok(r2.rows.length === 1 && r2.totals.client === 7000, 'PJ-2 لوحده ما بياخدش نقلات PJ-1', r2.totals);
+ok(r2.rows.length === 1 && r2.rows[0].code === 'OP-3', 'PJ-2 لوحده ما بياخدش نقلات PJ-1', r2.rows.map((x) => x.code));
 
 const r0 = OP.tripsOf('');
 ok(r0.rows.length === 0 && r0.totals.count === 0, 'من غير كود مشروع مفيش صفوف ولا أرقام');
 
-const all = db.prepare('SELECT count(*) c FROM operations WHERE project IS NULL').get();
-ok(Number(all.c) === 1, 'النقلة القديمة فضلت من غير مشروع (مفيش backfill)', all.c);
+const noProj = db.prepare('SELECT count(*) c FROM operations WHERE project IS NULL').get();
+ok(Number(noProj.c) === 1, 'النقلة القديمة فضلت من غير مشروع (مفيش backfill)', noProj.c);
 
-// المسار: صلاحية + قراءة
+// (٤) المسار: صلاحية + قراءة
 (async () => {
   let out = null, code = 0;
-  const ctx = (role, path) => ({ p: ['projects', 'PJ-1', 'trips'], method: 'GET', u: { id: 1, username: 'x', role }, res: {}, url: new URL('http://x' + path), send: (r, c, b) => { code = c; out = b; } });
+  const ctx = (role) => ({ p: ['projects', 'PJ-1', 'trips'], method: 'GET', u: { id: 1, username: 'x', role }, res: {}, url: new URL('http://x/api/projects/PJ-1/trips'), send: (r, c, b) => { code = c; out = b; } });
   await OP.route(ctx('admin'));
   ok(code === 200 && out && out.rows.length === 2, 'GET /api/projects/PJ-1/trips بترجّع النقلات', code);
   code = 0; out = null;
