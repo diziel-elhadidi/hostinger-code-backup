@@ -7195,29 +7195,21 @@ async function pageBolPicker(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'البوليصة'), h('span', { class: 'sp' }), h('a', { class: 'btn ghost sm', href: '#/waybills' }, 'قايمة البوالص')));
   const box = h('div', { class: 'card' }); main.append(box);
   box.append(h('p', { class: 'muted' }, 'اختار النقلة اللي عايز تطبع بوليصتها:'));
-  let bols = [];
+  let bols;
   try { bols = await api('bol/list'); } catch (e) { box.append(h('div', { class: 'err' }, tr(e.message))); return; }
-  let ops = [];
-  try { ops = await load('operations', true); } catch (e) { ops = []; }
-  const OP = {}; (ops || []).forEach((o) => { if (o && o.code) OP[o.code] = o; });
-  const all = (bols || []).filter((b) => b && b.bol_no).map((b) => {
-    const o = OP[b.op_code] || {};
-    return { bol_no: b.bol_no, op_code: b.op_code || '', client_name: o.client_name || '', plate: o.plate || '', status: o.status || '' };
-  }).sort((a, b) => String(b.bol_no).localeCompare(String(a.bol_no)));
-  const q = h('input', { placeholder: 'ابحث برقم البوليصة أو كود النقلة أو العميل أو اللوحة', style: 'max-width:420px;margin-bottom:8px' });
+  const all = (bols || []).filter((b) => b && b.bol_no)
+    .sort((a, b) => String(b.bol_no).localeCompare(String(a.bol_no)));
+  const q = h('input', { placeholder: 'ابحث برقم البوليصة أو كود النقلة', style: 'max-width:380px;margin-bottom:8px' });
   const list = h('div', { class: 'tblin' });
   const draw = () => {
     const t = q.value.trim().toLowerCase();
-    const rows = all.filter((o) => !t || [o.bol_no, o.op_code, o.client_name, o.plate].some((v) => String(v || '').toLowerCase().includes(t))).slice(0, 60);
+    const rows = all.filter((o) => !t || [o.bol_no, o.op_code].some((v) => String(v || '').toLowerCase().includes(t))).slice(0, 60);
     if (!rows.length) { list.replaceChildren(h('p', { class: 'muted', style: 'padding:12px;font-size:12px' }, all.length ? 'مفيش بوليصة بالبحث ده.' : 'مفيش بوالص صادرة لسه — البوليصة بتتصدر من شاشة النقلة.')); return; }
     list.replaceChildren(h('table', { class: 'mini', style: 'width:100%' },
-      h('thead', {}, h('tr', {}, ['البوليصة', 'النقلة', 'العميل', 'اللوحة', 'حالة النقلة', ''].map((x) => h('th', { style: 'white-space:normal' }, x)))),
+      h('thead', {}, h('tr', {}, ['البوليصة', 'النقلة', ''].map((x) => h('th', { style: 'white-space:normal' }, x)))),
       h('tbody', {}, rows.map((o) => h('tr', {},
         h('td', { dir: 'ltr' }, h('b', {}, o.bol_no)),
         h('td', { dir: 'ltr' }, o.op_code || '—'),
-        h('td', {}, o.client_name || '—'),
-        h('td', { dir: 'ltr' }, o.plate || '—'),
-        h('td', {}, o.status || '—'),
         h('td', {}, h('button', { class: 'btn sm gold', onclick: () => { location.hash = '#/bol/' + encodeURIComponent(o.bol_no); } }, 'افتح البوليصة')))))));
   };
   q.addEventListener('input', draw);

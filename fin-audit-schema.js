@@ -56,9 +56,12 @@ const TRIGGERS = [
  "CREATE TRIGGER IF NOT EXISTS fin_audit_append_only_d BEFORE DELETE ON fin_audit BEGIN SELECT RAISE(ABORT,'fin_audit سجل تدقيق: مينفعش يتمسح'); END"
 ];
 function ensure(db) {
-  let n = 0;
-  try { db.exec(TABLE); n++; } catch (e) {}
-  for (const s of TRIGGERS) { try { db.exec(s); n++; } catch (e) {} }
+  // 2026-12-21: كان فيه catch فاضي حوالين كل CREATE — أي فشل في بناء الجدول أو التريجرات كان بيختفي
+  // والبوت يكمل بقاعدة ناقصة. دلوقتي بنجمع الأخطاء ونرميها في الآخر (المتصل بيسجلها بصوت عالي).
+  let n = 0; const errs = [];
+  try { db.exec(TABLE); n++; } catch (e) { errs.push("fin_audit: " + e.message); }
+  for (const s of TRIGGERS) { try { db.exec(s); n++; } catch (e) { errs.push(String(s).slice(0, 60) + "…: " + e.message); } }
+  if (errs.length) throw new Error("fin-audit-schema: فشل " + errs.length + " من " + (TRIGGERS.length + 1) + " — " + errs.slice(0, 3).join(" | "));
   return n;
 }
 module.exports = { ensure, TABLE, TRIGGERS };
