@@ -26,6 +26,10 @@ echo "نسخة الفحص: $RUN"
 rsync -a --exclude node_modules --exclude .git --exclude 'ops-data' "$REPO/" "$RUN/" || { echo "FAIL نسخ الكود"; exit 2; }
 [ -d "$REPO/node_modules" ] && ln -sfn "$REPO/node_modules" "$RUN/node_modules"
 
+# 2026-12-22 (أمر main): فحص الاعتماديات أول خطوة. حزمة ناقصة كانت بتخلّي السيرفر يرمي
+# استثناء عند التحميل، فكل مسار API يرجّع 500 وتفشل 8 ملفات تيست بعشرات الفحوص —
+# والبوابة كانت بتسجّلها «عيب كود». دلوقتي بتفشل بصوت عالي في أول خطوة وبتقول الحزمة الناقصة.
+
 FAILED=0
 declare -a NAMES RESULTS TIMES
 step() {
@@ -48,6 +52,7 @@ step() {
 }
 
 # ١) بوابة قيم المنطق (i18n-gate + خطوة regression)
+step "الاعتماديات" 120 npm ls --omit=dev --depth=0
 step "i18n-logic-values" 600 node scripts/i18n-logic-values.js
 
 # ٢) كل التيستات (نفس sweep الـregression: test/*.test.js)
