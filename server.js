@@ -2232,7 +2232,9 @@ async function apiInner(req, res, url) {
   if (await require('./growth').route(ctx)) return;   // مركز النمو: المحتوى والحملات والمكافآت (إدارة/مبيعات/حسابات)
   if (await require('./reviews').route(ctx)) return;   // مراجعات المدققين (ستاف بس)
   if (await require('./dueswatch').route(ctx)) return;   // قايمة التحصيلات المستحقة (قراءة: إدارة/تنفيذي/تشغيل)
+  if (await require('./payplan').route(ctx)) return;   // خطة سداد النقلة (payplan.js) — كانت مكتوبة وغير موصولة، اتوصلت مع شاشتها
   if (await require('./truckmaint').route(ctx)) return;   // بند 197: صيانة العربية بالكيلومترات (FM-33)
+  if (await require('./reqchange').route(ctx)) return;   // بند ٤١٤: طابور طلبات تعديل العملاء (reqchange.js)
   if (await require('./carrierequip').route(ctx)) return;   // بند 14: عدادات معدات تأمين الحمولة عند الناقلين
   if (await require('./it').route(ctx)) return;   // لوحة الـ IT وبلاغات الأعطال (مسؤول IT + أي موظف يفتح بلاغ)
   if (await require('./external').route(ctx)) return;   // الرحلات الخارجية: المراقبة والموافقة (إدارة/تشغيل/حسابات)
