@@ -12,9 +12,13 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('PASS ' + name); } catch (e) { fail++; console.log('FAIL ' + name + ' — ' + e.message); } };
 
 t('channels: email enabled, sms/whatsapp are disabled stubs', () => {
-  assert.ok(/const CHANNELS = \{ email, sms: stub\('sms'\), whatsapp: stub\('whatsapp'\) \}/.test(chs), 'channel registry changed shape');
+  // ٢١ ديسمبر ٢٠٢٦: واتساب طلع من stub ميت لمفتاح whatsapp_enabled (extgates.js) — مقفول افتراضيًا
+  // برضه، بس السبب بقى مسمّى بالبند. الشكل الجديد: { email, sms: stub('sms'), whatsapp }.
+  assert.ok(/const CHANNELS = \{ email, sms: stub\('sms'\), whatsapp \}/.test(chs), 'channel registry changed shape');
   assert.ok(/const stub = \(id\) => \(\{ id, enabled: \(\) => false/.test(chs), 'stub is not disabled by default');
   assert.ok(/id: 'email', enabled: \(\) => true/.test(chs), 'email is not enabled');
+  assert.ok(/id: 'whatsapp',\s*\n?\s*enabled: \(\) => EXT\.enabled\('WHATSAPP'\)/.test(chs), 'whatsapp is not behind its gate');
+  assert.ok(/const EXT = require\('\.\/extgates'\)/.test(chs), 'whatsapp gate module missing');
 });
 
 t('settings screen has the channel select with the three options', () => {

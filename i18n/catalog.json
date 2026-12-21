@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 90797,
+   "ui": 90803,
    "enum": 1
   },
   "counts": {
-   "total": 16363,
+   "total": 16369,
    "error": 2082,
-   "ui": 14168,
+   "ui": 14174,
    "enum": 113
   }
  },
@@ -82054,6 +82054,36 @@
   "ui.90796": {
    "ar": "إدخال يدوي",
    "en": "Manual entry",
+   "src": "ui"
+  },
+  "ui.90797": {
+   "ar": "الميزات اللي محتاجة تعاقد خارجي",
+   "en": "Features that need an external contract",
+   "src": "ui"
+  },
+  "ui.90798": {
+   "ar": "تسع ميزات مبنية في الكود ومقفولة لحد ما تعاقدها يوصل. الفتح للأدمن وكل تغيير مسجّل في التدقيق.",
+   "en": "Nine features are built in code and stay off until their contracts arrive. Switching them on is admin-only and every change is audited.",
+   "src": "ui"
+  },
+  "ui.90799": {
+   "ar": "حفظ مفاتيح الميزات",
+   "en": "Save feature switches",
+   "src": "ui"
+  },
+  "ui.90800": {
+   "ar": "اتحفظت مفاتيح الميزات",
+   "en": "Feature switches saved",
+   "src": "ui"
+  },
+  "ui.90801": {
+   "ar": "مقفول = الشاشة بتقول «مش متاحة دلوقتي» بالسبب، مش بتضرب خطأ.",
+   "en": "Off means the screen says \"not available yet\" with the reason, not an error.",
+   "src": "ui"
+  },
+  "ui.90802": {
+   "ar": "المفتاح ده للمالك وحده.",
+   "en": "This switch belongs to the owner only.",
    "src": "ui"
   }
  }
