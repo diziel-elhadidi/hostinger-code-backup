@@ -2,6 +2,8 @@
    مفيش GIS ولا popup: زرار عادي بينقل الصفحة لجوجل، وجوجل بترجّع
    #id_token=… على نفس الصفحة، والكود هنا يبعته POST /api/login/google. */
 (function () {
+  // 2026-12-21 (أمر main): زرار عائم بكلمة «تيست» ممنوع يظهر على برود — بيشتغل على التيست بس.
+  if (location.hostname === 'dashboard.diziel.app') return;
   // 2026-12-21: كان الـclient والـredirect مكتوبين بالإيد على تيست، فزرار جوجل على برود
   // كان بيرجّع العميل على test.diziel.app. دلوقتي الاتنين من السيرفر نفسه.
   var CLIENT_ID = '422196958857-b2s788nso89n5fmku6nf15gthrkn4eop.apps.googleusercontent.com';
@@ -55,7 +57,7 @@
   var a = document.createElement('a');
   a.href = buildHref();
   a.setAttribute('data-gis', '1');
-  a.textContent = 'الدخول بحساب جوجل (تيست)';
+  a.textContent = 'الدخول بحساب جوجل';
   a.style.cssText = 'display:inline-block;padding:8px 14px;border:1px solid #dadce0;border-radius:6px;color:#3c4043;text-decoration:none;font-weight:600';
   box.appendChild(a);
   function mount() { document.body.appendChild(box); }
