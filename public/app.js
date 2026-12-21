@@ -6123,13 +6123,15 @@ async function pageNotifications(main) {
     h('div', { style: 'white-space:normal;margin:4px 0 6px' }, x.body || ''),
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
       x.url ? h('button', { class: 'btn sm', onclick: () => openIt(x) }, 'فتح') : null,
-      x.read_at ? null : h('button', { class: 'btn sm ghost', onclick: () => mark(x) }, 'علّم كمقروء')));
+      x.read_at ? null : h('button', { class: 'btn sm ghost', onclick: () => mark(x) }, 'علّم كمقروء'),
+      h('button', { class: 'btn sm ghost ntf-del', title: 'حذف الإشعار', onclick: async () => { try { await api('notify/delete', { method: 'POST', body: { id: x.id } }); items = items.filter(y => y.id !== x.id); draw(); toast('اتحذف'); } catch (e) { toast(e.message || 'مقدرناش نحذف'); } } }, 'حذف')));
   const draw = () => { cnt.textContent = items.length + (only ? ' إشعار غير مقروء' : ' إشعار'); list.replaceChildren(...(items.length ? items.map(row) : [h('p', { class: 'muted' }, 'لا توجد إشعارات هنا.')])); moreBtn.hidden = !before; };
   const load = async (reset) => { try { const d = await api('notify/list?unread=' + only + '&limit=100' + (reset || !before ? '' : '&before=' + before)); NTF.unread = d.unread; ntfBadge(); items = reset ? (d.items || []) : items.concat(d.items || []); before = d.more && items.length ? items[items.length - 1].id : 0; draw(); } catch (e) { fail(e); } };
   const seg = (lbl, v) => h('button', { class: 'btn sm' + (only === v ? '' : ' ghost'), onclick: () => { if (only === v) return; only = v; before = 0; load(true); } }, lbl);
   moreBtn.addEventListener('click', () => load(false));
+  const clearBtn = h('button', { class: 'btn ghost sm ntf-clear', onclick: async () => { if (!await askConfirm('مسح كل الإشعارات؟ لا يمكن التراجع.')) return; try { await api('notify/delete', { method: 'POST', body: { all: true } }); items = []; NTF.unread = 0; ntfBadge(); before = 0; await load(true); toast('اتمسحت كل الإشعارات'); } catch (e) { toast(e.message || 'مقدرناش نمسح'); } } }, 'مسح الكل');
   const allBtn = h('button', { class: 'btn ghost sm', onclick: async () => { try { const r = await api('notify/read', { method: 'POST', body: { all: true } }); NTF.unread = r.unread; ntfBadge(); before = 0; load(true); } catch (e) { fail(e); } } }, 'علّم الكل مقروء');
-  main.replaceChildren(h('div', { class: 'head' }, h('h3', {}, 'الإشعارات'), h('span', { class: 'sp' }), cnt, h('div', { class: 'seg', role: 'group', 'aria-label': 'فلتر الإشعارات' }, seg('الكل', 0), seg('غير المقروء', 1)), allBtn),
+  main.replaceChildren(h('div', { class: 'head' }, h('h3', {}, 'الإشعارات'), h('span', { class: 'sp' }), cnt, clearBtn, h('div', { class: 'seg', role: 'group', 'aria-label': 'فلتر الإشعارات' }, seg('الكل', 0), seg('غير المقروء', 1)), allBtn),
     h('div', { class: 'panel' }, list, h('div', { style: 'text-align:center' }, moreBtn)));
   await load(true);
 }
