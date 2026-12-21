@@ -100,6 +100,13 @@ function ownerGate(u, did, ua, ip, code, isAgent, hints) {   // null = مسمو�
   const liveSession = !!D.db.prepare('SELECT 1 FROM sessions WHERE user_id=? AND expires>?').get(u.id, t);
   const notify = !approvedIps.has(ip45) && !liveSession;
   const sameNet = approvedIps.has(ip45);
+  // 2026-12-21 (عطل محمد: «جهاز جديد محتاج موافقة» ومفيش طلب في «أجهزتي»):
+  // الفرع ده كان بيرجّع رسالة «الطلب في انتظار موافقتك» **من غير ما يسجّل صف**،
+  // فالمالك كان بيتقفل بره النظام ومفيش حاجة يوافق عليها. الصف بيتسجل هنا قبل الرد.
+  try {
+    D.db.prepare("INSERT INTO registered_devices(user_id,did,label,ua,ip,first_seen,last_seen,status) VALUES(?,?,?,?,?,?,?,'pending') ON CONFLICT(user_id,did) DO UPDATE SET last_seen=excluded.last_seen, ip=excluded.ip")
+      .run(u.id, did, lb, String(ua || '').slice(0, 300), ip45, t, t);
+  } catch (e) { try { D.audit(u.username, 'owner_device_register_failed', 'users', u.username, { err: String(e && e.message || e).slice(0, 120) }); } catch (e2) {} }
   return { action: 'login_owner_new_device', notify, msg: notify ? 'طلب جهاز جديد الدخول إلى حسابك وهو في انتظار موافقتك. فإن كنت أنت: افتح «أجهزتي» من جهازك المسجَّل ووافق عليه. وإن لم تكن أنت: غيّر كلمة السر فورًا.' : (sameNet ? 'جهاز جديد طلب يدخل حسابك من نفس شبكتك — محتاج موافقة من «أجهزتي».' : 'جهاز جديد طلب يدخل حسابك — محتاج موافقة من «أجهزتي».') };
 }
 function regList(userId, curDid) {
