@@ -3417,7 +3417,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
   function dateSegCtl() {   // شرائح تاريخ سريعة على أول عمود تاريخ في الكيان
     const df = fields.find(f => f.t === 'date' && f.k === 'date') || fields.find(f => f.t === 'date');
     if (!df) return null;
-    const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const iso = (d) => dzToday(d);   // 2026-12-21: تاريخ القاهرة مش UTC — كان بيغلط بين ١٢ و٢ بالليل
     const today = new Date(); const y = today.getFullYear(), m = today.getMonth();
     const segs = [
       ['today', 'اليوم', iso(today), iso(today)],
@@ -3828,7 +3828,7 @@ function notesSection(key, row, notesW, opts = {}) {   // opts.remind: تذكي�
   const sel = (k, blank) => h('select', { 'aria-label': F[k].l }, h('option', { value: '' }, blank), (F[k].opts || []).map(o => h('option', { value: o }, o)));
   const type = canLog ? sel('type', 'تعليق داخلي (لا يُحتسب تواصلاً)') : null, outcome = canLog ? sel('outcome', 'النتيجة') : null, topic = canLog ? sel('topic', 'الموضوع') : null;
   const nd = h('input', { type: 'date', 'aria-label': 'موعد المتابعة القادم' }), act = h('input', { placeholder: 'الإجراء القادم (اختياري)', 'aria-label': 'الإجراء القادم' }), dt = h('input', { type: 'date', value: todayISO(), 'aria-label': 'تاريخ التواصل' });
-  const quick = h('div', { class: 'chips' }, [['غداً', 1], ['بعد 3 أيام', 3], ['بعد أسبوع', 7], ['بعد أسبوعين', 14]].map(([l, n]) => h('button', { class: 'chip', type: 'button', onclick: () => { const d = new Date(); d.setDate(d.getDate() + n); nd.value = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); } }, l)));
+  const quick = h('div', { class: 'chips' }, [['غداً', 1], ['بعد 3 أيام', 3], ['بعد أسبوع', 7], ['بعد أسبوعين', 14]].map(([l, n]) => h('button', { class: 'chip', type: 'button', onclick: () => { const d = new Date(); d.setDate(d.getDate() + n); nd.value = dzToday(d); } }, l)));
   const more = canLog ? h('div', { class: 'upd-more', hidden: true }, h('div', { class: 'upd-row' }, outcome, h('label', { class: 'muted' }, 'المتابعة القادمة:'), nd, quick),
     h('details', { class: 'upd-det' }, h('summary', {}, 'تفاصيل إضافية'), h('div', { class: 'upd-row' }, h('label', { class: 'muted' }, 'تاريخ التواصل:'), dt, topic, act))) : null;
   const btn = h('button', { type: 'button', class: 'btn', onclick: () => add() }, withLog ? 'إضافة تعليق' : 'أضف تعليق');
@@ -3980,7 +3980,7 @@ function quickLog(target, name, opts = {}) {   // opts.note: ملاحظة فوق
   const sel = (k) => h('select', {}, h('option', { value: '' }, '—'), (F[k].opts || []).map(o => h('option', { value: o, selected: F[k].def === o }, o)));
   const type = sel('type'), topic = sel('topic'), outcome = sel('outcome'), summary = h('textarea', { rows: 3, placeholder: 'ماذا تم في هذا التواصل؟' }), act = h('input', { placeholder: 'مثال: إرسال عرض سعر' }), nd = h('input', { type: 'date' }), dt = h('input', { type: 'date', value: todayISO() }), err = h('div', { class: 'err' });
   const fld = (l, w, full) => h('div', { class: 'field' + (full ? ' full' : '') }, h('label', {}, l), w);
-  const quick = h('div', { class: 'chips' }, [['غداً', 1], ['بعد 3 أيام', 3], ['بعد أسبوع', 7], ['بعد أسبوعين', 14]].map(([l, n]) => h('button', { class: 'chip', type: 'button', onclick: () => { const d = new Date(); d.setDate(d.getDate() + n); nd.value = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); } }, l)));
+  const quick = h('div', { class: 'chips' }, [['غداً', 1], ['بعد 3 أيام', 3], ['بعد أسبوع', 7], ['بعد أسبوعين', 14]].map(([l, n]) => h('button', { class: 'chip', type: 'button', onclick: () => { const d = new Date(); d.setDate(d.getDate() + n); nd.value = dzToday(d); } }, l)));
   modal('تسجيل تواصل — ' + name, h('div', {}, opts.note ? h('div', { class: 'asst-chk warn', style: 'margin-bottom:10px' }, opts.note) : null, h('div', { class: 'grid' }, fld('التاريخ', dt), fld('طريقة التواصل', type), fld('الموضوع', topic), fld('النتيجة', outcome), fld('ملخص التواصل *', summary, true), fld('الإجراء القادم', act), fld('موعد المتابعة القادم', h('div', {}, nd, quick))), err),
     [h('button', { class: 'btn', onclick: async () => { try { await api('interactions', { method: 'POST', body: Object.assign({}, target, { date: dt.value, type: type.value, topic: topic.value || null, outcome: outcome.value || null, summary: summary.value, next_action: act.value || null, next_date: nd.value || null }) });
       toast('تم تسجيل التواصل'); closeModal(); if (opts.after) { try { await opts.after(); } catch (x) { fail(x); invalidate(); route(); } } else { invalidate(); route(); } } catch (e) { err.textContent = tr(e.message); } } }, 'حفظ')], 720);
