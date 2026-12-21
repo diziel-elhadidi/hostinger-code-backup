@@ -72,3 +72,18 @@ test('invoices.js: التوزيع بيتاخد بالقسط (الوعاء = ال
   const src = fs.readFileSync(path.join(ROOT, 'invoices.js'), 'utf8');
   assert.ok(src.includes('PL.premiumOf(o)'), 'invoices.js مش موصّل بقسط التأمين');
 });
+
+test('تنبيه القسط بيظهر بالأرقام على توزيع النقلة', () => {
+  const TS = require('../tripsplit');
+  const r = TS.linesFor('OP-TEST-1', 13775, 1275);
+  assert.ok(r.warn && r.warn.includes('1275') && r.warn.includes('12500'), 'نص التنبيه ناقص: ' + r.warn);
+  const r0 = TS.linesFor('OP-TEST-1', 13775, 0);
+  assert.strictEqual(r0.warn, '', 'مفيش تنبيه لما مفيش قسط');
+});
+
+test('خانة الريت فيها تنبيه دائم إن القسط بيتخصم قبل التوزيع', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'meta.js'), 'utf8');
+  const m = src.match(/F\('c_rate','نولون العميل للوحدة'[\s\S]{0,400}?hint:'([^']+)'/);
+  assert.ok(m, 'مفيش hint على خانة الريت');
+  assert.ok(m[1].includes('قسط تأمين') && m[1].includes('قبل التوزيع'), 'التنبيه مش واضح: ' + m[1]);
+});
