@@ -1436,7 +1436,7 @@ async function apiInner(req, res, url) {
   if (await require('./dash').route({ req, res, p, method, u: getUser(req), send, readBody, url, HttpErr })) return;   // 2026-12-11: داشبورد السجل (قراءة لكل ستاف + تعديل بمراجعة إجبارية في الـDB)
   if (await require('./offers-accept').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf, ip })) return;   // قبول/رفض طلبات الأوبريشن (PH-OPSQUEUE)
   if (await require('./fxcenter').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // مركز العملات: ٣ كتل + سعر إقفال (مواصفة معتمدة 2026-12-10)   // عدّاد وقايمة الدفعات المعلّقة
-  if (p[0] === 'version' && method === 'GET') return send(res, 200, { v: assetV() });
+  if (p[0] === 'version' && method === 'GET') return send(res, 200, { v: BUILD_SHA || assetV(), assets: assetV() });   // 2026-12-21 (أمر main): v بقى sha الجيت الحقيقي
   if (p[0] === 'pay-sched' && method === 'GET') {   // 2026-12-13: نداء عام يرجع نسب السداد الثلاثة فقط (لا إعداد آخر) — والصفحة تقرأ منه
     try { const PS = require('./paysched'); const q = PS.pcts(); res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Cache-Control', 'no-store'); return send(res, 200, { deposit: q[0], after_load: q[1], before_unload: q[2] }); } catch (e) { return send(res, 500, { error: 'pay_sched_unavailable' }); }
   }
@@ -3957,6 +3957,8 @@ function tileCsp() {   // p54h46: مزود الخرائط من إعدادات ا
 }
 const webappCsp = () => "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' blob: https://fonts.gstatic.com " + tileCsp() + "; img-src 'self' data: blob: " + tileCsp() + "; worker-src 'self' blob:";
 // رقم نسخة الأصول (app.js / style.css / sw.js) يتولّد تلقائيًا من محتوى الملفات: أي نشر جديد يغيّر الرقم فالمتصفح لا يقدر أن يبقى على النسخة القديمة. يُستخدم في روابط الأصول وفي /api/version.
+// 2026-12-21: دليل النسخة — sha الجيت من شجرة النشر.
+const BUILD_SHA = (() => { try { return String(require('node:child_process').execSync('git rev-parse HEAD', { cwd: __dirname, timeout: 2000 })).trim().slice(0, 10); } catch (e) { return null; } })();
 const assetV = (() => { let v = null, done = false; return () => {
   if (done) return v; done = true;
   // 2026-12-14 (قرار محمد عبر main): البصمة تُحسب من محتوى الملفات الفعلي على القرص، وليس من release-files.json —
