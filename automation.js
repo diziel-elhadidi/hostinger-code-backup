@@ -190,7 +190,7 @@ function backupAckAlert() {
     const D = require('./db'), NT = require('./notify');
     const ids = D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('admin','executive')").all().map((x) => x.id);
     const body = 'آخر تأكيد وصول من درايف عمره ' + ackH + ' ساعة' + (freshH != null && freshH < 26 ? ' — والنسخة الليلية طازة (' + freshH + ' ساعة)، يعني الرفع شغال والتأكيد هو المتعطل' : '');
-    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تنبيه: تأكيد نسخ درايف قديم', title_en: 'Alert: Drive backup ack is stale', body, url: '/staff/#/settings', tag: 'backupack' }));
+    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تنبيه: تأكيد نسخ درايف قديم', title_en: 'Alert: Drive backup ack is stale', body, url: '/staff/#/settings', tag: 'backupack', silent: true }));
     try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'tasksgate-probe.log'), new Date().toISOString() + ' ACK_STALE ' + ackH + 'h fresh=' + freshH + '\n'); } catch (e) {}
   } catch (e) {}
 }
