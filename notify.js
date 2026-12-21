@@ -254,7 +254,7 @@ function codeFromTag(t) { const m = String(t || '').match(/(ORD|OP|OC|OCR|BOL|DZ
 function codeFromUrl(u) { const m = String(u || '').match(/(ORD|OP|OC|OCR|BOL|DZL)-[0-9]{4}-[0-9]{3,6}/i); return m ? m[0].toUpperCase() : null; }
 
 // يسجّل الإشعار لكل مستخدم ويبعته لأجهزته. الإرسال للأجهزة في الخلفية: أي عطل فيه ما يأثرش على العملية نفسها.
-function notify(userIds, n) {
+function _notify(userIds, n) {
   let ids = [...new Set((userIds || []).map(Number).filter(Boolean))];
   if (n && n.type) { const tp = String(n.type).slice(0, 20); ids = ids.filter(id => allowed(id, tp)); }   // تفضيلات الإشعارات: نوع مقفول = لا تسجيل ولا push
   if (!ids.length) return 0; const now = D.now();
@@ -305,7 +305,23 @@ function notify(userIds, n) {
 const staffExact = (roles) => roles.length ? D.db.prepare(`SELECT id FROM users WHERE active=1 AND COALESCE(review_account,0)=0 AND role IN (${roles.map(() => '?').join(',')})`).all(...roles).map(r => r.id) : [];   // قرار Main (نقطة ٥): حسابات المراجعة ما تستقبلش إشعارات داخلية
 const staff = (roles) => staffExact(require('./scope').rolesWithLeads(roles));   // دور القسم بيشمل مدير القسم
 function party(code, perm) { if (!code) return []; const PT = require('./portal'); return D.db.prepare("SELECT * FROM users WHERE role='portal' AND active=1 AND party=?").all(code).filter(r => !perm || PT.permsOf(r)[perm]).map(r => r.id); }
-const safe = (fn) => { try { return fn(); } catch (e) { console.error('notify:', e && e.message); return 0; } };   // الإشعار لا يوقّع العملية التي طلبته
+// 2026-12-21 (أمر main): كل إشعار بيقع بيتسجل في notifyfail (وحدة/مرجع/عدد مستلمين/سبب) — مفيش سكوت.
+// الإشعار لسه مايوقّعش العملية اللي طلبته، بس الفشل بقى له أثر مقروء بدل ما يضيع في catch فاضي.
+function notify(userIds, n) {
+  try { return _notify(userIds, n); }
+  catch (e) {
+    try { require('./notifyfail').record({ module: 'notify', ref: (n && n.tag) || (n && n.url) || '', recipients: Array.isArray(userIds) ? userIds.length : 0 }, e); } catch (x) { }
+    throw e;
+  }
+}
+const safe = (fn, meta) => {
+  try { return fn(); }
+  catch (e) {
+    console.error('notify:', e && e.message);
+    try { require('./notifyfail').record(meta || { module: 'notify.safe' }, e); } catch (x) { }
+    return 0;
+  }
+};   // الإشعار لا يوقّع العملية التي طلبته
 
 const unread = (u) => D.db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=? AND read_at IS NULL').get(u.id).c;
 async function route(ctx) {
@@ -319,6 +335,13 @@ async function route(ctx) {
       //       2026-12-15 (قرار محمد): النص يُرسَل {ar,en} — الترجمة ليست على العميل
       const rows = _rows.map((r) => Object.assign({}, r, { title_i18n: { ar: r.title, en: r.title_en || r.title }, body_i18n: { ar: r.body, en: r.body_en || r.body } }));
       const more = rows.length > lim; if (more) rows.pop(); return send(res, 200, { unread: unread(u), items: rows, more }), true; }
+    if (p[1] === 'failures') {   // 2026-12-21: سبب فشل الإشعارات — الإدارة بس
+      if (!['admin', 'executive', 'it'].includes(u.role)) throw Object.assign(new Error('سجل فشل الإشعارات للإدارة'), { status: 403 });
+      const NF = require('./notifyfail');
+      const q = new URL(req.url, 'http://x').searchParams;
+      const rows = NF.list({ limit: q.get('limit'), module: q.get('module') || undefined });
+      return send(res, 200, { rows, count: rows.length }), true;
+    }
     if (p[1] === 'keys') {   // NT-03: المفاتيح اللي ظهرت فعلًا + اللي لسه من غير أولوية
       const okRoles = (() => { try { const M = require('./meta'); if (M.MANAGERS.includes(String(u.role))) return true; } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); } try { return require('./itperms').isOwner(u) === true; } catch (e) { return false; } })();
       if (!okRoles) throw forbid('مفاتيح أولويات الإشعارات للإدارة والمالك');

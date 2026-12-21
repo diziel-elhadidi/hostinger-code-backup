@@ -109,7 +109,7 @@ function createPayGate(deps) {
       // 2026-12-17: فلتر النصوص في notify بيشيل أكواد الأطراف (CD-001)، فبنبعت اسم الجهة مش كودها
       let _pname = party || '';
       try { if (_pname) { const pr = db.prepare('SELECT name FROM parties WHERE code=?').get(String(_pname)); if (pr && pr.name) _pname = pr.name; } } catch (e) {}
-      if (ids.length) NT.notify(ids, { title: 'تأكيد مطلوب: ' + money, body: 'المبلغ ' + money + (_pname ? ' · الجهة ' + _pname : '') + (operation ? ' · النقلة ' + operation : '') + ' · السبب: ' + (reason || 'تأكيد مطلوب') + ' — افتح شاشة التحويلات وأكّد أو ارفض.', url: '/staff/#/paytransfers', tag: 'mc-' + entity + '-' + entityId });
+      if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تأكيد مطلوب: ' + money, body: 'المبلغ ' + money + (_pname ? ' · الجهة ' + _pname : '') + (operation ? ' · النقلة ' + operation : '') + ' · السبب: ' + (reason || 'تأكيد مطلوب') + ' — افتح شاشة التحويلات وأكّد أو ارفض.', url: '/staff/#/paytransfers', tag: 'mc-' + entity + '-' + entityId }), { module: 'ownerconfirm', ref: 'mc-' + entity + '-' + entityId });
     } catch (e) {}
     return { ok: true, status: 'بانتظار تأكيد ثاني', reason: reason || null };
   }

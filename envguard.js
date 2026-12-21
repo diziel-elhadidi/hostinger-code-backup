@@ -88,6 +88,19 @@ function envOfCode(dir) {
   if (/\/domains\/ops\.diziel\.app\//.test(d + '/')) return 'prod';
   if (/\/domains\/test\.diziel\.app\//.test(d + '/')) return 'test';
   if (/\/domains\/dashboard\.diziel\.app\//.test(d + '/')) return 'dashboard';
+  // 2026-12-21 (أمر main): مسار فحص محلي معروف بدل الـstub — شجرة فيها علامة .dz-test-env بتتعتبر «test».
+  // العلامة بتقصر على التيست بس: البيانات لازم تفضل دريل (dz-test-* + .drill) وإلا الكود/البيانات مش متطابقين والحارس بيرفض.
+  // ومفيش أي مسار هنا بيرجّع «prod» — العلامة مابتوسّعش صلاحية على برود.
+  try {
+    const root = realDir(process.env.DZ_TEST_CODE_ROOT || d);
+    let cur = root, hops = 0;
+    while (cur && hops++ < 6) {
+      if (fs.existsSync(path.join(cur, '.dz-test-env'))) return 'test';
+      const up = path.dirname(cur);
+      if (up === cur) break;
+      cur = up;
+    }
+  } catch (e) { try { process.stderr.write('envguard: marker check failed\n'); } catch (x) { } }
   return null;
 }
 

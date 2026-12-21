@@ -13,14 +13,18 @@ db.exec("CREATE TABLE trucks(code TEXT PRIMARY KEY, head_plate TEXT, insurance_e
 db.exec("CREATE TABLE drivers(code TEXT PRIMARY KEY, name TEXT, national_id TEXT, license_no TEXT, license_exp TEXT, face_ref_approved TEXT, is_archived INTEGER DEFAULT 0)");
 db.exec("CREATE TABLE parties(code TEXT PRIMARY KEY, name TEXT, commercial_reg TEXT, tax_no TEXT, national_id TEXT, is_archived INTEGER DEFAULT 0)");
 db.exec("CREATE TABLE attachments(id INTEGER PRIMARY KEY AUTOINCREMENT, entity TEXT, ref_code TEXT, kind TEXT, name TEXT, created_at TEXT)");
-db.exec("CREATE TABLE operations(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, client TEXT, truck TEXT, driver TEXT, project TEXT, status TEXT)");
+// 2026-12-21: operations مفيهاش client ولا project في السكيما الحقيقية — العميل والمشروع على offers.
+// الفيكستشر بقى على الموديل الحقيقي، والموديول أصلاً بيـJOIN على offers (projectScore/clientView).
+db.exec("CREATE TABLE offers(code TEXT PRIMARY KEY, client TEXT, project TEXT)");
+db.exec("CREATE TABLE operations(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, offer TEXT, truck TEXT, driver TEXT, status TEXT)");
 const future = '2027-06-30', past = '2025-01-01';
 db.prepare('INSERT INTO trucks(code,head_plate,insurance_exp,head_exp,gps_no) VALUES(?,?,?,?,?)').run('TR-1', 'ط س 123', null, null, null);
 db.prepare('INSERT INTO trucks(code,head_plate,insurance_exp,head_exp,gps_no) VALUES(?,?,?,?,?)').run('TR-2', 'ط س 456', future, future, 'G-9');
 db.prepare('INSERT INTO drivers(code,name,national_id,license_no,license_exp,face_ref_approved) VALUES(?,?,?,?,?,?)').run('DR-1', 'سامي', '29001011234567', 'L-1', future, 'admin 2026-01-01');
 db.prepare('INSERT INTO parties(code,name,commercial_reg,tax_no,national_id) VALUES(?,?,?,?,?)').run('PT-1', 'شركة النور', 'CR-1', 'TX-1', '29001011234567');
 db.prepare('INSERT INTO trucks(code,head_plate,insurance_exp,head_exp,gps_no) VALUES(?,?,?,?,?)').run('TR-3', 'ط س 789', null, null, null);
-db.prepare('INSERT INTO operations(code,client,truck,driver,project,status) VALUES(?,?,?,?,?,?)').run('OP-1', 'PT-1', 'TR-1', 'DR-1', 'PJ-1', 'في الطريق');
+db.prepare('INSERT INTO offers(code,client,project) VALUES(?,?,?)').run('OF-1', 'PT-1', 'PJ-1');
+db.prepare('INSERT INTO operations(code,offer,truck,driver,status) VALUES(?,?,?,?,?)').run('OP-1', 'OF-1', 'TR-1', 'DR-1', 'في الطريق');
 
 let settings = {};
 const audits = [];
