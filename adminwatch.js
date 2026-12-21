@@ -2,13 +2,13 @@
 // adminwatch.js — مراقبة حساب الطوارئ admin (قرار Main 2026-12-11)
 //   ١) كل دخول ناجح يُسجَّل في admin_login_log (مَن، ومتى، ومن أين، ومن أي جهاز).
 //   ٢) تنبيه فوري على تليجرام لأي دخول ناجح.
-//   ٣) حد استخدام: أقصى ADMIN_LOGIN_MAX_HOUR دخول في الساعة (افتراضي ٣).
+//   ٣) حد استخدام: أقصى ADMIN_LOGIN_MAX_HOUR دخول في الساعة (افتراضي ٣٠ — رُفع مؤقتًا للبناء، يرجع ٣ قبل الإطلاق).
 //   ٤) ADMINWATCH_DRY=1 بيطبع التنبيه ويسجله بدل ما يبعته (للاختبار).
 const D = require('./db');
 const DRY = () => String(process.env.ADMINWATCH_DRY || '') === '1';
 const TOKEN = () => process.env.TELEGRAM_BOT_TOKEN;
 const CHAT = () => process.env.ADMIN_CHAT_ID;
-const MAX_PER_HOUR = () => +(process.env.ADMIN_LOGIN_MAX_HOUR || 3);
+const MAX_PER_HOUR = () => +(process.env.ADMIN_LOGIN_MAX_HOUR || 30);
 const WINDOW_MS = 60 * 60 * 1000;
 try {
   D.db.exec("CREATE TABLE IF NOT EXISTS admin_login_log (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, at TEXT, ip TEXT, ua TEXT, did TEXT, seq_in_hour INTEGER, alerted INTEGER DEFAULT 0)");
