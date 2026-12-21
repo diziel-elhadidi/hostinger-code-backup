@@ -1,14 +1,15 @@
 'use strict';
-// قرار محمد ٢١ ديسمبر — الاتجاه (ب):
-//   العميل يدفع سعر النقلة + قسط التأمين كسطر خدمة ظاهر باسمه «تأمين البضاعة».
-//   التوزيع ٨٧/٨/٥ على سعر النقلة، والتأمين على ديزل (٨٧٥? لا: نصيبها + الهامش)، مش على العربية.
+// قرار محمد ٢١ ديسمبر — الشكل النهائي:
+//   العميل بيشوف سعر رحلة واحد (الريت). القسط مدفون جوه الريت وبيتخصم منه قبل التوزيع.
+//   الوعاء = الريت − القسط → ٨٧/٨/٥ عليه. والتأمين على ديزل (تشتريه ١١٠٠ وتبيعه ١٢٧٥ جوّه الريت).
+//   لو الريت أقل من القسط → رفض واضح.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const BASE = path.join(ROOT, '..', 'dz-tmp');
 fs.mkdirSync(BASE, { recursive: true });
-const DIR = fs.mkdtempSync(path.join(BASE, 'dz-test-insb-'));
+const DIR = fs.mkdtempSync(path.join(BASE, 'dz-test-insc-'));
 fs.writeFileSync(path.join(DIR, '.drill'), '1');
 const HOME_DIR = path.join(DIR, 'home'); fs.mkdirSync(HOME_DIR, { recursive: true });
 process.env.NODE_ENV = 'test';
@@ -21,43 +22,53 @@ const PL = require('../pricelayer');
 const INV = require('../invoices');
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 
-test('التوزيع على سعر النقلة ١٢٥٠٠ بلا خصم تأمين', () => {
-  const s = PL.splitPrice(12500, 'single', null, 0);
+test('ريت ١٣٧٧٥ وقسط ١٢٧٥ → الوعاء ١٢٥٠٠ والتوزيع ١٠٨٧٥/٦٢٥/١٠٠٠', () => {
+  const s = PL.splitPrice(13775, 'single', null, 1275);
   assert.strictEqual(s.ok, true);
+  assert.strictEqual(s.insurance, 1275);
   assert.strictEqual(s.base, 12500);
   assert.strictEqual(s.admin, 375);
   assert.strictEqual(s.comm, 625);
-  assert.strictEqual(s.agent, 625);
-  assert.strictEqual(s.cost_budget, 10875);          // ٨٧٪ للعربية
-  assert.strictEqual(r2(s.admin + s.comm), 1000);    // ديزل ٨٪
-  assert.strictEqual(r2(s.admin + s.comm + 175), 1175);  // + هامش التأمين
+  assert.strictEqual(r2(s.admin + s.comm), 1000);   // ديزل ٨٪
+  assert.strictEqual(s.agent, 625);                  // وكيل ٥٪
+  assert.strictEqual(s.cost_budget, 10875);          // العربية ٨٧٪
+  assert.strictEqual(r2(s.admin + s.comm + 175), 1175);  // + هامش التأمين (١٢٧٥−١١٠٠)
 });
 
-test('القسط سطر خدمة ظاهر، والعميل يدفع ١٣٧٧٥', () => {
-  const o = { c_rate: 12500, client_price: 12500, qty_plan: 1, ins_price: 1275, ins_company: 'مصر للتأمين', declared_value: 850000, c_cur: 'جنيه' };
+test('فاتورة العميل سطر واحد بس — مفيش سطر تأمين منفصل', () => {
+  const o = { c_rate: 13775, client_price: 13775, qty_plan: 1, ins_price: 1275, ins_company: 'مصر للتأمين', declared_value: 850000, c_cur: 'جنيه' };
   const r = INV.linesFor(o);
-  const line = (r.lines || []).find((l) => String(l.description).indexOf('تأمين البضاعة') === 0);
-  assert.ok(line, 'مفيش سطر تأمين البضاعة');
-  assert.strictEqual(line.line_total, 1275);
-  assert.ok(String(line.description).includes('850000'), 'السطر لازم يوضّح القيمة المؤمّنة');
+  const ins = (r.lines || []).filter((l) => String(l.description).includes('تأمين'));
+  assert.strictEqual(ins.length, 0, 'لسه فيه سطر تأمين على فاتورة العميل');
   const nawlon = r.lines.find((l) => l.description === 'نولون النقل');
-  assert.strictEqual(nawlon.line_total, 12500, 'النولون لازم يفضل ١٢٥٠٠ — القسط مش مدمج');
-  const adminAmt = r2(12500 * PL.adminPct());
-  assert.strictEqual(r.subtotal, r2(13775 + adminAmt), 'الإجمالي = ١٢٥٠٠ + ١٢٧٥ (+ الرسوم الإدارية)');
+  assert.strictEqual(nawlon.line_total, 13775, 'الريت لازم يفضل زي ما المستخدم كتبه');
+  const adminAmt = r2(13775 * PL.adminPct());
+  assert.strictEqual(r.subtotal, r2(13775 + adminAmt));
 });
 
-test('compute.js: cinv بيرجّع يضيف قسط التأمين', () => {
+test('الريت أقل من القسط = رفض واضح', () => {
+  const g = PL.insuranceGuard({ ins_price: 1275, ins_cost: 1100 }, 1000);
+  assert.strictEqual(g.ok, false);
+  assert.strictEqual(g.code, 'INSURANCE_OVER_PRICE');
+  const s = PL.splitPrice(1000, 'single', null, 1275);
+  assert.strictEqual(s.ok, false);
+  assert.strictEqual(s.code, 'INSURANCE_OVER_PRICE');
+});
+
+test('بدون قسط: الوعاء = الريت، ومفيش خصم', () => {
+  const s = PL.splitPrice(12500, 'single', null, 0);
+  assert.strictEqual(s.base, 12500);
+  assert.strictEqual(s.cost_budget, 10875);
+  assert.strictEqual(PL.premiumOf({}), 0);
+});
+
+test('compute.js: cinv مابيضيفش ins_price (القسط مدفون)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'compute.js'), 'utf8');
   const line = src.split('\n').find((l) => l.includes('o.cinv ='));
-  assert.ok(line && line.includes('ins_price'), 'cinv لازم يضيف ins_price في الاتجاه ب');
+  assert.ok(line && !line.includes('ins_price'), 'cinv رجع يضيف القسط على الفاتورة');
 });
 
-test('invoices.js: التوزيع بلا خصم تأمين (الوعاء = سعر النقلة)', () => {
+test('invoices.js: التوزيع بيتاخد بالقسط (الوعاء = الريت − القسط)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'invoices.js'), 'utf8');
-  assert.ok(/const _ins = 0;/.test(src), 'invoices.js لازم يمرر صفر للتوزيع في الاتجاه ب');
-});
-
-test('بوابة: تكلفة تأمين بلا قسط محصّل = مرفوض', () => {
-  assert.strictEqual(PL.insuranceGuard({ ins_cost: 1100, ins_price: 0 }, 12500).code, 'INSURANCE_UNCOLLECTED');
-  assert.strictEqual(PL.insuranceGuard({ ins_price: 1275, ins_cost: 1100 }, 12500).ok, true);
+  assert.ok(src.includes('PL.premiumOf(o)'), 'invoices.js مش موصّل بقسط التأمين');
 });
