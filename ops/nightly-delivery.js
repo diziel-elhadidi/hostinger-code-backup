@@ -29,7 +29,11 @@ function sha256(p) {
   const backups = all.filter((x) => x.name && /\.dzbk$/.test(x.name) && x.bytes);
   if (!backups.length) { console.log('DELIVERY_UNKNOWN: مفيش سطر نسخة في اللوج'); process.exit(check ? 1 : 0); }
   const last = backups[backups.length - 1];
-  const uploaded = all.some((x) => x.uploaded === true && x.name === last.name);
+  // 2026-12-21 (أمر محمد عبر main): uploaded:true لوحده مش دليل. لازم سطر verified كمان
+  // (سطر الرفع بيكتب عدد الأجزاء وأحجامها بعد list-folder). من غير verified = فشل مش نجاح.
+  const upRec = all.find((x) => x.uploaded === true && x.name === last.name) || null;
+  const verifiedOk = !!(upRec && upRec.verified && String(upRec.verified).trim());
+  const uploaded = !!upRec && verifiedOk;
   const ageH = (Date.now() - Date.parse(last.at)) / 3600000;
   const f = path.join(DIR, last.name);
   let fileOk = 'missing', hashOk = false;
@@ -38,7 +42,10 @@ function sha256(p) {
     const h = await sha256(f);
     hashOk = h === last.sha256;
   }
-  const status = uploaded ? 'DELIVERED' : (ageH > MAX_AGE_H ? 'DELIVERY_FAILED' : 'PENDING');
+  const status = uploaded ? 'DELIVERED'
+    : (upRec && !verifiedOk) ? 'DELIVERY_FAILED'
+    : (fileOk === 'missing' && ageH > MAX_AGE_H) ? 'DELIVERY_FAILED'
+    : (ageH > MAX_AGE_H ? 'DELIVERY_FAILED' : 'PENDING');
   console.log([status, 'name=' + last.name, 'kid=' + (last.kid || '-'), 'age_h=' + ageH.toFixed(1), 'file=' + fileOk, 'sha_match=' + hashOk].join(' | '));
 
   if (check && status === 'DELIVERY_FAILED') {
@@ -52,7 +59,11 @@ function sha256(p) {
         kid: last.kid || null,
         uploaded: false,
         delivery_failed: true,
-        reason: 'مفيش سطر رفع بعد ' + MAX_AGE_H + ' ساعات من إنشاء النسخة',
+        reason: (upRec && !verifiedOk)
+          ? 'سطر الرفع موجود uploaded:true بس مفيش verified (مجلد درايف ما اتأكدش) — مش نجاح'
+          : (fileOk === 'missing'
+            ? 'النسخة المحلية مش موجودة ومفيش رفع متحقق'
+            : 'مفيش سطر رفع بعد ' + MAX_AGE_H + ' ساعات من إنشاء النسخة'),
       };
       fs.appendFileSync(LOG, JSON.stringify(rec) + '\n');
       console.log('WROTE_DELIVERY_FAILED');
