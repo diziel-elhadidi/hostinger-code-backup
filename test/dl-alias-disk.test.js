@@ -1,11 +1,12 @@
 'use strict';
+// لو فيه ملف APK فعلي على الديسك → بنخدمه هو (200 بالملف)، والسجل احتياطي.
 const test=require('node:test'); const assert=require('node:assert');
 const A=require('../dlalias');
-test('لو السجل فاضي بيدور على الملف على الديسك', () => {
-  const u=A.targetOrDisk({apps:[]}, 'client');
+test('الملف الموجود على الديسك بيكسب', () => {
+  const u=A.targetOrDisk({apps:[{key:'client',latest:{available:true,url:'/x.apk'}}]}, 'client');
   assert.ok(/^\/download\/apk\/client\/.+\.apk$/.test(u), 'got: '+u);
 });
-test('لو السجل فيه نسخة متاحة بيفضلها', () => {
-  assert.strictEqual(A.targetOrDisk({apps:[{key:'client',latest:{available:true,url:'/x.apk'}}]}, 'client'), '/x.apk');
+test('مفيش ملف → السجل', () => {
+  assert.strictEqual(A.targetOrDisk({apps:[{key:'nope-key',latest:{available:true,url:'/x.apk'}}]}, 'nope-key'), '/x.apk');
 });
-test('مفتاح مش موجود → فاضي', () => { assert.strictEqual(A.fromDisk('nope-key'), ''); });
+test('مفيش الاتنين → فاضي', () => { assert.strictEqual(A.targetOrDisk({apps:[]}, 'nope-key'), ''); });
