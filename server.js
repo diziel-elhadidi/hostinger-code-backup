@@ -55,6 +55,9 @@ const PAY = wrapMod(require('./payments')(D)); const DVM = wrapMod(require('./de
 require('./acquire'); require('./drvidentity'); require('./archive'); require('./drvgate'); require('./metrics');   // معايير القياس: أعمدة assigned_at/assigned_by/km_loaded/km_empty   // 2026-12-08: أعمدة الأرشيف (is_archived) قبل أي قراءة   // تحميل مبكر: كود السائق واسم المستخدم — عمودين + trigger للسواق الجديد + backfill للموجودين (قرار محمد 2026-12-07)
 require('./secrets');
 try { require('./opsagents').start(); } catch (e) { console.error('opsagents.start', e.message); }   // 2026-12-18: دورة وكلاء التشغيل كل ١٠ دقايق (مفتاح إيقاف لكل وكيل)   // خزنة الأسرار: تحميل مبكر + hydrate على process.env
+// 2026-12-21 (أمر محمد): روستر الأقسام والخطوط — ٥ بلاكات بتنفيذي لكل بلوك ووكيل لكل قسم.
+// كلهم بيتسجلوا على نفس آلية opsagents (نفس الاقتراحات ومفتاح الإيقاف والسقوف)، ومقفولين افتراضيًا.
+try { const _R = require('./ops/agent_roster').registerAll(); console.log('agent_roster: ' + _R.created + ' وكيل مسجل، ' + _R.stopped.length + ' قسم واقف'); } catch (e) { console.error('agent_roster', e && e.message); }
 require('./codes');   // تحميل مبكر: يجهّز جدول phone_verify وعمود users.phone_verified عند كل تشغيل (وليس عند أول فتح) // build batch 01 (main 03:05) // h55: فلترة/بحث/فلاتر محفوظة
 try { require('./axleload').ensure(); } catch (e) { console.error('axleload.ensure', e.message); }
 try { require('./credit-holds').ensure(); } catch (e) { console.error('credit-holds.ensure', e.message); }

@@ -74,6 +74,11 @@ function ensure() {
     dedupe TEXT UNIQUE
   )`);
   D.db.exec('CREATE INDEX IF NOT EXISTS agent_suggestions_status ON agent_suggestions(status, agent)');
+  // 2026-12-21 (روستر الأقسام): مراجعة المسؤول قبل الاعتماد + تصعيد الفلوس للمالك.
+  // ALTER مضمون لو العمود مش موجود، ومسكوب لو موجود — نفس نمط ترقيات الأعمدة في db.js.
+  for (const [c, t] of [['review_state', 'TEXT'], ['reviewed_by', 'TEXT'], ['reviewed_at', 'TEXT'], ['escalated_to', 'TEXT']]) {
+    try { D.db.exec('ALTER TABLE agent_suggestions ADD COLUMN ' + c + ' ' + t); } catch (e) { /* موجود بالفعل */ }
+  }
   D.db.exec(`CREATE TABLE IF NOT EXISTS agent_runs(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     agent TEXT NOT NULL,
@@ -122,6 +127,10 @@ function putSuggestion(s) {
       .run(s.title || null, s.reason || null, JSON.stringify(s.payload || {}), num(s.score), now, ex.id);
     return ex.id;
   }
+  // 2026-12-21: السقف اليومي والشهري لكل وكيل — بيتحسب هنا عشان مفيش وكيل يعدّي سقفه
+  // من أي مسار (دورة مجدولة أو تشغيل يدوي). الاقتراح الموجود بالفعل بيتحدث ومش بيتحسب.
+  const hit = capHit(s.agent);
+  if (hit) { try { logRun(s.agent, Date.now(), 0, 0, 'CAP ' + hit.cap + ' ' + hit.used + '/' + hit.limit); } catch (e) { } return 0; }
   const r = D.db.prepare('INSERT INTO agent_suggestions(agent,kind,ref_entity,ref_code,title,reason,payload,score,status,created_at,updated_at,dedupe) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(s.agent, s.kind, s.ref_entity || null, s.ref_code || null, s.title || null, s.reason || null, JSON.stringify(s.payload || {}), num(s.score), 'pending', now, now, s.dedupe);
   return Number(r.lastInsertRowid || 0);
@@ -538,6 +547,21 @@ function decide(id, action, u, note) {
   try { s = D.db.prepare('SELECT * FROM agent_suggestions WHERE id=?').get(id); } catch (e) { s = null; }
   if (!s) { const e = new Error('الاقتراح غير موجود'); e.status = 404; throw e; }
   if (s.status !== 'pending') { const e = new Error('الاقتراح محسوم من قبل: ' + s.status); e.status = 400; throw e; }
+  // 2026-12-21 (روستر الأقسام): تلات بوابات قبل أي اعتماد.
+  //   ١) مفيش وكيل يوافق على شغله (زي socialauto: اللي كتب مايوافقش).
+  //   ٢) اقتراح الموظف لازم يكون مراجَع من مسؤوله/تنفيذي بلوكه الأول.
+  //   ٣) اقتراح فيه فلوس يقف عند المالك (محمد) — المسؤول مايصرفش، والتنفيذي مايصرفش.
+  const _def = AGENTS[s.agent] || null;
+  const _uname = String((u && u.username) || '');
+  if (_def && _def.kind && _def.kind !== 'legacy') {
+    if (_uname === String(s.agent) || _uname === ('agent:' + String(s.agent))) { const e = new Error('الوكيل مايعتمدش شغله بنفسه'); e.status = 403; throw e; }
+    if (_def.needs_review && String(s.review_state || '') !== 'ok') { const e = new Error('الاقتراح مستني مراجعة ' + (_def.reviewer || 'المالك') + ' قبل الاعتماد'); e.status = 400; throw e; }
+    if (_def.money) {
+      let _owner = false;
+      try { _owner = !!require('./backupx').isOwner(u); } catch (e) { _owner = false; }
+      if (!_owner) { const e = new Error('الفلوس بتقف عند محمد — اعتماد المالك بس'); e.status = 403; throw e; }
+    }
+  }
   const who = (u && (u.name || u.username)) || '?';
   const at = new Date().toISOString();
   if (action !== 'accept') {
@@ -567,6 +591,10 @@ function decide(id, action, u, note) {
   } else if (s.kind === 'reminder' || s.kind === 'followup') {
     // مسودة اتصال/تحصيل: الاعتماد معناه «المسودة دي جاهزة» — مفيش أي إرسال من النظام.
     try { D.audit(u && u.username, 'agent_draft_accept', s.ref_entity || '', s.ref_code || '', { suggestion: id, agent: s.agent }); } catch (e) { logErr(e, 'decide.audit.draft'); }
+  } else if (_def && _def.kind && _def.kind !== 'legacy') {
+    // 2026-12-21 (روستر الأقسام): الاعتماد معناه «الاقتراح ده معتمد للتنفيذ من الشاشة» —
+    // مفيش كتابة على أي جدول هنا. الوكيل ماينفّذش؛ اللي بينفّذ موظف بصلاحية في الشاشة نفسها.
+    try { D.audit(u && u.username, 'agent_item_accept', s.ref_entity || '', s.ref_code || '', { suggestion: id, agent: s.agent, kind: s.kind, escalated_to: s.escalated_to || null }); } catch (e) { logErr(e, 'decide.audit.item'); }
   } else { const e = new Error('نوع الاقتراح مش مدعوم للاعتماد'); e.status = 400; throw e; }
   D.db.prepare('UPDATE agent_suggestions SET status=?,decided_by=?,decided_at=?,decision_note=?,updated_at=? WHERE id=?')
     .run('accepted', who, at, note ? String(note).slice(0, 300) : null, at, id);
@@ -584,6 +612,8 @@ function overview() {
   try { for (const r of D.db.prepare('SELECT agent, MAX(started_at) at, SUM(made) made FROM agent_runs GROUP BY agent').all()) last[r.agent] = { at: r.at, made: r.made }; } catch (e) { logErr(e, 'overview.last'); }
   const agents = Object.values(AGENTS).sort((a, b) => a.order - b.order).map((a) => ({
     key: a.key, name: a.name, what: a.what, on: isOn(a.key), built: !!SWEEPS[a.key],
+    kind: a.kind || 'legacy', block: a.block || null, route: a.route || null, money: !!a.money,
+    caps: capsOf(a.key), reviewer: a.reviewer || null,
     pending: (counts[a.key] || {}).pending || 0, accepted: (counts[a.key] || {}).accepted || 0, rejected: (counts[a.key] || {}).rejected || 0,
     last_run: (last[a.key] || {}).at || null
   }));
@@ -613,7 +643,76 @@ function start() {
   const t2 = setTimeout(tick, 45 * 1000); if (t2.unref) t2.unref();
 }
 
-module.exports = { AGENTS, DEFAULTS, ensure, isOn, setOn, runAgent, decide, overview, listSuggestions, start, putSuggestion, priceOne, cfgNum, collectDraft, collectReason, followDraft, cairoClock, havKm, offLineKm, stopSpan, etaFrom };
+// ---------------------------------------------------------------- السقوف والروستر (٢١ ديسمبر)
+// كل وكيل له سقف يومي وشهري. الستة الموجودين مالهمش سقف مكتوب، فبياخدوا سقف قديم سخي
+// (٦٠/٦٠٠) لحد ما يتحدد لهم رقم — والروستر بيحدد سقفه بنفسه في تعريف كل وكيل.
+const CAP_LEGACY = { day: 60, month: 600 };
+function capsOf(key) {
+  const a = AGENTS[key] || {};
+  const base = (a.caps && a.caps.day > 0) ? a.caps : CAP_LEGACY;
+  const out = { day: +base.day, month: +base.month };
+  try {
+    const s = D.getSettings();
+    const kk = String(key).replace(/[^a-z0-9]+/gi, '_');
+    const d = +s['agent_' + kk + '_cap_day'], m = +s['agent_' + kk + '_cap_month'];
+    if (d > 0) out.day = d;
+    if (m > 0) out.month = m;
+  } catch (e) { /* إعدادات مش متاحة = السقف الافتراضي */ }
+  return out;
+}
+
+function capHit(key) {
+  const c = capsOf(key);
+  const day = today(), mon = day.slice(0, 7);
+  let d = 0, m = 0;
+  try {
+    d = (D.db.prepare('SELECT COUNT(*) n FROM agent_suggestions WHERE agent=? AND substr(created_at,1,10)=?').get(key, day) || {}).n || 0;
+    m = (D.db.prepare('SELECT COUNT(*) n FROM agent_suggestions WHERE agent=? AND substr(created_at,1,7)=?').get(key, mon) || {}).n || 0;
+  } catch (e) { return null; }
+  if (d >= c.day) return { cap: 'day', used: d, limit: c.day };
+  if (m >= c.month) return { cap: 'month', used: m, limit: c.month };
+  return null;
+}
+
+const errSt = (m, st) => { const e = new Error(m); e.status = st; return e; };
+
+// تسجيل وكيل جديد على نفس الآلية (نفس AGENTS و SWEEPS و agent_suggestions و agent_runs).
+function registerAgent(def, fn) {
+  if (!def || !def.key) throw errSt('تعريف وكيل بلا مفتاح', 400);
+  if (AGENTS[def.key]) return AGENTS[def.key];
+  if (typeof fn !== 'function') throw errSt('الوكيل لازم يكون له مهمة', 400);
+  AGENTS[def.key] = Object.assign({}, def, {
+    key: def.key, name: def.name || def.key, flag: def.flag || ('agent_' + def.key + '_on'),
+    order: +def.order || 100, what: def.what || '', kind: def.kind || 'employee', block: def.block || null,
+    route: def.route || null, money: !!def.money, caps: def.caps || null, perms: def.perms || null,
+    needs_review: !!def.needs_review, reviewer: def.reviewer || null
+  });
+  SWEEPS[def.key] = function () { return fn(def); };   // المهمة بتاخد تعريف الوكيل (اسمه/بلوكه/راوته)
+  return AGENTS[def.key];
+}
+
+// مراجعة المسؤول/التنفيذي: بتعلم review_state بس — مش بتعتمد الاقتراح ومش بتطبقه.
+// مفيش وكيل بيراجع شغله: reviewer = author → رفض. والمراجع لازم يكون المسؤول المباشر بالحرف.
+function review(id, reviewerKey, action, note) {
+  const s = D.db.prepare('SELECT * FROM agent_suggestions WHERE id=?').get(+id);
+  if (!s) throw errSt('الاقتراح غير موجود', 404);
+  const def = AGENTS[s.agent] || null;
+  if (!def || !def.kind || def.kind === 'legacy') throw errSt('الاقتراح مش تابع لروستر الأقسام', 400);
+  const rdef = AGENTS[reviewerKey] || null;
+  if (!rdef || !(rdef.kind === 'manager' || rdef.kind === 'exec')) throw errSt('المراجع لازم يكون مسؤول أو تنفيذي', 403);
+  if (String(reviewerKey) === String(s.agent)) throw errSt('الوكيل مايراجعش شغله بنفسه', 403);
+  if (String(def.reviewer || '') !== String(reviewerKey)) throw errSt('المراجعة للمسؤول المباشر بس: ' + (def.reviewer || 'المالك'), 403);
+  if (s.status !== 'pending') throw errSt('الاقتراح محسوم من قبل: ' + s.status, 400);
+  const at = new Date().toISOString();
+  const state = action === 'ok' ? 'ok' : 'rejected';
+  const esc = (state === 'ok' && def.money) ? 'owner' : null;
+  D.db.prepare('UPDATE agent_suggestions SET review_state=?,reviewed_by=?,reviewed_at=?,escalated_to=?,decision_note=COALESCE(?,decision_note),updated_at=? WHERE id=?')
+    .run(state, String(reviewerKey), at, esc, note ? String(note).slice(0, 300) : null, at, s.id);
+  try { D.audit(String(reviewerKey), state === 'ok' ? 'agent_review_ok' : 'agent_review_reject', 'agent_suggestions', String(s.id), { author: s.agent, money: !!def.money }); } catch (e) { logErr(e, 'review.audit'); }
+  return { id: s.id, review_state: state, reviewed_by: String(reviewerKey), escalated_to: esc };
+}
+
+module.exports = { AGENTS, DEFAULTS, ensure, isOn, setOn, runAgent, decide, overview, listSuggestions, start, putSuggestion, priceOne, cfgNum, collectDraft, collectReason, followDraft, cairoClock, havKm, offLineKm, stopSpan, etaFrom, capsOf, capHit, registerAgent, review, logRun };
 
 // ---------------------------------------------------------------- الـAPI
 async function route(ctx) {
@@ -654,6 +753,17 @@ async function route(ctx) {
     if (!AGENTS[String(b.agent || '')]) throw bad('وكيل غير معروف');
     const on = setOn(String(b.agent), !!b.on, u.username);
     return send(res, 200, { ok: true, agent: b.agent, on });
+  }
+  if (method === 'POST' && a === 'review-run') {
+    // تشغيل دورة المراجعة يدويًا (المسؤول/التنفيذي) — نفس دورة الجدولة، بنفس مفتاح الإيقاف.
+    if (!canToggle) throw forbid('دورة المراجعة للمالك أو الأدمن');
+    const b = (await readBody(req)) || {};
+    const key = String(b.agent || '');
+    const def = AGENTS[key];
+    if (!def || !(def.kind === 'manager' || def.kind === 'exec')) throw bad('المراجعة للمسؤول أو التنفيذي بس');
+    const out = runAgent(key);
+    try { D.audit(u.username, 'agent_review_run', 'agent_suggestions', key, { by: u.username }); } catch (e) { logErr(e, 'route.reviewrun.audit'); }
+    return send(res, 200, { ok: true, result: out });
   }
   if (method === 'POST' && a === 'decide') {
     if (!canDecide) throw forbid('الاعتماد مش من صلاحيتك');
