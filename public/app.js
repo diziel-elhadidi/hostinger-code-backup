@@ -108,7 +108,15 @@ async function apiRawCore(path, o = {}) {
   
   try { const _ar = r && r.headers && r.headers.get("X-Task-Ref-Auto"); if (_ar) { window.__dzTaskRef = _ar; } } catch (e) {}   // مرجع المهمة الآلية
 
-  try { if (r && r.headers && r.headers.get("X-Sample") === "1") dzSampleBadgeLive(true); } catch (e) {}
+  // 2026-12-21 (عيب على برود): الباند كان بيفضل ظاهر على شاشة سجل حقيقي لأن أي قايمة فرعية فاضية
+  //   بترجّع X-Sample فبيشعل الباند ويفضل. بقى بيشعل بس على شاشات القوايم، وبيطفي مع أي رد حقيقي.
+  try {
+    if (r && r.headers) {
+      const _onRecord = /^#\/[^/?]+\/[A-Za-z0-9%-]+/.test(location.hash || "");
+      if (r.headers.get("X-Sample") === "1") { if (!_onRecord) dzSampleBadgeLive(true); }
+      else if (!_onRecord) dzSampleBadgeLive(false);
+    }
+  } catch (e) {}
   if (o.method && o.method !== 'GET') WROTE_AT = Date.now();
   let j = null; try { j = await r.json(); } catch {}
   if (r.status === 401 && !['login', 'google', 'signup'].includes(path)) { S.meta = null; closeModal(); showEntry(); throw new Error('سجّل الدخول'); }
