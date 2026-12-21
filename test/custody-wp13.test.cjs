@@ -5,7 +5,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const assert = require('node:assert');
 
-const DIR = process.env.CUSTODYTEST_DIR || path.join(__dirname, '..', '.testdata-wp13');
+const DIR = process.env.CUSTODYTEST_DIR || require('./_drill').mk('custodywp13-');   // 2026-12-21: دريل تحت شجرة التيست — المسار القديم .testdata كان بيوقع حارس البيئة جوه البوابة
 fs.rmSync(DIR, { recursive: true, force: true });
 fs.mkdirSync(DIR, { recursive: true });
 process.env.DATA_DIR = DIR;
@@ -39,7 +39,7 @@ const U = {
 const results = [];
 function ok(name, cond, extra) { results.push({ name, pass: !!cond }); console.log((cond ? '  ✓ ' : '  ✗ ') + name + (cond ? '' : '  ' + (extra || ''))); }
 
-function set(k, v) { D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)); }
+function set(k, v) { if (D.setSetting) return D.setSetting(k, v); D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)); }   // 2026-12-21: الكتابة الخام كانت بتسيب كاش الإعدادات قديم فـCF.cfg بيرجع القيمة القديمة
 function del(k) { D.db.prepare('DELETE FROM settings WHERE k=?').run(k); }
 function resetCfg() { ['custody_client_ack_mode', 'custody_client_ack_signer', 'custody_client_ack_gate', 'custody_client_ack_decided'].forEach(del); }
 
