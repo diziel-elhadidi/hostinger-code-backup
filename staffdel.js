@@ -20,7 +20,7 @@ function managers() {
   try { const M = require('./meta'); return require('./notify').staff([...M.MANAGERS]); } catch (e) { return []; }
 }
 function notifyManagers(title, body, tag) {
-  try { const NT = require('./notify'); const ids = managers(); if (ids.length) NT.safe(() => NT.notify(ids, { title, body, url: '/staff/#/acctdel', tag })); } catch (e) {}
+  try { const NT = require('./notify'); const ids = managers(); if (ids.length) NT.safe(() => NT.notify(ids, { title, body, url: '/staff/#/acctdel', tag }), { module: 'staffdel', ref: tag || title }); } catch (e) { require('./notifyfail').record({ module: 'staffdel', ref: tag || title }, e); }
 }
 
 function view(r) {

@@ -32,7 +32,7 @@ const mask = (v) => {
 const plusDays = (iso, n) => new Date(Date.parse(iso) + n * DAY).toISOString();
 
 function notifyManagers(title, body, url) {
-  try { const NT = require('./notify'); const M = require('./meta'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title, body, url })); } catch (e) {}
+  try { const NT = require('./notify'); const M = require('./meta'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title, body, url }), { module: 'accountdel', ref: title }); } catch (e) { require('./notifyfail').record({ module: 'accountdel', ref: title }, e); }
 }
 
 async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr, ip, u }) {

@@ -367,4 +367,5 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
   return false;
 }
 
-module.exports = { route, payload, ensureToken, hbToken };
+// 2026-12-21: ensureToken كانت اتشالت من الملف وباقية في التصدير → ReferenceError عند التحميل (كل مسارات AI HQ بترجع 500)
+module.exports = { route, payload, hbToken };

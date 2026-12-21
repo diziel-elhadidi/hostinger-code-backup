@@ -201,9 +201,9 @@ function notifyMatchingOwners(load, u) {
         body: load.code + ' • ' + (load.cargo || 'بضاعة') + ' • ' + (load.tons || 0) + ' طن' + (load.price != null ? ' • معلن ' + load.price : '') + '. افتح «الأحمال المتاحة» وأخده.',
         body_en: load.code + ' • ' + (load.cargo || 'cargo') + ' • ' + (load.tons || 0) + ' t' + (load.price != null ? ' • listed ' + load.price : '') + '. Open Available loads to take it.',
         url: '/owner/#/loads/' + encodeURIComponent(load.code), type: 'loadboard', tag: 'ld-' + load.code,
-      }));
+      }), { module: 'loadboard.owners', ref: 'ld-' + load.code, recipients: ids.length });
     }
-  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'loadboard.js:notifyMatchingOwners' }); } catch (x) { } }
+  } catch (e) { require('./notifyfail').record({ module: 'loadboard.owners', ref: (load && load.code) || '' }, e); try { require('./procsafe').note('swallowed_write', e, { where: 'loadboard.js:notifyMatchingOwners' }); } catch (x) { } }
 }
 
 function closeLoad(code, b, u) {
@@ -291,7 +291,7 @@ function decide(cc, action, b, u) {
 }
 
 function notifyParty(party, title, titleEn, body, bodyEn) {
-  try { const ids = NT.party(party); if (ids && ids.length) NT.safe(() => NT.notify(ids, { title, title_en: titleEn, body, body_en: bodyEn, url: '/owner/#/loads', type: 'loadboard', tag: 'ldp-' + party })); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'loadboard.js:notifyParty' }); } catch (x) { } }
+  try { const ids = NT.party(party); if (ids && ids.length) NT.safe(() => NT.notify(ids, { title, title_en: titleEn, body, body_en: bodyEn, url: '/owner/#/loads', type: 'loadboard', tag: 'ldp-' + party }), { module: 'loadboard.party', ref: 'ldp-' + party, recipients: ids.length }); } catch (e) { require('./notifyfail').record({ module: 'loadboard.party', ref: String(party || '') }, e); try { require('./procsafe').note('swallowed_write', e, { where: 'loadboard.js:notifyParty' }); } catch (x) { } }
 }
 
 // ---------- المسارات ----------

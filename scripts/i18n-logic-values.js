@@ -180,6 +180,11 @@ function main() {
   let exc = {};
   try { exc = JSON.parse(fs.readFileSync(EXC, 'utf8')) || {}; } catch (e) { exc = {}; }
   const unexcused = missing.filter((v) => !(exc[v] && String(exc[v]).trim()));
+  // 2026-12-21 (أمر main): الاستثناء تسجيل، مش إصلاح. السقف إشارة مراجعة: أرقام فوقه معناها
+  // البوابة وقفت تحمي — بتفشل برسالة لحد ما حد يراجع ويرفع الرقم ده بنفسه (الرفع بيبان في الـdiff).
+  // الرقم 5 بعد مراجعة 21 ديسمبر: 4 نصوص عرض + قيمة من ملف تيست برّه test/.
+  const MAX_EXC = 5;
+  const usedExc = missing.filter((v) => exc[v] && String(exc[v]).trim());
   const stale = Object.keys(exc).filter((v) => !missing.includes(v));
   if (missing.length) {
     console.log('\n✗ سبب الفشل — قيم اختفت من المستودع كله (' + missing.length + ') [القايمة اللي فوق «جديدة» مش سبب فشل]:');
@@ -197,8 +202,11 @@ function main() {
     for (const [v, n] of entries) if ((cur[v] || 0) < n) moved++;
   }
   if (moved) console.log('\nملاحظة (مش فشل): ' + moved + ' قيمة قلّت في ملف — القيمة موجودة في المستودع، فده نقل مش تراجع.');
-  if (!unexcused.length) console.log('\n✓ مفيش قيمة منطقية اختفت من المستودع');
-  process.exit(unexcused.length ? 1 : 0);
+  if (usedExc.length) console.log('\nاستثناءات مستخدمة: ' + usedExc.length + ' من سقف ' + MAX_EXC);
+  const overCap = usedExc.length > MAX_EXC;
+  if (overCap) console.log('\n✗ البوابة وقفت تحمي: ' + usedExc.length + ' استثناء > السقف ' + MAX_EXC + '. راجع القيم المختفية — واحدة منهم على الأقل قيمة منطق حقيقية اتغيّرت.');
+  if (!unexcused.length && !overCap) console.log('\n✓ مفيش قيمة منطقية اختفت من المستودع');
+  process.exit((unexcused.length || overCap) ? 1 : 0);
 }
 
 main();

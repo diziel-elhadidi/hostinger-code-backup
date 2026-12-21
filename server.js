@@ -3862,6 +3862,7 @@ const SETTINGS_NOT_SAVED = ['discount_cap', 'maint_intervals', 'equip_kinds', 'e
     D.tx(() => { if (ntl) { patch.trailer = D.insert('trailers', ntl, u.username); D.audit(u.username, 'trailer_new', 'trailers', patch.trailer, { truck: p[1], plate: ntl.plate }); } if (Object.keys(patch).length) { D.update(e, p[1], patch, u.username); } if (after) after(p[1]); });
     if (e === 'tasks') { try { TRV.after(ex, patch, u); } catch (e2) {} }   // سجل المراجعة append-only + reviewed_at
     if (e === 'operations') { try { bolAutoTry(p[1], u, 'update'); } catch (e2) {} }   // bol-auto
+    if (e === 'operations') { try { require('./stages').syncMoneyStage(p[1], { user: (u && u.username) || 'system', role: (u && u.role) || 'system' }); } catch (e2) { require('./notifyfail').record({ module: 'stages.syncMoneyStage', ref: String(p[1] || '') }, e2); } }   // أي حالة فلوس بتتغير لازم تسجل حدث مرحلة
     if (e === 'operations' && 'status' in patch) NT.tripStage(p[1], patch.status, u);
     if (e === 'operations' && patch.driver && String(patch.driver) !== String(ex.driver || '')) NT.driverAssigned(p[1], Object.assign({}, ex, out), u);   // إشعار السواق: النقلة اتسندت له أو اتغيّرت
     if (e === 'operations' && patch.driver && String(patch.driver) !== String(ex.driver || '')) NT.tripParty(p[1], Object.assign({}, ex, out), u);

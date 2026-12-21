@@ -13,9 +13,12 @@ const db = new DatabaseSync(path.join(dir, 'app.db'));
 db.exec(`
 CREATE TABLE invoices (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_no TEXT, op_code TEXT, party_code TEXT, party_name TEXT, issue_date TEXT, due_date TEXT, currency TEXT, total REAL, status TEXT, is_test INTEGER DEFAULT 0);
 CREATE TABLE invoice_payments (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_no TEXT, at TEXT, amount REAL, currency TEXT, voided_at TEXT);
-CREATE TABLE operations (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, client TEXT, client_name TEXT, ops_emp_name TEXT, delivery_date TEXT, start_date TEXT, c_amt REAL, client_price REAL, c_cur TEXT, kinv TEXT, status TEXT, truck TEXT, assigned_at TEXT, assigned_by TEXT, driver TEXT, driver_name TEXT, settled TEXT, settle_status TEXT, cancel_reason TEXT, cancel_fee REAL, cancel_fee_basis TEXT, cancel_fee_state TEXT, is_test INTEGER DEFAULT 0);
+CREATE TABLE operations (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, offer TEXT, truck TEXT, driver TEXT, delivery_date TEXT, start_date TEXT, qty_plan REAL, c_rate REAL, c_cur TEXT, status TEXT, settled TEXT, cancel_reason TEXT, cancel_fee REAL, cancel_fee_basis TEXT, cancel_fee_state TEXT, is_test INTEGER DEFAULT 0);
+CREATE TABLE offers (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, client TEXT, from_place TEXT, to_place TEXT, is_test INTEGER DEFAULT 0);
+CREATE TABLE parties (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, name TEXT, is_test INTEGER DEFAULT 0);
+CREATE TABLE employees (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, name TEXT);
 CREATE TABLE ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT, type TEXT, net REAL, currency TEXT, void TEXT, review TEXT, offer TEXT);
-CREATE TABLE trucks (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, status TEXT, type TEXT, tons REAL, is_test INTEGER DEFAULT 0);
+CREATE TABLE trucks (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, status TEXT, type TEXT, tons REAL, ops_emp TEXT, is_test INTEGER DEFAULT 0);
 CREATE TABLE audit (id INTEGER PRIMARY KEY AUTOINCREMENT, u TEXT, act TEXT, e TEXT, c TEXT, d TEXT, at TEXT);
 `);
 const inv = db.prepare('INSERT INTO invoices(invoice_no,op_code,party_code,party_name,issue_date,due_date,currency,total,status,is_test) VALUES(?,?,?,?,?,?,?,?,?,0)');
@@ -27,10 +30,18 @@ const pay = db.prepare('INSERT INTO invoice_payments(invoice_no,at,amount,curren
 pay.run('INV-1', '2026-12-10T10:00:00Z', 6000, 'جنيه', null);
 pay.run('INV-2', '2026-12-12T10:00:00Z', 2000, 'جنيه', null);
 pay.run('INV-1', '2026-12-13T10:00:00Z', 1000, 'جنيه', '2026-12-14');   // ملغاة: متتحسبش
-const op = db.prepare('INSERT INTO operations(code,client,client_name,ops_emp_name,delivery_date,start_date,c_amt,client_price,c_cur,kinv,status,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?,0)');
-op.run('OP-1', 'C-1', 'شركة أ', 'محمود', '2026-12-03', '2026-12-01', 10000, 10000, 'جنيه', 'INV-1', 'تم التسليم');
-op.run('OP-2', 'C-2', 'شركة ب', 'سيد', '2026-12-06', '2026-12-04', 5000, 5000, 'جنيه', 'INV-2', 'تم التسليم');
-op.run('OP-3', 'C-1', 'شركة أ', 'محمود', '2026-12-08', '2026-12-07', 3000, 3000, 'جنيه', '', 'مقفلة مالياً');
+// 2026-12-21: operations بالشكل الحقيقي — مفيش client/client_name/c_amt/kinv؛ العميل على offers وموظف الأوبريشن على trucks
+db.prepare('INSERT INTO parties(code,name) VALUES(?,?)').run('C-1', 'شركة أ');
+db.prepare('INSERT INTO parties(code,name) VALUES(?,?)').run('C-2', 'شركة ب');
+db.prepare('INSERT INTO employees(code,name) VALUES(?,?)').run('E-1', 'محمود');
+db.prepare('INSERT INTO employees(code,name) VALUES(?,?)').run('E-2', 'سيد');
+db.prepare('INSERT INTO offers(code,client,from_place,to_place) VALUES(?,?,?,?)').run('OF-1', 'C-1', 'القاهرة', 'الإسكندرية');
+db.prepare('INSERT INTO offers(code,client,from_place,to_place) VALUES(?,?,?,?)').run('OF-2', 'C-2', 'الجيزة', 'أسيوط');
+db.prepare('INSERT INTO offers(code,client,from_place,to_place) VALUES(?,?,?,?)').run('OF-3', 'C-1', 'طنطا', 'المنصورة');
+const op = db.prepare('INSERT INTO operations(code,offer,truck,delivery_date,start_date,qty_plan,c_rate,c_cur,status,is_test) VALUES(?,?,?,?,?,?,?,?,?,0)');
+op.run('OP-1', 'OF-1', 'T-1', '2026-12-03', '2026-12-01', 1, 10000, 'جنيه', 'تم التسليم');
+op.run('OP-2', 'OF-2', 'T-2', '2026-12-06', '2026-12-04', 1, 5000, 'جنيه', 'تم التسليم');
+op.run('OP-3', 'OF-3', 'T-1', '2026-12-08', '2026-12-07', 1, 3000, 'جنيه', 'مقفلة مالياً');
 const led = db.prepare('INSERT INTO ledger(operation,type,net,currency,void,review,offer) VALUES(?,?,?,?,?,?,?)');
 led.run('OP-1', 'تحصيل من عميل', 6000, 'جنيه', '', 'معتمد', 'OF-1');
 led.run('OP-2', 'تحصيل من عميل', 2000, 'جنيه', '', 'معتمد', 'OF-2');
