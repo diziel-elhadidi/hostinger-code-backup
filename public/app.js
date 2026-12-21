@@ -3361,9 +3361,13 @@ async function pageTasksTabs(main, openCode, appKey) {
 }
 async function pageEntity(main, key, openCode, navKey, rowFilter) {
   const pv = navKey ? PARTY_VIEWS[navKey] : null; const uiKey = navKey || key;   // pv: عرض العملاء أو الموردين من نفس جدول الأطراف
-  if (key === 'projects' && openCode) setTimeout(() => {   // بند ٤٩: نقلات المشروع وفلوسه
-    const _m = document.getElementById('main'); if (!_m) return;
-    const box = h('div', { class: 'panel', style: 'margin:10px 0' }); _m.append(box);
+  if (key === 'projects' && openCode) {   // بند ٤٩: نقلات المشروع وفلوسه
+    // 2026-12-21 (عيب على برود): الصندوق كان بيتضاف بـsetTimeout(0) قبل ما النموذج يرسم،
+    // فـreplaceChildren بتاع الرسم كان بيمسحه — القسم ما كانش بيظهر أبدًا. دلوقتي بنعيد ربطه لو اتفصل.
+    const box = h('div', { class: 'panel proj-trips-box', style: 'margin:10px 0' }, h('div', { class: 'muted', style: 'font-size:12px' }, 'بنحمّل نقلات المشروع…'));
+    const attach = () => { const _m = document.getElementById('main'); if (!_m) return false; if (!box.isConnected) _m.append(box); return true; };
+    let tries = 0; const keep = setInterval(() => { tries++; attach(); if (tries > 24) clearInterval(keep); }, 250);
+    setTimeout(attach, 0);
     api('projects/' + encodeURIComponent(openCode) + '/trips').then((d) => {
       const t = (d && d.totals) || { count: 0, client: 0, supplier: 0, margin: 0 };
       const rows = (d && d.rows) || [];
@@ -3382,8 +3386,9 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
             h('td', { dir: 'ltr' }, fmtNum(r.supplier_price || 0)),
             h('td', { dir: 'ltr' }, fmtNum(r.margin || 0)))))))
         : h('p', { class: 'muted', style: 'font-size:12px' }, 'مفيش نقلات مربوطة بالمشروع ده لسه — تربطها من خانة «المشروع» على شاشة النقلة.'));
-    }).catch((e) => box.replaceChildren(h('div', { class: 'err' }, tr(e.message))));
-  }, 0);
+      attach();
+    }).catch((e) => { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); attach(); });
+  }
   if (key === 'operations' && openCode) setTimeout(() => {   // h49: أماكن الشحنة + تحذيرات التشغيل قبل ما تتحرك
     opPlacesBox(main, openCode);
     api('places/warnings?op=' + encodeURIComponent(openCode)).then(w => { if (!w.warnings || !w.warnings.length || $('#main') !== main) return; if (main.querySelector('.opwarn')) return;
