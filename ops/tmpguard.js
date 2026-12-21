@@ -21,10 +21,22 @@ function isTmp(dir) {
   return d === '/tmp' || d.startsWith('/tmp/');
 }
 
+// 2026-12-21 (قرار main): الدريل مقبول بنفس عقد envguard بالحرف — تحت os.tmpdir() باسم يبدأ dz-test- وفيه ملف .drill.
+// مفيش استثناء تاني: /tmp يفضل مقفول لأي حاجة مش دريل.
+function isDrillDir(dir) {
+  try {
+    const r = fs.realpathSync(dir);
+    if (!fs.existsSync(path.join(r, '.drill'))) return false;
+    const tmp = fs.realpathSync(os.tmpdir());
+    return r.startsWith(tmp + '/') && path.basename(r).startsWith('dz-test-');
+  } catch (e) { return false; }
+}
+
 // بترجّع true لو الحارس لازم يرفض
 function tmpRefusedByGuard(dir, codeDir, env) {
   env = env || process.env;
   if (!isTmp(dir)) return false;
+  if (isDrillDir(dir)) return false;
   const code = String(codeDir || '');
   if (!/^\/home\/runner\/work\//.test(code)) return true;
   const roots = [env.RUNNER_TEMP, env.GITHUB_WORKSPACE].filter(Boolean);

@@ -30,6 +30,11 @@ CREATE TABLE trucks (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, status TEX
 CREATE TABLE shortages (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, date TEXT, operation TEXT, status TEXT, c_amount REAL, is_test INTEGER DEFAULT 0);
 CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, title TEXT, status TEXT, assignee TEXT, assignee_name TEXT, due TEXT, done_at TEXT);
 `);
+// 2026-12-21: kpi.js بيقرا offers/parties/employees كمان — كانت ناقصة من الفيكستور فالمسار كان بيرجع 500
+db.exec("CREATE TABLE IF NOT EXISTS offers (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, client TEXT, from_place TEXT, to_place TEXT)");
+db.exec("CREATE TABLE IF NOT EXISTS parties (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, name TEXT, sales_emp TEXT)");
+db.exec("CREATE TABLE IF NOT EXISTS employees (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, name TEXT)");
+for (const c of ["load_weight REAL", "unload_weight REAL", "offer TEXT", "agreed_price REAL", "samt REAL"]) { try { db.exec("ALTER TABLE operations ADD COLUMN " + c); } catch (e) { /* موجود */ } }
 const ins = db.prepare('INSERT INTO operations(code,status,start_date,delivery_date,on_time,truck,client,client_name,sales_emp_name,from_place,to_place,c_amt,s_payable,margin,weight_diff,qty,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)');
 ins.run('OP-1', 'تم التسليم', '2026-12-01', '2026-12-02', 'نعم', 'T-1', 'C-1', 'شركة أ', 'أحمد', 'القاهرة', 'الإسكندرية', 10000, 8000, 2000, 0, 20);
 ins.run('OP-2', 'مقفلة مالياً', '2026-12-03', '2026-12-05', 'لا', 'T-1', 'C-2', 'شركة ب', 'أحمد', 'القاهرة', 'أسيوط', 5000, 5000, 0, 100, 30);
@@ -39,6 +44,8 @@ ins.run('OP-5', 'ملغاة', '2026-12-16', '2026-12-16', '', 'T-3', 'C-2', 'ش�
 db.prepare('INSERT INTO trucks(code,status,tons,base_place,work_areas,is_test) VALUES(?,?,?,?,?,0)').run('T-1', 'في عملية', 40, 'القاهرة', 'القاهرة');
 db.prepare('INSERT INTO trucks(code,status,tons,base_place,work_areas,is_test) VALUES(?,?,?,?,?,0)').run('T-2', 'متاحة', 40, 'طنطا', 'الغربية');
 
+// 2026-12-21: الإيراد والتكلفة في kpi.js بقوا من agreed_price/samt (أعمدة حقيقية) مش c_amt/s_payable
+db.exec("UPDATE operations SET agreed_price=c_amt, samt=s_payable");
 const settings = {};
 const K = require('../kpi').setDb({ db, getSettings: () => Object.assign({}, settings), setSetting: (k, v) => { settings[k] = v; }, noTest: () => '' });
 

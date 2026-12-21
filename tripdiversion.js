@@ -167,7 +167,14 @@ function ownerIds(t) {
 }
 function clientIds(t) {
   if (!t) return [];
-  try { const NT = require('./notify'); const code = String(t.client || ''); return code ? (NT.party(code) || []).map(String) : []; } catch (e) { require('./notifyfail').record({ module: 'tripdiversion.clientIds', ref: String(t.op || '') }, e); return []; }
+  try {
+    const NT = require('./notify');
+    // 2026-12-21: operations.client عمود محسوب (بيتاخد من العرض في compute.js) — مش مخزَّن على النقلة.
+    //   القراءة المباشرة من صف النقلة كانت بترجّع فاضي، فتأكيد العميل على التحويلة كان مستحيل (403 دايمًا).
+    let code = String(t.client || '');
+    if (!code && t.offer) { try { const _of = D.getRow('offers', String(t.offer)); if (_of) code = String(_of.client || ''); } catch (e) {} }
+    return code ? (NT.party(code) || []).map(String) : [];
+  } catch (e) { require('./notifyfail').record({ module: 'tripdiversion.clientIds', ref: String(t.op || '') }, e); return []; }
 }
 function confirm(id, kind, o) {
   const u = o.u || {}; const r = rowOf(id); if (!r) throw Object.assign(new Error('طلب التحويلة غير موجود'), { status: 404 });
