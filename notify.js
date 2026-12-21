@@ -278,7 +278,9 @@ function _notify(userIds, n) {
   let titleEn = n.title_en ? String(n.title_en).slice(0, 90) : null, bodyEn = n.body_en ? String(n.body_en).slice(0, 220) : null;
   try { const T = require('./notifytext'); if (!titleEn) titleEn = T.en(title); if (!bodyEn) bodyEn = T.en(body); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
   let _lang = 'ar'; try { _lang = (require('./db').reqCtx.getStore() || {}).lang || 'ar'; } catch (e) { _lang = 'ar'; }
-  if (_lang === 'en') { if (titleEn) title = titleEn; if (bodyEn) body = bodyEn; }
+  // 2026-12-21 (عيب على برود): كان بيحوّل النص للإنجليزي لو المُرسل واجهته إنجليزي، فيتخزن إنجليزي
+  //   في حقل title ويستلمه عميل عربي. التخزين دايمًا عربي في title/body، والإنجليزي في *_en،
+  //   والعميل يختار بلغته هو (_lang بتتبعت في الـpayload).
   const kind = n.kind ? String(n.kind).slice(0, 30) : null, rt = n.ref_type ? String(n.ref_type).slice(0, 30) : null, rc = n.ref_code ? String(n.ref_code).slice(0, 40) : null;
   try { const _c = D.db.prepare('PRAGMA table_info(notifications)').all().map((r) => r.name);
     if (_c.indexOf('title_en') < 0) D.db.exec("ALTER TABLE notifications ADD COLUMN title_en TEXT NOT NULL DEFAULT ''");
@@ -287,16 +289,30 @@ function _notify(userIds, n) {
   const held = priority !== 'urgent' && inQuiet(POL.quiet);
   const silent = !!(n && n.silent);   // 2026-12-21 (قرار محمد): تنبيهات المراقبة تتسجل في النظام بس — مفيش push ولا FCM ولا واتساب
   const holdUntil = held ? quietEndsAt(POL.quiet) : null;
+  // 2026-12-21 (قرار main): منع تكرار مركزي — نفس tag لنفس المستخدم خلال ساعة = يتجاهل.
+  //   مكانه هنا مش عند المُرسل: أي مسار بيبعت بـtag بياخد الحماية تلقائيًا.
+  let _ids = ids;
+  if (tag) {
+    const _cut = new Date(Date.now() - 3600 * 1000).toISOString();
+    try {
+      const _dup = D.db.prepare('SELECT 1 FROM notifications WHERE user_id=? AND tag=? AND at>? LIMIT 1');
+      _ids = ids.filter((id) => !_dup.get(id, tag, _cut));
+    } catch (e) { _ids = ids; }
+    if (!_ids.length) {
+      try { D.audit('system', 'notif_dup_suppressed', 'notifications', '', { tag, recipients: ids.length, title: title.slice(0, 80) }); } catch (e) {}
+      return 0;
+    }
+  }
   const ins = D.db.prepare('INSERT INTO notifications(user_id,title,body,title_en,body_en,url,tag,at,kind,ref_type,ref_code,priority,hold_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');
-  for (const id of ids) ins.run(id, title, body, titleEn || '', bodyEn || '', url, tag, now, kind, rt, rc, priority, holdUntil);
+  for (const id of _ids) ins.run(id, title, body, titleEn || '', bodyEn || '', url, tag, now, kind, rt, rc, priority, holdUntil);
   const dtype = rt || typeFromUrl(url) || (kind || null);   // نوع الكيان: order/trip/chat/contract/doc
   const dcode = rc || codeFromTag(tag) || codeFromUrl(url) || null;   // كود الكيان: ORD-… / OP-… / OC-…
   //   التاريخ ISO في حقل مستقل — العميل هو من ينسّقه
   const payload = { title, body, title_en: titleEn || null, body_en: bodyEn || null, lang: _lang, url, tag, type: dtype, code: dcode, kind, at: now, priority };
   // المحبوس في مواعيد الصمت مايتدفعش على الأجهزة، ومايتبعتش واتساب، لحد ما النافذة تخلص (releaseHeld).
-  const subs = (held || silent) ? [] : D.db.prepare(`SELECT * FROM push_subs WHERE user_id IN (${ids.map(() => '?').join(',')})`).all(...ids);
+  const subs = (held || silent) ? [] : D.db.prepare(`SELECT * FROM push_subs WHERE user_id IN (${_ids.map(() => '?').join(',')})`).all(..._ids);
   if (subs.length) setImmediate(() => { for (const s of subs) push(s, payload).catch(() => {}); });
-  if (!held && !silent) { try { FCM.push(ids, payload); } catch (e) { console.error('fcm push:', e && e.message); } }
+  if (!held && !silent) { try { FCM.push(_ids, payload); } catch (e) { console.error('fcm push:', e && e.message); } }
   // NT-07: واتساب — طابور دائم؛ الإرسال الفعلي لما مزوّد يضبط في الإعدادات (مفيش توكن في الكود)
   try { if (POL.whatsapp.enabled && !held && !silent) for (const id of ids) waEnqueue(id, payload, POL); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
   if (Math.random() < 0.05) try { D.db.prepare("DELETE FROM notifications WHERE at < ?").run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { } }   // الإشعارات الأقدم من 90 يوم
