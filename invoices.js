@@ -446,6 +446,21 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   if (dup) { const e = new Error('توجد فاتورة صادرة بالفعل لهذه النقلة: ' + dup.invoice_no); e.status = 409; e.invoice_no = dup.invoice_no; throw e; }
   const { currency, subtotal, lines } = linesFor(o);
   if (!lines.length || subtotal <= 0) { const e = new Error('النقلة ليس فيها مبلغ عميل محسوب — لن تُولَّد الفاتورة على رقم غير موجود'); e.status = 400; throw e; }
+  // 2026-12-21 (تدقيق النسب — قرار محمد ١٩ ديسمبر): سعر العميل بيتقارن بـpricelayer.splitPrice
+  //   (٨٧٪ عربية · ٨٪ ديزل · ٥٪ وكيل، والتأمين بيتخصم قبل التوزيع).
+  //   المرحلة ١ (دي): مقارنة مسجلة في audit بس — صفر تغيير في السلوك لحد ما الأرقام تتأكد على التيست.
+  //   المرحلة ٢ (بعد التيست): استبدال subtotal بـ_split.invoice لما _split.ok.
+  //   حقل السعر: o.client_price — نفس الحقل اللي linesFor(o) بياخد منه الإجمالي (sub0)، والاحتياطي subtotal. مفيش تخمين.
+  //   قسط التأمين: مفيش عمود تأمين على النقلة في الموديل (بحث في المستودع كله) → صفر في المرحلة ١.
+  let _split = null;
+  try {
+    const PL = require('./pricelayer');
+    const _price = o.client_price != null ? N(o.client_price) : subtotal;
+    const _ins = 0;
+    _split = PL.splitPrice(_price, String(o.case_key || 'single'), null, _ins);
+    if (_split && _split.ok) audit(user, 'invoice_pricelayer_check', opCode, { subtotal: subtotal, split_invoice: _split.invoice, split_cost_budget: _split.cost_budget, diff: r2(_split.invoice - subtotal), insurance: _ins });
+    else audit(user, 'invoice_pricelayer_check_fail', opCode, { subtotal: subtotal, code: (_split && _split.code) || null, price: _price });
+  } catch (e) { try { audit(user, 'invoice_pricelayer_check_err', opCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }
   // EX-105 (قرار محمد 2026-12-12): السقف أداة إدارية للعميل الآجل فقط. الكاش/الدفع عند التسليم لا يحتاج سقف،
   //   وطريقة الدفع إن لم تكن مسجلة أو مفهومة: نقف ونسأل — لا نمر.
   const _terms = payTermsOf(o);

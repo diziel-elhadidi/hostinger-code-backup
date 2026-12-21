@@ -1,46 +1,36 @@
 'use strict';
 // ============================================================================
-// tripsplit.js — حساب النقلة بموديل محمد (٢١ ديسمبر ٢٠٢٦)، بمثاله الرقمي:
+// tripsplit.js — واجهة عرض لحساب النقلة.
+// 2026-12-21 (قرار محمد ١٩ ديسمبر — ٨٧٪ مالك · ٨٪ شركة · ٥٪ وكيل · التأمين قبل التوزيع):
+//   الملف ده مبقتش فيه أي نسبة ولا أي رقم. كل الأرقام من pricelayer.splitPrice،
+//   والملف بقى طبقة عرض بس (سطور + نصوص) عشان /api/trip-split وشاشة فلوس العربية
+//   يفضلوا شغالين بنفس الشكل القديم.
 //
-//   النقلة الأساسية                     ١٠٬٠٠٠
-//   + مصاريف إدارية ٤٪ (العميل بيدفعها)   +٤٠٠   →  حساب العميل ١٠٬٤٠٠
-//   − هامش ديزل ٧٪ (اللي بيتعرض للعربية)   −٧٠٠   →  اللي العربية بتاخده ٩٬٣٠٠
-//   − عمولة الوكيل ٢٪ (ديزل بتدفعها)      −٢٠٠
-//   = صافي ديزل                          ٩٠٠
-//
-// القواعد:
-//  • العمولة مش على العميل ومش على المالك — ديزل بتدفعها من هامشها.
-//  • المالك بياخد النقلة ناقص هامش ديزل بس (مش ناقص العمولة).
-//  • العميل بيدفع النقلة + المصاريف الإدارية.
-//  • التلات نسب: افتراضي من الإعدادات (admin_fee_pct · diesel_margin_pct · agent_commission_pct)،
-//    وبتتعدل على النقلة الواحدة (override) — واللي عدّل والوقت والسبب بيتسجّلوا.
-//  • مفيش نسبة مكتوبة في أي سطر تاني في الكود: كل حاجة من الإعدادات أو من الـoverride.
+//   القديم (٤٪ إداري · ٧٪ هامش · ٢٪ وكيل) كان بيدي: عربية ٩٣٪ · ديزل ٩٪ · وكيل ٢٪.
+//   الجديد: عربية ٨٧٪ · ديزل ٨٪ (٣٪ إداري + ٥٪ عمولة) · وكيل ٥٪.
 // ============================================================================
 const D = require('./db');
+const PL = require('./pricelayer');
 
-// الافتراضيات = أرقام محمد في مثاله (٤٪ · ٧٪ · ٢٪) — تُعدَّل من الإعدادات
-// ملاحظة مهمة: الإعدادات بتتخزن في كائن واحد اسمه settings.trip_split — عشان مفتاح «admin_fee_pct»
-// مستخدم قبل كده في طبقة البيع بقيمة ٣٪، ولو استخدمت نفس الاسم الحساب هياخد ٣٪ بالغلط.
-const DEFAULTS = { admin_fee_pct: 4, diesel_margin_pct: 7, agent_commission_pct: 2 };
-const KEYS = Object.keys(DEFAULTS);
+const pct100 = (v) => Math.round((+v || 0) * 10000) / 100;
+// الافتراضيات للعرض فقط — مقروءة من pricelayer (مصدر النسب الوحيد)
+const DEFAULTS = (() => {
+  const r = PL.ratesFor('single');
+  return { admin_fee_pct: pct100(r.admin_pct), diesel_margin_pct: pct100(r.comm_pct), agent_commission_pct: pct100(r.agent_pct) };
+})();
+
+const KEYS = ['admin_fee_pct', 'diesel_margin_pct', 'agent_commission_pct'];
 const LABELS = {
-  base: { ar: 'النقلة الأساسية', en: 'Base freight' },
+  base: { ar: 'الوعاء بعد التأمين', en: 'Base after insurance' },
+  insurance: { ar: 'قسط التأمين', en: 'Insurance premium' },
   admin_fee: { ar: 'مصاريف إدارية', en: 'Administrative fee' },
   client_account: { ar: 'حساب العميل', en: 'Customer account' },
-  diesel_margin: { ar: 'هامش ديزل', en: 'Diesel margin' },
+  diesel_margin: { ar: 'عمولة ديزل', en: 'Diesel commission' },
   truck_take: { ar: 'اللي العربية بتاخده', en: 'Truck take' },
   agent_commission: { ar: 'عمولة الوكيل', en: 'Agent commission' },
   diesel_net: { ar: 'صافي ديزل', en: 'Diesel net' },
 };
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
-// النسبة: 4 أو '4' أو '4%' = ٤٪ · 0.04 = ٤٪ — كلها بتتحوّل لكسر
-function pctOf(v, dflt) {
-  if (v == null || v === '') return dflt;
-  const n = Number(String(v).replace('%', '').trim());
-  if (!Number.isFinite(n) || n < 0 || n > 100) return dflt;
-  return n > 1 ? n / 100 : n;
-}
-const pctTxt = (f) => r2(f * 100);
 
 let ready = false;
 function ensure() {
@@ -52,17 +42,27 @@ function ensure() {
   ready = true;
 }
 
-const SKEY = 'trip_split';
+// النسب الحالية للنقلة الفردية — من pricelayer
 function cfg() {
-  let st = {}; try { st = D.getSettings() || {}; } catch (e) { st = {}; }
-  const t = st[SKEY] && typeof st[SKEY] === 'object' ? st[SKEY] : {};
-  const out = {};
-  for (const k of KEYS) out[k] = pctOf(t[k], DEFAULTS[k] / 100);
-  return out;
+  const r = PL.ratesFor('single');
+  return { admin_fee_pct: r.admin_pct, diesel_margin_pct: r.comm_pct, agent_commission_pct: r.agent_pct };
 }
+
+// تعديل النسب من شاشة trip-split بيكتب في نفس مكان pricelayer (pricing.sales_layer.cases.single)
+// — مفيش إعداد تاني للفلوس.
 function saveCfg(pct) {
-  const t = {}; for (const k of KEYS) t[k] = r2(pct[k] * 100);
-  D.setSetting(SKEY, t);
+  const st = D.getSettings() || {};
+  const pricing = Object.assign({}, st.pricing || {});
+  const layer = Object.assign({}, pricing.sales_layer || {});
+  const cases = Object.assign({}, layer.cases || {});
+  const single = Object.assign({}, cases.single || {});
+  single.admin_pct = r2(pct.admin_fee_pct);
+  single.comm_pct = r2(pct.diesel_margin_pct);
+  single.agent_pct = r2(pct.agent_commission_pct);
+  cases.single = single;
+  layer.cases = cases;
+  pricing.sales_layer = layer;
+  D.setSetting('pricing', pricing);
   return cfg();
 }
 
@@ -71,55 +71,60 @@ function overrideOf(operation) {
   try { return D.db.prepare('SELECT * FROM op_split WHERE operation=?').get(String(operation || '')) || null; } catch (e) { return null; }
 }
 
-// النسب الفعلية للنقلة: الـoverride لو موجود، وإلا الإعدادات
+// النسب الفعلية للنقلة: الـoverride لو موجود، وإلا pricelayer
 function resolve(operation) {
   const base = cfg();
   const ov = overrideOf(operation);
   const out = { source: ov ? 'trip' : 'settings', operation: String(operation || '') || null, override: null, pct: {} };
-  for (const k of KEYS) {
-    const v = ov && ov[k] != null ? pctOf(ov[k], base[k]) : base[k];
-    out.pct[k] = v;
-  }
-  out.pct_text = Object.fromEntries(KEYS.map((k) => [k, pctTxt(out.pct[k])]));
+  for (const k of KEYS) out.pct[k] = ov && ov[k] != null ? +ov[k] : base[k];
+  out.pct_text = Object.fromEntries(KEYS.map((k) => [k, pct100(out.pct[k])]));
   if (ov) out.override = { reason: ov.reason || null, set_by: ov.set_by || null, set_at: ov.set_at || null };
   return out;
 }
 
-// الحساب الكامل — نفس مثال محمد بالحرف
-function calc(base, pct) {
-  const b = +base;
-  if (!(b > 0)) return null;
+// الحساب كله من pricelayer — الملف ده مش بيحسب فلوس لوحده
+// price = سعر العميل النهائي (قبل الضريبة) · insurance = قسط التأمين اللي بيتخصم قبل التوزيع
+function calc(price, pct, insurance) {
+  const P = +price;
+  if (!(P > 0)) return null;
   const p = pct || cfg();
-  const admin = r2(b * p.admin_fee_pct);
-  const client = r2(b + admin);
-  const margin = r2(b * p.diesel_margin_pct);
-  const truck = r2(b - margin);
-  const commission = r2(b * p.agent_commission_pct);
-  const net = r2(client - truck - commission);
+  const ins = +(insurance) > 0 ? +insurance : 0;
+  const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.diesel_margin_pct, agent_pct: p.agent_commission_pct });
+  if (!s || !s.ok) return null;
   return {
-    base: r2(b), admin_fee: admin, client_account: client, diesel_margin: margin,
-    truck_take: truck, agent_commission: commission, diesel_net: net,
-    pct: { admin_fee_pct: pctTxt(p.admin_fee_pct), diesel_margin_pct: pctTxt(p.diesel_margin_pct), agent_commission_pct: pctTxt(p.agent_commission_pct) },
-    rule: 'العميل بيدفع النقلة + المصاريف الإدارية · العربية بتاخد النقلة − هامش ديزل · الوكيل بيتدفع من هامش ديزل · صافي ديزل = حساب العميل − نصيب العربية − العمولة',
-    rule_en: 'Customer pays base + admin fee · truck takes base − Diesel margin · agent paid by Diesel from its margin · Diesel net = customer account − truck take − commission',
-    check: r2(client - truck - commission) === net,
+    price: r2(s.price),
+    insurance: r2(s.insurance),
+    base: r2(s.base),
+    admin_fee: r2(s.admin),
+    client_account: r2(s.price),
+    diesel_margin: r2(s.comm),
+    truck_take: r2(s.cost_budget),
+    agent_commission: r2(s.agent),
+    diesel_net: r2(s.dizel_take),
+    pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_commission_pct: pct100(s.agent_pct) },
+    rule: 'العميل بيدفع السعر النهائي · التأمين بيتخصم قبله · العربية بتاخد السعر − التأمين − الإداري − العمولة − الوكيل · صافي ديزل = الإداري + العمولة',
+    rule_en: 'Customer pays the final price · insurance deducted first · truck takes price − insurance − admin − commission − agent · Diesel net = admin + commission',
+    check: r2(s.base - s.admin - s.comm - s.agent) === r2(s.cost_budget),
   };
 }
 
-// سطور العرض بالترتيب، بعربي وإنجليزي
-function linesFor(operation, base) {
+// سطور العرض بالترتيب، بعربي وإنجليزي — كلها خصم من سعر العميل النهائي
+function linesFor(operation, price, insurance) {
   const r = resolve(operation);
-  const c = calc(base, r.pct);
+  const c = calc(price, r.pct, insurance);
   if (!c) return { operation: String(operation || '') || null, source: r.source, pct: r.pct_text, override: r.override, lines: [], calc: null };
   const rows = [
-    { k: 'base', label: LABELS.base, pct: null, amount: c.base, sign: 0 },
-    { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, sign: 1 },
     { k: 'client_account', label: LABELS.client_account, pct: null, amount: c.client_account, sign: 0, total: true },
-    { k: 'diesel_margin', label: LABELS.diesel_margin, pct: c.pct.diesel_margin_pct, amount: c.diesel_margin, sign: -1 },
-    { k: 'truck_take', label: LABELS.truck_take, pct: null, amount: c.truck_take, sign: 0, total: true },
-    { k: 'agent_commission', label: LABELS.agent_commission, pct: c.pct.agent_commission_pct, amount: c.agent_commission, sign: -1 },
-    { k: 'diesel_net', label: LABELS.diesel_net, pct: null, amount: c.diesel_net, sign: 0, total: true },
   ];
+  if (c.insurance > 0) rows.push({ k: 'insurance', label: LABELS.insurance, pct: null, amount: c.insurance, sign: -1 });
+  rows.push(
+    { k: 'base', label: LABELS.base, pct: null, amount: c.base, sign: 0, total: c.insurance > 0 },
+    { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, sign: -1 },
+    { k: 'diesel_margin', label: LABELS.diesel_margin, pct: c.pct.diesel_margin_pct, amount: c.diesel_margin, sign: -1 },
+    { k: 'agent_commission', label: LABELS.agent_commission, pct: c.pct.agent_commission_pct, amount: c.agent_commission, sign: -1 },
+    { k: 'truck_take', label: LABELS.truck_take, pct: null, amount: c.truck_take, sign: 0, total: true },
+    { k: 'diesel_net', label: LABELS.diesel_net, pct: null, amount: c.diesel_net, sign: 0, total: true }
+  );
   return { operation: String(operation || '') || null, source: r.source, pct: r.pct_text, override: r.override, lines: rows, calc: c };
 }
 
@@ -170,7 +175,7 @@ async function route(ctx) {
   if (!p || p[0] !== 'trip-split') return false;
   if (!u) throw forbid('تسجيل الدخول مطلوب');
   if (method === 'GET') {
-    if (p[1] === 'settings') return send(res, 200, { settings: cfg(), defaults: DEFAULTS, labels: LABELS }), true;
+    if (p[1] === 'settings') return send(res, 200, { settings: cfg(), defaults: DEFAULTS, labels: LABELS, source: 'pricelayer' }), true;
     if (!p[1]) throw nf();
     const base = url.searchParams.get('base');
     const r = resolve(p[1]);
@@ -181,15 +186,21 @@ async function route(ctx) {
   const b = (await readBody(req)) || {};
   if (p[1] === 'settings') {
     const cur = cfg(); const next = Object.assign({}, cur);
-    for (const k of KEYS) if (b[k] != null && b[k] !== '') next[k] = pctOf(b[k], cur[k]);
+    const asFrac = (v, dflt) => {
+      if (v == null || v === '') return dflt;
+      const n = Number(String(v).replace('%', '').trim());
+      if (!Number.isFinite(n) || n < 0 || n >= 50) return dflt;
+      return n > 1 ? n / 100 : n;
+    };
+    for (const k of KEYS) if (b[k] != null && b[k] !== '') next[k] = asFrac(b[k], cur[k]);
     saveCfg(next);
-    try { D.audit(u.username, 'trip_split_settings', 'settings', 'trip_split', { before: cur, after: next }); } catch (e) { console.error('tripsplit audit:', e && e.message); }
+    try { D.audit(u.username, 'trip_split_settings', 'settings', 'pricing.sales_layer.cases.single', { before: cur, after: next }); } catch (e) { console.error('tripsplit audit:', e && e.message); }
     D.bump();
-    return send(res, 200, { ok: true, settings: cfg() }), true;
+    return send(res, 200, { ok: true, settings: cfg(), source: 'pricelayer' }), true;
   }
   if (!p[1]) throw nf();
   if (p[2] === 'clear') return send(res, 200, clearOverride(p[1], u)), true;
   return send(res, 200, setOverride(p[1], b, u)), true;
 }
 
-module.exports = { DEFAULTS, KEYS, LABELS, SKEY, ensure, cfg, saveCfg, resolve, calc, linesFor, setOverride, clearOverride, overrideOf, route, pctOf, pctTxt };
+module.exports = { DEFAULTS, KEYS, LABELS, ensure, cfg, saveCfg, resolve, calc, linesFor, setOverride, clearOverride, overrideOf, route };
