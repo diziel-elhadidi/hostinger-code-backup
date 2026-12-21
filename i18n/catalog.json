@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 90803,
+   "ui": 90849,
    "enum": 1
   },
   "counts": {
-   "total": 16369,
+   "total": 16415,
    "error": 2082,
-   "ui": 14174,
+   "ui": 14220,
    "enum": 113
   }
  },
@@ -82084,6 +82084,236 @@
   "ui.90802": {
    "ar": "المفتاح ده للمالك وحده.",
    "en": "This switch belongs to the owner only.",
+   "src": "ui"
+  },
+  "ui.90803": {
+   "ar": " ج.م",
+   "en": " EGP",
+   "src": "ui"
+  },
+  "ui.90804": {
+   "ar": " لتر",
+   "en": " L",
+   "src": "ui"
+  },
+  "ui.90805": {
+   "ar": " — الرصيد بقى ",
+   "en": " — balance is now ",
+   "src": "ui"
+  },
+  "ui.90806": {
+   "ar": "<p dir=\"rtl\" style=\"font-family:sans-serif;padding:20px\">تعذّر تحميل البوليصة.</p>",
+   "en": "<p dir=\"rtl\" style=\"font-family:sans-serif;padding:20px\">Could not load the waybill.</p>",
+   "src": "ui"
+  },
+  "ui.90807": {
+   "ar": "آخر تعبئة",
+   "en": "Last fill",
+   "src": "ui"
+  },
+  "ui.90808": {
+   "ar": "أكدت بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01222244141 قبل التسجيل",
+   "en": "I confirmed the bank account details by phone on the official number 01222244141 before recording",
+   "src": "ui"
+  },
+  "ui.90809": {
+   "ar": "إدارة الوقود",
+   "en": "Fuel management",
+   "src": "ui"
+  },
+  "ui.90810": {
+   "ar": "اترفض الشحن ",
+   "en": "Top-up rejected ",
+   "src": "ui"
+  },
+  "ui.90811": {
+   "ar": "اتسجل شحن ",
+   "en": "Top-up recorded ",
+   "src": "ui"
+  },
+  "ui.90812": {
+   "ar": "اتعتمد الشحن ",
+   "en": "Top-up approved ",
+   "src": "ui"
+  },
+  "ui.90813": {
+   "ar": "البوليصة زي ما هتتطبع: ٣ نسخ، وبنود الاتفاق والشروط في آخرها.",
+   "en": "The waybill as it will print: 3 copies, with the agreement terms at the end.",
+   "src": "ui"
+  },
+  "ui.90814": {
+   "ar": "الحد الشهري",
+   "en": "Monthly limit",
+   "src": "ui"
+  },
+  "ui.90815": {
+   "ar": "الشاشة دي بتخص التشغيل والحسابات — محفظة الوقود وحدود العربيات.",
+   "en": "This screen is for operations and accounting — the fuel wallet and truck limits.",
+   "src": "ui"
+  },
+  "ui.90816": {
+   "ar": "الطريقة",
+   "en": "Method",
+   "src": "ui"
+  },
+  "ui.90817": {
+   "ar": "العربيات والحدود الشهرية",
+   "en": "Trucks and monthly limits",
+   "src": "ui"
+  },
+  "ui.90818": {
+   "ar": "المحفظة عند بترو اب، وديزل هي اللي بتشحن وتعتمد. الشحن ما يتحسبش في الرصيد قبل اعتماد الإدارة. آخر تحديث للرصيد: ",
+   "en": "The wallet is at PetroApp, and Diesel tops it up and approves it. A top-up is not counted in the balance before management approval. Last balance update: ",
+   "src": "ui"
+  },
+  "ui.90819": {
+   "ar": "انحراف استهلاك السولار",
+   "en": "Fuel consumption deviation",
+   "src": "ui"
+  },
+  "ui.90820": {
+   "ar": "بوليصة ",
+   "en": "Waybill ",
+   "src": "ui"
+  },
+  "ui.90821": {
+   "ar": "تجاوز",
+   "en": "Over",
+   "src": "ui"
+  },
+  "ui.90822": {
+   "ar": "تسجيل التعبئة نفسها بيتعمل من بوابة الطرف (المالك/الوكيل) — الشاشة دي للرصيد والحدود والاعتماد.",
+   "en": "Recording the fill itself is done from the party portal (owner/agent) — this screen covers the balance, limits and approval.",
+   "src": "ui"
+  },
+  "ui.90823": {
+   "ar": "تعبئات الشهر",
+   "en": "Month fills",
+   "src": "ui"
+  },
+  "ui.90824": {
+   "ar": "تعذّر تحميل البوليصة (",
+   "en": "Could not load the waybill (",
+   "src": "ui"
+  },
+  "ui.90825": {
+   "ar": "تعذّرت الطباعة من المتصفح — افتح صفحة البوليصة الكاملة",
+   "en": "Printing from the browser failed — open the full waybill page",
+   "src": "ui"
+  },
+  "ui.90826": {
+   "ar": "تنبيهات",
+   "en": "Alerts",
+   "src": "ui"
+  },
+  "ui.90827": {
+   "ar": "تنبيهات الوقود",
+   "en": "Fuel alerts",
+   "src": "ui"
+  },
+  "ui.90828": {
+   "ar": "تنبيهات مفتوحة",
+   "en": "Open alerts",
+   "src": "ui"
+  },
+  "ui.90829": {
+   "ar": "رصيد المحفظة",
+   "en": "Wallet balance",
+   "src": "ui"
+  },
+  "ui.90830": {
+   "ar": "رقم التحويل / المرجع",
+   "en": "Transfer / reference no.",
+   "src": "ui"
+  },
+  "ui.90831": {
+   "ar": "سجّل شحن",
+   "en": "Record top-up",
+   "src": "ui"
+  },
+  "ui.90832": {
+   "ar": "شاشة الوقود للموظفين فقط",
+   "en": "The fuel screen is for staff only",
+   "src": "ui"
+  },
+  "ui.90833": {
+   "ar": "شحن المحفظة",
+   "en": "Top up the wallet",
+   "src": "ui"
+  },
+  "ui.90834": {
+   "ar": "شحن المحفظة الأخير",
+   "en": "Latest wallet top-ups",
+   "src": "ui"
+  },
+  "ui.90835": {
+   "ar": "شحن بانتظار الاعتماد",
+   "en": "Top-ups awaiting approval",
+   "src": "ui"
+  },
+  "ui.90836": {
+   "ar": "صادرة ",
+   "en": "Issued ",
+   "src": "ui"
+  },
+  "ui.90837": {
+   "ar": "صرف آخر ٧ أيام",
+   "en": "Spend, last 7 days",
+   "src": "ui"
+  },
+  "ui.90838": {
+   "ar": "صرف الشهر",
+   "en": "Month spend",
+   "src": "ui"
+  },
+  "ui.90839": {
+   "ar": "صرف الشهر من تعبئات السولار المسجلة على العربية. استهلاك العربية بالتفصيل في شاشة انحراف استهلاك السولار.",
+   "en": "Month spend comes from the diesel fills recorded on the truck. Per-truck consumption detail is on the fuel consumption deviation screen.",
+   "src": "ui"
+  },
+  "ui.90840": {
+   "ar": "صفحة البوليصة الكاملة",
+   "en": "Full waybill page",
+   "src": "ui"
+  },
+  "ui.90841": {
+   "ar": "عربيات على المحفظة",
+   "en": "Trucks on the wallet",
+   "src": "ui"
+  },
+  "ui.90842": {
+   "ar": "غير صادرة",
+   "en": "Not issued",
+   "src": "ui"
+  },
+  "ui.90843": {
+   "ar": "لازم تأكيد بيانات الحساب البنكي بالهاتف قبل تسجيل الشحن",
+   "en": "Confirm the bank account details by phone before recording the top-up",
+   "src": "ui"
+  },
+  "ui.90844": {
+   "ar": "مثال: 50000",
+   "en": "e.g. 50000",
+   "src": "ui"
+  },
+  "ui.90845": {
+   "ar": "محفظة الوقود: الرصيد والشحن واعتماده، وحدود الصرف لكل عربية، وتنبيهات الرصيد والاستهلاك الشاذ.",
+   "en": "Fuel wallet: balance, top-ups and their approval, spend limits per truck, and alerts for balance and abnormal consumption.",
+   "src": "ui"
+  },
+  "ui.90846": {
+   "ar": "مفيش تنبيهات مفتوحة.",
+   "en": "No open alerts.",
+   "src": "ui"
+  },
+  "ui.90847": {
+   "ar": "مفيش شحن مسجل.",
+   "en": "No top-ups recorded.",
+   "src": "ui"
+  },
+  "ui.90848": {
+   "ar": "مفيش عربيات على المحفظة.",
+   "en": "No trucks on the wallet.",
    "src": "ui"
   }
  }
