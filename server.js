@@ -367,7 +367,10 @@ function checkRef(e, f, code, comp, u, opts) {
   // فـ comp.R[ref] بيبقى undefined والكود كان بيفشل بـ.find على undefined. المرجع الغير-كيان بيتقرا من جدوله.
   const rows = comp.R[f.ref];
   let r = Array.isArray(rows) ? rows.find(x => x.code === code) : null;
-  if (!Array.isArray(rows)) { try { r = D.db.prepare('SELECT * FROM "' + String(f.ref).replace(/"/g, '') + '" WHERE code=?').get(code); } catch (err) { r = null; } }
+  // 2026-12-21 (بلاغ فورم النزاعات): الصف قد يكون موجودًا في القاعدة ومش محمّل في الموديل
+  //   (موديل مقيّد/مقسّم لموظف) — كان بيرجع «غير موجود» على نقلة حقيقية. بنقرا الصف من جدوله الأول،
+  //   وبعدها فحص الرؤية تحت هو اللي يقرر. الصف اللي مش في القاعدة فعلًا بيفضل «غير موجود».
+  if (!r) { try { r = D.db.prepare('SELECT * FROM "' + String(f.ref).replace(/"/g, '') + '" WHERE code=?').get(code); } catch (err) { r = null; } }
   if (!r) { let ar = null; try { ar = D.db.prepare('SELECT is_archived FROM "' + f.ref + '" WHERE code=?').get(code); } catch (err) { } throw bad(ar && ar.is_archived ? `${f.l}: الكود ${code} مؤرشف — غير صالح للربط. أرجعه من الأرشيف أولًا.` : `${f.l}: الكود ${code} غير موجود`); }   // 2026-12-08: رسالة واضحة بدل «غير موجود» لما الصف يكون مؤرشف
   let _see = true; try { _see = SC.see(f.ref, r, u, comp); } catch (err) { _see = true; }   // مرجع ليس كيانًا (مثل places) لا نطاق رؤية له
   if (!_see && !(e === 'ledger' && f.k === 'offer' && M.FINANCE.includes(u.role))) throw bad(`${f.l}: الكود ${code} غير موجود`);   // الحسابات بتسجّل دفعات على أمر الشغل من غير ما تشوف العروض   // سجل خارج شغل المستخدم = غير موجود بالنسبة له
