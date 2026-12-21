@@ -48,7 +48,7 @@ function run() {
       // فك الروابط من المتبقي (الاسم النصي يبقى كما هو)
       for (const [t, c] of [['leads', 'client'], ['sales_quotes', 'client'], ['interactions', 'party'], ['agents', 'own_party'], ['agents', 'client_party']]) if (hasCol(t, c)) D.db.prepare(`UPDATE "${t}" SET "${c}"=NULL WHERE "${c}" IS NOT NULL`).run();
       // حسابات العملاء والموردين والسواقين الخارجية مربوطة بأطراف اتمسحت
-      if (has('users')) { const ids = D.db.prepare("SELECT id FROM users WHERE role IN ('portal','driver')").all().map(r => r.id); for (const id of ids) { D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(id); D.db.prepare('DELETE FROM users WHERE id=?').run(id); } }
+      if (has('users')) { const ids = D.db.prepare("SELECT id FROM users WHERE role IN ('portal','driver')").all().map(r => r.id); for (const id of ids) { try { require('./sessionkill').killAll(D, id, 'test_data_cleanup'); } catch (e) { D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(id); } D.db.prepare('DELETE FROM users WHERE id=?').run(id); } }
       if (has('push_subs')) D.db.prepare('DELETE FROM push_subs WHERE user_id NOT IN (SELECT id FROM users)').run();
       // سجل الأسعار append-only بمحفّز في قاعدة البيانات: نزيله داخل نفس المعاملة ثم نعيده (وإن فشلت المعاملة يعود كل شيء كما كان)
       D.db.exec('DROP TRIGGER IF EXISTS price_log_no_delete');

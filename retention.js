@@ -114,9 +114,11 @@ function dry() {
   return { a: a.length, p: p.due.length, pk: p.kept.length, d: d.length, s: s.length };
 }
 
-function run() {
-  // 2026-12-21 (بند ٤٩٠): الحذف ممنوع من غير مفتاح retention_enforce=on — قرار المالك.
-  if (!require('./retentiongate').enforceOn(D.getSettings())) throw new Error('الحذف مقفول: فعّل retention_enforce=on الأول (قرار المالك).');
+function run(manual) {
+  // 2026-12-21 (بند ٤٩٠ + قرار محمد): الحذف التلقائي مقفول دايمًا. المسار اليدوي بس: مالك + سبب مكتوب + نسخة احتياطية حديثة.
+  const _rg = require('./retentiongate');
+  if (manual) { const _g = _rg.manualAllowed(manual); if (!_g.ok) throw new Error('الحذف اليدوي مرفوض: ' + _g.why.join(' · ')); }
+  else if (!_rg.enforceOn(D.getSettings())) throw new Error('الحذف التلقائي مقفول (قرار المالك: أرشفة نعم، حذف لأ). الحذف اليدوي بس، بموافقة المالك وسبب ونسخة احتياطية.');
   const a = accountsDue();
   const p = personsDue();   // لازم قبل مسح الحسابات: المسح بيفضّي users.person_code فالربط يضيع
   for (const u of a) {

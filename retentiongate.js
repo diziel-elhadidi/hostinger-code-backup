@@ -27,4 +27,27 @@ function summarize(counts) {
   }
   return out;
 }
-module.exports = { enforceOn, summarize, RULE_NAMES };
+// 2026-12-21 (قرار محمد): الحذف التلقائي مقفول دايمًا — أرشفة نعم، حذف لأ.
+// الحذف اليدوي بس: المالك + سبب مكتوب (١٠ حروف على الأقل) + نسخة احتياطية ناجحة في آخر ٢٤ ساعة. وكل محاولة متسجلة.
+const REASON_MIN = 10;
+function freshBackup(hours) {
+  try {
+    const st = require('./backupx').status();
+    const cut = Date.now() - (hours || 24) * 3600 * 1000;
+    return (st.log || []).some((r) => r && r.ok && new Date(r.ts).getTime() >= cut);
+  } catch (e) { return false; }
+}
+function manualAllowed(o) {
+  const x = o || {};
+  let owner = false;
+  try { owner = require('./itperms').isOwner(x.actor); } catch (e) { owner = false; }
+  const why = [];
+  if (!owner) why.push('مش المالك');
+  if (String(x.reason == null ? '' : x.reason).trim().length < REASON_MIN) why.push('سبب مكتوب ' + REASON_MIN + ' حرف على الأقل');
+  const bk = x.backup_ok === undefined ? freshBackup(24) : !!x.backup_ok;
+  if (!bk) why.push('مفيش نسخة احتياطية ناجحة في آخر ٢٤ ساعة');
+  const ok = why.length === 0;
+  try { require('./db').audit((x.actor && x.actor.username) || 'system', ok ? 'retention_manual_allowed' : 'retention_manual_denied', 'retention', 'run', { ok: ok, why: why, reason: String(x.reason == null ? '' : x.reason).slice(0, 200) }); } catch (e) { }
+  return { ok: ok, why: why };
+}
+module.exports = { enforceOn, summarize, RULE_NAMES, manualAllowed, freshBackup, REASON_MIN };

@@ -309,7 +309,7 @@ const safe = (fn) => { try { return fn(); } catch (e) { console.error('notify:',
 
 const unread = (u) => D.db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=? AND read_at IS NULL').get(u.id).c;
 async function route(ctx) {
-  const { req, res, p, method, u, send, readBody, bad, nf } = ctx;
+  const { req, res, p, method, u, send, readBody, bad, nf, forbid } = ctx;   // 2026-12-21: راوت مفاتيح الإشعارات بينادي forbid وكانت undefined
   // دردشة الرحلة (قرار محمد 2026-12-08): بتتوجّه من هنا لأن notify هي وحدة الرسائل العامة وبتتنادى قبل بوابات الأدوار
   if (u && p && p[0] === 'chat') { if (await require('./chat').route(ctx)) return true; } if (p[0] !== 'notify' && p[0] !== 'notifications') return false;   // /api/notifications alias لنفس الهاندلر (قرار Main)
   if (method === 'GET') { if (p[1] === 'count') return send(res, 200, { unread: unread(u) }), true;
@@ -545,6 +545,6 @@ function offerTask(ev, code, row, actor) { return safe(() => {
   const tk = D.insert('tasks', { title: title.slice(0, 200), assignee, status: 'جديدة', priority, kind: 'مخرج', scope: 'شغل', related: code, party: cli || null, link_state: 'مرتبط تلقائي', details: details.slice(0, 600), requested_by: (actor && actor.username) || 'system', needs_approval: 'لا' }, 'system');
   taskAssigned(tk, { title: title.slice(0, 200), assignee }, null);
   return tk; }); }
-module.exports = { driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM,
+module.exports = { driverUsers, driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM,
   notifPolicy, priorityOf, resolvePriority, tagKey, recentKeys, inQuiet, quietEndsAt, waEnqueue, waEnqueuePhone, waFlush, releaseHeld, ensurePolicyCols, startPolicyTimer, PRIORITIES
 };

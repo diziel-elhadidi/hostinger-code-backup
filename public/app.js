@@ -1429,7 +1429,7 @@ function axleLine(truckCode, tons) {
   const t = (S.data.trucks || []).find(r => r.code === truckCode);
   if (!t) return h('div', { class: 'muted', style: 'margin:4px 0' }, 'الشاحنة ' + truckCode + ' ليس في قائمة الشاحنات.');
   const cfg = axleCfgByCode(t.axle_config);
-  if (!cfg) return h('div', { class: 'asst-chk warn', style: 'margin:4px 0' }, 'الشاحنة ' + truckCode + ' ملهاش تكوين محاور — الحد القانوني مش معروف. ', h('a', { href: '#/trucks/' + encodeURIComponent(truckCode), style: 'font-weight:800;text-decoration:underline' }, 'اضبط تكوين المحاور من ملف الشاحنة'), '.');
+  if (!cfg) return h('div', { class: 'asst-chk warn', style: 'margin:4px 0' }, 'الشاحنة ' + truckCode + ' ملهاش تكوين محاور — بتتحسب على الحد الافتراضي من الإعدادات، وده تحذير مسجّل مش رفض. ', h('a', { href: '#/trucks/' + encodeURIComponent(truckCode), style: 'font-weight:800;text-decoration:underline' }, 'اضبط تكوين المحاور من ملف الشاحنة'), '.');
   const _lim = cfg.effective != null ? cfg.effective : cfg.tons;
   const head = 'الحد القانوني للشاحنة ' + truckCode + ': ' + _lim + ' طن (' + cfg.code + ' — ' + (cfg.axles || []).join(' + ') + ').' + (cfg.provisional ? ' الرقم مؤقت — الصف فيه تعارض في المصدر (المطبوع ' + cfg.tons + '، ومجموع المحاور ' + cfg.sum + ').' : '');
   const v = axleVerdict(cfg, tons);
@@ -1789,6 +1789,26 @@ async function pageAxleLoads(main) {
         h('option', { value: 'over_legal', selected: (d.fine_base_mode || 'over_legal') === 'over_legal' ? '' : null }, 'من أول طن فوق الحد القانوني'),
         h('option', { value: 'over_grace', selected: (d.fine_base_mode || '') === 'over_grace' ? '' : null }, 'من أول طن فوق السماح المجاني')),
         h('small', { class: 'muted' }, ' — للمالك والأدمن'))));
+  const AXK = [['axle_allow_pct', 'أقصى زيادة بغرامة (%)', 'allow_pct'], ['axle_grace_pct', 'السماح المجاني (%)', 'grace_pct'], ['axle_fine_egp_per_ton', 'الغرامة لكل طن زيادة (جنيه)', 'fine_egp_per_ton'], ['axle_block_pct', 'حد المنع (%)', 'block_pct'], ['axle_susp_single_tons', 'حد التعليق — محور مفرد (طن)', 'susp_single_tons'], ['axle_susp_bogie_tons', 'حد التعليق — محور مزدوج (طن)', 'susp_bogie_tons'], ['axle_default_limit_ton', 'الحد الافتراضي لعربية بدون تكوين محاور (طن)', null]];   // 2026-12-21 (قرار محمد): الحدود تتعدل من الإعدادات
+  const axInputs = AXK.map(function (row) { const key = row[0], label = row[1], pk = row[2]; const cur = pk ? pv(pk, '') : (d.default_limit_ton != null ? d.default_limit_ton : ''); return { key: key, el: h('input', { type: 'number', min: '0', step: '0.1', 'aria-label': label, value: cur === '' || cur == null ? '' : String(cur), style: 'width:120px' }), label: label }; });
+  let _wg = {}; try { _wg = await api('warn-gates'); } catch (e) { _wg = {}; }
+  const _gmode = (n) => { const g = (_wg.gates || []).find((x) => x.name === n); return (g && g.mode) || 'off'; };
+  const gateSel = (key, label, cur) => h('label', { style: 'display:flex;flex-direction:column;gap:2px;font-size:12px' }, h('span', { class: 'muted' }, label),
+    h('select', { 'aria-label': label, onchange: async (ev) => { try { await api('settings', { method: 'PUT', body: { [key]: ev.target.value } }); toast('وضع البوابة اتظبط'); } catch (e) { toast(tr(e.message), true); } } },
+      [['off', 'مقفولة — سلوك زي النهاردة'], ['warn', 'تحذير وتسجيل بس'], ['block', 'منع']].map(function (o) { return h('option', { value: o[0], selected: cur === o[0] ? '' : null }, o[1]); })));
+  const axSave = h('button', { class: 'btn sm', onclick: async () => { const body = {}; for (const x of axInputs) { const v = String(x.el.value == null ? '' : x.el.value).trim(); if (v !== '') body[x.key] = Number(v); } if (!Object.keys(body).length) { toast('مفيش قيمة تتغير', true); return; } try { await api('settings', { method: 'PUT', body: body }); toast('حدود الحمولة اتظبطت'); try { const nd = await api('axle-configs'); if (nd) { d.params = nd.params || d.params; d.default_limit_ton = nd.default_limit_ton; d.trucks_using_default = nd.trucks_using_default || d.trucks_using_default; d.trucks_using_default_count = nd.trucks_using_default_count; } } catch (e2) { } } catch (e) { toast(tr(e.message), true); } } }, 'حفظ الحدود');
+  const axEditor = h('div', { class: 'panel', style: 'margin:8px 0' }, h('h4', {}, 'تعديل الحدود القانونية'),
+    h('p', { class: 'muted' }, 'الحدود دي هي اللي بتحكم كل عربية. تكوين المحاور المكتوب على العربية بيكسب دايمًا؛ ولو العربية ملهاش تكوين، بتتحسب على الحد الافتراضي اللي تحت — ولو الخانة دي فاضية، بيتحسب حد مشتق من عدد المحاور بقواعد هيئة الطرق والكباري. كله تحذير في التدقيق، مش رفض.'),
+    h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end' }, axInputs.map(function (x) { return h('label', { style: 'display:flex;flex-direction:column;gap:2px;font-size:12px' }, h('span', { class: 'muted' }, x.label), x.el); }), axSave),
+    h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:6px' }, gateSel('axleload_gate_mode', 'بوابة الحمولة على النقلة', _gmode('axleload')), gateSel('axleweigh_gate_mode', 'بوابة وزن الميزان', _gmode('axleweigh'))),
+    h('p', { class: 'muted', style: 'margin-top:6px' }, 'للمالك والأدمن فقط. كل تغيير بيتسجل في التدقيق بالقيمة قبل وبعد.'));
+  const axDefList = (d.trucks_using_default || []);
+  const axSrcTxt = (t) => (t.limit_source === 'settings' ? 'حد من الإعدادات: ' + t.limit_ton + ' طن' : t.limit_source === 'derived' ? 'حد مشتق من ' + t.axles + ' محاور: ' + t.limit_ton + ' طن' : 'عدد المحاور مش مسجل — مفيش حد');
+  const axDefBox = h('div', { class: 'panel', style: 'margin:8px 0' }, h('h4', {}, 'عربيات ملهاش تكوين محاور (' + (d.trucks_using_default_count != null ? d.trucks_using_default_count : axDefList.length) + ')'),
+    h('p', { class: 'muted' }, 'الحد القانوني في مصر على المحور مش رقم واحد: المفرد الأمامي ٧ طن · المفرد الخلفي ١٣ · المزدوج الضيق ٢٠ · الثلاثي الضيق ٣٠ (هيئة الطرق والكباري — garb.gov.eg/PermissibleLoads.aspx، قراءة ٢٠٢٦-١٢-٢١). فالعربية اللي ملهاش تكوين محاور بيتحسب لها حد من عدد محاورها؛ ولو عدد المحاور نفسه مش مسجل، مفيش حد ومفيش تخمين. ولو المالك حدد رقم افتراضي من الإعدادات، رقمه هو اللي يمشي. كله تحذير مسجّل في التدقيق — مش رفض.'),
+    axDefList.length
+      ? h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, axDefList.slice(0, 300).map(function (t) { return h('a', { href: '#/trucks/' + encodeURIComponent(t.code), dir: 'ltr', style: 'text-decoration:none;border:1px solid ' + (t.limit_source === 'none' ? '#b00020' : '#b9770e') + ';border-radius:999px;padding:2px 8px;font-size:12px;color:' + (t.limit_source === 'none' ? '#8a0018' : '#7a4f06') + ';display:inline-block;margin:2px' }, t.code + (t.head_plate ? ' · ' + t.head_plate : '') + ' — ' + axSrcTxt(t)); }))
+      : h('p', { class: 'muted' }, 'كل العربيات ليها تكوين محاور مسجل — مفيش عربية ماشية على الاشتقاق.'));
   const sel = h('select', { 'aria-label': 'تكوين المحاور' }, cfgs.map(c => h('option', { value: c.code }, c.code + ' — ' + (c.effective != null ? c.effective : c.tons) + ' طن')));
   const iTare = h('input', { type: 'number', min: '0', step: '0.1', placeholder: 'الوزن الفارغ (طن)', style: 'width:150px' });
   const iLoad = h('input', { type: 'number', min: '0', step: '0.1', placeholder: 'الوزن المحمّل (طن)', style: 'width:150px' });
@@ -1831,8 +1851,8 @@ async function pageAxleLoads(main) {
     h('tbody', {}, lad.map(l => h('tr', {}, h('td', {}, l.label), h('td', {}, l.band === 'ok' ? 'الوزن حتى الحد' : l.band === 'grace' ? 'من الحد حتى +5%' : l.band === 'fine' ? 'من +5% لحد +25%' : 'أكتر من +25%'), h('td', {}, l.note)))));
   main.append(h('h2', {}, 'حدود الحمولة القانونية — ملحق (أ)'),
     h('p', { class: 'muted' }, 'المصدر: ' + (d.source || 'ملحق (أ)') + (d.source_url ? ' — ' + d.source_url : '') + (d.source_read_at ? ' — قراءة ' + d.source_read_at : '') + '. الحد القانوني بيتحدد تلقائيًا من تكوين محاور الشاحنة، والحد القانوني بيتحدد تلقائيًا من تكوين محاور الشاحنة — مفيش رقم حمولة مكتوب بإيد.'),
-    h('div', { class: 'info', style: 'margin:8px 0' }, 'شاحنات مسجّلة بتكوين محاور: ' + withCfg + ' من ' + trucks.length + '. ما ليس له تكوين، حده القانوني غير معروف والنظام يصرّح بذلك بدل التخمين.'),
-    bands, calculator, h('h3', {}, 'الجدول (13 تكوين)'), tbl, axPayBlock,
+    h('div', { class: 'info', style: 'margin:8px 0' }, 'شاحنات مسجّلة بتكوين محاور: ' + withCfg + ' من ' + trucks.length + '. ما ليس له تكوين محاور بياخد الحد الافتراضي من الإعدادات، وبيتسجل تحذير في التدقيق بدل الرفض.'),
+    bands, axEditor, axDefBox, calculator, h('h3', {}, 'الجدول (13 تكوين)'), tbl, axPayBlock,
     conflicts.length ? h('div', { class: 'err', style: 'margin:8px 0;padding:10px;border:2px solid #b00020;border-radius:8px' }, h('b', {}, 'تعارض مسجّل في الصورة: '), conflicts.map(c => h('div', {}, c.code + ': ' + c.note))) : null,
     h('h3', {}, 'شروط الملحق'), h('ul', {}, rules.map(r => h('li', {}, r))),
     h('h3', {}, 'سلّم العقوبات'), ladTbl,
@@ -3160,7 +3180,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     if (key === 'leads' && inputs.reason && inputs.stage) { const upd = () => { const fw = inputs.reason.parentElement; if (fw) fw.hidden = inputs.stage.value !== 'مفقودة'; }; inputs.stage.addEventListener('change', () => { upd(); if (inputs.stage.value === 'مفقودة') inputs.reason.focus(); }); setTimeout(upd); }   // سبب الخسارة بيظهر بس مع (مفقودة)
     if (key === 'trucks' && inputs.axle_config) {
       const line = h('div', { class: 'muted', style: 'margin:4px 0' });
-      const upd = () => { const cfg = axleCfgByCode(inputs.axle_config.value); line.replaceChildren.apply(line, cfg ? [h('b', {}, 'الحد القانوني: ' + cfg.tons + ' طن'), ' — ' + cfg.title + (cfg.verified ? '' : ' · ⚠ الصف فيه تعارض في الصورة (المطبوع ' + cfg.tons + ' والمجموع ' + cfg.sum + ')')] : ['لا يوجد تكوين مختار — لن يُحدد الحد القانوني.']); };
+      const upd = () => { const cfg = axleCfgByCode(inputs.axle_config.value); line.replaceChildren.apply(line, cfg ? [h('b', {}, 'الحد القانوني: ' + cfg.tons + ' طن'), ' — ' + cfg.title + (cfg.verified ? '' : ' · ⚠ الصف فيه تعارض في الصورة (المطبوع ' + cfg.tons + ' والمجموع ' + cfg.sum + ')')] : ['لا يوجد تكوين مختار — هيتحسب على الحد الافتراضي من الإعدادات مع تحذير.']); };
       inputs.axle_config.addEventListener('change', upd); setTimeout(upd, 0); inputs.axle_config.closest('.field').append(line);
     }
     if (key === 'operations' && inputs.truck && inputs.tons) {
