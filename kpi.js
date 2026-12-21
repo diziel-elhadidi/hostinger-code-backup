@@ -110,8 +110,8 @@ function opsRows(from, to) {
   }
   const w = x.noTest('operations', 'o');
   return x.db.prepare(
-    'SELECT o.*, f.client AS client, p.name AS client_name, f.from_place AS from_place, f.to_place AS to_place,' +
-    ' se.name AS sales_emp_name, (COALESCE(o.load_weight,0) - COALESCE(o.unload_weight,0)) AS weight_diff' +
+    'SELECT o.*, f.client AS client_join, p.name AS client_name_join, f.from_place AS from_place, f.to_place AS to_place,' +   // 2026-12-21: نفس عيب sales_emp — الـjoin كان بيمسح client/client_name المخزّنين على النقلة
+    ' se.name AS sales_emp_join, (COALESCE(o.load_weight,0) - COALESCE(o.unload_weight,0)) AS weight_diff' +   // 2026-12-21: الاسم المخزّن على النقلة (o.sales_emp_name) ميتلغي بالـjoin — كان بيخلي كل الموظفين عمود واحد «—» لما parties.sales_emp فاضي
     ' FROM operations o' +
     ' LEFT JOIN offers f ON f.code=o.offer' +
     ' LEFT JOIN parties p ON p.code=f.client' +
@@ -249,7 +249,7 @@ function report(month) {
     }
     return [...m.values()].map((e) => ({ key: e.key, ops: e.ops, revenue: R2(e.revenue), margin: R2(e.margin), margin_pct: pct(e.margin, e.revenue) })).sort((a, b) => b.revenue - a.revenue);
   };
-  const clients = group((o) => o.client_name || o.client).slice(0, 15);
+  const clients = group((o) => o.client_name || o.client || o.client_name_join || o.client_join).slice(0, 15);
   const routes = group((o) => (o.from_place || '?') + ' → ' + (o.to_place || '?')).slice(0, 15);
   const sales = salesBoard(month);
   const tasks = taskProductivity(month);
@@ -274,10 +274,10 @@ function salesBoard(month) {
   const rows = opsRows(p.from, p.to).filter((o) => isDelivered(o) && !isCancelled(o));
   const m = new Map();
   for (const o of rows) {
-    const k = String(o.sales_emp_name || '—');
+    const k = String(o.sales_emp_name || o.sales_emp_join || '—');
     const e = m.get(k) || { name: k, ops: 0, revenue: 0, cost: 0, margin: 0, clients: new Set(), tons: 0 };
     e.ops++; e.revenue += revenue(o); e.cost += cost(o); e.margin += marginOf(o); e.tons += N(o.qty) || N(o.tons);
-    if (o.client_name || o.client) e.clients.add(o.client_name || o.client);
+    { const _cl = o.client_name || o.client || o.client_name_join || o.client_join; if (_cl) e.clients.add(_cl); }
     m.set(k, e);
   }
   const list = [...m.values()].map((e) => ({ name: e.name, ops: e.ops, revenue: R2(e.revenue), cost: R2(e.cost), margin: R2(e.margin), margin_pct: pct(e.margin, e.revenue), clients: e.clients.size, avg_price: e.ops ? R2(e.revenue / e.ops) : 0, tons: R2(e.tons) })).sort((a, b) => b.revenue - a.revenue);
@@ -297,7 +297,7 @@ function salesByEmployee(month) {
     const per = months.map((m, i) => { const r = boards[i].rows.find((x) => x.name === n); return r ? { month: m, ops: r.ops, revenue: r.revenue, margin: r.margin, margin_pct: r.margin_pct } : { month: m, ops: 0, revenue: 0, margin: 0, margin_pct: null }; });
     const cur = per[per.length - 1], prev = per[per.length - 2];
     const cm = new Map();
-    for (const o of allRows) { if (String(o.sales_emp_name || '—') !== n) continue; const k = o.client_name || o.client || '—'; cm.set(k, (cm.get(k) || 0) + revenue(o)); }
+    for (const o of allRows) { if (String(o.sales_emp_name || o.sales_emp_join || '—') !== n) continue; const k = o.client_name || o.client || o.client_name_join || o.client_join || '—'; cm.set(k, (cm.get(k) || 0) + revenue(o)); }
     const top = [...cm.entries()].sort((a, b) => b[1] - a[1])[0];
     return { name: n, current: cur, previous: prev, delta_pct: cur.revenue && prev.revenue ? Math.round(((cur.revenue - prev.revenue) / prev.revenue) * 1000) / 10 : null, months: per, top_client: top ? { name: top[0], revenue: R2(top[1]) } : null };
   }).sort((a, b) => b.current.revenue - a.current.revenue);
