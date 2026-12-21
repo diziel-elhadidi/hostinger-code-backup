@@ -34,7 +34,7 @@ function ensureWarehouses() {
 
 // الترحيل: نفس الجدول الجديد + نسخ + rename في transaction واحدة
 function migrateItems() {
-  const tx = D.db.transaction(() => {
+  return D.tx(() => {
     D.db.exec(`CREATE TABLE part_items_new(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       warehouse_id INTEGER NOT NULL,
@@ -54,7 +54,6 @@ function migrateItems() {
     D.db.exec('ALTER TABLE part_items_new RENAME TO part_items');
     return old.length;
   });
-  return tx();
 }
 
 function defaultWarehouseId() {
