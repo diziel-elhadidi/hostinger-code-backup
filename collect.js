@@ -130,14 +130,24 @@ function ops(period, onlyNoDue) {
   const p = monthRange(period);
   const rows = deliveredOps(p.from, p.to);
   const coll = opCollected();
+  // 2026-12-21: «مفوترة» كانت بتتقرأ من عمود operations.kinv — عمود مش موجود، فكانت دايمًا false
+  // وكل نقلة كانت بتطلع «بلا ميعاد صرف» (والفلتر بيرجّع الكل). المصدر الحقيقي: invoices.op_code.
+  const invByOp = new Map();
+  try {
+    // فواتير الشهر نفسه — نقلة اتأجرت في شهر تاني مالهاش ميعاد صرف في الشهر ده
+    for (const r of DB().db.prepare("SELECT op_code, total FROM invoices WHERE COALESCE(status,'') NOT IN ('ملغاة','مسودة') AND COALESCE(op_code,'')<>'' AND issue_date >= ? AND issue_date <= ?" + DB().noTest('invoices', 'invoices')).all(p.from, p.to)) {
+      const k = String(r.op_code); invByOp.set(k, (invByOp.get(k) || 0) + N(r.total));
+    }
+  } catch (e) { process.stderr.write('collect: قراءة فواتير النقلات فشلت\n'); }
   const out = rows.map((o) => {
-    const due = N(o.c_amt) || N(o.client_price) || N(o.qty_plan) * N(o.c_rate);   // آخر حل: الكمية × النولون لما السعر المحسوب مش متاح
+    const invTotal = invByOp.get(String(o.code)) || 0;
+    const due = N(o.c_amt) || N(o.client_price) || N(invTotal) || N(o.qty_plan) * N(o.c_rate);   // آخر حل: الكمية × النولون لما السعر المحسوب مش متاح
     const got = coll.get(String(o.code)) || 0;
     const d = day(o.delivery_date) || day(o.start_date);
     return {
       code: o.code, client: o.client_name || o.client || '', client_code: o.client || '', ops_emp: o.ops_emp_name || '',
       delivered: d, days: d ? daysBetween(d, todayStr()) : null, due: R2(due), collected: R2(got), left: R2(Math.max(0, due - got)),
-      cur: o.c_cur || 'جنيه', invoiced: !!o.kinv, no_due: !o.kinv, status: o.status
+      cur: o.c_cur || 'جنيه', invoiced: !!invTotal, no_due: !invTotal, status: o.status
     };
   }).sort((a, b) => b.left - a.left);
   const totals = out.reduce((a, r) => ({ due: a.due + r.due, collected: a.collected + r.collected, left: a.left + r.left, no_due: a.no_due + (r.no_due ? 1 : 0) }), { due: 0, collected: 0, left: 0, no_due: 0 });

@@ -104,7 +104,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
         .run(code2, myParty, cargo, from, to, tm, nd, clip(b.notes, 500) || null, 'new', now, u.username, now, u.username, testActor(u, myParty));
       D.bump(); D.audit(u.username, 'open_contract_request_create', 'open_contract_requests', code2, { cargo, from, to, trips_month: tm, notice_days: nd });
       alog({ action: 'create', entity: 'open_contract_requests', entity_id: code2, after: rowOf(code2), username: u.username, role: u.role, detail: 'طلب عقد تشغيل من العميل ' + myParty });
-      try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staffExact(['sales', 'admin', 'executive', 'ops_mgr']), { title: 'طلب عقد تشغيل جديد', body: (partyName(myParty) || myParty) + ': ' + cargo + ' — ' + from + ' ← ' + to + (tm ? ' • ' + tm + ' نقلة/شهر' : ''), url: '/staff/#/contractrequests', tag: 'ocr-' + code2 })); } catch (e) { }
+      try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staffExact(['sales', 'admin', 'executive', 'ops_mgr']), { title: 'طلب عقد تشغيل جديد', body: (partyName(myParty) || myParty) + ': ' + cargo + ' — ' + from + ' ← ' + to + (tm ? ' • ' + tm + ' نقلة/شهر' : ''), url: '/staff/#/contractrequests', tag: 'ocr-' + code2 }), { module: 'ocrequests', ref: 'ocr-' + code2 }); } catch (e) { require('./notifyfail').record({ module: 'ocrequests', ref: 'ocr-' + code2 }, e); }
       return send(res, 200, { ok: true, code: code2, row: clientView(rowOf(code2)) }), true;
     }
     throw nf('المسار غير موجود على طلبات العقود');

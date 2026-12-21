@@ -202,5 +202,18 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       }
     }); D.bump(); if (st === 13) { try { require('./weightdeficit').check(o.code, u.username); } catch (e) {} } return send(res, 200, { ok: true, stages: view(o.code), odo: odo }), true; }
   return false; }
-module.exports = { route, rec, has, view, backfill, ensureAssigned, stageNoOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
+// 2026-12-21 (أمر main): أي مرحلة بتغيّر حالة فلوس لازم تسجل حدث في op_stage_events.
+// القفل المالي (١٥) والتسليم (١٣) كانوا بيغيّروا الحالة بس، والشاشة بتعرض المرحلة من الحالة (STATUS_STAGE)
+// فالسجل كان فاضي — فلوس اتقفلت من غير أثر. الدالة دي بتسجّل الحدث الناقص مرة واحدة بس (idempotent).
+function syncMoneyStage(op, o) {
+  o = o || {};
+  const r = D.db.prepare('SELECT code, status FROM operations WHERE code=?').get(String(op || ''));
+  if (!r) return 0;
+  const st = STATUS_STAGE[String(r.status || '')];
+  if (!st || st < 13) return 0;
+  if (has(r.code, st)) return 0;
+  rec(r.code, st, { user: o.user || 'system', role: o.role || 'system', reason: 'حدث مرحلة من تغيير الحالة' });
+  return st;
+}
+module.exports = { route, rec, syncMoneyStage, has, view, backfill, ensureAssigned, stageNoOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
 try { const n = module.exports.backfill(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }

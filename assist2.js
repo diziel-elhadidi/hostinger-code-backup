@@ -36,6 +36,8 @@ function ensure() {
   d.db.exec('CREATE INDEX IF NOT EXISTS assist_log_u ON assist_log(user_id, at)');
   d.db.exec(`CREATE TABLE IF NOT EXISTS assist_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, period TEXT, role TEXT, user_id INTEGER, payload TEXT)`);
   d.db.exec(`CREATE TABLE IF NOT EXISTS assist_doc_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, by_user TEXT, entity TEXT, ref_code TEXT, kind TEXT, note TEXT, status TEXT DEFAULT 'مفتوح', closed_at TEXT)`);
+  // 2026-12-21: سبب فشل الإشعار بيتكتب في الصف نفسه — الطلب يتسجل دايمًا، بس مش بيسكت عن فشل الإشعار.
+  try { d.db.exec("ALTER TABLE assist_doc_requests ADD COLUMN notify_error TEXT"); } catch (e) { /* العمود موجود */ }
 }
 function nowISO() { return new Date().toISOString(); }
 // وقت مقروء للواجهة: 20/12/2026 18:36 (توقيت الخادم)
@@ -171,8 +173,27 @@ const ACTIONS = [
       const id = D().db.prepare('INSERT INTO assist_doc_requests(at,by_user,entity,ref_code,kind,note,status) VALUES(?,?,?,?,?,?,?)').run(at, String(x.u.username || ''), p.entity, String(p.code), p.kind, String(p.note || '').slice(0, 300), 'مفتوح').lastInsertRowid;
       try { D().audit(String(x.u.username || ''), 'doc_request', p.entity, String(p.code), { kind: p.kind, request: Number(id) }); } catch (e) {}
       let notified = 0;
-      try { const N = NT(); if (N) { const ids = p.entity === 'parties' ? N.party(String(p.code)) : (row.user_id ? [row.user_id] : []); if (ids && ids.length) { N.safe(() => N.notify(ids, { title: 'مستند مطلوب', title_en: 'Document requested', body: 'مطلوب منك: ' + p.kind + (p.note ? ' — ' + p.note : ''), body_en: 'Please provide: ' + p.kind, tag: 'docreq-a-' + id })); notified = ids.length; } } } catch (e) {}
-      return { entity: p.entity, code: String(p.code), request_id: Number(id), notified, summary: 'اتطلب المستند «' + p.kind + '» على ' + p.code + (notified ? ' — واتبلّغ ' + notified + ' حساب' : '') };
+      // 2026-12-21: trucks مفيهاش user_id (العمود المخترع كان بيخلي ids فاضية فالإشعار بيضيع بصمت).
+      // الحساب بيتجاب من مالك/مورد/وكيل العربية — نفس حقول الربط المستخدمة في partyroles.truckCount.
+      const idsOf = (N) => {
+        if (p.entity === 'parties') return N.party(String(p.code));
+        if (row.user_id) return [row.user_id];
+        const out = new Set();
+        for (const k of ['owner1', 'owner2', 'supplier', 'agent']) { const code = row[k]; if (!code) continue; for (const id of (N.party(String(code)) || [])) out.add(id); }
+        return [...out];
+      };
+      let notifyErr = '';
+      try {
+        const N = NT();
+        if (!N) notifyErr = 'خدمة الإشعارات مش متاحة';
+        else {
+          const ids = idsOf(N);
+          if (!ids || !ids.length) notifyErr = 'مفيش حساب مربوط بـ' + p.entity + ' ' + p.code + ' (اتفحص: owner1, owner2, supplier, agent)';
+          else { N.safe(() => N.notify(ids, { title: 'مستند مطلوب', title_en: 'Document requested', body: 'مطلوب منك: ' + p.kind + (p.note ? ' — ' + p.note : ''), body_en: 'Please provide: ' + p.kind, tag: 'docreq-a-' + id })); notified = ids.length; }
+        }
+      } catch (e) { notifyErr = String((e && e.message) || e || 'فشل الإشعار').slice(0, 200); }
+      if (notifyErr) { try { D().db.prepare('UPDATE assist_doc_requests SET notify_error=? WHERE id=?').run(notifyErr, id); } catch (e) { process.stderr.write('assist2 notify_error: ' + notifyErr + '\n'); } }
+      return { entity: p.entity, code: String(p.code), request_id: Number(id), notified, notify_error: notifyErr || null, summary: 'اتسجل طلب المستند «' + p.kind + '» على ' + p.code + (notified ? ' — واتبلّغ ' + notified + ' حساب' : ' — الإشعار ماحصلش: ' + notifyErr) };
     } }
 ];
 function actionsFor(x) { return ACTIONS.filter((a) => a.need(x) && !blockedAction(a)).map((a) => ({ id: a.id, ar: a.ar, en: a.en, params: a.params })); }
@@ -250,8 +271,11 @@ function report(x) {
       { ar: 'شحنات مفتوحة الفاتورة', en: 'Unsettled shipments', value: my.filter((o) => o.approval === 'معتمد' && o.settled !== 'نعم').length }
     ], '#/home');
   }
+  // 2026-12-21: الإشعارات اللي وقعت آخر ٢٤ ساعة — الصمت مش مسموح، الرقم يظهر في تقرير المساعد
+  try { const NF = require('./notifyfail'); const c = NF.countSince(new Date(Date.now() - 864e5).toISOString()); if (c) push('الإشعارات', 'Notifications', [{ ar: 'إشعارات وقعت (٢٤ س)', en: 'Failed notices (24h)', value: c }], null); } catch (e) { }
   let docs = null;
   try { const DS = ENV.DS || require('./docscore'); if (DS && DS.canSee && DS.canSee(role)) docs = DS.report({ limit: 5 }); } catch (e) { docs = null; }
+  try { ensure(); const bad = D().db.prepare("SELECT count(*) c FROM assist_doc_requests WHERE notify_error IS NOT NULL AND status='مفتوح'").get(); if (bad && bad.c) push('طلبات المستندات', 'Document requests', [{ ar: 'طلبات إشعارها وقع', en: 'Requests with failed notice', value: bad.c }], '#/assist'); } catch (e) { /* الجدول مش موجود */ }
   if (docs && docs.total) push('التوثيق', 'Documentation', [{ ar: 'سجلات ناقصة', en: 'Incomplete records', value: docs.total }, { ar: 'أقل سجلات توثيقًا', en: 'Lowest scores', value: (docs.rows || []).slice(0, 3).map((r) => r.name + ' (' + r.score + '٪)').join(' · ') || '—' }], '#/docscore');
   return { role, role_ar: ROLE_AR[role] || role, at: nowISO(), period: 'live', sections: sec, actions: actionsFor(x), questions: (x.api && x.api.menu ? x.api.menu().questions.length : null) };
 }
@@ -287,6 +311,13 @@ async function route(ctx) {
     if (sub === 'actions') return send(res, 200, { actions: actionsFor(x) }), true;
     if (sub === 'report') return send(res, 200, report(x)), true;
     if (sub === 'history') return send(res, 200, { rows: history(u, url.searchParams.get('limit')) }), true;
+    if (sub === 'doc-requests') {
+      if (!['admin', 'executive', 'operations', 'data'].includes(u.role)) throw forbid('طلبات المستندات للإدارة والتشغيل');
+      ensure();
+      const lim = Math.min(Math.max(parseInt(url.searchParams.get('limit'), 10) || 50, 1), 200);
+      const rows = D().db.prepare('SELECT id, at, by_user, entity, ref_code, kind, note, status, notify_error, closed_at FROM assist_doc_requests ORDER BY id DESC LIMIT ?').all(lim);
+      return send(res, 200, { rows, count: rows.length }), true;
+    }
     if (sub === 'log') {
       if (!['admin', 'executive'].includes(u.role)) throw forbid('سجل المحادثات للإدارة');
       const rows = logList({ user: url.searchParams.get('user'), kind: url.searchParams.get('kind'), from: url.searchParams.get('from'), limit: url.searchParams.get('limit') });

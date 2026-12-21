@@ -457,7 +457,9 @@ try {
       env: Object.assign({}, process.env, {
         BOOTFP_DB: path.join(DATA_DIR, 'app.db'),
         // HOME بتاع العملية = مجلد الدومين مش الهوم الحقيقي — المخزن صريح
-        BOOTFP_STORE: (process.env.BOOTFP_STORE || path.join(__dirname, '..', '..', '..', '.dz-security', 'bootfp.json')),
+        // 2026-12-21: مسار البصمة كان بيطلع بره الشجرة على أي تشغيل مش على الاستضافة (‏/.dz-security) ويرمي ENOENT.
+        // لو مجلد الأب مش موجود، المخزن يقع جوه مجلد بيانات نفس البيئة — برود زي ما هو بالحرف.
+        BOOTFP_STORE: (process.env.BOOTFP_STORE || (/\/domains\/[^\/]+\//.test(__dirname) ? path.join(__dirname, '..', '..', '..', '.dz-security', 'bootfp.json') : path.join(path.dirname(DATA_DIR), '.dz-security', 'bootfp.json'))),
         BOOTFP_KEY: (process.env.BOOTFP_KEY || (__dirname.indexOf('test.diziel.app') >= 0 ? 'test' : 'prod'))
       }), timeout: 20000
     }, (_e, _out, _err) => {

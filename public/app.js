@@ -8233,10 +8233,19 @@ const asstBack = () => h('button', { class: 'btn ghost sm', onclick: () => ($('#
 function asstGroups(items, render) { const g = {}; for (const i of items) (g[i.group] || (g[i.group] = [])).push(i); return Object.entries(g).map(([name, list]) => h('div', { class: 'asst-g' }, h('small', {}, name), h('div', { class: 'asst-list' }, list.map(render)))); }
 const qChip = (q) => h('button', { class: 'chip', onclick: () => assistAnswer(q.id) }, q.q);
 const gItem = (g) => h('button', { class: 'asst-item', onclick: () => assistGuide(g.id) }, g.title);
+async function asstDocReqs() {
+  let r; try { r = await api('assist/doc-requests'); } catch (e) { return null; }
+  const rows = (r && r.rows) || []; if (!rows.length) return null;
+  const open = rows.filter((x) => x.status === 'مفتوح');
+  return h('div', {}, h('h4', {}, `طلبات المستندات المفتوحة (${open.length})`),
+    h('div', { class: 'asst-list' }, open.slice(0, 8).map((x) => h('div', { class: 'asst-item', style: 'cursor:default' },
+      h('b', {}, `${x.kind} — ${x.ref_code}`), h('small', { class: 'muted' }, ` ${x.entity} · ${x.by_user || ''}`),
+      x.notify_error ? h('div', { class: 'err' }, 'الإشعار ماحصلش: ' + x.notify_error) : null))));
+}
 async function assistHome() {
   try { if (!AST.menu) AST.menu = await api('assist/menu'); } catch (e) { asstBody(h('div', { class: 'err' }, e.message)); return; }
   const m = AST.menu;
-  asstBody(h('h4', {}, 'اسأل عن…'), m.questions.length ? asstGroups(m.questions, qChip) : h('div', { class: 'muted' }, 'لا توجد أسئلة متاحة لدورك'), h('h4', {}, 'عايز أعمل إيه؟'), asstGroups(m.guides, gItem), h('small', { class: 'muted asst-foot' }, 'المساعد يعمل من بيانات النظام مباشرة، وكل مستخدم يرى ما تسمح به صلاحياته.'), asstNeeds());
+  asstBody(h('h4', {}, 'اسأل عن…'), m.questions.length ? asstGroups(m.questions, qChip) : h('div', { class: 'muted' }, 'لا توجد أسئلة متاحة لدورك'), h('h4', {}, 'عايز أعمل إيه؟'), asstGroups(m.guides, gItem), h('small', { class: 'muted asst-foot' }, 'المساعد يعمل من بيانات النظام مباشرة، وكل مستخدم يرى ما تسمح به صلاحياته.'), asstNeeds(), await asstDocReqs());
 }
 async function assistAsk() {
   const q = $('#asst-q').value.trim(); if (!q) return assistHome(); const my = ++AST.seq;

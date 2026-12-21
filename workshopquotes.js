@@ -117,7 +117,7 @@ function openRequest(b, u) {
     const qc = nextCode('workshop_quotes', 'WQ');
     D.db.prepare('INSERT INTO workshop_quotes(code,request,workshop,workshop_name,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)')
       .run(qc, code, p ? p.code : null, p ? p.name : w, Q_WAIT, D.now(), D.now());
-    if (p) { try { const ids = NT.party(p.code); if (ids && ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب عرض صيانة: ' + truckCode, title_en: 'Maintenance quote request: ' + truckCode, body: (clip(b && b.kind, 80) || 'صيانة') + ' — ' + (clip(b && b.description, 120) || '') + '. قدّم عرضك في شاشة عروض الورش.', body_en: 'Please submit your quote.', url: '/portal/#/workshop-quotes', type: 'maint', tag: 'wq-' + qc })); } catch (e) { } }
+    if (p) { try { const ids = NT.party(p.code); if (ids && ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب عرض صيانة: ' + truckCode, title_en: 'Maintenance quote request: ' + truckCode, body: (clip(b && b.kind, 80) || 'صيانة') + ' — ' + (clip(b && b.description, 120) || '') + '. قدّم عرضك في شاشة عروض الورش.', body_en: 'Please submit your quote.', url: '/portal/#/workshop-quotes', type: 'maint', tag: 'wq-' + qc }), { module: 'workshopquotes', ref: 'wq-' + qc }); } catch (e) { require('./notifyfail').record({ module: 'workshopquotes', ref: 'wq-' + qc }, e); } }
   }
   try { D.audit((u && u.username) || 'system', 'workshop_request_open', 'trucks', truckCode, { code, workshops: list.length }); } catch (e) { }
   return Object.assign(req(code), { quotes: quotesOf(code) });
