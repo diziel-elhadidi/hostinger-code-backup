@@ -16240,5 +16240,14 @@ window.I18N_EN={
   "اكتب نوع الصيانة":"Enter the maintenance type",
   "اتفتح أمر ":"Opened order ",
   "فتح أمر صيانة للتشغيل والأسطول والحسابات.":"Opening a maintenance order is for operations, fleet and accounts.",
-  "صيانة العربية":"Truck maintenance"
+  "صيانة العربية":"Truck maintenance",
+  "التقييم الائتماني — I-Score":"Credit assessment — I-Score",
+  "تحديث من I-Score":"Refresh from I-Score",
+  "مصدر التقييم:":"Assessment source:",
+  "آخر نتيجة:":"Last result:",
+  "النتيجة قديمة (أقدم من الحد المسموح) — حدّثها.":"The result is older than the allowed age — refresh it.",
+  "الربط ناقص:":"Link is incomplete:",
+  "الربط الآلي مش منشور على السيرفر ده بعد — التقييم بيتحسب من الإدخال اليدوي.":"The automatic link is not deployed on this server yet — the assessment is computed from manual entry.",
+  "I-Score آلي":"I-Score automatic",
+  "إدخال يدوي":"Manual entry"
 };

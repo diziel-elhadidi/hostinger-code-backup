@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 90788,
+   "ui": 90797,
    "enum": 1
   },
   "counts": {
-   "total": 16354,
+   "total": 16363,
    "error": 2082,
-   "ui": 14159,
+   "ui": 14168,
    "enum": 113
   }
  },
@@ -82009,6 +82009,51 @@
   "ui.90787": {
    "ar": "صيانة العربية",
    "en": "Truck maintenance",
+   "src": "ui"
+  },
+  "ui.90788": {
+   "ar": "التقييم الائتماني — I-Score",
+   "en": "Credit assessment — I-Score",
+   "src": "ui"
+  },
+  "ui.90789": {
+   "ar": "تحديث من I-Score",
+   "en": "Refresh from I-Score",
+   "src": "ui"
+  },
+  "ui.90790": {
+   "ar": "مصدر التقييم:",
+   "en": "Assessment source:",
+   "src": "ui"
+  },
+  "ui.90791": {
+   "ar": "آخر نتيجة:",
+   "en": "Last result:",
+   "src": "ui"
+  },
+  "ui.90792": {
+   "ar": "النتيجة قديمة (أقدم من الحد المسموح) — حدّثها.",
+   "en": "The result is older than the allowed age — refresh it.",
+   "src": "ui"
+  },
+  "ui.90793": {
+   "ar": "الربط ناقص:",
+   "en": "Link is incomplete:",
+   "src": "ui"
+  },
+  "ui.90794": {
+   "ar": "الربط الآلي مش منشور على السيرفر ده بعد — التقييم بيتحسب من الإدخال اليدوي.",
+   "en": "The automatic link is not deployed on this server yet — the assessment is computed from manual entry.",
+   "src": "ui"
+  },
+  "ui.90795": {
+   "ar": "I-Score آلي",
+   "en": "I-Score automatic",
+   "src": "ui"
+  },
+  "ui.90796": {
+   "ar": "إدخال يدوي",
+   "en": "Manual entry",
    "src": "ui"
   }
  }
