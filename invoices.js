@@ -774,8 +774,16 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     const s = settings();
     const es = etaSettings(s);
     const liveReady = es.mode === 'live' && es.liveConfirmed && !es.dryRun;
+    // ٢١ ديسمبر ٢٠٢٦ (بند خارجي ٢ و٣): حالة المفتاح في الرد نفسه — الشاشة بتقول «مش متاحة دلوقتي» بالسبب
+    const _ext = require('./extgates');
+    const _gate = _ext.state('ETA_INVOICE');
+    const _rcpt = _ext.state('ETA_RECEIPT');
     send(res, 200, {
       eta_enabled: es.eta_enabled,
+      available: _gate.available,
+      message_ar: _gate.available ? '' : _gate.message_ar,
+      message_en: _gate.available ? '' : _gate.message_en,
+      receipt: { available: _rcpt.available, need_ar: _rcpt.need_ar, need_en: _rcpt.need_en, message_ar: _rcpt.available ? '' : _rcpt.message_ar, message_en: _rcpt.available ? '' : _rcpt.message_en },
       mode: es.mode,
       dry_run: es.dryRun,
       live_send_confirmed: es.liveConfirmed,
