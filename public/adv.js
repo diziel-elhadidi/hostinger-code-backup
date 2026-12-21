@@ -89,6 +89,9 @@ var ADV = {};
   const BGS = { idea: '#E4DFEC', draft: '#FFE699', scheduled: '#BDD7EE', published: '#C6EFCE', cancelled: '#D9D9D9', eligible: '#FFE699', paid: '#C6EFCE', void: '#D9D9D9' };
   const bd = (k, l) => h('span', { class: 'badge', style: 'background:' + (BGS[k] || '#eee') }, l);
   const tb = (heads, rows, empty) => h('div', { class: 'tblin' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map(x => h('th', {}, x)))), h('tbody', {}, rows.length ? rows : [h('tr', {}, h('td', { colspan: heads.length, class: 'muted' }, empty || 'لا توجد بيانات'))])));
+  // 2026-12-21 (UJ-GRW-01): الشاشة دي بقت في IIFE تاني مالوش access لـmoney اللي فوق،
+  // فكانت بترمي «money is not defined» على تبويب الإحالات. التعريف هنا محلي للبلوك ده.
+  const money = (v) => v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const fld = (l, el) => h('div', { class: 'field' }, h('label', {}, l), el);
   const sel = (opts, val, extra) => h('select', extra || {}, opts.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return h('option', { value: v, selected: String(val ?? '') === String(v) }, l); }));
   const noteDlg = (title, ph, onOk, withLink, extra) => { const ta = h('textarea', { rows: 2, placeholder: ph }); const lk = withLink ? h('input', { dir: 'ltr', placeholder: 'https://...' }) : null; const err = h('div', { class: 'err' });
