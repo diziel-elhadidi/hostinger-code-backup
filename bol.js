@@ -1014,7 +1014,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     .term{font-size:11px;line-height:1.62}
     /* 2026-12-14 (طلب محمد عبر main): الفوتر في حد الصفحة في كل صفحة، لا بعد آخر محتوى */
     .page{height:auto !important;min-height:297mm;overflow:visible;position:relative;break-after:page;page-break-after:always}   /* 2026-12-21: كان بيقص التوقيعات وبنود الأجرة عند الطباعة */
-    .page:last-of-type{break-after:auto;page-break-after:auto}
+    .page:last-of-type{break-after:auto;page-break-after:auto;min-height:0 !important}   /* 2026-12-21: الصفحة الأخيرة كانت بتطلع صفحة بيضا زيادة (min-height:297mm) */
     .foot{position:absolute;bottom:4mm;left:8mm;right:8mm;margin:0;padding:2mm 0 0;background:#fff;border-top:1px solid #e3e6ee}
     .sec-h{break-after:avoid;page-break-after:avoid}
     table.t tr,.money tr,.sigs>div{break-inside:avoid;page-break-inside:avoid}
