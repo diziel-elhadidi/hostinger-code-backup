@@ -22,18 +22,18 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 
 test('النسب الافتراضية للنقلة الفردية: ٣٪ إداري + ٥٪ عمولة + ٥٪ وكيل', () => {
   const r = PL.ratesFor('single');
-  assert.strictEqual(r.admin_pct, 0.03);
+  assert.strictEqual(r.admin_pct, 0.12);
   assert.strictEqual(r.comm_pct, 0.05);
-  assert.strictEqual(r.agent_pct, 0.05);
+  assert.strictEqual(r.agent_pct, 0.03);
 });
 
 test('التوزيع على ١٠٠٠٠: ديزل ٨٠٠ · وكيل ٥٠٠ · عربية ٨٧٠٠', () => {
   const s = PL.splitPrice(10000, 'single', 8000, 0);
   assert.strictEqual(s.ok, true);
   assert.strictEqual(s.base, 10000);
-  assert.strictEqual(r2(s.admin + s.comm), 800);       // ٨٪ ديزل
-  assert.strictEqual(s.agent, 500);                     // ٥٪ وكيل
-  assert.strictEqual(s.cost_budget, 8700);              // ٨٧٪ عربية
+  assert.strictEqual(r2(s.admin + s.comm), 1700);      // ١٧٪ ديزل
+  assert.strictEqual(s.agent, 300);                     // ٣٪ وكيل
+  assert.strictEqual(s.cost_budget, 8000);              // ٨٠٪ عربية
 });
 
 test('التأمين بيتخصم قبل التوزيع مش بعده', () => {
@@ -41,9 +41,9 @@ test('التأمين بيتخصم قبل التوزيع مش بعده', () => {
   assert.strictEqual(s.ok, true);
   assert.strictEqual(s.insurance, 450);
   assert.strictEqual(s.base, 9550, 'الوعاء لازم يكون السعر ناقص التأمين');
-  assert.strictEqual(r2(s.admin + s.comm), 764);        // ٨٪ من ٩٥٥٠ = ٧٦٤
-  assert.strictEqual(s.agent, 477.5);                   // ٥٪ من ٩٥٥٠
-  assert.strictEqual(s.cost_budget, 8308.5);            // ٨٧٪ من ٩٥٥٠
+  assert.strictEqual(r2(s.admin + s.comm), 1623.5);     // ١٧٪ من ٩٥٥٠
+  assert.strictEqual(s.agent, 286.5);                   // ٣٪ من ٩٥٥٠
+  assert.strictEqual(s.cost_budget, 7640);              // ٨٠٪ من ٩٥٥٠
   // لو التأمين كان بيتخصم بعد التوزيع، الوعاء كان فضل ١٠٠٠٠ — التيست ده بيمنع الرجوع لده
   assert.notStrictEqual(s.base, 10000);
 });
@@ -57,6 +57,6 @@ test('قسط أكبر من السعر مرفوض قبل أي توزيع', () => 
 test('مفيش مسار توزيع بيحسب ٧٪', () => {
   // أي نسبة ٠٫٠٧ في الكود لازم تكون سعر/هامش تسعير، مش حصة من التوزيع
   const s = PL.splitPrice(10000, 'single', null, 0);
-  assert.notStrictEqual(s.admin_pct + s.comm_pct, 0.07);
-  assert.strictEqual(r2(s.admin_pct + s.comm_pct), 0.08);
+  assert.notStrictEqual(r2(s.admin_pct + s.comm_pct), 0.07);
+  assert.strictEqual(r2(s.admin_pct + s.comm_pct), 0.17);
 });

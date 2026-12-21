@@ -12,7 +12,7 @@ const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf
 ok(APP.includes('مش عندك صلاحية الشاشة دي'), 'فيه كارت صلاحية واضح');
 ok(APP.includes('ودي مش صفحة مفقودة ولا عيب في النظام'), 'الكارت بيقول صراحة إنها مش صفحة مفقودة');
 ok(/k === 'bol' && !parts\[1\]/.test(APP), '#/bol من غير كود نقلة ليه رسالته الخاصة');
-ok(APP.includes('اختار نقلة'), 'رسالة #/bol بتقول اختار نقلة');
+ok(APP.includes('pageBolPicker'), '#/bol من غير رقم بوليصة بيفتح قايمة اختيار جوه الشاشة');
 const iGuard = APP.indexOf("k === 'settings' && ['admin', 'executive']");
 const iCard = APP.indexOf('مش عندك صلاحية الشاشة دي');
 ok(iGuard > 0 && iCard > iGuard, 'كارت الصلاحية بعد شرط الدور (مش قبله)');

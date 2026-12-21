@@ -28,7 +28,7 @@ const INDIV_DOCS = [['بطاقة الرقم القومي', 0], ['السجل ال
 const ST = { pending: 'بانتظار المراجعة', ok: 'معتمد', no: 'مرفوض' };
 const DOC = { need: 'مطلوب', up: 'مرفوع', ok: 'معتمد', no: 'مرفوض' };
 const DOC_EXT = ['.pdf', '.jpg', '.jpeg', '.png', '.webp'];
-const PORTAL_PERMS = JSON.stringify({ accounts: false, driver_phone: true, map: true });
+const PORTAL_PERMS = JSON.stringify({ request: true, offers: true, accounts: true, driver_phone: true, map: true });   // 2026-12-17 (قرار محمد): الحساب الجديد يطلب نقلة ويشوف طلباته وفلوسه. driver_phone و map بيفضلوا مفتوحين (قرار ٢١ ديسمبر: التواصل صوت ونص من محادثة التطبيق لسه مش مبني في تطبيق العميل)
 
 // رقم موبايل مصري بصيغة 01xxxxxxxxx، أو '' لو غير صالح
 function phoneNorm(v) { let d = String(v || '').replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^\d]/g, ''); if (d.startsWith('0020')) d = '0' + d.slice(4); else if (d.startsWith('20') && d.length === 12) d = '0' + d.slice(2); else if (d.length === 10 && d.startsWith('1')) d = '0' + d; return /^01[0125]\d{8}$/.test(d) ? d : ''; }
@@ -307,7 +307,7 @@ function convert(s, b, admin, bad) {
   }
   // المستندات المعتمدة تنتقل لمرفقات السجل الجديد
   if (attachTo) for (const d of docsOf(s.id)) if (d.stored) { const isOpt = attachTo[0] === 'drivers' && ['شهادة تحليل مخدرات', 'فيش جنائي', 'تصريح دخول', 'تأشيرة'].includes(d.title);   // مستندات السائق الاختيارية تبقى بنوعها حتى تظهر في شاشة المستندات
-      const ar = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run(attachTo[0], attachTo[1], ((isOpt || (() => { try { return require('./docacl').LICENSE_KINDS.indexOf(String(d.title || '')) >= 0; } catch (e) { return false; } })()) ? d.title : 'أخرى'), (d.name || d.title || 'مستند'), d.mime, d.size, d.stored, d.title, d.uploaded_at || D.now(), user.username);   // 2026-12-19 (بند 15): نوع المستند الأصلي بيتحفظ لو محكوم (docacl بيعتمد على النوع)
+      const ar = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run(attachTo[0], attachTo[1], ((isOpt || (() => { try { return require('./docacl').LICENSE_KINDS.indexOf(String(d.title || '')) >= 0; } catch (e) { return false; } })()) ? d.title : 'أخرى'), (d.name || d.title || 'مستند غير مسمى'), d.mime, d.size, d.stored, d.title, d.uploaded_at || D.now(), user.username);   // 2026-12-19 (بند 15): نوع المستند الأصلي بيتحفظ لو محكوم (docacl بيعتمد على النوع)
       D.bump();   // D21: كتابة SQL مباشرة لازم تبطل كاش compute
       if (isOpt && d.status === DOC.ok) D.db.prepare("UPDATE attachments SET review='معتمد', review_by=?, review_at=? WHERE id=?").run(d.decided_by || user.username, d.decided_at || D.now(), ar.lastInsertRowid); D.db.prepare('UPDATE signup_docs SET stored=NULL WHERE id=?').run(d.id); }
       D.bump();   // D21: كتابة SQL مباشرة لازم تبطل كاش compute

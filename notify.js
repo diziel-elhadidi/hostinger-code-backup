@@ -368,7 +368,9 @@ async function route(ctx) {
   if (u && p && p[0] === 'chat') { if (await require('./chat').route(ctx)) return true; } if (p[0] !== 'notify' && p[0] !== 'notifications') return false;   // /api/notifications alias لنفس الهاندلر (قرار Main)
   if (method === 'GET') { if (p[1] === 'count') return send(res, 200, { unread: unread(u) }), true;
     // المرحلة ١: قايمة صفحة الإشعارات — فلتر غير المقروء + ترقيم بسيط بـ before (id)
-    if (p[1] === 'list') { const q = new URL(req.url, 'http://x').searchParams; const lim = Math.min(200, Math.max(1, parseInt(q.get('limit'), 10) || 100)); const before = parseInt(q.get('before'), 10) || 0; const un = q.get('unread') === '1';
+    if (p[1] === 'list') { const q = new URL(req.url, 'http://x').searchParams;
+      // 2026-12-21 (قرار محمد): مسح تلقائي للأقدم من ٣٠ يوم — قبل القراءة، للمستخدم نفسه بس.
+      try { D.db.prepare('DELETE FROM notifications WHERE user_id=? AND at < ?').run(u.id, new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString()); } catch (e) {} const lim = Math.min(200, Math.max(1, parseInt(q.get('limit'), 10) || 100)); const before = parseInt(q.get('before'), 10) || 0; const un = q.get('unread') === '1';
       const _rows = D.db.prepare(`SELECT id,title,body,title_en,body_en,url,at,read_at,kind,ref_type,ref_code,priority,hold_until FROM notifications WHERE user_id=?${un ? ' AND read_at IS NULL' : ''}${before ? ' AND id<?' : ''} ORDER BY id DESC LIMIT ${lim + 1}`).all(...[u.id].concat(before ? [before] : []));
       //       2026-12-15 (قرار محمد): النص يُرسَل {ar,en} — الترجمة ليست على العميل
       const rows = _rows.map((r) => Object.assign({}, r, { title_i18n: { ar: r.title, en: r.title_en || r.title }, body_i18n: { ar: r.body, en: r.body_en || r.body } }));
@@ -390,6 +392,13 @@ async function route(ctx) {
     const _last = D.db.prepare('SELECT id,title,body,title_en,body_en,url,at,read_at,kind,ref_type,ref_code FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 40').all(u.id).map((r) => Object.assign({}, r, { title_i18n: { ar: r.title, en: r.title_en || r.title }, body_i18n: { ar: r.body, en: r.body_en || r.body } }));
     return send(res, 200, { unread: unread(u), items: _last, push_key: keys().public, devices: D.db.prepare('SELECT COUNT(*) c FROM push_subs WHERE user_id=?').get(u.id).c, fcm: FCM.enabled, fcm_devices: FCM.count(u.id) }), true; }
   if (method !== 'POST') throw nf(); const b = await readBody(req);
+  // 2026-12-21 (قرار محمد): حذف الإشعارات — فردي أو الكل. حذف صف فعلي (مش علم)، لأن الإشعارات مش سجل تدقيق.
+  if (p[1] === 'delete') {
+    if (b.all) { const r = D.db.prepare('DELETE FROM notifications WHERE user_id=?').run(u.id); return send(res, 200, { ok: true, deleted: r.changes }), true; }
+    const _id = parseInt(b.id, 10); if (!_id) throw bad('مفيش إشعار محدد');
+    const r = D.db.prepare('DELETE FROM notifications WHERE id=? AND user_id=?').run(_id, u.id);
+    return send(res, 200, { ok: true, deleted: r.changes }), true;
+  }
   if (p[1] === 'read') { const now = D.now(); if (b.all) D.db.prepare('UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL').run(now, u.id); else D.db.prepare('UPDATE notifications SET read_at=? WHERE user_id=? AND id=? AND read_at IS NULL').run(now, u.id, +b.id || 0); return send(res, 200, { ok: true, unread: unread(u) }), true; }
   if (p[1] === 'subscribe') { const ep = String(b.endpoint || ''); const k = b.keys || {}; if (ep.length > 1000 || !endpointOk(ep)) throw bad('عنوان الإشعارات غير مدعوم'); if (unb(k.p256dh).length !== 65 || unb(k.auth).length < 16 || unb(k.auth).length > 32) throw bad('بيانات الاشتراك غير صحيحة');
     D.db.prepare('INSERT INTO push_subs(user_id,endpoint,p256dh,auth,ua,created_at,fails) VALUES(?,?,?,?,?,?,0) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id, p256dh=excluded.p256dh, auth=excluded.auth, ua=excluded.ua, fails=0').run(u.id, ep, String(k.p256dh), String(k.auth), String(req.headers['user-agent'] || '').slice(0, 160), D.now());

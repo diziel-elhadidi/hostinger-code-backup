@@ -351,7 +351,7 @@ function migrate() {
   // عنوان الشركة وتليفونها (من صاحب الشركة، 8 أكتوبر 2026): بيتكتبوا مرة واحدة لو الخانات فاضية، وبعدها التعديل من الإعدادات
   if (!flag('company_nap_done')) { const sv = (k) => { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); try { return r ? JSON.parse(r.v) : ''; } catch { return ''; } };
     const put = db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v');
-    if (!String(sv('company_phone') || '').trim()) put.run('company_phone', JSON.stringify('01000192313'));
+    if (!String(sv('company_phone') || '').trim()) put.run('company_phone', JSON.stringify(''));
     setFlag('company_nap_done'); }
   if (!flag('clear_old_address_done')) {
     const r = db.prepare("SELECT v FROM settings WHERE k='company_address'").get();
@@ -392,7 +392,15 @@ function migrate() {
     db.exec("UPDATE price_lists SET type=CASE WHEN code IN ('PL-01','PL-09') THEN 'final' WHEN code='PL-08' THEN 'intl' WHEN code IN ('PL-02','PL-03','PL-04','PL-05','PL-06','PL-07') THEN 'cost' END WHERE type IS NULL OR type NOT IN ('final','cost','intl')");
     db.exec('UPDATE price_lists SET fuel_indexed=1 WHERE fuel_indexed IS NULL');
   }
-  { const st = getSettings(); const pr = st.pricing || {}; if (!pr.sales_layer) { pr.sales_layer = { enabled: false, profit_pct: 0.07, admin_pct: 0.03, list_markup: 0.10, fuel_on: true, round: 'nearest' }; db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('pricing',?)").run(JSON.stringify(pr)); } }
+  // 2026-12-21 (قرار محمد): التوزيع بقى ٨٠٪ عربية · ٣٪ وكيل · ١٧٪ ديزل (١٢ إداري + ٥ عمولة).
+  //   النسب القديمة (٣/٥/٥) كانت متخزّنة في الإعدادات وبتغلب الافتراضيات — بنرقّيها مرة واحدة بس.
+  { try { const st = getSettings(); const pr = st.pricing || {}; const sl = pr.sales_layer || {}; const cs = sl.cases || {};
+      const old = (x) => x && +x.admin_pct === 0.03 && +x.comm_pct === 0.05 && +x.agent_pct === 0.05;
+      let touched = false;
+      for (const k of ['single', 'consolidated']) if (old(cs[k])) { cs[k] = Object.assign({}, cs[k], { admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03 }); touched = true; }
+      if (touched) { sl.cases = cs; pr.sales_layer = sl; db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('pricing',?)").run(JSON.stringify(pr)); }
+  } catch (e) { console.error('rates migrate: ' + e.message); } }
+  { const st = getSettings(); const pr = st.pricing || {}; if (!pr.sales_layer) { pr.sales_layer = { enabled: false, profit_pct: 0.07, admin_pct: 0.12, list_markup: 0.10, fuel_on: true, round: 'nearest' }; db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('pricing',?)").run(JSON.stringify(pr)); } }
   // WP-55: قاعدة جديدة فاضية بتعمل جدول المرفقات من غير أعمدة المصدر/الموقع اللي الرفع بيكتبها — الرفع كان بيقع 500 (عيب موجود، إصلاح بسيط)
   if (hasTbl('attachments')) { const ha = new Set(db.prepare('PRAGMA table_info("attachments")').all().map(r => r.name));
     for (const [c, ty] of [['source','TEXT'],['shot_at','TEXT'],['lat','REAL'],['lng','REAL']]) if (!ha.has(c)) db.exec(`ALTER TABLE "attachments" ADD COLUMN "${c}" ${ty}`); }

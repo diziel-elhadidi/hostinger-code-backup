@@ -35489,8 +35489,8 @@
    "src": "error"
   },
   "err.0847": {
-   "ar": "اكتب الرقم بكود الدولة، مثال 201000192313",
-   "en": "Enter the number with the country code, e.g. 201000192313",
+   "ar": "اكتب الرقم بكود الدولة، مثال 201xxxxxxxxx",
+   "en": "Enter the number with the country code, e.g. 201xxxxxxxxx",
    "src": "error"
   },
   "err.0848": {
@@ -39559,8 +39559,8 @@
    "src": "error"
   },
   "err.1673": {
-   "ar": "طلبات كتير من نفس الجهاز، جرّب بعد شوية أو كلّمنا على الواتساب 01000192313",
-   "en": "Too many requests from the same device, try again shortly or contact us on WhatsApp 01000192313",
+   "ar": "طلبات كتير من نفس الجهاز، جرّب بعد شوية أو ابعتلنا على الإيميل",
+   "en": "Too many requests from the same device, try again shortly or email us",
    "src": "error"
   },
   "err.1674": {
@@ -40409,8 +40409,8 @@
    "src": "error"
   },
   "err.1843": {
-   "ar": "محاولات كتير من نفس الجهاز. استنى ساعة أو كلّمنا على واتساب 01000192313",
-   "en": "Too many attempts from the same device. Wait an hour or contact us on WhatsApp 01000192313",
+   "ar": "محاولات كتير من نفس الجهاز. استنى ساعة أو ابعتلنا على الإيميل",
+   "en": "Too many attempts from the same device. Wait an hour or email us",
    "src": "error"
   },
   "err.1844": {
@@ -41849,8 +41849,8 @@
    "src": "ui"
   },
   "ui.6233": {
-   "ar": "واتساب 01000192313",
-   "en": "WhatsApp 01000192313",
+   "ar": "الإيميل",
+   "en": "Email",
    "src": "ui"
   },
   "ui.6234": {
@@ -42264,8 +42264,8 @@
    "src": "ui"
   },
   "ui.6316": {
-   "ar": "كلّمنا واتساب على 01000192313",
-   "en": "Message us on WhatsApp at 01000192313",
+   "ar": "ابعتلنا على الإيميل",
+   "en": "Email us",
    "src": "ui"
   },
   "ui.6317": {
@@ -55894,8 +55894,8 @@
    "src": "ui"
   },
   "ui.9048": {
-   "ar": "مثال: +201000192313",
-   "en": "For example: +201000192313",
+   "ar": "مثال: +201xxxxxxxxx",
+   "en": "For example: +201xxxxxxxxx",
    "src": "ui"
   },
   "ui.9049": {
