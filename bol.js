@@ -548,7 +548,7 @@ const TERMS = {
   // 2026-12-18 (بند ٥٦٦، قرار محمد): الإصدار المعتمد v3.1 = الكتالوج الحالي + سطر الصفة + صندوق السقف. النص زي ما هو.
   'AGR-C-v3.1': [
     ['الأدوار', 'شركة الشبكة العنكبوتية للنقل البري («ديزل») وسيط شحن بين العميل والجهة المشغّلة، وليست ناقلًا. والجهة المشغّلة هي التي تنفّذ النقل.'],
-    ['المسؤولية والتأمين', 'الجهة المشغّلة مسؤولة عن البضاعة من الاستلام للتسليم حسب الاتفاق، وبحد أقصى القيمة المعلنة في البوليصة. التأمين اختيار العميل، ولو موجود بيتكتب رقم الوثيقة.'],
+    ['المسؤولية والتأمين', 'الجهة المشغّلة مسؤولة عن البضاعة من الاستلام للتسليم حسب الاتفاق، وبحد أقصى القيمة المعلنة في البوليصة. ديزل بتفرض على الناقل تأمين البضاعة على كل نقلة، ولو رفض بيوقّع إقرار بتحمّله المسؤولية قبل الإسناد.'],
     ['التحميل والتفريغ والانتظار', 'يُؤخذ الوقت المسموح وسعر الانتظار من عرض سعر النقلة، وتُسجَّل الأوقات من تطبيق السائق بالوقت والموقع. وتُراجَع الزيادة التي تتجاوز ١٠٪ من الوقت المسموح مع إدارة التشغيل قبل إصدار الفاتورة.'],
     ['التأخير', 'جزاء التأخير عن ميعاد التسليم ٠.٥٪ من النولون عن كل يوم، وبحد أقصى ١٠٪ من النولون.'],
     ['العجز والتلف', 'أي عجز أو تلف بيتثبت في البوليصة وقت الاستلام بالكمية والسبب والصور، وبتراجع قيمتها على حساب الجهة المشغّلة.'],
@@ -558,7 +558,7 @@ const TERMS = {
   ],
   'AGR-S-v2.1': [
     ['الأدوار', 'شركة الشبكة العنكبوتية للنقل البري («ديزل») وسيط شحن بين العميل والجهة المشغّلة، وليست ناقلًا. والجهة المشغّلة هي التي تنفّذ النقل.'],
-    ['المسؤولية والتأمين', 'الجهة المشغّلة مسؤولة عن البضاعة من الاستلام للتسليم حسب الاتفاق، وبحد أقصى القيمة المعلنة في البوليصة. التأمين اختيار العميل، ولو موجود بيتكتب رقم الوثيقة.'],
+    ['المسؤولية والتأمين', 'الجهة المشغّلة مسؤولة عن البضاعة من الاستلام للتسليم حسب الاتفاق، وبحد أقصى القيمة المعلنة في البوليصة. ديزل بتفرض على الناقل تأمين البضاعة على كل نقلة، ولو رفض بيوقّع إقرار بتحمّله المسؤولية قبل الإسناد.'],
     ['التحميل والتفريغ والانتظار', 'يُؤخذ الوقت المسموح وسعر الانتظار من عرض سعر النقلة، وتُسجَّل الأوقات من تطبيق السائق بالوقت والموقع. وتُراجَع الزيادة التي تتجاوز ١٠٪ من الوقت المسموح مع إدارة التشغيل قبل إصدار الفاتورة.'],
     ['التأخير', 'جزاء التأخير عن ميعاد التسليم ٠.٥٪ من النولون عن كل يوم، وبحد أقصى ١٠٪ من النولون.'],
     ['العجز والتلف', 'أي عجز أو تلف بيتثبت في البوليصة وقت الاستلام بالكمية والسبب والصور، وبتراجع قيمتها على حساب الجهة المشغّلة.'],
@@ -747,7 +747,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   const _wtPrinted = _wtTerms ? (require('./termsfilter').stripBrokerCap(_wtTerms) || {}).text || '' : '';
   const terms = BT.termsFor(C.agr, _wtPrinted, TERMS);   // 2026-12-21: التذكرة تتضاف على الكتالوج، ما تستبدلوش
   // 2026-12-07 (قواعد محمد): بند العطلة الافتراضي من جدول التسعير بيتطبع مع شروط البوليصة
-  try { const PRc = require('./pricing'); const dt = PRc.demurrageDefaultsText(PRc.get()); if (dt && !terms.some(t => /^العطلة/.test(String(t[0] || '')))) terms.push(['العطلة (غرامة التأخير)', dt]); } catch (e) {}
+  try { const PRc = require('./pricing'); const _ds = ((typeof D !== 'undefined' && D.getSettings && D.getSettings()) || {}); const dt = PRc.demurrageDefaultsText(PRc.get(), { bearer: _ds.det_rate_bearer, blockHours: _ds.det_block_hours }); if (dt && !terms.some(t => /^العطلة/.test(String(t[0] || '')))) terms.push(['العطلة (غرامة التأخير)', dt]); } catch (e) {}
   // 2026-12-18 (بند ٤١١): مين يتحمل العطلة وكسر المدة على البوليصة — نفس اللي بيتطبع على عرض السعر
   try { const _dl = require('./detline').detentionLine(s && s.detention); if (_dl) terms.push(['العطلة — مين يتحملها وكسر المدة', _dl]); } catch (e) {}
   // 2026-12-18 (بند ٤١٩): الشروط الخاصة على الطلب بتتطبع على البوليصة زي عرض السعر
@@ -831,7 +831,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     const _pi = piLine();
     secs.push(section(N(), 'التأمين والمسؤولية', `<table class="t">
     ${row2('تأمين المسؤولية المهنية (ديزل)', esc(_pi.text), '', '')}
-    ${row2('تأمين البضاعة', 'على الناقل (المزود) — ديزل وكيل بالعمولة للنقل، ومفيش عليها التزام تأمين على البضاعة', '', '')}
+    ${row2('تأمين البضاعة', 'على الناقل (المزود) — ديزل وكيل بالعمولة للنقل، وبتفرض على الناقل تأمين البضاعة على كل نقلة، ولو رفض بيوقّع إقرار بتحمّله المسؤولية قبل الإسناد', '', '')}
   </table>`));
   }
 
@@ -935,7 +935,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       ${s.special_terms ? `<div class="agree">شروط خاصة على هذا الطلب: <b>${esc(s.special_terms)}</b></div>` : ''}
       ${s.det_clause ? `<div class="agree">بند العطلة: أيام سماح ${esc(s.det_clause.free_load != null ? s.det_clause.free_load : '—')} (تحميل) / ${esc(s.det_clause.free_unload != null ? s.det_clause.free_unload : '—')} (تعتيق) — بعدها <b dir="ltr">${esc(s.det_clause.rate)}</b> لكل يوم (كسر اليوم بيُحسب يوم كامل)، يتحملها <b>${esc(s.det_clause.bearer || '—')}</b>${s.det_clause.on ? ' — تُحتسب في: ' + esc(s.det_clause.on) : ''}.</div>` : ''}
       ${refLineTxt ? `<div class="refbar" style="border:2px solid ${C.color};border-radius:6px;padding:6px 9px;margin:0 0 9px;font-weight:700;font-size:12.5px">${esc(refLineTxt)}</div>` : ''}
-      <div class="terms">${terms.map((t, i) => `<div class="term"><b>${i + 1}. ${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('')}</div><div class="liab"><b>حدود المسؤولية: التعويض عن هلاك البضاعة أو تلفها لا يقل عن ثلث قيمة البضاعة في مكان وزمان النقل، ولا يزيد على القيمة المعلنة في هذه البوليصة. وإذا لم تُسجَّل القيمة المعلنة، قُدِّر التعويض على أساس القيمة الحقيقية للبضاعة في مكان الوصول وزمانه. وإذا كانت القيمة المعلنة أقل من ثلث القيمة الحقيقية، يُعمل بثلث القيمة الحقيقية. ولا يُعتد بهذا الحد في حالتي الغش أو الخطأ الجسيم.</b><span dir="ltr">Limitation of liability: compensation for loss of or damage to the goods shall not be less than one third of the value of the goods at the place and time of carriage, and shall not exceed the value declared on this waybill. Where no declared value is recorded, compensation is assessed on the actual value of the goods at the place and time of delivery. Where the declared value is less than one third of the actual value, one third of the actual value applies. This limitation does not apply in cases of fraud or gross negligence.</span></div>
+      <div class="terms">${terms.map((t, i) => `<div class="term"><b>${i + 1}. ${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('')}</div>
     </div>
     <div class="sec"><div class="sec-h">بيانات الوسيط</div><table class="t">${row2('الاسم', 'شركة الشبكة العنكبوتية للنقل البري', 'العلامة التجارية', 'ديزل Diziel')}</table></div>
     ${termsReview().approved ? '' : '<div class="lawyer">نص مبدئي مبني على قرارات المالك (3 ديسمبر)، لازم المحامي يراجعه قبل الاستخدام، والبوليصة ما تتطبعش لعميل قبل مراجعته</div>'}
@@ -964,8 +964,6 @@ function printHtmlRaw(bol, copyKey, opts) {
   .brand-t{font-size:9px;color:#5a6478}.brand-b{font-size:16.5px;font-weight:700;margin:.6mm 0}
   .cap{margin:1.6mm 0 0;padding:1.6mm 2.6mm;border:1px solid #D6E5E9;border-radius:2mm;background:#F7FBFC;font-size:9.4px;line-height:1.6}
 .cap b{font-weight:700}
-.liab{margin:2mm 0 0;padding:2.2mm 3mm;border:2px solid #1B2A31;border-radius:2.5mm;background:#fff;font-size:9.8px;line-height:1.7}
-.liab b{font-weight:700;display:block;margin-bottom:.8mm}
 .chip{display:inline-block;border:1.5px solid;border-radius:5mm;padding:1mm 5mm;font-weight:700;font-size:12px}
   table.t{width:calc(100% - 12mm);margin:1.1mm 6mm;border-collapse:collapse}
   table.t th{background:#f4f6fa;text-align:right;padding:.72mm 2mm;border:1px solid #e3e6ee;font-size:9.4px;width:14%;vertical-align:top}
