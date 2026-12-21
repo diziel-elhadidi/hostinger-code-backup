@@ -176,7 +176,7 @@ function getUser(req, area) {
   // إن وُجد الاثنان على المتصفح نفسه فالأضيق (حساب البوابة) هو الذي يأخذ الأولوية — والهيدر لم يعد يوسّع الصلاحية أبدًا.
   const extA = a && EXT_ROLES_CK.includes(a.role) ? a : null, extB = b && EXT_ROLES_CK.includes(b.role) ? b : null;
   const r = extB || extA || (a && !EXT_ROLES_CK.includes(a.role) ? a : null);   // args area لم يعد مؤثرًا على اختيار الجلسة
-  if (!r) { req._dzUser = null; return null; } try { require('./devices').touch(r.token); } catch { /* لا يعطل الطلب */ } const _u = SC.norm(r); try { const _st = require('./db').reqCtx.getStore(); if (_st && _u) { _st.user = _u.username || _u.name || null; _st.role = _u.role || null; _st.uid = _u.id != null ? _u.id : null; _st.demo = !!r.demo; _st.token = r.token; const _rh = String(req.headers['x-edit-reason'] || ''); _st.reason = /[\u0080-\u00ff]/.test(_rh) ? Buffer.from(_rh, 'latin1').toString('utf8') : _rh; } } catch (e) {} req._dzUser = _u; return _u;   // مدير القسم: دوره بيتحوّل لدور قسمه + علامة lead
+  if (!r) { req._dzUser = null; return null; } const _dzTA = _dzProf() && req._dzT0 ? process.hrtime.bigint() : null; try { require('./devices').touch(r.token); } catch { /* لا يعطل الطلب */ } const _u = SC.norm(r); if (_dzTA) { req._dzAuthMs = _dzMs(req._dzT0); req._dzTouchMs = _dzMs(_dzTA); } try { const _st = require('./db').reqCtx.getStore(); if (_st && _u) { _st.user = _u.username || _u.name || null; _st.role = _u.role || null; _st.uid = _u.id != null ? _u.id : null; _st.demo = !!r.demo; _st.token = r.token; const _rh = String(req.headers['x-edit-reason'] || ''); _st.reason = /[\u0080-\u00ff]/.test(_rh) ? Buffer.from(_rh, 'latin1').toString('utf8') : _rh; } } catch (e) {} req._dzUser = _u; return _u;   // مدير القسم: دوره بيتحوّل لدور قسمه + علامة lead
 }
 // h58: ضغط ردود JSON الكبيرة (meta حوالي 250KB بتيجي مع كل شاشة) — نفس فكرة ضغط الملفات الثابتة
 const META_CACHE = new Map();   // h58: /api/meta جاهز ومضغوط لكل مستخدم/دور لحد ما نسخة البيانات تتغير
@@ -1180,7 +1180,11 @@ try { setTimeout(() => { try { require('./tasksync').maybeRun(D); } catch (e) { 
 const pillsKey = (u) => [u.id, u.role, u.employee || '', u.party || '', u.lead ? 1 : 0, u.is_owner ? 1 : 0].join('|');
 
 // ---------- routes ----------
-async function api(req, res, url) {   // 2026-12-14 (main): كل /api بتتنفّذ جوه سياق الموقع — الهيدر X-Geo بيتقرا مرة واحدة هنا
+// DZ_PROF_PROBE — تشخيص مؤقت، بيشتغل بس لما DZ_PROF=1 (تيست). بيتشال بعد القياس.
+const _dzProf = () => process.env.DZ_PROF === '1';
+const _dzMs = (a) => Number(process.hrtime.bigint() - a) / 1e6;
+async function api(req, res, url) {
+  if (_dzProf()) { req._dzT0 = process.hrtime.bigint(); res.on('finish', () => { if (req._dzT1 && !res.getHeader('X-DZ-T')) { try { res.setHeader('X-DZ-T', 'total=' + _dzMs(req._dzT0).toFixed(1)); } catch (e) {} } }); }   // 2026-12-14 (main): كل /api بتتنفّذ جوه سياق الموقع — الهيدر X-Geo بيتقرا مرة واحدة هنا
   const G = require('./geoproof');
   try { G.ensure(); } catch (e) {}   // الجدول يتولد مع أول طلب /api مهما كان نوعه
   let g; try { g = G.parseHeader(req); } catch (e) { g = { status: 'skipped' }; }
@@ -2131,8 +2135,11 @@ async function apiInner(req, res, url) {
   if (p[0] === 'meta') { const wa = wrongApp(req, u); if (wa) return send(res, 403, wa), true; }   // 403 من غير مسح الجلسة؛ الواجهة بتحوّل للتطبيق الصح
   if (p[0] === 'meta') {   // h58: هذا الرد نحو ٢٥٠ كيلو ويأتي مع كل شاشة — يُجهز ويُضغط مرة ويُخزن حتى تتغير البيانات
     const key = u.id + '|' + u.role + '|' + (u.totp_enabled ? 1 : 0) + '|' + D.getVersion() + '|' + (u.role === 'admin' ? (() => { try { return JSON.stringify(require('./nightly').alertState()); } catch { return '-'; } })() : '') + '|' + (() => { try { return require('./fintestkey').status().active ? '1' : '0'; } catch { return '0'; } })();   // بند 433: تغيّر حالة مفتاح التقارير المالية (تفعيل/انتهاء) يكسر كاش الـmeta فورًا
+    const _dzTB = _dzProf() ? process.hrtime.bigint() : null;
     let hit = META_CACHE.get(key);
+    const _dzCacheHit = !!hit;
     if (!hit) { const mm = metaFor(u); if (u.role === 'admin') { try { mm.backup_alert = require('./nightly').alertState(); } catch {} } const str = JSON.stringify(mm); hit = { str, gz: gzSend(str) }; META_CACHE.set(key, hit); if (META_CACHE.size > 80) META_CACHE.clear(); }
+    if (_dzTB) { req._dzT1 = 1; const _build = _dzMs(_dzTB); try { res.setHeader('X-DZ-T', ['auth=' + (req._dzAuthMs||0).toFixed(1), 'touch=' + (req._dzTouchMs||0).toFixed(1), 'build=' + _build.toFixed(1), 'cache=' + (_dzCacheHit?1:0), 'total=' + _dzMs(req._dzT0).toFixed(1)].join('; ')); } catch (e) {} }
     const ae = (res.req && res.req.headers && res.req.headers['accept-encoding']) || '';
     if (hit.gz && /\bgzip\b/.test(ae)) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding', 'Content-Length': hit.gz.length }); return res.end(hit.gz); }
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(hit.str);
