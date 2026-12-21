@@ -2798,6 +2798,11 @@ function pillsBody(u) {
     const runFA = (fn) => { try { return fn(); } catch (e) { if (e && e.status === 404) throw nf(e.message); if (e && e.status === 400) throw bad(e.message); if (e && e.status === 403) throw forbid(e.message); throw e; } };   // 2026-12-11: حارس فلوس الوقود يرجع 403 وليس 500
     if (method === 'GET' && !p[1]) return send(res, 200, FA.view());
     if (method === 'POST' && p[1] === 'topups' && !p[2]) return send(res, 200, runFA(() => FA.addTopup(u, bFA)));
+    // 2026-12-21 (قرار محمد عبر main): تسجيل تعبئة من شاشة الوقود للموظفين — نفس addFill، مسار تاني، من غير منطق جديد
+    if (method === 'POST' && p[1] === 'fills' && !p[2]) return send(res, 200, runFA(() => {
+      const FUEL = require('./fuel');
+      return FUEL.addFill({ bad, forbid, nf, prepare, perms: { fuel_wallet: true } }, u, null, null, K.computeAll(), bFA);
+    }), true);
     if (method === 'POST' && p[1] === 'topups' && p[2] && (p[3] === 'approve' || p[3] === 'reject')) return send(res, 200, runFA(() => FA.decideTopup(u, p[2], p[3] === 'approve', bFA)));
     if (method === 'POST' && p[1] === 'alerts' && p[2] && p[3] === 'seen') return send(res, 200, runFA(() => FA.seenAlert(u, p[2])));
     throw nf();

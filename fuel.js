@@ -31,11 +31,13 @@ const wallet = () => { ensureTables(); return D.db.prepare('SELECT * FROM fuel_w
 
 // عربيات الطرف: المالك بملكيته، والمورد بمورده (نفس قاعدة بوابة المصروفات)
 function myTrucks(c, party, kind) {
+  if (!party) return (c.R.trucks || []).filter(t => !t.is_archived);   // 2026-12-21: مسار الموظفين (fueladmin/fills) — كل العربيات، والصلاحية isStaff في السيرفر
   return (c.R.trucks || []).filter(t => kind === 'supplier' ? t.supplier === party.code : require('./linking').ownsTruck(t.code, party.code));
 }
 function mine(c, party, kind, code) {
   const t = (c.maps.trk || new Map()).get(String(code || '').toUpperCase());
   if (!t) return null;
+  if (!party) return t;   // 2026-12-21: الموظف مسموح له بأي عربية (المسار محمي بـisStaff)
   const ok = kind === 'supplier' ? t.supplier === party.code : require('./linking').ownsTruck(t.code, party.code);
   return ok ? t : null;
 }

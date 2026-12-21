@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 90849,
+   "ui": 90857,
    "enum": 1
   },
   "counts": {
-   "total": 16415,
+   "total": 16423,
    "error": 2082,
-   "ui": 14220,
+   "ui": 14228,
    "enum": 113
   }
  },
@@ -82314,6 +82314,46 @@
   "ui.90848": {
    "ar": "مفيش عربيات على المحفظة.",
    "en": "No trucks on the wallet.",
+   "src": "ui"
+  },
+  "ui.90849": {
+   "ar": " ومصروفها ",
+   "en": " and its expense ",
+   "src": "ui"
+  },
+  "ui.90850": {
+   "ar": "اتسجلت تعبئة ",
+   "en": "Fill recorded ",
+   "src": "ui"
+  },
+  "ui.90851": {
+   "ar": "اكتب عدد لتر صحيح",
+   "en": "Enter a valid litre count",
+   "src": "ui"
+  },
+  "ui.90852": {
+   "ar": "الإجمالي = اللتر × السعر، وبيتسجل معاه مصروف على العربية في نفس الحركة.",
+   "en": "Total = litres × price, and a truck expense is recorded with it in the same action.",
+   "src": "ui"
+  },
+  "ui.90853": {
+   "ar": "العداد",
+   "en": "Odometer",
+   "src": "ui"
+  },
+  "ui.90854": {
+   "ar": "تسجيل تعبئة سولار",
+   "en": "Record a diesel fill",
+   "src": "ui"
+  },
+  "ui.90855": {
+   "ar": "سجّل تعبئة",
+   "en": "Record fill",
+   "src": "ui"
+  },
+  "ui.90856": {
+   "ar": "قراءة العداد (اختياري)",
+   "en": "Odometer reading (optional)",
    "src": "ui"
   }
  }

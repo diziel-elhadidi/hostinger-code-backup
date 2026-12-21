@@ -17483,6 +17483,29 @@ async function pageFuelAdmin(main) {
       h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px' }, ok, h('span', {}, 'أكدت بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01222244141 قبل التسجيل')),
       h('div', { style: 'margin-top:10px' }, go));
   };
+  const fillForm = (trucks) => {
+    const truck = h('select', { style: 'min-width:200px' }, (trucks || []).map(t => h('option', { value: t.code }, (t.plate ? t.plate + ' — ' : '') + t.code)));
+    const liters = h('input', { type: 'number', min: '1', step: '0.01', placeholder: 'لتر', style: 'width:110px' });
+    const price = h('input', { type: 'number', min: '0.01', step: '0.01', style: 'width:110px' });
+    const station = h('input', { placeholder: 'اسم المحطة', style: 'width:180px' });
+    const odo = h('input', { type: 'number', min: '1', placeholder: 'قراءة العداد (اختياري)', style: 'width:190px' });
+    const date = h('input', { type: 'date', value: new Date().toISOString().slice(0, 10) });
+    const go = h('button', { class: 'btn gold sm', onclick: async () => {
+      const L = Number(liters.value), P = Number(price.value);
+      if (!(L > 0)) { toast('اكتب عدد لتر صحيح', true); liters.focus(); return; }
+      if (!(P > 0)) { toast('اكتب سعر لتر صحيح', true); price.focus(); return; }
+      go.disabled = true;
+      try {
+        const r = await api('fueladmin/fills', { method: 'POST', body: { truck: truck.value, date: date.value, liters: L, price: P, station: station.value, odometer: odo.value === '' ? null : Number(odo.value) } });
+        toast('اتسجلت تعبئة ' + r.code + ' — ' + egp(r.total) + (r.expense ? ' ومصروفها ' + r.expense : ''));
+        load();
+      } catch (e) { go.disabled = false; toast(tr(e.message), true); }
+    } }, 'سجّل تعبئة');
+    return h('div', { class: 'panel' }, h('h3', {}, 'تسجيل تعبئة سولار'),
+      h('div', { class: 'bar', style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end' }, dzFld('العربية', truck), dzFld('التاريخ', date), dzFld('اللتر', liters), dzFld('سعر اللتر', price), dzFld('المحطة', station), dzFld('العداد', odo)),
+      h('p', { class: 'muted', style: 'margin:8px 0 0' }, 'الإجمالي = اللتر × السعر، وبيتسجل معاه مصروف على العربية في نفس الحركة.'),
+      h('div', { style: 'margin-top:10px' }, go));
+  };
   const load = async () => {
     box.replaceChildren(h('div', { class: 'muted' }, 'جاري التحميل…'));
     let d;
@@ -17536,7 +17559,7 @@ async function pageFuelAdmin(main) {
       h('div', { class: 'panel' }, h('h3', {}, 'العربيات والحدود الشهرية'),
         truckRows.length ? dzFeatTbl(['العربية', 'اللوحة', 'المالك', 'الحد الشهري', 'صرف الشهر', 'المتبقي', 'تجاوز', 'لتر/١٠٠كم', 'آخر تعبئة', 'تنبيهات'], truckRows) : h('p', { class: 'muted' }, 'مفيش عربيات على المحفظة.'),
         h('p', { class: 'muted', style: 'margin-top:8px' }, 'صرف الشهر من تعبئات السولار المسجلة على العربية. استهلاك العربية بالتفصيل في شاشة انحراف استهلاك السولار.')),
-      h('p', { class: 'muted' }, 'تسجيل التعبئة نفسها بيتعمل من بوابة الطرف (المالك/الوكيل) — الشاشة دي للرصيد والحدود والاعتماد.'));
+      fillForm(trucks));
   };
   main.replaceChildren(
     dzFeatHead('إدارة الوقود', 'محفظة الوقود: الرصيد والشحن واعتماده، وحدود الصرف لكل عربية، وتنبيهات الرصيد والاستهلاك الشاذ.'),
