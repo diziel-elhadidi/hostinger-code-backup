@@ -497,14 +497,22 @@ function demurrageTerms(cfg, o) {
 }
 
 // سطر الشروط الافتراضية للعطلة (بيتطبع في عرض السعر والبوليصة) — مبني من نفس جدول الإعدادات
-function demurrageDefaultsText(cfg) {
+// 2026-12-21 (بند 411 — قرار محمد): النص المطبوع لازم يقول كمان «مين يتحمل العطلة» و«إزاي بيتحسب كسر المدة».
+function demurrageDefaultsText(cfg, opts) {
   const dm = cfg.demurrage || {}; if (!dm.on) return '';
+  const o = opts || {};
+  const _bearer = String(o.bearer || '').trim() || 'حسب الاتفاق';
+  const _blockH = +(o.blockHours || 6) || 6;
   const rules = Array.isArray(dm.rules) ? dm.rules : []; if (!rules.length) return '';
   const hw = (n) => n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : `${n} ساعات`; const DW_W2 = { 11: 'أحد عشر', 12: 'اثنا عشر', 13: 'ثلاثة عشر', 14: 'أربعة عشر', 15: 'خمسة عشر', 16: 'ستة عشر', 17: 'سبعة عشر', 18: 'ثمانية عشر', 19: 'تسعة عشر', 20: 'عشرون' }; const dw = (n) => n === 1 ? 'يوم' : n === 2 ? 'يومين' : (n >= 11 ? `${DW_W2[n] || n} يومًا` : `${n} أيام`);
   const freeOf = (r) => { const p = []; if (+r.free_load_h) p.push(hw(+r.free_load_h) + ' تحميل'); if (+r.free_unload_h) p.push(hw(+r.free_unload_h) + ' تفريغ'); if (+r.free_days) p.push(dw(+r.free_days) + ' من التحميل'); return p.length ? ' بعد ' + p.join(' + ') : ''; };
   const unitTxt = (r) => r.unit === 'hour' ? ' لكل ساعة' : r.unit === 'day' ? ' لكل يوم' : r.unit === 'block6' ? ' لكل بلوك ٦ ساعات' : '';
   const parts = rules.map(r => `${r.label}: ${r.amount} ${r.currency}${unitTxt(r)}${freeOf(r)}` + (r.origin && +r.origin_free_days ? ` (${dw(+r.origin_free_days)} لو التحميل من ${r.origin})` : ''));
-  return 'العطلة (غرامة التأخير): ' + parts.join(' · ') + '. أي استثناء يُكتب على الطلب ويطغى على الافتراضي.';
+  const _hw = (n) => n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : `${n} ساعات`;
+  return 'العطلة (غرامة التأخير): ' + parts.join(' · ') + '.'
+    + ` مين يتحملها: ${_bearer}.`
+    + ` احتساب كسر المدة: كل ${_hw(_blockH)} أو جزء منها يحسب كتلة كاملة.`
+    + ' أي استثناء يُكتب على الطلب ويطغى على الافتراضي.';
 }
 
 // حمولة العربية: من إعدادات «الحد الأدنى للفوترة» لكل نوع، وإلا الوزن الأساسي للجدول
