@@ -10,7 +10,21 @@ node_modules/
 *.zip
 # تطبيقات أندرويد بتترفع على السيرفر مباشرة (كبيرة)
 public/download/*.apk
-public/app/
+# 2026-12-18 (أمر main): مفيش تجاهل للمسارين بالكامل — كان بيخلي أي سكربت مصدر (زي gis-login.js) يتوه عن الجيت.
+# المتجاهل بقى مخرجات البناء بس. أي ملف متتبَّع أصلًا فضل متتبَّع زي ما هو.
+public/app/**/main.dart.js
+app-private/**/main.dart.js
+public/app/**/flutter_bootstrap.js
+app-private/**/flutter_bootstrap.js
+public/app/**/flutter_service_worker.js
+app-private/**/flutter_service_worker.js
+public/app/**/canvaskit/**
+app-private/**/canvaskit/**
+public/app/**/*.wasm
+app-private/**/*.wasm
+public/app/**/*.map
+app-private/**/*.map
+*.bak-*
 !public/app/.htaccess
 .gemini-key
 .easykash-key
@@ -29,7 +43,6 @@ __pycache__/
 .deployed-commit
 *.mp4
 # 2026-12-15 (قرار محمد): حزمة التطبيق المبنية 46 ميجا — أرتيفاكت نشر، مش كود. الجيت للكود.
-app-private/
 
 # بيانات اختبار محلية (2026-12-18)
 .testdata*/
