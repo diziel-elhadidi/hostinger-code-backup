@@ -80,6 +80,7 @@ function nextCode(table, prefix) {
   const n = r ? (parseInt(String(r.code).slice(prefix.length + 1), 10) || 0) + 1 : 1;
   return prefix + '-' + String(n).padStart(4, '0');
 }
+// TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
 function truckOf(code) { try { return D.db.prepare('SELECT code, head_plate, type FROM trucks WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } }
 function req(code) { return D.db.prepare('SELECT * FROM workshop_requests WHERE code=?').get(String(code || '')) || null; }
 function quotesOf(code) { return D.db.prepare('SELECT * FROM workshop_quotes WHERE request=? ORDER BY id').all(String(code || '')); }
@@ -113,6 +114,7 @@ function openRequest(b, u) {
   D.db.prepare('INSERT INTO workshop_requests(code,truck,kind,description,status,opened_by,opened_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
     .run(code, truckCode, clip(b && b.kind, 80) || null, clip(b && b.description, 500) || null, OPEN, (u && u.username) || null, D.now(), D.now(), D.now());
   for (const w of list) {
+    // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
     const p = (() => { try { return D.db.prepare('SELECT code,name FROM parties WHERE code=?').get(w); } catch (e) { return null; } })();
     const qc = nextCode('workshop_quotes', 'WQ');
     D.db.prepare('INSERT INTO workshop_quotes(code,request,workshop,workshop_name,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)')

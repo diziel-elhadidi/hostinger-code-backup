@@ -61,6 +61,7 @@ function agentTrucks(agentCode) {
   } catch (e) { rows = []; }
   // الوكيل اللي هو نفسه المورد على شاحناته (مالك فرد/بروكر مسجّل مورد): شاحناته بتتحسب كمان
   try {
+    // TEST-FILTER: صف واحد بالكود (ربط الوكيل بشاحناته) — مش قايمة ولا عدّاد
     const p = D.db.prepare('SELECT code FROM parties WHERE UPPER(code)=?').get(String(agentCode || '').toUpperCase());
     if (p) rows = rows.concat(D.db.prepare('SELECT code, type, head_plate, status, supplier FROM trucks WHERE supplier=?').all(p.code));
   } catch (e) { /* الجدول مش موجود — بنكمل باللي معانا */ }
@@ -96,6 +97,7 @@ function publishList(offerCode) {
   const rows = agents.map((a) => {
     const q = qualifiedFor(a.code, truckType);
     const types = [...new Set(agentTrucks(a.code).map((t) => String(t.type || '').trim()).filter(Boolean))];
+    // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
     const party = (() => { try { return D.db.prepare('SELECT code FROM parties WHERE UPPER(code)=?').get(String(a.code).toUpperCase()); } catch (e) { return null; } })();
     const ph = party ? WA.state(party.code) : { ok: false, code: 'NOT_FOUND' };
     return {
@@ -146,6 +148,7 @@ function publish(b, u) {
   D.tx(() => {
     for (const agent of want) {
       const a = (() => { try { return D.db.prepare('SELECT code,name FROM agents WHERE code=?').get(agent); } catch (e) { return null; } })();
+      // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
       const party = (() => { try { const p = D.db.prepare('SELECT code FROM parties WHERE UPPER(code)=?').get(String(agent).toUpperCase()); return p ? p.code : null; } catch (e) { return null; } })();
       const ins = D.db.prepare(`INSERT INTO agent_quote_requests(code,offer,agent,party,agent_name,truck_type,hours,deadline,note,status,created_at,created_by)
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run('', f.code, agent, party, a ? a.name : agent, truckType || null, hours, deadline, note || null, 'pending', D.now(), (u && u.username) || 'system');

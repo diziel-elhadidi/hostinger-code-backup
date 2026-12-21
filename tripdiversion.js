@@ -160,6 +160,7 @@ const CONF_AR = { ops: 'مسؤول تشغيل الشركة', owner: 'العرب�
 function ownerIds(t) {
   if (!t) return [];
   const out = new Set();
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   try { const NT = require('./notify'); const row = D.db.prepare('SELECT owner1, owner2, supplier, agent FROM trucks WHERE code=?').get(String(t.truck || '')); 
     if (row) for (const k of ['owner1', 'owner2', 'supplier', 'agent']) { if (!row[k]) continue; for (const id of (NT.party(String(row[k])) || [])) out.add(String(id)); } } catch (e) { require('./notifyfail').record({ module: 'tripdiversion.ownerIds', ref: String(t.op || '') }, e); }
   return [...out];

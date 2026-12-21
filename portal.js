@@ -1274,6 +1274,7 @@ async function route(ctx) {
         if (!ok) {
           try {
             // 2026-12-21: supplier مش عمود على operations — من لقطة النقلة أو من العربية (كان الاستعلام بيرمي فالإشعار ما بيخرجش)
+            // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
             const _op = D.db.prepare('SELECT o.code, COALESCE(NULLIF(o.supplier_snap,\'\'), (SELECT t.supplier FROM trucks t WHERE t.code=o.truck)) AS supplier FROM operations o WHERE o.code=(SELECT op_code FROM bols WHERE bol_no=?)').get(row.bol_no);
             const _ids = _op && _op.supplier ? require('./notify').party(_op.supplier) : [];
             if (_ids.length) { const _n = require('./bolobj').objectionNotice(row.bol_no, why); if (_n) require('./notify').safe(() => require('./notify').notify(_ids, _n)); }

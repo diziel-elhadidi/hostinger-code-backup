@@ -259,6 +259,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         if (_chm !== 'off') {
           try {
             const CH = require('./credit-holds'); CH.ensure();
+            // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
             const _of = D.db.prepare('SELECT * FROM offers WHERE code=?').get(offerCode);
             const _amt = require('./credit-gate').orderValue(_of);
             CH.insert({ offer: offerCode, party: k.party, amount: _amt, pickup: b.pickup_date || date, createdAt: D.now(), settings: D.getSettings() }, 'api:' + k.name);

@@ -479,6 +479,7 @@ function create(opts) {
       for (const op of ops) {
         if (op.truck && !seen.has('t' + op.truck)) {
           seen.add('t' + op.truck);
+          // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
           const t = db.prepare('SELECT code, license_exp, insurance_exp FROM trucks WHERE code=?').get(String(op.truck));
           if (t) {
             out.push({ label: 'رخصة عربية ' + t.code, exp: t.license_exp || null, kind: 'truck_license', ref: t.code });
@@ -487,6 +488,7 @@ function create(opts) {
         }
         if (op.driver && !seen.has('d' + op.driver)) {
           seen.add('d' + op.driver);
+          // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
           const d = db.prepare('SELECT code, license_exp FROM drivers WHERE code=?').get(String(op.driver));
           if (d) out.push({ label: 'رخصة سواق ' + d.code, exp: d.license_exp || null, kind: 'driver_license', ref: d.code });
         }

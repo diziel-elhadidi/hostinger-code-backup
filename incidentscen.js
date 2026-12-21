@@ -218,6 +218,7 @@ function truckOf(inc) {
   const own = clip(inc && inc.plate, 60);
   if (own) return own;
   try {
+    // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
     const o = D.db.prepare('SELECT truck FROM operations WHERE code=?').get(String((inc && inc.operation) || ''));
     return (o && o.truck) || null;
   } catch (e) { return null; }
@@ -238,6 +239,7 @@ function fuelUnitHas(truck) {
 function weightsOf(opCode) {
   if (!opCode) return { load: null, unload: null, diff: null, tol: null };
   let row = null;
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   try { row = D.db.prepare('SELECT code, offer, load_weight, unload_weight, weigh_tol FROM operations WHERE code=?').get(String(opCode)); } catch (e) { row = null; }
   if (!row) return { load: null, unload: null, diff: null, tol: null };
   let diff = null, tol = null;
@@ -249,6 +251,7 @@ function agreedQty(inc) {
   const direct = num((inc && inc.sc_json ? (safeJson(inc.sc_json) || {}).agreed_qty : null));
   if (direct != null) return direct;
   try {
+    // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
     const o = D.db.prepare('SELECT o.qty_plan, o.tons, op.offer FROM operations op LEFT JOIN offers o ON o.code=op.offer WHERE op.code=?').get(String((inc && inc.operation) || ''));
     if (o && o.qty_plan != null) return Number(o.qty_plan);
     if (o && o.tons != null) return Number(o.tons);

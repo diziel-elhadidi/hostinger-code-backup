@@ -76,9 +76,11 @@ function postClaim(code, u, b, bad, nf) {
   const amt = money(inc.claim);
   if (!(amt > 0)) throw bad('مفيش مبلغ مطالبة على الحادث — سجّل قيمة المطالبة الأول');
   if (!inc.party) throw bad('الحادث مش مربوط بطرف — المطالبة بتتحسب على طرف لازم يتحدد');
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   if (inc.claim_ledger) { let ex = null; try { ex = D.db.prepare('SELECT code,review FROM ledger WHERE code=?').get(String(inc.claim_ledger)); } catch (e) {} if (ex) throw bad('المطالبة اتقيدت بالفعل في الحسابات (' + ex.code + ')'); }
   const types = LEDGER_TYPES();
   const type = String((b && b.type) || '').trim();
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   if (!type) { let hint = ''; try { const pt = String((D.db.prepare('SELECT type FROM parties WHERE code=?').get(String(inc.party)) || {}).type || ''); if (/عميل/.test(pt)) hint = ' — على عميل عادةً «فاتورة عميل»'; } catch (e) {} throw bad('اختار نوع الحركة (' + types.join(' · ') + ')' + hint); }
   if (!types.includes(type)) throw bad('نوع الحركة غير معروف: ' + type + ' — المتاح: ' + types.join(' · '));
   const cur = String((b && b.currency) || '').trim() || K.BASE;

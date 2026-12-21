@@ -108,6 +108,7 @@ function subscribe({ client, plan, from_date, to_date }, user) {
   if (!c) { const e = new Error('العميل مطلوب'); e.status = 400; throw e; }
   const from = from_date ? String(from_date).slice(0, 10) : null, to = to_date ? String(to_date).slice(0, 10) : null;
   if (from && to && to < from) { const e = new Error('تاريخ النهاية قبل البداية'); e.status = 400; throw e; }
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   let exists = null; try { exists = x.db.prepare('SELECT code FROM parties WHERE code=?').get(c); } catch (e) { exists = { code: c }; }
   if (!exists) { const e = new Error('العميل غير موجود: ' + c); e.status = 400; throw e; }
   const at = (x.now && x.now()) || new Date().toISOString();

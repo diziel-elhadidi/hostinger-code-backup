@@ -91,6 +91,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid 
     const mis = ISC.missing();
     if (mis.length) return send(res, 409, { error: 'ربط I-Score ناقص: ' + mis.join(' · '), error_en: 'I-Score link is not configured yet: ' + mis.join(' · '), code: 'ISCORE_NOT_CONFIGURED', missing: mis }), true;
     const code0 = String(body.client || url.searchParams.get('client') || '');
+    // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
     const row = code0 ? (D.db.prepare('SELECT * FROM parties WHERE code=?').get(code0) || {}) : {};
     if (!row.code) return send(res, 409, { error: 'العميل غير موجود', error_en: 'Client not found', code: 'CLIENT_NOT_FOUND' }), true;
     try {

@@ -32,6 +32,7 @@ function clientPriceOk(opCode) {
   // القراءة من صف compute مباشرة (كان الاستعلام بيرمي على العمود الوهمي فالحاجز بيفشل دايمًا).
   let o = null;
   try { const c = require('./compute').computeAll(); o = c && c.maps && c.maps.ops ? c.maps.ops.get(String(opCode || '')) : null; } catch (e) { o = null; }
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   if (!o) { try { o = D.db.prepare('SELECT code, c_rate FROM operations WHERE code=?').get(String(opCode || '')); } catch (e) { return { ok: false, why: 'تعذّر قراءة النقلة: ' + (e && e.message) }; } }
   if (!o) return { ok: false, why: 'النقلة غير موجودة' };
   const price = o.client_price != null && o.client_price !== '' ? +o.client_price : null;
@@ -207,6 +208,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 // فالسجل كان فاضي — فلوس اتقفلت من غير أثر. الدالة دي بتسجّل الحدث الناقص مرة واحدة بس (idempotent).
 function syncMoneyStage(op, o) {
   o = o || {};
+  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   const r = D.db.prepare('SELECT code, status FROM operations WHERE code=?').get(String(op || ''));
   if (!r) return 0;
   const st = STATUS_STAGE[String(r.status || '')];
