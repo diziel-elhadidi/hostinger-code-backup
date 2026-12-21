@@ -2800,6 +2800,13 @@ function pillsBody(u) {
       const r = DDOC.save(b, u.name || u.username, bad); if (!r) throw nf(); D.audit(u.username, r.before ? 'devdoc_update' : 'devdoc_create', 'devdoc', String(r.id), { title: r.title, status: r.status, from: r.before ? r.before.status : null }); return send(res, 200, { ok: true, id: r.id }); }
     if (method === 'DELETE' && p[1]) { const old = D.db.prepare('SELECT role FROM dev_docs WHERE id=?').get(+p[1]); if (!old) throw nf(); if (!DDOC.can(u, old.role, 'del')) throw forbid(); DDOC.remove(p[1]); D.audit(u.username, 'devdoc_delete', 'devdoc', String(p[1]), {}); return send(res, 200, { ok: true }); }
   }
+  if (p[0] === 'audit-export' && method === 'GET') {   // UJ-RP-10 (بند 367): الزرار في الشاشة رابط GET — كان بيرجع 404 لأن المسار كان POST بس
+    if (String(u.role) !== 'admin') throw forbid('تصدير سجل التدقيق لمدير النظام فقط');
+    const AC = require('./auditcsv'); const out = AC.build();
+    D.audit(u.username, 'export_csv', 'export', out.filename, { role: u.role, rows: out.count, range: 'audit' });
+    res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="' + out.filename + '"', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+    return res.end(out.csv), true;
+  }
   if (p[0] === 'audit-export' && method === 'POST') {   // PH-09-F04: كل تصدير CSV له أثر في سجل التدقيق (الدور والوقت والمدى)
     if (String(u.role) !== 'admin') throw forbid('تصدير سجل التدقيق لمدير النظام فقط');   // GAP-04: أدمن فقط
     const b = await readBody(req); const nm = String(b.name || '').replace(/[^\w.\u0600-\u06FF -]/g, '').slice(0, 80); D.audit(u.username, 'export_csv', 'export', nm || 'csv', { role: u.role, rows: Math.max(0, Math.trunc(+b.rows) || 0), range: String(b.range || '').slice(0, 60) }); return send(res, 200, { ok: true });
