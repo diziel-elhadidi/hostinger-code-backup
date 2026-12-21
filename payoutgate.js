@@ -49,7 +49,7 @@ function collectedFor(opCode) {
   const cur = String(op.c_cur || 'جنيه');
   let rows = [];
   try {
-    rows = x.db.prepare("SELECT operation, offer, net, currency FROM ledger WHERE type='تحصيل من عميل' AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')='معتمد' AND (operation=? OR (offer=? AND COALESCE(operation,'')=''))").all(opCode, op.offer || '');
+    rows = x.db.prepare("SELECT operation, offer, net, currency FROM ledger WHERE type='تحصيل من عميل' AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')='معتمد' AND (operation=? OR (offer=? AND COALESCE(operation,'')=''))" + x.noTest('ledger')).all(opCode, op.offer || '');
   } catch (e) { rows = []; }
   let own = 0, offerLevel = 0;
   for (const r of rows) {
