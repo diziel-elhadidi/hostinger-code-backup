@@ -37,3 +37,5 @@ app-private/
 # مجلد بيانات حارس العقد (يتولد كل تشغيل)
 .mcdata/
 .drill
+quota-state.json
+/node_modules/
