@@ -424,6 +424,27 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride) {
     admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct,
     admin, comm, agent, dizel_take, cost_budget };
 }
+// قسط التأمين اللي بيتخصم من سعر النقلة قبل التوزيع (قرار محمد ١٩ ديسمبر، تنفيذ ٢١ ديسمبر):
+// هو مبلغ تأمين البضاعة المحاسب به على العميل (ins_price). لو مش متسجل → صفر.
+// العميل بيدفع سعر النقلة كامل والقسط جزء منه — مفيش تحصيل مزدوج.
+function premiumOf(op) {
+  const o = op || {};
+  const a = +o.ins_price > 0 ? +o.ins_price : 0;
+  const b = +o.insurance > 0 ? +o.insurance : 0;
+  return +(a > 0 ? a : b).toFixed(2);
+}
+// البوابة: ممنوع حالة تدفع فيها ديزل قسط تأمين ومتحصلوش من العميل.
+function insuranceGuard(op, price) {
+  const o = op || {}, P = +price;
+  const premium = premiumOf(o);
+  const cost = +o.ins_cost > 0 ? +(+o.ins_cost).toFixed(2) : 0;
+  if (cost > 0 && !(premium > 0)) return { ok: false, code: 'INSURANCE_UNCOLLECTED', premium: 0, cost,
+    message: 'تكلفة تأمين البضاعة ' + cost + ' مسجلة على النقلة ومفيش قسط محاسب به على العميل (ins_price) — ممنوع ندفع تأمين ومش بنحصله. سجّل القسط الأول.' };
+  if (premium > 0 && !(P > 0)) return { ok: false, code: 'NO_PRICE', premium, cost, message: 'لا سعر للنقلة' };
+  if (premium > 0 && premium > P) return { ok: false, code: 'INSURANCE_OVER_PRICE', premium, cost, price: P,
+    message: 'قسط التأمين ' + premium + ' أكبر من سعر النقلة ' + P };
+  return { ok: true, premium, cost };
+}
 function netSplit(price, caseKey, insurance) {
   const s = splitPrice(price, caseKey, null, insurance);
   if (!s.ok) return s;
@@ -472,4 +493,4 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf  , INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed };
+module.exports = { FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard };

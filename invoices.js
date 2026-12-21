@@ -451,12 +451,19 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   //   المرحلة ١ (دي): مقارنة مسجلة في audit بس — صفر تغيير في السلوك لحد ما الأرقام تتأكد على التيست.
   //   المرحلة ٢ (بعد التيست): استبدال subtotal بـ_split.invoice لما _split.ok.
   //   حقل السعر: o.client_price — نفس الحقل اللي linesFor(o) بياخد منه الإجمالي (sub0)، والاحتياطي subtotal. مفيش تخمين.
-  //   قسط التأمين: مفيش عمود تأمين على النقلة في الموديل (بحث في المستودع كله) → صفر في المرحلة ١.
+  //   قسط التأمين: بيتاخد من ins_price على النقلة (قرار محمد ١٩ ديسمبر / تنفيذ ٢١ ديسمبر) — بيتخصم من الوعاء قبل التوزيع.
+  // بوابة (قرار محمد ٢١ ديسمبر): ممنوع حالة تدفع فيها ديزل قسط تأمين ومتحصلوش من العميل.
+  {
+    const _PL = require('./pricelayer');
+    const _p0 = o.client_price != null ? N(o.client_price) : subtotal;
+    const _g = _PL.insuranceGuard(o, _p0);
+    if (!_g.ok) { const e = new Error(_g.message); e.status = 400; throw e; }
+  }
   let _split = null;
   try {
     const PL = require('./pricelayer');
     const _price = o.client_price != null ? N(o.client_price) : subtotal;
-    const _ins = 0;
+    const _ins = PL.premiumOf(o);   // قسط التأمين المحاسب به على العميل — مصدر واحد في pricelayer
     _split = PL.splitPrice(_price, String(o.case_key || 'single'), null, _ins);
     if (_split && _split.ok) audit(user, 'invoice_pricelayer_check', opCode, { subtotal: subtotal, split_invoice: _split.invoice, split_cost_budget: _split.cost_budget, diff: r2(_split.invoice - subtotal), insurance: _ins });
     else audit(user, 'invoice_pricelayer_check_fail', opCode, { subtotal: subtotal, code: (_split && _split.code) || null, price: _price });
