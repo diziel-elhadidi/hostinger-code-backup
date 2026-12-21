@@ -96,13 +96,13 @@ async function route(ctx) {
   const bad = badFn || ((m) => { throw new Error(m); });
   if (method === 'GET' && p[1]) {
     const truck = decodeURIComponent(p[1]);
-    return send(res, 200, status(truck)), true;
+    return send(ctx.res, 200, status(truck)), true;
   }
-  if (method === 'GET' && !p[1]) return send(res, 200, { due: dueList(), intervals: intervals() }), true;
+  if (method === 'GET' && !p[1]) return send(ctx.res, 200, { due: dueList(), intervals: intervals() }), true;
   if (method === 'POST' && !p[1]) {
     if (!u || !['admin', 'executive', 'operations', 'accountant'].includes(u.role)) throw forbid('تسجيل الصيانة للتشغيل والإدارة والحسابات');
     const b = await readBody(req400(ctx), 4000);
-    return send(res, 200, { ok: true, row: log(b, u.username), status: status(b.truck) }), true;
+    return send(ctx.res, 200, { ok: true, row: log(b, u.username), status: status(b.truck) }), true;
   }
   return false;
 }
