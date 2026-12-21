@@ -9708,6 +9708,7 @@ async function portalRoute() {
     if (k === 'trucks' && hm.trucks) return portalTrucks();
     if (k === 'truckexp' && hm.trucks) return portalTruckExpenses();
     if (k === 'fuel' && hm.fuel) return portalFuel();
+    if (k === 'parts' && hm.kind && hm.kind !== 'client') return portalParts();   // 2026-12-21: مخزون المالك في بوابة الشريك
     if (k === 'agents' && hm.kind !== 'client') return await portalAgentsPage();
     if (k === 'drivers' && hm.drivers) return portalDrivers();
     if (k === 'car') return await portalCarPage();
@@ -10431,6 +10432,7 @@ async function portalAccount(cur) {
     if (hm.trucks) L.push(['truckexp', 'الصيانة (مصروفات الشاحنة)']);
     if (hm.requests) L.push(['requests', 'الطلبات']);
     if (hm.trucks) L.push(['trucks', 'الأسطول']);
+    if (hm.kind && hm.kind !== 'client') L.push(['parts', 'قطع الغيار']);   // 2026-12-21: مخزون المالك
     L.push(['car', 'المالية (حساب العربية)']);
     return L.length ? h('div', { class: 'bar', style: 'flex-wrap:wrap;gap:8px;margin:0 0 12px' }, L.map(([k, l]) => h('a', { class: 'btn ghost sm', href: '#/' + k }, l))) : null;
   })() : null;
@@ -16363,6 +16365,123 @@ try { window.addEventListener('hashchange', () => setTimeout(payReviewBanner, 50
 
 
 // ===== الوقود: محفظة بترو اب على الشاحنة (2026-12-09) — المرحلة الأولى يدوي بالكامل =====
+// ============================================================================
+// بوابة الشريك — قطع الغيار (قرار محمد ٢١ ديسمبر ٢٠٢٦: الملكية للمالك)
+//   المالك: مخازنه · أصنافه · صرفه وتوريده · ربط العربيات. ديزل: سجل للقراءة بس.
+// ============================================================================
+async function portalParts() {
+  const wrap = h('div', {});
+  let whId = 0;
+  const num = (n) => fmtNum(+(n || 0));
+  const reload = async () => {
+    let data;
+    try { data = await api('parts/warehouses'); } catch (e) { wrap.replaceChildren(h('div', { class: 'err' }, e.message)); return; }
+    const whs = (data && data.rows) || [];
+    if (!whs.length) {
+      wrap.replaceChildren(h('div', { class: 'panel' }, h('h3', { style: 'margin-top:0' }, 'مفيش مخزن لسه'),
+        h('p', { class: 'muted' }, 'اعمل مخزنك الأول، وبعدها تضيف أصنافك وتصرف منها.'),
+        h('button', { class: 'btn', onclick: () => newWh() }, 'مخزن جديد')));
+      return;
+    }
+    if (!whId || !whs.some((w) => +w.id === +whId)) whId = whs[0].id;
+    const wh = whs.find((w) => +w.id === +whId);
+    let itemsData = { rows: [] };
+    try { itemsData = await api('parts/items?warehouse=' + whId); } catch (e) { }
+    const items = (itemsData && itemsData.rows) || [];
+    const low = items.filter((x) => x.below_min === true);
+    const sel = h('select', {}, whs.map((w) => h('option', { value: w.id, selected: +w.id === +whId ? 'selected' : null }, w.name + (w.trucks && w.trucks.length ? ' · ' + w.trucks.length + ' عربية' : ' · عام'))));
+    sel.onchange = () => { whId = +sel.value; reload(); };
+    const body = items.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
+      h('thead', {}, h('tr', {}, ['الكود', 'الاسم', 'الوحدة', 'الرصيد', 'الحد الأدنى', 'المطلوب طلبه', 'الحالة', ''].map((x) => h('th', {}, x)))),
+      h('tbody', {}, items.map((r) => h('tr', { style: 'cursor:default' },
+        h('td', { dir: 'ltr' }, r.code || ''),
+        h('td', {}, r.name || ''),
+        h('td', {}, r.unit || '—'),
+        h('td', { class: 'num' }, h('b', { style: r.below_min === true ? 'color:#b00020' : '' }, num(r.stock))),
+        h('td', { class: 'num' }, r.min_qty == null ? '—' : num(r.min_qty)),
+        h('td', { class: 'num' }, r.need_order == null ? '—' : num(r.need_order)),
+        h('td', {}, r.below_min === true ? h('span', { class: 'badge', style: 'background:#F8CBAD' }, 'تحت الحد') : h('span', { class: 'badge', style: 'background:#C6EFCE' }, 'تمّام')),
+        h('td', {}, h('div', { class: 'actions', style: 'margin:0' },
+          h('button', { class: 'btn ghost sm', onclick: () => moveForm(r, 'out') }, 'صرف'),
+          h('button', { class: 'btn ghost sm', onclick: () => moveForm(r, 'in') }, 'توريد')))))))
+      ) : h('div', { class: 'panel muted' }, 'مفيش أصناف في المخزن ده لسه.');
+
+    wrap.replaceChildren(
+      h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'قطع الغيار'),
+        h('div', { class: 'actions' }, h('button', { class: 'btn ghost', onclick: () => newWh() }, 'مخزن جديد'), h('button', { class: 'btn', onclick: () => newItem(wh) }, 'صنف جديد'))),
+      h('p', { class: 'muted' }, 'المخزون ملكك — الرصيد بيتحسب من الحركات بس، ومفيش رصيد بيتكتب بإيد.'),
+      h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin:10px 0' },
+        h('div', { class: 'panel', style: 'flex:1;min-width:140px;margin:0' }, h('div', { class: 'muted' }, 'أصناف'), h('b', { style: 'font-size:20px' }, num(items.length))),
+        h('div', { class: 'panel', style: 'flex:1;min-width:140px;margin:0' }, h('div', { class: 'muted' }, 'تحت حد الطلب'), h('b', { style: 'font-size:20px' }, num(low.length))),
+        h('div', { class: 'panel', style: 'flex:1;min-width:140px;margin:0' }, h('div', { class: 'muted' }, 'عربيات مربوطة'), h('b', { style: 'font-size:20px' }, num((wh.trucks || []).length)))),
+      h('div', { class: 'field' }, h('label', {}, 'المخزن'), sel),
+      wh.owner && wh.owner !== 'DIZIEL' ? h('p', { class: 'muted' }, 'المالك: ' + wh.owner) : null,
+      body);
+  };
+
+  const newWh = () => {
+    const code = h('input', { placeholder: 'WH-001', dir: 'ltr' });
+    const name = h('input', { placeholder: 'مثال: مخزن الجيزة' });
+    const loc = h('input', { placeholder: 'اختياري' });
+    const er = h('div', { class: 'err' });
+    const go = async () => {
+      try { await api('parts/warehouses', { method: 'POST', body: { code: code.value.trim(), name: name.value.trim(), location: loc.value.trim() } }); closeModal(); reload(); }
+      catch (e) { er.textContent = e.message; }
+    };
+    modal('مخزن جديد', h('div', { class: 'grid' },
+      h('div', { class: 'field' }, h('label', {}, 'كود المخزن *'), code),
+      h('div', { class: 'field' }, h('label', {}, 'اسم المخزن *'), name),
+      h('div', { class: 'field full' }, h('label', {}, 'الموقع'), loc), er),
+      [h('button', { class: 'btn', onclick: go }, 'حفظ')], 560);
+  };
+
+  const newItem = (wh) => {
+    const code = h('input', { placeholder: 'P-001', dir: 'ltr' });
+    const name = h('input', { placeholder: 'فلتر زيت' });
+    const unit = h('input', { placeholder: 'حبة / طقم' });
+    const min = h('input', { type: 'number', min: '0', step: 'any' });
+    const reo = h('input', { type: 'number', min: '0', step: 'any' });
+    const er = h('div', { class: 'err' });
+    const go = async () => {
+      try { await api('parts/items', { method: 'POST', body: { warehouse_id: whId, code: code.value.trim(), name: name.value.trim(), unit: unit.value.trim(), min_qty: min.value, reorder_qty: reo.value } }); closeModal(); reload(); }
+      catch (e) { er.textContent = e.message; }
+    };
+    modal('صنف جديد — ' + (wh && wh.name || ''), h('div', { class: 'grid' },
+      h('div', { class: 'field' }, h('label', {}, 'كود الصنف *'), code),
+      h('div', { class: 'field' }, h('label', {}, 'اسم الصنف *'), name),
+      h('div', { class: 'field' }, h('label', {}, 'الوحدة'), unit),
+      h('div', { class: 'field' }, h('label', {}, 'حد إعادة الطلب'), min),
+      h('div', { class: 'field' }, h('label', {}, 'كمية إعادة الطلب'), reo),
+      h('small', { class: 'muted full' }, 'الرصيد بيبدأ صفر — بيتحرك بالتوريد والصرف بس.'), er),
+      [h('button', { class: 'btn', onclick: go }, 'حفظ')], 620);
+  };
+
+  const moveForm = (row, kind) => {
+    const qty = h('input', { type: 'number', min: '0.01', step: 'any' });
+    const truck = h('input', { placeholder: 'TR-001 — اختياري', dir: 'ltr' });
+    const cost = h('input', { type: 'number', min: '0', step: 'any' });
+    const nt = h('input', { placeholder: 'اختياري' });
+    const er = h('div', { class: 'err' });
+    const go = async () => {
+      try {
+        const body = kind === 'out' ? { warehouse_id: whId, item: row.code, qty: qty.value, truck: truck.value.trim(), note: nt.value } : { warehouse_id: whId, item: row.code, qty: qty.value, unit_cost: cost.value, note: nt.value };
+        const r = await api('parts/' + (kind === 'out' ? 'issue' : 'receive'), { method: 'POST', body });
+        if (r && r.below_min) toast('تنبيه: ' + row.name + ' وصل حد إعادة الطلب (الرصيد ' + r.stock + ')', true);
+        closeModal(); reload();
+      } catch (e) { er.textContent = e.message; }
+    };
+    modal((kind === 'out' ? 'صرف ' : 'توريد ') + row.name + ' (' + row.code + ')', h('div', { class: 'grid' },
+      h('div', { class: 'field' }, h('label', {}, 'الكمية *'), qty),
+      kind === 'out' ? h('div', { class: 'field' }, h('label', {}, 'العربية'), truck) : h('div', { class: 'field' }, h('label', {}, 'تكلفة الوحدة'), cost),
+      h('div', { class: 'field full' }, h('label', {}, 'ملاحظة'), nt),
+      h('small', { class: 'muted full' }, 'الرصيد الحالي: ' + row.stock + ' ' + (row.unit || '')), er),
+      [h('button', { class: 'btn', onclick: go }, kind === 'out' ? 'صرف' : 'توريد')], 600);
+  };
+
+  await reload();
+  return portalShell('parts', h('h1', { class: 'dz-h1' }, 'قطع الغيار'), wrap);
+}
+
 async function portalFuel() {
   const hm = PORTAL.home || {};
   const F = hm.fuel || { trucks: [], fills: [], alerts: [], statement: [], price: 13.5, month: (new Date()).toISOString().slice(0, 7) };
