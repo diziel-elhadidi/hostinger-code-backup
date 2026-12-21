@@ -308,7 +308,28 @@ const staff = (roles) => staffExact(require('./scope').rolesWithLeads(roles));  
 function party(code, perm) { if (!code) return []; const PT = require('./portal'); return D.db.prepare("SELECT * FROM users WHERE role='portal' AND active=1 AND party=?").all(code).filter(r => !perm || PT.permsOf(r)[perm]).map(r => r.id); }
 // 2026-12-21 (أمر main): كل إشعار بيقع بيتسجل في notifyfail (وحدة/مرجع/عدد مستلمين/سبب) — مفيش سكوت.
 // الإشعار لسه مايوقّعش العملية اللي طلبته، بس الفشل بقى له أثر مقروء بدل ما يضيع في catch فاضي.
+// 2026-12-21 (قرار محمد — أمر main): إشعارات الصفوف التجريبية ممنوعة توصل لجهاز حد.
+//   العلامة الصريحة على السجل: notes = MARK بتاع demo.js (بيتكتب على كل صف الزرع).
+//   فلاج is_test مش موثوق لوحده، فمش بنعتمد عليه هنا.
+const DEMO_MARK = 'تجريبي — بيانات عرض ديزل';
+const DEMO_TABLES = ['operations', 'offers', 'parties', 'trucks', 'trailers', 'drivers', 'ledger'];
+function isDemoNotification(n) {
+  if (!n) return false;
+  if (n.demo === true || n.is_test === true || n.is_test === 1) return true;
+  const codes = new Set();
+  const add = (v) => { const t = String(v || '').toUpperCase(); const m = t.match(/(ORD|OP|OC|OCR|BOL|DZL|TR|TL|DR|PT)-[0-9A-Z-]{3,}/g); if (m) m.forEach((x) => codes.add(x)); };
+  add(n.tag); add(n.url); add(n.ref_code); add(n.ref);
+  if (!codes.size) return false;
+  for (const c of codes) for (const t of DEMO_TABLES) {
+    try { if (D.db.prepare('SELECT 1 FROM "' + t + '" WHERE code=? AND notes=? LIMIT 1').get(c, DEMO_MARK)) return true; } catch (e) { }
+  }
+  return false;
+}
 function notify(userIds, n) {
+  if (isDemoNotification(n)) {
+    try { D.audit('system', 'notif_demo_suppressed', 'notifications', '', { tag: (n && n.tag) || null, url: (n && n.url) || null, title: (n && n.title) || null, recipients: Array.isArray(userIds) ? userIds.length : 0 }); } catch (e) { }
+    return 0;
+  }
   try { return _notify(userIds, n); }
   catch (e) {
     try { require('./notifyfail').record({ module: 'notify', ref: (n && n.tag) || (n && n.url) || '', recipients: Array.isArray(userIds) ? userIds.length : 0 }, e); } catch (x) { }
