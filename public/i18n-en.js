@@ -16249,5 +16249,11 @@ window.I18N_EN={
   "الربط ناقص:":"Link is incomplete:",
   "الربط الآلي مش منشور على السيرفر ده بعد — التقييم بيتحسب من الإدخال اليدوي.":"The automatic link is not deployed on this server yet — the assessment is computed from manual entry.",
   "I-Score آلي":"I-Score automatic",
-  "إدخال يدوي":"Manual entry"
+  "إدخال يدوي":"Manual entry",
+  "الميزات اللي محتاجة تعاقد خارجي":"Features that need an external contract",
+  "تسع ميزات مبنية في الكود ومقفولة لحد ما تعاقدها يوصل. الفتح للأدمن وكل تغيير مسجّل في التدقيق.":"Nine features are built in code and stay off until their contracts arrive. Switching them on is admin-only and every change is audited.",
+  "حفظ مفاتيح الميزات":"Save feature switches",
+  "اتحفظت مفاتيح الميزات":"Feature switches saved",
+  "مقفول = الشاشة بتقول «مش متاحة دلوقتي» بالسبب، مش بتضرب خطأ.":"Off means the screen says \"not available yet\" with the reason, not an error.",
+  "المفتاح ده للمالك وحده.":"This switch belongs to the owner only."
 };
