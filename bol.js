@@ -886,7 +886,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       <div style="margin-top:1mm">العميل: …………… · التوقيع: ………… · التاريخ: …………</div>
     </div>`));
 
-  secs.push(section(N(), 'إقرار التضامن عند التحميل', `<table class="t">
+  const jointSec = (section(N(), 'إقرار التضامن عند التحميل', `<table class="t">
     ${row2('السواق', 'أقر بأنني مسؤول بالتضامن مع مالك الوحدة عن البضاعة من التحميل حتى التسليم الموقع', 'الاسم', esc((sigOf('driver') || {}).name || '—'))}
     ${row2('توقيع السواق', sigOf('driver') ? '✓ موقّع' : '.....................', 'التاريخ', sigOf('driver') ? esc(fmtDt(sigOf('driver').at)) : '.....................')}
     ${row2('مالك الوحدة', '.............................................', 'التوقيع', '.....................')}
@@ -901,7 +901,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       <div class="muted small">يؤكد كل طرف باسمه ووقت التأكيد من جهازه: المستلم على البوليصة، والسائق من تطبيقه، والتشغيل من شاشة العمليات. ومن لم يؤكد يظهر أمامه «لم يتم بعد».</div>`));
   }
 
-  const footer = (page) => `<div class="foot"><span>شركة الشبكة العنكبوتية للنقل البري · ديزل</span><span>للتحقق والتتبع: <b dir="ltr">${esc(bol.verify_code)}</b> · <span dir="ltr">/b/${esc(bol.verify_code)}</span></span><span>صفحة ${page} من 2 · نسخة ${C.n} من 3</span></div>`;
+  const footer = (page) => `<div class="foot"><span>شركة الشبكة العنكبوتية للنقل البري · ديزل</span><span>للتحقق والتتبع: <b dir="ltr">${esc(bol.verify_code)}</b> · <span dir="ltr">/b/${esc(bol.verify_code)}</span></span><span>صفحة ${page} من 2 · ${esc(C.chip)}</span></div>`;
 
   const gateHtml = opts.gate && reasons.length ? `<div class="gate screen-only"><b>الطباعة مقفولة الآن.</b> البوليصة ما تتطبعش لعميل قبل: ${reasons.map(esc).join('، ')}. البنود معروضة هنا للمراجعة بس</div>` : '';
   // قفل الطباعة الحقيقي: لو فيه بنود مفتوحة، النسخة المطبوعة (Ctrl+P / PDF) بتطلع صفحة أسباب القفل بس — جسم البوليصة نفسه ما يتطبعش
@@ -929,6 +929,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   // ورقم الصفحة يُكتب في الفوتر بالحساب، لا بدعم المتصفح.
   const page2 = `<div class="page" style="border-color:${C.color}">
     <div class="p2head">${esc(bol.bol_no)} · ${esc(C.label)} · تابع لصفحة ١</div>
+    ${jointSec}
     <div class="sec"><div class="sec-h">الشروط وبنود الاتفاق · <span dir="ltr" style="font-size:11.5px">${esc(C.agr)}</span></div>
       <div class="agree">الاتفاق: <b dir="ltr">${esc(C.agr)}</b> (${copyKey === 'carrier' ? 'الجهة المشغّلة' : 'العميل'}) · وافق عليه: ${esc(opts.agr_by || '—')} · الوقت: ${dtm(opts.agr_at)} · الطريقة: ${esc(opts.agr_method || 'كود على الإيميل')}</div>
       ${s.terms_version_date ? `<div class="agree">سريان الشروط: <b dir="ltr">${esc(s.terms_version_date)}</b> — بند ١٥ (الشروط والأحكام)</div>` : ''}
@@ -948,6 +949,8 @@ function printHtmlRaw(bol, copyKey, opts) {
   return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(bol.bol_no)} — ${esc(C.chip)}</title><style>
   @font-face{font-family:Cairo;src:url('${opts.fontPath || '/fonts'}/Cairo-400-arabic.woff2') format('woff2');font-weight:100 900}
   @font-face{font-family:Cairo;src:url('${opts.fontPath || '/fonts'}/Cairo-700-arabic.woff2') format('woff2');font-weight:700}
+  @font-face{font-family:Cairo;src:url('${opts.fontPath || '/fonts'}/Cairo-400-latin.woff2') format('woff2');font-weight:100 900;unicode-range:U+0000-00FF,U+2000-206F,U+20A0-20CF}
+  @font-face{font-family:Cairo;src:url('${opts.fontPath || '/fonts'}/Cairo-700-latin.woff2') format('woff2');font-weight:700;unicode-range:U+0000-00FF,U+2000-206F,U+20A0-20CF}
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:Cairo,sans-serif;color:#1f2a44;font-size:10.4px;background:#e8eaf0}
   .page{width:210mm;height:290mm;background:#fff;border:2.5px solid;border-radius:3mm;margin:6mm auto;padding:0 0 12mm;position:relative;overflow:hidden}
@@ -1009,7 +1012,9 @@ function printHtmlRaw(bol, copyKey, opts) {
     .strip{padding:1.3mm 6mm}
     .head{padding:1.5mm 6mm}
     table.t th,table.t td{padding:.55mm 2mm;font-size:9.2px}
-    .term{font-size:11px;line-height:1.62}
+    .terms{column-count:1;column-gap:0}
+    .term{font-size:12.8px;line-height:1.8;margin-bottom:1.5mm}
+    .term p{line-height:1.8}
     /* 2026-12-14 (طلب محمد عبر main): الفوتر في حد الصفحة في كل صفحة، لا بعد آخر محتوى */
     .page{height:auto !important;min-height:297mm;overflow:visible;position:relative;break-after:page;page-break-after:always}   /* 2026-12-21: كان بيقص التوقيعات وبنود الأجرة عند الطباعة */
     .page:last-of-type{break-after:auto;page-break-after:auto;min-height:0 !important}   /* 2026-12-21: الصفحة الأخيرة كانت بتطلع صفحة بيضا زيادة (min-height:297mm) */
