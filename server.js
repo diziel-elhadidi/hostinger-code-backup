@@ -1943,6 +1943,13 @@ async function apiInner(req, res, url) {
   const area = String(req.headers['x-app-area'] || '').toLowerCase(); const extPath = ['me', 'portal', 'agent', 'driver'].includes(p[0]);   // me/portal/agent/driver: مسارات مخصصة للحسابات الخارجية فقط (أما *-accounts فللإدارة)
   const _ck0 = parseCookies(req.headers.cookie); const _hadSess = !!(_ck0.sid || _ck0.csid || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim());   // 2026-12-13: لكي نعرف نرد «لا جلسة» أو «جلسة باطلة»
   const u = getUser(req, extPath && !['client', 'supplier', 'driver', 'agent'].includes(area) ? 'client' : area);
+  // 2026-12-21 (توجيه main): الخروج idempotent — من غير جلسة يرجّع 200 بدل 401، عشان العميل ما يعلقش
+  //   في حالة خطأ لما الجلسة تكون خلصت أصلًا. مفيش أي تغيير في باقي مسارات الدخول/الخروج.
+  if (!u && p[0] === 'logout' && req.method === 'POST') {
+    const _ck = parseCookies(req.headers.cookie);
+    const _cl = ['sid', 'csid'].filter((n) => _ck[n]).map((n) => `${n}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`);
+    return send(res, 200, { ok: true, session: 'none' }, _cl.length ? { 'Set-Cookie': _cl } : {});
+  }
   if (!u) { const _e = new HttpErr(401, 'سجّل الدخول'); _e.extra = _hadSess ? { session: 'invalid', reason: sessWhy(_ck0.sid || _ck0.csid) } : { session: 'none' }; throw _e; }
   // بوابة التحقق بخطوتين المبكرة (قرار محمد 2026-12-15): أول بوابة بعد التحقق من الجلسة، قبل أي مسار تاني في السلسلة.
   // مفتاح نجاة: settings.twofa_gate_off = 1 بيوقفها فورًا من غير نشر.
