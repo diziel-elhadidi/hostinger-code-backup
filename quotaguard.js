@@ -18,6 +18,16 @@ function isCleanable(name, ageMin, minAge) {
   return ageMin >= minAge;
 }
 
+const LOG_FILE = '/home/u203575446/private-backups-diziel/quota-guard.log';
+function audit(rec) { try { fs.appendFileSync(LOG_FILE, JSON.stringify(rec) + '\n'); } catch (e) {} }
+function sizeOf(dir) {
+  let total = 0;
+  const walk = (d) => {
+    let list = []; try { list = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    for (const x of list) { const q = path.join(d, x.name); try { if (x.isDirectory()) walk(q); else total += fs.statSync(q).size; } catch (e) {} }
+  };
+  walk(dir); return total;
+}
 function sweep(root, now, minAgeDrill, minAgeGate) {
   let removed = 0;
   let entries = [];
@@ -29,7 +39,15 @@ function sweep(root, now, minAgeDrill, minAgeGate) {
     const ageMin = (now - st.mtimeMs) / 60000;
     const minAge = name.startsWith('gate-') ? minAgeGate : minAgeDrill;
     if (!isCleanable(name, ageMin, minAge)) continue;
-    try { fs.rmSync(p, { recursive: true, force: true }); removed++; } catch (e) { /* محاولة تانية في الدورة الجاية */ }
+    let mb = 0; try { mb = Math.round(sizeOf(p) / 1048576); } catch (e) {}
+    const reason = name.startsWith('gate-') ? 'نسخة بوابة رفعة أقدم من ' + minAge + ' دقيقة' : 'مجلد دريل تيست أقدم من ' + minAge + ' دقيقة';
+    try {
+      fs.rmSync(p, { recursive: true, force: true });
+      removed++;
+      audit({ at: new Date().toISOString(), action: 'removed', name: name, mb: mb, reason: reason, age_min: Math.round(ageMin) });
+    } catch (e) {
+      audit({ at: new Date().toISOString(), action: 'remove_failed', name: name, mb: mb, reason: String(e && e.message || e).slice(0, 120) });
+    }
   }
   return { removed };
 }
@@ -62,4 +80,4 @@ function tick(opts) {
   return { cleaned: true, pct: Math.round(pct * 10) / 10, used: Math.round(used * 10) / 10, removed: r.removed };
 }
 
-module.exports = { tick, sweep, shouldClean, pctOf, isCleanable, TEST_ROOT, QUOTA_GB };
+module.exports = { tick, sweep, shouldClean, pctOf, isCleanable, TEST_ROOT, QUOTA_GB, LOG_FILE };
