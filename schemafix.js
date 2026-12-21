@@ -4,7 +4,22 @@
 // آمنة للتكرار: CREATE TABLE IF NOT EXISTS + ALTER محروس بفحص وجود العمود.
 // المصدر لكل بند: مكان استخدامه في الكود (مكتوب جنبه). مفيش تخمين.
 
+// 2026-12-21 (توجيه main): كل حساب جديد بدور إلزامي لازم ياخد مهلة 2FA تلقائيًا — مفيش null.
+//   تريجر على مستوى القاعدة بيغطي كل مسارات الإنشاء (الشاشة · التسجيل · السكربتات) بدل ما نلمس كل مسار لوحده.
+function twofaGraceTrigger(db) {
+  try {
+    db.exec(`CREATE TRIGGER IF NOT EXISTS trg_users_twofa_grace AFTER INSERT ON users
+      WHEN NEW.twofa_grace IS NULL
+      BEGIN
+        UPDATE users SET twofa_grace = date('now', '+' || COALESCE((SELECT CAST(REPLACE(v,'"','') AS INTEGER) FROM settings WHERE k='twofa_grace_days'), 3) || ' days')
+        WHERE id = NEW.id AND twofa_grace IS NULL;
+      END`);
+    return true;
+  } catch (e) { return false; }
+}
+
 function ensure(db) {
+  twofaGraceTrigger(db);
   const hasT = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
   const cols = (t) => new Set(db.prepare(`PRAGMA table_info("${t}")`).all().map((r) => r.name));
   const add = (t, c, ty) => {
@@ -115,4 +130,4 @@ function ensure(db) {
   return done;
 }
 
-module.exports = { ensure };
+module.exports = { twofaGraceTrigger, ensure };
