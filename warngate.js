@@ -17,7 +17,7 @@ function mode(name) {
   if (!MODES.includes(v)) v = String(process.env[String(name).toUpperCase() + '_GATE_MODE'] || '').trim().toLowerCase();
   if (MODES.includes(v)) return v;
   // 2026-12-21 (بند ٣٦٦): بوابة التعاقد التزام مش تحذير — تقفل افتراضيًا، والباقي زي ما هو.
-  const HARD = { contractgate: 'block' };
+  const HARD = { contractgate: 'block', closedocs: 'block' };
   return HARD[name] || DEF_MODE;
 }
 function log(name, ref, detail) {
