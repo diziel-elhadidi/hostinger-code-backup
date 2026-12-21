@@ -22,11 +22,12 @@ const UNIT_BASIS = { trip: 'للنقلة', ton: 'للطن', pallet: 'للبال�
 // stacking: inside (العمولة جوه السعر) أو on_top (تتضاف على الفاتورة) — إجابة محمد بتتغير من الإعدادات
 // agent_from: price (بند مستقل من السعر) أو dizel_share (خصم من نصيب ديزل)
 const DEFAULT_ADMIN_PCT = 0.03;
-// قرار محمد 2026-12-19: ٨٧٪ مالك · ٨٪ شركة · ٥٪ وكيل — والتأمين بيتخصم من السعر قبل التوزيع.
+// قرار محمد 2026-12-21 (نهائي): ٨٠٪ عربية · ٣٪ وكيل · ١٧٪ ديزل (١٢٪ إداري + ٥٪ عمولة).
+//   الوعاء = سعر النقلة + قسط التأمين (الإجمالي قبل الضريبة)، والضريبة تتضاف فوقه ومش بتتوزع.
 // الشركة ٨٪ = ٣٪ إداري + ٥٪ عمولة (نفس الرقم، مقسوم على بندين موجودين).
 const DEFAULT_CASES = {
-  single:       { label: 'نقلة فردية',  admin_pct: 0.03, comm_pct: 0.05, agent_pct: 0.05, admin_applies_to: 'all' },
-  consolidated: { label: 'طلبات مجمعة', admin_pct: 0.03, comm_pct: 0.05, agent_pct: 0.05, admin_applies_to: 'all' },
+  single:       { label: 'نقلة فردية',  admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03, admin_applies_to: 'all' },
+  consolidated: { label: 'طلبات مجمعة', admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03, admin_applies_to: 'all' },
   contract:     { label: 'عقد',         admin_pct: 0.00, comm_pct: 0.00, agent_pct: 0.02, admin_applies_to: 'all', admin_negotiable: true }
 };
 const CASE_KEYS = Object.keys(DEFAULT_CASES);
