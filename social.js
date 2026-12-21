@@ -74,7 +74,7 @@ function normWhatsApp(raw, bad) {
   if (/^[+\d][\d\s\-().]*$/.test(s)) {
     const d = s.replace(/\D/g, '');
     if (d.length < 8 || d.length > 15) throw bad('الرقم غير صحيح');
-    if (d.charAt(0) === '0') throw bad('اكتب الرقم بكود الدولة، مثال 201000192313');
+    if (d.charAt(0) === '0') throw bad('اكتب الرقم بكود الدولة، مثال 201xxxxxxxxx');
     return 'https://wa.me/' + d;
   }
   return s;

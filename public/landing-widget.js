@@ -31,7 +31,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
 
   var SELF = document.currentScript;
   var API = (SELF && SELF.dataset && SELF.dataset.api) || '';
-  var WA = (SELF && SELF.dataset && SELF.dataset.wa) || '201000192313';
+  var WA = (SELF && SELF.dataset && SELF.dataset.wa) || '';
   var LS = 'dz_visitor_v1';
 
   var CSS = [
