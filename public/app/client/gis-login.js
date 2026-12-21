@@ -2,8 +2,24 @@
    مفيش GIS ولا popup: زرار عادي بينقل الصفحة لجوجل، وجوجل بترجّع
    #id_token=… على نفس الصفحة، والكود هنا يبعته POST /api/login/google. */
 (function () {
+  // 2026-12-21: كان الـclient والـredirect مكتوبين بالإيد على تيست، فزرار جوجل على برود
+  // كان بيرجّع العميل على test.diziel.app. دلوقتي الاتنين من السيرفر نفسه.
   var CLIENT_ID = '422196958857-b2s788nso89n5fmku6nf15gthrkn4eop.apps.googleusercontent.com';
-  var REDIRECT = 'https://test.diziel.app/app/client/';
+  var REDIRECT = location.origin + '/app/client/';
+  fetch('/api/public', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j || !j.google_client_id) return;
+    CLIENT_ID = j.google_client_id;
+    var a = document.querySelector('a[data-gis]'); if (a) a.href = buildHref();
+  }).catch(function () {});
+  function buildHref() {
+    return 'https://accounts.google.com/o/oauth2/v2/auth'
+      + '?client_id=' + encodeURIComponent(CLIENT_ID)
+      + '&redirect_uri=' + encodeURIComponent(REDIRECT)
+      + '&response_type=id_token'
+      + '&scope=' + encodeURIComponent('openid email profile')
+      + '&nonce=' + Math.random().toString(36).slice(2)
+      + '&prompt=select_account';
+  }
 
   function stripHash() {
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
@@ -37,13 +53,8 @@
   var box = document.createElement('div');
   box.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147483647;background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:8px 10px;font:13px system-ui,sans-serif;direction:rtl;box-shadow:0 2px 10px rgba(0,0,0,.15)';
   var a = document.createElement('a');
-  a.href = 'https://accounts.google.com/o/oauth2/v2/auth'
-    + '?client_id=' + encodeURIComponent(CLIENT_ID)
-    + '&redirect_uri=' + encodeURIComponent(REDIRECT)
-    + '&response_type=id_token'
-    + '&scope=' + encodeURIComponent('openid email profile')
-    + '&nonce=' + Math.random().toString(36).slice(2)
-    + '&prompt=select_account';
+  a.href = buildHref();
+  a.setAttribute('data-gis', '1');
   a.textContent = 'الدخول بحساب جوجل (تيست)';
   a.style.cssText = 'display:inline-block;padding:8px 14px;border:1px solid #dadce0;border-radius:6px;color:#3c4043;text-decoration:none;font-weight:600';
   box.appendChild(a);
