@@ -182,7 +182,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid }) {
   if (p[0] !== 'payplan') return false;
   ensure();
   if (!u) throw Object.assign(new Error('سجّل الدخول الأول.'), { status: 401 });
-  const READ = ['admin', 'executive', 'accountant', 'fin_mgr', 'operations', 'ops_mgr', 'sales_mgr'];
+  const READ = ['admin', 'reviewer', 'executive', 'accountant', 'fin_mgr', 'operations', 'ops_mgr', 'sales_mgr'];
   const WRITE = ['admin', 'accountant', 'fin_mgr'];
   const role = String(u.role || '');
   if (method === 'GET' && p[1]) { if (!READ.includes(role)) throw forbid('ليس من صلاحيتك.'); return send(res, 200, { ok: true, plan: planFor(p[1]), can_start: canStart(p[1]), gate_mode: mode(), warn_count: warnCount() }), true; }

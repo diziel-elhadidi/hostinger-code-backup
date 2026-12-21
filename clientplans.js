@@ -143,7 +143,7 @@ async function route(ctx) {
   const { req, res, p, method, u, send, readBody, forbid, nf } = ctx;
   if (!p || p[0] !== 'client-plans') return false;
   const role = String((u && u.role) || '');
-  const SEE = ['admin', 'executive', 'sales', 'sales_mgr', 'fin_mgr', 'accountant', 'acc_mgr'];
+  const SEE = ['admin', 'reviewer', 'executive', 'sales', 'sales_mgr', 'fin_mgr', 'accountant', 'acc_mgr'];
   const ADMIN = ['admin', 'executive', 'fin_mgr'];
   if (!SEE.includes(role)) throw forbid('باقات العملاء للمبيعات والإدارة');
   const url = new URL(req.url, 'https://x');

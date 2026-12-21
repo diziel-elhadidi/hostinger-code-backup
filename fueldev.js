@@ -122,7 +122,7 @@ async function route(ctx) {
   const { req, res, p, method, u, send, readBody, forbid, nf } = ctx;
   if (!p || p[0] !== 'fuel-deviation') return false;
   const role = String((u && u.role) || '');
-  if (!['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'fin_mgr', 'data', 'fleet_mgr'].includes(role)) throw forbid('تقرير استهلاك السولار للتشغيل والإدارة');
+  if (!['admin', 'reviewer', 'executive', 'operations', 'ops_mgr', 'accountant', 'fin_mgr', 'data', 'fleet_mgr'].includes(role)) throw forbid('تقرير استهلاك السولار للتشغيل والإدارة');
   const url = new URL(req.url, 'https://x');
   if (method === 'GET' && p[1] === 'alerts') return send(res, 200, { rows: openAlerts() }), true;
   if (method === 'GET' && !p[1]) {
