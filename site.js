@@ -14,6 +14,7 @@ function stats() {
   const qs = DONE.map(() => '?').join(',');
   let routes = [];
   // 2026-12-21: الخط على العرض (offers) مش على العملية — القسم كان فاضي على الموقع العام
+  // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
   try { routes = D.db.prepare(`SELECT f.from_place a, f.to_place b, COUNT(*) c FROM operations o JOIN offers f ON f.code=o.offer WHERE o.status IN (${qs}) AND f.from_place IS NOT NULL AND f.to_place IS NOT NULL AND f.from_place<>'' AND f.to_place<>'' AND o.is_test=0 GROUP BY f.from_place, f.to_place HAVING c>=? ORDER BY c DESC LIMIT 30`).all(...DONE, ROUTE_MIN).map(r => ({ a: r.a, b: r.b, c: r.c })); } catch {}
   const _all = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs})`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE approval='معتمد'"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE approval='معتمد'") };   // 2026-12-14 (أمر المالك): الأرقام المعروضة تستثني بيانات الاختبار — دي أرقام الحقيقة
   cache = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs}) AND is_test=0`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE is_test=0"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE is_test=0"), routes, with_demo: _all };   // 2026-12-14 (قرار المالك): الاعتماد غير مستخدم في القاعدة، فالعدّاد يعدّ is_test=0 فقط

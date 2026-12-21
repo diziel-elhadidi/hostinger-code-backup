@@ -51,6 +51,7 @@ function propose(def, s) {
 // ---------------------------------------------------------------- التشغيل
 // العمليات: نقلة لسه من غير عربية وميعادها جه أو بكره — دي أول حاجة بتوقف الشغل.
 function taskDispatch(def) {
+  // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
   const rows = rowsOf("SELECT o.code, o.status, o.start_date, o.tons, f.from_place, f.to_place FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE COALESCE(o.is_test,0)=0 AND (o.truck IS NULL OR TRIM(o.truck)='') AND o.start_date IS NOT NULL AND o.start_date<=? AND COALESCE(o.status,'') NOT IN ('تم التسليم','مقفلة مالياً','ملغاة','ملغية') LIMIT 50", plusDays(1));
   let made = 0;
   for (const r of rows) {
@@ -78,6 +79,7 @@ function taskLoads(def) {
 
 // الأسطول: مستندات عربية بتنتهي في ٣٠ يوم — بعدها العربية بتقف في الكمين.
 function taskTruckDocs(def) {
+  // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
   const rows = rowsOf("SELECT code, head_plate, license_exp, insurance_exp FROM trucks WHERE COALESCE(is_test,0)=0 AND COALESCE(is_archived,0)=0 AND ((COALESCE(license_exp,'')<>'' AND license_exp<=?) OR (COALESCE(insurance_exp,'')<>'' AND insurance_exp<=?)) LIMIT 80", plusDays(30), plusDays(30));
   let made = 0;
   for (const r of rows) {
@@ -94,6 +96,7 @@ function taskTruckDocs(def) {
 
 // السواقين: رخصة سواق بتنتهي في ٣٠ يوم.
 function taskDriverLicences(def) {
+  // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
   const rows = rowsOf("SELECT code, name, phone, license_exp FROM drivers WHERE COALESCE(is_test,0)=0 AND COALESCE(is_archived,0)=0 AND COALESCE(license_exp,'')<>'' AND license_exp<=? LIMIT 80", plusDays(30));
   let made = 0;
   for (const r of rows) {
@@ -234,6 +237,7 @@ function taskMoneyReviews(def) {
 
 // التحصيل: عهدة مفتوحة أقدم من ٣٠ يوم (نفس شرط accountsReport في ops/roster_roles.js).
 function taskCustody(def) {
+  // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
   const rows = rowsOf("SELECT code, side, amount, date, method FROM custody WHERE COALESCE(is_test,0)=0 AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'') NOT IN ('بانتظار الاعتماد','مرفوضة') AND COALESCE(date,'')<>'' AND date<=? LIMIT 60", minusDays(30).slice(0, 10));
   let made = 0;
   for (const r of rows) {
@@ -325,6 +329,7 @@ function lineWhere(line) {
 
 function taskLine(def) {
   const w = lineWhere(def.filter || def.line);
+  // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
   const rows = rowsOf("SELECT code, client_name, from_place, to_place, country, truck_type, cargo, status, date, price FROM offers WHERE COALESCE(is_test,0)=0 AND COALESCE(is_archived,0)=0 AND COALESCE(status,'') IN ('جديد','مرسل للعميل','تفاوض','تم الاتفاق') AND (" + w.sql + ") LIMIT 40", ...w.a);
   let made = 0;
   for (const r of rows) {

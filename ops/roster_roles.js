@@ -45,9 +45,12 @@ function salesAssistant() {
 // ---------- ٢٨٠ تقرير الحسابات (الأحد والأربع) ----------
 function accountsReport() {
   const OPEN_CU = "COALESCE(void,'')<>'نعم' AND COALESCE(review,'') NOT IN ('بانتظار الاعتماد','مرفوضة')";   // 2026-12-21: custody ملهاش state — الحالة بتتحسب من void/review
+  // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
   const openCustody = n("SELECT COUNT(*) n FROM custody WHERE is_test=0 AND " + OPEN_CU);
+  // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
   const oldCustody = n("SELECT COUNT(*) n FROM custody WHERE is_test=0 AND date IS NOT NULL AND date < ? AND " + OPEN_CU, daysAgo(30));
   let sums = { client: 0, supplier: 0 };
+  // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
   for (const r of rows("SELECT side, SUM(amount) s FROM custody WHERE is_test=0 AND " + OPEN_CU + " GROUP BY side")) {
     const k = String(r.side || '').indexOf('مورد') >= 0 || String(r.side || '').indexOf('مالك') >= 0 ? 'supplier' : 'client';
     sums[k] += +r.s || 0;
@@ -60,6 +63,7 @@ function accountsReport() {
 function dataQuality() {
   const noPhone = n("SELECT COUNT(*) n FROM parties WHERE is_test=0 AND type LIKE '%عميل%' AND (phone IS NULL OR phone='')");
   const noAddr = n("SELECT COUNT(*) n FROM parties WHERE is_test=0 AND type LIKE '%عميل%' AND (address IS NULL OR address='')");
+  // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
   const truckDocs = n("SELECT COUNT(*) n FROM trucks WHERE is_test=0 AND (COALESCE(license_exp,'')='' OR COALESCE(insurance_exp,'')='')");   // 2026-12-21: trucks ملهاش docs_missing — الناقص = رخصة أو تأمين بلا تاريخ
   const drvLic = n("SELECT COUNT(*) n FROM drivers WHERE is_test=0 AND (license_exp IS NULL OR license_exp='')");
   const total = noPhone + noAddr + truckDocs + drvLic;

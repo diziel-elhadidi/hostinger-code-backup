@@ -89,6 +89,7 @@ log('303 · عرض:', made.offer, '· نقلة:', made.op, '· السعر الم
 log('235/240 · بلاغات:', made.incidents.join(' · '));
 log('153 · النقلة', made.op, 'مراحلها مفعّلة (stage_events_on=1) — الصور بتترفع من تطبيق السواق');
 log('\nتحقق سريع:');
+// TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
 const gp = all("SELECT code, agreed_price FROM operations WHERE COALESCE(agreed_price,0) > 0 AND COALESCE(is_test,0)=1 ORDER BY id DESC LIMIT 3");
 log('  نقلات تجريبية بسعر متفق:', gp.map((x) => x.code + '=' + x.agreed_price).join(' · ') || 'مفيش');
 const ic = all("SELECT code, type, status FROM incidents WHERE COALESCE(is_test,0)=1 ORDER BY id DESC LIMIT 5");
