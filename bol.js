@@ -11,6 +11,7 @@ const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
 db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
 const INS = require('./insure');   // بند 525: سطر تأمين الناقل (شركة · رقم وثيقة · سارية حتى)
 const D = require('./db');   // 2026-12-11: كتلة TEST-FILTER استخدمت D.noTest من غير ما تعرّف D — ده سبب الـ500 في /api/bol/issue
+const BT = require('./bolterms');
 
 // 2026-12-07 (قرار المالك): حقول المستلم على النقلة — اسم / تليفون / الصفة (مسؤول). البوليصة بتطبعها في «تسليم البضاعة».
 function migrateReceiverCols() {
@@ -744,7 +745,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   const refLineTxt = String(s && s.ref_line || '').trim();
   // 2026-12-18 (قرار مؤقت عبر main — بند ٥٦٦): جملة سقف عمولة الوساطة بتتعارض مع صندوق السقف المعتمد، فمش بتطبع. الإعداد نفسه ما اتغيّرش.
   const _wtPrinted = _wtTerms ? (require('./termsfilter').stripBrokerCap(_wtTerms) || {}).text || '' : '';
-  const terms = _wtPrinted ? [['المسؤولية عن البضاعة', _wtPrinted]] : (TERMS[C.agr] || []).slice();
+  const terms = BT.termsFor(C.agr, _wtPrinted, TERMS);   // 2026-12-21: التذكرة تتضاف على الكتالوج، ما تستبدلوش
   // 2026-12-07 (قواعد محمد): بند العطلة الافتراضي من جدول التسعير بيتطبع مع شروط البوليصة
   try { const PRc = require('./pricing'); const dt = PRc.demurrageDefaultsText(PRc.get()); if (dt && !terms.some(t => /^العطلة/.test(String(t[0] || '')))) terms.push(['العطلة (غرامة التأخير)', dt]); } catch (e) {}
   // 2026-12-18 (بند ٤١١): مين يتحمل العطلة وكسر المدة على البوليصة — نفس اللي بيتطبع على عرض السعر
@@ -945,7 +946,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   const TST_WM = isTestDoc ? '<div class="tst-wm"><span>بيانات اختبار</span></div>' : '';
   const tstify = (h) => isTestDoc ? h.replace('<div class="page" style="', '<div class="page tst" style="').replace(/(<div class="page tst"[^>]*>)/, '$1' + TST_BAR + TST_WM) : h;
   return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(bol.bol_no)} — ${esc(C.chip)}</title><style>
-  @font-face{font-family:Cairo;src:url('${opts.fontPath || '/fonts'}/Cairo-400-arabic.woff2') format('woff2');font-weight:400}
+  @font-face{font-family:Cairo;src:url('${opts.fontPath || '/fonts'}/Cairo-400-arabic.woff2') format('woff2');font-weight:100 900}
   @font-face{font-family:Cairo;src:url('${opts.fontPath || '/fonts'}/Cairo-700-arabic.woff2') format('woff2');font-weight:700}
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:Cairo,sans-serif;color:#1f2a44;font-size:10.4px;background:#e8eaf0}
@@ -1012,7 +1013,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     table.t th,table.t td{padding:.55mm 2mm;font-size:9.2px}
     .term{font-size:11px;line-height:1.62}
     /* 2026-12-14 (طلب محمد عبر main): الفوتر في حد الصفحة في كل صفحة، لا بعد آخر محتوى */
-    .page{height:297mm !important;min-height:297mm;overflow:hidden;position:relative;break-after:page;page-break-after:always}
+    .page{height:auto !important;min-height:297mm;overflow:visible;position:relative;break-after:page;page-break-after:always}   /* 2026-12-21: كان بيقص التوقيعات وبنود الأجرة عند الطباعة */
     .page:last-of-type{break-after:auto;page-break-after:auto}
     .foot{position:absolute;bottom:4mm;left:8mm;right:8mm;margin:0;padding:2mm 0 0;background:#fff;border-top:1px solid #e3e6ee}
     .sec-h{break-after:avoid;page-break-after:avoid}
@@ -1110,7 +1111,7 @@ function trackPage(code) {
   const c = String(code || '').trim().toUpperCase();
   let row = null; try { row = c ? db.prepare('SELECT * FROM bols WHERE verify_code=?').get(c) : null; } catch (e) { row = null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
   const shell = (title, body) => `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="robots" content="noindex"><style>
-  @font-face{font-family:Cairo;src:url('/fonts/Cairo-400-arabic.woff2') format('woff2');font-weight:400}
+  @font-face{font-family:Cairo;src:url('/fonts/Cairo-400-arabic.woff2') format('woff2');font-weight:100 900}
   @font-face{font-family:Cairo;src:url('/fonts/Cairo-700-arabic.woff2') format('woff2');font-weight:700}
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:Cairo,system-ui,sans-serif;background:#0f1a20;color:#e9eef2;padding:16px;line-height:1.7}
