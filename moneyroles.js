@@ -28,10 +28,12 @@ function money2faOn() {
   } catch (e) { return false; }
 }
 // 2026-12-15: المراجع المستقل ممنوع من الكيانات المالية الستة بالكامل (قراءة وكتابة)، وكل محاولة بتتسجل.
+// بند 380 (2026-12-21): المراجع المستقل بيقرأ الماليات كلها، وممنوع من الكتابة (الكتابة ممنوعة في server.js).
 function reviewerSee(entity, u) {
-  if (!MONEY_ENTITIES.includes(String(entity || ''))) return true;
-  try { require('./db').audit(u && u.username, 'reviewer_money_denied', String(entity || ''), '', { path: 'moneyroles' }); } catch (e) {}
-  return false;
+  const e = String(entity || '');
+  if (!MONEY_ENTITIES.includes(e)) return true;
+  try { require('./db').audit(u && u.username, 'reviewer_money_read', e, '', { path: 'moneyroles' }); } catch (e2) {}
+  return true;
 }
 function blocksReviewer(entity) { return MONEY_ENTITIES.includes(String(entity || '')); }
 
