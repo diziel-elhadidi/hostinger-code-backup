@@ -5,8 +5,10 @@ set -u
 H=${HOME:-/home/u203575446}
 DATA=${DATA_DIR:-$H/domains/dashboard.diziel.app/ops-data}
 TOKF="$DATA/keys/tick.token"
-LOG="$DATA/../ops/logs/backup-tick.log"
-mkdir -p "$(dirname "$LOG")" 2>/dev/null
+LOGD="$H/domains/dashboard.diziel.app/ops/logs"
+mkdir -p "$LOGD" 2>/dev/null
+LOG="$LOGD/backup-tick.log"
+[ -w "$LOGD" ] || LOG="$DATA/backup-tick.log"
 note() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >> "$LOG" 2>/dev/null; }
 if [ ! -r "$TOKF" ]; then note "ERR token file not readable: $TOKF"; exit 1; fi
 TOK=$(tr -d '\r\n' < "$TOKF")
