@@ -386,8 +386,15 @@ function assertPriceAllowed(price, quote) {
 // ---- تقسيم السعر النهائي على الحالات: إداري + عمولة + وكيل + تكلفة ----
 // P = سعر العميل للخط. inside: العمولة جوه السعر · on_top: تتضاف على الفاتورة.
 // agent_from = price: الوكيل بند مستقل بيقلل ميزانية التكلفة · dizel_share: بياخده من نصيب ديزل، فميزانية التكلفة أعلى.
-function splitPrice(price, caseKey, cost, insurance) {
-  const P = +price, r = ratesFor(caseKey);
+function splitPrice(price, caseKey, cost, insurance, ratesOverride) {
+  const P = +price, r0 = ratesFor(caseKey);
+  // 2026-12-21 (تدقيق النسب): نسبة خاصة لنقلة واحدة (op_split) بتدخل من هنا ككسر (0.03 = ٣٪)،
+  // والحساب نفسه يفضل في المكان الواحد ده — مفيش محرك تاني بيحسب فلوس.
+  const r = ratesOverride ? Object.assign({}, r0, {
+    admin_pct: pct(ratesOverride.admin_pct, r0.admin_pct),
+    comm_pct: pct(ratesOverride.comm_pct, r0.comm_pct),
+    agent_pct: pct(ratesOverride.agent_pct, r0.agent_pct)
+  }) : r0;
   if (!(P > 0)) return { ok: false, code: 'NO_PRICE', message: 'لا سعر' };
   // قرار محمد 2026-12-19: قسط التأمين بيتخصم من السعر **قبل** التوزيع. القسط غير المسعّر = صفر،
   // فالحساب شغال من أول يوم، وبيبقى صح لوحده لما القسط يتحط على النقلة.
