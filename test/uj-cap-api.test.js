@@ -25,9 +25,12 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uj-cap-'));
 const db = new DatabaseSync(path.join(dir, 'app.db'));
 db.exec(`
 CREATE TABLE operations (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, status TEXT, start_date TEXT, delivery_date TEXT, truck TEXT,
-  client TEXT, client_name TEXT, from_place TEXT, to_place TEXT, qty REAL, tons REAL, c_amt REAL, s_payable REAL, margin REAL, is_test INTEGER DEFAULT 0);
+  offer TEXT, client TEXT, client_name TEXT, from_place TEXT, to_place TEXT, qty REAL, tons REAL, c_amt REAL, s_payable REAL, margin REAL, is_test INTEGER DEFAULT 0);
 CREATE TABLE trucks (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, status TEXT, tons REAL, base_place TEXT, work_areas TEXT, type TEXT, is_test INTEGER DEFAULT 0);
 `);
+// 2026-12-21: المسار بينادي computeAll اللي بيقرا جداول تانية (offers وأخواتها)، والفييكستشر كان فيه operations/trucks بس
+// فكان بيقع بـ«no such table: offers». السكيما الكاملة كلها CREATE TABLE IF NOT EXISTS، فبتحط الناقص ومابتلمسش الموجود.
+try { db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')); } catch (e) { console.log('schema load: ' + String(e.message || e).slice(0, 120)); }
 const insOp = db.prepare('INSERT INTO operations(code,status,start_date,delivery_date,truck,client,client_name,from_place,to_place,qty,c_amt,s_payable,margin,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0)');
 insOp.run('OP-1', 'تم التسليم', '2026-12-01', '2026-12-02', 'TR-A', 'C-1', 'شركة أ', 'القاهرة', 'الإسكندرية', 20, 10000, 8000, 2000);
 insOp.run('OP-2', 'تم التسليم', '2026-12-03', '2026-12-05', 'TR-D', 'C-2', 'شركة ب', 'القاهرة', 'أسيوط', 30, 5000, 5000, 0);
