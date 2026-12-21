@@ -275,8 +275,8 @@ function meta() {
   applySettings();
   const _dl = defaultLimitTons();
   let _defTrucks = [];
-  try { _defTrucks = D.db.prepare("SELECT code, head_plate, axles FROM trucks WHERE COALESCE(is_archived,0)=0 AND (axle_config IS NULL OR axle_config='') ORDER BY code LIMIT 500").all(); }
-  catch (e) { try { _defTrucks = D.db.prepare("SELECT code, head_plate, axles FROM trucks WHERE (axle_config IS NULL OR axle_config='') ORDER BY code LIMIT 500").all(); } catch (e2) { _defTrucks = []; } }
+  try { _defTrucks = D.db.prepare("SELECT code, head_plate, axles FROM trucks WHERE COALESCE(is_archived,0)=0 AND (axle_config IS NULL OR axle_config='')" + D.noTest('trucks') + " ORDER BY code LIMIT 500").all(); }
+  catch (e) { try { _defTrucks = D.db.prepare("SELECT code, head_plate, axles FROM trucks WHERE (axle_config IS NULL OR axle_config='')" + D.noTest('trucks') + " ORDER BY code LIMIT 500").all(); } catch (e2) { _defTrucks = []; } }
   const _defList = _defTrucks.map(function (t) {
     const _c = defaultCfg(t);
     return { code: t.code, head_plate: t.head_plate || '', axles: t.axles == null || t.axles === '' ? null : Number(t.axles), limit_ton: _c ? _c.effective_tons : null, limit_source: _c ? _c.default_source : 'none', title: _c ? _c.title : 'عدد المحاور مش مسجل — مفيش حد' };

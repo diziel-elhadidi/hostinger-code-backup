@@ -186,7 +186,7 @@ async function route(ctx) {
   if (!u || !['admin', 'executive', 'ops_mgr', 'operations', 'sales_mgr'].includes(String(u.role))) throw forbid('ملكية العميل للإدارة والتشغيل');
   const D = require('./db');
   const CO = createCustomerOwner({ store: partiesStore(D) });
-  if (method === 'GET' && p[1] === 'unowned') return send(res, 200, { unowned: CO.unowned(D.db.prepare("SELECT code FROM parties WHERE type LIKE '%عميل%' ORDER BY code LIMIT 500").all().map((r) => r.code)) }), true;
+  if (method === 'GET' && p[1] === 'unowned') return send(res, 200, { unowned: CO.unowned(D.db.prepare("SELECT code FROM parties WHERE type LIKE '%عميل%'" + D.noTest('parties') + " ORDER BY code LIMIT 500").all().map((r) => r.code)) }), true;
   if (method === 'GET' && p[1]) return send(res, 200, { customer: String(p[1]), owner: CO.ownerOf(p[1]), history: CO.history(p[1]) }), true;
   if (method === 'POST' && p[1]) {
     const b = await readBody(req, 4096);

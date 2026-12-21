@@ -117,7 +117,7 @@ function setPolicy(kind, b, u) {
 function sources(nowIso) {
   const out = [];
   const push = (kind, code, anchor, extra) => { if (code && anchor) out.push(Object.assign({ kind, code: String(code), anchor_at: String(anchor) }, extra || {})); };
-  try { for (const r of D.db.prepare("SELECT code, updated_at, created_at, from_place, to_place FROM offers WHERE status='مرسل للعميل'").all()) push('عرض', r.code, r.updated_at || r.created_at, { label: (r.from_place || '') + ' → ' + (r.to_place || '') }); } catch (e) { }
+  try { for (const r of D.db.prepare("SELECT code, updated_at, created_at, from_place, to_place FROM offers WHERE status='مرسل للعميل'" + D.noTest('offers')).all()) push('عرض', r.code, r.updated_at || r.created_at, { label: (r.from_place || '') + ' → ' + (r.to_place || '') }); } catch (e) { }
   try { for (const r of D.db.prepare("SELECT code, created_at, incident, amount FROM claims WHERE status='مفتوحة'").all()) push('مطالبة', r.code, r.created_at, { label: r.incident || '' }); } catch (e) { }
   try { for (const r of D.db.prepare("SELECT incident, started_at, type FROM dispute_runs WHERE status='جارية'").all()) push('نزاع', r.incident, r.started_at, { label: r.type || '' }); } catch (e) { }
   return out;
