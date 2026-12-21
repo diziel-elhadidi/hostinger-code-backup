@@ -7,6 +7,10 @@ on:
     branches: ['**']
   pull_request:
     branches: ['**']
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   logic-values:
     runs-on: ubuntu-latest
@@ -16,4 +20,28 @@ jobs:
         with:
           node-version: '22'
       - name: بوابة قيم المنطق
+        id: logic
         run: node test/i18n-logic-values.test.js
+
+      - name: أبلغ نتيجة الـCI (الوكيل بيقراها من issues الريبو)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          JOB: ${{ job.status }}
+          S_LOGIC: ${{ steps.logic.outcome }}
+        run: |
+          set +e
+          BODY=$(printf 'workflow=i18n-logic-gate\nsha=%s\nbranch=%s\nstatus=%s\nrun=%s\nat=%s\nlogic=%s\n' \
+            "$SHA" "$BRANCH" "$JOB" "$RUN_URL" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$S_LOGIC")
+          echo "----- CI-STATUS -----"
+          echo "$BODY"
+          NUM=$(gh issue list --search 'CI-STATUS in:title' --state all --limit 1 --json number --jq '.[0].number // empty')
+          if [ -z "$NUM" ]; then
+            gh issue create --title 'CI-STATUS' --body "$BODY" >/dev/null && echo "issue_created"
+          else
+            gh issue edit "$NUM" --body "$BODY" >/dev/null && echo "issue_updated=$NUM"
+          fi
+          exit 0

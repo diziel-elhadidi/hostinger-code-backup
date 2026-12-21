@@ -8,6 +8,10 @@ on:
     branches: [colloquial-v3]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   sweep:
     runs-on: ubuntu-latest
@@ -24,21 +28,24 @@ jobs:
           if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi
 
       - name: بوابة قيم المنطق
+        id: logic
       # 2026-12-21 (أمر main): خطوة تيست فاشلة مايوقفش اللي بعدها — كوميت 03875307 فشل في بوابة القيم
       # فاتخطّى ٢٠٩ تيست والسويب، والـCI بان أخضر على شغل عمره ما اشتغل.
-      if: always()
+        if: always()
         run: node scripts/i18n-logic-values.js
 
       - name: تيست حارس البيئة (استثناء الـCI)
+        id: envguard
       # 2026-12-21 (أمر main): خطوة تيست فاشلة مايوقفش اللي بعدها — كوميت 03875307 فشل في بوابة القيم
       # فاتخطّى ٢٠٩ تيست والسويب، والـCI بان أخضر على شغل عمره ما اشتغل.
-      if: always()
+        if: always()
         run: node test/envguard-ci.test.js
 
       - name: تيست حارس /tmp (استثناء الـCI)
+        id: tmptest
       # 2026-12-21 (أمر main): خطوة تيست فاشلة مايوقفش اللي بعدها — كوميت 03875307 فشل في بوابة القيم
       # فاتخطّى ٢٠٩ تيست والسويب، والـCI بان أخضر على شغل عمره ما اشتغل.
-      if: always()
+        if: always()
         run: node test/data-tmp-ci.test.js
 
       # 2026-12-18 (أمر main): تيستات test/*.js كانت مش بتتشغّل في الـCI خالص، فتيست 649
@@ -52,17 +59,19 @@ jobs:
       # 2026-12-19 (أمر main): التيستات اللي بتنسخ قاعدة مصدر كانت محجوبة في الـCI (مفيش ops-data/app.db).
       # بنبنيها من schema.sql — نفس السكيما اللي برود مبني عليها — والملف مش بيتكومّت.
       - name: قاعدة مصدر للـCI (من schema.sql)
+        id: srcdb
       # 2026-12-21 (أمر main): خطوة تيست فاشلة مايوقفش اللي بعدها — كوميت 03875307 فشل في بوابة القيم
       # فاتخطّى ٢٠٩ تيست والسويب، والـCI بان أخضر على شغل عمره ما اشتغل.
-      if: always()
+        if: always()
         env:
           NODE_ENV: test
         run: node scripts/ci-src-db.js
 
       - name: تيستات الوحدات (test/*.js)
+        id: units
       # 2026-12-21 (أمر main): خطوة تيست فاشلة مايوقفش اللي بعدها — كوميت 03875307 فشل في بوابة القيم
       # فاتخطّى ٢٠٩ تيست والسويب، والـCI بان أخضر على شغل عمره ما اشتغل.
-      if: always()
+        if: always()
         env:
           NODE_ENV: test
           DZ_ENVGUARD_CI: '1'
@@ -111,15 +120,17 @@ jobs:
       # 2026-12-20 (أمر main): test/evidence-gate.test.sh كان مش بيتشغل في أي مكان — تيست شل
       # بيقول إنه بيغطي بوابة الدليل وهو عمره ما اشتغل. أي ملف تيست مش بيتشغل = تغطية وهمية.
       - name: تيست بوابة الدليل (shell)
+        id: shellgate
       # 2026-12-21 (أمر main): خطوة تيست فاشلة مايوقفش اللي بعدها — كوميت 03875307 فشل في بوابة القيم
       # فاتخطّى ٢٠٩ تيست والسويب، والـCI بان أخضر على شغل عمره ما اشتغل.
-      if: always()
+        if: always()
         env:
           NODE_ENV: test
           TZ: Africa/Cairo
         run: bash test/evidence-gate.test.sh ops-tools/evidence-gate.sh
 
       - name: تيستات cjs (test/*.test.cjs · test/*.check.cjs)
+        id: cjs
         if: always()
         env:
           NODE_ENV: test
@@ -150,9 +161,10 @@ jobs:
           [ "$fail" -eq 0 ] || exit 1
 
       - name: سويب الانحدار على قاعدة مزروعة
+        id: sweep
       # 2026-12-21 (أمر main): خطوة تيست فاشلة مايوقفش اللي بعدها — كوميت 03875307 فشل في بوابة القيم
       # فاتخطّى ٢٠٩ تيست والسويب، والـCI بان أخضر على شغل عمره ما اشتغل.
-      if: always()
+        if: always()
         env:
           NODE_ENV: test
           DZ_ENVGUARD_CI: '1'
@@ -174,3 +186,36 @@ jobs:
             echo "::error::سويب الانحدار فشل (rc=$rc) — $reason"
           fi
           exit $rc
+
+      - name: أبلغ نتيجة الـCI (الوكيل بيقراها من issues الريبو)
+        # 2026-12-21: مفيش توكن جديد ومفيش endpoint جديد — GITHUB_TOKEN بيتولد تلقائي،
+        # والنتيجة بتتكتب في نص issue واحدة اسمها CI-STATUS، فالوكيل بيقراها من غير أي صلاحية زيادة.
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          JOB: ${{ job.status }}
+          S_LOGIC: ${{ steps.logic.outcome }}
+          S_ENVGUARD: ${{ steps.envguard.outcome }}
+          S_TMP: ${{ steps.tmptest.outcome }}
+          S_SRCDB: ${{ steps.srcdb.outcome }}
+          S_UNITS: ${{ steps.units.outcome }}
+          S_SHELLGATE: ${{ steps.shellgate.outcome }}
+          S_CJS: ${{ steps.cjs.outcome }}
+          S_SWEEP: ${{ steps.sweep.outcome }}
+        run: |
+          set +e
+          BODY=$(printf 'workflow=regression-sweep\nsha=%s\nbranch=%s\nstatus=%s\nrun=%s\nat=%s\nlogic=%s\nenvguard=%s\ntmp=%s\nsrcdb=%s\nunits=%s\nshellgate=%s\ncjs=%s\nsweep=%s\n' \
+            "$SHA" "$BRANCH" "$JOB" "$RUN_URL" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            "$S_LOGIC" "$S_ENVGUARD" "$S_TMP" "$S_SRCDB" "$S_UNITS" "$S_SHELLGATE" "$S_CJS" "$S_SWEEP")
+          echo "----- CI-STATUS -----"
+          echo "$BODY"
+          NUM=$(gh issue list --search 'CI-STATUS in:title' --state all --limit 1 --json number --jq '.[0].number // empty')
+          if [ -z "$NUM" ]; then
+            gh issue create --title 'CI-STATUS' --body "$BODY" >/dev/null && echo "issue_created"
+          else
+            gh issue edit "$NUM" --body "$BODY" >/dev/null && echo "issue_updated=$NUM"
+          fi
+          exit 0
