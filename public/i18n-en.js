@@ -6575,7 +6575,7 @@ window.I18N_EN={
   "آخر تحديث: ٥ ديسمبر ٢٠٢٦":"Last updated: 5 December 2026",
   "نقاط تتبع الموقع أثناء الرحلة":"Location tracking points during the trip",
   "الفواتير وبوالص النقل والسجلات المحاسبية":"Invoices, waybills and accounting records",
-  "ديزل — شركة الشبكة العنكبوتية للنقل البري. __ADDR__.":"Diesel — El-Shabaka El-Ankaboutia for Land Transport. __ADDR__.",
+  "ديزل — شركة الشبكة العنكبوتية للنقل البري. ٦٦ شارع جامعة الدول العربية — المهندسين، الجيزة.":"Diesel — El-Shabaka El-Ankaboutia for Land Transport. ٦٦ شارع جامعة الدول العربية — المهندسين، الجيزة.",
   "سنتان من تاريخ التسليم، لأنها تحمي حقك وحقنا في أي مطالبة.":"Two years from the delivery date, because it protects your right and ours in any claim.",
   "مدة نشاط الحساب، ثم ثلاث سنوات بعد إغلاقه، كإثبات على الموافقة.":"For the life of the account, then three years after it is closed, as proof of consent.",
   "خمس سنوات تالية للفترة الضريبية التي قُدِّم عنها الإقرار، وهي المدة التي يفرضها قانون الإجراءات الضريبية الموحد رقم ٢٠٦ لسنة ٢٠٢٠.":"Five years following the tax period covered by the return, as required by the Unified Tax Procedures Law No. 206 of 2020.",
