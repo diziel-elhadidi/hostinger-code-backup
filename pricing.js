@@ -285,7 +285,7 @@ function clean(b, bad) {
       const rules = dmIn.rules.map((r, i) => {
         const id = /^[a-z0-9_]{1,24}$/.test(String(r.id || '')) ? String(r.id) : 'r' + (i + 1);
         if (seen.has(id)) throw bad(`العطلة: البند ${id} مكرر`); seen.add(id);
-        const unit = ['once', 'hour', 'day'].includes(r.unit) ? r.unit : 'once';
+        const unit = ['once', 'hour', 'day', 'block6'].includes(r.unit) ? r.unit : 'once';   // 2026-12-21: بلوك ٦ ساعات لازم يعدي من المخزّن كمان مش من الافتراضي بس
         const cur3 = String(r.currency || 'EGP').trim().toUpperCase().slice(0, 4);
         return { id, label: txt(r.label, `العطلة (البند ${i + 1}): الاسم`, 40), match: String(r.match || '').trim().slice(0, 200),
           truck: String(r.truck || '').trim().slice(0, 40),
