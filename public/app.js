@@ -5401,6 +5401,26 @@ async function pageFaceApprovals(main) {
   };
   main.replaceChildren(h('div', { class: 'muted' }, 'جاري التحميل…')); await draw();
 }
+// ٢١ ديسمبر ٢٠٢٦ (أمر main): الميزات التسع اللي محتاجة تعاقد خارجي — كل واحدة ورا مفتاح مقفول افتراضيًا.
+// المفتاح مقفول = الشاشة بتقول «مش متاحة دلوقتي» بالسبب (نص السيرفر بالعربي والإنجليزي)، مش بتضرب خطأ.
+function extGatesCard() {
+  const gs = Array.isArray(S.meta.ext_gates) ? S.meta.ext_gates : [];
+  const boxes = {};
+  const rows = gs.map((g) => {
+    const ownerOnly = g.key === 'eta_enabled' && !(S.meta.user && S.meta.user.is_owner);
+    const cb = h('input', { type: 'checkbox', checked: !!g.available, disabled: ownerOnly, 'data-ext': g.key });
+    boxes[g.key] = cb;
+    const nm = (L10N.lang === 'en' ? g.name_en : g.name_ar) + ' — ' + (L10N.lang === 'en' ? g.need_en : g.need_ar);
+    return h('div', { class: 'field' }, h('label', {}, nm),
+      h('label', { style: 'display:flex;gap:8px;align-items:center;font-weight:400' }, cb, h('span', {}, g.available ? 'مفتوح' : 'مقفول')),
+      h('small', { class: 'muted' }, ownerOnly ? 'المفتاح ده للمالك وحده.' : 'مقفول = الشاشة بتقول «مش متاحة دلوقتي» بالسبب، مش بتضرب خطأ.'));
+  });
+  const err = h('div', { class: 'err' });
+  return h('div', { class: 'panel' }, h('h4', { class: 'set-h' }, 'الميزات اللي محتاجة تعاقد خارجي'),
+    h('p', { class: 'muted' }, 'تسع ميزات مبنية في الكود ومقفولة لحد ما تعاقدها يوصل. الفتح للأدمن وكل تغيير مسجّل في التدقيق.'),
+    rows, err,
+    h('button', { class: 'btn', onclick: async () => { try { const body = {}; for (const k of Object.keys(boxes)) { if (!boxes[k].disabled) body[k] = boxes[k].checked; } await api('settings', { method: 'PUT', body }); S.meta = await api('meta'); toast('اتحفظت مفاتيح الميزات'); route(); } catch (e) { err.textContent = tr(e.message); } } }, 'حفظ مفاتيح الميزات'));
+}
 function pageSettings(main) {
   const s = S.meta.settings; const L = S.meta.lists; const err = h('div', { class: 'err' });
   const vat = h('input', { type: 'number', step: '0.01', value: s.vat_rate }), whtC = h('input', { type: 'number', step: '0.005', min: 0, value: s.wht_client_rate ?? 0 }), whtS = h('input', { type: 'number', step: '0.005', min: 0, value: s.wht_supplier_rate ?? 0 }), alert = h('input', { type: 'number', value: s.alert_days }), warn = h('input', { type: 'number', step: '0.05', value: s.credit_warn }), idle = h('input', { type: 'number', value: s.idle_days ?? 30 }), co = h('input', { value: s.company_name }), bn = h('input', { value: s.brand_name || '' }), sos = h('input', { value: s.emergency_whatsapp || '', placeholder: 'مثال: 01012345678', inputmode: 'tel', dir: 'ltr' }), sosPhone = h('input', { value: s.sos_phone || '', placeholder: 'مثال: +201000192313', inputmode: 'tel', dir: 'ltr' }), gid = h('input', { value: s.google_client_id || '', placeholder: 'xxxxxxxx.apps.googleusercontent.com', dir: 'ltr' }); const isAdmin = S.meta.user.role === 'admin';
@@ -5471,6 +5491,7 @@ function pageSettings(main) {
       const ttClean = [];
       for (const v of ttList) { const lb = String(v || '').trim(); if (lb) ttClean.push(lb); }
       if (ttClean.length) lists.trip_types = ttClean; await api('settings', { method: 'PUT', body: { vehicle_required_docs: vrd, company_name: co.value, brand_name: bn.value, emergency_whatsapp: sos.value, sos_phone: sosPhone.value, company_address: dAddr.value, company_phone: dPhone.value, company_tax_id: dTax.value, company_cr: dCr.value, company_hours: dHours.value, dzl_comm_pct: parseFloat(arDigits(qComm.value)) / 100, admin_fee_pct: parseFloat(arDigits(qFee.value)) / 100, quote_cancel_minutes: arDigits(qMin.value), waybill_terms: dWb.value, agreement_terms: dAg.value, quote_valid_days: arDigits(qValid.value), ...(isAdmin ? { pricing_factor: +arDigits(pFact.value), truck_type_factor: Object.fromEntries(Object.entries(ttInp).map(([t, i]) => [t, +arDigits(i.value) || 1])), casual_leave_cap: Math.trunc(+arDigits(clCap.value)), otp_channel: otpChSel.value, ai_staff_block: String(aiStaffIn.value || '').split(',').map((x) => x.trim()).filter(Boolean), gl_approve_limit: +arDigits(glCap.value) } : {}), ...(isAdmin && gid.value.trim() !== (s.google_client_id || '') ? { google_client_id: gid.value } : {}), vat_rate: vat.value.trim(), wht_client_rate: whtC.value.trim(), wht_supplier_rate: whtS.value.trim(), alert_days: alert.value.trim(), credit_warn: warn.value.trim(), idle_days: idle.value.trim(), ...(isAdmin ? { drvgate_enabled: dgOn.checked, drvgate_drivers: dgList.value, sales_enabled: salesOn.checked, truck_photos_required: tpOn.checked } : {}), lists } }); S.meta = await api('meta'); toast('تم الحفظ'); route(); } catch (e) { err.textContent = tr(e.message); } } }, 'حفظ')), isAdmin ? backupPanel() : null);
+  if (isAdmin) main.appendChild(extGatesCard());   // ٢١ ديسمبر ٢٠٢٦: مفاتيح الميزات الخارجية التسع
   if (isAdmin) main.appendChild(custodyAckCard(s));
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'معادلة التسعير'),
     h('p', { class: 'muted' }, 'السعر = المسافة (كم) × الوقت (ساعة) × معامل نوع العربية × المعامل العام. المسافة والوقت بيتسجلوا على النقلة.'),

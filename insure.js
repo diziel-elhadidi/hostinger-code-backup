@@ -208,10 +208,19 @@ function renewalsList(status) {
 }
 async function route(ctx) {
   const { res, url, p, method, u, send, readBody, forbid, nf } = ctx;
-  if (!p || p[0] !== 'insure-renewals') return false;
+  if (!p || (p[0] !== 'insure-renewals' && p[0] !== 'insure-sale')) return false;
   const role = String((u && u.role) || '');
   const canRead = !!u && ['admin', 'executive', 'operations', 'accountant', 'fin_mgr'].includes(role);
   const canWrite = !!u && (['admin', 'executive', 'operations'].includes(role) || (() => { try { return require('./itperms').isOwner(u) === true; } catch (e) { return false; } })());
+  if (p[0] === 'insure-sale') {   // بند خارجي ٥: بيع التأمين على النقلة — مقفول بمفتاح insurance_sale_enabled لحد التعاقد
+    const EXT = require('./extgates');
+    const st = EXT.state('INSURANCE_SALE');
+    if (method === 'GET') return send(res, 200, Object.assign({ can_write: canWrite }, st)), true;
+    if (method !== 'POST') throw nf();
+    if (!canWrite) throw forbid('بيع التأمين للعمليات والإدارة');
+    if (!st.available) return send(res, 409, EXT.notAvailable('INSURANCE_SALE')), true;
+    return send(res, 501, { code: 'FEATURE_NOT_BUILT', error: 'التعاقد متسجل والمفتاح مفتوح، لكن مسار إصدار الوثيقة لسه بيتبني.', error_en: 'The contract is recorded and the switch is on, but the policy issuance path is still being built.' }), true;
+  }
   if (method === 'GET') {
     if (!canRead) throw forbid('تجديدات التأمين للعمليات والإدارة والمالية');
     if (p[1] === 'due') return send(res, 200, renewalsDue()), true;
