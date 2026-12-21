@@ -755,6 +755,7 @@ function prepare(e, input, u, existing, opts = {}) {
       // سابقًا كانت البوابة على بدء الرحلة فقط، فكان التسليم المباشر يتخطى موافقة المالك وقبول السواق بالكامل.
       if (existing && to === 'تم التسليم') { const _oa2 = require('./opsaccept'); const _st2 = _oa2.stateOf(existing); if (_st2 !== 'accepted') throw forbid(_st2 === 'pending_owner' ? 'لا يمكن تأكيد التسليم قبل موافقة مالك الشاحنة — مالك العربية يوافق من بوابته، وبعدها يقبل السائق الرحلة. اطلب من المالك الموافقة أولًا.' : _st2 === 'pending_driver' ? 'لا يمكن تأكيد التسليم قبل قبول السائق للرحلة من تطبيقه — الرحلة ما زالت على السواق.' : 'لا يمكن تأكيد التسليم: ' + _oa2.label(_st2) + '.'); }
       if (existing && to === 'تم التحميل') { const _cp = require('./stages').clientPriceOk(existing.code); if (!_cp.ok) throw bad(_cp.why); }   // بند 494: حاجز سعر العميل عند المصدر
+      if (existing && to === 'تم التحميل') { require('./paygate').guard(existing.code, u, input); }   // بند 495: مفيش تحميل بضاعة قبل تحصيل مستحق الوصول (الوضع من load_pay_gate_mode: warn يسجل / block يمنع / off)
       if (existing && to === 'تم التحميل') { const _lp = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(existing.code).c; if (!_lp) throw bad('لا تحميل بدون صورة: ارفع صورة الشحنة أثناء التحميل (نوع المرفق «صور التحميل») ثم سجّل المرحلة.'); }   // 2026-12-13 (محمد)
       if (existing && to === 'تم التسليم' && r !== 'accountant' && !(r === 'admin' && String(input.deliver_override || '').trim().length >= 5)) throw forbid(r === 'admin' ? 'تأكيد التسليم من مدير النظام محتاج سبب مكتوب (5 أحرف على الأقل) في (deliver_override)' : 'تأكيد التسليم يتم من السائق في تطبيقه أو من الحسابات');   // PH-07-F19: السوبر أدمن يتخطى بسبب مكتوب ومسجّل
       if (existing && to === 'تم التسليم' && r === 'admin') { const prevA = after; const why0 = String(input.deliver_override).trim(); after = (code) => { if (prevA) prevA(code); D.audit(u.username, 'op_admin_deliver', 'operations', existing.code, { from: existing.status, reason: why0.slice(0, 300) }); }; }
@@ -2301,6 +2302,7 @@ async function apiInner(req, res, url) {
   if (await require('./tripdiversion').route(ctx)) return;
   if (await require('./tripdiversion').routeOp(ctx)) return;
   if (await require('./stages').route(ctx)) return;   // p87: مراحل الرحلة (١٤)
+  if (await require('./paygate').route({ res, p, method, u, send, forbid, nf })) return;   // بند 495: حالة بوابة الدفع وفحصها للمالية والإدارة
   if (await DR.route(ctx)) return;
   if (await OB.route(ctx)) return;
   if (await AG.route(ctx)) return;
