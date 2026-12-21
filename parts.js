@@ -317,7 +317,11 @@ async function route(ctx) {
       const w = whId ? warehouseOf(whId) : null;
       if (whId && !w) throw nf('المخزن غير موجود');
       if (!canRead(u, w)) throw forbid('المخزون للمالك أو موظفي ديزل');
-      return send(res, 200, { rows: items({ include_off: q.get('all') === '1', warehouse_id: whId || null }), can_write: whId ? canWrite(u, w) : isStaff(u) }), true;
+      const _rows = items({ include_off: q.get('all') === '1', warehouse_id: whId || null }).map((it) => {
+        const _w = warehouseOf(it.warehouse_id);
+        return Object.assign({}, it, { warehouse_name: _w ? _w.name : '', warehouse_owner: _w ? _w.owner : '', can_write: canWrite(u, _w) });
+      });
+      return send(res, 200, { rows: _rows, can_write: whId ? canWrite(u, w) : isStaff(u) }), true;
     }
     if (sub === 'moves') return send(res, 200, { rows: movesOf(whId, q.get('item'), q.get('limit')) }), true;
     if (sub === 'reorder') return send(res, 200, { rows: reorderList(whId || null) }), true;

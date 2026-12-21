@@ -16865,6 +16865,7 @@ async function pageParts(main) {
   }
   const rows = (data && data.rows) || [];
   const canWrite = !!(data && data.can_write);
+  const rowWritable = (r) => (r && r.can_write !== undefined ? !!r.can_write : canWrite);   // 2026-12-21: الكتابة لكل مخزن — مخزون المالك للمالك بس
   const reorder = (ro && ro.rows) || [];
   const stat = (val, label, color) => h('div', { class: 'card', style: 'padding:12px;margin:0' }, h('div', { style: 'font-size:22px;font-weight:700' + (color ? ';color:' + color : '') }, val), h('div', { class: 'muted' }, label));
   const q = h('input', { type: 'search', placeholder: 'ابحث بالكود أو الاسم أو التصنيف أو الموقع' });
@@ -16938,7 +16939,7 @@ async function pageParts(main) {
     if (!list.length) { wrap.replaceChildren(h('div', { class: 'panel muted' }, rows.length ? 'مفيش أصناف مطابقة للفلتر.' : 'مفيش أصناف مسجّلة في المخزن لسه.' + (canWrite ? ' ابدأ بـ«صنف جديد».' : ''))); return; }
     body.replaceChildren(...list.map(r => h('tr', { style: 'cursor:default' },
       h('td', { dir: 'ltr' }, r.code || ''),
-      h('td', {}, r.name || ''),
+      h('td', {}, (r.warehouse_name ? r.warehouse_name + ' · ' : '') + (r.name || '')),
       h('td', {}, r.category || '—'),
       h('td', {}, r.unit || '—'),
       h('td', { class: 'num' }, h('b', { style: r.below_min === true ? 'color:#b00020' : '' }, fmtNum(r.stock))),
@@ -16950,7 +16951,7 @@ async function pageParts(main) {
       h('td', {}, r.supplier || '—'),
       h('td', { class: 'num' }, r.last_cost == null ? '—' : fmtNum(r.last_cost, 2)),
       h('td', {}, r.below_min === true ? h('span', { class: 'badge', style: 'background:#F8CBAD' }, 'تحت الحد') : h('span', { class: 'badge', style: 'background:#C6EFCE' }, 'تمام')),
-      h('td', {}, canWrite ? h('div', { class: 'actions', style: 'margin:0' },
+      h('td', {}, rowWritable(r) ? h('div', { class: 'actions', style: 'margin:0' },
         h('button', { class: 'btn ghost sm', onclick: () => moveForm(r, 'out') }, 'صرف'),
         h('button', { class: 'btn ghost sm', onclick: () => moveForm(r, 'in') }, 'توريد'),
         h('button', { class: 'btn ghost sm', onclick: () => moves(r) }, 'الحركة')) : h('button', { class: 'btn ghost sm', onclick: () => moves(r) }, 'الحركة')))));
