@@ -1,11 +1,11 @@
 // عامل الخدمة: يجعل التطبيق قابلًا للتثبيت، ويخزّن الأصول الثابتة (JS/CSS/خطوط/أيقونات) حتى يفتح بسرعة
 // وعلى شبكة ضعيفة، ويعرض صفحة "لا يوجد اتصال" بدل صفحة خطأ المتصفح.
 // الصفحة نفسها بتتراجع من السيرفر كل مرة (فأي نشر جديد يظهر فوراً)، ونداءات /api/ ما بتتحفظش أبداً.
-const CACHE = 'ops-shell-824177';   // __BUILD__ بيستبدله السيرفر برقم بصمة البناء عند التقديم → كاش جديد مع كل نشر
+const CACHE = 'ops-shell-' + ((new URL(self.location.href)).searchParams.get('v') || '824177');   // 2026-12-21: الرقم كان ثابت والسيرفر بيقدّم sw.js كملف ثابت فالمعالج مش بيشتغل → الكاش مايتصفّرش أبدًا. دلوقتي بيتقري من ?v= في رابط التسجيل   // __BUILD__ بيستبدله السيرفر برقم بصمة البناء عند التقديم → كاش جديد مع كل نشر
 const OFFLINE = '/offline.html', GAME = '/boot-fail.js';   // const OFFLINE = '/offline.html', GAME = '/boot-fail.js';   // اللعبة تُخزَّن حتى تعمل والنت مقطوع
 const SHELL = [OFFLINE, GAME];
 const STATIC_DIR = /^\/(?:icons|fonts)\//;                 // مجلدات أصول ثابتة
-const STATIC_FILE = /^\/(?:app\.js|app\.[a-f0-9]{6,40}\.js|style\.css|boot-fail\.js|favicon\.ico)$/;
+const STATIC_FILE = /^\/(?:app\.[a-f0-9]{6,40}\.js|style\.css|boot-fail\.js|favicon\.ico)$/;   // 2026-12-21: app.js بالاسم المجرّد كان بيتخزن سنة immutable → أي صفحة قديمة تفضل على كود قديم
 const MAX_ASSETS = 80;
 const isStatic = (p) => STATIC_DIR.test(p) || STATIC_FILE.test(p);
 // التثبيت لا يفشل لو أصل واحد رجّع خطأ (بوابة/403): النسخة الجديدة يجب أن تتفعّل حتى تزيل القديمة

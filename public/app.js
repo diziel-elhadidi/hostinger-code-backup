@@ -11783,7 +11783,7 @@ async function swCheck() {
   if (swSafe()) swReload(); else swBar();
 }
 window.__dzSwCheck = swCheck;   // خطاف اختبار
-if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((r) => r.update().catch(() => {})).catch(() => {}); swCheck(); setInterval(() => { if (document.visibilityState === 'visible') swCheck(); }, 180000); });
+if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js?v=' + ((document.querySelector('script[src*="/app."]') || {}).src || '').replace(/^.*\/app\.([a-f0-9]{6,40})\.js.*$/, '$1'), { updateViaCache: 'none' }).then((r) => r.update().catch(() => {})).catch(() => {}); swCheck(); setInterval(() => { if (document.visibilityState === 'visible') swCheck(); }, 180000); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', () => { if (sessionStorage.getItem('dz-sw-reloaded')) { swBar(); return; } if (swSafe()) swReload(); else swBar(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && SWV.cur) swCheck(); });
 const standalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
