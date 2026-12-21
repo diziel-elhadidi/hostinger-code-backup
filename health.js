@@ -12,6 +12,8 @@ const TH = {
   backup_ok_days: 2, backup_warn_days: 7,
   procs_max: 3, db_warn_ms: 800
 };
+// 2026-12-21 (أمر main): دليل النسخة الحقيقي — sha الجيت مش بصمة ٣ ملفات.
+const BUILD_SHA = (() => { try { return String(require('node:child_process').execSync('git rev-parse HEAD', { cwd: __dirname, timeout: 2000 })).trim(); } catch (e) { return null; } })();
 const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'used_gb', 'quota_gb', 'measured_at', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops'];
 
 function lvl(ok, warn) { return ok ? 'ok' : (warn ? 'warn' : 'down'); }
@@ -186,7 +188,7 @@ function serve(ctx) {
   const d = cache.data, st = Object.values(d.checks).map((c) => c.status);
   const status = st.indexOf('down') >= 0 ? 'down' : (st.indexOf('warn') >= 0 ? 'degraded' : 'ok');
   const full = !!(ctx.url && ctx.url.searchParams.get('full') === '1' && ctx.adminOf && ctx.adminOf());
-  const out = { ok: status !== 'down', status, ts: new Date(d.at).toISOString(), checks: {} };
+  const out = { ok: status !== 'down', status, sha: BUILD_SHA ? BUILD_SHA.slice(0, 10) : null, ts: new Date(d.at).toISOString(), checks: {} };
   // بند ٤٧ (قرار ب): من غير جلسة موظف = الحالة بس
   if (!full && !(ctx.staffOf && ctx.staffOf())) delete out.checks;
   for (const [k, v] of Object.entries(out.checks ? d.checks : {})) {
@@ -198,4 +200,4 @@ function serve(ctx) {
   return true;
 }
 
-module.exports = { serve, collect, TH, CACHE_MS, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck } };
+module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck } };
