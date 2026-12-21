@@ -159,7 +159,7 @@ function syncQuotes(nowIso) {
   let rows = [];
   try { rows = D.db.prepare('SELECT code, offer, supplier, status, deadline, requested_by, requested_name, requested_at, replied_at, price FROM supplier_quotes').all(); } catch (e) { return { ok: false, reason: 'supplier_quotes غير موجود' }; }
   const names = new Map();
-  try { for (const p of D.db.prepare('SELECT code, name FROM parties').all()) names.set(p.code, p.name); } catch (e) {}
+  try { for (const p of D.db.prepare('SELECT code, name FROM parties WHERE 1=1' + D.noTest('parties')).all()) names.set(p.code, p.name); } catch (e) {}
   let open = 0, closed = 0, changed = 0;
   for (const q of rows) {
     const before = sqRow(q.code);

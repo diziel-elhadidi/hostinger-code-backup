@@ -96,7 +96,7 @@ function matchScope(scope, lanes) {
 // الخطوط اللي بنشحن عليها فعلاً: آخر ٣٠٠ طلب مسجّل
 function lanes() {
   try {
-    const rows = D.db.prepare("SELECT from_place, to_place FROM offers WHERE COALESCE(from_place,'')<>'' AND COALESCE(to_place,'')<>'' ORDER BY id DESC LIMIT 300").all();
+    const rows = D.db.prepare("SELECT from_place, to_place FROM offers WHERE COALESCE(from_place,'')<>'' AND COALESCE(to_place,'')<>''" + D.noTest('offers') + " ORDER BY id DESC LIMIT 300").all();
     return rows.map((r) => ({ from: r.from_place, to: r.to_place }));
   } catch (e) { return []; }
 }

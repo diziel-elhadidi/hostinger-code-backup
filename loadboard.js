@@ -190,7 +190,7 @@ function create(b, u) {
 // إشعار الملاك اللي عربياتهم مطابقة بس — مش كل الملاك
 function notifyMatchingOwners(load, u) {
   try {
-    const trucks = D.db.prepare('SELECT code, head_plate, type, body_type, tons, payload_tons, status, supplier, owner1, owner2 FROM trucks').all();
+    const trucks = D.db.prepare('SELECT code, head_plate, type, body_type, tons, payload_tons, status, supplier, owner1, owner2 FROM trucks WHERE 1=1' + D.noTest('trucks')).all();
     const parties = new Set();
     for (const t of trucks) { if (matchTruck(load, t).ok) { for (const k of ['supplier', 'owner1', 'owner2']) if (t[k]) parties.add(String(t[k])); } }
     for (const pc of parties) {

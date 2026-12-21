@@ -135,7 +135,7 @@ function lastResult(code) {
 function pending() {
   const g = gate();
   let rows = [];
-  try { rows = D.db.prepare("SELECT code,name,type,supplier_class,approval,status FROM parties WHERE COALESCE(approval,'')<>'معتمد' AND COALESCE(type,'')<>'' ORDER BY id DESC LIMIT 300").all(); } catch (e) { rows = []; }
+  try { rows = D.db.prepare("SELECT code,name,type,supplier_class,approval,status FROM parties WHERE COALESCE(approval,'')<>'معتمد' AND COALESCE(type,'')<>''" + D.noTest('parties') + " ORDER BY id DESC LIMIT 300").all(); } catch (e) { rows = []; }
   const out = rows.map((p) => { const v = lastResult(p.code); return Object.assign({}, p, { verify: v ? v.verdict : null, checked_at: v ? v.checked_at : null, reasons: v ? v.reasons : [] }); });
   return { gate: g, rows: out };
 }

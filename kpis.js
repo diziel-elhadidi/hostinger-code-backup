@@ -15,7 +15,7 @@ let _dbm = null, _dbmAt = 0;
 function deliverByMap() {
   if (_dbm && Date.now() - _dbmAt < 60000) return _dbm;
   const m = new Map();
-  try { for (const r of D.db.prepare("SELECT code, deliver_by FROM offers WHERE deliver_by IS NOT NULL AND deliver_by<>''").all()) m.set(String(r.code), ymd(r.deliver_by)); } catch (e) { }
+  try { for (const r of D.db.prepare("SELECT code, deliver_by FROM offers WHERE deliver_by IS NOT NULL AND deliver_by<>''" + D.noTest('offers')).all()) m.set(String(r.code), ymd(r.deliver_by)); } catch (e) { }
   _dbm = m; _dbmAt = Date.now(); return m;
 }
 function onTimeOf(o, m) {
