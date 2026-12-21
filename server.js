@@ -4037,7 +4037,7 @@ function serveStatic(req, res, url) {
     const _k = /diziel-(client|partner|staff)/.exec(pth)[1];
     let _u = '';
     try {
-      _u = require('./dlalias').target(require('./apkpage').registry(), _k);
+      _u = require('./dlalias').targetOrDisk(require('./apkpage').registry(), _k);
     } catch (e) { console.error('dl-alias:', e && e.message); }
     if (_u) { res.writeHead(302, Object.assign(SEC(false), { Location: _u, 'Cache-Control': 'no-store' })); return res.end(); }
     res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }));
