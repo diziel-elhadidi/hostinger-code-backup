@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93983,
+   "ui": 94080,
    "enum": 1
   },
   "counts": {
@@ -98030,6 +98030,491 @@
   "ui.93982": {
    "ar": "— الحقل:",
    "en": "— field:",
+   "src": "ui"
+  },
+  "ui.93983": {
+   "ar": "— رسالة",
+   "en": "— a message",
+   "src": "ui"
+  },
+  "ui.93984": {
+   "ar": "ك.ب)",
+   "en": "KB)",
+   "src": "ui"
+  },
+  "ui.93985": {
+   "ar": "تعذّر تحميل الأقسام",
+   "en": "Could not load the sections",
+   "src": "ui"
+  },
+  "ui.93986": {
+   "ar": "اتسجلت الشكوى",
+   "en": "The complaint was recorded",
+   "src": "ui"
+  },
+  "ui.93987": {
+   "ar": "اتسجل الاقتراح",
+   "en": "The suggestion was recorded",
+   "src": "ui"
+  },
+  "ui.93988": {
+   "ar": "اتحدث الاقتراح",
+   "en": "The suggestion was updated",
+   "src": "ui"
+  },
+  "ui.93989": {
+   "ar": "اتحدثت الشكوى",
+   "en": "The complaint was updated",
+   "src": "ui"
+  },
+  "ui.93990": {
+   "ar": "مثال: تأخير في التسليم / تعامل السائق",
+   "en": "e.g. a delivery delay / driver conduct",
+   "src": "ui"
+  },
+  "ui.93991": {
+   "ar": "اكتب التفاصيل: ما الذي حدث، ومتى، ومَن المعني",
+   "en": "Write the details: what happened, when, and who is involved",
+   "src": "ui"
+  },
+  "ui.93992": {
+   "ar": "تسجيل الشكوى",
+   "en": "Record the complaint",
+   "src": "ui"
+  },
+  "ui.93993": {
+   "ar": "تحسين",
+   "en": "Improvement",
+   "src": "ui"
+  },
+  "ui.93994": {
+   "ar": "شكوى إجراء",
+   "en": "A process complaint",
+   "src": "ui"
+  },
+  "ui.93995": {
+   "ar": "فكرة جديدة",
+   "en": "A new idea",
+   "src": "ui"
+  },
+  "ui.93996": {
+   "ar": "عنوان الاقتراح",
+   "en": "The suggestion title",
+   "src": "ui"
+  },
+  "ui.93997": {
+   "ar": "اكتب الاقتراح والسبب والفايدة المتوقعة",
+   "en": "Write the suggestion, the reason and the expected benefit",
+   "src": "ui"
+  },
+  "ui.93998": {
+   "ar": "إرسال الاقتراح",
+   "en": "Send the suggestion",
+   "src": "ui"
+  },
+  "ui.93999": {
+   "ar": "الرد على صاحب الاقتراح",
+   "en": "The reply to the suggester",
+   "src": "ui"
+  },
+  "ui.94000": {
+   "ar": "الرد:",
+   "en": "The reply:",
+   "src": "ui"
+  },
+  "ui.94001": {
+   "ar": "الحل أو القرار",
+   "en": "The resolution or decision",
+   "src": "ui"
+  },
+  "ui.94002": {
+   "ar": "بحث بالكود أو الاسم…",
+   "en": "Search by code or name…",
+   "src": "ui"
+  },
+  "ui.94003": {
+   "ar": "العجز والشكاوي والاقتراحات",
+   "en": "Shortages, complaints and suggestions",
+   "src": "ui"
+  },
+  "ui.94004": {
+   "ar": "عجز التحصيل + عجز البضاعة + الشكاوي + الاقتراحات",
+   "en": "Collection shortage + cargo shortage + complaints + suggestions",
+   "src": "ui"
+  },
+  "ui.94005": {
+   "ar": "كل ما يخص حسابك فقط: المستحق عليك، وعجز بضاعة رحلاتك، وشكاويك واقتراحاتك.",
+   "en": "Only what concerns your account: what you owe, the cargo shortage on your trips, and your complaints and suggestions.",
+   "src": "ui"
+  },
+  "ui.94006": {
+   "ar": "عجز التحصيل",
+   "en": "Collection shortage",
+   "src": "ui"
+  },
+  "ui.94007": {
+   "ar": "عجز البضاعة",
+   "en": "Cargo shortage",
+   "src": "ui"
+  },
+  "ui.94008": {
+   "ar": "الشكاوي",
+   "en": "Complaints",
+   "src": "ui"
+  },
+  "ui.94009": {
+   "ar": "الاقتراحات",
+   "en": "Suggestions",
+   "src": "ui"
+  },
+  "ui.94010": {
+   "ar": "أقدم فاتورة",
+   "en": "The oldest invoice",
+   "src": "ui"
+  },
+  "ui.94011": {
+   "ar": "إجمالي العجز",
+   "en": "Total shortage",
+   "src": "ui"
+  },
+  "ui.94012": {
+   "ar": "آخر دفعة",
+   "en": "The last payment",
+   "src": "ui"
+  },
+  "ui.94013": {
+   "ar": "الفرق (طن)",
+   "en": "The difference (tonnes)",
+   "src": "ui"
+  },
+  "ui.94014": {
+   "ar": "مفتوحة منذ (يوم)",
+   "en": "Open for (days)",
+   "src": "ui"
+  },
+  "ui.94015": {
+   "ar": "مقدّم الاقتراح",
+   "en": "The suggester",
+   "src": "ui"
+  },
+  "ui.94016": {
+   "ar": "<span>وضع العرض — <b>هذه بيانات تجريبية</b> وليست حقيقية</span>",
+   "en": "<span>A demo mode — <b>this is test data</b>, not real</span>",
+   "src": "ui"
+  },
+  "ui.94017": {
+   "ar": "إلغاء وضع العرض",
+   "en": "Exit demo mode",
+   "src": "ui"
+  },
+  "ui.94018": {
+   "ar": "تعذر تحميل الملف — اتحقق من الاتصال.",
+   "en": "Could not load the file — check the connection.",
+   "src": "ui"
+  },
+  "ui.94019": {
+   "ar": "المتصفح غير قادر على عرض هذه الصورة.",
+   "en": "The browser cannot display this image.",
+   "src": "ui"
+  },
+  "ui.94020": {
+   "ar": "🔒 المستند اتقفل مؤقتًا — الرجوع للنافذة يفتحه تاني.",
+   "en": "🔒 The document is temporarily locked — returning to the window opens it again.",
+   "src": "ui"
+  },
+  "ui.94021": {
+   "ar": "محتوى محمي — ممنوع التصوير أو التنزيل",
+   "en": "Protected content — screenshotting and downloading are not allowed",
+   "src": "ui"
+  },
+  "ui.94022": {
+   "ar": "فتح في تبويب",
+   "en": "Open in a tab",
+   "src": "ui"
+  },
+  "ui.94023": {
+   "ar": "اتعتمد المستند",
+   "en": "The document was approved",
+   "src": "ui"
+  },
+  "ui.94024": {
+   "ar": "سبب الرفض؟",
+   "en": "The reason for rejection?",
+   "src": "ui"
+  },
+  "ui.94025": {
+   "ar": "بنقرا الصفحات… الاستمارة هتتحدّث لوحدها",
+   "en": "Reading the pages… the form updates by itself",
+   "src": "ui"
+  },
+  "ui.94026": {
+   "ar": "هذا الملف يحتاج قراءة صور، وهي غير مفعَّلة بعد",
+   "en": "This file needs image reading, which is not enabled yet",
+   "src": "ui"
+  },
+  "ui.94027": {
+   "ar": "اختار حقل واحد على الأقل",
+   "en": "Choose at least one field",
+   "src": "ui"
+  },
+  "ui.94028": {
+   "ar": "هذا التاريخ ينتهي خلال",
+   "en": "This date expires within",
+   "src": "ui"
+  },
+  "ui.94029": {
+   "ar": "يومًا — علّم على الإقرار أدناه الحقول قبل الحفظ.",
+   "en": "days — tick the acknowledgement below the fields before saving.",
+   "src": "ui"
+  },
+  "ui.94030": {
+   "ar": "حُفظت الحقول التي وافقت عليها",
+   "en": "The fields you agreed to were saved",
+   "src": "ui"
+  },
+  "ui.94031": {
+   "ar": "اتنسخ الرابط",
+   "en": "The link was copied",
+   "src": "ui"
+  },
+  "ui.94032": {
+   "ar": "«${spec.title}» اتجهز",
+   "en": "«${spec.title}» is ready",
+   "src": "ui"
+  },
+  "ui.94033": {
+   "ar": "تنزيل الأصل بالبايت زي ما اترفع",
+   "en": "Download the original byte for byte as uploaded",
+   "src": "ui"
+  },
+  "ui.94034": {
+   "ar": "OP-2026-000 أو اتركه فاضي",
+   "en": "OP-2026-000, or leave it empty",
+   "src": "ui"
+  },
+  "ui.94035": {
+   "ar": "${shown < d.total ? shown + ' ' + T('من') + ' ' + d.total : d.total} ${T('مستند')}${d.total_size ? ' • ' + fmtSize(d.total_size) : ''}${st.q || st.type || st.from || st.to || st.fav || st.tag || st.section ? ' ' + T('(نتيجة الفلتر)') : ''}${d.favorites ? ' • ' + d.favorites + ' ' + T('في المفضلة') : ''}",
+   "en": "${shown < d.total ? shown + ' ' + T('من') + ' ' + d.total : d.total} ${T('مستند')}${d.total_size ? ' • ' + fmtSize(d.total_size) : ''}",
+   "src": "ui"
+  },
+  "ui.94036": {
+   "ar": "لن يُخزَّن",
+   "en": "It will not be stored",
+   "src": "ui"
+  },
+  "ui.94037": {
+   "ar": "بيعمل معاينة…",
+   "en": "Previewing…",
+   "src": "ui"
+  },
+  "ui.94038": {
+   "ar": "تم — الأصل محفوظ",
+   "en": "Done — the original is saved",
+   "src": "ui"
+  },
+  "ui.94039": {
+   "ar": "كمّل مشاركة الموقع",
+   "en": "Complete sharing your location",
+   "src": "ui"
+  },
+  "ui.94040": {
+   "ar": "تم حفظ تاريخ الانتهاء",
+   "en": "The expiry date was saved",
+   "src": "ui"
+  },
+  "ui.94041": {
+   "ar": "الرفع اختياري، وتقدر تكمّل شغلك من غيره. PDF أو صورة، حتى 8 ميجا.",
+   "en": "Uploading is optional, and you can continue without it. PDF or an image, up to 8 MB.",
+   "src": "ui"
+  },
+  "ui.94042": {
+   "ar": "تاريخ الانتهاء (اختياري)",
+   "en": "Expiry date (optional)",
+   "src": "ui"
+  },
+  "ui.94043": {
+   "ar": "مستنداتي (اختيارية)",
+   "en": "My documents (optional)",
+   "src": "ui"
+  },
+  "ui.94044": {
+   "ar": "الشركة تطلب هذه المستندات من كل السائقين. وهي الآن اختيارية، ولن تتأخر رحلتك إن كانت ناقصة.",
+   "en": "The company asks every driver for these documents. They are optional now, and your trip will not be delayed if they are missing.",
+   "src": "ui"
+  },
+  "ui.94045": {
+   "ar": "لم ترفعه بعد",
+   "en": "Not uploaded yet",
+   "src": "ui"
+  },
+  "ui.94046": {
+   "ar": "بحث باسم السواق أو الموبايل",
+   "en": "Search by the driver's name or mobile",
+   "src": "ui"
+  },
+  "ui.94047": {
+   "ar": "فيه مستند ناقص",
+   "en": "A document is missing",
+   "src": "ui"
+  },
+  "ui.94048": {
+   "ar": "منتهي أو قرب ينتهي",
+   "en": "Expired or about to expire",
+   "src": "ui"
+  },
+  "ui.94049": {
+   "ar": "سبب الرفض (لو هترفض)",
+   "en": "The reason for rejection (if you reject)",
+   "src": "ui"
+  },
+  "ui.94050": {
+   "ar": "حفظ تاريخ الانتهاء",
+   "en": "Save the expiry date",
+   "src": "ui"
+  },
+  "ui.94051": {
+   "ar": "لا سائقين مطابقين",
+   "en": "No matching drivers",
+   "src": "ui"
+  },
+  "ui.94052": {
+   "ar": "مستندات السواقين",
+   "en": "Driver documents",
+   "src": "ui"
+  },
+  "ui.94053": {
+   "ar": "هذه المستندات مطلوبة من كل السائقين لكنها اختيارية الآن. الأصفر: قارب على الانتهاء (خلال",
+   "en": "These documents are required from every driver but are optional now. Yellow: about to expire (within",
+   "src": "ui"
+  },
+  "ui.94054": {
+   "ar": "يوم). الأحمر: منتهي.",
+   "en": "days). Red: expired.",
+   "src": "ui"
+  },
+  "ui.94055": {
+   "ar": "سعر وعرض",
+   "en": "Price and quote",
+   "src": "ui"
+  },
+  "ui.94056": {
+   "ar": "التقدير وطلب عرض سعر",
+   "en": "The estimate and requesting a quote",
+   "src": "ui"
+  },
+  "ui.94057": {
+   "ar": "تحميل وتشغيل",
+   "en": "Loading and operations",
+   "src": "ui"
+  },
+  "ui.94058": {
+   "ar": "حساب وكلمة سر",
+   "en": "Account and password",
+   "src": "ui"
+  },
+  "ui.94059": {
+   "ar": "الدخول وتغيير كلمة السر",
+   "en": "Signing in and changing the password",
+   "src": "ui"
+  },
+  "ui.94060": {
+   "ar": "تأخير أو مشكلة في شحنة",
+   "en": "A delay or a problem with a shipment",
+   "src": "ui"
+  },
+  "ui.94061": {
+   "ar": "موردين",
+   "en": "Suppliers",
+   "src": "ui"
+  },
+  "ui.94062": {
+   "ar": "انضمام مورد أو صاحب شحنة",
+   "en": "A supplier or shipper joining",
+   "src": "ui"
+  },
+  "ui.94063": {
+   "ar": "اكتب سؤالك بنفسك",
+   "en": "Type your own question",
+   "src": "ui"
+  },
+  "ui.94064": {
+   "ar": "<button class=\"dzav-fab\" type=\"button\" aria-label=\"اسأل المحرك — مساعد ديزل\" aria-expanded=\"false\" aria-controls=\"dzav-panel\">",
+   "en": "<button class=\"dzav-fab\" type=\"button\" aria-label=\"Ask the engine — Diziel assistant\" aria-expanded=\"false\" aria-controls=\"dzav-panel\">?</button>",
+   "src": "ui"
+  },
+  "ui.94065": {
+   "ar": "المتصفح ده مش بيدعم الصوت — الكلام مكتوب تحت.",
+   "en": "This browser does not support audio — the speech is written below.",
+   "src": "ui"
+  },
+  "ui.94066": {
+   "ar": "اختار محتاج إيه، والوكيل المسؤول هيطلعلك ويشرحلك.",
+   "en": "Choose what you need, and the responsible agent will appear and explain.",
+   "src": "ui"
+  },
+  "ui.94067": {
+   "ar": "كلم حد على واتساب",
+   "en": "Talk to someone on WhatsApp",
+   "src": "ui"
+  },
+  "ui.94068": {
+   "ar": "اكتب سؤالك تحت بالعامية، وأنا أدور في الدليل وأجيب لك نفس الكلام.",
+   "en": "Type your question below in everyday language, and I will search the guide and bring you the same wording.",
+   "src": "ui"
+  },
+  "ui.94069": {
+   "ar": "اختار تاني",
+   "en": "Choose again",
+   "src": "ui"
+  },
+  "ui.94070": {
+   "ar": "افتح الكارت في الدليل",
+   "en": "Open the card in the guide",
+   "src": "ui"
+  },
+  "ui.94071": {
+   "ar": "اتغيرت الحالة إلى",
+   "en": "The status changed to",
+   "src": "ui"
+  },
+  "ui.94072": {
+   "ar": "ماحصلش التغيير",
+   "en": "The change did not happen",
+   "src": "ui"
+  },
+  "ui.94073": {
+   "ar": "البند *",
+   "en": "The item *",
+   "src": "ui"
+  },
+  "ui.94074": {
+   "ar": "ما يحتاج متابعة",
+   "en": "Needs follow-up",
+   "src": "ui"
+  },
+  "ui.94075": {
+   "ar": "الجهة",
+   "en": "The entity",
+   "src": "ui"
+  },
+  "ui.94076": {
+   "ar": "جوجل / أوراكل / مكتب محاماة…",
+   "en": "Google / Oracle / a law firm…",
+   "src": "ui"
+  },
+  "ui.94077": {
+   "ar": "مين بيتابع",
+   "en": "Who follows it up",
+   "src": "ui"
+  },
+  "ui.94078": {
+   "ar": "آخر إجراء",
+   "en": "The last action",
+   "src": "ui"
+  },
+  "ui.94079": {
+   "ar": "آخر خطوة اتعملت",
+   "en": "The last step taken",
    "src": "ui"
   }
  }
