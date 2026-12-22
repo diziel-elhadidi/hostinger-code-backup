@@ -98,7 +98,7 @@ function sweepDeadlines() {
     const ins = D.db.prepare('INSERT OR IGNORE INTO collect_log (party, invoice, cur, stage, due, days_late, at, by_user, note) VALUES (?,?,?,?,?,?,?,?,?)').run('INS', r.code, r.cur, ds.state, String(r.deadline || ''), 0, now(), 'النظام', null);
     if (!ins.changes) continue; sent++;
     const ids = NT.staffExact(['admin', 'acc_mgr', 'operations']);
-    try { NT.safe(() => NT.notify(ids, { title: 'مطالبة تأمين: ' + ds.state, body: 'المطالبة ' + r.claim_no + ' (' + r.company + ') — ' + ds.state + (r.deadline ? ' — المهلة ' + r.deadline : '') + ' — ' + r.amount + ' ' + (r.cur || 'EGP'), url: '/staff/#/insurance', tag: 'insdl-' + r.code })); } catch (e) {}
+    try { NT.safe(() => NT.notify(ids, { title: 'مطالبة تأمين: ' + ds.state, body: 'المطالبة ' + r.claim_no + ' (' + r.company + ') — ' + ds.state + (r.deadline ? ' — المهلة ' + r.deadline : '') + ' — ' + r.amount + ' ' + (r.cur || 'EGP'), url: '/staff/#/insurance', tag: 'insdl-' + r.code, type: 'insurance' })); } catch (e) {}
   }
   return { ok: true, checked: rows.length, sent: sent };
 }
