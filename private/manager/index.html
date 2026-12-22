@@ -48,6 +48,15 @@
   </section>
 
   <section>
+    <h2>تقاريره (الفترة المختارة)</h2>
+    <table>
+      <thead><tr><th>الموظف</th><th>خلصت</th><th>مفتوحة</th><th>متأخرة</th><th>نقلات مسلّمة</th><th>نقلات جارية</th><th>متابعات</th><th>الإنتاجية</th></tr></thead>
+      <tbody id="reports"></tbody>
+    </table>
+    <p class="muted" id="repNote"></p>
+  </section>
+
+  <section>
     <h2>فريقي</h2>
     <table>
       <thead><tr><th>الموظف</th><th>مهام مفتوحة</th><th>متأخرة</th><th>خلصت (30 يوم)</th><th>نقلات جارية</th><th>اتسلّمت</th><th>متابعات</th><th>آخر حركة</th></tr></thead>
@@ -129,6 +138,13 @@ async function load() {
       <td>${num(m.tasks_done)}</td><td>${num(m.ops_active)}</td><td>${num(m.ops_delivered)}</td>
       <td>${num(m.followups_open)}</td><td class="muted" title="${m.last_action ? ACT(m.last_action.action).en : ''}">${fmtWhen(m.last_action)}${m.last_action ? ' · ' + ACT(m.last_action.action).ar : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">مفيش أعضاء في قسمك</td></tr>';
     $('teamNote').textContent = 'الأرقام من المهام والنقلات والمتابعات المسجلة على النظام.';
+    // UJ-MGR-2: التقرير نفسه — كان فيه مسار manager/reports على السيرفر ومفيش شاشة بتناديه
+    const rep = await api('manager/reports?from=' + encodeURIComponent(p.from) + '&to=' + encodeURIComponent(p.to));
+    $('reports').innerHTML = (rep.rows || []).map((m) => `<tr>
+      <td>${m.name}</td><td>${num(m.tasks_done)}</td><td>${num(m.tasks_open)}</td><td class="${m.tasks_overdue > 0 ? 'bad' : ''}">${num(m.tasks_overdue)}</td>
+      <td>${num(m.ops_delivered)}</td><td>${num(m.ops_active)}</td><td>${num(m.followups_open)}</td>
+      <td>${m.productivity == null ? '—' : m.productivity + '%'}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">مفيش بيانات في الفترة دي</td></tr>';
+    $('repNote').textContent = 'من ' + fmtDate(rep.from) + ' إلى ' + fmtDate(rep.to) + ' — ' + (rep.note || '');
     $('delegate').innerHTML = s.team.filter((m) => !m.lead).map((m) => `<option value="${m.username}">${m.name}</option>`).join('');
     $('from').value = ''; $('to').value = '';
     $('scope').innerHTML = s.scopes.map((x) => `<option value="${x.key}">${x.label}</option>`).join('');
