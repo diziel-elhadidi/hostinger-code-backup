@@ -37,7 +37,7 @@ function call(method, url, opt) {
   });
 }
 
-const FULL = { from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 20, truck_type: 'تريلا', cargo: 'حديد', deliver_by: '2026-12-30', from_lat: 30.04, from_lng: 31.24, to_lat: 31.20, to_lng: 29.92, calc: 'بالوزن (طن)', ins_type: 'uninsured', pay_terms: 'فوري', need_waybill: 'لا', unit: 'طن' };
+const FULL = { from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 20, truck_type: 'تريلا', cargo: 'حديد', deliver_by: '2026-12-30', from_lat: 30.04, from_lng: 31.24, to_lat: 31.20, to_lng: 29.92, calc: 'بالوزن (طن)', ins_type: 'uninsured', pay_terms: 'فوري', need_waybill: 'لا', unit: 'طن', unload_papers: 'تسليم واتساب' };
 
 (async () => {
   const P_PEND = 'CD-UJ05P', P_OK = 'CD-UJ05A';
