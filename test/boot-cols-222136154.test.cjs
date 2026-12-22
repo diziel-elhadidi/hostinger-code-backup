@@ -21,6 +21,7 @@ for (const [t, c] of [['agents', 'national_id'], ['task', 'agreed']]) {
 }
 const pre = (t) => raw.prepare('PRAGMA table_info("' + t + '")').all().map((r) => r.name);
 const preAgents = pre('agents'), preTask = pre('task');
+try { raw.prepare("INSERT INTO task(code,title,status) VALUES(?,?,?)").run('BOOTCOLS-T1','بند تعبئة الاختبار','مفتوح'); } catch (e) { console.log('تنبيه: صف task قبل الإقلاع فشل — ' + e.message); }
 raw.close();
 
 // ٢) الإقلاع
@@ -33,6 +34,15 @@ ok(preAgents.indexOf('national_id') < 0, 'قبل الإقلاع: agents.national
 ok(preTask.indexOf('agreed') < 0, 'قبل الإقلاع: task.agreed ناقص (زي برود)');
 ok(cols('agents').indexOf('national_id') >= 0, 'بعد الإقلاع: agents.national_id اتضاف لوحده');
 ok(cols('task').indexOf('agreed') >= 0, 'بعد الإقلاع: task.agreed اتضاف لوحده');
+
+// ٢ب) task.agreed بيتعبّى من title، وباقي الأعمدة بتفضل NULL (صفر تعبئة)
+const trow = D.db.prepare("SELECT title, agreed FROM task WHERE code='BOOTCOLS-T1'").get();
+ok(!!trow && trow.agreed === trow.title, 'task.agreed اتعبّى من title', trow ? String(trow.agreed) : 'لا صف');
+try {
+  D.db.prepare("INSERT INTO agents(code,name,status) VALUES(?,?,?)").run('BOOTCOLS-A1', 'وكيل من غير رقم قومي', 'نشط');
+  const arow = D.db.prepare("SELECT national_id FROM agents WHERE code='BOOTCOLS-A1'").get();
+  ok(!!arow && arow.national_id === null, 'agents.national_id nullable — صفر تعبئة', arow ? String(arow.national_id) : 'لا صف');
+} catch (e) { ok(false, 'agents.national_id nullable — صفر تعبئة', e.message); }
 
 // ٣) createFromSignup بعد الإضافة
 D.db.prepare("INSERT INTO users(username,role,name,active) VALUES(?,?,?,1)").run("bootcols_u1","sales","مستخدم تيست");
