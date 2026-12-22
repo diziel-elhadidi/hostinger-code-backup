@@ -24,8 +24,17 @@ const ORDER = [KIND.inst_inv, KIND.inst_cn, KIND.inst_dn, KIND.inst_due, KIND.in
 // لو الموديول لسه مش مدموج على الفرع ده، بنرجع لإعداد settings بنفس الافتراضي invoice_on_contract (مفيش افتراضيين مختلفين).
 const INSTALL_MODES = ['on_pay', 'invoice_on_contract', 'on_due_and_pay', 'off'];
 const INSTALL_DEFAULT = 'invoice_on_contract';
+let _imWarned = false;
 function installModeOf() {
-  try { const IM = require('./installmode'); if (IM && typeof IM.plan === 'function') { const m = String((IM.plan() || {}).mode || ''); if (INSTALL_MODES.includes(m)) return m; } } catch (e) { /* الموديول مش موجود على الفرع ده */ }
+  // try/catch صريح: لو فرع installmode.js ماتدمجش قبل الفرع ده، require هيفشل — بنرجع للإعداد ونطبع تحذير مرة واحدة بس
+  // (مش مع كل قيد) عشان الفرق يبان في اللوج بدل ما الافتراضي يختلف بصمت. الفرعين لازم يتدمجوا في نفس النشر.
+  try {
+    const IM = require('./installmode');
+    if (IM && typeof IM.plan === 'function') { const m = String((IM.plan() || {}).mode || ''); if (INSTALL_MODES.includes(m)) return m; }
+    if (!_imWarned) { _imWarned = true; try { console.warn('[journal] installmode موجود بس plan() مش راجع وضع معروف — رجعنا لإعداد settings'); } catch (e) { /* لا */ } }
+  } catch (e) {
+    if (!_imWarned) { _imWarned = true; try { console.warn('[journal] installmode.js مش متحمّل (' + ((e && e.message) || '') + ') — وضع قيود التقسيط بيتقرا من settings. لازم فرعي installmode وقيود التقسيط يتدمجوا في نفس النشر.'); } catch (e2) { /* لا */ } }
+  }
   let v = ''; try { v = String((D.getSettings() || {}).install_ledger_mode || ''); } catch (e) { v = ''; }
   return INSTALL_MODES.includes(v) ? v : INSTALL_DEFAULT;
 }
