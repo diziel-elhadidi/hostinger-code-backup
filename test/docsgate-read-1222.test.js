@@ -13,6 +13,7 @@ db.exec('CREATE TABLE trucks (code TEXT PRIMARY KEY, insurance_doc_id INTEGER)')
 db.exec('CREATE TABLE drivers (code TEXT PRIMARY KEY, face_ref_doc TEXT, face_ref_approved TEXT)');
 db.exec('CREATE TABLE truck_doc_status (truck TEXT, kind TEXT, state TEXT, doc_id INTEGER)');
 db.exec('CREATE TABLE truck_licences (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT, status TEXT, version INTEGER)');
+db.exec('CREATE TABLE documents (code TEXT PRIMARY KEY)');
 
 const settings = { docs_gate_enforce: true };
 const dbPath = require.resolve('../db');
@@ -29,7 +30,7 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('ok   - ' + m); } else { fail++; console.log('FAIL - ' + m); } };
 const fields = (t, d) => (LG.docsIssues(t || null, d || null) || []).map((i) => i.field);
 const has = (t, d, f) => fields(t, d).indexOf(f) >= 0;
-const wipe = () => { for (const tb of ['attachments', 'trucks', 'drivers', 'truck_doc_status', 'truck_licences']) db.exec('DELETE FROM ' + tb); };
+const wipe = () => { for (const tb of ['attachments', 'trucks', 'drivers', 'truck_doc_status', 'truck_licences', 'documents']) db.exec('DELETE FROM ' + tb); };
 const att = (entity, code, kind, review) => db.prepare('INSERT INTO attachments(entity,ref_code,kind,review) VALUES(?,?,?,?)').run(entity, code, kind, review == null ? null : review);
 const truck = (code, insDoc) => db.prepare('INSERT INTO trucks(code,insurance_doc_id) VALUES(?,?)').run(code, insDoc == null ? null : insDoc);
 const driver = (code, doc, appr) => db.prepare('INSERT INTO drivers(code,face_ref_doc,face_ref_approved) VALUES(?,?,?)').run(code, doc == null ? null : doc, appr == null ? null : appr);
@@ -101,6 +102,25 @@ wipe();
 driver('DR-F4', null, null);
 att('drivers', 'DR-F4', 'وش', 'معتمد');
 ok(!has(null, 'DR-F4', 'doc_face'), 'صورة الوش: النوع «وش» المعتمد بيتقري زي «صورة وجه»');
+
+// ===== ٣-ب) صورة الوش من مستودع المستندات (مسار شاشة اعتماد الصور): المرجع لازم يتحل لصف موجود =====
+wipe();
+driver('DR-D1', 'DOC-01841', 'حساب الاعتماد — Instinct — 2026-12-21');
+ok(has(null, 'DR-D1', 'doc_face'), 'صورة الوش: رقم مستند مش موجود في مستودع المستندات = مرفوض');
+db.prepare("INSERT INTO documents(code) VALUES('DOC-01841')").run();
+ok(!has(null, 'DR-D1', 'doc_face'), 'صورة الوش: رقم مستند موجود في المستودع + اعتماد مسجّل = بتعدي');
+db.prepare("UPDATE drivers SET face_ref_approved='' WHERE code='DR-D1'").run();
+ok(has(null, 'DR-D1', 'doc_face'), 'صورة الوش: المستند موجود من غير اعتماد مسجّل = مرفوض');
+
+// ===== ٣-ج) تطبيع نوع المستند: «التأمين» = «تأمين» =====
+wipe();
+driver('DR-N1', null, null);
+att('drivers', 'DR-N1', 'التأمين', 'معتمد');
+ok(!has(null, 'DR-N1', 'doc_insurance'), 'تأمين السواق: النوع «التأمين» بيتقري زي «تأمين»');
+wipe();
+truck('TR-N1', null);
+att('trucks', 'TR-N1', 'تأمين', 'معتمد');
+ok(!has('TR-N1', null, 'doc_insurance'), 'تأمين العربية: النوع «تأمين» بيتقري زي «التأمين»');
 
 // ===== ٤) السجل التجاري / البطاقة — مرفق معتمد =====
 wipe();
