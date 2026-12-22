@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93350,
+   "ui": 93460,
    "enum": 1
   },
   "counts": {
@@ -94865,6 +94865,556 @@
   "ui.93349": {
    "ar": "توقيع العقد",
    "en": "Contract signing",
+   "src": "ui"
+  },
+  "ui.93350": {
+   "ar": "التوقيع بيتم على نسخة ثابتة من العقد — بعد التوقيع مفيش تعديل",
+   "en": "The signature is on a fixed copy of the contract — no editing after signing",
+   "src": "ui"
+  },
+  "ui.93351": {
+   "ar": "١) اطلب كود التوقيع",
+   "en": "1) Request the signing code",
+   "src": "ui"
+  },
+  "ui.93352": {
+   "ar": "الكود بيتبعت على حسابك في التطبيق. مدة صلاحية الكود بتتحدد من الإعدادات.",
+   "en": "The code is sent to your account in the app. The code's validity period is set from settings.",
+   "src": "ui"
+  },
+  "ui.93353": {
+   "ar": "رقم العقد",
+   "en": "Contract number",
+   "src": "ui"
+  },
+  "ui.93354": {
+   "ar": "ابعت الكود",
+   "en": "Send the code",
+   "src": "ui"
+  },
+  "ui.93355": {
+   "ar": "٢) وقّع",
+   "en": "2) Sign",
+   "src": "ui"
+  },
+  "ui.93356": {
+   "ar": "اكتب اسمك الكامل زي ما هو في العقد، والكود اللي وصلك. التوقيع بيتم على النسخة اللي اتبعتتلك — لو العقد اتغيّر، الطلب بيترفض.",
+   "en": "Write your full name exactly as it appears in the contract, and the code you received. The signature is on the copy sent to you — if the contract changes, the request restarts.",
+   "src": "ui"
+  },
+  "ui.93357": {
+   "ar": "الاسم الكامل",
+   "en": "Full name",
+   "src": "ui"
+  },
+  "ui.93358": {
+   "ar": "أوقّع العقد",
+   "en": "Sign the contract",
+   "src": "ui"
+  },
+  "ui.93359": {
+   "ar": "سجل التوقيع",
+   "en": "Signing log",
+   "src": "ui"
+  },
+  "ui.93360": {
+   "ar": "الاسم · الوقت · IP · بصمة النسخة · إصدار العقد. التصدير للستاف (المحامي).",
+   "en": "Name · time · IP · copy fingerprint · contract version. Export is for staff (the lawyer).",
+   "src": "ui"
+  },
+  "ui.93361": {
+   "ar": "وقت التوقيع",
+   "en": "Signing time",
+   "src": "ui"
+  },
+  "ui.93362": {
+   "ar": "بصمة النسخة",
+   "en": "Copy fingerprint",
+   "src": "ui"
+  },
+  "ui.93363": {
+   "ar": "اكتب رقم العقد فوق وشوف السجل.",
+   "en": "Enter the contract number above and view the log.",
+   "src": "ui"
+  },
+  "ui.93364": {
+   "ar": "تصدير السجل (CSV)",
+   "en": "Export the log (CSV)",
+   "src": "ui"
+  },
+  "ui.93365": {
+   "ar": "أرشيف العقد الموقّع",
+   "en": "Signed contract archive",
+   "src": "ui"
+  },
+  "ui.93366": {
+   "ar": "كل توقيع بيتحفظ منه ملف كامل بره الموقع ببصمة SHA-256. أي تغيير في الملف بيتكشف من البصمة.",
+   "en": "Every signature is saved as a full file off the site with a SHA-256 fingerprint. Any change to the file is detected from the fingerprint.",
+   "src": "ui"
+  },
+  "ui.93367": {
+   "ar": "بصمة الملف",
+   "en": "File fingerprint",
+   "src": "ui"
+  },
+  "ui.93368": {
+   "ar": "اكتب رقم العقد فوق وشوف الأرشيف.",
+   "en": "Enter the contract number above and view the archive.",
+   "src": "ui"
+  },
+  "ui.93369": {
+   "ar": "تحقق من الأرشيف",
+   "en": "Verify against the archive",
+   "src": "ui"
+  },
+  "ui.93370": {
+   "ar": "محمد أحمد علي",
+   "en": "Mohamed Ahmed Ali",
+   "src": "ui"
+  },
+  "ui.93371": {
+   "ar": "القسم يُحدد تلقائيًا من نص القرار — لا حاجة لاختياره.",
+   "en": "The section is set automatically from the decision text — no need to choose it.",
+   "src": "ui"
+  },
+  "ui.93372": {
+   "ar": "مثال: تعيين وكيل مبيعات للقاهرة",
+   "en": "e.g. appoint a sales agent for Cairo",
+   "src": "ui"
+  },
+  "ui.93373": {
+   "ar": "اكتب نص القرار بالتفصيل",
+   "en": "Write the decision text in detail",
+   "src": "ui"
+  },
+  "ui.93374": {
+   "ar": "نسبة التوثيق — ديزل",
+   "en": "Documentation score — Diziel",
+   "src": "ui"
+  },
+  "ui.93375": {
+   "ar": "كل مستند بيتحسب بعد الاعتماد بس",
+   "en": "Every document counts only after approval",
+   "src": "ui"
+  },
+  "ui.93376": {
+   "ar": "النواقص",
+   "en": "The gaps",
+   "src": "ui"
+  },
+  "ui.93377": {
+   "ar": "بوابة الإسناد",
+   "en": "The assignment gate",
+   "src": "ui"
+  },
+  "ui.93378": {
+   "ar": "بجيب الأرقام…",
+   "en": "Fetching the figures…",
+   "src": "ui"
+  },
+  "ui.93379": {
+   "ar": "أطراف",
+   "en": "Parties",
+   "src": "ui"
+  },
+  "ui.93380": {
+   "ar": "كل النسب",
+   "en": "All scores",
+   "src": "ui"
+  },
+  "ui.93381": {
+   "ar": "أقل من ٧٠٪",
+   "en": "Below 70%",
+   "src": "ui"
+  },
+  "ui.93382": {
+   "ar": "أقل من ٥٠٪",
+   "en": "Below 50%",
+   "src": "ui"
+  },
+  "ui.93383": {
+   "ar": "البوابة",
+   "en": "The gate",
+   "src": "ui"
+  },
+  "ui.93384": {
+   "ar": "افحص البوابة",
+   "en": "Check the gate",
+   "src": "ui"
+  },
+  "ui.93385": {
+   "ar": "اكتب الكود وافحص.",
+   "en": "Enter the code and check.",
+   "src": "ui"
+  },
+  "ui.93386": {
+   "ar": "احسب نسبة المشروع",
+   "en": "Calculate the project score",
+   "src": "ui"
+  },
+  "ui.93387": {
+   "ar": "نسبة المشروع = متوسط توثيق عربياته وسواقينه.",
+   "en": "Project score = the average documentation of its trucks and drivers.",
+   "src": "ui"
+  },
+  "ui.93388": {
+   "ar": "كود السجل (مثال TR-0001)",
+   "en": "Record code (e.g. TR-0001)",
+   "src": "ui"
+  },
+  "ui.93389": {
+   "ar": "كود المشروع (مثال PJ-1)",
+   "en": "Project code (e.g. PJ-1)",
+   "src": "ui"
+  },
+  "ui.93390": {
+   "ar": "Diziel — Spider Network Transport (شركة الشبكة العنكبوتية للنقل البري) — Privacy Policy · Version 1.0 · 7 December 2026",
+   "en": "Diziel — Spider Network Transport (Spider Network Transport Company) — Privacy Policy · Version 1.0 · 7 December 2026",
+   "src": "ui"
+  },
+  "ui.93391": {
+   "ar": "Language / اللغة",
+   "en": "Language / اللغة",
+   "src": "ui"
+  },
+  "ui.93392": {
+   "ar": "أسئلة شائعة — ديزل",
+   "en": "FAQ — Diziel",
+   "src": "ui"
+  },
+  "ui.93393": {
+   "ar": "مساعدة",
+   "en": "Help",
+   "src": "ui"
+  },
+  "ui.93394": {
+   "ar": "أكتر الحاجات اللي بتتسأل قبل أول شحنة، بإجابات مختصرة. ولو سؤالك مش هنا، كلّمنا على واتساب الشركة.",
+   "en": "The most asked things before a first shipment, with short answers. And if your question is not here, talk to us on the company WhatsApp.",
+   "src": "ui"
+  },
+  "ui.93395": {
+   "ar": "قبل الشحنة",
+   "en": "Before the shipment",
+   "src": "ui"
+  },
+  "ui.93396": {
+   "ar": "ديزل شركة نقل؟",
+   "en": "Is Diziel a transport company?",
+   "src": "ui"
+  },
+  "ui.93397": {
+   "ar": "لأ. ديزل وسيط شحن: بتوصّل الشحنة بشاحنة مرخّصة من مورد أو مالك عربية، وبتعلن السعر قبل التحرك، وبتثبت التسليم.",
+   "en": "No. Diziel is a freight broker: it matches the shipment to a licensed truck from a supplier or a truck owner, announces the price before departure, and documents the delivery.",
+   "src": "ui"
+  },
+  "ui.93398": {
+   "ar": "مين بيسوق الشاحنة؟",
+   "en": "Who drives the truck?",
+   "src": "ui"
+  },
+  "ui.93399": {
+   "ar": "سائق تابع لمورد أو مالك عربية. بياناته ومستندات الشاحنة بتراجع قبل الإسناد.",
+   "en": "A driver belonging to a supplier or a truck owner. Their data and the truck's documents are reviewed before assignment.",
+   "src": "ui"
+  },
+  "ui.93400": {
+   "ar": "السعر بيتحدد إمتى؟",
+   "en": "When is the price set?",
+   "src": "ui"
+  },
+  "ui.93401": {
+   "ar": "قبل التحرك، في عرض مكتوب فيه السعر وشروطه ومدة صلاحيته.",
+   "en": "Before departure, in a written quote with the price, its terms and its validity.",
+   "src": "ui"
+  },
+  "ui.93402": {
+   "ar": "السعر بيتغير بعد الاتفاق؟",
+   "en": "Does the price change after the agreement?",
+   "src": "ui"
+  },
+  "ui.93403": {
+   "ar": "البنود المكتوبة في العرض هي اللي بتمشي. أي إضافة زي العطلة أو الانتظار أو التصاريح بتتفق وتتكتب قبل التنفيذ.",
+   "en": "The terms written in the quote are what apply. Any addition such as detention, waiting or permits is agreed and written before execution.",
+   "src": "ui"
+  },
+  "ui.93404": {
+   "ar": "أثناء الرحلة",
+   "en": "During the trip",
+   "src": "ui"
+  },
+  "ui.93405": {
+   "ar": "أتابع الشحنة إزاي؟",
+   "en": "How do I track the shipment?",
+   "src": "ui"
+  },
+  "ui.93406": {
+   "ar": "برقم النقلة من",
+   "en": "By the trip number from",
+   "src": "ui"
+  },
+  "ui.93407": {
+   "ar": "صفحة التتبع",
+   "en": "the tracking page",
+   "src": "ui"
+  },
+  "ui.93408": {
+   "ar": "العطلة والانتظار بيتحسبوا إزاي؟",
+   "en": "How are detention and waiting calculated?",
+   "src": "ui"
+  },
+  "ui.93409": {
+   "ar": "فيه مدة مجانية، وبعدها سعر لليوم أو للبلوك، ومين يتحملها بيتكتب في العرض قبل التنفيذ.",
+   "en": "There is a free period, then a price per day or per block, and who bears it is written in the quote before execution.",
+   "src": "ui"
+  },
+  "ui.93410": {
+   "ar": "لو الحمولة فوق الحد المسموح؟",
+   "en": "What if the load is above the permitted limit?",
+   "src": "ui"
+  },
+  "ui.93411": {
+   "ar": "الحد بيتحسب قبل التحميل. لو فيه زيادة، بتتسجل بموافقة صريحة قبل ما العربية تتحرك.",
+   "en": "The limit is calculated before loading. If there is an overload, it is recorded with an explicit approval before the truck moves.",
+   "src": "ui"
+  },
+  "ui.93412": {
+   "ar": "المستندات والحساب",
+   "en": "Documents and the account",
+   "src": "ui"
+  },
+  "ui.93413": {
+   "ar": "المستندات بتتحفظ فين؟",
+   "en": "Where are the documents kept?",
+   "src": "ui"
+  },
+  "ui.93414": {
+   "ar": "على ملف الرحلة: البوليصة الإلكترونية، وصور التحميل، وتوقيع المستلم.",
+   "en": "On the trip file: the electronic waybill, the loading photos and the receiver's signature.",
+   "src": "ui"
+  },
+  "ui.93415": {
+   "ar": "التأمين على البضاعة إجباري؟",
+   "en": "Is cargo insurance mandatory?",
+   "src": "ui"
+  },
+  "ui.93416": {
+   "ar": "بتختار في الطلب إذا كانت البضاعة مؤمنة أو غير مؤمنة، والاختيار بيظهر في العرض.",
+   "en": "You choose on the request whether the cargo is insured or uninsured, and the choice appears on the quote.",
+   "src": "ui"
+  },
+  "ui.93417": {
+   "ar": "الحساب بيبقى واضح إمتى؟",
+   "en": "When does the account become clear?",
+   "src": "ui"
+  },
+  "ui.93418": {
+   "ar": "بعد إثبات التسليم، بفاتورة وتسوية مكتوبة على نفس الرحلة.",
+   "en": "After the delivery proof, with an invoice and a written settlement on the same trip.",
+   "src": "ui"
+  },
+  "ui.93419": {
+   "ar": "الخصوصية والشكاوى",
+   "en": "Privacy and complaints",
+   "src": "ui"
+  },
+  "ui.93420": {
+   "ar": "بياناتي بتتعامل إزاي؟",
+   "en": "How is my data handled?",
+   "src": "ui"
+  },
+  "ui.93421": {
+   "ar": "التفاصيل في",
+   "en": "The details are in",
+   "src": "ui"
+  },
+  "ui.93422": {
+   "ar": "لو حصلت مشكلة؟",
+   "en": "What if something goes wrong?",
+   "src": "ui"
+  },
+  "ui.93423": {
+   "ar": "كلّمنا من رقم الشركة على واتساب أو من حسابك، وفريق التشغيل بيتابع الحالة معاك.",
+   "en": "Talk to us from the company number on WhatsApp or from your account, and the operations team follows the case with you.",
+   "src": "ui"
+  },
+  "ui.93424": {
+   "ar": "لسه عندك سؤال؟",
+   "en": "Still have a question?",
+   "src": "ui"
+  },
+  "ui.93425": {
+   "ar": "ابعتلنا تفاصيل الشحنة، وهنرجّعلك عرض مكتوب بالسعر وشروطه.",
+   "en": "Send us the shipment details and we will send back a written quote with the price and its terms.",
+   "src": "ui"
+  },
+  "ui.93426": {
+   "ar": "دليل ديزل — كل زرار في مكانه",
+   "en": "Diziel guide — every button in its place",
+   "src": "ui"
+  },
+  "ui.93427": {
+   "ar": "أرقام ثابتة:",
+   "en": "Fixed numbers:",
+   "src": "ui"
+  },
+  "ui.93428": {
+   "ar": "استخدم الرقم في أي مراجعة أو مكالمة.",
+   "en": "Use the number in any review or call.",
+   "src": "ui"
+  },
+  "ui.93429": {
+   "ar": "كل الشاشات",
+   "en": "All screens",
+   "src": "ui"
+  },
+  "ui.93430": {
+   "ar": "دوّر على زرار أو شاشة… (مثال: عهدة، فاتورة، تتبع)",
+   "en": "Search for a button or a screen… (e.g. custody, invoice, tracking)",
+   "src": "ui"
+  },
+  "ui.93431": {
+   "ar": "النقل الثقيل في مصر — ديزل",
+   "en": "Heavy transport in Egypt — Diziel",
+   "src": "ui"
+  },
+  "ui.93432": {
+   "ar": "النقل الثقيل: لوبد وقلاب وصهريج — والحد القانوني قبل التحميل",
+   "en": "Heavy transport: lowbed, tipper and tanker — and the legal limit before loading",
+   "src": "ui"
+  },
+  "ui.93433": {
+   "ar": "الأحمال التقيلة محتاجة عربية مخصوصة وحساب للوزن قبل ما تتحرك. بنحدد نوع العربية، والحد المسموح على المحاور، والتصريح المطلوب، وكل ده بيتكتب في العرض قبل التنفيذ.",
+   "en": "Heavy loads need a specific truck and a weight calculation before they move. We set the truck type, the permitted axle limit and the permit.",
+   "src": "ui"
+  },
+  "ui.93434": {
+   "ar": "أنواع العربية للأحمال التقيلة",
+   "en": "Truck types for heavy loads",
+   "src": "ui"
+  },
+  "ui.93435": {
+   "ar": "للمعدات التقيلة والمركبات اللي مش بتنزل من الرصيف لوحدها.",
+   "en": "For heavy equipment and vehicles that do not roll off the kerb by themselves.",
+   "src": "ui"
+  },
+  "ui.93436": {
+   "ar": "للرمل والزلط ومواد البناء اللي بتتفضي بالقلب.",
+   "en": "For sand, gravel and building materials tipped out by the body.",
+   "src": "ui"
+  },
+  "ui.93437": {
+   "ar": "للسوائل، وبيتحدد نوعها وسعتها قبل التسعير.",
+   "en": "For liquids, whose type and capacity are set before pricing.",
+   "src": "ui"
+  },
+  "ui.93438": {
+   "ar": "لنقل المركبات بالعدد.",
+   "en": "For moving vehicles by count.",
+   "src": "ui"
+  },
+  "ui.93439": {
+   "ar": "الحد القانوني للحمولة بيتحسب قبل التحميل",
+   "en": "The legal load limit is calculated before loading",
+   "src": "ui"
+  },
+  "ui.93440": {
+   "ar": "الحد الإجمالي على المحاور ناقص الوزن الفارغ للعربية بيدّي الحمولة الصافية المسموحة. الحساب بيتم في النظام قبل التحميل، ولو الحمولة فوق الحد بزيادة، الزيادة بتتسجل بمين أكّدها ووقتها — مش بتتساب للتفاهم وقت الطريق.",
+   "en": "The total axle limit minus the truck's empty weight gives the permitted net load. The calculation happens in the system before loading.",
+   "src": "ui"
+  },
+  "ui.93441": {
+   "ar": "الوزن الفارغ للعربية بيتسجل عشان الحساب يطلع صح",
+   "en": "The truck's empty weight is recorded so the calculation comes out right",
+   "src": "ui"
+  },
+  "ui.93442": {
+   "ar": "الحد الإجمالي على المحاور بيتحدد حسب تكوين المحاور",
+   "en": "The total axle limit is set by the axle configuration",
+   "src": "ui"
+  },
+  "ui.93443": {
+   "ar": "الحمولة الصافية المسموحة بتظهر قبل التحميل",
+   "en": "The permitted net load appears before loading",
+   "src": "ui"
+  },
+  "ui.93444": {
+   "ar": "أي زيادة فوق الحد ليها تأكيد مسجّل باسم صاحبه ووقته",
+   "en": "Any overload has an approval recorded with the owner's name and time",
+   "src": "ui"
+  },
+  "ui.93445": {
+   "ar": "التصريح بيتحدد في الطلب، وبيتكتب في العرض مع باقي الشروط:",
+   "en": "The permit is set on the request, and written on the quote with the rest of the terms:",
+   "src": "ui"
+  },
+  "ui.93446": {
+   "ar": "تصريح نقل",
+   "en": "Transport permit",
+   "src": "ui"
+  },
+  "ui.93447": {
+   "ar": "تصريح ميناء",
+   "en": "Port permit",
+   "src": "ui"
+  },
+  "ui.93448": {
+   "ar": "تصريح مصنع",
+   "en": "Factory permit",
+   "src": "ui"
+  },
+  "ui.93449": {
+   "ar": "لو التصريح مسؤوليتك، بنكتب كده. ولو محتاج مننا ترتيب، بنكتبه بند منفصل في العرض.",
+   "en": "If the permit is your responsibility, we write it that way. If it needs arranging by us, we write it as a separate item on the quote.",
+   "src": "ui"
+  },
+  "ui.93450": {
+   "ar": "قولنا نوع المعدة أو الحمل ووزنه ومكان التحميل، وهنرجّعلك عرض مكتوب.",
+   "en": "Tell us the equipment or load type, its weight and the loading place, and we will send back a written quote.",
+   "src": "ui"
+  },
+  "ui.93451": {
+   "ar": "كيف نعمل معك — ديزل",
+   "en": "How we work with you — Diziel",
+   "src": "ui"
+  },
+  "ui.93452": {
+   "ar": "كيف نعمل معك: أربع خطوات من الطلب للتسليم",
+   "en": "How we work with you: four steps from request to delivery",
+   "src": "ui"
+  },
+  "ui.93453": {
+   "ar": "إنت بتطلب، وإحنا بنراجع الشحنة وبنكتب السعر وشروطه قبل ما العربية تتحرك. الخطوات دي بتتكرر في كل نقلة، ونموذج التأهيل تحت بياخد دقيقتين.",
+   "en": "You request, and we review the shipment and write the price and its terms before the truck moves. These steps repeat on every trip, and the qualification form.",
+   "src": "ui"
+  },
+  "ui.93454": {
+   "ar": "الأربع خطوات",
+   "en": "The four steps",
+   "src": "ui"
+  },
+  "ui.93455": {
+   "ar": "١) الطلب",
+   "en": "1) The request",
+   "src": "ui"
+  },
+  "ui.93456": {
+   "ar": "بتقول البضاعة والوزن والخط والميعاد، وبنراجع نوع العربية المناسب للحمولة.",
+   "en": "You state the cargo, weight, route and time, and we review the truck type that suits the load.",
+   "src": "ui"
+  },
+  "ui.93457": {
+   "ar": "٢) العرض المكتوب",
+   "en": "2) The written quote",
+   "src": "ui"
+  },
+  "ui.93458": {
+   "ar": "السعر وشروطه ومدته بتوصلك مكتوب قبل أي تحرك — مفيش رقم شفوي.",
+   "en": "The price, its terms and its validity reach you in writing before any movement — no verbal numbers.",
+   "src": "ui"
+  },
+  "ui.93459": {
+   "ar": "٣) التشغيل",
+   "en": "3) Operations",
    "src": "ui"
   }
  }
