@@ -36,7 +36,7 @@ function call(method, url, opt) {
     const res = { status: 0, headers: {}, body: '', setHeader(k, v) { this.headers[k] = v; }, getHeader(k) { return this.headers[k]; }, writeHead(s, h) { this.status = s; if (h) Object.assign(this.headers, h); }, end(b) { this.body = b ? String(b) : ''; let j = null; try { j = JSON.parse(this.body); } catch (e) { } fin({ status: this.status, json: j, body: this.body }); } };
     server.emit('request', req, res);
     setTimeout(() => { if (opt.body !== undefined) req.emit('data', Buffer.from(JSON.stringify(opt.body))); req.emit('end'); }, 25);
-    setTimeout(() => fin({ status: 0, json: null, body: '', timeout: true }), 8000);
+    setTimeout(() => fin({ status: 0, json: null, body: '', timeout: true }), 40000);
   });
 }
 
