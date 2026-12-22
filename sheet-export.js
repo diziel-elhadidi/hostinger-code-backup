@@ -18,9 +18,12 @@ function getKey(create) {
   return k;
 }
 function rotateKey() { try { fs.unlinkSync(KEY_FILE); } catch {} return getKey(true); }
+// UJ-RP-10 (بند 367): المفتاح يتعمل أول تشغيل تلقائيًا. قبل كده كان الملف بيتعمل بس لما المالك يفتح
+// /api/sheet-key، فأي طلب تصدير كان بيرجع 401 حتى بالمفتاح الصح. المفتاح نفسه مايتطبعش في أي رد.
+try { getKey(true); } catch (e) {}
 
 function keyOk(given) {
-  const real = getKey(false); if (!real || typeof given !== 'string' || !given) return false;
+  const real = getKey(false) || getKey(true); if (!real || typeof given !== 'string' || !given) return false;
   const a = crypto.createHash('sha256').update(given).digest(), b = crypto.createHash('sha256').update(real).digest();
   return crypto.timingSafeEqual(a, b);
 }
