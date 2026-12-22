@@ -66,6 +66,9 @@ function snapshot(opts) {
     errors_5xx: errorsBlock(now, env),
     notify_failures: notifyBlock(D, now),
     release_sha: o.sha || null,
+    // 2026-12-22 (طلب main): حقائق شجرة النشر — الحارس الخارجي بيقراها من الـAPI مش من شل.
+    // قراية بس · كاش دقيقة · null لو git مش متاح أو مش ريبو.
+    ...require('./tree').treeFacts({ now: now }),
     env: envName(D, env),
     at: new Date(now).toISOString(),
   };
