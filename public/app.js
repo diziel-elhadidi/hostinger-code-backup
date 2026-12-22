@@ -6229,6 +6229,10 @@ async function pagePartnerFinance(main) {
       h('div', { class: 'card' }, h('div', { class: 'n' }, STMO(p.dues.pending) + ' ' + d.cur), h('div', { class: 'l' }, 'بانتظار الاعتماد'))));
     if (d.company_hidden) box.append(h('p', { class: 'muted' }, 'أرقام الشركة (الإيراد وصافي الربح) محتاجة منحة «الأرباح والهوامش» من المالك.'));
     else if (d.company) box.append(h('p', { class: 'muted' }, 'أرقام الشركة لشهر ' + d.period + ': إيراد ' + STMO(d.company.revenue) + ' — صافي ربح ' + STMO(d.company.net_profit) + ' ' + d.cur));
+    // UJ-PTN-5: تبادل/تصدير بياناتي — ملف CSV من نفس أرقام الشاشة (حصتي · نصيبي · توزيعاتي · مستحقاتي)
+    box.append(h('div', { class: 'panel' }, h('div', { class: 'head' }, h('h4', {}, 'تبادل بياناتي'), h('span', { class: 'sp' }),
+      h('a', { class: 'btn sm', href: '/api/partners/me/export?month=' + encodeURIComponent(ui.month) + '&cur=' + encodeURIComponent(ui.cur || 'EGP'), download: '' }, 'تصدير بياناتي (CSV)')),
+      h('p', { class: 'muted', style: 'margin:0' }, 'ملف فيه حصتي ونصيبي من أرباح الشهر وتوزيعاتي ومستحقاتي وأدائي — يفتح على إكسل، ومنه تقدر تبعته للمحاسب أو للمراجع.')));
     const rows = d.distribution || [];
     box.append(h('div', { class: 'panel' }, h('h4', {}, 'توزيعاتي'),
       rows.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['الشهر', 'النسبة', 'نصيبي', 'العمولة', 'الحالة', 'الصرف'].map((x) => h('th', {}, x)))),
