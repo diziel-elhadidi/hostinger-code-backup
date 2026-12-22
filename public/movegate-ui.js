@@ -35,6 +35,34 @@
     return { required: req, collected: col, missing: mis, cur: cur };
   }
 
+  // ---- UJ-DEP-27 (السيرفر f68b055): الاستثناء والنقلة القديمة ----
+  // السيرفر بيرجّع مع move-ready: override {at, by, reason, blockers[]} · gate_since (تاريخ تفعيل البوابة).
+  // النقلة الأقدم من gate_since بتعدّي بتحذير في التدقيق (warned) — مش بتتقفل.
+  var OVERRIDE_ROLES = ['accountant', 'admin', 'executive'];   // نفس MOVE_GATE_ROLES في stages.js
+  function canOverride(me) { me = me || {}; return !!me.money_boss || OVERRIDE_ROLES.indexOf(String(me.role || '')) > -1; }
+  function fmtAt(at) { var s = String(at || ''); return s ? s.slice(0, 16).replace('T', ' ') : ''; }
+  function overrideInfo(mv) {
+    var o = (mv && mv.override) || null;
+    if (!o || !(o.reason || o.by || o.at)) return null;
+    var conds = Array.isArray(mv.conditions) ? mv.conditions : [];
+    var byKey = {}; conds.forEach(function (c) { if (c && c.key) byKey[c.key] = c; });
+    var waived = (Array.isArray(o.blockers) ? o.blockers : []).map(function (k) {
+      var c = byKey[k]; return (c && (c.label || c.key)) || String(k);
+    });
+    var bits = [];
+    if (o.reason) bits.push(String(o.reason));
+    if (o.by) bits.push(String(o.by));
+    if (o.at) bits.push(fmtAt(o.at));
+    return { line: 'اتحركت باستثناء — ' + bits.join(' · '), waived: waived, reason: o.reason || null, by: o.by || null, at: o.at || null };
+  }
+  function isWarned(mv) {
+    if (!mv) return false;
+    if (mv.warned === true) return true;
+    var since = String(mv.gate_since || '').slice(0, 10), created = String(mv.created || mv.created_at || '').slice(0, 10);
+    if (!since || !created) return false;
+    return created < since;
+  }
+
   function state(mv, me) {
     mv = mv || {};
     me = me || {};
@@ -56,6 +84,8 @@
     var offNotice = (mode === 'off') ? 'بوابة الديبوزيت متوقفة' : null;
     var blocked = blockers.length > 0 || mv.can_move === false;
     var alreadyMoved = !!mv.already_moved || (+mv.stage_no || 0) >= STAGE_MOVE_LOAD;
+    var ov = overrideInfo(mv);
+    var warned = isWarned(mv) && blocked && !alreadyMoved;   // قديمة + شروط ناقصة = تعدّي بتحذير
     return {
       blocked: blocked && !alreadyMoved,
       already_moved: alreadyMoved,
@@ -68,9 +98,17 @@
       warn_notice: warnNotice,
       off_notice: offNotice,
       percent: (dep && dep.percent != null) ? dep.percent : null,
-      show_override: !!(me.money_boss) && blocked && !alreadyMoved,
+      show_override: canOverride(me) && blocked && !alreadyMoved,
       override_hint: 'الاستثناء من مسؤول مالي',
-      can_move: !blocked && !alreadyMoved
+      can_move: !blocked && !alreadyMoved,
+      // UJ-DEP-27: الزرار بيظهر لما can_move، وبيرجع يظهر للنقلة القديمة (warned) مع تحذير التدقيق
+      can_attempt: (!blocked || warned) && !alreadyMoved,
+      warned: warned,
+      warned_note: warned ? 'الشروط الناقصة — هتتسجل في التدقيق' : null,
+      gate_since: mv.gate_since || null,
+      override: ov,
+      override_line: ov ? ov.line : null,
+      override_waived: ov ? ov.waived : []
     };
   }
 
@@ -83,7 +121,7 @@
     var b = { code: String(code || ''), stage: STAGE_MOVE_LOAD };
     var note = cleanReason(opts.note); if (note) b.reason = note;
     var ov = cleanReason(opts.override);
-    if (ov) b.move_override = ov;
+    if (ov) b.move_gate_override = ov;   // stages.js f68b055 بيقرا move_gate_override (مش move_override)
     return b;
   }
 
@@ -95,5 +133,5 @@
     return String(e.message || d.error || e || '');
   }
 
-  return { state: state, reasonOk: reasonOk, cleanReason: cleanReason, moveBody: moveBody, errText: errText, STAGE_MOVE_LOAD: STAGE_MOVE_LOAD };
+  return { state: state, overrideInfo: overrideInfo, isWarned: isWarned, canOverride: canOverride, OVERRIDE_ROLES: OVERRIDE_ROLES, reasonOk: reasonOk, cleanReason: cleanReason, moveBody: moveBody, errText: errText, STAGE_MOVE_LOAD: STAGE_MOVE_LOAD };
 });
