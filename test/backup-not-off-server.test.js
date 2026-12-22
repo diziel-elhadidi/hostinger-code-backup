@@ -1,8 +1,11 @@
 'use strict';
 // test/backup-not-off-server.test.js — BACKUP-NOT-OFF-SERVER (٢٢ ديسمبر ٢٠٢٦)
 // البند: النسخة اليومية بتتعمل وتقعد على نفس السيرفر، والخروج كان بيحصل لما حد برّه يرفعها بإيده.
-// التيست بيشغّل ops/offsite-push.js فعلًا على مجلد مؤقت: وجهة حقيقية (cp) وملف حقيقي،
-// وبيتأكد إن سطر الإثبات اللي ops/nightly-delivery.js بيقراه اتكتب بالصدق.
+// التصميم (بعد ما اتأكد إن rclone مش على السيرفر ومفيش اعتماد درايف):
+//   • السيرفر: تحقق من sha256 + سطر PENDING_OFFSITE بالمسار والـsha والحجم.
+//   • اللي برّه السيرفر: يرفع ويكتب uploaded:true + verified.
+// التيست بيشغّل السكربت الحقيقي على مجلد مؤقت، وكمان بيشغّل ops/nightly-delivery.js
+// على نفس اللوج عشان يثبت إن الحالة بتتقرا صح في المرحلتين (PENDING ← DELIVERED).
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -11,6 +14,7 @@ const crypto = require('node:crypto');
 
 const ROOT = path.join(__dirname, '..');
 const TOOL = path.join(ROOT, 'ops', 'offsite-push.js');
+const DELIVERY = path.join(ROOT, 'ops', 'nightly-delivery.js');
 const offsite = require(TOOL);
 
 let pass = 0; const fails = [];
@@ -22,12 +26,12 @@ const dest = path.join(tmp, 'offsite');
 const log = path.join(tmp, 'nightly-proof.log');
 fs.mkdirSync(arch, { recursive: true });
 fs.mkdirSync(dest, { recursive: true });
-const NAME = 'Diziel-backup-auto-2026-12-21-0340.dzbk';
+const NAME = 'dz-2026-12-21-0340.dzbk';
 const BODY = Buffer.from('dzbk-test-payload-' + Date.now());
 const FILE = path.join(arch, NAME);
 fs.writeFileSync(FILE, BODY);
 const SHA = crypto.createHash('sha256').update(BODY).digest('hex');
-fs.writeFileSync(path.join(arch, 'latest.json'), JSON.stringify({ name: NAME, bytes: BODY.length, sha256: SHA, kid: 'test-key' }));
+fs.writeFileSync(path.join(arch, 'latest.json'), JSON.stringify({ name: NAME, bytes: BODY.length, sha256: SHA, kid: 'test-key', status: 'ok' }));
 // النداءات المباشرة في نفس العملية بتقرا البيئة الحقيقية — نوجهها للمجلد المؤقت
 process.env.OFFSITE_DIR = arch; process.env.NIGHTLY_LOG = log; process.env.OFFSITE_CMD = '';
 
@@ -38,79 +42,83 @@ function run(args, env) {
     timeout: 60000,
   });
 }
+function delivery() {
+  return cp.spawnSync(process.execPath, [DELIVERY], {
+    encoding: 'utf8',
+    env: Object.assign({}, process.env, { NIGHTLY_LOG: log, NIGHTLY_DIR: arch }),
+    timeout: 60000,
+  }).stdout;
+}
 function proofLines() {
   try { return fs.readFileSync(log, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)); } catch (e) { return []; }
 }
 
 (async () => {
-  // ---------- ١) مفيش وجهة = فشل صريح، مش نجاح بالصمت ----------
+  // ---------- ١) قبل أي حاجة: مفيش PENDING مسجّل ----------
   {
-    const r = run(['--check'], { OFFSITE_CMD: '' });
-    ok('مفيش وجهة: كود خروج ١', r.status === 1, { status: r.status, out: String(r.stdout).slice(0, 120) });
-    ok('مفيش وجهة: الرسالة بتقول OFFSITE_NOT_CONFIGURED', /OFFSITE_NOT_CONFIGURED/.test(String(r.stdout)), String(r.stdout).slice(0, 120));
-    const p = await offsite.push({ via: 'none' });
-    ok('مفيش وجهة: push بيرجع فشل مش ملف إثبات', p.ok === false && p.code === 'OFFSITE_NOT_CONFIGURED', p.code);
-    ok('مفيش وجهة: مفيش سطر إثبات اتكتب', proofLines().length === 0, proofLines().length);
+    const r = run(['--check']);
+    ok('قبل: --check بيرفض (مفيش PENDING)', r.status === 1 && /OFFSITE_NOT_STAGED/.test(String(r.stdout)), { status: r.status, out: String(r.stdout).slice(0, 120) });
+    ok('قبل: مفيش سطر إثبات', proofLines().length === 0, proofLines().length);
   }
 
-  // ---------- ٢) وجهة حقيقية (أمر): النسخة بتطلع فعلًا وسطر الإثبات بيتكتب ----------
+  // ---------- ٢) السيرفر: تحقق + سطر PENDING_OFFSITE، ومفيش رفع ----------
   {
-    const r = run(['--via', 'command'], { OFFSITE_CMD: 'cp -f {file} ' + dest + '/ && printf "%s" {name}' });
-    ok('أمر: كود خروج ٠', r.status === 0, { status: r.status, out: String(r.stdout).slice(0, 200) });
-    const landed = path.join(dest, NAME);
-    ok('أمر: الملف وصل الوجهة برّه المجلد المحلي', fs.existsSync(landed) && fs.readFileSync(landed).equals(BODY), fs.existsSync(landed) ? 'موجود' : 'مفيش');
+    const r = run([]);
+    ok('سيرفر: كود خروج ٠', r.status === 0, { status: r.status, out: String(r.stdout).slice(0, 160) });
+    ok('سيرفر: بيطبع PENDING_OFFSITE', /PENDING_OFFSITE/.test(String(r.stdout)), String(r.stdout).slice(0, 120));
     const lines = proofLines();
-    ok('أمر: سطر إثبات واحد اتكتب', lines.length === 1, lines.length);
+    ok('سيرفر: سطر واحد اتكتب', lines.length === 1, lines.length);
     const rec = lines[0] || {};
-    ok('أمر: السطر فيه uploaded:true (اللي nightly-delivery بيقراه)', rec.uploaded === true, rec.uploaded);
-    ok('أمر: السطر فيه verified (رفع من غير تحقق مش نجاح)', /offsite:command/.test(String(rec.verified)), rec.verified);
-    ok('أمر: الـsha256 في السطر مطابق للملف', rec.sha256 === SHA, { got: rec.sha256, want: SHA });
-    ok('أمر: النسخة المحلية ما اتمسحتش (دفع مش نقل)', fs.existsSync(FILE), 'محلي');
+    ok('سيرفر: السطر فيه المسار الكامل', rec.path === FILE, rec.path);
+    ok('سيرفر: السطر فيه الحجم', rec.bytes === BODY.length, rec.bytes);
+    ok('سيرفر: السطر فيه sha256 الصح', rec.sha256 === SHA, rec.sha256);
+    ok('سيرفر: مفيش uploaded:true (مرفعش حاجة)', rec.uploaded !== true, rec.uploaded);
+    ok('سيرفر: مفيش ملف في الوجهة (مفيش رفع)', fs.readdirSync(dest).length === 0, fs.readdirSync(dest));
+    const c = run(['--check']);
+    ok('سيرفر: --check بقى بيعدّي والرفع لسه مطلوب', c.status === 0 && /uploaded=no/.test(String(c.stdout)), String(c.stdout).slice(0, 120));
   }
 
-  // ---------- ٣) ملف مش مطابق للميتاداتا = وقف ----------
+  // ---------- ٣) nightly-delivery بيقرا اللوج صح في مرحلة PENDING ----------
+  {
+    const out = delivery();
+    ok('تسليم: الحالة PENDING مش DELIVERED ومش crash', /^PENDING/.test(out), out.slice(0, 120));
+    ok('تسليم: بيشوف الملف والـsha مطابق', /file=present/.test(out) && /sha_match=true/.test(out), out.slice(0, 160));
+  }
+
+  // ---------- ٤) اللي برّه السيرفر: رفع حقيقي + سطر uploaded+verified ----------
+  {
+    process.env.OFFSITE_CMD = 'cp -f {file} ' + dest + '/';
+    const r = await offsite.upload({ via: 'command' });
+    ok('رفع: نجح بأمر حقيقي', r.ok === true && r.via === 'command', r.code || r.via);
+    const landed = path.join(dest, NAME);
+    ok('رفع: الملف وصل الوجهة برّه المجلد المحلي', fs.existsSync(landed) && fs.readFileSync(landed).equals(BODY), fs.existsSync(landed) ? 'موجود' : 'مفيش');
+    const rec = proofLines().slice(-1)[0] || {};
+    ok('رفع: سطر uploaded:true + verified', rec.uploaded === true && /offsite:command/.test(String(rec.verified)), rec.verified);
+    ok('رفع: النسخة المحلية ما اتمسحتش (دفع مش نقل)', fs.existsSync(FILE), 'محلي');
+    const out = delivery();
+    ok('تسليم: الحالة بقت DELIVERED بعد الرفع', /^DELIVERED/.test(out), out.slice(0, 120));
+  }
+
+  // ---------- ٥) ملف مش مطابق للميتاداتا = وقف في المرحلتين ----------
   {
     fs.writeFileSync(path.join(arch, 'latest.json'), JSON.stringify({ name: NAME, bytes: BODY.length, sha256: 'deadbeef'.repeat(8), kid: 'test-key' }));
     const before = proofLines().length;
-    const r = await offsite.push({ via: 'command' });
-    ok('تلاعب: بيقف بكود SHA_MISMATCH', r.ok === false && r.code === 'SHA_MISMATCH', r.code);
+    const s = await offsite.stage({});
+    ok('تلاعب: stage بيقف بـSHA_MISMATCH', s.ok === false && s.code === 'SHA_MISMATCH', s.code);
+    const u = await offsite.upload({ via: 'command' });
+    ok('تلاعب: upload بيقف بـSHA_MISMATCH', u.ok === false && u.code === 'SHA_MISMATCH', u.code);
     ok('تلاعب: مفيش سطر إثبات جديد', proofLines().length === before, proofLines().length);
     fs.writeFileSync(path.join(arch, 'latest.json'), JSON.stringify({ name: NAME, bytes: BODY.length, sha256: SHA, kid: 'test-key' }));
   }
 
-  // ---------- ٤) تليجرام: ملف أكبر من الحد بيترفض برسالة واضحة، من غير أي شبكة ----------
-  {
-    const r = await offsite.push({ via: 'telegram' });
-    ok('تليجرام: بيترفض لو الشات/التوكن مش متظبط', r.ok === false && r.code === 'OFFSITE_NOT_CONFIGURED', r.code);
-    process.env.MONITOR_TELEGRAM_TOKEN = 'x'; process.env.MONITOR_CHAT_ID = '1'; process.env.OFFSITE_TELEGRAM_MAX_MB = '0';
-    const r2 = await offsite.push({ via: 'telegram' });
-    ok('تليجرام: ملف أكبر من الحد = OFFSITE_TOO_BIG (مش محاولة فاشلة)', r2.ok === false && r2.code === 'OFFSITE_TOO_BIG', r2.code);
-    delete process.env.MONITOR_TELEGRAM_TOKEN; delete process.env.MONITOR_CHAT_ID; delete process.env.OFFSITE_TELEGRAM_MAX_MB;
-  }
-
-  // ---------- ٥) الوجهة متظبطة = --check بيقول كده ----------
-  {
-    const r = run(['--check', '--via', 'command'], { OFFSITE_CMD: 'true' });
-    ok('الفحص: وجهة متظبطة بتعدّي', r.status === 0 && /OFFSITE_CONFIGURED/.test(String(r.stdout)), String(r.stdout).slice(0, 120));
-  }
-
-  // ---------- ٦) كرون النسخة الليلية: الافتراضي درايف بـrclone، والوجهة متغير واحد ----------
+  // ---------- ٦) كرون النسخة: السيرفر بيعمل stage بس، والرفع مسار منفصل ----------
   {
     const cron = fs.readFileSync(path.join(ROOT, 'ops', 'nightly-cron.sh'), 'utf8');
-    const lines = cron.split('\n').filter((l) => /^OFFSITE_[A-Z]+=/.test(l) || /^if \[ -z "\$\{OFFSITE_CMD/.test(l)).join('\n');
-    ok('الكرون فيه إعداد OFFSITE_VIA/OFFSITE_CMD', /OFFSITE_VIA=/.test(lines) && /OFFSITE_CMD=/.test(lines), lines.slice(0, 120));
-    const evalEnv = (env) => {
-      const keep = Object.keys(env || {});
-      const clear = ['OFFSITE_VIA', 'OFFSITE_CMD', 'OFFSITE_DEST'].filter((k) => keep.indexOf(k) < 0).map((k) => 'unset ' + k + '; ').join('');
-      return cp.spawnSync('bash', ['-c', clear + lines + '; printf "%s\\n%s" "$OFFSITE_VIA" "$OFFSITE_CMD"'], { encoding: 'utf8', env: Object.assign({}, process.env, env || {}) }).stdout.split('\n');
-    };
-    const def = evalEnv({});
-    ok('الافتراضي: command مش none', def[0] === 'command', def[0]);
-    ok('الافتراضي: rclone على مجلد درايف', /^rclone copy \{file\} gdrive:diziel-backups\/$/.test(def[1]), def[1]);
-    const other = evalEnv({ OFFSITE_DEST: 'gdrive:another-dir/' });
-    ok('الوجهة بتتغير بمتغير واحد', /gdrive:another-dir\/$/.test(other[1]), other[1]);
-    const custom = evalEnv({ OFFSITE_CMD: 'scp {file} host:/b/' });
-    ok('أمر كامل بيتحترم لو اتقال', custom[1] === 'scp {file} host:/b/', custom[1]);
+    const runBlock = (cron.match(/run\)([\s\S]*?);;/m) || [])[1] || '';
+    ok('كرون: run بينادي offsite-push', /ops\/offsite-push\.js/.test(runBlock), runBlock.trim().split('\n').slice(-1)[0]);
+    ok('كرون: run مابيدفعش بـ--via (السيرفر ما بيرفعش)', !/offsite-push\.js\s+--via/.test(runBlock), null);
+    ok('كرون: فيه مسار --offsite للرفع من برّه', /--offsite\)/.test(cron) && /--via/.test(cron.slice(cron.indexOf('--offsite)'))), null);
+    ok('كرون: الـcheck بيفحص الـPENDING', /offsite-push\.js --check/.test(cron), null);
   }
 
   fs.rmSync(tmp, { recursive: true, force: true });

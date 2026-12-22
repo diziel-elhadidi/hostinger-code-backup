@@ -1,24 +1,21 @@
 'use strict';
 // ops/offsite-push.js — خروج النسخة من السيرفر (BACKUP-NOT-OFF-SERVER · ٢٢ ديسمبر ٢٠٢٦).
 //
-// المشكلة: النسخة اليومية بتتعمل وتتقفل على نفس السيرفر (ops-data/backups-archive)، والخروج
-// كان بيحصل لما حد برّه يرفعها بإيده ويكتب سطر uploaded+verified في nightly-proof.log.
-// يعني لو السيرفر ضاع، آخر نسخة برّه عمرها ما بتعتمد على السيرفر نفسه.
+// الواقع على السيرفر: rclone مش متسطّب ومفيش أي remote، والسيرفر مالوش اعتماد درايف
+// (زي ما ops/nightly-cron.sh سطر ٧ بيقول). الرفع على درايف بيحصل من وكيل برّه السيرفر
+// (action_log: instinct-agent · backup_upload · drive).
 //
-// الحل: السيرفر نفسه بيدفع النسخة لوجهة برّه، وبيكتب نفس سطر الإثبات اللي
-// ops/nightly-delivery.js بيقراه (uploaded:true + verified) — فالحالة بتبقى DELIVERED
-// بدليل حقيقي، مش بحاجة إن حد يفتكر.
+// فالتصميم بقى قسمين، وكل طرف بيعمل اللي يقدر عليه:
+//   • السيرفر (الافتراضي: --stage): يتحقق من sha256 ويكتب سطر PENDING_OFFSITE
+//     فيه المسار الكامل + الـsha256 + الحجم. مابيرفعش حاجة.
+//   • اللي برّه (--via command|telegram): يرفع النسخة، وبعد التحقق بس يكتب
+//     uploaded:true + verified — وهو نفس السطر اللي ops/nightly-delivery.js بيقراه،
+//     فالحالة بتبقى DELIVERED بدليل مش بحد ما يفتكر.
 //
-// الاستخدام:
-//   node ops/offsite-push.js --via command      # OFFSITE_CMD فيه {file} {sha256} {name}
-//   node ops/offsite-push.js --via telegram     # ملف على غرفة التحكم (حد ٤٥ ميجا)
-//   node ops/offsite-push.js --check            # هل فيه وجهة متظبطة؟ (كود ١ لو لأ)
-//
-// قواعد مش قابلة للتفاوض:
-//   • مفيش وجهة = فشل صريح (كود ١ + OFFSITE_NOT_CONFIGURED). مفيش نجاح بالصمت.
-//   • sha256 بيتحسب من الملف قبل الدفع ويتطابق مع latest.json — ملف مختلف = وقف.
-//   • مفيش نجاح من غير إثبات: سطر uploaded:true + verified بيتكتب بعد نجاح الدفع بس.
-//   • النسخة المحلية ما بتتمسحش أبدًا (الدفع مش نقل).
+// قواعد:
+//   • sha256 بيتحسب من الملف ويتطابق مع latest.json — ملف مختلف = وقف.
+//   • مفيش سطر uploaded:true من غير رفع ناجح. السيرفر ما بيكدبش على نفسه.
+//   • النسخة المحلية ما بتتمسحش أبدًا.
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -49,7 +46,6 @@ function latestArchive() {
   let meta = null;
   try { meta = JSON.parse(fs.readFileSync(path.join(dir, 'latest.json'), 'utf8')); } catch (e) { meta = null; }
   if (!meta || !meta.name) {
-    // احتياطي: أحدث .dzbk في المجلد لو الميتاداتا مش موجودة
     let fl = [];
     try { fl = fs.readdirSync(dir).filter((f) => /\.dzbk$/.test(f)).sort(); } catch (e) { fl = []; }
     if (!fl.length) return { error: 'مفيش نسخة في ' + dir };
@@ -60,12 +56,42 @@ function latestArchive() {
   return { meta, file, bytes: fs.statSync(file).size };
 }
 
-// سطر الإثبات بنفس شكل nightly-proof.log اللي nightly-delivery.js بيقراه
+function readProof() {
+  try {
+    return fs.readFileSync(proofLog(), 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
+  } catch (e) { return []; }
+}
+
 function writeProof(rec) {
   const line = JSON.stringify(Object.assign({ at: new Date().toISOString() }, rec));
   fs.mkdirSync(path.dirname(proofLog()), { recursive: true });
   fs.appendFileSync(proofLog(), line + '\n');
   return line;
+}
+
+// بيتأكد إن الملف هو اللي في الميتاداتا بالظبط. بيرجع { ok, info } أو { ok:false, code, why }
+async function verify(opts) {
+  const o = opts || {};
+  const a = latestArchive();
+  if (a.error) return { ok: false, code: 'NO_ARCHIVE', why: a.error };
+  const sha = await sha256File(a.file);
+  if (o.expect_sha && String(o.expect_sha) !== sha) return { ok: false, code: 'SHA_MISMATCH', why: 'الملف مش مطابق للمطلوب: ' + sha + ' ≠ ' + o.expect_sha };
+  if (a.meta.sha256 && String(a.meta.sha256) !== sha) {
+    return { ok: false, code: 'SHA_MISMATCH', why: 'latest.json بيقول ' + String(a.meta.sha256).slice(0, 16) + '… والملف ' + sha.slice(0, 16) + '…' };
+  }
+  return { ok: true, info: { file: a.file, name: a.meta.name, bytes: a.bytes, sha256: sha, kid: a.meta.kid || null, status: a.meta.status || null } };
+}
+
+// اللي بيعمله السيرفر: تحقق + سطر PENDING_OFFSITE (مفيش رفع)
+async function stage(opts) {
+  const v = await verify(opts);
+  if (!v.ok) return v;
+  const line = writeProof({
+    name: v.info.name, bytes: v.info.bytes, sha256: v.info.sha256, kid: v.info.kid,
+    path: v.info.file, archive_status: v.info.status,
+    status: 'PENDING_OFFSITE', pending_offsite: true,
+  });
+  return { ok: true, staged: true, info: v.info, proof: line };
 }
 
 function viaCommand(opts) {
@@ -84,7 +110,7 @@ function viaTelegram(opts) {
   if (!token || !chat) return { ok: false, code: 'OFFSITE_NOT_CONFIGURED', why: 'توكن البوت أو الشات مش متظبط' };
   const maxMb = TELEGRAM_MAX_MB();
   const mb = opts.bytes / (1024 * 1024);
-  if (mb > maxMb) return { ok: false, code: 'OFFSITE_TOO_BIG', why: 'الملف ' + mb.toFixed(1) + ' ميجا والحد ' + maxMb + ' — تليجرام مش هيمشي؛ استخدم --via command (rclone/scp/curl)' };
+  if (mb > maxMb) return { ok: false, code: 'OFFSITE_TOO_BIG', why: 'الملف ' + mb.toFixed(1) + ' ميجا والحد ' + maxMb + ' — استخدم --via command' };
   const args = ['-sS', '--max-time', '600', '-F', 'chat_id=' + chat, '-F', 'document=@' + opts.file, '-F', 'caption=نسخة ' + opts.name + ' · sha256 ' + opts.sha256.slice(0, 16) + '…',
     'https://api.telegram.org/bot' + token + '/sendDocument'];
   const r = cp.spawnSync('curl', args, { encoding: 'utf8', timeout: 660000, maxBuffer: 8 * 1024 * 1024 });
@@ -94,49 +120,49 @@ function viaTelegram(opts) {
   return { ok: true, via: 'telegram', verified: 'offsite:telegram message_id=' + mid };
 }
 
-// opts: { via, expect_sha, dry }
-async function push(opts) {
+// اللي بيعمله اللي برّه السيرفر: رفع + سطر uploaded+verified (بعد تحقق)
+async function upload(opts) {
   const o = opts || {};
-  const a = latestArchive();
-  if (a.error) return { ok: false, code: 'NO_ARCHIVE', why: a.error };
-  const sha = await sha256File(a.file);
-  if (o.expect_sha && String(o.expect_sha) !== sha) {
-    return { ok: false, code: 'SHA_MISMATCH', why: 'الملف مش مطابق للميتاداتا: ' + sha + ' ≠ ' + o.expect_sha };
-  }
-  if (a.meta.sha256 && String(a.meta.sha256) !== sha) {
-    return { ok: false, code: 'SHA_MISMATCH', why: 'latest.json بيقول ' + String(a.meta.sha256).slice(0, 16) + '… والملف ' + sha.slice(0, 16) + '…' };
-  }
-  const info = { file: a.file, name: a.meta.name, bytes: a.bytes, sha256: sha, kid: a.meta.kid || null };
-  if (o.dry) return { ok: true, dry: true, info };
-
+  const v = await verify(o);
+  if (!v.ok) return v;
   const via = String(o.via || 'none');
-  let r;
-  if (via === 'command') r = viaCommand(info);
-  else if (via === 'telegram') r = viaTelegram(info);
-  else r = { ok: false, code: 'OFFSITE_NOT_CONFIGURED', why: 'مفيش وجهة (--via command|telegram)' };
-  if (!r.ok) return Object.assign({ ok: false, info }, r);
-
-  const line = writeProof({ name: info.name, bytes: info.bytes, sha256: info.sha256, kid: info.kid, uploaded: true, verified: r.verified, via: r.via, offsite: true });
-  return { ok: true, info, via: r.via, verified: r.verified, proof: line };
+  const r = via === 'command' ? viaCommand(v.info) : (via === 'telegram' ? viaTelegram(v.info) : { ok: false, code: 'OFFSITE_NOT_CONFIGURED', why: 'مفيش وجهة (--via command|telegram)' });
+  if (!r.ok) return Object.assign({ ok: false, info: v.info }, r);
+  const line = writeProof({
+    name: v.info.name, bytes: v.info.bytes, sha256: v.info.sha256, kid: v.info.kid,
+    path: v.info.file, uploaded: true, verified: r.verified, via: r.via, offsite: true,
+  });
+  return { ok: true, info: v.info, via: r.via, verified: r.verified, proof: line };
 }
 
-module.exports = { push, latestArchive, sha256File, dataDir, archiveDir, proofLog };
+// هل أحدث نسخة اتسجلت PENDING_OFFSITE؟ وهل فيه رفع متحقق بعدها؟
+function check(opts) {
+  const o = opts || {};
+  const a = latestArchive();
+  const all = readProof();
+  const name = o.name || (a.meta && a.meta.name) || (all.filter((x) => x.name && x.bytes).slice(-1)[0] || {}).name || null;
+  const staged = all.filter((x) => x.pending_offsite === true && x.name === name).slice(-1)[0] || null;
+  const up = all.filter((x) => x.uploaded === true && x.verified && x.name === name).slice(-1)[0] || null;
+  return { ok: !!staged, name, staged, uploaded: !!up, uploaded_record: up, error: a.error || null };
+}
+
+module.exports = { stage, upload, check, verify, latestArchive, sha256File, readProof, dataDir, archiveDir, proofLog };
 
 if (require.main === module) {
   const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
-  const check = process.argv.includes('--check');
-  const via = arg('--via', 'none');
-  if (check) {
-    const configured = (via === 'command' && process.env.OFFSITE_CMD) || (via === 'telegram' && (process.env.MONITOR_TELEGRAM_TOKEN || process.env.OFFSITE_TELEGRAM_TOKEN));
-    if (!configured) { console.log('OFFSITE_NOT_CONFIGURED: مفيش طريقة خروج للنسخة — البند BACKUP-NOT-OFF-SERVER لسه مفتوح'); process.exit(1); }
-    console.log('OFFSITE_CONFIGURED via=' + via);
+  const via = arg('--via', '');
+  const wantCheck = process.argv.includes('--check');
+  if (wantCheck) {
+    const r = check();
+    if (!r.ok) { console.log('OFFSITE_NOT_STAGED: مفيش سطر PENDING_OFFSITE للنسخة ' + (r.name || '؟') + (r.error ? ' (' + r.error + ')' : '')); process.exit(1); }
+    console.log('OFFSITE_STAGED name=' + r.name + ' uploaded=' + (r.uploaded ? 'yes' : 'no') + (r.uploaded ? '' : ' — الرفع من برّه السيرفر لسه مطلوب'));
     process.exit(0);
   }
-  push({ via, dry: process.argv.includes('--dry') })
-    .then((r) => {
-      if (r.ok) { console.log('OFFSITE_OK via=' + (r.via || 'dry') + ' name=' + r.info.name + ' bytes=' + r.info.bytes + ' sha256=' + r.info.sha256.slice(0, 16) + '…'); process.exit(0); }
-      console.log('OFFSITE_FAILED ' + r.code + ': ' + r.why);
-      process.exit(1);
-    })
-    .catch((e) => { console.log('OFFSITE_FAILED ERR: ' + String((e && e.message) || e)); process.exit(1); });
+  const job = via ? upload({ via }) : stage({});
+  job.then((r) => {
+    if (!r.ok) { console.log('OFFSITE_FAILED ' + r.code + ': ' + r.why); process.exit(1); }
+    if (r.staged) { console.log('PENDING_OFFSITE name=' + r.info.name + ' bytes=' + r.info.bytes + ' sha256=' + r.info.sha256.slice(0, 16) + '… path=' + r.info.file); process.exit(0); }
+    console.log('OFFSITE_OK via=' + r.via + ' name=' + r.info.name + ' bytes=' + r.info.bytes + ' sha256=' + r.info.sha256.slice(0, 16) + '…');
+    process.exit(0);
+  }).catch((e) => { console.log('OFFSITE_FAILED ERR: ' + String((e && e.message) || e)); process.exit(1); });
 }
