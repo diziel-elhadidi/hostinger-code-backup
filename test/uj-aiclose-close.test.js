@@ -86,6 +86,22 @@ const other = await call('admin', 'GET', ['aihq', 'other']);
 ok(other.served === false, '٥) مسار aihq تاني مابيتلمسش');
 
 // ٦) التوصيل في السيرفر (كان صفر ذكر)
+// ٧) إثبات إن التايمر بيبدأ فعلًا مع تحميل السيرفر — مش افتراض.
+//    بنستبدل موديول aiclose في الكاش قبل تحميل server.js، فبنشوف هل startBackground
+//    بينادي start() ولا لأ (server.js بيشغّل startBackground على مستوى الموديول، مش
+//    جوه require.main، عشان Passenger/lsnode بيحمّلوا الملف من غير ما يشغّلوه كـmain).
+{
+  const acPath = require.resolve(path.join(ROOT, 'aiclose'));
+  let STARTED = 0;
+  const real = require.cache[acPath].exports;
+  require.cache[acPath].exports = Object.assign({}, real, { start: () => { STARTED++; } });
+  let bootErr = null;
+  try { require(path.join(ROOT, 'server')); } catch (e) { bootErr = e; }
+  ok(!bootErr, '٧) تحميل server.js نجح', bootErr && bootErr.message);
+  ok(STARTED >= 1, '٧) startBackground نادى aiclose.start() وقت التحميل (الجوب مش افتراض)', 'calls=' + STARTED);
+  require.cache[acPath].exports = real;
+}
+
 const SRV = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 ok(/require\('\.\/aiclose'\)\.start\(\)/.test(SRV), '٦) الجوب متوصّل في startBackground');
 ok(/p\[0\] === 'aihq' && p\[1\] === 'close'/.test(SRV), '٦) الراوتس مركّبة في server.js');
