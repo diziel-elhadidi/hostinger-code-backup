@@ -55,3 +55,6 @@ html[data-theme="dark"] .dz-cond-ok { color: #7EE0A1; }
 html[data-theme="dark"] .dz-cond-bad { color: #FFB08A; }
 html[data-theme="dark"] .dz-dep-line { color: #D6E2EE; }
 html[data-theme="dark"] .dz-dep-line.bad { color: #FFB4AB; }
+
+/* ٨) صفوف التفصيل تحت صف الطرف (الضريبة لكل عميل): خلفية خفيفة تفصلها عن الصف الأب في الوضعين */
+tr.dz-subrow td { background: rgba(42, 157, 143, .06); }
