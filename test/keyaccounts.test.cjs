@@ -117,8 +117,11 @@ const rowOf = (e, ret) => (typeof ret === 'number')
 
   // ٧) الضمانات مقابل السقف
   let ev = CG.evaluate(c1.code, 9000, { payTerms: 'بعد 30 يوم' });
-  ok(ev && ev.ceiling === 10000 && ev.guarantee.amount === 0 && ev.after === 29000 && ev.over === true,
-    'من غير ضمان: السقف = حد الائتمان ١٠٬٠٠٠، والالتزام المفتوح ٢٠٬٠٠٠ + ٩٬٠٠٠ عدّى السقف', JSON.stringify(ev && { over: ev.over, ceiling: ev.ceiling, after: ev.after }));
+  // 046 (قرار محمد 2026-12-22): السقف بقى معلومة للمعاينة بس — مفيش منع ومفيش موافقة مدير.
+  //   الحساب بيفضل صح (over=true)، واللي اتغير إنه مابيوقفش إصدار فاتورة ولا نقلة.
+  // ٠٤٦: بوابة الائتمان مابقاش فيها حكم منع أصلاً — مفيش block ولا ok=false. الحساب للمعلومة بس.
+  ok(ev && ev.limit === 10000 && ev.after === 29000 && ev.over === true && typeof ev.block === 'undefined',
+    'من غير ضمان: السقف ١٠٬٠٠٠ والالتزام ٢٩٬٠٠٠ — over=true للمعلومة، ومفيش حكم منع في البوابة', JSON.stringify(ev && { over: ev.over, limit: ev.limit, after: ev.after, block: ev.block }));
   r = await callRoute(KA, ['ka', 'credit-review'], 'POST', U.sales, { party: c1.code, new_limit: 10000 });
   ok(r.status === 400, 'طلب مراجعة السقف من غير سبب مكتوب = ٤٠٠', r.error || r.status);
   r = await callRoute(KA, ['ka', 'credit-review'], 'POST', U.sales, { party: c1.code, new_limit: 10000, new_days: 30, guarantee_kind: 'شيك', guarantee_amount: 25000, guarantee_exp: '2027-06-30', guarantee_ref: 'شيك 445', note: 'ضمان شيك ٢٥٬٠٠٠ مقابل السقف' });
@@ -130,10 +133,14 @@ const rowOf = (e, ret) => (typeof ret === 'number')
   const afterApprove = rowOf('parties', c1.code);
   ok(r.status === 200 && +afterApprove.guarantee_amount === 25000 && afterApprove.guarantee_kind === 'شيك', 'الاعتماد طبّق الضمان على العميل', JSON.stringify({ k: afterApprove.guarantee_kind, a: afterApprove.guarantee_amount }));
   ev = CG.evaluate(c1.code, 9000, { payTerms: 'بعد 30 يوم' });
-  ok(ev && ev.ceiling === 35000 && ev.over === false, 'الضمان الساري وسّع السقف لـ٣٥٬٠٠٠ فالتزام ٢٩٬٠٠٠ بقى جواه', JSON.stringify(ev && { ceiling: ev.ceiling, over: ev.over }));
+  // 046: الضمان مابقاش يوسّع سقف الائتمان — الحد فضل زي ما هو في الداتا، والقيمة مالهاش أثر على الإصدار.
+  ok(ev && ev.limit === 10000 && ev.over === true && !('ceiling' in ev) && !('guarantee' in ev),
+    'قرار ٠٤٦: مفيش سقف موسّع بالضمان — الحد من بيانات العميل بس (١٠٬٠٠٠) والالتزام بره السقف', JSON.stringify(ev && { limit: ev.limit, over: ev.over, has_ceiling: 'ceiling' in ev }));
   D.db.prepare("UPDATE parties SET guarantee_exp='2026-01-01' WHERE code=?").run(c1.code); D.bump();
   ev = CG.evaluate(c1.code, 9000, { payTerms: 'بعد 30 يوم' });
-  ok(ev && ev.ceiling === 10000 && ev.over === true, 'ضمان منتهي الصلاحية = صفر، والسقف رجع ١٠٬٠٠٠ فالالتزام اتقفل', JSON.stringify(ev && { ceiling: ev.ceiling, over: ev.over }));
+  // 046: انتهاء الضمان مابيغيّرش أي رقم ومابيمنعش حاجة — الحالة نفسها قبل وبعد.
+  ok(ev && ev.limit === 10000 && ev.over === true && !('ceiling' in ev),
+    'قرار ٠٤٦: انتهاء الضمان مابيغيّرش أي رقم ومابيرجّعش سقف موسّع', JSON.stringify(ev && { limit: ev.limit, over: ev.over, has_ceiling: 'ceiling' in ev }));
   r = await callRoute(KA, ['ka', 'decide'], 'POST', U.admin, { id: revId, approve: true, note: 'تاني' });
   ok(r.status === 409, 'الطلب المحسوم مش بيتحسم تاني (409)', r.error || r.status);
 
