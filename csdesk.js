@@ -188,6 +188,31 @@ function invite(operation, u) {
   } catch (e) { }
   return { ok: true, code, invited: true };
 }
+// UJ-CS-SCORECARD (قرار main 2026-12-22): رقمين منفصلين، مفيش درجة مركّبة.
+//   ١) تقييم العميل/السواق: متوسط ١–٥ على آخر ٢٠ تقييم + عدد التقييمات.
+//      اللي مادّاش تقييم مش محسوب (مش صفر).
+//   ٢) الالتزام: نسبة النقلات اللي وصلت في الموعد — رقم لوحده.
+function scorecard(partyCode, side) {
+  const x = DB();
+  const sd = side === 'driver' ? 'driver' : 'client';
+  let rows = [];
+  try { rows = x.db.prepare('SELECT stars, operation, created_at FROM trip_ratings WHERE ratee_side=? AND ratee_code=? ORDER BY id DESC LIMIT 20').all(sd, String(partyCode)); } catch (e) { rows = []; }
+  const n = rows.length;
+  const avg = n ? Math.round((rows.reduce((a, r) => a + (+r.stars || 0), 0) / n) * 100) / 100 : null;
+  let delivered = 0, onTime = 0;
+  try {
+    // العميل على العرض (offers.client) مش على النقلة — النقلة فيها offer بس
+    const q = sd === 'client'
+      ? x.db.prepare("SELECT COUNT(*) n, SUM(CASE WHEN COALESCE(o.on_time,'')='نعم' THEN 1 ELSE 0 END) ok FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE f.client=? AND COALESCE(o.status,'') IN ('تم التسليم','مقفلة مالياً')" + x.noTest('operations', 'o')).get(String(partyCode))
+      : x.db.prepare("SELECT COUNT(*) n, SUM(CASE WHEN COALESCE(o.on_time,'')='نعم' THEN 1 ELSE 0 END) ok FROM operations o WHERE o.driver=? AND COALESCE(o.status,'') IN ('تم التسليم','مقفلة مالياً')" + x.noTest('operations', 'o')).get(String(partyCode));
+    delivered = (q && +q.n) || 0; onTime = (q && +q.ok) || 0;
+  } catch (e) { delivered = 0; onTime = 0; }
+  return {
+    side: sd, code: String(partyCode || ''),
+    rating: { avg, n, window: 20, note: 'متوسط آخر ٢٠ تقييم — اللي مادّاش تقييم مش محسوب، مش صفر' },
+    on_time: { pct: delivered ? Math.round((onTime / delivered) * 1000) / 10 : null, on_time: onTime, delivered, note: 'نسبة النقلات اللي وصلت في الموعد — رقم منفصل عن التقييم' }
+  };
+}
 function satisfaction(month) {
   const x = DB();
   const m = monthRange(month);
@@ -242,4 +267,4 @@ async function route(ctx) {
   if (method === 'POST' && p[1] === 'satisfaction') { const b = await readBody(req); send(res, 200, guard(() => recordSatisfaction(b, u))); return true; }
   return false;
 }
-module.exports = { setDb, ensure, escalateUnowned, startTimer, createTicket, updateTicket, tickets, recordSatisfaction, invite, satisfaction, summary, route, STATUSES, CATEGORIES, PRIORITIES };
+module.exports = { setDb, ensure, scorecard, escalateUnowned, startTimer, createTicket, updateTicket, tickets, recordSatisfaction, invite, satisfaction, summary, route, STATUSES, CATEGORIES, PRIORITIES };
