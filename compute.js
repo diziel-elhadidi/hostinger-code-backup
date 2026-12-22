@@ -165,9 +165,14 @@ function _scopeLoad(sc) {
 function creditNoteLedgerRows() {
   const out = [];
   let rows = [];
-  try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); } catch (e) { return out; }
+  // 2026-12-22 (قرار main): مفيش تخطي في صمت. أي فشل في قراية الإشعارات الدائنة بيتكتب بالسبب،
+  // وأي إشعار بيفشل بيتكتب برقمه — بدل ما الأرقام تنقص من غير أثر.
+  try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); }
+  catch (e) { console.error('credit_notes (compute): تعذر قراءة الإشعارات الدائنة — ' + String((e && e.message) || e)); return out; }
   for (const n of rows) {
-    out.push({ code: n.code, date: n.issue_date, type: 'فاتورة عميل', party: n.party, operation: null, net: -N(n.subtotal), vat: -N(n.vat_amount), total: -N(n.total), cur: String(n.currency || BASE), payment: 0, review: 'معتمد', _void: false, void: null, _credit_note: n.code });
+    try {
+      out.push({ code: n.code, date: n.issue_date, type: 'فاتورة عميل', party: n.party, operation: null, net: -N(n.subtotal), vat: -N(n.vat_amount), total: -N(n.total), cur: String(n.currency || BASE), payment: 0, review: 'معتمد', _void: false, void: null, _credit_note: n.code });
+    } catch (e) { console.error('credit_notes (compute): إشعار ' + String((n && n.code) || '?') + ' اتخطى — ' + String((e && e.message) || e)); }
   }
   return out;
 }

@@ -20,10 +20,8 @@ fs.mkdirSync(BASE, { recursive: true });
 
 // ── العيوب المعروفة: مستخدمة في الكود، ومفيش تعريف في أي مسار، ومش موجودة على برود.
 //     وجودها هنا مش تصريح إنها سليمة — دي قايمة عيوب مسجّلة، وأي اسم جديد بيفشل التيست.
-const KNOWN_GAPS = {
-  v_fin_by_currency: 'fxcenter.js:21 بيقرا منها من غير حراسة · مفيش CREATE VIEW في أي مسار · مش موجودة على برود',
-  v_ledger_unified: 'fxcenter.js:47,57,58 بيقرا منها من غير حراسة · مفيش CREATE VIEW في أي مسار · مش موجودة على برود',
-};
+// ٢٢ ديسمبر: الفيوهين اتقفلوا — التعريف في fx-views.js (منقول من schema.sql) و schemafix بينداه.
+const KNOWN_GAPS = {};
 // مش جداول أصلًا — أسماء بتظهر من SQL شرعي أو من نص:
 //   _trm              جدول مؤقت بيتعمل في نفس الاتصال (marksfilter.js)
 //   rewards_old_uniq  اسم مؤقت في ترحيل (ALTER TABLE rewards RENAME TO …) — referral.js:115
@@ -35,9 +33,8 @@ const NOT_TABLES = new Set(['_trm', 'rewards_old_uniq', 'main', 'the']);
 // والجدول بيتقرا من ملف تاني. يعني التعريف موجود على الورق وبس — والجدول مش هيتعمل أبدًا.
 // العيب ده بالظبط حال credit_notes: creditnotes.js مالوش أي require، وcompute.js/journal.js بيقرا منه
 // جوه try/catch، فالإشعارات الدائنة بتتخطى في صمت. مسجّل هنا لحد ما يتحل.
-const KNOWN_UNLOADED = {
-  credit_notes: 'creditnotes.js مش متحمّل من أي مكان · compute.js:168 وjournal.js:172 بيقراوا منه · مش موجود على برود',
-};
+// ٢٢ ديسمبر: credit_notes اتقفل — server.js بيعمل require('./creditnotes').ensure() عند الإقلاع.
+const KNOWN_UNLOADED = {};
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'test', 'docs', 'public', 'private', 'tmp', 'ops-data', 'dz-tmp']);
 const KW = new Set(['select', 'where', 'set', 'values', 'dual', 'if', 'not', 'exists', 'table', 'into', 'from', 'as', 'on', 'using', 'order', 'group', 'limit', 'join', 'left', 'inner', 'outer', 'cross', 'natural', 'index', 'trigger', 'view', 'temp', 'temporary', 'unique', 'null', 'true', 'false', 'default', 'row', 'rows', 'only', 'each', 'cast', 'case', 'when', 'then', 'else', 'end', 'and', 'or', 'in', 'is', 'like', 'glob', 'between', 'collate', 'conflict', 'abort', 'fail', 'ignore', 'replace', 'rollback', 'with', 'recursive', 'union', 'all', 'distinct', 'having', 'offset', 'asc', 'desc', 'by', 'excluded']);
