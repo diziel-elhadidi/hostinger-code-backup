@@ -9,6 +9,8 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), zlib = require('node:zlib');
 const { execFileSync } = require('node:child_process');
 const D = require('./db');
+// 2026-12-22: عدّاد الصفوف في الميتاداتا — إثبات الكمال من غير مفتاح
+const AM = require('./archivemeta');
 const KEEP = 7;
 const DIR = path.join(D.DATA_DIR, 'backups-archive');
 const LATEST = path.join(DIR, 'latest.json');
@@ -48,7 +50,8 @@ async function build(by, opts) {
     const s = new DatabaseSync(SRC_DB, { readOnly: true });
     try { s.exec("VACUUM INTO '" + dbCopy.replace(/'/g, "''") + "'"); } finally { s.close(); }
     const v = new DatabaseSync(dbCopy, { readOnly: true });
-    let tables = 0, integrity = '?';
+    let tables = 0, integrity = '?', rows = {};
+    try { rows = AM.countKeyTables(v); } catch (e) { rows = {}; }
     try { integrity = String((v.prepare('PRAGMA integrity_check').get() || {}).integrity_check || '?'); tables = v.prepare("SELECT count(*) c FROM sqlite_master WHERE type='table'").get().c; } finally { v.close(); }
     if (integrity !== 'ok') { audit(false, name, { why: 'integrity=' + integrity }); return { ok: false, error: 'integrity=' + integrity }; }
     // 2) الملفات
@@ -75,10 +78,10 @@ async function build(by, opts) {
     const out = path.join(DIR, name);
     fs.writeFileSync(out, enc, { mode: 0o600 });
     const sha256 = crypto.createHash('sha256').update(enc).digest('hex');
-    const meta = { name, sha256, bytes: enc.length, raw_bytes: raw.length, tables, files, files_bytes: filesBytes, kid, at: new Date().toISOString(), by: by || 'auto' };
+    const meta = { name, sha256, bytes: enc.length, raw_bytes: raw.length, tables, rows, files, files_bytes: filesBytes, kid, at: new Date().toISOString(), by: by || 'auto' };
     fs.writeFileSync(LATEST, JSON.stringify(meta) + '\n', { mode: 0o600 });
     const removed = prune();
-    audit(true, name, { bytes: enc.length, sha256, tables, files, removed });
+    audit(true, name, { bytes: enc.length, sha256, tables, rows, files, removed });
     return Object.assign({ ok: true, removed }, meta);
   } catch (e) {
     audit(false, name, { why: String((e && e.message) || e).slice(0, 180) });
