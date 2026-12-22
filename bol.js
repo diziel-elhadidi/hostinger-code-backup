@@ -293,6 +293,8 @@ function buildSnapshot(trip, extra) {
   //   2026-12-07 (قرار المالك): نسخة العميل بالسعر المتفق عليه في العرض (c_rate / offers.price) — غير محسوب من سعر المورد.
   // النولون = السعر/0.93 والإدارية 3% والهامش: حسابات داخلية للنظام فقط، ما تتطبعش على نسخة العميل ولا المشغّلة.
   const cRate = (trip.c_rate != null && trip.c_rate !== '') ? +trip.c_rate : ((trip.price != null && trip.price !== '') ? +trip.price : null);
+  // 2026-12-22: الكمية اللي سعر الوحدة بيتضرب فيها — للعرض على سطر قيمة النقل
+  const _qty = (() => { try { const q = require('./compute').calcQty(trip).qty; return q == null ? null : q; } catch (e) { return null; } })();
   if (cRate == null) missing.push('money.c_rate (السعر المتفق عليه مع العميل — من العرض)');
   //   2026-12-11 (EX-000030): تحذير خسارة — سعر المورد أعلى من سعر العميل. يُحسب على الإجمالي لو موجود، وعلى سعر الوحدة وإلا فلا.
   try {
@@ -408,7 +410,12 @@ function buildSnapshot(trip, extra) {
     },
     money: {
       currency: trip.c_cur || 'جنيه', C: C, detention: det, overnight: ovn, permits: permits,
-      client_base: (trip.client_price != null && +trip.client_price > 0) ? r2m(+trip.client_price) : cRate, offer_code: trip.offer || null,   // 2026-12-09 (F2b): القيمة المطبوعة = إجمالي النقل (سعر الطن × الكمية) لا سعر الطن وحده      // السعر المتفق عليه مع العميل (من العرض) — هذا الذي يُطبع
+      client_base: (trip.client_price != null && +trip.client_price > 0) ? r2m(+trip.client_price) : cRate, offer_code: trip.offer || null,
+      // 2026-12-22 (محمد عبر main): السطر يعرض إجمالي النقل مش سعر الوحدة. مقطوع لو العميل متفق على client_price، وإلا سعر × كمية.
+      // العرض بس — compute.clientTotal والحساب زي ما هما.
+      transport_value: (trip.client_price != null && +trip.client_price > 0) ? r2m(+trip.client_price) : (cRate != null && _qty != null ? r2m(cRate * _qty) : null),
+      transport_rate: (trip.client_price != null && +trip.client_price > 0) ? null : cRate,
+      transport_qty: (trip.client_price != null && +trip.client_price > 0) ? null : _qty,   // 2026-12-09 (F2b): القيمة المطبوعة = إجمالي النقل (سعر الطن × الكمية) لا سعر الطن وحده      // السعر المتفق عليه مع العميل (من العرض) — هذا الذي يُطبع
       vat_rate: vatRate, vat_recorded: vatRecorded, vat: vat, vat_base_mode: (trip.vat_base_mode || 'value'), vat_base_amt: (trip.vat_base_amt != null ? r2m(+trip.vat_base_amt) : null), vat_base_missing: !!trip._vat_base_missing,
       client_prevat: clientPreVat, client_total: clientTotal, supplier_total: suppTotal, expenses_customer: expC, expenses_company: expCo,
       // داخلي فقط — لا يُطبع على أي نسخة
@@ -777,7 +784,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   secs.push(section(N(), 'الأطراف', `<table class="t">
     ${row2('الشاحن (العميل)', copyKey === 'carrier' ? `<span dir="ltr">${esc((P.shipper && P.shipper.code) || '—')}</span>` : `<b>${esc(P.shipper && P.shipper.name)}</b><br>${P.shipper && P.shipper.address ? 'العنوان: ' + esc(P.shipper.address) + '<br>' : ''}الرقم الضريبي: ${esc(P.shipper && P.shipper.tax || '—')}<br>المسؤول: ${esc(P.shipper && P.shipper.contact || '—')} · الهاتف: ${esc(P.shipper && P.shipper.phone || '—')}`,
       'المستلم', `<b>${esc(P.receiver && P.receiver.name)}</b><br>${P.receiver && P.receiver.address ? 'العنوان: ' + esc(P.receiver.address) + '<br>' : ''}ميعاد التسليم: ${esc(P.receiver && P.receiver.due || '—')}<br>المسؤول: ${esc(P.receiver && P.receiver.contact || '—')} · الهاتف: ${esc(P.receiver && P.receiver.phone || '—')}`)}
-    ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b><br>ترخيص: ${esc(P.broker && P.broker.license || '—')}<br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
+    ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b><br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
       'الجهة المشغّلة (المسؤولة عن النقل)', `<b>${esc(P.operator && P.operator.name)}</b>${opCls === 'فرد' ? '' : ((P.operator && P.operator.tax_no) ? `<br>الرقم الضريبي: ${esc(P.operator.tax_no)}` : '') + ((P.operator && P.operator.transport_license) ? `<br>رخصة النقل البري: ${esc(P.operator.transport_license)}` : '')}`)}
   </table>` + `<div class="cap"><span class="cap-h">قبل التوقيع — حدود مسؤولية ديزل</span><b>ديزل وسيط نقل بري وليست ناقلًا. تنفّذ النقل الجهة المشغّلة المذكورة في البوليصة، وهي وحدها المسؤولة عن البضاعة من الاستلام حتى التسليم.</b> <b>ولا يُخل ذلك بحق العميل في الرجوع على الناقل، وتتنازل له ديزل عن حقوقها قبله بقدر ما يلزم. ولا يسري أي حد للمسؤولية على ما لا يجيز القانون الاتفاق على استبعاده.</b><br><span class="cap-en" dir="ltr">Diziel is a land freight broker and is not a carrier. Carriage is performed by the operator named on this waybill, which alone is responsible for the goods from collection to delivery.</span><span class="cap-en" dir="ltr">This does not affect the customer's right of recourse against the carrier, and Diziel assigns to the customer its rights against the carrier to the extent necessary. No limitation of liability applies to anything the law does not permit to be excluded.</span></div>`));
 
@@ -862,12 +869,12 @@ function printHtmlRaw(bol, copyKey, opts) {
   if (copyKey === 'client') {
     // 2026-12-07: نسخة العميل = السعر المتفق عليه في العرض فقط. لا أي معادلة داخلية (نولون/0.93 أو إدارية 3%) ولا هامش.
     secs.push(section(N(), 'الأجرة', `<table class="t money">
-      <tr><th>قيمة النقل المتفق عليها${M.offer_code ? ' <span dir="ltr">(' + esc(M.offer_code) + ')</span>' : ''}</th><td class="num">${num(M.client_base)} ج.م</td></tr>
+      <tr><th>قيمة النقل${M.offer_code ? ' <span dir="ltr">(' + esc(M.offer_code) + ')</span>' : ''}</th><td class="num"><b>${num(M.transport_value != null ? M.transport_value : M.client_base)} ج.م</b>${(M.transport_rate != null && M.transport_qty != null) ? `<div class="muted small" dir="rtl">(${num(M.transport_rate)} × ${num(M.transport_qty)} طن)</div>` : ''}</td></tr>
       ${+M.detention ? `<tr><th>عطلة / انتظار</th><td class="num">${num(M.detention)} ج.م</td></tr>` : ''}
       ${+M.overnight ? `<tr><th>مبيت</th><td class="num">${num(M.overnight)} ج.م</td></tr>` : ''}
       ${+M.permits ? `<tr><th>تصاريح</th><td class="num">${num(M.permits)} ج.م</td></tr>` : ''}
       ${+M.expenses_customer ? `<tr><th>مصروفات على العميل</th><td class="num">${num(M.expenses_customer)} ج.م</td></tr>` : ''}
-      ${M.vat_recorded != null ? `<tr><th>ضريبة القيمة المضافة <span dir="ltr">${Math.round((M.vat_rate || 0) * 100)}%</span>${M.vat_base_mode === 'commission' ? ' <span class="muted small">(على العمولة)</span>' : ''}</th><td class="num">${num(M.vat_recorded)} ج.م</td></tr>` : ''}
+      ${M.vat_recorded != null ? `<tr><th>ضريبة القيمة المضافة <span dir="ltr">${Math.round((M.vat_rate || 0) * 100)}%</span></th><td class="num">${num(M.vat_recorded)} ج.م</td></tr>` : ''}
       <tr class="total"><th>المطلوب من العميل</th><td class="num"><b>${num(M.client_total)} ج.م</b></td></tr>
     </table>${M.vat_recorded != null ? '' : '<div class="muted small" style="margin:1mm 0 0">السعر المتفق عليه في العرض — ضريبة القيمة المضافة تُحتسب على الفاتورة الرسمية حسب الاتفاق الضريبي.</div>'}${payBlock('client')}`));
   } else if (copyKey === 'carrier') {
