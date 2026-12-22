@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95826,
+   "ui": 95861,
    "enum": 1
   },
   "counts": {
@@ -107245,6 +107245,181 @@
   "ui.95825": {
    "ar": "المالك لا يُزال من إدارة مركبته",
    "en": "The owner is not removed from managing his vehicle",
+   "src": "ui"
+  },
+  "ui.95826": {
+   "ar": "زاوية غير معروفة — استخدم:",
+   "en": "An unknown angle — use:",
+   "src": "ui"
+  },
+  "ui.95827": {
+   "ar": "حدد الوحدة",
+   "en": "Determine the unit",
+   "src": "ui"
+  },
+  "ui.95828": {
+   "ar": "التحقق مفعّل على هذا الحساب — لا مهلة تتمدّد",
+   "en": "Verification is on for this account — no deadline is extended",
+   "src": "ui"
+  },
+  "ui.95829": {
+   "ar": "حساب المالك لا يُقفل، ولا مهلة تُحدَّد له",
+   "en": "The owner's account is not locked, and no deadline is set for it",
+   "src": "ui"
+  },
+  "ui.95830": {
+   "ar": "حساب المالك يُفعَّل من حسابه هو لا من هذه الشاشة",
+   "en": "The owner's account is activated from his own account, not from this screen",
+   "src": "ui"
+  },
+  "ui.95831": {
+   "ar": "وصل تقييم على رحلة",
+   "en": "A rating arrived on a trip",
+   "src": "ui"
+  },
+  "ui.95832": {
+   "ar": "التقييم بيتفتح بعد ما تقيّم أنت كمان أو تنتهي مدة التقييم.",
+   "en": "The rating opens after you rate too or the rating period ends.",
+   "src": "ui"
+  },
+  "ui.95833": {
+   "ar": "تقييم سالب — محتاج مراجعة",
+   "en": "A negative rating — it needs a review",
+   "src": "ui"
+  },
+  "ui.95834": {
+   "ar": "خد",
+   "en": "got",
+   "src": "ui"
+  },
+  "ui.95835": {
+   "ar": "/5 على رحلة",
+   "en": "/5 on a trip",
+   "src": "ui"
+  },
+  "ui.95836": {
+   "ar": "تعذّر تسجيل التقييم",
+   "en": "The rating could not be recorded",
+   "src": "ui"
+  },
+  "ui.95837": {
+   "ar": "صور الطلب/النقلة من تطبيق العميل — القيمة الافتراضية أخرى",
+   "en": "The request/trip photos from the customer app — the default value is other",
+   "src": "ui"
+  },
+  "ui.95838": {
+   "ar": "المرفقات العامة: رخصة عربية / رخصة مقطورة / التأمين / بطاقة الرقم القومي — على الشاحنة (entity=trucks) والسواق (entity=drivers)",
+   "en": "The public attachments: truck licence / trailer licence / insurance / national ID card — on the truck (entity=trucks) and the driver (entity=drivers)",
+   "src": "ui"
+  },
+  "ui.95839": {
+   "ar": "رقم الحساب غير صحيح",
+   "en": "The account number is not correct",
+   "src": "ui"
+  },
+  "ui.95840": {
+   "ar": "نوع تحقق غير معروف:",
+   "en": "An unknown verification type:",
+   "src": "ui"
+  },
+  "ui.95841": {
+   "ar": "حالة تحقق غير معروفة:",
+   "en": "An unknown verification status:",
+   "src": "ui"
+  },
+  "ui.95842": {
+   "ar": "محاولة دخول بالبصمة اترفضت",
+   "en": "A fingerprint sign-in attempt was rejected",
+   "src": "ui"
+  },
+  "ui.95843": {
+   "ar": "عدّاد البصمة رجع لورا — ممكن تكون نسخة مستنسخة من مفتاحك. سجّل دخول بكلمة السر، وراجع أجهزتك، واربط بصمة جديدة لو محتاج.",
+   "en": "The fingerprint counter went backwards — a cloned copy of your key is possible. Sign in with the password, review your devices, and link a new fingerprint if you need.",
+   "src": "ui"
+  },
+  "ui.95844": {
+   "ar": "سجّل دخول الأول، وبعدها فعّل البصمة من إعدادات حسابك.",
+   "en": "Sign in first, and then activate the fingerprint from your account settings.",
+   "src": "ui"
+  },
+  "ui.95845": {
+   "ar": "الجلسة انتهت. سجّل دخول بكلمة المرور وجرّب تاني.",
+   "en": "The session ended. Sign in with the password and try again.",
+   "src": "ui"
+  },
+  "ui.95846": {
+   "ar": "الطلب انتهت صلاحيته. اضغط «فعّل البصمة» تاني.",
+   "en": "The request has expired. Press «Activate the fingerprint» again.",
+   "src": "ui"
+  },
+  "ui.95847": {
+   "ar": "تعذر التحقق من البصمة:",
+   "en": "The fingerprint could not be verified:",
+   "src": "ui"
+  },
+  "ui.95848": {
+   "ar": "البصمة ما اتأكدتش. جرّب تاني.",
+   "en": "The fingerprint was not confirmed. Try again.",
+   "src": "ui"
+  },
+  "ui.95849": {
+   "ar": "هذه البصمة غير مسجّلة.",
+   "en": "This fingerprint is not registered.",
+   "src": "ui"
+  },
+  "ui.95850": {
+   "ar": "الحساب معطّل.",
+   "en": "The account is disabled.",
+   "src": "ui"
+  },
+  "ui.95851": {
+   "ar": "الطلب انتهت صلاحيته. اضغط «دخول بالبصمة» تاني.",
+   "en": "The request has expired. Press «Sign in with the fingerprint» again.",
+   "src": "ui"
+  },
+  "ui.95852": {
+   "ar": "البصمة ما اتطابقتش:",
+   "en": "The fingerprint did not match:",
+   "src": "ui"
+  },
+  "ui.95853": {
+   "ar": "البصمة ما اتطابقتش.",
+   "en": "The fingerprint did not match.",
+   "src": "ui"
+  },
+  "ui.95854": {
+   "ar": "البصمة دي مش مقبولة: عدّاد الأمان رجع لورا (بصمة مستنسخة محتملة). سجّل دخول بكلمة السر واربط بصمة جديدة.",
+   "en": "This fingerprint is not accepted: the security counter went backwards (a possible cloned fingerprint). Sign in with the password and link a new fingerprint.",
+   "src": "ui"
+  },
+  "ui.95855": {
+   "ar": "authenticator بيرجّع صفر — العدّاد مش مدعوم",
+   "en": "The authenticator returns zero — the counter is not supported",
+   "src": "ui"
+  },
+  "ui.95856": {
+   "ar": "اكتب سبب تفعيل المطابقة على هذه النقلة (يُسجل في سجل التدقيق)",
+   "en": "Type the reason for activating the matching on this trip (it is recorded in the audit log)",
+   "src": "ui"
+  },
+  "ui.95857": {
+   "ar": "التذكرة تأكدت بالفعل — والتعديل من التشغيل",
+   "en": "The ticket is already confirmed — and editing is from operations",
+   "src": "ui"
+  },
+  "ui.95858": {
+   "ar": "يوجد طلب تحقق مفتوح على هذه النقلة بالفعل",
+   "en": "There is already an open verification request on this trip",
+   "src": "ui"
+  },
+  "ui.95859": {
+   "ar": "لا طلب تحقق مفتوح",
+   "en": "No open verification request",
+   "src": "ui"
+  },
+  "ui.95860": {
+   "ar": "تأكيد كمية رحلتك",
+   "en": "Confirm the quantity of your trip",
    "src": "ui"
   }
  }
