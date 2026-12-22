@@ -1,9 +1,12 @@
 'use strict';
 // monitor/alert.js — تنبيه غرفة التحكم (بند 388).
-// كل تنبيه بيتسجل في قاعدة البيانات الأول، وبعدها بيتبعت لتليجرام غرفة التحكم.
+// كل تنبيه بيتسجل في قاعدة البيانات الأول، وبعدها بيتبعت لتليجرم غرفة التحكم.
 // لو الإعداد ناقص أو MONITOR_DRY=1: بيتسجل من غير إرسال (via=dry/noenv) — الصمت مش مسموح،
 // والتنبيه المتكرر بنفس المفتاح بيتلمّ في صف واحد (repeats) عشان الغرفة ما تغرقش.
 const DEFAULT_DEDUPE_MIN = 60;   // 2026-12-22 (أمر main): مفيش تنبيه جديد قبل ٦٠ دقيقة من آخر تنبيه مفتوح
+// 2026-12-22 (بند APPROVALS-HOURLY-NEW-ROW): مفتاح مفتوح مايتقفلش ويتفتح صف جديد كل ساعة.
+// الصف المفتوح بيفضل هو هو، والعدّاد بيكبر، وتذكير واحد كل ٢٤ ساعة على نفس الصف.
+const DEFAULT_REMIND_MIN = 24 * 60;
 
 function ensure(D) {
   D.db.exec(`CREATE TABLE IF NOT EXISTS ops_alerts (
@@ -20,10 +23,10 @@ function ensure(D) {
     last_at TEXT,
     closed_at TEXT
   )`);
+  try { D.db.exec('ALTER TABLE ops_alerts ADD COLUMN reminded_at TEXT'); } catch (e) { /* العمود موجود */ }
   D.db.exec('CREATE INDEX IF NOT EXISTS ops_alerts_key ON ops_alerts(key, closed_at)');
 }
 
-// TG-01: بوت مستقل لتنبيهات غرفة التحكم — مفيش رجوع لتوكن بوت الموردين ولا لشات الأدمن
 const tg = require('./tg');
 
 function envOf(o) { return (o && o.env) || process.env; }
@@ -32,7 +35,7 @@ function target(env) { return tg.target(env); }
 
 async function deliver(text, o) { return tg.send(text, o); }
 
-// opts: { key, level, title, body, dedupe_minutes, now, env, fetch, D }
+// opts: { key, level, title, body, dedupe_minutes, remind_minutes, now, env, fetch, D }
 async function send(opts) {
   const o = opts || {};
   const D = o.D || require('../db');
@@ -40,6 +43,7 @@ async function send(opts) {
   const now = Number(o.now || Date.now());
   const key = String(o.key || 'general').slice(0, 120);
   const dedupeMs = Number(o.dedupe_minutes == null ? DEFAULT_DEDUPE_MIN : o.dedupe_minutes) * 60000;
+  const remindMs = Number(o.remind_minutes == null ? DEFAULT_REMIND_MIN : o.remind_minutes) * 60000;
   const at = new Date(now).toISOString();
 
   const open = D.db.prepare('SELECT * FROM ops_alerts WHERE key=? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(key);
@@ -49,8 +53,19 @@ async function send(opts) {
       D.db.prepare('UPDATE ops_alerts SET repeats=repeats+1, last_at=? WHERE id=?').run(at, open.id);
       return { sent: false, deduped: true, alert_id: open.id, repeats: open.repeats + 1 };
     }
-    // عدّى وقت التهدئة: التنبيه القديم يتقفل وواحد جديد يتفتح
-    D.db.prepare('UPDATE ops_alerts SET closed_at=? WHERE id=?').run(at, open.id);
+    // 2026-12-22: عدّى وقت التهدئة والمفتاح لسه مفتوح → نفس الصف، مفيش صف جديد.
+    const sinceRemind = now - Date.parse(open.reminded_at || open.at);
+    if (remindMs > 0 && sinceRemind < remindMs) {
+      D.db.prepare('UPDATE ops_alerts SET repeats=repeats+1, last_at=? WHERE id=?').run(at, open.id);
+      return { sent: false, deduped: true, still_open: true, alert_id: open.id, repeats: open.repeats + 1 };
+    }
+    const rtext = '🔁 لسه مفتوح: ' + open.title + (open.body ? '\n' + open.body : '')
+      + '\n— مفتوح من ' + String(open.at).replace('T', ' ').slice(0, 19) + ' UTC · تكرار ' + (open.repeats + 1)
+      + '\n— ' + at.replace('T', ' ').slice(0, 19) + ' UTC';
+    const rres = await deliver(rtext, o);
+    D.db.prepare('UPDATE ops_alerts SET repeats=repeats+1, last_at=?, reminded_at=?, sent=CASE WHEN ? THEN 1 ELSE sent END, sent_at=CASE WHEN ? THEN ? ELSE sent_at END WHERE id=?')
+      .run(at, at, rres.ok ? 1 : 0, rres.ok ? 1 : 0, at, open.id);
+    return { sent: !!rres.ok, reminder: true, alert_id: open.id, via: rres.via, repeats: open.repeats + 1 };
   }
 
   const title = String(o.title || 'تنبيه نظام').slice(0, 200);
@@ -81,4 +96,4 @@ function recent(D, limit) {
   return D.db.prepare('SELECT id, at, key, level, title, sent, via, repeats, closed_at FROM ops_alerts ORDER BY id DESC LIMIT ?').all(Number(limit || 20));
 }
 
-module.exports = { ensure, send, close, openAlerts, recent, DEFAULT_DEDUPE_MIN };
+module.exports = { ensure, send, close, openAlerts, recent, DEFAULT_DEDUPE_MIN, DEFAULT_REMIND_MIN };

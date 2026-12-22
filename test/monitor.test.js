@@ -75,7 +75,8 @@ D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change)
 })();
 
 // ---------- 2) التنبيه: تسجيل + تهدئة + إغلاق ----------
-(async function alerting() {
+const p_alerting = () => (async function alerting() {
+  alerts.ensure(D);
   D.wipeTable('ops_alerts', { reason: 'monitor test' });
   let calls = 0;
   const fakeFetch = async () => { calls++; return { status: 200, json: async () => ({ ok: true }) }; };
@@ -89,15 +90,22 @@ D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change)
   ok('تنبيه: التكرار اتعدّ في نفس الصف', row.repeats === 1, String(row.repeats));
   ok('تنبيه: التنبيه المسجل فيه وسيلة الإرسال', row.via === 'telegram', String(row.via));
 
+  // 2026-12-22 (APPROVALS-HOURLY-NEW-ROW): المفتاح المفتوح مايتقفلش ويتفتح صف جديد كل ساعة.
   const r3 = await alerts.send({ D, key: 'monitor:db_read', title: 'عطل أ', body: 'تفاصيل', now: 1000000 + 31 * 60000, env, fetch: fakeFetch });
-  ok('تنبيه: بعد التهدئة بيتبعت تاني', r3.sent === true && calls === 2, JSON.stringify(r3));
-  ok('تنبيه: القديم اتقفل والجديد مفتوح', alerts.openAlerts(D).length === 1, String(alerts.openAlerts(D).length));
+  ok('تنبيه: جوه التهدئة ما بيتبعتش', r3.sent === false && r3.deduped === true, JSON.stringify(r3));
+  const r3b = await alerts.send({ D, key: 'monitor:db_read', title: 'عطل أ', body: 'تفاصيل', now: 1000000 + 2 * 3600000, env, fetch: fakeFetch });
+  ok('تنبيه: بعد ساعتين لسه مفتوح — نفس الصف مش صف جديد', r3b.still_open === true && r3b.alert_id === r3.alert_id, JSON.stringify(r3b));
+  ok('تنبيه: صف واحد بس للمفتاح المفتوح', D.db.prepare("SELECT count(*) c FROM ops_alerts WHERE key='monitor:db_read'").get().c === 1);
+  const r4 = await alerts.send({ D, key: 'monitor:db_read', title: 'عطل أ', body: 'تفاصيل', now: 1000000 + 25 * 3600000, env, fetch: fakeFetch });
+  ok('تنبيه: تذكير بعد ٢٤ ساعة على نفس الصف', r4.reminder === true && r4.alert_id === r3.alert_id, JSON.stringify(r4));
+  ok('تنبيه: التذكير ما فتحش صف جديد', D.db.prepare("SELECT count(*) c FROM ops_alerts WHERE key='monitor:db_read'").get().c === 1);
+  ok('تنبيه: العدّاد كبر على نفس الصف', D.db.prepare("SELECT repeats FROM ops_alerts WHERE key='monitor:db_read'").get().repeats >= 4);
 
   const dry = await alerts.send({ D, key: 'monitor:http_page', title: 'عطل ب', body: '', now: 1000000, env: { MONITOR_DRY: '1' }, fetch: fakeFetch });
   ok('تنبيه: DRY بيسجل من غير إرسال', dry.sent === false && dry.via === 'dry', JSON.stringify(dry));
   const noenv = await alerts.send({ D, key: 'monitor:quota', title: 'عطل ج', body: '', now: 1000000, env: {}, fetch: fakeFetch });
   ok('تنبيه: من غير إعداد بيتسجل noenv', noenv.sent === false && noenv.via === 'noenv', JSON.stringify(noenv));
-  ok('تنبيه: الصمت مش مسموح — مفيش تنبيه ضايع', D.db.prepare('SELECT count(*) c FROM ops_alerts').get().c === 4, String(D.db.prepare('SELECT count(*) c FROM ops_alerts').get().c));
+  ok('تنبيه: الصمت مش مسموح — مفيش تنبيه ضايع', D.db.prepare("SELECT count(*) c FROM ops_alerts WHERE key IN ('monitor:db_read','monitor:http_page','monitor:quota')").get().c === 3, String(D.db.prepare('SELECT count(*) c FROM ops_alerts').get().c));
 
   alerts.close(D, 'monitor:http_page', 2000000);
   ok('تنبيه: الإغلاق بيسيب صفر مفتوح للمفتاح', !alerts.openAlerts(D).some((x) => x.key === 'monitor:http_page'));
@@ -133,7 +141,7 @@ D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change)
 })();
 
 // ---------- 4) الفحص نفسه: سليم وفاشل ----------
-(async function probing() {
+const p_probing = () => (async function probing() {
   const goodFetch = async (u) => {
     if (u.endsWith('/api/health')) return { status: 200, headers: { get: () => 'application/json' }, text: async () => JSON.stringify({ status: 'ok' }) };
     if (u.endsWith('/api/meta')) return { status: 401, headers: { get: () => 'application/json' }, text: async () => '{"error":"سجّل الدخول"}' };
@@ -156,7 +164,7 @@ D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change)
 })();
 
 // ---------- 5) الدورة الكاملة: عطل → تنبيه + حادثة، وبعدها رجوع → إغلاق تلقائي ----------
-(async function fullCycle() {
+const p_fullCycle = () => (async function fullCycle() {
   D.wipeTable('monitor_samples', { reason: 'monitor test' }); D.wipeTable('ops_alerts', { reason: 'monitor test' }); D.wipeTable('ops_incidents', { reason: 'monitor test' });
   const badFetch = async () => ({ status: 500, headers: { get: () => 'text/html' }, text: async () => 'down' });
   const goodFetch = async (u) => {
@@ -193,4 +201,4 @@ function finish() {
   console.log('✓ ' + pass + ' فحص ناجح — monitor (بند ٣٨٨)');
   process.exit(0);
 }
-finish();
+(async () => { await p_alerting(); await p_probing(); await p_fullCycle(); finish(); })().catch((e) => { fails.push("قسم اتكسر: " + ((e && e.message) || e)); finish(); });
