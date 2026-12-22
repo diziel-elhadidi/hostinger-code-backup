@@ -101,10 +101,11 @@ function calc(price, pct, insurance) {
     truck_take: r2(s.cost_budget),
     agent_commission: r2(s.agent),
     diesel_net: r2(s.dizel_take),
+    diesel_residual: r2(s.residual || 0),
     pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_commission_pct: pct100(s.agent_pct) },
     rule: 'العميل بيدفع السعر النهائي · التأمين بيتخصم قبله · العربية بتاخد السعر − التأمين − الإداري − العمولة − الوكيل · صافي ديزل = الإداري + العمولة',
     rule_en: 'Customer pays the final price · insurance deducted first · truck takes price − insurance − admin − commission − agent · Diesel net = admin + commission',
-    check: r2(s.base - s.admin - s.comm - s.agent) === r2(s.cost_budget),
+    check: r2(s.base - s.admin - s.comm - (s.residual || 0) - s.agent) === r2(s.cost_budget),
   };
 }
 
