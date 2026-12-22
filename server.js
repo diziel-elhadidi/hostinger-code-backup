@@ -4595,7 +4595,7 @@ function servePreview(req, res, url, dir) {
   fs.readFile(f, (e, buf) => {
     if (e) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('404'); }
     // بند (الموانع — متابعة لأمر main 2026-12-17 على privacy.html/account-deletion.html): نسخ /site-preview و/site-preview-v1
-    // للخصوصية وحذف الحساب كانت ملفات ثابتة قديمة فيها العنوان القديم ("٦٦ شارع جامعة الدول العربية") مطبوع حرفيًا،
+    // للخصوصية وحذف الحساب كانت ملفات ثابتة قديمة فيها العنوان القديم المطبوع مطبوع حرفيًا،
     // وبتتسلم للعامة من غير بوابة (pvExempt). نفس منطق الاستبدال الديناميكي بتاع الصفحات الحقيقية اتطبق هنا كمان.
     if (_legalRel) {
       try {

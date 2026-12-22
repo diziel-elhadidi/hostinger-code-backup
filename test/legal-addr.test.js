@@ -22,7 +22,7 @@ try { L = require(path.join(ROOT, 'legaladdr')); } catch (e) { L = null; }
 ok(L && typeof L.fill === 'function', 'legaladdr.js موجود وبيصدّر fill()');
 if (!L || typeof L.fill !== 'function') { console.log('\n✗ FAILED — مفيش دالة استبدال موحّدة (الحالة القديمة: الملف بيتبعت خام)'); process.exit(1); }
 
-const ADDR = '٦٦ شارع جامعة الدول العربية، الدور العاشر، المهندسين، الجيزة، مصر';
+const ADDR = 'مصر';
 const SAMPLE = '<footer>ديزل — شركة الشبكة العنكبوتية للنقل البري. __ADDR__.</footer>__ADDR_BLOCK_OPEN__<dt>العنوان</dt><dd>__ADDR__</dd>__ADDR_BLOCK_CLOSE__';
 
 const withAddr = L.fill(SAMPLE, ADDR);
