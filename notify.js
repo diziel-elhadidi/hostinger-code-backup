@@ -130,6 +130,56 @@ function recentKeys(limit) {
     without_priority: keys.filter((x) => !x.configured).map((x) => ({ key: x.key, via: x.via, count: x.count, sample_title: x.sample_title })),
     note: 'المفاتيح دي من إشعارات فعلية اتبعتت. ضيف أي مفتاح منها في settings.notif_priority عشان ياخد أولوية (urgent / normal / low).' };
 }
+// UJ-NT-01 / UJ-NT-03 / UJ-NT-04 / UJ-NT-07: تنضيف والتحقق من تعديل سياسة الإشعارات الجاي من PUT /api/settings.
+//   بترجّع { ok, patch, error } — patch فيه المفاتيح اللي اتحققت بس (مفيش أي كتابة هنا).
+//   القاعدة: كل مفتاح إما يتحفظ كامل صح أو العملية كلها تترفض برسالة — مفيش حفظ نصّي.
+function validatePolicyPatch(b) {
+  const src = b || {};
+  const patch = {};
+  const err = (m) => ({ ok: false, patch: {}, error: m });
+  if ('notif_priority' in src) {
+    const raw = src.notif_priority;
+    if (raw != null && (typeof raw !== 'object' || Array.isArray(raw))) return err('أولويات الإشعار: {نوع الإشعار: urgent|normal|low} — مفيش أي حاجة اتغيرت.');
+    const next = {};
+    for (const k of Object.keys(raw || {})) {
+      const kk = String(k == null ? '' : k).trim().slice(0, 40); if (!kk) continue;
+      const vv = String(raw[k] == null ? '' : raw[k]).trim().toLowerCase();
+      if (!PRIORITIES.includes(vv)) return err('أولوية غير معروفة للمفتاح «' + kk + '»: ' + vv + ' — المسموح urgent أو normal أو low. مفيش أي حاجة اتغيرت.');
+      next[kk] = vv;
+    }
+    patch.notif_priority = next;
+  }
+  if ('notif_quiet' in src) {
+    const raw = src.notif_quiet;
+    if (raw != null && (typeof raw !== 'object' || Array.isArray(raw))) return err('مواعيد الصمت: {from:"HH:MM", to:"HH:MM", tz:"Africa/Cairo"} — مفيش أي حاجة اتغيرت.');
+    const r = raw || {};
+    const hhmm = (v) => { const t = String(v == null ? '' : v).trim(); if (!t) return ''; const m = t.match(/^(\d{1,2}):(\d{2})$/); if (!m) return null; const h = +m[1], mi = +m[2]; return (h >= 0 && h < 24 && mi >= 0 && mi < 60) ? (String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0')) : null; };
+    const from = hhmm(r.from), to = hhmm(r.to);
+    if (from === null || to === null) return err('مواعيد الصمت: الساعة بصيغة 24 ساعة HH:MM (مثال 23:00). مفيش أي حاجة اتغيرت.');
+    if ((from === '') !== (to === '')) return err('مواعيد الصمت: لازم «من» و«إلى» الاتنين، أو الاتنين فاضيين عشان تقفل الميزة.');
+    if (from && from === to) return err('مواعيد الصمت: «من» و«إلى» مش ممكن يكونوا نفس الوقت.');
+    const tz = String(r.tz == null ? ((D.getSettings() || {}).notif_quiet || {}).tz || 'Africa/Cairo' : r.tz).trim().slice(0, 60) || 'Africa/Cairo';
+    let tzOk = true; try { new Intl.DateTimeFormat('en-GB', { timeZone: tz }).format(new Date()); } catch (e) { tzOk = false; }
+    if (!tzOk) return err('التوقيت «' + tz + '» غير معروف — اكتبه زي Africa/Cairo. مفيش أي حاجة اتغيرت.');
+    patch.notif_quiet = from ? { from, to, tz } : {};
+  }
+  if ('notif_whatsapp' in src) {
+    const raw = src.notif_whatsapp;
+    if (raw != null && (typeof raw !== 'object' || Array.isArray(raw))) return err('إشعارات واتساب: {enabled, provider, endpoint, sender} — مفيش أي حاجة اتغيرت.');
+    const r = raw || {};
+    const on = r.enabled === true || r.enabled === 1 || ['1', 'true', 'on', 'yes'].includes(String(r.enabled == null ? '' : r.enabled).trim().toLowerCase());
+    const endpoint = String(r.endpoint == null ? '' : r.endpoint).trim().slice(0, 300);
+    if (on && !endpoint) return err('إشعارات واتساب: endpoint مطلوب قبل التفعيل — مفيش أي حاجة اتغيرت.');
+    if (endpoint && !/^https:\/\/[^\s]+$/i.test(endpoint)) return err('إشعارات واتساب: endpoint لازم يكون https.');
+    const provider = String(r.provider == null ? '' : r.provider).trim().toLowerCase().slice(0, 30) || null;
+    if (provider && !['meta', 'generic'].includes(provider)) return err('إشعارات واتساب: provider المسموح meta أو generic.');
+    const sender = String(r.sender == null ? '' : r.sender).replace(/[^\d+]/g, '').slice(0, 20) || null;
+    const cur = (D.getSettings() || {}).notif_whatsapp || {};
+    patch.notif_whatsapp = { enabled: on, provider: provider || cur.provider || null, endpoint: endpoint || null, sender: sender || cur.sender || null };
+    if ('token' in r) { const tk = String(r.token == null ? '' : r.token).trim(); if (tk) patch.wa_token = tk; }
+  }
+  return { ok: true, patch };
+}
 // دقايق اليوم في التوقيت المطلوب (بدون أي مكتبة خارجية)
 function minutesInTz(tz, at) {
   try {
@@ -199,7 +249,9 @@ async function waFlush(limit) {
       const body = W.provider === 'meta'
         ? { messaging_product: 'whatsapp', to: r.phone, type: 'text', text: { body: (r.title ? r.title + '\n' : '') + r.body } }
         : { to: r.phone, sender: W.sender || null, title: r.title, body: r.body, url: r.url, tag: r.tag };
-      const res2 = await fetch(W.endpoint, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, W.token ? { Authorization: 'Bearer ' + W.token } : {}), body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+      let _tok = W.token || null;
+      try { _tok = require('./secrets').get('NOTIF_WA_TOKEN', { actor: 'notify', why: 'wa_flush' }) || _tok; } catch (e) { _tok = W.token || null; }   // UJ-NT-07: التوكن من الخزنة المشفّرة، مش من الإعدادات
+      const res2 = await fetch(W.endpoint, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, _tok ? { Authorization: 'Bearer ' + _tok } : {}), body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
       if (res2.status >= 200 && res2.status < 300) { D.db.prepare("UPDATE notif_wa_outbox SET status='sent', sent_at=?, tries=tries+1, last_err=NULL WHERE id=?").run(D.now(), r.id); sent++; }
       else { D.db.prepare("UPDATE notif_wa_outbox SET status='retry', tries=tries+1, last_err=? WHERE id=?").run(String(res2.status), r.id); }
     } catch (e) { try { D.db.prepare("UPDATE notif_wa_outbox SET status='retry', tries=tries+1, last_err=? WHERE id=?").run(String((e && e.message) || e).slice(0, 120), r.id); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
@@ -391,6 +443,11 @@ async function route(ctx) {
       const q = new URL(req.url, 'http://x').searchParams;
       const rows = NF.list({ limit: q.get('limit'), module: q.get('module') || undefined });
       return send(res, 200, { rows, count: rows.length }), true;
+    }
+    if (p[1] === 'policy') {   // UJ-NT-01/03/04/07: السياسة الحالية للشاشة (من غير أي سر)
+      let tokSet = false; try { tokSet = !!require('./secrets').get('NOTIF_WA_TOKEN'); } catch (e) { tokSet = false; }
+      const P0 = notifPolicy();
+      return send(res, 200, { priorities: P0.priorities, priority_values: PRIORITIES, quiet: P0.quiet, whatsapp: { enabled: P0.whatsapp.enabled, provider: P0.whatsapp.provider, endpoint: P0.whatsapp.endpoint, sender: P0.whatsapp.sender, token_set: tokSet }, channels: { in_app: true, push: true, fcm: FCM.enabled, whatsapp: P0.whatsapp.enabled } }), true;
     }
     if (p[1] === 'keys') {   // NT-03: المفاتيح اللي ظهرت فعلًا + اللي لسه من غير أولوية
       const okRoles = (() => { try { const M = require('./meta'); if (M.MANAGERS.includes(String(u.role))) return true; } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); } try { return require('./itperms').isOwner(u) === true; } catch (e) { return false; } })();
@@ -626,5 +683,5 @@ function offerTask(ev, code, row, actor) { return safe(() => {
   taskAssigned(tk, { title: title.slice(0, 200), assignee }, null);
   return tk; }); }
 module.exports = { driverUsers, driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM,
-  notifPolicy, priorityOf, resolvePriority, tagKey, recentKeys, inQuiet, quietEndsAt, waEnqueue, waEnqueuePhone, waFlush, releaseHeld, ensurePolicyCols, startPolicyTimer, PRIORITIES
+  notifPolicy, validatePolicyPatch, priorityOf, resolvePriority, tagKey, recentKeys, inQuiet, quietEndsAt, waEnqueue, waEnqueuePhone, waFlush, releaseHeld, ensurePolicyCols, startPolicyTimer, PRIORITIES
 };
