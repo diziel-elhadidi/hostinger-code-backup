@@ -1571,6 +1571,7 @@ const REQ_EDIT_FIELDS = [
   ['cargo', 'البضاعة', 'text'], ['tons', 'الوزن (طن)', 'number'], ['pieces', 'القطع', 'number'], ['pallets', 'البالتات', 'number'],
   ['truck_type', 'نوع العربية', 'text'], ['trucks_needed', 'عدد العربيات', 'number'],
   ['pickup_at', 'ميعاد التحميل', 'datetime-local'],
+  ['deliver_by', 'آخر ميعاد تسليم', 'date'],   // UJ-CLIENT-06: الحقل في شاشة التعديل كمان — مش في شاشة الإنشاء بس
   ['ins_type', 'التأمين', 'select'], ['cargo_value', 'قيمة البضاعة', 'number'],
   ['pay_terms', 'شرط السداد', 'select'], ['pay_method', 'وسيلة السداد', 'text'],
   ['special_terms', 'شروط خاصة', 'text'], ['notes', 'ملاحظات', 'text'],
@@ -1600,7 +1601,7 @@ async function portalReqEdit(code) {
     let el;
     if (kind === 'select' && k === 'ins_type') el = h('select', {}, h('option', { value: '' }, '—'), h('option', { value: 'insured', selected: cur === 'insured' ? '' : null }, 'مؤمّن'), h('option', { value: 'uninsured', selected: cur === 'uninsured' ? '' : null }, 'غير مؤمّن'));
     else if (kind === 'select' && k === 'pay_terms') el = h('select', {}, [['', '—'], ['immediate', 'فوري'], ['advance', 'مقدم'], ['on_delivery', 'بعد التفريغ'], ['credit', 'آجل بعدد أيام']].map(([v, l]) => h('option', { value: v, selected: cur === v ? '' : null }, l)));
-    else el = h('input', { type: kind === 'number' ? 'number' : (kind === 'datetime-local' ? 'datetime-local' : 'text'), value: cur, dir: k === 'from_place' || k === 'to_place' ? 'auto' : null });
+    else el = h('input', { type: kind === 'number' ? 'number' : (kind === 'datetime-local' ? 'datetime-local' : (kind === 'date' ? 'date' : 'text')), value: cur, dir: k === 'from_place' || k === 'to_place' ? 'auto' : null });
     const editable = stage === 1 || (stage === 2 && REQ_EDIT_SAFE.indexOf(k) >= 0);
     if (!editable) { el.setAttribute('disabled', ''); el.setAttribute('title', 'التعديل على الحقل ده بيبقى طلب تعديل للتشغيل'); }
     IN[k] = { el, cur, editable };
