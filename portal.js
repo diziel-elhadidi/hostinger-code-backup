@@ -1443,6 +1443,7 @@ async function route(ctx) {
           const username = newUsername(party); const pw = tempPassword(); const hh = D.hashPw(pw); const perms = teamPerms(b.perms, { member: true, pending: true, owner: false, by: u.username });
           const id = D.db.prepare('INSERT INTO users(username,name,role,salt,hash,party,perms,must_change,active,created_at,email) VALUES(?,?,?,?,?,?,?,1,0,?,?)').run(username, name, ROLE, hh.salt, hh.hash, party.code, JSON.stringify(perms), D.now(), em2).lastInsertRowid;
           D.audit(u.username, 'team_create', 'parties', party.code, { username, name, perms }); D.bump();
+          try { require('./persons').onAccountCreated({ username, party: party.code }); } catch (e) { }   // persons-link-hook: عضو الفريق بياخد شخص الطرف
           return send(res, 200, { id: Number(id), username, password: pw, pending: true }), true;      // كلمة المرور المؤقتة تظهر مرة واحدة فقط
         }
         const t = D.db.prepare('SELECT * FROM users WHERE id=? AND role=? AND party=?').get(+p[2], ROLE, party.code); if (!t || rawPerms(t).member !== true) throw nf('الحساب غير موجود'); const cur = rawPerms(t); const out = { ok: true }; const log = {};
@@ -1992,8 +1993,8 @@ async function route(ctx) {
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة'); if (!o._det_client_wait) throw bad('لا توجد عطلة تنتظر موافقتك على هذه الرحلة');
         const ok = b.ok === true; const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب الرفض');
         D.tx(() => { D.update('operations', o.code, { det_client: ok ? M.DETC_OK : M.DETC_NO, det_client_by: u.name || u.username, det_client_at: D.now(), det_client_note: ok ? null : note }, u.username); D.audit(u.username, ok ? 'detention_client_ok' : 'detention_client_reject', 'operations', o.code, { amount: o.det_hours_c_amt, currency: o.det_hours_c_cur, note: note || undefined }); });
-        const NT = require('./notify'); _notifyTyped(NT.staff(['operations', 'admin', 'executive']), { title: ok ? 'العميل وافق على العطلة' : 'العميل رفض العطلة', body: `${party.name} ${ok ? 'وافق على' : 'رفض'} عطلة الرحلة ${o.code}${ok ? '' : ': ' + note}.`, url: '/staff/#/operations/' + o.code, tag: 'det-' + o.code }, 'trip');
-        if (ok) _notifyTyped(NT.party(o.supplier), { title: 'عطلة على رحلتك', body: `اتعتمدت عطلة الرحلة ${o.code} ودخلت حسابك.`, url: '/supplier/#/shipment/' + o.code, tag: 'det-' + o.code }, 'trip');
+        const NT = require('./notify'); _notifyTyped(NT.staff(['operations', 'admin', 'executive']), { title: ok ? 'العميل وافق على العطلة' : 'العميل رفض العطلة', body: `${party.name} ${ok ? 'وافق على' : 'رفض'} عطلة الرحلة ${o.code}${ok ? '' : ': ' + note}.`, url: '/staff/#/operations/' + o.code, tag: 'det-' + o.code + '-trip' }, 'trip');
+        if (ok) _notifyTyped(NT.party(o.supplier), { title: 'عطلة على رحلتك', body: `اتعتمدت عطلة الرحلة ${o.code} ودخلت حسابك.`, url: '/supplier/#/shipment/' + o.code, tag: 'det-' + o.code + '-trip' }, 'trip');
         return send(res, 200, { ok: true }), true;
       }
       if (p[1] === 'shipments' && p[2] && p[3] === 'truck' && kind === 'client') {   // العميل يوافق على السيارة والسائق المرشحين لرحلته أو يرفضهم بسبب

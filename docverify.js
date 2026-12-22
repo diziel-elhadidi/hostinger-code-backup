@@ -152,7 +152,7 @@ function reject(code, b, u) {
   if (!v) throw err('شغّل التحقق الأول قبل الرفض');
   try { D.update('parties', code, { approval: 'مرفوض' }, (u && u.username) || 'system'); } catch (e) { throw err('مقدرتش أرفض الطرف: ' + (e && e.message)); }
   try { D.audit((u && u.username) || 'system', 'doc_verify_reject', 'parties', code, { reason: why, verdict: v.verdict }); } catch (e) { }
-  try { const ids = NT.party(code); if (ids && ids.length) NT.safe(() => NT.notify(ids, { title: 'بياناتك محتاجة استكمال', title_en: 'Your documents need completion', body: 'التحقق من السجل التجاري/البطاقة الضريبية: ' + why, body_en: 'Verification: ' + why, url: '/portal/#/me', type: 'docs', tag: 'dv-' + code })); } catch (e) { }
+  try { const ids = NT.party(code); if (ids && ids.length) NT.safe(() => NT.notify(ids, { title: 'بياناتك محتاجة استكمال', title_en: 'Your documents need completion', body: 'التحقق من السجل التجاري/البطاقة الضريبية: ' + why, body_en: 'Verification: ' + why, url: '/portal/#/me', type: 'docs', tag: 'dv-' + code + '-' + D.now().slice(0, 10) })); } catch (e) { }
   return { party: code, approval: 'مرفوض', verdict: v.verdict, reason: why };
 }
 
