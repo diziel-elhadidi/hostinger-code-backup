@@ -213,7 +213,7 @@ function recordClientAck(op, o) {
       title: 'إقرار العميل على العهدة', title_en: 'Client custody acknowledgement',
       body: `النقلة ${code}: ${name} أقر بدفع العهدة (${mode === 'paper' ? 'ورقي' : 'إلكتروني'}). ${g.ok ? 'بوابة التحرك من التحميل مفتوحة.' : 'البوابة لسه مقفولة على: ' + g.blocked.join('، ')}`,
       body_en: `Trip ${code}: ${name} acknowledged the custody payment (${mode}).`, url: '/staff/#/operations/' + code, tag: 'custack-' + code,
-    }));
+    type: 'billing' }));
   } catch (e) { /* الإشعار مش شرط لصحة الإقرار */ }
   return ack;
 }
