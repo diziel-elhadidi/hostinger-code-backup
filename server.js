@@ -1343,8 +1343,17 @@ async function apiInner(req, res, url) {
     if (!code) throw bad('كود المهمة مطلوب');
     if (!sno || !bno) throw bad('مفيش دليل من غير رقم شاشة ورقم زرار');
     if (!['commit', 'link', 'file', 'note', 'sheet'].includes(kind)) throw bad('نوع الدليل غير معروف: ' + kind);
-    const t = D.db.prepare('SELECT id, code FROM tasks WHERE code=?').get(code);
+    const t = D.db.prepare('SELECT id, code, assignee, requested_by FROM tasks WHERE code=?').get(code);
     if (!t) throw bad('المهمة غير موجودة: ' + code);
+    // TASKPROOFS-GATE (٢٢ ديسمبر ٢٠٢٦): كان `getUser` بس — أي سواق/عميل/متقدم يكتب دليل على أي مهمة.
+    // وسجل الأدلة هو اللي بنقيس بيه إقفال البنود، فلو أي حد يكتب فيه، مش دليل.
+    { const _me = String(_u.username || '').toLowerCase(), _emp = String(_u.employee || '').toLowerCase();
+      const _assignee = String(t.assignee || '').trim().toLowerCase();
+      const _mine = !!_assignee && (_assignee === _me || (_emp && _assignee === _emp));
+      const _okRole = ['admin', 'executive', 'operations'].includes(String(_u.role || ''));
+      let _owner = false; try { _owner = require('./itperms').isOwner(_u); } catch (e) { _owner = false; }
+      if (!_okRole && !_owner && !_mine) throw forbid('دليل المهمة بيتكتب من مسؤول التشغيل/الإدارة، أو من المسندة له المهمة. دورك (' + String(_u.role || '-') + ') مالوش كتابة دليل على المهمة ' + code + '.');
+    }
     let note2 = note;
     const sc = D.db.prepare('SELECT screen_no FROM screens WHERE screen_no=?').get(parseInt(sno, 10) || -1);
     if (!sc) note2 = 'شاشة غير موجودة في الجرد (' + sno + ') — الجرد ناقص. ' + note2;   // 2026-12-19: بيتسجل، مش بيعدي بصمت
