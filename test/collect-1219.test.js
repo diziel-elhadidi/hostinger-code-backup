@@ -33,6 +33,14 @@ ok(call(C.supplierPayBlock, null).blocked === false, 'مفيش كائن نقلة
 ok(/require\('\.\/collect'\)\.supplierPayBlock/.test(SRV), 'server.js بينادي supplierPayBlock على مسار الدفتر');
 ok(/spay_prepod_override/.test(SRV) && /supplier_prepod_override/.test(SRV), 'الاستثناء بسبب مكتوب ومسجّل في التدقيق');
 
+// ---- ١ب) INFRA-BLOCKGATE-REQUIRE: الحارس الغائب يمنع، مايسمحش ----
+// على برود قبل a0117c48 كان server.js بينادي supplierPayBlock وcollect.js مش بتصدّرها،
+// والـtry/catch كان بيرجّع blocked:false — يعني الصرف عدّى والحارس عطّل نفسه في صمت.
+ok(/typeof _SUPPLIER_PAY_GUARD === 'function'/.test(SRV), 'server.js بيتأكد إن الحارس متحمّل قبل ما ينادي');
+ok(/if \(!_spb\) throw bad\(/.test(SRV), 'الحارس الغائب بيرمي منع مش يعدّي الصرف');
+ok(!/supplierPayBlock[\s\S]{0,300}?blocked: false/.test(SRV), 'مفيش مسار بيرجّع blocked:false لما الحارس يقع');
+ok(/require\('\.\/collect'\)\.supplierPayBlock\(/.test(SRV) === false, 'النداء القديم بلا فحص (fail-open) اتشال من server.js');
+
 // ---- ٢) حارس إيقاف العميل (بند ٥) ----
 ok(typeof C.guard === 'function', 'collect.js بيصدّر guard');
 ok(typeof C.status === 'function', 'collect.js بيصدّر status');

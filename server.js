@@ -16,6 +16,10 @@ const EXT_INV = optReq('./invoices.js');
 const EXT_KPI = optReq('./kpi.js'), EXT_CAPACITY = optReq('./capacity.js'), EXT_CSDESK = optReq('./csdesk.js'), EXT_SOP = optReq('./sop.js');
 // 2026-12-20: التحصيل · تغيير/إلغاء العربية (UJ-RP-3 · UJ-OPS-12 · UJ-PAY-01-3 · UJ-TRUCK-16)
 const EXT_COLLECT = optReq('./collect.js'), EXT_OPTRUCK = optReq('./optruck.js');
+// INFRA-BLOCKGATE-REQUIRE: حارس صرف المورد قبل إثبات التسليم (collect.supplierPayBlock) بيتحمّل مرة واحدة،
+// وغيابه بيمنع الصرف — مش بيسمح بيه. قبل a0117c48 كانت collect.js بلا الدالة، والنداء كان في try/catch
+// بيرجّع blocked:false، فالصرف عدّى على برود والحارس عطّل نفسه في صمت.
+const _SUPPLIER_PAY_GUARD = (() => { try { return require('./collect').supplierPayBlock || null; } catch (e) { return null; } })();
 const EXT_MEV = optReq('./moneyevents.js');   // UJ-MONEY-EV-01: سجل أحداث الفلوس
 const EXT_CN = optReq('./creditnotes.js');   // UJ-CP-6.1: إشعار دائن للعميل
 const EXT_DR = optReq('./depositreceipts.js');   // UJ-DEP-29: إيصال الديبوزيت (مستند مش حركة فلوس)
@@ -1009,7 +1013,9 @@ function prepare(e, input, u, existing, opts = {}) {
     // 2026-12-19 (قرار محمد، بند ٢): منع صرف مستحقات المورد قبل إثبات التسليم — على مسار الدفتر نفسه كمان، مش التسوية بس
     if (full.type === 'سداد لمورد' && full.operation) {
       const _po = comp.maps.ops.get(full.operation);
-      const _blk = (() => { try { return require('./collect').supplierPayBlock(_po); } catch (e) { return { blocked: false, why: '' }; } })();
+      const _spb = typeof _SUPPLIER_PAY_GUARD === 'function' ? _SUPPLIER_PAY_GUARD : null;
+      if (!_spb) throw bad('حارس صرف المورد قبل إثبات التسليم (collect.supplierPayBlock) مش متحمّل — الصرف ممنوع لحد ما الحارس يرجع. مش بنسمح بالصرف لما الحارس نفسه يكون عطلان.');
+      const _blk = _spb(_po);
       if (_blk.blocked) {
         const why2 = String(input.spay_prepod_override || '').trim();
         const isBoss = (() => { try { return SC.moneyBoss(u); } catch (e) { return false; } })();
