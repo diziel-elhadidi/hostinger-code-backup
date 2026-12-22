@@ -57,5 +57,36 @@ let e3 = null;
 try { H.punch('EM-TZ-4', { action: 'out' }, bad); } catch (e) { e3 = e; }
 ok(e3 && e3.status === 409, 'خروج تاني من غير شفت مفتوح ⇒ 409', e3 && e3.status);
 
+// ---------- ٦) تجميد الساعة على ١:٠٠ ص القاهرة (٢٣:٠٠ UTC من اليوم اللي قبله) ----------
+// دي النافذة اللي العيب بيظهر فيها بالظبط: يوم UTC لسه اللي فات، ويوم القاهرة بقى النهاردة.
+const RealDate = Date;
+const TODAY_C = DZ.today();
+const FIXED = Date.parse(DZ.addDays(TODAY_C, -1) + 'T23:00:00Z');   // ٢٣:٠٠ UTC = ٠١:٠٠ القاهرة
+const utcDay = new RealDate(FIXED).toISOString().slice(0, 10);
+ok(DZ.today(new RealDate(FIXED)) === TODAY_C, 'اللحظة المجمّدة يومها في القاهرة = النهاردة', { fixed: new RealDate(FIXED).toISOString(), cairo: DZ.today(new RealDate(FIXED)) });
+ok(utcDay !== TODAY_C, 'وفي UTC لسه اليوم اللي فات — دي النافذة ١٢ لـ٢ الفجر', { utc: utcDay, cairo: TODAY_C });
+
+function freeze(ms) {
+  global.Date = class extends RealDate {
+    constructor(...a) { if (!a.length) { super(ms); } else { super(...a); } }
+    static now() { return ms; }
+  };
+}
+function thaw() { global.Date = RealDate; }
+
+try {
+  freeze(FIXED);
+  let rF = null;
+  try { rF = H.punch('EM-FZ-1', { action: 'in' }, bad); } catch (e) { rF = { err: e.message }; }
+  ok(rF && rF.day === TODAY_C, 'الساعة ١:٠٠ ص القاهرة: الشفت بيتسجل على يوم القاهرة مش يوم UTC', rF && { day: rF.day, in_at: rF.in_at, utc: utcDay });
+  ok(rF && String(rF.in_at).slice(11, 13) === '01', 'ووقت الدخول ٠١:٠٠ (ساعة حائط القاهرة) مش ٢٣:٠٠', rF && rF.in_at);
+
+  // شفت مفتوح على يوم القاهرة + محاولة دخول تانية في نفس اللحظة ⇒ 409
+  ins('EM-FZ-2', TODAY_C, TODAY_C + 'T00:30:00');
+  let eF = null;
+  try { H.punch('EM-FZ-2', { action: 'in' }, bad); } catch (e) { eF = e; }
+  ok(eF && eF.status === 409, 'والساعة ١:٠٠ ص: «فيه شفت مفتوح النهاردة» بيشتغل 409', eF && (eF.status || eF.message));
+} finally { thaw(); }
+
 console.log('\nHR-SHIFT-CAIRO-DAY: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
