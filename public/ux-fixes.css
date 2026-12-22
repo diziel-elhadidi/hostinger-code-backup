@@ -33,3 +33,25 @@ tr.q-void td:first-child, tr.void td:first-child, tr.is-void td:first-child { te
    (شوفناه في كارت الطرف تحت «I-Score»). الحشو وارتفاع السطر بيخلّوه إشعار مقروء. */
 html[data-theme="dark"] .err { padding: 8px 10px; border-radius: 6px; line-height: 1.7; border: 1px solid #5A2E29; }
 html[data-theme="dark"] .err:empty { display: none; }
+
+/* ٧) أشرطة الكارت وشروط الحالة: كانت ألوان الوضع الفاتح مكتوبة inline في app.js،
+   وكونتراستها على الخلفية الغامقة: الشرط الناقص #8A4B00 = 1.99:1 · المتحقق #1E7B34 = 2.54:1
+   · سطر الديبوزيت #1F2A44 = 1.05:1 (يعني مش مقروء خالص). بقت فئات بألوان لكل وضع.
+   بعد التعديل على الغامق: 7.62 · 8.42 · 7.97 · والشريط المعلوماتي 12.52:1. */
+.dz-note { background: #F4F7FA; border: 1px solid #C9D6E2; color: #1F2A44; font-size: 12.5px; padding: 8px 10px; border-radius: 6px; margin-top: 8px; line-height: 1.7; }
+.dz-note-warn { background: #FFF6DA; border-color: #C99A00; color: #5A4300; font-weight: 600; }
+.dz-note .dz-note-waived { font-weight: 700; }
+.dz-cond { font-size: 13px; }
+.dz-cond-ok { color: #1E7B34; }
+.dz-cond-bad { color: #8A4B00; }
+.dz-cond-dep { font-weight: 700; }
+.dz-dep-line { font-size: 12px; color: #1F2A44; font-weight: 600; margin-top: 2px; }
+.dz-dep-line.bad { color: #B00020; }
+
+html[data-theme="dark"] .dz-note { background: #16202B; border-color: #33465A; color: #D6E2EE; }
+html[data-theme="dark"] .dz-note-warn { background: #3A2E00; border-color: #C99A00; color: #FFD666; }
+html[data-theme="dark"] .dz-note .dz-note-waived { color: #FFE9A8; }
+html[data-theme="dark"] .dz-cond-ok { color: #7EE0A1; }
+html[data-theme="dark"] .dz-cond-bad { color: #FFB08A; }
+html[data-theme="dark"] .dz-dep-line { color: #D6E2EE; }
+html[data-theme="dark"] .dz-dep-line.bad { color: #FFB4AB; }
