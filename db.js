@@ -968,12 +968,18 @@ const withTest = (fn, ...a) => _showTestCtx.run(true, fn, ...a);
 const showTest = () => _showTestCtx.getStore() === true || (() => { try { return (reqCtx.getStore() || {}).demo === true; } catch (e) { return false; } })();
 let _tfOn = null;
 let _tfBusy = false;
+// 2026-12-22 (قرار محمد 218010972، عبر main): المفتاح القسري FORCE_TEST_FILTER مايشتغلش بره بيئة التيست.
+// كان بيخفي كل الصفوف التجريبية (كل صفوف برود is_test=1) فتظهر شاشات العمليات والتقارير فاضية وأرقامها صفر.
+// الصف التجريبي يظهر بشارة «تجريبي» بدل ما يختفي — الشارة في public/app.js (tag-test) وفي القوايم العامة.
+function _forceFilterAllowed() {
+  if (process.env.FORCE_TEST_FILTER !== '1') return false;
+  try { return require('./envguard').envOfCode(__dirname) === 'test'; } catch (e) { return false; }
+}
 function testFilterOn() {
-  if (process.env.FORCE_TEST_FILTER === '1') return true;
   if (_tfOn !== null) return _tfOn;
   if (_tfBusy) return true;                     // جوه الحساب: مانع إعادة الدخول
   _tfBusy = true;
-  try { _tfOn = process.env.FORCE_TEST_FILTER === '1'; } catch (e) { _tfOn = false; } finally { _tfBusy = false; }   // EX-132c: تلقائي يخفي كل شيء (كل صفوف برود وتيست معلّمة) — الفلتر صار بمفتاح صريح فقط   // EX-132b (2026-12-12): الفلتر في بيئة test فقط — على برود كل الصفوف is_test=1 فكان يصفّر operations/trucks/drivers.
+  try { _tfOn = _forceFilterAllowed(); } catch (e) { _tfOn = false; } finally { _tfBusy = false; }
   return _tfOn;
 }
 const _rawPrepare = db.prepare.bind(db);
