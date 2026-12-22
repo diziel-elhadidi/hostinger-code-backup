@@ -329,7 +329,62 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const _srv = src('server.js');
   ok(/sessionkill'\)\.killAll\(D, t\.id, 'staff_deactivated'\)/.test(_srv), 'تعطيل حساب موظف بيلغي الجلسات والتوكنات', null);
   ok(/sessionkill'\)\.killAll\(D, t\.id, 'password_change'\)/.test(_srv), 'تغيير كلمة السر بيلغي توكنات التحديث', null);
-  ok(/sessionkill'\)\.killAll\(D, id, 'test_data_cleanup'\)/.test(src('maintenance.js')), 'تنضيف البيانات التجريبية بيلغي التوكنات قبل مسح المستخدم', null);
+  // ٢٢ ديسمبر (تصحيح): البند ده ماكانش في maintenance.js — الملف عمره ما كان في الريبو ولا في تاريخه
+  // (`git log --all -- maintenance.js` فاضي)، فالفحص القديم كان بيدوّر على ملف مش موجود ويوقع بـENOENT.
+  // البند نفسه اتبنى في ops/testdata-purge.js، والفحص هنا **بيشغّله فعلًا** على قاعدة مؤقتة — مش بيقري مصدره.
+  {
+    const PURGE_MOD = require(path.join(ROOT, 'ops', 'testdata-purge.js'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-audit-'));
+    const pdb = path.join(tmp, 'app.db');
+    const pdb2 = path.join(tmp, 'app2.db');
+    const mk = (file) => {
+      const d = new DatabaseSync(file);
+      d.exec(`CREATE TABLE users(id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, role TEXT, active INTEGER DEFAULT 1);
+        CREATE TABLE sessions(token TEXT PRIMARY KEY, user_id INTEGER, expires TEXT);
+        CREATE TABLE auth_tokens(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, token TEXT, kind TEXT, revoked_at TEXT);
+        CREATE TABLE operations(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, client TEXT);
+        CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT);
+        CREATE TABLE settings(k TEXT PRIMARY KEY, v TEXT);`);
+      d.prepare("INSERT INTO users(username,role) VALUES('c1','portal'),('d1','driver'),('s1','operations')").run();
+      d.prepare("INSERT INTO sessions(token,user_id,expires) VALUES('TK1',1,'2030-01-01'),('TK2',2,'2030-01-01')").run();
+      d.prepare("INSERT INTO auth_tokens(user_id,token,kind) VALUES(1,'RT1','refresh')").run();
+      d.prepare("INSERT INTO operations(code,client) VALUES('OP-1','c1')").run();
+      d.prepare("INSERT INTO tasks(code) VALUES('TASK-1')").run();
+      d.prepare("INSERT INTO settings(k,v) VALUES('site_mode','live')").run();
+      d.close();
+    };
+    mk(pdb); mk(pdb2);
+
+    // (أ) dry: مفيش أي مسح
+    const d1 = new DatabaseSync(pdb);
+    const dry = PURGE_MOD.run({ db: d1, abs: pdb, apply: false });
+    const u1 = Number(d1.prepare('SELECT COUNT(*) c FROM users').get().c);
+    const s1 = Number(d1.prepare('SELECT COUNT(*) c FROM sessions').get().c);
+    d1.close();
+    ok(dry.mode === 'dry' && u1 === 3 && s1 === 2, 'تنضيف البيانات التجريبية: dry-run مابيمسحش حاجة', { mode: dry.mode, users: u1, sessions: s1 });
+
+    // (ب) الـCLI من غير --apply = dry (الافتراضي الآمن، مش بالكلام — بأمر حقيقي)
+    const cliDry = cp.spawnSync(process.execPath, [path.join(ROOT, 'ops', 'testdata-purge.js'), pdb2], { encoding: 'utf8' });
+    const d2 = new DatabaseSync(pdb2);
+    const u2 = Number(d2.prepare('SELECT COUNT(*) c FROM users').get().c);
+    d2.close();
+    ok(cliDry.status === 0 && u2 === 3 && /dry/i.test(String(cliDry.stdout || '')), 'تنضيف البيانات التجريبية: CLI من غير --apply = dry', { status: cliDry.status, users: u2 });
+
+    // (ج) apply: حسابات البوابة والسواقين بتتمسح، والموظف والمهام والإعدادات بتفضل، ومفيش جلسة يتيمة
+    const d3 = new DatabaseSync(pdb);
+    const app = PURGE_MOD.run({ db: d3, abs: pdb, apply: true });
+    const usersLeft = d3.prepare('SELECT username FROM users ORDER BY id').all().map((r) => r.username);
+    const orphanSessions = Number(d3.prepare('SELECT COUNT(*) c FROM sessions WHERE user_id NOT IN (SELECT id FROM users)').get().c);
+    const orphanTokens = Number(d3.prepare('SELECT COUNT(*) c FROM auth_tokens WHERE user_id NOT IN (SELECT id FROM users)').get().c);
+    const tasksLeft = Number(d3.prepare('SELECT COUNT(*) c FROM tasks').get().c);
+    const settingsLeft = Number(d3.prepare('SELECT COUNT(*) c FROM settings').get().c);
+    d3.close();
+    ok(usersLeft.join(',') === 's1', 'تنضيف البيانات التجريبية: حسابات البوابة والسواقين اتمسحت والموظف فضل', usersLeft);
+    ok(orphanSessions === 0 && orphanTokens === 0, 'تنضيف البيانات التجريبية: مفيش جلسة ولا توكن يتيم بعد مسح الحساب', { orphanSessions, orphanTokens });
+    ok(tasksLeft === 1 && settingsLeft === 1, 'تنضيف البيانات التجريبية: المهام والإعدادات ما اتمسحوش', { tasksLeft, settingsLeft });
+    ok(!!(app.backup && app.backup.integrity === 'ok' && fs.existsSync(app.backup.file) && fs.statSync(app.backup.file).size > 0), 'تنضيف البيانات التجريبية: نسخة احتياطية متحققة قبل أي مسح', app.backup && { bytes: app.backup.bytes, integrity: app.backup.integrity });
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
   ok(/require\('\.\/moneyaudit'\)\.route\(/.test(_srv), 'moneyaudit متوصل على راوت money-audit', null);
   const MA = require(path.join(ROOT, 'moneyaudit.js'));
   const _scan = MA.scan({ R: { operations: [], ledger: [] } }, {});

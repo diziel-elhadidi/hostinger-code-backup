@@ -19,6 +19,16 @@ const exists = (p) => { try { return fs.existsSync(path.join(ROOT, p)); } catch 
 const GONE = ['csrf.js', 'docflag.js', 'maintenance.js', 'cargosafety.js', 'safetyevidence.js', 'retentionrules.js', 'viewlog.js', 'maillang.js', 'breakglass.js'];
 for (const f of GONE) ok(!exists(f), f + ' مش في الشجرة');
 
+// ---- ١-ب) البند «مش منطبق» بالدليل: التسعة ما كانوش في تاريخ الريبو أصلًا ----
+// (main ٢٢ ديسمبر: لو البند نفسه مش قائم يتسجل «مش منطبق» بدليل git log الفاضي)
+try {
+  const { execSync } = require('node:child_process');
+  const never = GONE.filter((f) => {
+    try { return execSync('git log --all --oneline -- "' + f + '"', { cwd: ROOT, encoding: 'utf8' }).trim() === ''; } catch (e) { return false; }
+  });
+  ok(never.length === GONE.length, 'التسعة كلهم مش في تاريخ الريبو = «مش منطبق» مش «اتمسحوا»', never.length + '/' + GONE.length);
+} catch (e) { ok(false, 'مقدرتش أقرا git log', String((e && e.message) || e)); }
+
 // ---- ٢) الفحص قراءة بس — مفيش حذف (قرار main ٢٢ ديسمبر: ملف «ميت» عندنا طلع بند مطلوب) ----
 const dfsrc = fs.readFileSync(path.join(ROOT, 'ops', 'deadfiles.js'), 'utf8');
 ok(!/unlinkSync|rmSync|\brm\s+-|fs\.rm\b/.test(dfsrc), 'ops/deadfiles.js مفيش فيه أي حذف — بيقرأ ويطبع بس');

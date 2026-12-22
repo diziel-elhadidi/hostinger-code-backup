@@ -67,6 +67,15 @@ if command -v node >/dev/null; then
   else row "الترحيلات: ALTER بلا حماية" "FAIL" "${N} من ${UNS##*/} — node ops/migrations-audit.js"; fi
 else row "الترحيلات: ALTER بلا حماية" "SKIP" "مفيش node"; fi
 
+# ---- الإشعارات المحبوسة (المؤقّت شغال؟) ----
+if have_db && command -v node >/dev/null; then
+  HOLD=$(node "$ROOT/ops/hold-audit.js" "$DB" --json 2>/dev/null)
+  HR=$(printf '%s' "$HOLD" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);if(j.error){console.log('ERR '+j.error)}else{console.log(j.holds.releasable_now+' '+j.holds.total_held)}}catch(e){console.log('? ?')}})")
+  REL=$(echo "$HR" | awk '{print $1}'); TOT=$(echo "$HR" | awk '{print $2}')
+  if [ "${REL:-?}" = "0" ]; then row "الإشعارات المحبوسة" "PASS" "مفيش حبس متراكم (إجمالي $TOT)"
+  else row "الإشعارات المحبوسة" "FAIL" "$REL جاهز للتحرير من $TOT — مؤقّت الإطلاق مش شغال"; fi
+else row "الإشعارات المحبوسة" "SKIP" "مفيش قاعدة أو node"; fi
+
 # ---- المراقب ----
 WST="$DATA_DIR/watchdog-state.json"
 if [ -f "$WST" ]; then
