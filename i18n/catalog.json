@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93240,
+   "ui": 93350,
    "enum": 1
   },
   "counts": {
@@ -94315,6 +94315,556 @@
   "ui.93239": {
    "ar": "فوق ${pcMoney(from)}",
    "en": "Above ${pcMoney(from)}",
+   "src": "ui"
+  },
+  "ui.93240": {
+   "ar": "الصفحة مش موجودة — ديزل",
+   "en": "Page not found — Diziel",
+   "src": "ui"
+  },
+  "ui.93241": {
+   "ar": "٤٠٤",
+   "en": "404",
+   "src": "ui"
+  },
+  "ui.93242": {
+   "ar": "الرابط اللي فتحته مش موجود عندنا — يمكن اتغيّر أو فيه حرف غلط. مش مشكلة، من هنا تقدر تكمل:",
+   "en": "The link you opened is not on our site — it may have changed or have a typo. No problem, you can continue from here:",
+   "src": "ui"
+  },
+  "ui.93243": {
+   "ar": "لو وصلت للصفحة دي من لينك على موقعنا، ابعتلنا الرابط على",
+   "en": "If you reached this page from a link on our site, send us the link at",
+   "src": "ui"
+  },
+  "ui.93244": {
+   "ar": "وهنصلحه.",
+   "en": "and we will fix it.",
+   "src": "ui"
+  },
+  "ui.93245": {
+   "ar": "© 2026 ديزل. كل الحقوق محفوظة.",
+   "en": "© 2026 Diziel. All rights reserved.",
+   "src": "ui"
+  },
+  "ui.93246": {
+   "ar": "Diziel — Spider Network Transport (شركة الشبكة العنكبوتية للنقل البري). 66 Gameat El Dewal El Arabeya St., Mohandessin, Giza, Egypt.",
+   "en": "Diziel — Spider Network Transport (Spider Network Transport Company). 66 Gameat El Dewal El Arabeya St., Mohandessin, Giza, Egypt.",
+   "src": "ui"
+  },
+  "ui.93247": {
+   "ar": "ديزل — استقطاب الوكلاء",
+   "en": "Diziel — agent recruitment",
+   "src": "ui"
+  },
+  "ui.93248": {
+   "ar": "استقطاب الوكلاء",
+   "en": "Agent recruitment",
+   "src": "ui"
+  },
+  "ui.93249": {
+   "ar": "أول نقلة · الإثبات · الاستمرارية · شروط القبول والنسبة",
+   "en": "First trip · the proof · continuity · acceptance terms and the rate",
+   "src": "ui"
+  },
+  "ui.93250": {
+   "ar": "سواقين",
+   "en": "Drivers",
+   "src": "ui"
+  },
+  "ui.93251": {
+   "ar": "وكلاء مسجّلين",
+   "en": "Registered agents",
+   "src": "ui"
+  },
+  "ui.93252": {
+   "ar": "مثبتين (٤/٤)",
+   "en": "Proven (4/4)",
+   "src": "ui"
+  },
+  "ui.93253": {
+   "ar": "نفّذوا أول نقلة",
+   "en": "Completed their first trip",
+   "src": "ui"
+  },
+  "ui.93254": {
+   "ar": "مقبولين بالشروط",
+   "en": "Accepted on the terms",
+   "src": "ui"
+  },
+  "ui.93255": {
+   "ar": "في خطر توقف",
+   "en": "At risk of stopping",
+   "src": "ui"
+  },
+  "ui.93256": {
+   "ar": "شروط القبول",
+   "en": "Acceptance terms",
+   "src": "ui"
+  },
+  "ui.93257": {
+   "ar": "النسبة المقترحة",
+   "en": "The proposed rate",
+   "src": "ui"
+  },
+  "ui.93258": {
+   "ar": "أول نقلة",
+   "en": "The first trip",
+   "src": "ui"
+  },
+  "ui.93259": {
+   "ar": "بعد كام يوم",
+   "en": "After how many days",
+   "src": "ui"
+  },
+  "ui.93260": {
+   "ar": "نقلات (٦ شهور)",
+   "en": "Trips (6 months)",
+   "src": "ui"
+  },
+  "ui.93261": {
+   "ar": "أيام سكون",
+   "en": "Idle days",
+   "src": "ui"
+  },
+  "ui.93262": {
+   "ar": "رسائل الوكلاء — ديزل",
+   "en": "Agent messages — Diziel",
+   "src": "ui"
+  },
+  "ui.93263": {
+   "ar": "رسائل الوكلاء",
+   "en": "Agent messages",
+   "src": "ui"
+  },
+  "ui.93264": {
+   "ar": "واتساب للملاك والوكلاء — تحقق الرقم · سقف في الساعة · سجل كامل · مفيش رسالة من غير ما حد يشوف نصها",
+   "en": "WhatsApp for owners and agents — number verification · an hourly cap · a full log · no message without someone seeing its text",
+   "src": "ui"
+  },
+  "ui.93265": {
+   "ar": "المفتاحين",
+   "en": "The two keys",
+   "src": "ui"
+  },
+  "ui.93266": {
+   "ar": "المفتاحين هنا مش في الإعدادات — الإرسال مقفول افتراضيًا، والسقف لازم رقم.",
+   "en": "The two keys are here, not in settings — sending is off by default, and the cap must be a number.",
+   "src": "ui"
+  },
+  "ui.93267": {
+   "ar": "أقصى رسائل في الساعة",
+   "en": "Maximum messages per hour",
+   "src": "ui"
+  },
+  "ui.93268": {
+   "ar": "حفظ المفتاحين",
+   "en": "Save the two keys",
+   "src": "ui"
+  },
+  "ui.93269": {
+   "ar": "إرسال الطابور",
+   "en": "Send the queue",
+   "src": "ui"
+  },
+  "ui.93270": {
+   "ar": "الوكلاء والملاك",
+   "en": "Agents and owners",
+   "src": "ui"
+  },
+  "ui.93271": {
+   "ar": "الرقم بيظهر مقنّع. «أكّد الرقم» معناه إنك اتأكدت بنفسك إن الرقم ده بتاعه — أي رقم يتغيّر بعد كده بيرجع «محتاج تأكيد».",
+   "en": "The number shows masked. «Confirm the number» means you verified yourself that this number belongs to them — any number changed afterwards goes back to «needs confirmation».",
+   "src": "ui"
+  },
+  "ui.93272": {
+   "ar": "حالة الرقم",
+   "en": "Number status",
+   "src": "ui"
+  },
+  "ui.93273": {
+   "ar": "اتأكد امتى",
+   "en": "Confirmed when",
+   "src": "ui"
+  },
+  "ui.93274": {
+   "ar": "ابعت رسالة",
+   "en": "Send a message",
+   "src": "ui"
+  },
+  "ui.93275": {
+   "ar": "اختار الوكيل والقالب — النص بيظهر تحت قبل الإرسال، ومفيش رسالة بتخرج من غير ما تشوفها.",
+   "en": "Choose the agent and the template — the text appears below before sending, and no message goes out without you seeing it.",
+   "src": "ui"
+  },
+  "ui.93276": {
+   "ar": "طلب عرض سعر",
+   "en": "A quote request",
+   "src": "ui"
+  },
+  "ui.93277": {
+   "ar": "ترسية نقلة",
+   "en": "A trip award",
+   "src": "ui"
+  },
+  "ui.93278": {
+   "ar": "تغيير سعر",
+   "en": "A price change",
+   "src": "ui"
+  },
+  "ui.93279": {
+   "ar": "رسالة حرة",
+   "en": "A free message",
+   "src": "ui"
+  },
+  "ui.93280": {
+   "ar": "المرجع (رقم النقلة/العرض)",
+   "en": "Reference (trip or quote number)",
+   "src": "ui"
+  },
+  "ui.93281": {
+   "ar": "شوف النص",
+   "en": "Preview the text",
+   "src": "ui"
+  },
+  "ui.93282": {
+   "ar": "نص الرسالة (تقدر تعدّله قبل الإرسال)",
+   "en": "The message text (you can edit it before sending)",
+   "src": "ui"
+  },
+  "ui.93283": {
+   "ar": "ابعت",
+   "en": "Send",
+   "src": "ui"
+  },
+  "ui.93284": {
+   "ar": "كل رسالة: لمين · امتى · الحالة · السبب. الرقم مقنّع دايمًا.",
+   "en": "Every message: to whom · when · status · reason. The number is always masked.",
+   "src": "ui"
+  },
+  "ui.93285": {
+   "ar": "مثال 20",
+   "en": "e.g. 20",
+   "src": "ui"
+  },
+  "ui.93286": {
+   "ar": "اسم أو كود",
+   "en": "Name or code",
+   "src": "ui"
+  },
+  "ui.93287": {
+   "ar": "ديزل: اطلب نقل",
+   "en": "Diziel: request a transport",
+   "src": "ui"
+  },
+  "ui.93288": {
+   "ar": "ديزل — بيحمّل…",
+   "en": "Diziel — loading…",
+   "src": "ui"
+  },
+  "ui.93289": {
+   "ar": "ديزل شريك",
+   "en": "Diziel partner",
+   "src": "ui"
+  },
+  "ui.93290": {
+   "ar": "ديزل: الموظفين",
+   "en": "Diziel: staff",
+   "src": "ui"
+  },
+  "ui.93291": {
+   "ar": "لا إسناد سائق لأي نقلة إلا إن وُجد الثلاثة متحققين: رخصة قيادة بتاريخ ساري · رقم قومي ١٤ رقمًا سليمًا · صورة وش معتمدة.",
+   "en": "No driver is assigned to any trip unless three things are verified: a driving licence with a valid date · a valid 14-digit national ID · an approved face photo.",
+   "src": "ui"
+  },
+  "ui.93292": {
+   "ar": "البوابة نفسها ترفض على السيرفر وقت الإسناد. وهذه الشاشة للعرض والمتابعة — تقرأ الفحص نفسه بالحرف.",
+   "en": "The gate itself refuses on the server at assignment time. This screen is for viewing and follow-up — it reads the same check verbatim.",
+   "src": "ui"
+  },
+  "ui.93293": {
+   "ar": "دوّر بالكود أو الاسم",
+   "en": "Search by code or name",
+   "src": "ui"
+  },
+  "ui.93294": {
+   "ar": "اسأل بصوتك أو اكتب سؤالك…",
+   "en": "Ask with your voice or type your question…",
+   "src": "ui"
+  },
+  "ui.93295": {
+   "ar": "ارفع ملف صوتي",
+   "en": "Upload an audio file",
+   "src": "ui"
+  },
+  "ui.93296": {
+   "ar": "هذا الكود للتحقق من صحة البوليصة ومن حالة الشحنة، ولا يُظهر أي بيانات مالية.",
+   "en": "This code is for verifying the waybill and the shipment status, and it shows no financial data.",
+   "src": "ui"
+  },
+  "ui.93297": {
+   "ar": "كود البوليصة",
+   "en": "Waybill code",
+   "src": "ui"
+  },
+  "ui.93298": {
+   "ar": "أنواع الحمولات — ديزل",
+   "en": "Cargo types — Diziel",
+   "src": "ui"
+  },
+  "ui.93299": {
+   "ar": "أنواع الحمولات اللي بننقلها، وإيه اللي بنسأل عليه قبل السعر",
+   "en": "The cargo types we carry, and what we ask before pricing",
+   "src": "ui"
+  },
+  "ui.93300": {
+   "ar": "بننقل بضائع جافة ومبردة ومجمدة بين محافظات مصر. نوع البضاعة هو اللي بيحدد نوع العربية، والتغليف، والمستندات، والتصريح المطلوب — فبنبدأ منه قبل أي سعر.",
+   "en": "We carry dry, chilled and frozen goods between Egyptian governorates. The cargo type decides the truck type, the packaging, the documents and the permits.",
+   "src": "ui"
+  },
+  "ui.93301": {
+   "ar": "تلات حالات للبضاعة",
+   "en": "Three states of cargo",
+   "src": "ui"
+  },
+  "ui.93302": {
+   "ar": "بضائع معبأة أو سايب، محتاجة عربية ستارة أو جوانب أو فرش حسب طريقة التحميل.",
+   "en": "Packed or loose goods, needing a curtain-side, box or flatbed truck depending on how it is loaded.",
+   "src": "ui"
+  },
+  "ui.93303": {
+   "ar": "محتاجة درجة حرارة محددة، فبتتحدد في الطلب وبتتكتب في العرض.",
+   "en": "Needs a specific temperature, so it is set on the request and written on the quote.",
+   "src": "ui"
+  },
+  "ui.93304": {
+   "ar": "محتاجة عربية مبردة على درجة التجميد، والمستندات بتتراجع قبل التحميل.",
+   "en": "Needs a reefer truck at freezing temperature, and the documents are reviewed before loading.",
+   "src": "ui"
+  },
+  "ui.93305": {
+   "ar": "أنواع البضائع في النظام",
+   "en": "Cargo types in the system",
+   "src": "ui"
+  },
+  "ui.93306": {
+   "ar": "اللي بنسأل عليه قبل السعر",
+   "en": "What we ask before pricing",
+   "src": "ui"
+  },
+  "ui.93307": {
+   "ar": "الوزن الفعلي والتغليف",
+   "en": "The actual weight and the packaging",
+   "src": "ui"
+  },
+  "ui.93308": {
+   "ar": "الوزن على المحاور وطريقة التحميل",
+   "en": "The weight on the axles and how it is loaded",
+   "src": "ui"
+  },
+  "ui.93309": {
+   "ar": "تغطية الحمولة والحد الأقصى للعربية",
+   "en": "Cargo covering and the truck's maximum",
+   "src": "ui"
+  },
+  "ui.93310": {
+   "ar": "الوزن الفعلي ومكان التفريغ",
+   "en": "The actual weight and the unloading place",
+   "src": "ui"
+  },
+  "ui.93311": {
+   "ar": "حالة صندوق العربية ونظافته",
+   "en": "The condition and cleanliness of the truck body",
+   "src": "ui"
+  },
+  "ui.93312": {
+   "ar": "درجة الحرارة والمستندات المرفقة",
+   "en": "The temperature and the attached documents",
+   "src": "ui"
+  },
+  "ui.93313": {
+   "ar": "التصريح المطلوب لنقلها",
+   "en": "The permit required to move it",
+   "src": "ui"
+  },
+  "ui.93314": {
+   "ar": "تثبيت الحمولة وطريقة التحميل",
+   "en": "Securing the load and how it is loaded",
+   "src": "ui"
+  },
+  "ui.93315": {
+   "ar": "الأبعاد والتغليف",
+   "en": "Dimensions and packaging",
+   "src": "ui"
+  },
+  "ui.93316": {
+   "ar": "التغطية والحماية من الرطوبة",
+   "en": "Covering and protection from moisture",
+   "src": "ui"
+  },
+  "ui.93317": {
+   "ar": "الحجم والوزن",
+   "en": "Size and weight",
+   "src": "ui"
+  },
+  "ui.93318": {
+   "ar": "رقم الحاوية ونوعها ووزنها",
+   "en": "The container number, type and weight",
+   "src": "ui"
+  },
+  "ui.93319": {
+   "ar": "التهوية ودرجة الحرارة",
+   "en": "Ventilation and temperature",
+   "src": "ui"
+  },
+  "ui.93320": {
+   "ar": "اللي بنحتاجه منك عشان نسعّر",
+   "en": "What we need from you to price it",
+   "src": "ui"
+  },
+  "ui.93321": {
+   "ar": "نوع البضاعة وحالتها (جاف / مبرد / مجمد)",
+   "en": "The cargo type and its state (dry / chilled / frozen)",
+   "src": "ui"
+  },
+  "ui.93322": {
+   "ar": "الوزن أو الحجم: طن، أو متر مكعب، أو عدد",
+   "en": "Weight or volume: tonnes, cubic metres, or count",
+   "src": "ui"
+  },
+  "ui.93323": {
+   "ar": "مكان التحميل ومكان التفريغ",
+   "en": "The loading place and the unloading place",
+   "src": "ui"
+  },
+  "ui.93324": {
+   "ar": "ميعاد التحميل اللي يناسبك",
+   "en": "The loading time that suits you",
+   "src": "ui"
+  },
+  "ui.93325": {
+   "ar": "التغليف أو طريقة التحميل",
+   "en": "The packaging or how it is loaded",
+   "src": "ui"
+  },
+  "ui.93326": {
+   "ar": "تصريح مطلوب ولا لأ",
+   "en": "Whether a permit is required",
+   "src": "ui"
+  },
+  "ui.93327": {
+   "ar": "التأمين على البضاعة: مؤمنة أو غير مؤمنة",
+   "en": "Cargo insurance: insured or uninsured",
+   "src": "ui"
+  },
+  "ui.93328": {
+   "ar": "لو الحمولة أكبر من حد العربية، بنقسّمها على أكتر من عربية وبتتكتب في العرض بالعدد.",
+   "en": "If the load is above the truck's limit, we split it across more than one truck and write the count on the quote.",
+   "src": "ui"
+  },
+  "ui.93329": {
+   "ar": "الخطوة اللي بعدها",
+   "en": "The next step",
+   "src": "ui"
+  },
+  "ui.93330": {
+   "ar": "السعر بيتعلن قبل التحرك، والعرض بيوصلك مكتوب بالسعر وشروطه ومدة صلاحيته.",
+   "en": "The price is announced before departure, and the quote reaches you in writing with the price, its terms and its validity.",
+   "src": "ui"
+  },
+  "ui.93331": {
+   "ar": "المحادثة محفوظة مع الرحلة كدليل — لا حذف ولا تعديل. والأرقام والروابط تُحجب تلقائيًا.",
+   "en": "The conversation is kept with the trip as evidence — no deletion and no editing. Numbers and links are masked automatically.",
+   "src": "ui"
+  },
+  "ui.93332": {
+   "ar": "فعّل الإشعارات حتى يصلك تنبيه على الموبايل بمجرد وصول رسالة جديدة في المحادثة — دون أن تترك الصفحة مفتوحة.",
+   "en": "Turn on notifications so an alert reaches your phone as soon as a new message arrives in the conversation — without leaving the page open.",
+   "src": "ui"
+  },
+  "ui.93333": {
+   "ar": "الرسائل تصل إلى السائق والعميل والأوبريشن — لهذه الأطراف فقط. والصور تُحفظ كدليل.",
+   "en": "Messages reach the driver, the client and operations — those parties only. Photos are kept as evidence.",
+   "src": "ui"
+  },
+  "ui.93334": {
+   "ar": "جروبات النقلة",
+   "en": "Trip groups",
+   "src": "ui"
+  },
+  "ui.93335": {
+   "ar": "علّم المحادثة غير مقروءة",
+   "en": "Mark the conversation unread",
+   "src": "ui"
+  },
+  "ui.93336": {
+   "ar": "فعّل إشعارات المحادثة على هذا الجهاز",
+   "en": "Turn on conversation notifications on this device",
+   "src": "ui"
+  },
+  "ui.93337": {
+   "ar": "إرسال صورة",
+   "en": "Send a photo",
+   "src": "ui"
+  },
+  "ui.93338": {
+   "ar": "اكتب رسالتك…",
+   "en": "Write your message…",
+   "src": "ui"
+  },
+  "ui.93339": {
+   "ar": "انتهاء العقود — ديزل",
+   "en": "Contract expiry — Diziel",
+   "src": "ui"
+  },
+  "ui.93340": {
+   "ar": "انتهاء العقود",
+   "en": "Contract expiry",
+   "src": "ui"
+  },
+  "ui.93341": {
+   "ar": "النظام بينبّه في وقته — التجديد أو الإغلاق بإخطار قرار بشري، مفيش أي إجراء تلقائي على العقد",
+   "en": "The system alerts in time — renewal or closing is by a human decision notice; no automatic action on the contract",
+   "src": "ui"
+  },
+  "ui.93342": {
+   "ar": "عقد مفتوح: الاستحقاق = نهاية العقد − مدة الإشعار المكتوبة في العقد. عقد موقّع: المهلة من الإعدادات (contract_expiry_lead_days).",
+   "en": "Open contract: the due date = the contract end − the notice period written in the contract. Signed contract: the period comes from settings (contract_expiry).",
+   "src": "ui"
+  },
+  "ui.93343": {
+   "ar": "شغّل التنبيه دلوقتي",
+   "en": "Run the alert now",
+   "src": "ui"
+  },
+  "ui.93344": {
+   "ar": "اللي اتنبّه عليه",
+   "en": "Already alerted",
+   "src": "ui"
+  },
+  "ui.93345": {
+   "ar": "التنبيه بيتسجل مرة واحدة لكل عقد/تاريخ — مفيش تكرار كل دورة.",
+   "en": "The alert is recorded once per contract and date — no repetition every cycle.",
+   "src": "ui"
+  },
+  "ui.93346": {
+   "ar": "اتنبّه",
+   "en": "Alerted",
+   "src": "ui"
+  },
+  "ui.93347": {
+   "ar": "الباقي وقت التنبيه",
+   "en": "Time left until the alert",
+   "src": "ui"
+  },
+  "ui.93348": {
+   "ar": "توقيع العقد — ديزل",
+   "en": "Contract signing — Diziel",
+   "src": "ui"
+  },
+  "ui.93349": {
+   "ar": "توقيع العقد",
+   "en": "Contract signing",
    "src": "ui"
   }
  }
