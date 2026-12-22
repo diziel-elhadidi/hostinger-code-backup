@@ -40,6 +40,9 @@ function openDb(file) {
   catch (e) { return null; }
 }
 
+// سقف الصفوف لكل جدول في قالب التدريب (قرار main 2026-12-22 — بالقياس، وينزل لو احتاج)
+const ROW_CAP = Number(process.env.DRILL_ROW_CAP || 200);
+
 function scrub(file) {
   const db = openDb(file);
   if (!db) return { error: 'node:sqlite غير متاح' };
@@ -104,6 +107,20 @@ function scrub(file) {
         if (changed) { hits.rows += changed; hits.cols++; }
       }
     }
+    // 2026-12-22 (قرار main): سقف ٢٠٠ صف لكل جدول. القالب كان ١٦٤ ميجا وبيتنسخ ٧٥٢ مرة
+    // (٨٨٨ مللي × ٧٥٢ = ١١ دقيقة من الرن)، والـVACUUM مابيصغّرهوش لأن الصفوف حقيقية.
+    // كل جدول بيفضل فيه صفوف، فأي تيست بيتوقع صف واحد على الأقل بيفضل شغال.
+    let capped = 0;
+    for (const t of tables) {
+      try {
+        const q = '"' + String(t).replace(/"/g, '""') + '"';
+        const n = db.prepare('SELECT COUNT(*) n FROM ' + q).get().n;
+        if (n <= ROW_CAP) continue;
+        db.prepare('DELETE FROM ' + q + ' WHERE rowid NOT IN (SELECT rowid FROM ' + q + ' ORDER BY rowid LIMIT ?)').run(ROW_CAP);
+        capped += (n - ROW_CAP);
+      } catch (e) { /* جدول من غير rowid أو محمي */ }
+    }
+    hits.capped = capped;
     db.exec('COMMIT');
   } catch (e) {
     try { db.exec('ROLLBACK'); } catch (e2) {}
@@ -113,8 +130,11 @@ function scrub(file) {
   for (const t of trig) { try { db.exec(String(t.sql)); restored++; } catch (e) { failed.push('trigger ' + t.name); } }
   try { db.exec('VACUUM;'); } catch (e) {}
   db.close();
-  return { cols, rows, triggers_dropped: dropped, triggers_restored: restored, patterns: hits, failed: failed.slice(0, 5), failed_count: failed.length };
+  return { cols, rows, capped: hits.capped || 0, triggers_dropped: dropped, triggers_restored: restored, patterns: hits, failed: failed.slice(0, 5), failed_count: failed.length };
 }
+
+// 2026-12-22 (قرار main): حجم القالب بالميجا — رقم رخيص بدل فتح القاعدة كل مرة
+function sizeMb(file) { try { return Math.round((fs.statSync(file).size / 1048576) * 10) / 10; } catch (e) { return -1; } }
 
 function tableCount(file) {
   const db = openDb(file); if (!db) return -1;
@@ -128,7 +148,7 @@ function ensureTemplate(opts) {
   try {
     if (!o.force && fs.existsSync(TEMPLATE)) {
       const age = Date.now() - fs.statSync(TEMPLATE).mtimeMs;
-      if (age < MAX_TEMPLATE_AGE_MS) return { template: TEMPLATE, reused: true, tables: tableCount(TEMPLATE) };
+      if (age < MAX_TEMPLATE_AGE_MS) return { template: TEMPLATE, reused: true, mb: sizeMb(TEMPLATE) };
     }
   } catch (e) {}
   const src = latestBackup();
@@ -137,7 +157,12 @@ function ensureTemplate(opts) {
   const r = spawnSync('sqlite3', [src, ".backup '" + TEMPLATE + "'"], { encoding: 'utf8' });
   if (r.status !== 0 || !fs.existsSync(TEMPLATE)) return { template: null, reason: 'فشل النسخ من ' + src + ' · ' + String((r.stderr || '').slice(0, 160)) };
   const sc = scrub(TEMPLATE);
-  return { template: TEMPLATE, source: src, scrubbed: sc, tables: tableCount(TEMPLATE) };
+  // 2026-12-22: الـscrub بيمسح صفوف بس مابيفرّجش المساحة. القالب كان ١٦٤ ميجا وبيتنسخ ٧٥٢ مرة
+  // (٨٨٨ مللي للملف = ١١ دقيقة من الرن). الـVACUUM بيرجّع المساحة مرة واحدة.
+  const before = sizeMb(TEMPLATE);
+  const v = spawnSync('sqlite3', [TEMPLATE, 'VACUUM'], { encoding: 'utf8' });
+  const after = sizeMb(TEMPLATE);
+  return { template: TEMPLATE, source: src, scrubbed: sc, mb: after, mb_before: before, vacuum_ok: v.status === 0 };
 }
 
 // تجهيز مجلد تدريب لتيست واحد
@@ -145,10 +170,12 @@ function seedDrill(dd, template) {
   fs.mkdirSync(dd, { recursive: true });
   fs.writeFileSync(path.join(dd, '.drill'), '');
   if (!template) return { seeded: false };
-  try { fs.copyFileSync(template, path.join(dd, 'app.db')); return { seeded: true, tables: tableCount(path.join(dd, 'app.db')) }; }
+  // 2026-12-22: عدّ الجداول هنا كان بيفتح القاعدة تاني لكل ملف (٧٠ مللي × ٧٥٢ = ٥٣ ثانية)
+  // على رقم في اللوج. اتشال — عدّ الجداول مرة واحدة في ensureTemplate كفاية.
+  try { fs.copyFileSync(template, path.join(dd, 'app.db')); return { seeded: true }; }
   catch (e) { return { seeded: false, reason: String((e && e.message) || e) }; }
 }
 
 function dropTemplate() { try { fs.rmSync(TEMPLATE, { force: true }); } catch (e) {} }
 
-module.exports = { ensureTemplate, seedDrill, dropTemplate, latestBackup, tableCount, scrub, TEMPLATE, DRILL_ROOT };
+module.exports = { ensureTemplate, seedDrill, dropTemplate, latestBackup, tableCount, sizeMb, scrub, TEMPLATE, DRILL_ROOT };

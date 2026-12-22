@@ -25,7 +25,7 @@ if (!tpl.template) {
   console.error('FAIL: تشغيل الفحوص على قاعدة فاضية (82 جدول) مش دليل، فمش بنشغّلها.');
   process.exit(1);
 }
-console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد) ') + 'tables=' + tpl.tables + (tpl.source ? ' from=' + path.basename(tpl.source) : '') + (tpl.scrubbed && tpl.scrubbed.cols !== undefined ? ' masked_cols=' + tpl.scrubbed.cols + ' masked_rows=' + tpl.scrubbed.rows : ''));
+console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد) ') + 'mb=' + tpl.mb + (tpl.mb_before !== undefined ? ' (قبل VACUUM ' + tpl.mb_before + ')' : '') + (tpl.source ? ' from=' + path.basename(tpl.source) : '') + (tpl.scrubbed && tpl.scrubbed.cols !== undefined ? ' masked_cols=' + tpl.scrubbed.cols + ' masked_rows=' + tpl.scrubbed.rows : ''));
 if (tpl.tables > 0 && tpl.tables < 500) console.log('WARN: القالب فيه ' + tpl.tables + ' جدول — أقل من مخطط برود (548).');
 
 let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = [];
