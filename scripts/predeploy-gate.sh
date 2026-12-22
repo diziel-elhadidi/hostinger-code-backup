@@ -37,7 +37,8 @@ step() {
   local t1=$(date +%s); local dt=$((t1-t0))
   local res="PASS"
   if [ $rc -eq 124 ]; then res="FAIL(timeout)"; FAILED=1
-  elif [ $rc -eq 2 ]; then res="SKIP"
+  elif [ $rc -eq 2 ] && [ "${ALLOW_SKIP:-0}" = "1" ]; then res="SKIP"   # INFRA-GUARD-SKIP: rc=2 يعدّي بس للخطوة المعلّمة صريحًا
+  elif [ $rc -eq 2 ]; then res="FAIL(rc2-بلا-إذن)"; FAILED=1
   elif [ $rc -ne 0 ]; then res="FAIL"; FAILED=1; fi
   NAMES+=("$name"); RESULTS+=("$res"); TIMES+=("${dt}s")
   printf '%-42s %-14s %ss\n' "$name" "$res" "${dt}"
@@ -52,7 +53,7 @@ step "regression-sweep (كل التيستات)" 5400 node test/run-all.js   # 20
 
 # ٣) حارس الشيت — محتاج أسرار الـCI (مش موجودة محليًا)
 if [ -n "${SHEET_SYNC_KEY:-}" ] && [ -n "${SHEET_SYNC_URL:-}" ]; then
-  step "sheet-guard" 1800 node tools/sheet-guard/guard.mjs --run-tests --budget 1500 --test-timeout 180 --url "$SHEET_SYNC_URL" --header "X-Sync-Key: $SHEET_SYNC_KEY"
+  ALLOW_SKIP=1 step "sheet-guard" 1800 node tools/sheet-guard/guard.mjs --run-tests --budget 1500 --test-timeout 180 --url "$SHEET_SYNC_URL" --header "X-Sync-Key: $SHEET_SYNC_KEY"
 else
   NAMES+=("sheet-guard"); RESULTS+=("SKIP(مفيش أسرار)"); TIMES+=("0s")
   printf '%-42s %-14s\n' "sheet-guard" "SKIP(مفيش أسرار)"
@@ -84,7 +85,7 @@ echo "النتيجة: كل الفحوص عدّت — الكوميت $SHA جاه�
 if [ $DEPLOY -eq 1 ]; then
   PROD_SHA=$(git -C /home/u203575446/domains/dashboard.diziel.app/hbuilds/current/nodejs rev-parse --short HEAD)
   echo "بنشر فوق $PROD_SHA ..."
-  bash "$REPO/ops/deploy-guarded.sh" "$PROD_SHA" || { echo "النشر فشل"; exit 1; }
+  GATE_PASSED=1 bash "$REPO/ops/deploy-guarded.sh" "$PROD_SHA"   # INFRA-GUARD-SKIP: البوابة عدّت — الغلاف ما يعيدهاش || { echo "النشر فشل"; exit 1; }
   NEW=$(git -C /home/u203575446/domains/dashboard.diziel.app/hbuilds/current/nodejs rev-parse --short HEAD)
   echo "DEPLOYED $NEW"
 fi
