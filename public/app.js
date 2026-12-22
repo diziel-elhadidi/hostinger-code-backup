@@ -4560,6 +4560,8 @@ async function pageMonitorStatus(main) {
   if (S2) {
     box.appendChild(h('div', { class: 'muted', style: 'font-size:12px;margin:0 0 8px' },
       'الهدف ' + S2.target_text + ' · آخر قراءة ' + String(S2.at || '').slice(0, 16).replace('T', ' ')));
+    // UJ-MON-STALE: القراءة القديمة بتتكلم: اللون التحذيري مع السبب والعمر، مش لون لوحده
+    if (S2.reading_note) box.appendChild(h('div', { style: 'color:#B00020;font-weight:700;font-size:12px;margin:0 0 8px' }, '⚠ ' + S2.reading_note));
     box.appendChild(h('div', { class: 'cards' }, S2.windows.map((w) => h('div', { class: 'card' },
       h('div', { class: 'l', style: 'font-weight:700' }, w.label + ' — ' + w.status.label),
       h('div', { class: 'n', style: 'font-size:22px;font-weight:800' }, w.uptime_text),

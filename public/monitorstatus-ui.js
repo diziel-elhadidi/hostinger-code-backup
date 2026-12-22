@@ -110,7 +110,30 @@
     });
   }
 
-  function summary(data) {
+  // UJ-MON-STALE: القراءة نفسها ممكن تكون قديمة (المراقب بيبعت كل شوية). شاشة حالة خدمة
+  // بتعرض أرقام عمرها ساعات من غير ما تقول = تضليل. بنحسب عمر القراءة، ولو فوق ساعة
+  // بنقول السبب مع الرقم — مفيش لون تحذير من غير سبب.
+  var STALE_MIN = 60;
+  function ageMinutes(at, now) {
+    if (!at) return null;
+    var t = Date.parse(at); if (isNaN(t)) return null;
+    var n = (now == null) ? Date.now() : +now;
+    if (isNaN(n)) return null;
+    return Math.max(0, Math.round((n - t) / 60000));
+  }
+  function ageText(m) {
+    if (m == null) return null;
+    var h = Math.floor(m / 60), mm = m % 60;
+    if (!h) return mm + ' دقيقة';
+    return h + ' ساعة' + (mm ? ' و' + mm + ' دقيقة' : '');
+  }
+  function readingNote(at, now) {
+    var m = ageMinutes(at, now);
+    if (m == null || m < STALE_MIN) return null;
+    return 'القراءة أقدم من ساعة (قبل ' + ageText(m) + ') — الأرقام دي مش لحظية، وممكن الخدمة اتغيرت بعدها.';
+  }
+
+  function summary(data, now) {
     data = data || {};
     var ws = windows(data.availability);
     var worst = null;
@@ -118,6 +141,8 @@
     ws.forEach(function (w) { if (!worst || (order[w.status.key] || 0) > (order[worst.status.key] || 0)) worst = w; });
     return {
       at: data.at || null,
+      reading_age_min: ageMinutes(data.at, now),
+      reading_note: readingNote(data.at, now),
       target_text: pctText(data.target_pct),
       windows: ws,
       worst: worst,
@@ -128,6 +153,6 @@
     };
   }
 
-  return { NA: NA, uptimeText: uptimeText, pctText: pctText, minutesText: minutesText, statusMeta: statusMeta,
+  return { NA: NA, uptimeText: uptimeText, ageMinutes: ageMinutes, ageText: ageText, readingNote: readingNote, STALE_MIN: STALE_MIN, pctText: pctText, minutesText: minutesText, statusMeta: statusMeta,
     windows: windows, incidents: incidents, alerts: alerts, summary: summary, STATUS: STATUS };
 });
