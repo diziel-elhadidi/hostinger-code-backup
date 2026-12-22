@@ -22,7 +22,7 @@ const COMP = { maps: { ops: new Map([['OP-1', op1]]) }, R: { operations: [op1] }
 const K = { computeAll: () => COMP, curOf: (c) => c || 'جنيه' };
 const PS = { pcts: () => [10, 15] };   // عربون ١٠٪ + عند الوصول ١٥٪
 const stub = (rel, ex) => { const p = require.resolve(rel); require.cache[p] = { id: p, filename: p, loaded: true, exports: ex }; };
-stub('../db', D); stub('../compute', K); stub('../paysched', PS); stub('../scope', { moneyBoss: (u) => !!u && u.role === 'acc_mgr' });
+stub('../db', D); stub('../compute', K); stub('../paysched', PS); stub('../scope', { moneyBoss: (u) => !!u && ['acc_mgr', 'admin'].includes(u.role) });
 
 let PG;
 try { PG = require(process.env.PAYGATE_JS || '../paygate'); } catch (e) { console.log('✗ تحميل paygate فشل: ' + e.message); process.exit(1); }
@@ -55,7 +55,7 @@ SET = { load_pay_gate_mode: 'off', move_pay_gate_mode: 'warn' }; AUDITS.length =
 
 // ٤) استثناء مسؤول مالي بسبب مكتوب
 SET = { load_pay_gate_mode: 'off', move_pay_gate_mode: 'block' }; AUDITS.length = 0;
-{ const r = PG.guardMove('OP-1', { username: 'boss', role: 'acc_mgr' }, { move_override: 'العميل وعد بالسداد بكرة' }, COMP);
+{ const r = PG.guardMove('OP-1', { username: 'boss', role: 'admin' }, { move_override: 'العميل وعد بالسداد بكرة' }, COMP);
   ok(r && r.override === true, '٤) المسؤول المالي بيساوي استثناء بسبب', JSON.stringify(r && { o: r.override, m: r.missing }));
   ok(AUDITS.some((a) => a.act === 'move_pay_gate_override'), '٤) الاستثناء متسجل بالسبب'); }
 
@@ -104,6 +104,29 @@ SET = { load_pay_gate_mode: 'off', move_pay_gate_mode: 'block' }; AUDITS.length 
   const off = MG.readiness(Object.assign({}, base, { deposit: { mode: 'off', ok: true, required: 0, collected: 0, missing: 0, cur: 'جنيه' } }));
   ok(!off.conditions.some((c) => c.key === 'deposit'), '٨) وضع off: مفيش شرط ديبوزيت خالص');
   ok(off.deposit_mode === 'off' && w.deposit_mode === 'warn' && r.deposit_mode === 'block', '٨) deposit_mode فوق بيقول الوضع في الحالات التلاتة (الشاشة تفرّق بين warn و off)', JSON.stringify({ b: r.deposit_mode, w: w.deposit_mode, o: off.deposit_mode })); }
+
+
+// ٩) PAY-GATE-FAIL-CLOSED: الفحص اللي وقع = مش جاهز (مش شرط غايب)
+{ const MG = require('../movegate');
+  const base = { stage_no: 4, has_truck: true, has_driver: true, client_ok: 'موافق', accept_state: 'accepted', today: '2026-12-22' };
+  const errDep = { ok: false, mode: 'block', error: 'تعذّر فحص الدفع — بوابة التحرك مقفولة لحد ما الحساب يرجع', required: null, collected: null, missing: null, cur: null };
+  const r = MG.readiness(Object.assign({}, base, { deposit: errDep }));
+  const d = r.conditions.find((c) => c.key === 'deposit');
+  ok(!!d, '٩) الحساب واقع = شرط ديبوزيت ظاهر مش غايب');
+  ok(d && d.ok === false && /تعذّر فحص الدفع/.test(String(d.why)), '٩) الشرط فاشل وسببه ظاهر', d && d.why);
+  ok(r.can_move === false, '٩) زر التحرك مش جاهز والحساب واقع');
+  ok(d && d.required === null && d.missing === null && d.collected === null, '٩) مفيش أرقام مزيّفة (صفر) — null', d && JSON.stringify({ q: d.required, m: d.missing, c: d.collected }));
+  const w = MG.readiness(Object.assign({}, base, { deposit: Object.assign({}, errDep, { mode: 'warn' }) }));
+  const dw = w.conditions.find((c) => c.key === 'deposit');
+  ok(dw && dw.ok === true && /تعذّر/.test(String(dw.note)) && w.can_move === true, '٩) وضع warn: بيبان ولا يمنع (الوضع بيحكم)', dw && dw.note);
+  const off = MG.readiness(Object.assign({}, base, { deposit: Object.assign({}, errDep, { mode: 'off' }) }));
+  ok(!off.conditions.some((c) => c.key === 'deposit'), '٩) وضع off: مفيش شرط — البوابة مقفولة بقرار صريح');
+  const SG = fs.readFileSync(path.join(__dirname, '..', 'stages.js'), 'utf8');
+  ok(!/catch \(e\) \{ dep = null; \}/.test(SG), '٩) stages.js مابيبلعش خطأ الفحص في null');
+  // نسخة وكيل التسعير هي المعتمدة لـstages.js (قرار main ٢٢ ديسمبر).
+  ok(/depFailed = \(e && e\.message\)/.test(SG), '٩) stages.js بيسجّل فشل الفحص بدل ما يبلعه');
+  ok(/_ready\.can_move = false/.test(SG) && /deposit_check/.test(SG), '٩) الفشل بيتحوّل لبلوكر مقفول بسببه');
+}
 
 console.log(fails ? ('\nFAILED: ' + fails) : '\nALL PASS');
 process.exit(fails ? 1 : 0);
