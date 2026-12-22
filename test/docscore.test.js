@@ -122,6 +122,38 @@ ok(rep.total >= 1, 'تقرير النواقص فيه سجلات');
 ok(rep.by_doc.length >= 1 && rep.by_doc[0].count >= 1, 'التقرير مجمّع بعدد كل مستند ناقص');
 ok(rep.rows[0].score <= rep.rows[rep.rows.length - 1].score, 'التقرير مرتّب من الأقل توثيقًا');
 
+// ---------- الرقم مربوط بالوزن: الإجباري لوحده ----------
+// المتوقع بيتحسب من الأوزان اللي في الإعدادات — مش رقم مكتوب بالعافية
+for (const kind of ['trucks', 'drivers', 'parties']) {
+  const reqs = DS.DEFAULTS.requirements[kind] || [];
+  const reqW = reqs.filter((r) => r.req).reduce((s, r) => s + (Number(r.w) || 0), 0);
+  const optW = reqs.filter((r) => !r.req).reduce((s, r) => s + (Number(r.w) || 0), 0);
+  eq(reqW + optW, 100, `أوزان ${kind} مجموعها ١٠٠ — والمقام في القسمة هو المجموع ده`);
+  ok(reqW < 100, `الإجباري في ${kind} لوحده = ${reqW}٪ — الاختياري بيكمّل لـ١٠٠`);
+}
+const appr = (entity, code, kind, attId) => DS.approve({ entity, code, kind, attachment_id: attId, expires_at: null, by: 'adm' });
+
+// عربية بالإجباري بس: النسبة لازم تساوي مجموع أوزان الإجباري بالظبط
+db.prepare('INSERT INTO trucks(code,head_plate,insurance_exp,head_exp) VALUES(?,?,?,?)').run('TR-REQ', 'ط س ٩', future, future);
+appr('trucks', 'TR-REQ', 'إثبات ملكية', att('trucks', 'TR-REQ', 'إثبات ملكية'));
+appr('trucks', 'TR-REQ', 'صورة العربية — أمامي', att('trucks', 'TR-REQ', 'صورة العربية — أمامي'));
+const cReq = DS.compute('trucks', 'TR-REQ');
+eq(cReq.score, 80, 'عربية بالإجباري كله = ٨٠٪ (٣٠+٢٥+١٥+١٠) ÷ ١٠٠');
+eq(cReq.required_done, 4, 'الأربعة الإجباري متحققين');
+eq(cReq.optional_done, 0, 'ولا بند اختياري متحقق');
+eq(cReq.missing.length, 0, 'ومفيش أي نقص إجباري');
+ok(!cReq.missing.some((m) => /مقطورة|تتبع/.test(m)), 'الاختياري الناقص مش داخل قايمة النواقص');
+ok(!cReq.missing_codes.some((k) => k === 'gps' || k === 'trailer_licence'), 'ولا داخل أكواد النواقص');
+eq(cReq.items.filter((i) => i.state !== 'ok').length, 2, 'بس لسه ظاهرين كبندين مش متحققين في التفاصيل');
+eq(cReq.badge.ar, 'موثق', 'الشارة على ٨٠٪ = موثق');
+
+// سواق بالإجباري بس: ٢٥+٢٥+٢٠+١٥ = ٨٥
+db.prepare('INSERT INTO drivers(code,name,national_id,license_no,license_exp,face_ref_approved) VALUES(?,?,?,?,?,?)').run('DR-REQ', 'سامي ٢', '29001011234567', 'L-2', future, '1');
+const dReq = DS.compute('drivers', 'DR-REQ');
+eq(dReq.score, 85, 'سواق بالإجباري كله = ٨٥٪ (٢٥+٢٥+٢٠+١٥) ÷ ١٠٠');
+eq(dReq.missing.length, 0, 'ومفيش نواقص إجبارية');
+eq(dReq.items.filter((i) => !i.req && i.state !== 'ok').length, 2, 'الجنائي والطبي لسه مش متحققين — اختياري');
+
 // ---------- المسارات ----------
 const mk = (p, method, role, party) => { const u = { id: 1, username: 'x', role, party }; let out = null; const send = (res, code, body) => { out = { code, body }; return true; }; return { ctx: { res: {}, url: new URL('http://x/api/' + p.join('/')), p, method, u, send, nf: (m) => Object.assign(new Error(m || 'nf'), { status: 404 }), readBody: async () => ({}) }, get: () => out }; };
 (async () => {
