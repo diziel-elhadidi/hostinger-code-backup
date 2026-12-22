@@ -206,7 +206,7 @@ function applyReply(q, b, c, by, via, bad, opt = {}) {   // opt.agreed: المو
   D.tx(() => { set(q.code, { status: ST.replied, price, basis, trucks, available_date: av, valid_until: vu, client_counter: null, counter_at: null, note: note || null, replied_at: q.replied_at || now, updated_at: now, replied_by: by, via, rounds: (q.rounds || 0) + 1, history: JSON.stringify(h), agreed: opt.agreed ? 1 : 0 }); PL.add(PL.SUP, 'عرض مورد', f, { party: q.supplier, price, basis, trucks, via, by, ref: q.code }); D.audit(by, 'quote_reply', 'offers', q.offer, { quote: q.code, supplier: q.supplier, price, basis, trucks, via }); });
   if (!opt.actor) toStaff(REQUESTERS, f, { title: opt.agreed ? 'مورد قبل السعر المعروض' : q.price != null ? 'مورد عدّل سعره' : 'مورد بعت سعره', body: `${spn} • ${f.code} ${routeTxt(f)}`, tag: q.code });
   try { require('./followups').closeQuote(q.code, 'رد المورد بسعر ' + price); } catch (e) {}
-  if (f.market === 'نعم') { const cp = clientPrice(Object.assign({}, q, { status: ST.replied, price, basis, client_price: null }), f); if (cp != null) toClient(f, { title: 'وصلك عرض سعر على طلبك', body: `${routeTxt(f)}: ${egp(cp, f)} للشاحنة. افتح التطبيق واختار.`, tag: 'offer-' + f.code + '-new' }); }
+  if (f.market === 'نعم') { const cp = clientPrice(Object.assign({}, q, { status: ST.replied, price, basis, client_price: null }), f); if (cp != null) toClient(f, { title: 'وصلك عرض سعر على طلبك', body: `${routeTxt(f)}: ${egp(cp, f)} للشاحنة. افتح التطبيق واختار.`, tag: 'offer-' + f.code + '-new-' + q.code }); }
   return { ok: true, status: ST.replied };
 }
 
