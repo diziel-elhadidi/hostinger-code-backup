@@ -42,7 +42,10 @@ async function get(url, asText) {
     if (it.kind === 'js') js.push({ url: it.url, src: buf.toString('utf8') });
     else css.push({ url: it.url, src: buf.toString('utf8') });
   }
-  const jsBody = js.map((f) => '/* ===== ' + f.url + ' ===== */\n(function(){\n' + f.src + '\n})();').join('\n');
+  // لصق خام بنفس ترتيب الصفحة — من غير أي لف: الحزمة مكافئة تمامًا لـ٥١ <script> بالترتيب،
+  // وأي var/function معرّف في النطاق العام بيفضل في النطاق العام (اللف بيدفنه ويكسر الترتيب).
+  // بوابة السلامة: node --check بيمسك أي تعارض const/let/class مكرر في النطاق العام.
+  const jsBody = js.map((f) => '/* ===== ' + f.url + ' ===== */\n' + f.src).join('\n;\n');
   const cssBody = css.map((f) => '/* ===== ' + f.url + ' ===== */\n' + f.src).join('\n');
   const hash = crypto.createHash('sha256').update(jsBody + '\n' + cssBody).digest('hex').slice(0, 10);
   fs.mkdirSync(OUT, { recursive: true });
