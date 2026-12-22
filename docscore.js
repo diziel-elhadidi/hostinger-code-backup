@@ -2,7 +2,7 @@
 // ============================================================================
 // docscore.js — نسبة توثيق الكيان: الحساب، البوابات، المستندات الاختيارية،
 // مين بيشوف النسبة، نسبة المشروع، تقرير النواقص، والاعتماد قبل الاحتساب.
-// البنود: UJ-SCORE-03 · 03-1 · 03-2 · 04 · 05 · 05-1 · 06 · 07 · 08
+// البنود: UJ-SCORE-01 · 01-4 · 02 · 03 · 03-1 · 03-2 · 04 · 05 · 05-1 · 06 · 07 · 08
 // ----------------------------------------------------------------------------
 // القواعد:
 //  • كل وزن وكل حد أدنى وكل مدة من الإعدادات (settings.docscore) — مفيش رقم محسوب مكتوب هنا.
@@ -117,6 +117,30 @@ function stateOf(req, row, atts, appr) {
   return { state: 'missing', how: null };
 }
 
+// ---------- الشارات الأربعة (UJ-SCORE-02) ----------
+// قرار محمد ١٩ ديسمبر ٣:٠٧م: أقل من ٥٠ ضعيف · ٥٠–٧٩ مقبول · ٨٠–٩٩ موثق · ١٠٠ موثق بالكامل.
+// الحدود نفسها من الإعدادات (settings.docscore.badges) — مفيش رقم مكتوب هنا.
+const BADGES = [
+  { min: 100, ar: 'موثق بالكامل', en: 'Fully documented', tone: 'ok' },
+  { min: 80, ar: 'موثق', en: 'Documented', tone: 'ok' },
+  { min: 50, ar: 'مقبول', en: 'Acceptable', tone: 'warn' },
+  { min: 0, ar: 'ضعيف', en: 'Weak', tone: 'bad' }
+];
+function badgeList() {
+  const cur = (D().getSettings && D().getSettings() || {})[KEY] || {};
+  const list = Array.isArray(cur.badges) && cur.badges.length ? cur.badges : BADGES;
+  return list.map((b) => ({ min: Number(b.min) || 0, ar: String(b.ar || ''), en: String(b.en || ''), tone: String(b.tone || 'warn') }))
+    .sort((a, b) => b.min - a.min);
+}
+function badge(score) {
+  if (score == null || score === '') return { ar: '—', en: '—', tone: 'bad', min: null };   // نسبة مش معروفة — مفيش شارة
+  const s = Number(score);
+  if (!Number.isFinite(s)) return { ar: '—', en: '—', tone: 'bad', min: null };
+  const list = badgeList();
+  const b = list.find((x) => s >= x.min) || list[list.length - 1] || { ar: '—', en: '—', tone: 'bad', min: null };
+  return { ar: b.ar, en: b.en, tone: b.tone, min: b.min };
+}
+
 // ---------- النسبة ----------
 function compute(kind, code, opts) {
   if (!KINDS.includes(kind)) throw Object.assign(new Error('نوع غير معروف'), { status: 400 });
@@ -134,17 +158,27 @@ function compute(kind, code, opts) {
   const allMax = (maxReq + optMax) || 1;
   const score = Math.min(100, Math.round(((gotReq + optGot) / allMax) * 1000) / 10);
   const missing = items.filter((i) => i.state !== 'ok' && i.req).map((i) => i.ar);
+  const missing_codes = items.filter((i) => i.state !== 'ok' && i.req).map((i) => i.k);
   const pending = items.filter((i) => i.state === 'pending').map((i) => i.ar);
   const expired = items.filter((i) => i.state === 'expired').map((i) => ({ ar: i.ar, en: i.en, field: i.field, attachment_id: i.attachment_id }));
-  const soon = items.filter((i) => i.state === 'ok' && i.expires_at && daysTo(i.expires_at) != null && daysTo(i.expires_at) <= Number(c.approval.expiry_warn_days)).map((i) => ({ ar: i.ar, en: i.en, expires_at: i.expires_at, days: daysTo(i.expires_at) }));
+  // القرب من الانتهاء: مستند معتمد بتاريخ انتهاء، أو تاريخ مسجّل في الكيان نفسه (زي انتهاء الرخصة)
+  const warnN = Number(c.approval.expiry_warn_days);
+  const soonOf = (i) => {
+    const fv = i.field ? String(row[i.field] == null ? '' : row[i.field]) : '';
+    const d = i.expires_at ? daysTo(i.expires_at) : (/^\d{4}-\d{2}-\d{2}/.test(fv) ? daysTo(fv) : null);   // تاريخ فعلي بس، مش رقم رخصة
+    if (d == null || d > warnN) return null;
+    return { ar: i.ar, en: i.en, expires_at: i.expires_at || String(row[i.field] || '').slice(0, 10), days: d };
+  };
+  const soon = items.filter((i) => i.state === 'ok').map(soonOf).filter(Boolean);
   const out = {
     entity: kind, entity_ar: KIND_AR[kind], entity_en: KIND_EN[kind], code: String(code),
     name: String(row.name || row.head_plate || row.code || code),
-    score, items, missing, pending, expired, expiring_soon: soon,
+    score, items, missing, missing_codes, pending, expired, expiring_soon: soon,
     required_done: reqItems.filter((i) => i.state === 'ok').length, required_total: reqItems.length,
     optional_done: optItems.filter((i) => i.state === 'ok').length, optional_total: optItems.length, optional_max: optMax,
     approved_required: c.approval.require, at: new Date().toISOString()
   };
+  out.badge = badge(score); out.badge_ar = out.badge.ar; out.badge_en = out.badge.en;
   const g = c.gates[kind];
   if (g) { out.gate = { min: Number(g.min) || 0, ok: score >= (Number(g.min) || 0) }; out.gate_ar = out.gate.ok ? 'العدّاد مفتوح' : 'العدّاد مقفول'; out.gate_en = out.gate.ok ? 'Gate open' : 'Gate closed'; }
   return out;
@@ -204,7 +238,7 @@ function report(opts) {
       const s = compute(kind, r.code); if (!s) continue;
       if (s.score >= 100) continue;
       if (below != null && s.score >= below) continue;
-      rows.push({ entity: kind, entity_ar: KIND_AR[kind], code: s.code, name: s.name, score: s.score, missing: s.missing, pending: s.pending, expired: s.expired.map((e) => e.ar), gate_min: s.gate ? s.gate.min : null, gate_ok: s.gate ? s.gate.ok : null });
+      rows.push({ entity: kind, entity_ar: KIND_AR[kind], code: s.code, name: s.name, score: s.score, badge: s.badge, missing: s.missing, pending: s.pending, expired: s.expired.map((e) => e.ar), gate_min: s.gate ? s.gate.min : null, gate_ok: s.gate ? s.gate.ok : null });
       byKind[kind] = byKind[kind] || { label: KIND_AR[kind], count: 0, sum: 0 };
       byKind[kind].count++; byKind[kind].sum += s.score;
       for (const m of s.missing.concat(s.pending)) byDoc[m] = (byDoc[m] || 0) + 1;
@@ -223,7 +257,7 @@ function canSee(role) { return levelOf(role) !== 'none'; }
 function view(role, c) {
   const lvl = levelOf(role);
   if (!c || lvl === 'none') return null;
-  const base = { entity: c.entity, entity_ar: c.entity_ar, entity_en: c.entity_en, code: c.code, name: c.name, score: c.score, missing: c.missing, gate: c.gate || null, at: c.at };
+  const base = { entity: c.entity, entity_ar: c.entity_ar, entity_en: c.entity_en, code: c.code, name: c.name, score: c.score, missing: c.missing, badge: c.badge || badge(c.score), gate: c.gate || null, at: c.at };
   if (lvl === 'score') return Object.assign(base, { pending: c.pending, required_done: c.required_done, required_total: c.required_total, optional_done: c.optional_done, optional_total: c.optional_total });
   if (lvl === 'own' || lvl === 'own_truck') return Object.assign(base, { items: c.items.map((i) => ({ ar: i.ar, en: i.en, state: i.state, req: i.req })) });
   return c;   // full
@@ -264,6 +298,47 @@ function reject(o) {
   try { D().audit(String(o.by || ''), 'doc_rejected', entity, code, { kind, attachment_id: attId, note: String(o.note || '').slice(0, 300) }); } catch (e) {}
   return { ok: true, entity, code, kind, state: 'مرفوض', at, score: compute(entity, code) };
 }
+
+// ---------- التحديث التلقائي (UJ-SCORE-01-4) ----------
+// النسبة نفسها بتتحسب لحظة القراءة، فمفيش رقم قديم مخزّن. اللي ناقص هو الإشعار:
+// المستند قرّب ينتهي أو انتهى، حد لازم يعرف قبل ما البوابة تقفل على النقلة.
+// إشعار واحد في اليوم لكل مستند (مفتاح في الإعدادات) — مفيش تكرار.
+const SWEEP_KEY = 'docscore_sweep';
+function sweep(opts) {
+  const o = opts || {};
+  const c = cfg();
+  const warnDays = Number(o.warn_days != null ? o.warn_days : c.approval.expiry_warn_days) || 30;
+  const st = (D().getSettings && D().getSettings() || {})[SWEEP_KEY] || {};
+  const day = todayISO();
+  const seen = (st.day === day ? st.seen : {}) || {};
+  const out = { at: new Date().toISOString(), day, warn_days: warnDays, expiring: [], expired: [], notified: 0 };
+  for (const kind of KINDS) {
+    let list = [];
+    try { list = D().db.prepare('SELECT * FROM "' + kind + '"').all(); } catch (e) { list = []; }
+    for (const r of list) {
+      if (r.is_archived) continue;
+      const s = compute(kind, r.code); if (!s) continue;
+      for (const e of s.expired) out.expired.push({ entity: kind, entity_ar: s.entity_ar, code: s.code, name: s.name, doc: e.ar, expires_at: e.expires_at || null, score: s.score, badge: s.badge });
+      for (const e of s.expiring_soon) if (Number(e.days) <= warnDays) out.expiring.push({ entity: kind, entity_ar: s.entity_ar, code: s.code, name: s.name, doc: e.ar, expires_at: e.expires_at, days: e.days, score: s.score, badge: s.badge });
+    }
+  }
+  const fresh = out.expired.map((x) => ({ x, why: 'expired' })).concat(out.expiring.map((x) => ({ x, why: 'soon' })))
+    .filter(({ x, why }) => !seen[x.entity + ':' + x.code + ':' + x.doc + ':' + why]);
+  if (fresh.length && !o.dry) {
+    const NT = NT_();
+    const ids = NT && NT.staff ? NT.staff(['admin', 'operations', 'data']) : [];
+    for (const { x, why } of fresh) {
+      const title = why === 'expired' ? 'مستند منتهي: ' + x.doc : 'مستند قرّب ينتهي: ' + x.doc;
+      const body = (x.entity_ar || x.entity) + ' ' + (x.name || x.code) + ' — ' + x.doc + ' — ' + (why === 'expired' ? 'انتهى في ' : 'بينتهي في ') + (x.expires_at || '—') + ' · النسبة ' + x.score + '% (' + (x.badge ? x.badge.ar : '') + ')';
+      if (NT && NT.notify && ids.length) { try { NT.notify(ids, { type: 'doc_expiry', title, body, url: '/docscore', kind: 'docscore', ref_type: 'doc', ref_code: x.code, tag: 'docscore-' + x.entity + '-' + x.code }); out.notified++; } catch (e) { } }
+      seen[x.entity + ':' + x.code + ':' + x.doc + ':' + why] = 1;
+    }
+    try { D().setSetting(SWEEP_KEY, { day, seen, at: out.at }); } catch (e) { }
+  }
+  out.fresh = fresh.length;
+  return out;
+}
+function NT_() { try { return ENV.NT || require('./notify'); } catch (e) { return null; } }
 
 // ---------- المسارات ----------
 const STAFF = ['admin', 'executive', 'data', 'operations', 'accountant', 'fin_mgr', 'sales', 'reviewer'];
@@ -307,4 +382,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { compute, gate, assertGate, projectScore, report, clientView, approve, reject, route, cfg, view, levelOf, canSee, DEFAULTS, _use: (o) => { ENV = Object.assign({}, ENV, o || {}); } };
+module.exports = { badge, badgeList, BADGES, sweep, compute, gate, assertGate, projectScore, report, clientView, approve, reject, route, cfg, view, levelOf, canSee, DEFAULTS, _use: (o) => { ENV = Object.assign({}, ENV, o || {}); } };
