@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93460,
+   "ui": 93570,
    "enum": 1
   },
   "counts": {
@@ -95415,6 +95415,556 @@
   "ui.93459": {
    "ar": "٣) التشغيل",
    "en": "3) Operations",
+   "src": "ui"
+  },
+  "ui.93460": {
+   "ar": "بنراجع العربية والسواق والمستندات قبل الإسناد، وكل ورقة بتتحفظ على ملف الرحلة.",
+   "en": "We review the truck, the driver and the documents before assignment, and every paper is kept on the trip file.",
+   "src": "ui"
+  },
+  "ui.93461": {
+   "ar": "٤) التسليم والتسوية",
+   "en": "4) Delivery and settlement",
+   "src": "ui"
+  },
+  "ui.93462": {
+   "ar": "بعد إثبات التسليم بتوصلك فاتورة وتسوية مكتوبة على نفس الرحلة.",
+   "en": "After the delivery proof you receive an invoice and a written settlement on the same trip.",
+   "src": "ui"
+  },
+  "ui.93463": {
+   "ar": "اللي بنلتزم بيه",
+   "en": "What we commit to",
+   "src": "ui"
+  },
+  "ui.93464": {
+   "ar": "السعر بيتقال قبل ما العربية تتحرك، ومفيش إضافة من غير موافقة مكتوبة.",
+   "en": "The price is stated before the truck moves, and there is no addition without written approval.",
+   "src": "ui"
+  },
+  "ui.93465": {
+   "ar": "كل مستند بيدخل ملف الرحلة: البوليصة، وصور التحميل، وتوقيع المستلم.",
+   "en": "Every document goes into the trip file: the waybill, the loading photos and the receiver's signature.",
+   "src": "ui"
+  },
+  "ui.93466": {
+   "ar": "بيانات العربية والسواق بتتراجع قبل الإسناد، مش بعد التحميل.",
+   "en": "The truck's and driver's data are reviewed before assignment, not after loading.",
+   "src": "ui"
+  },
+  "ui.93467": {
+   "ar": "التسوية بتتكتب بعد إثبات التسليم على نفس الرحلة.",
+   "en": "The settlement is written after the delivery proof, on the same trip.",
+   "src": "ui"
+  },
+  "ui.93468": {
+   "ar": "ديزل وسيط نقل: النقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن.",
+   "en": "Diziel is a freight broker: the transport is carried out by the operating party named in the waybill.",
+   "src": "ui"
+  },
+  "ui.93469": {
+   "ar": "نموذج التأهيل",
+   "en": "The qualification form",
+   "src": "ui"
+  },
+  "ui.93470": {
+   "ar": "لو بتشحن بشكل متكرر، املا البيانات دي وهنكلّمك على نفس الرقم.",
+   "en": "If you ship regularly, fill in these details and we will call you on the same number.",
+   "src": "ui"
+  },
+  "ui.93471": {
+   "ar": "عدد الشاحنات اللي بتحتاجها في الشهر",
+   "en": "The number of trucks you need per month",
+   "src": "ui"
+  },
+  "ui.93472": {
+   "ar": "الخط (من ← إلى)",
+   "en": "The route (from ← to)",
+   "src": "ui"
+  },
+  "ui.93473": {
+   "ar": "أرسل التأهيل على واتساب",
+   "en": "Send the qualification on WhatsApp",
+   "src": "ui"
+  },
+  "ui.93474": {
+   "ar": "بيفتح واتساب برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.",
+   "en": "It opens WhatsApp with a ready message containing your details. No data is stored on the site.",
+   "src": "ui"
+  },
+  "ui.93475": {
+   "ar": "أسئلة سريعة",
+   "en": "Quick questions",
+   "src": "ui"
+  },
+  "ui.93476": {
+   "ar": "محتاج أسجل عشان أطلب؟",
+   "en": "Do I need to register to request?",
+   "src": "ui"
+  },
+  "ui.93477": {
+   "ar": "لأ. تقدر تطلب من",
+   "en": "No. You can request from",
+   "src": "ui"
+  },
+  "ui.93478": {
+   "ar": "نموذج الطلب",
+   "en": "the request form",
+   "src": "ui"
+  },
+  "ui.93479": {
+   "ar": "من غير حساب، والحساب بيفيدك في متابعة الرحلات والفواتير.",
+   "en": "without an account, and an account helps you follow trips and invoices.",
+   "src": "ui"
+  },
+  "ui.93480": {
+   "ar": "بتشتغلوا فين؟",
+   "en": "Where do you operate?",
+   "src": "ui"
+  },
+  "ui.93481": {
+   "ar": "بين محافظات مصر، ونقل دولي لمحطات محددة. التفاصيل في",
+   "en": "Between Egyptian governorates, and international transport to specific crossings. The details are in",
+   "src": "ui"
+  },
+  "ui.93482": {
+   "ar": "السعر بيظهر إمتى؟",
+   "en": "When does the price appear?",
+   "src": "ui"
+  },
+  "ui.93483": {
+   "ar": "التقدير الفوري على",
+   "en": "The instant estimate on",
+   "src": "ui"
+  },
+  "ui.93484": {
+   "ar": "استرشادي؛ السعر النهائي في عرض مكتوب بعد مراجعة الشحنة.",
+   "en": "is indicative; the final price is in a written quote after reviewing the shipment.",
+   "src": "ui"
+  },
+  "ui.93485": {
+   "ar": "القاهرة ← الإسكندرية",
+   "en": "Cairo ← Alexandria",
+   "src": "ui"
+  },
+  "ui.93486": {
+   "ar": "تجديد التأمين — ديزل",
+   "en": "Insurance renewal — Diziel",
+   "src": "ui"
+  },
+  "ui.93487": {
+   "ar": "تجديد التأمين",
+   "en": "Insurance renewal",
+   "src": "ui"
+  },
+  "ui.93488": {
+   "ar": "النظام بيجهّز التجديد وينبّه في وقته — والتأكيد بيد بشرية، مفيش دفع تلقائي",
+   "en": "The system prepares the renewal and alerts in time — confirmation is by a human hand, with no automatic payment.",
+   "src": "ui"
+  },
+  "ui.93489": {
+   "ar": "مهلة التجديد بتتحدد من الإعدادات (insure_renew_lead_days).",
+   "en": "The renewal lead time is set from settings (insure_renew_lead_days).",
+   "src": "ui"
+  },
+  "ui.93490": {
+   "ar": "الوثيقة",
+   "en": "The policy",
+   "src": "ui"
+  },
+  "ui.93491": {
+   "ar": "تأكيد تجديد",
+   "en": "Renewal confirmation",
+   "src": "ui"
+  },
+  "ui.93492": {
+   "ar": "الوحدة (كود)",
+   "en": "The unit (code)",
+   "src": "ui"
+  },
+  "ui.93493": {
+   "ar": "رقم الوثيقة الجديدة",
+   "en": "The new policy number",
+   "src": "ui"
+  },
+  "ui.93494": {
+   "ar": "تنتهي في",
+   "en": "Expires on",
+   "src": "ui"
+  },
+  "ui.93495": {
+   "ar": "تأكيد التجديد",
+   "en": "Confirm the renewal",
+   "src": "ui"
+  },
+  "ui.93496": {
+   "ar": "سجل التجديدات",
+   "en": "Renewal log",
+   "src": "ui"
+  },
+  "ui.93497": {
+   "ar": "الوثيقة القديمة",
+   "en": "The old policy",
+   "src": "ui"
+  },
+  "ui.93498": {
+   "ar": "الوثيقة الجديدة",
+   "en": "The new policy",
+   "src": "ui"
+  },
+  "ui.93499": {
+   "ar": "مين أكّد",
+   "en": "Confirmed by",
+   "src": "ui"
+  },
+  "ui.93500": {
+   "ar": "النقل الدولي — ديزل",
+   "en": "International transport — Diziel",
+   "src": "ui"
+  },
+  "ui.93501": {
+   "ar": "النقل الدولي: الدولة والمنفذ والمستندات في عرض واحد",
+   "en": "International transport: the country, the crossing and the documents in one quote",
+   "src": "ui"
+  },
+  "ui.93502": {
+   "ar": "الرحلة الدولية ليها بنود أكتر من الداخلية: المنفذ الجمركي، والمستندات، والتأمين، ومين بيمسك كل خطوة. كل بند من دول بيتكتب في العرض قبل التحرك.",
+   "en": "An international trip has more items than a domestic one: the customs crossing, the documents, the insurance and who handles each step. Each of these items",
+   "src": "ui"
+  },
+  "ui.93503": {
+   "ar": "إيه اللي بيدخل في عرض النقل الدولي",
+   "en": "What goes into an international transport quote",
+   "src": "ui"
+  },
+  "ui.93504": {
+   "ar": "الدولة اللي جاية منها الشحنة أو رايحة عليها",
+   "en": "The country the shipment comes from or goes to",
+   "src": "ui"
+  },
+  "ui.93505": {
+   "ar": "المسافة ونوع العربية",
+   "en": "The distance and the truck type",
+   "src": "ui"
+  },
+  "ui.93506": {
+   "ar": "المستندات المطلوبة للشحنة",
+   "en": "The documents required for the shipment",
+   "src": "ui"
+  },
+  "ui.93507": {
+   "ar": "تلات نطاقات للرحلة",
+   "en": "Three scopes for the trip",
+   "src": "ui"
+  },
+  "ui.93508": {
+   "ar": "بيتحدد إمتى",
+   "en": "When it is set",
+   "src": "ui"
+  },
+  "ui.93509": {
+   "ar": "التحميل والتفريغ جوه مصر",
+   "en": "Loading and unloading inside Egypt",
+   "src": "ui"
+  },
+  "ui.93510": {
+   "ar": "الرحلة بتعدي حدود مصر",
+   "en": "The trip crosses Egypt's borders",
+   "src": "ui"
+  },
+  "ui.93511": {
+   "ar": "الرحلة على معبر رفح، وليها إجراءاتها",
+   "en": "The trip is on the Rafah crossing, and has its own procedures",
+   "src": "ui"
+  },
+  "ui.93512": {
+   "ar": "كل مستند بيتسجل على ملف الرحلة: البوليصة الإلكترونية، وبيانات السائق والشاحنة، والتصاريح لما تكون مطلوبة. المستلم بيوقّع على الاستلام، والتوقيع بيتحفظ مع صور التسليم.",
+   "en": "Every document is recorded on the trip file: the electronic waybill, the driver and truck details, and the permits when required. The receiver",
+   "src": "ui"
+  },
+  "ui.93513": {
+   "ar": "قبل ما تتحرك",
+   "en": "Before it moves",
+   "src": "ui"
+  },
+  "ui.93514": {
+   "ar": "السعر والشروط والمستندات المطلوبة بتتعلن قبل التحرك. أي بند مش متفق عليه بيتكتب في العرض قبل التنفيذ.",
+   "en": "The price, the terms and the required documents are announced before departure. Any item not agreed is written on the quote before execution.",
+   "src": "ui"
+  },
+  "ui.93515": {
+   "ar": "بعتنالك كود من ٦ أرقام على إيميلك. اكتبه هنا عشان تكمّل.",
+   "en": "We sent you a 6-digit code to your email. Enter it here to continue.",
+   "src": "ui"
+  },
+  "ui.93516": {
+   "ar": "الاسم كاملاً",
+   "en": "Full name",
+   "src": "ui"
+  },
+  "ui.93517": {
+   "ar": "كبار العملاء — ديزل",
+   "en": "Key accounts — Diziel",
+   "src": "ui"
+  },
+  "ui.93518": {
+   "ar": "التصنيف من بيانات العميل · الأولوية في الإسناد · تقرير الإدارة",
+   "en": "Classification from client data · priority in assignment · management report",
+   "src": "ui"
+  },
+  "ui.93519": {
+   "ar": "الإجماليات",
+   "en": "The totals",
+   "src": "ui"
+  },
+  "ui.93520": {
+   "ar": "تصنيفات كبار العملاء",
+   "en": "Key account classifications",
+   "src": "ui"
+  },
+  "ui.93521": {
+   "ar": "التصنيف هنا هو اللي بيتطابق مع خانة «التصنيف» على العميل. مفيش تصنيف = مفيش عميل كبير.",
+   "en": "The classification here is what matches the «classification» field on the client. No classification = no key account.",
+   "src": "ui"
+  },
+  "ui.93522": {
+   "ar": "تصنيف جديد",
+   "en": "A new classification",
+   "src": "ui"
+  },
+  "ui.93523": {
+   "ar": "كبار",
+   "en": "Key",
+   "src": "ui"
+  },
+  "ui.93524": {
+   "ar": "بيظهر لما تختار حجز مسبق",
+   "en": "It appears when you choose a reservation",
+   "src": "ui"
+  },
+  "ui.93525": {
+   "ar": "اكتب اسم المكان أو حدد النقطة على الخريطة",
+   "en": "Write the place name or pick the point on the map",
+   "src": "ui"
+  },
+  "ui.93526": {
+   "ar": "٤ طرق متاحة لحسابك",
+   "en": "4 methods available to your account",
+   "src": "ui"
+  },
+  "ui.93527": {
+   "ar": "ما سيُدفع وقت التحميل",
+   "en": "What will be paid at loading",
+   "src": "ui"
+  },
+  "ui.93528": {
+   "ar": "المبلغ الذي دُفع فعلًا",
+   "en": "The amount actually paid",
+   "src": "ui"
+  },
+  "ui.93529": {
+   "ar": "أنواع الإشعارات — ديزل",
+   "en": "Notification types — Diziel",
+   "src": "ui"
+  },
+  "ui.93530": {
+   "ar": "أنواع الإشعارات",
+   "en": "Notification types",
+   "src": "ui"
+  },
+  "ui.93531": {
+   "ar": "المستقبِل",
+   "en": "The recipient",
+   "src": "ui"
+  },
+  "ui.93532": {
+   "ar": "آخر ٣٠ يوم",
+   "en": "The last 30 days",
+   "src": "ui"
+  },
+  "ui.93533": {
+   "ar": "آخر مرة",
+   "en": "The last time",
+   "src": "ui"
+  },
+  "ui.93534": {
+   "ar": "المكان في الكود",
+   "en": "The place in the code",
+   "src": "ui"
+  },
+  "ui.93535": {
+   "ar": "بحث بالاسم أو المفتاح",
+   "en": "Search by name or key",
+   "src": "ui"
+  },
+  "ui.93536": {
+   "ar": "لا اتصال بالإنترنت",
+   "en": "No internet connection",
+   "src": "ui"
+  },
+  "ui.93537": {
+   "ar": "الملاك — مركز المتابعة · ديزل",
+   "en": "Owners — the follow-up centre · Diziel",
+   "src": "ui"
+  },
+  "ui.93538": {
+   "ar": "الملاك",
+   "en": "Owners",
+   "src": "ui"
+  },
+  "ui.93539": {
+   "ar": "طلبات السواقين · الحوافز · تكلفة الاكتساب · المراجعات · صور العربيات",
+   "en": "Driver requests · incentives · acquisition cost · reviews · truck photos",
+   "src": "ui"
+  },
+  "ui.93540": {
+   "ar": "طلبات السواقين",
+   "en": "Driver requests",
+   "src": "ui"
+  },
+  "ui.93541": {
+   "ar": "حوافز الملاك",
+   "en": "Owner incentives",
+   "src": "ui"
+  },
+  "ui.93542": {
+   "ar": "تكلفة الاكتساب",
+   "en": "Acquisition cost",
+   "src": "ui"
+  },
+  "ui.93543": {
+   "ar": "صور العربية",
+   "en": "Truck photos",
+   "src": "ui"
+  },
+  "ui.93544": {
+   "ar": "طلبات منتظرة",
+   "en": "Pending requests",
+   "src": "ui"
+  },
+  "ui.93545": {
+   "ar": "ملغية",
+   "en": "Cancelled",
+   "src": "ui"
+  },
+  "ui.93546": {
+   "ar": "المالك/الوكيل",
+   "en": "The owner / agent",
+   "src": "ui"
+  },
+  "ui.93547": {
+   "ar": "الوقت المتبقي",
+   "en": "Time remaining",
+   "src": "ui"
+  },
+  "ui.93548": {
+   "ar": "الطلب بيسقط لوحده بعد مدة صلاحيته، والسواق يقدر يلغي طلبه. فك الربط بينهي الربط الفعلي بين السواق والعربية.",
+   "en": "The request expires by itself after its validity, and the driver can cancel their request. Unlinking ends the actual link between the driver and the truck.",
+   "src": "ui"
+  },
+  "ui.93549": {
+   "ar": "نقلات مسلّمة",
+   "en": "Delivered trips",
+   "src": "ui"
+  },
+  "ui.93550": {
+   "ar": "الحافز",
+   "en": "The incentive",
+   "src": "ui"
+  },
+  "ui.93551": {
+   "ar": "الحافز بيتحسب من النقلات المسلّمة فعلاً في الشهر، وبيتسجل «مستحق» — الصرف مش من هنا.",
+   "en": "The incentive is calculated from trips actually delivered in the month, and is recorded as «due» — the payout is not from here.",
+   "src": "ui"
+  },
+  "ui.93552": {
+   "ar": "عملاء جداد",
+   "en": "New clients",
+   "src": "ui"
+  },
+  "ui.93553": {
+   "ar": "تكلفة العميل",
+   "en": "Client cost",
+   "src": "ui"
+  },
+  "ui.93554": {
+   "ar": "تكلفة العميل = المصروف ÷ العملاء الجدد. القناة اللي فيها مصروف ومفيش عملاء جداد تظهر «—» مش صفر.",
+   "en": "Client cost = the expense ÷ new clients. A channel with an expense and no new clients shows «—», not zero.",
+   "src": "ui"
+  },
+  "ui.93555": {
+   "ar": "إجمالي الملاك",
+   "en": "Total owners",
+   "src": "ui"
+  },
+  "ui.93556": {
+   "ar": "مراجعة مستحقة",
+   "en": "Review due",
+   "src": "ui"
+  },
+  "ui.93557": {
+   "ar": "السياسة",
+   "en": "The policy",
+   "src": "ui"
+  },
+  "ui.93558": {
+   "ar": "كل ٦ شهور",
+   "en": "Every 6 months",
+   "src": "ui"
+  },
+  "ui.93559": {
+   "ar": "عند تغيير الحالة",
+   "en": "When the status changes",
+   "src": "ui"
+  },
+  "ui.93560": {
+   "ar": "آخر مراجعة",
+   "en": "Last review",
+   "src": "ui"
+  },
+  "ui.93561": {
+   "ar": "بقاله",
+   "en": "Age",
+   "src": "ui"
+  },
+  "ui.93562": {
+   "ar": "نسبة الصور",
+   "en": "The photo ratio",
+   "src": "ui"
+  },
+  "ui.93563": {
+   "ar": "الصور المطلوبة: أمامي · خلفي · جانبي يمين · جانبي شمال · لوحة الأرقام.",
+   "en": "Required photos: front · rear · right side · left side · number plate.",
+   "src": "ui"
+  },
+  "ui.93564": {
+   "ar": "11 رقم ويبدأ بـ 01 — هو اسم المستخدم الذي ستدخل به",
+   "en": "11 digits starting with 01 — this is the username you will sign in with",
+   "src": "ui"
+  },
+  "ui.93565": {
+   "ar": "مثال: مؤسسة النيل للنقل",
+   "en": "e.g. Nile Transport Company",
+   "src": "ui"
+  },
+  "ui.93566": {
+   "ar": "اسم من نكلمه",
+   "en": "The name we call",
+   "src": "ui"
+  },
+  "ui.93567": {
+   "ar": "مثال: الإسكندرية — العامرية",
+   "en": "e.g. Alexandria — Amreya",
+   "src": "ui"
+  },
+  "ui.93568": {
+   "ar": "أنواع العربيات، خطوطك المعتادة، أي تفاصيل تفيدنا",
+   "en": "Truck types, your usual routes, any details that help us",
+   "src": "ui"
+  },
+  "ui.93569": {
+   "ar": "قطع الغيار والمخزون — ديزل",
+   "en": "Spare parts and stock — Diziel",
    "src": "ui"
   }
  }
