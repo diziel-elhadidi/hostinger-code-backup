@@ -73,5 +73,12 @@ ok(/const e = new Error\(errMsgOf\(j\) \|\|/.test(APP), 'apiRawCore بيبني �
 ok(/const showErr = \(t\) => \{ msg\.textContent = String\(t \|\| ''\); msg\.style\.display = 'block'; \};/.test(box), 'الشاشة بتحط النص زي ما هو في textContent (مفيش لف)');
 ok(/showErr\(MG \? MG\.errText\(e\) :/.test(box), 'واللي بيتعرض هو errText مش صياغة محلية');
 
+// ٧) الزرار هو اللي بيظهر — والشروط وراه (طلب محمد: «بند UJ-DEP-27 بيطلب زرار مش كل الشروط»)
+ok(/const rowsBox = h\('div', \{ style: '[^']*', hidden: true \}, rows\);/.test(box), 'الشروط جوه حاوية مخفية افتراضيًا', (box.match(/const rowsBox[^\n]*/) || [''])[0].slice(0, 120));
+ok(/const lblShow = st\.blocked \? \('اعرض الشروط \(/.test(box), 'الزرار بيقول كام شرط ناقص');
+ok(/toggle\.textContent = rowsBox\.hidden \? lblShow : 'اخفِ الشروط'/.test(box), 'الزرار بيفتح ويقفل');
+ok(/\{ class: 'dz-acts', style: 'margin-top:8px' \}, moveBtn, ovBtn, toggle/.test(box), 'زرار التحرك والاستثناء و«اعرض الشروط» في صف واحد');
+ok(box.indexOf('rowsBox,') > box.indexOf("class: 'dz-acts'"), 'الشروط بعد الأزرار مش قبلها');
+
 console.log('\nuj-dep-27-ui: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
