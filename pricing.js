@@ -567,7 +567,15 @@ function quote(cfg, input, bad) {
   const choices = input.choices && typeof input.choices === 'object' ? input.choices : {};
   // 2026-12-10: نقدر نبعت نوع العربية بالاسم (من شاشة النقلة) بدل رقم الاختيار — نفس النتيجة، والواجهة متبعتش أرقام
   if (input.truck_type && choices.truck === undefined) { const _tf0 = (cfg.factors || []).find(f => f.id === 'truck'); const _nm0 = (x) => String(x || '').trim();
-    const _ix0 = _tf0 ? (_tf0.options || []).findIndex(o => _nm0(o.label) === _nm0(input.truck_type)) : -1;
+    let _ix0 = _tf0 ? (_tf0.options || []).findIndex(o => _nm0(o.label) === _nm0(input.truck_type)) : -1;
+    // UJ-TRUCK-TYPE-SELECT: النوع على الطلب بيتكتب بكلام طبيعي («تريلا») وقايمة التسعير مفصّلة («تريلا ستارة»).
+    // مطابقة متسامحة بس لو النتيجة وحيدة — لو أكتر من نوع مسعّر طابق، بنرفض ومش بنخترع سعر.
+    if (_ix0 < 0 && _tf0) { const _nf = (x) => String(x || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
+      const _want = _nf(input.truck_type);
+      const _hits = (_tf0.options || []).map((o, i) => [i, _nf(o.label)]).filter(([, l]) => !!l && !!_want && (l.indexOf(_want) >= 0 || _want.indexOf(l) >= 0));
+      if (_hits.length === 1) _ix0 = _hits[0][0];
+      else if (_hits.length > 1) throw bad('نوع العربية «' + String(input.truck_type) + '» بيطابق أكتر من نوع مسعّر (' + _hits.map((h) => String((_tf0.options[h[0]] || {}).label)).join(' · ') + ') — اختر النوع بالظبط من قائمة التسعير.');
+    }
     if (_ix0 < 0) throw bad('نوع العربية «' + String(input.truck_type) + '» غير موجود في قائمة التسعير — اختر نوعًا مسعّرًا من القائمة.');
     choices.truck = _ix0; }
   const picked = {}; let special = null;
