@@ -2,10 +2,14 @@
 // 2026-12-12 (أمر main): تسجيل مرة واحدة وإنت داخل، بعدها دخول بالبصمة، وكلمة المرور تفضل البديل.
 // لا سر هنا: المفتاح العام فقط يُخزَّن، والـcredential_id مفتاح أساسي.
 const crypto = require('crypto');
+// 2026-12-22: الحزمة اختيارية — غيابها مايقفلش مسار المستخدمين. غيابها = 503 «البصمة مش مفعّلة».
+const _SW = require('./optionaldep').tryRequire('@simplewebauthn/server');
 const {
   generateRegistrationOptions, verifyRegistrationResponse,
   generateAuthenticationOptions, verifyAuthenticationResponse
-} = require('@simplewebauthn/server');
+} = _SW || {};
+const available = () => !!_SW;
+const UNAVAILABLE_MSG = 'التحقق بالبصمة مش مفعّل على السيرفر ده. استخدم كلمة المرور.';
 
 const RP_NAME = 'Diziel';
 const ORIGIN = process.env.WEBAUTHN_ORIGIN || 'https://test.diziel.app';
@@ -166,7 +170,7 @@ async function loginFinish(ctx, D, newSession, SECURE) {
   return send(ctx.res, 200, { ok: true, user: { username: u.username, name: u.name, role: u.role } }, { 'Set-Cookie': out });
 }
 
-module.exports = { ensure, registerBegin, registerFinish, loginBegin, loginFinish, RP_ID, ORIGIN };
+module.exports = { ensure, registerBegin, registerFinish, loginBegin, loginFinish, RP_ID, ORIGIN, available, UNAVAILABLE_MSG };
 
 // ---- wrappers للراوتر ----
 async function clientError(ctx, D) {   // 2026-12-12: خطأ المتصفح يصل للسيرفر بدليل — لا تخمين
@@ -181,6 +185,7 @@ async function clientError(ctx, D) {   // 2026-12-12: خطأ المتصفح يص
 async function route(ctx) {
   const { p, method, u } = ctx;
   if (p[0] !== 'webauthn' || method !== 'POST') return false;
+  if (!available()) { ctx.send(ctx.res, 503, { error: UNAVAILABLE_MSG, error_en: 'Passkey verification is not enabled on this server.', code: 'WEBAUTHN_UNAVAILABLE' }); return true; }
   const act = String(p[1] || '');
   const D = require('./db');
   if (act === 'register-begin') { await registerBegin({ ...ctx, user: () => u }, D); return true; }
@@ -192,6 +197,7 @@ async function publicRoute(ctx) {
   const { p, method, newSession } = ctx;
   if (p[0] !== 'webauthn' || method !== 'POST') return false;
   const act = String(p[1] || '');
+  if (!available() && act !== 'client-error') { ctx.send(ctx.res, 503, { error: UNAVAILABLE_MSG, error_en: 'Passkey verification is not enabled on this server.', code: 'WEBAUTHN_UNAVAILABLE' }); return true; }
   const D = require('./db');
   if (act === 'client-error') { await clientError(ctx, D); return true; }
   if (act === 'login-begin') { await loginBegin(ctx, D); return true; }
