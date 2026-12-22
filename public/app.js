@@ -454,8 +454,20 @@ const todayISO = () => { try { const p = new Intl.DateTimeFormat('en-CA', { time
 // ---------- data ----------
 // تحميل قائمة: لو نفس القائمة اتطلبت من كذا مكان في نفس اللحظة بيطلع طلب واحد للسيرفر (إلا لو حصلت كتابة بعد ما الطلب بدأ)
 const LOADING = {};
-async function load(e, force) {
-  if (!force && S.data[e]) return S.data[e];
+// UJ-LEDGER-PAGE: دفتر الحسابات كبير (١١ ميجا) — بيترحّم ٢٠٠ صف في المرة، والباقي «تحميل المزيد».
+// باقي الكيانات زي ما هي: استدعاء واحد من غير بارامترات. ولو السيرفر رجّع قايمة كاملة (نسخة قديمة) بنتعامل معاها زي ما هي.
+const LEDGER_PAGE = 200;
+async function load(e, force, page) {
+  if (!force && S.data[e] && !(e === 'ledger' && page)) return S.data[e];
+  if (e === 'ledger') {
+    const off = Math.max(0, (page || 0) * LEDGER_PAGE);
+    const d = await api('ledger?limit=' + LEDGER_PAGE + '&offset=' + off);
+    const rows = Array.isArray(d) ? d : ((d && d.rows) || []);
+    if (page && S.data.ledger) S.data.ledger = S.data.ledger.concat(rows); else S.data.ledger = rows;
+    S.more = S.more || {};
+    S.more.ledger = { total: Array.isArray(d) ? rows.length : (Number(d.total) || rows.length), loaded: S.data.ledger.length, sum: (!Array.isArray(d) && d.sum) || null, offset: off + rows.length };
+    return S.data.ledger;
+  }
   const cur = LOADING[e]; if (cur && cur.at >= WROTE_AT) return cur.req;
   const slot = { at: Date.now() }; slot.req = api(e).then((d) => { S.data[e] = d; return d; }).finally(() => { if (LOADING[e] === slot) delete LOADING[e]; }); LOADING[e] = slot; return slot.req;
 }
@@ -2698,7 +2710,7 @@ async function route() {
     else if (k === 'bol' && !parts[1]) await pageBolPicker(main);   // 2026-12-21 (أمر main): قايمة اختيار نقلة جوه الشاشة بدل نص التوجيه
     else if (k === 'fuel' || k === 'fueladmin') await pageFuelAdmin(main);
     else if (k === 'settings' || k === 'fuel' || k === 'parts') main.append(h('div', { class: 'card' }, h('h3', {}, 'مش عندك صلاحية الشاشة دي'), h('p', { class: 'muted' }, 'الشاشة «' + ((typeof LBL !== 'undefined' && LBL[k]) ? LBL[k] : k) + '» مش متاحة لدورك الحالي — ودي مش صفحة مفقودة ولا عيب في النظام. لو محتاجها اطلبها من مدير النظام.'), h('a', { class: 'btn sm', href: '#/dashboard' }, 'الرجوع للوحة التحكم')));   // 2026-12-21 (أمر main): رسالة صلاحية واضحة بدل «الصفحة غير موجودة» لما الشرط بيرفض الدور
-    else if (S.meta.entities[k]) await pageEntity(main, k, parts[1]);
+    else if (S.meta.entities[k]) { await pageEntity(main, k, parts[1]); if (k === 'ledger') attachLedgerMore(main); }
     else if (permCard(k, main)) { }
     else if (!permCard(k, main)) main.append(h('p', {}, 'الصفحة غير موجودة'));
   } catch (e) { if (e.message === 'سجّل الدخول') { S.meta = null; main.replaceChildren(h('div', { class: 'card' }, h('p', { class: 'err' }, 'انتهت الجلسة. سجّل الدخول من جديد.'), h('button', { class: 'btn', onclick: () => location.reload() }, 'تسجيل الدخول'))); } else main.replaceChildren(h('p', { class: 'err' }, e.message)); }
@@ -3374,6 +3386,21 @@ async function pageTasksTabs(main, openCode, appKey) {
   main.replaceChildren(bar, strip, holder, frame, devBox, appsBox);
   if (openCode === 'apps') { b4.click(); if (appKey) appGroup(appKey, ''); }
 }
+// شريط «بيتم عرض X من أصل N» + «تحميل المزيد» + تصدير CSV كامل — للدفتر بس
+function attachLedgerMore(main) {
+  const m = S.more && S.more.ledger; if (!m || !main) return;
+  const old = document.getElementById('ledger-more'); if (old) old.remove();
+  const q = (() => { try { return location.hash.split('?')[1] || ''; } catch (e) { return ''; } })();
+  const bar = h('div', { id: 'ledger-more', class: 'bar', style: 'margin:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap' },
+    h('span', { class: 'muted' }, 'بيتم عرض ' + fmtNum(m.loaded) + ' من أصل ' + fmtNum(m.total) + (m.sum && m.sum.net != null ? ' · صافي الحركة ' + fmtNum(m.sum.net, 2) : '')),
+    m.loaded < m.total ? h('button', { class: 'btn sm', onclick: async (e) => {
+      const b = e.currentTarget; b.disabled = true; b.textContent = 'بيحمّل…';
+      try { await load('ledger', true, Math.floor(m.offset / LEDGER_PAGE)); route(); } catch (err) { toast(tr(err.message), true); b.disabled = false; b.textContent = 'تحميل المزيد'; }
+    } }, 'تحميل المزيد') : h('span', { class: 'badge', style: 'background:#C6EFCE' }, 'دي كل الصفوف'),
+    h('a', { class: 'btn ghost sm', href: '/api/ledger/export' + (q ? '?' + q : '') }, 'تصدير CSV كامل'));
+  main.append(bar);
+}
+
 async function pageEntity(main, key, openCode, navKey, rowFilter) {
   const pv = navKey ? PARTY_VIEWS[navKey] : null; const uiKey = navKey || key;   // pv: عرض العملاء أو الموردين من نفس جدول الأطراف
   if (key === 'projects' && openCode) {   // بند ٤٩: نقلات المشروع وفلوسه
