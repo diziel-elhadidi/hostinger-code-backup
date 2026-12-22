@@ -10535,6 +10535,8 @@ function stageEventsPanel(row) {
           catch (e) { showErr(MG ? MG.errText(e) : (e.message || 'تعذر تسجيل التحرك')); }
         };
         const canClick = !!st.can_attempt;   // can_move، أو نقلة قديمة (warned) بتعدّي بتحذير
+        const nB = (st.blockers || []).length;   // صيغة العدد بالعربي: شرط واحد · شرطين · ٣-١٠ شروط · ١١+ شرط
+        const bTxt = nB === 1 ? 'شرط واحد ناقص' : nB === 2 ? 'شرطين ناقصين' : nB >= 3 && nB <= 10 ? nB + ' شروط ناقصة' : nB + ' شرط ناقص';
         const moveBtn = h('button', { class: 'btn gold sm', disabled: canClick ? null : true, style: canClick ? '' : 'opacity:.5;cursor:not-allowed', onclick: () => { if (canClick) doMove(); } }, 'تحرك للتحميل');
         const ovBtn = st.show_override ? h('button', { class: 'btn ghost sm', onclick: doOverride }, 'استثناء بسبب') : null;
         const rows = (st.ordered || []).map((c) => {
@@ -10545,7 +10547,7 @@ function stageEventsPanel(row) {
           return line;
         });
         return h('div', { class: 'panel', style: 'margin:0 0 10px;padding:12px 14px;line-height:1.75;overflow:visible;border:1px solid ' + (st.blocked ? '#C98A3A' : '#3F9A5F') + ';border-radius:8px' },
-          h('b', { style: 'display:block;font-size:15px;margin:0 0 4px;color:' + (st.blocked ? '#FFB86B' : '#7EE0A1') }, st.blocked ? ('التحرك للتحميل مش متاح — ' + (st.blockers || []).length + ' شرط ناقص') : 'النقلة جاهزة للتحرك للتحميل'),
+          h('b', { style: 'display:block;font-size:15px;margin:0 0 4px;color:' + (st.blocked ? '#FFB86B' : '#7EE0A1') }, st.blocked ? ('التحرك للتحميل مش متاح — ' + bTxt) : 'النقلة جاهزة للتحرك للتحميل'),
           // UJ-DEP-27: شريط الاستثناء — السبب والمسؤول والوقت + الشروط اللي اتجاوزت
           st.override_line ? h('div', { style: 'margin-top:8px;padding:8px 10px;border-radius:6px;background:#3A2E00;border:1px solid #C99A00;color:#FFD666;font-size:13px;font-weight:700' },
             h('div', {}, '⚠ ' + st.override_line),
