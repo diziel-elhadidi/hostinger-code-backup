@@ -213,7 +213,13 @@ try {
 const WM = require(path.join(ROOT, 'weighmatch'));
 try {
   WM.ensure();
-  ins('operations', { code: 'OP-1', truck: 'TK-1', client: 'CL-1', driver: 'DR-1', status: 'جاري التنفيذ', start_date: today, from_place: 'القاهرة', to_place: 'أسيوط' });
+  // النقلة بموافقة معتمدة: server.js:390 (refBlocked) بيرفض أي حقل مربوط بكيان لسه معلّق،
+  // وعمليات من نوع «عملية» بتتحسب approvable (approve.js:57). الفيكستشر كان بينشئ OP-1 من غير
+  // approval فبقى ياخد 400 «ما زال في انتظار موافقة الإدارة» على سجل العهدة.
+  // ده حارس صح (مفيش عهدة على نقلة لسه معتمدة) — الفيكستشر هو اللي كان ناقص، مش الحارس.
+  ins('operations', { code: 'OP-1', truck: 'TK-1', client: 'CL-1', driver: 'DR-1', status: 'جاري التنفيذ', start_date: today, from_place: 'القاهرة', to_place: 'أسيوط', approval: 'معتمد', c_rate: 20000, qty: 1, unit: 'طن', c_cur: 'جنيه', s_cur: 'جنيه' });
+  // client_price لأن سقف العهدة (٦٠٪ من سعر العميل، fcf278e) بيرفض عهدة على نقلة مش مسعّرة:
+  // «سقف مش معروف» = مقفول. ٥٠٠٠ من ٢٠٠٠٠ = ٢٥٪ -> تحت السقف.
   ins('drivers', { code: 'DR-1', name: 'سواق النقلة', status: 'نشط', approval: 'معتمد', phone: '01000000003', user_id: 2 });
   const _h = D.hashPw('Drv!pass1234');
   ins('users', { id: 2, username: 'drv1', name: 'سواق', role: 'driver', party: 'DR-1', salt: _h.salt, hash: _h.hash, active: 1, must_change: 0, email_verified: 1, phone_verified: 1, phone: '01000000003', email: 'drv1@diziel.test' });
@@ -275,6 +281,9 @@ const mkRes = () => {
   const wpRow = D.db.prepare("SELECT * FROM weigh_parts WHERE operation='OP-1'").get();
   ok('UJ-LOAD-08', 'السواق بيسجّل الوزن وبيرفع صورة تذكرة الميزان معاه (photo على كل وزن)', lgD.status === 200 && wp1.status === 200 && !!wpRow && wpRow.photo === 'weigh-ticket-1.jpg' && Number(wpRow.net) === 20000, lgD.status + '/' + wp1.status + ' ' + JSON.stringify(wp1.body).slice(0, 120));
 
+  // سقف العهدة = الأقل بين ٦٠٪ من أجرة النقلة والمتحصّل المعتمد (fcf278e). من غير تحصيل السقف صفر،
+  // فالفيكستشر لازم يبان فيه التحصيل الأول — ده الترتيب الحقيقي: بنحصّل من العميل وبعدين نسلّم عهدة.
+  ins('ledger', { code: 'TX-1', type: 'تحصيل من عميل', party: 'CL-1', operation: 'OP-1', net: 6000, currency: 'جنيه', review: 'معتمد', void: 'لا', date: today, method: 'تحويل بنكي' });
   const cu = await call('admin', 'POST', 'custody', { operation: 'OP-1', side: 'العميل والمورد', amount: 5000, note: 'عهدة اختبار' });
   const cuRow = D.db.prepare("SELECT * FROM custody WHERE operation='OP-1'").get();
   ok('UJ-TRUCK-07', 'العهدة سجل مستقل مربوط بالنقلة (بتتسجل وتتقري بمراجعتها)', cu.status === 200 && !!cuRow && Number(cuRow.amount) === 5000, cu.status + ' ' + JSON.stringify(cu.body).slice(0, 140));
