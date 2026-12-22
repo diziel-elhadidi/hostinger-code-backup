@@ -33,7 +33,7 @@ ok(types.indexOf('other') < 0, 'مفيش other');
 const pairs = [
   ["tag: 'geo-' + code }, 'trip'", 'تنبيه موقع العربية = trip'],
   ["tag: 'setok-' + o.code }, 'trip'", 'موافقة/رفض التسوية = trip'],
-  ["tag: 'det-' + o.code }, 'trip'", 'العطلة للمورد = trip'],
+  ["tag: 'det-' + o.code + '-trip' }, 'trip'", 'العطلة للمورد = trip'],
   ["tag: 'unloadpapers-' + code }, 'offers'", 'أوراق التفريغ = offers'],
   ["tag: 'drvlink-ok-' + r.id }, 'drivers'", 'قبول ربط السائق = drivers'],
   ["tag: 'drvlink-no-' + r.id }, 'drivers'", 'رفض ربط السائق = drivers'],
