@@ -11028,6 +11028,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const modePicked = () => !!mode.value || !!(modeSeg && modeSeg.querySelector('.dz-s2b.on')) || !!(PORTAL.reqDraft && PORTAL.reqDraft.mode);   // PH-REQMSG: الميعاد بيتقري من الشاشة الحية مش من حالة قديمة
   const needsLen = () => { let s = ''; try { s = ' ' + String((w.truck_type && w.truck_type.value) || '') + ' ' + String((tDescSel && tDescSel.value) || ''); } catch (e) {} return /جامبو|جابو|ترلة|ترلا|تريلا|براد|مبردة|مبرد|مجمد/.test(s); };   // PH-REQMSG: الطول شرطي — بس للأنواع اللي بيفرق فيها
   const missMsg = (a) => { const veh = a.filter((x) => x === 'طول الشاحنة'), rest = a.filter((x) => x !== 'طول الشاحنة'); let s = 'لازم تكمل: ' + rest.join('، '); if (veh.length) s += (rest.length ? '\n' : '') + 'مطلوب لنوع المركبة المختار: ' + veh.join('، '); return s; };   // PH-REQMSG
+  /* 20261222-0500 */ const focusMissing = (a) => { try { const lb = String((a && a[0]) || '').trim(); if (!lb) { err.scrollIntoView({ block: 'center' }); return; } const els = (typeof modalEl !== 'undefined' && modalEl ? modalEl : document).querySelectorAll('label'); for (const el of els) { if (String(el.textContent || '').trim().replace(' *', '') === lb) { const f = el.parentElement && el.parentElement.querySelector('input,select,textarea,button'); if (f) { f.scrollIntoView({ block: 'center' }); try { f.focus(); } catch (e) {} return; } } } err.scrollIntoView({ block: 'center' }); } catch (e) {} };
   const pdate = h('input', { type: 'text', placeholder: 'يوم/شهر/سنة', inputmode: 'numeric', autocomplete: 'off', maxlength: 10 }), ptime = h('input', { type: 'time' });
   const isoDate = (v) => { const m = String(v || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); if (!m) return ''; const d = +m[1], mo = +m[2], y = +m[3]; const dt = new Date(Date.UTC(y, mo - 1, d)); return (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d) ? y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0') : ''; };
   const whenBox = h('div', { style: 'display:none' }, fld('pickup_date', 'تاريخ التحميل *', pdate, false, 'يوم/شهر/سنة، مثال: 25/12/2026'), fld('pickup_time', 'وقت التحميل *', ptime));   // 2026-12-07 (محمد): تاريخ وبعده ساعة
@@ -11049,7 +11050,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const priceMsg = h('div', { class: 'muted', style: 'font-size:13px;line-height:1.6' }, 'نجهّز السعر الاسترشادي…');
   const priceBtns = [['accepted', 'أوافق على السعر *'], ['counter', 'أقترح سعر'], ['needs_quotes', 'أطلب تسعير من الوكلاء']].map(([k, l]) => { const b = h('button', { type: 'button', class: 'btn ghost sm', 'aria-pressed': 'false', onclick: () => { priceState = k; paintPrice(); try { err.textContent = ''; } catch (e) {} } }, l); b.dataset.k = k; return b; });
   const paintPrice = () => {
-    priceBtns.forEach(b => { const on = b.dataset.k === priceState; b.className = 'btn sm' + (on ? ' gold' : ' ghost'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.disabled = b.dataset.k === 'accepted' && priceHint == null; });
+    priceBtns.forEach(b => { const on = b.dataset.k === priceState; b.className = 'btn sm' + (on ? ' gold' : ' ghost'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.disabled = false; });
     counterIn.style.display = priceState === 'counter' ? '' : 'none';
   };
   const loadHint = async () => {
@@ -11065,15 +11066,13 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (q.on_request) { priceMsg.textContent = q.note || 'السعر بيتحدد بعد معاينة الحمولة والطريق.'; }
       else if (q.price != null) { priceHint = +q.price; priceMsg.textContent = 'السعر الاسترشادي قبل الضريبة: ' + fmtNum(priceHint) + ' جنيه' + (qb.km ? ' (محسوب على ' + fmtNum(qb.km) + ' كم بالطريق)' : ' (من غير مسافة الطريق — تقدير بالأسماء)') + ' — تقريبي، والسعر النهائي بعد المراجعة.'; }
       else { priceMsg.textContent = 'السعر يظهر بعد المراجعة.'; }
-    } catch (e) { priceMsg.textContent = 'السعر يظهر بعد المراجعة.'; }
-    paintPrice();
+    } catch (e) { priceMsg.textContent = 'تعذر جلب السعر الاسترشادي: ' + String((e && e.message) || 'خطأ غير معروف') + ' — تقدر توافق على السعر وتكمل، أو اضغط «تحديث السعر» لإعادة المحاولة.'; hintTried = false; } paintPrice();
   };
   const priceBox = h('div', { class: 'dz-pricebox', style: 'margin:14px 0;padding:12px;border-radius:12px' },
-    h('div', { style: 'font-weight:700;font-size:14px;margin-bottom:6px' }, 'السعر الاسترشادي'),
+    h('div', { style: 'font-weight:700;font-size:14px;margin-bottom:6px;display:flex;align-items:center;gap:8px' }, 'السعر الاسترشادي', h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { hintTried = false; loadHint(); } }, 'تحديث السعر')),
     priceMsg,
     h('div', { class: 'dz-cargo-chips', style: 'margin-top:10px' }, priceBtns),
-    counterIn,
-    h('button', { type: 'button', class: 'btn ghost sm', style: 'margin-top:8px', onclick: () => { loadHint(); } }, 'تحديث السعر'));
+    counterIn);
   paintPrice();   // حسبة عطلة التحميل والتفريغ (نعم/لا لكل واحدة)
   const maxWrap = h('div', { class: 'field' }, h('label', {}, 'أقصى حمولة للشاحنة الواحدة *'), maxLoad, h('small', { class: 'muted' }, 'عدد الشاحنات يُحسب منها: العدد الكلي ÷ أقصى حمولة، تقريب لأعلى، ويمكنك تعديل العدد بعدها.'));
   const cargoOpts = ((hm.lists && hm.lists.cargo_types) || []).slice();   // 2026-12-07: + الأنواع اللي العميل كتبها بنفسه
@@ -11721,7 +11720,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   const back = () => { step--; snapshot(); render(); const mbx = modalEl && modalEl.querySelector('.modal-b'); if (mbx) mbx.scrollTop = 0; };
   const send = async () => {
-    { for (const n of [1, 2]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); return; } } }   // PH-REQMSG
+    { for (const n of [1, 2]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); focusMissing(m2); return; } } }   // PH-REQMSG
     if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون يوم/شهر/سنة صحيح، مثال: 25/12/2026'; return; }
     const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: w.truck_type.value, from_place: w.from_place.value.trim(), to_place: w.to_place.value.trim(), calc: calcFromUnit(), tons: +tons.value, trucks_needed: 1, from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
@@ -11809,7 +11808,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (badge) badge.textContent = `طلب رقم ${draftCode} • ${draftStatus || 'مسودة'}`;
     maxStep = Math.max(maxStep, step); box.replaceChildren(...[buildStepper(), ...(badge ? [badge] : []), waOrdBtn(), panes[step - 1], err].filter(Boolean));
     const acts = modalEl.querySelector('.actions'); if (!acts) return;
-    if (step === 2 && !hintTried) { hintTried = true; loadHint(); }
+    if (!hintTried) { hintTried = true; loadHint(); }
     const btns = [];
     if (step > 1) btns.push(h('button', { class: 'btn ghost', onclick: back }, 'رجوع'));
     if (step < REQ_STEPS.length) btns.push(h('button', { class: 'btn', onclick: next }, step === 1 ? 'التالي' : 'التالي'));   // 2026-12-06 (قرار 67322067): زرار الخطوة 1 اسمه «أكمل الطلب»
