@@ -6,7 +6,7 @@ const K = require('./compute');
 let OC = null; try { OC = require('./offer-cost'); } catch (e) { OC = null; }   // اختياري: لو الملف غير موجود، التقدير يرجع لسعر العرض
 const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
 // UJ-INSTALL (2026-12-22): التزام الأقساط المتبقي بيتضم للالتزام المفتوح على العميل (محدود بحد الائتمان)
-const instExposure = (code) => { try { return N(require('./installments').exposureOf(code)); } catch (e) { return 0; } };
+const instExposure = (code) => { try { return N(require('./debtplans').exposureOf(code)); } catch (e) { return 0; } };
 // قرار محمد 2026-12-16: حد الائتمان صفر = ممنوع البيع بالأجل. الحد بيترفع بعد التوثيق والتقييم.
 // الكاش/الدفع عند التسليم ليس بيعًا بالأجل فلا يُقفل بالسقف (نفس قاعدة invoices.js EX-105).
 const CASH_TERMS = ['immediate', 'on_delivery', 'advance', 'cash', 'فوري', 'كاش', 'نقدي', 'عند التسليم', 'دفع عند التسليم', 'بعد التفريغ'];

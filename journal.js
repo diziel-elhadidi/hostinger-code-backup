@@ -57,7 +57,7 @@ function installmentEntries(plans, mode, opts) {
     const cur = String(pl.currency || 'جنيه');
     const ex = { cur, plan: pl.code, party: pl.party };
     const rows = pl.installments || [];
-    // (قرار محمد ٢٢ ديسمبر — الخيار ب): فاتورة واحدة بالإجمالي وقت التعاقد من جدول installment_invoices (مش من الخطة)،
+    // (قرار محمد ٢٢ ديسمبر — الخيار ب): فاتورة واحدة بالإجمالي وقت التعاقد من جدول debt_invoices (مش من الخطة)،
     // ومفتاحها contract_ref — فلو العقد اتولد تاني مفيش فاتورة تانية. الإلغاء/التعديل = إشعار دائن/مدين بيفضل مستقل.
     if (mode === 'invoice_on_contract') for (const iv of invoices) {
       if (String(iv.plan) !== String(pl.code)) continue;
@@ -162,10 +162,20 @@ function build(opts) {
   try {
     const _mode = installModeOf();
     if (['on_pay', 'invoice_on_contract', 'on_due_and_pay'].includes(_mode)) {
-      const _plans = D.db.prepare("SELECT code, party, total, currency, start_date, contract_at, contract_ref FROM installment_plans WHERE status<>'ملغي'").all().map((pl) => Object.assign({}, pl, {
-        installments: D.db.prepare('SELECT seq, due_date, amount, paid_amount, paid_at FROM installments WHERE plan=? ORDER BY seq').all(pl.code) }));
+      // FND-02: بيانات التيست برّه الدفتر — بمفتاح db.js الوحيد TEST_FILTER_SQL (is_test بيتخزن '1.0')
+      const _nt = (tb, a) => {
+        try {
+          if (typeof D.isTestEnv === 'function' && D.isTestEnv()) return '';
+          if (typeof D.testFilterOn === 'function' && !D.testFilterOn()) return '';
+          if (typeof D.hasTestCol === 'function' && !D.hasTestCol(tb)) return '';
+          const al = a || tb;
+          return ' AND (' + String(D.TEST_FILTER_SQL || "CAST(ifnull(is_test,'0') AS INTEGER)=0").replace(/\bis_test\b/g, al + '.is_test') + ') ';
+        } catch (e) { return ''; }
+      };
+      const _plans = D.db.prepare("SELECT code, party, total, currency, start_date, contract_at, contract_ref FROM debt_plans WHERE status<>'ملغي'" + _nt('debt_plans')).all().map((pl) => Object.assign({}, pl, {
+        installments: D.db.prepare('SELECT seq, due_date, amount, paid_amount, paid_at FROM debt_installments WHERE plan=?' + _nt('debt_installments') + ' ORDER BY seq').all(pl.code) }));
       let _invs = [];
-      if (_mode === 'invoice_on_contract') { try { _invs = D.db.prepare("SELECT contract_ref, plan, party, kind, total, currency, issued_at, reason FROM installment_invoices WHERE status='صادرة' ORDER BY id ASC").all(); } catch (e2) { _invs = []; } }
+      if (_mode === 'invoice_on_contract') { try { _invs = D.db.prepare("SELECT contract_ref, plan, party, kind, total, currency, issued_at, reason FROM debt_invoices WHERE status='صادرة'" + _nt('debt_invoices') + " ORDER BY id ASC").all(); } catch (e2) { _invs = []; } }
       for (const e of installmentEntries(_plans, _mode, { pname, invoices: _invs })) out.push(e);
     }
   } catch (e) { console.error('installment ledger', e && e.message); }

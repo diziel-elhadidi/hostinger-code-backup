@@ -55,9 +55,9 @@ const overdue = [
 { const out = K.mergeInstallmentAging([], overdue, { today, base: 'جنيه', par, filter: { parties: [{ code: 'CL-2' }] } });
   ok(out.length === 1 && out[0].code === 'CL-2', '٣) الفلتر بيمنع أقساط العملاء التانيين', JSON.stringify(out.map((r) => r.code))); }
 
-// ٤) الربط: aging() نفسها بتنادي الدمج بأقساط installments.overdueAll()
+// ٤) الربط: aging() نفسها بتنادي الدمج بأقساط debtplans.overdueAll()
 { const src = fs.readFileSync(process.env.COMPUTE_JS || path.join(__dirname, '..', 'compute.js'), 'utf8');
-  ok(/mergeInstallmentAging\(rows, require\('\.\/installments'\)\.overdueAll\(\)/.test(src), '٤) aging بندمج الأقساط المتأخرة فعلياً');
+  ok(/mergeInstallmentAging\(rows, require\('\.\/debtplans'\)\.overdueAll\(\)/.test(src), '٤) aging بندمج الأقساط المتأخرة فعلياً');
   ok(/row\.installments = round2/.test(src), '٤) عمود الأقساط منفصل عن المتأخر بالجنيه'); }
 
 console.log(fails ? ('\nFAILED: ' + fails) : '\nALL PASS');
