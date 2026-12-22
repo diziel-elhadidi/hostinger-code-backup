@@ -1731,6 +1731,8 @@ async function route(ctx) {
         if (!String(b.from_place || '').trim() || !String(b.to_place || '').trim()) throw bad('اكتب مكان التحميل ومكان التسليم');
         if (!(Number(b.tons) > 0)) throw bad('اكتب حمولة الطلب بالطن — الوزن هو الأساس الذي يُحدد عليه السعر.');
         if (!String(b.truck_type || '').trim()) throw bad('اختار نوع النقل — إجباري في الطلب.');
+        // CLIENT-TRUCK-TYPES-SERVER-GUARD (قرار محمد 217223490): الستة الممنوعة تترفض على الإنشاء برسالة 400 واضحة
+        require('./clienttrucktypes').assertClientTruckType(b.truck_type, bad);
         // 2026-12-15 (تغيير عقد): trip_type نوع النقلة، وtruck_type نوع العربية — بيقبلوا الاتنين مع بعض
         { const _tv = String(b.trip_type || '').trim().slice(0, 40); const _ls = (D.getSettings().lists || {}).trip_types || [];
           b.trip_type = _tv ? (_ls.includes(_tv) ? _tv : (_ls.find((x) => String(x).includes(_tv) || _tv.includes(String(x))) || _tv)) : null; }
@@ -1975,6 +1977,7 @@ async function route(ctx) {
         if (patch.from_place != null && patch.to_place != null && String(patch.from_place).trim() === String(patch.to_place).trim()) throw bad('نقطة التحميل ونقطة التسليم لازم يكونوا مختلفين.');
         if (patch.tons != null && !(Number(patch.tons) > 0)) throw bad('الوزن لازم يكون أكبر من صفر.');
         if (patch.ins_type != null && !['insured', 'uninsured'].includes(String(patch.ins_type))) delete patch.ins_type;
+        if (patch.truck_type != null) require('./clienttrucktypes').assertClientTruckType(patch.truck_type, bad);   // CLIENT-TRUCK-TYPES-SERVER-GUARD — التعديل برضه
         if (patch.pay_terms != null) { const _m = { 'فوري': 'immediate', 'بعد التفريغ': 'on_delivery', 'آجل بعدد أيام': 'credit', immediate: 'immediate', advance: 'advance', on_delivery: 'on_delivery', credit: 'credit' }; const _p = _m[String(patch.pay_terms).trim()]; if (_p) patch.pay_terms = _p; else delete patch.pay_terms; }
         if (patch.pay_method != null) { const _LS = D.getSettings().lists || {}; const _pms = Array.isArray(_LS.pay_methods) && _LS.pay_methods.length ? _LS.pay_methods : ['كاش', 'تحويل بنكي', 'إنستاباي', 'محفظة إيزي كاش', 'شيك']; if (!_pms.includes(String(patch.pay_method).trim()) && !payMethodOk(String(patch.pay_method).trim())) throw bad('وسيلة السداد غير معروفة — اختار من: ' + _pms.join(' · ')); patch.pay_method = String(patch.pay_method).trim(); }
         delete patch.credit_kind; delete patch.credit_days; delete patch.installment_count;   // بند 413: شروط الآجل من سجل العميل بس
