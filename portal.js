@@ -14,6 +14,18 @@ const FUEL = require('./fuel');   // وحدة الوقود (بترو اب): تس
 const OT = require('./orgteam');   // UJ-ORG-16..22: أدوار فريق الوكيل والمالك وصلاحياتهم وسجل تدقيقهم
 try { require('./transportplans').ensure(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:transportplans' }); }
 
+// UJ-NOTIF-TYPE (2026-12-22): كل إشعار من بوابة الأطراف بياخد نوعه من المركز،
+//   ولو مستلمه فاضي بيتسجل notify_skipped_no_recipients بدل ما يضيع في سلة واحدة.
+function _notifyTyped(to, n, type) {
+  const NTm = require('./notify');
+  const list = (Array.isArray(to) ? to : (to == null ? [] : [to])).filter((x) => x != null && x !== '' && x !== 0);
+  if (!list.length) {
+    try { D.audit('system', 'notify_skipped_no_recipients', 'notifications', String((n && (n.tag || n.url)) || ''), { type, tag: (n && n.tag) || null, url: (n && n.url) || null }); } catch (e) {}
+    return 0;
+  }
+  return NTm.safe(() => NTm.notify(list, Object.assign({}, n, { type })));
+}
+
 const ROLE = 'portal';
 
 // D24: موافقة العميل على التسوية — حقول مستقلة عن موافقة السيارة (client_ok)
@@ -779,7 +791,7 @@ function geoAlert(code, plate, why, ll) {
   try { const NT = require('./notify');
         if (out.status === 'ناقص بيانات') {   // مهمة لمسؤول التشغيل يكمّل البيانات قبل ما الرحلة تتسند لسواق
           try { const asg = NT.opsEmployee(); if (asg) D.insert('tasks', { title: ('ناقص بيانات — ' + code + ' ' + (out.from_place || '') + ' ← ' + (out.to_place || '')).slice(0, 200), assignee: asg, status: 'جديدة', priority: 'عالية', kind: 'مخرج', scope: 'شغل', related: code, party: party.code, link_state: 'مرتبط تلقائي', details: ('الطلب ناقص: ' + out.missing_data + '. المطلوب: تكميل البيانات قبل ما الرحلة تتسند لسواق.').slice(0, 600), requested_by: u.username, needs_approval: 'لا' }, u.username); } catch (e) { console.error('missing task', e.message); }
-        } NT.safe(() => NT.notify(NT.staff(['operations', 'admin', 'executive']), { title: 'تنبيه موقع عربية', body: (plate || code) + ': ' + why, url: '/staff/#/operations/' + code, tag: 'geo-' + code })); } catch (e) {}
+        } _notifyTyped(NT.staff(['operations', 'admin', 'executive']), { title: 'تنبيه موقع عربية', body: (plate || code) + ': ' + why, url: '/staff/#/operations/' + code, tag: 'geo-' + code }, 'trip'); } catch (e) {}
 }
 function lastRaw(opCode) {
   try { return D.db.prepare('SELECT lat,lng,acc,speed,ts,unverified FROM track_points WHERE operation=? ORDER BY ts DESC, id DESC LIMIT 1').get(opCode) || null; } catch (e) { return null; }
@@ -1148,7 +1160,7 @@ async function route(ctx) {
         });
       } catch (e) {}
       D.audit(u.username, 'portal_account_delete_request', 'users', u.username, { request: id, party: x.p.code, due_at: due, source: 'app' });
-      try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title: 'طلب حذف حساب', body: `${require('./notifytext').cleanName(x.p.name) || 'حساب'} طلب حذف حسابه من التطبيق. التنفيذ بعد ٣٠ يوم (${String(due).slice(0, 10)}).`, url: '/staff/#/acctdel', tag: 'accdel-' + id })); } catch (e) {}
+      try { const NT = require('./notify'); _notifyTyped(NT.staff([...M.MANAGERS]), { title: 'طلب حذف حساب', body: `${require('./notifytext').cleanName(x.p.name) || 'حساب'} طلب حذف حسابه من التطبيق. التنفيذ بعد ٣٠ يوم (${String(due).slice(0, 10)}).`, url: '/staff/#/acctdel', tag: 'accdel-' + id }, 'account'); } catch (e) {}
       return send(res, 200, { ok: true, id, due_at: due }), true;
     }
     // ---- complaint-photos-route: صورة من صور الشكوى — بتتقرا من صاحب البلاغ بس (GET، بره بلوك الكتابة) ----
@@ -1199,6 +1211,77 @@ async function route(ctx) {
       const rows = D.db.prepare('SELECT * FROM entry_permits ORDER BY id DESC LIMIT 200').all().filter((r) => setC.has(String(r.op_code).toUpperCase())).map(EP.view);
       return send(res, 200, { permits: rows, statuses: EP.STATUS.map((k) => ({ code: k, label: EP.LABEL[k] })) }), true;
     }
+      // ===== UJ-CLAIM-01 / UJ-TRUCK-01 (2026-12-22): مسارات بوابة العميل للمطالبات وجواز الشاحنة =====
+      //   العقود دي بيبني عليها وكيل تطبيق العميل — الأسماء والحقول بالحرف.
+      //   كل حاجة scoped على الطرف اللي داخل: كود مش بتاعه = 404 (مش 403، لأن 403 بتقول إن الحاجة موجودة).
+      const _xcR = (p[1] === 'claims' || p[1] === 'truck') ? context(u) : null;
+      const _partyR = _xcR ? _xcR.p : null, _kindR = _xcR ? _xcR.kind : null;
+      const _cJSON = (v) => { try { const x = JSON.parse(v || '[]'); return Array.isArray(x) ? x : []; } catch (e) { return []; } };
+      const _cRow = (code, partyCode) => { const r = D.db.prepare('SELECT * FROM claims WHERE code=?').get(String(code || '')); return (r && String(r.party || '').toUpperCase() === String(partyCode || '').toUpperCase()) ? r : null; };
+      const _cType = (incident) => { try { const r = D.db.prepare('SELECT type FROM incidents WHERE code=?').get(String(incident || '')); return (r && r.type) || null; } catch (e) { return null; } };
+      const _cAtts = (code) => { try { return D.db.prepare("SELECT id,name,mime,size,created_at FROM attachments WHERE entity='claims' AND ref_code=? ORDER BY id").all(code); } catch (e) { return []; } };
+      if (p[1] === 'claims' && _kindR === 'client' && (method === 'GET' || method === 'HEAD')) {
+        if (!p[2]) {
+          const rows = D.db.prepare("SELECT * FROM claims WHERE UPPER(COALESCE(party,''))=UPPER(?) ORDER BY id DESC LIMIT 200").all(_partyR.code);
+          return send(res, 200, { claims: rows.map((r) => {
+            const docs = _cJSON(r.docs); const hist = _cJSON(r.history);
+            const lastAt = (hist.length && (hist[hist.length - 1].at || hist[hist.length - 1].created_at)) || r.decided_at || r.notified_at || r.created_at || r.date || null;
+            return { code: r.code, type: _cType(r.incident), status: r.status || null, created_at: r.created_at || r.date || null, amount: r.amount == null ? null : +r.amount, docs_count: docs.length + _cAtts(r.code).length, last_update: lastAt };
+          }) }), true;
+        }
+        if (p[2] && !p[3]) {
+          const row = _cRow(decodeURIComponent(p[2]), _partyR.code); if (!row) throw nf('المطالبة غير موجودة');
+          const hist = _cJSON(row.history);
+          const timeline = hist.map((h) => ({ at: h.at || h.created_at || null, label: h.label || h.status || h.action || '', note: h.note || h.reason || '' }));
+          if (!timeline.length) timeline.push({ at: row.created_at || row.date || null, label: 'فتح المطالبة', note: '' });
+          const legacy = _cJSON(row.docs).map((nm, k) => ({ id: 'n:' + k, name: String(nm), mime: null, size: null, uploaded_at: null }));
+          const files = _cAtts(row.code).map((a) => ({ id: String(a.id), name: a.name || '', mime: a.mime || null, size: a.size == null ? null : +a.size, uploaded_at: a.created_at || null }));
+          return send(res, 200, {
+            code: row.code, type: _cType(row.incident), status: row.status || null,
+            timeline, docs: legacy.concat(files),
+            amount: row.amount == null ? null : +row.amount,
+            payout: { amount: null, paid_at: null, status: null }   // مفيش صرف مطالبة مسجّل في claims — بيتسجل في الحسابات
+          }), true;
+        }
+        if (p[3] === 'doc' && p[4]) {
+          const row = _cRow(decodeURIComponent(p[2]), _partyR.code); if (!row) throw nf('المستند غير موجود');
+          const att = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='claims' AND ref_code=?").get(+p[4], row.code);
+          if (!att) throw nf('المستند غير موجود');
+          return require('./extras').sendStored(res, url, att.stored, att.name, nf), true;
+        }
+        throw nf();
+      }
+      if (p[1] === 'truck' && p[2] && _kindR === 'client' && (method === 'GET' || method === 'HEAD')) {
+        const t = D.db.prepare('SELECT * FROM trucks WHERE code=?').get(String(p[2]));
+        const owned = !!t && (() => { try { return require('./linking').ownsTruck(t.code, _partyR.code); } catch (e) { return false; } })();
+        const mineT = !!t && (owned || String(t.supplier || '') === String(_partyR.code) || String(t.owner1 || '') === String(_partyR.code) || String(t.owner2 || '') === String(_partyR.code));
+        if (!mineT) throw nf('الشاحنة غير موجودة');   // ٤٠٤ مش ٤٠٣
+        if (p[3] === 'photo' && p[4]) {
+          const att = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='trucks' AND ref_code=? AND kind IN ('photo','صورة','صور العربية')").get(+p[4], t.code);
+          if (!att) throw nf('الصورة غير موجودة');
+          return require('./extras').sendStored(res, url, att.stored, att.name, nf), true;
+        }
+        if (p[3]) throw nf();
+        const today = K.todayISO();
+        const doc = (exp) => { const d = String(exp || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return { expires_at: null, ok: null }; return { expires_at: d, ok: d >= today }; };
+        const photos = (() => { try { return D.db.prepare("SELECT id FROM attachments WHERE entity='trucks' AND ref_code=? AND kind IN ('photo','صورة','صور العربية') ORDER BY id").all(t.code).map((a) => '/api/portal/truck/' + encodeURIComponent(t.code) + '/photo/' + a.id); } catch (e) { return []; } })();
+        const drv = (() => {
+          try {
+            const op = D.db.prepare("SELECT driver FROM operations WHERE truck=? AND COALESCE(driver,'')<>'' AND status NOT IN ('ملغاة','تم التسليم','مقفلة مالياً') ORDER BY id DESC LIMIT 1").get(t.code);
+            if (!op) return null;
+            const d = D.db.prepare('SELECT name, phone FROM drivers WHERE code=?').get(String(op.driver));
+            if (!d) return null;
+            const ph = String(d.phone || '').replace(/\D/g, '');
+            return { name: d.name || '', phone_masked: ph ? ('*'.repeat(Math.max(0, ph.length - 3)) + ph.slice(-3)) : null };
+          } catch (e) { return null; }
+        })();
+        return send(res, 200, {
+          code: t.code, plate: t.head_plate || t.plate || null, make_model: [t.brand, t.model].filter(Boolean).join(' ') || null, year: t.year == null ? null : +t.year, status: t.status || null,
+          docs: { license: doc(t.license_exp), insurance: doc(t.insurance_exp), inspection: doc(t.inspection_exp) },   // مفيش حقل فحص دوري على العربيات — بيرجع nulls
+          assigned_driver: drv, photos
+        }), true;
+      }
+
     if (method === 'POST' || (method === 'PUT' && ((p[1] === 'team' && p[2]) || (p[1] === 'requests' && p[2] && !p[3])))) {
       const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود'); const { c, p: party, kind } = x; const b = await readBody(req, ['payments', 'reports'].includes(p[1]) ? 12e6 : (p[1] === 'requests' ? 13e6 : undefined)); const isAgent = OT.accountRole(x) === 'agent';   // UJ-AGENT-12: الوكيل بيتحدد من طرفه (سجل agents) مش من role الحساب — كان بياخد مسار عميل
       const pick = (keys) => Object.fromEntries(keys.filter(k => b[k] != null && b[k] !== '').map(k => [k, b[k]]));
@@ -1219,7 +1302,7 @@ async function route(ctx) {
         try { return send(res, 200, EP.cancel(pr.code, { by: u.username, role: u.role, reason: b.reason, c })), true; }
         catch (e) { throw bad(e.message); }
       }
-      if (p[1] === 'requests' && b && typeof b === 'object') {   // d43-values: قيم موحّدة + رفض المفاتيح الغريبة على مسار الطلبات
+      if (p[1] === 'requests' && !p[3] && b && typeof b === 'object') {   // d43-values — UJ-BID-01: الفاليديتور لمسار الطلب نفسه بس، مش لمسارات فرعية زي requests/<code>/offers/<id>: قيم موحّدة + رفض المفاتيح الغريبة على مسار الطلبات
         const _up = String(b.unload_papers == null ? '' : b.unload_papers).trim();
         if (_up === 'نعم') b.unload_papers = PD.VALUES[0];
         else if (_up === 'لا') b.unload_papers = PD.VALUES[1];
@@ -1295,7 +1378,7 @@ async function route(ctx) {
           D.audit(u.username, ok ? 'bol_approve' : 'bol_object', 'bols', row.bol_no, { version: row.version, decision: dec, reason: ok ? undefined : why.slice(0, 300), party: party.code });
         });
         D.bump();
-        try { const NT2 = require('./notify'); NT2.safe(() => NT2.notify(NT2.staff(M.MANAGERS), { title: ok ? 'العميل وافق على بوليصة' : 'العميل قدّم اعتراض على بوليصة', body: `${row.bol_no} (إصدار ${row.version}) — ${party.name}` + (ok ? '' : ': ' + why.slice(0, 120)), url: '/staff/#/bol/' + encodeURIComponent(row.bol_no), tag: 'boldec-' + row.bol_no })); } catch (e) {}
+        try { const NT2 = require('./notify'); _notifyTyped(NT2.staff(M.MANAGERS), { title: ok ? 'العميل وافق على بوليصة' : 'العميل قدّم اعتراض على بوليصة', body: `${row.bol_no} (إصدار ${row.version}) — ${party.name}` + (ok ? '' : ': ' + why.slice(0, 120)), url: '/staff/#/bol/' + encodeURIComponent(row.bol_no), tag: 'boldec-' + row.bol_no }, 'contract'); } catch (e) {}
         // 2026-12-18 (بند ١٧١): التحفظ يوصل للناقل نفسه — مش للمدراء بس
         if (!ok) {
           try {
@@ -1439,7 +1522,7 @@ async function route(ctx) {
           D.db.prepare('UPDATE client_contracts SET ins_type=?, cargo_value=? WHERE id=?').run(insType, cargoVal, id);
           ensureCtPayCols(); D.db.prepare('UPDATE client_contracts SET pay_terms=?, advance_pct=? WHERE id=?').run(ptm, advPct || null, id);
 
-          try { const NTc = require('./notify'); NTc.safe(() => NTc.notify(NTc.staffExact(['sales', 'admin', 'executive']), { title: kind2 === 'open' ? 'طلبات متعددة جديدة محتاج تسعير' : 'عقد مفتوح جديد — طلب عرض', body: `${party.name}: ${from} ← ${to} • ${dur}${kind2 === 'open' ? ' • ' + tc + ' عربية' : ''}`, url: '/staff/#/contracts', tag: 'contract-' + id })); } catch (e) {}
+          try { const NTc = require('./notify'); _notifyTyped(NTc.staffExact(['sales', 'admin', 'executive']), { title: kind2 === 'open' ? 'طلبات متعددة جديدة محتاج تسعير' : 'عقد مفتوح جديد — طلب عرض', body: `${party.name}: ${from} ← ${to} • ${dur}${kind2 === 'open' ? ' • ' + tc + ' عربية' : ''}`, url: '/staff/#/contracts', tag: 'contract-' + id }, 'offers'); } catch (e) {}
           D.audit(u.username, 'contract_create', 'client_contracts', String(id), { kind: kind2 });
           return send(res, 200, { ok: true, id, contracts: contractsOf(party.code) }), true;
         }
@@ -1771,7 +1854,7 @@ async function route(ctx) {
             const roles = String(S2.unload_papers_notify_roles || 'operations').split(',').map(x => x.trim()).filter(Boolean);
             try {
               const ids = roles.length ? NT.staff(roles) : [];   // أدوار حقيقية + مديري الأقسام (كان ops_mgr ومش دور موجود)
-              if (ids.length) NT.notify(ids, { title: 'طلب محتاج أوراق تفريغ', body: 'الطلب' + (require('./notifytext').offerLabel(code).has_route ? ' ' + require('./notifytext').offerLabel(code).ar : '') + ' محتاج أوراق من التفريغ. العنوان: ' + (addr || '—') + '. تكلفة الإرسال على مدير الشاحنة.', url: '/staff/#/offers/' + code, tag: 'unloadpapers-' + code });
+              _notifyTyped(ids, { title: 'طلب محتاج أوراق تفريغ', body: 'الطلب' + (require('./notifytext').offerLabel(code).has_route ? ' ' + require('./notifytext').offerLabel(code).ar : '') + ' محتاج أوراق من التفريغ. العنوان: ' + (addr || '—') + '. تكلفة الإرسال على مدير الشاحنة.', url: '/staff/#/offers/' + code, tag: 'unloadpapers-' + code }, 'offers');
             } catch (e) {}
           } else if (ans) { D.tx(() => D.update('offers', code, { unload_papers: ans, unload_papers_addr: null, unload_papers_cost: null }, u.username)); }   // واتساب + توقيع إلكتروني: لا ورق ولا تكلفة
         }
@@ -1791,7 +1874,7 @@ async function route(ctx) {
             if (!String(b.cargo_codes || '').trim() && String(b.cargo || '').trim()) D.db.prepare('INSERT OR IGNORE INTO client_cargo_types (party_code,name,created_at) VALUES (?,?,?)').run(party.code, String(b.cargo).trim().slice(0, 60), D.now());
           } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:1568' }); }
         }
-        NT.safe(() => NT.notify(NT.staff(M.MANAGERS), { title: 'طلب نقل جديد من عميل', body: `${party.name}: ${out.from_place} ← ${out.to_place}. محتاج مراجعتك وموافقتك.`, url: '/staff/#/approvals', tag: code }));
+        _notifyTyped(NT.staff(M.MANAGERS), { title: 'طلب نقل جديد من عميل', body: `${party.name}: ${out.from_place} ← ${out.to_place}. محتاج مراجعتك وموافقتك.`, url: '/staff/#/approvals', tag: code }, 'approvals');
         if (_ik) { try { IDM.save(u.id, 'portal/requests', _ik, { code }); } catch (e) { } }
         if (out.load_limit_ton != null) { try { require('./actionlog').log({ action: 'create', entity: 'offers', entity_id: code, after: { truck_type: out.truck_type || null, cargo_ton: Number(out.max_load) > 0 ? Number(out.max_load) : (Number(out.tons) > 0 ? Math.round(Number(out.tons) / Math.max(1, Number(out.trucks_needed) || 1) * 100) / 100 : null), load_gross_ton: out.load_gross_ton, load_tare_ton: out.load_tare_ton, load_allowed_ton: out.load_limit_ton, load_over_pct: out.load_over_pct, load_confirm_by: out.load_confirm_by || null }, username: u.username, role: u.role, detail: out.load_over_pct > 0 ? ('حمولة أعلى من المسموح بـ' + out.load_over_pct + '% — اتأكدت من ' + (out.load_confirm_by || '') + ' — إجمالي ' + out.load_gross_ton + ' − فارغ ' + out.load_tare_ton + ' = ' + out.load_limit_ton + ' طن') : 'داخل حد الحمولة' }); } catch (e) { } }
         const _terms = _agentTerms || { kind: 'client', role: 'client', pay_terms: out.pay_terms || null, credit_days: out.credit_days || null, trusted: !!party.trusted };   // WP-01: الراوت بيرجّع شروط صاحب الطلب (وكيل أو عميل)
@@ -1841,7 +1924,7 @@ async function route(ctx) {
         const keys = Object.keys(out).filter(k => String(out[k] == null ? '' : out[k]) !== String(cur[k] == null ? '' : cur[k]));
         if (!keys.length) throw bad('لا يوجد أي تعديل في الطلب');
         D.tx(() => { D.update('offers', cur.code, out, u.username); D.audit(u.username, 'client_request_edit', 'offers', cur.code, { fields: keys.slice(0, 30) }); });
-        try { const NT3 = require('./notify'); NT3.safe(() => NT3.notify(NT3.staff(M.MANAGERS), { title: 'العميل عدّل طلبه', body: `${party.name}: ${out.from_place || cur.from_place} ← ${out.to_place || cur.to_place} — تعديل: ${keys.slice(0, 6).join('، ')}. راجعه من جديد.`, url: '/staff/#/offers', tag: 'edit-' + cur.code })); } catch (e) {}
+        try { const NT3 = require('./notify'); _notifyTyped(NT3.staff(M.MANAGERS), { title: 'العميل عدّل طلبه', body: `${party.name}: ${out.from_place || cur.from_place} ← ${out.to_place || cur.to_place} — تعديل: ${keys.slice(0, 6).join('، ')}. راجعه من جديد.`, url: '/staff/#/offers', tag: 'edit-' + cur.code }, 'offers'); } catch (e) {}
         D.bump(); return send(res, 200, { ok: true, code: cur.code, changed: keys }), true;
       }
       // بند 408 (الموانع — شرط ثابت): العميل يأكّد بيانات الطلب نفسه (مش السعر) قبل ما الستاف يبدأ يسعّر.
@@ -1851,7 +1934,7 @@ async function route(ctx) {
         const cur = D.getRow('offers', String(p[2])); if (!cur || String(cur.client || '').toUpperCase() !== String(party.code).toUpperCase()) throw nf('الطلب غير موجود');
         if (!['جديد', 'ناقص بيانات', 'قيد التسعير'].includes(String(cur.status || '').trim()) || isPriced(cur)) throw bad('هذا الطلب سُعِّر بالفعل أو خرج من مرحلة تأكيد البيانات.');
         D.tx(() => { D.update('offers', cur.code, { data_confirmed_at: D.now(), data_confirmed_by: (u.name || u.username) + ' (' + party.name + ')' }, u.username); D.audit(u.username, 'client_data_confirm', 'offers', cur.code, {}); });
-        try { const NT5 = require('./notify'); NT5.safe(() => NT5.notify(NT5.staff(M.MANAGERS.concat(['sales'])), { title: 'العميل أكّد بيانات طلبه', body: `${party.name} راجع وأكّد بيانات الطلب ${cur.code} — جاهز للتسعير.`, url: '/staff/#/offers/' + cur.code, tag: 'dataconfirm-' + cur.code })); } catch (e) {}
+        try { const NT5 = require('./notify'); _notifyTyped(NT5.staff(M.MANAGERS.concat(['sales'])), { title: 'العميل أكّد بيانات طلبه', body: `${party.name} راجع وأكّد بيانات الطلب ${cur.code} — جاهز للتسعير.`, url: '/staff/#/offers/' + cur.code, tag: 'dataconfirm-' + cur.code }, 'offers'); } catch (e) {}
         D.bump(); return send(res, 200, { ok: true, code: cur.code, data_confirmed: true }), true;
       }
       // بند 168 (متطلب مستشار ٤ — الموانع): العميل يأكّد كتابةً السعر النهائي بالظبط، ويتسجل وقت التأكيد
@@ -1865,7 +1948,7 @@ async function route(ctx) {
         const sentPrice = Number(cur.price); if (!(sentPrice > 0)) throw bad('لا يوجد سعر مرسل على هذا الطلب بعد.');
         const given = Number(b.price); if (!Number.isFinite(given) || Math.round(given * 100) !== Math.round(sentPrice * 100)) throw bad('السعر الذي أرسلته غير مطابق للسعر المرسل من ديزل (' + sentPrice + '). حدّث الصفحة وأكّد السعر الظاهر فعليًا.');
         D.tx(() => { D.update('offers', cur.code, { price_confirmed_at: D.now(), price_confirmed_by: (u.name || u.username) + ' (' + party.name + ')', pricing_state: 'accepted' }, u.username); D.audit(u.username, 'client_price_confirm', 'offers', cur.code, { price: sentPrice }); });
-        try { const NT4 = require('./notify'); NT4.safe(() => NT4.notify(NT4.staff(M.MANAGERS.concat(['operations'])), { title: 'العميل أكّد السعر', body: `${party.name} أكّد السعر النهائي (${sentPrice}) على الطلب ${cur.code} كتابةً.`, url: '/staff/#/offers/' + cur.code, tag: 'priceconfirm-' + cur.code })); } catch (e) {}
+        try { const NT4 = require('./notify'); _notifyTyped(NT4.staff(M.MANAGERS.concat(['operations'])), { title: 'العميل أكّد السعر', body: `${party.name} أكّد السعر النهائي (${sentPrice}) على الطلب ${cur.code} كتابةً.`, url: '/staff/#/offers/' + cur.code, tag: 'priceconfirm-' + cur.code }, 'offers'); } catch (e) {}
         D.bump(); return send(res, 200, { ok: true, code: cur.code, price_confirmed: true }), true;
       }
       if (p[1] === 'requests' && p[2] && p[3] === 'offers' && p[4] && REQ_ACCT(x)) return send(res, 200, (b && b.counter != null ? require('./quotes').clientCounter(ctx, x, p[2], p[4], b) : require('./quotes').clientDecide(ctx, x, p[2], p[4], b)), true);   // العميل: قبول/رفض عرض، أو اقتراح سعر (تفاوض)   // العميل يقبل أو يرفض عرض مورد على طلبه
@@ -1909,8 +1992,8 @@ async function route(ctx) {
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة'); if (!o._det_client_wait) throw bad('لا توجد عطلة تنتظر موافقتك على هذه الرحلة');
         const ok = b.ok === true; const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب الرفض');
         D.tx(() => { D.update('operations', o.code, { det_client: ok ? M.DETC_OK : M.DETC_NO, det_client_by: u.name || u.username, det_client_at: D.now(), det_client_note: ok ? null : note }, u.username); D.audit(u.username, ok ? 'detention_client_ok' : 'detention_client_reject', 'operations', o.code, { amount: o.det_hours_c_amt, currency: o.det_hours_c_cur, note: note || undefined }); });
-        const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff(['operations', 'admin', 'executive']), { title: ok ? 'العميل وافق على العطلة' : 'العميل رفض العطلة', body: `${party.name} ${ok ? 'وافق على' : 'رفض'} عطلة الرحلة ${o.code}${ok ? '' : ': ' + note}.`, url: '/staff/#/operations/' + o.code, tag: 'det-' + o.code }));
-        if (ok) NT.safe(() => NT.notify(NT.party(o.supplier), { title: 'عطلة على رحلتك', body: `اتعتمدت عطلة الرحلة ${o.code} ودخلت حسابك.`, url: '/supplier/#/shipment/' + o.code, tag: 'det-' + o.code }));
+        const NT = require('./notify'); _notifyTyped(NT.staff(['operations', 'admin', 'executive']), { title: ok ? 'العميل وافق على العطلة' : 'العميل رفض العطلة', body: `${party.name} ${ok ? 'وافق على' : 'رفض'} عطلة الرحلة ${o.code}${ok ? '' : ': ' + note}.`, url: '/staff/#/operations/' + o.code, tag: 'det-' + o.code }, 'trip');
+        if (ok) _notifyTyped(NT.party(o.supplier), { title: 'عطلة على رحلتك', body: `اتعتمدت عطلة الرحلة ${o.code} ودخلت حسابك.`, url: '/supplier/#/shipment/' + o.code, tag: 'det-' + o.code }, 'trip');
         return send(res, 200, { ok: true }), true;
       }
       if (p[1] === 'shipments' && p[2] && p[3] === 'truck' && kind === 'client') {   // العميل يوافق على السيارة والسائق المرشحين لرحلته أو يرفضهم بسبب
@@ -1952,8 +2035,25 @@ async function route(ctx) {
         // موجة ١: نفس المفتاح = قرار تسوية واحد
         const _IDMs = require('./idem'); const _iks = _IDMs.keyOf(req);
         D.tx(() => _IDMs.once(_iks, 'portal/settle', () => { D.update('operations', o.code, { settle_client_ok: ok ? 'موافق' : 'مرفوض', settle_client_at: _at, settle_client_by: u.name || u.username, settle_client_note: ok ? null : note }, u.username); D.audit(u.username, ok ? 'client_settle_ok' : 'client_settle_reject', 'operations', o.code, { note: note || undefined }); }));
-        const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff(['operations', 'admin', 'executive', 'accountant']), { title: ok ? 'العميل وافق على التسوية' : 'العميل رفض التسوية', body: `${party.name} ${ok ? 'وافق على' : 'رفض'} تسوية الرحلة ${o.code}${ok ? '' : ': ' + note}`, url: '/ops/#/operations/' + o.code, tag: 'setok-' + o.code }));
+        const NT = require('./notify'); _notifyTyped(NT.staff(['operations', 'admin', 'executive', 'accountant']), { title: ok ? 'العميل وافق على التسوية' : 'العميل رفض التسوية', body: `${party.name} ${ok ? 'وافق على' : 'رفض'} تسوية الرحلة ${o.code}${ok ? '' : ': ' + note}`, url: '/ops/#/operations/' + o.code, tag: 'setok-' + o.code }, 'trip');
         return send(res, 200, { ok: true, status: ok ? 'مقفولة بموافقة العميل' : 'مرفوضة من العميل', settle_client_ok: ok ? 'موافق' : 'مرفوض', settle_client_at: _at, settle_client_by: u.name || u.username, note: ok ? null : note }), true;
+      }
+
+      // UJ-CLAIM-01: العميل يرفع مستند على مطالبة بتاعته (صورة أو PDF · ١٠ ميجا)
+      if (p[1] === 'claims' && p[2] && p[3] === 'doc' && !p[4] && kind === 'client') {
+        const _cw = _cRow(decodeURIComponent(p[2]), party.code); if (!_cw) throw nf('المطالبة غير موجودة');
+        if (!b || !b.name || !b.data) throw bad('ارفع صورة أو PDF للمستند');
+        const raw = String(b.data || '').replace(/^data:[^,]*,/, '');
+        if (Buffer.from(raw, 'base64').length > 10 * 1024 * 1024) { const e = new Error('حجم الملف كبير — الحد ١٠ ميجا'); e.status = 413; throw e; }
+        const EX3 = require('./extras');
+        const f = EX3.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.pdf']);   // نوع غلط = 400 من storeUpload
+        const insA = D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES('claims',?,?,?,?,?,?,?,?,?)")
+          .run(_cw.code, 'claim_doc', f.name, f.mime, f.size, f.stored, String(b.note || '').slice(0, 300), D.now(), u.username);
+        const docId = Number(insA.lastInsertRowid);
+        try { require('./claimstore').addDoc(_cw.code, f.name, u); } catch (e) { /* الاسم في JSON اختياري — الملف هو المصدر */ }
+        D.audit(u.username, 'claim_doc_client', 'claims', _cw.code, { doc: f.name, size: f.size });
+        D.bump();
+        return send(res, 200, { ok: true, doc: { id: String(docId), name: f.name } }), true;
       }
 
       // ---- العميل يلغي طلبه: مجاني قبل ما تتفتح رحلة على الطلب. بعدها الإدارة بتحدد المستحق. ----
@@ -1968,7 +2068,7 @@ async function route(ctx) {
           if (_rule.reason === 'agreement') {
             const _why = String(b.reason || '').trim().slice(0, 300);
             D.audit(u.username, 'client_cancel_after_agreement', 'offers', f.code, { reason: _why, status: String(fLive ? fLive.status : f.status), accepted_quotes: _accQ });
-            const NT2 = require('./notify'); NT2.safe(() => NT2.notify(NT2.staff([...M.MANAGERS, 'operations', 'sales']), { title: 'العميل طلب إلغاء بعد الاتفاق', body: `${party.name}: ${f.from_place || ''} ← ${f.to_place || ''} • ${_why || 'من غير سبب'} — الإلغاء محتاج موافقة الشركة وتحديد المستحق قبل التنفيذ.`, url: '/staff/#/offers', tag: 'cancelreq-' + f.code }));
+            const NT2 = require('./notify'); _notifyTyped(NT2.staff([...M.MANAGERS, 'operations', 'sales']), { title: 'العميل طلب إلغاء بعد الاتفاق', body: `${party.name}: ${f.from_place || ''} ← ${f.to_place || ''} • ${_why || 'من غير سبب'} — الإلغاء محتاج موافقة الشركة وتحديد المستحق قبل التنفيذ.`, url: '/staff/#/offers', tag: 'cancelreq-' + f.code }, 'offers');
             return send(res, 409, { error: _rule.error, cancel_requested: true }), true;
           }
           return send(res, 409, { error: _rule.error }), true;
@@ -1977,7 +2077,7 @@ async function route(ctx) {
         const reason = String(b.reason || '').trim().slice(0, 300) || 'العميل ألغى خلال فترة السماح';
         const QT = require('./quotes'); const accepted = D.db.prepare("SELECT COUNT(*) c FROM supplier_quotes WHERE offer=? AND status='مقبول'").get(f.code).c;
         D.tx(() => { D.update('offers', f.code, { status: 'ملغي', reason: 'العميل ألغى خلال فترة السماح: ' + reason }, u.username); QT.onOfferClosed(f.code, u.username); D.audit(u.username, 'client_cancel', 'offers', f.code, { reason, within_grace: true, minutes_left: Math.round(_leftMs / 60000) }); D.bump(); });
-        const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS, 'operations', 'sales']), { title: 'العميل لغى طلبه (خلال فترة السماح)', body: `${party.name}: ${f.from_place || ''} ← ${f.to_place || ''} • ${reason}${accepted ? ' • فيه مورد اتقبل عرضه، بلّغه.' : ''}`, url: '/staff/#/offers', tag: 'cancel-' + f.code }));
+        const NT = require('./notify'); _notifyTyped(NT.staff([...M.MANAGERS, 'operations', 'sales']), { title: 'العميل لغى طلبه (خلال فترة السماح)', body: `${party.name}: ${f.from_place || ''} ← ${f.to_place || ''} • ${reason}${accepted ? ' • فيه مورد اتقبل عرضه، بلّغه.' : ''}`, url: '/staff/#/offers', tag: 'cancel-' + f.code }, 'offers');
         return send(res, 200, { ok: true, status: 'ملغي' }), true;
       }
       // ---- بلاغ مشكلة من العميل أو المورد: يُسجل في النزاعات والحوادث ويذهب للإدارة والتشغيل ----
@@ -2018,7 +2118,7 @@ async function route(ctx) {
         }
         const code = D.tx(() => D.insert('incidents', { date: K.todayISO(), type, status: 'مفتوح', title: (type + (op ? ' • ' + op : '') + (opStage ? ' • ' + SG.NAMES[opStage] : '') + ' • ' + party.name).slice(0, 120), operation: op, op_stage: opStage, party: party.code, details, reported_by: 'من التطبيق: ' + (u.name || u.username) }, u.username));
         for (const f of phFiles) D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('incidents', code, 'صورة', f.name, f.mime, f.size, f.stored, 'صورة من العميل مع البلاغ', D.now(), u.username);   // complaint-photos
-        const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS, 'operations']), { title: 'بلاغ جديد من ' + (kind === 'client' ? 'عميل' : 'مورد'), body: `${party.name} • ${type}${op ? ' • ' + op : ''}${opStage ? ' • المرحلة: ' + SG.NAMES[opStage] : ''}: ${details.slice(0, 120)}`, url: '/staff/#/incidents', tag: code }));
+        const NT = require('./notify'); _notifyTyped(NT.staff([...M.MANAGERS, 'operations']), { title: 'بلاغ جديد من ' + (kind === 'client' ? 'عميل' : 'مورد'), body: `${party.name} • ${type}${op ? ' • ' + op : ''}${opStage ? ' • المرحلة: ' + SG.NAMES[opStage] : ''}: ${details.slice(0, 120)}`, url: '/staff/#/incidents', tag: code }, 'incident');
         if (opStage) { try { require('./pflow').event(op, 'client_report', kind, u.username, null, 'بلاغ العميل على المرحلة «' + SG.NAMES[opStage] + '»: ' + details.slice(0, 120), 'portal'); } catch (e) {} }   // WP-09: البلاغ بيبان في سجل النقلة على مرحلته
         { const _o = { code, photos: phFiles.length }; IDM.save(u.id, 'portal/reports', _ik, _o); return send(res, 200, _o), true; }   // complaint-photos
       }
@@ -2040,7 +2140,22 @@ async function route(ctx) {
         // موجة ١: نفس مفتاح التكرار = مرفق واحد وليس اثنين
         const _IDMp = require('./idem'); const _ikp = _IDMp.keyOf(req);
         const id = D.tx(() => _IDMp.once(_ikp, 'portal/payment', () => { const r = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('parties', party.code, PAY_KIND, fl.name, fl.mime, fl.size, fl.stored, text, D.now(), u.username); D.audit(u.username, 'attach', 'parties', party.code, { name: fl.name, kind: PAY_KIND, amount, method, ref: ref || undefined }); return Number(r.lastInsertRowid); })); D.bump();
-        const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS, ...M.MONEY]), { title: 'عميل رفع إيصال تحويل', body: `${party.name} • ${text}. راجع الإيصال وسجّل الدفعة.`, url: '/staff/#/parties/' + party.code, tag: 'pay-' + id }));
+        // UJ-CLIENT-13 (2026-12-22): الإيصال بيدخل طابور مراجعة الحسابات كصف تحويل «مستني تأكيد التحويل».
+        // قبل كده كان تنبيه وبس — مفيش أثر مالي. القيد بيتكتب عند تأكيد الحسابات (paytransfer.confirm) مش هنا.
+        try {
+          const PTx = require('./paytransfer');
+          let _opCode = null;
+          if (ref) {
+            try { const _r = D.db.prepare('SELECT o.code FROM operations o JOIN offers f ON f.code=o.offer WHERE UPPER(o.code)=UPPER(?) AND UPPER(COALESCE(f.client, \'\'))=UPPER(?) LIMIT 1').get(ref, party.code); _opCode = _r ? _r.code : null; } catch (e) { _opCode = null; }
+            if (!_opCode) { try { const _r2 = D.db.prepare('SELECT o.code FROM operations o JOIN offers f ON f.code=o.offer WHERE UPPER(f.code)=UPPER(?) AND UPPER(COALESCE(f.client, \'\'))=UPPER(?) ORDER BY o.id DESC LIMIT 1').get(ref, party.code); _opCode = _r2 ? _r2.code : null; } catch (e) { _opCode = null; } }
+          }
+          if (_opCode) {
+            const _ins = D.db.prepare('INSERT INTO client_transfers(operation,party,amount,cur,channel,ref_no,transfer_ref,status,note,receipt_name,receipt_mime,receipt_size,receipt_stored,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+              .run(_opCode, party.code, amount, 'EGP', method, 'PORTAL-' + id, 'PT-' + id, PTx.PENDING, note || null, fl.name, fl.mime, fl.size, fl.stored, u.username, D.now());
+            D.audit(u.username, 'client_transfer_from_portal', 'client_transfers', String(_ins.lastInsertRowid), { operation: _opCode, amount, method, attachment: id });
+          } else { D.audit(u.username, 'client_transfer_unlinked', 'parties', party.code, { amount, method, attachment: id, why: 'الإيصال مش مربوط بنقلة — صف التحويل محتاج نقلة عشان الحسابات تأكّده' }); }
+        } catch (e) { try { D.audit(u.username, 'client_transfer_from_portal_failed', 'parties', party.code, { amount, method, attachment: id, err: String((e && e.message) || e).slice(0, 200) }); } catch (_) {} }
+        const NT = require('./notify'); _notifyTyped(NT.staff([...M.MANAGERS, ...M.MONEY]), { title: 'عميل رفع إيصال تحويل', body: `${party.name} • ${text}. راجع الإيصال وسجّل الدفعة.`, url: '/staff/#/parties/' + party.code, tag: 'pay-' + id }, 'account');
         return send(res, 200, { ok: true, id }), true;
       }
       if (p[1] === 'quotes' && p[2] && kind === 'supplier') return send(res, 200, require('./quotes').portalReply(ctx, x, p[2], b)), true;   // المورد يرد على طلب عرض سعر
@@ -2189,7 +2304,7 @@ async function route(ctx) {
         const id = Number(D.db.prepare("INSERT INTO driver_invites(party,driver,status,note,created_at,created_by) VALUES(?,?,'بانتظار الرد',?,?,?)").run(party.code, d.code, note, D.now(), u.username).lastInsertRowid);
         D.audit(u.username, 'driver_invite', 'drivers', d.code, { party: party.code, id });
         const du = D.db.prepare("SELECT id FROM users WHERE role='driver' AND active=1 AND party=?").all(d.code).map(r => r.id);
-        if (du.length) require('./notify').safe(() => require('./notify').notify(du, { title: 'دعوة ربط جديدة', body: `${party.name} بعت لك دعوة للربط مع أسطوله.`, url: '/driver/', tag: 'dinv-' + id }));
+        _notifyTyped(du, { title: 'دعوة ربط جديدة', body: `${party.name} بعت لك دعوة للربط مع أسطوله.`, url: '/driver/', tag: 'dinv-' + id }, 'drivers');
         return send(res, 200, { ok: true, id, driver: { code: d.code, name: d.name } }), true;
       }
       if (p[1] === 'links' && p[2] && p[3] && ['unlink', 'unlink-approve'].includes(p[3]) && (kind === 'supplier' || kind === 'owner')) {
@@ -2203,15 +2318,15 @@ async function route(ctx) {
           const reason = String(b.reason || '').trim().slice(0, 200); if (!reason) throw bad('اكتب سبب الفك');
           const id = Number(D.db.prepare("INSERT INTO driver_unlinks(link,by_side,by_user,reason,status,admin_needed,created_at) VALUES(?,'party',?,?,'pending',?,?)").run(lk.id, u.username, reason, busy ? 1 : 0, D.now()).lastInsertRowid);
           D.audit(u.username, 'party_unlink_request', 'drivers', lk.driver, { link: lk.id, truck: lk.truck, admin_needed: busy ? 1 : 0 });
-          if (busy) { const st = NT.staff(['admin', 'operations']); if (st.length) NT.safe(() => NT.notify(st, { title: 'طلب فك ربط أثناء رحلة جارية', body: `${party.name} طلب فك ربط ${dr.name || lk.driver} بالشاحنة ${plate} وفيه رحلة جارية.`, url: '/staff/#/drivers', tag: 'drvunlink-' + id })); }
-          else if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب فك ربط', body: `${party.name} طلب فك الربط بالشاحنة ${plate}: ${reason}`, url: '/driver/', tag: 'drvunlink-' + id }));
+          if (busy) { const st = NT.staff(['admin', 'operations']); _notifyTyped(st, { title: 'طلب فك ربط أثناء رحلة جارية', body: `${party.name} طلب فك ربط ${dr.name || lk.driver} بالشاحنة ${plate} وفيه رحلة جارية.`, url: '/staff/#/drivers', tag: 'drvunlink-' + id }, 'drivers'); }
+          else _notifyTyped(ids, { title: 'طلب فك ربط', body: `${party.name} طلب فك الربط بالشاحنة ${plate}: ${reason}`, url: '/driver/', tag: 'drvunlink-' + id }, 'drivers');
           return send(res, 200, { ok: true, id, admin_needed: busy ? 1 : 0 }), true;
         }
         if (!open || open.by_side !== 'driver') throw bad('لا يوجد طلب فك من السائق');
         if (open.admin_needed) { D.db.prepare("UPDATE driver_unlinks SET status='admin_pending', decided_by=?, decided_at=? WHERE id=?").run(u.username, D.now(), open.id); D.audit(u.username, 'party_unlink_agreed', 'drivers', lk.driver, { link: lk.id, waiting: 'admin' }); return send(res, 200, { ok: true, waiting: 'admin' }), true; }
         D.tx(() => { D.db.prepare("UPDATE driver_unlinks SET status='approved', decided_by=?, decided_at=? WHERE id=?").run(u.username, D.now(), open.id); D.db.prepare("UPDATE driver_links SET status='ended', ended_by=?, ended_at=?, end_reason=? WHERE id=?").run(u.username, D.now(), open.reason || 'فك الربط', lk.id); });
         D.audit(u.username, 'party_unlink_approved', 'drivers', lk.driver, { link: lk.id, truck: lk.truck });
-        if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تم فك الربط', body: `الربط بالشاحنة ${plate} اتفك.`, url: '/driver/', tag: 'drvunlink-ok-' + open.id }));
+        _notifyTyped(ids, { title: 'تم فك الربط', body: `الربط بالشاحنة ${plate} اتفك.`, url: '/driver/', tag: 'drvunlink-ok-' + open.id }, 'drivers');
         return send(res, 200, { ok: true, status: 'ended' }), true;
       }
       if (p[1] === 'links' && p[2] && p[3] && ['approve', 'reject'].includes(p[3]) && (kind === 'supplier' || kind === 'owner')) {
@@ -2230,14 +2345,14 @@ async function route(ctx) {
           });
           D.audit(u.username, 'driver_link_approve', 'drivers', r.driver, { id: r.id, truck: r.truck, withdrawn: others.map(o => o.driver) });
           const plate = (c.maps.trk.get(r.truck) || {}).head_plate || r.truck;
-          for (const o of others) { const ids = lkDriverUsers(o.driver); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب ربطك اتسحب', body: `الشاحنة ${plate} أُخذت بسائق آخر. اختر شاحنة أخرى.`, url: '/driver/', tag: 'drvlink-wd-' + o.id })); }
-          const ids = lkDriverUsers(r.driver); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تم قبول طلب الربط', body: `${party.name} وافق على ربطك بالشاحنة ${plate}.`, url: '/driver/', tag: 'drvlink-ok-' + r.id }));
+          for (const o of others) { const ids = lkDriverUsers(o.driver); _notifyTyped(ids, { title: 'طلب ربطك اتسحب', body: `الشاحنة ${plate} أُخذت بسائق آخر. اختر شاحنة أخرى.`, url: '/driver/', tag: 'drvlink-wd-' + o.id }, 'drivers'); }
+          const ids = lkDriverUsers(r.driver); _notifyTyped(ids, { title: 'تم قبول طلب الربط', body: `${party.name} وافق على ربطك بالشاحنة ${plate}.`, url: '/driver/', tag: 'drvlink-ok-' + r.id }, 'drivers');
           return send(res, 200, { ok: true, status: 'active', withdrawn: others.length }), true;
         }
         const reason = String(b.reason || '').trim().slice(0, 200); if (!reason) throw bad('اكتب سبب الرفض — يراه السائق في تاريخه');
         D.db.prepare("UPDATE driver_links SET status='ended', decided_by=?, decided_at=?, ended_by=?, ended_at=?, end_reason=? WHERE id=?").run(u.username, now, u.username, now, reason, r.id);
         D.audit(u.username, 'driver_link_reject', 'drivers', r.driver, { id: r.id, truck: r.truck, reason });
-        const ids = lkDriverUsers(r.driver); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب الربط اترفض', body: `${party.name}: ${reason}`, url: '/driver/', tag: 'drvlink-no-' + r.id }));
+        const ids = lkDriverUsers(r.driver); _notifyTyped(ids, { title: 'طلب الربط اترفض', body: `${party.name}: ${reason}`, url: '/driver/', tag: 'drvlink-no-' + r.id }, 'drivers');
         return send(res, 200, { ok: true, status: 'ended' }), true;
       }
       if (p[1] === 'drivers' && !p[2] && (kind === 'supplier' || kind === 'owner')) {      // السائق يسجّل نفسه بنفسه فقط
@@ -2427,7 +2542,7 @@ async function route(ctx) {
         const st = changes ? 'بانتظار الإدارة' : 'معتمد';
         D.db.prepare('UPDATE client_contracts SET clause_votes=?, status=?, clause_at=? WHERE id=?').run(JSON.stringify(out), st, D.now(), c.id);
         D.audit(u.username, 'contract_clauses_review', 'client_contracts', String(c.id), { changes, status: st });
-        if (changes) { try { const NTc = require('./notify'); NTc.safe(() => NTc.notify(NTc.staffExact(['sales', 'admin', 'executive']), { title: 'طلب تعديل بنود عقد #' + c.id, body: `${kc.p.name}: ${changes} بند مطلوب تعديله`, url: '/staff/#/contracts', tag: 'contract-' + c.id })); } catch (e) {} }
+        if (changes) { try { const NTc = require('./notify'); _notifyTyped(NTc.staffExact(['sales', 'admin', 'executive']), { title: 'طلب تعديل بنود عقد #' + c.id, body: `${kc.p.name}: ${changes} بند مطلوب تعديله`, url: '/staff/#/contracts', tag: 'contract-' + c.id }, 'contract'); } catch (e) {} }
         return send(res, 200, { ok: true, status: st, votes: out }), true;
       }
     }
