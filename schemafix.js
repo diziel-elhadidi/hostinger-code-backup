@@ -22,6 +22,10 @@ function ensure(db) {
   twofaGraceTrigger(db);
   // 2026-12-21: fin_audit + تريجراته المالية — كانت على برود بس ومش في مسار البناء.
   try { require('./fin-audit-schema').ensure(db); } catch (e) { try { console.error('fin-audit-schema: ' + (e && e.message)); } catch (x) {} }
+  // 2026-12-22 (قرار main): فيوهات مركز العملات (v_ledger_unified · v_fin_by_currency).
+  // التعريفين في schema.sql بس، وdb.js بيبني جزء من schema.sql، فالفيوهات مكانتش بتتعمل أبدًا
+  // و fxcenter.js كان بيرمي "no such table" على برود. النص منقول حرفيًا من schema.sql (fx-views.js).
+  try { require('./fx-views').ensure(db); } catch (e) { try { console.error('fx-views: ' + (e && e.message)); } catch (x) {} }
   const hasT = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
   const cols = (t) => new Set(db.prepare(`PRAGMA table_info("${t}")`).all().map((r) => r.name));
   const add = (t, c, ty) => {

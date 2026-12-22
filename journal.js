@@ -171,12 +171,14 @@ function build(opts) {
   try {
     const _cns = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + noTestSql('credit_notes')).all();
     for (const n of _cns) {
-      const _cur = String(n.currency || K.BASE);
-      const _lines = [[cl(n.party), 0, N(n.total)], [{ account: ACC.rev, group: ACC.rev }, N(n.subtotal), 0]];
-      if (N(n.vat_amount)) _lines.push([g(ACC.vat), N(n.vat_amount), 0]);
-      add(n.issue_date, n.code, KIND.cn, 'إشعار دائن ' + n.code + ' — ' + pname(n.party), _lines, { cur: _cur, party: n.party, credit_note: n.code });
+      try {
+        const _cur = String(n.currency || K.BASE);
+        const _lines = [[cl(n.party), 0, N(n.total)], [{ account: ACC.rev, group: ACC.rev }, N(n.subtotal), 0]];
+        if (N(n.vat_amount)) _lines.push([g(ACC.vat), N(n.vat_amount), 0]);
+        add(n.issue_date, n.code, KIND.cn, 'إشعار دائن ' + n.code + ' — ' + pname(n.party), _lines, { cur: _cur, party: n.party, credit_note: n.code });
+      } catch (e) { console.error('credit_notes (journal): إشعار ' + String((n && n.code) || '?') + ' مالوش قيد — ' + String((e && e.message) || e)); }
     }
-  } catch (e) { console.error('credit notes ledger', e && e.message); }
+  } catch (e) { console.error('credit_notes (journal): تعذر قراءة الإشعارات الدائنة — ' + String((e && e.message) || e)); }
   // ---- أرباح الشركاء: اعتماد التوزيع (حقوق ملكية ← التزام) وصرف السحب (التزام ← نقدية) ----
   // القيود نفسها بتتولد في partners.distributionEntries() — نفس المصدر اللي شاشة الخزنة بتقرا منه، فمفيش رقمين متضاربين
   try { for (const e of require('./partners').distributionEntries()) out.push(Object.assign({}, e, { partner_entry: true })); } catch (e) { console.error('journal partner distributions: ' + (e && e.message)); }
