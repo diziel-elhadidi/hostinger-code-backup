@@ -186,7 +186,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var capBox = el('div');
     wrap.insertBefore(capBox, body);
     function loadCaps() {
-      api('/api/caps', '/trucks').then(renderCaps).catch(function () { capBox.replaceChildren(); });
+      api('/api/spend-caps', '/trucks').then(renderCaps).catch(function () { capBox.replaceChildren(); });
     }
     function renderCaps(d) {
       var box = el('div');
@@ -215,7 +215,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         sv.style.marginInlineStart = '8px';
         sv.onclick = function () {
           sv.disabled = true;
-          api('/api/caps', '/trucks/' + encodeURIComponent(t.code), { method: 'POST', body: { cap: inp.value } })
+          api('/api/spend-caps', '/trucks/' + encodeURIComponent(t.code), { method: 'POST', body: { cap: inp.value } })
             .then(function () { toastMsg('تم حفظ سقف ' + t.code); loadCaps(); })
             .catch(function (e) { sv.disabled = false; toastMsg((e && e.message) || 'ماتحفظش', true); });
         };
