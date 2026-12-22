@@ -21,12 +21,13 @@ const env = H.install();
 const D = env.D;
 const { ok, done } = H.runner();
 
-D.db.exec(`CREATE TABLE parties (code TEXT PRIMARY KEY, name TEXT, kind TEXT, approval TEXT, status TEXT)`);
+// 2026-12-22: الجدول الحقيقي فيه type مش kind — الجدول الوهمي هنا كان بيخترع عمود مش موجود في الإنتاج
+D.db.exec(`CREATE TABLE parties (code TEXT PRIMARY KEY, name TEXT, type TEXT, approval TEXT, status TEXT)`);
 D.db.exec(`CREATE TABLE trucks (code TEXT PRIMARY KEY, head_plate TEXT, type TEXT, body_type TEXT, tons REAL, payload_tons REAL, status TEXT, approval TEXT, supplier TEXT, owner1 TEXT, owner2 TEXT)`);
-const P = (c, n, k, a) => D.db.prepare('INSERT INTO parties(code,name,kind,approval,status) VALUES(?,?,?,?,?)').run(c, n, k, a || 'قيد المراجعة', 'نشط');
-P('OWN-1', 'مالك أول', 'owner', 'معتمد');
-P('OWN-2', 'مالك تاني', 'owner', 'معتمد');
-P('CLI-1', 'عميل', 'client', 'معتمد');
+const P = (c, n, k, a) => D.db.prepare('INSERT INTO parties(code,name,type,approval,status) VALUES(?,?,?,?,?)').run(c, n, k, a || 'قيد المراجعة', 'نشط');
+P('OWN-1', 'مالك أول', 'مالك فرد', 'معتمد');
+P('OWN-2', 'مالك تاني', 'مالك فرد', 'معتمد');
+P('CLI-1', 'عميل', 'عميل مباشر', 'معتمد');
 const T = (c, plate, type, body, tons, payload, status, appr, owner) => D.db.prepare('INSERT INTO trucks(code,head_plate,type,body_type,tons,payload_tons,status,approval,supplier,owner1,owner2) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(c, plate, type, body, tons, payload, status, appr, null, owner, null);
 T('TR-1', 'أ ب ج 123', 'تريلا فرش (سطحة)', 'فرش', 30, 30, 'متاحة', 'معتمد', 'OWN-1');
 T('TR-2', 'د ه و 456', 'تريلا مبردة', 'براد', 25, 25, 'متاحة', 'معتمد', 'OWN-2');
