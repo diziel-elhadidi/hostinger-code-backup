@@ -11,7 +11,16 @@ function sweepDrills(why) { try { const r = require('./_drill').sweep({ minAgeMi
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;
-const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
+const files = (function () {
+  const all = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
+  if (!process.env.RUN_FILES) return all;
+  // 2026-12-22: إعادة تشغيل قايمة محددة بنفس الهارنس (تصنيف الفاشلين بالسبب الحقيقي)
+  const want = process.env.RUN_FILES.split(',').map((x) => x.trim()).filter(Boolean);
+  const missing = want.filter((w) => !all.includes(w));
+  if (missing.length) { console.error('FAIL: ملفات في القايمة مش موجودة: ' + missing.join(', ')); process.exit(1); }
+  console.log('RUN_FILES subset=' + want.length + ' of ' + all.length);
+  return all.filter((f) => want.includes(f));
+})();
 
 // 2026-12-22 (أمر main): قفل تشغيل. القالب ملف واحد مشترك — رانين كاملين في نفس الوقت بيدمّروا بعض.
 const LOCK_PATH = '/home/u203575446/domains/test.diziel.app/.run-all.lock'; // مسار ثابت: DRILL_ROOT بيتعرّف بعد البلوك ده
@@ -58,7 +67,7 @@ console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد)
 if (!(tpl.tables >= 500)) { console.error('FAIL: القالب ' + tpl.tables + ' جدول — أقل من 500، الران ده مش دليل.'); process.exit(1); }
 let GATE_SHA = 'unknown'; try { GATE_SHA = require('node:child_process').execSync('git rev-parse HEAD', { cwd: path.resolve(dir, '..') }).toString().trim().slice(0, 12); } catch (e) {}
 console.log('TEMPLATE tables=' + tpl.tables + ' reused=' + !!tpl.reused + (tpl.purged ? ' purged_rows=' + (tpl.purged.cleared_rows || 0) + ' cleared_tables=' + (tpl.purged.cleared_tables || 0) : ''));
-console.log('GATE_SHA=' + GATE_SHA);
+console.log('GATE_SHA=' + GATE_SHA + ' HARNESS_SHA=' + GATE_SHA + ' CODE_SHA=' + (function(){ try { return require('node:child_process').execSync('git rev-parse --short=10 HEAD', { cwd: path.resolve(dir, '..') }).toString().trim(); } catch (e) { return 'unknown'; } })() + (process.env.RUN_FILES ? ' RUN_FILES=' + files.length : '') );
 
 let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = [];
 
