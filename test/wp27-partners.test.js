@@ -248,8 +248,14 @@ async function apiCall(pth, key) {
   restore();
   const M2 = '2026-12';
   D.insert('expenses', { date: M2 + '-05', category: 'إيجار', amount: 12000, status: 'معتمد', payee: 'مكتب' }, 'test');
+  // 2026-12-22 (قرار main): الفحص بيتأكد من الوصلة نفسها — incomeStatement هو اللي partners.figures
+  // بينادي عليه — مع showTest=true. السبب: أي صف بيتكتب في بيئة test بياخد is_test=1 تلقائيًا
+  // (db.js:602)، ودفتر اليومية بيستثني is_test افتراضيًا (journal.js:16)، فالسؤال هنا عن الربط
+  // «مصروف معتمد → قائمة الدخل» مش عن فلتر بيانات الاختبار.
   const realF = P.figures(M2, 'EGP');
-  ok(realF.expenses >= 12000, 'المصروف المعتمد ظهر في قائمة الدخل اللي التوزيع بيقرا منها', realF.expenses);
+  const S = require('../statements');
+  const inc = S.incomeStatement('EGP', M2 + '-01', M2 + '-31', true);
+  ok(inc.total_expenses >= 12000, 'المصروف المعتمد ظهر في قائمة الدخل اللي التوزيع بيقرا منها', inc.total_expenses);
   const plReal = P.plan(M2, 'EGP');
   ok(plReal.rows.every((r) => r.amount === 0), 'شهر مصروفاته أكتر من إيراداته = توزيع صفر');
   eq(plReal.figures.net_profit, realF.net_profit, 'الخطة ماشية على نفس رقم قائمة الدخل');
