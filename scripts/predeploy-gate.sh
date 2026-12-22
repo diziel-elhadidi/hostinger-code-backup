@@ -56,12 +56,15 @@ t0=$(date +%s)
 SWEEP_RC=0
 ( cd "$RUN" && timeout 5400 node test/run-all.js ) > "$RUN/step.log" 2>&1 || SWEEP_RC=$?
 grep -E "^(OK|FAIL|SKIP) |✗|✓" "$RUN/step.log" | sed "s/^/    /" || true
+# 2026-12-22: البوابة أداة نشر مش جزء من التطبيق — فبتشغّل منطق القرار والبيزلاين من شجرة البوابة نفسها
+# ($GATE_ROOT)، والكود اللي بيتفحص من $REPO. كده تقدر تفحص 74ceb19f من غير ما ملفاتها تدخل الشجرة المنشورة.
+GATE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PROD_SHA10=$(curl -s --max-time 8 https://dashboard.diziel.app/api/health 2>/dev/null | sed -n 's/.*"sha":"\([0-9a-fA-F]\{7,40\}\)".*/\1/p')
-BASELINE_FILE="${BASELINE_FILE:-$REPO/ops/baseline/prod-${PROD_SHA10}.txt}"
-echo "    بيزلاين: $BASELINE_FILE (كوميت برود: ${PROD_SHA10:-غير معروف})"
+BASELINE_FILE="${BASELINE_FILE:-$GATE_ROOT/ops/baseline/prod-${PROD_SHA10}.txt}"
+echo "    بوابة: $GATE_ROOT · كود بيتفحص: $REPO · بيزلاين: $BASELINE_FILE (كوميت برود: ${PROD_SHA10:-غير معروف})"
 # 2026-12-21 (عيب سابق): حالة الأنبوب بتخفي حالة الأمر — بناخد rc من الأمر نفسه.
 BASE_RC=0
-BASE_OUT=$(node "$REPO/scripts/gate-baseline.js" --baseline "$BASELINE_FILE" --log "$RUN/step.log" --expect-sha "$PROD_SHA10" 2>&1) || BASE_RC=$?
+BASE_OUT=$(node "$GATE_ROOT/scripts/gate-baseline.js" --baseline "$BASELINE_FILE" --log "$RUN/step.log" --expect-sha "$PROD_SHA10" 2>&1) || BASE_RC=$?
 printf '%s\n' "$BASE_OUT" | sed 's/^/    /'
 t1=$(date +%s); dt=$((t1-t0))
 res="PASS"
