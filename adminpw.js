@@ -149,7 +149,7 @@ async function route({ req, res, url }) {
     fails.delete(fk);
     const ip = clientIp(req);
     const deliver = { inapp: false, email: false, email_to: null };
-    try { require('./notify').notify([t.id], { title: 'كلمة سر مؤقتة', body: 'المالك أعاد تعيين كلمة سرك. كلمة السر المؤقتة: ' + tempPw + ' — غيّرها فورًا بعد الدخول.', url: '/#/account' }); deliver.inapp = true; } catch (e) { }
+    try { require('./notify').notify([t.id], { title: 'كلمة سر مؤقتة', body: 'المالك أعاد تعيين كلمة سرك. كلمة السر المؤقتة: ' + tempPw + ' — غيّرها فورًا بعد الدخول.', url: '/#/account' , type: 'account'}); deliver.inapp = true; } catch (e) { }
     let to = null; try { to = D.db.prepare('SELECT email FROM users WHERE id=?').get(t.id); } catch (e) { to = null; }
     const mailTo = to && to.email ? String(to.email) : null;
     if (mailTo) {

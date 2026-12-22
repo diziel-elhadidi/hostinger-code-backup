@@ -84,7 +84,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       D.db.prepare("UPDATE account_delete_requests SET status='ملغي' WHERE id=?").run(r.id);
       require('./actionlog').log({ action: 'account_delete_cancel', entity: 'account_delete_requests', entity_id: String(r.id), before: { status: r.status, source: r.source }, after: { status: 'ملغي' }, detail: 'إلغاء طلب حذف بواسطة ' + u.username, username: u.username, role: u.role, surface: 'dashboard', ip: ip || '-', request_id: 'accdel-' + r.id });
       D.audit(u.username, 'account_delete_cancel', 'account_delete_requests', String(r.id), { source: r.source });
-      try { const NT = require('./notify'); const ids = NT.staff([...require('./meta').MANAGERS]); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'إلغاء طلب حذف حساب', body: 'الطلب #' + r.id + ' (' + (r.username || '') + ') اتلغى بواسطة ' + u.username + '.', url: '/staff/#/acctdel', tag: 'accdel-cancel-' + r.id })); } catch (e) {}
+      try { const NT = require('./notify'); const ids = NT.staff([...require('./meta').MANAGERS]); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'إلغاء طلب حذف حساب', body: 'الطلب #' + r.id + ' (' + (r.username || '') + ') اتلغى بواسطة ' + u.username + '.', url: '/staff/#/acctdel', tag: 'accdel-cancel-' + r.id , type: 'account'})); } catch (e) {}
       return send(res, 200, { ok: true, id: r.id, status: 'ملغي' }), true;
     }
     if (method === 'POST' && p[1] === 'run-job') {

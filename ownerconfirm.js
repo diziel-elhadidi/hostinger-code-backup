@@ -111,7 +111,7 @@ function createPayGate(deps) {
       let _pname = party || '';
       try { if (_pname) { const pr = db.prepare('SELECT name FROM parties WHERE code=?').get(String(_pname)); if (pr && pr.name) _pname = pr.name; } } catch (e) {}
       if (_ids.length) {
-        NT.notify(_ids, { title: 'تأكيد مطلوب: ' + money, body: 'المبلغ ' + money + (_pname ? ' · الجهة ' + _pname : '') + (operation ? ' · النقلة ' + operation : '') + ' · السبب: ' + (reason || 'تأكيد مطلوب') + ' — افتح شاشة التحويلات وأكّد أو ارفض.', url: '/staff/#/paytransfers', tag: 'mc-' + entity + '-' + entityId });
+        NT.notify(_ids, { title: 'تأكيد مطلوب: ' + money, body: 'المبلغ ' + money + (_pname ? ' · الجهة ' + _pname : '') + (operation ? ' · النقلة ' + operation : '') + ' · السبب: ' + (reason || 'تأكيد مطلوب') + ' — افتح شاشة التحويلات وأكّد أو ارفض.', url: '/staff/#/paytransfers', tag: 'mc-' + entity + '-' + entityId , type: 'billing'});
         _notified = true;
       } else { _nErr = 'مفيش مستلمين نشطين (admin/acc_mgr/fin_mgr)'; }
     } catch (e) { _nErr = String((e && e.message) || e); }

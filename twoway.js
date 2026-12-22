@@ -195,7 +195,7 @@ function submit(u, body, req) {
         body: 'التقييم بيتفتح بعد ما تقيّم أنت كمان أو تنتهي مدة التقييم.',
         url: rateeSide === 'client' ? '/client/#/shipment/' + encodeURIComponent(t.code) : '/driver/',
         tag: 'rate-' + t.code
-      }));
+      , type: 'trip'}));
     }
     if (caseCode) {
       const opsIds = NT.staff(['admin', 'operations']);
@@ -204,7 +204,7 @@ function submit(u, body, req) {
         body: (SIDE_LBL[rateeSide] + ' ' + who + ' خد ' + stars + '/5 على رحلة ' + t.code).slice(0, 160),
         url: '/staff/#/incidents/' + encodeURIComponent(caseCode),
         tag: 'ratecase-' + caseCode
-      }));
+      , type: 'incident'}));
     }
   } catch (e) { console.error('twoway notify', e && e.message); }
 

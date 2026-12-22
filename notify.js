@@ -90,6 +90,10 @@ function urlPathKey(u) {
 //   n.priority → settings.notif_priority[type] → [kind] → بادئة tag → [ref_type] → النوع المستنتج من url → «عادي»
 // كل المفاتيح من الإعدادات؛ مفيش نوع ولا أولوية مكتوبة في الكود.
 function resolvePriority(n, pol) {
+  // UJ-NOTIF-SOS (قرار 2026-12-22): الاستغاثة أعلى أولوية دايمًا — مفيش إعداد يخفّضها
+  //   ومفيش مواعيد صمت تحبسها. إشعار استغاثة محبوس لآخر الليل = عديم الفايدة.
+  const _sk = String((n && (n.kind || n.type)) || '').toLowerCase();
+  if (_sk === 'sos') return { priority: 'urgent', key: 'sos', via: 'type' };
   const P = (pol || notifPolicy()).priorities || {};
   const val = (k) => { const v = String(P[String(k == null ? '' : k)] || '').toLowerCase(); return PRIORITIES.includes(v) ? v : null; };
   const asked = String((n && n.priority) || '').toLowerCase();
@@ -420,7 +424,8 @@ function _notify(userIds, n) {
   // 2026-12-21 (قرار main): منع تكرار مركزي — نفس tag لنفس المستخدم خلال ساعة = يتجاهل.
   //   مكانه هنا مش عند المُرسل: أي مسار بيبعت بـtag بياخد الحماية تلقائيًا.
   let _ids = ids;
-  if (tag) {
+  const _isSos = String(kind || n.type || '').toLowerCase() === 'sos';   // UJ-NOTIF-SOS: الاستغاثة ما بتتجمعش ولا بتتكتم
+  if (tag && !_isSos) {
     const _cut = new Date(Date.now() - 3600 * 1000).toISOString();
     try {
       const _dup = D.db.prepare('SELECT 1 FROM notifications WHERE user_id=? AND tag=? AND at>? LIMIT 1');
@@ -531,8 +536,23 @@ async function route(ctx) {
       return send(res, 200, recentKeys(q.get('limit'))), true;
     }
     if (p[1]) throw nf();
-    const _last = D.db.prepare('SELECT id,title,body,title_en,body_en,url,at,read_at,kind,ref_type,ref_code FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 40').all(u.id).map((r) => Object.assign({}, r, { title_i18n: { ar: r.title, en: r.title_en || r.title }, body_i18n: { ar: r.body, en: r.body_en || r.body } }));
-    return send(res, 200, { unread: unread(u), items: _last, push_key: keys().public, devices: D.db.prepare('SELECT COUNT(*) c FROM push_subs WHERE user_id=?').get(u.id).c, fcm: FCM.enabled, fcm_devices: FCM.count(u.id) }), true; }
+    // UJ-NOTIF-CENTER: مركز واحد — فلترة بالنوع، عدّاد لكل نوع، وحالة التسليم لكل إشعار
+    //   (وصل للموبايل / فشل / في الطابور / محبوس في مواعيد الصمت). كله من نفس الجداول، مفيش مسار تاني.
+    const _q = new URL(req.url, 'http://x').searchParams;
+    const _type = String(_q.get('type') || '').trim().slice(0, 30);
+    const _lim = Math.min(200, Math.max(1, +_q.get('limit') || 40));
+    ensurePolicyCols();
+    const _rows = D.db.prepare('SELECT id,title,body,title_en,body_en,url,at,read_at,kind,ref_type,ref_code,priority,hold_until FROM notifications WHERE user_id=?' + (_type ? ' AND (ref_type=? OR kind=?)' : '') + ' ORDER BY id DESC LIMIT ?').all(...(_type ? [u.id, _type, _type, _lim] : [u.id, _lim]));
+    const _ids = _rows.map((r) => r.id);
+    const _del = new Map();
+    if (_ids.length) { try { for (const d of D.db.prepare('SELECT nid, ok, err, at FROM push_delivery WHERE nid IN (' + _ids.map(() => '?').join(',') + ') ORDER BY id').all(..._ids)) _del.set(d.nid, d); } catch (e) { } }
+    const _queued = new Set();
+    try { for (const q2 of D.db.prepare('SELECT payload FROM push_retry').all()) { try { const p2 = JSON.parse(q2.payload); if (p2 && p2.nid) _queued.add(p2.nid); } catch (e) { } } } catch (e) { }
+    const stateOf = (r) => { if (r.hold_until) return 'held'; const d = _del.get(r.id); if (d && d.ok === 1) return 'delivered'; if (d && d.ok === 0) return _queued.has(r.id) ? 'queued' : 'failed'; return 'in_app'; };
+    const _last = _rows.map((r) => Object.assign({}, r, { delivery: stateOf(r), title_i18n: { ar: r.title, en: r.title_en || r.title }, body_i18n: { ar: r.body, en: r.body_en || r.body } }));
+    let _counts = [];
+    try { _counts = D.db.prepare("SELECT COALESCE(NULLIF(ref_type,''), NULLIF(kind,''), 'other') AS t, COUNT(*) n, SUM(CASE WHEN read_at IS NULL THEN 1 ELSE 0 END) unread FROM notifications WHERE user_id=? GROUP BY 1 ORDER BY n DESC").all(u.id); } catch (e) { _counts = []; }
+    return send(res, 200, { unread: unread(u), type: _type || null, counts: _counts, items: _last, push_key: keys().public, devices: D.db.prepare('SELECT COUNT(*) c FROM push_subs WHERE user_id=?').get(u.id).c, fcm: FCM.enabled, fcm_devices: FCM.count(u.id) }), true; }
   if (method !== 'POST') throw nf(); const b = await readBody(req);
   // 2026-12-21 (قرار محمد): حذف الإشعارات — فردي أو الكل. حذف صف فعلي (مش علم)، لأن الإشعارات مش سجل تدقيق.
   if (p[1] === 'delete') {
@@ -548,7 +568,7 @@ async function route(ctx) {
     return send(res, 200, { ok: true }), true; }
   if (p[1] === 'unsubscribe') { D.db.prepare('DELETE FROM push_subs WHERE endpoint=? AND user_id=?').run(String(b.endpoint || ''), u.id); return send(res, 200, { ok: true }), true; }
   if (p[1] === 'token') { const t = String(b.token || '').trim(); if (b.remove) { FCM.remove(u.id, t); return send(res, 200, { ok: true, fcm_devices: FCM.count(u.id) }), true; } if (!FCM.valid(t)) throw bad('توكن الإشعارات غير صالح'); FCM.save(u.id, t, b.platform, req.headers['user-agent']); return send(res, 200, { ok: true, fcm: FCM.enabled, fcm_devices: FCM.count(u.id) }), true; }
-  if (p[1] === 'test') { notify([u.id], { title: 'إشعار تجربة', body: 'الإشعارات تعمل على هذا الجهاز.', url: String(b.url || '/').slice(0, 100), tag: 'test' }); return send(res, 200, { ok: true }), true; }
+  if (p[1] === 'test') { notify([u.id], { title: 'إشعار تجربة', body: 'الإشعارات تعمل على هذا الجهاز.', url: String(b.url || '/').slice(0, 100), tag: 'test', type: 'account', kind: 'test' }); return send(res, 200, { ok: true }), true; }
   throw nf();
 }
 // PH-03-F09 / PH-04-F02 / PH-12-F01: مراحل الرحلة للعميل والمورد والإدارة، ومستخدم جديد، وشاحنة مضافة
@@ -619,7 +639,7 @@ function payment(code, row, actor) { return safe(() => {
   const ids = new Set(staffExact(['acc_mgr', 'admin']));
   for (const id of party(row.party, 'accounts')) ids.add(id);
   if (actor && actor.id) ids.delete(actor.id); if (!ids.size) return 0;
-  return notify([...ids], { title: isIn ? 'اتسجلت دفعة على حسابك' : 'اتسجل سداد لموردك', body: `دفعة ${isIn ? 'تحصيل' : 'سداد'} جديدة على القيد ${code}. افتح كشف حسابك للتفاصيل.`, url: isIn ? '/client/#/account' : '/supplier/#/account', tag: 'pay-' + code }); }); }
+  return notify([...ids], { title: isIn ? 'اتسجلت دفعة على حسابك' : 'اتسجل سداد لموردك', body: `دفعة ${isIn ? 'تحصيل' : 'سداد'} جديدة على القيد ${code}. افتح كشف حسابك للتفاصيل.`, url: isIn ? '/client/#/account' : '/supplier/#/account', tag: 'pay-' + code , type: 'account'}); }); }
 // قرار محمد (10:16): إشعار واحد مجمّع في اليوم بدل صف لكل مهمة لكل أدمن — للمالك ومدير التشغيل بس
 function noLoginTasks() {   // المهام المفتوحة المسندة لكود موظف ليس له حساب دخول (نفس الذي يعرضه الفلتر)
   try {
@@ -651,7 +671,7 @@ function taskAssigned(code, row, actor) { return safe(() => {
   if (!row || !row.assignee) return 0;
   const ids = D.db.prepare('SELECT id FROM users WHERE employee=? AND active=1').all(row.assignee).map(r => r.id).filter(id => !actor || id !== actor.id);
   const t = String(row.title || '').slice(0, 80);
-  if (ids.length) return notify(ids, { title: 'اتكلّفت بمهمة جديدة', body: `${t} — مهمة ${code}. افتح المهام وشوف التفاصيل والموعد.`, url: '/staff/#/tasks/' + encodeURIComponent(code), tag: 'task-' + code });
+  if (ids.length) return notify(ids, { title: 'اتكلّفت بمهمة جديدة', body: `${t} — مهمة ${code}. افتح المهام وشوف التفاصيل والموعد.`, url: '/staff/#/tasks/' + encodeURIComponent(code), tag: 'task-' + code , type: 'tasks'});
   // موافقة محمد (71568714): المكلّف مالوش حساب دخول؟ الإشعار يروح للمدير/المالك بدل ما يضيع
   const emp = D.db.prepare('SELECT name FROM employees WHERE code=?').get(row.assignee);
   const own = D.db.prepare("SELECT id FROM users WHERE active=1 AND COALESCE(review_account,0)=0 AND (role='owner' OR username='elhadidi')").all().map((r) => r.id);   // المالك بس + مدير التشغيل (قرار محمد 10:16)
@@ -659,14 +679,14 @@ function taskAssigned(code, row, actor) { return safe(() => {
   if (!mgr.length) return 0;
   void emp;
   return noLoginDaily(mgr, code); }); }
-function newUser(row, actor) { return safe(() => { const ids = staffExact(['admin']).filter(id => !actor || id !== actor.id); return notify(ids, { title: 'مستخدم جديد', body: `اتضاف مستخدم (${row.username}) بدور ${row.role}.`, url: '/staff/#/users', tag: 'newuser-' + row.username }); }); }
-function newTruck(code, plate, actor) { return safe(() => { const ids = staffExact(['admin', 'executive', 'fleet_mgr']).filter(id => !actor || id !== actor.id); return notify(ids, { title: 'شاحنة جديدة', body: `اتضافت الشاحنة ${code}${plate ? ' (' + plate + ')' : ''}.`, url: '/staff/#/trucks/' + encodeURIComponent(code), tag: 'newtruck-' + code }); }); }
+function newUser(row, actor) { return safe(() => { const ids = staffExact(['admin']).filter(id => !actor || id !== actor.id); return notify(ids, { title: 'مستخدم جديد', body: `اتضاف مستخدم (${row.username}) بدور ${row.role}.`, url: '/staff/#/users', tag: 'newuser-' + row.username , type: 'account'}); }); }
+function newTruck(code, plate, actor) { return safe(() => { const ids = staffExact(['admin', 'executive', 'fleet_mgr']).filter(id => !actor || id !== actor.id); return notify(ids, { title: 'شاحنة جديدة', body: `اتضافت الشاحنة ${code}${plate ? ' (' + plate + ')' : ''}.`, url: '/staff/#/trucks/' + encodeURIComponent(code), tag: 'newtruck-' + code, type: 'trucks', kind: 'new_truck' }); }); }
 function opDual(row, ev, actor, note) { return safe(() => {
   const code = row.code, left = String(note || row.approval_note || '').startsWith('DUAL|') ? ['exec', 'admin'].filter(x => !String(note || row.approval_note).slice(5).split(',').includes(x)) : [];
   const creator = D.db.prepare('SELECT id FROM users WHERE username=?').get(row.created_by);
-  if (ev === 'created') { const ids = staffExact(['admin', 'executive']); return notify(ids, { title: 'نقلة جديدة بانتظار اعتمادك', body: `مدير الأوبريشن أنشأ النقلة ${code}. محتاجة اعتماد المدير التنفيذي والأدمن.`, url: '/staff/#/approvals', tag: 'opdual-' + code }); }
-  if (ev === 'partial') { const ids = staffExact(left.map(x => x === 'admin' ? 'admin' : 'executive')); return notify(ids, { title: 'نقلة بانتظار اعتمادك', body: `${code}: اتعتمدت من ${actor.name || actor.username}. فاضل اعتمادك.`, url: '/staff/#/approvals', tag: 'opdual-' + code }); }
-  if (creator) return notify([creator.id], { title: ev === 'done' ? 'النقلة اتعتمدت' : 'النقلة اترفضت', body: `${code}: ${ev === 'done' ? 'اكتمل اعتماد المدير التنفيذي والأدمن.' : 'رفضها ' + (actor.name || actor.username) + '.'}`, url: '/staff/#/operations', tag: 'opdual-' + code });
+  if (ev === 'created') { const ids = staffExact(['admin', 'executive']); return notify(ids, { title: 'نقلة جديدة بانتظار اعتمادك', body: `مدير الأوبريشن أنشأ النقلة ${code}. محتاجة اعتماد المدير التنفيذي والأدمن.`, url: '/staff/#/approvals', tag: 'opdual-' + code , type: 'approvals'}); }
+  if (ev === 'partial') { const ids = staffExact(left.map(x => x === 'admin' ? 'admin' : 'executive')); return notify(ids, { title: 'نقلة بانتظار اعتمادك', body: `${code}: اتعتمدت من ${actor.name || actor.username}. فاضل اعتمادك.`, url: '/staff/#/approvals', tag: 'opdual-' + code , type: 'approvals'}); }
+  if (creator) return notify([creator.id], { title: ev === 'done' ? 'النقلة اتعتمدت' : 'النقلة اترفضت', body: `${code}: ${ev === 'done' ? 'اكتمل اعتماد المدير التنفيذي والأدمن.' : 'رفضها ' + (actor.name || actor.username) + '.'}`, url: '/staff/#/operations', tag: 'opdual-' + code , type: 'trip'});
 }); }
 // ---- توسعة الأحداث المعتمدة (موافقة محمد): مساعدات ----
 const byUsername = (name) => { if (!name) return null; const r = D.db.prepare('SELECT id FROM users WHERE username=?').get(name); return r ? r.id : null; };   // created_by / requested_by بيتخزنوا username
@@ -675,15 +695,15 @@ const drop = (ids, actor) => { const set = new Set(ids.filter(Boolean)); if (act
 // إلغاء قيد: لمنشئ القيد + المالية
 function paymentVoid(code, row, actor) { return safe(() => {
   const ids = drop([byUsername(row && row.created_by), ...staffExact(['acc_mgr', 'admin'])], actor); if (!ids.length) return 0;
-  return notify(ids, { title: 'قيد اتلغى', body: `القيد ${code}${row && row.type ? ' (' + row.type + ')' : ''} اتلغى. راجع سجل الحسابات.`, url: '/staff/#/ledger', tag: 'ledvoid-' + code }); }); }
+  return notify(ids, { title: 'قيد اتلغى', body: `القيد ${code}${row && row.type ? ' (' + row.type + ')' : ''} اتلغى. راجع سجل الحسابات.`, url: '/staff/#/ledger', tag: 'ledvoid-' + code , type: 'billing'}); }); }
 // تسوية المورد اتقفلت: للمورد + المالية
 function settled(code, o, actor) { return safe(() => {
   const ids = drop([...party(o && o.supplier), ...staffExact(['acc_mgr', 'admin'])], actor); if (!ids.length) return 0;
-  return notify(ids, { title: 'تسوية نقلة اتقفلت', body: `النقلة ${code}: اتقفلت تسويتها. راجع كشف حسابك للتفاصيل.`, url: '/supplier/#/account', tag: 'settle-' + code }); }); }
+  return notify(ids, { title: 'تسوية نقلة اتقفلت', body: `النقلة ${code}: اتقفلت تسويتها. راجع كشف حسابك للتفاصيل.`, url: '/supplier/#/account', tag: 'settle-' + code , type: 'account'}); }); }
 // بلاغ عجز جديد: لأصحاب القرار (المالية + الإدارة)
 function shortAsk(code, row, actor) { return safe(() => {
   const ids = drop(staffExact(['acc_mgr', 'admin', 'executive']), actor); if (!ids.length) return 0;
-  return notify(ids, { title: 'بلاغ عجز جديد محتاج قرار', body: `بلاغ عجز ${code} على النقلة ${row && row.operation || ''}. راجعه وخذ قرارك.`, url: '/staff/#/shortages/' + encodeURIComponent(code), tag: 'short-' + code }); }); }
+  return notify(ids, { title: 'بلاغ عجز جديد محتاج قرار', body: `بلاغ عجز ${code} على النقلة ${row && row.operation || ''}. راجعه وخذ قرارك.`, url: '/staff/#/shortages/' + encodeURIComponent(code), tag: 'short-' + code , type: 'trip'}); }); }
 // قرار العجز: اعتماد/رفض/إلغاء — للمسجّل، والطرف الذي عليه الخصم (بدون مبلغ)
 function shortFlow(code, row, ev, actor) { return safe(() => {
   if (!row) return 0; const K = require('./compute'); const o = K.computeAll().maps.ops.get(row.operation);
@@ -693,21 +713,21 @@ function shortFlow(code, row, ev, actor) { return safe(() => {
   const all = drop(ids.concat(ev === 'rejected' ? [] : parties), actor); if (!all.length) return 0;
   const t = ev === 'approved' ? 'اتخذ قرار عجز على نقلة' : ev === 'void' ? 'قرار العجز اتلغى' : 'بلاغ العجز اترفض';
   const b = ev === 'approved' ? `النقلة ${row.operation || ''}: اتسجّل خصم عجز على الحساب. راجع كشف الحساب للتفاصيل.` : `بلاغ العجز ${code} على النقلة ${row.operation || ''}: ${ev === 'void' ? 'اتلغى القرار واتشال الخصم.' : 'اترفض.'}`;
-  return notify(all, { title: t, body: b, url: o ? '/staff/#/shortages/' + encodeURIComponent(code) : '/staff/#/shortages', tag: 'short-' + code + '-' + ev }); }); }
+  return notify(all, { title: t, body: b, url: o ? '/staff/#/shortages/' + encodeURIComponent(code) : '/staff/#/shortages', tag: 'short-' + code + '-' + ev , type: 'trip'}); }); }
 // بلاغ/حادث جديد من موظف: للإدارة + التشغيل + مسؤول المتابعة. الجسيم عنوانه عاجل، والمالي يضيف الحسابات
 function incident(code, row, actor) { return safe(() => {
   if (!row) return 0; const grim = String(row.severity || '') === 'جسيم';
   const roles = ['admin', 'executive', 'ops_mgr', 'owner']; if (grim && String(row.type || '') === 'نزاع مالي') roles.push('acc_mgr');   // 2026-12-13 (#126): المالك لازم يوصله البلاغ
   const ids = drop([...staffExact(roles), ...byEmployee(row.owner)], actor); if (!ids.length) return 0;
-  return notify(ids, { title: grim ? 'بلاغ جسيم محتاج تدخل فوري' : 'بلاغ جديد: ' + String(row.type || 'واقعة'), body: `${code}${row.title ? ': ' + String(row.title).slice(0, 90) : ''}${row.operation ? ' • النقلة ' + row.operation : ''}.`, url: '/staff/#/incidents/' + encodeURIComponent(code), tag: 'inc-' + code }); }); }
+  return notify(ids, { title: grim ? 'بلاغ جسيم محتاج تدخل فوري' : 'بلاغ جديد: ' + String(row.type || 'واقعة'), body: `${code}${row.title ? ': ' + String(row.title).slice(0, 90) : ''}${row.operation ? ' • النقلة ' + row.operation : ''}.`, url: '/staff/#/incidents/' + encodeURIComponent(code), tag: 'inc-' + code , type: 'incident'}); }); }
 // بلاغ اتقفل: للمسجّل + مسؤول المتابعة
 function incidentClosed(code, row, actor) { return safe(() => {
   if (!row) return 0; const ids = drop([byUsername(row.reported_by || row.created_by), ...byEmployee(row.owner)], actor); if (!ids.length) return 0;
-  return notify(ids, { title: 'أُغلق البلاغ', body: `البلاغ ${code}${row.title ? ' (' + String(row.title).slice(0, 60) + ')' : ''}: ${String(row.status || '')}.`, url: '/staff/#/incidents/' + encodeURIComponent(code), tag: 'incclose-' + code }); }); }
+  return notify(ids, { title: 'أُغلق البلاغ', body: `البلاغ ${code}${row.title ? ' (' + String(row.title).slice(0, 60) + ')' : ''}: ${String(row.status || '')}.`, url: '/staff/#/incidents/' + encodeURIComponent(code), tag: 'incclose-' + code , type: 'incident'}); }); }
 // سائق جديد اتسجل: للإدارة + مدير الأسطول
 function newDriver(code, row, actor) { return safe(() => {
   const ids = drop(staffExact(['admin', 'executive', 'fleet_mgr']), actor); if (!ids.length) return 0;
-  return notify(ids, { title: 'سائق جديد', body: `اتسجل السائق ${row && row.name || code}.`, url: '/staff/#/drivers/' + encodeURIComponent(code), tag: 'newdrv-' + code }); }); }
+  return notify(ids, { title: 'سائق جديد', body: `اتسجل السائق ${row && row.name || code}.`, url: '/staff/#/drivers/' + encodeURIComponent(code), tag: 'newdrv-' + code , type: 'drivers'}); }); }
 // حركة مهمة: بدء / بانتظار اعتماد / اعتماد / رفض / إلغاء
 function taskFlow(code, row, ev, actor) { return safe(() => {
   if (!row) return 0; let ids = [];
@@ -716,26 +736,26 @@ function taskFlow(code, row, ev, actor) { return safe(() => {
   else ids = byEmployee(row.assignee);   // approved / rejected / canceled للمكلّف
   ids = drop(ids, actor); if (!ids.length) return 0;
   const T = { started: ['المهمة بدأت التنفيذ', `${code}: المكلّف بدأ التنفيذ.`], review: ['مهمة بانتظار اعتمادك', `${code}: ${String(row.title || '').slice(0, 60)} — المكلّف خلّصها وبانتظار الاعتماد.`], approved: ['مهمتك اتعتمدت', `${code}: ${String(row.title || '').slice(0, 60)} — اتعتمدت.`], rejected: ['مهمتك اترجعت', `${code}: ${String(row.title || '').slice(0, 60)} — اترفضت ورجعت للتنفيذ.`], canceled: ['مهمة اتلغت', `${code}: ${String(row.title || '').slice(0, 60)} — اتلغت.`] }[ev]; if (!T) return 0;
-  return notify(ids, { title: T[0], body: T[1], url: '/staff/#/tasks/' + encodeURIComponent(code), tag: 'task-' + code + '-' + ev }); }); }
+  return notify(ids, { title: T[0], body: T[1], url: '/staff/#/tasks/' + encodeURIComponent(code), tag: 'task-' + code + '-' + ev , type: 'tasks'}); }); }
 // مصروف جديد بانتظار اعتماد: للمالية
 function expenseAsk(code, row, actor) { return safe(() => {
   const ids = drop(staffExact(['acc_mgr', 'admin']), actor); if (!ids.length) return 0;
-  return notify(ids, { title: 'طلب مصروف جديد', body: `مصروف ${code}${row && row.category ? ' (' + row.category + ')' : ''} بانتظار الاعتماد.`, url: '/staff/#/expenses/' + encodeURIComponent(code), tag: 'exp-' + code }); }); }
+  return notify(ids, { title: 'طلب مصروف جديد', body: `مصروف ${code}${row && row.category ? ' (' + row.category + ')' : ''} بانتظار الاعتماد.`, url: '/staff/#/expenses/' + encodeURIComponent(code), tag: 'exp-' + code , type: 'billing'}); }); }
 // قرار مصروف: للطالب
 function expenseFlow(code, row, ev, actor) { return safe(() => {
   const ids = drop([byUsername(row && (row.requested_by || row.created_by))], actor); if (!ids.length) return 0;
   const t = ev === 'approved' ? 'مصروفك اتعتمد' : ev === 'void' ? 'مصروف اتلغى' : 'مصروفك اترفض';
-  return notify(ids, { title: t, body: `المصروف ${code}: ${ev === 'approved' ? 'اتعتمد.' : ev === 'void' ? 'اتلغى.' : 'اترفض. راجع الملاحظة.'}`, url: '/staff/#/expenses/' + encodeURIComponent(code), tag: 'exp-' + code + '-' + ev }); }); }
+  return notify(ids, { title: t, body: `المصروف ${code}: ${ev === 'approved' ? 'اتعتمد.' : ev === 'void' ? 'اتلغى.' : 'اترفض. راجع الملاحظة.'}`, url: '/staff/#/expenses/' + encodeURIComponent(code), tag: 'exp-' + code + '-' + ev , type: 'billing'}); }); }
 // قرار عهدة: للمسجّل
 function custodyFlow(code, row, ev, actor) { return safe(() => {
   const ids = drop([byUsername(row && row.created_by)], actor); if (!ids.length) return 0;
   const t = ev === 'approved' ? 'العهدة اتعتمدت' : ev === 'void' ? 'العهدة اتلغت' : 'العهدة اترفضت';
-  return notify(ids, { title: t, body: `العهدة ${code} على النقلة ${row && row.operation || ''}: ${t}.`, url: '/staff/#/custody/' + encodeURIComponent(code), tag: 'cust-' + code + '-' + ev }); }); }
+  return notify(ids, { title: t, body: `العهدة ${code} على النقلة ${row && row.operation || ''}: ${t}.`, url: '/staff/#/custody/' + encodeURIComponent(code), tag: 'cust-' + code + '-' + ev , type: 'billing'}); }); }
 // قرار فاتورة إيجار: للمسجّل
 function rentFlow(code, row, ev, actor) { return safe(() => {
   const ids = drop([byUsername(row && row.created_by)], actor); if (!ids.length) return 0;
   const t = ev === 'approved' ? 'فاتورة الإيجار اتعتمدت' : 'فاتورة الإيجار اترفضت';
-  return notify(ids, { title: t, body: `فاتورة الإيجار ${code} على النقلة ${row && row.operation || ''}: ${t}.`, url: '/staff/#/rent_bills/' + encodeURIComponent(code), tag: 'rent-' + code + '-' + ev }); }); }
+  return notify(ids, { title: t, body: `فاتورة الإيجار ${code} على النقلة ${row && row.operation || ''}: ${t}.`, url: '/staff/#/rent_bills/' + encodeURIComponent(code), tag: 'rent-' + code + '-' + ev , type: 'billing'}); }); }
 // ===== مهام من الشغل الحقيقي (موافقة محمد 71568714) =====
 // طلب جديد ← مهمة لمسؤول العمليات، وعرض سعر مبعوت ← مهمة متابعة. كل مهمة مربوطة برقم الطلب/العرض في عمود related.
 const OPS_ROLE = 'أوبريشن';
