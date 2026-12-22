@@ -108,7 +108,12 @@
         pl.uses ? 'اتستخدمت ' + pl.uses + ' مرة' : '',
       ].filter(Boolean).join(' • '));
 
+      // UJ-REF-TARIFF-UI (مواصفات وكيل التسعير، 2026-12-22): النطاق الاسترشادي وشارة «تعريفة معتمدة» على نفس سطر السعر.
+      // الشارة بتستنتج من وجود النطاق بس — مش من السعر: خطط المحرك ليها est_price ومالهاش نطاق.
+      const hasRange = pl.indicative_min != null && pl.indicative_max != null;
       const price = h('div', { class: 'ship-m' }, h('span', {}, 'السعر التقديري: ', h('b', {}, money(pl.est_price, pl.est_cur))),
+        hasRange ? h('span', { class: 'muted' }, ' • النطاق الاسترشادي: ' + money(pl.indicative_min, pl.est_cur) + ' – ' + money(pl.indicative_max, pl.est_cur)) : null,
+        pl.indicative_min != null ? h('span', { class: 'badge', style: 'font-size:11px;margin-inline-start:6px;background:#C6EFCE' }, 'تعريفة معتمدة') : null,
         pl.est_km ? h('span', { class: 'muted' }, ' • ' + num(pl.est_km) + ' كم') : null,
         pl.est_note ? h('span', { class: 'muted' }, ' • ' + pl.est_note) : null);
 
