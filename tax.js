@@ -15,6 +15,21 @@ function items(c) {
       if (N(o._xcv) !== 0) out.push({ cur: o.c_cur, date: o.c_vat_at || o.start_date, ref: o.code, kind: 'نقلة', operation: o.code, party: o.client, party_name: name(o.client), base: o._xc, rate: o.c_vat_rate, vat: o._xcv }); }
     else if (N(o.c_vat_amt) !== 0) out.push({ cur: o.c_cur, date: o.c_vat_at || o.start_date, ref: o.code, kind: 'نقلة', operation: o.code, party: o.client, party_name: name(o.client), base: o.client_price, rate: o.c_vat_rate, vat: o.c_vat_amt });
     if (o._kx && N(o.k_vat_amt) !== 0) out.push({ cur: o.k_cur, date: o.c_vat_at || o.start_date, ref: o.code, kind: 'عمولة', operation: o.code, party: o.client, party_name: name(o.client), base: o.commission_amt, rate: o.c_vat_rate, vat: o.k_vat_amt }); }
+  // UJ-CP-6.1 (2026-12-22): إشعار دائن للعميل = ضريبة سالبة بتخصم من المستحق (نفس فلسفة الإشعار في المستحقات اليدوية)
+  try {
+    // فلتر بيانات الاختبار بمفتاح db.js الوحيد (is_test ممكن يتخزن '1.0')
+    const _nt = (() => {
+      try {
+        if (typeof D.isTestEnv === 'function' && D.isTestEnv()) return '';
+        if (typeof D.testFilterOn === 'function' && !D.testFilterOn()) return '';
+        if (typeof D.hasTestCol === 'function' && !D.hasTestCol('credit_notes')) return '';
+        return ' AND (' + String(D.TEST_FILTER_SQL || "CAST(ifnull(is_test,'0') AS INTEGER)=0") + ') ';
+      } catch (e) { return ''; }
+    })();
+    const _rows = D.db.prepare("SELECT code, party, party_name, currency, issue_date, subtotal, vat_rate, vat_amount FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + _nt).all();
+    for (const n of _rows) { if (N(n.vat_amount) === 0) continue;
+      out.push({ cur: n.currency || K.BASE, date: n.issue_date, ref: n.code, kind: 'إشعار دائن', operation: null, party: n.party, party_name: n.party_name || name(n.party), base: -N(n.subtotal), rate: n.vat_rate, vat: -N(n.vat_amount) }); }
+  } catch (e) { /* الجدول لسه مش موجود */ }
   for (const r of c.R.ledger) { if (r._void || r.merged || r.type !== 'فاتورة عميل' || N(r.vat) === 0) continue; /* 2026-12-09 (J2): الضريبة السالبة (إشعار دائن) تخصم من المستحق */ out.push({ cur: r.cur, date: r.date, ref: r.code, kind: 'مستحق يدوي', operation: r.operation || null, party: r.party, party_name: name(r.party), base: r.net, rate: r.vat_rate, vat: r.vat }); }
   return out;
 }
