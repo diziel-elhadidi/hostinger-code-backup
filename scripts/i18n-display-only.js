@@ -29,7 +29,10 @@ const CHECKS = [
   { id: 'switch', re: new RegExp(String.raw`\bswitch\s*\(\s*${TR}\s*\(`, 'g'), why: 'ترجمة في switch' },
   { id: 'case', re: new RegExp(String.raw`\bcase\s+${TR}\s*\(`, 'g'), why: 'ترجمة في case' },
   { id: 'sql', re: new RegExp(String.raw`(?:INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|WHERE|VALUES|SELECT)[^;'"\n]{0,120}${TR}\s*\(`, 'gi'), why: 'ترجمة جوه استعلام SQL' },
-  { id: 'key', re: new RegExp(String.raw`\[\s*${TR}\s*\(`, 'g'), why: 'ترجمة كمفتاح كائن' },
+  // UJ-I18N-DISPLAY (2026-12-22): القاعدة القديمة كانت بتلقط `[tr('x'), tr('y')].map(..)` — دي مصفوفة
+  // تسميات للعرض مش مفتاح كائن. المفتاح الحقيقي هو `obj[tr('x')]` أو `{ [tr('x')]: v }` — يعني القوس
+  // بيتفتح بعد اسم/قوس/علامة اقتباس أو بعد `{`، مش بعد فاصلة أو بداية تعبير.
+  { id: 'key', re: new RegExp(String.raw`(?:[\w\)\]'"\}]|\{)\s*\[\s*${TR}\s*\(`, 'g'), why: 'ترجمة كمفتاح كائن' },
 ];
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'site-preview', 'site-preview-v1', 'prerender', 'vendor', 'test', 'scripts', 'i18n', 'backups', 'backup', 'data', 'docs']);
