@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 94801,
+   "ui": 94883,
    "enum": 1
   },
   "counts": {
@@ -102120,6 +102120,416 @@
   "ui.94800": {
    "ar": "المقطورة في جدول trailers ومربوطة بالشاحنة",
    "en": "The trailer is in the trailers table and is linked to the truck",
+   "src": "ui"
+  },
+  "ui.94801": {
+   "ar": "البوليصة الإلكترونية للنقلة، وكود التحقق في bols.verify_code",
+   "en": "The trip's electronic waybill, and the verification code in bols.verify_code",
+   "src": "ui"
+  },
+  "ui.94802": {
+   "ar": "عروض الموردين في supplier_quotes وعروض العملاء في sales_quotes",
+   "en": "Supplier quotes in supplier_quotes and customer quotes in sales_quotes",
+   "src": "ui"
+  },
+  "ui.94803": {
+   "ar": "لا جدول فواتير مستقل: الفاتورة تُخزَّن كمستند بنوع invoice، والتحصيل في ledger، ورقم الفاتورة في installments.invoice_no",
+   "en": "No separate invoices table: the invoice is stored as a document of type invoice, the collection in ledger, and the invoice number in installments.invoice_no",
+   "src": "ui"
+  },
+  "ui.94804": {
+   "ar": "مستودع المستندات؛ ومرفقات القرارات في dec_proofs",
+   "en": "The documents repository; and the decisions' attachments in dec_proofs",
+   "src": "ui"
+  },
+  "ui.94805": {
+   "ar": "حساب الدخول في users.employee (كود الموظف)",
+   "en": "The sign-in account in users.employee (the employee code)",
+   "src": "ui"
+  },
+  "ui.94806": {
+   "ar": "قرارات الأقسام في dept_decisions، وتوثيق القرار في dec_proofs",
+   "en": "Department decisions in dept_decisions, and the decision documentation in dec_proofs",
+   "src": "ui"
+  },
+  "ui.94807": {
+   "ar": "ملف أو لينك أو رقم عملية أو ملاحظة، مربوط بكود القرار",
+   "en": "A file or a link or a transaction number or a note, linked to the decision code",
+   "src": "ui"
+  },
+  "ui.94808": {
+   "ar": "شكوى جديدة:",
+   "en": "A new complaint:",
+   "src": "ui"
+  },
+  "ui.94809": {
+   "ar": "اقتراح جديد:",
+   "en": "A new suggestion:",
+   "src": "ui"
+  },
+  "ui.94810": {
+   "ar": "بيانات العرض موجودة بالفعل. امسحها أولًا إن أردت إعادة زرعها.",
+   "en": "The demo data already exists. Erase it first if you want to reseed it.",
+   "src": "ui"
+  },
+  "ui.94811": {
+   "ar": "وضع العرض مسموح (demo_allow=1). اقفله بعد أول عميل حقيقي: setSetting(\"demo_allow\",\"0\")",
+   "en": "Demo mode is allowed (demo_allow=1). Close it after the first real customer: setSetting(\"demo_allow\",\"0\")",
+   "src": "ui"
+  },
+  "ui.94812": {
+   "ar": "عربون حجز مستحق",
+   "en": "A booking deposit due",
+   "src": "ui"
+  },
+  "ui.94813": {
+   "ar": "اختار حركة التحصيل اللي الإيصال بيتسجل عليها",
+   "en": "Choose the collection movement the receipt is recorded on",
+   "src": "ui"
+  },
+  "ui.94814": {
+   "ar": "مبلغ الإيصال لازم يكون أكبر من صفر",
+   "en": "The receipt amount must be greater than zero",
+   "src": "ui"
+  },
+  "ui.94815": {
+   "ar": "الإيصال ملغى بالفعل",
+   "en": "The receipt is already cancelled",
+   "src": "ui"
+  },
+  "ui.94816": {
+   "ar": "غير مسموح لك بإزالة هذا المسؤول",
+   "en": "You are not allowed to remove this responsible person",
+   "src": "ui"
+  },
+  "ui.94817": {
+   "ar": "دخول من جهاز جديد إلى حسابك",
+   "en": "A sign-in from a new device to your account",
+   "src": "ui"
+  },
+  "ui.94818": {
+   "ar": "دخل حسابك من جهاز جديد:",
+   "en": "Your account was signed into from a new device:",
+   "src": "ui"
+  },
+  "ui.94819": {
+   "ar": ". إن لم تكن أنت، غيّر كلمة السر فورًا وامنع الجهاز من «أجهزتي».",
+   "en": ". If it was not you, change the password right away and block the device from «My devices».",
+   "src": "ui"
+  },
+  "ui.94820": {
+   "ar": "الخطة مجمّدة (${fp.frozen_ver}) نطاقها مقفول: ${chg.join('، ')}. الحالة والنسبة والإثباتات متاحة. فك التجميد الأول بقرار مرجعي",
+   "en": "The plan is frozen (${fp.frozen_ver}) and its scope is locked: ${chg.join(', ')}. The status, the percentage and the proofs are available. Unfreeze first with a reference decision",
+   "src": "ui"
+  },
+  "ui.94821": {
+   "ar": "القرار المرجعي ده",
+   "en": "This reference decision",
+   "src": "ui"
+  },
+  "ui.94822": {
+   "ar": ": اختار قرار ساري",
+   "en": ": choose a valid decision",
+   "src": "ui"
+  },
+  "ui.94823": {
+   "ar": "الخطة «${p.name}» مجمّدة (${p.frozen_ver} · ${String(p.frozen_at || '').slice(0, 10)}). فك التجميد الأول بقرار مرجعي (نمط التجميد: ${p.freeze_mode === 'full' ? 'كامل' : 'النطاق فقط'})",
+   "en": "The plan «${p.name}» is frozen (${p.frozen_ver} · ${String(p.frozen_at || '').slice(0, 10)}). Unfreeze first with a reference decision (sam",
+   "src": "ui"
+  },
+  "ui.94824": {
+   "ar": "حدد الخطوة",
+   "en": "Determine the step",
+   "src": "ui"
+  },
+  "ui.94825": {
+   "ar": "الحادث غير موجود",
+   "en": "The incident does not exist",
+   "src": "ui"
+  },
+  "ui.94826": {
+   "ar": "الإجراء جاري بالفعل",
+   "en": "The procedure is already in progress",
+   "src": "ui"
+  },
+  "ui.94827": {
+   "ar": "اكتب شركة التأمين",
+   "en": "Type the insurance company",
+   "src": "ui"
+  },
+  "ui.94828": {
+   "ar": "حالة مطالبة غير معروفة:",
+   "en": "An unknown claim status:",
+   "src": "ui"
+  },
+  "ui.94829": {
+   "ar": "القيمة المعلنة لازم تكون رقم أكبر من صفر",
+   "en": "The declared value must be a number greater than zero",
+   "src": "ui"
+  },
+  "ui.94830": {
+   "ar": "مبلغ المطالبة غير صحيح",
+   "en": "The claim amount is not correct",
+   "src": "ui"
+  },
+  "ui.94831": {
+   "ar": "المبلغ المسترد غير صحيح",
+   "en": "The refunded amount is not correct",
+   "src": "ui"
+  },
+  "ui.94832": {
+   "ar": "المسترد أكبر من المطالبة",
+   "en": "The refunded is greater than the claim",
+   "src": "ui"
+  },
+  "ui.94833": {
+   "ar": "طلب على رخصة غير مرفوعة",
+   "en": "A request on a licence that is not uploaded",
+   "src": "ui"
+  },
+  "ui.94834": {
+   "ar": "مستند ${attId} على النقلة ${opId} — لا رخصة مرفوعة.",
+   "en": "The document ${attId} on the trip ${opId} — no licence is uploaded.",
+   "src": "ui"
+  },
+  "ui.94835": {
+   "ar": "طلب فتح رخصة",
+   "en": "A licence opening request",
+   "src": "ui"
+  },
+  "ui.94836": {
+   "ar": "${u.name || u.username} طلب يفتح (${a.kind}) على النقلة ${op.code}.",
+   "en": "${u.name || u.username} requested opening (${a.kind}) on the trip ${op.code}.",
+   "src": "ui"
+  },
+  "ui.94837": {
+   "ar": "تمت الموافقة على فتح رخصة",
+   "en": "The licence opening was approved",
+   "src": "ui"
+  },
+  "ui.94838": {
+   "ar": "الطلب #${id} اتوافق عليه لمدة ${hours} ساعة.",
+   "en": "The request #${id} was approved for ${hours} hours.",
+   "src": "ui"
+  },
+  "ui.94839": {
+   "ar": "طلب الرخصة اترفض",
+   "en": "The licence request was rejected",
+   "src": "ui"
+  },
+  "ui.94840": {
+   "ar": "الطلب #${id} اترفض${b.note ? ': ' + String(b.note).slice(0, 120) : ''}.",
+   "en": "The request #${id} was rejected${b.note ? ': ' + String(b.note).slice(0, 120) : ''}.",
+   "src": "ui"
+  },
+  "ui.94841": {
+   "ar": "تم سحب إذن فتح الرخصة",
+   "en": "The licence opening permission was withdrawn",
+   "src": "ui"
+  },
+  "ui.94842": {
+   "ar": "الطلب #${id} اتسحب.",
+   "en": "The request #${id} was withdrawn.",
+   "src": "ui"
+  },
+  "ui.94843": {
+   "ar": "العارض المحمي للرخص والمستندات المحكومة بس",
+   "en": "The protected viewer for the licences and the governed documents only",
+   "src": "ui"
+  },
+  "ui.94844": {
+   "ar": "افتح الشاشة",
+   "en": "Open the screen",
+   "src": "ui"
+  },
+  "ui.94845": {
+   "ar": "افتح السجل",
+   "en": "Open the log",
+   "src": "ui"
+  },
+  "ui.94846": {
+   "ar": "APK العميل (برود)",
+   "en": "The customer APK (Prod)",
+   "src": "ui"
+  },
+  "ui.94847": {
+   "ar": "APK الموظفين (برود)",
+   "en": "The employees APK (Prod)",
+   "src": "ui"
+  },
+  "ui.94848": {
+   "ar": "APK الشريك (برود)",
+   "en": "The partner APK (Prod)",
+   "src": "ui"
+  },
+  "ui.94849": {
+   "ar": "سجل تجاري",
+   "en": "A commercial register",
+   "src": "ui"
+  },
+  "ui.94850": {
+   "ar": "بطاقة ضريبية",
+   "en": "A tax card",
+   "src": "ui"
+  },
+  "ui.94851": {
+   "ar": "رخصة سيارة",
+   "en": "A vehicle licence",
+   "src": "ui"
+  },
+  "ui.94852": {
+   "ar": "وثيقة تأمين",
+   "en": "An insurance document",
+   "src": "ui"
+  },
+  "ui.94853": {
+   "ar": "تعذر فك الصورة للفحص",
+   "en": "The image could not be decoded for checking",
+   "src": "ui"
+  },
+  "ui.94854": {
+   "ar": "الطباعة GET بس",
+   "en": "Printing is GET only",
+   "src": "ui"
+  },
+  "ui.94855": {
+   "ar": "نوع مستند غير معروف",
+   "en": "An unknown document type",
+   "src": "ui"
+  },
+  "ui.94856": {
+   "ar": "إثبات تسليم —",
+   "en": "Proof of delivery —",
+   "src": "ui"
+  },
+  "ui.94857": {
+   "ar": "سند العهدة غير موجود",
+   "en": "The custody note does not exist",
+   "src": "ui"
+  },
+  "ui.94858": {
+   "ar": "سند عهدة —",
+   "en": "A custody note —",
+   "src": "ui"
+  },
+  "ui.94859": {
+   "ar": "تصريح دخول —",
+   "en": "An entry permit —",
+   "src": "ui"
+  },
+  "ui.94860": {
+   "ar": "مستند جديد على الرحلة",
+   "en": "A new document on the trip",
+   "src": "ui"
+  },
+  "ui.94861": {
+   "ar": "السائق رفع (${kind}) على الرحلة ${o.code}.",
+   "en": "The driver uploaded (${kind}) on the trip ${o.code}.",
+   "src": "ui"
+  },
+  "ui.94862": {
+   "ar": "هذا المستند مرفوع من قبل على النقلة نفسها — استخدمنا المرفق نفسه.",
+   "en": "This document was already uploaded on the same trip — we used the same attachment.",
+   "src": "ui"
+  },
+  "ui.94863": {
+   "ar": "نسبة التوثيق بتاعت العربية المسندة ليك — الناقص بيتظبط مع الشركة قبل التحميل.",
+   "en": "The documentation share of the truck assigned to you — the missing is sorted out with the company before loading.",
+   "src": "ui"
+  },
+  "ui.94864": {
+   "ar": "«${labelOf(key)}» غير متحقق: ${vv.reason || 'قيمة غير مقبولة'}. صحّحه أو امسحه قبل الحفظ.",
+   "en": "«${labelOf(key)}» is not verified: ${vv.reason || 'an unacceptable value'}. Correct it or erase it before saving.",
+   "src": "ui"
+  },
+  "ui.94865": {
+   "ar": "«${labelOf(key)}» اتقرأ آليًا ومحتاج تأكيدك من الصورة قبل الحفظ. راجعه في الصورة وبعدين علّم عليه.",
+   "en": "«${labelOf(key)}» was read automatically and needs your confirmation from the photo before saving. Review it in the photo and then mark it.",
+   "src": "ui"
+  },
+  "ui.94866": {
+   "ar": "غلاف الصفحة",
+   "en": "The page cover",
+   "src": "ui"
+  },
+  "ui.94867": {
+   "ar": "16:9 — هيرو صفحة الهبوط",
+   "en": "16:9 — the landing page hero",
+   "src": "ui"
+  },
+  "ui.94868": {
+   "ar": "بطاقة الخدمة",
+   "en": "The service card",
+   "src": "ui"
+  },
+  "ui.94869": {
+   "ar": "4:3 — كارت الخدمة",
+   "en": "4:3 — the service card",
+   "src": "ui"
+  },
+  "ui.94870": {
+   "ar": "أيقونة",
+   "en": "An icon",
+   "src": "ui"
+  },
+  "ui.94871": {
+   "ar": "512×512 — بخلفية شفافة",
+   "en": "512×512 — with a transparent background",
+   "src": "ui"
+  },
+  "ui.94872": {
+   "ar": "مربعة للسوشيال",
+   "en": "Square for social",
+   "src": "ui"
+  },
+  "ui.94873": {
+   "ar": "1:1 — بوست سوشيال",
+   "en": "1:1 — a social post",
+   "src": "ui"
+  },
+  "ui.94874": {
+   "ar": "القراءة على الملف ما نجحتش:",
+   "en": "Reading the file did not succeed:",
+   "src": "ui"
+  },
+  "ui.94875": {
+   "ar": "حجم الملف أكبر من الحد المسموح (${mbTxt(limitFor(ext))} ميجا ${isVideo(ext) ? 'للفيديو' : 'للملفات'}). قلّل الحجم أو اضغط الفيديو وجرّب تاني.",
+   "en": "The file size is bigger than the allowed limit (${mbTxt(limitFor(ext))} MB ${isVideo(ext) ? 'for video' : 'for files'}). Reduce the size or comp",
+   "src": "ui"
+  },
+  "ui.94876": {
+   "ar": "نوع الملف (${ext || 'بدون امتداد'}) غير مسموح. المسموح: PDF، صور، Word، Excel، PowerPoint، فيديو، صوت، نص، ZIP.",
+   "en": "The file type (${ext || 'no extension'}) is not allowed. Allowed: PDF, images, Word, Excel, PowerPoint, video, audio, text, ZIP.",
+   "src": "ui"
+  },
+  "ui.94877": {
+   "ar": "الملف PDF من غير طبقة نص — اضغط «اقرأ المستند» لقراءته بالصور.",
+   "en": "The PDF has no text layer — press «Read the document» to read it as images.",
+   "src": "ui"
+  },
+  "ui.94878": {
+   "ar": "هذا التوكن يظهر مرة واحدة فقط. احفظه في الخزنة.",
+   "en": "This token appears only once. Save it in the vault.",
+   "src": "ui"
+  },
+  "ui.94879": {
+   "ar": "نسخة المقاس أكبر من ${Math.round(VARIANT_MAX_BYTES / MB)} ميجا.",
+   "en": "The variant size is bigger than ${Math.round(VARIANT_MAX_BYTES / MB)} MB.",
+   "src": "ui"
+  },
+  "ui.94880": {
+   "ar": "مقاس «${spec.title}» لازم يكون ${spec.w}×${spec.h} بالظبط (وصل ${dim.w}×${dim.h}).",
+   "en": "The «${spec.title}» size must be exactly ${spec.w}×${spec.h} (it arrived ${dim.w}×${dim.h}).",
+   "src": "ui"
+  },
+  "ui.94881": {
+   "ar": "الأصل SVG ويُحفظ كما هو — لا معاينة مضغوطة له.",
+   "en": "The original is SVG and is saved as it is — no compressed preview for it.",
+   "src": "ui"
+  },
+  "ui.94882": {
+   "ar": "حجم المعاينة أكبر من ${Math.round(VARIANT_MAX_BYTES / MB)} ميجا.",
+   "en": "The preview size is bigger than ${Math.round(VARIANT_MAX_BYTES / MB)} MB.",
    "src": "ui"
   }
  }
