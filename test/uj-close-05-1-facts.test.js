@@ -85,5 +85,13 @@ ok(/\.map\(\(\[l, v, k\]\) => \(\{ l, v, k: k \|\| '' \}\)\)/.test(PORTAL), 'ب�
 ok(/items: \(s\.breakdown \|\| \[\]\)/.test(PORTAL), 's.close.items = نفس بنود الفاتورة');
 ok(!/items:.*\.map\(.*(name|label|title|desc)/.test(PORTAL), 'مفيش إعادة تسمية للمفاتيح (name/label/title/desc) في s.close');
 
+
+// ---- ٧) state_code مع state (أمر main ٢٢ ديسمبر، وكيل التطبيقات) ----
+ok(/state_code: _dec === 'موافق' \? 'approved_by_client'/.test(PORTAL), 'state_code جوّه s.close جانب state');
+['approved_by_client', 'rejected_by_client', 'awaiting_client_approval', 'closed', 'settling'].forEach((c) => {
+  ok(new RegExp("'" + c + "'").test(PORTAL), 'الكود ' + c + ' موجود');
+});
+ok(/state: _dec === 'موافق'/.test(PORTAL), 'النص العربي state زي ما هو (توافق للخلف)');
+
 console.log('\n' + (fail === 0 ? 'ALL PASS' : 'FAILED') + ' — ' + pass + ' ✓ / ' + fail + ' ✗');
 process.exit(fail === 0 ? 0 : 1);
