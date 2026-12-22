@@ -123,7 +123,17 @@ function ownerTrucks(party) {
   }
 }
 // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
-function partyOf(code) { try { return D.db.prepare('SELECT code, name, kind, approval, status FROM parties WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } }
+// 2026-12-22 (build/SCHEMA-COLS-TRUTH): جدول parties ملهاش عمود kind — التصنيف بيتحسب من type
+// بنفس دالة partyroles.kindOfParty اللي بتحوّل «مالك فرد» → owner. عمود فاضي كان بيخلّي كل مالك ياخد 403.
+function partyOf(code) {
+  try {
+    const p = D.db.prepare('SELECT code, name, type, approval, status FROM parties WHERE code=?').get(String(code || '')) || null;
+    // 2026-12-22 (build/SCHEMA-COLS-TRUTH): parties ملهاش عمود kind — التصنيف بيتحسب من type
+    // بنفس partyroles.kindOfParty («مالك فرد» → owner). عمود فاضي كان بيخلّي كل مالك ياخد 403.
+    if (p) { try { p.kind = require('./partyroles').kindOfParty(p.type); } catch (e) { p.kind = ''; } }
+    return p;
+  } catch (e) { return null; }
+}
 
 // ---------- القراءة ----------
 function list(q) {

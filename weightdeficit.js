@@ -27,7 +27,7 @@ function check(opCode, by) {
   const code = String(opCode || '').trim();
   if (!code) return { ok: false, why: 'NO_CODE' };
   let o = null;
-  try { o = D.db.prepare('SELECT code, load_weight, unload_weight, client, truck, offer FROM operations WHERE code=?' + D.noTest('operations')).get(code); } catch (e) { return { ok: false, why: 'DB', error: e && e.message }; }
+  try { o = D.db.prepare('SELECT code, load_weight, unload_weight, truck, offer FROM operations WHERE code=?' + D.noTest('operations')).get(code); } catch (e) { return { ok: false, why: 'DB', error: e && e.message }; }
   if (!o) return { ok: false, why: 'NO_OP' };
   let tol = 0; try { tol = require('./weighmatch').tolOf(o); } catch (e) { tol = 0; }
   let hasShort = false;
