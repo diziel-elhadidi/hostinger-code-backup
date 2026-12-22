@@ -1102,6 +1102,10 @@ function prepare(e, input, u, existing, opts = {}) {
     // العميل الجديد ليس شرطًا لاعتماد العرض: اعتماده بعد الموافقة على عرض السعر وقبل التشغيل (بياناته الكاملة تُطلب عند التشغيل وليس عند التسعير)
     const apv = 'approval' in out ? out.approval : (existing ? existing.approval : null);
     if (full.status === 'تم الاتفاق' && (!existing || existing.status !== 'تم الاتفاق') && apv === AP.PENDING) throw bad('العرض ما زال ينتظر موافقة الإدارة. بعد الموافقة يتحول إلى أمر شغل.');
+    // UJ-RC-PRICE (قرار محمد ٢٢ ديسمبر ٢٠٢٦): العرض غير المعتمد مايتعرضش للعميل من الأساس.
+    // قبل كده كان في منع على «تم الاتفاق» بس، فالعميل ياخد «تم إرسال عرض السعر» من غير رقم،
+    // والطلب يوصله قبل ما حد يعتمده.
+    if ('status' in out) { const _pv = require('./pricevis').sendBlocked({ approval: apv }, out.status); if (_pv.blocked) throw bad(_pv.message); }
   }
   if (e === 'operations' && !existing && 'status' in out && ['جاري التنفيذ','تم التحميل','في الطريق','تم التسليم','مقفلة مالياً'].includes(String(out.status))) { out.status = ''; }   // 2026-12-11 (EX-000027): النقلة الجديدة تُنشأ بلا حالة حتى يكتمل الاعتماد المزدوج — كان الإنشاء يمنحها «جاري التنفيذ» وهي غير معتمدة
   if (e === 'operations' && existing && !AP.isApproved(existing) && 'status' in out && out.status !== 'ملغاة' && out.status !== existing.status) {   // DEV-302: لا تنفيذ قبل اكتمال الاعتماد (كان «جاري التنفيذ» مستثنى)
@@ -3910,7 +3914,8 @@ const SETTINGS_NOT_SAVED = [];
     try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١ مالي)
     if (!SC.moneyBoss(u)) throw forbid('اعتماد القيود لمدير الحسابات ومدير النظام فقط'); const r = D.getRow('ledger', p[1]); if (!r) throw nf('القيد غير موجود'); if (r.void === 'نعم') throw bad('القيد ملغى');
     if (r.review !== 'بانتظار الاعتماد') throw bad('القيد ليس بانتظار اعتماد');
-    if (String(r.created_by || '') === u.username) throw forbid('القيد الذي سجلته بنفسك يجب أن يعتمده شخص آخر (مدير الحسابات أو مدير النظام)');
+    // UJ-RC-SOD (قرار محمد 2026-12-22): فصل المهام منع — نفس القاعدة، منقولة لموديول واحد قابل للاختبار
+    require('./payduty').assertNotSelf(r, u);
     { const _mt = require('./moneytiers').check(u, (r.net != null ? r.net : r.total)); if (!_mt.ok) throw forbid(_mt.msg); }   // 2026-12-18: شرائح الاعتماد المعتمدة من محمد
     const b = await readBody(req); if (p[2] === 'approve') stepup(u, b); const note = String(b.note || b.reason || '').trim().slice(0, 300); if (p[2] === 'reject' && note.length < 3) throw bad('اكتب سبب الرفض');
     if (p[2] === 'approve' && r.operation && (r.type === 'فاتورة عميل' || M.PAY_C.includes(r.type))) { const o = K.computeAll().maps.ops.get(r.operation); if (o && !o._pod) throw bad(`العملية ${o.code} لا تزال بدون إثبات تسليم (POD) مرفوع — لا يمكن اعتماد تحصيل أو خصم من حساب العميل عليها قبل رفعه.`); }   // PH-04: دفاع إضافي وقت الاعتماد، للقيود اللي اتسجلت قبل الحارس ده
