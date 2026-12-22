@@ -102,5 +102,17 @@ const INVS = [{ plan: 'INS-0001', contract_ref: 'CTR-0001', party: 'CL-1', kind:
   const src = fs.readFileSync(process.env.JOURNAL_JS || path.join(__dirname, '..', 'journal.js'), 'utf8');
   ok(/install_ledger_mode/.test(src), '٦) القيود مربوطة بإعداد install_ledger_mode'); }
 
+// ٧) مصدر واحد للوضع: القيود بتقرا من installmode.plan() لو الموديول موجود، وإلا من settings بنفس الافتراضي
+{ const src = fs.readFileSync(process.env.JOURNAL_JS || path.join(__dirname, '..', 'journal.js'), 'utf8');
+  ok(/require\('\.\/installmode'\)/.test(src) && /IM\.plan\(\)/.test(src), '٧) journal بيقرا الوضع من installmode.plan()');
+  ok(/INSTALL_DEFAULT = 'invoice_on_contract'/.test(src), '٧) الافتراضي واحد في المكانين: invoice_on_contract');
+  MODE = 'off';
+  ok(J.installModeOf() === 'off', '٧) من غير installmode بيرجع لإعداد settings');
+  MODE = 'on_pay';
+  ok(J.installModeOf() === 'on_pay', '٧) وبيتّبع الإعداد لو مفيش installmode');
+  MODE = 'وضع-مش-معروف';
+  ok(J.installModeOf() === 'invoice_on_contract', '٧) أي قيمة غريبة بترجع للافتراضي مش بتوقف الدفتر');
+  MODE = 'off'; }
+
 console.log(fails ? ('\nFAILED: ' + fails) : '\nALL PASS');
 process.exit(fails ? 1 : 0);

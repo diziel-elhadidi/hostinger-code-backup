@@ -20,6 +20,16 @@ const ORDER = [KIND.inst_inv, KIND.inst_cn, KIND.inst_dn, KIND.inst_due, KIND.in
 //   invoice_on_contract = مدين العميل / دائن إيراد بالإجمالي وقت التعاقد + نقدية/عميل عند كل سداد
 //   on_due_and_pay = مدين عميل / دائن إيراد عند كل استحقاق + نقدية/عميل عند كل سداد
 // كل قيد متوازن بالبناء (مدين = دائن) ومفيش حذف ولا تعديل — الدفتر مشتق. أي قيد بتاريخ شهر مقفول مابيترحلش.
+// UJ-ILM-01 (توجيه Main ٢٢ ديسمبر): مصدر واحد لوضع قيود التقسيط — installmode.plan() اللي شاشة الإعدادات بتكتب فيه.
+// لو الموديول لسه مش مدموج على الفرع ده، بنرجع لإعداد settings بنفس الافتراضي invoice_on_contract (مفيش افتراضيين مختلفين).
+const INSTALL_MODES = ['on_pay', 'invoice_on_contract', 'on_due_and_pay', 'off'];
+const INSTALL_DEFAULT = 'invoice_on_contract';
+function installModeOf() {
+  try { const IM = require('./installmode'); if (IM && typeof IM.plan === 'function') { const m = String((IM.plan() || {}).mode || ''); if (INSTALL_MODES.includes(m)) return m; } } catch (e) { /* الموديول مش موجود على الفرع ده */ }
+  let v = ''; try { v = String((D.getSettings() || {}).install_ledger_mode || ''); } catch (e) { v = ''; }
+  return INSTALL_MODES.includes(v) ? v : INSTALL_DEFAULT;
+}
+
 function installmentEntries(plans, mode, opts) {
   if (!['on_pay', 'invoice_on_contract', 'on_due_and_pay'].includes(String(mode))) return [];   // off = مفيش أي قيد
   const o = opts || {}; const out = [];
@@ -141,7 +151,7 @@ function build(opts) {
   // UJ-INSTALL-LEDGER (قرار محمد ٢٢ ديسمبر — الخيار ب): الافتراضي invoice_on_contract = فاتورة واحدة بالإجمالي وقت
   // التعاقد + قيد لكل سداد. الإعداد install_ledger_mode للطوارئ بس (off يوقف القيود، والأوضاع التانية بدائل).
   try {
-    const _mode = String((D.getSettings() || {}).install_ledger_mode || 'invoice_on_contract');
+    const _mode = installModeOf();
     if (['on_pay', 'invoice_on_contract', 'on_due_and_pay'].includes(_mode)) {
       const _plans = D.db.prepare("SELECT code, party, total, currency, start_date, contract_at, contract_ref FROM installment_plans WHERE status<>'ملغي'").all().map((pl) => Object.assign({}, pl, {
         installments: D.db.prepare('SELECT seq, due_date, amount, paid_amount, paid_at FROM installments WHERE plan=? ORDER BY seq').all(pl.code) }));
@@ -203,4 +213,4 @@ async function route({ res, url, p, method, u, send, forbid }) {
   if (method === 'GET' && !p[1]) return send(res, 200, list(url, { showTest: u.role === 'admin' && (url.searchParams.get('show_test') === '1' || (url.searchParams.get('show_test') == null && (() => { try { const _un2 = String(u.username || '').toLowerCase(); const r2 = D.db.prepare('SELECT on_ FROM demo_pref WHERE username=?').get(_un2); return !!(r2 ? r2.on_ : ['elhadidi', 'admin'].includes(_un2)); } catch (e2) { return false; } })())) })), true;
   return false;
 }
-module.exports = { route, build, list, ACC, KIND , installmentEntries, trialBalance};
+module.exports = { route, build, list, ACC, KIND , installmentEntries, trialBalance, installModeOf};
