@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 94718,
+   "ui": 94801,
    "enum": 1
   },
   "counts": {
@@ -101705,6 +101705,421 @@
   "ui.94717": {
    "ar": "ليس أمرًا معروفًا — أقرب شيء لدي",
    "en": "It is not a known command — the closest thing I have",
+   "src": "ui"
+  },
+  "ui.94718": {
+   "ar": "تعذّر التسجيل في التدقيق — لن أنفّذ:",
+   "en": "The audit recording failed — I will not execute:",
+   "src": "ui"
+  },
+  "ui.94719": {
+   "ar": "سبب الرفض مطلوب (سيصل للعميل)",
+   "en": "The refusal reason is required (it reaches the customer)",
+   "src": "ui"
+  },
+  "ui.94720": {
+   "ar": "مدة التحميل والتفريغ متفق عليها، وأي انتظار يتجاوزها يُحسب بسعر اليوم المتفق عليه، وتأخير التحميل أو التفريغ بسبب العميل يُحسب ضمن مدة العقد.",
+   "en": "The loading and unloading period is agreed, and any waiting beyond it is calculated at the agreed day rate, and a loading or unloading delay caused by the customer",
+   "src": "ui"
+  },
+  "ui.94721": {
+   "ar": "لا تشمل أي مبلغ أو رسم أو غرامة أو ضريبة غير مذكورة صريحًا، وأي التزام أو تكلفة على الشركة لا يُفترض إلا بنص صريح في العقد أو ملحق موقّع.",
+   "en": "Does not include any amount, fee, fine or tax not explicitly mentioned, and any obligation or cost on the company is not assumed except by an explicit text in the contract",
+   "src": "ui"
+  },
+  "ui.94722": {
+   "ar": "التقسيط وسداد الأقساط",
+   "en": "Instalments and paying the instalments",
+   "src": "ui"
+  },
+  "ui.94723": {
+   "ar": "التقسيط اختياري وبيتعرض قبل أي دفع: النسبة، والإجمالي بعد النسبة، وعدد الأقساط، وقيمة القسط، والمقدم — والسعر تقديري لحد مراجعة الشحنة، ولو اتغيّر بتتعرض الخطة تاني على العميل بموافقته. القسط شهري بنفس اليوم من كل شهر، ولو اليوم مش موجود في الشهر يبقى آخر يوم فيه. سداد الأقساط لصالح الجهة الممولة وفق ما يُبلَّغ به العميل كتابيًا، وديزل وسيط تحصيل ومش جهة تمويل. التأخير عن تاريخ الاستحقاق أكتر من ٥ أيام يستحق تعويض تأخير بالنسبة المعلنة في عرض السعر على القسط المتأخر بس. السداد المبكر بدون غرامة، والإلغاء بعد السداد باسترداد من خلال بوابة الدفع.",
+   "en": "Instalments are optional and are shown before any payment: the percentage, the total after the percentage, the number of instalments, the instalment value, and the down payment — and the price is an estimate until",
+   "src": "ui"
+  },
+  "ui.94724": {
+   "ar": "وصف البضاعة والوزن والكمية والوجهة وبيانات المستلم، وأي خطأ فيها مسؤولية العميل.",
+   "en": "A description of the goods, the weight, the quantity, the destination and the consignee's data, and any error in them is the customer's liability.",
+   "src": "ui"
+  },
+  "ui.94725": {
+   "ar": "يُحظر أي بضاعة محظورة أو خطرة أو قابلة للاشتعال إلا بتصريح كتابي، والعميل مسؤول قانونيًا وماليًا عنها.",
+   "en": "Any forbidden, hazardous or flammable goods are prohibited except with a written permit, and the customer is legally and financially liable for them.",
+   "src": "ui"
+  },
+  "ui.94726": {
+   "ar": "إبلاغ العميل فورًا بأي حادث أو تأخير.",
+   "en": "Informing the customer immediately of any incident or delay.",
+   "src": "ui"
+  },
+  "ui.94727": {
+   "ar": "مسؤولية الشركة عن البضاعة محدودة بما هو مكتوب صريحًا وبسقف المسؤولية المتفق عليه، ومش مسؤولة عن التلف الناتج عن طبيعة البضاعة أو تعبئتها أو مستنداتها.",
+   "en": "The company's liability for the goods is limited to what is explicitly written and to the agreed liability cap, and it is not liable for damage resulting from the nature of the goods or their packaging or their documents.",
+   "src": "ui"
+  },
+  "ui.94728": {
+   "ar": "جدول التعطيل والإلغاء",
+   "en": "The downtime and cancellation schedule",
+   "src": "ui"
+  },
+  "ui.94729": {
+   "ar": "مدد السماح وأسعار التعطيل والانتظار ومعدلات الإلغاء هي نفسها المتفق عليها مع العميل عن نفس النقلة، وتُحدَّد من عرض السعر قبل التحميل. أي فرق بين جدول العميل وجدول التنفيذ لازم يكون مكتوبًا وموقّعًا قبل بدء النقلة، ومفيش فرق بيتطبق صامتًا. أي مبلغ خصمته الشركة من العميل بسبب تعطيل أو إلغاء يخص المنفذ يتحمله المنفذ بالكامل. أي فرق في الحساب يُراجع كتابيًا قبل أي خصم.",
+   "en": "The grace periods and the downtime and waiting prices and the cancellation rates are the same ones agreed with the customer for the same trip, and are determined from the price quote",
+   "src": "ui"
+  },
+  "ui.94730": {
+   "ar": "الإلغاء بإشعار كتابي قبل ١٥ يوم، وبعد التحميل يتحمل العميل التكاليف الفعلية، ويُحاسب المنفذ فعليًا حتى تاريخ الإنهاء.",
+   "en": "Cancellation with a written notice 15 days before, and after loading the customer bears the actual costs, and the actual operator is charged up to the termination date.",
+   "src": "ui"
+  },
+  "ui.94731": {
+   "ar": "لا يُسأل أي طرف عن تعطل بسبب قوة قاهرة خارجة عن إرادته، مع إشعار الطرف الآخر كتابيًا.",
+   "en": "Neither party is asked about a stoppage due to a force majeure beyond its control, with a written notice to the other party.",
+   "src": "ui"
+  },
+  "ui.94732": {
+   "ar": "تفاوض ودي ٣٠ يوم، وبعدها الجهة القضائية المختصة.",
+   "en": "A 30-day amicable negotiation, and after it the competent judicial authority.",
+   "src": "ui"
+  },
+  "ui.94733": {
+   "ar": "أي تعديل أو اتفاق على غير المكتوب لازم يكون كتابةً وموقّع من الطرفين، والاتفاقات الشفهية غير ملزمة.",
+   "en": "Any amendment or agreement other than what is written must be in writing and signed by both parties, and verbal agreements are not binding.",
+   "src": "ui"
+  },
+  "ui.94734": {
+   "ar": "التفويض غير موجود",
+   "en": "The authorisation does not exist",
+   "src": "ui"
+  },
+  "ui.94735": {
+   "ar": "الرد على التفويض من حق المفوَّض نفسه بس",
+   "en": "Replying to the authorisation is the authorised person's own right only",
+   "src": "ui"
+  },
+  "ui.94736": {
+   "ar": "حدد الطرف: client أو driver",
+   "en": "Determine the party: client or driver",
+   "src": "ui"
+  },
+  "ui.94737": {
+   "ar": "التفويض من حق العميل صاحب النقلة بس",
+   "en": "The authorisation is the right of the customer who owns the trip only",
+   "src": "ui"
+  },
+  "ui.94738": {
+   "ar": "التفويض من حق سواق النقلة بس",
+   "en": "The authorisation is the right of the trip's driver only",
+   "src": "ui"
+  },
+  "ui.94739": {
+   "ar": "اكتب اسم المفوَّض (٣ حروف على الأقل)",
+   "en": "Type the authorised person's name (at least 3 letters)",
+   "src": "ui"
+  },
+  "ui.94740": {
+   "ar": "مفيش حساب بالموبايل/اسم المستخدم ده",
+   "en": "There is no account with this mobile/username",
+   "src": "ui"
+  },
+  "ui.94741": {
+   "ar": "تفويض العميل لازم يكون لحد من إدارة التشغيل أو المالية",
+   "en": "The customer's authorisation must be to someone from the operations or finance management",
+   "src": "ui"
+  },
+  "ui.94742": {
+   "ar": "تفويض السواق لازم يكون لسواق تاني مسجّل",
+   "en": "The driver's authorisation must be to another registered driver",
+   "src": "ui"
+  },
+  "ui.94743": {
+   "ar": "تفويض عهدة بانتظار قبولك",
+   "en": "A custody authorisation waiting for your acceptance",
+   "src": "ui"
+  },
+  "ui.94744": {
+   "ar": "فوّضك تقر بالعهدة على النقلة",
+   "en": "Authorised you to acknowledge the custody on the trip",
+   "src": "ui"
+  },
+  "ui.94745": {
+   "ar": ". اقبل أو ارفض من شاشة النقلة.",
+   "en": ". Accept or reject from the trip screen.",
+   "src": "ui"
+  },
+  "ui.94746": {
+   "ar": "التفويض لسه بانتظار قبولك — اقبل التفويض الأول وبعدها تقدر تقر بالدفع.",
+   "en": "The authorisation is still waiting for your acceptance — accept the authorisation first and then you can acknowledge the payment.",
+   "src": "ui"
+  },
+  "ui.94747": {
+   "ar": "الإقرار ده للعميل صاحب النقلة أو اللي فوضه. مش حسابك.",
+   "en": "This acknowledgement is for the customer who owns the trip or the one he authorised. Not your account.",
+   "src": "ui"
+  },
+  "ui.94748": {
+   "ar": "مفيش عهدة على النقلة دي، فمفيش إقرار دفع.",
+   "en": "There is no custody on this trip, so there is no payment acknowledgement.",
+   "src": "ui"
+  },
+  "ui.94749": {
+   "ar": "العهدة بتتاخد في موقع التحميل — سجّل «وصلت للتحميل» الأول، وبعدها أقر بالدفع.",
+   "en": "The custody is taken at the loading place — record «I reached the loading» first, and then acknowledge the payment.",
+   "src": "ui"
+  },
+  "ui.94750": {
+   "ar": "إقرار الدفع مسجّل بالفعل في",
+   "en": "The payment acknowledgement is already recorded on",
+   "src": "ui"
+  },
+  "ui.94751": {
+   "ar": "التفويض لسه بانتظار قبولك — اقبل التفويض الأول وبعدها تقدر تقر بالاستلام.",
+   "en": "The authorisation is still waiting for your acceptance — accept the authorisation first and then you can acknowledge the receipt.",
+   "src": "ui"
+  },
+  "ui.94752": {
+   "ar": "الإقرار ده لسواق النقلة أو اللي فوضه. مش حسابك.",
+   "en": "This acknowledgement is for the trip's driver or the one he authorised. Not your account.",
+   "src": "ui"
+  },
+  "ui.94753": {
+   "ar": "مفيش عهدة على النقلة دي، فمفيش إقرار استلام.",
+   "en": "There is no custody on this trip, so there is no receipt acknowledgement.",
+   "src": "ui"
+  },
+  "ui.94754": {
+   "ar": "العهدة بتتاخد في موقع التحميل — سجّل «وصلت للتحميل» الأول، وبعدها أقر بالاستلام.",
+   "en": "The custody is taken at the loading place — record «I reached the loading» first, and then acknowledge the receipt.",
+   "src": "ui"
+  },
+  "ui.94755": {
+   "ar": "إقرار الاستلام مسجّل بالفعل في",
+   "en": "The receipt acknowledgement is already recorded on",
+   "src": "ui"
+  },
+  "ui.94756": {
+   "ar": "حدد accept: true للقبول أو false للرفض",
+   "en": "Set accept: true to accept or false to reject",
+   "src": "ui"
+  },
+  "ui.94757": {
+   "ar": "المسار الإلكتروني مقفول في الإعدادات: إقرار العميل الحالي ورقي موقّع.",
+   "en": "The electronic path is closed in the settings: the current customer acknowledgement is on signed paper.",
+   "src": "ui"
+  },
+  "ui.94758": {
+   "ar": "المسار الورقي مقفول في الإعدادات: إقرار العميل الحالي إلكتروني من التطبيق.",
+   "en": "The paper path is closed in the settings: the current customer acknowledgement is electronic from the app.",
+   "src": "ui"
+  },
+  "ui.94759": {
+   "ar": "الإعدادات بتقول الإقرار من المفوَّض بالنيابة بس.",
+   "en": "The settings say the acknowledgement is from the authorised person on behalf only.",
+   "src": "ui"
+  },
+  "ui.94760": {
+   "ar": "الإعدادات بتقول الإقرار من العميل نفسه بس.",
+   "en": "The settings say the acknowledgement is from the customer himself only.",
+   "src": "ui"
+  },
+  "ui.94761": {
+   "ar": "اكتب اسم اللي بيقر (العميل أو المفوَّض).",
+   "en": "Type the name of the one acknowledging (the customer or the authorised person).",
+   "src": "ui"
+  },
+  "ui.94762": {
+   "ar": "اكتب صفة المفوَّض (مدير / محاسب / مندوب…).",
+   "en": "Type the authorised person's role (manager / accountant / representative…).",
+   "src": "ui"
+  },
+  "ui.94763": {
+   "ar": "الإقرار الورقي لازم معاه رقم المستند الموقّع أو صورة مرفقة.",
+   "en": "The paper acknowledgement must come with the signed document number or an attached photo.",
+   "src": "ui"
+  },
+  "ui.94764": {
+   "ar": "مفيش سجل عهدة ساري على النقلة دي — سجّل العهدة الأول.",
+   "en": "There is no valid custody record on this trip — record the custody first.",
+   "src": "ui"
+  },
+  "ui.94765": {
+   "ar": "إقرار العميل على العهدة",
+   "en": "The customer's acknowledgement on the custody",
+   "src": "ui"
+  },
+  "ui.94766": {
+   "ar": "النقلة ${code}: ${name} أقر بدفع العهدة (${mode === 'paper' ? 'ورقي' : 'إلكتروني'}). ${g.ok ? 'بوابة التحرك من التحميل مفتوحة.' : 'البوابة لسه مقفولة على: ' + g.blocked.join('، ')}",
+   "en": "The trip ${code}: ${name} acknowledged paying the custody (${mode === 'paper' ? 'paper' : 'electronic'}). ${g.ok ? 'The move gate from loading is open.' : 'The gate is still closed on: ' + g.blocked.join(', ')}",
+   "src": "ui"
+  },
+  "ui.94767": {
+   "ar": "اكتب اسم المفوَّض.",
+   "en": "Type the authorised person's name.",
+   "src": "ui"
+  },
+  "ui.94768": {
+   "ar": "اكتب صفة المفوَّض.",
+   "en": "Type the authorised person's role.",
+   "src": "ui"
+  },
+  "ui.94769": {
+   "ar": "وقت التفويض مش تاريخ صحيح.",
+   "en": "The authorisation time is not a valid date.",
+   "src": "ui"
+  },
+  "ui.94770": {
+   "ar": "مفيش إقرار ساري للطرف ده.",
+   "en": "There is no valid acknowledgement for this party.",
+   "src": "ui"
+  },
+  "ui.94771": {
+   "ar": "اكتب سبب إلغاء الإقرار.",
+   "en": "Type the reason for cancelling the acknowledgement.",
+   "src": "ui"
+  },
+  "ui.94772": {
+   "ar": "المسار الافتراضي الحالي مؤقت لحد قرار محمد. المسارين شغالين، والتبديل من الإعدادات بدون كود.",
+   "en": "The current default path is temporary until Mohamed's decision. Both paths work, and switching is from the settings without code.",
+   "src": "ui"
+  },
+  "ui.94773": {
+   "ar": "سجل عهدة ساري على النقلة",
+   "en": "A valid custody record on the trip",
+   "src": "ui"
+  },
+  "ui.94774": {
+   "ar": "مكان العهدة ووقتها مسجلين",
+   "en": "The custody place and its time are recorded",
+   "src": "ui"
+  },
+  "ui.94775": {
+   "ar": "إقرار السواق باستلام العهدة",
+   "en": "The driver's acknowledgement of receiving the custody",
+   "src": "ui"
+  },
+  "ui.94776": {
+   "ar": "تفويض بالنيابة (لو اللي أقر مفوَّض)",
+   "en": "An authorisation on behalf (if the one who acknowledged is authorised)",
+   "src": "ui"
+  },
+  "ui.94777": {
+   "ar": "إقرار العميل بدفع العهدة",
+   "en": "The customer's acknowledgement of paying the custody",
+   "src": "ui"
+  },
+  "ui.94778": {
+   "ar": "رخصة منتهية/غير مسجَّلة",
+   "en": "An expired/unrecorded licence",
+   "src": "ui"
+  },
+  "ui.94779": {
+   "ar": "الرقم القومي غير مسجل",
+   "en": "The national ID is not recorded",
+   "src": "ui"
+  },
+  "ui.94780": {
+   "ar": "لا صورة وجه معتمدة",
+   "en": "No approved face photo",
+   "src": "ui"
+  },
+  "ui.94781": {
+   "ar": "حساب موقوف",
+   "en": "A suspended account",
+   "src": "ui"
+  },
+  "ui.94782": {
+   "ar": "بيانات غير معتمدة",
+   "en": "Unapproved data",
+   "src": "ui"
+  },
+  "ui.94783": {
+   "ar": "ترخيص المركبة منتهٍ/غير مسجَّل",
+   "en": "The vehicle licence is expired/unrecorded",
+   "src": "ui"
+  },
+  "ui.94784": {
+   "ar": "مشغلات حذف مكسورة — النسخ الاحتياطي موقوف",
+   "en": "Broken delete triggers — the backup is stopped",
+   "src": "ui"
+  },
+  "ui.94785": {
+   "ar": "مشغل بنص بين تنصيص مزدوج، والحذف على جداولهم بيرمي no such column:",
+   "en": "A trigger with text inside double quotes, and the delete on their tables throws no such column:",
+   "src": "ui"
+  },
+  "ui.94786": {
+   "ar": ". الإصلاح: node ops/fix-dq-triggers.js <db> --apply. النسخ الاحتياطي موقوف لحد ما يتصلح.",
+   "en": ". The fix: node ops/fix-dq-triggers.js <db> --apply. The backup is stopped until it is fixed.",
+   "src": "ui"
+  },
+  "ui.94787": {
+   "ar": "طلبك وصل",
+   "en": "Your request arrived",
+   "src": "ui"
+  },
+  "ui.94788": {
+   "ar": "طلب النقل ${code} وصل للشركة ومحتاج مراجعة. هتلاقي حالته في «طلباتي».",
+   "en": "The transport request ${code} reached the company and needs a review. You will find its status in «My requests».",
+   "src": "ui"
+  },
+  "ui.94789": {
+   "ar": "طلبك ${code}${r.from_place ? ' من ' + r.from_place : ''}${r.to_place ? ' إلى ' + r.to_place : ''} اتوافق عليه، وبنشوف الشاحنة المناسبة.",
+   "en": "Your request ${code}${r.from_place ? ' from ' + r.from_place : ''}${r.to_place ? ' to ' + r.to_place : ''} was approved, and we are looking at the suitable truck.",
+   "src": "ui"
+  },
+  "ui.94790": {
+   "ar": "طلبك ${code} اتوافق عليه ومحتاج مراجعة من الشركة. هتلاقي حالته في «طلباتي».",
+   "en": "Your request ${code} was approved and needs a review from the company. You will find its status in «My requests».",
+   "src": "ui"
+  },
+  "ui.94791": {
+   "ar": "طلبك اترفض",
+   "en": "Your request was rejected",
+   "src": "ui"
+  },
+  "ui.94792": {
+   "ar": "طلبك ${code} اترفض${why ? ': ' + why : '.'}",
+   "en": "Your request ${code} was rejected${why ? ': ' + why : '.'}",
+   "src": "ui"
+  },
+  "ui.94793": {
+   "ar": "طلبك ${code} اتلغى. لو محتاج تنقل تاني اعمل طلب جديد أو كلم الشركة.",
+   "en": "Your request ${code} was cancelled. If you need to move again make a new request or talk to the company.",
+   "src": "ui"
+  },
+  "ui.94794": {
+   "ar": "سداد قسط",
+   "en": "An instalment payment",
+   "src": "ui"
+  },
+  "ui.94795": {
+   "ar": "فاتورة أقساط بالإجمالي وقت التعاقد",
+   "en": "An instalments invoice with the total at the contracting time",
+   "src": "ui"
+  },
+  "ui.94796": {
+   "ar": "تاريخ الاستحقاق غير صحيح",
+   "en": "The due date is not correct",
+   "src": "ui"
+  },
+  "ui.94797": {
+   "ar": "اكتب مسؤول تنفيذ القرار — القرار من غير مسؤول مش بيتنفذ.",
+   "en": "Type the person responsible for executing the decision — a decision with no responsible person is not executed.",
+   "src": "ui"
+  },
+  "ui.94798": {
+   "ar": "حدد تاريخ استحقاق التنفيذ.",
+   "en": "Determine the execution due date.",
+   "src": "ui"
+  },
+  "ui.94799": {
+   "ar": "نفس الجدول للعملاء والموردين والملاك — النوع في parties.type",
+   "en": "The same table for customers, suppliers and owners — the type in parties.type",
+   "src": "ui"
+  },
+  "ui.94800": {
+   "ar": "المقطورة في جدول trailers ومربوطة بالشاحنة",
+   "en": "The trailer is in the trailers table and is linked to the truck",
    "src": "ui"
   }
  }
