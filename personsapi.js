@@ -26,7 +26,8 @@ async function route(ctx) {
     if (!canWrite) throw forbid();
     const b = await readBody(req);
     // 2026-12-11: create() يرمي Error عاديًا بـstatus=400 — وبدون هذا التحويل يرد السيرفر 500 «خطأ داخلي» على جسم ناقص
-    let row; try { row = P.create(b, u.username); } catch (e) { if (e && e.status && Number(e.status) < 500) throw bad(e.message); throw e; }
+    // أمر-180: رسالة الناقص بتوصل بحالتها (422) وبكودها — مش 400 مبهم
+    let row; try { row = P.create(b, u.username); } catch (e) { if (e && e.status && Number(e.status) < 500) throw Object.assign(new Error(e.message), { status: e.status, code: e.code }); throw e; }
     return send(res, 200, { ok: true, person: { code: row.code, name: row.name, kind: row.kind } }), true;
   }
   if (method === 'POST' && p[1] && p[2] === 'link') {
