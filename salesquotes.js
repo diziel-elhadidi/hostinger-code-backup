@@ -22,7 +22,7 @@ const KIND = 'عرض سعر للعميل', KIND_OK = 'عرض سعر مقبول';
 const WRITE = ['admin', 'executive', 'sales'];
 const READ = [...WRITE];   // 2026-12-07 (إجابة محمد): المحاسب لا يرى عروض أسعار العملاء
 const BRANDS = {
-  SNT: { prefix: 'SNT-Q', label: 'SNT', name: 'الشبكة العنكبوتية للنقل البري', short: 'SNT', en: 'Spider Network Transportian', phone: '010 0019 2313', slogan: 'بأمان .. نوصل لأبعد نقطة' },
+  SNT: { prefix: 'SNT-Q', label: 'SNT', name: 'الشبكة العنكبوتية للنقل البري', short: 'SNT', en: 'Spider Network Transport', phone: '010 0019 2313', slogan: 'بأمان .. نوصل لأبعد نقطة' },
   DZ: { prefix: 'DZ-Q', label: 'ديزل', name: 'ديزل', short: 'Diziel', en: 'Diziel Land Transport', phone: '', slogan: 'نقل بري ونقل ثقيل' },
 };
 // بيانات البراند وقت العرض: ديزل يأخذ الاسم والتليفون من إعدادات الشركة
@@ -334,7 +334,7 @@ async function route(ctx) {
       D.db.prepare('UPDATE sales_quotes SET status=?, info=?, updated_at=? WHERE code=?').run(ST.review, JSON.stringify(info), D.now(), r.code);
       D.audit(u.username, 'review_request', 'sales_quotes', r.code, { lines: mis.length, reason: reason || undefined });
     });
-    try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title: 'عرض سعر محتاج مراجعة يدوية', body: (q.client_name || '') + ': ' + mis.length + ' خط لا قائمة له بنفس الوحدة.' + (reason ? ' ' + reason : ''), url: '/staff/#/squotes/' + encodeURIComponent(r.code), tag: 'sqrev-' + r.code }), { module: 'salesquotes', ref: 'sqrev-' + r.code }); } catch (e) { require('./notifyfail').record({ module: 'salesquotes', ref: 'sqrev-' + r.code }, e); }
+    try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title: 'عرض سعر محتاج مراجعة يدوية', body: (q.client_name || '') + ': ' + mis.length + ' خط لا قائمة له بنفس الوحدة.' + (reason ? ' ' + reason : ''), url: '/staff/#/squotes/' + encodeURIComponent(r.code), tag: 'sqrev-' + r.code , type: 'offers'}), { module: 'salesquotes', ref: 'sqrev-' + r.code }); } catch (e) { require('./notifyfail').record({ module: 'salesquotes', ref: 'sqrev-' + r.code }, e); }
     D.bump(); return send(res, 200, { ok: true, status: ST.review, lines: mis.length }), true;
   }
   if (act === '') {

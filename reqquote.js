@@ -75,6 +75,7 @@ function serve(p, method, c) {
     const trucks = Math.max(1, Number(b.trucks_needed) || 1);
     const qty = cl(b.quantities, 80) || (tons ? tons + ' طن' : '');
     if (listOf(code).filter(q => !q.decided_at && q.status !== 'ملغي').length >= 10) throw bad('عندك ١٠ طلبات عروض مفتوحة. استنى الردود الأول.');
+    require('./clienttrucktypes').assertClientTruckType(b.truck_type, bad);   // CLIENT-TRUCK-TYPES-SERVER-GUARD — طلب عرض جديد برضه
     const info = D.db.prepare("INSERT INTO client_contracts (party_code,kind,from_place,to_place,cargo,quantities,trucks_count,truck_type,notes,status,price,price_cur,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,NULL,NULL,?)")
       .run(code, 'quote', from, to, cargo, qty, trucks, cl(b.truck_type, 60), cl(b.notes, 300), 'قيد التسعير', D.now());
     D.audit(u.username, 'quote_req_create', 'client_contracts', String(info.lastInsertRowid), { from, to });

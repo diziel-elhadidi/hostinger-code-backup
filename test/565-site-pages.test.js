@@ -43,7 +43,7 @@ const served = new Set(['/', '/download', '/#login', '/#signup']);
 const meta = SERVER.match(/const SPA_META = \{([\s\S]*?)\n  \};/);
 if (meta) for (const m of meta[1].matchAll(/'(\/[a-z-]*)':/g)) served.add(m[1]);
 for (const f of fs.readdirSync(path.join(ROOT, 'public'))) if (/\.html$/.test(f)) served.add('/' + f);
-for (const m of SERVER.matchAll(/pth === '(\/[^']*)' \? '([^']+)'/g)) { const t = m[2].replace(/^\//, ''); if (fs.existsSync(path.join(ROOT, 'public', t))) served.add(m[1]); }
+for (const m of SERVER.matchAll(/(?:pth|pthN) === '(\/[^']*)' \? '([^']+)'/g)) { const t = m[2].replace(/^\//, ''); if ((fs.existsSync(path.join(ROOT, 'public', t)) || fs.existsSync(path.join(ROOT, 'templates', 'legal', t)))) served.add(m[1]); }
 ok(served.size >= 10, 'قايمة المسارات المخدومة', served.size);
 
 // نفس ترتيب التنقل بتاع الموقع (من SITE_NAV في app.js) — الصفحات ما تخرجش عنه
@@ -60,7 +60,7 @@ for (const p of PAGES) {
   ok(/<title>[^<]{8,}<\/title>/.test(html), 'عنوان الصفحة موجود: ' + p);
   const desc = (html.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
   ok(desc.length >= 60 && desc.length <= 220, 'وصف الصفحة مناسب الطول: ' + p, desc.length);
-  ok(html.indexOf('rel="canonical" href="https://diziel.app/' + p + '"') > 0, 'كانونيكال صح: ' + p);
+  ok(html.indexOf('rel="canonical" href="https://diziel.com/' + p + '"') > 0, 'كانونيكال صح: ' + p);   // SITE-GENERATOR-CANONICAL: .com هو الصح
   ok(/<html lang="ar" dir="rtl">/.test(html), 'اللغة والاتجاه: ' + p);
   ok(html.indexOf('class="dz-top"') > 0 && html.indexOf('class="dz-foot') > 0, 'نفس هيدر وفوتر الموقع: ' + p);
   ok(html.indexOf('/site-pages.css') > 0 && html.indexOf('/style.css') > 0, 'بيستخدم ستايل الموقع: ' + p);
@@ -89,7 +89,7 @@ for (const p of PAGES) {
 }
 
 // ---------- ٣) المسارات والربط ----------
-for (const p of PAGES) ok(new RegExp("pth === '/" + p + "' \\? '/" + p + "\\.html'").test(SERVER), 'السيرفر بيوصل /' + p + ' على الملف');
+for (const p of PAGES) ok(new RegExp("(?:pth|pthN) === '/" + p + "' \\? '/" + p + "\\.html'").test(SERVER), 'السيرفر بيوصل /' + p + ' على الملف');
 ok(/res\.writeHead\(301, \{ Location: '\/' \+ _sp\[1\] \}\)/.test(SERVER), 'الشرطة الأخيرة بتتحول لغيرها (301)');
 
 console.log(fails ? '\nFAILED 565 — ' + fails + ' فحص' : '\nOK 565 — ٧ صفحات سليمة ومربوطة');

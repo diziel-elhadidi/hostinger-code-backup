@@ -210,7 +210,7 @@
     ['load', 'unload'].forEach((side) => on('b-' + side, async (ev) => {
       const btn = ev.currentTarget; const gEl = document.getElementById('g-' + side); const tEl = document.getElementById('t-' + side); const xEl = document.getElementById('x-' + side); const f = document.getElementById('f-' + side).files[0];
       const gross = gEl ? gEl.value : '', tare = tEl ? tEl.value : '', only = xEl ? xEl.value : '';
-      if (!f) return toast('صورة الميزان إجباري�� مع كل وزن', true);
+      if (!f) return toast('صورة الميزان إجبارية مع كل وزن', true);
       const body = { code, side };
       if (gross !== '' || tare !== '') { if (gross === '' || tare === '') return toast('اكتب القائم والفارغ معاً', true); body.gross = Number(gross); body.tare = Number(tare); }
       else if (only !== '') { body.net = Number(only); }

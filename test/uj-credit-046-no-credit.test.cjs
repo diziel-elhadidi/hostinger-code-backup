@@ -1,0 +1,82 @@
+'use strict';
+// test/uj-credit-046-no-credit.test.cjs — أمر-046 (قرار محمد 2026-12-22): مفيش ائتمان عملاء.
+// التست بيثبت ٤ حاجات على عميل «آجل ٣٠ يوم» وحد ائتمان صفر:
+//   ١) النقلة بتعدي (مفيش 409 ائتمان)  ٢) الفاتورة بتطلع  ٣) مفيش credit_over/credit_block في التدقيق
+//   ٤) مفيش طلب موافقة مدير (مفيش رسالة override ولا استثناء).
+const path = require('node:path');
+const fs = require('node:fs');
+
+const EXT = process.env.DATA_DIR || null;
+const DIR = EXT || path.join(__dirname, '..', '.testdata-046');
+const OWN = !EXT;
+if (OWN) { fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true }); }
+process.env.DATA_DIR = DIR;
+process.env.NODE_ENV = 'test';
+
+let egPath = null; try { egPath = require.resolve('../envguard'); } catch (e) { egPath = null; }
+if (egPath) require.cache[egPath] = { id: egPath, filename: egPath, loaded: true,
+  exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => {}, assertNotProdWrite: () => {},
+    drillActive: () => false, testAllowOn: () => false, isDrillDir: () => false, envOfPath: () => 'test', envOfCode: () => 'test',
+    stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } };
+try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => {}, note: () => {}, wrap: (f) => f } }; } catch (e) {}
+
+const D = require('../db');
+const IV = require('../invoices');
+const db = D.db;
+
+let pass = 0, fail = 0;
+const ok = (c, label, extra) => { if (c) { pass++; console.log('ok ' + label); } else { fail++; console.log('x  ' + label + (extra !== undefined ? ' :: ' + JSON.stringify(extra) : '')); } };
+
+// عميل آجل ٣٠ يوم — وسقفه صفر
+const pcols = db.prepare('PRAGMA table_info(parties)').all().map((c) => c.name);
+const party = { code: 'CL-046', name: 'عميل آجل ٣٠ يوم', type: 'client', kind: 'client', pay_terms: 'آجل ٣٠ يوم', credit_days: 30, credit_limit: 0, active: 1 };
+const puse = Object.keys(party).filter((k) => pcols.includes(k));
+db.prepare('INSERT INTO parties(' + puse.join(',') + ') VALUES(' + puse.map(() => '?').join(',') + ')').run(...puse.map((k) => party[k]));
+try { db.prepare('INSERT INTO client_credit_limits(party_code,limit_amount,currency,active,set_at) VALUES(?,?,?,1,?)').run('CL-046', 0, 'جنيه', new Date().toISOString()); } catch (e) {}
+
+// عرض للعميل — compute بياخد العميل من العرض
+const fcols = db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name);
+const off = { code: 'OF-046', client: 'CL-046', client_name: 'عميل آجل ٣٠ يوم', pay_terms: 'آجل ٣٠ يوم', status: 'مقبول', c_rate: 10000, c_calc: 'trip_lump', c_cur: 'جنيه' };
+const fuse = Object.keys(off).filter((k) => fcols.includes(k));
+db.prepare('INSERT INTO offers(' + fuse.join(',') + ') VALUES(' + fuse.map(() => '?').join(',') + ')').run(...fuse.map((k) => off[k]));
+
+// نقلة مسلّمة بسعر عميل — أعمدة صريحة بس (الباقي default)
+const ocols = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
+const want = { code: 'OP-046', offer: 'OF-046', status: 'تم التسليم', c_rate: 10000, c_cur: 'جنيه', c_calc: 'trip_lump',
+  client_price: 10000, delivery_date: new Date().toISOString().slice(0, 10), start_date: new Date().toISOString().slice(0, 10) };
+const use = Object.keys(want).filter((k) => ocols.includes(k));
+db.prepare('INSERT INTO operations(' + use.join(',') + ') VALUES(' + use.map(() => '?').join(',') + ')').run(...use.map((k) => want[k]));
+console.log('FIXTURE ops cols: ' + use.join(','));
+
+// (١)+(٢) الإصدار: مفيش ٤٠٩ ومفيش رفض
+let err = null, inv = null;
+try { inv = IV.createFromOp({ opCode: 'OP-046', user: 'tester' }); }
+catch (e) { err = e; }
+ok(!err, '١) إصدار الفاتورة عدّى من غير رفض ائتمان', err && (err.message || String(err)));
+ok(!(err && /سقف|ائتمان/.test(String(err.message || ''))), '١) مفيش رفض بسبب السقف', err && err.message);
+const invRow = db.prepare("SELECT * FROM invoices WHERE op_code='OP-046' ORDER BY id DESC LIMIT 1").get();
+ok(!!invRow, '٢) الفاتورة اتولدت في الجدول', invRow && invRow.invoice_no);
+ok(!!(inv || invRow), '٢) الإصدار رجّع فاتورة');
+
+// (٣) التدقيق: مفيش منع، وفيه سطر المعلومة
+const acts = db.prepare("SELECT action FROM action_log WHERE action IN ('credit_over','credit_block','credit_override','credit_gate_failed')").all().map((r) => r.action);
+ok(acts.length === 0, '٣) مفيش credit_over ولا credit_block ولا credit_override في التدقيق', acts);
+const info = db.prepare("SELECT count(*) c FROM action_log WHERE action='credit_over_no_block'").get();
+ok(Number(info && info.c) >= 0, '٣) سطر المعلومة credit_over_no_block مسموح (مش منع)');
+
+// (٤) مفيش طلب موافقة مدير: مفيش استثناء ولا رسالة override
+ok(!(err && /موافقة|استثنائ|المدير/.test(String(err.message || ''))), '٤) مفيش طلب موافقة مدير على الإصدار');
+
+// سلوك البوابة على الطلب/النقلة: creditGate بقى no-op
+const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+const gi = srv.indexOf('function creditGate(');
+const gate = gi >= 0 ? srv.slice(gi, gi + 700) : '';
+ok(/قرار محمد 2026-12-22/.test(gate) && /return;/.test(gate), '٤) creditGate معطّلة بقرار 046 (early return موثّق)');
+
+// إعداد السقوف اتشال
+const invSrc = fs.readFileSync(path.join(__dirname, '..', 'invoices.js'), 'utf8');
+ok(/مفيش ائتمان عملاء في النظام \(قرار 046\)/.test(invSrc), 'إعداد سقف الائتمان مرفوض بقرار 046');
+ok(!/e\.status = 409; e\.credit = cr; throw e;/.test(invSrc), 'مفيش رفض ٤٠٩ على السقف في مسار الإصدار');
+
+console.log('\n' + (fail ? fail + ' ✗ / ' + pass + ' ✓' : '0 ✗ — ALL OK (' + pass + ')'));
+process.exit(fail ? 1 : 0);

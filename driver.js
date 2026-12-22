@@ -53,7 +53,7 @@ const tripView = (c, o, pl) => { const of_ = c.maps.off.get(o.offer) || {}; cons
   let cc = []; try { cc = o.custody_confirms ? JSON.parse(o.custody_confirms) : []; } catch {}
   return { code: o.code, truck: o.truck || '', truck_plate: ((c && c.maps && c.maps.trk && c.maps.trk.get(o.truck)) || {}).head_plate || '', start_date: o.start_date, from_place: o.from_place || '', to_place: o.to_place || '', from_place_name: (_fp && _fp.name) || o.from_place || '', to_place_name: (_tp && _tp.name) || o.to_place || '', from_lat: _fp && _fp.lat != null ? _fp.lat : null, from_lng: _fp && _fp.lng != null ? _fp.lng : null, to_lat: _tp && _tp.lat != null ? _tp.lat : null, to_lng: _tp && _tp.lng != null ? _tp.lng : null, cargo: of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate || '', status: st, stage: i, stage_no: dno, stage_index: didx, driver_stages: dlist, cancelled: o.status === 'ملغاة', next: i >= 0 && i < STAGES.length - 1 ? STAGES[i + 1] : null, delivery_date: o.delivery_date || null, pod: o._pod || 0, can_pod: podOk(o), waiting_client: !!(o.client_ok && o.client_ok !== 'موافق'),
     has_custody: (o.has_custody === 'نعم' || +o.c_custody > 0 || +o.s_custody > 0) ? 'نعم' : 'لا', custody_required: custReq(o), custody_confirmed: custOk(o), custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], custody_state: (() => { try { return CF.summary(o.code); } catch (e) { return null; } })(), need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (o.need_waybill === 'نعم' ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null,
-    det: K.detView(o, 'supplier', false, true), calc: K.calcView(o), stageEventsActive: (() => { try { const _D = require('./driver-stage-events'); _D.ensureSchema(D.db); return _D.isActive(D.db, o.code); } catch (e) { return false; } })() }; };
+    det: (() => { try { return require('./dwell').driverDet(o); } catch (e) { return K.detView(o, 'supplier', false, true); } })(), calc: K.calcView(o), stageEventsActive: (() => { try { const _D = require('./driver-stage-events'); _D.ensureSchema(D.db); return _D.isActive(D.db, o.code); } catch (e) { return false; } })() }; };
 // 2026-12-16 (main): بيانات حساب السائق بنفس شكل portal/me بالحرف — التطبيق يقرأ profile/party/security
 // فمش بيفرق بين المسارين، والسواق مالوش صف في parties فمسار البوابة بيرفضه.
 function driverMe(u) {
@@ -194,9 +194,24 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (cur.client_ok && cur.client_ok !== 'موافق') throw bad(cur.client_ok === 'مرفوض' ? 'العميل رفض الشاحنة. انتظر تعليمات الشركة.' : 'الرحلة في انتظار موافقة العميل على الشاحنة.');
 
       // سجل عهدة ساري · مكان ووقت العهدة · إقرار السواق · تفويض لو اللي أقر مفوَّض · إقرار العميل
-      if (to === 'في الطريق') { const _g = CF.gate(cur.code); if (!_g.ok) { const _first = _g.conditions.find((x) => !x.ok) || {};
+      if (to === 'في الطريق') {
+        // 2026-12-22: بوابة العهدة من custodyack (قرار محمد ١٩ ديسمبر: إقرار مزدوج — العميل أقر بالدفع والسواق أقر بالاستلام).
+        // custodyack كانت موجودة ومربوطة في التيست ومحدش بيستخدمها في مسار السواق؛ البوابة القديمة كانت custodyflow لوحدها.
+        const _caRow = D.db.prepare('SELECT * FROM operations WHERE code=?').get(cur.code) || cur;
+        if (!require('./custodyack').bothOk(_caRow)) {
+          const _miss = require('./custodyack').missingSide(_caRow);
+          const _e = bad('مش هتتحرك من التحميل قبل إقرار الطرفين. الناقص: ' + _miss + '.');
+          _e.extra = { need_custody_confirm: true, custody_missing: _miss, code: cur.code, stage: 'قبل التحرك' };
+          throw _e;
+        }
+        const _g = CF.gate(cur.code); if (!_g.ok) { const _first = _g.conditions.find((x) => !x.ok) || {};
         const _msg = _first.key === 'driver_ack' ? 'أكّد استلام العهدة الأول، وبعدها تقدر تتحرك. اضغط «أكدت استلام العهدة» في نفس الشاشة.' : ('مش هتتحرك من التحميل قبل شروط بوابة العهدة: ' + _g.blocked.join(' · '));
         const e = bad(_msg); e.extra = { custody_gate: _g, need_custody_confirm: _first.key === 'driver_ack', code: cur.code, stage: 'قبل التحرك' }; throw e; } }
+      // UJ-MOVE-GATE-WIRE (2026-12-22): مسار السائق كان بيعدي من غير بوابة المقدم — نفس الحارس المشترك
+      // اللي على مسار الإدارة في stages.js، مش نسخة تانية من المنطق.
+      if (to === 'في الطريق') require('./paygate').guardMove(cur.code, u, b);
+      // UJ-LOAD-GATE-WIRE: نفس بوابة الدفع قبل «تم التحميل» — مسار السائق كان بيعدي من غيرها
+      if (to === 'تم التحميل') require('./paygate').guard(cur.code, u, b);
       // بند 494 (2026-12-17): مفيش «تم التحميل» من غير سعر عميل محسوب — حاجز عند المصدر
       if (to === 'تم التحميل' && K.clientTotal(cur) == null) { const e = bad('سعر العميل مش محسوب على الرحلة دي. مش هينفع تتسجل «تم التحميل» قبل ما التسعير يتحدد. كلّم التسعير أو غرفة التشغيل.'); e.extra = { need_client_price: true, code: cur.code, stage: 'تم التحميل' }; throw e; }
       // 2026-12-19 (مراجعة أمنية — بند ٩): المسار القديم كان بيسجل «تم التسليم» بلا إثبات — نفس بوابة المراحل.
@@ -259,7 +274,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const id = Number(D.db.prepare('INSERT INTO driver_notes(operation,driver,note,at,by) VALUES(?,?,?,?,?)').run(o.code, d.code, note, D.now(), u.username).lastInsertRowid);
       D.audit(u.username, 'driver_note', 'operations', o.code, { id, note: note.slice(0, 200) });
       const NT = require('./notify');
-      NT.safe(() => { const ids = new Set(NT.staffExact(['ops_mgr', 'operations', 'admin'])); NT.notify([...ids], { title: 'ملاحظة من السواق', title_en: 'Note from the driver', body: `النقلة ${o.code}: ${note.slice(0, 120)}`, body_en: `Trip ${o.code}: ${note.slice(0, 120)}`, url: '/staff/#/operations/' + o.code, tag: 'dnote-' + id }); });
+      NT.safe(() => { const ids = new Set(NT.staffExact(['ops_mgr', 'operations', 'admin'])); NT.notify([...ids], { title: 'ملاحظة من السواق', title_en: 'Note from the driver', body: `النقلة ${o.code}: ${note.slice(0, 120)}`, body_en: `Trip ${o.code}: ${note.slice(0, 120)}`, url: '/staff/#/operations/' + o.code, tag: 'dnote-' + id , type: 'trip'}); });
       const _out = { ok: true, id }; IDM.save(u.id, 'driver/note', _ik, _out);
       return send(res, 200, _out), true;
     }
@@ -278,6 +293,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         // WP-09 (TRIP-09): إقرار استلام العهدة بعد التحميل يسجّل مرحلة العهدة (٩) في سجل الرحلة
         if (stage === 'بعد التحميل') { try { stage9 = SG.markCustody(o.code, { user: u.username, role: u.role, event_at: _at, reason: 'إقرار السائق باستلام العهدة بعد التحميل' }); } catch (e) {} } });
       CF.sync(o.code);
+      // 2026-12-22: نفس الإقرار يتسجل في custodyack (custody_driver_ack) — الإقرار المزدوج اللي بيتحقق منه البوابة.
+      try { require('./custodyack').driverAck({ op: o.code, user: u, note, photo_id: b.photo_id, ip: (req.socket && req.socket.remoteAddress) || null }); } catch (e) {}
       return send(res, 200, { ok: true, custody_confirms: list, stage9, ack: _ack ? { at: _ack.at, stage: _ack.stage, place: _ack.place } : null, gate: CF.gate(o.code) }), true;
     }
     if (p[1] === 'waybill' && method === 'POST') {
@@ -320,7 +337,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
             const ag = D.db.prepare('SELECT user_id FROM agents WHERE code=? AND user_id IS NOT NULL').get(agCode);
             if (ag) ids.add(ag.user_id);
           }
-          NT.notify([...ids], { title: 'تنبيه عجز وزن في الرحلة', title_en: 'Weight shortage alert', body: `النقلة ${o.code}: التحميل ${lw} طن، التفريغ ${uw} طن (عجز ${diff} طن).`, body_en: `Trip ${o.code}: load ${lw} t, unload ${uw} t (short by ${diff} t).`, url: '/staff/#/operations/' + o.code, tag: 'wdiff-' + o.code });
+          NT.notify([...ids], { title: 'تنبيه عجز وزن في الرحلة', title_en: 'Weight shortage alert', body: `النقلة ${o.code}: التحميل ${lw} طن، التفريغ ${uw} طن (عجز ${diff} طن).`, body_en: `Trip ${o.code}: load ${lw} t, unload ${uw} t (short by ${diff} t).`, url: '/staff/#/operations/' + o.code, tag: 'wdiff-' + o.code , type: 'trip'});
         });
       }
       return send(res, 200, { ok: true, load_weight: lw ?? null, unload_weight: uw ?? null, weight_diff: diff }), true;
@@ -376,7 +393,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
           return send(res, 200, { ok: true, id, status: 'active', self_approved: true }), true;
         }
         const ids = lkPartyUsers(party); const NT = require('./notify');
-        if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب ربط سائق', body: `${require('./notifytext').cleanName(d.name) || 'سواق'} طلب يتربط بالشاحنة ${t.head_plate || t.code}.`, url: '/client/#/drivers', tag: 'drvlink-' + id }));
+        if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب ربط سائق', body: `${require('./notifytext').cleanName(d.name) || 'سواق'} طلب يتربط بالشاحنة ${t.head_plate || t.code}.`, url: '/client/#/drivers', tag: 'drvlink-' + id , type: 'drivers'}));
         return send(res, 200, { ok: true, id }), true;
       }
       if (method === 'POST' && p[2] && p[3] === 'unlink') {   // السائق يطلب فك الربط
@@ -386,8 +403,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const busy = lkBusy(c, lk); const id = Number(D.db.prepare("INSERT INTO driver_unlinks(link,by_side,by_user,reason,status,admin_needed,created_at) VALUES(?,'driver',?,?, 'pending',?,?)").run(lk.id, u.username, reason, busy ? 1 : 0, D.now()).lastInsertRowid);
         D.audit(u.username, 'driver_unlink_request', 'drivers', d.code, { link: lk.id, truck: lk.truck, admin_needed: busy ? 1 : 0 });
         const NT = require('./notify');
-        if (busy) { const ids = NT.staffExact(['admin', 'ops_mgr']); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب فك ربط أثناء رحلة جارية', body: `${d.name} طلب فك الربط بالشاحنة ${lk.truck} وفيه رحلة جارية. القرار مستني موافقتك.`, url: '/staff/#/drivers', tag: 'drvunlink-' + id })); }
-        else { const ids = lkPartyUsers(lk.party); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب فك ربط', body: `${d.name} طلب فك الربط بالشاحنة ${lk.truck}: ${reason}`, url: '/client/#/drivers', tag: 'drvunlink-' + id })); }
+        if (busy) { const ids = NT.staffExact(['admin', 'ops_mgr']); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب فك ربط أثناء رحلة جارية', body: `${d.name} طلب فك الربط بالشاحنة ${lk.truck} وفيه رحلة جارية. القرار مستني موافقتك.`, url: '/staff/#/drivers', tag: 'drvunlink-' + id , type: 'drivers'})); }
+        else { const ids = lkPartyUsers(lk.party); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب فك ربط', body: `${d.name} طلب فك الربط بالشاحنة ${lk.truck}: ${reason}`, url: '/client/#/drivers', tag: 'drvunlink-' + id , type: 'drivers'})); }
         return send(res, 200, { ok: true, id, admin_needed: busy ? 1 : 0 }), true;
       }
       if (method === 'POST' && p[2] && p[3] === 'unlink-approve') {   // السائق يوافق على فك طلبه المالك
@@ -410,7 +427,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         D.db.prepare("UPDATE driver_links SET status='withdrawn', ended_by=?, ended_at=?, end_reason=? WHERE id=?").run(u.username, D.now(), 'سحبه السائق', r.id);
         D.audit(u.username, 'driver_link_withdraw', 'drivers', d.code, { id: r.id, truck: r.truck });
         const ids = lkPartyUsers(r.party); const NT = require('./notify');
-        if (ids.length) NT.safe(() => NT.notify(ids, { title: 'سائق سحب طلب الربط', body: `${d.name} سحب طلبه على الشاحنة ${r.truck}.`, url: '/client/#/drivers', tag: 'drvlink-' + r.id }));
+        if (ids.length) NT.safe(() => NT.notify(ids, { title: 'سائق سحب طلب الربط', body: `${d.name} سحب طلبه على الشاحنة ${r.truck}.`, url: '/client/#/drivers', tag: 'drvlink-' + r.id , type: 'drivers'}));
         return send(res, 200, { ok: true }), true;
       }
     }
@@ -488,6 +505,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (D.db.prepare('SELECT 1 FROM users WHERE username=?').get(phone)) throw require('./msgs').err('DRIVER_PHONE_TAKEN', { phone }, bad);
       const pw = PT.tempPassword(); const h = D.hashPw(pw);
       const id = D.db.prepare('INSERT INTO users(username,name,role,salt,hash,party,phone,must_change,active,created_at) VALUES(?,?,?,?,?,?,?,1,1,?)').run(phone, d.name, ROLE, h.salt, h.hash, d.code, phone, D.now()).lastInsertRowid;
+      try { require('./persons').onAccountCreated({ username: phone, entity: 'drivers', entity_code: d.code, role: 'سائق' }); } catch (e) { }   // persons-link-hook
       D.audit(u.username, 'driver_account_create', 'drivers', d.code, { username: phone }); return send(res, 200, { id: Number(id), username: phone, password: pw }), true;      // كلمة المرور المؤقتة تظهر مرة واحدة فقط
     }
     if (method === 'PUT' && p[1]) {

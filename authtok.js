@@ -26,7 +26,7 @@ function ensure(db) {
 // توكن وصول = صف جلسة عادي في sessions، فكل مسارات getUser تعمل به مثل الكوكي بالحرف
 function accessToken(userId, device) {
   const tok = rnd(32), exp = iso(Date.now() + ACCESS_MIN * 60000), now = iso(Date.now());
-  D.db.prepare('INSERT INTO sessions(token,user_id,expires,created,last_seen,demo) VALUES(?,?,?,?,?,0)').run(tok, userId, exp, now, now);
+  D.db.prepare('INSERT INTO sessions(token,user_id,expires,created,last_seen,demo) VALUES(?,?,?,?,?,0)').run(D.th(tok), userId, exp, now, now);   /* M17: هاش مش خام */
   return { token: tok, expires: exp };
 }
 function mintRefresh(userId, device) {
@@ -49,7 +49,7 @@ function rotate(token, device) {
     if (row.replaced_by && _age > REUSE_GRACE_MS) {
       try { revokeAll(row.user_id); } catch (e) {}
       try { D.audit('system', 'refresh_reuse_detected', 'auth_tokens', String(row.user_id), { age_sec: Math.round(_age / 1000), token_id: row.id, replaced_by: row.replaced_by, device: String(row.device || '').slice(0, 40) }); } catch (e) {}
-      try { const NT = require('./notify'); NT.safe(() => NT.notify([row.user_id], { title: 'اتقفلت جلساتك لأسباب أمان', body: 'فيه محاولة استخدام لتوكن دخول قديم بعد ما اتجدد. قفلنا كل الجلسات. سجّل دخول تاني، ولو مش إنت كلّم الدعم فورًا.', url: '/staff/', tag: 'reuse-' + row.user_id })); } catch (e) {}
+      try { const NT = require('./notify'); NT.safe(() => NT.notify([row.user_id], { title: 'اتقفلت جلساتك لأسباب أمان', body: 'فيه محاولة استخدام لتوكن دخول قديم بعد ما اتجدد. قفلنا كل الجلسات. سجّل دخول تاني، ولو مش إنت كلّم الدعم فورًا.', url: '/staff/', tag: 'reuse-' + row.user_id, type: 'auth' })); } catch (e) {}
       return { err: 'reuse', user_id: row.user_id };
     }
     return { err: 'revoked', user_id: row.user_id };

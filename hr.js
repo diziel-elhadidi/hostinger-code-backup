@@ -381,7 +381,7 @@ async function route(ctx) {
       if (body.kind === 'سنوية') { const b = leaveBalance(target.code, body.from_date.slice(0, 4)); if (days > b.left) throw bad(`رصيد الإجازات السنوية ${b.left} يوم بس، والطلب ${days} يوم`); }
       const r = db.prepare('INSERT INTO hr_leaves(emp,kind,from_date,to_date,days,reason,status,requested_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)').run(target.code, body.kind, body.from_date, body.to_date, days, String(body.reason || '').slice(0, 300) || null, L_WAIT, u.username, D.now());
       D.bump(); D.audit(u.username, 'leave_request', 'employees', target.code, { kind: body.kind, from: body.from_date, to: body.to_date });
-      NT.safe(() => NT.notify(approvers(target).filter(id => id !== u.id), { title: 'طلب إجازة', body: `${target.name} طالب إجازة ${body.kind} ${days} يوم من ${body.from_date} لـ ${body.to_date}. وافق أو ارفض.`, url: '/staff/#/leaves', tag: 'leave-' + r.lastInsertRowid }));
+      NT.safe(() => NT.notify(approvers(target).filter(id => id !== u.id), { title: 'طلب إجازة', body: `${target.name} طالب إجازة ${body.kind} ${days} يوم من ${body.from_date} لـ ${body.to_date}. وافق أو ارفض.`, url: '/staff/#/leaves', tag: 'leave-' + r.lastInsertRowid , type: 'hr'}));
       return send(res, 200, { ok: true, id: Number(r.lastInsertRowid), days }), true;
     }
     if (method === 'POST' && p[2] && ['approve', 'reject', 'cancel'].includes(p[3])) {
@@ -392,7 +392,7 @@ async function route(ctx) {
       if (p[3] === 'approve' && l.kind === 'سنوية') { const b = leaveBalance(l.emp, l.from_date.slice(0, 4)); if (l.days > b.left) throw bad(`رصيد الموظف ${b.left} يوم بس`); }
       db.prepare('UPDATE hr_leaves SET status=?, decided_by=?, decided_at=?, decision_note=? WHERE id=?').run(p[3] === 'approve' ? L_OK : L_NO, u.username, D.now(), note.slice(0, 300) || null, l.id);
       D.bump(); D.audit(u.username, 'leave_' + p[3], 'employees', l.emp, { id: l.id, note });
-      NT.safe(() => NT.notify(userOfEmp(l.emp), { title: p[3] === 'approve' ? 'تمت الموافقة على إجازتك' : 'اترفض طلب إجازتك', body: `إجازة ${l.kind} من ${l.from_date} لـ ${l.to_date}${note ? ' — ' + note : ''}`, url: '/staff/#/myhr', tag: 'leave-' + l.id }));
+      NT.safe(() => NT.notify(userOfEmp(l.emp), { title: p[3] === 'approve' ? 'تمت الموافقة على إجازتك' : 'اترفض طلب إجازتك', body: `إجازة ${l.kind} من ${l.from_date} لـ ${l.to_date}${note ? ' — ' + note : ''}`, url: '/staff/#/myhr', tag: 'leave-' + l.id , type: 'hr'}));
       return send(res, 200, { ok: true }), true;
     }
     throw nf();

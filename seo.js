@@ -245,9 +245,14 @@ ${`<div class="sx-cta"><div><b>عايز تعرف سعر شحنتك؟</b><span>ا
 function homeHtml(base, raw) {
   const s = homeSsr(base); const desc = `${brand()}: وسيط شحن بري للبضائع بين كل محافظات مصر بسعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة على الخريطة لحد التسليم. تريلات ستارة وجوانب وفرش وقلاب ومبردة وحاويات.`;   // بند 455: «وسيط شحن بري» ظاهرة في وصف صفحة الهبوط (meta description + og:description)
   const head = `<link rel="canonical" href="${esc(base)}/">\n<meta property="og:type" content="website"><meta property="og:locale" content="ar_EG"><meta property="og:site_name" content="${esc(brandT())}"><meta property="og:title" content="${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(base)}/"><meta property="og:image" content="${esc(base)}/icons/site-512.png">\n` + s.ld.map(x => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n');
-  return raw.replace(/<link rel="canonical"[^>]*>\s*/g, '').replace(/<title>[^<]*<\/title>/, `<title>${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر بسعر واضح وتتبع مباشر</title>`)   // UJ-SEO-10: index.html بقى فيه canonical ثابت — بنشيله قبل ما نحط بتاع baseOf عشان مايبقاش اتنين
-    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(desc)}">`).replace('<!--manifest-->', '<!--manifest-->\n' + head)
+  const _homeOut = raw.replace(/<link rel="canonical"[^>]*>\s*/g, '').replace(/<title>[^<]*<\/title>/, `<title>${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر بسعر واضح وتتبع مباشر</title>`)   // UJ-SEO-10: index.html بقى فيه canonical ثابت — بنشيله قبل ما نحط بتاع baseOf عشان مايبقاش اتنين
+    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(desc)}">`)
+    // PROD-HOME-CANONICAL (2026-12-22): الـhead (فيه الـcanonical) كان بيتحط عند العلامة <!--manifest-->
+    // اللي server.js بياكلها قبل ما الدالة تشتغل، فالصفحة كانت بتطلع بدون canonical خالص.
+    // دلوقتي بيتحط قبل </head> مباشرة — مش معتمد على علامة حد تاني.
+    .replace('</head>', head + '\n</head>')
     .replace('<div id="app"></div>', `<a class="dz-login-fab" href="/staff/" style="position:fixed;top:22px;left:20px;z-index:2147483000;display:inline-flex;align-items:center;background:#4CB3CD;color:#06121a;font:600 14px/1 system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;padding:11px 18px;border-radius:999px;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.35)">دخول لوحة التشغيل</a><div id="app">${s.html}</div>`);
+  return _homeOut.indexOf(head) >= 0 ? _homeOut : head + _homeOut;   // شبكة أمان: لو مفيش </head> الـhead بيتحط في الأول
 }
 
 // ---- صفحة الأسعار ----

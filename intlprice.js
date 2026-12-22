@@ -133,7 +133,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, ip }
     const extra = [['البضاعة', clean(b.cargo).slice(0, 120)], ['الوزن', b.tons ? clean(b.tons).slice(0, 20) + ' طن' : ''], ['الميعاد', clean(b.date).slice(0, 30)], ['ملاحظات العميل', clean(b.note).slice(0, 400)]].filter(([, v]) => v);
     const notes = [`طلب نقل دولي من الموقع: ${row.from} ← ${row.to} (${row.country})${row.truck ? ' · ' + row.truck : ''}`, `السعر من شيت الأسعار: ${row.price} ${row.currency}`].concat(extra.map(([k, v]) => `${k}: ${v}`)).join('\n');
     const code = D.insert('leads', { name, contact: name, phone, stage: 'جديدة', source: 'الموقع', tag: 'نقل دولي', address: row.from, next_action: 'التواصل مع العميل وتأكيد طلب النقل الدولي', notes }, 'الموقع');
-    try { const N = require('./notify'); N.safe(() => N.notify(N.staff(['sales', 'admin', 'executive']), { title: 'طلب نقل دولي جديد من الموقع', body: `${name} · ${row.from} ← ${row.to} · ${row.price} ${row.currency}`, url: '/staff/#/leads/' + code, tag: 'intl-' + code })); } catch {}
+    try { const N = require('./notify'); N.safe(() => N.notify(N.staff(['sales', 'admin', 'executive']), { title: 'طلب نقل دولي جديد من الموقع', body: `${name} · ${row.from} ← ${row.to} · ${row.price} ${row.currency}`, url: '/staff/#/leads/' + code, tag: 'intl-' + code , type: 'offers'})); } catch {}
     try { require('./site').bump('book_intl'); } catch {}
     return send(res, 200, { ok: true, code }), true;
   }

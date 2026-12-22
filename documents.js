@@ -584,7 +584,16 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   try { fs.chmodSync(dest, 0o600); } catch {}
   // نفس الملف بالظبط؟ نرجّع الموجود بدل التكرار
   const dup = D.db.prepare('SELECT * FROM documents WHERE sha256=? AND deleted_at IS NULL').get(sha);
-  if (dup) { try { fs.unlinkSync(dest); } catch {} return send(res, 200, { ok: true, duplicate: true, doc: row(dup) }), true; }
+  if (dup) {
+    try { fs.unlinkSync(dest); } catch {}
+    // الرد لازم يقول الحقيقة: الملف موجود، والقسم ما اتغيّرش حتى لو الطلب طلب قسم تاني.
+    // النقل الحقيقي من PATCH /api/documents/:id — الرفع التاني مش طلب نقل واضح.
+    const wantSec = forcedSection && sectionOf(forcedSection) ? forcedSection : null;
+    const secRow = sectionOf(dup.section) || {};
+    return send(res, 200, { ok: true, duplicate: true, doc: row(dup),
+      current_section: dup.section, current_section_title: secRow.title || dup.section,
+      section_unchanged: !!(wantSec && wantSec !== dup.section) }), true;
+  }
   const desc = dec(req.headers['x-doc-desc']).trim().slice(0, MAX_DESC) || null;
   const tags = cleanTags(dec(req.headers['x-doc-tags']));
   const info = D.db.prepare(`INSERT INTO documents(code,name,mime,ext,kind,size,stored,sha256,orig_stored,orig_sha256,orig_size,orig_mime,orig_ext,orig_name,section,section_by,shipment_ref,classify_note,description,tags,visible_roles,uploaded_by,uploaded_by_name,uploaded_at,updated_at)
@@ -655,7 +664,7 @@ try {
 } catch (e) {}
 
 // ---------- البحث والقائمة ----------
-function query(u, params) {
+function query(u, params, onlySections) {
   const q = String(params.get('q') || '').trim().slice(0, 120);
   const section = String(params.get('section') || '').trim();
   const shipment = String(params.get('shipment') || '').trim().slice(0, 60);
@@ -668,7 +677,9 @@ function query(u, params) {
   const review = String(params.get('review') || '').trim();   // doc-review: فلتر حالة المراجعة
   const limit = Math.min(200, Math.max(1, +params.get('limit') || 60));
   const offset = Math.max(0, +params.get('offset') || 0);
-  const vis = visibleSections(u);
+  // نطاق التوكن (إن وُجد) بيدخل من هنا بدل نطاق الدور — فالصفوف والعدّاد والحجم والوسوم
+  // والمفضلة كلهم بيتحسبوا على نفس النطاق، مش على كل المستودع.
+  const vis = Array.isArray(onlySections) && onlySections.length ? onlySections.filter((k) => sectionOf(k)) : visibleSections(u);
   if (!vis.length) return { rows: [], total: 0, sections: [], hidden: true };
   const where = ['d.deleted_at IS NULL', `d.section IN (${vis.map(() => '?').join(',')})`];
   const args = [...vis];
@@ -688,7 +699,11 @@ function query(u, params) {
   }
   if (/^\d{4}-\d{2}-\d{2}$/.test(from)) { where.push('d.uploaded_at >= ?'); args.push(from + 'T00:00:00.000Z'); }
   if (/^\d{4}-\d{2}-\d{2}$/.test(to)) { where.push('d.uploaded_at <= ?'); args.push(to + 'T23:59:59.999Z'); }
-  const order = sort === 'old' ? 'd.uploaded_at ASC, d.id ASC' : sort === 'name' ? 'd.name COLLATE NOCASE ASC' : sort === 'size' ? 'd.size DESC' : 'd.uploaded_at DESC, d.id DESC';
+  // الترتيب لازم يبقى حاسم: الترقيم بـ LIMIT/OFFSET بلا ترتيب حاسم بيخلي الصفوف تكرر أو تضيع بين الصفحات.
+  const order = sort === 'old' ? 'd.uploaded_at ASC, d.id ASC'
+    : sort === 'name' ? 'd.name COLLATE NOCASE ASC, d.id ASC'
+      : sort === 'size' ? 'd.size DESC, d.id DESC'
+        : 'd.uploaded_at DESC, d.id DESC';
   // 2026-12-14: فلتر عزل المستندات المربوطة بنقلة — داخل نفس شرط الـSQL حتى يعدّ العدّاد بعد الفلتر
   try {
     const _SC = require('./scope');
@@ -822,7 +837,8 @@ async function route(ctx) {
 
   // الرفع
   if (p[1] === 'upload' && method === 'POST') {
-    const forced = String(req.headers['x-doc-section'] || '').trim();
+    // القسم يتفرض من الهيدر، ولو مش موجود من ?section= — الهيدر له الأولوية.
+    const forced = String(req.headers['x-doc-section'] || url.searchParams.get('section') || '').trim();
     return doUpload({ req, res, u, send, ip, forcedSection: forced });
   }
 
@@ -1151,10 +1167,9 @@ async function agentRoute(ctx) {
 
   if ((p[1] === 'search' || p[1] === 'list') && method === 'GET') {
     const sp = new URLSearchParams(url.searchParams);
-    const out = query({ role: 'admin' }, sp);
-    out.rows = out.rows.filter((r) => scope.includes(r.section));
-    out.total = out.rows.length;
-    out.sections = out.sections.filter((s) => scope.includes(s.key));
+    // النطاق بيدخل في الاستعلام نفسه: الصفوف والعدّاد والحجم والوسوم والمفضلة كلهم
+    // بيتحسبوا على أقسام التوكن بس، و LIMIT/OFFSET بيتطبقوا بعد الفلترة (مش قبلها).
+    const out = query({ role: 'admin' }, sp, scope);
     logAccess({ docId: null, action: 'agent_' + p[1], u: actor, ip, kind: 'agent', detail: JSON.stringify({ q: sp.get('q') || '', section: sp.get('section') || '', type: sp.get('type') || '', n: out.rows.length }) });
     return send(res, 200, Object.assign(out, { token: tok.name })), true;
   }

@@ -347,30 +347,61 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
       }
     }
 
+    // فلاتر القائمة في مكان واحد — التحميل والـ«المزيد» بيبعتوا نفس الفلاتر بالظبط
+    function paramsOf() {
+      const p = new URLSearchParams();
+      if (st.q) p.set('q', st.q);
+      if (st.section) p.set('section', st.section);
+      if (st.type) p.set('type', st.type);
+      if (st.from) p.set('from', st.from);
+      if (st.to) p.set('to', st.to);
+      p.set('sort', st.sort);
+      if (st.fav) p.set('fav', '1');
+      if (st.tag) p.set('tag', st.tag);
+      if (st.review) p.set('review', st.review);   // doc-review-ui
+      return p;
+    }
+    // العدّاد بيقول الحقيقة: «١٢٠ / ٥٠٠» لما فيه باقي مش محمّل، و«٥٠٠» لما كله محمّل
+    function paintStats(d) {
+      const shown = (d.rows || []).length;
+      stats.textContent = `${shown < d.total ? shown + ' ' + T('من') + ' ' + d.total : d.total} ${T('مستند')}${d.total_size ? ' • ' + fmtSize(d.total_size) : ''}${st.q || st.type || st.from || st.to || st.fav || st.tag || st.section ? ' ' + T('(نتيجة الفلتر)') : ''}${d.favorites ? ' • ' + d.favorites + ' ' + T('في المفضلة') : ''}`;
+    }
+
     async function load() {
       if (st.loading) return;
       st.loading = true;
       try {
-        const p = new URLSearchParams();
-        if (st.q) p.set('q', st.q);
-        if (st.section) p.set('section', st.section);
-        if (st.type) p.set('type', st.type);
-        if (st.from) p.set('from', st.from);
-        if (st.to) p.set('to', st.to);
-        p.set('sort', st.sort);
-        if (st.fav) p.set('fav', '1');
-        if (st.tag) p.set('tag', st.tag);
-        if (st.review) p.set('review', st.review);   // doc-review-ui
+        const p = paramsOf();
         p.set('limit', '120');
         const d = await api('documents?' + p.toString());
         st.data = d;
         const sum = (d.sections || []).reduce((a, s) => a + (s.count || 0), 0);
         d.total_all = sum;
-        stats.textContent = `${d.total} ${T('مستند')}${d.total_size ? ' • ' + fmtSize(d.total_size) : ''}${st.q || st.type || st.from || st.to || st.fav || st.tag || st.section ? ' ' + T('(نتيجة الفلتر)') : ''}${d.favorites ? ' • ' + d.favorites + ' ' + T('في المفضلة') : ''}`;
+        paintStats(d);
         drawChips();
         drawTags();
         render();
       } catch (e) { body.replaceChildren(errBox(e.message || String(e))); }
+      st.loading = false;
+    }
+
+    // «المزيد»: بيجيب اللي بعد اللي محمّل بنفس الفلاتر، وبيضيف من غير تكرار
+    async function loadMore() {
+      if (st.loading || !st.data) return;
+      st.loading = true;
+      try {
+        const p = paramsOf();
+        p.set('limit', '120');
+        p.set('offset', String((st.data.rows || []).length));
+        const d = await api('documents?' + p.toString());
+        const have = new Set((st.data.rows || []).map((r) => r.id));
+        d.rows = (st.data.rows || []).concat((d.rows || []).filter((r) => !have.has(r.id)));
+        st.data = d;
+        paintStats(d);
+        drawChips();
+        drawTags();
+        render();
+      } catch (e) { toast(e.message || String(e), true); }
       st.loading = false;
     }
 
@@ -440,11 +471,18 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
         body.append(el('div', { class: 'dz-doc-empty' }, msg));
         return;
       }
+      // «المزيد»: بيظهر بس لما فيه مستندات مش محمّلة — وبيختفي لما توصل لآخر المستودع
+      const appendMore = () => {
+        const shown = (d.rows || []).length;
+        if (!(shown < d.total)) return;
+        body.append(el('button', { class: 'btn', style: 'margin:18px auto 6px;display:block', onclick: loadMore }, `${T('المزيد')} — ${shown} ${T('من')} ${d.total}`));
+      };
       const filtering = !!(st.q || st.type || st.from || st.to || st.section || st.review);
       if (filtering) {
         const g = el('div', { class: 'dz-doc-grid' });
         d.rows.forEach((r) => g.append(card(r)));
         body.append(g);
+        appendMore();
         return;
       }
       for (const s of d.sections) {
@@ -454,6 +492,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
         rows.forEach((r) => g.append(card(r)));
         body.append(el('div', { class: 'dz-doc-sec' }, s.title, el('span', { class: 'n' }, `${rows.length}`)), g);
       }
+      appendMore();
     }
 
     // ---------- تفاصيل ومعاينة ----------
@@ -794,7 +833,16 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
             try {
               const res = await xhrUpload(f, { section: secSel.value, desc: desc.value, tags: tags.value, shipment: ship.value.trim() }, (pct) => { it.bar.style.width = pct + '%'; });
               it.bar.style.width = '100%';
-              if (res.duplicate) { it.st.textContent = 'موجود بالفعل'; continue; }
+              if (res.duplicate) {
+                it.st.textContent = 'موجود بالفعل';
+                // المستخدم لازم يعرف إن الملف مكانه ما اتغيّرش — وإلا يفتكر إنه نقله
+                const secName = res.current_section_title || res.current_section || '';
+                const msg = res.section_unchanged
+                  ? `الملف موجود بالفعل في قسم ${secName} — لنقله استخدم «تعديل المستند».`
+                  : `الملف موجود بالفعل في قسم ${secName}.`;
+                it.row.append(el('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, msg));
+                continue;
+              }
               it.st.textContent = (res.doc && res.doc.section_title) ? 'اتصنّف: ' + res.doc.section_title : 'تم';
               it.row.append(el('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, `الأصل محفوظ بالبايت زي ما اترفع (${fmtSize(f.size)})`));
               //               معاينة مضغوطة للعرض فقط — نسخة إضافية، والأصل يبقى كما هو

@@ -16,8 +16,20 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x ? ' — 
 const exists = (p) => { try { return fs.existsSync(path.join(ROOT, p)); } catch (e) { return false; } };
 
 // ---- ١) الملفات الميتة المسمّاة في الشيت اتشالت ----
-const GONE = ['csrf.js', 'docflag.js', 'maintenance.js', 'cargosafety.js', 'safetyevidence.js', 'retentionrules.js', 'viewlog.js', 'maillang.js', 'breakglass.js'];
+// viewlog.js اتشال من القايمة: 044bf35 (UJ-SC-06 «من شاف إيه») رجّعه كود حي مطلوب.
+const GONE = ['csrf.js', 'docflag.js', 'maintenance.js', 'cargosafety.js', 'safetyevidence.js', 'retentionrules.js', 'maillang.js', 'breakglass.js'];
 for (const f of GONE) ok(!exists(f), f + ' مش في الشجرة');
+
+// ---- ١-ب) الملفات دي «ميتة» مش «ماكانتش موجودة»: مش في الشجرة + موجودة في التاريخ + اتشالت في كوميت ----
+// (تصحيح ٢٢ ديسمبر: التيست كان بيدّعي إنها ماكانتش في تاريخ الريبو أصلًا، وده غلط — caa3b8a هو اللي حذفها)
+try {
+  const { execSync } = require('node:child_process');
+  const git = (args) => execSync('git ' + args, { cwd: ROOT, encoding: 'utf8' }).trim();
+  const inHistory = GONE.filter((f) => git('log --all --oneline -- "' + f + '"') !== '');
+  ok(inHistory.length === GONE.length, 'كلهم موجودين في تاريخ الريبو (اتشالوا، ماكانوش مفقودين)', inHistory.length + '/' + GONE.length);
+  const removed = GONE.filter((f) => git('log --all --oneline --diff-filter=D -- "' + f + '"') !== '');
+  ok(removed.length === GONE.length, 'كلهم ليهم كوميت حذف معروف في التاريخ', removed.length + '/' + GONE.length);
+} catch (e) { ok(false, 'مقدرتش أقرا git log', String((e && e.message) || e)); }
 
 // ---- ٢) الفحص قراءة بس — مفيش حذف (قرار main ٢٢ ديسمبر: ملف «ميت» عندنا طلع بند مطلوب) ----
 const dfsrc = fs.readFileSync(path.join(ROOT, 'ops', 'deadfiles.js'), 'utf8');

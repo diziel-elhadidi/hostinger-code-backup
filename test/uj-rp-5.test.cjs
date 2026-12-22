@@ -47,7 +47,7 @@ let built = null; try { built = A.build(); } catch (e) { built = null; }
 ok(built && built.response && built.response.answered === 3, 'تحليل الأسعار والأرباح بيرجّع متوسط زمن الرد', built && built.response && built.response.avg_hours);
 
 // وموصول بالواجهة: سطر متوسط الرد في شاشة عروض الأسعار وشاشة التحليل
-const appSrc = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+const appSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 const pubSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 ok(appSrc.includes('متوسط زمن الرد'), 'شاشة عروض الأسعار بتعرض متوسط زمن الرد (app.js)');
 ok(pubSrc.includes('متوسط زمن الرد'), 'شاشة عروض الأسعار بتعرض متوسط زمن الرد (public/app.js)');

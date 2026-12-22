@@ -55,13 +55,27 @@ const TRIGGERS = [
  "CREATE TRIGGER IF NOT EXISTS fin_audit_append_only_u BEFORE UPDATE ON fin_audit BEGIN SELECT RAISE(ABORT,'fin_audit سجل تدقيق: مينفعش يتعدل'); END",
  "CREATE TRIGGER IF NOT EXISTS fin_audit_append_only_d BEFORE DELETE ON fin_audit BEGIN SELECT RAISE(ABORT,'fin_audit سجل تدقيق: مينفعش يتمسح'); END"
 ];
+// اسم الجدول اللي التريجر بيشتغل عليه (ON <table>)
+function _tableOf(sql) { const m = /\sON\s+([A-Za-z_][A-Za-z0-9_]*)\b/.exec(String(sql)); return m ? m[1] : null; }
+function _hasTable(db, name) { try { return !!db.prepare("SELECT 1 x FROM sqlite_master WHERE type='table' AND name=?").get(name); } catch (e) { return false; } }
+
 function ensure(db) {
   // 2026-12-21: كان فيه catch فاضي حوالين كل CREATE — أي فشل في بناء الجدول أو التريجرات كان بيختفي
   // والبوت يكمل بقاعدة ناقصة. دلوقتي بنجمع الأخطاء ونرميها في الآخر (المتصل بيسجلها بصوت عالي).
-  let n = 0; const errs = [];
+  // 2026-12-22 (UJ-FIN-AUDIT-SCHEMA): أي جدول لسه مااتعملش كان بيوقّع الـ50 تريجر مع بعض، فالتدقيق المالي
+  // يفضل ناقص في صمت لو جدول اتأخر في البناء (أو استرجاع ناقص). دلوقتي التريجر اللي جدوله مش موجود بيتخطى
+  // (مش خطأ — الجدول لسه مااتعملش) ويتحاول تاني في أول ensure بعد ما الجدول يتعمل.
+  // أي فشل على جدول **موجود** بيفضل خطأ حقيقي ومابيتخبّاش.
+  let n = 0; const errs = []; const skipped = [];
+  const _count = () => { try { return db.prepare("SELECT (SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'fin_audit%') + (SELECT count(*) FROM sqlite_master WHERE type='table' AND name='fin_audit') AS c").get().c; } catch (e) { return 0; } };
+  const _before = _count();   // created = الجديد فعلاً (مش عدد المحاولات) — IF NOT EXISTS بتنجح من غير ما تعمل حاجة
   try { db.exec(TABLE); n++; } catch (e) { errs.push("fin_audit: " + e.message); }
-  for (const s of TRIGGERS) { try { db.exec(s); n++; } catch (e) { errs.push(String(s).slice(0, 60) + "…: " + e.message); } }
+  for (const s of TRIGGERS) {
+    const t = _tableOf(s);
+    if (t && t !== 'fin_audit' && !_hasTable(db, t)) { skipped.push(t); continue; }
+    try { db.exec(s); n++; } catch (e) { errs.push(String(s).slice(0, 60) + "…: " + e.message); }
+  }
   if (errs.length) throw new Error("fin-audit-schema: فشل " + errs.length + " من " + (TRIGGERS.length + 1) + " — " + errs.slice(0, 3).join(" | "));
-  return n;
+  return { created: _count() - _before, attempted: n, skipped: skipped.length, tables_missing: [...new Set(skipped)] };
 }
 module.exports = { ensure, TABLE, TRIGGERS };

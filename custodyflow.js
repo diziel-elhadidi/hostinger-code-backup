@@ -117,21 +117,24 @@ function custodyRows(op) {
   const code = String(op || '').trim().toUpperCase();
   try {
     return D.db.prepare("SELECT * FROM custody WHERE 1=1" + D.noTest('custody') + " AND operation=? AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')<>'مرفوض' ORDER BY id").all(code);
-  } catch (e) { return []; }
+  } catch (e) { throw new Error('custodyflow: قراءة صفوف العهدة فشلت — مش هرجّع فاضي تبان «مفيش عهدة»: ' + ((e && e.message) || e)); }
 }
 
 /* التعبئة التلقائية: السجل اللي مكانه أو وقته فاضي بياخده من مرحلة الوصول للتحميل.
    مش بنكتب فوق أي قيمة اتسجلت بإيد — بنسجّل المصدر بس. */
 function sync(op) {
   const code = String(op || '').trim().toUpperCase(); if (!code) return { updated: 0 };
-  const arr = arrival(code); const rows = custodyRows(code); let n = 0;
+  const arr = arrival(code); const rows = custodyRows(code); let n = 0; let failed = 0; let lastErr = null;
   for (const r of rows) {
     const patch = {};
     if (!String(r.custody_at || '').trim() && arr.at) patch.custody_at = arr.at;
     if (!String(r.custody_place || '').trim() && arr.place) patch.custody_place = arr.place;
     if (!String(r.custody_place_source || '').trim() && arr.source) patch.custody_place_source = arr.source;
-    if (Object.keys(patch).length) { try { D.db.prepare('UPDATE custody SET ' + Object.keys(patch).map((k) => k + '=?').join(', ') + ', updated_at=? WHERE id=?').run(...Object.values(patch), D.now(), r.id); n++; } catch (e) { /* القراءة بس ما تفشلش العملية */ } }
+    if (Object.keys(patch).length) { try { D.db.prepare('UPDATE custody SET ' + Object.keys(patch).map((k) => k + '=?').join(', ') + ', updated_at=? WHERE id=?').run(...Object.values(patch), D.now(), r.id); n++; } catch (e) { failed++; lastErr = e; } }
   }
+  // 2026-12-22: الكتابة فوق خام (مش D.update) — من غير bump كاش computeAll بيفضل يرجّع مكان/وقت العهدة القديم
+  if (n) { try { D.bump(); } catch (e) { try { require('./procsafe').note('bump_failed', e, { where: 'custodyflow.js:sync' }); } catch (x) { console.error('custodyflow: D.bump() فشل بعد تحديث العهدة — الكاش ممكن يفضل قديم: ' + ((e && e.message) || e)); } } }
+  if (failed) throw new Error('custodyflow: فشل تحديث ' + failed + ' صف عهدة — المكان/الوقت مش متزامن: ' + ((lastErr && lastErr.message) || lastErr));
   return { updated: n, arrival: arr };
 }
 
@@ -142,7 +145,7 @@ function ackOf(op, party) {
 }
 function acksOf(op) {
   const code = String(op || '').trim().toUpperCase();
-  try { return D.db.prepare('SELECT * FROM custody_acks WHERE operation=? AND void=0 ORDER BY party').all(code); } catch (e) { return []; }
+  try { return D.db.prepare('SELECT * FROM custody_acks WHERE operation=? AND void=0 ORDER BY party').all(code); } catch (e) { throw new Error('custodyflow: قراءة إقرارات العهدة فشلت — مش هرجّع فاضي تبان «مفيش إقرارات»: ' + ((e && e.message) || e)); }
 }
 
 function writeAck(op, party, d) {
@@ -213,7 +216,7 @@ function recordClientAck(op, o) {
       title: 'إقرار العميل على العهدة', title_en: 'Client custody acknowledgement',
       body: `النقلة ${code}: ${name} أقر بدفع العهدة (${mode === 'paper' ? 'ورقي' : 'إلكتروني'}). ${g.ok ? 'بوابة التحرك من التحميل مفتوحة.' : 'البوابة لسه مقفولة على: ' + g.blocked.join('، ')}`,
       body_en: `Trip ${code}: ${name} acknowledged the custody payment (${mode}).`, url: '/staff/#/operations/' + code, tag: 'custack-' + code,
-    }));
+    type: 'billing' }));
   } catch (e) { /* الإشعار مش شرط لصحة الإقرار */ }
   return ack;
 }
@@ -230,6 +233,8 @@ function recordDelegation(op, o) {
   const target = o.custody && rows.some((r) => r.code === o.custody) ? rows.find((r) => r.code === o.custody) : rows[0];
   D.db.prepare('UPDATE custody SET delegate_name=?, delegate_role=?, delegate_at=?, delegate_doc=?, delegate_by=?, updated_at=? WHERE id=?')
     .run(name, role, at, String(o.doc || '').trim() || null, o.by_user || null, D.now(), target.id);
+  // 2026-12-22: custody جدول داخل في computeAll — الكتابة الخام لازم bump، وإلا الشاشة تقرا «مفيش مفوَّض» بعد التفويض
+  try { D.bump(); } catch (e) { }
   D.audit(o.by_user || 'system', 'custody_delegate', 'custody', target.code, { operation: code, name, role, at, doc: o.doc || undefined });
   return { custody: target.code, name, role, at, doc: String(o.doc || '').trim() || null };
 }
