@@ -132,20 +132,44 @@ function fromJs(src, file) {
     while ((m = re.exec(src))) {
       const openIdx = m.index + m[0].length - 1;
       const body = argsOfCall(src, openIdx);
+      // إشعار ليها نسخة إنجليزية صريحة (title_en / body_en) — النص العربي هو الاحتياطي، مش ناقص كاتالوج
+      // إشعار ليها نسخة إنجليزية صريحة: النص العربي بين «title:/body:» و«title_en:/body_en:» هو الاحتياطي
+      // ومش ناقص كاتالوج — بنحسب المدى بدقة عشان ما نتسرّعش ونسيب نص تاني جوّه نفس النداء.
+      const enRanges = [];
+      for (const k of ['title', 'body']) {
+        const a = body.search(new RegExp('(^|[,{\\s])' + k + '\\s*:'));
+        const b = body.search(new RegExp('(^|[,{\\s])' + k + '_en\\s*:'));
+        if (a > -1 && b > a) enRanges.push([a, b]);
+      }
       for (const s of body.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)) {
+        if (enRanges.some(([a, b]) => s.index >= a && s.index < b)) continue;
         push(s[1] ?? s[2] ?? s[3], 'js-call');
       }
     }
   }
-  for (const m of src.matchAll(UI_KEYS)) push(m[2], 'js-key');
+  // إشعار/رسالة ليها نسخة إنجليزية صريحة جانبها (body_en / title_en / *_en) — دي مترجمة بالتصميم،
+  // مش ناقصة كاتالوج. بنفحص الـ200 حرف اللي بعد النص عشان نلاقي الأخ اللغوي.
+  for (const m of src.matchAll(UI_KEYS)) {
+    const tail = src.slice(m.index + m[0].length, m.index + m[0].length + 260);
+    const key = m[0].slice(0, m[0].indexOf(':')).replace(/^[\s,{]+/, '').trim();
+    if (new RegExp('(^|[,{\\s])' + key + '_en\\s*:').test(tail)) continue;
+    push(m[2], 'js-key');
+  }
   for (const m of src.matchAll(DOM_WRITES)) push(m[2], 'js-dom');
   return out;
 }
 
 // ---------- التصنيف ----------
+// أجزاء القوالب اللي فيها {} — الشذرة اللي بتتركّب جوّه قالب مترجم متغطّية بيه (مش استثناء، دي تغطية حقيقية)
+const tplParts = new Set();
+for (const k of arKeys) {
+  if (!k.includes('{}')) continue;
+  for (const p of k.split('{}')) { const v = norm(p); if (v.length > 1) tplParts.add(v); }
+}
 function classify(text) {
   if (arKeys.has(text)) return 'covered';
   if (logic.has(text)) return 'logic';
+  if (tplParts.has(text)) return 'covered';
   // قوالب فيها {} — النص الثابت جزء من القاموس؟
   if (text.includes('{}')) {
     const parts = text.split('{}').map(norm).filter((x) => x.length > 1);

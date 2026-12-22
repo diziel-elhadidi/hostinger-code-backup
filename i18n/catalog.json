@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 96128,
+   "ui": 96138,
    "enum": 1
   },
   "counts": {
@@ -108755,6 +108755,56 @@
   "ui.96127": {
    "ar": "وكيل واقف:",
    "en": "A stalled agent:",
+   "src": "ui"
+  },
+  "ui.96128": {
+   "ar": "تحوّل الخطة لطلب نقل بالسعر التقديري {}؟ الشركة هتراجع السعر وتأكده.",
+   "en": "Turn the plan into a trip request at the estimated price {0}? The company will review the price and confirm it.",
+   "src": "ui"
+  },
+  "ui.96129": {
+   "ar": "على الطرف {} رحلة جارية — يجب إغلاقها قبل حذف الحساب.",
+   "en": "The party has {0} running trips — it must be closed before deleting the account.",
+   "src": "ui"
+  },
+  "ui.96130": {
+   "ar": "(مسموح {} طن على هذا الوزن)",
+   "en": "(allowed {0} tons on this weight)",
+   "src": "ui"
+  },
+  "ui.96131": {
+   "ar": "عندك <b>{}</b> كود بصيغة قديمة",
+   "en": "You have <b>{0}</b> old-format codes",
+   "src": "ui"
+  },
+  "ui.96132": {
+   "ar": "المطالبة {} (حادث {}) مهلة إشعار شركة التأمين {} عدّت ومفيش إخطار مسجّل.",
+   "en": "The claim {0} (incident {1}) the insurance company notification deadline {2} has passed with no recorded notification.",
+   "src": "ui"
+  },
+  "ui.96133": {
+   "ar": "النقلة {}: {} قبل يقبل بالعهدة مكانك.",
+   "en": "The trip {0}: {1} accepted the custody in your place.",
+   "src": "ui"
+  },
+  "ui.96134": {
+   "ar": "النقلة {}: {} رفض التفويض — اختار حد تاني.",
+   "en": "The trip {0}: {1} rejected the authorisation — choose someone else.",
+   "src": "ui"
+  },
+  "ui.96135": {
+   "ar": "(السبب: {})",
+   "en": "(the reason: {0})",
+   "src": "ui"
+  },
+  "ui.96136": {
+   "ar": "{}: رقم غير صحيح",
+   "en": "{0}: not a valid number",
+   "src": "ui"
+  },
+  "ui.96137": {
+   "ar": "بس.",
+   "en": "that's all.",
    "src": "ui"
   }
  }
