@@ -13,6 +13,7 @@ function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS agent_status(
     agent_key TEXT PRIMARY KEY,
     name_ar TEXT,
+    name_en TEXT,
     role TEXT,
     state TEXT,
     current_task TEXT,
@@ -20,6 +21,7 @@ function ensure() {
     updated_by TEXT,
     updated_at TEXT
   )`);
+  try { if (!D.db.prepare('PRAGMA table_info("agent_status")').all().some((c) => c.name === 'name_en')) D.db.exec('ALTER TABLE "agent_status" ADD COLUMN "name_en" TEXT'); } catch (e) { console.error('agent_status.name_en:', e && e.message); }   // UJ-I18N-4 (2026-12-22): كل جدول فيه name_ar لازم فيه name_en
   D.db.exec(`CREATE TABLE IF NOT EXISTS agent_todos(
     agent_key TEXT,
     todo_id TEXT,
