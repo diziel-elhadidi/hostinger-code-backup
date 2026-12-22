@@ -15,6 +15,10 @@ function ensure() {
     D.db.exec("CREATE TABLE IF NOT EXISTS ins_claims (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, op_code TEXT, claim_no TEXT, company TEXT, amount REAL, cur TEXT, status TEXT, deadline TEXT, docs_required TEXT, docs TEXT, note TEXT, opened_at TEXT, opened_by TEXT, closed_at TEXT, closed_by TEXT, history TEXT)");
     D.db.exec('CREATE INDEX IF NOT EXISTS ins_claims_op ON ins_claims(op_code)');
     D.db.exec('CREATE INDEX IF NOT EXISTS ins_claims_status ON ins_claims(status)');
+    // 2026-12-22: collect_log مكانت موجودة في أي مكان (لا في المخطط ولا في أي موديول) — فالتذكير كان بيرمي
+    // "no such table" أول مطالبة تقرب مهلتها. بننشئها هنا + فهرس فريد عشان INSERT OR IGNORE يبقى idempotent فعلًا.
+    D.db.exec('CREATE TABLE IF NOT EXISTS collect_log (id INTEGER PRIMARY KEY AUTOINCREMENT, party TEXT, invoice TEXT, cur TEXT, stage TEXT, due TEXT, days_late INTEGER, at TEXT, by_user TEXT, note TEXT)');
+    D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS collect_log_once ON collect_log(party, invoice, stage)');
   } catch (e) {}
   ready = true;
 }
@@ -87,7 +91,7 @@ function update({ code, status, docs, note, amount, deadline, user, ip }) {
   try { D.audit(user && user.username, 'ins_claim_update', 'ins_claims', row.code, { from: row.status, to: to, amount: amt }); } catch (e) {}
   return view(D.db.prepare('SELECT * FROM ins_claims WHERE code=?').get(row.code));
 }
-// تذكير بالمهل — بينده من مسح التحصيل اليومي
+// تذكير بالمهل — بينده startJobs() كل ٦ ساعات من startBackground() في server.js (كان مكتوب هنا إنه بينده من مسح التحصيل اليومي، وده نداء مكانش موجود)
 function sweepDeadlines() {
   ensure();
   const rows = D.db.prepare("SELECT * FROM ins_claims WHERE status IN ('مفتوحة','تحت المعاينة')").all();
@@ -100,6 +104,8 @@ function sweepDeadlines() {
     const ids = NT.staffExact(['admin', 'acc_mgr', 'operations']);
     try { NT.safe(() => NT.notify(ids, { title: 'مطالبة تأمين: ' + ds.state, body: 'المطالبة ' + r.claim_no + ' (' + r.company + ') — ' + ds.state + (r.deadline ? ' — المهلة ' + r.deadline : '') + ' — ' + r.amount + ' ' + (r.cur || 'EGP'), url: '/staff/#/insurance', tag: 'insdl-' + r.code, type: 'insurance' })); } catch (e) {}
   }
+  // سطر واحد كل دورة — عشان «شغال؟» يبقى رقم مش جدال
+  try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' ins-sweep: scanned=' + rows.length + ' notified=' + sent + '\n'); } catch (e) {}
   return { ok: true, checked: rows.length, sent: sent };
 }
 
@@ -117,4 +123,12 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { ensure, route, list, view, create, update, deadlineState, canMove, sweepDeadlines, STATUS };
+// المشغّل: كل ٦ ساعات، unref — المهل بالأيام والتكرار idempotent (INSERT OR IGNORE في collect_log).
+let _timer = null;
+function startJobs(ms) {
+  if (_timer) return _timer;
+  _timer = setInterval(() => { try { sweepDeadlines(); } catch (e) {} }, ms || 6 * 60 * 60 * 1000);
+  if (_timer.unref) _timer.unref();
+  return _timer;
+}
+module.exports = { ensure, route, list, view, create, update, deadlineState, canMove, sweepDeadlines, startJobs, STATUS };

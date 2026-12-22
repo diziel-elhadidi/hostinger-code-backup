@@ -4065,6 +4065,9 @@ const SETTINGS_NOT_SAVED = [];
     return send(res, 200, report);
   }
   if (method === 'POST') {
+    // 2026-12-22 (أمر main): مسار فرعي مش معروف كان بيتعامل كإنشاء. POST /api/offers/ORD-123/cancel
+    // كان بيوصل هنا كأنه «اعمل طلب جديد» ويطلب حقول reqNew — احتمال إنشاء صف غلط في برود. أي كود في المسار = مش إنشاء.
+    if (p[1]) throw nf('الراوت غير موجود: POST /' + p.join('/'));
     if (!def.create.includes(u.role) || def.system) throw forbid(); const b = await readBody(req);
     // PH-07-F16: عهدة تُسجل مع فتح النقلة في المعاملة نفسها. وإن فشلت العهدة فلا تُفتح النقلة (لا نقلة ولا عهدة معلقة)
     const cust = e === 'operations' && b.custody_new && typeof b.custody_new === 'object' ? b.custody_new : null; if (e === 'operations') delete b.custody_new;
@@ -4861,6 +4864,8 @@ if (require.main === module) {
 // فكل المؤقتات التي كانت داخل بلوك require.main لم تكن تعمل على الإطلاق (تنبيه المهلة، النسخ اليومي، الأتمتة، التذكيرات).
 function startBackground() {
   if (_bgStarted) return; _bgStarted = true;
+  // 2026-12-22: تذكير مهل مطالبات التأمين — sweepDeadlines كانت موجودة ومحدش بينده بيها
+  try { require('./insurance').startJobs(); } catch (e) {}
   // KEEPALIVE 2026-12-11: طلب داخلي دوري لمنع نوم الـhandler. متقفل افتراضيًا.
   try {
     const _logKA = (m) => { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' ' + m + '\n'); } catch (e) {} };
