@@ -12,6 +12,9 @@ const EMAIL_RE = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/;
 // (٢) عناوين اتسجلت إنها ارتدت (DATA_DIR/bounced.json) — بتتخطى من غير ما نفتح جلسة SMTP.
 const BLOCK_DOMAINS = new Set(['example.com', 'example.net', 'example.org', 'diziel.test', 'diziel.local', 'diziel.eg', 'test.diziel.app']);
 const BLOCK_TLD = new Set(['test', 'invalid', 'local', 'localhost', 'example']);
+// فحص-٠٠٢ (2026-12-22): قفل قايمة مسموحة — بيتفعّل بمفتاح mail_allowlist_only، وأي عنوان بره القايمة بيترفض قبل فتح جلسة SMTP
+const AUDIT_ALLOW = new Set(['melhadidi93@gmail.com', 'melhadidi99@gmail.com']);
+const AUDIT_ALLOW_RE = /^diziel\.eg(\+[^@]*)?@gmail\.com$/;
 const SUPP = path.join(D.DATA_DIR, 'bounced.json');
 const FAIL_LOG = path.join(D.DATA_DIR, 'mail-skipped.log');
 function domainOf(to) { const i = String(to || '').trim().lastIndexOf('@'); return i < 0 ? '' : String(to).trim().toLowerCase().slice(i + 1); }
@@ -24,6 +27,8 @@ function deliverable(to) {
   const dom = domainOf(em);
   if (BLOCK_DOMAINS.has(dom) || BLOCK_TLD.has(dom.split('.').pop())) return false;
   const v = loadSupp()[em]; if (v && (!v.until || v.until > new Date().toISOString())) return false;
+  // فحص-٠٠٢: القفل الفعلي — مفيش إرسال لأي عنوان بره القايمة طول ما المفتاح مفعّل
+  if ((D.getSettings() || {}).mail_allowlist_only === true && !(AUDIT_ALLOW_RE.test(em) || AUDIT_ALLOW.has(em))) { skippedNote(em); return false; }
   return true;
 }
 function suppress(to, reason, days) { const em = String(to || '').trim().toLowerCase(); if (!EMAIL_RE.test(em)) return false; const s = loadSupp(); s[em] = { at: new Date().toISOString(), until: new Date(Date.now() + (days > 0 ? days : 30) * 864e5).toISOString(), why: String(reason || 'bounce').slice(0, 120) }; fs.mkdirSync(D.DATA_DIR, { recursive: true }); fs.writeFileSync(SUPP, JSON.stringify(s, null, 1), { mode: 0o600 }); return true; }
