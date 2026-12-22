@@ -266,19 +266,34 @@ L10N.ready.then(() => {
   try { node(document.body); } catch (e) { }
   // أي عنصر بيترسم بعد كده (ودجت الصلاة · المساعد · أي شاشة lazy) بيترجم وقت ما يظهر.
   try {
-    window.__dzPasses = 0;
+    window.__dzPasses = 0; window.__dzPassMs = 0;
+    // تشخيص اختياري (?perf=1): عدد تمريرات الترجمة والزمن الكلي — للقياس بس، مش بيأثر على أي حاجة.
+    if (/[?&]perf=1/.test(location.search)) setTimeout(() => { try { document.title = 'DZP=' + window.__dzPasses + '/MS=' + Math.round(window.__dzPassMs || 0); } catch (e) { } }, 10000);
     let scheduled = false; const pending = new Set();
     const flush = () => {
+      const _t0 = (window.performance && performance.now) ? performance.now() : 0;
       scheduled = false; window.__dzPasses++;
       for (const n of pending) { try { node(n); } catch (e) { } }
       pending.clear();
+      if (_t0) window.__dzPassMs = (window.__dzPassMs || 0) + ((window.performance && performance.now ? performance.now() : 0) - _t0);
     };
     const obs = new MutationObserver((muts) => {
       let any = false;
+      const hasAr = (x) => {
+        try {
+          if (!x) return false;
+          if (x.nodeType === 3) return AR_RE.test(x.nodeValue || '');
+          if (AR_RE.test(x.textContent || '')) return true;
+          // النص ممكن يكون في خاصية بس (aria-label على عنصر فاضي) — لازم نفحصها كمان
+          for (const a of ATTRS) { const v = x.getAttribute && x.getAttribute(a); if (v && AR_RE.test(v)) return true; }
+          return false;
+        } catch (e) { return false; }
+      };
       for (const m of muts) {
-        if (m.type === 'characterData') { if (!done.has(m.target)) { pending.add(m.target); any = true; } }
-        else if (m.type === 'attributes') { pending.add(m.target); any = true; }
-        else for (const n of m.addedNodes) { if (!done.has(n)) { pending.add(n); any = true; } }
+        // بنجدول تمريرة بس لو فيه عربي فعلاً — تحديث عدّاد إنجليزي كل ثانية مش سبب لتمريرة
+        if (m.type === 'characterData') { if (!done.has(m.target) && hasAr(m.target)) { pending.add(m.target); any = true; } }
+        else if (m.type === 'attributes') { if (hasAr(m.target)) { pending.add(m.target); any = true; } }
+        else for (const n of m.addedNodes) { if (!done.has(n) && hasAr(n)) { pending.add(n); any = true; } }
       }
       if (!any || scheduled) return; scheduled = true;
       // تأجيل للوقت الفاضي: العدّاد بيحدّث كل ثانية، ومش عايزين تمريرة لكل تحديث
