@@ -352,12 +352,12 @@
   },
   "err.0069": {
    "ar": "المبلغ أكبر من المتبقي على البوليصة (",
-   "en": "The amount is more than the remaining on the policy (",
+   "en": "The amount is more than the remaining on the waybill (",
    "src": "error"
   },
   "err.0070": {
    "ar": "توجد لينكات دفع معلَّقة على هذه البوليصة بكل المتبقي. أكمل عليها أو انتظر انتهاءها.",
-   "en": "There are pending payment links on this policy for the full remaining amount. Continue with them or wait for them to expire.",
+   "en": "There are pending payment links on this waybill for the full remaining amount. Continue with them or wait for them to expire.",
    "src": "error"
   },
   "err.0071": {
@@ -372,7 +372,7 @@
   },
   "err.0073": {
    "ar": "هذه البوليصة",
-   "en": "This policy ",
+   "en": "This waybill ",
    "src": "error"
   },
   "err.0074": {
@@ -1797,7 +1797,7 @@
   },
   "err.0358": {
    "ar": "بوليصة غير موجودة",
-   "en": "Policy not found",
+   "en": "Waybill not found",
    "src": "error"
   },
   "err.0359": {
@@ -1822,7 +1822,7 @@
   },
   "err.0363": {
    "ar": "البوليصة غير موجودة",
-   "en": "The policy was not found",
+   "en": "The waybill was not found",
    "src": "error"
   },
   "err.0364": {
@@ -1962,7 +1962,7 @@
   },
   "err.0391": {
    "ar": "هذه البوليصة ملغاة وغير متاحة على حسابك",
-   "en": "This policy is cancelled and not available on your account",
+   "en": "This waybill is cancelled and not available on your account",
    "src": "error"
   },
   "err.0392": {
@@ -5337,7 +5337,7 @@
   },
   "ui.0628": {
    "ar": "أرفع مستند (ترخيص، عقد، بوليصة، إيصال)",
-   "en": "Upload a document (licence, contract, bill of lading, receipt)",
+   "en": "Upload a document (licence, contract, waybill, receipt)",
    "src": "ui"
   },
   "ui.0629": {
@@ -8557,7 +8557,7 @@
   },
   "ui.1273": {
    "ar": "السعر للشاحنة الواحدة، ويشمل النقل من مكان التحميل إلى مكان التسليم المذكورين فقط. تُضاف ضريبة القيمة المضافة حسب القانون. البياتات ورسوم الطرق والموازين تُحاسب حسب الفعلي ما لم يُذكر غير ذلك. السداد خلال مدة الائتمان المتفق عليها من تاريخ التسليم واستلام إثبات التسليم. العرض سارٍ لمدة 7 أيام من تاريخه، والسعر قابل للمراجعة عند تغيّر سعر السولار. أي عجز أو تلف يُثبت على بوليصة النقل وقت الاستلام ويُسوّى حسب إجراء العجز لدى الشركة.",
-   "en": "The price is per truck and covers transport from the stated loading place to the stated delivery place only. VAT is added as per law. Overnights, road fees and weighbridges are charged at actual cost unless stated otherwise. Payment within the agreed credit period from the delivery date and receipt of proof of delivery. The offer is valid for 7 days from its date, and the price may be reviewed if the diesel price changes. Any shortage or damage is recorded on the bill of lading at receipt and settled per the company's shortage procedure.",
+   "en": "The price is per truck and covers transport from the stated loading place to the stated delivery place only. VAT is added as per law. Overnights, road fees and weighbridges are charged at actual cost unless stated otherwise. Payment within the agreed credit period from the delivery date and receipt of proof of delivery. The offer is valid for 7 days from its date, and the price may be reviewed if the diesel price changes. Any shortage or damage is recorded on the waybill at receipt and settled per the company's shortage procedure.",
    "src": "ui"
   },
   "ui.1274": {
@@ -10832,27 +10832,27 @@
   },
   "ui.1728": {
    "ar": "بوليصة النقل",
-   "en": "Bill of lading",
+   "en": "waybill",
    "src": "ui"
   },
   "ui.1729": {
    "ar": "بوليصة النقل — {}",
-   "en": "Bill of lading — {}",
+   "en": "waybill — {}",
    "src": "ui"
   },
   "ui.1730": {
    "ar": "بوليصة شحن",
-   "en": "Bill of lading",
+   "en": "waybill",
    "src": "ui"
   },
   "ui.1731": {
    "ar": "بوليصة نقل بري",
-   "en": "Road bill of lading",
+   "en": "Road waybill",
    "src": "ui"
   },
   "ui.1732": {
    "ar": "بوليصه",
-   "en": "bill of lading",
+   "en": "waybill",
    "src": "ui"
   },
   "ui.1733": {
@@ -10892,7 +10892,7 @@
   },
   "ui.1740": {
    "ar": "بيانات المستندات المطبوعة (بوليصة النقل والاتفاقية)",
-   "en": "Printed document details (bill of lading and agreement)",
+   "en": "Printed document details (waybill and agreement)",
    "src": "ui"
   },
   "ui.1741": {
@@ -14217,7 +14217,7 @@
   },
   "ui.2405": {
    "ar": "شروط بوليصة النقل (سطر لكل شرط)",
-   "en": "Bill of lading terms (one per line)",
+   "en": "waybill terms (one per line)",
    "src": "ui"
   },
   "ui.2406": {
@@ -57683,7 +57683,7 @@
   },
   "ui.9410": {
    "ar": "البوليصة دي ملغاة ومش متاحة على حسابك",
-   "en": "This policy is cancelled and not available on your account",
+   "en": "This waybill is cancelled and not available on your account",
    "src": "ui"
   },
   "ui.9411": {
@@ -60798,7 +60798,7 @@
   },
   "ui.10064": {
    "ar": "ناقص البوليصة",
-   "en": "Missing policy",
+   "en": "Missing waybill",
    "src": "ui"
   },
   "ui.10065": {
@@ -62838,7 +62838,7 @@
   },
   "ui.10472": {
    "ar": "الفواتير وبوليصة التسليم وتصاريح الجهة المستلمة تُوفَّر قبل التحميل.",
-   "en": "The invoices, the delivery policy and the receiving party's permits are provided before loading.",
+   "en": "The invoices, the delivery waybill and the receiving party's permits are provided before loading.",
    "src": "ui"
   },
   "ui.10473": {
@@ -62848,7 +62848,7 @@
   },
   "ui.10474": {
    "ar": "توقيع المستلم على البوليصة إقرار باستلام سليم، وأي اعتراض يُسجَّل وقت التسليم.",
-   "en": "The consignee's signature on the policy is an acknowledgement of sound receipt, and any objection is recorded at the time of delivery.",
+   "en": "The consignee's signature on the waybill is an acknowledgement of sound receipt, and any objection is recorded at the time of delivery.",
    "src": "ui"
   },
   "ui.10475": {
@@ -64603,7 +64603,7 @@
   },
   "ui.10825": {
    "ar": "شروط البوليصة",
-   "en": "Policy terms",
+   "en": "Waybill terms",
    "src": "ui"
   },
   "ui.10826": {
@@ -65758,7 +65758,7 @@
   },
   "ui.11056": {
    "ar": "شروط إصدار البوليصة —",
-   "en": "Policy issuance conditions —",
+   "en": "Waybill issuance conditions —",
    "src": "ui"
   },
   "ui.11057": {
@@ -66378,7 +66378,7 @@
   },
   "ui.11180": {
    "ar": "تعذّر فتح مستند البوليصة",
-   "en": "Could not open the policy document",
+   "en": "Could not open the waybill document",
    "src": "ui"
   },
   "ui.11181": {
@@ -66393,7 +66393,7 @@
   },
   "ui.11183": {
    "ar": "تأكيد الموافقة على البوليصة",
-   "en": "Confirm approval of the policy",
+   "en": "Confirm approval of the waybill",
    "src": "ui"
   },
   "ui.11184": {
@@ -66413,7 +66413,7 @@
   },
   "ui.11187": {
    "ar": "تم تسجيل موافقتك على البوليصة",
-   "en": "Your approval of the policy was recorded",
+   "en": "Your approval of the waybill was recorded",
    "src": "ui"
   },
   "ui.11188": {
@@ -66433,7 +66433,7 @@
   },
   "ui.11191": {
    "ar": "تم تسجيل اعتراضك على البوليصة",
-   "en": "Your objection to the policy was recorded",
+   "en": "Your objection to the waybill was recorded",
    "src": "ui"
   },
   "ui.11192": {
@@ -66463,7 +66463,7 @@
   },
   "ui.11197": {
    "ar": "أوافق على البوليصة",
-   "en": "I approve the policy",
+   "en": "I approve the waybill",
    "src": "ui"
   },
   "ui.11198": {
@@ -67623,7 +67623,7 @@
   },
   "ui.11429": {
    "ar": "المتبقي على البوليصة",
-   "en": "Remaining on the policy",
+   "en": "Remaining on the waybill",
    "src": "ui"
   },
   "ui.11430": {
@@ -68953,7 +68953,7 @@
   },
   "ui.11695": {
    "ar": "تسجيل توقيع على البوليصة",
-   "en": "Record a signature on the policy",
+   "en": "Record a signature on the waybill",
    "src": "ui"
   },
   "ui.11696": {
@@ -68978,7 +68978,7 @@
   },
   "ui.11700": {
    "ar": "العميل لم يرد على البوليصة بعد (بانتظار رده).",
-   "en": "The client has not replied to the policy yet (awaiting his reply).",
+   "en": "The client has not replied to the waybill yet (awaiting his reply).",
    "src": "ui"
   },
   "ui.11701": {
@@ -69173,12 +69173,12 @@
   },
   "ui.11739": {
    "ar": "البوليصة الإلكترونية",
-   "en": "Electronic policy",
+   "en": "Electronic waybill",
    "src": "ui"
   },
   "ui.11740": {
    "ar": "البوليصة الورقية (العميل طلب نسخة)",
-   "en": "Paper policy (the client requested a copy)",
+   "en": "Paper waybill (the client requested a copy)",
    "src": "ui"
   },
   "ui.11741": {
@@ -69793,17 +69793,17 @@
   },
   "ui.11863": {
    "ar": "بوليصة وفواتير",
-   "en": "Policy and invoices",
+   "en": "Waybill and invoices",
    "src": "ui"
   },
   "ui.11864": {
    "ar": "بوليصة إلكترونية ومستندات الشحنة وكشف حساب للعميل، والدفع والمستحقات تُسجَّل على نفس الرحلة.",
-   "en": "An electronic policy, the shipment documents and a statement for the client, and the payment and dues are recorded on the same trip.",
+   "en": "An electronic waybill, the shipment documents and a statement for the client, and the payment and dues are recorded on the same trip.",
    "src": "ui"
   },
   "ui.11865": {
    "ar": "بوليصة إلكترونية مرقّمة",
-   "en": "A numbered electronic policy",
+   "en": "A numbered electronic waybill",
    "src": "ui"
   },
   "ui.11866": {
@@ -69813,7 +69813,7 @@
   },
   "ui.11867": {
    "ar": "شروط خاصة على الطلب تُطبع على العرض والبوليصة",
-   "en": "Special terms on the request are printed on the offer and the policy",
+   "en": "Special terms on the request are printed on the offer and the waybill",
    "src": "ui"
   },
   "ui.11868": {
@@ -69993,17 +69993,17 @@
   },
   "ui.11903": {
    "ar": "كل الرحلات لها بوليصة",
-   "en": "All trips have a policy",
+   "en": "All trips have a waybill",
    "src": "ui"
   },
   "ui.11904": {
    "ar": "صدرت البوليصة",
-   "en": "The policy was issued",
+   "en": "The waybill was issued",
    "src": "ui"
   },
   "ui.11905": {
    "ar": "البوليصة لا تُصدر قبل إقفال هذه البنود:",
-   "en": "The policy is not issued before these items are closed:",
+   "en": "The waybill is not issued before these items are closed:",
    "src": "ui"
   },
   "ui.11906": {
@@ -70013,17 +70013,17 @@
   },
   "ui.11907": {
    "ar": "إصدار بوليصة",
-   "en": "Issue a policy",
+   "en": "Issue a waybill",
    "src": "ui"
   },
   "ui.11908": {
    "ar": "بوليصة مسجّلة ·",
-   "en": "policy recorded ·",
+   "en": "waybill recorded ·",
    "src": "ui"
   },
   "ui.11909": {
    "ar": "رحلة بدون بوليصة",
-   "en": "trip without a policy",
+   "en": "trip without a waybill",
    "src": "ui"
   },
   "ui.11910": {
@@ -71048,12 +71048,12 @@
   },
   "ui.12114": {
    "ar": "${dzCount(_noBol.length, { one: 'نقلة واحدة', two: 'نقلتان', few: 'نقلات', many: 'نقلة' })} بدون بوليصة — يجب طباعة البوليصة قبل التحميل.",
-   "en": "${dzCount(_noBol.length, { one: 'نقلة واحدة', two: 'نقلتان', few: 'نقلات', many: 'نقلة' })} without a policy — the policy must be printed before loading.",
+   "en": "${dzCount(_noBol.length, { one: 'نقلة واحدة', two: 'نقلتان', few: 'نقلات', many: 'نقلة' })} without a waybill — the waybill must be printed before loading.",
    "src": "ui"
   },
   "ui.12115": {
    "ar": "جميع النقلات لديها شاحنة وسائق وبوليصة — لا توجد خطوة ناقصة.",
-   "en": "All trips have a truck, a driver and a policy — nothing is missing.",
+   "en": "All trips have a truck, a driver and a waybill — nothing is missing.",
    "src": "ui"
   },
   "ui.12116": {
@@ -71113,7 +71113,7 @@
   },
   "ui.12127": {
    "ar": "افتح البوليصة",
-   "en": "Open the policy",
+   "en": "Open the waybill",
    "src": "ui"
   },
   "ui.12128": {
@@ -71183,7 +71183,7 @@
   },
   "ui.12141": {
    "ar": "اسم المكان الجديد — سيظهر في البوليصة",
-   "en": "The new place name — it appears on the policy",
+   "en": "The new place name — it appears on the waybill",
    "src": "ui"
   },
   "ui.12142": {
@@ -71558,7 +71558,7 @@
   },
   "ui.12216": {
    "ar": "مستحق المورد متوقف على البوليصة: يجب بوليصة شحن صادرة وسارية على النقلة قبل اعتماد التسوية. اضغط «إصدار البوليصة» هنا أو افتح شاشة «بوالص الشحن المكتملة». الإصدار لمدير النظام أو المدير التنفيذي.",
-   "en": "The supplier due is blocked on the policy: an issued and valid waybill is required on the trip before approving the settlement. Tap \"Issue the policy\" here or open the \"Completed waybills\" screen. Issuing is for the system manager or the executive.",
+   "en": "The supplier due is blocked on the waybill: an issued and valid waybill is required on the trip before approving the settlement. Tap \"Issue the waybill\" here or open the \"Completed waybills\" screen. Issuing is for the system manager or the executive.",
    "src": "ui"
   },
   "ui.12217": {
@@ -72708,7 +72708,7 @@
   },
   "ui.12446": {
    "ar": "بوليصة",
-   "en": "Policy",
+   "en": "Waybill",
    "src": "ui"
   },
   "ui.12447": {
@@ -73338,7 +73338,7 @@
   },
   "ui.12572": {
    "ar": "بوليصة متأخرة عن ميعادها.",
-   "en": "A policy past its time.",
+   "en": "A waybill past its time.",
    "src": "ui"
   },
   "ui.12573": {
@@ -76328,7 +76328,7 @@
   },
   "ui.60039": {
    "ar": "العميل لم يرد على البوليصة بعد (بانتظار ردّه).",
-   "en": "The customer has not responded to the policy yet (awaiting their reply).",
+   "en": "The customer has not responded to the waybill yet (awaiting their reply).",
    "src": "ui"
   },
   "ui.60040": {
@@ -77043,7 +77043,7 @@
   },
   "ui.60182": {
    "ar": "لا تُصدر البوليصة قبل إغلاق هذه البنود:",
-   "en": "The policy is not issued before these items are closed:",
+   "en": "The waybill is not issued before these items are closed:",
    "src": "ui"
   },
   "ui.60183": {
@@ -77138,7 +77138,7 @@
   },
   "ui.60201": {
    "ar": "البوليصة الورقية (العميل طالب نسخة)",
-   "en": "The paper policy (the customer requested a copy)",
+   "en": "The paper waybill (the customer requested a copy)",
    "src": "ui"
   },
   "ui.60202": {
@@ -77338,7 +77338,7 @@
   },
   "ui.60241": {
    "ar": "ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط شحن مرخّص، تتعاقد باسمها لحساب العميل بصفة وكيل بالعمولة للنقل. ديزل ليست ناقلاً ولا تملك الوحدة الناقلة، والنقل تنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.app/terms.",
-   "en": "Diesel, Al-Shabaka Al-Ankaboutiya for Land Transport, is a licensed freight broker contracting in its own name on the customer's behalf as a commission agent for transport. Diesel is not a carrier and does not own the carrying unit; transport is performed by the operator named in the shipping policy, who is responsible for the cargo from receipt to delivery. Full terms at diziel.app/terms.",
+   "en": "Diesel, Al-Shabaka Al-Ankaboutiya for Land Transport, is a licensed freight broker contracting in its own name on the customer's behalf as a commission agent for transport. Diesel is not a carrier and does not own the carrying unit; transport is performed by the operator named in the shipping waybill, who is responsible for the cargo from receipt to delivery. Full terms at diziel.app/terms.",
    "src": "ui"
   },
   "ui.60242": {
@@ -78108,7 +78108,7 @@
   },
   "err.2118": {
    "ar": "البوليصة دي ملغاة ومش متاحة على حسابك",
-   "en": "This policy is cancelled and not available on your account",
+   "en": "This waybill is cancelled and not available on your account",
    "src": "error"
   },
   "err.2119": {
@@ -79548,7 +79548,7 @@
   },
   "ui.90295": {
    "ar": "تقرير إثبات التسليم: النقلة والعميل والسواق والعربية، وقت التحميل ووقت التفريغ من أحداث السواق، تأكيد/توقيع العميل وصور التسليم، وكود تحقق زي البوليصة.",
-   "en": "Delivery proof report: the trip, client, driver and vehicle, load and unload times from the driver's stage events, the client confirmation/signature and delivery photos, plus a verification code like the bill of lading.",
+   "en": "Delivery proof report: the trip, client, driver and vehicle, load and unload times from the driver's stage events, the client confirmation/signature and delivery photos, plus a verification code like the waybill.",
    "src": "ui"
   },
   "ui.90296": {
@@ -80383,7 +80383,7 @@
   },
   "ui.90462": {
    "ar": "تقرير إثبات التسليم: النقلة والعميل والسواق والعربية، وقت التحميل ووقت التفريغ من أحداث السواق، تأكيد/توقيع العميل وصور التسليم، وكود تحقق زي البوليصة.",
-   "en": "Delivery proof report: the trip, client, driver and vehicle, load and unload times from the driver's stage events, the client confirmation/signature and delivery photos, plus a verification code like the bill of lading.",
+   "en": "Delivery proof report: the trip, client, driver and vehicle, load and unload times from the driver's stage events, the client confirmation/signature and delivery photos, plus a verification code like the waybill.",
    "src": "ui"
   },
   "ui.90463": {
@@ -81353,7 +81353,7 @@
   },
   "ui.90656": {
    "ar": "بوليص",
-   "en": "Bill of lading",
+   "en": "waybill",
    "src": "ui"
   },
   "ui.90657": {
