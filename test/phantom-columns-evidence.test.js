@@ -1,4 +1,5 @@
 'use strict';
+// TEST-EDIT-CITES-DECISION: الكود المرجعي 045(1) (بوابة ترتيب المراحل stageguard.check) و cc7c26e/DELIVER-GATE (البضاعة ماتتسلمش والحساب مفتوح) — الفيكستشر كان على التسلسل القديم
 // ============================================================================
 // إثبات سلوك — إصلاحات الأعمدة الوهمية (بند phantom-columns، ٢١ ديسمبر ٢٠٢٦)
 //
@@ -104,7 +105,9 @@ const C = H.sess(admin);
   H.T.item = 'odo';
   // تجهيز المراحل السابقة (٣ قبول و١٢ وصول التسليم) عشان المسار يقبل ٧ و١٣
   const mkStage = (code, stage) => db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role) VALUES(?,?,?,?,?,?)').run(code, stage, new Date().toISOString(), new Date().toISOString(), 'ev-admin', 'admin');
-  mkStage('EV-OP1', 3); mkStage('EV-OP1', 12);
+  // ٢٢ ديسمبر: بعد ما بوابة ترتيب المراحل (045(1)) اتوصلت، «تم التسليم» (١٣) لازم قبلهها «تحرك للتسليم» (١٠).
+  // الفيكستشر كان بيزرع ١٢ بس، فالمسار كان بيترفض بـ«لازم تسجّل تحرك للتسليم الأول» — نقص في الفيكستشر مش في الكود.
+  mkStage('EV-OP1', 3); mkStage('EV-OP1', 8); mkStage('EV-OP1', 10); mkStage('EV-OP1', 12);
   ins('attachments', { entity: 'operations', ref_code: 'EV-OP1', kind: 'إثبات تسليم (POD)', name: 'pod.pdf', filename: 'pod.pdf', stored: 1, at: TODAY });
   const s7 = await call('POST', '/api/op-stages', { cookie: C, body: { code: 'EV-OP1', stage: 7, reason: 'وصول للتحميل — قراءة العدّاد', odo: 120500 } });
   ok('تسجيل مرحلة الوصول للتحميل بالعدّاد', s7.status === 200, s7.status + ' ' + s7.body.slice(0, 160));
@@ -113,6 +116,8 @@ const C = H.sess(admin);
   ins('drivers', { code: 'EV-D1', name: 'سائق', phone: '01000000021', status: 'نشط', approval: 'معتمد', license_status: 'سارية', is_test: 0 });
   const drv = H.user('ev-drv', 'driver', { party: 'EV-D1', phone_verified: 1, phone: '01000000021' });
   const CD = H.sess(drv);
+  // ٢٢ ديسمبر: DELIVER-GATE بيمنع التسليم والبضاعة حسابها مفتوح — الفيكستشر لازم تحصيل معتمد يغطي المستحق.
+  ins('ledger', { code: 'TX-PH1', operation: 'EV-OP1', party: 'EV-C1', type: 'تحصيل من عميل', net: 20000, review: 'معتمد', void: 'لا', currency: 'EGP' });
   db.prepare("UPDATE operations SET driver='EV-D1', status='في الطريق' WHERE code='EV-OP1'").run();
   const s13 = await call('POST', '/api/driver/stage', { cookie: CD, body: { stage: 13, odo: 120900, event_at: new Date().toISOString() } });
   ok('تسجيل مرحلة التسليم بالعدّاد', s13.status === 200, s13.status + ' ' + s13.body.slice(0, 160));
