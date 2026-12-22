@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91729,
+   "ui": 91783,
    "enum": 1
   },
   "counts": {
-   "total": 17295,
+   "total": 17349,
    "error": 2082,
-   "ui": 15100,
+   "ui": 15154,
    "enum": 113
   }
  },
@@ -86732,6 +86732,276 @@
   "ui.91728": {
    "ar": "معلّمة «غير محتاجة ميزان» — السبب:",
    "en": "Marked \"no weighbridge needed\" — reason:",
+   "src": "ui"
+  },
+  "ui.91729": {
+   "ar": "خطط النقل",
+   "en": "Transport plans",
+   "src": "ui"
+  },
+  "ui.91730": {
+   "ar": "المناقصات والعقود الكبيرة",
+   "en": "Tenders and major contracts",
+   "src": "ui"
+  },
+  "ui.91731": {
+   "ar": "يتحدد من مدير النظام فقط.",
+   "en": "Set by the system administrator only.",
+   "src": "ui"
+  },
+  "ui.91732": {
+   "ar": "HH:MM — للتنبيه قبل الموعد.",
+   "en": "HH:MM — how long before the time to alert.",
+   "src": "ui"
+  },
+  "ui.91733": {
+   "ar": "بيتحدد أوتوماتيك عند التحويل لعقد وطلبات.",
+   "en": "Set automatically when it is turned into a contract and requests.",
+   "src": "ui"
+  },
+  "ui.91734": {
+   "ar": "GVW من الرخصة — الحمولة المسموحة = الإجمالي − الفارغ.",
+   "en": "GVW from the licence — permitted load = gross − tare.",
+   "src": "ui"
+  },
+  "ui.91735": {
+   "ar": "من الرخصة — الوزن المطبوع. ممنوع التقدير. لو فاضي يفضل شرطة.",
+   "en": "From the licence — the printed weight. No estimating. If empty it stays blank.",
+   "src": "ui"
+  },
+  "ui.91736": {
+   "ar": "إجباري لفتح نقلة — الترخيص الفاضي = غير مرخص",
+   "en": "Required to open a trip — an empty licence means unlicensed",
+   "src": "ui"
+  },
+  "ui.91737": {
+   "ar": "إجباري لفتح نقلة — التأمين الفاضي = غير مرخص",
+   "en": "Required to open a trip — empty insurance means unlicensed",
+   "src": "ui"
+  },
+  "ui.91738": {
+   "ar": "بيتولد تلقائي YYMM-0001 (2026-12-15).",
+   "en": "Generated automatically as YYMM-0001 (2026-12-15).",
+   "src": "ui"
+  },
+  "ui.91739": {
+   "ar": "بييجي من عرض السعر لما يتحوّل للعمليات، أو بيتكتب بإيدك.",
+   "en": "Comes from the quote when it is moved to operations, or is entered by hand.",
+   "src": "ui"
+  },
+  "ui.91740": {
+   "ar": "الإجمالي − الوزن الفارغ (2026-12-15).",
+   "en": "Gross − tare weight (2026-12-15).",
+   "src": "ui"
+  },
+  "ui.91741": {
+   "ar": "بيتطلب لما ميعاد السداد «آجل» — صفر أو فاضي غير كده.",
+   "en": "Required when the payment term is credit — zero or blank otherwise.",
+   "src": "ui"
+  },
+  "ui.91742": {
+   "ar": "بيتحدد من الستاف بس. مش بيظهر للعميل.",
+   "en": "Set by staff only. Not shown to the client.",
+   "src": "ui"
+  },
+  "ui.91743": {
+   "ar": "تاريخ الصرف المتفق عليه للآجل أو القسط.",
+   "en": "The agreed payment date for credit or instalments.",
+   "src": "ui"
+  },
+  "ui.91744": {
+   "ar": "HH:MM — مع «إلى» بيعملوا نافذة بدل لحظة واحدة.",
+   "en": "HH:MM — with the \"to\" time they form a window instead of a single moment.",
+   "src": "ui"
+  },
+  "ui.91745": {
+   "ar": "HH:MM — لازم بعد «من».",
+   "en": "HH:MM — must be after the \"from\" time.",
+   "src": "ui"
+  },
+  "ui.91746": {
+   "ar": "≤60 حرف — مرجع العميل اللي بيربط الطلب بأنظمتهم.",
+   "en": "≤60 characters — the client reference that links the request to their systems.",
+   "src": "ui"
+  },
+  "ui.91747": {
+   "ar": "JSON: {from,to,cargo,tons,price} — بتيجي من التطبيق.",
+   "en": "JSON: {from,to,cargo,tons,price} — sent by the app.",
+   "src": "ui"
+  },
+  "ui.91748": {
+   "ar": "بيتخزن بس لما النوع المختار «أخرى»، وبيتمسح لو النوع اتغيّر.",
+   "en": "Stored only when the chosen type is \"other\", and cleared if the type changes.",
+   "src": "ui"
+  },
+  "ui.91749": {
+   "ar": "MSKU1234567 — للنقل بالحاويات (2026-12-15)",
+   "en": "MSKU1234567 — for container haulage (2026-12-15)",
+   "src": "ui"
+  },
+  "ui.91750": {
+   "ar": "20 قدم / 40 قدم / 40 HQ",
+   "en": "20 ft / 40 ft / 40 HQ",
+   "src": "ui"
+  },
+  "ui.91751": {
+   "ar": "بالكيلوجرام — بحد أقصى 45000",
+   "en": "In kilograms — 45000 maximum",
+   "src": "ui"
+  },
+  "ui.91752": {
+   "ar": "مطلوب ومفيش قيمة افتراضية — لازم تختاره بنفسك.",
+   "en": "Required with no default — you must choose it yourself.",
+   "src": "ui"
+  },
+  "ui.91753": {
+   "ar": "بيتطبع على عرض السعر.",
+   "en": "Printed on the quote.",
+   "src": "ui"
+  },
+  "ui.91754": {
+   "ar": "تُطبع على عرض السعر. واتركها فارغة إن لم تُحدد بعد.",
+   "en": "Printed on the quote. Leave it empty if it is not settled yet.",
+   "src": "ui"
+  },
+  "ui.91755": {
+   "ar": "مطلوب على النقلة الجديدة — المكان بيحدد المسافة والسعر.",
+   "en": "Required on a new trip — the place sets the distance and the price.",
+   "src": "ui"
+  },
+  "ui.91756": {
+   "ar": "اختياري: النقلة المستوردة أو اليدوية ممكن تبقى من غير عرض.",
+   "en": "Optional: an imported or manual trip may have no quote.",
+   "src": "ui"
+  },
+  "ui.91757": {
+   "ar": "تتحدد بعد تحرك الشاحنة بس. سيبها فاضية لحد ما القيمة تتحدد.",
+   "en": "Set only after the truck departs. Leave it empty until the value is settled.",
+   "src": "ui"
+  },
+  "ui.91758": {
+   "ar": "مسافة الرحلة بالكيلومتر — بتدخل في معادلة السعر.",
+   "en": "Trip distance in kilometres — it feeds the pricing formula.",
+   "src": "ui"
+  },
+  "ui.91759": {
+   "ar": "الوقت الفعلي بالساعات — بتدخل في معادلة السعر.",
+   "en": "Actual time in hours — it feeds the pricing formula.",
+   "src": "ui"
+  },
+  "ui.91760": {
+   "ar": "اختياري: المسافة التي قطعتها العربية فارغة قبل التحميل.",
+   "en": "Optional: the distance the truck covered empty before loading.",
+   "src": "ui"
+  },
+  "ui.91761": {
+   "ar": "بيحدده المدير المالي",
+   "en": "Set by the finance manager",
+   "src": "ui"
+  },
+  "ui.91762": {
+   "ar": "المدينة أو الموقع اللي المشروع شغال فيه.",
+   "en": "The city or site where the project is running.",
+   "src": "ui"
+  },
+  "ui.91763": {
+   "ar": "فريق المشروع (صلاحية على مشروع)",
+   "en": "Project team (permission on one project)",
+   "src": "ui"
+  },
+  "ui.91764": {
+   "ar": "اسم الدخول بالظبط (موظف ديزل أو موظف العميل في البوابة).",
+   "en": "The exact sign-in name (a Diziel employee or the client's staff in the portal).",
+   "src": "ui"
+  },
+  "ui.91765": {
+   "ar": "ما المطلوب بالضبط — حقول واضحة وليست نصًا حرًا.",
+   "en": "What exactly is required — clear fields, not free text.",
+   "src": "ui"
+  },
+  "ui.91766": {
+   "ar": "الأدوار أو الأشخاص الذين يرون المهمة.",
+   "en": "The roles or people who can see the task.",
+   "src": "ui"
+  },
+  "ui.91767": {
+   "ar": "إمتى المهمة تعتبر خلصت؟",
+   "en": "When is the task considered done?",
+   "src": "ui"
+  },
+  "ui.91768": {
+   "ar": "رحلة / بوليصة / مستند / رقم عميل",
+   "en": "Trip / waybill / document / client number",
+   "src": "ui"
+  },
+  "ui.91769": {
+   "ar": "مواعيد ومتابعات شخصية (المستشار)",
+   "en": "Personal appointments and follow-ups (advisor)",
+   "src": "ui"
+  },
+  "ui.91770": {
+   "ar": "بيتعبى تلقائياً من وقت الوصول للتحميل (ISO).",
+   "en": "Filled automatically from the loading-arrival time (ISO).",
+   "src": "ui"
+  },
+  "ui.91771": {
+   "ar": "لو اللي استلم أو أقر مش العميل نفسه.",
+   "en": "When the person who received or acknowledged is not the client.",
+   "src": "ui"
+  },
+  "ui.91772": {
+   "ar": "شركة تأمين الشحنة. لو فاضية يبقى مفيش مطالبة مسجلة.",
+   "en": "The cargo insurer. If empty, no claim is recorded.",
+   "src": "ui"
+  },
+  "ui.91773": {
+   "ar": "للشريك التجاري: عمولته على الأعمال اللي جابها.",
+   "en": "For a commercial partner: the commission on the work they brought in.",
+   "src": "ui"
+  },
+  "ui.91774": {
+   "ar": "مثال: صافي قيمة الأصول × النسبة، أو مضاعف ربح آخر ١٢ شهر.",
+   "en": "Example: net asset value × the ratio, or a multiple of the last 12 months' profit.",
+   "src": "ui"
+  },
+  "ui.91775": {
+   "ar": "حركة الحصص",
+   "en": "Share movement",
+   "src": "ui"
+  },
+  "ui.91776": {
+   "ar": "النسبة المنقولة أو المصدرة أو المخفّضة.",
+   "en": "The percentage transferred, issued or reduced.",
+   "src": "ui"
+  },
+  "ui.91777": {
+   "ar": "رقم المحضر أو مستند التوقيعات اللي فيه الموافقة.",
+   "en": "The minutes number or the signed document carrying the approval.",
+   "src": "ui"
+  },
+  "ui.91778": {
+   "ar": "اجتماعات الشركاء وقراراتها",
+   "en": "Partner meetings and their decisions",
+   "src": "ui"
+  },
+  "ui.91779": {
+   "ar": "اسم كل حاضر في سطر — والمحتجز عن الحضور كمان.",
+   "en": "One name per line — including anyone held back from attending.",
+   "src": "ui"
+  },
+  "ui.91780": {
+   "ar": "كل قرار في سطر: القرار — الأغلبية — المعترضون.",
+   "en": "One decision per line: the decision — the majority — the dissenters.",
+   "src": "ui"
+  },
+  "ui.91781": {
+   "ar": "بالشكل 2026-12 — التوزيع بيتحسب من قائمة دخل الشهر ده.",
+   "en": "As 2026-12 — the distribution is calculated from that month's income statement.",
+   "src": "ui"
+  },
+  "ui.91782": {
+   "ar": "سحب أرباح الشركاء",
+   "en": "Partner profit withdrawals",
    "src": "ui"
   }
  }
