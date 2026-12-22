@@ -304,4 +304,11 @@ function supplierPayBlock(op) {
   } catch (e) { return { blocked: true, why: 'تعذر فحص إثبات التسليم (POD) للنقلة — الصرف موقوف لحد ما الفحص يرجع.' }; }   // ٢٢ ديسمبر ٢٠٢٦: كان blocked:false — الفشل كان بيفتح الصرف
 }
 
-module.exports = { setDb, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, saveSettings, route, DEFAULTS, skippedReads, isMissingTable };
+// ٢٢ ديسمبر ٢٠٢٦: القرار الكامل لصرف المورد — لو القراءة نفسها رمت (النقلة مش في الموديل مثلًا)
+// الصرف بيتوقف، مش بيعدي. كانت inline في server.js:1018 بـcatch → {blocked:false}.
+function supplierPayDecision(lookup) {
+  try { return supplierPayBlock(lookup()); }
+  catch (e) { return { blocked: true, why: 'تعذر فحص إثبات التسليم (POD) — الصرف موقوف لحد ما الفحص يرجع.' }; }
+}
+
+module.exports = { setDb, supplierPayDecision, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, saveSettings, route, DEFAULTS, skippedReads, isMissingTable };
