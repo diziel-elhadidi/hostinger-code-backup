@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92645,
+   "ui": 92745,
    "enum": 1
   },
   "counts": {
@@ -91340,6 +91340,506 @@
   "ui.92644": {
    "ar": "الأسعار المعلنة مش متاحة للحساب الذاتي حاليًا. اطلب عرض سعر ونرد عليك بسعر النقلة.",
    "en": "Published prices are not available for self-calculation right now. Request a quote and we will reply with the trip price.",
+   "src": "ui"
+  },
+  "ui.92645": {
+   "ar": "رجع للافتراضي",
+   "en": "Reset to default",
+   "src": "ui"
+  },
+  "ui.92646": {
+   "ar": "اتنشر",
+   "en": "Published",
+   "src": "ui"
+  },
+  "ui.92647": {
+   "ar": "كود الحملة:",
+   "en": "Campaign code:",
+   "src": "ui"
+  },
+  "ui.92648": {
+   "ar": "اتجدد",
+   "en": "Renewed",
+   "src": "ui"
+  },
+  "ui.92649": {
+   "ar": "انسخ يدوي",
+   "en": "Copy manually",
+   "src": "ui"
+  },
+  "ui.92650": {
+   "ar": "اتفتح بلاغ",
+   "en": "A report was opened",
+   "src": "ui"
+  },
+  "ui.92651": {
+   "ar": "اكتب ما تم لحل المشكلة:",
+   "en": "Write what was done to fix the problem:",
+   "src": "ui"
+  },
+  "ui.92652": {
+   "ar": "رحلات خارجية",
+   "en": "External trips",
+   "src": "ui"
+  },
+  "ui.92653": {
+   "ar": "بتستنى موافقة",
+   "en": "Awaiting approval",
+   "src": "ui"
+  },
+  "ui.92654": {
+   "ar": "رحلات بيشغّلها مالك أو وكيل خارج ديزل بعد إقرار. الحسابات بينه وبين جهته ومش بتدخل دفاتر ديزل. السعر بيظهر هنا لمراقبة السوق بس.",
+   "en": "Trips run by an owner or an agent outside Diziel after acknowledgement. Their accounts are between them and their party and do not enter Diziel's books. The price shows here for market monitoring only.",
+   "src": "ui"
+  },
+  "ui.92655": {
+   "ar": "رفض الرحلة الخارجية",
+   "en": "Reject the external trip",
+   "src": "ui"
+  },
+  "ui.92656": {
+   "ar": "مراقبة السوق (من الرحلات الخارجية المعتمدة)",
+   "en": "Market monitoring (from approved external trips)",
+   "src": "ui"
+  },
+  "ui.92657": {
+   "ar": "المالك بيطلب بسبب، والوكيل الحالي بيرد بسبب، وقرارك هو النهائي. العربية بتفضل مع وكيلها لحد ما تعتمد.",
+   "en": "The owner requests with a reason, the current agent replies with a reason, and your decision is final. The truck stays with its agent until you approve.",
+   "src": "ui"
+  },
+  "ui.92658": {
+   "ar": "من غير وكيل",
+   "en": "No agent",
+   "src": "ui"
+  },
+  "ui.92659": {
+   "ar": "اعتماد تغيير الوكيل",
+   "en": "Approve the agent change",
+   "src": "ui"
+  },
+  "ui.92660": {
+   "ar": "مدير النظام ما يتشالش من أي صلاحية. الحذف ما بيتوسّعش. الإضافة والتعديل محتاجين العرض.",
+   "en": "The system admin is never stripped of any permission. Deleting never widens. Adding and editing need the proposal.",
+   "src": "ui"
+  },
+  "ui.92661": {
+   "ar": "معدّل",
+   "en": "Modified",
+   "src": "ui"
+  },
+  "ui.92662": {
+   "ar": "ثابت",
+   "en": "Fixed",
+   "src": "ui"
+  },
+  "ui.92663": {
+   "ar": "ملاحظة للمحامي",
+   "en": "Note for the lawyer",
+   "src": "ui"
+  },
+  "ui.92664": {
+   "ar": "مطلوب الموافقة عليه",
+   "en": "Needs approval",
+   "src": "ui"
+  },
+  "ui.92665": {
+   "ar": "حفظ المسودة",
+   "en": "Save draft",
+   "src": "ui"
+  },
+  "ui.92666": {
+   "ar": "+ نص جديد",
+   "en": "+ New text",
+   "src": "ui"
+  },
+  "ui.92667": {
+   "ar": "مفيش نص مكتوب افتراضياً. اكتب كل نص كمسودة، يراجعه المحامي، وبعدين انشره. النسخة المنشورة ما بتتعدّلش (بتعمل نسخة جديدة والقديمة بتفضل محفوظة).",
+   "en": "No default text is written. Write each text as a draft, the lawyer reviews it, then publish it. A published version is not edited (it creates a new version and the old one stays).",
+   "src": "ui"
+  },
+  "ui.92668": {
+   "ar": "سجل القبول (آخر 500)",
+   "en": "Acceptance log (last 500)",
+   "src": "ui"
+  },
+  "ui.92669": {
+   "ar": "المتوقع مقابل المستحق (قراءة بس)",
+   "en": "Expected versus due (read only)",
+   "src": "ui"
+  },
+  "ui.92670": {
+   "ar": "${rp.trips} رحلة بالجنيه. التقرير ما بيعدّلش أي بيانات.",
+   "en": "${rp.trips} trips in EGP. The report changes no data.",
+   "src": "ui"
+  },
+  "ui.92671": {
+   "ar": "رحلات بعملات تانية (كل عملة لوحدها، مش مجموعة مع الجنيه):",
+   "en": "Trips in other currencies (each currency on its own, not grouped with EGP):",
+   "src": "ui"
+  },
+  "ui.92672": {
+   "ar": "المتوقع",
+   "en": "Expected",
+   "src": "ui"
+  },
+  "ui.92673": {
+   "ar": "الفجوة (متوقع − مستحق)",
+   "en": "Gap (expected − due)",
+   "src": "ui"
+  },
+  "ui.92674": {
+   "ar": "تنبيهات للمراجعة (${rp.flag_count})",
+   "en": "Alerts for review (${rp.flag_count})",
+   "src": "ui"
+  },
+  "ui.92675": {
+   "ar": "التصنيف: نوع الشغل × المستوى",
+   "en": "Classification: type of work × level",
+   "src": "ui"
+  },
+  "ui.92676": {
+   "ar": "للعميل المستوى = ائتمان، ولغيره = تنفيذ. تصنيف داخلي بس، وما بيغيّرش معاملة حد.",
+   "en": "For a client the level is credit, for others it is execution. Internal classification only, and it changes nobody's treatment.",
+   "src": "ui"
+  },
+  "ui.92677": {
+   "ar": "نوع الشغل",
+   "en": "Type of work",
+   "src": "ui"
+  },
+  "ui.92678": {
+   "ar": "تاريخ تغيير البارامترات المالية",
+   "en": "Date the financial parameters changed",
+   "src": "ui"
+  },
+  "ui.92679": {
+   "ar": "البارامتر",
+   "en": "Parameter",
+   "src": "ui"
+  },
+  "ui.92680": {
+   "ar": "القديم",
+   "en": "Old",
+   "src": "ui"
+  },
+  "ui.92681": {
+   "ar": "الجديد",
+   "en": "New",
+   "src": "ui"
+  },
+  "ui.92682": {
+   "ar": "جدول الانتقالات الموحّد",
+   "en": "The unified transitions table",
+   "src": "ui"
+  },
+  "ui.92683": {
+   "ar": "حالة)",
+   "en": "status)",
+   "src": "ui"
+  },
+  "ui.92684": {
+   "ar": "مين يقدر",
+   "en": "Who can",
+   "src": "ui"
+  },
+  "ui.92685": {
+   "ar": "التقارير والتصنيف",
+   "en": "Reports and classification",
+   "src": "ui"
+  },
+  "ui.92686": {
+   "ar": "مفيش تقارير متاحة لدورك.",
+   "en": "No reports are available to your role.",
+   "src": "ui"
+  },
+  "ui.92687": {
+   "ar": "رابط المنشور (https)",
+   "en": "Post link (https)",
+   "src": "ui"
+  },
+  "ui.92688": {
+   "ar": "الوتيرة:",
+   "en": "Cadence:",
+   "src": "ui"
+  },
+  "ui.92689": {
+   "ar": "التعريف",
+   "en": "Definition",
+   "src": "ui"
+  },
+  "ui.92690": {
+   "ar": "انسخ نص القالب",
+   "en": "Copy the template text",
+   "src": "ui"
+  },
+  "ui.92691": {
+   "ar": "ميعاد النشر",
+   "en": "Publish time",
+   "src": "ui"
+  },
+  "ui.92692": {
+   "ar": "الحملة (اختياري)",
+   "en": "Campaign (optional)",
+   "src": "ui"
+  },
+  "ui.92693": {
+   "ar": "الكابشن / النص",
+   "en": "Caption / text",
+   "src": "ui"
+  },
+  "ui.92694": {
+   "ar": "اقترح كابشن",
+   "en": "Suggest a caption",
+   "src": "ui"
+  },
+  "ui.92695": {
+   "ar": "انسخ الكابشن",
+   "en": "Copy the caption",
+   "src": "ui"
+  },
+  "ui.92696": {
+   "ar": "اعمل تصميم",
+   "en": "Create a design",
+   "src": "ui"
+  },
+  "ui.92697": {
+   "ar": "مشاهدات",
+   "en": "Views",
+   "src": "ui"
+  },
+  "ui.92698": {
+   "ar": "نقرات",
+   "en": "Clicks",
+   "src": "ui"
+  },
+  "ui.92699": {
+   "ar": "عملاء محتملين",
+   "en": "Leads",
+   "src": "ui"
+  },
+  "ui.92700": {
+   "ar": "+ محتوى جديد",
+   "en": "+ New content",
+   "src": "ui"
+  },
+  "ui.92701": {
+   "ar": "كل القنوات",
+   "en": "All channels",
+   "src": "ui"
+  },
+  "ui.92702": {
+   "ar": "النشر يدوي: بتنشر على القناة بنفسك وبعدين بتسجّل الرابط هنا. الأرقام بتتدخل يدوي.",
+   "en": "Manual publishing: you publish on the channel yourself and then record the link here. The numbers are entered manually.",
+   "src": "ui"
+  },
+  "ui.92703": {
+   "ar": "اسم الحملة",
+   "en": "Campaign name",
+   "src": "ui"
+  },
+  "ui.92704": {
+   "ar": "+ حملة جديدة",
+   "en": "+ New campaign",
+   "src": "ui"
+  },
+  "ui.92705": {
+   "ar": "كود الحملة بيتحط في رابط التسجيل (campaign) فتتحسب التسجيلات لكل حملة.",
+   "en": "The campaign code goes into the registration link (campaign) so registrations are counted per campaign.",
+   "src": "ui"
+  },
+  "ui.92706": {
+   "ar": "الرقم:",
+   "en": "Number:",
+   "src": "ui"
+  },
+  "ui.92707": {
+   "ar": "الكود مربوط بالرقم ده بس، ويتستخدم مرة واحدة. ابعته على واتساب بإيدك.",
+   "en": "The code is tied to this number only and is used once. Send it on WhatsApp yourself.",
+   "src": "ui"
+  },
+  "ui.92708": {
+   "ar": "انسخ نص واتساب",
+   "en": "Copy the WhatsApp text",
+   "src": "ui"
+  },
+  "ui.92709": {
+   "ar": "AG-001 (اختياري)",
+   "en": "AG-001 (optional)",
+   "src": "ui"
+  },
+  "ui.92710": {
+   "ar": "الوكيل (اختياري)",
+   "en": "Agent (optional)",
+   "src": "ui"
+  },
+  "ui.92711": {
+   "ar": "صلاحية الكود",
+   "en": "Code validity",
+   "src": "ui"
+  },
+  "ui.92712": {
+   "ar": "دقيقة من الإصدار.",
+   "en": "minutes from issue.",
+   "src": "ui"
+  },
+  "ui.92713": {
+   "ar": "+ كود جديد",
+   "en": "+ New code",
+   "src": "ui"
+  },
+  "ui.92714": {
+   "ar": "نص واتساب",
+   "en": "WhatsApp text",
+   "src": "ui"
+  },
+  "ui.92715": {
+   "ar": "مستحق: ${d.totals.eligible} • اتصرف: ${d.totals.paid} • العدد: ${d.totals.count}",
+   "en": "Due: ${d.totals.eligible} • paid: ${d.totals.paid} • count: ${d.totals.count}",
+   "src": "ui"
+  },
+  "ui.92716": {
+   "ar": "صرف رصيد",
+   "en": "Pay out a balance",
+   "src": "ui"
+  },
+  "ui.92717": {
+   "ar": "المستقطبين: ${d.totals.referrers} • جابوا: ${d.totals.brought} (تجربة: ${d.totals.brought_test}) • نشطين: ${d.totals.active} • رحلات مقفولة: ${d.totals.trips} • مستحق: ${money(d.totals.eligible_value)} • اتصرف: ${money(d.totals.paid_value)}",
+   "en": "Referrers: ${d.totals.referrers} • brought: ${d.totals.brought} (trial: ${d.totals.brought_test}) • active: ${d.totals.active}",
+   "src": "ui"
+  },
+  "ui.92718": {
+   "ar": "كل مستقطب جاب مين ونشاطه",
+   "en": "Every referrer, who they brought and their activity",
+   "src": "ui"
+  },
+  "ui.92719": {
+   "ar": "بند الإزالة (${d.removal.code} · ${d.removal.decided_on}): ${d.removal.title} — ${d.removal.removed_after}",
+   "en": "Removal item (${d.removal.code} · ${d.removal.decided_on}): ${d.removal.title} — ${d.removal.removed_after}",
+   "src": "ui"
+  },
+  "ui.92720": {
+   "ar": "من ${r.from} إلى ${r.to}. ${r.note}",
+   "en": "From ${r.from} to ${r.to}. ${r.note}",
+   "src": "ui"
+  },
+  "ui.92721": {
+   "ar": "تسجيلات جديدة: ${r.signups.new} • معتمدة: ${r.signups.approved}",
+   "en": "New registrations: ${r.signups.new} • approved: ${r.signups.approved}",
+   "src": "ui"
+  },
+  "ui.92722": {
+   "ar": "الحملات النشطة",
+   "en": "Active campaigns",
+   "src": "ui"
+  },
+  "ui.92723": {
+   "ar": "آخر 7 أيام لحد:",
+   "en": "The last 7 days up to:",
+   "src": "ui"
+  },
+  "ui.92724": {
+   "ar": "حسابات السوشيال (روابط https)",
+   "en": "Social accounts (https links)",
+   "src": "ui"
+  },
+  "ui.92725": {
+   "ar": "المكافآت والإحالات",
+   "en": "Rewards and referrals",
+   "src": "ui"
+  },
+  "ui.92726": {
+   "ar": "المكافأة بتتسجل على كل رحلة مقفولة للمُحال، ومكافأة واحدة على النقلة. القيمة صفر لحد بعد الدخل.",
+   "en": "The reward is recorded on every closed trip of the referred party, one reward per trip. The value stays zero until after revenue.",
+   "src": "ui"
+  },
+  "ui.92727": {
+   "ar": "قيمة مكافأة الإحالة (ج)",
+   "en": "Referral reward value (EGP)",
+   "src": "ui"
+  },
+  "ui.92728": {
+   "ar": "تسجيل المكافآت شغّال",
+   "en": "Reward recording is on",
+   "src": "ui"
+  },
+  "ui.92729": {
+   "ar": "تأمين البضاعة",
+   "en": "Cargo insurance",
+   "src": "ui"
+  },
+  "ui.92730": {
+   "ar": "ديزل بتتفق مع شركة التأمين. على العميل: القسط بيتحصّل كما هو. من الأرباح: بيخصم من هامش الرحلة. النسبة بتقترح القسط (قيمة البضاعة × النسبة).",
+   "en": "Diziel agrees with the insurer. On the client: the premium is collected as is. From profits: it is deducted from the trip margin. The rate suggests the premium (cargo value × the rate).",
+   "src": "ui"
+  },
+  "ui.92731": {
+   "ar": "النسبة %",
+   "en": "Rate %",
+   "src": "ui"
+  },
+  "ui.92732": {
+   "ar": "وكلاء الذكاء الاصطناعي",
+   "en": "AI agents",
+   "src": "ui"
+  },
+  "ui.92733": {
+   "ar": "ميزانية شهرية (ج)",
+   "en": "Monthly budget (EGP)",
+   "src": "ui"
+  },
+  "ui.92734": {
+   "ar": "حفظ الإعدادات",
+   "en": "Save settings",
+   "src": "ui"
+  },
+  "ui.92735": {
+   "ar": "— اختر قالب —",
+   "en": "— choose a template —",
+   "src": "ui"
+  },
+  "ui.92736": {
+   "ar": "من غير متابعة",
+   "en": "No follow-up",
+   "src": "ui"
+  },
+  "ui.92737": {
+   "ar": "متابعة بعد يوم",
+   "en": "Follow up after a day",
+   "src": "ui"
+  },
+  "ui.92738": {
+   "ar": "متابعة بعد 3 أيام",
+   "en": "Follow up after 3 days",
+   "src": "ui"
+  },
+  "ui.92739": {
+   "ar": "متابعة بعد أسبوع",
+   "en": "Follow up after a week",
+   "src": "ui"
+  },
+  "ui.92740": {
+   "ar": "بيتبعت بإيميل الشركة، والرد بيوصل لإيميلك. استخدمت ${t.used_today} من ${t.limit} النهارده.",
+   "en": "It is sent from the company email, and the reply arrives in your inbox. You used ${t.used_today} of ${t.limit} today.",
+   "src": "ui"
+  },
+  "ui.92741": {
+   "ar": "قالب",
+   "en": "Template",
+   "src": "ui"
+  },
+  "ui.92742": {
+   "ar": "+ إيميل جديد",
+   "en": "+ New email",
+   "src": "ui"
+  },
+  "ui.92743": {
+   "ar": "كل موظف بيبعت بإيميل الشركة والرد بيوصل لإيميله الشخصي. النظام مابيقراش صناديق الموظفين. كل رسالة بتتسجّل هنا.",
+   "en": "Each employee sends from the company email and the reply arrives in their own inbox. The system does not read employee inboxes. Every message is logged here.",
+   "src": "ui"
+  },
+  "ui.92744": {
+   "ar": "النص (المتغيرات: {name} {company} {me} {phone})",
+   "en": "Text (variables: {name} {company} {me} {phone})",
    "src": "ui"
   }
  }
