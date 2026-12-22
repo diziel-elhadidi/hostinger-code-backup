@@ -49,7 +49,7 @@ ok(/\/i18n-en\.js/.test(app), 'الكتالوج بيتحمّل مع الصفحة
 // ===== ٦) التغطية الحقيقية — والحد الأدنى يمنع التراجع =====
 function literals(file) {
   const s = fs.readFileSync(file, 'utf8'); const out = new Set();
-  const re = /(['"`])((?:\\.|(?!\1)[^\\])*)\1/g; let m;
+  const re = /(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g; let m;   // FIX: ممنوع يعبر السطر — كان بيدمج ٢٦٠ ألف حرف في نص واحد let m;
   while ((m = re.exec(s))) { const v = m[2]; if (!AR.test(v) || v.length < 2) continue; out.add(v); }
   return out;
 }
