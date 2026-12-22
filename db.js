@@ -924,7 +924,7 @@ try {
 
 // 2026-12-22 (قرار محمد 222136154 — شرط أول): task.agreed بس هو اللي بيتعبّى رجعيًا، ومن title.
 // باقي التسعة: nullable وصفر تعبئة لأي صف موجود.
-try { db.exec("UPDATE task SET agreed=title WHERE agreed IS NULL OR TRIM(agreed)=''"); }
+try { if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='task'").get()) db.exec("UPDATE task SET agreed=title WHERE agreed IS NULL OR TRIM(agreed)=''"); }
 catch (e) { console.error('db.js: تعبئة task.agreed فشلت — ' + (e && e.message)); }
 // 2026-12-14 (main): سنابشوت أي صف يُمسح من طلبات حذف الحسابات — التريجر يجب أن يُولَّد من الكود لا من سكريبت يدوي
 if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='account_delete_requests'").get()) try { db.exec("CREATE TRIGGER IF NOT EXISTS del_audit_account_delete_requests AFTER DELETE ON account_delete_requests BEGIN INSERT INTO deleted_rows(at, tbl, code, row_json, src) VALUES(strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'account_delete_requests', CAST(OLD.id AS TEXT), json_object('id',OLD.\"id\",'user_id',OLD.\"user_id\",'username',OLD.\"username\",'party',OLD.\"party\",'status',OLD.\"status\",'note',OLD.\"note\",'at',OLD.\"at\",'source',OLD.\"source\",'contact',OLD.\"contact\",'due_at',OLD.\"due_at\",'verified_at',OLD.\"verified_at\",'appr1',OLD.\"appr1\",'appr2',OLD.\"appr2\",'executed_at',OLD.\"executed_at\",'backup_path',OLD.\"backup_path\"), 'sql'); END"); } catch (e) { require('./procsafe').note('audit_write_failed', e, { where: 'db.js:668' }); }
