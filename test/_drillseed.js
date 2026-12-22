@@ -10,6 +10,7 @@ const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 const BACKUP_DIR = '/home/u203575446/private-backups-diziel/db';
 const TEMPLATE = path.join(DRILL_ROOT, 'restore-drill-seed-template-v2.db');
 const MAX_TEMPLATE_AGE_MS = 60 * 60 * 1000;
+const MIN_TABLES = 500;
 
 // أعمدة البيانات الشخصية — بالاسم، مش بالنوع، ومحددة عشان ما نكسرش أعمدة منطق
 const PII = /^(name|full_name|client_name|party_name|driver_name|customer_name|contact_person|contact_name|owner_name|supplier_name|employee_name|payee|username_display)$|^(phone|phone2|mobile|whatsapp|tel|telephone|contact_phone)$|^(email|email2|contact_email)$|^(address|address_line|street|district|city|governorate|region|postal_code)$|^(national_id|nid|passport_no|passport|license_no|license_number|plate_no|plate|iban|account_no|card_no|tax_id|cr_no)$|^(filename|original_name|extracted_text)$/i;
@@ -151,7 +152,9 @@ function ensureTemplate(opts) {
   try {
     if (!o.force && fs.existsSync(TEMPLATE)) {
       const age = Date.now() - fs.statSync(TEMPLATE).mtimeMs;
-      if (age < MAX_TEMPLATE_AGE_MS) return { template: TEMPLATE, reused: true, tables: tableCount(TEMPLATE) };
+      const n = tableCount(TEMPLATE);
+      if (age < MAX_TEMPLATE_AGE_MS && n >= MIN_TABLES) return { template: TEMPLATE, reused: true, tables: n };
+      console.log('TEMPLATE rebuild: tables=' + n + ' age_min=' + Math.round(age / 60000));
     }
   } catch (e) {}
   const src = latestBackup();
@@ -161,7 +164,9 @@ function ensureTemplate(opts) {
   if (r.status !== 0 || !fs.existsSync(TEMPLATE)) return { template: null, reason: 'فشل النسخ من ' + src + ' · ' + String((r.stderr || '').slice(0, 160)) };
   const sc = scrub(TEMPLATE);
   const pg = purge(TEMPLATE);
-  return { template: TEMPLATE, source: src, scrubbed: sc, purged: pg, tables: tableCount(TEMPLATE) };
+  const n = tableCount(TEMPLATE);
+  if (n < MIN_TABLES) return { template: null, reason: 'القالب طلع ' + n + ' جدول (الحد ' + MIN_TABLES + ')', tables: n };
+  return { template: TEMPLATE, source: src, scrubbed: sc, purged: pg, tables: n };
 }
 
 // تجهيز مجلد تدريب لتيست واحد
