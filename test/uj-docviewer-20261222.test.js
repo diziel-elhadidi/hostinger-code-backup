@@ -108,6 +108,18 @@ const callViewer = async (u, id) => {
   const denied = D.db.prepare("SELECT COUNT(*) c FROM document_access_log WHERE attachment_id=? AND action='denied' AND user_id=?").get(attId, uDriver);
   ok(denied.c === 1, 'UJ-AR-06 · المحاولة المرفوضة اتسجلت denied', denied.c);
 
+  // ================= UJ-AR-06 — الهجرة: too_large / trip_closed =================
+  const M2 = require(path.join(ROOT, 'docacl-migrate2'));
+  const mig = M2.apply(D.db);
+  ok(mig.changed === true, 'UJ-AR-06 · هجرة CHECK على document_access_log اشتغلت (الجدول القديم كان بيرفض too_large/trip_closed)');
+  const kept = D.db.prepare('SELECT COUNT(*) c FROM document_access_log').get().c;
+  ok(kept >= 3, 'UJ-AR-06 · الهجرة حافظت على الصفوف الموجودة', kept);
+  ACL.logRow({ user_id: uAdmin, role: 'admin', attachment_id: attId, action: 'too_large', platform: 'viewer' });
+  ACL.logRow({ user_id: uAdmin, role: 'admin', attachment_id: attId, action: 'trip_closed', platform: 'viewer' });
+  const c1 = D.db.prepare("SELECT COUNT(*) c FROM document_access_log WHERE action='too_large'").get().c;
+  const c2 = D.db.prepare("SELECT COUNT(*) c FROM document_access_log WHERE action='trip_closed'").get().c;
+  ok(c1 === 1 && c2 === 1, 'UJ-AR-06 · too_large و trip_closed بيتكتبوا فعلًا بعد الهجرة', JSON.stringify({ c1, c2 }));
+
   // ================= UJ-NOTIF-06 — الإشعار مايسكتش =================
   const lintPath = path.join(DIR, 'notify-lint.log');
   try { fs.unlinkSync(lintPath); } catch (e) { }
@@ -122,6 +134,15 @@ const callViewer = async (u, id) => {
   ok(lintTxt.length > 0, 'UJ-NOTIF-06 · سطر اللينت اتكتب في notify-lint.log (مش مبلوع في catch)');
   ok(/"url":"\/staff\/#\/ops\/OP-123"/.test(lintTxt), 'UJ-NOTIF-06 · سطر اللينت فيه الـurl الصح (TDZ اتصلح)', lintTxt.slice(0, 160));
   ok(!errLines.some((x) => /Cannot access 'url' before initialization/.test(x)), 'UJ-NOTIF-06 · مفيش خطأ TDZ على url', errLines.slice(0, 2).join(' | '));
+
+  // ================= UJ-NOTIF-06 — تنبيهات أمنية بnonce =================
+  const BKSRC = fs.readFileSync(path.join(ROOT, 'backupotp.js'), 'utf8');
+  ok(/tag: 'backupotp-' \+ u\.username \+ '-' \+ purpose \+ '-' \+ Date\.now\(\)/.test(BKSRC), 'UJ-NOTIF-06 · تنبيه طلب كود النسخة الاحتياطية بnonce لكل طلب (مش tag ثابت)' );
+  const BKCSRC = fs.readFileSync(path.join(ROOT, 'bkconfirm.js'), 'utf8');
+  ok(/tag: 'bkconfirm-' \+ user\.username \+ '-' \+ action \+ '-' \+ Date\.now\(\)/.test(BKCSRC), 'UJ-NOTIF-06 · تنبيه تأكيد عملية النسخة الاحتياطية بnonce لكل طلب');
+  const a1 = NT.notify([uAdmin], { title: 'طلب كود تأكيد', body: 'طلب كود تأكيد لعملية نسخ احتياطي.', url: '/staff/#/backup', tag: 'backupotp-x-sign-' + Date.now() });
+  const a2 = NT.notify([uAdmin], { title: 'طلب كود تأكيد', body: 'طلب كود تأكيد لعملية نسخ احتياطي.', url: '/staff/#/backup', tag: 'backupotp-x-sign-' + (Date.now() + 1) });
+  ok(a1 === 1 && a2 === 1, 'UJ-NOTIF-06 · طلبين كود ورا بعض = إشعارين للتنبيه الأمني', JSON.stringify({ a1, a2 }));
 
   // ================= UJ-CT-03 / UJ-NOTIF-06 — كود توقيع جديد لكل طلب =================
   try { D.db.exec(`CREATE TABLE IF NOT EXISTS client_contracts(id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT, from_place TEXT, to_place TEXT, status TEXT, price REAL, price_cur TEXT, price_basis TEXT, total_price REAL, contract_no TEXT, valid_until TEXT, price_at TEXT, price_note TEXT, ops_terms TEXT, ins_type TEXT, cargo_value REAL, ins_rate REAL, ins_premium REAL, price_by TEXT, created_at TEXT)`); } catch (e) { }
