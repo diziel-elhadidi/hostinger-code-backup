@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92745,
+   "ui": 92850,
    "enum": 1
   },
   "counts": {
@@ -91840,6 +91840,531 @@
   "ui.92744": {
    "ar": "النص (المتغيرات: {name} {company} {me} {phone})",
    "en": "Text (variables: {name} {company} {me} {phone})",
+   "src": "ui"
+  },
+  "ui.92745": {
+   "ar": "هذه شاشتك",
+   "en": "This is your screen",
+   "src": "ui"
+  },
+  "ui.92746": {
+   "ar": "اطلب نقل",
+   "en": "Request a transport",
+   "src": "ui"
+  },
+  "ui.92747": {
+   "ar": "تابع طلبك",
+   "en": "Track your request",
+   "src": "ui"
+  },
+  "ui.92748": {
+   "ar": "العروض بتوصل هنا",
+   "en": "Quotes arrive here",
+   "src": "ui"
+  },
+  "ui.92749": {
+   "ar": "تفاصيل العرض",
+   "en": "Quote details",
+   "src": "ui"
+  },
+  "ui.92750": {
+   "ar": "أو ارفض",
+   "en": "Or decline",
+   "src": "ui"
+  },
+  "ui.92751": {
+   "ar": "بعد ما تختار",
+   "en": "After you choose",
+   "src": "ui"
+  },
+  "ui.92752": {
+   "ar": "الرحلات التي تنتظر موافقتك",
+   "en": "Trips awaiting your approval",
+   "src": "ui"
+  },
+  "ui.92753": {
+   "ar": "بيانات السيارة والسائق",
+   "en": "Truck and driver details",
+   "src": "ui"
+  },
+  "ui.92754": {
+   "ar": "مراحل التنفيذ",
+   "en": "Execution stages",
+   "src": "ui"
+  },
+  "ui.92755": {
+   "ar": "كشف حسابك",
+   "en": "Your statement",
+   "src": "ui"
+  },
+  "ui.92756": {
+   "ar": "الحركات",
+   "en": "Movements",
+   "src": "ui"
+  },
+  "ui.92757": {
+   "ar": "شاحناتك",
+   "en": "Your trucks",
+   "src": "ui"
+  },
+  "ui.92758": {
+   "ar": "أضف شاحنة",
+   "en": "Add a truck",
+   "src": "ui"
+  },
+  "ui.92759": {
+   "ar": "حالة الاعتماد",
+   "en": "Approval status",
+   "src": "ui"
+  },
+  "ui.92760": {
+   "ar": "الطلب كامل",
+   "en": "Request complete",
+   "src": "ui"
+  },
+  "ui.92761": {
+   "ar": "سعرك الحالي",
+   "en": "Your current price",
+   "src": "ui"
+  },
+  "ui.92762": {
+   "ar": "عدّل السعر",
+   "en": "Edit the price",
+   "src": "ui"
+  },
+  "ui.92763": {
+   "ar": "الكروت",
+   "en": "The cards",
+   "src": "ui"
+  },
+  "ui.92764": {
+   "ar": "الفلاتر",
+   "en": "Filters",
+   "src": "ui"
+  },
+  "ui.92765": {
+   "ar": "أضف سائق",
+   "en": "Add a driver",
+   "src": "ui"
+  },
+  "ui.92766": {
+   "ar": "الحالة والموافقة",
+   "en": "Status and approval",
+   "src": "ui"
+  },
+  "ui.92767": {
+   "ar": "المرحلة من ١٢",
+   "en": "Stage of 12",
+   "src": "ui"
+  },
+  "ui.92768": {
+   "ar": "موقع الشاحنة",
+   "en": "Truck location",
+   "src": "ui"
+  },
+  "ui.92769": {
+   "ar": "افتح الرحلة",
+   "en": "Open the trip",
+   "src": "ui"
+  },
+  "ui.92770": {
+   "ar": "مرحلة التسليم",
+   "en": "Delivery stage",
+   "src": "ui"
+  },
+  "ui.92771": {
+   "ar": "نفّذ المرحلة",
+   "en": "Execute the stage",
+   "src": "ui"
+  },
+  "ui.92772": {
+   "ar": "تنفيذ المرحلة",
+   "en": "Executing the stage",
+   "src": "ui"
+  },
+  "ui.92773": {
+   "ar": "الملخص",
+   "en": "Summary",
+   "src": "ui"
+  },
+  "ui.92774": {
+   "ar": "أعمدة المراحل",
+   "en": "Stage columns",
+   "src": "ui"
+  },
+  "ui.92775": {
+   "ar": "كارت الطلب",
+   "en": "Request card",
+   "src": "ui"
+  },
+  "ui.92776": {
+   "ar": "عروض الموردين",
+   "en": "Supplier quotes",
+   "src": "ui"
+  },
+  "ui.92777": {
+   "ar": "جدول الطلبات",
+   "en": "Requests table",
+   "src": "ui"
+  },
+  "ui.92778": {
+   "ar": "من التسعير للإرسال",
+   "en": "From pricing to sending",
+   "src": "ui"
+  },
+  "ui.92779": {
+   "ar": "أعمدة العرض",
+   "en": "Quote columns",
+   "src": "ui"
+  },
+  "ui.92780": {
+   "ar": "كارت العرض",
+   "en": "Quote card",
+   "src": "ui"
+  },
+  "ui.92781": {
+   "ar": "صف العملية",
+   "en": "The operation row",
+   "src": "ui"
+  },
+  "ui.92782": {
+   "ar": "فلتر الحالة المالية",
+   "en": "Financial status filter",
+   "src": "ui"
+  },
+  "ui.92783": {
+   "ar": "التسوية بتتعمل جوه النقلة",
+   "en": "The settlement is done inside the trip",
+   "src": "ui"
+  },
+  "ui.92784": {
+   "ar": "شروط استحقاق المورد",
+   "en": "Supplier payable terms",
+   "src": "ui"
+  },
+  "ui.92785": {
+   "ar": "أنواع الحركات",
+   "en": "Movement types",
+   "src": "ui"
+  },
+  "ui.92786": {
+   "ar": "جدول الحركات",
+   "en": "Movements table",
+   "src": "ui"
+  },
+  "ui.92787": {
+   "ar": "المقفل ماليًا",
+   "en": "Financially closed",
+   "src": "ui"
+  },
+  "ui.92788": {
+   "ar": "أضف مستخدم",
+   "en": "Add a user",
+   "src": "ui"
+  },
+  "ui.92789": {
+   "ar": "لوحة التنبيهات",
+   "en": "Alerts panel",
+   "src": "ui"
+  },
+  "ui.92790": {
+   "ar": "مراحل الرحلة",
+   "en": "Trip stages",
+   "src": "ui"
+  },
+  "ui.92791": {
+   "ar": "إن لم تكن مربوطًا بشاحنة بعد",
+   "en": "If you are not linked to a truck yet",
+   "src": "ui"
+  },
+  "ui.92792": {
+   "ar": "عهدة الرحلة",
+   "en": "Trip custody",
+   "src": "ui"
+  },
+  "ui.92793": {
+   "ar": "الوزن والمستند",
+   "en": "Weight and document",
+   "src": "ui"
+  },
+  "ui.92794": {
+   "ar": "شارك موقعك",
+   "en": "Share your location",
+   "src": "ui"
+  },
+  "ui.92795": {
+   "ar": "اتحركت بالحمولة",
+   "en": "Departed with the load",
+   "src": "ui"
+  },
+  "ui.92796": {
+   "ar": "وصلت وسلّمت",
+   "en": "Arrived and delivered",
+   "src": "ui"
+  },
+  "ui.92797": {
+   "ar": "مستندات الرحلة",
+   "en": "Trip documents",
+   "src": "ui"
+  },
+  "ui.92798": {
+   "ar": "سجّل باسمك",
+   "en": "Register under your name",
+   "src": "ui"
+  },
+  "ui.92799": {
+   "ar": "رابط الموردين",
+   "en": "The suppliers link",
+   "src": "ui"
+  },
+  "ui.92800": {
+   "ar": "الربط",
+   "en": "Linking",
+   "src": "ui"
+  },
+  "ui.92801": {
+   "ar": "السائقين والملاك بتوعك",
+   "en": "Your drivers and owners",
+   "src": "ui"
+  },
+  "ui.92802": {
+   "ar": "نقلاتهم المتسلّمة",
+   "en": "Their delivered trips",
+   "src": "ui"
+  },
+  "ui.92803": {
+   "ar": "طلبات إنشاء الحسابات",
+   "en": "Account creation requests",
+   "src": "ui"
+  },
+  "ui.92804": {
+   "ar": "بيانات متكررة",
+   "en": "Duplicate records",
+   "src": "ui"
+  },
+  "ui.92805": {
+   "ar": "الأرقام",
+   "en": "The figures",
+   "src": "ui"
+  },
+  "ui.92806": {
+   "ar": "الفلترة",
+   "en": "Filtering",
+   "src": "ui"
+  },
+  "ui.92807": {
+   "ar": "المتوسط والتوزيع",
+   "en": "Average and distribution",
+   "src": "ui"
+  },
+  "ui.92808": {
+   "ar": "عروضك",
+   "en": "Your quotes",
+   "src": "ui"
+  },
+  "ui.92809": {
+   "ar": "السعر والتفاصيل",
+   "en": "Price and details",
+   "src": "ui"
+  },
+  "ui.92810": {
+   "ar": "فريقك",
+   "en": "Your team",
+   "src": "ui"
+  },
+  "ui.92811": {
+   "ar": "اعمل طلب نقل",
+   "en": "Create a transport request",
+   "src": "ui"
+  },
+  "ui.92812": {
+   "ar": "اختار عرض السعر",
+   "en": "Choose a quote",
+   "src": "ui"
+  },
+  "ui.92813": {
+   "ar": "وافق على السيارة",
+   "en": "Approve the truck",
+   "src": "ui"
+  },
+  "ui.92814": {
+   "ar": "تابع شحنتك",
+   "en": "Track your shipment",
+   "src": "ui"
+  },
+  "ui.92815": {
+   "ar": "أضف مستخدمين",
+   "en": "Add users",
+   "src": "ui"
+  },
+  "ui.92816": {
+   "ar": "راجع كشف الحساب",
+   "en": "Review the statement",
+   "src": "ui"
+  },
+  "ui.92817": {
+   "ar": "وافق أو تفاوض",
+   "en": "Approve or negotiate",
+   "src": "ui"
+  },
+  "ui.92818": {
+   "ar": "سجّل الشاحنة والمقطورة والمستندات",
+   "en": "Register the truck, trailer and documents",
+   "src": "ui"
+  },
+  "ui.92819": {
+   "ar": "استلم الطلبات المتاحة",
+   "en": "Take the available requests",
+   "src": "ui"
+  },
+  "ui.92820": {
+   "ar": "قدّم عرض سعر",
+   "en": "Submit a quote",
+   "src": "ui"
+  },
+  "ui.92821": {
+   "ar": "استلم الإسناد",
+   "en": "Receive the assignment",
+   "src": "ui"
+  },
+  "ui.92822": {
+   "ar": "ادعُ أو اربط سائق",
+   "en": "Invite or link a driver",
+   "src": "ui"
+  },
+  "ui.92823": {
+   "ar": "تابع الرحلة",
+   "en": "Track the trip",
+   "src": "ui"
+  },
+  "ui.92824": {
+   "ar": "تابع التسليم",
+   "en": "Track the delivery",
+   "src": "ui"
+  },
+  "ui.92825": {
+   "ar": "استلم التسوية",
+   "en": "Receive the settlement",
+   "src": "ui"
+  },
+  "ui.92826": {
+   "ar": "راجع الطلب",
+   "en": "Review the request",
+   "src": "ui"
+  },
+  "ui.92827": {
+   "ar": "سعّر واطلب عروض",
+   "en": "Price it and request quotes",
+   "src": "ui"
+  },
+  "ui.92828": {
+   "ar": "أرسل العرض للعميل",
+   "en": "Send the quote to the client",
+   "src": "ui"
+  },
+  "ui.92829": {
+   "ar": "أسند لمالك أو وكيل",
+   "en": "Assign to an owner or agent",
+   "src": "ui"
+  },
+  "ui.92830": {
+   "ar": "تابع المراحل",
+   "en": "Track the stages",
+   "src": "ui"
+  },
+  "ui.92831": {
+   "ar": "عالج العجز والنزاع",
+   "en": "Handle the shortage and dispute",
+   "src": "ui"
+  },
+  "ui.92832": {
+   "ar": "راجع التسوية",
+   "en": "Review the settlement",
+   "src": "ui"
+  },
+  "ui.92833": {
+   "ar": "سجّل السداد",
+   "en": "Record the payment",
+   "src": "ui"
+  },
+  "ui.92834": {
+   "ar": "اقفل مالياً",
+   "en": "Close financially",
+   "src": "ui"
+  },
+  "ui.92835": {
+   "ar": "أضف المستخدمين",
+   "en": "Add the users",
+   "src": "ui"
+  },
+  "ui.92836": {
+   "ar": "اضبط المركبات والتسعير",
+   "en": "Set up vehicles and pricing",
+   "src": "ui"
+  },
+  "ui.92837": {
+   "ar": "راجع سجل التغييرات",
+   "en": "Review the change log",
+   "src": "ui"
+  },
+  "ui.92838": {
+   "ar": "اقبل الرحلة",
+   "en": "Accept the trip",
+   "src": "ui"
+  },
+  "ui.92839": {
+   "ar": "في الطريق للتحميل",
+   "en": "On the way to loading",
+   "src": "ui"
+  },
+  "ui.92840": {
+   "ar": "التحميل (صور ومستند)",
+   "en": "Loading (photos and document)",
+   "src": "ui"
+  },
+  "ui.92841": {
+   "ar": "في الطريق للتسليم",
+   "en": "On the way to delivery",
+   "src": "ui"
+  },
+  "ui.92842": {
+   "ar": "التسليم (صور وتوقيع POD)",
+   "en": "Delivery (photos and POD signature)",
+   "src": "ui"
+  },
+  "ui.92843": {
+   "ar": "ارفع مصاريف الرحلة",
+   "en": "Upload the trip expenses",
+   "src": "ui"
+  },
+  "ui.92844": {
+   "ar": "استقطب السائقين والملاك",
+   "en": "Recruit drivers and owners",
+   "src": "ui"
+  },
+  "ui.92845": {
+   "ar": "اربط السائقين والملاك",
+   "en": "Link drivers and owners",
+   "src": "ui"
+  },
+  "ui.92846": {
+   "ar": "تابع الموافقة",
+   "en": "Track the approval",
+   "src": "ui"
+  },
+  "ui.92847": {
+   "ar": "تابع التنفيذ",
+   "en": "Track the execution",
+   "src": "ui"
+  },
+  "ui.92848": {
+   "ar": "راجع عمولتك",
+   "en": "Review your commission",
+   "src": "ui"
+  },
+  "ui.92849": {
+   "ar": "اعتمد التسويات والاستثناءات",
+   "en": "Approve settlements and exceptions",
    "src": "ui"
   }
  }
