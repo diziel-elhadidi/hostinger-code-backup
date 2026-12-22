@@ -14,6 +14,25 @@ const MASTER = ['parties', 'trucks', 'drivers'];            // بيانات أس
 const isApproved = (row) => !row || !row.approval || row.approval === OK;     // السجلات الأقدم من نظام الموافقات معتمدة
 const DUALW = (row) => { const m = String(row && row.approval_note || ''); if (!m.startsWith('DUAL|')) return null; const done = m.slice(5).split(',').filter(Boolean); return { done, left: ['exec', 'admin'].filter(x => !done.includes(x)) }; };
 const DLAB = { exec: 'المدير التنفيذي', admin: 'الأدمن' };
+// UJ-MGR-8 (2026-12-22): التفويض كان بيتحفظ ويتلغي وخلاص — mgrdesk.can/canApproveAmount مكانوش
+// متناديين من أي مكان، فالمفوَّض ماكانش بياخد أي صلاحية فعلية. هنا بقى التفويض بيتنفّذ:
+// المفوَّض بياخد صلاحية مديره بالظبط (نفس canApprove) وبسقف التفويض، وجوه الفترة، ومش على سجل عمله هو.
+const MG = (() => { try { return require('./mgrdesk'); } catch (e) { return null; } })();
+function delegationFor(u, e, r) {
+  try {
+    if (!MG || !u || !u.username) return null;
+    if (r && r.created_by && (String(r.created_by) === String(u.username) || String(r.created_by) === String(u.name))) return null;   // منع الاعتماد الذاتي بيفضل شغال
+    const act = MG.activeFor(u.username);
+    if (!act.scopes.includes('approvals')) return null;
+    const mgrRow = D.db.prepare('SELECT * FROM users WHERE username=? AND active=1').get(String(act.manager || ''));
+    if (!mgrRow) return null;
+    if (!SC.canApprove(mgrRow, e, r)) return null;   // صلاحية مديره بالظبط، مش أكتر
+    const amt = Number(r && (r.client_price != null ? r.client_price : r.c_amt != null ? r.c_amt : r.agreed_price != null ? r.agreed_price : r.c_amount != null ? r.c_amount : r.cinv != null ? r.cinv : r.c_rate != null ? r.c_rate : r.s_amt != null ? r.s_amt : r.amount != null ? r.amount : 0)) || 0;
+    const chk = MG.canApproveAmount(u, amt);
+    if (!chk.ok) return null;
+    return { manager: act.manager, cap: chk.cap == null ? null : chk.cap, amount: amt };
+  } catch (e2) { return null; }
+}
 const NAMES = { parties: 'طرف', trucks: 'شاحنة', drivers: 'سائق', offers: 'طلب / عرض', operations: 'عملية' };
 // ===== استبعاد البيانات التجريبية (قرار main 2026-12-07): لا حذف — تُخفى من القوائم والعدادات وتظهر في فلتر «تجريبي» بزر رجوع
 D.db.exec("CREATE TABLE IF NOT EXISTS demo_hidden (entity TEXT NOT NULL, code TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 1, by TEXT, at TEXT, PRIMARY KEY(entity,code))");
@@ -60,7 +79,9 @@ function pending(u) {
   const WHO = { offers: 'الإدارة العليا أو مدير المبيعات', operations: 'مدير التشغيل أو الإدارة العليا', parties: 'مدير المبيعات (للعملاء) أو الأوبريشن (للموردين)', trucks: 'مسؤول البيانات أو الإدارة العليا', trailers: 'مسؤول البيانات أو الإدارة العليا', drivers: 'مسؤول البيانات أو الإدارة العليا' };
   const readonly = [];   // 2026-12-11 (EX-000022): البنود المعلّقة التي ليست من صلاحية الموظف — تظهر للقراءة فقط ومعها من يعتمدها
   for (const e of ENTS) for (const r of c.R[e]) if (r.approval === PENDING && !SC.canApprove(u, e, r) && !require('./roles').isUnknown(u) && M.entities[e].read.includes(u.role)) { const dd = describe(e, r); readonly.push({ entity: e, kind: NAMES[e], code: r.code, label: dd.label, sub: dd.sub, by: r.created_by || '', at: r.created_at || '', who: WHO[e] || 'الإدارة العليا' }); }
-  for (const e of ENTS) for (const r of c.R[e]) if (r.approval === PENDING && SC.canApprove(u, e, r)) { const blk = pendingRefs(e, r, c); records.push(Object.assign({ entity: e, kind: NAMES[e], code: r.code, by: r.created_by || '', at: r.created_at || '', source: r.source || 'موظف', waiting: DUALW(r) ? 'بانتظار اعتماد ' + DUALW(r).left.map(x => DLAB[x]).join(' و') : null, blocked: blk.length ? 'اعتمد أولاً: ' + blk.join('، ') : null, is_client: e === 'parties' && r.type.startsWith('عميل') }, describe(e, r))); }
+  for (const e of ENTS) for (const r of c.R[e]) if (r.approval === PENDING && SC.canApprove(u, e, r)) { const blk = pendingRefs(e, r, c); records.push(Object.assign({ entity: e, kind: NAMES[e], code: r.code, by: r.created_by || '', at: r.created_at || '', source: r.source || 'موظف', delegated: false, waiting: DUALW(r) ? 'بانتظار اعتماد ' + DUALW(r).left.map(x => DLAB[x]).join(' و') : null, blocked: blk.length ? 'اعتمد أولاً: ' + blk.join('، ') : null, is_client: e === 'parties' && r.type.startsWith('عميل') }, describe(e, r))); }
+  // UJ-MGR-8: المفوَّض بيشوف اللي يقدر يعتمده هو كمان — بس اللي جوه سقف التفويض
+  for (const e of ENTS) for (const r of c.R[e]) { if (r.approval !== PENDING || SC.canApprove(u, e, r)) continue; const dg = delegationFor(u, e, r); if (!dg) continue; const blk = pendingRefs(e, r, c); records.push(Object.assign({ entity: e, kind: NAMES[e], code: r.code, by: r.created_by || '', at: r.created_at || '', source: r.source || 'موظف', delegated: true, delegated_from: dg.manager, waiting: DUALW(r) ? 'بانتظار اعتماد ' + DUALW(r).left.map(x => DLAB[x]).join(' و') : null, blocked: blk.length ? 'اعتمد أولاً: ' + blk.join('، ') : null, is_client: e === 'parties' && r.type.startsWith('عميل') }, describe(e, r))); }
   records.sort((a, b) => (a.at || '').localeCompare(b.at || ''));
   const restored = restoredKeys();
   const R = splitTest(records, 'records', r => r.entity + ':' + r.code, r => [r.label, r.sub, r.by].join(' '), restored);
@@ -94,7 +115,9 @@ function photoBlock(r, b, u, bad, entity) {
 
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] !== 'approvals') return false;
-  if (!SC.approves(u)) throw forbid('الموافقات للإدارة ومديري الأقسام');
+  // UJ-MGR-8: المفوَّض بيدخل باب الموافقات لو عنده تفويض اعتمادات شغّال — وبعدها كل سجل بيتفلتر لوحده
+  const _delegOk = (() => { try { return !!(MG && u && MG.activeFor(u.username).scopes.includes('approvals')); } catch (e) { return false; } })();
+  if (!SC.approves(u) && !_delegOk) throw forbid('الموافقات للإدارة ومديري الأقسام');
   if (method === 'GET' && p[1] === 'count') return send(res, 200, { count: count(u) }), true;
   if (method === 'GET' && !p[1]) return send(res, 200, pending(u)), true;
   if (method === 'POST' && p[1] === 'team' && p[2] && ['approve', 'reject'].includes(p[3])) {
@@ -125,7 +148,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     return send(res, 200, r), true;
   }
   if (method === 'POST' && ENTS.includes(p[1]) && p[2] && ['approve', 'reject'].includes(p[3])) {
-    const e = p[1]; const c = K.computeAll(); const r = c.R[e].find(x => x.code === p[2]); if (!r) throw nf('السجل غير موجود'); if (!SC.canApprove(u, e, r)) throw forbid('اعتماد هذا السجل ليس من صلاحية قسمك'); if (r.approval === OK) throw bad('السجل معتمد بالفعل');
+    const e = p[1]; const c = K.computeAll(); const r = c.R[e].find(x => x.code === p[2]); if (!r) throw nf('السجل غير موجود'); const _del = SC.canApprove(u, e, r) ? null : delegationFor(u, e, r); if (!SC.canApprove(u, e, r) && !_del) throw forbid('اعتماد هذا السجل ليس من صلاحية قسمك'); if (r.approval === OK) throw bad('السجل معتمد بالفعل');
+    if (_del) { try { D.audit(u.username, 'approve_as_delegate', e, r.code, { manager: _del.manager, amount: _del.amount, cap: _del.cap }); } catch (e9) {} }
     const b = await readBody(req); const patch = { approval_by: u.name || u.username, approval_at: K.todayISO() };
     const dw = e === 'operations' && p[3] === 'approve' ? DUALW(r) : null; let partial = false;
     if (p[3] === 'approve') {
