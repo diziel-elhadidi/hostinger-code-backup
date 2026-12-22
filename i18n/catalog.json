@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 94177,
+   "ui": 94274,
    "enum": 1
   },
   "counts": {
@@ -99000,6 +99000,491 @@
   "ui.94176": {
    "ar": "تغيير العربية أو إلغاء النقلة",
    "en": "Changing the truck or cancelling the trip",
+   "src": "ui"
+  },
+  "ui.94177": {
+   "ar": "اكتب كود النقلة عشان تشوف العربية والرسوم المتوقعة للإلغاء قبل أي تعديل.",
+   "en": "Type the trip code to see the truck and the expected cancellation fees before any change.",
+   "src": "ui"
+  },
+  "ui.94178": {
+   "ar": "العربية الحالية",
+   "en": "The current truck",
+   "src": "ui"
+  },
+  "ui.94179": {
+   "ar": "رسوم الإلغاء المتوقعة",
+   "en": "Expected cancellation fees",
+   "src": "ui"
+  },
+  "ui.94180": {
+   "ar": "التسوية المالية",
+   "en": "The financial settlement",
+   "src": "ui"
+  },
+  "ui.94181": {
+   "ar": "النقلة اتسوّت ماليًا — اعكس التسوية الأول من شاشة الحسابات.",
+   "en": "The trip is financially settled — reverse the settlement first from the accounts screen.",
+   "src": "ui"
+  },
+  "ui.94182": {
+   "ar": "كود العربية الجديدة",
+   "en": "The new truck code",
+   "src": "ui"
+  },
+  "ui.94183": {
+   "ar": "السبب (مطلوب لو النقلة بدأت)",
+   "en": "The reason (required if the trip has started)",
+   "src": "ui"
+  },
+  "ui.94184": {
+   "ar": "تغيير العربية",
+   "en": "Change the truck",
+   "src": "ui"
+  },
+  "ui.94185": {
+   "ar": "اشيل السواق",
+   "en": "Remove the driver",
+   "src": "ui"
+  },
+  "ui.94186": {
+   "ar": "سبب الإلغاء (إجباري)",
+   "en": "The cancellation reason (required)",
+   "src": "ui"
+  },
+  "ui.94187": {
+   "ar": "إلغاء النقلة",
+   "en": "Cancel the trip",
+   "src": "ui"
+  },
+  "ui.94188": {
+   "ar": "الرسوم بتتحسب من الإعدادات على حسب مرحلة النقلة: قبل التحرك · بعد التحرك · بعد التحميل · بعد التسليم (أعلى شريحة).",
+   "en": "The fees are calculated from the settings by the trip stage: before moving · after moving · after loading · after delivery (the highest band).",
+   "src": "ui"
+  },
+  "ui.94189": {
+   "ar": "تحذف الملاحظة؟",
+   "en": "Delete the note?",
+   "src": "ui"
+  },
+  "ui.94190": {
+   "ar": "اسم المجلد",
+   "en": "Folder name",
+   "src": "ui"
+  },
+  "ui.94191": {
+   "ar": "وسوم (بفاصلة)",
+   "en": "Tags (comma-separated)",
+   "src": "ui"
+  },
+  "ui.94192": {
+   "ar": "وسوم",
+   "en": "Tags",
+   "src": "ui"
+  },
+  "ui.94193": {
+   "ar": "اكتب ملاحظتك لصاحب المهمة",
+   "en": "Write your note to the task owner",
+   "src": "ui"
+  },
+  "ui.94194": {
+   "ar": "نص الطلب (اختياري)",
+   "en": "Request text (optional)",
+   "src": "ui"
+  },
+  "ui.94195": {
+   "ar": "ملف من المالك:",
+   "en": "A file from the owner:",
+   "src": "ui"
+  },
+  "ui.94196": {
+   "ar": "برفع",
+   "en": "Uploading",
+   "src": "ui"
+  },
+  "ui.94197": {
+   "ar": "اكتب اسم المستخدم أو رقم الموبايل الأول.",
+   "en": "Type the username or the phone number first.",
+   "src": "ui"
+  },
+  "ui.94198": {
+   "ar": "البصمة محجوبة جوه التطبيق المثبّت. افتح test.diziel.app من كروم نفسه وجرّب.",
+   "en": "The fingerprint is blocked inside the installed app. Open test.diziel.app in Chrome itself and try.",
+   "src": "ui"
+  },
+  "ui.94199": {
+   "ar": "التفعيل محجوب جوه التطبيق المثبّت. افتح test.diziel.app من كروم نفسه وجرّب.",
+   "en": "Activation is blocked inside the installed app. Open test.diziel.app in Chrome itself and try.",
+   "src": "ui"
+  },
+  "ui.94200": {
+   "ar": "تم تفعيل البصمة على هذا الجهاز ✓",
+   "en": "The fingerprint was activated on this device ✓",
+   "src": "ui"
+  },
+  "ui.94201": {
+   "ar": "🔐 البصمة مفعّلة",
+   "en": "🔐 Fingerprint is on",
+   "src": "ui"
+  },
+  "ui.94202": {
+   "ar": "اتحفظت الخطة",
+   "en": "The plan was saved",
+   "src": "ui"
+  },
+  "ui.94203": {
+   "ar": "— السعر التقديري",
+   "en": "— The estimated price",
+   "src": "ui"
+  },
+  "ui.94204": {
+   "ar": "لينك المشاركة اتنسخ — ابعته لزميلك",
+   "en": "The share link was copied — send it to your colleague",
+   "src": "ui"
+  },
+  "ui.94205": {
+   "ar": "اللينك:",
+   "en": "The link:",
+   "src": "ui"
+  },
+  "ui.94206": {
+   "ar": "اتفحص سعر الخط",
+   "en": "Check the line's price",
+   "src": "ui"
+  },
+  "ui.94207": {
+   "ar": "مثال: سيراميك العاشر ← الإسكندرية",
+   "en": "Example: 10th of Ramadan ceramics ← Alexandria",
+   "src": "ui"
+  },
+  "ui.94208": {
+   "ar": "مكان التسليم",
+   "en": "Delivery place",
+   "src": "ui"
+  },
+  "ui.94209": {
+   "ar": "البضاعة (اختياري)",
+   "en": "The goods (optional)",
+   "src": "ui"
+  },
+  "ui.94210": {
+   "ar": "قالب:",
+   "en": "Template:",
+   "src": "ui"
+  },
+  "ui.94211": {
+   "ar": "احفظ مسارك وبياناته مرة واحدة، وتسعّره الشركة فورًا، وتحوّله لطلب بضغطة في أي وقت.",
+   "en": "Save your route and its details once, the company prices it immediately, and turn it into a request with one tap at any time.",
+   "src": "ui"
+  },
+  "ui.94212": {
+   "ar": "أول/الموعد القادم",
+   "en": "First / the next appointment",
+   "src": "ui"
+  },
+  "ui.94213": {
+   "ar": "اتستخدمت",
+   "en": "Used",
+   "src": "ui"
+  },
+  "ui.94214": {
+   "ar": "السعر التقديري:",
+   "en": "The estimated price:",
+   "src": "ui"
+  },
+  "ui.94215": {
+   "ar": "• النطاق الاسترشادي:",
+   "en": "• The guide range:",
+   "src": "ui"
+  },
+  "ui.94216": {
+   "ar": "تعريفة معتمدة",
+   "en": "An approved tariff",
+   "src": "ui"
+  },
+  "ui.94217": {
+   "ar": "تحوّل الخطة لطلب نقل بالسعر التقديري",
+   "en": "Turn the plan into a trip request at the estimated price",
+   "src": "ui"
+  },
+  "ui.94218": {
+   "ar": "اطلب بضغطة",
+   "en": "Order with one tap",
+   "src": "ui"
+  },
+  "ui.94219": {
+   "ar": "تعمل نسخة من الخطة؟",
+   "en": "Make a copy of the plan?",
+   "src": "ui"
+  },
+  "ui.94220": {
+   "ar": "اتعملت نسخة",
+   "en": "A copy was made",
+   "src": "ui"
+  },
+  "ui.94221": {
+   "ar": "تمسح الخطة؟",
+   "en": "Delete the plan?",
+   "src": "ui"
+  },
+  "ui.94222": {
+   "ar": "اتمسحت",
+   "en": "Deleted",
+   "src": "ui"
+  },
+  "ui.94223": {
+   "ar": "مشاركة",
+   "en": "Share",
+   "src": "ui"
+  },
+  "ui.94224": {
+   "ar": "تحوّل الخطة لعقد سعر ثابت بالسعر",
+   "en": "Turn the plan into a fixed-price contract at",
+   "src": "ui"
+  },
+  "ui.94225": {
+   "ar": "اعمل عقد",
+   "en": "Make a contract",
+   "src": "ui"
+  },
+  "ui.94226": {
+   "ar": "اتعمل عقد سعر ثابت",
+   "en": "A fixed-price contract was made",
+   "src": "ui"
+  },
+  "ui.94227": {
+   "ar": "افحص السعر",
+   "en": "Check the price",
+   "src": "ui"
+  },
+  "ui.94228": {
+   "ar": "خطط",
+   "en": "Plans",
+   "src": "ui"
+  },
+  "ui.94229": {
+   "ar": "استُخدمت",
+   "en": "Used",
+   "src": "ui"
+  },
+  "ui.94230": {
+   "ar": "وسط السوق",
+   "en": "The market average",
+   "src": "ui"
+  },
+  "ui.94231": {
+   "ar": "الوفر",
+   "en": "The saving",
+   "src": "ui"
+  },
+  "ui.94232": {
+   "ar": "خطتك = مسارك المحفوظ. بتتسعّر فورًا، وبتتحول لطلب بضغطة، وتقدر تشاركها أو تحوّلها لعقد سعر ثابت. الخطة اللي بتُستخدم بتتقفل وبتفضل سجل.",
+   "en": "Your plan = your saved route. It is priced immediately, turns into a request with one tap, and you can share it or turn it into a fixed-price contract. A plan that is used is closed and stays as a record.",
+   "src": "ui"
+  },
+  "ui.94233": {
+   "ar": "مفيش خطط لسه. اضغط «خطة جديدة» واحفظ مسارك الأول.",
+   "en": "No plans yet. Press «New plan» and save your route first.",
+   "src": "ui"
+  },
+  "ui.94234": {
+   "ar": "خطوطك المتكررة",
+   "en": "Your recurring lines",
+   "src": "ui"
+  },
+  "ui.94235": {
+   "ar": "متوسط سعرك على كل خط مقارنة بوسط السوق — والوفر التقديري.",
+   "en": "Your average price on every line compared with the market average — and the estimated saving.",
+   "src": "ui"
+  },
+  "ui.94236": {
+   "ar": "هذا المتصفح لا يدعم إشعارات النظام",
+   "en": "This browser does not support system notifications",
+   "src": "ui"
+  },
+  "ui.94237": {
+   "ar": "الإشعارات مرفوضة — اسمح بها من إعدادات المتصفح",
+   "en": "Notifications are refused — allow them from the browser settings",
+   "src": "ui"
+  },
+  "ui.94238": {
+   "ar": "تم تفعيل إشعارات النظام على هذا الجهاز",
+   "en": "System notifications were activated on this device",
+   "src": "ui"
+  },
+  "ui.94239": {
+   "ar": "مقدرناش نحدد موقعك — فضلنا على",
+   "en": "We could not determine your location — we stayed on",
+   "src": "ui"
+  },
+  "ui.94240": {
+   "ar": "بيحدد…",
+   "en": "Determining…",
+   "src": "ui"
+  },
+  "ui.94241": {
+   "ar": "اختار حالة التأمين على البضاعة",
+   "en": "Choose the insurance status on the goods",
+   "src": "ui"
+  },
+  "ui.94242": {
+   "ar": "بيتبعت…",
+   "en": "Sending…",
+   "src": "ui"
+  },
+  "ui.94243": {
+   "ar": "<div class=\"ok\"><b>✓ وصلنا طلبك</b>فريق ديزل هيتواصل معاك على رقمك في أقرب وقت بالسعر ونوع العربية المناسبة.<br><b>السعر استرشادي — السعر النهائي بعد تأكيد كتابي.</b><br><a class=\"wa\" href=\"mailto:diziel.eg@gmail.com\">لو مستعجل: ابعتلنا إيميل</a></div>",
+   "en": "<div class=\"ok\"><b>✓ We received your request</b>The Diziel team will contact you on your number as soon as possible with the price and the suitable truck type.<br><b>The price is a guide — the final price is after written confirmation.</b><br><a class=\"wa\" href=\"mailto:diziel.eg@gmail.com\">If you are in a hurry: send us an email</a></div>",
+   "src": "ui"
+  },
+  "ui.94244": {
+   "ar": "الحد الأقصى ٥ صور",
+   "en": "Maximum 5 photos",
+   "src": "ui"
+  },
+  "ui.94245": {
+   "ar": "فيه صورة أكبر من ٨ ميجا",
+   "en": "One photo is bigger than 8 MB",
+   "src": "ui"
+  },
+  "ui.94246": {
+   "ar": "اتعمل الطلب",
+   "en": "The request was made",
+   "src": "ui"
+  },
+  "ui.94247": {
+   "ar": "اتبعت — هنرد عليك بالسعر",
+   "en": "Sent — we will reply with the price",
+   "src": "ui"
+  },
+  "ui.94248": {
+   "ar": "لا طلبات عروض بعد.",
+   "en": "No quote requests yet.",
+   "src": "ui"
+  },
+  "ui.94249": {
+   "ar": "خلصت المدة",
+   "en": "The period ended",
+   "src": "ui"
+  },
+  "ui.94250": {
+   "ar": "العرض صالح لحد",
+   "en": "The quote is valid until",
+   "src": "ui"
+  },
+  "ui.94251": {
+   "ar": "حوّل هذا العرض إلى طلب نقل بسعر",
+   "en": "Convert this quote into a trip request at",
+   "src": "ui"
+  },
+  "ui.94252": {
+   "ar": "اطلب بهذا السعر",
+   "en": "Order at this price",
+   "src": "ui"
+  },
+  "ui.94253": {
+   "ar": "تلغي طلب العرض ده؟",
+   "en": "Cancel this quote request?",
+   "src": "ui"
+  },
+  "ui.94254": {
+   "ar": "الغي",
+   "en": "Cancel",
+   "src": "ui"
+  },
+  "ui.94255": {
+   "ar": "اكتب تفاصيل الشحنة، وتسعّرها الشركة وتعود إليك بعرض له مدة صلاحية. والعرض لا يُلزمك — تطلب النقل عندما تقرر.",
+   "en": "Write the shipment details, the company prices it and comes back to you with a quote that has a validity period. The quote does not bind you — you order the trip when you decide.",
+   "src": "ui"
+  },
+  "ui.94256": {
+   "ar": "اكتب مكان التحميل والتسليم",
+   "en": "Type the loading and delivery place",
+   "src": "ui"
+  },
+  "ui.94257": {
+   "ar": "طلبات العروض",
+   "en": "Quote requests",
+   "src": "ui"
+  },
+  "ui.94258": {
+   "ar": "مستني رد محمد",
+   "en": "Waiting for Mohamed's reply",
+   "src": "ui"
+  },
+  "ui.94259": {
+   "ar": "تيليجرام",
+   "en": "Telegram",
+   "src": "ui"
+  },
+  "ui.94260": {
+   "ar": "سيستم",
+   "en": "System",
+   "src": "ui"
+  },
+  "ui.94261": {
+   "ar": "افتح التقرير",
+   "en": "Open the report",
+   "src": "ui"
+  },
+  "ui.94262": {
+   "ar": "اقفل التقرير",
+   "en": "Close the report",
+   "src": "ui"
+  },
+  "ui.94263": {
+   "ar": "سبب الرفض لـ",
+   "en": "The rejection reason for",
+   "src": "ui"
+  },
+  "ui.94264": {
+   "ar": "اتعمد:",
+   "en": "Approved:",
+   "src": "ui"
+  },
+  "ui.94265": {
+   "ar": "تعذّر:",
+   "en": "Failed:",
+   "src": "ui"
+  },
+  "ui.94266": {
+   "ar": "الجهاز اتعمد",
+   "en": "The device was approved",
+   "src": "ui"
+  },
+  "ui.94267": {
+   "ar": "تعذّر الاعتماد:",
+   "en": "Approval failed:",
+   "src": "ui"
+  },
+  "ui.94268": {
+   "ar": "اختار موظف الأول",
+   "en": "Choose an employee first",
+   "src": "ui"
+  },
+  "ui.94269": {
+   "ar": "العربية اتسندت",
+   "en": "The truck was assigned",
+   "src": "ui"
+  },
+  "ui.94270": {
+   "ar": "تعذّر الإسناد:",
+   "en": "Assignment failed:",
+   "src": "ui"
+  },
+  "ui.94271": {
+   "ar": "اختار عربية أو سائق",
+   "en": "Choose a truck or a driver",
+   "src": "ui"
+  },
+  "ui.94272": {
+   "ar": "النقلة اتسندت",
+   "en": "The trip was assigned",
+   "src": "ui"
+  },
+  "ui.94273": {
+   "ar": "اتنفّذ",
+   "en": "Executed",
    "src": "ui"
   }
  }
