@@ -775,7 +775,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       'المستلم', `<b>${esc(P.receiver && P.receiver.name)}</b><br>${P.receiver && P.receiver.address ? 'العنوان: ' + esc(P.receiver.address) + '<br>' : ''}ميعاد التسليم: ${esc(P.receiver && P.receiver.due || '—')}<br>المسؤول: ${esc(P.receiver && P.receiver.contact || '—')} · الهاتف: ${esc(P.receiver && P.receiver.phone || '—')}`)}
     ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b><br>ترخيص: ${esc(P.broker && P.broker.license || '—')}<br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
       'الجهة المشغّلة (المسؤولة عن النقل)', `<b>${esc(P.operator && P.operator.name)}</b>${opCls === 'فرد' ? '' : ((P.operator && P.operator.tax_no) ? `<br>الرقم الضريبي: ${esc(P.operator.tax_no)}` : '') + ((P.operator && P.operator.transport_license) ? `<br>رخصة النقل البري: ${esc(P.operator.transport_license)}` : '')}`)}
-  </table>` + `<div class="cap"><b>ديزل وسيط نقل بري وليست ناقلًا. تنفّذ النقل الجهة المشغّلة المذكورة في البوليصة، وهي وحدها المسؤولة عن البضاعة من الاستلام حتى التسليم. ومسؤولية ديزل تجاه العميل — أيا كان سببها — لا تتجاوز عمولة الوساطة عن النقلة الواحدة، ولا تشمل الأضرار غير المباشرة أو فوات الربح أو خسارة السوق. ولا يُخل ذلك بحق العميل في الرجوع على الناقل، وتتنازل له ديزل عن حقوقها قبله بقدر ما يلزم. ولا يسري أي حد للمسؤولية على ما لا يجيز القانون الاتفاق على استبعاده.</b><br><span dir="ltr">Diziel is a land freight broker and is not a carrier. Carriage is performed by the operator named on this waybill, which alone is responsible for the goods from collection to delivery. Diziel's liability towards the customer, whatever its cause, does not exceed the brokerage commission on the single trip, and does not cover indirect losses, loss of profit or loss of market. This does not affect the customer's right of recourse against the carrier, and Diziel assigns to the customer its rights against the carrier to the extent necessary. No limitation of liability applies to anything the law does not permit to be excluded.</span></div>`));
+  </table>` + `<div class="cap"><span class="cap-h">قبل التوقيع — حدود مسؤولية ديزل</span><b>ديزل وسيط نقل بري وليست ناقلًا. تنفّذ النقل الجهة المشغّلة المذكورة في البوليصة، وهي وحدها المسؤولة عن البضاعة من الاستلام حتى التسليم.</b><span class="cap-cap"><b>ومسؤولية ديزل تجاه العميل — أيا كان سببها — لا تتجاوز عمولة الوساطة عن النقلة الواحدة، ولا تشمل الأضرار غير المباشرة أو فوات الربح أو خسارة السوق.</b></span><b>ولا يُخل ذلك بحق العميل في الرجوع على الناقل، وتتنازل له ديزل عن حقوقها قبله بقدر ما يلزم. ولا يسري أي حد للمسؤولية على ما لا يجيز القانون الاتفاق على استبعاده.</b><br><span dir="ltr">Diziel is a land freight broker and is not a carrier. Carriage is performed by the operator named on this waybill, which alone is responsible for the goods from collection to delivery.</span><span class="cap-cap" dir="ltr">Diziel's liability towards the customer, whatever its cause, does not exceed the brokerage commission on the single trip, and does not cover indirect losses, loss of profit or loss of market.</span><span dir="ltr">This does not affect the customer's right of recourse against the carrier, and Diziel assigns to the customer its rights against the carrier to the extent necessary. No limitation of liability applies to anything the law does not permit to be excluded.</span></div>`));
 
   const tm = (t) => t || {};
   const LT = tm(R.load_times), UT = tm(R.unload_times);
@@ -808,7 +808,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     ['condition', 'حالة البضاعة عند الشحن', esc(CG.condition || 'غير مسجّلة')],
     ['pack', 'كيفية الحزم', esc(CG.pack || 'غير مسجّلة')],
     ['declared_value', 'القيمة المعلنة', CG.declared_value != null ? num(CG.declared_value) + ' ج.م' : '—'],
-    ['insurance', 'التأمين', esc(CG.insurance || 'لا يوجد')],
+    ['insurance', 'تأمين على البضاعة لحساب العميل', esc(CG.insurance || 'لا يوجد')],
     ['requirements', 'اشتراطات', esc(CG.requirements || '—')],
   ].filter((x) => _cw.includes(x[0]));
   const _cargoRows = [];
@@ -831,7 +831,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     const _pi = piLine();
     secs.push(section(N(), 'التأمين والمسؤولية', `<table class="t">
     ${row2('تأمين المسؤولية المهنية (ديزل)', esc(_pi.text), '', '')}
-    ${row2('تأمين البضاعة', 'على الناقل (المزود) — ديزل وسيط نقل بري، وبتفرض على الناقل تأمين البضاعة على كل نقلة، ولو رفض بيوقّع إقرار بتحمّله المسؤولية قبل الإسناد', '', '')}
+    ${row2('تأمين البضاعة', 'تأمين على البضاعة لحساب العميل — على الناقل (المزود): ديزل وسيط نقل بري وبتفرض على الناقل تأمين البضاعة على كل نقلة لحساب العميل، ولو رفض بيوقّع إقرار بتحمّله المسؤولية قبل الإسناد', '', '')}
   </table>`));
   }
 
@@ -882,7 +882,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     <div class="sigs">${sigBox('shipper', 'الشاحن')}${sigBox('driver', 'السائق')}${sigBox('receiver', 'المستلم')}${sigBox('delegate', 'المندوب (اختياري)')}</div>
     <div class="muted small">تسجيل موافقة إلكترونية، وليس صورة توقيع بخط اليد</div>
     <div class="ack" style="margin-top:2mm;padding:2mm;border:1px solid #999;border-radius:2mm">
-      <b>إقرار العميل بمعرفة الناقل الفعلي:</b> أقر بأنني أعلم أن الناقل الفعلي المنفّذ للنقل هو الجهة المشغّلة المذكورة في هذه البوليصة، وأنها هي المسؤولة عن البضاعة من التحميل حتى التسليم الموقع، وأن ديزل وسيط نقل بري وليست ناقلًا.
+      <b>إقرار العميل بمعرفة الناقل الفعلي:</b> أقر بأنني أعلم أن الناقل الفعلي الذي ينفّذ النقل هو الجهة المشغّلة المذكورة في هذه البوليصة، وأنها هي المسؤولة عن البضاعة من التحميل حتى التسليم، وأن ديزل وسيط نقل بري وليست ناقلًا. وأقر بأنني قرأت صندوق حدود المسؤولية الوارد في هذه البوليصة وأوافق عليه.
       <div style="margin-top:1mm">العميل: …………… · التوقيع: ………… · التاريخ: …………</div>
     </div>`));
 
@@ -965,8 +965,11 @@ function printHtmlRaw(bol, copyKey, opts) {
   table.confs th{width:20%}
   .brand{flex:1;text-align:center;padding-top:1mm}
   .brand-t{font-size:9px;color:#5a6478}.brand-b{font-size:16.5px;font-weight:700;margin:.6mm 0}
-  .cap{margin:1.6mm 0 0;padding:1.6mm 2.6mm;border:1px solid #D6E5E9;border-radius:2mm;background:#F7FBFC;font-size:9.4px;line-height:1.35}
+  .cap{margin:1mm 0 0;padding:.9mm 2mm;border:1px solid #D6E5E9;border-radius:2mm;background:#F7FBFC;font-size:8.7px;line-height:1.18}
 .cap b{font-weight:700}
+  .cap-h{display:block;font-weight:700;font-size:9.4px;margin-bottom:0.5mm;padding-bottom:0.3mm;border-bottom:1px solid #0B3D4A}
+  .cap-cap{display:block;margin:0.7mm 0;padding:0.5mm 1.8mm;border-right:2.5px solid #0B3D4A;background:#fff}
+  .cap span[dir="ltr"]{font-size:8.1px;line-height:1.12}
 .chip{display:inline-block;border:1.5px solid;border-radius:5mm;padding:1mm 5mm;font-weight:700;font-size:12px}
   table.t{width:calc(100% - 12mm);margin:1.1mm 6mm;border-collapse:collapse}
   table.t th{background:#f4f6fa;text-align:right;padding:.72mm 2mm;border:1px solid #e3e6ee;font-size:9.4px;width:14%;vertical-align:top}
@@ -991,6 +994,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   .foot{position:absolute;bottom:2.5mm;left:6mm;right:6mm;display:flex;justify-content:space-between;align-items:center;gap:3mm;font-size:9px;line-height:1.5;color:#5a6478;border-top:1px solid #e3e6ee;padding-top:2.2mm;background:#fff}
   .p2head{padding:1.3mm 6mm;font-size:10.6px;color:#5a6478}
   .agree{font-size:10.2px;background:#f4f6fa;border-radius:2mm;padding:1.4mm;margin-bottom:1.3mm}
+  .ack{font-size:9.2px;line-height:1.32;padding:1.6mm !important;margin-top:1.6mm !important}
   .terms{column-count:2;column-gap:5mm}
   .terms .term p{white-space:pre-line}
   .term{break-inside:avoid;margin-bottom:.85mm;font-size:8.4px}
@@ -1008,10 +1012,10 @@ function printHtmlRaw(bol, copyKey, opts) {
     body{background:#fff;font-size:9.6px}
     .page{margin:0;border-radius:0;border-width:0}
     .sec,table.t,.sigs,.money,.term{break-inside:avoid}
-    .sec{margin:.6mm 6mm}
+    .sec{margin:.5mm 6mm}
     .strip{padding:1.3mm 6mm}
     .head{padding:1.5mm 6mm}
-    table.t th,table.t td{padding:.55mm 2mm;font-size:9.2px}
+    table.t th,table.t td{padding:.35mm 2mm;font-size:9.2px}
     .terms{column-count:1;column-gap:0}
     .term{font-size:12.8px;line-height:1.8;margin-bottom:1.5mm}
     .term p{line-height:1.8}
@@ -1023,7 +1027,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     table.t tr,.money tr,.sigs>div{break-inside:avoid;page-break-inside:avoid}
     .p2head{margin-top:2mm}
     .term p{line-height:1.3}
-    .sec-h{font-size:10.6px;margin-bottom:.6mm}
+    .sec-h{font-size:10.6px;margin-bottom:.4mm}
     .p2head{display:none}
     .screen-only{display:none !important}
 ${gatePrintCss}
@@ -1034,14 +1038,16 @@ ${gatePrintCss}
     .brand-t{font-size:8px}.brand-b{font-size:14px;margin:.2mm 0}
     .chip{font-size:10.6px;padding:.5mm 4mm}
     .qrbox{padding:1.1mm}.qrc{font-size:10px;margin-top:.3mm}.qrs{font-size:9px}.qrl{font-size:8px}.qru{font-size:7.6px}
-    table.t th,table.t td{padding:.42mm 2mm;font-size:9.3px}
+    table.t th,table.t td{padding:.36mm 2mm;font-size:9.3px}
     .sec{margin:.35mm 6mm}
-    .sec-h{font-size:10px;margin-bottom:.35mm}
+    .sec-h{font-size:10px;margin-bottom:.2mm}
     .route{font-size:10.6px;padding:.25mm 0}
     .money .total th,.money .total td{font-size:10.2px}
-    .sig{padding:.7mm}.sig-t{padding-bottom:.5mm;margin-bottom:.5mm}
+    .sig{padding:.4mm}.sig-t{padding-bottom:.3mm;margin-bottom:.3mm;font-size:9.2px}
+    .sig-d{font-size:8.6px}.sig-n{font-size:10px}
     .agree{font-size:10.5px;padding:1mm;margin-bottom:.8mm}
     .term{font-size:8.2px;margin-bottom:.55mm}
+    .ack{font-size:8.7px;line-height:1.2;padding:1mm !important;margin-top:1mm !important}
     .term p{line-height:1.3}
     .foot{margin-top:1mm;font-size:8.4px}
   }
