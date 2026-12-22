@@ -87,7 +87,6 @@ function listFor(who) {
   return out;
 }
 
-function canSee(who, id) { return listFor(who).some(a => a.id === +id); }
 // مرحلة (ب): أسماء الرخص بتختفي عن أي حد مالوش طلب موافق عليه (الاسم لوحده بيفضح وجود الرخصة)
 const LIC_KINDS = require('./docacl').LICENSE_KINDS;
 function visibleDocs(who, u) {
