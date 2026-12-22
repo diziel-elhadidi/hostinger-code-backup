@@ -14032,7 +14032,10 @@ function dzSafeHtml(markup, allowTags) {
         if (!ALLOW.has(tag)) { child.remove(); continue; }
         for (const at of [...child.attributes]) {
           const n = String(at.name || '').toLowerCase(), v = String(at.value || '');
-          if (n.startsWith('on') || /^(href|src|xlink:href)$/.test(n) && /^\s*javascript:/i.test(v)) child.removeAttribute(at.name);
+          // UJ-XSS-01: منع أي سكيمة خطرة في src/href — data: (بتشيل HTML) و javascript: و vbscript: و blob:
+          if (n.startsWith('on')) child.removeAttribute(at.name);
+          else if (/^(href|src|xlink:href|action|formaction|srcdoc|poster|background)$/.test(n) && /^\s*(javascript|data|vbscript|blob|file):/i.test(v)) child.removeAttribute(at.name);
+          else if (n === 'srcset' && /^\s*(javascript|data|vbscript):/i.test(v)) child.removeAttribute(at.name);
         }
         walk(child);
       }
