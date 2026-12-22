@@ -117,6 +117,18 @@ function mkParty(code) {
     eq(sumSignups, rep.total.signups, 'مجموع صفوف التسجيلات لازم يساوي الإجمالي');
   });
 
+  await t('UJ-MK-09 النقلة الملغاة مش داخلة في مبيعات القناة ولا عدّاد النقلات (MONEY-PATH-NO-CANCEL-FILTER)', () => {
+    const c2 = { R: { offers: [], operations: [
+      { channel: 'موظف', client_price: 4000, status: 'تم التسليم' },
+      { channel: 'موظف', client_price: 9000, status: 'ملغاة' },
+    ] } };
+    const r2 = SR.build(c2, null);
+    eq(row(r2.rows, 'موظف').ops, 1, 'النقلة الملغاة مش بتتعدّ');
+    eq(row(r2.rows, 'موظف').money, 4000, 'مبيعات القناة مستثنية الملغاة');
+    eq(r2.total.money, 4000, 'الإجمالي مستثني الملغاة');
+    eq(r2.total.ops, 1, 'إجمالي النقلات مستثني الملغاة');
+  });
+
   await t('UJ-AQC-1 التقرير بيتحسب من تسجيلات النظام نفسها (مفيش قايمة مكررة في srcreport)', () => {
     const src = fs.readFileSync(path.join(__dirname, '..', 'srcreport.js'), 'utf8');
     ok(src.indexOf("req_channels") < 0, 'لسه بيقرا القايمة القديمة من meta');
