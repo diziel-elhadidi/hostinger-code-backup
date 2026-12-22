@@ -14155,7 +14155,7 @@ async function siteCalcPage() {
       h('div', { class: 'dz-calc-res' },
         h('span', { class: 'dz-p1-pill', style: 'background:rgba(255,255,255,.14);color:#fff;margin-bottom:8px' }, isExample ? 'مثال من الأسعار المعلنة' : 'السعر المعلن'),
         h('div', { style: 'font-size:15px;color:#CBD5E1' }, `${q.from || from.value} ← ${q.to || to.value} · ${pcMoney(q.km)} كم / ${pcMoney(q.tons_charged || q.tons)} طن`),
-        h('div', { class: 'dz-calc-price' }, `${pcMoney(q.price)} جنيه`),
+        h('div', { class: 'dz-calc-price' }, (q.low !== undefined && q.high !== undefined && +q.low !== +q.high) ? `من ${pcMoney(q.low)} إلى ${pcMoney(q.high)} جنيه` : `${pcMoney(q.price)} جنيه`),   // UI-021: السعر استرشادي من-إلى، مش رقم واحد
         h('p', { style: 'color:#CBD5E1;font-size:13px;margin:0 0 14px' }, 'سعر استرشادي معلن قبل ضريبة القيمة المضافة — نفس تسعيرة تطبيق العميل.'),
         h('button', { type: 'button', class: 'btn purple', style: 'width:100%', onclick: () => showSignup('client') }, 'اطلب الرحلة')),
       q.slabs || q.lines ? h('div', { class: 'dz-page-card', style: 'margin-top:14px' },
@@ -14201,7 +14201,11 @@ async function siteCalcPage() {
     siteFoot(pub), siteDock(pub)), true);
 
   if (opt.enabled) run(true);
-  else resBox.replaceChildren(h('div', { class: 'dz-page-card' }, h('p', { class: 'muted' }, 'مثال معلن: القاهرة ← أسيوط · 400 كم / 30 طن = 23,250 جنيه (قبل الضريبة).')));
+  // UI-022: الحاسبة مقفولة = مفيش سعر معلن. ممنوع نطبع رقم مكتوب باليد كأنه سعر حقيقي.
+  else resBox.replaceChildren(h('div', { class: 'dz-page-card' },
+    h('h3', { style: 'margin:0 0 6px' }, 'الحاسبة مش متاحة دلوقتي'),
+    h('p', { class: 'muted', style: 'margin:0 0 12px' }, 'الأسعار المعلنة مش متاحة للحساب الذاتي حاليًا. اطلب عرض سعر ونرد عليك بسعر النقلة.'),
+    h('a', { class: 'btn purple', style: 'display:inline-block', href: '/quote' }, 'اطلب عرض سعر')));
 }
 
 // ---------- صفحة التطبيقات /apps (P1) ----------
