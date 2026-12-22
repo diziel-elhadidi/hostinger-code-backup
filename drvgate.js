@@ -37,7 +37,8 @@ function faceDoc(d) {
     const row = D.db.prepare("SELECT id, kind, stored FROM attachments WHERE entity='drivers' AND ref_code=? AND kind IN ('صورة','صورة وجه','وش') AND COALESCE(review,'')='معتمد' ORDER BY id DESC LIMIT 1").get(String(d.code || ''));
     if (row) return row;
   } catch (e) { }
-  if (String(d.face_ref_doc || '').trim() && String(d.face_ref_approved || '').trim()) return { id: d.face_ref_doc, kind: 'legacy' };
+  // 2026-12-22 (أمر main): المرجع القديم بيتقبل بس لو بيحل لصف حقيقي في مستودع المستندات — الزوج لوحده مش دليل.
+  if (String(d.face_ref_doc || '').trim() && String(d.face_ref_approved || '').trim() && require('./docref').docRefExists(d.face_ref_doc)) return { id: d.face_ref_doc, kind: 'legacy' };
   return null;
 }
 // بند 384/495 (الموانع): نفس أسلوب faceDoc فوق — مستند معتمد من نوع معيّن. بيتفعّل بعد إصلاح بند 495
@@ -97,4 +98,4 @@ function applies(driver) {
   if (!list.length) return true;
   return list.includes(String(driver || ''));
 }
-module.exports = { gate, assert, logStart, faceMatch, applies, cfg, TRIP_ACTIVE, WHY };
+module.exports = { gate, assert, logStart, faceMatch, faceDoc, applies, cfg, TRIP_ACTIVE, WHY };   // faceDoc: مكشوف للاختبار — نفس اللي البوابة بتقرا بيه
