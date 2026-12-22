@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 94883,
+   "ui": 94965,
    "enum": 1
   },
   "counts": {
@@ -102530,6 +102530,416 @@
   "ui.94882": {
    "ar": "حجم المعاينة أكبر من ${Math.round(VARIANT_MAX_BYTES / MB)} ميجا.",
    "en": "The preview size is bigger than ${Math.round(VARIANT_MAX_BYTES / MB)} MB.",
+   "src": "ui"
+  },
+  "ui.94883": {
+   "ar": "المعاينة أكبر من ${MAX_IMG_SIDE} بكسل.",
+   "en": "The preview is bigger than ${MAX_IMG_SIDE} pixels.",
+   "src": "ui"
+  },
+  "ui.94884": {
+   "ar": "المعاينة أكبر من ${Math.round(MAX_IMG_BYTES / 1024)} كيلو.",
+   "en": "The preview is bigger than ${Math.round(MAX_IMG_BYTES / 1024)} KB.",
+   "src": "ui"
+  },
+  "ui.94885": {
+   "ar": "المستند فيه ${pr.pages.length} صفحة — لا صفحة ${pg}.",
+   "en": "The document has ${pr.pages.length} pages — no page ${pg}.",
+   "src": "ui"
+  },
+  "ui.94886": {
+   "ar": "القراءة شغالة على الصفحات… الاقتراح هيظهر لوحده.",
+   "en": "Reading is running on the pages… the suggestion will appear on its own.",
+   "src": "ui"
+  },
+  "ui.94887": {
+   "ar": "معتمد — ماينفعش يترفض من شاشة التحقق. استخدم مسار تعليق/إيقاف الطرف.",
+   "en": "Approved — it cannot be rejected from the verification screen. Use the party comment/suspend path.",
+   "src": "ui"
+  },
+  "ui.94888": {
+   "ar": "الطرف مطابق — مفيش سبب للرفض. لو عندك سبب تاني سجّله كملاحظة.",
+   "en": "The party matches — there is no reason to reject. If you have another reason record it as a note.",
+   "src": "ui"
+  },
+  "ui.94889": {
+   "ar": "مقدرتش أرفض الطرف:",
+   "en": "I could not reject the party:",
+   "src": "ui"
+  },
+  "ui.94890": {
+   "ar": "التحقق من السجل التجاري/البطاقة الضريبية:",
+   "en": "The verification of the commercial register / tax card:",
+   "src": "ui"
+  },
+  "ui.94891": {
+   "ar": "تُرسل الصورة في طلب صورة منفصل (kind=photo)، لا مع حدث المرحلة",
+   "en": "The photo is sent in a separate photo request (kind=photo), not with the stage event",
+   "src": "ui"
+  },
+  "ui.94892": {
+   "ar": "حرف على الأقل) وبيتسجل في سجل التدقيق",
+   "en": "letters at least) and it is recorded in the audit log",
+   "src": "ui"
+  },
+  "ui.94893": {
+   "ar": "— لا يوجد تجاوز عليها.",
+   "en": "— there is no override on it.",
+   "src": "ui"
+  },
+  "ui.94894": {
+   "ar": "— لا يوجد تغيير مسار عليها",
+   "en": "— there is no route change on it",
+   "src": "ui"
+  },
+  "ui.94895": {
+   "ar": "لا يوجد صف للنقلة في جدول operations",
+   "en": "There is no row for the trip in the operations table",
+   "src": "ui"
+  },
+  "ui.94896": {
+   "ar": "سماحية النقلة غير منطقية:",
+   "en": "The trip's tolerance is not logical:",
+   "src": "ui"
+  },
+  "ui.94897": {
+   "ar": "وزن التحميل أو التفريغ غير مسجَّل",
+   "en": "The loading or unloading weight is not recorded",
+   "src": "ui"
+  },
+  "ui.94898": {
+   "ar": "تعذر قراءة تذكرة الميزان:",
+   "en": "The scale ticket could not be read:",
+   "src": "ui"
+  },
+  "ui.94899": {
+   "ar": "هذه الرحلة أُقفلت، ولا أحداث جديدة عليها",
+   "en": "This trip is closed, and no new events on it",
+   "src": "ui"
+  },
+  "ui.94900": {
+   "ar": "أنت رفضت هذه الرحلة. تواصل مع غرفة التشغيل قبل أي حركة.",
+   "en": "You rejected this trip. Contact the operations room before any movement.",
+   "src": "ui"
+  },
+  "ui.94901": {
+   "ar": "مش هتتحرك من التحميل قبل إقرار الطرفين. الناقص:",
+   "en": "You will not move from loading before both parties acknowledge. Missing:",
+   "src": "ui"
+  },
+  "ui.94902": {
+   "ar": "ملاحظة من السواق",
+   "en": "A note from the driver",
+   "src": "ui"
+  },
+  "ui.94903": {
+   "ar": "النقلة ${o.code}: ${note.slice(0, 120)}",
+   "en": "The trip ${o.code}: ${note.slice(0, 120)}",
+   "src": "ui"
+  },
+  "ui.94904": {
+   "ar": "تم تسليم البوليصة للعميل",
+   "en": "The waybill was handed to the customer",
+   "src": "ui"
+  },
+  "ui.94905": {
+   "ar": "السائق أكّد تسليم أصل البوليصة للرحلة ${o.code}.",
+   "en": "The driver confirmed handing the trip's waybill original for ${o.code}.",
+   "src": "ui"
+  },
+  "ui.94906": {
+   "ar": "النقلة ${o.code}: التحميل ${lw} طن، التفريغ ${uw} طن (عجز ${diff} طن).",
+   "en": "The trip ${o.code}: loading ${lw} tons, unloading ${uw} tons (a shortage of ${diff} tons).",
+   "src": "ui"
+  },
+  "ui.94907": {
+   "ar": "طلب ربط سائق",
+   "en": "A driver linking request",
+   "src": "ui"
+  },
+  "ui.94908": {
+   "ar": "${require('./notifytext').cleanName(d.name) || 'سواق'} طلب يتربط بالشاحنة ${t.head_plate || t.code}.",
+   "en": "${require('./notifytext').cleanName(d.name) || 'A driver'} requested linking to the truck ${t.head_plate || t.code}.",
+   "src": "ui"
+  },
+  "ui.94909": {
+   "ar": "${d.name} طلب فك الربط بالشاحنة ${lk.truck} وفيه رحلة جارية. القرار مستني موافقتك.",
+   "en": "${d.name} requested unlinking from the truck ${lk.truck} and there is a running trip. The decision is waiting for your approval.",
+   "src": "ui"
+  },
+  "ui.94910": {
+   "ar": "${d.name} طلب فك الربط بالشاحنة ${lk.truck}: ${reason}",
+   "en": "${d.name} requested unlinking from the truck ${lk.truck}: ${reason}",
+   "src": "ui"
+  },
+  "ui.94911": {
+   "ar": "لا طلب فك من صاحب الشاحنة",
+   "en": "No unlinking request from the truck's owner",
+   "src": "ui"
+  },
+  "ui.94912": {
+   "ar": "سائق سحب طلب الربط",
+   "en": "A driver withdrew the linking request",
+   "src": "ui"
+  },
+  "ui.94913": {
+   "ar": "${d.name} سحب طلبه على الشاحنة ${r.truck}.",
+   "en": "${d.name} withdrew his request on the truck ${r.truck}.",
+   "src": "ui"
+  },
+  "ui.94914": {
+   "ar": "هذه الصورة مرفوعة من قبل على ملفك — استخدمنا المرفق نفسه بدل إنشاء نسخة أخرى.",
+   "en": "This photo was already uploaded on your file — we used the same attachment instead of making another copy.",
+   "src": "ui"
+  },
+  "ui.94915": {
+   "ar": "المالك وافق على طلبه بنفسه (self)",
+   "en": "The owner approved his own request (self)",
+   "src": "ui"
+  },
+  "ui.94916": {
+   "ar": "حساب السواق مش نشط",
+   "en": "The driver's account is not active",
+   "src": "ui"
+  },
+  "ui.94917": {
+   "ar": "حدد المالك/الوكيل أو العربية",
+   "en": "Determine the owner/agent or the truck",
+   "src": "ui"
+  },
+  "ui.94918": {
+   "ar": "المالك/الوكيل غير موجود",
+   "en": "The owner/agent does not exist",
+   "src": "ui"
+  },
+  "ui.94919": {
+   "ar": "عندك ١٠ طلبات منتظرة — استنى رد أو الغي طلب",
+   "en": "You have 10 waiting requests — wait for a reply or cancel a request",
+   "src": "ui"
+  },
+  "ui.94920": {
+   "ar": "القرار لازم قبول أو رفض",
+   "en": "The decision must be accept or reject",
+   "src": "ui"
+  },
+  "ui.94921": {
+   "ar": "الطلب ده مش عليك",
+   "en": "This request is not on you",
+   "src": "ui"
+  },
+  "ui.94922": {
+   "ar": "الطلب اتقبل — استخدم «فك الربط»",
+   "en": "The request was accepted — use «Unlink»",
+   "src": "ui"
+  },
+  "ui.94923": {
+   "ar": "ده مش طلبك",
+   "en": "This is not your request",
+   "src": "ui"
+  },
+  "ui.94924": {
+   "ar": "مفيش ربط يتفك — الطلب مش مقبول",
+   "en": "There is no link to unlink — the request is not accepted",
+   "src": "ui"
+  },
+  "ui.94925": {
+   "ar": "مش من حقك تفك الربط ده",
+   "en": "You are not entitled to unlink this",
+   "src": "ui"
+  },
+  "ui.94926": {
+   "ar": "حدد السواق",
+   "en": "Determine the driver",
+   "src": "ui"
+  },
+  "ui.94927": {
+   "ar": "تنبيه ساعات قيادة: ${lvl} ساعة",
+   "en": "A driving hours alert: ${lvl} hours",
+   "src": "ui"
+  },
+  "ui.94928": {
+   "ar": "السواق ${u.name || u.username} عدّى ${lvl} ساعة على النقلة ${s.op}. حركة ${(moving / 3600).toFixed(1)} ساعة + فجوات بلا بيانات ${(gap / 60).toFixed(1)} ساعة = ${(hrs).toFixed(1)} ساعة.",
+   "en": "The driver ${u.name || u.username} passed ${lvl} hours on the trip ${s.op}. Movement ${(moving / 3600).toFixed(1)} hours + gaps with no data ${(gap / 60).toFixed(1)} hours = ${(hrs).toFixed(1)} hours.",
+   "src": "ui"
+  },
+  "ui.94929": {
+   "ar": "اترد على استغاثة",
+   "en": "An SOS was answered",
+   "src": "ui"
+  },
+  "ui.94930": {
+   "ar": "غرفة التشغيل ردّت على التنبيه — لا تصعيد.",
+   "en": "The operations room replied to the alert — no escalation.",
+   "src": "ui"
+  },
+  "ui.94931": {
+   "ar": "اتقفل تنبيه طوارئ",
+   "en": "An emergency alert was closed",
+   "src": "ui"
+  },
+  "ui.94932": {
+   "ar": "⬆️ استغاثة بلا رد",
+   "en": "⬆️ An SOS with no reply",
+   "src": "ui"
+  },
+  "ui.94933": {
+   "ar": "— لا يوجد رد خلال",
+   "en": "— there is no reply within",
+   "src": "ui"
+  },
+  "ui.94934": {
+   "ar": "ثانية. محتاج تدخل فوري.",
+   "en": "seconds. It needs immediate intervention.",
+   "src": "ui"
+  },
+  "ui.94935": {
+   "ar": "تنبيه على شحنتك",
+   "en": "An alert on your shipment",
+   "src": "ui"
+  },
+  "ui.94936": {
+   "ar": "في تنبيه طوارئ على الشحنة",
+   "en": "There is an emergency alert on the shipment",
+   "src": "ui"
+  },
+  "ui.94937": {
+   "ar": "ولا يوجد رد من الشركة حتى الآن. والشركة تتابع.",
+   "en": "and there is no reply from the company yet. The company is following up.",
+   "src": "ui"
+  },
+  "ui.94938": {
+   "ar": "🚨 حرجة: استغاثة بلا رد",
+   "en": "🚨 Critical: an SOS with no reply",
+   "src": "ui"
+  },
+  "ui.94939": {
+   "ar": "ثانية بلا رد. الحادث اتصعّد لحرج.",
+   "en": "seconds with no reply. The incident was escalated to critical.",
+   "src": "ui"
+  },
+  "ui.94940": {
+   "ar": "موقع التنبيه واقف",
+   "en": "The alert's location is down",
+   "src": "ui"
+  },
+  "ui.94941": {
+   "ar": "دقيقة — اتصل بالسواق.",
+   "en": "minutes — call the driver.",
+   "src": "ui"
+  },
+  "ui.94942": {
+   "ar": "السؤال رقم",
+   "en": "Question number",
+   "src": "ui"
+  },
+  "ui.94943": {
+   "ar": "لازم يكون فيه اختيارين على الأقل",
+   "en": "There must be at least two choices",
+   "src": "ui"
+  },
+  "ui.94944": {
+   "ar": ": الإجابة الصح لازم تكون رقم اختيار صحيح",
+   "en": ": the correct answer must be a valid choice number",
+   "src": "ui"
+  },
+  "ui.94945": {
+   "ar": "عطلة ${SIDE[side]} — عربية ${plate}: ${billedHours} ${(billedHours >= 3 && billedHours <= 10) ? 'ساعات' : 'ساعة'} زيادة × ${m.block_fee_egp} = ${amount} ج",
+   "en": "${SIDE[side]} downtime — truck ${plate}: ${billedHours} ${(billedHours >= 3 && billedHours <= 10) ? 'hours' : 'hour'} extra × ${m.block_fee_egp} = ${amount} EGP",
+   "src": "ui"
+  },
+  "ui.94946": {
+   "ar": "خصم عطلة — عربية ${plate}: ${m.fee_before_discount} − ${m.discount_egp} = ${m.fee_after_discount} ج${m.discount_reason ? ' (السبب: ' + m.discount_reason + ')' : ''}",
+   "en": "A downtime discount — truck ${plate}: ${m.fee_before_discount} − ${m.discount_egp} = ${m.fee_after_discount} EGP${m.discount_reason ? ' (the reason: ' + m.discount_reason + ')' : ''}",
+   "src": "ui"
+  },
+  "ui.94947": {
+   "ar": "تأكيد العميل لكل علامة اتلغى. لو عندك خلاف على مرحلة، ابعت بلاغ على المرحلة دي من نفس الشاشة.",
+   "en": "The customer's confirmation of every mark was cancelled. If you have a dispute about a stage, send a report on that stage from the same screen.",
+   "src": "ui"
+  },
+  "ui.94948": {
+   "ar": "زيادة عن المتبقي",
+   "en": "An increase above the remaining",
+   "src": "ui"
+  },
+  "ui.94949": {
+   "ar": "الرسالة ما اتبعتتش:",
+   "en": "The message was not sent:",
+   "src": "ui"
+  },
+  "ui.94950": {
+   "ar": "— العنوان على نطاق ميت أو مردود. صحّحه أو شيل النطاق من قايمة النطاقات الميتة في الإعدادات.",
+   "en": "— the address is on a dead domain or bounced. Correct it or remove the domain from the dead domains list in the settings.",
+   "src": "ui"
+  },
+  "ui.94951": {
+   "ar": "وصلت للحد اليومي (${limitOf()} رسالة).",
+   "en": "You reached the daily limit (${limitOf()} messages).",
+   "src": "ui"
+  },
+  "ui.94952": {
+   "ar": "خطأ في الإرسال",
+   "en": "A sending error",
+   "src": "ui"
+  },
+  "ui.94953": {
+   "ar": "متابعة بعد مكالمة",
+   "en": "A follow-up after a call",
+   "src": "ui"
+  },
+  "ui.94954": {
+   "ar": "شكر بعد التسليم",
+   "en": "A thank-you after delivery",
+   "src": "ui"
+  },
+  "ui.94955": {
+   "ar": "عودة لعميل قديم",
+   "en": "A return to an old customer",
+   "src": "ui"
+  },
+  "ui.94956": {
+   "ar": "متابعة إيميل: ${sj}",
+   "en": "An email follow-up: ${sj}",
+   "src": "ui"
+  },
+  "ui.94957": {
+   "ar": "تم إلغاء اشتراكك. لن تصلك رسائل تسويقية أخرى.",
+   "en": "Your subscription was cancelled. No more marketing messages will reach you.",
+   "src": "ui"
+  },
+  "ui.94958": {
+   "ar": "العميل أصدر تصريح دخول رقم",
+   "en": "The customer issued an entry permit number",
+   "src": "ui"
+  },
+  "ui.94959": {
+   "ar": "لجهة",
+   "en": "for a party",
+   "src": "ui"
+  },
+  "ui.94960": {
+   "ar": ". اعرضه عند الدخول.",
+   "en": ". Show it at the entry.",
+   "src": "ui"
+  },
+  "ui.94961": {
+   "ar": "تصريح الدخول اتلغى",
+   "en": "The entry permit was cancelled",
+   "src": "ui"
+  },
+  "ui.94962": {
+   "ar": "التصريح",
+   "en": "The permit",
+   "src": "ui"
+  },
+  "ui.94963": {
+   "ar": "لرحلة",
+   "en": "for a trip",
+   "src": "ui"
+  },
+  "ui.94964": {
+   "ar": "اتلغى. متعرضهوش عند الدخول.",
+   "en": "was cancelled. Do not show it at the entry.",
    "src": "ui"
   }
  }
