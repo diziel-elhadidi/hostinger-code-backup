@@ -103,7 +103,7 @@ function tierOf(p, snap) {
   const manual = String(p.tier_mode || '') === 'يدوي';
   const m = metricsOf(p, snap);
   const s = suggest(m);
-  const effective = manual ? (String(p.tier || '') || null) : s.tier;
+  const effective = manual ? (normTier(p.tier) || null) : s.tier;   // TIER-ARABIC-VS-LATIN: التطبيع عند المقارنة
   return { effective, mode: manual ? 'يدوي' : 'آلي', suggested: s.tier, why: s.why, metrics: m };
 }
 
@@ -430,4 +430,16 @@ function orderForAssignment(rows, keyOf) {
   return list.map((r, i) => { let k = 9; try { k = priorityOf(key(r)).rank; } catch (e) { k = 9; } return { r, i, k }; })
     .sort((a, b) => (a.k - b.k) || (a.i - b.i)).map((x) => x.r);
 }
-module.exports = { route, ensure, board, snapshot, metricsOf, tierOf, suggest, priorityOf, guaranteeOf, managerOf, slaDoc, criteriaSet, slaSet, TIERS, RANK, isKey, orderForAssignment };
+
+// ---- تطبيع التصنيف عند المقارنة (TIER-ARABIC-VS-LATIN) ----
+// parties.tier حقل نص حر: حد بيكتب A وحد بيكتب أ. التطبيع هنا مش في الداتا،
+// عشان أول واحد يكتب 'أ' تاني — من شاشة أو استيراد أو API — ما يرجّعش العيب.
+// التصنيفات تلاتة بس (A/B/C)، فالحروف العربية المقابلة بتتحوّل للاتيني.
+const TIER_ALIASES = { 'ا': 'A', 'أ': 'A', 'إ': 'A', 'آ': 'A', 'ٱ': 'A', 'ب': 'B', 'ج': 'C' };
+function normTier(t) {
+  const raw = String(t == null ? '' : t).replace(/[\u064B-\u0652\u0670\u0640]/g, '').trim();
+  if (!raw) return null;
+  const up = raw.toUpperCase();
+  return TIER_ALIASES[up] || TIER_ALIASES[raw] || up;
+}
+module.exports = { route, ensure, board, snapshot, metricsOf, tierOf, suggest, priorityOf, guaranteeOf, managerOf, slaDoc, criteriaSet, slaSet, TIERS, RANK, isKey, orderForAssignment, normTier };
