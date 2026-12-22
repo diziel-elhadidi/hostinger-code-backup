@@ -28,8 +28,20 @@ const isReader = (u) => !!u && (READ_ROLES.includes(String(u.role || '')) || !!u
 const isAdmin = (u) => !!u && ADMIN_ROLES.includes(String(u.role || ''));
 const empOf = (u) => String((u && u.employee) || '').trim();
 
-function isoDay(d) { const x = d || new Date(); const p = (n) => String(n).padStart(2, '0'); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`; }
-function isoLocal(d) { const x = d || new Date(); const p = (n) => String(n).padStart(2, '0'); return `${isoDay(x)}T${p(x.getHours())}:${p(x.getMinutes())}:${p(x.getSeconds())}`; }
+// 2026-12-23 (عيب ساعة الحائط في الشفتات): «النهاردة» هنا كانت يوم **السيرفر** (UTC على هوستنجر)،
+// وباقي النظام بيستخدم يوم القاهرة (dzday.js). الفرق بيظهر من ١٢ بالليل لـ٢ الفجر بتوقيت القاهرة:
+// شفت اتفتح بعد نص الليل القاهرة بيتسجل على يوم UTC اللي فات، فمقارنة «فيه شفت مفتوح النهاردة»
+// بتفشل وبوابة 409 مابتشتغلش — والشفت بيتسجل يوم غلط في نفس الوقت.
+// المصدر الواحد بقى dzday: يوم القاهرة + ساعة حائط القاهرة (نفس اللي بيتحسب بيه late_min من hr_shifts).
+const DZ = require('./dzday');
+let _tzFmt = null;
+try { _tzFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' }); } catch (e) { _tzFmt = null; }
+function _cairoHM(x) {
+  if (_tzFmt) { try { return _tzFmt.format(x); } catch (e) { /* fallthrough */ } }
+  const t = new Date(x.getTime() + 2 * 3600e3); const p = (n) => String(n).padStart(2, '0'); return `${p(t.getUTCHours())}:${p(t.getUTCMinutes())}:${p(t.getUTCSeconds())}`;
+}
+function isoDay(d) { const x = d ? (d instanceof Date ? d : new Date(d)) : new Date(); return DZ.today(x); }
+function isoLocal(d) { const x = d ? (d instanceof Date ? d : new Date(d)) : new Date(); return `${DZ.today(x)}T${_cairoHM(x)}`; }
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function range(q, bad) {
