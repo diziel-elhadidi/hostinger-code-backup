@@ -193,7 +193,7 @@ function hqExtra() {
   });
   const tbp = {}; for (const t of allTasks) { const k = String(t.assignee || '').trim(); if (!k) continue; (tbp[k] = tbp[k] || []).push({ code: t.code, title: t.title, status: t.status, due: t.due, dept: t.dept, pct: t.pct, at: t.updated_at || '' }); }
   const dc = {}; for (const d of DEPT_LIST) dc[d] = { dept: d, total: 0, done: 0 };   // الـ١٧ قسم كلهم بيظهروا حتى لو صفر
-  allTasks.forEach((t) => { const k = t.dept; if (!k) return; dc[k] = dc[k] || { dept: k, total: 0, done: 0 }; dc[k].total++; if (isDone(t.status)) dc[k].done++; });
+  allTasks.forEach((t) => { const k = require('./meta').taskDeptOf(t.dept); if (!k) return;   /* 2026-12-22: الاسم القديم بيتحل للقسم القانوني بدل بلوك تايه */ dc[k] = dc[k] || { dept: k, total: 0, done: 0 }; dc[k].total++; if (isDone(t.status)) dc[k].done++; });
   const deptStats = Object.keys(dc).map((k) => dc[k]).sort((a, b) => b.total - a.total || String(a.dept).localeCompare(String(b.dept), 'ar'));
   let decs = [], decisionStats = null;
   try {
