@@ -928,6 +928,7 @@ async function route(ctx) {
 
   if (p[0] === 'portal') {
     if (u.role !== ROLE) throw forbid('هذه الصفحة لحسابات الأطراف فقط');
+    if (require('./transportplans').serve(p, method, { u, b: (typeof b !== 'undefined' ? b : null), res, send, bad, nf, forbid, context })) return true;
     // بند ٤١٤: طلبات تعديل العميل بعد التسعير/التعاقد (reqchange.js) — العميل ينشئ ويقرأ طلباته هو بس
     if (p[1] === 'request-changes' && !p[2]) {
       const RC = require('./reqchange'); const xr = context(u); if (!xr) throw nf('الطرف المرتبط بالحساب غير موجود');
@@ -2713,7 +2714,6 @@ async function route(ctx) {
     }
     throw nf();
   }
-    if (require('./transportplans').serve(p, method, { u, b: (typeof b !== 'undefined' ? b : null), res, send, bad, nf, forbid, context })) return true;
   return false;
 }
 module.exports = { route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, loginBlockReason, teamPending, assignOp, context, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
