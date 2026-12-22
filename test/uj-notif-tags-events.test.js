@@ -52,7 +52,7 @@ const chatSrc = fs.readFileSync(path.join(ROOT, 'chat.js'), 'utf8');
 ok(/'tripchat-' \+ o\.code \+ '-m' \+ id/.test(chatSrc), 'chat.js · إشعار الرسالة بيحمل رقم الرسالة (مش الكيان بس)');
 ok(/'tripchat-' \+ o\.code \+ '-i' \+ id/.test(chatSrc) && /'tripchat-' \+ o\.code \+ '-a' \+ id/.test(chatSrc), 'chat.js · الصورة والمرفق ليهم مُميّزهم');
 const qSrc = fs.readFileSync(path.join(ROOT, 'quotes.js'), 'utf8');
-const want = ['-new', '-ok', '-expired', '-due', '-declined'];
+const want = ['-new-', '-ok', '-expired', '-due', '-declined'];   // -new- لأن المُميّز بعده كود عرض المورد
 const missing = want.filter((s) => !new RegExp("'offer-' \\+ [^,}]*\\+ '" + s + "'").test(qSrc));
 ok(missing.length === 0, 'quotes.js · كل حدث عرض ليه مُميّز مختلف', missing.join(',') || 'ok');
 
