@@ -150,7 +150,7 @@ function build(opts) {
     else add(x.date, x.code, KIND.cust, `مبلغ استلمته الشركة مقدماً من العميل على النقلة ${o.code}`, [[cash(x.method), a, 0], [cAcc, 0, a]], { operation: o.code, cur: o.c_cur });
   }
   // ---- حركات الحسابات: تحصيل، سداد، مستحقات يدوية ----
-  for (const r of R.ledger) {
+  for (const r of R.ledger) { if (r._credit_note) continue;   // UJ-CP-6.1: الإشعار الدائن متسجل من credit_notes تحت — مفيش حساب مرتين
     if (r._void || r.merged) continue; const t = N(r.total); const more = { operation: r.operation || null, doc: r.doc_no || null, cur: r.cur };
     if (r.type === 'تحصيل من عميل') add(r.date, r.code, KIND.recv, `تحصيل من ${pname(r.party)}`, [[cash(r.method), t, 0], [cl(r.party), 0, t]], more);
     else if (r.type === 'سداد لمورد') add(r.date, r.code, KIND.pay, `سداد إلى ${pname(r.party)}`, [[sp(r.party), t, 0], [cash(r.method), 0, t]], more);
