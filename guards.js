@@ -57,6 +57,7 @@ const VERIFY_SENSITIVE = {   // فعل حساس → الطرق اللي بتغي
   approve: ['POST', 'PUT'], reject: ['POST', 'PUT'], close: ['POST', 'PUT'],
   pay: ['POST', 'PUT'], refund: ['POST', 'PUT'], writeoff: ['POST', 'PUT'],
   grant: ['POST', 'PUT', 'DELETE'], revoke: ['POST', 'PUT', 'DELETE'],
+  void: ['POST', 'PUT', 'DELETE'],   // UJ-AUTH-05: إبطال مستند/دفعة زي التسوية
 };
 const VERIFY_MODULES = {   // شاشة كل كتابة فيها حساسة
   caps: ['POST', 'PUT', 'DELETE'], itperms: ['POST', 'PUT', 'DELETE'],
