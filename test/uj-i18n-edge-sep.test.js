@@ -53,5 +53,19 @@ ok(brokenBySep.length === 0, 'مفيش نص بفاصل طرفي بيفشل بس�
 console.log('  ℹ نصوص بفاصل طرفي نصّها نفسه مش في القاموس (بند تاني، مش الفاصل): ' + missingInDict.length);
 ok(typeof T.edgeSep === 'function', 'دالة edgeSep موجودة في محرك الترجمة');
 
+// ٤) ملفات الواجهة اللي كتبناها: كل نص عربي فيها له ترجمة (UJ-I18N-EDGE، الشق التاني)
+['movegate-ui.js', 'taxclients-ui.js', 'monitorstatus-ui.js', 'creditnotes-ui.js', 'depositreceipts-ui.js', 'qr-mini.js'].forEach((f) => {
+  const src = fs.readFileSync(path.join(ROOT, 'public', f), 'utf8');
+  const seen = new Set(); const r2 = /(['"])((?:\\.|(?!\1)[^\\\n])*)\1/g; let mm;
+  while ((mm = r2.exec(src))) { const v = mm[2]; if (/[\u0600-\u06FF]/.test(v)) seen.add(v.replace(/\\(['"\\])/g, '$1')); }
+  const missing = [];
+  for (const s2 of seen) {
+    const t2 = s2.replace(/\s+/g, ' ').trim();
+    if (!/[\u0600-\u06FF]/.test(t2)) continue;
+    if (tr(s2).replace(/\s+/g, ' ').trim() === t2) missing.push(t2);
+  }
+  ok(missing.length === 0, f + ': كل النصوص ليها ترجمة (' + seen.size + ' نص)', missing.slice(0, 4));
+});
+
 console.log('\nuj-i18n-edge-sep: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
