@@ -353,7 +353,11 @@ function tick(src) {
   if (r.last_attempt_at && Date.now() - new Date(r.last_attempt_at).getTime() < RETRY_MIN * 60000) return { throttled: true };
   try { D.db.prepare('UPDATE backup_auto SET last_attempt_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   D.audit('النظام', 'backup_auto_attempt', 'settings', 'nightly', { src: src || 'timer' });
-  return run(null);
+  return Promise.resolve(run(null)).then((_o) => {
+    // TG-07: رسالة نجاح أسبوعية — الفشل بيوصل، والنجاح كان صامت (nightly.js كان بيكتب audit بس)
+    try { require('./ops/backupweekly').maybeSend({ D, result: _o }).catch(() => {}); } catch (e) { }
+    return _o;
+  });
 }
 function start() { const fire = () => Promise.resolve(tick('timer')).catch((e) => { try { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); } catch {} }); setInterval(fire, 60000).unref(); setTimeout(fire, 20000).unref(); }   // أول فحص بعد 20 ثانية من الإقلاع: لو فات الميعاد بيعوّض فورًا
 let lastLight = 0;
