@@ -30,6 +30,9 @@ const ok = (n, c, x) => { if (c) { T.pass++; console.log('✓ ' + n); } else { T
 
 if (!fs.existsSync(SRC_DB)) { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { } console.log('FAIL(بيئة): no source db — ' + SRC_DB); process.exit(1); }
 
+// 2026-12-22 (أمر main): run-all بيحط app.db جاهز في مجلد الدريل قبل التيست، وVACUUM INTO بيرفض
+// لو الملف الهدف موجود ("output file already exists"). بنمسح الهدف الأول — الملف اللي التيست بيكتبه هو ده.
+try { for (const _f of ['app.db', 'app.db-wal', 'app.db-shm']) fs.rmSync(path.join(DIR, _f), { force: true }); } catch (e) { }
 // نسخة مضغوطة من القاعدة الحقيقية (بدون WAL) في مجلد التدريب
 try { execFileSync(process.execPath, ['-e', `
   const { DatabaseSync } = require('node:sqlite');
