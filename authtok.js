@@ -49,7 +49,7 @@ function rotate(token, device) {
     if (row.replaced_by && _age > REUSE_GRACE_MS) {
       try { revokeAll(row.user_id); } catch (e) {}
       try { D.audit('system', 'refresh_reuse_detected', 'auth_tokens', String(row.user_id), { age_sec: Math.round(_age / 1000), token_id: row.id, replaced_by: row.replaced_by, device: String(row.device || '').slice(0, 40) }); } catch (e) {}
-      try { const NT = require('./notify'); NT.safe(() => NT.notify([row.user_id], { title: 'اتقفلت جلساتك لأسباب أمان', body: 'فيه محاولة استخدام لتوكن دخول قديم بعد ما اتجدد. قفلنا كل الجلسات. سجّل دخول تاني، ولو مش إنت كلّم الدعم فورًا.', url: '/staff/', tag: 'reuse-' + row.user_id })); } catch (e) {}
+      try { const NT = require('./notify'); NT.safe(() => NT.notify([row.user_id], { title: 'اتقفلت جلساتك لأسباب أمان', body: 'فيه محاولة استخدام لتوكن دخول قديم بعد ما اتجدد. قفلنا كل الجلسات. سجّل دخول تاني، ولو مش إنت كلّم الدعم فورًا.', url: '/staff/', tag: 'reuse-' + row.user_id, type: 'auth' })); } catch (e) {}
       return { err: 'reuse', user_id: row.user_id };
     }
     return { err: 'revoked', user_id: row.user_id };

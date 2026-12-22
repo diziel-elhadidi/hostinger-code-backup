@@ -13,7 +13,9 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== unde
 
 // ---------- الماسح ----------
 function scan(root) {
-  const files = fs.readdirSync(root).filter((f) => f.endsWith('.js') && fs.statSync(path.join(root, f)).isFile());
+  // الملفات اللي مش في نطاقي (البوابة/العروض/الحراس/الموقع) مش بتتحاسب هنا — ليها وكيل تاني
+  const SKIP = new Set(['portal.js', 'quotes.js', 'guards.js', 'seo.js']);
+  const files = fs.readdirSync(root).filter((f) => f.endsWith('.js') && !SKIP.has(f) && fs.statSync(path.join(root, f)).isFile());
   const out = [];
   for (const f of files) {
     const src = fs.readFileSync(path.join(root, f), 'utf8');
@@ -50,6 +52,11 @@ const generic = sites.filter((s) => {
 });
 ok(generic.length === 0, 'مفيش نداء إشعار بلا هدف (url أو type/kind)', generic.map((g) => g.f + ':' + g.line).join(' · '));
 
+// UJ-NOTIF-TYPES: كل إشعار له نوع (type/kind) — المركز بيصنّف بالأنواع، ونداء بلا نوع = إشعار أعمى
+const noType = sites.filter((s) => !s.type && !s.kind);
+ok(noType.length === 0, 'كل نداء إشعار ليه نوع (type أو kind)', noType.map((g) => g.f + ':' + g.line).join(' · '));
+const typeSet = new Set(sites.map((s) => s.typeLit || s.type).filter(Boolean));
+ok(typeSet.size >= 25, 'عدد أنواع الإشعارات المعرّفة', typeSet.size);
 const noUrlNoType = sites.filter((s) => !s.url && !s.type && !s.kind);
 ok(noUrlNoType.length === 0, 'مفيش نداء من غير url خالص', noUrlNoType.map((g) => g.f + ':' + g.line).join(' · '));
 

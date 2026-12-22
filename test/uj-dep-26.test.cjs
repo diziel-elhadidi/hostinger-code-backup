@@ -28,7 +28,9 @@ t.ok('بعد تحصيل ١٠٠٠: البوابة مفتوحة', r1.ok === true, 
 t.ok('الناقص بقى صفر', r1.missing === 0);
 
 console.log('== وضع المنع ==');
-setS('load_pay_gate_mode', 'block');
+// 2026-12-22: بوابة التحرك ليها إعدادها الخاص move_pay_gate_mode. التيست ده كان بيديرها بـload_pay_gate_mode
+// لأن النسخة اللي كانت شغالة (المكررة) كانت بتقرا وضع بوابة التحميل — وده كان العيب نفسه.
+setS('move_pay_gate_mode', 'block');
 const s2 = H.seed(D);
 const comp2 = { maps: { ops: new Map([[s2.op, { code: s2.op, offer: s2.offer, client_price: 5000, c_cur: 'جنيه', status: 'جاري التنفيذ' }]]) } };
 let threw = null;
@@ -39,7 +41,7 @@ const ov = PG.guardMove(s2.op, { username: 'admin1', role: 'admin' }, { move_ove
 t.ok('مسؤول مالي + سبب مكتوب = استثناء متسجل', ov.override === true);
 
 console.log('== وضع التحذير (الافتراضي) ==');
-setS('load_pay_gate_mode', 'warn');
+setS('move_pay_gate_mode', 'warn');
 const s3 = H.seed(D);
 const comp3 = { maps: { ops: new Map([[s3.op, { code: s3.op, offer: s3.offer, client_price: 5000, c_cur: 'جنيه', status: 'جاري التنفيذ' }]]) } };
 const w = PG.guardMove(s3.op, { username: 'ops1', role: 'operations' }, {}, comp3);
@@ -47,13 +49,15 @@ t.ok('وضع warn: بيسجل تحذير ومش بيمنع', w.warn === true && 
 t.ok('التحذير اتكتب في سجل التدقيق', !!D.db.prepare("SELECT 1 FROM audit WHERE action='move_pay_gate_warn' AND code=?").get(s3.op));
 
 console.log('== الوضع off ==');
-setS('load_pay_gate_mode', 'off');
+setS('move_pay_gate_mode', 'off');
 t.ok('وضع off: مفيش فحص', PG.checkMove(s3.op, comp3).why === 'OFF');
 
 console.log('== الربط بمرحلة «تحرك للتحميل» ==');
 const stg = H.read('stages.js');
-t.ok('stages.js بينادي guardMove على مرحلة ٥', /if \(st === NUM\.MOVE_LOAD\) require\('\.\/paygate'\)\.guardMove\(o\.code, u, b\);/.test(stg));
-t.ok('move-ready بيرجّع شرط الديبوزيت من paygate.checkMove', /checkMove\(code, require\('\.\/compute'\)\.computeAll\(\)\)/.test(stg));
+// 2026-12-22 (UJ-DEP-27): النداء بقى جوه بلوك مع moveGate على المسارين — الفحص بقى على الوجود والعدد مش على شكل السطر
+t.ok('stages.js بينادي guardMove على مرحلة ٥', (stg.match(/guardMove\(o\.code, u, b\)/g) || []).length >= 2 && /NUM\.MOVE_LOAD\)[^\n]*guardMove\(o\.code, u, b\)/.test(stg));
+// UJ-DEP-27: التجميع اتنقل لـ moveReadyOf() عشان الشاشة والسيرفر يقروا من نفس المكان
+t.ok('move-ready بيرجّع شرط الديبوزيت من paygate.checkMove', /function moveReadyOf\([\s\S]{0,900}?paygate'\)\.checkMove\(/.test(stg) && /moveReadyOf\(code, o\)/.test(stg));
 t.ok('movegate بيعرض شرط الديبوزيت ضمن شروط التحرك', /add\('deposit', 'الديبوزيت متحصل'/.test(H.read('movegate.js')));
 
 t.done();

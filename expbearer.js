@@ -168,6 +168,8 @@ function decide(u, id, action, note, partyOk, partyRef) {
       .run(act === 'approve' ? ACCEPTED : REJECTED, who(u), D.now(), noteTxt || null, act === 'approve' && partyOk ? 1 : 0, act === 'approve' && partyOk ? (ref || null) : null, +id);
     if (act === 'approve') D.db.prepare('UPDATE expenses SET bearer=? WHERE 1=1' + D.noTest('expenses') + ' AND code=?').run(String(row.to_bearer), ex.code);
   });
+  // 2026-12-22: expenses جدول داخل في computeAll، والكتابة فوق خام — من غير bump «مين يتحمل» بيفضل قديم في الكاش بعد الموافقة
+  if (act === 'approve') { try { D.bump(); } catch (e) { } }
   try { D.audit(who(u), act === 'approve' ? 'expense_bearer_approve' : 'expense_bearer_reject', 'expenses', ex.code, { transfer: +id, from: row.from_bearer, to: row.to_bearer, note: noteTxt.slice(0, 200) }); } catch (e) { }
   return Object.assign(view(ex.code), { decision: act });
 }

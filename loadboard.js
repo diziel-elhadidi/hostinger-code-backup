@@ -244,7 +244,7 @@ function claim(code, party, b, u) {
       title_en: 'Load claim: ' + load.code,
       body: (p.name || party) + ' طلب حمل ' + load.code + ' (' + load.from_place + ' → ' + load.to_place + ') بعربية ' + (truck.head_plate || truckCode) + ' — محتاج موافقة.',
       body_en: (p.name || party) + ' requested load ' + load.code + ' with truck ' + (truck.head_plate || truckCode) + ' — needs approval.',
-      url: '/staff/#/load-board', type: 'loadboard', tag: 'lc-' + cc,
+      url: '/staff/#/load-board', type: 'loadboard', tag: 'lc-' + cc + '-req',
     }));
   } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'loadboard.js:claim' }); } catch (x) { } }
   return claimRow(cc);

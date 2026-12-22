@@ -129,8 +129,13 @@ function _scopeLoad(sc) {
   const off = Math.max(0, +((sc && sc.offset) || 0));
   const where = []; const params = [];
   const w = (sc && sc.where) || {};
+  // ٢٢ ديسمبر ٢٠٢٦ (طلب main): عمود مش موجود في where = طلب غلط من المستخدم (٤٠٠) مش خطأ سيرفر (٥٠٠).
+  // قبل كده `?where={"foo":"x"}` كان بيوصل كـno such column — واللي بيدوّر على عيب في السيرفر بيضيّع وقت.
+  const _have = (() => { try { return new Set(D.db.prepare('PRAGMA table_info("' + String(ent).replace(/"/g, '""') + '")').all().map((r) => r.name)); } catch (e) { return new Set(); } })();
   for (const k of Object.keys(w)) {
-    const col = String(k).replace(/[^\w]/g, ''); if (!col) continue;
+    const col = String(k).replace(/[^\w]/g, '');
+    if (!col) { const e = new Error('اسم عمود غير صالح في where: ' + String(k).slice(0, 40)); e.status = 400; throw e; }
+    if (_have.size && !_have.has(col)) { const e = new Error('عمود غير معروف: ' + col); e.status = 400; throw e; }
     const val = w[k];
     if (Array.isArray(val)) { if (!val.length) continue; where.push('"' + col + '" IN (' + val.map(() => '?').join(',') + ')'); params.push(...val); }
     else if (val !== null && val !== undefined) { where.push('"' + col + '" = ?'); params.push(val); }
@@ -154,6 +159,17 @@ function _scopeLoad(sc) {
     R.ledger = inList('ledger', 'party');
   }
   return R;
+}
+// UJ-CP-6.1: سطور الإشعارات الدائنة كمصادر منطقية لعرض الدفتر (مفيش كتابة في ledger).
+// الملغى مابيدخلش. السطر متوسم _credit_note عشان journal.js يتخطاه (القيد متسجل عنده من credit_notes).
+function creditNoteLedgerRows() {
+  const out = [];
+  let rows = [];
+  try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); } catch (e) { return out; }
+  for (const n of rows) {
+    out.push({ code: n.code, date: n.issue_date, type: 'فاتورة عميل', party: n.party, operation: null, net: -N(n.subtotal), vat: -N(n.vat_amount), total: -N(n.total), cur: String(n.currency || BASE), payment: 0, review: 'معتمد', _void: false, void: null, _credit_note: n.code });
+  }
+  return out;
 }
 function computeAll(opts) {
   const v = D.getVersion(), day = todayISO();
@@ -186,6 +202,9 @@ function computeAll(opts) {
     for (const d of (R.partner_distributions || [])) { const pn = prt.get(d.partner); d.partner_name = pn ? pn.name : (d.partner ? 'كود غير موجود' : ''); }
   }
 
+  // UJ-CP-6.1 (2026-12-22): الإشعارات الدائنة بتدخل عرض الدفتر كسطور سالب — من غير كتابة في جدول ledger.
+  // المنطق في creditNoteLedgerRows() عشان التيستات تستخدم نفس الدالة مش نسخة منها.
+  try { for (const _cn of creditNoteLedgerRows()) R.ledger.push(_cn); } catch (e) { /* الجدول لسه مش موجود */ }
   // ---- ledger ----
   for (const r of R.ledger) {
     const p = par.get(r.party); const inv = r.type === 'فاتورة عميل' || r.type === 'فاتورة مورد'; const wht = M.WHT_TYPES.includes(r.type); r._wht = wht; const pay = r.type === 'تحصيل من عميل' || r.type === 'سداد لمورد' || wht;   // الخصم الضريبي ينقص الرصيد كالدفعة، لكنه ليس نقدية
@@ -306,6 +325,20 @@ function computeAll(opts) {
     if (periodic) { o.qty_status = ''; o._qty_ok = o._qty_wait = o._qty_need = false; }   // الكمية في الإيجار الدوري تأتي من الفواتير، لا من خانة الوزن
     const nolonC = mul(qty, o.c_rate);
     o.commission_amt = !hasC ? null : N(o.commission_pct) !== 0 && !kx ? mul(nolonC, o.commission_pct) : N(o.commission);
+    // 2026-12-22 (UJ-PRICE-COMM-1): العمولة المكتوبة على النقلة أساسها نولون العميل. ولو النولون ده جاي من عرض
+    // مورد قبله العميل، فجوّه سعره هامش ديزل أصلًا (clientPrice = سعر الوكيل × (1+العمولة)) — يعني أساس العمولة فيه عمولة.
+    // تنبيه ظاهر على النقلة (مش رفض: أساس عمولة الشريك التجاري قرار محمد لسه معلّق)، ومعه المبلغ لو كان الأساس سعر الوكيل.
+    o._comm_base_warn = null; o._comm_base_alt = null; o._comm_base_diff = null;
+    if (hasC && (N(o.commission_pct) !== 0 || N(o.commission) !== 0)) {
+      try {
+        const _cq = D.db.prepare("SELECT 1 FROM supplier_quotes WHERE offer=? AND COALESCE(accepted_via,'')='العميل' AND client_price IS NOT NULL AND COALESCE(status,'')<>'ملغى' LIMIT 1").get(String(o.offer || ''));
+        if (_cq) {
+          o._comm_base_warn = 'العمولة محسوبة على نولون جاي من عرض مورد قبله العميل — سعره فيه هامش ديزل، فأساس العمولة فيه عمولة';
+          o._comm_base_alt = round2(mul(mul(qtyS, o.s_rate), N(o.commission_pct)));   // نفس العمولة لو أساسها سعر الوكيل
+          o._comm_base_diff = round2(N(o.commission_amt) - o._comm_base_alt);
+        }
+      } catch (e) { o._comm_base_warn = null; }
+    }
     // العطلات: الأيام المسجلة تدخل الحساب بعد اعتماد مدير التشغيل فقط. عطلة العميل = الأيام المحتسبة × سعر يوم العميل، وللمورد بسعر يومه
     // بعد الاعتماد المبلغ يُقرأ من المتخزّن على النقلة (لا من الإعدادات الحية)، فتغيير الأسعار لا يغيّر عطلات معتمدة
     // بعد اعتماد التشغيل المبلغ بيتقرا من المتخزّن على النقلة. وما يدخلش الحساب غير بعد موافقة العميل
@@ -653,7 +686,16 @@ function computeAll(opts) {
 }
 
 // كشف الحساب بشكل الشيت المعتمد: سطر لكل نقلة بتفاصيلها، وسطر لكل دفعة، والرصيد = المطلوب سداده − الدفعات
-function statement(code, curArg) {
+// UJ-PAY-07-3 (2026-12-22): فلتر الفترة لكشف الحساب — بيرجع الحركات داخل الفترة والرصيد الافتتاحي من قبلها
+function periodRows(rows, period) {
+  const from = String((period && period.from) || '').slice(0, 10);
+  const to = String((period && period.to) || '').slice(0, 10);
+  const day = (r) => String((r && r.date) || '').slice(0, 10);
+  const before = from ? rows.filter((r) => day(r) && day(r) < from) : [];
+  const inRange = rows.filter((r) => (!from || (day(r) && day(r) >= from)) && (!to || (day(r) && day(r) <= to)));
+  return { from: from || null, to: to || null, before, inRange };
+}
+function statement(code, curArg, period) {
   const c = computeAll(); const p = c.maps.par.get(code); if (!p) return null; const isCl = String(p.type || _noteNoType(p)).startsWith('عميل');
   const cur = curArg && p._cur.has(curArg) ? curArg : BASE; const fig = p._cur.get(cur); const tcur = (o) => isCl ? o.c_cur : o.s_cur;   // كشف لكل عملة لوحدها
   const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; const val = isCl ? o.cinv : o.sinv;
@@ -695,11 +737,14 @@ function statement(code, curArg) {
     insLines.push(Object.assign({}, base, { code: o.code + '-INS', type: 'تأمين بضاعة', ins: true, qty: null, rate: 0, overnight: 0, detention: 0, det_days: null, road: 0, extra: 0, total: ip, vat: 0, custody: 0, office: 0, short: 0, invoice: insOK ? ip : null, hold: insOK ? null : ip, pending: !insOK, notes: `شركة التأمين: ${o.ins_company || 'غير محددة'}` + (insOK ? '' : ' • بانتظار اعتماد المحاسب القانوني (غير داخل في الرصيد)'), _id: base._id + 1e-9 }));
   }
   const rows = [...trips, ...insLines, ...wol, ...moves].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.kind === 'trip' ? 0 : 1) - (b.kind === 'trip' ? 0 : 1) || a._id - b._id);
-  let bal = 0; const lines = rows.map(r => { bal = round2(bal + N(r.invoice) - N(r.payment)); const { _id, ...x } = r; return Object.assign(x, { balance: bal }); });
+  const _pr = periodRows(rows, period);
+  let bal = round2(_pr.before.reduce((a, r) => a + N(r.invoice) - N(r.payment), 0)); const opening = bal;
+  const lines = _pr.inRange.map(r => { bal = round2(bal + N(r.invoice) - N(r.payment)); const { _id, ...x } = r; return Object.assign(x, { balance: bal }); });
   return { party: { code: p.code, name: p.name, type: p.type, phone: p.phone, sales_name: p.sales_name, tax_class: p.tax_class || '', credit_limit: p.credit_limit, credit_days: p.credit_days, invoiced: fig.invoiced, paid: fig.paid, balance: fig.balance, overdue: fig.overdue, pending: fig.pending, credit_status: p.credit_status, open_wo_value: p.open_wo_value || 0, credit_suggest: p.credit_suggest || null, commit_pct: p.commit_pct, commit_label: p.commit_label, ops_finished: p.ops_finished },
     currency: cur, base_currency: BASE, currencies: [...p._cur.values()].filter(x => x.cur === BASE || x.cur === cur || x.invoiced || x.paid || x.pending).map(x => ({ cur: x.cur, balance: x.balance, invoiced: x.invoiced, paid: x.paid })),
     insurance: isCl ? { total: insTotal, approved: insOK, status: insOK ? 'معتمد' : 'بانتظار اعتماد المحاسب القانوني' } : null,
-    is_client: isCl, extra_label: isCl ? 'عمولة' : 'إكرامية', direction: isCl ? 'الرصيد على العميل للشركة' : 'الرصيد على الشركة لهذا الطرف', lines };
+    is_client: isCl, extra_label: isCl ? 'عمولة' : 'إكرامية', direction: isCl ? 'الرصيد على العميل للشركة' : 'الرصيد على الشركة لهذا الطرف',
+    period: (_pr.from || _pr.to) ? { from: _pr.from, to: _pr.to } : null, opening, closing: bal, lines };
 }
 
 const TEST_FLAG = (r) => !!(r && require('./db').isTestVal(r.is_test));
@@ -924,6 +969,24 @@ function detView(o, side, money, all) { if (!o.det_terms && !o.det_status) retur
     if (cw && side === 'client') { v.proposed = o.det_amount_c; v.currency = o.det_hours_c_cur || curOf(o.c_cur); if (o.det_amount_c == null && o._det_gc && o._det_gc.length) v.proposed_lines = o._det_gc; v.needs_client = !!o._det_client_wait; } } return v; }
 
 // PH-10-F06: تقرير أعمار المديونيات (0-30 / 31-60 / 61-90 / +90) لكل عميل — من كشف الحساب نفسه بمقاصة FIFO للدفعات على أقدم فاتورة
+// UJ-AGING-INSTALL (2026-12-22): دمج الأقساط المتأخرة في سلال تقرير التقادم.
+// القسط المتأخر بيدخل نفس السلال (0-30 / 31-60 / 61-90 / +90) على تاريخ استحقاقه،
+// وبيتفصل في عمود installments لوحده عشان يبان إن المتأخر جزء منه أقساط مش فواتير نقل.
+function mergeInstallmentAging(rows, overdue, opts) {
+  const o = opts || {}; const today = String(o.today || todayISO()).slice(0, 10); const base = o.base || BASE;
+  const par = o.par || new Map(); const filter = o.filter || null;
+  const ageOf = (d) => { const t = new Date(String(d || today).slice(0, 10) + 'T00:00:00Z').getTime(), n = new Date(today + 'T00:00:00Z').getTime(); const x = Math.floor((n - t) / 86400000); return Number.isFinite(x) ? Math.max(0, x) : 0; };
+  for (const x of (overdue || [])) {
+    const left = N(x.left); if (!(left > 0)) continue;
+    if (filter && Array.isArray(filter.parties) && !filter.parties.some((q) => q.code === x.party)) continue;
+    const a = ageOf(x.due_date); const key = a <= 30 ? 'b0' : a <= 60 ? 'b30' : a <= 90 ? 'b60' : 'b90';
+    let row = rows.find((r) => r.code === x.party && r.cur === base);
+    if (!row) { const p = par.get(x.party) || {}; row = { code: x.party, name: p.name || x.party_name || x.party, phone: p.phone || '', cur: base, b0: 0, b30: 0, b60: 0, b90: 0, total: 0, fx_overdue: [], credit_limit: N(p.credit_limit) || 0, installments: 0 }; rows.push(row); }
+    row[key] = round2(row[key] + left); row.total = round2(row.total + left); row.installments = round2((row.installments || 0) + left);
+  }
+  return rows;
+}
+
 function aging(Rin) {
   const c = computeAll(); const today = c.today; const rows = [];
   // UJ-AG-01: الأقساط المتأخرة من خطط التقسيط (installment_schedule) — رقم مستقل عن إجمالي الفواتير،
@@ -955,6 +1018,8 @@ function aging(Rin) {
     const lim = N(p.credit_limit);
     rows.push({ code: p.code, name: p.name, phone: p.phone || '', cur: st.currency, b0: round2(b.b0), b30: round2(b.b30), b60: round2(b.b60), b90: round2(b.b90), total, fx_overdue: fxo, credit_limit: lim, credit_days: N(p.credit_days), sales_name: p.sales_name || '', over: lim > 0 && total > lim, installments: inst ? inst.amt : 0, installments_count: inst ? inst.n : 0 });
   }
+  // UJ-AGING-INSTALL (2026-12-22): الأقساط المتأخرة بتدخل تقرير التقادم بنفس السلال (وبتتفصل في عمود لوحدها)
+  try { mergeInstallmentAging(rows, require('./debtplans').overdueAll(), { today, base: BASE, par: c.maps.par, filter: Rin }); } catch (e) {}
   rows.sort((a, b) => b.total - a.total);
   const t = rows.reduce((a, r) => ({ b0: round2(a.b0 + r.b0), b30: round2(a.b30 + r.b30), b60: round2(a.b60 + r.b60), b90: round2(a.b90 + r.b90), total: round2(a.total + r.total), installments: round2((a.installments || 0) + (r.installments || 0)) }), { b0: 0, b30: 0, b60: 0, b90: 0, total: 0, installments: 0 });
   return { rows, totals: t, today, currency: BASE };
@@ -990,4 +1055,4 @@ function clientTotal(row) {
   return round2(qty * +row.c_rate + n(row.c_overnight) + n(row.c_det) + n(row.c_road));
 }
 
-module.exports = { clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO };
+module.exports = { creditNoteLedgerRows,  clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};

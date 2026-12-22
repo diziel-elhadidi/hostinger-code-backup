@@ -31,7 +31,8 @@ function boot(name) {
 function harness() {
   const rows = [];
   return {
-    ok(name, cond, extra) { rows.push({ name, pass: !!cond }); console.log((cond ? '  ✓ ' : '  ✗ ') + name + (cond ? '' : '  ' + (extra || ''))); },
+    // 2026-12-22 (أمر main): نقبل الترتيبين — لو أول وسيط boolean يبقى هو الشرط (ok(cond, name))
+    ok(a, b, extra) { const cond = typeof a === 'boolean' ? a : b; const name = typeof a === 'boolean' ? b : a; rows.push({ name, pass: !!cond }); console.log((cond ? '  ✓ ' : '  ✗ ') + name + (cond ? '' : '  ' + (extra || ''))); },
     done() {
       const pass = rows.filter((x) => x.pass).length, fail = rows.length - pass;
       console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');

@@ -106,7 +106,8 @@ function enroll(username) {
   // (algorithm/digits/period) قيمها الافتراضية SHA1/6/30 وكل التطبيقات بتقبلها.
   const uri = 'otpauth://totp/Diziel:' + encodeURIComponent(String(username || 'owner')) + '?secret=' + secret;
   audit(username, '', 'enroll_start', null);
-  return { secret, uri, qr: qrSvg(uri, { scale: 5, border: 4 }) };
+  // 2026-12-22 (أمر main): مفيش HTML خام في رد JSON. الشاشة بترسم الـQR من otpauth_uri بنفسها.
+  return { secret, uri, otpauth_uri: uri };
 }
 
 function confirm(username, code, ip) {

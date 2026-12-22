@@ -7,13 +7,24 @@ const M = require('./meta');
 // يقول مين عمل الحذف/التعديل بدل system:sql المجهول. فاضي = السلوك القديم زي ما هو.
 const ACTOR = (process.env.DZ_ACTOR || '').trim();
 
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-// حارس 2026-12-12 (أمر main): قاعدة بيانات تحت /tmp = رفض صريح بدل قاعدة ظل صامتة.
-// حارس 2026-12-12 (أمر main): قاعدة بيانات تحت /tmp = رفض صريح بدل قاعدة ظل صامتة.
+// 2026-12-22 (أمر main): التيست اللي مبيحطش DATA_DIR ميعملش قاعدة جوه شجرة الكود —
+// ياخد مجلد معزول تحت /tmp (dz-test-*). برود والتيست المنشور بيحطوا DATA_DIR بنفسهم فمش متأثرين.
+const _osT = require('node:os');
+const _isTestTree = /\/domains\/test\.diziel\.app\//.test(__dirname + '/') || fs.existsSync(path.join(__dirname, '.dz-test-env'));
+const DATA_DIR = process.env.DATA_DIR || (_isTestTree
+  ? path.join(_osT.tmpdir(), 'dz-test-' + path.basename(__dirname) + '-' + process.pid)
+  : path.join(__dirname, 'data'));
+// 2026-12-22 (أمر main): تيست محتاج المخطط الحقيقي ياخده من القالب المنضّف (مخطط 548 جدول، بدون صفوف) — مش من schema.sql الناقص.
+const _TPL = process.env.DZ_SCHEMA_TEMPLATE || '/tmp/dz-schema-template.db';
+if (_isTestTree && !fs.existsSync(path.join(DATA_DIR, 'app.db')) && fs.existsSync(_TPL)) {
+  try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.copyFileSync(_TPL, path.join(DATA_DIR, 'app.db')); } catch (e) { try { console.error('schema template copy failed: ' + e.message); } catch (x) {} }
+}
+// حارس 2026-12-22 (أمر main): /tmp مسموح (معزول)؛ الممنوع هو DATA_DIR جوه شجرة برود من كود مش برود.
+// حارس 2026-12-22 (أمر main): /tmp مسموح (معزول)؛ الممنوع هو DATA_DIR جوه شجرة برود من كود مش برود.
 // استثناء 2026-12-18 (أمر main): الـCI بس — الشرطين في ops/tmpguard.js (كود تحت /home/runner/work + بيانات جوه RUNNER_TEMP).
 const { tmpRefusedByGuard } = require('./ops/tmpguard');
 if (tmpRefusedByGuard(DATA_DIR, __dirname)) {
-  throw new Error('DATA_DIR under /tmp refused: ' + DATA_DIR + ' — pass DATA_DIR outside /tmp explicitly');
+  throw new Error('DATA_DIR inside a prod tree refused: ' + DATA_DIR + ' — tests must not point at prod data (/tmp is fine)');
 }
 fs.mkdirSync(DATA_DIR, { recursive: true });
 // حارس الفصل بين تيست وبرود: يشوف مكان الكود + مكان البيانات + ختم القاعدة قبل أي شغل. أي خلط = منع التشغيل.
@@ -125,6 +136,8 @@ function migrate() {
   // قرار main 2026-12-15: تصنيف الملاك — فئة المالك وعلامة المراجعة على الأطراف (أعمدة جديدة، إضافة فقط)
   if (hasTbl('parties')) { const hpa = new Set(db.prepare('PRAGMA table_info("parties")').all().map(r => r.name));
     if (!hpa.has('owner_class')) db.exec('ALTER TABLE "parties" ADD COLUMN "owner_class" TEXT');
+    // UJ-PARTY-EMAIL: بريد الطرف — لازم لحساب البوابة (كان مفيش عمود خالص)
+    if (!hpa.has('email')) db.exec('ALTER TABLE "parties" ADD COLUMN "email" TEXT');
     if (!hpa.has('needs_review')) { db.exec('ALTER TABLE "parties" ADD COLUMN "needs_review" INTEGER DEFAULT 0'); db.exec('UPDATE "parties" SET "needs_review"=0 WHERE "needs_review" IS NULL'); } }
   db.exec(`CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, name TEXT, role TEXT NOT NULL, salt TEXT, hash TEXT, active INTEGER DEFAULT 1, employee TEXT, created_at TEXT);
     CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL);
@@ -270,7 +283,7 @@ function migrate() {
         title: 'مشغلات حذف مكسورة — النسخ الاحتياطي موقوف',
         body: bad.length + ' مشغل بنص بين تنصيص مزدوج، والحذف على جداولهم بيرمي no such column: ' + bad.map((b) => b.table).slice(0, 4).join(' · ') + '. الإصلاح: node ops/fix-dq-triggers.js <db> --apply. النسخ الاحتياطي موقوف لحد ما يتصلح.',
         url: '/staff/#/backup', tag: 'dqtrig'
-      });
+      , type: 'settings'});
     } catch (e) { console.error('[DQTRIG] إشعار الأدمن فشل: ' + ((e && e.message) || e)); }
   }); } catch (e) { console.error('[DQTRIG] فحص المشغلات فشل: ' + ((e && e.message) || e)); }
 
@@ -600,7 +613,7 @@ function alogFail(o, e) {   // 2026-12-14 (قرار main): فشل السجل م�
 }
 function alog(o) { try { if (!_ALOG) _ALOG = require('./actionlog'); _ALOG.log(o); } catch (e) { alogFail(o, e); } }
 // ---- وسم بيانات الاختبار (PH-02-F04): عمود is_test على الكيانات الرئيسية، ووسم تلقائي لأي سجل جديد من بيئة test ----
-const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions', 'places', 'projects'];
+const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions', 'places', 'debt_plans', 'debt_installments', 'debt_invoices', 'deposit_receipts', 'client_truck_asks'];   // FND-02 (2026-12-22): الأقساط كانت برّه الوسم — خطط التيست كانت بتظهر في التقادم والدفتر كديون حقيقية
 // 2026-12-21 (أمر main): isTestEnv كانت بتقرا الإعدادات من القاعدة في **كل نداء** — وجوه حلقة الصفوف ده كان
 // استعلام settings لكل صف (٥٤٠٠ صف = ٥٤٠٠ استعلام = ~١٫٨ ثانية في فتحة لوحة العمليات). القيمة دي هوية بيئة
 // ثابتة مش بتتغير أثناء التشغيل، فبتتكاش ثانية واحدة، والكاش بيتفضّى فورًا مع أي bump (أي كتابة إعداد).
@@ -684,6 +697,8 @@ function _fillNames(e, obj, cur) {
   return obj;
 }
 function insert(e, obj, user) {
+  // 2026-12-22 (UJ-VR-06/UJ-VR-11): أي كيان شخص بيتحقق رقمه القومي ويتربط بالشخص بعد الإدخال
+  if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { obj = require('./persons').enforceEntity(e, obj, { strict: false }); } catch (err) { if (err && err.code === 'NID_DUPLICATE') throw err; } }
   { if (!db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'track_no')) db.exec('ALTER TABLE offers ADD COLUMN track_no TEXT'); }   // 2026-12-15: العمود كان ناقص فكل إصدار رقم تتبع كان بيفشل بصمت
   if (e === 'tasks' && obj.status === 'منفذ') obj = Object.assign({}, obj, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   obj = _fillNames(e, obj, null);   // 2026-12-15 (قرار محمد): الاسمين من أول لحظة لكل جدول فيه name_ar/name_en
@@ -697,11 +712,11 @@ function insert(e, obj, user) {
   if (TEST_ENTITIES.includes(e)) { cols.push('is_test'); vals.push(obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0)); }   // أي سجل جديد من بيئة test بيتوسم تلقائياً
   db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
   // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
+  if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { require('./persons').linkAfterInsert(e, code, obj); } catch (err) { } }
   if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./notify').offerTask('new', code, Object.assign({}, obj, { code }), { username: user }); } catch (err) { console.error('offerTask:', err && err.message); } }
   // قرار محمد 2026-12-13: العميل يوصله إشعار مع كل تغيير في حالة طلبه — أولها «وصل»
   // TG-05: الطلب الجديد يوصل غرفة التحكم على تليجرام مش إشعار جرس بس
-  if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./ops/offeralert').notifyNewOffer({ code, row: Object.assign({}, obj, { code }) }).catch(() => {}); } catch (err) { console.error('offeralert:', err && err.message); } }
-  if (e === 'offers' && obj.client) { try { const NT = require('./notify'); NT.safe(() => { const ids = NT.party(obj.client); if (ids.length) NT.notify(ids, { title: 'طلبك وصل', title_en: 'Your request arrived', body: `طلب النقل ${code} وصل للشركة ومحتاج مراجعة. هتلاقي حالته في «طلباتي».`, body_en: `Transport request ${code} reached the company and needs review. You will find its status in My Requests.`, url: '/client/#/requests/' + code, tag: 'req-in-' + code }); }); } catch (err) { console.error('offerArrived:', err && err.message); } }
+  if (e === 'offers' && obj.client) { try { const NT = require('./notify'); NT.safe(() => { const ids = NT.party(obj.client); if (ids.length) NT.notify(ids, { title: 'طلبك وصل', title_en: 'Your request arrived', body: `طلب النقل ${code} وصل للشركة ومحتاج مراجعة. هتلاقي حالته في «طلباتي».`, body_en: `Transport request ${code} reached the company and needs review. You will find its status in My Requests.`, url: '/client/#/requests/' + code, tag: 'req-in-' + code , type: 'offers'}); }); } catch (err) { console.error('offerArrived:', err && err.message); } }
   if (e === 'operations') { try { require('./ocprice').applyOnCreate(code); } catch (err) { console.error('ocprice:', err && err.message); } }   // تسعير الاتفاق لحظة إنشاء النقلة
   // WP-09 (TRIP-01/TRIP-15): سجل المراحل — حدث المرحلة ١ (الطلب) عند إنشاء العرض، ونقله على النقلة أول ما تتفتح من العرض
   if (e === 'offers') { try { require('./stages').offerRequest(code, user); } catch (err) { console.error('stages.offerRequest:', err && err.message); } }
@@ -817,13 +832,13 @@ function update(e, code, patch, user) {
   const sets = keys.map(k => `"${k}"=?`).join(',') + ',updated_at=?,updated_by=?';
   db.prepare(`UPDATE "${e}" SET ${sets} WHERE code=?`).run(...keys.map(k => patch[k] ?? null), now(), user, code);
   // قرار محمد 2026-12-13: «بندور على شاحنة» — إشعار العميل لحظة تحوّل الطلب لاتفاق
-  if (e === 'offers' && patch && patch.status === 'تم الاتفاق' && _prevStatus !== 'تم الاتفاق') { try { const NT = require('./notify'); const r = db.prepare('SELECT client, from_place, to_place FROM offers WHERE code=?').get(code); if (r && r.client) NT.safe(() => { const ids = NT.party(r.client); if (ids.length) NT.notify(ids, { title: 'بندور على شاحنة', title_en: 'Looking for a truck', body: `طلبك ${code}${r.from_place ? ' من ' + r.from_place : ''}${r.to_place ? ' إلى ' + r.to_place : ''} اتوافق عليه، وبنشوف الشاحنة المناسبة.`, body_en: `Your request ${code} was approved and we are matching a suitable truck.`, url: '/client/#/requests/' + code, tag: 'req-truck-' + code }); }); } catch (err) { console.error('offerTruck:', err && err.message); } }
+  if (e === 'offers' && patch && patch.status === 'تم الاتفاق' && _prevStatus !== 'تم الاتفاق') { try { const NT = require('./notify'); const r = db.prepare('SELECT client, from_place, to_place FROM offers WHERE code=?').get(code); if (r && r.client) NT.safe(() => { const ids = NT.party(r.client); if (ids.length) NT.notify(ids, { title: 'بندور على شاحنة', title_en: 'Looking for a truck', body: `طلبك ${code}${r.from_place ? ' من ' + r.from_place : ''}${r.to_place ? ' إلى ' + r.to_place : ''} اتوافق عليه، وبنشوف الشاحنة المناسبة.`, body_en: `Your request ${code} was approved and we are matching a suitable truck.`, url: '/client/#/requests/' + code, tag: 'req-truck-' + code , type: 'offers'}); }); } catch (err) { console.error('offerTruck:', err && err.message); } }
   // قرار محمد 2026-12-13: «اتوافق» — إشعار العميل لحظة اعتماد الطلب
-  if (e === 'offers' && patch && patch.approval === 'معتمد' && _prevApproval !== 'معتمد') { try { const NT = require('./notify'); const row = db.prepare('SELECT client FROM offers WHERE code=?').get(code) || {}; if (row.client) NT.safe(() => { const ids = NT.party(row.client); if (ids.length) NT.notify(ids, { title: 'طلبك اتوافق', title_en: 'Your request was approved', body: `طلبك ${code} اتوافق عليه ومحتاج مراجعة من الشركة. هتلاقي حالته في «طلباتي».`, body_en: `Your request ${code} was approved and needs review by the company. Check My Requests.`, url: '/client/#/requests/' + code, tag: 'req-appr-' + code }); }); } catch (err) { console.error('offerApproved:', err && err.message); } }
+  if (e === 'offers' && patch && patch.approval === 'معتمد' && _prevApproval !== 'معتمد') { try { const NT = require('./notify'); const row = db.prepare('SELECT client FROM offers WHERE code=?').get(code) || {}; if (row.client) NT.safe(() => { const ids = NT.party(row.client); if (ids.length) NT.notify(ids, { title: 'طلبك اتوافق', title_en: 'Your request was approved', body: `طلبك ${code} اتوافق عليه ومحتاج مراجعة من الشركة. هتلاقي حالته في «طلباتي».`, body_en: `Your request ${code} was approved and needs review by the company. Check My Requests.`, url: '/client/#/requests/' + code, tag: 'req-appr-' + code , type: 'offers'}); }); } catch (err) { console.error('offerApproved:', err && err.message); } }
   // قرار محمد 2026-12-13: «مرفوض» — إشعار العميل بالرفض مع السبب لو مكتوب
-  if (e === 'offers' && patch && (patch.status === 'مرفوض' || patch.approval === 'مرفوض') && _prevStatus !== 'مرفوض' && _prevApproval !== 'مرفوض') { try { const NT = require('./notify'); const row2 = db.prepare('SELECT client, approval_note, reason FROM offers WHERE code=?').get(code) || {}; if (row2.client) NT.safe(() => { const ids = NT.party(row2.client); const why = String(row2.approval_note || row2.reason || '').trim().slice(0, 200); if (ids.length) NT.notify(ids, { title: 'طلبك اترفض', title_en: 'Your request was rejected', body: `طلبك ${code} اترفض${why ? ': ' + why : '.'}`, body_en: `Your request ${code} was rejected${why ? ': ' + why : '.'}`, url: '/client/#/requests/' + code, tag: 'req-rej-' + code }); }); } catch (err) { console.error('offerRejected:', err && err.message); } }
+  if (e === 'offers' && patch && (patch.status === 'مرفوض' || patch.approval === 'مرفوض') && _prevStatus !== 'مرفوض' && _prevApproval !== 'مرفوض') { try { const NT = require('./notify'); const row2 = db.prepare('SELECT client, approval_note, reason FROM offers WHERE code=?').get(code) || {}; if (row2.client) NT.safe(() => { const ids = NT.party(row2.client); const why = String(row2.approval_note || row2.reason || '').trim().slice(0, 200); if (ids.length) NT.notify(ids, { title: 'طلبك اترفض', title_en: 'Your request was rejected', body: `طلبك ${code} اترفض${why ? ': ' + why : '.'}`, body_en: `Your request ${code} was rejected${why ? ': ' + why : '.'}`, url: '/client/#/requests/' + code, tag: 'req-rej-' + code , type: 'offers'}); }); } catch (err) { console.error('offerRejected:', err && err.message); } }
   // قرار محمد 2026-12-13: «ملغي» — إشعار العميل بإلغاء الطلب
-  if (e === 'offers' && patch && patch.status === 'ملغي' && _prevStatus !== 'ملغي') { try { const NT = require('./notify'); const row3 = db.prepare('SELECT client FROM offers WHERE code=?').get(code) || {}; if (row3.client) NT.safe(() => { const ids = NT.party(row3.client); if (ids.length) NT.notify(ids, { title: 'طلبك اتلغى', title_en: 'Your request was cancelled', body: `طلبك ${code} اتلغى. لو محتاج تنقل تاني اعمل طلب جديد أو كلم الشركة.`, body_en: `Your request ${code} was cancelled. To move again, create a new request or contact the company.`, url: '/client/#/requests/' + code, tag: 'req-cancel-' + code }); }); } catch (err) { console.error('offerCancelled:', err && err.message); } }
+  if (e === 'offers' && patch && patch.status === 'ملغي' && _prevStatus !== 'ملغي') { try { const NT = require('./notify'); const row3 = db.prepare('SELECT client FROM offers WHERE code=?').get(code) || {}; if (row3.client) NT.safe(() => { const ids = NT.party(row3.client); if (ids.length) NT.notify(ids, { title: 'طلبك اتلغى', title_en: 'Your request was cancelled', body: `طلبك ${code} اتلغى. لو محتاج تنقل تاني اعمل طلب جديد أو كلم الشركة.`, body_en: `Your request ${code} was cancelled. To move again, create a new request or contact the company.`, url: '/client/#/requests/' + code, tag: 'req-cancel-' + code , type: 'offers'}); }); } catch (err) { console.error('offerCancelled:', err && err.message); } }
   const _act = (e === 'operations' && patch && patch.status === 'ملغاة') ? 'op_cancel' : 'update';   // DEV-302: إلغاء النقلة له اسم حركة واضح
   // WP-09 (TRIP-15): القفل المالي يسجّل مرحلة الانتهاء (١٥) — مكان واحد لكل مسارات القفل
   if (e === 'operations' && patch && patch.status === 'مقفلة مالياً') { try { require('./stages').recordEnd(code, { user: (typeof user === 'string' ? user : (user && (user.username || user.name)) || 'system'), role: 'staff' }); } catch (err) { console.error('stages.recordEnd:', err && err.message); } }

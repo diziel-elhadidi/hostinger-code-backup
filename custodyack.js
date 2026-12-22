@@ -58,7 +58,7 @@ function answer({ op, id, accept, user, note, ip }) {
   save(o, { custody_delegations: JSON.stringify(list) }, accept ? 'custody_delegate_accept' : 'custody_delegate_reject', (accept ? 'قبول' : 'رفض') + ' تفويض عهدة — ' + rec.name, user, ip);
   try {
     const owner = rec.user ? D.db.prepare('SELECT id FROM users WHERE username=?').get(rec.user) : null;
-    if (owner && owner.id) { const NT = require('./notify'); NT.safe(() => NT.notify([owner.id], { title: accept ? 'المفوَّض قبل التفويض' : 'المفوَّض رفض التفويض', body: 'النقلة ' + o.code + ': ' + rec.name + (accept ? ' قبل يقبل بالعهدة مكانك.' : ' رفض التفويض — اختار حد تاني.') + (rec.reject_note ? ' (السبب: ' + rec.reject_note + ')' : ''), url: '/staff/#/operations/' + o.code, tag: 'custdelans-' + o.code + '-' + rec.id })); }
+    if (owner && owner.id) { const NT = require('./notify'); NT.safe(() => NT.notify([owner.id], { title: accept ? 'المفوَّض قبل التفويض' : 'المفوَّض رفض التفويض', body: 'النقلة ' + o.code + ': ' + rec.name + (accept ? ' قبل يقبل بالعهدة مكانك.' : ' رفض التفويض — اختار حد تاني.') + (rec.reject_note ? ' (السبب: ' + rec.reject_note + ')' : ''), url: '/staff/#/operations/' + o.code, tag: 'custdelans-' + o.code + '-' + rec.id, type: 'custody' })); }
   } catch (e) {}
   return { ok: true, delegation: rec, delegations: list };
 }
@@ -99,7 +99,7 @@ function delegate({ op, side, user, name, delegate_user, note, photo_id, ip }) {
   // ٢٠٢٦-١٢-١٩: المفوَّض لازم يعرف إن فيه تفويض مستني قبوله
   try {
     const du2 = rec.delegate_user ? D.db.prepare('SELECT id FROM users WHERE username=?').get(rec.delegate_user) : null;
-    if (du2 && du2.id) { const NT = require('./notify'); NT.safe(() => NT.notify([du2.id], { title: 'تفويض عهدة بانتظار قبولك', body: (sd === 'client' ? 'العميل' : 'السواق') + ' فوّضك تقر بالعهدة على النقلة ' + o.code + '. اقبل أو ارفض من شاشة النقلة.', url: (sd === 'client' ? '/staff/#/operations/' : '/staff/#/operations/') + o.code, tag: 'custdel-' + o.code + '-' + rec.id })); }
+    if (du2 && du2.id) { const NT = require('./notify'); NT.safe(() => NT.notify([du2.id], { title: 'تفويض عهدة بانتظار قبولك', body: (sd === 'client' ? 'العميل' : 'السواق') + ' فوّضك تقر بالعهدة على النقلة ' + o.code + '. اقبل أو ارفض من شاشة النقلة.', url: (sd === 'client' ? '/staff/#/operations/' : '/staff/#/operations/') + o.code, tag: 'custdel-' + o.code + '-' + rec.id, type: 'custody' })); }
   } catch (e) {}
   return { ok: true, delegation: rec, delegations: list };
 }

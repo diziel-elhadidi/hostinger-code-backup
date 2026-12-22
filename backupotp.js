@@ -55,7 +55,7 @@ async function issue(u, purpose) {
     const owners = require('./backupx').ownerNames().map((x) => String(x).toLowerCase()).filter(Boolean);
     if (owners.length) {
       const ids = D.db.prepare("SELECT id FROM users WHERE active=1 AND LOWER(username) IN (" + owners.map(() => '?').join(',') + ")").all(...owners).map((r) => r.id);
-      if (ids.length) require('./notify').notify(ids, { title: 'طلب كود تأكيد عملية نسخ احتياطي', body: (u.name || u.username) + ' (' + u.username + ') طلب كود تأكيد لعملية «' + (PURPOSES[purpose] && (PURPOSES[purpose].ar || PURPOSES[purpose])) + '» على النسخ الاحتياطي.', url: '/staff/#/backup', tag: 'backupotp-' + u.username + '-' + purpose });
+      if (ids.length) require('./notify').notify(ids, { title: 'طلب كود تأكيد عملية نسخ احتياطي', body: (u.name || u.username) + ' (' + u.username + ') طلب كود تأكيد لعملية «' + (PURPOSES[purpose] && (PURPOSES[purpose].ar || PURPOSES[purpose])) + '» على النسخ الاحتياطي.', url: '/staff/#/backup', tag: 'backupotp-' + u.username + '-' + purpose + '-' + Date.now() , type: 'settings'});
     }
   } catch (e) { console.error('backupotp notify', e && e.message); }
 return out;

@@ -36,9 +36,12 @@ function nextCode() { const r = D.db.prepare("SELECT code FROM agents ORDER BY C
 function createFromSignup(s, user, b, admin, bad) {
   const d = defaults(); const code = nextCode();
   const fee = b.reg_fee !== undefined && b.reg_fee !== '' ? money(b.reg_fee, bad, 'عمولة التسجيل') : d.reg_fee; const pct = b.trip_pct !== undefined && b.trip_pct !== '' ? pctOk(b.trip_pct, bad) : d.trip_pct;
-  D.db.prepare('INSERT INTO agents(code,user_id,name,phone,area,track,status,reg_fee,trip_pct,join_date,notes,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .run(code, user.id, s.name, s.phone || null, s.address || null, TRACKS.includes(s.contact) ? s.contact : null, ST.on, fee, pct, K.todayISO(), s.note || null, D.now(), admin.username);
+  const _nid = require('./persons').normNid((b && b.national_id) || s.national_id);
+  D.db.prepare('INSERT INTO agents(code,user_id,name,phone,area,track,status,reg_fee,trip_pct,join_date,notes,created_at,created_by,national_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(code, user.id, s.name, s.phone || null, s.address || null, TRACKS.includes(s.contact) ? s.contact : null, ST.on, fee, pct, K.todayISO(), s.note || null, D.now(), admin.username, _nid || null);
+  if (_nid) { try { require('./persons').linkAfterInsert('agents', code, { name: s.name, phone: s.phone, national_id: _nid, kind: 'فرد' }); } catch (e) { } }
   D.db.prepare('UPDATE users SET role=?, party=?, perms=NULL WHERE id=?').run(ROLE, code, user.id);
+  try { require('./persons').onAccountCreated({ username: user.username, entity: 'agents', entity_code: code, role: 'وكيل' }); } catch (e) { }
   D.audit(admin.username, 'create', 'agents', code, { name: s.name, reg_fee: fee, trip_pct: pct }); return code;
 }
 
@@ -122,7 +125,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const id = Number(D.db.prepare("INSERT INTO driver_invites(agent,driver,status,note,created_at,created_by) VALUES(?,?,'بانتظار الرد',?,?,?)").run(a.code, d.code, note, D.now(), u.username).lastInsertRowid);
       D.audit(u.username, 'driver_invite', 'drivers', d.code, { agent: a.code, id });
       const du = D.db.prepare("SELECT id FROM users WHERE role='driver' AND active=1 AND party=?").all(d.code).map(r => r.id);
-      if (du.length) require('./notify').safe(() => require('./notify').notify(du, { title: 'دعوة ربط من وكيل', body: `${a.name} بعت لك دعوة ربط مع وكالته.`, url: '/driver/', tag: 'dinv-' + id }));
+      if (du.length) require('./notify').safe(() => require('./notify').notify(du, { title: 'دعوة ربط من وكيل', body: `${a.name} بعت لك دعوة ربط مع وكالته.`, url: '/driver/', tag: 'dinv-' + id , type: 'trip'}));
       return send(res, 200, { ok: true, id, driver: { code: d.code, name: d.name } }), true;
     }
     // ---- قسم «سائقين»: قائمة سائقين الوكيل، إضافة، إيقاف/تشغيل، ومستنداتهم ----

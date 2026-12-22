@@ -775,7 +775,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       'المستلم', `<b>${esc(P.receiver && P.receiver.name)}</b><br>${P.receiver && P.receiver.address ? 'العنوان: ' + esc(P.receiver.address) + '<br>' : ''}ميعاد التسليم: ${esc(P.receiver && P.receiver.due || '—')}<br>المسؤول: ${esc(P.receiver && P.receiver.contact || '—')} · الهاتف: ${esc(P.receiver && P.receiver.phone || '—')}`)}
     ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b><br>ترخيص: ${esc(P.broker && P.broker.license || '—')}<br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
       'الجهة المشغّلة (المسؤولة عن النقل)', `<b>${esc(P.operator && P.operator.name)}</b>${opCls === 'فرد' ? '' : ((P.operator && P.operator.tax_no) ? `<br>الرقم الضريبي: ${esc(P.operator.tax_no)}` : '') + ((P.operator && P.operator.transport_license) ? `<br>رخصة النقل البري: ${esc(P.operator.transport_license)}` : '')}`)}
-  </table>` + `<div class="cap"><b>ديزل: وسيط شحن مرخّص، يتعاقد في هذه البوليصة بصفته وكيلًا بالعمولة للنقل وفق المادة 273 من قانون التجارة رقم 17 لسنة 1999، ولا يباشر النقل بنفسه ولا يملك الوحدة الناقلة.</b><br><span dir="ltr">Diziel: licensed freight broker, contracting under this waybill as a commission agent for carriage within the meaning of Article 273 of the Egyptian Trade Law No. 17 of 1999. It does not perform the carriage and does not own the carrying vehicle.</span></div>`));
+  </table>` + `<div class="cap"><b>ديزل وكيل بالعمولة للنقل عن العميل، وليست ناقلًا. تنفّذ النقل الجهة المشغّلة المذكورة في البوليصة، وهي وحدها المسؤولة عن البضاعة من الاستلام حتى التسليم. ومسؤولية ديزل تجاه العميل — أيا كان سببها — لا تتجاوز عمولة الوساطة عن النقلة الواحدة، ولا تشمل الأضرار غير المباشرة أو فوات الربح أو خسارة السوق. ولا يُخل ذلك بحق العميل في الرجوع على الناقل، وتتنازل له ديزل عن حقوقها قبله بقدر ما يلزم. ولا يسري أي حد للمسؤولية على ما لا يجيز القانون الاتفاق على استبعاده.</b><br><span dir="ltr">Diziel is a commission agent for carriage acting for the customer, and is not a carrier. Carriage is performed by the operator named on this waybill, which alone is responsible for the goods from collection to delivery. The liability of Diziel towards the customer, whatever its cause, does not exceed the brokerage commission on the single trip, and does not cover indirect losses, loss of profit or loss of market. This does not affect the right of the customer to recourse against the carrier, and Diziel assigns to the customer its rights against the carrier to the extent necessary. No limitation of liability applies to anything the law does not permit to be excluded.</span></div>`));
 
   const tm = (t) => t || {};
   const LT = tm(R.load_times), UT = tm(R.unload_times);
@@ -1167,12 +1167,46 @@ function trackPage(code) {
 }
 
 // مسارات /api/bol/* — بتتنده من بلوك التفويض في server.js (post-auth، u = الموظف)
+// UJ-ACC-05 (2026-12-22): تسجيل دفعة من سياق البوليصة — الجزء بتاع السيرفر
+// البوليصة بتعرض المدفوع/المتبقي من الدفتر، بس مكان التسجيل كان #/ledger بس. الراوت ده بيدي للواجهة مسار موحّد
+// وبيمرر لنفس موتور الدفعات (payments.addPayment) بنفس الحدود والفحوص.
+const PAY_WRITE = ['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr'];
+function paymentBody(bol, side, input) {
+  const b = input || {};
+  const op = String((bol && bol.op_code) || b.op_code || '').trim();
+  if (!op) throw Object.assign(new Error('البوليصة مش مربوطة بنقلة'), { status: 400 });
+  const amount = +b.amount;
+  if (!(amount > 0)) throw Object.assign(new Error('اكتب مبلغ الدفعة'), { status: 400 });
+  return {
+    bol_id: bol && bol.id != null ? Number(bol.id) : null,
+    operation: op,
+    amount,
+    cur: String(b.cur || b.currency || 'جنيه'),
+    paid_at: String(b.paid_at || b.date || new Date().toISOString()),
+    status: String(b.status || 'مدفوعة'),
+    ref: b.ref ? String(b.ref).slice(0, 80) : null,
+    payer: b.payer ? String(b.payer).slice(0, 80) : null,
+    note: b.note ? String(b.note).slice(0, 300) : ('دفعة من البوليصة — ' + (side === 'supplier' ? 'سداد لمورد' : 'تحصيل من عميل')),
+  };
+}
 async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, HttpErr }) {
   if (p[0] !== 'bol') return false;
   // 2026-12-09: قراءة البوليصة للتشغيل والحسابات والإدارة بس — كانت مفتوحة لأي حساب مسجّل (عميل/سواق/متقدم) بأي رقم بوليصة
   const BOL_READ = ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr', 'sales', 'sales_mgr', 'fleet_mgr', 'data'];
   const bolScopeOk = (row) => { try { const SC = require('./scope'); return !row || !row.op_code || SC.seeCode('operations', row.op_code, u); } catch (e) { return false; } };
   if (method === 'GET' && p[1] && p[1] !== 'list' && (!u || !BOL_READ.includes(u.role))) throw forbid('البوليصة للتشغيل والحسابات والإدارة بس');
+  // UJ-ACC-05: POST /api/bols/<id|bol_no>/payments {side, amount, cur, paid_at, ref, payer, note}
+  if (method === 'POST' && p[1] && p[2] === 'payments') {
+    if (!u || !PAY_WRITE.includes(u.role)) throw forbid('تسجيل الدفعة من البوليصة للحسابات والإدارة');
+    const key = String(decodeURIComponent(p[1]));
+    const row = (function () { try { return db.prepare('SELECT * FROM bols WHERE bol_no=? OR id=?').get(key, Number(key) || 0); } catch (e) { return null; } })();
+    if (!row) throw nf('البوليصة غير موجودة');
+    const b = (await readBody(req)) || {};
+    const body = paymentBody(row, String(b.side || 'client'), b);
+    const out = require('./payments').addPayment(u, body);
+    const live = liveExtras(row.op_code, row.snapshot, row.id, null);
+    return send(res, 200, { ok: true, payment: out, pay: live && live.pay }), true;
+  }
   if (method === 'GET' && p[1] === 'list') {   // قايمة البوالص (لشاشة العمليات) — بترجّع الصفوف الأساسية بس
     if (!u || !['admin', 'executive', 'operations', 'ops_mgr'].includes(u.role)) throw forbid('قايمة البوالص للتشغيل والإدارة بس');   // GAP-03
     send(res, 200, db.prepare('SELECT bol_no,op_code,version,status,is_test,issued_by,issued_at FROM bols WHERE 1=1' + require('./db').noTest('bols') + ' ORDER BY id DESC').all());
@@ -1413,4 +1447,4 @@ function autoIssue(opCode, opts) {
 // نفس الواجهة القديمة: كل من ينادي printHtml يأخذ الـHTML بالعناوين
 function printHtml(bol, copyKey, opts) { return addDataLabels(printHtmlRaw(bol, copyKey, opts)); }
 
-module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS };
+module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};

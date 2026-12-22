@@ -189,7 +189,7 @@ function status(partyCode) {
     });
   }).sort((a, b) => b.overdue - a.overdue);
   // UJ-INSTALL (2026-12-22): القسط المتأخر بيظهر في المديونيات جنب الفواتير
-  try { const IN = require('./installments'); for (const row of list) { const od = IN.overdueOf(row.party); if (od.amount > 0) { row.installments_overdue = od.amount; row.overdue = R2(row.overdue + od.amount); } } } catch (e) {}
+  try { const IN = require('./debtplans'); for (const row of list) { const od = IN.overdueOf(row.party); if (od.amount > 0) { row.installments_overdue = od.amount; row.overdue = R2(row.overdue + od.amount); } } } catch (e) {}
   const totals = list.reduce((a, r) => ({ outstanding: R2(a.outstanding + r.outstanding), overdue: R2(a.overdue + r.overdue), suspended: a.suspended + (r.suspended ? 1 : 0) }), { outstanding: 0, overdue: 0, suspended: 0 });
   return { today, mode: c.service_stop_mode, days: c.service_stop_days, min_amount: c.service_stop_min_amount, clients: list, totals, rules: { service_stop_days: c.service_stop_days, service_stop_min_amount: c.service_stop_min_amount } };
 }
@@ -265,4 +265,16 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { setDb, cfg, ensure, rate, ops, status, guard, summary, saveSettings, route, DEFAULTS };
+
+// 2026-12-22 (أمر main): حارس صرف المورد قبل إثبات التسليم — بند ٢ (قرار محمد ١٩ ديسمبر).
+// كان متنادي من server.js:968 باسم مش موجود، والـcatch حواليه كان بيعدّيه بصمت (blocked:false).
+// الحجب افتراضي، والاستثناء للمسؤول المالي بسبب مكتوب (spay_prepod_override) ومسجّل في التدقيق — نفس نمط guard().
+function supplierPayBlock(op) {
+  try {
+    if (!op) return { blocked: false, why: '' };
+    if (Number(op._pod || 0) > 0) return { blocked: false, why: '' };
+    return { blocked: true, why: 'سداد المورد قبل رفع إثبات التسليم (POD) للنقلة ' + String(op.code || '') + ' ممنوع.' };
+  } catch (e) { return { blocked: false, why: '' }; }
+}
+
+module.exports = { setDb, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, saveSettings, route, DEFAULTS };

@@ -66,7 +66,7 @@ function invite({ side, agentCode, partyCode, target, note, bad }) {
 }
 function notifyOther(side, ag, pa, title, body) {
   const NT = require('./notify');
-  NT.safe(() => { const ids = side === 'agent' ? NT.party(pa.code) : D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(ag.code).map(r => r.id); if (ids.length) NT.notify(ids, { title, body, url: '/', tag: 'link-' + ag.code + '-' + pa.code }); });
+  NT.safe(() => { const ids = side === 'agent' ? NT.party(pa.code) : D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(ag.code).map(r => r.id); if (ids.length) NT.notify(ids, { title, body, url: '/', tag: 'link-' + ag.code + '-' + pa.code + '-' + Date.now() }); });
 }
 // الرد (قبول/رفض بس للطرف التاني) أو الإنهاء (أي طرف في علاقة مفعّلة)
 function act({ side, code, id, action, bad, nf }) {
@@ -237,7 +237,7 @@ function ownerDecide({ partyCode, op, action, reason, bad, nf }) {
   if (!D.db.prepare("UPDATE op_agent SET status=?, reason=?, decided_at=? WHERE operation=? AND status='pending'").run(action === 'accept' ? 'accepted' : 'rejected', action === 'reject' ? why : null, D.now(), op).changes) throw bad('تم الرد على هذه النسبة من قبل.');
   D.audit(partyCode, 'agent_margin_' + action, 'operations', op, { agent: r.agent, pct: r.pct, reason: why || undefined });
   const NT = require('./notify'); const M = require('./meta');
-  NT.safe(() => { const ids = [...NT.staff([...M.MANAGERS, 'operations']), ...D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(r.agent).map(x => x.id)]; if (ids.length) NT.notify(ids, { title: action === 'accept' ? 'المالك وافق على نسبة الوكيل' : 'المالك رفض نسبة الوكيل', body: 'الرحلة ' + op + (why ? ': ' + why : ''), url: '/staff/#/operations/' + op, tag: 'am-' + op }); });
+  NT.safe(() => { const ids = [...NT.staff([...M.MANAGERS, 'operations']), ...D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(r.agent).map(x => x.id)]; if (ids.length) NT.notify(ids, { title: action === 'accept' ? 'المالك وافق على نسبة الوكيل' : 'المالك رفض نسبة الوكيل', body: 'الرحلة ' + op + (why ? ': ' + why : ''), url: '/staff/#/operations/' + op, tag: 'am-' + op , type: 'trip'}); });
   return { ok: true };
 }
 // الإدارة تحدد النسبة على الرحلة (في حدود السقف). التعديل بيرجّع الحالة لانتظار موافقة المالك.

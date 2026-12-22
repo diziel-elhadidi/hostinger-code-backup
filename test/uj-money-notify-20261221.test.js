@@ -168,7 +168,7 @@ try {
   const a2 = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,stored,created_at) VALUES(?,?,?,?,?,?)').run('trucks', 'TR-SC', 'رخصة عربية', 'رخصة.pdf', 'y.pdf', D.now());
   DS.approve({ entity: 'trucks', code: 'TR-SC', kind: 'رخصة عربية', attachment_id: Number(a2.lastInsertRowid), by: 'test', expires_at: '2020-01-01' });
   const s2 = DS.compute('trucks', 'TR-SC');
-  ok(s2.items.find((i) => i.k === 'licence').state === 'expired', 'UJ-SCORE-01-4 · المستند المنتهي بيتحسب منتهي لوحده (تاريخ في الماضي)', s2.items.find((i) => i.k === 'licence').state);
+  ok(s2.items.find((i) => i.k === 'truck_licence').state === 'expired', 'UJ-SCORE-01-4 · المستند المنتهي بيتحسب منتهي لوحده (تاريخ في الماضي)', s2.items.find((i) => i.k === 'truck_licence').state);
 } catch (e) { ok(false, 'UJ-SCORE-01-3 · الحساب اشتغل', e.message); }
 
 // ---------- UJ-AI-3 · UJ-AI-6: المساعد لكل دور + الصلاحيات ----------

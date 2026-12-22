@@ -125,7 +125,7 @@ function create(b, partyCode, u) {
     const NT = require('./notify');
     NT.safe(() => NT.notify(NT.staff(['admin', 'executive', 'ops_mgr', 'operations', 'sales_mgr']), {
       title: 'طلب تعديل من عميل', body: code + ' — ' + reason.slice(0, 120), url: '/staff/#/reqchanges', tag: 'reqch-' + code,
-    }));
+    type: 'agents' }));
   } catch (e) {}
   D.bump();
   return view(D.db.prepare('SELECT * FROM request_changes WHERE id=?').get(Number(i.lastInsertRowid)));
