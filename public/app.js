@@ -291,11 +291,8 @@ function tr(s) {
   if (typeof out !== 'string') { L10N.miss.add(key); out = key; }
   out = str.match(/^\s*/)[0] + out + str.match(/\s*$/)[0]; L10N.memo.set(str, out); return out;
 }
-// UJ-L10N-TEXT (2026-12-22): h() بيمرّر كل نص ظاهر على tr()، فأي مقارنة على textContent لازم تقبل
-// الشكل العربي (لغة التخزين) والشكل المترجم (لغة الواجهة). المقارنة على .value مابتتأثرش لأن القيمة
-// بتتحط من النص الخام قبل الترجمة — العيب هنا بس في المقارنات على النص المعروض.
-const dzTxEq = (shown, raw) => { const a = String(shown == null ? '' : shown).trim(), b = String(raw == null ? '' : raw).trim(); return a === b || (!!b && a === String(tr(b)).trim()); };
-const dzTxHas = (shown, raw) => { const a = String(shown == null ? '' : shown), b = String(raw == null ? '' : raw); return !!b && (a.indexOf(b) >= 0 || a.indexOf(String(tr(b))) >= 0); };
+// UJ-L10N-TEXT: dzTxEq · dzTxHas · dzRaw بقت في public/dz-l10n.js (ملف مشترك محمّل قبل app.js)
+// عشان كل ملفات الواجهة تستخدم نفس القاعدة بدل ما كل ملف يعمل نسخته.
 // 2026-12-19 (عطل رندر): أي نص بيتعرض في كارت/خلية لازم يبقى نص — لو وصل كائن بناخد منه العنوان بدل [object Object]
 function txt(v) { if (v == null || v === false) return ''; if (typeof v === 'string') return v; if (typeof v === 'number' || typeof v === 'boolean') return String(v); if (Array.isArray(v)) return v.map(txt).filter(Boolean).join(' • '); if (typeof v === 'object') return txt(v.title || v.name || v.ar || v.label || v.code || ''); return String(v); };
 // الثيم
@@ -4012,20 +4009,20 @@ function notesSection(key, row, notesW, opts = {}) {   // opts.remind: تذكي�
     return h('div', { class: 'cmt cmt-act' + (a.done ? ' done' : '') }, head(a.created_by, h('small', { class: 'muted' }, fmtAt(a.created_at)), delBtn('حذف هذا النشاط؟', () => api('activities/' + a.id, { method: 'DELETE' }))),
       h('div', { class: 'cmt-tags' }, h('span', { class: 'badge', style: 'background:#E2D9F3' }, a.kind), a.remind_at ? h('span', { class: 'badge', style: 'background:' + (late ? '#F8CBAD' : '#FFF2CC') }, '⏰ ', fmtAt(a.remind_at), a.to_name ? ' · ' + a.to_name : '', a.notified_at ? ' · ' + tr('تم الإرسال') : '') : null,
         a.remind_at ? h('label', { class: 'act-done' }, h('input', { type: 'checkbox', checked: !!a.done, onchange: async (e) => { try { await api('activities/' + a.id, { method: 'PUT', body: { done: e.target.checked } }); refresh(); } catch (x) { toast(x.message, true); } } }), ' ', 'تم') : null),
-      a.note ? h('div', { class: 'cmt-b' }, a.note) : null); };
+      a.note ? h('div', { class: 'cmt-b' }, dzRaw(a.note)) : null); };
   const refresh = async () => { if (!list) return; let rows, ints = [];
     try { [rows, ints] = await Promise.all([api(`comments?e=${key}&code=${encodeURIComponent(row.code)}`), withLog ? load('interactions', true).catch(() => []) : []]); } catch (e) { list.replaceChildren(h('div', { class: 'err' }, e.message)); return; }
     // 2026-12-14 (بلاغ محمد): الرد بيرجع أوبجكت مش قايمة في بعض الحالات، فـ.filter/.map كانوا بيوقفوا الشاشة
     const asArr = (x) => Array.isArray(x) ? x : (x && Array.isArray(x.rows) ? x.rows : (x && Array.isArray(x.items) ? x.items : (x && Array.isArray(x.list) ? x.list : [])));
     rows = asArr(rows); ints = asArr(ints);
-    const items = rows.filter(c => !(withLog && String(c.body).startsWith('📞 تواصل'))).map(c => ({ at: c.created_at || '', el: h('div', { class: 'cmt' }, head(c.created_by, h('small', { class: 'muted' }, fmtAt(c.created_at)), c.created_by_id === me.id || mgr ? delBtn('حذف هذا التعليق؟', () => api('comments/' + c.id, { method: 'DELETE' })) : null), h('div', { class: 'cmt-b' }, c.body)) }));
+    const items = rows.filter(c => !(withLog && String(c.body).startsWith('📞 تواصل'))).map(c => ({ at: c.created_at || '', el: h('div', { class: 'cmt' }, head(c.created_by, h('small', { class: 'muted' }, fmtAt(c.created_at)), c.created_by_id === me.id || mgr ? delBtn('حذف هذا التعليق؟', () => api('comments/' + c.id, { method: 'DELETE' })) : null), h('div', { class: 'cmt-b' }, dzRaw(c.body))) }));
     for (const x of ints.filter(x => (key === 'parties' ? x.party : x.lead) === row.code)) {
       const at = (x.date || '') + 'T23:59:59.' + String(x.id || 0).padStart(9, '0');   // التواصل متسجل باليوم بس: بيظهر أول يومه، والأحدث فوق
       items.push({ at, el: h('div', { class: 'cmt cmt-int' }, head(x.by || x.created_by, h('small', { class: 'muted' }, fmtD(x.date)), IE.can.del ? delBtn('حذف هذا التواصل؟', () => api('interactions/' + encodeURIComponent(x.code), { method: 'DELETE' })) : null),
         h('div', { class: 'cmt-tags' }, h('span', { class: 'badge', style: 'background:#BDD7EE' }, x.type), x.topic ? h('span', { class: 'badge' }, x.topic) : null, x.outcome ? h('span', { class: 'badge', style: 'background:' + (OUT_BG[x.outcome] || '#EDEDED') }, x.outcome) : null),
-        h('div', { class: 'cmt-b' }, x.summary), x.next_date || x.next_action ? h('small', { class: 'muted' }, 'المتابعة القادمة', ': ', [x.next_date ? fmtD(x.next_date) : '', x.next_action || ''].filter(Boolean).join(' — ')) : null) });
+        h('div', { class: 'cmt-b' }, dzRaw(x.summary)), x.next_date || x.next_action ? h('small', { class: 'muted' }, 'المتابعة القادمة', ': ', [x.next_date ? fmtD(x.next_date) : '', x.next_action || ''].filter(Boolean).join(' — ')) : null) });
     }
-    if (rem) { try { const d = await api(`activities?e=${key}&code=${encodeURIComponent(row.code)}`); for (const a of asArr(d)) { const twin = items.find(i => i.el.classList.contains('cmt-int') && !i.el._act && (i.el.querySelector('.cmt-b') || {}).textContent === a.note && i.at.slice(0, 10) === (a.created_at || '').slice(0, 10)); if (twin && a.remind_at) { twin.el._act = 1; const t = actItem(a).querySelector('.cmt-tags'); [...t.children].slice(1).forEach(c => twin.el.querySelector('.cmt-tags').append(c)); } else items.push({ at: a.created_at || '', el: actItem(a) }); } } catch {} }   // تواصل اتسجّل معاه تذكير: التذكير بيظهر على نفس السطر
+    if (rem) { try { const d = await api(`activities?e=${key}&code=${encodeURIComponent(row.code)}`); for (const a of asArr(d)) { const twin = items.find(i => i.el.classList.contains('cmt-int') && !i.el._act && dzTxEq((i.el.querySelector('.cmt-b') || {}).textContent, a.note) && i.at.slice(0, 10) === (a.created_at || '').slice(0, 10)); if (twin && a.remind_at) { twin.el._act = 1; const t = actItem(a).querySelector('.cmt-tags'); [...t.children].slice(1).forEach(c => twin.el.querySelector('.cmt-tags').append(c)); } else items.push({ at: a.created_at || '', el: actItem(a) }); } } catch {} }   // تواصل اتسجّل معاه تذكير: التذكير بيظهر على نفس السطر
     items.sort((a, b) => b.at.localeCompare(a.at));
     list.replaceChildren(...(items.length ? items.map(i => i.el) : [h('p', { class: 'muted' }, withLog ? 'لا توجد تحديثات بعد.' : 'لا توجد تعليقات بعد.')])); };
   const add = async () => { if (busy || !ta.value.trim()) return; busy = true; err.textContent = '';
