@@ -21,7 +21,9 @@ function mode() {
   let v = '';
   try { v = String((D.getSettings() || {})[KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
   if (!MODES.includes(v)) v = String(process.env.LOAD_PAY_GATE_MODE || '').trim().toLowerCase();
-  return MODES.includes(v) ? v : DEF_MODE;
+  if (MODES.includes(v)) { require('./setaudit').noteSet(KEY); return v; }
+  require('./setaudit').noteFallback(KEY, DEF_MODE);   // الافتراضي مقصود — بس بيتسجل مرة عشان يبان
+  return DEF_MODE;
 }
 
 // UJ-DEP-26 (2026-12-20): بوابة الديبوزيت قبل **التحرك للتحميل** (مرحلة ٥) — مفيش تحرك قبل العربون.
@@ -30,7 +32,9 @@ function moveMode() {
   let v = '';
   try { v = String((D.getSettings() || {})[MOVE_KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
   if (!MODES.includes(v)) v = String(process.env.MOVE_PAY_GATE_MODE || '').trim().toLowerCase();
-  return MODES.includes(v) ? v : DEF_MODE;
+  if (MODES.includes(v)) { require('./setaudit').noteSet(MOVE_KEY); return v; }
+  require('./setaudit').noteFallback(MOVE_KEY, DEF_MODE);
+  return DEF_MODE;
 }
 
 // المتحصل المعتمد على النقلة (بعملة حساب العميل على النقلة)
@@ -45,7 +49,7 @@ function paidFor(comp, opCode) {
       " WHERE type='تحصيل من عميل' AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')='معتمد'" +
       " AND (operation=? OR (offer=? AND COALESCE(operation,'')=''))"
     ).all(opCode, o.offer || '');
-  } catch (e) { rows = []; }
+  } catch (e) { require('./gatefail').throwGate('paygate.paidFor', e, { op: String(opCode || '') }); }   // كان rows = []: «مفيش مستحقات» = البوابة تعدي
   let own = 0, offerLevel = 0;
   for (const r of rows) {
     if (K.curOf(r.currency) !== cur) continue;
@@ -102,8 +106,12 @@ function check(opCode, comp) {
 function guard(opCode, u, input, comp) {
   const m = mode();
   if (m === 'off') return { ok: true, why: 'OFF', mode: m };
-  if (!comp) { try { comp = K.computeAll(); } catch (e) { return { ok: true, why: 'COMPUTE_FAILED', mode: m, error: e && e.message }; } }
-  const r = check(opCode, comp);
+  // PAY-GATE-FAIL-CLOSED (قرار main ٢٢ ديسمبر ٢٠٢٦): الحساب اللي وقع مايفتحش البوابة.
+  // قبل كده كان بيرجع ok:true — يعني أي عطل في الحساب يفتح الصرف. دلوقتي بيقفل ويمشي على
+  // نفس مسار الاستثناء: مسؤول مالي + سبب مكتوب ٥ حروف + تسجيل في التدقيق باسمه.
+  let compFail = null;
+  if (!comp) { try { comp = K.computeAll(); } catch (e) { compFail = (e && e.message) || 'compute failed'; } }
+  const r = compFail ? { ok: false, why: 'COMPUTE_FAILED', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(null), error: compFail, message: 'حساب النقلة وقع — بوابة الدفع مقفولة لحد ما الحساب يرجع.' } : check(opCode, comp);
   if (r.ok) {
     if (r.why === 'NO_PRICE' && m === 'block') return r;   // من غير سعر مفيش مبلغ نحاسبه — بنسجل ومش بنمنع
     return r;
@@ -119,6 +127,12 @@ function guard(opCode, u, input, comp) {
   if (m === 'warn') {
     try { D.audit(who, 'load_pay_gate_warn', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, role: (u && u.role) || null, pcts: r.pcts }); } catch (e) {}
     return Object.assign({ warn: true }, r);
+  }
+  // COMPUTE_FAILED معندوش نسب ولا مبالغ — رسالته جاهزة، ومابيمشيش على نص النسب (كان بيرمي TypeError)
+  if (r.why === 'COMPUTE_FAILED') {
+    const e0 = new Error(String(r.message || 'حساب النقلة وقع — بوابة الدفع مقفولة.') + ' المالية تقدر تفتح البوابة بسبب مكتوب من مسؤول مالي، والاستثناء بيتسجل باسمه.');
+    e0.status = 400; e0.code = 'PAY_GATE';
+    throw e0;
   }
   const msg = 'مفيش تحميل قبل الدفع: مستحق مرحلة الوصول (' + r.pcts[0] + '% + ' + r.pcts[1] + '%) = ' +
     r.required.toLocaleString('en-US') + ' ' + r.cur + '، والمتحصل المعتمد على النقلة ' + r.collected.toLocaleString('en-US') +
@@ -148,17 +162,24 @@ function checkMove(opCode, comp) {
   const o = comp && comp.maps && comp.maps.ops ? comp.maps.ops.get(opCode) : null;
   // UJ-MOVE-FAILCLOSED: كل «مش عارف» = مقفول (قرار محمد 2026-12-22: الحارس يفضل مقفول عند العطل)
   if (!o) return { ok: false, why: 'NO_OP', mode: m };
+  // CANCELED: الفحص بيرجع مقفول (زي payoutgate) — بس الحارس بيمرّرها برسالتها، مش برسالة ديبوزيت.
   if (String(o.status || '') === 'ملغاة') return { ok: false, why: 'CANCELED', mode: m };
-  // UJ-MOVE-CLIENT-TYPE: قاعدة العربون على العميل الفرد بس — شركة/مقاول/مكتب/فاضي معفيين (قرار محمد 2026-12-22)
+  // PAY-GATE-FAIL-CLOSED (قرار main ٢٢ ديسمبر ٢٠٢٦): «الفاضي مش إعفاء».
+  // الإعفاء لازم فئة معروفة ومكتوبة — عميل من غير فئة بيدفع، ولو فيه سبب حقيقي للإعفاء
+  // يتكتب في الفئة مش في الفراغ. (ده يقلب قرارًا أقدم كان بيعفي «فاضي» كمان.)
   const cls = String(o.c_class || '').trim();
-  if (cls !== 'فرد') return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls || null };
+  // قرار محمد ١٩ ديسمبر (٢٠٢٦/١٢/٠٧٠): «العميل الفرد لازم يدفع عربون قبل ما العربية تتحرك ·
+  // الشركة أو المصنع الكبير الموثوق ممكن يمشي بدون عربون». فالإعفاء: شركة ومصنع بس.
+  // مقاول ومكتب مش في قراره — بيدفعوا. والفاضي بيدفع كمان.
+  const EXEMPT_CLASSES = ['شركة', 'مصنع'];
+  if (cls && EXEMPT_CLASSES.indexOf(cls) >= 0) return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls };
   const base = num(o.client_price);
   if (!(base > 0)) return { ok: true, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], client_class: cls };
   const paid = paidFor(comp, opCode);
   const req = requiredMove(comp, opCode);
   const missing = r2(Math.max(0, req - paid.collected));
   return {
-    ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], client_class: cls,
+    ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], deposit_pct: PS.pcts()[0], client_class: cls,
     required: req, collected: paid.collected, missing, base,
   };
 }
@@ -169,6 +190,8 @@ function guardMove(opCode, u, input, comp) {
   if (m === 'off') return { ok: true, why: 'OFF', mode: m };
   const r = checkMove(opCode, comp);
   if (r.ok) return r;
+  // نقلة ملغاة: مفيش تحرك أصلًا، والحارس اللي بيمنعها هو حارس الحالة — مفيش داعي نرمي «ناقص ديبوزيت».
+  if (r.why === 'CANCELED') return { ok: true, why: 'CANCELED', mode: m, note: 'النقلة ملغاة — مفيش تحرك عليها.' };
   const who = (u && (u.name || u.username)) || 'system';
   const why = String((input && (input.pay_gate_override || input.move_override)) || '').trim().slice(0, 300);
   // التجاوز: مدير النظام بس (قرار محمد 2026-12-22) — مش أي مسؤول مالي
@@ -187,7 +210,7 @@ function guardMove(opCode, u, input, comp) {
   if (r.why === 'NO_OP') msg = 'مش قادر أقرا النقلة ' + opCode + ' — البوابة مقفولة لحد ما البيانات تتقرا صح.';
   else if (r.why === 'CANCELED') msg = 'النقلة ' + opCode + ' ملغاة — مفيش تحرك عليها.';
   else if (r.why === 'COMPUTE_FAILED') msg = 'حساب النقلة وقع — بوابة التحرك مقفولة لحد ما الحساب يرجع (مش بنفتح على العميان).';
-  else msg = 'مفيش تحرك قبل الديبوزيت: العربون (' + r.pct + '%) = ' + fmt(r.required) + ' ' + r.cur +
+  else msg = 'مفيش تحرك للتحميل قبل ديبوزيت الحجز: العربون (' + r.pct + '%) = ' + fmt(r.required) + ' ' + r.cur +
     '، والمتحصل المعتمد على النقلة ' + fmt(r.collected) + ' ' + r.cur + ' — ناقص ' + fmt(r.missing) + ' ' + r.cur + '. ' +
     'سجّل التحصيل من شاشة الحسابات، أو استثناء بسبب مكتوب من مدير النظام.';
   const e = new Error(msg);

@@ -24,7 +24,9 @@ const R2 = (v) => Math.round((N(v) + Number.EPSILON) * 100) / 100;
 function mode() {
   let v = '';
   try { v = String((DB().getSettings() || {})[KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
-  return MODES.includes(v) ? v : DEF_MODE;
+  if (MODES.includes(v)) { require('./setaudit').noteSet(KEY); return v; }
+  require('./setaudit').noteFallback(KEY, DEF_MODE);
+  return DEF_MODE;
 }
 
 // المتحصل المعتمد على النقلة (بنفس عملة النقلة)
@@ -40,7 +42,7 @@ function opOf(opCode) {
     } catch (e) { /* نكمل بالاستعلام المباشر */ }
   }
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
-  try { return DB().db.prepare('SELECT * FROM operations WHERE code=?').get(String(opCode || '')) || null; } catch (e) { return null; }
+  try { return DB().db.prepare('SELECT * FROM operations WHERE code=?').get(String(opCode || '')) || null; } catch (e) { require('./gatefail').throwGate('payoutgate.opOf', e, { op: String(opCode || '') }); }   // كان return null: النقلة مش مقروءة = البوابة تعدي
 }
 function collectedFor(opCode) {
   const x = DB();
@@ -50,7 +52,7 @@ function collectedFor(opCode) {
   let rows = [];
   try {
     rows = x.db.prepare("SELECT operation, offer, net, currency FROM ledger WHERE type='تحصيل من عميل' AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')='معتمد' AND (operation=? OR (offer=? AND COALESCE(operation,'')=''))" + x.noTest('ledger')).all(opCode, op.offer || '');
-  } catch (e) { rows = []; }
+  } catch (e) { require('./gatefail').throwGate('payoutgate.collectedFor', e, { op: String(opCode || '') }); }   // كان rows = []: مفيش صرف = مفيش منع
   let own = 0, offerLevel = 0;
   for (const r of rows) {
     if (String(r.currency || 'جنيه') !== cur) continue;
@@ -64,7 +66,7 @@ function collectedFor(opCode) {
       const c = _injected ? null : require('./compute').computeAll();
       if (c && c.R && Array.isArray(c.R.operations)) trips = c.R.operations.filter((o) => o.offer === op.offer && String(o.status || '') !== 'ملغاة');
       else trips = x.db.prepare("SELECT * FROM operations WHERE offer=? AND COALESCE(status,'')<>'ملغاة'" + x.noTest('operations', 'operations')).all(op.offer);
-    } catch (e) { trips = []; }
+    } catch (e) { require('./gatefail').throwGate('payoutgate.trips', e, { offer: String(op.offer || '') }); }   // كان trips = []: نصيب النقلة يتحسب على إجمالي صفر
     const total = trips.reduce((a, t) => a + (N(t.client_price) || N(t.agreed_price) || N(t.qty_plan) * N(t.c_rate)), 0);
     const mine = N(op.client_price) || N(op.agreed_price) || N(op.qty_plan) * N(op.c_rate);
     if (total > 0 && mine > 0) share = offerLevel * mine / total;

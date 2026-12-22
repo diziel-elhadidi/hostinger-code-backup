@@ -28,7 +28,10 @@ const stg = H.read('stages.js');
 const drv = H.read('driver.js');
 t.ok('stages.js بيحرس «تحرك للتسليم» بالبوابة', /NUM\.MOVE_UNLOAD\)\s*\{\s*const _g = require\('\.\/custodyflow'\)\.gate/.test(stg));
 t.ok('الخطأ بيطلع بالشروط الناقصة مش برسالة عامة', /مش هيتحرك من التحميل قبل شروط بوابة العهدة: ' \+ _g\.blocked\.join/.test(stg));
-t.ok('مسار السواق بيحرس «في الطريق» بنفس البوابة', /to === 'في الطريق'\)\s*\{\s*const _g = CF\.gate/.test(drv));
+// التوقع القديم: الحارس مكتوب جوّه driver.js بالشكل «to === 'في الطريق') { const _g = CF.gate(...)».
+// السلوك الصح النهاردة: الحارس اتوحّد في نداء واحد مشترك paygate.guardMove (نفس اللي مسار الإدارة بينادي عليه)،
+// فالشكل اتغيّر والنداء فضل موجود على نفس المرحلة. السبب: bfe54c6d + b07fe179 (حراسة واحدة لكل مسار).
+t.ok('مسار السواق بيحرس «في الطريق» بنفس البوابة', /to === 'في الطريق'\)[^\n]*require\('\.\/paygate'\)\.guardMove\(/.test(drv), drv.split('\n').filter(l => l.indexOf("'في الطريق'") >= 0).join(' | ').slice(0, 160));
 t.ok('رسالة السواق بترشده لأول شرط ناقص', /need_custody_confirm/.test(drv));
 t.ok('الشاشة بتعرض حالة البوابة وشروطها', /tripCustodyAckPanel|custodyAckCard/.test(H.read('public/app.js')));
 
