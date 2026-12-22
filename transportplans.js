@@ -645,6 +645,9 @@ function create(opts) {
   function serve(p, method, c) {
     if (!p || p[1] !== 'plans') return false;
     const { u, b, send, bad, nf, forbid, context } = c;
+    // UJ-PLAN-1 (2026-12-22): الراوت بقى موصول، فطلب مجهول كان بيوصل لـcontext(u) ويرمي 500.
+    // لازم يرد «سجّل الدخول» زي باقي مسارات البوابة.
+    if (!u) { const e = new Error('سجّل الدخول'); e.status = 401; throw e; }
     const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود');
     if (x.kind !== 'client') throw forbid('خطط النقل لحسابات العملاء');
     const code = x.p.code;
