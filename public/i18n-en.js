@@ -16982,7 +16982,7 @@ window.I18N_EN={
   "تحميل المزيد (":"Load more (",
   "تعذر فتح البند":"Could not open the item",
   "dash.errOpen":"Could not open the item",
-  "ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط نقل، وتتعاقد باسمها لحساب العميل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.com/terms.":"Diziel, the Spider Web for Land Transport company, is a licensed freight broker that contracts in its own name on behalf of the client as a commission agent for transport. Diziel is not a carrier and does not own the transport unit; transport is carried out by the operating party named in the waybill, which is responsible for the cargo from receipt to delivery. Full terms at diziel.com/terms.",
+  "ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط نقل، وتتعاقد باسمها لحساب العميل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.com/terms.":"Diziel (Spider Network Transport) is a freight broker and contracts in its own name for the customer's account. Diziel is not a carrier and does not own the carrying vehicle. Carriage is performed by the operator named on the waybill, who is responsible for the goods from collection to delivery. Full terms at diziel.com/terms.",
   "الظهر":"Dhuhr",
   "الفجر":"Fajr",
   "العصر":"Asr",

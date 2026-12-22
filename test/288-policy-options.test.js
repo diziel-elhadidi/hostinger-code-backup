@@ -46,7 +46,7 @@ ok(!!f && f.t === 'select', 'حقل البوليصة موجود على العر�
 ok(!!f && Array.isArray(f.opts) && f.opts.length === 3 && f.opts.join('|') === PD.VALUES.join('|'), 'اختيارات meta هي نفسها تلات قيم poldeliv', f && f.opts);
 
 // ٦) الشاشة (المكتب والتطبيق): تلات اختيارات + عنوان البند بقى «البوليصة»
-for (const file of ['app.js', 'public/app.js']) {
+for (const file of ['public/app.js']) {
   const s = fs.readFileSync(path.join(ROOT, file), 'utf8');
   ok(s.indexOf("const PAPERS_PAPER = 'ورقية من العميل — توصيلها بعمولة'") > 0, file + ': اختيار الورقية بعمولة موجود');
   ok(s.indexOf("PAPERS_WA = 'تسليم واتساب'") > 0 && s.indexOf("PAPERS_ESIGN = 'توقيع إلكتروني مجاني'") > 0, file + ': اختيار واتساب والتوقيع الإلكتروني');

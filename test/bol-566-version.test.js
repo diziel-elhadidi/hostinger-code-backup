@@ -27,9 +27,9 @@ ok('version shown in the strip', /strip-r"><span class="strip-note" dir="ltr">\$
 ok('version shown in the terms header', /الشروط وبنود الاتفاق · <span dir="ltr"[^>]*>\$\{esc\(C\.agr\)\}/.test(src));
 // 2026-12-21 (قرار محمد عبر main، باتش bol-decisions-no-liab): صندوق حدود المسؤولية اتشال من البوليصة
 ok('liability box removed', !/class="liab"/.test(src));
-// ٢٢ ديسمبر ٢٠٢٦ (TEST-EDIT-CITES-DECISION 222136154 — عبر main): البوليصة تفضل زي برود لحد ما النص الجديد يجهز،
-// والـrevert رجّع نص b26266b8 العربي الأطول. النافذة ٤٠٠ حرف كانت بتقيس المسافة مش وجود السطر،
-// وكلمة «freight broker» بقت على ٤٥٣ حرف. الفحص غرضه «سطر الصفة موجود» → النافذة اتوسّعت لـ٩٠٠.
+// ٢٢ ديسمبر ٢٠٢٦ (TEST-EDIT-CITES-DECISION 222136154 — عبر main): النافذة ٤٠٠ حرف كانت بتقيس المسافة مش وجود السطر.
+// النص المعتمد بقى أطول: الصفة الإنجليزية وقعت على ٤٥٣ حرف في نص b26266b8، و٤٩٩ حرف في النص الحالي المعتمد.
+// الفحص غرضه «سطر الصفة موجود» → النافذة اتوسّعت لـ٩٠٠ (نافذة f59d3c05 + فحص تعارض الكتالوج 083a08bf، الاتنين محفوظين).
 ok('capacity line still there', /class="cap"[\s\S]{0,900}freight broker/i.test(src));
 ok('meta codes updated', /client: 'AGR-C-v3\.1', supplier: 'AGR-S-v2\.1'/.test(src));
 

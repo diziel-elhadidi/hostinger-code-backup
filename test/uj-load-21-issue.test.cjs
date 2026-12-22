@@ -50,12 +50,23 @@ ok(D.db.prepare("SELECT COUNT(*) c FROM bols WHERE op_code='OP-2026-9001'").get(
 
 console.log('— سطرين محمد المعتمدين في القالب المطبوع —');
 const html = B.printHtml({ snapshot: JSON.stringify(SNAP), verify_code: b1.verify_code, bol_no: b1.bol_no, signatures: [] }, 'client', {});
-ok(html.includes('ديزل: وسيط شحن مرخّص') && html.includes('وكيلًا بالعمولة للنقل') && html.includes('ولا يباشر النقل بنفسه'), 'سطر الصفة مطبوع: «ديزل وسيط شحن مرخّص … وكيلًا بالعمولة للنقل … ولا يباشر النقل بنفسه»');
-ok(html.includes('Diziel: licensed freight broker'), 'السطر مطبوع بالانجليزي كمان (نفس الصفة)');
-ok(html.includes('حدود المسؤولية:') && html.includes('لا يقل عن ثلث قيمة البضاعة') && html.includes('ولا يزيد على القيمة المعلنة في هذه البوليصة'), 'سطر سقف المسؤولية مطبوع: «لا يقل عن ثلث قيمة البضاعة … ولا يزيد على القيمة المعلنة»');
-ok(html.includes('Limitation of liability:'), 'سقف المسؤولية مطبوع بالانجليزي كمان');
+// 2026-12-22 — قرار محمد 222136154: «نشيل مرخّص ونشيل وكيل بالعمولة ونقول وسيط… وماترجّعش مرخّص ولا المادة ٢٧٣»
+const CAP_AR = 'ديزل وسيط نقل بري وليست ناقلًا';
+const CAP_EN = 'Diziel is a land freight broker and is not a carrier';
+const capM = html.match(/<div class="cap">([\s\S]*?)<\/div>/);
+const capBox = capM ? capM[1] : '';
+ok(capBox.includes(CAP_AR) && capBox.includes('لا يجيز القانون الاتفاق على استبعاده'), 'صندوق الصفة = وسيط نقل بري + ما لا يجيزه القانون — 222136154');
+// 2026-12-22 — طلب محمد 222136154: «جملة سقف المسؤولية تظهر بخط واضح جنب خانة توقيع العميل»
+const lineM = html.match(/<div class="cap-line">([\s\S]*?)<\/div>/);
+const capLine = lineM ? lineM[1] : '';
+ok(capLine.includes('لا تتجاوز عمولة الوساطة عن النقلة الواحدة') && capLine.includes('لا تشمل الأضرار غير المباشرة'), 'سطر السقف البارز موجود — 222136154');
+ok(!/مرخّص|وكيل بالعمولة|٢٧٣/.test(capBox), '«مرخّص» و«وكيل بالعمولة» والمادة ٢٧٣ مش في الصندوق — 222136154');
+ok(capBox.includes(CAP_EN), 'الصفة بالإنجليزي بنفس المعنى — 222136154');
+ok(html.indexOf('<div class="cap-line">') > 0 && html.indexOf('<div class="cap-line">') < html.indexOf('<div class="sigs">'), 'سطر السقف قبل مربعات التوقيع مباشرة — 222136154');
+ok(capLine.includes('does not exceed the brokerage commission on the single trip'), 'سطر السقف مطبوع بالإنجليزي جنب التوقيع — 222136154');
 const src = fs.readFileSync(path.join(__dirname, '..', 'bol.js'), 'utf8');
-ok(/class="cap"[\s\S]{0,300}وسيط شحن مرخّص/.test(src) && /class="liab"[\s\S]{0,200}حدود المسؤولية/.test(src), 'السطرين في القالب نفسه (cap + liab) مش نص زيادة بره الطباعة');
+// صندوق liab اتشال من البوليصة في 63f7c303 (باتش bol-decisions-no-liab-on-main 0e986c2d) — الحارس على cap بس
+ok(/class="cap"[\s\S]{0,600}وسيط نقل بري/.test(src) && !/class="liab"/.test(src), 'صندوق الصفة في bol.js اسمه cap وبيمسك النص الجديد، وصندوق liab مش موجود');
 
 console.log('\nUJ-LOAD-21: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
