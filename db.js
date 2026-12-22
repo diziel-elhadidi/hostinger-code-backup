@@ -697,6 +697,8 @@ function insert(e, obj, user) {
   // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
   if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./notify').offerTask('new', code, Object.assign({}, obj, { code }), { username: user }); } catch (err) { console.error('offerTask:', err && err.message); } }
   // قرار محمد 2026-12-13: العميل يوصله إشعار مع كل تغيير في حالة طلبه — أولها «وصل»
+  // TG-05: الطلب الجديد يوصل غرفة التحكم على تليجرام مش إشعار جرس بس
+  if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./ops/offeralert').notifyNewOffer({ code, row: Object.assign({}, obj, { code }) }).catch(() => {}); } catch (err) { console.error('offeralert:', err && err.message); } }
   if (e === 'offers' && obj.client) { try { const NT = require('./notify'); NT.safe(() => { const ids = NT.party(obj.client); if (ids.length) NT.notify(ids, { title: 'طلبك وصل', title_en: 'Your request arrived', body: `طلب النقل ${code} وصل للشركة ومحتاج مراجعة. هتلاقي حالته في «طلباتي».`, body_en: `Transport request ${code} reached the company and needs review. You will find its status in My Requests.`, url: '/client/#/requests/' + code, tag: 'req-in-' + code }); }); } catch (err) { console.error('offerArrived:', err && err.message); } }
   if (e === 'operations') { try { require('./ocprice').applyOnCreate(code); } catch (err) { console.error('ocprice:', err && err.message); } }   // تسعير الاتفاق لحظة إنشاء النقلة
   // WP-09 (TRIP-01/TRIP-15): سجل المراحل — حدث المرحلة ١ (الطلب) عند إنشاء العرض، ونقله على النقلة أول ما تتفتح من العرض

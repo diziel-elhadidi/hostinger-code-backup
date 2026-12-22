@@ -19,6 +19,7 @@ const { DatabaseSync } = require('node:sqlite');
 
 const dbPath = process.argv[2];
 const apply = process.argv.includes('--apply');
+const dryRun = process.argv.includes('--dry-run');   // UJ-MONEY-04: فحص صريح قبل التشغيل على برود
 if (!dbPath) { console.error('لازم مسار قاعدة البيانات كأول وسيط'); process.exit(2); }
 const abs = path.resolve(dbPath);
 if (!fs.existsSync(abs)) { console.error('مفيش ملف قاعدة في: ' + abs); process.exit(2); }
@@ -30,7 +31,7 @@ const trg = db.prepare("SELECT name, tbl_name, sql FROM sqlite_master WHERE type
 const bad = DQT.scan(db).map(t => ({ name: t.name, tbl_name: t.table, sql: t.sql }));
 
 console.log('قاعدة البيانات: ' + abs);
-console.log('وضع التشغيل: ' + (apply ? 'إصلاح فعلي (--apply)' : 'فحص بس — مفيش كتابة'));
+console.log('وضع التشغيل: ' + (apply ? 'إصلاح فعلي (--apply)' : (dryRun ? 'dry-run صريح — مفيش كتابة' : 'فحص بس — مفيش كتابة')));
 console.log('إجمالي المشغلات: ' + trg.length + ' · فيها نص بين تنصيص مزدوج: ' + bad.length);
 
 const fixedSql = DQT.fixedSql;
@@ -44,7 +45,7 @@ for (const t of bad) {
 }
 
 if (!plan.length) { console.log('النتيجة: مفيش مشغلات محتاجة إصلاح.'); process.exit(0); }
-if (!apply) { console.log('النتيجة: فحص بس. للتنفيذ ضيف --apply (وبعد نسخة احتياطية متحققة).'); process.exit(0); }
+if (!apply) { console.log('النتيجة: فحص بس (dry-run). للتنفيذ: --apply — والسكربت بياخد نسخة كاملة من القاعدة قبل أي تغيير (VACUUM INTO) ويتحقق إنها مش فاضية.'); process.exit(0); }
 
 const backup = abs + '.pre-dqfix-' + new Date().toISOString().replace(/[:.]/g, '') + '.db';
 db.exec("VACUUM INTO '" + backup.replace(/'/g, "''") + "'");
