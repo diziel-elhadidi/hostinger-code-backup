@@ -298,7 +298,7 @@ function list(q) {
   return { count: rows.length, rows: rows.map(r => ({ code: r.code, driver: r.driver, driver_name: r.driver_name, op: r.op, truck: r.truck, owner: r.owner_party, agent: r.agent,
     status: r.status, status_ar: STATUS[r.status] || r.status, critical: r.status === 'critical', escalated_at: r.escalated_at, escalated2_at: r.escalated2_at, late: !!r.late, late_by_seconds: r.late_by_seconds, device_at: r.device_at, arrived_at: r.arrived_at,
     ack_by: r.ack_by, ack_at: r.ack_at, escalated_at: r.escalated_at, incident: r.incident, report: r.report,
-    lat: r.last_lat || r.lat, lng: r.last_lng || r.lng, last_point_at: r.last_point_at, points: r.points_count, is_test: !!r.is_test, closed_at: r.closed_at })) };
+    lat: r.last_lat || r.lat, lng: r.last_lng || r.lng, last_point_at: r.last_point_at, points: r.points_count, is_test: require('./db').isTestVal(r.is_test), closed_at: r.closed_at })) };
 }
 
 function points(code, limit) {

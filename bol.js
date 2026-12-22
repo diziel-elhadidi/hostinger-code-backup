@@ -763,7 +763,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   // قرار محمد 2026-12-15: توقيع السواق على إقرار التضامن شرط للتحميل
   if (opts.gate && !opts.reprint && jointSigGateOn() && !sigs.some((x) => x.role === 'driver')) reasons.push('توقيع السواق على إقرار التضامن مع مالك الوحدة قبل التحميل (الأوبريشن)');
   //   2026-12-14 (توجيه main عبر وكيل البوليصة): أي بوليصة/نقلة معلّمة اختبار تُطبع بشارة «بيانات اختبار» — قبل ذلك كانت تخرج كأنها حقيقية
-  const isTestDoc = !!bol.is_test || !!(s && (s.is_test === 1 || s.is_test === true || (s.trip && (s.trip.is_test === 1 || s.trip.is_test === true))));
+  const isTestDoc = require('./db').isTestVal(bol.is_test) || (!!s && (require('./db').isTestVal(s.is_test) || (!!s.trip && require('./db').isTestVal(s.trip.is_test))));
 
   // ترقيم الأقسام ديناميكي: المستلم بلا قسم أجرة فالترقيم يبقى متسلسلًا
   let sn = 0; const N = () => ++sn;
@@ -1199,7 +1199,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const _tr = termsReview();   // bol-issue-flow: إقرار واحد على نموذج الشروط بدل شرط على كل رحلة
     const _gopts = { lawyer_draft: !_tr.approved, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(snap, opCode) };
     const reasons = gateReasons(snap, _gopts);
-    const isTest = !!trip.is_test || !!process.env.DZOPS_TOKEN;   // D23: على نسخة التيست كل بوليصة تتحسب test حتى لو النقلة قديمة من غير is_test
+    const isTest = require('./db').isTestVal(trip.is_test) || !!process.env.DZOPS_TOKEN;   // D23: على نسخة التيست كل بوليصة تتحسب test حتى لو النقلة قديمة من غير is_test
     // p79 (قرار محمد 2026-12-04): القفل يمنع ويعرض الشروط الناقصة، والسوبر أدمن بس يقدر يتجاوز بسبب مكتوب
     const why = String((b && b.bol_override) || '').trim();
     const superOk = BOL_SUPER.includes(u.role);
@@ -1400,7 +1400,7 @@ function autoIssue(opCode, opts) {
     const reasons = gateReasons(snap, gopts);
     const mode = gateMode();
     if (reasons.length && mode === 'block') { try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), opts.username || 'النظام (تلقائي)', 'bol_issue_blocked', 'bols', trip.code, JSON.stringify({ reasons: reasons, mode: mode, is_test: !!trip.is_test, skipped: false, source: 'autoIssue' }), null); } catch (e) {} return { issued: false, why: 'GATE', mode: mode, reasons: reasons, conditions: gateConditions(snap, gopts) }; }
-    const isTest = !!trip.is_test || !!process.env.DZOPS_TOKEN;
+    const isTest = require('./db').isTestVal(trip.is_test) || !!process.env.DZOPS_TOKEN;
     const who = opts.username || 'النظام (تلقائي)';
     const source = opts.source === 'auto-backfill' ? 'auto-backfill' : 'auto';
     const row = issue({ opCode: trip.code, woCode: trip.wo_code, snapshot: snap, isTest: isTest }, who);

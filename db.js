@@ -600,7 +600,7 @@ function alogFail(o, e) {   // 2026-12-14 (قرار main): فشل السجل م�
 }
 function alog(o) { try { if (!_ALOG) _ALOG = require('./actionlog'); _ALOG.log(o); } catch (e) { alogFail(o, e); } }
 // ---- وسم بيانات الاختبار (PH-02-F04): عمود is_test على الكيانات الرئيسية، ووسم تلقائي لأي سجل جديد من بيئة test ----
-const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions', 'places'];
+const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions', 'places', 'projects'];
 // 2026-12-21 (أمر main): isTestEnv كانت بتقرا الإعدادات من القاعدة في **كل نداء** — وجوه حلقة الصفوف ده كان
 // استعلام settings لكل صف (٥٤٠٠ صف = ٥٤٠٠ استعلام = ~١٫٨ ثانية في فتحة لوحة العمليات). القيمة دي هوية بيئة
 // ثابتة مش بتتغير أثناء التشغيل، فبتتكاش ثانية واحدة، والكاش بيتفضّى فورًا مع أي bump (أي كتابة إعداد).
@@ -616,8 +616,10 @@ function _isTestEnvUncached() { let n = ''; try { n = String((getSettings() || {
   try { if (require('./envguard').drillActive()) return false; } catch (e) { }
   return /(^|[\/.-])test([\/.-]|$)/i.test(String(DATA_DIR)); }
 function ensureTestColumns() { for (const e of TEST_ENTITIES) { try { const cols = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name)); if (!cols.has('is_test')) db.exec(`ALTER TABLE "${e}" ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0`); }catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:434' }); } } }
+// مقارنة علم التيست رقميًا — العمود TEXT وبيتخزن '1.0'، فأي ===1 أو ==='1' بتفشل
+const isTestVal = (v) => v === true || Number(v) === 1;
 function isTestRow(e, code) { if (!TEST_ENTITIES.includes(e) || !code) return false; try { const r = db.prepare(`SELECT is_test FROM "${e}" WHERE code=?`).get(code); return !!(r && r.is_test); } catch { return false; } }
-// ---- TEST-VIEW: D.noTest(table, alias) → " AND COALESCE(a.is_test,0)=0 " (منقولة من ops db.js:360-362، ١١ ديسمبر) ----
+// ---- TEST-VIEW: D.noTest(table, alias) → " AND CAST(COALESCE(a.is_test,0) AS REAL)=0 " (منقولة من ops db.js:360-362، ١١ ديسمبر) ----
 // على بيئة التيست ترجع سلسلة فارغة (مثل scope.testAllowed)، والجدول من غير العمود ترجع سلسلة فارغة أيضًا
 function hasTestCol(t) { const k = String(t); try { return !!tableHasIsTest(k); } catch (e) { return false; } }
 // 2026-12-21 (قرار main): توحيد الفلتر — noTest بقى بيتبع نفس مفتاح testFilterOn() بدل ما يفلتر لوحده.
@@ -1016,7 +1018,7 @@ db.prepare = function (sql) {
 const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), cache: _filterCache.size, columns: TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' ') });
 
 const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق التي تغيّر حالة النقلة
-module.exports = { secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+module.exports = { secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
 // فلتر صفوف التيست المولّد من جدول العلامات (2026-12-11) — أي جدول فيه علامة بيتفلتر لوحده
 // OPS_READONLY_20261214 (أمر main): الداشبورد يقرا قاعدة الأوبس الحية — قراءة بس.
@@ -1160,4 +1162,5 @@ try {
     }
   }
   if (_added && process.env.DZ_SCHEMA_VERBOSE === '1') console.log('db.js: أعمدة schema.sql المضافة = ' + _added);
+  try { ensureTestColumns(); } catch (e) { }   // FND-02: الأقساط والمشاريع بتتعمل في الـmigration دي بعد أول نداء
 } catch (e) { console.error('db.js: فرق أعمدة schema.sql فشل — ' + (e && e.message)); }

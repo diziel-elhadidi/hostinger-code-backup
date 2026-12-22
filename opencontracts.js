@@ -8,7 +8,7 @@ const CLOSED = 'closed_by_notice';
 const LABEL = { active: 'ساري', suspended: 'موقوف', closed_by_notice: 'مقفل بإخطار' };
 const NO_STAFF = ['portal', 'driver', 'applicant', 'agent'];
 const CLIENT_ROLES = ['portal'];   // 2026-12-15 (قرار محمد): حساب البوابة يشوف عقوده هو بس
-const testFlag = (b) => (b && (b.is_test === 1 || b.is_test === '1' || b.is_test === true)) ? 1 : 0;
+const testFlag = (b) => (b && require('./db').isTestVal(b.is_test)) ? 1 : 0;
 const WRITE_ROLES = ['admin', 'executive', 'sales_mgr', 'acc_mgr', 'accountant', 'ops_mgr', 'sales', 'operations'];
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
 const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '').trim());

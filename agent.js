@@ -179,7 +179,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const _Lk2 = require('./links'); const _dset2 = _Lk2.agentDriverSet(a.code), _pset2 = _Lk2.agentPartySet(a.code);
       const drivers = c.R.drivers.filter(x => _dset2.has(String(x.code))), parties = c.R.parties.filter(x => _pset2.has(String(x.code)) && SUP_TYPES.includes(x.type));
       const dset = new Set(drivers.map(x => x.code)), pset = new Set(parties.map(x => x.code));
-      const myOps = c.R.operations.filter(o => (!K.TEST_FLAG(o) || !!a.is_test) && AP.isApproved(o) && o.status !== 'ملغاة' && (dset.has(o.driver) || pset.has(o.supplier))).map(o => o.code);
+      const myOps = c.R.operations.filter(o => (!K.TEST_FLAG(o) || require('./db').isTestVal(a.is_test)) && AP.isApproved(o) && o.status !== 'ملغاة' && (dset.has(o.driver) || pset.has(o.supplier))).map(o => o.code);
       if (method === 'GET' && !p[2]) {
         if (!myOps.length) return send(res, 200, { docs: [] }), true;
         const rows = D.db.prepare(`SELECT id, entity, ref_code, kind, name, size, note, created_at FROM attachments WHERE entity='operations' AND ref_code IN (${myOps.map(() => '?').join(',')}) ORDER BY id DESC LIMIT 200`).all(...myOps).filter(x => docsMod.SHIPMENT_KINDS.includes(x.kind));

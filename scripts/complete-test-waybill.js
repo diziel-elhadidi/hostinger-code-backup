@@ -15,7 +15,7 @@ const withReason = (fn) => D.reqCtx.run({ reason: REASON, username: WHO }, fn);
 const OP = 'OP-TST-CL-02', TRUCK = 'TR-TST-01', BOL = 'DZL-2026-000010', SRC_OFFER = 'ORD-TST-CL-01';
 // D.insert يولّد كود العرض بنفسه، فنلاقي العرض بالعلامة الموجودة في ملاحظاته (is_test=1 فقط)
 const OFFER_NOTE = '[اختبار] طلب بوليصة مكتملة للإثبات';
-const findOffer = () => D.db.prepare('SELECT * FROM offers WHERE notes=? AND is_test=1 ORDER BY id LIMIT 1').get(OFFER_NOTE);
+const findOffer = () => D.db.prepare('SELECT * FROM offers WHERE notes=? AND CAST(COALESCE(is_test,0) AS REAL)=1 ORDER BY id LIMIT 1').get(OFFER_NOTE);
 const opPatch = (offerCode) => ({ offer: offerCode, tons: 20, qty_plan: 20, c_rate: 1500, s_rate: 1200, c_vat: 'نعم', distance_km: 480 });
 const TRUCK_PATCH = { head_exp: '2027-12-31' };
 const mode = process.argv.includes('--apply') ? 'apply' : process.argv.includes('--rollback') ? 'rollback' : process.argv.includes('--verify') ? 'verify' : 'plan';
@@ -80,7 +80,7 @@ function rollback() {
   const s = JSON.parse(fs.readFileSync(stateFile(), 'utf8')); const g = guard();
   const back = (cur, prev, keys) => { const p = {}; for (const k of keys) p[k] = prev[k] === undefined ? null : prev[k]; return p; };
   // الرجوع بيعدّل مبالغ (c_rate/s_rate) فبيصطدم بقاعدة الأربع عيون. العملية is_test=1 ومتحقق منها فوق، فبنرجّع الأعمدة السبعة بالظبط وبنسجّل في action_log
-  { const keys = Object.keys(opPatch('')); const prev = back(g.op, s.op, keys); D.db.prepare('UPDATE operations SET ' + keys.map((k) => k + '=?').join(',') + ' WHERE code=? AND is_test=1').run(...keys.map((k) => prev[k]), OP); AL.log({ action: 'testdata_rollback', entity: 'operations', entity_id: OP, before: Object.fromEntries(keys.map((k) => [k, g.op[k]])), after: prev, detail: 'rollback complete-test-waybill', username: WHO, role: 'system', ip: '-', request_id: 'testwb-rollback' }); }
+  { const keys = Object.keys(opPatch('')); const prev = back(g.op, s.op, keys); D.db.prepare('UPDATE operations SET ' + keys.map((k) => k + '=?').join(',') + ' WHERE code=? AND CAST(COALESCE(is_test,0) AS REAL)=1').run(...keys.map((k) => prev[k]), OP); AL.log({ action: 'testdata_rollback', entity: 'operations', entity_id: OP, before: Object.fromEntries(keys.map((k) => [k, g.op[k]])), after: prev, detail: 'rollback complete-test-waybill', username: WHO, role: 'system', ip: '-', request_id: 'testwb-rollback' }); }
   withReason(() => D.update('trucks', TRUCK, back(g.tr, s.truck, Object.keys(TRUCK_PATCH)), WHO));
   D.db.prepare('UPDATE bols SET version=?, snapshot=?, status=?, issued_at=? WHERE id=?').run(s.bol.version, s.bol.snapshot, s.bol.status, s.bol.issued_at, s.bol.id);
   const extra = D.db.prepare('SELECT * FROM bol_versions WHERE bol_id=? AND version>?').all(s.bol.id, s.bol.version);

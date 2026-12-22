@@ -54,7 +54,7 @@ function stateOf(code, now) {
 function list(now) {
   let owners = [];
   // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
-  try { owners = D.db.prepare("SELECT code FROM parties WHERE type='مالك فرد' AND is_test=0 ORDER BY name").all(); } catch (e) { owners = []; }
+  try { owners = D.db.prepare("SELECT code FROM parties WHERE type='مالك فرد' AND CAST(COALESCE(is_test,0) AS REAL)=0 ORDER BY name").all(); } catch (e) { owners = []; }
   const rows = owners.map((o) => stateOf(o.code, now));
   return { total: rows.length, due: rows.filter((r) => r.due).length, rows, policy: { months: MONTHS, days: DAYS, also_on_status_change: true } };
 }

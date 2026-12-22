@@ -409,7 +409,7 @@ const DEMO_MARK = 'تجريبي — بيانات عرض ديزل';
 const DEMO_TABLES = ['operations', 'offers', 'parties', 'trucks', 'trailers', 'drivers', 'ledger'];
 function isDemoNotification(n) {
   if (!n) return false;
-  if (n.demo === true || n.is_test === true || n.is_test === 1) return true;
+  if (n.demo === true || require('./db').isTestVal(n.is_test)) return true;
   const codes = new Set();
   const add = (v) => { const t = String(v || '').toUpperCase(); const m = t.match(/(ORD|OP|OC|OCR|BOL|DZL|TR|TL|DR|PT)-[0-9A-Z-]{3,}/g); if (m) m.forEach((x) => codes.add(x)); };
   add(n.tag); add(n.url); add(n.ref_code); add(n.ref);

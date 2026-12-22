@@ -29,7 +29,7 @@ function collect(db) {
 
   //   1) رحلات لا تزال مفتوحة
   try {
-    const rows = db.prepare("SELECT code,status,start_date,driver,truck,offer FROM operations WHERE 1=1" + require('./db').noTest('operations') + " AND status IN (" + OPEN_OPS.map(() => '?').join(',') + ") AND (is_test IS NULL OR is_test = 0)").all(...OPEN_OPS);
+    const rows = db.prepare("SELECT code,status,start_date,driver,truck,offer FROM operations WHERE 1=1" + require('./db').noTest('operations') + " AND status IN (" + OPEN_OPS.map(() => '?').join(',') + ") AND (is_test IS NULL OR CAST(COALESCE(is_test,0) AS REAL)=0)").all(...OPEN_OPS);
     for (const r of rows) add('op:' + r.code, {
       title: 'متابعة الرحلة' + (require('./notifytext').tripLabelByCode(r.code).has_route ? ' ' + require('./notifytext').tripLabelByCode(r.code).ar : '') + ' — ' + r.status,
       assignee: ROLE_OPS, due: r.start_date || null,
@@ -146,7 +146,7 @@ function run(D, force) {
     if (String(key).indexOf('plan:') === 0) continue;   // 2026-12-19 (قرار المالك): بنود الخطة حالتها بيد المالك — المزامنة متلمسهاش
     if (!want.has(key) && cur.status !== 'مكتملة' && cur.status !== 'ملغاة') {
       let demo = false;
-      if (String(key).startsWith('op:')) { try { const r = db.prepare('SELECT is_test FROM operations WHERE code=?').get(String(key).slice(3)); demo = !!(r && r.is_test === 1); } catch (e) {} }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+      if (String(key).startsWith('op:')) { try { const r = db.prepare('SELECT is_test FROM operations WHERE code=?').get(String(key).slice(3)); demo = !!(r && require('./db').isTestVal(r.is_test)); } catch (e) {} }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
       // 2026-12-19 (قرار المالك): ممنوع أي تغيير حالة تلقائي — بنسجل الحدث في action_log بس.
       // 2026-12-19 (طلب المالك): سطر ملخّص واحد لكل تشغيل — مش صف لكل مهمة (كان بيغرق action_log).
       closed++;
