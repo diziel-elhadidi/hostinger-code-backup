@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 94274,
+   "ui": 94370,
    "enum": 1
   },
   "counts": {
@@ -99485,6 +99485,486 @@
   "ui.94273": {
    "ar": "اتنفّذ",
    "en": "Executed",
+   "src": "ui"
+  },
+  "ui.94274": {
+   "ar": "الصوت غير مفعّل بعد — يُفتح بفلاج بعد قرار محمد",
+   "en": "The voice is not activated yet — it opens with a flag after Mohamed's decision",
+   "src": "ui"
+  },
+  "ui.94275": {
+   "ar": "موافقات مستنية منك",
+   "en": "Approvals waiting for you",
+   "src": "ui"
+  },
+  "ui.94276": {
+   "ar": "جهاز بيحاول يدخل بحسابك",
+   "en": "A device is trying to sign in with your account",
+   "src": "ui"
+  },
+  "ui.94277": {
+   "ar": "أجهزة مستنية موافقة",
+   "en": "Devices waiting for approval",
+   "src": "ui"
+  },
+  "ui.94278": {
+   "ar": "عروض أسعار مستنية رد الموردين",
+   "en": "Quote requests waiting for the suppliers' reply",
+   "src": "ui"
+  },
+  "ui.94279": {
+   "ar": "عجز بضاعة مسجل بلا بلاغ",
+   "en": "A goods shortage recorded with no report",
+   "src": "ui"
+  },
+  "ui.94280": {
+   "ar": "بيعتمد…",
+   "en": "Approving…",
+   "src": "ui"
+  },
+  "ui.94281": {
+   "ar": "وافق على الجهاز",
+   "en": "Approve the device",
+   "src": "ui"
+  },
+  "ui.94282": {
+   "ar": "حُدّث ·",
+   "en": "Updated ·",
+   "src": "ui"
+  },
+  "ui.94283": {
+   "ar": "بينفّذ…",
+   "en": "Executing…",
+   "src": "ui"
+  },
+  "ui.94284": {
+   "ar": "بيفهم…",
+   "en": "Understanding…",
+   "src": "ui"
+  },
+  "ui.94285": {
+   "ar": "لم أفهم",
+   "en": "I did not understand",
+   "src": "ui"
+  },
+  "ui.94286": {
+   "ar": "هتولّد ١٠ أكواد جديدة وتلغي القديمة. متأكد؟",
+   "en": "It will generate 10 new codes and cancel the old ones. Are you sure?",
+   "src": "ui"
+  },
+  "ui.94287": {
+   "ar": "١٢٣٤٥٦",
+   "en": "123456",
+   "src": "ui"
+  },
+  "ui.94288": {
+   "ar": "التسجيل مقفول حاليًا. افتحه من السيرفر (SSH) بأمر:",
+   "en": "Registration is currently locked. Open it from the server (SSH) with the command:",
+   "src": "ui"
+  },
+  "ui.94289": {
+   "ar": "بعدها ارجع إلى هذه الصفحة خلال ١٥ دقيقة.",
+   "en": "Then come back to this page within 15 minutes.",
+   "src": "ui"
+  },
+  "ui.94290": {
+   "ar": "تسجيل تطبيق المصادقة",
+   "en": "Register the authenticator app",
+   "src": "ui"
+  },
+  "ui.94291": {
+   "ar": "مرة واحدة بس. بعد التأكيد الباب يتقفل نهائي، وإعادة الفتح تحتاج إعادة تعيين من السيرفر.",
+   "en": "Only once. After confirming, the door closes for good, and reopening it needs a reset from the server.",
+   "src": "ui"
+  },
+  "ui.94292": {
+   "ar": "1) امسح الكود بتطبيق Google Authenticator أو Authy.",
+   "en": "1) Scan the code with the Google Authenticator or Authy app.",
+   "src": "ui"
+  },
+  "ui.94293": {
+   "ar": "إن لم تكن الكاميرا متاحة، فاكتب هذا المفتاح يدويًا في التطبيق:",
+   "en": "If the camera is not available, type this key manually into the app:",
+   "src": "ui"
+  },
+  "ui.94294": {
+   "ar": "2) اكتب الكود الذي ظهر في التطبيق:",
+   "en": "2) Type the code that appeared in the app:",
+   "src": "ui"
+  },
+  "ui.94295": {
+   "ar": "هذه المرة الوحيدة التي ستظهر فيها. انسخها وخزّنها في مكان آمن.",
+   "en": "This is the only time it will appear. Copy it and store it in a safe place.",
+   "src": "ui"
+  },
+  "ui.94296": {
+   "ar": "أدخل الكود الموجود في تطبيق المصادقة. الكود يفتح الجلسة ١٥ دقيقة.",
+   "en": "Enter the code in the authenticator app. The code opens the session for 15 minutes.",
+   "src": "ui"
+  },
+  "ui.94297": {
+   "ar": "مقفول لحد",
+   "en": "Locked until",
+   "src": "ui"
+  },
+  "ui.94298": {
+   "ar": "ضاع التليفون والأكواد؟ إعادة التعيين من السيرفر بس (reset-vault-gate.js).",
+   "en": "Lost the phone and the codes? Reset from the server only (reset-vault-gate.js).",
+   "src": "ui"
+  },
+  "ui.94299": {
+   "ar": "الخزنة",
+   "en": "The vault",
+   "src": "ui"
+  },
+  "ui.94300": {
+   "ar": "أسماء وحالة وسجل فقط — لا تظهر أي قيمة سر هنا",
+   "en": "Names, status and log only — no secret value appears here",
+   "src": "ui"
+  },
+  "ui.94301": {
+   "ar": "تعذّر تحميل الخزنة:",
+   "en": "Could not load the vault:",
+   "src": "ui"
+  },
+  "ui.94302": {
+   "ar": "بيتحقق…",
+   "en": "Checking…",
+   "src": "ui"
+  },
+  "ui.94303": {
+   "ar": "أرسله لنا من نفس رقم الواتساب الذي سجّلته وسنوثّقه.",
+   "en": "Send it to us from the same WhatsApp number you registered and we will verify it.",
+   "src": "ui"
+  },
+  "ui.94304": {
+   "ar": "ضع هذا السطر داخل <head> في الصفحة الرئيسية:",
+   "en": "Put this line inside <head> on the main page:",
+   "src": "ui"
+  },
+  "ui.94305": {
+   "ar": "أو اعمل ملف /.well-known/diziel-verify.txt جواه الكود",
+   "en": "Or make a file /.well-known/diziel-verify.txt with the code inside",
+   "src": "ui"
+  },
+  "ui.94306": {
+   "ar": "اكتب هذا الكود في وصف/بيو الصفحة (يمكنك مسحه بعد التوثيق):",
+   "en": "Type this code in the page's description/bio (you can erase it after verification):",
+   "src": "ui"
+  },
+  "ui.94307": {
+   "ar": "تم التوثيق",
+   "en": "Verified",
+   "src": "ui"
+  },
+  "ui.94308": {
+   "ar": "ما اتوثقش",
+   "en": "Not verified",
+   "src": "ui"
+  },
+  "ui.94309": {
+   "ar": "مسح الرابط؟",
+   "en": "Remove the link?",
+   "src": "ui"
+  },
+  "ui.94310": {
+   "ar": "مسح الرابط الموثّق؟",
+   "en": "Remove the verified link?",
+   "src": "ui"
+  },
+  "ui.94311": {
+   "ar": "صفحاتي على السوشيال",
+   "en": "My social pages",
+   "src": "ui"
+  },
+  "ui.94312": {
+   "ar": "أضف روابط صفحاتك ووثّقها. اللينكات الموثّقة فقط هي التي تظهر للناس بعلامة «موثّق». وغير الموثّق يبقى ظاهرًا لك أنت فقط.",
+   "en": "Add your page links and verify them. Only verified links appear to people with a «Verified» mark. Unverified ones stay visible to you only.",
+   "src": "ui"
+  },
+  "ui.94313": {
+   "ar": "مراجعة توثيق الصفحات",
+   "en": "Page verification review",
+   "src": "ui"
+  },
+  "ui.94314": {
+   "ar": "التوثيق اليدوي: افتح الرابط بنفسك وتأكد إن كود التحقق مكتوب في البيو، وبعدها وثّق. اسمك بيتسجل.",
+   "en": "Manual verification: open the link yourself and make sure the verification code is written in the bio, then verify. Your name is recorded.",
+   "src": "ui"
+  },
+  "ui.94315": {
+   "ar": "مستخدم #",
+   "en": "User #",
+   "src": "ui"
+  },
+  "ui.94316": {
+   "ar": "إلغاء التوثيق",
+   "en": "Remove verification",
+   "src": "ui"
+  },
+  "ui.94317": {
+   "ar": "أكدت بنفسك إن الكود موجود في الصفحة؟",
+   "en": "Did you confirm yourself that the code is on the page?",
+   "src": "ui"
+  },
+  "ui.94318": {
+   "ar": "وثّق يدويًا",
+   "en": "Verify manually",
+   "src": "ui"
+  },
+  "ui.94319": {
+   "ar": "لا لينكات.",
+   "en": "No links.",
+   "src": "ui"
+  },
+  "ui.94320": {
+   "ar": "تم التحقق من ملكية الصفحة",
+   "en": "The page ownership was verified",
+   "src": "ui"
+  },
+  "ui.94321": {
+   "ar": "اتحفظ الإجراء",
+   "en": "The procedure was saved",
+   "src": "ui"
+  },
+  "ui.94322": {
+   "ar": "الالتزام الكلي",
+   "en": "Overall compliance",
+   "src": "ui"
+  },
+  "ui.94323": {
+   "ar": "إجراءات فعّالة",
+   "en": "Active procedures",
+   "src": "ui"
+  },
+  "ui.94324": {
+   "ar": "نقلات في الشهر",
+   "en": "Trips in the month",
+   "src": "ui"
+  },
+  "ui.94325": {
+   "ar": "نقلة مكتملة",
+   "en": "A completed trip",
+   "src": "ui"
+  },
+  "ui.94326": {
+   "ar": "الخطوة",
+   "en": "The step",
+   "src": "ui"
+  },
+  "ui.94327": {
+   "ar": "ناقصة على كام نقلة",
+   "en": "Missing on how many trips",
+   "src": "ui"
+  },
+  "ui.94328": {
+   "ar": "لكل موظف أوبريشن:",
+   "en": "For each operations employee:",
+   "src": "ui"
+  },
+  "ui.94329": {
+   "ar": "ملتزم",
+   "en": "Compliant",
+   "src": "ui"
+  },
+  "ui.94330": {
+   "ar": "+ إجراء جديد",
+   "en": "+ New procedure",
+   "src": "ui"
+  },
+  "ui.94331": {
+   "ar": "الإجراءات المعرّفة",
+   "en": "The defined procedures",
+   "src": "ui"
+  },
+  "ui.94332": {
+   "ar": "الخطوة «التلقائية» بتتقري من بيانات النقلة نفسها (بوليصة · إثبات تسليم · تحديد الميعاد · فاتورة · تسوية) — مفيش تقييم من غير دليل. الخطوة اليدوية بتتعلّم من الشاشة.",
+   "en": "The «automatic» step is read from the trip's own data (waybill · proof of delivery · appointment setting · invoice · settlement) — no rating without evidence. The manual step is learned from the screen.",
+   "src": "ui"
+  },
+  "ui.94333": {
+   "ar": "اسم الإجراء",
+   "en": "The procedure name",
+   "src": "ui"
+  },
+  "ui.94334": {
+   "ar": "كل خطوة في سطر: اسم الخطوة | مفتاح تلقائي (اختياري)\\nمثال:\\nبوليصة عميل صادرة | bol\\nاتصال بالعميل |",
+   "en": "One step per line: step name | automatic key (optional)\\nExample:\\nOutbound customer waybill | bol\\nCustomer call |",
+   "src": "ui"
+  },
+  "ui.94335": {
+   "ar": "حفظ الإجراء",
+   "en": "Save the procedure",
+   "src": "ui"
+  },
+  "ui.94336": {
+   "ar": "إجراء جديد",
+   "en": "New procedure",
+   "src": "ui"
+  },
+  "ui.94337": {
+   "ar": "الخطوات",
+   "en": "The steps",
+   "src": "ui"
+  },
+  "ui.94338": {
+   "ar": "المفاتيح التلقائية المتاحة:",
+   "en": "The available automatic keys:",
+   "src": "ui"
+  },
+  "ui.94339": {
+   "ar": "رفض البلاغ",
+   "en": "Reject the report",
+   "src": "ui"
+  },
+  "ui.94340": {
+   "ar": "فشل الإجراء",
+   "en": "The action failed",
+   "src": "ui"
+  },
+  "ui.94341": {
+   "ar": "لا بلاغات بعد.",
+   "en": "No reports yet.",
+   "src": "ui"
+  },
+  "ui.94342": {
+   "ar": "اضغط لعرض بنود",
+   "en": "Tap to show the items",
+   "src": "ui"
+  },
+  "ui.94343": {
+   "ar": "على اللوحة",
+   "en": "On the dashboard",
+   "src": "ui"
+  },
+  "ui.94344": {
+   "ar": "كل موظف بأرقامه: بنوده في كل مرحلة، واللي بلا دليل بالرقم، وآخر حركة عملها، والمرحلة اللي واقف فيها والمستني منه. الدوس على الكارت يفلتر اللوحة على بنوده.",
+   "en": "Every employee with his numbers: his items at each stage, the ones with no evidence by number, the last action he did, the stage he is standing at and what is expected of him. Tapping the card filters the dashboard to his items.",
+   "src": "ui"
+  },
+  "ui.94345": {
+   "ar": "تنفيذ؟",
+   "en": "Execute?",
+   "src": "ui"
+  },
+  "ui.94346": {
+   "ar": "البنك (للتحويل البنكي)",
+   "en": "The bank (for the bank transfer)",
+   "src": "ui"
+  },
+  "ui.94347": {
+   "ar": "رقم الحساب / IBAN",
+   "en": "The account number / IBAN",
+   "src": "ui"
+  },
+  "ui.94348": {
+   "ar": "رقم المحفظة أو عنوان إنستاباي",
+   "en": "The wallet number or the InstaPay address",
+   "src": "ui"
+  },
+  "ui.94349": {
+   "ar": "حد يومي",
+   "en": "A daily limit",
+   "src": "ui"
+  },
+  "ui.94350": {
+   "ar": "حد شهري",
+   "en": "A monthly limit",
+   "src": "ui"
+  },
+  "ui.94351": {
+   "ar": "جاري التحميل...",
+   "en": "Loading…",
+   "src": "ui"
+  },
+  "ui.94352": {
+   "ar": "اتسجلت صورة",
+   "en": "A photo was recorded",
+   "src": "ui"
+  },
+  "ui.94353": {
+   "ar": "الإجبارية مفعّلة — مفيش اعتماد للوحدة وصورها الإجبارية ناقصة. الأدمن بس يتجاوز بسبب مكتوب.",
+   "en": "Mandatory is on — the unit cannot be approved while its mandatory photos are missing. Only the admin overrides with a written reason.",
+   "src": "ui"
+  },
+  "ui.94354": {
+   "ar": "الإجبارية مقفولة — بتتفعّل من الإعدادات. سجّل الصور من دلوقتي؛ ولما تتفعّل كل حاجة هتبقى جاهزة.",
+   "en": "Mandatory is off — it is turned on from the settings. Record the photos from now; when it is on, everything will be ready.",
+   "src": "ui"
+  },
+  "ui.94355": {
+   "ar": "صور العربية والمقطورة — الإجبارية قبل الاعتماد",
+   "en": "The truck and trailer photos — mandatory before approval",
+   "src": "ui"
+  },
+  "ui.94356": {
+   "ar": "كل وحدة ولها خمس زوايا إجبارية. سجّل كل زاوية من هنا؛ الصورة بتترفع في مستندات الوحدة وبتتربط بزاويتها.",
+   "en": "Every unit has five mandatory angles. Record every angle from here; the photo is uploaded in the unit's documents and linked to its angle.",
+   "src": "ui"
+  },
+  "ui.94357": {
+   "ar": "الصور",
+   "en": "The photos",
+   "src": "ui"
+  },
+  "ui.94358": {
+   "ar": "مكتملة ✓",
+   "en": "Complete ✓",
+   "src": "ui"
+  },
+  "ui.94359": {
+   "ar": "اختار صورة الأول",
+   "en": "Choose a photo first",
+   "src": "ui"
+  },
+  "ui.94360": {
+   "ar": "بيترفع…",
+   "en": "Uploading…",
+   "src": "ui"
+  },
+  "ui.94361": {
+   "ar": "تعذر الرفع",
+   "en": "The upload failed",
+   "src": "ui"
+  },
+  "ui.94362": {
+   "ar": "✓ مسجلة",
+   "en": "✓ Recorded",
+   "src": "ui"
+  },
+  "ui.94363": {
+   "ar": "✗ ناقصة",
+   "en": "✗ Missing",
+   "src": "ui"
+  },
+  "ui.94364": {
+   "ar": "الاعتماد بيتقفل لحد ما الخمس زوايا تكتمل (لما الإجبارية تكون مفعّلة). الأدمن بس يقدر يتجاوز بسبب مكتوب.",
+   "en": "Approval is closed until the five angles are complete (when mandatory is on). Only the admin can override with a written reason.",
+   "src": "ui"
+  },
+  "ui.94365": {
+   "ar": "النسخ غير متاح — انسخها يدويًا",
+   "en": "Copy is not available — copy it manually",
+   "src": "ui"
+  },
+  "ui.94366": {
+   "ar": "الملف رجع فاضي — جرّب تاني",
+   "en": "The file came back empty — try again",
+   "src": "ui"
+  },
+  "ui.94367": {
+   "ar": "أكواد — نزّل الملف",
+   "en": "Codes — download the file",
+   "src": "ui"
+  },
+  "ui.94368": {
+   "ar": "فعّل التحقق بخطوتين أولًا لإكمال استخدام النظام",
+   "en": "Activate two-step verification first to finish using the system",
+   "src": "ui"
+  },
+  "ui.94369": {
+   "ar": "السر هيظهر مرة واحدة هنا — انسخه للخزنة على طول. السبب اختياري.",
+   "en": "The secret will appear only once here — copy it to the vault right away. The reason is optional.",
    "src": "ui"
   }
  }
