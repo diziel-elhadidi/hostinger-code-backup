@@ -12007,6 +12007,11 @@ async function pickPoint(title, cur, done) {   // 2026-12-07 (محمد): بحث 
   sbtn.onclick = doSearch;
   qs.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } };
 }
+// UJ-ORDER-19: المسودة على جهاز العميل — كانت في الذاكرة بس، فأول refresh كان الفورم كله بيروح.
+const REQ_DRAFT_KEY = 'dz.reqDraft.v1';
+const reqDraftSave = (d) => { try { localStorage.setItem(REQ_DRAFT_KEY, JSON.stringify(d || {})); } catch (e) {} };
+const reqDraftLoad = () => { try { const raw = localStorage.getItem(REQ_DRAFT_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } };
+const reqDraftClear = () => { try { localStorage.removeItem(REQ_DRAFT_KEY); } catch (e) {} };
 const REQ_STEPS = ['بيانات الطلب'];   // 2026-12-07 (محمد — 74566906): شاشة واحدة بأربع أقسام — الشاشة التانية اتفضّت
 const ARN = (x) => String(x).replace(/[0-9]/g, (d) => '0123456789'[+d]);   // 2026-12-06 (تليجرام 67489521): البضاعة اتنقلت للخطوة 1 فبقوا 3 خطوات   // 2026-12-06 (تليجرام 67387378): ترتيب المراحل المعتمد
 const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387378 + 67385248): الطلب بقى 4 مراحل: المواقع ← مواصفات الشاحنة ← البضاعة ← الحساب والشروط
@@ -12681,6 +12686,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   }
   let step = 1;
   {   // رجوع من مرحلة لمرحلة: استرجاع اللي اتكتب
+    if (!PORTAL.reqDraft) { const _sd = reqDraftLoad(); if (_sd) PORTAL.reqDraft = _sd; }   // UJ-ORDER-19: المسودة بتترجع بعد refresh
     const d0 = PORTAL.reqDraft;
     if (d0) {
       for (const code of (d0.cargo || [])) cargoSel.add(code); if (cargoBox && cargoBox.__paint) cargoBox.__paint();
@@ -12698,7 +12704,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const ap = PORTAL.reqAppt, p = String(ap.date || '').split('-');
     if (p.length === 3) { mode.value = 'حجز مسبق'; pdate.value = p[2] + '/' + p[1] + '/' + p[0]; if (ap.time) ptime.value = ap.time; mode.onchange(); }
   }
-  const snapshot = () => { PORTAL.reqDraft = { code: draftCode, status: draftStatus, cargo: [...cargoSel], mode: mode.value, pdate: pdate.value, ptime: ptime.value, tons: tons.value, trucks: trucks.value, maxLoad: maxLoad.value, pts: { from: pts.from, to: pts.to }, special: String((typeof specialTermsIn !== 'undefined' && specialTermsIn.value) || ''), step, w: Object.fromEntries(Object.entries(w).map(([k, el]) => [k, el.value])), tf: Object.fromEntries(Object.entries(tfIn).map(([k, el]) => [k, el && el.value])) }; };   // UJ-OPS-TF-PRESERVE: حقول نوع الشاحنة كانت برّه المسودة فكانت بتضيع
+  const snapshot = () => { PORTAL.reqDraft = { code: draftCode, status: draftStatus, cargo: [...cargoSel], mode: mode.value, pdate: pdate.value, ptime: ptime.value, tons: tons.value, trucks: trucks.value, maxLoad: maxLoad.value, pts: { from: pts.from, to: pts.to }, special: String((typeof specialTermsIn !== 'undefined' && specialTermsIn.value) || ''), step, w: Object.fromEntries(Object.entries(w).map(([k, el]) => [k, el.value])), tf: Object.fromEntries(Object.entries(tfIn).map(([k, el]) => [k, el && el.value])) }; reqDraftSave(PORTAL.reqDraft); };   // UJ-OPS-TF-PRESERVE: حقول نوع الشاحنة كانت برّه المسودة فكانت بتضيع
   const validate = (n) => {
     const miss = [];
     if (n === 1) {
@@ -12805,7 +12811,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       const cv = String((w.cargo && w.cargo.value) || '').trim();
       if (cv && cargoSel.has('__other')) { try { await api('portal/cargo-types', { method: 'POST', body: { name: cv } }); } catch (e) {} }
     }
-    try { await api('portal/requests', { method: 'POST', body: b }); PORTAL.reqDraft = null; closeModal(); toast('تم إرسال الطلب، وهنرد عليك بعد المراجعة'); PORTAL.home = null; portalRoute(); }
+    try { await api('portal/requests', { method: 'POST', body: b }); PORTAL.reqDraft = null; reqDraftClear(); closeModal(); toast('تم إرسال الطلب، وهنرد عليك بعد المراجعة'); PORTAL.home = null; portalRoute(); }
     catch (e) { err.textContent = tr(e.message); }
   };
   let maxStep = step;
@@ -12839,6 +12845,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const box = modalEl && modalEl.querySelector('.modal-b'); if (!box) return;
     const t = modalEl.querySelector('h3'); if (t) t.textContent = REQ_STEPS.length < 2 ? 'طلب نقل جديد' : `طلب نقل جديد — ${REQ_STEPS[step - 1]} (${ARN(step)} من ${ARN(REQ_STEPS.length)})`;
     err.textContent = '';
+    // UJ-ORDER-19: المراجعة كانت مبنية في الكود ومش موصولة — بنضيفها آخر الفورم وبنحدّثها مع كل رسم
+    try { if (reviewPane.parentNode !== paneA) paneA.append(reviewPane); buildReview(); } catch (e) {}
     if (badge) badge.textContent = `طلب رقم ${draftCode} • ${draftStatus || 'مسودة'}`;
     maxStep = Math.max(maxStep, step); box.replaceChildren(...[buildStepper(), ...(badge ? [badge] : []), waOrdBtn(), panes[step - 1], err].filter(Boolean));
     const acts = modalEl.querySelector('.actions'); if (!acts) return;
