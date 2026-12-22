@@ -431,7 +431,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         return send(res, 200, { ok: true }), true;
       }
     }
-    throw nf();
+    return false;   // TRIP-UJ-EXP-01-7 (2026-12-22): مسار driver/* مايبلعش الراوترز اللي بعده — custodyack.route فيها driver/ops/:code/custody-ack وكانت dead code (404 قبل ما توصل)
   }
   if (p[0] === 'driver-links') {   // 2026-12-11 (EX-000020): ربط السواق بالعربيات من شاشة الموظفين — الجدول كان بيتكتب من تطبيق السواق وبوابة المورد بس
     const MGRS = ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'];

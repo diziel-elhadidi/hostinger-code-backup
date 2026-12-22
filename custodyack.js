@@ -129,6 +129,7 @@ function driverAck({ op, user, note, photo_id, ip }) {
   const prev = ackOf(o, 'driver'); if (prev && prev.at) throw err(409, 'إقرار الاستلام مسجّل بالفعل في ' + prev.at + '.');
   const rec = { at: now(), by: String((user && user.username) || ''), by_name: String((user && user.name) || (del && del.name) || ''), delegate: !(dc && String(o.driver || '') === dc), delegate_name: del ? del.name : null, note: String(note || '').trim().slice(0, 300) || null, photo_id: photo_id == null ? null : Number(photo_id) || null };
   save(o, { custody_driver_ack: JSON.stringify(rec) }, 'custody_driver_ack', 'إقرار السواق باستلام العهدة' + (rec.delegate ? ' (بالتفويض: ' + rec.delegate_name + ')' : ''), user, ip);
+  try { require('./custodyflow').recordDriverAck(o.code, { name: rec.by_name, by_user: rec.by, note: rec.note }); } catch (e) { /* custodyflow هي مصدر الحقيقة لبوابة التحرك */ }   // UJ-EXP-01-7: كان الإقرار بيتسجل هنا بس، والبوابة بتقرا من custodyflow → الشرط التالت كان مقفول للأبد
   return Object.assign({ ok: true }, state(opRow(o.code)));
 }
 
