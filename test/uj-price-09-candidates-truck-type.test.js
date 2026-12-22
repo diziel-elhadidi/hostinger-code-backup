@@ -1,7 +1,8 @@
 'use strict';
 // test/uj-price-09-candidates-truck-type.test.js — 2026-12-22 · UJ-PRICE-09
-// «تجهيز قائمة النشر — الوكلاء المؤهلون حسب نوع الشاحنة»: قايمة المرشحين كانت بتأهّل المورد
-// بعدد عربياته وحمولتها بس، من غير ما تبص على نوع الشاحنة المطلوب على الطلب.
+// «تجهيز قائمة النشر — الوكلاء المؤهلون حسب نوع الشاحنة».
+// الطلب بيتكتب بكلام طبيعي («تريلا») والأسطول متسجّل بتفصيل («تريلا ستارة» / «تريلا قلاب») —
+// فالمطابقة لازم تكون متسامحة، والعربيات بلا نوع تتعدّ وتتعرض بدل ما تختفي، والرقم لازم يظهر للمكتب.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -22,12 +23,13 @@ const ins = (t, o) => {
 };
 
 ins('parties', { code: 'CD-9', name: 'عميل تسعير', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد' });
-ins('parties', { code: 'SP-J', name: 'ناقل جامبو', type: 'مورد', supplier_class: 'عام', transport_license: 'TL-J', transport_license_exp: plus(200), status: 'نشط', approval: 'معتمد' });
-ins('parties', { code: 'SP-T', name: 'ناقل تريلا', type: 'مورد', supplier_class: 'عام', transport_license: 'TL-T', transport_license_exp: plus(200), status: 'نشط', approval: 'معتمد' });
-const truck = (code, supp, type) => ins('trucks', { code, head_plate: 'ط ' + code.slice(-2), type, body_type: 'ستائر', tons: 30, supplier: supp, status: 'متاحة', approval: 'معتمد', head_exp: plus(300), insurance_exp: plus(300) });
-truck('TR-J1', 'SP-J', 'جامبو'); truck('TR-J2', 'SP-J', 'جامبو');
-truck('TR-T1', 'SP-T', 'تريلا'); truck('TR-T2', 'SP-T', 'تريلا');
-ins('offers', { code: 'OF-9J', client: 'CD-9', date: plus(1), from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 20, trucks_needed: 1, truck_type: 'جامبو', status: 'تم الاتفاق', approval: 'معتمد' });
+const sup = (code, name) => ins('parties', { code, name, type: 'مورد', supplier_class: 'عام', transport_license: 'TL-' + code, transport_license_exp: plus(200), status: 'نشط', approval: 'معتمد' });
+sup('SP-TR', 'ناقل تريلا'); sup('SP-JB', 'ناقل جامبو'); sup('SP-UN', 'ناقل بلا نوع');
+const truck = (code, supplier, type) => ins('trucks', { code, head_plate: 'ط ' + code.slice(-2), type, body_type: 'ستائر', tons: 30, supplier, status: 'متاحة', approval: 'معتمد', head_exp: plus(300), insurance_exp: plus(300) });
+truck('TR-S1', 'SP-TR', 'تريلا ستارة'); truck('TR-S2', 'SP-TR', 'تريلا قلاب');
+truck('TR-J1', 'SP-JB', 'جامبو');
+truck('TR-U1', 'SP-UN', null);
+ins('offers', { code: 'OF-9T', client: 'CD-9', date: plus(1), from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 20, trucks_needed: 1, truck_type: 'تريلا', status: 'تم الاتفاق', approval: 'معتمد' });
 ins('offers', { code: 'OF-9N', client: 'CD-9', date: plus(1), from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 20, trucks_needed: 1, status: 'تم الاتفاق', approval: 'معتمد' });
 const uid = Number(ins('users', { username: 'p09ops', name: 'تشغيل تسعير', role: 'operations', salt: 's', hash: 'h', active: 1, must_change: 0 }).lastInsertRowid);
 const tok = 'tok-p09';
@@ -48,25 +50,33 @@ const call = (url) => new Promise((resolve) => {
   };
   try { server.emit('request', req, res); } catch (e) { resolve({ status: 0, body: 'THROW ' + e.message }); }
 });
+const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return {}; } };
 
 (async () => {
-  let r = await call('/api/quotes/candidates?offer=OF-9J');
-  ok(r.status === 200, 'قايمة المرشحين بترجع ٢٠٠', r.status + ' ' + r.body.slice(0, 160));
-  let j = {}; try { j = JSON.parse(r.body); } catch (e) { j = {}; }
-  const sup = (code) => (j.suppliers || []).find((x) => x.code === code) || {};
-  const a = sup('SP-J'), b = sup('SP-T');
-  ok(a.type_trucks === 2, 'المورد اللي عنده «جامبو» متأهل بنوع الشاحنة (٢ عربية)', a.type_trucks);
-  ok(b.type_trucks === 0, 'المورد اللي عنده «تريلا» بس مش متأهل للطلب الجامبو', b.type_trucks);
-  ok(j.publishable === 2, 'العدّاد القديم publishable زي ما كان (الموردين اللي عندهم عربيات) — مفيش تغيير في رقم المكتب', j.publishable);
-  ok(j.publishable_typed === 1, 'والرقم المؤهل بالنوع publishable_typed = ١', j.publishable_typed);
-  const iA = (j.suppliers || []).findIndex((x) => x.code === 'SP-J');
-  const iB = (j.suppliers || []).findIndex((x) => x.code === 'SP-T');
+  let j = J(await call('/api/quotes/candidates?offer=OF-9T'));
+  const one = (code) => (j.suppliers || []).find((x) => x.code === code) || {};
+  const a = one('SP-TR'), b = one('SP-JB'), c = one('SP-UN');
+
+  ok(a.type_trucks === 2, 'طلب «تريلا» بيلاقي «تريلا ستارة» و«تريلا قلاب» (مطابقة متسامحة)', a.type_trucks);
+  ok((a.truck_types || []).length === 2, 'أنواع عربيات المورد بتظهر للمكتب في القايمة', a.truck_types);
+  ok(b.type_trucks === 0, 'مورد «جامبو» بس مش مؤهل لطلب «تريلا»', b.type_trucks);
+  ok(c.type_trucks === 1, 'مورد عربيته بلا نوع مسجّل بيفضل مؤهل (بيانات ناقصة مش رفض)', c.type_trucks);
+  ok(c.trucks_type_unknown === 1, 'وعربيته البلا نوع بتتعدّ لوحدها', c.trucks_type_unknown);
+  ok(j.publishable === 3, 'العدّاد القديم publishable زي ما كان: ٣ موردين عندهم عربيات', j.publishable);
+  ok(j.publishable_typed === 2, 'publishable_typed = ٢ (المتأهلون بالنوع: تريلا + بلا نوع)', j.publishable_typed);
+  ok(j.type_unknown === 1, 'type_unknown = ١ عربية بنوع غير مسجّل بين المرشحين', j.type_unknown);
+  const iA = (j.suppliers || []).findIndex((x) => x.code === 'SP-TR'), iB = (j.suppliers || []).findIndex((x) => x.code === 'SP-JB');
   ok(iA >= 0 && iB >= 0 && iA < iB, 'المتأهل بالنوع بيتقدّم في الترتيب', { iA, iB });
 
-  r = await call('/api/quotes/candidates?offer=OF-9N');
-  let k = {}; try { k = JSON.parse(r.body); } catch (e) { k = {}; }
-  ok(k.publishable === 2, 'طلب من غير نوع شاحنة: العدّاد القديم ٢', k.publishable);
-  ok(k.publishable_typed === 2, 'وطلب من غير نوع شاحنة: المؤهل بالنوع ٢ كمان (مفيش فلترة)', k.publishable_typed);
+  const k = J(await call('/api/quotes/candidates?offer=OF-9N'));
+  ok(k.publishable === 3 && k.publishable_typed === 3, 'طلب من غير نوع شاحنة: مفيش فلترة (٣ و٣)', { p: k.publishable, pt: k.publishable_typed });
+
+  const m = J(await call('/api/meta'));
+  let fld = null;
+  try { const e = (m.entities && m.entities.offers) || {}; const all = [].concat(...Object.values(e.fields || {})); fld = all.find((f) => f && f.k === 'truck_type'); } catch (e) { fld = null; }
+  ok(!!fld && fld.t === 'select', 'نوع الشاحنة على الطلب بقى قائمة منسدلة مش كتابة حرة', fld && fld.t);
+  const want = (m.lists && m.lists.truck_types) || [];
+  ok(!!fld && Array.isArray(fld.opts) && fld.opts.length === want.length && want.every((x) => fld.opts.includes(x)), 'والقايمة هي نفس قايمة أنواع الأسطول (' + want.length + ' نوع)', fld && fld.opts && fld.opts.length);
 
   console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');
   process.exit(fails ? 1 : 0);
