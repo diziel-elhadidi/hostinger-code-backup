@@ -4731,8 +4731,10 @@ async function handle(req, res) {
     } }
   try { if (TILEDARK && TILEDARK.tryServe(req, res)) return; } catch (e) { console.error('tiledark:', e && e.message); }   // 2026-12-12 (test): /tiles/dark/z/x/y.png
   { const _pu0 = String(req.url || '/').split('?')[0];   // 2026-12-11: /supplier/ و/driver/ كانا 404 — والكود نفسه يرسل الناس إليهما (quotes.js:64، guide.js:27-40). والتحويل قبل بوابة النسخة التجريبية ليظهر من الخارج؛ والوجهة نفسها ما زالت محمية بالبوابة
-    // 2026-12-15 (main): /driver/ كان يذهب إلى /app/partner/ الذي 404 — صار يذهب إلى صفحة التحميل
-    if ((req.method === 'GET' || req.method === 'HEAD') && /^\/driver(\/|$)/.test(_pu0)) { res.writeHead(301, { Location: '/download', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); }
+    // UJ-DRIVER-08 (2026-12-22): /driver/ كان بيحوّل على /download — يعني اللينك اللي مع السواقين بيوديهم
+    // على صفحة تحميل، والشاشة الشغالة (فيها قبول الرحلة وكل أزرار المراحل) موجودة على «/» ومحدش بيوصلها.
+    // بقى يوجّه للويب الشغال. البوابة زي ما هي: السواق اللي مش قابض الرحلة لسه بياخد ٤٠٠ على أول مرحلة.
+    if ((req.method === 'GET' || req.method === 'HEAD') && /^\/driver(\/|$)/.test(_pu0)) { res.writeHead(302, { Location: '/', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); }
     // 2026-12-15 (main): /supplier/ كان يذهب إلى /app/partner/ الذي 404 — صار يذهب إلى صفحة التحميل مثل /driver/
     if ((req.method === 'GET' || req.method === 'HEAD') && /^\/supplier(\/|$)/.test(_pu0)) { res.writeHead(301, { Location: '/download', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); } }
   // APP-PRIVATE-SERVE 2026-12-10: ملفات الشاشات بتتسلم من Node بعد التحقق من كوكي dzops
