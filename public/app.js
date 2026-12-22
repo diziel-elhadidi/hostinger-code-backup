@@ -16208,7 +16208,13 @@ function glDraftPanel() {
       const badge = e.status === 'draft' ? 'مسودة' : e.status === 'pending' ? 'بانتظار الاعتماد' : e.status === 'reversed' ? 'معكوس' : 'مرحّل';
       const acts = h('span', { class: 'sp' });
       if (canWrite && e.status === 'draft') acts.append(
-        h('button', { class: 'btn sm gold', onclick: () => act(() => api('gl/entry/' + e.id + '/post', { method: 'POST' }), 'اترحّل القيد ' + e.no) }, 'ترحيل'),
+        h('button', { class: 'btn sm gold', onclick: async () => {   // UI-008: الترحيل نهائي — تأكيد بأرقام القيد قبل التنفيذ
+          const cr = (e.lines || []).reduce((a, l) => a + glNum(l.credit), 0);
+          const accsTxt = [...new Set((e.lines || []).map((l) => l.account_code).filter(Boolean))].join(' · ');
+          const okGo = await askConfirm('ترحيل القيد ' + e.no + '؟ مدين ' + fmtNum(dr, 2) + ' · دائن ' + fmtNum(cr, 2) + ' · الحسابات: ' + (accsTxt || '—') + ' — الترحيل نهائي، والرجوع بقيد عكسي بس.', 'رحّل نهائي', true);
+          if (!okGo) return;
+          return act(() => api('gl/entry/' + e.id + '/post', { method: 'POST' }), 'اترحّل القيد ' + e.no);
+        } }, 'ترحيل'),
         h('a', { class: 'btn ghost sm', href: '#/journal/new/' + e.id, style: 'margin-inline-start:6px' }, 'تعديل'),
         h('button', { class: 'btn ghost sm', style: 'margin-inline-start:6px', onclick: async () => { if (!await askConfirm('تحذف المسودة ' + e.no + '؟')) return; act(() => api('gl/entry/' + e.id + '/delete', { method: 'POST' }), 'حُذفت المسودة'); } }, 'حذف'));
       if (canWrite && e.status === 'pending') acts.append(h('button', { class: 'btn sm gold', onclick: () => act(() => api('gl/entry/' + e.id + '/post', { method: 'POST' }), 'اعتُمد القيد ' + e.no) }, 'اعتماد'));
