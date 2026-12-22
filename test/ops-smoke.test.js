@@ -24,8 +24,16 @@ if (!fs.existsSync(SMOKE)) { console.log('\nFAILED: مفيش smoke.js'); process
 function serve(handler) {
   return new Promise((resolve) => {
     const srv = http.createServer(handler);
+    // 2026-12-22: السكربت بيتقفل والسيرفر لسه فاتح مقبس keep-alive، فالسوكت بياخد ECONNRESET
+    // كحدث error مفيش حد ماسكه → العملية تقع بكود غير صفري من غير أي فحص فاشل. ده مش فشل تيست.
+    srv.on('connection', (s) => s.on('error', () => { }));
+    srv.on('clientError', (e, s) => { try { s.destroy(); } catch (x) { } });
     srv.listen(0, '127.0.0.1', () => resolve({ srv, port: srv.address().port }));
   });
+}
+function stop(srv) {
+  try { if (srv.closeAllConnections) srv.closeAllConnections(); } catch (e) { }
+  try { srv.close(); } catch (e) { }
 }
 
 // لازم async: السيرفر المحلي في نفس العملية، والـspawnSync كان بيقفل الحلقة فالطلب بيستنى للأبد
@@ -38,16 +46,26 @@ function run(port) {
 }
 
 (async function main() {
+  // 2026-12-22 (بوابة النشر): بعض بيئات الاستضافة بتمنع اتصال TCP على 127.0.0.1 — والسيرفر
+  // المحلي هنا هو موضوع التيست نفسه. نفس نمط test/_loopback.js المستخدم في wp06-projects.
+  // الفحوص الثابتة (الملف موجود · مفيش باسورد · بيغطي المسارات) بتتنفذ في كل الأحوال.
+  const LB = require('./_loopback');
+  const loopback = await LB.available();
+  if (!loopback) console.log(LB.skipMsg('اختبار الدخان — سيرفر محلي على 127.0.0.1'));
+
   // ---- ١) كل حاجة سليمة ----
   const good = await serve((req, res) => {
     if (req.url.startsWith('/api/version')) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ v: 'abc123', assets: 'abc123' })); }
     if (req.url.startsWith('/api/health')) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ ok: true, status: 'ok' })); }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end('<html><body>app</body></html>');
   });
-  let r = await run(good.port);
-  good.srv.close();
-  ok(r.status === 0, 'الموقع السليم: بيخرج بصفر', String(r.status) + ' ' + (r.stderr || '').slice(0, 80));
-  ok(/عدّى 5 من 5/.test(r.stdout || ''), 'بيعدّي الفحوص الخمسة', (r.stdout || '').split('\n').slice(-2).join(' / '));
+  let r = { status: null, stdout: '', stderr: '' };
+  if (loopback) {
+    r = await run(good.port);
+    ok(r.status === 0, 'الموقع السليم: بيخرج بصفر', String(r.status) + ' ' + (r.stderr || '').slice(0, 80));
+    ok(/عدّى 5 من 5/.test(r.stdout || ''), 'بيعدّي الفحوص الخمسة', (r.stdout || '').split('\n').slice(-2).join(' / '));
+  }
+  stop(good.srv);
 
   // ---- ٢) راوت API بيرجع HTML = فشل ----
   const bad = await serve((req, res) => {
@@ -55,15 +73,19 @@ function run(port) {
     if (req.url.startsWith('/api/health')) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"ok":true}'); }
     res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<html></html>');
   });
-  r = await run(bad.port);
-  bad.srv.close();
-  ok(r.status === 1, 'راوت API بيرجع HTML: بيخرج بـ1', String(r.status));
-  ok(/فشل عند: \/api\/version/.test(r.stdout || ''), 'بيقول «فشل عند» بالاسم', (r.stdout || '').split('\n').filter((l) => /فشل عند/.test(l)).join(''));
-  ok(/الرد مش JSON/.test(r.stdout || ''), 'بيوضّح إن الرد مش JSON');
+  if (loopback) {
+    r = await run(bad.port);
+    ok(r.status === 1, 'راوت API بيرجع HTML: بيخرج بـ1', String(r.status));
+    ok(/فشل عند: \/api\/version/.test(r.stdout || ''), 'بيقول «فشل عند» بالاسم', (r.stdout || '').split('\n').filter((l) => /فشل عند/.test(l)).join(''));
+    ok(/الرد مش JSON/.test(r.stdout || ''), 'بيوضّح إن الرد مش JSON');
+  }
+  stop(bad.srv);
 
   // ---- ٣) سيرفر واقف = فشل ----
-  r = await new Promise((resolve) => { execFile(process.execPath, [SMOKE, '--base', 'http://127.0.0.1:1'], { encoding: 'utf8', timeout: 60000 }, (err, stdout) => resolve({ status: err ? 1 : 0, stdout: stdout || '' })); });
-  ok(r.status === 1, 'سيرفر واقف: بيخرج بـ1', String(r.status));
+  if (loopback) {
+    r = await new Promise((resolve) => { execFile(process.execPath, [SMOKE, '--base', 'http://127.0.0.1:1'], { encoding: 'utf8', timeout: 60000 }, (err, stdout) => resolve({ status: err ? 1 : 0, stdout: stdout || '' })); });
+    ok(r.status === 1, 'سيرفر واقف: بيخرج بـ1', String(r.status));
+  }
 
   // ---- ٤) مفيش بيانات دخول في الملف ----
   const src = fs.readFileSync(SMOKE, 'utf8');
