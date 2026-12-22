@@ -1058,6 +1058,10 @@ function prepare(e, input, u, existing, opts = {}) {
     // العميل الجديد ليس شرطًا لاعتماد العرض: اعتماده بعد الموافقة على عرض السعر وقبل التشغيل (بياناته الكاملة تُطلب عند التشغيل وليس عند التسعير)
     const apv = 'approval' in out ? out.approval : (existing ? existing.approval : null);
     if (full.status === 'تم الاتفاق' && (!existing || existing.status !== 'تم الاتفاق') && apv === AP.PENDING) throw bad('العرض ما زال ينتظر موافقة الإدارة. بعد الموافقة يتحول إلى أمر شغل.');
+    // UJ-RC-PRICE (قرار محمد ٢٢ ديسمبر ٢٠٢٦): العرض غير المعتمد مايتعرضش للعميل من الأساس.
+    // قبل كده كان في منع على «تم الاتفاق» بس، فالعميل ياخد «تم إرسال عرض السعر» من غير رقم،
+    // والطلب يوصله قبل ما حد يعتمده.
+    if ('status' in out) { const _pv = require('./pricevis').sendBlocked({ approval: apv }, out.status); if (_pv.blocked) throw bad(_pv.message); }
   }
   if (e === 'operations' && !existing && 'status' in out && ['جاري التنفيذ','تم التحميل','في الطريق','تم التسليم','مقفلة مالياً'].includes(String(out.status))) { out.status = ''; }   // 2026-12-11 (EX-000027): النقلة الجديدة تُنشأ بلا حالة حتى يكتمل الاعتماد المزدوج — كان الإنشاء يمنحها «جاري التنفيذ» وهي غير معتمدة
   if (e === 'operations' && existing && !AP.isApproved(existing) && 'status' in out && out.status !== 'ملغاة' && out.status !== existing.status) {   // DEV-302: لا تنفيذ قبل اكتمال الاعتماد (كان «جاري التنفيذ» مستثنى)
