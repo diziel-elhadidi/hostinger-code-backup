@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93680,
+   "ui": 93790,
    "enum": 1
   },
   "counts": {
@@ -96515,6 +96515,556 @@
   "ui.93679": {
    "ar": "أنواع الشاحنات والمقطورات — ديزل",
    "en": "Truck and trailer types — Diziel",
+   "src": "ui"
+  },
+  "ui.93680": {
+   "ar": "أنواع الشاحنات: كل نوع وبيتناسب مع إيه",
+   "en": "Truck types: each type and what it suits",
+   "src": "ui"
+  },
+  "ui.93681": {
+   "ar": "الشاحنة بتتختار على نوع البضاعة ووزنها وطريقة التحميل. وكل شاحنة بتيجي بسائقها وبياناتها، والمراجعة بتحصل قبل الإسناد مش بعده.",
+   "en": "The truck is chosen on the cargo type, its weight and how it is loaded. Every truck comes with its driver and its data, and the review happens before assignment.",
+   "src": "ui"
+  },
+  "ui.93682": {
+   "ar": "الأنواع اللي بتظهر في الطلب",
+   "en": "The types that appear on the request",
+   "src": "ui"
+  },
+  "ui.93683": {
+   "ar": "بيتناسب مع",
+   "en": "It suits",
+   "src": "ui"
+  },
+  "ui.93684": {
+   "ar": "بضائع جافة محتاجة تحميل من الجنب",
+   "en": "Dry goods needing side loading",
+   "src": "ui"
+  },
+  "ui.93685": {
+   "ar": "بضائع معبأة محتاجة حماية",
+   "en": "Packed goods needing protection",
+   "src": "ui"
+  },
+  "ui.93686": {
+   "ar": "معدات وأحمال طويلة",
+   "en": "Equipment and long loads",
+   "src": "ui"
+  },
+  "ui.93687": {
+   "ar": "رمل وزلط ومواد بناء",
+   "en": "Sand, gravel and building materials",
+   "src": "ui"
+  },
+  "ui.93688": {
+   "ar": "بضائع مبردة أو مجمدة",
+   "en": "Chilled or frozen goods",
+   "src": "ui"
+  },
+  "ui.93689": {
+   "ar": "نقل الحاويات من وإلى المنافذ",
+   "en": "Container transport to and from ports",
+   "src": "ui"
+  },
+  "ui.93690": {
+   "ar": "معدات ثقيلة ومركبات",
+   "en": "Heavy equipment and vehicles",
+   "src": "ui"
+  },
+  "ui.93691": {
+   "ar": "السوائل",
+   "en": "Liquids",
+   "src": "ui"
+  },
+  "ui.93692": {
+   "ar": "نقل المركبات",
+   "en": "Moving vehicles",
+   "src": "ui"
+  },
+  "ui.93693": {
+   "ar": "أحمال صغيرة",
+   "en": "Small loads",
+   "src": "ui"
+  },
+  "ui.93694": {
+   "ar": "أحمال متوسطة",
+   "en": "Medium loads",
+   "src": "ui"
+  },
+  "ui.93695": {
+   "ar": "فرداني",
+   "en": "Single-axle",
+   "src": "ui"
+  },
+  "ui.93696": {
+   "ar": "أحمال خفيفة",
+   "en": "Light loads",
+   "src": "ui"
+  },
+  "ui.93697": {
+   "ar": "رأس",
+   "en": "Head",
+   "src": "ui"
+  },
+  "ui.93698": {
+   "ar": "قاطرة تسحب مقطورة",
+   "en": "A tractor pulling a trailer",
+   "src": "ui"
+  },
+  "ui.93699": {
+   "ar": "ديل",
+   "en": "Dell",
+   "src": "ui"
+  },
+  "ui.93700": {
+   "ar": "نقل مسافات قصيرة",
+   "en": "Short-distance transport",
+   "src": "ui"
+  },
+  "ui.93701": {
+   "ar": "تحميل وتنزيل المعدات",
+   "en": "Loading and unloading equipment",
+   "src": "ui"
+  },
+  "ui.93702": {
+   "ar": "بتتحدد مع فريق التشغيل",
+   "en": "Set with the operations team",
+   "src": "ui"
+  },
+  "ui.93703": {
+   "ar": "السائق والمراجعة قبل الإسناد",
+   "en": "The driver and the review before assignment",
+   "src": "ui"
+  },
+  "ui.93704": {
+   "ar": "الشاحنة بتشتغل بسائق تابع لمورد أو مالك عربية. بيانات السائق ومستندات الشاحنة بتراجع قبل ما الرحلة تتسند، عشان اللي يتحرك يبقى معروف ومستنداته سليمة.",
+   "en": "The truck runs with a driver belonging to a supplier or a truck owner. The driver's data and the truck's documents are reviewed before the trip is assigned, so that",
+   "src": "ui"
+  },
+  "ui.93705": {
+   "ar": "بيانات السائق بتراجع قبل الإسناد",
+   "en": "The driver's data is reviewed before assignment",
+   "src": "ui"
+  },
+  "ui.93706": {
+   "ar": "مستندات الشاحنة والمقطورة بتراجع معاها",
+   "en": "The truck and trailer documents are reviewed with it",
+   "src": "ui"
+  },
+  "ui.93707": {
+   "ar": "نوع الشاحنة والمقطورة بيتكتبوا في العرض والبوليصة",
+   "en": "The truck and trailer types are written on the quote and the waybill",
+   "src": "ui"
+  },
+  "ui.93708": {
+   "ar": "إزاي تختار",
+   "en": "How to choose",
+   "src": "ui"
+  },
+  "ui.93709": {
+   "ar": "مش لازم تختار النوع بنفسك: اكتب البضاعة ووزنها ومكان التحميل، والحاسبة والمراجعة هي اللي بتطلع نوع العربية المناسب.",
+   "en": "You do not have to pick the type yourself: write the cargo, its weight and the loading place, and the calculator and the review work out the right truck type.",
+   "src": "ui"
+  },
+  "ui.93710": {
+   "ar": "مثال: المستخدم فقد الموبايل والأكواد",
+   "en": "e.g. the user lost the phone and the codes",
+   "src": "ui"
+  },
+  "ui.93711": {
+   "ar": "ديزل — التحقق من بوليصة الشحن",
+   "en": "Diziel — waybill verification",
+   "src": "ui"
+  },
+  "ui.93712": {
+   "ar": "التحقق من بوليصة الشحن · Bill of lading verification",
+   "en": "Waybill verification · Bill of lading verification",
+   "src": "ui"
+  },
+  "ui.93713": {
+   "ar": "التحقق من بوليصة",
+   "en": "Verify a waybill",
+   "src": "ui"
+  },
+  "ui.93714": {
+   "ar": "اكتب كود التحقق المطبوع على البوليصة (أو اللي وصلك في رسالة). بنقولك البوليصة موجودة، ورقم نسختها، وهل هي أحدث نسخة.",
+   "en": "Enter the verification code printed on the waybill (or the one you received in a message). We tell you the waybill exists, its version number, and whether it is the latest version.",
+   "src": "ui"
+  },
+  "ui.93715": {
+   "ar": "مثال: AB12CD34",
+   "en": "e.g. AB12CD34",
+   "src": "ui"
+  },
+  "ui.93716": {
+   "ar": "تذكرة الميزان — مطابقة كمية التحميل والتفريغ",
+   "en": "The weighbridge ticket — matching the loading and unloading quantity",
+   "src": "ui"
+  },
+  "ui.93717": {
+   "ar": "شروط قبول المرشح — ديزل",
+   "en": "Candidate acceptance conditions — Diziel",
+   "src": "ui"
+  },
+  "ui.93718": {
+   "ar": "شروط قبول المرشح",
+   "en": "Candidate acceptance conditions",
+   "src": "ui"
+  },
+  "ui.93719": {
+   "ar": "الافتراضي: مفيش شرط مانع مفعّل",
+   "en": "Default: no blocking condition is enabled",
+   "src": "ui"
+  },
+  "ui.93720": {
+   "ar": "فحص مرشح",
+   "en": "Check a candidate",
+   "src": "ui"
+  },
+  "ui.93721": {
+   "ar": "رقم طلب التسجيل",
+   "en": "The registration request number",
+   "src": "ui"
+  },
+  "ui.93722": {
+   "ar": "شرط جديد",
+   "en": "A new condition",
+   "src": "ui"
+  },
+  "ui.93723": {
+   "ar": "تصنيف المورد",
+   "en": "The supplier classification",
+   "src": "ui"
+  },
+  "ui.93724": {
+   "ar": "كل التصنيفات",
+   "en": "All classifications",
+   "src": "ui"
+  },
+  "ui.93725": {
+   "ar": "مورد عام (أسطول)",
+   "en": "A general supplier (fleet)",
+   "src": "ui"
+  },
+  "ui.93726": {
+   "ar": "مزود خدمة",
+   "en": "A service provider",
+   "src": "ui"
+  },
+  "ui.93727": {
+   "ar": "المقارنة",
+   "en": "The comparison",
+   "src": "ui"
+  },
+  "ui.93728": {
+   "ar": "أضف الشرط",
+   "en": "Add the condition",
+   "src": "ui"
+  },
+  "ui.93729": {
+   "ar": "مثال 12",
+   "en": "e.g. 12",
+   "src": "ui"
+  },
+  "ui.93730": {
+   "ar": "اسم المستند أو الرقم",
+   "en": "The document name or number",
+   "src": "ui"
+  },
+  "ui.93731": {
+   "ar": "تظهر في رسالة الرفض",
+   "en": "It appears in the rejection message",
+   "src": "ui"
+  },
+  "ui.93732": {
+   "ar": "تعليم المحادثة غير مقروءة",
+   "en": "Mark the conversation unread",
+   "src": "ui"
+  },
+  "ui.93733": {
+   "ar": "تفعيل إشعارات المحادثة",
+   "en": "Turn on conversation notifications",
+   "src": "ui"
+  },
+  "ui.93734": {
+   "ar": "الثيم: غامق",
+   "en": "Theme: dark",
+   "src": "ui"
+  },
+  "ui.93735": {
+   "ar": "الرسائل تصل إلى السائق والعميل والأوبريشن — لهذه الأطراف فقط. والصور والمستندات تُحفظ كدليل.",
+   "en": "Messages reach the driver, the client and operations — those parties only. Photos and documents are kept as evidence.",
+   "src": "ui"
+  },
+  "ui.93736": {
+   "ar": "موقعي",
+   "en": "My location",
+   "src": "ui"
+  },
+  "ui.93737": {
+   "ar": "بحث في المحادثة",
+   "en": "Search the conversation",
+   "src": "ui"
+  },
+  "ui.93738": {
+   "ar": "خيارات",
+   "en": "Options",
+   "src": "ui"
+  },
+  "ui.93739": {
+   "ar": "ابحث في المحادثة…",
+   "en": "Search the conversation…",
+   "src": "ui"
+  },
+  "ui.93740": {
+   "ar": "إغلاق البحث",
+   "en": "Close the search",
+   "src": "ui"
+  },
+  "ui.93741": {
+   "ar": "النزول لآخر رسالة",
+   "en": "Go to the last message",
+   "src": "ui"
+  },
+  "ui.93742": {
+   "ar": "إلغاء الرد",
+   "en": "Cancel the reply",
+   "src": "ui"
+  },
+  "ui.93743": {
+   "ar": "إرفاق",
+   "en": "Attach",
+   "src": "ui"
+  },
+  "ui.93744": {
+   "ar": "سجل القرارات — ديزل",
+   "en": "Decisions log — Diziel",
+   "src": "ui"
+  },
+  "ui.93745": {
+   "ar": "→ رجوع لسجل البنود",
+   "en": "→ Back to the items log",
+   "src": "ui"
+  },
+  "ui.93746": {
+   "ar": "تحميل…",
+   "en": "Loading…",
+   "src": "ui"
+  },
+  "ui.93747": {
+   "ar": "الوضع",
+   "en": "Status",
+   "src": "ui"
+  },
+  "ui.93748": {
+   "ar": "ابحث في نص القرار أو الكود…",
+   "en": "Search the decision text or the code…",
+   "src": "ui"
+  },
+  "ui.93749": {
+   "ar": "سجل البنود — ديزل",
+   "en": "Items log — Diziel",
+   "src": "ui"
+  },
+  "ui.93750": {
+   "ar": "← رجوع للداشبورد",
+   "en": "← Back to the dashboard",
+   "src": "ui"
+  },
+  "ui.93751": {
+   "ar": "سجل البنود",
+   "en": "Items log",
+   "src": "ui"
+  },
+  "ui.93752": {
+   "ar": "الخارجية",
+   "en": "External",
+   "src": "ui"
+  },
+  "ui.93753": {
+   "ar": "لينك الدليل",
+   "en": "The evidence link",
+   "src": "ui"
+  },
+  "ui.93754": {
+   "ar": "التحويل لـ«خلص» محتاج مراجعة كاملة (مين راجع + التاريخ + دليل المراجعة) — القاعدة مفعّلة في قاعدة البيانات نفسها.",
+   "en": "Moving to «done» needs a full review (who reviewed + the date + the review evidence) — the rule is enforced in the database itself.",
+   "src": "ui"
+  },
+  "ui.93755": {
+   "ar": "مين راجع",
+   "en": "Reviewed by",
+   "src": "ui"
+  },
+  "ui.93756": {
+   "ar": "دليل المراجعة",
+   "en": "Review evidence",
+   "src": "ui"
+  },
+  "ui.93757": {
+   "ar": "ابحث في البند أو الرقم…",
+   "en": "Search the item or the number…",
+   "src": "ui"
+  },
+  "ui.93758": {
+   "ar": "اسم المراجع",
+   "en": "The reviewer's name",
+   "src": "ui"
+  },
+  "ui.93759": {
+   "ar": "لينك أو مرجع المراجعة",
+   "en": "The review link or reference",
+   "src": "ui"
+  },
+  "ui.93760": {
+   "ar": "سجل الأعطال — ديزل",
+   "en": "Fault log — Diziel",
+   "src": "ui"
+  },
+  "ui.93761": {
+   "ar": "عطل جديد",
+   "en": "A new fault",
+   "src": "ui"
+  },
+  "ui.93762": {
+   "ar": "نوع العطل",
+   "en": "The fault type",
+   "src": "ui"
+  },
+  "ui.93763": {
+   "ar": "سجّل العطل",
+   "en": "Record the fault",
+   "src": "ui"
+  },
+  "ui.93764": {
+   "ar": "الأعطال المسجلة",
+   "en": "Recorded faults",
+   "src": "ui"
+  },
+  "ui.93765": {
+   "ar": "اتركها فاضية لو مش مقيّم",
+   "en": "Leave it empty if not rated",
+   "src": "ui"
+  },
+  "ui.93766": {
+   "ar": "شاشة المدير — ديزل",
+   "en": "Manager screen — Diziel",
+   "src": "ui"
+  },
+  "ui.93767": {
+   "ar": "شاشة المدير",
+   "en": "Manager screen",
+   "src": "ui"
+  },
+  "ui.93768": {
+   "ar": "اعرض الفترة",
+   "en": "Show the period",
+   "src": "ui"
+  },
+  "ui.93769": {
+   "ar": "ملخص الفريق",
+   "en": "The team summary",
+   "src": "ui"
+  },
+  "ui.93770": {
+   "ar": "تقاريره (الفترة المختارة)",
+   "en": "Their reports (the chosen period)",
+   "src": "ui"
+  },
+  "ui.93771": {
+   "ar": "نقلات جارية",
+   "en": "Trips running",
+   "src": "ui"
+  },
+  "ui.93772": {
+   "ar": "الإنتاجية",
+   "en": "Productivity",
+   "src": "ui"
+  },
+  "ui.93773": {
+   "ar": "فريقي",
+   "en": "My team",
+   "src": "ui"
+  },
+  "ui.93774": {
+   "ar": "خلصت (30 يوم)",
+   "en": "Completed (30 days)",
+   "src": "ui"
+  },
+  "ui.93775": {
+   "ar": "متابعة فريقه",
+   "en": "Following up their team",
+   "src": "ui"
+  },
+  "ui.93776": {
+   "ar": "الأعضاء اللي محتاجين وقفة: مهام متأخرة، أو مفيش حركة منهم الشهر ده، أو مفيش أي نشاط مسجّل.",
+   "en": "The members who need attention: overdue tasks, no movement from them this month, or no recorded activity.",
+   "src": "ui"
+  },
+  "ui.93777": {
+   "ar": "تفويض وقت الغياب",
+   "en": "Leave-of-absence delegation",
+   "src": "ui"
+  },
+  "ui.93778": {
+   "ar": "المفوَّض له",
+   "en": "Delegated to",
+   "src": "ui"
+  },
+  "ui.93779": {
+   "ar": "سجّل التفويض",
+   "en": "Record the delegation",
+   "src": "ui"
+  },
+  "ui.93780": {
+   "ar": "النطاقات",
+   "en": "The scopes",
+   "src": "ui"
+  },
+  "ui.93781": {
+   "ar": "سفر / إجازة",
+   "en": "Travel / leave",
+   "src": "ui"
+  },
+  "ui.93782": {
+   "ar": "هذه الصفحة تعرض حركة الشاحنة والمراحل فقط — بدون أي بيانات شخصية.",
+   "en": "This page shows only the truck's movement and the stages — with no personal data.",
+   "src": "ui"
+  },
+  "ui.93783": {
+   "ar": "لازم توافق على شروط الخدمة الأول",
+   "en": "You must accept the terms of service first",
+   "src": "ui"
+  },
+  "ui.93784": {
+   "ar": "جاري التسجيل…",
+   "en": "Registering…",
+   "src": "ui"
+  },
+  "ui.93785": {
+   "ar": "بعتنالك كود تأكيد على",
+   "en": "We sent you a confirmation code to",
+   "src": "ui"
+  },
+  "ui.93786": {
+   "ar": "كروت الوكلاء",
+   "en": "Agent cards",
+   "src": "ui"
+  },
+  "ui.93787": {
+   "ar": "شغل مفتوح",
+   "en": "Open work",
+   "src": "ui"
+  },
+  "ui.93788": {
+   "ar": "لا شيء متوقف على أي وكيل الآن.",
+   "en": "Nothing is blocked on any agent right now.",
+   "src": "ui"
+  },
+  "ui.93789": {
+   "ar": "لا حركة على الوكلاء بعد.",
+   "en": "No movement on the agents yet.",
    "src": "ui"
   }
  }
