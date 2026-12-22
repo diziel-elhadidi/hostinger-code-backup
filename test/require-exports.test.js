@@ -111,14 +111,7 @@ function scanTestFile(abs) {
 for (const f2 of fs.readdirSync(TEST_DIR)) if (/\.(js|cjs)$/.test(f2) && f2 !== 'require-exports.test.js') scanTestFile(path.join(TEST_DIR, f2));
 // استثناءات صريحة — كل واحد بسبب مكتوب. الهدف: العدد ينزل، مفيش جديد بيتسرّب.
 const tAllowed = [
-  { mod: '../retentionrules', prop: 'dueList', why: 'موديول retentionrules اتشال من الشجرة؛ التيست test/retentionrules.test.cjs بقي يتيم — بيتشال عند صاحبه (مسجّل في ops/NOTES.md).' },
-  { mod: '../retentionrules', prop: 'plan', why: 'نفس السبب: موديول اتشال والتيست فضل.' },
-  { mod: '../retentionrules', prop: 'cutoff', why: 'نفس السبب: موديول اتشال والتيست فضل.' },
-  { mod: '../viewlog', prop: 'ensure', why: 'viewlog.js اتشال في caa3b8ac ككود ميت، وUJ-SC-06 رجّعه بنسخة تانية (044bf354) من غير ensure. التيست .cjs ده نسخة قديمة — النسخة الحية test/uj-sc-06.test.js عند صاحب UJ-SC-06.' },
-  { mod: '../viewlog', prop: 'note', why: 'نفس السبب: نسخة التيست القديمة.' },
-  { mod: '../viewlog', prop: 'recent', why: 'نفس السبب: نسخة التيست القديمة.' },
-  { mod: '../viewlog', prop: 'byUser', why: 'نفس السبب: نسخة التيست القديمة.' },
-];
+];   // فاضية عن قصد: مفيش استثناء بلا سبب. أي إضافة سطر بيظهر في الـdiff.
 const tReal = tProblems.filter((p) => !tAllowed.some((a) => a.mod === p.mod && a.prop === p.prop));
 H.ok('فحص التيستات: نداءات كفاية', tChecked > 20, 'testChecked=' + tChecked);
 H.ok('كل نداء في التيستات على دالة متصدّرة (والموديول موجود)', tReal.length === 0, tReal.slice(0, 10).map((p) => p.file + ' → ' + p.mod + '.' + p.prop + (p.missingModule ? ' [الموديول مش موجود]' : '')).join(' | '));
