@@ -10285,7 +10285,7 @@ function stageEventsPanel(row) {
       // وشرط الديبوزيت أولها بأرقامه. الاستثناء للمسؤول المالي بس (money_boss) بسبب ٥ حروف على الأقل.
       function moveGateBox(row, mv, reload) {
         const MG = window.dzMoveGate || null;
-        const st = MG ? MG.state(mv, (S.meta && S.meta.user) || {}) : { blocked: !mv.can_move, ordered: mv.conditions || [], deposit_line: null, show_override: false, warn_notice: null, blockers: mv.blockers || [], can_move: !!mv.can_move };
+        const st = MG ? MG.state(mv, (S.meta && S.meta.user) || {}) : { blocked: !mv.can_move, ordered: mv.conditions || [], deposit_line: null, show_override: false, warn_notice: null, off_notice: mv.deposit_mode === 'off' ? 'بوابة الديبوزيت متوقفة' : null, blockers: mv.blockers || [], can_move: !!mv.can_move };
         const msg = h('div', { class: 'err', style: 'display:none;margin-top:8px' });
         const showErr = (t) => { msg.textContent = String(t || ''); msg.style.display = 'block'; };
         const doMove = async (overrideReason) => {
@@ -10312,6 +10312,7 @@ function stageEventsPanel(row) {
         return h('div', { class: 'panel', style: 'margin:0 0 10px;border:1px solid ' + (st.blocked ? '#F3C08B' : '#9AD0A8') },
           h('b', {}, st.blocked ? ('التحرك للتحميل مش متاح — ' + (st.blockers || []).length + ' شرط ناقص') : 'النقلة جاهزة للتحرك للتحميل'),
           st.warn_notice ? h('div', { style: 'margin-top:6px;padding:6px 8px;border-radius:6px;background:#FFF4CE;color:#7A5B00;font-size:13px' }, st.warn_notice) : null,
+          st.off_notice ? h('div', { class: 'muted', style: 'margin-top:6px;font-size:12px' }, st.off_notice) : null,
           h('div', { style: 'margin-top:6px;display:grid;gap:4px' }, rows),
           h('div', { class: 'dz-acts', style: 'margin-top:8px' }, moveBtn, ovBtn,
             (!st.show_override && st.blocked) ? h('span', { class: 'muted', style: 'font-size:12px' }, st.override_hint || 'الاستثناء من مسؤول مالي') : null),
