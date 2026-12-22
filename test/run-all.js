@@ -2,13 +2,22 @@
 // يشغّل كل اختبارات test/*.test.js ورا بعض ويطبع عدد النجاح لكل ملف. خروج 0 بس لو الكل نجح.
 //   node test/run-all.js
 // documents.test.js يعمل كتدريب: يجب تشغيله من نسخة الكود داخل domains/test.diziel.app/ (وإلا يرجع كود 2 ويُعدّ «متخطّى» لا نجاحًا).
+// 2026-12-22 (أمر main): SKIP مش نجاح. المسار الغلط = فشل صريح، وصفر فحوص = فشل صريح.
+// قبل كده كان المسار الغلط بيطبع «SKIP الكل» ويخرج 0 — فـ«التيستات خضرا» كانت معناها «ولا فحص اتشغّل».
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;
 const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
-if (!path.resolve(dir, '..').startsWith(DRILL_ROOT + '/')) { console.log('SKIP الكل: شغّل من نسخة الكود جوه ' + DRILL_ROOT + ' (envguard بيمنع أي مكان تاني)'); process.exit(0)  /* 2026-12-18 (أمر main): skip مش فشل */; }
-let bad = 0; const rows = [];
+
+// (١) المسار الغلط: الفحوص ما بتشتغلش أصلًا، فده خطأ مش تخطّي.
+if (!path.resolve(dir, '..').startsWith(DRILL_ROOT + '/')) {
+  console.error('FAIL: مسار غلط — شغّل من نسخة الكود جوه ' + DRILL_ROOT + ' (envguard بيمنع أي مكان تاني).');
+  console.error('FAIL: ده مش SKIP — صفر فحص اتشغّل، فمفيش أي نتيجة تتحسب.');
+  process.exit(1);
+}
+
+let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = [];
 for (const f of files) {
   // كل اختبار ياخد DATA_DIR تدريب لوحده (restore-drill-<اسم> + .drill) وبيتمسح بعده
   const dd = path.join(DRILL_ROOT, 'restore-drill-t' + Math.random().toString(36).slice(2, 8)); fs.mkdirSync(dd, { recursive: true }); fs.writeFileSync(path.join(dd, '.drill'), '');
@@ -16,10 +25,23 @@ for (const f of files) {
   try { fs.rmSync(dd, { recursive: true, force: true }); } catch (e) {}
   const out = (r.stdout || '') + (r.stderr || '');
   const pass = (out.match(/✓/g) || []).length; const fail = (out.match(/✗/g) || []).length;
+  checks += pass + fail;
   const status = r.status === 0 ? 'OK' : r.status === 2 ? 'SKIP' : 'FAIL';
+  if (status === 'SKIP') skipped++;
+  if (status === 'OK') okFiles++;
   if (status === 'FAIL') bad++;
-  rows.push(`${status.padEnd(5)} ${f.padEnd(28)} ✓${pass} ✗${fail}`);
+  rows.push(`${status.padEnd(5)} ${f.padEnd(34)} ✓${pass} ✗${fail}`);
   if (status !== 'OK') console.log(out.split('\n').filter((l) => /✗|FAILED|SKIP|Error/.test(l)).slice(0, 8).join('\n'));
 }
 console.log('\n' + rows.join('\n'));
-process.exit(bad ? 1 : 0);
+console.log(`\nTOTAL checks=${checks} ok_files=${okFiles} skipped_files=${skipped} failed_files=${bad} of ${files.length}`);
+
+// (٢) صفر فحص = مفيش دليل. فشل صريح بدل «كله تمام».
+if (checks === 0) {
+  console.error('FAIL: لم يُشغَّل أي فحص — ' + files.length + ' ملف، كلهم SKIP أو بلا فحوص.');
+  process.exit(1);
+}
+if (bad) process.exit(1);
+// (٣) التخطّي بسبب شرط مش متحقق = تحذير، مش نجاح ومش فشل.
+if (skipped) console.log('WARN: ' + skipped + ' ملف متخطّى (شرط مش متحقق) — مش فشل، بس مش دليل برضه.');
+process.exit(0);
