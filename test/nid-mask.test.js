@@ -44,5 +44,10 @@ const hasNidCol = (bS.head || []).some((h) => /قومي|سجل/.test(String(h)))
 ok(hasNidCol && !flat(bS).includes(NID), '٩) CSV لغير الأدمن مفيهوش الرقم كامل', 'col=' + hasNidCol + ' rows=' + (bS.body || []).length + ' ' + _ins);
 ok(hasNidCol && flat(bA).includes(NID), '١٠) CSV للأدمن فيه الرقم كامل', 'rowsA=' + (bA.body || []).length);
 
+// ٤) المستند الرسمي: صاحب الرقم كامل · شخص تاني في نفس المستند مقنّع (قرار محمد 222124503)
+const docRow = { code: 'DRV-NID-T', national_id: NID };
+ok(NG.official(docRow, { username: 'drv-own', party: 'DRV-NID-T', role: 'driver' }) === NID, '١١) صاحب المستند بيشوف رقمه كامل');
+ok(NG.official(docRow, { username: 'cli-other', party: 'CL-OTHER', role: 'client' }) === MASKED, '١٢) شخص تاني في نفس المستند مقنّع');
+
 console.log((bad ? 'FAIL' : 'OK') + ' nidmask — ' + (n - bad) + '/' + n);
 process.exit(bad ? 1 : 0);
