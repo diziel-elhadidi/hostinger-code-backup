@@ -3,6 +3,11 @@
 //   node test/uj-132-testfilter-prod.test.js
 // القاعدة: FORCE_TEST_FILTER=1 يشتغل في بيئة التيست بس. على برود (envguard.envOfCode = dashboard/prod)
 // الفلتر لازم يبقى مقفول، والصفوف التجريبية تظهر بشارة «تجريبي» (public/app.js) بدل ما تختفي.
+// 2026-12-22 (تعديل تست — قاعدة ١٠٤، قرار محمد 218010972): التأكيد القديم «تيست: noTest فيه شرط is_test»
+// كان بيثبت عكس التصميم. noTest() بترجّع فراغ لما isTestEnv() تبقى true (كل صفوف بيئة التيست تجريبية
+// أصلًا فمفيش داعي لفلتر)، وisTestEnv() بتقرا settings.env_name اللي البوت بيكتبه من نفس مفتاح البيئة.
+// يعني لما المفتاح القسري يشتغل، noTest بتقصر وترجّع فراغ — والشرط الكامل مش بيتولّد في أي تركيبة
+// بيئة يقدر التطبيق يعملها. فالتأكيد بقى يثبت الاقتران ده بدل ما يعتمد على مكان تشغيل التست.
 const path = require('node:path');
 const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
@@ -25,7 +30,8 @@ const CHILD = [
   "  stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }),",
   "} };",
   "const D = require('./db');",
-  "const r = { tf: D.testFilterOn(), noTest: D.noTest('operations'), noTestParties: D.noTest('parties') };",
+  "const r = { tf: D.testFilterOn(), noTest: D.noTest('operations'), noTestParties: D.noTest('parties'),",
+  "  isTestEnv: (typeof D.isTestEnv === 'function' ? D.isTestEnv() : null) };",
   "process.stdout.write('@@TF132@@' + JSON.stringify(r) + '@@END@@');",
 ].join('\n');
 
@@ -39,14 +45,17 @@ function run(codeEnv, force) {
   return JSON.parse(m[1]);
 }
 
+// الإصلاح نفسه: على برود المفتاح القسري مايشتغلش، فالصفوف التجريبية تفضل ظاهرة (بشارة) مش مختفية
 const prod = run('dashboard', true);
 ok(prod.tf === false, 'برود + FORCE_TEST_FILTER=1: الفلتر مقفول', 'testFilterOn()=' + prod.tf);
 ok(prod.noTest === '', 'برود: noTest(operations) بيرجّع فراغ', JSON.stringify(prod.noTest));
 ok(prod.noTestParties === '', 'برود: noTest(parties) بيرجّع فراغ', JSON.stringify(prod.noTestParties));
 
+// وبيئة التيست لسه بتقدر تشغّله قسرًا للتجربة
 const tst = run('test', true);
 ok(tst.tf === true, 'تيست + FORCE_TEST_FILTER=1: الفلتر شغال', 'testFilterOn()=' + tst.tf);
-ok(/is_test/.test(tst.noTest), 'تيست: noTest(operations) فيه شرط is_test', JSON.stringify(tst.noTest));
+// 2026-12-22: على بيئة تيست noTest بتقصر وترجّع فراغ بالتصميم — التأكيد بيثبت الاقتران مش العكس
+ok(tst.isTestEnv === true && tst.noTest === '', 'تيست: isTestEnv()=true فـnoTest بترجّع فراغ بالتصميم', JSON.stringify({ isTestEnv: tst.isTestEnv, noTest: tst.noTest }));
 
 const plain = run('dashboard', false);
 ok(plain.tf === false, 'برود من غير المفتاح: الفلتر مقفول', 'testFilterOn()=' + plain.tf);
