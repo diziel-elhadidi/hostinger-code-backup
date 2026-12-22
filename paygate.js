@@ -21,7 +21,9 @@ function mode() {
   let v = '';
   try { v = String((D.getSettings() || {})[KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
   if (!MODES.includes(v)) v = String(process.env.LOAD_PAY_GATE_MODE || '').trim().toLowerCase();
-  return MODES.includes(v) ? v : DEF_MODE;
+  if (MODES.includes(v)) { require('./setaudit').noteSet(KEY); return v; }
+  require('./setaudit').noteFallback(KEY, DEF_MODE);   // الافتراضي مقصود — بس بيتسجل مرة عشان يبان
+  return DEF_MODE;
 }
 
 // UJ-DEP-26 (2026-12-20): بوابة الديبوزيت قبل **التحرك للتحميل** (مرحلة ٥) — مفيش تحرك قبل العربون.
@@ -30,7 +32,9 @@ function moveMode() {
   let v = '';
   try { v = String((D.getSettings() || {})[MOVE_KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
   if (!MODES.includes(v)) v = String(process.env.MOVE_PAY_GATE_MODE || '').trim().toLowerCase();
-  return MODES.includes(v) ? v : DEF_MODE;
+  if (MODES.includes(v)) { require('./setaudit').noteSet(MOVE_KEY); return v; }
+  require('./setaudit').noteFallback(MOVE_KEY, DEF_MODE);
+  return DEF_MODE;
 }
 
 // المتحصل المعتمد على النقلة (بعملة حساب العميل على النقلة)
@@ -45,7 +49,7 @@ function paidFor(comp, opCode) {
       " WHERE type='تحصيل من عميل' AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')='معتمد'" +
       " AND (operation=? OR (offer=? AND COALESCE(operation,'')=''))"
     ).all(opCode, o.offer || '');
-  } catch (e) { rows = []; }
+  } catch (e) { require('./gatefail').throwGate('paygate.paidFor', e, { op: String(opCode || '') }); }   // كان rows = []: «مفيش مستحقات» = البوابة تعدي
   let own = 0, offerLevel = 0;
   for (const r of rows) {
     if (K.curOf(r.currency) !== cur) continue;
