@@ -13405,6 +13405,13 @@
     "notnull": 0,
     "dflt": null,
     "pk": 0
+   },
+   {
+    "name": "stage",
+    "type": "INTEGER",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
    }
   ],
   "external_trips": [
@@ -19114,6 +19121,13 @@
    {
     "name": "review_note",
     "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
+    "name": "stage",
+    "type": "INTEGER",
     "notnull": 0,
     "dflt": null,
     "pk": 0

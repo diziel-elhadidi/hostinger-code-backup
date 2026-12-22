@@ -702,6 +702,8 @@ function insert(e, obj, user) {
   // WP-09 (TRIP-01/TRIP-15): سجل المراحل — حدث المرحلة ١ (الطلب) عند إنشاء العرض، ونقله على النقلة أول ما تتفتح من العرض
   if (e === 'offers') { try { require('./stages').offerRequest(code, user); } catch (err) { console.error('stages.offerRequest:', err && err.message); } }
   if (e === 'operations') { try { require('./stages').tripCreated(code); } catch (err) { console.error('stages.tripCreated:', err && err.message); } }
+  // توقيت المراحل (TRIP-01…15): المصروف أو القيد المالي بيتربط بالمرحلة اللي سبّبه، والعمود ما بيتغيّرش بعدها
+  if (e === 'expenses' || e === 'ledger') { try { require('./stagetiming').attach(e, code, obj); } catch (err) { console.error('stagetiming.attach:', err && err.message); } }
   bump(); audit(user, 'create', e, code, obj); alog({ action: 'create', entity: e, entity_id: code, after: obj, username: (user && typeof user === 'object') ? (user.username || user.name || null) : (user || null) }); return code;
 }
 const DIFF_STATE = /^(status|approval|review|state|role|scope|paid|settled|client_ok|driver_ok|owner_ok|weigh_state|paper_waybill_status|need_waybill|waybill_status|unit|unit_review|close_criteria|proof_kind|sec_level|sec_sensitive)$/i;
