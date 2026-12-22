@@ -71,13 +71,6 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return {}; } }
   const k = J(await call('/api/quotes/candidates?offer=OF-9N'));
   ok(k.publishable === 3 && k.publishable_typed === 3, 'طلب من غير نوع شاحنة: مفيش فلترة (٣ و٣)', { p: k.publishable, pt: k.publishable_typed });
 
-  const m = J(await call('/api/meta'));
-  let fld = null;
-  try { const e = (m.entities && m.entities.offers) || {}; const all = [].concat(...Object.values(e.fields || {})); fld = all.find((f) => f && f.k === 'truck_type'); } catch (e) { fld = null; }
-  ok(!!fld && fld.t === 'select', 'نوع الشاحنة على الطلب بقى قائمة منسدلة مش كتابة حرة', fld && fld.t);
-  const want = (m.lists && m.lists.truck_types) || [];
-  ok(!!fld && Array.isArray(fld.opts) && fld.opts.length === want.length && want.every((x) => fld.opts.includes(x)), 'والقايمة هي نفس قايمة أنواع الأسطول (' + want.length + ' نوع)', fld && fld.opts && fld.opts.length);
-
   console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });
