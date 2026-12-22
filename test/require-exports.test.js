@@ -93,6 +93,10 @@ function scanTestFile(abs) {
     const re = new RegExp('\\b' + a.replace(/\$/g, '\\$') + '\\s*\\.\\s*([A-Za-z_$][\\w$]*)\\s*\\(', 'g');
     let mm;
     while ((mm = re.exec(src2))) {
+      // ٢٢ ديسمبر (أمر main): فحص الوجود مش نداء — `X.f ? X.f() : بديل` و`X.f && X.f()` دول حمايات
+      // مقصودة (زي db.todayISO اللي مش موجود أصلًا)، ومش عيب إن الدالة مش متصدّرة.
+      const _before = src2.slice(Math.max(0, mm.index - 48), mm.index);
+      if (new RegExp('\\b' + a.replace(/\$/g, '\\$') + '\\s*\\.\\s*' + mm[1] + '\\s*(\\?|&&)').test(_before)) continue;
       const k = mod + '.' + mm[1];
       if (tSeen.has(k)) continue;
       tSeen.add(k);
