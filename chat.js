@@ -403,6 +403,8 @@ function gUnread(g, uid, from) {
   D.db.prepare('INSERT INTO trip_chat_read(op,user_id,last_id,at) VALUES(?,?,?,?) ON CONFLICT(op,user_id) DO UPDATE SET last_id=MIN(last_id,excluded.last_id), at=excluded.at').run(gkey(g), uid, Math.max(0, start - 1), D.now());
   return { from: start, cleared: n };
 }
+// UJ-CHAT-CLOSE: الحالات اللي بتقفل المحادثة على الأطراف (التشغيل لسه بيكتب)
+const CLOSED_STATES = ['مقفلة مالياً', 'ملغاة'];
 // القنوات الثابتة في كل رحلة: قناة الرحلة + قناة العميل والوكيل (من غير السواق)
 const CHANNELS = [
   { kind: 'trip', name: 'قناة الرحلة', roles: ['driver', 'client', 'ops', 'sales'] },
@@ -718,6 +720,12 @@ async function route(ctx) {
 
   // POST /api/chat/<op>
   if (!p[2] && method === 'POST') {
+    // UJ-CHAT-CLOSE: المحادثة بتتقفل مع النقلة — الأطراف ما بيبعتوش جديد بعد الإقفال/الإلغاء،
+    //   والأوبريشن/الستاف لسه بيكتبوا (ممكن يكون فيه نزاع أو مستند مطلوب بعد الإقفال).
+    if (CLOSED_STATES.indexOf(String(o.status || '')) >= 0 && ['ops', 'staff', 'sales'].indexOf(who.role) < 0) {
+      try { D.audit(u.username, 'chat_send_closed_trip_denied', 'operations', o.code, { role: who.role, status: o.status }); } catch (e) { }
+      throw bad('المحادثة اتقفلت مع النقلة (' + o.status + '). لو محتاج تكلم التشغيل، استخدم مركز خدمة العملاء.');
+    }
     let b = {}; try { b = (await readBody(req, 8000)) || {}; } catch (e) { throw bad('الطلب غير صالح'); }
     const raw = String(b.body || '');
     if (!raw.trim()) throw bad('اكتب رسالة الأول');
