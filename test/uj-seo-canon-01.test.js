@@ -45,9 +45,9 @@ for (const rel of ['public/privacy.html', 'public/en/privacy.html', 'public/site
   ok(!m || m[1].indexOf('diziel.com') > 0, rel + ': canonical على .com', m && m[1]);
 }
 
-// ---- ٤) لينكات التطبيقات والداشبورد ما اتلمستش (بند تاني) ----
+// ---- ٤) البند ده ما لمسش لينكات التحميل (بند UJ-SEO-11 منفصل) ----
 const anyHtml = fs.readFileSync(path.join(ROOT, 'public/site-preview-v1/index.html'), 'utf8');
-ok(anyHtml.indexOf('dashboard.diziel.app') > 0, 'لينكات dashboard.diziel.app لسه مكانها (بند UJ-SEO-11 منفصل)');
+ok(anyHtml.indexOf('dashboard.diziel.app/download') < 0, 'لينكات التحميل مش على الداشبورد (شغل UJ-SEO-11)');
 
 console.log(fail ? '\nFAILED: ' + fail : '\nALL OK');
 process.exit(fail ? 1 : 0);
