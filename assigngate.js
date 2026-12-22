@@ -89,10 +89,10 @@ const FACE_ANY_SQL = `SELECT id, kind, review, stored FROM attachments WHERE ${F
 function faceCheck(d, faceRow, anyUploaded) {
   if (faceRow) return { ok: true, code: 'ok', why: 'معتمدة', doc: faceRow.stored || faceRow.id, kind: faceRow.kind || 'صورة' };
   const doc = String((d && d.face_ref_doc) || '').trim(), appr = String((d && d.face_ref_approved) || '').trim();
-  // 2026-12-22: التحقق من مرجع المستودع هنا **مؤجل** — assigngate.test.cjs (٥٣ فحص) بتعتمد على
-  // الزوج من غير مستودع، وتغييره بيقلب ٧ فحوص. التحقق شغال في drvgate وfaceapprove، ولسه محتاج
-  // إعادة بناء fixtures لـassigngate في تشغيل منفصل.
-  if (doc && appr) return { ok: true, code: 'ok', why: 'معتمدة (مرجعية قديمة)', doc, kind: 'legacy' };
+  // 2026-12-22 (أمر main): الزوج القديم بيتقبل بس لو المرجع بيحل لصف حقيقي في مستودع المستندات.
+  // الزوج اللي بيتكتب بالإيد في محرر السجلات من غير مستند وراه مايفتحش بوابة الإسناد.
+  if (doc && appr && require('./docref').docRefExists(doc)) return { ok: true, code: 'ok', why: 'معتمدة (مرجعية قديمة)', doc, kind: 'legacy' };
+  if (doc && appr) return { ok: false, code: 'missing', why: 'المرجع المسجّل مش موجود في مستودع المستندات — ارفع صورة الوجه', doc };
   if (doc) return { ok: false, code: 'pending', why: 'مرفوعة ومستنية اعتماد الأدمن', doc };
   if (anyUploaded) return { ok: false, code: 'pending', why: 'مرفوعة ومستنية اعتماد الأدمن', doc: null };
   return { ok: false, code: 'missing', why: 'لا توجد صورة مرفوعة', doc: null };
@@ -121,7 +121,7 @@ function hasCompletedTrip(code) {
   try {
     const r = db().db.prepare("SELECT COUNT(*) c FROM operations WHERE driver=? AND status IN ('تم التسليم','مقفلة مالياً')").get(String(code));
     return !!(r && +r.c > 0);
-  } catch (e) { return true; }   // 2026-12-22: لسه fail-open — مؤجل: تغييره بيقلب ١٢ فحص في assigngate.test.cjs لازم تعيد بناء fixtures بتاعتها (شغل منفصل)
+  } catch (e) { return false; }   // 2026-12-22 (أمر main): مش قادرين نتأكد = بنطبّق شرط المستندات، مش بنعدّيه
 }
 // 2026-12-21 (عيب: «التأمين» مش بتتحسب): الشاشة بترفع بأسماء DOC_KINDS («التأمين» · «بطاقة / سجل تجاري»)
 // والبوابة كانت بتدوّر على «تأمين» · «بطاقة / سجل تجاري» بالحرف — فكل تأمين مرفوع ومعتمد عمره ما اتحسب.
