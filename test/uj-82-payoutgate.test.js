@@ -66,7 +66,9 @@ const OP2 = Object.assign({}, OP, { code: 'OP-P2', status: 'ملغاة' });
 const fakeDb2 = { prepare: (sql) => ({ get: () => (sql.includes('FROM operations') ? OP2 : null), all: () => [] }) };
 PG.setDb({ db: fakeDb2, getSettings: () => SETTINGS, setSetting: () => {}, noTest: () => '' });
 const r6 = PG.enforce('OP-P2', uPlain, {});
-ok(r6.ok === true && r6.why === 'CANCELED', 'نقلة ملغاة → مش بتوقف الصرف');
+// 2026-12-22 (قرار محمد عبر main، رسالة 217817210): الحارس يفضل مقفول عند العطل —
+// النقلة الملغاة بقت مقفولة زي أي حالة مش قابلة للحساب. الحكم القديم (ok:true) اتغيّر بقرار، مش لإرضاء الكود.
+ok(r6.ok === false && r6.why === 'CANCELED', 'نقلة ملغاة → الصرف مقفول (قرار ٢٢ ديسمبر)');
 
 console.log(fails ? '\nFAILED uj-82-payoutgate — ' + fails + '/' + checks : '\nOK uj-82-payoutgate — ' + checks + '/' + checks + ' فحص: بوابة صرف المورد بتمنع الصرف قبل تحصيل يغطي المصروف، والأوضاع والاستثناء');
 process.exit(fails ? 1 : 0);
