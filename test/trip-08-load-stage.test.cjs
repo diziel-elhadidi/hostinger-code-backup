@@ -38,6 +38,7 @@ seedDriverDocs(D, s.driver);
 const uidOps = insUser('operations', 'ops-trip08');
 const uidDrv = insUser('driver', 'drv-trip08', s.driver);
 D.db.prepare('UPDATE users SET phone_verified=1 WHERE id=?').run(uidDrv);
+D.db.prepare('UPDATE drivers SET user_id=? WHERE code=?').run(uidDrv, s.driver);
 mkSession(uidOps, 'tok-ops-t08');
 mkSession(uidDrv, 'tok-drv-t08');
 
@@ -69,12 +70,25 @@ function call(method, pathName, cookie, body) {
 const err = (r) => { try { return JSON.parse(r.body).error || ''; } catch (e) { return r.body.slice(0, 120); } };
 
 (async () => {
-  D.db.prepare("UPDATE operations SET status='جاري التنفيذ', driver=?, truck=? WHERE code=?").run(s.driver, s.truck, s.op);
+  D.db.prepare("UPDATE operations SET status='جاري التنفيذ', driver=?, truck=?, approval='معتمد' WHERE code=?").run(s.driver, s.truck, s.op);
+  try { D.setSetting('load_pay_gate_mode', 'warn'); } catch (e) { console.log('  (setSetting فشل: ' + e.message + ')'); }
+  D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,stored,created_at) VALUES('operations',?,?,?,?,?)").run(s.op, 'صور التحميل', 'load.jpg', 'seed-load.jpg', new Date().toISOString());
+  try { D.bump(); } catch (e) { } try { require('./compute').bump && require('./compute').bump(); } catch (e) { }
   const before = D.db.prepare('SELECT status FROM operations WHERE code=?').get(s.op).status;
 
-  const r2 = await call('PUT', '/api/operations/' + encodeURIComponent(s.op), 'sid=tok-ops-t08', { status: 'تم التحميل' });
-  console.log('  [مكتب → تم التحميل] ' + r2.status + ' ' + err(r2));
-  ok(r2.status === 200, 'TRIP-08: المكتب (operations) يحرّك النقلة لـ«تم التحميل» — server.js:756 بيمنعها غير للأدمن', r2.status + ' ' + err(r2));
+  const r1 = await call('POST', '/api/driver/status', 'csid=tok-drv-t08', { code: s.op, to: 'تم التحميل' });
+  console.log('  [سواق → تم التحميل] ' + r1.status + ' ' + err(r1));
+  ok(r1.status === 200, 'TRIP-08: السواق يسجّل «تم التحميل» على عربية الشركة (قبول opsaccept بيقول مقبولة، وdriver.js:199 بيطلب driver_ok=نعم → تعارض)', r1.status + ' ' + err(r1));
+
+
+  // الحماية الأصلية لازم تفضل: عربية طرف تالت من غير قبول السواق = ممنوع يتحرك
+  D.db.prepare('UPDATE trucks SET supplier=? WHERE code=?').run(s.supplier, s.truck);
+  D.db.prepare("INSERT INTO operations(code,offer,truck,driver,status,start_date,approval) VALUES('OP-T08-3P',?,?,?, 'جاري التنفيذ','2026-12-22','معتمد')").run(s.offer, s.truck, s.driver);
+  D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,stored,created_at) VALUES('operations','OP-T08-3P','صور التحميل','load3p.jpg','seed-load3p.jpg',?)").run(new Date().toISOString());
+  try { D.bump(); } catch (e) { }
+  const r3 = await call('POST', '/api/driver/status', 'csid=tok-drv-t08', { code: 'OP-T08-3P', to: 'تم التحميل' });
+  console.log('  [سواق على عربية طرف تالت من غير قبول] ' + r3.status + ' ' + err(r3));
+  ok(r3.status === 400 && /لازم تقبل الرحلة الأول/.test(err(r3)), 'TRIP-08: الحماية باقية — عربية طرف تالت من غير قبول السواق ممنوعة', r3.status + ' ' + err(r3));
 
   console.log('\n' + pass + ' ✓ / ' + fail + ' ✗');
   process.exit(fail ? 1 : 0);

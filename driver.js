@@ -190,7 +190,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (String(cur.driver_ok || '') === 'لا') throw bad('أنت رفضت هذه الرحلة. تواصل مع غرفة التشغيل قبل أي حركة.');
       if (String(cur.owner_ok || '') === 'لا' && String(cur.price_mode || '').trim() === 'بانتظار موافقة المورد على السعر') throw bad('المورد رفض السعر. كلّم غرفة التشغيل.');
       if (!OA.PAST_START.includes(String(cur.status || '')) && String(cur.price_mode || '').trim() === 'بانتظار موافقة المورد على السعر' && OA.isThirdParty(cur.truck) && String(cur.owner_ok || '') !== 'نعم') throw bad('الرحلة بانتظار موافقة المورد على السعر — لن تبدأ قبل أن يوافق.');
-      if (!OA.PAST_START.includes(String(cur.status || '')) && String(cur.driver_ok || '') !== 'نعم') throw bad('لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.');
+      if (!OA.PAST_START.includes(String(cur.status || '')) && OA.isThirdParty(cur.truck) && String(cur.driver_ok || '') !== 'نعم') throw bad('لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.');   // TRIP-08 (2026-12-22): نفس قاعدة opsaccept.stateOf بالحرف — عربية الشركة مالهاش مالك مختلف فمفيش قبول مطلوب؛ قبل كده السواق كان بيتقفل للأبد (القبول بيرد «مقبولة» والمرحلة بتطلب driver_ok)
       if (cur.client_ok && cur.client_ok !== 'موافق') throw bad(cur.client_ok === 'مرفوض' ? 'العميل رفض الشاحنة. انتظر تعليمات الشركة.' : 'الرحلة في انتظار موافقة العميل على الشاحنة.');
 
       // سجل عهدة ساري · مكان ووقت العهدة · إقرار السواق · تفويض لو اللي أقر مفوَّض · إقرار العميل
