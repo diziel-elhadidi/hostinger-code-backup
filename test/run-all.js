@@ -11,7 +11,16 @@ function sweepDrills(why) { try { const r = require('./_drill').sweep({ minAgeMi
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;
-const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
+const files = (function () {
+  const all = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
+  if (!process.env.RUN_FILES) return all;
+  // 2026-12-22: إعادة تشغيل قايمة محددة بنفس الهارنس (تصنيف الفاشلين بالسبب الحقيقي)
+  const want = process.env.RUN_FILES.split(',').map((x) => x.trim()).filter(Boolean);
+  const missing = want.filter((w) => !all.includes(w));
+  if (missing.length) { console.error('FAIL: ملفات في القايمة مش موجودة: ' + missing.join(', ')); process.exit(1); }
+  console.log('RUN_FILES subset=' + want.length + ' of ' + all.length);
+  return all.filter((f) => want.includes(f));
+})();
 
 // 2026-12-22 (أمر main): قفل تشغيل. القالب ملف واحد مشترك — رانين كاملين في نفس الوقت بيدمّروا بعض.
 const LOCK_PATH = '/home/u203575446/domains/test.diziel.app/.run-all.lock'; // مسار ثابت: DRILL_ROOT بيتعرّف بعد البلوك ده
@@ -58,9 +67,9 @@ console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد)
 if (!(tpl.tables >= 500)) { console.error('FAIL: القالب ' + tpl.tables + ' جدول — أقل من 500، الران ده مش دليل.'); process.exit(1); }
 let GATE_SHA = 'unknown'; try { GATE_SHA = require('node:child_process').execSync('git rev-parse HEAD', { cwd: path.resolve(dir, '..') }).toString().trim().slice(0, 12); } catch (e) {}
 console.log('TEMPLATE tables=' + tpl.tables + ' reused=' + !!tpl.reused + (tpl.purged ? ' purged_rows=' + (tpl.purged.cleared_rows || 0) + ' cleared_tables=' + (tpl.purged.cleared_tables || 0) : ''));
-console.log('GATE_SHA=' + GATE_SHA + ' BASE_SHA=' + (process.env.BASE_SHA || 'unknown') + ' HARNESS_SHA=' + GATE_SHA);
+console.log('GATE_SHA=' + GATE_SHA + ' HARNESS_SHA=' + GATE_SHA + ' CODE_SHA=' + (function(){ try { return require('node:child_process').execSync('git rev-parse --short=10 HEAD', { cwd: path.resolve(dir, '..') }).toString().trim(); } catch (e) { return 'unknown'; } })() + (process.env.RUN_FILES ? ' RUN_FILES=' + files.length : '') );
 
-let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = []; const contraRows = [];
+let bad = 0, checks = 0, skipped = 0, okFiles = 0, timeouts = 0; const rows = []; const contraRows = [];
 
 // 2026-12-22 (أمر main — عيب العدّ الخامس): سطر الملخص بيكتب «✗» حتى لما الفشل صفر
 //   '\n' + (fail ? 'FAILED' : 'OK') + ' — ✓' + pass + ' ✗' + fail
@@ -134,10 +143,11 @@ for (const f of files) {
   seed.seedDrill(dd, tpl.template);
   started++; currentFile = f;
   console.log('PROGRESS ' + started + '/' + files.length + ' ' + f);
-  const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd }) });
+  // 2026-12-22 (أمر main): 180 ثانية مش كفاية لـregression.test.js (2:17+ وبيعمل --check لكل ملف)
+  const FILE_TIMEOUT = (f === 'regression.test.js') ? 600000 : Number(process.env.FILE_TIMEOUT_MS || 180000);
+  const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: FILE_TIMEOUT, env: Object.assign({}, process.env, { DATA_DIR: dd }) });
   try { fs.rmSync(dd, { recursive: true, force: true }); created.delete(dd); } catch (e) { console.error('run-all teardown: فشل مسح ' + dd + ' — ' + (e && e.message)); }
   const out = (r.stdout || '') + (r.stderr || '');
-  // 2026-12-22: مخرجات كاملة لكل ملف — العدّادات (OKARG_NONBOOL وغيره) كانت بتضيع لأن اللوج بيطبع ٨ سطور مختارة بس.
   if (process.env.FULL_LOG) { try { fs.appendFileSync(process.env.FULL_LOG, '\n===== FILE ' + f + ' rc=' + r.status + ' =====\n' + out); } catch (e) {} }
   const pass = countMarks(out, '✓'); const fail = countMarks(out, '✗');
   const FM = failMarkers(out);
@@ -147,11 +157,14 @@ for (const f of files) {
   // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
   // أي كود تاني (ومش 0/1) = CRASHED — انهيار مش تخطّي، وبيتحسب فشل. إشارة قتل/تايم أوت كمان CRASHED.
   const saidSkip = /^\s*SKIP/m.test(out);
-  const status = r.status === 0 ? 'OK'
+  const timedOut = (r.status === null && r.signal);
+  const status = timedOut ? 'TIMEOUT'
+    : r.status === 0 ? 'OK'
     : r.status === 1 ? 'FAIL'
     : (r.status === 2 && saidSkip) ? 'SKIP'
     : 'CRASH';
-  if (status === 'SKIP') skipped++;
+  if (status === 'TIMEOUT') { timeouts++; bad++; }   // 2026-12-22 (أمر main): التايم أوت فشل في حكم البوابة
+  else if (status === 'SKIP') skipped++;
   else if (status === 'OK') okFiles++;
   else { bad++; if (status === 'CRASH') crashed++; }
   rows.push(`${status.padEnd(5)} ${f.padEnd(34)} ✓${pass} ✗${fail}`);
@@ -163,7 +176,7 @@ console.log('\n' + rows.join('\n'));
 printTotal(null);
 console.log('CONTRADICT total=' + contraRows.length + ' printed_fail_exit_0=' + contraRows.filter((x) => x.kind === 'PRINTED_FAIL_EXIT_0').length + ' exit_fail_no_mark=' + contraRows.filter((x) => x.kind === 'EXIT_FAIL_NO_MARK').length);
 for (const c of contraRows) console.log('CONTRADICT_ROW ' + c.kind + ' rc=' + c.rc + ' marks=' + c.marks + ' ' + c.file);
-// 2026-12-22 (أمر main): قايمة البيزلاين/المرشّح تتولّد من الران نفسه — مش مكتوبة بإيد حد.
+// 2026-12-22: قايمة الران تتولّد من الران نفسه (كانت في wt-base بس فملف الفرع ما اتكتبش)
 if (process.env.BASELINE_OUT || process.env.CANDIDATE_OUT) {
   const outPath = process.env.BASELINE_OUT || process.env.CANDIDATE_OUT;
   const label = process.env.BASELINE_OUT ? 'baseline_sha' : 'candidate_sha';
