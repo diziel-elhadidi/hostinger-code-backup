@@ -153,6 +153,56 @@
       window.__dzInstallEvent = null;
     });
   </script>
+  <script>
+    // UJ-CLIENT-06 (2026-12-22): «آخر ميعاد تسليم» إجباري على أي طلب جديد (السيرفر: meta.js reqNew:true).
+    // باندل المعاينة ده اتبنى قبل القرار ومفيهوش الحقل، فبنسأل المستخدم مرة واحدة قبل الإرسال
+    // ونضيف القيمة للجسم بعد التحقق (YYYY-MM-DD ومش في الماضي) — من غير ما نألّف تاريخ من عندنا.
+    // المصدر في ريبو diziel-apps محتاج نفس الحقل عشان الباندل الجاي ما يرجعش العيب.
+    (function () {
+      var TARGET = /\/api\/portal\/requests\/?$/;
+      function isCreate(u) { try { return TARGET.test(String(u || '').split('?')[0]); } catch (e) { return false; } }
+      function ask() {
+        for (var i = 0; i < 3; i++) {
+          var v = window.prompt('آخر ميعاد تسليم للطلب (سنة-شهر-يوم، مثال 2026-12-28):', '');
+          if (v === null) return null;
+          v = String(v).trim();
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { window.alert('اكتب التاريخ بالشكل 2026-12-28'); continue; }
+          var today = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10);
+          if (v < today) { window.alert('آخر ميعاد تسليم في الماضي — اكتب تاريخ من النهارده ورايح.'); continue; }
+          return v;
+        }
+        return null;
+      }
+      function patch(body) {
+        if (!body || typeof body !== 'string') return body;
+        var o; try { o = JSON.parse(body); } catch (e) { return body; }
+        if (!o || typeof o !== 'object' || o.deliver_by) return body;
+        var d = ask();
+        if (!d) throw new Error('الطلب محتاج «آخر ميعاد تسليم» — اكتبه وابعت تاني.');
+        o.deliver_by = d;
+        return JSON.stringify(o);
+      }
+      var f = window.fetch;
+      if (f) window.fetch = function (input, init) {
+        try {
+          var u = (typeof input === 'string') ? input : (input && input.url);
+          var m = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+          if (m === 'POST' && isCreate(u) && init && typeof init.body === 'string') init = Object.assign({}, init, { body: patch(init.body) });
+        } catch (e) { return Promise.reject(e); }
+        return f.call(this, input, init);
+      };
+      var X = window.XMLHttpRequest;
+      if (X && X.prototype && X.prototype.send) {
+        var open = X.prototype.open, send = X.prototype.send;
+        X.prototype.open = function (m, u) { this.__dzU = u; this.__dzM = String(m || '').toUpperCase(); return open.apply(this, arguments); };
+        X.prototype.send = function (body) {
+          try { if (this.__dzM === 'POST' && isCreate(this.__dzU)) body = patch(body); }
+          catch (e) { this.dispatchEvent(new Event('error')); this.dispatchEvent(new Event('loadend')); return; }
+          return send.call(this, body);
+        };
+      }
+    })();
+  </script>
   <script src="flutter_bootstrap.js?v=16" async></script>
 </body>
 </html>
