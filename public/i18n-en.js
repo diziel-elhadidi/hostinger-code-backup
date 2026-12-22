@@ -16961,5 +16961,11 @@ window.I18N_EN={
   "ارفع الصورة منين؟":"Where do you want to upload the image from?",
   "اكتب كود العميل الأول.":"Enter the client code first.",
   "جاري البحث…":"Searching…",
-  "فضل معاك":"Left with you"
+  "فضل معاك":"Left with you",
+  "البنود":"Items",
+  "موصولة":"Linked",
+  "بلا رابط":"No link",
+  "كل بند وحالته ورابطه — قراءة فقط، من نفس أرقام النظام":"Every item with its status and link — read only, from the same system numbers",
+  "تحميل المزيد (":"Load more (",
+  "تعذر فتح البند":"Could not open the item"
 };
