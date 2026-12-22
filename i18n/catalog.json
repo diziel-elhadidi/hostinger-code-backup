@@ -8,10 +8,10 @@
    "enum": 1
   },
   "counts": {
-   "total": 16423,
+   "total": 16427,
    "error": 2082,
    "ui": 14228,
-   "enum": 113
+   "enum": 117
   }
  },
  "entries": {
@@ -82355,6 +82355,34 @@
    "ar": "قراءة العداد (اختياري)",
    "en": "Odometer reading (optional)",
    "src": "ui"
+  },
+  "enum.CARGO_KINDS.CONTAINERS": {
+   "ar": "حاويات",
+   "en": "Containers",
+   "src": "enum",
+   "category": "cargo_kinds",
+   "code": "CONTAINERS"
+  },
+  "enum.CARGO_KINDS.EQUIPMENT": {
+   "ar": "معدات",
+   "en": "Heavy equipment",
+   "src": "enum",
+   "category": "cargo_kinds",
+   "code": "EQUIPMENT"
+  },
+  "enum.QTY_UNITS.DAY": {
+   "ar": "يوم",
+   "en": "Day",
+   "src": "enum",
+   "category": "qty_units",
+   "code": "DAY"
+  },
+  "enum.QTY_UNITS.MONTH": {
+   "ar": "شهر",
+   "en": "Month",
+   "src": "enum",
+   "category": "qty_units",
+   "code": "MONTH"
   }
  }
 }
