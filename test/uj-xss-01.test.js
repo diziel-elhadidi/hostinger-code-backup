@@ -21,6 +21,13 @@ t('dzSafeHtml موجود وبيشيل script و on*', () => {
   ok(/javascript:/i.test(app), 'مش بيرفض javascript:');
 });
 
+t('dzSafeHtml بيمنع data: و iframe و object (مش بس script)', () => {
+  ok(/javascript\|data\|vbscript\|blob/.test(app), 'السكيمات الخطرة مش متغطية');
+  ok(/srcdoc/.test(app), 'srcdoc مش متغطي');
+  const ALLOW = (app.match(/function dzSafeHtml\(markup, allowTags\)[\s\S]{0,400}/) || [''])[0];
+  ok(ALLOW.indexOf("'iframe'") === -1 && ALLOW.indexOf("'object'") === -1 && ALLOW.indexOf("'embed'") === -1, 'iframe/object/embed في القايمة البيضاء');
+});
+
 t('QR الجاي من السيرفر بيتنضف قبل الحقن', () => {
   ok(/qrBox\.innerHTML = dzSafeHtml\(r\.body\.qr/.test(app), 'حقن QR لسه خام');
 });
