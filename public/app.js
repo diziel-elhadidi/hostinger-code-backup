@@ -291,6 +291,11 @@ function tr(s) {
   if (typeof out !== 'string') { L10N.miss.add(key); out = key; }
   out = str.match(/^\s*/)[0] + out + str.match(/\s*$/)[0]; L10N.memo.set(str, out); return out;
 }
+// UJ-L10N-TEXT (2026-12-22): h() بيمرّر كل نص ظاهر على tr()، فأي مقارنة على textContent لازم تقبل
+// الشكل العربي (لغة التخزين) والشكل المترجم (لغة الواجهة). المقارنة على .value مابتتأثرش لأن القيمة
+// بتتحط من النص الخام قبل الترجمة — العيب هنا بس في المقارنات على النص المعروض.
+const dzTxEq = (shown, raw) => { const a = String(shown == null ? '' : shown).trim(), b = String(raw == null ? '' : raw).trim(); return a === b || (!!b && a === String(tr(b)).trim()); };
+const dzTxHas = (shown, raw) => { const a = String(shown == null ? '' : shown), b = String(raw == null ? '' : raw); return !!b && (a.indexOf(b) >= 0 || a.indexOf(String(tr(b))) >= 0); };
 // 2026-12-19 (عطل رندر): أي نص بيتعرض في كارت/خلية لازم يبقى نص — لو وصل كائن بناخد منه العنوان بدل [object Object]
 function txt(v) { if (v == null || v === false) return ''; if (typeof v === 'string') return v; if (typeof v === 'number' || typeof v === 'boolean') return String(v); if (Array.isArray(v)) return v.map(txt).filter(Boolean).join(' • '); if (typeof v === 'object') return txt(v.title || v.name || v.ar || v.label || v.code || ''); return String(v); };
 // الثيم
@@ -11437,7 +11442,7 @@ function portalForm(title, path, defs, done, after, req, pre, extraBody) {
     const v = pre[k], el = w[k]; if (!el || v == null || v === '') continue;
     el.value = v;
     if (el.value !== v && el.tagName === 'SELECT') {
-      const opt = [...el.options].find(o => o.value === v || o.textContent.trim() === v || String(o.value).includes(v) || String(o.textContent).includes(v));
+      const opt = [...el.options].find(o => o.value === v || String(o.value).includes(v) || dzTxEq(o.textContent, v) || dzTxHas(o.textContent, v));
       if (opt) el.value = opt.value; else { el.append(h('option', { value: v }, v)); el.value = v; }
     }
   }
@@ -11867,7 +11872,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const modePicked = () => !!mode.value || !!(modeSeg && modeSeg.querySelector('.dz-s2b.on')) || !!(PORTAL.reqDraft && PORTAL.reqDraft.mode);   // PH-REQMSG: الميعاد بيتقري من الشاشة الحية مش من حالة قديمة
   const needsLen = () => { let s = ''; try { s = ' ' + String((w.truck_type && w.truck_type.value) || '') + ' ' + String((tDescSel && tDescSel.value) || ''); } catch (e) {} return /جامبو|جابو|ترلة|ترلا|تريلا|براد|مبردة|مبرد|مجمد/.test(s); };   // PH-REQMSG: الطول شرطي — بس للأنواع اللي بيفرق فيها
   const missMsg = (a) => { const veh = a.filter((x) => x === 'طول الشاحنة'), rest = a.filter((x) => x !== 'طول الشاحنة'); let s = 'لازم تكمل: ' + rest.join('، '); if (veh.length) s += (rest.length ? '\n' : '') + 'مطلوب لنوع المركبة المختار: ' + veh.join('، '); return s; };   // PH-REQMSG
-  /* 20261222-0500 */ const focusMissing = (a) => { try { const lb = String((a && a[0]) || '').trim(); if (!lb) { err.scrollIntoView({ block: 'center' }); return; } const els = (typeof modalEl !== 'undefined' && modalEl ? modalEl : document).querySelectorAll('label'); for (const el of els) { if (String(el.textContent || '').trim().replace(' *', '') === lb) { const f = el.parentElement && el.parentElement.querySelector('input,select,textarea,button'); if (f) { f.scrollIntoView({ block: 'center' }); try { f.focus(); } catch (e) {} return; } } } err.scrollIntoView({ block: 'center' }); } catch (e) {} };
+  /* 20261222-0500 */ const focusMissing = (a) => { try { const lb = String((a && a[0]) || '').trim(); if (!lb) { err.scrollIntoView({ block: 'center' }); return; } const els = (typeof modalEl !== 'undefined' && modalEl ? modalEl : document).querySelectorAll('label'); for (const el of els) { if (dzTxEq(String(el.textContent || '').trim().replace(/\s*\*\s*$/, ''), lb)) { const f = el.parentElement && el.parentElement.querySelector('input,select,textarea,button'); if (f) { f.scrollIntoView({ block: 'center' }); try { f.focus(); } catch (e) {} return; } } } err.scrollIntoView({ block: 'center' }); } catch (e) {} };
   const pdate = h('input', { type: 'text', placeholder: 'يوم/شهر/سنة', inputmode: 'numeric', autocomplete: 'off', maxlength: 10 }), ptime = h('input', { type: 'time' }); const dlv = h('input', { type: 'date', autocomplete: 'off' });   // 20261222-0530: آخر ميعاد تسليم (deliver_by)
   const isoDate = (v) => { const m = String(v || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); if (!m) return ''; const d = +m[1], mo = +m[2], y = +m[3]; const dt = new Date(Date.UTC(y, mo - 1, d)); return (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d) ? y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0') : ''; };
   const whenBox = h('div', { style: 'display:none' }, fld('pickup_date', 'تاريخ التحميل *', pdate, false, 'يوم/شهر/سنة، مثال: 25/12/2026'), fld('pickup_time', 'وقت التحميل *', ptime)); const deliverBox = h('div', {}, fld('deliver_by', 'آخر ميعاد تسليم *', dlv, false, 'آخر يوم مسموح للتسليم — منفصل عن تاريخ التحميل'));   // 20261222-0530   // 2026-12-07 (محمد): تاريخ وبعده ساعة
@@ -12465,7 +12470,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   }
   {   // 2026-12-07 (محمد — 74545392): الحقول الاختيارية جوه «تفاصيل إضافية» مطوية
     const fold = (labels, host) => {
-      const els = [...host.querySelectorAll('.field')].filter((f) => labels.some((t) => ((f.querySelector('label') || {}).textContent || '').indexOf(t) >= 0));
+      const els = [...host.querySelectorAll('.field')].filter((f) => labels.some((t) => dzTxHas((f.querySelector('label') || {}).textContent || '', t)));
       if (!els.length) return;
       const btn = h('button', { type: 'button', class: 'btn ghost sm dz-more', style: 'margin:2px 0 10px', 'aria-expanded': 'false' }, 'تفاصيل إضافية');
       els.forEach((e) => { e.style.display = 'none'; });
@@ -13910,7 +13915,7 @@ function agChangesPanel(changes, reload) {
 let AG_SEC = 'home', AG_D = null;
 const AG_SECTIONS = [['home', 'الرئيسية'], ['fleet', 'أسطولي'], ['join', 'طلبات انضمام'], ['owners', 'ملاك'], ['drivers', 'سائقين'], ['account', 'الحساب'], ['maint', 'صيانة']];
 const AG_SEC_MARK = [['fleet', ['عربياتي', 'طلبات إدارة عربيات']], ['join', ['سجّل سائقين وملاك باسمك', 'الذين سجّلوا عن طريقك']], ['owners', ['الدعوات والربط', 'طلبات تغيير الوكيل']], ['account', ['المدفوع لك', 'حساب العربية الخاص']]];
-function agSecOf(el) { const t = el.textContent || ''; for (const [k, ms] of AG_SEC_MARK) if (ms.some(m => t.includes(m))) return k; return 'home'; }
+function agSecOf(el) { const t = el.textContent || ''; for (const [k, ms] of AG_SEC_MARK) if (ms.some(m => dzTxHas(t, m))) return k; return 'home'; }
 // بند ٥٢٩ (قرار محمد 2026-12-17): «حسابي» (الحساب) عنصر مستقل في صف لوحده، أول حاجة، مش مخلوط جوه صف الإدارات
 // (أسطولي/طلبات انضمام/ملاك/سواقين/صيانة). الراوت والمنطق (AG_SEC/agApplySection) زي ما هو بالظبط، شكل بس.
 function agNav() {
