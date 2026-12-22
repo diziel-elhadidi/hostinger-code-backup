@@ -189,7 +189,7 @@ function blocked(kind, code) {
       WHERE (o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=? OR o.offer IN (SELECT code FROM offers WHERE client=?))
         AND COALESCE(cu.void,'')<>'نعم' AND (cu.review IS NULL OR cu.review='' OR cu.review='بانتظار الاعتماد')`, c.party, c.party, c.party, c.party);
     if (n2) out.push({ why: 'عهدة معلّقة', n: n2, kind: 'custody', msg: 'عليك عهدة معلّقة (' + n2 + ') لازم تتقفل وتتراجع الأول.' });
-    if (hasTable('incidents')) { const n3 = q("SELECT COUNT(*) n FROM incidents WHERE (party=? OR owner=?) AND COALESCE(status,'') NOT IN ('مغلق','مقفول','منتهي')", c.party, c.party); if (n3) out.push({ why: 'نزاع مفتوح', n: n3, kind: 'dispute', msg: 'يوجد نزاع مفتوح (' + n3 + ') لازم يتقفل الأول.' }); }
+    if (hasTable('incidents')) { const n3 = q("SELECT COUNT(*) n FROM incidents WHERE (party=? OR owner=?) AND COALESCE(status,'') NOT IN ('مغلق','مقفول','منتهي','تم الحل','مغلق بدون حل')", c.party, c.party); if (n3) out.push({ why: 'نزاع مفتوح', n: n3, kind: 'dispute', msg: 'يوجد نزاع مفتوح (' + n3 + ') لازم يتقفل الأول.' }); }
     if (hasTable('shortages')) { const n4 = q(`SELECT COUNT(*) n FROM shortages s JOIN operations o ON o.code=s.operation
       WHERE (o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=? OR o.offer IN (SELECT code FROM offers WHERE client=?)) AND COALESCE(s.status,'') NOT IN ('مغلق','مقفول','منتهي')`, c.party, c.party, c.party, c.party); if (n4) out.push({ why: 'عجز بانتظار قرار', n: n4, kind: 'debt', msg: 'فيه عجز بانتظار قرار (' + n4 + ') لازم يتحدد ويتسدد الأول.' }); }
   }
