@@ -1333,7 +1333,9 @@ async function route(ctx) {
         //   ممنوع يكتب قرار داخلي أو سعر أو مسافة أو نسبة: سعر يوم العطلة · المسافة (السيرفر بيحسبها) ·
         //   أيام السماح في العطلة · نسبة سماح مطابقة الكمية (سياسة ديزل — الافتراضي من compute).
         for (const _dk of ['det_rate', 'distance_km', 'det_free_load', 'det_free_unload']) delete b[_dk];
-        if (b.weigh_tol != null) b.weigh_tol = 0.003;   // نفس افتراضي compute.js (سياسة ديزل) — قيمة العميل بتترمي
+        // قرار محمد 2026-12-22: النسبة دي بتحدد إمتى فرق الوزن يبقى مخالفة — مين يحددها؟ ديزل.
+        //   إنشاء: الافتراضي 0.003 على كل طلب جديد. تعديل: الحقل بيتشال خالص فاللي الستاف حاطه بيفضل زي ما هو.
+        if (p[2]) delete b.weigh_tol; else if (b.weigh_tol != null) b.weigh_tol = 0.003;
         const _unknown = Object.keys(b).filter(k => !_known.has(k));
         if (_unknown.length) throw bad('حقول غير معروفة في الطلب: ' + _unknown.join(' · ') + '. الحقول المقبولة هي حقول الطلب المعروفة (منها calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — أزل الحقل الغريب وأرسل مرة أخرى.');
       }
