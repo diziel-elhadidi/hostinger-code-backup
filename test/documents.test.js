@@ -18,12 +18,12 @@ const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 // 2026-12-19 (أمر main): في الـCI الكود مش جوه شجرة التيست — نفس قاعدة الدريل (dz-test-* + .drill تحت os.tmpdir()).
 const CI = String(process.env.DZ_ENVGUARD_CI || '') === '1';
 const DATA = CI ? require('./_drill').mk('doctest') : path.join(DRILL_ROOT, 'restore-drill-doctest-' + Math.random().toString(36).slice(2, 8));
-if (!CI && !ROOT.startsWith(DRILL_ROOT + '/')) { console.log('SKIP: شغّل الاختبار من نسخة الكود جوه ' + DRILL_ROOT + ' (ليس من ' + ROOT + ')'); process.exit(0); }
+if (!CI && !ROOT.startsWith(DRILL_ROOT + '/')) { console.log('FAIL(بيئة): شغّل الاختبار من نسخة الكود جوه ' + DRILL_ROOT + ' (ليس من ' + ROOT + ')'); process.exit(1); }
 // 2026-12-18 (قرار Main): الصندوق ده بيمنع الاتصال المحلي (127.0.0.1 → ECONNREFUSED)، والاختبار ده بيشتغل
 // بسيرفر HTTP محلي — فبيتخطى بسبب البيئة، ومش بيتحسب فشل. البند: «documents.test محتاج إعادة كتابة من غير
 // سيرفر — ينادي الموديول مباشرة». يتشال الـSKIP أول ما يتكتب.
 {
-  const probeSrc = "const http=require('http');const s=http.createServer((q,r)=>r.end('ok'));s.listen(0,'127.0.0.1',()=>{const p=s.address().port;http.get({host:'127.0.0.1',port:p,timeout:2000},res=>{res.resume();s.close();process.exit(0)}).on('error',()=>{s.close();process.exit(1)})});s.on('error',()=>process.exit(1));setTimeout(()=>process.exit(1),4000)";
+  const probeSrc = "const http=require('http');const s=http.createServer((q,r)=>r.end('ok'));s.listen(0,'127.0.0.1',()=>{const p=s.address().port;http.get({host:'127.0.0.1',port:p,timeout:2000},res=>{res.resume();s.close();process.exit(1)}).on('error',()=>{s.close();process.exit(1)})});s.on('error',()=>process.exit(1));setTimeout(()=>process.exit(1),4000)";
   const r = spawnSync(process.execPath, ['-e', probeSrc], { timeout: 8000, encoding: 'utf8' });
   if (!r || r.status !== 0) { console.log('SKIP: البيئة دي بتمنع الاتصال المحلي (loopback) — الاختبار محتاج سيرفر HTTP محلي؛ البند: إعادة كتابة بدون سيرفر'); process.exit(2); }
 }
