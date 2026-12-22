@@ -259,7 +259,9 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
     else if (diff > 0 && diff <= tol) { base = exp; fee = diff; }
     else if (diff < 0 && -diff <= tol) { base = amount; shortfall = Math.round(-diff * 100) / 100; }
     else if (mismatchPolicy !== 'flag') {
-      throw fail('AMOUNT_MISMATCH', `المبلغ في الـ callback ${amount} غير مطابق للمستحق ${expectedAmount}`);
+      // الرسالة لازم تقول الفرق كام والمسموح كام — «غير مطابق» لوحدها مش بتقول للموظف يعمل إيه
+      throw fail('AMOUNT_MISMATCH', `المبلغ في الـ callback ${amount} غير مطابق للمستحق ${expectedAmount}` +
+        ` — الفرق ${diff > 0 ? '+' : ''}${diff} والمسموح ${tol} (${FEE_TOLERANCE_PCT * 100}٪ أو ${FEE_TOLERANCE_MIN} ج على الأقل)`);
     } else { flag = `مبلغ مختلف عن المستحق (${expectedAmount})`; }
   }
 
@@ -287,7 +289,10 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
     created_by: 'easykash',
   };
   store.insert(row);
-  return { applied: true, duplicate: false, easykashRef, flagged: Boolean(flag), fee, shortfall, row };
+  // FEE-KNOWN-AT-PAYMENT-IS-NOT-A-LINE-BEFORE (قرار main ٢٢ ديسمبر): الرسم بيتحدد وقت الدفع،
+  // فمابيتحطش بند على الفاتورة قبل الدفع. الفاتورة بتفضل بالمستحق، والدفعة بتتقسم:
+  // base على الفاتورة + fee بند منفصل. base بيرجع في الرد عشان أي شاشة تعرف الرسم اتحسب على إيه.
+  return { applied: true, duplicate: false, easykashRef, flagged: Boolean(flag), base, fee, shortfall, row };
 }
 
 async function inquire({ apiKey, customerReference, fetchImpl }) {
