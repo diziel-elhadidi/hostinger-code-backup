@@ -11860,8 +11860,11 @@ async function placesSheet(title, onPick) {
 const TRANSPORT_TREE = { 'محلي': ['نقل ثقيل', 'جامبو', 'موانئ', 'نقل مبرد', 'نقل مجمد'], 'دولي': ['جامبو', 'شاحنات'] };
 const TEMP_STATES = ['جاف', 'مبرد', 'مجمد'];
 
+// CLIENT-TRUCK-TYPES-HIDE (قرار محمد · رسالة 217223490): ٦ أنواع ما تظهرش للعميل في طلب جديد
+// (صهريج · قلاب · سيارات · حاويات · فرداني · رأس). بتفضل في trucks.type لتسجيل العربية عند المالك.
+const CLIENT_HIDDEN_TYPES = /صهريج|قلاب|سيارات|حاويات|فرداني|رأس/;
 const VEHICLES_FOR = (t) => {   // 2026-12-07 (محمد): «وصف الشاحنة» بيظهر بس الأنواع المناسبة لنوع النقل
-  const all = TRUCK_TYPES().filter(x => x !== 'أخرى');
+  const all = TRUCK_TYPES().filter(x => x !== 'أخرى' && !CLIENT_HIDDEN_TYPES.test(String(x)));
   const s = String(t || '');
   const pick = (re) => all.filter(x => re.test(String(x)));
   if (/مجمد|تجميد/.test(s)) return pick(/مبردة|براد/);
@@ -12239,7 +12242,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // 2026-12-07 (محمد — 74386013): نوع النقل قايمة لوحدها، ونوع الشاحنة قايمة لوحدها
   const scopeP = sheetPicker(() => Object.keys(TRANSPORT_TREE), 'اختار محلي ولا دولي');
   // 2026-12-07 (محمد — 74412431): نوع الشاحنة قايمة قصيرة، والماركات مكانها صفحة تسجيل العربية
-  const TRUCK_KINDS = ['ترلة', 'جرار فرداني', 'جامبو'];
+  const TRUCK_KINDS = ['ترلة', 'جامبو'];   // CLIENT-TRUCK-TYPES-HIDE: «جرار فرداني» اتشال — فرداني من الأنواع الممنوعة على العميل
   const vehP = sheetPicker(() => TRUCK_KINDS.concat(['أخرى']), 'اختار نوع الشاحنة');
   const capOf = () => null;   // الحمولات اتشالت من الطلب
   const tempP = sheetPicker(() => TEMP_STATES, 'حالة البضاعة: جاف / مبرد / مجمد');
