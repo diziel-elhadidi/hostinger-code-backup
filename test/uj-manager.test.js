@@ -29,6 +29,8 @@ try {
 } catch (e) {}
 
 const D = require('../db');
+// 2026-12-22: closeguard بيمنع إقفال بند من غير دليل في task_proofs (قرار محمد ١٩ ديسمبر) — الفيكستشر بيسجّل الدليل، فالجدول لازم يكون موجود بعشرة أعمدة زي برود.
+try { D.db.exec("CREATE TABLE IF NOT EXISTS task_proofs (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER, task_code TEXT, kind TEXT NOT NULL, ref TEXT, note TEXT, \"by\" TEXT, at TEXT, screen_no TEXT, button_no TEXT)"); } catch (e) { console.error('task_proofs: ' + e.message); }
 const MG = require('../mgrdesk');
 const AA = require('../appapi');
 AA.ensureTables();

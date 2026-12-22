@@ -15,7 +15,7 @@ try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep]
 try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
 
 const D = require(path.join(ROOT, 'db'));
-try { D.db.exec(`CREATE TABLE IF NOT EXISTS client_contracts(id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT, from_place TEXT, to_place TEXT, status TEXT, price REAL, price_cur TEXT, price_basis TEXT, total_price REAL, contract_no TEXT, valid_until TEXT, price_at TEXT, price_note TEXT, ops_terms TEXT, ins_type TEXT, cargo_value REAL, ins_rate REAL, ins_premium REAL, price_by TEXT, created_at TEXT)`); } catch (e) { }
+try { D.db.exec(`CREATE TABLE IF NOT EXISTS client_contracts(id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT, kind TEXT, from_place TEXT, to_place TEXT, status TEXT, price REAL, price_cur TEXT, price_basis TEXT, total_price REAL, contract_no TEXT, valid_until TEXT, price_at TEXT, price_note TEXT, ops_terms TEXT, ins_type TEXT, cargo_value REAL, ins_rate REAL, ins_premium REAL, price_by TEXT, created_at TEXT)`); } catch (e) { }
 const CS = require(path.join(ROOT, 'contractsign'));
 const CA = require(path.join(ROOT, 'contractarchive'));
 CS.ensure(); CA.ensure();
