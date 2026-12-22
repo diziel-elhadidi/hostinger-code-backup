@@ -19,9 +19,6 @@ function twofaGraceTrigger(db) {
 }
 
 function ensure(db) {
-  // 2026-12-22 (أمر main 221762140): كل جدول الكود بيستخدمه موجود قبل أي طلب — ٤٤ جدول
-  // كانوا بيتعملوا عند أول استخدام، وأي قارئ من موديول تاني كان بيرجع فاضي بصمت.
-  try { require('./bootschema').ensure(); } catch (e) { try { console.error('[bootschema] ' + (e && e.message)); } catch (x) { } }
   twofaGraceTrigger(db);
   // 2026-12-21: fin_audit + تريجراته المالية — كانت على برود بس ومش في مسار البناء.
   try { require('./fin-audit-schema').ensure(db); } catch (e) { try { console.error('fin-audit-schema: ' + (e && e.message)); } catch (x) {} }
