@@ -72,6 +72,10 @@ console.log('DOCSCORE', require('./_doctruck').seedDocumentedTruck(D, 'TK-1') + 
   ins('driver_links', { driver: 'DR-1', truck: 'TK-1', party: 'SP-1', status: 'active', requested_at: D.now(), decided_at: D.now(), decided_by: 'admin' });
   // حارس مرجع المهمة على الكتابة: الاختبار بيكتب زي الواجهة، فبنسيبه مقفول بالكود نفسه (settings.task_ref_guard)
   try { D.setSetting('task_ref_guard', 'off'); } catch (e) { ins('settings', { k: 'task_ref_guard', v: 'off' }); }
+  // 2026-12-22 (قرار محمد): بوابة توقيع السواق على إقرار التضامن بقت «منع» افتراضيًا، فمرحلة التحميل
+  // بقت محتاجة بوليصة + توقيع. السيناريو ده بيتقاس على انتقالات المراحل، مش على إصدار البوليصة —
+  // فالبوابة مطفية هنا صراحةً، والفحص بتاعها في test/gates-bol-insure-deny-1222.test.js.
+  try { D.setSetting('bol_driver_joint_sig_gate', 'off'); } catch (e) { ins('settings', { k: 'bol_driver_joint_sig_gate', v: 'off' }); }
   // بوابة الإسناد (assigngate): رخصة سارية + رقم قومي حقيقي + صورة معتمدة + سجل تجاري وتأمين معتمدين قبل أول نقلة
   D.db.prepare("UPDATE drivers SET license_exp='2029-12-31', national_id='29001011234567', face_ref_doc='face-dr1', face_ref_approved='نعم' WHERE code='DR-1'").run();
   for (const k of ['بطاقة / سجل تجاري', 'تأمين']) {
