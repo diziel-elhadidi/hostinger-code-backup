@@ -30,26 +30,27 @@ const ok = (c, label, extra) => { if (c) { pass++; console.log('ok ' + label); }
 // عميل آجل ٣٠ يوم — وسقفه صفر
 const pcols = db.prepare('PRAGMA table_info(parties)').all().map((c) => c.name);
 const party = { code: 'CL-046', name: 'عميل آجل ٣٠ يوم', type: 'client', kind: 'client', pay_terms: 'آجل ٣٠ يوم', credit_days: 30, credit_limit: 0, active: 1 };
-const puse = Object.keys(party).filter((k) => pcols.includes(k) && party[k] !== undefined && typeof party[k] !== 'boolean');
+const puse = Object.keys(party).filter((k) => pcols.includes(k));
 db.prepare('INSERT INTO parties(' + puse.join(',') + ') VALUES(' + puse.map(() => '?').join(',') + ')').run(...puse.map((k) => party[k]));
 try { db.prepare('INSERT INTO client_credit_limits(party_code,limit_amount,currency,active,set_at) VALUES(?,?,?,1,?)').run('CL-046', 0, 'جنيه', new Date().toISOString()); } catch (e) {}
 
 // عرض للعميل — compute بياخد العميل من العرض
 const fcols = db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name);
 const off = { code: 'OF-046', client: 'CL-046', client_name: 'عميل آجل ٣٠ يوم', pay_terms: 'آجل ٣٠ يوم', status: 'مقبول', c_rate: 10000, c_calc: 'trip_lump', c_cur: 'جنيه' };
-const fuse = Object.keys(off).filter((k) => fcols.includes(k) && off[k] !== undefined && typeof off[k] !== 'boolean');
+const fuse = Object.keys(off).filter((k) => fcols.includes(k));
 db.prepare('INSERT INTO offers(' + fuse.join(',') + ') VALUES(' + fuse.map(() => '?').join(',') + ')').run(...fuse.map((k) => off[k]));
 
-// نقلة مسلّمة بسعر عميل
+// نقلة مسلّمة بسعر عميل — أعمدة صريحة بس (الباقي default)
 const ocols = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
-const op = { code: 'OP-046', offer: 'OF-046', client: 'CL-046', client_name: 'عميل آجل ٣٠ يوم', status: 'تم التسليم', pay_terms: 'آجل ٣٠ يوم',
-  c_rate: 10000, c_cur: 'جنيه', client_price: 10000, c_total: 10000, c_sub: 10000, c_calc: 'trip_lump', delivery_date: new Date().toISOString().slice(0, 10), start_date: new Date().toISOString().slice(0, 10) };
-const ouse = Object.keys(op).filter((k) => ocols.includes(k) && op[k] !== undefined && typeof op[k] !== 'boolean');
-db.prepare('INSERT INTO operations(' + ouse.join(',') + ') VALUES(' + ouse.map(() => '?').join(',') + ')').run(...ouse.map((k) => op[k]));
+const want = { code: 'OP-046', offer: 'OF-046', status: 'تم التسليم', c_rate: 10000, c_cur: 'جنيه', c_calc: 'trip_lump',
+  client_price: 10000, delivery_date: new Date().toISOString().slice(0, 10), start_date: new Date().toISOString().slice(0, 10) };
+const use = Object.keys(want).filter((k) => ocols.includes(k));
+db.prepare('INSERT INTO operations(' + use.join(',') + ') VALUES(' + use.map(() => '?').join(',') + ')').run(...use.map((k) => want[k]));
+console.log('FIXTURE ops cols: ' + use.join(','));
 
 // (١)+(٢) الإصدار: مفيش ٤٠٩ ومفيش رفض
 let err = null, inv = null;
-try { inv = IV.createFromOp({ opCode: 'OP-046', user: { username: 'tester', role: 'accountant', name: 'tester' } }); }
+try { inv = IV.createFromOp({ opCode: 'OP-046', user: 'tester' }); }
 catch (e) { err = e; }
 ok(!err, '١) إصدار الفاتورة عدّى من غير رفض ائتمان', err && (err.message || String(err)));
 ok(!(err && /سقف|ائتمان/.test(String(err.message || ''))), '١) مفيش رفض بسبب السقف', err && err.message);
