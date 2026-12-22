@@ -511,4 +511,4 @@ function priceGuard(full, of0, S, bad) {
   if (Math.abs(total - ref) > Math.max(ref * 0.01, 100)) throw bad('الإجمالي غير مطابق للعرض: ' + shown + '. إن كان هذا الإجمالي فاكتب سعر الوحدة بدلًا منه.');
 }
 
-module.exports = { READERS, REQUESTERS, ENTER, applyReply, openAsksFor, responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };
+module.exports = { withdraw, READERS, REQUESTERS, ENTER, applyReply, openAsksFor, responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };
