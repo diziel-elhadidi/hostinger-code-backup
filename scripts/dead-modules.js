@@ -1,82 +1,66 @@
 #!/usr/bin/env node
 'use strict';
-// scripts/dead-modules.js — مين بيستخدم مين: موديولات ميتة مقابل شغالة مقابل مش متأكد.
+// scripts/dead-modules.js — مين بيستخدم مين: شغال / مش متأكد / ميت مؤكد.
 //
-// ليه مش grep حرفي: `server.js:24` بيحمّل موديولات بـ`optReq('./x.js')` — نداء نصي ديناميكي.
-// فموديول شغال تمامًا ممكن ميلاقيش `require('./x')` حرفي، ويتحسب «ميت» غلط.
+// ليه مش grep حرفي: server.js بيحمّل موديولات بـoptReq('./x.js')، وفيه أماكن بتبني المسار
+// بمتغيّر. فموديول شغال ممكن ميلاقيش require('./x') حرفي ويتحسب ميت غلط.
 //
-// القواعد (بترتيب الأولوية):
-//   ١) شغال        — فيه إشارة نصية للموديول (require / optReq / import / اسم الملف كنص) في ملف تاني.
-//   ٢) مش متأكد    — مفيش إشارة نصية، بس فيه مكان في الكود بيبني المسار ديناميكيًا (require بمتغيّر،
-//                    optReq بمتغيّر، حلقة على قايمة أسماء) — يعني ممكن يتوصل من مكان مش ظاهر.
-//   ٣) ميت مؤكد    — مفيش إشارة نصية ومفيش مُحمِّل ديناميكي ممكن يوصله.
+// القواعد:
+//   ١) شغال      — فيه إشارة نصية للمسار (require / optReq / './x.js') في ملف تاني.
+//   ٢) مش متأكد  — مفيش إشارة، بس الاسم موجود كنص عريان في ملف فيه مُحمِّل ديناميكي
+//                  (يعني ممكن يكون في قايمة أسماء بتتبني وقت التشغيل).
+//   ٣) ميت مؤكد  — مفيش إشارة نصية، ومفيش اسم عريان في أي ملف فيه مُحمِّل ديناميكي.
 //
-// الاستخدام:
-//   node scripts/dead-modules.js            # ملخص + القوايم التلاتة
-//   node scripts/dead-modules.js a b c      # تفصيل موديولات بالاسم
+// الاستخدام: node scripts/dead-modules.js [اسم موديول ...]
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const SELF = 'dead-modules.js';
-const SKIP_DIRS = new Set(['node_modules', '.git', 'public', 'test', 'scripts']);
+const SKIP = new Set(['node_modules', '.git', 'public', 'test', 'scripts']);
 
 function walk(dir, out) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (e.name.startsWith('.')) continue;
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name)) walk(p, out); continue; }
+    if (e.isDirectory()) { if (!SKIP.has(e.name)) walk(p, out); continue; }
     if (e.isFile() && e.name.endsWith('.js')) out.push(p);
   }
   return out;
 }
 
 const files = walk(ROOT, []);
-const sources = new Map();   // abs path -> text
-for (const f of files) { try { sources.set(f, fs.readFileSync(f, 'utf8')); } catch (e) {} }
+const sources = [];
+for (const f of files) { try { sources.push([f, fs.readFileSync(f, 'utf8')]); } catch (e) {} }
 
-// ملفات الجذر = المرشحين
-const rootMods = fs.readdirSync(ROOT).filter((n) => n.endsWith('.js') && n !== SELF);
+// مُحمِّل ديناميكي: require/optReq بغير نص ثابت
+const DYN = /(?:require|optReq)\s*\(\s*(?!['"`])/;
+const dynFiles = new Set(sources.filter(([, t]) => DYN.test(t)).map(([f]) => f));
 
-// كل النصوص اللي فيها أسماء ملفات/مسارات
-const allText = Array.from(sources.values()).join('\n');
+function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
-// هل فيه مُحمِّل ديناميكي؟ (require/optReq بمتغيّر مش نص)
-const DYNAMIC_LOADERS = [
-  /require\s*\(\s*(?!['"`])/,        // require(x) — مش require('x')
-  /optReq\s*\(\s*(?!['"`])/,         // optReq(x)
-  /require\s*\(\s*['"`][^'"`]*['"`]\s*\+/,  // require('./a' + b)
-  /optReq\s*\(\s*['"`][^'"`]*['"`]\s*\+/,
-];
-const hasDynamic = DYNAMIC_LOADERS.some((re) => re.test(allText));
-
+// سكربتات تشغيل لمرة واحدة (backfill/fix/migrate/...) مش «موديولات ميتة» — بتتشغل بإيد حد وبس
+const SCRIPTISH = /^(backfill|fix|migrate|decrypt|apply|chk|seed|docacl|keyvault|wipe|import|export|dump|restore|probe|verify|analyze|scan|oneoff|tmp|patch)/;
+const mods = fs.readdirSync(ROOT).filter((n) => n.endsWith('.js') && n !== 'dead-modules.js');
 const rows = [];
-for (const mod of rootMods) {
+for (const mod of mods) {
   const base = mod.replace(/\.js$/, '');
-  const others = Array.from(sources.entries()).filter(([f]) => path.basename(f) !== mod);
-  const patterns = [
-    new RegExp("require\\s*\\(\\s*['\"`]\\./" + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "(\\.js)?['\"`]"),
-    new RegExp("optReq\\s*\\(\\s*['\"`]\\./" + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "(\\.js)?['\"`]"),
-    new RegExp("['\"`]" + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "\\.js['\"`]"),
-  ];
-  const hits = [];
-  for (const [f, txt] of others) {
-    if (patterns.some((re) => re.test(txt))) hits.push(path.relative(ROOT, f));
+  const others = sources.filter(([f]) => path.basename(f) !== mod);
+  const refRe = new RegExp("['\"`]\\./" + esc(base) + "(?:\\.js)?['\"`]");
+  const nameRe = new RegExp("['\"`]" + esc(base) + "['\"`]");
+  const hits = [], bareDyn = [];
+  for (const [f, t] of others) {
+    if (refRe.test(t)) { hits.push(path.relative(ROOT, f)); continue; }
+    if (nameRe.test(t) && dynFiles.has(f)) bareDyn.push(path.relative(ROOT, f));
   }
-  // اسم الموديول كسلسلة نصية عريانة (ممكن يكون في قايمة أسماء)
-  const bareName = new RegExp("['\"`]" + base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "['\"`]");
-  const bareHit = others.some(([, txt]) => bareName.test(txt));
-  let state = 'dead';
-  if (hits.length) state = 'live';
-  else if (hasDynamic || bareHit) state = 'unsure';
-  rows.push({ mod, base, state, hits, bareHit });
+  const state = hits.length ? 'live' : (bareDyn.length ? 'unsure' : (SCRIPTISH.test(base) ? 'script' : 'dead'));
+  rows.push({ mod, base, state, hits, bareDyn });
 }
 
-const by = (s) => rows.filter((r) => r.state === s);
-const live = by('live'), unsure = by('unsure'), dead = by('dead');
+const pick = (s) => rows.filter((r) => r.state === s);
+const live = pick('live'), unsure = pick('unsure'), dead = pick('dead'), scripts = pick('script');
 console.log('موديولات الجذر: ' + rows.length);
-console.log('  شغال: ' + live.length + '  ·  مش متأكد: ' + unsure.length + '  ·  ميت مؤكد: ' + dead.length);
-console.log('  فيه مُحمِّل ديناميكي في المشروع: ' + (hasDynamic ? 'أيوه — فـ«ميت مؤكد» معناها مفيش إشارة نصية ولا اسم عريان' : 'لأ'));
+console.log('  شغال: ' + live.length + '  ·  مش متأكد: ' + unsure.length + '  ·  ميت مؤكد (موديول): ' + dead.length + '  ·  سكربت لمرة واحدة: ' + scripts.length);
+console.log('  ملفات فيها مُحمِّل ديناميكي: ' + dynFiles.size);
 
 const want = process.argv.slice(2).map((s) => s.replace(/\.js$/, ''));
 if (want.length) {
@@ -84,9 +68,14 @@ if (want.length) {
   for (const w of want) {
     const r = rows.find((x) => x.base === w);
     if (!r) { console.log(w + ': مش موجود في الجذر'); continue; }
-    console.log(w + ': ' + r.state + (r.hits.length ? ' ← ' + r.hits.slice(0, 4).join(', ') : '') + (r.bareHit ? ' (الاسم موجود كنص عريان)' : ''));
+    let why;
+    if (r.hits.length) why = ' ← ' + r.hits.slice(0, 4).join(', ');
+    else if (r.bareDyn.length) why = ' ← اسم عريان في ملف بمُحمِّل ديناميكي: ' + r.bareDyn.slice(0, 3).join(', ');
+    else why = ' ← مفيش أي إشارة في أي ملف';
+    console.log(w + ': ' + r.state + why);
   }
   process.exit(0);
 }
-console.log('\n=== ميت مؤكد ===\n' + (dead.map((r) => r.mod).join('\n') || '(مفيش)'));
-console.log('\n=== مش متأكد (محتاج فحص يدوي) ===\n' + (unsure.map((r) => r.mod).join('\n') || '(مفيش)'));
+console.log('\n=== ميت مؤكد (موديول) ===\n' + (dead.map((r) => r.mod).join('\n') || '(مفيش)'));
+console.log('\n=== سكربت لمرة واحدة (مش موديول) ===\n' + (scripts.map((r) => r.mod).join('\n') || '(مفيش)'));
+console.log('\n=== مش متأكد ===\n' + (unsure.map((r) => r.mod).join('\n') || '(مفيش)'));
