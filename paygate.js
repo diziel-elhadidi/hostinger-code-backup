@@ -102,8 +102,12 @@ function check(opCode, comp) {
 function guard(opCode, u, input, comp) {
   const m = mode();
   if (m === 'off') return { ok: true, why: 'OFF', mode: m };
-  if (!comp) { try { comp = K.computeAll(); } catch (e) { return { ok: true, why: 'COMPUTE_FAILED', mode: m, error: e && e.message }; } }
-  const r = check(opCode, comp);
+  // PAY-GATE-FAIL-CLOSED (قرار main ٢٢ ديسمبر ٢٠٢٦): الحساب اللي وقع مايفتحش البوابة.
+  // قبل كده كان بيرجع ok:true — يعني أي عطل في الحساب يفتح الصرف. دلوقتي بيقفل ويمشي على
+  // نفس مسار الاستثناء: مسؤول مالي + سبب مكتوب ٥ حروف + تسجيل في التدقيق باسمه.
+  let compFail = null;
+  if (!comp) { try { comp = K.computeAll(); } catch (e) { compFail = (e && e.message) || 'compute failed'; } }
+  const r = compFail ? { ok: false, why: 'COMPUTE_FAILED', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(null), error: compFail, message: 'حساب النقلة وقع — بوابة الدفع مقفولة لحد ما الحساب يرجع.' } : check(opCode, comp);
   if (r.ok) {
     if (r.why === 'NO_PRICE' && m === 'block') return r;   // من غير سعر مفيش مبلغ نحاسبه — بنسجل ومش بنمنع
     return r;
@@ -119,6 +123,12 @@ function guard(opCode, u, input, comp) {
   if (m === 'warn') {
     try { D.audit(who, 'load_pay_gate_warn', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, role: (u && u.role) || null, pcts: r.pcts }); } catch (e) {}
     return Object.assign({ warn: true }, r);
+  }
+  // COMPUTE_FAILED معندوش نسب ولا مبالغ — رسالته جاهزة، ومابيمشيش على نص النسب (كان بيرمي TypeError)
+  if (r.why === 'COMPUTE_FAILED') {
+    const e0 = new Error(String(r.message || 'حساب النقلة وقع — بوابة الدفع مقفولة.') + ' المالية تقدر تفتح البوابة بسبب مكتوب من مسؤول مالي، والاستثناء بيتسجل باسمه.');
+    e0.status = 400; e0.code = 'PAY_GATE';
+    throw e0;
   }
   const msg = 'مفيش تحميل قبل الدفع: مستحق مرحلة الوصول (' + r.pcts[0] + '% + ' + r.pcts[1] + '%) = ' +
     r.required.toLocaleString('en-US') + ' ' + r.cur + '، والمتحصل المعتمد على النقلة ' + r.collected.toLocaleString('en-US') +
@@ -149,9 +159,12 @@ function checkMove(opCode, comp) {
   // UJ-MOVE-FAILCLOSED: كل «مش عارف» = مقفول (قرار محمد 2026-12-22: الحارس يفضل مقفول عند العطل)
   if (!o) return { ok: false, why: 'NO_OP', mode: m };
   if (String(o.status || '') === 'ملغاة') return { ok: false, why: 'CANCELED', mode: m };
-  // UJ-MOVE-CLIENT-TYPE: قاعدة العربون على العميل الفرد بس — شركة/مقاول/مكتب/فاضي معفيين (قرار محمد 2026-12-22)
+  // PAY-GATE-FAIL-CLOSED (قرار main ٢٢ ديسمبر ٢٠٢٦): «الفاضي مش إعفاء».
+  // الإعفاء لازم فئة معروفة ومكتوبة — عميل من غير فئة بيدفع، ولو فيه سبب حقيقي للإعفاء
+  // يتكتب في الفئة مش في الفراغ. (ده يقلب قرارًا أقدم كان بيعفي «فاضي» كمان.)
   const cls = String(o.c_class || '').trim();
-  if (cls !== 'فرد') return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls || null };
+  const EXEMPT_CLASSES = ['شركة', 'مقاول', 'مكتب'];
+  if (cls && EXEMPT_CLASSES.indexOf(cls) >= 0) return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls };
   const base = num(o.client_price);
   if (!(base > 0)) return { ok: true, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], client_class: cls };
   const paid = paidFor(comp, opCode);
