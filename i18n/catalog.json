@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91639,
+   "ui": 91729,
    "enum": 1
   },
   "counts": {
-   "total": 17205,
+   "total": 17295,
    "error": 2082,
-   "ui": 15010,
+   "ui": 15100,
    "enum": 113
   }
  },
@@ -86282,6 +86282,456 @@
   "ui.91638": {
    "ar": "خطط القسم",
    "en": "Department plans",
+   "src": "ui"
+  },
+  "ui.91639": {
+   "ar": "اتحفظت الأهداف",
+   "en": "Targets saved",
+   "src": "ui"
+  },
+  "ui.91640": {
+   "ar": "مفيش مقارنة",
+   "en": "No comparison",
+   "src": "ui"
+  },
+  "ui.91641": {
+   "ar": "· الهدف",
+   "en": "· Target",
+   "src": "ui"
+  },
+  "ui.91642": {
+   "ar": "مقارنة بالشهر السابق:",
+   "en": "Compared with last month:",
+   "src": "ui"
+  },
+  "ui.91643": {
+   "ar": "آخر ٦ شهور",
+   "en": "Last 6 months",
+   "src": "ui"
+  },
+  "ui.91644": {
+   "ar": "جودة التسجيل",
+   "en": "Recording quality",
+   "src": "ui"
+  },
+  "ui.91645": {
+   "ar": "الأرقام دي بتوريك على كام نقلة النسبة اتحسبت فعلًا، عشان ما تاخدش نسبة على بيانات ناقصة.",
+   "en": "These numbers show how many trips the rate was actually calculated on, so you never take a rate from incomplete data.",
+   "src": "ui"
+  },
+  "ui.91646": {
+   "ar": "مسجّل عليها «تمت في الميعاد؟»",
+   "en": "Marked with \"done on time?\"",
+   "src": "ui"
+  },
+  "ui.91647": {
+   "ar": "من غير تحديد الميعاد",
+   "en": "Without an on-time answer",
+   "src": "ui"
+  },
+  "ui.91648": {
+   "ar": "عربيات متاحة بلا شغل",
+   "en": "Trucks available with no work",
+   "src": "ui"
+  },
+  "ui.91649": {
+   "ar": "إجمالي المبيعات",
+   "en": "Total sales",
+   "src": "ui"
+  },
+  "ui.91650": {
+   "ar": "موظفين ببيع",
+   "en": "Selling staff",
+   "src": "ui"
+  },
+  "ui.91651": {
+   "ar": "لوحة المبيعات — لكل موظف",
+   "en": "Sales board — per employee",
+   "src": "ui"
+  },
+  "ui.91652": {
+   "ar": "هامش",
+   "en": "Margin",
+   "src": "ui"
+  },
+  "ui.91653": {
+   "ar": "نصيب من الإيراد",
+   "en": "Share of revenue",
+   "src": "ui"
+  },
+  "ui.91654": {
+   "ar": "تقرير مبيعات لكل موظف — ٣ شهور",
+   "en": "Sales report per employee — 3 months",
+   "src": "ui"
+  },
+  "ui.91655": {
+   "ar": "أفضل عميل",
+   "en": "Top client",
+   "src": "ui"
+  },
+  "ui.91656": {
+   "ar": "إجمالي المهام",
+   "en": "Total tasks",
+   "src": "ui"
+  },
+  "ui.91657": {
+   "ar": "منجزة",
+   "en": "Completed",
+   "src": "ui"
+  },
+  "ui.91658": {
+   "ar": "في موعدها",
+   "en": "On time",
+   "src": "ui"
+  },
+  "ui.91659": {
+   "ar": "متأخرة مفتوحة",
+   "en": "Overdue and open",
+   "src": "ui"
+  },
+  "ui.91660": {
+   "ar": "الإنتاجية لكل موظف",
+   "en": "Productivity per employee",
+   "src": "ui"
+  },
+  "ui.91661": {
+   "ar": "متوسط التأخير (يوم)",
+   "en": "Average delay (days)",
+   "src": "ui"
+  },
+  "ui.91662": {
+   "ar": "الحجم والربح —",
+   "en": "Volume and profit —",
+   "src": "ui"
+  },
+  "ui.91663": {
+   "ar": "نقلات (كلها / منفّذة / مفتوحة / ملغاة)",
+   "en": "Trips (all / carried out / open / cancelled)",
+   "src": "ui"
+  },
+  "ui.91664": {
+   "ar": "الجودة والطاقة",
+   "en": "Quality and capacity",
+   "src": "ui"
+  },
+  "ui.91665": {
+   "ar": "التفصيل",
+   "en": "Breakdown",
+   "src": "ui"
+  },
+  "ui.91666": {
+   "ar": "في الميعاد من",
+   "en": "On time out of",
+   "src": "ui"
+  },
+  "ui.91667": {
+   "ar": "مسجلة",
+   "en": "Recorded",
+   "src": "ui"
+  },
+  "ui.91668": {
+   "ar": "نسبة العجز",
+   "en": "Shortage rate",
+   "src": "ui"
+  },
+  "ui.91669": {
+   "ar": "نقلة · مبلغ",
+   "en": "trip · amount",
+   "src": "ui"
+  },
+  "ui.91670": {
+   "ar": "استخدام العربيات",
+   "en": "Truck utilisation",
+   "src": "ui"
+  },
+  "ui.91671": {
+   "ar": "شغالة من",
+   "en": "Working since",
+   "src": "ui"
+  },
+  "ui.91672": {
+   "ar": "أكبر العملاء",
+   "en": "Largest clients",
+   "src": "ui"
+  },
+  "ui.91673": {
+   "ar": "أكبر الخطوط",
+   "en": "Largest routes",
+   "src": "ui"
+  },
+  "ui.91674": {
+   "ar": "طباعة",
+   "en": "Print",
+   "src": "ui"
+  },
+  "ui.91675": {
+   "ar": "حفظ الأهداف",
+   "en": "Save the targets",
+   "src": "ui"
+  },
+  "ui.91676": {
+   "ar": "تحذف الوزن ده؟",
+   "en": "Delete this weighing?",
+   "src": "ui"
+  },
+  "ui.91677": {
+   "ar": "اتحذف الوزن",
+   "en": "Weighing deleted",
+   "src": "ui"
+  },
+  "ui.91678": {
+   "ar": "طلب التحقق اتبعت للتشغيل",
+   "en": "Verification request sent to operations",
+   "src": "ui"
+  },
+  "ui.91679": {
+   "ar": "اكتب سبب تأكيد الوزن المسجل",
+   "en": "Enter the reason for confirming the recorded weight",
+   "src": "ui"
+  },
+  "ui.91680": {
+   "ar": "اتأكد الوزن المسجل",
+   "en": "Recorded weight confirmed",
+   "src": "ui"
+  },
+  "ui.91681": {
+   "ar": "اتطلب إعادة وزن",
+   "en": "Re-weigh requested",
+   "src": "ui"
+  },
+  "ui.91682": {
+   "ar": "سبب الاستثناء إجباري",
+   "en": "The exception reason is required",
+   "src": "ui"
+  },
+  "ui.91683": {
+   "ar": "تم التعليم: غير محتاجة ميزان",
+   "en": "Marked: no weighbridge needed",
+   "src": "ui"
+  },
+  "ui.91684": {
+   "ar": "اتلغى الاستثناء",
+   "en": "Exception cancelled",
+   "src": "ui"
+  },
+  "ui.91685": {
+   "ar": "تم تأكيد الكميتين",
+   "en": "Both quantities confirmed",
+   "src": "ui"
+  },
+  "ui.91686": {
+   "ar": "اكتب سبب الاعتراض",
+   "en": "Enter the reason for the objection",
+   "src": "ui"
+  },
+  "ui.91687": {
+   "ar": "اتسجل اعتراضك",
+   "en": "Your objection is recorded",
+   "src": "ui"
+  },
+  "ui.91688": {
+   "ar": "اتسجل قرار التشغيل",
+   "en": "Operations decision recorded",
+   "src": "ui"
+  },
+  "ui.91689": {
+   "ar": "اتسجل رفض التشغيل",
+   "en": "Operations rejection recorded",
+   "src": "ui"
+  },
+  "ui.91690": {
+   "ar": "محتاج تسجيل دخول.",
+   "en": "Sign-in required.",
+   "src": "ui"
+  },
+  "ui.91691": {
+   "ar": "تعذّر جلب النقلات:",
+   "en": "Could not load the trips:",
+   "src": "ui"
+  },
+  "ui.91692": {
+   "ar": "معلّقة",
+   "en": "Pending",
+   "src": "ui"
+  },
+  "ui.91693": {
+   "ar": "خارج السماح",
+   "en": "Outside the allowance",
+   "src": "ui"
+  },
+  "ui.91694": {
+   "ar": "قفل تلقائي",
+   "en": "Automatic lock",
+   "src": "ui"
+  },
+  "ui.91695": {
+   "ar": "فرق",
+   "en": "Difference",
+   "src": "ui"
+  },
+  "ui.91696": {
+   "ar": "سماح",
+   "en": "Allowance",
+   "src": "ui"
+  },
+  "ui.91697": {
+   "ar": "تعذّر فتح التذكرة",
+   "en": "Could not open the ticket",
+   "src": "ui"
+  },
+  "ui.91698": {
+   "ar": "→ رجوع للقايمة",
+   "en": "→ Back to the list",
+   "src": "ui"
+  },
+  "ui.91699": {
+   "ar": "لا صورة",
+   "en": "No photo",
+   "src": "ui"
+  },
+  "ui.91700": {
+   "ar": "صافي متسجل من الإيصال:",
+   "en": "Net recorded from the receipt:",
+   "src": "ui"
+  },
+  "ui.91701": {
+   "ar": "· صافي محسوب",
+   "en": "· Calculated net",
+   "src": "ui"
+  },
+  "ui.91702": {
+   "ar": "حذف الوزن",
+   "en": "Delete the weighing",
+   "src": "ui"
+  },
+  "ui.91703": {
+   "ar": "لا وزن مسجل بعد",
+   "en": "No weighing recorded yet",
+   "src": "ui"
+  },
+  "ui.91704": {
+   "ar": "نسبة السماح:",
+   "en": "Allowance rate:",
+   "src": "ui"
+  },
+  "ui.91705": {
+   "ar": "— خارج السماح، لازم موافقة التشغيل بسبب",
+   "en": "— outside the allowance; operations approval with a reason is required",
+   "src": "ui"
+  },
+  "ui.91706": {
+   "ar": "— جوّه السماح",
+   "en": "— within the allowance",
+   "src": "ui"
+  },
+  "ui.91707": {
+   "ar": "تسجيل الكميات",
+   "en": "Record the quantities",
+   "src": "ui"
+  },
+  "ui.91708": {
+   "ar": "لكل حتة وزن: قائم وفارغ وصورة ميزان، والصافي بيتحسب تلقائي. الجرار ممكن يتوزن على أكتر من",
+   "en": "For each weighing: laden, empty and a weighbridge photo; the net is calculated automatically. A trailer can be weighed at more than one",
+   "src": "ui"
+  },
+  "ui.91709": {
+   "ar": "تأكيد الكميتين",
+   "en": "Confirm both quantities",
+   "src": "ui"
+  },
+  "ui.91710": {
+   "ar": "ملاحظة (اختياري — إجبارية لو بتعترض)",
+   "en": "Note (optional — required if you object)",
+   "src": "ui"
+  },
+  "ui.91711": {
+   "ar": "أوافق على الكميتين",
+   "en": "I accept both quantities",
+   "src": "ui"
+  },
+  "ui.91712": {
+   "ar": "عندي اعتراض",
+   "en": "I have an objection",
+   "src": "ui"
+  },
+  "ui.91713": {
+   "ar": "سبب طلب التحقق (اختياري)",
+   "en": "Reason for the verification request (optional)",
+   "src": "ui"
+  },
+  "ui.91714": {
+   "ar": "اطلب تحقق من الوزن",
+   "en": "Request a weight verification",
+   "src": "ui"
+  },
+  "ui.91715": {
+   "ar": "تحقق من الوزن",
+   "en": "Weight verification",
+   "src": "ui"
+  },
+  "ui.91716": {
+   "ar": "قرار التشغيل",
+   "en": "Operations decision",
+   "src": "ui"
+  },
+  "ui.91717": {
+   "ar": "سبب القرار (إجباري — ٥ أحرف على الأقل)",
+   "en": "Reason for the decision (required — at least 5 characters)",
+   "src": "ui"
+  },
+  "ui.91718": {
+   "ar": "أوافق على الفرق بسبب",
+   "en": "I accept the difference because",
+   "src": "ui"
+  },
+  "ui.91719": {
+   "ar": "أرفض الفرق",
+   "en": "I reject the difference",
+   "src": "ui"
+  },
+  "ui.91720": {
+   "ar": "ملاحظة القرار (إجبارية لو بتأكد الوزن المسجل)",
+   "en": "Decision note (required if you confirm the recorded weight)",
+   "src": "ui"
+  },
+  "ui.91721": {
+   "ar": "طلب تحقق من الوزن (مفتوح)",
+   "en": "Weight verification request (open)",
+   "src": "ui"
+  },
+  "ui.91722": {
+   "ar": "ملاحظة العميل:",
+   "en": "Client note:",
+   "src": "ui"
+  },
+  "ui.91723": {
+   "ar": "العميل طلب تحقق من الوزن.",
+   "en": "The client requested a weight verification.",
+   "src": "ui"
+  },
+  "ui.91724": {
+   "ar": "أأكد الوزن المسجل",
+   "en": "I confirm the recorded weight",
+   "src": "ui"
+  },
+  "ui.91725": {
+   "ar": "مطلوب إعادة وزن",
+   "en": "Re-weigh required",
+   "src": "ui"
+  },
+  "ui.91726": {
+   "ar": "سبب الاستثناء (إجباري)",
+   "en": "Reason for the exception (required)",
+   "src": "ui"
+  },
+  "ui.91727": {
+   "ar": "استثناء الميزان",
+   "en": "Weighbridge exception",
+   "src": "ui"
+  },
+  "ui.91728": {
+   "ar": "معلّمة «غير محتاجة ميزان» — السبب:",
+   "en": "Marked \"no weighbridge needed\" — reason:",
    "src": "ui"
   }
  }
