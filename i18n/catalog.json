@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95127,
+   "ui": 95206,
    "enum": 1
   },
   "counts": {
@@ -103750,6 +103750,401 @@
   "ui.95126": {
    "ar": "متوسط هامش النقلة",
    "en": "The average trip margin",
+   "src": "ui"
+  },
+  "ui.95127": {
+   "ar": "التسليم في الميعاد",
+   "en": "Delivery on time",
+   "src": "ui"
+  },
+  "ui.95128": {
+   "ar": "متوسط التحصيل",
+   "en": "The average collection",
+   "src": "ui"
+  },
+  "ui.95129": {
+   "ar": "📩 طلب عرض سعر من الموقع",
+   "en": "📩 A price quote request from the site",
+   "src": "ui"
+  },
+  "ui.95130": {
+   "ar": "الطلبات كثيرة الآن. جرّب بعد قليل أو تواصل معنا على واتساب.",
+   "en": "There are many requests right now. Try in a little while or contact us on WhatsApp.",
+   "src": "ui"
+  },
+  "ui.95131": {
+   "ar": "قائمة مطابقة موجودة بالفعل (${BX.cairoT(pv.at)} بتوقيت القاهرة)",
+   "en": "A matching list already exists (${BX.cairoT(pv.at)} Cairo time)",
+   "src": "ui"
+  },
+  "ui.95132": {
+   "ar": "نسخة مطابقة موجودة بالفعل: ${dupz.name} (${BX.cairoT(dupz.at)} بتوقيت القاهرة)",
+   "en": "An identical copy already exists: ${dupz.name} (${BX.cairoT(dupz.at)} Cairo time)",
+   "src": "ui"
+  },
+  "ui.95133": {
+   "ar": "📩 طلب عرض سعر من الإيميل",
+   "en": "📩 A price quote request from the email",
+   "src": "ui"
+  },
+  "ui.95134": {
+   "ar": "ملف القاعدة القديمة غير موجود على هذا المسار. وعلى وكيل الاستضافة وضع المسار الصحيح في old-leads-source.txt أو نسخ القاعدة القديمة (نسخة) إلى المسار.",
+   "en": "The old database file is not present on this path. On the hosting agent put the correct path in old-leads-source.txt or copy the old database (a copy) to the path.",
+   "src": "ui"
+  },
+  "ui.95135": {
+   "ar": "ترخيص شاحنة ينتهي بعد ${dl} يوم",
+   "en": "A truck licence expiring in ${dl} days",
+   "src": "ui"
+  },
+  "ui.95136": {
+   "ar": "ترخيص مقطورة ينتهي بعد ${dl} يوم",
+   "en": "A trailer licence expiring in ${dl} days",
+   "src": "ui"
+  },
+  "ui.95137": {
+   "ar": "رخصة نقل بري لناقل تنتهي بعد ${dl} يوم",
+   "en": "A road transport licence for a carrier expiring in ${dl} days",
+   "src": "ui"
+  },
+  "ui.95138": {
+   "ar": "مهلة الرخصة",
+   "en": "The licence deadline",
+   "src": "ui"
+  },
+  "ui.95139": {
+   "ar": "الناقل ${code} غير موجود في سجل السائقين",
+   "en": "The carrier ${code} does not exist in the drivers register",
+   "src": "ui"
+  },
+  "ui.95140": {
+   "ar": "رخصة ${name || 'السواق'} غير مسجّلة — الترخيص الفارغ = غير مرخص",
+   "en": "The licence of ${name || 'the driver'} is not recorded — an empty licence = unlicensed",
+   "src": "ui"
+  },
+  "ui.95141": {
+   "ar": "رخصة ${name || 'السواق'} منتهية من ${-dl} يوم (${isoDate(d.license_exp)})",
+   "en": "The licence of ${name || 'the driver'} expired ${-dl} days ago (${isoDate(d.license_exp)})",
+   "src": "ui"
+  },
+  "ui.95142": {
+   "ar": "المركبة ${code} غير موجودة في سجل الشاحنات",
+   "en": "The vehicle ${code} does not exist in the trucks register",
+   "src": "ui"
+  },
+  "ui.95143": {
+   "ar": "${label} ${plate || t.code} غير مسجّل — الترخيص الفارغ = غير مرخص",
+   "en": "${label} ${plate || t.code} is not recorded — an empty licence = unlicensed",
+   "src": "ui"
+  },
+  "ui.95144": {
+   "ar": "${label} ${plate || t.code} منتهٍ من ${-dl} يوم (${isoDate(t[field])})",
+   "en": "${label} ${plate || t.code} expired ${-dl} days ago (${isoDate(t[field])})",
+   "src": "ui"
+  },
+  "ui.95145": {
+   "ar": "أول تخطٍّ لبوابة التراخيص بسبب دفعة الاستيراد التاريخية 2026-12-14",
+   "en": "The first bypass of the licences gate due to the historical import batch 2026-12-14",
+   "src": "ui"
+  },
+  "ui.95146": {
+   "ar": "${label} منتهٍ من ${-dl} يوم (${isoDate(exp)}) — النقلات مقفولة",
+   "en": "${label} expired ${-dl} days ago (${isoDate(exp)}) — the trips are closed",
+   "src": "ui"
+  },
+  "ui.95147": {
+   "ar": "${label} باقي ${dl} يوم (${isoDate(exp)})",
+   "en": "${label} has ${dl} days left (${isoDate(exp)})",
+   "src": "ui"
+  },
+  "ui.95148": {
+   "ar": "${who}: مهلة السائق الجديد انتهت اليوم (${g.end}) — من الغد النقلات مقفولة إن لم تكن هناك رخصة مسجلة",
+   "en": "${who}: the new driver's deadline ended today (${g.end}) — from tomorrow the trips are closed if there is no recorded licence",
+   "src": "ui"
+  },
+  "ui.95149": {
+   "ar": "${who}: انتهت المهلة أمس (${g.end}) — النقلات مقفولة الآن",
+   "en": "${who}: the deadline ended yesterday (${g.end}) — the trips are closed now",
+   "src": "ui"
+  },
+  "ui.95150": {
+   "ar": "${who}: باقي ${g.days_left} يوم في مهلة السواق الجديد (لحد ${g.end})",
+   "en": "${who}: ${g.days_left} days are left in the new driver's deadline (until ${g.end})",
+   "src": "ui"
+  },
+  "ui.95151": {
+   "ar": "لا حقل قابل للكتابة",
+   "en": "No writable field",
+   "src": "ui"
+  },
+  "ui.95152": {
+   "ar": "لا صورة رخصة على الشاحنة — ارفعها أولًا، فالاعتماد ليس بديلًا عن المستند.",
+   "en": "There is no licence photo on the truck — upload it first, because the approval is not a substitute for the document.",
+   "src": "ui"
+  },
+  "ui.95153": {
+   "ar": "لا صفوف في الملف",
+   "en": "No rows in the file",
+   "src": "ui"
+  },
+  "ui.95154": {
+   "ar": "لا ملفات في الطلب",
+   "en": "No files in the request",
+   "src": "ui"
+  },
+  "ui.95155": {
+   "ar": "هذا الوكيل مربوط بالعربية",
+   "en": "This agent is linked to the truck",
+   "src": "ui"
+  },
+  "ui.95156": {
+   "ar": "هذا المالك مربوط بالعربية",
+   "en": "This owner is linked to the truck",
+   "src": "ui"
+  },
+  "ui.95157": {
+   "ar": "السواق مربوط بالعربية",
+   "en": "The driver is linked to the truck",
+   "src": "ui"
+  },
+  "ui.95158": {
+   "ar": "هذه الدعوة أنت من أرسلها. والطرف الآخر هو من يرد.",
+   "en": "You are the one who sent this invitation. The other party is the one who replies.",
+   "src": "ui"
+  },
+  "ui.95159": {
+   "ar": "هذه العربية مسجلة على مالك آخر، ولا يمكن تغيير المالك من هنا.",
+   "en": "This truck is registered to another owner, and the owner cannot be changed from here.",
+   "src": "ui"
+  },
+  "ui.95160": {
+   "ar": "العربية غير معتمدة من الإدارة بعد.",
+   "en": "The truck is not yet approved by the management.",
+   "src": "ui"
+  },
+  "ui.95161": {
+   "ar": "مالك بيطلب منك إدارة العربية ${t.head_plate || truck}. ادخل وردّ.",
+   "en": "An owner is asking you to manage the truck ${t.head_plate || truck}. Sign in and reply.",
+   "src": "ui"
+  },
+  "ui.95162": {
+   "ar": "الوكيل ${action === 'accept' ? 'أكّد إدارة' : 'رفض إدارة'} العربية ${r.truck}.",
+   "en": "The agent ${action === 'accept' ? 'confirmed managing' : 'refused managing'} the truck ${r.truck}.",
+   "src": "ui"
+  },
+  "ui.95163": {
+   "ar": "تم الرد على هذه النسبة من قبل. وإن عدّلتها الإدارة ستظهر لك من جديد.",
+   "en": "This ratio was replied to before. And if the management edits it, it will appear to you again.",
+   "src": "ui"
+  },
+  "ui.95164": {
+   "ar": "هذه العربية ليس لها وكيل مفعّل.",
+   "en": "This truck has no active agent.",
+   "src": "ui"
+  },
+  "ui.95165": {
+   "ar": "هذه العربية ليس لها وكيل مفعّل يمكن تغييره. وإن لم يكن لها وكيل فعيِّن واحدًا مباشرة.",
+   "en": "This truck has no active agent that can be changed. And if it has no agent, assign one directly.",
+   "src": "ui"
+  },
+  "ui.95166": {
+   "ar": "الوكيل الجديد غير مربوط بحسابك. أرسل له دعوة وانتظر القبول أولًا.",
+   "en": "The new agent is not linked to your account. Send him an invitation and wait for the acceptance first.",
+   "src": "ui"
+  },
+  "ui.95167": {
+   "ar": "هذا هو الوكيل الحالي بالفعل.",
+   "en": "This is already the current agent.",
+   "src": "ui"
+  },
+  "ui.95168": {
+   "ar": "المالك طلب تغيير الوكيل على الشاحنة ${t.head_plate || truck}. ادخل ورد بسبب.",
+   "en": "The owner requested changing the agent on the truck ${t.head_plate || truck}. Sign in and reply with a reason.",
+   "src": "ui"
+  },
+  "ui.95169": {
+   "ar": "وكيلك اقترح عربية",
+   "en": "Your agent suggested a truck",
+   "src": "ui"
+  },
+  "ui.95170": {
+   "ar": "اقترح تسجيل العربية",
+   "en": "Suggest registering the truck",
+   "src": "ui"
+  },
+  "ui.95171": {
+   "ar": "باسمك. ادخل ووافق أو ارفض.",
+   "en": "in your name. Sign in and approve or reject.",
+   "src": "ui"
+  },
+  "ui.95172": {
+   "ar": "هذا الفلتر ليس لك",
+   "en": "This filter is not yours",
+   "src": "ui"
+  },
+  "ui.95173": {
+   "ar": "حمل متاح لعربيتك:",
+   "en": "A load available for your truck:",
+   "src": "ui"
+  },
+  "ui.95174": {
+   "ar": "بضاعة",
+   "en": "goods",
+   "src": "ui"
+  },
+  "ui.95175": {
+   "ar": "• معلن",
+   "en": "• advertised",
+   "src": "ui"
+  },
+  "ui.95176": {
+   "ar": ". افتح «الأحمال المتاحة» وأخده.",
+   "en": ". Open «Available loads» and take it.",
+   "src": "ui"
+  },
+  "ui.95177": {
+   "ar": "الحمل",
+   "en": "The load",
+   "src": "ui"
+  },
+  "ui.95178": {
+   "ar": "مش مطابقة للحمل:",
+   "en": "not matching the load:",
+   "src": "ui"
+  },
+  "ui.95179": {
+   "ar": "طلب أخذ حمل:",
+   "en": "A load-taking request:",
+   "src": "ui"
+  },
+  "ui.95180": {
+   "ar": "طلب حمل",
+   "en": "A load request",
+   "src": "ui"
+  },
+  "ui.95181": {
+   "ar": "— محتاج موافقة.",
+   "en": "— needs approval.",
+   "src": "ui"
+  },
+  "ui.95182": {
+   "ar": "مقدرتش أفتح الطلب من الحمل:",
+   "en": "I could not open the request from the load:",
+   "src": "ui"
+  },
+  "ui.95183": {
+   "ar": "تعديل هذا الملف = الموافقة الصريحة الوحيدة لإضافة إيميل. سطر واحد لكل إيميل في bootstrap_emails.",
+   "en": "Editing this file = the only explicit approval to add an email. One line per email in bootstrap_emails.",
+   "src": "ui"
+  },
+  "ui.95184": {
+   "ar": "بريد الإرسال واقع",
+   "en": "The sending mail is down",
+   "src": "ui"
+  },
+  "ui.95185": {
+   "ar": "إرسال الإيميل من النظام فشل:",
+   "en": "Sending the email from the system failed:",
+   "src": "ui"
+  },
+  "ui.95186": {
+   "ar": "مش موجودة في الأسطول",
+   "en": "not present in the fleet",
+   "src": "ui"
+  },
+  "ui.95187": {
+   "ar": "غير صحيحة",
+   "en": "is not correct",
+   "src": "ui"
+  },
+  "ui.95188": {
+   "ar": "تاريخ فتح الأمر لازم يكون YYYY-MM-DD",
+   "en": "The order's opening date must be YYYY-MM-DD",
+   "src": "ui"
+  },
+  "ui.95189": {
+   "ar": "حدد العربية — الحادث مش مربوط بعربية ولا بنقلة",
+   "en": "Determine the truck — the incident is not linked to a truck or a trip",
+   "src": "ui"
+  },
+  "ui.95190": {
+   "ar": "الأمر",
+   "en": "The order",
+   "src": "ui"
+  },
+  "ui.95191": {
+   "ar": "الأمر بدأ خلاص",
+   "en": "The order has already started",
+   "src": "ui"
+  },
+  "ui.95192": {
+   "ar": "الأمر مش في حالة تسمح بالتقديم للاعتماد",
+   "en": "The order is not in a state that allows submitting for approval",
+   "src": "ui"
+  },
+  "ui.95193": {
+   "ar": "التكلفة الإجمالية لازم تكون أكبر من صفر قبل التقديم للاعتماد",
+   "en": "The total cost must be greater than zero before submitting for approval",
+   "src": "ui"
+  },
+  "ui.95194": {
+   "ar": "الأمر مااتقدمش للاعتماد — قدّمه الأول بتكلفته",
+   "en": "The order was not submitted for approval — submit it first with its cost",
+   "src": "ui"
+  },
+  "ui.95195": {
+   "ar": "اكتب سبب إلغاء أمر الصيانة",
+   "en": "Type the reason for cancelling the maintenance order",
+   "src": "ui"
+  },
+  "ui.95196": {
+   "ar": "يرجّع الجداول (الكيانات) التي يستطيع حسابك قراءتها في نظام ديزل، وأسماء حقولها وأنواعها. ابدأ به إن لم تكن تعرف أسماء الجداول أو الحقول.",
+   "en": "Returns the tables (entities) your account can read in the Diziel system, and their field names and types. Start with it if you do not know the table or field names.",
+   "src": "ui"
+  },
+  "ui.95197": {
+   "ar": "اسم جدول واحد لعرض حقوله بالتفصيل (اختياري)",
+   "en": "One table name to show its fields in detail (optional)",
+   "src": "ui"
+  },
+  "ui.95198": {
+   "ar": "لوحة الأرقام الرئيسية في ديزل (العمليات والمالية والـ CRM) حسب صلاحيات حسابك.",
+   "en": "The main numbers dashboard in Diziel (operations, finance and CRM) according to your account's permissions.",
+   "src": "ui"
+  },
+  "ui.95199": {
+   "ar": "قايمة سجلات جدول في ديزل (عملاء/موردين في parties، شاحنات trucks، سائقين drivers، عروض offers، عمليات operations، حسابات ledger...). فيه بحث نصي (بيتجاهل الهمزات والتشكيل) وحد أقصى للنتايج.",
+   "en": "A table's records list in Diziel (customers/suppliers in parties, trucks in trucks, drivers in drivers, offers in offers, operations in operations, accounts in ledger...). It has a text search (ignoring the hamzas and the diacritics) and a maximum for the results.",
+   "src": "ui"
+  },
+  "ui.95200": {
+   "ar": "اسم الجدول، مثلاً operations",
+   "en": "The table name, for example operations",
+   "src": "ui"
+  },
+  "ui.95201": {
+   "ar": "كلمة بحث في كل الحقول (اختياري)",
+   "en": "A search word in all the fields (optional)",
+   "src": "ui"
+  },
+  "ui.95202": {
+   "ar": "الحقول المطلوبة بس، لتقليل الحجم (اختياري)",
+   "en": "The required fields only, to reduce the size (optional)",
+   "src": "ui"
+  },
+  "ui.95203": {
+   "ar": "افتراضي 20",
+   "en": "Default 20",
+   "src": "ui"
+  },
+  "ui.95204": {
+   "ar": "سجل واحد بالكود (مثلاً OP-0012 أو TR-001) بكل حقوله المسموح لك بيها.",
+   "en": "One record by code (for example OP-0012 or TR-001) with all the fields you are allowed to see.",
+   "src": "ui"
+  },
+  "ui.95205": {
+   "ar": "مراحل رحلة (عملية) واحدة بالترتيب الزمني: فتح، تحميل، في الطريق، تسليم، موافقات، مستندات.",
+   "en": "The stages of one trip (operation) in chronological order: open, loading, on the way, delivery, approvals, documents.",
    "src": "ui"
   }
  }
