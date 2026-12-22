@@ -5,8 +5,17 @@
 const IS_TEST = /test\.diziel\.app/i.test(String(process.env.LSNODE_ROOT || '') + ' ' + String(process.env.DATA_DIR || ''));
 const allowsPlaceholder = () => IS_TEST;
 const isPh = (row) => !!(row && (row.id_is_placeholder === 1 || row.id_is_placeholder === true));
-// لأي مستند رسمي: المؤقت يخرج فارغًا، والحقيقي يخرج كما هو
-const official = (row) => (isPh(row) ? '' : String((row && row.national_id) || ''));
+// 2026-12-22 (قرار محمد 222124503 عبر main): المستند الرسمي بيطلع الرقم الكامل لصاحبه أو لجهة رسمية بس.
+// صاحب الرقم = نفس المستخدم (party / person_code / code) · أو الأدمن/الـHR. أي حد تاني في نفس المستند = مقنّع.
+const official = (row, u) => {
+  if (isPh(row)) return '';
+  const v = String((row && row.national_id) || '');
+  if (!v) return '';
+  if (canSeeFull(u)) return v;
+  const rc = String((row && row.code) || '');
+  const self = !!(u && rc && ((u.party && String(u.party) === rc) || (u.person_code && String(u.person_code) === rc) || (u.code && String(u.code) === rc)));
+  return self ? v : mask(v);
+};
 // للعرض في الشاشات: بيبان إنه مؤقت بدل ما يبان رقم حقيقي
 // 2026-12-22 (أمر محمد 222124503 عبر main): الرقم الكامل للأدمن/الـHR بس. أي حد تاني آخر ٤.
 // الحارس fail-closed: اللي بيستدعي من غير مستخدم بياخد المقنّع، مش الكامل.
