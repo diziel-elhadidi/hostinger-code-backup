@@ -777,4 +777,4 @@ async function route(ctx) {
   throw nf('المسار غير موجود');
 }
 
-module.exports = { route, scrub, ensure, whoami, access, participants, sys };
+module.exports = { route, scrub, ensure, whoami, access, participants, sys, ensureChannels, gList, CHANNELS };   // ensureChannels/gList/CHANNELS للاختبار: محادثة واحدة لكل رحلة (UJ-CHAT-ONE)
