@@ -43,6 +43,11 @@ function ensure() {
   D.db.prepare('CREATE INDEX IF NOT EXISTS ix_trip_chat_seen_op ON trip_chat_seen(op, user_id)').run();
   // جروبات المحادثة على النقلة
   D.db.prepare(`CREATE TABLE IF NOT EXISTS trip_chat_groups (id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, name TEXT NOT NULL, created_by INTEGER NOT NULL, created_at TEXT NOT NULL, closed_at TEXT)`).run();
+  // WB-04: مكالمة صوتية جوه محادثة الرحلة — إشارات WebRTC بس، الصوت نفسه بين الأجهزة (مش بيمر على السيرفر)
+  D.db.prepare(`CREATE TABLE IF NOT EXISTS trip_calls (id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, gid INTEGER NOT NULL DEFAULT 0, from_user INTEGER NOT NULL, from_role TEXT, to_user INTEGER, state TEXT NOT NULL DEFAULT 'ringing', created_at TEXT NOT NULL, answered_at TEXT, ended_at TEXT, ended_by INTEGER)`).run();
+  D.db.prepare(`CREATE INDEX IF NOT EXISTS ix_trip_calls_op ON trip_calls(op, state)`).run();
+  D.db.prepare(`CREATE TABLE IF NOT EXISTS trip_call_signals (id INTEGER PRIMARY KEY AUTOINCREMENT, call_id INTEGER NOT NULL, from_user INTEGER NOT NULL, kind TEXT NOT NULL, payload TEXT, created_at TEXT NOT NULL)`).run();
+  D.db.prepare(`CREATE INDEX IF NOT EXISTS ix_trip_call_signals ON trip_call_signals(call_id, id)`).run();
   D.db.prepare(`CREATE TABLE IF NOT EXISTS trip_chat_group_members (group_id INTEGER NOT NULL, user_id INTEGER NOT NULL, role TEXT NOT NULL, added_at TEXT NOT NULL, PRIMARY KEY(group_id, user_id))`).run();
   if (!D.db.prepare('PRAGMA table_info(trip_chat)').all().some((c) => c.name === 'group_id')) D.db.exec('ALTER TABLE trip_chat ADD COLUMN group_id INTEGER NOT NULL DEFAULT 0');
   if (!D.db.prepare('PRAGMA table_info(trip_chat_groups)').all().some((c) => c.name === 'kind')) D.db.exec("ALTER TABLE trip_chat_groups ADD COLUMN kind TEXT NOT NULL DEFAULT 'custom'");
@@ -774,7 +779,75 @@ async function route(ctx) {
     return send(res, 200, { ok: true, id, at, kind, body, dur, lat, lng, reply_to: rp, file: fid ? { id: fid, url: '/api/chat/file/' + fid, orig_url: '/api/chat/file/' + fid + '?orig=1', mime: mime, size: size } : null }), true;
   }
 
+  // ================= WB-04: مكالمة صوتية جوه محادثة الرحلة =================
+  //   POST /api/chat/<op>/call                { to?, gid? }      → يبدأ رنة، وبيرجّع بيانات STUN/TURN
+  //   POST /api/chat/<op>/call/<id>           { action }         → accept | decline | end
+  //   POST /api/chat/<op>/call/<id>/signal    { kind, payload }  → offer | answer | ice
+  //   GET  /api/chat/<op>/call/<id>?since=     → حالة المكالمة + الإشارات الجديدة (polling)
+  //   القواعد: بعد قبول الطلب بس · طرف واحد بس بيبدأ رنة في نفس الوقت · الإشارات للأطراف بس.
+  if (p[2] === 'call') {
+    if (!AP.isApproved(o)) throw bad('المكالمة بتفتح بعد قبول الطلب بس');
+    const callOf = (id) => { const c = D.db.prepare('SELECT * FROM trip_calls WHERE id=? AND op=?').get(+id, o.code); if (!c) throw nf('المكالمة غير موجودة'); return c; };
+    const partyTo = (uid) => participants(o).some((x) => x.id === Number(uid));
+    const live = () => D.db.prepare("SELECT * FROM trip_calls WHERE op=? AND state IN ('ringing','accepted') ORDER BY id DESC LIMIT 1").get(o.code) || null;
+    if (!p[3] && method === 'POST') {
+      const b = await readBody(req);
+      const cur = live(); if (cur) throw bad('فيه مكالمة شغالة على الرحلة دي — اقفلها الأول');
+      const to = b.to == null ? null : Number(b.to);
+      if (to && !partyTo(to)) throw bad('اللي بترن عليه مش طرف في الرحلة دي');
+      if (!to && !b.gid) throw bad('حدد مين بترن عليه');
+      if (to && to === u.id) throw bad('مش ممكن ترن على نفسك');
+      const at = D.now();
+      const ins = D.db.prepare('INSERT INTO trip_calls(op,gid,from_user,from_role,to_user,state,created_at) VALUES(?,?,?,?,?,?,?)').run(o.code, Number(b.gid || 0), u.id, who.role, to, 'ringing', at);
+      const id = Number(ins.lastInsertRowid);
+      const targets = to ? [to] : participants(o).filter((x) => x.id !== u.id).map((x) => x.id);
+      if (targets.length) NT.safe(() => NT.notify(targets, { title: 'مكالمة صوتية في محادثة ' + (require('./notifytext').tripLabel(o).ar || 'الرحلة'), title_en: 'Voice call in trip chat', body: (LABEL[who.role] || '') + ' بيرن عليك في محادثة الرحلة.', body_en: 'Incoming voice call in the trip chat.', url: '/chat.html?op=' + encodeURIComponent(o.code) + '&call=' + id, tag: 'call-' + id, type: 'trip', kind: 'call', ref_type: 'operations', ref_code: o.code }));
+      let ice = null; try { ice = require('./iceservers').credentials(u.id); } catch (e) { ice = null; }
+      return send(res, 200, { ok: true, id, state: 'ringing', at, to: to || null, ice: ice ? { ttl: ice.ttl, iceServers: ice.iceServers } : null }), true;
+    }
+    if (p[3] && p[4] === 'signal' && method === 'POST') {
+      const c = callOf(p[3]);
+      if (c.from_user !== u.id && c.to_user !== u.id) throw forbid('الإشارات لأطراف المكالمة بس');
+      if (c.state === 'ended' || c.state === 'declined') throw bad('المكالمة اتقفلت');
+      const b = await readBody(req);
+      const kind = String(b.kind || '');
+      if (['offer', 'answer', 'ice'].indexOf(kind) < 0) throw bad('نوع إشارة غير معروف');
+      const payload = JSON.stringify(b.payload == null ? null : b.payload);
+      if (payload.length > 60000) throw bad('بيانات الإشارة كبيرة');
+      const ins2 = D.db.prepare('INSERT INTO trip_call_signals(call_id,from_user,kind,payload,created_at) VALUES(?,?,?,?,?)').run(c.id, u.id, kind, payload, D.now());
+      return send(res, 200, { ok: true, id: Number(ins2.lastInsertRowid) }), true;
+    }
+    if (p[3] && !p[4] && method === 'GET') {
+      const c = callOf(p[3]);
+      if (c.from_user !== u.id && c.to_user !== u.id) throw forbid('المكالمة لأطرافها بس');
+      const since = Number(url.searchParams.get('since') || 0) || 0;
+      const sig = D.db.prepare('SELECT id,from_user,kind,payload,created_at FROM trip_call_signals WHERE call_id=? AND id>? ORDER BY id').all(c.id, since).map((x) => ({ id: x.id, from: x.from_user, kind: x.kind, payload: (() => { try { return JSON.parse(x.payload); } catch (e) { return null; } })(), at: x.created_at }));
+      return send(res, 200, { id: c.id, state: c.state, from: c.from_user, to: c.to_user, at: c.created_at, answered_at: c.answered_at, ended_at: c.ended_at, signals: sig }), true;
+    }
+    if (p[3] && !p[4] && method === 'POST') {
+      const c = callOf(p[3]);
+      const b = await readBody(req);
+      const action = String(b.action || '');
+      if (c.from_user !== u.id && c.to_user !== u.id) throw forbid('المكالمة لأطرافها بس');
+      const now2 = D.now();
+      if (action === 'accept') {
+        if (c.to_user !== u.id) throw forbid('الرد على المكالمة للطرف اللي بترن عليه بس');
+        if (c.state !== 'ringing') throw bad('المكالمة مش بترن');
+        D.db.prepare("UPDATE trip_calls SET state='accepted', answered_at=? WHERE id=?").run(now2, c.id);
+        return send(res, 200, { ok: true, state: 'accepted', at: now2 }), true;
+      }
+      if (action === 'decline' || action === 'end') {
+        if (action === 'decline' && c.to_user !== u.id) throw forbid('الرفض للطرف اللي بترن عليه بس');
+        D.db.prepare('UPDATE trip_calls SET state=?, ended_at=?, ended_by=? WHERE id=?').run(action === 'decline' ? 'declined' : 'ended', now2, u.id, c.id);
+        const other = c.from_user === u.id ? c.to_user : c.from_user;
+        if (other) NT.safe(() => NT.notify([other], { title: action === 'decline' ? 'المكالمة اترفضت' : 'المكالمة اتقفلت', body: 'مكالمة الرحلة ' + o.code + '.', url: '/chat.html?op=' + encodeURIComponent(o.code), tag: 'call-' + c.id + '-' + action, type: 'trip', kind: 'call', ref_type: 'operations', ref_code: o.code }));
+        return send(res, 200, { ok: true, state: action === 'decline' ? 'declined' : 'ended', at: now2 }), true;
+      }
+      throw bad('إجراء غير معروف');
+    }
+    throw nf('المسار غير موجود');
+  }
   throw nf('المسار غير موجود');
 }
 
-module.exports = { route, scrub, ensure, whoami, access, participants, sys };
+module.exports = { route, scrub, ensure, whoami, access, participants, sys, ensureChannels, gList, CHANNELS };   // ensureChannels/gList/CHANNELS للاختبار: محادثة واحدة لكل رحلة (UJ-CHAT-ONE)
