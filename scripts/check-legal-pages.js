@@ -46,9 +46,9 @@ function check(html) {
   if (!arDate && !enDate) fail.push('مفيش تاريخ آخر تحديث/إصدار لسنة ٢٠٢٦');
   const contact = /mailto:|[\w.+-]+@diziel\.(app|com)|wa\.me\/|tel:\+|واتساب|تليفون|phone/i.test(t);
   if (!contact) fail.push('مفيش طريقة تواصل (إيميل/واتساب/تليفون)');
-  if (t.indexOf(NAME_AR) === -1 && !NAME_EN.test(t)) warn.push('اسم الشركة القانوني مش ظاهر');
+  if (t.indexOf(NAME_AR) === -1 && !NAME_EN.test(t)) fail.push('اسم الشركة القانوني مش ظاهر');
   const del = /حذف الحساب|حذف بيانات|حذف البيانات|account-deletion|\bdelet(e|ion)/i.test(t);
-  if (!del) warn.push('مفيش بند أو رابط حذف الحساب');
+  if (!del) fail.push('مفيش بند أو رابط حذف الحساب');
   return { fail, warn };
 }
 
