@@ -421,6 +421,10 @@ const ownerShield = (u, t) => { if (!t) return; const on = require('./backupx').
 const qtyAsk = (u, code, qty, unit) => NT.safe(() => NT.notify(NT.staff(['operations', 'acc_mgr', 'admin', 'executive']).filter(id => id !== u.id), { title: 'كمية فعلية بانتظار الاعتماد', body: `${u.name || u.username} سجّل ${qty} ${unit} على النقلة ${code} بعد التحميل. اعتمدها أو ارفضها.`, url: '/staff/#/operations/' + code, tag: 'qty-' + code + '-pending' , type: 'trip'}));
 // يرجع الكائن المُنقّى للحفظ
 function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بوابة واحدة للحد الائتماني — المفتوح + قيمة الالتزام الجديد
+  // 046 (قرار محمد 2026-12-22): مفيش ائتمان عملاء خالص — البوابة مابتمنعش، ومابتطلبش موافقة مدير،
+  // وفشل الحساب مابيوقفش الطلب. الدالة سايبينها بتوقيعها لأن النداءات كتير (offers/operations).
+  return;
+  // eslint-disable-next-line no-unreachable
   opts = opts || {};
   let client = out && out.client ? out.client : null; let ofRow = null;
   if (!client && out && out.offer) { try { ofRow = D.getRow('offers', out.offer); } catch (e) {} client = ofRow && ofRow.client; }

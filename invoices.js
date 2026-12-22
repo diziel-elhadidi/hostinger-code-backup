@@ -480,14 +480,10 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     const e = new Error('طريقة الدفع غير مسجَّلة على النقلة ولا على العميل «' + (o.client || '') + '» — حدّدها (كاش/عند التسليم أو آجل) قبل إصدار الفاتورة.');
     e.status = 400; throw e;
   }
+  // 046 (قرار محمد 2026-12-22): مفيش ائتمان عملاء — الفاتورة بتطلع مهما كان السقف.
+  // اللي بيفضل: تسجيل للمعلومة بس (audit)، ومفيش 409 ومفيش موافقة مدير.
   const cr = _terms === 'cash' ? { block: false, cash: true } : creditCheck(o.client, subtotal);
-  if (cr.block) {
-    const who = 'السقف بيتفتح بقرار من المحاسب أو مدير الحسابات أو مدير النظام (POST /api/invoices/limits).';
-    const e = new Error(cr.limit > 0
-      ? 'سقف الائتمان اتعدّى: المستحق الحالي ' + cr.outstanding + ' + الفاتورة ' + subtotal + ' = ' + cr.after + ' مقابل سقف ' + cr.limit + ' ' + cr.currency + '. ' + who
-      : 'العميل ' + (o.client || '') + ' سقفه الافتراضي ٠ — لا استلاف ولا تقسيط قبل أن يفتح له أحد سقفًا. ' + who);
-    e.status = 409; e.credit = cr; throw e;
-  }
+  if (cr && cr.block) { try { audit(user, 'credit_over_no_block', 'invoices', (o && (o.code || o.op_code)) || '', { limit: cr.limit, after: cr.after, outstanding: cr.outstanding, amount: subtotal }); } catch (e) {} }
   const serviceCode = String(o.c_calc || o.calc || 'trip_lump').trim() || 'trip_lump';
   const vb = vatBaseFor(serviceCode);
   if (vb.defaulted) { try { audit(user, 'vat_base_default', 'invoices', serviceCode, { reason: vb.defaulted, invalid: vb.invalid || null, base: vb.base, op: opCode }); } catch (e) {} }
@@ -793,6 +789,8 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
       return true;
     }
     if (method === 'POST') {
+      // 046 (قرار محمد 2026-12-22): مفيش ائتمان عملاء — إعداد السقوف اتشال.
+      throw forbid('مفيش ائتمان عملاء في النظام (قرار 046) — سقوف الائتمان اتشالت. طرق السداد «آجل» بأيام بتتسجل على العميل كمعلومة بس.');
       if (!['admin', 'executive', 'acc_mgr', 'accountant'].includes(u.role)) throw forbid('تحديد سقف الائتمان للمحاسب والإدارة بس');
       const b = await readBody(req);
       const code = String((b && b.party_code) || '').trim();
@@ -948,8 +946,9 @@ function issueDraft({ opCode, dueDays, user, notes }) {
   if (!lines.length || subtotal <= 0) { const e = new Error('النقلة ليس فيها مبلغ عميل محسوب'); e.status = 400; throw e; }
   const terms = payTermsOf(o);
   if (terms === 'unknown') { const e = new Error('طريقة الدفع غير مسجَّلة على النقلة ولا على العميل — حدّدها قبل الإصدار.'); e.status = 400; throw e; }
+  // 046 (قرار محمد 2026-12-22): نفس القرار على مسار إصدار المسودة — مفيش منع بالسقف.
   const cr = terms === 'cash' ? { block: false, cash: true } : creditCheck(o.client, subtotal);
-  if (cr.block) { const e = new Error('سقف الائتمان اتعدّى: المستحق ' + cr.outstanding + ' + الفاتورة ' + subtotal + ' مقابل سقف ' + cr.limit + ' ' + cr.currency + '.'); e.status = 409; e.credit = cr; throw e; }
+  if (cr && cr.block) { try { audit(user, 'credit_over_no_block', 'invoices', opCode || '', { limit: cr.limit, after: cr.after, outstanding: cr.outstanding, amount: subtotal }); } catch (e) {} }
   const serviceCode = String(o.c_calc || o.calc || 'trip_lump').trim() || 'trip_lump';
   const vb = vatBaseFor(serviceCode);
   const vatBase = vb.set ? vb.base : 'undetermined';
