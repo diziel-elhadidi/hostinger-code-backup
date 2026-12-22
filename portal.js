@@ -540,7 +540,7 @@ function requestView(f, perms, c, owner) {
     stops: parseJson(f.stops) || null, container_no: f.container_no || null, container_type: f.container_type || null, container_weight: f.container_weight == null ? null : +f.container_weight,
     attachments: (() => { try { return D.db.prepare("SELECT id,name,mime,size FROM attachments WHERE entity='offers' AND ref_code=? AND kind='مرفقات الطلب' ORDER BY id").all(f.code).map(a => ({ id: a.id, name: a.name, mime: a.mime, size: a.size })); } catch (e) { return []; } })() }, cargoInfo(f));   // EX-125: العميل يرى أن طلبه اعتمد (ومتى) — ومرحلة «تم النشر» لا تختلط بـ«جاري التسعير»
   // price-own (2026-12-10): سعر الطلب يظهر لصاحب الطلب نفسه — وصلاحية accounts تمنع أموال غيره، وليس أمواله
-  if (perms.accounts && ['مرسل للعميل', 'تفاوض', 'تم الاتفاق'].includes(f.status) && AP.isApproved(f)) r.price = f.price ?? null;
+  if (perms.accounts && require('./pricevis').visibleToClient(f)) r.price = f.price ?? null;
   { const _pm = String(f.pay_method || '').trim(), _pt = String(f.pay_terms || '').trim(), _apRaw = (f.advance_pct == null || f.advance_pct === '') ? null : Number(f.advance_pct);
     const _ptLabel = ({ immediate: 'فوري', advance: 'مقدم', on_delivery: 'بعد التفريغ', credit: 'آجل بعدد أيام' })[_pt] || _pt || null;
     if (_pm || _pt || _apRaw != null) r.pay = { method: _pm || null, terms: _pt || null, terms_label: _ptLabel, terms_i18n: pairI18n(PAY_TERMS_EN, _ptLabel), advance_pct: Number.isFinite(_apRaw) ? _apRaw : null, installment_count: f.installment_count == null ? null : +f.installment_count }; }   // PH-PAYLINE: طريقة السداد في تفاصيل الطلب
