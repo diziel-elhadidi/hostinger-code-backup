@@ -19,6 +19,10 @@
 #
 # ملاحظة عن السرعة: الأصول الثقيلة في public/ مستثناة — التيستات بتقرا الكود وصفحات HTML.
 set -u
+# 2026-12-22: node على PATH — tools/sheet-guard/guard.mjs:342 بينادي node بالاسم مش process.execPath،
+# فأي PATH من غير مجلد node بيخلي الابن يموت قبل ما يطبع والحارس يعدّ التيست السليم فاشل.
+NODE_BIN=${DZ_NODE_BIN:-$(command -v node 2>/dev/null || echo /opt/alt/alt-nodejs22/root/bin/node)}
+export PATH="$(dirname "$NODE_BIN"):$PATH"
 
 SRC=${DZ_TEST_SRC:-$(cd "$(dirname "$0")/.." && pwd)}
 RUN=${DZ_TEST_RUN_DIR:-$HOME/dz-test-run}
