@@ -12,6 +12,7 @@
 //   GET  /api/kpi/sales?month=YYYY-MM      لوحة المبيعات + مبيعات لكل موظف
 //   GET  /api/kpi/tasks?month=YYYY-MM      تقرير المهام والإنتاجية
 //   GET  /api/kpi/inline?e=parties&codes=  النسب جوه الشاشات (عميل/عربية/موظف)
+//   GET  /api/kpi/agent-fuel?month=YYYY-MM تقرير الوكيل والوقود (UJ-RP-12)
 //   GET  /api/kpi/settings · POST نفس المسار (أدمن/تنفيذي) يعدّل الأهداف
 // ============================================================================
 let _x = null, _injected = false;
@@ -330,6 +331,55 @@ function taskProductivity(month) {
   return { month: p.month, totals: Object.assign({}, t, { done_pct: pct(t.done, t.total), on_time_pct: pct(t.on_time, t.on_time + t.late) }), rows: list };
 }
 
+// ---------------------------------------------------------------- UJ-RP-12: تقرير الوكيل والوقود
+// الوكيل والوقود في تقرير واحد: كل وكيل بشهره — نقلاته وقيمتها وعمولته المستحقة والمصروفة،
+// والعربيات اللي بيديرها واستهلاك الوقود عليها في نفس الشهر (لتر وجنيه وتكلفة وقود لكل نقلة).
+// المصادر: AG.stats (نفس أرقام غرفة الوكلاء) + جداول ربط العربيات بالوكيل (نفس قاعدة agentroom)
+// + fuel_fills للوقود. مفيش جدول جديد ومفيش رقم محسوب بشكل مختلف عن الشاشات.
+function agentFuel(month) {
+  const p = monthRange(month);
+  const c = require('./compute').computeAll();
+  const AG = require('./agent');
+  let fuelTrucks = new Map();          // truck -> agent code
+  const rows = [];
+  try {
+    for (const r of DB().db.prepare("SELECT truck,agent_party AS agent FROM truck_agent_links WHERE status IN ('نشط','active') ORDER BY id DESC").all()) if (!fuelTrucks.has(String(r.truck))) fuelTrucks.set(String(r.truck), String(r.agent));
+    for (const r of DB().db.prepare("SELECT truck,agent FROM truck_agents WHERE status='active' ORDER BY id DESC").all()) if (!fuelTrucks.has(String(r.truck))) fuelTrucks.set(String(r.truck), String(r.agent));
+  } catch (e) { fuelTrucks = new Map(); }
+  let fills = [];
+  try { require('./fuel').ensureTables(); fills = DB().db.prepare('SELECT truck, liters, total FROM fuel_fills WHERE substr(date,1,7)=?').all(p.month); } catch (e) { fills = []; }
+  const fuelByAgent = new Map(); let allLiters = 0, allEgp = 0, orphanEgp = 0;
+  for (const f of fills) {
+    const l = N(f.liters), e = N(f.total); allLiters += l; allEgp += e;
+    const ag = fuelTrucks.get(String(f.truck || ''));
+    if (!ag) { orphanEgp += e; continue; }
+    const g = fuelByAgent.get(ag) || { liters: 0, egp: 0, fills: 0, trucks: new Set() };
+    g.liters += l; g.egp += e; g.fills++; g.trucks.add(String(f.truck)); fuelByAgent.set(ag, g);
+  }
+  let agents = [];
+  try { agents = DB().db.prepare("SELECT * FROM agents WHERE COALESCE(status,'') <> 'موقوف' ORDER BY name" + (DB().noTest ? DB().noTest('agents', 'agents') : '')).all(); } catch (e) { agents = []; }
+  for (const a of agents) {
+    let st; try { st = AG.stats(c, a) || {}; } catch (e) { st = {}; }
+    const s = st.sum || {};
+    const f = fuelByAgent.get(String(a.code)) || { liters: 0, egp: 0, fills: 0, trucks: new Set() };
+    const monthTrips = N(s.month_trips), monthCommission = N(s.month_commission);
+    rows.push({
+      agent: String(a.code), name: a.name || a.code, status: a.status || '', trip_pct: N(a.trip_pct),
+      month_trips: monthTrips, month_commission: R2(monthCommission),
+      trips: N(s.trips), value: R2(N(s.value)), earned: R2(N(s.earned)), paid: R2(N(s.paid)), balance: R2(N(s.balance)),
+      recruits: N(s.recruits), activated: N(s.activated),
+      trucks: f.trucks.size, fuel_liters: R2(f.liters), fuel_egp: R2(f.egp), fuel_fills: f.fills,
+      fuel_per_trip: monthTrips > 0 ? R2(f.egp / monthTrips) : null,
+      fuel_share_pct: allEgp > 0 ? pct(f.egp, allEgp) : null
+    });
+  }
+  rows.sort((x, y) => y.fuel_egp - x.fuel_egp || y.month_commission - x.month_commission);
+  const t = rows.reduce((s, r) => ({ agents: s.agents + 1, month_trips: s.month_trips + r.month_trips, month_commission: R2(s.month_commission + r.month_commission), fuel_liters: R2(s.fuel_liters + r.fuel_liters), fuel_egp: R2(s.fuel_egp + r.fuel_egp), fuel_fills: s.fuel_fills + r.fuel_fills, balance: R2(s.balance + r.balance) }), { agents: 0, month_trips: 0, month_commission: 0, fuel_liters: 0, fuel_egp: 0, fuel_fills: 0, balance: 0 });
+  t.all_liters = R2(allLiters); t.all_egp = R2(allEgp); t.no_agent_egp = R2(orphanEgp);
+  t.fuel_per_trip = t.month_trips > 0 ? R2(t.fuel_egp / t.month_trips) : null;
+  return { month: p.month, period: { from: p.from, to: p.to }, rows, totals: t };
+}
+
 function inline(entity, codes, month) {
   const p = monthRange(month);
   const rows = opsRows(p.from, p.to);
@@ -384,10 +434,11 @@ async function route(ctx) {
   if (method === 'GET' && p[1] === 'report') { send(res, 200, report(q.get('month'))); return true; }
   if (method === 'GET' && p[1] === 'sales') { send(res, 200, { board: salesBoard(q.get('month')), per_employee: salesByEmployee(q.get('month')) }); return true; }
   if (method === 'GET' && p[1] === 'tasks') { send(res, 200, taskProductivity(q.get('month'))); return true; }
+  if (method === 'GET' && p[1] === 'agent-fuel') { send(res, 200, agentFuel(q.get('month'))); return true; }   // UJ-RP-12
   if (method === 'GET' && p[1] === 'inline') { const codes = String(q.get('codes') || '').split(',').filter(Boolean); send(res, 200, inline(String(q.get('e') || 'parties'), codes, q.get('month'))); return true; }
   if (method === 'GET' && p[1] === 'settings') { send(res, 200, { targets: cfg() }); return true; }
   if (method === 'POST' && p[1] === 'settings') { if (!isBoss(u)) throw forbid('تعديل الأهداف للإدارة بس'); const b = await readBody(req); send(res, 200, saveTargets(b, u)); return true; }
   return false;
 }
 
-module.exports = { setDb, cfg, ensure, monthRange, addMonths, summary, dashboard, report, salesBoard, salesByEmployee, taskProductivity, inline, saveTargets, onTime, deficit, utilization, route, DEFAULTS };
+module.exports = { setDb, cfg, ensure, monthRange, addMonths, summary, dashboard, report, salesBoard, salesByEmployee, taskProductivity, agentFuel, inline, saveTargets, onTime, deficit, utilization, route, DEFAULTS };
