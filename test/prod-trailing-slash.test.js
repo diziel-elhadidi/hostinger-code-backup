@@ -41,7 +41,7 @@ for (const p of ['/download/', '/calculator/']) {
 {
   const S = rd('server.js');
   ok(S.indexOf("require('./trailingslash').normalize(pth") > 0, 'server.js: بيستخدم trailingslash.normalize على pth');
-  ok(/let f = appVFile[^\n]*pthN/.test(S), 'server.js: مابينج الملفات بيستخدم pthN');
+  ok(/let pth = url\.pathname[\s\S]{0,400}trailingslash'\)\.normalize\(pth/.test(S), 'server.js: pth مطبَّع مرة واحدة قبل أي استخدام');
 }
 
 console.log('\n' + (checks - fails) + '/' + checks + ' نجحوا');
