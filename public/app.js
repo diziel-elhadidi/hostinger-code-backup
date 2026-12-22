@@ -4867,7 +4867,22 @@ async function my2faCard(main) {   // بطاقة التحقق بخطوتين د�
       h('a', { class: 'btn sm', href: '#/my2fa' }, 'افتح شاشة التحقق'),
       (!enabled && !locked) ? h('a', { class: 'btn sm gold', href: '#/my2fa' }, 'فعّله الآن') : null)));
 }
-async function pageSecurity(main) { main.append(h('h2', {}, 'الأمان والتوثيق'), h('p', { class: 'muted' }, 'كل بند ناقص معه زر ينقلك مباشرة إلى مكان إصلاحه. خطوة واحدة كل مرة.')); await my2faCard(main); await lockdownCard(main); await secCard(main, true); }   // p54h19: شاشة مستقلة بدل بطاقة لوحة التحكم (طلب المالك 51584341)
+async function pageSecurity(main) { main.append(h('h2', {}, 'الأمان والتوثيق'), h('p', { class: 'muted' }, 'كل بند ناقص معه زر ينقلك مباشرة إلى مكان إصلاحه. خطوة واحدة كل مرة.')); await my2faCard(main); await lockdownCard(main); await secCard(main, true);
+  // UJ-ADMIN-06: منصات كل حساب وآخر دخول لكل منصة — من /api/sec-platforms (جدول الجلسات)
+  const pbox = h('div', { class: 'muted' }, 'بيتحمّل…');
+  main.append(h('div', { class: 'panel' }, h('h4', {}, 'منصات كل حساب وآخر دخول لكل منصة'),
+    h('p', { class: 'muted' }, 'المنصة من بصمة المتصفح/التطبيق في الجلسة (iOS · Android · Web)، وآخر ظهور لكل منصة على حدة.'), pbox));
+  api('sec-platforms').then((d) => {
+    const rows = d.rows || [];
+    pbox.className = '';
+    pbox.replaceChildren(rows.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'الحساب'), h('th', {}, 'الدور'), h('th', {}, 'المنصة'), h('th', {}, 'جلسات'), h('th', {}, 'آخر ظهور'), h('th', {}, 'آخر دخول للحساب'))),
+      h('tbody', {}, rows.map((r) => h('tr', {},
+        h('td', {}, r.name || r.username), h('td', {}, r.role || ''), h('td', { dir: 'ltr' }, r.platform),
+        h('td', {}, String(r.sessions || 0)), h('td', { dir: 'ltr' }, String(r.last_seen || '—').slice(0, 16)), h('td', { dir: 'ltr' }, String(r.last_login || '—').slice(0, 16)))))))
+      : h('div', {}, 'مفيش جلسات مسجلة.'));
+  }).catch((e) => { pbox.className = 'err'; pbox.replaceChildren(h('div', {}, tr(e.message))); });
+}   // p54h19: شاشة مستقلة بدل بطاقة لوحة التحكم (طلب المالك 51584341)
 async function secCard(main, asPage) {   // حالة التوثيق والأمان: علامة مؤكد أو ناقص مع إرشاد (طلب المالك 51011162 عبر Main)
   let d; try { d = await api('sec-status'); } catch (e) { if (asPage) main.append(h('div', { class: 'err' }, tr(e.message || 'هذه الشاشة تحتاج منحة «فحص الصحة» من المالك'))); return; } if ($('#main') !== main) return; const old = $('#sec-card'); if (old) old.remove();
   if (d && d.restricted) { const askG = async () => { try { await api('it-grant-request', { method: 'POST', body: { section: d.need || 'health' } }); toast('تم إرسال الطلب للمالك'); } catch (e) { toast(tr(e.message)); } }; main.append(h('div', { class: 'panel', id: 'sec-locked', style: 'border-inline-start:4px solid #C0392B;margin:8px 0' }, h('b', {}, 'الشاشة مقفولة جزئيًا: قسم «' + (d.section_ar || 'فحص الصحة') + '» محتاج منحة من المالك (30 يوم).'), h('div', { class: 'muted' }, 'البنود اللي تحت بتخص حسابك انت بس. باقي فحص النظام (النسخ الاحتياطي، الإيميل، حسابات الفريق) بيظهر بعد منحة المالك.'), h('button', { class: 'btn sm', onclick: askG }, 'اطلب منحة من المالك'))); }

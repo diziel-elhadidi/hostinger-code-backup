@@ -1621,6 +1621,7 @@ async function apiInner(req, res, url) {
   if (await require('./parts').route({ req, res, url, p, method, u: getUser(req), send, readBody, forbid, nf })) return;            // قطع الغيار: مخزون · صرف · حد إعادة الطلب
   if (await require('./insure').route({ req, res, url, p, method, u: getUser(req), send, readBody, forbid, nf })) return;           // تجديد التأمين: تجهيز وتنبيه آلي وتأكيد بشري
   if (await require('./depositnotice').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, nf })) return;         // إشعار العميل بمبلغ الديبوزيت
+  if (await require('./secplatforms').route({ req, res, p, method, u: getUser(req), send, forbid, nf })) return;   // UJ-ADMIN-06: منصات كل حساب وآخر دخول لكل منصة
   if (await require('./agentwa').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-PRICE-11: رسائل واتساب للوكلاء (تحقق رقم + سقف + مفتاح إيقاف + سجل)
   if (await require('./truckmoney').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-TRUCK-04/05/06: سطور نولون العميل والوكيل والإجمالي والربحية على شاحنة النقلة
   if (await require('./agentpublish').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-PRICE-09/10: قائمة النشر على الوكلاء المؤهلين + النشر بمهلة ساعات وملاحظة
