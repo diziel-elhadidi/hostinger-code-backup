@@ -1337,6 +1337,7 @@ async function route(ctx) {
           const username = newUsername(party); const pw = tempPassword(); const hh = D.hashPw(pw); const perms = teamPerms(b.perms, { member: true, pending: true, owner: false, by: u.username });
           const id = D.db.prepare('INSERT INTO users(username,name,role,salt,hash,party,perms,must_change,active,created_at,email) VALUES(?,?,?,?,?,?,?,1,0,?,?)').run(username, name, ROLE, hh.salt, hh.hash, party.code, JSON.stringify(perms), D.now(), em2).lastInsertRowid;
           D.audit(u.username, 'team_create', 'parties', party.code, { username, name, perms }); D.bump();
+          try { require('./persons').onAccountCreated({ username, party: party.code }); } catch (e) { }   // persons-link-hook: عضو الفريق بياخد شخص الطرف
           return send(res, 200, { id: Number(id), username, password: pw, pending: true }), true;      // كلمة المرور المؤقتة تظهر مرة واحدة فقط
         }
         const t = D.db.prepare('SELECT * FROM users WHERE id=? AND role=? AND party=?').get(+p[2], ROLE, party.code); if (!t || rawPerms(t).member !== true) throw nf('الحساب غير موجود'); const cur = rawPerms(t); const out = { ok: true }; const log = {};

@@ -79,6 +79,20 @@ const rep2 = P.repair({ apply: true });
 const after = D.db.prepare('SELECT COUNT(*) n FROM person_links WHERE entity_type=? AND entity_code=?').get('drivers', d2).n;
 ok(after === 1 && rep2.links_done.some((x) => x === 'drivers:' + d2), 'UJ-VR-06 · الإصلاح بـapply بيربط الكيان القائم', after);
 
+// ---------- person_code على الحسابات ----------
+D.db.prepare("INSERT INTO users(username,name,role,salt,hash,active,party,created_at) VALUES(?,?,?,?,?,1,?,?)").run('drv-acct', 'سواق بحساب', 'driver', 's', 'h', dCode, D.now());
+const lk1 = P.onAccountCreated({ username: 'drv-acct', entity: 'drivers', entity_code: dCode, role: 'سائق' });
+const pc1 = D.db.prepare('SELECT person_code FROM users WHERE username=?').get('drv-acct').person_code;
+ok(lk1 && lk1.linked === true && pc1 === persons[0].code, 'UJ-VR-11 · حساب السواق بياخد person_code بتاع الشخص', JSON.stringify({ pc1, want: persons[0].code }));
+
+D.db.prepare("INSERT INTO users(username,name,role,salt,hash,active,party,created_at) VALUES(?,?,?,?,?,1,?,?)").run('owner-acct', 'مالك بحساب', 'portal', 's', 'h', pCode, D.now());
+const rep3 = P.repair({ apply: true });
+const pc2 = D.db.prepare('SELECT person_code FROM users WHERE username=?').get('owner-acct').person_code;
+ok(pc2 === persons[0].code && (rep3.person_code_set || 0) >= 1, 'UJ-VR-11 · الإصلاح بيعبّي person_code للحسابات القائمة', JSON.stringify({ pc2, set: rep3.person_code_set }));
+
+const after2 = D.db.prepare("SELECT COUNT(*) n FROM users WHERE active=1 AND COALESCE(TRIM(person_code),'')=''").get().n;
+ok(after2 === 0, 'UJ-VR-11 · مفيش حساب نشط فاضل من غير person_code', after2);
+
 // ---------- الربط في المسارات الحقيقية ----------
 const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 ok(/require\('\.\/persons'\)\.enforceEntity\(e, out, \{ strict: true \}\)/.test(srv), 'UJ-VR-06 · بوابة الـAPI على إنشاء الكيانات صارمة');
