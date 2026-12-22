@@ -226,6 +226,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     // 045(1): بوابة ترتيب المراحل لوضع المكتب (كانت متشالة من الدمج)
     { const _g = require('./stageguard').check(o.code, st, { mode: 'office' }); if (!_g.ok) throw bad(_g.why); }
     if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); } if (st === NUM.MOVE_LOAD) { moveGate(o.code, null, u, b); try { require('./paygate').guardMove(o.code, u, b); } catch (e) { if (e && e.code === 'MOVE_PAY_GATE') throw bad(e.message); throw e; } }   // UJ-DEP-26: مفيش تحرك قبل الديبوزيت (بتمنع وبس — صفر خصم) if (st === 8) { try { require('./paygate').guard(o.code, u, b); } catch (e) { if (e && e.code === 'PAY_GATE') throw bad(e.message); throw e; } }   // بوابة التحميل كانت مكتوبة ومش متوصلة — توصيلها (افتراضيها warn = تسجيل بلا منع)   // بند 494: حاجز سعر العميل
+    if (st === 13) require('./delivergate').guard(o.code, u, b);   // DELIVER-GATE (قرار محمد ٢٢ ديسمبر ٢٠٢٦): البضاعة ماتتسلمش والحساب مفتوح — اتحاد مع cc7c26e
     if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }
     if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }
     const at = goodTime(b.event_at || new Date().toISOString(), false); if (!at) throw bad('وقت الحدث غير صالح أو أقدم من ساعة. حدّث الصفحة.');
@@ -283,6 +284,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const at = b.event_at ? goodTime(b.event_at, true) : new Date().toISOString(); if (!at) throw bad('وقت الحدث غير صالح.');
     if (st !== NUM.ASSIGN && st > 2 && !has(o.code, PREV[st])) throw bad(`لازم «${NAMES[PREV[st]]}» تتسجل الأول.`); if (has(o.code, st)) throw bad('هذه المرحلة مسجلة بالفعل.');
     if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }    // UJ-DEP-26: مفيش تحرك قبل الديبوزيت (بتمنع وبس — صفر خصم) if (st === 8) { try { require('./paygate').guard(o.code, u, b); } catch (e) { if (e && e.code === 'PAY_GATE') throw bad(e.message); throw e; } }   // بوابة التحميل كانت مكتوبة ومش متوصلة — توصيلها (افتراضيها warn = تسجيل بلا منع)   // بند 494: حاجز سعر العميل
+    if (st === 13) require('./delivergate').guard(o.code, u, b);   // DELIVER-GATE (قرار محمد ٢٢ ديسمبر ٢٠٢٦): البضاعة ماتتسلمش والحساب مفتوح — اتحاد مع cc7c26e
     if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }
     if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }
     const odo = (b.odo != null && isFinite(+b.odo) && +b.odo > 0) ? +b.odo : null;   // 2026-12-21: العدّاد من شاشة المكتب كمان (٧ بداية · ١٣ نهاية)

@@ -500,7 +500,17 @@ function prepare(e, input, u, existing, opts = {}) {
     if (v !== null && f.t === 'ref' && !(existing && String(existing[f.k] ?? '') === String(v))) checkRef(e, f, v, comp, u, opts);   // المرجع اللي ما اتغيّرش مش بيتفحص تاني
   }
     // UJ-CUSTODY-CAP: سقف عهدة التشغيل = الأقل بين ٦٠٪ من أجرة النقلة والمتحصّل المعتمد (قرار محمد 2026-12-22)
-    if (e === 'custody' && !existing) require('./custodycap').assert(out, u);
+    // PAY-METHOD-LIST (سيناريو ٦، قرار محمد ٢٢ ديسمبر ٢٠٢٦): وسيلة السداد من القايمة — مش أي نص.
+    // الحقل في meta معرّف text مش select، فتحقق القوايم العام (سطر 474) ماكانش بيشتغل عليه.
+    if (e === 'offers' && 'pay_method' in out) require('./paymethod').assert(out.pay_method);
+    // TRUCK-TYPE (قرار main ٢٢ ديسمبر ٢٠٢٦): نوع الشاحنة نوع معروف — و«تريلا» قيمة صحيحة (كود trailer).
+    if (e === 'offers' && 'truck_type' in out) require('./trucktype').assert(out.truck_type);
+    if (e === 'custody') {
+      // كان !existing بس: العهدة بتتسقّف وهي بتتعمل، وبعدين تتعدّل بـPUT لأي مبلغ — نفس السقف بيتلف من الباب الخلفي.
+      const _eff = (k) => (k in out ? out[k] : (existing ? existing[k] : null));
+      const _touched = !existing || ['amount', 'operation', 'side'].some((k) => k in out && String(out[k] ?? '') !== String(existing[k] ?? ''));
+      if (_touched) require('./custodycap').assert({ amount: _eff('amount'), operation: _eff('operation'), side: _eff('side') }, u, { comp: comp });
+    }
   {   // 2026-12-07 (قرار محمد): حد الائتمان وأيام السماح يحددهما مدير النظام فقط — بحراسة على السيرفر وليس في الواجهة فقط
     if (e === 'parties' && existing) {
       for (const k of ['credit_limit', 'credit_days']) {
