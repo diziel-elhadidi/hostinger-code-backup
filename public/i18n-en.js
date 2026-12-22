@@ -17402,5 +17402,4 @@ window.I18N_EN={
   "qr: مساحة غير كافية (bitIdx=":"qr: not enough space (bitIdx=",
   "مفيش شرط ديبوزيت على النقلة دي":"No deposit condition on this trip",
   "تعذر فتح تقرير الضريبة (٤٠٤). جرّب تحديث الصفحة، ولو استمرت المشكلة كلّم الدعم.":"Could not open the tax report (404). Refresh the page; if the problem persists, contact support."
-  "معدات":"Heavy equipment",
 };

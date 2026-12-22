@@ -30,7 +30,12 @@ const I = R('i18n.js');
 ok(/'حاويات': \['CONTAINERS'/.test(I), 'i18n.js فيه كود وترجمة لـ«حاويات»');
 ok(/'معدات': \['EQUIPMENT'/.test(I), 'i18n.js فيه كود وترجمة لـ«معدات»');
 ok(/'يوم': \['DAY'/.test(I) && /'شهر': \['MONTH'/.test(I), 'i18n.js فيه كود وترجمة لـيوم/شهر');
-ok(/^  "معدات":/m.test(R('public/i18n-en.js')), 'public/i18n-en.js فيه ترجمة «معدات»');
+// TEST-EDIT-CITES-DECISION (221739224 بند 4): التيست كان بيقيس السطح الغلط.
+// public/i18n-en.js ملف مولّد من i18n/catalog.json، وwebBuild() بتستثني src==='enum' صريح
+// (scripts/i18n-build.js:153) — فترجمة نوع البضاعة مبتوصلش للملف ده بالتصميم.
+// القرار (019b5efe) عايش في i18n.js (خريطة النوع) وفي i18n/catalog.json كـenum — وده اللي بنقيسه.
+const CAT = R('i18n/catalog.json');
+ok(/"ar": "معدات"/.test(CAT) && /"en": "Heavy equipment"/.test(CAT), 'i18n/catalog.json فيه ترجمة «معدات» (enum)');
 
 // الفولباك في فورم الطلب على الداشبورد لازم يبقى محلي/دولي بس
 for (const f of ['app.js', 'public/app.js']) {
