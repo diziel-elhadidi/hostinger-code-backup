@@ -16,7 +16,11 @@ const X = require('../sheet-export');
   const a1 = X.keyAge();
   H.ok('تدوير من ١٢٠ يوم → age_days ≥ ١١٩', a1.age_days >= 119, JSON.stringify(a1));
   H.ok('وتنبيه stale', a1.stale === true, JSON.stringify(a1));
-  let own = 'admin'; try { own = require('../backupx').ownerNames()[0] || 'admin'; } catch (e) {}
+  // ٢٢ ديسمبر ٢٠٢٦: قاعدة التيست مفيهاش حساب مالك، وisOwner فشل مقفول بالتصميم (9 ديسمبر) → 403 صح.
+  // فالتيست بيعمل مالك حقيقي الأول، وبعدها المسار المفروض يرجّع ٢٠٠ — ده اللي بيختبر المسار مش بيكسره.
+  H.ok('sheet-export بتصدّر keyAge (شجرة مدموجة نص-نص = 500 على الشاشة)', typeof X.keyAge === 'function');
+  const own = 'elhadidi';
+  H.db.prepare('INSERT OR REPLACE INTO owner_accounts(username) VALUES(?)').run(own);
   const ck = H.sess(H.user(own, 'admin', { email_verified: 1 }));
   const r = await H.call('GET', '/api/sheet-key', { cookie: ck });
   H.ok('GET sheet-key بيرجّع العمر', r.status === 200 && r.json && 'age_days' in r.json && 'stale' in r.json, r.status + ' ' + String(r.body).slice(0, 140));
