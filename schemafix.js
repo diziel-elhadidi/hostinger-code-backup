@@ -32,6 +32,50 @@ function ensure(db) {
   };
   const done = [];
 
+  // ── 2026-12-22 (قرار main): ١٩ عمود الكود بيستخدمهم ومش في مسار البناء ────────────────────
+  // المصدر: فحص prepare على ٥٩٧٦ نص SQL من الكود على قاعدة مبنية من الصفر (SQLite بيفحص أسماء
+  // الأعمدة وقت prepare). كل عمود هنا اتأكد بـ"no such column" فعلية، والنوع مستنتج من طريقة
+  // استخدامه في الكود — أو من تعريفه على برود نفسه للخمسة اللي موجودين هناك.
+  // كله عبر add() اللي بيفحص PRAGMA table_info الأول، فمايكسرش قاعدة موجودة.
+  //
+  // (١) موجودين على برود ومش في مسار البناء — بيضيعوا في أي استرجاع من صفر. التعريف من برود:
+  add('followups', 'reminded_at', 'TEXT');       // followups.js:42,62 — UPDATE followups SET reminded_at=NULL
+  add('followups', 'escalated_at', 'TEXT');      // followups.js:68 — نفس الجملة
+  add('operations', 'odocs_method', 'TEXT');     // origdocs.js:64,78 — UPDATE operations SET odocs_method=?
+  add('operations', 'provider_pct', 'REAL');     // shares.js:51 — نسبة مئوية UPDATE operations SET provider_pct=?
+  add('signup_requests', 'deliver_by', 'TEXT');  // onboard.js:48 — SELECT … deliver_by
+  //
+  // (٢) مش موجودين في أي مكان — المسارات دي بتفشل النهاردة. النوع من الاستخدام:
+  add('parties', 'kind', 'TEXT');                             // docverify.js:97 · loadboard.js:126 — SELECT … kind (تصنيف نصي)
+  add('attachments', 'status', 'TEXT');                       // idverify.js:46 — COALESCE(review, status)
+  add('company_docs', 'attachment_id', 'INTEGER');            // companydocs.js:73 — مربوط بـattachments.id
+  add('installment_schedule', 'paid_by', 'TEXT');             // installments.js:166,300 — مين دفع
+  add('monitor_samples', 'degraded', 'INTEGER');              // monitor/uptime.js:39 — عدّاد 0/1
+  add('offers', 'hazardous', 'TEXT');                         // portal.js:1900 — UJ-HAZ-01
+  add('offers', 'requester_role', 'TEXT');                    // orgteam.js:173 — client/agent/owner
+  add('operations', 'client', 'TEXT');                        // weightdeficit.js:30 · assist.js:241
+  add('operations', 'supplier', 'TEXT');                      // assist.js:241
+  add('sessions', 'active', 'INTEGER');                       // teamroles.js:62 — WHERE active=1
+  // owner_recovery_requests: الموديول نفسه معرّف الجدول في ownerrecovery.js:24، بس الجدول كان موجود
+  // على برود بشكل أقدم، فـCREATE TABLE IF NOT EXISTS اتخطى. الأعمدة دي هي اللي الموديول بيستخدمها.
+  add('owner_recovery_requests', 'method', 'TEXT');       // ownerrecovery.js:84
+  add('owner_recovery_requests', 'code_id', 'INTEGER');   // ownerrecovery.js:84
+  add('owner_recovery_requests', 'activate_at', 'TEXT');  // ownerrecovery.js:84,169
+  add('owner_recovery_requests', 'status', 'TEXT');       // ownerrecovery.js:84,117,169
+  add('owner_recovery_requests', 'ip', 'TEXT');           // ownerrecovery.js:84,169
+  // (٣) اللي ظهر في الفحص التاني بعد ما اتقفلت اللي قبلهم — نفس الطريقة، نفس المصدر:
+  add('operations', 'odocs_ref', 'TEXT');            // origdocs.js:64 — UPDATE operations SET odocs_ref=?
+  add('operations', 'c_docs_fee', 'REAL');           // origdocs.js:78 — رسوم مستندات العميل (رقم)
+  add('operations', 'provider_amt', 'REAL');         // shares.js:51 — مبلغ مزود الخدمة
+  add('owner_recovery_requests', 'finished_at', 'TEXT');   // ownerrecovery.js:117
+  add('owner_recovery_requests', 'note', 'TEXT');          // ownerrecovery.js:117
+  add('operations', 'odocs_holder', 'TEXT');         // origdocs.js:64 — نفس الـUPDATE
+  add('operations', 'odocs_state', 'TEXT');          // origdocs.js:64
+  add('operations', 'odocs_at', 'TEXT');             // origdocs.js:64
+  add('operations', 'odocs_history', 'TEXT');        // origdocs.js:64 — JSON نصي
+  add('operations', 'provider_party', 'TEXT');       // shares.js:51
+
+
   // ---- جداول ناقصة ----
   // app_secrets: unsub.js (SELECT v FROM app_secrets WHERE k='unsub') — INSERT OR IGNORE(k,v)
   db.exec('CREATE TABLE IF NOT EXISTS app_secrets (k TEXT PRIMARY KEY, v TEXT)');
