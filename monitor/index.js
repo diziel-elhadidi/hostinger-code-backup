@@ -35,44 +35,94 @@ function failureBody(p) {
 }
 
 // دورة واحدة كاملة
+// ٢٢ ديسمبر (عيب مقيس): كل دورة فاشلة كانت بتبعت تنبيه وتفتح حادثة. والكوتة بتترنح بين
+// warn وchecking كل ٥ دقايق، فالحالة بتلف ok/degraded — تنبيه كل ٥ دقايق = ضوضاء والناس هتطنّشه.
+// الحل: حالة محفوظة (monitor-state.json) وعدّاد ورا بعضه في الاتجاهين:
+//   • تنبيه واحد لما الفشل يثبت (MONITOR_FAIL_TICKS فحص ورا بعض، افتراضي ٢)
+//   • إغلاق + رسالة رجوع لما السلامة تثبت (MONITOR_OK_TICKS، افتراضي ٢)
+// والجاهزية بتتحسب على «الموقع بيرد» — الخدمة المتعثرة بتتسجل حادثة وتنبيه، مش توقف.
+const FAIL_TICKS = () => Math.max(1, Number(process.env.MONITOR_FAIL_TICKS || 2));
+const OK_TICKS = () => Math.max(1, Number(process.env.MONITOR_OK_TICKS || 2));
+const ALERT_KEY = 'monitor:failing';
+
+function stateFile(D) { return path.join(D.DATA_DIR, 'monitor-state.json'); }
+function loadState(D) {
+  try { const j = JSON.parse(fs.readFileSync(stateFile(D), 'utf8')); return (j && typeof j === 'object') ? j : {}; } catch (e) { return {}; }
+}
+function saveState(D, st) {
+  try { fs.mkdirSync(D.DATA_DIR, { recursive: true }); fs.writeFileSync(stateFile(D), JSON.stringify(st), { mode: 0o600 }); } catch (e) { /* الحالة اختيارية */ }
+}
+
 async function tick(opts) {
   const o = opts || {};
   const D = o.D || require('../db');
   const p = await probe.run(o.probe || {});
-  uptime.record(D, { at: p.at, ok: p.ok, failed: p.failed, ms: p.duration_ms });
-  const out = { at: p.at, ok: p.ok, failed: p.failed, checks: p.checks.length, incident: null, alert: null, resolved: 0 };
+  const degraded = p.health_status === 'degraded';
+  // عيّنة الجاهزية: «الموقع بيرد». متعثّر لوحده (كوتة/ذاكرة) مش توقف — بيتسجل حادثة وتنبيه.
+  const onlyDegraded = degraded && p.failed.length === 1 && p.failed[0] === 'http_health';
+  uptime.record(D, { at: p.at, ok: p.ok || onlyDegraded, failed: p.ok ? [] : p.failed, ms: p.duration_ms });
+  const out = { at: p.at, ok: p.ok, degraded, failed: p.failed, checks: p.checks.length, incident: null, alert: null, resolved: 0, state: null, transition: null };
+
+  const st = loadState(D);
+  const state = st.state === 'fail' ? 'fail' : 'ok';
+  st.streak_fail = p.ok ? 0 : Number(st.streak_fail || 0) + 1;
+  st.streak_ok = p.ok ? Number(st.streak_ok || 0) + 1 : 0;
+  out.state = state;
 
   if (!p.ok) {
     const labels = p.failed.map((id) => probe.LABELS[id] || id).join(' · ');
-    out.incident = incidents.open(D, { title: 'عطل: ' + labels, failed: p.failed, at: p.at, severity: p.failed.includes('http_api_guard') ? 'security' : 'critical' });
-    out.alert = await alerts.send(Object.assign({
-      D,
-      key: 'monitor:' + p.failed.slice().sort().join('+'),
-      level: out.incident.severity,
-      title: 'عطل في النظام: ' + labels,
-      body: failureBody(p),
-    }, o.alert || {}));
+    out.incident = incidents.open(D, {
+      title: (degraded ? 'خدمة متعثرة: ' : 'عطل: ') + labels,
+      failed: p.failed,
+      at: p.at,
+      severity: p.failed.includes('http_api_guard') ? 'security' : (degraded ? 'warning' : 'critical'),
+    });
+    if (state !== 'fail' && st.streak_fail >= FAIL_TICKS()) {
+      out.alert = await alerts.send(Object.assign({
+        D,
+        key: ALERT_KEY,
+        level: out.incident.severity,
+        title: (degraded ? 'خدمة متعثرة (degraded): ' : 'عطل في النظام: ') + labels,
+        body: failureBody(p),
+      }, o.alert || {}));
+      st.state = 'fail'; st.since = st.since || p.at; st.failed = p.failed;
+      out.state = 'fail'; out.transition = 'fail';
+    } else {
+      out.alert = { sent: false, deduped: true, why: state === 'fail' ? 'نفس التحوّل — مفيش تنبيه جديد' : ('لسه بيتأكد: فشل ' + st.streak_fail + ' من ' + FAIL_TICKS()) };
+    }
+    saveState(D, st);
     return out;
   }
 
-  // رجع سليم: اقفل الحوادث المفتوحة والتنبيهات المفتوحة
-  const stillOpen = incidents.list(D, 'open').concat(incidents.list(D, 'ack'), incidents.list(D, 'repair'));
-  for (const it of stillOpen) { incidents.resolve(D, it.id, 'auto', p.at, 'الفحص رجع سليم — إغلاق تلقائي'); out.resolved++; }
-  if (stillOpen.length) {
+  // رد سليم
+  const confirmed = state === 'fail' && st.streak_ok >= OK_TICKS();
+  if (state === 'ok' || confirmed) {
+    // إغلاق الحوادث المفتوحة (وكمان اللي سايبة من قبل كده) — والتنبيهات المفتوحة
+    const stillOpen = incidents.list(D, 'open').concat(incidents.list(D, 'ack'), incidents.list(D, 'repair'));
+    for (const it of stillOpen) { incidents.resolve(D, it.id, 'auto', p.at, 'الفحص رجع سليم — إغلاق تلقائي'); out.resolved++; }
     alerts.ensure(D);
     D.db.prepare("UPDATE ops_alerts SET closed_at=? WHERE closed_at IS NULL AND key LIKE 'monitor:%'").run(p.at);
-    // TG-02: الرجوع بيبعت رسالة — الصمت بعد عطل مش دليل إنه اتصلّح
-    const names = stillOpen.map((it) => it.title).slice(0, 5).join(' · ');
-    out.alert = await alerts.send(Object.assign({
-      D,
-      key: 'monitor:recovered',
-      level: 'info',
-      title: 'النظام رجع سليم',
-      body: (names ? 'الحوادث اللي اتقفلت: ' + names + '\n' : '') + 'عدد الحوادث المقفولة: ' + stillOpen.length,
-      now: Date.parse(p.at) || Date.now(),
-    }, o.alert || {}));
-    alerts.close(D, 'monitor:recovered', Date.parse(p.at) || Date.now());
+    if (confirmed) {
+      // TG-02: الرجوع بيبعت رسالة — الصمت بعد عطل مش دليل إنه اتصلّح
+      const names = stillOpen.map((it) => it.title).slice(0, 5).join(' · ');
+      out.alert = await alerts.send(Object.assign({
+        D,
+        key: 'monitor:recovered',
+        level: 'info',
+        title: 'النظام رجع سليم',
+        body: (names ? 'الحوادث اللي اتقفلت: ' + names + '\n' : '') + 'عدد الحوادث المقفولة: ' + stillOpen.length,
+        now: Date.parse(p.at) || Date.now(),
+      }, o.alert || {}));
+      alerts.close(D, 'monitor:recovered', Date.parse(p.at) || Date.now());
+      st.state = 'ok'; st.since = p.at; st.failed = [];
+      out.state = 'ok'; out.transition = 'ok';
+    }
+    saveState(D, st);
+    return out;
   }
+
+  out.alert = { sent: false, deduped: true, why: 'لسه بيتأكد من الرجوع: سليم ' + st.streak_ok + ' من ' + OK_TICKS() };
+  saveState(D, st);
   return out;
 }
 

@@ -66,8 +66,11 @@ async function probe(o) {
     const status = Number((r && r.status) || 0);
     let j = null;
     try { j = await r.json(); } catch (e) { j = null; }
-    const ok = status > 0 && status < 500 && !(j && j.ok === false);
-    return { ok, status, ms: Date.now() - started, sha: (j && j.sha) || null, reason: ok ? '' : ('status ' + status + (j && j.status ? ' · ' + j.status : '')) };
+    // ٢٢ ديسمبر: degraded = خدمة متعثرة (كوتة/نسخة/ذاكرة) — كان بيتعدّى كأنه سليم.
+    const degraded = !!(j && j.status === 'degraded');
+    const ok = status > 0 && status < 500 && !(j && (j.ok === false || j.status === 'degraded'));
+    const reason = ok ? '' : (degraded ? 'degraded — الموقع بيرد بس فيه فحص فاشل' + (j && j.note ? ' (' + String(j.note).slice(0, 90) + ')' : '') : ('status ' + status + (j && j.status ? ' · ' + j.status : '')));
+    return { ok, status, degraded, ms: Date.now() - started, sha: (j && j.sha) || null, reason };
   } catch (e) {
     return { ok: false, status: 0, ms: Date.now() - started, sha: null, reason: String((e && e.message) || e).slice(0, 160) };
   }
@@ -89,7 +92,7 @@ async function run(opts) {
   const file = o.state_file || stateFile(env);
   const st = loadState(file);
   const p = await probe(o);
-  const out = { ok: p.ok, status: p.status, reason: p.reason, fails: Number(st.fails || 0), down: !!st.down, alerted: null };
+  const out = { ok: p.ok, status: p.status, degraded: !!p.degraded, reason: p.reason, fails: Number(st.fails || 0), down: !!st.down, alerted: null };
 
   if (p.ok) {
     if (st.down) {
@@ -108,7 +111,8 @@ async function run(opts) {
 
   out.fails = Number(st.fails || 0) + 1;
   if (!st.down && out.fails >= s.fail_threshold) {
-    const r = await tg.send('🚨 الموقع واقف أو مش بيرد\n' + s.url + '\nالسبب: ' + p.reason + '\nعدد الفحوصات الفاشلة ورا بعض: ' + out.fails, o);
+    const head = p.degraded ? '⚠️ خدمة متعثرة — الموقع بيرد بس فيه فحص فاشل' : '🚨 الموقع واقف أو مش بيرد';
+    const r = await tg.send(head + '\n' + s.url + '\nالسبب: ' + p.reason + '\nعدد الفحوصات الفاشلة ورا بعض: ' + out.fails, o);
     out.alerted = 'down';
     out.via = r.via;
     out.down = true;
