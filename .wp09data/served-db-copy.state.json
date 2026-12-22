@@ -1,1 +1,1 @@
-{"day":"2026-12-22","file":"app-20261222-093525.db.gz.enc","enc":"aes-256-gcm","gz":145561,"raw":4931584,"sha256":"9dc073467d0d180e9188f9c0afc9dae0c9daed735b70ce27ab2d45cb974266d5","at":"2026-12-22T07:35:25.594Z","integrity":"ok","tables":546,"users":7,"parties":4,"operations":0}
+{"day":"2026-12-22","file":"app-20261222-101639.db.gz.enc","enc":"aes-256-gcm","gz":145545,"raw":4931584,"sha256":"3daaeca0c4c5228f248935673d62b3ff5b0868487bcc51cf31500b567a802cc3","at":"2026-12-22T08:16:39.560Z","integrity":"ok","tables":546,"users":7,"parties":4,"operations":0}
