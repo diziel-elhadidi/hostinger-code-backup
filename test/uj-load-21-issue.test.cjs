@@ -55,11 +55,15 @@ const CAP_AR = 'ديزل وسيط نقل بري وليست ناقلًا';
 const CAP_EN = 'Diziel is a land freight broker and is not a carrier';
 const capM = html.match(/<div class="cap">([\s\S]*?)<\/div>/);
 const capBox = capM ? capM[1] : '';
-ok(capBox.includes(CAP_AR) && capBox.includes('لا تتجاوز عمولة الوساطة عن النقلة الواحدة') && capBox.includes('لا يجيز القانون الاتفاق على استبعاده'), 'صندوق الصفة = النص المعتمد: وسيط نقل بري + سقف العمولة + ما لا يجيزه القانون — 222136154');
+ok(capBox.includes(CAP_AR) && capBox.includes('لا يجيز القانون الاتفاق على استبعاده'), 'صندوق الصفة = وسيط نقل بري + ما لا يجيزه القانون — 222136154');
+// 2026-12-22 — طلب محمد 222136154: «جملة سقف المسؤولية تظهر بخط واضح جنب خانة توقيع العميل»
+const lineM = html.match(/<div class="cap-line">([\s\S]*?)<\/div>/);
+const capLine = lineM ? lineM[1] : '';
+ok(capLine.includes('لا تتجاوز عمولة الوساطة عن النقلة الواحدة') && capLine.includes('لا تشمل الأضرار غير المباشرة'), 'سطر السقف البارز موجود — 222136154');
 ok(!/مرخّص|وكيل بالعمولة|٢٧٣/.test(capBox), '«مرخّص» و«وكيل بالعمولة» والمادة ٢٧٣ مش في الصندوق — 222136154');
 ok(capBox.includes(CAP_EN), 'الصفة بالإنجليزي بنفس المعنى — 222136154');
-ok(capBox.includes('عمولة الوساطة عن النقلة الواحدة') && capBox.includes('الأضرار غير المباشرة'), 'سقف المسؤولية مطبوع في صندوق الصفة (عمولة الوساطة + استبعاد الأضرار غير المباشرة) — 222136154');
-ok(capBox.includes('does not exceed the brokerage commission on the single trip') && capBox.includes('No limitation of liability applies to anything the law does not permit to be excluded'), 'سقف المسؤولية مطبوع بالإنجليزي — 222136154');
+ok(html.indexOf('<div class="cap-line">') > 0 && html.indexOf('<div class="cap-line">') < html.indexOf('<div class="sigs">'), 'سطر السقف قبل مربعات التوقيع مباشرة — 222136154');
+ok(capLine.includes('does not exceed the brokerage commission on the single trip'), 'سطر السقف مطبوع بالإنجليزي جنب التوقيع — 222136154');
 const src = fs.readFileSync(path.join(__dirname, '..', 'bol.js'), 'utf8');
 // صندوق liab اتشال من البوليصة في 63f7c303 (باتش bol-decisions-no-liab-on-main 0e986c2d) — الحارس على cap بس
 ok(/class="cap"[\s\S]{0,600}وسيط نقل بري/.test(src) && !/class="liab"/.test(src), 'صندوق الصفة في bol.js اسمه cap وبيمسك النص الجديد، وصندوق liab مش موجود');

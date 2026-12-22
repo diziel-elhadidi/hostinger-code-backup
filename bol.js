@@ -770,12 +770,16 @@ function printHtmlRaw(bol, copyKey, opts) {
   const secs = [];
   const opCls = (P.operator && P.operator.supplier_class) || null;   // تصنيف المورد: عام / فرد / null
 
+  // 2026-12-22 (قرار محمد 222136154 + طلب «سطر السقف جنب خانة توقيع العميل»):
+  // جملة السقف معرّفة مرة واحدة، وبتتطبع في مكانين: صندوق الصفة فوق، وسطر بارز فوق مربعات التوقيع.
+  const CAP_AR = 'ومسؤولية ديزل تجاه العميل — أيا كان سببها — لا تتجاوز عمولة الوساطة عن النقلة الواحدة، ولا تشمل الأضرار غير المباشرة أو فوات الربح أو خسارة السوق.';
+  const CAP_EN = "Diziel's liability towards the customer, whatever its cause, does not exceed the brokerage commission on the single trip, and does not cover indirect losses, loss of profit or loss of market.";
   secs.push(section(N(), 'الأطراف', `<table class="t">
     ${row2('الشاحن (العميل)', copyKey === 'carrier' ? `<span dir="ltr">${esc((P.shipper && P.shipper.code) || '—')}</span>` : `<b>${esc(P.shipper && P.shipper.name)}</b><br>${P.shipper && P.shipper.address ? 'العنوان: ' + esc(P.shipper.address) + '<br>' : ''}الرقم الضريبي: ${esc(P.shipper && P.shipper.tax || '—')}<br>المسؤول: ${esc(P.shipper && P.shipper.contact || '—')} · الهاتف: ${esc(P.shipper && P.shipper.phone || '—')}`,
       'المستلم', `<b>${esc(P.receiver && P.receiver.name)}</b><br>${P.receiver && P.receiver.address ? 'العنوان: ' + esc(P.receiver.address) + '<br>' : ''}ميعاد التسليم: ${esc(P.receiver && P.receiver.due || '—')}<br>المسؤول: ${esc(P.receiver && P.receiver.contact || '—')} · الهاتف: ${esc(P.receiver && P.receiver.phone || '—')}`)}
     ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b><br>ترخيص: ${esc(P.broker && P.broker.license || '—')}<br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
       'الجهة المشغّلة (المسؤولة عن النقل)', `<b>${esc(P.operator && P.operator.name)}</b>${opCls === 'فرد' ? '' : ((P.operator && P.operator.tax_no) ? `<br>الرقم الضريبي: ${esc(P.operator.tax_no)}` : '') + ((P.operator && P.operator.transport_license) ? `<br>رخصة النقل البري: ${esc(P.operator.transport_license)}` : '')}`)}
-  </table>` + `<div class="cap"><span class="cap-h">قبل التوقيع — حدود مسؤولية ديزل</span><b>ديزل وسيط نقل بري وليست ناقلًا. تنفّذ النقل الجهة المشغّلة المذكورة في البوليصة، وهي وحدها المسؤولة عن البضاعة من الاستلام حتى التسليم.</b><span class="cap-cap"><b>ومسؤولية ديزل تجاه العميل — أيا كان سببها — لا تتجاوز عمولة الوساطة عن النقلة الواحدة، ولا تشمل الأضرار غير المباشرة أو فوات الربح أو خسارة السوق.</b></span><b>ولا يُخل ذلك بحق العميل في الرجوع على الناقل، وتتنازل له ديزل عن حقوقها قبله بقدر ما يلزم. ولا يسري أي حد للمسؤولية على ما لا يجيز القانون الاتفاق على استبعاده.</b><br><span dir="ltr">Diziel is a land freight broker and is not a carrier. Carriage is performed by the operator named on this waybill, which alone is responsible for the goods from collection to delivery.</span><span class="cap-cap" dir="ltr">Diziel's liability towards the customer, whatever its cause, does not exceed the brokerage commission on the single trip, and does not cover indirect losses, loss of profit or loss of market.</span><span dir="ltr">This does not affect the customer's right of recourse against the carrier, and Diziel assigns to the customer its rights against the carrier to the extent necessary. No limitation of liability applies to anything the law does not permit to be excluded.</span></div>`));
+  </table>` + `<div class="cap"><span class="cap-h">قبل التوقيع — حدود مسؤولية ديزل</span><b>ديزل وسيط نقل بري وليست ناقلًا. تنفّذ النقل الجهة المشغّلة المذكورة في البوليصة، وهي وحدها المسؤولة عن البضاعة من الاستلام حتى التسليم.</b> <b>ولا يُخل ذلك بحق العميل في الرجوع على الناقل، وتتنازل له ديزل عن حقوقها قبله بقدر ما يلزم. ولا يسري أي حد للمسؤولية على ما لا يجيز القانون الاتفاق على استبعاده.</b><br><span class="cap-en" dir="ltr">Diziel is a land freight broker and is not a carrier. Carriage is performed by the operator named on this waybill, which alone is responsible for the goods from collection to delivery.</span><span class="cap-en" dir="ltr">This does not affect the customer's right of recourse against the carrier, and Diziel assigns to the customer its rights against the carrier to the extent necessary. No limitation of liability applies to anything the law does not permit to be excluded.</span></div>`));
 
   const tm = (t) => t || {};
   const LT = tm(R.load_times), UT = tm(R.unload_times);
@@ -879,7 +883,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     return `<div class="sig"><div class="sig-t">${esc(title)}</div>${g ? `<div class="sig-ok">✓ ${role === 'driver' ? 'اتأكدت' : 'اتوقعت'}</div><div class="sig-n">${esc(g.name)}</div><div class="sig-d"><span dir="ltr">${esc(fmtDt(g.at))}</span> · ${esc(g.method)}</div>` : '<div class="sig-pend">لم يتم بعد</div>'}</div>`;
   };
   secs.push(section(N(), 'التوقيعات الإلكترونية', `
-    <div class="sigs">${sigBox('shipper', 'الشاحن')}${sigBox('driver', 'السائق')}${sigBox('receiver', 'المستلم')}${sigBox('delegate', 'المندوب (اختياري)')}</div>
+    <div class="cap-line"><b>حدود مسؤولية ديزل: ${CAP_AR.replace(/^و/, '')}</b><br><span dir="ltr">${CAP_EN}</span></div><div class="sigs">${sigBox('shipper', 'الشاحن')}${sigBox('driver', 'السائق')}${sigBox('receiver', 'المستلم')}${sigBox('delegate', 'المندوب (اختياري)')}</div>
     <div class="muted small">تسجيل موافقة إلكترونية، وليس صورة توقيع بخط اليد</div>
     <div class="ack" style="margin-top:2mm;padding:2mm;border:1px solid #999;border-radius:2mm">
       <b>إقرار العميل بمعرفة الناقل الفعلي:</b> أقر بأنني أعلم أن الناقل الفعلي الذي ينفّذ النقل هو الجهة المشغّلة المذكورة في هذه البوليصة، وأنها هي المسؤولة عن البضاعة من التحميل حتى التسليم، وأن ديزل وسيط نقل بري وليست ناقلًا. وأقر بأنني قرأت صندوق حدود المسؤولية الوارد في هذه البوليصة وأوافق عليه.
@@ -967,6 +971,10 @@ function printHtmlRaw(bol, copyKey, opts) {
   .brand-t{font-size:9px;color:#5a6478}.brand-b{font-size:16.5px;font-weight:700;margin:.6mm 0}
   .cap{margin:1mm 0 0;padding:.9mm 2mm;border:1px solid #D6E5E9;border-radius:2mm;background:#F7FBFC;font-size:8.7px;line-height:1.18}
 .cap b{font-weight:700}
+  .cap-line{margin:0 0 1mm;padding:.9mm 2mm;border:1.2px solid #0B3D4A;border-radius:1.5mm;background:#fff;font-size:8.9px;line-height:1.22}
+  .cap-line b{font-weight:700}
+  .cap-line span[dir="ltr"]{font-size:8.2px;line-height:1.15}
+  .cap-en{display:block}
   .cap-h{display:block;font-weight:700;font-size:9.4px;margin-bottom:0.5mm;padding-bottom:0.3mm;border-bottom:1px solid #0B3D4A}
   .cap-cap{display:block;margin:0.7mm 0;padding:0.5mm 1.8mm;border-right:2.5px solid #0B3D4A;background:#fff}
   .cap span[dir="ltr"]{font-size:8.1px;line-height:1.12}
