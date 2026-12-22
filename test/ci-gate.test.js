@@ -25,6 +25,18 @@ const runGate = (env) => {
 ok('سكربت البوابة: يرجّع ١ لما خطوة تفشل', runGate({ S_UNITS: 'failure', S_LOGIC: 'success' }) === 1);
 ok('سكربت البوابة: يرجّع ٠ لما الكل ناجح', runGate({ S_UNITS: 'success', S_LOGIC: 'success' }) === 0);
 
+// ٢ب) البوابة على الأربع حالات الحقيقية اللي GitHub بيطلّعها — بالـexit code مش بالمنطق بس
+const cases = [
+  ['failure', 1, 'خطوة فاشلة تفشّل الـjob'],
+  ['cancelled', 1, 'خطوة ملغية تفشّل الـjob'],
+  ['timed_out', 1, 'خطوة عدّت الوقت تفشّل الـjob'],
+  ['skipped', 0, 'خطوة متخطية ما تفشّلش الـjob'],
+];
+for (const [outcome, want, label] of cases) {
+  const rc = runGate({ S_LOGIC: 'success', S_UNITS: outcome, S_SWEEP: 'success' });
+  ok('سكربت البوابة [' + outcome + '] → exit ' + want + ' (' + label + ')', rc === want, 'جاي ' + rc);
+}
+
 // ٣) الـworkflow نفسه: لازم يكون فيه خطوة بوابة بتقرا نتايج الخطوات، ومكانها بعد الإبلاغ
 const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'regression.yml'), 'utf8');
 ok('workflow: فيه خطوة بوابة ops/ci-gate.js', /run:\s*node\s+ops\/ci-gate\.js/.test(wf));
