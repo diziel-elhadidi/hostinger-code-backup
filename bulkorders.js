@@ -99,7 +99,7 @@ function ctxOf() {
   for (const p of parties) { byCode.set(String(p.code || '').trim().toUpperCase(), p.code); byName.set(norm(p.name), p.code); }
   return { byCode, byName };
 }
-function validateRow(row, ctx, i) {
+function validateRow(row, ctx, i, allowHidden) {
   const errs = [];
   const out = {};
   const fdef = (k) => M.entities.offers.fields.find((f) => f.k === k);
@@ -138,17 +138,23 @@ function validateRow(row, ctx, i) {
   const trip = String(row.trip_type == null ? '' : row.trip_type).trim();
   if (trip) { const opts = optsOf(fdef('trip_type')) || []; const hit = opts.find(o => norm(o) === norm(trip)); if (!hit) errs.push({ ar: 'نوع النقلة مش من القائمة (' + opts.join(' / ') + ')', en: 'Trip type is not one of: ' + opts.join(' / ') }); else out.trip_type = hit; }
   for (const k of ['truck_type', 'pay_terms', 'client_ref', 'notes']) { const v = String(row[k] == null ? '' : row[k]).trim(); if (v) out[k] = v; }
+  // CLIENT-TRUCK-TYPES-SERVER-GUARD: الستة الممنوعة بترفض كصف غلط برسالة واضحة — مش استثناء صامت.
+  // الاستيراد الداخلي اللي محتاجها فعلًا بيبعت allowHidden: true صريح في الطلب.
+  if (out.truck_type && allowHidden !== true) {
+    const _h = require('./clienttrucktypes').hiddenIn(out.truck_type);
+    if (_h) errs.push({ ar: 'نوع الشاحنة «' + out.truck_type + '» متوقف للعميل — لو ده استيراد داخلي فعلاً ابعت allowHidden: true', en: 'Truck type is disabled for clients — send allowHidden: true for a genuine internal import' });
+  }
   const db_ = isoDate(row.deliver_by);
   if (db_ === 'INVALID') errs.push({ ar: 'آخر ميعاد تسليم مش مفهوم', en: 'Deliver-by date is unreadable' });
   else if (db_) { if (db_ < out.date) errs.push({ ar: 'آخر ميعاد تسليم قبل تاريخ الطلب', en: 'Deliver-by is before the request date' }); else out.deliver_by = db_; }
   return { out, errors: errs, row: i };
 }
 
-function validateAll(rows) {
+function validateAll(rows, allowHidden) {
   const ctx = ctxOf();
   const seen = new Map();
   const out = rows.map((r, i) => {
-    const v = validateRow(r, ctx, i + 2);   // +2: سطر ١ عناوين في الشيت
+    const v = validateRow(r, ctx, i + 2, allowHidden);   // +2: سطر ١ عناوين في الشيت
     const key = [norm(v.out.client), norm(v.out.from_place), norm(v.out.to_place), v.out.date, v.out.tons == null ? '' : v.out.tons].join('|');
     if (!v.errors.length) {
       if (seen.has(key)) v.errors.push({ ar: 'مكرر في نفس الملف (نفس الصف ' + seen.get(key) + ')', en: 'Duplicate of row ' + seen.get(key) + ' in this file' });
@@ -162,7 +168,7 @@ function validateAll(rows) {
 function preview(b) {
   const parsed = rowsFromInput(b);
   if (parsed.error) { const e = new Error(parsed.error); e.status = 400; throw e; }
-  const v = validateAll(parsed.rows);
+  const v = validateAll(parsed.rows, b && b.allowHidden === true);
   const okRows = v.filter(x => !x.errors.length), badRows = v.filter(x => x.errors.length);
   return {
     total: v.length, ok_count: okRows.length, bad_count: badRows.length,
@@ -176,7 +182,7 @@ function commit(b, u) {
   const x = DB();
   const parsed = rowsFromInput(b);
   if (parsed.error) { const e = new Error(parsed.error); e.status = 400; throw e; }
-  const v = validateAll(parsed.rows);
+  const v = validateAll(parsed.rows, b && b.allowHidden === true);
   const created = [], failed = [];
   x.tx(() => {
     for (const r of v) {
