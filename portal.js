@@ -986,11 +986,11 @@ function loadGuard(truckType, cargoTon, b, u, bad) {
   const free = Number(S.load_free_pct == null ? 5 : S.load_free_pct);
   const feePer = Number(S.load_over_fee_egp == null ? 35 : S.load_over_fee_egp);
   const maxAllowed = Math.round(allowed * (1 + tol / 100) * 100) / 100;
-  if (over > tol) throw bad('الحمولة ' + load + ' طن للعربية، والمسموح لنوع «' + truckType + '» ' + allowed + ' طن (وزن إجمالي على المحاور ' + gross + ' − وزن فارغ ' + tare + ') — أقصى تجاوز مدفوع ' + tol + '% = ' + maxAllowed + ' طن، وما فوق ذلك ممنوع على الكباري. قلّل الحمولة أو زد عدد العربيات.');
+  if (over > tol) throw bad(`الحمولة ${load} طن للعربية، والمسموح لنوع «${truckType}» ${allowed} طن (وزن إجمالي على المحاور ${gross} − وزن فارغ ${tare}) — أقصى تجاوز مدفوع ${tol}% = ${maxAllowed} طن، وما فوق ذلك ممنوع على الكباري. قلّل الحمولة أو زد عدد العربيات.`);
   let fee = 0;
   if (over > 0) {
     const ok = b && (b.load_confirm === true || b.load_confirm === 1 || b.load_confirm === '1');
-    if (!ok) throw bad('الحمولة أعلى من المسموح لنوع «' + truckType + '» بـ' + over + '% (' + load + ' من ' + allowed + ' طن) — مسموح لحد ' + tol + '% بتأكيد صريح' + (over > free ? '، وفوق ' + free + '% بيتحسب ' + feePer + ' ج عن كل طن زايد' : '') + '. أكّد الزيادة (load_confirm=true) أو قلّل الحمولة.');
+    if (!ok) throw bad(`الحمولة أعلى من المسموح لنوع «${truckType}» بـ${over}% (${load} من ${allowed} طن) — مسموح لحد ${tol}% بتأكيد صريح${over > free ? '، وفوق ' + free + '% بيتحسب ' + feePer + ' ج عن كل طن زايد' : ''}. أكّد الزيادة (load_confirm=true) أو قلّل الحمولة.`);
     if (over > free) fee = Math.round((load - allowed) * feePer * 100) / 100;
     return { gross, tare, allowed, over, fee, by: u.username, at: D.now() };
   }
@@ -1011,7 +1011,7 @@ function assignOp(xa, u, o, ba) {
   if (!mineT) throw forbid('هذه العربية ليست على حسابك');
   if (!AP.isApproved(tk)) throw bad('العربية غير معتمدة من الإدارة');
   { const _tl = require('./licgate').truckAssignIssues(tk.code, o.truck, xa.c.today); if (_tl.length) throw bad('لن تُسند العربية قبل الرخصة: ' + _tl.map(i => i.msg).join(' · ')); }   // 2026-12-20 (أمر main)
-  if (['في صيانة', 'خارج الخدمة'].indexOf(String(tk.status || '')) >= 0) throw bad('العربية حالتها «' + tk.status + '» — غيّر حالتها الأول');
+  if (['في صيانة', 'خارج الخدمة'].indexOf(String(tk.status || '')) >= 0) throw bad(`العربية حالتها «${tk.status}» — غيّر حالتها الأول`);
   const dcode = String(ba.driver || o.driver || '').toUpperCase();
   const dr = xa.c.R.drivers.find(r => r.code === dcode);
   if (!dr) throw bad('اختار سواق من سواقينك');
@@ -1437,7 +1437,7 @@ async function route(ctx) {
         const amt = Math.round(rawAmt * 100) / 100; if (!(amt > 0)) throw bad('اكتب مبلغ أكبر من صفر.');
         { const _due = Math.round((Number(mine.total) - Number(mine.paid)) * 100) / 100;   // 2026-12-08 (بند ١٠ مالي): سقف صريح = المتبقي على البوليصة
           if (!(_due > 0)) throw bad(PAY_ERR.NOTHING_DUE);
-          if (amt > _due + 0.005) throw bad('المبلغ أكبر من المتبقي على البوليصة (' + _due + '). عدّل المبلغ.');
+          if (amt > _due + 0.005) throw bad(`المبلغ أكبر من المتبقي على البوليصة (${_due}). عدّل المبلغ.`);
           if (TR.tooMany('paystart|' + u.id, 10)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.'); }
         const _reuse_pending = (() => {   // 2026-12-09: منع لينكات دفع معلّقة متعددة لنفس البوليصة/المرحلة (عيب دفع زيادة)
           const PLp = require('./paylink');
@@ -1461,7 +1461,7 @@ async function route(ctx) {
         }
         { const _cap = Math.round((Math.round((Number(mine.total) - Number(mine.paid)) * 100) / 100 - _reuse_pending.pending) * 100) / 100;   // السقف = المتبقي ناقص اللينكات المعلّقة
           if (!(_cap > 0)) throw bad('توجد روابط دفع معلقة على هذه البوليصة بكامل المتبقي. أكملها أو انتظر انتهاءها.');
-          if (amt > _cap + 0.005) throw bad('المبلغ أكبر من المتبقي القابل للدفع (' + _cap + '). عدّل المبلغ.'); }
+          if (amt > _cap + 0.005) throw bad(`المبلغ أكبر من المتبقي القابل للدفع (${_cap}). عدّل المبلغ.`); }
         const ms = mine.next;
         const alloc = require('./easykash').allocate({ total: mine.total, paidBefore: mine.paid, amount: amt });
         const PLm = require('./paylink');
@@ -1480,7 +1480,7 @@ async function route(ctx) {
       }
       if (p[1] === 'bols' && p[2] && p[3] === 'decision' && kind === 'client') {   // 2026-12-06 (قرار محمد — تليجرام 67072280): العميل يوافق على البوليصة أو يقدّم اعتراض بسبب مكتوب
         const row = bolOwned(x, p[2]);
-        if (row.status !== 'valid') throw bad('هذه البوليصة ' + (row.status === 'canceled' ? 'ملغاة' : 'نسخة قديمة مستبدلة') + '، لا يمكن الموافقة أو الاعتراض عليها.');
+        if (row.status !== 'valid') throw bad(`هذه البوليصة ${row.status === 'canceled' ? 'ملغاة' : 'نسخة قديمة مستبدلة'}، لا يمكن الموافقة أو الاعتراض عليها.`);
         const ok = b.ok === true; const why = String(b.reason || '').trim();
         if (!ok && why.length < 10) throw bad('اكتب سبب الاعتراض (10 حروف على الأقل)');
         const dec = ok ? 'approved' : 'objected';
@@ -1942,7 +1942,7 @@ async function route(ctx) {
             for (const it of b.photos) {
               const raw = String((it && it.data) || '').replace(/^data:[^,]*,/, ''); const approx = Math.floor(raw.length * 3 / 4);
               if (!(approx > 0)) throw bad('هناك مرفق فارغ. أزله وأرسل مرة أخرى.');
-              if (approx > 2 * 1024 * 1024) throw bad('المرفق «' + String((it && it.name) || '') + '» أكبر من ٢ ميجا.');
+              if (approx > 2 * 1024 * 1024) throw bad(`المرفق «${String((it && it.name) || '')}» أكبر من ٢ ميجا.`);
               if (tot + approx > 6 * 1024 * 1024) throw bad('مجموع المرفقات أكبر من ٦ ميجا — صغّر الصور وأرسل مرة أخرى.');
               tot += approx;
             }
@@ -2015,7 +2015,7 @@ async function route(ctx) {
         const _safeOnly = Object.keys(b).filter((k) => b[k] != null && b[k] !== '').every((k) => SAFE_AFTER_PRICE.includes(k));
         if (c.R.operations.some(o => o.offer === cur.code && o.status !== 'ملغاة')) throw bad('فُتحت رحلة على هذا الطلب — التعديل يتم من التشغيل.');
 
-        if (!['مسودة', 'جديد', 'ناقص بيانات'].includes(curSt) && !_safeOnly) throw bad('هذا الطلب خرج من مرحلة التعديل (' + curSt + '). كلّم التشغيل لو محتاج تغيير.');
+        if (!['مسودة', 'جديد', 'ناقص بيانات'].includes(curSt) && !_safeOnly) throw bad(`هذا الطلب خرج من مرحلة التعديل (${curSt}). كلّم التشغيل لو محتاج تغيير.`);
         if (String(cur.approval || '') === 'معتمد' && !_safeOnly) throw bad('الطلب اعتمد بالفعل — التعديل يتم من التشغيل.');
         if (isPriced(cur) && !_safeOnly) throw bad('الطلب سُعِّر بالفعل — التعديل يتم من التشغيل.');
         const patch = pick([...PORTAL_FIELDS_EDIT]);
@@ -2070,7 +2070,7 @@ async function route(ctx) {
         const cur = D.getRow('offers', String(p[2])); if (!cur || String(cur.client || '').toUpperCase() !== String(party.code).toUpperCase()) throw nf('الطلب غير موجود');
         if (!['مرسل للعميل', 'تفاوض'].includes(String(cur.status || '').trim())) throw bad('هذا الطلب لا يوجد له سعر مرسل تؤكده بعد، أو تجاوز مرحلة التسعير.');
         const sentPrice = Number(cur.price); if (!(sentPrice > 0)) throw bad('لا يوجد سعر مرسل على هذا الطلب بعد.');
-        const given = Number(b.price); if (!Number.isFinite(given) || Math.round(given * 100) !== Math.round(sentPrice * 100)) throw bad('السعر الذي أرسلته غير مطابق للسعر المرسل من ديزل (' + sentPrice + '). حدّث الصفحة وأكّد السعر الظاهر فعليًا.');
+        const given = Number(b.price); if (!Number.isFinite(given) || Math.round(given * 100) !== Math.round(sentPrice * 100)) throw bad(`السعر الذي أرسلته غير مطابق للسعر المرسل من ديزل (${sentPrice}). حدّث الصفحة وأكّد السعر الظاهر فعليًا.`);
         D.tx(() => { D.update('offers', cur.code, { price_confirmed_at: D.now(), price_confirmed_by: (u.name || u.username) + ' (' + party.name + ')', pricing_state: 'accepted' }, u.username); D.audit(u.username, 'client_price_confirm', 'offers', cur.code, { price: sentPrice }); });
         try { const NT4 = require('./notify'); _notifyTyped(NT4.staff(M.MANAGERS.concat(['operations'])), { title: 'العميل أكّد السعر', body: `${party.name} أكّد السعر النهائي (${sentPrice}) على الطلب ${cur.code} كتابةً.`, url: '/staff/#/offers/' + cur.code, tag: 'priceconfirm-' + cur.code }, 'offers'); } catch (e) {}
         D.bump(); return send(res, 200, { ok: true, code: cur.code, price_confirmed: true }), true;
@@ -2235,7 +2235,7 @@ async function route(ctx) {
           if (!op) throw bad('اختار الرحلة الأول عشان البلاغ يتربط بالمرحلة');
           const st = Number(b.stage); if (!SG.CLIENT_STAGES.includes(st)) throw bad('المرحلة دي مش من مراحل الشحنة اللي بتشوفها');
           let rec = false; try { rec = SG.has(op, st); } catch (e) { rec = false; }
-          if (!rec) throw bad('المرحلة «' + (SG.NAMES[st] || st) + '» لسه ما اتسجلتش على الرحلة — اختار مرحلة وصلتلها فعلاً.');
+          if (!rec) throw bad(`المرحلة «${SG.NAMES[st] || st}» لسه ما اتسجلتش على الرحلة — اختار مرحلة وصلتلها فعلاً.`);
           opStage = st;
         }
         if (D.db.prepare("SELECT COUNT(*) c FROM incidents WHERE party=? AND status='مفتوح'").get(party.code).c >= 20) throw bad('عندك بلاغات كتير مفتوحة. فريق ديزل هيرد عليها الأول.');
@@ -2249,7 +2249,7 @@ async function route(ctx) {
             const rawData = String((it && it.data) || '').replace(/^data:[^,]*,/, '');
             const approx = Math.floor(rawData.length * 3 / 4);
             if (!(approx > 0)) throw bad('هناك صورة فارغة. أزلها وأرسل مرة أخرى.');
-            if (approx > 2 * 1024 * 1024) throw bad('الصورة «' + String((it && it.name) || '') + '» أكبر من ٢ ميجا. صغّرها وأرسل مرة أخرى — البلاغ لم يُسجل.');
+            if (approx > 2 * 1024 * 1024) throw bad(`الصورة «${String((it && it.name) || '')}» أكبر من ٢ ميجا. صغّرها وأرسل مرة أخرى — البلاغ لم يُسجل.`);
             if (phTotal + approx > 5 * 1024 * 1024) throw bad('مجموع الصور أكبر من ٥ ميجا. قلّل عدد الصور أو صغّرها — البلاغ ماتسجلش.');
             phTotal += approx;
           }
@@ -2258,7 +2258,7 @@ async function route(ctx) {
         const code = D.tx(() => D.insert('incidents', { date: K.todayISO(), type, status: 'مفتوح', title: (type + (op ? ' • ' + op : '') + (opStage ? ' • ' + SG.NAMES[opStage] : '') + ' • ' + party.name).slice(0, 120), operation: op, op_stage: opStage, party: party.code, details, reported_by: 'من التطبيق: ' + (u.name || u.username) }, u.username));
         for (const f of phFiles) D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('incidents', code, 'صورة', f.name, f.mime, f.size, f.stored, 'صورة من العميل مع البلاغ', D.now(), u.username);   // complaint-photos
         const NT = require('./notify'); _notifyTyped(NT.staff([...M.MANAGERS, 'operations']), { title: 'بلاغ جديد من ' + (kind === 'client' ? 'عميل' : 'مورد'), body: `${party.name} • ${type}${op ? ' • ' + op : ''}${opStage ? ' • المرحلة: ' + SG.NAMES[opStage] : ''}: ${details.slice(0, 120)}`, url: '/staff/#/incidents', tag: code }, 'incident');
-        if (opStage) { try { require('./pflow').event(op, 'client_report', kind, u.username, null, 'بلاغ العميل على المرحلة «' + SG.NAMES[opStage] + '»: ' + details.slice(0, 120), 'portal'); } catch (e) {} }   // WP-09: البلاغ بيبان في سجل النقلة على مرحلته
+        if (opStage) { try { require('./pflow').event(op, 'client_report', kind, u.username, null, `بلاغ العميل على المرحلة «${SG.NAMES[opStage]}»: ${details.slice(0, 120)}`, 'portal'); } catch (e) {} }   // WP-09: البلاغ بيبان في سجل النقلة على مرحلته
         { const _o = { code, photos: phFiles.length }; IDM.save(u.id, 'portal/reports', _ik, _o); return send(res, 200, _o), true; }   // complaint-photos
       }
       // ---- العميل يرفع صورة التحويل: تُحفظ على ملفه وتذهب إلى الحسابات لتسجيلها (لا قيد يُعمل تلقائيًا) ----
@@ -2271,7 +2271,7 @@ async function route(ctx) {
         let ref = null; if (b.ref) { const k = String(b.ref); const ok = c.R.offers.some(f => f.code === k && f.client === party.code) || mineOps(c, party.code, kind).some(o => o.code === k); if (!ok) throw nf('الطلب أو الرحلة غير موجودة'); ref = k; }
         { const _bal = Number(party.balance); const _why = String(b.reason || b.over_reason || '').trim();   // 2026-12-08 (بند ٣ مالي): لا تحصيل أكبر من المتبقي بدون سبب مكتوب
           if (Number.isFinite(_bal) && _bal > 0 && amount > _bal + 0.005) {
-            if (_why.length < 10) throw bad('المبلغ أكبر من المتبقي على حسابك (' + Math.round(_bal * 100) / 100 + '). لو كان المبلغ صحيحًا فاكتب سببًا واضحًا (10 حروف على الأقل) — الحسابات ستراجعه قبل أي ترحيل.');
+            if (_why.length < 10) throw bad(`المبلغ أكبر من المتبقي على حسابك (${Math.round(_bal * 100) / 100}). لو كان المبلغ صحيحًا فاكتب سببًا واضحًا (10 حروف على الأقل) — الحسابات ستراجعه قبل أي ترحيل.`);
             D.audit(u.username, 'payment_over_due', 'parties', party.code, { amount, due: _bal, reason: _why.slice(0, 300) });
           } }
         const EX = require('./extras'); const fl = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']); const note = String(b.note || '').trim().slice(0, 200);

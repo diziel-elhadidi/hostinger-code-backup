@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92305,
+   "ui": 92317,
    "enum": 1
   },
   "counts": {
@@ -89640,6 +89640,66 @@
   "ui.92304": {
    "ar": "تعذر قراءة الخزنة (${v.status})",
    "en": "Could not read the treasury (${v.status})",
+   "src": "ui"
+  },
+  "ui.92305": {
+   "ar": "الحمولة ${load} طن للعربية، والمسموح لنوع «${truckType}» ${allowed} طن (وزن إجمالي على المحاور ${gross} − وزن فارغ ${tare}) — أقصى تجاوز مدفوع ${tol}% = ${maxAllowed} طن، وما فوق ذلك ممنوع على الكباري. قلّل الحمولة أو زد عدد العربيات.",
+   "en": "The load is ${load} tonnes for this truck, while the limit for type «${truckType}» is ${allowed} tonnes (gross weight on the axles ${gross} − empty weight ${tare}) — the maximum paid overload is ${tol}% = ${maxAllowed} tonnes, and anything above that is not allowed on bridges. Reduce the load or add trucks.",
+   "src": "ui"
+  },
+  "ui.92306": {
+   "ar": "الحمولة أعلى من المسموح لنوع «${truckType}» بـ${over}% (${load} من ${allowed} طن) — مسموح لحد ${tol}% بتأكيد صريح${over > free ? '، وفوق ' + free + '% بيتحسب ' + feePer + ' ج عن كل طن زايد' : ''}. أكّد الزيادة (load_confirm=true) أو قلّل الحمولة.",
+   "en": "The load is ${over}% above the limit for type «${truckType}» (${load} of ${allowed} tonnes) — allowed up to ${tol}% with an explicit confirmation${over > free ? '، وفوق ' + free + '% بيتحسب ' + feePer + ' ج عن كل طن زايد' : ''}. Confirm the overload (load_confirm=true) or reduce the load.",
+   "src": "ui"
+  },
+  "ui.92307": {
+   "ar": "العربية حالتها «${tk.status}» — غيّر حالتها الأول",
+   "en": "The truck's status is «${tk.status}» — change its status first",
+   "src": "ui"
+  },
+  "ui.92308": {
+   "ar": "المبلغ أكبر من المتبقي على البوليصة (${_due}). عدّل المبلغ.",
+   "en": "The amount is larger than what remains on the waybill (${_due}). Adjust the amount.",
+   "src": "ui"
+  },
+  "ui.92309": {
+   "ar": "المبلغ أكبر من المتبقي القابل للدفع (${_cap}). عدّل المبلغ.",
+   "en": "The amount is larger than what remains payable (${_cap}). Adjust the amount.",
+   "src": "ui"
+  },
+  "ui.92310": {
+   "ar": "هذه البوليصة ${row.status === 'canceled' ? 'ملغاة' : 'نسخة قديمة مستبدلة'}، لا يمكن الموافقة أو الاعتراض عليها.",
+   "en": "This waybill is ${row.status === 'canceled' ? 'ملغاة' : 'نسخة قديمة مستبدلة'}, so it cannot be approved or objected to.",
+   "src": "ui"
+  },
+  "ui.92311": {
+   "ar": "المرفق «${String((it && it.name) || '')}» أكبر من ٢ ميجا.",
+   "en": "The attachment «${String((it && it.name) || '')}» is larger than 2 MB.",
+   "src": "ui"
+  },
+  "ui.92312": {
+   "ar": "هذا الطلب خرج من مرحلة التعديل (${curSt}). كلّم التشغيل لو محتاج تغيير.",
+   "en": "This request has left the editing stage (${curSt}). Talk to operations if a change is needed.",
+   "src": "ui"
+  },
+  "ui.92313": {
+   "ar": "السعر الذي أرسلته غير مطابق للسعر المرسل من ديزل (${sentPrice}). حدّث الصفحة وأكّد السعر الظاهر فعليًا.",
+   "en": "The price you sent does not match the price Diziel sent (${sentPrice}). Refresh the page and confirm the price actually shown.",
+   "src": "ui"
+  },
+  "ui.92314": {
+   "ar": "المرحلة «${SG.NAMES[st] || st}» لسه ما اتسجلتش على الرحلة — اختار مرحلة وصلتلها فعلاً.",
+   "en": "The stage «${SG.NAMES[st] || st}» has not been recorded on the trip yet — choose a stage it has actually reached.",
+   "src": "ui"
+  },
+  "ui.92315": {
+   "ar": "الصورة «${String((it && it.name) || '')}» أكبر من ٢ ميجا. صغّرها وأرسل مرة أخرى — البلاغ لم يُسجل.",
+   "en": "The image «${String((it && it.name) || '')}» is larger than 2 MB. Shrink it and send again — the report was not recorded.",
+   "src": "ui"
+  },
+  "ui.92316": {
+   "ar": "المبلغ أكبر من المتبقي على حسابك (${Math.round(_bal * 100) / 100}). لو كان المبلغ صحيحًا فاكتب سببًا واضحًا (10 حروف على الأقل) — الحسابات ستراجعه قبل أي ترحيل.",
+   "en": "The amount is larger than what remains on your account (${Math.round(_bal * 100) / 100}). If the amount is correct, write a clear reason (at least 10 letters) — accounts will review it before any posting.",
    "src": "ui"
   }
  }
