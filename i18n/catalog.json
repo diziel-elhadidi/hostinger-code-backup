@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92317,
+   "ui": 92332,
    "enum": 1
   },
   "counts": {
@@ -89700,6 +89700,81 @@
   "ui.92316": {
    "ar": "المبلغ أكبر من المتبقي على حسابك (${Math.round(_bal * 100) / 100}). لو كان المبلغ صحيحًا فاكتب سببًا واضحًا (10 حروف على الأقل) — الحسابات ستراجعه قبل أي ترحيل.",
    "en": "The amount is larger than what remains on your account (${Math.round(_bal * 100) / 100}). If the amount is correct, write a clear reason (at least 10 letters) — accounts will review it before any posting.",
+   "src": "ui"
+  },
+  "ui.92317": {
+   "ar": "النقلة مقفلة ماليًا. للتعديل (${chg.map(f => (M.entities.operations.fields.find(x => x.k === f) || {}).l || f).join('، ')}) اكتب سبب التعديل (5 أحرف على الأقل) في (price_override).",
+   "en": "The trip is financially closed. To edit (${chg.map(f => (M.entities.operations.fields.find(x => x.k === f) || {}).l || f).join('، ')}), write the reason for the change (at least 5 letters) in (price_override).",
+   "src": "ui"
+  },
+  "ui.92318": {
+   "ar": "على النقلة نزاع مالي مفتوح (${_dsp.code}) — لازم يتحل أو يتقفل قبل القفل المالي.",
+   "en": "The trip has an open financial dispute (${_dsp.code}) — it must be resolved or closed before the financial close.",
+   "src": "ui"
+  },
+  "ui.92319": {
+   "ar": "${label}: الرقم ${_fmt(rate)} أكبر من حد سعر الوحدة (${_fmt(_maxRate)}). إن كان هذا إجمالي النقلة فاكتبه في الإجمالي وليس في خانة سعر الوحدة.",
+   "en": "${label}: the figure ${_fmt(rate)} is above the unit price limit (${_fmt(_maxRate)}). If this is the trip total, put it in the total field, not in the unit price field.",
+   "src": "ui"
+  },
+  "ui.92320": {
+   "ar": "${label}: ${_fmt(rate)} × ${_fmt(_qG)} = ${_fmt(tot)} — أكبر من حد إجمالي النقلة (${_fmt(_maxTrip)}). راجع الرقم.",
+   "en": "${label}: ${_fmt(rate)} × ${_fmt(_qG)} = ${_fmt(tot)} — above the trip total limit (${_fmt(_maxTrip)}). Check the figure.",
+   "src": "ui"
+  },
+  "ui.92321": {
+   "ar": "إجمالي النقلة ${_fmt(_tot)} (${_fmt(full.c_rate)} × ${_fmt(_qG)}) أكبر من ${_factor} أضعاف سعر الشاحنة في العرض ${_fmt(_refPrice)}. الرقم في خانة سعر الوحدة يبدو إجماليًا وليس سعر وحدة — راجعه.",
+   "en": "The trip total ${_fmt(_tot)} (${_fmt(full.c_rate)} × ${_fmt(_qG)}) is more than ${_factor} times the truck price on the quote ${_fmt(_refPrice)}. The figure in the unit price field looks like a total, not a unit price — check it.",
+   "src": "ui"
+  },
+  "ui.92322": {
+   "ar": "رقم المستند «${dv}» مستخدم من قبل في ${dup.code} — راجع الرقم.",
+   "en": "The document number «${dv}» is already used in ${dup.code} — check the number.",
+   "src": "ui"
+  },
+  "ui.92323": {
+   "ar": "${u.name || u.username} (${u.username}) بيطلب منحة «${IP.SECTIONS[sec] || sec}» لمدة ${IP.DAYS} يوم.",
+   "en": "${u.name || u.username} (${u.username}) is requesting the «${IP.SECTIONS[sec] || sec}» grant for ${IP.DAYS} days.",
+   "src": "ui"
+  },
+  "ui.92324": {
+   "ar": "القايمة «${kL}» لازم تكون سطر لكل قيمة — مفيش أي حاجة اتغيرت.",
+   "en": "The list «${kL}» must be one value per line — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.92325": {
+   "ar": "فواصل الصيانة — «${String(k).slice(0, 30)}»: رقم من 1 لـ 1,000,000 كم. مفيش أي حاجة اتغيرت.",
+   "en": "Maintenance intervals — «${String(k).slice(0, 30)}»: a number from 1 to 1,000,000 km. Nothing was changed.",
+   "src": "ui"
+  },
+  "ui.92326": {
+   "ar": "السماح المجاني (${_ag}%) لازم يكون أصغر من أو يساوي أقصى زيادة بغرامة (${_aa}%) — ومفيش أي حاجة اتغيرت.",
+   "en": "The free allowance (${_ag}%) must be less than or equal to the maximum penalised overload (${_aa}%) — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.92327": {
+   "ar": "حد المنع (${_ab}%) لازم يكون أكبر من أو يساوي أقصى زيادة بغرامة (${_aa}%) — ومفيش أي حاجة اتغيرت.",
+   "en": "The block limit (${_ab}%) must be greater than or equal to the maximum penalised overload (${_aa}%) — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.92328": {
+   "ar": "لا يمكن فتح نقلة على عرض حالته «${_of.status}» — العرض لازم يكون «تم الاتفاق» الأول.",
+   "en": "A trip cannot be opened on a quote whose status is «${_of.status}» — the quote must be «تم الاتفاق» first.",
+   "src": "ui"
+  },
+  "ui.92329": {
+   "ar": "توثيق ${who} ${c} ${g.score}٪ أقل من الحد ${min}٪ — الناقص: ${miss}. كمّل المستندات الأول.",
+   "en": "The documentation of ${who} ${c} is ${g.score}%, below the ${min}% threshold — missing: ${miss}. Complete the documents first.",
+   "src": "ui"
+  },
+  "ui.92330": {
+   "ar": "حساب الطوارئ وصل إلى حد الاستخدام (${_aw.max} دخول في الساعة). انتظر ساعة أو ادخل بحسابك.",
+   "en": "The emergency account has reached its usage limit (${_aw.max} sign-ins per hour). Wait an hour or sign in with your own account.",
+   "src": "ui"
+  },
+  "ui.92331": {
+   "ar": "المهمة ${_ref} مقفولة (${tk.status}) — افتح مهمة جديدة للتعديل.",
+   "en": "The task ${_ref} is closed (${tk.status}) — open a new task to make a change.",
    "src": "ui"
   }
  }
