@@ -682,6 +682,26 @@ function oneShipment(u, code) {
   try { Object.assign(s, require('./pflow').state(o.code)); } catch (e) {}
   // WP-09 (UJ-LOAD-37): التحويلات على النقلة — المفتوحة والتاريخ — وتقدر تطلب واحدة لو الشحنة اتحركت
   try { const TD = require('./tripdiversion'); const _op = TD.openOf(o.code); s.diversions = TD.list(o.code).slice(0, 10).map(TD.view); s.diversion_open = TD.view(_op); s.can_diversion = TD.MOVED.includes(String(o.status || '')) && !_op && (kind !== 'client' || !!x.perms.request); } catch (e) { s.diversions = []; s.diversion_open = null; s.can_diversion = false; }
+  // UJ-CLOSE-05 + UJ-CLOSE-05-1 (2026-12-22): العميل بيشوف شاشة موافقة الإقفال — بنود الإقفال والفرق والمستندات.
+  //   قبل كده كان بيشوف «تم التسليم» وبس، والراوت (settle-ok) موجود من غير واجهة بتناديه.
+  if (x.kind === 'client') {
+    const _dec = String(o.settle_client_ok || '');
+    const _need = String(o.status || '') === 'تم التسليم' && !o._settled && _dec !== 'موافق' && !!x.perms.accounts;
+    const _agreed = (o.client_price != null ? +o.client_price : (o.price != null ? +o.price : null));
+    const _final = (o.cinv != null ? +o.cinv : null);
+    const _delta = (_agreed != null && _final != null) ? K.round2(_final - _agreed) : null;
+    s.close = {
+      need: _need,
+      decided: _dec || null,
+      decided_at: o.settle_client_at || null,
+      decided_by: o.settle_client_by || null,
+      note: o.settle_client_note || null,
+      items: (s.breakdown || []),
+      diff: { agreed: _agreed, final: _final, delta: _delta },
+      docs: (s.docs || { required: [], missing: [], ok: true }),
+      state: _dec === 'موافق' ? 'مقفولة بموافقة العميل' : _dec === 'مرفوض' ? 'مرفوضة من العميل' : _need ? 'مستنية موافقة العميل' : (o._settled ? 'مقفولة' : 'تحت التسوية')
+    };
+  }
   return Object.assign(s, { timeline: timeline(o.code), stages: CLIENT_STAGE_LIST, stages_i18n: CLIENT_STAGE_LIST.map(x => require('./i18n').statePair(x)) });
 }
 function statement(u, cur) {

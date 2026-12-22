@@ -10551,6 +10551,7 @@ async function portalShipment(code) {
   portalShell('shipment', h('div', { class: 'dz-acts', style: 'margin-bottom:8px' }, h('a', { class: 'btn ghost sm dz-back', href: '#/home' }, '→ كل الرحلات'), s.offer ? h('a', { class: 'btn ghost sm', href: '#/order/' + encodeURIComponent(s.offer) }, 'الطلب ' + s.offer + ' — كل العربيات') : null, chatBtn(s.code)),
     h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 4px' }, tripTitle(s)), h('div', { class: 'muted' }, `رحلة ${s.code} • بدأت ${fmtDate(s.start_date)}`), null   /* 2026-12-14: شريط الـ١٢ مرحلة القديم اتشال — الستيبر بقى ١٠ مراحل من السيرفر */, stepper(s, s.stages, times)),
     (s.accept && s.accept.can_act) ? ownerAcceptBox(s) : null,
+    (s.close && (s.close.need || s.close.decided)) ? closeBox(s) : null,
     s.settle_status && s.settle_status !== 'معتمد للصرف' && s.stage === 3 ? h('div', { class: 'asst-chk warn' }, s.settle_status === 'ناقص إثبات التسليم' ? 'مستحق الرحلة هيتحسب لك بعد رفع إثبات التسليم (إيصال الاستلام) واعتماد الحسابات. ابعته للشركة أو خلّي السائق يرفعه من تطبيقه.' : 'مستحق الرحلة تحت التسوية عند الحسابات.') : null,
     s.client_ok ? h('div', { class: 'panel truck-ok' }, h('h4', {}, 'السيارة المرشحة لرحلتك'), h('div', { class: 'info' }, row('لوحة الشاحنة', s.plate), row('نوع السيارة', s.truck_type), row('لوحة المقطورة', s.trailer), row('السائق', s.driver_name)),
       s.client_ok === 'موافق' ? h('span', { class: 'badge', style: 'background:#C6EFCE' }, 'وافقت على السيارة') : !s.can_decide ? h('span', { class: 'badge' }, s.client_ok) : [
