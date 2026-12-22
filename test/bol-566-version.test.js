@@ -27,7 +27,10 @@ ok('version shown in the strip', /strip-r"><span class="strip-note" dir="ltr">\$
 ok('version shown in the terms header', /الشروط وبنود الاتفاق · <span dir="ltr"[^>]*>\$\{esc\(C\.agr\)\}/.test(src));
 // 2026-12-21 (قرار محمد عبر main، باتش bol-decisions-no-liab): صندوق حدود المسؤولية اتشال من البوليصة
 ok('liability box removed', !/class="liab"/.test(src));
-ok('capacity line still there', /class="cap"[\s\S]{0,400}freight broker/i.test(src));
+// ٢٢ ديسمبر ٢٠٢٦ (TEST-EDIT-CITES-DECISION 222136154 — عبر main): البوليصة تفضل زي برود لحد ما النص الجديد يجهز،
+// والـrevert رجّع نص b26266b8 العربي الأطول. النافذة ٤٠٠ حرف كانت بتقيس المسافة مش وجود السطر،
+// وكلمة «freight broker» بقت على ٤٥٣ حرف. الفحص غرضه «سطر الصفة موجود» → النافذة اتوسّعت لـ٩٠٠.
+ok('capacity line still there', /class="cap"[\s\S]{0,900}freight broker/i.test(src));
 ok('meta codes updated', /client: 'AGR-C-v3\.1', supplier: 'AGR-S-v2\.1'/.test(src));
 
 console.log('\n566: ' + pass + ' passed, ' + fail + ' failed');
