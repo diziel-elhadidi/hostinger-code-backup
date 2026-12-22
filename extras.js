@@ -140,11 +140,16 @@ function removeAttachmentsFor(e, code) {
 function check2fa(userRow, code) {
   const step = T.verify(userRow.totp_secret, code, userRow.totp_last);
   if (step !== null) { D.db.prepare('UPDATE users SET totp_last=? WHERE id=?').run(step, userRow.id); return true; }
-  const rec = JSON.parse(userRow.totp_recovery || '[]'); const h = T.hashCode(code); const i = rec.indexOf(h);
-  if (String(code || '').replace(/[\s-]/g, '').length === 10 && i >= 0) { rec.splice(i, 1); D.db.prepare('UPDATE users SET totp_recovery=? WHERE id=?').run(JSON.stringify(rec), userRow.id); D.audit(userRow.username, '2fa_recovery_used', 'users', userRow.username); return true; }
+  // 2026-12-22 (أمر main): الأكواد الاحتياطية اتشالت من هنا — كانت sha256 بدون ملح وبدون أي عدّاد محاولات،
+  // فكانت بتتخطى قفل recovery.verify بالكامل. كل الأكواد الاحتياطية (القديمة والجديدة) بتتفحص في recovery.verify بس.
   return false;
 }
 
+// 2026-12-22: فحص «كود حالي» في شاشات 2FA — TOTP أو كود استرجاع (بالقفل الموحّد)
+function check2faOrRecovery(userRow, code, ip) {
+  if (check2fa(userRow, code)) return true;
+  try { return !!require('./recovery').verify(userRow.id, code, ip).ok; } catch (e) { return false; }
+}
 // كل ما يخص طرفاً واحداً حسب صلاحيات المستخدم (تستخدمها صفحة الطرف والمساعد)
 function partyOverview(pcode, u, visibleRow, canSeeFin) {
   const c = K.computeAll(); const pa = c.maps.par.get(pcode); if (!pa || !canSeeRow('parties', pa, u)) return null; const fin = canSeeFin(u); const R = c.R; const code = pa.code;
@@ -358,7 +363,7 @@ async function route(ctx) {
   // ---- التحقق بخطوتين (إعداد / تفعيل / إيقاف) ----
   if (p[0] === '2fa' && (FEATURES.twofa || (u && require('./otp').enforced(u.id)))) {
     const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(u.id); const OTP = require('./otp'); const required = !!D.getSettings().require_2fa || OTP.staffRole(row.role);
-    if (method === 'GET') return send(res, 200, { username: row.username, enabled: !!row.totp_enabled, required, enforced: OTP.enforced(u.id), grace_until: OTP.graceOf(u.id), last_used: row.totp_last || null, last_used_at: row.totp_last ? new Date(Number(row.totp_last) * 30000).toISOString() : null, deadline: OTP.TWOFA_DEADLINE ? OTP.TWOFA_DEADLINE() : null, recovery_left: (() => { try { return JSON.parse(row.totp_recovery || '[]').length; } catch { return 0; } })() }), true;
+    if (method === 'GET') return send(res, 200, { username: row.username, enabled: !!row.totp_enabled, required, enforced: OTP.enforced(u.id), grace_until: OTP.graceOf(u.id), last_used: row.totp_last || null, last_used_at: row.totp_last ? new Date(Number(row.totp_last) * 30000).toISOString() : null, deadline: OTP.TWOFA_DEADLINE ? OTP.TWOFA_DEADLINE() : null, recovery_left: (() => { try { const RC = require('./recovery'); return RC.status(u.id).unused + RC.status(u.id).legacy_unused; } catch (e) { return 0; } })(), recovery_legacy: (() => { try { return require('./recovery').status(u.id).legacy_unused; } catch (e) { return 0; } })(), recovery_legacy_deadline: (() => { try { return require('./recovery').legacyDeadline(); } catch (e) { return null; } })() }), true;
     const b = await readBody(req);
     if (method === 'POST' && p[1] === 'setup') {
       if (row.totp_enabled) throw bad('التحقق بخطوتين مفعّل بالفعل'); if (!D.checkPw(String(b.password || ''), row.salt, row.hash)) throw bad('اكتب كلمة المرور الحالية قبل إعداد مفتاح جديد.'); const secret = T.newSecret();
@@ -367,15 +372,15 @@ async function route(ctx) {
     }
     if (method === 'POST' && p[1] === 'enable') {
       if (row.totp_enabled) throw bad('مفعّل بالفعل'); if (!row.totp_secret) throw bad('ابدأ الإعداد أولاً'); const step = T.verify(row.totp_secret, b.code, null); if (step === null) throw bad('الكود غير صحيح. تأكد من الوقت في موبايلك وجرّب الكود الحالي.');
-      const rc = T.newRecovery(); D.db.prepare('UPDATE users SET totp_enabled=1, totp_last=?, totp_recovery=? WHERE id=?').run(step, JSON.stringify(rc.hashes), u.id);
-      D.audit(u.username, '2fa_enable', 'users', u.username); if (dropMeta) dropMeta(u.id); return send(res, 200, { ok: true, recovery: rc.codes }), true;
+      const rc = require('./recovery').generate(u.id, (req && req.socket && req.socket.remoteAddress) || null); D.db.prepare('UPDATE users SET totp_enabled=1, totp_last=?, totp_recovery=NULL WHERE id=?').run(step, u.id);
+      D.audit(u.username, '2fa_enable', 'users', u.username); if (dropMeta) dropMeta(u.id); return send(res, 200, { ok: true, recovery: rc }), true;
     }
     if (method === 'POST' && p[1] === 'recovery') {   // تجديد أكواد الطوارئ من شاشة الموظف (شاشة التحقق الدائمة)
       if (!row.totp_enabled) throw bad('التحقق بخطوتين غير مفعَّل');
-      if (!check2fa(row, b.code)) throw bad('كود التحقق غير صحيح');
-      const rc = T.newRecovery(); D.db.prepare('UPDATE users SET totp_recovery=? WHERE id=?').run(JSON.stringify(rc.hashes), u.id);
+      if (!check2faOrRecovery(row, b.code, (req && req.socket && req.socket.remoteAddress) || null)) throw bad('كود التحقق غير صحيح');
+      const rc = require('./recovery').generate(u.id, (req && req.socket && req.socket.remoteAddress) || null);
       D.audit(u.username, '2fa_recovery_regen', 'users', u.username, { via: 'my2fa_screen' });
-      return send(res, 200, { ok: true, recovery: rc.codes }), true;
+      return send(res, 200, { ok: true, recovery: rc }), true;
     }
     if (method === 'POST' && p[1] === 'disable') {
       if (!row.totp_enabled) throw bad('غير مفعّل'); if (required && b.acknowledge_risk !== true) throw bad('التحقق بخطوتين إلزامي على حسابك. لو مصمم توقفه، لازم تأكد إنك قريت التحذير وفهمت المخاطرة.');
@@ -390,7 +395,7 @@ async function route(ctx) {
     const BX = require('./backupx');
     if (!BX.isOwner(u)) throw forbid('شاشة إدارة التحقق بخطوتين لحساب المالك بس');
     const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(u.id); const OTP = require('./otp');
-    const recLeft = () => { try { return JSON.parse(row.totp_recovery || '[]').length; } catch { return 0; } };
+    const recLeft = () => { try { const RC = require('./recovery'); const st = RC.status(u.id); return st.unused + st.legacy_unused; } catch (e) { return 0; } };
     if (method === 'GET') return send(res, 200, { username: row.username, enabled: !!row.totp_enabled, required: !!D.getSettings().require_2fa, grace_until: OTP.graceOf(u.id), enforced: OTP.enforced(u.id), recovery_left: recLeft(), last_used: row.totp_last || null, last_used_at: row.totp_last ? new Date(Number(row.totp_last) * 30000).toISOString() : null, deadline: OTP.TWOFA_DEADLINE ? OTP.TWOFA_DEADLINE() : null }), true;
     const b = await readBody(req);
     if (method === 'POST' && p[1] === 'setup') {
@@ -402,20 +407,20 @@ async function route(ctx) {
     if (method === 'POST' && p[1] === 'enable') {
       if (row.totp_enabled) throw bad('مفعّل بالفعل'); if (!row.totp_secret) throw bad('ابدأ الإعداد الأول: اضغط «إعداد مفتاح جديد»');
       const step = T.verify(row.totp_secret, b.code, null); if (step === null) throw bad('الكود غير صحيح. تأكد من الوقت في موبايلك وجرّب الكود الحالي.');
-      const rc = T.newRecovery(); D.db.prepare('UPDATE users SET totp_enabled=1, totp_last=?, totp_recovery=? WHERE id=?').run(step, JSON.stringify(rc.hashes), u.id);
+      const rc = require('./recovery').generate(u.id, (req && req.socket && req.socket.remoteAddress) || null); D.db.prepare('UPDATE users SET totp_enabled=1, totp_last=?, totp_recovery=NULL WHERE id=?').run(step, u.id);
       D.audit(u.username, '2fa_enable', 'users', u.username, { via: 'owner_screen' }); if (dropMeta) dropMeta(u.id);
-      return send(res, 200, { ok: true, recovery: rc.codes }), true;
+      return send(res, 200, { ok: true, recovery: rc }), true;
     }
     if (method === 'POST' && p[1] === 'recovery') {   // تجديد أكواد الطوارئ: لازم كود حالي من التطبيق
       if (!row.totp_enabled) throw bad('التحقق بخطوتين غير مفعَّل');
       if (!check2fa(row, b.code)) throw bad('كود التحقق غير صحيح');
-      const rc = T.newRecovery(); D.db.prepare('UPDATE users SET totp_recovery=? WHERE id=?').run(JSON.stringify(rc.hashes), u.id);
+      const rc = require('./recovery').generate(u.id, (req && req.socket && req.socket.remoteAddress) || null);
       D.audit(u.username, '2fa_recovery_regen', 'users', u.username, { via: 'owner_screen' });
-      return send(res, 200, { ok: true, recovery: rc.codes }), true;
+      return send(res, 200, { ok: true, recovery: rc }), true;
     }
     if (method === 'POST' && p[1] === 'disable') {   // الإيقاف: كلمة السر أو كود حالي
       if (!row.totp_enabled) throw bad('التحقق بخطوتين غير مفعَّل');
-      const okPw = !!(b.password && D.checkPw(String(b.password), row.salt, row.hash)); const okCode = !!(b.code && check2fa(row, b.code));
+      const okPw = !!(b.password && D.checkPw(String(b.password), row.salt, row.hash)); const okCode = !!(b.code && check2faOrRecovery(row, b.code, (req && req.socket && req.socket.remoteAddress) || null));
       if (!okPw && !okCode) throw bad('اكتب كلمة السر أو كود التحقق الحالي');
       D.db.prepare('UPDATE users SET totp_enabled=0, totp_secret=NULL, totp_recovery=NULL, totp_last=NULL WHERE id=?').run(u.id);
       D.db.prepare('DELETE FROM trusted_devices WHERE user_id=?').run(u.id);

@@ -119,8 +119,14 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     if (me.enabled) {
       var info = el('div', { class: 'tf-muted', style: 'margin-top:8px' });
       info.innerHTML = 'آخر استخدام: ' + esc(me.last_used_at ? new Date(me.last_used_at).toLocaleString(dzLoc()) : '—')
-        + ' &nbsp;·&nbsp; أكواد طوارئ متبقية: <b>' + (me.recovery_left || 0) + '</b> من 8';
+        + ' &nbsp;·&nbsp; أكواد طوارئ متبقية: <b>' + (me.recovery_left || 0) + '</b> من 10';
       card.appendChild(info);
+      // 2026-12-22: تنبيه (مش إجبار) للأكواد القديمة — يختفي لما العدد يبقى صفر
+      if ((me.recovery_legacy || 0) > 0) {
+        var lg = el('div', { class: 'tf-warn', style: 'margin-top:8px' });
+        lg.innerHTML = 'عندك <b>' + me.recovery_legacy + '</b> كود بصيغة قديمة' + (me.recovery_legacy_deadline ? ' (صلاحيتها لحد ' + esc(String(me.recovery_legacy_deadline).slice(0, 10)) + ')' : '') + '. ولّد مجموعة جديدة من «تجديد أكواد الطوارئ» عشان يفضل معاك أكواد صالحة — القديم بيتشال أول ما تستخدمه.';
+        card.appendChild(lg);
+      }
     }
     var acts = el('div', { class: 'tf-row', style: 'margin-top:12px' });
     if (!me.enabled) {
