@@ -150,8 +150,15 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
 
   // موافقة المالك وقبول السواق (المسار اللي بيوقف بدء الرحلة)
   const OA = require('../opsaccept');
-  try { OA.decideOwner({ username: 'owner-ow1', name: 'مالك العربية' }, 'OW-1', opCode, true, null); } catch (e) { console.log('  (owner accept: ' + e.message + ')'); }
-  try { OA.decideDriver({ username: 'drv1', name: 'سواق النقلة' }, 'DR-1', opCode, true, null); } catch (e) { console.log('  (driver accept: ' + e.message + ')'); }
+  // 2026-12-22 (main): الفحص القديم كان بيبلع أي خطأ في القبول وبعدين يتأكد إن الحالة accepted —
+  // ولو النقلة مش طرف تالت، stateOf بترجّع accepted من غير أي قبول، فالتيست بيعدّي وهو مش بيقيس حاجة.
+  // موافقة المالك حصلت قبل كده في مسار الاعتماد فوق، فالحالة المتوقعة هنا = بانتظار قبول السواق.
+  // المهم: الحالة دي نفسها بتثبت إن النقلة طرف تالت (عربية مالك) — من غيرها stateOf بترجّع accepted.
+  const _st0 = opCode ? OA.stateOf(D.getRow('operations', opCode)) : null;
+  ok('النقلة بانتظار قبول السواق فعلاً (طرف تالت) قبل ما نجرب القبول', _st0 === 'pending_driver', _st0);
+  let _eD = null; try { OA.decideDriver({ username: 'drv1', name: 'سواق النقلة' }, 'DR-1', opCode, true, null); } catch (e) { _eD = e; }
+  ok('قبول السواق عدّى من غير خطأ', !_eD, _eD && _eD.message);
+  ok('driver_ok بقى «نعم» بعد القبول', String((D.getRow('operations', opCode) || {}).driver_ok || '') === 'نعم', (D.getRow('operations', opCode) || {}).driver_ok);
   // العميل يوافق على العربية المرشحة (طلب الوكيل جاي من التطبيق) — شرط بدء الرحلة
   const _tk = await call('client1', 'POST', 'portal/shipments/' + encodeURIComponent(opCode) + '/truck', { ok: true });
   ok('العميل وافق على العربية', _tk.status === 200, _tk.status + ' ' + JSON.stringify(_tk.body).slice(0, 160));
