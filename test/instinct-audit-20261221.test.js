@@ -126,8 +126,13 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
   // ٩) server: سبب رفض الجلسة بيقرا التوكن زي ما بيتخزن (مفيش D.th)
   const serverSrc = src('server.js');
-  ok(!/D\.th\(/.test(serverSrc), 'server.js: مفيش D.th (دالة مش موجودة في db.js)', (serverSrc.match(/D\.th\(/g) || []).length);
-  ok(/sessions WHERE token=\?\'\)\.get\(t\)/.test(serverSrc), 'server.js: sessWhy بتقرا التوكن الخام', null);
+  // ٢٢ ديسمبر: D.th بقت موجودة ومصدّرة في db.js، والنداء في server.js بقى سليم.
+  // الفحص القديم كان بيثبّت العيب (نداء لدالة مش موجودة) — بقى يتحقق من العكس: كل نداء ليه تعريف.
+  const dbTh = src('db.js');
+  const hasTh = /function th\(/.test(dbTh) && /module\.exports = \{[^}]*\bth\b/.test(dbTh);
+  ok(!/D\.th\(/.test(serverSrc) || hasTh, 'server.js: كل نداء D.th ليه تعريف مصدّر في db.js', { calls: (serverSrc.match(/D\.th\(/g) || []).length, hasTh });
+  // ٢٢ ديسمبر: التوكن بقى بيتخزن مهشور، فـsessWhy لازم تقرا من D.sessionRow (اللي بتتعامل مع الهاش)
+  ok(/D\.sessionRow\(t\)/.test(serverSrc), 'server.js: sessWhy بتقرا الجلسة من sessionRow (توكن مهشور) مش خام', null);
 
   // ٩ب) notify: راوت مفاتيح الإشعارات كان بينادي forbid وهي مش في النطاق (ReferenceError بدل 403)
   ok(/\{ req, res, p, method, u, send, readBody, bad, nf, forbid \} = ctx/.test(src('notify.js')), 'notify.js: route بتستقبل forbid', null);
