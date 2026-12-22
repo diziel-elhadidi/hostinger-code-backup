@@ -33,8 +33,6 @@ __ADDR_BLOCK_OPEN__<dt>العنوان</dt><dd>__ADDR__</dd>__ADDR_BLOCK_CLOSE__
 <footer>ديزل — شركة الشبكة العنكبوتية للنقل البري. ٦٦ شارع ... مصر · <a href="https://diziel.com/account-deletion/">حذف الحساب</a>.</footer>
 ```
 
-> **ملاحظة على الاسم الإنجليزي:** «Spider Network Transportian» هي **ترجمة حرفية** مستخدمة في صفحة الشروط نفسها (سطر: الشبكة العنكبوتية للنقل البري | Spider Network Transportian) — **مش اسم مسجل في السجل التجاري الإنجليزي**. لو محمد عنده الاسم المسجل، يستبدل في مكانين: `terms.html` و`privacy/en/index.html` (وسطر الهيدر في `en/terms/index.html`).
-
 ### ٣) `privacy/en/index.html` — الاسم القانوني
 قبل: `<footer>Diziel — Privacy Policy · Version 1.0 · 7 December 2026</footer>`
 بعد: `<footer>Diziel — Spider Network Transportian (شركة الشبكة العنكبوتية للنقل البري) — Privacy Policy · Version 1.0 · 7 December 2026</footer>`
