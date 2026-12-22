@@ -43,7 +43,8 @@ if (process.env.DZ_STAGING_NO_JOBS !== '1') { D.backup(); setInterval(() => D.ba
 // في server.js ما بيتنفذش خالص — يعني من غير السطور دي البوتات التلاتة عمرها ما بتشتغل.
 if (process.env.DZ_STAGING_NO_JOBS !== '1') { require('./telegrambot').start(); require('./advisorbot').start(); require('./chatbot').start(); }
 if (process.env.DZ_STAGING_NO_JOBS !== '1') setInterval(() => require('./payreview').tick().catch(() => {}), 60 * 1000).unref();   // ملخص الدفعات المعلّقة (قرار ٩ ديسمبر ٢٠٢٦)
-if (process.env.DZ_STAGING_NO_JOBS !== '1') { try { require('./weighmatch').start(); } catch (e) { console.error('weighmatch start', e.message); } }   // القفل التلقائي بعد ٢٤ ساعة بدون تأكيد العميل (قرار محمد ٩ ديسمبر ٢٠٢٦)   // تذكيرات النشاطات والأتمتة كل دقيقة
+if (process.env.DZ_STAGING_NO_JOBS !== '1') { try { require('./weighmatch').start(); } catch (e) { console.error('weighmatch start', e.message); } }
+if (process.env.DZ_STAGING_NO_JOBS !== '1') { try { require('./collect').start(); } catch (e) { console.error('collect start', e.message); } }   // 2026-12-19: مسح التحصيل (تذكير/تأخير/تحذير/إيقاف)   // القفل التلقائي بعد ٢٤ ساعة بدون تأكيد العميل (قرار محمد ٩ ديسمبر ٢٠٢٦)   // تذكيرات النشاطات والأتمتة كل دقيقة
 // 2026-12-18 (أمر main): فلاج ضيق للمُوزّع بس — الأدوار المجدولة بتقرا وتبلّغ، مش بتبعت إيميلات ولا بتلمس فلوس.
 // DZ_STAGING_NO_JOBS بيفضل شغال زي ما هو لكل الوظايف التانية؛ ده بيفتح المُوزّع لوحده على التيست.
 if (process.env.DZ_STAGING_ROSTER === '1') {

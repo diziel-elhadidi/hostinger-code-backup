@@ -1,0 +1,53 @@
+diff --git a/portal.js b/portal.js
+index 816f7270..aaa8434a 100644
+--- a/portal.js
++++ b/portal.js
+@@ -631,6 +631,15 @@ const bearBetween = (a, b) => { if (!a || !b) return null; const r = (d) => d *
+ let GEO = null; try { GEO = require('./geo-guard'); } catch (e) { GEO = null; }
+ const geoSeen = new Map();
+ // 2026-12-07 (محمد 71950262): ميعاد الدفع. أعمدة العقود تُضاف عند أول استخدام لأن الجدول يُعمل في ملف آخر
++// 2026-12-19 (بند ٣ — قرار محمد): إقرار حد ائتماني — العميل اللي بيطلب آجل بيوقّع على الحد وأيام السداد قبل أول طلب.
++D.db.exec("CREATE TABLE IF NOT EXISTS credit_acks (id INTEGER PRIMARY KEY AUTOINCREMENT, party TEXT NOT NULL, limit_amount REAL, credit_days INTEGER, version TEXT, at TEXT, by TEXT, ip TEXT)");
++const creditAckOf = (code) => { try { return D.db.prepare('SELECT * FROM credit_acks WHERE party=? ORDER BY id DESC LIMIT 1').get(String(code || '')) || null; } catch (e) { return null; } };
++const creditAckValid = (p) => {
++  const a = creditAckOf(p && p.code);
++  if (!a) return { ok: false, why: 'مفيش إقرار موقّع على حد الائتمان' };
++  if (Number(a.limit_amount || 0) !== Number((p && p.credit_limit) || 0) || Number(a.credit_days || 0) !== Number((p && p.credit_days) || 0)) return { ok: false, why: 'الإقرار الموقّع على حد قديم — لازم توقّع على الحد الحالي', a };
++  return { ok: true, a };
++};
+ const ensureCtPayCols = () => { try { const cols = D.db.prepare("PRAGMA table_info(client_contracts)").all().map(r => r.name); for (const [c, t] of [['pay_terms', 'TEXT'], ['advance_pct', 'REAL']]) if (!cols.includes(c)) D.db.exec('ALTER TABLE client_contracts ADD COLUMN ' + c + ' ' + t); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:634' }); } };
+ function geoAlert(code, plate, why, ll) {
+   try {
+@@ -1027,6 +1036,21 @@ async function route(ctx) {
+       const rows = D.db.prepare('SELECT * FROM entry_permits ORDER BY id DESC LIMIT 200').all().filter((r) => setC.has(String(r.op_code).toUpperCase())).map(EP.view);
+       return send(res, 200, { permits: rows, statuses: EP.STATUS.map((k) => ({ code: k, label: EP.LABEL[k] })) }), true;
+     }
++    // إقرار حد الائتمان (2026-12-19 — بند ٣): قراءة الحالة وتوقيع الإقرار على الحد الحالي
++    if (p[1] === 'credit-ack' && !p[2]) {
++      const xa = context(u); if (!xa) throw nf('الطرف المرتبط بالحساب غير موجود');
++      if (xa.kind !== 'client') throw forbid('إقرار حد الائتمان من حساب العميل فقط');
++      const lim = Number(xa.p.credit_limit || 0), dys = Number(xa.p.credit_days || 0), v = creditAckValid(xa.p);
++      if (method === 'GET') return send(res, 200, { limit: lim, credit_days: dys, ack: creditAckOf(xa.p.code), valid: v.ok, why: v.ok ? '' : v.why, doc_kind: require('./docreq').CREDIT_ACK }), true;
++      if (method === 'POST') {
++        if (!(lim > 0)) throw bad('مفيش حد ائتماني محدد على حسابك — كلّم الشركة تحدد الحد الأول.');
++        const bb = await readBody(req); if (bb.accept !== true) throw bad('لازم توافق على حد الائتمان وأيام السداد قبل الحفظ.');
++        const rr = D.db.prepare('INSERT INTO credit_acks(party,limit_amount,credit_days,version,at,by,ip) VALUES(?,?,?,?,?,?,?)').run(xa.p.code, lim, dys, String((D.getSettings() || {}).terms_version || '1'), D.now(), u.username, clientIp(req, 60));
++        D.audit(u.username, 'credit_ack_signed', 'parties', xa.p.code, { limit: lim, days: dys });
++        return send(res, 200, { ok: true, id: Number(rr.lastInsertRowid), limit: lim, credit_days: dys }), true;
++      }
++      throw nf();
++    }
+     if (method === 'POST' || (method === 'PUT' && ((p[1] === 'team' && p[2]) || (p[1] === 'requests' && p[2] && !p[3])))) {
+       const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود'); const { c, p: party, kind } = x; const b = await readBody(req, ['payments', 'reports'].includes(p[1]) ? 12e6 : (p[1] === 'requests' ? 13e6 : undefined)); const pick = (keys) => Object.fromEntries(keys.filter(k => b[k] != null && b[k] !== '').map(k => [k, b[k]]));
+       // ---- تصاريح الدخول (2026-12-14 — قرار محمد): العميل يطلع تصريح دخول لسواق وعربية على نقلة بعينها ----
+@@ -1490,7 +1514,9 @@ async function route(ctx) {
+             } else { b.installment_count = 0; } }
+           if (pt === 'advance') { const ap = Math.trunc(+b.advance_pct); if (!(ap >= 1 && ap <= 99)) throw bad('نسبة المقدم لازم تكون من 1 لـ99.'); b.advance_pct = ap; } else delete b.advance_pct;
+           if (pt === 'credit') {   // بند 413 (2026-12-18): الآجل بقى متاح للعميل المسجل — شرط parties.trusted اتشال بقرار المالك
+-            const cd = Math.trunc(Number(party.credit_days) || 0); if (!(cd >= 1 && cd <= 365)) throw bad('أيام الآجل غير محددة على حسابك — كلّم الشركة لتحددها أولًا.'); b.credit_days = cd; b.credit_kind = 'آجل'; }
++            const cd = Math.trunc(Number(party.credit_days) || 0); if (!(cd >= 1 && cd <= 365)) throw bad('أيام الآجل غير محددة على حسابك — كلّم الشركة لتحددها أولًا.');
++            const _ack = creditAckValid(party); if (!_ack.ok) throw bad('البيع الآجل محتاج «إقرار حد ائتماني» موقّع على الحد الحالي — ' + _ack.why + '. وقّع الإقرار من شاشة الآجل في حسابك الأول.');   // 2026-12-19 (بند ٣)
++            b.credit_days = cd; b.credit_kind = 'آجل'; }
+         }
+         if (b.note != null && !String(b.notes || '').trim()) b.notes = String(b.note).trim().slice(0, 500);
+         { const raw = b.weigh_tol; const wt = (raw == null || String(raw).trim() === '') ? 0.003 : Number(raw); if (!(wt > 0) || wt > 0.1) throw bad('نسبة السماح لازم تكون أكبر من صفر وأقل من 10٪ — مثال: 0.003 = ٠٫٣٪'); b.weigh_tol = wt; }   // 2026-12-10: الافتراضي 0.003 لقيمة العرض (لا افتراضي وقت التشغيل — النقلة تقرأ المثبت أو صفر) بدل الإجبارية — والفورم لا يرسل الحقل // قرار محمد ٩ ديسمبر ٢٠٢٦

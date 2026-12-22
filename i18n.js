@@ -12,6 +12,9 @@ const T = {
     'جاف': ['DRY', 'Dry'],
     'مبرد': ['CHILLED', 'Chilled'],
     'مجمد': ['FROZEN', 'Frozen'],
+    // 2026-12-19 (قرار محمد): الحاويات والمعدات بقوا نوع بضاعة تحت محلي/دولي
+    'حاويات': ['CONTAINERS', 'Containers'],
+    'معدات': ['EQUIPMENT', 'Heavy equipment'],
   },
   cargo_types: require('./cargotypes').i18nMap(),   // بند ٤٨٤ (١٨ ديسمبر ٢٠٢٦): من المصدر الوحيد cargotypes.js
 
@@ -27,6 +30,9 @@ const T = {
     'متر طولي': ['LNM', 'Linear metre'],
     'عدد': ['PCS', 'Piece'],
     'كيلو': ['KG', 'Kilogram'],
+    // 2026-12-19 (قرار محمد): وحدة الحساب في شاشة الطلب يوم/شهر
+    'يوم': ['DAY', 'Day'],
+    'شهر': ['MONTH', 'Month'],
   },
   pay_methods: {
     'كاش': ['CASH', 'Cash'],
