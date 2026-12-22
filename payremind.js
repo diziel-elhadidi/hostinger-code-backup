@@ -38,6 +38,19 @@ function ensure() {
 }
 
 const TIERS_DEFAULT = [3, 7, 15, 30];
+// UJ-PAY-02-2 (2026-12-22): تذكير قبل الميعاد كمان — الدرجات دي أيام قبل الاستحقاق (كان بعد التأخير بس)
+const TIERS_BEFORE_DEFAULT = [7, 3, 1];
+function tiersBefore() {
+  let t = null;
+  try { const s = (DB().getSettings && DB().getSettings()) || {}; t = s.payremind && s.payremind.tiers_before; } catch (e) { t = null; }
+  const arr = Array.isArray(t) ? t.map(Number).filter(n => Number.isFinite(n) && n > 0) : [];
+  return (arr.length ? arr : TIERS_BEFORE_DEFAULT).slice().sort((a, b) => a - b);
+}
+// باقي N يوم على الاستحقاق → أقرب درجة لسه ما فاتتش (سالبة عشان ماتتلخبطش مع درجات التأخير)
+function tierBeforeFor(daysLeft, list) {
+  const L = (list || tiersBefore()).filter(n => n >= Number(daysLeft));
+  return L.length ? -Math.min(...L) : null;
+}
 function tiers() {
   let t = null;
   try { const s = (DB().getSettings && DB().getSettings()) || {}; t = s.payremind && s.payremind.tiers; } catch (e) { t = null; }
@@ -68,6 +81,19 @@ const TEMPLATES = {
     ar: 'الأستاذ/ة {client}، المبلغ {amount} ج.م عن {doc} متأخر {days} يوم. الملف اتحول لمسؤول التحصيل للمتابعة المباشرة. برجاء التواصل على أقرب وقت لتسوية الحساب. إدارة ديزل.',
     en: 'Dear {client}, EGP {amount} for {doc} is now {days} days overdue. The file has been passed to our collections officer for direct follow-up. Please contact us as soon as possible to settle the account. Diziel Management.'
   }
+};
+// UJ-PAY-02-2: قوالب ما قبل الميعاد — نبرة ودّية، مفيش مطالبة قبل الاستحقاق
+TEMPLATES[-7] = {
+  ar: 'الأستاذ/ة {client}، تذكير ودّي: مبلغ {amount} ج.م عن {doc} ميعاد استحقاقه {due}، باقي {days} يوم. لو تحب نرتب موعد السداد أو فيه استفسار على المستند، كلّمنا. شكراً لتعاملكم مع ديزل.',
+  en: 'Dear {client}, a friendly note: EGP {amount} for {doc} is due on {due} ({days} days from now). If you would like to agree a payment date or have a query about the document, please contact us. Thank you for working with Diziel.'
+};
+TEMPLATES[-3] = {
+  ar: 'الأستاذ/ة {client}، مبلغ {amount} ج.م عن {doc} ميعاده {due}، باقي {days} يوم على الاستحقاق. برجاء المراجعة والتجهيز، ولو فيه أي استفسار كلّمنا قبل الميعاد. ديزل.',
+  en: 'Dear {client}, EGP {amount} for {doc} is due on {due}, {days} days from now. Kindly review and prepare payment; if anything is unclear, please contact us before the due date. Diziel.'
+};
+TEMPLATES[-1] = {
+  ar: 'الأستاذ/ة {client}، تذكير: مبلغ {amount} ج.م عن {doc} ميعاده بكرة ({due}). لو السداد اتنفذ بلّغنا بالمرجع عشان نسجله. ديزل.',
+  en: 'Dear {client}, reminder: EGP {amount} for {doc} is due tomorrow ({due}). If payment is already made, please share the reference so we can record it. Diziel.'
 };
 function templateOf(tier) { return TEMPLATES[tier] || null; }
 function render(tpl, vars) {
@@ -144,8 +170,23 @@ function generate(today, user) {
       .run(r.doc_kind, r.doc, r.client, r.client_name, tier, r.days_late, r.remaining, r.due, 'مستحق', render(tpl.ar, vars), render(tpl.en, vars), at);
     created.push({ doc: r.doc, client: r.client_name, tier, days_late: r.days_late, amount: r.remaining, due: r.due });
   }
+  // UJ-PAY-02-2: تذكير قبل الميعاد — المستندات اللي لسه ما استحقتش وقربت
+  const listB = tiersBefore();
+  const soon = receivables(t).filter(r => r.days_late != null && r.days_late < 0 && -r.days_late <= Math.max.apply(null, listB));
+  for (const r of soon) {
+    const tier = tierBeforeFor(-r.days_late, listB);
+    if (!tier) continue;
+    const exists = x.db.prepare('SELECT id FROM pay_reminders WHERE doc_kind=? AND doc=? AND tier=?').get(r.doc_kind, r.doc, tier);
+    if (exists) { skipped.push({ doc: r.doc, tier, why: 'متولّد قبل كده' }); continue; }
+    const tpl = templateOf(tier) || {};
+    const vars = { client: r.client_name || r.client || '', doc: r.doc, amount: money(r.remaining), days: -r.days_late, due: r.due };
+    const at = (x.now && x.now()) || new Date().toISOString();
+    x.db.prepare('INSERT INTO pay_reminders(doc_kind,doc,client,client_name,tier,days_late,amount,due_date,state,body_ar,body_en,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(r.doc_kind, r.doc, r.client, r.client_name, tier, r.days_late, r.remaining, r.due, 'مستحق', render(tpl.ar, vars), render(tpl.en, vars), at);
+    created.push({ doc: r.doc, client: r.client_name, tier, days_late: r.days_late, amount: r.remaining, due: r.due, before_due: true });
+  }
   if (created.length || stopped.length) { try { x.audit((user && u_name(user)) || 'payremind', 'pay_reminders_run', 'pay_reminders', '', { created: created.length, stopped: stopped.length, date: t }); } catch (e) { } }
-  return { date: t, tiers: list, created_count: created.length, created, stopped, skipped_count: skipped.length, skipped };
+  return { date: t, tiers: list, tiers_before: listB, created_count: created.length, created, stopped, skipped_count: skipped.length, skipped };
 }
 const u_name = (u) => String((u && (u.username || u.name)) || '').trim();
 
