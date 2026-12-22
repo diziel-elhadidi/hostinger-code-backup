@@ -85,6 +85,7 @@ const mgui = fs.readFileSync(path.join(__dirname, '..', 'public', 'movegate-ui.j
 ok(/مفيش شرط ديبوزيت/.test(mgui), 'نص البوابة المتوقفة بيوضّح إن مفيش شرط ديبوزيت');
 const en = fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n-en.js'), 'utf8');
 ok(/مفيش شرط ديبوزيت على النقلة دي/.test(en), 'النص الجديد مترجم في i18n-en.js');
+ok(!/البوابة سارية من/.test(box) && /عشان كده تنبيه مش منع/.test(box), 'سبب التنبيه مكتوب بجملة مفهومة للموظف (مش «البوابة سارية» الجافة)');
 
 console.log('\nuj-dep-27-ui: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

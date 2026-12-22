@@ -124,3 +124,12 @@ if (hasTbl('parties')) { const hpa = new Set(db.prepare('PRAGMA table_info("part
 وثبّت أسماء الحقول في تيست.
 
 **الدليل:** `UJ-DEP-27` (الشاشة) · `test/uj-dep-27-ui.test.js`.
+
+## فخ متكرر: `hidden` مع `style="display:grid"` على نفس العنصر
+`el.hidden = true` بيشتغل عن طريق قاعدة المتصفح `[hidden]{display:none}`، وأي `display` مكتوب
+inline على نفس العنصر بيكسب القاعدة دي (الأولوية للـinline). النتيجة: العنصر بيفضل ظاهر وأنت فاكرك خفيته.
+- الحل: يا إما `hidden` **من غير** `display` inline، وتحدّد الـdisplay وقت الفتح من JS
+  (`el.style.display = el.hidden ? 'none' : 'grid'`)، يا إما تسيب `hidden` خالص وتلعب على `style.display` لوحدها.
+- التيست لازم يمنع الرجوع: يفشل لو لقى `hidden: true` في نفس العنصر اللي فيه `display:grid`،
+  وكمان يتأكد إن الكود بيضبط `style.display` مع قلب `hidden`.
+- ظهر في: UJ-DEP-27 (`401561c`). الكوميت اللي قبله كان بيعرض الشروط رغم إن الحاوية «مخفية».
