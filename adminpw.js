@@ -27,7 +27,7 @@ function who(req) {
   const ck = parseCookies(req.headers.cookie);
   for (const name of ['sid', 'csid']) {
     const t = ck[name]; if (!t) continue;
-    let r; try { r = D.db.prepare('SELECT u.id,u.username,u.name,u.role,u.active,s.token,s.expires FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?').get(t); } catch { r = null; }
+    let r; try { r = D.db.prepare('SELECT u.id,u.username,u.name,u.role,u.active,s.token,s.expires FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token IN (?,?)').get(D.th(t), t); } catch { r = null; }
     if (r && r.active && r.expires > Date.now()) return r;
   }
   return null;
@@ -170,4 +170,4 @@ async function route({ req, res, url }) {
   H(405, page('غير مسموح', '<div class="err">هذه الطريقة غير مدعومة.</div>')); return true;
 }
 
-module.exports = { route, genTempPw, clientIp, sigOf };
+module.exports = { route, genTempPw, clientIp, sigOf, who };

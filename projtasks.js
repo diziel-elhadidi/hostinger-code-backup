@@ -127,7 +127,7 @@ function who_(req) {
   const ck = parseCookies(req.headers.cookie);
   for (const name of ['sid', 'csid']) {
     const t = ck[name]; if (!t) continue;
-    let r; try { r = D.db.prepare('SELECT u.id,u.username,u.name,u.role,u.active,s.expires FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?').get(t); } catch { r = null; }
+    let r; try { r = D.db.prepare('SELECT u.id,u.username,u.name,u.role,u.active,s.expires FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token IN (?,?)').get(D.th(t), t); } catch { r = null; }
     if (r && r.active && r.expires > Date.now()) return r;
   }
   return null;
@@ -199,4 +199,4 @@ async function route({ req, res, url }) {
   H(200, render(u, q, true)); return true;
 }
 
-module.exports = { route };
+module.exports = { route, who_ };
