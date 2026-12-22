@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95550,
+   "ui": 95594,
    "enum": 1
   },
   "counts": {
@@ -105865,6 +105865,226 @@
   "ui.95549": {
    "ar": "دي المرة الوحيدة اللي الأكواد بتظهر فيها. اطبعها واحفظها بره النظام.",
    "en": "This is the only time the codes appear. Print them and keep them outside the system.",
+   "src": "ui"
+  },
+  "ui.95550": {
+   "ar": "الاسترجاع بـSMS لوحده مرفوض: الرقم بيتغير والاسترجاع عليه خطر. استخدم كود استرجاع أو الإيميل الاحتياطي.",
+   "en": "Recovery by SMS alone is rejected: the number changes and recovery on it is risky. Use a recovery code or the backup email.",
+   "src": "ui"
+  },
+  "ui.95551": {
+   "ar": "محاولات كتير من نفس العنوان. استنى ساعة وجرب تاني.",
+   "en": "Many attempts from the same address. Wait an hour and try again.",
+   "src": "ui"
+  },
+  "ui.95552": {
+   "ar": "اكتب كود الاسترجاع.",
+   "en": "Type the recovery code.",
+   "src": "ui"
+  },
+  "ui.95553": {
+   "ar": "الكود غير صحيح أو مستخدم قبل كده.",
+   "en": "The code is not correct or was used before.",
+   "src": "ui"
+  },
+  "ui.95554": {
+   "ar": "الاسترجاع مابيتفعّلش قبل ٢٤ ساعة، ومحتاج كود تاني وقت التفعيل.",
+   "en": "Recovery does not activate before 24 hours, and it needs another code at the activation time.",
+   "src": "ui"
+  },
+  "ui.95555": {
+   "ar": "مفيش طلب استرجاع شغال بالرقم ده.",
+   "en": "There is no running recovery request with this number.",
+   "src": "ui"
+  },
+  "ui.95556": {
+   "ar": "لسه بدري: التفعيل بعد",
+   "en": "It is still early: activation after",
+   "src": "ui"
+  },
+  "ui.95557": {
+   "ar": "محتاج كود استرجاع تاني صالح عشان التفعيل.",
+   "en": "A valid second recovery code is needed for the activation.",
+   "src": "ui"
+  },
+  "ui.95558": {
+   "ar": "مفيش حساب مالك مسجل في النظام.",
+   "en": "There is no owner account registered in the system.",
+   "src": "ui"
+  },
+  "ui.95559": {
+   "ar": "اكتب إيميل صحيح.",
+   "en": "Type a valid email.",
+   "src": "ui"
+  },
+  "ui.95560": {
+   "ar": "كود تأكيد الإيميل الاحتياطي لاسترجاع حساب المالك:",
+   "en": "The backup email confirmation code for recovering the owner account:",
+   "src": "ui"
+  },
+  "ui.95561": {
+   "ar": "بعتنالك كود على الإيميل. أكّده عشان يبقى قناة استرجاع معتمدة.",
+   "en": "We sent you a code on the email. Confirm it so it becomes an approved recovery channel.",
+   "src": "ui"
+  },
+  "ui.95562": {
+   "ar": "مفيش إيميل احتياطي مسجل.",
+   "en": "No backup email is recorded.",
+   "src": "ui"
+  },
+  "ui.95563": {
+   "ar": "كود التأكيد غير صحيح.",
+   "en": "The confirmation code is not correct.",
+   "src": "ui"
+  },
+  "ui.95564": {
+   "ar": "هذا النوع من الملفات ممنوع في المساحة الخاصة",
+   "en": "This type of file is forbidden in the private space",
+   "src": "ui"
+  },
+  "ui.95565": {
+   "ar": "ملف. انقلهم أو امسحهم الأول",
+   "en": "files. Move or delete them first",
+   "src": "ui"
+  },
+  "ui.95566": {
+   "ar": "تعليق المالك على مهمتك",
+   "en": "The owner's comment on your task",
+   "src": "ui"
+  },
+  "ui.95567": {
+   "ar": "المالك طلب تحديث",
+   "en": "The owner requested an update",
+   "src": "ui"
+  },
+  "ui.95568": {
+   "ar": "طلب جديد من المالك",
+   "en": "A new request from the owner",
+   "src": "ui"
+  },
+  "ui.95569": {
+   "ar": "تعذر فتح كشف المالك:",
+   "en": "The owner's statement could not be opened:",
+   "src": "ui"
+  },
+  "ui.95570": {
+   "ar": "تعذر قراءة سطور الكشف",
+   "en": "The statement lines could not be read",
+   "src": "ui"
+  },
+  "ui.95571": {
+   "ar": "مفيش سجل شريك مربوط بحسابك",
+   "en": "There is no partner record linked to your account",
+   "src": "ui"
+  },
+  "ui.95572": {
+   "ar": "قطع غيار وصلت حد إعادة الطلب",
+   "en": "Spare parts reached the reorder point",
+   "src": "ui"
+  },
+  "ui.95573": {
+   "ar": "القيد الذي سجلته بنفسك يجب أن يعتمده شخص آخر (مدير الحسابات أو مدير النظام).",
+   "en": "The entry you recorded yourself must be approved by someone else (the accounts manager or the system admin).",
+   "src": "ui"
+  },
+  "ui.95574": {
+   "ar": "وسيلة دفع غير معتمدة:",
+   "en": "An unapproved payment method:",
+   "src": "ui"
+  },
+  "ui.95575": {
+   "ar": "— المسموح:",
+   "en": "— allowed:",
+   "src": "ui"
+  },
+  "ui.95576": {
+   "ar": "جدول غير معروف",
+   "en": "An unknown table",
+   "src": "ui"
+  },
+  "ui.95577": {
+   "ar": "سطر القسط غير موجود",
+   "en": "The instalment line does not exist",
+   "src": "ui"
+  },
+  "ui.95578": {
+   "ar": "كود الطرف مطلوب",
+   "en": "The party code is required",
+   "src": "ui"
+  },
+  "ui.95579": {
+   "ar": "حساب النقلة وقع — بوابة الدفع مقفولة لحد ما الحساب يرجع.",
+   "en": "The trip's account is down — the payment gate is closed until the account comes back.",
+   "src": "ui"
+  },
+  "ui.95580": {
+   "ar": "النقلة ملغاة — مفيش تحرك عليها.",
+   "en": "The trip is cancelled — there is no movement on it.",
+   "src": "ui"
+  },
+  "ui.95581": {
+   "ar": "بوابة الصرف مقفولة: مش قادر أقرا النقلة",
+   "en": "The payout gate is closed: I cannot read the trip",
+   "src": "ui"
+  },
+  "ui.95582": {
+   "ar": "بوابة الصرف مقفولة: النقلة",
+   "en": "The payout gate is closed: the trip",
+   "src": "ui"
+  },
+  "ui.95583": {
+   "ar": "بوابة الصرف مقفولة: مفيش مستحق مورد محسوب على النقلة",
+   "en": "The payout gate is closed: there is no supplier due calculated on the trip",
+   "src": "ui"
+  },
+  "ui.95584": {
+   "ar": "صرف المورد ممنوع قبل التحصيل: المصروف",
+   "en": "The supplier payment is forbidden before the collection: the expense",
+   "src": "ui"
+  },
+  "ui.95585": {
+   "ar": "عربون الحجز",
+   "en": "The booking deposit",
+   "src": "ui"
+  },
+  "ui.95586": {
+   "ar": "عند التحميل",
+   "en": "At loading",
+   "src": "ui"
+  },
+  "ui.95587": {
+   "ar": "عند التفريغ",
+   "en": "At unloading",
+   "src": "ui"
+  },
+  "ui.95588": {
+   "ar": "تغيير رقم حساب التحويل (اللي العملاء بتحوّل عليه) للمالك أو مدير النظام بس.",
+   "en": "Changing the transfer account number (the one the customers transfer to) is for the owner or the system admin only.",
+   "src": "ui"
+  },
+  "ui.95589": {
+   "ar": "هذا الطلب محصّل بالكامل — لا مبلغ مستحق عليه",
+   "en": "This request is fully collected — there is no amount due on it",
+   "src": "ui"
+  },
+  "ui.95590": {
+   "ar": "هناك تحويل على هذا الطلب في انتظار التأكيد بالفعل. انتظر رد الحسابات.",
+   "en": "There is already a transfer on this request waiting for confirmation. Wait for the accounts' reply.",
+   "src": "ui"
+  },
+  "ui.95591": {
+   "ar": "ج.م والمبلغ الذي حُوّل",
+   "en": "EGP and the amount that was transferred",
+   "src": "ui"
+  },
+  "ui.95592": {
+   "ar": "ج.م (الفرق",
+   "en": "EGP (the difference",
+   "src": "ui"
+  },
+  "ui.95593": {
+   "ar": "مسؤول التقارير",
+   "en": "The reports officer",
    "src": "ui"
   }
  }
