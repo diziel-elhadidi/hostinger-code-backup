@@ -82,6 +82,11 @@ const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'ح�
     }
   }
 
+  // ٤) الويب بيبعت المفردات الحالية (والتحويل في السيرفر شبكة أمان)
+  const APP = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  ok(PD.VALUES.every((v) => APP.includes(v)), 'قايمة الويب فيها المفردات الحالية', PD.VALUES.filter((v) => !APP.includes(v)));
+  ok(!/sel\(\[.أوراق ورقية., .واتساب \+ توقيع إلكتروني.\]/.test(APP), 'الويب مبقاش بيبعت المفردات القديمة');
+
   console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });
