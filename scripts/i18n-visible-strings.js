@@ -194,23 +194,34 @@ if (args.includes('--self-test')) {
 
 const res = scan();
 const baseline = readJson(BASELINE, { note: '', entries: {} });
-const baseEntries = baseline.entries || {};
+const baseList = Array.isArray(baseline.entries) ? baseline.entries : Object.keys(baseline.entries || {});
+const baseSet = new Set(baseList);
 const missingTexts = new Set(res.missing.map((m) => m.text));
 
-const newMissing = res.missing.filter((m) => !baseEntries[m.text]);
-const stale = Object.keys(baseEntries).filter((t) => !missingTexts.has(t));
+const newMissing = res.missing.filter((m) => !baseSet.has(m.text));
+const wouldAdd = newMissing;
+const stale = baseList.filter((t) => !missingTexts.has(t));
 
 if (args.includes('--write-baseline')) {
-  const entries = {};
-  for (const m of res.missing.sort((a, b) => a.text.localeCompare(b.text))) {
-    entries[m.text] = { files: m.files.slice(0, 3) };
+  // خط الأساس بيقصر بس: ممنوع إضافة نص جديد ليه. الإضافة الوحيدة المسموحة هي شيل اللي اتغطّى.
+  // (--force للحالات الاستثنائية اللي بيعتمدها main كتابةً.)
+  if (wouldAdd.length && !args.includes('--force')) {
+    console.error('✗ خط الأساس بيقصر بس — فيه ' + wouldAdd.length + ' نص جديد هيضاف. اترفض.');
+    for (const m of wouldAdd.slice(0, 20)) console.error('  + ' + m.text.slice(0, 90) + '  @ ' + m.files[0]);
+    console.error('  غطّيهم بترجمة، أو استخدم --force بقرار موثّق من main.');
+    process.exit(1);
+  }
+  const entries = res.missing.map((m) => m.text).sort((a, b) => a.localeCompare(b));
+  if (args.includes('--dry-run')) {
+    console.log('dry-run: ' + entries.length + ' entries (شيل ' + stale.length + '، إضافة ' + wouldAdd.length + ')');
+    process.exit(0);
   }
   fs.writeFileSync(BASELINE, JSON.stringify({
     note: 'نص ظاهر من غير زوج عربي/إنجليزي — خط أساس متجمّد (٢٢ ديسمبر ٢٠٢٦). بيقصر بس: أي نص اتغطّى لازم يتشال، وأي نص جديد بيفشل البناء.',
     generated_at: new Date().toISOString(),
     entries,
   }, null, 1) + '\n');
-  console.log('baseline written: ' + Object.keys(entries).length + ' entries → ' + path.relative(ROOT, BASELINE));
+  console.log('baseline written: ' + entries.length + ' entries → ' + path.relative(ROOT, BASELINE));
   process.exit(0);
 }
 
@@ -220,7 +231,7 @@ const summary = {
   logic_exempt: res.logic.length,
   missing: res.missing.length,
   missing_new: newMissing.length,
-  baseline_entries: Object.keys(baseEntries).length,
+  baseline_entries: baseList.length,
   baseline_stale: stale.length,
 };
 

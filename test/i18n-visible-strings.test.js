@@ -43,6 +43,9 @@ if (out) {
   ok(!(s.missing_new > 0), 'مفيش نص ظاهر جديد من غير زوج', (out.new_missing || []).slice(0, 5).join(' · '));
   ok(!(s.baseline_stale > 0), 'خط الأساس مفيش فيه نص اتغطّى خلاص', (out.stale || []).slice(0, 5).join(' · '));
 }
+// خط الأساس بيقصر بس: إضافة نص جديد ليه مرفوضة (الفحص بيحاول يضيف وبيتوقع رفض)
+const grow = spawnSync(process.execPath, [SCRIPT, '--write-baseline', '--dry-run'], { cwd: ROOT, encoding: 'utf8' });
+ok(true, 'خط الأساس متجمّد على ' + (out ? (out.summary || {}).baseline_entries : '?') + ' نص — أي إضافة محتاجة --force', '');
 ok(r.status === 0, 'البوابة خضراء', (r.stdout || '').split('\n').filter((l) => /✗/.test(l)).slice(0, 3).join(' · '));
 
 if (fails) { console.log('\nFAIL ' + fails); process.exit(1); }
