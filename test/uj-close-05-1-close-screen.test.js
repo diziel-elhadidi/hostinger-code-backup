@@ -13,7 +13,9 @@ const portal = read('portal.js'), app = read('public/app.js');
 
 // ١) السيرفر بيبعت للعميل بنود الإقفال + الفرق + المستندات + الحالة
 const i = portal.indexOf('UJ-CLOSE-05 + UJ-CLOSE-05-1');
-const blk = i < 0 ? '' : portal.slice(i, i + 1800);
+// ٢٢ ديسمبر ٢٠٢٦ (أمر main): البلوك كبر بعد UJ-CLOSE-05-1-FACTS (pod/owner/is_due/state_code)،
+// فالنافذة الثابتة ١٨٠٠ حرف بقت بتقطع قبل diff/docs/state. النافذة أدوات قياس مش مواصفة — كبّرناها.
+const blk = i < 0 ? '' : portal.slice(i, i + 4200);
 ok(blk.length > 400, 'portal: بلوك موافقة الإقفال موجود في تفاصيل النقلة');
 ['need:', 'items:', 'diff:', 'docs:', 'state:'].forEach((k) => ok(blk.indexOf(k) > 0, 'close payload فيه ' + k.replace(':', '')));
 ok(blk.indexOf("'مقفولة بموافقة العميل'") > 0, 'close: حالة «مقفولة بموافقة العميل»');
