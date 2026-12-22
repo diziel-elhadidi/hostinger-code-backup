@@ -21,6 +21,7 @@ const env = H.install();
 const D = env.D;
 const { ok, done } = H.runner();
 
+// TEST-EDIT-CITES-DECISION: 2f7b6af1 — loadboard.js بقى يقرا parties.type بدل kind (المخطط الحقيقي مفيهوش kind).
 // 2026-12-22: الجدول الحقيقي فيه type مش kind — الجدول الوهمي هنا كان بيخترع عمود مش موجود في الإنتاج
 D.db.exec(`CREATE TABLE parties (code TEXT PRIMARY KEY, name TEXT, type TEXT, approval TEXT, status TEXT)`);
 D.db.exec(`CREATE TABLE trucks (code TEXT PRIMARY KEY, head_plate TEXT, type TEXT, body_type TEXT, tons REAL, payload_tons REAL, status TEXT, approval TEXT, supplier TEXT, owner1 TEXT, owner2 TEXT)`);
