@@ -4839,6 +4839,8 @@ if (require.main === module) {
 // فكل المؤقتات التي كانت داخل بلوك require.main لم تكن تعمل على الإطلاق (تنبيه المهلة، النسخ اليومي، الأتمتة، التذكيرات).
 function startBackground() {
   if (_bgStarted) return; _bgStarted = true;
+  // 2026-12-22: تذكير مهل مطالبات التأمين — sweepDeadlines كانت موجودة ومحدش بينده بيها
+  try { require('./insurance').startJobs(); } catch (e) {}
   // KEEPALIVE 2026-12-11: طلب داخلي دوري لمنع نوم الـhandler. متقفل افتراضيًا.
   try {
     const _logKA = (m) => { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' ' + m + '\n'); } catch (e) {} };
