@@ -457,10 +457,17 @@ const IDX = {};
 for (const k of Object.keys(MAP)) { const kt = k.trim(); let v = MAP[k]; if (/[\s:]$/.test(k) && !/\s$/.test(v)) v = v + ' '; IDX[kt] = v; }   // 2026-12-15: توحيد المسافات — الرسائل بتتبني بـtemplate literals فالمسافة الأخيرة بتضيع
 // 2026-12-15: رسائل الحمولة مركّبة بأرقام — قوالب لا مفاتيح ثابتة
 const TPL = [
-  [/^الحمولة ([0-9.]+) طن للعربية، والمسموح لنوع «(.+?)» ([0-9.]+) طن \(وزن إجمالي على المحاور ([0-9.]+) − وزن فارغ ([0-9.]+)\) — أقصى تجاوز مدفوع ([0-9.]+)% = ([0-9.]+) طن، وفوق كده ممنوع من الكباري\. قلّل الحمولة أو زوّد عدد العربيات\.$/,
+  // 2026-12-22: رسائل سيرفر كانت من غير نسخة إنجليزية خالص (error_en كان بيقع على الرسالة العامة)
+  [/^رقم المستند «(.+?)» مستخدم من قبل في (.+?) — راجع الرقم\.$/,
+    (m) => 'The document number «' + m[1] + '» is already used in ' + m[2] + ' — review the number.'],
+  [/^إجمالي النقلة (.+?) \((.+?) × (.+?)\) أكبر من (.+?) أضعاف سعر الشاحنة في العرض (.+?)\. الرقم في خانة سعر الوحدة يبدو إجماليًا وليس سعر وحدة — راجعه\.$/,
+    (m) => 'The trip total ' + m[1] + ' (' + m[2] + ' × ' + m[3] + ') is more than ' + m[4] + ' times the truck price in the quote ' + m[5] + '. The figure in the unit price field looks like a total, not a unit price — review it.'],
+  [/^حساب الطوارئ وصل إلى حد الاستخدام \((.+?) دخول في الساعة\)\. انتظر ساعة أو ادخل بحسابك\.$/,
+    (m) => 'The emergency account reached its usage limit (' + m[1] + ' sign-ins per hour). Wait an hour or sign in with your own account.'],
+  [/^الحمولة ([0-9.]+) طن للعربية، والمسموح لنوع «(.+?)» ([0-9.]+) طن \(وزن إجمالي على المحاور ([0-9.]+) − وزن فارغ ([0-9.]+)\) — أقصى تجاوز مدفوع ([0-9.]+)% = ([0-9.]+) طن، وما فوق ذلك ممنوع على الكباري\. قلّل الحمولة أو زد عدد العربيات\.$/,
     (m) => 'The load is ' + m[1] + ' tons per truck, while the allowed for type «' + m[2] + '» is ' + m[3] + ' tons (gross on axles ' + m[4] + ' − empty weight ' + m[5] + ') — the maximum paid overage is ' + m[6] + '% = ' + m[7] + ' tons; above that bridges are prohibited. Reduce the load or add more trucks.'],
-  [/^الحمولة أعلى من المسموح لنوع «(.+?)» بـ([0-9.]+)% \(([0-9.]+) من ([0-9.]+) طن\)(.*)$/,
-    (m) => 'The load is above the allowed for type «' + m[1] + '» by ' + m[2] + '% (' + m[3] + ' of ' + m[4] + ' tons)' + String(m[5] || '').replace(/^\s*—\s*/, ' — ').replace('مسموح لحد', 'allowed up to').replace('بتأكيد صريح', 'with explicit confirmation').replace('وفوق', 'and above').replace('بيتحسب', 'is charged').replace('ج عن كل طن زايد', ' EGP per extra ton').replace('أكّد الزيادة (load_confirm=true) أو قلّل الحمولة', 'Confirm the increase (load_confirm=true) or reduce the load').replace(/\.\s*$/, '.')],
+  [/^الحمولة أعلى من المسموح لنوع «(.+?)» بـ([0-9.]+)% \(([0-9.]+) من ([0-9.]+) طن\) — مسموح لحد ([0-9.]+)% بتأكيد صريح(.*)$/,
+    (m) => 'The load is above the allowed for type «' + m[1] + '» by ' + m[2] + '% (' + m[3] + ' of ' + m[4] + ' tons) — allowed up to ' + m[5] + '% with explicit confirmation' + String(m[6] || '').replace('، وفوق', ', and above').replace('بيتحسب', 'is charged').replace('ج عن كل طن زايد', ' EGP per extra ton').replace('. أكّد الزيادة (load_confirm=true) أو قلّل الحمولة.', '. Confirm the increase (load_confirm=true) or reduce the load.')],
   [new RegExp("^لازم توافق على النصوص القانونية الأول \\((\\d+) نص\\) قبل الشغل\\.$"),
     (m) => "You must accept the legal texts first (" + m[1] + " text(s)) before you start."],
   [new RegExp("^بعتنا كود من 6 أرقام على إيميلك (.+)\\. الكود صالح لمدة 10 دقايق\\. لو الكود مش وصلك خلال دقيقتين، كلّم الشركة\\.$"),
