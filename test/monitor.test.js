@@ -239,6 +239,24 @@ pending.push((async function fullCycle() {
     ok('رجوع: التنبيه اتقفل', alerts.openAlerts(D).filter((x) => /^monitor:/.test(x.key)).length === 0, JSON.stringify(alerts.openAlerts(D).map((x) => x.key)));
     ok('رجوع: رسالة الرجوع اتبعت مرة واحدة', rec.transition === 'ok' && /رجع سليم/.test(String(sentD[sentD.length - 1] && sentD[sentD.length - 1].text)), String(sentD[sentD.length - 1] && sentD[sentD.length - 1].text).slice(0, 80));
     ok('رجوع: مفيش حادثة مفتوحة', incidents.list(D, 'open').length === 0, String(incidents.list(D, 'open').length));
+
+    // (ه) وقت التعثر رقم منفصل جنب الجاهزية (قرار main: التعثر مايتخصمش من التوقف)
+    D.wipeTable('monitor_samples', { reason: 'monitor test' });
+    try { fs.unlinkSync(path.join(DIR, 'monitor-state.json')); } catch (e) { /* أول مرة */ }
+    for (let i = 0; i < 5; i++) await monitor.tick({ D, probe: { D, fetch: degAll, baseUrl: 'http://x', dir: DIR }, alert: { env, fetch: degAll } });
+    const av = uptime.availability(D, { days: 1, now: Date.now() + 1000 });
+    ok('تعثر: الجاهزية ١٠٠٪ والموقع بيرد', av.uptime_pct_raw === 100 && av.down_minutes === 0, JSON.stringify({ up: av.uptime_pct_raw, down: av.down_minutes }));
+    ok('تعثر: وقت التعثر متسجل كرقم منفصل', av.degraded_pct > 50 && av.degraded_minutes !== null, JSON.stringify({ pct: av.degraded_pct, min: av.degraded_minutes }));
+
+    // (و) الحوادث القديمة الكدّابة: تتقفل بسبب صريح، مش «إغلاق تلقائي» غامض
+    D.wipeTable('ops_incidents', { reason: 'monitor test' });
+    try { fs.unlinkSync(path.join(DIR, 'monitor-state.json')); } catch (e) { /* أول مرة */ }
+    const oldInc = incidents.open(D, { title: 'عطل: فحص الصحة · صفحة الدخول · حماية الـAPI', failed: ['http_health', 'http_page', 'http_api_guard'], at: '2026-12-19T09:00:00Z', severity: 'critical' });
+    const okOne = async (url, o) => { if (String(url).includes('api.telegram.org')) return { status: 200, json: async () => ({ ok: true }) }; return goodFetch(url); };
+    const rl = await monitor.tick({ D, probe: { D, fetch: okOne, baseUrl: 'http://x', dir: DIR }, alert: { env, fetch: okOne } });
+    const closed = incidents.list(D).filter((x) => x.id === oldInc.id)[0] || {};
+    ok('قديمة: اتقفلت تلقائي', rl.resolved >= 1 && closed.status === 'resolved', JSON.stringify({ resolved: rl.resolved, st: closed.status }));
+    ok('قديمة: سبب الإغلاق بيقول إنها كانت فحص loopback غلط', /loopback/.test(String(closed.note || '')), String(closed.note || '').slice(0, 140));
   }
 })());
 

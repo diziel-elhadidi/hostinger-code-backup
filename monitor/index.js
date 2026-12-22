@@ -9,9 +9,11 @@ const uptime = require('./uptime');
 const alerts = require('./alert');
 const incidents = require('./incidents');
 
+// ٢٢ ديسمبر: الفحص بقى بيضرب الدومين (٣ طلبات كل دورة) بدل اللوكال. الافتراضي بقى دقيقتين
+// عشان مايبقاش ترافيك ملحوظ على الاستضافة ولا يتخانق مع أي حد على المعدل — MONITOR_INTERVAL_MS=60000 يرجّعه دقيقة.
 const INTERVAL_MS = () => {
-  const n = Number(process.env.MONITOR_INTERVAL_MS || 60000);
-  return n >= 15000 ? n : 60000;   // أقل من ١٥ ثانية = حِمل على السيرفر بلا فايدة
+  const n = Number(process.env.MONITOR_INTERVAL_MS || 120000);
+  return n >= 15000 ? n : 120000;   // أقل من ١٥ ثانية = حِمل على السيرفر بلا فايدة
 };
 
 function tokenFile(D) { return path.join(D.DATA_DIR, 'monitor-tick.token'); }
@@ -60,7 +62,7 @@ async function tick(opts) {
   const degraded = p.health_status === 'degraded';
   // عيّنة الجاهزية: «الموقع بيرد». متعثّر لوحده (كوتة/ذاكرة) مش توقف — بيتسجل حادثة وتنبيه.
   const onlyDegraded = degraded && p.failed.length === 1 && p.failed[0] === 'http_health';
-  uptime.record(D, { at: p.at, ok: p.ok || onlyDegraded, failed: p.ok ? [] : p.failed, ms: p.duration_ms });
+  uptime.record(D, { at: p.at, ok: p.ok || onlyDegraded, degraded: onlyDegraded, failed: p.ok ? [] : p.failed, ms: p.duration_ms });
   const out = { at: p.at, ok: p.ok, degraded, failed: p.failed, checks: p.checks.length, incident: null, alert: null, resolved: 0, state: null, transition: null };
 
   const st = loadState(D);
@@ -99,7 +101,16 @@ async function tick(opts) {
   if (state === 'ok' || confirmed) {
     // إغلاق الحوادث المفتوحة (وكمان اللي سايبة من قبل كده) — والتنبيهات المفتوحة
     const stillOpen = incidents.list(D, 'open').concat(incidents.list(D, 'ack'), incidents.list(D, 'repair'));
-    for (const it of stillOpen) { incidents.resolve(D, it.id, 'auto', p.at, 'الفحص رجع سليم — إغلاق تلقائي'); out.resolved++; }
+    // ٢٢ ديسمبر: حادثة مفتوحة قبل كده والفحص سليم = كانت من فحص loopback الخاطئ، مش توقف حقيقي.
+    // الإغلاق لازم يقول السبب صريح — حادثة مقفولة من غير تفسير = نفس الكدبة بشكل تاني.
+    const HTTP_IDS = ['http_health', 'http_page', 'http_api_guard'];
+    const LOOPBACK_NOTE = 'أُغلقت تلقائيًا — كانت بسبب فحص loopback خاطئ (الفحص كان بيضرب 127.0.0.1 والسيرفر مش بيسمع TCP)، مش توقف حقيقي';
+    for (const it of stillOpen) {
+      const set = String(it.failed || '').split(',').filter(Boolean);
+      const loopbackOnly = state === 'ok' && set.length > 0 && set.every((id) => HTTP_IDS.indexOf(id) >= 0);
+      incidents.resolve(D, it.id, 'auto', p.at, loopbackOnly ? LOOPBACK_NOTE : 'الفحص رجع سليم — إغلاق تلقائي');
+      out.resolved++;
+    }
     alerts.ensure(D);
     D.db.prepare("UPDATE ops_alerts SET closed_at=? WHERE closed_at IS NULL AND key LIKE 'monitor:%'").run(p.at);
     if (confirmed) {
