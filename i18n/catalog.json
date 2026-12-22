@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95951,
+   "ui": 96020,
    "enum": 1
   },
   "counts": {
@@ -107870,6 +107870,351 @@
   "ui.95950": {
    "ar": "السداد هيعدّي مستحق المورد على النقلة ${o.code}: المستحق ${o.sinv}، المسدد قبل الدفعة ${o.samt}، الدفعة ${amt}.",
    "en": "The payment will exceed the supplier's due on the trip ${o.code}: the due ${o.sinv}, paid before the payment ${o.samt}, the payment ${amt}.",
+   "src": "ui"
+  },
+  "ui.95951": {
+   "ar": "عميل جديد من غير مسؤول — حدد المسؤول الأول (بند ٣٨٥).",
+   "en": "A new customer with no responsible person — determine the responsible person first (item 385).",
+   "src": "ui"
+  },
+  "ui.95952": {
+   "ar": "العرض ما زال ينتظر موافقة الإدارة. بعد الموافقة يتحول إلى أمر شغل.",
+   "en": "The quote is still waiting for the management's approval. After the approval it turns into a work order.",
+   "src": "ui"
+  },
+  "ui.95953": {
+   "ar": "النقلة ${existing.code} في انتظار اعتماد ${who} — لا يمكن بدء التنفيذ قبل اكتمال الاعتماد.",
+   "en": "The trip ${existing.code} is waiting for ${who}'s approval — the execution cannot start before the approval is complete.",
+   "src": "ui"
+  },
+  "ui.95954": {
+   "ar": "تغيير موعد الصرف يحتاج سببًا مكتوبًا في «pay_due_reason» — التأجيل لا يتم بالسكوت.",
+   "en": "Changing the payment date needs a written reason in «pay_due_reason» — a deferral is not done by silence.",
+   "src": "ui"
+  },
+  "ui.95955": {
+   "ar": "كود المهمة مطلوب",
+   "en": "The task code is required",
+   "src": "ui"
+  },
+  "ui.95956": {
+   "ar": "مفيش دليل من غير رقم شاشة ورقم زرار",
+   "en": "There is no proof without a screen number and a button number",
+   "src": "ui"
+  },
+  "ui.95957": {
+   "ar": "نوع الدليل غير معروف:",
+   "en": "An unknown proof type:",
+   "src": "ui"
+  },
+  "ui.95958": {
+   "ar": "المهمة غير موجودة:",
+   "en": "The task does not exist:",
+   "src": "ui"
+  },
+  "ui.95959": {
+   "ar": "مش موجود في الشاشة",
+   "en": "not present in the screen",
+   "src": "ui"
+  },
+  "ui.95960": {
+   "ar": "رابط التتبع يُقفل عند انتهاء الشحنة.",
+   "en": "The tracking link is closed when the shipment ends.",
+   "src": "ui"
+  },
+  "ui.95961": {
+   "ar": "تعذر إنشاء رابط تتبع",
+   "en": "A tracking link could not be created",
+   "src": "ui"
+  },
+  "ui.95962": {
+   "ar": "تعذر إنشاء الحملة",
+   "en": "The campaign could not be created",
+   "src": "ui"
+  },
+  "ui.95963": {
+   "ar": "لا يوجد معرّف للقرار",
+   "en": "There is no decision identifier",
+   "src": "ui"
+  },
+  "ui.95964": {
+   "ar": "طلب ربط إيميل جوجل بحساب",
+   "en": "A request to link a Google email to an account",
+   "src": "ui"
+  },
+  "ui.95965": {
+   "ar": "${tu.username} سجل بجوجل بإيميل ${em} والحساب مالوش إيميل. راجع الرقم والإيميل واعتمد من شاشة المستخدمين.",
+   "en": "${tu.username} signed in with Google with the email ${em} and the account has no email. Review the number and the email and approve from the users screen.",
+   "src": "ui"
+  },
+  "ui.95966": {
+   "ar": "طلب جهاز جديد الدخول إلى حسابك",
+   "en": "A request for a new device to sign in to your account",
+   "src": "ui"
+  },
+  "ui.95967": {
+   "ar": "طلب إضافة إيميل لحساب",
+   "en": "A request to add an email to an account",
+   "src": "ui"
+  },
+  "ui.95968": {
+   "ar": "${r.username} طلب إضافة ${r.email} لاسترجاع كلمة المرور. أضفه من شاشة المستخدمين.",
+   "en": "${r.username} requested adding ${r.email} for the password recovery. Add it from the users screen.",
+   "src": "ui"
+  },
+  "ui.95969": {
+   "ar": "محاولات دخول فاشلة على حسابك",
+   "en": "Failed sign-in attempts on your account",
+   "src": "ui"
+  },
+  "ui.95970": {
+   "ar": "فيه عميل بيحاول يدخل حسابك بكلمة سر قديمة —",
+   "en": "A client is trying to sign in to your account with an old password —",
+   "src": "ui"
+  },
+  "ui.95971": {
+   "ar": "مرة في آخر 24 ساعة من",
+   "en": "times in the last 24 hours from",
+   "src": "ui"
+  },
+  "ui.95972": {
+   "ar": "مصدر. حدّث كلمة السر في العميل ده.",
+   "en": "sources. Update the password in this client.",
+   "src": "ui"
+  },
+  "ui.95973": {
+   "ar": "— لم يتغير أي شيء.",
+   "en": "— nothing was changed.",
+   "src": "ui"
+  },
+  "ui.95974": {
+   "ar": "الإدارة وافقت على فك ربطك بالشاحنة ${lk.truck}.",
+   "en": "The management approved unlinking you from the truck ${lk.truck}.",
+   "src": "ui"
+  },
+  "ui.95975": {
+   "ar": "الإدارة وافقت على فك الربط بالشاحنة ${lk.truck}.",
+   "en": "The management approved the unlinking from the truck ${lk.truck}.",
+   "src": "ui"
+  },
+  "ui.95976": {
+   "ar": "هذا اسم المستخدم الحالي",
+   "en": "This is the current username",
+   "src": "ui"
+  },
+  "ui.95977": {
+   "ar": "الملف ليس JSON صحيحًا",
+   "en": "The file is not valid JSON",
+   "src": "ui"
+  },
+  "ui.95978": {
+   "ar": "توليد المفتاح أصبح في متصفحك (بند 432): اضغط «توليد مفتاح النسخة» وسيُولَّد عندك ولن يرى السيرفر المفتاح الخاص إطلاقًا.",
+   "en": "Key generation became in your browser (item 432): press «Generate the backup key» and it will be generated on your side, and the server will never see the private key at all.",
+   "src": "ui"
+  },
+  "ui.95979": {
+   "ar": "تنزيل نسخة احتياطية",
+   "en": "Downloading a backup",
+   "src": "ui"
+  },
+  "ui.95980": {
+   "ar": "لا يوجد حساب مالك مسجل",
+   "en": "No owner account is registered",
+   "src": "ui"
+  },
+  "ui.95981": {
+   "ar": "طلب منحة صلاحية IT",
+   "en": "A request for an IT permission grant",
+   "src": "ui"
+  },
+  "ui.95982": {
+   "ar": "الخطط الأساسية (النظام والأقسام) لا تُحذف",
+   "en": "The basic plans (the system and the departments) are not deleted",
+   "src": "ui"
+  },
+  "ui.95983": {
+   "ar": "هذا هو الجهاز الحالي. استخدم تسجيل الخروج",
+   "en": "This is the current device. Use sign out",
+   "src": "ui"
+  },
+  "ui.95984": {
+   "ar": "لا يمكن حظر الجهاز الحالي",
+   "en": "The current device cannot be blocked",
+   "src": "ui"
+  },
+  "ui.95985": {
+   "ar": "هذا هو الجهاز الحالي: لا يمكن إلغاء تسجيله وأنت عليه",
+   "en": "This is the current device: it cannot be unregistered while you are on it",
+   "src": "ui"
+  },
+  "ui.95986": {
+   "ar": "السجل للفريق فقط",
+   "en": "The log is for the team only",
+   "src": "ui"
+  },
+  "ui.95987": {
+   "ar": "كلمة المرور الجديدة 8 أحرف على الأقل",
+   "en": "The new password is at least 8 letters",
+   "src": "ui"
+  },
+  "ui.95988": {
+   "ar": "جسم الطلب فاضي أو غير صحيح — مفيش أي حاجة اتغيرت.",
+   "en": "The request body is empty or not valid — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.95989": {
+   "ar": "دور المبيعات مقفول — يتفتح من الإعدادات الأول (sales_enabled).",
+   "en": "The sales role is closed — it is opened from the settings first (sales_enabled).",
+   "src": "ui"
+  },
+  "ui.95990": {
+   "ar": "السائق ما زال ينتظر موافقة الإدارة",
+   "en": "The driver is still waiting for the management's approval",
+   "src": "ui"
+  },
+  "ui.95991": {
+   "ar": "— والقائد بيتكتب زي sales_mgr أو ops_mgr)",
+   "en": "— and the leader is written like sales_mgr or ops_mgr)",
+   "src": "ui"
+  },
+  "ui.95992": {
+   "ar": "لا يوجد مالك مسجل في النظام — لا يمكن إنشاء حساب أدمن قبل تسجيل المالك.",
+   "en": "There is no owner registered in the system — an admin account cannot be created before the owner is registered.",
+   "src": "ui"
+  },
+  "ui.95993": {
+   "ar": "حساب موظف لا يمكن ربطه بطرف — حسابات العملاء والموردين والملاك والسائقين تُنشأ من مساراتها بدورها الخاص.",
+   "en": "An employee account cannot be linked to a party — the customer, supplier, owner and driver accounts are created from their own paths with their own role.",
+   "src": "ui"
+  },
+  "ui.95994": {
+   "ar": "لا يوجد مالك مسجل في النظام — لا يمكن ترقية حساب لأدمن قبل تسجيل المالك.",
+   "en": "There is no owner registered in the system — an account cannot be promoted to admin before the owner is registered.",
+   "src": "ui"
+  },
+  "ui.95995": {
+   "ar": "كود البند مطلوب",
+   "en": "The item code is required",
+   "src": "ui"
+  },
+  "ui.95996": {
+   "ar": "البند مش موجود",
+   "en": "The item does not exist",
+   "src": "ui"
+  },
+  "ui.95997": {
+   "ar": "الإعداد ده مش بيتحفظ لسه — محتاج كود:",
+   "en": "This setting is not saved yet — it needs code:",
+   "src": "ui"
+  },
+  "ui.95998": {
+   "ar": ". مفيش أي حاجة اتغيرت.",
+   "en": ". Nothing was changed.",
+   "src": "ui"
+  },
+  "ui.95999": {
+   "ar": "القوايم لازم تكون كائن: اسم القايمة ← سطر لكل قيمة. مفيش أي حاجة اتغيرت.",
+   "en": "The lists must be an object: the list name → a line per value. Nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96000": {
+   "ar": "اسم قايمة غير مسموح:",
+   "en": "A list name that is not allowed:",
+   "src": "ui"
+  },
+  "ui.96001": {
+   "ar": "— مفيش أي حاجة اتغيرت.",
+   "en": "— nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96002": {
+   "ar": "مجموع القوايم أكبر من الحد المسموح (٣٠٠٠ قيمة) — مفيش أي حاجة اتغيرت.",
+   "en": "The total of the lists is greater than the allowed limit (3000 values) — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96003": {
+   "ar": "سقف الخصم لازم يكون كائن {on, pct, egp, mode} — مفيش أي حاجة اتغيرت.",
+   "en": "The discount ceiling must be an object {on, pct, egp, mode} — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96004": {
+   "ar": "سقف الخصم بالنسبة: رقم من 0 لأقل من 1 (0.05 يعني 5%). مفيش أي حاجة اتغيرت.",
+   "en": "The discount ceiling by percentage: a number from 0 to less than 1 (0.05 means 5%). Nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96005": {
+   "ar": "سقف الخصم بالمبلغ: رقم من 0 لـ 10,000,000. مفيش أي حاجة اتغيرت.",
+   "en": "The discount ceiling by amount: a number from 0 to 10,000,000. Nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96006": {
+   "ar": "طريقة السقف: block (يمنع) أو warn (تحذير) — مفيش أي حاجة اتغيرت.",
+   "en": "The ceiling method: block (prevents) or warn (warns) — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96007": {
+   "ar": "فواصل الصيانة لازم تكون كائن: نوع الصيانة ← كل كام كم. مفيش أي حاجة اتغيرت.",
+   "en": "The maintenance intervals must be an object: the maintenance type → every how many km. Nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96008": {
+   "ar": "فواصل الصيانة: لازم نوع واحد على الأقل. مفيش أي حاجة اتغيرت.",
+   "en": "The maintenance intervals: at least one type is required. Nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96009": {
+   "ar": "فواصل الصيانة: 30 نوع كحد أقصى. مفيش أي حاجة اتغيرت.",
+   "en": "The maintenance intervals: 30 types maximum. Nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96010": {
+   "ar": "أنواع التجهيزات لازم تكون قايمة — مفيش أي حاجة اتغيرت.",
+   "en": "The equipment types must be a list — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96011": {
+   "ar": "أنواع التجهيزات: لازم نوع واحد على الأقل — مفيش أي حاجة اتغيرت.",
+   "en": "The equipment types: at least one type is required — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96012": {
+   "ar": "أنواع التجهيزات: 30 نوع كحد أقصى — مفيش أي حاجة اتغيرت.",
+   "en": "The equipment types: 30 types maximum — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96013": {
+   "ar": "صلاحية فحص التجهيزات: أيام من 1 لـ 3650 — مفيش أي حاجة اتغيرت.",
+   "en": "The equipment inspection validity: days from 1 to 3650 — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96014": {
+   "ar": "النطاقات الميتة لازم تكون قايمة — مفيش أي حاجة اتغيرت.",
+   "en": "The dead domains must be a list — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96015": {
+   "ar": "نطاق غير صحيح:",
+   "en": "An invalid domain:",
+   "src": "ui"
+  },
+  "ui.96016": {
+   "ar": "النطاقات الميتة: 200 نطاق كحد أقصى — مفيش أي حاجة اتغيرت.",
+   "en": "The dead domains: 200 domains maximum — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96017": {
+   "ar": ": اكتب رقم بين",
+   "en": ": type a number between",
+   "src": "ui"
+  },
+  "ui.96018": {
+   "ar": ". الخانة لا تُترك فارغة — ومفيش أي حاجة اتغيرت.",
+   "en": ". The field is not left empty — and nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96019": {
+   "ar": "وضع البوابة لازم يكون off أو warn أو block — ومفيش أي حاجة اتغيرت.",
+   "en": "The portal mode must be off or warn or block — and nothing was changed.",
    "src": "ui"
   }
  }
