@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91525,
+   "ui": 91529,
    "enum": 1
   },
   "counts": {
-   "total": 17091,
+   "total": 17095,
    "error": 2082,
-   "ui": 14896,
+   "ui": 14900,
    "enum": 113
   }
  },
@@ -2458,7 +2458,8 @@
   "ui.0050": {
    "ar": "الحالة",
    "en": "Status",
-   "src": "ui"
+   "src": "ui",
+   "key": "dash.th.status"
   },
   "ui.0051": {
    "ar": "تاريخ الطلب",
@@ -7088,7 +7089,8 @@
   "ui.0978": {
    "ar": "افتح",
    "en": "open",
-   "src": "ui"
+   "src": "ui",
+   "key": "dash.open"
   },
   "ui.0979": {
    "ar": "افتح \"الأطراف\" واضغط \"+ جديد\".",
@@ -9358,7 +9360,8 @@
   "ui.1433": {
    "ar": "الكل",
    "en": "All",
-   "src": "ui"
+   "src": "ui",
+   "key": "dash.all"
   },
   "ui.1434": {
    "ar": "الكلمتان غير متطابقتين",
@@ -10398,7 +10401,8 @@
   "ui.1641": {
    "ar": "الوقت",
    "en": "Time",
-   "src": "ui"
+   "src": "ui",
+   "key": "dash.th.at"
   },
   "ui.1642": {
    "ar": "اليوم",
@@ -30533,7 +30537,8 @@
   "ui.5673": {
    "ar": "الإثبات",
    "en": "Proof",
-   "src": "ui"
+   "src": "ui",
+   "key": "dash.th.evidence"
   },
   "ui.5674": {
    "ar": "وكيل التصميم",
@@ -31878,7 +31883,8 @@
   "ui.5943": {
    "ar": "كل الأقسام",
    "en": "All sections",
-   "src": "ui"
+   "src": "ui",
+   "key": "dash.allSections"
   },
   "ui.5944": {
    "ar": "كل الأنواع",
@@ -31943,7 +31949,8 @@
   "ui.5956": {
    "ar": "مين",
    "en": "Who",
-   "src": "ui"
+   "src": "ui",
+   "key": "dash.th.by"
   },
   "ui.5957": {
    "ar": "نص",
@@ -33271,7 +33278,8 @@
   "ui.6029": {
    "ar": "بيحمّل…",
    "en": "Loading…",
-   "src": "ui"
+   "src": "ui",
+   "key": "dash.loading"
   },
   "ui.6030": {
    "ar": "موقعك",
@@ -78219,7 +78227,8 @@
   "ui.90022": {
    "ar": "تعذر التحميل",
    "en": "Could not load",
-   "src": "ui"
+   "src": "ui",
+   "key": "dash.err"
   },
   "ui.90023": {
    "ar": "شاشة سير العمل مش متحمّلة.",
@@ -85619,22 +85628,26 @@
   "ui.91509": {
    "ar": "البنود",
    "en": "Items",
-   "src": "ui"
+   "src": "ui",
+   "key": "dash.kpi.items"
   },
   "ui.91510": {
    "ar": "موصولة",
    "en": "Linked",
-   "src": "ui"
+   "src": "ui",
+   "key": "dash.kpi.linked"
   },
   "ui.91511": {
    "ar": "بلا رابط",
    "en": "No link",
-   "src": "ui"
+   "src": "ui",
+   "key": "dash.noLink"
   },
   "ui.91512": {
    "ar": "كل بند وحالته ورابطه — قراءة فقط، من نفس أرقام النظام",
    "en": "Every item with its status and link — read only, from the same system numbers",
-   "src": "ui"
+   "src": "ui",
+   "key": "dash.sub"
   },
   "ui.91513": {
    "ar": "تحميل المزيد (",
@@ -85644,7 +85657,8 @@
   "ui.91514": {
    "ar": "تعذر فتح البند",
    "en": "Could not open the item",
-   "src": "ui"
+   "src": "ui",
+   "key": "dash.errOpen"
   },
   "ui.91515": {
    "ar": "ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط شحن مرخّص، وتتعاقد باسمها لحساب العميل بصفة وكيل بالعمولة للنقل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.app/terms.",
@@ -85695,6 +85709,30 @@
    "ar": "مواقيت الصلاة والقبلة",
    "en": "Prayer times and qibla",
    "src": "ui"
+  },
+  "ui.91525": {
+   "ar": "مفيش بنود مطابقة للفلتر ده.",
+   "en": "No items match this filter.",
+   "src": "ui",
+   "key": "dash.noItems"
+  },
+  "ui.91526": {
+   "ar": "تحميل المزيد",
+   "en": "Load more",
+   "src": "ui",
+   "key": "dash.more"
+  },
+  "ui.91527": {
+   "ar": "دي كل الصفوف",
+   "en": "That is every row",
+   "src": "ui",
+   "key": "dash.allRows"
+  },
+  "ui.91528": {
+   "ar": "مفيش أحداث مسجلة على البند ده.",
+   "en": "No events are recorded on this item.",
+   "src": "ui",
+   "key": "dash.noEvents"
   }
  }
 }
