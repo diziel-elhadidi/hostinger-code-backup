@@ -107,6 +107,8 @@ function ensure(db) {
   add("agents", "national_id", "TEXT");
   add("signups", "national_id", "TEXT");   // 2026-12-22 (UJ-VR-06): الرقم القومي لازم يتحفظ مع طلب التسجيل نفسه   // 2026-12-22 (UJ-VR-06): الوكلاء كانوا خارج قاعدة الرقم القومي
   add("tasks", "verify_note", "TEXT");
+  add("agent_status", "name_en", "TEXT");   // UJ-I18N-4 (2026-12-22): كل جدول فيه name_ar لازم فيه name_en
+  add("cargo_safety", "name_en", "TEXT");
   add("signups", "provider_specialty", "TEXT");
   add("operations", "reopen_reason", "TEXT");
   add("operations", "reopened_at", "TEXT");

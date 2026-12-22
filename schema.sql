@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS agent_payouts (id INTEGER PRIMARY KEY AUTOINCREMENT, 
 CREATE TABLE IF NOT EXISTS agent_status(
     agent_key TEXT PRIMARY KEY,
     name_ar TEXT,
+    name_en TEXT,
     role TEXT,
     state TEXT,
     current_task TEXT,
@@ -244,7 +245,7 @@ CREATE TABLE IF NOT EXISTS caps (
   note TEXT
 );
 CREATE TABLE IF NOT EXISTS car_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT NOT NULL, kind TEXT NOT NULL, category TEXT, amount REAL, date TEXT, note TEXT, by_kind TEXT, by_code TEXT, created_at TEXT, void INTEGER DEFAULT 0, void_reason TEXT, void_by TEXT, void_at TEXT);
-CREATE TABLE IF NOT EXISTS cargo_safety (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, name_ar TEXT NOT NULL, active INTEGER DEFAULT 1, sort INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS cargo_safety (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, name_ar TEXT NOT NULL, name_en TEXT, active INTEGER DEFAULT 1, sort INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS cargo_trailers (cargo TEXT NOT NULL, trailer TEXT NOT NULL, PRIMARY KEY (cargo, trailer));
 CREATE TABLE IF NOT EXISTS cargo_trucks (cargo TEXT NOT NULL, truck TEXT NOT NULL, PRIMARY KEY(cargo,truck));
 CREATE TABLE IF NOT EXISTS cargo_types (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, name_ar TEXT NOT NULL, name_en TEXT, descr TEXT, active INTEGER DEFAULT 1, sort INTEGER DEFAULT 0, created_at TEXT, updated_at TEXT, ins_rate REAL);
@@ -1275,7 +1276,7 @@ CREATE TABLE IF NOT EXISTS proj_tasks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL, area TEXT NOT NULL, status TEXT NOT NULL, owner TEXT NOT NULL,
   note TEXT, created_at TEXT, updated_at TEXT);
-CREATE TABLE IF NOT EXISTS "projects" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "name" TEXT,"manager" TEXT,"status" TEXT,"due" TEXT,"details" TEXT,"created_by_name" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT, client TEXT);
+CREATE TABLE IF NOT EXISTS "projects" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "name" TEXT,"manager" TEXT,"status" TEXT,"due" TEXT,"details" TEXT,"created_by_name" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT, client TEXT, is_test INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS public_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, date TEXT, name TEXT, phone TEXT, type TEXT, operation TEXT, place TEXT, details TEXT, status TEXT, note TEXT, incident_code TEXT, ip TEXT, ua TEXT, created_at TEXT, reviewed_by TEXT, reviewed_at TEXT);
 CREATE TABLE IF NOT EXISTS push_keys (id INTEGER PRIMARY KEY, public TEXT NOT NULL, private TEXT NOT NULL, created_at TEXT);
 CREATE TABLE IF NOT EXISTS push_subs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, endpoint TEXT UNIQUE NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, ua TEXT, created_at TEXT, last_ok TEXT, last_err TEXT, fails INTEGER DEFAULT 0);
