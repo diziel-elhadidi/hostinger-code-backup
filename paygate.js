@@ -204,7 +204,7 @@ function guardMove(opCode, u, input, comp) {
   if (r.why === 'NO_OP') msg = 'مش قادر أقرا النقلة ' + opCode + ' — البوابة مقفولة لحد ما البيانات تتقرا صح.';
   else if (r.why === 'CANCELED') msg = 'النقلة ' + opCode + ' ملغاة — مفيش تحرك عليها.';
   else if (r.why === 'COMPUTE_FAILED') msg = 'حساب النقلة وقع — بوابة التحرك مقفولة لحد ما الحساب يرجع (مش بنفتح على العميان).';
-  else msg = 'مفيش تحرك قبل الديبوزيت: العربون (' + r.pct + '%) = ' + fmt(r.required) + ' ' + r.cur +
+  else msg = 'مفيش تحرك للتحميل قبل ديبوزيت الحجز: العربون (' + r.pct + '%) = ' + fmt(r.required) + ' ' + r.cur +
     '، والمتحصل المعتمد على النقلة ' + fmt(r.collected) + ' ' + r.cur + ' — ناقص ' + fmt(r.missing) + ' ' + r.cur + '. ' +
     'سجّل التحصيل من شاشة الحسابات، أو استثناء بسبب مكتوب من مدير النظام.';
   const e = new Error(msg);
