@@ -4458,12 +4458,13 @@ function reportTiles() {
     ['journal', 'دفتر اليومية', 'كل قيد بتاريخه ومرجعه'],
     ['tax', 'الضرايب', 'المستحق والتوريدات الضريبية'],
     ['noproof', 'نقلات مقفولة بلا إثبات', 'النقلات اللي خلصت ماليًا ومفيش عليها إثبات تسليم ولا بوليصة سارية'],
+    ['agentfuel', 'الوكيل والوقود', 'كل وكيل: نقلاته وعمولته، والعربيات اللي بيديرها واستهلاك الوقود عليها في نفس الشهر'],   // UJ-RP-12
   ];
-  return all.filter(function (t) { return typeof S.allowed === 'function' ? S.allowed(t[0]) : true; });
+  return all.filter(function (t) { return typeof S.allowed === 'function' ? S.allowed(t[0] === 'agentfuel' ? 'kpi' : t[0]) : true; });
 }
 async function pageReports(main) {
   const tiles = reportTiles();
-  const card = (t) => h('a', { class: 'card', href: '#/' + t[0], style: 'display:block;text-decoration:none;color:inherit' },
+  const card = (t) => h('a', { class: 'card', href: '#/' + (t[0] === 'agentfuel' ? 'kpi' : t[0]), onclick: t[0] === 'agentfuel' ? () => { window.__kpiTab = 'agentfuel'; } : null, style: 'display:block;text-decoration:none;color:inherit' },
     h('div', {}, h('div', { style: 'font-weight:700;margin-bottom:4px' }, t[1]), h('div', { class: 'muted', style: 'font-size:13px;line-height:1.5' }, t[2])));
   main.replaceChildren(
     h('div', { class: 'head' }, h('h2', {}, 'التقارير')),
