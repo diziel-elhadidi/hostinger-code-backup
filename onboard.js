@@ -83,7 +83,9 @@ function createApplicant({ kind, name, phone, username, salt, hash, email, googl
     // بند ٦٤٩: مزود الخدمة (supplier_class='خدمة') مش ناقل — مستنداته هي SERVICE_PROVIDER_DOCS بدل الـ٥ مستندات الخاصة بالأسطول
     if (kind === 'client' && client_class === 'فرد') { for (const [t, op] of INDIV_DOCS) ins.run(sid, t, DOC.need, 'النظام', D.now(), op); }
     else if (kind === 'supplier' && supplier_class === 'خدمة') { for (const t of SERVICE_PROVIDER_DOCS) ins.run(sid, t, DOC.need, 'النظام', D.now(), 0); }
-    else for (const t of DEFAULT_DOCS[kind]) ins.run(sid, t, DOC.need, 'النظام', D.now(), 0);
+    // UJ-SIGNUP-NID: قايمة DEFAULT_DOCS فيها نصوص و[نص، اختياري] مع بعض — العنصر اللي جاي مصفوفة
+    // كان بيتبعت كباراميتر SQL ويرمي ٥٠٠ «cannot be bound». بنفكّه هنا بنفس شكل INDIV_DOCS.
+    else for (const ent of DEFAULT_DOCS[kind]) { const [t, op] = Array.isArray(ent) ? ent : [ent, 0]; ins.run(sid, t, DOC.need, 'النظام', D.now(), op ? 1 : 0); }
     // 2026-12-22: المخدرات والفيش بقوا إجباريين (DEFAULT_DOCS) — هنا الاختياري بس (تصريح دخول/تأشيرة)
     if (kind === 'driver') for (const t of DQ.DRIVER_OPTIONAL) ins.run(sid, t, DOC.need, 'النظام', D.now(), 1);   // اختيارية: التفعيل لا يتعطل لو ناقصة
     if (marketing) D.db.prepare('UPDATE signups SET marketing_ok=1, marketing_at=? WHERE id=?').run(D.now(), sid);
