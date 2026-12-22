@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93886,
+   "ui": 93983,
    "enum": 1
   },
   "counts": {
@@ -97545,6 +97545,491 @@
   "ui.93885": {
    "ar": "تعذر تحميل الخريطة — الموقع هيتابع كإحداثيات",
    "en": "From the archive",
+   "src": "ui"
+  },
+  "ui.93886": {
+   "ar": "من الأرشيف",
+   "en": "From the archive",
+   "src": "ui"
+  },
+  "ui.93887": {
+   "ar": "حقول ناقصة على البوليصة:",
+   "en": "Missing fields on the waybill:",
+   "src": "ui"
+  },
+  "ui.93888": {
+   "ar": "فتح صفحة البوليصة",
+   "en": "Open the waybill page",
+   "src": "ui"
+  },
+  "ui.93889": {
+   "ar": "تفاصيل النقلة",
+   "en": "Trip details",
+   "src": "ui"
+  },
+  "ui.93890": {
+   "ar": "لا بوليصة",
+   "en": "No waybill",
+   "src": "ui"
+  },
+  "ui.93891": {
+   "ar": "لا نقلات على حسابك بعد.",
+   "en": "No trips on your account yet.",
+   "src": "ui"
+  },
+  "ui.93892": {
+   "ar": "بوالص من الأرشيف",
+   "en": "Waybills from the archive",
+   "src": "ui"
+  },
+  "ui.93893": {
+   "ar": "نقلات قديمة اتنقلت للأرشيف — البوليصة بتفتح للاطلاع بس، ومش بتتحسب ضمن النقلات الحالية.",
+   "en": "Old trips moved to the archive — the waybill opens for viewing only, and is not counted among current trips.",
+   "src": "ui"
+  },
+  "ui.93894": {
+   "ar": "اعرض البوليصة",
+   "en": "Show the waybill",
+   "src": "ui"
+  },
+  "ui.93895": {
+   "ar": "لا مدفوعات مسجلة بعد.",
+   "en": "No payments recorded yet.",
+   "src": "ui"
+  },
+  "ui.93896": {
+   "ar": "جارية)",
+   "en": "running)",
+   "src": "ui"
+  },
+  "ui.93897": {
+   "ar": "بوليصة صادرة",
+   "en": "A waybill issued",
+   "src": "ui"
+  },
+  "ui.93898": {
+   "ar": "إجمالي المسلَّم",
+   "en": "Total delivered",
+   "src": "ui"
+  },
+  "ui.93899": {
+   "ar": "نسخ الكود",
+   "en": "Copy the code",
+   "src": "ui"
+  },
+  "ui.93900": {
+   "ar": "نسخ اللينك",
+   "en": "Copy the link",
+   "src": "ui"
+  },
+  "ui.93901": {
+   "ar": "إرسال واتساب",
+   "en": "Send on WhatsApp",
+   "src": "ui"
+  },
+  "ui.93902": {
+   "ar": "جبتهم",
+   "en": "Brought in",
+   "src": "ui"
+  },
+  "ui.93903": {
+   "ar": "نشطين",
+   "en": "Active",
+   "src": "ui"
+  },
+  "ui.93904": {
+   "ar": "رحلات مقفولة",
+   "en": "Closed trips",
+   "src": "ui"
+  },
+  "ui.93905": {
+   "ar": "مستحق (ج)",
+   "en": "Due (EGP)",
+   "src": "ui"
+  },
+  "ui.93906": {
+   "ar": "اتصرف (ج)",
+   "en": "Paid out (EGP)",
+   "src": "ui"
+  },
+  "ui.93907": {
+   "ar": "الذي أحضرته",
+   "en": "What you brought in",
+   "src": "ui"
+  },
+  "ui.93908": {
+   "ar": "مكافآت (ج)",
+   "en": "Rewards (EGP)",
+   "src": "ui"
+  },
+  "ui.93909": {
+   "ar": "لا مستندات على حسابك بعد.",
+   "en": "No documents on your account yet.",
+   "src": "ui"
+  },
+  "ui.93910": {
+   "ar": "— نقلاتي وبوليصة كل نقلة ومدفوعاتي ومستنداتي، آخر تحديث",
+   "en": "— my trips, each trip's waybill, my payments and my documents, last updated",
+   "src": "ui"
+  },
+  "ui.93911": {
+   "ar": "لا نقلة جارية الآن",
+   "en": "No trip running right now",
+   "src": "ui"
+  },
+  "ui.93912": {
+   "ar": "خط زمني لنقلاتك",
+   "en": "A timeline of your trips",
+   "src": "ui"
+  },
+  "ui.93913": {
+   "ar": "مدفوعاتي",
+   "en": "My payments",
+   "src": "ui"
+  },
+  "ui.93914": {
+   "ar": "المدفوعات غير مفعّلة على حسابك — تواصل مع الشخص المفوَّض في مؤسستك.",
+   "en": "Payments are not enabled on your account — contact the authorised person in your organisation.",
+   "src": "ui"
+  },
+  "ui.93915": {
+   "ar": "اتحفظت الحدود",
+   "en": "The limits were saved",
+   "src": "ui"
+  },
+  "ui.93916": {
+   "ar": "مفوتر في الفترة",
+   "en": "Invoiced in the period",
+   "src": "ui"
+  },
+  "ui.93917": {
+   "ar": "محصّل في الفترة",
+   "en": "Collected in the period",
+   "src": "ui"
+  },
+  "ui.93918": {
+   "ar": "فواتير / دفعات",
+   "en": "Invoices / payments",
+   "src": "ui"
+  },
+  "ui.93919": {
+   "ar": "الاتجاه",
+   "en": "The trend",
+   "src": "ui"
+  },
+  "ui.93920": {
+   "ar": "لكل عميل",
+   "en": "Per client",
+   "src": "ui"
+  },
+  "ui.93921": {
+   "ar": "متبقّي على العميل",
+   "en": "Remaining on the client",
+   "src": "ui"
+  },
+  "ui.93922": {
+   "ar": "مفيش فواتير في الفترة دي.",
+   "en": "No invoices in this period.",
+   "src": "ui"
+  },
+  "ui.93923": {
+   "ar": "النسبة = المحصّل في الفترة ÷ المفوتر في الفترة. الفواتير الملغاة والمسودات مش بتتحسب، والدفعات الملغاة مش بتتحسب.",
+   "en": "The ratio = collected in the period ÷ invoiced in the period. Cancelled invoices and drafts are not counted, and cancelled payments are not counted.",
+   "src": "ui"
+  },
+  "ui.93924": {
+   "ar": "نقلات منفذة",
+   "en": "Trips executed",
+   "src": "ui"
+  },
+  "ui.93925": {
+   "ar": "التحصيلات من ناحية التشغيل",
+   "en": "Collections on the operations side",
+   "src": "ui"
+  },
+  "ui.93926": {
+   "ar": "متبقّي",
+   "en": "Remaining",
+   "src": "ui"
+  },
+  "ui.93927": {
+   "ar": "ميعاد الصرف",
+   "en": "The payout date",
+   "src": "ui"
+  },
+  "ui.93928": {
+   "ar": "فاتورة صادرة",
+   "en": "An invoice issued",
+   "src": "ui"
+  },
+  "ui.93929": {
+   "ar": "متبقّي = مستحق − محصّل من العميل. ده مش مدفوع للمورد — مدفوعات المورد بتظهر في التسوية.",
+   "en": "Remaining = due − collected from the client. This is not paid to the supplier — supplier payments appear in the settlement.",
+   "src": "ui"
+  },
+  "ui.93930": {
+   "ar": "مفيش نقلات منفذة في الفترة دي.",
+   "en": "No trips executed in this period.",
+   "src": "ui"
+  },
+  "ui.93931": {
+   "ar": "منع (block)",
+   "en": "Block",
+   "src": "ui"
+  },
+  "ui.93932": {
+   "ar": "تحذير (warn)",
+   "en": "Warn",
+   "src": "ui"
+  },
+  "ui.93933": {
+   "ar": "مقفول (off)",
+   "en": "Off",
+   "src": "ui"
+  },
+  "ui.93934": {
+   "ar": "قاعدة إيقاف الخدمة",
+   "en": "The service-stop rule",
+   "src": "ui"
+  },
+  "ui.93935": {
+   "ar": "أيام التأخر",
+   "en": "Days overdue",
+   "src": "ui"
+  },
+  "ui.93936": {
+   "ar": "أقل مبلغ",
+   "en": "The minimum amount",
+   "src": "ui"
+  },
+  "ui.93937": {
+   "ar": "العميل بيتوقف لما يبقى عليه متأخر ≥ المبلغ ده، وأقدم فاتورة متأخرة ≥ الأيام دي. في وضع «منع» إنشاء شغل جديد للعميل بيترفض، والاستثناء لمسؤول مالي بسبب مكتوب وبيتسجل باسمه. التوقف بيرفع لوحده أول ما يتحصّل.",
+   "en": "The client is stopped when they owe at least this amount overdue, and the oldest overdue invoice is at least this many days old. In «block» mode, new work for the client is",
+   "src": "ui"
+  },
+  "ui.93938": {
+   "ar": "أقدم تأخر (يوم)",
+   "en": "The oldest delay (days)",
+   "src": "ui"
+  },
+  "ui.93939": {
+   "ar": "منتظم",
+   "en": "Regular",
+   "src": "ui"
+  },
+  "ui.93940": {
+   "ar": "مفيش مستحقات.",
+   "en": "No dues.",
+   "src": "ui"
+  },
+  "ui.93941": {
+   "ar": "تعمل نسخة احتياطية مشفرة الآن؟",
+   "en": "Make an encrypted backup now?",
+   "src": "ui"
+  },
+  "ui.93942": {
+   "ar": "اكتب كلمة مرور حسابك الأول.",
+   "en": "Enter your account password first.",
+   "src": "ui"
+  },
+  "ui.93943": {
+   "ar": "بيتعمل…",
+   "en": "Working…",
+   "src": "ui"
+  },
+  "ui.93944": {
+   "ar": "بيحدّث…",
+   "en": "Updating…",
+   "src": "ui"
+  },
+  "ui.93945": {
+   "ar": "اتحدثت",
+   "en": "Updated",
+   "src": "ui"
+  },
+  "ui.93946": {
+   "ar": "اتسجل التقييم",
+   "en": "The rating was recorded",
+   "src": "ui"
+  },
+  "ui.93947": {
+   "ar": "فاتت مهلتها",
+   "en": "Past its deadline",
+   "src": "ui"
+  },
+  "ui.93948": {
+   "ar": "عالية/عاجلة مفتوحة",
+   "en": "Open high / urgent",
+   "src": "ui"
+  },
+  "ui.93949": {
+   "ar": "+ تذكرة جديدة",
+   "en": "+ New ticket",
+   "src": "ui"
+  },
+  "ui.93950": {
+   "ar": "التذاكر",
+   "en": "Tickets",
+   "src": "ui"
+  },
+  "ui.93951": {
+   "ar": "فُتحت",
+   "en": "Opened",
+   "src": "ui"
+  },
+  "ui.93952": {
+   "ar": "المهلة",
+   "en": "The deadline",
+   "src": "ui"
+  },
+  "ui.93953": {
+   "ar": "كود العميل (اختياري)",
+   "en": "The client code (optional)",
+   "src": "ui"
+  },
+  "ui.93954": {
+   "ar": "موضوع التذكرة",
+   "en": "The ticket subject",
+   "src": "ui"
+  },
+  "ui.93955": {
+   "ar": "تأخير تسليم",
+   "en": "Delivery delay",
+   "src": "ui"
+  },
+  "ui.93956": {
+   "ar": "خطأ فاتورة",
+   "en": "Invoice error",
+   "src": "ui"
+  },
+  "ui.93957": {
+   "ar": "تعامل السائق",
+   "en": "Driver conduct",
+   "src": "ui"
+  },
+  "ui.93958": {
+   "ar": "سعر",
+   "en": "Price",
+   "src": "ui"
+  },
+  "ui.93959": {
+   "ar": "الحل المكتوب (لازم عند الإغلاق)",
+   "en": "The written resolution (required on closing)",
+   "src": "ui"
+  },
+  "ui.93960": {
+   "ar": "تذكرة جديدة",
+   "en": "A new ticket",
+   "src": "ui"
+  },
+  "ui.93961": {
+   "ar": "الحل",
+   "en": "The resolution",
+   "src": "ui"
+  },
+  "ui.93962": {
+   "ar": "متوسط الرضا (من ٥)",
+   "en": "Average satisfaction (out of 5)",
+   "src": "ui"
+  },
+  "ui.93963": {
+   "ar": "تقييمات",
+   "en": "Ratings",
+   "src": "ui"
+  },
+  "ui.93964": {
+   "ar": "نسبة الاستجابة",
+   "en": "The response rate",
+   "src": "ui"
+  },
+  "ui.93965": {
+   "ar": "تقييم نقلة",
+   "en": "Rate a trip",
+   "src": "ui"
+  },
+  "ui.93966": {
+   "ar": "التوزيع",
+   "en": "The distribution",
+   "src": "ui"
+  },
+  "ui.93967": {
+   "ar": "نجوم",
+   "en": "Stars",
+   "src": "ui"
+  },
+  "ui.93968": {
+   "ar": "الرضا لكل عميل",
+   "en": "Satisfaction per client",
+   "src": "ui"
+  },
+  "ui.93969": {
+   "ar": "المتوسط",
+   "en": "The average",
+   "src": "ui"
+  },
+  "ui.93970": {
+   "ar": "مفيش تقييمات في الشهر ده.",
+   "en": "No ratings this month.",
+   "src": "ui"
+  },
+  "ui.93971": {
+   "ar": "الاتجاه — ٦ شهور",
+   "en": "The trend — 6 months",
+   "src": "ui"
+  },
+  "ui.93972": {
+   "ar": "عدد التقييمات",
+   "en": "Number of ratings",
+   "src": "ui"
+  },
+  "ui.93973": {
+   "ar": "تقييمات ١–٢ (محتاجة متابعة)",
+   "en": "Ratings 1–2 (need follow-up)",
+   "src": "ui"
+  },
+  "ui.93974": {
+   "ar": "التعليق",
+   "en": "The comment",
+   "src": "ui"
+  },
+  "ui.93975": {
+   "ar": "كود النقلة",
+   "en": "Trip code",
+   "src": "ui"
+  },
+  "ui.93976": {
+   "ar": "تعليق العميل (اختياري)",
+   "en": "The client's comment (optional)",
+   "src": "ui"
+  },
+  "ui.93977": {
+   "ar": "تقييم رضا عميل",
+   "en": "A client satisfaction rating",
+   "src": "ui"
+  },
+  "ui.93978": {
+   "ar": "بحث في خريطة المعلومات (نوع / جدول / حقل / شاشة)",
+   "en": "Search the information map (type / table / field / screen)",
+   "src": "ui"
+  },
+  "ui.93979": {
+   "ar": "— كله مطابق للداتابيز",
+   "en": "— all of it matches the database",
+   "src": "ui"
+  },
+  "ui.93980": {
+   "ar": "كل قاعدة تُقرأ من قاعدة البيانات الحقيقية. وهذه الصفوف ليست أخطاء برمجية — بل أمور تحتاج توثيقًا أو ربطًا.",
+   "en": "Every rule is read from the real database. These rows are not code errors — they are things that need documenting or linking.",
+   "src": "ui"
+  },
+  "ui.93981": {
+   "ar": "— الجدول:",
+   "en": "— table:",
+   "src": "ui"
+  },
+  "ui.93982": {
+   "ar": "— الحقل:",
+   "en": "— field:",
    "src": "ui"
   }
  }
