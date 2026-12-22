@@ -16311,6 +16311,7 @@ window.I18N_EN={
   "سجّل تعبئة":"Record fill",
   "قراءة العداد (اختياري)":"Odometer reading (optional)",
   "الضريبة لكل عميل":"Tax per client",
+  "تعذر فتح تقرير الضريبة (٤٠٤). جرّب تحديث الصفحة، ولو استمرت المشكلة كلّم الدعم.":"Could not open the tax report (404). Try refreshing the page; if it keeps happening, contact support.",
   "التقرير ده للإدارة والحسابات فقط":"This report is for management and accounting only",
   "طرف (كود أو اسم)":"Party (code or name)",
   "قبل الضريبة":"Before tax",
