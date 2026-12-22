@@ -21610,5 +21610,14 @@ window.I18N_EN={
   ". كمّل المستندات الأول.":". Complete the documents first.",
   "اعتماد «{}» نسخة {}؟ الاعتماد بيتسجل باسمك في سجل التدقيق.":"Approve «{}» version {}? The approval is recorded in your name in the audit log.",
   "بالاعتماد: الوجهة بتتغير وفرق السعر بيدخل حساب الرحلة (عميل {} / مورد {}).":"With approval: the destination changes and the price difference enters the trip account (customer {} / supplier {}).",
-  "Language / اللغة":"Language"
+  "Language / اللغة":"Language",
+  "البوليصة: إزاي تتسلم؟":"Waybill: how will it be delivered?",
+  "17. البوليصة":"17. Waybill",
+  "توقيع إلكتروني مجاني — مفيش ورق ومفيش عمولة.":"Free e-signature — no paper, no fee.",
+  "قراءة فقط؛ تعديله للحسابات والإدارة":"Read only; Accounts and Management can edit it.",
+  "ورقية من العميل — توصيلها بعمولة":"Paper from the customer — delivered for a fee",
+  "تسليم واتساب":"WhatsApp delivery",
+  "توقيع إلكتروني مجاني":"Free e-signature",
+  "البوليصة ورقية من العميل: بنستلمها ونوصّلها لمكان التسليم، والعمولة تتحسب على العميل حسب الإعدادات — والعنوان: {}":"Paper waybill from the customer: we collect it and deliver it to the unloading point; the fee is charged to the customer as per settings — address: {}",
+  "لو «ورقية من العميل»: بنستلم البوليصة من العميل ونوصّلها، والعمولة عليه، وتكلفة إرسال الورق عليه، وبنبعتله عنوان التفريغ. لو «تسليم واتساب» أو «توقيع إلكتروني مجاني»: مفيش ورق ومفيش تكلفة.":"If “paper from the customer”: we collect the waybill from the customer and deliver it; the fee and the paper delivery cost are on the customer, and we send the unloading address. If “WhatsApp delivery” or “free e-signature”: no paper, no cost."
 };

@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 96143,
+   "ui": 96152,
    "enum": 1
   },
   "counts": {
-   "total": 21710,
+   "total": 21719,
    "error": 2082,
-   "ui": 19511,
+   "ui": 19520,
    "enum": 117
   }
  },
@@ -108815,6 +108815,51 @@
   "ui.96142": {
    "ar": "Language / اللغة",
    "en": "Language",
+   "src": "ui"
+  },
+  "ui.96143": {
+   "ar": "البوليصة: إزاي تتسلم؟",
+   "en": "Waybill: how will it be delivered?",
+   "src": "ui"
+  },
+  "ui.96144": {
+   "ar": "17. البوليصة",
+   "en": "17. Waybill",
+   "src": "ui"
+  },
+  "ui.96145": {
+   "ar": "توقيع إلكتروني مجاني — مفيش ورق ومفيش عمولة.",
+   "en": "Free e-signature — no paper, no fee.",
+   "src": "ui"
+  },
+  "ui.96146": {
+   "ar": "قراءة فقط؛ تعديله للحسابات والإدارة",
+   "en": "Read only; Accounts and Management can edit it.",
+   "src": "ui"
+  },
+  "ui.96147": {
+   "ar": "ورقية من العميل — توصيلها بعمولة",
+   "en": "Paper from the customer — delivered for a fee",
+   "src": "ui"
+  },
+  "ui.96148": {
+   "ar": "تسليم واتساب",
+   "en": "WhatsApp delivery",
+   "src": "ui"
+  },
+  "ui.96149": {
+   "ar": "توقيع إلكتروني مجاني",
+   "en": "Free e-signature",
+   "src": "ui"
+  },
+  "ui.96150": {
+   "ar": "البوليصة ورقية من العميل: بنستلمها ونوصّلها لمكان التسليم، والعمولة تتحسب على العميل حسب الإعدادات — والعنوان: {}",
+   "en": "Paper waybill from the customer: we collect it and deliver it to the unloading point; the fee is charged to the customer as per settings — address: {}",
+   "src": "ui"
+  },
+  "ui.96151": {
+   "ar": "لو «ورقية من العميل»: بنستلم البوليصة من العميل ونوصّلها، والعمولة عليه، وتكلفة إرسال الورق عليه، وبنبعتله عنوان التفريغ. لو «تسليم واتساب» أو «توقيع إلكتروني مجاني»: مفيش ورق ومفيش تكلفة.",
+   "en": "If “paper from the customer”: we collect the waybill from the customer and deliver it; the fee and the paper delivery cost are on the customer, and we send the unloading address. If “WhatsApp delivery” or “free e-signature”: no paper, no cost.",
    "src": "ui"
   }
  }
