@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92149,
+   "ui": 92289,
    "enum": 1
   },
   "counts": {
@@ -88860,6 +88860,706 @@
   "ui.92148": {
    "ar": "لتر/نقلة",
    "en": "litre/trip",
+   "src": "ui"
+  },
+  "ui.92149": {
+   "ar": "جنيه/نقلة",
+   "en": "EGP/trip",
+   "src": "ui"
+  },
+  "ui.92150": {
+   "ar": "مفيش نقلات ولا تعبئات في الفترة دي.",
+   "en": "No trips and no fill-ups in this period.",
+   "src": "ui"
+  },
+  "ui.92151": {
+   "ar": "لكل وكيل: نقلاته في الفترة، ووقود عربياته من كشف الوقود (لتر وجنيه). التعبئة المربوطة برحلة بتتحسب على وكيل الرحلة، والتعبئة من غير رحلة على وكيل العربية. اللي مش لاقي وكيل بيظهر في «بدون وكيل» عشان الإجمالي يطابق كشف الوقود.",
+   "en": "Per agent: their trips in the period, and the fuel of their trucks from the fuel statement (litres and EGP). A fill-up linked to a trip counts against the trip's agent, and a fill-up with no trip against the truck's agent. Anything with no agent appears under «no agent» so the total matches the fuel statement.",
+   "src": "ui"
+  },
+  "ui.92152": {
+   "ar": "تعبئة",
+   "en": "Fill-up",
+   "src": "ui"
+  },
+  "ui.92153": {
+   "ar": "جنيه وقود",
+   "en": "EGP fuel",
+   "src": "ui"
+  },
+  "ui.92154": {
+   "ar": "(${r.in_dist} م)",
+   "en": "(${r.in_dist} m)",
+   "src": "ui"
+  },
+  "ui.92155": {
+   "ar": "· تأخير ${r.late_min} د",
+   "en": "· late ${r.late_min} min",
+   "src": "ui"
+  },
+  "ui.92156": {
+   "ar": "· انصراف مبكر ${r.early_min} د",
+   "en": "· left early ${r.early_min} min",
+   "src": "ui"
+  },
+  "ui.92157": {
+   "ar": "لم يُرفع",
+   "en": "Not uploaded",
+   "src": "ui"
+  },
+  "ui.92158": {
+   "ar": "المستندات المطلوبة في ملفك الوظيفي. الملف بيتحفظ في سجلك وتراجعه الموارد البشرية.",
+   "en": "The documents required in your personnel file. The file is kept on your record and reviewed by HR.",
+   "src": "ui"
+  },
+  "ui.92159": {
+   "ar": "الموظفين المعيّنين: ${d.assign.length}",
+   "en": "Assigned employees: ${d.assign.length}",
+   "src": "ui"
+  },
+  "ui.92160": {
+   "ar": "${Math.max(1, Math.round(f.size / 1024))} ك.ب",
+   "en": "${Math.max(1, Math.round(f.size / 1024))} KB",
+   "src": "ui"
+  },
+  "ui.92161": {
+   "ar": "المُوزّع بيشغّل ${d.roles.length} دور على نبض التطبيق (مفيش cron على الاستضافة). آخر تحديث: ${fmt(d.now)}",
+   "en": "The scheduler runs ${d.roles.length} roles on the app heartbeat (no cron on this host). Last update: ${fmt(d.now)}",
+   "src": "ui"
+  },
+  "ui.92162": {
+   "ar": "آخر تشغيل: ${fmt(r.last_run_at)} · ${r.last_status || 'لسه ماشتغلش'} · ${r.last_ms || 0} مللي · الجاي: ${fmt(r.next)}",
+   "en": "Last run: ${fmt(r.last_run_at)} · ${r.last_status || 'not run yet'} · ${r.last_ms || 0} ms · next: ${fmt(r.next)}",
+   "src": "ui"
+  },
+  "ui.92163": {
+   "ar": "${d.rows.length} عطل مسجل • ${open} مفتوح",
+   "en": "${d.rows.length} recorded faults • ${open} open",
+   "src": "ui"
+  },
+  "ui.92164": {
+   "ar": "${f.name} · ${Math.max(1, Math.round(f.size / 1024))} ك.ب",
+   "en": "${f.name} · ${Math.max(1, Math.round(f.size / 1024))} KB",
+   "src": "ui"
+  },
+  "ui.92165": {
+   "ar": "الحالة: ${a.enabled ? 'شغالة' : 'متوقفة'} • بتحتفظ بآخر ${a.keep_daily || 14} نسخة يومية + ${a.keep_weekly || 8} أسبوعية • نسخ تلقائية على السيرفر: ${a.files || 0}",
+   "en": "Status: ${a.enabled ? 'Running' : 'Stopped'} • keeps the last ${a.keep_daily || 14} daily backups + ${a.keep_weekly || 8} weekly • automatic backups on the server: ${a.files || 0}",
+   "src": "ui"
+  },
+  "ui.92166": {
+   "ar": "• آخر مرة: ${tm(a.last_at)} ${a.last_ok ? '✔ ' + (a.newest || '') : '✘ ' + (a.last_note || '')}",
+   "en": "• last time: ${tm(a.last_at)} ${a.last_ok ? '✔ ' + (a.newest || '') : '✘ ' + (a.last_note || '')}",
+   "src": "ui"
+  },
+  "ui.92167": {
+   "ar": "مفتاح النسخة الليلية: كود ${a.keypair_kid} • بصمة ${a.keypair_fingerprint} • اتولّد ${tm(a.keypair_created_at)}. السيرفر شايف العام بس — الخاص عندك إنت، محفوظ بره السيرفر.",
+   "en": "Nightly backup key: code ${a.keypair_kid} • fingerprint ${a.keypair_fingerprint} • generated ${tm(a.keypair_created_at)}. The server sees the public half only — the private half is yours, stored off the server.",
+   "src": "ui"
+  },
+  "ui.92168": {
+   "ar": "شغّال دلوقتي${st.note ? ': ' + st.note : ''}. الكتابة والدخول متوقفين لغيرك.",
+   "en": "Running now${st.note ? ': ' + st.note : ''}. Writes and sign-in are blocked for everyone else.",
+   "src": "ui"
+  },
+  "ui.92169": {
+   "ar": "منصات كل حساب وآخر دخول لكل منصة",
+   "en": "Each account's platforms and the last sign-in per platform",
+   "src": "ui"
+  },
+  "ui.92170": {
+   "ar": "المنصة من بصمة المتصفح/التطبيق في الجلسة (iOS · Android · Web)، وآخر ظهور لكل منصة على حدة.",
+   "en": "The platform comes from the browser or app fingerprint on the session (iOS · Android · Web), and the last appearance is tracked per platform separately.",
+   "src": "ui"
+  },
+  "ui.92171": {
+   "ar": "جلسات",
+   "en": "Sessions",
+   "src": "ui"
+  },
+  "ui.92172": {
+   "ar": "آخر ظهور",
+   "en": "Last seen",
+   "src": "ui"
+  },
+  "ui.92173": {
+   "ar": "آخر دخول للحساب",
+   "en": "Last account sign-in",
+   "src": "ui"
+  },
+  "ui.92174": {
+   "ar": "مفيش جلسات مسجلة.",
+   "en": "No sessions recorded.",
+   "src": "ui"
+  },
+  "ui.92175": {
+   "ar": "حالة التوثيق والأمان: ${d.ok} من ${d.total} مؤكد",
+   "en": "Verification and security: ${d.ok} of ${d.total} confirmed",
+   "src": "ui"
+  },
+  "ui.92176": {
+   "ar": "المؤكد (${okd.length})",
+   "en": "Confirmed (${okd.length})",
+   "src": "ui"
+  },
+  "ui.92177": {
+   "ar": "${tm(lastOk.ts)} • ${lastOk.name} • ${kb2(lastOk.bytes)} • ${lastOk.place || (lastOk.dest === 'download' ? 'اتنزلت للمتصفح' : 'السيرفر')}",
+   "en": "${tm(lastOk.ts)} • ${lastOk.name} • ${kb2(lastOk.bytes)} • ${lastOk.place || (lastOk.dest === 'download' ? 'downloaded to the browser' : 'the server')}",
+   "src": "ui"
+  },
+  "ui.92178": {
+   "ar": "ملفات الصفحة على هوستنجر (${a.root || ''}) والنظام ما بيقراهاش. وكيل الاستضافة بيرفع هنا: (أ) قائمة هاشات دايمًا، و(ب) ZIP بعد كل نشر للصفحة. الـZIP بيتشفر بكلمة سر النسخة الليلية ويتحفظ آخر ${a.keep_zip || 5} نسخ.",
+   "en": "The page files on Hostinger (${a.root || ''}) and the system does not read them. The hosting agent uploads here: (a) a hash list every time, and (b) a ZIP after every page deploy. The ZIP is encrypted with the nightly backup password and the last ${a.keep_zip || 5} are kept.",
+   "src": "ui"
+  },
+  "ui.92179": {
+   "ar": "${tm(a.hashlist.at)} • ${a.hashlist.files} ملف • ${a.hashlist.note || ''}",
+   "en": "${tm(a.hashlist.at)} • ${a.hashlist.files} files • ${a.hashlist.note || ''}",
+   "src": "ui"
+  },
+  "ui.92180": {
+   "ar": "• ZIP محفوظة: ${a.zips_kept || 0}",
+   "en": "• ZIPs kept: ${a.zips_kept || 0}",
+   "src": "ui"
+  },
+  "ui.92181": {
+   "ar": "كلمة سر صفحة الهبوط متخزنة (مستقلة عن النسخة الليلية) — حطها ${a.pw_set_by ? 'بواسطة ' + a.pw_set_by : ''} ${tm(a.pw_set_at)}.",
+   "en": "The landing page password is stored (separate from the nightly backup) — set ${a.pw_set_by ? 'by ' + a.pw_set_by : ''} ${tm(a.pw_set_at)}.",
+   "src": "ui"
+  },
+  "ui.92182": {
+   "ar": "في مجلد «${sv.folder || '—'}» • الملف ${sv.name} • ${kb2(sv.bytes || 0)} • ${fmtT(sv.at)}${sv.verified ? ' • متحقق منه' : ''}",
+   "en": "In the folder «${sv.folder || '—'}» • file ${sv.name} • ${kb2(sv.bytes || 0)} • ${fmtT(sv.at)}${sv.verified ? ' • verified' : ''}",
+   "src": "ui"
+  },
+  "ui.92183": {
+   "ar": "كلمة السر هذه تشفر النسخة (AES-256). لا توجد طريقة لفتح النسخة بدونها.",
+   "en": "This password encrypts the backup (AES-256). There is no way to open the backup without it.",
+   "src": "ui"
+  },
+  "ui.92184": {
+   "ar": "⚠ نُزل في مجلد التنزيلات. لا يمكن التأكد من مكانه. انقله بنفسك إلى مجلد خاص وامسحه من التنزيلات.",
+   "en": "⚠ Downloaded to the Downloads folder. Its location cannot be confirmed. Move it yourself to a private folder and delete it from Downloads.",
+   "src": "ui"
+  },
+  "ui.92185": {
+   "ar": "التجميد يُنشئ إصدارًا مرقمًا بتاريخه ولقطة بالبنود. أي تجميد أو فك يتطلب قرارًا مرجعيًا وسببًا.",
+   "en": "Freezing creates a numbered version dated to the day plus a snapshot of the items. Any freeze or unfreeze needs a reference decision and a reason.",
+   "src": "ui"
+  },
+  "ui.92186": {
+   "ar": "م${k}: ${phName(k)}",
+   "en": "M${k}: ${phName(k)}",
+   "src": "ui"
+  },
+  "ui.92187": {
+   "ar": "آخر تعديل: ${r.updated_by || '—'} · ${fmtT(r.updated_at)}",
+   "en": "Last edited: ${r.updated_by || '—'} · ${fmtT(r.updated_at)}",
+   "src": "ui"
+  },
+  "ui.92188": {
+   "ar": "الحالة الحالية: ${r.doc_status || 'غير موثق'}",
+   "en": "Current status: ${r.doc_status || 'Not documented'}",
+   "src": "ui"
+  },
+  "ui.92189": {
+   "ar": "· بواسطة ${r.doc_by} · ${fmtT(r.doc_at)}",
+   "en": "· by ${r.doc_by} · ${fmtT(r.doc_at)}",
+   "src": "ui"
+  },
+  "ui.92190": {
+   "ar": "الحالة: ${r.status} • ${r.pct_eff == null ? 0 : r.pct_eff}%",
+   "en": "Status: ${r.status} • ${r.pct_eff == null ? 0 : r.pct_eff}%",
+   "src": "ui"
+  },
+  "ui.92191": {
+   "ar": "المسؤول: ${r.owner} (${r.owner_kind})",
+   "en": "Owner: ${r.owner} (${r.owner_kind})",
+   "src": "ui"
+  },
+  "ui.92192": {
+   "ar": "الحالة: ${r.status} • ${r.pct_eff == null ? 0 : r.pct_eff}% • توثيق: ${r.doc_status || 'غير موثق'}",
+   "en": "Status: ${r.status} • ${r.pct_eff == null ? 0 : r.pct_eff}% • documented: ${r.doc_status || 'Not documented'}",
+   "src": "ui"
+  },
+  "ui.92193": {
+   "ar": "المسؤول: ${r.owner} (${r.owner_kind}) • القسم: ${r.dept || '—'} • ${phName(r.phase)} • الخطة: ${planNameOf(r.plan_id) || '—'}",
+   "en": "Owner: ${r.owner} (${r.owner_kind}) • section: ${r.dept || '—'} • ${phName(r.phase)} • plan: ${planNameOf(r.plan_id) || '—'}",
+   "src": "ui"
+  },
+  "ui.92194": {
+   "ar": "بحث: الاسم أو المسلسل (PL-0017 أو 17) أو المشغل أو الملاحظة",
+   "en": "Search: name or serial (PL-0017 or 17), the owner or the note",
+   "src": "ui"
+  },
+  "ui.92195": {
+   "ar": "${g[1]} — ${gt.n} بند · خلص ${gt.done} من ${gt.live} (${gt.pctDone}%) · متوسط ${gt.pctAvg}%",
+   "en": "${g[1]} — ${gt.n} items · ${gt.done} of ${gt.live} done (${gt.pctDone}%) · average ${gt.pctAvg}%",
+   "src": "ui"
+  },
+  "ui.92196": {
+   "ar": "الأقسام — ${dt.n} بند · خلص ${dt.done} من ${dt.live} (${dt.pctDone}%) · متوسط ${dt.pctAvg}%",
+   "en": "Sections — ${dt.n} items · ${dt.done} of ${dt.live} done (${dt.pctDone}%) · average ${dt.pctAvg}%",
+   "src": "ui"
+  },
+  "ui.92197": {
+   "ar": "محسوبة لايف من حالة البنود: ${t.n} بند${rowsIn.length !== d.rows.length ? ' (بعد الفلتر من ' + d.rows.length + ')' : ''} — خلص ${t.done}، جاري ${t.wip}، جاي ${t.next}، مؤجل ${t.def}. النسبة = خلص ÷ الإجمالي (الملغي خارج النسبة).",
+   "en": "Calculated live from item status: ${t.n} items${rowsIn.length !== d.rows.length ? ' (after filtering from ' + d.rows.length + ')' : ''} — done ${t.done}, in progress ${t.wip}, next ${t.next}, deferred ${t.def}. The percentage = done ÷ total (cancelled items are outside the percentage).",
+   "src": "ui"
+  },
+  "ui.92198": {
+   "ar": "مستندات القسم (${cur.docs.n}): ${stTxt(cur.docs.status_counts)} • نسبة المستندات ${cur.docs.pct}%",
+   "en": "Section documents (${cur.docs.n}): ${stTxt(cur.docs.status_counts)} • documents ratio ${cur.docs.pct}%",
+   "src": "ui"
+  },
+  "ui.92199": {
+   "ar": "${ph.no ? 'م' + ph.no + ': ' : ''}${ph.name} (${ph.n}) · ${ph.pct}%",
+   "en": "${ph.no ? 'M' + ph.no + ': ' : ''}${ph.name} (${ph.n}) · ${ph.pct}%",
+   "src": "ui"
+  },
+  "ui.92200": {
+   "ar": "كل الشغالين (${prow.length})",
+   "en": "All active (${prow.length})",
+   "src": "ui"
+  },
+  "ui.92201": {
+   "ar": "جاري (${by('wip').length})",
+   "en": "In progress (${by('wip').length})",
+   "src": "ui"
+  },
+  "ui.92202": {
+   "ar": "جاي (${by('next').length}) — مرتب بالأولوية",
+   "en": "Next (${by('next').length}) — sorted by priority",
+   "src": "ui"
+  },
+  "ui.92203": {
+   "ar": "خلص (${by('done').length})، ومنهم بدون إثبات ${noProof.length}",
+   "en": "Done (${by('done').length}), of which ${noProof.length} without proof",
+   "src": "ui"
+  },
+  "ui.92204": {
+   "ar": "مؤجل (${by('def').length})",
+   "en": "Deferred (${by('def').length})",
+   "src": "ui"
+  },
+  "ui.92205": {
+   "ar": "نسبة التنفيذ الإجمالية${dp ? ' (' + d.roles[dp] + ')' : ''}:",
+   "en": "Overall completion${dp ? ' (' + d.roles[dp] + ')' : ''}:",
+   "src": "ui"
+  },
+  "ui.92206": {
+   "ar": "الكل (${d.rows.filter(r => !dp || r.role === dp).length})",
+   "en": "All (${d.rows.filter(r => !dp || r.role === dp).length})",
+   "src": "ui"
+  },
+  "ui.92207": {
+   "ar": "ملفات${r.files ? ' (' + r.files + ')' : ''}",
+   "en": "Files${r.files ? ' (' + r.files + ')' : ''}",
+   "src": "ui"
+  },
+  "ui.92208": {
+   "ar": "القرارات المتخذة: ${deptName}",
+   "en": "Decisions taken: ${deptName}",
+   "src": "ui"
+  },
+  "ui.92209": {
+   "ar": "⚠ ${late.length} قرار متأخر عن تاريخ استحقاقه:",
+   "en": "⚠ ${late.length} decisions past their due date:",
+   "src": "ui"
+  },
+  "ui.92210": {
+   "ar": "${r.title.slice(0, 40)} — ${r.owner || 'بدون مسؤول'} (${r.due_on})",
+   "en": "${r.title.slice(0, 40)} — ${r.owner || 'no owner'} (${r.due_on})",
+   "src": "ui"
+  },
+  "ui.92211": {
+   "ar": "و${late.length - 5} كمان",
+   "en": "and ${late.length - 5} more",
+   "src": "ui"
+  },
+  "ui.92212": {
+   "ar": "ترحيل مرتب ${r.name} عن شهر ${ui.month}؟ الصافي ${money2(r.net)}",
+   "en": "Post the salary of ${r.name} for ${ui.month}? Net ${money2(r.net)}",
+   "src": "ui"
+  },
+  "ui.92213": {
+   "ar": "${x.username} (${x.role_name}${x.active ? '' : ' — معطّل'})",
+   "en": "${x.username} (${x.role_name}${x.active ? '' : ' — disabled'})",
+   "src": "ui"
+  },
+  "ui.92214": {
+   "ar": "(${(v.comm_ops || []).length} رحلة)",
+   "en": "(${(v.comm_ops || []).length} trips)",
+   "src": "ui"
+  },
+  "ui.92215": {
+   "ar": "(${v.unpaid_days} يوم × ${money2(round2u(v.salary / 30))})",
+   "en": "(${v.unpaid_days} days × ${money2(round2u(v.salary / 30))})",
+   "src": "ui"
+  },
+  "ui.92216": {
+   "ar": "ترحيل مرتب ${e.name} عن شهر ${ui.month}؟ الصافي ${money2(c.net)}. بعد الترحيل الأرقام والمؤثرات بتتقفل.",
+   "en": "Post the salary of ${e.name} for ${ui.month}? Net ${money2(c.net)}. After posting, the numbers and effects are locked.",
+   "src": "ui"
+  },
+  "ui.92217": {
+   "ar": "حذف ${a.kind} ${money2(a.amount)}؟",
+   "en": "Delete ${a.kind} ${money2(a.amount)}?",
+   "src": "ui"
+  },
+  "ui.92218": {
+   "ar": "بوابة التحميل قبل الدفع",
+   "en": "The loading gate before payment",
+   "src": "ui"
+  },
+  "ui.92219": {
+   "ar": "منع — مفيش تحميل قبل الدفع",
+   "en": "Blocked — no loading before payment",
+   "src": "ui"
+  },
+  "ui.92220": {
+   "ar": "القاعدة: مفيش تحميل بضاعة قبل ما مستحق مرحلة الوصول (العربون + عند الوصول) يتحقق من التحصيل المعتمد على النقلة. الاستثناء لمسؤول مالي بسبب مكتوب ومسجّل باسمه. الافتراضي منع، ومفيش أي خصم أو حركة فلوس من البوابة.",
+   "en": "The rule: no cargo is loaded before the arrival-stage dues (deposit + on arrival) are verified from the approved collection on the trip. The exception is for a finance officer with a written reason recorded under their name. The default is block, and no discount or money movement happens from the gate.",
+   "src": "ui"
+  },
+  "ui.92221": {
+   "ar": "فاتورة وقت التعاقد + قيد لكل سداد",
+   "en": "An invoice at contracting + an entry for each payment",
+   "src": "ui"
+  },
+  "ui.92222": {
+   "ar": "فاتورة واحدة بالإجمالي وقت التعاقد، وبعدها قيد عند كل سداد. (الافتراضي)",
+   "en": "A single invoice for the total at contracting, then an entry on each payment. (Default)",
+   "src": "ui"
+  },
+  "ui.92223": {
+   "ar": "قيد عند كل سداد بس",
+   "en": "An entry on each payment only",
+   "src": "ui"
+  },
+  "ui.92224": {
+   "ar": "مفيش فاتورة، وقيد عند كل سداد.",
+   "en": "No invoice, and an entry on each payment.",
+   "src": "ui"
+  },
+  "ui.92225": {
+   "ar": "قيد عند الاستحقاق + قيد عند السداد",
+   "en": "An entry at each due date + an entry at payment",
+   "src": "ui"
+  },
+  "ui.92226": {
+   "ar": "قيد عند كل استحقاق وقيد عند كل سداد.",
+   "en": "An entry at every due date and an entry at every payment.",
+   "src": "ui"
+  },
+  "ui.92227": {
+   "ar": "مفيش أي قيود",
+   "en": "No entries at all",
+   "src": "ui"
+  },
+  "ui.92228": {
+   "ar": "مفيش أي قيود من الخطط — للطوارئ فقط.",
+   "en": "No entries from plans — for emergencies only.",
+   "src": "ui"
+  },
+  "ui.92229": {
+   "ar": "طريقة قيود التقسيط",
+   "en": "Installment entry method",
+   "src": "ui"
+  },
+  "ui.92230": {
+   "ar": "طريقة قيود التقسيط (install_ledger_mode)",
+   "en": "Installment entry method (install_ledger_mode)",
+   "src": "ui"
+  },
+  "ui.92231": {
+   "ar": "بيأثر على الخطط الجديدة بس — القيود القديمة اللي اتولدت خلاص ما بتتلمسش. كل تغيير بيتسجل في سجل التدقيق.",
+   "en": "It affects new plans only — old entries already generated are untouched. Every change is written to the audit log.",
+   "src": "ui"
+  },
+  "ui.92232": {
+   "ar": "إجبارية صور العربية والمقطورة قبل الاعتماد",
+   "en": "Require truck and trailer photos before approval",
+   "src": "ui"
+  },
+  "ui.92233": {
+   "ar": "مقفولة افتراضيًا. لما تتفعّل: مفيش اعتماد لعربية أو مقطورة وصورها الخمس زوايا ناقصة — الصور تتسجل من شاشة «صور العربية»، والأدمن بس يتجاوز بسبب مكتوب.",
+   "en": "Off by default. When it is on: no truck or trailer is approved while its five-corner photos are missing — photos are recorded from the «Truck photos» screen, and only the admin can override with a written reason.",
+   "src": "ui"
+  },
+  "ui.92234": {
+   "ar": "${l}: اكتب رقم (الخانة لا تُترك فارغة)",
+   "en": "${l}: enter a number (this field cannot be left empty)",
+   "src": "ui"
+  },
+  "ui.92235": {
+   "ar": "مفتاح تصدير الشيت",
+   "en": "Sheet export key",
+   "src": "ui"
+  },
+  "ui.92236": {
+   "ar": "بيتحمّل...",
+   "en": "Loading...",
+   "src": "ui"
+  },
+  "ui.92237": {
+   "ar": "المفتاح بقاله",
+   "en": "The key is",
+   "src": "ui"
+  },
+  "ui.92238": {
+   "ar": "يوم — دوّره",
+   "en": "days old — rotate it",
+   "src": "ui"
+  },
+  "ui.92239": {
+   "ar": "مفيش مفاتيح إشعارات مسجلة لسه.",
+   "en": "No notification keys recorded yet.",
+   "src": "ui"
+  },
+  "ui.92240": {
+   "ar": "نوع الإشعار",
+   "en": "Notification type",
+   "src": "ui"
+  },
+  "ui.92241": {
+   "ar": "الإشعارات — مواعيد الصمت وأولوياتها وواتساب",
+   "en": "Notifications — quiet hours, priorities and WhatsApp",
+   "src": "ui"
+  },
+  "ui.92242": {
+   "ar": "مواعيد الصمت (منع الإزعاج)",
+   "en": "Quiet hours (do not disturb)",
+   "src": "ui"
+  },
+  "ui.92243": {
+   "ar": "خلال الفترة دي الإشعارات بتتأجل مش بتتلغي.",
+   "en": "During this window notifications are postponed, not cancelled.",
+   "src": "ui"
+  },
+  "ui.92244": {
+   "ar": "إشعارات واتساب",
+   "en": "WhatsApp notifications",
+   "src": "ui"
+  },
+  "ui.92245": {
+   "ar": "المزوّد",
+   "en": "Provider",
+   "src": "ui"
+  },
+  "ui.92246": {
+   "ar": "الـendpoint",
+   "en": "Endpoint",
+   "src": "ui"
+  },
+  "ui.92247": {
+   "ar": "رقم المُرسل",
+   "en": "Sender number",
+   "src": "ui"
+  },
+  "ui.92248": {
+   "ar": "المفتاح/التوكن",
+   "en": "Key / token",
+   "src": "ui"
+  },
+  "ui.92249": {
+   "ar": "أولويات الإشعار",
+   "en": "Notification priorities",
+   "src": "ui"
+  },
+  "ui.92250": {
+   "ar": "كل نوع إشعار واختيار أولويته. المفاتيح دي جاية من إشعارات فعلية اتبعتت — اللي من غير أولوية ظاهر هنا كمان.",
+   "en": "Every notification type and its priority. These keys come from notifications that were actually sent — ones with no priority show here too.",
+   "src": "ui"
+  },
+  "ui.92251": {
+   "ar": "حفظ الإشعارات",
+   "en": "Save notifications",
+   "src": "ui"
+  },
+  "ui.92252": {
+   "ar": "توكن التأكيد",
+   "en": "Confirmation token",
+   "src": "ui"
+  },
+  "ui.92253": {
+   "ar": "جداول التشغيل:",
+   "en": "Operational tables:",
+   "src": "ui"
+  },
+  "ui.92254": {
+   "ar": "· صفوف هتتمسح:",
+   "en": "· rows to be deleted:",
+   "src": "ui"
+  },
+  "ui.92255": {
+   "ar": "· صفوف مرجعية بتفضل:",
+   "en": "· reference rows kept:",
+   "src": "ui"
+  },
+  "ui.92256": {
+   "ar": "جداول غير محسومة:",
+   "en": "Undecided tables:",
+   "src": "ui"
+  },
+  "ui.92257": {
+   "ar": "صفّر بيانات التشغيل",
+   "en": "Reset operations data",
+   "src": "ui"
+  },
+  "ui.92258": {
+   "ar": "تصفير بيانات التشغيل",
+   "en": "Resetting operations data",
+   "src": "ui"
+  },
+  "ui.92259": {
+   "ar": "بيبدأ التشغيل من الصفر (نقلات وطلبات) مع الاحتفاظ بالبيانات المرجعية. نسخة احتياطية وتصدير بيحصلوا قبل أي حذف، ولو أي واحد فيهم فشل مفيش مسح.",
+   "en": "Operations start from zero (trips and requests) while reference data is kept. A backup and export run before any deletion, and if either fails nothing is deleted.",
+   "src": "ui"
+  },
+  "ui.92260": {
+   "ar": "طابور واتساب الوكلاء",
+   "en": "Agent WhatsApp queue",
+   "src": "ui"
+  },
+  "ui.92261": {
+   "ar": "السقف في الساعة",
+   "en": "Hourly cap",
+   "src": "ui"
+  },
+  "ui.92262": {
+   "ar": "اتبعت في آخر ساعة",
+   "en": "Sent in the last hour",
+   "src": "ui"
+  },
+  "ui.92263": {
+   "ar": "في الطابور",
+   "en": "In the queue",
+   "src": "ui"
+  },
+  "ui.92264": {
+   "ar": "شغال — هيقفل لوحده خلال ${mins} دقيقة تقريبًا (آخر تفعيل: ${cur.granted_by || ''}).",
+   "en": "Running — it closes by itself in about ${mins} minutes (last activated: ${cur.granted_by || ''}).",
+   "src": "ui"
+  },
+  "ui.92265": {
+   "ar": "إقرار العميل على العهدة (بوابة التحرك من التحميل)",
+   "en": "Client acknowledgement of custody (the departure gate after loading)",
+   "src": "ui"
+  },
+  "ui.92266": {
+   "ar": "المسار الافتراضي مؤقت لحد قرار محمد (القرار ٧): إلكتروني من التطبيق، والعميل أو المفوَّض. لما تقرر، اختار من تحت واضغط حفظ — والاختيار ده بيقفل السؤال.",
+   "en": "The default path is temporary until Mohamed's decision (decision 7): electronic from the app, by the client or their delegate. When it is decided, choose below and press save — that choice closes the question.",
+   "src": "ui"
+  },
+  "ui.92267": {
+   "ar": "إقرار العميل شرط خامس لبوابة التحرك من التحميل",
+   "en": "Client acknowledgement is a fifth condition for the departure gate after loading",
+   "src": "ui"
+  },
+  "ui.92268": {
+   "ar": "المسارين مبنيين وشغالين: الإلكتروني من تطبيق العميل، والورقي بيتسجل من شاشة النقلة برقم المستند الموقع. الشرط الخامس بيمنع «في الطريق» قبل ما الطرفين يقرّوا.",
+   "en": "Both paths are built and working: the electronic one from the client app, and the paper one recorded from the trip screen with the signed document number. The fifth condition blocks «in transit» until both parties acknowledge.",
+   "src": "ui"
+  },
+  "ui.92269": {
+   "ar": "آخر نسخة ليلية ناجحة على السيرفر:",
+   "en": "Last successful nightly backup on the server:",
+   "src": "ui"
+  },
+  "ui.92270": {
+   "ar": "• من ${st.fresh_hours} ساعة",
+   "en": "• ${st.fresh_hours} hours old",
+   "src": "ui"
+  },
+  "ui.92271": {
+   "ar": "• المرفقات: ${st.files}",
+   "en": "• attachments: ${st.files}",
+   "src": "ui"
+  },
+  "ui.92272": {
+   "ar": "(باقي ${st.missing} للمرة الجاية)",
+   "en": "(${st.missing} remaining for next time)",
+   "src": "ui"
+  },
+  "ui.92273": {
+   "ar": "المنحة بتدول ${d.days} يوم افتراضيًا وتنتهي تلقائيًا، وبتتسجل في سجل التدقيق. الأقسام المعلّمة «للمالك فقط» لا تُمنح أبدًا (قرار المالك).",
+   "en": "The grant lasts ${d.days} days by default and expires automatically, and is written to the audit log. Sections marked «owner only» are never granted (owner decision).",
+   "src": "ui"
+  },
+  "ui.92274": {
+   "ar": "لا توجد حسابات غير حساب المالك حاليًا. بمجرد إضافة حساب سيظهر هنا.",
+   "en": "There are no accounts other than the owner's right now. As soon as an account is added it appears here.",
+   "src": "ui"
+  },
+  "ui.92275": {
+   "ar": "دور غير أدمن — المنحة تُسجَّل ولا تُفعَّل",
+   "en": "Non-admin role — the grant is recorded but not activated",
+   "src": "ui"
+  },
+  "ui.92276": {
+   "ar": "سحب منحة «${sc.label}» من ${a.name}؟",
+   "en": "Withdraw the «${sc.label}» grant from ${a.name}?",
+   "src": "ui"
+  },
+  "ui.92277": {
+   "ar": "منح «${sc.label}» للأدمن ${a.name} لمدة ${d.days} يوم؟",
+   "en": "Grant «${sc.label}» to the admin ${a.name} for ${d.days} days?",
+   "src": "ui"
+  },
+  "ui.92278": {
+   "ar": "حساب الشريك يتعمل من شاشة المستخدمين بدور «شريك الشركة»، ومن هنا بتحددله كل شاشة: بدون / مشاهدة / إدارة. الأرقام الحساسة بنود منفصلة، والإدارة المالية بمنح لوحدها. كل حفظ بيجدد المنحة ${d.days} يوم من تاريخه، وبعدها الدخول يتقفل تلقائيًا لحد التجديد. زر الإيقاف يقفل الحساب وجلساته فورًا.",
+   "en": "A partner account is created from the users screen with the «company partner» role, and here you set each screen for it: none / view / manage. Sensitive figures are separate items, and finance management is granted on its own. Every save renews the grant for ${d.days} days from that date, and after that sign-in closes automatically until renewal. The stop button closes the account and its sessions immediately.",
+   "src": "ui"
+  },
+  "ui.92279": {
+   "ar": "شغال — يتبقى ${pt.days_left} يوم",
+   "en": "Active — ${pt.days_left} days left",
+   "src": "ui"
+  },
+  "ui.92280": {
+   "ar": "حفظ صلاحيات الشريك ${pt.name}؟ الحفظ يجدد المنحة ${d.days} يوم",
+   "en": "Save the partner permissions for ${pt.name}? Saving renews the grant for ${d.days} days",
+   "src": "ui"
+  },
+  "ui.92281": {
+   "ar": "إيقاف الشريك ${pt.name} فورًا؟ جلساته المفتوحة هتتقفل",
+   "en": "Suspend the partner ${pt.name} immediately? Their open sessions will be closed",
+   "src": "ui"
+  },
+  "ui.92282": {
+   "ar": "أرقام الشركة (الإيراد وصافي الربح) محتاجة منحة «الأرباح والهوامش» من المالك.",
+   "en": "Company figures (revenue and net profit) need the «Profits and margins» grant from the owner.",
+   "src": "ui"
+  },
+  "ui.92283": {
+   "ar": "أرقام الشركة لشهر",
+   "en": "Company figures for",
+   "src": "ui"
+  },
+  "ui.92284": {
+   "ar": ": إيراد",
+   "en": ": revenue",
+   "src": "ui"
+  },
+  "ui.92285": {
+   "ar": "— صافي ربح",
+   "en": "— net profit",
+   "src": "ui"
+  },
+  "ui.92286": {
+   "ar": "تبادل بياناتي",
+   "en": "Share my data",
+   "src": "ui"
+  },
+  "ui.92287": {
+   "ar": "تصدير بياناتي (CSV)",
+   "en": "Export my data (CSV)",
+   "src": "ui"
+  },
+  "ui.92288": {
+   "ar": "ملف فيه حصتي ونصيبي من أرباح الشهر وتوزيعاتي ومستحقاتي وأدائي — يفتح على إكسل، ومنه تقدر تبعته للمحاسب أو للمراجع.",
+   "en": "A file with my share and portion of the month's profits, my distributions, my dues and my performance — it opens in Excel, and from there you can send it to your accountant or auditor.",
    "src": "ui"
   }
  }
