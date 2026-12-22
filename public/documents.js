@@ -364,7 +364,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
     // العدّاد بيقول الحقيقة: «١٢٠ / ٥٠٠» لما فيه باقي مش محمّل، و«٥٠٠» لما كله محمّل
     function paintStats(d) {
       const shown = (d.rows || []).length;
-      stats.textContent = `${shown < d.total ? shown + ' / ' + d.total : d.total} ${T('مستند')}${d.total_size ? ' • ' + fmtSize(d.total_size) : ''}${st.q || st.type || st.from || st.to || st.fav || st.tag || st.section ? ' ' + T('(نتيجة الفلتر)') : ''}${d.favorites ? ' • ' + d.favorites + ' ' + T('في المفضلة') : ''}`;
+      stats.textContent = `${shown < d.total ? shown + ' ' + T('من') + ' ' + d.total : d.total} ${T('مستند')}${d.total_size ? ' • ' + fmtSize(d.total_size) : ''}${st.q || st.type || st.from || st.to || st.fav || st.tag || st.section ? ' ' + T('(نتيجة الفلتر)') : ''}${d.favorites ? ' • ' + d.favorites + ' ' + T('في المفضلة') : ''}`;
     }
 
     async function load() {
@@ -475,7 +475,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
       const appendMore = () => {
         const shown = (d.rows || []).length;
         if (!(shown < d.total)) return;
-        body.append(el('button', { class: 'btn', style: 'margin:18px auto 6px;display:block', onclick: loadMore }, `${T('المزيد')} (${shown} / ${d.total})`));
+        body.append(el('button', { class: 'btn', style: 'margin:18px auto 6px;display:block', onclick: loadMore }, `${T('المزيد')} — ${shown} ${T('من')} ${d.total}`));
       };
       const filtering = !!(st.q || st.type || st.from || st.to || st.section || st.review);
       if (filtering) {
