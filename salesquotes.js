@@ -500,7 +500,8 @@ const caps = (u) => READ.includes(u.role) ? { write: WRITE.includes(u.role) } : 
 // بند 492 (2026-12-17): حارس السعر اليدوي — ممنوع خصم تحت القاع إلا للتنفيذي أو المالك، وبسبب مكتوب بيتسجل في التدقيق
 const OVERRIDE_ROLES = ['executive'];
 function manualPriceGuard(q, price, u, reason) {
-  let r; try { r = gateCheck(q); } catch (e) { return { ok: true, code: 'GATE_ERROR', message: String((e && e.message) || e) }; }
+  // 2026-12-22 (أمر main): فشل الحارس = رفض السعر، مش سماح — كان بيرجّع ok:true فيعدّي سعر تحت القاع.
+  let r; try { r = gateCheck(q); } catch (e) { return { ok: false, code: 'GATE_ERROR', message: 'حارس السعر اليدوي مش قادر يتحقق من القاع (' + String((e && e.message) || e) + ') — السعر مش هيتحفظ.' }; }
   const b = ((r && r.blocks) || []).filter((x) => ['BELOW_FLOOR', 'BELOW_FINAL', 'BELOW_ADMIN'].includes(x.code));
   if (!b.length) return { ok: true };
   const m = b[0];
