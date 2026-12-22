@@ -13,9 +13,11 @@ const tw = read('twoway.js'), app = read('public/app.js'), srv = read('server.js
 
 // ١) الكيان والقواعد
 ok(tw.indexOf('CREATE TABLE IF NOT EXISTS trip_ratings') > 0, 'جدول trip_ratings موجود');
-ok(/const EDIT_HOURS = 48/.test(tw), 'التعديل ٤٨ ساعة من أول إرسال');
+// TEST-EDIT-CITES-DECISION: UJ-TWOWAY-FINAL — ٤٨ ساعة كانت القاعدة القديمة؛ القرار ألغاها:
+//   التقييم نهائي بعد التسليم (twoway.js:15 EDIT_HOURS = 0). التيست كان بيقيس القاعدة الملغية.
+ok(/const EDIT_HOURS = 0\b/.test(tw), 'التقييم نهائي: EDIT_HOURS = 0 (مفيش نافذة تعديل)');
 ok(/WINDOW_DAYS/.test(tw), 'مدة فتح التقييم (١٤ يوم) معرّفة');
-ok(tw.indexOf("if (prev && (Date.now() - Date.parse(prev.created_at || '') > EDIT_HOURS") > 0, 'التعديل بعد ٤٨ ساعة = 400');
+ok(/if \(prev\)[^\n]*RATING_FINAL/.test(tw) || /e\.code = 'RATING_FINAL'/.test(tw), 'أي محاولة تعديل بعد الإرسال = مرفوضة RATING_FINAL');
 
 // ٢) الراوتين
 ok(tw.indexOf("if (method === 'GET' && p[1] === 'trip')") > 0, 'GET /api/twoway/trip موجود');
