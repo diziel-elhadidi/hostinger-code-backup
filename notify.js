@@ -486,7 +486,9 @@ const safe = (fn, meta) => {
   try { return fn(); }
   catch (e) {
     console.error('notify:', e && e.message);
-    try { require('./notifyfail').record(meta || { module: 'notify.safe' }, e); } catch (x) { }
+    // 2026-12-22 (أمر main): الفشل يتسجل بالقسم والمرجع والمستلمين — مش صف مجهول. القسم الافتراضي «الأمن والـIT».
+    const _m = Object.assign({ module: 'notify.safe', dept: 'الأمن والـIT', ref: (e && e.ref) || null }, meta || {});
+    try { require('./notifyfail').record(_m, e); } catch (x) { }
     return 0;
   }
 };   // الإشعار لا يوقّع العملية التي طلبته

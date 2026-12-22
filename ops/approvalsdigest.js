@@ -21,7 +21,10 @@ function pendingByEntity(D) {
   const rows = [];
   for (const e of ents) {
     try {
-      const r = D.db.prepare('SELECT COUNT(*) c, MIN(created_at) oldest FROM "' + e + '" WHERE approval=?').get(PENDING);
+      // 2026-12-22 (أمر main): صفوف التيست مش موافقات حقيقية — متتحسبش في الملخص
+      const _cols = D.db.prepare('PRAGMA table_info("' + e + '")').all().map((c) => c.name);
+      const _testFilter = _cols.indexOf('is_test') >= 0 ? " AND COALESCE(TRIM(CAST(is_test AS TEXT)),'') NOT IN ('1','1.0','true')" : '';
+      const r = D.db.prepare('SELECT COUNT(*) c, MIN(created_at) oldest FROM "' + e + '" WHERE approval=?' + _testFilter).get(PENDING);
       const n = Number((r && r.c) || 0);
       if (n) rows.push({ entity: e, label: labelOf(M, e), count: n, oldest: (r && r.oldest) || null });
     } catch (x) { /* كيان مش موجود في القاعدة */ }
