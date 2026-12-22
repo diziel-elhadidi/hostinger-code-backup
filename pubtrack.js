@@ -26,15 +26,25 @@ const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 try { const cols = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name)); if (!cols.has('track_no')) D.db.exec('ALTER TABLE operations ADD COLUMN track_no TEXT'); } catch (e) { if (!/duplicate column/i.test(String(e.message))) throw e; }
 try { D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ix_ops_track_no ON operations(track_no) WHERE track_no IS NOT NULL'); } catch (e) { if (!/already exists/i.test(String(e.message))) throw e; }
 const newTrackNo = () => 'DZ' + Array.from(crypto.randomBytes(10)).map((b) => ALPHA[b % ALPHA.length]).join('');
+function _opTrackRow(code) {
+  // 2026-12-22: الرقم بيتخزن على العرض لو موجود، وإلا على النقلة نفسها — قبل كده UPDATE على صفر صفوف
+  // كان بيرجّع رقم مش متخزن أصلًا: الرقم بيتغير كل نداء واللينك اللي بيتبعت للعميل بيرد ٤٠٤.
+  try { return D.db.prepare('SELECT o.code, o.track_no AS op_track, f.track_no AS offer_track FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(code)); } catch (e) { return null; }
+}
 function ensureTrackNo(opCode) {
   const code = String(opCode || ''); if (!code) return null;
-  // 2026-12-21: track_no على العرض (offers) مش على العملية — القراءة والكتابة الاتنين كانوا بيرموا
-  // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
-  const row = (() => { try { return D.db.prepare('SELECT f.track_no FROM operations o JOIN offers f ON f.code=o.offer WHERE o.code=?').get(code); } catch (e) { return { track_no: null, err: String(e.message) }; } })();
-  if (row && row.track_no) return row.track_no;
+  const row = _opTrackRow(code);
+  if (row) { const ex = row.offer_track || row.op_track; if (ex) return ex; }
   for (let i = 0; i < 8; i++) {
     const no = newTrackNo();
-    try { D.db.prepare('UPDATE offers SET track_no=? WHERE code=(SELECT offer FROM operations WHERE code=?)').run(no, code); return no; } catch (e) { if (!/UNIQUE/i.test(String(e.message))) return null; }
+    let ch = 0;
+    try { ch = Number(D.db.prepare('UPDATE offers SET track_no=? WHERE code=(SELECT offer FROM operations WHERE code=?)').run(no, code).changes) || 0; }
+    catch (e) { if (/UNIQUE/i.test(String(e.message))) continue; ch = 0; }
+    if (!ch) {
+      try { ch = Number(D.db.prepare('UPDATE operations SET track_no=? WHERE code=?').run(no, code).changes) || 0; }
+      catch (e) { if (/UNIQUE/i.test(String(e.message))) continue; ch = 0; }
+    }
+    if (ch) return no;
   }
   return null;
 }
@@ -42,7 +52,7 @@ function byTrackNo(no) {
   const t = String(no || '').trim().toUpperCase();
   if (!/^DZ[A-Z0-9]{10}$/.test(t)) return null;
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
-  try { return D.db.prepare('SELECT o.* FROM operations o JOIN offers f ON f.code=o.offer WHERE UPPER(f.track_no)=?').get(t) || null; } catch (e) { return { err: String(e.message) }; }
+  try { return D.db.prepare('SELECT o.* FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE UPPER(f.track_no)=? OR UPPER(o.track_no)=?').get(t, t) || null; } catch (e) { return { err: String(e.message) }; }
 }
 
 function payload(token) {
@@ -56,7 +66,7 @@ function payload(token) {
   const remaining_km = last && dest ? hav(last.lat, last.lng, dest.lat, dest.lng) : null;
   const eta_minutes = remaining_km != null ? Math.max(1, Math.round((remaining_km / 50) * 60)) : null;   // ٥٠ كم/س متوسط تشغيلي
   const out = {
-    track_no: o0.track_no,
+    track_no: String(token || '').trim().toUpperCase(),
     code: o.code,
     status: o.status || '',
     stage: STAGE[String(o.status || '')] || '',

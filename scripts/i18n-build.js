@@ -153,6 +153,8 @@ function webBuild(catalog) {
     if (!e.ar || !e.en) continue;
     if (e.src === 'enum') continue;
     rows.push('  ' + JSON.stringify(e.ar) + ':' + JSON.stringify(e.en));
+    // مفاتيح صريحة (dash.* · ctx:*) — الشاشات اللي بتنادي بالمفتاح مش بالنص العربي
+    if (e.key) rows.push('  ' + JSON.stringify(e.key) + ':' + JSON.stringify(e.en));
   }
   lines.push(rows.join(',\n'));
   lines.push('};');

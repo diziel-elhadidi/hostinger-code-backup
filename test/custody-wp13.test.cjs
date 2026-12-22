@@ -184,7 +184,28 @@ function cond(g, key) { return (g.conditions || []).find((x) => x.key === key) |
   const por = fs.readFileSync(path.join(repo, 'portal.js'), 'utf8');
   const srv = fs.readFileSync(path.join(repo, 'server.js'), 'utf8');
   const app = fs.readFileSync(path.join(repo, 'public', 'app.js'), 'utf8');
-  ok('driver.js بيستخدم CF.gate في بوابة «في الطريق»', /to === 'في الطريق'\)\s*\{\s*const _g = CF\.gate/.test(drv));
+  // 2026-12-22 (الدمج): الفرع زاد حاجز إقرار العهدة (custodyack.bothOk) جوه نفس بلوك «في الطريق» وقبل بوابة CF.gate.
+  // الحماية زادت مش قلت — فالافتراض القديم (إن النداء جاي مباشرة بعد القوس) بقى غلط ومش بيقيس السلوك.
+  // التوقع الجديد: تلات تأكيدات منفصلة على نفس البلوك، مش مسافة بين نصين.
+  const blockOf = (src, marker) => {
+    const at = src.indexOf(marker);
+    if (at < 0) return null;
+    const open = src.indexOf('{', at);
+    if (open < 0) return null;
+    let depth = 0;
+    for (let i = open; i < src.length; i++) {
+      if (src[i] === '{') depth++;
+      else if (src[i] === '}') { depth--; if (depth === 0) return src.slice(open, i + 1); }
+    }
+    return null;
+  };
+  const trip = blockOf(drv, "to === 'في الطريق'");
+  const gIdx = trip ? trip.search(/CF\.gate\s*\(/) : -1;
+  const bIdx = trip ? trip.search(/\.bothOk\s*\(/) : -1;
+  ok('driver.js: بلوك «في الطريق» موجود', !!trip);
+  ok('driver.js: CF.gate بتتنادى جوّه بلوك «في الطريق»', gIdx >= 0);
+  ok('driver.js: فحص إقرار العهدة (bothOk) موجود وقبل البوابة', bIdx >= 0 && gIdx >= 0 && bIdx < gIdx);
+  ok('driver.js: نداء CF.gate(cur.code) نفسه لسه موجود', /CF\.gate\(\s*cur\.code\s*\)/.test(drv));
   ok('driver.js بيسجل إقرار السواق في custody_acks', /CF\.recordDriverAck\(/.test(drv));
   ok('stages.js بيحرس مرحلة التحرك للتسليم (١٠) بنفس البوابة', /NUM\.MOVE_UNLOAD\)\s*\{\s*const _g = require\('\.\/custodyflow'\)\.gate/.test(stg));
   ok('portal.js بيعرض حالة العهدة للعميل وبيستقبل إقراره', /custody_state/.test(por) && /custody-ack/.test(por));

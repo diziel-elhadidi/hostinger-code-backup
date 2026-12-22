@@ -12,6 +12,7 @@
 // الراوتات: /api/portal/plans/* — بتتسجل في portal.js بسطر واحد، ونفس نمط reqquote.js.
 
 const crypto = require('node:crypto');
+const RT = require('./reftariff');   // UJ-REF-TARIFF: تعريفة مرادكو المعتمدة (١١ وجهة · فرش ٣٠ طن من الصالحية الجديدة)
 
 const FREQ = ['مرة واحدة', 'كل أسبوع', 'كل أسبوعين', 'كل شهر'];
 const STATUS = { DRAFT: 'مسودة', PRICED: 'متسعّرة', USED: 'مستخدمة', LOCKED: 'مقفلة', CANCELLED: 'ملغاة' };
@@ -78,6 +79,7 @@ function create(opts) {
       notes TEXT,
       status TEXT NOT NULL,
       est_price REAL, est_per_ton REAL, est_km REAL, est_cur TEXT, est_at TEXT, est_note TEXT,
+      indicative_min INTEGER, indicative_max INTEGER,
       share_token TEXT UNIQUE,
       locked INTEGER NOT NULL DEFAULT 0,
       parent_id INTEGER,
@@ -94,6 +96,7 @@ function create(opts) {
         ['pallets', 'INTEGER'], ['trucks_count', 'INTEGER DEFAULT 1'], ['frequency', "TEXT NOT NULL DEFAULT 'مرة واحدة'"],
         ['next_date', 'TEXT'], ['end_date', 'TEXT'], ['permit_req', 'TEXT'], ['permit_exp', 'TEXT'], ['notes', 'TEXT'],
         ['est_price', 'REAL'], ['est_per_ton', 'REAL'], ['est_km', 'REAL'], ['est_cur', 'TEXT'], ['est_at', 'TEXT'], ['est_note', 'TEXT'],
+        ['indicative_min', 'INTEGER'], ['indicative_max', 'INTEGER'],
         ['share_token', 'TEXT'], ['locked', 'INTEGER NOT NULL DEFAULT 0'], ['parent_id', 'INTEGER'], ['template_id', 'INTEGER'], ['created_by', 'TEXT'],
       ];
       const have = new Set(db.prepare("SELECT name FROM pragma_table_info('transport_plans')").all().map((r) => r.name));
@@ -171,6 +174,11 @@ function create(opts) {
     let cfg;
     try { cfg = p.get(); } catch (e) { return { price: null, note: 'إعدادات التسعير غير متاحة' }; }
     if (!cfg || cfg.enabled === false) return { price: null, note: 'التسعير مقفول حاليًا' };
+    // UJ-REF-TARIFF: الـ١١ وجهة بتاعة تعريفة مرادكو (فرش ٣٠ طن من الصالحية الجديدة) ليها سعر معتمد ثابت —
+    // سعر العرض زي ما هو، ومعه استرشادي −١٥٪/+١٥٪ (قرار محمد 2026-12-22). أي حالة تانية تحت بتفضل على المحرك.
+    const _rt = RT.forEstimate(input);
+    if (_rt) return { price: r2(_rt.price), per_ton: r2(_rt.price / _rt.tons), km: _rt.km, cur: 'EGP', on_request: false,
+      note: _rt.note, indicative_min: _rt.indicative_min, indicative_max: _rt.indicative_max, tariff: true, tariff_to: _rt.to };
     let q;
     try { q = p.quote(cfg, { from: input.from_place, to: input.to_place, tons: input.tons, truck_type: input.truck_type || undefined }, (m) => { throw new Error(m); }); } catch (e) { return { price: null, note: String((e && e.message) || e) }; }
     if (q && q.on_request) return { price: null, note: 'السعر بعد معاينة الحمولة والطريق — اطلب عرض سعر' };   // نوع عربيته بيتسعّر بالمعاينة (pricing: mode=ask)
@@ -179,7 +187,7 @@ function create(opts) {
   }
 
   // ---------- الحفظ والقراءة ----------
-  const COLS = 'id,party_code,name,from_place,to_place,cargo_type,cargo,truck_type,tons,pallets,trucks_count,frequency,next_date,end_date,permit_req,permit_exp,notes,status,est_price,est_per_ton,est_km,est_cur,est_at,est_note,share_token,locked,parent_id,template_id,created_by,created_at,updated_at';
+  const COLS = 'id,party_code,name,from_place,to_place,cargo_type,cargo,truck_type,tons,pallets,trucks_count,frequency,next_date,end_date,permit_req,permit_exp,notes,status,est_price,est_per_ton,est_km,est_cur,est_at,est_note,indicative_min,indicative_max,share_token,locked,parent_id,template_id,created_by,created_at,updated_at';
 
   function rowOf(party, id) {
     return db.prepare(`SELECT ${COLS} FROM transport_plans WHERE id=? AND party_code=?`).get(Math.trunc(+id), String(party)) || null;
@@ -206,6 +214,7 @@ function create(opts) {
       notes: r.notes || '', status: r.status, locked: !!r.locked,
       est_price: r.est_price == null ? null : +r.est_price, est_per_ton: r.est_per_ton == null ? null : +r.est_per_ton,
       est_km: r.est_km == null ? null : +r.est_km, est_cur: r.est_cur || 'EGP', est_at: r.est_at || null, est_note: r.est_note || null,
+      indicative_min: r.indicative_min == null ? null : +r.indicative_min, indicative_max: r.indicative_max == null ? null : +r.indicative_max,
       share_token: r.share_token || null, parent_id: r.parent_id || null, template_id: r.template_id || null,
       created_by: r.created_by || null, created_at: r.created_at, updated_at: r.updated_at,
       uses: uses.length, last_offer: uses.length ? uses[uses.length - 1].offer : null,
@@ -300,11 +309,12 @@ function create(opts) {
     const est = c.tons ? estimate(c) : { price: null, note: 'محتاج حمولة بالطن عشان يتسعّر' };
     const status = est.price > 0 ? STATUS.PRICED : STATUS.DRAFT;
     const info = db.prepare(`INSERT INTO transport_plans
-      (party_code,name,from_place,to_place,cargo_type,cargo,truck_type,tons,pallets,trucks_count,frequency,next_date,end_date,permit_req,permit_exp,notes,status,est_price,est_per_ton,est_km,est_cur,est_at,est_note,locked,parent_id,template_id,created_by,created_at,updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?)`)
+      (party_code,name,from_place,to_place,cargo_type,cargo,truck_type,tons,pallets,trucks_count,frequency,next_date,end_date,permit_req,permit_exp,notes,status,est_price,est_per_ton,est_km,est_cur,est_at,est_note,indicative_min,indicative_max,locked,parent_id,template_id,created_by,created_at,updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?)`)
       .run(code, c.name, c.from_place, c.to_place, c.cargo_type || null, c.cargo || null, c.truck_type || null, c.tons, c.pallets, c.trucks_count,
         c.frequency, c.next_date, c.end_date, c.permit_req, c.permit_exp, c.notes || null, status,
         est.price == null ? null : est.price, est.per_ton == null ? null : est.per_ton, est.km == null ? null : est.km, est.cur || 'EGP', est.price ? at : null, est.note || null,
+        est.indicative_min == null ? null : Math.round(est.indicative_min), est.indicative_max == null ? null : Math.round(est.indicative_max),
         (input && input.parent_id) || null, (input && input.template_id) || null, by || null, at, at);
     const id = Number(info.lastInsertRowid);
     audit(by || null, 'plan_create', 'transport_plans', String(id), { party: code, from: c.from_place, to: c.to_place, price: est.price });
@@ -323,11 +333,12 @@ function create(opts) {
     assertNotBanned(c);
     const at = now();
     const est = c.tons ? estimate(c) : { price: null, note: 'محتاج حمولة بالطن عشان يتسعّر' };
-    db.prepare(`UPDATE transport_plans SET name=?,from_place=?,to_place=?,cargo_type=?,cargo=?,truck_type=?,tons=?,pallets=?,trucks_count=?,frequency=?,next_date=?,end_date=?,permit_req=?,permit_exp=?,notes=?,status=?,est_price=?,est_per_ton=?,est_km=?,est_cur=?,est_at=?,est_note=?,updated_at=? WHERE id=? AND party_code=?`)
+    db.prepare(`UPDATE transport_plans SET name=?,from_place=?,to_place=?,cargo_type=?,cargo=?,truck_type=?,tons=?,pallets=?,trucks_count=?,frequency=?,next_date=?,end_date=?,permit_req=?,permit_exp=?,notes=?,status=?,est_price=?,est_per_ton=?,est_km=?,est_cur=?,est_at=?,est_note=?,indicative_min=?,indicative_max=?,updated_at=? WHERE id=? AND party_code=?`)
       .run(c.name, c.from_place, c.to_place, c.cargo_type || null, c.cargo || null, c.truck_type || null, c.tons, c.pallets, c.trucks_count,
         c.frequency, c.next_date, c.end_date, c.permit_req, c.permit_exp, c.notes || null,
         est.price > 0 ? STATUS.PRICED : STATUS.DRAFT, est.price == null ? null : est.price, est.per_ton == null ? null : est.per_ton,
-        est.km == null ? null : est.km, est.cur || 'EGP', est.price ? at : null, est.note || null, at, r.id, String(party));
+        est.km == null ? null : est.km, est.cur || 'EGP', est.price ? at : null, est.note || null,
+        est.indicative_min == null ? null : Math.round(est.indicative_min), est.indicative_max == null ? null : Math.round(est.indicative_max), at, r.id, String(party));
     audit(by || null, 'plan_update', 'transport_plans', String(r.id), { price: est.price });
     try { checkRisks(party, r.id, by); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'transportplans.js:314' }); } catch (x) {} }
     return view(rowOf(party, r.id), true);
@@ -360,6 +371,16 @@ function create(opts) {
     if (!r) { const e = new Error('الخطة غير موجودة'); e.status = 404; throw e; }
     if (r.locked) { const e = new Error('الخطة مقفلة — اعمل نسخة منها واطلب بيها'); e.status = 409; throw e; }
     if (r.status === STATUS.CANCELLED) { const e = new Error('الخطة ملغاة'); e.status = 409; throw e; }
+    // UJ-REF-TARIFF: خطة اتسعّرت قبل ما التعريفة تتسجل — نكمّل النطاق وقت الطلب لو ناقص (مفيش أي تعديل على السعر)
+    if (r.indicative_min == null && r.indicative_max == null) {
+      try {
+        const _e = estimate({ from_place: r.from_place, to_place: r.to_place, tons: r.tons, truck_type: r.truck_type });
+        if (_e && _e.indicative_min != null && _e.indicative_max != null) {
+          db.prepare('UPDATE transport_plans SET indicative_min=?, indicative_max=? WHERE id=?').run(Math.round(_e.indicative_min), Math.round(_e.indicative_max), r.id);
+          r.indicative_min = Math.round(_e.indicative_min); r.indicative_max = Math.round(_e.indicative_max);
+        }
+      } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'transportplans.js:orderPlan-tariff' }); } catch (x) {} }
+    }
     const b = input || {};
     const tons = Number(b.tons) > 0 ? Number(b.tons) : (r.tons != null ? +r.tons : null);
     const trucks = Math.max(1, Math.trunc(Number(b.trucks_needed) || Number(r.trucks_count) || 1));
@@ -429,8 +450,8 @@ function create(opts) {
       .run(String(party), 'fixed', r.trucks_count || 1, r.truck_type || null, duration, r.from_place, r.to_place,
         r.cargo || r.cargo_type || null, r.tons ? r.tons + ' طن' : null, null,
         ('من خطة نقل #' + r.id + (r.notes ? ' — ' + r.notes : '')).slice(0, 400), 'بانتظار تسعير', price, r.est_cur || 'EGP', at);
-    try { db.prepare('UPDATE client_contracts SET price_note=? WHERE id=?').run('سعر تقديري من خطة النقل — بانتظار تأكيد العمليات', cid); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'transportplans.js:414' }); } catch (x) {} }
-    const cid = Number(info.lastInsertRowid);
+    const cid = Number(info.lastInsertRowid);   // UJ-PLAN-16: كان تحت السطر اللي بيستخدمه (TDZ) — الخطأ كان بيتشال بصمت فالسطر ماكانش بيتكتب
+    try { db.prepare('UPDATE client_contracts SET price_note=? WHERE id=?').run('سعر تقديري من خطة النقل — بانتظار تأكيد العمليات', cid); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'transportplans.js:toContract' }); } catch (x) {} }
     db.prepare('INSERT INTO transport_plan_uses (plan_id,contract,price,cur,at,by) VALUES (?,?,?,?,?,?)').run(r.id, cid, price, r.est_cur || 'EGP', at, by || null);
     audit(by || null, 'plan_contract', 'transport_plans', String(r.id), { contract: cid, price });
     return { ok: true, contract: cid, plan: view(rowOf(party, r.id)) };

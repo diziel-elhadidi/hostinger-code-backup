@@ -40,7 +40,7 @@ function check(opCode, by) {
   const msg = 'النقلة ' + code + ': عجز وزن ' + d.diff + ' طن بين التحميل والتفريغ (المسموح ' + d.allowed + ' طن' + (d.pct != null ? ' — ' + d.pct + '%' : '') + ') ومفيش بلاغ عجز مسجل. سجّل البلاغ من شاشة العجز.';
   try {
     const NT = require('./notify');
-    NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: 'عجز وزن على نقلة', body: msg, url: '/staff/#/shortages', tag }));
+    NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: 'عجز وزن على نقلة', body: msg, url: '/staff/#/shortages', tag , type: 'trip'}));
   } catch (e) { /* الإشعار مايوقفش العملية */ }
   try { D.audit(by || 'النظام', 'weight_deficit_alert', 'operations', code, { diff: d.diff, allowed: d.allowed, pct: d.pct }); } catch (e) {}
   return Object.assign({ ok: true, alerted: true }, d);

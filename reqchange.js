@@ -113,6 +113,7 @@ function create(b, partyCode, u) {
     changes[k] = typeof v === 'string' ? clip(v, 500) : v;
   }
   if (unknown.length) throw bad('حقول غير مسموح تعديلها في طلب التعديل: ' + unknown.join(' · '));
+  if (changes.truck_type != null) require('./clienttrucktypes').assertClientTruckType(changes.truck_type, bad);   // CLIENT-TRUCK-TYPES-SERVER-GUARD: مسار العميل — الحجب هنا كمان
   if (!Object.keys(changes).length) throw bad('مفيش أي تعديل في الطلب');
   const before = {};
   for (const k of Object.keys(changes)) before[k] = f[k] == null ? null : f[k];
@@ -125,7 +126,7 @@ function create(b, partyCode, u) {
     const NT = require('./notify');
     NT.safe(() => NT.notify(NT.staff(['admin', 'executive', 'ops_mgr', 'operations', 'sales_mgr']), {
       title: 'طلب تعديل من عميل', body: code + ' — ' + reason.slice(0, 120), url: '/staff/#/reqchanges', tag: 'reqch-' + code,
-    }));
+    type: 'agents' }));
   } catch (e) {}
   D.bump();
   return view(D.db.prepare('SELECT * FROM request_changes WHERE id=?').get(Number(i.lastInsertRowid)));

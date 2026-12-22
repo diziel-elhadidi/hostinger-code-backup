@@ -27,7 +27,7 @@ function who(req) {
   const ck = parseCookies(req.headers.cookie);
   for (const name of ['sid', 'csid']) {
     const t = ck[name]; if (!t) continue;
-    let r; try { r = D.db.prepare('SELECT u.id,u.username,u.name,u.role,u.active,s.token,s.expires FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?').get(t); } catch { r = null; }
+    let r; try { r = D.db.prepare('SELECT u.id,u.username,u.name,u.role,u.active,s.token,s.expires FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token IN (?,?)').get(D.th(t), t); } catch { r = null; }
     if (r && r.active && r.expires > Date.now()) return r;
   }
   return null;
@@ -149,7 +149,7 @@ async function route({ req, res, url }) {
     fails.delete(fk);
     const ip = clientIp(req);
     const deliver = { inapp: false, email: false, email_to: null };
-    try { require('./notify').notify([t.id], { title: 'كلمة سر مؤقتة', body: 'المالك أعاد تعيين كلمة سرك. كلمة السر المؤقتة: ' + tempPw + ' — غيّرها فورًا بعد الدخول.', url: '/#/account' }); deliver.inapp = true; } catch (e) { }
+    try { require('./notify').notify([t.id], { title: 'كلمة سر مؤقتة', body: 'المالك أعاد تعيين كلمة سرك. كلمة السر المؤقتة: ' + tempPw + ' — غيّرها فورًا بعد الدخول.', url: '/#/account' , type: 'account'}); deliver.inapp = true; } catch (e) { }
     let to = null; try { to = D.db.prepare('SELECT email FROM users WHERE id=?').get(t.id); } catch (e) { to = null; }
     const mailTo = to && to.email ? String(to.email) : null;
     if (mailTo) {
@@ -170,4 +170,4 @@ async function route({ req, res, url }) {
   H(405, page('غير مسموح', '<div class="err">هذه الطريقة غير مدعومة.</div>')); return true;
 }
 
-module.exports = { route, genTempPw, clientIp, sigOf };
+module.exports = { route, genTempPw, clientIp, sigOf, who };

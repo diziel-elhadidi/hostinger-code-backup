@@ -150,15 +150,20 @@ function legacyGate({ u, a, ip, forbid, send, res }) {
 const ROLE_AR = { admin: 'مدير النظام', executive: 'مدير تنفيذي', operations: 'عمليات', ops_mgr: 'مدير عمليات', accountant: 'محاسب', acc_mgr: 'مدير حسابات', fleet_mgr: 'مدير أسطول', sales: 'مبيعات', sales_mgr: 'مدير مبيعات', portal: 'عميل', driver: 'سائق', agent: 'وكيل', data: 'بيانات', partner_owner: 'شريك' };
 
 // ختم الرخصة وتقديمها: النص = المستخدم • الدور • الوقت (القاهرة) • رقم الطلب
-function sendMarked({ res, u, a, requestId, send, reply }) {
-  const fs = require('node:fs'), px = require('node:path'), os = require('node:os'), cp = require('node:child_process');
+function stampText(u, requestId) {
   const who = D.db.prepare('SELECT username, name, role FROM users WHERE id=?').get(u.id) || { username: 'user' + u.id, name: '', role: u.role };
   const iso = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');
   const cairo = iso.slice(0, 10).replace(/-/g, '.') + ' الساعة ' + iso.slice(11, 16);
   const nm = String(who.name || who.username || ('user' + u.id)).trim();
   const ro = String(ROLE_AR[who.role] || who.role || '');
   const dupRole = !!ro && nm.split(/[\s،,.·\-—–]+/).includes(ro);
-  const text = nm + (dupRole ? '' : '، ' + ro) + '، ' + cairo + ' القاهرة، طلب رقم ' + requestId;
+  return nm + (dupRole ? '' : '، ' + ro) + '، ' + cairo + ' القاهرة، طلب رقم ' + requestId;
+}
+
+// 2026-12-22: الختم نفسه اتفصل عن الإرسال — نفس المسار بيرجع بايتس للعارض المحمي (صفحة HTML) وللمسار القديم (inline).
+function stampBytes({ u, a, requestId }) {
+  const fs = require('node:fs'), px = require('node:path'), cp = require('node:child_process');
+  const text = stampText(u, requestId);
   const src = px.join(D.DATA_DIR, 'files', String(a.stored || ''));
   const tmpOut = px.join(D.DATA_DIR, 'files', 'marked-' + requestId + '-' + Date.now() + '.png');   // ليس os.tmpdir: Passenger يعطي TMPDIR غير قابل للكتابة
   const script = px.join(__dirname, 'docmark.py');
@@ -183,31 +188,100 @@ function sendMarked({ res, u, a, requestId, send, reply }) {
       const parts = outTxt.trim().split(/\s+/);
       const pages = +parts[1] || null;
       logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'too_large' });
-      return reply(422, { error: 'المستند ' + (pages || '') + ' صفحة والحد ' + PDF_MAX + ' صفحة للختم. افتحه من المسار المحمي بدل العارض، أو اطلب نسخة مختومة من الإدارة.', error_en: 'The document is ' + (pages || '') + ' pages and the stamping limit is ' + PDF_MAX + '. Open it from the protected path instead, or ask the admin for a stamped copy.', stamped: false, pages, max_pages: PDF_MAX, protected_path: '/api/docs/' + a.id + '/file' });
+      return { ok: false, status: 422, body: { error: 'المستند ' + (pages || '') + ' صفحة والحد ' + PDF_MAX + ' صفحة للختم. افتحه من المسار المحمي بدل العارض، أو اطلب نسخة مختومة من الإدارة.', error_en: 'The document is ' + (pages || '') + ' pages and the stamping limit is ' + PDF_MAX + '. Open it from the protected path instead, or ask the admin for a stamped copy.', stamped: false, pages, max_pages: PDF_MAX, protected_path: '/api/docs/' + a.id + '/file' } };
     }
     const okPdf = r && r.status === 0 && fs.existsSync(pdfOut) && fs.statSync(pdfOut).size > 1024;
     if (!okPdf) {
       try { console.error('docmark_pdf fail: status=' + (r && r.status) + ' | ' + String((r && r.stderr) || '').slice(0, 300)); } catch (e) {}
       logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt' });
       try { if (fs.existsSync(pdfOut)) fs.unlinkSync(pdfOut); } catch (e) {}
-      return reply(500, { error: 'تعذر ختم المستند. جرّب تاني، ولو تكرر بلّغ الإدارة.', error_en: 'Could not stamp the document. Try again; if it repeats, tell the admin.' });
+      return { ok: false, status: 500, body: { error: 'تعذر ختم المستند. جرّب تاني، ولو تكرر بلّغ الإدارة.', error_en: 'Could not stamp the document. Try again; if it repeats, tell the admin.' } };
     }
     const bufP = fs.readFileSync(pdfOut); try { fs.unlinkSync(pdfOut); } catch (e) {}
-    logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: String(a.ref_code || ''), action: 'viewed' });
-    res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': bufP.length, 'Cache-Control': 'no-store, no-cache, must-revalidate, private', 'Pragma': 'no-cache', 'Content-Disposition': 'inline; filename="doc-marked.pdf"', 'X-Content-Type-Options': 'nosniff' });
-    res.end(bufP);
-    return true;
+    return { ok: true, mime: 'application/pdf', buf: bufP };
   }
   let ok = false;
   try {
-    cp.execFileSync(process.env.DIZIEL_PYTHON || '/usr/bin/python3', [script, src, tmpOut, text, '0.35', maskArg], { timeout: 20000, stdio: 'pipe', env: Object.assign({}, process.env, { PYTHONPATH: require('node:path').join(__dirname, 'pylibs'), PYTHONUTF8: '1', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8' }) });
+    cp.execFileSync(process.env.DIZIEL_PYTHON || '/usr/bin/python3', [script, src, tmpOut, text, '0.35', maskArg], { timeout: 20000, stdio: 'pipe', env: Object.assign({}, process.env, { PYTHONPATH: px.join(__dirname, 'pylibs'), PYTHONUTF8: '1', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8' }) });
     ok = fs.existsSync(tmpOut) && fs.statSync(tmpOut).size > 1024;
   } catch (e) { try { console.error('docmark fail: ' + String(e.message).slice(0, 120) + ' | ' + String((e.stderr || '')).slice(0, 300)); } catch {} }
-  if (!ok) { logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt' }); return reply(500, { error: 'تعذر ختم المستند. بلّغ الإدارة.' }); }
-  logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: String(a.ref_code || ''), action: 'viewed' });
+  if (!ok) { logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt' }); return { ok: false, status: 500, body: { error: 'تعذر ختم المستند. بلّغ الإدارة.' } }; }
   const buf = fs.readFileSync(tmpOut); try { fs.unlinkSync(tmpOut); } catch {}
-  res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': buf.length, 'Cache-Control': 'no-store, no-cache, must-revalidate, private', 'Pragma': 'no-cache', 'Content-Disposition': 'inline; filename="license-marked.png"', 'X-Content-Type-Options': 'nosniff' });
-  res.end(buf);
+  return { ok: true, mime: 'image/png', buf };
+}
+
+function sendMarked({ res, u, a, requestId, send, reply }) {
+  const r = stampBytes({ u, a, requestId });
+  if (!r.ok) return reply(r.status, r.body);
+  logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: String(a.ref_code || ''), action: 'viewed' });
+  const fn = r.mime === 'application/pdf' ? 'doc-marked.pdf' : 'license-marked.png';
+  res.writeHead(200, { 'Content-Type': r.mime, 'Content-Length': r.buf.length, 'Cache-Control': 'no-store, no-cache, must-revalidate, private', 'Pragma': 'no-cache', 'Content-Disposition': 'inline; filename="' + fn + '"', 'X-Content-Type-Options': 'nosniff' });
+  res.end(r.buf);
+  return true;
+}
+
+// 2026-12-22 — العارض المحمي: المستند يفتح جوه النظام، بدون تنزيل، وبقناع يمنع تصوير الشاشة، وكل فتح بيتسجل.
+//   الفكرة: الصورة المختومة بتتحقن data: URL (مفيش رابط ينزّل)، والصفحة بتتقفل لو الشاشة فقدت التركيز أو اتحاولت تطبع.
+function viewerHtml({ u, a, requestId, mime, b64, stampText: txt }) {
+  const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const isPdf = /pdf/i.test(String(mime || ''));
+  const src = 'data:' + mime + ';base64,' + b64;
+  const wm = esc(txt || '');
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">'
+    + '<title>مستند محمي — ' + esc(a.kind || 'مستند') + '</title>'
+    + '<style>'
+    + 'html,body{margin:0;height:100%;background:#0b1216;color:#e8f1f6;font-family:"Segoe UI",Tahoma,Arial,sans-serif}'
+    + '.bar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#10202a;border-bottom:1px solid #1d3644;font-size:13px}'
+    + '.bar b{font-weight:700}.bar .sp{flex:1}.bar .lock{background:#7a1d1d;color:#fff;border-radius:6px;padding:3px 9px;font-size:12px}'
+    + '.wrap{position:relative;height:calc(100% - 42px);display:flex;align-items:center;justify-content:center;overflow:auto;padding:10px;box-sizing:border-box}'
+    + 'img,iframe{max-width:100%;max-height:100%;border:0;background:#fff;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;pointer-events:none}'
+    + '.wm{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:.16}'
+    + '.wm span{position:absolute;white-space:nowrap;font-size:15px;font-weight:700;color:#fff;transform:rotate(-24deg);transform-origin:center}.wm span.b{transform:rotate(26deg);opacity:.85;font-size:13px}'
+    + '.mask{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0b1216;z-index:5;text-align:center;padding:24px;line-height:1.9}'
+    + '.mask.on{display:flex}'
+    + '@media print{body{display:none!important}.mask{display:flex!important;position:fixed;inset:0}}'
+    + '</style></head><body>'
+    + '<div class="bar"><b>' + esc(a.kind || 'مستند') + '</b><span>' + esc(a.name || '') + '</span><span class="sp"></span><span class="lock">محتوى محمي — ممنوع التصوير أو التنزيل</span></div>'
+    + '<div class="wrap" id="wrap">'
+    + (isPdf ? '<iframe id="doc" src="' + src + '" title="مستند محمي"></iframe>' : '<img id="doc" alt="مستند محمي" src="' + src + '">')
+    + '<div class="wm" id="wm" aria-hidden="true"></div>'
+    + '<div class="mask" id="mask"><div><div style="font-size:44px">🔒</div><div>المستند اتقفل مؤقتًا.</div><div class="mut" style="opacity:.75;font-size:13px">الرجوع للنافذة يفتحه تاني. المحاولة دي مسجلة باسمك ووقتها.</div></div></div>'
+    + '</div>'
+    + '<script>(function(){'
+    + 'var W=' + JSON.stringify(wm) + ';'
+    + 'var wm=document.getElementById("wm");'
+    + 'for(var i=0;i<9;i++){var s=document.createElement("span");s.textContent=W;s.style.left=(6+(i%3)*33)+"%";s.style.top=(8+Math.floor(i/3)*30)+"%";wm.appendChild(s);}for(var j=0;j<9;j++){var s2=document.createElement("span");s2.className="b";s2.textContent=W;s2.style.left=(2+(j%3)*33)+"%";s2.style.top=(18+Math.floor(j/3)*30)+"%";wm.appendChild(s2);}'
+    + 'var mask=document.getElementById("mask"),wrap=document.getElementById("wrap");'
+    + 'function hide(){mask.classList.add("on");var d=document.getElementById("doc");if(d)d.style.filter="blur(18px)";}'
+    + 'function show(){mask.classList.remove("on");var d=document.getElementById("doc");if(d)d.style.filter="none";}'
+    + 'window.addEventListener("blur",hide);document.addEventListener("visibilitychange",function(){if(document.hidden)hide();else show();});'
+    + 'window.addEventListener("beforeprint",function(e){hide();try{e.preventDefault();}catch(x){}});'
+    + 'window.addEventListener("afterprint",show);'
+    + 'document.addEventListener("contextmenu",function(e){e.preventDefault();});'
+    + 'document.addEventListener("dragstart",function(e){e.preventDefault();});'
+    + 'document.addEventListener("selectstart",function(e){e.preventDefault();});'
+    + 'document.addEventListener("keydown",function(e){var k=(e.key||"");if(k==="PrintScreen"||((e.ctrlKey||e.metaKey)&&(k==="p"||k==="s"))){hide();try{e.preventDefault();}catch(x){}}});'
+    + 'window.addEventListener("focus",show);'
+    + '})();</script></body></html>';
+}
+
+function viewerPage({ res, u, a, requestId, ip }) {
+  const r = stampBytes({ u, a, requestId });
+  if (!r.ok) { res.writeHead(r.status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(r.body)); return true; }
+  logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: String(a.ref_code || ''), action: 'viewed', platform: 'viewer', ip: ip || null });
+  const html = viewerHtml({ u, a, requestId, mime: r.mime, b64: r.buf.toString('base64'), stampText: stampText(u, requestId) });
+  res.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Length': Buffer.byteLength(html),
+    'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+    'Pragma': 'no-cache',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'SAMEORIGIN',
+    'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy': "default-src 'none'; img-src data:; frame-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'",
+  });
+  res.end(html);
   return true;
 }
 
@@ -291,6 +365,19 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
       throw nf();
     }
     throw nf();
+  }
+
+  // 2026-12-22 — العارض المحمي (UJ-AR-06): صفحة HTML مختومة، بدون تنزيل، وكل فتح سطر في document_access_log
+  if (p[0] === 'doc-viewer' && p[1] && method === 'GET') {
+    const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[1]);
+    if (!a) throw nf('المستند غير موجود');
+    if (!isLic(a)) throw bad('العارض المحمي للرخص والمستندات المحكومة بس');
+    const v = canViewDoc(a, u);
+    if (!v.ok) {
+      logRow({ user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: String(a.ref_code || ''), action: 'denied', platform: 'viewer', ip });
+      throw forbid(String(v.why || '') === 'restricted' ? 'هذا المستند للأدمن والتنفيذي والتشغيل فقط.' : 'هذه الرخصة تحتاج طلب موافقة. اطلبها من شاشة الرحلات وسيُرسل الطلب إلى الإدارة.');
+    }
+    return viewerPage({ res, u, a, requestId: 'viewer-' + a.id + '-u' + u.id, ip });
   }
 
   if (p[0] === 'doc-view' && p[1] && method === 'GET') {

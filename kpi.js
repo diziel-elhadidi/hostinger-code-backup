@@ -207,7 +207,32 @@ function summary(month) {
   return out;
 }
 
+// UJ-PERF-01 (2026-12-22): كاش نتيجة لوحة المؤشرات.
+// نفس الدالة ونفس المدخلات بالحرف — مفيش أي تغيير في أي حساب أو رقم.
+// المفتاح: الشهر + إصدار البيانات (db.getVersion بيزيد مع أي كتابة) + إعدادات kpi،
+// فأي كتابة أو تغيير هدف بيكسر الكاش فورًا (نفس أسلوب كاش /api/meta الموجود).
+const _dashCache = new Map();
+const DASH_TTL_MS = (() => { const n = +process.env.DZ_KPI_TTL_MS; return Number.isFinite(n) && n >= 0 ? n : 30000; })();   // افتراضي 30 ثانية
+// بصمة رخيصة: أقصى id في الجداول اللي بتغذّي المؤشرات (كلها O(1) على rowid) + إصدار البيانات + إعدادات kpi.
+function _dashStamp() {
+  const x = DB();
+  let fp = '';
+  try { fp = x.db.prepare("SELECT (SELECT COALESCE(MAX(id),0) FROM operations)||'/'||(SELECT COALESCE(MAX(id),0) FROM ledger)||'/'||(SELECT COALESCE(MAX(id),0) FROM tasks)||'/'||(SELECT COALESCE(MAX(id),0) FROM parties)||'/'||(SELECT COALESCE(MAX(id),0) FROM shortages)||'/'||(SELECT COALESCE(MAX(id),0) FROM trucks) AS f").get().f; } catch (e) { fp = 'x'; }
+  let v = 0; try { v = require('./db').getVersion(); } catch (e) { }
+  let s = ''; try { s = JSON.stringify(cfg()); } catch (e) { }
+  return fp + '|' + v + '|' + s;
+}
 function dashboard(month) {
+  const _k = String(month == null ? '' : month);
+  const _st = _dashStamp();
+  const _hit = _dashCache.get(_k);
+  if (_hit && _hit.st === _st && (Date.now() - _hit.at) < DASH_TTL_MS) return _hit.data;
+  const _out = _dashboardCalc(month);
+  _dashCache.set(_k, { st: _st, at: Date.now(), data: _out });
+  if (_dashCache.size > 40) _dashCache.clear();
+  return _out;
+}
+function _dashboardCalc(month) {
   const c = cfg();
   const cur = summary(month), prev = summary(addMonths(cur.month, -1));
   const cmp = (now, before) => (now == null || before == null ? null : Math.round((now - before) * 10) / 10);
@@ -348,11 +373,17 @@ function agentFuel(month) {
   } catch (e) { fuelTrucks = new Map(); }
   let fills = [];
   try { require('./fuel').ensureTables(); fills = DB().db.prepare('SELECT truck, liters, total FROM fuel_fills WHERE substr(date,1,7)=?').all(p.month); } catch (e) { fills = []; }
-  const fuelByAgent = new Map(); let allLiters = 0, allEgp = 0, orphanEgp = 0;
+  // توزيع الوقود (تحديث ٢٢ ديسمبر): تعبئة مربوطة برحلة → وكيل الرحلة من op_agent،
+  // وتعبئة من غير رحلة → وكيل العربية. أي تعبئة مالها وكيل بتتجمع في صف «بدون وكيل»
+  // عشان إجمالي الجدول يساوي كشف الوقود بالجنيه واللتر.
+  let opAgent = new Map();
+  try { for (const r of DB().db.prepare('SELECT operation, agent, status FROM op_agent').all()) { const st = String(r.status || ''); if (st === 'مرفوض' || st === 'pending') continue; opAgent.set(String(r.operation), String(r.agent)); } } catch (e) { opAgent = new Map(); }
+  const fuelByAgent = new Map(); let allLiters = 0, allEgp = 0, orphanEgp = 0, orphanLiters = 0, orphanFills = 0, orphanTrucks = new Set();
   for (const f of fills) {
     const l = N(f.liters), e = N(f.total); allLiters += l; allEgp += e;
-    const ag = fuelTrucks.get(String(f.truck || ''));
-    if (!ag) { orphanEgp += e; continue; }
+    const viaTrip = f.operation ? opAgent.get(String(f.operation)) : null;
+    const ag = viaTrip || fuelTrucks.get(String(f.truck || ''));
+    if (!ag) { orphanEgp += e; orphanLiters += l; orphanFills++; orphanTrucks.add(String(f.truck || '')); continue; }
     const g = fuelByAgent.get(ag) || { liters: 0, egp: 0, fills: 0, trucks: new Set() };
     g.liters += l; g.egp += e; g.fills++; g.trucks.add(String(f.truck)); fuelByAgent.set(ag, g);
   }
@@ -374,7 +405,10 @@ function agentFuel(month) {
     });
   }
   rows.sort((x, y) => y.fuel_egp - x.fuel_egp || y.month_commission - x.month_commission);
-  const t = rows.reduce((s, r) => ({ agents: s.agents + 1, month_trips: s.month_trips + r.month_trips, month_commission: R2(s.month_commission + r.month_commission), fuel_liters: R2(s.fuel_liters + r.fuel_liters), fuel_egp: R2(s.fuel_egp + r.fuel_egp), fuel_fills: s.fuel_fills + r.fuel_fills, balance: R2(s.balance + r.balance) }), { agents: 0, month_trips: 0, month_commission: 0, fuel_liters: 0, fuel_egp: 0, fuel_fills: 0, balance: 0 });
+  // صف «بدون وكيل» — مش وكيل، بس لازم يظهر عشان الإجمالي يطابق كشف الوقود
+  if (orphanFills) rows.push({ agent: '', name: 'بدون وكيل', status: '', trip_pct: null, month_trips: 0, month_commission: 0, trips: 0, value: 0, earned: 0, paid: 0, balance: 0, recruits: 0, activated: 0, trucks: orphanTrucks.size, fuel_liters: R2(orphanLiters), fuel_egp: R2(orphanEgp), fuel_fills: orphanFills, fuel_per_trip: null, fuel_share_pct: allEgp > 0 ? pct(orphanEgp, allEgp) : null, no_agent: true });
+  const t = rows.reduce((s, r) => r.no_agent ? s : ({ agents: s.agents + 1, month_trips: s.month_trips + r.month_trips, month_commission: R2(s.month_commission + r.month_commission), fuel_liters: R2(s.fuel_liters + r.fuel_liters), fuel_egp: R2(s.fuel_egp + r.fuel_egp), fuel_fills: s.fuel_fills + r.fuel_fills, balance: R2(s.balance + r.balance) }), { agents: 0, month_trips: 0, month_commission: 0, fuel_liters: 0, fuel_egp: 0, fuel_fills: 0, balance: 0 });
+  t.agents = rows.filter((r) => !r.no_agent).length;
   t.all_liters = R2(allLiters); t.all_egp = R2(allEgp); t.no_agent_egp = R2(orphanEgp);
   t.fuel_per_trip = t.month_trips > 0 ? R2(t.fuel_egp / t.month_trips) : null;
   return { month: p.month, period: { from: p.from, to: p.to }, rows, totals: t };
@@ -434,7 +468,10 @@ async function route(ctx) {
   if (method === 'GET' && p[1] === 'report') { send(res, 200, report(q.get('month'))); return true; }
   if (method === 'GET' && p[1] === 'sales') { send(res, 200, { board: salesBoard(q.get('month')), per_employee: salesByEmployee(q.get('month')) }); return true; }
   if (method === 'GET' && p[1] === 'tasks') { send(res, 200, taskProductivity(q.get('month'))); return true; }
-  if (method === 'GET' && p[1] === 'agent-fuel') { send(res, 200, agentFuel(q.get('month'))); return true; }   // UJ-RP-12
+  if (method === 'GET' && p[1] === 'agent-fuel') {   // UJ-RP-12: تقرير الوكيل والوقود — سيلز ممنوع (بيانات عمولات ووقود)
+    let _fr = String(u && u.role || ''); try { _fr = require('./roles').fullRole(u) || _fr; } catch (e) { }
+    if (_fr === 'sales' || _fr === 'sales_mgr') throw forbid('تقرير الوكيل والوقود للمكتب والحسابات والإدارة، مش للمبيعات');
+    send(res, 200, agentFuel(q.get('month'))); return true; }
   if (method === 'GET' && p[1] === 'inline') { const codes = String(q.get('codes') || '').split(',').filter(Boolean); send(res, 200, inline(String(q.get('e') || 'parties'), codes, q.get('month'))); return true; }
   if (method === 'GET' && p[1] === 'settings') { send(res, 200, { targets: cfg() }); return true; }
   if (method === 'POST' && p[1] === 'settings') { if (!isBoss(u)) throw forbid('تعديل الأهداف للإدارة بس'); const b = await readBody(req); send(res, 200, saveTargets(b, u)); return true; }

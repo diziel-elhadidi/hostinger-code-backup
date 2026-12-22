@@ -8,10 +8,11 @@ const nidOk = (row) => { const NG = require('./nidguard'); return /^\d{14}$/.tes
 //   POST /api/approvals/<entity>/<code>/approve|reject
 const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const EX = require('./extras'); const OB = require('./onboard'); const SC = require('./scope');
 
-const PENDING = 'بانتظار الموافقة', OK = 'معتمد', NO = 'مرفوض';
+const AS = require('./approvalstate');   // مصدر واحد لحالة الاعتماد (approvalstate.js)
+const PENDING = AS.PENDING, OK = AS.OK, NO = AS.NO;
 const ENTS = Object.keys(M.entities).filter(e => M.entities[e].approvable);
 const MASTER = ['parties', 'trucks', 'drivers'];            // بيانات أساسية: يجوز أن ترتبط ببعضها وهي معلّقة (شاحنة جديدة لمورد جديد)
-const isApproved = (row) => !row || !row.approval || row.approval === OK;     // السجلات الأقدم من نظام الموافقات معتمدة
+const isApproved = AS.isApproved;     // السجلات الأقدم من نظام الموافقات معتمدة
 const DUALW = (row) => { const m = String(row && row.approval_note || ''); if (!m.startsWith('DUAL|')) return null; const done = m.slice(5).split(',').filter(Boolean); return { done, left: ['exec', 'admin'].filter(x => !done.includes(x)) }; };
 const DLAB = { exec: 'المدير التنفيذي', admin: 'الأدمن' };
 // UJ-MGR-8 (2026-12-22): التفويض كان بيتحفظ ويتلغي وخلاص — mgrdesk.can/canApproveAmount مكانوش
@@ -196,7 +197,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     // من أرسل الطلب من تطبيقه (عميل أو مورد) يصله قرار الشركة
     // التوسعة: قرار الشاحنة/السائق يوصل للمورد مهما كان مصدر التسجيل
     if (['offers', 'trucks', 'drivers'].includes(e) && (r.source === 'تطبيق' || e !== 'offers')) { const NT = require('./notify'); const ok = p[3] === 'approve';   const pc = e === 'offers' ? r.client : (r.supplier || r.owner1 || '');   // UJ-OWNER-04: عربية المالك مالها supplier — الإشعار بيروح للمالك (owner1) const what = e === 'offers' ? `طلب النقل ${r.from_place || ''} ← ${r.to_place || ''}` : e === 'trucks' ? `الشاحنة ${r.head_plate || ''}` : `السائق ${r.name || ''}`;
-      NT.safe(() => NT.notify(NT.party(pc), { title: ok ? 'الشركة وافقت' : 'الشركة رفضت', body: ok ? `${what}: تمت الموافقة.` : `${what}: ${patch.approval_note}`, url: e === 'offers' ? '/client/#/requests' : '/supplier/#/' + e, tag: 'apr-' + r.code })); }   // بادئة apr: مفتاح أولوية الإشعار (UJ-NT-03)
+      NT.safe(() => NT.notify(NT.party(pc), { title: ok ? 'الشركة وافقت' : 'الشركة رفضت', body: ok ? `${what}: تمت الموافقة.` : `${what}: ${patch.approval_note}`, url: e === 'offers' ? '/client/#/requests' : '/supplier/#/' + e, tag: 'apr-' + r.code , type: 'offers'})); }   // بادئة apr: مفتاح أولوية الإشعار (UJ-NT-03)
     // قرار Main 01:12: قرار الاعتماد/الرفض يصل لصاحب السجل (غير الحالتين أعلاه)
     if (!(e === 'operations' && String(r.approval_note || '').startsWith('DUAL|')) && !(r.source === 'تطبيق' && ['offers', 'trucks', 'drivers'].includes(e))) {
       try { const NT = require('./notify'); const cr = D.db.prepare('SELECT id FROM users WHERE username=? AND active=1').get(r.created_by); const okd = p[3] === 'approve';

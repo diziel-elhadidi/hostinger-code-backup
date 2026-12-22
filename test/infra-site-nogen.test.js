@@ -41,7 +41,9 @@ ok(hits.length === 0, 'رقم محمد الشخصي مش موجود في أي م
 
 // ---- ٢) صفحات المعاينة ليها canonical على .com ----
 const preview = files.filter((f) => path.relative(ROOT, f).startsWith(path.join('public', 'site-preview-v1') + path.sep) && f.endsWith('.html'));
-ok(preview.length > 100, 'صفحات site-preview-v1', String(preview.length));
+// 2026-12-22 (PROD-STATIC-LEGAL-BYPASS): نسختا الخصوصية/حذف الحساب اتنقلوا لـtemplates/legal/preview
+  // (كانوا ١٠١ صفحة، بقوا ٩٩) — العدد لسه محروس عشان أي فقد تاني يبان.
+  ok(preview.length >= 99, 'صفحات site-preview-v1', String(preview.length));
 const noCanon = [];
 for (const f of preview) {
   const t = fs.readFileSync(f, 'utf8');

@@ -58,7 +58,7 @@ const now = D.now();
   D.db.exec("CREATE TABLE IF NOT EXISTS supplier_quotes (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, offer TEXT, supplier TEXT, status TEXT, price REAL, basis TEXT, trucks REAL, take REAL, requested_at TEXT, deadline TEXT, replied_at TEXT, seen_at TEXT, note TEXT, agreed INTEGER, confirm_at TEXT, updated_at TEXT)");
   D.db.exec("CREATE TABLE IF NOT EXISTS offers (code TEXT PRIMARY KEY, client TEXT, status TEXT, from_place TEXT, to_place TEXT, trucks_needed REAL, s_currency TEXT, date TEXT, created_at TEXT)");
   D.db.prepare("INSERT OR REPLACE INTO offers(code,client,status,from_place,to_place,trucks_needed,s_currency,date,created_at) VALUES(?,?,?,?,?,?,?,?,?)").run('OF-1', 'C-1', 'قيد التسعير', 'القاهرة', 'أسوان', 2, 'EGP', '2026-12-20', now);
-  D.db.prepare("INSERT INTO supplier_quotes(code,offer,supplier,status,requested_at,deadline) VALUES(?,?,?,?,?,?)").run('SQ-1', 'OF-1', 'SUP-1', 'بانتظار الرد', now, '2026-12-22T10:00:00Z');
+  D.db.prepare("INSERT INTO supplier_quotes(code,offer,supplier,status,requested_at,deadline) VALUES(?,?,?,?,?,?)").run('SQ-1', 'OF-1', 'SUP-1', 'بانتظار الرد', now, new Date(Date.now() + 864e5).toISOString());   // محدّث 22/12: كان تاريخ ثابت عدّى، بقى +٢٤ ساعة من وقت التشغيل
   const _off = new Map([['OF-1', { code: 'OF-1', status: 'قيد التسعير', s_currency: 'EGP', client: 'C-1', trucks_needed: 2 }]]);
   const fakeC = { maps: new Proxy({ off: _off, ops: new Map(), par: new Map(), trk: new Map(), sup: new Map() }, { get: (t, k) => (k in t ? t[k] : new Map()) }),
     R: { operations: [], offers: [], trucks: [], parties: [], drivers: [], shortages: [], incidents: [] }, today: '2026-12-21', S: D.getSettings() };
