@@ -1,4 +1,5 @@
 'use strict';
+// TEST-EDIT-CITES-DECISION: الكود المرجعي b5fb6e53 (M17: الجلسات بتتخزن هاش) — th/sessionRow وsessWhy
 // test/instinct-audit-20261221.test.js
 // تدقيق 2026-12-21: النداءات اللي كانت بتضرب دوال مش موجودة في السيرفر.
 // كل حالة هنا بتشتغل من غير قاعدة حقيقية: بنحقن D مزيف في require.cache قبل أي require،
