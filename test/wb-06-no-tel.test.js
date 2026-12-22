@@ -24,12 +24,17 @@ ok(/chatBtn\(d\.code\)/.test(SRC), 'صفحة النقلة في التشغيل: �
 const ship = around('s.driver_phone ? h(\'div\', {}, h(\'span\', {}, \'تليفون السائق\')', 200);
 ok(ship.includes("h('span', { dir: 'ltr' }, s.driver_phone)"), 'شحنة العميل: الرقم بقى نص مش رابط اتصال', ship.slice(0, 120));
 
-// ---------- ٣) مفيش tel: تاني غير المستثنى بقصد ----------
-const lines = SRC.split('\n');
-const telLines = lines.map((l, i) => [i + 1, l]).filter(([, l]) => /['"]tel:['"]/.test(l));
-const allowed = telLines.filter(([, l]) => /web_bookings/.test(l) || /const telHref = /.test(l));
-ok(telLines.length === allowed.length, 'مفيش tel: غير حجوزات الويب ورقم الشركة المعلن', telLines.map(([n]) => n));
-ok(allowed.length === 2, 'الاستثناءات اتنين بالظبط (حجوزات ويب · telHref)', allowed.map(([n]) => n));
+// ---------- ٣) كل tel: لازم يكون في قايمة استثناءات **بسبب مكتوب** ----------
+// القاعدة: مفيش مكالمة. أي استثناء جديد لازم يتكتب هنا بسبب، مش يتزحلق على عدد.
+const TEL_ALLOW = [
+  { why: 'حجوزات الويب: الحجز مش نقلة، مفيش op تفتح عليه محادثة — زرار ميت أسوأ من tel حقيقي (قرار محمد ٢٢ ديسمبر)', match: /web_bookings/ },
+  { why: 'رقم الشركة المعلن على صفحة عامة للزوار — مش مكالمة سائق ولا عميل', match: /const telHref = / },
+];
+const telLines = SRC.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /['"]tel:['"]/.test(l));
+const unexcused = telLines.filter(([, l]) => !TEL_ALLOW.some((a) => a.match.test(l)));
+ok(unexcused.length === 0, 'كل tel: في app.js له سبب استثناء مكتوب', unexcused.map(([n, l]) => n + ': ' + l.trim().slice(0, 90)));
+const stale = TEL_ALLOW.filter((a) => !telLines.some(([, l]) => a.match.test(l)));
+ok(stale.length === 0, 'مفيش استثناء في القايمة بقى مش مستعمل (يتشال)', stale.map((a) => a.why.slice(0, 40)));
 
 // ---------- ٤) الرقم نفسه لسه بيظهر للموظف ----------
 ok(/السائق ' \+ d\.driver_phone/.test(SRC), 'رقم السائق لسه ظاهر في شاشة SOS كنص');
