@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95292,
+   "ui": 95360,
    "enum": 1
   },
   "counts": {
@@ -104575,6 +104575,346 @@
   "ui.95291": {
    "ar": "مناقصة:",
    "en": "Tender:",
+   "src": "ui"
+  },
+  "ui.95292": {
+   "ar": "كاش / تحويل بنكي / إنستاباي / محفظة إيزي كاش / شيك — من قايمة الإعدادات.",
+   "en": "Cash / bank transfer / InstaPay / an EasyKash wallet / a cheque — from the settings list.",
+   "src": "ui"
+  },
+  "ui.95293": {
+   "ar": "الميعاد المتفق عليه مع العميل — عليه بيتحسب مؤشر «تمت في الميعاد». إلزامي على أي عرض جديد، والعروض القديمة بتفضل زي ما هي.",
+   "en": "The appointment agreed with the customer — the «delivered on time» indicator is calculated on it. Mandatory on any new quote, and the old quotes stay as they are.",
+   "src": "ui"
+  },
+  "ui.95294": {
+   "ar": "JSON: [{desc,len,wid,hgt,qty,weight,price}] — بتيجي من التطبيق.",
+   "en": "JSON: [{desc,len,wid,hgt,qty,weight,price}] — it comes from the app.",
+   "src": "ui"
+  },
+  "ui.95295": {
+   "ar": "السعر اللي العميل كتبه وقت الطلب — يتحول لعرض أولي قابل للتعديل",
+   "en": "The price the customer wrote at the request time — it turns into an initial editable quote",
+   "src": "ui"
+  },
+  "ui.95296": {
+   "ar": "UJ-ORDER-04: يتحمل رسوم التخليص والتخزين في المنفذ. فاضي = حسب الاتفاق.",
+   "en": "UJ-ORDER-04: bears the clearance and storage fees at the port. Empty = according to the agreement.",
+   "src": "ui"
+  },
+  "ui.95297": {
+   "ar": "JSON: [{seq,type:load|unload,place,date,notes}] — بحد أقصى 12 نقطة (2026-12-15)",
+   "en": "JSON: [{seq,type:load|unload,place,date,notes}] — with a maximum of 12 points (2026-12-15)",
+   "src": "ui"
+  },
+  "ui.95298": {
+   "ar": "إجبارية على كل طلب: 0.003 = ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن. العميل يعدّلها لحد ما النقلة تبدأ، وبعدها التعديل للتشغيل أو الإدارة بسبب مسجل.",
+   "en": "Mandatory on every request: 0.003 = 0.3% = 90 kilos on 30 tons. The customer edits it until the trip starts, and after that the edit is for operations or the management with a recorded reason.",
+   "src": "ui"
+  },
+  "ui.95299": {
+   "ar": "مطلوب لما وحدة الحساب تكون م3 — الحجم بالمتر المكعب للشحنة الواحدة.",
+   "en": "Required when the calculation unit is m3 — the volume in cubic metres of one shipment.",
+   "src": "ui"
+  },
+  "ui.95300": {
+   "ar": "البنود اللي مش داخلة في السعر لما «أساس السعر» غير شامل — مصاريف الطريق · رسوم المحروقات · تحميل · تفريغ · تصاريح · غرامات.",
+   "en": "The items that are not included in the price when the «price basis» is not inclusive — road expenses · fuel fees · loading · unloading · permits · fines.",
+   "src": "ui"
+  },
+  "ui.95301": {
+   "ar": "مطلوب على النقلة الجديدة — المكان يحدد المسافة والسعر. والنقلات القديمة لن تتوقف.",
+   "en": "Required on the new trip — the place determines the distance and the price. And the old trips will not stop.",
+   "src": "ui"
+  },
+  "ui.95302": {
+   "ar": "اختياري — يربط النقلة بمشروع. النقلات القديمة بتفضل من غير مشروع.",
+   "en": "Optional — links the trip to a project. The old trips stay without a project.",
+   "src": "ui"
+  },
+  "ui.95303": {
+   "ar": "سعر مسند: التشغيل كتب السعر المسند للمورد والنقلة تبدأ فورًا (الافتراضي). بانتظار موافقة المورد على السعر: النقلة واقفة لحد ما المورد يوافق على السعر.",
+   "en": "An assigned price: operations wrote the price assigned to the supplier and the trip starts immediately (the default). Waiting for the supplier's approval on the price: the trip is stopped until the supplier approves the price.",
+   "src": "ui"
+  },
+  "ui.95304": {
+   "ar": "اختياري: المسافة بالكيلومتر والعربية محمّلة. بتدخل في نسبة الكيلومتر الفاضي وتكلفة الطن-كيلومتر.",
+   "en": "Optional: the distance in kilometres with the truck loaded. It enters the empty kilometre ratio and the ton-kilometre cost.",
+   "src": "ui"
+  },
+  "ui.95305": {
+   "ar": "0.003 = ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن. بتتنسخ من طلب العميل، وتعديلها بعد بدء النقلة للتشغيل أو الإدارة بسبب مسجل.",
+   "en": "0.003 = 0.3% = 90 kilos on 30 tons. It is copied from the customer's request, and its edit after the trip starts is for operations or the management with a recorded reason.",
+   "src": "ui"
+  },
+  "ui.95306": {
+   "ar": "اختياري — مبيوقفش الإصدار ولا الطباعة. يتكتب لما العميل يكون عنده بوليصة بتاعته، وبيطلع مطبوع على البوليصة.",
+   "en": "Optional — it does not stop issuing or printing. It is written when the customer has his own waybill, and it comes out printed on the waybill.",
+   "src": "ui"
+  },
+  "ui.95307": {
+   "ar": "الريت النهائي للعميل. لو على النقلة قسط تأمين بضاعة، القسط بيتخصم من الريت قبل التوزيع — يعني الوعاء اللي بتاخده العربية والوكيل أقل من الرقم اللي بتكتبه هنا.",
+   "en": "The final rate for the customer. If the trip has a goods insurance instalment, the instalment is deducted from the rate before the split — meaning the base the truck and the agent take is less than the figure you write here.",
+   "src": "ui"
+  },
+  "ui.95308": {
+   "ar": "فاتورة المورد (نصيب العربية + الوكيل) بضريبة؟ (نعم) = تُحسب ضريبة مدخلات وتُخصم من المستحق للمصلحة. الفارغ = لم تتأكد بعد ولا تدخل الحساب.",
+   "en": "The supplier's invoice (the truck's share + the agent) with tax? (Yes) = an input tax is calculated and deducted from what is due to the authority. Empty = not confirmed yet and does not enter the calculation.",
+   "src": "ui"
+  },
+  "ui.95309": {
+   "ar": "سيبها فاضية: النوع بيتاخد من سجل الشاحنة. التعديل اليدوي محتاج سبب.",
+   "en": "Leave it empty: the type is taken from the truck register. The manual edit needs a reason.",
+   "src": "ui"
+  },
+  "ui.95310": {
+   "ar": "للعطلة بالأيام بس. العطلة بالساعات سماحها من إعدادات العطلة بالساعات.",
+   "en": "For the downtime in days only. The hourly downtime allowance is from the hourly downtime settings.",
+   "src": "ui"
+  },
+  "ui.95311": {
+   "ar": "الاعتماد الآجل بإيد مدير النظام فقط. مطلوب مع تاريخ الاعتماد الآجل لو القفل المالي قبل تحصيل كامل من العميل.",
+   "en": "The deferred approval is in the system admin's hands only. Required with the deferred approval date if the financial lock is before a full collection from the customer.",
+   "src": "ui"
+  },
+  "ui.95312": {
+   "ar": "التسوية ممكن تكون بأجل عادي. لو القفل المالي قبل اعتماد تسوية المورد، يسجّل مدير النظام الأجل (سبب + تاريخ) هنا.",
+   "en": "The settlement can be with a normal deferral. If the financial lock is before the supplier settlement approval, the system admin records the deferral (reason + date) here.",
+   "src": "ui"
+  },
+  "ui.95313": {
+   "ar": "المشروع بيتبع عميل واحد. بيانات المشروع (نقلاته وفلوسه) بتتعزل في بوابة العميل على العميل ده.",
+   "en": "The project follows one customer. The project's data (its trips and money) is isolated in the customer's portal on this customer.",
+   "src": "ui"
+  },
+  "ui.95314": {
+   "ar": "أدوار فريق العميل المطلوبة على المشروع، مفصولة بفاصلة (من قايمة أدوار المشروع).",
+   "en": "The customer team roles required on the project, separated by a comma (from the project roles list).",
+   "src": "ui"
+  },
+  "ui.95315": {
+   "ar": "trips, money, tasks, requests, bols — مفصولة بفاصلة. فاضية = كل اللي دوره يسمح بيه.",
+   "en": "trips, money, tasks, requests, bols — separated by a comma. Empty = everything his role allows.",
+   "src": "ui"
+  },
+  "ui.95316": {
+   "ar": "قاعدة المالك: مفيش مهمة من غير قسم. اختار القسم المسؤول عن تنفيذ المهمة من القايمة — لو مش عارف قسمها بثقة اختار «غير مصنّف».",
+   "en": "The owner's rule: no task without a department. Choose the department responsible for executing the task from the list — if you do not know its department with certainty choose «unclassified».",
+   "src": "ui"
+  },
+  "ui.95317": {
+   "ar": "بند ٦٤٣ (٢٠٢٦-١٢-١٨): «شريك» = المهمة تظهر في بوابة صاحب العربية/المورد المرتبط بعمود party. «داخلي» (الافتراضي) يبقيها بين الستاف بس. اختَر «شريك» فقط لمهمة مالها علاقة بطرف واحد وتفاصيلها آمن تتشاف برّه الشركة.",
+   "en": "Item 643 (2026-12-18): «partner» = the task appears in the portal of the truck owner/supplier linked to the party column. «Internal» (the default) keeps it among the staff only. Choose «partner» only for a task that relates to one party and whose details are safe to be seen outside the company.",
+   "src": "ui"
+  },
+  "ui.95318": {
+   "ar": "بند مصروف طريق أو حمولة أو تفريغ يتسجل على النقلة عشان يظهر في كشفها.",
+   "en": "A road, load or unloading expense item is recorded on the trip so it appears in its statement.",
+   "src": "ui"
+  },
+  "ui.95319": {
+   "ar": "مصاريف الطريق الافتراضي «على العميل» إلا لو الشركة قالت غير كده. سيبها «—» والنظام هياخد المسؤول الافتراضي لنوع المصروف (expbearer).",
+   "en": "The road expenses default is «on the customer» unless the company says otherwise. Leave it «—» and the system takes the default responsible person for the expense type (expbearer).",
+   "src": "ui"
+  },
+  "ui.95320": {
+   "ar": "بيتعبى تلقائياً من مرحلة «الوصول للتحميل»، ويتعدل لو المكان اتسجل غلط.",
+   "en": "It is filled automatically from the «arrived at loading» stage, and is edited if the place was recorded wrong.",
+   "src": "ui"
+  },
+  "ui.95321": {
+   "ar": "وعاءان فقط: قيمة النقلة (كما اليوم — ١٤٪ على الإجمالي) أو العمولة فقط. وإن اخترت العمولة والنقلة ليس فيها عمولة مسجلة، تُحظر البوليصة بسبب مسمّى ولا تصدر بصفر.",
+   "en": "Only two bases: the trip value (as today — 14% on the total) or the commission only. And if you choose the commission and the trip has no recorded commission, the waybill is blocked with a named reason and does not issue at zero.",
+   "src": "ui"
+  },
+  "ui.95322": {
+   "ar": "رقم مرحلة الرحلة اللي العميل بلّغ عليها — بيتسجل من بلاغ العميل.",
+   "en": "The number of the trip stage the customer reported on — it is recorded from the customer's report.",
+   "src": "ui"
+  },
+  "ui.95323": {
+   "ar": "بتتاخد من النقلة لو مش متسجلة هنا. مطالبة التأمين ما تزيدش عنها.",
+   "en": "It is taken from the trip if it is not recorded here. The insurance claim does not exceed it.",
+   "src": "ui"
+  },
+  "ui.95324": {
+   "ar": "التحصيل الفعلي بيتسجل في دفتر الحسابات بإيد محاسب — الرقم هنا توثيق للمطالبة.",
+   "en": "The actual collection is recorded in the ledger by an accountant — the figure here is a documentation of the claim.",
+   "src": "ui"
+  },
+  "ui.95325": {
+   "ar": "شريك حصص: له نسبة في الشركة. شريك تجاري: بيجيب عملاء وله عمولة. شريك تشغيلي: بيدير جزء من التشغيل.",
+   "en": "An equity partner: has a percentage in the company. A commercial partner: brings customers and has a commission. An operational partner: manages part of the operations.",
+   "src": "ui"
+  },
+  "ui.95326": {
+   "ar": "لو الشريك مسجل كطرف (عميل/مورد/بروكر) اربطه هنا — منه بيتحسب أداء الشريك وتبادل البيانات.",
+   "en": "If the partner is registered as a party (customer/supplier/broker) link him here — from it the partner's performance and the data exchange are calculated.",
+   "src": "ui"
+  },
+  "ui.95327": {
+   "ar": "اسم مستخدم حساب الشريك (دور «شريك الشركة») — الشريك بيشوف حصته ومستحقاته من حسابه بس.",
+   "en": "The partner account's username (the «company partner» role) — the partner sees his share and his dues from his account only.",
+   "src": "ui"
+  },
+  "ui.95328": {
+   "ar": "نسبة التأسيس وقت دخول الشريك. الحصة الحالية = الافتتاحية + حركة الحصص.",
+   "en": "The founding percentage at the partner's entry. The current share = the opening + the share movements.",
+   "src": "ui"
+  },
+  "ui.95329": {
+   "ar": "رقم/مرجع الاتفاقية المرفوعة في مستندات الشركة — شرط لأي شريك نشط.",
+   "en": "The number/reference of the agreement uploaded in the company documents — a condition for any active partner.",
+   "src": "ui"
+  },
+  "ui.95330": {
+   "ar": "WP-27: نقل الحصة لطرف خارجي أو إصدار حصة جديدة لازم موافقة ٧٥٪ من الحصص (اتفاقية الشريك §٦).",
+   "en": "WP-27: transferring the share to an outside party or issuing a new share needs the approval of 75% of the shares (the partner agreement §6).",
+   "src": "ui"
+  },
+  "ui.95331": {
+   "ar": "مجموع حصص الحاضرين. النظام بيحسب النصاب من الحصص الحالية وقت الحفظ.",
+   "en": "The total shares of those present. The system calculates the quorum from the current shares at the saving time.",
+   "src": "ui"
+  },
+  "ui.95332": {
+   "ar": "الشهر اللي السحب منه (2026-11). سيبه فاضي لو السحب من رصيد متراكم.",
+   "en": "The month it is withdrawn from (2026-11). Leave it empty if the withdrawal is from an accumulated balance.",
+   "src": "ui"
+  },
+  "ui.95333": {
+   "ar": "رقم المستند في مستودع المستندات — شرط لما السحب يبقى «مصروف».",
+   "en": "The document number in the documents repository — a condition when the withdrawal is an «expense».",
+   "src": "ui"
+  },
+  "ui.95334": {
+   "ar": "أسعار النقل الثقيل في مصر ${new Date().getFullYear()} — ${brandT()}",
+   "en": "Heavy transport prices in Egypt ${new Date().getFullYear()} — ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95335": {
+   "ar": "سعر استرشادي لنقلة ${c.base_tons} طن",
+   "en": "An indicative price for a ${c.base_tons}-ton trip",
+   "src": "ui"
+  },
+  "ui.95336": {
+   "ar": "نقل بضائع من ${a} إلى ${z}${main ?",
+   "en": "Goods transport from ${a} to ${z}${main ?",
+   "src": "ui"
+  },
+  "ui.95337": {
+   "ar": "نقل بضائع من ${a} إلى ${z}: المسافة حوالي ${n0(d.km)} كم${main ?",
+   "en": "Goods transport from ${a} to ${z}: the distance is about ${n0(d.km)} km${main ?",
+   "src": "ui"
+  },
+  "ui.95338": {
+   "ar": "خطوط النقل الثقيل بين محافظات مصر — المسافات والأسعار | ${brandT()}",
+   "en": "The heavy transport lines between Egypt's governorates — the distances and the prices | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95339": {
+   "ar": "نقل بضائع من وإلى ${a} — المسافات والأسعار | ${brandT()}",
+   "en": "Goods transport from and to ${a} — the distances and the prices | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95340": {
+   "ar": "نقل بضائع من وإلى ${a}: المسافة والسعر الاسترشادي من القاهرة والإسكندرية والعين السخنة وبورسعيد ودمياط والعاشر من رمضان، وتتبع مباشر للشاحنة.",
+   "en": "Goods transport from and to ${a}: the distance and the indicative price from Cairo, Alexandria, Ain Sokhna, Port Said, Damietta and 10th of Ramadan, and live truck tracking.",
+   "src": "ui"
+  },
+  "ui.95341": {
+   "ar": "نقل بضائع لكل محافظات مصر — ${brandT()}",
+   "en": "Goods transport to all Egypt's governorates — ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95342": {
+   "ar": "أنواع التريلات والشاحنات لنقل البضائع في مصر — دليل ${brandT()}",
+   "en": "The trailer and truck types for goods transport in Egypt — the ${brandT()} guide",
+   "src": "ui"
+  },
+  "ui.95343": {
+   "ar": "${t.n} لنقل البضائع — الاستخدامات والسعر | ${brandT()}",
+   "en": "${t.n} for goods transport — the uses and the price | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95344": {
+   "ar": "${t.n}: ${t.d} مناسبة لـ ${t.use}",
+   "en": "${t.n}: ${t.d} suitable for ${t.use}",
+   "src": "ui"
+  },
+  "ui.95345": {
+   "ar": "أسئلة شائعة عن نقل البضائع والأسعار والتتبع | ${brandT()}",
+   "en": "Frequently asked questions about goods transport, prices and tracking | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95346": {
+   "ar": "أصبح وكيل ${b} — اكسب من تسجيل السائقين ومن كل نقلة | ${brandT()}",
+   "en": "Become a ${b} agent — earn from registering drivers and from every trip | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95347": {
+   "ar": "اشتغل وكيل رسمي لـ${b} في منطقتك: ${fee} جنيه لكل سائق أو مالك يتسجّل ويشتغل، و${pct}% من قيمة نقلاتهم. سجّل طلبك أونلاين.",
+   "en": "Work as an official agent for ${b} in your area: ${fee} EGP for every driver or owner who registers and works, and ${pct}% of the value of their trips. Register your request online.",
+   "src": "ui"
+  },
+  "ui.95348": {
+   "ar": "الصفحة مش موجودة — ${brandT()}",
+   "en": "The page does not exist — ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95349": {
+   "ar": "${g.n} بالنقل الثقيل في مصر | ${brandT()}",
+   "en": "${g.n} in heavy transport in Egypt | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95350": {
+   "ar": "نقل البضائع حسب نوع الحمولة: حديد، أسمنت، معدات، حاصلات | ${brandT()}",
+   "en": "Goods transport by load type: steel, cement, equipment, crops | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95351": {
+   "ar": "النقل الثقيل في مصر — تريلات وشاحنات لكل الحمولات | ${brandT()}",
+   "en": "Heavy transport in Egypt — trailers and trucks for all loads | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95352": {
+   "ar": "${brandT()} للنقل الثقيل في مصر: تريلات فرش وستارة وقلاب ولوبد وحاويات لنقل الحديد والأسمنت والمعدات والمواد الخام بين كل المحافظات، بسعر معلن وتتبع مباشر.",
+   "en": "${brandT()} for heavy transport in Egypt: flatbed, curtain, tipper, lowbed and container trailers for moving steel, cement, equipment and raw materials between all the governorates, with a published price and live tracking.",
+   "src": "ui"
+  },
+  "ui.95353": {
+   "ar": "النقل البري للبضائع بين محافظات مصر — خطوط وأسعار | ${brandT()}",
+   "en": "Road freight for goods between Egypt's governorates — lines and prices | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95354": {
+   "ar": "نقل بري للبضائع بين كل محافظات مصر مع ${brandT()}: سعر استرشادي من الحاسبة، شاحنات متراجعة، وتتبع مباشر لحد التسليم.",
+   "en": "Road freight for goods between all Egypt's governorates with ${brandT()}: an indicative price from the calculator, reviewed trucks, and live tracking until delivery.",
+   "src": "ui"
+  },
+  "ui.95355": {
+   "ar": "نقل حمولات 40 و50 و60 طن — الأسعار | ${brandT()}",
+   "en": "Transporting 40, 50 and 60 ton loads — the prices | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95356": {
+   "ar": "النقل البري للبضائع من مصر ${c.to} | ${brandT()}",
+   "en": "Road freight for goods from Egypt ${c.to} | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95357": {
+   "ar": "شحن ونقل بري للبضائع من مصر ${c.to} مع ${brandT()}: ${c.gates.join(' و')}، مدن التسليم، المستندات المطلوبة، وشوف السعر واحجز أونلاين.",
+   "en": "Shipping and road freight for goods from Egypt ${c.to} with ${brandT()}: ${c.gates.join(' and ')}, the delivery cities, the required documents, and see the price and book online.",
+   "src": "ui"
+  },
+  "ui.95358": {
+   "ar": "النقل البري الدولي من مصر للسعودية وليبيا والسودان | ${brandT()}",
+   "en": "International road freight from Egypt to Saudi Arabia, Libya and Sudan | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95359": {
+   "ar": "نقل بري للبضائع من مصر للسعودية وليبيا والسودان مع ${brandT()}: المنافذ والطرق والمستندات وشوف السعر واحجز أونلاين.",
+   "en": "Road freight for goods from Egypt to Saudi Arabia, Libya and Sudan with ${brandT()}: the crossings, the routes, the documents, and see the price and book online.",
    "src": "ui"
   }
  }
