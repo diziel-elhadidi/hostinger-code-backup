@@ -8869,10 +8869,15 @@ async function assignDialog(offerCode, opts = {}) {
       : h('div', { class: 'panel muted' }, d.candidates.length ? 'لا توجد شاحنة بهذا البحث.' : ('لا توجد شاحنة مناسبة متاحة الآن.' + (() => { const s = d.skipped || {}; const p = []; if (s.busy) p.push(s.busy + ' مشغولة'); if (s.sup) p.push(s.sup + ' مستنية اعتماد مورد'); if (s.pending) p.push(s.pending + ' مستنية اعتماد'); if (s.off) p.push(s.off + ' في الصيانة/خارج الخدمة'); if (s.expired) p.push(s.expired + ' ترخيصها منتهي'); return p.length ? ' — ' + p.join(' · ') : ''; })()))); };
   flt.oninput = () => { drawTrucks(); flt.focus(); };
   // التسعير على نفس الشاشة: نولون العميل والمورد بيتسجلوا على الرحلة وقت فتحها، فتنزل فاتورة العميل وفاتورة المورد (تحت التسوية) على طول
-  const P = d.pricing, opF = (k) => S.meta.entities.operations.fields.find(f => f.k === k) || {}; const canC = !!(P && opF('c_rate').editable), canS = !!(P && opF('s_rate').editable);
+  const P = d.pricing, opF = (k) => S.meta.entities.operations.fields.find(f => f.k === k) || {};
+  const cField = opF('c_rate'), sField = opF('s_rate'); const canC = !!(P && cField.editable), canS = !!(P && sField.editable);
+  // UJ-TRUCK-04 (309): الأوبرشن بيشوف نولون العميل قراءة فقط — «يشوف» مش «يعدّل»
+  const seeC = !!(P && cField.k === 'c_rate' && !canC);
   const per = P && P.qty_plan ? 'لل' + P.unit : 'للرحلة', lumpV = (opF('s_calc').opts || [])[0]; const numOf = (el) => arDigits(el.value).replace(/٫/g, '.').replace(/[,٬\s]/g, ''); const okNum = (v) => /^(\d+\.?\d*|\.\d+)$/.test(v);
   const rateIn = (l, v) => h('input', { type: 'text', inputmode: 'decimal', class: 'numin', autocomplete: 'off', value: v == null ? '' : v, placeholder: '0', 'aria-label': l });
   const cIn = canC ? rateIn('نولون العميل', P.c_rate) : null, sIn = canS ? rateIn('نولون المورد', null) : null; let cDirty = false, sDirty = false;
+  // UJ-TRUCK-04 (309): عنصر عرض لنولون العميل لمن يشوفه من غير صلاحية تعديل — مفيش input ومفيش إرسال
+  const cRo = seeC ? h('div', { class: 'field' }, h('label', {}, `نولون العميل ${per}`, curSfx(P.c_cur)), h('div', { class: 'asg-ro numin', dir: 'ltr' }, P.c_rate == null ? '—' : fmtNum(P.c_rate)), h('small', { class: 'muted' }, 'قراءة فقط؛ تعديله للحسابات والإدارة')) : null;
   const sMode = canS && P.qty_plan && lumpV ? h('select', { 'aria-label': 'طريقة حساب المورد' }, h('option', { value: '' }, `بنفس طريقة العميل (× ${fmtNum(P.qty_plan)} ${P.unit})`), h('option', { value: lumpV }, 'مبلغ مقطوع للرحلة')) : null;
   const sum = h('div', { class: 'asg-sum det-line' }), sHint = h('small', { class: 'muted' });
   const drawSum = () => { if (!P || !(canC || canS)) return; const q = P.qty_plan || 1; const cv = cIn && okNum(numOf(cIn)) ? +numOf(cIn) : null, sv = sIn && okNum(numOf(sIn)) ? +numOf(sIn) : null; const sq = sMode && sMode.value ? 1 : q;
@@ -8904,9 +8909,9 @@ async function assignDialog(offerCode, opts = {}) {
     h('div', { class: 'panel asg-ship' }, h('h4', {}, 'بيانات الشحنة (من أمر الشغل)'), h('div', { class: 'info' }, h('div', {}, h('span', {}, 'العميل'), o.client_name || '—'), h('div', {}, h('span', {}, 'من → إلى'), `${o.from_place || '؟'} ← ${o.to_place || '؟'}`), h('div', {}, h('span', {}, 'الصنف'), o.cargo || '—'), o.tons != null ? h('div', {}, h('span', {}, 'الحمولة المطلوبة (طن)'), fmtNum(o.tons)) : null), calcChip(o.calc_terms), o.det_terms ? detChip(o.det_terms) : null, h('small', { class: 'muted' }, 'تُطبَّق هذه البيانات على الرحلة تلقائيًا: الصنف، طريقة الحساب، الكمية المتفق عليها، وبند العطلات.')),
     h('h4', { class: 'asg-st' }, '1. السائق'), drvIn, h('datalist', { id: 'dl_asg_drv' }, d.drivers.map(x => h('option', { value: `${x.code} — ${x.name}${x.phone ? ' — ' + x.phone : ''}` }))), drvInfo, d.drivers.length ? null : h('div', { class: 'asst-chk warn' }, 'لا يوجد سائق متاح الآن. سجّل سائقًا من الأسطول ← السائقين.'),
     h('h4', { class: 'asg-st' }, '2. الشاحنة (القاطرة + المقطورة)'), trkBox, pick,
-    canC || canS ? [h('h4', { class: 'asg-st' }, '3. السعر'), h('div', { class: 'grid' }, cIn ? h('div', { class: 'field' }, h('label', {}, `نولون العميل ${per}`, curSfx(P.c_cur)), cIn) : null, sIn ? h('div', { class: 'field' }, h('label', {}, (sMode && sMode.value ? 'نولون المورد — إجمالي للرحلة' : `نولون المورد ${per} — للوحدة`), curSfx(P.s_cur)), sIn, h('small', { class: 'muted' }, sMode && sMode.value ? 'هذا المبلغ إجمالي الرحلة، وليس للوحدة.' : `المبلغ ده ${per} مش إجمالي — الإجمالي بيتحسب تحت.`), sHint) : null, sMode ? h('div', { class: 'field' }, h('label', {}, 'المورد يُحاسَب'), sMode) : null), sum,
+    canC || canS || seeC ? [h('h4', { class: 'asg-st' }, '3. السعر'), h('div', { class: 'grid' }, cIn ? h('div', { class: 'field' }, h('label', {}, `نولون العميل ${per}`, curSfx(P.c_cur)), cIn) : cRo, sIn ? h('div', { class: 'field' }, h('label', {}, (sMode && sMode.value ? 'نولون المورد — إجمالي للرحلة' : `نولون المورد ${per} — للوحدة`), curSfx(P.s_cur)), sIn, h('small', { class: 'muted' }, sMode && sMode.value ? 'هذا المبلغ إجمالي الرحلة، وليس للوحدة.' : `المبلغ ده ${per} مش إجمالي — الإجمالي بيتحسب تحت.`), sHint) : null, sMode ? h('div', { class: 'field' }, h('label', {}, 'المورد يُحاسَب'), sMode) : null), sum,
       h('small', { class: 'muted' }, 'الرحلة بتتفتح (جاري التنفيذ) بالسعر ده: فاتورة العميل بتنزل في كشف حسابه على طول، وفاتورة المورد بتنزل في كشفه تحت التسوية لحد اعتماد التسوية بعد التسليم.')] : null,
-    canCu ? [h('h4', { class: 'asg-st' }, (canC || canS ? '4' : '3') + '. عهدة (اختياري)'), h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'المبلغ', P ? curSfx(P.s_cur) : ''), cuAm), h('div', { class: 'field' }, h('label', {}, 'نوع العهدة'), cuSide), h('div', { class: 'field' }, h('label', {}, 'طريقة الدفع'), cuMt), h('div', { class: 'field' }, h('label', {}, 'ملاحظة العهدة'), cuNote)),
+    canCu ? [h('h4', { class: 'asg-st' }, (canC || canS || seeC ? '4' : '3') + '. عهدة (اختياري)'), h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'المبلغ', P ? curSfx(P.s_cur) : ''), cuAm), h('div', { class: 'field' }, h('label', {}, 'نوع العهدة'), cuSide), h('div', { class: 'field' }, h('label', {}, 'طريقة الدفع'), cuMt), h('div', { class: 'field' }, h('label', {}, 'ملاحظة العهدة'), cuNote)),
       h('small', { class: 'muted' }, me.money ? 'العهدة بتتسجل على الرحلة وبتتخصم من مستحق المورد عليها، وبتنزل في دفتر اليومية على حساب المورد. ولو السائق استلمها من العميل بتتخصم كمان من حساب العميل كعربون.' : 'العهدة بتتبعت للحسابات، وبعد اعتمادها بتتخصم من حساب العميل ومن مستحق المورد.')] : null,
     h('div', { class: 'grid', style: 'margin-top:10px' }, h('div', { class: 'field' }, h('label', {}, 'تاريخ بدء التشغيل'), date)), err),
     [h('button', { class: 'btn gold', onclick: save }, 'فتح الرحلة'), h('a', { class: 'btn ghost', href: '#/operations/new?offer=' + encodeURIComponent(o.code), onclick: () => closeModal() }, 'إضافة يدوي')], 860);
@@ -12594,9 +12599,16 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   basisSel.addEventListener('change', paintBasis);
   const papersReq = () => !(PORTAL && PORTAL.home && PORTAL.home.settings && PORTAL.home.settings.unload_papers_required === false);   // 2026-12-07: إجباري حسب إعداد unload_papers_required
-  const unloadPapersSel = sel(['ورقية من العميل — توصيلها بعمولة', 'تسليم واتساب', 'توقيع إلكتروني مجاني'], '— اختار —');   /* UJ-POLDELIV-VOCAB: نفس مفردات poldeliv — التحويل في السيرفر شبكة أمان مش الطريق الأساسي */   // 2026-12-07 (قرار محمد): العميل يختار ورق ولا واتساب وتوقيع إلكتروني
+  // UJ-ORDER-13 (288): البوليصة بتتسلم بتلات طرق — القيم ثوابت من مفردات poldeliv، مش نصوص حرة
+  const PAPERS_PAPER = 'ورقية من العميل — توصيلها بعمولة', PAPERS_WA = 'تسليم واتساب', PAPERS_ESIGN = 'توقيع إلكتروني مجاني';
+  const unloadPapersSel = sel([PAPERS_PAPER, PAPERS_WA, PAPERS_ESIGN], '— اختار —');   /* UJ-POLDELIV-VOCAB: نفس مفردات poldeliv — التحويل في السيرفر شبكة أمان مش الطريق الأساسي */   // 2026-12-07 (قرار محمد): العميل يختار ورق ولا واتساب وتوقيع إلكتروني
   const papersNote = h('div', { class: 'field full muted', style: 'display:none;font-size:13px;line-height:1.6' }, '');
-  const paintPapers = () => { const y = /ورقي/.test(String(unloadPapersSel.value || '')); papersNote.style.display = y ? '' : 'none'; if (y) papersNote.textContent = 'هنبلّغ مدير الشاحنة، وتكلفة إرسال الورق عليه، والعنوان: ' + ([w.to_place && w.to_place.value, w.to_desc && w.to_desc.value].filter(Boolean).join(' — ') || 'مكان التفريغ'); };
+  const paintPapers = () => {
+    const v = String(unloadPapersSel.value || '');
+    papersNote.style.display = (v === PAPERS_PAPER || v === PAPERS_ESIGN) ? '' : 'none';
+    if (v === PAPERS_PAPER) papersNote.textContent = 'البوليصة ورقية من العميل: بنستلمها ونوصّلها لمكان التسليم، والعمولة تتحسب على العميل حسب الإعدادات — والعنوان: ' + ([w.to_place && w.to_place.value, w.to_desc && w.to_desc.value].filter(Boolean).join(' — ') || 'مكان التفريغ');
+    else if (v === PAPERS_ESIGN) papersNote.textContent = 'توقيع إلكتروني مجاني — مفيش ورق ومفيش عمولة.';
+  };
   unloadPapersSel.addEventListener('change', paintPapers);
   const paneB = h('div', {},
     h('div', { class: 'dz-sec-h' }, '13. الدفع — 14. السداد'),
@@ -12617,9 +12629,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       fld('permit_exp', 'صلاحية التصريح (تاريخ الانتهاء)', h('input', { type: 'date' })),
       projSel ? fld('project', 'المشروع / المصنع (اختياري)', projSel) : null,
       fld('notes', 'ملاحظات (تفاصيل التحميل، رقم التواصل…)', h('textarea', { rows: 2 }), true)),
-    h('div', { class: 'dz-sec-h' }, '17. أوراق التفريغ'),
+    h('div', { class: 'dz-sec-h' }, '17. البوليصة'),
     h('div', { class: 'grid' },
-      fld('unload_papers', 'أوراق التفريغ: ورق أم واتساب وتوقيع إلكتروني؟ *', unloadPapersSel, false, 'لو «أوراق ورقية»: بنبلّغ مدير الشاحنة، وتكلفة إرسال الورق عليه، وبنبعتله عنوان التفريغ. لو «واتساب + توقيع إلكتروني»: مفيش ورق ومفيش تكلفة.'),
+      fld('unload_papers', 'البوليصة: إزاي تتسلم؟ *', unloadPapersSel, false, 'لو «ورقية من العميل»: بنستلم البوليصة من العميل ونوصّلها، والعمولة عليه، وتكلفة إرسال الورق عليه، وبنبعتله عنوان التفريغ. لو «واتساب + توقيع إلكتروني»: مفيش ورق ومفيش تكلفة.'),
       papersNote),
     h('div', { class: 'dz-sec-h' }, 'السعر شامل أم غير شامل؟'),
     h('div', { class: 'field full' }, h('label', {}, 'أساس السعر *'), basisSel),
@@ -12772,7 +12784,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (!w.det_load_yn.value) miss.push('حسبة عطلة التحميل');
       if (!w.det_unload_yn.value) miss.push('حسبة عطلة التفريغ');
       const tdv = String(w.trip_days.value || '').trim(); if (tdv && !(+tdv > 0)) miss.push('مدة الرحلة (أيام)');
-      if (papersReq() && !w.unload_papers.value) miss.push('أوراق التفريغ: ورق ولا واتساب وتوقيع إلكتروني؟');
+      if (papersReq() && !w.unload_papers.value) miss.push('البوليصة: إزاي تتسلم؟');
       if (!priceState) miss.push('ردّك على السعر (أوافق / أقترح سعر / أطلب تسعير من الوكلاء)');
       if (priceState === 'counter' && !(+counterIn.value > 0)) miss.push('السعر المقترح');
     }
