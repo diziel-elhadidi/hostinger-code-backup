@@ -119,8 +119,11 @@ const DOM_WRITES = /\.(?:textContent|innerText|innerHTML)\s*=\s*(['"`])((?:[^\\]
 
 function fromJs(src, file) {
   const out = [];               // {text, kind}
+  // العربي اللي جوّه tr('...') متغطّي بالفعل — بنشيله قبل الفحص عشان ما نبلّغش عليه مرتين
+  // (قالب زي `${tr('منذ')} ${row.days_idle} ${tr('يوم')}` مش نص محتاج ترجمة، هو تركيب لأجزاء مترجمة)
+  const TR_CALL = /\btr\(\s*(['"])(?:(?!\1)[^\\]|\\.)*\1\s*\)/g;
   const push = (t, kind) => {
-    const v = norm(t);
+    const v = norm(String(t == null ? '' : t).replace(TR_CALL, ' '));
     if (v.length > 1 && AR.test(v)) out.push({ text: v, kind });
   };
   for (const re of [DISPLAY_CALLS, UI_CALLS, HTTP_ERR]) {
