@@ -58,6 +58,11 @@ const C = H.sess(admin);
 
   // ---------- ٤) مركز العملات ----------
   H.T.item = 'fxcenter';
+  // عزل البيئة: قالب الـdrill جاي من برودكشن وفيه ٣٨٤ سعر صرف (منها EUR بتاريخ 2026-12-10)،
+  // فـ«اليورو من غير سعر» مستحيل يتحقق. التيست بيفترض بيئة نضيفة، فبنفضّي الأسعار
+  // وبنخلي دفتر العملات هو اللي بنكتبه بس. (الـdrill نسخة مؤقتة، مش برودكشن.)
+  D.wipeTable('fx_rates', { reason: 'عزل تيست phantom2-money: قالب الـdrill فيه أسعار صرف جاهزة من برودكشن' });
+  db.prepare("DELETE FROM ledger WHERE COALESCE(currency,'') NOT IN ('EGP','USD','EUR')").run();
   ins('fx_rates', { currency: 'USD', rate_date: day(-2), rate_to_egp: 50, set_by: 'ev-adm', note: 'سعر', is_test: 0 });
   ins('ledger', { code: 'TX-U1', date: day(-1), type: 'تحصيل من عميل', party: 'C-1', net: 100, currency: 'USD', void: 'لا', is_test: 0 });
   ins('ledger', { code: 'TX-E1', date: day(-1), type: 'تحصيل من عميل', party: 'C-1', net: 200, currency: 'EUR', void: 'لا', is_test: 0 });
