@@ -448,13 +448,31 @@ function reqPlaces(e, out) {
   if (!a) throw bad('مكان التحميل مطلوب');
   if (!b) throw bad('مكان التفريغ مطلوب');
 }
+// 2026-12-22 (UJ-UNIT-01): «وحدة الحساب» في الفورم بتيجي من قايمة calc_units (طرق الحساب)،
+// وخانة unit في السيرفر قايمتها price_units (طن/كيلو/متر/م3/لتر/عربية/بالتة). calc وunit حاجتين مختلفين:
+// calc بيحدد أساس الكمية (وزن/عدد/مقطوع)، وunit بيحدد وحدة سعر الوحدة (unit_price). القيمة بتتحوّل بدل رفض ٤٠٠.
+const UNIT_BY_CALC = { 'بالوزن (طن)': 'طن', 'بالعدد': 'عربية', 'بالنقلة (مبلغ مقطوع)': 'عربية', 'إيجار يومي': 'عربية', 'إيجار شهري': 'عربية' };
+const unitFromCalc = (v) => { const s0 = String(v == null ? '' : v).trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' '); for (const k of Object.keys(UNIT_BY_CALC)) { const kn = k.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' '); if (s0 === kn) return UNIT_BY_CALC[k]; } return null; };
 function prepare(e, input, u, existing, opts = {}) {
   // 2026-12-11 (قرار محمد): ربط تليجرام يُعمل من بوت الموردين بكود تحقق على الرقم فقط — أي محاولة كتابة من الفورم/الـAPI تُرفض وتُسجل
   if (e === 'parties' && input && Object.prototype.hasOwnProperty.call(input, 'telegram_chat_id')) {
     const nv = String(input.telegram_chat_id == null ? '' : input.telegram_chat_id), ov = String((existing && existing.telegram_chat_id) || '');
     if (nv !== ov) { try { D.audit((u && u.username) || 'system', 'party_tg_link_blocked', 'parties', (existing && existing.code) || '', { chat: nv.slice(0, 40) }); } catch (err) {} throw bad('ربط تليجرام يتم من بوت الموردين بكود تحقق على الرقم — وليس من الفورم أو الـAPI.'); }
   }
-  const def = M.entities[e]; const comp = K.computeAll(); const out = {}; const L = lists(); let after = null;   // after(code): يُنفَّذ داخل نفس معاملة الحفظ
+  const def = M.entities[e]; const comp = K.computeAll(); const out = {}; const L = lists(); let after = null;
+  // UJ-UNIT-01: قيمة «وحدة الحساب» الجاية من الفورم (طريقة حساب) بتتحوّل لوحدة قياس صحيحة، مش ٤٠٠ على كل طلب.
+  if (e === 'offers' && input && input.unit != null && String(input.unit).trim() !== '') {
+    const _uf = def.fields.find((f) => f.k === 'unit');
+    const _allowed = _uf ? optsOf(_uf) : [];
+    const _uv = String(input.unit).trim();
+    if (_allowed.length && !_allowed.includes(_uv)) {
+      const _fx = unitFromCalc(_uv);
+      if (_fx) {
+        try { D.audit((u && u.username) || 'system', 'offer_unit_normalized', 'offers', (existing && existing.code) || '', { got: _uv, stored: _fx }); } catch (e2) { }
+        input = Object.assign({}, input, { unit: _fx });
+      }
+    }
+  }   // after(code): يُنفَّذ داخل نفس معاملة الحفظ
   const nz = (v) => v != null && v !== '' && Number(v) !== 0; const sameNum = (a, b2) => (a == null || a === '') ? (b2 == null || b2 === '') : (b2 != null && b2 !== '' && +a === +b2);
   for (const f of def.fields) {
     if (f.computed || f.auto || f.noform) continue;
