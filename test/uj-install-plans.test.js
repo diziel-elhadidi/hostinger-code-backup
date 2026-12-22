@@ -80,7 +80,8 @@ ok(marked >= 1, '٣) قسط متأخر اتعلّم', String(marked));
   ok(/const EXT_DEBT = optReq\('\.\/debtplans\.js'\)/.test(srv), '٦) الموديول متحمّل في server.js');
   ok(/p\[0\] === 'debt-plans' \? EXT_DEBT/.test(srv), '٦) /api/debt_installments موزّع');
   const cg = fs.readFileSync(path.join(__dirname, '..', 'credit-gate.js'), 'utf8');
-  ok(/exposureOf/.test(cg), '٦) حد الائتمان بيضم التزام الأقساط (credit-gate)');
+  // ٢٢ ديسمبر ٢٠٢٦ (قرار محمد 2026-12-22 / أمر 046): الأقساط مابتمنعش أي عميل — credit-gate مابقاش بيقرا exposureOf
+  ok(!/exposureOf/.test(cg), '٦) credit-gate مابقاش بيضم التزام الأقساط (مفيش ائتمان — أمر 046)');
   const col = fs.readFileSync(path.join(__dirname, '..', 'collect.js'), 'utf8');
   ok(/overdueOf/.test(col), '٦) التحصيل بيضم الأقساط المتأخرة'); }
 
