@@ -27,7 +27,20 @@ ok(/\['deliver_by'/.test(edf), 'شاشة التعديل: deliver_by في الح�
 // ٤) السيرفر بيقبلها على مسار التعديل (PUT) — مش بيرميها بصمت
 const put = (() => { const i = portal.indexOf("if (method === 'PUT' && p[1] === 'requests'"); return i < 0 ? '' : portal.slice(i, i + 6000); })();
 ok(put.length > 1000, 'portal: لقيت هاندلر PUT للطلب');
-ok(put.indexOf("pick(['deliver_by'") > 0, 'portal PUT: deliver_by داخل قايمة الحقول المقبولة');
+
+// 2026-12-22: القايمة بقت Set مش pick([...]) — التست يقيس العضوية في القايمة مش شكل النص.
+function portalSet(src, name) {
+  const i = src.indexOf('const ' + name + ' = new Set([');
+  if (i < 0) return null;
+  const j = src.indexOf(']);', i);
+  if (j < 0) return null;
+  return new Set((src.slice(i, j).match(/'[^']+'/g) || []).map((s) => s.slice(1, -1)));
+}
+const _EDIT = portalSet(portal, 'PORTAL_FIELDS_EDIT');
+const _ALLOW = portalSet(portal, 'PORTAL_ALLOW');
+ok(!!_EDIT && _EDIT.has('deliver_by'), 'portal PUT: deliver_by داخل قايمة حقول التعديل');
+ok(/\.\.\.PORTAL_FIELDS_CREATE/.test(portal) && /\.\.\.PORTAL_FIELDS_EDIT/.test(portal), 'portal: قايمة السماح بتبني من قايمتي الإنشاء والتعديل (spread)');
+ok(/PORTAL_FIELDS_EDIT|PORTAL_ALLOW/.test(put), 'portal PUT: الهاندلر بيفلتر بقايمة السماح مش بقايمة مكتوبة بالإيد');
 ok(put.indexOf('آخر ميعاد تسليم لازم يكون تاريخ YYYY-MM-DD') > 0, 'portal PUT: نفس تحقق الصيغة زي مسار الإنشاء');
 ok(put.indexOf('آخر ميعاد تسليم في الماضي') > 0, 'portal PUT: مفيش تاريخ في الماضي');
 

@@ -18,7 +18,18 @@ ok(/row\('يتحمل التخليص', req\.customs_bearer\)/.test(UI), 'الحق
 
 // ٣) يتبعت مع الطلب ويوصل للـAPI
 ok(/'country', 'customs_port', 'customs_bearer'/.test(UI), 'الواجهة بتبعت الحقل مع إنشاء الطلب');
-ok((PT.match(/'country', 'customs_port', 'customs_bearer'/g) || []).length === 2, 'البوابة بتقبل الحقل في الإنشاء والتعديل', String((PT.match(/'country', 'customs_port', 'customs_bearer'/g) || []).length));
+
+// 2026-12-22: القايمة بقت Set مش pick([...]) — التست يقيس العضوية في القايمة مش شكل النص.
+function portalSet(src, name) {
+  const i = src.indexOf('const ' + name + ' = new Set([');
+  if (i < 0) return null;
+  const j = src.indexOf(']);', i);
+  if (j < 0) return null;
+  return new Set((src.slice(i, j).match(/'[^']+'/g) || []).map((s) => s.slice(1, -1)));
+}
+const _C = portalSet(PT, 'PORTAL_FIELDS_CREATE');
+const _E = portalSet(PT, 'PORTAL_FIELDS_EDIT');
+ok(!!_C && _C.has('customs_bearer') && !!_E && _E.has('customs_bearer'), 'البوابة بتقبل الحقل في الإنشاء والتعديل (عضوية في القايمتين)');
 
 console.log('\n' + (f ? f + ' ✗' : '0 ✗ — ALL OK'));
 process.exit(f ? 1 : 0);
