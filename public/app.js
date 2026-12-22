@@ -12817,6 +12817,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   const buildStepper = () => REQ_STEPS.length < 2 ? null : h('div', { class: 'dz-stepper', role: 'tablist' }, REQ_STEPS.map((lbl, i) => { const n = i + 1; return h('button', { type: 'button', class: 'dz-stp' + (n === step ? ' on' : '') + (n < step ? ' done' : ''), onclick: () => jump(n) }, h('i', {}, n < step ? '✓' : String(n)), h('span', {}, lbl)); }));
   const buildReview = () => {
+    // UJ-ORDER-19: سطر واحد يقول للعميل إيه الناقص قبل الإرسال — أو إن كل حاجة مكتملة
+    const _missAll = [...validate(1), ...validate(2)];
+    const _status = _missAll.length
+      ? h('div', { class: 'dz-rv-miss', role: 'status', style: 'padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.6;margin:0 0 8px;background:rgba(224,170,0,.12)' }, 'ناقص: ' + _missAll.join(' · '))
+      : h('div', { class: 'dz-rv-ok', role: 'status', style: 'padding:8px 10px;border-radius:10px;font-size:13px;margin:0 0 8px;background:rgba(0,150,0,.10)' }, 'كل ما نحتاجه مكتمل');
     const cargoTxt = [...cargoSel].filter(x => x !== '__other').map(cd => { const o = cargoOpts.find(c => c.code === cd); return o ? o.name : cd; }).concat((w.cargo && w.cargo.value || '').trim() ? [(w.cargo.value || '').trim()] : []).join('، ') || '—';
     const modeTxt = mode.value === 'حجز مسبق' ? 'حجز مسبق: ' + pdate.value + ' ' + ptime.value : (mode.value || '—');
     const psTxt = priceState === 'accepted' ? 'موافق على السعر الاسترشادي' : priceState === 'counter' ? 'سعر مقترح: ' + counterIn.value : priceState === 'needs_quotes' ? 'طلب تسعير من الوكلاء' : '—';
@@ -12824,10 +12829,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const sec = (n, title, rows) => h('div', { class: 'dz-rv-sec' }, h('div', { class: 'dz-rv-h' }, h('b', {}, n + '. ' + title), h('button', { type: 'button', class: 'btn ghost sm', onclick: () => goStep(n) }, 'تعديل')),
       rows.map(([l, v]) => h('div', { class: 'dz-rv-r' }, h('span', {}, l), h('b', {}, String(v == null || v === '' ? '—' : v)))));
     reviewPane.replaceChildren(h('p', { class: 'muted', style: 'margin:0 0 6px' }, 'راجع بياناتك. يمكنك تعديل أي خطوة قبل الإرسال، والباقي يبقى كما هو.'),
+      _status,
       sec(1, REQ_STEPS[0], [['من', w.from_place.value], ['إلى', w.to_place.value], ['المسافة', road ? fmtNum(road.km) + ' كم' + (road.kind === 'road' ? ' (بالطريق)' : ' (تقدير)') : (distKm() != null ? fmtNum(distKm()) + ' كم (مباشرة)' : '—')], ['البضاعة', cargoTxt]]),
       (mis.from || mis.to) ? h('div', { class: 'dz-pinwarn', role: 'alert', style: 'padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.5;color:inherit;background:rgba(224,160,48,.18);border:1px solid rgba(224,160,48,.45)' }, MIS_TXT + ' — ' + [mis.from ? 'التحميل (' + mis.from + ' كم)' : '', mis.to ? 'التسليم (' + mis.to + ' كم)' : ''].filter(Boolean).join(' و ') + '. يمكنك إرسال الطلب عادي، لكن راجع النقطة لأن السعر محسوب عليها.') : '',
       sec(2, REQ_STEPS[1], [['نوع النقل', w.truck_type.value], ['وصف الشاحنة', w.truck_desc.value], ['العدد الكلي', tons.value + ' ' + (w.calc.value || '')], ['عدد الشاحنات', trucks.value]]),
-      sec(3, REQ_STEPS[2], [['التوقيت', modeTxt], ['طريقة الدفع', w.pay_method.value], ['ميعاد الدفع', ptReview()], ['التأمين', insTxt], ['ردك على السعر', psTxt], ['ملاحظات', w.notes && w.notes.value]]));
+      sec(3, REQ_STEPS[2], [['السعر الاسترشادي', priceRange ? ('من ' + fmtNum(priceRange[0]) + ' إلى ' + fmtNum(priceRange[1]) + ' جنيه') : (priceHint != null ? (fmtNum(priceHint) + ' جنيه') : 'لسه بيتحدد')], ['التوقيت', modeTxt], ['طريقة الدفع', w.pay_method.value], ['ميعاد الدفع', ptReview()], ['التأمين', insTxt], ['ردك على السعر', psTxt], ['ملاحظات', w.notes && w.notes.value]]));
   };
   const render = () => {
     const box = modalEl && modalEl.querySelector('.modal-b'); if (!box) return;
@@ -12840,7 +12846,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const btns = [];
     if (step > 1) btns.push(h('button', { class: 'btn ghost', onclick: back }, 'رجوع'));
     if (step < REQ_STEPS.length) btns.push(h('button', { class: 'btn', onclick: next }, step === 1 ? 'التالي' : 'التالي'));   // 2026-12-06 (قرار 67322067): زرار الخطوة 1 اسمه «أكمل الطلب»
-    else btns.push(h('button', { class: 'btn', onclick: send }, 'ابدأ الطلب'));
+    else btns.push(h('button', { class: 'btn', onclick: send }, 'إرسال الطلب'));
     acts.replaceChildren(...btns);
     syncIns();
   };
