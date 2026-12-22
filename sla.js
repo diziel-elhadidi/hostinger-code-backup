@@ -180,7 +180,7 @@ function escalate(nowIso, u) {
         title_en: 'Escalation: ' + it.kind + ' ' + it.code + ' is past its SLA',
         body: (it.ref ? it.ref + ' — ' : '') + 'متأخر ' + late + ' ساعة عن مهلة ' + ((p && p.hours) || '؟') + ' ساعة.',
         body_en: (it.ref ? it.ref + ' — ' : '') + late + 'h past the ' + ((p && p.hours) || '?') + 'h SLA.',
-        url: '/staff/#/sla', type: 'sla', tag: 'sla-' + it.kind + '-' + it.code,
+        url: '/staff/#/sla', type: 'sla', tag: 'sla-' + it.kind + '-' + it.code + '-' + D.now().slice(0, 10),
       }));
       sent++;
     } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'sla.js:escalate' }); } catch (x) { } }

@@ -49,8 +49,8 @@ ok(oldOffer1 === 1 && oldOffer2 === 0, 'offer · الشكل القديم كان 
 
 // ---------- ٣) الكود نفسه بيبني الـtags الجديدة ----------
 const chatSrc = fs.readFileSync(path.join(ROOT, 'chat.js'), 'utf8');
-ok(/'tripchat-' \+ o\.code \+ '-msg'/.test(chatSrc), 'chat.js · إشعار الرسالة بيحمل رقم الرسالة (مش الكيان بس)');
-ok(/'tripchat-' \+ o\.code \+ '-img'/.test(chatSrc) && /'tripchat-' \+ o\.code \+ '-att'/.test(chatSrc), 'chat.js · الصورة والمرفق ليهم مُميّزهم');
+ok(/'tripchat-' \+ o\.code \+ '-m' \+ id/.test(chatSrc), 'chat.js · إشعار الرسالة بيحمل رقم الرسالة (مش الكيان بس)');
+ok(/'tripchat-' \+ o\.code \+ '-i' \+ id/.test(chatSrc) && /'tripchat-' \+ o\.code \+ '-a' \+ id/.test(chatSrc), 'chat.js · الصورة والمرفق ليهم مُميّزهم');
 const qSrc = fs.readFileSync(path.join(ROOT, 'quotes.js'), 'utf8');
 const want = ['-new', '-ok', '-expired', '-due', '-declined'];
 const missing = want.filter((s) => !new RegExp("'offer-' \\+ [^,}]*\\+ '" + s + "'").test(qSrc));
@@ -72,6 +72,21 @@ const srvSrc = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 ok(/'det-' \+ o\.code \+ '-need'/.test(srvSrc) && /'det-' \+ o\.code \+ '-wait'/.test(srvSrc), 'server.js · أحداث العطلة ليها مُميّزات مختلفة');
 const wSrc = fs.readFileSync(path.join(ROOT, 'weighmatch.js'), 'utf8');
 ok(/'weigh-' \+ o\.code \+ '-confirm'/.test(wSrc) && /'weigh-' \+ o\.code \+ '-lock'/.test(wSrc), 'weighmatch.js · تأكيد الكمية والقفل التلقائي مُميّزين');
+
+
+// ---------- ٣ج) الـtag النهائي في القاعدة (مش بس النص في الدالة) ----------
+const dbTags = (tag) => D.db.prepare('SELECT tag FROM notifications WHERE user_id=? AND tag=?').all(uid, tag).map((r) => r.tag);
+const day = D.now().slice(0, 10);
+send('dv-PT-T1-' + day, 'بياناتك محتاجة استكمال');
+ok(dbTags('dv-PT-T1-' + day).length === 1, 'docverify · الـtag المخزَّن في القاعدة فيه اليوم (مش الكيان بس)', dbTags('dv-PT-T1-' + day)[0]);
+const st1 = send('it-IT-T1-' + 'قيد التنفيذ', 'بلاغك');
+const st2 = send('it-IT-T1-' + 'مغلق', 'بلاغك');
+ok(st1 === 1 && st2 === 1, 'it · بلاغ واحد بيتحرك حالتين = إشعارين', JSON.stringify({ st1, st2 }));
+ok(D.db.prepare("SELECT COUNT(*) n FROM notifications WHERE user_id=? AND tag LIKE 'it-IT-T1-%'").get(uid).n === 2, 'it · الحالتين متسجلين في القاعدة بtagين مختلفين');
+const r1 = send('rent-OF-T1-inv', 'فاتورة إيجار'), r2 = send('rent-OF-T1-due', 'مستحق إيجار');
+ok(r1 === 1 && r2 === 1, 'rent · فاتورة العميل ومستحق المورد مُميّزين', JSON.stringify({ r1, r2 }));
+const ep = send('ep-EP-T1-issue', 'تصريح دخول');
+ok(ep === 1 && dbTags('ep-EP-T1-issue').length === 1, 'entrypermits · التصريح متسجل بtag فيه نوع الحدث');
 
 // ---------- ٤) القاعدة العامة: الـtag لازم يفرّق بين الأحداث ----------
 const pairs = [
