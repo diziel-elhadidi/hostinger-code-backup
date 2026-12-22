@@ -29,12 +29,34 @@ console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد)
 if (tpl.tables > 0 && tpl.tables < 500) console.log('WARN: القالب فيه ' + tpl.tables + ' جدول — أقل من مخطط برود (548).');
 
 let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = [];
+
+// 2026-12-22 (أمر main): teardown حقيقي — أي خروج أو قتل بيسيب مجلدات restore-drill-* ورا البرنامج.
+// ٨٣ مجلد اتسابوا في تشغيل واحد = ٦.٧ جيجا على كوتة ١٠٢. بنمسح مجلدات التشغيل ده بس، مش مجلدات غيرنا.
+const created = new Set();
+const cleanup = (why) => {
+  if (!created.size) return;
+  let gone = 0;
+  for (const d of Array.from(created)) {
+    try { fs.rmSync(d, { recursive: true, force: true }); created.delete(d); gone++; }
+    catch (e) { console.error('run-all teardown: فشل مسح ' + d + ' — ' + (e && e.message)); }
+  }
+  if (why) console.error('run-all teardown: ' + why + ' — اتمسح ' + gone + ' · متبقي ' + created.size);
+};
+process.on('exit', () => cleanup('exit'));
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { cleanup(sig); process.exit(130); });
+process.on('uncaughtException', (e) => { console.error('run-all: uncaught — ' + (e && e.message)); cleanup('uncaughtException'); process.exit(1); });
 for (const f of files) {
   // كل اختبار ياخد DATA_DIR تدريب لوحده (restore-drill-<اسم> + .drill) وبيتمسح بعده
-  const dd = path.join(DRILL_ROOT, 'restore-drill-t' + Math.random().toString(36).slice(2, 8));
+  let dd = null;
+  for (let attempt = 0; attempt < 8 && !dd; attempt++) {
+    const cand = path.join(DRILL_ROOT, 'restore-drill-t' + Math.random().toString(36).slice(2, 8));
+    try { fs.mkdirSync(cand); dd = cand; created.add(cand); }
+    catch (e) { if (e && e.code !== 'EEXIST') { console.error('run-all: مش قادر أعمل مجلد دريل — ' + (e && e.message)); process.exit(1); } }
+  }
+  if (!dd) { console.error('run-all: مش لاقي اسم مجلد دريل فاضي بعد ٨ محاولات'); process.exit(1); }
   seed.seedDrill(dd, tpl.template);
   const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd }) });
-  try { fs.rmSync(dd, { recursive: true, force: true }); } catch (e) {}
+  try { fs.rmSync(dd, { recursive: true, force: true }); created.delete(dd); } catch (e) { console.error('run-all teardown: فشل مسح ' + dd + ' — ' + (e && e.message)); }
   const out = (r.stdout || '') + (r.stderr || '');
   const pass = (out.match(/✓/g) || []).length; const fail = (out.match(/✗/g) || []).length;
   checks += pass + fail;
