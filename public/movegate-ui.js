@@ -81,7 +81,7 @@
     var mode = mv.deposit_mode || (mv.deposit && mv.deposit.mode) || (dep && dep.mode) || null;
     var warnNotice = (mode === 'warn') ? 'الديبوزيت مش مكتمل — التنفيذ مسموح مع تسجيل' : null;
     // وضع off: مفيش شرط deposit خالص — لازم سطر يقول كده عشان محدش يفتكر فيه شرط مخفي
-    var offNotice = (mode === 'off') ? 'بوابة الديبوزيت متوقفة' : null;
+    var offNotice = (mode === 'off') ? 'بوابة الديبوزيت متوقفة — مفيش شرط ديبوزيت على النقلة دي، فمش هيمنع التحرك' : null;
     var blocked = blockers.length > 0 || mv.can_move === false;
     var alreadyMoved = !!mv.already_moved || (+mv.stage_no || 0) >= STAGE_MOVE_LOAD;
     var ov = overrideInfo(mv);

@@ -80,5 +80,11 @@ ok(/toggle\.textContent = rowsBox\.hidden \? lblShow : 'اخفِ الشروط'/.
 ok(/\{ class: 'dz-acts', style: 'margin-top:8px' \}, moveBtn, ovBtn, toggle/.test(box), 'زرار التحرك والاستثناء و«اعرض الشروط» في صف واحد');
 ok(box.indexOf('rowsBox,') > box.indexOf("class: 'dz-acts'"), 'الشروط بعد الأزرار مش قبلها');
 
+// ٨) شريط «البوابة متوقفة» لازم يقول إن مفيش شرط ديبوزيت أصلاً — مش عنوان فاضي (طلب محمد)
+const mgui = fs.readFileSync(path.join(__dirname, '..', 'public', 'movegate-ui.js'), 'utf8');
+ok(/مفيش شرط ديبوزيت/.test(mgui), 'نص البوابة المتوقفة بيوضّح إن مفيش شرط ديبوزيت');
+const en = fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n-en.js'), 'utf8');
+ok(/مفيش شرط ديبوزيت على النقلة دي/.test(en), 'النص الجديد مترجم في i18n-en.js');
+
 console.log('\nuj-dep-27-ui: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

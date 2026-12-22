@@ -16394,6 +16394,7 @@ window.I18N_EN={
   "المتحصل المعتمد:":"Approved collected:",
   "الديبوزيت مش مكتمل — التنفيذ مسموح مع تسجيل":"Deposit is incomplete — execution is allowed and logged",
   "بوابة الديبوزيت متوقفة":"Deposit gate is off",
+  "'بوابة الديبوزيت متوقفة — مفيش شرط ديبوزيت على النقلة دي، فمش هيمنع التحرك'":"Deposit gate is off — this trip has no deposit condition, so it will not block the move",
   "الاستثناء من مسؤول مالي":"Exception requires a finance officer",
   "الشروط الناقصة — هتتسجل في التدقيق":"Missing conditions — this will be logged in the audit",
   "التحرك مقفول لحد تحصيل الديبوزيت":"Moving is blocked until the deposit is collected",
