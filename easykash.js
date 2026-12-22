@@ -287,7 +287,7 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
     created_by: 'easykash',
   };
   store.insert(row);
-  return { applied: true, duplicate: false, easykashRef, flagged: Boolean(flag), fee, shortfall, row };
+  return { applied: true, duplicate: false, easykashRef, flagged: Boolean(flag), base, fee, shortfall, row };
 }
 
 async function inquire({ apiKey, customerReference, fetchImpl }) {
