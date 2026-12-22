@@ -57,5 +57,18 @@ const rowOf = (id) => H.db.prepare('SELECT * FROM users WHERE id=?').get(id);
   const reuse = RC.verify(u4, codes[3], '9.9.9.9');
   H.ok('نفس الكود الجديد مرفوض في المرة التانية', reuse.ok === false, JSON.stringify(reuse));
 
+  // ٦) انتهاء صلاحية الأكواد القديمة: ٩٠ يوم من أول تشغيل للإصدار، وبعدها مرفوضة
+  const dl = RC.legacyDeadline();
+  H.ok('تاريخ انتهاء القديم متسجل', !!dl && Date.parse(dl) > Date.now(), String(dl));
+  H.ok('الحالة بتوري تاريخ الانتهاء', RC.status(u4).legacy_deadline === dl, JSON.stringify(RC.status(u4).legacy_deadline));
+  const u5 = mkUser('qa-legacy-expired');
+  const oldCode = 'QWERT-34567';
+  const oldHash = crypto.createHash('sha256').update(oldCode.replace(/[\s-]/g, '').toUpperCase()).digest('hex');
+  H.db.prepare('UPDATE users SET totp_recovery=? WHERE id=?').run(JSON.stringify([oldHash]), u5);
+  H.D.setSetting('recovery_legacy_deadline', '2020-01-01T00:00:00.000Z');
+  const exp = RC.verify(u5, oldCode, '9.9.9.9');
+  H.ok('بعد انتهاء المدة: الكود القديم مرفوض', exp.ok === false, JSON.stringify(exp));
+  H.ok('الحالة بتقول إن القديم منتهي', RC.status(u5).legacy_expired === true);
+
   H.done();
 })().catch((e) => { console.log('FAIL crash: ' + (e && e.stack || e)); process.exit(1); });
