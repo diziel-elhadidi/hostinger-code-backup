@@ -53,17 +53,31 @@ function addMonths(m, n) { const y = +m.slice(0, 4), mo = +m.slice(5, 7); const 
 function daysBetween(a, b) { const t1 = Date.parse(day(a) + 'T00:00:00Z'), t2 = Date.parse(day(b) + 'T00:00:00Z'); return Number.isFinite(t1) && Number.isFinite(t2) ? Math.round((t2 - t1) / 86400000) : 0; }
 
 // ---------------------------------------------------------------- قراءة
+
+// COLLECT-UNAVAILABLE (قرار main ٢٢ ديسمبر ٢٠٢٦): فشل قراءة الفواتير حالة عمل معروفة، مش خطأ سيرفر.
+// قبل: throw new Error خام -> ٥٠٠ وشاشة بيضا عند انشاء طلب الشحنة. بعد: خطأ معرّف ٤٠٩ بكود
+// COLLECT_UNAVAILABLE ورسالة عربية مفهومة، وبيتسجل في procsafe.
+// ملاحظة: ٤٠٩ مش ٥٠٣ لان معالج الاخطاء في server.js:4912 بيحوّل ٤xx بس — أي 5xx بيطلع ٥٠٠ عام.
+function unavailable(where, err) {
+  const e = new Error('تعذّر قراءة فواتيرك الآن — جرّب تاني بعد شوية.');
+  e.status = 409;
+  e.code = 'COLLECT_UNAVAILABLE';
+  e.where = String(where || '');
+  e.detail = String((err && err.message) || err || '');
+  try { require('./procsafe').note('collect_read_failed', err, { where: String(where || '') }); } catch (x) { }
+  return e;
+}
 function invoices(from, to) {
   const x = DB();
   try {
     return x.db.prepare("SELECT invoice_no, op_code, party_code, party_name, issue_date, due_date, currency, total, status FROM invoices WHERE issue_date >= ? AND issue_date <= ? AND COALESCE(status,'') NOT IN ('ملغاة','مسودة')" + x.noTest('invoices', 'invoices')).all(from, to);
-  } catch (e) { throw new Error('collect: قراءة invoices فشلت — مش هرجّع قايمة فاضية تبان «مفيش داتا»: ' + ((e && e.message) || e)); }
+  } catch (e) { throw unavailable('invoices', e); }
 }
 function payments(from, to) {
   const x = DB();
   try {
     return x.db.prepare("SELECT p.invoice_no, p.at, p.amount, p.currency FROM invoice_payments p WHERE p.at >= ? AND p.at <= ? AND p.voided_at IS NULL").all(from, to + 'T23:59:59');
-  } catch (e) { throw new Error('collect: قراءة invoice_payments فشلت — مش هرجّع قايمة فاضية تبان «مفيش داتا»: ' + ((e && e.message) || e)); }
+  } catch (e) { throw unavailable('invoice_payments', e); }
 }
 function opCollected() {
   const x = DB();
@@ -94,7 +108,7 @@ function deliveredOps(from, to) {
   }
   try {
     return x.db.prepare("SELECT o.code, f.client AS client, p.name AS client_name, o.delivery_date, o.start_date, o.c_cur, o.qty_plan, o.c_rate, o.status, (SELECT e.name FROM trucks t LEFT JOIN employees e ON e.code=t.ops_emp WHERE t.code=o.truck) AS ops_emp_name FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties p ON p.code=f.client WHERE COALESCE(o.status,'') IN ('تم التسليم','مقفلة مالياً') AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) >= ? AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) <= ?" + x.noTest('operations', 'o')).all(from, to);
-  } catch (e) { throw new Error('collect: قراءة فواتير النقلات فشلت — مش هرجّع قايمة فاضية تبان «مفيش داتا»: ' + ((e && e.message) || e)); }
+  } catch (e) { throw unavailable('deliveredOps', e); }
 }
 
 // ---------------------------------------------------------------- RP-3
@@ -163,7 +177,7 @@ function status(partyCode) {
   let rows = [];
   try {
     rows = x.db.prepare("SELECT i.invoice_no, i.party_code, i.party_name, i.issue_date, i.due_date, i.total, (SELECT COALESCE(SUM(p.amount),0) FROM invoice_payments p WHERE p.invoice_no=i.invoice_no AND p.voided_at IS NULL) paid FROM invoices i WHERE i.status='صادرة'" + (partyCode ? ' AND i.party_code=?' : '') + x.noTest('invoices', 'i')).all(...(partyCode ? [partyCode] : []));
-  } catch (e) { throw new Error('collect: قراءة الفواتير للأعمار فشلت — التقرير مش هيطلع بأرقام ناقصة: ' + ((e && e.message) || e)); }
+  } catch (e) { throw unavailable('status.invoices', e); }
   const m = new Map();
   for (const r of rows) {
     const left = R2(N(r.total) - N(r.paid));
