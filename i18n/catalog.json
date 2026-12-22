@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95506,
+   "ui": 95550,
    "enum": 1
   },
   "counts": {
@@ -105645,6 +105645,226 @@
   "ui.95505": {
    "ar": "المالك رفض رحلة",
    "en": "The owner rejected a trip",
+   "src": "ui"
+  },
+  "ui.95506": {
+   "ar": "المالك رفض الرحلة",
+   "en": "The owner rejected the trip",
+   "src": "ui"
+  },
+  "ui.95507": {
+   "ar": "السواق قبل الرحلة",
+   "en": "The driver accepted the trip",
+   "src": "ui"
+  },
+  "ui.95508": {
+   "ar": "السواق رفض رحلة",
+   "en": "The driver rejected a trip",
+   "src": "ui"
+  },
+  "ui.95509": {
+   "ar": "السواق رفض الرحلة",
+   "en": "The driver rejected the trip",
+   "src": "ui"
+  },
+  "ui.95510": {
+   "ar": "وكيل غير معروف",
+   "en": "An unknown agent",
+   "src": "ui"
+  },
+  "ui.95511": {
+   "ar": "المراجعة للمسؤول أو التنفيذي بس",
+   "en": "The review is for the responsible or the executive only",
+   "src": "ui"
+  },
+  "ui.95512": {
+   "ar": "رقم الاقتراح مطلوب",
+   "en": "The suggestion number is required",
+   "src": "ui"
+  },
+  "ui.95513": {
+   "ar": "القرار لازم accept أو reject",
+   "en": "The decision must be accept or reject",
+   "src": "ui"
+  },
+  "ui.95514": {
+   "ar": "سعر مقترح",
+   "en": "A suggested price",
+   "src": "ui"
+  },
+  "ui.95515": {
+   "ar": "تذكير دفع",
+   "en": "A payment reminder",
+   "src": "ui"
+  },
+  "ui.95516": {
+   "ar": "عميل ساكت",
+   "en": "A silent customer",
+   "src": "ui"
+  },
+  "ui.95517": {
+   "ar": "عرض بلا رد",
+   "en": "A quote with no reply",
+   "src": "ui"
+  },
+  "ui.95518": {
+   "ar": "وصول متوقع",
+   "en": "An expected arrival",
+   "src": "ui"
+  },
+  "ui.95519": {
+   "ar": "نوع الشحن لازم واحد من:",
+   "en": "The shipment type must be one of:",
+   "src": "ui"
+  },
+  "ui.95520": {
+   "ar": "حالة المستند لازم واحدة من:",
+   "en": "The document status must be one of:",
+   "src": "ui"
+  },
+  "ui.95521": {
+   "ar": "رقم الإرسالية إجباري مع الكوريير أو البريد",
+   "en": "The dispatch number is mandatory with the courier or the mail",
+   "src": "ui"
+  },
+  "ui.95522": {
+   "ar": "اكتب اسم المسؤول عن المستند (٣ حروف على الأقل)",
+   "en": "Type the name of the person responsible for the document (at least 3 letters)",
+   "src": "ui"
+  },
+  "ui.95523": {
+   "ar": "الطلب غير مسموح",
+   "en": "The request is not allowed",
+   "src": "ui"
+  },
+  "ui.95524": {
+   "ar": "الاسترجاع غير متاح دلوقتي.",
+   "en": "Recovery is not available right now.",
+   "src": "ui"
+  },
+  "ui.95525": {
+   "ar": "ابعث رقم الطلب فقط في محادثتك الموثوقة. لما نقول لك اتفعّل، اضغط تحقق من تفعيل الطلب.",
+   "en": "Send the request number only in your trusted conversation. When we tell you it was activated, press verify the request activation.",
+   "src": "ui"
+  },
+  "ui.95526": {
+   "ar": "الطلب اتفعّل. ادخل الكود الحالي وكلمة جديدة تختارها بنفسك. ما تبعتش أي واحد منهم في رسالة.",
+   "en": "The request was activated. Enter the current code and a new password you choose yourself. Do not send either of them in a message.",
+   "src": "ui"
+  },
+  "ui.95527": {
+   "ar": "الطلب انتهى. لو لسه محتاج استرجاع، اتواصل من نفس محادثتك.",
+   "en": "The request has ended. If you still need a recovery, contact us from the same conversation.",
+   "src": "ui"
+  },
+  "ui.95528": {
+   "ar": "كلمة المرور اتغيّرت. ارجع لشاشة الدخول وسجّل بالجديدة.",
+   "en": "The password was changed. Go back to the sign-in screen and sign in with the new one.",
+   "src": "ui"
+  },
+  "ui.95529": {
+   "ar": "النسخة من غير كلمة سر ممنوعة. اكتب كلمة سر قوية (12 حرف على الأقل).",
+   "en": "A copy without a password is forbidden. Type a strong password (at least 12 letters).",
+   "src": "ui"
+  },
+  "ui.95530": {
+   "ar": "كلمة سر النسخة لازم",
+   "en": "The copy password must",
+   "src": "ui"
+  },
+  "ui.95531": {
+   "ar": "تعذر تجهيز لقطة القاعدة:",
+   "en": "The database snapshot could not be prepared:",
+   "src": "ui"
+  },
+  "ui.95532": {
+   "ar": "الملف مش موجود.",
+   "en": "The file does not exist.",
+   "src": "ui"
+  },
+  "ui.95533": {
+   "ar": "الملف مش نسخة ديزل (.dzbk).",
+   "en": "The file is not a Diziel copy (.dzbk).",
+   "src": "ui"
+  },
+  "ui.95534": {
+   "ar": "تعذر فتح النسخة: كلمة السر غلط أو الملف تالف.",
+   "en": "The copy could not be opened: a wrong password or a damaged file.",
+   "src": "ui"
+  },
+  "ui.95535": {
+   "ar": "تأكيد مطلوب:",
+   "en": "A confirmation is required:",
+   "src": "ui"
+  },
+  "ui.95536": {
+   "ar": "تأكيد مطلوب",
+   "en": "A confirmation is required",
+   "src": "ui"
+  },
+  "ui.95537": {
+   "ar": "— افتح شاشة التحويلات وأكّد أو ارفض.",
+   "en": "— open the transfers screen and approve or reject.",
+   "src": "ui"
+  },
+  "ui.95538": {
+   "ar": "نوع الحافز غير معروف",
+   "en": "An unknown incentive type",
+   "src": "ui"
+  },
+  "ui.95539": {
+   "ar": "الحد لازم رقم أكبر من صفر",
+   "en": "The limit must be a number greater than zero",
+   "src": "ui"
+  },
+  "ui.95540": {
+   "ar": "قيمة الحافز لازم رقم موجب",
+   "en": "The incentive value must be a positive number",
+   "src": "ui"
+  },
+  "ui.95541": {
+   "ar": "النقلة غير موجودة:",
+   "en": "The trip does not exist:",
+   "src": "ui"
+  },
+  "ui.95542": {
+   "ar": "حق صاحب العربية مقفول من التحميل بمبلغ",
+   "en": "The truck owner's right is locked from loading with an amount",
+   "src": "ui"
+  },
+  "ui.95543": {
+   "ar": "(نسخة",
+   "en": "(a copy",
+   "src": "ui"
+  },
+  "ui.95544": {
+   "ar": "إعادة فتح قفل صاحب العربية لمدير النظام أو مسؤول الحسابات",
+   "en": "Reopening the truck owner's lock is for the system admin or the accounts officer",
+   "src": "ui"
+  },
+  "ui.95545": {
+   "ar": "اكتب سبب إعادة الفتح (٥ حروف على الأقل)",
+   "en": "Type the reopening reason (at least 5 letters)",
+   "src": "ui"
+  },
+  "ui.95546": {
+   "ar": "— مفيش صرف قبل ما حقه يتقفل عند التحميل.",
+   "en": "— there is no payment before his right is locked at loading.",
+   "src": "ui"
+  },
+  "ui.95547": {
+   "ar": "الصرف أكبر من حق صاحب العربية المقفول على",
+   "en": "The payment is greater than the truck owner's right locked on",
+   "src": "ui"
+  },
+  "ui.95548": {
+   "ar": ": المقفول",
+   "en": ": the locked",
+   "src": "ui"
+  },
+  "ui.95549": {
+   "ar": "دي المرة الوحيدة اللي الأكواد بتظهر فيها. اطبعها واحفظها بره النظام.",
+   "en": "This is the only time the codes appear. Print them and keep them outside the system.",
    "src": "ui"
   }
  }
