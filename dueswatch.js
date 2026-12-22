@@ -36,14 +36,14 @@ function rows() {
       "FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer " +
       "LEFT JOIN parties p ON p.code=f.client WHERE b.status='valid'" + D.noTest('bols', 'b') + " ORDER BY b.id DESC LIMIT 2000"
     ).all();
-  } catch (e) { return []; }
+  } catch (e) { throw new Error('dueswatch: قراءة البوالص فشلت — مش هرجّع قايمة فاضية تبان «مفيش مستحقات»: ' + ((e && e.message) || e)); }
   const out = [];
   for (const r of base) {
     let sn = {}; try { sn = JSON.parse(r.snapshot || '{}'); } catch (e) { sn = {}; }
     const total = num((sn.money || sn).client_prevat);
     if (!(total > 0)) continue;
     let paid = 0;
-    try { paid = num(D.db.prepare("SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة'").get(r.bol_id).s); } catch (e) { paid = 0; }
+    try { paid = num(D.db.prepare("SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة'").get(r.bol_id).s); } catch (e) { throw new Error('dueswatch: قراءة مدفوعات البوليصة فشلت — paid=0 بيخلي المتبقي أكبر من الحقيقة: ' + ((e && e.message) || e)); }
     const remaining = Math.round((total - paid) * 100) / 100;
     if (!(remaining > 0)) continue;
     const d = dueOfRow(r);
