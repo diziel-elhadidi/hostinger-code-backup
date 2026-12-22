@@ -488,6 +488,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (D.db.prepare('SELECT 1 FROM users WHERE username=?').get(phone)) throw require('./msgs').err('DRIVER_PHONE_TAKEN', { phone }, bad);
       const pw = PT.tempPassword(); const h = D.hashPw(pw);
       const id = D.db.prepare('INSERT INTO users(username,name,role,salt,hash,party,phone,must_change,active,created_at) VALUES(?,?,?,?,?,?,?,1,1,?)').run(phone, d.name, ROLE, h.salt, h.hash, d.code, phone, D.now()).lastInsertRowid;
+      try { require('./persons').onAccountCreated({ username: phone, entity: 'drivers', entity_code: d.code, role: 'سائق' }); } catch (e) { }   // persons-link-hook
       D.audit(u.username, 'driver_account_create', 'drivers', d.code, { username: phone }); return send(res, 200, { id: Number(id), username: phone, password: pw }), true;      // كلمة المرور المؤقتة تظهر مرة واحدة فقط
     }
     if (method === 'PUT' && p[1]) {

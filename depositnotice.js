@@ -55,7 +55,7 @@ function notifyFor(code, u, note) {
       title: 'عربون حجز مستحق', title_en: 'Booking deposit due',
       body: 'الطلب ' + d.offer + ': العربون ' + d.amount + ' ' + (d.currency || 'EGP') + ' (' + d.pct + '% من ' + d.total + ').',
       body_en: 'Order ' + d.offer + ': deposit ' + d.amount + ' ' + (d.currency || 'EGP') + ' (' + d.pct + '% of ' + d.total + ').',
-      url: '/client/#/offers/' + encodeURIComponent(d.offer), tag: 'deposit-' + d.offer,
+      url: '/client/#/offers/' + encodeURIComponent(d.offer), tag: 'deposit-' + d.offer + '-' + (d.id || D.now().slice(0, 10)),
       kind: 'deposit', type: 'deposit', ref_type: 'order', ref_code: d.offer,
     }) || 0;
   } catch (e) { sent = 0; }

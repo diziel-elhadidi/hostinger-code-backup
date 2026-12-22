@@ -206,7 +206,7 @@ function applyReply(q, b, c, by, via, bad, opt = {}) {   // opt.agreed: المو
   D.tx(() => { set(q.code, { status: ST.replied, price, basis, trucks, available_date: av, valid_until: vu, client_counter: null, counter_at: null, note: note || null, replied_at: q.replied_at || now, updated_at: now, replied_by: by, via, rounds: (q.rounds || 0) + 1, history: JSON.stringify(h), agreed: opt.agreed ? 1 : 0 }); PL.add(PL.SUP, 'عرض مورد', f, { party: q.supplier, price, basis, trucks, via, by, ref: q.code }); D.audit(by, 'quote_reply', 'offers', q.offer, { quote: q.code, supplier: q.supplier, price, basis, trucks, via }); });
   if (!opt.actor) toStaff(REQUESTERS, f, { title: opt.agreed ? 'مورد قبل السعر المعروض' : q.price != null ? 'مورد عدّل سعره' : 'مورد بعت سعره', body: `${spn} • ${f.code} ${routeTxt(f)}`, tag: q.code });
   try { require('./followups').closeQuote(q.code, 'رد المورد بسعر ' + price); } catch (e) {}
-  if (f.market === 'نعم') { const cp = clientPrice(Object.assign({}, q, { status: ST.replied, price, basis, client_price: null }), f); if (cp != null) toClient(f, { title: 'وصلك عرض سعر على طلبك', body: `${routeTxt(f)}: ${egp(cp, f)} للشاحنة. افتح التطبيق واختار.`, tag: 'offer-' + f.code }); }
+  if (f.market === 'نعم') { const cp = clientPrice(Object.assign({}, q, { status: ST.replied, price, basis, client_price: null }), f); if (cp != null) toClient(f, { title: 'وصلك عرض سعر على طلبك', body: `${routeTxt(f)}: ${egp(cp, f)} للشاحنة. افتح التطبيق واختار.`, tag: 'offer-' + f.code + '-new-' + q.code }); }
   return { ok: true, status: ST.replied };
 }
 
@@ -235,7 +235,7 @@ function confirmQuote(q, f, by) {   // قرار المالك 2026-12-06: الت�
   if (!q || q.status !== ST.accepted) throw new Error('التأكيد للعرض المقبول بس');
   if (q.confirm_at) return { ok: true, already: true };
   const now = D.now(); set(q.code, { confirm_at: now, confirm_by: by || 'المورد' }); D.audit(by || 'المورد', 'quote_confirm', 'offers', q.offer, { quote: q.code, supplier: q.supplier });
-  try { const cl = f && f.client ? toClient(f, { title: 'المورد أكّد عرضك', body: routeTxt(f) + ': العرض اتأكد وماشي.', tag: 'offer-' + (f ? f.code : '') }) : null; } catch (e) {}
+  try { const cl = f && f.client ? toClient(f, { title: 'المورد أكّد عرضك', body: routeTxt(f) + ': العرض اتأكد وماشي.', tag: 'offer-' + (f ? f.code : '') + '-ok' }) : null; } catch (e) {}
   return { ok: true, confirmed_at: now };
 }
 function lapseDue(by) {   // العروض المقبولة التي مضت مهلة التأكيد من غير تأكيد المورد: تنتهي، لا تلزم، ولا جزاء على المورد
@@ -243,7 +243,7 @@ function lapseDue(by) {   // العروض المقبولة التي مضت مه�
   if (!due.length) return { lapsed: 0, offers: [] };
   const offs = new Set();
   for (const q of due) { set(q.code, { status: ST.lapse, decision_note: 'انتهى ميعاد التأكيد من غير تأكيد المورد', lapsed_at: now }); D.audit(by || 'النظام', 'quote_lapse', 'offers', q.offer, { quote: q.code, supplier: q.supplier }); offs.add(q.offer);
-    try { const f = D.getRow('offers', q.offer); if (f) toClient(f, { title: 'انتهى ميعاد التأكيد', body: routeTxt(f) + ': المورد ما أكّدش العرض في المهلة، فالعرض انتهى ومش ملزم. اختار عرض تاني.', tag: 'offer-' + f.code }); } catch (e) {}
+    try { const f = D.getRow('offers', q.offer); if (f) toClient(f, { title: 'انتهى ميعاد التأكيد', body: routeTxt(f) + ': المورد ما أكّدش العرض في المهلة، فالعرض انتهى ومش ملزم. اختار عرض تاني.', tag: 'offer-' + f.code + '-expired' }); } catch (e) {}
     try { toSupplier(q.supplier, { title: 'انتهى ميعاد تأكيد العرض', body: 'العرض الذي قُبل مبدئيًا انتهى موعده بدون تأكيد. ولا التزام عليك.', tag: q.code }); } catch (e) {} }
   for (const code of offs) { try { const c = K.computeAll(); const f = c.maps.off.get(code); if (f) syncOffer(f, c, by || 'system', 'النظام', 'انتهاء ميعاد تأكيد المورد'); } catch (e) {} }
   return { lapsed: due.length, offers: [...offs] };
@@ -256,7 +256,7 @@ function remindDue() {
     const left = (Date.parse(q.cancel_until) - now) / 60000;
     if (!(left > 0 && left <= 5)) continue;
     set(q.code, { client_remind_at: iso });
-    try { const f = D.getRow('offers', q.offer); if (f) toClient(f, { title: 'فاضل وقت قليل على تأكيد العرض', body: routeTxt(f) + ': فاضل ' + Math.max(1, Math.round(left)) + ' انتظر: المورد لم يؤكد العرض بعد. وإن لم يؤكده في المهلة ينتهي العرض ولا يكون ملزمًا.', tag: 'offer-' + f.code }); } catch (e) {}
+    try { const f = D.getRow('offers', q.offer); if (f) toClient(f, { title: 'فاضل وقت قليل على تأكيد العرض', body: routeTxt(f) + ': فاضل ' + Math.max(1, Math.round(left)) + ' انتظر: المورد لم يؤكد العرض بعد. وإن لم يؤكده في المهلة ينتهي العرض ولا يكون ملزمًا.', tag: 'offer-' + f.code + '-due' }); } catch (e) {}
     n++;
   }
   return n;
@@ -329,7 +329,7 @@ function withdraw(q, c, u, note, bad) {
   if (!note) throw bad('اكتب سبب الإلغاء لنبلغ العميل');
   const f = c.maps.off.get(q.offer);
   D.tx(() => { set(q.code, { status: ST.withdrawn, withdrawn_at: now, withdraw_note: note, cancel_until: null }); reopenRest(q.offer); if (f) syncOffer(f, c, u.username, who(u), 'انسحاب المورد'); D.audit(u.username, 'quote_withdraw', 'offers', q.offer, { quote: q.code, supplier: q.supplier, note }); });
-  if (f) { const spn = (c.maps.par.get(q.supplier) || {}).name || q.supplier; toClient(f, { title: 'المورد اعتذر عن عرضك', body: `${routeTxt(f)}: المورد الذي اخترته اعتذر عن التنفيذ. افتح التطبيق واختر عرضًا آخر.`, tag: 'offer-' + f.code });
+  if (f) { const spn = (c.maps.par.get(q.supplier) || {}).name || q.supplier; toClient(f, { title: 'المورد اعتذر عن عرضك', body: `${routeTxt(f)}: المورد الذي اخترته اعتذر عن التنفيذ. افتح التطبيق واختر عرضًا آخر.`, tag: 'offer-' + f.code + '-declined' });
     toStaff(READERS, f, { title: 'مورد انسحب بعد القبول', body: `${spn} • ${f.code} ${routeTxt(f)} • ${note}. بلّغ العميل.`, tag: q.code }); }
   return { ok: true, status: ST.withdrawn };
 }
