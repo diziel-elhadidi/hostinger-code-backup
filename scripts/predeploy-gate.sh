@@ -53,7 +53,7 @@ step "regression-sweep (كل التيستات)" 5400 node test/run-all.js   # 20
 
 # ٣) حارس الشيت — محتاج أسرار الـCI (مش موجودة محليًا)
 if [ -n "${SHEET_SYNC_KEY:-}" ] && [ -n "${SHEET_SYNC_URL:-}" ]; then
-  ALLOW_SKIP=1 step "sheet-guard" 1800 node tools/sheet-guard/guard.mjs --run-tests --budget 1500 --test-timeout 180 --url "$SHEET_SYNC_URL" --header "X-Sync-Key: $SHEET_SYNC_KEY"
+  ALLOW_SKIP=1 step "sheet-guard" 1800 node tools/sheet-guard/guard.mjs --strict --run-tests --budget 1500 --test-timeout 180 --url "$SHEET_SYNC_URL" --header "X-Sync-Key: $SHEET_SYNC_KEY"
 else
   NAMES+=("sheet-guard"); RESULTS+=("SKIP(مفيش أسرار)"); TIMES+=("0s")
   printf '%-42s %-14s\n' "sheet-guard" "SKIP(مفيش أسرار)"
