@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS document_access_log (
  role TEXT NOT NULL,
  attachment_id INTEGER,
  owner_ref TEXT,
- action TEXT NOT NULL CHECK(action IN ('requested','approved','rejected','viewed','denied','expired','revoked','uploaded','corrupt')),
+ action TEXT NOT NULL CHECK(action IN ('requested','approved','rejected','viewed','denied','expired','revoked','uploaded','corrupt','too_large','trip_closed')),
  platform TEXT,
  ip TEXT,
  ts TEXT NOT NULL DEFAULT (datetime('now'))

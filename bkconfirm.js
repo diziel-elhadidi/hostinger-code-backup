@@ -30,7 +30,7 @@ async function requestCode(user, action, bad) {
     const owners = require('./backupx').ownerNames().map((x) => String(x).toLowerCase()).filter(Boolean);
     if (owners.length) {
       const ids = D.db.prepare("SELECT id FROM users WHERE active=1 AND LOWER(username) IN (" + owners.map(() => '?').join(',') + ")").all(...owners).map((r) => r.id);
-      if (ids.length) require('./notify').notify(ids, { title: 'طلب تأكيد عملية نسخ احتياطي', body: (user.name || user.username) + ' (' + user.username + ') طلب كود تأكيد لعملية «' + actionLabel(action) + '» على النسخ الاحتياطي.', url: '/staff/#/settings', tag: 'bkconfirm-' + user.username + '-' + action });
+      if (ids.length) require('./notify').notify(ids, { title: 'طلب تأكيد عملية نسخ احتياطي', body: (user.name || user.username) + ' (' + user.username + ') طلب كود تأكيد لعملية «' + actionLabel(action) + '» على النسخ الاحتياطي.', url: '/staff/#/settings', tag: 'bkconfirm-' + user.username + '-' + action + '-' + Date.now() , type: 'settings'});
     }
   } catch (e) { console.error('bkconfirm notify', e && e.message); }
   D.audit(user.username, 'bk_confirm_requested', 'settings', action, { mail_sent: mailOk });

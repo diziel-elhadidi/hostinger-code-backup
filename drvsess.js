@@ -91,7 +91,7 @@ function tick() {
       try {
         const NT = require('./notify');
         const ids = D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('operations','ops_mgr','admin','executive')").all().map(r => r.id);
-        if (ids.length) NT.safe(() => NT.notify(ids, { title: `تنبيه ساعات قيادة: ${lvl} ساعة`, body: `السواق ${u.name || u.username} عدّى ${lvl} ساعة على النقلة ${s.op}. حركة ${(moving / 3600).toFixed(1)} ساعة + فجوات بلا بيانات ${(gap / 60).toFixed(1)} ساعة = ${(hrs).toFixed(1)} ساعة.`, url: '/staff/#/operations/' + s.op, tag: 'drv-' + s.id + '-' + lvl }));
+        if (ids.length) NT.safe(() => NT.notify(ids, { title: `تنبيه ساعات قيادة: ${lvl} ساعة`, body: `السواق ${u.name || u.username} عدّى ${lvl} ساعة على النقلة ${s.op}. حركة ${(moving / 3600).toFixed(1)} ساعة + فجوات بلا بيانات ${(gap / 60).toFixed(1)} ساعة = ${(hrs).toFixed(1)} ساعة.`, url: '/staff/#/operations/' + s.op, tag: 'drv-' + s.id + '-' + lvl , type: 'trip'}));
       } catch (e) { /* التنبيه متسجل في الجدول حتى لو الإشعار فشل */ }
     }
   }

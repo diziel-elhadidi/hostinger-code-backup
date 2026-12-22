@@ -19,7 +19,11 @@ ok("بطاقات القايمة موجودة", tiles.length > 300);
 [["trialbal","ميزان المراجعة"],["income","قائمة الدخل"],["balancesheet","المركز المالي"],["cashproj","التوقعات النقدية"],["aging","أعمار المديونيات"],["statement","كشف حساب"],["journal","دفتر اليومية"],["tax","الضرايب"]].forEach(function (p) {
   ok("بطاقة " + p[1], tiles.includes("['" + p[0] + "',"));
 });
-ok("البطاقات بتمر ببوابة الصلاحية", tiles.includes("S.allowed(t[0])"));
+// بوابة الصلاحية: كل بطاقة لازم تعدي على S.allowed بمفتاحها.
+// مسموح بمفتاح مُعاد توجيهه (زي agentfuel → kpi في UJ-RP-12) — المهم إن مفيش بطاقة بتفلت.
+const gate = /return all\.filter\(function \(t\) \{ return typeof S\.allowed === 'function' \? S\.allowed\(t\[0\](\s*===\s*'[a-z-]+'\s*\?\s*'[a-z-]+'\s*:\s*t\[0\])?\)/.exec(tiles);
+ok("البطاقات بتمر ببوابة الصلاحية", !!gate);
+ok("مفيش بطاقة بتفلت من البوابة (مفيش return all بدون فلتر)", !/return all;/.test(tiles));
 ok("حالة فاضية بنص", hub.includes("لا توجد تقارير متاحة لحسابك"));
 console.log("");
 console.log(pass + " عدّوا · " + fail + " فشلوا");

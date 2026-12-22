@@ -16,7 +16,7 @@ const S = rd('server.js');
 const dlLine = S.split('\n').find((l) => l.indexOf("cleanPth === '/download'") > 0) || '';
 ok(dlLine.length > 0, 'مسار /download موجود في server.js');
 ok(/SEO\.baseOf\(req\)/.test(dlLine) && /\/download"/.test(dlLine), 'المسار بيبني canonical من baseOf(req) + /download', dlLine.slice(0, 80));
-ok(/res\.end\(H2\)/.test(dlLine), 'المسار بيرجّع النسخة اللي فيها الـcanonical (H2) مش الأصلية');
+ok(/H = H\.indexOf\('rel=\"canonical\"'\)/.test(dlLine) && /return res\.end\(H\)/.test(dlLine), 'المسار بيحط الـcanonical ويرجّع الصفحة نفسها (H)');
 
 const SEO = rd('seo.js');
 const urlsLine = SEO.split('\n').find((l) => l.indexOf('function urls()') === 0) || '';

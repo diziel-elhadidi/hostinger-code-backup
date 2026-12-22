@@ -66,8 +66,18 @@ F.run('FF-12-3', D2, 'T-FREE', 200, 15, 3000, D2);
   ok(t.all_egp === 5250, 'إجمالي وقود الشهر ٥٢٥٠', t.all_egp);
   ok(t.all_liters === 350, 'إجمالي لترات الشهر ٣٥٠', t.all_liters);
 
+  // صف «بدون وكيل» ظاهر في الجدول عشان الإجمالي يطابق كشف الوقود
+  const orphan = (j.rows || []).find((x) => x.no_agent) || {};
+  ok(!!orphan.name, 'صف «بدون وكيل» موجود في الجدول', (j.rows || []).map((x) => x.name));
+  ok(orphan.fuel_egp === 3000 && orphan.fuel_liters === 200, 'صف «بدون وكيل»: ٣٠٠٠ جنيه / ٢٠٠ لتر', orphan);
+  const sumEgp = (j.rows || []).reduce((t, x) => t + (x.fuel_egp || 0), 0);
+  ok(Math.round(sumEgp) === t.all_egp, 'مجموع الجنيه في الجدول = إجمالي كشف الوقود (' + t.all_egp + ')', sumEgp);
+
   const r2 = await H.call('GET', '/api/kpi/agent-fuel?month=' + MONTH, { cookie: ckO });
   ok(r2.status === 200, 'دور العمليات يقدر يقرا التقرير', r2.status);
+  const salesU = H.user('sls12', 'sales'); const ckS = H.sess(salesU);
+  const rs = await H.call('GET', '/api/kpi/agent-fuel?month=' + MONTH, { cookie: ckS });
+  ok(rs.status === 403, 'دور المبيعات ممنوع من تقرير الوكيل والوقود (403)', rs.status);
   const r3 = await H.call('GET', '/api/kpi/agent-fuel?month=' + MONTH, { cookie: ckP });
   ok(r3.status === 403, 'حساب بوابة العميل ممنوع', r3.status);
 

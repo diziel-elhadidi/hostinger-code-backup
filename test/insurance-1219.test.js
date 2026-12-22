@@ -28,7 +28,21 @@ ok(I.canMove('مفتوحة', 'حالة غريبة').ok === false, 'حالة غي
 
 ok(/claim_no/.test(SRC) && /company/.test(SRC) && /amount/.test(SRC) && /deadline/.test(SRC) && /docs_required/.test(SRC), 'حقول الملف كلها موجودة');
 ok(/CREATE TABLE IF NOT EXISTS ins_claims/.test(SRC), 'جدول المطالبات موجود');
-ok(/sweepDeadlines/.test(SRC) && /sweepDeadlines/.test(R('collect.js')), 'تذكير المهل مربوط بالمسح اليومي');
+ok(/sweepDeadlines/.test(SRC), 'sweepDeadlines موجودة في insurance.js');
+ok(/startJobs/.test(SRC) && /require\('\.\/insurance'\)\.startJobs\(\)/.test(SRV), 'التذكير مربوط بمشغّل الجوبات (server.js startBackground) — مش بـcollect.js');
+// الأثر الحقيقي: مطالبة فاتت مهلتها → صف في collect_log، والتكرار مبيبعتش تاني
+try {
+  const D = require('../db'); I.ensure(); require('../collect').ensure();
+  const y = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
+  D.db.prepare('INSERT OR IGNORE INTO ins_claims (code, op_code, claim_no, company, amount, cur, status, deadline, opened_at) VALUES (?,?,?,?,?,?,?,?,?)')
+    .run('INS-T1', null, 'CLM-T1', 'شركة اختبار', 1000, 'EGP', 'مفتوحة', y, new Date().toISOString());
+  I.sweepDeadlines();
+  const row = D.db.prepare("SELECT * FROM collect_log WHERE party='INS' AND invoice=?").get('INS-T1');
+  ok(!!row && row.stage === 'فاتت المهلة', 'التذكير بيتسجل في collect_log لما المهلة تفوت', row && row.stage);
+  I.sweepDeadlines();
+  const n = D.db.prepare("SELECT COUNT(*) c FROM collect_log WHERE party='INS' AND invoice=?").get('INS-T1').c;
+  ok(n === 1, 'التكرار مبيبعتش تنبيه تاني (idempotent)', n);
+} catch (e) { ok(false, 'أثر التذكير', e.message); }
 ok(/require\('\.\/insurance'\)\.route/.test(SRV), 'مسارات مطالبات التأمين متوصلة في السيرفر');
 
 console.log(fails ? `\nFAILED (${fails})` : '\nALL OK');

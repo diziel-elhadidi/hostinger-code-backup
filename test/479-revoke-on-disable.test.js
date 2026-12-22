@@ -47,7 +47,7 @@ function call(method, url, opt) {
   });
 }
 
-const admin = user('t479-admin', 'admin');
+const admin = user('t479-admin', 'admin', { email_verified: 1 });   // 2026-12-22: الحاجز الجديد بيمنع غير المتحقق من /api/users — الفيكستشر لازم يكون متحقق (التيست عن الإلغاء مش عن التحقق)
 const tokAdmin = sess(admin);
 const adminPw = 'pw-t479-admin';
 

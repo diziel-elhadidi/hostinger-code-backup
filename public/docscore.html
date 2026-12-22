@@ -105,6 +105,13 @@
     return p;
   }
   function bar(score) { var b = el('div', 'bar'); var i = el('i'); i.style.width = Math.max(0, Math.min(100, score)) + '%'; b.append(i); return b; }
+  // الشارة (UJ-SCORE-02): الحدود جاية من السيرفر — الشاشة مبتعرفش أرقام
+  function badgeChip(b) {
+    if (!b || !b.ar) return el('span', 'muted', '—');
+    var p = el('span', 'pill ' + (b.tone || 'warn'));
+    p.textContent = b.ar;
+    return p;
+  }
 
   document.querySelectorAll('nav button').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -137,7 +144,9 @@
         var tr = el('tr', 'click');
         tr.append(el('td', null, r.entity_ar));
         var td = el('td'); td.append(el('b', null, r.name)); td.append(el('div', 'muted', r.code)); tr.append(td);
-        var s = el('td'); s.append(pill(r.score, r.gate_min)); s.append(bar(r.score)); tr.append(s);
+        var s = el('td'); s.append(pill(r.score, r.gate_min)); s.append(bar(r.score));
+        if (r.badge) { s.append(document.createTextNode(' ')); s.append(badgeChip(r.badge)); }
+        tr.append(s);
         tr.append(el('td', null, (r.missing || []).join(' · ') || '—'));
         var g = el('td'); g.append(el('span', 'pill ' + (r.gate_ok ? 'ok' : 'bad'), r.gate_ok ? 'مفتوحة' : 'مقفولة')); tr.append(g);
         tr.addEventListener('click', function () { detail(r.entity, r.code); });
@@ -150,12 +159,19 @@
   function detail(kind, code) {
     var box = document.getElementById('detail'); box.classList.remove('hide'); box.innerHTML = '';
     api('docscore/' + kind + '/' + encodeURIComponent(code)).then(function (c) {
-      var h3 = el('h3', null, c.name + ' — '); var pc = el('span', null, c.score + '%'); pc.dir = 'ltr'; h3.append(pc); box.append(h3);
+      var h3 = el('h3', null, c.name + ' — '); var pc = el('span', null, c.score + '%'); pc.dir = 'ltr'; h3.append(pc); if (c.badge) { h3.append(document.createTextNode(' ')); h3.append(badgeChip(c.badge)); } box.append(h3);
       var t = el('table'); var h = el('tr'); ['البند', 'الوزن', 'الحالة', 'المصدر', 'ينتهي', ''].forEach(function (x) { h.append(el('th', null, x)); }); t.append(h);
       (c.items || []).forEach(function (i) {
         var tr = el('tr'); tr.append(el('td', null, i.ar + (i.req ? '' : ' (اختياري)')));
         tr.append(el('td', null, i.w));
-        var st = el('td'); st.append(el('span', 'pill ' + (i.state === 'ok' ? 'ok' : i.state === 'pending' ? 'warn' : 'bad'), i.state === 'ok' ? 'متحقق' : i.state === 'pending' ? 'مستني اعتماد' : i.state === 'expired' ? 'منتهي' : 'ناقص')); tr.append(st);
+        var st = el('td');
+        if (i.state === 'ok') st.append(el('span', 'pill ok', 'متحقق'));
+        else if (i.state === 'pending') st.append(el('span', 'pill warn', 'مستني اعتماد'));
+        else if (i.state === 'expired') st.append(el('span', 'pill bad', 'منتهي'));
+        // اختياري مش متحقق = مش نقص: رمادي، ومش بيدخل قايمة النواقص
+        else if (!i.req) st.append(el('span', 'pill', 'اختياري — مش متحقق'));
+        else st.append(el('span', 'pill bad', 'ناقص'));
+        tr.append(st);
         tr.append(el('td', 'muted', i.how === 'field' ? 'مسجَّل في بيانات ' + (FIELD_AR[i.field] || i.field) : i.attachment_id ? 'مستند مرفوع' : '—'));
         tr.append(el('td', null, i.expires_at ? dmy(i.expires_at) : '—'));
         var act = el('td');
