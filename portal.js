@@ -770,6 +770,9 @@ function oneShipment(u, code) {
       items: (s.breakdown || []),
       diff: { agreed: _agreed, final: _final, delta: _delta },
       docs: (s.docs || { required: [], missing: [], ok: true }),
+      // UJ-CLOSE-05-1-FACTS (أمر main ٢٢ ديسمبر): كود الحالة جانب النص — نفس علاج note_code في docscore.js:275.
+      //   الشاشة كانت بتعرض النص العربي جوّه الواجهة الإنجليزية. التطبيق يترجم state_code، ولو مش موجود يرجع لـstate.
+      state_code: _dec === 'موافق' ? 'approved_by_client' : _dec === 'مرفوض' ? 'rejected_by_client' : _need ? 'awaiting_client_approval' : (o._settled ? 'closed' : 'settling'),
       state: _dec === 'موافق' ? 'مقفولة بموافقة العميل' : _dec === 'مرفوض' ? 'مرفوضة من العميل' : _need ? 'مستنية موافقة العميل' : (o._settled ? 'مقفولة' : 'تحت التسوية')
     };
   }
