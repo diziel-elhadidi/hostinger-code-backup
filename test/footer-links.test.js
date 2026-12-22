@@ -27,7 +27,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'public'))) if (/\.html$/.test(f)
 // خرطة الملفات الثابتة في server.js: pth === '/privacy' ? '/privacy.html' : ...
 for (const m of SERVER.matchAll(/pth === '(\/[^']*)' \? '([^']+)'/g)) {
   const target = m[2].replace(/^\//, '');
-  try { if (fs.existsSync(path.join(ROOT, 'public', target))) served.add(m[1]); } catch (e) {}
+  try { if (fs.existsSync(path.join(ROOT, 'public', target)) || fs.existsSync(path.join(ROOT, 'templates', 'legal', target))) served.add(m[1]); } catch (e) {}   // privacy.html اتنقل لـtemplates/legal
 }
 ok(served.size >= 6, 'قايمة المسارات المخدومة اتبنت', [...served].join(' '));
 
@@ -69,7 +69,7 @@ const SITE_PAGES = ['/cargo', '/heavy-transport-egypt', '/international', '/truc
 const foot = zones['الفوتر (siteFoot)'];
 for (const p of SITE_PAGES) {
   ok(foot.indexOf("'" + p + "'") >= 0 || navLine.indexOf("'" + p + "'") >= 0, 'اللينك موجود في الفوتر أو الهيدر: ' + p);
-  ok(fs.existsSync(path.join(ROOT, 'public', p.slice(1) + '.html')), 'الصفحة نفسها موجودة: public' + p + '.html');
+  ok(fs.existsSync(path.join(ROOT, 'public', p.slice(1) + '.html')) || fs.existsSync(path.join(ROOT, 'templates', 'legal', p.slice(1) + '.html')), 'الصفحة نفسها موجودة: ' + p);
   ok(new RegExp("pth === '" + p + "' \\? '").test(SERVER), 'السيرفر بيوصل المسار على الملف: ' + p);
 }
 
