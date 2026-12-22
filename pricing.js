@@ -159,6 +159,23 @@ const get = () => {
   return out;
 };
 
+// UJ-PRICE-20: توحيد شكل شرائح الوزن قبل التحقق — مصفوفة كائنات، أو مصفوفة أزواج [حتى, نسبة]،
+// أو خريطة مفاتيح {"40":{pct}}، أو نص JSON. أي شكل تاني = خطأ صريح بدل حفظ صامت لشرائح فاضية.
+function tierList(v, max) {
+  const err = (m) => Object.assign(new Error(m), { status: 400 });
+  if (v === null || v === undefined || v === '') return [];
+  let src = v;
+  if (typeof src === 'string') { const s = src.trim(); if (!s) return []; try { src = JSON.parse(s); } catch (e) { throw err('شرائح الوزن: النص مش JSON صالح'); } }
+  let arr;
+  if (Array.isArray(src)) arr = src.slice();
+  else if (typeof src === 'object') arr = Object.keys(src).map((k) => { const e = src[k]; if (Array.isArray(e)) return { upto: e[0], pct: e[1] };
+    if (e && typeof e === 'object') return ('upto' in e) ? Object.assign({}, e) : Object.assign({}, e, { upto: k }); return { upto: k, pct: e }; });
+  else throw err('شرائح الوزن: شكل غير مفهوم');
+  arr = arr.filter((x) => x !== null && x !== undefined && x !== '');
+  if (arr.length > max) throw err('شرائح الوزن: ' + max + ' شرائح بحد أقصى');
+  return arr;
+}
+
 // ---------- تنقية وحفظ الإعدادات ----------
 function clean(b, bad) {
   const num = (v, l, min, max) => { const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? +v : NaN); if (!Number.isFinite(n) || n < min || n > max) throw bad(`${l}: اكتب رقم بين ${min} و ${max}`); return n; };
@@ -171,8 +188,10 @@ function clean(b, bad) {
   let prev = 0; out.tiers = b.tiers.map((t, i) => { const last = i === b.tiers.length - 1; const open = last && (t.upto === null || t.upto === '' || t.upto === undefined);
     const upto = open ? null : num(t.upto, `شريحة المسافة ${i + 1} (حتى كم)`, 1, 10000); if (upto !== null && upto <= prev) throw bad(`شريحة المسافة ${i + 1}: نهايتها يجب أن تكون أكبر من نهاية الشريحة السابقة (${prev} كم)`); if (upto !== null) prev = upto;
     return { upto, rate: num(t.rate, `شريحة المسافة ${i + 1} (السعر)`, 0, 1000) }; });
-  const wt = Array.isArray(b.weight_tiers) ? b.weight_tiers : []; if (wt.length > 10) throw bad('شرائح الوزن: 10 شرائح بحد أقصى');
-  prev = out.base_tons; out.weight_tiers = wt.map((t, i) => { const last = i === wt.length - 1; const open = last && (t.upto === null || t.upto === '' || t.upto === undefined);
+  // UJ-PRICE-20 (2026-12-22): شرائح الوزن كانت بتوصل من الشاشات ككائنات/خريطة/نص JSON، وArray.isArray كان بيرفضها فبتتحفظ فاضية
+  // أو بتطلع «[object Object]» للمستخدم. بنوحّد الشكل هنا قبل التحقق وبنخزن أرقام.
+  const wt = tierList(b.weight_tiers, 10);
+  prev = out.base_tons; out.weight_tiers = wt.map((raw, i) => { const t = Array.isArray(raw) ? { upto: raw[0], pct: raw[1] } : raw; const last = i === wt.length - 1; const open = last && (t.upto === null || t.upto === '' || t.upto === undefined);
     const upto = open ? null : num(t.upto, `شريحة الوزن ${i + 1} (حتى طن)`, 1, 1000); if (upto !== null && upto <= prev) throw bad(`شريحة الوزن ${i + 1}: نهايتها لازم تكون أكبر من ${prev} طن`); if (upto !== null) prev = upto;
     return { upto, pct: num(t.pct, `شريحة الوزن ${i + 1} (الزيادة لكل طن)`, 0, 0.2) }; });
   const f = b.fuel || {}; const _fuPrev = (() => { try { return (D.getSettings().pricing || {}).fuel || {}; } catch (e) { return {}; } })();
