@@ -24,11 +24,22 @@ const emailKey = (v) => String(v ?? '').trim().toLowerCase();
 const KEY = { plate: plateKey, phone: phoneKey, id: idKey, name: nameKey, email: emailKey };
 
 // الشكل المحفوظ
+// PLATE-NORMALIZE-AT-WRITE (قرار محمد 2026-12-22): توحيد آمن — مجموعتين بس (حروف + أرقام بأي ترتيب)
+// بتتحول لـ«حروف منفصلة بمسافة ثم أرقام». أي حاجة تانية (٣ مجموعات · شرطة · لاتيني · رمز) تتساب
+// زي ما هي بالحرف: الضياع الآمن أحسن من التطبيع الأعمى.
+const PLATE_AR = '[\u0621-\u064A]';
 function canonPlate(v) {
-  const t = normText(v).replace(/[^0-9a-zء-ي]/g, ''); if (!t) return null;
-  const letters = [...t].filter(c => !/\d/.test(c)).map(c => /[a-z]/.test(c) ? c.toUpperCase() : c), nums = [...t].filter(c => /\d/.test(c)).join('');
-  return [letters.join(' '), nums].filter(Boolean).join(' ');
+  const raw = String(v == null ? '' : v).trim();
+  if (!raw) return null;
+  const t = digits(raw).replace(/\s+/g, '');
+  const L = PLATE_AR + '+', Dg = '[0-9]+';
+  const m = t.match(new RegExp('^(' + L + ')(' + Dg + ')$')) || t.match(new RegExp('^(' + Dg + ')(' + L + ')$'));
+  if (!m) return raw;
+  const letters = /^[0-9]/.test(m[1]) ? m[2] : m[1];
+  const nums = /^[0-9]/.test(m[1]) ? m[1] : m[2];
+  return letters.split('').join(' ') + ' ' + nums;
 }
+
 function canonPhone(v) { const raw = String(v ?? '').trim(); if (!raw) return null; const k = phoneKey(raw); return /^01[0125]\d{8}$/.test(k) ? k : (k || raw); }
 const canonId = (v) => { const t = digits(v).replace(/\s+/g, '').trim(); return t || null; };
 const CANON = { plate: canonPlate, phone: canonPhone, id: canonId, email: (v) => emailKey(v) || null };
