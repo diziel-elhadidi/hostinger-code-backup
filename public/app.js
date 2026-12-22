@@ -60,25 +60,29 @@ function dzSampleBadgeLive(on) {
   if (on) {
     if (!b) {
       b = document.createElement("div"); b.id = "dz-sample-badge"; b.dir = "rtl";
-      b.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99999;background:#e0a100;color:#1a1a1a;font:600 14px/1.7 system-ui,sans-serif;text-align:center;padding:6px 10px;box-shadow:0 2px 6px rgba(0,0,0,.25)";
+      b.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:41;background:#e0a100;color:#1a1a1a;font:600 14px/1.7 system-ui,sans-serif;text-align:center;padding:6px 10px;box-shadow:0 2px 6px rgba(0,0,0,.25)";
       b.textContent = "بيانات مقترحة — هذه الشاشة ليس لها بيانات حقيقية، ما يظهر صفوف عرض وليست من قاعدة العمليات";
       document.body.appendChild(b);
     }
   } else if (b) { b.remove(); }
 }
-window.addEventListener("hashchange", () => { dzSampleBadgeLive(false); });
+window.addEventListener("hashchange", () => { dzSampleBadgeLive(false); dzTestHidden(0); });
 // TEST_HIDDEN_20261214: سطر «فيه N صف تجريبي مخفي — إظهار» في القايمة العامة
 function dzTestHidden(n) {
   let b = document.getElementById("dz-test-hidden");
-  if (!n) { if (b) b.remove(); return; }
+  try { if (!n || sessionStorage.getItem("dz_test_hidden_off") === "1") { if (b) b.remove(); return; } } catch (e) { if (!n) { if (b) b.remove(); return; } }
   if (!b) { b = document.createElement("div"); b.id = "dz-test-hidden"; b.dir = "rtl";
-    b.style.cssText = "position:fixed;bottom:0;left:0;right:0;z-index:99998;background:#123a4d;color:#fff;font:600 13px/1.8 system-ui,sans-serif;text-align:center;padding:6px 10px";
+    b.style.cssText = "position:fixed;bottom:0;left:0;right:0;z-index:40;background:#123a4d;color:#fff;font:600 13px/1.8 system-ui,sans-serif;text-align:center;padding:6px 10px";
     document.body.appendChild(b); }
   b.textContent = "فيه " + n + " صف تجريبي مخفي — ";
   const btn = document.createElement("button"); btn.textContent = "إظهار";
   btn.style.cssText = "margin-inline-start:6px;padding:2px 10px;border-radius:6px;border:0;cursor:pointer;background:#e0a100;color:#1a1a1a;font-weight:700";
   btn.onclick = async () => { try { localStorage.setItem("dz_show_demo_on","1"); } catch (e) {} try { await api("demo-pref", { method: "POST", body: { on: true } }); } catch (e) {} window.__dzShowTest = 1; location.reload(); };
   b.appendChild(btn);
+  const cls = document.createElement("button"); cls.textContent = "×"; cls.title = "إغلاق";
+  cls.style.cssText = "margin-inline-start:6px;padding:0 8px;border-radius:6px;border:0;cursor:pointer;background:transparent;color:#fff;font-size:16px;line-height:1.2";
+  cls.onclick = () => { try { sessionStorage.setItem("dz_test_hidden_off","1"); } catch (e) {} dzTestHidden(0); };
+  b.appendChild(cls);
 }
 // بند 122: أي فشل في طلب أو في جافاسكريبت بيتسجل تلقائيًا في سجل الأخطاء باسم الشاشة والإجراء،
 // بتجميع تكرار لمدة دقيقة عشان نفس الخطأ ما يغرقش السجل. الإرسال fire-and-forget — عمره ما يعطّل المستخدم.
@@ -340,7 +344,7 @@ function prefsBar(cls) {
   return h('div', { class: 'prefs' + (cls ? ' ' + cls : '') }, seg('lg', [['ar', 'ع', 'العربية'], ['en', 'EN', 'English']], L10N.lang, setLang),
     seg('th', [['dark', icon(PREF_IC.dark, 16), 'غامق'], ['light', icon(PREF_IC.light, 16), 'فاتح'], ['system', icon(PREF_IC.system, 16), 'حسب الجهاز']], THEME.pref, setTheme));
 }
-function toast(msg, err) { const t = h('div', { class: err ? 'e' : '' }, msg); $('#toast').append(t); setTimeout(() => t.remove(), err ? 6000 : 3000); }
+function toast(msg, err) { const t = h('div', { class: err ? 'e' : '' }, msg); let _c = null; try { _c = $('#toast'); } catch (e) {} if (!_c) { _c = document.getElementById('toast'); } if (!_c) { _c = document.createElement('div'); _c.id = 'toast'; _c.style.cssText = 'position:fixed;bottom:110px;left:18px;display:flex;flex-direction:column;gap:8px;z-index:100000'; document.body.appendChild(_c); } _c.append(t); setTimeout(() => t.remove(), err ? 6000 : 3000); }
 // 2026-12-11 (EX-000026): أي رد من السيرفر فيه error لازم يبان للموظف — مكان واحد مركزي، بتوست، ومن غير تكرار لنفس الرسالة خلال ٢.٥ ثانية
 let _dzErrAt = { m: '', t: 0 };
 function dzErrToast(msg) { try { if (!msg) return; const now = Date.now(); if (_dzErrAt.m === msg && now - _dzErrAt.t < 2500) return; _dzErrAt = { m: msg, t: now }; toast(msg, true); } catch (e) {} }
@@ -9665,7 +9669,7 @@ function twofaWarn() {   // D29: تحذير مسبق قبل أي حركة مال
     const warnTxt = moneyGrace
       ? ('تنبيه: التحقق بخطوتين إجباري على حسابك من أول ' + ti.grace_until + ' — بعد كده أول دخول هيفرض التسجيل قبل أي شاشة مالية. فعّله من دلوقتي.')
       : 'تحذير: التحقق بخطوتين غير مفعّل على حسابك، وأي حركة مالية (تسوية، صرف، فاتورة، اعتماد) هتتقفل. فعّله الأول.';
-    const bar = h('div', { id: 'dz-2fa-warn', style: 'position:fixed;left:0;right:0;bottom:0;z-index:99997;background:#7a5a00;color:#fff;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:700;font-size:14px' },
+    const bar = h('div', { id: 'dz-2fa-warn', style: 'position:fixed;left:0;right:0;bottom:0;z-index:40;background:#7a5a00;color:#fff;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:700;font-size:14px' },
       h('span', {}, warnTxt),
       h('button', { class: 'btn', style: 'background:#fff;color:#7a5a00;padding:6px 12px', onclick: () => { const b = document.getElementById('dz-2fa-warn'); if (b) b.remove(); forced2fa(); } }, 'فعّل التحقق بخطوتين'),
       h('button', { class: 'btn ghost', style: 'color:#fff;border-color:#fff', onclick: () => { const b = document.getElementById('dz-2fa-warn'); if (b) b.remove(); } }, 'لاحقًا'));
