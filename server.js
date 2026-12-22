@@ -29,7 +29,7 @@ const TILEDARK = optReq('./tiledark.js');   // 2026-12-12 (test): بلاطات �
 const TRV = require('./taskreview');   // المراجعة على المهام (2026-12-14)
 const SEO = require('./seo'); const { sendErr } = require('./httperr');
 const { msgPage } = require('./htmlmsg');   // صفحات رسائل بلغة الزائر (بند تدقيق النصوص ٣)   // بند تدقيق النصوص ٣: رد خطأ بالعربي والإنجليزي
-const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const X = require('./sheet-export'); const EX = require('./extras'); const AS = require('./assist'); const PT = require('./portal'); const TR = require('./track'); const OB = require('./onboard'); const AP = require('./approve'); const DR = require('./driver'); const PR = require('./pricing'); const CLM = require('./claims'); const QT = require('./quotes'); const PL = require('./pricelog'); const NT = require('./notify'); const ID = require('./identity'); const AG = require('./agent'); const SQ = require('./salesquotes'); const PG = require('./partnergrants'); const PLC = require('./places'); const CH = require('./chain'); const CG = require('./cargo'); const LS = require('./list');
+const M = require('./meta'); const D = require('./db'); const RL = require('./roles'); const K = require('./compute'); const X = require('./sheet-export'); const EX = require('./extras'); const AS = require('./assist'); const PT = require('./portal'); const TR = require('./track'); const OB = require('./onboard'); const AP = require('./approve'); const DR = require('./driver'); const PR = require('./pricing'); const CLM = require('./claims'); const QT = require('./quotes'); const PL = require('./pricelog'); const NT = require('./notify'); const ID = require('./identity'); const AG = require('./agent'); const SQ = require('./salesquotes'); const PG = require('./partnergrants'); const PLC = require('./places'); const CH = require('./chain'); const CG = require('./cargo'); const LS = require('./list');
 
 /* 2026-12-15 (عيب ops_claimed_at): فحص أعمدة وقت التشغيل — أي عمود في meta غير موجود في البيانات يُسجل في api-errors.log */
 setTimeout(() => { try {
@@ -141,16 +141,16 @@ function optsOf(f) { return Array.isArray(f.opts) ? f.opts : (f.opts ? lists()[f
 function parseCookies(h) { const o = {}; (h || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
 function sessUser(t) {
   if (!t) return null;
-  const _s = D.db.prepare('SELECT user_id, expires FROM sessions WHERE token=?').get(t); if (!_s) return null; const r = D.db.prepare('SELECT u.id,u.created_at,u.username,u.name,u.role,u.employee,u.active,u.totp_enabled,u.party,u.perms,u.must_change,u.prefs,u.hr_officer,u.it_officer,u.email_verified,u.phone_verified,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s.user_id); if (r) r.expires = _s.expires;
+  const _s = D.sessionRow(t); if (!_s) return null; const r = D.db.prepare('SELECT u.id,u.created_at,u.username,u.name,u.role,u.employee,u.active,u.totp_enabled,u.party,u.perms,u.must_change,u.prefs,u.hr_officer,u.it_officer,u.email_verified,u.phone_verified,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s.user_id); if (r) r.expires = _s.expires;
   if (!r || !r.active) return null;
   { const exp = typeof r.expires === 'number' ? r.expires : Date.parse(r.expires); if (!(exp > Date.now())) return null; }   // 2026-12-11: expires كان ممكن يكون نص -> المقارنة بترجع NaN والجلسة تعيش للأبد
   if ((r.p_id && r.p_status !== 'نشط') || (r.d_id && r.d_status !== 'نشط')) return null;   // 2026-12-10: وقف الحساب = وقف الدخول (whitelist)
-  r.token = t; return r;
+  r.token = _s.token || t; return r;
 }
 // 2026-12-13: سبب رفض الجلسة — لكي يفرّق التطبيق بين «الجلسة باطلة» و«401 عابر».
 function sessWhy(t) {
   if (!t) return 'none';
-  let r; try { const _s2 = D.db.prepare('SELECT user_id, expires FROM sessions WHERE token=?').get(t); r = _s2 ? D.db.prepare('SELECT u.active,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s2.user_id) : null; if (r) r.expires = _s2.expires; } catch (e) { return 'unknown'; }
+  let r; try { const _s2 = D.sessionRow(t); r = _s2 ? D.db.prepare('SELECT u.active,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s2.user_id) : null; if (r) r.expires = _s2.expires; } catch (e) { return 'unknown'; }
   if (!r) return 'revoked';
   if (!r.active) return 'inactive';
   const exp = typeof r.expires === 'number' ? r.expires : Date.parse(r.expires);
@@ -238,7 +238,7 @@ function clearInitialPassword(userId) {
     return true;
   } catch (e) { try { console.error('clearInitialPassword:', e && e.message); } catch (_) {} return false; }
 }
-function newSession(userId, ckName, days) { try { clearInitialPassword(userId); } catch (e) {} const DYS = days || SESSION_DAYS; const tok = crypto.randomBytes(32).toString('hex'); D.db.prepare('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)').run(tok, userId, Date.now() + DYS * 86400000); D.db.prepare("DELETE FROM sessions WHERE (typeof(expires)='integer' AND expires<?) OR (typeof(expires)='text' AND julianday(expires) < julianday('now'))").run(Date.now());   /* 2026-12-11: النص ماكانش بيتشال أبدًا */ return `${ckName || 'sid'}=${tok}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${DYS * 86400}${SECURE ? '; Secure' : ''}`; }
+function newSession(userId, ckName, days) { try { clearInitialPassword(userId); } catch (e) {} const DYS = days || SESSION_DAYS; const tok = crypto.randomBytes(32).toString('hex'); D.db.prepare('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)').run(D.th(tok), userId, Date.now() + DYS * 86400000);   /* M17: هاش مش خام */ D.db.prepare("DELETE FROM sessions WHERE (typeof(expires)='integer' AND expires<?) OR (typeof(expires)='text' AND julianday(expires) < julianday('now'))").run(Date.now());   /* 2026-12-11: النص ماكانش بيتشال أبدًا */ return `${ckName || 'sid'}=${tok}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${DYS * 86400}${SECURE ? '; Secure' : ''}`; }
 // عيب 51797458: حسابات العملاء/الموردين/السائقين/الوكلاء صارت في كوكي csid منفصلة عن sid الخاص بالموظفين، حتى لا يمسح فتح حساب عميل على المتصفح نفسه جلسة المالك/الموظف
 const EXT_ROLES_CK = [OB.ROLE, PT.ROLE, DR.ROLE, AG.ROLE];
 const ckNameFor = (uid) => { const r = D.db.prepare('SELECT role FROM users WHERE id=?').get(uid); return r && EXT_ROLES_CK.includes(r.role) ? 'csid' : 'sid'; };
@@ -340,9 +340,9 @@ function metaFor(u) {
   if (u.role === PG.ROLE) return PG.meta(u, prefsOf(u), optsOf);   // شريك الشركة: الشاشات والأعلام من منح المالك فقط (قرار 50289457/50300692، p54h18)
   const L = lists(); const S = D.getSettings(); const ents = {};
   for (const [k, def] of Object.entries(M.entities)) {
-    if (!def.read.includes(u.role)) continue;
+    if (!def.read.includes(RL.gateRole(u)) && !(RL.gateOn() && require('./perms').can(u, k, 'view'))) continue;   // H12: الصلاحيات من role_full لمدير القسم (خلف إعداد perm_by_role_full — مقفول افتراضيًا)
     ents[k] = { title: def.title, groups: def.groups || {}, hiddenGroups: def.hiddenGroups || [], badge_status: def.badge_status || {}, defaultSort: def.defaultSort || 'code', system: !!def.system,
-      can: { create: def.create.includes(u.role), update: def.update.includes(u.role), del: def.del.includes(u.role) },
+      can: { create: def.create.includes(RL.gateRole(u)), update: def.update.includes(RL.gateRole(u)), del: def.del.includes(RL.gateRole(u)) },   // H12
       fields: def.fields.filter(f => !f.hidden && !(f.fin && !finRead(u, f)) && !(f.not && f.not.includes(u.role))).map(f => ({ k: f.k, l: f.l, t: f.t, computed: !!f.computed, req: !!f.req, reqNew: !!f.reqNew, auto: !!f.auto, group: f.group || null, filter: f.filter || null, badge: f.badge || null, badBad: !!f.badBad, ref: f.ref || null, free: !!f.free, refTypes: f.refTypes || null, refRoles: f.refRoles || null, def: f.def ?? null, hint: f.hint || null, cur: f.cur || null, lock: !!f.lockAfterCreate, imm: !!f.imm, noform: !!f.noform, fin: !!f.fin, opts: optsOf(f), dep: f.dep || null, w: f.w || null,
         editable: !f.computed && !f.auto && (f.edit || def.editDefault || def.update).includes(u.role) })) };
   }
@@ -1281,6 +1281,8 @@ async function api(req, res, url) {
 async function apiInner(req, res, url) {
   const p = url.pathname.replace(/^\/api\//, '').split('/').filter(Boolean).map(decodeURIComponent); const method = req.method;
   const ip = clientIp(req);
+  /* L3: بوابة CSRF قبل أي مسار — المسارات اللي بتتبعت قبل الحارس العام كانت بتاخد كتابة بجلسة كوكي من غير الهيدر */
+  if (require('./csrf').blocked(req, method)) throw forbid('طلب غير صالح');
   // UJ-AUTH-05 (2026-12-22): حاجز التحقق بقى أول حاجة في الموزّع — قبل أي راوت موديول أو شاشة
   // (كان عند سطر ٢٠٩٠، فموديولات زي التسعير والصرف والصلاحيات كانت بتعدّي قبله). أي راوت حساس جديد محجوز من نفسه.
   { let _vu = null; try { _vu = getUser(req); } catch (e) { _vu = null; }
@@ -1783,7 +1785,7 @@ async function apiInner(req, res, url) {
   if (await require('./pubtrack').apiRoute({ req, res, p, method, send, ip: clientIp(req) })) return;   // تتبع عام: /api/public/track/<رقم التتبع>
   if (await require('./pubtrack').pageRoute({ req, res, p, method, ip: clientIp(req) })) return;        // صفحة التتبع العامة: /t/<رقم التتبع>
   if (p[0] === 'webauthn' && method === 'POST' && /^(?:login-|client-error$)/.test(String(p[1] || ''))) { if (await require('./webauthn').publicRoute({ req, res, p, method, send, readBody, HttpErr, ip, newSession, ckNameFor, SESSION_DAYS, SESSION_DAYS_KNOWN })) return; }   /* 2026-12-12: دخول بالبصمة (passkey) — عام، وكلمة المرور تفضل البديل */
-  if (method !== 'GET' && req.headers['x-requested-with'] !== 'app' && !req.headers['x-api-key'] && !req.headers['authorization']) throw forbid('طلب غير صالح');   // 2026-12-15: الهيدر للكوكي فقط — طلبات مفتاح API ليست بكوكي
+  if (method !== 'GET' && req.headers['x-requested-with'] !== 'app' && !req.headers['x-api-key'] && !(req.headers['authorization'] && !require('./csrf').cookieSession(req))) throw forbid('طلب غير صالح');   // L3: الهيدر للتوكن بس مش للكوكي — 2026-12-15: الهيدر للكوكي فقط — طلبات مفتاح API ليست بكوكي
   // بند 453: DEC-051 (الشرط الأصلي) كان بيحصر الدخول بجوجل على إيميل @diziel.app مؤكد ومطابق لحساب موظف واحد.
   // DEC-054 (لاحق لـDEC-051) ألغى شرط النطاق: أي إيميل جوجل مؤكد مسموح بمجرد إنه مسجل صراحة على حساب موظف/مالك واحد
   // بس (قائمة سماح لكل حساب) — بدون اشتراط دومين ولا hd. الشرط التاني تحت (rows.length) هو الحاكم فعليًا؛
@@ -4003,7 +4005,7 @@ const SETTINGS_NOT_SAVED = [];
   if (_revMoney && method !== 'GET') { try { D.audit(u.username, 'reviewer_money_write_denied', e, '', { path: 'server', method: method }); } catch (er) {} throw forbid('حساب المراجع المستقل: قراءة الماليات مسموحة، والكتابة ممنوعة'); }
   if (_revMoney) { try { D.audit(u.username, 'reviewer_money_read', e, '', { path: 'server' }); } catch (er) {} }
   // 2026-12-07 (إجابة محمد): رسالة صلاحية واضحة بدل ما تبان كأنها صفحة ناقصة
-  if (!def.read.includes(u.role) && !_revMoney) throw forbid(method === 'GET' ? 'هذه الشاشة ليست من صلاحيتك' : 'غير مسموح لك بهذه العملية');
+  if (!def.read.includes(RL.gateRole(u)) && !_revMoney && !(method === 'GET' && RL.gateOn() && require('./perms').can(u, e, 'view'))) throw forbid(method === 'GET' ? 'هذه الشاشة ليست من صلاحيتك' : 'غير مسموح لك بهذه العملية');   // H12
   if (method !== 'GET' && !(def.create || []).includes(u.role) && !(def.update || []).includes(u.role)) throw forbid('غير مسموح لك بالكتابة على هذا الكيان');
   const comp = K.computeAll();
   const hideRow = (r) => !EX.canSeeRow(e, r, u);
