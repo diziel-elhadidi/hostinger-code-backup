@@ -118,6 +118,7 @@ function create(input, u) {
     if (MEV) MEV.record({ op: b.op_code || null, kind: 'credit_note', amount: total, actor: WHO(u), ref: code, note: b.reason ? String(b.reason).slice(0, 120) : 'إشعار دائن للعميل' });
     D.audit(WHO(u), 'credit_note_create', 'credit_notes', code, { party, subtotal, vat_rate: vatRate, vat, total, currency: cur });
   });
+  D.bump();
   return view(code);
 }
 
@@ -134,6 +135,7 @@ function voidNote(code, input, u) {
     if (MEV) MEV.record({ op: v.op_code || null, kind: 'credit_note_void', amount: v.total, actor: WHO(u), ref: String(code), note: reason });
     D.audit(WHO(u), 'credit_note_void', 'credit_notes', String(code), { reason, total: v.total });
   });
+  D.bump();
   return view(code);
 }
 

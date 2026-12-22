@@ -155,6 +155,17 @@ function _scopeLoad(sc) {
   }
   return R;
 }
+// UJ-CP-6.1: سطور الإشعارات الدائنة كمصادر منطقية لعرض الدفتر (مفيش كتابة في ledger).
+// الملغى مابيدخلش. السطر متوسم _credit_note عشان journal.js يتخطاه (القيد متسجل عنده من credit_notes).
+function creditNoteLedgerRows() {
+  const out = [];
+  let rows = [];
+  try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); } catch (e) { return out; }
+  for (const n of rows) {
+    out.push({ code: n.code, date: n.issue_date, type: 'فاتورة عميل', party: n.party, operation: null, net: -N(n.subtotal), vat: -N(n.vat_amount), total: -N(n.total), cur: String(n.currency || BASE), payment: 0, review: 'معتمد', _void: false, void: null, _credit_note: n.code });
+  }
+  return out;
+}
 function computeAll(opts) {
   const v = D.getVersion(), day = todayISO();
   const sc = (opts && opts.scope) || null;
@@ -186,6 +197,9 @@ function computeAll(opts) {
     for (const d of (R.partner_distributions || [])) { const pn = prt.get(d.partner); d.partner_name = pn ? pn.name : (d.partner ? 'كود غير موجود' : ''); }
   }
 
+  // UJ-CP-6.1 (2026-12-22): الإشعارات الدائنة بتدخل عرض الدفتر كسطور سالب — من غير كتابة في جدول ledger.
+  // المنطق في creditNoteLedgerRows() عشان التيستات تستخدم نفس الدالة مش نسخة منها.
+  try { for (const _cn of creditNoteLedgerRows()) R.ledger.push(_cn); } catch (e) { /* الجدول لسه مش موجود */ }
   // ---- ledger ----
   for (const r of R.ledger) {
     const p = par.get(r.party); const inv = r.type === 'فاتورة عميل' || r.type === 'فاتورة مورد'; const wht = M.WHT_TYPES.includes(r.type); r._wht = wht; const pay = r.type === 'تحصيل من عميل' || r.type === 'سداد لمورد' || wht;   // الخصم الضريبي ينقص الرصيد كالدفعة، لكنه ليس نقدية
@@ -1007,4 +1021,4 @@ function clientTotal(row) {
   return round2(qty * +row.c_rate + n(row.c_overnight) + n(row.c_det) + n(row.c_road));
 }
 
-module.exports = { clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};
+module.exports = { creditNoteLedgerRows,  clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};

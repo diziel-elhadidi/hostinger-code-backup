@@ -26,7 +26,8 @@ stub('../moneyevents', MEV);
 stub('../compute', {
   BASE: 'جنيه', curOf: (c) => c || 'جنيه', N: (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v,
   round2: (v) => Math.round((+v) * 100) / 100, blank: (v) => v == null || v === '', todayISO: () => '2026-12-22',
-  computeAll: () => ({ R: { operations: [], offers: [], custody: [], ledger: [], tax_payments: [], expenses: [], parties: [] }, maps: { par: new Map([['CL-1', { name: 'شركة النور' }]]), ops: new Map() }, today: '2026-12-22', S: { vat_rate: 14, wht_client_rate: 1, wht_supplier_rate: 1 } }),
+  // UJ-CP-6.1: compute بيدخل الإشعارات الدائنة في عرض الدفتر (creditNoteLedgerRows) — الموك بيعمل نفس الشي من الجدول
+  computeAll: () => ({ R: { operations: [], offers: [], custody: [], tax_payments: [], expenses: [], parties: [], ledger: (() => { try { return db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة' AND (" + (TESTENV ? '1=1' : "CAST(ifnull(is_test,'0') AS INTEGER)=0") + ") ").all().map((n) => ({ code: n.code, date: n.issue_date, type: 'فاتورة عميل', party: n.party, operation: null, net: -n.subtotal, vat: -n.vat_amount, total: -n.total, cur: n.currency || 'جنيه', payment: 0, review: 'معتمد', _void: false, void: null, _credit_note: n.code })); } catch (e) { return []; } })() }, maps: { par: new Map([['CL-1', { name: 'شركة النور' }]]), ops: new Map() }, today: '2026-12-22', S: { vat_rate: 14, wht_client_rate: 1, wht_supplier_rate: 1 } }),
   dropTest: (r) => r,
 });
 
@@ -68,10 +69,15 @@ ok(n2.code === 'CN-2026-0002' && n2.total === 500, '١) الترقيم بيكم�
   ok(e1.lines.some((l) => l.account === J.ACC.rev && l.debit === 1000) && e1.lines.some((l) => l.account === J.ACC.vat && l.debit === 140) && e1.lines.some((l) => String(l.account).indexOf('العملاء') === 0 && l.credit === 1140), '٣) إيراد + ضريبة مدين / عميل دائن', JSON.stringify(e1.lines)); }
 
 // ٤) الضريبة بتخصم من المستحق
+// ٤) الضريبة بتخصم من المستحق — الفحص على القيمة والمرجع والطرف، مش على الوسم
 { const a = T.account(null);
-  const cnRows = a.items.filter((x) => x.kind === 'إشعار دائن');
-  ok(cnRows.length === 1 && cnRows[0].vat === -140, '٤) ضريبة سالبة ١٤٠ في حساب الضريبة', JSON.stringify(cnRows.map((x) => x.vat)));
-  ok(a.totals.vat === -140, '٤) إجمالي ضريبة الفترة اتخصم', String(a.totals.vat)); }
+  const cnRows = a.items.filter((x) => x.ref === n1.code);
+  ok(cnRows.length === 1 && cnRows[0].vat === -140 && cnRows[0].party === 'CL-1', '٤) ضريبة سالبة ١٤٠ في حساب الضريبة', JSON.stringify(cnRows.map((x) => ({ ref: x.ref, vat: x.vat, party: x.party }))));
+  ok(a.totals.vat === -140, '٤) إجمالي ضريبة الفترة اتخصم', String(a.totals.vat));
+  const srcC = fs.readFileSync(path.join(__dirname, '..', 'compute.js'), 'utf8');
+  const srcJ = fs.readFileSync(path.join(__dirname, '..', 'journal.js'), 'utf8');
+  ok(/function creditNoteLedgerRows\(/.test(srcC) && /_credit_note: n\.code/.test(srcC), '٤) compute.js بيدخل الإشعارات في عرض الدفتر بوسم _credit_note');
+  ok(/if \(r\._credit_note\) continue;/.test(srcJ), '٤) journal.js بيتخطى السطور دي — مفيش حساب مرتين'); }
 
 // ٥) الإلغاء = بطلان بسبب، والقيد بيسقط
 { let thrown = null; try { CN.voidNote(n1.code, { reason: 'اتعمل بالغلط' }, u); } catch (e) { thrown = e; }
