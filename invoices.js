@@ -505,7 +505,8 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   // 2026-12-12 (قرار محمد): الوعاء يُحفظ على الفاتورة وقت الإصدار — الإعداد العام للفواتير الجديدة فقط،
   //   والفاتورة الصادرة معناها لا تتغير إن تغيّر الإعداد بعد ذلك.
   const vatBase = vb.set ? vb.base : 'undetermined';
-  const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
+  // 2026-12-22 (قرار محمد): مفيش ١٤٪ من غير سويتش. vatOn() غايبة ⇒ صفر.
+  const vatRate = !require('./vaton').vatOn() ? 0 : (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
   let vatAmount = 0;
   if (vb.set && vb.base !== 'exempt') {
     const vatBaseAmount = vb.base === 'total' ? subtotal : N(o.commission_amt);
@@ -922,7 +923,8 @@ function createDraftFromOp({ opCode, user, notes }) {
   const serviceCode = String(o.c_calc || o.calc || 'trip_lump').trim() || 'trip_lump';
   const vb = vatBaseFor(serviceCode);
   const vatBase = vb.set ? vb.base : 'undetermined';
-  const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
+  // 2026-12-22 (قرار محمد): مفيش ١٤٪ من غير سويتش. vatOn() غايبة ⇒ صفر.
+  const vatRate = !require('./vaton').vatOn() ? 0 : (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
   let vatAmount = 0;
   if (vb.set && vb.base !== 'exempt') vatAmount = r2((vb.base === 'total' ? subtotal : N(o.commission_amt)) * vatRate);
   const total = r2(subtotal + vatAmount);
@@ -969,7 +971,8 @@ function issueDraft({ opCode, dueDays, user, notes }) {
   const serviceCode = String(o.c_calc || o.calc || 'trip_lump').trim() || 'trip_lump';
   const vb = vatBaseFor(serviceCode);
   const vatBase = vb.set ? vb.base : 'undetermined';
-  const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
+  // 2026-12-22 (قرار محمد): مفيش ١٤٪ من غير سويتش. vatOn() غايبة ⇒ صفر.
+  const vatRate = !require('./vaton').vatOn() ? 0 : (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
   let vatAmount = 0;
   if (vb.set && vb.base !== 'exempt') vatAmount = r2((vb.base === 'total' ? subtotal : N(o.commission_amt)) * vatRate);
   const total = r2(subtotal + vatAmount);

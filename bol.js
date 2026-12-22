@@ -310,7 +310,8 @@ function buildSnapshot(trip, extra) {
   const admin3 = nawlon == null ? null : r2m(nawlon * 0.03); // داخلي فقط
   const _ct = require('./compute').clientTotal(trip);   // EX-000033: إجمالي العميل (لا سعر الوحدة)
   const clientPreVat = _ct == null ? null : r2m(_ct + expC);   // 2026-12-09 (F2b): الأساس من client_price المحسوب (سعر الطن × الكمية + العطلة + الانتظار + الطريق + العمولة) — c_rate سعر الطن لوحده
-  const vatRate = trip.c_vat_rate != null ? +trip.c_vat_rate : 0.14;
+  // 2026-12-22 (قرار محمد): الافتراضي «لأ» — مفيش ١٤٪ على البوليصة من غير السويتش
+  const vatRate = !require('./vaton').vatOn() ? 0 : (trip.c_vat_rate != null ? +trip.c_vat_rate : 0.14);
   const vatRecorded = (trip.c_vat_amt != null && trip.c_vat_amt !== '') ? +trip.c_vat_amt : null;   // 2026-12-09 (F2): c_vat نص ('نعم'/'لا') و+نص = NaN — الرقم في c_vat_amt
   const vat = vatRecorded != null ? r2m(vatRecorded) : (clientPreVat == null ? null : r2m(clientPreVat * vatRate));
   const clientTotal = (trip.cinv != null && +trip.cinv > 0) ? r2m(+trip.cinv) : (clientPreVat == null ? null : r2m(clientPreVat + (vatRecorded != null ? vatRecorded : 0)));   // 2026-12-09 (F2): الإجمالي من cinv
