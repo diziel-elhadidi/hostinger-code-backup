@@ -71,10 +71,55 @@ for (const c of calls) {
   }
 }
 
+// ---------- TEST_SCAN: نفس الفحص على نداءات التيستات ----------
+// ٢٢ ديسمبر (أمر main): الفئة دي ضربت في التيستات كمان — دالة بيتنادى عليها ومش متصدّرة،
+// والتيست بيفشل بـTypeError بدل ما يفشل برسالة مفهومة.
+const TEST_DIR = path.join(ROOT, 'test');
+const tProblems = []; const tSeen = new Set(); let tChecked = 0;
+function scanTestFile(abs) {
+  let src2; try { src2 = fs.readFileSync(abs, 'utf8'); } catch (e) { return; }
+  const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+  const al = new Map();
+  for (const ln of src2.split('\n')) {
+    let m = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*require\(\s*['"](\.\.?\/[\w.\/-]+)['"]\s*\)\s*;?\s*$/.exec(ln);
+    if (m) { al.set(m[1], m[2]); continue; }
+    m = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*require\(\s*path\.join\(\s*ROOT\s*,\s*['"]([\w.\/-]+)['"]\s*\)\s*\)/.exec(ln);
+    if (m) { al.set(m[1], m[2]); continue; }
+    m = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*require\(\s*['"]\.\.?\/([\w.\/-]+)['"]\s*\)\s*\(/.exec(ln);
+    if (m) al.set(m[1], null);
+  }
+  for (const [a, mod] of al) {
+    if (!mod) continue;
+    const re = new RegExp('\\b' + a.replace(/\$/g, '\\$') + '\\s*\\.\\s*([A-Za-z_$][\\w$]*)\\s*\\(', 'g');
+    let mm;
+    while ((mm = re.exec(src2))) {
+      const k = mod + '.' + mm[1];
+      if (tSeen.has(k)) continue;
+      tSeen.add(k);
+      let mp = null, resolveOnly = true;
+      try { mp = require.resolve(path.resolve(path.dirname(abs), mod)); } catch (e) { resolveOnly = false; mp = path.join(ROOT, mod.endsWith('.js') ? mod : mod + '.js'); }
+      let m2 = null, mErr = null;
+      try { m2 = require(mp); } catch (e) { mErr = String((e && e.code) || (e && e.message) || e); }
+      // موديول محلي مش موجود = عيب حقيقي: التيست بيشاور على ملف اتشال أو ما وصلش في الدمج
+      if (!m2) { if (resolveOnly) continue; tChecked++; tProblems.push({ file: rel, mod: mod, prop: mm[1], missingModule: true, err: mErr }); continue; }
+      if (m2 && typeof m2 === 'function') continue;
+      tChecked++;
+      if (!(mm[1] in m2) || typeof m2[mm[1]] !== 'function') tProblems.push({ file: rel, mod, prop: mm[1] });
+    }
+  }
+}
+for (const f2 of fs.readdirSync(TEST_DIR)) if (/\.(js|cjs)$/.test(f2) && f2 !== 'require-exports.test.js') scanTestFile(path.join(TEST_DIR, f2));
+// استثناءات صريحة — كل واحد بسبب مكتوب. الهدف: العدد ينزل، مفيش جديد بيتسرّب.
+const tAllowed = [
+];   // فاضية عن قصد: مفيش استثناء بلا سبب. أي إضافة سطر بيظهر في الـdiff.
+const tReal = tProblems.filter((p) => !tAllowed.some((a) => a.mod === p.mod && a.prop === p.prop));
+H.ok('فحص التيستات: نداءات كفاية', tChecked > 20, 'testChecked=' + tChecked);
+H.ok('كل نداء في التيستات على دالة متصدّرة (والموديول موجود)', tReal.length === 0, tReal.slice(0, 10).map((p) => p.file + ' → ' + p.mod + '.' + p.prop + (p.missingModule ? ' [الموديول مش موجود]' : '')).join(' | '));
+
 H.ok('الماسح لقي نداءات كفاية (مش ماسح فاضي)', checked > 150, 'checked=' + checked);
 H.ok('كل نداء دالة من موديول متصدّر فعلًا (مفيش استثناء مخفي)', problems.length === 0, problems.slice(0, 8).map((p) => 'server.js:' + p.line + ' ' + p.mod + '.' + p.prop + (p.inTry ? ' [جوه try → صامت]' : '')).join(' | '));
 
-console.log('checked=' + checked + ' · stubbed=' + [...STUBBED].join(',') + ' · known=' + known.length);
+console.log('checked=' + checked + ' · testChecked=' + tChecked + ' · stubbed=' + [...STUBBED].join(',') + ' · known=' + known.length);
 for (const k of known) console.log('مسموح بسبب: server.js:' + k.line + ' ' + k.mod + '.' + k.prop + ' — ' + k.why);
 H.ok('كل استثناء في اللستة له سبب مكتوب', known.every((k) => !!k.why), String(known.length));
 H.done();
