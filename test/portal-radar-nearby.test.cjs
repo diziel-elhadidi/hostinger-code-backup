@@ -25,7 +25,10 @@ const mkDriver = (code, uname) => {
   db.prepare('INSERT INTO drivers(code,name,status,approval,user_id) VALUES(?,?,?,?,?)').run(code, uname, 'نشط', 'معتمد', uid);
   return uid;
 };
-const nowIso = new Date().toISOString(), oldIso = new Date(Date.now() - 30 * 60000).toISOString();
+// ٢٢ ديسمبر ٢٠٢٦ (تحقيق): device_locs.ts عدد صحيح (epoch ms) — schemafix.js:53، والمنتج بيكتب Date.now()
+//   في server.js:3056. التيست كان بيكتب عمود «at» اللي مش موجود أصلًا وبنص ISO، فالـINSERT كان بيرمي
+//   (no column named at) وكل الحقول بعده تطلع undefined.
+const nowTs = Date.now(), oldTs = nowTs - 30 * 60000;
 const u1 = mkDriver('DR-R1', 'drv_r1'), u2 = mkDriver('DR-R2', 'drv_r2'), u3 = mkDriver('DR-R3', 'drv_r3');
 const cols = db.prepare('PRAGMA table_info(trucks)').all().map((c) => c.name);
 const insT = (o) => { const use = Object.keys(o).filter((k) => cols.includes(k)); db.prepare('INSERT INTO trucks(' + use.join(',') + ') VALUES(' + use.map(() => '?').join(',') + ')').run(...use.map((k) => o[k])); };
@@ -33,9 +36,9 @@ insT({ code: 'TR-N1', type: 'تريلا ستارة', plate: 'A1', rated_capacity
 insT({ code: 'TR-N2', type: 'تريلا ستارة', plate: 'A2', rated_capacity_ton: 30, status: 'متاحة' });
 insT({ code: 'TR-N3', type: 'تريلا فرش', plate: 'A3', rated_capacity_ton: 30, status: 'متاحة' });
 for (const [t, d] of [['TR-N1','DR-R1'],['TR-N2','DR-R2'],['TR-N3','DR-R3']]) db.prepare("INSERT INTO driver_links(truck,driver,status) VALUES(?,?,'active')").run(t, d);
-db.prepare('INSERT INTO device_locs(user_id,lat,lng,at) VALUES(?,?,?,?)').run(u1, 30.05, 31.24, nowIso);
-db.prepare('INSERT INTO device_locs(user_id,lat,lng,at) VALUES(?,?,?,?)').run(u2, 30.06, 31.25, oldIso);
-db.prepare('INSERT INTO device_locs(user_id,lat,lng,at) VALUES(?,?,?,?)').run(u3, 30.07, 31.26, nowIso);
+db.prepare('INSERT INTO device_locs(user_id,lat,lng,ts) VALUES(?,?,?,?)').run(u1, 30.05, 31.24, nowTs);
+db.prepare('INSERT INTO device_locs(user_id,lat,lng,ts) VALUES(?,?,?,?)').run(u2, 30.06, 31.25, oldTs);
+db.prepare('INSERT INTO device_locs(user_id,lat,lng,ts) VALUES(?,?,?,?)').run(u3, 30.07, 31.26, nowTs);
 const opc = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
 const row = { code: 'OP-R3', status: 'في الطريق', approval: 'معتمد', truck: 'TR-N3', start_date: '2026-12-18' };
 const use = Object.keys(row).filter((k) => opc.includes(k));
