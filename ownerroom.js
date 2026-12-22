@@ -350,7 +350,7 @@ async function route(ctx) {
       if (!body) throw bad('نص التعليق مطلوب');
       D.db.prepare('INSERT INTO comments(ref_e,ref_code,body,created_at,created_by_id,created_by) VALUES(?,?,?,?,?,?)').run('tasks', code, body, D.now(), u.id, u.username);
       const target = D.db.prepare("SELECT id FROM users WHERE employee=? AND active=1").get(String(t.assignee || ''));
-      if (target && target.id !== u.id) { try { require('./notify').notify([target.id], { title: 'تعليق المالك على مهمتك', body: 'المالك علّق على «' + String(t.title || code).slice(0, 80) + '»: ' + body.slice(0, 160), url: '/staff/#/tasks', tag: 'owner-cmt-' + code }); } catch (e) { } }
+      if (target && target.id !== u.id) { try { require('./notify').notify([target.id], { title: 'تعليق المالك على مهمتك', body: 'المالك علّق على «' + String(t.title || code).slice(0, 80) + '»: ' + body.slice(0, 160), url: '/staff/#/tasks', tag: 'owner-cmt-' + code , type: 'tasks'}); } catch (e) { } }
       log(u, 'team_comment', code, body.slice(0, 120));
       return send(res, 200, { ok: true }), true;
     }
@@ -363,7 +363,7 @@ async function route(ctx) {
       const note = clean(b.note, 500) || 'المالك طلب تحديث على المهمة';
       D.db.prepare('INSERT INTO activities(ref_e,ref_code,kind,note,created_at,created_by_id,created_by) VALUES(?,?,?,?,?,?,?)').run('tasks', code, 'طلب تحديث', note, D.now(), u.id, u.username);
       const target = D.db.prepare("SELECT id FROM users WHERE employee=? AND active=1").get(String(t.assignee || ''));
-      if (target && target.id !== u.id) { try { require('./notify').notify([target.id], { title: 'المالك طلب تحديث', body: 'على المهمة «' + String(t.title || code).slice(0, 90) + '»: ' + note.slice(0, 160), url: '/staff/#/tasks', tag: 'owner-ask-' + code }); } catch (e) { } }
+      if (target && target.id !== u.id) { try { require('./notify').notify([target.id], { title: 'المالك طلب تحديث', body: 'على المهمة «' + String(t.title || code).slice(0, 90) + '»: ' + note.slice(0, 160), url: '/staff/#/tasks', tag: 'owner-ask-' + code , type: 'tasks'}); } catch (e) { } }
       log(u, 'team_ask', code, note.slice(0, 120));
       return send(res, 200, { ok: true }), true;
     }
@@ -412,7 +412,7 @@ async function route(ctx) {
           }
         }
       }
-      try { const ids = D.db.prepare("SELECT id FROM users WHERE username IN ('instinct') AND active=1").all().map((r) => r.id); if (ids.length) require('./notify').notify(ids, { title: 'طلب جديد من المالك', body: title.slice(0, 120), url: '/staff/#/instinct', tag: 'owner-req-' + rid }); } catch (e) { }
+      try { const ids = D.db.prepare("SELECT id FROM users WHERE username IN ('instinct') AND active=1").all().map((r) => r.id); if (ids.length) require('./notify').notify(ids, { title: 'طلب جديد من المالك', body: title.slice(0, 120), url: '/staff/#/instinct', tag: 'owner-req-' + rid , type: 'offers'}); } catch (e) { }
       log(u, 'instinct_request', title.slice(0, 80), 'طلب جديد من المالك' + (fileId ? ' + ملف' : ''));
       return send(res, 200, { ok: true, id: rid, ref: 'REQ-' + String(rid).padStart(3, '0'), file_id: fileId }), true;
     }

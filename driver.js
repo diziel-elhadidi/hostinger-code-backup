@@ -259,7 +259,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const id = Number(D.db.prepare('INSERT INTO driver_notes(operation,driver,note,at,by) VALUES(?,?,?,?,?)').run(o.code, d.code, note, D.now(), u.username).lastInsertRowid);
       D.audit(u.username, 'driver_note', 'operations', o.code, { id, note: note.slice(0, 200) });
       const NT = require('./notify');
-      NT.safe(() => { const ids = new Set(NT.staffExact(['ops_mgr', 'operations', 'admin'])); NT.notify([...ids], { title: 'ملاحظة من السواق', title_en: 'Note from the driver', body: `النقلة ${o.code}: ${note.slice(0, 120)}`, body_en: `Trip ${o.code}: ${note.slice(0, 120)}`, url: '/staff/#/operations/' + o.code, tag: 'dnote-' + id }); });
+      NT.safe(() => { const ids = new Set(NT.staffExact(['ops_mgr', 'operations', 'admin'])); NT.notify([...ids], { title: 'ملاحظة من السواق', title_en: 'Note from the driver', body: `النقلة ${o.code}: ${note.slice(0, 120)}`, body_en: `Trip ${o.code}: ${note.slice(0, 120)}`, url: '/staff/#/operations/' + o.code, tag: 'dnote-' + id , type: 'trip'}); });
       const _out = { ok: true, id }; IDM.save(u.id, 'driver/note', _ik, _out);
       return send(res, 200, _out), true;
     }
@@ -320,7 +320,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
             const ag = D.db.prepare('SELECT user_id FROM agents WHERE code=? AND user_id IS NOT NULL').get(agCode);
             if (ag) ids.add(ag.user_id);
           }
-          NT.notify([...ids], { title: 'تنبيه عجز وزن في الرحلة', title_en: 'Weight shortage alert', body: `النقلة ${o.code}: التحميل ${lw} طن، التفريغ ${uw} طن (عجز ${diff} طن).`, body_en: `Trip ${o.code}: load ${lw} t, unload ${uw} t (short by ${diff} t).`, url: '/staff/#/operations/' + o.code, tag: 'wdiff-' + o.code });
+          NT.notify([...ids], { title: 'تنبيه عجز وزن في الرحلة', title_en: 'Weight shortage alert', body: `النقلة ${o.code}: التحميل ${lw} طن، التفريغ ${uw} طن (عجز ${diff} طن).`, body_en: `Trip ${o.code}: load ${lw} t, unload ${uw} t (short by ${diff} t).`, url: '/staff/#/operations/' + o.code, tag: 'wdiff-' + o.code , type: 'trip'});
         });
       }
       return send(res, 200, { ok: true, load_weight: lw ?? null, unload_weight: uw ?? null, weight_diff: diff }), true;
@@ -376,7 +376,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
           return send(res, 200, { ok: true, id, status: 'active', self_approved: true }), true;
         }
         const ids = lkPartyUsers(party); const NT = require('./notify');
-        if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب ربط سائق', body: `${require('./notifytext').cleanName(d.name) || 'سواق'} طلب يتربط بالشاحنة ${t.head_plate || t.code}.`, url: '/client/#/drivers', tag: 'drvlink-' + id }));
+        if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب ربط سائق', body: `${require('./notifytext').cleanName(d.name) || 'سواق'} طلب يتربط بالشاحنة ${t.head_plate || t.code}.`, url: '/client/#/drivers', tag: 'drvlink-' + id , type: 'drivers'}));
         return send(res, 200, { ok: true, id }), true;
       }
       if (method === 'POST' && p[2] && p[3] === 'unlink') {   // السائق يطلب فك الربط
@@ -386,8 +386,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const busy = lkBusy(c, lk); const id = Number(D.db.prepare("INSERT INTO driver_unlinks(link,by_side,by_user,reason,status,admin_needed,created_at) VALUES(?,'driver',?,?, 'pending',?,?)").run(lk.id, u.username, reason, busy ? 1 : 0, D.now()).lastInsertRowid);
         D.audit(u.username, 'driver_unlink_request', 'drivers', d.code, { link: lk.id, truck: lk.truck, admin_needed: busy ? 1 : 0 });
         const NT = require('./notify');
-        if (busy) { const ids = NT.staffExact(['admin', 'ops_mgr']); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب فك ربط أثناء رحلة جارية', body: `${d.name} طلب فك الربط بالشاحنة ${lk.truck} وفيه رحلة جارية. القرار مستني موافقتك.`, url: '/staff/#/drivers', tag: 'drvunlink-' + id })); }
-        else { const ids = lkPartyUsers(lk.party); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب فك ربط', body: `${d.name} طلب فك الربط بالشاحنة ${lk.truck}: ${reason}`, url: '/client/#/drivers', tag: 'drvunlink-' + id })); }
+        if (busy) { const ids = NT.staffExact(['admin', 'ops_mgr']); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب فك ربط أثناء رحلة جارية', body: `${d.name} طلب فك الربط بالشاحنة ${lk.truck} وفيه رحلة جارية. القرار مستني موافقتك.`, url: '/staff/#/drivers', tag: 'drvunlink-' + id , type: 'drivers'})); }
+        else { const ids = lkPartyUsers(lk.party); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب فك ربط', body: `${d.name} طلب فك الربط بالشاحنة ${lk.truck}: ${reason}`, url: '/client/#/drivers', tag: 'drvunlink-' + id , type: 'drivers'})); }
         return send(res, 200, { ok: true, id, admin_needed: busy ? 1 : 0 }), true;
       }
       if (method === 'POST' && p[2] && p[3] === 'unlink-approve') {   // السائق يوافق على فك طلبه المالك
@@ -410,7 +410,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         D.db.prepare("UPDATE driver_links SET status='withdrawn', ended_by=?, ended_at=?, end_reason=? WHERE id=?").run(u.username, D.now(), 'سحبه السائق', r.id);
         D.audit(u.username, 'driver_link_withdraw', 'drivers', d.code, { id: r.id, truck: r.truck });
         const ids = lkPartyUsers(r.party); const NT = require('./notify');
-        if (ids.length) NT.safe(() => NT.notify(ids, { title: 'سائق سحب طلب الربط', body: `${d.name} سحب طلبه على الشاحنة ${r.truck}.`, url: '/client/#/drivers', tag: 'drvlink-' + r.id }));
+        if (ids.length) NT.safe(() => NT.notify(ids, { title: 'سائق سحب طلب الربط', body: `${d.name} سحب طلبه على الشاحنة ${r.truck}.`, url: '/client/#/drivers', tag: 'drvlink-' + r.id , type: 'drivers'}));
         return send(res, 200, { ok: true }), true;
       }
     }

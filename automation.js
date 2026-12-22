@@ -55,7 +55,7 @@ async function deliver(k, channels, msgs) {
   // EX-117d: عنوان واحد = إيميل واحد (حسابين بنفس البريد ميبعتوش مرتين)
   let push = 0, mails = [], blocked = 0; const seenTo = new Set(), seenBad = new Set();
   for (const m of msgs) {
-    if (channels.includes('push')) push += NT.safe(() => NT.notify([m.user.id], { title: m.title, body: m.lines.join(' · '), url: m.url, tag: 'auto-' + k }));
+    if (channels.includes('push')) push += NT.safe(() => NT.notify([m.user.id], { title: m.title, body: m.lines.join(' · '), url: m.url, tag: 'auto-' + k , type: 'it'}));
     if (channels.includes('email') && m.user.email && ML.EMAIL_RE.test(m.user.email)) {
       const _to = String(m.user.email).trim().toLowerCase();
       // 2026-12-15: العنوان الذي لا يستلم لا يُحسب «أُرسل»، ولا يُعدّ نجاحًا
@@ -177,7 +177,7 @@ function tasksGateAlert() {
   try {
     const D = require('./db'); const NT = require('./notify');
     const ids = D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('admin','executive')").all().map((x) => x.id);
-    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تنبيه: إنشاء المهام واقع', title_en: 'Alert: task creation is broken', body: 'فحص آلي فشل: ' + r.why, url: '/staff/#/tasks', tag: 'tasksgate' }));
+    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تنبيه: إنشاء المهام واقع', title_en: 'Alert: task creation is broken', body: 'فحص آلي فشل: ' + r.why, url: '/staff/#/tasks', tag: 'tasksgate' , type: 'tasks'}));
   } catch (e) {}
 }
 // 2026-12-20: تنبيه تأكيد درايف — النسخ بتوصل، اللي بيقف هو سكريبت الـack.
@@ -190,7 +190,7 @@ function backupAckAlert() {
     const D = require('./db'), NT = require('./notify');
     const ids = D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('admin','executive')").all().map((x) => x.id);
     const body = 'آخر تأكيد وصول من درايف عمره ' + ackH + ' ساعة' + (freshH != null && freshH < 26 ? ' — والنسخة الليلية طازة (' + freshH + ' ساعة)، يعني الرفع شغال والتأكيد هو المتعطل' : '');
-    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تنبيه: تأكيد نسخ درايف قديم', title_en: 'Alert: Drive backup ack is stale', body, url: '/staff/#/settings', tag: 'backupack', silent: true }));
+    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تنبيه: تأكيد نسخ درايف قديم', title_en: 'Alert: Drive backup ack is stale', body, url: '/staff/#/settings', tag: 'backupack', silent: true , type: 'settings'}));
     try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'tasksgate-probe.log'), new Date().toISOString() + ' ACK_STALE ' + ackH + 'h fresh=' + freshH + '\n'); } catch (e) {}
   } catch (e) {}
 }

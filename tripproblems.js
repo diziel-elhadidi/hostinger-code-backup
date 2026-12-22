@@ -111,7 +111,7 @@ function notifyIssue(code, row, actor) {
       body: issue.slice(0, 180),
       url: '/staff/#/operations/' + encodeURIComponent(code),
       tag: 'opissue-' + code + '-' + Buffer.from(issue.slice(0, 40)).toString('hex').slice(0, 10)
-    });
+    , type: 'trip'});
   });
 }
 
