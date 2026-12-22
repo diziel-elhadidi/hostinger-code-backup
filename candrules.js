@@ -72,7 +72,7 @@ function fact(s, docs, field, value) {
       // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
       try { n += D.db.prepare("SELECT COUNT(*) c FROM drivers WHERE phone=? AND status<>'موقوف' AND code<>?").get(ph, isDrv ? self : '\u0000').c; } catch (e) {}
       // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
-      try { n += D.db.prepare("SELECT COUNT(*) c FROM parties WHERE phone=? AND is_test=0 AND status<>'موقوف' AND code<>?").get(ph, norm(s.party_code)).c; } catch (e) {}
+      try { n += D.db.prepare("SELECT COUNT(*) c FROM parties WHERE phone=? AND CAST(COALESCE(is_test,0) AS REAL)=0 AND status<>'موقوف' AND code<>?").get(ph, norm(s.party_code)).c; } catch (e) {}
       return n > 0;
     }
     case 'owner_active': {

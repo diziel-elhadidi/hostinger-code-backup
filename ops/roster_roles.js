@@ -20,9 +20,9 @@ const ar = (x) => String(x == null ? 0 : x);
 
 // ---------- ٢٨٤ مراقب التشغيل (كل ساعتين) ----------
 function opsWatch() {
-  const stalled = n("SELECT COUNT(*) n FROM operations WHERE is_test=0 AND (status IS NULL OR status NOT IN ('تم التسليم','مقفلة مالياً','ملغية','ملغاة')) AND start_date IS NOT NULL AND start_date < ?", daysAgo(3));
+  const stalled = n("SELECT COUNT(*) n FROM operations WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND (status IS NULL OR status NOT IN ('تم التسليم','مقفلة مالياً','ملغية','ملغاة')) AND start_date IS NOT NULL AND start_date < ?", daysAgo(3));
   const openIncidents = n("SELECT COUNT(*) n FROM incidents WHERE 1=1" + D.noTest('incidents') + " AND (status IS NULL OR status NOT IN ('مغلق','مقفلة'))");
-  const pendingOffers = n("SELECT COUNT(*) n FROM offers WHERE is_test=0 AND date IS NOT NULL AND date < ? AND status IN ('مرسل للعميل','تفاوض')", daysAgo(2));   // 2026-12-21: client_appr مش موجودة، والحالة نفسها هي اللي بتقول مستني العميل
+  const pendingOffers = n("SELECT COUNT(*) n FROM offers WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND date IS NOT NULL AND date < ? AND status IN ('مرسل للعميل','تفاوض')", daysAgo(2));   // 2026-12-21: client_appr مش موجودة، والحالة نفسها هي اللي بتقول مستني العميل
   const shortages = n("SELECT COUNT(*) n FROM shortages WHERE 1=1" + D.noTest('shortages') + " AND (status IS NULL OR status NOT IN ('مقفول','تم الحل'))");   // 2026-12-21: shortages ملهاش is_test/state — status
   const parts = [];
   parts.push(ar(stalled) + ' نقلة واقفة أكتر من ٣ أيام');
@@ -46,12 +46,12 @@ function salesAssistant() {
 function accountsReport() {
   const OPEN_CU = "COALESCE(void,'')<>'نعم' AND COALESCE(review,'') NOT IN ('بانتظار الاعتماد','مرفوضة')";   // 2026-12-21: custody ملهاش state — الحالة بتتحسب من void/review
   // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
-  const openCustody = n("SELECT COUNT(*) n FROM custody WHERE is_test=0 AND " + OPEN_CU);
+  const openCustody = n("SELECT COUNT(*) n FROM custody WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND " + OPEN_CU);
   // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
-  const oldCustody = n("SELECT COUNT(*) n FROM custody WHERE is_test=0 AND date IS NOT NULL AND date < ? AND " + OPEN_CU, daysAgo(30));
+  const oldCustody = n("SELECT COUNT(*) n FROM custody WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND date IS NOT NULL AND date < ? AND " + OPEN_CU, daysAgo(30));
   let sums = { client: 0, supplier: 0 };
   // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
-  for (const r of rows("SELECT side, SUM(amount) s FROM custody WHERE is_test=0 AND " + OPEN_CU + " GROUP BY side")) {
+  for (const r of rows("SELECT side, SUM(amount) s FROM custody WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND " + OPEN_CU + " GROUP BY side")) {
     const k = String(r.side || '').indexOf('مورد') >= 0 || String(r.side || '').indexOf('مالك') >= 0 ? 'supplier' : 'client';
     sums[k] += +r.s || 0;
   }
@@ -61,11 +61,11 @@ function accountsReport() {
 
 // ---------- ٢٩٠ جودة البيانات (الأحد ١٠:٠٠) ----------
 function dataQuality() {
-  const noPhone = n("SELECT COUNT(*) n FROM parties WHERE is_test=0 AND type LIKE '%عميل%' AND (phone IS NULL OR phone='')");
-  const noAddr = n("SELECT COUNT(*) n FROM parties WHERE is_test=0 AND type LIKE '%عميل%' AND (address IS NULL OR address='')");
+  const noPhone = n("SELECT COUNT(*) n FROM parties WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND type LIKE '%عميل%' AND (phone IS NULL OR phone='')");
+  const noAddr = n("SELECT COUNT(*) n FROM parties WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND type LIKE '%عميل%' AND (address IS NULL OR address='')");
   // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
-  const truckDocs = n("SELECT COUNT(*) n FROM trucks WHERE is_test=0 AND (COALESCE(license_exp,'')='' OR COALESCE(insurance_exp,'')='')");   // 2026-12-21: trucks ملهاش docs_missing — الناقص = رخصة أو تأمين بلا تاريخ
-  const drvLic = n("SELECT COUNT(*) n FROM drivers WHERE is_test=0 AND (license_exp IS NULL OR license_exp='')");
+  const truckDocs = n("SELECT COUNT(*) n FROM trucks WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND (COALESCE(license_exp,'')='' OR COALESCE(insurance_exp,'')='')");   // 2026-12-21: trucks ملهاش docs_missing — الناقص = رخصة أو تأمين بلا تاريخ
+  const drvLic = n("SELECT COUNT(*) n FROM drivers WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND (license_exp IS NULL OR license_exp='')");
   const total = noPhone + noAddr + truckDocs + drvLic;
   return { summary: (total > 0 ? 'نواقص بيانات: ' : 'بيانات العملاء والأسطول مكتملة: ') + `${ar(noPhone)} عميل بلا تليفون · ${ar(noAddr)} عميل بلا عنوان · ${ar(truckDocs)} عربية ناقصة مستندات · ${ar(drvLic)} سائق بلا تاريخ رخصة` };
 }
@@ -75,7 +75,7 @@ function executive() {
   const openPlan = n("SELECT COUNT(*) n FROM dev_plan WHERE status NOT IN ('منفذ','تم الرفع','معتمد','لا يحتاج كود')");
   const openDefects = n("SELECT COUNT(*) n FROM dev_defects WHERE status NOT IN ('تم الحل ورُفع','مغلق بدون حل')");
   const paused = n("SELECT COUNT(*) n FROM ops_roles WHERE enabled=0");
-  const hot = n("SELECT COUNT(*) n FROM operations WHERE is_test=0 AND (status IS NULL OR status NOT IN ('تم التسليم','مقفلة مالياً','ملغية','ملغاة')) AND start_date IS NOT NULL AND start_date < ?", daysAgo(3));
+  const hot = n("SELECT COUNT(*) n FROM operations WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND (status IS NULL OR status NOT IN ('تم التسليم','مقفلة مالياً','ملغية','ملغاة')) AND start_date IS NOT NULL AND start_date < ?", daysAgo(3));
   const leadsDue = n("SELECT COUNT(*) n FROM followups WHERE due_date IS NOT NULL AND due_date<>'' AND due_date <= ? AND COALESCE(status,'') NOT IN ('تم','مقفول','ملغي')", today());
   const orders = [];
   if (paused > 0) orders.push('راجع الأدوار المتوقفة (' + ar(paused) + ')');

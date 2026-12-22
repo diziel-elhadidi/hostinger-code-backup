@@ -763,7 +763,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   // قرار محمد 2026-12-15: توقيع السواق على إقرار التضامن شرط للتحميل
   if (opts.gate && !opts.reprint && jointSigGateOn() && !sigs.some((x) => x.role === 'driver')) reasons.push('توقيع السواق على إقرار التضامن مع مالك الوحدة قبل التحميل (الأوبريشن)');
   //   2026-12-14 (توجيه main عبر وكيل البوليصة): أي بوليصة/نقلة معلّمة اختبار تُطبع بشارة «بيانات اختبار» — قبل ذلك كانت تخرج كأنها حقيقية
-  const isTestDoc = !!bol.is_test || !!(s && (s.is_test === 1 || s.is_test === true || (s.trip && (s.trip.is_test === 1 || s.trip.is_test === true))));
+  const isTestDoc = require('./db').isTestVal(bol.is_test) || (!!s && (require('./db').isTestVal(s.is_test) || (!!s.trip && require('./db').isTestVal(s.trip.is_test))));
 
   // ترقيم الأقسام ديناميكي: المستلم بلا قسم أجرة فالترقيم يبقى متسلسلًا
   let sn = 0; const N = () => ++sn;

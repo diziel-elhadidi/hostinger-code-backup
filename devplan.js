@@ -249,10 +249,10 @@ function opsRoom() {
   const now_ = now();
   const items = list();
   const cnt = (sql) => { try { const r = D.db.prepare(sql).get(); return (r && r.n) || 0; } catch (e) { return 0; } };
-  const realBols = cnt("SELECT COUNT(*) n FROM bols WHERE is_test=0");
+  const realBols = cnt("SELECT COUNT(*) n FROM bols WHERE CAST(COALESCE(is_test,0) AS REAL)=0");
   const accts = cnt("SELECT COUNT(*) n FROM users WHERE role='accountant' AND active=1");
-  const realClients = cnt("SELECT COUNT(*) n FROM parties p WHERE (p.is_test IS NULL OR p.is_test=0) AND p.type LIKE '%عميل%' AND EXISTS (SELECT 1 FROM offers o WHERE o.client=p.code)");   // عميل حقيقي = غير موسوم تجريبي + عنده طلب/عرض واحد على الأقل
-  const realTrips = cnt("SELECT COUNT(*) n FROM operations WHERE is_test=0");
+  const realClients = cnt("SELECT COUNT(*) n FROM parties p WHERE (p.is_test IS NULL OR CAST(COALESCE(p.is_test,0) AS REAL)=0) AND p.type LIKE '%عميل%' AND EXISTS (SELECT 1 FROM offers o WHERE o.client=p.code)");   // عميل حقيقي = غير موسوم تجريبي + عنده طلب/عرض واحد على الأقل
+  const realTrips = cnt("SELECT COUNT(*) n FROM operations WHERE CAST(COALESCE(is_test,0) AS REAL)=0");
   const noDue = items.filter(r => !r.due).length;
   const noProof = items.filter(r => /^(منفذ|تم الرفع)$/.test(r.status || '') && !r.proofs).length;
   const find = (re) => { const it = items.find(r => re.test(String(r.title || ''))); return it ? { id: it.id, code: 'PL-' + String(it.id).padStart(4, '0'), title: it.title } : null; };
