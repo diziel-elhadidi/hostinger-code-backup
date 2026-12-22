@@ -3,7 +3,7 @@
 // كل تنبيه بيتسجل في قاعدة البيانات الأول، وبعدها بيتبعت لتليجرام غرفة التحكم.
 // لو الإعداد ناقص أو MONITOR_DRY=1: بيتسجل من غير إرسال (via=dry/noenv) — الصمت مش مسموح،
 // والتنبيه المتكرر بنفس المفتاح بيتلمّ في صف واحد (repeats) عشان الغرفة ما تغرقش.
-const DEFAULT_DEDUPE_MIN = 30;
+const DEFAULT_DEDUPE_MIN = 60;   // 2026-12-22 (أمر main): مفيش تنبيه جديد قبل ٦٠ دقيقة من آخر تنبيه مفتوح
 
 function ensure(D) {
   D.db.exec(`CREATE TABLE IF NOT EXISTS ops_alerts (

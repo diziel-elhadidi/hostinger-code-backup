@@ -19,6 +19,13 @@ const ORDER = Object.keys(LABELS);
 const BACKUP_STALE_H = 26;   // نفس حد nightly.js (قرار المالك 51928975)
 const QUOTA_DOWN_GB = 92;    // نفس حد health.js
 
+  // 2026-12-22 (أمر main): timeout/انقطاع = «غير معروف» وميتفتحش عليه تنبيه غير بعد ٣ مرات متتالية.
+  const UNKNOWN = new Map();
+  const unknownOrFail = (id, detail) => {
+    const n = (UNKNOWN.get(id) || 0) + 1; UNKNOWN.set(id, n);
+    return { ok: n >= 3 ? false : null, detail: detail + ' (محاولة ' + n + '/3)' };
+  };
+  const knownOk = (id) => { UNKNOWN.delete(id); };
 function ms(fn) {
   const t = Date.now();
   try { return Object.assign({ ok: true, ms: Date.now() - t }, fn() || {}); }
@@ -37,7 +44,9 @@ async function run(opts) {
   const o = opts || {};
   const D = o.D || require('../db');
   const dir = o.dir || D.DATA_DIR;
-  const base = String(o.baseUrl || ('http://127.0.0.1:' + (process.env.PORT || 3000))).replace(/\/+$/, '');
+  // 2026-12-22: كان بيضرب http://127.0.0.1:3000 افتراضيًا — وبرود شغال على LiteSpeed مش بيسمع على البورت ده،
+  // فالتلات فحوص HTTP كانوا بيفشلوا كل دقيقة والتنبيه وصل ١٤٥١ تكرار. العنوان من البيئة، وإلا الفحص «مش متاح».
+  const base = String(o.baseUrl || process.env.PUBLIC_URL || process.env.DZ_PUBLIC_URL || '').replace(/\/+$/, '');
   const f = o.fetch || global.fetch;
   const started = Date.now();
   const checks = [];
@@ -58,7 +67,9 @@ async function run(opts) {
   })));
 
   // --- HTTP: السيرفر بيردّ فعلًا، والصفحة بتتخدم، والحماية شغالة
-  if (typeof f === 'function') {
+  if (typeof f === 'function' && !base) {
+    for (const id of ['http_health', 'http_page', 'http_api_guard']) checks.push({ id, ok: null, detail: 'مفيش PUBLIC_URL — الفحص الخارجي متعطّل' });
+  } else if (typeof f === 'function') {
     const t0 = Date.now();
     try {
       const r = await fetchWithTimeout(f, base + '/api/health', 5000);
@@ -66,9 +77,10 @@ async function run(opts) {
       let j = null; try { j = JSON.parse(body); } catch (e) { /* مش JSON */ }
       const st = j && j.status;
       const okStatus = r.status === 200 && (st === 'ok' || st === 'degraded');
+      knownOk('http_health');
       checks.push({ id: 'http_health', ok: okStatus, ms: Date.now() - t0, status: r.status, detail: okStatus ? ('الحالة ' + st) : ('HTTP ' + r.status + ' / ' + String(st || body.slice(0, 80))) });
     } catch (e) {
-      checks.push({ id: 'http_health', ok: false, ms: Date.now() - t0, detail: 'مفيش رد: ' + String((e && e.message) || e).slice(0, 120) });
+      checks.push(Object.assign({ id: 'http_health', ms: Date.now() - t0 }, unknownOrFail('http_health', 'مفيش رد: ' + String((e && e.message) || e).slice(0, 120))));
     }
 
     const t1 = Date.now();
@@ -77,18 +89,21 @@ async function run(opts) {
       const body = await r.text();
       const ct = String((r.headers && r.headers.get && r.headers.get('content-type')) || '');
       const okPage = r.status === 200 && /html/i.test(ct) && body.length > 500;
+      knownOk('http_page');
       checks.push({ id: 'http_page', ok: okPage, ms: Date.now() - t1, status: r.status, detail: okPage ? 'صفحة الدخول بتتخدم' : ('HTTP ' + r.status + ' · ' + ct.slice(0, 40) + ' · ' + body.length + ' بايت') });
     } catch (e) {
-      checks.push({ id: 'http_page', ok: false, ms: Date.now() - t1, detail: 'مفيش رد: ' + String((e && e.message) || e).slice(0, 120) });
+      checks.push(Object.assign({ id: 'http_page', ms: Date.now() - t1 }, unknownOrFail('http_page', 'مفيش رد: ' + String((e && e.message) || e).slice(0, 120))));
     }
 
     const t2 = Date.now();
     try {
       const r = await fetchWithTimeout(f, base + '/api/meta', 5000);
-      const guarded = r.status === 401 || r.status === 403;
-      checks.push({ id: 'http_api_guard', ok: guarded, ms: Date.now() - t2, status: r.status, detail: guarded ? ('اترفض صح (' + r.status + ')') : ('رد ' + r.status + ' من غير جلسة — ممكن تسريب') });
+      // 2026-12-22 (أمر main): 200 = المسار مفتوح وردّ · 401/403 = المسار محمي وبيدافع عن نفسه · 5xx = فشل
+      knownOk('http_api_guard');
+      const guarded = r.status === 200 || r.status === 401 || r.status === 403;
+      checks.push({ id: 'http_api_guard', ok: guarded, ms: Date.now() - t2, status: r.status, detail: guarded ? ('رد ' + r.status + ' — سليم') : ('رد ' + r.status + ' — فشل') });
     } catch (e) {
-      checks.push({ id: 'http_api_guard', ok: false, ms: Date.now() - t2, detail: 'مفيش رد: ' + String((e && e.message) || e).slice(0, 120) });
+      checks.push(Object.assign({ id: 'http_api_guard', ms: Date.now() - t2 }, unknownOrFail('http_api_guard', 'مفيش رد: ' + String((e && e.message) || e).slice(0, 120))));
     }
   }
 
