@@ -11,14 +11,38 @@ const NAMES = ['periodlock', 'ownerlock', 'linking_pay', 'priceapprove', 'custom
   'closeguard', 'closedocs', 'places_docs', 'ownergate', 'linking_owner', 'orgteam', 'axleload', 'axleweigh', 'credithold'];
 const key = (name) => String(name).replace(/[^a-z0-9_]/gi, '') + '_gate_mode';
 const tbl = (name) => 'dz_' + String(name).replace(/[^a-z0-9_]/gi, '') + '_warn';
+// 2026-12-22 (قرار محمد): الإعداد بيتقرا كـboolean مش كنص — «true»/true/«1» = منع، «false»/false/«0» = مقفولة.
+// نفس عيب docs_gate_enforce: قيمة منطقية كانت بتتقرا كنص فماتأثرش في البوابة خالص.
+function norm(raw) {
+  if (raw == null) return '';
+  if (raw === true || raw === 1) return 'block';
+  if (raw === false || raw === 0) return 'off';
+  let v = String(raw).trim();
+  if (!v) return '';
+  try { const j = JSON.parse(v); if (typeof j === 'boolean') return j ? 'block' : 'off'; if (typeof j === 'string') v = j.trim(); } catch (e) {}
+  const s = v.toLowerCase();
+  if (MODES.includes(s)) return s;
+  if (['true', 'on', 'yes', '1', 'منع'].indexOf(s) >= 0) return 'block';
+  if (['false', 'no', '0', 'إيقاف'].indexOf(s) >= 0) return 'off';
+  if (s === 'تحذير') return 'warn';
+  return '';
+}
 function mode(name) {
   let v = '';
-  try { v = String((D.getSettings() || {})[key(name)] || '').trim().toLowerCase(); } catch (e) { v = ''; }
-  if (!MODES.includes(v)) v = String(process.env[String(name).toUpperCase() + '_GATE_MODE'] || '').trim().toLowerCase();
-  if (MODES.includes(v)) return v;
+  try { v = norm((D.getSettings() || {})[key(name)]); } catch (e) { v = ''; }
+  if (!v) v = norm(process.env[String(name).toUpperCase() + '_GATE_MODE']);
+  if (v) return v;
   // 2026-12-21 (بند ٣٦٦): بوابة التعاقد التزام مش تحذير — تقفل افتراضيًا، والباقي زي ما هو.
   const HARD = { contractgate: 'block', closedocs: 'block' };
   return HARD[name] || DEF_MODE;
+}
+// 2026-12-22 (قرار محمد): بوابات «شغالة/مطفية» (مش off/warn/block) — الغياب = شغالة = منع،
+// والقيمة بتتقرا boolean مش نص. «true»/true/«on» = شغالة · «false»/false/«off» = مطفية.
+function flag(raw, dflt) {
+  const v = norm(raw);
+  if (v === 'block' || v === 'warn') return true;
+  if (v === 'off') return false;
+  return dflt !== false;
 }
 function log(name, ref, detail) {
   try {
@@ -36,4 +60,4 @@ function gate(name, blocked, ref, detail) {
   return { ok: false, mode: md };
 }
 function list() { return NAMES.map((n) => ({ name: n, mode: mode(n), warns: count(n) })); }
-module.exports = { MODES, DEF_MODE, NAMES, mode, gate, log, count, list, key, tbl };
+module.exports = { MODES, DEF_MODE, NAMES, mode, gate, log, count, list, key, tbl, norm, flag };

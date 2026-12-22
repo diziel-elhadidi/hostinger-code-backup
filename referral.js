@@ -203,7 +203,7 @@ function closedSnapshot() {
 // بوابة الدفع (paygate.js) — فحص تاني على نفس النقلة، من غير أي رقم جديد: لو شايفة ناقص، المكافأة تتسجل blocked للمراجعة.
 function payGateCheck(opCode, comp) {
   if (!comp) return { checked: false, ok: true };
-  try { const PG = require('./paygate'); const r = PG.check(String(opCode), comp); return { checked: true, ok: !!(r && r.ok !== false), missing: (r && r.missing) || 0, cur: (r && r.cur) || '', why: (r && r.why) || null }; } catch (e) { return { checked: false, ok: true }; }
+  try { const PG = require('./paygate'); const r = PG.check(String(opCode), comp); return { checked: true, ok: !!(r && r.ok !== false), missing: (r && r.missing) || 0, cur: (r && r.cur) || '', why: (r && r.why) || null }; } catch (e) { return { checked: false, ok: false, why: 'paygate_error' }; }   // 2026-12-22 (أمر main): فشل الفحص = المكافأة تتسجل موقوفة للمراجعة، مش مفتوحة
 }
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const tripDate = (o) => String((o && (o.delivery_date || o.end_date || o.start_date)) || '');

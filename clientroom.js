@@ -33,7 +33,7 @@ function scope(u) {
   try { perms = PT.permsOf(u) || perms; } catch (e) { perms = { accounts: false }; }
   const AP = require('./approve');
   const ops = c.R.operations
-    .filter((o) => { try { return AP.isApproved(o); } catch (e) { return true; } })
+    .filter((o) => { try { return AP.isApproved(o); } catch (e) { return false; } })   // 2026-12-22: فشل الفحص = مش معروض للعميل، مش معروض
     .filter((o) => o.client === p.code)
     .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')) || b.id - a.id);
   return { c, p, kind, perms, ops };
@@ -60,7 +60,7 @@ function scopeFor(code) {
   if (PT.kindOf(p) !== 'client') return null;
   const AP = require('./approve');
   const ops = c.R.operations
-    .filter((o) => { try { return AP.isApproved(o); } catch (e) { return true; } })
+    .filter((o) => { try { return AP.isApproved(o); } catch (e) { return false; } })   // 2026-12-22: فشل الفحص = مش معروض للعميل، مش معروض
     .filter((o) => o.client === p.code)
     .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')) || b.id - a.id);
   return { c, p, kind: 'client', perms: { accounts: true }, ops };
