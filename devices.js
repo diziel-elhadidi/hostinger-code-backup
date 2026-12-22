@@ -135,9 +135,9 @@ function list(userId, curToken) {
   return { sessions, blocked };
 }
 const find = (userId, id) => D.db.prepare('SELECT token,did,ua FROM sessions WHERE user_id=?').all(userId).find(s => sid(s.token) === id);
-function revoke(userId, id, curToken) { const s = find(userId, id); if (!s) return false; if (s.token === curToken) return 'self'; D.db.prepare('DELETE FROM sessions WHERE token=?').run(s.token); return true; }
+function revoke(userId, id, curToken) { const s = find(userId, id); if (!s) return false; if (D.th(curToken) === D.th(s.token)) return 'self';   /* M17: المقارنة بالهاش — الخام والمخزن الاتنين يطابقوا */ D.db.prepare('DELETE FROM sessions WHERE token=?').run(s.token); return true; }
 function block(userId, id, curToken, by) {
-  const s = find(userId, id); if (!s) return false; if (s.token === curToken) return 'self'; if (!s.did) { D.db.prepare('DELETE FROM sessions WHERE token=?').run(s.token); return 'nodid'; }
+  const s = find(userId, id); if (!s) return false; if (D.th(curToken) === D.th(s.token)) return 'self';   /* M17: المقارنة بالهاش — الخام والمخزن الاتنين يطابقوا */ if (!s.did) { D.db.prepare('DELETE FROM sessions WHERE token=?').run(s.token); return 'nodid'; }
   D.db.prepare('INSERT OR REPLACE INTO blocked_devices VALUES(?,?,?,?,?)').run(userId, s.did, label(s.ua), Date.now(), by); D.db.prepare('DELETE FROM sessions WHERE user_id=? AND did=?').run(userId, s.did);
   try { D.db.prepare('DELETE FROM trusted_devices WHERE user_id=?').run(userId); } catch { /* الجدول بيتنشأ مع otp.js */ } return true;
 }
