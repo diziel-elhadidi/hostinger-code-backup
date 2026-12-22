@@ -46,8 +46,14 @@ function boot(tag) {
   const { server } = require(path.join(ROOT, 'server'));
 
   const T = { pass: 0, fail: [], item: '' };
-  const ok = (name, cond, extra) => {
-    const line = (T.item ? T.item + ' · ' : '') + name;
+  // 2026-12-22 (أمر main — أخطر عيب في أدلة الشيت): الاختبارات بتنادي ok بترتيبين مختلفين.
+  // الهارنس كان بيعرّفها (name, cond) — فأي اختبار بينادي ok(cond, label) كان الشرط بيقع في خانة
+  // الاسم والنص في خانة الشرط، والفحص ينجح دايمًا حتى لو الشرط false. بنكتشف الترتيب من نوع أول
+  // معامل بدل ما نغيّر مئات الاختبارات: boolean = شرط، غير كده = اسم.
+  const ok = (a, b, extra) => {
+    let label, cond;
+    if (typeof a === 'boolean') { cond = a; label = b; } else { label = a; cond = b; }
+    const line = (T.item ? T.item + ' · ' : '') + String(label == null ? '' : label);
     if (cond) { T.pass++; console.log('✓ ' + line); }
     else { T.fail.push(line + (extra !== undefined ? ' :: ' + String(extra).slice(0, 400) : '')); console.log('✗ ' + line + (extra !== undefined ? ' :: ' + String(extra).slice(0, 400) : '')); }
   };

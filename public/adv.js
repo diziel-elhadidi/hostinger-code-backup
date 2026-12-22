@@ -226,6 +226,9 @@ var ADV = {};
         tb(['المستقطب', 'الكود', 'جاب', 'منهم تجربة', 'نشطين', 'رحلات مقفولة', 'مستحق', 'اتصرف'], rows, 'لا يوجد مستقطبون بعد'),
         h('h4', { class: 'set-h' }, 'كل مستقطب جاب مين ونشاطه'),
         tb(['المستقطب', 'الحساب', 'النوع', 'انضم', 'نشط', 'رحلات مقفولة', 'مكافآت', 'قيمة'], kids, 'لا توجد حسابات'),
+        // UJ-RF-9: تقرير الإحالات لكل قناة — التجميع جاي من referral.byChannel في /api/growth/referrers
+        h('h4', { class: 'set-h' }, 'قنوات الوصول'),
+        tb(['القناة', 'المصدر', 'العدد', 'الرحلات', 'مكافآت', 'المبلغ'], (d.channels || []).map(c => h('tr', {}, h('td', {}, c.channel || '—'), h('td', {}, c.via || '—'), h('td', {}, c.accounts), h('td', {}, c.trips), h('td', {}, c.reward_count), h('td', {}, money(c.reward_value)))), 'لا توجد إحالات مسجّلة بعد'),
         d.removal ? h('div', { class: 'asst-chk warn' }, `بند الإزالة (${d.removal.code} · ${d.removal.decided_on}): ${d.removal.title} — ${d.removal.removed_after}`) : null);
     } else if (tab === 'report') {
       const to = h('input', { type: 'date', value: ADV._gto || new Date().toISOString().slice(0, 10) }); const box = h('div', {});
