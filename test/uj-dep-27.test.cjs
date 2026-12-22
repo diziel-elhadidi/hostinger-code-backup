@@ -43,7 +43,10 @@ ok(/p\[2\] === 'move-ready'/.test(SG) && /movegate'\)\.readiness/.test(SG), 'ر�
 ok(/OFFICE\.includes\(u\.role\)/.test(SG), 'الراوت مقفول على صلاحيات المكتب');
 const UI = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 ok(/\/move-ready'\)/.test(UI) && /'تحرك للتحميل'/.test(UI), 'شاشة النقلة بتنادي الراوت وبتعرض زر «تحرك للتحميل»');
-ok(/mv\.conditions\.map\(\(c\) =>/.test(UI), 'الشاشة بتعرض الشروط كلها مش الزر بس');
+// FRAGILE-TESTS (٢٢ ديسمبر ٢٠٢٦، أمر main): الفحص كان بيدور على اسم المتغير (mv) في السطر،
+//   والكود بقى const conds = (ug.conditions || []).map((c) => ... — السلوك زي ما هو.
+//   بنقيس إن الشروط بتترسم، مش اسم المتغير.
+ok(/conditions\s*\|\|\s*\[\]\)\.map\(\(c\)\s*=>/.test(UI), 'الشاشة بترسم كل الشروط (مش الزر بس) من مصفوفة conditions');
 
 console.log('\n' + (f ? f + ' ✗' : '0 ✗ — ALL OK'));
 process.exit(f ? 1 : 0);
