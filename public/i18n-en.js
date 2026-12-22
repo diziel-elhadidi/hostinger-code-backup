@@ -16309,5 +16309,14 @@ window.I18N_EN={
   "العداد":"Odometer",
   "تسجيل تعبئة سولار":"Record a diesel fill",
   "سجّل تعبئة":"Record fill",
-  "قراءة العداد (اختياري)":"Odometer reading (optional)"
+  "قراءة العداد (اختياري)":"Odometer reading (optional)",
+  "تقرير ضريبي لكل عميل (":"Tax report per client (",
+  "ضريبة المخرجات المؤكدة مجمّعة بالعميل: الوعاء قبل الضريبة، والضريبة، والنسبة الفعلية، وآخر حركة. نفس أرقام الجدول اللي تحت، بس مجموع كل عميل في سطر.":"Confirmed output VAT grouped by client: the pre-VAT base, the tax, the effective rate and the last movement. Same numbers as the table below, one row per client.",
+  "عدد الحركات":"Movements",
+  "الوعاء قبل الضريبة":"Base before VAT",
+  "مفيش ضريبة مؤكدة على فواتير أي عميل في الفترة دي.":"No confirmed VAT on any client's invoices in this period.",
+  "انحراف الأسعار":"Price deviation",
+  "السعر الفعلي اللي اتباع بيه مقابل مرجع القايمة — الفرق والنسبة لكل عميل وكل خط":"The price actually sold at against the list reference — the difference and percentage per client and per route",
+  "الوكيل والوقود":"Agent and fuel",
+  "كل وكيل: نقلاته وعمولته، والعربيات اللي بيديرها واستهلاك الوقود عليها في نفس الشهر":"Every agent: their trips and commission, the trucks they manage, and the fuel used on them in the same month"
 };

@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 90857,
+   "ui": 90866,
    "enum": 1
   },
   "counts": {
-   "total": 16423,
+   "total": 16432,
    "error": 2082,
-   "ui": 14228,
+   "ui": 14237,
    "enum": 113
   }
  },
@@ -82354,6 +82354,51 @@
   "ui.90856": {
    "ar": "قراءة العداد (اختياري)",
    "en": "Odometer reading (optional)",
+   "src": "ui"
+  },
+  "ui.90857": {
+   "ar": "تقرير ضريبي لكل عميل (",
+   "en": "Tax report per client (",
+   "src": "ui"
+  },
+  "ui.90858": {
+   "ar": "ضريبة المخرجات المؤكدة مجمّعة بالعميل: الوعاء قبل الضريبة، والضريبة، والنسبة الفعلية، وآخر حركة. نفس أرقام الجدول اللي تحت، بس مجموع كل عميل في سطر.",
+   "en": "Confirmed output VAT grouped by client: the pre-VAT base, the tax, the effective rate and the last movement. Same numbers as the table below, one row per client.",
+   "src": "ui"
+  },
+  "ui.90859": {
+   "ar": "عدد الحركات",
+   "en": "Movements",
+   "src": "ui"
+  },
+  "ui.90860": {
+   "ar": "الوعاء قبل الضريبة",
+   "en": "Base before VAT",
+   "src": "ui"
+  },
+  "ui.90861": {
+   "ar": "مفيش ضريبة مؤكدة على فواتير أي عميل في الفترة دي.",
+   "en": "No confirmed VAT on any client's invoices in this period.",
+   "src": "ui"
+  },
+  "ui.90862": {
+   "ar": "انحراف الأسعار",
+   "en": "Price deviation",
+   "src": "ui"
+  },
+  "ui.90863": {
+   "ar": "السعر الفعلي اللي اتباع بيه مقابل مرجع القايمة — الفرق والنسبة لكل عميل وكل خط",
+   "en": "The price actually sold at against the list reference — the difference and percentage per client and per route",
+   "src": "ui"
+  },
+  "ui.90864": {
+   "ar": "الوكيل والوقود",
+   "en": "Agent and fuel",
+   "src": "ui"
+  },
+  "ui.90865": {
+   "ar": "كل وكيل: نقلاته وعمولته، والعربيات اللي بيديرها واستهلاك الوقود عليها في نفس الشهر",
+   "en": "Every agent: their trips and commission, the trucks they manage, and the fuel used on them in the same month",
    "src": "ui"
   }
  }
