@@ -81,7 +81,7 @@ ok(/code: o\.code,\n\s+pod: _pod,/.test(PORTAL), 'كود النقلة جوّه s
 ok(/is_due: !!o\._due,/.test(PORTAL), 'is_due جوّه s.close من نفس _due اللي cinv بيتحسب منها');
 ok(/o\.cinv = o\._due && hasC \?/.test(COMPUTE), 'cinv = 0 لما _due=false — يعني final=0 مع is_due=false مش صفر');
 // ---- ٦) شكل بند s.breakdown الحقيقي: {l, v, k} وبس ----
-ok(/\.map\(\(\[l, v, k\]\) => \(\{ l, v, k: k \|\| '' \}\)\)/.test(PORTAL), 'بند الفاتورة بيتحوّل لـ{l, v, k} — دي المفاتيح الوحيدة');
+ok(/\.map\(\(\[l, v, k\]\) => \(\{ l, l_en: labelEn\(l\), v, k: k \|\| '' \}\)\)/.test(PORTAL), 'بند الفاتورة بيتحوّل لـ{l, l_en, v, k}');
 ok(/items: \(s\.breakdown \|\| \[\]\)/.test(PORTAL), 's.close.items = نفس بنود الفاتورة');
 ok(!/items:.*\.map\(.*(name|label|title|desc)/.test(PORTAL), 'مفيش إعادة تسمية للمفاتيح (name/label/title/desc) في s.close');
 
@@ -92,6 +92,15 @@ ok(/state_code: _dec === 'موافق' \? 'approved_by_client'/.test(PORTAL), 'st
   ok(new RegExp("'" + c + "'").test(PORTAL), 'الكود ' + c + ' موجود');
 });
 ok(/state: _dec === 'موافق'/.test(PORTAL), 'النص العربي state زي ما هو (توافق للخلف)');
+
+
+// ---- ٨) l_en جانب l (أمر main ٢٢ ديسمبر) ----
+const PL = require('../portal');
+ok(typeof PL.labelEn === 'function', '٨) labelEn مصدّرة من portal.js');
+ok(PL.labelEn('النولون') === 'Freight', '٨) النولون -> Freight', PL.labelEn('النولون'));
+ok(PL.labelEn('الإجمالي') === 'Total', '٨) الإجمالي -> Total');
+ok(PL.labelEn('عطلات (التحميل 3 ساعة، التعتيق 2 ساعة)') === 'Dwell (load 3 h, waiting 2 h)', '٨) العطلات بالساعات -> قالب إنجليزي بنفس الأرقام', PL.labelEn('عطلات (التحميل 3 ساعة، التعتيق 2 ساعة)'));
+ok(PL.labelEn('حاجة غير معروفة') === '', '٨) بند مش معروف = l_en فاضي (التطبيق يرجع للعربي)', PL.labelEn('حاجة غير معروفة'));
 
 console.log('\n' + (fail === 0 ? 'ALL PASS' : 'FAILED') + ' — ' + pass + ' ✓ / ' + fail + ' ✗');
 process.exit(fail === 0 ? 0 : 1);
