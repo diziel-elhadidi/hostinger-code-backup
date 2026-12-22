@@ -36,7 +36,7 @@ ok(noAddr.indexOf('<dt>العنوان</dt>') === -1, 'من غير عنوان: ب
 ok(noAddr.indexOf('ديزل — شركة الشبكة العنكبوتية للنقل البري.') > 0, 'من غير عنوان: باقي الفوتر زي ما هو');
 
 // ملفات المصدر اللي فيها placeholders: لازم تطلع نضيفة بعد الاستبدال
-const files = ['public/account-deletion.html', 'public/account-deletion-en.html', 'public/terms.html', 'public/privacy.html', 'public/en/privacy.html']
+const files = ['templates/legal/account-deletion.html', 'public/account-deletion-en.html', 'templates/legal/terms.html', 'templates/legal/privacy.html', 'public/en/privacy.html']
   .filter((f) => { try { return rd(f).indexOf('__ADDR__') > 0; } catch (e) { return false; } });
 ok(files.length >= 2, 'فيه ملفات مصدر فيها placeholders (الاختبار بيمسك حاجة حقيقية)', String(files.length));
 for (const f of files) {

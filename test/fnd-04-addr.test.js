@@ -6,7 +6,7 @@
 const fs = require('node:fs'), path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const SRV = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
-const TERMS = fs.readFileSync(path.join(ROOT, 'public', 'terms.html'), 'utf8');
+const TERMS = fs.readFileSync(path.join(ROOT, 'templates', 'legal', 'terms.html'), 'utf8');   // PROD-STATIC-LEGAL-BYPASS: الملف اتنقل بره public/
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x).slice(0, 200) : '')); } };
 
@@ -52,7 +52,7 @@ ok(/pth === '\/terms'[\s\S]{0,600}addrFill\(/.test(SRV), 'هاندلر /terms ب
 
 // ٥) صفحة حذف الحساب نفس الحكاية
 {
-  const DEL = fs.readFileSync(path.join(ROOT, 'public', 'account-deletion.html'), 'utf8');
+  const DEL = fs.readFileSync(path.join(ROOT, 'templates', 'legal', 'account-deletion.html'), 'utf8');   // PROD-STATIC-LEGAL-BYPASS
   if (DEL.includes('__ADDR__')) {
     const out = mk({ company_address: 'شارع ٩' })(DEL);
     ok(!out.includes('__ADDR__'), 'account-deletion: العنوان بيستبدل كمان');

@@ -4390,16 +4390,17 @@ function serveStatic(req, res, url) {
   // بند 169: صفحة الشروط الحقيقية (public/terms.html) بدل الصفحة المولّدة للـSEO —
   // والـnoindex مقصود لحد مراجعة المحامي المصري للنص (إصدار ٢).
   // FND-04 (2026-12-22): صفحة الشروط كانت بتتبعت خام، فـ__ADDR__ كان بيظهر حرفيًا في الفوتر.
-  const addrFill = (htm) => { try { return require('./legaladdr').fill(htm, (D.getSettings() || {}).company_address); } catch (e) { return htm; } };   // UJ-LEGAL-ADDR-01: الاستبدال في legaladdr.js — كل مسار قانوني بيعدّي منه
+  const addrFill = (htm) => { try { return require('./legaladdr').fill(htm, (D.getSettings() || {}).company_address); } catch (e) { return htm; } };
+  const LEGAL_DIR = path.join(__dirname, 'templates', 'legal');   // PROD-STATIC-LEGAL-BYPASS (2026-12-22): قوالب القانون بره الجذر الاستاتيكي   // UJ-LEGAL-ADDR-01: الاستبدال في legaladdr.js — كل مسار قانوني بيعدّي منه
   if (req.method === 'GET' && (pth === '/terms' || pth === '/terms/')) {
-    const ft = path.join(__dirname, 'public', 'terms.html');
+    const ft = path.join(LEGAL_DIR, 'terms.html');   // PROD-STATIC-LEGAL-BYPASS
     if (fs.existsSync(ft)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' })); return res.end(addrFill(fs.readFileSync(ft, 'utf8'))); }
   }
   // UJ-SEO-10 (2026-12-22): /privacy/ar و/terms/ar كانوا 404 على الداشبورد (والمتاجر بتطلب روابط ثابتة).
   // النسخة العربية هي نفس ملف /privacy و/terms، والـcanonical على الدومين العام diziel.com.
   { const _lg = { '/privacy/ar': ['privacy.html', 'https://diziel.com/privacy/', 1], '/terms/ar': ['terms.html', 'https://diziel.com/terms/', 0], '/privacy/en': ['en/privacy.html', 'https://diziel.com/privacy/en/', 1] }[(pth.replace(/\/+$/, '') || '/')];
     if (req.method === 'GET' && _lg) {
-      const _fp = path.join(__dirname, 'public', _lg[0]);
+      const _fp = (() => { const _a = path.join(LEGAL_DIR, _lg[0]); return fs.existsSync(_a) ? _a : path.join(__dirname, 'public', _lg[0]); })();   // PROD-STATIC-LEGAL-BYPASS
       if (fs.existsSync(_fp)) {
         let _h = addrFill(fs.readFileSync(_fp, 'utf8'));
         const _c = '<link rel="canonical" href="' + _lg[1] + '">';
@@ -4419,7 +4420,7 @@ function serveStatic(req, res, url) {
   };
   const cleanPth = pth.replace(/\/+$/, '') || '/';
   if (req.method === 'GET' && (cleanPth === '/account-deletion' || cleanPth === '/account-deletion-en')) {   // 2026-12-14 (متطلب Google Play): رابط نضيف لصفحة حذف الحساب
-    const fdel = path.join(__dirname, 'public', cleanPth === '/account-deletion-en' ? 'account-deletion-en.html' : 'account-deletion.html');
+    const fdel = (() => { const _n = cleanPth === '/account-deletion-en' ? 'account-deletion-en.html' : 'account-deletion.html'; const _a = path.join(LEGAL_DIR, _n); return fs.existsSync(_a) ? _a : path.join(__dirname, 'public', _n); })();   // PROD-STATIC-LEGAL-BYPASS
     if (fs.existsSync(fdel)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'index, follow' })); return res.end(addrFill(fs.readFileSync(fdel, 'utf8'))); }   // UJ-LEGAL-ADDR-01: كان بيبعت الملف خام فـ__ADDR__ ظهر حرفيًا على صفحة حية
   }
   if (req.method === 'GET' && cleanPth === '/download') { try { const PL = require('./pubs').pickLang(req); const _dlLang = PL.fresh ? 'ar' : PL.lang; let H = require('./apkpage').page(_dlLang, req); const _dlBase = SEO.baseOf(req); const _dlCanon = '<link rel="canonical" href="' + _dlBase + '/download">'; H = H.indexOf('rel="canonical"') >= 0 ? H.replace(/<link rel="canonical"[^>]*>/, _dlCanon) : H.replace('</head>', _dlCanon + '\n</head>'); const hd = Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Vary': 'Cookie' }); if (PL.setCookie) hd['Set-Cookie'] = PL.setCookie; res.writeHead(200, hd); return res.end(H); } catch (e) { console.error('apkpage:', e && e.message); res.writeHead(503, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' })); return res.end(require('./htmlmsg').msgPage(req, { titleAr: 'صفحة التحميل مش متاحة دلوقتي', titleEn: 'Download page unavailable', bodyAr: 'جرّب تاني بعد شوية. لو استمرت المشكلة، التطبيقات متاحة على جوجل بلاي.', bodyEn: 'Try again in a moment. If it keeps happening, the apps are on Google Play.' })); } }   // 2026-12-14: صفحة تحميل التطبيقات — إنجليزي افتراضي وعربي بزرار
@@ -4490,12 +4491,22 @@ function serveStatic(req, res, url) {
         return res.end(msgPage(req, { titleAr: 'محتاج تسجيل دخول', titleEn: 'Sign in required', bodyAr: 'سجّل الدخول الأول.', bodyEn: 'Please sign in first.' }));
       }
     } }
+  // PROD-STATIC-LEGAL-BYPASS (2026-12-22): سيرفر الويب بيخدم أي ملف موجود تحت public/ من الديسك قبل ما
+  // الطلب يوصل لـNode (دليل: /privacy.html بيرجع بـetag/last-modified ومن غير رؤوس Node، بينما /privacy
+  // بيرجع بـx-frame-options). فطلبات /.html المباشرة كانت بتاخد الملف خام — والفرع اللي تحت (f === '/privacy.html')
+  // كان كود ميت على الإنتاج. الملفات اتنقلت لـtemplates/legal (بره الجذر الاستاتيكي) والمسار العام زي ما هو.
+  { const _LF = { '/terms.html': 'terms.html', '/privacy.html': 'privacy.html', '/account-deletion.html': 'account-deletion.html' }[f];
+    if (_LF && req.method === 'GET') {
+      const _lp = path.join(LEGAL_DIR, _LF);
+      if (fs.existsSync(_lp)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' })); return res.end(addrFill(fs.readFileSync(_lp, 'utf8'))); }
+    } }
   if (!full.startsWith(PUB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
     // 2026-12-18 (بند ٤٠٤، أمر main): مسار مش موجود = 404 حقيقية بصفحة عربية، مش صفحة تانية ومش نص إنجليزي.
     // أي مسار بامتداد ملف (.js/.css/.png...) بيرجع نص قصير زي ما كان — الصفحة للطلبات اللي بتستقبل HTML بس.
     const _wantsHtml = /text\/html/i.test(String(req.headers.accept || '')) || !/\.[a-z0-9]{1,6}$/i.test(pth);
     if (_wantsHtml && req.method === 'GET') { const _nf = path.join(PUB, '404.html'); if (fs.existsSync(_nf)) { res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' })); return res.end(fs.readFileSync(_nf)); } }
     res.writeHead(404); return res.end('Not found'); }
+  // PROD-STATIC-LEGAL-BYPASS: الـ٣ ملفات اللي اتنقلت بقت بتتخدم من الفرع اللي فوق؛ الشرط ده بيفضل لـaccount-deletion-en.html (لسه في public ومفيهوش placeholders).
   if (f === '/privacy.html' || f === '/terms.html' || f === '/account-deletion.html' || f === '/account-deletion-en.html') {
     // 2026-12-17 (أمر main): العنوان من الإعدادات company_address — وإن كان فارغًا فلا عنوان على الإطلاق بدل عنوان قديم مطبوع.
     try {
@@ -4572,15 +4583,19 @@ function servePreview(req, res, url, dir) {
   let rel = ''; try { rel = decodeURIComponent(url.pathname.replace(/^\/(?:site-preview(?:-v1)?|guide|preview)\/?/, '')); } catch (e) {}
   // 2026-12-18: المسار اللي بينتهي بسلاش (مثل /site-preview/v2/) كان بيرجع 404 لأن path.join بيطلّع مجلد.
   if (rel && rel.endsWith('/')) rel += 'index.html';
-  const f = path.normalize(path.join(base, rel || 'index.html'));
-  if (f !== base && !f.startsWith(base + path.sep)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('403'); }
+  // PROD-STATIC-LEGAL-BYPASS: نسخ الخصوصية/حذف الحساب في المعاينات اتنقلت لـtemplates/legal/preview/<dir>/
+  // لأن السيرفر الاستاتيكي كان بيخدمها خام من public/ قبل ما fill تشتغل.
+  const _legalRel = /^(privacy|account-deletion)\/index\.html$/.test(String(rel || 'index.html'));
+  const root = _legalRel ? path.join(LEGAL_DIR, 'preview', dir || 'site-preview') : base;
+  const f = path.normalize(path.join(root, rel || 'index.html'));
+  if (f !== root && !f.startsWith(root + path.sep)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('403'); }
   const T = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.mp4': 'video/mp4', '.webm': 'video/webm', '.pmtiles': 'application/octet-stream' };
   fs.readFile(f, (e, buf) => {
     if (e) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('404'); }
     // بند (الموانع — متابعة لأمر main 2026-12-17 على privacy.html/account-deletion.html): نسخ /site-preview و/site-preview-v1
     // للخصوصية وحذف الحساب كانت ملفات ثابتة قديمة فيها العنوان القديم ("٦٦ شارع جامعة الدول العربية") مطبوع حرفيًا،
     // وبتتسلم للعامة من غير بوابة (pvExempt). نفس منطق الاستبدال الديناميكي بتاع الصفحات الحقيقية اتطبق هنا كمان.
-    if (/\/(privacy|account-deletion)\/index\.html$/.test(f)) {
+    if (_legalRel) {
       try {
         const htm = require('./legaladdr').fill(buf.toString('utf8'), (D.getSettings() || {}).company_address);   // UJ-LEGAL-ADDR-01: servePreview بره نطاق addrFill — نفس الدالة من الموديول
 
