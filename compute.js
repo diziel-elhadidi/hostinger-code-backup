@@ -933,6 +933,24 @@ function detView(o, side, money, all) { if (!o.det_terms && !o.det_status) retur
     if (cw && side === 'client') { v.proposed = o.det_amount_c; v.currency = o.det_hours_c_cur || curOf(o.c_cur); if (o.det_amount_c == null && o._det_gc && o._det_gc.length) v.proposed_lines = o._det_gc; v.needs_client = !!o._det_client_wait; } } return v; }
 
 // PH-10-F06: تقرير أعمار المديونيات (0-30 / 31-60 / 61-90 / +90) لكل عميل — من كشف الحساب نفسه بمقاصة FIFO للدفعات على أقدم فاتورة
+// UJ-AGING-INSTALL (2026-12-22): دمج الأقساط المتأخرة في سلال تقرير التقادم.
+// القسط المتأخر بيدخل نفس السلال (0-30 / 31-60 / 61-90 / +90) على تاريخ استحقاقه،
+// وبيتفصل في عمود installments لوحده عشان يبان إن المتأخر جزء منه أقساط مش فواتير نقل.
+function mergeInstallmentAging(rows, overdue, opts) {
+  const o = opts || {}; const today = String(o.today || todayISO()).slice(0, 10); const base = o.base || BASE;
+  const par = o.par || new Map(); const filter = o.filter || null;
+  const ageOf = (d) => { const t = new Date(String(d || today).slice(0, 10) + 'T00:00:00Z').getTime(), n = new Date(today + 'T00:00:00Z').getTime(); const x = Math.floor((n - t) / 86400000); return Number.isFinite(x) ? Math.max(0, x) : 0; };
+  for (const x of (overdue || [])) {
+    const left = N(x.left); if (!(left > 0)) continue;
+    if (filter && Array.isArray(filter.parties) && !filter.parties.some((q) => q.code === x.party)) continue;
+    const a = ageOf(x.due_date); const key = a <= 30 ? 'b0' : a <= 60 ? 'b30' : a <= 90 ? 'b60' : 'b90';
+    let row = rows.find((r) => r.code === x.party && r.cur === base);
+    if (!row) { const p = par.get(x.party) || {}; row = { code: x.party, name: p.name || x.party_name || x.party, phone: p.phone || '', cur: base, b0: 0, b30: 0, b60: 0, b90: 0, total: 0, fx_overdue: [], credit_limit: N(p.credit_limit) || 0, installments: 0 }; rows.push(row); }
+    row[key] = round2(row[key] + left); row.total = round2(row.total + left); row.installments = round2((row.installments || 0) + left);
+  }
+  return rows;
+}
+
 function aging(Rin) {
   const c = computeAll(); const today = c.today; const rows = [];
   const days = (d) => { const t = new Date(String(d || today).slice(0, 10) + 'T00:00:00Z').getTime(), n = new Date(today + 'T00:00:00Z').getTime(); const x = Math.floor((n - t) / 86400000); return Number.isFinite(x) ? Math.max(0, x) : 0; };
@@ -952,6 +970,8 @@ function aging(Rin) {
     const lim = N(p.credit_limit);
     rows.push({ code: p.code, name: p.name, phone: p.phone || '', cur: st.currency, b0: round2(b.b0), b30: round2(b.b30), b60: round2(b.b60), b90: round2(b.b90), total, fx_overdue: fxo, credit_limit: lim, credit_days: N(p.credit_days), sales_name: p.sales_name || '', over: lim > 0 && total > lim });
   }
+  // UJ-AGING-INSTALL (2026-12-22): الأقساط المتأخرة بتدخل تقرير التقادم بنفس السلال (وبتتفصل في عمود لوحدها)
+  try { mergeInstallmentAging(rows, require('./installments').overdueAll(), { today, base: BASE, par: c.maps.par, filter: Rin }); } catch (e) {}
   rows.sort((a, b) => b.total - a.total);
   const t = rows.reduce((a, r) => ({ b0: round2(a.b0 + r.b0), b30: round2(a.b30 + r.b30), b60: round2(a.b60 + r.b60), b90: round2(a.b90 + r.b90), total: round2(a.total + r.total) }), { b0: 0, b30: 0, b60: 0, b90: 0, total: 0 });
   return { rows, totals: t, today, currency: BASE };
@@ -987,4 +1007,4 @@ function clientTotal(row) {
   return round2(qty * +row.c_rate + n(row.c_overnight) + n(row.c_det) + n(row.c_road));
 }
 
-module.exports = { clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows};
+module.exports = { clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};
