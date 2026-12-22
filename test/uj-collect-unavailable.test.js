@@ -49,7 +49,27 @@ ok(/err\.status >= 400 && err\.status < 500/.test(SRV), 'server.js بيحوّل 
 // ---------- ٤) مفيش Error خام فاضل ----------
 const SRC = fs.readFileSync(path.join(ROOT, 'collect.js'), 'utf8');
 ok(SRC.indexOf("throw new Error('collect:") < 0, 'مفيش throw new Error خام فاضل في collect.js');
-ok((SRC.match(/throw unavailable\(/g) || []).length === 4, 'الأربع مواقع بقت على unavailable()', (SRC.match(/throw unavailable\(/g) || []).length);
+// التوقع القديم: 4 مواقع بالشكل «throw unavailable(...)».
+// السلوك الصح دلوقتي: كل موقع بياخد النتيجة الاول (ممكن تكون null = تخطي) وبعدين يرمي،
+// فالشكل بقى «const _uN = unavailable(...); if (_uN) throw _uN;» — بسبب كوميت 0713dcb
+// (تخطي «no such table»). فالعدّ بقى على النداء نفسه (4) مش على throw.
+ok((SRC.match(/unavailable\('/g) || []).length === 4, 'الأربع مواقع بتنادي unavailable()', (SRC.match(/unavailable\('/g) || []).length);
+ok((SRC.match(/if \(_u\d\) throw _u\d;/g) || []).length === 4, 'والأربع بيرموه لو رجع خطأ');
+
+
+// ---------- 5) جدول مش موجود = مفيش ديون -> يكمل 200 (مش 409) ----------
+const before = (C.skippedReads() || []).reduce(function (a, r) { return a + r.n; }, 0);
+const orig2 = D.db.prepare.bind(D.db);
+D.db.prepare = (sql) => { if (String(sql).indexOf('FROM invoices') >= 0) throw new Error('no such table: invoices'); return orig2(sql); };
+let mtErr = null, mtRes = null;
+try { mtRes = C.status('C-NOBODY'); } catch (e) { mtErr = e; }
+D.db.prepare = orig2;
+ok(mtErr === null, 'جدول ناقص -> مفيش خطأ (الطلب يكمّل 200)', mtErr && String(mtErr.message).slice(0, 60));
+ok(!!mtRes, 'وبيرجّع نتيجة عادية');
+const after = (C.skippedReads() || []).reduce(function (a, r) { return a + r.n; }, 0);
+ok(after === before + 1, 'التخطي اتعدّ (عدّاد ظاهر مش صامت)', { before: before, after: after });
+ok(C.isMissingTable(new Error('no such table: invoices')) === true, 'isMissingTable بتعرف الحالة');
+ok(C.isMissingTable(new Error('database is locked')) === false, 'وخطأ تاني مش تخطي');
 
 console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
 process.exit(fail ? 1 : 0);
