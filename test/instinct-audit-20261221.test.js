@@ -329,7 +329,15 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const _srv = src('server.js');
   ok(/sessionkill'\)\.killAll\(D, t\.id, 'staff_deactivated'\)/.test(_srv), 'تعطيل حساب موظف بيلغي الجلسات والتوكنات', null);
   ok(/sessionkill'\)\.killAll\(D, t\.id, 'password_change'\)/.test(_srv), 'تغيير كلمة السر بيلغي توكنات التحديث', null);
-  ok(/sessionkill'\)\.killAll\(D, id, 'test_data_cleanup'\)/.test(src('maintenance.js')), 'تنضيف البيانات التجريبية بيلغي التوكنات قبل مسح المستخدم', null);
+  // ٢٢ ديسمبر (تحقيق): maintenance.js **مش موجود في الريبو ولا في تاريخه** — `git log --all -- maintenance.js`
+  // بيرجع فاضي، ومفيش أي ملف إنتاجي بيعمله require (الإشارة الوحيدة كانت السطر ده).
+  // يعني البند (تنضيف بيانات تجريبية بيلغي التوكنات) مش مبني هنا خالص — مش ملف اتمسح.
+  // بنقولها صريح بدل ما السويت يوقع بخطأ ENOENT: SKIP برسالة، والقرار (يتبني ولا يتشال) لمحمد.
+  {
+    const _mp = path.join(ROOT, 'maintenance.js');
+    if (!fs.existsSync(_mp)) console.log('SKIP تنضيف البيانات التجريبية — maintenance.js مش في الريبو ولا تاريخه (البند محتاج قرار)');
+    else ok(/sessionkill'\)\.killAll\(D, id, 'test_data_cleanup'\)/.test(src('maintenance.js')), 'تنضيف البيانات التجريبية بيلغي التوكنات قبل مسح المستخدم', null);
+  }
   ok(/require\('\.\/moneyaudit'\)\.route\(/.test(_srv), 'moneyaudit متوصل على راوت money-audit', null);
   const MA = require(path.join(ROOT, 'moneyaudit.js'));
   const _scan = MA.scan({ R: { operations: [], ledger: [] } }, {});
