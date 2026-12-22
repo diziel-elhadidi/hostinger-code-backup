@@ -104,6 +104,9 @@ function state(u, code) {
   const dl = deadlineOf(t); const closed = !dl || todayISO() > dl;
   const ratee = me ? rateeOf(t, me.side) : '';
   const onTrip = !!me && (me.side === 'client' ? String(t.client || '') === me.code : String(t.driver || '') === me.code);
+  // UJ-TWOWAY-ISO (2026-12-22): الفحص ده كان محسوب وما كانش بيوقف حاجة — أي عميل أو سواق كان يكتب كود نقلة
+  // حد تاني وياخد حالتها واسم الطرف المقابل. الطرف اللي مش على النقلة → مفيش حالة (الراوت بيرجّع ٤٠٤).
+  if (me && !onTrip) return null;   // الستاف (me=null) زي ما هو — شاشات داخلية
   const eligible = !!me && onTrip && isDelivered(t) && !closed && !!ratee;
   const canEdit = false;   // UJ-TWOWAY-FINAL: التقييم نهائي بعد الإرسال
   const canRate = eligible && !mine;

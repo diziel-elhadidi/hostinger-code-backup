@@ -2395,7 +2395,9 @@ async function apiInner(req, res, url) {
   if (await AG.route(ctx)) return;
   if (await AP.route(ctx)) return;
   if (p[0] === 'users' && p[1] && p[2] === 'reset2fa' && method === 'POST') { if (u.role !== 'admin') throw forbid(); reauth(u, await readBody(req)); const t = D.db.prepare('SELECT id,username FROM users WHERE id=?').get(+p[1]); if (!t) throw nf(); ownerShield(u, t); if (t.id === u.id) throw bad('أدمن آخر يجب أن يعيد ضبط التحقق الخاص بك'); D.db.prepare('UPDATE users SET totp_enabled=0,totp_secret=NULL,totp_recovery=NULL,totp_last=NULL,twofa_grace=NULL WHERE id=?').run(t.id); D.audit(u.username, '2fa_reset', 'users', t.username); return send(res, 200, { ok: true }); }
-  if (p[0] === 'sheet-key') { if (!require('./itperms').isOwner(u)) throw forbid('المفاتيح للمالك فقط'); if (method === 'POST') { const k = X.rotateKey(); D.audit(u.username, 'sheet_key_rotate', 'settings', ''); return send(res, 200, { key: k }); } return send(res, 200, { key: X.getKey(true) }); }
+  if (p[0] === 'sheet-key') { if (!require('./itperms').isOwner(u)) throw forbid('المفاتيح للمالك فقط'); if (method === 'POST') { const k = X.rotateKey(); D.audit(u.username, 'sheet_key_rotate', 'settings', ''); return send(res, 200, Object.assign({ key: k }, X.keyAge())); }
+    // 2026-12-22 (أمر main): عمر مفتاح التصدير ظاهر في الشاشة — مفتاح ثابت من سنة = وصول دائم لكل تصدير الشيت
+    return send(res, 200, Object.assign({ key: X.getKey(true) }, X.keyAge())); }
   if (p[0] === 'links' && p[1] && p[2] === 'decide' && method === 'POST') {   // p54h39: قرار الأدمن في فك ربط أثناء رحلة جارية
     if (!EX.isMgr(u)) throw forbid('قرار فك الربط للإدارة'); const b = await readBody(req);
     const rq = D.db.prepare("SELECT * FROM driver_unlinks WHERE id=?").get(+p[1]); if (!rq) throw nf('الطلب غير موجود');

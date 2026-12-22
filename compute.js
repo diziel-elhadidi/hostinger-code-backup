@@ -129,8 +129,13 @@ function _scopeLoad(sc) {
   const off = Math.max(0, +((sc && sc.offset) || 0));
   const where = []; const params = [];
   const w = (sc && sc.where) || {};
+  // ٢٢ ديسمبر ٢٠٢٦ (طلب main): عمود مش موجود في where = طلب غلط من المستخدم (٤٠٠) مش خطأ سيرفر (٥٠٠).
+  // قبل كده `?where={"foo":"x"}` كان بيوصل كـno such column — واللي بيدوّر على عيب في السيرفر بيضيّع وقت.
+  const _have = (() => { try { return new Set(D.db.prepare('PRAGMA table_info("' + String(ent).replace(/"/g, '""') + '")').all().map((r) => r.name)); } catch (e) { return new Set(); } })();
   for (const k of Object.keys(w)) {
-    const col = String(k).replace(/[^\w]/g, ''); if (!col) continue;
+    const col = String(k).replace(/[^\w]/g, '');
+    if (!col) { const e = new Error('اسم عمود غير صالح في where: ' + String(k).slice(0, 40)); e.status = 400; throw e; }
+    if (_have.size && !_have.has(col)) { const e = new Error('عمود غير معروف: ' + col); e.status = 400; throw e; }
     const val = w[k];
     if (Array.isArray(val)) { if (!val.length) continue; where.push('"' + col + '" IN (' + val.map(() => '?').join(',') + ')'); params.push(...val); }
     else if (val !== null && val !== undefined) { where.push('"' + col + '" = ?'); params.push(val); }
