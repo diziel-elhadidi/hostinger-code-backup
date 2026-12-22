@@ -51,6 +51,10 @@ const ok12 = await stageRoute(['driver', 'stage'], 'POST', drv, { stage: 12, eve
 H.ok('TRIP-12: وصول التسليم بيتسجل بـ١٠ ومن غير ١١', ok12.ok && SG.has(s.op, 12) && !SG.has(s.op, 11), JSON.stringify(ok12.body && ok12.body.status));
 
 // ---- ٤) المرحلة ما تتقفلش من غير إثباتها ----
+// ٢٢ ديسمبر ٢٠٢٦ (أمر main): بوابة التسليم (deliver_pay_gate_mode) بتمنع المرحلة ١٣ لو على العميل مستحق.
+// التيست ده بيقيس ترتيب المراحل وإثبات التسليم، مش المال — فبيقفل بوابة التسليم عشان يوصل لبوابة الـPOD.
+// البوابة نفسها متغطية في uj-deliver-gate (16/0) وtrip-stages-money.
+D.setSetting('deliver_pay_gate_mode', 'off');
 const noPod = await stageRoute(['driver', 'stage'], 'POST', drv, { stage: 13, event_at: nowISO() });
 H.ok('TRIP-13: تم التسليم مرفوض من غير إثبات تسليم (POD/بوليصة)', !noPod.ok && /إثبات تسليم/.test(noPod.error) && !SG.has(s.op, 13), JSON.stringify(noPod));
 stubMod('../payproof', { hasPod: () => true });

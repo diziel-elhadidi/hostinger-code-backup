@@ -24,7 +24,9 @@ const R2 = (v) => Math.round((N(v) + Number.EPSILON) * 100) / 100;
 function mode() {
   let v = '';
   try { v = String((DB().getSettings() || {})[KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
-  return MODES.includes(v) ? v : DEF_MODE;
+  if (MODES.includes(v)) { require('./setaudit').noteSet(KEY); return v; }
+  require('./setaudit').noteFallback(KEY, DEF_MODE);
+  return DEF_MODE;
 }
 
 // المتحصل المعتمد على النقلة (بنفس عملة النقلة)
@@ -40,7 +42,7 @@ function opOf(opCode) {
     } catch (e) { /* نكمل بالاستعلام المباشر */ }
   }
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
-  try { return DB().db.prepare('SELECT * FROM operations WHERE code=?').get(String(opCode || '')) || null; } catch (e) { return null; }
+  try { return DB().db.prepare('SELECT * FROM operations WHERE code=?').get(String(opCode || '')) || null; } catch (e) { require('./gatefail').throwGate('payoutgate.opOf', e, { op: String(opCode || '') }); }   // كان return null: النقلة مش مقروءة = البوابة تعدي
 }
 function collectedFor(opCode) {
   const x = DB();
@@ -50,7 +52,7 @@ function collectedFor(opCode) {
   let rows = [];
   try {
     rows = x.db.prepare("SELECT operation, offer, net, currency FROM ledger WHERE type='تحصيل من عميل' AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')='معتمد' AND (operation=? OR (offer=? AND COALESCE(operation,'')=''))" + x.noTest('ledger')).all(opCode, op.offer || '');
-  } catch (e) { rows = []; }
+  } catch (e) { require('./gatefail').throwGate('payoutgate.collectedFor', e, { op: String(opCode || '') }); }   // كان rows = []: مفيش صرف = مفيش منع
   let own = 0, offerLevel = 0;
   for (const r of rows) {
     if (String(r.currency || 'جنيه') !== cur) continue;
@@ -64,7 +66,7 @@ function collectedFor(opCode) {
       const c = _injected ? null : require('./compute').computeAll();
       if (c && c.R && Array.isArray(c.R.operations)) trips = c.R.operations.filter((o) => o.offer === op.offer && String(o.status || '') !== 'ملغاة');
       else trips = x.db.prepare("SELECT * FROM operations WHERE offer=? AND COALESCE(status,'')<>'ملغاة'" + x.noTest('operations', 'operations')).all(op.offer);
-    } catch (e) { trips = []; }
+    } catch (e) { require('./gatefail').throwGate('payoutgate.trips', e, { offer: String(op.offer || '') }); }   // كان trips = []: نصيب النقلة يتحسب على إجمالي صفر
     const total = trips.reduce((a, t) => a + (N(t.client_price) || N(t.agreed_price) || N(t.qty_plan) * N(t.c_rate)), 0);
     const mine = N(op.client_price) || N(op.agreed_price) || N(op.qty_plan) * N(op.c_rate);
     if (total > 0 && mine > 0) share = offerLevel * mine / total;
@@ -84,9 +86,11 @@ function check(opCode) {
   const m = mode();
   if (m === 'off') return { ok: true, why: 'OFF', mode: m };
   const p = payoutOf(opCode);
-  if (!p) return { ok: true, why: 'NO_OP', mode: m };
-  if (p.status === 'ملغاة') return { ok: true, why: 'CANCELED', mode: m };
-  if (!(p.amount > 0)) return { ok: true, why: 'NO_AMOUNT', mode: m, payout: 0, collected: 0, missing: 0, cur: p.cur };
+  // UJ-PAYOUT-FAILCLOSED (قرار محمد 2026-12-22): الحارس يفضل مقفول عند العطل.
+  // قبل كده كان بيرجع ok:true على NO_OP و NO_AMOUNT و CANCELED — يعني أي عطل في القراءة بيفتح الصرف.
+  if (!p) return { ok: false, why: 'NO_OP', mode: m, payout: 0, collected: 0, missing: 0, cur: '' };
+  if (p.status === 'ملغاة') return { ok: false, why: 'CANCELED', mode: m, payout: 0, collected: 0, missing: 0, cur: p.cur };
+  if (!(p.amount > 0)) return { ok: false, why: 'NO_AMOUNT', mode: m, payout: 0, collected: 0, missing: 0, cur: p.cur };
   const c = collectedFor(opCode);
   const missing = R2(Math.max(0, p.amount - c.collected));
   return { ok: missing <= 0.009, mode: m, cur: p.cur, payout: p.amount, collected: c.collected, missing, own: c.own, offer_share: c.share };
@@ -109,6 +113,9 @@ function enforce(opCode, u, input) {
     return Object.assign({}, r, { ok: true, warn: true });
   }
   const fmt = (v) => Number(v || 0).toLocaleString('en-US');
+  if (r.why === 'NO_OP') return Object.assign({}, r, { ok: false, message: 'بوابة الصرف مقفولة: مش قادر أقرا النقلة ' + opCode + '. اتأكد من البيانات أو خُد استثناء بسبب من مسؤول مالي.' });
+  if (r.why === 'CANCELED') return Object.assign({}, r, { ok: false, message: 'بوابة الصرف مقفولة: النقلة ' + opCode + ' ملغاة.' });
+  if (r.why === 'NO_AMOUNT') return Object.assign({}, r, { ok: false, message: 'بوابة الصرف مقفولة: مفيش مستحق مورد محسوب على النقلة ' + opCode + ' — مفيش مبلغ يتصرف.' });
   return Object.assign({}, r, {
     ok: false,
     message: 'صرف المورد ممنوع قبل التحصيل: المصروف ' + fmt(r.payout) + ' ' + r.cur + '، والمحصّل المعتمد على النقلة ' + fmt(r.collected) + ' ' + r.cur +

@@ -62,7 +62,9 @@ function fixture() {
   ins('places', { code: 'PL-3', name: 'طنطا', kind: 'تنزيل', active: 1, lat: 30.78, lng: 31.0 });
   // العربية: مالك + مورد + مقطورة
   ins('trucks', { code: 'TK-1', type: 'تريلا', supplier: 'SP-1', owner1: 'OW-1', status: 'متاحة', approval: 'معتمد', head_plate: 'ط ب ج 1234', head_exp: future, insurance_exp: future, tons: 40 });
-  // السواق: رخصة سارية + رقم قومي سليم + صورة وش معتمدة (بوابة الإسناد assigngate)
+
+// 2026-12-22: بعد DOCSCORE-ENFORCE أي نقلة على عربية < 70٪ بتترفض — الفيكستشر بيحدد النسبة عشان يقيس اللي هو عايزه، مش البوابة
+console.log('DOCSCORE', require('./_doctruck').seedDocumentedTruck(D, 'TK-1') + '%');  // السواق: رخصة سارية + رقم قومي سليم + صورة وش معتمدة (بوابة الإسناد assigngate)
   ins('drivers', { code: 'DR-1', name: 'سواق النقلة', status: 'نشط', approval: 'معتمد', phone: '01000000005', license_no: 'LIC-1', license_exp: future, national_id: '29001150101234', supplier: 'SP-1' });
   ins('attachments', { entity: 'drivers', ref_code: 'DR-1', kind: 'صورة', name: 'face.jpg', mime: 'image/jpeg', size: 10, stored: 'face.jpg', note: 'صورة وش', created_at: D.now(), created_by: 'admin', review: 'معتمد', review_by: 'admin', review_at: D.now() });
   D.db.exec('CREATE TABLE IF NOT EXISTS truck_agents (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT, agent TEXT, party TEXT, status TEXT, created_at TEXT, decided_at TEXT)');

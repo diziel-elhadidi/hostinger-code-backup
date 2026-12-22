@@ -7,7 +7,9 @@ const SG = fs.readFileSync(path.join(__dirname, '..', 'stages.js'), 'utf8');
 // ١) البوابة نفسها
 ok(/const MOVE_KEY = 'move_pay_gate_mode'/.test(PG), 'مفتاح وضع مستقل لبوابة التحرك (move_pay_gate_mode)');
 ok(/function moveMode\(\)/.test(PG), 'moveMode موجودة');
-ok(/const MODES = \['warn', 'block', 'off'\];/.test(PG) && /const DEF_MODE = 'warn';/.test(PG), 'الوضع الافتراضي warn (تسجيل بلا منع) — مش block');
+// التوقع اتغيّر ٢٢ ديسمبر ٢٠٢٦ (قرار main): البوابة المالية تفشل **مقفولة** مش مفتوحة.
+// المفتاح دايمًا موجود من الإعدادات فالسطر ده مش بيتنفذ عادةً — بس لو اتشال، مايصحّش ترجع مفتوحة.
+ok(/const MODES = \['warn', 'block', 'off'\];/.test(PG) && /const DEF_MODE = 'block';/.test(PG), 'الوضع الافتراضي block — البوابة تفشل مقفولة، ومين عايز warn بيقوله صريح في الإعدادات');
 ok(/function requiredDeposit\(comp, opCode\)/.test(PG) && /PS\.pcts\(\)\[0\]/.test(PG), 'المستحق قبل التحرك = العربون من جدول السداد (مفيش نسبة مكتوبة في الكود)');
 ok(/function checkMove\(opCode, comp\)/.test(PG), 'checkMove موجودة (قراءة بس)');
 ok(/function guardMove\(opCode, u, input, comp\)/.test(PG), 'guardMove موجودة');

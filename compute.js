@@ -1,5 +1,6 @@
 // TEST-FILTER-ALL: محرك الحساب بيقرا سجلات بالكود (WHERE code IN) — قرار إظهار/إخفاء الصفوف التجريبية للشاشات اللي بتعرض، مش للحساب
 const NM = require('./names');
+const AS = require('./approvalstate');   // حالة الاعتماد ومستحقيتها — مصدر واحد
 'use strict';
 // 2026-12-19 (أمر main): نوع الطرف الفاضي ميتخفاش — الحساب يكمل بس كل صف من غير نوع يتسجل بالكود والاسم
 const _noTypeSeen = new Set();
@@ -404,7 +405,7 @@ function computeAll(opts) {
     o.margin = hasC && hasS && cc === sc ? round2(o.client_price - o.supplier_price - N(o.other_costs)) : null;   // عملتان مختلفتان: لا ربحية من غير سعر صرف
     o.margin_pct = o.margin === null || o.supplier_price === 0 ? null : o.margin / o.supplier_price;
     o.tip_amt = N(o.s_tip); o.tip_same_cur = cc === sc;   // 2026-12-17: الإكرامية بتتحصّل من العميل وبتتدفع للسواق — مش تكلفة ومش ربح
-    o.approval = o.approval || 'معتمد'; o._due = o.approval === 'معتمد' && o.status !== 'ملغاة';      // لا مستحقات على عملية معلّقة أو ملغاة
+    o.approval = AS.normalize(o); o._due = AS.dueOf(o);      // قرار محمد ٢٢ ديسمبر ٢٠٢٦ (218064477): الافتراضي «بانتظار الموافقة» — «معتمد» بتتكتب من مسار الاعتماد بس. السلوك ده مقصود: نقلة غير معتمدة = صفر مستحقات على العميل · صفر مستحق للمورد · صفر ضريبة      // لا مستحقات على عملية معلّقة أو ملغاة
     o._fin = FIN_OP.has(o.status);
     // ---- استحقاق المورد: لا يصبح مستحقاً للصرف إلا بعد التسليم + إثبات التسليم + اعتماد التسوية من الحسابات ----
     o._pod = pods.get(o.code) || 0; { const _sc = String(o.trip_scope || '').trim(); o.scope = _sc || ''; if (_sc === 'دولي' || _sc === 'رفح') { o.scope_warn = !String(o.to_place_id || '').trim() ? 'النطاق «' + _sc + '» مكتوب يدويًا وغير مبني على مكان وجهة — اربط النقلة بمكان الوجهة حتى يُحسب النطاق.' : null; } else o.scope_warn = null; } { const _ds = drvSess.get(o.code); if (_ds) { const _mv = Number(_ds.moving_sec) || 0, _gp = Number(_ds.unknown_gap_minutes) || 0; o.drv_moving_h = +( _mv / 3600).toFixed(2); o.drv_gap_h = +(_gp / 60).toFixed(2); o.drv_eff_h = +((_mv + _gp * 60) / 3600).toFixed(2); o.drv_session_status = _ds.status; o.drv_session_started = _ds.started_at; o.drv_over12 = _mv >= 12 * 3600; } } o._load_photos = loadPhotos.get(o.code) || 0; o._bol = validBols.has(o.code) ? 1 : 0; o.bol_state = o._bol ? 'صادرة وسارية' : 'غير صادرة'; o.waybill_status = o._bol ? 'صادرة وسارية' : 'غير صادرة'; o._owner_ok = ([o._o1, o._o2].filter(Boolean).length && [o._o1, o._o2].some((c) => payOwners.has(c))) ? 1 : 0; o.owner_pay_state = o._owner_ok ? 'حساب معتمد' : 'ناقص حساب معتمد'; { const _scOk = (String(o.settle_client_ok || '') === 'موافق' && o.settle_client_at && o.settle_client_by);   // D24: موافقة الصرف مستقلة عن موافقة السيارة
@@ -516,7 +517,11 @@ function computeAll(opts) {
     // المستحق = القيم النهائية لنقلات الطرف + أي مستحقات يدوية غير مرتبطة بنقلة. المدفوع = الدفعات.
     const mineT = ((isCl ? dueByClient : dueBySupplier).get(p.code) || []).slice().sort((a, b) => (a.start_date || '').localeCompare(b.start_date || '') || a.id - b.id);
     const trips = isCl ? mineT : mineT.filter(o => o._spay); p._trips = trips; const amt = (o) => isCl ? o.cinv : o.sinv;
-    p._pending = isCl ? [] : mineT.filter(o => !o._spay && !blank(o.s_rate));   // نقلات المورد التي لم تُعتمد بعد للصرف
+    // قرار main ٢٢ ديسمبر ٢٠٢٦: كشف المزود بيتفلتر بالحالة المحاسبية مش بالموافقة الإدارية.
+    // النقلة اللي لسه بانتظار الموافقة (_due=false) كانت بتختفي من الكشف تماما (مش _trips ومش _pending)،
+    // فكشف المزود كان بيطلع فاضي. بقت تظهر «تحت التسوية» بقيمتها الحقيقية (supplier_price) ومش داخلة الرصيد.
+    const pendT = isCl ? [] : (R.operations || []).filter((o) => String(o.supplier || '') === p.code && !o._due && String(o.status || '') !== 'ملغاة' && !blank(o.s_rate));
+    p._pending = isCl ? [] : mineT.filter(o => !o._spay && !blank(o.s_rate)).concat(pendT);   // نقلات المورد التي لم تُعتمد بعد للصرف
     // الإيجار الدوري: كل فاتورة لها تاريخ استحقاقها، والإضافات والخصومات على النقلة نفسها بتاريخ بدء التشغيل
     const bAmt = (b) => N(isCl ? b.c_inv : b.s_total); const units = (o) => !o._periodic ? [[isCl ? o.start_date : (o.settled_at || o.start_date), amt(o)]] : [...o._bills.map(b => [b.date, bAmt(b)]), [o.start_date, round2(amt(o) - sum(o._bills, bAmt))]];
     // كل عملة رصيدها وحدها: المستحق = نقلات الطرف بهذه العملة (+ العمولة التي بعملة مختلفة عن النقلة) + المستحقات اليدوية. المدفوع = دفعات نفس العملة. لا تحويل بين العملات
@@ -698,7 +703,8 @@ function periodRows(rows, period) {
 function statement(code, curArg, period) {
   const c = computeAll(); const p = c.maps.par.get(code); if (!p) return null; const isCl = String(p.type || _noteNoType(p)).startsWith('عميل');
   const cur = curArg && p._cur.has(curArg) ? curArg : BASE; const fig = p._cur.get(cur); const tcur = (o) => isCl ? o.c_cur : o.s_cur;   // كشف لكل عملة لوحدها
-  const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; const val = isCl ? o.cinv : o.sinv;
+  // سطر «تحت التسوية» لازم يحمل القيمة الحقيقية: cinv/sinv بيتصفّروا لحد الاعتماد الإداري (سطر 408)
+  const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; const val = pending ? (isCl ? (N(o.cinv) || N(o.client_price)) : (N(o.sinv) || N(o.supplier_price))) : (isCl ? o.cinv : o.sinv);
     return { kind: 'trip', code: o.code, date: o.start_date, type: 'نقلة', operation: o.code, driver: o.driver_name, cargo: o.cargo, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate, trailer: o.trailer, company_permit: o.company_permit || '', contractor_permit: o.contractor_permit || '',
       qty: isCl ? o._qc : o._qs, unit: o.unit || 'طن', unit_review: !!o.unit_review, unit_mismatch: (() => { try { const _f = D.getRow('offers', o.offer) || {}; return !!(_f.unit && o.unit && String(_f.unit) !== String(o.unit)); } catch (e) { return false; } })(), rate: N(isCl ? o.c_rate : o.s_rate), overnight: N(isCl ? o.c_overnight : o.s_overnight), detention: N(isCl ? o.c_det : o.s_det), det_days: o._det_on ? (isCl ? o.det_days : o.det_days_s) : null, road: N(isCl ? o.c_road : o.s_road), extra: isCl ? N(o._kx ? 0 : o.commission_amt) : 0, total: isCl ? o.client_price : o.supplier_price, vat: isCl ? o.c_vat_amt : 0,
       custody: N(isCl ? o.c_custody : o.s_custody), office: N(isCl ? o.c_office : o.s_office), short: N(isCl ? o.c_short : o.s_short), invoice: pending ? null : val, hold: pending ? val : null, pending: !!pending, settle_status: isCl ? '' : o.settle_status, payment: null,

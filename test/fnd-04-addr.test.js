@@ -6,7 +6,7 @@
 const fs = require('node:fs'), path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const SRV = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
-const TERMS = fs.readFileSync(path.join(ROOT, 'public', 'terms.html'), 'utf8');
+const TERMS = fs.readFileSync(path.join(ROOT, 'templates', 'legal', 'terms.html'), 'utf8');   // PROD-STATIC-LEGAL-BYPASS: الملف اتنقل بره public/
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x).slice(0, 200) : '')); } };
 
@@ -19,7 +19,10 @@ const iB = SRV.indexOf('\n', iA);
 ok(iA > 0 && iB > iA, 'لقيت addrFill في server.js');
 const src = SRV.slice(iA, iB);
 // لو الدالة مش موجودة (الكود القديم) بنرجّع الملف زي ما هو — نفس سلوك ما قبل الإصلاح بالظبط
-const mk = (settings) => (iA > 0 ? new Function('D', src + '\nreturn addrFill;')({ getSettings: () => settings }) : (htm) => htm);
+// إصلاح هارنس (2026-12-22): new Function مش شايف require، فـaddrFill كانت بترمي
+// وتـcatch ترجّع الملف خام — والتيست كان فاشل على الأاساس (4 فشل على 928480e).
+// وكمان require('./legaladdr') لازم يتحل من جذر الريبو مش من test/.
+const mk = (settings) => (iA > 0 ? new Function('D', 'require', src + '\nreturn addrFill;')({ getSettings: () => settings }, (m) => require(path.join(ROOT, m))) : (htm) => htm);
 
 // ١) العنوان موجود في الإعدادات → بيتحط، ومفيش مكان فاضي
 {
@@ -49,7 +52,7 @@ ok(/pth === '\/terms'[\s\S]{0,600}addrFill\(/.test(SRV), 'هاندلر /terms ب
 
 // ٥) صفحة حذف الحساب نفس الحكاية
 {
-  const DEL = fs.readFileSync(path.join(ROOT, 'public', 'account-deletion.html'), 'utf8');
+  const DEL = fs.readFileSync(path.join(ROOT, 'templates', 'legal', 'account-deletion.html'), 'utf8');   // PROD-STATIC-LEGAL-BYPASS
   if (DEL.includes('__ADDR__')) {
     const out = mk({ company_address: 'شارع ٩' })(DEL);
     ok(!out.includes('__ADDR__'), 'account-deletion: العنوان بيستبدل كمان');

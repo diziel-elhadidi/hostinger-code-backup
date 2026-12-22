@@ -77345,8 +77345,8 @@
    "src": "ui"
   },
   "ui.60241": {
-   "ar": "ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط شحن مرخّص، تتعاقد باسمها لحساب العميل بصفة وكيل بالعمولة للنقل. ديزل ليست ناقلاً ولا تملك الوحدة الناقلة، والنقل تنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.app/terms.",
-   "en": "Diesel, Al-Shabaka Al-Ankaboutiya for Land Transport, is a licensed freight broker contracting in its own name on the customer's behalf as a commission agent for transport. Diesel is not a carrier and does not own the carrying unit; transport is performed by the operator named in the shipping waybill, who is responsible for the cargo from receipt to delivery. Full terms at diziel.app/terms.",
+   "ar": "ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط نقل، وتتعاقد باسمها لحساب العميل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.com/terms.",
+   "en": "Diziel (Spider Network Transport) is a freight broker and contracts in its own name for the customer's account. Diziel is not a carrier and does not own the carrying vehicle. Carriage is performed by the operator named on the waybill, who is responsible for the goods from collection to delivery. Full terms at diziel.com/terms.",
    "src": "ui"
   },
   "ui.60242": {
@@ -85661,8 +85661,8 @@
    "key": "dash.errOpen"
   },
   "ui.91515": {
-   "ar": "ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط شحن مرخّص، وتتعاقد باسمها لحساب العميل بصفة وكيل بالعمولة للنقل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.app/terms.",
-   "en": "Diziel, the Spider Web for Land Transport company, is a licensed freight broker that contracts in its own name on behalf of the client as a commission agent for transport. Diziel is not a carrier and does not own the transport unit; transport is carried out by the operating party named in the waybill, which is responsible for the cargo from receipt to delivery. Full terms at diziel.app/terms.",
+   "ar": "ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط نقل، وتتعاقد باسمها لحساب العميل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.com/terms.",
+   "en": "Diziel, the Spider Web for Land Transport company, is a licensed freight broker that contracts in its own name on behalf of the client as a commission agent for transport. Diziel is not a carrier and does not own the transport unit; transport is carried out by the operating party named in the waybill, which is responsible for the cargo from receipt to delivery. Full terms at diziel.com/terms.",
    "src": "ui"
   },
   "ui.91516": {

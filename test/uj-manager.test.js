@@ -57,7 +57,24 @@ const uB = mkUser('sales-b', 'sales', EMP_B);
 const uOps = mkUser('ops-1', 'operations', EMP_OPS);
 
 // مهام: أ عنده مهمة متأخرة + مخلّصة، ب عنده مهمة مفتوحة
-const mkTask = (emp, title, status, due) => D.insert('tasks', { title, assignee: emp, status, due, dept: 'sales', kind: 'مخرج' }, 'test');
+// 2026-12-22: closeguard (قرار محمد 2026-12-19) بوابة على مستوى القاعدة — مفيش إقفال بند من غير
+// لقطة شاشة مربوطة بالبند (task_proofs kind=file وامتداد صورة). الفيكستشر كان بيحط «مكتملة» على
+// طول فبقى محجوب بالـtrigger. الحل: دليل مصوّر أول، وبعده البند. مفيش try/catch بيخفي عيب:
+// لو الدليل مااتسجلش، التيست يفشل بصوت عالي.
+const _proof = (code) => D.db.prepare("INSERT INTO task_proofs(task_code,kind,ref,note,by,at,screen_no,button_no) VALUES(?,?,?,?,?,?,?,?)")
+  .run(code, 'file', code + '.png', 'لقطة اختبار', 'test', new Date().toISOString(), '91', '1');
+// 2026-12-22: المسار العام D.insert بيشيل verified_at من قايمة الحقول، وبوابة tasks_verify_required
+// بترفض أي بند من غيره — فالفيكستشر بيدخل بنفس شكل مسار التطبيق (optask/tasksync): INSERT صريح.
+let _mkN = 0;
+const mkTask = (emp, title, status, due) => {
+  const code = 'UJM-' + (++_mkN);
+  const done = String(status || '').indexOf('مكتملة') >= 0;
+  if (done) _proof(code);
+  const now = new Date().toISOString();
+  D.db.prepare("INSERT INTO tasks(code,title,assignee,status,due,dept,kind,created_at,updated_at,created_by,verified_at,verified_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
+    .run(code, title, emp, done ? 'مكتملة' : status, due, 'sales', 'مخرج', now, now, 'test', now, 'test');
+  return D.db.prepare('SELECT id FROM tasks WHERE code=?').get(code).id;
+};
 mkTask(EMP_A, 'متابعة عميل', 'جارية', daysAgo(3));
 mkTask(EMP_A, 'عرض سعر', 'مكتملة', daysAgo(1));
 mkTask(EMP_B, 'زيارة', 'جارية', daysAhead(2));

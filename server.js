@@ -499,6 +499,18 @@ function prepare(e, input, u, existing, opts = {}) {
     if (v !== null && f.t === 'select') { const o = optsOf(f); const _dyn = (f.opts === 'axle_cfg' && v) ? (() => { try { return !!D.db.prepare('SELECT 1 FROM axle_configs WHERE code=? AND active=1').get(String(v)); } catch (e) { return false; } })() : false; if (o && !o.includes(v) && !_dyn) { if (!f.free || v.length > 40) throw bad(`${f.l}: القيمة (${v}) ليست من القائمة`); const ls = D.getSettings().lists; D.setSetting('lists', Object.assign({}, ls, { [f.opts]: (ls[f.opts] || []).concat([v]) })); } }   // free (الوسم): القيمة الجديدة بتتضاف للقائمة
     if (v !== null && f.t === 'ref' && !(existing && String(existing[f.k] ?? '') === String(v))) checkRef(e, f, v, comp, u, opts);   // المرجع اللي ما اتغيّرش مش بيتفحص تاني
   }
+    // UJ-CUSTODY-CAP: سقف عهدة التشغيل = الأقل بين ٦٠٪ من أجرة النقلة والمتحصّل المعتمد (قرار محمد 2026-12-22)
+    // PAY-METHOD-LIST (سيناريو ٦، قرار محمد ٢٢ ديسمبر ٢٠٢٦): وسيلة السداد من القايمة — مش أي نص.
+    // الحقل في meta معرّف text مش select، فتحقق القوايم العام (سطر 474) ماكانش بيشتغل عليه.
+    if (e === 'offers' && 'pay_method' in out) require('./paymethod').assert(out.pay_method);
+    // TRUCK-TYPE (قرار main ٢٢ ديسمبر ٢٠٢٦): نوع الشاحنة نوع معروف — و«تريلا» قيمة صحيحة (كود trailer).
+    if (e === 'offers' && 'truck_type' in out) require('./trucktype').assert(out.truck_type);
+    if (e === 'custody') {
+      // كان !existing بس: العهدة بتتسقّف وهي بتتعمل، وبعدين تتعدّل بـPUT لأي مبلغ — نفس السقف بيتلف من الباب الخلفي.
+      const _eff = (k) => (k in out ? out[k] : (existing ? existing[k] : null));
+      const _touched = !existing || ['amount', 'operation', 'side'].some((k) => k in out && String(out[k] ?? '') !== String(existing[k] ?? ''));
+      if (_touched) require('./custodycap').assert({ amount: _eff('amount'), operation: _eff('operation'), side: _eff('side') }, u, { comp: comp });
+    }
   {   // 2026-12-07 (قرار محمد): حد الائتمان وأيام السماح يحددهما مدير النظام فقط — بحراسة على السيرفر وليس في الواجهة فقط
     if (e === 'parties' && existing) {
       for (const k of ['credit_limit', 'credit_days']) {
@@ -532,7 +544,7 @@ function prepare(e, input, u, existing, opts = {}) {
   // مابتلمسش نقلة شغالة على نفس العربية: الفحص بيتم بس لما العربية تتغيّر أو النقلة جديدة (truckAssignIssues).
   if (e === 'operations' && String(full.truck || '').trim()) {
     const _tl = require('./licgate').truckAssignIssues(full.truck, existing ? existing.truck : null, K.todayISO());
-    if (_tl.length) throw bad('لن تُسند العربية قبل الرخصة: ' + _tl.map(i => i.msg).join(' · '));
+    if (_tl.length) throw bad(truckAssignMsg(_tl));
   }
   // 2026-12-09: نقطة التحميل ونقطة التفريغ ما يبقوش نفس المكان (في الطلب والنقلة)
   if (e === 'offers' && !String(full.from_place || '').trim()) throw bad('مكان التحميل مطلوب — اكتبه قبل الحفظ');
@@ -1100,6 +1112,10 @@ function prepare(e, input, u, existing, opts = {}) {
     // العميل الجديد ليس شرطًا لاعتماد العرض: اعتماده بعد الموافقة على عرض السعر وقبل التشغيل (بياناته الكاملة تُطلب عند التشغيل وليس عند التسعير)
     const apv = 'approval' in out ? out.approval : (existing ? existing.approval : null);
     if (full.status === 'تم الاتفاق' && (!existing || existing.status !== 'تم الاتفاق') && apv === AP.PENDING) throw bad('العرض ما زال ينتظر موافقة الإدارة. بعد الموافقة يتحول إلى أمر شغل.');
+    // UJ-RC-PRICE (قرار محمد ٢٢ ديسمبر ٢٠٢٦): العرض غير المعتمد مايتعرضش للعميل من الأساس.
+    // قبل كده كان في منع على «تم الاتفاق» بس، فالعميل ياخد «تم إرسال عرض السعر» من غير رقم،
+    // والطلب يوصله قبل ما حد يعتمده.
+    if ('status' in out) { const _pv = require('./pricevis').sendBlocked({ approval: apv }, out.status); if (_pv.blocked) throw bad(_pv.message); }
   }
   if (e === 'operations' && !existing && 'status' in out && ['جاري التنفيذ','تم التحميل','في الطريق','تم التسليم','مقفلة مالياً'].includes(String(out.status))) { out.status = ''; }   // 2026-12-11 (EX-000027): النقلة الجديدة تُنشأ بلا حالة حتى يكتمل الاعتماد المزدوج — كان الإنشاء يمنحها «جاري التنفيذ» وهي غير معتمدة
   if (e === 'operations' && existing && !AP.isApproved(existing) && 'status' in out && out.status !== 'ملغاة' && out.status !== existing.status) {   // DEV-302: لا تنفيذ قبل اكتمال الاعتماد (كان «جاري التنفيذ» مستثنى)
@@ -1278,11 +1294,31 @@ async function api(req, res, url) {
   try { if (!res.headersSent) res.setHeader('X-Geo-Status', g.status); } catch (e) {}
   return G.ctx.run({ geo: g, status: g.status, ua: String((req.headers && req.headers['user-agent']) || ''), role: _gu && _gu.role, uid: _gu && _gu.id, user: _gu && _gu.username }, () => apiInner(req, res, url));
 }
+// DOCSCORE-ENFORCE (قرار محمد ٢١٨٠٦٤٤٧٧ — ٢٢ ديسمبر ٢٠٢٦): التوثيق يمنع النقلة والفلوس للناقلين والسواقين.
+// المنع على نقطة الالتزام مش على السجل: تعديل العربية/السواق (ورفع المستند الناقص) لازم يفضل مفتوح،
+// وإلا البوابة بتقفل الباب اللي بيتصلح منه. العملاء خارج المنع (الحد صفر أصلاً = عرض بس).
+// DOCSCORE-ENFORCE: توحيد صياغة رفض إسناد العربية مع بوابة التوثيق — المستند الناقص بالاسم،
+// وطبقة تانية مش تكرار: دي بتفحص وجود مستند بعينه (رخصة/تأمين)، والتانية بتفحص النسبة المرجّحة.
+function truckAssignMsg(tl) { return require('./licgate').assignMsg(tl); }   // DOCSCORE-ENFORCE: الصياغة مكانها licgate.js
+function docGate(kind, code) {
+  const c = String(code == null ? '' : code).trim();
+  if (!c) return;
+  let g = null; try { g = require('./docscore').gate(kind, c); } catch (e) { return; }
+  if (!g || g.ok !== false) return;
+  const min = Number(g.min); if (!(min > 0)) return;
+  const miss = (g.missing || []).join('، ') || 'مستندات مستنية اعتماد';
+  const who = kind === 'trucks' ? 'العربية' : 'السواق';
+  throw new HttpErr(400, 'توثيق ' + who + ' ' + c + ' ' + g.score + '٪ أقل من الحد ' + min + '٪ — الناقص: ' + miss + '. كمّل المستندات الأول.');
+}
+function docGateOp(b, ex) {
+  const pick = (k) => (b && b[k] != null && b[k] !== '' ? b[k] : (ex ? ex[k] : null));
+  docGate('trucks', pick('truck')); docGate('drivers', pick('driver'));
+}
 async function apiInner(req, res, url) {
   const p = url.pathname.replace(/^\/api\//, '').split('/').filter(Boolean).map(decodeURIComponent); const method = req.method;
   const ip = clientIp(req);
   /* L3: بوابة CSRF قبل أي مسار — المسارات اللي بتتبعت قبل الحارس العام كانت بتاخد كتابة بجلسة كوكي من غير الهيدر */
-  if (require('./csrf').blocked(req, method)) throw forbid('طلب غير صالح');
+  if (require('./csrfgate').blocked(req, method)) throw forbid('طلب غير صالح');
   // UJ-AUTH-05 (2026-12-22): حاجز التحقق بقى أول حاجة في الموزّع — قبل أي راوت موديول أو شاشة
   // (كان عند سطر ٢٠٩٠، فموديولات زي التسعير والصرف والصلاحيات كانت بتعدّي قبله). أي راوت حساس جديد محجوز من نفسه.
   { let _vu = null; try { _vu = getUser(req); } catch (e) { _vu = null; }
@@ -1785,7 +1821,7 @@ async function apiInner(req, res, url) {
   if (await require('./pubtrack').apiRoute({ req, res, p, method, send, ip: clientIp(req) })) return;   // تتبع عام: /api/public/track/<رقم التتبع>
   if (await require('./pubtrack').pageRoute({ req, res, p, method, ip: clientIp(req) })) return;        // صفحة التتبع العامة: /t/<رقم التتبع>
   if (p[0] === 'webauthn' && method === 'POST' && /^(?:login-|client-error$)/.test(String(p[1] || ''))) { if (await require('./webauthn').publicRoute({ req, res, p, method, send, readBody, HttpErr, ip, newSession, ckNameFor, SESSION_DAYS, SESSION_DAYS_KNOWN })) return; }   /* 2026-12-12: دخول بالبصمة (passkey) — عام، وكلمة المرور تفضل البديل */
-  if (method !== 'GET' && req.headers['x-requested-with'] !== 'app' && !req.headers['x-api-key'] && !(req.headers['authorization'] && !require('./csrf').cookieSession(req))) throw forbid('طلب غير صالح');   // L3: الهيدر للتوكن بس مش للكوكي — 2026-12-15: الهيدر للكوكي فقط — طلبات مفتاح API ليست بكوكي
+  if (method !== 'GET' && req.headers['x-requested-with'] !== 'app' && !req.headers['x-api-key'] && !(req.headers['authorization'] && !require('./csrfgate').cookieSession(req))) throw forbid('طلب غير صالح');   // L3: الهيدر للتوكن بس مش للكوكي — 2026-12-15: الهيدر للكوكي فقط — طلبات مفتاح API ليست بكوكي
   // بند 453: DEC-051 (الشرط الأصلي) كان بيحصر الدخول بجوجل على إيميل @diziel.app مؤكد ومطابق لحساب موظف واحد.
   // DEC-054 (لاحق لـDEC-051) ألغى شرط النطاق: أي إيميل جوجل مؤكد مسموح بمجرد إنه مسجل صراحة على حساب موظف/مالك واحد
   // بس (قائمة سماح لكل حساب) — بدون اشتراط دومين ولا hd. الشرط التاني تحت (rows.length) هو الحاكم فعليًا؛
@@ -3271,7 +3307,7 @@ const SETTINGS_NOT_SAVED = [];
       if (_ad.length && !_adm) _deny('الإعداد ده لمدير النظام فقط: ' + _ad.join(' · '), 'settings_admin_denied', _ad.join(','));
     }
     {   // 2026-12-14: لا 200 كاذبة — أي مفتاح غير معروف يُرفض باسمه، ولا صف تدقيق ولا رد «نجح» بدون تغيير فعلي
-      const KNOWN = ['ai_staff_block','otp_channel','vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','discount_cap','maint_intervals','equip_kinds','equip_check_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','account_password','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','price_confirm_enforce','data_confirm_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','axle_allow_pct','axle_grace_pct','axle_fine_egp_per_ton','axle_block_pct','axle_susp_single_tons','axle_susp_bogie_tons','axle_default_limit_ton','axleload_gate_mode','axleweigh_gate_mode','credithold_gate_mode','sos_escalate1_seconds','sos_escalate2_seconds','casual_leave_cap','otp_breakglass_until','eta_enabled','ETA_MODE','ETA_DRY_RUN','ETA_LIVE_SEND_CONFIRMED','ETA_SELLER_TRN','ETA_SELLER_NAME','ETA_SELLER_BRANCH_ID','ETA_ACTIVITY_CODE','ETA_SELLER_ADDRESS','gl_approve_limit','install_ledger_mode','insure_policy_gate','pi_insurer','pi_policy_no','pi_exp','sales_enabled','custody_client_ack_mode','custody_client_ack_signer','custody_client_ack_gate','custody_client_ack_decided','truck_photos_required','whatsapp_enabled','eta_receipt_enabled','contract_esign_enabled','insurance_sale_enabled','telematics_enabled','iscore_enabled','wallet_payout_enabled','invoice_factoring_enabled','iscore_cfg','notif_priority','notif_quiet','notif_whatsapp'];   // بند 500: سقف اعتماد ترحيل قيود اليومية (gl.js) — موجود على برود بقيمة افتراضية، الناقص عرضه/تعديله من شاشة الإعدادات   // بند 340 (الموانع): مفتاح طوارئ مؤقت وقت عطل البريد — بديل آمن عن تعطيل staff_login_otp للأبد ؛ بند 465 (فاتورة إلكترونية ETA، وضع sandbox): مفاتيح الإعداد فقط — مفيش سر مكتوب هنا، الأسرار (ETA_CLIENT_ID/SECRET) من خزنة secrets.js
+      const KNOWN = ['ai_staff_block','otp_channel','vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','discount_cap','maint_intervals','equip_kinds','equip_check_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','account_password','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','price_confirm_enforce','data_confirm_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','axle_allow_pct','axle_grace_pct','axle_fine_egp_per_ton','axle_block_pct','axle_susp_single_tons','axle_susp_bogie_tons','axle_default_limit_ton','axleload_gate_mode','axleweigh_gate_mode','credithold_gate_mode','sos_escalate1_seconds','sos_escalate2_seconds','casual_leave_cap','otp_breakglass_until','eta_enabled','ETA_MODE','ETA_DRY_RUN','ETA_LIVE_SEND_CONFIRMED','ETA_SELLER_TRN','ETA_SELLER_NAME','ETA_SELLER_BRANCH_ID','ETA_ACTIVITY_CODE','ETA_SELLER_ADDRESS','gl_approve_limit','install_ledger_mode','insure_policy_gate','pi_insurer','pi_policy_no','pi_exp','sales_enabled','custody_client_ack_mode','custody_client_ack_signer','custody_client_ack_gate','custody_client_ack_decided','truck_photos_required','whatsapp_enabled','eta_receipt_enabled','contract_esign_enabled','insurance_sale_enabled','telematics_enabled','iscore_enabled','wallet_payout_enabled','invoice_factoring_enabled','iscore_cfg','notif_priority','notif_quiet','notif_whatsapp','move_pay_gate_mode','load_pay_gate_mode','payout_gate_mode','payplan_gate_mode'];   // بند 500: سقف اعتماد ترحيل قيود اليومية (gl.js) — موجود على برود بقيمة افتراضية، الناقص عرضه/تعديله من شاشة الإعدادات   // بند 340 (الموانع): مفتاح طوارئ مؤقت وقت عطل البريد — بديل آمن عن تعطيل staff_login_otp للأبد ؛ بند 465 (فاتورة إلكترونية ETA، وضع sandbox): مفاتيح الإعداد فقط — مفيش سر مكتوب هنا، الأسرار (ETA_CLIENT_ID/SECRET) من خزنة secrets.js
       const unknown = Object.keys(b || {}).filter((k) => !KNOWN.includes(k));
       if (unknown.length) { try { D.audit(u.username, 'settings_unknown_key', 'settings', unknown.slice(0, 5).join(','), { keys: unknown }); } catch (e) {} throw bad('مفتاح إعداد غير معروف: ' + unknown.slice(0, 5).join('، ') + ' — لم يتغير أي شيء.'); }
       { const _ns = Object.keys(b || {}).filter((k) => SETTINGS_NOT_SAVED.includes(k)); if (_ns.length) { try { D.audit(u.username, 'settings_not_saved', 'settings', _ns.slice(0, 5).join(','), { keys: _ns }); } catch (e) {} throw bad('الإعداد ده مش بيتحفظ لسه — محتاج كود: ' + _ns.join('، ') + '. مفيش أي حاجة اتغيرت.'); } }
@@ -3405,10 +3441,10 @@ const SETTINGS_NOT_SAVED = [];
         try { D.audit(u.username, 'settings_axle_limits', 'settings', Object.keys(_axCh).join(','), _axCh); } catch (e) { }
       }
     }
-    if (['axleload_gate_mode', 'axleweigh_gate_mode', 'credithold_gate_mode'].some(function (k) { return k in b; })) {   // 2026-12-21 (قرار محمد): وضع البوابة من الإعدادات — off افتراضي، مالك/أدمن بس، وكل تغيير متسجل
+    if (['axleload_gate_mode', 'axleweigh_gate_mode', 'credithold_gate_mode', 'move_pay_gate_mode', 'load_pay_gate_mode', 'payout_gate_mode', 'payplan_gate_mode'].some(function (k) { return k in b; })) {   // ٢٢ ديسمبر: البوابة كانت مفتوحة على ٣ مفاتيح بس، فأي مفتاح تاني كان بيرجع ٢٠٠ من غير حفظ   // 2026-12-21 (قرار محمد): وضع البوابة من الإعدادات — off افتراضي، مالك/أدمن بس، وكل تغيير متسجل
       if (!(require('./itperms').isOwner(u) || u.role === 'admin')) { try { D.audit(u.username, 'axle_gate_mode_denied', 'settings', 'axle_gate_mode', { role: u.role }); } catch (e) { } throw forbid('وضع بوابة الحمولة للمالك أو الأدمن فقط'); }
       const _WM = require('./warngate');
-      for (const k of ['axleload_gate_mode', 'axleweigh_gate_mode', 'credithold_gate_mode']) {
+      for (const k of ['axleload_gate_mode', 'axleweigh_gate_mode', 'credithold_gate_mode', 'move_pay_gate_mode', 'load_pay_gate_mode', 'payout_gate_mode', 'payplan_gate_mode']) {   // twofa_enforce_mode مش هنا: مفرداتها now/grace/deadline   // ٢٢ ديسمبر: بوابات بتقرا إعداد مكنش مسموح بكتابته = بوابة مطفية في المنتج
         if (!(k in b)) continue;
         const v = String(b[k] == null ? '' : b[k]).trim().toLowerCase();
         if (!_WM.MODES.includes(v)) throw bad('وضع البوابة لازم يكون off أو warn أو block — ومفيش أي حاجة اتغيرت.');
@@ -3840,6 +3876,7 @@ const SETTINGS_NOT_SAVED = [];
   }
   if (await POD.serve(p, method, u, req, res, { send, forbid, bad, nf, readBody, M, K })) return true;
   if (p[0] === 'operations' && p[1] && ['settle', 'unsettle'].includes(p[2]) && method === 'POST') {
+    { const _o = D.getRow('operations', p[1]); if (_o) docGateOp(null, _o); }   // DOCSCORE-ENFORCE: فلوس على عربية/سواق تحت الحد = مرفوضة
     const o = K.computeAll().maps.ops.get(p[1]); if (!o) throw nf('العملية غير موجودة'); const b = await readBody(req); stepup(u, b);   // PH-14-F05: اعتماد الصرف
     if (p[2] === 'settle') {
       if (!SC.acctApprove(u)) throw forbid('اعتماد التسوية للمحاسب ومدير الحسابات ومدير النظام فقط');
@@ -3887,7 +3924,8 @@ const SETTINGS_NOT_SAVED = [];
     try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١ مالي)
     if (!SC.moneyBoss(u)) throw forbid('اعتماد القيود لمدير الحسابات ومدير النظام فقط'); const r = D.getRow('ledger', p[1]); if (!r) throw nf('القيد غير موجود'); if (r.void === 'نعم') throw bad('القيد ملغى');
     if (r.review !== 'بانتظار الاعتماد') throw bad('القيد ليس بانتظار اعتماد');
-    if (String(r.created_by || '') === u.username) throw forbid('القيد الذي سجلته بنفسك يجب أن يعتمده شخص آخر (مدير الحسابات أو مدير النظام)');
+    // UJ-RC-SOD (قرار محمد 2026-12-22): فصل المهام منع — نفس القاعدة، منقولة لموديول واحد قابل للاختبار
+    require('./payduty').assertNotSelf(r, u);
     { const _mt = require('./moneytiers').check(u, (r.net != null ? r.net : r.total)); if (!_mt.ok) throw forbid(_mt.msg); }   // 2026-12-18: شرائح الاعتماد المعتمدة من محمد
     const b = await readBody(req); if (p[2] === 'approve') stepup(u, b); const note = String(b.note || b.reason || '').trim().slice(0, 300); if (p[2] === 'reject' && note.length < 3) throw bad('اكتب سبب الرفض');
     if (p[2] === 'approve' && r.operation && (r.type === 'فاتورة عميل' || M.PAY_C.includes(r.type))) { const o = K.computeAll().maps.ops.get(r.operation); if (o && !o._pod) throw bad(`العملية ${o.code} لا تزال بدون إثبات تسليم (POD) مرفوع — لا يمكن اعتماد تحصيل أو خصم من حساب العميل عليها قبل رفعه.`); }   // PH-04: دفاع إضافي وقت الاعتماد، للقيود اللي اتسجلت قبل الحارس ده
@@ -4110,6 +4148,7 @@ const SETTINGS_NOT_SAVED = [];
     // PH-07-F16: عهدة تُسجل مع فتح النقلة في المعاملة نفسها. وإن فشلت العهدة فلا تُفتح النقلة (لا نقلة ولا عهدة معلقة)
     const cust = e === 'operations' && b.custody_new && typeof b.custody_new === 'object' ? b.custody_new : null; if (e === 'operations') delete b.custody_new;
     if (cust && !M.entities.custody.create.includes(u.role)) throw forbid('لا تملك صلاحية تسجيل العهدة');
+    if (e === 'operations') docGateOp(b, null);   // DOCSCORE-ENFORCE: نقلة على عربية/سواق تحت الحد = مرفوضة
     if (e === 'operations' && b && b.offer) {   // 2026-12-10: لا نقلة على عرض لم يُتفق عليه بعد
       const _of = K.computeAll().maps.off.get(String(b.offer)); if (!_of) throw bad('العرض غير موجود.');
       if (String(_of.status) !== 'تم الاتفاق' && String(_of.source || '') !== 'api') throw bad('لا يمكن فتح نقلة على عرض حالته «' + _of.status + '» — العرض لازم يكون «تم الاتفاق» الأول.');
@@ -4186,6 +4225,7 @@ const SETTINGS_NOT_SAVED = [];
     } else { if (!ex || hideRow(ex)) throw nf(); b = await readBody(req); }
     let conv = null; if (e === 'leads' && b.stage === 'تم الفوز' && !ex.client) { if (!M.entities.parties.create.includes(u.role)) throw forbid('تحويل العميل المحتمل لعميل محتاج صلاحية تسجيل العملاء'); if (ex.stage === 'مفقودة' && !('stage' in b)) throw bad('غيّر المرحلة أولاً'); conv = ['عميل مباشر', 'عميل باطن'].includes(b.client_type) ? b.client_type : 'عميل مباشر'; delete b.stage; }   // التحويل لعميل تلقائي لما المرحلة تبقى (تم الفوز)
     { const _ig = require('./fieldgate').ignoredWrites((M.entities[e] || {}).fields, b, ex); if (_ig.length) throw bad(`الحقل «${_ig[0].l}» بيتحسب جوه النظام ومش بيتعدل من الواجهة${_ig.length > 1 ? ' (+' + (_ig.length - 1) + ' حقل تاني)' : ''} — مفيش حفظ.`); }   // 2026-12-21 (قرار محمد): راوت مايحفظش مايقولش «تم»
+    if (e === 'operations') docGateOp(b, ex);   // DOCSCORE-ENFORCE: إسناد عربية/سواق تحت الحد = مرفوض
     delete b.client_type; const { out, after } = prepare(e, b, u, ex);
     const patch = {}; for (const k of Object.keys(out)) if (String(ex[k] ?? '') !== String(out[k] ?? '')) patch[k] = out[k];
     if (e === 'offers') { const _ct = require('./creditterms').guardPatch(u, patch); if (_ct) throw new HttpErr(_ct.status || 403, _ct.message); }   // بند ٤١٣: الآجل والقسط بصلاحية credit_terms للستاف بس
@@ -4286,7 +4326,15 @@ function tileCsp() {   // p54h46: مزود الخرائط من إعدادات ا
 const webappCsp = () => "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' blob: https://fonts.gstatic.com " + tileCsp() + "; img-src 'self' data: blob: " + tileCsp() + "; worker-src 'self' blob:";
 // رقم نسخة الأصول (app.js / style.css / sw.js) يتولّد تلقائيًا من محتوى الملفات: أي نشر جديد يغيّر الرقم فالمتصفح لا يقدر أن يبقى على النسخة القديمة. يُستخدم في روابط الأصول وفي /api/version.
 // 2026-12-21: دليل النسخة — sha الجيت من شجرة النشر.
-const BUILD_SHA = (() => { try { return String(require('node:child_process').execSync('git rev-parse HEAD', { cwd: __dirname, timeout: 2000 })).trim().slice(0, 10); } catch (e) { return null; } })();
+const BUILD_SHA = (() => {
+  // 2026-12-22: برود بيتنشر بملفات من غير .git، فـgit rev-parse بيرجع null ونفقد مصدر الحقيقة الوحيد.
+  //   الترتيب مقصود: git أولًا (الأدق)، وبعده .deployed_commit (اللي المفروض سكربت النشر يكتبه)،
+  //   و.deployed_sha آخر خيار لأنه أثبت إنه بيكدب (فضل 6b9c387b بعد نشرة 6b4d42c0).
+  const fs2 = require('node:fs'); const path2 = require('node:path');
+  const rd = (p) => { try { const v = String(fs2.readFileSync(p, 'utf8')).trim(); return v ? v.slice(0, 10) : null; } catch (e) { return null; } };
+  try { const g = String(require('node:child_process').execSync('git rev-parse HEAD', { cwd: __dirname, timeout: 2000 })).trim(); if (g) return g.slice(0, 10); } catch (e) {}
+  return rd(path2.join(__dirname, 'hbuilds', '.deployed_commit')) || rd(path2.join(__dirname, 'hbuilds', '.deployed_sha')) || null;
+})();
 const assetV = (() => { let v = null, done = false; return () => {
   if (done) return v; done = true;
   // 2026-12-14 (قرار محمد عبر main): البصمة تُحسب من محتوى الملفات الفعلي على القرص، وليس من release-files.json —
@@ -4297,7 +4345,7 @@ const assetV = (() => { let v = null, done = false; return () => {
     const m = JSON.parse(fs.readFileSync(path.join(__dirname, 'release-files.json'), 'utf8')); const h = m.hashes || {}; const files = Object.keys(h).sort();
     if (files.length) { v = _c.createHash('sha1').update(files.map((f) => f + ':' + (_h(f) || h[f] || '')).join('|')).digest('hex').slice(0, 10); return v; }
   } catch {}
-  try { v = _c.createHash('sha1').update(['app.js', 'style.css', 'sw.js'].map((n) => _h(path.join('public', n)) || '').join('|')).digest('hex').slice(0, 10); return v; } catch { return null; }
+  try { v = _c.createHash('sha1').update(['app.js', 'style.css'].map((n) => _h(path.join('public', n)) || '').concat([_h(path.join('templates', 'sw.js')) || '']).join('|')).digest('hex').slice(0, 10); return v; } catch { return null; }
 }; })();
 // بند ٤٧ (محور ١): ملفات النقطة (.htaccess وأخواتها) ونسخ -backup لا تُقدَّم. .well-known مستثنى.
 function hiddenPath(req, res, url) {
@@ -4317,6 +4365,9 @@ function internalPath(req, res, url) {
 function serveStatic(req, res, url) {
   if (hiddenPath(req, res, url) || internalPath(req, res, url)) return;
   let pth = url.pathname; const seg = pth.split('/')[1];
+  // PROD-TRAILING-SLASH (2026-12-22): /privacy/ و/how-we-work/ و/partners/ كانوا ٤٠٤ بينما /terms/ ٢٠٠.
+  // بنطبّع المسار هنا مرة واحدة — أي مسار نضيف بينتهي بسلاش وله ملف .html بيتعامل زي نسخته من غير سلاش.
+  try { pth = require('./trailingslash').normalize(pth, (rel) => fs.existsSync(path.join(PUB, rel)) || fs.existsSync(path.join(__dirname, 'templates', 'legal', rel))); } catch (e) {}
   // 2026-12-16: أسماء ملفات التطبيقات القديمة فيها '+' قبل رقم البيلد، وأي طرف في السكة
   //   يحوّله %2B فيرجع 404 على الموبايل. الأسماء الجديدة بـ'-'، والقديم يرجع يعمل من
   // الملف نفسه (alias) — لا نسخ ولا rename.
@@ -4392,16 +4443,17 @@ function serveStatic(req, res, url) {
   // بند 169: صفحة الشروط الحقيقية (public/terms.html) بدل الصفحة المولّدة للـSEO —
   // والـnoindex مقصود لحد مراجعة المحامي المصري للنص (إصدار ٢).
   // FND-04 (2026-12-22): صفحة الشروط كانت بتتبعت خام، فـ__ADDR__ كان بيظهر حرفيًا في الفوتر.
-  const addrFill = (htm) => { try { return require('./legaladdr').fill(htm, (D.getSettings() || {}).company_address); } catch (e) { return htm; } };   // UJ-LEGAL-ADDR-01: الاستبدال في legaladdr.js — كل مسار قانوني بيعدّي منه
+  const addrFill = (htm) => { try { const _s = D.getSettings() || {}; return require('./legaladdr').fill(htm, _s.company_address, _s.company_phone); } catch (e) { return htm; } };
+  const LEGAL_DIR = path.join(__dirname, 'templates', 'legal');   // PROD-STATIC-LEGAL-BYPASS (2026-12-22): قوالب القانون بره الجذر الاستاتيكي   // UJ-LEGAL-ADDR-01: الاستبدال في legaladdr.js — كل مسار قانوني بيعدّي منه
   if (req.method === 'GET' && (pth === '/terms' || pth === '/terms/')) {
-    const ft = path.join(__dirname, 'public', 'terms.html');
+    const ft = path.join(LEGAL_DIR, 'terms.html');   // PROD-STATIC-LEGAL-BYPASS
     if (fs.existsSync(ft)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' })); return res.end(addrFill(fs.readFileSync(ft, 'utf8'))); }
   }
   // UJ-SEO-10 (2026-12-22): /privacy/ar و/terms/ar كانوا 404 على الداشبورد (والمتاجر بتطلب روابط ثابتة).
   // النسخة العربية هي نفس ملف /privacy و/terms، والـcanonical على الدومين العام diziel.com.
   { const _lg = { '/privacy/ar': ['privacy.html', 'https://diziel.com/privacy/', 1], '/terms/ar': ['terms.html', 'https://diziel.com/terms/', 0], '/privacy/en': ['en/privacy.html', 'https://diziel.com/privacy/en/', 1] }[(pth.replace(/\/+$/, '') || '/')];
     if (req.method === 'GET' && _lg) {
-      const _fp = path.join(__dirname, 'public', _lg[0]);
+      const _fp = (() => { const _a = path.join(LEGAL_DIR, _lg[0]); return fs.existsSync(_a) ? _a : path.join(__dirname, 'public', _lg[0]); })();   // PROD-STATIC-LEGAL-BYPASS
       if (fs.existsSync(_fp)) {
         let _h = addrFill(fs.readFileSync(_fp, 'utf8'));
         const _c = '<link rel="canonical" href="' + _lg[1] + '">';
@@ -4421,7 +4473,7 @@ function serveStatic(req, res, url) {
   };
   const cleanPth = pth.replace(/\/+$/, '') || '/';
   if (req.method === 'GET' && (cleanPth === '/account-deletion' || cleanPth === '/account-deletion-en')) {   // 2026-12-14 (متطلب Google Play): رابط نضيف لصفحة حذف الحساب
-    const fdel = path.join(__dirname, 'public', cleanPth === '/account-deletion-en' ? 'account-deletion-en.html' : 'account-deletion.html');
+    const fdel = (() => { const _n = cleanPth === '/account-deletion-en' ? 'account-deletion-en.html' : 'account-deletion.html'; const _a = path.join(LEGAL_DIR, _n); return fs.existsSync(_a) ? _a : path.join(__dirname, 'public', _n); })();   // PROD-STATIC-LEGAL-BYPASS
     if (fs.existsSync(fdel)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'index, follow' })); return res.end(addrFill(fs.readFileSync(fdel, 'utf8'))); }   // UJ-LEGAL-ADDR-01: كان بيبعت الملف خام فـ__ADDR__ ظهر حرفيًا على صفحة حية
   }
   if (req.method === 'GET' && cleanPth === '/download') { try { const PL = require('./pubs').pickLang(req); const _dlLang = PL.fresh ? 'ar' : PL.lang; let H = require('./apkpage').page(_dlLang, req); const _dlBase = SEO.baseOf(req); const _dlCanon = '<link rel="canonical" href="' + _dlBase + '/download">'; H = H.indexOf('rel="canonical"') >= 0 ? H.replace(/<link rel="canonical"[^>]*>/, _dlCanon) : H.replace('</head>', _dlCanon + '\n</head>'); const hd = Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Vary': 'Cookie' }); if (PL.setCookie) hd['Set-Cookie'] = PL.setCookie; res.writeHead(200, hd); return res.end(H); } catch (e) { console.error('apkpage:', e && e.message); res.writeHead(503, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' })); return res.end(require('./htmlmsg').msgPage(req, { titleAr: 'صفحة التحميل مش متاحة دلوقتي', titleEn: 'Download page unavailable', bodyAr: 'جرّب تاني بعد شوية. لو استمرت المشكلة، التطبيقات متاحة على جوجل بلاي.', bodyEn: 'Try again in a moment. If it keeps happening, the apps are on Google Play.' })); } }   // 2026-12-14: صفحة تحميل التطبيقات — إنجليزي افتراضي وعربي بزرار
@@ -4492,12 +4544,22 @@ function serveStatic(req, res, url) {
         return res.end(msgPage(req, { titleAr: 'محتاج تسجيل دخول', titleEn: 'Sign in required', bodyAr: 'سجّل الدخول الأول.', bodyEn: 'Please sign in first.' }));
       }
     } }
+  // PROD-STATIC-LEGAL-BYPASS (2026-12-22): سيرفر الويب بيخدم أي ملف موجود تحت public/ من الديسك قبل ما
+  // الطلب يوصل لـNode (دليل: /privacy.html بيرجع بـetag/last-modified ومن غير رؤوس Node، بينما /privacy
+  // بيرجع بـx-frame-options). فطلبات /.html المباشرة كانت بتاخد الملف خام — والفرع اللي تحت (f === '/privacy.html')
+  // كان كود ميت على الإنتاج. الملفات اتنقلت لـtemplates/legal (بره الجذر الاستاتيكي) والمسار العام زي ما هو.
+  { const _LF = { '/terms.html': 'terms.html', '/privacy.html': 'privacy.html', '/account-deletion.html': 'account-deletion.html' }[f];
+    if (_LF && req.method === 'GET') {
+      const _lp = path.join(LEGAL_DIR, _LF);
+      if (fs.existsSync(_lp)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' })); return res.end(addrFill(fs.readFileSync(_lp, 'utf8'))); }
+    } }
   if (!full.startsWith(PUB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
     // 2026-12-18 (بند ٤٠٤، أمر main): مسار مش موجود = 404 حقيقية بصفحة عربية، مش صفحة تانية ومش نص إنجليزي.
     // أي مسار بامتداد ملف (.js/.css/.png...) بيرجع نص قصير زي ما كان — الصفحة للطلبات اللي بتستقبل HTML بس.
     const _wantsHtml = /text\/html/i.test(String(req.headers.accept || '')) || !/\.[a-z0-9]{1,6}$/i.test(pth);
     if (_wantsHtml && req.method === 'GET') { const _nf = path.join(PUB, '404.html'); if (fs.existsSync(_nf)) { res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' })); return res.end(fs.readFileSync(_nf)); } }
     res.writeHead(404); return res.end('Not found'); }
+  // PROD-STATIC-LEGAL-BYPASS: الـ٣ ملفات اللي اتنقلت بقت بتتخدم من الفرع اللي فوق؛ الشرط ده بيفضل لـaccount-deletion-en.html (لسه في public ومفيهوش placeholders).
   if (f === '/privacy.html' || f === '/terms.html' || f === '/account-deletion.html' || f === '/account-deletion-en.html') {
     // 2026-12-17 (أمر main): العنوان من الإعدادات company_address — وإن كان فارغًا فلا عنوان على الإطلاق بدل عنوان قديم مطبوع.
     try {
@@ -4510,7 +4572,9 @@ function serveStatic(req, res, url) {
     } catch (e) { }
   }
   if (f === '/sw.js') {   // اسم كاش عامل الخدمة يتغيّر مع كل نشر: يمنع تقديم أصول قديمة (بلوك أبيض في الدارك مود)
-    const swSrc = fs.readFileSync(full, 'utf8').replace(/ops-shell-[a-z0-9]+/, 'ops-shell-' + (assetV() || 'dev'));
+    // PROD-STATIC-BYPASS-SW-INDEX: الملف في templates/sw.js (كان في public فالسيرفر الاستاتيكي بيخدمه خام قبل
+    // Node) والاسم بيتحسب من محتواه عبر swcache.js — مش من assetV (الريجيكس القديم ماكانش بيطابق السورس).
+    const swSrc = require('./swcache').render(fs.readFileSync(path.join(__dirname, 'templates', 'sw.js'), 'utf8'));
     res.writeHead(200, Object.assign(SEC(driver), { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' }));
     return res.end(swSrc);
   }
@@ -4574,17 +4638,21 @@ function servePreview(req, res, url, dir) {
   let rel = ''; try { rel = decodeURIComponent(url.pathname.replace(/^\/(?:site-preview(?:-v1)?|guide|preview)\/?/, '')); } catch (e) {}
   // 2026-12-18: المسار اللي بينتهي بسلاش (مثل /site-preview/v2/) كان بيرجع 404 لأن path.join بيطلّع مجلد.
   if (rel && rel.endsWith('/')) rel += 'index.html';
-  const f = path.normalize(path.join(base, rel || 'index.html'));
-  if (f !== base && !f.startsWith(base + path.sep)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('403'); }
+  // PROD-STATIC-LEGAL-BYPASS: نسخ الخصوصية/حذف الحساب في المعاينات اتنقلت لـtemplates/legal/preview/<dir>/
+  // لأن السيرفر الاستاتيكي كان بيخدمها خام من public/ قبل ما fill تشتغل.
+  const _legalRel = /^(privacy|account-deletion)\/index\.html$/.test(String(rel || 'index.html'));
+  const root = _legalRel ? path.join(LEGAL_DIR, 'preview', dir || 'site-preview') : base;
+  const f = path.normalize(path.join(root, rel || 'index.html'));
+  if (f !== root && !f.startsWith(root + path.sep)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('403'); }
   const T = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.mp4': 'video/mp4', '.webm': 'video/webm', '.pmtiles': 'application/octet-stream' };
   fs.readFile(f, (e, buf) => {
     if (e) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('404'); }
     // بند (الموانع — متابعة لأمر main 2026-12-17 على privacy.html/account-deletion.html): نسخ /site-preview و/site-preview-v1
-    // للخصوصية وحذف الحساب كانت ملفات ثابتة قديمة فيها العنوان القديم ("٦٦ شارع جامعة الدول العربية") مطبوع حرفيًا،
+    // للخصوصية وحذف الحساب كانت ملفات ثابتة قديمة فيها العنوان القديم المطبوع مطبوع حرفيًا،
     // وبتتسلم للعامة من غير بوابة (pvExempt). نفس منطق الاستبدال الديناميكي بتاع الصفحات الحقيقية اتطبق هنا كمان.
-    if (/\/(privacy|account-deletion)\/index\.html$/.test(f)) {
+    if (_legalRel) {
       try {
-        const htm = require('./legaladdr').fill(buf.toString('utf8'), (D.getSettings() || {}).company_address);   // UJ-LEGAL-ADDR-01: servePreview بره نطاق addrFill — نفس الدالة من الموديول
+        const _s2 = D.getSettings() || {}; const htm = require('./legaladdr').fill(buf.toString('utf8'), _s2.company_address, _s2.company_phone);   // UJ-LEGAL-ADDR-01: servePreview بره نطاق addrFill — نفس الدالة من الموديول
 
 
 
@@ -4873,6 +4941,26 @@ async function handle(req, res) {
 }
 const server = http.createServer(handle);
 let _bgStarted = false;   // D38-fix: التعريف قبل أي نداء (كان بيوقع التشغيل المباشر)
+// 2026-12-22 (أداء أول طلب): التسخين كان جوه `if (require.main === module)` — وعلى Hostinger المدخل هو
+// hostinger-test.js، يعني require.main مش الملف ده، فالتسخين **عمره ما اشتغل على برود**:
+// أول طلب بيدفع تحميل ٣٠ موديول + computeAll (كل جداول النظام في الذاكرة). نفس عيب collect.start الميت.
+// دلوقتي التسخين دالة على مستوى الموديول، بتتنفذ مع تحميل السيرفر زي startBackground بالظبط.
+let _warmStarted = false;
+function warmStart() {
+  if (_warmStarted || process.env.DZ_NO_MODULE_WARM === '1') return; _warmStarted = true;
+  global.__dzWarm = { scheduled: true, at: Date.now() };
+  setTimeout(() => {
+    const t0 = Date.now(); const mods = ['compute', 'kpi', 'statements', 'axleload', 'invoices', 'offers', 'operations', 'tasks',
+      'documents', 'health', 'guide', 'capacity', 'csdesk', 'sop', 'collect', 'deficit', 'appapi', 'agent', 'notify',
+      'activity', 'followups', 'moneydocs', 'parties', 'trucks', 'drivers', 'leads', 'ledger', 'expenses', 'employees', 'demo'];
+    let ok = 0; for (const m of mods) { try { require('./' + m); ok++; } catch (e) { } }
+    const tC = Date.now(); try { K.computeAll(); } catch (e) { }
+    global.__dzWarm = { scheduled: true, modules: ok, total: mods.length, computeAllMs: Date.now() - tC, totalMs: Date.now() - t0, at: Date.now() };
+    try { console.log('[warmup] modules ' + ok + '/' + mods.length + ' · computeAll · ' + (Date.now() - t0) + 'ms'); } catch (e) { }
+  }, 1200).unref();
+  { let warmV = 0; const warm = () => { try { const v = D.getVersion(); if (v !== warmV) { K.computeAll(); warmV = v; } } catch (e) { /* التسخين اختياري */ } }; setTimeout(zprewarm, 200); setTimeout(warm, 1500).unref(); let lastV = -1, still = 0; setInterval(() => { try { const v = D.getVersion(); if (v !== lastV) { lastV = v; still = 0; return; } if (++still === 1 && v !== warmV) warm(); } catch {} }, 3000).unref(); }   // التسخين بعد ما التشغيل يهدى، ومش كل 5 ثواني أثناء الكتابة
+}
+
 if (require.main === module) {
   require('./procsafe').install({ dir: D.DATA_DIR });   // 2026-12-18: أي انقطاع يتسجل في api-errors.log قبل الخروج
   const pw = D.ensureAdmin(); require('./hr').backfill();   // لكل مستخدم موظف
@@ -4888,15 +4976,6 @@ if (require.main === module) {
   // ليه: أول /api/home بارد كان بيدفع ~9-12 ثانية، وأغلبها تحميل كسول لـ341 موديول جوه الطلب.
   // LiteSpeed بيعيد تشغيل التطبيق بعد 5 دقايق خمول، فالتكلفة دي كان أول مستخدم بيدفعها.
   // التسخين بعد listen؛ أي فشل في موديول مش بيوقف التشغيل ومش بيغيّر أي رقم.
-  if (process.env.DZ_NO_MODULE_WARM !== '1') setTimeout(() => {
-    const t0 = Date.now(); const mods = ['compute', 'kpi', 'statements', 'axleload', 'invoices', 'offers', 'operations', 'tasks',
-      'documents', 'health', 'guide', 'capacity', 'csdesk', 'sop', 'collect', 'deficit', 'appapi', 'agent', 'notify',
-      'activity', 'followups', 'moneydocs', 'parties', 'trucks', 'drivers', 'leads', 'ledger', 'expenses', 'employees', 'demo'];
-    let ok = 0; for (const m of mods) { try { require('./' + m); ok++; } catch (e) { } }
-    try { K.computeAll(); } catch (e) { }
-    try { console.log('[warmup] modules ' + ok + '/' + mods.length + ' · computeAll · ' + (Date.now() - t0) + 'ms'); } catch (e) { }
-  }, 1200).unref();
-  { let warmV = 0; const warm = () => { try { const v = D.getVersion(); if (v !== warmV) { K.computeAll(); warmV = v; } } catch (e) { /* التسخين اختياري */ } }; setTimeout(zprewarm, 200); setTimeout(warm, 1500).unref(); let lastV = -1, still = 0; setInterval(() => { try { const v = D.getVersion(); if (v !== lastV) { lastV = v; still = 0; return; } if (++still === 1 && v !== warmV) warm(); } catch {} }, 3000).unref(); }   // التسخين بعد ما التشغيل يهدى، ومش كل 5 ثواني أثناء الكتابة
   startBackground();   // تذكيرات النشاطات والأتمتة وبوتات تليجرام (الموردين، المستشار الشخصي، الشات الشخصي) كل دقيقة
   const stop = () => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000); }; process.on('SIGTERM', stop); process.on('SIGINT', stop);
 }
@@ -4940,6 +5019,8 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { log
     try { require(m).start(); log(n + ': started'); } catch (e) { log(n + ' ERR ' + e.message); console.error('bg ' + n, e.message); }
   }
   try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
+  /* UJ-SCORE-02 (٢٢ ديسمبر ٢٠٢٦): sweep كان مبني ومش موصول — نوع الإشعار sweep في notiftypes كان بيظهر وعمره ما اتبعت. التكرار محكوم بـdocscore_sweep (إشعار واحد لكل مستند في اليوم). */
+  try { const _dsRun = () => { try { const r = require('./docscore').sweep(); if (r && r.notified) log('docscore sweep: ' + r.notified); } catch (e) { log('docscore sweep ERR ' + (e && e.message)); } }; setTimeout(_dsRun, 90 * 1000).unref(); setInterval(_dsRun, 6 * 3600 * 1000).unref(); log('docscore sweep: timer'); } catch (e) { log('docscore sweep ERR ' + e.message); }
   // TG-06: ملخص الموافقات المعلقة كل ساعة على غرفة التحكم
   try { setInterval(() => { require('./ops/approvalsdigest').tick().catch(() => {}); }, 60 * 60 * 1000).unref(); log('approvalsdigest: timer'); } catch (e) { log('approvalsdigest ERR ' + e.message); }
   // التقرير اليومي بدل الوكيل اليومي (قرار main ٢٢ ديسمبر) — ٨ الصبح بتوقيت القاهرة، ومقفول على التيست
@@ -4966,6 +5047,7 @@ try { setInterval(() => { try { const _q = require('./quotaguard').tick(); if (_
   try { const _clm = () => { try { const r = require('./claimstore').alertOverdue(); if (r && r.alerted) log('claims deadline alerted ' + r.codes.join(',')); } catch (e) { log('claims sweep ERR ' + e.message); } }; setTimeout(_clm, 45000).unref(); setInterval(_clm, 1800000).unref(); log('claimstore: timer'); } catch (e) { log('claimstore ERR ' + e.message); }
   try { const _sos = () => { try { const r = require('./drvsos').sweep(); if (r.stage1.length || r.stage2.length || r.stale.length) log('sos sweep ' + JSON.stringify(r)); } catch (e) { log('sos sweep ERR ' + e.message); } }; setTimeout(_sos, 20000).unref(); setInterval(_sos, 60000).unref(); log('drvsos: timer'); } catch (e) { log('drvsos ERR ' + e.message); }
 }
+warmStart();   // تسخين الموديولات وcomputeAll — لكل مدخل، مش require.main بس
 if (process.env.DZ_STAGING_NO_JOBS !== '1') startBackground();
 module.exports = { server, wrongApp };   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
 

@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS document_access_log (
  id INTEGER PRIMARY KEY AUTOINCREMENT, request_id INTEGER, user_id INTEGER NOT NULL, role TEXT NOT NULL,
  attachment_id INTEGER, owner_ref TEXT, action TEXT NOT NULL, platform TEXT, ip TEXT,
  ts TEXT NOT NULL DEFAULT (datetime('now')));
-CREATE TABLE IF NOT EXISTS client_contracts(id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT, from_place TEXT, to_place TEXT, status TEXT, price REAL, price_cur TEXT, price_basis TEXT, total_price REAL, contract_no TEXT, valid_until TEXT, price_at TEXT, price_note TEXT, ops_terms TEXT, ins_type TEXT, cargo_value REAL, ins_rate REAL, ins_premium REAL, price_by TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS client_contracts(id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT, kind TEXT, from_place TEXT, to_place TEXT, status TEXT, price REAL, price_cur TEXT, price_basis TEXT, total_price REAL, contract_no TEXT, valid_until TEXT, price_at TEXT, price_note TEXT, ops_terms TEXT, ins_type TEXT, cargo_value REAL, ins_rate REAL, ins_premium REAL, price_by TEXT, created_at TEXT);
 `);
 const NT = require(path.join(ROOT, 'notify'));
 const ACL = require(path.join(ROOT, 'docacl'));
@@ -145,14 +145,14 @@ const callViewer = async (u, id) => {
   ok(a1 === 1 && a2 === 1, 'UJ-NOTIF-06 · طلبين كود ورا بعض = إشعارين للتنبيه الأمني', JSON.stringify({ a1, a2 }));
 
   // ================= UJ-CT-03 / UJ-NOTIF-06 — كود توقيع جديد لكل طلب =================
-  try { D.db.exec(`CREATE TABLE IF NOT EXISTS client_contracts(id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT, from_place TEXT, to_place TEXT, status TEXT, price REAL, price_cur TEXT, price_basis TEXT, total_price REAL, contract_no TEXT, valid_until TEXT, price_at TEXT, price_note TEXT, ops_terms TEXT, ins_type TEXT, cargo_value REAL, ins_rate REAL, ins_premium REAL, price_by TEXT, created_at TEXT)`); } catch (e) { }
+  try { D.db.exec(`CREATE TABLE IF NOT EXISTS client_contracts(id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT, kind TEXT, from_place TEXT, to_place TEXT, status TEXT, price REAL, price_cur TEXT, price_basis TEXT, total_price REAL, contract_no TEXT, valid_until TEXT, price_at TEXT, price_note TEXT, ops_terms TEXT, ins_type TEXT, cargo_value REAL, ins_rate REAL, ins_premium REAL, price_by TEXT, created_at TEXT)`); } catch (e) { }
   CS.ensure();
   D.db.prepare('INSERT INTO parties(code,name,type,status,created_at) VALUES(?,?,?,?,?)').run('C-CT2', 'عميل عقد ٢', 'عميل', 'نشط', now);
   const uClient = Number(D.db.prepare("INSERT INTO users(username,name,role,salt,hash,active,party,created_at) VALUES(?,?,?,?,?,1,?,?)").run('cct2', 'العميل التاني', 'portal', 's', 'h', 'C-CT2', now).lastInsertRowid);
   const client = { id: uClient, username: 'cct2', role: 'portal', party: 'C-CT2' };
   D.setSetting('contract_sign', { code_ttl_min: 10 });
-  const cid = Number(D.db.prepare(`INSERT INTO client_contracts(party_code,from_place,to_place,status,price,price_cur,price_basis,total_price,contract_no,created_at)
-    VALUES(?,?,?,?,?,?,?,?,?,?)`).run('C-CT2', 'القاهرة', 'أسوان', 'بانتظار العميل', 15000, 'EGP', 'trip', 15000, 'CTR-2026-9X', now).lastInsertRowid);
+  const cid = Number(D.db.prepare(`INSERT INTO client_contracts(party_code,kind,from_place,to_place,status,price,price_cur,price_basis,total_price,contract_no,created_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run('C-CT2', 'trip', 'القاهرة', 'أسوان', 'بانتظار العميل', 15000, 'EGP', 'trip', 15000, 'CTR-2026-9X', now).lastInsertRowid);
 
   const s1 = CS.start(cid, client, {});
   const n1 = D.db.prepare('SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uClient);

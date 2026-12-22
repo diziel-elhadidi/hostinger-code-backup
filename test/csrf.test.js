@@ -3,7 +3,7 @@
 //  • وحدة: أي كتابة راكبة على كوكي جلسة لازم هيدر الواجهة أو مفتاح API — وAuthorization مش استثناء مع كوكي.
 //  • HTTP: البوابة متوصّلة فعلاً في أول apiInner (مش دالة معرّفة ومحدش بيناديها).
 const assert = require('node:assert/strict');
-const CS = require('../csrf');
+const CS = require('../csrfgate');
 const H = require('./_evharness').boot('csrf');
 
 const r = (headers, method) => ({ headers: headers || {}, method: method || 'POST' });
@@ -20,8 +20,8 @@ try {
   assert.equal(CS.blocked(r({ cookie: 'sid=abc' }, 'GET')), false, 'القراءة مش بتتوقف');
   assert.equal(CS.blocked(r({ cookie: 'sid=abc' }, 'DELETE')), true, 'باقي طرق الكتابة مغطاة');
   assert.equal(CS.blocked({ headers: {} }), false, 'طلب من غير هيدرز مابيكسرش');
-  H.ok('وحدة csrf.js: ١٢ فحص', true);
-} catch (e) { H.ok('وحدة csrf.js: ١٢ فحص', false, e.message); }
+  H.ok('وحدة csrfgate.js: ١٢ فحص', true);
+} catch (e) { H.ok('وحدة csrfgate.js: ١٢ فحص', false, e.message); }
 
 (async () => {
   const u = H.user('qa-csrf', 'operations', { email_verified: 1 });

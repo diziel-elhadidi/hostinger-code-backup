@@ -77,20 +77,24 @@ function performance(partnerCode, month, cur) {
   if (!party) return { party: null, trips: 0, revenue: 0, margin: 0, by_month: [], note: 'مفيش طرف مرتبط بالشريك — اربطه من شاشة الشركاء عشان الأداء يتحسب.' };
   const b = monthBounds(month);
   const c = K.computeAll();
-  const rows = (c.R.operations || []).filter((o) => !K.TEST_FLAG(o) && (String(o.client || '') === party || String(o.supplier || '') === party));
+  // قرار main ٢٢ ديسمبر ٢٠٢٦: كشوف الشريك بتتفلتر بالحالة المحاسبية، مش بالموافقة الإدارية.
+  // cinv/sinv بيتصفّروا لحد الاعتماد (compute.js:408 _due) — فالهامش هنا من o.margin
+  // (سعر العميل - سعر المورد، محسوب لكل نقلة مالية)، والملغاة مستبعدة.
+  const rows = (c.R.operations || []).filter((o) => !K.TEST_FLAG(o) && String(o.status || '') !== 'ملغاة' && (String(o.client || '') === party || String(o.supplier || '') === party));
+  const marginOf = (o) => (o.margin != null ? num(o.margin) : r2(num(o.client_price) - num(o.supplier_price)));
   const inMonth = rows.filter((o) => { const d = String(o.start_date || o.date || '').slice(0, 7); return d === month; });
   const sum = (arr, f) => r2(arr.reduce((s, o) => s + num(o[f]), 0));
   const by = new Map();
   for (const o of rows) {
     const m = String(o.start_date || o.date || '').slice(0, 7); if (!m) continue;
     const t = by.get(m) || { month: m, trips: 0, revenue: 0, margin: 0 };
-    t.trips++; t.revenue = r2(t.revenue + num(o.cinv)); t.margin = r2(t.margin + num(o.cinv) - num(o.sinv));
+    t.trips++; t.revenue = r2(t.revenue + num(o.cinv)); t.margin = r2(t.margin + marginOf(o));
     by.set(m, t);
   }
   return {
     party, cur: cur || K.BASE, period: month, from: b.from, to: b.to,
-    trips: inMonth.length, revenue: sum(inMonth, 'cinv'), margin: r2(sum(inMonth, 'cinv') - sum(inMonth, 'sinv')),
-    all_time: { trips: rows.length, revenue: sum(rows, 'cinv'), margin: r2(sum(rows, 'cinv') - sum(rows, 'sinv')) },
+    trips: inMonth.length, revenue: sum(inMonth, 'cinv'), margin: r2(inMonth.reduce((s2, o) => s2 + marginOf(o), 0)),
+    all_time: { trips: rows.length, revenue: sum(rows, 'cinv'), margin: r2(rows.reduce((s2, o) => s2 + marginOf(o), 0)) },
     by_month: [...by.values()].sort((a, b2) => a.month.localeCompare(b2.month)).slice(-12),
   };
 }

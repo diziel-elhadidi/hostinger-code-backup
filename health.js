@@ -5,7 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const CACHE_MS = 15000;   // الإندبوينت عام: النتيجة تُمسك 15 ثانية حتى لا يُغرق أحد السيرفر بنداءات
+const CACHE_MS = 1000;   // الإندبوينت عام: النتيجة تُمسك 15 ثانية حتى لا يُغرق أحد السيرفر بنداءات
 const TH = {
   disk_warn_pct: 20, disk_down_pct: 10,
   mem_warn_pct: 15, mem_down_pct: 8,
@@ -190,7 +190,11 @@ function serve(ctx) {
   const d = cache.data, st = Object.values(d.checks).map((c) => c.status);
   const status = st.indexOf('down') >= 0 ? 'down' : (st.indexOf('warn') >= 0 ? 'degraded' : 'ok');
   const full = !!(ctx.url && ctx.url.searchParams.get('full') === '1' && ctx.adminOf && ctx.adminOf());
-  const out = { ok: status !== 'down', status, sha: BUILD_SHA ? BUILD_SHA.slice(0, 10) : null, ts: new Date(d.at).toISOString(), cache_age_ms: Math.max(0, now - d.at), checks: {} };
+  /* ٢٢ ديسمبر ٢٠٢٦: الحالة لازم تتقري من صحة مش من ذكرى — كاش ثانية واحدة، وسبب لكل degraded، ووقت الإقلاع. */
+  const _up = Math.round(process.uptime());
+  const out = { ok: status !== 'down', status, sha: BUILD_SHA ? BUILD_SHA.slice(0, 10) : null, ts: new Date(d.at).toISOString(), cache_age_ms: Math.max(0, now - d.at),
+    started_at: new Date(Date.now() - _up * 1000).toISOString(), uptime_s: _up, checks: {} };
+  if (status !== 'ok') out.reasons = Object.entries(d.checks).filter(([, c]) => c && c.status && c.status !== 'ok').map(([k, c]) => k + ':' + c.status);
   // بند ٤٧ (قرار ب): من غير جلسة موظف = الحالة بس
   if (!full && !(ctx.staffOf && ctx.staffOf())) delete out.checks;
   for (const [k, v] of Object.entries(out.checks ? d.checks : {})) {

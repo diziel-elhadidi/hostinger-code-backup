@@ -287,7 +287,9 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
     created_by: 'easykash',
   };
   store.insert(row);
-  return { applied: true, duplicate: false, easykashRef, flagged: Boolean(flag), fee, shortfall, row };
+  // ٢٢ ديسمبر ٢٠٢٦ (أمر main): base لازم ترجع مع fee — اللي بيقرا النتيجة محتاج يعرف
+  // المبلغ الأساسي والرسم كل واحد لوحده. من غيرها الرسم كان بيتحسب مرتين أو بيتوه.
+  return { applied: true, duplicate: false, easykashRef, flagged: Boolean(flag), base, fee, shortfall, row };
 }
 
 async function inquire({ apiKey, customerReference, fetchImpl }) {

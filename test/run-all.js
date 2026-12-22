@@ -1,4 +1,9 @@
 'use strict';
+
+// 2026-12-22 (أمر main): مسح مجلدات الحفر القديمة قبل الرن وبعده — الرنات اللي بتعمل spawn لسيرفر
+// بتسيب مجلدات ماسكها العملية الابنة، والكوتا بتقرب من الحد.
+function sweepDrills(why) { try { const r = require('./_drill').sweep({ minAgeMinutes: 10 }); console.log('DRILL_SWEEP ' + why + ' removed=' + r.removed + ' kept_in_use=' + r.kept_in_use + ' kept_young=' + r.kept_young + ' freed_mb=' + Math.round(r.bytes / 1048576)); } catch (e) { console.log('DRILL_SWEEP ' + why + ' failed: ' + (e && e.message)); } }
+sweepDrills('start');
 // يشغّل كل اختبارات test/*.test.js ورا بعض ويطبع عدد النجاح لكل ملف. خروج 0 بس لو الكل نجح.
 //   node test/run-all.js
 // documents.test.js يعمل كتدريب: يجب تشغيله من نسخة الكود داخل domains/test.diziel.app/ (وإلا يرجع كود 2 ويُعدّ «متخطّى» لا نجاحًا).
@@ -96,4 +101,5 @@ if (checks === 0) {
 if (bad) process.exit(1);
 // (٤) التخطّي بسبب شرط مش متحقق = تحذير، مش نجاح ومش فشل.
 if (skipped) console.log('WARN: ' + skipped + ' ملف متخطّى (شرط مش متحقق) — مش فشل، بس مش دليل برضه.');
+sweepDrills('end');
 process.exit(0);
