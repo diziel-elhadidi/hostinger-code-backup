@@ -18,6 +18,10 @@ try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep]
 try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
 
 const D = require(path.join(ROOT, 'db'));
+// النقلة بتيجي من محرّك الحساب — بنثبتها قبل تحميل chat.js عشان access() تشوفها
+let OP_STATUS = 'في الطريق';
+const CPath = require.resolve(path.join(ROOT, 'compute'));
+require.cache[CPath] = { id: CPath, filename: CPath, loaded: true, exports: { computeAll: () => ({ maps: { ops: new Map([['OP-C1', { code: 'OP-C1', client: 'CL-C1', supplier: 'SP-C1', driver: 'DR-C1', truck: '', status: OP_STATUS, approval: 'معتمد' }]]), par: new Map(), drv: new Map() } }), todayISO: () => new Date().toISOString().slice(0, 10) } };
 const CH = require(path.join(ROOT, 'chat'));
 const db = D.db;
 try { db.exec('ALTER TABLE users ADD COLUMN review_account INTEGER DEFAULT 0'); } catch (e) { }
@@ -67,5 +71,18 @@ CH.ensureChannels(o2);
 const g2 = db.prepare("SELECT * FROM trip_chat_groups WHERE op='OP-C2' AND kind='trip'").all();
 ok(g2.length === 1 && g2[0].id !== trip1[0].id, 'كل رحلة لها قناتها المستقلة', JSON.stringify(g2.map((x) => x.id)));
 
-console.log((fail ? 'FAIL' : 'OK') + ' — ✓' + pass + ' ✗' + fail);
-process.exit(fail ? 1 : 0);
+
+// ---------- ٦) UJ-CHAT-CLOSE: المحادثة بتتقفل مع النقلة ----------
+async function closedTrip() {
+  OP_STATUS = 'مقفلة مالياً';
+  const mk = (u) => ({ req: { headers: { 'x-requested-with': 'app' }, url: '/api/chat/OP-C1', method: 'POST' }, res: {}, p: ['chat', 'OP-C1'], method: 'POST', u, url: new URL('http://local/api/chat/OP-C1'), send: () => true, readBody: async () => ({ body: 'رسالة بعد الإقفال' }), bad: (m) => { const e = new Error(m); e.status = 400; return e; }, forbid: (m) => { const e = new Error(m || 'f'); e.status = 403; return e; }, nf: (m) => { const e = new Error(m || 'nf'); e.status = 404; return e; } });
+  let errC = null; try { await CH.route(mk({ id: uClient, username: 'clc1', role: 'portal', party: 'CL-C1' })); } catch (e) { errC = e; }
+  ok(!!errC && errC.status === 400 && /اتقفلت/.test(errC.message), 'العميل ما يقدرش يبعت بعد إقفال النقلة', errC && errC.message);
+  let errO = null; try { await CH.route(mk({ id: uOps, username: 'opsc1', role: 'operations' })); } catch (e) { errO = e; }
+  ok(!errO, 'الأوبريشن لسه بيقدر يكتب بعد الإقفال', errO && errO.message);
+}
+closedTrip().then(() => {
+  console.log((fail ? 'FAIL' : 'OK') + ' — ✓' + pass + ' ✗' + fail);
+  process.exit(fail ? 1 : 0);
+});
+

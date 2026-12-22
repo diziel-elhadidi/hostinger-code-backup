@@ -41,7 +41,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, ip }) {
   try {
     const N = require('./notify');
     const to = N.staffExact(['admin']);   // طلبات الصفحة بتروح للأدمن على طول
-    N.safe(() => N.notify(to.length ? to : N.staff(['admin', 'executive']), { title: '📩 طلب عرض سعر من الإيميل', body: `${name} · ${phone}${extra.length ? ' · ' + extra.slice(0, 3).map(([, v]) => v).join(' ← ') : ''}`, url, tag: 'qr-' + ref[1] }));
+    N.safe(() => N.notify(to.length ? to : N.staff(['admin', 'executive']), { title: '📩 طلب عرض سعر من الإيميل', body: `${name} · ${phone}${extra.length ? ' · ' + extra.slice(0, 3).map(([, v]) => v).join(' ← ') : ''}`, url, tag: 'qr-' + ref[1] , type: 'order', url: '/staff/#/leads'}));
   } catch {}
   try { require('./site').bump('quote_email'); } catch {}
   return send(res, 200, { ok: true }), true;

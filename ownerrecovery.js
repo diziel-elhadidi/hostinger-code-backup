@@ -158,7 +158,7 @@ function verifyBackupEmail(code, actor) {
 function backupEmail() { ensure(); try { const r = D.db.prepare('SELECT email,verified_at FROM owner_recovery_email WHERE id=1').get(); return r ? { email: r.email, verified: !!r.verified_at } : null; } catch (e) { return null; } }
 
 function notifyAll(title, body) {
-  try { const NT = require('./notify'); const ids = D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('admin','executive')").all().map((r) => r.id); if (ids.length) NT.notify(ids, { title: title, body: body }); } catch (e) { }
+  try { const NT = require('./notify'); const ids = D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('admin','executive')").all().map((r) => r.id); if (ids.length) NT.notify(ids, { title: title, body: body , type: 'account', url: '/staff/#/users'}); } catch (e) { }
   const be = backupEmail();
   if (be && be.verified) { try { const ML = require('./mail'); Promise.resolve().then(() => ML.send([{ to: be.email, subject: title, text: body }])).catch(() => { }); } catch (e) { } }
 }

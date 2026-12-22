@@ -362,7 +362,16 @@ async function route(ctx) {
       const ld = q.lead && D.getRow('leads', q.lead); const stages = D.getSettings().lists.lead_stages || M.FIXED.lead_stages || []; const sent = 'تم إرسال العرض';
       if (ld && stages.includes(sent) && stages.indexOf(ld.stage) > -1 && stages.indexOf(ld.stage) < stages.indexOf(sent)) D.update('leads', ld.code, { stage: sent }, u.username);
     });
-    D.audit(u.username, 'issue', 'sales_quotes', r.code, { no, lines: q.lines.length, round_543: _rchg.length ? _rchg : undefined, gate_warnings: gate.warnings.length ? gate.warnings : undefined, review_override: gate.override ? gate.override : undefined, review: inReview ? ((q.info || {}).review || true) : undefined }); D.bump(); return send(res, 200, { ok: true, no, price_gate: gate }), true;
+    D.audit(u.username, 'issue', 'sales_quotes', r.code, { no, lines: q.lines.length, round_543: _rchg.length ? _rchg : undefined, gate_warnings: gate.warnings.length ? gate.warnings : undefined, review_override: gate.override ? gate.override : undefined, review: inReview ? ((q.info || {}).review || true) : undefined });     // UJ-NOTIF-08: العميل بيتبلغ إن عرض السعر طلع — والعميل هو client العرض/الطلب، مش أي حد تاني.
+    //   لو مفيش عميل محدد: مفيش إشعار خالص، وبنسجل إنه اتخطى (السكوت أأمن من إشعار لطرف غلط).
+    try {
+      const NT = require('./notify');
+      const cli = String(r.client || q.client || '').trim();
+      const ids = cli ? NT.party(cli) : [];
+      if (!cli || !ids.length) { try { D.audit(u.username, 'notify_skipped_no_client', 'sales_quotes', r.code, { no, client: cli || null, reason: cli ? 'no_portal_user' : 'no_client' }); } catch (e) { } }
+      else NT.safe(() => NT.notify(ids, { title: 'وصل عرض سعرك', title_en: 'Your quote is ready', body: 'عرض السعر ' + no + ' جاهز. افتحه من حسابك للتفاصيل.', body_en: 'Quote ' + no + ' is ready. Open it from your account.', url: '/client/#/quotes/' + encodeURIComponent(String(no || r.code)), type: 'offers', kind: 'quote_sent', ref_type: 'sales_quotes', ref_code: r.code }));
+    } catch (e) { }
+    D.bump(); return send(res, 200, { ok: true, no, price_gate: gate }), true;
   }
   if (act === 'decide') {
     if (r.status === ST.conv) throw bad('العرض اتحوّل للعمليات. أي تغيير بيبقى على الطلبات نفسها.');

@@ -207,6 +207,10 @@ function ensurePolicyCols() {
   } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
   try { D.db.exec('CREATE TABLE IF NOT EXISTS notif_wa_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, phone TEXT, title TEXT, body TEXT, url TEXT, tag TEXT, priority TEXT, status TEXT NOT NULL DEFAULT \'pending\', tries INTEGER NOT NULL DEFAULT 0, last_err TEXT, at TEXT, sent_at TEXT)'); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
   try { D.db.exec('CREATE INDEX IF NOT EXISTS notif_wa_status ON notif_wa_outbox(status)'); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
+  // UJ-PUSH-01/02: طابور إعادة محاولة للـpush + سجل تسليم — الإشعار اللي بيتبعت ومبيوصلش
+  //   أسوأ من اللي مبيتبعتش، لأن محدش بيدوّر عليه. كل محاولة بتتسجل، والفاشلة بتتعاد بتباعد.
+  try { D.db.exec('CREATE TABLE IF NOT EXISTS push_retry(id INTEGER PRIMARY KEY AUTOINCREMENT, sub_id INTEGER NOT NULL, payload TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, next_at TEXT NOT NULL, last_err TEXT, created_at TEXT)'); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { } }
+  try { D.db.exec('CREATE TABLE IF NOT EXISTS push_delivery(id INTEGER PRIMARY KEY AUTOINCREMENT, nid INTEGER, sub_id INTEGER, ok INTEGER NOT NULL, err TEXT, at TEXT)'); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { } }
   try { const oc = D.db.prepare('PRAGMA table_info(notif_wa_outbox)').all().map((r) => r.name); if (oc.indexOf('party_code') < 0) D.db.exec('ALTER TABLE notif_wa_outbox ADD COLUMN party_code TEXT'); } catch (e) { console.error('policy outbox col:', e && e.message); }   // PRICE-11: رسالة لطرف مش مستخدم
 }
 // NT-07: طابور واتساب. الإرسال الفعلي بس لما مزوّد مضبوط في الإعدادات — مفيش توكن ولا رقم مكتوب في الكود.
@@ -288,6 +292,7 @@ function startPolicyTimer() {
   if (_policyTimer) return _policyTimer;
   const run = () => {
     try { releaseHeld(); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
+    try { retryPush().catch(() => { }); } catch (e) { }
     try { const P = notifPolicy(); if (P.whatsapp.enabled && P.whatsapp.endpoint) waFlush().catch(() => { }); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
   };
   _policyTimer = setInterval(run, 5 * 60 * 1000);
@@ -296,15 +301,59 @@ function startPolicyTimer() {
 }
 try { startPolicyTimer(); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
 
+// UJ-PUSH-02: سجل تسليم لكل محاولة — بنعرف إن الإشعار وصل ولا لأ، وامتى، وبأي خطأ.
+function delivery(sub, data, ok, err) {
+  try { ensurePolicyCols(); D.db.prepare('INSERT INTO push_delivery(nid,sub_id,ok,err,at) VALUES(?,?,?,?,?)').run((data && data.nid) || null, sub && sub.id || null, ok ? 1 : 0, err ? String(err).slice(0, 80) : null, D.now()); } catch (e) { }
+}
+// UJ-PUSH-01: إعادة المحاولة — الفشل المؤقت (شبكة/٥٠٠/٤٢٩) بيتعاد بتباعد لحد ٥ محاولات،
+//   والاشتراك اللي اتلغى (404/410) بيتشال من غير إعادة.
+const PUSH_TRIES = 5;
+function enqueueRetry(sub, data, err) {
+  try {
+    ensurePolicyCols();
+    const dup = D.db.prepare('SELECT id FROM push_retry WHERE sub_id=? AND payload=? LIMIT 1').get(sub.id, JSON.stringify(data));
+    if (dup) return false;
+    const backoff = [60, 300, 900, 3600, 21600];   // دقيقة · ٥ د · ربع ساعة · ساعة · ٦ ساعات
+    const next = new Date(Date.now() + backoff[0] * 1000).toISOString();
+    D.db.prepare('INSERT INTO push_retry(sub_id,payload,tries,next_at,last_err,created_at) VALUES(?,?,?,?,?,?)').run(sub.id, JSON.stringify(data), 1, next, String(err || '').slice(0, 80), D.now());
+    return true;
+  } catch (e) { return false; }
+}
+async function retryPush(limit) {
+  ensurePolicyCols();
+  const now = new Date().toISOString();
+  const rows = D.db.prepare('SELECT * FROM push_retry WHERE next_at<=? ORDER BY id LIMIT ?').all(now, +limit > 0 ? +limit : 20);
+  let sent = 0, dropped = 0;
+  for (const r of rows) {
+    const sub = D.db.prepare('SELECT * FROM push_subs WHERE id=?').get(r.sub_id);
+    if (!sub) { D.db.prepare('DELETE FROM push_retry WHERE id=?').run(r.id); dropped++; continue; }
+    let data = null; try { data = JSON.parse(r.payload); } catch (e) { data = null; }
+    if (!data) { D.db.prepare('DELETE FROM push_retry WHERE id=?').run(r.id); dropped++; continue; }
+    const ok = await push(sub, data);
+    if (ok) { D.db.prepare('DELETE FROM push_retry WHERE id=?').run(r.id); sent++; continue; }
+    if (+r.tries >= PUSH_TRIES) { D.db.prepare('DELETE FROM push_retry WHERE id=?').run(r.id); dropped++; continue; }
+    const backoff = [60, 300, 900, 3600, 21600];
+    const next = new Date(Date.now() + (backoff[Math.min(+r.tries, backoff.length - 1)] || 300) * 1000).toISOString();
+    D.db.prepare('UPDATE push_retry SET tries=tries+1, next_at=?, last_err=? WHERE id=?').run(next, String(sub.last_err || '').slice(0, 80), r.id);
+  }
+  return { ok: true, due: rows.length, sent, dropped };
+}
+function pushDeliveryStats(userId) {
+  ensurePolicyCols();
+  const r = D.db.prepare('SELECT SUM(CASE WHEN ok=1 THEN 1 ELSE 0 END) ok, SUM(CASE WHEN ok=0 THEN 1 ELSE 0 END) fail FROM push_delivery WHERE sub_id IN (SELECT id FROM push_subs WHERE user_id=?)').get(userId);
+  const q = D.db.prepare('SELECT COUNT(*) n FROM push_retry WHERE sub_id IN (SELECT id FROM push_subs WHERE user_id=?)').get(userId);
+  return { ok: (r && r.ok) || 0, fail: (r && r.fail) || 0, queued: q ? q.n : 0 };
+}
 function endpointOk(ep) { let u; try { u = new URL(ep); } catch { return null; } if (TEST_HOST && u.hostname === TEST_HOST) return u; if (u.protocol !== 'https:' || !PUSH_HOSTS.test(u.hostname)) return null; return u; }
 async function push(sub, data) {
   const u = endpointOk(sub.endpoint); if (!u) { D.db.prepare('DELETE FROM push_subs WHERE id=?').run(sub.id); return false; }
   try { const body = encrypt(Buffer.from(JSON.stringify(data)), sub.p256dh, sub.auth);
     const r = await fetch(sub.endpoint, { method: 'POST', headers: { TTL: '86400', Urgency: 'high', 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', Authorization: vapid(u.origin) }, body, signal: AbortSignal.timeout(10000) });
-    if (r.status === 404 || r.status === 410) { D.db.prepare('DELETE FROM push_subs WHERE id=?').run(sub.id); return false; }                 // الجهاز لغى الاشتراك
-    if (r.status >= 200 && r.status < 300) { D.db.prepare('UPDATE push_subs SET last_ok=?, fails=0 WHERE id=?').run(D.now(), sub.id); return true; }
+    if (r.status === 404 || r.status === 410) { D.db.prepare('DELETE FROM push_subs WHERE id=?').run(sub.id); delivery(sub, data, false, 'gone'); return false; }                 // الجهاز لغى الاشتراك
+    if (r.status >= 200 && r.status < 300) { D.db.prepare('UPDATE push_subs SET last_ok=?, fails=0 WHERE id=?').run(D.now(), sub.id); delivery(sub, data, true, null); return true; }
     D.db.prepare('UPDATE push_subs SET fails=fails+1, last_err=? WHERE id=?').run(String(r.status), sub.id);
-  } catch (e) { try { D.db.prepare('UPDATE push_subs SET fails=fails+1, last_err=? WHERE id=?').run(String(e && e.message || e).slice(0, 120), sub.id); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { } } }
+    delivery(sub, data, false, String(r.status)); enqueueRetry(sub, data, String(r.status));
+  } catch (e) { try { D.db.prepare('UPDATE push_subs SET fails=fails+1, last_err=? WHERE id=?').run(String(e && e.message || e).slice(0, 120), sub.id); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { } } delivery(sub, data, false, String(e && e.message || e).slice(0, 80)); enqueueRetry(sub, data, String(e && e.message || e).slice(0, 80)); }
   try { D.db.prepare('DELETE FROM push_subs WHERE id=? AND fails>=25').run(sub.id); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { } }
   return false;
 }
@@ -333,7 +382,10 @@ function openTarget(n) {
 function _notify(userIds, n) {
   let ids = [...new Set((userIds || []).map(Number).filter(Boolean))];
   if (n && n.type) { const tp = String(n.type).slice(0, 20); ids = ids.filter(id => allowed(id, tp)); }   // تفضيلات الإشعارات: نوع مقفول = لا تسجيل ولا push
-  if (!ids.length) return 0; const now = D.now();
+  // 2026-12-22 (قاعدة محمد): الطرف مش محدد = مفيش إرسال، وبنسجّل إنه اتخطى. الإشعار لطرف غلط
+  //   مشكلة أكبر من الإشعار اللي مبيوصلش.
+  if (!ids.length) { try { D.audit('system', 'notify_skipped_no_recipients', 'notifications', String((n && (n.tag || n.kind || n.type)) || '').slice(0, 60), { title: String((n && n.title) || '').slice(0, 80), kind: (n && n.kind) || null, type: (n && n.type) || null, url: String((n && n.url) || '').slice(0, 120) }); } catch (e) { } return 0; }
+  const now = D.now();
   // 2026-12-15 (قرار محمد): كل إشعار عربي + إنجليزي. لو الطلب جاي بـAccept-Language: en بنبعت الإنجليزي في title/body.
   let title = String(n.title || '').slice(0, 90), body = String(n.body || '').slice(0, 220);
   // 2026-12-15 (عيب من شاشة الإشعارات): التنضيف مركزي — مفتاح داخلي يتحوّل نص مفهوم، كود عربية يتحوّل پليت،
@@ -720,5 +772,5 @@ function offerTask(ev, code, row, actor) { return safe(() => {
   taskAssigned(tk, { title: title.slice(0, 200), assignee }, null);
   return tk; }); }
 module.exports = { driverUsers, driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM,
-  notifPolicy, validatePolicyPatch, openTarget, priorityOf, resolvePriority, tagKey, recentKeys, inQuiet, quietEndsAt, waEnqueue, waEnqueuePhone, waFlush, releaseHeld, ensurePolicyCols, startPolicyTimer, PRIORITIES
+  notifPolicy, validatePolicyPatch, openTarget, retryPush, pushDeliveryStats, enqueueRetry, priorityOf, resolvePriority, tagKey, recentKeys, inQuiet, quietEndsAt, waEnqueue, waEnqueuePhone, waFlush, releaseHeld, ensurePolicyCols, startPolicyTimer, PRIORITIES
 };

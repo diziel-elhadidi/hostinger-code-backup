@@ -138,7 +138,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       if (!yes) { try { D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(id); } catch (e) { /* مفيش جلسات */ } }
     });
     D.bump();
-    try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.party(t.party), { title: yes ? 'حساب موظف اتفعّل' : 'حساب موظف اترفض', body: (t.name || t.username) + (yes ? ' — الحساب اتفعّل.' : ' — الشركة رفضت الحساب.'), tag: 'team-' + id })); } catch (e) { /* الإشعار مش شرط */ }
+    try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.party(t.party), { title: yes ? 'حساب موظف اتفعّل' : 'حساب موظف اترفض', body: (t.name || t.username) + (yes ? ' — الحساب اتفعّل.' : ' — الشركة رفضت الحساب.'), tag: 'team-' + id , type: 'account', url: '/staff/#/users'})); } catch (e) { /* الإشعار مش شرط */ }
     return send(res, 200, { ok: true, id, active: yes }), true;
   }
   if (method === 'POST' && p[1] === 'demo') {   // استبعاد/إرجاع بيانات تجريبية (لا حذف)

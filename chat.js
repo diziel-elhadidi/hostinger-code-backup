@@ -403,6 +403,8 @@ function gUnread(g, uid, from) {
   D.db.prepare('INSERT INTO trip_chat_read(op,user_id,last_id,at) VALUES(?,?,?,?) ON CONFLICT(op,user_id) DO UPDATE SET last_id=MIN(last_id,excluded.last_id), at=excluded.at').run(gkey(g), uid, Math.max(0, start - 1), D.now());
   return { from: start, cleared: n };
 }
+// UJ-CHAT-CLOSE: الحالات اللي بتقفل المحادثة على الأطراف (التشغيل لسه بيكتب)
+const CLOSED_STATES = ['مقفلة مالياً', 'ملغاة'];
 // القنوات الثابتة في كل رحلة: قناة الرحلة + قناة العميل والوكيل (من غير السواق)
 const CHANNELS = [
   { kind: 'trip', name: 'قناة الرحلة', roles: ['driver', 'client', 'ops', 'sales'] },
@@ -718,6 +720,12 @@ async function route(ctx) {
 
   // POST /api/chat/<op>
   if (!p[2] && method === 'POST') {
+    // UJ-CHAT-CLOSE: المحادثة بتتقفل مع النقلة — الأطراف ما بيبعتوش جديد بعد الإقفال/الإلغاء،
+    //   والأوبريشن/الستاف لسه بيكتبوا (ممكن يكون فيه نزاع أو مستند مطلوب بعد الإقفال).
+    if (CLOSED_STATES.indexOf(String(o.status || '')) >= 0 && ['ops', 'staff', 'sales'].indexOf(who.role) < 0) {
+      try { D.audit(u.username, 'chat_send_closed_trip_denied', 'operations', o.code, { role: who.role, status: o.status }); } catch (e) { }
+      throw bad('المحادثة اتقفلت مع النقلة (' + o.status + '). لو محتاج تكلم التشغيل، استخدم مركز خدمة العملاء.');
+    }
     let b = {}; try { b = (await readBody(req, 8000)) || {}; } catch (e) { throw bad('الطلب غير صالح'); }
     const raw = String(b.body || '');
     if (!raw.trim()) throw bad('اكتب رسالة الأول');
@@ -850,4 +858,36 @@ async function route(ctx) {
   throw nf('المسار غير موجود');
 }
 
-module.exports = { route, scrub, ensure, whoami, access, participants, sys, ensureChannels, gList, CHANNELS };   // ensureChannels/gList/CHANNELS للاختبار: محادثة واحدة لكل رحلة (UJ-CHAT-ONE)
+// مهمة يومية: تنظيف الملفات اليتيمة مرة كل ٢٤ ساعة (بيسجل العدد في التدقيق).
+let _orphanTimer = null;
+function startOrphanTimer() {
+  if (_orphanTimer) return _orphanTimer;
+  _orphanTimer = setInterval(() => { try { const r = cleanupOrphans(false); if (r && r.deleted) { try { console.error('chat orphans cleaned: ' + r.deleted); } catch (e) { } } } catch (e) { try { console.error('chat orphans:', e && e.message); } catch (x) { } } }, 24 * 3600 * 1000);
+  if (_orphanTimer.unref) _orphanTimer.unref();
+  return _orphanTimer;
+}
+try { startOrphanTimer(); } catch (e) { }
+// UJ-CHAT-ORPHANS: تنظيف الملفات اليتيمة — ملف على القرص مالوش صف في trip_chat_files
+//   (بقايا محاولة رفع فاشلة). ما بنلمسش أي ملف متسجل (دليل النزاعات)، ولا أي ملف
+//   عمره أقل من ٢٤ ساعة (ممكن يكون بيتكتب دلوقتي). dry=true بيعرض من غير ما يمسح.
+function cleanupOrphans(dry) {
+  ensure();
+  const known = new Set();
+  try { for (const r of D.db.prepare('SELECT stored, thumb FROM trip_chat_files').all()) { if (r.stored) known.add(path.basename(String(r.stored))); if (r.thumb) known.add(path.basename(String(r.thumb))); } } catch (e) { }
+  const out = { scanned: 0, orphans: [], deleted: 0 };
+  let files = [];
+  try { files = fs.readdirSync(EX.FILES_DIR); } catch (e) { return out; }
+  const cut = Date.now() - 24 * 3600e3;
+  for (const f of files) {
+    out.scanned++;
+    if (known.has(f)) continue;
+    const full = path.join(EX.FILES_DIR, f);
+    let st = null; try { st = fs.statSync(full); } catch (e) { continue; }
+    if (!st.isFile() || st.mtimeMs > cut) continue;
+    out.orphans.push(f);
+    if (!dry) { try { fs.unlinkSync(full); out.deleted++; } catch (e) { } }
+  }
+  if (!dry && out.deleted) { try { D.audit('system', 'chat_orphans_deleted', 'trip_chat_files', String(out.deleted), { deleted: out.deleted, scanned: out.scanned }); } catch (e) { } }
+  return out;
+}
+module.exports = { route, scrub, ensure, cleanupOrphans, startOrphanTimer, whoami, access, participants, sys, ensureChannels, gList, CHANNELS };   // ensureChannels/gList/CHANNELS للاختبار: محادثة واحدة لكل رحلة (UJ-CHAT-ONE)
