@@ -467,8 +467,9 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     const _price = (o.client_price != null ? N(o.client_price) : subtotal) + PL.premiumOf(o);   // الوعاء قبل الضريبة = الريت + قسط التأمين
     const _ins = 0;   // قرار محمد ٢١ ديسمبر (نهائي): الوعاء = الريت + القسط، بلا خصم — القسط مدفون في الإجمالي
     // 2026-12-21: نسبة النقلة الخاصة (op_split) لازم تدخل الحساب — كانت بتتجاهل في الفاتورة.
-    const _rv = (() => { try { return require('./tripsplit').resolve(opCode); } catch (e) { return null; } })();
-    const _ovp = _rv && _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_pct: _rv.pct.diesel_margin_pct, agent_pct: _rv.pct.agent_commission_pct } : null;
+    // MONEY-CATCH-1222: كان catch صامت بيرجّع null → التوزيع بيتحسب بنسب الإعدادات بدل نسب النقلة.
+    // بقى fail-closed: فشل قراءة النسب بيوقف الحساب بدل ما يعدّي بصمت.
+    const _ovp = require('./invoicesplit').resolveOrThrow(opCode);
     _split = PL.splitPrice(_price, String(o.case_key || 'single'), null, _ins, _ovp);
     if (_split && _split.ok) audit(user, 'invoice_pricelayer_check', opCode, { subtotal: subtotal, split_invoice: _split.invoice, split_cost_budget: _split.cost_budget, diff: r2(_split.invoice - subtotal), insurance: _ins, rates_source: (_rv && _rv.source) || 'settings', rates: _ovp || null });
     else audit(user, 'invoice_pricelayer_check_fail', opCode, { subtotal: subtotal, code: (_split && _split.code) || null, price: _price });
