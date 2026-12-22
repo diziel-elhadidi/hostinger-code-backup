@@ -347,7 +347,9 @@ const lkView = (c, r) => { const t = c.maps.trk.get(r.truck) || {}, dr = c.maps.
     driver: Object.assign({ code: r.driver, driver_code: dr.driver_code || r.driver, name: (dr.name ? String(dr.name).trim().split(/\s+/)[0] : '') || maskName(dr.name), phone_available: !!dr.phone, license_no: dr.license_no || '', license_exp: dr.license_exp || null, license_status: dr.license_status || '' }, lkDocs(c, r).driver),
     truck: Object.assign({ code: r.truck, head_plate: t.head_plate || '', trailer_plate: t.trailer_plate || '', type: t.type || '', tons: t.tons ?? null }, lkDocs(c, r).truck), trips_count: tp.length, last_trip: tp.length ? { code: tp[0].code, date: tp[0].start_date || null, status: tp[0].status } : null, unlink: uq ? { id: uq.id, side: uq.by_side, reason: uq.reason, admin_needed: !!uq.admin_needed } : null }; };
 // 2026-12-15 (قرار محمد): الطرف التجريبي يرى صفوفه التجريبية — صفوفه هو فقط، وليس أي صف تيست في النظام.
-const partyIsTest = (code) => { try { return !!(D.db.prepare('SELECT is_test FROM parties WHERE code=?').get(String(code || '')) || {}).is_test; } catch (e) { return false; } };
+// is_test عموده TEXT: بيتخزن '1.0' مش '1'. المقارنة النصية بترجّع false دايمًا فالحساب التجريبي بيعدّي كأنه حقيقي.
+const isTestFlag = (v) => Number(v) === 1;   // '1.0' · '1' · 1 · true → تجريبي | '0.0' · 0 · '' · null → حقيقي
+const partyIsTest = (code) => { try { return isTestFlag((D.db.prepare('SELECT is_test FROM parties WHERE code=?').get(String(code || '')) || {}).is_test); } catch (e) { return false; } };
 const ownTestOk = (code) => (D.isTestEnv() || partyIsTest(code));
 const mineOps = (c, code, kind) => c.R.operations.filter(o => AP.isApproved(o) && (!K.TEST_FLAG(o) || ownTestOk(code))   /* TEST-FILTER: قرار مقصود — الاستثناء بيشتغل على بيئة التيست بس، على برود الطرف مايشوفش تيست */)   /* testparty-sees-own */.filter(o => kind === 'client' ? o.client === code : kind === 'supplier' ? o.supplier === code : kind === 'owner' ? (o._o1 === code || o._o2 === code) : o.broker === code)
   .sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '') || b.id - a.id);
@@ -1706,7 +1708,7 @@ async function route(ctx) {
         ensureTripCols(); normalizeStops(b, bad); normalizeContainer(b, bad);
         const { out } = ctx.prepare('offers', Object.assign(pick(['pickup_from', 'pickup_to', 'client_ref', 'deliver_by', 'notify_name', 'notify_phone', 'installment_count', 'pay_method', 'parcels', 'return_leg', 'receiver_name', 'receiver_phone', 'receiver_note', 'weight_kg', 'pieces', 'pallets', 'cargo_type_other', 'cargo_codes', 'weight_kg', 'pieces', 'pallets', 'price_basis', 'unit', 'unit_price', 'special_terms', 'excl_items', 'cargo_l', 'cargo_w', 'cargo_h', 'cargo_overhang', 'from_place', 'to_place', 'cargo', 'trip_type', 'truck_type', 'pay_method', 'tons', 'trucks_needed', 'has_custody', 'custody_hint', 'need_waybill', 'notes', 'pickup_mode', 'pickup_at', 'max_load', 'calc', 'country', 'customs_port', 'customs_bearer', 'from_lat', 'from_lng', 'to_lat', 'to_lng', 'from_desc', 'to_desc', 'distance_km', 'distance_kind', 'truck_desc', 'temp_req', 'trailer_len', 'ins_type', 'cargo_value', 'pay_terms', 'advance_pct', 'credit_days', 'custody_amount', 'settle_amount', 'pay_notes', 'pay_due_date', 'credit_kind', 'cargo_codes', 'cargo_safety', 'trip_days', 'det_on', 'det_free_load', 'det_free_unload', 'det_rate', 'det_bearer', 'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'permit_cargo_auth', 'safety_tools', 'pricing_state', 'counter_price', 'price_hint', 'expense_bearer', 'qty_plan', 'weigh_tol', 'unload_papers', 'unload_papers_addr', 'unload_papers_cost', 'stops', 'container_no', 'container_type', 'container_weight']), { client: party.code, status: 'جديد', project: (() => { const pj = String(b.project || '').trim(); if (!pj) return null; return D.db.prepare("SELECT code FROM projects WHERE code=? AND UPPER(COALESCE(client,''))=UPPER(?)").get(pj, party.code) ? pj : null; })(), open_contract: (() => { const oc = String(b.open_contract || '').trim().toUpperCase(); if (!oc) return null; let ok = null; try { ok = D.db.prepare("SELECT code FROM open_contracts WHERE UPPER(code)=? AND UPPER(client)=? AND status='active'").get(oc, party.code); } catch (e) { ok = null; } if (!ok) throw bad('العقد المفتوح «' + oc + '» مش موجود أو مش ساري على حسابك'); return oc; })() }), { role: 'sales', username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null });
         // 2026-12-15 (قرار محمد): أي طلب جاي من طرف موسوم اختبار، الشارة تتحط في نص الطلب نفسه
-        if (party && (party.is_test === 1 || party.is_test === true || party.is_test === '1') && String(out.notes || '').indexOf('[اختبار') === -1) {
+        if (party && isTestFlag(party.is_test) && String(out.notes || '').indexOf('[اختبار') === -1) {
           out.notes = ('[اختبار ' + K.todayISO() + '] ' + String(out.notes || '')).trim().slice(0, 500);
         }
         {   // 2026-12-15: حد الحمولة لنوع العربية — تحذير/تأكيد/رفض قبل أي كتابة
@@ -2504,14 +2506,14 @@ async function route(ctx) {
       const now = Date.now();
       const hav = (a, b, c, d) => { const R = 6371, t = (x) => x * Math.PI / 180; const dLat = t(c - a), dLng = t(d - b); const h = Math.sin(dLat / 2) ** 2 + Math.cos(t(a)) * Math.cos(t(c)) * Math.sin(dLng / 2) ** 2; return Math.round(2 * R * Math.asin(Math.sqrt(h)) * 10) / 10; };
       const openTrucks = new Set();
-      try { for (const r of D.db.prepare("SELECT DISTINCT truck FROM operations WHERE truck IS NOT NULL AND status IN (" + OPEN_ST.map(() => '?').join(',') + ") AND COALESCE(is_test,0)=0").all(...OPEN_ST)) openTrucks.add(String(r.truck)); } catch (e) {}
+      try { for (const r of D.db.prepare("SELECT DISTINCT truck FROM operations WHERE truck IS NOT NULL AND status IN (" + OPEN_ST.map(() => '?').join(',') + ") AND CAST(ifnull(is_test,'0') AS INTEGER)=0").all(...OPEN_ST)) openTrucks.add(String(r.truck)); } catch (e) {}
       const userOfDriver = (drv) => {
         try { const d = D.db.prepare('SELECT user_id FROM drivers WHERE code=?').get(String(drv)); if (d && d.user_id) return Number(d.user_id); } catch (e) {}
         try { const r = D.db.prepare("SELECT id FROM users WHERE role='driver' AND party=? AND active=1").get(String(drv)); if (r) return Number(r.id); } catch (e) {}
         return null;
       };
       let trucks = [];
-      try { trucks = D.db.prepare('SELECT * FROM trucks WHERE COALESCE(is_test,0)=0').all(); } catch (e) { trucks = []; }
+      try { trucks = D.db.prepare("SELECT * FROM trucks WHERE CAST(ifnull(is_test,'0') AS INTEGER)=0").all(); } catch (e) { trucks = []; }
       const out = [];
       for (const t of trucks) {
         if (openTrucks.has(String(t.code))) continue;
