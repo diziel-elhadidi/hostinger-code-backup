@@ -15,6 +15,14 @@ const MAX_TEMPLATE_AGE_MS = 60 * 60 * 1000;
 const PII = /^(name|full_name|client_name|party_name|driver_name|customer_name|contact_person|contact_name|owner_name|supplier_name|employee_name|payee|username_display)$|^(phone|phone2|mobile|whatsapp|tel|telephone|contact_phone)$|^(email|email2|contact_email)$|^(address|address_line|street|district|city|governorate|region|postal_code)$|^(national_id|nid|passport_no|passport|license_no|license_number|plate_no|plate|iban|account_no|card_no|tax_id|cr_no)$|^(filename|original_name|extracted_text)$/i;
 
 // جداول بنية تحتية — أسماؤها مش بيانات شخصية، وتنضيفها بيكسر الإقلاع (schema_migrations) أو بيرمي UNIQUE
+// 2026-12-22 (أمر main): النص الحر هو اللي بيتخبى فيه الاسم والتليفون («كلم أحمد على 010…»).
+// بنقنّع الأنماط مش الأسماء: أسماء لوحدها مش مفتاح، لكن رقم تليون أو إيميل أو رقم قومي مفتاح.
+const RX_EMAIL = /[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g;
+const RX_PHONE = /(?<!\d)01\d{9}(?!\d)/g;
+const RX_NID = /(?<!\d)\d{14}(?!\d)/g;
+const MASK_EMAIL = 'user@example.test';
+const MASK_PHONE = '01000000000';
+const MASK_NID = '00000000000000';
 const NO_MASK_TABLES = /^(schema_migrations|secrets_registry|settings|lists|meta|schema_meta|dept_party|buttons)$|^geo_/i;
 
 function latestBackup() {
@@ -42,6 +50,7 @@ function scrub(file) {
   let dropped = 0, restored = 0;
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map((r) => r.name);
   let cols = 0, rows = 0, failed = [];
+  const hits = { email: 0, phone: 0, nid: 0, rows: 0, cols: 0 };
   try {
     db.exec('BEGIN IMMEDIATE');
     for (const t of trig) { try { db.exec('DROP TRIGGER IF EXISTS "' + String(t.name).replace(/"/g, '""') + '"'); dropped++; } catch (e) {} }
@@ -68,6 +77,33 @@ function scrub(file) {
         }
       }
     }
+    // (٢) قناع الأنماط على أعمدة النص الحر — تليفون / إيميل / رقم قومي
+    for (const t of tables) {
+      if (NO_MASK_TABLES.test(String(t))) continue;
+      let info = [];
+      try { info = db.prepare('PRAGMA table_info("' + t.replace(/"/g, '""') + '")').all(); } catch (e) { continue; }
+      for (const c of info) {
+        const name = String(c.name || ''); const type = String(c.type || '').toUpperCase();
+        if (!/TEXT|CHAR|CLOB/.test(type) || PII.test(name)) continue;
+        const q = '"' + t.replace(/"/g, '""') + '"';
+        const qc = '"' + name.replace(/"/g, '""') + '"';
+        let rows = [];
+        try { rows = db.prepare('SELECT rowid AS r, ' + qc + ' AS v FROM ' + q + ' WHERE ' + qc + " IS NOT NULL AND typeof(" + qc + ")='text' AND " + qc + " LIKE '%_%'").all(); } catch (e) { continue; }
+        const upd = (() => { try { return db.prepare('UPDATE ' + q + ' SET ' + qc + '=? WHERE rowid=?'); } catch (e) { return null; } })();
+        if (!upd) continue;
+        let changed = 0;
+        for (const row of rows) {
+          const v = String(row.v || '');
+          if (v.length > 4000) continue;
+          let nv = v;
+          const e1 = nv.replace(RX_EMAIL, () => { hits.email++; return MASK_EMAIL; });
+          const e2 = e1.replace(RX_PHONE, () => { hits.phone++; return MASK_PHONE; });
+          const e3 = e2.replace(RX_NID, () => { hits.nid++; return MASK_NID; });
+          if (e3 !== v) { try { upd.run(e3, row.r); changed++; } catch (e) {} }
+        }
+        if (changed) { hits.rows += changed; hits.cols++; }
+      }
+    }
     db.exec('COMMIT');
   } catch (e) {
     try { db.exec('ROLLBACK'); } catch (e2) {}
@@ -77,7 +113,7 @@ function scrub(file) {
   for (const t of trig) { try { db.exec(String(t.sql)); restored++; } catch (e) { failed.push('trigger ' + t.name); } }
   try { db.exec('VACUUM;'); } catch (e) {}
   db.close();
-  return { cols, rows, triggers_dropped: dropped, triggers_restored: restored, failed: failed.slice(0, 5), failed_count: failed.length };
+  return { cols, rows, triggers_dropped: dropped, triggers_restored: restored, patterns: hits, failed: failed.slice(0, 5), failed_count: failed.length };
 }
 
 function tableCount(file) {
