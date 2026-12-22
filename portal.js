@@ -2125,7 +2125,10 @@ async function route(ctx) {
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة'); if (!o.client_ok) throw bad('هذه الرحلة لا تحتاج موافقتك على السيارة');
         if (o.status !== 'جاري التنفيذ' || (() => { try { return require('./stages').has(o.code, SG.NUM.MOVE_LOAD); } catch (e) { return false; } })()) throw bad('الرحلة بدأت بالفعل'); if (o.client_ok === 'موافق') throw bad('وافقت على هذه السيارة بالفعل');
         const ok = b.ok === true; const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب الرفض لنرشّح سيارة مناسبة');
-        D.tx(() => { D.update('operations', o.code, { client_ok: ok ? 'موافق' : 'مرفوض', client_ok_at: D.now(), client_ok_by: u.name || u.username, client_ok_note: ok ? null : note }, u.username); D.audit(u.username, ok ? 'client_truck_ok' : 'client_truck_reject', 'operations', o.code, { truck: o.truck, driver: o.driver, note: note || undefined }); });
+        // أمر-١٨١: صاحب الحساب = العميل نفسه. عضو فريق عنده = موظف عند العميل مسؤول عن التشغيل،
+        // فموافقته بتتسجل «بدل العميل» بالاسم والوقت. والنقلات متقصورة عليه أصلًا (mineOps على طرفه).
+        const _onb = !!(x.perms && x.perms.member && ok);
+        D.tx(() => { D.update('operations', o.code, { client_ok: ok ? 'موافق' : 'مرفوض', client_ok_at: D.now(), client_ok_by: _onb ? ((u.name || u.username) + ' (بدل العميل)') : (u.name || u.username), client_ok_note: ok ? (_onb ? 'بدل العميل — موظف عند العميل مسؤول عن التشغيل' : null) : note }, u.username); D.audit(u.username, ok ? (_onb ? 'client_truck_ok_onbehalf' : 'client_truck_ok') : 'client_truck_reject', 'operations', o.code, { truck: o.truck, driver: o.driver, on_behalf: _onb || undefined, note: note || undefined }); });
         return send(res, 200, { ok: true }), true;
       }
 

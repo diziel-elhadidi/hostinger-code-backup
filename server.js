@@ -1756,7 +1756,7 @@ async function apiInner(req, res, url) {
   // والراوتس اللي مكتوبة في تعليقه (/api/aihq/close/tick و/report) ماكانتش موجودة أصلًا.
   // الجوب بيولّد التقرير وبس (مفيش إيميل)، والإقفال التلقائي للمهام وراء aihq_close_auto_tick (off افتراضيًا).
   // UJ-DEP-27-1 (2026-12-22): طلبات موافقة العميل على العربية — قراءة + إرسال بزرار
-  if (p[0] === 'client-approvals') { if (await require('./clientapprove').route({ req, res, url, p, method, u: getUser(req), send, forbid, nf })) return; }
+  if (p[0] === 'client-approvals') { if (await require('./clientapprove').route({ req, res, url, p, method, u: getUser(req), send, forbid, nf, readBody })) return; }
   // UJ-TX-07 (2026-12-22): تقرير ضريبي لكل عميل — موديول منفصل (taxclients.js) عشان tax.js يفضل نسخة release بالظبط
   if (p[0] === 'tax-clients') { if (await require('./taxclients').route({ req, res, url, p, method, u: getUser(req), send, readBody, forbid, nf })) return; }
   if (p[0] === 'aihq' && p[1] === 'close') { if (await require('./aiclose').route({ req, res, p, method, u: getUser(req), send, forbid, nf })) return; }

@@ -104,6 +104,46 @@ function sendAsk(id, u) {
   return { ok: true, sent: true, users: sent, op: o.code };
 }
 
+// ===== أمر محمد (أمر-١٨١): الموافقة بدل العميل =====
+// اتنين بس:
+//   (١) أدمن ديزل — للحالات اللي العميل مالوش حساب.
+//   (٢) موظف عند شركة العميل نفسها، معيّن مسؤول عن التشغيل في حسابها (مستخدم بوابة تحت نفس
+//       الطرف بصلاحية approve_truck) — وعلى نقلات شركته بس.
+// أي موظف ديزل تاني ممنوع، حتى لو دوره تشغيل أو مدير. التسجيل بالاسم والوقت ومكتوب عليه «بدل العميل».
+function isDzAdmin(u) {
+  if (!u) return false;
+  if (String(u.role || '') === 'admin') return true;
+  try { return !!require('./itperms').isOwner(u); } catch (e) { return false; }
+}
+function _stampOnBehalf(code, u, who, note) {
+  const o = opOf(code);
+  if (!o) { const e = new Error('النقلة غير موجودة'); e.status = 404; throw e; }
+  const cur = String(o.client_ok || '');
+  if (cur !== PENDING) { const e = new Error('النقلة مش بانتظار موافقة العميل (' + (cur || 'فاضي') + ') — مفيش موافقة بالنيابة تتسجل'); e.status = 409; throw e; }
+  const by = String((u && (u.name || u.username)) || 'system');
+  const at = D.now();
+  const n = 'بدل العميل — ' + who + (String(note || '').trim() ? ': ' + String(note).trim().slice(0, 250) : '');
+  D.db.prepare('UPDATE operations SET client_ok=?, client_ok_at=?, client_ok_by=?, client_ok_note=? WHERE code=?').run(APPROVED, at, by + ' (بدل العميل)', n, o.code);
+  try { D.audit(by, 'client_truck_ok_onbehalf', 'operations', o.code, { truck: o.truck, driver: o.driver, on_behalf_of: o.client || null, who: who, role: (u && u.role) || null, at: at }); } catch (e) { }
+  return { ok: true, op: o.code, client_ok: APPROVED, client_ok_by: by + ' (بدل العميل)', client_ok_at: at, note: n };
+}
+// (١) أدمن ديزل
+function staffOnBehalf(code, u, note) {
+  if (!isDzAdmin(u)) { const e = new Error('الموافقة بدل العميل من أدمن ديزل بس — موظفي التشغيل مايوقعوش مكان العميل'); e.status = 403; throw e; }
+  return _stampOnBehalf(code, u, 'أدمن ديزل', note);
+}
+// (٢) موظف عند العميل مسؤول عن التشغيل — على نقلات شركته بس. صاحب الحساب بيرجع null (ده العميل نفسه).
+function portalOnBehalf(code, u, perms, note) {
+  const P2 = perms || {};
+  if (!P2.approve_truck) { const e = new Error('حسابك لا يملك صلاحية الموافقة على السيارات'); e.status = 403; throw e; }
+  if (!P2.member) return null;
+  const o = opOf(code);
+  if (!o) { const e = new Error('النقلة غير موجودة'); e.status = 404; throw e; }
+  const party = String((u && u.party) || '');
+  if (!party || String(o.client || '') !== party) { const e = new Error('الموافقة بالنيابة على نقلات شركتك بس'); e.status = 403; throw e; }
+  return _stampOnBehalf(code, u, 'موظف عند العميل مسؤول عن التشغيل', note);
+}
+
 function list(q) {
   ensure();
   const o = q || {};
@@ -131,7 +171,12 @@ async function route(ctx) {
     if (!SEND.includes(role)) throw forbid('إرسال طلب الموافقة للتشغيل والإدارة');
     return send(res, 200, sendAsk(decodeURIComponent(p[1]), u)), true;
   }
+  // أمر-١٨١: الموافقة بدل العميل من مسار الموظفين — أدمن ديزل بس (الصلاحية جوه staffOnBehalf)
+  if (method === 'POST' && p[1] && p[2] === 'onbehalf') {
+    let b = {}; try { b = (ctx.readBody && ctx.req) ? await ctx.readBody(ctx.req) : {}; } catch (e) { b = {}; }
+    return send(res, 200, staffOnBehalf(decodeURIComponent(p[1]), u, (b && b.note) || '')), true;
+  }
   throw nf('مسار طلبات الموافقة غير موجود');
 }
 
-module.exports = { ensure, afterAssign, sendAsk, list, route, needsAsk, portalUsers, PENDING, REJECTED, APPROVED, READ, SEND };
+module.exports = { ensure, afterAssign, sendAsk, list, route, needsAsk, portalUsers, PENDING, REJECTED, APPROVED, READ, SEND, isDzAdmin, staffOnBehalf, portalOnBehalf };
