@@ -536,8 +536,23 @@ async function route(ctx) {
       return send(res, 200, recentKeys(q.get('limit'))), true;
     }
     if (p[1]) throw nf();
-    const _last = D.db.prepare('SELECT id,title,body,title_en,body_en,url,at,read_at,kind,ref_type,ref_code FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 40').all(u.id).map((r) => Object.assign({}, r, { title_i18n: { ar: r.title, en: r.title_en || r.title }, body_i18n: { ar: r.body, en: r.body_en || r.body } }));
-    return send(res, 200, { unread: unread(u), items: _last, push_key: keys().public, devices: D.db.prepare('SELECT COUNT(*) c FROM push_subs WHERE user_id=?').get(u.id).c, fcm: FCM.enabled, fcm_devices: FCM.count(u.id) }), true; }
+    // UJ-NOTIF-CENTER: مركز واحد — فلترة بالنوع، عدّاد لكل نوع، وحالة التسليم لكل إشعار
+    //   (وصل للموبايل / فشل / في الطابور / محبوس في مواعيد الصمت). كله من نفس الجداول، مفيش مسار تاني.
+    const _q = new URL(req.url, 'http://x').searchParams;
+    const _type = String(_q.get('type') || '').trim().slice(0, 30);
+    const _lim = Math.min(200, Math.max(1, +_q.get('limit') || 40));
+    ensurePolicyCols();
+    const _rows = D.db.prepare('SELECT id,title,body,title_en,body_en,url,at,read_at,kind,ref_type,ref_code,priority,hold_until FROM notifications WHERE user_id=?' + (_type ? ' AND (ref_type=? OR kind=?)' : '') + ' ORDER BY id DESC LIMIT ?').all(...(_type ? [u.id, _type, _type, _lim] : [u.id, _lim]));
+    const _ids = _rows.map((r) => r.id);
+    const _del = new Map();
+    if (_ids.length) { try { for (const d of D.db.prepare('SELECT nid, ok, err, at FROM push_delivery WHERE nid IN (' + _ids.map(() => '?').join(',') + ') ORDER BY id').all(..._ids)) _del.set(d.nid, d); } catch (e) { } }
+    const _queued = new Set();
+    try { for (const q2 of D.db.prepare('SELECT payload FROM push_retry').all()) { try { const p2 = JSON.parse(q2.payload); if (p2 && p2.nid) _queued.add(p2.nid); } catch (e) { } } } catch (e) { }
+    const stateOf = (r) => { if (r.hold_until) return 'held'; const d = _del.get(r.id); if (d && d.ok === 1) return 'delivered'; if (d && d.ok === 0) return _queued.has(r.id) ? 'queued' : 'failed'; return 'in_app'; };
+    const _last = _rows.map((r) => Object.assign({}, r, { delivery: stateOf(r), title_i18n: { ar: r.title, en: r.title_en || r.title }, body_i18n: { ar: r.body, en: r.body_en || r.body } }));
+    let _counts = [];
+    try { _counts = D.db.prepare("SELECT COALESCE(NULLIF(ref_type,''), NULLIF(kind,''), 'other') AS t, COUNT(*) n, SUM(CASE WHEN read_at IS NULL THEN 1 ELSE 0 END) unread FROM notifications WHERE user_id=? GROUP BY 1 ORDER BY n DESC").all(u.id); } catch (e) { _counts = []; }
+    return send(res, 200, { unread: unread(u), type: _type || null, counts: _counts, items: _last, push_key: keys().public, devices: D.db.prepare('SELECT COUNT(*) c FROM push_subs WHERE user_id=?').get(u.id).c, fcm: FCM.enabled, fcm_devices: FCM.count(u.id) }), true; }
   if (method !== 'POST') throw nf(); const b = await readBody(req);
   // 2026-12-21 (قرار محمد): حذف الإشعارات — فردي أو الكل. حذف صف فعلي (مش علم)، لأن الإشعارات مش سجل تدقيق.
   if (p[1] === 'delete') {
