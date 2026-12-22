@@ -8,7 +8,7 @@ const fs = require('node:fs'); const path = require('node:path');
 
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 const BACKUP_DIR = '/home/u203575446/private-backups-diziel/db';
-const TEMPLATE = path.join(DRILL_ROOT, 'restore-drill-seed-template.db');
+const TEMPLATE = path.join(DRILL_ROOT, 'restore-drill-seed-template-v2.db');
 const MAX_TEMPLATE_AGE_MS = 60 * 60 * 1000;
 
 // أعمدة البيانات الشخصية — بالاسم، مش بالنوع، ومحددة عشان ما نكسرش أعمدة منطق
@@ -116,6 +116,29 @@ function scrub(file) {
   return { cols, rows, triggers_dropped: dropped, triggers_restored: restored, patterns: hits, failed: failed.slice(0, 5), failed_count: failed.length };
 }
 
+// 2026-12-22: القالب يتفضّى من صفوف العمل — بنسيب جداول الإقلاع بس.
+const KEEP_ROWS = /^(schema_migrations|secrets_registry|settings|lists|meta|schema_meta|dept_party|buttons)$|^geo_/i;
+function purge(file) {
+  const db = openDb(file); if (!db) return { error: 'node:sqlite غير متاح' };
+  let trig = []; try { trig = db.prepare("SELECT name, sql FROM sqlite_master WHERE type='trigger' AND sql IS NOT NULL").all(); } catch (e) { trig = []; }
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map((r) => r.name);
+  let cleared = 0, rows = 0, failed = [];
+  try {
+    db.exec('BEGIN IMMEDIATE');
+    for (const t of trig) { try { db.exec('DROP TRIGGER IF EXISTS "' + String(t.name).replace(/"/g, '""') + '"'); } catch (e) {} }
+    for (const t of tables) {
+      if (KEEP_ROWS.test(String(t))) continue;
+      try { const r = db.prepare('DELETE FROM "' + t.replace(/"/g, '""') + '"').run(); if (r && r.changes) { cleared++; rows += Number(r.changes) || 0; } }
+      catch (e) { failed.push(t); }
+    }
+    db.exec('COMMIT');
+  } catch (e) { try { db.exec('ROLLBACK'); } catch (e2) {} db.close(); return { error: 'purge transaction: ' + String((e && e.message) || e) }; }
+  for (const t of trig) { try { db.exec(String(t.sql)); } catch (e) {} }
+  try { db.exec('VACUUM;'); } catch (e) {}
+  db.close();
+  return { cleared_tables: cleared, cleared_rows: rows, failed: failed.slice(0, 8), failed_count: failed.length };
+}
+
 function tableCount(file) {
   const db = openDb(file); if (!db) return -1;
   try { return db.prepare("SELECT count(*) c FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").get().c; }
@@ -137,7 +160,8 @@ function ensureTemplate(opts) {
   const r = spawnSync('sqlite3', [src, ".backup '" + TEMPLATE + "'"], { encoding: 'utf8' });
   if (r.status !== 0 || !fs.existsSync(TEMPLATE)) return { template: null, reason: 'فشل النسخ من ' + src + ' · ' + String((r.stderr || '').slice(0, 160)) };
   const sc = scrub(TEMPLATE);
-  return { template: TEMPLATE, source: src, scrubbed: sc, tables: tableCount(TEMPLATE) };
+  const pg = purge(TEMPLATE);
+  return { template: TEMPLATE, source: src, scrubbed: sc, purged: pg, tables: tableCount(TEMPLATE) };
 }
 
 // تجهيز مجلد تدريب لتيست واحد
