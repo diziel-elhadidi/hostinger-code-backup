@@ -85,6 +85,24 @@ function create(opts) {
       created_by TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
     )`);
     db.exec('CREATE INDEX IF NOT EXISTS ix_tp_party ON transport_plans(party_code)');
+    // UJ-PLAN-20: CREATE TABLE IF NOT EXISTS ما بيضيفش أعمدة لجدول موجود — الجدول اللي اتولد على
+    // نسخة أقدم من الموديول كان يفضل ناقص (est_* · permit_* · share_token · parent_id …) وأي قراءة
+    // تفشل بـ«no such column». هنا بنقارن الأعمدة الفعلية بالمطلوبة ونضيف الناقص بـALTER.
+    try {
+      const want = [
+        ['name', 'TEXT'], ['cargo_type', 'TEXT'], ['cargo', 'TEXT'], ['truck_type', 'TEXT'], ['tons', 'REAL'],
+        ['pallets', 'INTEGER'], ['trucks_count', 'INTEGER DEFAULT 1'], ['frequency', "TEXT NOT NULL DEFAULT 'مرة واحدة'"],
+        ['next_date', 'TEXT'], ['end_date', 'TEXT'], ['permit_req', 'TEXT'], ['permit_exp', 'TEXT'], ['notes', 'TEXT'],
+        ['est_price', 'REAL'], ['est_per_ton', 'REAL'], ['est_km', 'REAL'], ['est_cur', 'TEXT'], ['est_at', 'TEXT'], ['est_note', 'TEXT'],
+        ['share_token', 'TEXT'], ['locked', 'INTEGER NOT NULL DEFAULT 0'], ['parent_id', 'INTEGER'], ['template_id', 'INTEGER'], ['created_by', 'TEXT'],
+      ];
+      const have = new Set(db.prepare("SELECT name FROM pragma_table_info('transport_plans')").all().map((r) => r.name));
+      const added = [];
+      for (const pair of want) { if (!have.has(pair[0])) { db.exec('ALTER TABLE transport_plans ADD COLUMN ' + pair[0] + ' ' + pair[1]); added.push(pair[0]); } }
+      if (added.length) { try { audit('system', 'transport_plans_alter', 'transport_plans', null, { added }); } catch (e) { /* التدقيق اختياري */ } }
+      // UNIQUE ما ينفعش يتضاف بـALTER — فالفريد على share_token بيتعمل كـindex
+      db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_tp_share ON transport_plans(share_token)');
+    } catch (e) { /* الجدول اتولد كامل دلوقتي — مفيش ناقص */ }
     db.exec('CREATE INDEX IF NOT EXISTS ix_tp_next ON transport_plans(next_date)');
     db.exec(`CREATE TABLE IF NOT EXISTS transport_plan_uses (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

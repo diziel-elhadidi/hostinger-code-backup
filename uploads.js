@@ -41,19 +41,11 @@ function remember(sha, owner, entity, ref, id) {
 }
 // 2026-12-15 (طلب تطبيق الشريك): قيم kind المسموحة لكل مسار — من نفس مصدر الكود
 // 2026-12-15 (قرار محمد): مرادفات نوع المرفق تُطبَّع لقيمة واحدة — والنوع الخطأ 400 لا «أخرى»
-const CANON = {
-  'رخصة العربية': 'رخصة عربية', 'رخصة عربية': 'رخصة عربية',
-  'رخصة القيادة': 'رخصة قيادة', 'رخصة قيادة': 'رخصة قيادة',
-  'رخصة المقطورة': 'رخصة مقطورة', 'رخصة مقطورة': 'رخصة مقطورة',
-  'صورة الرقم القومي': 'بطاقة الرقم القومي', 'الرقم القومي': 'بطاقة الرقم القومي', 'بطاقة الرقم القومي': 'بطاقة الرقم القومي',
-  'ترخيص': 'رخصة عربية',
-};
-function canonKind(kind, allowed) {
-  const raw = String(kind == null ? '' : kind).trim();
-  const k = CANON[raw] || raw;
-  if (!allowed || !allowed.length) return k;
-  return allowed.includes(k) ? k : null;
-}
+// المصدر بقى attachkinds.js (ملف مستقل من غير تبعية على قاعدة البيانات) عشان approve.js والاختبارات تستخدمه
+const AK = require('./attachkinds');
+const CANON = AK.CANON;
+const canonKind = AK.canonKind;
+const missingDocs = AK.missingDocs;
 function kinds() {
   let D_ = [];
   try { const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'driver.js'), 'utf8'); const m = src.match(/const OPT_DOCS = \[([^\]]+)\]/); if (m) D_ = m[1].split(',').map((x) => x.trim().replace(/^'|'$/g, '')).filter(Boolean); } catch (e) {}
@@ -106,4 +98,4 @@ function checkExt(rawName, allowed, bad) {
   }
   return ext;
 }
-module.exports = { ensure, hashOfB64, findByHash, remember, limits, route, checkExt, canonKind, CANON, claim, release };
+module.exports = { ensure, hashOfB64, findByHash, remember, limits, route, checkExt, canonKind, missingDocs, CANON, claim, release };

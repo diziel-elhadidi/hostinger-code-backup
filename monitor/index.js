@@ -61,6 +61,17 @@ async function tick(opts) {
   if (stillOpen.length) {
     alerts.ensure(D);
     D.db.prepare("UPDATE ops_alerts SET closed_at=? WHERE closed_at IS NULL AND key LIKE 'monitor:%'").run(p.at);
+    // TG-02: الرجوع بيبعت رسالة — الصمت بعد عطل مش دليل إنه اتصلّح
+    const names = stillOpen.map((it) => it.title).slice(0, 5).join(' · ');
+    out.alert = await alerts.send(Object.assign({
+      D,
+      key: 'monitor:recovered',
+      level: 'info',
+      title: 'النظام رجع سليم',
+      body: (names ? 'الحوادث اللي اتقفلت: ' + names + '\n' : '') + 'عدد الحوادث المقفولة: ' + stillOpen.length,
+      now: Date.parse(p.at) || Date.now(),
+    }, o.alert || {}));
+    alerts.close(D, 'monitor:recovered', Date.parse(p.at) || Date.now());
   }
   return out;
 }
