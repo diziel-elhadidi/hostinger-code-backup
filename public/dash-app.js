@@ -43,6 +43,14 @@
     return AR[key] || key;
   }
 
+  // UJ-I18N-ERROR (2026-12-22): نفس دالة app.js — الواجهة الإنجليزية تقرا error_en، ولو مش موجودة ترجع للعربي
+  // (مش فاضي). الداشبورد كان بيعرض العربي دايمًا حتى في الواجهة الإنجليزية.
+  if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+    var en = lang() === 'en';
+    if (en && j && j.error_en) return String(j.error_en);
+    return (j && j.error) ? String(j.error) : '';
+  };
+
   // ---- بناء عناصر (مفيش HTML خام) ----
   function el(tag, attrs) {
     var n = document.createElement(tag);
@@ -71,7 +79,7 @@
 
   function api(path) {
     return fetch('/api/' + path, { credentials: 'same-origin', headers: { 'X-Requested-With': 'app', 'X-App-Area': 'dash' } })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.error) || tr('dash.err')); return j; }); });
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(dzErrOf(j) || tr('dash.err')); return j; }); });
   }
   function num(n) { return (Number(n) || 0).toLocaleString('en-US'); }
   function toast(t) { var box = $('toast'); if (!box) return; box.textContent = t; box.style.display = 'block'; setTimeout(function () { box.style.display = 'none'; }, 2600); }
