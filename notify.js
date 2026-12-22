@@ -23,7 +23,7 @@ function allowed(uid, type) { if (!type) return true; try { const r = D.db.prepa
    //    إشعارات التطبيقات؛ يصمت إن لم توجد إعدادات
 // قرار Main 01:12 (65789480): أعمدة نوع الإشعار والمرجع + فهرس على غير المقروء (إضافة آمنة، لا ترحيل)
 try { D.db.exec('CREATE INDEX IF NOT EXISTS notifications_u_read ON notifications(user_id, read_at)'); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { } }
-for (const _c of ['kind TEXT', 'ref_type TEXT', 'ref_code TEXT']) { try { D.db.exec('ALTER TABLE notifications ADD COLUMN ' + _c); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { } } }
+for (const _c of ['kind', 'ref_type', 'ref_code']) { try { const _has = D.db.prepare("SELECT 1 FROM pragma_table_info('notifications') WHERE name=?").get(_c); if (!_has) D.db.exec('ALTER TABLE notifications ADD COLUMN ' + _c + ' TEXT'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'notify.js:26' }); } catch (x) { } } }   // INFRA-MIGRATE-NOTIF (2026-12-22): فحص PRAGMA قبل ALTER — مفيش «duplicate column name» في اللوج
 const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|web\.push\.apple\.com|push\.apple\.com|notify\.windows\.com)$/i;   // السيرفر لا يبعت إلا لخدمات الإشعارات المعروفة
 const TEST_HOST = process.env.PUSH_ALLOW_HOST || '';             // للاختبار المحلي فقط
 const CONTACT = process.env.PUSH_CONTACT || 'https://diziel.app';
