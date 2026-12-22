@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95638,
+   "ui": 95682,
    "enum": 1
   },
   "counts": {
@@ -106305,6 +106305,226 @@
   "ui.95637": {
    "ar": "البوليصة: القيم المقبولة",
    "en": "The waybill: the accepted values",
+   "src": "ui"
+  },
+  "ui.95638": {
+   "ar": "— و«نعم» تتحول لورقية من العميل، و«لا» لتسليم واتساب.",
+   "en": "— and «yes» turns into paper from the customer, and «no» into WhatsApp delivery.",
+   "src": "ui"
+  },
+  "ui.95639": {
+   "ar": ". الحقول المقبولة هي حقول الطلب المعروفة (منها calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — أزل الحقل الغريب وأرسل مرة أخرى.",
+   "en": ". The accepted fields are the known request fields (among them calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — remove the strange field and send again.",
+   "src": "ui"
+  },
+  "ui.95640": {
+   "ar": "(السقف",
+   "en": "(the ceiling",
+   "src": "ui"
+  },
+  "ui.95641": {
+   "ar": "ج.م شهريًا، المستخدم",
+   "en": "EGP monthly, used",
+   "src": "ui"
+  },
+  "ui.95642": {
+   "ar": "ج.م، المتبقي",
+   "en": "EGP, remaining",
+   "src": "ui"
+  },
+  "ui.95643": {
+   "ar": "ج.م). كلّم صاحب العربية لو محتاج سقف أعلى.",
+   "en": "EGP). Talk to the truck owner if you need a higher ceiling.",
+   "src": "ui"
+  },
+  "ui.95644": {
+   "ar": ". افكها منها الأول.",
+   "en": ". Unlock it from it first.",
+   "src": "ui"
+  },
+  "ui.95645": {
+   "ar": "العميل لم يؤكد كتابةً السعر النهائي بعد — لا يمكن تفعيل الطلب قبل تأكيد السعر.",
+   "en": "The customer has not yet confirmed the final price in writing — the request cannot be activated before the price confirmation.",
+   "src": "ui"
+  },
+  "ui.95646": {
+   "ar": "نقلة فردية",
+   "en": "A single trip",
+   "src": "ui"
+  },
+  "ui.95647": {
+   "ar": "طلبات مجمعة",
+   "en": "Bundled requests",
+   "src": "ui"
+  },
+  "ui.95648": {
+   "ar": "سعر الباطن للعميل المسجّل بس — غير المسجّل بياخد سعر المباشر",
+   "en": "The back-office price for the registered customer only — the unregistered takes the direct price",
+   "src": "ui"
+  },
+  "ui.95649": {
+   "ar": "لا سعر",
+   "en": "No price",
+   "src": "ui"
+  },
+  "ui.95650": {
+   "ar": "لا قاع محسوب لهذا السعر",
+   "en": "No floor calculated for this price",
+   "src": "ui"
+  },
+  "ui.95651": {
+   "ar": "قسط التأمين",
+   "en": "The insurance instalment",
+   "src": "ui"
+  },
+  "ui.95652": {
+   "ar": "هذا التوزيع يجعل نصيب ديزل",
+   "en": "This split makes Diziel's share",
+   "src": "ui"
+  },
+  "ui.95653": {
+   "ar": "تكلفة تأمين البضاعة",
+   "en": "The goods insurance cost",
+   "src": "ui"
+  },
+  "ui.95654": {
+   "ar": "لا سعر للنقلة",
+   "en": "No price for the trip",
+   "src": "ui"
+  },
+  "ui.95655": {
+   "ar": "الفرق بين رقم العقد",
+   "en": "The difference between the contract number",
+   "src": "ui"
+  },
+  "ui.95656": {
+   "ar": "كل خلية = مسار + نوع عربية + عملة. مفيش خلية بدون سعر مسجّل.",
+   "en": "Every cell = a route + a truck type + a currency. There is no cell without a recorded price.",
+   "src": "ui"
+  },
+  "ui.95657": {
+   "ar": "عتبة الانحراف لازم تكون رقم أكبر من صفر، أو فاضية لإلغائها",
+   "en": "The deviation threshold must be a number greater than zero, or empty to cancel it",
+   "src": "ui"
+  },
+  "ui.95658": {
+   "ar": "كل الأرقام من الإعدادات: deviation_warn_pct (عتبة تنبيه الانحراف). فاضي = التقرير يعرض الكل بدون عتبة.",
+   "en": "All the figures are from the settings: deviation_warn_pct (the deviation warning threshold). Empty = the report shows everything without a threshold.",
+   "src": "ui"
+  },
+  "ui.95659": {
+   "ar": "اكتب اسم المستخدم اللي هيتفوّض",
+   "en": "Type the username that will be authorised",
+   "src": "ui"
+  },
+  "ui.95660": {
+   "ar": "مايتفوّضش لنفسك",
+   "en": "You cannot authorise yourself",
+   "src": "ui"
+  },
+  "ui.95661": {
+   "ar": "اختار صلاحية واحدة على الأقل:",
+   "en": "Choose at least one permission:",
+   "src": "ui"
+  },
+  "ui.95662": {
+   "ar": "مفيش تفويض لاعتماد مالي — التفويض للقراءة والمتابعة بس",
+   "en": "There is no authorisation for a financial approval — the authorisation is for reading and following up only",
+   "src": "ui"
+  },
+  "ui.95663": {
+   "ar": "صلاحية غير معروفة:",
+   "en": "An unknown permission:",
+   "src": "ui"
+  },
+  "ui.95664": {
+   "ar": "تاريخ النهاية لازم يكون YYYY-MM-DD",
+   "en": "The end date must be YYYY-MM-DD",
+   "src": "ui"
+  },
+  "ui.95665": {
+   "ar": "أقصى مدة للتفويض",
+   "en": "The maximum authorisation period",
+   "src": "ui"
+  },
+  "ui.95666": {
+   "ar": "يوم (من الإعدادات)",
+   "en": "days (from the settings)",
+   "src": "ui"
+  },
+  "ui.95667": {
+   "ar": "فيه تفويض ساري لنفس المستخدم على المشروع ده",
+   "en": "There is a valid authorisation for the same user on this project",
+   "src": "ui"
+  },
+  "ui.95668": {
+   "ar": "اكتب سبب إلغاء التفويض",
+   "en": "Type the reason for cancelling the authorisation",
+   "src": "ui"
+  },
+  "ui.95669": {
+   "ar": "المفتاح ليس بانتظار الاعتماد.",
+   "en": "The key is not waiting for approval.",
+   "src": "ui"
+  },
+  "ui.95670": {
+   "ar": "ممنوع النقل من «${r.status}» لـ«${to}» من الـAPI. المسموح: ${allowed.length ? allowed.join('، ') : 'لا يوجد'}.",
+   "en": "Moving from «${r.status}» to «${to}» is forbidden from the API. Allowed: ${allowed.length ? allowed.join(', ') : 'none'}.",
+   "src": "ui"
+  },
+  "ui.95671": {
+   "ar": "تسجيل «تم التسليم» من الـAPI يحتاج إثبات تسليم (POD) مرفوع على الشحنة أولًا. ارفع المستند وبعدها حدّث الحالة.",
+   "en": "Recording «delivered» from the API needs a proof of delivery (POD) uploaded on the shipment first. Upload the document and then update the status.",
+   "src": "ui"
+  },
+  "ui.95672": {
+   "ar": "طلبات كتير في وقت قصير. استنى دقيقة.",
+   "en": "Many requests in a short time. Wait a minute.",
+   "src": "ui"
+  },
+  "ui.95673": {
+   "ar": "إنشاء الشحنات لمفاتيح العملاء بس في v1",
+   "en": "Creating shipments is for customer keys only in v1",
+   "src": "ui"
+  },
+  "ui.95674": {
+   "ar": "المفتاح ملغي",
+   "en": "The key is cancelled",
+   "src": "ui"
+  },
+  "ui.95675": {
+   "ar": "المفتاح بانتظار اعتماد المالك",
+   "en": "The key is waiting for the owner's approval",
+   "src": "ui"
+  },
+  "ui.95676": {
+   "ar": "المفتاح منتهي الصلاحية",
+   "en": "The key is expired",
+   "src": "ui"
+  },
+  "ui.95677": {
+   "ar": "هذا الـIP غير مسموح له بهذا المفتاح",
+   "en": "This IP is not allowed with this key",
+   "src": "ui"
+  },
+  "ui.95678": {
+   "ar": "API خارجي للربط مع أنظمة ERP والتطبيقات. المصادقة بمفتاح API في هيدر X-API-Key أو Authorization: Bearer. كل البيانات متصفّاة بشركة المفتاح.",
+   "en": "An external API for integration with ERP systems and apps. Authentication with an API key in the X-API-Key header or Authorization: Bearer. All the data is filtered by the key's company.",
+   "src": "ui"
+  },
+  "ui.95679": {
+   "ar": "هذا المفتاح يظهر مرة واحدة فقط — احفظه في مكان آمن.",
+   "en": "This key appears only once — keep it in a safe place.",
+   "src": "ui"
+  },
+  "ui.95680": {
+   "ar": "هذا السر يظهر مرة واحدة فقط — يُستخدم للتحقق من توقيع X-Diziel-Signature.",
+   "en": "This secret appears only once — it is used to verify the X-Diziel-Signature signature.",
+   "src": "ui"
+  },
+  "ui.95681": {
+   "ar": "رابط التتبع غير صالح أو متوقف",
+   "en": "The tracking link is not valid or is stopped",
    "src": "ui"
   }
  }
