@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 94965,
+   "ui": 95047,
    "enum": 1
   },
   "counts": {
@@ -102940,6 +102940,416 @@
   "ui.94964": {
    "ar": "اتلغى. متعرضهوش عند الدخول.",
    "en": "was cancelled. Do not show it at the entry.",
+   "src": "ui"
+  },
+  "ui.94965": {
+   "ar": "التوقيع CADES-BES على هاش SHA-256 للنسخة القانونية من المستند — والتوقيع نفسه يتم خارج هذا الموديول.",
+   "en": "The CADES-BES signature on the SHA-256 hash of the document's legal copy — and the signature itself happens outside this module.",
+   "src": "ui"
+  },
+  "ui.94966": {
+   "ar": "نقل شحنة بالشاحنة القاهرة ← أسيوط",
+   "en": "A shipment by truck Cairo ← Asyut",
+   "src": "ui"
+  },
+  "ui.94967": {
+   "ar": "اكتب نوع المصروف",
+   "en": "Type the expense type",
+   "src": "ui"
+  },
+  "ui.94968": {
+   "ar": "المسؤول لازم يكون واحد من:",
+   "en": "The responsible person must be one of:",
+   "src": "ui"
+  },
+  "ui.94969": {
+   "ar": "التحويل لازم يكون لواحد من:",
+   "en": "The transfer must be to one of:",
+   "src": "ui"
+  },
+  "ui.94970": {
+   "ar": "فيه طلب تحويل مفتوح على المصروف",
+   "en": "There is an open transfer request on the expense",
+   "src": "ui"
+  },
+  "ui.94971": {
+   "ar": "— استنى الموافقة أو الرفض",
+   "en": "— wait for the approval or the rejection",
+   "src": "ui"
+  },
+  "ui.94972": {
+   "ar": "سبب التحويل لازم يتكتب بالحرف (١٠ أحرف على الأقل)",
+   "en": "The transfer reason must be written in words (at least 10 letters)",
+   "src": "ui"
+  },
+  "ui.94973": {
+   "ar": "الرفض محتاج سبب مكتوب",
+   "en": "The rejection needs a written reason",
+   "src": "ui"
+  },
+  "ui.94974": {
+   "ar": "الجدول غير معروف",
+   "en": "The table is not known",
+   "src": "ui"
+  },
+  "ui.94975": {
+   "ar": "ابعت بنود التوزيع: نقلات ومبالغ",
+   "en": "Send the split items: trips and amounts",
+   "src": "ui"
+  },
+  "ui.94976": {
+   "ar": "بند من غير كود نقلة",
+   "en": "An item with no trip code",
+   "src": "ui"
+  },
+  "ui.94977": {
+   "ar": "متكررة في التوزيع",
+   "en": "Duplicated in the split",
+   "src": "ui"
+  },
+  "ui.94978": {
+   "ar": "غير موجودة",
+   "en": "does not exist",
+   "src": "ui"
+  },
+  "ui.94979": {
+   "ar": "ملغاة — ماياخدش عليها مصروف",
+   "en": "cancelled — no expense is taken on it",
+   "src": "ui"
+  },
+  "ui.94980": {
+   "ar": "مبلغ التوزيع على",
+   "en": "The split amount on",
+   "src": "ui"
+  },
+  "ui.94981": {
+   "ar": "لازم يكون أكبر من صفر",
+   "en": "must be greater than zero",
+   "src": "ui"
+  },
+  "ui.94982": {
+   "ar": "مجموع التوزيع",
+   "en": "The split total",
+   "src": "ui"
+  },
+  "ui.94983": {
+   "ar": "لازم يساوي مبلغ المصروف",
+   "en": "must equal the expense amount",
+   "src": "ui"
+  },
+  "ui.94984": {
+   "ar": "(الفرق",
+   "en": "(the difference",
+   "src": "ui"
+  },
+  "ui.94985": {
+   "ar": "المركبة لم تعتمدها الإدارة بعد.",
+   "en": "The vehicle is not yet approved by the management.",
+   "src": "ui"
+  },
+  "ui.94986": {
+   "ar": "رحلة خارجية بتستنى موافقتك",
+   "en": "An external trip waiting for your approval",
+   "src": "ui"
+  },
+  "ui.94987": {
+   "ar": "${r.code}${action === 'reject' ? ': ' + clip(reason, 120) : ': رابط التتبع جاهز'}",
+   "en": "${r.code}${action === 'reject' ? ': ' + clip(reason, 120) : ': the tracking link is ready'}",
+   "src": "ui"
+  },
+  "ui.94988": {
+   "ar": "ميزة غير معروفة",
+   "en": "An unknown feature",
+   "src": "ui"
+  },
+  "ui.94989": {
+   "ar": "البند مش مقفول — مش محتاج إرجاع",
+   "en": "The item is not closed — it does not need a return",
+   "src": "ui"
+  },
+  "ui.94990": {
+   "ar": "اكتب سبب الإرجاع (مطلوب للتدقيق)",
+   "en": "Type the return reason (required for the audit)",
+   "src": "ui"
+  },
+  "ui.94991": {
+   "ar": "الإثبات «لينك» يجب أن يكون رابطًا كاملًا يبدأ بـhttp أو https وفيه دومين.",
+   "en": "The «link» proof must be a full link starting with http or https and containing a domain.",
+   "src": "ui"
+  },
+  "ui.94992": {
+   "ar": "تعريف الحقول يجب أن يكون قائمة",
+   "en": "The fields definition must be a list",
+   "src": "ui"
+  },
+  "ui.94993": {
+   "ar": "حقل",
+   "en": "Field",
+   "src": "ui"
+  },
+  "ui.94994": {
+   "ar": "غير منطبق على رحلة",
+   "en": "not applicable to a trip",
+   "src": "ui"
+  },
+  "ui.94995": {
+   "ar": ": رقم",
+   "en": ": a number",
+   "src": "ui"
+  },
+  "ui.94996": {
+   "ar": ": تاريخ بصيغة 2026-12-31",
+   "en": ": a date in the 2026-12-31 form",
+   "src": "ui"
+  },
+  "ui.94997": {
+   "ar": ": القيمة ليست من الخيارات",
+   "en": ": the value is not one of the choices",
+   "src": "ui"
+  },
+  "ui.94998": {
+   "ar": "لا صورة مسجلة لهذا السواق — ارفع الصورة أولًا",
+   "en": "No photo is recorded for this driver — upload the photo first",
+   "src": "ui"
+  },
+  "ui.94999": {
+   "ar": "لا صورة مسجلة لهذا السواق — لا شيء يُرفض",
+   "en": "No photo is recorded for this driver — nothing to reject",
+   "src": "ui"
+  },
+  "ui.95000": {
+   "ar": "نوع التواصل لازم يكون واحد من:",
+   "en": "The contact type must be one of:",
+   "src": "ui"
+  },
+  "ui.95001": {
+   "ar": "الموعد الجاي لازم يكون تاريخ بالشكل 2026-12-31",
+   "en": "The next appointment must be a date in the 2026-12-31 form",
+   "src": "ui"
+  },
+  "ui.95002": {
+   "ar": "اكتب نتيجة التواصل أو ملاحظة",
+   "en": "Type the contact result or a note",
+   "src": "ui"
+  },
+  "ui.95003": {
+   "ar": "متابعة مستحقة النهارده",
+   "en": "A follow-up due today",
+   "src": "ui"
+  },
+  "ui.95004": {
+   "ar": "متابعة فات ميعادها",
+   "en": "A follow-up past its time",
+   "src": "ui"
+  },
+  "ui.95005": {
+   "ar": "— المسؤول:",
+   "en": "— the responsible person:",
+   "src": "ui"
+  },
+  "ui.95006": {
+   "ar": "أطول من",
+   "en": "longer than",
+   "src": "ui"
+  },
+  "ui.95007": {
+   "ar": "شاشة المتابعات غير مفعَّلة على هذا السيرفر بعد",
+   "en": "The follow-ups screen is not activated on this server yet",
+   "src": "ui"
+  },
+  "ui.95008": {
+   "ar": "ج.م). الفرق المسموح جنيه واحد.",
+   "en": "EGP). The allowed difference is one pound.",
+   "src": "ui"
+  },
+  "ui.95009": {
+   "ar": "القيد يجب أن يكون فيه سطر واحد على الأقل",
+   "en": "The entry must have at least one line",
+   "src": "ui"
+  },
+  "ui.95010": {
+   "ar": "السطر",
+   "en": "The line",
+   "src": "ui"
+  },
+  "ui.95011": {
+   "ar": ": اختار الحساب",
+   "en": ": choose the account",
+   "src": "ui"
+  },
+  "ui.95012": {
+   "ar": ": الحساب",
+   "en": ": the account",
+   "src": "ui"
+  },
+  "ui.95013": {
+   "ar": "غير موجود في الدليل",
+   "en": "does not exist in the chart of accounts",
+   "src": "ui"
+  },
+  "ui.95014": {
+   "ar": ": لازم مدين أو دائن",
+   "en": ": it must be a debit or a credit",
+   "src": "ui"
+  },
+  "ui.95015": {
+   "ar": ": مدين أو دائن — لا الاثنان",
+   "en": ": a debit or a credit — not both",
+   "src": "ui"
+  },
+  "ui.95016": {
+   "ar": ": المبالغ السالبة ممنوعة — للتصحيح استخدم قيد عكسي",
+   "en": ": negative amounts are forbidden — for a correction use a reversing entry",
+   "src": "ui"
+  },
+  "ui.95017": {
+   "ar": "لا توجد سطور فيها مبالغ",
+   "en": "There are no lines with amounts",
+   "src": "ui"
+  },
+  "ui.95018": {
+   "ar": "القيد غير متوازن: مدين",
+   "en": "The entry is not balanced: debit",
+   "src": "ui"
+  },
+  "ui.95019": {
+   "ar": "/ دائن",
+   "en": "/ credit",
+   "src": "ui"
+  },
+  "ui.95020": {
+   "ar": "— الفرق",
+   "en": "— the difference",
+   "src": "ui"
+  },
+  "ui.95021": {
+   "ar": "مبلغ القيد لازم يكون أكبر من صفر",
+   "en": "The entry amount must be greater than zero",
+   "src": "ui"
+  },
+  "ui.95022": {
+   "ar": "مقفول — ممنوع قيد جديد فيه",
+   "en": "Locked — a new entry in it is forbidden",
+   "src": "ui"
+  },
+  "ui.95023": {
+   "ar": "مقفول — ممنوع الترحيل فيه",
+   "en": "Locked — posting in it is forbidden",
+   "src": "ui"
+  },
+  "ui.95024": {
+   "ar": "القيد غير متوازن — مدين",
+   "en": "The entry is not balanced — debit",
+   "src": "ui"
+  },
+  "ui.95025": {
+   "ar": "سقف الاعتماد gl_approve_limit غير مضبوط في الإعدادات — الترحيل مقفول حتى تحدد الإدارة السقف (المقترح",
+   "en": "The approval ceiling gl_approve_limit is not set in the settings — posting is closed until the management sets the ceiling (the suggested",
+   "src": "ui"
+  },
+  "ui.95026": {
+   "ar": "اعتماد القيد يجب أن يكون من مستخدم آخر غير الذي أنشأه (الأربع عيون).",
+   "en": "The entry approval must be by a user other than the one who created it (four eyes).",
+   "src": "ui"
+  },
+  "ui.95027": {
+   "ar": "لا يزال مسودة",
+   "en": "Still a draft",
+   "src": "ui"
+  },
+  "ui.95028": {
+   "ar": "— لا شيء يُعكس",
+   "en": "— nothing to reverse",
+   "src": "ui"
+  },
+  "ui.95029": {
+   "ar": "مقفول — ممنوع قيد عكسي فيه",
+   "en": "Locked — a reversing entry in it is forbidden",
+   "src": "ui"
+  },
+  "ui.95030": {
+   "ar": "— القيود المرحّلة بتتلغي بقيد عكسي بس",
+   "en": "— posted entries are cancelled by a reversing entry only",
+   "src": "ui"
+  },
+  "ui.95031": {
+   "ar": "دخول المالك/الإدارة بجوجل مش بيكفي لوحده: فعّل التحقق بخطوتين جوه النظام الأول (ملفي → التحقق بخطوتين)، وبعدها ادخل بجوجل أو بالباسورد وكود التطبيق.",
+   "en": "The owner/management sign-in with Google is not enough on its own: activate two-step verification inside the system first (My profile → Two-step verification), and then sign in with Goo",
+   "src": "ui"
+  },
+  "ui.95032": {
+   "ar": "نظام اجتماعات الشركاء وقراراتها",
+   "en": "The partners' meetings and decisions system",
+   "src": "ui"
+  },
+  "ui.95033": {
+   "ar": "سياسة تعارض المصالح والإفصاح",
+   "en": "The conflict of interest and disclosure policy",
+   "src": "ui"
+  },
+  "ui.95034": {
+   "ar": "اتفاقية الشريك وشروطها",
+   "en": "The partner agreement and its terms",
+   "src": "ui"
+  },
+  "ui.95035": {
+   "ar": "الكود مش صادر أو اتستخدم/اتلغى",
+   "en": "The code is not issued or was used/cancelled",
+   "src": "ui"
+  },
+  "ui.95036": {
+   "ar": "مقفول لحد بعد الدخل. بيتفعّل بقرارك، وبميزانية شهرية، ومن غير بيانات حقيقية بدون إذن.",
+   "en": "Locked until after the income. It is activated by your decision, and with a monthly budget, and without real data without permission.",
+   "src": "ui"
+  },
+  "ui.95037": {
+   "ar": "الكود بيتولّد للسيرفر وبيتبعت يدوي على واتساب، مربوط بنوع الحساب والرقم، ويتستخدم مرة واحدة.",
+   "en": "The code is generated on the server and sent manually on WhatsApp, linked to the account type and the number, and is used once.",
+   "src": "ui"
+  },
+  "ui.95038": {
+   "ar": "مسودات من قوالب. راجعها وعدّلها قبل النشر. ما فيهاش أرقام ولا ادعاءات.",
+   "en": "Drafts from templates. Review and edit them before publishing. They have no numbers and no claims.",
+   "src": "ui"
+  },
+  "ui.95039": {
+   "ar": "النظام في وضع الإغلاق الطارئ حالياً. الدخول متوقف مؤقتاً، تواصل مع الإدارة.",
+   "en": "The system is currently in emergency lockdown mode. Sign-in is temporarily stopped, contact the management.",
+   "src": "ui"
+  },
+  "ui.95040": {
+   "ar": "الجهاز ده محظور من حسابك. تواصل مع الإدارة.",
+   "en": "This device is blocked from your account. Contact the management.",
+   "src": "ui"
+  },
+  "ui.95041": {
+   "ar": "الجهاز ده مستخدم بحساب تاني حاليًا. سجّل خروج من الحساب التاني أو كلم مدير النظام.",
+   "en": "This device is currently used by another account. Sign out of the other account or talk to the system admin.",
+   "src": "ui"
+  },
+  "ui.95042": {
+   "ar": "كوتا الحساب: أول قياس لا يزال جاريًا",
+   "en": "The account quota: the first measurement is still running",
+   "src": "ui"
+  },
+  "ui.95043": {
+   "ar": "كوتا الحساب: قياس جديد شغال دلوقتي (آخر رقم من",
+   "en": "The account quota: a new measurement is running now (the last figure from",
+   "src": "ui"
+  },
+  "ui.95044": {
+   "ar": "كوتا الحساب: القياس واقف من",
+   "en": "The account quota: the measurement has been down since",
+   "src": "ui"
+  },
+  "ui.95045": {
+   "ar": "لا نسخة احتياطية ناجحة مسجلة",
+   "en": "No successful backup is recorded",
+   "src": "ui"
+  },
+  "ui.95046": {
+   "ar": "${l}: الوقت غير صحيح",
+   "en": "${l}: the time is not correct",
    "src": "ui"
   }
  }
