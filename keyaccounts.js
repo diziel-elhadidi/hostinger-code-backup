@@ -414,4 +414,20 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, ensure, board, snapshot, metricsOf, tierOf, suggest, priorityOf, guaranteeOf, managerOf, slaDoc, criteriaSet, slaSet, TIERS, RANK };
+
+// ---- واجهة أولوية الإسناد (كانت في keyaccounts قبل دمج 7510e25f وضاعت) ----
+// opsagents.js:394-395 بينادي isKey وorderForAssignment جوه try/catch، فغيابهم كان بيرجع {key:false}
+// ويسيب الإسناد بلا ترتيب — من غير أي خطأ ظاهر. التنفيذ هنا على priorityOf نفسه (مصدر واحد للتصنيف).
+function isKey(clientCode) {
+  try {
+    const p = priorityOf(clientCode);
+    return { key: !!p.tier && p.rank !== 9, tier: p.tier || null, rank: p.rank, manager: p.manager || null, why: p.tier ? '' : 'العميل مش متصنّف كعميل كبير' };
+  } catch (e) { return { key: false, tier: null, rank: 9, why: (e && e.message) || 'تعذر التصنيف' }; }
+}
+function orderForAssignment(rows, keyOf) {
+  const list = Array.isArray(rows) ? rows.slice() : [];
+  const key = typeof keyOf === 'function' ? keyOf : (r) => (r && (r.client || r.party || r.client_code));
+  return list.map((r, i) => { let k = 9; try { k = priorityOf(key(r)).rank; } catch (e) { k = 9; } return { r, i, k }; })
+    .sort((a, b) => (a.k - b.k) || (a.i - b.i)).map((x) => x.r);
+}
+module.exports = { route, ensure, board, snapshot, metricsOf, tierOf, suggest, priorityOf, guaranteeOf, managerOf, slaDoc, criteriaSet, slaSet, TIERS, RANK, isKey, orderForAssignment };
