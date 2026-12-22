@@ -54,6 +54,9 @@ function boot(tag) {
     let label, cond;
     if (typeof a === 'boolean') { cond = a; label = b; } else { label = a; cond = b; }
     const line = (T.item ? T.item + ' · ' : '') + String(label == null ? '' : label);
+    // 2026-12-22 (عيب العدّ الرابع): ok() بيستنتج الترتيب من typeof أول معامل. لو الشرط اللي وصل
+    // مش boolean (رقم/كائن/نص) فالفحص بيعدّي دايمًا ومش بيقيس حاجة. بنطبع سطر تشخيص عشان نعدّهم.
+    if (typeof cond !== 'boolean') console.log('OKARG_NONBOOL ' + typeof cond + ' :: ' + line);
     if (cond) { T.pass++; console.log('✓ ' + line); }
     else { T.fail.push(line + (extra !== undefined ? ' :: ' + String(extra).slice(0, 400) : '')); console.log('✗ ' + line + (extra !== undefined ? ' :: ' + String(extra).slice(0, 400) : '')); }
   };
