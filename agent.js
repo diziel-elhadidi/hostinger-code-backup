@@ -129,7 +129,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'drivers' && !p[2] && method === 'GET') {
       const rows = D.db.prepare(`SELECT d.code, d.name, d.phone, d.license_no, d.license_exp, d.status, d.approval, d.agent,
         (SELECT COUNT(*) FROM attachments a WHERE a.entity='drivers' AND a.ref_code=d.code) AS docs
-        FROM drivers d WHERE 1=1' + D.noTest('drivers','d') + ' AND d.agent=? ORDER BY d.id DESC LIMIT 200`).all(a.code);
+        FROM drivers d WHERE 1=1${D.noTest('drivers', 'd')} AND d.agent=? ORDER BY d.id DESC LIMIT 200`).all(a.code);
       return send(res, 200, { drivers: rows }), true;
     }
     if (p[1] === 'drivers' && !p[2] && method === 'POST') {
