@@ -4170,6 +4170,20 @@ function serveStatic(req, res, url) {
     const ft = path.join(__dirname, 'public', 'terms.html');
     if (fs.existsSync(ft)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' })); return res.end(addrFill(fs.readFileSync(ft, 'utf8'))); }
   }
+  // UJ-SEO-10 (2026-12-22): /privacy/ar و/terms/ar كانوا 404 على الداشبورد (والمتاجر بتطلب روابط ثابتة).
+  // النسخة العربية هي نفس ملف /privacy و/terms، والـcanonical على الدومين العام diziel.com.
+  { const _lg = { '/privacy/ar': ['privacy.html', 'https://diziel.com/privacy/', 1], '/terms/ar': ['terms.html', 'https://diziel.com/terms/', 0], '/privacy/en': ['en/privacy.html', 'https://diziel.com/privacy/en/', 1] }[(pth.replace(/\/+$/, '') || '/')];
+    if (req.method === 'GET' && _lg) {
+      const _fp = path.join(__dirname, 'public', _lg[0]);
+      if (fs.existsSync(_fp)) {
+        let _h = addrFill(fs.readFileSync(_fp, 'utf8'));
+        const _c = '<link rel="canonical" href="' + _lg[1] + '">';
+        _h = /<link rel="canonical"[^>]*>/.test(_h) ? _h.replace(/<link rel="canonical"[^>]*>/, _c) : _h.replace('</head>', _c + '\n</head>');
+        const _hd = Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+        if (!_lg[2]) _hd['X-Robots-Tag'] = 'noindex';
+        res.writeHead(200, _hd); return res.end(_h);
+      }
+    } }
   if (SEO.handle(req, res, url, SEC)) return;   // صفحات الموقع العامة لمحركات البحث + robots.txt و sitemap.xml و llms.txt
   const stampV = (html) => { const v = assetV(); if (!v) return html; return String(html).replace(/\/app\.js\?v=[A-Za-z0-9._-]+/g, '/app.' + v + '.js?v=' + v).replace(/(\/[A-Za-z0-9._-]+\.(?:js|css))\?v=[A-Za-z0-9._-]+/g, '$1?v=' + v); };
   const SPA_META = {
