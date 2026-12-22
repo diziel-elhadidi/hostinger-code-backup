@@ -5631,7 +5631,9 @@ function pageSettings(main) {
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'اعتماد ترحيل قيود اليومية'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'سقف الاعتماد (ج.م)'), glCap)),
     h('small', { class: 'muted' }, 'القيمة بتتحفظ مع زرار الحفظ فوق. القيد اللي مبلغه فوق السقف بيستنى اعتماد مستخدم تاني غير اللي عمله قبل الترحيل. صفر = السقف غير مضبوط، والترحيل بيقفل خالص لحد ما يتحدد.')));   // بند 500
-  if (isAdmin) main.appendChild(notifPanel(s));   // UJ-NT: مواعيد الصمت · أولويات الإشعار · واتساب
+  if (isAdmin) main.appendChild(notifPanel(s));
+  if (isAdmin) main.appendChild(wipeOpsPanel());   // UJ-ADMIN-09
+   // UJ-NT: مواعيد الصمت · أولويات الإشعار · واتساب
   if (isAdmin && S.meta.is_test_env) main.appendChild(finTestKeyPanel());   // بند 433
 }
 // ---------- الإشعارات (UJ-NT): مواعيد الصمت · أولويات الإشعار · إشعارات واتساب ----------
@@ -5698,6 +5700,30 @@ function notifPanel(s) {
     h('p', { class: 'muted' }, 'كل نوع إشعار واختيار أولويته. المفاتيح دي جاية من إشعارات فعلية اتبعتت — اللي من غير أولوية ظاهر هنا كمان.'),
     keysBox,
     h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn', onclick: save }, 'حفظ الإشعارات')));
+}
+
+// ---------- تصفير بيانات التشغيل (UJ-ADMIN-09) ----------
+// الضوابط من السيرفر: المالك وحده · توكن التأكيد · DIZIEL_ALLOW_WIPE=1 · نسخة وتصدير قبل أي حذف.
+function wipeOpsPanel() {
+  const box = h('div', { class: 'muted' }, 'بيتحمّل…');
+  const inp = h('input', { type: 'text', dir: 'ltr', placeholder: 'توكن التأكيد', style: 'width:220px' });
+  const err = h('div', { class: 'err' });
+  const out = h('div', { class: 'muted' });
+  const go = async () => {
+    err.textContent = ''; out.textContent = '';
+    if (!confirm('تصفير بيانات التشغيل بيمسح النقلات والطلبات التشغيلية. فيه نسخة احتياطية وتصدير قبل المسح. متأكد؟')) return;
+    try { const r = await api('wipe-ops', { method: 'POST', body: { confirm: inp.value.trim() } }); out.textContent = 'تم: ' + JSON.stringify(r.result || r); }
+    catch (e) { err.textContent = tr(e.message); }
+  };
+  api('wipe-ops').then((d) => {
+    box.className = '';
+    box.replaceChildren(
+      h('div', {}, 'جداول التشغيل: ' + d.opsTables + ' · صفوف هتتمسح: ' + d.opsRows + ' · صفوف مرجعية بتفضل: ' + d.referenceRows),
+      h('div', { class: 'muted' }, d.enabled ? 'التصفير مفتوح على السيرفر ده (DIZIEL_ALLOW_WIPE=1).' : 'التصفير مقفول على السيرفر ده — الزر هيرفض من غير DIZIEL_ALLOW_WIPE=1.'),
+      d.blocking && d.blocking.length ? h('div', { class: 'err' }, 'جداول غير محسومة: ' + d.blocking.join('، ')) : null,
+      h('div', { style: 'display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap' }, inp, h('button', { class: 'btn danger', onclick: go }, 'صفّر بيانات التشغيل')));
+  }).catch((e) => { box.className = 'err'; box.replaceChildren(h('div', {}, tr(e.message))); });
+  return h('div', { class: 'panel' }, h('h4', {}, 'تصفير بيانات التشغيل'), h('p', { class: 'muted' }, 'بيبدأ التشغيل من الصفر (نقلات وطلبات) مع الاحتفاظ بالبيانات المرجعية. نسخة احتياطية وتصدير بيحصلوا قبل أي حذف، ولو أي واحد فيهم فشل مفيش مسح.'), box, err, out);
 }
 
 // ---------- طابور واتساب الوكلاء (agentwa.js) ----------
