@@ -27,6 +27,16 @@ H.ok('٢) حارس صرف المورد: السلوك العادي ما اتغي�
   return okPod.blocked === false && noPod.blocked === true;
 })(), JSON.stringify([C.supplierPayBlock({ code: 'OP-1', _pod: 1 }), C.supplierPayBlock({ code: 'OP-1', _pod: 0 })]));
 
+H.ok('٢ب) قرار صرف المورد: لو قراءة النقلة نفسها رمت → موقوف', (() => {
+  const r = C.supplierPayDecision(() => { throw new Error('boom'); });
+  return r.blocked === true;
+})(), JSON.stringify(C.supplierPayDecision(() => { throw new Error('boom'); })));
+
+H.ok('٢ج) قرار صرف المورد: السلوك العادي زي ما هو', (() => {
+  return C.supplierPayDecision(() => ({ code: 'OP-1', _pod: 1 })).blocked === false
+      && C.supplierPayDecision(() => ({ code: 'OP-1', _pod: 0 })).blocked === true;
+})(), 'normal');
+
 H.ok('٣) فحص الرؤية: لما الفحص يقع مفيش رؤية', (() => SC.safeSee('parties', { code: 'CL-1' }, boom, null) === false)(), String(SC.safeSee('parties', { code: 'CL-1' }, boom, null)));
 
 H.ok('٣) فحص الرؤية: السلوك العادي ما اتغيّرش (أدمن بيشوف)', (() => SC.safeSee('parties', { code: 'CL-1', name: 'عميل' }, { username: 'adm', role: 'admin' }, null) === true)(), String(SC.safeSee('parties', { code: 'CL-1' }, { username: 'adm', role: 'admin' }, null)));

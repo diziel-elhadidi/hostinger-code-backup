@@ -1015,7 +1015,7 @@ function prepare(e, input, u, existing, opts = {}) {
     // 2026-12-19 (قرار محمد، بند ٢): منع صرف مستحقات المورد قبل إثبات التسليم — على مسار الدفتر نفسه كمان، مش التسوية بس
     if (full.type === 'سداد لمورد' && full.operation) {
       const _po = comp.maps.ops.get(full.operation);
-      const _blk = (() => { try { return require('./collect').supplierPayBlock(_po); } catch (e) { return { blocked: false, why: '' }; } })();
+      const _blk = require('./collect').supplierPayDecision(() => _po);   // ٢٢ ديسمبر ٢٠٢٦: الفشل = الصرف موقوف (كان {blocked:false})
       if (_blk.blocked) {
         const why2 = String(input.spay_prepod_override || '').trim();
         const isBoss = (() => { try { return SC.moneyBoss(u); } catch (e) { return false; } })();
