@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92960,
+   "ui": 93055,
    "enum": 1
   },
   "counts": {
@@ -92915,6 +92915,481 @@
   "ui.92959": {
    "ar": "بيتسجل من طلب العميل، والقيمة النافذة بتتحدد بعد موافقة الستاف.",
    "en": "Recorded from the client request, and the effective value is set after staff approval.",
+   "src": "ui"
+  },
+  "ui.92960": {
+   "ar": "رابط الشاشة لازم يبدأ بـ http أو https",
+   "en": "The screen link must start with http or https",
+   "src": "ui"
+  },
+  "ui.92961": {
+   "ar": "تتبع الشحنة بلينك من غير تسجيل",
+   "en": "Track the shipment by link without signing up",
+   "src": "ui"
+  },
+  "ui.92962": {
+   "ar": "حاسبة سعر معلنة قبل أي مكالمة",
+   "en": "A published price calculator before any call",
+   "src": "ui"
+  },
+  "ui.92963": {
+   "ar": "بوليصة شحن رقمية بتوقيع وQR",
+   "en": "A digital waybill with signature and QR",
+   "src": "ui"
+  },
+  "ui.92964": {
+   "ar": "كل نقلة بسبع مراحل موثّقة",
+   "en": "Every trip with seven documented stages",
+   "src": "ui"
+  },
+  "ui.92965": {
+   "ar": "لوحة عمليات لحظية",
+   "en": "A live operations dashboard",
+   "src": "ui"
+  },
+  "ui.92966": {
+   "ar": "خريطة الأسطول والأجهزة",
+   "en": "Fleet and device map",
+   "src": "ui"
+  },
+  "ui.92967": {
+   "ar": "عروض الملاك ومقارنة الأسعار",
+   "en": "Owner quotes and price comparison",
+   "src": "ui"
+  },
+  "ui.92968": {
+   "ar": "عرض سعر للعميل بترقيم وPDF",
+   "en": "A client quote with numbering and PDF",
+   "src": "ui"
+  },
+  "ui.92969": {
+   "ar": "عقد ببنود يراجعها العميل بند بند",
+   "en": "A contract with terms the client reviews clause by clause",
+   "src": "ui"
+  },
+  "ui.92970": {
+   "ar": "التأمين على البضاعة جوه التسعير",
+   "en": "Cargo insurance inside the pricing",
+   "src": "ui"
+  },
+  "ui.92971": {
+   "ar": "طلب نقل أونلاين بخطوات مرقمة",
+   "en": "An online transport request in numbered steps",
+   "src": "ui"
+  },
+  "ui.92972": {
+   "ar": "تطبيق السائق بلينك آمن من غير تحميل",
+   "en": "The driver app by a secure link, no download",
+   "src": "ui"
+  },
+  "ui.92973": {
+   "ar": "كشف حساب وأعمار مديونيات لكل عميل",
+   "en": "A statement and debt ageing for every client",
+   "src": "ui"
+  },
+  "ui.92974": {
+   "ar": "دفتر يومية وميزان مراجعة",
+   "en": "A journal and a trial balance",
+   "src": "ui"
+  },
+  "ui.92975": {
+   "ar": "المركز المالي وقائمة الدخل والضرايب",
+   "en": "The financial position, income statement and taxes",
+   "src": "ui"
+  },
+  "ui.92976": {
+   "ar": "الخزينة والعهد والمصروفات",
+   "en": "Treasury, custody and expenses",
+   "src": "ui"
+  },
+  "ui.92977": {
+   "ar": "دفع إلكتروني مربوط بالبوليصة",
+   "en": "Electronic payment tied to the waybill",
+   "src": "ui"
+  },
+  "ui.92978": {
+   "ar": "رصيد دائن للعميل عند الدفع الزيادة",
+   "en": "A client credit balance when overpaid",
+   "src": "ui"
+  },
+  "ui.92979": {
+   "ar": "العجز في الشحنة مسجّل ومتابَع",
+   "en": "Cargo shortage recorded and followed up",
+   "src": "ui"
+  },
+  "ui.92980": {
+   "ar": "نزاعات وحوادث ومطالبات",
+   "en": "Disputes, incidents and claims",
+   "src": "ui"
+  },
+  "ui.92981": {
+   "ar": "مهام وموافقات مربوطة بالشغل",
+   "en": "Tasks and approvals tied to the work",
+   "src": "ui"
+  },
+  "ui.92982": {
+   "ar": "مستندات بصلاحيات وطلب إذن",
+   "en": "Documents with permissions and access requests",
+   "src": "ui"
+  },
+  "ui.92983": {
+   "ar": "تحقق بخطوتين وأجهزة موثوقة",
+   "en": "Two-step verification and trusted devices",
+   "src": "ui"
+  },
+  "ui.92984": {
+   "ar": "نسخ احتياطي مشفر",
+   "en": "Encrypted backup",
+   "src": "ui"
+  },
+  "ui.92985": {
+   "ar": "سجل تدقيق لكل حركة",
+   "en": "An audit log for every movement",
+   "src": "ui"
+  },
+  "ui.92986": {
+   "ar": "المقر: وكلاء ديزل وشغل موثّق",
+   "en": "The hub: Diziel agents and documented work",
+   "src": "ui"
+  },
+  "ui.92987": {
+   "ar": "عملاء محتملون واستيراد من النظام القديم",
+   "en": "Leads and import from the old system",
+   "src": "ui"
+  },
+  "ui.92988": {
+   "ar": "أنواع بضاعة وقواعد سلامة",
+   "en": "Cargo types and safety rules",
+   "src": "ui"
+  },
+  "ui.92989": {
+   "ar": "أهداف وعمولات وإحالات لشبكة الوكلاء",
+   "en": "Targets, commissions and referrals for the agent network",
+   "src": "ui"
+  },
+  "ui.92990": {
+   "ar": "صفحة تسجيل سواقين وملاك من الموقع",
+   "en": "A drivers and owners registration page on the site",
+   "src": "ui"
+  },
+  "ui.92991": {
+   "ar": "متجر إضافات (تأمين، كارت سولار، قطع غيار، SMS)",
+   "en": "An add-ons store (insurance, diesel card, spare parts, SMS)",
+   "src": "ui"
+  },
+  "ui.92992": {
+   "ar": "مواقيت الصلاة في تطبيق السواق",
+   "en": "Prayer times in the driver app",
+   "src": "ui"
+  },
+  "ui.92993": {
+   "ar": "تحويل طلب العميل لأمر شغل لمدير التشغيل",
+   "en": "Converting a client request into a work order for the operations manager",
+   "src": "ui"
+  },
+  "ui.92994": {
+   "ar": "قبول السواق إجباري قبل أي مرحلة",
+   "en": "The driver's acceptance is required before any stage",
+   "src": "ui"
+  },
+  "ui.92995": {
+   "ar": "وضعا السعر: سعر مسند وبانتظار موافقة المورد",
+   "en": "Two price states: assigned price and awaiting supplier approval",
+   "src": "ui"
+  },
+  "ui.92996": {
+   "ar": "وحدة الطباعة طن بدل نقلة",
+   "en": "Print unit in tonnes instead of per trip",
+   "src": "ui"
+  },
+  "ui.92997": {
+   "ar": "بوابة سقف الائتمان حسب طريقة الدفع + فاتورة مرقّمة",
+   "en": "A credit-limit gate by payment method + a numbered invoice",
+   "src": "ui"
+  },
+  "ui.92998": {
+   "ar": "حارس: حساب موظف مايتربطش بطرف",
+   "en": "A guard: an employee account cannot be linked to a party",
+   "src": "ui"
+  },
+  "ui.92999": {
+   "ar": "لينك الدخول ظاهر في شاشة الموظف",
+   "en": "The sign-in link visible on the employee screen",
+   "src": "ui"
+  },
+  "ui.93000": {
+   "ar": "حساب تكلفة النقلة الحقيقية لمالك العربية",
+   "en": "Calculating the true trip cost for the truck owner",
+   "src": "ui"
+  },
+  "ui.93001": {
+   "ar": "تنبيه رخص وملفات السواق قبل الانتهاء",
+   "en": "Alerts for driver licences and files before expiry",
+   "src": "ui"
+  },
+  "ui.93002": {
+   "ar": "صيانة العربية بالكيلومترات",
+   "en": "Truck maintenance by kilometres",
+   "src": "ui"
+  },
+  "ui.93003": {
+   "ar": "مطابقة كارت السولار لكل رحلة",
+   "en": "Matching the diesel card to each trip",
+   "src": "ui"
+  },
+  "ui.93004": {
+   "ar": "تنبيه تأخير لكل نقلة",
+   "en": "A delay alert for every trip",
+   "src": "ui"
+  },
+  "ui.93005": {
+   "ar": "تقرير التزام بمواعيد التسليم",
+   "en": "A delivery on-time report",
+   "src": "ui"
+  },
+  "ui.93006": {
+   "ar": "ملء العربية الراجعة بحمولة في نفس الاتجاه",
+   "en": "Filling the returning truck with cargo in the same direction",
+   "src": "ui"
+  },
+  "ui.93007": {
+   "ar": "بوابة وكيل بعمولة وأسعاره",
+   "en": "An agent portal with their commission and prices",
+   "src": "ui"
+  },
+  "ui.93008": {
+   "ar": "سوق شحنات داخلي",
+   "en": "An internal cargo marketplace",
+   "src": "ui"
+  },
+  "ui.93009": {
+   "ar": "اشتراك تأمين على السواق",
+   "en": "An insurance subscription for drivers",
+   "src": "ui"
+  },
+  "ui.93010": {
+   "ar": "رقم الحاوية (container_no) يجب أن يكون 4 إلى 20 حرفًا/رقمًا إنجليزيًا مثل MSKU1234567. اكتبه وأرسل مرة أخرى.",
+   "en": "The container number (container_no) must be 4 to 20 English letters or digits, e.g. MSKU1234567. Enter it and send again.",
+   "src": "ui"
+  },
+  "ui.93011": {
+   "ar": "لن تُسند العربية قبل الرخصة:",
+   "en": "The truck will not be assigned before the licence:",
+   "src": "ui"
+  },
+  "ui.93012": {
+   "ar": ". افتح التطبيق للتفاصيل.",
+   "en": ". Open the app for details.",
+   "src": "ui"
+  },
+  "ui.93013": {
+   "ar": "حدد طريقة تسليم البوليصة (ورقية من العميل / واتساب / توقيع إلكتروني).",
+   "en": "Choose how the waybill is delivered (paper from the client / WhatsApp / electronic signature).",
+   "src": "ui"
+  },
+  "ui.93014": {
+   "ar": "حق صاحب العربية مش محجوز على الرحلة — مفيش إقفال قبل ما حقه يتقفل.",
+   "en": "The truck owner's share is not reserved on the trip — no closing before their share is closed.",
+   "src": "ui"
+  },
+  "ui.93015": {
+   "ar": "ارفع صورة أو PDF للمستند",
+   "en": "Upload a photo or PDF of the document",
+   "src": "ui"
+  },
+  "ui.93016": {
+   "ar": "حدد موقعك (lat/lng) صح",
+   "en": "Set your location (lat/lng) correctly",
+   "src": "ui"
+  },
+  "ui.93017": {
+   "ar": "اللينك لازم يبدأ بـhttps",
+   "en": "The link must start with https",
+   "src": "ui"
+  },
+  "ui.93018": {
+   "ar": "الرابط ليس على دومين",
+   "en": "The link is not on the domain",
+   "src": "ui"
+  },
+  "ui.93019": {
+   "ar": "الصفحة مردّتش في الوقت",
+   "en": "The page did not respond in time",
+   "src": "ui"
+  },
+  "ui.93020": {
+   "ar": "الرابط يحوّل إلى دومين آخر",
+   "en": "The link redirects to another domain",
+   "src": "ui"
+  },
+  "ui.93021": {
+   "ar": "الصفحة رجّعت",
+   "en": "The page returned",
+   "src": "ui"
+  },
+  "ui.93022": {
+   "ar": "الصفحة موجودة لكن لا نجد فيها اسم الشركة ولا رقم التليفون",
+   "en": "The page exists but we find neither the company name nor a phone number",
+   "src": "ui"
+  },
+  "ui.93023": {
+   "ar": "تحويلات كتير",
+   "en": "Too many redirects",
+   "src": "ui"
+  },
+  "ui.93024": {
+   "ar": "ترخيص المركبة",
+   "en": "Vehicle licence",
+   "src": "ui"
+  },
+  "ui.93025": {
+   "ar": "تأمين المركبة",
+   "en": "Vehicle insurance",
+   "src": "ui"
+  },
+  "ui.93026": {
+   "ar": "إثبات التسليم (POD)",
+   "en": "Delivery proof (POD)",
+   "src": "ui"
+  },
+  "ui.93027": {
+   "ar": "تصريح",
+   "en": "Permit",
+   "src": "ui"
+  },
+  "ui.93028": {
+   "ar": "هذا الطلب مقفل بالفعل",
+   "en": "This request is already closed",
+   "src": "ui"
+  },
+  "ui.93029": {
+   "ar": "الوكيل بيطلب بشرطه: عمولته على النقلات المنفذة، ومفيش آجل على طلبه.",
+   "en": "The agent requests on their terms: commission on executed trips, and no credit on their request.",
+   "src": "ui"
+  },
+  "ui.93030": {
+   "ar": "التجديد مش تلقائي: النظام بيقول اللي داخل على الانتهاء قبلها، والتجديد بيتطلب من ديزل ويتسجل من التشغيل.",
+   "en": "Renewal is not automatic: the system flags what is about to expire in advance, and renewal is requested from Diziel and recorded by operations.",
+   "src": "ui"
+  },
+  "ui.93031": {
+   "ar": "بند 460: محتاج تحقق الإدارة",
+   "en": "Item 460: needs management verification",
+   "src": "ui"
+  },
+  "ui.93032": {
+   "ar": "إن أوقفت نوعًا فلن يصلك أي إشعار منه، لا في التطبيق ولا على الموبايل.",
+   "en": "If you mute a type you will receive no notification of it, neither in the app nor on the phone.",
+   "src": "ui"
+  },
+  "ui.93033": {
+   "ar": "يوجد رابط دفع شغال على هذه المرحلة — أكمله بدل فتح رابط جديد.",
+   "en": "There is an active payment link on this stage — complete it instead of opening a new one.",
+   "src": "ui"
+  },
+  "ui.93034": {
+   "ar": "الكود غلط أو منتهي.",
+   "en": "The code is wrong or expired.",
+   "src": "ui"
+  },
+  "ui.93035": {
+   "ar": "طلب تعديل بنود عقد #",
+   "en": "Request to amend the terms of contract #",
+   "src": "ui"
+  },
+  "ui.93036": {
+   "ar": "الأجرة بتتحسب لما تحدد الوجهة — الرادار بيعرض القريب المتاح بس.",
+   "en": "The fare is calculated once the destination is set — the radar shows only nearby available trucks.",
+   "src": "ui"
+  },
+  "ui.93037": {
+   "ar": "شرائح الوزن: النص مش JSON صالح",
+   "en": "Weight bands: the text is not valid JSON",
+   "src": "ui"
+  },
+  "ui.93038": {
+   "ar": "شرائح الوزن: شكل غير مفهوم",
+   "en": "Weight bands: unrecognised format",
+   "src": "ui"
+  },
+  "ui.93039": {
+   "ar": "شرائح الوزن:",
+   "en": "Weight bands:",
+   "src": "ui"
+  },
+  "ui.93040": {
+   "ar": "شرائح بحد أقصى",
+   "en": "bands with a maximum",
+   "src": "ui"
+  },
+  "ui.93041": {
+   "ar": "${l}: اكتب رقم بين ${min} و ${max}",
+   "en": "${l}: enter a number between ${min} and ${max}",
+   "src": "ui"
+  },
+  "ui.93042": {
+   "ar": "${l}: مطلوب",
+   "en": "${l}: required",
+   "src": "ui"
+  },
+  "ui.93043": {
+   "ar": "${l}: أطول من ${max} حرف",
+   "en": "${l}: longer than ${max} characters",
+   "src": "ui"
+  },
+  "ui.93044": {
+   "ar": "شريحة المسافة ${i + 1}: نهايتها يجب أن تكون أكبر من نهاية الشريحة السابقة (${prev} كم)",
+   "en": "Distance band ${i + 1}: its end must be greater than the previous band's end (${prev} km)",
+   "src": "ui"
+  },
+  "ui.93045": {
+   "ar": "شريحة الوزن ${i + 1}: نهايتها لازم تكون أكبر من ${prev} طن",
+   "en": "Weight band ${i + 1}: its end must be greater than ${prev} tonnes",
+   "src": "ui"
+  },
+  "ui.93046": {
+   "ar": "العامل (${name}): من اختيار واحد إلى 30 اختيار",
+   "en": "The factor (${name}): from one option to 30 options",
+   "src": "ui"
+  },
+  "ui.93047": {
+   "ar": "المحاور: الرقم ${n} مكرر",
+   "en": "Axles: the number ${n} is repeated",
+   "src": "ui"
+  },
+  "ui.93048": {
+   "ar": "تكلفة الشريحة ${i + 1}: نهايتها لازم تكون أكبر من ${pv} كم",
+   "en": "Cost band ${i + 1}: its end must be greater than ${pv} km",
+   "src": "ui"
+  },
+  "ui.93049": {
+   "ar": "العطلة: البند ${id} مكرر",
+   "en": "Detention: the item ${id} is repeated",
+   "src": "ui"
+  },
+  "ui.93050": {
+   "ar": "${l}: اكتب رقم أكبر من صفر",
+   "en": "${l}: enter a number greater than zero",
+   "src": "ui"
+  },
+  "ui.93051": {
+   "ar": "${f.name}: اختيار غير صحيح",
+   "en": "${f.name}: invalid choice",
+   "src": "ui"
+  },
+  "ui.93052": {
+   "ar": "${f.name}: «${o.label}» غير متاح الآن — اختر نوعًا آخر",
+   "en": "${f.name}: «${o.label}» is not available now — choose another type",
+   "src": "ui"
+  },
+  "ui.93053": {
+   "ar": "الحمولة (${m3} متر مكعب تقريباً) أكبر من سعة ${special.label} (${special.cap} متر = حوالي ${r2(special.cap * special.density)} طن). اختار عربية أكبر أو قسّمها على أكتر من نقلة.",
+   "en": "The load (about ${m3} cubic metres) is larger than the capacity of ${special.label} (${special.cap} m = about ${r2(special.cap * special.density)} tonnes)",
+   "src": "ui"
+  },
+  "ui.93054": {
+   "ar": "عدد المحاور (${axleN}) غير معرّف في الإعدادات. اختر من القائمة أو أضفه في شاشة الإعدادات.",
+   "en": "The axle count (${axleN}) is not defined in settings. Choose from the list or add it in the settings screen.",
    "src": "ui"
   }
  }
