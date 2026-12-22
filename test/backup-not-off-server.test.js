@@ -94,6 +94,25 @@ function proofLines() {
     ok('الفحص: وجهة متظبطة بتعدّي', r.status === 0 && /OFFSITE_CONFIGURED/.test(String(r.stdout)), String(r.stdout).slice(0, 120));
   }
 
+  // ---------- ٦) كرون النسخة الليلية: الافتراضي درايف بـrclone، والوجهة متغير واحد ----------
+  {
+    const cron = fs.readFileSync(path.join(ROOT, 'ops', 'nightly-cron.sh'), 'utf8');
+    const lines = cron.split('\n').filter((l) => /^OFFSITE_[A-Z]+=/.test(l) || /^if \[ -z "\$\{OFFSITE_CMD/.test(l)).join('\n');
+    ok('الكرون فيه إعداد OFFSITE_VIA/OFFSITE_CMD', /OFFSITE_VIA=/.test(lines) && /OFFSITE_CMD=/.test(lines), lines.slice(0, 120));
+    const evalEnv = (env) => {
+      const keep = Object.keys(env || {});
+      const clear = ['OFFSITE_VIA', 'OFFSITE_CMD', 'OFFSITE_DEST'].filter((k) => keep.indexOf(k) < 0).map((k) => 'unset ' + k + '; ').join('');
+      return cp.spawnSync('bash', ['-c', clear + lines + '; printf "%s\\n%s" "$OFFSITE_VIA" "$OFFSITE_CMD"'], { encoding: 'utf8', env: Object.assign({}, process.env, env || {}) }).stdout.split('\n');
+    };
+    const def = evalEnv({});
+    ok('الافتراضي: command مش none', def[0] === 'command', def[0]);
+    ok('الافتراضي: rclone على مجلد درايف', /^rclone copy \{file\} gdrive:diziel-backups\/$/.test(def[1]), def[1]);
+    const other = evalEnv({ OFFSITE_DEST: 'gdrive:another-dir/' });
+    ok('الوجهة بتتغير بمتغير واحد', /gdrive:another-dir\/$/.test(other[1]), other[1]);
+    const custom = evalEnv({ OFFSITE_CMD: 'scp {file} host:/b/' });
+    ok('أمر كامل بيتحترم لو اتقال', custom[1] === 'scp {file} host:/b/', custom[1]);
+  }
+
   fs.rmSync(tmp, { recursive: true, force: true });
   if (fails.length) { console.error('✗ ' + fails.length + ' فشل\n' + fails.map((f) => '  ✗ ' + f).join('\n')); process.exit(1); }
   console.log('✓ ' + pass + ' فحص ناجح — BACKUP-NOT-OFF-SERVER');
