@@ -35,4 +35,43 @@ function mk(tag) {
   _hook();
   return d;
 }
-module.exports = { mk };
+
+// 2026-12-22 (أمر main): مسح دوري للمجلدات اللي سابها رن سابق (رنات بتعمل spawn لسيرفر ومابتلحقش
+// تتشال في exit). بنمسح اللي أقدم من minAgeMinutes ومش ماسكه أي عملية.
+function _inUse() {
+  const set = new Set();
+  let pids = [];
+  try { pids = fs.readdirSync('/proc').filter((x) => /^\d+$/.test(x)); } catch (e) { return set; }
+  for (const pid of pids) {
+    const add = (t) => { const m = String(t || '').match(/((?:restore-drill|dz-test)-[A-Za-z0-9_-]+)/); if (m) set.add(m[1]); };
+    try { add(fs.readlinkSync('/proc/' + pid + '/cwd')); } catch (e) { }
+    try { for (const fd of fs.readdirSync('/proc/' + pid + '/fd')) { try { add(fs.readlinkSync('/proc/' + pid + '/fd/' + fd)); } catch (e) { } } } catch (e) { }
+  }
+  return set;
+}
+function sweep(opts) {
+  const o = opts || {};
+  const minAge = Number(o.minAgeMinutes != null ? o.minAgeMinutes : 10);
+  const root = o.root || DRILL_ROOT;
+  const out = { removed: 0, kept_in_use: 0, kept_young: 0, bytes: 0 };
+  let names = [];
+  try { names = fs.readdirSync(root).filter((n) => n.startsWith('restore-drill-')); } catch (e) { return out; }
+  const busy = _inUse();
+  const now = Date.now();
+  for (const n of names) {
+    const d = path.join(root, n);
+    let st; try { st = fs.statSync(d); } catch (e) { continue; }
+    if (!st.isDirectory()) continue;
+    if (busy.has(n)) { out.kept_in_use++; continue; }
+    if (minAge > 0 && now - st.mtimeMs < minAge * 60000) { out.kept_young++; continue; }
+    try { const sz = dirSize(d); fs.rmSync(d, { recursive: true, force: true }); out.removed++; out.bytes += sz; } catch (e) { }
+  }
+  return out;
+}
+function dirSize(d) {
+  let total = 0;
+  try { for (const n of fs.readdirSync(d)) { const p = path.join(d, n); let st; try { st = fs.lstatSync(p); } catch (e) { continue; } if (st.isDirectory()) total += dirSize(p); else total += st.size; } } catch (e) { }
+  return total;
+}
+
+module.exports = { mk, sweep };

@@ -32,5 +32,21 @@ const d2 = runChild({ KEEP_DRILL: '1' });
 ok(fs.existsSync(d2), 'KEEP_DRILL=1 بيسيب المجلد للتشخيص', d2);
 try { fs.rmSync(d2, { recursive: true, force: true }); } catch (e) { }
 
+// ---- sweep: مسح المجلدات القديمة اللي سابها رن سابق ----
+const DRILL = require('./_drill.js');
+const ROOTD = path.join(ROOT, '.testdata', 'drillroot');
+fs.rmSync(ROOTD, { recursive: true, force: true }); fs.mkdirSync(ROOTD, { recursive: true });
+const oldDir = path.join(ROOTD, 'restore-drill-old-aaaaaa');
+const newDir = path.join(ROOTD, 'restore-drill-new-bbbbbb');
+for (const d of [oldDir, newDir]) { fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, '.drill'), ''); fs.writeFileSync(path.join(d, 'app.db'), Buffer.alloc(1024)); }
+const past = new Date(Date.now() - 60 * 60000);
+fs.utimesSync(oldDir, past, past);
+ok(typeof DRILL.sweep === 'function', 'sweep() موجودة في _drill');
+const r = (typeof DRILL.sweep === 'function') ? DRILL.sweep({ root: ROOTD, minAgeMinutes: 10 }) : { removed: 0, kept_young: 0, bytes: 0 };
+ok(!fs.existsSync(oldDir), 'sweep بيمسح مجلد أقدم من ١٠ دقايق', 'removed=' + r.removed);
+ok(fs.existsSync(newDir), 'sweep بيسيب المجلد الجديد (رن شغال)', 'kept_young=' + r.kept_young);
+ok(r.bytes >= 1024, 'sweep بيرجّع البايتات اللي اتحررت', 'bytes=' + r.bytes);
+fs.rmSync(ROOTD, { recursive: true, force: true });
+
 console.log('\n' + (fails ? 'FAILED' : 'ALL PASS') + ': ok' + passes + ' xx' + fails);
 process.exit(fails ? 1 : 0);
