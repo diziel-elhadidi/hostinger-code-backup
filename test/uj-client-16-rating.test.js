@@ -13,9 +13,12 @@ const tw = read('twoway.js'), app = read('public/app.js'), srv = read('server.js
 
 // ١) الكيان والقواعد
 ok(tw.indexOf('CREATE TABLE IF NOT EXISTS trip_ratings') > 0, 'جدول trip_ratings موجود');
-ok(/const EDIT_HOURS = 48/.test(tw), 'التعديل ٤٨ ساعة من أول إرسال');
+// UJ-TWOWAY-FINAL (047fe9c8، قرار ٢٠٢٦-١٢-٢٢): التقييم نهائي بعد الإرسال — نافذة الـ٤٨ ساعة اتشالت
+// والاعتراض طريقه شكوى منفصلة (test/uj-twoway-ratings.test.js بيثبت الـ409).
+// البند UJ-CLIENT-16 نفسه — التقييم موجود وكامل — ما اتغيرش، فالتثبيت اتحوّل للقاعدة الحالية.
+ok(/const EDIT_HOURS = 0/.test(tw), 'التقييم نهائي — مفيش نافذة تعديل (EDIT_HOURS = 0)');
 ok(/WINDOW_DAYS/.test(tw), 'مدة فتح التقييم (١٤ يوم) معرّفة');
-ok(tw.indexOf("if (prev && (Date.now() - Date.parse(prev.created_at || '') > EDIT_HOURS") > 0, 'التعديل بعد ٤٨ ساعة = 400');
+ok(tw.indexOf("e.status = 409") > 0 && tw.indexOf("e.code = 'RATING_FINAL'") > 0, 'محاولة التعديل بعد الإرسال = 409 RATING_FINAL');
 
 // ٢) الراوتين
 ok(tw.indexOf("if (method === 'GET' && p[1] === 'trip')") > 0, 'GET /api/twoway/trip موجود');
