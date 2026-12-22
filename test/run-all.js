@@ -71,7 +71,7 @@ function failMarkers(out) {
   let n = 0, xstyle = 0;
   for (const raw of String(out).split('\n')) {
     // 2026-12-22 (فجوة اتكشفت في uj-exp-01-3): سطر ملخص بيقول فشل + خروج ٠ = متناقض، مش يتستثنى.
-    const summ = raw.match(/(\d+)\s*✗/) || raw.match(/✗\s*(\d+)/);
+    const summ = raw.match(/✗\s*(\d+)/) || raw.match(/(\d+)\s*✗/);
     if (/^\s*(OK|FAILED)\s*—/.test(raw) || /النتيجة|passed/.test(raw)) {
       if (summ && Number(summ[1]) > 0) n++;
       continue;
