@@ -690,7 +690,11 @@ function query(u, params, onlySections) {
   }
   if (/^\d{4}-\d{2}-\d{2}$/.test(from)) { where.push('d.uploaded_at >= ?'); args.push(from + 'T00:00:00.000Z'); }
   if (/^\d{4}-\d{2}-\d{2}$/.test(to)) { where.push('d.uploaded_at <= ?'); args.push(to + 'T23:59:59.999Z'); }
-  const order = sort === 'old' ? 'd.uploaded_at ASC, d.id ASC' : sort === 'name' ? 'd.name COLLATE NOCASE ASC' : sort === 'size' ? 'd.size DESC' : 'd.uploaded_at DESC, d.id DESC';
+  // الترتيب لازم يبقى حاسم: الترقيم بـ LIMIT/OFFSET بلا ترتيب حاسم بيخلي الصفوف تكرر أو تضيع بين الصفحات.
+  const order = sort === 'old' ? 'd.uploaded_at ASC, d.id ASC'
+    : sort === 'name' ? 'd.name COLLATE NOCASE ASC, d.id ASC'
+      : sort === 'size' ? 'd.size DESC, d.id DESC'
+        : 'd.uploaded_at DESC, d.id DESC';
   // 2026-12-14: فلتر عزل المستندات المربوطة بنقلة — داخل نفس شرط الـSQL حتى يعدّ العدّاد بعد الفلتر
   try {
     const _SC = require('./scope');
