@@ -67,7 +67,8 @@ function build(e, u, opt) {
   const fs = fieldsFor(e, u);
   const rows = rowsFor(e, u, opt);
   const head = fs.map((f) => f.l || f.k);
-  const body = rows.map((r) => fs.map((f) => clean(r[f.k])));
+  const NG = require('./nidguard');   // 2026-12-22: نفس تقنيع الشاشة في التصدير — آخر ٤ لغير الأدمن/الـHR
+  const body = rows.map((r) => fs.map((f) => clean(f.k === 'national_id' ? NG.forDisplay(r[f.k], u) : r[f.k])));
   return { entity: e, title: (M.entities[e] || {}).title || e, head, body, count: rows.length };
 }
 
