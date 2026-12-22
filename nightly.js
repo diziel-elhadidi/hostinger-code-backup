@@ -252,8 +252,9 @@ function pruneAutoTasks() {   // 2026-12-14: تقليم المهام الآلي�
 }
 // 2026-12-16 (أمر main): نسخة يومية للقاعدة **المخدومة** — VACUUM INTO + فحص سلامة + حارس القاعدة الغلط + ضغط + تقليم.
 // لماذا هنا: لا cron على الاستضافة (لا crontab/crond)، فالمجدول الوحيد المضمون هو نبض التطبيق.
-function servedDbCopy() {
+async function servedDbCopy() {
   const zlib = require('node:zlib');
+  const gzipAsync = require('node:util').promisify(zlib.gzip);
   const SRC = path.join(D.DATA_DIR, 'app.db');
   //   2026-12-16 (قرار main): مسار مطلق تحت DATA_DIR — لا معتمد على HOME
   const DIR = path.join(D.DATA_DIR, 'served-copies');
@@ -281,8 +282,10 @@ function servedDbCopy() {
   if (out.integrity !== 'ok') { try { fs.unlinkSync(base); } catch (e) {} throw new Error('served-db integrity=' + out.integrity); }
   // 2026-12-16 (قرار main): حارس بنيوي ثابت — المخدومة 400 جدول والمتقاعدة 338، فالحد 350
   if (out.tables < 350 || out.tables < 0) { try { fs.unlinkSync(base); } catch (e) {} throw new Error('served-db wrong-db tables=' + out.tables); }
-  const raw = fs.statSync(base).size;
-  const gz = zlib.gzipSync(fs.readFileSync(base), { level: 9 });
+  const raw = (await fs.promises.stat(base)).size;
+  // 2026-12-22 (أداء أول طلب): gzipSync كان بيقفل الـevent loop ٩.٦ ثانية على قاعدة ٦٠MB.
+  // نفس المستوى (٩) ونفس البايتات الناتجة، بس غير متزامن — فالطلبات التانية بتتخدم أثناء الضغط.
+  const gz = await gzipAsync(await fs.promises.readFile(base), { level: 9 });
   const blob = dzSeal(gz);
   const file = base + '.gz.enc';
   fs.writeFileSync(file, blob, { mode: 0o600 });
@@ -315,7 +318,7 @@ function dzOpen(blob) {
   return Buffer.concat([d.update(b.subarray(34)), d.final()]);
 }
 
-function tick(src) {
+async function tick(src) {
   // 2026-12-14 (main): نبض ساعة للفحص المالي — fin_audit يُكتب بالـtriggers، فغياب الصفوف ليس دليلًا على أن المسار حي.
   try {
     const _last = D.db.prepare("SELECT at FROM action_log WHERE action='fin_audit_tick' ORDER BY id DESC LIMIT 1").get();
@@ -330,7 +333,7 @@ function tick(src) {
   try { const _is = cairo().day; if (isoDay !== _is) { isoDay = _is; try { require('./agentiso').check(); } catch (e) { } } } catch (e) { }
   try { const _ir = cairo().day; if (imgDay !== _ir) { imgDay = _ir; const _o = imgRetention(); if (_o) D.audit('النظام', 'img_retention_run', 'attachments', String(_o.due || _o.deleted || 0), { dry_run: !!_o.dry_run, due: _o.due, due_mb: _o.due_mb, deleted: _o.deleted, freed_mb: _o.freed_mb, keep_days: _o.keep_days, mode: _o.mode }); } } catch (e) { try { D.audit('النظام', 'img_retention_error', 'attachments', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   // 2026-12-16: نسخة القاعدة المخدومة — مرة كل يوم، معزولة تمامًا عن نسخة التطبيق
-  try { const _sd = cairo().day; if (servedDay !== _sd) { servedDay = _sd; const _o = servedDbCopy(); if (_o && _o.skipped) { D.audit('النظام', 'served_db_copy_skip', 'settings', _o.file, { day: _o.day }); } else { D.audit('النظام', 'served_db_copy', 'settings', _o.file, { integrity: _o.integrity, tables: _o.tables, operations: _o.operations, gz: _o.gz }); } } } catch (e) { try { D.audit('النظام', 'served_db_copy_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
+  try { const _sd = cairo().day; if (servedDay !== _sd) { servedDay = _sd; const _o = await servedDbCopy(); if (_o && _o.skipped) { D.audit('النظام', 'served_db_copy_skip', 'settings', _o.file, { day: _o.day }); } else { D.audit('النظام', 'served_db_copy', 'settings', _o.file, { integrity: _o.integrity, tables: _o.tables, operations: _o.operations, gz: _o.gz }); } } } catch (e) { try { D.audit('النظام', 'served_db_copy_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
   try { auditPlainBackups(); } catch (e) { try { D.audit('النظام', 'backup_guard_error', 'settings', 'nightly', { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }   // حارس النسخ الفاضية
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
@@ -364,7 +367,9 @@ let lastLight = 0;
 function lightTick() {   // فحص خفيف مع أي طلب مسجّل (حد أقصى كل 5 دقايق) — قرار 51928975: لو الجدولة وقفت مع recycle أي حركة بتلحقها
   try { socialTick(); } catch (e) {}   // UJ-SOC-3: النشر التلقائي (مقفول لحد ما settings.social_auto = true)
   const n = Date.now(); if (n - lastLight < 5 * 60000) return; lastLight = n;
-  Promise.resolve(tick('request')).catch((e) => { try { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { src: 'request', err: String(e && e.message || e).slice(0, 160) }); } catch {} });
+  // 2026-12-22 (أداء أول طلب): كان بيتنفذ جوه الطلب — أول POST بعد أي restart كان بيستنى نسخة القاعدة اليومية
+  // (VACUUM + integrity + ضغط ٦٠MB) قبل ما الرد يخرج. دلوقتي بيتأجل ثانية بعد الرد، والنسخة بتتعمل زي ما هي.
+  setTimeout(() => { Promise.resolve(tick('request')).catch((e) => { try { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { src: 'request', err: String(e && e.message || e).slice(0, 160) }); } catch {} }); }, 1000).unref();
 }
 // UJ-SOC-3 (٢٠٢٦-١٢-٢٠): جوب النشر التلقائي على السوشيال.
 //   بيشتغل بس لو settings.social_auto === true (مقفول افتراضيًا)، وبيحاول كل ٥ دقايق على الأكثر.
