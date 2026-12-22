@@ -58,7 +58,20 @@ function daysBetween(a, b) { const t1 = Date.parse(day(a) + 'T00:00:00Z'), t2 = 
 // قبل: throw new Error خام -> ٥٠٠ وشاشة بيضا عند انشاء طلب الشحنة. بعد: خطأ معرّف ٤٠٩ بكود
 // COLLECT_UNAVAILABLE ورسالة عربية مفهومة، وبيتسجل في procsafe.
 // ملاحظة: ٤٠٩ مش ٥٠٣ لان معالج الاخطاء في server.js:4912 بيحوّل ٤xx بس — أي 5xx بيطلع ٥٠٠ عام.
+// جدول مش موجود = مفيش ديون. مش سبب لوقف طلب عميل (قرار main ٢٢ ديسمبر ٢٠٢٦).
+// أي خطأ تاني = ٤٠٩. مفيش توسيع للتخطي.
+const SKIPPED = new Map();
+function isMissingTable(err) { return /no such table/i.test(String((err && err.message) || err || '')); }
+function skippedReads() { return Array.from(SKIPPED.entries()).map(function (kv) { return { where: kv[0], n: kv[1] }; }); }
+function skip(where, err) {
+  const k = String(where || '');
+  SKIPPED.set(k, (SKIPPED.get(k) || 0) + 1);
+  process.stderr.write('collect: تخطي فحص (' + k + ') — جدول مش موجود: ' + String((err && err.message) || err) + '\n');
+  try { require('./db').audit('system', 'collect_read_skipped', 'invoices', k, { reason: 'no such table', detail: String((err && err.message) || err || '') }); } catch (x) { }
+  return null;
+}
 function unavailable(where, err) {
+  if (isMissingTable(err)) return skip(where, err);
   const e = new Error('تعذّر قراءة فواتيرك الآن — جرّب تاني بعد شوية.');
   e.status = 409;
   e.code = 'COLLECT_UNAVAILABLE';
@@ -71,13 +84,13 @@ function invoices(from, to) {
   const x = DB();
   try {
     return x.db.prepare("SELECT invoice_no, op_code, party_code, party_name, issue_date, due_date, currency, total, status FROM invoices WHERE issue_date >= ? AND issue_date <= ? AND COALESCE(status,'') NOT IN ('ملغاة','مسودة')" + x.noTest('invoices', 'invoices')).all(from, to);
-  } catch (e) { throw unavailable('invoices', e); }
+  } catch (e) { const _u1 = unavailable('invoices', e); if (_u1) throw _u1; return []; }
 }
 function payments(from, to) {
   const x = DB();
   try {
     return x.db.prepare("SELECT p.invoice_no, p.at, p.amount, p.currency FROM invoice_payments p WHERE p.at >= ? AND p.at <= ? AND p.voided_at IS NULL").all(from, to + 'T23:59:59');
-  } catch (e) { throw unavailable('invoice_payments', e); }
+  } catch (e) { const _u2 = unavailable('invoice_payments', e); if (_u2) throw _u2; return []; }
 }
 function opCollected() {
   const x = DB();
@@ -108,7 +121,7 @@ function deliveredOps(from, to) {
   }
   try {
     return x.db.prepare("SELECT o.code, f.client AS client, p.name AS client_name, o.delivery_date, o.start_date, o.c_cur, o.qty_plan, o.c_rate, o.status, (SELECT e.name FROM trucks t LEFT JOIN employees e ON e.code=t.ops_emp WHERE t.code=o.truck) AS ops_emp_name FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties p ON p.code=f.client WHERE COALESCE(o.status,'') IN ('تم التسليم','مقفلة مالياً') AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) >= ? AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) <= ?" + x.noTest('operations', 'o')).all(from, to);
-  } catch (e) { throw unavailable('deliveredOps', e); }
+  } catch (e) { const _u3 = unavailable('deliveredOps', e); if (_u3) throw _u3; return []; }
 }
 
 // ---------------------------------------------------------------- RP-3
@@ -177,7 +190,7 @@ function status(partyCode) {
   let rows = [];
   try {
     rows = x.db.prepare("SELECT i.invoice_no, i.party_code, i.party_name, i.issue_date, i.due_date, i.total, (SELECT COALESCE(SUM(p.amount),0) FROM invoice_payments p WHERE p.invoice_no=i.invoice_no AND p.voided_at IS NULL) paid FROM invoices i WHERE i.status='صادرة'" + (partyCode ? ' AND i.party_code=?' : '') + x.noTest('invoices', 'i')).all(...(partyCode ? [partyCode] : []));
-  } catch (e) { throw unavailable('status.invoices', e); }
+  } catch (e) { const _u4 = unavailable('status.invoices', e); if (_u4) throw _u4; rows = []; }
   const m = new Map();
   for (const r of rows) {
     const left = R2(N(r.total) - N(r.paid));
@@ -291,4 +304,4 @@ function supplierPayBlock(op) {
   } catch (e) { return { blocked: false, why: '' }; }
 }
 
-module.exports = { setDb, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, saveSettings, route, DEFAULTS };
+module.exports = { setDb, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, saveSettings, route, DEFAULTS, skippedReads, isMissingTable };

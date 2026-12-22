@@ -73,5 +73,19 @@ ok(POS.indexOf("} catch (e) { return null; }") < 0 || POS.indexOf("throwGate('pa
 ok(PGS.indexOf("require('./setaudit').noteFallback") >= 0, 'paygate بيسجل الافتراضي');
 ok(POS.indexOf("require('./setaudit').noteFallback") >= 0, 'payoutgate بيسجل الافتراضي');
 
+
+// ---------- 5) بوابة العربون (payplan) — مقاسة مش مفترضة ----------
+let PP = null; try { PP = require('../payplan'); } catch (e) { }
+ok(!!PP, 'payplan بيتحمل');
+if (PP) {
+  breakQuery('dz_trip_payplan');
+  let e5 = null; try { PP.canStart('OP-NOBODY'); } catch (e) { e5 = e; }
+  restore();
+  ok(!!e5, 'payplan.canStart: فشل قراءة الخطة بيقفل (بيرمي — مش بيرجع ok:true)');
+  ok(!!e5 && e5.status === 409, 'payplan: 409 برسالة — مش 500 خام', e5 && e5.status);
+  ok(!!e5 && e5.code === 'GATE_DATA_UNAVAILABLE', 'payplan: نفس كود البوابات');
+  ok(!!e5 && String(e5.message).indexOf('payplan.planFor') >= 0, 'payplan: الرسالة بتقول مكان القراءة');
+}
+
 console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
 process.exit(fail ? 1 : 0);
