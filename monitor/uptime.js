@@ -9,15 +9,20 @@ const r1 = (x) => Math.round(x * 10) / 10;
 const r2 = (x) => Math.round(x * 100) / 100;
 
 function ensure(D) {
-  D.db.exec('CREATE TABLE IF NOT EXISTS monitor_samples (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, ok INTEGER NOT NULL, failed TEXT, ms INTEGER)');
+  D.db.exec('CREATE TABLE IF NOT EXISTS monitor_samples (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, ok INTEGER NOT NULL, failed TEXT, ms INTEGER, degraded INTEGER NOT NULL DEFAULT 0)');
+  // ٢٢ ديسمبر: عمود التعثر — الجاهزية = «بيرد ولا لأ»، والتعثر رقم منفصل جنبها (قرار main).
+  try {
+    const cols = D.db.prepare("SELECT name FROM pragma_table_info('monitor_samples')").all().map((r) => r.name);
+    if (cols.indexOf('degraded') < 0) D.db.exec('ALTER TABLE monitor_samples ADD COLUMN degraded INTEGER NOT NULL DEFAULT 0');
+  } catch (e) { /* قاعدة قديمة: العمود بيتضاف أول مرة */ }
   D.db.exec('CREATE INDEX IF NOT EXISTS monitor_samples_at ON monitor_samples(at)');
 }
 
 function record(D, sample) {
   ensure(D);
   const at = sample.at || new Date().toISOString();
-  D.db.prepare('INSERT INTO monitor_samples(at, ok, failed, ms) VALUES(?,?,?,?)')
-    .run(at, sample.ok ? 1 : 0, String((sample.failed || []).join(',')).slice(0, 300), Number(sample.ms || 0) || 0);
+  D.db.prepare('INSERT INTO monitor_samples(at, ok, failed, ms, degraded) VALUES(?,?,?,?,?)')
+    .run(at, sample.ok ? 1 : 0, String((sample.failed || []).join(',')).slice(0, 300), Number(sample.ms || 0) || 0, sample.degraded ? 1 : 0);
   try { D.db.prepare('DELETE FROM monitor_samples WHERE at < ?').run(new Date(Date.now() - KEEP_DAYS * 864e5).toISOString()); } catch (e) { /* التنضيف اختياري */ }
   return { at };
 }
@@ -31,22 +36,23 @@ function availability(D, opts) {
   const window_minutes = days * 24 * 60;
   const budget_minutes = window_minutes * ((100 - TARGET_PCT) / 100);
   const from = new Date(now - days * 864e5).toISOString();
-  const rows = D.db.prepare('SELECT at, ok, failed FROM monitor_samples WHERE at >= ? ORDER BY at').all(from);
+  const rows = D.db.prepare('SELECT at, ok, failed, degraded FROM monitor_samples WHERE at >= ? ORDER BY at').all(from);
   const base = {
     days, target_pct: TARGET_PCT, window_minutes,
     budget_minutes: r1(budget_minutes),
     samples: rows.length,
     last_sample_at: rows.length ? rows[rows.length - 1].at : null,
   };
-  if (!rows.length) return Object.assign(base, { covered_minutes: 0, down_minutes: null, uptime_pct: null, remaining_minutes: null, status: 'insufficient', why: 'مفيش عينات لسه' });
+  if (!rows.length) return Object.assign(base, { covered_minutes: 0, down_minutes: null, degraded_minutes: null, degraded_pct: null, uptime_pct: null, remaining_minutes: null, status: 'insufficient', why: 'مفيش عينات لسه' });
 
-  let covered = 0, down = 0;
+  let covered = 0, down = 0, degr = 0;
   for (let i = 0; i < rows.length; i++) {
     const t = Date.parse(rows[i].at);
     const next = i + 1 < rows.length ? Date.parse(rows[i + 1].at) : now;
     const w = Math.min(Math.max(next - t, 0), SAMPLE_CAP_MS);
     covered += w;
     if (!rows[i].ok) down += w;
+    if (rows[i].degraded) degr += w;   // وقت التعثر: الموقع بيرد بس فيه فحص فاشل — مش توقف
   }
   const covered_minutes = covered / 60000;
   const down_minutes = down / 60000;
@@ -65,6 +71,8 @@ function availability(D, opts) {
     covered_minutes: r1(covered_minutes),
     covered_ratio_pct: r1(covered_ratio * 100),
     down_minutes: r1(down_minutes),
+    degraded_minutes: r1(degr / 60000),
+    degraded_pct: covered > 0 ? r2((degr / covered) * 100) : null,
     uptime_pct,
     uptime_pct_raw: raw_pct,
     remaining_minutes: r1(remaining),
