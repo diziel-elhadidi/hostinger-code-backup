@@ -56,5 +56,21 @@ ok('dry run بيسرد كل جوبات السجل', J.JOBS.every((j) => dry.out.
 const one = run(['--job=actlog', '--dry'], { DZ_STAGING_RUN_ONCE: '1' });
 ok('--job=actlog بيختار جوب واحد بس', one.code === 0 && one.out.includes('actlog.prune') && !one.out.includes('telegrambot.tick'), one.out.slice(0, 120));
 
+
+// ٦) حارس ضد عيب «جوب مش موجود»: أي require('./x').start() في مدخل التيست لازم تكون الدالة موجودة.
+// ده اللي كان بيحصل مع collect: hostinger-test.js بينادي collect.start() وهي مش موجودة أصلاً،
+// والنداء جوه try/catch فالفشل بيتبلع في الصمت والجوب عمره ما اشتغل.
+const entry = fs.readFileSync(path.join(ROOT, 'hostinger-test.js'), 'utf8');
+const calls = [...entry.matchAll(/require\('\.\/([\w./-]+)'\)\.([A-Za-z_$][\w$]*)/g)].map((m) => ({ mod: m[1], fn: m[2] }));
+const badCalls = [];
+for (const c of calls) {
+  if (c.fn !== 'start') continue;
+  try {
+    const m = require(path.join(ROOT, c.mod));
+    if (typeof m.start !== 'function') badCalls.push(c.mod + '.start (الموديول مش بيصدّر start)');
+  } catch (e) { badCalls.push(c.mod + '.start (الموديول مش بيتحمّل: ' + String(e.message).slice(0, 50) + ')'); }
+}
+ok('كل start() في مدخل التيست موجودة فعلًا (' + calls.filter((c) => c.fn === 'start').length + ' نداء)', badCalls.length === 0, badCalls.join(' · '));
+
 console.log('— النتيجة: ' + pass + ' ناجح · ' + fail + ' فاشل —');
 process.exit(fail ? 1 : 0);
