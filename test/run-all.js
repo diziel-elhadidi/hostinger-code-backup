@@ -1,25 +1,108 @@
 'use strict';
+
+// 2026-12-22 (أمر main): مسح مجلدات الحفر القديمة قبل الرن وبعده — الرنات اللي بتعمل spawn لسيرفر
+// بتسيب مجلدات ماسكها العملية الابنة، والكوتا بتقرب من الحد.
+function sweepDrills(why) { try { const r = require('./_drill').sweep({ minAgeMinutes: 10 }); console.log('DRILL_SWEEP ' + why + ' removed=' + r.removed + ' kept_in_use=' + r.kept_in_use + ' kept_young=' + r.kept_young + ' freed_mb=' + Math.round(r.bytes / 1048576)); } catch (e) { console.log('DRILL_SWEEP ' + why + ' failed: ' + (e && e.message)); } }
+sweepDrills('start');
 // يشغّل كل اختبارات test/*.test.js ورا بعض ويطبع عدد النجاح لكل ملف. خروج 0 بس لو الكل نجح.
 //   node test/run-all.js
 // documents.test.js يعمل كتدريب: يجب تشغيله من نسخة الكود داخل domains/test.diziel.app/ (وإلا يرجع كود 2 ويُعدّ «متخطّى» لا نجاحًا).
+// 2026-12-22 (أمر main): SKIP مش نجاح. المسار الغلط = فشل صريح، وصفر فحوص = فشل صريح.
+// 2026-12-22 (أمر main): التدريب يبدأ من نسخة حقيقية منضّفة (548 جدول) مش مجلد فاضي (82).
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;
 const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
-if (!path.resolve(dir, '..').startsWith(DRILL_ROOT + '/')) { console.log('SKIP الكل: شغّل من نسخة الكود جوه ' + DRILL_ROOT + ' (envguard بيمنع أي مكان تاني)'); process.exit(0)  /* 2026-12-18 (أمر main): skip مش فشل */; }
-let bad = 0; const rows = [];
+
+// (١) المسار الغلط: الفحوص ما بتشتغلش أصلًا، فده خطأ مش تخطّي.
+if (!path.resolve(dir, '..').startsWith(DRILL_ROOT + '/')) {
+  console.error('FAIL: مسار غلط — شغّل من نسخة الكود جوه ' + DRILL_ROOT + ' (envguard بيمنع أي مكان تاني).');
+  console.error('FAIL: ده مش SKIP — صفر فحص اتشغّل، فمفيش أي نتيجة تتحسب.');
+  process.exit(1);
+}
+
+// (٢) قالب التدريب: نسخة حقيقية منضّفة. من غيرها الفحوص بتقع على مخطط ناقص، فمفيش دليل.
+const seed = require('./_drillseed');
+const tpl = seed.ensureTemplate({});
+if (!tpl.template) {
+  console.error('FAIL: مفيش قالب تدريب — ' + (tpl.reason || 'سبب غير معروف'));
+  console.error('FAIL: تشغيل الفحوص على قاعدة فاضية (82 جدول) مش دليل، فمش بنشغّلها.');
+  process.exit(1);
+}
+console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد) ') + 'tables=' + tpl.tables + (tpl.source ? ' from=' + path.basename(tpl.source) : '') + (tpl.scrubbed && tpl.scrubbed.cols !== undefined ? ' masked_cols=' + tpl.scrubbed.cols + ' masked_rows=' + tpl.scrubbed.rows : ''));
+if (!(tpl.tables >= 500)) { console.error('FAIL: القالب ' + tpl.tables + ' جدول — أقل من 500، الران ده مش دليل.'); process.exit(1); }
+let GATE_SHA = 'unknown'; try { GATE_SHA = require('node:child_process').execSync('git rev-parse HEAD', { cwd: path.resolve(dir, '..') }).toString().trim().slice(0, 12); } catch (e) {}
+console.log('TEMPLATE tables=' + tpl.tables + ' reused=' + !!tpl.reused + (tpl.purged ? ' purged_rows=' + (tpl.purged.cleared_rows || 0) + ' cleared_tables=' + (tpl.purged.cleared_tables || 0) : ''));
+console.log('GATE_SHA=' + GATE_SHA);
+
+let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = [];
+// 2026-12-22 (أمر main): مفيش انقطاع صامت. سطر تقدّم لكل ملف (اللي بدأ مش اللي خلص)،
+// وTOTAL يتطبع في كل خروج. SIGKILL مش هيتلقط — عشان كده التقدّم لكل ملف هو الضمانة.
+let started = 0, finished = 0, currentFile = '', totalPrinted = false, crashed = 0;
+const printTotal = (why) => {
+  if (totalPrinted) return; totalPrinted = true;
+  console.log(`\nTOTAL checks=${checks} ok_files=${okFiles} skipped_files=${skipped} failed_files=${bad} crashed_files=${crashed} of ${files.length} ran=${finished} started=${started}`);
+  if (why) console.log(`RUN_CUT_SHORT at ${finished}/${files.length} (${why}) — آخر ملف بدأ: ${currentFile || '—'}`);
+};
+
+// 2026-12-22 (أمر main): teardown حقيقي — أي خروج أو قتل بيسيب مجلدات restore-drill-* ورا البرنامج.
+// ٨٣ مجلد اتسابوا في تشغيل واحد = ٦.٧ جيجا على كوتة ١٠٢. بنمسح مجلدات التشغيل ده بس، مش مجلدات غيرنا.
+const created = new Set();
+const cleanup = (why) => {
+  if (!created.size) return;
+  let gone = 0;
+  for (const d of Array.from(created)) {
+    try { fs.rmSync(d, { recursive: true, force: true }); created.delete(d); gone++; }
+    catch (e) { console.error('run-all teardown: فشل مسح ' + d + ' — ' + (e && e.message)); }
+  }
+  if (why) console.error('run-all teardown: ' + why + ' — اتمسح ' + gone + ' · متبقي ' + created.size);
+};
+process.on('exit', () => { printTotal(finished < files.length ? 'exit' : null); cleanup('exit'); });
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { printTotal(sig); cleanup(sig); process.exit(130); });
+process.on('uncaughtException', (e) => { console.error('run-all: uncaught — ' + (e && e.message)); printTotal('uncaughtException'); cleanup('uncaughtException'); process.exit(1); });
 for (const f of files) {
   // كل اختبار ياخد DATA_DIR تدريب لوحده (restore-drill-<اسم> + .drill) وبيتمسح بعده
-  const dd = path.join(DRILL_ROOT, 'restore-drill-t' + Math.random().toString(36).slice(2, 8)); fs.mkdirSync(dd, { recursive: true }); fs.writeFileSync(path.join(dd, '.drill'), '');
+  let dd = null;
+  for (let attempt = 0; attempt < 8 && !dd; attempt++) {
+    const cand = path.join(DRILL_ROOT, 'restore-drill-t' + Math.random().toString(36).slice(2, 8));
+    try { fs.mkdirSync(cand); dd = cand; created.add(cand); }
+    catch (e) { if (e && e.code !== 'EEXIST') { console.error('run-all: مش قادر أعمل مجلد دريل — ' + (e && e.message)); process.exit(1); } }
+  }
+  if (!dd) { console.error('run-all: مش لاقي اسم مجلد دريل فاضي بعد ٨ محاولات'); process.exit(1); }
+  seed.seedDrill(dd, tpl.template);
+  started++; currentFile = f;
+  console.log('PROGRESS ' + started + '/' + files.length + ' ' + f);
   const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd }) });
-  try { fs.rmSync(dd, { recursive: true, force: true }); } catch (e) {}
+  try { fs.rmSync(dd, { recursive: true, force: true }); created.delete(dd); } catch (e) { console.error('run-all teardown: فشل مسح ' + dd + ' — ' + (e && e.message)); }
   const out = (r.stdout || '') + (r.stderr || '');
   const pass = (out.match(/✓/g) || []).length; const fail = (out.match(/✗/g) || []).length;
-  const status = r.status === 0 ? 'OK' : r.status === 2 ? 'SKIP' : 'FAIL';
-  if (status === 'FAIL') bad++;
-  rows.push(`${status.padEnd(5)} ${f.padEnd(28)} ✓${pass} ✗${fail}`);
+  checks += pass + fail;
+  // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
+  // أي كود تاني (ومش 0/1) = CRASHED — انهيار مش تخطّي، وبيتحسب فشل. إشارة قتل/تايم أوت كمان CRASHED.
+  const saidSkip = /^\s*SKIP/m.test(out);
+  const status = r.status === 0 ? 'OK'
+    : r.status === 1 ? 'FAIL'
+    : (r.status === 2 && saidSkip) ? 'SKIP'
+    : 'CRASH';
+  if (status === 'SKIP') skipped++;
+  else if (status === 'OK') okFiles++;
+  else { bad++; if (status === 'CRASH') crashed++; }
+  rows.push(`${status.padEnd(5)} ${f.padEnd(34)} ✓${pass} ✗${fail}`);
+  finished++;
   if (status !== 'OK') console.log(out.split('\n').filter((l) => /✗|FAILED|SKIP|Error/.test(l)).slice(0, 8).join('\n'));
 }
+seed.dropTemplate();
 console.log('\n' + rows.join('\n'));
-process.exit(bad ? 1 : 0);
+printTotal(null);
+
+// (٣) صفر فحص = مفيش دليل. فشل صريح بدل «كله تمام».
+if (checks === 0) {
+  console.error('FAIL: لم يُشغَّل أي فحص — ' + files.length + ' ملف، كلهم SKIP أو بلا فحوص.');
+  process.exit(1);
+}
+if (bad) process.exit(1);
+// (٤) التخطّي بسبب شرط مش متحقق = تحذير، مش نجاح ومش فشل.
+if (skipped) console.log('WARN: ' + skipped + ' ملف متخطّى (شرط مش متحقق) — مش فشل، بس مش دليل برضه.');
+sweepDrills('end');
+process.exit(0);
