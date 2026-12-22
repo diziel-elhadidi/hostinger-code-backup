@@ -32,6 +32,7 @@ function harness() {
   const rows = [];
   return {
     // 2026-12-22 (أمر main): نقبل الترتيبين — لو أول وسيط boolean يبقى هو الشرط (ok(cond, name))
+    // HARNESS-ARGORDER — عيب عدّ رابع: نداء بترتيب وسائط غلط بينجح دايمًا (الشرط بيقع في خانة الاسم). بنقبل الترتيبين.
     ok(a, b, extra) { const cond = typeof a === 'boolean' ? a : b; const name = typeof a === 'boolean' ? b : a; rows.push({ name, pass: !!cond }); console.log((cond ? '  ✓ ' : '  ✗ ') + name + (cond ? '' : '  ' + (extra || ''))); },
     done() {
       const pass = rows.filter((x) => x.pass).length, fail = rows.length - pass;

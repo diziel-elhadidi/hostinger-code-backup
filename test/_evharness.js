@@ -52,6 +52,7 @@ function boot(tag) {
   // معامل بدل ما نغيّر مئات الاختبارات: boolean = شرط، غير كده = اسم.
   const ok = (a, b, extra) => {
     let label, cond;
+    // HARNESS-ARGORDER — عيب عدّ رابع: نداء بترتيب وسائط غلط بينجح دايمًا (الشرط بيقع في خانة الاسم). بنقبل الترتيبين.
     if (typeof a === 'boolean') { cond = a; label = b; } else { label = a; cond = b; }
     const line = (T.item ? T.item + ' · ' : '') + String(label == null ? '' : label);
     if (cond) { T.pass++; console.log('✓ ' + line); }
