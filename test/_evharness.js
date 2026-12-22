@@ -109,7 +109,7 @@ function boot(tag) {
   function done(extra) {
     try { server.close(); } catch (e) { }
     if (T.fail.length) {
-      console.log('\nFAIL ' + T.fail.length + '\n' + T.fail.map((f) => '  ✗ ' + f).join('\n'));
+      console.log('\nFAIL ' + T.fail.length + '\n' + T.fail.map((f) => '  - ' + f).join('\n'));
       process.exitCode = 1;
     } else {
       console.log('\nOK ' + (tag || '') + ' — ' + T.pass + ' فحص ناجح' + (extra ? ' · ' + extra : ''));
