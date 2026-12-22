@@ -269,8 +269,10 @@ function clientView(partyCode) {
   // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
   try { ops = d.db.prepare("SELECT o.* FROM operations o JOIN offers f ON f.code=o.offer WHERE f.client=? ORDER BY o.id DESC LIMIT 200").all(String(partyCode || '')); } catch (e) { ops = []; }
   const trucks = [...new Set(ops.map((o) => o.truck).filter(Boolean))];
-  const out = trucks.map((t) => { const c = compute('trucks', t); if (!c) return null; return { truck: t, name: c.name, score: c.score, missing: c.missing, ready: c.gate ? c.gate.ok : c.score >= (Number(cfg().gates.trucks.min) || 0) }; }).filter(Boolean);
-  return { at: new Date().toISOString(), trucks: out, trips: ops.length, note: 'نسبة التوثيق بتاعت العربية المسندة ليك — الناقص بيتظبط مع الشركة قبل التحميل.' };
+  // الناقص بيتبعت بالكود كمان (missing_codes) — التطبيق بيترجمه من قاموسه، والنص العربي فاضل زي ما هو للتوافق.
+  const out = trucks.map((t) => { const c = compute('trucks', t); if (!c) return null; return { truck: t, name: c.name, score: c.score, missing: c.missing, missing_codes: c.missing_codes, ready: c.gate ? c.gate.ok : c.score >= (Number(cfg().gates.trucks.min) || 0) }; }).filter(Boolean);
+  // الملاحظة: نص عربي للتوافق + كود ومعاملات للتطبيق (الواجهة الإنجليزية مش بتعرض نص عربي جاهز).
+  return { at: new Date().toISOString(), trucks: out, trips: ops.length, note: 'نسبة التوثيق بتاعت العربية المسندة ليك — الناقص بيتظبط مع الشركة قبل التحميل.', note_code: 'client_truck_score', note_params: { trucks: out.length, trips: ops.length } };
 }
 
 // ---------- الاعتماد قبل الاحتساب (UJ-SCORE-08) ----------
