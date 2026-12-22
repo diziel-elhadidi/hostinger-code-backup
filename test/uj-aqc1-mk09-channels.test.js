@@ -129,6 +129,17 @@ function mkParty(code) {
     eq(r2.total.ops, 1, 'إجمالي النقلات مستثني الملغاة');
   });
 
+  await t('UJ-MK-09 النقلة التجريبية مش داخلة في مبيعات القناة (srcreport)', () => {
+    const c3 = { R: { offers: [], operations: [
+      { channel: 'موظف', client_price: 4000, status: 'تم التسليم' },
+      { channel: 'موظف', client_price: 7000, status: 'تم التسليم', is_test: 1 },
+    ] } };
+    const r3 = SR.build(c3, null);
+    eq(row(r3.rows, 'موظف').ops, 1, 'النقلة التجريبية مش بتتعدّ');
+    eq(row(r3.rows, 'موظف').money, 4000, 'مبيعات القناة مستثنية التيست');
+    eq(r3.total.money, 4000, 'الإجمالي مستثني التيست');
+  });
+
   await t('UJ-AQC-1 التقرير بيتحسب من تسجيلات النظام نفسها (مفيش قايمة مكررة في srcreport)', () => {
     const src = fs.readFileSync(path.join(__dirname, '..', 'srcreport.js'), 'utf8');
     ok(src.indexOf("req_channels") < 0, 'لسه بيقرا القايمة القديمة من meta');
