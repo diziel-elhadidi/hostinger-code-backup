@@ -409,7 +409,12 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const _o = opts || {};
   const passThrough = +_o.passThrough > 0 ? +(+_o.passThrough).toFixed(2) : 0;
   const commBase = +cost > 0 ? +(+cost).toFixed(2) : +(base - passThrough).toFixed(2);
-  const admin = +(base * r.admin_pct).toFixed(2), comm = +(commBase * r.comm_pct).toFixed(2), agent = +(base * r.agent_pct).toFixed(2);
+  const admin = +(base * r.admin_pct).toFixed(2), agent = +(base * r.agent_pct).toFixed(2);
+  // قرار محمد ٢٢ ديسمبر ٢٠٢٦ (رسالة 220388124): حصة العربية = سعر المورد **بالظبط**، وأي فرق بعد
+  // العمولة وحصة الوكيل يفضل مع ديزل. يعني نصيب ديزل = العميل − المورد − الوكيل، والعمولة هي الباقي بعد الإداري.
+  // (النسب والجداول ماتغيّرتش — ده إعادة توزيع الباقي بس.)
+  const commPct = +(commBase * r.comm_pct).toFixed(2);
+  let comm = commPct;
   const commInPrice = r.stacking === 'inside', agentInPrice = r.agent_from === 'price';
   let cost_budget, dizel_take;
   if (r.key === 'contract') {
@@ -419,14 +424,20 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     cost_budget = +(base - agent).toFixed(2);
     dizel_take = c == null ? null : +(base - c - agent).toFixed(2);
   } else {
-    cost_budget = +(base - admin - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
-    dizel_take = +(admin + comm - (agentInPrice ? 0 : agent)).toFixed(2);
+    if (+cost > 0) {
+      cost_budget = +(+cost).toFixed(2);                                  // حصة العربية = سعر المورد دايمًا
+      dizel_take = +(base - cost_budget - agent).toFixed(2);   // الوكيل بيتخصم دايمًا — قرار محمد: ديزل = العميل − المورد − الوكيل
+      comm = +(dizel_take - admin).toFixed(2);                            // العمولة = الباقي بعد الإداري
+    } else {
+      cost_budget = +(base - admin - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
+      dizel_take = +(admin + comm - (agentInPrice ? 0 : agent)).toFixed(2);
+    }
     if (dizel_take < -1e-9) {   // حماية عامة: ممنوع أي توزيع يجعل نصيب ديزل سالبًا (ليست خاصة بالعقد)
       return { ok: false, code: 'NEGATIVE_TAKE', case: r.key, price: P, admin, comm, agent, dizel_take, cost_budget,
         message: 'هذا التوزيع يجعل نصيب ديزل ' + dizel_take + ' (' + r.label + ') — مرفوض قبل أي حساب تكلفة' };
     }
   }
-  const invoice = commInPrice ? P : +(P + comm).toFixed(2);
+  const invoice = commInPrice ? P : +(P + commPct).toFixed(2);   // الفاتورة على نسبة العمولة — التوزيع الداخلي مايغيّرهاش
   return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, stacking: r.stacking, agent_from: r.agent_from,
     admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, pass_through: passThrough,
     admin, comm, agent, dizel_take, cost_budget };

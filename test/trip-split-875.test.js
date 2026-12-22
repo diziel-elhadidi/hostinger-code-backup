@@ -1,6 +1,11 @@
 'use strict';
-// قرار محمد ١٩ ديسمبر ٢٠٢٦: ٨٧٪ عربية · ٨٪ ديزل (٣٪ إداري + ٥٪ عمولة) · ٥٪ وكيل،
-// وقسط التأمين بيتخصم من سعر النقلة **قبل** التوزيع.
+// قرار محمد ١٩ ديسمبر ٢٠٢٦: قسط التأمين بيتخصم من سعر النقلة **قبل** التوزيع.
+// ٢٢ ديسمبر ٢٠٢٦ (رسالة محمد 220388124، عبر main): **حصة العربية = سعر المورد بالظبط دايمًا**،
+// وأي فرق بعد العمولة وحصة الوكيل يفضل مع ديزل. يعني:
+//   cost_budget = سعر المورد
+//   dizel_take  = سعر العميل − سعر المورد − حصة الوكيل
+// النسب (إداري ١٢٪ · عمولة ٥٪ · وكيل ٣٪) ماتغيّرتش — ده إعادة توزيع الباقي بس.
+// مثال محمد: رحلة ١٠٬٠٠٠ والمورد ٨٬٠٠٠ → عربية ٨٬٠٠٠ · ديزل ١٬٧٠٠ · وكيل ٣٠٠.
 // التيست بيثبت الرقم على دالة الحساب نفسها (pricelayer.splitPrice) — مصدر النسب الوحيد.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -36,14 +41,26 @@ test('التوزيع على ١٠٠٠٠: ديزل ٨٠٠ · وكيل ٥٠٠ · ع
   assert.strictEqual(s.cost_budget, 8000);              // ٨٠٪ عربية
 });
 
+test('التوزيع على ٢٥٬٠٠٠ والمورد ١٩٬٠٠٠: عربية ١٩٬٠٠٠ · ديزل ٥٬٢٥٠ · وكيل ٧٥٠', () => {
+  const s = PL.splitPrice(25000, 'single', 19000, 0);
+  assert.strictEqual(s.ok, true);
+  assert.strictEqual(s.cost_budget, 19000, 'حصة العربية = سعر المورد بالظبط');
+  assert.strictEqual(s.dizel_take, 5250, 'ديزل = العميل − المورد − الوكيل');
+  assert.strictEqual(s.agent, 750);
+  assert.strictEqual(r2(s.admin + s.comm), 5250);
+  assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), 25000, 'المجموع = سعر العميل');
+});
+
 test('التأمين بيتخصم قبل التوزيع مش بعده', () => {
   const s = PL.splitPrice(10000, 'single', 8000, 450);
   assert.strictEqual(s.ok, true);
   assert.strictEqual(s.insurance, 450);
   assert.strictEqual(s.base, 9550, 'الوعاء لازم يكون السعر ناقص التأمين');
-  assert.strictEqual(r2(s.admin + s.comm), 1623.5);     // ١٧٪ من ٩٥٥٠
   assert.strictEqual(s.agent, 286.5);                   // ٣٪ من ٩٥٥٠
-  assert.strictEqual(s.cost_budget, 7640);              // ٨٠٪ من ٩٥٥٠
+  // ٢٢ ديسمبر: حصة العربية = سعر المورد (٨٠٠٠) مش نسبة من الوعاء، وديزل = الوعاء − المورد − الوكيل
+  assert.strictEqual(s.cost_budget, 8000);
+  assert.strictEqual(s.dizel_take, 1263.5);
+  assert.strictEqual(r2(s.admin + s.comm), 1263.5);
   // لو التأمين كان بيتخصم بعد التوزيع، الوعاء كان فضل ١٠٠٠٠ — التيست ده بيمنع الرجوع لده
   assert.notStrictEqual(s.base, 10000);
 });
