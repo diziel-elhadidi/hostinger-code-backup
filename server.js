@@ -4295,7 +4295,7 @@ const assetV = (() => { let v = null, done = false; return () => {
     const m = JSON.parse(fs.readFileSync(path.join(__dirname, 'release-files.json'), 'utf8')); const h = m.hashes || {}; const files = Object.keys(h).sort();
     if (files.length) { v = _c.createHash('sha1').update(files.map((f) => f + ':' + (_h(f) || h[f] || '')).join('|')).digest('hex').slice(0, 10); return v; }
   } catch {}
-  try { v = _c.createHash('sha1').update(['app.js', 'style.css', 'sw.js'].map((n) => _h(path.join('public', n)) || '').join('|')).digest('hex').slice(0, 10); return v; } catch { return null; }
+  try { v = _c.createHash('sha1').update(['app.js', 'style.css'].map((n) => _h(path.join('public', n)) || '').concat([_h(path.join('templates', 'sw.js')) || '']).join('|')).digest('hex').slice(0, 10); return v; } catch { return null; }
 }; })();
 // بند ٤٧ (محور ١): ملفات النقطة (.htaccess وأخواتها) ونسخ -backup لا تُقدَّم. .well-known مستثنى.
 function hiddenPath(req, res, url) {
@@ -4519,7 +4519,9 @@ function serveStatic(req, res, url) {
     } catch (e) { }
   }
   if (f === '/sw.js') {   // اسم كاش عامل الخدمة يتغيّر مع كل نشر: يمنع تقديم أصول قديمة (بلوك أبيض في الدارك مود)
-    const swSrc = fs.readFileSync(full, 'utf8').replace(/ops-shell-[a-z0-9]+/, 'ops-shell-' + (assetV() || 'dev'));
+    // PROD-STATIC-BYPASS-SW-INDEX: الملف في templates/sw.js (كان في public فالسيرفر الاستاتيكي بيخدمه خام قبل
+    // Node) والاسم بيتحسب من محتواه عبر swcache.js — مش من assetV (الريجيكس القديم ماكانش بيطابق السورس).
+    const swSrc = require('./swcache').render(fs.readFileSync(path.join(__dirname, 'templates', 'sw.js'), 'utf8'));
     res.writeHead(200, Object.assign(SEC(driver), { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' }));
     return res.end(swSrc);
   }
