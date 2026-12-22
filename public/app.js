@@ -5880,8 +5880,55 @@ function pageSettings(main) {
   if (isAdmin) main.appendChild(wipeOpsPanel());   // UJ-ADMIN-09
    // UJ-NT: مواعيد الصمت · أولويات الإشعار · واتساب
   if (isAdmin && S.meta.is_test_env) main.appendChild(finTestKeyPanel());   // بند 433
+  if (S.meta.user && S.meta.user.is_owner) main.appendChild(sheetKeyPanel());   // UJ-SHEETKEY: تنبيه قِدَم مفتاح تصدير الشيت (مش إيميل)
 }
 
+// ---------- UJ-SHEETKEY: مفتاح تصدير الشيت — تدوير + تنبيه قِدَم ----------
+// السيرفر (server.js:2352) بيرجّع { key, changed_at, age_days, stale, max_days } من GET /api/sheet-key،
+// و POST /api/sheet-key بيدوّر المفتاح (مالك فقط). التنبيه تحت زرار التدوير — على الشاشة، مش إيميل.
+function sheetKeyPanel() {
+  const box = h('div', { class: 'panel' }, h('h4', {}, 'مفتاح تصدير الشيت'));
+  const body = h('div', {});
+  const warn = h('div', {});
+  const shown = { v: false };
+  const keyLine = h('div', { class: 'muted', style: 'font-size:13px;margin:0 0 6px' }, 'بيتحمّل...');
+  const metaLine = h('div', { class: 'muted', style: 'font-size:12px' }, '');
+  const rotate = h('button', { class: 'btn sm', onclick: doRotate }, 'تدوير المفتاح');
+  const eye = h('button', { class: 'btn ghost sm', onclick: () => { shown.v = !shown.v; drawKey(); } }, 'إظهار');
+
+  function mask(k) { k = String(k || ''); if (!k) return '—'; return shown.v ? k : (k.slice(0, 4) + '••••••••' + k.slice(-2)); }
+  function drawKey() {
+    const a = S._sheetKey;
+    if (!a) { keyLine.textContent = 'تعذّر تحميل المفتاح.'; metaLine.textContent = ''; return; }
+    keyLine.textContent = 'المفتاح الحالي: ' + mask(a.key);
+    const when = a.changed_at ? String(a.changed_at).slice(0, 16).replace('T', ' ') : '—';
+    metaLine.textContent = 'آخر تدوير: ' + when + (a.max_days ? ' · أقصى عمر مسموح ' + a.max_days + ' يوم' : '');
+    // التنبيه: لو stale نكتب العمر بالأيام بلون تحذير — تحت زرار التدوير
+    if (a.stale) {
+      warn.replaceChildren(h('div', { class: 'asst-chk warn', style: 'margin:8px 0 0' },
+        h('b', {}, 'المفتاح بقاله ' + (a.age_days == null ? '؟' : a.age_days) + ' يوم — دوّره')));
+    } else warn.replaceChildren();
+  }
+  async function load() {
+    try { S._sheetKey = await api('sheet-key'); } catch (e) { S._sheetKey = null; }
+    drawKey();
+  }
+  async function doRotate() {
+    if (!await askConfirm('تدوير مفتاح تصدير الشيت؟ أي عميل بيصدّر بالمفتاح القديم هيقف لحد ما تحدّثه.')) return;
+    rotate.disabled = true;
+    try {
+      const r = await api('sheet-key', { method: 'POST' });
+      toast('اتدوّر المفتاح');
+      if (r && r.key) { S._sheetKey = Object.assign({}, S._sheetKey, { key: r.key, stale: false, age_days: 0 }); shown.v = true; drawKey(); }
+      else load();
+    } catch (e) { toast('التدوير فشل: ' + (e.message || e)); }
+    finally { rotate.disabled = false; }
+  }
+  body.append(keyLine, metaLine, h('div', { class: 'bar', style: 'gap:8px;flex-wrap:wrap;margin-top:8px' }, eye, rotate), warn);
+  box.appendChild(body);
+  load();
+  return box;
+}
 // ---------- الإشعارات (UJ-NT): مواعيد الصمت · أولويات الإشعار · إشعارات واتساب ----------
 // المفاتيح الثلاثة بيقراها notify.js:56-58 (notif_quiet · notif_priority · notif_whatsapp) — الشاشة دي بتضبطها.
 function notifPanel(s) {
