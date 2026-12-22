@@ -15,17 +15,17 @@ try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep]
 try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) {}
 
 const P = require(path.join(ROOT, 'pricing'));
-const base = { cost: { on: true, fuel: { l_per_100: { 'تريلا': 30 }, l_per_100_empty: 22, empty_factor: 0.5 } } };
+const base = { fuel: {}, cost: { on: true, fuel: { l_per_100: { 'تريلا': 30 }, l_per_100_empty: 22, empty_factor: 0.5 } } };
 
 let err = null;
 try { P.costFloor(base, { km: 100, truck: 'تريلا' }); } catch (e) { err = e; }
 ok(!!err && err.code === 'FUEL_PRICE_MISSING', 'سعر السولار الناقص بيرمي FUEL_PRICE_MISSING (مش صفر)', err && err.code);
 
-const okCfg = JSON.parse(JSON.stringify(base)); okCfg.cost.fuel.price = 15;
+const okCfg = JSON.parse(JSON.stringify(base)); okCfg.fuel.price = 15;
 let fl = null; err = null;
 try { fl = P.costFloor(okCfg, { km: 100, truck: 'تريلا' }); } catch (e) { err = e; }
-ok(!err && fl && fl.fuel > 0, 'بسعر سولار مضبوط التكلفة بتتحسب', err ? err.message : (fl && fl.fuel));
-ok(!err && fl && Math.abs(fl.fuel - 45) < 0.01, '100 كم × 30 لتر/100 × 15 = 45 جنيه سولار', fl && fl.fuel);
+ok(!err && fl && fl.diesel === 15, 'بسعر سولار مضبوط التكلفة بتتحسب بسعر السولار الصح', err ? err.message : (fl && fl.diesel));
+ok(!err && fl && Math.abs(fl.lines[0].value - 45) < 0.01, '100 كم × 30 لتر/100 × 15 = 45 جنيه سولار', fl && fl.lines && fl.lines[0] && fl.lines[0].value);
 
 const off = JSON.parse(JSON.stringify(base)); off.cost.on = false;
 ok(P.costFloor(off, { km: 100, truck: 'تريلا' }) === null, 'التكلفة الأرضية مقفولة => null زي الأول');
