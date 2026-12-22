@@ -157,9 +157,17 @@ function moveReadyOf(code, o) {
   const op = o || D.db.prepare('SELECT code, truck, driver, client_ok, status, created_at FROM operations WHERE code=?' + D.noTest('operations')).get(String(code || ''));
   if (!op) return null;
   let acc = null; try { acc = require('./opsaccept').stateOf(op); } catch (e) { acc = null; }
-  let dep = null; try { dep = require('./paygate').checkMove(op.code, require('./compute').computeAll()); } catch (e) { dep = null; }
+  // PAY-GATE-FAIL-CLOSED (قرار main ٢٢ ديسمبر ٢٠٢٦): الفحص اللي وقع = مش جاهز، مش جاهز.
+  // قبل كده كان catch → dep = null، وmovegate.readiness مابيضيفش شرط الديبوزيت خالص لو dep فاضي —
+  // فالزر يبان جاهز لما الفحص يقع.
+  let dep = null, depFailed = null;
+  try { dep = require('./paygate').checkMove(op.code, require('./compute').computeAll()); }
+  catch (e) { dep = null; depFailed = (e && e.message) || 'check failed'; }
   let today = null; try { today = require('./dzday').today(); } catch (e) { today = null; }
-  return require('./movegate').readiness({ stage_no: stageNoOf(op), has_truck: !!op.truck, has_driver: !!op.driver, client_ok: op.client_ok, accept_state: acc, deposit: dep, today: today });
+  const _ready = require('./movegate').readiness({ stage_no: stageNoOf(op), has_truck: !!op.truck, has_driver: !!op.driver, client_ok: op.client_ok, accept_state: acc, deposit: dep, today: today });
+  // فحص الديبوزيت اللي وقع بيتحول لشرط مقفول صريح — «مفيش شرط» مش معناها «جاهز»
+  if (depFailed) { _ready.can_move = false; _ready.blockers = (_ready.blockers || []).concat([{ key: 'deposit_check', label: 'فحص الديبوزيت وقع — التحرك مقفول', ok: false, why: 'تعذّر فحص العربون: ' + String(depFailed).slice(0, 160) }]); }
+  return _ready;
 }
 // آخر استثناء مسجل على النقلة — بيرجع مع كارت النقلة
 function moveGateOverrideOf(code) {
