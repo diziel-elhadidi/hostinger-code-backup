@@ -6,7 +6,8 @@
 // لازم يعدّي من هنا.
 //   fill(html, company_address)
 //   - فيه عنوان: العلامات بتتشال والعنوان بيتحط مكان __ADDR__
-//   - مفيش عنوان: بلوك العنوان بيتشال بالكامل، وأي «. __ADDR__.» بتبقى «.» — من غير أثر
+//   - مفيش عنوان: بلوك العنوان بيتشال بالكامل، وأي «. __ADDR__.» بتبقى «.»،
+//     وأي فاصل « · » حوالين __ADDR__ بيتشال (PROD-TERMS-NO-ADDRESS)
 // ============================================================================
 function fill(htm, address) {
   const s = String(htm == null ? '' : htm);
@@ -15,6 +16,9 @@ function fill(htm, address) {
   return s
     .replace(/__ADDR_BLOCK_OPEN__[\s\S]*?__ADDR_BLOCK_CLOSE__/g, '')
     .replace(/\.\s*__ADDR__\./g, '.')
+    // PROD-TERMS-NO-ADDRESS (2026-12-22): فاصل معلّق « · » حوالين __ADDR__ (فوتر /terms)
+    .replace(/__ADDR__\s*·\s*/g, '')
+    .replace(/\s*·\s*__ADDR__/g, '')
     .replace(/__ADDR__/g, '');
 }
 module.exports = { fill };
