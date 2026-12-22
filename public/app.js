@@ -10181,13 +10181,44 @@ function stageEventsPanel(row) {
       let mvBox = null;
       try {
         const mv = await api('op-stages/' + encodeURIComponent(row.code) + '/move-ready');
-        if (mv && mv.stage_no < 5) {
-          mvBox = h('div', { class: 'panel', style: 'margin:0 0 10px;border:1px solid ' + (mv.can_move ? '#9AD0A8' : '#F3C08B') },
-            h('b', {}, mv.can_move ? 'النقلة جاهزة للتحرك للتحميل' : 'التحرك للتحميل مش متاح — ' + mv.blockers.length + ' شرط ناقص'),
-            h('div', { style: 'margin-top:6px;display:grid;gap:4px' }, mv.conditions.map((c) => h('div', { style: 'font-size:13px' }, (c.ok ? '✓ ' : '✗ ') + c.label + (c.ok ? '' : (c.why ? ' — ' + c.why : ''))))),
-            mv.can_move ? h('div', { class: 'dz-acts', style: 'margin-top:8px' }, h('button', { class: 'btn gold sm', onclick: async () => { const why = await askText('تأكيد التحرك للتحميل — اكتب ملاحظة (اختياري):', '', { ok: 'تحرك للتحميل' }); if (why === null) return; try { await api('op-stages', { method: 'POST', body: { code: row.code, stage: 5, reason: why || 'تحرك للتحميل' } }); toast('اتسجل التحرك للتحميل'); load(); } catch (e) { toast(tr(e.message), true); } } }, 'تحرك للتحميل')) : null);
-        }
+        if (mv && mv.stage_no < 5) mvBox = moveGateBox(row, mv, load);
       } catch (e) { mvBox = h('div', { class: 'muted', style: 'margin:0 0 10px;font-size:12px' }, 'تعذر فحص شروط التحرك: ' + tr(e.message)); }
+      // UJ-DEP-28: بوابة «تحرك للتحميل» — الزر مقفول لحد ما كل الشروط تتحقق، والناقص تحته،
+      // وشرط الديبوزيت أولها بأرقامه. الاستثناء للمسؤول المالي بس (money_boss) بسبب ٥ حروف على الأقل.
+      function moveGateBox(row, mv, reload) {
+        const MG = window.dzMoveGate || null;
+        const st = MG ? MG.state(mv, (S.meta && S.meta.user) || {}) : { blocked: !mv.can_move, ordered: mv.conditions || [], deposit_line: null, show_override: false, warn_notice: null, blockers: mv.blockers || [], can_move: !!mv.can_move };
+        const msg = h('div', { class: 'err', style: 'display:none;margin-top:8px' });
+        const showErr = (t) => { msg.textContent = String(t || ''); msg.style.display = 'block'; };
+        const doMove = async (overrideReason) => {
+          msg.style.display = 'none';
+          try {
+            const note = await askText(overrideReason ? 'سبب الاستثناء (٥ حروف على الأقل):' : 'تأكيد التحرك للتحميل — ملاحظة (اختياري):', '', { ok: 'تحرك للتحميل' });
+            if (note === null) return;
+            let body;
+            if (overrideReason) { if (MG && !MG.reasonOk(note)) { showErr('السبب لازم ٥ حروف على الأقل'); return; } body = MG ? MG.moveBody(row.code, { override: note }) : { code: row.code, stage: 5, move_override: note }; }
+            else body = MG ? MG.moveBody(row.code, { note }) : { code: row.code, stage: 5 };
+            await api('op-stages', { method: 'POST', body });
+            toast('اتسجّل التحرك للتحميل'); reload();
+          } catch (e) { showErr(MG ? MG.errText(e) : (e.message || 'تعذر تسجيل التحرك')); }   // MOVE_PAY_GATE بيتعرض زي ما هو
+        };
+        const moveBtn = h('button', { class: 'btn gold sm', disabled: st.blocked ? true : null, style: st.blocked ? 'opacity:.5;cursor:not-allowed' : '', onclick: () => { if (!st.blocked) doMove(false); } }, 'تحرك للتحميل');
+        const ovBtn = st.show_override ? h('button', { class: 'btn ghost sm', onclick: () => doMove(true) }, 'استثناء بسبب') : null;
+        const rows = (st.ordered || []).map((c) => {
+          const isDep = c.key === 'deposit';
+          const color = c.ok ? '#1E7B34' : (isDep ? '#B00020' : '#8A4B00');
+          const line = h('div', { style: 'font-size:13px;color:' + color + (isDep && !c.ok ? ';font-weight:700' : '') }, (c.ok ? '✓ ' : '✗ ') + (c.label || c.key) + (c.ok ? '' : (c.why ? ' — ' + c.why : '')));
+          if (isDep && st.deposit_line) line.appendChild(h('div', { style: 'font-size:12px;color:#B00020;margin-top:2px' }, st.deposit_line));
+          return line;
+        });
+        return h('div', { class: 'panel', style: 'margin:0 0 10px;border:1px solid ' + (st.blocked ? '#F3C08B' : '#9AD0A8') },
+          h('b', {}, st.blocked ? ('التحرك للتحميل مش متاح — ' + (st.blockers || []).length + ' شرط ناقص') : 'النقلة جاهزة للتحرك للتحميل'),
+          st.warn_notice ? h('div', { style: 'margin-top:6px;padding:6px 8px;border-radius:6px;background:#FFF4CE;color:#7A5B00;font-size:13px' }, st.warn_notice) : null,
+          h('div', { style: 'margin-top:6px;display:grid;gap:4px' }, rows),
+          h('div', { class: 'dz-acts', style: 'margin-top:8px' }, moveBtn, ovBtn,
+            (!st.show_override && st.blocked) ? h('span', { class: 'muted', style: 'font-size:12px' }, st.override_hint || 'الاستثناء من مسؤول مالي') : null),
+          msg);
+      }
       box.replaceChildren(
         mvBox || h('div', {}),
         h('h4', { style: 'margin:0 0 6px' }, 'توقيت كل مرحلة ومصدره'),
