@@ -1950,6 +1950,9 @@ async function route(ctx) {
         }
         const code = draftRow ? D.tx(() => { D.update('offers', draftRow.code, Object.assign({}, out, { status: out.status || 'جديد' }), u.username); D.audit(u.username, 'request_submitted', 'offers', draftRow.code, { from_draft: true }); return draftRow.code; }) : D.tx(() => D.insert('offers', out, u.username)); const NT = require('./notify');
         OT.stampRequester(code, x, party.code, u);   // UJ-ORDER-20: مصدر الطلب (عميل/وكيل/مالك) على العرض نفسه
+        // TOL-1219 (قرار محمد ١٩ ديسمبر ٢٠٢٦): نسبة السماح بتتسأل وقت إنشاء الطلب وبتتثبت عليه — بتتسجل في التدقيق
+        //   بنفس اللحظة (weigh_tol_at_create)، فأي تغيير بعد كده يبان مين عمله. القيمة نفسها بتتحفظ في offers.weigh_tol فوق.
+        try { D.audit(u.username, 'weigh_tol_at_create', 'offers', code, { tol: Number(out.weigh_tol), defaulted: b.weigh_tol == null }); } catch (e) {}
         const _agentTerms = isAgent ? agentTermsOf(party.code) : null;   // WP-01: شروط الوكيل بتتحفظ على الطلب نفسه
         // UJ-HAZ-01: hazardous مش حقل في meta فـprepare بيرميه — بيتكتب هنا بعد ما الكود يتولّد
         if (b.hazardous) { try { D.db.prepare('UPDATE offers SET hazardous=? WHERE code=?').run(b.hazardous, code); out.hazardous = b.hazardous; } catch (e) { console.error('HAZWRITE', e && e.message); try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:hazardous.write' }); } catch (_) {} } }
