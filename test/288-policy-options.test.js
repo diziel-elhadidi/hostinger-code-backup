@@ -47,6 +47,8 @@ ok(!!f && Array.isArray(f.opts) && f.opts.length === 3 && f.opts.join('|') === P
 
 // ٦) الشاشة (المكتب والتطبيق): تلات اختيارات + عنوان البند بقى «البوليصة»
 for (const file of ['app.js', 'public/app.js']) {
+  // app.js (الجذر) اتشال من الريبو في 0fc8d57f — غيابه مش فشل، الفحص بيتخطاه
+  if (!fs.existsSync(path.join(ROOT, file))) continue;
   const s = fs.readFileSync(path.join(ROOT, file), 'utf8');
   ok(s.indexOf("const PAPERS_PAPER = 'ورقية من العميل — توصيلها بعمولة'") > 0, file + ': اختيار الورقية بعمولة موجود');
   ok(s.indexOf("PAPERS_WA = 'تسليم واتساب'") > 0 && s.indexOf("PAPERS_ESIGN = 'توقيع إلكتروني مجاني'") > 0, file + ': اختيار واتساب والتوقيع الإلكتروني');

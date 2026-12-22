@@ -31,6 +31,8 @@ ok(!!shared && !shared.see, 'باقي حقول العميل المالية زي 
 
 // ٤) الشاشة: قراءة فقط من غير إدخال، والقيمة بتتحدث من الرحلة أو من العرض
 for (const file of ['app.js', 'public/app.js']) {
+  // app.js (الجذر) اتشال من الريبو في 0fc8d57f — غيابه مش فشل، الفحص بيتخطاه
+  if (!fs.existsSync(path.join(ROOT, file))) continue;
   const s = fs.readFileSync(path.join(ROOT, file), 'utf8');
   ok(s.indexOf("seeC = !!(P && cField.k === 'c_rate' && !canC)") > 0, file + ': الشاشة بتفرّق «يشوف» عن «يعدّل»');
   ok(s.indexOf("const cRo = seeC ? h('div'") > 0, file + ': عنصر قراءة فقط لنولون العميل');
