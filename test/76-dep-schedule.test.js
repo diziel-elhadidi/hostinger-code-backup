@@ -31,6 +31,9 @@ ok(s && s.parts[0].label === 'عربون الحجز' && s.parts[1].label === 'ع
 ok(s && Math.abs(s.parts.reduce((a, b) => a + b.amount, 0) - s.total) < 0.005, 'مجموع البنود = إجمالي العرض بالظبط');
 
 // ٣) متوافق مع جدول السداد الجديد (payplan) — ١٠/٥٠/٤٠ في الاتنين
+// TEST-EDIT-CITES-DECISION: التيست ده كان بيطلب PP.PCT من payplan — التصدير ده ماجاش في الكود أبدًا؛
+// التصميم (مصدر واحد للنسب = paysched) دخل في الكوميت 038c45d4 — payplan.js:28 «مفيش نسب مدفونة هنا».
+// السبب: التيست كان بيقيس حالة قديمة/مفترضة من الكود، مش قرار جديد.
 // ٣) مصدر واحد للنسب: payplan مابيدفنش نسب — بياخدها من paysched (تعليق payplan.js:28)
 const ppSrc = fs.readFileSync(path.join(__dirname, '..', 'payplan.js'), 'utf8');
 const noHardcodedPct = (src) => !/\b(deposit_pct|after_load_pct|before_unload_pct|on_arrival|before_unload)\s*[:=]\s*\d/.test(src) && !/\bpcts?\s*[:=]\s*\[?\s*\d/.test(src);
