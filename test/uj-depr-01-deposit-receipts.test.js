@@ -75,7 +75,8 @@ ok(HTML.indexOf('/depositreceipts-ui.js') > -1 && HTML.indexOf('/depositreceipts
 const pageSrc = APP.slice(APP.indexOf('async function pageDepositReceipts'), APP.indexOf('// ---------- إشعارات الدائن'));
 ok(!/api\('ledger',\s*\{\s*method/.test(pageSrc), 'مفيش POST على /api/ledger من الشاشة');
 ok(!/api\('ledger\/[^']*',\s*\{\s*method/.test(pageSrc), 'مفيش أي تعديل قيد');
-ok(/api\('ledger\?limit=200&offset=0'\)/.test(pageSrc), 'الدفتر بيتقرا للقراءة بس (اختيار حركة)');
+ok(/api\('deposit-receipts\?pickable=1&limit=200'\)/.test(pageSrc), 'الاختيار من راوت pickable المخصص');
+ok(!/api\('ledger\?limit=200/.test(pageSrc), 'مفيش قراءة للدفتر بـ limit=200 في الشاشة');
 
 console.log('\nuj-depr-01: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
