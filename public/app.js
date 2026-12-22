@@ -12875,9 +12875,9 @@ function agRecruitsAll(recruits, signups) {
     h('td', {}, '—'), h('td', {}, s.name), h('td', {}, s.kind), h('td', {}, '—'), h('td', {}, '—'),
     h('td', {}, agBadge2(s.status, agSignupBg(s.status)))))
     .concat((recruits || []).map(r => h('tr', {},
-      h('td', {}, r.code), h('td', {}, r.name), h('td', {}, r.kind), h('td', { dir: 'ltr' }, r.phone || '—'), h('td', {}, r.trips),
+      h('td', {}, r.code), h('td', {}, r.name), h('td', {}, r.kind), h('td', {}, r.trips),
       h('td', {}, agBadge2(r.active ? 'نشط — تم احتساب عمولة التسجيل' : r.approval !== 'معتمد' ? 'مستني اعتماد الإدارة' : 'لسه ما نفّذش أول رحلة', r.active ? '#C6EFCE' : r.approval !== 'معتمد' ? '#FFE699' : '#D9D9D9')))));
-  return agTbl(['الكود', 'الاسم', 'النوع', 'الموبايل', 'الرحلات', 'الحالة'], rows, 'لم تسجّل أحداً بعد');
+  return agTbl(['الكود', 'الاسم', 'النوع', 'الرحلات', 'الحالة'], rows, 'لم تسجّل أحداً بعد');
 }
 function agInviteSheet(reload) {
   const phone = h('input', { dir: 'ltr', inputmode: 'tel', placeholder: '01xxxxxxxxx' });
