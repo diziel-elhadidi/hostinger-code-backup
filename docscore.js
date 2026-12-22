@@ -33,7 +33,7 @@ const DEFAULTS = {
       { k: 'national_id', ar: 'الرقم القومي', en: 'National ID', w: 25, req: true, any: [{ field: 'national_id', valid: 'national_id' }, { kind: 'صورة الرقم القومي' }, { kind: 'بطاقة الرقم القومي' }] },
       { k: 'driver_licence', ar: 'رخصة القيادة', en: 'Driving licence', w: 25, req: true, any: [{ kind: 'رخصة قيادة' }, { kind: 'رخصة القيادة' }, { field: 'license_no', valid: 'filled' }] },
       { k: 'face', ar: 'صورة الوش المعتمدة', en: 'Approved face photo', w: 20, req: true, any: [{ field: 'face_ref_approved', valid: 'filled' }] },
-      { k: 'licence_exp', ar: 'تاريخ انتهاء الرخصة', en: 'Licence expiry', w: 15, req: true, any: [{ field: 'license_exp', valid: 'future' }] },
+      { k: 'driver_licence_exp', ar: 'تاريخ انتهاء الرخصة', en: 'Licence expiry', w: 15, req: true, any: [{ field: 'license_exp', valid: 'future' }] },
       { k: 'criminal', ar: 'صحيفة الحالة الجنائية', en: 'Criminal record', w: 10, req: false, any: [{ kind: 'صحيفة الحالة الجنائية' }] },
       { k: 'medical', ar: 'الفحص الطبي', en: 'Medical check', w: 5, req: false, any: [{ kind: 'فحص طبي' }] }
     ],
