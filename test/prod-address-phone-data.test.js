@@ -69,5 +69,20 @@ for (const t of TPL) {
   ok(D.indexOf("${esc(S.company_address || '')} ${S.company_phone ?") === -1, 'docsen: النمط القديم اللي كان بيطلّع «·» في الأول اتشال');
 }
 
+{
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+  const hits = [];
+  for (const dir of ['public', 'templates']) {
+    const root = path.join(ROOT, dir);
+    if (!fs.existsSync(root)) continue;
+    for (const f of walk(root)) {
+      if (!/\.(html|js)$/i.test(f)) continue;
+      let t = ''; try { t = fs.readFileSync(f, 'utf8'); } catch (e) { continue; }
+      if (/(واتساب|WhatsApp)[^<]{0,30}@[a-z0-9.-]+\.[a-z]{2,}/i.test(t)) hits.push(path.relative(ROOT, f));
+    }
+  }
+  ok(hits.length === 0, 'مفيش «واتساب على إيميل» في أي صفحة', hits.join(', '));
+}
+
 console.log('\n' + (checks - fails) + '/' + checks + ' نجحوا');
 process.exit(fails ? 1 : 0);
