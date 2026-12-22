@@ -20,7 +20,7 @@ try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, f
 try { const ip = require.resolve('../itperms'); require.cache[ip] = { id: ip, filename: ip, loaded: true, exports: { isOwner: (u) => !!u && String(u.username) === 'owner', adminOwnerReady: () => true } }; } catch (e) { }
 
 const D = require('../db');
-const APP = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 
 const HttpErr = class extends Error { constructor(s, m) { super(m); this.status = s; } };
 const forbid = (m = 'غير مسموح') => new HttpErr(403, m), nf = (m = 'غير موجود') => new HttpErr(404, m), bad = (m) => new HttpErr(400, m);
