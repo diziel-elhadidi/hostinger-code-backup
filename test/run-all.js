@@ -61,6 +61,21 @@ console.log('TEMPLATE tables=' + tpl.tables + ' reused=' + !!tpl.reused + (tpl.p
 console.log('GATE_SHA=' + GATE_SHA);
 
 let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = [];
+
+// 2026-12-22 (أمر main — عيب العدّ الخامس): سطر الملخص بيكتب «✗» حتى لما الفشل صفر
+//   '\n' + (fail ? 'FAILED' : 'OK') + ' — ✓' + pass + ' ✗' + fail
+// فأي عدّاد بيدوّر على ✗ كان بيحسب سطر الملخص فحصًا فاشلًا (+١ وهمي لكل ملف بيكتبه).
+// الحل: نستثني سطر الملخص، ونشيل «✗0»، ونعدّ اللي قبل «—» بس.
+function countMarks(out, mark) {
+  let n = 0;
+  for (const raw of String(out).split('\n')) {
+    if (/^\s*(OK|FAILED)\s*—/.test(raw)) continue;            // سطر ملخص — مش فحص
+    let line = raw.split('—')[0];                              // أي ✗ بعد «—» وصف مش عدّ
+    line = line.replace(new RegExp(mark + '\\s*0(?![0-9])', 'g'), ''); // ✗0 / ✓0
+    n += line.split(mark).length - 1;
+  }
+  return n;
+}
 // 2026-12-22 (أمر main): مفيش انقطاع صامت. سطر تقدّم لكل ملف (اللي بدأ مش اللي خلص)،
 // وTOTAL يتطبع في كل خروج. SIGKILL مش هيتلقط — عشان كده التقدّم لكل ملف هو الضمانة.
 let started = 0, finished = 0, currentFile = '', totalPrinted = false, crashed = 0;
@@ -100,7 +115,7 @@ for (const f of files) {
   const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd }) });
   try { fs.rmSync(dd, { recursive: true, force: true }); created.delete(dd); } catch (e) { console.error('run-all teardown: فشل مسح ' + dd + ' — ' + (e && e.message)); }
   const out = (r.stdout || '') + (r.stderr || '');
-  const pass = (out.match(/✓/g) || []).length; const fail = (out.match(/✗/g) || []).length;
+  const pass = countMarks(out, '✓'); const fail = countMarks(out, '✗');
   checks += pass + fail;
   // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
   // أي كود تاني (ومش 0/1) = CRASHED — انهيار مش تخطّي، وبيتحسب فشل. إشارة قتل/تايم أوت كمان CRASHED.
