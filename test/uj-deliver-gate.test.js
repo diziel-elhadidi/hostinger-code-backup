@@ -17,10 +17,18 @@ let DG = null; try { DG = require('../delivergate'); } catch (e) { DG = null; }
 ok(!!DG, 'موديول delivergate موجود');
 if (!DG) { console.log('\n' + pass + ' نجح · ' + fail + ' فشل'); process.exit(1); }
 
-const mk = (code, price, terms, status) => ({ code, client_price: price, cinv: price, pay_terms: terms, status: status || 'تم التسليم', c_cur: 'جنيه' });
-const comp = { maps: { ops: new Map([
+const mk = (code, price, terms, status) => ({ code, offer: 'OF-' + code.slice(-1), client_price: price, cinv: price, status: status || 'تم التسليم', c_cur: 'جنيه' });
+const OFFS = new Map([
+  ['OF-A', { code: 'OF-A', pay_terms: 'on_delivery' }],
+  ['OF-B', { code: 'OF-B', pay_terms: 'credit30' }],
+  ['OF-C', { code: 'OF-C', pay_terms: 'on_delivery' }],
+  ['OF-D', { code: 'OF-D', pay_terms: 'on_delivery' }],
+  ['OF-E', { code: 'OF-E', pay_terms: 'on_delivery' }],
+  ['OF-F', { code: 'OF-F', pay_terms: '' }]
+]);
+const comp = { maps: { off: OFFS, ops: new Map([
   ['OP-A', mk('OP-A', 10000, 'on_delivery')],
-  ['OP-B', mk('OP-B', 10000, 'credit')],
+  ['OP-B', mk('OP-B', 10000, 'credit30')],
   ['OP-C', mk('OP-C', 10000, 'immediate')],
   ['OP-D', mk('OP-D', 0, 'on_delivery')],
   ['OP-E', mk('OP-E', 10000, 'on_delivery', 'ملغاة')],
@@ -40,7 +48,8 @@ ok(chk('OP-F').ok === false && chk('OP-F').why === 'BALANCE_OPEN', 'شرط دف�
 
 // ---------- ٢) سيناريو ٥: الآجل معلومة مش منع ----------
 const b = chk('OP-B');
-ok(b.ok === true && b.why === 'CREDIT_TERMS', 'سيناريو ٥: شركة آجل ومتحصّل صفر → التسليم يعدي (معلومة مش منع)');
+ok(b.ok === true && b.why === 'CREDIT_TERMS', 'سيناريو ٥: شركة آجل (credit30 من العرض) ومتحصّل صفر → التسليم يعدي');
+ok(b.terms === 'credit30', 'الشروط اتقرأت من العرض مش من النقلة (النقلة مالهاش عمود pay_terms)');
 
 // ---------- ٣) «مش عارف» ----------
 ok(chk('OP-X').ok === false && chk('OP-X').why === 'NO_OP', 'نقلة مش مقروءة → مقفول');

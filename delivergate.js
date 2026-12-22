@@ -39,9 +39,11 @@ function check(opCode, comp, deps) {
   if (!o) { out.ok = false; out.why = 'NO_OP'; out.message = 'مش قادر أقرا النقلة ' + opCode + ' — بوابة التسليم مقفولة.'; return out; }
   if (String(o.status || '') === 'ملغاة') { out.ok = false; out.why = 'CANCELED'; out.message = 'النقلة ' + opCode + ' ملغاة.'; return out; }
   out.cur = String(o.c_cur || 'جنيه');
-  const terms = String(o.pay_terms || '').trim().toLowerCase();
+  // شروط الدفع مش على النقلة — على العرض (offers.pay_terms). النقلة ممكن يكون عندها نسخة، وإلا نقراها من العرض.
+  const off = o.offer && comp && comp.maps && comp.maps.off ? comp.maps.off.get(String(o.offer)) : null;
+  const terms = String(o.pay_terms || (off && off.pay_terms) || '').trim().toLowerCase();
   out.terms = terms || null;
-  if (CREDIT_TERMS.indexOf(terms) >= 0) { out.why = 'CREDIT_TERMS'; return out; }
+  if (terms && (terms.indexOf('credit') === 0 || terms.indexOf('آجل') === 0)) { out.why = 'CREDIT_TERMS'; return out; }
   const due = r2(num(o.cinv) || num(o.client_price));
   out.due = due;
   if (!(due > 0)) { out.why = 'NO_PRICE'; out.message = 'سعر العميل مش محسوب على النقلة — مفيش مبلغ نقفله.'; return out; }
