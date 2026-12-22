@@ -582,8 +582,15 @@ function baseOf(req) {
 }
 const PUBLIC_PATHS = /^\/(?:|index\.html|track|calculator|apps|terms|privacy|account-deletion|account-deletion-en|prices|routes(?:\/[a-z0-9-]+)?|cities(?:\/[a-z0-9-]+)?|trucks(?:\/[a-z0-9-]+)?|cargo(?:\/[a-z0-9-]+)?|heavy-transport-egypt|road-freight-egypt|heavy-loads|faq|become-agent|sitemap\.xml|llms\.txt)$/;
 // تحويل دائم لصفحات الموقع العامة للدومين الأساسي (www والدومين القديم). يرجع true لو عُمل تحويل.
+// UJ-SEO-9: الدومين القديم (diziel.app) يتحوّل 301 على نفس المسار مش على الروت.
+// قبل كده كان بيروح على https://diziel.com/ دايمًا، فأي لينك قديم بيفقد صفحته.
+const OLD_HOSTS = new Set(['diziel.app', 'www.diziel.app']);
+const APP_PREFIX = /^\/(api|admin|staff|client|driver|partner|owner|driver-app|mcp)(\/|$)/;
 function redirect(req, res, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return false; const h = hostOf(req); const pth = url.pathname.replace(/\/+$/, '') || '/';
+  if (OLD_HOSTS.has(h) && !APP_PREFIX.test(url.pathname)) {
+    res.writeHead(301, { Location: PUBLIC + (pth === '/' ? '/' : url.pathname) + url.search, 'Cache-Control': 'public, max-age=3600' }); res.end(); return true;
+  }
   const www = PUBLIC_HOST && h === 'www.' + PUBLIC_HOST; const old = isLive() && h && h !== PUBLIC_HOST && !www && !/^(localhost|127\.|\[::1\])/.test(h);
   if (!(www || (old && PUBLIC_PATHS.test(pth === '/' ? '/' : pth)))) return false;
   res.writeHead(301, { Location: PUBLIC + (pth === '/index.html' ? '/' : url.pathname) + url.search, 'Cache-Control': 'public, max-age=3600' }); res.end(); return true;
