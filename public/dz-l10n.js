@@ -33,6 +33,16 @@
   // نص مستخدم — عُقدة نص خام بتفوت على h() من غير tr()
   function dzRaw(v) { return document.createTextNode(S(v)); }
 
-  g.dzTxEq = dzTxEq; g.dzTxHas = dzTxHas; g.dzRaw = dzRaw;
-  if (typeof module !== 'undefined' && module.exports) module.exports = { dzTxEq: dzTxEq, dzTxHas: dzTxHas, dzRaw: dzRaw };
+  // نص مستخدم معزول اتجاهيًا: اللوحة/الاسم/العنوان مابيتقلبوش لما يتحطوا وسط نص عربي.
+  // dir=auto + unicode-bidi:isolate = النص بيتعرض بترتيب حروفه هو، واللي حواليه مابيأثرش عليه.
+  function dzUser(v) {
+    var el = document.createElement('span');
+    el.setAttribute('dir', 'auto');
+    el.style.unicodeBidi = 'isolate';
+    el.appendChild(document.createTextNode(S(v)));
+    return el;
+  }
+
+  g.dzTxEq = dzTxEq; g.dzTxHas = dzTxHas; g.dzRaw = dzRaw; g.dzUser = dzUser;
+  if (typeof module !== 'undefined' && module.exports) module.exports = { dzTxEq: dzTxEq, dzTxHas: dzTxHas, dzRaw: dzRaw, dzUser: dzUser };
 })(typeof window !== 'undefined' ? window : globalThis);
