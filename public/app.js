@@ -11762,7 +11762,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (w.pay_method.value) b.pay_method = w.pay_method.value;
     b.pay_terms = ptCode(); if (b.pay_terms === 'advance') b.advance_pct = String(toN(advIn.value)); if (b.pay_terms === 'credit') b.credit_days = String(toN(credIn.value));
     { const exs = expRows.map((r) => { const k = String(r.kind.value || ''); return { kind: k, bearer: k === 'شامل' ? 'company' : 'customer', amount: Math.round((+r.amt.value || 0) * 100) / 100 }; }).filter((x) => x.kind && (x.amount > 0 || x.bearer === 'company')); if (exs.length) { b.expenses = exs; b.expense_bearer = exs.some((x) => x.bearer === 'company') ? 'company' : 'customer'; } }
-    b.custody_amount = payNum(custodyIn); b.settle_amount = payNum(settleIn); b.pay_notes = String(payNotesIn.value || '').trim();
+    { const _cn = payNum(custodyIn), _sn = payNum(settleIn), _pn = String(payNotesIn.value || '').trim(); const _ex = []; if (_cn) _ex.push('عهدة مطلوبة: ' + _cn + ' ج.م'); if (_sn) _ex.push('تصفية عند التفريغ: ' + _sn + ' ج.م'); if (_pn) _ex.push(_pn); if (_ex.length) { const _b0 = String(b.notes || '').trim(); b.notes = (_b0 ? _b0 + ' · ' : '') + _ex.join(' · '); } }
     if (CRED_OK && creditKind.value) { b.credit_kind = creditKind.value; b.pay_due_date = String(payDue.value || ''); }   // آجل/قسط للعميل الموثوق بس
 
     b.ins_type = w.ins_type.value === 'مؤمن' ? 'insured' : 'uninsured'; if (b.ins_type === 'insured') b.cargo_value = String(cvIn.value).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660);
@@ -11773,8 +11773,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     }
     if (pts.from && pts.from.desc) b.from_desc = pts.from.desc;
     if (pts.to && pts.to.desc) b.to_desc = pts.to.desc;
-    if (pts.from && pts.from.name) b.from_point_name = pts.from.name;
-    if (pts.to && pts.to.name) b.to_point_name = pts.to.name;
+    if (pts.from && pts.from.name && !b.from_desc && String(pts.from.name).trim() !== String(b.from_place || '').trim()) b.from_desc = String(pts.from.name).trim(); if (pts.to && pts.to.name && !b.to_desc && String(pts.to.name).trim() !== String(b.to_place || '').trim()) b.to_desc = String(pts.to.name).trim();
     { if (road) { b.distance_km = road.km; b.distance_kind = road.kind; } else { const dk = distKm(); if (dk != null) { b.distance_km = dk; b.distance_kind = 'straight'; } } }
     if (draftCode) b.code = draftCode;   // بنكمّل المسودة نفسها
     {   // 2026-12-07 (محمد): النوع اللي العميل كتبه في «أخرى» بيتحفظ زي أي نوع
