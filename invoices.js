@@ -448,6 +448,10 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   if (dup) { const e = new Error('توجد فاتورة صادرة بالفعل لهذه النقلة: ' + dup.invoice_no); e.status = 409; e.invoice_no = dup.invoice_no; throw e; }
   const { currency, subtotal, lines } = linesFor(o);
   if (!lines.length || subtotal <= 0) { const e = new Error('النقلة ليس فيها مبلغ عميل محسوب — لن تُولَّد الفاتورة على رقم غير موجود'); e.status = 400; throw e; }
+  // قرار main ٢٢ ديسمبر ٢٠٢٦: الفاتورة الصادرة حدث محاسبي (بتتقيد في الدفتر)، فمينفعش تطلع
+  // على سعر لسه بانتظار الموافقة الإدارية — وإلا الدفتر هيعترف بمستحق غير معتمد.
+  { const _AP = require('./approve');
+    if (!_AP.isApproved(o)) { const e = new Error('سعر النقلة لسه بانتظار الموافقة الإدارية — الفاتورة مش بتطلع على سعر غير معتمد.'); e.status = 400; e.code = 'INVOICE_PRICE_NOT_APPROVED'; throw e; } }
   // 2026-12-21 (تدقيق النسب — قرار محمد ١٩ ديسمبر): سعر العميل بيتقارن بـpricelayer.splitPrice
   //   (٨٧٪ عربية · ٨٪ ديزل · ٥٪ وكيل، والتأمين بيتخصم قبل التوزيع).
   //   المرحلة ١ (دي): مقارنة مسجلة في audit بس — صفر تغيير في السلوك لحد ما الأرقام تتأكد على التيست.
@@ -944,6 +948,8 @@ function issueDraft({ opCode, dueDays, user, notes }) {
   if (!d) { const e = new Error('مفيش مسودة فاتورة للنقلة ' + opCode); e.status = 404; throw e; }
   const { currency, subtotal, lines } = linesFor(o);
   if (!lines.length || subtotal <= 0) { const e = new Error('النقلة ليس فيها مبلغ عميل محسوب'); e.status = 400; throw e; }
+  { const _AP2 = require('./approve');
+    if (!_AP2.isApproved(o)) { const e = new Error('سعر النقلة لسه بانتظار الموافقة الإدارية — الفاتورة مش بتطلع على سعر غير معتمد.'); e.status = 400; e.code = 'INVOICE_PRICE_NOT_APPROVED'; throw e; } }
   const terms = payTermsOf(o);
   if (terms === 'unknown') { const e = new Error('طريقة الدفع غير مسجَّلة على النقلة ولا على العميل — حدّدها قبل الإصدار.'); e.status = 400; throw e; }
   // 046 (قرار محمد 2026-12-22): نفس القرار على مسار إصدار المسودة — مفيش منع بالسقف.
