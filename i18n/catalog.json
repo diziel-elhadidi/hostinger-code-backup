@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93790,
+   "ui": 93886,
    "enum": 1
   },
   "counts": {
@@ -97065,6 +97065,486 @@
   "ui.93789": {
    "ar": "لا حركة على الوكلاء بعد.",
    "en": "No movement on the agents yet.",
+   "src": "ui"
+  },
+  "ui.93790": {
+   "ar": "لا نقلات جارية على مسجّلي الوكيل أو على مركباته الآن.",
+   "en": "No trips are running on the agent's registrants or their vehicles right now.",
+   "src": "ui"
+  },
+  "ui.93791": {
+   "ar": "لا شيء متوقف على هذا الوكيل.",
+   "en": "Nothing is blocked on this agent.",
+   "src": "ui"
+  },
+  "ui.93792": {
+   "ar": "عمولات المسجّلين",
+   "en": "Registrant commissions",
+   "src": "ui"
+  },
+  "ui.93793": {
+   "ar": "مدفوع له",
+   "en": "Paid to them",
+   "src": "ui"
+  },
+  "ui.93794": {
+   "ar": "إجمالي المستحق",
+   "en": "Total due",
+   "src": "ui"
+  },
+  "ui.93795": {
+   "ar": "مسجّلين شغالين",
+   "en": "Active registrants",
+   "src": "ui"
+  },
+  "ui.93796": {
+   "ar": "ما الذي يحتاج تصرفًا اليوم؟ — يتحدّث تلقائيًا كل ٣٠ ثانية من نفس البيانات.",
+   "en": "What needs action today? — refreshed automatically every 30 seconds from the same data.",
+   "src": "ui"
+  },
+  "ui.93797": {
+   "ar": "بند واقف مستني تصرف",
+   "en": "An item waiting for action",
+   "src": "ui"
+  },
+  "ui.93798": {
+   "ar": "نقلة شغالة",
+   "en": "A trip running",
+   "src": "ui"
+  },
+  "ui.93799": {
+   "ar": "نشط)",
+   "en": "active)",
+   "src": "ui"
+  },
+  "ui.93800": {
+   "ar": "إجمالي المستحق ليهم",
+   "en": "Total due to them",
+   "src": "ui"
+  },
+  "ui.93801": {
+   "ar": "خط زمني حي",
+   "en": "A live timeline",
+   "src": "ui"
+  },
+  "ui.93802": {
+   "ar": "اضغط على كارت وكيل تشوف شغله المفتوح واللي واقف عنده.",
+   "en": "Tap an agent card to see their open work and what is blocking them.",
+   "src": "ui"
+  },
+  "ui.93803": {
+   "ar": "آخر حركة مسجّلة على الوكيل",
+   "en": "The last movement recorded on the agent",
+   "src": "ui"
+  },
+  "ui.93804": {
+   "ar": "بسجّل الدخول…",
+   "en": "Signing in…",
+   "src": "ui"
+  },
+  "ui.93805": {
+   "ar": "تم الدخول ✔",
+   "en": "Signed in ✔",
+   "src": "ui"
+  },
+  "ui.93806": {
+   "ar": "السيرفر رد",
+   "en": "The server replied",
+   "src": "ui"
+  },
+  "ui.93807": {
+   "ar": "الدخول بحساب جوجل",
+   "en": "Sign in with a Google account",
+   "src": "ui"
+  },
+  "ui.93808": {
+   "ar": "${tr('السويس')} ← ${tr('المنيا')}",
+   "en": "The base weight ${pcMoney(t.base_tons)} tonnes. A lighter load is charged as a full trip.",
+   "src": "ui"
+  },
+  "ui.93809": {
+   "ar": "الوزن الأساسي ${pcMoney(t.base_tons)} طن. الحمولة الأقل بتتحاسب كرحلة كاملة.",
+   "en": "${ans.from} ← ${ans.to} • ${pcMoney(q.tons)} tonnes",
+   "src": "ui"
+  },
+  "ui.93810": {
+   "ar": "${ans.from} ← ${ans.to} • ${pcMoney(q.tons)} طن",
+   "en": "Question ${i + 1} of ${steps.length}",
+   "src": "ui"
+  },
+  "ui.93811": {
+   "ar": "سؤال ${i + 1} من ${steps.length}",
+   "en": "Use ${pcMoney(q.price)} EGP as the quote price",
+   "src": "ui"
+  },
+  "ui.93812": {
+   "ar": "استخدم ${pcMoney(q.price)} جنيه كسعر العرض",
+   "en": "The end of band ${i + 1}",
+   "src": "ui"
+  },
+  "ui.93813": {
+   "ar": "نهاية الشريحة ${i + 1}",
+   "en": "The price of band ${i + 1}",
+   "src": "ui"
+  },
+  "ui.93814": {
+   "ar": "سعر الشريحة ${i + 1}",
+   "en": "The end of weight band ${i + 1}",
+   "src": "ui"
+  },
+  "ui.93815": {
+   "ar": "نهاية شريحة الوزن ${i + 1}",
+   "en": "The increase of weight band ${i + 1}",
+   "src": "ui"
+  },
+  "ui.93816": {
+   "ar": "زيادة شريحة الوزن ${i + 1}",
+   "en": "Rounded to the nearest ${x} EGP",
+   "src": "ui"
+  },
+  "ui.93817": {
+   "ar": "لأقرب ${x} جنيه",
+   "en": "Your step guide — ${GUIDE_ROLE_NAME[g.role] || g.role}",
+   "src": "ui"
+  },
+  "ui.93818": {
+   "ar": "دليل خطواتك — ${GUIDE_ROLE_NAME[g.role] || g.role}",
+   "en": "Your step guide · ${GUIDE_ROLE_NAME[g.role] || g.role}",
+   "src": "ui"
+  },
+  "ui.93819": {
+   "ar": "دليل خطواتك · ${GUIDE_ROLE_NAME[g.role] || g.role}",
+   "en": "Step ${cur.ord} of ${g.total} · ${g.pct}% complete${nextStep ? ' · next: ' + nextStep.title : (g.done_count >= g.total ? ' · all done' : '')}",
+   "src": "ui"
+  },
+  "ui.93820": {
+   "ar": "خطوة ${cur.ord} من ${g.total} · ${g.pct}% مكتمل${nextStep ? ' · القادمة: ' + nextStep.title : (g.done_count >= g.total ? ' · خلّصت كل الخطوات' : '')}",
+   "en": "${g.done_count} of ${g.total} completed (${g.pct}%) — progress is counted by real actions",
+   "src": "ui"
+  },
+  "ui.93821": {
+   "ar": "${g.done_count} من ${g.total} مكتملة (${g.pct}%) — التقدم بيتحسب بالأفعال الحقيقية",
+   "en": "You completed ${g.done_count} of ${g.total} steps (${g.pct}%). Every step completes automatically when it is actually done.",
+   "src": "ui"
+  },
+  "ui.93822": {
+   "ar": "أكملت ${g.done_count} من ${g.total} خطوات (${g.pct}%). كل خطوة بتكتمل تلقائياً عند تنفيذها فعلياً.",
+   "en": "Fuel trucks (${T.length})",
+   "src": "ui"
+  },
+  "ui.93823": {
+   "ar": "عربيات الوقود (${T.length})",
+   "en": "(their classification:",
+   "src": "ui"
+  },
+  "ui.93824": {
+   "ar": "(تصنيفه:",
+   "en": "No data: no key account classifications are set up at all. Classifications are set from the system settings (key_accounts.tiers) or from the table.",
+   "src": "ui"
+  },
+  "ui.93825": {
+   "ar": "مفيش بيانات: مفيش تصنيفات كبار عملاء مضبوطة أصلًا. التصنيفات بتتظبط من إعدادات النظام (key_accounts.tiers) أو من جدول key_tiers، وبعدها الأطراف اللي تصنيفها من القايمة دي بتظهر هنا.",
+   "en": "Key accounts = the parties whose classification is in the key account classifications list. The figures come from recorded trips only.",
+   "src": "ui"
+  },
+  "ui.93826": {
+   "ar": "كبار العملاء = الأطراف اللي تصنيفها موجود في قايمة تصنيفات كبار العملاء. الأرقام من النقلات المسجّلة بس.",
+   "en": ". The balance is calculated from movements only — no balance is written by hand.",
+   "src": "ui"
+  },
+  "ui.93827": {
+   "ar": ". الرصيد بيتحسب من الحركات بس، مفيش رصيد بيتكتب بإيد.",
+   "en": "The balance is calculated from movements (supply − payout + adjustments) and no balance is written by hand. A payout is recorded with the name of who paid it and the time, and any item",
+   "src": "ui"
+  },
+  "ui.93828": {
+   "ar": "الرصيد بيتحسب من الحركات (توريد − صرف + تسويات) ومفيش رصيد بيتكتب بإيد. الصرف بيتسجل باسم اللي صرفه ووقته، وأي صنف يوصل حد إعادة الطلب بيتبعت تنبيه للمسؤولين.",
+   "en": "Every time someone requests a governed document, opens it or is denied it, it is recorded here: who, when, from which request, and in which role. The log is read-only.",
+   "src": "ui"
+  },
+  "ui.93829": {
+   "ar": "كل مرة حد يطلب مستندًا محكومًا أو يفتحه أو يُمنع منه بتتسجل هنا: مين، إمتى، من أنهي طلب، وبأي دور. السجل للقراءة فقط: مفيش تعديل ولا حذف (مقفول بقاعدة على مستوى قاعدة البيانات).",
+   "en": "The treasury is not registered yet, and the first registration needs a window opened from the server (not from the web) so nobody can register an authenticator app from",
+   "src": "ui"
+  },
+  "ui.93830": {
+   "ar": "الخزنة لسه مش متسجّلة، والتسجيل الأول محتاج نافذة تفتح من السيرفر (مش من الويب) عشان محدش يقدر يسجّل تطبيق توثيق من برّه.",
+   "en": "Too many wrong attempts — the lock is active until",
+   "src": "ui"
+  },
+  "ui.93831": {
+   "ar": "محاولات غلط كتير — القفل شغال لحد",
+   "en": "The encryption key (DIZIEL_SECRET_KEY) is not set on the server — any new value will be stored as plain text until the key is set and you run mig",
+   "src": "ui"
+  },
+  "ui.93832": {
+   "ar": "مفتاح التشفير (DIZIEL_SECRET_KEY) مش مضبوط على السيرفر — أي قيمة جديدة هتتخزن نص عادي لحد ما المفتاح يتظبط وتشغل migrate.",
+   "en": "The values themselves do not come back from any API path (names, status and log only). Access is for the owner only, and every opening of the treasury needs a code from",
+   "src": "ui"
+  },
+  "ui.93833": {
+   "ar": "القيم نفسها مش بترجع من أي مسار في الـAPI (أسماء وحالة وسجل بس). الصلاحية للمالك فقط، وكل فتح للخزنة محتاج كود من تطبيق المصادقة.",
+   "en": "Quotes (${q.length})",
+   "src": "ui"
+  },
+  "ui.93834": {
+   "ar": "عروض الأسعار (${q.length})",
+   "en": "${dzCount(_noTruck.length, { one: 'one trip', two: 'two trips', few: 'trips', many: 'trips' })} with no truck — must be assigned",
+   "src": "ui"
+  },
+  "ui.93835": {
+   "ar": "${dzCount(_noTruck.length, { one: 'نقلة واحدة', two: 'نقلتان', few: 'نقلات', many: 'نقلة' })} بلا عربة — يجب الإسناد قبل التحميل.",
+   "en": "${dzCount(_noDriver.length, { one: 'one trip', two: 'two trips', few: 'trips', many: 'trips' })} with no driver assigned.",
+   "src": "ui"
+  },
+  "ui.93836": {
+   "ar": "${dzCount(_noDriver.length, { one: 'نقلة واحدة', two: 'نقلتان', few: 'نقلات', many: 'نقلة' })} بلا سائق مسند.",
+   "en": "${dzCount(_noBol.length, { one: 'one trip', two: 'two trips', few: 'trips', many: 'trips' })} with no waybill — must be printed",
+   "src": "ui"
+  },
+  "ui.93837": {
+   "ar": "${dzCount(_noBol.length, { one: 'نقلة واحدة', two: 'نقلتان', few: 'نقلات', many: 'نقلة' })} بلا بوليصة — يجب طباعة البوليصة قبل التحميل.",
+   "en": "✔ Saved on the server only (the protected backups folder), not on your device.\\nFile: ${r.name} • ${r.files} files • ${mb(r.bytes)}\\nIf",
+   "src": "ui"
+  },
+  "ui.93838": {
+   "ar": "✔ اتحفظت على السيرفر فقط (مجلد النسخ المحمي)، مش على جهازك.\\nالملف: ${r.name} • ${r.files} ملف • ${mb(r.bytes)}\\nلو عايز نسخة على جهازك: من «النسخ المحفوظة على السيرفر» اضغط تنزيل جنب الملف ده.\\n${r.compare}",
+   "en": "${planNo(r.id)} · ${r.pct_eff == null ? 0 : r.pct_eff}%${r.proofs ? ' · 📎' + r.proofs : ''}${crit ? ' · blocks ' +",
+   "src": "ui"
+  },
+  "ui.93839": {
+   "ar": "${planNo(r.id)} · ${r.pct_eff == null ? 0 : r.pct_eff}%${r.proofs ? ' · 📎' + r.proofs : ''}${crit ? ' · بيعطّل ' + dependents.get(r.id) : ''}",
+   "en": "Could not load the key.",
+   "src": "ui"
+  },
+  "ui.93840": {
+   "ar": "تعذّر تحميل المفتاح.",
+   "en": "The current key:",
+   "src": "ui"
+  },
+  "ui.93841": {
+   "ar": "المفتاح الحالي:",
+   "en": "Last rotation:",
+   "src": "ui"
+  },
+  "ui.93842": {
+   "ar": "آخر تدوير:",
+   "en": "Done:",
+   "src": "ui"
+  },
+  "ui.93843": {
+   "ar": "تم:",
+   "en": "Could not fetch the indicative price:",
+   "src": "ui"
+  },
+  "ui.93844": {
+   "ar": "تعذر جلب السعر الاسترشادي:",
+   "en": "The weight is calculated automatically: ${n} × ${uw} tonnes = ${calc} tonnes",
+   "src": "ui"
+  },
+  "ui.93845": {
+   "ar": "الوزن محسوب تلقائي: ${n} × ${uw} طن = ${calc} طن",
+   "en": "The entered weight (${typed} tonnes) differs from the count × ${uw} = ${calc} tonnes — it is stored as entered, and staff see an alert about the difference",
+   "src": "ui"
+  },
+  "ui.93846": {
+   "ar": "الوزن المكتوب (${typed} طن) مختلف عن العدد × ${uw} = ${calc} طن — بيتخزن زي ما هو، والستاف بيشوف تنبيه بالفرق",
+   "en": "We will notify the truck manager, the cost of sending the papers is on them, and the address:",
+   "src": "ui"
+  },
+  "ui.93847": {
+   "ar": "هنبلّغ مدير الشاحنة، وتكلفة إرسال الورق عليه، والعنوان:",
+   "en": "⏸ Stop the audio",
+   "src": "ui"
+  },
+  "ui.93848": {
+   "ar": "⏸ وقّف الصوت",
+   "en": "🔈 Hear the reply",
+   "src": "ui"
+  },
+  "ui.93849": {
+   "ar": "🔈 اسمع الرد",
+   "en": "⏳ Preparing the audio…",
+   "src": "ui"
+  },
+  "ui.93850": {
+   "ar": "⏳ بجهّز الصوت…",
+   "en": "Read the reply aloud",
+   "src": "ui"
+  },
+  "ui.93851": {
+   "ar": "اقرأ الرد بصوت",
+   "en": "Your question by voice",
+   "src": "ui"
+  },
+  "ui.93852": {
+   "ar": "سؤالك بالصوت",
+   "en": "The connection dropped. Try again.",
+   "src": "ui"
+  },
+  "ui.93853": {
+   "ar": "الشبكة قطعت. جرب تاني.",
+   "en": "Could not start recording",
+   "src": "ui"
+  },
+  "ui.93854": {
+   "ar": "تعذر تشغيل التسجيل",
+   "en": "The reason for the report:\\n",
+   "src": "ui"
+  },
+  "ui.93855": {
+   "ar": "سبب الإبلاغ:\\n",
+   "en": "\\n\\nEnter the number:",
+   "src": "ui"
+  },
+  "ui.93856": {
+   "ar": "\\n\\nاكتب الرقم:",
+   "en": "The report was sent —",
+   "src": "ui"
+  },
+  "ui.93857": {
+   "ar": "تم إرسال البلاغ —",
+   "en": "Block",
+   "src": "ui"
+  },
+  "ui.93858": {
+   "ar": "تحجب",
+   "en": "The sender",
+   "src": "ui"
+  },
+  "ui.93859": {
+   "ar": "المرسل",
+   "en": "in this conversation? Their messages will disappear for you.",
+   "src": "ui"
+  },
+  "ui.93860": {
+   "ar": "في المحادثة دي؟ رسايله هتختفي عندك.",
+   "en": "Blocked — their messages are hidden",
+   "src": "ui"
+  },
+  "ui.93861": {
+   "ar": "تم الحجب — رسايله اتخفت",
+   "en": "The conversation is marked unread",
+   "src": "ui"
+  },
+  "ui.93862": {
+   "ar": "المحادثة اتعلمت غير مقروءة",
+   "en": "Could not mark it unread",
+   "src": "ui"
+  },
+  "ui.93863": {
+   "ar": "تعذّر تعليمها غير مقروءة",
+   "en": "The message did not arrive",
+   "src": "ui"
+  },
+  "ui.93864": {
+   "ar": "الرسالة ماوصلتش",
+   "en": "The file must be an image (JPG or PNG)",
+   "src": "ui"
+  },
+  "ui.93865": {
+   "ar": "الملف لازم يكون صورة (JPG أو PNG)",
+   "en": "The image is larger than 8 MB — take it again at a lower quality",
+   "src": "ui"
+  },
+  "ui.93866": {
+   "ar": "الصورة أكبر من 8 ميجا — صوّرها تاني بجودة أقل",
+   "en": "The document is larger than 8 MB",
+   "src": "ui"
+  },
+  "ui.93867": {
+   "ar": "المستند أكبر من ٨ ميجا",
+   "en": "The browser does not support location",
+   "src": "ui"
+  },
+  "ui.93868": {
+   "ar": "المتصفح مش بيدعم تحديد الموقع",
+   "en": "Getting your location…",
+   "src": "ui"
+  },
+  "ui.93869": {
+   "ar": "بنجيب موقعك…",
+   "en": "The image was already sent",
+   "src": "ui"
+  },
+  "ui.93870": {
+   "ar": "الصورة مبعوتة قبل كده",
+   "en": "The image did not arrive",
+   "src": "ui"
+  },
+  "ui.93871": {
+   "ar": "الصورة ماوصلتش",
+   "en": "The attachment did not arrive",
+   "src": "ui"
+  },
+  "ui.93872": {
+   "ar": "المرفق ماوصلش",
+   "en": "The browser does not support voice recording",
+   "src": "ui"
+  },
+  "ui.93873": {
+   "ar": "المتصفح مش بيدعم التسجيل الصوتي",
+   "en": "The recording is empty — try again",
+   "src": "ui"
+  },
+  "ui.93874": {
+   "ar": "التسجيل فاضي — جرب تاني",
+   "en": "The recording was cancelled",
+   "src": "ui"
+  },
+  "ui.93875": {
+   "ar": "اتلغى التسجيل",
+   "en": "The group was created",
+   "src": "ui"
+  },
+  "ui.93876": {
+   "ar": "الجروب اتعمل",
+   "en": "Could not create the group",
+   "src": "ui"
+  },
+  "ui.93877": {
+   "ar": "تعذّر إنشاء المجموعة",
+   "en": "Notifications are on for this device",
+   "src": "ui"
+  },
+  "ui.93878": {
+   "ar": "الإشعارات اتفعّلت على الجهاز ده",
+   "en": "Send a document",
+   "src": "ui"
+  },
+  "ui.93879": {
+   "ar": "إرسال مستند",
+   "en": "Send your location",
+   "src": "ui"
+  },
+  "ui.93880": {
+   "ar": "إرسال موقعك",
+   "en": "Send a voice recording",
+   "src": "ui"
+  },
+  "ui.93881": {
+   "ar": "إرسال تسجيل صوتي",
+   "en": "Theme:",
+   "src": "ui"
+  },
+  "ui.93882": {
+   "ar": "الثيم:",
+   "en": "Open in maps",
+   "src": "ui"
+  },
+  "ui.93883": {
+   "ar": "افتح في الخرائط",
+   "en": "Reply to",
+   "src": "ui"
+  },
+  "ui.93884": {
+   "ar": "رد على",
+   "en": "Could not load the map — the location will be followed as coordinates",
+   "src": "ui"
+  },
+  "ui.93885": {
+   "ar": "تعذر تحميل الخريطة — الموقع هيتابع كإحداثيات",
+   "en": "From the archive",
    "src": "ui"
   }
  }
