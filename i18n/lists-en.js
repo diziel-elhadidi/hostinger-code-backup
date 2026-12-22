@@ -244,6 +244,7 @@ module.exports = {
   },
   incident_types: {
     'حادث': ['ACCIDENT', 'Accident'],
+    'حادث مروري': ['TRAFFIC_ACCIDENT', 'Traffic accident'],
     'عطل': ['BREAKDOWN', 'Breakdown'],
     'تلف بضاعة': ['CARGO_DAMAGE', 'Cargo damage'],
     'تأخير': ['DELAY', 'Delay'],
@@ -262,6 +263,7 @@ module.exports = {
   },
   client_report_types: {
     'تأخير': ['DELAY', 'Delay'],
+    'حادث مروري': ['TRAFFIC_ACCIDENT', 'Traffic accident'],
     'تلف بضاعة': ['CARGO_DAMAGE', 'Cargo damage'],
     'حادث': ['ACCIDENT', 'Accident'],
     'نزاع مالي': ['FINANCIAL_DISPUTE', 'Financial dispute'],
@@ -328,6 +330,11 @@ module.exports = {
     'عرض فني': ['TECHNICAL_OFFER', 'Technical offer'],
     'عرض مالي': ['FINANCIAL_OFFER', 'Financial offer'],
     'محضر فتح المظاريف': ['OPENING_MINUTES', 'Envelope opening minutes'],
+    'توكيل': ['POA', 'Power of attorney'],
+    'التوكيل': ['POA', 'Power of attorney'],
+    'إثبات ملكية': ['OWNERSHIP_PROOF', 'Proof of ownership'],
+    'صورة العربية — أمامي': ['TRUCK_PHOTO_FRONT', 'Truck photo — front'],
+    'صورة العربية': ['TRUCK_PHOTO', 'Truck photo'],
     'خطاب ترسية': ['AWARD_LETTER', 'Award letter'],
     'أخرى': ['OTHER', 'Other'],
   },
@@ -358,6 +365,11 @@ module.exports = {
     'عرض فني': ['TECHNICAL_OFFER', 'Technical offer'],
     'عرض مالي': ['FINANCIAL_OFFER', 'Financial offer'],
     'محضر فتح المظاريف': ['OPENING_MINUTES', 'Envelope opening minutes'],
+    'توكيل': ['POA', 'Power of attorney'],
+    'التوكيل': ['POA', 'Power of attorney'],
+    'إثبات ملكية': ['OWNERSHIP_PROOF', 'Proof of ownership'],
+    'صورة العربية — أمامي': ['TRUCK_PHOTO_FRONT', 'Truck photo — front'],
+    'صورة العربية': ['TRUCK_PHOTO', 'Truck photo'],
     'خطاب ترسية': ['AWARD_LETTER', 'Award letter'],
     'أخرى': ['OTHER', 'Other'],
   },
@@ -635,5 +647,23 @@ module.exports = {
     'على العميل': ['CLIENT', 'On client'],
     'على الشركة': ['COMPANY', 'On company'],
     'على المورد': ['SUPPLIER', 'On supplier'],
+  },
+  // UJ-I18N-5 (2026-12-22): قوايم كانت عربي بس — القيمة العربي زي ما هي (مفتاح البحث)،
+  // والكود الإنجليزي ثابت، والإنجليزي هو المعروض. مفيش أي تغيير على القيمة المخزّنة.
+  tier_modes: {
+    'آلي': ['TIER_AUTO', 'Automatic'],
+    'يدوي': ['TIER_MANUAL', 'Manual'],
+  },
+  ka_scopes: {
+    'الحساب كامل': ['KA_SCOPE_FULL', 'Whole account'],
+    'المبيعات والتحصيل': ['KA_SCOPE_SALES_COLLECTION', 'Sales and collection'],
+    'التشغيل': ['KA_SCOPE_OPS', 'Operations'],
+  },
+  guarantee_kinds: {
+    'لا شيء': ['GUAR_NONE', 'None'],
+    'شيك': ['GUAR_CHEQUE', 'Cheque'],
+    'ضمان بنكي': ['GUAR_BANK', 'Bank guarantee'],
+    'وديعة نقدية': ['GUAR_CASH_DEPOSIT', 'Cash deposit'],
+    'كفيل': ['GUAR_GUARANTOR', 'Guarantor'],
   },
 };
