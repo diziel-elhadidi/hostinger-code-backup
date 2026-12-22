@@ -192,6 +192,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (st === NUM.MOVE_UNLOAD && custodyRequired(o) && !has(o.code, NUM.CUSTODY)) throw bad('على الرحلة عهدة: سجّل «عهدة» (٩) الأول وبعدها «تحرك للتسليم».');
     // UJ-DEP-26 (٢١ ديسمبر): بوابة الديبوزيت قبل التحرك — مرحلة ٥ ما تتسجلش في وضع block قبل تحصيل العربون (warn بيسجل بس)
     if (st === NUM.MOVE_LOAD) require('./paygate').guardMove(o.code, u, b);
+    // UJ-LOAD-GATE-WIRE: بوابة الدفع قبل «تم التحميل» (٨) كانت متوصلة في مسار تعديل النقلة بس
+    // (server.js:776) — مسار المراحل كان بيعدي من غيرها. نفس الحارس المشترك، مش نسخة تانية.
+    if (st === 8) require('./paygate').guard(o.code, u, b);
     const back = !!b.event_at; const why = String(b.reason || '').trim(); if (back && why.length < 3) throw bad('اكتب سبب التسجيل بأثر رجعي.');
     const at = b.event_at ? goodTime(b.event_at, true) : new Date().toISOString(); if (!at) throw bad('وقت الحدث غير صالح.');
     if (has(o.code, st)) throw bad('هذه المرحلة مسجلة بالفعل.');
