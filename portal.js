@@ -1003,7 +1003,9 @@ async function route(ctx) {
     if (u.role !== ROLE) throw forbid('هذه الصفحة لحسابات الأطراف فقط');
     // UJ-PLAN-1 (2026-12-22): الجسم ماكانش بيتبعت للموزّع أصلًا (b مش معرّف في route) — فأي POST/PUT للخطط
     // كان بيوصل بـ b=null وبيرجع 400 «اكتب المسار». بنقرا الجسم هنا ونمرّره.
-    { const _pb = (method === 'POST' || method === 'PUT' || method === 'DELETE') ? await readBody(req, 13e6) : (typeof b !== 'undefined' ? b : null);
+    // UJ-PLAN-12: DELETE بييجي من غير جسم — readBody كان بيرمي «JSON غير صالح» فالحذف ماكانش بيشتغل.
+    { const _hasBody = Number(req.headers['content-length'] || 0) > 0 || String(req.headers['transfer-encoding'] || '').length > 0;
+      const _pb = (method === 'POST' || method === 'PUT' || method === 'DELETE') ? (_hasBody ? await readBody(req, 13e6) : null) : (typeof b !== 'undefined' ? b : null);
       if (require('./transportplans').serve(p, method, { u, b: _pb, res, send, bad, nf, forbid, context })) return true; }
     // بند ٤١٤: طلبات تعديل العميل بعد التسعير/التعاقد (reqchange.js) — العميل ينشئ ويقرأ طلباته هو بس
     if (p[1] === 'request-changes' && !p[2]) {
