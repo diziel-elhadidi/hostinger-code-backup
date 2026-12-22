@@ -11,7 +11,8 @@ const fs = require('node:fs'); const path = require('node:path');
 const R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const P = R('portal.js'), W = R('weighmatch.js');
 
-ok(/weigh_tol_at_create/.test(P), 'إنشاء الطلب بيسجّل نسبة السماح وقت الإنشاء (weigh_tol_at_create)');
+// الاسم اللي بيتخزن فعلًا هو weigh_tol على الطلب (portal.js:1904) — «weigh_tol_at_create» اسم في التيست مش في الكود.
+ok(/const raw = b\.weigh_tol;[\s\S]{0,320}b\.weigh_tol = wt;/.test(P), 'إنشاء الطلب بيثبّت نسبة السماح على الطلب وقت الإنشاء (weigh_tol)');
 ok(/const wt = \(raw == null \|\| String\(raw\)\.trim\(\) === ''\) \? 0\.003 : Number\(raw\)/.test(P), 'الافتراضي ٠٫٣٪ لو العميل مبعتهاش، والقيمة اللي يبعتها هي المعتمدة');
 ok(/نسبة السماح لازم تكون أكبر من صفر وأقل من 10/.test(P), 'التحقق من المدى (أكبر من صفر وأقل من ١٠٪) لسه موجود وقت الإنشاء');
 ok(/نسبة السماح بتتحدد وقت إنشاء الطلب وبتتثبت عليه/.test(W), 'رسالة واضحة إن النسبة ثابتة بعد الإنشاء');
