@@ -10540,8 +10540,40 @@ function stageEventsPanel(row) {
         const mv = await api('op-stages/' + encodeURIComponent(row.code) + '/move-ready');
         if (mv && mv.stage_no < 5) mvBox = moveGateBox(row, mv, load);
       } catch (e) { mvBox = h('div', { class: 'muted', style: 'margin:0 0 10px;font-size:12px' }, 'تعذر فحص شروط التحرك: ' + tr(e.message)); }
+      // UJ-EXP-01-7: شروط «تحرك للتسليم» (بوابة العهدة) — تتشاف قبل الضغط، مش بعد ٤٠٠
+      let ugBox = null;
+      try { const ug = await api('op-stages/' + encodeURIComponent(row.code) + '/unload-ready'); ugBox = unloadGateBox(ug, row, load); }
+      catch (e) { ugBox = null; }
       // UJ-DEP-28: بوابة «تحرك للتحميل» — الزر مقفول لحد ما كل الشروط تتحقق، والناقص تحته،
       // وشرط الديبوزيت أولها بأرقامه. الاستثناء للمسؤول المالي بس (money_boss) بسبب ٥ حروف على الأقل.
+      // UJ-EXP-01-7: بوابة «تحرك للتسليم» — نفس مبدأ بوابة التحميل: كل الشروط على الشاشة،
+      // والزرار مقفول بالسبب المكتوب لحد ما تتحقق. مش رسالة ٤٠٠ بعد الضغط.
+      function unloadGateBox(ug, row, reload) {
+        if (!ug || !ug.applies) return null;
+        const OKC = 'var(--good,#1b7f3b)', BADC = 'var(--warn-fg,#a15c00)';
+        const msg = h('div', { class: 'err', style: 'display:none;margin-top:8px' });
+        const conds = (ug.conditions || []).map((c) => h('div', { style: 'padding:4px 0;font-size:13px;line-height:1.7;color:' + (c.ok ? OKC : BADC) },
+          (c.ok ? '✓ ' : '✗ ') + c.label + (c.why ? ' — ' + c.why : '')));
+        const blocked = (ug.blockers || []).length;
+        const btn = h('button', { class: 'btn', disabled: !ug.can_move, 'aria-disabled': ug.can_move ? 'false' : 'true' }, 'تحرك للتسليم');
+        btn.onclick = async () => {
+          if (!ug.can_move) return;
+          msg.style.display = 'none';
+          try {
+            const why = await askText('تأكيد التحرك للتسليم — السبب (مطلوب، بيتسجل):', '', { required: true, ok: 'تحرك للتسليم' });
+            if (why === null) return;
+            await api('op-stages', { method: 'POST', body: { code: row.code, stage: 10, reason: why } });
+            toast('اتسجّل التحرك للتسليم'); reload();
+          } catch (e) { msg.textContent = tr(e.message || 'تعذر تسجيل التحرك للتسليم'); msg.style.display = 'block'; }
+        };
+        return h('div', { class: 'panel dz-ugate', style: 'margin:0 0 10px;padding:12px 14px;line-height:1.75;border:1px solid ' + (ug.can_move ? '#3F9A5F' : '#C98A3A') + ';border-radius:8px' },
+          h('b', { style: 'display:block;font-size:15px;margin:0 0 6px;color:' + (ug.can_move ? '#7EE0A1' : '#FFB86B') },
+            ug.can_move ? 'النقلة جاهزة للتحرك للتسليم' : ('التحرك للتسليم مش متاح — ' + blocked + ' شرط ناقص')),
+          conds.length ? h('div', {}, conds) : h('div', { class: 'muted', style: 'font-size:13px' }, 'مفيش عهدة على النقلة — مفيش شروط زيادة'),
+          h('div', { class: 'dz-acts', style: 'margin-top:8px' }, btn,
+            !ug.can_move ? h('span', { class: 'muted', style: 'font-size:12px' }, 'اقفل الشرط الناقص الأول') : null),
+          msg);
+      }
       function moveGateBox(row, mv, reload) {
         const MG = window.dzMoveGate || null;
         const st = MG ? MG.state(mv, (S.meta && S.meta.user) || {}) : { blocked: !mv.can_move, ordered: mv.conditions || [], deposit_line: null, show_override: false, warn_notice: null, off_notice: mv.deposit_mode === 'off' ? 'بوابة الديبوزيت متوقفة — مفيش شرط ديبوزيت على النقلة دي، فمش هيمنع التحرك' : null, blockers: mv.blockers || [], can_move: !!mv.can_move, can_attempt: !!mv.can_move, warned: false, warned_note: null, override_line: null, override_waived: [] };
@@ -10615,6 +10647,7 @@ function stageEventsPanel(row) {
       }
       box.replaceChildren(
         mvBox || h('div', {}),
+        ugBox || h('div', {}),
         h('h4', { style: 'margin:0 0 6px' }, 'توقيت كل مرحلة ومصدره'),
         h('div', { class: 'muted', style: 'margin:0 0 8px;font-size:12px' }, 'الوقت والمصدر يُسجَّلان في جدول أحداث المراحل — لا في سجل التدقيق. «تقريبي» يعني سُحب من السجل القديم.'),
         h('table', { class: 'tbl' },
