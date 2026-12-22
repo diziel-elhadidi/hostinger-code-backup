@@ -1,5 +1,7 @@
 'use strict';
-// قرار محمد ٢١ ديسمبر (نهائي): ٨٠٪ عربية · ٣٪ وكيل · ١٧٪ ديزل (١٢ إداري + ٥ عمولة).
+// ٢٢ ديسمبر ٢٠٢٦ (قرار محمد 220855224 — عبر main): إداري ٣٪ · عمولة ٥٪ · وكيل ٣٪.
+//   كان ١٢/٥/٣ من كوميت f4e7eb7c (٢١ ديسمبر) — اتلغى بقراره. الأرقام تحت على القرار الجديد:
+//   13,775 → إداري 413.25 · عمولة 688.75 (ديزل 1,102) · وكيل 413.25 · عربية 12,259.75.
 // الوعاء = سعر النقلة + قسط التأمين (الإجمالي قبل الضريبة). الضريبة تتضاف فوقه ومش بتتوزع.
 // ديزل تدفع تكلفة التأمين من نصيبها.
 const test = require('node:test');
@@ -21,22 +23,22 @@ const PL = require('../pricelayer');
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const TOTAL = 13775;   // ١٢٥٠٠ ريت + ١٢٧٥ قسط
 
-test('النسب: ١٢ إداري + ٥ عمولة + ٣ وكيل', () => {
+test('النسب: ٣ إداري + ٥ عمولة + ٣ وكيل', () => {
   const r = PL.ratesFor('single');
-  assert.strictEqual(r.admin_pct, 0.12);
+  assert.strictEqual(r.admin_pct, 0.03);
   assert.strictEqual(r.comm_pct, 0.05);
   assert.strictEqual(r.agent_pct, 0.03);
-  assert.strictEqual(r2(r.admin_pct + r.comm_pct), 0.17);
+  assert.strictEqual(r2(r.admin_pct + r.comm_pct), 0.08);
 });
 
-test('التوزيع على ١٣٧٧٥: عربية ١١٠٢٠ · وكيل ٤١٣٫٢٥ · ديزل ٢٣٤١٫٧٥', () => {
+test('التوزيع على ١٣٧٧٥: عربية ١٢٢٥٩٫٧٥ · وكيل ٤١٣٫٢٥ · ديزل ١١٠٢', () => {
   const s = PL.splitPrice(TOTAL, 'single', null, 0);
   assert.strictEqual(s.ok, true);
-  assert.strictEqual(s.admin, 1653);        // ١٢٪
+  assert.strictEqual(s.admin, 413.25);      // ٣٪
   assert.strictEqual(s.comm, 688.75);       // ٥٪
-  assert.strictEqual(r2(s.admin + s.comm), 2341.75);   // ديزل ١٧٪
+  assert.strictEqual(r2(s.admin + s.comm), 1102);      // ديزل ٨٪
   assert.strictEqual(s.agent, 413.25);      // ٣٪
-  assert.strictEqual(s.cost_budget, 11020); // ٨٠٪
+  assert.strictEqual(s.cost_budget, 12259.75); // ٨٩٪
 });
 
 test('مجموع التوزيع = الإجمالي قبل الضريبة بالظبط', () => {
@@ -52,9 +54,9 @@ test('الضريبة خارج التوزيع: ١٤٪ على ١٣٧٧٥ = ١٩٢�
   assert.strictEqual(r2(TOTAL + vat), 15703.5);
 });
 
-test('ديزل صافيها = ١٧٪ − ١١٠٠ تكلفة التأمين = ١٢٤١٫٧٥', () => {
+test('ديزل صافيها = ٨٪ − ١١٠٠ تكلفة التأمين = ٢', () => {
   const s = PL.splitPrice(TOTAL, 'single', null, 0);
-  assert.strictEqual(r2(s.admin + s.comm - 1100), 1241.75);
+  assert.strictEqual(r2(s.admin + s.comm - 1100), 2);
 });
 
 test('invoices: الوعاء = الريت + القسط', () => {

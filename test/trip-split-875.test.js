@@ -1,11 +1,13 @@
 'use strict';
 // ============================================================================
-// TRIP-SPLIT-875 — توزيع سعر النقلة على المكوّنات (نموذج برود)
-//   ٢٢ ديسمبر ٢٠٢٦ (أمر main — رجوع تغيير القسمة اللي في 94c5820 · رسالة محمد 220513681):
-//   القسمة رجعت مطابقة لبرود 6b4d42c0 بالمِيّة:
-//     إداري = السعر × ١٢٪ · عمولة ديزل = السعر × ٥٪ · وكيل = السعر × ٣٪
-//     نصيب العربية (cost_budget) = السعر − إداري − عمولة − وكيل
-//   التأمين بيتخصم قبل التوزيع مش بعده. سطر «فرق يفضل مع ديزل» اتشال من الكود والعرض.
+// TRIP-SPLIT-875 — توزيع سعر النقلة على المكوّنات (الافتراضي الجديد)
+//   ٢٢ ديسمبر ٢٠٢٦ (قرار محمد 220855224 — عبر main): الافتراضي إداري ٣٪ · عمولة ٥٪ · وكيل ٣٪.
+//   كوميت f4e7eb7c (٢١ ديسمبر) كان غيّرها لـ١٢٪/٥٪ من غير قراره — رجعنا لقراره.
+//   القسمة (نموذج برود 6b4d42c0): إداري = السعر × النسبة · عمولة = السعر × النسبة · وكيل = السعر × النسبة
+//   نصيب العربية (cost_budget) = السعر − إداري − عمولة − وكيل. التأمين بيتخصم قبل التوزيع.
+//   الأرقام على بيئة نضيفة (بذرة الإعدادات = قراره):
+//     10,000/8,000  → إداري 300 · عمولة 500 · وكيل 300 · عربية 8,900
+//     25,000/19,000 → إداري 750 · عمولة 1,250 · وكيل 750 · عربية 22,250
 //   node test/trip-split-875.test.js
 // ============================================================================
 const test = require('node:test');
@@ -26,34 +28,35 @@ process.env.BOOTFP_STORE = path.join(HOME_DIR, '.dz-security', 'bootfp.json');
 const PL = require('../pricelayer');
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 
-test('النسب الافتراضية للنقلة الفردية: ١٢٪ إداري + ٥٪ عمولة + ٣٪ وكيل', () => {
+test('النسب الافتراضية للنقلة الفردية: ٣٪ إداري + ٥٪ عمولة + ٣٪ وكيل', () => {
   const r = PL.ratesFor('single');
-  assert.strictEqual(r.admin_pct, 0.12);
+  assert.strictEqual(r.admin_pct, 0.03);
   assert.strictEqual(r.comm_pct, 0.05);
   assert.strictEqual(r.agent_pct, 0.03);
+  assert.strictEqual(r.source, 'settings', 'النسب بتيجي من الإعدادات المخزَّنة');
 });
 
-test('التوزيع على ١٠٠٠٠ والمورد ٨٠٠٠: إداري ١٢٠٠ · عمولة ٥٠٠ · وكيل ٣٠٠ · عربية ٨٠٠٠', () => {
+test('التوزيع على ١٠٠٠٠ والمورد ٨٠٠٠: إداري ٣٠٠ · عمولة ٥٠٠ · وكيل ٣٠٠ · عربية ٨٩٠٠', () => {
   const s = PL.splitPrice(10000, 'single', 8000, 0);
   assert.strictEqual(s.ok, true);
   assert.strictEqual(s.base, 10000);
-  assert.strictEqual(s.admin, 1200, 'إداري = ١٢٪ × السعر');
-  assert.strictEqual(s.comm, 500, 'عمولة ديزل = ٥٪ × السعر (نموذج برود)');
+  assert.strictEqual(s.admin, 300, 'إداري = ٣٪ × السعر');
+  assert.strictEqual(s.comm, 500, 'عمولة ديزل = ٥٪ × السعر');
   assert.strictEqual(s.agent, 300, 'وكيل = ٣٪ × السعر');
-  assert.strictEqual(s.cost_budget, 8000, 'نصيب العربية = السعر − إداري − عمولة − وكيل');
-  assert.strictEqual(s.dizel_take, 1700, 'ديزل = إداري + عمولة');
+  assert.strictEqual(s.cost_budget, 8900, 'نصيب العربية = السعر − إداري − عمولة − وكيل');
+  assert.strictEqual(s.dizel_take, 800, 'ديزل = إداري + عمولة');
   assert.strictEqual(s.residual, undefined, 'مفيش حقل «فرق يفضل مع ديزل»');
   assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), 10000, 'المجموع = سعر العميل');
 });
 
-test('التوزيع على ٢٥٬٠٠٠ والمورد ١٩٬٠٠٠: إداري ٣٠٠٠ · عمولة ١٢٥٠ · وكيل ٧٥٠ · عربية ٢٠٬٠٠٠', () => {
+test('التوزيع على ٢٥٬٠٠٠ والمورد ١٩٬٠٠٠: إداري ٧٥٠ · عمولة ١٬٢٥٠ · وكيل ٧٥٠ · عربية ٢٢٬٢٥٠', () => {
   const s = PL.splitPrice(25000, 'single', 19000, 0);
   assert.strictEqual(s.ok, true);
-  assert.strictEqual(s.admin, 3000);
+  assert.strictEqual(s.admin, 750);
   assert.strictEqual(s.comm, 1250);
   assert.strictEqual(s.agent, 750);
-  assert.strictEqual(s.cost_budget, 20000, 'نصيب العربية = السعر − إداري − عمولة − وكيل (مش سعر المورد)');
-  assert.strictEqual(s.dizel_take, 4250);
+  assert.strictEqual(s.cost_budget, 22250);
+  assert.strictEqual(s.dizel_take, 2000);
   assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), 25000, 'المجموع = سعر العميل');
 });
 
@@ -73,13 +76,12 @@ test('التأمين بيتخصم قبل التوزيع مش بعده', () => {
   assert.strictEqual(s.ok, true);
   assert.strictEqual(s.insurance, 450);
   assert.strictEqual(s.base, 9550, 'الوعاء لازم يكون السعر ناقص التأمين');
-  assert.strictEqual(s.admin, 1146, '١٢٪ من ٩٥٥٠');
+  assert.strictEqual(s.admin, 286.5, '٣٪ من ٩٥٥٠');
   assert.strictEqual(s.comm, 477.5, '٥٪ من ٩٥٥٠');
   assert.strictEqual(s.agent, 286.5, '٣٪ من ٩٥٥٠');
-  assert.strictEqual(s.cost_budget, 7640, 'الباقي للعربية بعد الثلاثة');
-  assert.strictEqual(s.dizel_take, 1623.5);
+  assert.strictEqual(s.cost_budget, 8499.5, 'الباقي للعربية بعد الثلاثة');
+  assert.strictEqual(s.dizel_take, 764, 'ديزل = إداري ٢٨٦٫٥ + عمولة ٤٧٧٫٥');
   assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), 9550);
-  // لو التأمين كان بيتخصم بعد التوزيع، الوعاء كان فضل ١٠٠٠٠ — التيست ده بيمنع الرجوع لده
   assert.notStrictEqual(s.base, 10000);
 });
 
@@ -92,5 +94,5 @@ test('قسط أكبر من السعر مرفوض قبل أي توزيع', () => 
 test('مفيش مسار توزيع بيحسب ٧٪', () => {
   const s = PL.splitPrice(10000, 'single', null, 0);
   assert.notStrictEqual(r2(s.admin_pct + s.comm_pct), 0.07);
-  assert.strictEqual(r2(s.admin_pct + s.comm_pct), 0.17);
+  assert.strictEqual(r2(s.admin_pct + s.comm_pct), 0.08, 'إداري ٣٪ + عمولة ٥٪');
 });

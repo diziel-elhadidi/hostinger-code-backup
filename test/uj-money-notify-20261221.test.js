@@ -59,9 +59,10 @@ ok(ex.check === true, 'UJ-TRUCK-06 · الحساب مقفول (عميل − عر
 
 // الافتراضيات من الإعدادات = أرقام محمد
 const def = TS.cfg();
-ok(def.admin_fee_pct === 0.12 && def.diesel_margin_pct === 0.05 && def.agent_commission_pct === 0.03, 'UJ-TRUCK-04 · الافتراضي ١٢٪ · ٥٪ · ٣٪ من الإعدادات (قرار ٢١ ديسمبر)', JSON.stringify(def));
+// ٢٢ ديسمبر ٢٠٢٦ (قرار محمد 220855224 — عبر main): الافتراضي ٣٪ · ٥٪ · ٣٪ (كان ١٢٪ من f4e7eb7c)
+ok(def.admin_fee_pct === 0.03 && def.diesel_margin_pct === 0.05 && def.agent_commission_pct === 0.03, 'UJ-TRUCK-04 · الافتراضي ٣٪ · ٥٪ · ٣٪ من الإعدادات (قرار ٢٢٠٨٥٥٢٢٤)', JSON.stringify(def));
 const defCalc = TS.calc(10000);
-ok(defCalc.client_account === 10000 && defCalc.truck_take === 8000 && defCalc.agent_commission === 300 && defCalc.diesel_net === 1700, 'UJ-TRUCK-06 · نفس المثال من الافتراضيات من غير أي تمرير', JSON.stringify(defCalc));
+ok(defCalc.client_account === 10000 && defCalc.truck_take === 8900 && defCalc.agent_commission === 300 && defCalc.diesel_net === 800, 'UJ-TRUCK-06 · نفس المثال من الافتراضيات من غير أي تمرير (٣٪/٥٪/٣٪)', JSON.stringify(defCalc));
 
 // تعديل الإعدادات بيغيّر الحساب
 TS.saveCfg(Object.assign({}, TS.cfg(), { admin_fee_pct: 0.05 })); D.bump();

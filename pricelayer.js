@@ -22,12 +22,14 @@ const UNIT_BASIS = { trip: 'للنقلة', ton: 'للطن', pallet: 'للبال�
 // stacking: inside (العمولة جوه السعر) أو on_top (تتضاف على الفاتورة) — إجابة محمد بتتغير من الإعدادات
 // agent_from: price (بند مستقل من السعر) أو dizel_share (خصم من نصيب ديزل)
 const DEFAULT_ADMIN_PCT = 0.03;
-// قرار محمد 2026-12-21 (نهائي): ٨٠٪ عربية · ٣٪ وكيل · ١٧٪ ديزل (١٢٪ إداري + ٥٪ عمولة).
-//   الوعاء = سعر النقلة + قسط التأمين (الإجمالي قبل الضريبة)، والضريبة تتضاف فوقه ومش بتتوزع.
-// الشركة ٨٪ = ٣٪ إداري + ٥٪ عمولة (نفس الرقم، مقسوم على بندين موجودين).
+// قرار محمد 220855224 (٢٢ ديسمبر ٢٠٢٦ — نهائي): إداري ٣٪ · عمولة ديزل ٥٪ · وكيل ٣٪.
+//   كوميت f4e7eb7c (٢١ ديسمبر) كان غيّر الإداري لـ١٢٪ والوكيل لـ٥٪ من غير قراره — رجعنا لقراره.
+//   من ٢٢ ديسمبر ٢٠٢٦: ممنوع أي افتراضي صامت. النسب تُقرأ من الإعدادات المخزَّنة فقط،
+//   ولو ناقصة الحساب يرمي RATES_MISSING باسم الإعداد الناقص. الأرقام تحت بذرة أول تشغيل بس
+//   (ensureRatesSeeded بتكتبها في الإعدادات مرة واحدة بسجل تدقيق) — مش fallback وقت الحساب.
 const DEFAULT_CASES = {
-  single:       { label: 'نقلة فردية',  admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03, admin_applies_to: 'all' },
-  consolidated: { label: 'طلبات مجمعة', admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03, admin_applies_to: 'all' },
+  single:       { label: 'نقلة فردية',  admin_pct: 0.03, comm_pct: 0.05, agent_pct: 0.03, admin_applies_to: 'all' },
+  consolidated: { label: 'طلبات مجمعة', admin_pct: 0.03, comm_pct: 0.05, agent_pct: 0.03, admin_applies_to: 'all' },
   contract:     { label: 'عقد',         admin_pct: 0.00, comm_pct: 0.00, agent_pct: 0.02, admin_applies_to: 'all', admin_negotiable: true }
 };
 const CASE_KEYS = Object.keys(DEFAULT_CASES);
@@ -37,15 +39,72 @@ function defaultCaseKey() { const d = String(layerCfg().default_case || 'single'
 const pct = (v, d) => (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5) ? d : +v;
 
 // المصدر الوحيد للنسب. أي بوابة أو حساب يأخذ من هنا فقط.
+// ٢٢ ديسمبر ٢٠٢٦ (قرار محمد 220855224 + قاعدته الجديدة): ممنوع fallback صامت.
+//   - القراءة من صف الإعدادات المخزَّن (settings.k='pricing') مش من الدمج مع الافتراضيات.
+//   - ناقص أو غير مقبول → خطأ RATES_MISSING باسم الإعداد بالظبط، مش رقم محدش شايفه.
+const RATE_FIELDS = ['admin_pct', 'comm_pct', 'agent_pct'];
+
+function storedPricing() {
+  try {
+    const r = D.db.prepare('SELECT v FROM settings WHERE k=?').get('pricing');
+    if (!r || r.v == null) return null;
+    const o = JSON.parse(r.v);
+    return o && typeof o === 'object' ? o : null;
+  } catch (e) { return null; }
+}
+
+function casesOf(p) {
+  const sl = p && p.sales_layer;
+  const cs = sl && sl.cases;
+  return cs && typeof cs === 'object' ? cs : null;
+}
+
+function ratesMissingError(key, fields) {
+  const e = new Error('RATES_MISSING: pricing.sales_layer.cases.' + key + ' → ' + fields.join(' · '));
+  e.code = 'RATES_MISSING';
+  e.setting = 'pricing.sales_layer.cases.' + key;
+  e.fields = fields;
+  return e;
+}
+
+// بذرة أول تشغيل: بتتكتب في الإعدادات مرة واحدة بس (بسجل تدقيق)، وبعد كده ratesFor مايقراهاش.
+function ensureRatesSeeded(user) {
+  try {
+    const p = storedPricing() || {};
+    const sl = (p.sales_layer && typeof p.sales_layer === 'object') ? Object.assign({}, p.sales_layer) : {};
+    const cs = (sl.cases && typeof sl.cases === 'object') ? Object.assign({}, sl.cases) : {};
+    let changed = false;
+    for (const k of Object.keys(DEFAULT_CASES)) {
+      const cur = (cs[k] && typeof cs[k] === 'object') ? Object.assign({}, cs[k]) : null;
+      if (!cur) { cs[k] = Object.assign({}, DEFAULT_CASES[k]); changed = true; continue; }
+      let touched = false;
+      for (const f of RATE_FIELDS) if (cur[f] == null) { cur[f] = DEFAULT_CASES[k][f]; touched = true; }
+      if (touched) { cs[k] = cur; changed = true; }
+    }
+    if (!changed) return false;
+    sl.cases = cs; p.sales_layer = sl;
+    D.setSetting('pricing', p, user || 'system');
+    return true;
+  } catch (e) { return false; }
+}
+
 function ratesFor(caseKey) {
-  const l = layerCfg(), cs = casesCfg();
-  const key = DEFAULT_CASES[caseKey] ? caseKey : (cs[defaultCaseKey()] ? defaultCaseKey() : 'single');
-  const base = DEFAULT_CASES[key] || DEFAULT_CASES.single, c = cs[key] || {};
-  //   admin_pct القديم (رقم واحد) يبقى عاملًا كـ fallback لحالة «فردية» — الشغل القديم لا يُزال
-  const legacy = key === 'single' && c.admin_pct == null && l.admin_pct != null ? pct(l.admin_pct, base.admin_pct) : null;
-  const admin_v = legacy != null ? legacy : pct(c.admin_pct, base.admin_pct);
-  const comm_v = pct(c.comm_pct, base.comm_pct);
-  const agent_v = pct(c.agent_pct, base.agent_pct);
+  const l = layerCfg();
+  const p = storedPricing();
+  const cs = casesOf(p);
+  const key = DEFAULT_CASES[caseKey] ? caseKey : 'single';
+  if (!cs) throw ratesMissingError(key, ['cases (مفيش نسب محفوظة في الإعدادات)']);
+  const c = cs[key];
+  if (!c || typeof c !== 'object') throw ratesMissingError(key, ['cases.' + key + ' (الحالة مش معرّفة في الإعدادات)']);
+  const bad = [];
+  for (const f of RATE_FIELDS) {
+    if (c[f] == null) { bad.push(f + ' ناقص'); continue; }
+    const v = +c[f];
+    if (!Number.isFinite(v) || v < 0 || v >= 0.5) bad.push(f + ' قيمة غير مقبولة (' + c[f] + ')');
+  }
+  if (bad.length) throw ratesMissingError(key, bad);
+  const base = DEFAULT_CASES[key] || DEFAULT_CASES.single;
+  const admin_v = +c.admin_pct, comm_v = +c.comm_pct, agent_v = +c.agent_pct;
   const from = l.agent_from === 'dizel_share' ? 'dizel_share' : 'price';
   return {
     key, label: c.label || base.label,
@@ -57,9 +116,10 @@ function ratesFor(caseKey) {
     agent_pinned: null,
     admin_applies_to: (c.admin_applies_to || l.admin_applies_to) === 'direct' ? 'direct' : 'all',
     admin_negotiable: c.admin_negotiable === true || base.admin_negotiable === true,
-    source: cs[key] ? 'settings' : 'default'
+    source: 'settings'
   };
 }
+
 function adminPct() { return ratesFor(defaultCaseKey()).admin_pct; }
 
 function pricing() { return D.getSettings().pricing || {}; }
@@ -507,4 +567,7 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard };
+// بذرة أول تشغيل: لو الإعدادات مافيهاش نسب، تتكتب مرة واحدة بسجل تدقيق (مش fallback وقت الحساب).
+ensureRatesSeeded();
+
+module.exports = { ensureRatesSeeded, storedPricing, ratesMissingError, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard };

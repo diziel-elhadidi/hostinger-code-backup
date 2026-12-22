@@ -1,6 +1,8 @@
 'use strict';
 // قرار محمد ٢١ ديسمبر: النسب افتراضي قابل للتغيير لكل رحلة (op_split).
 //   رحلة بنسبة مخصصة ورحلة بالافتراضي — الاتنين صح وميتأثروش ببعض.
+//   ٢٢ ديسمبر ٢٠٢٦ (قرار محمد 220855224 — عبر main): الافتراضي بقى إداري ٣٪ · عمولة ٥٪ · وكيل ٣٪
+//   (كان ١٢/٥/٣) → النقلات اللي مالهاش تخصيص بقت ٨٩٪ عربية · ٨٪ ديزل · ٣٪ وكيل.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs'), path = require('path');
@@ -33,15 +35,15 @@ test('رحلة بنسبة مخصصة: النسبة بتتقرا وبتغيّر �
 test('رحلة تانية بالافتراضي ومتأثرتش بالتخصيص', () => {
   const b = TS.resolve('OP-TEST-B');
   assert.strictEqual(b.source, 'settings');
-  assert.strictEqual(b.pct.admin_fee_pct, 0.12);
+  assert.strictEqual(b.pct.admin_fee_pct, 0.03);
   assert.strictEqual(b.pct.agent_commission_pct, 0.03);
 });
 
-test('الافتراضي لسه ٨٠/٣/١٧ على رحلة مالهاش تخصيص', () => {
+test('الافتراضي ٨٩/٣/٨ على رحلة مالهاش تخصيص', () => {
   const s = PL.splitPrice(10000, 'single', null, 0);
-  assert.strictEqual(s.cost_budget, 8000);
+  assert.strictEqual(s.cost_budget, 8900);
   assert.strictEqual(s.agent, 300);
-  assert.strictEqual(r2(s.admin + s.comm), 1700);
+  assert.strictEqual(r2(s.admin + s.comm), 800);
 });
 
 test('invoices بقت بتقرا نسبة النقلة (مش ثابت single)', () => {
