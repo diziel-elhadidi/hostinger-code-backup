@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95756,
+   "ui": 95791,
    "enum": 1
   },
   "counts": {
@@ -106895,6 +106895,181 @@
   "ui.95755": {
    "ar": "تسوية العميل مكتملة",
    "en": "The customer settlement complete",
+   "src": "ui"
+  },
+  "ui.95756": {
+   "ar": "مفتاح البوابة غير متاح",
+   "en": "The portal key is not available",
+   "src": "ui"
+  },
+  "ui.95757": {
+   "ar": "لا يوجد طلب مفتوح لحسابك.",
+   "en": "There is no open request for your account.",
+   "src": "ui"
+  },
+  "ui.95758": {
+   "ar": "لازم تسجّل «${NAMES[PREV[st]]}» الأول.",
+   "en": "You must record «${NAMES[PREV[st]]}» first.",
+   "src": "ui"
+  },
+  "ui.95759": {
+   "ar": "مش هيتحرك من التحميل قبل شروط بوابة العهدة:",
+   "en": "It will not move from loading before the custody gate conditions:",
+   "src": "ui"
+  },
+  "ui.95760": {
+   "ar": "على الرحلة عهدة: سجّل «عهدة» (٩) الأول وبعدها «تحرك للتسليم».",
+   "en": "The trip has a custody: record «custody» (9) first and then «move for delivery».",
+   "src": "ui"
+  },
+  "ui.95761": {
+   "ar": "لازم «${NAMES[PREV[st]]}» تتسجل الأول.",
+   "en": "«${NAMES[PREV[st]]}» must be recorded first.",
+   "src": "ui"
+  },
+  "ui.95762": {
+   "ar": "فحص الديبوزيت وقع — التحرك مقفول",
+   "en": "The deposit check is down — the movement is closed",
+   "src": "ui"
+  },
+  "ui.95763": {
+   "ar": "انتقال غير مسموح من (${from}) إلى (${to})",
+   "en": "A transition not allowed from (${from}) to (${to})",
+   "src": "ui"
+  },
+  "ui.95764": {
+   "ar": "هذا الدور غير مسموح له بالانتقال من (${from}) إلى (${to})",
+   "en": "This role is not allowed to transition from (${from}) to (${to})",
+   "src": "ui"
+  },
+  "ui.95765": {
+   "ar": "تقرير للقراءة فقط. لم تُعدَّل أي بيانات.",
+   "en": "A read-only report. No data was modified.",
+   "src": "ui"
+  },
+  "ui.95766": {
+   "ar": "الطلب كبير",
+   "en": "The request is too big",
+   "src": "ui"
+  },
+  "ui.95767": {
+   "ar": "قراءة الطلب فشلت",
+   "en": "Reading the request failed",
+   "src": "ui"
+  },
+  "ui.95768": {
+   "ar": "لا إغلاق بدون إثبات",
+   "en": "No closing without proof",
+   "src": "ui"
+  },
+  "ui.95769": {
+   "ar": "للقراءة فقط الآن",
+   "en": "Read-only for now",
+   "src": "ui"
+  },
+  "ui.95770": {
+   "ar": "مفيش تنفيذ لمهمة من غير رقم بند ضمن خطة",
+   "en": "There is no task execution without an item number within a plan",
+   "src": "ui"
+  },
+  "ui.95771": {
+   "ar": "المهمة ناقصة",
+   "en": "The task is missing",
+   "src": "ui"
+  },
+  "ui.95772": {
+   "ar": "المهمة مش هتتحرك لـ«قيد التنفيذ» من غير خطة: اكتب خطوات التنفيذ (plan_steps) الأول.",
+   "en": "The task will not move to «in progress» without a plan: type the execution steps (plan_steps) first.",
+   "src": "ui"
+  },
+  "ui.95773": {
+   "ar": "مفيش مهمة تبدأ من غير المُكلَّف اللي هيقوم بيها",
+   "en": "No task starts without the assignee who will carry it out",
+   "src": "ui"
+  },
+  "ui.95774": {
+   "ar": "مفيش دليل مسجّل على المهمة: البند مش هيتحرك لـ«تم التنفيذ — بانتظار التوثيق» غير بعد ما تضيف دليل في قسم «الأدلة».",
+   "en": "No proof is recorded on the task: the item will not move to «executed — waiting for documentation» before you add a proof in the «proofs» section.",
+   "src": "ui"
+  },
+  "ui.95775": {
+   "ar": "لا يجوز أن يكون المراجع منشئ المهمة ولا المكلَّف بها ولا المستخدم نفسه الذي يسجّل المراجعة:",
+   "en": "The reviewer may not be the task's creator nor its assignee nor the same user recording the review:",
+   "src": "ui"
+  },
+  "ui.95776": {
+   "ar": "حل",
+   "en": "a solution",
+   "src": "ui"
+  },
+  "ui.95777": {
+   "ar": "تسوية عجز",
+   "en": "a shortage settlement",
+   "src": "ui"
+  },
+  "ui.95778": {
+   "ar": "[تسجيل",
+   "en": "[recording",
+   "src": "ui"
+  },
+  "ui.95779": {
+   "ar": "المبلغ أكبر من ضريبة الخصم المستحقة للمصلحة (${w.totals.balance})",
+   "en": "The amount is greater than the withholding tax due to the authority (${w.totals.balance})",
+   "src": "ui"
+  },
+  "ui.95780": {
+   "ar": "المبلغ أكبر من رصيد الضرائب المخصومة من العملاء (${w.totals.balance})",
+   "en": "The amount is greater than the balance of the taxes withheld from the customers (${w.totals.balance})",
+   "src": "ui"
+  },
+  "ui.95781": {
+   "ar": "السداد لا يزال بانتظار الاعتماد: ارفضه بدلًا من إلغائه",
+   "en": "The payment is still waiting for the approval: reject it instead of cancelling it",
+   "src": "ui"
+  },
+  "ui.95782": {
+   "ar": "الكود انتهت صلاحيته. اكتب \"كود جديد\" عشان يوصلك كود تاني.",
+   "en": "The code has expired. Type \"new code\" so another code reaches you.",
+   "src": "ui"
+  },
+  "ui.95783": {
+   "ar": "محاولات كثيرة على هذا الكود. اطلب كودًا جديدًا من فريق التشغيل.",
+   "en": "Many attempts on this code. Request a new code from the operations team.",
+   "src": "ui"
+  },
+  "ui.95784": {
+   "ar": "الكود غير صحيح. تأكد منه وجرّب مرة أخرى.",
+   "en": "The code is not correct. Check it and try again.",
+   "src": "ui"
+  },
+  "ui.95785": {
+   "ar": "هذا الرقم لم يعد واضحًا في النظام (متطابق مع أكثر من مورد أو تغيّر). تواصل مع فريق التشغيل لضبطه.",
+   "en": "This number is no longer clear in the system (it matches more than one supplier or it changed). Contact the operations team to fix it.",
+   "src": "ui"
+  },
+  "ui.95786": {
+   "ar": "مفيش مصدر مضبوط (tender_feed_source_url) — الاستقبال شغال عبر /ingest بس",
+   "en": "No source is set (tender_feed_source_url) — the reception works through /ingest only",
+   "src": "ui"
+  },
+  "ui.95787": {
+   "ar": "المصدر رد",
+   "en": "The source replied",
+   "src": "ui"
+  },
+  "ui.95788": {
+   "ar": "السحب فشل:",
+   "en": "The pull failed:",
+   "src": "ui"
+  },
+  "ui.95789": {
+   "ar": "الإعلان متسجل خلاص في المناقصة",
+   "en": "The announcement is already registered in the tender",
+   "src": "ui"
+  },
+  "ui.95790": {
+   "ar": "سطر «مسودة»",
+   "en": "The «draft» line",
    "src": "ui"
   }
  }
