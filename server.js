@@ -1629,6 +1629,10 @@ async function apiInner(req, res, url) {
   if (await require('./parts').route({ req, res, url, p, method, u: getUser(req), send, readBody, forbid, nf })) return;            // قطع الغيار: مخزون · صرف · حد إعادة الطلب
   if (await require('./insure').route({ req, res, url, p, method, u: getUser(req), send, readBody, forbid, nf })) return;           // تجديد التأمين: تجهيز وتنبيه آلي وتأكيد بشري
   if (await require('./depositnotice').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, nf })) return;         // إشعار العميل بمبلغ الديبوزيت
+  // UJ-BG-01 (2026-12-22): الإغلاق اليومي للمقر. aiclose.js كان **ميت بالكامل** — صفر ذكر هنا،
+  // والراوتس اللي مكتوبة في تعليقه (/api/aihq/close/tick و/report) ماكانتش موجودة أصلًا.
+  // الجوب بيولّد التقرير وبس (مفيش إيميل)، والإقفال التلقائي للمهام وراء aihq_close_auto_tick (off افتراضيًا).
+  if (p[0] === 'aihq' && p[1] === 'close') { if (await require('./aiclose').route({ req, res, p, method, u: getUser(req), send, forbid, nf })) return; }
   if (await require('./agentwa').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-PRICE-11: رسائل واتساب للوكلاء (تحقق رقم + سقف + مفتاح إيقاف + سجل)
   if (await require('./truckmoney').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-TRUCK-04/05/06: سطور نولون العميل والوكيل والإجمالي والربحية على شاحنة النقلة
   if (await require('./agentpublish').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-PRICE-09/10: قائمة النشر على الوكلاء المؤهلين + النشر بمهلة ساعات وملاحظة
@@ -4696,6 +4700,10 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { log
   // فـstart() كانت بتتنفّذ أول ما حد يفتح الشاشة — يعني لو محدش فتحها مفيش دورة ولا إشعارات أبدًا.
   // دلوقتي بيبدأ مع السيرفر زي باقي الـsweepers. الدورة بتولّد مسودات بس (users=0)، مفيش إرسال آلي.
   try { require('./depositnotice').start(); log('depositnotice: timer'); } catch (e) { log('depositnotice timer ERR ' + e.message); }
+  // UJ-BG-01 (2026-12-22): الإغلاق اليومي للمقر — كان صفر ذكر في الملف ده، فالجوب عمره ما اشتغل.
+  // بيدور كل دقيقة وبيتنفّذ مرة واحدة يوميًا على aihq_close_time. بيولّد التقرير بس (dry)،
+  // والإقفال التلقائي للمهام وراء aihq_close_auto_tick (off افتراضيًا) — قرار معلّق لمحمد.
+  try { require('./aiclose').start(); log('aiclose: timer'); } catch (e) { log('aiclose timer ERR ' + e.message); }
 try { setInterval(() => { try { const _q = require('./quotaguard').tick(); if (_q && _q.cleaned) log('quotaguard: cleaned removed=' + _q.removed + ' pct=' + _q.pct); } catch (e) {} }, 30 * 60 * 1000).unref(); log('quotaguard: timer 30m'); } catch (e) {}   // 2026-12-21: الحصة عند ٨٥٪ تنضّف مخلفات التيستات قبل ما الموقع يقف
   try {
     const _bkA = require('./backuparchive');
