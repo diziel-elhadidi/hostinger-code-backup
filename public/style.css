@@ -61,7 +61,7 @@ td.num{text-align:left;direction:ltr;font-variant-numeric:tabular-nums}
 .bars div{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.bars .b{height:10px;background:var(--accent);border-radius:5px;min-width:2px}.bars .t{width:130px;flex-shrink:0}
 .mini td,.mini th{padding:4px 6px;font-size:12px}
 .mini th{background:#eef1f8;color:var(--txt);position:static;cursor:default}
-#toast{position:fixed;bottom:72px;left:18px;display:flex;flex-direction:column;gap:8px;z-index:99}
+#toast{position:fixed;bottom:110px;left:18px;display:flex;flex-direction:column;gap:8px;z-index:100000}
 #toast div{background:var(--navy);color:var(--id-on-brand);padding:10px 14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}#toast div.e{background:#b3261e}
 .stm-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}
 .printonly{display:none}
