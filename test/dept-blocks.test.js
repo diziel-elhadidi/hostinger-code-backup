@@ -33,6 +33,8 @@ try {
     const sum = rows.reduce((a, r) => a + r.c, 0);
     ok(empty === 0, 'مفيش صف بلا قسم (لقينا ' + empty + ')');
     ok(sum === tot, 'مجموع البلوكات = عدد المهام (' + sum + ' = ' + tot + ')');
+    // TEST-EDIT-CITES-DECISION: الـaliases اتضافت في 98f9eb2e (قرار main ٢٢ ديسمبر — aliases مش ترحيل)؛
+    // والقايمة الـ١٧ نفسها من قرار المستخدم ١٩ ديسمبر ٢٠٢٦ (مكتوب في هيدر الملف).
     // 2026-12-22: التأكيد بقى يقيس الهدف مش الشكل — كل قسم في الداتا لازم يتحلّ لقسم من الـ١٧
     // (مباشرة أو بـalias في meta)، مش لازم يكون مكتوب حرفيًا.
     const unknown = rows.filter((r) => !M.taskDeptOf(r.dept)).map((r) => r.dept);

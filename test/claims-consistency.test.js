@@ -17,6 +17,7 @@ const SEO = fs.readFileSync(path.join(ROOT, 'seo.js'), 'utf8');
 const APP = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const GROWTH = fs.readFileSync(path.join(ROOT, 'growth.js'), 'utf8');
 
+// TEST-EDIT-CITES-DECISION: الكوميت اللي غيّر شكل السطر 86e0e82c (UJ-SEO-10 — canonical واحد على الرئيسية).
 // 2026-12-22: المحدّد القديم كان بيدوّر على «raw.replace(/<title>» في أول الشكل، والكود بقى
 // raw.replace(/<link rel="canonical"…).replace(/<title>… (seo.js:248) فالمطابقة بقت صفر دايمًا
 // وده اللي وقّع ٦ تأكيدات. المحدّد الجديد بيمسك السطر اللي فيه <title> وعنوان الموقع مع بعض.
