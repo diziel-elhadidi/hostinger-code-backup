@@ -40,6 +40,8 @@ function reopen({ opCode, reason, user }) {
   D.tx(() => {
     D.db.prepare("UPDATE operations SET status='تم التسليم', reopen_reason=?, reopened_at=?, reopened_by=? WHERE code=?").run(why.slice(0, 400), at, by, o.code);
     try { D.audit((user && user.username) || 'system', 'trip_reopen', 'operations', o.code, { from: o.status, to: 'تم التسليم', reason: why.slice(0, 200) }); } catch (e) {}
+    // UJ-MONEY-EV-01 (2026-12-22): القفل المالي اتفتح — حدث المرحلة ١٥ بيتلغى (void) عشان السجل ما يقولش «مقفولة» والقفل التاني يتسجل.
+    try { require('./stages').voidStage(o.code, 15, { user: by, reason: why }); } catch (e) { console.error('reopen voidStage ' + o.code + ': ' + (e && e.message)); }
   });
   return { ok: true, code: o.code, from: o.status, to: 'تم التسليم', reason: why, by, at, reopen_count: reopenCount(o.code) };
 }
