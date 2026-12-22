@@ -1167,46 +1167,12 @@ function trackPage(code) {
 }
 
 // مسارات /api/bol/* — بتتنده من بلوك التفويض في server.js (post-auth، u = الموظف)
-// UJ-ACC-05 (2026-12-22): تسجيل دفعة من سياق البوليصة — الجزء بتاع السيرفر
-// البوليصة بتعرض المدفوع/المتبقي من الدفتر، بس مكان التسجيل كان #/ledger بس. الراوت ده بيدي للواجهة مسار موحّد
-// وبيمرر لنفس موتور الدفعات (payments.addPayment) بنفس الحدود والفحوص.
-const PAY_WRITE = ['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr'];
-function paymentBody(bol, side, input) {
-  const b = input || {};
-  const op = String((bol && bol.op_code) || b.op_code || '').trim();
-  if (!op) throw Object.assign(new Error('البوليصة مش مربوطة بنقلة'), { status: 400 });
-  const amount = +b.amount;
-  if (!(amount > 0)) throw Object.assign(new Error('اكتب مبلغ الدفعة'), { status: 400 });
-  return {
-    bol_id: bol && bol.id != null ? Number(bol.id) : null,
-    operation: op,
-    amount,
-    cur: String(b.cur || b.currency || 'جنيه'),
-    paid_at: String(b.paid_at || b.date || new Date().toISOString()),
-    status: String(b.status || 'مدفوعة'),
-    ref: b.ref ? String(b.ref).slice(0, 80) : null,
-    payer: b.payer ? String(b.payer).slice(0, 80) : null,
-    note: b.note ? String(b.note).slice(0, 300) : ('دفعة من البوليصة — ' + (side === 'supplier' ? 'سداد لمورد' : 'تحصيل من عميل')),
-  };
-}
 async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, HttpErr }) {
   if (p[0] !== 'bol') return false;
   // 2026-12-09: قراءة البوليصة للتشغيل والحسابات والإدارة بس — كانت مفتوحة لأي حساب مسجّل (عميل/سواق/متقدم) بأي رقم بوليصة
   const BOL_READ = ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr', 'sales', 'sales_mgr', 'fleet_mgr', 'data'];
   const bolScopeOk = (row) => { try { const SC = require('./scope'); return !row || !row.op_code || SC.seeCode('operations', row.op_code, u); } catch (e) { return false; } };
   if (method === 'GET' && p[1] && p[1] !== 'list' && (!u || !BOL_READ.includes(u.role))) throw forbid('البوليصة للتشغيل والحسابات والإدارة بس');
-  // UJ-ACC-05: POST /api/bols/<id|bol_no>/payments {side, amount, cur, paid_at, ref, payer, note}
-  if (method === 'POST' && p[1] && p[2] === 'payments') {
-    if (!u || !PAY_WRITE.includes(u.role)) throw forbid('تسجيل الدفعة من البوليصة للحسابات والإدارة');
-    const key = String(decodeURIComponent(p[1]));
-    const row = (function () { try { return db.prepare('SELECT * FROM bols WHERE bol_no=? OR id=?').get(key, Number(key) || 0); } catch (e) { return null; } })();
-    if (!row) throw nf('البوليصة غير موجودة');
-    const b = (await readBody(req)) || {};
-    const body = paymentBody(row, String(b.side || 'client'), b);
-    const out = require('./payments').addPayment(u, body);
-    const live = liveExtras(row.op_code, row.snapshot, row.id, null);
-    return send(res, 200, { ok: true, payment: out, pay: live && live.pay }), true;
-  }
   if (method === 'GET' && p[1] === 'list') {   // قايمة البوالص (لشاشة العمليات) — بترجّع الصفوف الأساسية بس
     if (!u || !['admin', 'executive', 'operations', 'ops_mgr'].includes(u.role)) throw forbid('قايمة البوالص للتشغيل والإدارة بس');   // GAP-03
     send(res, 200, db.prepare('SELECT bol_no,op_code,version,status,is_test,issued_by,issued_at FROM bols WHERE 1=1' + require('./db').noTest('bols') + ' ORDER BY id DESC').all());
@@ -1447,4 +1413,4 @@ function autoIssue(opCode, opts) {
 // نفس الواجهة القديمة: كل من ينادي printHtml يأخذ الـHTML بالعناوين
 function printHtml(bol, copyKey, opts) { return addDataLabels(printHtmlRaw(bol, copyKey, opts)); }
 
-module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
+module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS };
