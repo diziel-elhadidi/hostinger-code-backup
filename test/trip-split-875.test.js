@@ -1,6 +1,11 @@
 'use strict';
-// قرار محمد ١٩ ديسمبر ٢٠٢٦: ٨٧٪ عربية · ٨٪ ديزل (٣٪ إداري + ٥٪ عمولة) · ٥٪ وكيل،
-// وقسط التأمين بيتخصم من سعر النقلة **قبل** التوزيع.
+// قرار محمد ١٩ ديسمبر ٢٠٢٦: قسط التأمين بيتخصم من سعر النقلة **قبل** التوزيع.
+// ٢٢ ديسمبر ٢٠٢٦ (رسالة محمد 220388124، عبر main): **حصة العربية = سعر المورد بالظبط دايمًا**،
+// وأي فرق بعد العمولة وحصة الوكيل يفضل مع ديزل. يعني:
+//   cost_budget = سعر المورد
+//   dizel_take  = سعر العميل − سعر المورد − حصة الوكيل
+// النسب (إداري ١٢٪ · عمولة ٥٪ · وكيل ٣٪) ماتغيّرتش — ده إعادة توزيع الباقي بس.
+// مثال محمد: رحلة ١٠٬٠٠٠ والمورد ٨٬٠٠٠ → عربية ٨٬٠٠٠ · ديزل ١٬٧٠٠ · وكيل ٣٠٠.
 // التيست بيثبت الرقم على دالة الحساب نفسها (pricelayer.splitPrice) — مصدر النسب الوحيد.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -31,9 +36,38 @@ test('التوزيع على ١٠٠٠٠: ديزل ٨٠٠ · وكيل ٥٠٠ · ع
   const s = PL.splitPrice(10000, 'single', 8000, 0);
   assert.strictEqual(s.ok, true);
   assert.strictEqual(s.base, 10000);
-  assert.strictEqual(r2(s.admin + s.comm), 1700);      // ١٧٪ ديزل
   assert.strictEqual(s.agent, 300);                     // ٣٪ وكيل
-  assert.strictEqual(s.cost_budget, 8000);              // ٨٠٪ عربية
+  assert.strictEqual(s.cost_budget, 8000);              // حصة العربية = سعر المورد
+  assert.strictEqual(s.comm, 400, 'العمولة = ٥٪ × سعر المورد (٨٠٠٠)');
+  assert.strictEqual(s.residual, 100, 'الفرق اللي يفضل مع ديزل — حقل منفصل مش عمولة');
+  assert.strictEqual(s.dizel_take, 1700);
+  assert.strictEqual(r2(s.admin + s.comm + s.residual), 1700, 'إداري + عمولة + فرق = نصيب ديزل');
+});
+
+test('التوزيع على ٢٥٬٠٠٠ والمورد ١٩٬٠٠٠: عربية ١٩٬٠٠٠ · ديزل ٥٬٢٥٠ · وكيل ٧٥٠', () => {
+  const s = PL.splitPrice(25000, 'single', 19000, 0);
+  assert.strictEqual(s.ok, true);
+  assert.strictEqual(s.cost_budget, 19000, 'حصة العربية = سعر المورد بالظبط');
+  assert.strictEqual(s.comm, 950, 'العمولة = ٥٪ × سعر المورد (١٩٬٠٠٠) — مش ٩٪ ولا ١١٪');
+  assert.strictEqual(s.residual, 1300, 'الفرق اللي يفضل مع ديزل');
+  assert.strictEqual(s.dizel_take, 5250, 'ديزل = العميل − المورد − الوكيل');
+  assert.strictEqual(s.agent, 750);
+  assert.strictEqual(r2(s.admin + s.comm + s.residual), 5250);
+  assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), 25000, 'المجموع = سعر العميل');
+});
+
+test('سطور التقسيم المعروضة بتقفل على سعر العميل — المثالين', () => {
+  // ٢٢ ديسمبر ٢٠٢٦ (أمر main): اللي على الشاشة لازم يجمّع سعر النقلة. الفرق كان بيضيع من العرض.
+  const TS = require('../tripsplit');
+  assert.ok(TS.LABELS.diesel_residual && TS.LABELS.diesel_residual.ar && TS.LABELS.diesel_residual.en,
+    'الفرق له تسمية عربي وإنجليزي');
+  for (const [price, cost] of [[10000, 8000], [25000, 19000]]) {
+    const s2 = PL.splitPrice(price, 'single', cost, 0);
+    const shown = s2.base - s2.admin - s2.comm - s2.residual - s2.agent;   // نفس ترتيب السطور: الأساس ناقص الخصومات
+    assert.strictEqual(r2(shown), r2(s2.cost_budget), 'المعروض بيقفل على حصة العربية ' + price);
+    assert.strictEqual(r2(s2.base - s2.admin - s2.comm - s2.residual - s2.agent), r2(s2.cost_budget));
+    assert.strictEqual(r2(s2.cost_budget + s2.admin + s2.comm + s2.residual + s2.agent), price, 'مجموع السطور = سعر العميل ' + price);
+  }
 });
 
 test('التأمين بيتخصم قبل التوزيع مش بعده', () => {
@@ -41,9 +75,12 @@ test('التأمين بيتخصم قبل التوزيع مش بعده', () => {
   assert.strictEqual(s.ok, true);
   assert.strictEqual(s.insurance, 450);
   assert.strictEqual(s.base, 9550, 'الوعاء لازم يكون السعر ناقص التأمين');
-  assert.strictEqual(r2(s.admin + s.comm), 1623.5);     // ١٧٪ من ٩٥٥٠
   assert.strictEqual(s.agent, 286.5);                   // ٣٪ من ٩٥٥٠
-  assert.strictEqual(s.cost_budget, 7640);              // ٨٠٪ من ٩٥٥٠
+  // ٢٢ ديسمبر: حصة العربية = سعر المورد (٨٠٠٠) مش نسبة من الوعاء، وديزل = الوعاء − المورد − الوكيل
+  assert.strictEqual(s.cost_budget, 8000);
+  assert.strictEqual(s.dizel_take, 1263.5);
+  assert.strictEqual(s.comm, 400, 'العمولة لسه ٥٪ × سعر المورد');
+  assert.strictEqual(r2(s.admin + s.comm + s.residual), 1263.5);
   // لو التأمين كان بيتخصم بعد التوزيع، الوعاء كان فضل ١٠٠٠٠ — التيست ده بيمنع الرجوع لده
   assert.notStrictEqual(s.base, 10000);
 });
