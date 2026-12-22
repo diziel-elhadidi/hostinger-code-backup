@@ -4883,6 +4883,11 @@ if (require.main === module) {
   // listen والـcallback مش بيتنفّذ على برود، فالحارس كان بيبقى كود ميت. دلوقتي بيشتغل مع تحميل السيرفر نفسه.
   try { require('./schemafix').ensure(D.db); } catch (e) { console.error('[schemafix] ' + (e && e.message)); if (process.env.SCHEMA_GUARD_STRICT === '1') throw e; }
   try { require('./schemaguard').checkAtBoot(D.db); } catch (e) { console.error('[schemaguard] ' + (e && e.message)); if (process.env.SCHEMA_GUARD_STRICT === '1') throw e; }
+// ORGTEAM-PRINCIPAL (٢٢ ديسمبر ٢٠٢٦): قاعدة الصلاحيات الجديدة بتحتاج ترحيل بيانات قبل التشغيل.
+// لو النشر جه من غير الترحيل، الحسابات القائمة هتتقفل بصمت — فالسيرفر مابيقومش أصلاً.
+try { if (String(process.env.NODE_ENV || '') !== 'test') require('./orgteam').assertPrincipalMigrated(D); }
+catch (e) { console.error('BOOT BLOCKED: ' + (e && e.message)); process.exit(1); }
+
   server.listen(PORT, () => console.log(`Server on :${PORT}  data=${D.DATA_DIR}`));
   // UJ-PERF-01 (2026-12-22): تسخين موديولات اللوحة عند الإقلاع.
   // ليه: أول /api/home بارد كان بيدفع ~9-12 ثانية، وأغلبها تحميل كسول لـ341 موديول جوه الطلب.

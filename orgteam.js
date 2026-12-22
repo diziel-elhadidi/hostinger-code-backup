@@ -69,9 +69,27 @@ function roleOf(u) {
 }
 
 // الصلاحيات الفعلية: صاحب الحساب كل حاجة، العضو اللي اتمنح له بس.
+// ORGTEAM-PRINCIPAL (٢٢ ديسمبر ٢٠٢٦): الـfail-open القديم كان «أي حساب مش عضو = كل الصلاحيات».
+// ده معناه إن أي حساب اتعمل يدويًا أو `perms = null` بياخد كل حاجة، وأي قيود مكتوبة على حساب
+// مش متسجل كعضو كانت بتتجاهل بصمت (١٦ حساب على برود).
+// القاعدة الجديدة: principal = دور owner/partner_owner أو perms.owner === true. أي حد تاني مقفول
+// لحد ما يكون member:true بمفاتيحه. والترحيل (ops/migrate-orgteam-principal.js) بيثبت السلوك
+// الحالي لكل الحسابات القائمة قبل ما القاعدة دي تتطبق.
+const PRINCIPAL_ROLES = ['owner', 'partner_owner'];
+function isPrincipal(u) {
+  const p = raw(u);
+  if (p.owner === true) return true;
+  return PRINCIPAL_ROLES.includes(String((u && u.role) || ''));
+}
+const MIGRATED_KEY = 'orgteam_principal_migrated';
+function migrated(D2) { try { const s = (D2 || require('./db')).getSettings() || {}; return !!(s[MIGRATED_KEY] && s[MIGRATED_KEY].at); } catch (e) { return false; } }
+function assertPrincipalMigrated(D2) {
+  if (migrated(D2)) return true;
+  throw Object.assign(new Error('ORGTEAM-MIGRATION-MISSING: قاعدة الصلاحيات الجديدة محتاجة ترحيل بيانات (ops/migrate-orgteam-principal.js) قبل التشغيل — من غير الترحيل حسابات قائمة هتتقفل بصمت.'), { code: 'ORGTEAM_MIGRATION_MISSING' });
+}
 function permsOf(u) {
   const p = raw(u);
-  const principal = p.member !== true;
+  const principal = isPrincipal(u);
   const out = {};
   for (const k of Object.keys(LABELS)) out[k] = principal ? true : p[k] === true;
   out.member = p.member === true;
@@ -183,4 +201,4 @@ function stampRequester(code, x, partyCode, u) {
 // عرض الأدوار للمفوَّض (شاشة الفريق)
 const rolesView = () => ROLES.filter((r) => r !== 'principal').map((r) => ({ key: r, label: ROLE_LABELS[r], perms: ROLE_KEYS[r].map((k) => ({ key: k, label: LABELS[k] })) }));
 
-module.exports = { isReviewerOnly, LABELS, ERR, ROLE_KEYS, ROLES, ROLE_LABELS, raw, isMember, roleOf, permsOf, can, gate, need, normalizePerms, log, auditList, setRole, rolesView, accountRole, permsForAccount, needAccount, stampRequester };
+module.exports = { isPrincipal, PRINCIPAL_ROLES, MIGRATED_KEY, migrated, assertPrincipalMigrated, isReviewerOnly, LABELS, ERR, ROLE_KEYS, ROLES, ROLE_LABELS, raw, isMember, roleOf, permsOf, can, gate, need, normalizePerms, log, auditList, setRole, rolesView, accountRole, permsForAccount, needAccount, stampRequester };
