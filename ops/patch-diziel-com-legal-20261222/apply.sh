@@ -18,7 +18,7 @@
 set -u
 TARGET="${1:-$HOME/domains/diziel.com/public_html}"
 HERE=$(cd "$(dirname "$0")" && pwd)
-FILES="privacy.html privacy/index.html terms.html privacy/en/index.html en/terms/index.html"
+FILES="privacy.html privacy/index.html terms.html privacy/en/index.html en/terms/index.html account-deletion/index.html account-deletion/en/index.html"
 VAR=""; for a in "$@"; do [ "$a" = "--variant-b" ] && VAR="-b"; done
 
 cd "$TARGET" 2>/dev/null || { echo "FAIL: المجلد مش موجود: $TARGET"; exit 1; }
@@ -55,6 +55,9 @@ if [ -n "$VAR" ]; then
   done
   if ! grep -q 'info@diziel.com' privacy.html; then echo "FAIL: إيميل الشركة مش موجود"; fail=1; fi
 fi
+
+if grep -q "نقاط موقع الرحلة:</strong> بتتمسح تلقائيًا بعد ٣٠" account-deletion/index.html; then echo "FAIL: مدة نقاط التتبع لسه ٣٠"; fail=1; fi
+if grep -q "Trip location points:</strong> deleted automatically 30" account-deletion/en/index.html; then echo "FAIL: tracking retention still 30"; fail=1; fi
 
 if [ "$fail" != "0" ]; then
   echo "التحقق فشل — مفيش كوميت. الرجوع:"
