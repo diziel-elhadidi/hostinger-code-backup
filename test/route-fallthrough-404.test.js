@@ -2,6 +2,8 @@
 // test/route-fallthrough-404.test.js — الهاندلر العام مايعاملش مسار فرعي مش معروف كإنشاء.
 // قرار main 2026-12-22: POST /api/offers/ORD-123/cancel كان بيوصل لهاندلر الإنشاء وبيطلب حقول reqNew،
 // والأخطر إن POST /api/expenses/<أي-حاجة> و POST /api/custody/<أي-حاجة> كانوا بينشئوا صفوف فلوس حقيقية.
+// ⚠ مؤقت: الفحص بنيوي (ترتيب أسطر + وجود الحارس) ومش نداء HTTP حقيقي — بيتفشل لو الملف اتعاد ترتيبه وهو سليم.
+//   يستبدل بنداء HTTP على التيست بعد النشر: POST /api/expenses/أي-حاجة → ٤٠٤، والخمسة الشرعية → ٢٠٠.
 const fs = require('node:fs');
 const path = require('node:path');
 let fails = 0;
