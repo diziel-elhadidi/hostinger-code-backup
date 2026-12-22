@@ -768,7 +768,7 @@ function prepare(e, input, u, existing, opts = {}) {
           if (!FIN_CLOSE_SUPER.includes(r)) throw forbid('لا يمكن تأكيد التسليم قبل: ' + dm.join(' + ') + '. تجاوز هذا الشرط للسوبر أدمن فقط.');   // p76 (قرار محمد 2026-12-04): تخطي توثيق التسليم للسوبر أدمن فقط
           if (why.length < 5) throw bad('لا يمكن تأكيد التسليم قبل: ' + dm.join(' + ') + '. ارفع المستند وسجّل الكمية، أو اكتب سبب التجاوز (5 أحرف على الأقل) في (deliver_override).');
           const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); D.audit(u.username, 'op_deliver_override', 'operations', existing.code, { missing: dm, reason: why.slice(0, 300) }); }; } }
-      if (to === 'مقفلة مالياً' && !FIN_CLOSE_ROLES.includes(r) && r !== 'operations') throw forbid('القفل المالي للحسابات أو الإدارة فقط');
+      if (to === 'مقفلة مالياً' && !FIN_CLOSE_ROLES.includes(r)) throw forbid('القفل المالي للحسابات أو الإدارة فقط');   // UJ-CLOSE-06-1 (2026-12-22): كان بيسمح لدور operations يقفل ماليًا من الـAPI
       if (existing && (to === 'مقفلة مالياً' || existing.status === 'مقفلة مالياً')) stepup(u, input);   // PH-14-F05: القفل المالي وإعادة الفتح
       if (to === 'مقفلة مالياً' && ex && ex._periodic && (ex._rent_wait || ex._rent_due)) throw bad(ex._rent_wait ? 'على النقلة فاتورة إيجار بانتظار اعتماد الحسابات. تتعتمد أو تترفض قبل القفل المالي.' : 'هناك فترة إيجار انتهت ولم تُفوتر بعد. سجّل فاتورتها قبل القفل المالي.');
       if (to === 'مقفلة مالياً' && ex) { const pm = K.pendingMsg(ex); if (pm) throw bad(pm); }   // قرار المالك 55366279: لا قفل/إصدار فاتورة وأي بند بانتظار اعتماد — والرسالة تسمي كل بند ومن ينتظره
