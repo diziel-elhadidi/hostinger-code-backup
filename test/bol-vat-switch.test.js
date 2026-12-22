@@ -69,6 +69,16 @@ r = render(BASE);
 ok(r.money.client_total === 20000, 'من غير ضريبة مسجّلة الإجمالي ٢٠٬٠٠٠', r.money.client_total);
 ok(/تُحتسب على الفاتورة/.test(r.html), 'والملاحظة ظاهرة (السويتش مفتوح)');
 
+// ---------- ٤ب) المسار التاني: مفيش c_vat_amt ومفيش cinv والسويتش مقفول ----------
+// (سؤال main ٢٢ ديسمبر): هل الـ14% المحسوبة من vatRate بتتضاف على الإجمالي؟
+setSwitch(null);
+r = render(BASE);
+ok(r.money.client_prevat === 20000, '٤ب) قبل الضريبة ٢٠٬٠٠٠', r.money.client_prevat);
+ok(r.money.client_total === 20000, '٤ب) السويتش مقفول + مفيش c_vat_amt + مفيش cinv ⇒ الإجمالي ٢٠٬٠٠٠ بالحرف', r.money.client_total);
+ok(/المطلوب من العميل<\/th><td class="num" data-label="المطلوب من العميل"><b>20,000\.00/.test(r.html), '٤ب) والرقم المطبوع في الـHTML 20,000.00');
+ok(!/2,800|2800/.test(r.html), '٤ب) والـ14% المحسوبة (٢٬٨٠٠) مش مطبوعة في أي مكان');
+ok(!/ضريبة القيمة المضافة/.test(r.html), '٤ب) ومفيش سطر ضريبة');
+
 // ---------- ٥) الحالة اللي بتمنع الرجوع ----------
 setSwitch(null);
 r = render(Object.assign({}, BASE, { c_vat_amt: 5000 }));
