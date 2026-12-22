@@ -9512,7 +9512,7 @@ async function pageParty(main, code) {
     h('div', { class: 'head' }, h('h2', {}, `${p.code} — ${p.name}`), st('parties', 'type', p.type), p.status ? h('span', { class: 'badge', style: 'background:' + (p.status === 'نشط' ? '#C6EFCE' : '#D9D9D9') }, p.status) : null, p.tier ? h('span', { class: 'badge', style: 'background:#BDD7EE' }, 'تصنيف ' + p.tier) : null, h('span', { class: 'sp' }),
       E.parties.can.update ? h('a', { class: 'btn', href: '#/' + partyNav(p.type) + '/' + p.code }, 'تعديل البيانات') : null,
       d.statement ? h('a', { class: 'btn ghost', href: '#/statement/' + p.code }, 'كشف الحساب') : null, waButton(p.phone, 'واتساب', waText), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
-    h('p', { class: 'muted' }, [p.phone ? 'تليفون: ' + p.phone : '', p.contact ? ' • المسؤول: ' + p.contact : '', p.address ? ' • ' + p.address : '', p.sales_name ? ' • موظف السيلز: ' + p.sales_name : '', p.reg_date ? ' • مسجّل منذ ' + fmtDate(p.reg_date) : ''].join('') || 'لا توجد بيانات تواصل'),
+    h('p', { class: 'muted' }, [p.phone ? 'تليفون: ' + p.phone : '', p.email ? ' • بريد: ' + p.email : '', p.contact ? ' • المسؤول: ' + p.contact : '', p.address ? ' • ' + p.address : '', p.sales_name ? ' • موظف السيلز: ' + p.sales_name : '', p.reg_date ? ' • مسجّل منذ ' + fmtDate(p.reg_date) : ''].join('') || 'لا توجد بيانات تواصل'),
     h('div', { class: 'cards' },
       has('balance') ? [card(d.is_client ? 'الرصيد المستحق عليه' : 'الرصيد المستحق له', f(p.balance), p.balance > 0 && d.is_client), card('المتأخر عن الاستحقاق', f(p.overdue), p.overdue > 0), p.fx_balance ? card('أرصدة بعملات أخرى', p.fx_balance, true) : null] : null,
       has('credit_status') && d.is_client ? card('حالة الائتمان', p.credit_status ? `${p.credit_status}${p.usage != null ? ' (' + f(p.usage, 'pct') + ')' : ''}` : '—', p.credit_status === 'تجاوز الحد') : null,
@@ -10276,9 +10276,13 @@ function portalAccountsBox(p) {
   const permBoxes = (cur, onchange, member) => permKeys.filter(k => !(member && k === 'owner')).map(k => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !!cur[k], 'data-k': k, onchange }), ' ' + (labels[k] || k)));
   const readPerms = (root) => { const o = { accounts: false, driver_phone: true, map: true }; root.querySelectorAll('input[data-k]').forEach(i => { o[i.getAttribute('data-k')] = i.checked; }); return o; };
   const create = () => {
-    const nm = h('input', { value: p.contact || p.name }), err = h('div', { class: 'err' }), pr = h('div', { class: 'chks' }, permBoxes({ owner: true, accounts: false, driver_phone: true, map: true, request: true, approve_truck: true, fleet: true }));
+    const nm = h('input', { value: p.contact || p.name }), err = h('div', { class: 'err' });
+    // UJ-PARTY-EMAIL: البريد لازم في الـbody — من غيره مستحيل يتبعت للطرف بيانات دخوله
+    const em = h('input', { type: 'email', dir: 'ltr', value: p.email || '', placeholder: 'name@example.com' }), pr = h('div', { class: 'chks' }, permBoxes({ owner: true, accounts: false, driver_phone: true, map: true, request: true, approve_truck: true, fleet: true }));
     modal('حساب دخول جديد — ' + p.name, h('div', {}, h('p', { class: 'muted' }, 'هذا الحساب يجعل الطرف يدخل من نفس رابط النظام ويرى بياناته وحده فقط.'), h('div', { class: 'field' }, h('label', {}, 'اسم صاحب الحساب'), nm), h('div', { class: 'field' }, h('label', {}, 'الصلاحيات'), pr), err),
-      [h('button', { class: 'btn', onclick: async () => { try { const c = await api('portal-accounts', { method: 'POST', body: { party: p.code, name: nm.value, perms: readPerms(pr) } }); refresh(); showCreds(c, true); } catch (e) { err.textContent = tr(e.message); } } }, 'إنشاء الحساب')], 560);
+      h('div', { class: 'field' }, h('label', {}, 'البريد الإلكتروني للطرف'), em),
+      h('div', { class: 'field' }, h('label', {}, 'اسم صاحب الحساب'), nm),
+      [h('button', { class: 'btn', onclick: async () => { const mail = String(em.value || '').trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(mail)) { err.textContent = 'اكتب بريد صحيح للطرف قبل إنشاء الحساب'; em.focus(); return; } try { const c = await api('portal-accounts', { method: 'POST', body: { party: p.code, name: nm.value, email: mail, perms: readPerms(pr) } }); refresh(); showCreds(c, true); } catch (e) { err.textContent = tr(e.message); } } }, 'إنشاء الحساب')], 560);
   };
   const put = async (a, body, done) => { try { const r = await api('portal-accounts/' + a.id, { method: 'PUT', body }); if (done) toast(done); if (r.password) showCreds(r, false); refresh(); } catch (e) { fail(e); refresh(); } };
   async function refresh() {
