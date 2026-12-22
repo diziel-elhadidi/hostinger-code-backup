@@ -20,7 +20,9 @@ function mode() {
   let v = '';
   try { v = String((D.getSettings() || {})[KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
   if (!MODES.includes(v)) v = String(process.env.PAYPLAN_GATE_MODE || '').trim().toLowerCase();
-  return MODES.includes(v) ? v : DEF_MODE;
+  if (MODES.includes(v)) { require('./setaudit').noteSet(KEY); return v; }
+  require('./setaudit').noteFallback(KEY, DEF_MODE);
+  return DEF_MODE;
 }
 const PS = require('./paysched');
 // 2026-12-21 (قرار محمد عبر Main): مفيش نسب مدفونة هنا — كلها من paysched (نفس مصدر بوابة الدفع وجدول السداد).
@@ -62,9 +64,15 @@ function tripTotal(op) {
 function planFor(opCode) {
   ensure();
   const code = String(opCode || '');
-  const rows = D.db.prepare('SELECT * FROM dz_trip_payplan WHERE op_code=? ORDER BY seq').all(code);
+  // PAYPLAN-FAIL-CLOSED (قرار main ٢٢ ديسمبر ٢٠٢٦): فشل قراءة الخطة مايبقاش 500 خام.
+  // البوابة كانت بتقفل فعلا (بتترمي) — بس بخطأ خام بيطلع 500 وشاشة بيضا. بقى 409 برسالة.
+  let rows;
+  try { rows = D.db.prepare('SELECT * FROM dz_trip_payplan WHERE op_code=? ORDER BY seq').all(code); }
+  catch (e) { require('./gatefail').throwGate('payplan.planFor', e, { op: code }, 409); }
   if (rows.length) return rows;
-  const op = D.db.prepare('SELECT * FROM operations WHERE code=?').get(code);
+  let op;
+  try { op = D.db.prepare('SELECT * FROM operations WHERE code=?').get(code); }
+  catch (e) { require('./gatefail').throwGate('payplan.planFor.op', e, { op: code }, 409); }
   if (!op) return [];
   const total = tripTotal(op);
   const ins = D.db.prepare('INSERT INTO dz_trip_payplan(op_code,seq,key,label,pct,amount,due_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)');

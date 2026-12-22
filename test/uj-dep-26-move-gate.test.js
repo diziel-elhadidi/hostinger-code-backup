@@ -22,7 +22,9 @@ const COMP = { maps: { ops: new Map([['OP-1', op1]]) }, R: { operations: [op1] }
 const K = { computeAll: () => COMP, curOf: (c) => c || 'جنيه' };
 const PS = { pcts: () => [10, 15] };   // عربون ١٠٪ + عند الوصول ١٥٪
 const stub = (rel, ex) => { const p = require.resolve(rel); require.cache[p] = { id: p, filename: p, loaded: true, exports: ex }; };
-stub('../db', D); stub('../compute', K); stub('../paysched', PS); stub('../scope', { moneyBoss: (u) => !!u && u.role === 'acc_mgr' });
+stub('../db', D); stub('../compute', K); stub('../paysched', PS); // moneyBoss = صلاحية الفلوس العليا. مدير النظام بيمرّ منها (قرار ٢٢ ديسمبر: التجاوز لمدير النظام بس)،
+// ومسؤول مالي لوحده مش كفاية — والتوقع ده متقاس تحت في البند ٤.
+stub('../scope', { moneyBoss: (u) => !!u && (u.role === 'acc_mgr' || u.role === 'admin') });
 
 let PG;
 try { PG = require(process.env.PAYGATE_JS || '../paygate'); } catch (e) { console.log('✗ تحميل paygate فشل: ' + e.message); process.exit(1); }
@@ -55,7 +57,12 @@ SET = { load_pay_gate_mode: 'off', move_pay_gate_mode: 'warn' }; AUDITS.length =
 
 // ٤) استثناء مسؤول مالي بسبب مكتوب
 SET = { load_pay_gate_mode: 'off', move_pay_gate_mode: 'block' }; AUDITS.length = 0;
-{ const r = PG.guardMove('OP-1', { username: 'boss', role: 'acc_mgr' }, { move_override: 'العميل وعد بالسداد بكرة' }, COMP);
+// التوقع القديم: «مسؤول مالي» (acc_mgr) بيفتح البوابة. قرار محمد ٢٠٢٦-١٢-٢٢: التجاوز لمدير النظام بس
+// (paygate.guardMove: admin = role==='admin' && scope.moneyBoss(u)) — مسؤول مالي عادي مابيفتحش.
+// التيست بقى بيستخدم مدير نظام، وبيقيس كمان إن acc_mgr لوحده مابيفتحش.
+{ let onlyAcc = null; try { PG.guardMove('OP-1', { username: 'acc', role: 'acc_mgr' }, { move_override: 'العميل وعد بالسداد بكرة' }, COMP); } catch (e) { onlyAcc = e; }
+  ok(!!onlyAcc && onlyAcc.code === 'MOVE_PAY_GATE', '٤) مسؤول مالي لوحده مابيفتحش البوابة (قرار ٢٢ ديسمبر)', onlyAcc ? onlyAcc.code : 'فتح'); }
+{ const r = PG.guardMove('OP-1', { username: 'boss', role: 'admin' }, { move_override: 'العميل وعد بالسداد بكرة' }, COMP);
   ok(r && r.override === true, '٤) المسؤول المالي بيساوي استثناء بسبب', JSON.stringify(r && { o: r.override, m: r.missing }));
   ok(AUDITS.some((a) => a.act === 'move_pay_gate_override'), '٤) الاستثناء متسجل بالسبب'); }
 
@@ -81,7 +88,13 @@ SET = { load_pay_gate_mode: 'off', move_pay_gate_mode: 'block' }; AUDITS.length 
 { SET = { load_pay_gate_mode: 'off', move_pay_gate_mode: 'block' };
   const canceled = { code: 'OP-2', status: 'ملغاة', client_price: 1000, c_cur: 'جنيه' };
   const c2 = { maps: { ops: new Map([['OP-2', canceled]]) }, R: { operations: [canceled] } };
-  ok(PG.checkMove('OP-2', c2).ok === true, '٧) النقلة الملغاة مابتمنعش');
+  // التوقع القديم: ok === true للنقلة الملغاة. اتغيّر لأن الفحص بقى «مقفول» زي payoutgate
+  // (كل حالة مش قابلة للحساب = مقفول)، والفرق بقى في الحارس: guardMove بيرجّع رسالة «ملغاة»
+  // مش رسالة «ناقص ديبوزيت». الحارس مابيمنعش التحرك برسالة فلوس على نقلة ملغاة.
+  { const cc = PG.checkMove('OP-2', c2);
+    ok(cc.ok === false && cc.why === 'CANCELED', '٧) الفحص على نقلة ملغاة مقفول وبيقول CANCELED', JSON.stringify(cc)); }
+  { let th = null, rr = null; try { rr = PG.guardMove('OP-2', { username: 'u1', role: 'operations' }, {}, c2); } catch (e) { th = e; }
+    ok(!th && rr && rr.why === 'CANCELED', '٧) والحارس بيمرّرها برسالة «ملغاة» مش «ناقص ديبوزيت»', th ? th.code : JSON.stringify(rr)); }
   const noPrice = { code: 'OP-3', status: 'تحت التشغيل', client_price: 0, c_cur: 'جنيه' };
   const c3 = { maps: { ops: new Map([['OP-3', noPrice]]) }, R: { operations: [noPrice] } };
   ok(PG.checkMove('OP-3', c3).ok === true, '٧) من غير سعر مفيش منع'); }
