@@ -12030,8 +12030,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   if (!projects) { try { const d = await api('portal/projects'); projects = d.projects || []; PORTAL.projects = projects; } catch (e) { projects = []; } }
   const calcOpts = (hm.lists && hm.lists.calc_units) || [];
   // 2026-12-07 (قرار Main — 74450760): في الطلب 4 طرق دفع بس. «آجل» مش طريقة دفع — دي شرط سداد في بلوك الآجل للعميل الموثوق. قايمة الشركة (8) تفضل لشاشات الستاف زي ما هي.
-  const REQ_PAY_METHODS = ['نقدي', 'تحويل بنكي', 'إنستاباي', 'إيزي كاش'];
-  const pmOpts = REQ_PAY_METHODS; const ttOpts = TRUCK_TYPES();
+  // PAY-METHODS-FROM-SERVER (2026-12-22): القايمة من السيرفر (PORTAL.home.lists.payment_methods) — مش مكتوبة هنا.
+  // كانت ٤ قيم مكتوبة في الكود، فأي وسيلة دفع تتضاف من الإعدادات مكانت بتوصل للفورم.
+  // ولو السيرفر مابعتش القايمة، الفشل يبان للعميل — مش نستبدله بقايمة صامتة.
+  const pmOpts = PAY_METHODS();
+  const pmWarn = pmOpts.length ? null : h('div', { class: 'err', role: 'alert', style: 'margin:4px 0' }, 'وسائل الدفع مش واصلة من السيرفر — أعد تحميل الصفحة، ولو المشكلة فضلت كلّم الدعم.');
+  const ttOpts = TRUCK_TYPES();
   const w = {}, err = h('div', { class: 'err' });
   const fld = (k, label, el, full, hint) => { w[k] = el; return h('div', { class: 'field' + (full ? ' full' : '') }, h('label', {}, label), el, hint ? h('small', { class: 'muted dz-hint' }, hint) : null); };
   const sel = (opts, ph) => h('select', {}, h('option', { value: '' }, ph || '—'), opts.map(o => h('option', { value: o }, o)));
@@ -12577,7 +12581,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const paneB = h('div', {},
     h('div', { class: 'dz-sec-h' }, '13. الدفع — 14. السداد'),
     h('div', { class: 'grid' },
-      fld('pay_method', 'طريقة الدفع', sel(pmOpts, '— اختار —')),
+      fld('pay_method', 'طريقة الدفع', h('div', {}, pmWarn, sel(pmOpts, '— اختار —'))),
       fld('pay_terms', 'ميعاد الدفع *', sel(['مقدم + الباقي عند التسليم', 'كامل عند التسليم', 'آجل بعدد أيام'], '— اختار —'), false, 'لازم تحدده قبل ما الطلب يروح للتسعير.'), advFld, credFld,
       payBlock),
     h('div', { class: 'dz-sec-h' }, '15. العطلة'),
