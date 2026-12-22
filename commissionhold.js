@@ -43,7 +43,7 @@ function row(opCode) {
   try {
     ensure();
     return D.db.prepare("SELECT * FROM commission_holds WHERE operation=?").get(String(opCode || '')) || null;
-  } catch (e) { return null; }
+  } catch (e) { throw new Error('commissionhold: قراءة حجز العمولة فشلت — null معناها «مفيش حجز» وده مش صحيح: ' + ((e && e.message) || e)); }
 }
 
 // بيفتح حجز للعمولة على النقلة. idempotent: لو مفتوح مابيغيّرش المبلغ المستحق.
