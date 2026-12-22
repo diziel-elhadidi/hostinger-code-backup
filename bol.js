@@ -615,10 +615,10 @@ function declaredValueGateOn() {
 }
 // قرار محمد 2026-12-15: لا تحميل بدون توقيع السائق على إقرار التضامن — والبوابة مقفولة افتراضيًا
 // لحد ما شاشة التحميل تطلب التوقيع، والفتح بإعداد bol_driver_joint_sig_gate.
+// 2026-12-22 (قرار محمد): الغياب = البوابة شغالة (منع)، والقيمة بتتقرا boolean مش نص.
+// قبل كده: المفتاح مش موجود على برود → false → البوابة مطفية → مرحلة التحميل بتتسجل قبل أي بوليصة.
 function jointSigGateOn() {
-  try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_driver_joint_sig_gate'").get(); if (!r) return false;
-    let v = r.v; try { v = JSON.parse(v); } catch (e) {}
-    return v === 'on' || v === true || v === 1; } catch (e) { return false; }
+  try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_driver_joint_sig_gate'").get(); return require('./warngate').flag(r ? r.v : null, true); } catch (e) { return true; }
 }
 
 // بند 508 (قرار محمد): تأمين المسؤولية المهنية للوسيط — رقم الوثيقة وشركتها وسريانها من الإعدادات.

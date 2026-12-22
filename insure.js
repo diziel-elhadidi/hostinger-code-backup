@@ -96,10 +96,10 @@ function policyReport() {
   } };
 }
 // مفتاح القفل: مقفول افتراضيًا (قرار محمد ١٨ ديسمبر) — يتفتح بـsettings.insure_policy_gate = 'on' لما البيانات تكتمل.
+// 2026-12-22 (قرار محمد): الغياب = البوابة شغالة (منع) — البوليصة ماتطلعش من غير رقم وثيقة تأمين الناقل.
+// والقيمة بتتقرا boolean مش نص («true»/true/«on» شغالة · «false»/false/«off» مطفية).
 function policyGateOn() {
-  try { const r = D.db.prepare("SELECT v FROM settings WHERE k='insure_policy_gate'").get(); if (!r) return false;
-    let v = r.v; try { v = JSON.parse(v); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
-    return v === 'on' || v === true || v === 1 || v === '1' || v === 'true'; } catch (e) { return false; }
+  try { const r = D.db.prepare("SELECT v FROM settings WHERE k='insure_policy_gate'").get(); return require('./warngate').flag(r ? r.v : null, true); } catch (e) { return true; }
 }
 
 // ================= UJ-IN-05: تجديد تلقائي للتأمين =================
