@@ -12037,11 +12037,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const maxLoad = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal' });
   const tripDays = h('input', { type: 'number', min: 1, step: 1, inputmode: 'numeric', placeholder: 'مثال: 2' });   // 2026-12-06 (تليجرام 67385248): مدة الرحلة
   const detLoad = sel(['نعم', 'لا'], '— اختار —'), detUnload = sel(['نعم', 'لا'], '— اختار —');
-  let priceState = '', priceHint = null, hintTried = false;
+  let priceState = '', priceHint = null, hintTried = false, priceRange = null;   // UI-011: النطاق لما spread>0
   const counterIn = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'اكتب السعر الذي تقترحه', style: 'margin-top:8px' });
   const priceMsg = h('div', { class: 'muted', style: 'font-size:13px;line-height:1.6' }, 'نجهّز السعر الاسترشادي…');
   const priceBtns = [['accepted', 'أوافق على السعر *'], ['counter', 'أقترح سعر'], ['needs_quotes', 'أطلب تسعير من الوكلاء']].map(([k, l]) => { const b = h('button', { type: 'button', class: 'btn ghost sm', 'aria-pressed': 'false', onclick: () => { priceState = k; paintPrice(); try { err.textContent = ''; } catch (e) {} } }, l); b.dataset.k = k; return b; });
   const paintPrice = () => {
+    try { if (priceBtns[0]) priceBtns[0].textContent = priceRange ? 'أوافق على النطاق *' : 'أوافق على السعر *'; } catch (e) {}   // UI-011
     priceBtns.forEach(b => { const on = b.dataset.k === priceState; b.className = 'btn sm' + (on ? ' gold' : ' ghost'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.disabled = false; });
     counterIn.style.display = priceState === 'counter' ? '' : 'none';
   };
@@ -12056,7 +12057,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       const qb = { from: f0, to: t0, tons: tv, choices }; if (road && road.kind === 'road') qb.km = road.km;   // المسافة بالطريق من النقطتين هي اللي بتتسعّر
       const q = await api('pricing/quote', { method: 'POST', body: qb });
       if (q.on_request) { priceMsg.textContent = q.note || 'السعر بيتحدد بعد معاينة الحمولة والطريق.'; }
-      else if (q.price != null) { priceHint = +q.price; priceMsg.textContent = 'السعر الاسترشادي قبل الضريبة: ' + fmtNum(priceHint) + ' جنيه' + (qb.km ? ' (محسوب على ' + fmtNum(qb.km) + ' كم بالطريق)' : ' (من غير مسافة الطريق — تقدير بالأسماء)') + ' — تقريبي، والسعر النهائي بعد المراجعة.'; }
+      else if (q.price != null) { priceHint = +q.price; priceRange = (q.low != null && q.high != null && +q.high > +q.low) ? [+q.low, +q.high] : null;   // UI-011: السيرفر بيرجّع low/high لما spread>0
+        priceMsg.textContent = priceRange ? ('السعر الاسترشادي قبل الضريبة: من ' + fmtNum(priceRange[0]) + ' إلى ' + fmtNum(priceRange[1]) + ' جنيه') : ('السعر الاسترشادي قبل الضريبة: ' + fmtNum(priceHint) + ' جنيه') + (qb.km ? ' (محسوب على ' + fmtNum(qb.km) + ' كم بالطريق)' : ' (من غير مسافة الطريق — تقدير بالأسماء)') + ' — تقريبي، والسعر النهائي بعد المراجعة.'; }
       else { priceMsg.textContent = 'السعر يظهر بعد المراجعة.'; }
     } catch (e) { priceMsg.textContent = 'تعذر جلب السعر الاسترشادي: ' + String((e && e.message) || 'خطأ غير معروف') + ' — تقدر توافق على السعر وتكمل، أو اضغط «تحديث السعر» لإعادة المحاولة.'; hintTried = false; } paintPrice();
   };
@@ -15441,9 +15443,10 @@ function portalShell(cur, ...body) {
     annBar(),
     h('header', { class: 'dz-top' }, h('div', { class: 'dz-brandline' }, brandLogo('#/home'), hm ? h('a', { class: 'dz-org', href: '#/home', title: 'الرئيسية' }, hm.party.name) : null, hm && hm.roles && hm.roles.length > 1 ? h('a', { class: 'badge dz-rolechip', href: '#/roles', title: 'الدور النشط والصلاحيات', style: 'margin-inline-start:8px' }, ((hm.role_label && hm.role_label.ar) ? tr(hm.role_label.ar) : '') + ' · ' + hm.roles.length + ' أدوار') : null), h('span', { class: 'sp' }), isClient ? null : h('button', { type: 'button', class: 'btn ghost sm dz-guide-hbtn', onclick: () => guideOpen() }, icon(IC.doc, 16), h('span', { class: 'g-lbl' }, 'دليل الخطوات')), h('button', { type: 'button', class: 'btn ghost sm asst-hbtn', title: 'المساعد', 'aria-label': 'المساعد', onclick: () => assistToggle() }, '💬'), ntfBell(), isClient ? null : prefsBar('compact'), h('a', { class: 'dz-me', href: '#/me', title: 'حسابي', onclick: isClient ? (e) => { e.preventDefault(); clientQuick(); } : null }, h('span', {}, name, h('small', {}, hm ? `${KIND_LBL[hm.kind]} • ${hm.party.code}` : '')), h('u', {}, String((isClient && hm && hm.party.name) ? hm.party.name : (name || '?')).trim().charAt(0))), isClient ? h('button', { type: 'button', class: 'btn ghost sm dz-ham', title: 'القائمة', 'aria-label': 'القائمة', onclick: () => clientMenu() }, icon(IC.menu, 20)) : null,),
     h('div', { class: 'dz-wrap' },
+      // UI-010 (2026-12-22): شريط جانبي واحد بس — الجريد عمودين (236px + الباقي)، فشريط تاني
+      // بينزل بالمحتوى لعمود 236px تحت ويبوّظ كل شاشات الديسكتوب. رابط «الأدوار» اندمج في الأول.
       // بند ٥٢٩: «حسابي» (وكشف الحساب معاها) عنصر مستقل بعد <hr>، منفصل عن قايمة الأقسام (items) فوق
-      h('aside', { class: 'dz-rail' }, items.map(link), isClient ? null : link(['guide', 'دليل الاستخدام', 'doc']), h('hr'), null, acctItem ? link(acctItem) : null, wa ? h('a', { href: waLink(wa, `استفسار - ${name}${hm ? ' (' + hm.party.code + ')' : ''}: `), target: '_blank', rel: 'noopener' }, icon(IC.phone, 21), h('span', {}, 'واتساب الشركة')) : null, link(['me', 'حسابي وخروج', 'user'])),
-      h('aside', { class: 'dz-rail' }, items.map(link), link(['roles', 'الأدوار والصلاحيات', 'user']), isClient ? null : link(['guide', 'دليل الاستخدام', 'doc']), h('hr'), null, wa ? h('a', { href: waLink(wa, `استفسار - ${name}${hm ? ' (' + hm.party.code + ')' : ''}: `), target: '_blank', rel: 'noopener' }, icon(IC.phone, 21), h('span', {}, 'واتساب الشركة')) : null, link(['me', 'حسابي وخروج', 'user'])),
+      h('aside', { class: 'dz-rail' }, items.map(link), (hm && Array.isArray(hm.roles) && hm.roles.length > 1) ? link(['roles', 'الأدوار والصلاحيات', 'user']) : null, isClient ? null : link(['guide', 'دليل الاستخدام', 'doc']), h('hr'), null, acctItem ? link(acctItem) : null, wa ? h('a', { href: waLink(wa, `استفسار - ${name}${hm ? ' (' + hm.party.code + ')' : ''}: `), target: '_blank', rel: 'noopener' }, icon(IC.phone, 21), h('span', {}, 'واتساب الشركة')) : null, link(['me', 'حسابي وخروج', 'user'])),
       h('main', { class: 'dz-main p-main', id: 'pmain' }, body)),
     isClient
       ? h('nav', { class: 'dz-tabs dz-tabs4', 'aria-label': 'التنقل الرئيسي' }, [['home', 'الطلبات', 'req', hm && hm.summary.requests_active], ['trips', 'الرحلات', 'doc', hm && hm.summary.active], ['bols', 'البوالص', 'bol', hm && hm.summary.bols_pending], ['projects', 'المشاريع', 'proj']].map(link))
