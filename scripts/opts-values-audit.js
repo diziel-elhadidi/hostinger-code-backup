@@ -23,14 +23,7 @@ const quiet = args.includes('--quiet');
 // استثناءات معروفة: كل واحدة لازم تكون مكتوبة بالاسم والسبب، وأي حاجة جديدة برّاها = فشل.
 // شكل السجل: { entity, key, file, value, reason }
 const EXCEPTIONS = [
-  { entity: 'operations', key: 'status', file: 'pflow.js', value: 'مرفوضة من المورد',
-    reason: 'رفض المورد للنقلة بيكتب حالة مش في قايمة operations.status — محتاج قرار: تتضاف للقايمة ولا تتحول لحالة موجودة (ملغاة) والسبب في حقل السبب' },
-  { entity: 'tasks', key: 'status', file: 'aiclose.js', value: 'منفذ',
-    reason: 'db.js:703 بيحوّل «منفذ» → «مكتملة» على D.insert/D.update بس؛ السطر ده SQL خام فبيعدّي التحويل وينزل «منفذ»' },
-  { entity: 'tasks', key: 'review_state', file: 'closeguard.js', value: 'مفتوح — مقفول من غير دليل',
-    reason: 'مراجعة المهمة بتتكتب بقيمة مش في قايمتها (لم تُراجع · اتمراجعت)' },
-  { entity: 'tasks', key: 'review_state', file: 'taskreview.js', value: 'متراجعتش',
-    reason: 'backfill بيكتب «متراجعتش» بدل القيمة القانونية «لم تُراجع»' },
+  // (فاضي: الأربعة اللي كانوا هنا اتصلحوا — pflow.js · aiclose.js · closeguard.js · taskreview.js)
 ];
 
 const M = require(path.join(ROOT, 'meta'));
