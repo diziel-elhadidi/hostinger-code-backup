@@ -58,8 +58,9 @@ t('دور مش معروف في partyroles = صفر صلاحيات (مش «عمي
 });
 t('دور معروف لسه شغال (مفيش انحدار): عميل ومورد ومالك', () => {
   ok(PR.permsFor('client', {}).request === true, 'العميل فقد الطلب');
-  ok(PR.permsFor('supplier', {}).fleet === true, 'المورد فقد الأسطول');
+  ok(PR.permsFor('supplier', { fleet: true }).fleet === true, 'المورد فقد الأسطول حتى بالمنح');
   ok(PR.permsFor('owner', {}).approve_shipment === true, 'المالك فقد الاعتماد');
+  ok(PR.permsFor('supplier', {}).fleet === false, 'الأسطول رجع افتراضي بعد PERMS-3');
 });
 t('حساب بوابة بلا طرف = صفر في البوابة كمان', () => {
   const u = mk('inv-orphan', 'portal', null);
