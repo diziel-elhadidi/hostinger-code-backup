@@ -746,7 +746,15 @@ function oneShipment(u, code) {
     const _agreed = (o.client_price != null ? +o.client_price : (o.price != null ? +o.price : null));
     const _final = (o.cinv != null ? +o.cinv : null);
     const _delta = (_agreed != null && _final != null) ? K.round2(_final - _agreed) : null;
+    // UJ-CLOSE-05-1-FACTS: العميل بيوافق على الإقفال من غير ما يشوف الشرطين اللي البوابة بتقيسهم.
+    // الحقيقتين موجودين في السيرفر ومستخدمين في المنع (stages.deliveryProofOk · ownerlock) — بنبعتهما للعميل.
+    let _pod = { ok: false, via: null, why: null }, _own = { locked: false, amount: null };
+    try { const _dp = require('./stages').deliveryProofOk(o.code); _pod = { ok: !!_dp.ok, via: _dp.via || null, why: _dp.why || null }; } catch (e) { _pod = { ok: false, via: null, why: null, error: true }; }
+    try { const _OL = require('./ownerlock'); _own = { locked: !!_OL.isLocked(o.code), amount: _OL.amountOf(o.code) }; } catch (e) { _own = { locked: false, amount: null, error: true }; }
     s.close = {
+      code: o.code,
+      pod: _pod,
+      owner: _own,
       need: _need,
       decided: _dec || null,
       decided_at: o.settle_client_at || null,

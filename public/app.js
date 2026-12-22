@@ -11482,6 +11482,20 @@ function portalTripActions(s) {
 }
 // UJ-CLOSE-05 + UJ-CLOSE-05-1 (2026-12-22): شاشة موافقة الإقفال للعميل.
 // قبل كده العميل كان بيشوف «تم التسليم» وبس: مفيش بنود إقفال ولا فرق ولا مستندات، والراوت موجود من غير واجهة بتناديه.
+// UJ-CLOSE-05-1-FACTS: الحقائق الخمسة اللي العميل محتاجها قبل ما يوافق — واللي مش موجود يبان «غير متاح» مش فاضي.
+function closeFacts(c, s, mny) {
+  const d = c.diff || {};
+  const val = (v, f) => (v == null || v === '') ? 'غير متاح' : (f ? f(v) : String(v));
+  const pod = c.pod || {};
+  const own = c.owner || {};
+  return h('div', { class: 'info', style: 'margin-top:8px' },
+    h('div', {}, h('span', {}, 'النقلة'), val(c.code || (s && s.code))),
+    h('div', {}, h('span', {}, 'المتفق عليه'), val(d.agreed, mny)),
+    h('div', {}, h('span', {}, 'المستحق النهائي (اللي عليه)'), val(d.final, mny)),
+    h('div', {}, h('span', {}, 'الفرق'), val(d.delta, mny)),
+    h('div', {}, h('span', {}, 'إثبات التسليم'), pod.ok === true ? ('موجود' + (pod.via === 'pod' ? ' — مستند POD' : pod.via === 'bol' ? ' — بوليصة موقّعة' : '')) : 'غير متاح'),
+    h('div', {}, h('span', {}, 'حق صاحب العربية'), own.locked === true ? ('محجوز' + (own.amount != null ? ' — ' + mny(own.amount) : '')) : 'غير محجوز'));
+}
 function closeBox(s) {
   const c = s.close; if (!c) return null;
   const mny = (v) => pMoney(v, s.currency);
@@ -11494,6 +11508,7 @@ function closeBox(s) {
     d.agreed != null ? h('div', {}, h('span', {}, 'المتفق عليه'), mny(d.agreed)) : null,
     d.final != null ? h('div', {}, h('span', {}, 'المستحق النهائي'), mny(d.final)) : null,
     d.delta != null ? h('div', {}, h('span', {}, 'الفرق'), h('b', { style: 'color:' + (Math.abs(d.delta) < 0.01 ? '#1a1a1a' : (d.delta > 0 ? '#B03A2E' : '#1E8449')) }, (d.delta > 0 ? '+' : '') + mny(d.delta))) : null) : null;
+  const factsBox = closeFacts(c, s, mny);
   const docs = c.docs || {};
   const docsBox = (docs.required || []).length ? h('div', { style: 'margin-top:8px' }, h('b', {}, 'المستندات'),
     h('div', { class: 'muted' }, (docs.required || []).map(nm => ((docs.missing || []).indexOf(nm) >= 0 ? '✗ ' : '✓ ') + nm).join(' · '))) : null;
@@ -11514,7 +11529,7 @@ function closeBox(s) {
     h('h4', {}, 'إقفال الرحلة' + (c.need ? ' — موافقتك مطلوبة' : '')),
     h('span', { class: 'badge', style: 'background:' + tone }, c.state || ''),
     h('p', { class: 'muted', style: 'margin:8px 0' }, txt),
-    items, diffBox, docsBox,
+    factsBox, items, diffBox, docsBox,
     c.need ? h('div', { class: 'dz-acts', style: 'margin-top:10px' },
       h('button', { class: 'btn gold', onclick: () => go(true) }, 'موافق على الإقفال'),
       h('button', { class: 'btn ghost', onclick: () => go(false) }, 'اعتراض')) : null);
