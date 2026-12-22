@@ -4154,7 +4154,7 @@ function serveStatic(req, res, url) {
   // بند 169: صفحة الشروط الحقيقية (public/terms.html) بدل الصفحة المولّدة للـSEO —
   // والـnoindex مقصود لحد مراجعة المحامي المصري للنص (إصدار ٢).
   // FND-04 (2026-12-22): صفحة الشروط كانت بتتبعت خام، فـ__ADDR__ كان بيظهر حرفيًا في الفوتر.
-  const addrFill = (htm) => { try { const addr = String((D.getSettings() || {}).company_address || '').trim(); if (addr) return String(htm).replace(/__ADDR_BLOCK_OPEN__/g, '').replace(/__ADDR_BLOCK_CLOSE__/g, '').replace(/__ADDR__/g, addr); return String(htm).replace(/__ADDR_BLOCK_OPEN__[\s\S]*?__ADDR_BLOCK_CLOSE__/g, '').replace(/__ADDR__/g, ''); } catch (e) { return htm; } };
+  const addrFill = (htm) => { try { const addr = String((D.getSettings() || {}).company_address || '').trim(); if (addr) return String(htm).replace(/__ADDR_BLOCK_OPEN__/g, '').replace(/__ADDR_BLOCK_CLOSE__/g, '').replace(/__ADDR__/g, addr); return String(htm).replace(/__ADDR_BLOCK_OPEN__[\s\S]*?__ADDR_BLOCK_CLOSE__/g, '').replace(/\.\s*__ADDR__\./g, '.').replace(/__ADDR__/g, ''); } catch (e) { return htm; } };
   if (req.method === 'GET' && (pth === '/terms' || pth === '/terms/')) {
     const ft = path.join(__dirname, 'public', 'terms.html');
     if (fs.existsSync(ft)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' })); return res.end(addrFill(fs.readFileSync(ft, 'utf8'))); }
