@@ -11345,11 +11345,15 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const typeBox = h('div', { class: 'typebox' });
   const paintTypeBox = () => {
     const tf = TYPE_FIELDS(tDescSel && tDescSel.value);
+    // UJ-FORM-01 (2026-12-22): إعادة الرسم كانت بتمسح اللي المستخدم كتبه — نوع الشاحنة بيطلق input في كل حرف
+    // وده كان بيعيد بناء الصندوق من الأول. بنحفظ القيم قبل المسح ونرجّعها للحقول اللي لسه موجودة.
+    const keep = {}; Object.keys(tfIn).forEach((k) => { try { const v = tfIn[k] && tfIn[k].value; if (v != null && String(v) !== '') keep[k] = v; } catch (e) { } });
     typeBox.replaceChildren();
     if (!tf.length) { typeBox.style.display = 'none'; return; }
     typeBox.style.display = '';
     const rows = tf.map((f) => {
       const el = f.sel ? sel(f.sel, '— اختار —') : h('input', { placeholder: f.ph || '', inputmode: f.num ? 'decimal' : undefined });
+      if (keep[f.k] != null) el.value = keep[f.k];
       tfIn[f.k] = el;
       return fld('tf_' + f.k, f.l, el);
     });
