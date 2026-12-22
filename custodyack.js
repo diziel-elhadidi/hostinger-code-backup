@@ -29,8 +29,23 @@ function state(o) {
   const client = ackOf(o, 'client'), driver = ackOf(o, 'driver');
   return { required: custodyRequired(o), client: client || null, driver: driver || null, client_ok: !!client, driver_ok: !!driver, both: !!(client && driver), delegations: delegations(o) };
 }
-function bothOk(o) { const s = state(o); return !s.required || s.both; }
-function missingSide(o) { const s = state(o); if (!s.client_ok && !s.driver_ok) return 'الطرفين'; if (!s.client_ok) return 'العميل'; if (!s.driver_ok) return 'السواق'; return ''; }
+// UJ-EXP-01-7 (2026-12-22): مصدر الحقيقة للبوابة هو custodyflow (هو اللي بوابة التحرك وشاشة العميل بيقروا منه).
+// قبل كده الدالة دي كانت بتقرا أعمدة custodyack لوحدها، فإقرار العميل اللي بيتسجل من portal.js
+// (custodyflow.recordClientAck) ماكانش بيوصلها، والنقلة كانت بتقف «الناقص: العميل» للأبد.
+function _cfGate(o) { try { const g = require('./custodyflow').gate(String((o && o.code) || '')); return g && g.conditions ? g : null; } catch (e) { return null; } }
+function bothOk(o) { const g = _cfGate(o); if (g) return !!g.ok; const s = state(o); return !s.required || s.both; }
+function missingSide(o) {
+  const g = _cfGate(o);
+  if (g) {
+    if (g.ok) return '';
+    const miss = (g.conditions || []).filter((c) => !c.ok).map((c) => c.no);
+    if (miss.includes(3) && miss.includes(5)) return 'الطرفين';
+    if (miss.includes(5)) return 'العميل';
+    if (miss.includes(3)) return 'السواق';
+    return (g.blocked || []).join('، ');
+  }
+  const s = state(o); if (!s.client_ok && !s.driver_ok) return 'الطرفين'; if (!s.client_ok) return 'العميل'; if (!s.driver_ok) return 'السواق'; return '';
+}
 
 // العميل صاحب النقلة؟ (نفس منطق بوابة العميل)
 function clientOwns(u, o) { try { const K = require('./compute'); const c = K.computeAll(); const x = c.maps.ops.get(String(o.code)); return !!x && String(x.client || '') === String((u && u.party) || ''); } catch (e) { return false; } }
