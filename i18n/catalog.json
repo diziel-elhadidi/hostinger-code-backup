@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95413,
+   "ui": 95462,
    "enum": 1
   },
   "counts": {
@@ -105180,6 +105180,251 @@
   "ui.95412": {
    "ar": "صرف أرباح",
    "en": "Paying the profits",
+   "src": "ui"
+  },
+  "ui.95413": {
+   "ar": "المقارنة على لحظة دخول الطلب — offers.date هو تاريخ النقلة ومش داخل أي حساب",
+   "en": "The comparison is at the moment the request came in — offers.date is the trip date and does not enter any calculation",
+   "src": "ui"
+  },
+  "ui.95414": {
+   "ar": "الأرقام من المهام والنقلات والمتابعات المسجلة على نفس المصادر اللي الشاشات بتقرا منها.",
+   "en": "The figures come from the tasks, trips and follow-ups recorded on the same sources the screens read from.",
+   "src": "ui"
+  },
+  "ui.95415": {
+   "ar": "التأكيد التاني لدور مالي معتمد بس.",
+   "en": "The second confirmation is for an approved financial role only.",
+   "src": "ui"
+  },
+  "ui.95416": {
+   "ar": "مراجعة اعتمادات متأخرة",
+   "en": "A review of late approvals",
+   "src": "ui"
+  },
+  "ui.95417": {
+   "ar": "اعتماد من محاسبين مستني مراجعتك (إجمالي",
+   "en": "Approvals from accountants waiting for your review (a total of",
+   "src": "ui"
+  },
+  "ui.95418": {
+   "ar": "جنيه) — من أكثر من",
+   "en": "EGP) — from more than",
+   "src": "ui"
+  },
+  "ui.95419": {
+   "ar": "يوم.",
+   "en": "days.",
+   "src": "ui"
+  },
+  "ui.95420": {
+   "ar": "مدير التشغيل",
+   "en": "The operations manager",
+   "src": "ui"
+  },
+  "ui.95421": {
+   "ar": "مدير الحسابات",
+   "en": "The accounts manager",
+   "src": "ui"
+  },
+  "ui.95422": {
+   "ar": "المدير المالي",
+   "en": "The financial manager",
+   "src": "ui"
+  },
+  "ui.95423": {
+   "ar": "هذه الخزنة متوقفة. اختر خزنة فعّالة.",
+   "en": "This treasury is stopped. Choose an active treasury.",
+   "src": "ui"
+  },
+  "ui.95424": {
+   "ar": "هذه الخزنة بعملة (${curOf(tr.currency)}) والحركة بعملة (${mc}). اختر خزنة بنفس العملة.",
+   "en": "This treasury is in a currency (${curOf(tr.currency)}) and the movement is in a currency (${mc}). Choose a treasury with the same currency.",
+   "src": "ui"
+  },
+  "ui.95425": {
+   "ar": "تحصيل من",
+   "en": "A collection from",
+   "src": "ui"
+  },
+  "ui.95426": {
+   "ar": "سداد لـ",
+   "en": "A payment to",
+   "src": "ui"
+  },
+  "ui.95427": {
+   "ar": "عهدة على النقلة",
+   "en": "A custody on the trip",
+   "src": "ui"
+  },
+  "ui.95428": {
+   "ar": "مقدم من العميل على النقلة",
+   "en": "A down payment from the customer on the trip",
+   "src": "ui"
+  },
+  "ui.95429": {
+   "ar": "مصروف:",
+   "en": "An expense:",
+   "src": "ui"
+  },
+  "ui.95430": {
+   "ar": "مدفوع للوكيل",
+   "en": "Paid to the agent",
+   "src": "ui"
+  },
+  "ui.95431": {
+   "ar": "صرف/تحويل إلى ${x.to_treasury}",
+   "en": "A payment/transfer to ${x.to_treasury}",
+   "src": "ui"
+  },
+  "ui.95432": {
+   "ar": "صرف/تحويل من ${x.from_treasury}",
+   "en": "A payment/transfer from ${x.from_treasury}",
+   "src": "ui"
+  },
+  "ui.95433": {
+   "ar": "لا بنود مطلوبة منك. الشاشة الكاملة للمالك، وبنودك تظهر في «مهامي».",
+   "en": "No items are required from you. The full screen is for the owner, and your items appear in «My tasks».",
+   "src": "ui"
+  },
+  "ui.95434": {
+   "ar": "أولويات الإشعار: {نوع الإشعار: urgent|normal|low} — مفيش أي حاجة اتغيرت.",
+   "en": "Notification priorities: {notification type: urgent|normal|low} — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.95435": {
+   "ar": "— المسموح urgent أو normal أو low. مفيش أي حاجة اتغيرت.",
+   "en": "— allowed urgent or normal or low. Nothing was changed.",
+   "src": "ui"
+  },
+  "ui.95436": {
+   "ar": "مواعيد الصمت: {from:\"HH:MM\", to:\"HH:MM\", tz:\"Africa/Cairo\"} — مفيش أي حاجة اتغيرت.",
+   "en": "Quiet hours: {from:\"HH:MM\", to:\"HH:MM\", tz:\"Africa/Cairo\"} — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.95437": {
+   "ar": "مواعيد الصمت: الساعة بصيغة 24 ساعة HH:MM (مثال 23:00). مفيش أي حاجة اتغيرت.",
+   "en": "Quiet hours: the time in the 24-hour HH:MM form (for example 23:00). Nothing was changed.",
+   "src": "ui"
+  },
+  "ui.95438": {
+   "ar": "مواعيد الصمت: لازم «من» و«إلى» الاتنين، أو الاتنين فاضيين عشان تقفل الميزة.",
+   "en": "Quiet hours: both «from» and «to» are required, or both empty to close the feature.",
+   "src": "ui"
+  },
+  "ui.95439": {
+   "ar": "مواعيد الصمت: «من» و«إلى» مش ممكن يكونوا نفس الوقت.",
+   "en": "Quiet hours: «from» and «to» cannot be the same time.",
+   "src": "ui"
+  },
+  "ui.95440": {
+   "ar": "إشعارات واتساب: {enabled, provider, endpoint, sender} — مفيش أي حاجة اتغيرت.",
+   "en": "WhatsApp notifications: {enabled, provider, endpoint, sender} — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.95441": {
+   "ar": "إشعارات واتساب: endpoint مطلوب قبل التفعيل — مفيش أي حاجة اتغيرت.",
+   "en": "WhatsApp notifications: endpoint is required before activating — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.95442": {
+   "ar": "إشعارات واتساب: endpoint لازم يكون https.",
+   "en": "WhatsApp notifications: endpoint must be https.",
+   "src": "ui"
+  },
+  "ui.95443": {
+   "ar": "إشعارات واتساب: provider المسموح meta أو generic.",
+   "en": "WhatsApp notifications: the allowed provider is meta or generic.",
+   "src": "ui"
+  },
+  "ui.95444": {
+   "ar": "مفيش إشعار محدد",
+   "en": "No notification is determined",
+   "src": "ui"
+  },
+  "ui.95445": {
+   "ar": "إشعار تجربة",
+   "en": "A test notification",
+   "src": "ui"
+  },
+  "ui.95446": {
+   "ar": "الإشعارات تعمل على هذا الجهاز.",
+   "en": "Notifications work on this device.",
+   "src": "ui"
+  },
+  "ui.95447": {
+   "ar": "الرحلة ${code} (${o.from_place || ''} ← ${o.to_place || ''}): ${m[1]}.",
+   "en": "The trip ${code} (${o.from_place || ''} ← ${o.to_place || ''}): ${m[1]}.",
+   "src": "ui"
+  },
+  "ui.95448": {
+   "ar": "النقلة ${code}${from ? ' من ' + from : ''}${to ? ' إلى ' + to : ''}${day ? ' — ' + day : ''}. افتح التطبيق للتفاصيل.",
+   "en": "The trip ${code}${from ? ' from ' + from : ''}${to ? ' to ' + to : ''}${day ? ' — ' + day : ''}. Open the app for the details.",
+   "src": "ui"
+  },
+  "ui.95449": {
+   "ar": "دفعة ${isIn ? 'تحصيل' : 'سداد'} جديدة على القيد ${code}. افتح كشف حسابك للتفاصيل.",
+   "en": "A new ${isIn ? 'collection' : 'payment'} on the entry ${code}. Open your account statement for the details.",
+   "src": "ui"
+  },
+  "ui.95450": {
+   "ar": "اتكلّفت بمهمة جديدة",
+   "en": "You were assigned a new task",
+   "src": "ui"
+  },
+  "ui.95451": {
+   "ar": "${t} — مهمة ${code}. افتح المهام وشوف التفاصيل والموعد.",
+   "en": "${t} — the task ${code}. Open the tasks and see the details and the time.",
+   "src": "ui"
+  },
+  "ui.95452": {
+   "ar": "اتضاف مستخدم (${row.username}) بدور ${row.role}.",
+   "en": "A user (${row.username}) was added with the role ${row.role}.",
+   "src": "ui"
+  },
+  "ui.95453": {
+   "ar": "شاحنة جديدة",
+   "en": "A new truck",
+   "src": "ui"
+  },
+  "ui.95454": {
+   "ar": "اتضافت الشاحنة ${code}${plate ? ' (' + plate + ')' : ''}.",
+   "en": "The truck ${code}${plate ? ' (' + plate + ')' : ''} was added.",
+   "src": "ui"
+  },
+  "ui.95455": {
+   "ar": "نقلة جديدة بانتظار اعتمادك",
+   "en": "A new trip waiting for your approval",
+   "src": "ui"
+  },
+  "ui.95456": {
+   "ar": "مدير الأوبريشن أنشأ النقلة ${code}. محتاجة اعتماد المدير التنفيذي والأدمن.",
+   "en": "The operations manager created the trip ${code}. It needs the approval of the executive manager and the admin.",
+   "src": "ui"
+  },
+  "ui.95457": {
+   "ar": "نقلة بانتظار اعتمادك",
+   "en": "A trip waiting for your approval",
+   "src": "ui"
+  },
+  "ui.95458": {
+   "ar": "${code}: اتعتمدت من ${actor.name || actor.username}. فاضل اعتمادك.",
+   "en": "${code}: approved by ${actor.name || actor.username}. Your approval is left.",
+   "src": "ui"
+  },
+  "ui.95459": {
+   "ar": "${code}: ${ev === 'done' ? 'اكتمل اعتماد المدير التنفيذي والأدمن.' : 'رفضها ' + (actor.name || actor.username) + '.'}",
+   "en": "${code}: ${ev === 'done' ? 'The executive manager and the admin approval is complete.' : 'rejected by ' + (actor.name || actor.username) + '.'}",
+   "src": "ui"
+  },
+  "ui.95460": {
+   "ar": "القيد ${code}${row && row.type ? ' (' + row.type + ')' : ''} اتلغى. راجع سجل الحسابات.",
+   "en": "The entry ${code}${row && row.type ? ' (' + row.type + ')' : ''} was cancelled. Review the accounts log.",
+   "src": "ui"
+  },
+  "ui.95461": {
+   "ar": "النقلة ${code}: اتقفلت تسويتها. راجع كشف حسابك للتفاصيل.",
+   "en": "The trip ${code}: its settlement was closed. Review your account statement for the details.",
    "src": "ui"
   }
  }
