@@ -1448,7 +1448,8 @@ async function apiInner(req, res, url) {
   if (await require('./dash').route({ req, res, p, method, u: getUser(req), send, readBody, url, HttpErr })) return;   // 2026-12-11: داشبورد السجل (قراءة لكل ستاف + تعديل بمراجعة إجبارية في الـDB)
   if (await require('./offers-accept').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf, ip })) return;   // قبول/رفض طلبات الأوبريشن (PH-OPSQUEUE)
   if (await require('./fxcenter').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // مركز العملات: ٣ كتل + سعر إقفال (مواصفة معتمدة 2026-12-10)   // عدّاد وقايمة الدفعات المعلّقة
-  if (p[0] === 'version' && method === 'GET') return send(res, 200, { v: BUILD_SHA || assetV(), assets: assetV() });   // 2026-12-21 (أمر main): v بقى sha الجيت الحقيقي
+  // كاش النسخة: مفيش — أي تحقق نشر لازم يقرأ النسخة الحقيقية من العملية الشغالة (تقرير لوحة القناة ٢٢ ديسمبر)
+  if (p[0] === 'version' && method === 'GET') return send(res, 200, { v: BUILD_SHA || assetV(), assets: assetV() }, { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0', Pragma: 'no-cache', Expires: '0' });   // 2026-12-21 (أمر main): v بقى sha الجيت الحقيقي
   if (p[0] === 'pay-sched' && method === 'GET') {   // 2026-12-13: نداء عام يرجع نسب السداد الثلاثة فقط (لا إعداد آخر) — والصفحة تقرأ منه
     try { const PS = require('./paysched'); const q = PS.pcts(); res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Cache-Control', 'no-store'); return send(res, 200, { deposit: q[0], after_load: q[1], before_unload: q[2] }); } catch (e) { return send(res, 500, { error: 'pay_sched_unavailable' }); }
   }
