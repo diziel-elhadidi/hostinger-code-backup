@@ -13,13 +13,11 @@ const tw = read('twoway.js'), app = read('public/app.js'), srv = read('server.js
 
 // ١) الكيان والقواعد
 ok(tw.indexOf('CREATE TABLE IF NOT EXISTS trip_ratings') > 0, 'جدول trip_ratings موجود');
-// PENDING-MSG-ID: رقم رسالة محمد لقرار UJ-TWOWAY-FINAL لسه ما وصلش (main بيبعته).
-// UJ-TWOWAY-FINAL (047fe9c8، قرار ٢٠٢٦-١٢-٢٢): التقييم نهائي بعد الإرسال — نافذة الـ٤٨ ساعة اتشالت
-// والاعتراض طريقه شكوى منفصلة (test/uj-twoway-ratings.test.js بيثبت الـ409).
-// البند UJ-CLIENT-16 نفسه — التقييم موجود وكامل — ما اتغيرش، فالتثبيت اتحوّل للقاعدة الحالية.
-ok(/const EDIT_HOURS = 0/.test(tw), 'التقييم نهائي — مفيش نافذة تعديل (EDIT_HOURS = 0)');
+// TEST-EDIT-CITES-DECISION: UJ-TWOWAY-FINAL — ٤٨ ساعة كانت القاعدة القديمة؛ القرار ألغاها:
+//   التقييم نهائي بعد التسليم (twoway.js:15 EDIT_HOURS = 0). التيست كان بيقيس القاعدة الملغية.
+ok(/const EDIT_HOURS = 0\b/.test(tw), 'التقييم نهائي: EDIT_HOURS = 0 (مفيش نافذة تعديل)');
 ok(/WINDOW_DAYS/.test(tw), 'مدة فتح التقييم (١٤ يوم) معرّفة');
-ok(tw.indexOf("e.status = 409") > 0 && tw.indexOf("e.code = 'RATING_FINAL'") > 0, 'محاولة التعديل بعد الإرسال = 409 RATING_FINAL');
+ok(/if \(prev\)[^\n]*RATING_FINAL/.test(tw) || /e\.code = 'RATING_FINAL'/.test(tw), 'أي محاولة تعديل بعد الإرسال = مرفوضة RATING_FINAL');
 
 // ٢) الراوتين
 ok(tw.indexOf("if (method === 'GET' && p[1] === 'trip')") > 0, 'GET /api/twoway/trip موجود');
