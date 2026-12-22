@@ -7,13 +7,24 @@ const M = require('./meta');
 // يقول مين عمل الحذف/التعديل بدل system:sql المجهول. فاضي = السلوك القديم زي ما هو.
 const ACTOR = (process.env.DZ_ACTOR || '').trim();
 
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-// حارس 2026-12-12 (أمر main): قاعدة بيانات تحت /tmp = رفض صريح بدل قاعدة ظل صامتة.
-// حارس 2026-12-12 (أمر main): قاعدة بيانات تحت /tmp = رفض صريح بدل قاعدة ظل صامتة.
+// 2026-12-22 (أمر main): التيست اللي مبيحطش DATA_DIR ميعملش قاعدة جوه شجرة الكود —
+// ياخد مجلد معزول تحت /tmp (dz-test-*). برود والتيست المنشور بيحطوا DATA_DIR بنفسهم فمش متأثرين.
+const _osT = require('node:os');
+const _isTestTree = /\/domains\/test\.diziel\.app\//.test(__dirname + '/') || fs.existsSync(path.join(__dirname, '.dz-test-env'));
+const DATA_DIR = process.env.DATA_DIR || (_isTestTree
+  ? path.join(_osT.tmpdir(), 'dz-test-' + path.basename(__dirname) + '-' + process.pid)
+  : path.join(__dirname, 'data'));
+// 2026-12-22 (أمر main): تيست محتاج المخطط الحقيقي ياخده من القالب المنضّف (مخطط 548 جدول، بدون صفوف) — مش من schema.sql الناقص.
+const _TPL = process.env.DZ_SCHEMA_TEMPLATE || '/tmp/dz-schema-template.db';
+if (_isTestTree && !fs.existsSync(path.join(DATA_DIR, 'app.db')) && fs.existsSync(_TPL)) {
+  try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.copyFileSync(_TPL, path.join(DATA_DIR, 'app.db')); } catch (e) { try { console.error('schema template copy failed: ' + e.message); } catch (x) {} }
+}
+// حارس 2026-12-22 (أمر main): /tmp مسموح (معزول)؛ الممنوع هو DATA_DIR جوه شجرة برود من كود مش برود.
+// حارس 2026-12-22 (أمر main): /tmp مسموح (معزول)؛ الممنوع هو DATA_DIR جوه شجرة برود من كود مش برود.
 // استثناء 2026-12-18 (أمر main): الـCI بس — الشرطين في ops/tmpguard.js (كود تحت /home/runner/work + بيانات جوه RUNNER_TEMP).
 const { tmpRefusedByGuard } = require('./ops/tmpguard');
 if (tmpRefusedByGuard(DATA_DIR, __dirname)) {
-  throw new Error('DATA_DIR under /tmp refused: ' + DATA_DIR + ' — pass DATA_DIR outside /tmp explicitly');
+  throw new Error('DATA_DIR inside a prod tree refused: ' + DATA_DIR + ' — tests must not point at prod data (/tmp is fine)');
 }
 fs.mkdirSync(DATA_DIR, { recursive: true });
 // حارس الفصل بين تيست وبرود: يشوف مكان الكود + مكان البيانات + ختم القاعدة قبل أي شغل. أي خلط = منع التشغيل.

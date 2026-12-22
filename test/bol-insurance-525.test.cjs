@@ -27,6 +27,8 @@ function makeStmt(sql) {
 }
 const fakeHandle = { prepare: (sql) => makeStmt(sql), exec: () => {}, pragma: () => [], transaction: (fn) => fn };
 const fakeDb = {
+  // 2026-12-22: bol.js بينادي db.isTestVal — البديل المحلي لازم يطابقه وإلا التيست بيكراش
+  isTestVal: (v) => v === true || Number(v) === 1,
   db: fakeHandle, noTest: () => '', getSettings: () => ({}), audit: () => {}, now: () => '2026-12-18T00:00:00.000Z',
   bump: () => {}, tx: (fn) => fn(), setSetting: () => {}, getRow: () => null, update: () => ({}), insert: () => 0, del: () => 0,
 };

@@ -50,12 +50,17 @@ function norm(s) {
 }
 
 function realDir(p) { try { return fs.realpathSync(p); } catch (e) { return path.resolve(p); } }
+// 2026-12-22 (أمر main): أي DATA_DIR تحت os.tmpdir() = معزول وآمن → بيتعامل كـdrill، والكتابة على برود تفضل ممنوعة.
+function isTmpIsolated(p) {
+  try { const t = realDir(os.tmpdir()); const r = realDir(p); return r === t || r.startsWith(t + '/'); } catch (e) { return false; }
+}
 
 function envOfPath(p) {
   const r = realDir(p);
   for (const [env, root] of Object.entries(ROOTS)) {
     if (r === realDir(root)) return env;
   }
+  if (isTmpIsolated(r)) return 'drill';
   if (isDrillDir(r)) return 'drill';
   return null;
 }
@@ -64,7 +69,7 @@ function envOfPath(p) {
 function drillActive() {
   if (process.env.DIZIEL_DRILL === '1') return true;
   const d = process.env.DATA_DIR ? realDir(process.env.DATA_DIR) : '';
-  return !!d && isDrillDir(d);
+  return !!d && (isDrillDir(d) || isTmpIsolated(d));
 }
 
 // أي كتابة على برود من عملية تدريب = رفض. القراءة مسموحة (التدريب بيسترجع من نسخة برود).
