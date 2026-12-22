@@ -4941,6 +4941,26 @@ async function handle(req, res) {
 }
 const server = http.createServer(handle);
 let _bgStarted = false;   // D38-fix: التعريف قبل أي نداء (كان بيوقع التشغيل المباشر)
+// 2026-12-22 (أداء أول طلب): التسخين كان جوه `if (require.main === module)` — وعلى Hostinger المدخل هو
+// hostinger-test.js، يعني require.main مش الملف ده، فالتسخين **عمره ما اشتغل على برود**:
+// أول طلب بيدفع تحميل ٣٠ موديول + computeAll (كل جداول النظام في الذاكرة). نفس عيب collect.start الميت.
+// دلوقتي التسخين دالة على مستوى الموديول، بتتنفذ مع تحميل السيرفر زي startBackground بالظبط.
+let _warmStarted = false;
+function warmStart() {
+  if (_warmStarted || process.env.DZ_NO_MODULE_WARM === '1') return; _warmStarted = true;
+  global.__dzWarm = { scheduled: true, at: Date.now() };
+  setTimeout(() => {
+    const t0 = Date.now(); const mods = ['compute', 'kpi', 'statements', 'axleload', 'invoices', 'offers', 'operations', 'tasks',
+      'documents', 'health', 'guide', 'capacity', 'csdesk', 'sop', 'collect', 'deficit', 'appapi', 'agent', 'notify',
+      'activity', 'followups', 'moneydocs', 'parties', 'trucks', 'drivers', 'leads', 'ledger', 'expenses', 'employees', 'demo'];
+    let ok = 0; for (const m of mods) { try { require('./' + m); ok++; } catch (e) { } }
+    const tC = Date.now(); try { K.computeAll(); } catch (e) { }
+    global.__dzWarm = { scheduled: true, modules: ok, total: mods.length, computeAllMs: Date.now() - tC, totalMs: Date.now() - t0, at: Date.now() };
+    try { console.log('[warmup] modules ' + ok + '/' + mods.length + ' · computeAll · ' + (Date.now() - t0) + 'ms'); } catch (e) { }
+  }, 1200).unref();
+  { let warmV = 0; const warm = () => { try { const v = D.getVersion(); if (v !== warmV) { K.computeAll(); warmV = v; } } catch (e) { /* التسخين اختياري */ } }; setTimeout(zprewarm, 200); setTimeout(warm, 1500).unref(); let lastV = -1, still = 0; setInterval(() => { try { const v = D.getVersion(); if (v !== lastV) { lastV = v; still = 0; return; } if (++still === 1 && v !== warmV) warm(); } catch {} }, 3000).unref(); }   // التسخين بعد ما التشغيل يهدى، ومش كل 5 ثواني أثناء الكتابة
+}
+
 if (require.main === module) {
   require('./procsafe').install({ dir: D.DATA_DIR });   // 2026-12-18: أي انقطاع يتسجل في api-errors.log قبل الخروج
   const pw = D.ensureAdmin(); require('./hr').backfill();   // لكل مستخدم موظف
@@ -4956,15 +4976,6 @@ if (require.main === module) {
   // ليه: أول /api/home بارد كان بيدفع ~9-12 ثانية، وأغلبها تحميل كسول لـ341 موديول جوه الطلب.
   // LiteSpeed بيعيد تشغيل التطبيق بعد 5 دقايق خمول، فالتكلفة دي كان أول مستخدم بيدفعها.
   // التسخين بعد listen؛ أي فشل في موديول مش بيوقف التشغيل ومش بيغيّر أي رقم.
-  if (process.env.DZ_NO_MODULE_WARM !== '1') setTimeout(() => {
-    const t0 = Date.now(); const mods = ['compute', 'kpi', 'statements', 'axleload', 'invoices', 'offers', 'operations', 'tasks',
-      'documents', 'health', 'guide', 'capacity', 'csdesk', 'sop', 'collect', 'deficit', 'appapi', 'agent', 'notify',
-      'activity', 'followups', 'moneydocs', 'parties', 'trucks', 'drivers', 'leads', 'ledger', 'expenses', 'employees', 'demo'];
-    let ok = 0; for (const m of mods) { try { require('./' + m); ok++; } catch (e) { } }
-    try { K.computeAll(); } catch (e) { }
-    try { console.log('[warmup] modules ' + ok + '/' + mods.length + ' · computeAll · ' + (Date.now() - t0) + 'ms'); } catch (e) { }
-  }, 1200).unref();
-  { let warmV = 0; const warm = () => { try { const v = D.getVersion(); if (v !== warmV) { K.computeAll(); warmV = v; } } catch (e) { /* التسخين اختياري */ } }; setTimeout(zprewarm, 200); setTimeout(warm, 1500).unref(); let lastV = -1, still = 0; setInterval(() => { try { const v = D.getVersion(); if (v !== lastV) { lastV = v; still = 0; return; } if (++still === 1 && v !== warmV) warm(); } catch {} }, 3000).unref(); }   // التسخين بعد ما التشغيل يهدى، ومش كل 5 ثواني أثناء الكتابة
   startBackground();   // تذكيرات النشاطات والأتمتة وبوتات تليجرام (الموردين، المستشار الشخصي، الشات الشخصي) كل دقيقة
   const stop = () => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000); }; process.on('SIGTERM', stop); process.on('SIGINT', stop);
 }
@@ -5036,6 +5047,7 @@ try { setInterval(() => { try { const _q = require('./quotaguard').tick(); if (_
   try { const _clm = () => { try { const r = require('./claimstore').alertOverdue(); if (r && r.alerted) log('claims deadline alerted ' + r.codes.join(',')); } catch (e) { log('claims sweep ERR ' + e.message); } }; setTimeout(_clm, 45000).unref(); setInterval(_clm, 1800000).unref(); log('claimstore: timer'); } catch (e) { log('claimstore ERR ' + e.message); }
   try { const _sos = () => { try { const r = require('./drvsos').sweep(); if (r.stage1.length || r.stage2.length || r.stale.length) log('sos sweep ' + JSON.stringify(r)); } catch (e) { log('sos sweep ERR ' + e.message); } }; setTimeout(_sos, 20000).unref(); setInterval(_sos, 60000).unref(); log('drvsos: timer'); } catch (e) { log('drvsos ERR ' + e.message); }
 }
+warmStart();   // تسخين الموديولات وcomputeAll — لكل مدخل، مش require.main بس
 if (process.env.DZ_STAGING_NO_JOBS !== '1') startBackground();
 module.exports = { server, wrongApp };   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
 
