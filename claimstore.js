@@ -117,11 +117,6 @@ function list(q) {
   let rows = D.db.prepare('SELECT * FROM claims ORDER BY id DESC LIMIT 300').all();
   if (o.status) rows = rows.filter((r) => r.status === o.status);
   if (o.incident) rows = rows.filter((r) => String(r.incident) === String(o.incident));
-  // UJ-PAY-08 (2026-12-22): فلتر الطرف والتاريخ (من/إلى) جنب الحالة — القايمة كانت بالحالة بس
-  const dayOf = (r) => String(r.date || r.created_at || '').slice(0, 10);
-  if (o.party) rows = rows.filter((r) => String(r.party || '') === String(o.party));
-  if (o.from) rows = rows.filter((r) => dayOf(r) && dayOf(r) >= String(o.from).slice(0, 10));
-  if (o.to) rows = rows.filter((r) => dayOf(r) && dayOf(r) <= String(o.to).slice(0, 10));
   return rows.map(view);
 }
 
@@ -201,7 +196,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (p[0] !== 'claims') return false;
   if (!u || !STAFF.includes(u.role)) throw forbid('ملف المطالبة للموظفين');
   ensure();
-  if (!p[1] && method === 'GET') return send(res, 200, { ok: true, claims: list((() => { const q = new URL(String(req.url || ''), 'http://x').searchParams; return { status: q.get('status'), party: q.get('party'), from: q.get('from'), to: q.get('to'), incident: q.get('incident') }; })()), due: dueList().length, overdue: overdue().length }), true;
+  if (!p[1] && method === 'GET') return send(res, 200, { ok: true, claims: list({ status: (req.url || '').includes('status=') ? decodeURIComponent(String(req.url).split('status=')[1].split('&')[0]) : null }), due: dueList().length, overdue: overdue().length }), true;
   if (p[1] === 'due' && method === 'GET') return send(res, 200, { ok: true, due: dueList(), overdue: overdue() }), true;
   if (p[1] === 'open' && method === 'POST') { const b = await readBody(req) || {}; if (!b.incident) throw bad('حدد الحادث'); return send(res, 200, open(b.incident, u, b)), true; }
   if (p[1] && !p[2] && method === 'GET') { const c = get(decodeURIComponent(p[1])); if (!c) throw nf('المطالبة غير موجودة'); return send(res, 200, { ok: true, claim: c }), true; }

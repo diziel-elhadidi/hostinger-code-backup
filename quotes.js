@@ -24,13 +24,13 @@ const PRICED = [ST.replied, ST.accepted, ST.lost];               // فيها س�
 const BASIS = ['للنقلة', 'للطن', 'للبالتة'];
 const VIA = ['تطبيق المورد', 'واتساب', 'أخرى'];   // UJ-PRICE-21 (2026-12-22): «مكالمة» اتشالت — تسجيل الرد الهاتفي من المسارات
 // فصل الأقسام: عروض أسعار الموردين شغل قسم التشغيل. الأوبريشن يطلب ويسجّل، ومدير التشغيل (أو الإدارة العليا) يقرر
-const REQUESTERS = ['admin', 'executive', 'sales', 'operations'];   // UJ-PRICE-09/10/12 (قرار محمد ٢٢ ديسمبر — أ): المبيعات كمان تجهّز وتنشر طلبات عروض الموردين
+const REQUESTERS = ['admin', 'executive', 'operations'];
 const canDecide = (u) => M.MANAGERS.includes(u.role) || (u.role === 'operations' && !!u.lead);
-const ENTER = ['admin', 'executive', 'operations'];   // UJ-PRICE-09/10/12 (أ): المبيعات تشوف وتجهّز بس — تسجيل رد المورد للأدمن والتنفيذي والتشغيل (قرار محمد)              // يسجّل رد المورد الذي جاءه على الواتساب أو بطريقة تانية (مفيش رد هاتفي — UJ-PRICE-21)
+const ENTER = ['admin', 'executive', 'operations'];              // يسجّل رد المورد الذي جاءه على الواتساب أو بطريقة تانية (مفيش رد هاتفي — UJ-PRICE-21)
 const seeS = (u) => M.FINANCE.includes(u.role) || u.role === 'operations';   // أسعار الموردين
 const seeC = (u) => M.FINANCE.includes(u.role) || u.role === 'sales';        // أسعار العملاء
 const seeAll = (u) => M.FINANCE.includes(u.role);                            // الاتنين والهامش
-const READERS = ['admin', 'executive', 'sales', 'operations'];   // UJ-PRICE-09/10/12 (قرار محمد ٢٢ ديسمبر — أ): التشغيل رجع يشوف ويجهّز. البوابة والعميل ممنوعين.
+const READERS = ['admin', 'executive', 'sales'];   // 7 ديسمبر: العمليات اتشالت من عروض أسعار الموردين
 const COVERED = 'اكتمل العدد المطلوب';
 const MAX_PUBLISH = 300;
 const OFFER_CLOSED = ['مرفوض', 'ملغي'];
@@ -504,4 +504,4 @@ function priceGuard(full, of0, S, bad) {
   if (Math.abs(total - ref) > Math.max(ref * 0.01, 100)) throw bad('الإجمالي غير مطابق للعرض: ' + shown + '. إن كان هذا الإجمالي فاكتب سعر الوحدة بدلًا منه.');
 }
 
-module.exports = { READERS, REQUESTERS, ENTER, applyReply, openAsksFor, responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };
+module.exports = { applyReply, openAsksFor, responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };

@@ -653,16 +653,7 @@ function computeAll(opts) {
 }
 
 // كشف الحساب بشكل الشيت المعتمد: سطر لكل نقلة بتفاصيلها، وسطر لكل دفعة، والرصيد = المطلوب سداده − الدفعات
-// UJ-PAY-07-3 (2026-12-22): فلتر الفترة لكشف الحساب — بيرجع الحركات داخل الفترة والرصيد الافتتاحي من قبلها
-function periodRows(rows, period) {
-  const from = String((period && period.from) || '').slice(0, 10);
-  const to = String((period && period.to) || '').slice(0, 10);
-  const day = (r) => String((r && r.date) || '').slice(0, 10);
-  const before = from ? rows.filter((r) => day(r) && day(r) < from) : [];
-  const inRange = rows.filter((r) => (!from || (day(r) && day(r) >= from)) && (!to || (day(r) && day(r) <= to)));
-  return { from: from || null, to: to || null, before, inRange };
-}
-function statement(code, curArg, period) {
+function statement(code, curArg) {
   const c = computeAll(); const p = c.maps.par.get(code); if (!p) return null; const isCl = String(p.type || _noteNoType(p)).startsWith('عميل');
   const cur = curArg && p._cur.has(curArg) ? curArg : BASE; const fig = p._cur.get(cur); const tcur = (o) => isCl ? o.c_cur : o.s_cur;   // كشف لكل عملة لوحدها
   const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; const val = isCl ? o.cinv : o.sinv;
@@ -704,14 +695,11 @@ function statement(code, curArg, period) {
     insLines.push(Object.assign({}, base, { code: o.code + '-INS', type: 'تأمين بضاعة', ins: true, qty: null, rate: 0, overnight: 0, detention: 0, det_days: null, road: 0, extra: 0, total: ip, vat: 0, custody: 0, office: 0, short: 0, invoice: insOK ? ip : null, hold: insOK ? null : ip, pending: !insOK, notes: `شركة التأمين: ${o.ins_company || 'غير محددة'}` + (insOK ? '' : ' • بانتظار اعتماد المحاسب القانوني (غير داخل في الرصيد)'), _id: base._id + 1e-9 }));
   }
   const rows = [...trips, ...insLines, ...wol, ...moves].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.kind === 'trip' ? 0 : 1) - (b.kind === 'trip' ? 0 : 1) || a._id - b._id);
-  const _pr = periodRows(rows, period);
-  let bal = round2(_pr.before.reduce((a, r) => a + N(r.invoice) - N(r.payment), 0)); const opening = bal;
-  const lines = _pr.inRange.map(r => { bal = round2(bal + N(r.invoice) - N(r.payment)); const { _id, ...x } = r; return Object.assign(x, { balance: bal }); });
+  let bal = 0; const lines = rows.map(r => { bal = round2(bal + N(r.invoice) - N(r.payment)); const { _id, ...x } = r; return Object.assign(x, { balance: bal }); });
   return { party: { code: p.code, name: p.name, type: p.type, phone: p.phone, sales_name: p.sales_name, tax_class: p.tax_class || '', credit_limit: p.credit_limit, credit_days: p.credit_days, invoiced: fig.invoiced, paid: fig.paid, balance: fig.balance, overdue: fig.overdue, pending: fig.pending, credit_status: p.credit_status, open_wo_value: p.open_wo_value || 0, credit_suggest: p.credit_suggest || null, commit_pct: p.commit_pct, commit_label: p.commit_label, ops_finished: p.ops_finished },
     currency: cur, base_currency: BASE, currencies: [...p._cur.values()].filter(x => x.cur === BASE || x.cur === cur || x.invoiced || x.paid || x.pending).map(x => ({ cur: x.cur, balance: x.balance, invoiced: x.invoiced, paid: x.paid })),
     insurance: isCl ? { total: insTotal, approved: insOK, status: insOK ? 'معتمد' : 'بانتظار اعتماد المحاسب القانوني' } : null,
-    is_client: isCl, extra_label: isCl ? 'عمولة' : 'إكرامية', direction: isCl ? 'الرصيد على العميل للشركة' : 'الرصيد على الشركة لهذا الطرف',
-    period: (_pr.from || _pr.to) ? { from: _pr.from, to: _pr.to } : null, opening, closing: bal, lines };
+    is_client: isCl, extra_label: isCl ? 'عمولة' : 'إكرامية', direction: isCl ? 'الرصيد على العميل للشركة' : 'الرصيد على الشركة لهذا الطرف', lines };
 }
 
 const TEST_FLAG = (r) => !!(r && require('./db').isTestVal(r.is_test));
@@ -936,24 +924,6 @@ function detView(o, side, money, all) { if (!o.det_terms && !o.det_status) retur
     if (cw && side === 'client') { v.proposed = o.det_amount_c; v.currency = o.det_hours_c_cur || curOf(o.c_cur); if (o.det_amount_c == null && o._det_gc && o._det_gc.length) v.proposed_lines = o._det_gc; v.needs_client = !!o._det_client_wait; } } return v; }
 
 // PH-10-F06: تقرير أعمار المديونيات (0-30 / 31-60 / 61-90 / +90) لكل عميل — من كشف الحساب نفسه بمقاصة FIFO للدفعات على أقدم فاتورة
-// UJ-AGING-INSTALL (2026-12-22): دمج الأقساط المتأخرة في سلال تقرير التقادم.
-// القسط المتأخر بيدخل نفس السلال (0-30 / 31-60 / 61-90 / +90) على تاريخ استحقاقه،
-// وبيتفصل في عمود installments لوحده عشان يبان إن المتأخر جزء منه أقساط مش فواتير نقل.
-function mergeInstallmentAging(rows, overdue, opts) {
-  const o = opts || {}; const today = String(o.today || todayISO()).slice(0, 10); const base = o.base || BASE;
-  const par = o.par || new Map(); const filter = o.filter || null;
-  const ageOf = (d) => { const t = new Date(String(d || today).slice(0, 10) + 'T00:00:00Z').getTime(), n = new Date(today + 'T00:00:00Z').getTime(); const x = Math.floor((n - t) / 86400000); return Number.isFinite(x) ? Math.max(0, x) : 0; };
-  for (const x of (overdue || [])) {
-    const left = N(x.left); if (!(left > 0)) continue;
-    if (filter && Array.isArray(filter.parties) && !filter.parties.some((q) => q.code === x.party)) continue;
-    const a = ageOf(x.due_date); const key = a <= 30 ? 'b0' : a <= 60 ? 'b30' : a <= 90 ? 'b60' : 'b90';
-    let row = rows.find((r) => r.code === x.party && r.cur === base);
-    if (!row) { const p = par.get(x.party) || {}; row = { code: x.party, name: p.name || x.party_name || x.party, phone: p.phone || '', cur: base, b0: 0, b30: 0, b60: 0, b90: 0, total: 0, fx_overdue: [], credit_limit: N(p.credit_limit) || 0, installments: 0 }; rows.push(row); }
-    row[key] = round2(row[key] + left); row.total = round2(row.total + left); row.installments = round2((row.installments || 0) + left);
-  }
-  return rows;
-}
-
 function aging(Rin) {
   const c = computeAll(); const today = c.today; const rows = [];
   // UJ-AG-01: الأقساط المتأخرة من خطط التقسيط (installment_schedule) — رقم مستقل عن إجمالي الفواتير،
@@ -985,8 +955,6 @@ function aging(Rin) {
     const lim = N(p.credit_limit);
     rows.push({ code: p.code, name: p.name, phone: p.phone || '', cur: st.currency, b0: round2(b.b0), b30: round2(b.b30), b60: round2(b.b60), b90: round2(b.b90), total, fx_overdue: fxo, credit_limit: lim, credit_days: N(p.credit_days), sales_name: p.sales_name || '', over: lim > 0 && total > lim, installments: inst ? inst.amt : 0, installments_count: inst ? inst.n : 0 });
   }
-  // UJ-AGING-INSTALL (2026-12-22): الأقساط المتأخرة بتدخل تقرير التقادم بنفس السلال (وبتتفصل في عمود لوحدها)
-  try { mergeInstallmentAging(rows, require('./installments').overdueAll(), { today, base: BASE, par: c.maps.par, filter: Rin }); } catch (e) {}
   rows.sort((a, b) => b.total - a.total);
   const t = rows.reduce((a, r) => ({ b0: round2(a.b0 + r.b0), b30: round2(a.b30 + r.b30), b60: round2(a.b60 + r.b60), b90: round2(a.b90 + r.b90), total: round2(a.total + r.total), installments: round2((a.installments || 0) + (r.installments || 0)) }), { b0: 0, b30: 0, b60: 0, b90: 0, total: 0, installments: 0 });
   return { rows, totals: t, today, currency: BASE };
@@ -1022,4 +990,4 @@ function clientTotal(row) {
   return round2(qty * +row.c_rate + n(row.c_overnight) + n(row.c_det) + n(row.c_road));
 }
 
-module.exports = { clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};
+module.exports = { clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO };
