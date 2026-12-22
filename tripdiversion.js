@@ -257,4 +257,4 @@ async function routeOp({ req, res, p, method, u, send, readBody, bad, forbid, nf
   return false;
 }
 
-module.exports = { ST, OPEN, MOVED, APPROVERS, PRICERS, request, price, decide, cancel, list, openOf, view, route, routeOp, tripOf , confirm, missingConfirms };
+module.exports = { ST, OPEN, MOVED, APPROVERS, PRICERS, request, price, decide, cancel, list, openOf, view, route, routeOp, tripOf , confirm, missingConfirms, notifyDiversion };   // notifyDiversion مصدّرة للتيست — إشعار التحويلة لازم يفضل جمهورين منفصلين
