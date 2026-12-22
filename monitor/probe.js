@@ -98,10 +98,21 @@ async function run(opts) {
     const t2 = Date.now();
     try {
       const r = await fetchWithTimeout(f, base + '/api/meta', 5000);
-      // 2026-12-22 (أمر main): 200 = المسار مفتوح وردّ · 401/403 = المسار محمي وبيدافع عن نفسه · 5xx = فشل
+      // 2026-12-22 (أمر main): 401/403 = المسار محمي وبيدافع عن نفسه · 200 مقبول بس لو الرد رد خطأ
+      // (body فيه "error") — 200 ببيانات مستخدم من غير جلسة = تسريب، وده اللي الحارس موجود عشانه.
+      let _gb = ''; try { _gb = String((await r.text()) || ''); } catch (e) { _gb = ''; }
+      // 200 مقبول بس لو مفيش محتوى ({} أو رد خطأ) — أي بيانات من غير جلسة = تسريب
+      const _hasData = (() => {
+        const t = _gb.trim(); if (!t) return false;
+        try {
+          const j = JSON.parse(t);
+          if (j && typeof j === 'object' && !Array.isArray(j)) return Object.keys(j).filter((k) => k !== 'error' && k !== 'error_en').length > 0;
+          return true;
+        } catch (e) { return true; }
+      })();
       knownOk('http_api_guard');
-      const guarded = r.status === 200 || r.status === 401 || r.status === 403;
-      checks.push({ id: 'http_api_guard', ok: guarded, ms: Date.now() - t2, status: r.status, detail: guarded ? ('رد ' + r.status + ' — سليم') : ('رد ' + r.status + ' — فشل') });
+      const guarded = r.status === 401 || r.status === 403 || (r.status === 200 && !_hasData);
+      checks.push({ id: 'http_api_guard', ok: guarded, ms: Date.now() - t2, status: r.status, detail: guarded ? ('رد ' + r.status + (r.status === 200 ? ' من غير بيانات — سليم' : ' — سليم')) : ('رد ' + r.status + ' ببيانات من غير جلسة — تسريب محتمل · ' + _gb.slice(0, 60)) });
     } catch (e) {
       checks.push(Object.assign({ id: 'http_api_guard', ms: Date.now() - t2 }, unknownOrFail('http_api_guard', 'مفيش رد: ' + String((e && e.message) || e).slice(0, 120))));
     }
