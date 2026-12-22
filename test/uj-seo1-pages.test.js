@@ -89,11 +89,12 @@ const STATIC = {
   });
 
   await t('UJ-SEO-1 كل رابط معلن في الخريطة بيتخدم فعلًا (مفيش رابط بيطلع 404)', () => {
-    const known = new Set(['/', '/track', '/calculator', '/apps', '/terms', '/privacy', '/account-deletion', '/account-deletion-en']);
-    const bad = notServed.filter((u) => !known.has(u));
-    ok(bad.length === 0, 'روابط معلنة ومش بتتخدم: ' + bad.slice(0, 5).join(' '));
+    // الرابط اللي seo.js مش بيولّده لازم server.js يخدمه بمسار صريح. العدد من الكود نفسه،
+    // مش من قايمة ثابتة بتقدم مع الوقت — القايمة القديمة كانت ناقصة /download وهي متخدمة
+    // في server.js:4479 (صفحة تحميل التطبيقات)، فالفحص كان بيفشل على صفحة شغالة.
     const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
-    for (const u of notServed) ok(srv.indexOf("'" + u + "'") > 0 || u === '/', 'الرابط ' + u + ' مش متخدم من seo ولا من server.js');
+    const bad = notServed.filter((u) => u !== '/' && srv.indexOf("'" + u + "'") <= 0);
+    ok(bad.length === 0, 'روابط معلنة ومش بتتخدم: ' + bad.slice(0, 5).join(' '));
   });
 
   await t('UJ-SEO-1 كل صفحة مولّدة: عنوان + وصف + canonical + h1 واحد + og', () => {
@@ -133,7 +134,8 @@ const STATIC = {
       if (!h.title) why.push('بدون عنوان');
       if (!h.desc || h.desc.length < 50) why.push('وصف ناقص');
       if (!h.canonical) why.push('بدون canonical');
-      else if (h.canonical !== 'https://diziel.app' + u) why.push('canonical غلط: ' + h.canonical);
+      // الدومين الحقيقي .com — diziel.app بيعمل 301 ليه (UJ-SEO-CANON-01، تحقق حي ٢٢ ديسمبر ٢٠٢٦)
+      else if (h.canonical !== 'https://diziel.com' + u) why.push('canonical غلط: ' + h.canonical);
       if (!h.ogTitle || !h.ogDesc) why.push('بدون og');
       if (h.h1 !== 1) why.push('h1 = ' + h.h1);
       if (why.length) bad.push(file + ' [' + why.join('، ') + ']');
