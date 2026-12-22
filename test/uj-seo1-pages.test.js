@@ -59,8 +59,8 @@ function head(html) {
 }
 // الصفحات اللي بيخدمها server.js كملف ثابت (مش مولّدة) — لازم برضه بنفس البنية
 const STATIC = {
-  '/privacy': 'public/privacy.html',
-  '/account-deletion': 'public/account-deletion.html',
+  '/privacy': 'templates/legal/privacy.html',
+  '/account-deletion': 'templates/legal/account-deletion.html',
   '/account-deletion-en': 'public/account-deletion-en.html',
   '/partners': 'public/partners.html',
   '/how-we-work': 'public/how-we-work.html',

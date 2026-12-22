@@ -69,7 +69,7 @@ function head(title, sub) {
 td,th{border:1px solid #ccc;padding:6px 8px;text-align:left;font-size:14px}th{background:#f3f4f6}h1{font-size:20px;margin:0 0 4px}
 .muted{color:#666;font-size:12px}.kv{display:grid;grid-template-columns:180px 1fr;gap:4px 12px;font-size:14px}</style></head><body>
 <div><h1>${esc(company)} — ${esc(title)}</h1><div class="muted">${esc(L.generated)}: ${dmy(K.todayISO())}</div></div>
-<div class="muted">${esc(S.company_address || '')} ${S.company_phone ? '· ' + esc(L.phone) + ': ' + esc(S.company_phone) : ''} ${S.company_tax_id ? '· ' + esc(L.tax_id) + ': ' + esc(S.company_tax_id) : ''}</div>`;
+<div class="muted">${[String(S.company_address || '').trim(), S.company_phone ? esc(L.phone) + ': ' + esc(S.company_phone) : '', S.company_tax_id ? esc(L.tax_id) + ': ' + esc(S.company_tax_id) : ''].filter(Boolean).join(' · ')}</div>`;   // PROD-ADDRESS-PHONE-DATA
 }
 
 function waybill(code) {
