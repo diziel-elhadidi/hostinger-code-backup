@@ -18,11 +18,14 @@ const localStorage = {
 };
 const i = APP.indexOf("const REQ_DRAFT_KEY = 'dz.reqDraft.v1';");
 const j = APP.indexOf("const REQ_STEPS = ['بيانات الطلب'];");
-ok(i > -1 && j > i, 'لقيت بلوك المسودة في public/app.js');
-const src = APP.slice(i, j);
+ok(i > -1 && j > i, 'لقيت بلوك المسودة (حفظ/استرجاع/مسح) في public/app.js — لو مش موجود، البند مش متبني');
+// بلوك مش موجود = فشل مسمّى، مش كراش
+let src = '';
+if (i > -1 && j > i) src = APP.slice(i, j);
+else src = 'const reqDraftSave = () => {}; const reqDraftLoad = () => null; const reqDraftClear = () => {}; const REQ_DRAFT_KEY = "dz.reqDraft.v1";';
 const ctx = { localStorage, JSON, String, console };
 vm.createContext(ctx);
-vm.runInContext((i > -1 ? src : '') + '\n;' +
+vm.runInContext(src + '\n;' +
   'globalThis.__s=(typeof reqDraftSave==="function")?reqDraftSave:(function(){});' +
   'globalThis.__l=(typeof reqDraftLoad==="function")?reqDraftLoad:(function(){return null;});' +
   'globalThis.__c=(typeof reqDraftClear==="function")?reqDraftClear:(function(){});' +
@@ -36,7 +39,7 @@ const back = ctx.__l();
 ok(back && back.code === 'OF-9' && back.w && back.w.from_place === 'القاهرة', 'الاسترجاع بيرجّع نفس المسودة', back);
 ok(Array.isArray(back && back.cargo) && back.cargo[0] === 'cement', 'المصفوفات (البضاعة) راجعة زي ما هي');
 ctx.__s({ code: 'OF-10' });
-ok(ctx.__l().code === 'OF-10', 'الحفظ التاني بيستبدل الأول (مسودة واحدة بس)');
+ok((ctx.__l() || {}).code === 'OF-10', 'الحفظ التاني بيستبدل الأول (مسودة واحدة بس)');
 ctx.__c();
 ok(!ctx.__l(), 'المسح بيشيل المسودة من الجهاز');
 ctx.__s(null);
