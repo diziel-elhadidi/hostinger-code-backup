@@ -57,7 +57,7 @@ function snapshot() {
   if (!R) return null;
   const d90 = addDays(today(), -90), d365 = addDays(today(), -365);
   const by = new Map();
-  for (const o of (R.operations || [])) {
+  for (const o of (R.operations || [])) { if (String(o.status || '') === 'ملغاة' || (K.TEST_FLAG(o) && !D.isTestEnv())) continue;
     const cl = String(o.client || '').trim(); if (!cl) continue;
     let m = by.get(cl); if (!m) { m = { trips90: 0, fin: 0, ontime: 0, rev90: 0, rev365: 0, tons365: 0, last: '' }; by.set(cl, m); }
     const d = day(o.start_date), val = num(o.c_rate || o.client_price);
