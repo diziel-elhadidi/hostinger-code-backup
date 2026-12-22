@@ -21,7 +21,7 @@ function applyOnCreate(code) {
   const OC = require('./opencontracts');
   // 2026-12-15 (قرار محمد): العقد المقفل بإخطار أو الموقوف مبيتسعرش بالاتفاق — النقلة بترجع للسعر العادي بأثر واضح
   let ocRow = null;
-  try { ocRow = D.db.prepare('SELECT code,status FROM open_contracts WHERE UPPER(code)=?').get(String(f.open_contract).toUpperCase()); } catch (e) { ocRow = null; }
+  try { ocRow = D.db.prepare('SELECT code,status FROM open_contracts WHERE UPPER(code)=?').get(String(f.open_contract).toUpperCase()); } catch (e) { require('./moneyfail').throwMoney('ocprice.js:24', e, { op: code, contract: f.open_contract }); }   // كان ocRow = null: النقلة كانت بترجع للسعر العادي وتتسعر غلط
   if (!ocRow || ocRow.status !== 'active') {
     try { D.db.prepare("UPDATE operations SET priced_by='standard' WHERE code=?").run(code); D.bump(); } catch (e) {}
     try { D.audit('system', 'oc_price_blocked', 'operations', code, { contract: f.open_contract, status: ocRow ? ocRow.status : 'missing' }); } catch (e) {}
