@@ -57,7 +57,7 @@ ok(audits.some((x) => x.a === 'doc_approved'), 'الاعتماد اتكتب في
 // مصدر حقل: تاريخ انتهاء ساري
 db.prepare('UPDATE trucks SET head_exp=? WHERE code=?').run(future, 'TR-1');
 c = DS.compute('trucks', 'TR-1');
-ok(c.items.find((i) => i.k === 'licence').state === 'ok', 'رخصة العربية بتتحسب من تاريخ الانتهاء المسجّل');
+ok(c.items.find((i) => i.k === 'truck_licence').state === 'ok', 'رخصة العربية بتتحسب من تاريخ الانتهاء المسجّل');
 eq(c.score, 55, '٣٠ + ٢٥ = ٥٥٪');
 
 // مستند اختياري بيزود النسبة
