@@ -96,6 +96,7 @@ function lines(code, u) {
   if (!freight) out.hidden.push('total');
   out.profit = profit ? {
     label: T.profit, diesel_net: calc ? calc.diesel_net : null, diesel_margin: calc ? calc.diesel_margin : null,
+    diesel_residual: calc ? calc.diesel_residual : null,
     admin_fee: calc ? calc.admin_fee : null, agent_commission: calc ? calc.agent_commission : null,
     margin: nz(o.margin), margin_pct: nz(o.margin_pct), currency: sameCur ? (o.c_cur || M.BASE_CUR) : null,
     rule: calc ? calc.rule : null, rule_en: calc ? calc.rule_en : null,
