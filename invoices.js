@@ -699,7 +699,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
         else db.prepare("UPDATE invoices SET status='صادرة' WHERE invoice_no=? AND status='مدفوعة'").run(inv.invoice_no);
         audit(u.username, 'invoice_payment', inv.invoice_no, { amount, left, payment_id: id, idem_key: idem });
       }, 'immediate');
-      try { D.bump(); } catch (e) {}   // القيد الجديد يبان في الدفتر/الكشف فورًا (الذاكرة كانت بتحتفظ بالحركة القديمة)
+      try { D.bump(); } catch (e) { try { require('./procsafe').note('bump_failed', e, { where: 'invoices.js:702' }); } catch (x) { console.error('invoices: D.bump() فشل بعد حفظ الدفعة — الكاش ممكن يفضل قديم: ' + ((e && e.message) || e)); } }   // القيد الجديد يبان في الدفتر/الكشف فورًا (الذاكرة كانت بتحتفظ بالحركة القديمة)
     } catch (e) {
       if (e && e.code === 'OVERPAY') { send(res, 400, { error: e.message, code: 'OVERPAY', outstanding: e.outstanding }); return true; }
       if (e && /UNIQUE/i.test(String(e.message || '')) && idem) {
