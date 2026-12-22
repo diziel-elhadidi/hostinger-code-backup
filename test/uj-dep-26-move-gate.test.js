@@ -88,7 +88,13 @@ SET = { load_pay_gate_mode: 'off', move_pay_gate_mode: 'block' }; AUDITS.length 
 { SET = { load_pay_gate_mode: 'off', move_pay_gate_mode: 'block' };
   const canceled = { code: 'OP-2', status: 'ملغاة', client_price: 1000, c_cur: 'جنيه' };
   const c2 = { maps: { ops: new Map([['OP-2', canceled]]) }, R: { operations: [canceled] } };
-  ok(PG.checkMove('OP-2', c2).ok === true, '٧) النقلة الملغاة مابتمنعش');
+  // التوقع القديم: ok === true للنقلة الملغاة. اتغيّر لأن الفحص بقى «مقفول» زي payoutgate
+  // (كل حالة مش قابلة للحساب = مقفول)، والفرق بقى في الحارس: guardMove بيرجّع رسالة «ملغاة»
+  // مش رسالة «ناقص ديبوزيت». الحارس مابيمنعش التحرك برسالة فلوس على نقلة ملغاة.
+  { const cc = PG.checkMove('OP-2', c2);
+    ok(cc.ok === false && cc.why === 'CANCELED', '٧) الفحص على نقلة ملغاة مقفول وبيقول CANCELED', JSON.stringify(cc)); }
+  { let th = null, rr = null; try { rr = PG.guardMove('OP-2', { username: 'u1', role: 'operations' }, {}, c2); } catch (e) { th = e; }
+    ok(!th && rr && rr.why === 'CANCELED', '٧) والحارس بيمرّرها برسالة «ملغاة» مش «ناقص ديبوزيت»', th ? th.code : JSON.stringify(rr)); }
   const noPrice = { code: 'OP-3', status: 'تحت التشغيل', client_price: 0, c_cur: 'جنيه' };
   const c3 = { maps: { ops: new Map([['OP-3', noPrice]]) }, R: { operations: [noPrice] } };
   ok(PG.checkMove('OP-3', c3).ok === true, '٧) من غير سعر مفيش منع'); }

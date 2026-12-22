@@ -162,8 +162,8 @@ function checkMove(opCode, comp) {
   const o = comp && comp.maps && comp.maps.ops ? comp.maps.ops.get(opCode) : null;
   // UJ-MOVE-FAILCLOSED: كل «مش عارف» = مقفول (قرار محمد 2026-12-22: الحارس يفضل مقفول عند العطل)
   if (!o) return { ok: false, why: 'NO_OP', mode: m };
-  // CANCELED حالة معروفة مش «مش عارف»: مفيش نقلة تتحرك أصلا، ومنعها شغل حارس الحالة مش بوابة الفلوس.
-  if (String(o.status || '') === 'ملغاة') return { ok: true, why: 'CANCELED', mode: m };
+  // CANCELED: الفحص بيرجع مقفول (زي payoutgate) — بس الحارس بيمرّرها برسالتها، مش برسالة ديبوزيت.
+  if (String(o.status || '') === 'ملغاة') return { ok: false, why: 'CANCELED', mode: m };
   // PAY-GATE-FAIL-CLOSED (قرار main ٢٢ ديسمبر ٢٠٢٦): «الفاضي مش إعفاء».
   // الإعفاء لازم فئة معروفة ومكتوبة — عميل من غير فئة بيدفع، ولو فيه سبب حقيقي للإعفاء
   // يتكتب في الفئة مش في الفراغ. (ده يقلب قرارًا أقدم كان بيعفي «فاضي» كمان.)
@@ -187,6 +187,8 @@ function guardMove(opCode, u, input, comp) {
   if (m === 'off') return { ok: true, why: 'OFF', mode: m };
   const r = checkMove(opCode, comp);
   if (r.ok) return r;
+  // نقلة ملغاة: مفيش تحرك أصلًا، والحارس اللي بيمنعها هو حارس الحالة — مفيش داعي نرمي «ناقص ديبوزيت».
+  if (r.why === 'CANCELED') return { ok: true, why: 'CANCELED', mode: m, note: 'النقلة ملغاة — مفيش تحرك عليها.' };
   const who = (u && (u.name || u.username)) || 'system';
   const why = String((input && (input.pay_gate_override || input.move_override)) || '').trim().slice(0, 300);
   // التجاوز: مدير النظام بس (قرار محمد 2026-12-22) — مش أي مسؤول مالي
