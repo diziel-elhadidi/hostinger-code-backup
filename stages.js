@@ -235,6 +235,22 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const ready = moveReadyOf(code, o);
     return send(res, 200, Object.assign(ready, { code, override: moveGateOverrideOf(code), gate_since: moveGateSince(false) })), true;
   }
+  // UJ-EXP-01-7 (2026-12-22): شروط «تحرك للتسليم» قبل الضغط — نفس فكرة move-ready بس لبوابة العهدة،
+  // عشان الموظف يشوف السبب على الشاشة بدل ما يدوس وياخد ٤٠٠.
+  if (p[0] === 'op-stages' && p[1] && p[2] === 'unload-ready' && method === 'GET') {
+    const code = decodeURIComponent(p[1]);
+    const o = D.db.prepare('SELECT code, truck, driver, status, has_custody FROM operations WHERE code=?' + D.noTest('operations')).get(code);
+    if (!o) throw nf('الرحلة غير موجودة');
+    if (!(u && (OFFICE.includes(u.role) || u.role === 'accountant' || (driverOf(u) && driverOf(u) === o.driver)))) throw forbid('غير مسموح');
+    const st = stageNoOf(o);
+    const applies = st >= NUM.LOAD && st < NUM.MOVE_UNLOAD;   // من التحميل لحد ما التحرك للتسليم يتسجل
+    const cond = []; const add = (key, label, ok, why) => cond.push({ key, label, ok: !!ok, why: ok ? null : (why || null) });
+    if (custodyRequired(o)) add('custody_rec', 'العهدة مسجّلة على النقلة (٩)', has(code, NUM.CUSTODY), 'على النقلة عهدة: سجّل «عهدة» (٩) الأول');
+    let g = null; try { g = require('./custodyflow').gate(code); } catch (e) { g = null; }
+    if (g && g.required) (g.conditions || []).forEach((c) => add('cust_' + c.key, c.label, c.ok, c.reason));
+    const blockers = cond.filter((c) => !c.ok);
+    return send(res, 200, { code, stage_no: st, applies, can_move: applies && blockers.length === 0, conditions: cond, blockers }), true;
+  }
   if (p[0] === 'op-stages' && p[1] && method === 'GET') { const code = decodeURIComponent(p[1]); const o = D.db.prepare('SELECT code, driver, status FROM operations WHERE code=?' + D.noTest('operations')).get(code); if (!o) throw nf('الرحلة غير موجودة');
     if (!(u && (OFFICE.includes(u.role) || u.role === 'accountant' || (driverOf(u) && driverOf(u) === o.driver)))) throw forbid('غير مسموح');
     return send(res, 200, { code, names: NAMES, names_i18n: Object.fromEntries(Object.entries(NAMES).map(([k, v]) => [k, require('./i18n').statePair(v)])), client_stages: CLIENT_STAGES, driver_stages: DRIVER_STAGES, current: stageNoOf(o), stages: view(code) }), true; }
