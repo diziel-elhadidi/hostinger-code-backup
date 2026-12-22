@@ -6,6 +6,11 @@ BASE=${1:?BASE_COMMIT}
 WAIT=${2:-30}
 TREE=/home/u203575446/domains/dashboard.diziel.app/hbuilds/current/nodejs
 LOG=/home/u203575446/private-backups-diziel/deploy.log
+# 2026-12-22 (أمر main): بوابة رقم الأمر — من غير DEPLOY_ORDER معتمد مفيش نشر. exit 1.
+DEPLOY_ORDER="${DEPLOY_ORDER:-}"; export DEPLOY_ORDER
+if ! LOG="$LOG" bash "$(dirname "$0")/order-gate.sh"; then
+  echo "DEPLOY_REFUSED_ORDER_GATE: البوابة رفضت (DEPLOY_ORDER غير موجود أو غير معتمد)"; exit 1
+fi
 SPAWNLOG=/home/u203575446/private-backups-diziel/spawn.log
 RST=/home/u203575446/private-backups-diziel/tools/restart-verified.sh
 SLOG=/home/u203575446/domains/dashboard.diziel.app/ops-data/startup.log
@@ -95,4 +100,4 @@ printf '%s\n' "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET |
 # REGRESSION_BLOCK=1 => فشل السويب يرجّع النشر.
 if [ -f ops/post-deploy-regression.sh ]; then bash ops/post-deploy-regression.sh || fail_closed "regression"; fi
 if grep -F "commit=$TARGET " "$LOG" 2>/dev/null | tail -1 | grep -q ROLLED_BACK; then echo "DEPLOY_UNVERIFIED commit=$TARGET — آخر سطر ليه ROLLED_BACK"; exit 1; fi
-echo "DEPLOY_OK commit=$TARGET new_pid_after=${I}s health=200"
+echo "DEPLOY_OK commit=$TARGET order=$DEPLOY_ORDER new_pid_after=${I}s health=200"
