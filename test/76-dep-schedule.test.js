@@ -31,8 +31,12 @@ ok(s && s.parts[0].label === 'عربون الحجز' && s.parts[1].label === 'ع
 ok(s && Math.abs(s.parts.reduce((a, b) => a + b.amount, 0) - s.total) < 0.005, 'مجموع البنود = إجمالي العرض بالظبط');
 
 // ٣) متوافق مع جدول السداد الجديد (payplan) — ١٠/٥٠/٤٠ في الاتنين
-const PP = require('../payplan');
-ok(PP.PCT && PP.PCT.deposit === 10 && PP.PCT.on_arrival === 50 && PP.PCT.before_unload === 40, 'payplan على ١٠/٥٠/٤٠ كمان (مفيش جدولين متخالفين)', PP.PCT);
+// ٣) مصدر واحد للنسب: payplan مابيدفنش نسب — بياخدها من paysched (تعليق payplan.js:28)
+const ppSrc = fs.readFileSync(path.join(__dirname, '..', 'payplan.js'), 'utf8');
+const noHardcodedPct = (src) => !/\b(deposit_pct|after_load_pct|before_unload_pct|on_arrival|before_unload)\s*[:=]\s*\d/.test(src) && !/\bpcts?\s*[:=]\s*\[?\s*\d/.test(src);
+ok(/require\('\.\/paysched'\)/.test(ppSrc), 'payplan بياخد النسب من paysched (مصدر واحد)');
+ok(noHardcodedPct(ppSrc), 'payplan مفيهوش أي نسبة مكتوبة', (ppSrc.match(/\b(deposit_pct|after_load_pct|before_unload_pct)\s*[:=]\s*\d/) || [])[0]);
+ok(!noHardcodedPct(ppSrc + "\nconst deposit_pct = 60;\n"), 'الفحص بيمسك نسبة محقونة (اختبار الفحص نفسه)');
 
 // ٤) إعدادات مجموعها مش ١٠٠ → رجوع للافتراضي ١٠/٥٠/٤٠
 D.setSetting('pay_sched_deposit', 10); D.setSetting('pay_sched_after_load', 60); D.setSetting('pay_sched_before_unload', 40);
