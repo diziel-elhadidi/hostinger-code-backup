@@ -96,6 +96,8 @@ function scanTestFile(abs) {
       const k = mod + '.' + mm[1];
       // ٢٢ ديسمبر ٢٠٢٦: نداء محروس بـ`X.prop ? X.prop() : ...` مابيرميش لو الدالة مش موجودة،
       // فمش من فئة العيب اللي الماسح بيدوّر عليها (نداء بيفشل بـTypeError). بيتخطى، مش بيتسامح.
+      // المرجع: 7108e6a7 — منه جه النداء المحروس `D.todayISO ? D.todayISO() : ...` في
+      // test/uj-quote-withdraw-notify.test.js:33. النداء محروس، فمستحيل يرمي.
       { const guardRe = new RegExp('\\b' + a.replace(/\$/g, '\\$') + '\\s*\\.\\s*' + mm[1] + '\\s*\\?'); if (guardRe.test(src2)) continue; }
       if (tSeen.has(k)) continue;
       tSeen.add(k);
