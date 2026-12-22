@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 94634,
+   "ui": 94718,
    "enum": 1
   },
   "counts": {
@@ -101285,6 +101285,426 @@
   "ui.94633": {
    "ar": "حدد مين بترن عليه",
    "en": "Choose who you are calling",
+   "src": "ui"
+  },
+  "ui.94634": {
+   "ar": "مش ممكن ترن على نفسك",
+   "en": "You cannot call yourself",
+   "src": "ui"
+  },
+  "ui.94635": {
+   "ar": "مكالمة صوتية في محادثة",
+   "en": "A voice call in a conversation",
+   "src": "ui"
+  },
+  "ui.94636": {
+   "ar": "بيرن عليك في محادثة الرحلة.",
+   "en": "He is calling you in the trip's conversation.",
+   "src": "ui"
+  },
+  "ui.94637": {
+   "ar": "نوع إشارة غير معروف",
+   "en": "An unknown signal type",
+   "src": "ui"
+  },
+  "ui.94638": {
+   "ar": "بيانات الإشارة كبيرة",
+   "en": "The signal data is too big",
+   "src": "ui"
+  },
+  "ui.94639": {
+   "ar": "المكالمة مش بترن",
+   "en": "The call is not ringing",
+   "src": "ui"
+  },
+  "ui.94640": {
+   "ar": "مكالمة الرحلة",
+   "en": "The trip's call",
+   "src": "ui"
+  },
+  "ui.94641": {
+   "ar": "هذه الصورة أُرسلت من قبل في المحادثة نفسها — لا نسخة أخرى.",
+   "en": "This photo was already sent in the same conversation — no other copy.",
+   "src": "ui"
+  },
+  "ui.94642": {
+   "ar": "النقلة ${o.code} لا تزال في انتظار موافقة الإدارة",
+   "en": "The trip ${o.code} is still waiting for the management's approval",
+   "src": "ui"
+  },
+  "ui.94643": {
+   "ar": "النقلة ${o.code} معتمدة للصرف وحساب المورد عليها اتقفل. مدير النظام يلغي اعتماد التسوية أولاً.",
+   "en": "The trip ${o.code} is approved for payment and the supplier's account on it is closed. The system admin cancels the settlement approval first.",
+   "src": "ui"
+  },
+  "ui.94644": {
+   "ar": "النقلة ${o.code}: عملة حساب العميل (${o.c_cur}) غير عملة حساب المورد (${o.s_cur}). العهدة تتسجل على طرف واحد (العميل فقط أو المورد فقط) بعملة حسابه.",
+   "en": "The trip ${o.code}: the customer's account currency (${o.c_cur}) is not the supplier's account currency (${o.s_cur}). The custody is recorded on one side only (the customer",
+   "src": "ui"
+  },
+  "ui.94645": {
+   "ar": "مجموع عهدة المورد على النقلة سيكون أكبر من إجمالي النقلة للمورد (${o.supplier_price})",
+   "en": "The supplier's custody total on the trip will be greater than the trip's total for the supplier (${o.supplier_price})",
+   "src": "ui"
+  },
+  "ui.94646": {
+   "ar": "مجموع عهدة العميل على النقلة سيكون أكبر من قيمة النقلة للعميل (${o.client_price + n(o.c_vat_amt)})",
+   "en": "The customer's custody total on the trip will be greater than the trip's value for the customer (${o.client_price + n(o.c_vat_amt)})",
+   "src": "ui"
+  },
+  "ui.94647": {
+   "ar": "مفيش مبلغ مطالبة على الحادث — سجّل قيمة المطالبة الأول",
+   "en": "There is no claim amount on the incident — record the claim value first",
+   "src": "ui"
+  },
+  "ui.94648": {
+   "ar": "الحادث مش مربوط بطرف — المطالبة بتتحسب على طرف لازم يتحدد",
+   "en": "The incident is not linked to a party — the claim is calculated on a party that must be determined",
+   "src": "ui"
+  },
+  "ui.94649": {
+   "ar": "نوع الحركة غير معروف:",
+   "en": "An unknown movement type:",
+   "src": "ui"
+  },
+  "ui.94650": {
+   "ar": "خصم العميل (${ca}) أكبر من إجمالي النقلة للعميل (${o.client_price})",
+   "en": "The customer's discount (${ca}) is greater than the trip's total for the customer (${o.client_price})",
+   "src": "ui"
+  },
+  "ui.94651": {
+   "ar": "الخصم على المورد (${sa}) أكبر من إجمالي النقلة للمورد (${o.supplier_price})",
+   "en": "The discount on the supplier (${sa}) is greater than the trip's total for the supplier (${o.supplier_price})",
+   "src": "ui"
+  },
+  "ui.94652": {
+   "ar": "مطالبة فاتت مهلة الإخطار",
+   "en": "A claim that passed the notification deadline",
+   "src": "ui"
+  },
+  "ui.94653": {
+   "ar": "المطالبة",
+   "en": "The claim",
+   "src": "ui"
+  },
+  "ui.94654": {
+   "ar": "عدّت ومفيش إخطار مسجّل.",
+   "en": "It passed and there is no recorded notification.",
+   "src": "ui"
+  },
+  "ui.94655": {
+   "ar": "حدد الحادث",
+   "en": "Determine the incident",
+   "src": "ui"
+  },
+  "ui.94656": {
+   "ar": "اسم المستند مطلوب",
+   "en": "The document name is required",
+   "src": "ui"
+  },
+  "ui.94657": {
+   "ar": "حدد الحالة",
+   "en": "Determine the status",
+   "src": "ui"
+  },
+  "ui.94658": {
+   "ar": "مطلوب موافقتك على العربية",
+   "en": "Your approval is required on the truck",
+   "src": "ui"
+  },
+  "ui.94659": {
+   "ar": ". وافق أو ارفض من هنا.",
+   "en": ". Approve or reject from here.",
+   "src": "ui"
+  },
+  "ui.94660": {
+   "ar": "العمولة المستحقة مش ممكن تكون سالبة",
+   "en": "The due commission cannot be negative",
+   "src": "ui"
+  },
+  "ui.94661": {
+   "ar": "مفيش حجز عمولة مفتوح على النقلة",
+   "en": "There is no open commission hold on the trip",
+   "src": "ui"
+  },
+  "ui.94662": {
+   "ar": "مبلغ التحصيل لازم يكون أكبر من صفر",
+   "en": "The collection amount must be greater than zero",
+   "src": "ui"
+  },
+  "ui.94663": {
+   "ar": "مفيش حجز عمولة على النقلة",
+   "en": "There is no commission hold on the trip",
+   "src": "ui"
+  },
+  "ui.94664": {
+   "ar": "الإفراج عن حجز العمولة لمدير النظام أو مسؤول الحسابات",
+   "en": "Releasing the commission hold is for the system admin or the accounts officer",
+   "src": "ui"
+  },
+  "ui.94665": {
+   "ar": "اكتب سبب الإفراج (٥ حروف على الأقل)",
+   "en": "Type the release reason (at least 5 letters)",
+   "src": "ui"
+  },
+  "ui.94666": {
+   "ar": "مفيش حجز عمولة — المبلغ كله متاح",
+   "en": "There is no commission hold — the whole amount is available",
+   "src": "ui"
+  },
+  "ui.94667": {
+   "ar": "تاريخ الإصدار لازم يكون تاريخ صحيح (سنة-شهر-يوم)",
+   "en": "The issue date must be a valid date (year-month-day)",
+   "src": "ui"
+  },
+  "ui.94668": {
+   "ar": "تاريخ الانتهاء لازم يكون تاريخ صحيح (سنة-شهر-يوم)",
+   "en": "The expiry date must be a valid date (year-month-day)",
+   "src": "ui"
+  },
+  "ui.94669": {
+   "ar": "تاريخ الانتهاء قبل تاريخ الإصدار",
+   "en": "The expiry date is before the issue date",
+   "src": "ui"
+  },
+  "ui.94670": {
+   "ar": "مرحلتها (${l.stage}) ولا تواصل مسجل: سجّله من زر (تسجيل تواصل)، والتعليق لا يُحسب تواصلًا. أو أعدها (جديدة)",
+   "en": "Its stage (${l.stage}) and no recorded contact: record it from the (Record contact) button, and the comment is not counted as contact. Or reopen it (new)",
+   "src": "ui"
+  },
+  "ui.94671": {
+   "ar": "جديدة ومحدش كلمها من ${l.days_idle} يوم",
+   "en": "New and nobody has spoken to it for ${l.days_idle} days",
+   "src": "ui"
+  },
+  "ui.94672": {
+   "ar": "الملاحظات تقول إنها ليست فرصة (رقم خطأ أو غير محتاجين نقل): اقفلها (مفقودة)",
+   "en": "The notes say it is not an opportunity (a wrong number or they do not need transport): close it (lost)",
+   "src": "ui"
+  },
+  "ui.94673": {
+   "ar": "لا يوجد حجم متوقع (عدد شاحنات أو قيمة شهرية)",
+   "en": "There is no expected volume (a number of trucks or a monthly value)",
+   "src": "ui"
+  },
+  "ui.94674": {
+   "ar": "سبب الخسارة غير واضح",
+   "en": "The loss reason is not clear",
+   "src": "ui"
+  },
+  "ui.94675": {
+   "ar": "مصدر العميل فاضي",
+   "en": "The customer source is empty",
+   "src": "ui"
+  },
+  "ui.94676": {
+   "ar": "العطلة بالساعات",
+   "en": "The downtime in hours",
+   "src": "ui"
+  },
+  "ui.94677": {
+   "ar": "مطابقة كمية التحميل والتفريغ",
+   "en": "Matching the loading and unloading quantity",
+   "src": "ui"
+  },
+  "ui.94678": {
+   "ar": "مرحلة تحتاج مراجعة",
+   "en": "A stage that needs a review",
+   "src": "ui"
+  },
+  "ui.94679": {
+   "ar": "ملحق مسؤولية المزود عن البضاعة",
+   "en": "A provider liability annex for the goods",
+   "src": "ui"
+  },
+  "ui.94680": {
+   "ar": "شروط بوليصة العميل — إصدار ٤",
+   "en": "The customer waybill terms — version 4",
+   "src": "ui"
+  },
+  "ui.94681": {
+   "ar": "شروط بوليصة الجهة المشغّلة — إصدار ٣",
+   "en": "The operator waybill terms — version 3",
+   "src": "ui"
+  },
+  "ui.94682": {
+   "ar": "العقد مرفوض في المراجعة — مينفعش يتوقّع. راجعه من جديد أو سجّل عقد جديد.",
+   "en": "The contract was refused in the review — it cannot be signed. Review it again or record a new contract.",
+   "src": "ui"
+  },
+  "ui.94683": {
+   "ar": "اكتب سبب الرفض (٥ حروف على الأقل)",
+   "en": "Type the refusal reason (at least 5 letters)",
+   "src": "ui"
+  },
+  "ui.94684": {
+   "ar": "كود توقيع العقد",
+   "en": "The contract signing code",
+   "src": "ui"
+  },
+  "ui.94685": {
+   "ar": "— صالح",
+   "en": "— valid",
+   "src": "ui"
+  },
+  "ui.94686": {
+   "ar": "دقيقة. متديهوش لحد.",
+   "en": "minutes. Do not give it to anyone.",
+   "src": "ui"
+  },
+  "ui.94687": {
+   "ar": "عقد اتوقّع",
+   "en": "A contract was signed",
+   "src": "ui"
+  },
+  "ui.94688": {
+   "ar": "— وقّعه",
+   "en": "— sign it",
+   "src": "ui"
+  },
+  "ui.94689": {
+   "ar": ". النسخة المؤرشفة:",
+   "en": ". The archived copy:",
+   "src": "ui"
+  },
+  "ui.94690": {
+   "ar": "رقم العقد مطلوب",
+   "en": "The contract number is required",
+   "src": "ui"
+  },
+  "ui.94691": {
+   "ar": "سجل التوقيع: الاسم · الوقت · IP · بصمة النسخة · إصدار العقد. البصمة هي SHA-256 لنسخة العقد لحظة التوقيع.",
+   "en": "The signing log: name · time · IP · copy fingerprint · contract version. The fingerprint is the SHA-256 of the contract copy at the moment of signing.",
+   "src": "ui"
+  },
+  "ui.94692": {
+   "ar": "المحادثة والقرارات",
+   "en": "The conversation and the decisions",
+   "src": "ui"
+  },
+  "ui.94693": {
+   "ar": "المستعرض",
+   "en": "The browser",
+   "src": "ui"
+  },
+  "ui.94694": {
+   "ar": "مرفق عيّنة — لا ملف حقيقي",
+   "en": "A sample attachment — not a real file",
+   "src": "ui"
+  },
+  "ui.94695": {
+   "ar": "شاشة المحادثة والقرارات على تيست — الشريط بالـ١٢ قسم، والظهور من can()",
+   "en": "The conversation and decisions screen on test — the bar with the 12 sections, and the visibility from can()",
+   "src": "ui"
+  },
+  "ui.94696": {
+   "ar": "محاولات كتير — استنى دقيقة",
+   "en": "Many attempts — wait a minute",
+   "src": "ui"
+  },
+  "ui.94697": {
+   "ar": "from مطلوب",
+   "en": "from is required",
+   "src": "ui"
+  },
+  "ui.94698": {
+   "ar": "النص أطول من",
+   "en": "The text is longer than",
+   "src": "ui"
+  },
+  "ui.94699": {
+   "ar": "ربط I-Score ناقص:",
+   "en": "I-Score linking is missing:",
+   "src": "ui"
+  },
+  "ui.94700": {
+   "ar": "لازم تسجيل دخول.",
+   "en": "Signing in is required.",
+   "src": "ui"
+  },
+  "ui.94701": {
+   "ar": "الآجل والقسط للستاف بس. العميل يقدر يطلب أقساط من حسابه، والقرار بيتاخد من الستاف.",
+   "en": "Credit and instalments are for the staff only. The customer can request instalments from his account, and the decision is taken by the staff.",
+   "src": "ui"
+  },
+  "ui.94702": {
+   "ar": "مفيش صلاحية «آجل/قسط» على حسابك (credit_terms). اطلبها من المالك، أو خلّي السداد كاش/عند التسليم.",
+   "en": "There is no «credit/instalment» permission on your account (credit_terms). Ask the owner for it, or keep the payment cash/on delivery.",
+   "src": "ui"
+  },
+  "ui.94703": {
+   "ar": "تذكرة من غير مالك — اتصعّدت",
+   "en": "A ticket with no owner — escalated",
+   "src": "ui"
+  },
+  "ui.94704": {
+   "ar": "التذكرة",
+   "en": "The ticket",
+   "src": "ui"
+  },
+  "ui.94705": {
+   "ar": "قيّم خدمتنا",
+   "en": "Rate our service",
+   "src": "ui"
+  },
+  "ui.94706": {
+   "ar": ": رأيك يهمنا — التقييم دقيقة واحدة.",
+   "en": ": your opinion matters to us — the rating takes one minute.",
+   "src": "ui"
+  },
+  "ui.94707": {
+   "ar": "التذكرة غير موجودة",
+   "en": "The ticket does not exist",
+   "src": "ui"
+  },
+  "ui.94708": {
+   "ar": "متوسط آخر ٢٠ تقييم — اللي مادّاش تقييم مش محسوب، مش صفر",
+   "en": "The average of the last 20 ratings — whoever did not rate is not counted, not zero",
+   "src": "ui"
+  },
+  "ui.94709": {
+   "ar": "نسبة النقلات اللي وصلت في الموعد — رقم منفصل عن التقييم",
+   "en": "The share of trips that arrived on time — a figure separate from the rating",
+   "src": "ui"
+  },
+  "ui.94710": {
+   "ar": "مستني منك",
+   "en": "Waiting for you",
+   "src": "ui"
+  },
+  "ui.94711": {
+   "ar": "التحصيل والمتأخرات",
+   "en": "The collections and the arrears",
+   "src": "ui"
+  },
+  "ui.94712": {
+   "ar": "العربيات على الطريق",
+   "en": "The trucks on the road",
+   "src": "ui"
+  },
+  "ui.94713": {
+   "ar": "اكتب أمرك",
+   "en": "Type your command",
+   "src": "ui"
+  },
+  "ui.94714": {
+   "ar": "نفّذ وابعت",
+   "en": "Execute and send",
+   "src": "ui"
+  },
+  "ui.94715": {
+   "ar": "نسخة احتياطية",
+   "en": "A backup",
+   "src": "ui"
+  },
+  "ui.94716": {
+   "ar": "اعمل النسخة",
+   "en": "Make the copy",
+   "src": "ui"
+  },
+  "ui.94717": {
+   "ar": "ليس أمرًا معروفًا — أقرب شيء لدي",
+   "en": "It is not a known command — the closest thing I have",
    "src": "ui"
   }
  }
