@@ -137,6 +137,7 @@ for (const f of files) {
   const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd }) });
   try { fs.rmSync(dd, { recursive: true, force: true }); created.delete(dd); } catch (e) { console.error('run-all teardown: فشل مسح ' + dd + ' — ' + (e && e.message)); }
   const out = (r.stdout || '') + (r.stderr || '');
+  if (process.env.FULL_LOG) { try { fs.appendFileSync(process.env.FULL_LOG, '\n===== FILE ' + f + ' rc=' + r.status + ' =====\n' + out); } catch (e) {} }
   const pass = countMarks(out, '✓'); const fail = countMarks(out, '✗');
   const FM = failMarkers(out);
   const contra = (r.status === 0 && FM.n > 0) ? 'PRINTED_FAIL_EXIT_0' : ((r.status !== 0 && FM.n === 0) ? 'EXIT_FAIL_NO_MARK' : '');
