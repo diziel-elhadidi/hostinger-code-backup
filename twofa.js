@@ -246,6 +246,8 @@ function userView(row, P = policy()) {
     last_used_at: row.totp_last ? Number(row.totp_last) * 30000 : null,   //     last_used_at: row.totp_last ? Number(row.totp_last) * 30000 : null,   // totp_last رقم خطوة زمنية (30 ثانية)، لا timestamp
     last_login: row.last_login || null, email: row.email || null,
     off_reason: row.twofa_off_reason || null, off_at: row.twofa_off_at || null,
+    login_code_exempt: !!(row.login_code_exempt && !['', '0', 'false'].includes(String(row.login_code_exempt).trim().toLowerCase())),
+    login_code_exempt_reason: row.login_code_exempt_reason || null, login_code_exempt_at: row.login_code_exempt_at || null,
   };
 }
 function summary(list) {
@@ -264,7 +266,7 @@ function summary(list) {
 }
 function overview() {
   const P = policy();
-  const rows = D.db.prepare("SELECT id,username,name,role,active,totp_enabled,totp_last,totp_recovery,review_account,twofa_grace,twofa_grace_by,email,last_login,twofa_off_reason,twofa_off_at FROM users WHERE active=1 OR totp_enabled=1 ORDER BY role, username").all();
+  const rows = D.db.prepare("SELECT id,username,name,role,active,totp_enabled,totp_last,totp_recovery,review_account,twofa_grace,twofa_grace_by,email,last_login,twofa_off_reason,twofa_off_at,login_code_exempt,login_code_exempt_reason,login_code_exempt_at FROM users WHERE active=1 OR totp_enabled=1 ORDER BY role, username").all();
   const list = rows.map((r) => userView(r, P));
   return { policy: P, summary: summary(list), users: list, roles: M.ROLES, classes: CLASS_AR, all_roles: ALL_ROLES };
 }
