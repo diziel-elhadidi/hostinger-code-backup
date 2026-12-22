@@ -27,9 +27,9 @@ ok(/href: '\/quote'/.test(APP), 'UI-022: زرار/لينك «اطلب عرض س�
 
 // UI-024 — trackpub.html داخل git
 ok(fs.existsSync(path.join(ROOT, 'private/trackpub.html')), 'UI-024: private/trackpub.html موجود في الشجرة');
-const pubTrack = rd('public/trackpub.html');
-const privTrack = rd('private/trackpub.html');
-ok(privTrack === pubTrack, 'UI-024: نسخة private مطابقة لـpublic (نفس المحتوى)');
+// محدّث 22/12 — أمر محمد 052: public/trackpub.html اتحذف (كان منشور للعامة)، فالمطلوب غيابه مش تطابقه.
+ok(!fs.existsSync(path.join(ROOT, 'public', 'trackpub.html')), 'UI-024: public/trackpub.html مش موجود (اتنقل لـprivate بأمر 052)');
+ok(fs.statSync(path.join(ROOT, 'private', 'trackpub.html')).size > 5000, 'UI-024: private/trackpub.html فيه محتوى حقيقي (مش ملف فاضي)');
 const SRV = rd('server.js');
 ok(/path\.join\(__dirname, 'private', 'trackpub\.html'\)/.test(SRV), 'UI-024: السيرفر بيقدّم من private/trackpub.html (المسار اللي بقى موجود)');
 
