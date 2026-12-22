@@ -16,7 +16,7 @@ const INTERVAL_MS = () => {
   return n >= 15000 ? n : 120000;   // أقل من ١٥ ثانية = حِمل على السيرفر بلا فايدة
 };
 
-function tokenFile(D) { return path.join(D.DATA_DIR, 'monitor-tick.token'); }
+const tokenFile = require('./token').tokenFile;   // 2026-12-22: مسار التوكن في مكان واحد (monitor/token.js)
 
 function tickToken(D) {
   const f = tokenFile(D);
@@ -182,4 +182,4 @@ function start() {
   return { started: true, interval_ms: INTERVAL_MS() };
 }
 
-module.exports = { tick, status, tickApi, tickToken, start, INTERVAL_MS, probe, uptime, alerts, incidents };
+module.exports = { tick, status, tickApi, tickToken, tokenOk: require('./token').tokenOk, readToken: require('./token').readToken, start, INTERVAL_MS, probe, uptime, alerts, incidents };

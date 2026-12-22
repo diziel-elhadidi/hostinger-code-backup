@@ -1301,11 +1301,16 @@ async function apiInner(req, res, url) {
   // بند ٣٨٨ (2026-12-18): مراقبة دورية — تنبيه لغرفة التحكم + حادثة + قياس جاهزية ٩٩٫٥٪
   if (p[0] === 'monitor' && p[1] === 'tick') return require('./monitor').tickApi(req, res, send, ip);   // كرون بتوكن من ملف في مجلد البيانات
   if (method === 'GET' && p[0] === 'monitor' && p[1] === 'status') {   // شاشة المراقبة: الإدارة أو صلاحية الأمن
-    const _mu = (() => { try { return getUser(req); } catch (e) { return null; } })();
-    if (!_mu) throw forbid('سجّل الدخول');
-    const _okRole = ['admin', 'executive'].indexOf(String(_mu.role || '')) >= 0;
-    let _okPerm = false; try { _okPerm = require('./perms').can(_mu, 'security', 'view'); } catch (e) { _okPerm = false; }
-    if (!_okRole && !_okPerm) throw forbid('شاشة المراقبة للإدارة أو صلاحية الأمن.');
+    // ٢٢ ديسمبر (قرار main): الحارس الخارجي معندوش شل ولا جلسة — بيقرا بتوكن قراءة،
+    // نفس توكن monitor/tick (ملف في مجلد البيانات). قراية بس: مفيش سر جديد ومفيش POST.
+    let _tokOk = false; try { _tokOk = require('./monitor/token').allow(req, D); } catch (e) { _tokOk = false; }
+    if (!_tokOk) {
+      const _mu = (() => { try { return getUser(req); } catch (e) { return null; } })();
+      if (!_mu) throw forbid('سجّل الدخول');
+      const _okRole = ['admin', 'executive'].indexOf(String(_mu.role || '')) >= 0;
+      let _okPerm = false; try { _okPerm = require('./perms').can(_mu, 'security', 'view'); } catch (e) { _okPerm = false; }
+      if (!_okRole && !_okPerm) throw forbid('شاشة المراقبة للإدارة أو صلاحية الأمن.');
+    }
     // ٢٢ ديسمبر (طلب main): المراقب اليومي بيقرأ من برّه — نفس الرد + المراقب وعدّاد 5xx وفشل الإشعارات والنسخة والبيئة
     let _snap = {}; try { _snap = require('./monitor/status').snapshot({ D, sha: BUILD_SHA }); } catch (e) { _snap = { error: String((e && e.message) || e).slice(0, 160) }; }
     return send(res, 200, Object.assign(require('./monitor').status(), _snap), { 'Cache-Control': 'no-store' });

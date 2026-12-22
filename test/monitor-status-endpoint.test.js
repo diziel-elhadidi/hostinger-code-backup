@@ -67,12 +67,19 @@ const read = (p) => { try { return fs.readFileSync(path.join(ROOT, p), 'utf8'); 
 
   // ---- ٥) الراوت في السيرفر: محمي بجلسة + قراءة بس + مفيش كاش ----
   const srv = read('server.js');
-  const route = (srv.match(/p\[0\] === 'monitor' && p\[1\] === 'status'[\s\S]{0,900}?\n  \}/) || [''])[0];
+  const route = (srv.match(/p\[0\] === 'monitor' && p\[1\] === 'status'[\s\S]{0,1800}?\n  \}/) || [''])[0];
   ok(route.length > 0, 'لقيت راوت /api/monitor/status');
   ok(/if \(!_mu\) throw forbid/.test(route), 'الراوت بيرفض من غير جلسة');
   ok(/require\('\.\/monitor\/status'\)\.snapshot\(/.test(route), 'الراوت بيرجّع لقطة monitor/status');
   ok(/no-store/.test(route), 'الرد مش متكاش');
   ok(!/\.run\(|\.exec\(|INSERT|UPDATE|DELETE/.test(route), 'الراوت قراءة بس (مفيش كتابة)');
+  // 2026-12-22 (قرار main): الحارس الخارجي بيقرا بتوكن — نفس توكن monitor/tick، والجلسة لازمة من غيره
+  const tokSrc = read('monitor/token.js');
+  ok(/x-monitor-token/.test(tokSrc) && /searchParams\.get\('token'\)/.test(tokSrc), 'توكن القراءة: هيدر x-monitor-token و?token= في monitor/token.js');
+  ok(/timingSafeEqual/.test(tokSrc), 'مقارنة التوكن بوقت ثابت');
+  ok(!/writeFileSync|mkdirSync/.test(tokSrc), 'توكن القراءة قراية بس (مفيش إنشاء ملف)');
+  ok(/require\('\.\/monitor\/token'\)\.allow\(req, D\)/.test(route), 'الراوت بيستخدم monitor/token.allow(req, D)');
+  ok(/if \(!_tokOk\) \{[\s\S]*if \(!_mu\) throw forbid/.test(route), 'من غير توكن صحيح الجلسة لازمة زي الأول');
 
   try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* تنظيف */ }
   console.log(fail ? '\nFAILED: ' + fail : '\nALL OK');

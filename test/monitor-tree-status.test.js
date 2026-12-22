@@ -133,6 +133,34 @@ try {
     ok('status.js calls treeFacts', /treeFacts\s*\(/.test(src));
     ok('status.js passes now', /treeFacts\s*\(\s*\{\s*now/.test(src));
   }
+  // ── ٨) توكن القراءة: القرار الحقيقي على req حقيقي ────────────────────────
+  {
+    const dir = path.join(TMP, 'data');
+    fs.mkdirSync(dir, { recursive: true });
+    const TK = require('../monitor/token');
+    const fakeD = { DATA_DIR: dir };
+    const tf = TK.tokenFile(fakeD);
+    const req = (hdr, url) => ({ headers: hdr || {}, url: url || '/api/monitor/status' });
+    eq('allow: مفيش توكن ولا ملف → false', TK.allow(req(), fakeD), false);
+    const tok = 'a'.repeat(48);
+    fs.writeFileSync(tf, tok);
+    eq('allow: الهيدر الصح → true', TK.allow(req({ 'x-monitor-token': tok }), fakeD), true);
+    eq('allow: ?token= الصح → true', TK.allow(req({}, '/api/monitor/status?token=' + tok), fakeD), true);
+    eq('allow: توكن غلط → false', TK.allow(req({ 'x-monitor-token': 'b'.repeat(48) }), fakeD), false);
+    eq('allow: توكن قصير → false', TK.allow(req({ 'x-monitor-token': 'abc' }), fakeD), false);
+    eq('allow: هيدر فاضي → false', TK.allow(req({ 'x-monitor-token': '' }), fakeD), false);
+    eq('allow: req بايظ → false', TK.allow(null, fakeD), false);
+    eq('allow: D من غير DATA_DIR → false', TK.allow(req({ 'x-monitor-token': tok }), {}), false);
+    fs.writeFileSync(tf, 'c'.repeat(48));
+    eq('allow: بعد تغيير الملف التوكن القديم باطل', TK.allow(req({ 'x-monitor-token': tok }), fakeD), false);
+    eq('allow: بعد تغيير الملف التوكن الجديد شغال', TK.allow(req({ 'x-monitor-token': 'c'.repeat(48) }), fakeD), true);
+    fs.unlinkSync(tf);
+    eq('allow: readToken مش بتنشئ ملف', TK.readToken(fakeD), '');
+    ok('allow: الملف لسه مش موجود', !fs.existsSync(tf));
+    const mon = require('../monitor');
+    ok('monitor.tokenOk = token.tokenOk (منطق واحد)', mon.tokenOk === TK.tokenOk);
+  }
+
 } catch (e) {
   fails.push('EXCEPTION: ' + (e && e.stack ? e.stack.split('\n')[0] : e));
 } finally {
