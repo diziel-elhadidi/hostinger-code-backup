@@ -4,7 +4,8 @@ const D = require('./db');
 const MARK = 'تجريبي — بيانات عرض ديزل';
 const T = (o) => Object.assign({ notes: MARK, approval: 'معتمد', approval_by: 'مدير النظام', approval_at: D.now().slice(0, 10), source: 'موظف', is_test: 1 }, o);
 const hasT = (e) => D.db.prepare(`PRAGMA table_info("${e}")`).all().some(r => r.name === 'is_test');
-const demoRows = (e) => D.db.prepare(`SELECT code FROM "${e}" WHERE ${hasT(e) ? 'is_test=1 AND ' : ''}notes=?`).all(MARK).map(r => r.code);
+const TESTW = 'CAST(COALESCE(is_test,0) AS REAL)<>0';   // is_test بيتخزن '1.0' نص في بعض القواعد — المقارنة بـ=1 كانت بتخلي المسح ما يمسحش حاجة
+const demoRows = (e) => D.db.prepare(`SELECT code FROM "${e}" WHERE ${hasT(e) ? TESTW + ' AND ' : ''}notes=?`).all(MARK).map(r => r.code);
 const ENT = ['operations', 'offers', 'trucks', 'trailers', 'drivers', 'parties', 'ledger'];
 function count() { const o = {}; for (const e of ENT) { try { o[e] = demoRows(e).length; } catch { o[e] = 0; } } return o; }
 function seed(user) {
@@ -32,9 +33,9 @@ function seed(user) {
 }
 function purge(user) {
   const ops = demoRows('operations'), blocked = [];
-  for (const e of ['ledger', 'expenses', 'custody', 'rent_bills']) { try { const cols = D.db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name); if (cols.includes('operation') && ops.length) { const n = D.db.prepare(`SELECT COUNT(*) n FROM "${e}" WHERE operation IN (${ops.map(() => '?').join(',')}) AND is_test=0`).get(...ops).n; if (n) blocked.push(e + ':' + n); } } catch {} }
+  for (const e of ['ledger', 'expenses', 'custody', 'rent_bills']) { try { const cols = D.db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name); if (cols.includes('operation') && ops.length) { const n = D.db.prepare(`SELECT COUNT(*) n FROM "${e}" WHERE operation IN (${ops.map(() => '?').join(',')}) AND CAST(COALESCE(is_test,0) AS REAL)=0`).get(...ops).n; if (n) blocked.push(e + ':' + n); } } catch {} }
   if (blocked.length) return { ok: false, error: 'توجد سجلات حقيقية مرتبطة بعمليات العرض (' + blocked.join('، ') + '). ما اتمسحش حاجة.' };
-  const del = {}; D.tx(() => { for (const e of ENT) { try { del[e] = D.db.prepare(`DELETE FROM "${e}" WHERE ${hasT(e) ? 'is_test=1 AND ' : ''}notes=?`).run(MARK).changes; } catch { del[e] = 0; } } });
+  const del = {}; D.tx(() => { for (const e of ENT) { try { del[e] = D.db.prepare(`DELETE FROM "${e}" WHERE ${hasT(e) ? TESTW + ' AND ' : ''}notes=?`).run(MARK).changes; } catch { del[e] = 0; } } });
   D.bump(); D.audit(user || 'النظام', 'demo_purge', 'settings', '', del); return { ok: true, deleted: del };
 }
 module.exports = { seed, purge, count, MARK };

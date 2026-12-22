@@ -50,7 +50,7 @@ function newClients(month) {
   let rows = [];
   try {
     // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
-    rows = D.db.prepare("SELECT code, name, type, acquired_source, created_at FROM parties WHERE is_test=0 AND (type LIKE 'عميل%') AND substr(created_at,1,7)=?").all(m);
+    rows = D.db.prepare("SELECT code, name, type, acquired_source, created_at FROM parties WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND (type LIKE 'عميل%') AND substr(created_at,1,7)=?").all(m);
   } catch (e) { rows = []; }
   const by = {};
   for (const r of rows) { const s = String(r.acquired_source || '').trim() || 'مباشر'; by[s] = (by[s] || 0) + 1; }
