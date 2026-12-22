@@ -58,7 +58,7 @@ console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد)
 if (!(tpl.tables >= 500)) { console.error('FAIL: القالب ' + tpl.tables + ' جدول — أقل من 500، الران ده مش دليل.'); process.exit(1); }
 let GATE_SHA = 'unknown'; try { GATE_SHA = require('node:child_process').execSync('git rev-parse HEAD', { cwd: path.resolve(dir, '..') }).toString().trim().slice(0, 12); } catch (e) {}
 console.log('TEMPLATE tables=' + tpl.tables + ' reused=' + !!tpl.reused + (tpl.purged ? ' purged_rows=' + (tpl.purged.cleared_rows || 0) + ' cleared_tables=' + (tpl.purged.cleared_tables || 0) : ''));
-console.log('GATE_SHA=' + GATE_SHA);
+console.log('GATE_SHA=' + GATE_SHA + ' BASE_SHA=' + (process.env.BASE_SHA || 'unknown') + ' HARNESS_SHA=' + GATE_SHA);
 
 let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = [];
 
@@ -136,6 +136,15 @@ for (const f of files) {
 seed.dropTemplate();
 console.log('\n' + rows.join('\n'));
 printTotal(null);
+// 2026-12-22 (أمر main): قايمة البيزلاين/المرشّح تتولّد من الران نفسه — مش مكتوبة بإيد حد.
+if (process.env.BASELINE_OUT || process.env.CANDIDATE_OUT) {
+  const outPath = process.env.BASELINE_OUT || process.env.CANDIDATE_OUT;
+  const label = process.env.BASELINE_OUT ? 'baseline_sha' : 'candidate_sha';
+  const sha = process.env.BASE_SHA || process.env.CAND_SHA || 'unknown';
+  const badFiles = rows.filter((r) => !/^OK/.test(r)).map((r) => r.trim().split(/\s+/)[1]);
+  fs.writeFileSync(outPath, '#' + label + '=' + sha + '\n# files_ran=' + rows.length + '\n# failed=' + badFiles.length + '\n' + badFiles.join('\n') + '\n');
+  console.log('LIST_OUT ' + outPath + ' failed=' + badFiles.length + ' files=' + rows.length + ' sha=' + sha);
+}
 
 // (٣) صفر فحص = مفيش دليل. فشل صريح بدل «كله تمام».
 if (checks === 0) {
