@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91931,
+   "ui": 91934,
    "enum": 1
   },
   "counts": {
@@ -82097,7 +82097,7 @@
   },
   "ui.90803": {
    "ar": " ج.م",
-   "en": " EGP",
+   "en": "EGP",
    "src": "ui"
   },
   "ui.90804": {
@@ -87770,6 +87770,21 @@
   "ui.91930": {
    "ar": "تعذر فتح تقرير الضريبة (٤٠٤). جرّب تحديث الصفحة، ولو استمرت المشكلة كلّم الدعم.",
    "en": "Could not open the tax report (404). Refresh the page; if the problem persists, contact support.",
+   "src": "ui"
+  },
+  "ui.91931": {
+   "ar": "بالاعتماد: الوجهة بتتغير وفرق السعر بيدخل حساب الرحلة (عميل {} / مورد {}).",
+   "en": "With approval: the destination changes and the price difference enters the trip's account (customer {0} / supplier {1}).",
+   "src": "ui"
+  },
+  "ui.91932": {
+   "ar": "أهلاً ⁨{}⁩،",
+   "en": "Welcome ⁨{0}⁩,",
+   "src": "ui"
+  },
+  "ui.91933": {
+   "ar": "عندك {} على الطريق الآن.",
+   "en": "you have {0} on the road now.",
    "src": "ui"
   }
  }

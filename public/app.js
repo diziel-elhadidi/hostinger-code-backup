@@ -7666,7 +7666,7 @@ async function pageSalesQuote(main, code) {
   function hint(l) {
     const cs = curSfx(l.currency);
     const hs = l.hist; const sg = suggest(l); const out = [];
-    if (hs && hs.floor && hs.floor.type === 'intl') { const f = hs.floor; out.push(h('div', { class: 'sq-h calc' }, `قائمة ${f.list} (دولي): القاع ${money(f.floor_price)} ${curOf(f.currency)}`, f.margin_local != null ? ` · هامش ${money(f.margin_local)}` : '', f.dry ? ' · ناشف' : '', f.official != null ? ` · الرسمي ${money(f.official)}` : '')); }
+    if (hs && hs.floor && hs.floor.type === 'intl') { const f = hs.floor; out.push(h('div', { class: 'sq-h calc' }, tr(`قائمة ${f.list} (دولي): القاع ${money(f.floor_price)} ${curOf(f.currency)}`), f.margin_local != null ? tr(` · هامش ${money(f.margin_local)}`) : '', f.dry ? tr(' · ناشف') : '', f.official != null ? tr(` · الرسمي ${money(f.official)}`) : '')); }
     if (!ro && l.src === 'manual' && l.sug && +l.price !== l.sug) out.push(h('div', { class: 'sq-h ed' }, '✎ تم تعديل السعر المقترح ', h('b', {}, money(l.sug) + cs), '. سيُسجَّل السعر الجديد كأحدث سعر عند إصدار العرض. ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); l.price = l.sug; l.src = sg ? sg.src : 'log'; drawLines(); } }, 'استرجاع المقترح')));
     if (hs && hs.same.length) { const x = hs.same[0]; out.push(h('div', { class: 'sq-h' }, h('span', { class: 'ok' }, x.final ? '✓ آخر سعر (مقبول)' : '● آخر سعر'), ' ', h('b', {}, money(x.price) + cs), h('br'), h('small', {}, `${x.party_name || '—'} • ${fmtDate(x.at)}`))); }
     else if (hs && hs.other.length) out.push(h('div', { class: 'sq-h' }, h('span', { class: 'calc' }, '● لا يوجد سعر لهذه السيارة بهذه العملة على الخط'), `، ويوجد ${hs.other.length} سعر لسيارات أو عملات أخرى.`));
@@ -10621,7 +10621,7 @@ function tripDiversionBox(row) {
     // اعتماد الطلب المسعّر
     const okBox = (op && op.status === 'بانتظار الاعتماد' && APPROVERS.includes(me.role)) ? h('div', { style: 'margin-top:10px;border-top:1px dashed #ccc;padding-top:8px' },
       h('b', {}, 'اعتماد التحويلة #' + op.id + ' → ' + op.new_to),
-      h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0 6px' }, 'بالاعتماد: الوجهة بتتغير وفرق السعر بيدخل حساب الرحلة (عميل ' + fmtNum(op.c_amount || 0) + ' / مورد ' + fmtNum(op.s_amount || 0) + ').'),
+      h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0 6px' }, tr('بالاعتماد: الوجهة بتتغير وفرق السعر بيدخل حساب الرحلة (عميل ' + fmtNum(op.c_amount || 0) + ' / مورد ' + fmtNum(op.s_amount || 0) + ').')),
       h('div', { class: 'dz-acts' },
         h('button', { class: 'btn gold sm', onclick: async () => { if (!await askConfirm('اعتماد التحويلة #' + op.id + ' وتنفيذها؟ الوجهة هتتغير والفرق هيتحسب على الرحلة.', 'اعتمد ونفذ')) return; act(op.id, 'approve', {}); } }, 'اعتمد ونفذ'),
         h('button', { class: 'btn ghost sm', onclick: async () => { const n = await askText('سبب رفض التحويلة:', '', { required: true, ok: 'ارفض' }); if (n === null) return; act(op.id, 'reject', { reason: n }); } }, 'ارفض'))) : null;
@@ -10950,7 +10950,7 @@ function portalHome() {
   const chip = (k, l, n) => h('button', { class: 'chip' + (PORTAL.filter === k ? ' on' : ''), 'data-k': k, onclick: (e) => { PORTAL.filter = k; for (const b of e.currentTarget.parentNode.children) b.classList.toggle('on', b.getAttribute('data-k') === k); draw(); } }, l, h('small', {}, n));   // تغيير الفلتر يعيد رسم القائمة فقط، والخريطة وتحديثها يفضلوا شغالين
   const cl = hm.kind === 'client'; const anyLive = hm.perms.map && hm.shipments.some(x => x.live); const mapEl = h('div', { class: 'map small', dir: 'ltr' }), mapNote = h('div', { class: 'muted dz-mapnote' });
   portalShell('home', h('h1', { class: 'dz-h1' }, cl ? 'شحناتي' : 'رحلاتي'), (cl ? null : ownerAcceptBanner(hm.shipments)),
-    h('div', { class: 'muted dz-hello' }, `أهلاً ⁨${S.meta.user.name}⁩، ` + (s.active ? `عندك ${tripsWord(s.active)} على الطريق الآن.` : 'لا توجد رحلات جارية الآن.')),
+    h('div', { class: 'muted dz-hello' }, tr(`أهلاً ⁨${S.meta.user.name}⁩، `) + (s.active ? tr(`عندك ${tripsWord(s.active)} على الطريق الآن.`) : tr('لا توجد رحلات جارية الآن.'))),
     ntfNudge(),
     s.offers_gone ? h('a', { class: 'asst-chk warn q-go', href: '#/requests' }, h('span', {}, 'المورد الذي اخترت عرضه اعتذر عن التنفيذ.'), h('span', { class: 'muted' }, 'اضغط هنا واختار عرض تاني.')) : null,
     hm.terms ? h('div', { class: 'panel', style: 'margin:8px 0' },   // WP-01: شروط الوكيل على طلبه
@@ -14636,7 +14636,7 @@ async function signupReview(id) {
   const BG = { 'بانتظار المراجعة': '#FFE699', 'معتمد': '#C6EFCE', 'مرفوض': '#F8CBAD' };
   modal(`طلب تسجيل ${s.kind_name} — ${s.name}`, h('div', {},
     h('div', { class: 'info' }, [['الحالة', h('span', { class: 'badge', style: 'background:' + BG[s.status] }, s.status)], ['الموبايل', s.phone || 'لم يُكتب بعد'], ['سجّل عن طريق', s.via + (s.email ? ' — ' + s.email : '')], ['تاريخ الطلب', fmtDate(s.created_at)], [s.kind === 'agent' ? 'مجال الوكالة' : 'الشخص المسؤول', s.contact], [s.kind === 'agent' ? 'منطقة الشغل' : 'العنوان', s.address], [s.kind === 'agent' ? 'عدد السائقين والملاك المتوقع' : 'عدد الشاحنات', s.trucks_count], ['ملاحظاته', s.note], ['عن طريق الوكيل', s.agent ? `${s.agent} — ${s.agent_name}` : ''], ['النتيجة', s.ref], ['سبب الرفض', s.reason]].filter(x => x[1] != null && x[1] !== '').map(([l, v]) => h('div', {}, h('span', {}, l), v))),
-    s.same_party.length ? h('div', { class: 'asst-chk warn' }, `تنبيه: نفس رقم الموبايل مسجّل للطرف ${s.same_party.map(x => `${x.code} (${x.name})`).join('، ')}`) : null,
+    s.same_party.length ? h('div', { class: 'asst-chk warn' }, tr(`تنبيه: نفس رقم الموبايل مسجّل للطرف ${s.same_party.map(x => `${x.code} (${x.name})`).join('، ')}`)) : null,
     h('h4', { style: 'margin:12px 0 6px' }, 'المستندات'),
     s.docs.length ? s.docs.map(x => h('div', { class: 'doc' }, h('div', { class: 'doc-h' }, h('b', {}, x.title), h('span', { class: 'badge', style: 'background:' + DOC_BADGE[x.status] }, x.status === 'مرفوع' ? 'مرفوع — راجعه' : x.status), x.name ? h('small', { class: 'muted' }, `${x.name}${x.size ? ' • ' + fmtSize(x.size) : ''}`) : null), x.note ? h('div', { class: 'muted' }, x.note) : null,
       h('div', { class: 'doc-a' }, x.has_file ? h('a', { class: 'btn ghost sm', href: `/api/signups/${id}/docs/${x.id}/file`, target: '_blank', rel: 'noopener' }, 'فتح الملف') : h('span', { class: 'muted' }, 'لم يُرفع بعد'),
