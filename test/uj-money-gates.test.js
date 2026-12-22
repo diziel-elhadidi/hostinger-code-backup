@@ -43,8 +43,11 @@ r = P.checkMove('OP1', mkComp({ code: 'OP1', status: 'جديد', client_price: 1
 ok(r.ok === true && r.why === 'CLIENT_EXEMPT', 'checkMove: مقاول → معفي', JSON.stringify(r));
 r = P.checkMove('OP1', mkComp({ code: 'OP1', status: 'جديد', client_price: 10000, c_class: 'مكتب' }));
 ok(r.ok === true && r.why === 'CLIENT_EXEMPT', 'checkMove: مكتب → معفي', JSON.stringify(r));
+// ٢٢ ديسمبر ٢٠٢٦ (PAY-GATE-FAIL-CLOSED، قرار main): «الفاضي مش إعفاء».
+// قبل كده كان الشرط cls !== 'فرد' → أي فئة تانية بما فيها الفاضي معفية. دلوقتي الإعفاء
+// قايمة فئات معروفة ومكتوبة (شركة · مقاول · مكتب)، والفاضي بيدفع زي الفرد.
 r = P.checkMove('OP1', mkComp({ code: 'OP1', status: 'جديد', client_price: 10000, c_class: '' }));
-ok(r.ok === true && r.why === 'CLIENT_EXEMPT', 'checkMove: تصنيف فاضي → معفي', JSON.stringify(r));
+ok(r.why !== 'CLIENT_EXEMPT', 'checkMove: تصنيف فاضي → مش معفي (بيدفع)', JSON.stringify(r));
 
 r = P.checkMove('OP1', mkComp({ code: 'OP1', status: 'جديد', client_price: 10000, c_class: 'فرد' }));
 ok(r.ok === false && r.missing > 0, 'checkMove: فرد من غير تحصيل → مقفول', JSON.stringify(r));
