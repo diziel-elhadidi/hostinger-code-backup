@@ -19,6 +19,7 @@ set -u
 TARGET="${1:-$HOME/domains/diziel.com/public_html}"
 HERE=$(cd "$(dirname "$0")" && pwd)
 FILES="privacy.html terms.html privacy/en/index.html en/terms/index.html"
+VAR=""; for a in "$@"; do [ "$a" = "--variant-b" ] && VAR="-b"; done
 
 cd "$TARGET" 2>/dev/null || { echo "FAIL: المجلد مش موجود: $TARGET"; exit 1; }
 [ -d .git ] || { echo "FAIL: المجلد مش ريبو جيت — وقفت"; exit 1; }
@@ -35,7 +36,9 @@ for f in $FILES; do
 done
 echo "نسخة احتياطية: $BK"
 
-for f in $FILES; do cp "$HERE/files/$f" "$f"; done
+for f in $FILES; do
+  if [ -n "$VAR" ] && [ -f "$HERE/files-b/$f" ]; then cp "$HERE/files-b/$f" "$f"; echo "نسخة ب: $f"; else cp "$HERE/files/$f" "$f"; fi
+done
 
 fail=0
 if grep -q '__ADDR__' privacy.html terms.html; then echo "FAIL: __ADDR__ لسه موجود"; fail=1; fi
@@ -46,6 +49,10 @@ for f in privacy/en/index.html en/terms/index.html; do
   if ! grep -q 'Spider Network Transportian' "$f"; then echo "FAIL: الاسم الإنجليزي المسجل مش في $f"; fail=1; fi
 done
 if ! grep -q 'account-deletion' en/terms/index.html; then echo "FAIL: رابط حذف الحساب مش في الشروط الإنجليزية"; fail=1; fi
+if [ -n "$VAR" ]; then
+  if grep -q '100 019 2313' privacy.html; then echo "FAIL: الرقم الشخصي لسه في privacy.html"; fail=1; fi
+  if ! grep -q 'info@diziel.com' privacy.html; then echo "FAIL: إيميل الشركة مش موجود"; fail=1; fi
+fi
 
 if [ "$fail" != "0" ]; then
   echo "التحقق فشل — مفيش كوميت. الرجوع:"
