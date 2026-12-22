@@ -15,7 +15,7 @@ const ok = (cond, label, extra) => { if (!cond) { fails++; console.log('✗ ' + 
 
 const db = new DatabaseSync(':memory:');
 db.exec('CREATE TABLE period_locks(id INTEGER PRIMARY KEY AUTOINCREMENT, month TEXT)');
-db.exec('CREATE TABLE installment_plans(code TEXT PRIMARY KEY, party TEXT, total REAL, currency TEXT, start_date TEXT, contract_at TEXT, status TEXT)');
+db.exec('CREATE TABLE installment_plans(code TEXT PRIMARY KEY, party TEXT, total REAL, currency TEXT, start_date TEXT, contract_at TEXT, contract_ref TEXT, status TEXT)');
 db.exec('CREATE TABLE installments(id INTEGER PRIMARY KEY AUTOINCREMENT, plan TEXT, seq INTEGER, due_date TEXT, amount REAL, paid_amount REAL, paid_at TEXT)');
 let MODE = 'off';
 const D = { db, now: () => '2026-12-22T09:00:00.000Z', audit: () => {}, bump: () => {}, getSettings: () => ({ install_ledger_mode: MODE }), getRow: () => null };
@@ -62,10 +62,15 @@ ok(J.installmentEntries(plans, 'off', { pname }).length === 0, '١) off: مفي�
   ok(es.every((e) => e.kind === J.KIND.inst_pay), '٢) on_pay: كلها نوع «سداد قسط»');
   ok(es[0].lines.some((l) => l.account.indexOf('النقدية') === 0 && l.debit === 333.33) && es[0].lines.some((l) => l.account.indexOf('العملاء') === 0 && l.credit === 333.33), '٢) on_pay: نقدية مدين / عميل دائن', JSON.stringify(es[0].lines)); }
 
-// ٣) invoice_on_contract
-{ const es = J.installmentEntries(plans, 'invoice_on_contract', { pname });
+// ٣) invoice_on_contract — الفاتورة بتيجي من جدول installment_invoices بمفتاح contract_ref (قرار محمد ٢٢ ديسمبر)
+const INVS = [{ plan: 'INS-0001', contract_ref: 'CTR-0001', party: 'CL-1', kind: 'فاتورة', total: 1000, issued_at: '2026-12-05T10:00:00Z' }];
+{ const es = J.installmentEntries(plans, 'invoice_on_contract', { pname, invoices: INVS });
   const inv = es.filter((e) => e.kind === J.KIND.inst_inv);
-  ok(inv.length === 1 && inv[0].date === '2026-12-05', '٣) فاتورة الأقساط بتاريخ التعاقد', inv.length ? inv[0].date : '-');
+  ok(inv.length === 1 && inv[0].date === '2026-12-05' && inv[0].ref === 'CTR-0001', '٣) فاتورة الأقساط بتاريخ التعاقد بمفتاح العقد', inv.length ? inv[0].date + ' / ' + inv[0].ref : '-');
+  ok(J.installmentEntries(plans, 'invoice_on_contract', { pname }).filter((e) => e.kind === J.KIND.inst_inv).length === 0, '٣) مفيش فاتورة من غير سجل فاتورة (مفيش توليد صامت من الخطة)');
+  const cn = J.installmentEntries(plans, 'invoice_on_contract', { pname, invoices: INVS.concat([{ plan: 'INS-0001', contract_ref: 'CTR-0001', kind: 'إشعار دائن', total: 250, issued_at: '2026-12-20T10:00:00Z' }]) });
+  const note = cn.filter((e) => e.kind === J.KIND.inst_cn);
+  ok(note.length === 1 && note[0].lines.some((l) => l.debit === 250) && note[0].lines.some((l) => l.credit === 250), '٣) الإشعار الدائن قيد مستقل (إيراد مدين / عميل دائن)', JSON.stringify(note[0] && note[0].lines));
   ok(inv[0].lines.some((l) => l.account.indexOf('العملاء') === 0 && l.debit === 1000) && inv[0].lines.some((l) => l.account === J.ACC.rev && l.credit === 1000), '٣) عميل مدين / إيراد دائن بالإجمالي', JSON.stringify(inv[0].lines));
   ok(es.filter((e) => e.kind === J.KIND.inst_pay).length === 2, '٣) سداد لكل دفعة', String(es.filter((e) => e.kind === J.KIND.inst_pay).length));
   ok(balanced(es), '٣) الدفتر متوازن', JSON.stringify({ d: debits(es), c: credits(es) })); }

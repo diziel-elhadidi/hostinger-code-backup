@@ -46,7 +46,26 @@ function ensure() {
   );
   CREATE INDEX IF NOT EXISTS installments_plan ON installments(plan, seq);
   CREATE INDEX IF NOT EXISTS installments_due ON installments(status, due_date);
-  CREATE INDEX IF NOT EXISTS installment_plans_party ON installment_plans(party, status);`);
+  CREATE INDEX IF NOT EXISTS installment_plans_party ON installment_plans(party, status);
+  -- UJ-INSTALL-LEDGER (قرار محمد ٢٢ ديسمبر — الخيار ب): فاتورة واحدة بالإجمالي وقت التعاقد + إشعار دائن/مدين عند الإلغاء أو التعديل.
+  -- الفاتورة مرة واحدة بس لكل contract_ref (فهرس فريد جزئي) — لو العقد اتولد تاني مش بتتكرر.
+  CREATE TABLE IF NOT EXISTS installment_invoices(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    contract_ref TEXT NOT NULL,
+    plan TEXT NOT NULL,
+    party TEXT NOT NULL,
+    provider TEXT,
+    kind TEXT NOT NULL,
+    total REAL NOT NULL,
+    currency TEXT,
+    status TEXT NOT NULL DEFAULT 'صادرة',
+    issued_at TEXT,
+    reason TEXT,
+    created_by TEXT,
+    created_at TEXT
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS installment_invoice_once ON installment_invoices(contract_ref) WHERE kind='فاتورة';
+  CREATE INDEX IF NOT EXISTS installment_invoices_plan ON installment_invoices(plan);`);
   _ok = true;
 }
 
@@ -126,6 +145,7 @@ function view(code) {
     status: p.status, provider: p.provider || null, fee_pct: p.fee_pct == null ? null : N(p.fee_pct),
     contract_at: p.contract_at || null, contract_by: p.contract_by || null, contract_ref: p.contract_ref || null,
     paid, left, overdue_amount: r2(od.reduce((a, r) => a + r.left, 0)), overdue_count: od.length,
+    invoices: invoicesOf(p.code),
     installments: rows,
   };
 }
@@ -214,7 +234,81 @@ function contract(code, u) {
     D.db.prepare('UPDATE installment_plans SET contract_at=?, contract_by=?, contract_ref=? WHERE code=?').run(D.now(), WHO(u), ref, String(code));
     D.audit(WHO(u), 'installment_contract', 'installment_plans', String(code), { ref, total: v.total, count: v.count });
   });
-  return { ref, text, at: D.now(), by: WHO(u) };
+  // UJ-INSTALL-LEDGER (قرار محمد — الخيار ب): فاتورة واحدة بالإجمالي وقت التعاقد، مربوطة بالعميل والشركة الوسيطة
+  let invoice = null;
+  try { invoice = ensureContractInvoice(code, u).invoice; } catch (e) { console.error('installment invoice', e && e.message); }
+  return { ref, text, at: D.now(), by: WHO(u), invoice };
+}
+
+// مرجع العقد هو مفتاح الفاتورة: نفس المرجع = نفس العقد = فاتورة واحدة بس
+function contractRefOf(p) { return String((p && p.contract_ref) || ('CTR-' + String((p && p.code) || '').replace(/^INS-/, ''))); }
+
+function invoicesOf(code) {
+  ensure();
+  return D.db.prepare('SELECT * FROM installment_invoices WHERE plan=? ORDER BY id ASC').all(String(code || '')).map((r) => ({
+    id: r.id, contract_ref: r.contract_ref, kind: r.kind, total: r2(r.total), currency: r.currency || 'جنيه',
+    status: r.status, issued_at: r.issued_at, reason: r.reason || null, created_by: r.created_by || null,
+  }));
+}
+
+// فاتورة التعاقد: بتتولد مرة واحدة لكل contract_ref — الاستدعاء التاني بيرجع نفس الفاتورة مش بيعمل غيرها
+function ensureContractInvoice(code, u) {
+  ensure();
+  const p = planRow(code);
+  if (!p) throw Object.assign(new Error('خطة الأقساط غير موجودة'), { status: 404 });
+  const ref = contractRefOf(p);
+  const found = D.db.prepare("SELECT * FROM installment_invoices WHERE contract_ref=? AND kind='فاتورة'").get(ref);
+  if (found) return { created: false, invoice: invoicesOf(code).find((x) => x.id === found.id) };
+  const at = String(p.contract_at || D.now());
+  D.tx(() => {
+    D.db.prepare("INSERT INTO installment_invoices(contract_ref,plan,party,provider,kind,total,currency,status,issued_at,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+      .run(ref, String(p.code), String(p.party), p.provider ? String(p.provider) : null, 'فاتورة', r2(p.total), String(p.currency || 'جنيه'), 'صادرة', at, WHO(u), D.now());
+    if (MEV) MEV.record({ op: p.op_code || p.code, kind: 'installment_invoice', amount: r2(p.total), actor: WHO(u), ref, note: 'فاتورة أقساط بالإجمالي وقت التعاقد' });
+    D.audit(WHO(u), 'installment_invoice', 'installment_invoices', ref, { plan: p.code, total: r2(p.total), provider: p.provider || null });
+  });
+  return { created: true, invoice: invoicesOf(code).find((x) => x.contract_ref === ref && x.kind === 'فاتورة') };
+}
+
+// إشعار دائن/مدين: تعديل على الالتزام من غير ما نلمس الفاتورة الأصلية
+function issueNote(code, input, u) {
+  ensure();
+  const b = input || {};
+  const p = planRow(code);
+  if (!p) throw Object.assign(new Error('خطة الأقساط غير موجودة'), { status: 404 });
+  const kind = String(b.kind || '');
+  if (kind !== 'إشعار دائن' && kind !== 'إشعار مدين') throw Object.assign(new Error('نوع الإشعار: إشعار دائن أو إشعار مدين'), { status: 400 });
+  const amount = r2(b.amount);
+  if (!(amount > 0)) throw Object.assign(new Error('اكتب مبلغ الإشعار'), { status: 400 });
+  const ref = contractRefOf(p);
+  const at = String(b.at || D.now());
+  const reason = b.reason ? String(b.reason).slice(0, 300) : null;
+  D.tx(() => {
+    D.db.prepare('INSERT INTO installment_invoices(contract_ref,plan,party,provider,kind,total,currency,status,issued_at,reason,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(ref, String(p.code), String(p.party), p.provider ? String(p.provider) : null, kind, amount, String(p.currency || 'جنيه'), 'صادرة', at, reason, WHO(u), D.now());
+    if (MEV) MEV.record({ op: p.op_code || p.code, kind: kind === 'إشعار دائن' ? 'installment_credit_note' : 'installment_debit_note', amount, actor: WHO(u), ref, note: reason || kind });
+    D.audit(WHO(u), 'installment_note', 'installment_invoices', ref, { plan: p.code, kind, amount, reason });
+  });
+  return { ok: true, kind, amount, contract_ref: ref, invoices: invoicesOf(code) };
+}
+
+// إلغاء الخطة: إشعار دائن بالمتبقي (المدفوع إيراده بيفضل، والمتبقي هو اللي بيتلغى) — الفاتورة الأصلية ماتتلمسش
+function cancelPlan(code, input, u) {
+  ensure();
+  const b = input || {};
+  const v = view(code);
+  if (!v) throw Object.assign(new Error('خطة الأقساط غير موجودة'), { status: 404 });
+  if (v.status === 'ملغي') throw Object.assign(new Error('الخطة ملغاة بالفعل'), { status: 400 });
+  const left = r2(v.total - v.paid);
+  const at = String(b.at || D.now());
+  D.tx(() => {
+    D.db.prepare("UPDATE installment_plans SET status='ملغي' WHERE code=?").run(String(code));
+    D.db.prepare("UPDATE installments SET status='ملغي' WHERE plan=? AND status<>'مسدد'").run(String(code));
+    if (MEV) MEV.record({ op: v.op_code || v.code, kind: 'installment_cancel', amount: left, actor: WHO(u), ref: contractRefOf(planRow(code)), note: b.reason ? String(b.reason).slice(0, 300) : 'إلغاء خطة أقساط' });
+    D.audit(WHO(u), 'installment_cancel', 'installment_plans', String(code), { left, paid: v.paid });
+  });
+  let note = null;
+  if (left > 0) note = issueNote(code, { kind: 'إشعار دائن', amount: left, reason: b.reason || 'إلغاء خطة الأقساط — إشعار دائن بالمتبقي', at }, u);
+  return { ok: true, canceled: true, credit_note: note ? note.amount : 0, view: view(code) };
 }
 
 const READERS = ['admin', 'executive', 'accountant', 'fin_mgr', 'acc_mgr', 'operations', 'ops_mgr', 'sales'];
@@ -257,7 +351,24 @@ async function route(ctx) {
     return true;
   }
   if (method === 'POST' && p[1] && p[2] === 'refresh') { send(res, 200, { ok: true, marked: refreshOverdue() }); return true; }
+  if (method === 'POST' && p[1] && p[2] === 'invoice') {   // فاتورة التعاقد — مرة واحدة لكل contract_ref
+    if (!WRITERS.includes(role)) throw forbid('فاتورة الأقساط للمالية والإدارة والمبيعات');
+    send(res, 200, ensureContractInvoice(decodeURIComponent(p[1]), u));
+    return true;
+  }
+  if (method === 'POST' && p[1] && p[2] === 'notes') {   // إشعار دائن / مدين
+    if (!WRITERS.includes(role)) throw forbid('إشعارات الأقساط للمالية والإدارة والمبيعات');
+    const b = await readBody(req);
+    send(res, 200, issueNote(decodeURIComponent(p[1]), b, u));
+    return true;
+  }
+  if (method === 'POST' && p[1] && p[2] === 'cancel') {   // إلغاء الخطة = إشعار دائن بالمتبقي
+    if (!WRITERS.includes(role)) throw forbid('إلغاء خطة الأقساط للمالية والإدارة والمبيعات');
+    const b = await readBody(req);
+    send(res, 200, cancelPlan(decodeURIComponent(p[1]), b, u));
+    return true;
+  }
   throw nf();
 }
 
-module.exports = { ensure, createPlan, view, pay, contract, refreshOverdue, overdueOf, overdueAll, exposureOf, route, READERS, WRITERS };
+module.exports = { ensure, createPlan, view, pay, contract, refreshOverdue, overdueOf, overdueAll, exposureOf, ensureContractInvoice, invoicesOf, issueNote, cancelPlan, contractRefOf, route, READERS, WRITERS };
