@@ -11,6 +11,9 @@ const H = process.env.HOME || '/home/u203575446';
 const LOG = process.env.NIGHTLY_LOG || path.join(H, 'domains/dashboard.diziel.app/ops-data/nightly-proof.log');
 const DIR = process.env.NIGHTLY_DIR || path.join(H, 'domains/dashboard.diziel.app/ops-data/backups-protected');
 const MAX_AGE_H = 6;
+// 2026-12-22 (بند DELIVERED-STALE): «اتسلّم» مش معناها «اتسلّم النهاردة».
+// النسخة المتسلّمة الأقدم من ٢٥ ساعة = STALE، مش DELIVERED — وإلا الفحص بيفضل أخضر على نسخة قديمة للأبد.
+const MAX_DELIVERED_AGE_H = 25;
 
 function lines() {
   try { return fs.readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean); }
@@ -42,13 +45,15 @@ function sha256(p) {
     const h = await sha256(f);
     hashOk = h === last.sha256;
   }
-  const status = uploaded ? 'DELIVERED'
+  // 2026-12-22: DELIVERED لازم يكون متحقَّق **وحديث**. القديم المتسلّم = STALE.
+  const status = (uploaded && ageH <= MAX_DELIVERED_AGE_H) ? 'DELIVERED'
+    : uploaded ? 'STALE'
     : (upRec && !verifiedOk) ? 'DELIVERY_FAILED'
     : (fileOk === 'missing' && ageH > MAX_AGE_H) ? 'DELIVERY_FAILED'
     : (ageH > MAX_AGE_H ? 'DELIVERY_FAILED' : 'PENDING');
   console.log([status, 'name=' + last.name, 'kid=' + (last.kid || '-'), 'age_h=' + ageH.toFixed(1), 'file=' + fileOk, 'sha_match=' + hashOk].join(' | '));
 
-  if (check && status === 'DELIVERY_FAILED') {
+  if (check && (status === 'DELIVERY_FAILED' || status === 'STALE')) {
     const already = all.some((x) => x.delivery_failed === true && x.name === last.name);
     if (!already) {
       const rec = {
