@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91155,
+   "ui": 91337,
    "enum": 1
   },
   "counts": {
-   "total": 16721,
+   "total": 16903,
    "error": 2082,
-   "ui": 14526,
+   "ui": 14708,
    "enum": 113
   }
  },
@@ -83844,6 +83844,916 @@
   "ui.91154": {
    "ar": "· طلبه",
    "en": "· Requested by",
+   "src": "ui"
+  },
+  "ui.91155": {
+   "ar": "· إقرار الطرف:",
+   "en": "· Party acknowledgement:",
+   "src": "ui"
+  },
+  "ui.91156": {
+   "ar": "إجمالي المسجّل",
+   "en": "Total recorded",
+   "src": "ui"
+  },
+  "ui.91157": {
+   "ar": "المعتمد",
+   "en": "Approved",
+   "src": "ui"
+  },
+  "ui.91158": {
+   "ar": "يتحمله",
+   "en": "Borne by",
+   "src": "ui"
+  },
+  "ui.91159": {
+   "ar": "مفيش مصاريف مسجلة على النقلة دي.",
+   "en": "No expenses are recorded on this trip.",
+   "src": "ui"
+  },
+  "ui.91160": {
+   "ar": "مصاريف الطلب (من نموذج الطلب)",
+   "en": "Request expenses (from the request form)",
+   "src": "ui"
+  },
+  "ui.91161": {
+   "ar": "أي مصروف بيتسجل «بانتظار الاعتماد» — مفيش صرف تلقائي.",
+   "en": "Every expense is recorded as awaiting approval — nothing is paid out automatically.",
+   "src": "ui"
+  },
+  "ui.91162": {
+   "ar": "سبب التحويل (١٠ أحرف على الأقل)",
+   "en": "Reason for the transfer (at least 10 characters)",
+   "src": "ui"
+  },
+  "ui.91163": {
+   "ar": "الاعتماد للمحاسب — الكشف بيعرض المسجّل والمعتمد، ومابيصرفش.",
+   "en": "Approval is the accountant's; the statement shows recorded and approved amounts and pays nothing out.",
+   "src": "ui"
+  },
+  "ui.91164": {
+   "ar": "· مستند",
+   "en": "· Document",
+   "src": "ui"
+  },
+  "ui.91165": {
+   "ar": "اسم اللي بيقر",
+   "en": "Name of the person acknowledging",
+   "src": "ui"
+  },
+  "ui.91166": {
+   "ar": "صفته (مدير / محاسب / مندوب)",
+   "en": "Their role (manager / accountant / representative)",
+   "src": "ui"
+  },
+  "ui.91167": {
+   "ar": "رقم المستند الموقع أو رقم الإيصال",
+   "en": "Signed document or receipt number",
+   "src": "ui"
+  },
+  "ui.91168": {
+   "ar": "مين بيقر",
+   "en": "Who acknowledges",
+   "src": "ui"
+  },
+  "ui.91169": {
+   "ar": "مفوَّض بالنيابة",
+   "en": "Authorised representative",
+   "src": "ui"
+  },
+  "ui.91170": {
+   "ar": "اسم المفوَّض",
+   "en": "Representative's name",
+   "src": "ui"
+  },
+  "ui.91171": {
+   "ar": "صفته",
+   "en": "Their role",
+   "src": "ui"
+  },
+  "ui.91172": {
+   "ar": "مستند التفويض (اختياري)",
+   "en": "Authorisation document (optional)",
+   "src": "ui"
+  },
+  "ui.91173": {
+   "ar": "حالة العهدة والإقرارات — بوابة التحرك من التحميل",
+   "en": "Custody and acknowledgement status — the departure-from-loading gate",
+   "src": "ui"
+  },
+  "ui.91174": {
+   "ar": "مكان العهدة",
+   "en": "Custody location",
+   "src": "ui"
+  },
+  "ui.91175": {
+   "ar": "وقت العهدة",
+   "en": "Custody time",
+   "src": "ui"
+  },
+  "ui.91176": {
+   "ar": "مصدرهم",
+   "en": "Their source",
+   "src": "ui"
+  },
+  "ui.91177": {
+   "ar": "تفويض بالنيابة",
+   "en": "Authorisation on behalf",
+   "src": "ui"
+  },
+  "ui.91178": {
+   "ar": "✓ بوابة التحرك من التحميل مفتوحة",
+   "en": "✓ The departure-from-loading gate is open",
+   "src": "ui"
+  },
+  "ui.91179": {
+   "ar": "✗ بوابة التحرك مقفولة على:",
+   "en": "✗ The departure gate is closed for:",
+   "src": "ui"
+  },
+  "ui.91180": {
+   "ar": "تسجيل إقرار العميل الورقي (مستند موقع)",
+   "en": "Record the signed paper client acknowledgement",
+   "src": "ui"
+  },
+  "ui.91181": {
+   "ar": "تسجيل الإقرار الورقي",
+   "en": "Record the paper acknowledgement",
+   "src": "ui"
+  },
+  "ui.91182": {
+   "ar": "تفويض بالنيابة (لو اللي بيقر مش العميل نفسه)",
+   "en": "Authorisation on behalf (when the person acknowledging is not the client)",
+   "src": "ui"
+  },
+  "ui.91183": {
+   "ar": "حفظ التفويض",
+   "en": "Save the authorisation",
+   "src": "ui"
+  },
+  "ui.91184": {
+   "ar": "نزل نموذج الشيت (Excel)",
+   "en": "Download the sheet template (Excel)",
+   "src": "ui"
+  },
+  "ui.91185": {
+   "ar": "نزل الأسعار الحالية (Excel)",
+   "en": "Download current prices (Excel)",
+   "src": "ui"
+  },
+  "ui.91186": {
+   "ar": "فشل حالي",
+   "en": "Currently failing",
+   "src": "ui"
+  },
+  "ui.91187": {
+   "ar": "· آخر فشل:",
+   "en": "· Last failure:",
+   "src": "ui"
+  },
+  "ui.91188": {
+   "ar": "· آخر نجاح:",
+   "en": "· Last success:",
+   "src": "ui"
+  },
+  "ui.91189": {
+   "ar": "أرشيف فشل (قبل آخر إرسال ناجح)",
+   "en": "Failure archive (before the last successful send)",
+   "src": "ui"
+  },
+  "ui.91190": {
+   "ar": "في ٧ أيام",
+   "en": "In 7 days",
+   "src": "ui"
+  },
+  "ui.91191": {
+   "ar": "٧ أيام: خطأ إيميل / عنوان متخطى / مفيش حاجة",
+   "en": "7 days: email error / skipped address / nothing",
+   "src": "ui"
+  },
+  "ui.91192": {
+   "ar": "إيرادات:",
+   "en": "Revenue:",
+   "src": "ui"
+  },
+  "ui.91193": {
+   "ar": "إيرادات متوقعة:",
+   "en": "Expected revenue:",
+   "src": "ui"
+  },
+  "ui.91194": {
+   "ar": "التزامات:",
+   "en": "Liabilities:",
+   "src": "ui"
+  },
+  "ui.91195": {
+   "ar": "السيناريو:",
+   "en": "Scenario:",
+   "src": "ui"
+  },
+  "ui.91196": {
+   "ar": "مش متاحة دلوقتي",
+   "en": "Not available now",
+   "src": "ui"
+  },
+  "ui.91197": {
+   "ar": "الإشعار ماحصلش:",
+   "en": "The notification did not arrive:",
+   "src": "ui"
+  },
+  "ui.91198": {
+   "ar": "ليه:",
+   "en": "Why:",
+   "src": "ui"
+  },
+  "ui.91199": {
+   "ar": "كشف مصاريف العربية",
+   "en": "Truck expense statement",
+   "src": "ui"
+  },
+  "ui.91200": {
+   "ar": "تعذر تحميل التحويلات:",
+   "en": "Could not load the transfers:",
+   "src": "ui"
+  },
+  "ui.91201": {
+   "ar": "من وجهة",
+   "en": "From",
+   "src": "ui"
+  },
+  "ui.91202": {
+   "ar": "إلى وجهة",
+   "en": "To",
+   "src": "ui"
+  },
+  "ui.91203": {
+   "ar": "زيادة كم",
+   "en": "Extra km",
+   "src": "ui"
+  },
+  "ui.91204": {
+   "ar": "فرق العميل",
+   "en": "Client difference",
+   "src": "ui"
+  },
+  "ui.91205": {
+   "ar": "فرق المورد",
+   "en": "Supplier difference",
+   "src": "ui"
+  },
+  "ui.91206": {
+   "ar": "طلبها",
+   "en": "Requested by",
+   "src": "ui"
+  },
+  "ui.91207": {
+   "ar": "سعّرها",
+   "en": "Priced by",
+   "src": "ui"
+  },
+  "ui.91208": {
+   "ar": "اعتمدها",
+   "en": "Approved by",
+   "src": "ui"
+  },
+  "ui.91209": {
+   "ar": "مفيش تحويلات على الرحلة.",
+   "en": "No transfers on this trip.",
+   "src": "ui"
+  },
+  "ui.91210": {
+   "ar": "الوجهة الجديدة",
+   "en": "New destination",
+   "src": "ui"
+  },
+  "ui.91211": {
+   "ar": "زيادة المسافة (كم) — اختياري",
+   "en": "Extra distance (km) — optional",
+   "src": "ui"
+  },
+  "ui.91212": {
+   "ar": "زيادة المسافة",
+   "en": "Extra distance",
+   "src": "ui"
+  },
+  "ui.91213": {
+   "ar": "ملاحظة / مين طلب التحويلة",
+   "en": "Note / who requested the transfer",
+   "src": "ui"
+  },
+  "ui.91214": {
+   "ar": "طلب تحويلة",
+   "en": "Request a transfer",
+   "src": "ui"
+  },
+  "ui.91215": {
+   "ar": "سجّل طلب التحويلة",
+   "en": "Log the transfer request",
+   "src": "ui"
+  },
+  "ui.91216": {
+   "ar": "فرق سعر العميل",
+   "en": "Client price difference",
+   "src": "ui"
+  },
+  "ui.91217": {
+   "ar": "فرق سعر المورد",
+   "en": "Supplier price difference",
+   "src": "ui"
+  },
+  "ui.91218": {
+   "ar": "تسعير التحويلة #",
+   "en": "Transfer pricing #",
+   "src": "ui"
+  },
+  "ui.91219": {
+   "ar": "سجّل التسعير",
+   "en": "Record the pricing",
+   "src": "ui"
+  },
+  "ui.91220": {
+   "ar": "اعتماد التحويلة #",
+   "en": "Transfer approval #",
+   "src": "ui"
+  },
+  "ui.91221": {
+   "ar": "اعتمد ونفذ",
+   "en": "Approve and carry out",
+   "src": "ui"
+  },
+  "ui.91222": {
+   "ar": "سبب رفض التحويلة:",
+   "en": "Reason for rejecting the transfer:",
+   "src": "ui"
+  },
+  "ui.91223": {
+   "ar": "التحويلات (تغيير وجهة بعد التحرك)",
+   "en": "Transfers (destination change after departure)",
+   "src": "ui"
+  },
+  "ui.91224": {
+   "ar": "تأكيد التحرك للتحميل — اكتب ملاحظة (اختياري):",
+   "en": "Confirm departure to loading — add a note (optional):",
+   "src": "ui"
+  },
+  "ui.91225": {
+   "ar": "تحرك للتحميل",
+   "en": "Depart to loading",
+   "src": "ui"
+  },
+  "ui.91226": {
+   "ar": "تعذر فحص شروط التحرك:",
+   "en": "Could not check the departure conditions:",
+   "src": "ui"
+  },
+  "ui.91227": {
+   "ar": "تعذر تحميل المراحل:",
+   "en": "Could not load the stages:",
+   "src": "ui"
+  },
+  "ui.91228": {
+   "ar": "شرطك كـوكيل",
+   "en": "Your condition as an agent",
+   "src": "ui"
+  },
+  "ui.91229": {
+   "ar": "طلباتي (",
+   "en": "My requests (",
+   "src": "ui"
+  },
+  "ui.91230": {
+   "ar": "المورد اللي اخترت عرضه اعتذر عن التنفيذ.",
+   "en": "The supplier whose offer you chose declined to carry it out.",
+   "src": "ui"
+  },
+  "ui.91231": {
+   "ar": "الأدوار المطلوبة:",
+   "en": "Required roles:",
+   "src": "ui"
+  },
+  "ui.91232": {
+   "ar": "• اتسلمت",
+   "en": "• Delivered",
+   "src": "ui"
+  },
+  "ui.91233": {
+   "ar": "• شغالة",
+   "en": "• In progress",
+   "src": "ui"
+  },
+  "ui.91234": {
+   "ar": "• محسوب",
+   "en": "• Settled",
+   "src": "ui"
+  },
+  "ui.91235": {
+   "ar": "• باقي",
+   "en": "• Remaining",
+   "src": "ui"
+  },
+  "ui.91236": {
+   "ar": "→ كل المشاريع",
+   "en": "→ All projects",
+   "src": "ui"
+  },
+  "ui.91237": {
+   "ar": "فريق المشروع",
+   "en": "Project team",
+   "src": "ui"
+  },
+  "ui.91238": {
+   "ar": "شيل من المشروع",
+   "en": "Remove from the project",
+   "src": "ui"
+  },
+  "ui.91239": {
+   "ar": "مفيش موظفين مسندين على المشروع. الموظف المسند بيشوف نقلات وفلوس المشروع ده بس.",
+   "en": "No staff are assigned to the project. An assigned employee sees only this project's trips and money.",
+   "src": "ui"
+  },
+  "ui.91240": {
+   "ar": "المكان:",
+   "en": "Location:",
+   "src": "ui"
+  },
+  "ui.91241": {
+   "ar": "الأدوار المطلوبة",
+   "en": "Required roles",
+   "src": "ui"
+  },
+  "ui.91242": {
+   "ar": "نقلات المشروع",
+   "en": "Project trips",
+   "src": "ui"
+  },
+  "ui.91243": {
+   "ar": "مفيش نقلات على المشروع ده لسه.",
+   "en": "This project has no trips yet.",
+   "src": "ui"
+  },
+  "ui.91244": {
+   "ar": "مكان المشروع",
+   "en": "Project location",
+   "src": "ui"
+  },
+  "ui.91245": {
+   "ar": "إنشاء المشروع",
+   "en": "Create the project",
+   "src": "ui"
+  },
+  "ui.91246": {
+   "ar": "دوره على المشروع",
+   "en": "Their role on the project",
+   "src": "ui"
+  },
+  "ui.91247": {
+   "ar": "الصلاحيات على المشروع",
+   "en": "Permissions on the project",
+   "src": "ui"
+  },
+  "ui.91248": {
+   "ar": "سبب رفض السيارة (هنرشح لك غيرها):",
+   "en": "Reason for rejecting the vehicle (we will propose another):",
+   "src": "ui"
+  },
+  "ui.91249": {
+   "ar": "التشغيل سيرشح شاحنة وسائقاً، وستراهما هنا للموافقة قبل التحرك.",
+   "en": "Operations will propose a truck and a driver; you will see them here for approval before departure.",
+   "src": "ui"
+  },
+  "ui.91250": {
+   "ar": "يتحمل التخليص",
+   "en": "Clearance borne by",
+   "src": "ui"
+  },
+  "ui.91251": {
+   "ar": "السعر للشاحنة",
+   "en": "Price per truck",
+   "src": "ui"
+  },
+  "ui.91252": {
+   "ar": "تحويلة — تغيير وجهة",
+   "en": "Transfer — destination change",
+   "src": "ui"
+  },
+  "ui.91253": {
+   "ar": "ابعت طلب التحويلة",
+   "en": "Send the transfer request",
+   "src": "ui"
+  },
+  "ui.91254": {
+   "ar": "التحويلات على الرحلة",
+   "en": "Transfers on the trip",
+   "src": "ui"
+  },
+  "ui.91255": {
+   "ar": "اكتب اللي حصل",
+   "en": "Describe what happened",
+   "src": "ui"
+  },
+  "ui.91256": {
+   "ar": "تفاصيل البلاغ",
+   "en": "Report details",
+   "src": "ui"
+  },
+  "ui.91257": {
+   "ar": "بلّغ عن مشكلة في مرحلة",
+   "en": "Report a problem at a stage",
+   "src": "ui"
+  },
+  "ui.91258": {
+   "ar": "اختار المرحلة اللي حصلت فيها المشكلة — البلاغ بيتربط بيها ويظهر في سجل الرحلة.",
+   "en": "Choose the stage where the problem happened — the report is linked to it and appears in the trip log.",
+   "src": "ui"
+  },
+  "ui.91259": {
+   "ar": "ابعت البلاغ",
+   "en": "Send the report",
+   "src": "ui"
+  },
+  "ui.91260": {
+   "ar": "السيارة المرشحة لرحلتك",
+   "en": "The vehicle proposed for your trip",
+   "src": "ui"
+  },
+  "ui.91261": {
+   "ar": "آخر ميعاد تسليم *",
+   "en": "Latest delivery date *",
+   "src": "ui"
+  },
+  "ui.91262": {
+   "ar": "آخر يوم مسموح للتسليم — منفصل عن تاريخ التحميل",
+   "en": "Last allowed delivery day — separate from the loading date",
+   "src": "ui"
+  },
+  "ui.91263": {
+   "ar": "مين يتحمل التخليص",
+   "en": "Who bears the clearance",
+   "src": "ui"
+  },
+  "ui.91264": {
+   "ar": "سعر الوحدة",
+   "en": "Unit price",
+   "src": "ui"
+  },
+  "ui.91265": {
+   "ar": "تعذر جلب بيانات شاحناتك الآن.",
+   "en": "Could not load your truck data right now.",
+   "src": "ui"
+  },
+  "ui.91266": {
+   "ar": "أقرب انتهاء:",
+   "en": "Next expiry:",
+   "src": "ui"
+  },
+  "ui.91267": {
+   "ar": "التأمين:",
+   "en": "Insurance:",
+   "src": "ui"
+  },
+  "ui.91268": {
+   "ar": "انتهاء الرخصة:",
+   "en": "Licence expiry:",
+   "src": "ui"
+  },
+  "ui.91269": {
+   "ar": "الشاحنة:",
+   "en": "Truck:",
+   "src": "ui"
+  },
+  "ui.91270": {
+   "ar": "هتتسجل بكود إحالة:",
+   "en": "Will be registered with referral code:",
+   "src": "ui"
+  },
+  "ui.91271": {
+   "ar": "أرسل طلبك دون انتظار التفعيل. سيُسعّر ويُنفذ بعد موافقة الإدارة.",
+   "en": "Send your request without waiting for activation. It will be priced and carried out after management approval.",
+   "src": "ui"
+  },
+  "ui.91272": {
+   "ar": "صوّر إيصال الاستلام الموقع من العميل. بدونه لا يُصرف مستحق الرحلة.",
+   "en": "Photograph the receipt signed by the client. Without it the trip's dues are not paid out.",
+   "src": "ui"
+  },
+  "ui.91273": {
+   "ar": "ارتباطات سابقة",
+   "en": "Previous links",
+   "src": "ui"
+  },
+  "ui.91274": {
+   "ar": "تعذر جلب بيانات الشاحنة. حاول مرة أخرى.",
+   "en": "Could not load the truck data. Please try again.",
+   "src": "ui"
+  },
+  "ui.91275": {
+   "ar": "اختر الشاحنة التي تريد العمل عليها. سيوافق صاحب الشاحنة ويطلع على بياناتك ومستنداتك.",
+   "en": "Choose the truck you want to work with. The truck owner will approve and review your data and documents.",
+   "src": "ui"
+  },
+  "ui.91276": {
+   "ar": "مرفوع:",
+   "en": "Uploaded:",
+   "src": "ui"
+  },
+  "ui.91277": {
+   "ar": "لم يُرفع إيصال بعد. صوّر إيصال العميل الموقع وارفعه.",
+   "en": "No receipt has been uploaded yet. Photograph the client's signed receipt and upload it.",
+   "src": "ui"
+  },
+  "ui.91278": {
+   "ar": "قبل تأكيد التسليم يجب رفع صورة إيصال العميل الموقع.",
+   "en": "Before confirming delivery you must upload a photo of the client's signed receipt.",
+   "src": "ui"
+  },
+  "ui.91279": {
+   "ar": "تعذر تحميل الدعوات والتعيينات الآن.",
+   "en": "Could not load invitations and assignments right now.",
+   "src": "ui"
+  },
+  "ui.91280": {
+   "ar": "تعذر تحميل الموافقات",
+   "en": "Could not load approvals",
+   "src": "ui"
+  },
+  "ui.91281": {
+   "ar": "مركز الملاك",
+   "en": "Owners centre",
+   "src": "ui"
+  },
+  "ui.91282": {
+   "ar": "بعد تفعيل الحساب تتحول إلى طلبات في صفحة الموافقات، ولا شيء منها يُنفذ قبل موافقتك.",
+   "en": "After activation they become requests on the approvals page, and none of them is carried out before your approval.",
+   "src": "ui"
+  },
+  "ui.91283": {
+   "ar": "تعذر التفعيل الآن — تواصل معنا",
+   "en": "Could not activate right now — contact us",
+   "src": "ui"
+  },
+  "ui.91284": {
+   "ar": "دوس \"أندرويد\" ونزل الملف، وافتحه. لو الموبايل سألك، اسمح بتثبيت التطبيقات من المتصفح.",
+   "en": "Tap \"Android\", download the file and open it. If your phone asks, allow installing apps from the browser.",
+   "src": "ui"
+  },
+  "ui.91285": {
+   "ar": "اكتب رقم الرحلة الذي وصلك في الرسالة.",
+   "en": "Enter the trip number you received in the message.",
+   "src": "ui"
+  },
+  "ui.91286": {
+   "ar": "تعذر الحساب الآن — اطلب عرض سعر",
+   "en": "Could not calculate right now — request a quote",
+   "src": "ui"
+  },
+  "ui.91287": {
+   "ar": "الدور النشط",
+   "en": "Active role",
+   "src": "ui"
+  },
+  "ui.91288": {
+   "ar": "استخدم الدور ده",
+   "en": "Use this role",
+   "src": "ui"
+  },
+  "ui.91289": {
+   "ar": "الصلاحية",
+   "en": "Permission",
+   "src": "ui"
+  },
+  "ui.91290": {
+   "ar": "الصلاحيات دي بتتحدد من نوع الدور. لو محتاج صلاحية زيادة على حسابك كلّم الشركة.",
+   "en": "These permissions come from the role type. If your account needs an extra permission, contact the company.",
+   "src": "ui"
+  },
+  "ui.91291": {
+   "ar": "الدور النشط والصلاحيات",
+   "en": "Active role and permissions",
+   "src": "ui"
+  },
+  "ui.91292": {
+   "ar": "أدوار",
+   "en": "Roles",
+   "src": "ui"
+  },
+  "ui.91293": {
+   "ar": "تعذّر تحميل الرصيد — الرقم مش معروض لحد ما القراءة ترجع.",
+   "en": "Could not load the balance — the figure stays hidden until the read comes back.",
+   "src": "ui"
+  },
+  "ui.91294": {
+   "ar": "الحد الائتماني",
+   "en": "Credit limit",
+   "src": "ui"
+  },
+  "ui.91295": {
+   "ar": "موثق ✓",
+   "en": "Documented ✓",
+   "src": "ui"
+  },
+  "ui.91296": {
+   "ar": "العقد:",
+   "en": "Contract:",
+   "src": "ui"
+  },
+  "ui.91297": {
+   "ar": "صاحب القرار:",
+   "en": "Decision maker:",
+   "src": "ui"
+  },
+  "ui.91298": {
+   "ar": "ما يعطلنا",
+   "en": "What blocks us",
+   "src": "ui"
+  },
+  "ui.91299": {
+   "ar": "اترفض:",
+   "en": "Rejected:",
+   "src": "ui"
+  },
+  "ui.91300": {
+   "ar": "عند المنافس",
+   "en": "At the competitor",
+   "src": "ui"
+  },
+  "ui.91301": {
+   "ar": "مفيش مخزن لسه",
+   "en": "No store yet",
+   "src": "ui"
+  },
+  "ui.91302": {
+   "ar": "اعمل مخزنك الأول، وبعدها تضيف أصنافك وتصرف منها.",
+   "en": "Create your store first, then add your items and issue from it.",
+   "src": "ui"
+  },
+  "ui.91303": {
+   "ar": "مخزن جديد",
+   "en": "New store",
+   "src": "ui"
+  },
+  "ui.91304": {
+   "ar": "· عام",
+   "en": "· General",
+   "src": "ui"
+  },
+  "ui.91305": {
+   "ar": "المطلوب طلبه",
+   "en": "To reorder",
+   "src": "ui"
+  },
+  "ui.91306": {
+   "ar": "تحت الحد",
+   "en": "Below the level",
+   "src": "ui"
+  },
+  "ui.91307": {
+   "ar": "تمّام",
+   "en": "Fine",
+   "src": "ui"
+  },
+  "ui.91308": {
+   "ar": "مفيش أصناف في المخزن ده لسه.",
+   "en": "This store has no items yet.",
+   "src": "ui"
+  },
+  "ui.91309": {
+   "ar": "صنف جديد",
+   "en": "New item",
+   "src": "ui"
+  },
+  "ui.91310": {
+   "ar": "المخزون ملكك — الرصيد بيتحسب من الحركات بس، ومفيش رصيد بيتكتب بإيد.",
+   "en": "The stock is yours — the balance is computed from movements only, and no balance is entered by hand.",
+   "src": "ui"
+  },
+  "ui.91311": {
+   "ar": "أصناف",
+   "en": "Items",
+   "src": "ui"
+  },
+  "ui.91312": {
+   "ar": "تحت حد الطلب",
+   "en": "Below the reorder level",
+   "src": "ui"
+  },
+  "ui.91313": {
+   "ar": "عربيات مربوطة",
+   "en": "Linked trucks",
+   "src": "ui"
+  },
+  "ui.91314": {
+   "ar": "المخزن",
+   "en": "Store",
+   "src": "ui"
+  },
+  "ui.91315": {
+   "ar": "مثال: مخزن الجيزة",
+   "en": "Example: Giza store",
+   "src": "ui"
+  },
+  "ui.91316": {
+   "ar": "كود المخزن *",
+   "en": "Store code *",
+   "src": "ui"
+  },
+  "ui.91317": {
+   "ar": "اسم المخزن *",
+   "en": "Store name *",
+   "src": "ui"
+  },
+  "ui.91318": {
+   "ar": "فلتر زيت",
+   "en": "Oil filter",
+   "src": "ui"
+  },
+  "ui.91319": {
+   "ar": "حبة / طقم",
+   "en": "Piece / set",
+   "src": "ui"
+  },
+  "ui.91320": {
+   "ar": "كود الصنف *",
+   "en": "Item code *",
+   "src": "ui"
+  },
+  "ui.91321": {
+   "ar": "اسم الصنف *",
+   "en": "Item name *",
+   "src": "ui"
+  },
+  "ui.91322": {
+   "ar": "الرصيد بيبدأ صفر — بيتحرك بالتوريد والصرف بس.",
+   "en": "The balance starts at zero — it moves only through receipts and issues.",
+   "src": "ui"
+  },
+  "ui.91323": {
+   "ar": "TR-001 — اختياري",
+   "en": "TR-001 — optional",
+   "src": "ui"
+  },
+  "ui.91324": {
+   "ar": "الكمية *",
+   "en": "Quantity *",
+   "src": "ui"
+  },
+  "ui.91325": {
+   "ar": "تكلفة الوحدة",
+   "en": "Unit cost",
+   "src": "ui"
+  },
+  "ui.91326": {
+   "ar": "الرصيد الحالي:",
+   "en": "Current balance:",
+   "src": "ui"
+  },
+  "ui.91327": {
+   "ar": "جاري تحميل المشاريع…",
+   "en": "Loading projects…",
+   "src": "ui"
+  },
+  "ui.91328": {
+   "ar": "تعذر تحميل المشاريع",
+   "en": "Could not load projects",
+   "src": "ui"
+  },
+  "ui.91329": {
+   "ar": "ابحث بالكود أو الاسم أو العميل أو المسؤول أو المكان",
+   "en": "Search by code, name, client, owner or location",
+   "src": "ui"
+  },
+  "ui.91330": {
+   "ar": "مشروع داخلي",
+   "en": "Internal project",
+   "src": "ui"
+  },
+  "ui.91331": {
+   "ar": "المهام (",
+   "en": "Tasks (",
+   "src": "ui"
+  },
+  "ui.91332": {
+   "ar": "مفيش مهام مسجّلة على المشروع ده.",
+   "en": "No tasks are recorded on this project.",
+   "src": "ui"
+  },
+  "ui.91333": {
+   "ar": "الجدول الكامل (تعديل)",
+   "en": "Full schedule (edit)",
+   "src": "ui"
+  },
+  "ui.91334": {
+   "ar": "المهام (مفتوحة/كل)",
+   "en": "Tasks (open/all)",
+   "src": "ui"
+  },
+  "ui.91335": {
+   "ar": "الجدول الكامل (إضافة/تعديل)",
+   "en": "Full schedule (add/edit)",
+   "src": "ui"
+  },
+  "ui.91336": {
+   "ar": "إجمالي المشاريع",
+   "en": "Total projects",
    "src": "ui"
   }
  }
