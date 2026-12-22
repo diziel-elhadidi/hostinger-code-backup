@@ -2139,7 +2139,7 @@ async function route(ctx) {
         // موجة ١: نفس مفتاح التكرار = مرفق واحد وليس اثنين
         const _IDMp = require('./idem'); const _ikp = _IDMp.keyOf(req);
         const id = D.tx(() => _IDMp.once(_ikp, 'portal/payment', () => { const r = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('parties', party.code, PAY_KIND, fl.name, fl.mime, fl.size, fl.stored, text, D.now(), u.username); D.audit(u.username, 'attach', 'parties', party.code, { name: fl.name, kind: PAY_KIND, amount, method, ref: ref || undefined }); return Number(r.lastInsertRowid); })); D.bump();
-        const NT = require('./notify'); _notifyTyped(NT.staff([...M.MANAGERS, ...M.MONEY]), { title: 'عميل رفع إيصال تحويل', body: `${party.name} • ${text}. راجع الإيصال وسجّل الدفعة.`, url: '/staff/#/parties/' + party.code, tag: 'pay-' + id }, 'offers');
+        const NT = require('./notify'); _notifyTyped(NT.staff([...M.MANAGERS, ...M.MONEY]), { title: 'عميل رفع إيصال تحويل', body: `${party.name} • ${text}. راجع الإيصال وسجّل الدفعة.`, url: '/staff/#/parties/' + party.code, tag: 'pay-' + id }, 'account');
         return send(res, 200, { ok: true, id }), true;
       }
       if (p[1] === 'quotes' && p[2] && kind === 'supplier') return send(res, 200, require('./quotes').portalReply(ctx, x, p[2], b)), true;   // المورد يرد على طلب عرض سعر
