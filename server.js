@@ -3124,7 +3124,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
 // 2026-12-20 (أمر main): مفاتيح في KNOWN مالهاش معالج حفظ. كانت بترجع 200 {"ok":true,"changed":false}
 // والمستخدم يفتكرها اتحفظت. دلوقتي بترجع 400 صريحة. لما يتضاف معالج لمفتاح، يتشال من القايمة دي
 // (test/settings-handlers.test.js بيفشل لو القايمة اختلفت عن الواقع).
-const SETTINGS_NOT_SAVED = ['discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'account_password', 'dead_email_domains', 'lists'];
+const SETTINGS_NOT_SAVED = ['discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'account_password', 'dead_email_domains'];
   if (p[0] === 'settings' && method === 'PUT') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid(); if (u.role === 'admin') ITG('settings'); const b = await readBody(req);
     {   // 2026-12-14: لا 200 كاذبة — أي مفتاح غير معروف يُرفض باسمه، ولا صف تدقيق ولا رد «نجح» بدون تغيير فعلي
@@ -3157,6 +3157,23 @@ const SETTINGS_NOT_SAVED = ['discount_cap', 'maint_intervals', 'equip_kinds', 'e
       const on = raw === true || raw === 1 || ['1', 'true', 'on', 'yes'].includes(String(raw == null ? '' : raw).trim().toLowerCase());
       const _bf = (D.getSettings() || {}).truck_photos_required === true;
       if (_bf !== on) { D.setSetting('truck_photos_required', on); D.audit(u.username, 'settings_truck_photos_required', 'settings', 'truck_photos_required', { before: _bf, after: on }); }
+    }
+    if ('lists' in b) {   // UJ-SET-01 (2026-12-22): شاشة الإعدادات بتبعت lists مع كل حفظ، وكانت بترجع 400 فـ٧ إعدادات عمرها ما اتحفظت
+      if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('قوايم الشاشات للمالك أو الأدمن فقط');
+      const rawL = b.lists;
+      if (rawL == null || typeof rawL !== 'object' || Array.isArray(rawL)) throw bad('القوايم لازم تكون كائن: اسم القايمة ← سطر لكل قيمة. مفيش أي حاجة اتغيرت.');
+      const curL = Object.assign({}, (D.getSettings() || {}).lists || {});
+      const nextL = {}; let nL = 0;
+      for (const kL of Object.keys(rawL)) {
+        if (!/^[a-z0-9_]{2,40}$/.test(kL)) throw bad('اسم قايمة غير مسموح: ' + String(kL).slice(0, 20) + ' — مفيش أي حاجة اتغيرت.');
+        const arrL = rawL[kL];
+        if (!Array.isArray(arrL)) throw bad('القايمة «' + kL + '» لازم تكون سطر لكل قيمة — مفيش أي حاجة اتغيرت.');
+        nextL[kL] = arrL.map((xL) => String(xL == null ? '' : xL).trim().slice(0, 120)).filter((xL) => xL).slice(0, 500);
+        nL += nextL[kL].length;
+      }
+      if (nL > 3000) throw bad('مجموع القوايم أكبر من الحد المسموح (٣٠٠٠ قيمة) — مفيش أي حاجة اتغيرت.');
+      const mergedL = Object.assign(curL, nextL);
+      if (JSON.stringify(mergedL) !== JSON.stringify(curL)) { D.setSetting('lists', mergedL); try { D.audit(u.username, 'settings_lists', 'settings', Object.keys(nextL).join(','), { keys: Object.keys(nextL), count: nL }); } catch (e) {} }
     }
     if ('sales_enabled' in b) {   // أمر محمد ١٨ ديسمبر: فتح دور المبيعات من الإعدادات، أدمن بس، ومسجّل في التدقيق
       if (u.role !== 'admin') throw forbid('فتح دور المبيعات للأدمن فقط');
