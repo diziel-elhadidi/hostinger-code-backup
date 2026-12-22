@@ -31,15 +31,37 @@ const NID_B = '28805239876543';
 // ---------- UJ-VR-06: البوابة الصارمة ----------
 let e1 = null;
 try { P.enforceEntity('drivers', { name: 'سواق بدون رقم', phone: '0100' }, { strict: true }); } catch (e) { e1 = e; }
-ok(e1 && e1.code === 'NID_REQUIRED' && e1.status === 400, 'UJ-VR-06 · سواق بدون رقم قومي مرفوض', e1 && e1.code);
+// أمر-180: الناقص بيرجع برسالة واضحة (422) مش 400 مبهم
+ok(e1 && e1.code === 'NID_REQUIRED' && e1.status === 422, 'UJ-VR-06 · سواق بدون رقم قومي مرفوض برسالة واضحة (422)', e1 && e1.code + '/' + e1.status);
+ok(e1 && /بطاقة الرقم القومي/.test(e1.message), 'أمر-180 · الرسالة بتسمّي الناقص: بطاقة الرقم القومي', e1 && e1.message);
 
 let e2 = null;
 try { P.enforceEntity('parties', { name: 'عميل برقم غلط', type: 'عميل مباشر', national_id: '12345' }, { strict: true }); } catch (e) { e2 = e; }
-ok(e2 && e2.code === 'NID_INVALID', 'UJ-VR-06 · رقم قومي مش 14 رقم مرفوض', e2 && e2.code);
+ok(e2 && e2.code === 'NID_INVALID' && e2.status === 422, 'UJ-VR-06 · رقم قومي مش 14 رقم مرفوض (422)', e2 && e2.code + '/' + e2.status);
 
 let e3 = null;
 try { P.enforceEntity('agents', { name: 'وكيل شركة', kind: 'شركة' }, { strict: true }); } catch (e) { e3 = e; }
 ok(!e3, 'UJ-VR-06 · الشركة مستثناة من الرقم القومي', e3 && e3.code);
+
+// ---------- أمر-180: الشركة مش شخص طبيعي ----------
+// (أ) نوع فيه «شركة» مش مطابق حرفي لـ«شركة» — كان بيتعامل كفرد ويترفض
+const okCo = P.enforceEntity('parties', { name: 'شركة النيل للنقل', type: 'شركة نقل', commercial_reg: 'CR-556677' }, { strict: true });
+ok(!!okCo, 'أمر-180 · «شركة نقل» شركة (كانت بتترفض كفرد)');
+
+// (ب) السجل التجاري مش ١٤ رقم — مايترفضش
+let eCo = null;
+try { P.enforceEntity('parties', { name: 'شركة النيل', type: 'شركة نقل', national_id: 'CR-556677' }, { strict: true }); } catch (e) { eCo = e; }
+ok(!eCo, 'أمر-180 · السجل التجاري (CR-556677) مايترفضش عشان مش ١٤ رقم', eCo && (eCo.code + ': ' + eCo.message));
+
+// (ج) شخص طبيعي من غير رقم قومي — 422 برسالة واضحة، مش 400
+let eInd = null;
+try { P.create({ name: 'شخص بدون بطاقة', kind: 'فرد' }, 'qa'); } catch (e) { eInd = e; }
+ok(eInd && eInd.status === 422 && eInd.code === 'NID_REQUIRED' && /بطاقة الرقم القومي/.test(eInd.message), 'أمر-180 · الشخص الطبيعي من غير بطاقة: 422 + الرسالة بتسمّي الناقص', eInd && (eInd.code + '/' + eInd.status));
+
+// (د) شركة بتتفتح بالسجل التجاري وبيتخزن
+let coRow = null;
+try { coRow = P.create({ name: 'شركة الدلتا', kind: 'شركة مقاولات', commercial_reg: 'CR-998877' }, 'qa'); } catch (e) { coRow = { err: e.message }; }
+ok(coRow && coRow.code && coRow.commercial_reg === 'CR-998877', 'أمر-180 · شركة بسجل تجاري بتتفتح والسجل بيتخزن', coRow && (coRow.err || coRow.commercial_reg));
 
 const okDriver = P.enforceEntity('drivers', { name: 'محمود علي', phone: '01000000000', national_id: NID_A }, { strict: true });
 ok(okDriver && okDriver.national_id === NID_A, 'UJ-VR-06 · الرقم القومي بيتخزن منضّف (أرقام بس)', okDriver && okDriver.national_id);

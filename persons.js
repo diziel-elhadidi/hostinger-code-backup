@@ -5,7 +5,9 @@ const D = require('./db');
 const OPENER_ROLE = 'المسؤول اللي فاتح الحساب';
 
 function normNid(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
-function isCompanyKind(kind) { return ['شركة', 'مؤسسة', 'company'].includes(String(kind || '').trim()); }
+// 2026-12-22 (أمر محمد، أمر-180): الشركة مش شخص طبيعي — أوراقها سجل تجاري + بطاقة الممثل القانوني،
+// والسجل التجاري مايترفضش عشان مش ١٤ رقم. الكشف لازم يمسك أي نوع فيه «شركة»/«مؤسسة» (شركة نقل، مؤسسة مقاولات…).
+function isCompanyKind(kind) { return /شركة|مؤسسة|company|corporation|\bcorp\b|\bltd\b/i.test(String(kind || '').trim()); }
 function validNid(v) { const s = normNid(v); if (s.length !== 14) return false; return /^[1-9]$/.test(s[0]); }
 
 function nextCode() {
@@ -21,14 +23,23 @@ function create(b, by) {
   const phone = String(b && b.phone || '').trim().slice(0, 20) || null;
   const nid = normNid(b && b.national_id);
   if (!name) { const e = new Error('اسم الشخص مطلوب'); e.status = 400; throw e; }
-  if (!isCompanyKind(kind)) {
-    if (!nid) { const e = new Error('الرقم القومي إجباري للشخص الطبيعي'); e.status = 400; throw e; }
-    if (!validNid(nid)) { const e = new Error('الرقم القومي لازم يكون 14 رقم صحيح'); e.status = 400; throw e; }
+  // أمر-180: فردي = بطاقة رقم قومي ١٤ رقم · شركة = سجل تجاري + بطاقة الممثل القانوني.
+  // والرسالة بتسمّي الناقص بالاسم — مش 400 مبهم.
+  const company = isCompanyKind(kind);
+  const cr = String((b && (b.commercial_reg || b.cr)) || '').trim().slice(0, 40) || null;
+  if (company) {
+    if (!cr && !nid) { const e = new Error('أوراق الشركة ناقصة: السجل التجاري + بطاقة الممثل القانوني. سجّل السجل التجاري على الأقل.'); e.status = 422; e.code = 'PAPERS_REQUIRED'; throw e; }
+  } else {
+    if (!nid) { const e = new Error('أوراق الشخص ناقصة: بطاقة الرقم القومي (١٤ رقم).'); e.status = 422; e.code = 'NID_REQUIRED'; throw e; }
+    if (!validNid(nid)) { const e = new Error('الرقم القومي لازم ١٤ رقم صحيح — اللي اتكتب ' + String(nid).length + ' رقم.'); e.status = 422; e.code = 'NID_INVALID'; throw e; }
   }
-  if (nid) { const dup = D.db.prepare('SELECT code,name FROM persons WHERE national_id=?').get(nid); if (dup) { const e = new Error('الرقم القومي مسجل بالفعل على ' + dup.name); e.status = 400; throw e; } }
+  if (nid) { const dup = D.db.prepare('SELECT code,name FROM persons WHERE national_id=?').get(nid); if (dup) { const e = new Error((company ? 'السجل التجاري' : 'الرقم القومي') + ' ده مسجل بالفعل على ' + dup.name); e.status = 422; e.code = 'NID_DUPLICATE'; throw e; } }
   const code = nextCode();
-  D.db.prepare('INSERT INTO persons(code,kind,name,national_id,phone,created_at) VALUES(?,?,?,?,?,?)')
-    .run(code, kind, name, nid || null, phone, D.now());
+  { const _row = { code: code, kind: kind, name: name, national_id: nid || null, phone: phone, created_at: D.now() };
+    if (cr) _row.commercial_reg = cr;
+    let _have = []; try { _have = D.db.prepare('PRAGMA table_info(persons)').all().map((r) => r.name); } catch (e) { _have = []; }
+    const _ks = Object.keys(_row).filter((k) => !_have.length || _have.includes(k));
+    D.db.prepare('INSERT INTO persons(' + _ks.map((k) => '"' + k + '"').join(',') + ') VALUES(' + _ks.map(() => '?').join(',') + ')').run(..._ks.map((k) => _row[k])); }
   try { D.audit(by || 'system', 'person_create', 'persons', code, { kind }); } catch (e) {}
   return D.db.prepare('SELECT * FROM persons WHERE code=?').get(code);
 }
@@ -100,7 +111,8 @@ function roleForParty(type) {
   if (/عميل/.test(t)) return 'عميل';
   return 'طرف';
 }
-function httpErr(code, msg) { const e = new Error(msg); e.status = 400; e.code = code; return e; }
+// أمر-180: الناقص بيرجع برسالة واضحة (422) مش 400 مبهم
+function httpErr(code, msg, status) { const e = new Error(msg); e.status = status || 422; e.code = code; return e; }
 
 function enforceEntity(e, obj, opts) {
   if (!ENTITIES.includes(e)) return obj;
@@ -112,12 +124,14 @@ function enforceEntity(e, obj, opts) {
   if (!nid) {
     if (company) return o;
     if (!strict) return o;
-    throw httpErr('NID_REQUIRED', 'الرقم القومي إجباري لكل شخص — من غيره مينفعش يتفتح كيان');
+    throw httpErr('NID_REQUIRED', 'أوراق الشخص ناقصة: بطاقة الرقم القومي (١٤ رقم) إجبارية لكل شخص طبيعي — ومن غيرها مينفعش يتفتح كيان.');
   }
   if (!validNid(nid)) {
+    // أمر-180: الشركة سجلها التجاري مش رقم قومي — مايترفضش عشان مش ١٤ رقم
+    if (company) { o.national_id = String(o.national_id == null ? '' : o.national_id).trim(); return o; }
     // غير صارم (مسارات داخلية/استيراد قديمة): منرميش — بنسيب القيمة زي ما هي والبوابة الصارمة هي اللي بترفض
     if (!strict) return o;
-    throw httpErr('NID_INVALID', 'الرقم القومي لازم 14 رقم صحيح');
+    throw httpErr('NID_INVALID', 'الرقم القومي لازم ١٤ رقم صحيح — اللي اتكتب ' + String(nid).length + ' رقم.');
   }
   let dup = null;
   try { dup = D.db.prepare('SELECT code,name FROM "' + e + '" WHERE REPLACE(COALESCE(national_id,\'\'),\' \',\'\')=? LIMIT 1').get(nid); } catch (err) { dup = null; }
