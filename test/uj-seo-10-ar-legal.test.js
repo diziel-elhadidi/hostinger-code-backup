@@ -24,7 +24,7 @@ for (const [route, file, canon] of [
 ok(/X-Robots-Tag'\] = 'noindex'/.test(S), 'صفحة الشروط العربية لسه noindex زي /terms (لحد مراجعة المحامي)');
 
 // مفيش canonical على .app في أي صفحة قانونية في الريبو
-for (const f of ['public/terms.html', 'public/privacy.html', 'public/en/privacy.html', 'public/account-deletion.html', 'public/account-deletion-en.html']) {
+for (const f of ['templates/legal/terms.html', 'templates/legal/privacy.html', 'public/en/privacy.html', 'templates/legal/account-deletion.html', 'public/account-deletion-en.html']) {
   const m = rd(f).match(/<link rel="canonical" href="([^"]+)"/);
   ok(!m || m[1].indexOf('diziel.com') > 0, f + ': الـcanonical على diziel.com', m && m[1]);
 }

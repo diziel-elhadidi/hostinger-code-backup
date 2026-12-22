@@ -23,11 +23,11 @@ const path = require('node:path');
 
 const DEFAULTS = ['/terms', '/privacy', '/terms/ar', '/privacy/ar'];
 const LOCAL_FILES = {
-  '/terms': 'public/terms.html',
-  '/privacy': 'public/privacy.html',
-  '/terms/ar': 'public/terms.html',
-  '/privacy/ar': 'public/privacy.html',
-  '/account-deletion': 'public/account-deletion.html',
+  '/terms': 'templates/legal/terms.html',
+  '/privacy': 'templates/legal/privacy.html',
+  '/terms/ar': 'templates/legal/terms.html',
+  '/privacy/ar': 'templates/legal/privacy.html',
+  '/account-deletion': 'templates/legal/account-deletion.html',
   '/account-deletion-en': 'public/account-deletion-en.html',
   '/en/privacy': 'public/en/privacy.html',
 };

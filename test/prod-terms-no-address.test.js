@@ -23,7 +23,7 @@ const footerOf = (h) => { const m = h.match(/<footer>[\s\S]*?<\/footer>/); retur
 
 // ١) terms من غير عنوان
 {
-  const empty = fill(rd('public/terms.html'), '');
+  const empty = fill(rd('templates/legal/terms.html'), '');
   const f = footerOf(empty);
   ok(f.length > 0, 'terms: الفوتر موجود');
   ok(!/__ADDR/.test(empty), 'terms (فاضي): مفيش __ADDR__ باقي');
@@ -34,7 +34,7 @@ const footerOf = (h) => { const m = h.match(/<footer>[\s\S]*?<\/footer>/); retur
 
 // ٢) terms بعنوان موجود
 {
-  const withAddr = fill(rd('public/terms.html'), '٦٦ شارع جامعة الدول العربية — المهندسين، الجيزة');
+  const withAddr = fill(rd('templates/legal/terms.html'), '٦٦ شارع جامعة الدول العربية — المهندسين، الجيزة');
   const f = footerOf(withAddr);
   ok(f.indexOf('جامعة الدول') !== -1, 'terms (بعنوان): العنوان ظاهر');
   ok(f.indexOf('·') !== -1, 'terms (بعنوان): الفاصل لسه موجود');
@@ -52,7 +52,7 @@ const footerOf = (h) => { const m = h.match(/<footer>[\s\S]*?<\/footer>/); retur
 }
 
 // ٤) صفحات legal العامة من غير عنوان
-for (const p of ['public/terms.html', 'public/privacy.html', 'public/account-deletion.html']) {
+for (const p of ['templates/legal/terms.html', 'templates/legal/privacy.html', 'templates/legal/account-deletion.html']) {
   const h = fill(rd(p), '');
   const f = footerOf(h);
   ok(!/__[A-Z][A-Z_]*__/.test(h), p + ' (فاضي): صفر placeholders');
