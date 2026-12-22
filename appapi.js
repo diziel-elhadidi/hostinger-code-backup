@@ -262,7 +262,7 @@ function withdrawAssign({ partyCode, id, bad, nf }) {
   if (!D.db.prepare("UPDATE truck_agents SET status='ended', decided_at=? WHERE id=? AND status='pending'").run(D.now(), r.id).changes) throw bad('هذا التعيين لا ينتظر تأكيدًا. وقد اتُّخذ عليه إجراء من قبل.');
   D.audit(partyCode, 'truck_agent_withdraw', 'trucks', r.truck, { agent: r.agent, assignment: r.id });
   const plate = (D.getRow('trucks', r.truck) || {}).head_plate || r.truck;
-  const NT = require('./notify'); NT.safe(() => { const ids = D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(r.agent).map(x => x.id); if (ids.length) NT.notify(ids, { title: 'المالك سحب طلب إدارة عربية', body: `المالك سحب طلب إدارة المركبة ${plate}. لا شيء مطلوب منك.`, url: '/', tag: 'ta-' + r.id }); });
+  const NT = require('./notify'); NT.safe(() => { const ids = D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(r.agent).map(x => x.id); if (ids.length) NT.notify(ids, { title: 'المالك سحب طلب إدارة عربية', body: `المالك سحب طلب إدارة المركبة ${plate}. لا شيء مطلوب منك.`, url: '/', tag: 'ta-' + r.id , type: 'trucks', url: '/agent/#/trucks'}); });
   return { ok: true, id: r.id, status: 'ended' };
 }
 
