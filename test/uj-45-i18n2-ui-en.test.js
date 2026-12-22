@@ -63,7 +63,7 @@ console.log('   التغطية: ' + covered + ' من ' + all.size + ' نص عر�
 ok(covered >= BASELINE, 'التغطية مش أقل من خط الأساس (' + BASELINE + ')', { covered: covered, total: all.size, pct: pct });
 
 // ===== ٧) البند لسه مفتوح: الناقص متسجل كرقم مش مخفي =====
-ok(missingCount > 0, 'النصوص الناقصة معروفة ومعدودة (البند لسه محتاج ترجمة على دفعات)', missingCount);
+ok(missing.length > 0, 'النصوص الناقصة معروفة ومعدودة (البند لسه محتاج ترجمة على دفعات)', missing.length);
 
 console.log('\n' + (fail ? '✗' : '✓') + ' 45 (UJ-I18N-2): ' + pass + ' ناجح، ' + fail + ' فاشل');
 process.exit(fail ? 1 : 0);
