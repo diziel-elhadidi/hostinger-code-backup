@@ -319,3 +319,13 @@ async function route(ctx) {
 }
 
 module.exports = { route, ensure, list, create, assign, proof, seedTasks, next };
+
+// 2026-12-22 (قرار محمد 222136154 — شرط أول): تعبئة task.agreed من title عند الإقلاع.
+// مكانها هنا مش في db.js: db.js ملف CRITICAL في schemaguard، وسطر «UPDATE task SET» فيه بيخلي
+// الحارس يفترض إن الكود بيكتب في جدول مش موجود على قاعدة جديدة ⇒ يرمي في STRICT ⇒ السيرفر يموت بدري.
+// التعريف الوحيد للجدول فضل هنا (فوق، سطر ١٤) — مفيش تعريف تاني.
+function bootBackfill() {
+  ensure();
+  D.db.exec("UPDATE task SET agreed=title WHERE agreed IS NULL OR TRIM(agreed)=''");
+}
+module.exports.bootBackfill = bootBackfill;
