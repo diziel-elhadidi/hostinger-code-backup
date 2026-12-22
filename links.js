@@ -115,7 +115,7 @@ function resolveOwnerParty({ agentCode, phone, name, user, bad }) {
   const rows = D.db.prepare('SELECT * FROM parties WHERE 1=1' + D.noTest('parties')).all().filter(p => SUP_TYPES.includes(p.type) && p.phone && ID.phoneKey(p.phone) === k);
   const hit = rows.find(p => p.code === mine || isLinked(agentCode, p.code));
   if (hit) return { code: hit.code, name: hit.name || name || phone };
-  const code = D.insert('parties', { type: 'مالك فرد', name: name || `مالك ${phone}`, phone, status: 'نشط', approval: 'بانتظار الاعتماد', agent: agentCode, source: 'تطبيق', notes: `مالك سجّله الوكيل ${agentCode}` }, user || 'system');
+  const code = D.insert('parties', { type: 'مالك فرد', name: name || `مالك ${phone}`, phone, status: 'نشط', approval: 'بانتظار الموافقة', agent: agentCode, source: 'تطبيق', notes: `مالك سجّله الوكيل ${agentCode}` }, user || 'system');
   return { code, name: name || `مالك ${phone}` };
 }
 function checkOwnerOverwrite(truck, phone, bad) {
