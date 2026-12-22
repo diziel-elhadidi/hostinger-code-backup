@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92850,
+   "ui": 92960,
    "enum": 1
   },
   "counts": {
@@ -92365,6 +92365,556 @@
   "ui.92849": {
    "ar": "اعتمد التسويات والاستثناءات",
    "en": "Approve settlements and exceptions",
+   "src": "ui"
+  },
+  "ui.92850": {
+   "ar": "الموضوع والجهة وآخر ميعاد إجباريين",
+   "en": "The subject, the entity and the deadline are required",
+   "src": "ui"
+  },
+  "ui.92851": {
+   "ar": "اتسجلت المناقصة",
+   "en": "Tender recorded",
+   "src": "ui"
+  },
+  "ui.92852": {
+   "ar": "اتحفظ البند",
+   "en": "Item saved",
+   "src": "ui"
+  },
+  "ui.92853": {
+   "ar": "تحويل المناقصة لعقد مفتوح + طلب لكل بند فايز/مسعّر؟",
+   "en": "Convert the tender into an open contract + a request for each winning or priced item?",
+   "src": "ui"
+  },
+  "ui.92854": {
+   "ar": "اتحولت: عقد",
+   "en": "Converted: contract",
+   "src": "ui"
+  },
+  "ui.92855": {
+   "ar": "اتطلبت المراجعة",
+   "en": "Review requested",
+   "src": "ui"
+  },
+  "ui.92856": {
+   "ar": "اتعتمد التسعير",
+   "en": "Pricing approved",
+   "src": "ui"
+  },
+  "ui.92857": {
+   "ar": "اترفض التسعير",
+   "en": "Pricing rejected",
+   "src": "ui"
+  },
+  "ui.92858": {
+   "ar": "اتسجل التقديم",
+   "en": "Submission recorded",
+   "src": "ui"
+  },
+  "ui.92859": {
+   "ar": "اتسجلت النتيجة",
+   "en": "Result recorded",
+   "src": "ui"
+  },
+  "ui.92860": {
+   "ar": "+ مناقصة جديدة",
+   "en": "+ New tender",
+   "src": "ui"
+  },
+  "ui.92861": {
+   "ar": "مناقصة بتتسجل برقمها ومواعيدها، تتسعّر ببنود وتراجع، تتقدّم، ونتيجتها بتتحول لعقد مفتوح وطلبات أو لخسارة بسبب مسجل.",
+   "en": "A tender is recorded with its number and dates, priced by items, reviewed, submitted, and its result converts into an open contract and requests, or into a loss with a recorded reason.",
+   "src": "ui"
+  },
+  "ui.92862": {
+   "ar": "مش قادر أجيب المناقصات:",
+   "en": "Could not load the tenders:",
+   "src": "ui"
+  },
+  "ui.92863": {
+   "ar": "إجمالي المناقصات",
+   "en": "Total tenders",
+   "src": "ui"
+  },
+  "ui.92864": {
+   "ar": "نسبة الفوز",
+   "en": "Win rate",
+   "src": "ui"
+  },
+  "ui.92865": {
+   "ar": "قيمة تقديرية مفتوحة",
+   "en": "Open estimated value",
+   "src": "ui"
+  },
+  "ui.92866": {
+   "ar": "قيمة فايزة",
+   "en": "Won value",
+   "src": "ui"
+  },
+  "ui.92867": {
+   "ar": "مواعيد عدّت من غير تقديم:",
+   "en": "Deadlines passed without submission:",
+   "src": "ui"
+  },
+  "ui.92868": {
+   "ar": "(متأخر",
+   "en": "(late",
+   "src": "ui"
+  },
+  "ui.92869": {
+   "ar": "مواعيد تقديم قريبة (٣٠ يوم):",
+   "en": "Deadlines soon (30 days):",
+   "src": "ui"
+  },
+  "ui.92870": {
+   "ar": "مفيش مناقصات مسجلة لسه — اضغط «+ مناقصة جديدة».",
+   "en": "No tenders recorded yet — press «+ New tender».",
+   "src": "ui"
+  },
+  "ui.92871": {
+   "ar": "— اختياري (مطلوب للتحويل لعقد) —",
+   "en": "— optional (required for conversion to a contract) —",
+   "src": "ui"
+  },
+  "ui.92872": {
+   "ar": "موضوع المناقصة *",
+   "en": "Tender subject *",
+   "src": "ui"
+  },
+  "ui.92873": {
+   "ar": "رقم المناقصة عند الجهة",
+   "en": "The tender number at the entity",
+   "src": "ui"
+  },
+  "ui.92874": {
+   "ar": "الجهة الطالبة *",
+   "en": "Requesting entity *",
+   "src": "ui"
+  },
+  "ui.92875": {
+   "ar": "الجهة كعميل مسجل",
+   "en": "The entity as a registered client",
+   "src": "ui"
+  },
+  "ui.92876": {
+   "ar": "قناة الوصول",
+   "en": "Arrival channel",
+   "src": "ui"
+  },
+  "ui.92877": {
+   "ar": "تاريخ الإعلان",
+   "en": "Announcement date",
+   "src": "ui"
+  },
+  "ui.92878": {
+   "ar": "آخر ميعاد تقديم *",
+   "en": "Submission deadline *",
+   "src": "ui"
+  },
+  "ui.92879": {
+   "ar": "ساعة آخر ميعاد",
+   "en": "Deadline time",
+   "src": "ui"
+  },
+  "ui.92880": {
+   "ar": "موعد فتح المظاريف",
+   "en": "Bid opening date",
+   "src": "ui"
+  },
+  "ui.92881": {
+   "ar": "التأمين الابتدائي",
+   "en": "Initial guarantee",
+   "src": "ui"
+  },
+  "ui.92882": {
+   "ar": "حالة التأمين",
+   "en": "Guarantee status",
+   "src": "ui"
+  },
+  "ui.92883": {
+   "ar": "القيمة التقديرية",
+   "en": "Estimated value",
+   "src": "ui"
+  },
+  "ui.92884": {
+   "ar": "نطاق العمل / المسارات",
+   "en": "Scope of work / routes",
+   "src": "ui"
+  },
+  "ui.92885": {
+   "ar": "حفظ المناقصة",
+   "en": "Save the tender",
+   "src": "ui"
+  },
+  "ui.92886": {
+   "ar": "رقم الجهة:",
+   "en": "Entity number:",
+   "src": "ui"
+  },
+  "ui.92887": {
+   "ar": "• الجهة:",
+   "en": "• entity:",
+   "src": "ui"
+  },
+  "ui.92888": {
+   "ar": "• القناة:",
+   "en": "• channel:",
+   "src": "ui"
+  },
+  "ui.92889": {
+   "ar": "يوم على التقديم",
+   "en": "days to submit",
+   "src": "ui"
+  },
+  "ui.92890": {
+   "ar": "عرضنا (بنود)",
+   "en": "Our offer (items)",
+   "src": "ui"
+  },
+  "ui.92891": {
+   "ar": "التكلفة المتوقعة",
+   "en": "Expected cost",
+   "src": "ui"
+  },
+  "ui.92892": {
+   "ar": "آخر ميعاد تقديم",
+   "en": "Submission deadline",
+   "src": "ui"
+  },
+  "ui.92893": {
+   "ar": "مراجعة التسعير",
+   "en": "Pricing review",
+   "src": "ui"
+  },
+  "ui.92894": {
+   "ar": "قيمة الترسية",
+   "en": "Award value",
+   "src": "ui"
+  },
+  "ui.92895": {
+   "ar": "نطاق العمل:",
+   "en": "Scope of work:",
+   "src": "ui"
+  },
+  "ui.92896": {
+   "ar": "تقديم",
+   "en": "Submit",
+   "src": "ui"
+  },
+  "ui.92897": {
+   "ar": "لسه ما اتقدمتش",
+   "en": "Not submitted yet",
+   "src": "ui"
+  },
+  "ui.92898": {
+   "ar": "• إيصال",
+   "en": "• receipt",
+   "src": "ui"
+  },
+  "ui.92899": {
+   "ar": "+ بند",
+   "en": "+ Item",
+   "src": "ui"
+  },
+  "ui.92900": {
+   "ar": "مفيش بنود — سعّر مسار أو أكتر الأول.",
+   "en": "No items — price one route or more first.",
+   "src": "ui"
+  },
+  "ui.92901": {
+   "ar": "سعرنا/نقلة",
+   "en": "Our price per trip",
+   "src": "ui"
+  },
+  "ui.92902": {
+   "ar": "تكلفتنا/نقلة",
+   "en": "Our cost per trip",
+   "src": "ui"
+  },
+  "ui.92903": {
+   "ar": "فايز",
+   "en": "Won",
+   "src": "ui"
+  },
+  "ui.92904": {
+   "ar": "عدد النقلات",
+   "en": "Number of trips",
+   "src": "ui"
+  },
+  "ui.92905": {
+   "ar": "سعرنا للنقلة (للعميل)",
+   "en": "Our price per trip (to the client)",
+   "src": "ui"
+  },
+  "ui.92906": {
+   "ar": "تكلفتنا المتوقعة للنقلة",
+   "en": "Our expected cost per trip",
+   "src": "ui"
+  },
+  "ui.92907": {
+   "ar": "تسجيل التقديم",
+   "en": "Record the submission",
+   "src": "ui"
+  },
+  "ui.92908": {
+   "ar": "تسجيل النتيجة",
+   "en": "Record the result",
+   "src": "ui"
+  },
+  "ui.92909": {
+   "ar": "تحويل لعقد وطلبات",
+   "en": "Convert to a contract and requests",
+   "src": "ui"
+  },
+  "ui.92910": {
+   "ar": "عرضنا",
+   "en": "Our offer",
+   "src": "ui"
+  },
+  "ui.92911": {
+   "ar": "— التكلفة",
+   "en": "— cost",
+   "src": "ui"
+  },
+  "ui.92912": {
+   "ar": "— الهامش",
+   "en": "— margin",
+   "src": "ui"
+  },
+  "ui.92913": {
+   "ar": "اعتماد التسعير",
+   "en": "Approve the pricing",
+   "src": "ui"
+  },
+  "ui.92914": {
+   "ar": "قدّمها",
+   "en": "Submit it",
+   "src": "ui"
+  },
+  "ui.92915": {
+   "ar": "تاريخ التقديم",
+   "en": "Submission date",
+   "src": "ui"
+  },
+  "ui.92916": {
+   "ar": "طريقة التقديم",
+   "en": "Submission method",
+   "src": "ui"
+  },
+  "ui.92917": {
+   "ar": "فوز",
+   "en": "Win",
+   "src": "ui"
+  },
+  "ui.92918": {
+   "ar": "الفوز",
+   "en": "The win",
+   "src": "ui"
+  },
+  "ui.92919": {
+   "ar": "قيمة الترسية *",
+   "en": "Award value *",
+   "src": "ui"
+  },
+  "ui.92920": {
+   "ar": "تاريخ النتيجة",
+   "en": "Result date",
+   "src": "ui"
+  },
+  "ui.92921": {
+   "ar": "علّم البنود اللي فازت واكتب سعر الترسية لوختلف عن سعرنا:",
+   "en": "Mark the winning items and write the award price if it differs from ours:",
+   "src": "ui"
+  },
+  "ui.92922": {
+   "ar": "الخسارة",
+   "en": "The loss",
+   "src": "ui"
+  },
+  "ui.92923": {
+   "ar": "سبب الخسارة *",
+   "en": "Reason for the loss *",
+   "src": "ui"
+  },
+  "ui.92924": {
+   "ar": "المنافس الفايز",
+   "en": "The winning competitor",
+   "src": "ui"
+  },
+  "ui.92925": {
+   "ar": "حفظ النتيجة",
+   "en": "Save the result",
+   "src": "ui"
+  },
+  "ui.92926": {
+   "ar": "مفيش مستندات — كراسة الشروط والتأمين والعروض.",
+   "en": "No documents — the terms booklet, the guarantee and the offers.",
+   "src": "ui"
+  },
+  "ui.92927": {
+   "ar": "سجل المناقصة",
+   "en": "Tender log",
+   "src": "ui"
+  },
+  "ui.92928": {
+   "ar": "العقد المفتوح:",
+   "en": "The open contract:",
+   "src": "ui"
+  },
+  "ui.92929": {
+   "ar": "• طلبات:",
+   "en": "• requests:",
+   "src": "ui"
+  },
+  "ui.92930": {
+   "ar": "إجباري لكل موظف — كل الأقسام أو قسمه أو مشاريع محددة. UJ-ORG-5.2",
+   "en": "Required for every employee — all departments, their own department, or specific projects. UJ-ORG-5.2",
+   "src": "ui"
+  },
+  "ui.92931": {
+   "ar": "عدد النقلات الجارية حالياً المسندة لموظف الأوبريشن ده، مقسّمة حسب حالة النقلة. بيظهر لموظفي الأوبريشن بس.",
+   "en": "The number of trips currently running and assigned to this operations employee, split by trip status. Shown to operations staff only.",
+   "src": "ui"
+  },
+  "ui.92932": {
+   "ar": "لما تبقى «نعم» العميل يقدر يطلب آجل أو قسط. القرار للستاف بس، ومش بيظهر للعميل في أي شاشة.",
+   "en": "When «yes», the client can request credit or instalments. The decision is for staff only, and it does not appear to the client on any screen.",
+   "src": "ui"
+  },
+  "ui.92933": {
+   "ar": "بريد الطرف — بيتستخدم في حساب البوابة وإرسال بيانات الدخول.",
+   "en": "The party's email — used for the portal account and for sending the sign-in details.",
+   "src": "ui"
+  },
+  "ui.92934": {
+   "ar": "«عام» = شركة نقل مرخّصة (سجل تجاري + رخصة نقل بري). «فرد» = مالك عربية بصفته الشخصية (رقم قومي). «خدمة» = مزود خدمة (قطع غيار/سولار/زيوت..) مش ناقل. إجباري عند إنشاء مورد جديد.",
+   "en": "«Company» = a licensed transport company (commercial register + road transport licence). «Individual» = a truck owner in their personal capacity (national ID). «Service» = a service provider (spare parts, diesel, oils, cards, tyres, insurance).",
+   "src": "ui"
+  },
+  "ui.92935": {
+   "ar": "الرقم الضريبي للمورد/العميل — لازم لفاتورة ضريبية صحيحة ولحساب ضريبة المدخلات.",
+   "en": "The tax number of the supplier or client — needed for a valid tax invoice and for the input tax account.",
+   "src": "ui"
+  },
+  "ui.92936": {
+   "ar": "بند ٢: بمجرد تجاوز التاريخ لا يُسند هذا الناقل لأي نقلة (لا مهلة سماح). وإشعارات ٣٠/١٥/٧/يوم قبل التاريخ.",
+   "en": "Item 2: once the date passes, this carrier is not assigned to any trip (no grace period). Notifications 30/15/7/1 days before the date.",
+   "src": "ui"
+  },
+  "ui.92937": {
+   "ar": "بند ٦٤٩: نوع الخدمة اللي بيقدّمها مزود الخدمة (قطع غيار/سولار/زيوت/كروت/كاوتش/تأمين). إجباري لما تصنيف المورد «خدمة».",
+   "en": "Item 649: the type of service the provider offers (spare parts / diesel / oils / cards / tyres / insurance). Required when the supplier classification is «service».",
+   "src": "ui"
+  },
+  "ui.92938": {
+   "ar": "الرقم يُكتب يدويًا من مدير النظام أو المدير المالي — لا حساب آلي. وأي تغيير يُسجل بمن ومتى والقيمة القديمة والجديدة.",
+   "en": "The number is entered manually by the system admin or the finance manager — no automatic calculation. Any change is recorded with who, when, the old value and the new value.",
+   "src": "ui"
+  },
+  "ui.92939": {
+   "ar": "آلي = بيتحسب من معايير التصنيف في شاشة «كبار العملاء». يدوي = مثبت بقرار وسبب وبيتسجل في سجل التصنيف.",
+   "en": "Automatic = calculated from the classification criteria on the «key accounts» screen. Manual = fixed by a decision and a reason, recorded in the classification log.",
+   "src": "ui"
+  },
+  "ui.92940": {
+   "ar": "الموظف المسؤول عن العميل: طلباته، متابعته، وتحصيله. البديل بيتولى تلقائيًا وقت إجازته المعتمدة.",
+   "en": "The employee responsible for the client: their requests, follow-up and collection. The deputy takes over automatically during their approved leave.",
+   "src": "ui"
+  },
+  "ui.92941": {
+   "ar": "بيتولى الحساب تلقائيًا وقت غياب المدير (إجازة معتمدة) — ومن غير ما يتغيّر أي سجل.",
+   "en": "Takes over the account automatically while the manager is away (approved leave) — without changing any record.",
+   "src": "ui"
+  },
+  "ui.92942": {
+   "ar": "إيه اللي مدير الحساب مسؤول عنه بالظبط.",
+   "en": "What exactly the account manager is responsible for.",
+   "src": "ui"
+  },
+  "ui.92943": {
+   "ar": "الضمان بيغطي الالتزام فوق حد الائتمان لحد قيمته. ضمان منتهي الصلاحية = صفر.",
+   "en": "The guarantee covers the exposure above the credit limit up to its value. An expired guarantee = zero.",
+   "src": "ui"
+  },
+  "ui.92944": {
+   "ar": "رقم الشيك / خطاب الضمان البنكي / اسم الكفيل.",
+   "en": "The cheque number / bank guarantee letter / guarantor name.",
+   "src": "ui"
+  },
+  "ui.92945": {
+   "ar": "لو الجهة عميل مسجّل عندنا. بلازمتها عشان التحويل لعقد وطلبات بعد الفوز.",
+   "en": "If the entity is a client registered with us. Needed to convert to a contract and requests after winning.",
+   "src": "ui"
+  },
+  "ui.92946": {
+   "ar": "القرار لسه عند محمد: المناقصات بتيجي منين. القايمة قابلة للزيادة من الإعدادات.",
+   "en": "The decision is still with Mohamed: where tenders come from. The list can be extended from settings.",
+   "src": "ui"
+  },
+  "ui.92947": {
+   "ar": "المسارات والكميات والأيام زي ما هي مكتوبة في كراسة الشروط — البنود بتتسعّر تحتها.",
+   "en": "The routes, quantities and days exactly as written in the terms booklet — the items are priced under them.",
+   "src": "ui"
+  },
+  "ui.92948": {
+   "ar": "اختياري — عربية المالك الفرد لها مالك وليس موردًا. والمورد يفيد عندما تشتري ديزل عربية أو تستلمها من جهة.",
+   "en": "Optional — an individual owner's truck has an owner, not a supplier. A supplier matters when you buy a truck's diesel or receive it from a party.",
+   "src": "ui"
+  },
+  "ui.92949": {
+   "ar": "من الرخصة — الأساس في حساب الحمولة المسموحة (2026-12-15).",
+   "en": "From the licence — the basis for calculating the permitted load (2026-12-15).",
+   "src": "ui"
+  },
+  "ui.92950": {
+   "ar": "اختر مواصفات الشاحنة من القائمة القياسية (قائمة أنواع المقطورات نفسها). والترشيح يطابق هذا النوع مع نوع البضاعة. وإن لم يوجد النوع فأضفه من أنواع البضاعة.",
+   "en": "Choose the truck specification from the standard list (the same list as trailer types). Filtering matches this type with the cargo type, and if the type is missing, add it from the cargo types.",
+   "src": "ui"
+  },
+  "ui.92951": {
+   "ar": "من قائمة تكوينات المحاور المعتمدة — الحد القانوني يُحسب من الوزن المطبوع للتكوين، ولا رقم يُكتب يدويًا.",
+   "en": "From the approved axle configuration list — the legal limit is calculated from the configuration's printed weight, and no number is entered by hand.",
+   "src": "ui"
+  },
+  "ui.92952": {
+   "ar": "املأها فقط إن لم يكن الجسم في القائمة (الجسم = أخرى).",
+   "en": "Fill it only if the body is not in the list (body = other).",
+   "src": "ui"
+  },
+  "ui.92953": {
+   "ar": "الرقم المطبوع في الرخصة. وإن وُجد فهو الحمولة المسموحة بالضبط — وليس فرقًا نحسبه.",
+   "en": "The number printed on the licence. If present, it is the exact permitted load — not a difference we calculate.",
+   "src": "ui"
+  },
+  "ui.92954": {
+   "ar": "رقم المستند في مستودع المستندات — البوابة بتقراه وقت بدء النقلة.",
+   "en": "The document number in the documents repository — the gate reads it when the trip starts.",
+   "src": "ui"
+  },
+  "ui.92955": {
+   "ar": "مين اعتمد الصورة المرجعية وامتى — بيتملي من شاشة اعتماد الصور.",
+   "en": "Who approved the reference photo and when — filled from the photo approval screen.",
+   "src": "ui"
+  },
+  "ui.92956": {
+   "ar": "العميل الجديد بيتعتمد بعد الموافقة على عرض السعر وقبل التشغيل، بعد ما بياناته الكاملة تتسجل.",
+   "en": "A new client is approved after the quote is approved and before operations start, once their full data is recorded.",
+   "src": "ui"
+  },
+  "ui.92957": {
+   "ar": "نقل محلي / نقل دولي / نقل متعدد / نقل حاويات — منفصل عن نوع العربية (2026-12-15).",
+   "en": "Local transport / international transport / multi-stop transport / container transport — separate from the truck type (2026-12-15).",
+   "src": "ui"
+  },
+  "ui.92958": {
+   "ar": "العقد الإطاري اللي الطلب تحته — بيتحدد من شاشة العقود المفتوحة أو من طلب العميل (2026-12-15).",
+   "en": "The framework contract the request falls under — set from the open contracts screen or from the client request (2026-12-15).",
+   "src": "ui"
+  },
+  "ui.92959": {
+   "ar": "بيتسجل من طلب العميل، والقيمة النافذة بتتحدد بعد موافقة الستاف.",
+   "en": "Recorded from the client request, and the effective value is set after staff approval.",
    "src": "ui"
   }
  }
