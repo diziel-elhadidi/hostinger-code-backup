@@ -39,6 +39,30 @@ const call = (method, url, body) => new Promise((resolve) => {
   const docs = row.id ? D.db.prepare('SELECT title, optional FROM signup_docs WHERE signup_id=?').all(row.id) : [];
   ok(docs.length >= 3 && docs.every((d) => typeof d.title === 'string' && d.title.trim()), 'ومستندات الطلب اتسجلت بعناوين نصية (مفيش «cannot be bound» على [نص، اختياري])', docs.length);
 
+  // ---------- نفس العيب لكل أنواع التسجيل، مش للسواق بس ----------
+  // القايمة [نص، اختياري] كانت بتتبعت كباراميتر SQL في كل نوع، وnational_id كان ناقص لكل الأنواع.
+  const PW = 'Passw0rd!2026xyz';
+  const SPEC = require('../meta').FIXED.provider_specialties[0];
+  const KINDS = [
+    ['driver', { kind: 'driver', name: 'سواق فحص', email: 'd1@x.co', national_id: '29001011234567' }],
+    ['client-فرد', { kind: 'client', client_class: 'فرد', name: 'عميل فرد', email: 'c1@x.co' }],
+    ['client-شركة', { kind: 'client', client_class: 'شركة', name: 'شركة عميل', email: 'c2@x.co' }],
+    ['supplier-عام', { kind: 'supplier', supplier_class: 'عام', name: 'مورد عام', email: 's1@x.co' }],
+    ['supplier-فرد', { kind: 'supplier', supplier_class: 'فرد', name: 'مورد فرد', email: 's2@x.co' }],
+    ['supplier-خدمة', { kind: 'supplier', supplier_class: 'خدمة', provider_specialty: SPEC, name: 'ورشة', email: 's3@x.co' }],
+    ['agent', { kind: 'agent', name: 'وكيل فحص', email: 'a1@x.co', address: 'القاهرة - مدينة نصر', contact: 'استقطاب سائقين وملاك فقط' }],
+  ];
+  let phoneSeq = 0;
+  for (const [label, body] of KINDS) {
+    phoneSeq++;
+    const r2 = await call('POST', '/api/signup', Object.assign({ phone: '0110000000' + phoneSeq, password: PW }, body));
+    const broken = r2.status === 500 || /no column named|cannot be bound/i.test(String(r2.body));
+    ok(!broken, 'تسجيل «' + label + '» مابيرميش ٥٠٠', r2.status + ' ' + String(r2.body).slice(0, 120));
+  }
+  const allSignups = D.db.prepare('SELECT kind, COUNT(*) n FROM signups GROUP BY kind').all();
+  const totalSignups = allSignups.reduce((a, x) => a + x.n, 0);
+  ok(allSignups.length >= 4 && totalSignups >= 7, 'كل الأنواع اتسجلت كطلبات في signups', JSON.stringify(allSignups));
+
   let threw = null;
   try { delete require.cache[require.resolve('../db')]; require('../db'); } catch (e) { threw = e; }
   ok(!threw, 'إقلاع تاني على قاعدة فيها العمود مايفشلش', threw && threw.message);
