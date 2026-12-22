@@ -1235,8 +1235,11 @@ async function route(ctx) {
         try { require('./claimstore').ensure(); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:claims.ensure' }); } catch (_) {} }
         if (!p[2]) {
           let rows = [];
-          try { rows = D.db.prepare("SELECT * FROM claims WHERE UPPER(COALESCE(party,''))=UPPER(?) ORDER BY id DESC LIMIT 200").all(_partyR.code); }
-          catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:claims.list' }); } catch (_) {} rows = []; }
+          // 2026-12-22 (مراجعة main): الفشل ميتخفاش. لو الجدول مش موجود بعد ensure → قايمة فاضية (حالة مشروعة).
+          // ولو الاستعلام نفسه بيرمي (عمود ناقص/قاعدة مقفولة) → الخطأ بيطلع 500 مش 200 كدّاب.
+          const _hasClaims = (() => { try { return !!D.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='claims'").get(); } catch (e) { return false; } })();
+          if (_hasClaims) rows = D.db.prepare("SELECT * FROM claims WHERE UPPER(COALESCE(party,''))=UPPER(?) ORDER BY id DESC LIMIT 200").all(_partyR.code);
+          else { try { require('./procsafe').note('swallowed_write', new Error('claims table missing after ensure'), { where: 'portal.js:claims.list' }); } catch (_) {} rows = []; }
           return send(res, 200, { claims: rows.map((r) => {
             const docs = _cJSON(r.docs); const hist = _cJSON(r.history);
             const lastAt = (hist.length && (hist[hist.length - 1].at || hist[hist.length - 1].created_at)) || r.decided_at || r.notified_at || r.created_at || r.date || null;
