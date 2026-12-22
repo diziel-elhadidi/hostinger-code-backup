@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93149,
+   "ui": 93240,
    "enum": 1
   },
   "counts": {
@@ -93860,6 +93860,461 @@
   "ui.93148": {
    "ar": "شرائح الحجم محتاجة قرار محمد — مفيش خصم بيتطبق لحد ما تتسجل",
    "en": "Volume bands need Mohamed's decision — no discount applies until they are recorded",
+   "src": "ui"
+  },
+  "ui.93149": {
+   "ar": "حذف القالب",
+   "en": "Delete the template",
+   "src": "ui"
+  },
+  "ui.93150": {
+   "ar": "إعدادات الإيميل والمتابعة",
+   "en": "Email and follow-up settings",
+   "src": "ui"
+  },
+  "ui.93151": {
+   "ar": "الحد اليومي لكل موظف",
+   "en": "The daily limit per employee",
+   "src": "ui"
+  },
+  "ui.93152": {
+   "ar": "أيام تصعيد المهام المتأخرة للمدير",
+   "en": "Days before overdue tasks escalate to the manager",
+   "src": "ui"
+  },
+  "ui.93153": {
+   "ar": "ذيل الرسائل التسويقية (لازم فيه {unsub})",
+   "en": "The footer of marketing messages (must contain {unsub})",
+   "src": "ui"
+  },
+  "ui.93154": {
+   "ar": "قوالب الإيميل",
+   "en": "Email templates",
+   "src": "ui"
+  },
+  "ui.93155": {
+   "ar": "عنوان الرسالة",
+   "en": "The message subject",
+   "src": "ui"
+  },
+  "ui.93156": {
+   "ar": "السلام عليكم {name}،\\n\\n...\\n\\n{me}",
+   "en": "Peace be upon you {name},\\n\\n...\\n\\n{me}",
+   "src": "ui"
+  },
+  "ui.93157": {
+   "ar": "إضافة قالب",
+   "en": "Add a template",
+   "src": "ui"
+  },
+  "ui.93158": {
+   "ar": "ملخص المهام اليومي وتصعيد المهام المتأخرة بيتفعّلوا من صفحة الأتمتة.",
+   "en": "The daily task digest and the escalation of overdue tasks are enabled from the automation page.",
+   "src": "ui"
+  },
+  "ui.93159": {
+   "ar": "تعريف بالخدمة",
+   "en": "An introduction to the service",
+   "src": "ui"
+  },
+  "ui.93160": {
+   "ar": "نصيحة",
+   "en": "A tip",
+   "src": "ui"
+  },
+  "ui.93161": {
+   "ar": "محتاج تنقل شحنة؟",
+   "en": "Do you need to move a shipment?",
+   "src": "ui"
+  },
+  "ui.93162": {
+   "ar": "كلمنا على واتساب",
+   "en": "Talk to us on WhatsApp",
+   "src": "ui"
+  },
+  "ui.93163": {
+   "ar": "مولّد التصميمات",
+   "en": "The design generator",
+   "src": "ui"
+  },
+  "ui.93164": {
+   "ar": "تصميم بالهوية بيتولّد في المتصفح. اكتب النص وانزّل الصورة. الصور الحقيقية من شغلك بترفعها إنت على القناة. راجع النص قبل النشر.",
+   "en": "An on-brand design is generated in the browser. Write the text and download the image. Real photos from your work you upload to the channel yourself. Review the text.",
+   "src": "ui"
+  },
+  "ui.93165": {
+   "ar": "السطر التاني",
+   "en": "The second line",
+   "src": "ui"
+  },
+  "ui.93166": {
+   "ar": "زر الدعوة",
+   "en": "The invite button",
+   "src": "ui"
+  },
+  "ui.93167": {
+   "ar": "نزّل PNG",
+   "en": "Download PNG",
+   "src": "ui"
+  },
+  "ui.93168": {
+   "ar": "انشر على القناة بنفسك وبعدين سجّل رابط المنشور هنا.",
+   "en": "Publish on the channel yourself and then record the post link here.",
+   "src": "ui"
+  },
+  "ui.93169": {
+   "ar": "الـ IT والبلاغات التقنية",
+   "en": "IT and technical reports",
+   "src": "ui"
+  },
+  "ui.93170": {
+   "ar": "+ بلاغ تقني",
+   "en": "+ Technical report",
+   "src": "ui"
+  },
+  "ui.93171": {
+   "ar": "اوصف المشكلة: بتحصل فين؟ إمتى؟ إيه اللي بيظهر؟",
+   "en": "Describe the problem: where does it happen? when? what appears?",
+   "src": "ui"
+  },
+  "ui.93172": {
+   "ar": "عنوان المشكلة",
+   "en": "The problem title",
+   "src": "ui"
+  },
+  "ui.93173": {
+   "ar": "تعليق",
+   "en": "Comment",
+   "src": "ui"
+  },
+  "ui.93174": {
+   "ar": "• مسؤول:",
+   "en": "• owner:",
+   "src": "ui"
+  },
+  "ui.93175": {
+   "ar": "مفيش تعليقات",
+   "en": "No comments",
+   "src": "ui"
+  },
+  "ui.93176": {
+   "ar": "أنا مسؤول عنه",
+   "en": "I am responsible for it",
+   "src": "ui"
+  },
+  "ui.93177": {
+   "ar": "بلاغات مفتوحة",
+   "en": "Open reports",
+   "src": "ui"
+  },
+  "ui.93178": {
+   "ar": "من غير مسؤول",
+   "en": "No owner",
+   "src": "ui"
+  },
+  "ui.93179": {
+   "ar": "مهام IT مفتوحة",
+   "en": "Open IT tasks",
+   "src": "ui"
+  },
+  "ui.93180": {
+   "ar": "مهام IT متأخرة",
+   "en": "Overdue IT tasks",
+   "src": "ui"
+  },
+  "ui.93181": {
+   "ar": "دخول فاشل (24 ساعة)",
+   "en": "Failed sign-ins (24 hours)",
+   "src": "ui"
+  },
+  "ui.93182": {
+   "ar": "آخر نسخة على درايف من ${bk.hours_since ?? '؟'} ساعة",
+   "en": "The last copy on Drive was ${bk.hours_since ?? '?'} hours ago",
+   "src": "ui"
+  },
+  "ui.93183": {
+   "ar": "النسخ واقف: آخر نسخة من ${bk.hours_since ?? '؟'} ساعة",
+   "en": "Backups are stopped: the last copy was ${bk.hours_since ?? '?'} hours ago",
+   "src": "ui"
+  },
+  "ui.93184": {
+   "ar": "نسخ جوجل درايف مش متظبط",
+   "en": "Google Drive backup is not set up",
+   "src": "ui"
+  },
+  "ui.93185": {
+   "ar": "نسخ محلية على السيرفر:",
+   "en": "Local backups on the server:",
+   "src": "ui"
+  },
+  "ui.93186": {
+   "ar": "كل الموظفين النشطين عليهم تحقق بخطوتين",
+   "en": "All active employees have two-step verification",
+   "src": "ui"
+  },
+  "ui.93187": {
+   "ar": "${sec.without_2fa.length} موظف من غير تحقق بخطوتين: ${sec.without_2fa.slice(0, 5).map(x => x.name || x.username).join('، ')}",
+   "en": "${sec.without_2fa.length} employees without two-step verification: ${sec.without_2fa.slice(0, 5).map(x => x.name || x.username).join(' · ')}",
+   "src": "ui"
+  },
+  "ui.93188": {
+   "ar": "موظفين نشطين: ${sec.staff_active} • مطلوب تغيير كلمة المرور: ${sec.must_change_password} • سوبر أدمن: ${sec.supers}",
+   "en": "Active employees: ${sec.staff_active} • password change required: ${sec.must_change_password} • super admins: ${sec.supers}",
+   "src": "ui"
+  },
+  "ui.93189": {
+   "ar": "إيميل الشركة متظبط",
+   "en": "The company email is set up",
+   "src": "ui"
+  },
+  "ui.93190": {
+   "ar": "إيميل الشركة مش متظبط",
+   "en": "The company email is not set up",
+   "src": "ui"
+  },
+  "ui.93191": {
+   "ar": "آخر 24 ساعة: اتبعت ${d.email.sent_24h} • فشل ${d.email.failed_24h}",
+   "en": "Last 24 hours: ${d.email.sent_24h} sent • ${d.email.failed_24h} failed",
+   "src": "ui"
+  },
+  "ui.93192": {
+   "ar": "Node ${sy.node} • شغال من ${sy.uptime_hours} ساعة",
+   "en": "Node ${sy.node} • running for ${sy.uptime_hours} hours",
+   "src": "ui"
+  },
+  "ui.93193": {
+   "ar": "قاعدة البيانات ${sy.db_mb ?? '؟'} ميجا • جلسات نشطة ${sy.sessions}",
+   "en": "Database ${sy.db_mb ?? '?'} MB • active sessions ${sy.sessions}",
+   "src": "ui"
+  },
+  "ui.93194": {
+   "ar": "اشتراكات وتراخيص تقنية",
+   "en": "Technical subscriptions and licences",
+   "src": "ui"
+  },
+  "ui.93195": {
+   "ar": "بيوقف التشغيل",
+   "en": "It stops operations",
+   "src": "ui"
+  },
+  "ui.93196": {
+   "ar": "مهام الـ IT",
+   "en": "IT tasks",
+   "src": "ui"
+  },
+  "ui.93197": {
+   "ar": "افتح المهام",
+   "en": "Open the tasks",
+   "src": "ui"
+  },
+  "ui.93198": {
+   "ar": "أقدم البلاغات المفتوحة",
+   "en": "The oldest open reports",
+   "src": "ui"
+  },
+  "ui.93199": {
+   "ar": "آخر تنبيهات الأمان",
+   "en": "The latest security alerts",
+   "src": "ui"
+  },
+  "ui.93200": {
+   "ar": "الخزائن ومراجعة الفلوس",
+   "en": "Treasuries and money review",
+   "src": "ui"
+  },
+  "ui.93201": {
+   "ar": "إدارة الخزائن",
+   "en": "Treasury management",
+   "src": "ui"
+  },
+  "ui.93202": {
+   "ar": "الإلزام مفعّل في الإعدادات لكنه هيبدأ أول ما تضيف خزنة شغّالة (عشان ما نقفلش شغل الحسابات قبل ما الخزائن تتعرّف).",
+   "en": "The requirement is enabled in settings but starts as soon as you add a working treasury (so we do not lock the accounts work before the treasuries are defined).",
+   "src": "ui"
+  },
+  "ui.93203": {
+   "ar": "الخزائن: كل عملة ليها خزنة وقيد لوحده",
+   "en": "Treasuries: every currency has its own treasury and entry",
+   "src": "ui"
+  },
+  "ui.93204": {
+   "ar": "مراجعة غير المتتبَّع: ${d.untraced.count} حركة (${Object.entries(d.untraced.amounts).map(([c, v]) => m(v) + ' ' + c).join(' • ') || '0'})",
+   "en": "Untraced review: ${d.untraced.count} movements (${Object.entries(d.untraced.amounts).map(([c, v]) => m(v) + ' ' + c).join(' · ')})",
+   "src": "ui"
+  },
+  "ui.93205": {
+   "ar": "حركات اتسجّلت من غير خزنة أو من غير مرجع/أمارة. ما اتعدّلتش. كمّلها من شاشة كل حركة (الحسابات، المصروفات، العهد، سداد الضرايب).",
+   "en": "Movements recorded without a treasury or without a reference. Nothing was edited. Complete them from each movement's screen (accounts, expenses, custody, payments).",
+   "src": "ui"
+  },
+  "ui.93206": {
+   "ar": "خزنة",
+   "en": "Treasury",
+   "src": "ui"
+  },
+  "ui.93207": {
+   "ar": "الطلب والنمو",
+   "en": "Requests and growth",
+   "src": "ui"
+  },
+  "ui.93208": {
+   "ar": "تسجيلات جديدة",
+   "en": "New registrations",
+   "src": "ui"
+  },
+  "ui.93209": {
+   "ar": "تسجيلات معتمدة",
+   "en": "Approved registrations",
+   "src": "ui"
+  },
+  "ui.93210": {
+   "ar": "طلبات اتعرض لها سعر",
+   "en": "Requests that received a price",
+   "src": "ui"
+  },
+  "ui.93211": {
+   "ar": "عروض اتحوّلت لاتفاق",
+   "en": "Quotes converted to an agreement",
+   "src": "ui"
+  },
+  "ui.93212": {
+   "ar": "رحلات متأخرة",
+   "en": "Late trips",
+   "src": "ui"
+  },
+  "ui.93213": {
+   "ar": "مشاكل رحلات مفتوحة",
+   "en": "Open trip problems",
+   "src": "ui"
+  },
+  "ui.93214": {
+   "ar": "متوسط زمن الرحلة",
+   "en": "Average trip time",
+   "src": "ui"
+  },
+  "ui.93215": {
+   "ar": "هامش الربح",
+   "en": "Profit margin",
+   "src": "ui"
+  },
+  "ui.93216": {
+   "ar": "محصّل من العملاء",
+   "en": "Collected from clients",
+   "src": "ui"
+  },
+  "ui.93217": {
+   "ar": "متأخرات العملاء",
+   "en": "Client arrears",
+   "src": "ui"
+  },
+  "ui.93218": {
+   "ar": "المحتوى والتسويق",
+   "en": "Content and marketing",
+   "src": "ui"
+  },
+  "ui.93219": {
+   "ar": "منشورات اتنشرت",
+   "en": "Posts published",
+   "src": "ui"
+  },
+  "ui.93220": {
+   "ar": "الجودة والشكاوى",
+   "en": "Quality and complaints",
+   "src": "ui"
+  },
+  "ui.93221": {
+   "ar": "شكاوى جديدة",
+   "en": "New complaints",
+   "src": "ui"
+  },
+  "ui.93222": {
+   "ar": "شكاوى اتقفلت",
+   "en": "Closed complaints",
+   "src": "ui"
+  },
+  "ui.93223": {
+   "ar": "حوادث",
+   "en": "Incidents",
+   "src": "ui"
+  },
+  "ui.93224": {
+   "ar": "الأسبوع الجاي",
+   "en": "Next week",
+   "src": "ui"
+  },
+  "ui.93225": {
+   "ar": "قرارات مطلوبة من المالك",
+   "en": "Decisions needed from the owner",
+   "src": "ui"
+  },
+  "ui.93226": {
+   "ar": "أعلى ٣ مخاطر",
+   "en": "Top 3 risks",
+   "src": "ui"
+  },
+  "ui.93227": {
+   "ar": "يتم إثبات التسليم برفع إيصال الاستلام الموقع، وأي عجز أو تلف يُثبت كتابةً على بوليصة النقل وقت الاستلام قبل التوقيع.",
+   "en": "Delivery is proven by uploading the signed receipt, and any shortage or damage is documented in writing on the waybill at receipt before signing.",
+   "src": "ui"
+  },
+  "ui.93228": {
+   "ar": "الحساب الواحد ممكن يكون له أكتر من دور (وكيل، مالك، عميل). الدور النشط هو اللي بيحدد الشاشات والصلاحيات.",
+   "en": "One account can have more than one role (agent, owner, client). The active role is what determines the screens and permissions.",
+   "src": "ui"
+  },
+  "ui.93229": {
+   "ar": "استفسار - ${name}${hm ? ' (' + hm.party.code + ')' : ''}:",
+   "en": "Enquiry - ${name}${hm ? ' (' + hm.party.code + ')' : ''}:",
+   "src": "ui"
+  },
+  "ui.93230": {
+   "ar": "طوارئ - ${hm.party.name} (${hm.party.code}):",
+   "en": "Emergency - ${hm.party.name} (${hm.party.code}):",
+   "src": "ui"
+  },
+  "ui.93231": {
+   "ar": "${x.group ? x.group + ' • ' : ''}${x.size ? (x.size / 1048576).toFixed(2) + ' ميجا' : ''}${x.at ? ' • ' + fmtCairo(x.at) : ''}",
+   "en": "${x.group ? x.group + ' • ' : ''}${x.size ? (x.size / 1048576).toFixed(2) + ' MB' : ''}${x.at ? ' • ' + fmtCairo(x.at) : ''}",
+   "src": "ui"
+  },
+  "ui.93232": {
+   "ar": "بريد الموظف",
+   "en": "The employee's email",
+   "src": "ui"
+  },
+  "ui.93233": {
+   "ar": "بريد الموظف — كود الدخول بيتبعت عليه",
+   "en": "The employee's email — the access code is sent to it",
+   "src": "ui"
+  },
+  "ui.93234": {
+   "ar": "اكتب بريد الموظف — كود الدخول بيتبعت عليه.",
+   "en": "Enter the employee's email — the access code is sent to it.",
+   "src": "ui"
+  },
+  "ui.93235": {
+   "ar": "كلمة مرور مؤقتة جديدة للحساب ${m.username}؟ القديمة هتتلغي.",
+   "en": "A new temporary password for the account ${m.username}? The old one will be revoked.",
+   "src": "ui"
+  },
+  "ui.93236": {
+   "ar": "مثال: ${opt.base_tons || 30}",
+   "en": "e.g. ${opt.base_tons || 30}",
+   "src": "ui"
+  },
+  "ui.93237": {
+   "ar": "المسافة ${pcMoney(q.km)} كم${q.km_auto && !q.km_exact ? ' تقريباً' : ''}",
+   "en": "Distance ${pcMoney(q.km)} km${q.km_auto && !q.km_exact ? ' approximately' : ''}",
+   "src": "ui"
+  },
+  "ui.93238": {
+   "ar": "${pcMoney(sl.km)} كم × ${sl.rate}",
+   "en": "${pcMoney(sl.km)} km × ${sl.rate}",
+   "src": "ui"
+  },
+  "ui.93239": {
+   "ar": "فوق ${pcMoney(from)}",
+   "en": "Above ${pcMoney(from)}",
    "src": "ui"
   }
  }
