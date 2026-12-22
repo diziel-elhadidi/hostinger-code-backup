@@ -30,6 +30,8 @@ const footerOf = (h) => { const m = h.match(/<footer>[\s\S]*?<\/footer>/); retur
   ok(f.indexOf('·') === -1, 'terms (فاضي): مفيش «·» معلّق في الفوتر', f.slice(0, 160));
   ok(!/\.\s+\./.test(f), 'terms (فاضي): مفيش نقطتين ورا بعض', f.slice(0, 160));
   ok(/account-deletion/.test(f), 'terms (فاضي): لينك حذف الحساب لسه موجود');
+  ok(f.indexOf('البري. <a') > 0, 'terms (فاضي): مسافة بين النقطة واللينك', f.slice(0, 120));
+  ok(!/\.\s*\./.test(f) && !/\s{2,}/.test(f), 'terms (فاضي): مفيش نقطتين ولا مسافتين', f.slice(0, 120));
 }
 
 // ٢) terms بعنوان موجود
@@ -39,6 +41,8 @@ const footerOf = (h) => { const m = h.match(/<footer>[\s\S]*?<\/footer>/); retur
   ok(f.indexOf('مصر') !== -1, 'terms (بعنوان): العنوان ظاهر');
   ok(f.indexOf('·') !== -1, 'terms (بعنوان): الفاصل لسه موجود');
   ok(/مصر[^<]*·\s*<a/.test(f), 'terms (بعنوان): العنوان قبل الفاصل وقبل اللينك', f.slice(0, 160));
+  ok((f.match(/·/g) || []).length === 1, 'terms (بعنوان): فاصل واحد بس', f.slice(0, 160));
+  ok(!/\s{2,}/.test(f), 'terms (بعنوان): مفيش مسافتين', f.slice(0, 160));
 }
 
 // ٣) شبكة أمان في fill() نفسها — الفاصل في أي اتجاه
