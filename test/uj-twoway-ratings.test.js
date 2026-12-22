@@ -71,10 +71,16 @@ ok(stC3.theirs && stC3.theirs.stars === 2, 'العميل بقى شايف تقي�
 const stD3 = TW.state({ id: uDriver, role: 'driver', party: 'DR-R1' }, 'OP-R1');
 ok(stD3.theirs && stD3.theirs.stars === 5, 'السواق بقى شايف تقييم العميل (٥ نجوم)', JSON.stringify(stD3.theirs));
 
-// ---------- ٧) مفيش تقييم مكرر من نفس الطرف ----------
-const r3 = TW.submit({ id: uClient, role: 'portal', party: 'CL-R1', username: 'clr1' }, { code: 'OP-R1', stars: 4 }, { headers: {} });
+// ---------- ٧) UJ-TWOWAY-FINAL: التقييم نهائي — مفيش تعديل ----------
+let finalErr = null;
+try { TW.submit({ id: uClient, role: 'portal', party: 'CL-R1', username: 'clr1' }, { code: 'OP-R1', stars: 4 }, { headers: {} }); } catch (e) { finalErr = e; }
+ok(!!finalErr && finalErr.status === 409, 'محاولة تعديل التقييم بترفض 409', finalErr && finalErr.status);
+ok(!!finalErr && /نهائي/.test(finalErr.message) && /شكوى/.test(finalErr.message), 'الرسالة بتقول التقييم نهائي وبتوجّه للشكاوى', finalErr && finalErr.message);
 const cnt = db.prepare("SELECT COUNT(*) n FROM trip_ratings WHERE operation='OP-R1' AND side='client'").get().n;
-ok(cnt === 1, 'التقييم بيتعدّل مش بيتكرر (صف واحد لكل طرف)', cnt);
+const starsNow = db.prepare("SELECT stars FROM trip_ratings WHERE operation='OP-R1' AND side='client'").get().stars;
+ok(cnt === 1 && starsNow === 5, 'التقييم ما اتغيرش (لسه ٥ نجوم وصف واحد)', cnt + '/' + starsNow);
+const stF = TW.state({ id: uClient, role: 'portal', party: 'CL-R1' }, 'OP-R1');
+ok(stF.can_edit === false && stF.can_rate === false, 'الحالة بتقول مفيش تعديل ولا تقييم تاني', JSON.stringify({ can_edit: stF.can_edit, can_rate: stF.can_rate }));
 
 // ---------- ٨) طرف مش على الرحلة ما يقدرش يقيّم ----------
 let blocked = false;
