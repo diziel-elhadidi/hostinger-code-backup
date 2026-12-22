@@ -63,5 +63,15 @@ ok(/السبب لازم ٥ حروف على الأقل/.test(box), 'سبب أقل
 ok(/MG\.reasonOk\(v\)/.test(box), 'التحقق من السبب من نفس دالة الـmodule');
 ok(!/askText\(overrideReason/.test(box), 'مفيش مسار الاستثناء القديم بـaskText');
 
+// ٦) رسالة الرفض بتوصل للمستخدم بنص السيرفر بالحرف (مش صياغة واجهة)
+const SERVER_TXT = 'مش هتتحرك قبل شروط التحرك: عربية مسندة · سواق مسند — أو اكتب سبب التجاوز (٥ حروف على الأقل) في (move_gate_override).';
+const e1 = new Error(SERVER_TXT); e1.data = { error: SERVER_TXT };
+ok(M.errText(e1) === SERVER_TXT, 'errText بيرجّع نص السيرفر بالحرف من غير إضافة', M.errText(e1));
+const e2 = new Error(SERVER_TXT); e2.data = { code: 'MOVE_PAY_GATE', error: 'التحرك مقفول لحد تحصيل الديبوزيت' };
+ok(M.errText(e2) === 'التحرك مقفول لحد تحصيل الديبوزيت', 'MOVE_PAY_GATE كمان بنص السيرفر');
+ok(/const e = new Error\(errMsgOf\(j\) \|\|/.test(APP), 'apiRawCore بيبني رسالة الخطأ من j.error بتاع السيرفر');
+ok(/const showErr = \(t\) => \{ msg\.textContent = String\(t \|\| ''\); msg\.style\.display = 'block'; \};/.test(box), 'الشاشة بتحط النص زي ما هو في textContent (مفيش لف)');
+ok(/showErr\(MG \? MG\.errText\(e\) :/.test(box), 'واللي بيتعرض هو errText مش صياغة محلية');
+
 console.log('\nuj-dep-27-ui: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
