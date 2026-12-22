@@ -133,7 +133,7 @@ async function apiRawCore(path, o = {}) {
   // زي "رقم التسجيل الضريبي: لازم يكون 9 أرقام") وإلا رسالة مخصصة حسب كود الحالة (413/429/403/404/5xx).
   // كل شاشة بتعرضها فورًا عبر toast(e.message, true) أو fail(e) (app.js:284، app.js:288) — مفيش فشل صامت.
   if (!r.ok) dzLogFault({ kind: 'api', screen: location.hash, action: String(path).slice(0, 120), status: r.status, message: (j && j.error) || '' });
-  if (!r.ok) { const _m0 = errMsgOf(j); if (r.status !== 401 && _m0) dzErrToast(_m0); const e = new Error(errMsgOf(j) || (r.status === 413 ? 'حجم الملف أكبر من المسموح' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.' : r.status === 403 ? 'غير مسموح لك بهذا الإجراء.' : r.status === 404 ? 'الصفحة أو السجل غير موجود. حدّث الصفحة وحاول مرة أخرى.' : r.status >= 500 ? 'السيرفر مش متاح لحظيًا ومحفظش التغيير. حاول بعد دقيقة، ولو اتكرر بلّغ الإدارة.' : 'حدث خطأ ومحفظش التغيير. حدّث الصفحة وحاول تاني.')); e.data = j; if (r.status === 429) { e.rate = true; e.retry = () => apiRaw(path, o); rateAuto(e); } throw e; }
+  if (!r.ok) { const _m0 = errMsgOf(j); if (r.status !== 401 && _m0) dzErrToast(_m0); const e = new Error(errMsgOf(j) || (r.status === 413 ? 'حجم الملف أكبر من المسموح' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.' : r.status === 403 ? 'غير مسموح لك بهذا الإجراء.' : r.status === 404 ? 'الصفحة أو السجل غير موجود. حدّث الصفحة وحاول مرة أخرى.' : r.status >= 500 ? 'السيرفر مش متاح لحظيًا ومحفظش التغيير. حاول بعد دقيقة، ولو اتكرر بلّغ الإدارة.' : 'حدث خطأ ومحفظش التغيير. حدّث الصفحة وحاول تاني.')); e.data = j; e.status = r.status; if (r.status === 429) { e.rate = true; e.retry = () => apiRaw(path, o); rateAuto(e); } throw e; }
   return j;
 }
 
@@ -4813,52 +4813,78 @@ function creditNoteForm(done) {
     h('div', { class: 'bar', style: 'gap:8px;margin-top:8px' }, save), err);
 }
 
+// UJ-TAX-CLIENTS: «الضريبة لكل عميل» — عقد GET /api/tax-clients (taxclients.js في فرع price-money).
+// القواعد: الإجماليات من totals بتاع السيرفر (مش مجموع في المتصفح) · الرقم الضريبي وإلا القومي ·
+// صف بيتفتح على التفصيل الشهري · تصدير CSV من السيرفر (text/csv بـBOM) · 403/413 بنص واضح.
 async function pageTaxClients(main) {
-  const ui = S.ui.taxclients || (S.ui.taxclients = { from: '', to: '', cur: '', party: '', open: {} });
+  const TC = window.dzTaxClients || null;
+  const me = (S.meta && S.meta.user) || {};
+  const ui = S.ui.taxclients || (S.ui.taxclients = { cur: '', from: '', to: '', party: '', open: {} });
   if (!ui.open) ui.open = {};
-  const qs = [['from', ui.from], ['to', ui.to], ['cur', ui.cur], ['party', ui.party]].filter(([, v]) => v).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
   const head = (extra) => h('div', { class: 'head' }, h('h2', {}, 'الضريبة لكل عميل'), h('span', { class: 'sp' }), extra || null);
+  if (TC && !TC.canRead(me)) { main.replaceChildren(head(), h('div', { class: 'card err' }, 'التقرير ده للإدارة والحسابات فقط')); return; }
   main.replaceChildren(head(), h('div', { class: 'muted' }, 'جاري التحميل…'));
-  let d, cap = null;
-  try { d = await api('tax/clients' + (qs ? '?' + qs : '')); }
-  catch (e) { if (e && e.data && e.data.error) cap = e.data.error; main.replaceChildren(head(), h('div', { class: 'card err' }, tr(cap || e.message))); return; }
-  const rows = d.rows || [], t = d.totals || {};
+  let d = null;
+  try { d = await api(TC ? TC.apiPath(ui) : ('tax-clients' + (TC ? '' : ''))); }
+  catch (e) {
+    const txt = TC ? TC.errText(e) : String((e && e.data && e.data.error) || (e && e.message) || '');
+    const big = e && e.status === 413;
+    main.replaceChildren(head(), h('div', { class: 'card err' }, tr(txt)),
+      big ? h('div', { class: 'muted', style: 'margin-top:6px' }, 'التقرير أكبر من ' + fmtNum(TC ? TC.MAX_ROWS : 50000) + ' صف') : null);
+    return;
+  }
+  const rows = (d && d.rows) || [];
+  const T = TC ? TC.totalsOf(d) : (d.totals || {});
   const M = (v) => fmtNum(v || 0, 2);
-  const pIn = h('input', { value: ui.party, placeholder: 'طرف (اسم أو كود)', style: 'width:200px', onchange: (e) => { ui.party = e.target.value.trim(); route(); } });
-  const fIn = h('input', { type: 'date', value: ui.from, onchange: (e) => { ui.from = e.target.value; route(); } });
-  const tIn = h('input', { type: 'date', value: ui.to, onchange: (e) => { ui.to = e.target.value; route(); } });
-  const cSel = h('select', { onchange: (e) => { ui.cur = e.target.value; route(); } }, h('option', { value: '' }, BASE_CUR), ['USD', 'EUR', 'SAR', 'AED'].map(c => h('option', { value: c, selected: ui.cur === c }, c)));
-  const csvHref = '/api/tax/clients?format=csv' + (qs ? '&' + qs : '');
-  const cols = ['الطرف', 'الرقم الضريبي', 'مستندات', 'الإجمالي', 'الضريبة', 'الصافي', 'خصم وتحصيل'];
-  const body = rows.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
-    h('thead', {}, h('tr', {}, cols.map(x => h('th', {}, x)))),
-    h('tbody', {}, rows.flatMap(r => {
-      const on = !!ui.open[r.party || r.code];
-      const out = [h('tr', { style: 'cursor:pointer', onclick: () => { ui.open[r.party || r.code] = !on; route(); } },
-        h('td', {}, h('span', { style: 'display:inline-block;width:12px;color:var(--mut)' }, (r.months && r.months.length) ? (on ? '▾' : '▸') : ''), h('b', {}, r.name || r.party || r.code)),
-        h('td', { dir: 'ltr' }, r.tax_no || '—'),
-        h('td', { class: 'num' }, fmtNum(r.docs || 0)),
-        h('td', { class: 'num' }, M(r.total)),
-        h('td', { class: 'num' }, M(r.vat)),
-        h('td', { class: 'num' }, M(r.net)),
-        h('td', { class: 'num', style: 'color:#B00020;font-weight:700' }, M(r.withheld)))];
-      if (on) for (const m of (r.months || [])) out.push(h('tr', { style: 'background:#f8fafc' },
-        h('td', { style: 'padding-inline-start:26px' }, m.month || '—'),
-        h('td', {}, '—'),
-        h('td', { class: 'num' }, fmtNum(m.docs || 0)),
-        h('td', { class: 'num' }, M(m.total)),
-        h('td', { class: 'num' }, M(m.vat)),
-        h('td', { class: 'num' }, M(m.net)),
-        h('td', { class: 'num', style: 'color:#B00020' }, M(m.withheld))));
+  const go = (k, v) => { ui[k] = v; route(); };
+  const curSel = h('select', { style: 'width:110px', onchange: (e) => go('cur', e.target.value) },
+    (TC ? TC.currenciesOf(d) : [d.currency]).map((c) => h('option', { value: c, selected: (ui.cur || d.currency) === c }, c)));
+  const pIn = h('input', { value: ui.party || '', placeholder: 'طرف (كود أو اسم)', style: 'width:200px', onchange: (e) => go('party', e.target.value.trim()) });
+  const fIn = h('input', { type: 'date', value: ui.from || '', style: 'width:150px', onchange: (e) => go('from', e.target.value) });
+  const tIn = h('input', { type: 'date', value: ui.to || '', style: 'width:150px', onchange: (e) => go('to', e.target.value) });
+  const clearBtn = (ui.cur || ui.from || ui.to || ui.party) ? h('button', { class: 'btn ghost sm', onclick: () => { ui.cur = ''; ui.from = ''; ui.to = ''; ui.party = ''; route(); } }, 'مسح الفلاتر') : null;
+  const csvBtn = h('button', { class: 'btn ghost', onclick: () => { location.href = TC ? TC.url(ui, true) : ('/api/tax-clients?format=csv'); } }, 'تصدير CSV');
+  const COLS = ['الطرف', 'الرقم الضريبي', 'مستندات', 'قبل الضريبة', 'الضريبة', 'الصافي', 'خصم وتحصيل'];
+  const numCell = (v, style) => h('td', { class: 'num', style: style || '' }, v);
+  const totRow = h('tr', {},
+    h('td', {}, h('b', {}, 'الإجمالي')), h('td', {}, ''), numCell(h('b', {}, fmtNum(T.documents || 0))),
+    numCell(h('b', {}, M(T.base))), numCell(h('b', {}, M(T.vat))), numCell(h('b', {}, M(T.net))),
+    numCell(h('b', { style: 'color:#B00020' }, M(T.wht_withheld))));
+  const body = rows.length ? h('div', { class: 'tblin' }, h('table', { class: 'mini tax-clients' },
+    h('thead', {}, h('tr', {}, COLS.map((x) => h('th', {}, x)))),
+    h('tbody', {}, rows.flatMap((r) => {
+      const key = r.party || r.party_name;
+      const on = !!ui.open[key];
+      const ms = TC ? TC.monthsOf(r) : (r.months || []);
+      const out = [h('tr', { style: 'cursor:pointer', onclick: () => { ui.open[key] = !on; route(); } },
+        h('td', {}, h('span', { style: 'display:inline-block;width:14px;color:var(--mut)' }, ms.length ? (on ? '▾' : '▸') : ''), h('b', {}, r.party_name || r.party || '')),
+        h('td', { dir: 'ltr', title: TC && TC.taxIdKind(r) === 'national' ? 'الرقم القومي' : '' }, TC ? TC.taxIdOf(r) : (r.tax_no || r.national_id || '—')),
+        numCell(fmtNum(r.documents || 0)),
+        numCell(M(r.base)), numCell(M(r.vat)), numCell(M(r.net)),
+        numCell(M(r.wht_withheld), 'color:#B00020;font-weight:700'))];
+      if (on) for (const m of ms) out.push(h('tr', { class: 'dz-subrow' },
+        h('td', { style: 'padding-inline-start:26px' }, String(m.period || '—')),
+        h('td', {}, ''), numCell(fmtNum(m.documents || 0)),
+        numCell(M(m.base)), numCell(M(m.vat)), numCell(M(m.net)),
+        numCell(M(m.wht_withheld), 'color:#B00020')));
       return out;
     })),
-    h('tfoot', {}, h('tr', {}, h('td', {}, 'الإجمالي'), h('td', {}, ''), h('td', { class: 'num' }, fmtNum(t.docs || 0)), h('td', { class: 'num' }, M(t.total)), h('td', { class: 'num' }, M(t.vat)), h('td', { class: 'num' }, M(t.net)), h('td', { class: 'num', style: 'color:#B00020;font-weight:700' }, M(t.withheld))))))
-    : h('div', { class: 'panel muted' }, 'مفيش ضريبة مؤكدة على العملاء في الفترة دي.');
+    h('tfoot', {}, totRow))) : h('div', { class: 'panel muted' }, 'مفيش ضريبة مؤكدة على العملاء في الفترة دي.');
+  // الإجماليات فوق الجدول كمان — من totals بتاع السيرفر، مش مجموع محسوب هنا
+  const cards = h('div', { class: 'cards' },
+    h('div', { class: 'card' }, h('div', { class: 'n' }, fmtNum(T.documents || 0)), h('div', { class: 'l' }, 'عدد المستندات')),
+    h('div', { class: 'card' }, h('div', { class: 'n' }, M(T.base)), h('div', { class: 'l' }, 'الإجمالي قبل الضريبة')),
+    h('div', { class: 'card' }, h('div', { class: 'n' }, M(T.vat)), h('div', { class: 'l' }, 'الضريبة')),
+    h('div', { class: 'card' }, h('div', { class: 'n' }, M(T.net)), h('div', { class: 'l' }, 'الصافي')),
+    h('div', { class: 'card warn' }, h('div', { class: 'n' }, M(T.wht_withheld)), h('div', { class: 'l' }, 'خصم وتحصيل محصّل مننا')));
   main.replaceChildren(
-    head(h('button', { class: 'btn ghost', onclick: () => { location.href = csvHref; } }, 'تصدير CSV'), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة')),
-    h('p', { class: 'muted', style: 'margin-top:-4px' }, 'الضريبة المؤكدة لكل عميل من المستندات المعتمدة، ومستقلة عن عمود «خصم وتحصيل» (الخصم الضريبي اللي العميل خصمه). اضغط أي صف تشوف التفصيل الشهري.'),
-    h('div', { class: 'bar', style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, pIn, h('span', { class: 'jr-d' }, 'من', fIn, 'إلى', tIn), cSel),
-    cap ? h('div', { class: 'card err' }, tr(cap)) : null,
+    head(csvBtn, h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة')),
+    h('p', { class: 'muted', style: 'margin-top:-4px' }, 'الضريبة المؤكدة على كل عميل من المستندات المعتمدة، و«خصم وتحصيل» عمود منفصل (الضريبة اللي العميل خصمها مننا). اضغط أي صف تشوف التفصيل الشهري.'),
+    h('div', { class: 'dz-filters', style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px' },
+      h('label', { class: 'muted', style: 'font-size:13px' }, 'العملة'), curSel, h('span', { class: 'muted' }, 'من'), fIn, h('span', { class: 'muted' }, 'إلى'), tIn, pIn, clearBtn),
+    cards,
+    // الفاصل في عقدة لوحده: « · العملة: » في عقدة واحدة كان بيخرّب الترجمة (الـtrim بيشيل المسافة قبل الفاصل)
+    h('p', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, 'عدد الأطراف في التقرير: ', h('b', {}, fmtNum(TC ? TC.rowCount(d) : rows.length)), ' · ', 'العملة: ', h('b', { dir: 'ltr' }, String(d.currency || ''))),
     body);
 }
 

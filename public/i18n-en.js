@@ -16309,5 +16309,18 @@ window.I18N_EN={
   "العداد":"Odometer",
   "تسجيل تعبئة سولار":"Record a diesel fill",
   "سجّل تعبئة":"Record fill",
-  "قراءة العداد (اختياري)":"Odometer reading (optional)"
+  "قراءة العداد (اختياري)":"Odometer reading (optional)",
+  "الضريبة لكل عميل":"Tax per client",
+  "التقرير ده للإدارة والحسابات فقط":"This report is for management and accounting only",
+  "طرف (كود أو اسم)":"Party (code or name)",
+  "قبل الضريبة":"Before tax",
+  "خصم وتحصيل":"Withholding",
+  "مفيش ضريبة مؤكدة على العملاء في الفترة دي.":"No confirmed client tax in this period.",
+  "عدد المستندات":"Documents count",
+  "خصم وتحصيل محصّل مننا":"Withholding deducted by clients",
+  "طباعة":"Print",
+  "ضيّق الفترة أو اختار طرف أو عملة":"Narrow the period, or pick a party or currency",
+  "التقرير أكبر من":"The report is larger than",
+  "عدد الأطراف في التقرير:":"Parties in the report:",
+  "الضريبة المؤكدة على كل عميل من المستندات المعتمدة، و«خصم وتحصيل» عمود منفصل (الضريبة اللي العميل خصمها مننا). اضغط أي صف تشوف التفصيل الشهري.":"Confirmed tax per client from approved documents. «Withholding» is a separate column: the tax the client deducted from us. Click any row to see the monthly breakdown."
 };

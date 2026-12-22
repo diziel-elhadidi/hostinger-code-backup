@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 90857,
+   "ui": 90870,
    "enum": 1
   },
   "counts": {
-   "total": 16423,
+   "total": 16436,
    "error": 2082,
-   "ui": 14228,
+   "ui": 14241,
    "enum": 113
   }
  },
@@ -82354,6 +82354,71 @@
   "ui.90856": {
    "ar": "قراءة العداد (اختياري)",
    "en": "Odometer reading (optional)",
+   "src": "ui"
+  },
+  "ui.90857": {
+   "ar": "الضريبة لكل عميل",
+   "en": "Tax per client",
+   "src": "ui"
+  },
+  "ui.90858": {
+   "ar": "التقرير ده للإدارة والحسابات فقط",
+   "en": "This report is for management and accounting only",
+   "src": "ui"
+  },
+  "ui.90859": {
+   "ar": "طرف (كود أو اسم)",
+   "en": "Party (code or name)",
+   "src": "ui"
+  },
+  "ui.90860": {
+   "ar": "قبل الضريبة",
+   "en": "Before tax",
+   "src": "ui"
+  },
+  "ui.90861": {
+   "ar": "خصم وتحصيل",
+   "en": "Withholding",
+   "src": "ui"
+  },
+  "ui.90862": {
+   "ar": "مفيش ضريبة مؤكدة على العملاء في الفترة دي.",
+   "en": "No confirmed client tax in this period.",
+   "src": "ui"
+  },
+  "ui.90863": {
+   "ar": "عدد المستندات",
+   "en": "Documents count",
+   "src": "ui"
+  },
+  "ui.90864": {
+   "ar": "خصم وتحصيل محصّل مننا",
+   "en": "Withholding deducted by clients",
+   "src": "ui"
+  },
+  "ui.90865": {
+   "ar": "طباعة",
+   "en": "Print",
+   "src": "ui"
+  },
+  "ui.90866": {
+   "ar": "ضيّق الفترة أو اختار طرف أو عملة",
+   "en": "Narrow the period, or pick a party or currency",
+   "src": "ui"
+  },
+  "ui.90867": {
+   "ar": "التقرير أكبر من",
+   "en": "The report is larger than",
+   "src": "ui"
+  },
+  "ui.90868": {
+   "ar": "عدد الأطراف في التقرير:",
+   "en": "Parties in the report:",
+   "src": "ui"
+  },
+  "ui.90869": {
+   "ar": "الضريبة المؤكدة على كل عميل من المستندات المعتمدة، و«خصم وتحصيل» عمود منفصل (الضريبة اللي العميل خصمها مننا). اضغط أي صف تشوف التفصيل الشهري.",
+   "en": "Confirmed tax per client from approved documents. «Withholding» is a separate column: the tax the client deducted from us. Click any row to see the monthly breakdown.",
    "src": "ui"
   }
  }
