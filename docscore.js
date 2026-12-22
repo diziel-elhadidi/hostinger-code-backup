@@ -103,7 +103,8 @@ function fieldOk(row, f) {
   return !!String(v == null ? '' : v).trim();
 }
 function stateOf(req, row, atts, appr) {
-  const mine = atts.filter((a) => req.any.some((s) => s.kind && String(a.kind || '') === s.kind));
+  const _CK = (k) => { try { return require('./attachkinds').canonKind(k, null) || String(k || ''); } catch (e) { return String(k || ''); } };   // ٢٢ ديسمبر: تطبيع نوع المرفق قبل المطابقة
+  const mine = atts.filter((a) => req.any.some((s) => s.kind && _CK(a.kind) === _CK(s.kind)));
   const apOf = (a) => appr.filter((p) => Number(p.attachment_id) === Number(a.id)).sort((x, y) => String(y.at).localeCompare(String(x.at)) || (Number(y.id) || 0) - (Number(x.id) || 0))[0] || null;   // نفس المللي ثانية: الأحدث رقمًا هو الأخير
   const approved = mine.map((a) => ({ a, p: apOf(a) })).filter((x) => x.p && x.p.state === 'معتمد');
   const expired = approved.filter((x) => x.p.expires_at && (daysTo(x.p.expires_at) == null || daysTo(x.p.expires_at) < 0));
