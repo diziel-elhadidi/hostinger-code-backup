@@ -1301,7 +1301,7 @@ async function route(ctx) {
         try { return send(res, 200, EP.cancel(pr.code, { by: u.username, role: u.role, reason: b.reason, c })), true; }
         catch (e) { throw bad(e.message); }
       }
-      if (p[1] === 'requests' && b && typeof b === 'object') {   // d43-values: قيم موحّدة + رفض المفاتيح الغريبة على مسار الطلبات
+      if (p[1] === 'requests' && !p[3] && b && typeof b === 'object') {   // d43-values — UJ-BID-01: الفاليديتور لمسار الطلب نفسه بس، مش لمسارات فرعية زي requests/<code>/offers/<id>: قيم موحّدة + رفض المفاتيح الغريبة على مسار الطلبات
         const _up = String(b.unload_papers == null ? '' : b.unload_papers).trim();
         if (_up === 'نعم') b.unload_papers = 'أوراق ورقية';
         else if (_up === 'لا') b.unload_papers = 'واتساب + توقيع إلكتروني';
