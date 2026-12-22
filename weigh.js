@@ -140,7 +140,10 @@ function _limitCheck(opCode) {
     const cut = require('./dzday').addDays(require('./dzday').today(), -90);
     const open = D.db.prepare("SELECT 1 FROM operations WHERE truck=? AND CAST(COALESCE(is_test,0) AS REAL)=0 AND status NOT IN ('تم التسليم','مقفلة مالياً','ملغاة') LIMIT 1").get(t);
     if (open) return true;
-    const recent = D.db.prepare("SELECT 1 FROM operations WHERE truck=? AND CAST(COALESCE(is_test,0) AS REAL)=0 AND COALESCE(delivery_date,start_date)>=? LIMIT 1").get(t, cut);
+    // WEIGH-CANCELED-FILTER (٢٢ ديسمبر ٢٠٢٦): النقلة الملغاة مش موجودة.
+    //   الاستعلام ده كان بيعد العربية «شغالة» لو عندها أي نقلة خلال ٩٠ يوم من غير فلتر حالة،
+    //   فنقلة ملغاة كانت بتخلي بوابة الوزن تشتغل على عربية واقفة. الملغاة بتتعدّاها بالاسم الصريح.
+    const recent = D.db.prepare("SELECT 1 FROM operations WHERE truck=? AND CAST(COALESCE(is_test,0) AS REAL)=0 AND COALESCE(status,'')<>'ملغاة' AND COALESCE(delivery_date,start_date)>=? LIMIT 1").get(t, cut);
     return !!recent;
   } catch (e) { return false; } })();
   const t = totals(opCode);
