@@ -1651,6 +1651,7 @@ async function apiInner(req, res, url) {
   if (await require('./combination').route({ req, res, p, method, send, readBody, u: getUser(req), ip: clientIp(req) })) return;   // 2026-12-15: تشكيلة الرحلة (فك/ربط قاطرة ومقطورة)
   if (await require('./linking').route({ req, res, p, method, send, readBody, bad, forbid, nf, HttpErr, u: getUser(req), ip: clientIp(req) })) return;   // 2026-12-15: طبقة الربط
   if (await require('./partneracct').route({ req, res, p, method, send, bad, forbid, nf, u: getUser(req) })) return;   // 2026-12-15: كشف الشريك/المالك — /api/partner/balances و /api/partner/statement
+  if (await require('./partnerexport').route({ req, res, p, method, u: getUser(req), forbid, nf, bad, url: req.url })) return;   // UJ-PTN-5: تصدير بيانات الشريك
   if (await require('./companydocs').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf, url: req.url })) return;   // UJ-OFF-10: أرشيف أوراق الشركة
   if (await require('./agentfuel').route({ res, p, method, u: getUser(req), send, forbid, nf, url: req.url })) return;   // UJ-RP-12: تقرير الوكيل والوقود
   if (await require('./noproof').route({ res, p, method, u: getUser(req), send, forbid, nf })) return;   // UJ-LOAD-36: تقرير النقلات المقفولة بلا إثبات
