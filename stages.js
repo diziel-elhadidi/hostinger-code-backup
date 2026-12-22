@@ -217,5 +217,15 @@ function syncMoneyStage(op, o) {
   rec(r.code, st, { user: o.user || 'system', role: o.role || 'system', reason: 'حدث مرحلة من تغيير الحالة' });
   return st;
 }
-module.exports = { route, rec, syncMoneyStage, has, view, backfill, ensureAssigned, stageNoOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
+// UJ-MONEY-EV-01 (2026-12-22): إعادة فتح نقلة مقفولة ماليًا بتلغي حدث القفل (void=1) مش بتمسحه،
+// وبكده has(op,15) بيرجع false والقفل التاني بيتسجل كحدث جديد. من غيره السجل كان بيقول «مقفولة» بعد الفتح.
+function voidStage(op, st, o) {
+  o = o || {};
+  const r = D.db.prepare('SELECT id FROM op_stage_events WHERE op=? AND stage=? AND void=0 ORDER BY id DESC LIMIT 1').get(String(op || ''), +st);
+  if (!r) return 0;
+  D.db.prepare('UPDATE op_stage_events SET void=1 WHERE id=?').run(r.id);
+  D.audit(o.user || 'system', 'stage_event_void', 'operations', String(op || ''), { stage: +st, name: NAMES[+st], reason: String(o.reason || '').slice(0, 300) });
+  return 1;
+}
+module.exports = { route, rec, syncMoneyStage, voidStage, has, view, backfill, ensureAssigned, stageNoOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
 try { const n = module.exports.backfill(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }
