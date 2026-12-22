@@ -596,7 +596,18 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     const rows = q
       ? db.prepare("SELECT * FROM invoices WHERE invoice_no LIKE ? OR op_code LIKE ? OR party_code LIKE ? ORDER BY id DESC LIMIT 200").all('%' + q + '%', '%' + q + '%', '%' + q + '%')
       : db.prepare('SELECT * FROM invoices ORDER BY id DESC LIMIT 200').all();
-    send(res, 200, rows.map((r) => Object.assign({}, r, { paid: paidOf(r.invoice_no), outstanding: outstandingOf(r) })));
+    // UJ-PERF-01 (2026-12-22): كان كل صف بيسأل مرتين (paidOf + outstandingOf) = ٢×N استعلام
+    // (٤٠٠ استعلام لـ٢٠٠ فاتورة). بقى استعلام واحد مجمّع لكل الصفحة.
+    const _paid = (() => {
+      const m = new Map(); const nos = rows.map((r) => r.invoice_no).filter(Boolean);
+      if (!nos.length) return m;
+      try {
+        const q = db.prepare("SELECT invoice_no, COALESCE(SUM(amount),0) s FROM invoice_payments WHERE invoice_no IN (" + nos.map(() => '?').join(',') + ") AND COALESCE(voided_at,'')='' GROUP BY invoice_no");
+        for (const x of q.all(...nos)) m.set(x.invoice_no, x.s);
+      } catch (e) { console.error('paidBatch:', e && e.message); }
+      return m;
+    })();
+    send(res, 200, rows.map((r) => { const _p = r2(_paid.get(r.invoice_no) || 0); return Object.assign({}, r, { paid: _p, outstanding: r2(N(r.total) - _p) }); }));
     return true;
   }
   // بند ٣٧٦: طابور الفواتير المستحقة (قراءة) + توليد المسودات + إصدار مسودة
