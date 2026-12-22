@@ -10504,6 +10504,45 @@ function portalTripActions(s) {
   }
   return out.length ? h('div', {}, out) : null;
 }
+// UJ-CLOSE-05 + UJ-CLOSE-05-1 (2026-12-22): شاشة موافقة الإقفال للعميل.
+// قبل كده العميل كان بيشوف «تم التسليم» وبس: مفيش بنود إقفال ولا فرق ولا مستندات، والراوت موجود من غير واجهة بتناديه.
+function closeBox(s) {
+  const c = s.close; if (!c) return null;
+  const mny = (v) => pMoney(v, s.currency);
+  const tone = c.decided === 'موافق' ? '#C6EFCE' : c.decided === 'مرفوض' ? '#F8CBAD' : c.need ? '#FFE699' : '#D9D9D9';
+  const items = (c.items || []).length
+    ? h('table', { class: 'mini brk' }, h('tbody', {}, c.items.map(x => h('tr', { class: x.k === 'sum' ? 'sum' : '', style: 'cursor:default' }, h('td', {}, x.l), h('td', { class: 'num' }, x.k === 'num' ? fmtNum(x.v) : mny(x.v))))))
+    : h('div', { class: 'muted' }, 'بنود الإقفال هتظهر بعد ما الحسابات تراجع النقلة.');
+  const d = c.diff || {};
+  const diffBox = (d.agreed != null || d.final != null) ? h('div', { class: 'info', style: 'margin-top:8px' },
+    d.agreed != null ? h('div', {}, h('span', {}, 'المتفق عليه'), mny(d.agreed)) : null,
+    d.final != null ? h('div', {}, h('span', {}, 'المستحق النهائي'), mny(d.final)) : null,
+    d.delta != null ? h('div', {}, h('span', {}, 'الفرق'), h('b', { style: 'color:' + (Math.abs(d.delta) < 0.01 ? '#1a1a1a' : (d.delta > 0 ? '#B03A2E' : '#1E8449')) }, (d.delta > 0 ? '+' : '') + mny(d.delta))) : null) : null;
+  const docs = c.docs || {};
+  const docsBox = (docs.required || []).length ? h('div', { style: 'margin-top:8px' }, h('b', {}, 'المستندات'),
+    h('div', { class: 'muted' }, (docs.required || []).map(nm => ((docs.missing || []).indexOf(nm) >= 0 ? '✗ ' : '✓ ') + nm).join(' · '))) : null;
+  const go = async (ok) => {
+    let note = null;
+    if (!ok) { note = await askText('اكتب سبب الاعتراض على الإقفال:', '', { required: true, ok: 'إرسال الاعتراض' }); if (note === null) return; }
+    try {
+      await api('portal/shipments/' + encodeURIComponent(s.code) + '/settle-ok', { method: 'POST', body: ok ? { ok: true } : { ok: false, note } });
+      toast(ok ? 'تمت موافقتك على الإقفال — الحسابات تقدر تصرف للمورد' : 'وصل اعتراضك للحسابات');
+      PORTAL.home = null; portalRoute();
+    } catch (e) { fail(e); }
+  };
+  const txt = c.need ? 'راجع بنود الإقفال والفرق والمستندات. موافقتك هي اللي بتفتح صرف مستحق المورد — من غيرها الصرف واقف.'
+    : c.decided === 'موافق' ? ('وافقت على إقفال الرحلة' + (c.decided_at ? ' في ' + pTime(c.decided_at) : '') + (c.decided_by ? ' — ' + c.decided_by : '') + '.')
+      : c.decided === 'مرفوض' ? ('اعترضت على الإقفال' + (c.note ? ': ' + c.note : '') + ' — الحسابات بتراجع الاعتراض.')
+        : 'الرحلة لسه تحت التسوية عند الحسابات.';
+  return h('div', { class: 'panel' },
+    h('h4', {}, 'إقفال الرحلة' + (c.need ? ' — موافقتك مطلوبة' : '')),
+    h('span', { class: 'badge', style: 'background:' + tone }, c.state || ''),
+    h('p', { class: 'muted', style: 'margin:8px 0' }, txt),
+    items, diffBox, docsBox,
+    c.need ? h('div', { class: 'dz-acts', style: 'margin-top:10px' },
+      h('button', { class: 'btn gold', onclick: () => go(true) }, 'موافق على الإقفال'),
+      h('button', { class: 'btn ghost', onclick: () => go(false) }, 'اعتراض')) : null);
+}
 async function portalShipment(code) {
   let s; try { s = await api('portal/shipment/' + encodeURIComponent(code)); } catch (e) { portalShell('shipment', h('a', { class: 'btn ghost sm dz-back', href: '#/home' }, '→ كل الرحلات'), h('p', { class: 'err' }, e.message)); return; }
   const times = {}; for (const t of s.timeline) times[t.status] = pTime(t.at);
