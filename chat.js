@@ -858,4 +858,36 @@ async function route(ctx) {
   throw nf('المسار غير موجود');
 }
 
-module.exports = { route, scrub, ensure, whoami, access, participants, sys, ensureChannels, gList, CHANNELS };   // ensureChannels/gList/CHANNELS للاختبار: محادثة واحدة لكل رحلة (UJ-CHAT-ONE)
+// مهمة يومية: تنظيف الملفات اليتيمة مرة كل ٢٤ ساعة (بيسجل العدد في التدقيق).
+let _orphanTimer = null;
+function startOrphanTimer() {
+  if (_orphanTimer) return _orphanTimer;
+  _orphanTimer = setInterval(() => { try { const r = cleanupOrphans(false); if (r && r.deleted) { try { console.error('chat orphans cleaned: ' + r.deleted); } catch (e) { } } } catch (e) { try { console.error('chat orphans:', e && e.message); } catch (x) { } } }, 24 * 3600 * 1000);
+  if (_orphanTimer.unref) _orphanTimer.unref();
+  return _orphanTimer;
+}
+try { startOrphanTimer(); } catch (e) { }
+// UJ-CHAT-ORPHANS: تنظيف الملفات اليتيمة — ملف على القرص مالوش صف في trip_chat_files
+//   (بقايا محاولة رفع فاشلة). ما بنلمسش أي ملف متسجل (دليل النزاعات)، ولا أي ملف
+//   عمره أقل من ٢٤ ساعة (ممكن يكون بيتكتب دلوقتي). dry=true بيعرض من غير ما يمسح.
+function cleanupOrphans(dry) {
+  ensure();
+  const known = new Set();
+  try { for (const r of D.db.prepare('SELECT stored, thumb FROM trip_chat_files').all()) { if (r.stored) known.add(path.basename(String(r.stored))); if (r.thumb) known.add(path.basename(String(r.thumb))); } } catch (e) { }
+  const out = { scanned: 0, orphans: [], deleted: 0 };
+  let files = [];
+  try { files = fs.readdirSync(EX.FILES_DIR); } catch (e) { return out; }
+  const cut = Date.now() - 24 * 3600e3;
+  for (const f of files) {
+    out.scanned++;
+    if (known.has(f)) continue;
+    const full = path.join(EX.FILES_DIR, f);
+    let st = null; try { st = fs.statSync(full); } catch (e) { continue; }
+    if (!st.isFile() || st.mtimeMs > cut) continue;
+    out.orphans.push(f);
+    if (!dry) { try { fs.unlinkSync(full); out.deleted++; } catch (e) { } }
+  }
+  if (!dry && out.deleted) { try { D.audit('system', 'chat_orphans_deleted', 'trip_chat_files', String(out.deleted), { deleted: out.deleted, scanned: out.scanned }); } catch (e) { } }
+  return out;
+}
+module.exports = { route, scrub, ensure, cleanupOrphans, startOrphanTimer, whoami, access, participants, sys, ensureChannels, gList, CHANNELS };   // ensureChannels/gList/CHANNELS للاختبار: محادثة واحدة لكل رحلة (UJ-CHAT-ONE)
