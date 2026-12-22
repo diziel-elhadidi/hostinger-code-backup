@@ -5,6 +5,8 @@ const D = require('./db');
 const K = require('./compute');
 let OC = null; try { OC = require('./offer-cost'); } catch (e) { OC = null; }   // اختياري: لو الملف غير موجود، التقدير يرجع لسعر العرض
 const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
+// UJ-INSTALL (2026-12-22): التزام الأقساط المتبقي بيتضم للالتزام المفتوح على العميل (محدود بحد الائتمان)
+const instExposure = (code) => { try { return N(require('./installments').exposureOf(code)); } catch (e) { return 0; } };
 // قرار محمد 2026-12-16: حد الائتمان صفر = ممنوع البيع بالأجل. الحد بيترفع بعد التوثيق والتقييم.
 // الكاش/الدفع عند التسليم ليس بيعًا بالأجل فلا يُقفل بالسقف (نفس قاعدة invoices.js EX-105).
 const CASH_TERMS = ['immediate', 'on_delivery', 'advance', 'cash', 'فوري', 'كاش', 'نقدي', 'عند التسليم', 'دفع عند التسليم', 'بعد التفريغ'];
@@ -19,7 +21,7 @@ function check(offerCode) {
   const p = (R.parties || []).find((x) => x.code === f.client);
   if (!p) return { ok: false, why: 'client_not_found', client: f.client };
   const limit = N(p.credit_limit);
-  const open = r2(N(p.balance) + N(p.open_wo_value));
+  const open = r2(N(p.balance) + N(p.open_wo_value) + instExposure(f.client));
   const trucks = N(f.trucks_needed) > 0 ? N(f.trucks_needed) : 1;
   let perTruck = null;
   if (OC) { try { perTruck = OC.estimate(f.code).price; } catch (e) {} }
@@ -57,7 +59,7 @@ function evaluate(clientCode, value, opts) {
   const p = (R.parties || []).find((x) => x.code === clientCode);
   if (!p) return null;
   const limit = N(p.credit_limit);
-  const open = r2(N(p.balance) + N(p.open_wo_value));
+  const open = r2(N(p.balance) + N(p.open_wo_value) + instExposure(clientCode));
   const order = r2(N(value));
   const after = r2(open + order);
   const terms = termsClass(opts && opts.payTerms);
