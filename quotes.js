@@ -163,20 +163,25 @@ function candidates(code, u, bad, nf) {
   const acc = new Set(D.db.prepare("SELECT party FROM users WHERE role='portal' AND active=1 AND party IS NOT NULL").all().map(r => r.party));
   const busy = new Set(c.R.operations.filter(o => ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(o.status)).map(o => o.truck));
   const reqTons = K.N(f.tons);
+  const reqType = norm(f.truck_type || '');   // UJ-PRICE-09 (قرار محمد ١٩ ديسمبر): التأهيل بيتقاس بنوع الشاحنة المطلوب على الطلب كمان، مش بالحمولة بس
   const out = c.R.parties.filter(okSupplier).map(sp => {
     const trucks = c.R.trucks.filter(t => t.supplier === sp.code && AP.isApproved(t) && !['في صيانة', 'خارج الخدمة'].includes(t.status));
     const free = trucks.filter(t => !busy.has(t.code) && t.license_status !== 'منتهي');
     const matched = free.filter(t => !reqTons || !K.N(t.tons) || K.N(t.tons) >= reqTons);
+    // UJ-PRICE-09: المؤهلون حسب نوع الشاحنة — عربية بلا نوع مسجّل ما تتقصّاش (بيانات ناقصة مش رفض)،
+    // لكن عربية نوعها مختلف عن المطلوب ما تدخلش القايمة المؤهلة.
+    const typeOk = reqType ? free.filter(t => !norm(t.type) || norm(t.type) === reqType) : free;
+    const matchedType = matched.filter(t => typeOk.indexOf(t) >= 0);
     const ops = c.R.operations.filter(o => o.supplier === sp.code && o.status !== 'ملغاة');
     const same = ops.filter(o => norm(o.from_place) === from && norm(o.to_place) === to).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || ''));
     const addr = norm(sp.address || '');
     const prox = !!(from && addr && (addr.includes(from) || from.includes(addr)));
     const st = stats.get(sp.code);
     const cg = LG.carrier(sp);   // بند 526: رخصة النقل البري للناقل — نفس بوابة licgate اللي بتقفل النقلة
-    const r = { code: sp.code, name: sp.name, phone: sp.phone || '', address: sp.address || '', power: sp.power ?? 0, prox, trucks: trucks.length, trucks_free: free.length, matched_trucks: matched.length, trips: ops.length, route_trips: same.length, has_account: acc.has(sp.code), asked: mine.get(sp.code) || null, response_rate: st ? st.response_rate : null, avg_hours: st ? st.avg_hours : null, carrier_state: cg.state, carrier_days: cg.days ?? null, carrier_blocked: !cg.ok, carrier_why: cg.why || null };
+    const r = { code: sp.code, name: sp.name, phone: sp.phone || '', address: sp.address || '', power: sp.power ?? 0, prox, trucks: trucks.length, trucks_free: free.length, matched_trucks: matched.length, type_trucks: typeOk.length, matched_trucks_type: matchedType.length, trips: ops.length, route_trips: same.length, has_account: acc.has(sp.code), asked: mine.get(sp.code) || null, response_rate: st ? st.response_rate : null, avg_hours: st ? st.avg_hours : null, carrier_state: cg.state, carrier_days: cg.days ?? null, carrier_blocked: !cg.ok, carrier_why: cg.why || null };
     if (seeS(u) && same.length && same[0].supplier_price != null) r.last_route = { total: same[0].supplier_price, date: same[0].start_date }; return r; });
-  out.sort((a, b) => (a.carrier_blocked - b.carrier_blocked) || (!!a.asked - !!b.asked) || ((b.matched_trucks > 0) - (a.matched_trucks > 0)) || ((b.prox ? 1 : 0) - (a.prox ? 1 : 0)) || ((b.power || 0) - (a.power || 0)) || (b.route_trips - a.route_trips) || (b.trucks_free - a.trucks_free) || (b.trips - a.trips) || a.name.localeCompare(b.name));
-  return { offer: offerHead(f, u), suppliers: out, max: MAX_PER_OFFER, publishable: out.filter(x => !x.asked && x.trucks > 0 && !x.carrier_blocked).length, carrier_blocked: out.filter(x => x.carrier_blocked).length };
+  out.sort((a, b) => (a.carrier_blocked - b.carrier_blocked) || (!!a.asked - !!b.asked) || ((b.matched_trucks_type > 0) - (a.matched_trucks_type > 0)) || ((b.matched_trucks > 0) - (a.matched_trucks > 0)) || ((b.prox ? 1 : 0) - (a.prox ? 1 : 0)) || ((b.power || 0) - (a.power || 0)) || (b.route_trips - a.route_trips) || (b.trucks_free - a.trucks_free) || (b.trips - a.trips) || a.name.localeCompare(b.name));
+  return { offer: offerHead(f, u), suppliers: out, max: MAX_PER_OFFER, publishable: out.filter(x => !x.asked && x.trucks > 0 && x.type_trucks > 0 && !x.carrier_blocked).length, carrier_blocked: out.filter(x => x.carrier_blocked).length };
 }
 
 // رد المورد: سعر أو اعتذار. يُستخدم من تطبيق المورد ومن الموظف الذي يسجّل الرد بالنيابة عنه.
