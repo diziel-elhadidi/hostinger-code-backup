@@ -33,7 +33,37 @@ function prune() {
   return removed;
 }
 
-// بناء الأرشيف. بيرجع { ok, name, sha256, bytes, files, tables } أو { ok:false, error }
+// ٢٢ ديسمبر (BACKUP-SILENT-SOURCE-SKIP): الأرشيف كان بيسكت عن أي مصدر مفقود —
+// if (fs.existsSync(filesDir)) وخلاص. لو ops-data/files اختفى، النسخة تطلع ناقصة وسليمة الشكل.
+// دلوقتي كل مصدر بيتسجل في latest.json بحالته، والمصدر المتوقع الغايب = INCOMPLETE مش ok.
+// public/apps مصدر اختياري معلن (builds مش داتا) — غيابه مش نقص.
+const SOURCES = [
+  { name: 'db', optional: false, pick: (o) => o.srcDb || path.join(D.DATA_DIR, 'app.db'), note: 'قاعدة البيانات' },
+  { name: 'files', optional: false, pick: (o) => o.srcFiles || path.join(D.DATA_DIR, 'files'), note: 'مستندات التشغيل' },
+  { name: 'apps', optional: true, pick: (o) => o.srcApps || process.env.DZ_APP_BUILD_DIR || path.join(__dirname, 'public', 'apps'), note: 'builds التطبيقات — مش داتا' },
+];
+
+function sizeOf(p) {
+  try {
+    const st = fs.statSync(p);
+    if (st.isFile()) return st.size;
+    let b = 0;
+    for (const f of fs.readdirSync(p)) { try { const s2 = fs.statSync(path.join(p, f)); if (s2.isFile()) b += s2.size; } catch (e) { /* عنصر مقفول */ } }
+    return b;
+  } catch (e) { return null; }
+}
+
+// قايمة المصادر اللي اتقرت واللي ملقاهاش — بتتكتب في الميتاداتا
+function collectSources(opts) {
+  const o = opts || {};
+  return SOURCES.map((s) => {
+    const p = s.pick(o);
+    const bytes = sizeOf(p);
+    return { name: s.name, path: p, bytes: bytes == null ? 0 : bytes, present: bytes != null, optional: !!s.optional, note: s.note || null };
+  });
+}
+
+// بناء الأرشيف. بيرجع { ok, name, sha256, bytes, files, tables, sources, status } أو { ok:false, error }
 async function build(by, opts) {
   opts = opts || {};
   const SRC_DB = opts.srcDb || path.join(D.DATA_DIR, 'app.db');
@@ -60,6 +90,10 @@ async function build(by, opts) {
     if (fs.existsSync(filesDir)) {
       for (const f of fs.readdirSync(filesDir)) { try { const st = fs.statSync(path.join(filesDir, f)); if (st.isFile()) { files++; filesBytes += st.size; } } catch (e) {} }
     }
+    // المصادر بحالتها: المتوقع الغايب = INCOMPLETE (النسخة تطلع، بس مايتقالش عليها سليمة)
+    const sources = collectSources({ srcDb: SRC_DB, srcFiles: SRC_FILES, srcApps: SRC_APP });
+    const missing = sources.filter((x) => !x.optional && !x.present).map((x) => x.name);
+    const status = missing.length ? 'INCOMPLETE' : 'ok';
     // 3) tar.gz (بدون أدوات خارجية غير tar المتاح على الاستضافة)
     const tarPath = path.join(tmp, 'archive.tar.gz');
     const args = ['-czf', tarPath, '-C', tmp, 'app.db'];
@@ -78,10 +112,16 @@ async function build(by, opts) {
     const out = path.join(DIR, name);
     fs.writeFileSync(out, enc, { mode: 0o600 });
     const sha256 = crypto.createHash('sha256').update(enc).digest('hex');
-    const meta = { name, sha256, bytes: enc.length, raw_bytes: raw.length, tables, rows, files, files_bytes: filesBytes, kid, at: new Date().toISOString(), by: by || 'auto' };
+    const meta = { name, sha256, bytes: enc.length, raw_bytes: raw.length, tables, rows, files, files_bytes: filesBytes, sources, status, missing, kid, at: new Date().toISOString(), by: by || 'auto' };
     fs.writeFileSync(LATEST, JSON.stringify(meta) + '\n', { mode: 0o600 });
     const removed = prune();
-    audit(true, name, { bytes: enc.length, sha256, tables, rows, files, removed });
+    audit(status === 'ok', name, { bytes: enc.length, sha256, tables, rows, files, removed, status, missing });
+    if (missing.length) {
+      // سطر SOURCE_MISSING في اللوج: النسخة اتولدت، بس مصدر متوقع كان غايب
+      try {
+        fs.appendFileSync(path.join(D.DATA_DIR, 'nightly-proof.log'), JSON.stringify({ at: new Date().toISOString(), name, status: 'INCOMPLETE', source_missing: missing, sources }) + '\n');
+      } catch (e) { /* اللوج مش حرج */ }
+    }
     return Object.assign({ ok: true, removed }, meta);
   } catch (e) {
     audit(false, name, { why: String((e && e.message) || e).slice(0, 180) });
@@ -113,7 +153,7 @@ async function dailyTick() {
   } catch (e) { return { built: false, reason: 'error', error: e.message }; }
 }
 
-module.exports = { build, latest, dailyTick, DIR, KEEP };
+module.exports = Object.assign({ SOURCES, collectSources, sizeOf }, { build, latest, dailyTick, DIR, KEEP });
 
 // مسار HTTP: نفس توكن الكرون (ملف 600 جوه مجلد البيانات). POST يبني، GET ينزّل آخر أرشيف.
 function _token() { try { return require('./nightly').tickToken(); } catch (e) { try { return fs.readFileSync(path.join(D.DATA_DIR, 'keys', 'tick.token'), 'utf8').trim(); } catch (e2) { return ''; } } }
