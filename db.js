@@ -624,7 +624,7 @@ function alogFail(o, e) {   // 2026-12-14 (قرار main): فشل السجل م�
 }
 function alog(o) { try { if (!_ALOG) _ALOG = require('./actionlog'); _ALOG.log(o); } catch (e) { alogFail(o, e); } }
 // ---- وسم بيانات الاختبار (PH-02-F04): عمود is_test على الكيانات الرئيسية، ووسم تلقائي لأي سجل جديد من بيئة test ----
-const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions', 'places', 'debt_plans', 'debt_installments', 'debt_invoices', 'deposit_receipts', 'client_truck_asks'];   // FND-02 (2026-12-22): الأقساط كانت برّه الوسم — خطط التيست كانت بتظهر في التقادم والدفتر كديون حقيقية
+const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions', 'places', 'debt_plans', 'debt_installments', 'debt_invoices', 'deposit_receipts', 'client_truck_asks', 'projects'];   // FND-02: المشاريع كانت برّه الوسم فمكانش ليها is_test   // FND-02 (2026-12-22): الأقساط كانت برّه الوسم — خطط التيست كانت بتظهر في التقادم والدفتر كديون حقيقية
 // 2026-12-21 (أمر main): isTestEnv كانت بتقرا الإعدادات من القاعدة في **كل نداء** — وجوه حلقة الصفوف ده كان
 // استعلام settings لكل صف (٥٤٠٠ صف = ٥٤٠٠ استعلام = ~١٫٨ ثانية في فتحة لوحة العمليات). القيمة دي هوية بيئة
 // ثابتة مش بتتغير أثناء التشغيل، فبتتكاش ثانية واحدة، والكاش بيتفضّى فورًا مع أي bump (أي كتابة إعداد).
@@ -724,7 +724,7 @@ function insert(e, obj, user) {
   db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
   // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
   if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { require('./persons').linkAfterInsert(e, code, obj); } catch (err) { } }
-  if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./notify').offerTask('new', code, Object.assign({}, obj, { code }), { username: user }); } catch (err) { console.error('offerTask:', err && err.message); } }
+  if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./notify').offerTask('new', code, Object.assign({}, obj, { code }), { username: user }); } catch (err) { console.error('offerTask:', err && err.message); } }   // TG-05 (2026-12-22): النداء كان تايه — notifyNewOffer كانت مكتوبة ومصدّرة ومحدش بيناديها، فالطلب الجديد مكانش بيوصل غرفة التحكم على تليجرام try { Promise.resolve(require('./ops/offeralert').notifyNewOffer({ D: module.exports, code, row: Object.assign({}, obj, { code }) })).catch((err) => console.error('offerAlert:', err && err.message)); } catch (err) { console.error('offerAlert:', err && err.message); }
   // قرار محمد 2026-12-13: العميل يوصله إشعار مع كل تغيير في حالة طلبه — أولها «وصل»
   // TG-05: الطلب الجديد يوصل غرفة التحكم على تليجرام مش إشعار جرس بس
   if (e === 'offers' && obj.client) { try { const NT = require('./notify'); NT.safe(() => { const ids = NT.party(obj.client); if (ids.length) NT.notify(ids, { title: 'طلبك وصل', title_en: 'Your request arrived', body: `طلب النقل ${code} وصل للشركة ومحتاج مراجعة. هتلاقي حالته في «طلباتي».`, body_en: `Transport request ${code} reached the company and needs review. You will find its status in My Requests.`, url: '/client/#/requests/' + code, tag: 'req-in-' + code , type: 'offers'}); }); } catch (err) { console.error('offerArrived:', err && err.message); } }
@@ -968,12 +968,18 @@ const withTest = (fn, ...a) => _showTestCtx.run(true, fn, ...a);
 const showTest = () => _showTestCtx.getStore() === true || (() => { try { return (reqCtx.getStore() || {}).demo === true; } catch (e) { return false; } })();
 let _tfOn = null;
 let _tfBusy = false;
+// 2026-12-22 (قرار محمد 218010972، عبر main): المفتاح القسري FORCE_TEST_FILTER مايشتغلش بره بيئة التيست.
+// كان بيخفي كل الصفوف التجريبية (كل صفوف برود is_test=1) فتظهر شاشات العمليات والتقارير فاضية وأرقامها صفر.
+// الصف التجريبي يظهر بشارة «تجريبي» بدل ما يختفي — الشارة في public/app.js (tag-test) وفي القوايم العامة.
+function _forceFilterAllowed() {
+  if (process.env.FORCE_TEST_FILTER !== '1') return false;
+  try { return require('./envguard').envOfCode(__dirname) === 'test'; } catch (e) { return false; }
+}
 function testFilterOn() {
-  if (process.env.FORCE_TEST_FILTER === '1') return true;
   if (_tfOn !== null) return _tfOn;
   if (_tfBusy) return true;                     // جوه الحساب: مانع إعادة الدخول
   _tfBusy = true;
-  try { _tfOn = process.env.FORCE_TEST_FILTER === '1'; } catch (e) { _tfOn = false; } finally { _tfBusy = false; }   // EX-132c: تلقائي يخفي كل شيء (كل صفوف برود وتيست معلّمة) — الفلتر صار بمفتاح صريح فقط   // EX-132b (2026-12-12): الفلتر في بيئة test فقط — على برود كل الصفوف is_test=1 فكان يصفّر operations/trucks/drivers.
+  try { _tfOn = _forceFilterAllowed(); } catch (e) { _tfOn = false; } finally { _tfBusy = false; }
   return _tfOn;
 }
 const _rawPrepare = db.prepare.bind(db);

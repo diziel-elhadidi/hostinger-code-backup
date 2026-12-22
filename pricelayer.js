@@ -387,7 +387,7 @@ function assertPriceAllowed(price, quote) {
 // ---- تقسيم السعر النهائي على الحالات: إداري + عمولة + وكيل + تكلفة ----
 // P = سعر العميل للخط. inside: العمولة جوه السعر · on_top: تتضاف على الفاتورة.
 // agent_from = price: الوكيل بند مستقل بيقلل ميزانية التكلفة · dizel_share: بياخده من نصيب ديزل، فميزانية التكلفة أعلى.
-function splitPrice(price, caseKey, cost, insurance, ratesOverride) {
+function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const P = +price, r0 = ratesFor(caseKey);
   // 2026-12-21 (تدقيق النسب): نسبة خاصة لنقلة واحدة (op_split) بتدخل من هنا ككسر (0.03 = ٣٪)،
   // والحساب نفسه يفضل في المكان الواحد ده — مفيش محرك تاني بيحسب فلوس.
@@ -403,7 +403,20 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride) {
   if (ins > P) return { ok: false, code: 'INSURANCE_OVER_PRICE', price: P, insurance: ins,
     message: 'قسط التأمين ' + ins + ' أكبر من سعر النقلة ' + P + ' — مرفوض قبل أي توزيع' };
   const base = +(P - ins).toFixed(2);
-  const admin = +(base * r.admin_pct).toFixed(2), comm = +(base * r.comm_pct).toFixed(2), agent = +(base * r.agent_pct).toFixed(2);
+  // قرار محمد ٢٢ ديسمبر ٢٠٢٦: العمولة (هامش ديزل) بتتحسب على **سعر المورد**، وسعر العميل = سعر المورد + الهامش.
+  // والرسوم اللي بتعدّي على العميل زي ما هي (رسم إيزي كاش + رسم البوليصة الورقية) **مش عليها عمولة**.
+  // من غير سعر مورد (cost) بنرجع للقاعدة القديمة: السعر − التأمين − الرسوم المارّة.
+  const _o = opts || {};
+  const passThrough = +_o.passThrough > 0 ? +(+_o.passThrough).toFixed(2) : 0;
+  const commBase = +cost > 0 ? +(+cost).toFixed(2) : +(base - passThrough).toFixed(2);
+  const admin = +(base * r.admin_pct).toFixed(2), agent = +(base * r.agent_pct).toFixed(2);
+  // قرار محمد ٢٢ ديسمبر ٢٠٢٦ (رسالة 220388124): حصة العربية = سعر المورد **بالظبط**، وأي فرق بعد
+  // العمولة وحصة الوكيل يفضل مع ديزل. يعني نصيب ديزل = العميل − المورد − الوكيل، والعمولة هي الباقي بعد الإداري.
+  // (النسب والجداول ماتغيّرتش — ده إعادة توزيع الباقي بس.)
+  // ٢٢ ديسمبر ٢٠٢٦ (أمر main): رجوع تغيير القسمة — العمولة رجعت على سعر العميل (base) زي برود.
+  // الرسوم المارّة (passThrough) سايبينها: قرار تاني مش قسمة.
+  const commPct = +(base * r.comm_pct).toFixed(2);
+  const comm = commPct;
   const commInPrice = r.stacking === 'inside', agentInPrice = r.agent_from === 'price';
   let cost_budget, dizel_take;
   if (r.key === 'contract') {
@@ -422,7 +435,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride) {
   }
   const invoice = commInPrice ? P : +(P + comm).toFixed(2);
   return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, stacking: r.stacking, agent_from: r.agent_from,
-    admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct,
+    admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, pass_through: passThrough,
     admin, comm, agent, dizel_take, cost_budget };
 }
 // قسط التأمين اللي بيتخصم من سعر النقلة قبل التوزيع (قرار محمد ١٩ ديسمبر، تنفيذ ٢١ ديسمبر):

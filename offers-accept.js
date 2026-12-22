@@ -60,7 +60,9 @@ async function route(ctx) {
     // على السعر النهائي بالظبط، بوقت وهوية (price_confirmed_at/by — portal.js: requests/:code/confirm-price).
     // اختياري وبيتفعّل بإعداد price_confirm_enforce (افتراضيًا false) — نفس نمط docs_gate_enforce/drvgate_enabled —
     // عشان محدش طلب شغّال دلوقتي يتوقف فجأة قبل ما محمد يفعّل الإعداد.
-    if (D.getSettings().price_confirm_enforce === true) {
+    // UJ-RC-PRICE (قرار محمد 2026-12-22): اعتماد السعر منع مش مراقبة — البوابة شغالة افتراضيًا،
+    // واللي بيقفلها لازم يقولها صريح price_confirm_enforce=false.
+    if (require('./pricegate').enabled(D.getSettings())) {
       const pr = D.db.prepare('SELECT price_confirmed_at, price FROM offers WHERE code=?').get(code);
       if (!pr || !pr.price_confirmed_at) { deny('offers_accept_denied', 'price_not_confirmed', { price: pr ? pr.price : null }); throw bad('العميل لم يؤكد كتابةً السعر النهائي بعد — لا يمكن تفعيل الطلب قبل ذلك (بند ١٦٨).'); }
     }

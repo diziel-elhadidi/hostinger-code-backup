@@ -222,3 +222,22 @@ jobs:
             gh issue edit "$NUM" --body "$BODY" >/dev/null && echo "issue_updated=$NUM"
           fi
           exit 0
+
+      # 2026-12-22 (TEST-JOBS-DISABLED): بوابة النتيجة النهائية.
+      # كل الخطوات فوق بـ`if: always()` عشان الفشل ما يحجبش اللي بعده — وده مطلوب.
+      # بس نتيجة الـjob بتتحدد بآخر خطوة، وآخر خطوة كانت الإبلاغ وبترجع exit 0،
+      # فأي فشل فوق (بوابة القيم · التيستات · السويب) كان بيتخفي والرن بيبان أخضر.
+      # الخطوة دي آخر حاجة: أي خطوة outcome بتاعها failure/cancelled = الـjob فاشل.
+      - name: بوابة النتيجة — أي خطوة فاشلة تفشّل الـjob
+        id: gate
+        if: always()
+        env:
+          S_LOGIC: ${{ steps.logic.outcome }}
+          S_ENVGUARD: ${{ steps.envguard.outcome }}
+          S_TMPTEST: ${{ steps.tmptest.outcome }}
+          S_SRCDB: ${{ steps.srcdb.outcome }}
+          S_UNITS: ${{ steps.units.outcome }}
+          S_SHELLGATE: ${{ steps.shellgate.outcome }}
+          S_CJS: ${{ steps.cjs.outcome }}
+          S_SWEEP: ${{ steps.sweep.outcome }}
+        run: node ops/ci-gate.js

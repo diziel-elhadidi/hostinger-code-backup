@@ -111,7 +111,10 @@ function build(opts) {
   const _invOf = new Map();
   try { for (const _iv of D.db.prepare("SELECT op_code, invoice_no, subtotal, vat_amount, total FROM invoices WHERE status IN ('صادرة','مدفوعة') AND COALESCE(op_code,'')<>''").all()) _invOf.set(String(_iv.op_code), _iv); } catch (e) {}
   for (const o of R.operations) {
-    if (!o._due) continue; const hasC = !blank(o.c_rate), hasS = !blank(o.s_rate); const CC = { cur: o.c_cur }, SC_ = { cur: o.s_cur };
+    // قرار main ٢٢ ديسمبر ٢٠٢٦: الفاتورة الصادرة حدث محاسبي — بتتقيد حتى لو النقلة لسه بانتظار
+    // الموافقة الإدارية (_due=false). قبل كده القيد كان بيتخطى تماما، فكشف العميل مايطابقش الدفتر
+    // (security-review ٢٢ب: «قيد فاتورة عميل للنقلة في الدفتر — 0»). أرقام القيد من الفاتورة نفسها (_iv).
+    if (!o._due && !_invOf.has(String(o.code))) continue; const hasC = !blank(o.c_rate), hasS = !blank(o.s_rate); const CC = { cur: o.c_cur }, SC_ = { cur: o.s_cur };
     if (o._kx && o.kinv) add(o.start_date, o.code, KIND.cinv, `عمولة ديزل على النقلة ${o.code}`, [[cl(o.client), o.kinv, 0], [g(ACC.comm), 0, N(o.commission_amt)], [g(ACC.vat), 0, N(o.k_vat_amt)]], { cur: o.k_cur, operation: o.code, route: route(o) });   // العمولة بعملة غير عملة النقلة: قيد لوحده في دفتر عملتها
     if ((N(o.ins_price) || N(o.ins_cost)) && (D.getSettings().insurance_approval || {}).ok) { const ip = N(o.ins_price), ic = N(o.ins_cost), ex = { cur: o.c_cur, operation: o.code, route: route(o) };   // تأمين البضاعة: بيع للعميل (إيراد) وشراء من شركة التأمين (تكلفة ومستحق)، والفرق ربح الخدمة
       if (ip && hasC) add(o.start_date, o.code, KIND.cinv, `تأمين بضاعة على النقلة ${o.code} (مُحاسب على العميل)`, [[cl(o.client), ip, 0], [g(ACC.ins_rev), 0, ip]], ex);

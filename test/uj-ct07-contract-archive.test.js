@@ -28,8 +28,10 @@ const staff = { id: 77, username: 'sales7', role: 'sales' };
 const stranger = { id: 78, username: 'other', role: 'portal', party: 'C-OTHER' };
 
 function newContract(no, price) {
-  const r = D.db.prepare(`INSERT INTO client_contracts(party_code,from_place,to_place,status,price,price_cur,price_basis,total_price,contract_no,valid_until,price_at,created_at)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run('C-AR', 'القاهرة', 'أسوان', 'بانتظار العميل', price, 'EGP', 'trip', price, no, '2027-01-31', now, now);
+  // client_contracts.kind عمود NOT NULL في السكيما الحقيقية، وكل كتابات الكود بتحطه
+  // (salesquotes.js:459 · reqquote.js:79 · portal.js:1582 · transportplans.js:448) — الفيكستشر كان ناقصه.
+  const r = D.db.prepare(`INSERT INTO client_contracts(party_code,kind,from_place,to_place,status,price,price_cur,price_basis,total_price,contract_no,valid_until,price_at,created_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).run('C-AR', 'trip', 'القاهرة', 'أسوان', 'بانتظار العميل', price, 'EGP', 'trip', price, no, '2027-01-31', now, now);
   return r.lastInsertRowid;
 }
 function codeFor(contractId) {

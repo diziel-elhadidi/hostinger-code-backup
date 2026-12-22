@@ -253,7 +253,15 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
   return false;
 }
 // رسالة أوضح عند محاولة دخول حساب مرفوض (بعد التأكد من كلمة المرور)
-function loginBlockReason(userRow) { const s = signupOf(userRow.id); return s && s.status === ST.no ? `تم رفض طلب التسجيل${s.reason ? ': ' + s.reason : ''}. للاستفسار تواصل مع الشركة.` : null; }
+function loginBlockReason(userRow) {
+  const s = signupOf(userRow.id); if (!s) return null;
+  if (s.status === ST.no) return `تم رفض طلب التسجيل${s.reason ? ': ' + s.reason : ''}. للاستفسار تواصل مع الشركة.`;
+  // ٢٢ ديسمبر ٢٠٢٦: حساب بوابة اتسجل ولسه بانتظار المراجعة كان بيدخل ويشوف ٤٠٤ في كل شاشة
+  // (مالوش طرف لسه، والطرف بيتعمل وقت الموافقة). النطاق `portal` بس — الأدمن والموظف والمتقدم
+  // بيدخلوا عادي، والمتقدم محتاج يشوف حالة طلبه.
+  if (s.status === ST.pending && String((userRow && userRow.role) || '') === 'portal') return 'طلبك بانتظار المراجعة. هيتفتح حسابك بعد اعتماد التسجيل، وهنبعتلك إشعار.';
+  return null;
+}
 
 // ---------- تحويل الطلب المعتمد إلى حساب فعلي ----------
 function convert(s, b, admin, bad) {

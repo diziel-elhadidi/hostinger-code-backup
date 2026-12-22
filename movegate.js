@@ -26,13 +26,16 @@ function readiness(input) {
   const depositMode = (d && d.mode) ? String(d.mode) : null;   // وضع بوابة الديبوزيت زي ما هو من الإعداد
   if (d && d.mode !== 'off') {
     const missing = +d.missing || 0;
-    const okDep = d.mode === 'warn' ? true : missing <= 0.009;   // وضع warn بيسجل بس — مبيوقفش التحرك
+    // PAY-GATE-FAIL-CLOSED (٢٢ ديسمبر ٢٠٢٦): لو الفحص نفسه وقع (d.error) الشرط يبقى فاشل بسببه الظاهر،
+    //   مش «ناقص 0» ومش شرط غايب. وضع warn بيفضل غير مانع (الوضع هو اللي بيحكم).
+    const okDep = d.error ? (String(d.mode) === 'warn') : (d.mode === 'warn' || missing <= 0.009);   // وضع warn بيسجل بس — مبيوقفش التحرك
     // UJ-DEP-26 (طلب وكيل اللوحة ٢٢ ديسمبر): الشاشة محتاجة ترسم «المطلوب · المتحصل · الناقص» —
     // المبالغ بتتضاف جوه الشرط نفسه، والحقول القديمة (key/label/ok/why) زي ما هي.
-    add('deposit', 'الديبوزيت متحصل', okDep, 'ناقص ' + (missing).toLocaleString('en-US') + ' ' + (d.cur || 'EGP') + ' من العربون', {
-      required: r2(+d.required || 0),
-      collected: r2(+d.collected || 0),
-      missing: r2(missing),
+    add('deposit', 'الديبوزيت متحصل', okDep, d.error ? String(d.error) : 'ناقص ' + (missing).toLocaleString('en-US') + ' ' + (d.cur || 'EGP') + ' من العربون', {
+      required: d.error ? null : r2(+d.required || 0),
+      collected: d.error ? null : r2(+d.collected || 0),
+      missing: d.error ? null : r2(missing),
+      note: d.error ? String(d.error) : null,   // السبب يفضل معروض حتى في وضع warn
       currency: d.cur || 'EGP',
       mode: d.mode || null,
       percent: d.deposit_pct == null ? null : r2(+d.deposit_pct || 0),

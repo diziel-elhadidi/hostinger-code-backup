@@ -20,8 +20,8 @@ function prepare(name) {
   }
   const root = G.DRILL_ROOT;
   if (!path.resolve(__dirname, '..').startsWith(root + '/') || !fs.existsSync(root)) {
-    console.log('SKIP: شغّل الاختبار من نسخة الكود جوه ' + root + ' (envguard بيمنع أي مكان تاني)');
-    process.exit(0);   // 2026-12-18 (أمر main): skip مش فشل
+    console.log('FAIL(بيئة): شغّل الاختبار من نسخة الكود جوه ' + root + ' (envguard بيمنع أي مكان تاني) — التيست مش قادر يقيس');
+    process.exit(1);
   }
   const dir = path.join(root, 'restore-drill-' + String(name).replace(/[^a-z0-9_-]/gi, '') + '-' + Math.random().toString(36).slice(2, 8));
   fs.mkdirSync(dir, { recursive: true });

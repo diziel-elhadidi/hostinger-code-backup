@@ -227,6 +227,10 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
 
   // ===== #٨: سقوف التحويل ذرية =====
   console.log('== #٨: سقوف التحويل ذرية ==');
+  // الجدول الحقيقي (paytransfer.js:23) بيعرّف channel TEXT NOT NULL، والـCREATE IF NOT EXISTS هنا
+  // مكانش بيغيّر حاجة — فالـINSERT اللي مش بيحط channel كان بيضرب على الجدول الحقيقي.
+  // القاعدة هنا .testdata/app.db اللي بتتعمل من الصفر (سطور ٩-١١)، فالشيل آمن ومش بيمس قاعدة حقيقية.
+  D.db.exec("DROP TABLE IF EXISTS pay_transfer_accounts");
   D.db.exec("CREATE TABLE IF NOT EXISTS pay_transfer_accounts (id INTEGER PRIMARY KEY, channel TEXT, holder TEXT, bank TEXT, account_no TEXT, iban TEXT, address TEXT, note TEXT, active INTEGER DEFAULT 1, daily_limit REAL, monthly_limit REAL, used_today REAL, used_today_date TEXT, used_month REAL, used_month_key TEXT, updated_by TEXT, updated_at TEXT)");
   const DAY = '2026-12-17', MON = '2026-12';
   D.db.prepare('DELETE FROM pay_transfer_accounts WHERE id=1').run();

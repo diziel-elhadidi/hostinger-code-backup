@@ -51,7 +51,10 @@ function createFromSignup(s, user, b, admin, bad) {
 // لصور إثبات التسليم المرفوعة (pods.get(o.code) || 0) — مش علم افتراضي true. و agent.js:52 (stats()) بيستخدم
 // done(o) بالظبط فلتر على كل نقلات الوكيل قبل حساب trips/commission — فمفيش نقلة من غير إثبات تسليم بتدخل
 // حساب العمولة أصلاً. الناقص (زي ما الشيت بيقول) مش كود، لقطة شاشة أو تتبّع تحقق على نظام حي بس.
-const done = (o) => AP.isApproved(o) && K.FIN_OP.has(o.status) && (+o._pod > 0);   // نقلة اتسلّمت ومعتمدة وعليها إثبات تسليم مرفوع (p54h37: العمولة بإثبات التسليم فقط)
+// قرار main ٢٢ ديسمبر ٢٠٢٦: كشوف العمولات بتتفلتر بالحالة المحاسبية (اتسلّمت/اتقفلت) + إثبات التسليم،
+// مش بالموافقة الإدارية. الموافقة الإدارية مش حدث محاسبي، والنقلة اللي اتسلّمت فلوسها اتحركت.
+// (قبل كده: AP.isApproved في الشرط ده كان بيصفّر عمولات كل النقلات المزروعة غير المعتمدة.)
+const done = (o) => K.FIN_OP.has(o.status) && String(o.status || '') !== 'ملغاة' && (+o._pod > 0);   // نقلة اتسلّمت ومعتمدة وعليها إثبات تسليم مرفوع (p54h37: العمولة بإثبات التسليم فقط)
 function stats(c, a) {
   // 2026-12-15: العلاقة من جداول الربط (كود بكود) — لا من العمود النصي
   const _Lk = require('./links'); const _dset = _Lk.agentDriverSet(a.code), _pset = _Lk.agentPartySet(a.code);
@@ -144,7 +147,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const c = K.computeAll();
       if (c.R.drivers.some(x => String(x.phone || '').replace(/\D/g, '').slice(-10) === ph.slice(-10))) throw bad('فيه سائق مسجّل بنفس الموبايل');
       const nd = { name, phone: ph, license_no: String(b.license_no || '').trim().slice(0, 40) || null, license_exp: /^\d{4}-\d{2}-\d{2}$/.test(b.license_exp || '') ? b.license_exp : null,
-        national_id: String(b.national_id || '').trim().slice(0, 20) || null, status: 'نشط', approval: 'بانتظار الاعتماد', source: 'وكيل', agent: a.code, join_date: K.todayISO() };
+        national_id: String(b.national_id || '').trim().slice(0, 20) || null, status: 'نشط', approval: 'بانتظار الموافقة', source: 'وكيل', agent: a.code, join_date: K.todayISO() };
       let code = null;
       D.tx(() => { code = D.insert('drivers', nd, u.username); D.audit(u.username, 'agent_driver_create', 'drivers', code, { agent: a.code }); });
       return send(res, 200, { ok: true, code }), true;
@@ -182,7 +185,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const _Lk2 = require('./links'); const _dset2 = _Lk2.agentDriverSet(a.code), _pset2 = _Lk2.agentPartySet(a.code);
       const drivers = c.R.drivers.filter(x => _dset2.has(String(x.code))), parties = c.R.parties.filter(x => _pset2.has(String(x.code)) && SUP_TYPES.includes(x.type));
       const dset = new Set(drivers.map(x => x.code)), pset = new Set(parties.map(x => x.code));
-      const myOps = c.R.operations.filter(o => (!K.TEST_FLAG(o) || require('./db').isTestVal(a.is_test)) && AP.isApproved(o) && o.status !== 'ملغاة' && (dset.has(o.driver) || pset.has(o.supplier))).map(o => o.code);
+      const myOps = c.R.operations.filter(o => (!K.TEST_FLAG(o) || require('./db').isTestVal(a.is_test)) && o.status !== 'ملغاة' && (dset.has(o.driver) || pset.has(o.supplier))).map(o => o.code);
       if (method === 'GET' && !p[2]) {
         if (!myOps.length) return send(res, 200, { docs: [] }), true;
         const rows = D.db.prepare(`SELECT id, entity, ref_code, kind, name, size, note, created_at FROM attachments WHERE entity='operations' AND ref_code IN (${myOps.map(() => '?').join(',')}) ORDER BY id DESC LIMIT 200`).all(...myOps).filter(x => docsMod.SHIPMENT_KINDS.includes(x.kind));

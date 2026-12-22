@@ -7,7 +7,9 @@ set -u
 umask 077  # DZ_UMASK 2026-12-18: أي ملف قاعدة بيتعمل من لحظة الإنشاء يطلع 600
 DZ_DB_HARDEN() { for f in "$@"; do [ -f "$f" ] && chmod 600 "$f" 2>/dev/null || true; done; }
 
-BR="${DZ_BRANCH:-colloquial-v3}"
+# 2026-12-22 (WEB-DEPLOY-MANUAL): الافتراضي كان colloquial-v3 — فرع قديم مش اللي بينشر.
+# النشر الافتراضي بقى release، وأي فرع تاني لازم يتقال صريح في DZ_BRANCH.
+BR="${DZ_BRANCH:-release}"
 git fetch -q origin "$BR" 2>/dev/null || true
 BEHIND=$(git rev-list --count HEAD..origin/"$BR" 2>/dev/null || echo 0)
 if [ "${BEHIND:-0}" -gt 0 ]; then
@@ -28,6 +30,14 @@ BRANCH=snapshot-dashboard-20261214
 NODE=/opt/alt/alt-nodejs22/root/bin/node
 LOG=$HOME/private-backups-diziel/deploy.log
 log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
+# 2026-12-22 (WEB-DEPLOY-MANUAL): مؤشر النشر بيتكتب في ملفين في نفس اللحظة:
+#   .deployed_sha    — اللي كل الأدوات بتقرا «إيه المنشور؟»
+#   .deployed-commit — اللي حارس البصمات بيقرا. كان مايتكتبش خالص، فالحارس كان أعمى.
+# الدالة واحدة عشان مفيش مكان يكتب واحد وينسى التاني.
+mark_deployed() {
+  printf '%s\n' "$1" > "$2/.deployed_sha" || return 1
+  printf '%s\n' "$1" > "$2/.deployed-commit" || return 1
+}
 # 2026-12-18: أول وسيط لو شكله sha يبقى الكوميت المطلوب — قبل كده كان الوسيط بيتجاهل تمامًا
 # و"deploy.sh df66fe5" كان بينشر طرف فرع snapshot-dashboard-20261214 (main) بدل df66fe5.
 ARG1=${1:-}
@@ -59,7 +69,7 @@ PREV=$(cat "$HB/.deployed_sha" 2>/dev/null || echo "")
 log "START live=$LIVE target=$SHORT prev=${PREV:-none}"
 # 2026-12-15 (قرار محمد): الشجرة الحية مطابقة للكوميت المطلوب = مفيش restart
 if g diff --quiet "$TARGET" -- . 2>/dev/null; then
-  echo "$TARGET" > "$HB/.deployed_sha"
+  mark_deployed "$TARGET" "$HB"
   log "ALREADY_DEPLOYED $SHORT — الشجرة الحية مطابقة، لا restart"
   exit 3
 fi
@@ -215,10 +225,11 @@ log "LOGS_ARCHIVED $ARCH"
 RARGS=()
 if [ -n "$FORCED" ]; then RARGS=(--force "deploy $SHORT — $FORCED"); fi
 if bash "$HOME/private-backups-diziel/tools/restart-verified.sh" dashboard "${RARGS[@]+"${RARGS[@]}"}"; then
-  echo "$TARGET" > "$HB/.deployed_sha"
+  mark_deployed "$TARGET" "$HB"
   # 2026-12-15: التحقق الثلاثي — DEPLOY_OK لوحده مش دليل: الـsha على القرص، والـref، ومحتوى كل ملف اتغيّر
   VOK=1
   [ "$(cat "$HB/.deployed_sha" 2>/dev/null)" = "$TARGET" ] || { log "VERIFY_FAIL deployed_sha"; VOK=0; }
+  [ "$(cat "$HB/.deployed-commit" 2>/dev/null)" = "$TARGET" ] || { log "VERIFY_FAIL deployed_commit"; VOK=0; }
   if [ -z "${DZ_TARGET:-}" ]; then
     [ "$(g rev-parse "refs/remotes/bk/$BRANCH" 2>/dev/null)" = "$TARGET" ] || { log "VERIFY_FAIL branch_ref"; VOK=0; }
   fi

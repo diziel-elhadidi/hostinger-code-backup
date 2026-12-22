@@ -8,10 +8,11 @@ const nidOk = (row) => { const NG = require('./nidguard'); return /^\d{14}$/.tes
 //   POST /api/approvals/<entity>/<code>/approve|reject
 const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const EX = require('./extras'); const OB = require('./onboard'); const SC = require('./scope');
 
-const PENDING = 'بانتظار الموافقة', OK = 'معتمد', NO = 'مرفوض';
+const AS = require('./approvalstate');   // مصدر واحد لحالة الاعتماد (approvalstate.js)
+const PENDING = AS.PENDING, OK = AS.OK, NO = AS.NO;
 const ENTS = Object.keys(M.entities).filter(e => M.entities[e].approvable);
 const MASTER = ['parties', 'trucks', 'drivers'];            // بيانات أساسية: يجوز أن ترتبط ببعضها وهي معلّقة (شاحنة جديدة لمورد جديد)
-const isApproved = (row) => !row || !row.approval || row.approval === OK;     // السجلات الأقدم من نظام الموافقات معتمدة
+const isApproved = AS.isApproved;     // السجلات الأقدم من نظام الموافقات معتمدة
 const DUALW = (row) => { const m = String(row && row.approval_note || ''); if (!m.startsWith('DUAL|')) return null; const done = m.slice(5).split(',').filter(Boolean); return { done, left: ['exec', 'admin'].filter(x => !done.includes(x)) }; };
 const DLAB = { exec: 'المدير التنفيذي', admin: 'الأدمن' };
 // UJ-MGR-8 (2026-12-22): التفويض كان بيتحفظ ويتلغي وخلاص — mgrdesk.can/canApproveAmount مكانوش

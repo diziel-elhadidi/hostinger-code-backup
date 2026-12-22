@@ -42,7 +42,9 @@ db.prepare('INSERT INTO offers(' + fuse.join(',') + ') VALUES(' + fuse.map(() =>
 
 // نقلة مسلّمة بسعر عميل — أعمدة صريحة بس (الباقي default)
 const ocols = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
-const want = { code: 'OP-046', offer: 'OF-046', status: 'تم التسليم', c_rate: 10000, c_cur: 'جنيه', c_calc: 'trip_lump',
+// ٢٢ ديسمبر ٢٠٢٦ (أمر main): الفاتورة بقت مستحيلة على سعر غير معتمد (invoices.js:454 INVOICE_PRICE_NOT_APPROVED،
+// قرار محمد: اعتماد السعر مانع قبل أول عميل). التيست بيقيس الائتمان مش الاعتماد، فالفيكستشر بيبني نقلة معتمدة.
+const want = { code: 'OP-046', offer: 'OF-046', status: 'تم التسليم', approval: 'معتمد', c_rate: 10000, c_cur: 'جنيه', c_calc: 'trip_lump',
   client_price: 10000, delivery_date: new Date().toISOString().slice(0, 10), start_date: new Date().toISOString().slice(0, 10) };
 const use = Object.keys(want).filter((k) => ocols.includes(k));
 db.prepare('INSERT INTO operations(' + use.join(',') + ') VALUES(' + use.map(() => '?').join(',') + ')').run(...use.map((k) => want[k]));

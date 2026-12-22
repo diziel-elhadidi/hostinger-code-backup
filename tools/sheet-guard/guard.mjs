@@ -339,7 +339,10 @@ function saveCache(file, cache) {
 function runOne(repo, rel, timeoutSec) {
   const t0 = Date.now();
   const isSh = /\.sh$/.test(rel);
-  const cmd = isSh ? 'bash' : 'node';
+  // ٢٢ ديسمبر ٢٠٢٦ (أمر main): "node" بالاسم بيفشل لو اللي شغّلنا ماعندوش node على الـPATH
+  // (run-all بيتشغّل بمسار مطلق). العملية الابنة كانت بتموت قبل ما تطبع، فالحارس كان
+  // بيصنّف تيست ناجح على إنه فاشل. process.execPath هو نفس المفسّر اللي بيشغّلنا — مضمون.
+  const cmd = isSh ? 'bash' : process.execPath;
   const r = spawnSync(cmd, [rel], {
     cwd: repo,
     timeout: Math.max(5, timeoutSec) * 1000,

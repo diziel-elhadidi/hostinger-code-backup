@@ -103,7 +103,8 @@ function fieldOk(row, f) {
   return !!String(v == null ? '' : v).trim();
 }
 function stateOf(req, row, atts, appr) {
-  const mine = atts.filter((a) => req.any.some((s) => s.kind && String(a.kind || '') === s.kind));
+  const _CK = (k) => { try { return require('./attachkinds').canonKind(k, null) || String(k || ''); } catch (e) { return String(k || ''); } };   // ٢٢ ديسمبر: تطبيع نوع المرفق قبل المطابقة
+  const mine = atts.filter((a) => req.any.some((s) => s.kind && _CK(a.kind) === _CK(s.kind)));
   const apOf = (a) => appr.filter((p) => Number(p.attachment_id) === Number(a.id)).sort((x, y) => String(y.at).localeCompare(String(x.at)) || (Number(y.id) || 0) - (Number(x.id) || 0))[0] || null;   // نفس المللي ثانية: الأحدث رقمًا هو الأخير
   const approved = mine.map((a) => ({ a, p: apOf(a) })).filter((x) => x.p && x.p.state === 'معتمد');
   const expired = approved.filter((x) => x.p.expires_at && (daysTo(x.p.expires_at) == null || daysTo(x.p.expires_at) < 0));
@@ -281,8 +282,12 @@ function approve(o) {
   const entity = String(o.entity || ''), code = String(o.code || ''), kind = String(o.kind || '');
   if (!KINDS.includes(entity) || !code || !kind) throw Object.assign(new Error('نوع أو كود أو مستند ناقص'), { status: 400 });
   if (!rowOf(entity, code)) throw Object.assign(new Error('السجل غير موجود'), { status: 404 });
-  const attId = o.attachment_id == null ? null : Number(o.attachment_id);
-  if (attId != null) { const own = attachmentsOf(entity, code).find((a) => Number(a.id) === attId); if (!own) throw Object.assign(new Error('المرفق مش تابع للسجل ده'), { status: 400 }); }
+  // ٢٢ ديسمبر ٢٠٢٦: كان بيقبل اعتماد من غير attachment_id — يتخزن بـNULL، وstateOf بيطابق بالمرفق،
+  // فالصف يفضل معلّق للأبد بعد ما الرد يقول «معتمد». الشاشة بتقول خلصت والمستند مااتعتمدش.
+  if (o.attachment_id == null || String(o.attachment_id).trim() === '') throw Object.assign(new Error('رقم المرفق (attachment_id) مطلوب لاعتماد المستند — من غيره الاعتماد ما بيربطش بمستند.'), { status: 400 });
+  const attId = Number(o.attachment_id);
+  if (!Number.isInteger(attId) || attId <= 0) throw Object.assign(new Error('رقم المرفق غير صالح'), { status: 400 });
+  { const own = attachmentsOf(entity, code).find((a) => Number(a.id) === attId); if (!own) throw Object.assign(new Error('المرفق غير موجود على السجل ده'), { status: 404 }); }
   const at = new Date().toISOString();
   D().db.prepare('INSERT INTO docscore_approvals(entity, ref_code, kind, attachment_id, state, expires_at, by_user, at, note) VALUES(?,?,?,?,?,?,?,?,?)')
     .run(entity, code, kind, attId, 'معتمد', o.expires_at || null, String(o.by || ''), at, String(o.note || '').slice(0, 300));

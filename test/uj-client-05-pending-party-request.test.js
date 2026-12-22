@@ -79,11 +79,14 @@ function party(code, name, status, approval) {
   ok(r.status === 200, 'طرف معتمد يبعت طلب = 200 (ما اتكسرش)', r.status + ' ' + String(r.body).slice(0, 100));
 
   // ٤) الـ٤٠٠ اللي بيتقال إنه «بوابة أوراق التفريغ»: تحقق بيانات عادي على أي عميل — مش حاجز اعتماد
+  // ٢٢ ديسمبر ٢٠٢٦ (تحقيق الدمج): الحقل unload_papers بقى «طريقة تسليم البوليصة»، ورسالة الـ400 اتغيّرت.
+  //   السلوك زي ما هو (٤٠٠ على حقل إلزامي على أي عميل، معتمد أو تحت المراجعة)، فالفحص بيقيس الحالة
+  //   والسبب مش صياغة الرسالة القديمة.
   const noPapers = Object.assign({}, BODY); delete noPapers.unload_papers;
   r = await call('POST', '/api/portal/requests', A.tok, noPapers);
-  ok(r.status === 400 && /التفريغ/.test(String(r.body)), 'نفس الطلب تحت المراجعة من غير unload_papers = 400 أوراق التفريغ', r.status + ' ' + String(r.body).slice(0, 90));
+  ok(r.status === 400 && /البوليصة|التفريغ/.test(String(r.body)), 'نفس الطلب تحت المراجعة من غير unload_papers = 400 حقل إلزامي (البوليصة/التفريغ)', r.status + ' ' + String(r.body).slice(0, 90));
   r = await call('POST', '/api/portal/requests', C.tok, noPapers);
-  ok(r.status === 400 && /التفريغ/.test(String(r.body)), 'ونفس الـ400 على عميل معتمد كمان — يعني مش حاجز اعتماد', r.status);
+  ok(r.status === 400 && /البوليصة|التفريغ/.test(String(r.body)), 'ونفس الـ400 على عميل معتمد كمان — يعني مش حاجز اعتماد', r.status);
   console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });

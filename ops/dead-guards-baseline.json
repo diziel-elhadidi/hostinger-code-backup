@@ -1,0 +1,11 @@
+{
+  "note": "حراس مبنيين ومصدّرين وصفر نداءات في كود الإنتاج. كل واحد يتوصل، سطره يتشال من هنا. أي اسم جديد مش في القايمة = فشل البناء (test/dead-guards.test.js).",
+  "allowed": [
+    "closedocs.js:assertClose",
+    "docscore.js:assertGate",
+    "dqtrig.js:assertClean",
+    "ownergate.js:checkTruck",
+    "ownerlock.js:guardChange",
+    "seedfleet.js:assertFleet"
+  ]
+}
