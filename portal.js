@@ -2139,6 +2139,21 @@ async function route(ctx) {
         // موجة ١: نفس مفتاح التكرار = مرفق واحد وليس اثنين
         const _IDMp = require('./idem'); const _ikp = _IDMp.keyOf(req);
         const id = D.tx(() => _IDMp.once(_ikp, 'portal/payment', () => { const r = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('parties', party.code, PAY_KIND, fl.name, fl.mime, fl.size, fl.stored, text, D.now(), u.username); D.audit(u.username, 'attach', 'parties', party.code, { name: fl.name, kind: PAY_KIND, amount, method, ref: ref || undefined }); return Number(r.lastInsertRowid); })); D.bump();
+        // UJ-CLIENT-13 (2026-12-22): الإيصال بيدخل طابور مراجعة الحسابات كصف تحويل «مستني تأكيد التحويل».
+        // قبل كده كان تنبيه وبس — مفيش أثر مالي. القيد بيتكتب عند تأكيد الحسابات (paytransfer.confirm) مش هنا.
+        try {
+          const PTx = require('./paytransfer');
+          let _opCode = null;
+          if (ref) {
+            try { const _r = D.db.prepare('SELECT o.code FROM operations o JOIN offers f ON f.code=o.offer WHERE UPPER(o.code)=UPPER(?) AND UPPER(COALESCE(f.client, \'\'))=UPPER(?) LIMIT 1').get(ref, party.code); _opCode = _r ? _r.code : null; } catch (e) { _opCode = null; }
+            if (!_opCode) { try { const _r2 = D.db.prepare('SELECT o.code FROM operations o JOIN offers f ON f.code=o.offer WHERE UPPER(f.code)=UPPER(?) AND UPPER(COALESCE(f.client, \'\'))=UPPER(?) ORDER BY o.id DESC LIMIT 1').get(ref, party.code); _opCode = _r2 ? _r2.code : null; } catch (e) { _opCode = null; } }
+          }
+          if (_opCode) {
+            const _ins = D.db.prepare('INSERT INTO client_transfers(operation,party,amount,cur,channel,ref_no,transfer_ref,status,note,receipt_name,receipt_mime,receipt_size,receipt_stored,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+              .run(_opCode, party.code, amount, 'EGP', method, 'PORTAL-' + id, 'PT-' + id, PTx.PENDING, note || null, fl.name, fl.mime, fl.size, fl.stored, u.username, D.now());
+            D.audit(u.username, 'client_transfer_from_portal', 'client_transfers', String(_ins.lastInsertRowid), { operation: _opCode, amount, method, attachment: id });
+          } else { D.audit(u.username, 'client_transfer_unlinked', 'parties', party.code, { amount, method, attachment: id, why: 'الإيصال مش مربوط بنقلة — صف التحويل محتاج نقلة عشان الحسابات تأكّده' }); }
+        } catch (e) { try { D.audit(u.username, 'client_transfer_from_portal_failed', 'parties', party.code, { amount, method, attachment: id, err: String((e && e.message) || e).slice(0, 200) }); } catch (_) {} }
         const NT = require('./notify'); _notifyTyped(NT.staff([...M.MANAGERS, ...M.MONEY]), { title: 'عميل رفع إيصال تحويل', body: `${party.name} • ${text}. راجع الإيصال وسجّل الدفعة.`, url: '/staff/#/parties/' + party.code, tag: 'pay-' + id }, 'account');
         return send(res, 200, { ok: true, id }), true;
       }
