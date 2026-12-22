@@ -2097,12 +2097,24 @@ async function route(ctx) {
         if (o._settled) throw bad('التسوية معتمدة بالفعل — لا شيء يتطلب موافقتك');
         if (o.status !== 'تم التسليم') throw bad('الموافقة على التسوية تُفتح بعد تسليم الشحنة');
         const ok = b.ok === true; const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب عدم الموافقة');
+        // UJ-CLOSE-05-2 (قرار محمد 2026-12-22): مفيش إقفال حساب رحلة قبل شرطين مع بعض:
+        //   ١) إثبات تسليم مرفوع (POD على النقلة أو بوليصة موقّعة).
+        //   ٢) حق صاحب العربية مقفول (owner_payables · status=مقفول) — والقفل بيتكتب لحظة «تم التحميل»،
+        //      فالنقلة الطبيعية بتعدّي، والبوابة بتمسك الحالات الشاذة بس (مستورد · قفل اتعاد فتحه · نقلة قديمة).
+        let _ownerWarn = null;
+        if (ok) {
+          const _dp = require('./stages').deliveryProofOk(o.code);
+          if (!_dp.ok) throw bad(_dp.why);
+          const _OL = require('./ownerlock');
+          if (!_OL.isLocked(o.code)) { try { D.audit(u.username, 'settle_client_block_owner', 'operations', o.code, { reason: 'no_owner_lock' }); } catch (e) {} throw bad('حق صاحب العربية مش محجوز على الرحلة — مفيش إقفال قبل ما حقه يتقفل.'); }
+          if (_OL.amountOf(o.code) === 0) { _ownerWarn = 'حق صاحب العربية مقفول بصفر'; try { D.audit(u.username, 'settle_client_owner_zero', 'operations', o.code, { amount: 0 }); } catch (e) {} }
+        }
         const _at = D.now();   // UJ-CLOSE-05: نفس الطابع الزمني في القرار وفي الرد
         // موجة ١: نفس المفتاح = قرار تسوية واحد
         const _IDMs = require('./idem'); const _iks = _IDMs.keyOf(req);
         D.tx(() => _IDMs.once(_iks, 'portal/settle', () => { D.update('operations', o.code, { settle_client_ok: ok ? 'موافق' : 'مرفوض', settle_client_at: _at, settle_client_by: u.name || u.username, settle_client_note: ok ? null : note }, u.username); D.audit(u.username, ok ? 'client_settle_ok' : 'client_settle_reject', 'operations', o.code, { note: note || undefined }); }));
         const NT = require('./notify'); _notifyTyped(NT.staff(['operations', 'admin', 'executive', 'accountant']), { title: ok ? 'العميل وافق على التسوية' : 'العميل رفض التسوية', body: `${party.name} ${ok ? 'وافق على' : 'رفض'} تسوية الرحلة ${o.code}${ok ? '' : ': ' + note}`, url: '/ops/#/operations/' + o.code, tag: 'setok-' + o.code }, 'trip');
-        return send(res, 200, { ok: true, status: ok ? 'مقفولة بموافقة العميل' : 'مرفوضة من العميل', settle_client_ok: ok ? 'موافق' : 'مرفوض', settle_client_at: _at, settle_client_by: u.name || u.username, note: ok ? null : note }), true;
+        return send(res, 200, { ok: true, status: ok ? 'مقفولة بموافقة العميل' : 'مرفوضة من العميل', settle_client_ok: ok ? 'موافق' : 'مرفوض', settle_client_at: _at, settle_client_by: u.name || u.username, owner_warn: _ownerWarn, note: ok ? null : note }), true;
       }
 
       // UJ-CLAIM-01: العميل يرفع مستند على مطالبة بتاعته (صورة أو PDF · ١٠ ميجا)
