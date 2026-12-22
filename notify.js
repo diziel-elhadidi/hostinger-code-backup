@@ -79,6 +79,13 @@ function tagKey(tag, P) {
   }
   return best;
 }
+// UJ-NT-03-F1: مفتاح احتياطي من مسار الرابط — كل إشعار له مفتاح حتى لو النوع مش مضبوط في الإعدادات
+//   '/staff/#/tasks' → tasks · '/driver/' → driver · '/client/#/shipment/OP-1' → shipment
+function urlPathKey(u) {
+  const s = String(u || '');
+  const m = s.match(/#\/([a-zA-Z0-9_-]+)/) || s.match(/^\/([a-zA-Z0-9_-]+)/);
+  return m ? m[1].toLowerCase() : null;
+}
 // سلسلة الأولوية (UJ-NT-03) — بتقف عند أول مفتاح موجود، ومابتجمعش:
 //   n.priority → settings.notif_priority[type] → [kind] → بادئة tag → [ref_type] → النوع المستنتج من url → «عادي»
 // كل المفاتيح من الإعدادات؛ مفيش نوع ولا أولوية مكتوبة في الكود.
@@ -94,7 +101,8 @@ function resolvePriority(n, pol) {
   const rt = val(n && n.ref_type); if (rt) return { priority: rt, key: String(n.ref_type), via: 'ref_type' };
   let ut = null; try { ut = typeFromUrl(n && n.url); } catch (e) { ut = null; }
   const uv = val(ut); if (uv) return { priority: uv, key: String(ut), via: 'url' };
-  return { priority: 'normal', key: null, via: 'default' };
+  const pk = urlPathKey(n && n.url); if (pk) return { priority: val(pk) || 'normal', key: pk, via: 'url_path' };   // UJ-NT-03-F1: مفيش إشعار بلا مفتاح
+  return { priority: 'normal', key: 'other', via: 'default' };
 }
 function priorityOf(n, pol) { return resolvePriority(n, pol).priority; }
 // نقطة القراءة: المفاتيح اللي ظهرت فعلًا في آخر إشعارات — عشان محمد يحدد الأولوية لأنواع حقيقية.
@@ -102,21 +110,23 @@ function priorityOf(n, pol) { return resolvePriority(n, pol).priority; }
 function recentKeys(limit) {
   ensurePolicyCols();
   const pol = notifPolicy();
+  const P = pol.priorities || {};
   const rows = D.db.prepare('SELECT id,title,tag,kind,ref_type,url,priority FROM notifications ORDER BY id DESC LIMIT ?').all(+limit > 0 ? +limit : 300);
   const map = new Map();
-  let withKey = 0;
+  let withKey = 0, unkeyed = 0;
   for (const r of rows) {
     const res = resolvePriority(Object.assign({}, r, { priority: null }), pol);   // المفتاح من الإشارات نفسها مش من الأولوية المخزّنة
-    if (res.key == null) continue;
+    if (res.key == null) { unkeyed++; continue; }
     withKey++;
     const k = res.key + '|' + res.via;
     if (!map.has(k)) map.set(k, { key: res.key, via: res.via, count: 0, priority: res.priority, configured: true, sample_tag: r.tag || null, sample_title: String(r.title || '').slice(0, 60) });
     const g = map.get(k);
     g.count++;
-    if (res.via === 'default') g.configured = false;
+    const _cfg = !!(P && Object.prototype.hasOwnProperty.call(P, String(res.key)));   // المفتاح مضبوط في settings.notif_priority؟
+    if (!_cfg) g.configured = false;   // url_path/default = مفتاح ظاهر لكنه محتاج ضبط في الإعدادات
   }
   const keys = [...map.values()].sort((a, b) => b.count - a.count);
-  return { scanned: rows.length, resolved: withKey, keys,
+  return { scanned: rows.length, resolved: withKey, unkeyed, keys,
     without_priority: keys.filter((x) => !x.configured).map((x) => ({ key: x.key, via: x.via, count: x.count, sample_title: x.sample_title })),
     note: 'المفاتيح دي من إشعارات فعلية اتبعتت. ضيف أي مفتاح منها في settings.notif_priority عشان ياخد أولوية (urgent / normal / low).' };
 }
@@ -268,7 +278,7 @@ function _notify(userIds, n) {
     const _rawT = String(title), _rawB = String(body);
     title = T.sanitize(title, { plateOf }); body = T.sanitize(body, { plateOf });
     const pr = [...new Set(T.problems(_rawT).concat(T.problems(_rawB)))];
-    if (pr.length) { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'notify-lint.log'), JSON.stringify({ at: now, problems: pr, kind: n.kind || null, url: url, users: ids.length, title: _rawT.slice(0, 120), body: _rawB.slice(0, 200) }) + '\n', { mode: 0o600 }); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } } }
+    if (pr.length) { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'notify-lint.log'), JSON.stringify({ at: now, problems: pr, kind: n.kind || null, url: String(n.url || '/').slice(0, 200), users: ids.length, title: _rawT.slice(0, 120), body: _rawB.slice(0, 200) }) + '\n', { mode: 0o600 }); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } } }
   } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
 
   ensurePolicyCols();
