@@ -32,6 +32,8 @@ try {
   D.db.exec('CREATE TABLE IF NOT EXISTS price_lists (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT, company TEXT, list_date TEXT, origin TEXT, currency TEXT, pricing_basis TEXT, source_doc TEXT, source_sheet TEXT, import_batch TEXT, superseded_by TEXT, created_at TEXT, type TEXT, fuel_indexed INTEGER DEFAULT 1)');
   D.db.exec('CREATE TABLE IF NOT EXISTS price_list_items (id INTEGER PRIMARY KEY AUTOINCREMENT, list_id INTEGER, price REAL, currency TEXT, unit TEXT, destination TEXT, origin TEXT, size_condition TEXT)');
   const lr = D.db.prepare("INSERT INTO price_lists(code,name,type,origin,currency) VALUES('PL-T','قايمة اختبار','cost','القاهرة','EGP')").run();
+  // TEST-EDIT-CITES-DECISION (221739224 بند ٤): مفيش قرار — التيست بيقيس سكيما قديمة من عنده.
+  // الأعمدة الإجبارية جاية من DDL في db.js (موجودة من f18b6d55)، والفحص بقى يكتبها.
   // سكيما برود بتفرض source_seq و dedupe_key و destination مش NULL، ومفيش عمود origin.
   // التيست كان بيكتب سكيما مصغّرة بتاعته، فالإدخال كان بيرمي NOT NULL ويسيب المرجع null.
   D.db.prepare('INSERT INTO price_list_items(list_id,source_seq,destination,price,currency,unit,dedupe_key) VALUES(?,?,?,?,?,?,?)').run(lr.lastInsertRowid, 1, 'الإسكندرية', 12000, 'EGP', 'trip', 'PL-T-1');
