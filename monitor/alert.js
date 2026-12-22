@@ -23,33 +23,14 @@ function ensure(D) {
   D.db.exec('CREATE INDEX IF NOT EXISTS ops_alerts_key ON ops_alerts(key, closed_at)');
 }
 
+// TG-01: بوت مستقل لتنبيهات غرفة التحكم — مفيش رجوع لتوكن بوت الموردين ولا لشات الأدمن
+const tg = require('./tg');
+
 function envOf(o) { return (o && o.env) || process.env; }
 
-function target(env) {
-  const token = env.MONITOR_TELEGRAM_TOKEN || env.TELEGRAM_BOT_TOKEN || '';
-  const chat = env.MONITOR_CHAT_ID || env.ADMIN_CHAT_ID || '';
-  return { token, chat };
-}
+function target(env) { return tg.target(env); }
 
-async function deliver(text, o) {
-  const env = envOf(o);
-  if (String(env.MONITOR_DRY || '') === '1') return { via: 'dry', ok: false };
-  const t = target(env);
-  if (!t.token || !t.chat) return { via: 'noenv', ok: false };
-  const f = (o && o.fetch) || global.fetch;
-  try {
-    const r = await f('https://api.telegram.org/bot' + t.token + '/sendMessage', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ chat_id: t.chat, text, disable_web_page_preview: true }),
-      signal: AbortSignal.timeout(10000),
-    });
-    const j = await r.json().catch(() => null);
-    return { via: 'telegram', ok: !!(j && j.ok), status: r.status };
-  } catch (e) {
-    return { via: 'telegram', ok: false, error: String((e && e.message) || e).slice(0, 120) };
-  }
-}
+async function deliver(text, o) { return tg.send(text, o); }
 
 // opts: { key, level, title, body, dedupe_minutes, now, env, fetch, D }
 async function send(opts) {
@@ -75,7 +56,7 @@ async function send(opts) {
   const title = String(o.title || 'تنبيه نظام').slice(0, 200);
   const body = String(o.body || '').slice(0, 2000);
   const level = String(o.level || 'critical').slice(0, 20);
-  const text = '🚨 ' + title + (body ? '\n' + body : '') + '\n— ' + at.replace('T', ' ').slice(0, 19) + ' UTC';
+  const text = (level === 'info' ? '✅ ' : '🚨 ') + title + (body ? '\n' + body : '') + '\n— ' + at.replace('T', ' ').slice(0, 19) + ' UTC';
   const res = await deliver(text, o);
   const info = D.db.prepare('INSERT INTO ops_alerts(at, key, level, title, body, sent, sent_at, via, repeats, last_at) VALUES(?,?,?,?,?,?,?,?,0,?)')
     .run(at, key, level, title, body, res.ok ? 1 : 0, res.ok ? at : null, res.via, at);

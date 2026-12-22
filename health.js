@@ -184,11 +184,13 @@ function serve(ctx) {
   const m = String((ctx.req && ctx.req.method) || 'GET').toUpperCase();
   if (m !== 'GET' && m !== 'HEAD') { ctx.send(ctx.res, 405, { error: 'GET فقط' }); return true; }
   const now = Date.now();
-  if (!cache.data || now - cache.at > CACHE_MS) cache = { at: now, data: collect(ctx) };
+  // ?fresh=1 بيتخطى الكاش الداخلي (١٥ ثانية) — أي تحقق نشر لازم يقدر يقرأ الحالة الحقيقية
+  const fresh = !!(ctx.url && /^(1|true|yes)$/i.test(String(ctx.url.searchParams.get('fresh') || '')));
+  if (fresh || !cache.data || now - cache.at > CACHE_MS) cache = { at: now, data: collect(ctx) };
   const d = cache.data, st = Object.values(d.checks).map((c) => c.status);
   const status = st.indexOf('down') >= 0 ? 'down' : (st.indexOf('warn') >= 0 ? 'degraded' : 'ok');
   const full = !!(ctx.url && ctx.url.searchParams.get('full') === '1' && ctx.adminOf && ctx.adminOf());
-  const out = { ok: status !== 'down', status, sha: BUILD_SHA ? BUILD_SHA.slice(0, 10) : null, ts: new Date(d.at).toISOString(), checks: {} };
+  const out = { ok: status !== 'down', status, sha: BUILD_SHA ? BUILD_SHA.slice(0, 10) : null, ts: new Date(d.at).toISOString(), cache_age_ms: Math.max(0, now - d.at), checks: {} };
   // بند ٤٧ (قرار ب): من غير جلسة موظف = الحالة بس
   if (!full && !(ctx.staffOf && ctx.staffOf())) delete out.checks;
   for (const [k, v] of Object.entries(out.checks ? d.checks : {})) {
