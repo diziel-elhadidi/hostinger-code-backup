@@ -91,7 +91,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     // 2026-12-15 (عطل حقيقي): كان الشرط u.role === 'agent' فقط — فأي وكيل حسابُه طرف «مورد» كان يأخذ 403 على كل مسارات الوكيل.
     if (p[1] === 'home' && method === 'GET') {
       const c = K.computeAll(); const x = stats(c, a);
-      const invites = D.db.prepare('SELECT di.*, d.name AS driver_name, d.phone AS driver_phone FROM driver_invites di LEFT JOIN drivers d ON d.code=di.driver WHERE di.agent=? ORDER BY di.id DESC LIMIT 30').all(a.code);
+      const invites = D.db.prepare('SELECT di.*, d.name AS driver_name FROM driver_invites di LEFT JOIN drivers d ON d.code=di.driver WHERE di.agent=? ORDER BY di.id DESC LIMIT 30').all(a.code);
       return send(res, 200, { agent: agentView(a), company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', sos_phone: c.S.sos_phone || '', sum: x.sum, recruits: x.recruits, trips: x.trips.slice(0, 200), payouts: x.payouts.map(y => ({ amount: y.amount, date: y.date, note: y.note || '' })), signups: pendingSignups(a.code), invites }), true;
     }
     if (p[1] === 'search' && method === 'GET') {   // بحث على السيرفر في سائقين وملاك وعربيات وطلبات الوكيل — بنفس مطبّع البحث الموحّد
@@ -99,12 +99,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const out = { q, drivers: [], parties: [], trucks: [], signups: [] };
       if (L.dzFlat(q).length >= 2) {
         const f = L.dzFlatLike(q);
-        out.drivers = D.db.prepare(`SELECT code, name, phone FROM drivers WHERE 1=1${D.noTest('drivers')} AND agent=? AND (${L.SQ('code')} LIKE ? OR ${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY code LIMIT 50`).all(a.code, f, f, f);
-        out.parties = D.db.prepare(`SELECT code, name, type, phone FROM parties WHERE 1=1${D.noTest('parties')} AND agent=? AND (${L.SQ('code')} LIKE ? OR ${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY code LIMIT 50`).all(a.code, f, f, f);
+        out.drivers = D.db.prepare(`SELECT code, name FROM drivers WHERE 1=1${D.noTest('drivers')} AND agent=? AND (${L.SQ('code')} LIKE ? OR ${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY code LIMIT 50`).all(a.code, f, f, f);
+        out.parties = D.db.prepare(`SELECT code, name, type FROM parties WHERE 1=1${D.noTest('parties')} AND agent=? AND (${L.SQ('code')} LIKE ? OR ${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY code LIMIT 50`).all(a.code, f, f, f);
         // 2026-12-15 (قرار محمد): بحث مركبات الوكيل على اتحاد الجدولين، لا truck_agents وحده
         out.trucks = LK.managedTrucksOf(a.code).map((tk) => { const t = D.getRow('trucks', tk) || {}; return { truck: tk, status: 'active', head_plate: t.head_plate || '', type: t.type || '' }; })
           .filter((r) => [r.truck, r.head_plate, r.type].some((x) => L.dzFlatLike(x).indexOf(f) !== -1)).slice(0, 50);
-        out.signups = D.db.prepare(`SELECT id, kind, name, phone, status FROM signups WHERE 1=1${D.noTest('signups')} AND agent=? AND (${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY id DESC LIMIT 50`).all(a.code, f, f);
+        out.signups = D.db.prepare(`SELECT id, kind, name, status FROM signups WHERE 1=1${D.noTest('signups')} AND agent=? AND (${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY id DESC LIMIT 50`).all(a.code, f, f);
       }
       return send(res, 200, out), true;
     }
@@ -127,7 +127,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     }
     // ---- قسم «سائقين»: قائمة سائقين الوكيل، إضافة، إيقاف/تشغيل، ومستنداتهم ----
     if (p[1] === 'drivers' && !p[2] && method === 'GET') {
-      const rows = D.db.prepare(`SELECT d.code, d.name, d.phone, d.license_no, d.license_exp, d.status, d.approval, d.agent,
+      const rows = D.db.prepare(`SELECT d.code, d.name, d.license_no, d.license_exp, d.status, d.approval, d.agent,
         (SELECT COUNT(*) FROM attachments a WHERE a.entity='drivers' AND a.ref_code=d.code) AS docs
         FROM drivers d WHERE 1=1${D.noTest('drivers', 'd')} AND d.agent=? ORDER BY d.id DESC LIMIT 200`).all(a.code);
       return send(res, 200, { drivers: rows }), true;
