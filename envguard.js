@@ -60,7 +60,10 @@ function envOfPath(p) {
   for (const [env, root] of Object.entries(ROOTS)) {
     if (r === realDir(root)) return env;
   }
-  if (isTmpIsolated(r)) return 'drill';
+  // 2026-12-22 (تضييق بعد مراجعة a86828ff1): «أي مسار تحت /tmp = drill» كانت سماح افتراضي —
+  // أي DATA_DIR غلط في /tmp يتعامل كدريل ويتزرع/يتمسح. البيئة بتتحدد بالقاعدة الضيقة بس:
+  // dz-test-* تحت tmpdir أو restore-drill-* تحت جذر الدريل، ومعاها ملف .drill.
+  // isTmpIsolated فضلت مستخدمة في drillActive (حارس الكتابة على برود) — شيلها من هناك بيفتح ثقب.
   if (isDrillDir(r)) return 'drill';
   return null;
 }
