@@ -29,7 +29,7 @@ const TILEDARK = optReq('./tiledark.js');   // 2026-12-12 (test): بلاطات �
 const TRV = require('./taskreview');   // المراجعة على المهام (2026-12-14)
 const SEO = require('./seo'); const { sendErr } = require('./httperr');
 const { msgPage } = require('./htmlmsg');   // صفحات رسائل بلغة الزائر (بند تدقيق النصوص ٣)   // بند تدقيق النصوص ٣: رد خطأ بالعربي والإنجليزي
-const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const X = require('./sheet-export'); const EX = require('./extras'); const AS = require('./assist'); const PT = require('./portal'); const TR = require('./track'); const OB = require('./onboard'); const AP = require('./approve'); const DR = require('./driver'); const PR = require('./pricing'); const CLM = require('./claims'); const QT = require('./quotes'); const PL = require('./pricelog'); const NT = require('./notify'); const ID = require('./identity'); const AG = require('./agent'); const SQ = require('./salesquotes'); const PG = require('./partnergrants'); const PLC = require('./places'); const CH = require('./chain'); const CG = require('./cargo'); const LS = require('./list');
+const M = require('./meta'); const D = require('./db'); const RL = require('./roles'); const K = require('./compute'); const X = require('./sheet-export'); const EX = require('./extras'); const AS = require('./assist'); const PT = require('./portal'); const TR = require('./track'); const OB = require('./onboard'); const AP = require('./approve'); const DR = require('./driver'); const PR = require('./pricing'); const CLM = require('./claims'); const QT = require('./quotes'); const PL = require('./pricelog'); const NT = require('./notify'); const ID = require('./identity'); const AG = require('./agent'); const SQ = require('./salesquotes'); const PG = require('./partnergrants'); const PLC = require('./places'); const CH = require('./chain'); const CG = require('./cargo'); const LS = require('./list');
 
 /* 2026-12-15 (عيب ops_claimed_at): فحص أعمدة وقت التشغيل — أي عمود في meta غير موجود في البيانات يُسجل في api-errors.log */
 setTimeout(() => { try {
@@ -340,9 +340,9 @@ function metaFor(u) {
   if (u.role === PG.ROLE) return PG.meta(u, prefsOf(u), optsOf);   // شريك الشركة: الشاشات والأعلام من منح المالك فقط (قرار 50289457/50300692، p54h18)
   const L = lists(); const S = D.getSettings(); const ents = {};
   for (const [k, def] of Object.entries(M.entities)) {
-    if (!def.read.includes(u.role)) continue;
+    if (!def.read.includes(RL.gateRole(u)) && !(RL.gateOn() && require('./perms').can(u, k, 'view'))) continue;   // H12: الصلاحيات من role_full لمدير القسم (خلف إعداد perm_by_role_full — مقفول افتراضيًا)
     ents[k] = { title: def.title, groups: def.groups || {}, hiddenGroups: def.hiddenGroups || [], badge_status: def.badge_status || {}, defaultSort: def.defaultSort || 'code', system: !!def.system,
-      can: { create: def.create.includes(u.role), update: def.update.includes(u.role), del: def.del.includes(u.role) },
+      can: { create: def.create.includes(RL.gateRole(u)), update: def.update.includes(RL.gateRole(u)), del: def.del.includes(RL.gateRole(u)) },   // H12
       fields: def.fields.filter(f => !f.hidden && !(f.fin && !finRead(u, f)) && !(f.not && f.not.includes(u.role))).map(f => ({ k: f.k, l: f.l, t: f.t, computed: !!f.computed, req: !!f.req, reqNew: !!f.reqNew, auto: !!f.auto, group: f.group || null, filter: f.filter || null, badge: f.badge || null, badBad: !!f.badBad, ref: f.ref || null, free: !!f.free, refTypes: f.refTypes || null, refRoles: f.refRoles || null, def: f.def ?? null, hint: f.hint || null, cur: f.cur || null, lock: !!f.lockAfterCreate, imm: !!f.imm, noform: !!f.noform, fin: !!f.fin, opts: optsOf(f), dep: f.dep || null, w: f.w || null,
         editable: !f.computed && !f.auto && (f.edit || def.editDefault || def.update).includes(u.role) })) };
   }
@@ -4005,7 +4005,7 @@ const SETTINGS_NOT_SAVED = [];
   if (_revMoney && method !== 'GET') { try { D.audit(u.username, 'reviewer_money_write_denied', e, '', { path: 'server', method: method }); } catch (er) {} throw forbid('حساب المراجع المستقل: قراءة الماليات مسموحة، والكتابة ممنوعة'); }
   if (_revMoney) { try { D.audit(u.username, 'reviewer_money_read', e, '', { path: 'server' }); } catch (er) {} }
   // 2026-12-07 (إجابة محمد): رسالة صلاحية واضحة بدل ما تبان كأنها صفحة ناقصة
-  if (!def.read.includes(u.role) && !_revMoney) throw forbid(method === 'GET' ? 'هذه الشاشة ليست من صلاحيتك' : 'غير مسموح لك بهذه العملية');
+  if (!def.read.includes(RL.gateRole(u)) && !_revMoney && !(method === 'GET' && RL.gateOn() && require('./perms').can(u, e, 'view'))) throw forbid(method === 'GET' ? 'هذه الشاشة ليست من صلاحيتك' : 'غير مسموح لك بهذه العملية');   // H12
   if (method !== 'GET' && !(def.create || []).includes(u.role) && !(def.update || []).includes(u.role)) throw forbid('غير مسموح لك بالكتابة على هذا الكيان');
   const comp = K.computeAll();
   const hideRow = (r) => !EX.canSeeRow(e, r, u);
