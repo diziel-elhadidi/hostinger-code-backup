@@ -57,14 +57,24 @@ module.exports = function install(D) {
   // بيتسأل جوه rewrite نفسها، النداء بيتلف على نفسه (recursion) لحد ما الذاكرة تخلص.
   // الحل: نتيجة متخزنة + قفل إعادة دخول.
   const envCache = { at: 0, on: true };
+  // 2026-12-22: نفس حارس db.js:_forceFilterAllowed بالحرف — المفتاح القسري مايشتغلش بره بيئة التيست.
+  // كان السطر هنا بيرجّع true قبل أي فحص بيئة، فالحماية اللي في db.js كانت ملغية على برود،
+  // والصفوف المسجلة في test_row_marks كانت بتختفي من كل قراءة.
+  // قاعدة: ONE-GUARD-TWO-COPIES-IS-NO-GUARD — الحماية في مكانين لازم تتغير في الاتنين مع بعض،
+  // وأي تعديل هنا لازم يقابله نفس السطر في db.js (والعكس).
+  function forceFilterAllowed() {
+    if (process.env.FORCE_TEST_FILTER !== '1') return false;
+    try { return require('./envguard').envOfCode(__dirname) === 'test'; } catch (e) { return false; }
+  }
   function filterOn() {
-    if (process.env.FORCE_TEST_FILTER === '1') return true;
+    if (forceFilterAllowed()) return true;
     const now = Date.now();
     if (now - envCache.at < 5000) return envCache.on;
-    try { envCache.on = process.env.FORCE_TEST_FILTER === '1'; } catch (e) { envCache.on = false; }   // EX-132 (2026-12-12): الفلتر يعمل في بيئة test فقط. على برود (env_name=ops) test_row_marks فيه 9796 صف فكل البيانات والـusers استُبعدوا. ممنوع أن يعمل على برود.
+    try { envCache.on = forceFilterAllowed(); } catch (e) { envCache.on = false; }   // EX-132 (2026-12-12): الفلتر يعمل في بيئة test فقط. على برود (env_name=ops) test_row_marks فيه 9796 صف فكل البيانات والـusers استُبعدوا. ممنوع أن يعمل على برود.
     envCache.at = now;
     return envCache.on;
   }
+  D.marksFilterOn = filterOn;   // 2026-12-22: مكشوف للفحص فقط — الحارس لازم يتفحص في المكانين، مش في db.js بس
   function activeFilter() {
     const m = marksCache();
     if (m.mode === 'marks') return { mode: 'marks', tables: m.tables };

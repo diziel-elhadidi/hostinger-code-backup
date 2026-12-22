@@ -30,7 +30,7 @@ const CHILD = [
   "  stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }),",
   "} };",
   "const D = require('./db');",
-  "const r = { tf: D.testFilterOn(), noTest: D.noTest('operations'), noTestParties: D.noTest('parties'),",
+  "const r = { tf: D.testFilterOn(), marksTf: (typeof D.marksFilterOn === 'function' ? D.marksFilterOn() : null), noTest: D.noTest('operations'), noTestParties: D.noTest('parties'),",
   "  isTestEnv: (typeof D.isTestEnv === 'function' ? D.isTestEnv() : null) };",
   "process.stdout.write('@@TF132@@' + JSON.stringify(r) + '@@END@@');",
 ].join('\n');
@@ -50,10 +50,13 @@ const prod = run('dashboard', true);
 ok(prod.tf === false, 'برود + FORCE_TEST_FILTER=1: الفلتر مقفول', 'testFilterOn()=' + prod.tf);
 ok(prod.noTest === '', 'برود: noTest(operations) بيرجّع فراغ', JSON.stringify(prod.noTest));
 ok(prod.noTestParties === '', 'برود: noTest(parties) بيرجّع فراغ', JSON.stringify(prod.noTestParties));
+// 2026-12-22 (ONE-GUARD-TWO-COPIES-IS-NO-GUARD): نفس الحماية في marksfilter.js — لازم تتفصف مع db.js
+ok(prod.marksTf === false, 'برود + FORCE_TEST_FILTER=1: فلتر marksfilter مقفول كمان', 'marksFilterOn()=' + prod.marksTf);
 
 // وبيئة التيست لسه بتقدر تشغّله قسرًا للتجربة
 const tst = run('test', true);
 ok(tst.tf === true, 'تيست + FORCE_TEST_FILTER=1: الفلتر شغال', 'testFilterOn()=' + tst.tf);
+ok(tst.marksTf === true, 'تيست + FORCE_TEST_FILTER=1: فلتر marksfilter شغال', 'marksFilterOn()=' + tst.marksTf);
 // 2026-12-22: على بيئة تيست noTest بتقصر وترجّع فراغ بالتصميم — التأكيد بيثبت الاقتران مش العكس
 ok(tst.isTestEnv === true && tst.noTest === '', 'تيست: isTestEnv()=true فـnoTest بترجّع فراغ بالتصميم', JSON.stringify({ isTestEnv: tst.isTestEnv, noTest: tst.noTest }));
 
