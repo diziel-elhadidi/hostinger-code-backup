@@ -298,6 +298,10 @@ function linesFor(o) {
   const adminAmt = afp > 0 ? r2(base * afp) : 0;
   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيشوف سعر رحلة واحد — مفيش سطر تأمين منفصل.
   //   القسط مدفون في الريت، وبيتخصم جوّاه قبل التوزيع (pricelayer.splitPrice).
+  // قرار محمد ٢٢ ديسمبر: رسم البوليصة الورقية ٢٥٠ جنيه بند مارّ على العميل — بيظهر بس لما البوليصة
+  // الورقية مطلوبة فعلًا (need_waybill = نعم وحالتها مش «غير مطلوبة»). ومش عليه عمولة.
+  const _pbFee = (String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة')
+    ? N((require('./db').getSettings() || {}).paper_bol_fee != null ? (require('./db').getSettings() || {}).paper_bol_fee : 250) : 0;
   const sub0 = r2(o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0));
   const sum0 = r2(out.reduce((s, l) => s + l.line_total, 0));
   let lines = out;
@@ -309,6 +313,12 @@ function linesFor(o) {
     const pctTxt = String(Math.round(afp * 1000) / 10);
     lines = lines.concat([{ description: 'رسوم إدارية ' + pctTxt + '٪', qty: null, unit: null, unit_price: null, line_total: adminAmt }]);
     subtotal = r2(subtotal + adminAmt);
+  }
+  // رسم البوليصة الورقية بند مارّ على العميل — بيتضاف بعد أي إعادة بناء للسطور (سطر «قيمة النقل»)
+  // عشان مايتشالش، وبيزيد الإجمالي اللي العميل بيدفعه، ومن غير أي عمولة عليه (pricelayer).
+  if (_pbFee > 0) {
+    lines = lines.concat([{ description: 'رسم بوليصة ورقية', qty: 1, unit: 'نسخة', unit_price: _pbFee, line_total: _pbFee }]);
+    subtotal = r2(subtotal + _pbFee);
   }
   return { currency: cur, subtotal, lines };
 }
@@ -469,7 +479,8 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     // 2026-12-21: نسبة النقلة الخاصة (op_split) لازم تدخل الحساب — كانت بتتجاهل في الفاتورة.
     const _rv = (() => { try { return require('./tripsplit').resolve(opCode); } catch (e) { return null; } })();
     const _ovp = _rv && _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_pct: _rv.pct.diesel_margin_pct, agent_pct: _rv.pct.agent_commission_pct } : null;
-    _split = PL.splitPrice(_price, String(o.case_key || 'single'), null, _ins, _ovp);
+    // سعر المورد بيدخل قاعدة العمولة، والرسوم المارّة (البوليصة الورقية) بتتستبعد منها
+    _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null, _ins, _ovp, { passThrough: _pbFee });
     if (_split && _split.ok) audit(user, 'invoice_pricelayer_check', opCode, { subtotal: subtotal, split_invoice: _split.invoice, split_cost_budget: _split.cost_budget, diff: r2(_split.invoice - subtotal), insurance: _ins, rates_source: (_rv && _rv.source) || 'settings', rates: _ovp || null });
     else audit(user, 'invoice_pricelayer_check_fail', opCode, { subtotal: subtotal, code: (_split && _split.code) || null, price: _price });
   } catch (e) { try { audit(user, 'invoice_pricelayer_check_err', opCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }
