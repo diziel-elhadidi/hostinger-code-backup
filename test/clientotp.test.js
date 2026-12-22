@@ -115,7 +115,8 @@ const block = (() => { const i = SRV.indexOf("p[0] === 'auth' && p[1] === 'otp'"
   ok(!!csid, 'الرد حطّ كوكي الجلسة csid (حساب عميل زي الدخول العادي)');
   ok(!!did, 'الرد حطّ كوكي الجهاز did');
   const uid = D.db.prepare('SELECT id FROM users WHERE username=?').get('otp-client1').id;
-  const sessRow = csid ? D.db.prepare('SELECT user_id,did FROM sessions WHERE token=?').get(csid) : null;
+  // 2026-12-22: الجلسات بتتخزن مهشّشة (db.js:576 th / db.js:580 sessionRow) — الاستعلام بالتوكن الخام كان بيرجع null دايمًا
+  const sessRow = csid ? D.db.prepare('SELECT user_id,did FROM sessions WHERE token=?').get(D.th(csid)) : null;
   ok(!!sessRow && Number(sessRow.user_id) === Number(uid), 'صف الجلسة اتكتب في sessions للحساب الصح', sessRow);
   ok(!!sessRow && String(sessRow.did) === String(did), 'الجلسة موسومة بنفس الجهاز did', sessRow && sessRow.did);
   const me = await call('GET', '/api/prayer/prefs', { cookie: 'csid=' + csid + '; did=' + did });
