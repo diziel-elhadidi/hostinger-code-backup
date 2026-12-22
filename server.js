@@ -659,6 +659,11 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'offers' && ['مرفوض', 'ملغي'].includes(full.status) && !full.reason) throw bad('اكتب سبب الرفض / الإلغاء');
   // UJ-HAZ-02 (قرار محمد 2026-12-22): «الإعلان مسموح · التنفيذ مقفول» — عرض فيه إقرار مواد خطرة
   // مايعدّيش من «جديد» لمرحلة التسعير/الإسناد قبل ما موظف يحط تفويض الحمولة (تصريح كتابي متشاف بعين).
+  if (e === 'offers' && !existing && full.client && EXT_COLLECT && typeof EXT_COLLECT.guard === 'function') {
+    // UJ-PAY-01-3 (٢٢ ديسمبر): «إيقاف الخدمة عند التأخر» كان مكتوب جوه فرع (e==='ledger') فعمرو ما اشتغل على عرض.
+    // اتشال من هناك واتحط هنا على مسار إنشاء العرض نفسه، بنفس حارس collect.guard (تجاوز مسجل + تدقيق) اللي شغال على النقلة.
+    EXT_COLLECT.guard(String(full.client), u, input);
+  }
   if (e === 'offers') {
     const _hz = String(full.hazardous || '') === 'نعم';
     const _permit = String(full.permit_cargo_auth || '').trim() === 'نعم';
@@ -996,16 +1001,6 @@ function prepare(e, input, u, existing, opts = {}) {
       if (isCl && full.party !== f.client) throw bad(`أمر الشغل ${f.code} يخص العميل ${f.client}`);
       if (!isCl && !full.operation && !comp.R.operations.some(o => o.offer === f.code && [o.supplier, o._o1, o._o2, o.broker].includes(full.party))) throw bad(`الطرف ${full.party} ليس على أي نقلة في أمر الشغل ${f.code}. أضف السيارة أولًا، ثم سجّل الدفعة.`);
       if (!existing && !full.operation && isCl && !full.currency && f.currency !== M.BASE_CUR) out.currency = full.currency = f.currency; }
-    // 2026-12-19 (قرار محمد، بند ٥): إيقاف أوتوماتيك للطلبات الجديدة عند تجاوز حد الائتمان أو التأخر — تجاوز المدير بسبب مسجل
-    if (e === 'offers' && full.client) {
-      const _cb = (() => { try { return require('./collect').blockReason(full.client); } catch (er) { return { blocked: false, why: '' }; } })();
-      if (_cb.blocked) {
-        const _why = String(input.credit_override || '').trim();
-        const _boss = (() => { try { return SC.moneyBoss(u); } catch (er) { return false; } })();
-        if (!(_boss && _why.length >= 5)) throw bad('العميل ' + full.client + ' موقوف عن الطلبات الجديدة: ' + _cb.why + '.' + (_boss ? ' لو ده استثناء إداري، اكتب سببًا (٥ حروف) في (credit_override) وبيتسجل في التدقيق.' : ''));
-        const prevC = after; after = (code) => { if (prevC) prevC(code); D.audit(u.username, 'credit_override', 'offers', code, { client: full.client, why: _cb.why, reason: _why.slice(0, 300) }); };
-      }
-    }
     // 2026-12-19 (قرار محمد، بند ٢): منع صرف مستحقات المورد قبل إثبات التسليم — على مسار الدفتر نفسه كمان، مش التسوية بس
     if (full.type === 'سداد لمورد' && full.operation) {
       const _po = comp.maps.ops.get(full.operation);
