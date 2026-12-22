@@ -13,7 +13,7 @@ const U = (v) => String(v || '').toUpperCase();
 // قرار محمد 2026-12-15: is_test يُحدَّد من الفاعل (الحساب أو الطرف) لا من جسم الطلب —
 // حتى لا يستطيع أحد إنشاء صف تيست أو تهريب صف حقيقي. أي is_test في الجسم يُتجاهل.
 const testActor = (u, partyCode) => {
-  try { if (u && (u.is_test === 1 || u.is_test === '1' || u.is_test === true)) return 1; } catch (e) {}
+  try { if (u && require('./db').isTestVal(u.is_test)) return 1; } catch (e) {}
   try {
     const p = D.db.prepare('SELECT is_test FROM parties WHERE UPPER(code)=?').get(String(partyCode || '').toUpperCase());
     if (p && Number(p.is_test) === 1) return 1;

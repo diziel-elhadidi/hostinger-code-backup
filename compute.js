@@ -699,7 +699,7 @@ function statement(code, curArg) {
     is_client: isCl, extra_label: isCl ? 'عمولة' : 'إكرامية', direction: isCl ? 'الرصيد على العميل للشركة' : 'الرصيد على الشركة لهذا الطرف', lines };
 }
 
-const TEST_FLAG = (r) => !!(r && (r.is_test === 1 || r.is_test === true));
+const TEST_FLAG = (r) => !!(r && require('./db').isTestVal(r.is_test));
 function dropTest(R) { const o = {}; for (const k of Object.keys(R)) o[k] = Array.isArray(R[k]) ? R[k].filter(r => !TEST_FLAG(r)) : R[k]; return o; }
 function dashboard(Rv, opts) {
   // Rv: نسخة فيها ما يراه المستخدم فقط (فصل الأقسام)

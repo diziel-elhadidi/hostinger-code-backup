@@ -376,7 +376,7 @@ function enrichRequests(rows) {
     const staffSide = String(r.side || '') === 'staff';
     const rbType = String(r.requested_by_type || '') || (staffSide ? 'موظف' : (w.role && !['portal', 'driver', 'agent'].includes(String(w.role)) ? 'موظف' : ''));
     return Object.assign({}, r, { party_name: pname(r.from_party), to_party_name: pname(r.to_party), driver_name: dname(r.driver), kind_label: KIND_AR[r.kind] || r.kind || '', head_plate: tinfo(r.truck).head_plate, trailer_plate: tinfo(r.truck).trailer_plate,
-      requested_by_name: rbName, requested_by_type: rbType, requested_by_test: !!(w.is_test === 1 || w.is_test === true || w.is_test === '1'), requested_by: rbName ? (rbName + (rbType ? ' · ' + rbType : '')) : '' });
+      requested_by_name: rbName, requested_by_type: rbType, requested_by_test: require('./db').isTestVal(w.is_test), requested_by: rbName ? (rbName + (rbType ? ' · ' + rbType : '')) : '' });
   });
 }
 function myLinks(user) {

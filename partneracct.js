@@ -31,7 +31,7 @@ function scopeFor(u, ownerQ, showTest) {
 }
 
 // سطور الكشف: نقلة واحدة = سطر واحد لكل عملة
-const isTest = (r) => !!(r && (r.is_test === 1 || r.is_test === true));
+const isTest = (r) => !!(r && require('./db').isTestVal(r.is_test));
 function buildLines(scope) {
   const c = K.computeAll();
   const trucks = new Set(scope.trucks.map(String));

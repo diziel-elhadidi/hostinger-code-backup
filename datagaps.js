@@ -7,7 +7,7 @@ const ROLES = ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'data
 const today = require('./cairoday').todayISO;   // PL-575: تاريخ القاهرة مش UTC
 const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '').trim().slice(0, 10));
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 80);
-const TEST = (r) => !!(r && (r.is_test === 1 || r.is_test === true));
+const TEST = (r) => !!(r && require('./db').isTestVal(r.is_test));
 
 function build(c) {
   const t = today();
@@ -48,8 +48,8 @@ function build(c) {
       drivers: drivers.length, trucks: trucks.length,
       driver_license: cnt(drivers, 'license'), driver_nid: cnt(drivers, 'nid'), driver_face: cnt(drivers, 'face'), driver_account: cnt(drivers, 'account'),
       truck_license: cnt(trucks, 'truck_license'),
-      drivers_no_approval: (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM drivers WHERE is_test=0 AND (approval IS NULL OR approval='')").get().c; } catch (e) { return 0; } })(),
-      trucks_no_approval: (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM trucks WHERE is_test=0 AND (approval IS NULL OR approval='')").get().c; } catch (e) { return 0; } })(),
+      drivers_no_approval: (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM drivers WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND (approval IS NULL OR approval='')").get().c; } catch (e) { return 0; } })(),
+      trucks_no_approval: (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM trucks WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND (approval IS NULL OR approval='')").get().c; } catch (e) { return 0; } })(),
       trips_blocked: ops.filter((o) => {
         const d = o.driver ? c.maps.drv.get(o.driver) : null; const k = o.truck ? c.maps.trk.get(o.truck) : null;
         const badD = !o.driver || !d || !isDate(String(d.license_exp || '').slice(0, 10)) || String(d.license_exp).slice(0, 10) < t || !/^\d{14}$/.test(String(d.national_id || '').replace(/\s/g, ''));
