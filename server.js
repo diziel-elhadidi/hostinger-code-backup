@@ -4960,6 +4960,8 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { log
     try { require(m).start(); log(n + ': started'); } catch (e) { log(n + ' ERR ' + e.message); console.error('bg ' + n, e.message); }
   }
   try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
+  /* UJ-SCORE-02 (٢٢ ديسمبر ٢٠٢٦): sweep كان مبني ومش موصول — نوع الإشعار sweep في notiftypes كان بيظهر وعمره ما اتبعت. التكرار محكوم بـdocscore_sweep (إشعار واحد لكل مستند في اليوم). */
+  try { const _dsRun = () => { try { const r = require('./docscore').sweep(); if (r && r.notified) log('docscore sweep: ' + r.notified); } catch (e) { log('docscore sweep ERR ' + (e && e.message)); } }; setTimeout(_dsRun, 90 * 1000).unref(); setInterval(_dsRun, 6 * 3600 * 1000).unref(); log('docscore sweep: timer'); } catch (e) { log('docscore sweep ERR ' + e.message); }
   // TG-06: ملخص الموافقات المعلقة كل ساعة على غرفة التحكم
   try { setInterval(() => { require('./ops/approvalsdigest').tick().catch(() => {}); }, 60 * 60 * 1000).unref(); log('approvalsdigest: timer'); } catch (e) { log('approvalsdigest ERR ' + e.message); }
   // التقرير اليومي بدل الوكيل اليومي (قرار main ٢٢ ديسمبر) — ٨ الصبح بتوقيت القاهرة، ومقفول على التيست
