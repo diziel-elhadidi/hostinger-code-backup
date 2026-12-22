@@ -57,14 +57,16 @@ const call = (url) => new Promise((resolve) => {
   const a = sup('SP-J'), b = sup('SP-T');
   ok(a.type_trucks === 2, 'المورد اللي عنده «جامبو» متأهل بنوع الشاحنة (٢ عربية)', a.type_trucks);
   ok(b.type_trucks === 0, 'المورد اللي عنده «تريلا» بس مش متأهل للطلب الجامبو', b.type_trucks);
-  ok(j.publishable === 1, 'قايمة النشر فيها مورد واحد بس (المتأهل بالنوع)', j.publishable);
+  ok(j.publishable === 2, 'العدّاد القديم publishable زي ما كان (الموردين اللي عندهم عربيات) — مفيش تغيير في رقم المكتب', j.publishable);
+  ok(j.publishable_typed === 1, 'والرقم المؤهل بالنوع publishable_typed = ١', j.publishable_typed);
   const iA = (j.suppliers || []).findIndex((x) => x.code === 'SP-J');
   const iB = (j.suppliers || []).findIndex((x) => x.code === 'SP-T');
   ok(iA >= 0 && iB >= 0 && iA < iB, 'المتأهل بالنوع بيتقدّم في الترتيب', { iA, iB });
 
   r = await call('/api/quotes/candidates?offer=OF-9N');
   let k = {}; try { k = JSON.parse(r.body); } catch (e) { k = {}; }
-  ok(k.publishable === 2, 'طلب من غير نوع شاحنة: الاتنين متأهلين زي الأول', k.publishable);
+  ok(k.publishable === 2, 'طلب من غير نوع شاحنة: العدّاد القديم ٢', k.publishable);
+  ok(k.publishable_typed === 2, 'وطلب من غير نوع شاحنة: المؤهل بالنوع ٢ كمان (مفيش فلترة)', k.publishable_typed);
 
   console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');
   process.exit(fails ? 1 : 0);
