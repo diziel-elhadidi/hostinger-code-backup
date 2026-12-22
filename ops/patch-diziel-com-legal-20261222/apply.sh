@@ -18,7 +18,7 @@
 set -u
 TARGET="${1:-$HOME/domains/diziel.com/public_html}"
 HERE=$(cd "$(dirname "$0")" && pwd)
-FILES="privacy.html terms.html privacy/en/index.html en/terms/index.html"
+FILES="privacy.html privacy/index.html terms.html privacy/en/index.html en/terms/index.html"
 VAR=""; for a in "$@"; do [ "$a" = "--variant-b" ] && VAR="-b"; done
 
 cd "$TARGET" 2>/dev/null || { echo "FAIL: المجلد مش موجود: $TARGET"; exit 1; }
@@ -30,7 +30,7 @@ echo "الفرع: $(git rev-parse --abbrev-ref HEAD) · HEAD قبل: $(git rev-p
 
 for f in $FILES; do
   [ -f "$f" ] || { echo "FAIL: مش موجود $f"; exit 1; }
-  [ -f "$HERE/files/$f" ] || { echo "FAIL: نسخة الباتش مش موجودة $f"; exit 1; }
+  { [ -f "$HERE/files/$f" ] || [ -f "$HERE/files-b/$f" ]; } || { echo "FAIL: نسخة الباتش مش موجودة $f"; exit 1; }
   mkdir -p "$BK/$(dirname "$f")"
   cp -p "$f" "$BK/$f"
 done
@@ -50,7 +50,9 @@ for f in privacy/en/index.html en/terms/index.html; do
 done
 if ! grep -q 'account-deletion' en/terms/index.html; then echo "FAIL: رابط حذف الحساب مش في الشروط الإنجليزية"; fail=1; fi
 if [ -n "$VAR" ]; then
-  if grep -q '100 019 2313' privacy.html; then echo "FAIL: الرقم الشخصي لسه في privacy.html"; fail=1; fi
+  for f in privacy.html privacy/index.html privacy/en/index.html; do
+    if grep -q -E "100 019 2313|01000192313" "$f"; then echo "FAIL: الرقم الشخصي لسه في $f"; fail=1; fi
+  done
   if ! grep -q 'info@diziel.com' privacy.html; then echo "FAIL: إيميل الشركة مش موجود"; fail=1; fi
 fi
 
