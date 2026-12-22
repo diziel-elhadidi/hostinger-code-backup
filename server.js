@@ -3397,6 +3397,7 @@ const SETTINGS_NOT_SAVED = ['discount_cap', 'maint_intervals', 'equip_kinds', 'e
   if (await require('./creditscore').route({ req, res, url, p, method, u, send, readBody, bad, forbid })) return;   // التقييم الائتماني (بند ٢٤)
   if (await require('./cashproj').route({ req, res, url, p, method, u, send, readBody, bad, forbid })) return;   // التوقعات النقدية (cash projection): ١٢ شهر — إيرادات/التزامات/صافي/رصيد تراكمي
   if (await require('./tax').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
+  if (await require('./exportkit').route({ req, res, url, p, method, u, send, bad, forbid })) return;   // UJ-CORE-03: تصدير موحّد Excel/CSV + الملف الشهري الشامل
   if (await require('./backup').route({ req, res, url, p, method, u, send, forbid })) return;
   if (await require('./rent').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, visibleRow })) return;
   if (await AS.route({ req, res, url, p, method, u, send, nf, bad, forbid, readBody, canSeeFin })) return;   // المساعد الداخلي: بحث / أسئلة جاهزة / دليل خطوات + إجراءات وتقرير وسجل ومصادر (assist2)
