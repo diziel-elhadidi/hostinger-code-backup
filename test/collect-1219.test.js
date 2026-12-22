@@ -40,13 +40,30 @@ ok(/EXT_COLLECT\.guard\(/.test(SRV), 'server.js بينادي guard عند فتح
 ok(/EXT_COLLECT\.guard\(String\(of_\.client/.test(SRV), 'الحارس متنادي على كود العميل نفسه');
 ok(!/blockReason/.test(PORTAL), 'portal.js ما بيستخدمش الـAPI القديم blockReason');
 
+
+// إدخال صف بيغطّي أي عمود NOT NULL مالوش default — عشان يشتغل على المخطط الحقيقي (548 جدول)
+// وعلى مخطط db.js الفاضي (82) اللي فيه جداول بأعمدة أقل.
+const insertRow = (table, values) => {
+  const info = D.db.prepare('PRAGMA table_info("' + table + '")').all();
+  const cols = [], ph = [], vals = [];
+  for (const c of info) {
+    if (Object.prototype.hasOwnProperty.call(values, c.name)) { cols.push(c.name); ph.push('?'); vals.push(values[c.name]); continue; }
+    if (Number(c.notnull) === 1 && (c.dflt_value === null || c.dflt_value === undefined)) {
+      const t = String(c.type || '').toUpperCase();
+      cols.push(c.name); ph.push('?');
+      vals.push(/INT|REAL|NUM/.test(t) ? 0 : (/(_at|date|_on)$/i.test(c.name) ? new Date().toISOString() : ''));
+    }
+  }
+  D.db.prepare('INSERT INTO "' + table + '"(' + cols.join(',') + ') VALUES(' + ph.join(',') + ')').run(...vals);
+};
+
 // تهيئة عميل متأخر في قاعدة التدريب
 let seeded = true;
 try {
   D.db.exec("CREATE TABLE IF NOT EXISTS invoices(invoice_no TEXT, party_code TEXT, party_name TEXT, issue_date TEXT, due_date TEXT, total REAL, status TEXT)");
   D.db.exec("CREATE TABLE IF NOT EXISTS invoice_payments(invoice_no TEXT, amount REAL, voided_at TEXT)");
   const back = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
-  D.db.prepare("INSERT INTO invoices(invoice_no,party_code,party_name,issue_date,due_date,total,status) VALUES(?,?,?,?,?,?,?)").run('INV-T1', 'CD-T1', 'عميل تدريب', back, back, 5000, 'صادرة');
+  insertRow('invoices', { invoice_no: 'INV-T1', party_code: 'CD-T1', party_name: 'عميل تدريب', issue_date: back, due_date: back, total: 5000, status: 'صادرة' });
   D.setSetting('collect', Object.assign({}, C.cfg(), { service_stop_mode: 'block', service_stop_days: 30, service_stop_min_amount: 0 }));
 } catch (e) { seeded = false; ok(false, 'تهيئة عميل متأخر في قاعدة التدريب', String((e && e.message) || e)); }
 if (seeded) {
