@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91783,
+   "ui": 91831,
    "enum": 1
   },
   "counts": {
-   "total": 17349,
+   "total": 17397,
    "error": 2082,
-   "ui": 15154,
+   "ui": 15202,
    "enum": 113
   }
  },
@@ -87002,6 +87002,246 @@
   "ui.91782": {
    "ar": "سحب أرباح الشركاء",
    "en": "Partner profit withdrawals",
+   "src": "ui"
+  },
+  "ui.91783": {
+   "ar": "طلب فك ربط أثناء رحلة جارية",
+   "en": "Unlink request during a running trip",
+   "src": "ui"
+  },
+  "ui.91784": {
+   "ar": "طلب فك ربط",
+   "en": "Unlink request",
+   "src": "ui"
+  },
+  "ui.91785": {
+   "ar": "نقلة جديدة عليك",
+   "en": "A new trip assigned to you",
+   "src": "ui"
+  },
+  "ui.91786": {
+   "ar": "اكتب حمولة الطلب بالطن — الوزن هو الأساس الذي يُحدد عليه السعر.",
+   "en": "Enter the load in tons — the weight is what the price is based on.",
+   "src": "ui"
+  },
+  "ui.91787": {
+   "ar": "تنبيه موقع عربية",
+   "en": "Truck location alert",
+   "src": "ui"
+  },
+  "ui.91788": {
+   "ar": "العربية غير معتمدة من الإدارة",
+   "en": "The truck is not approved by management",
+   "src": "ui"
+  },
+  "ui.91789": {
+   "ar": "السواق غير معتمد من الإدارة",
+   "en": "The driver is not approved by management",
+   "src": "ui"
+  },
+  "ui.91790": {
+   "ar": "الرحلة ملغاة — مفيش إقرار عليها",
+   "en": "The trip is cancelled — nothing can be acknowledged on it",
+   "src": "ui"
+  },
+  "ui.91791": {
+   "ar": "تليفون السائق غير مسجل",
+   "en": "The driver's phone is not registered",
+   "src": "ui"
+  },
+  "ui.91792": {
+   "ar": "هذه هي الجلسة التي أنت عليها. استخدم «خروج» إن أردت إغلاقها.",
+   "en": "This is the session you are on. Use Sign out if you want to close it.",
+   "src": "ui"
+  },
+  "ui.91793": {
+   "ar": "طلب حذف حساب",
+   "en": "Account deletion request",
+   "src": "ui"
+  },
+  "ui.91794": {
+   "ar": "توجد روابط دفع معلقة على هذه البوليصة بكامل المتبقي. أكملها أو انتظر انتهاءها.",
+   "en": "There are pending payment links on this waybill for the full remaining amount. Complete them or wait for them to expire.",
+   "src": "ui"
+  },
+  "ui.91795": {
+   "ar": "تعذر بدء الدفع. حاول بعد قليل.",
+   "en": "Could not start the payment. Please try again shortly.",
+   "src": "ui"
+  },
+  "ui.91796": {
+   "ar": "الموظف مش موجود في فريق مؤسستك",
+   "en": "That employee is not on your organisation's team",
+   "src": "ui"
+  },
+  "ui.91797": {
+   "ar": "الإسناد لفريق المؤسسة بس — صاحب الحساب شايف كل مشاريعه",
+   "en": "Assignment is limited to the organisation's team — the account holder sees all of their projects",
+   "src": "ui"
+  },
+  "ui.91798": {
+   "ar": "العقد لم يُسعّر بعد — انتظر تسعير العمليات",
+   "en": "The contract has not been priced yet — wait for operations pricing",
+   "src": "ui"
+  },
+  "ui.91799": {
+   "ar": "وصف الشاحنة طويل (أقصى 160 حرف).",
+   "en": "The truck description is too long (160 characters maximum).",
+   "src": "ui"
+  },
+  "ui.91800": {
+   "ar": "الوكيل بيسدد فوري أو بعد التفريغ — الآجل للعملاء المعتمدين بس.",
+   "en": "The agent pays cash or after unloading — credit is for approved clients only.",
+   "src": "ui"
+  },
+  "ui.91801": {
+   "ar": "هناك مرفق فارغ. أزله وأرسل مرة أخرى.",
+   "en": "One attachment is empty. Remove it and send again.",
+   "src": "ui"
+  },
+  "ui.91802": {
+   "ar": "طلب محتاج أوراق تفريغ",
+   "en": "Request needs unloading paperwork",
+   "src": "ui"
+  },
+  "ui.91803": {
+   "ar": "طلب نقل جديد من عميل",
+   "en": "New transport request from a client",
+   "src": "ui"
+  },
+  "ui.91804": {
+   "ar": "فُتحت رحلة على هذا الطلب — التعديل يتم من التشغيل.",
+   "en": "A trip has been opened on this request — changes are made by operations.",
+   "src": "ui"
+  },
+  "ui.91805": {
+   "ar": "الطلب اعتمد بالفعل — التعديل يتم من التشغيل.",
+   "en": "The request is already approved — changes are made by operations.",
+   "src": "ui"
+  },
+  "ui.91806": {
+   "ar": "العميل عدّل طلبه",
+   "en": "The client amended their request",
+   "src": "ui"
+  },
+  "ui.91807": {
+   "ar": "هذا الطلب سُعِّر بالفعل أو خرج من مرحلة تأكيد البيانات.",
+   "en": "This request has already been priced or has left the data-confirmation stage.",
+   "src": "ui"
+  },
+  "ui.91808": {
+   "ar": "العميل أكّد بيانات طلبه",
+   "en": "The client confirmed their request details",
+   "src": "ui"
+  },
+  "ui.91809": {
+   "ar": "هذا الطلب لا يوجد له سعر مرسل تؤكده بعد، أو تجاوز مرحلة التسعير.",
+   "en": "This request has no sent price to confirm yet, or it has passed the pricing stage.",
+   "src": "ui"
+  },
+  "ui.91810": {
+   "ar": "لا يوجد سعر مرسل على هذا الطلب بعد.",
+   "en": "No price has been sent on this request yet.",
+   "src": "ui"
+  },
+  "ui.91811": {
+   "ar": "العميل أكّد السعر",
+   "en": "The client confirmed the price",
+   "src": "ui"
+  },
+  "ui.91812": {
+   "ar": "اكتب كود الموافقة",
+   "en": "Enter the approval code",
+   "src": "ui"
+  },
+  "ui.91813": {
+   "ar": "لا توجد عطلة تنتظر موافقتك على هذه الرحلة",
+   "en": "No downtime is waiting for your approval on this trip",
+   "src": "ui"
+  },
+  "ui.91814": {
+   "ar": "مفيش طلب تحويلة مفتوح على الرحلة دي",
+   "en": "No open transfer request on this trip",
+   "src": "ui"
+  },
+  "ui.91815": {
+   "ar": "التسوية معتمدة بالفعل — لا شيء يتطلب موافقتك",
+   "en": "The settlement is already approved — nothing needs your approval",
+   "src": "ui"
+  },
+  "ui.91816": {
+   "ar": "العميل طلب إلغاء بعد الاتفاق",
+   "en": "The client asked to cancel after the agreement",
+   "src": "ui"
+  },
+  "ui.91817": {
+   "ar": "العميل لغى طلبه (خلال فترة السماح)",
+   "en": "The client cancelled their request (within the grace period)",
+   "src": "ui"
+  },
+  "ui.91818": {
+   "ar": "اختار الرحلة الأول عشان البلاغ يتربط بالمرحلة",
+   "en": "Choose the trip first so the report is linked to the stage",
+   "src": "ui"
+  },
+  "ui.91819": {
+   "ar": "المرحلة دي مش من مراحل الشحنة اللي بتشوفها",
+   "en": "This stage is not one of the shipment stages you can see",
+   "src": "ui"
+  },
+  "ui.91820": {
+   "ar": "هناك صورة فارغة. أزلها وأرسل مرة أخرى.",
+   "en": "One photo is empty. Remove it and send again.",
+   "src": "ui"
+  },
+  "ui.91821": {
+   "ar": "بلاغ جديد من",
+   "en": "New report from",
+   "src": "ui"
+  },
+  "ui.91822": {
+   "ar": "عميل رفع إيصال تحويل",
+   "en": "A client uploaded a transfer receipt",
+   "src": "ui"
+  },
+  "ui.91823": {
+   "ar": "اكتب سقفًا شهريًا صحيحًا للعربية (اكتب 0 إن لم ترد سقفًا)",
+   "en": "Enter a valid monthly cap for the truck (enter 0 for no cap)",
+   "src": "ui"
+  },
+  "ui.91824": {
+   "ar": "ج.م أكبر من المتاح على سقف العربية",
+   "en": "EGP is more than what remains on the truck's cap",
+   "src": "ui"
+  },
+  "ui.91825": {
+   "ar": "لا توجد مقطورة مربوطة بهذه العربية",
+   "en": "No trailer is linked to this truck",
+   "src": "ui"
+  },
+  "ui.91826": {
+   "ar": "مسجلة لمورد تاني",
+   "en": "is registered to another supplier",
+   "src": "ui"
+  },
+  "ui.91827": {
+   "ar": "دعوة ربط جديدة",
+   "en": "New linking invitation",
+   "src": "ui"
+  },
+  "ui.91828": {
+   "ar": "يوجد طلب فك مفتوح بالفعل على هذا الربط",
+   "en": "An unlink request is already open on this link",
+   "src": "ui"
+  },
+  "ui.91829": {
+   "ar": "طلب ربطك اتسحب",
+   "en": "Your linking request was withdrawn",
+   "src": "ui"
+  },
+  "ui.91830": {
+   "ar": "طلب الربط اترفض",
+   "en": "The linking request was rejected",
    "src": "ui"
   }
  }
