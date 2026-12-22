@@ -928,7 +928,10 @@ async function route(ctx) {
 
   if (p[0] === 'portal') {
     if (u.role !== ROLE) throw forbid('هذه الصفحة لحسابات الأطراف فقط');
-    if (require('./transportplans').serve(p, method, { u, b: (typeof b !== 'undefined' ? b : null), res, send, bad, nf, forbid, context })) return true;
+    // UJ-PLAN-1 (2026-12-22): الجسم ماكانش بيتبعت للموزّع أصلًا (b مش معرّف في route) — فأي POST/PUT للخطط
+    // كان بيوصل بـ b=null وبيرجع 400 «اكتب المسار». بنقرا الجسم هنا ونمرّره.
+    { const _pb = (method === 'POST' || method === 'PUT' || method === 'DELETE') ? await readBody(req, 13e6) : (typeof b !== 'undefined' ? b : null);
+      if (require('./transportplans').serve(p, method, { u, b: _pb, res, send, bad, nf, forbid, context })) return true; }
     // بند ٤١٤: طلبات تعديل العميل بعد التسعير/التعاقد (reqchange.js) — العميل ينشئ ويقرأ طلباته هو بس
     if (p[1] === 'request-changes' && !p[2]) {
       const RC = require('./reqchange'); const xr = context(u); if (!xr) throw nf('الطرف المرتبط بالحساب غير موجود');
