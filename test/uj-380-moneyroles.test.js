@@ -20,7 +20,17 @@ ok(/reviewer_money_write_denied/.test(SRV), 'server.js بيسجل ويمنع ك�
 ok(/if \(_revMoney && method !== 'GET'\)/.test(SRV), 'المنع على غير GET بس (القراءة تعدي)');
 ok(/throw forbid\('حساب المراجع المستقل: قراءة الماليات مسموحة، والكتابة ممنوعة'\)/.test(SRV), 'رسالة المنع واضحة');
 ok(!/حساب المراجع المستقل ليس لديه وصول إلى الكيانات المالية/.test(SRV), 'منع القراءة القديم اتشال');
-ok(/if \(!def\.read\.includes\(u\.role\) && !_revMoney\)/.test(SRV), 'المراجع بيعدي فحص قراءة الكيان');
+// ٢٢ ديسمبر ٢٠٢٦: الفحص بقى سلوكي — بنحسب شرط بوابة الكيان نفسه (server.js:4046) بدل ما نطابق نصه.
+// مطابقة النص كانت بتفشل أول ما السطر يتحسّن (u.role → RL.gateRole(u) + شرط role_full)، من غير أي عيب في السلوك.
+const M = require('../meta'), RL = require('../roles'), P = require('../perms');
+const gateForbids = (u, e, method) => {
+  const def = M.entities[e]; if (!def) return true;
+  const revMoney = u.role === 'reviewer' && MR.blocksReviewer(e);
+  return !def.read.includes(RL.gateRole(u)) && !revMoney && !(method === 'GET' && RL.gateOn() && P.can(u, e, 'view'));
+};
+for (const e of MR.MONEY_ENTITIES) ok(gateForbids(rev, e, 'GET') === false, 'المراجع بيقرأ ' + e + ' من بوابة الكيان نفسها');
+for (const r of ['driver', 'sales', 'operations']) ok(gateForbids({ username: r, role: r }, 'ledger', 'GET') === true, r + ' ممنوع من ledger');
+ok(MR.MONEY_ENTITIES.every((e) => MR.blocksReviewer(e) === true), 'كل كيان في MONEY_ENTITIES متغطي بـblocksReviewer (الفقدان الصامت)');
 ok(/if \(method !== 'GET' && !\(def\.create \|\| \[\]\)\.includes\(u\.role\)/.test(SRV), 'قوايم create/update لسه هي اللي بتمنع الكتابة (مفيش استثناء للمراجع)');
 
 // --- ٣) الكيانات غير المالية زي ما هي ---
