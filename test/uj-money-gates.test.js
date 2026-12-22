@@ -88,7 +88,7 @@ ok(threw, 'assert بيرمي 400 بكود CUSTODY_CAP');
 
 // ---------- ٥) الوصل في السيرفر ----------
 const SRV = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-ok(/if \(e === 'custody' && !existing\) require\('\.\/custodycap'\)\.assert\(out, u\)/.test(SRV), 'server.js: السقف مفروض جوه prepare قبل الحفظ');
+ok(/if \(e === 'custody'\) \{[\s\S]{0,500}?custodycap'\)\.assert\(/.test(SRV), 'server.js: السقف مفروض جوه prepare قبل الحفظ — إنشاء وتعديل (CUSTODY-NO-CAP ٢/٢)');
 
 console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
 process.exit(fail ? 1 : 0);
