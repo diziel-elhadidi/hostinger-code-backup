@@ -94,6 +94,9 @@ function scanTestFile(abs) {
     let mm;
     while ((mm = re.exec(src2))) {
       const k = mod + '.' + mm[1];
+      // ٢٢ ديسمبر ٢٠٢٦: نداء محروس بـ`X.prop ? X.prop() : ...` مابيرميش لو الدالة مش موجودة،
+      // فمش من فئة العيب اللي الماسح بيدوّر عليها (نداء بيفشل بـTypeError). بيتخطى، مش بيتسامح.
+      { const guardRe = new RegExp('\\b' + a.replace(/\$/g, '\\$') + '\\s*\\.\\s*' + mm[1] + '\\s*\\?'); if (guardRe.test(src2)) continue; }
       if (tSeen.has(k)) continue;
       tSeen.add(k);
       let mp = null, resolveOnly = true;
