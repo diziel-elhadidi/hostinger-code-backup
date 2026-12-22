@@ -525,7 +525,6 @@ function isPriced(f) {
     const q = D.db.prepare("SELECT count(*) c FROM supplier_quotes WHERE offer=? AND price IS NOT NULL AND price > 0 AND status NOT IN ('ملغى','اعتذر','غير مختار')").get(f.code);
     if (q && q.c > 0) return true;
   } catch (e) {}
-    if (require('./transportplans').serve(p, method, { u, b: (typeof b !== 'undefined' ? b : null), res, send, bad, nf, forbid, context })) return true;
   return false;
 }
 function requestView(f, perms, c, owner) {
