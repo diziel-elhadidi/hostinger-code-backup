@@ -333,7 +333,10 @@ function openTarget(n) {
 function _notify(userIds, n) {
   let ids = [...new Set((userIds || []).map(Number).filter(Boolean))];
   if (n && n.type) { const tp = String(n.type).slice(0, 20); ids = ids.filter(id => allowed(id, tp)); }   // تفضيلات الإشعارات: نوع مقفول = لا تسجيل ولا push
-  if (!ids.length) return 0; const now = D.now();
+  // 2026-12-22 (قاعدة محمد): الطرف مش محدد = مفيش إرسال، وبنسجّل إنه اتخطى. الإشعار لطرف غلط
+  //   مشكلة أكبر من الإشعار اللي مبيوصلش.
+  if (!ids.length) { try { D.audit('system', 'notify_skipped_no_recipients', 'notifications', String((n && (n.tag || n.kind || n.type)) || '').slice(0, 60), { title: String((n && n.title) || '').slice(0, 80), kind: (n && n.kind) || null, type: (n && n.type) || null, url: String((n && n.url) || '').slice(0, 120) }); } catch (e) { } return 0; }
+  const now = D.now();
   // 2026-12-15 (قرار محمد): كل إشعار عربي + إنجليزي. لو الطلب جاي بـAccept-Language: en بنبعت الإنجليزي في title/body.
   let title = String(n.title || '').slice(0, 90), body = String(n.body || '').slice(0, 220);
   // 2026-12-15 (عيب من شاشة الإشعارات): التنضيف مركزي — مفتاح داخلي يتحوّل نص مفهوم، كود عربية يتحوّل پليت،
