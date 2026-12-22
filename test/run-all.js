@@ -14,7 +14,7 @@ const dir = __dirname;
 const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
 
 // 2026-12-22 (أمر main): قفل تشغيل. القالب ملف واحد مشترك — رانين كاملين في نفس الوقت بيدمّروا بعض.
-const LOCK_PATH = DRILL_ROOT + '/.run-all.lock';
+const LOCK_PATH = '/home/u203575446/domains/test.diziel.app/.run-all.lock'; // مسار ثابت: DRILL_ROOT بيتعرّف بعد البلوك ده
 const LOCK_STALE_MIN = 60;
 function lockPidAlive(pid) { if (!pid) return false; try { process.kill(pid, 0); return true; } catch (e) { return !!(e && e.code === 'EPERM'); } }
 function takeLock() {
