@@ -13,6 +13,7 @@ const tw = read('twoway.js'), app = read('public/app.js'), srv = read('server.js
 
 // ١) الكيان والقواعد
 ok(tw.indexOf('CREATE TABLE IF NOT EXISTS trip_ratings') > 0, 'جدول trip_ratings موجود');
+// PENDING-MSG-ID: رقم رسالة محمد لقرار UJ-TWOWAY-FINAL لسه ما وصلش (main بيبعته).
 // UJ-TWOWAY-FINAL (047fe9c8، قرار ٢٠٢٦-١٢-٢٢): التقييم نهائي بعد الإرسال — نافذة الـ٤٨ ساعة اتشالت
 // والاعتراض طريقه شكوى منفصلة (test/uj-twoway-ratings.test.js بيثبت الـ409).
 // البند UJ-CLIENT-16 نفسه — التقييم موجود وكامل — ما اتغيرش، فالتثبيت اتحوّل للقاعدة الحالية.
