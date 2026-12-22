@@ -84,7 +84,9 @@ const PORT = +process.env.PORT || 3000; const PUB = path.join(__dirname, 'public
 const SECURE = process.env.COOKIE_SECURE !== '0'; const SESSION_DAYS = 30, SESSION_DAYS_KNOWN = 365;   /* 2026-12-21 (قرار محمد عبر main): جهاز جديد ٣٠ يوم · جهاز معروف ٣٦٥ يوم — مفيش خروج تلقائي وهو شغال */   /* 2026-12-12 (main): جهاز معروف = 90 يوم · جهاز جديد = 14 · نفس فحوصات الصلاحية بدون تغيير */
 const NUMT = D.NUM;
 
-class HttpErr extends Error { constructor(code, msg) { super(msg); this.status = code; } }
+class HttpErr extends Error {   // UJ-AUTH-05 (2026-12-22): كانت بتاكل التفاصيل الإضافية (need_verify · pv_locked · need_device_code · need2fa) فالشاشة ما كانتش تعرف تعرض الطلب الصح
+  constructor(code, msg, extra, en) { super(msg); this.status = code; if (extra && typeof extra === 'object') this.extra = extra; if (en) this.en = String(en); }
+}
 const bad = (m) => new HttpErr(400, m), forbid = (m = 'غير مسموح لك بهذه العملية') => new HttpErr(403, m), nf = (m = 'غير موجود') => new HttpErr(404, m);
 // 2026-12-15 (قاعدة محمد عبر main): 404 للوجود، 403 للصلاحية — والرسالة توجيهية: تقول الصلاحية بالاسم والخطوة الجاية
 const PERM_NAMES = {
@@ -1203,6 +1205,11 @@ async function api(req, res, url) {
 async function apiInner(req, res, url) {
   const p = url.pathname.replace(/^\/api\//, '').split('/').filter(Boolean).map(decodeURIComponent); const method = req.method;
   const ip = clientIp(req);
+  // UJ-AUTH-05 (2026-12-22): حاجز التحقق بقى أول حاجة في الموزّع — قبل أي راوت موديول أو شاشة
+  // (كان عند سطر ٢٠٩٠، فموديولات زي التسعير والصرف والصلاحيات كانت بتعدّي قبله). أي راوت حساس جديد محجوز من نفسه.
+  { let _vu = null; try { _vu = getUser(req); } catch (e) { _vu = null; }
+    const _VG0 = require('./guards').verifyGate(_vu, p, method);
+    if (_VG0) throw new HttpErr(403, _VG0.msg, { need_verify: true }); }
   {   // idor-guard: جلسة طرف (بوابة عميل/مورد/سواق/وكيل) ليس لها وصول لبيانات طرف آخر — والكود الموجود في الـURL يُلغى
     let _u = null; try { _u = getUser(req); } catch (e) { _u = null; }
     if (_u && _u.id != null && _u.party && ['portal', 'driver', 'agent'].includes(_u.role)) {

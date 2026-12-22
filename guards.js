@@ -47,12 +47,21 @@ function loginGuard(u, ctx, deps) {
 }
 // 2026-12-21 (قرار محمد عبر main): التحقق لا يمنع الدخول — يمنع العمليات الحساسة بس.
 // «متحقق» = إيميل مؤكد أو موبايل مؤكد. غير كده: تحويل فلوس · صرف مورد · اعتماد/إقفال · تعديل مالي · صلاحيات.
-const VERIFY_SENSITIVE = [
-  ['wallet', ['POST', 'PUT', 'DELETE']], ['payout', ['POST', 'PUT']], ['transfer', ['POST', 'PUT']],
-  ['settle', ['POST', 'PUT']], ['unsettle', ['POST', 'PUT']],   // 2026-12-22: عكس التسوية نفس خطورتها
-  ['approve', ['POST', 'PUT']], ['reject', ['POST', 'PUT']], ['close', ['POST', 'PUT']],
-  ['itperms', ['POST', 'PUT', 'DELETE']], ['users', ['POST', 'PUT', 'DELETE']], ['pricing', ['PUT']],
-];
+// UJ-AUTH-05 (2026-12-22): الحاجز مش على أول مقطع بس. كل فعل حساس بيتطابق في مكانه في المسار
+// (أول مقطع أو آخره: operations/OP-1/settle · ledger/5/approve · expenses/EX-1/pay)، والوحدات
+// الحساسة كلها (caps · itperms · users · pricing · partnergrants) محجوزة لأي كتابة.
+// والحاجز نفسه بيتنادى أول سطر في موزّع /api في server.js، فمفيش راوت جديد بيعدّي بالسهو.
+const VERIFY_SENSITIVE = {   // فعل حساس → الطرق اللي بتغيّر
+  wallet: ['POST', 'PUT', 'DELETE'], payout: ['POST', 'PUT'], transfer: ['POST', 'PUT'],
+  settle: ['POST', 'PUT'], unsettle: ['POST', 'PUT'],   // 2026-12-22: عكس التسوية نفس خطورتها
+  approve: ['POST', 'PUT'], reject: ['POST', 'PUT'], close: ['POST', 'PUT'],
+  pay: ['POST', 'PUT'], refund: ['POST', 'PUT'], writeoff: ['POST', 'PUT'],
+  grant: ['POST', 'PUT', 'DELETE'], revoke: ['POST', 'PUT', 'DELETE'],
+};
+const VERIFY_MODULES = {   // شاشة كل كتابة فيها حساسة
+  caps: ['POST', 'PUT', 'DELETE'], itperms: ['POST', 'PUT', 'DELETE'],
+  users: ['POST', 'PUT', 'DELETE'], pricing: ['PUT'], partnergrants: ['POST', 'PUT', 'DELETE'],
+};
 const VERIFY_MSG = 'لازم تأكيد حسابك الأول (إيميل أو موبايل) قبل العملية دي. افتح «حسابي» واضغط «تأكيد الحساب».';
 function isVerified(u) {
   if (!u) return true;
@@ -60,13 +69,14 @@ function isVerified(u) {
 }
 function verifyGate(u, p, method) {
   if (!u || isVerified(u)) return null;
-  // 2026-12-22 (UJ-AUTH-05): الحارس كان بيقارن p[0] بس، والعمليات الحساسة الحقيقية
-  // بتقع في آخر المسار (POST /api/operations/:code/settle · /api/ledger/:id/approve).
-  // فبقى يطابق أي مقطع في المسار، مش المقطع الأول لوحده.
-  const segs = (p || []).map((x) => String(x == null ? '' : x).toLowerCase());
+  const segs = (p || []).map((x) => String(x == null ? '' : x).trim().toLowerCase()).filter(Boolean);
+  if (!segs.length) return null;
   const m = String(method || '').toUpperCase();
-  const hit = VERIFY_SENSITIVE.find((x) => x[1].includes(m) && (segs[0] === x[0] || segs.includes(x[0])));
+  const first = segs[0], last = segs[segs.length - 1];
+  const act = (k) => Array.isArray(VERIFY_SENSITIVE[k]) && VERIFY_SENSITIVE[k].includes(m);
+  const mod = (k) => Array.isArray(VERIFY_MODULES[k]) && VERIFY_MODULES[k].includes(m);
+  const hit = mod(first) || act(first) || act(last);
   return hit ? { need_verify: true, msg: VERIFY_MSG } : null;
 }
 
-module.exports = { loginGuard, verifyGate, isVerified, VERIFY_MSG, defaultLockdownOn, defaultIsLockOwner };
+module.exports = { loginGuard, verifyGate, isVerified, VERIFY_MSG, VERIFY_SENSITIVE, VERIFY_MODULES, defaultLockdownOn, defaultIsLockOwner };
