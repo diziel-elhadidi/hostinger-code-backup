@@ -678,6 +678,7 @@ NAV.push(['projects', 'المشاريع'], ['keyaccounts', 'كبار العمل�
 NAV.push(['fueladmin', 'إدارة الوقود']);   // 2026-12-20: المشاريع · كبار العملاء · قطع الغيار
 NAV.push(['creditnotes', 'إشعارات الدائن']);
 NAV.push(['depositreceipts', 'إيصالات الديبوزيت']);
+NAV.push(['monitorstatus', 'حالة الخدمة']);
 NAV.push(['docaccess', 'سجل الوصول للمستندات'], ['privacy', 'خصوصية الأطراف'], ['secrets', 'خزنة الأسرار']);
 NAV.push(['payplan', 'خطة سداد النقلات'], ['owneraccounts', 'حسابات الملاك'], ['dueswatch', 'التحصيل المستحق'], ['bulk-orders', 'bulk-orders'], ['client-plans', 'باقات العملاء'], ['fuel-deviation', 'انحراف استهلاك السولار'], ['pallets', 'البالتات'], ['pay-reminders', 'pay-reminders'], ['route-index', 'route-index'], ['tires', 'الإطارات'], ['agentfuel', 'الوكيل والوقود'], ['latepenalty', 'غرامة التأخير'], ['companydocs', 'أرشيف أوراق الشركة'], ['phoneverify', 'تأكيد أرقام السواقين'], ['taxclients', 'الضريبة لكل عميل']);   // خطة السداد · حسابات الملاك · التحصيل المستحق   // 2026-12-20: التلات شاشات كانت في app.js بس
 const HR_ALLOW = { cargotypes: (u) => ['admin', 'executive', 'operations', 'data'].includes(u.role), places: (u) => ['admin', 'executive', 'operations', 'data', 'accountant'].includes(u.role), placeshub: (u) => ['admin', 'executive', 'operations', 'data', 'accountant'].includes(u.role), myhr: (u) => !!(u.hr && u.hr.self), employees: (u) => !!(u.hr && u.hr.team), attendance: (u) => !!(u.hr && u.hr.team), leaves: (u) => !!(u.hr && (u.hr.self || u.hr.approve)), payroll: (u) => !!(u.hr && u.hr.pay) };
@@ -685,7 +686,7 @@ const HR_ALLOW = { cargotypes: (u) => ['admin', 'executive', 'operations', 'data
 function dzSampleBadge(){ return h('span', { class: 'chip dz-sample', style: 'background:#FDE3C8;color:#8a5a00;font-weight:800;margin:0 8px' }, 'بيانات مقترحة — غير حقيقية'); }
 const DZ_SAMPLE_API = { rent_bills: 'rent_bills', expenses: 'expenses', tax: 'tax_payments', supplier_change_requests: 'supplier_change_requests', attendance: 'hr_attendance', leaves: 'hr_leaves', reviews: 'dz_social_links' };
 const DZ_EMPTY_NOTE = ['expenses','rent_bills','interactions','supplier_change_requests','tax','attendance','leaves','partners','reviews','journal','trialbal','income','balancesheet','aging','statement','custody','cashbook','contracts'];
-const NAV_GROUPS = [['', ['dashboard', 'openitems', 'invites', 'depts', 'approvals', 'tasks', 'ratings']], ['المستندات', ['library', 'guide', 'changelog', 'reviews', 'driverdocs', 'faceapprovals', 'companydocs', 'docaccess']], ['التشغيل', ['workorders', 'operations', 'places', 'cargotypes', 'opsboard', 'tracking', 'devicesmap', 'waybills', 'bol', 'noproof', 'shortages', 'incidents', 'capacity', 'sop', 'radar', 'optruck', 'fueladmin', 'fuel-deviation', 'pallets', 'route-index', 'opsagents', 'agentwa', 'phoneverify']], ['المبيعات والعملاء', ['clients', 'leads', 'offers', 'reqchanges', 'tenders', 'contracts', 'opencontracts', 'contractrequests', 'interactions', 'incomplete', 'acquirers', 'growth', 'csdesk', 'bulk-orders', 'client-plans', 'ctrtpl', 'keyaccounts', 'projects', 'creditnotes']], ['العروض والتسعير', ['quotes', 'squotes', 'pricing', 'pricelog', 'intlprices']], ['الملاك والأسطول', ['fleet', 'mapplan', 'suppliers', 'trucks', 'truck-photos', 'truckmaint', 'maintorders', 'license-entry', 'trailers', 'links', 'owner-hub', 'drivers', 'agents', 'agentroom', 'supplier_change_requests', 'tires', 'parts']], ['الحسابات', ['ledger', 'journal', 'bank', 'invoices', 'installments', 'payplan', 'owneraccounts', 'statement', 'aging', 'custody', 'rent_bills', 'expenses', 'pay-reminders', 'depositreceipts']], ['التقارير والضرايب', ['reports', 'kpi', 'collect', 'dueswatch', 'agentfuel', 'latepenalty', 'taxclients', 'trialbal', 'income', 'cashproj', 'balancesheet', 'tax']], ['الموظفين', ['myhr', 'employees', 'attendance', 'leaves', 'payroll', 'team', 'myroom', 'mgrdesk']], ['التسويق', ['features']], ['الحوكمة والشركاء', ['partnerships', 'partnerfinance', 'partnerfund', 'partner_shares', 'partner_meetings', 'governance']], ['الإدارة', ['admin', 'hq', 'decisions', 'users', 'acctdel', 'settings', 'partners', 'security', 'my2fa', 'twofaadmin', 'testcreds', 'apikeys', 'audit', 'actlog', 'itperms', 'privacy', 'secrets']], ['النظام', ['docs', 'workflow', 'devdocs', 'automation', 'sitestats', 'demo', 'toolshub', 'sysdec', 'consistency', 'opslog', 'backup', 'leads-import', 'accounts-import', 'dashapp', 'testsite', 'instinct']]];const NAV_IC = { hq: ['M12 3l9 5v8l-9 5-9-5V8z', 'M3 8l9 5 9-5'], documents: ['M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'], intlprices: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M3 12h18', 'M12 3a14 14 0 0 1 0 18', 'M12 3a14 14 0 0 0 0 18'], sitestats: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M22 20H2'], ratings: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'], dashboard: ['M4 4h7v7H4z', 'M13 4h7v4h-7z', 'M13 10h7v10h-7z', 'M4 13h7v7H4z'], approvals: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M8.5 12.5l2.5 2.5 4.5-5'], tasks: ['M9 6h11', 'M9 12h11', 'M9 18h11', 'M4 6h.01', 'M4 12h.01', 'M4 18h.01'],
+const NAV_GROUPS = [['', ['dashboard', 'openitems', 'invites', 'depts', 'approvals', 'tasks', 'ratings']], ['المستندات', ['library', 'guide', 'changelog', 'reviews', 'driverdocs', 'faceapprovals', 'companydocs', 'docaccess']], ['التشغيل', ['workorders', 'operations', 'places', 'cargotypes', 'opsboard', 'tracking', 'devicesmap', 'waybills', 'bol', 'noproof', 'shortages', 'incidents', 'capacity', 'sop', 'radar', 'optruck', 'fueladmin', 'fuel-deviation', 'pallets', 'route-index', 'opsagents', 'agentwa', 'phoneverify']], ['المبيعات والعملاء', ['clients', 'leads', 'offers', 'reqchanges', 'tenders', 'contracts', 'opencontracts', 'contractrequests', 'interactions', 'incomplete', 'acquirers', 'growth', 'csdesk', 'bulk-orders', 'client-plans', 'ctrtpl', 'keyaccounts', 'projects', 'creditnotes']], ['العروض والتسعير', ['quotes', 'squotes', 'pricing', 'pricelog', 'intlprices']], ['الملاك والأسطول', ['fleet', 'mapplan', 'suppliers', 'trucks', 'truck-photos', 'truckmaint', 'maintorders', 'license-entry', 'trailers', 'links', 'owner-hub', 'drivers', 'agents', 'agentroom', 'supplier_change_requests', 'tires', 'parts']], ['الحسابات', ['ledger', 'journal', 'bank', 'invoices', 'installments', 'payplan', 'owneraccounts', 'statement', 'aging', 'custody', 'rent_bills', 'expenses', 'pay-reminders', 'depositreceipts', 'monitorstatus']], ['التقارير والضرايب', ['reports', 'kpi', 'collect', 'dueswatch', 'agentfuel', 'latepenalty', 'taxclients', 'trialbal', 'income', 'cashproj', 'balancesheet', 'tax']], ['الموظفين', ['myhr', 'employees', 'attendance', 'leaves', 'payroll', 'team', 'myroom', 'mgrdesk']], ['التسويق', ['features']], ['الحوكمة والشركاء', ['partnerships', 'partnerfinance', 'partnerfund', 'partner_shares', 'partner_meetings', 'governance']], ['الإدارة', ['admin', 'hq', 'decisions', 'users', 'acctdel', 'settings', 'partners', 'security', 'my2fa', 'twofaadmin', 'testcreds', 'apikeys', 'audit', 'actlog', 'itperms', 'privacy', 'secrets']], ['النظام', ['docs', 'workflow', 'devdocs', 'automation', 'sitestats', 'demo', 'toolshub', 'sysdec', 'consistency', 'opslog', 'backup', 'leads-import', 'accounts-import', 'dashapp', 'testsite', 'instinct']]];const NAV_IC = { hq: ['M12 3l9 5v8l-9 5-9-5V8z', 'M3 8l9 5 9-5'], documents: ['M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'], intlprices: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M3 12h18', 'M12 3a14 14 0 0 1 0 18', 'M12 3a14 14 0 0 0 0 18'], sitestats: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M22 20H2'], ratings: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'], dashboard: ['M4 4h7v7H4z', 'M13 4h7v4h-7z', 'M13 10h7v10h-7z', 'M4 13h7v7H4z'], approvals: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M8.5 12.5l2.5 2.5 4.5-5'], tasks: ['M9 6h11', 'M9 12h11', 'M9 18h11', 'M4 6h.01', 'M4 12h.01', 'M4 18h.01'],
   offers: ['M6 2h8l4 4v16H6z', 'M14 2v4h4', 'M9 13h6', 'M9 17h6'], squotes: ['M6 2h12v20H6z', 'M9 7h6', 'M9 11h6', 'M9 15h3', 'M14 15h1'], quotes: ['M4 5h16v11H9l-5 4z', 'M8 9h8', 'M8 12.5h5'], pricelog: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M21 20H3'], operations: ['M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M8 17h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6'], tracking: ['M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z', 'M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'],
   pricing: ['M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', 'M8 7h8', 'M8 12h.01', 'M12 12h.01', 'M16 12h.01', 'M8 16h.01', 'M12 16h.01', 'M16 16h.01'], trucks: ['M3 7h11v9H3z', 'M14 10h4l3 3v3h-7z', 'M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', ['bulk-orders', 'bulk-orders'], ['client-plans', 'باقات العملاء'], ['fuel-deviation', 'انحراف استهلاك السولار'], ['pay-reminders', 'pay-reminders'], ['route-index', 'route-index']],  drivers: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M3.5 11c5-2.5 12-2.5 17 0', 'M10.5 14.5 8 20', 'M13.5 14.5 16 20', 'M12 14.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'], supplier_change_requests: ['M7 4 3 8l4 4', 'M3 8h14', 'M17 12l4 4-4 4', 'M21 16H7'], driver_moves: ['M3 12a9 9 0 1 0 3-6.7', 'M3 4v5h5', 'M12 8v4l3 2'],
   parties: ['M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M2 21a7 7 0 0 1 14 0', 'M17 11a3.5 3.5 0 1 0-1-6.8', 'M22 21a6 6 0 0 0-5-5.9'], leads: ['M3 5h18l-7 8v6l-4-2v-4z'], interactions: ['M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z'],
@@ -2650,7 +2651,8 @@ async function route() {
     else if (k === 'bank' && (S.meta.user.finance || S.meta.user.money_boss)) await (parts[1] ? pageBankRecon(main, parts[1]) : pageBank(main));   // المطابقة البنكية
     else if (k === 'invoices' && (S.meta.user.finance || S.meta.user.money_boss)) await pageInvoices(main);
     else if (k === 'creditnotes') await pageCreditNotes(main);   // UJ-CN-01
-    else if (k === 'depositreceipts') await pageDepositReceipts(main);   // UJ-DEPR-01   // وسيلة الدفع وشرط السداد
+    else if (k === 'depositreceipts') await pageDepositReceipts(main);   // UJ-DEPR-01
+    else if (k === 'monitorstatus') await pageMonitorStatus(main);   // UJ-MON-STATUS   // وسيلة الدفع وشرط السداد
     else if (k === 'installments' && (S.meta.user.finance || S.meta.user.money_boss)) await pageInstallments(main);   // #/journal/new[/<id>] = قيد يدوي
     else if (k === 'trialbal' && S.meta.user.finance) await pageTrialBalance(main);
     else if (k === 'income' && S.meta.user.finance) await pageIncome(main);
@@ -4541,6 +4543,60 @@ async function pageNoProof(main) {
 // العقد: GET /api/tax/clients?cur=&from=&to=&party=&format=csv
 //   rows[{party, name, tax_no, docs, total, vat, net, withheld, months[{month,total,vat,net,withheld,docs}]}]
 //   totals{...} · و413 = سقف التصدير مع رسالة من السيرفر (بتتعرض زي ما هي، مش رسالة عامة)
+// ---------- حالة الخدمة (UJ-MON-STATUS) ----------
+// المصدر: GET /api/monitor/status (شكل الرد في test/fixtures/monitor-status-sample.json).
+// ثلاث قواعد: uptime ممكن null → «مش متاح» · degraded رقم مستقل عن uptime (مفيش دمج) ·
+// status + why من السيرفر زي ما هم.
+async function pageMonitorStatus(main) {
+  const MS = window.dzMonitorStatus || null;
+  const head = (extra) => h('div', { class: 'head' }, h('h2', {}, 'حالة الخدمة'), h('span', { class: 'sp' }), extra || null);
+  main.replaceChildren(head(), h('div', { class: 'muted' }, 'جاري التحميل…'));
+  let d = null, err = null;
+  try { d = await api('monitor/status'); } catch (e) { err = e; }
+  if (err) { main.replaceChildren(head(), h('div', { class: 'card err' }, tr((err && err.data && err.data.error) || err.message))); return; }
+  const S2 = MS ? MS.summary(d) : null;
+  const box = h('div', {});
+  const badge = (st) => h('span', { style: 'background:' + st.bg + ';color:' + st.color + ';border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700' }, st.label);
+  if (S2) {
+    box.appendChild(h('div', { class: 'muted', style: 'font-size:12px;margin:0 0 8px' },
+      'الهدف ' + S2.target_text + ' · آخر قراءة ' + String(S2.at || '').slice(0, 16).replace('T', ' ')));
+    box.appendChild(h('div', { class: 'cards' }, S2.windows.map((w) => h('div', { class: 'card' },
+      h('div', { class: 'l', style: 'font-weight:700' }, w.label + ' — ' + w.status.label),
+      h('div', { class: 'n', style: 'font-size:22px;font-weight:800' }, w.uptime_text),
+      h('div', { class: 'l', style: 'font-size:12px' }, 'الجهوزية (الهدف ' + w.target_text + ')'),
+      h('div', { style: 'margin-top:6px;font-size:13px' },
+        h('div', {}, 'توقف: ', h('b', { dir: 'ltr' }, w.down_text), ' · الميزانية: ', h('b', { dir: 'ltr' }, w.budget_text), ' · الفاضل: ', h('b', { dir: 'ltr' }, w.remaining_text)),
+        // الرقمين جنب بعض ومفصولين — مفيش دمج مع الجهوزية
+        h('div', { style: 'margin-top:2px' }, 'متعثرة: ', h('b', { dir: 'ltr' }, w.degraded_text), ' (', h('b', { dir: 'ltr' }, w.degraded_pct_text), ')'),
+        h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, 'تغطية القراءات ' + w.coverage_text + ' · ' + (w.samples || 0) + ' قراءة')),
+      w.why ? h('div', { style: 'margin-top:6px;font-size:12px;color:' + w.status.color + ';font-weight:600' }, w.why) : null,
+      h('div', { style: 'margin-top:6px' }, badge(w.status))))));
+    const inc = S2.incidents;
+    box.appendChild(h('div', { class: 'panel', style: 'margin-top:10px' },
+      h('h4', { style: 'margin:0 0 6px' }, 'الحوادث (آخر ' + inc.days + ' يوم)'),
+      h('div', { style: 'display:grid;gap:4px;font-size:13px' },
+        h('div', {}, 'إجمالي: ', h('b', {}, String(inc.total)), ' · اتحلّت: ', h('b', {}, String(inc.resolved)), ' · مفتوحة: ', h('b', {}, String(inc.open)), inc.open_over_target ? h('span', { style: 'color:#B00020;font-weight:700' }, ' · فوق الهدف: ' + inc.open_over_target) : null),
+        h('div', {}, 'متوسط زمن الحل: ', h('b', { dir: 'ltr' }, inc.mttr_text), ' · p90: ', h('b', { dir: 'ltr' }, inc.p90_text), ' · الأسوأ: ', h('b', { dir: 'ltr' }, inc.worst_text), ' · الهدف: ', h('b', { dir: 'ltr' }, inc.target_text)),
+        h('div', {}, 'في حدود الهدف: ', h('b', { dir: 'ltr' }, inc.within_target_text)),
+        inc.oldest_open_at ? h('div', { class: 'muted', style: 'font-size:12px' }, 'أقدم حادثة مفتوحة: ' + String(inc.oldest_open_at).slice(0, 16).replace('T', ' ')) : null)));
+    const alTbl = (title, rows, cols, pick) => rows.length ? h('div', { class: 'panel', style: 'margin-top:10px' },
+      h('h4', { style: 'margin:0 0 6px' }, title),
+      h('div', { class: 'tbl' }, h('table', { class: 'mini', style: 'width:100%' },
+        h('thead', {}, h('tr', {}, cols.map((x) => h('th', { style: 'background:#22303d;color:#F2F6FA;font-weight:700;padding:6px 8px' }, x)))),
+        h('tbody', {}, rows.map((a) => h('tr', {}, pick(a).map((v, i) => h('td', { dir: i === 0 ? 'ltr' : 'auto' }, v)))))))) : null;
+    const openTbl = alTbl('تنبيهات مفتوحة', S2.open_alerts, ['من', 'المستوى', 'التنبيه', 'آخر مرة', 'تكرار', 'الطريق'],
+      (a) => [String(a.at || '').slice(0, 16).replace('T', ' '), a.level, a.title, String(a.last_at || a.at || '').slice(0, 16).replace('T', ' '), String(a.repeats), a.via || '—']);
+    if (openTbl) box.appendChild(openTbl);
+    const recTbl = alTbl('آخر التنبيهات', S2.recent_alerts, ['الوقت', 'التنبيه', 'اتبعت', 'تكرار', 'مقفول'],
+      (a) => [String(a.at || '').slice(0, 16).replace('T', ' '), a.title, String(a.sent == null ? '—' : a.sent), String(a.repeats), a.closed_at ? 'أيوه' : 'لأ']);
+    if (recTbl) box.appendChild(recTbl);
+    if (S2.runbook) box.appendChild(h('p', { class: 'muted', style: 'font-size:12px;margin-top:8px' }, 'دليل الحوادث: ', h('span', { dir: 'ltr' }, S2.runbook)));
+  } else {
+    box.appendChild(h('pre', { dir: 'ltr', style: 'font-size:12px;white-space:pre-wrap' }, JSON.stringify(d, null, 1)));
+  }
+  main.replaceChildren(head(), box);
+}
+
 // ---------- إيصالات الديبوزيت (UJ-DEPR-01) ----------
 // العقد (فرع التسعير 182fe3b7): GET /api/deposit-receipts · POST /api/deposit-receipts ·
 // POST /api/deposit-receipts/<code>/void. الإيصال مستند مش حركة فلوس: الشاشة دي مابتكتبش على الدفتر —
