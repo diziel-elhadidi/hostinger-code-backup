@@ -351,7 +351,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       html += '<tr><td dir="ltr" style="text-align:right">' + esc(u.username) + (u.is_owner ? ' <span class="tf-badge tf-rev">مالك</span>' : '') + '</td>'
         + '<td>' + esc(u.name) + '</td><td>' + esc(u.role_name) + '</td>'
         + '<td><span class="tf-badge ' + (u.class === 'mandatory' ? 'tf-off' : 'tf-opt') + '">' + esc(u.class_name) + '</span></td>'
-        + '<td><span class="tf-badge ' + st[1] + '">' + st[0] + '</span>' + (!u.enabled && u.grace_until ? '<div class="tf-muted" style="font-size:12px">لحد ' + esc(u.grace_until) + '</div>' : '') + '</td>'
+        + '<td><span class="tf-badge ' + st[1] + '">' + st[0] + '</span>' + (!u.enabled && u.grace_until ? '<div class="tf-muted" style="font-size:12px">لحد ' + esc(u.grace_until) + '</div>' : '') + (u.login_code_exempt ? '<div class="tf-badge tf-opt" style="margin-top:4px">معفي من كود الدخول</div><div class="tf-muted" style="font-size:12px">' + esc(u.login_code_exempt_reason || 'بدون سبب مسجل') + (u.login_code_exempt_at ? ' — ' + esc(String(u.login_code_exempt_at).slice(0, 10)) : '') + '</div>' : '') + '</td>'
         + '<td class="tf-muted">' + esc(u.last_used_at ? new Date(u.last_used_at).toLocaleDateString(dzLoc()) : '—') + '</td>'
         + '<td>' + (u.enabled ? (u.recovery_left + '/8') : '—') + '</td><td class="acts" data-id="' + u.id + '"></td></tr>';
     });
