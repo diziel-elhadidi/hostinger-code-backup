@@ -3428,7 +3428,7 @@ const SETTINGS_NOT_SAVED = [];
     if (['axleload_gate_mode', 'axleweigh_gate_mode', 'credithold_gate_mode'].some(function (k) { return k in b; })) {   // 2026-12-21 (قرار محمد): وضع البوابة من الإعدادات — off افتراضي، مالك/أدمن بس، وكل تغيير متسجل
       if (!(require('./itperms').isOwner(u) || u.role === 'admin')) { try { D.audit(u.username, 'axle_gate_mode_denied', 'settings', 'axle_gate_mode', { role: u.role }); } catch (e) { } throw forbid('وضع بوابة الحمولة للمالك أو الأدمن فقط'); }
       const _WM = require('./warngate');
-      for (const k of ['axleload_gate_mode', 'axleweigh_gate_mode', 'credithold_gate_mode']) {
+      for (const k of ['axleload_gate_mode', 'axleweigh_gate_mode', 'credithold_gate_mode', 'move_pay_gate_mode', 'load_pay_gate_mode', 'payout_gate_mode', 'payplan_gate_mode']   // booleans: twofa_enforce_mode عندها مفرداتها (now/grace/deadline) فمش هنا) {   // ٢٢ ديسمبر: بوابات بتقرا إعداد مكنش مسموح بكتابته = بوابة مطفية في المنتج
         if (!(k in b)) continue;
         const v = String(b[k] == null ? '' : b[k]).trim().toLowerCase();
         if (!_WM.MODES.includes(v)) throw bad('وضع البوابة لازم يكون off أو warn أو block — ومفيش أي حاجة اتغيرت.');
