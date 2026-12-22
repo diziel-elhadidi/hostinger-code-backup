@@ -82,11 +82,14 @@ function grant(by, username, section, days) {
   if (!t || !t.active) return { err: 'لازم حساب شغال' };
   if (isOwner(t)) return { err: 'المالك لديه كل الصلاحيات أصلًا، ولا يحتاج منحة' };
   const _days = Math.max(1, Math.min(365, parseInt(days, 10) || DAYS));
-  const now = Date.now(), exp = now + _days * 24 * 3600 * 1000;
-  const old = D.db.prepare('SELECT id FROM admin_grants WHERE username=? AND section=? AND revoked_at IS NULL AND expires_at > ?').get(t.username, section, now);
+  let now = Date.now(); const exp = now + _days * 24 * 3600 * 1000;
+  // UJ-ORG-8 (2026-12-22): منحتين في نفس المللي ثانية كانوا بيرموا UNIQUE على (username,section,granted_at)
+  try { let bump = 0; while (D.db.prepare('SELECT 1 FROM admin_grants WHERE username=? AND section=? AND granted_at=?').get(t.username, section, now + bump) && bump < 1000) bump++; now += bump; } catch (e) {}
+  const old = D.db.prepare('SELECT id, expires_at FROM admin_grants WHERE username=? AND section=? AND revoked_at IS NULL AND expires_at > ?').get(t.username, section, now);
   if (old) D.db.prepare('UPDATE admin_grants SET revoked_at=?, revoked_by=? WHERE id=?').run(now, by + ' (تجديد)', old.id);
   D.db.prepare('INSERT INTO admin_grants(username, section, granted_by, granted_at, expires_at) VALUES(?,?,?,?,?)').run(t.username, section, by, now, exp);
-  D.audit(by, 'it_grant', 'users', t.username, { section, expires: new Date(exp).toISOString() });
+  // UJ-ORG-8 (2026-12-22): السجل بيسجل «من إيه» — انتهاء المنحة القديمة قبل التجديد
+  D.audit(by, 'it_grant', 'users', t.username, { section, expires: new Date(exp).toISOString(), from: old ? new Date(+old.expires_at).toISOString() : null, to: new Date(exp).toISOString() });
   try { require('./caps').grant({ subject: t.username, cap: 'it:' + section, by: by, until: new Date(exp).toISOString(), note: 'itperms.grant' }); } catch (e) {}
   return { ok: true, expires_at: new Date(exp).toISOString() };
 }

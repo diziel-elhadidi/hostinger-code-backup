@@ -69,9 +69,11 @@ function grant({ subject, cap, by, until, note }) {
   const s = String(subject || '').trim().toLowerCase();
   const c = String(cap || '').trim();
   if (!s || !c) throw new Error('التفويض يحتاج مَن وعلى ماذا');
+  // UJ-ORG-8 (2026-12-22): السجل بيسجل «من إيه» كمان — المنحة القديمة الشغالة قبل السطر الجديد (لازم قبل الإدخال)
+  let _prev = null; try { _prev = D.db.prepare("SELECT granted_at, expires_at FROM caps WHERE subject=? AND cap=? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) ORDER BY id DESC LIMIT 1").get(s, c, nowISO()) || null; } catch (e) { _prev = null; }
   D.db.prepare('INSERT INTO caps(subject,cap,granted_by,granted_at,expires_at,note) VALUES(?,?,?,?,?,?)')
     .run(s, c, by || null, nowISO(), until || null, note || null);
-  try { D.audit(by || 'النظام', 'cap_grant', 'caps', s, { cap: c, until: until || null }); } catch (e) {}
+  try { D.audit(by || 'النظام', 'cap_grant', 'caps', s, { cap: c, until: until || null, from: _prev ? { granted_at: _prev.granted_at, expires_at: _prev.expires_at } : null, to: { granted_at: nowISO(), expires_at: until || null } }); } catch (e) {}
   try { D.bump(); } catch (e) {}
   return true;
 }
