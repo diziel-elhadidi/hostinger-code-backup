@@ -69,11 +69,13 @@ ok(Number(info && info.c) >= 0, '٣) سطر المعلومة credit_over_no_bloc
 // (٤) مفيش طلب موافقة مدير: مفيش استثناء ولا رسالة override
 ok(!(err && /موافقة|استثنائ|المدير/.test(String(err.message || ''))), '٤) مفيش طلب موافقة مدير على الإصدار');
 
-// سلوك البوابة على الطلب/النقلة: creditGate بقى no-op
-const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-const gi = srv.indexOf('function creditGate(');
-const gate = gi >= 0 ? srv.slice(gi, gi + 700) : '';
-ok(/قرار محمد 2026-12-22/.test(gate) && /return;/.test(gate), '٤) creditGate معطّلة بقرار 046 (early return موثّق)');
+// سلوك البوابة على الطلب: credit-gate.check بترجع مسموح دايمًا (٢٢ ديسمبر ٢٠٢٦ — أمر main)
+// كان الفحص ده بيدوّر على نص في الملف ('قرار محمد' + 'return;') وده كان بيعدّي حتى لو المنع شغال.
+// بقى سلوكي: البوابة نفسها على عميل عنده التزامات → مسموح، ومفيش أرقام ائتمان في الرد.
+const CG = require('../credit-gate');
+const g = CG.check('OF-046');
+ok(g && g.ok === true && g.over === false && g.limit === null && g.after === null, '٤) credit-gate.check مسموح من غير أي حساب ائتمان', JSON.stringify(g));
+ok(CG.mode() === 'block' || CG.mode() === 'warn' || CG.mode() === 'off', '٤) البوابة موجودة بس مش بتمنع (mode=' + CG.mode() + ')');
 
 // إعداد السقوف اتشال
 const invSrc = fs.readFileSync(path.join(__dirname, '..', 'invoices.js'), 'utf8');

@@ -6,7 +6,8 @@
 //   ١) حساب معفي (login_code_exempt='1') بيدخل من غير كود دخول
 //   ٢) حساب مش معفي بيطلب كود دخول
 //   ٣) حساب اسمه shot ومش معفي بيطلب كود دخول  ← بيثبت إن الاسم مابقاش بيعمل حاجة
-//   ٤) الترحيل بيكتب الصف لحساب shot الموجود وقت إضافة العمود، ومابيكتبهوش تاني بعد المسح
+//   ٤) ٢٢ ديسمبر ٢٠٢٦ (شرط محمد عبر main): الترحيل مابيكتبش إعفاء لحساب shot خالص —
+//      الإعفاء بقى يدوي بس. الأعمدة التلاتة بتتضاف، ومفيش علامة login_code_exempt_seeded بتتكتب.
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -51,6 +52,9 @@ if (process.env.DZ_LCE_PHASE) {
       .run('shot', 'shot', 'portal', h.salt, h.hash, 'shot@example.com', '01000000001');
     unseed(); D.loginCodeExemptMigrate();   // الترحيل على قاعدة فيها الحساب قبل إضافة العمود
   }
+  if (phase === 'marker') {
+    process.stdout.write('LCE_MARKER ' + JSON.stringify(D.db.prepare("SELECT v FROM settings WHERE k='login_code_exempt_seeded'").get() || null) + '\n');
+  }
   if (phase === 'clear') {
     D.db.prepare("UPDATE users SET login_code_exempt=NULL, login_code_exempt_reason=NULL, login_code_exempt_at=NULL WHERE username='shot'").run();
     D.loginCodeExemptMigrate();             // العلامة موجودة — المفروض مايكتبش الصف تاني
@@ -71,11 +75,12 @@ const runPhase = (phase) => {
   return { code: r.status, row: line ? JSON.parse(line.slice(8)) : null, err: String(r.stderr || '').slice(-400) };
 };
 const seeded = runPhase('seed');
-ok(seeded.code === 0 && seeded.row && seeded.row.login_code_exempt === '1', 'الترحيل كتب الإعفاء لحساب shot الموجود', seeded);
-ok(!!(seeded.row && seeded.row.login_code_exempt_reason), 'السبب مسجّل', seeded.row);
-ok(!!(seeded.row && seeded.row.login_code_exempt_at), 'التاريخ مسجّل', seeded.row);
+ok(seeded.code === 0 && seeded.row && seeded.row.login_code_exempt === null, '٢٢ ديسمبر: الترحيل مابيكتبش إعفاء لحساب shot', seeded);
+ok(!!(seeded.row && !seeded.row.login_code_exempt_reason && !seeded.row.login_code_exempt_at), 'مفيش سبب ولا تاريخ اتحطوا', seeded.row);
+const marker = (() => { const r = spawnSync(process.execPath, [__filename], { cwd: ROOT, env: Object.assign({}, process.env, { DZ_LCE_PHASE: 'marker', DATA_DIR: DIR }), encoding: 'utf8', timeout: 120000 }); const l = String(r.stdout || '').split('\n').find((x) => x.indexOf('LCE_MARKER ') === 0); return l ? JSON.parse(l.slice(11)) : null; })();
+ok(marker === null, 'مفيش علامة login_code_exempt_seeded بتتكتب', marker);
 const cleared = runPhase('clear');
-ok(cleared.code === 0 && cleared.row && cleared.row.login_code_exempt === null, 'بعد مسح الإعفاء الترحيل مابيكتبهوش تاني', cleared);
+ok(cleared.code === 0 && cleared.row && cleared.row.login_code_exempt === null, 'وبعد أي إعادة تشغيل برضه مفيش كتابة', cleared);
 
 // قاعدة نضيفة للاختبار الحقيقي على مسار الدخول
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
