@@ -12,10 +12,12 @@ const LABELS = {
   doc_ok: { ar: 'المستند والبيانات مكتملة', en: 'Document and data complete' }
 };
 
-// الإعداد القديم كان يسمّي الرخصة «ترخيص» — نوحّد الاسم على ما هو مسجل في المرفقات
-const ALIAS = { 'ترخيص': 'رخصة عربية', 'رخصة عربية': 'رخصة عربية', 'رخصة العربية': 'رخصة عربية', 'التأمين': 'التأمين' };
-const DEFAULT_REQUIRED = ['رخصة عربية'];
-const EN_KIND = { 'رخصة عربية': 'Vehicle licence', 'التأمين': 'Insurance' };
+// INFRA-ENFORCE-CONFLICT (2026-12-22): أسماء المستندات ومقارنتها بقت في docs-names.js (وحدة بدون db، بتتختبر لوحدها)
+const NAMES = require('./docs-names');
+const ALIAS = NAMES.ALIAS;
+const DEFAULT_REQUIRED = NAMES.DEFAULT_REQUIRED;
+const canonKind = NAMES.canonKind;
+const missingDocs = NAMES.missingDocs;
 
 function requiredFor(type) {
   let map = {};
@@ -114,4 +116,4 @@ function enforce() {
   try { const S = D.getSettings() || {}; return S.docs_gate_enforce === true; } catch (e) { return false; }
 }
 
-module.exports = { stateOf, stateFrom, loadAll, requiredFor, missingFields, LABELS, FIELDS, DEFAULT_REQUIRED, enforce, expiryOf };
+module.exports = { stateOf, stateFrom, loadAll, requiredFor, missingFields, canonKind, missingDocs, LABELS, FIELDS, DEFAULT_REQUIRED, enforce, expiryOf };

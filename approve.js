@@ -137,8 +137,11 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       }
       if (!partial) Object.assign(patch, { approval: OK, approval_note: null });
       if (e === 'trucks') {   // المستندات المطلوبة حسب نوع المركبة (قابلة للتعديل من الإعدادات)، والافتراضي: الترخيص
-        const map = D.getSettings().vehicle_required_docs || {}; const need = map[r.type] || map['*'] || ['ترخيص'];
-        const have = new Set(D.db.prepare("SELECT DISTINCT kind FROM attachments WHERE entity='trucks' AND ref_code=?").all(r.code).map(x => x.kind)); const miss = need.filter(k => !have.has(k));
+        // INFRA-ENFORCE-CONFLICT: المطلوب والمرفوع بيقارنوا بأسماء موحّدة («ترخيص» = «رخصة عربية»)
+        const DG = require('./docsgate');
+        const need = DG.requiredFor(r.type);
+        const have = D.db.prepare("SELECT DISTINCT kind FROM attachments WHERE entity='trucks' AND ref_code=?").all(r.code).map(x => x.kind);
+        const miss = DG.missingDocs(need, have);
         if (miss.length) throw bad('ارفع مستندات الشاحنة المطلوبة قبل الاعتماد: ' + miss.join('، ') + (r.type ? ` (نوع المركبة: ${r.type})` : ''));
         if (String(r.poa_state || '') === 'مستني توكيل') throw bad('المركبة في انتظار توكيل: الاسم في الرخصة غير مطابق لاسم المالك المسجل، ولا يوجد توكيل مرفوع. ارفع التوكيل أولًا.');
         photoBlock(r, b, u, bad, 'trucks');   // UJ-OWNER-13-4: صور العربية الإجبارية قبل الاعتماد (بمفتاح settings.truck_photos_required)
