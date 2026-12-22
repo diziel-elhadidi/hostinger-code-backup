@@ -14,7 +14,7 @@ Nothing here goes live until (a) an Egyptian-qualified lawyer reviews it and (b)
 
 ### Diziel — Terms and Conditions
 
-El-Shabaka El-Ankaboutia for Land Transport (Spider Network Transportian) | trade name "Diziel" | Version 2 · 17 December 2026 | under legal review
+El-Shabaka El-Ankaboutia for Land Transport (Spider Network Transport) | trade name "Diziel" | Version 2 · 17 December 2026 | under legal review
 
 **1. Parties and definitions**
 "Diziel" is El-Shabaka El-Ankaboutia for Land Transport, operating under the trade name "Diziel". "The Platform" means Diziel's website, its applications and the operational dashboards belonging to it. "The Customer" is the party requesting the carriage of goods. "The Carrier" is the operating party that actually performs the carriage, whether a licensed transport company or a truck owner contracting to perform the carriage. "The Waybill" is the transport document issued from the Platform with a verification number.
