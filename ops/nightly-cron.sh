@@ -15,11 +15,16 @@ export DATA_DIR=$H/domains/dashboard.diziel.app/ops-data
 export APP_ENV=dashboard
 MODE=${1:-run}
 # BACKUP-NOT-OFF-SERVER (٢٢ ديسمبر): النسخة لازم تطلع من السيرفر.
-# الوجهة بيختارها محمد — تتظبط مرة واحدة في بيئة الكرون:
-#   command  : OFFSITE_VIA=command OFFSITE_CMD='rclone copy {file} gdrive:diziel-backups/'
-#   telegram : OFFSITE_VIA=telegram (+ MONITOR_TELEGRAM_TOKEN · MONITOR_CHAT_ID، حد ٤٥ ميجا)
-# من غير وجهة = سطر OFFSITE_NOT_CONFIGURED في اللوج وكود خروج ١ — مش نجاح بالصمت.
-OFFSITE_VIA=${OFFSITE_VIA:-none}
+# الافتراضي: درايف بـrclone — نفس مسار نسخة القاعدة المشفّرة، مش وجهة جديدة.
+#   الوجهة تتغير بمتغير واحد: OFFSITE_DEST (افتراضي gdrive:diziel-backups/)
+#   طريقة تانية لو احتاجت: OFFSITE_VIA=telegram (+ MONITOR_TELEGRAM_TOKEN · MONITOR_CHAT_ID، حد ٤٥ ميجا)
+#   أو أمر كامل: OFFSITE_CMD='scp {file} user@host:/backups/'
+# لو الأمر فشل أو rclone مش متظبط = سطر OFFSITE_CMD_FAILED وكود خروج ١ — مش نجاح بالصمت.
+OFFSITE_DEST=${OFFSITE_DEST:-gdrive:diziel-backups/}
+OFFSITE_VIA=${OFFSITE_VIA:-command}
+# ملاحظة: مينفعش ${OFFSITE_CMD:-...{file}...} — الأقواس في {file} بتقفل التعبير وتقطع الأمر
+if [ -z "${OFFSITE_CMD:-}" ]; then OFFSITE_CMD="rclone copy {file} $OFFSITE_DEST"; fi
+export OFFSITE_VIA OFFSITE_CMD
 cd "$P" || { echo "ERR: مفيش شجرة برود $P"; exit 1; }
 stamp() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
