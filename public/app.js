@@ -9073,15 +9073,16 @@ async function pageAging(main) {
   const tot = d.totals || {};
   const card = (l, v, warn) => h('div', { class: 'card' + (warn ? ' warn' : ''), title: n(v), tabindex: 0 }, h('div', { class: 'n' }, fmtShort(v || 0)), h('div', { class: 'l' }, l));
   const rows = d.rows || [];
-  const cols = [['code', 'الكود'], ['name', 'العميل'], ['sales_name', 'المندوب'], ['b0', '0-30 يوم'], ['b30', '31-60 يوم'], ['b60', '61-90 يوم'], ['b90', 'أكثر من 90'], ['total', 'الإجمالي'], ['fx', 'متأخر بعملات أخرى'], ['credit_limit', 'حد الائتمان']];
+  const cols = [['code', 'الكود'], ['name', 'العميل'], ['sales_name', 'المندوب'], ['b0', '0-30 يوم'], ['b30', '31-60 يوم'], ['b60', '61-90 يوم'], ['b90', 'أكثر من 90'], ['total', 'الإجمالي'], ['inst', 'منه أقساط'], ['fx', 'متأخر بعملات أخرى'], ['credit_limit', 'حد الائتمان']];
   const fxTxt = (r) => (r.fx_overdue || []).map(x => x.overdue.toLocaleString('en-US') + ' ' + x.cur).join('، ');
-  const exp = () => download(`aging-${todayISO()}.csv`, [cols.map(c => c[1]).join(','), ...rows.map(r => cols.map(([k]) => csvEscape(k === 'fx' ? fxTxt(r) : k === 'credit_limit' ? (r[k] || '') : (k === 'code' || k === 'name' || k === 'sales_name' ? r[k] : n(r[k])))).join(','))].join('\n'));
+  const exp = () => download(`aging-${todayISO()}.csv`, [cols.map(c => c[1]).join(','), ...rows.map(r => cols.map(([k]) => csvEscape(k === 'fx' ? fxTxt(r) : k === 'inst' ? (r.installments || 0) : k === 'credit_limit' ? (r[k] || '') : (k === 'code' || k === 'name' || k === 'sales_name' ? r[k] : n(r[k])))).join(','))].join('\n'));
   const body = rows.length
     ? rows.map(r => h('tr', { style: 'cursor:default' },
         h('td', { dir: 'ltr' }, r.code), h('td', {}, r.name), h('td', {}, r.sales_name || ''),
         h('td', { class: 'num' }, n(r.b0)), h('td', { class: 'num' }, n(r.b30)), h('td', { class: 'num' }, n(r.b60)),
         h('td', { class: 'num', style: r.b90 ? 'color:#B00020;font-weight:700' : null }, n(r.b90)),
         h('td', { class: 'num' }, h('b', {}, n(r.total))),
+        h('td', { class: 'num', title: 'أقساط متأخرة من خطط التقسيط', style: r.installments ? 'color:#B00020;font-weight:700' : null }, r.installments ? n(r.installments) + (r.installments_count ? ' (' + fmtNum(r.installments_count) + ' قسط)' : '') : '—'),
         h('td', { class: 'num', style: (r.fx_overdue || []).length ? 'color:#B00020;font-weight:700' : null }, (r.fx_overdue || []).map(x => h('div', {}, x.overdue.toLocaleString('en-US') + ' ' + x.cur))),
         h('td', { class: 'num' }, r.credit_limit ? n(r.credit_limit) : '—'),
         h('td', {}, r.over ? h('span', { class: 'badge', style: 'background:#F8CBAD' }, 'تجاوز الحد') : null),
@@ -9090,7 +9091,7 @@ async function pageAging(main) {
   const tbl = h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, cols.map(c => h('th', {}, c[1])), h('th', {}, ''))), h('tbody', {}, body)));
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'أعمار المديونيات'), h('button', { class: 'btn ghost', onclick: exp }, 'تصدير CSV')),
     h('p', { class: 'muted', style: 'margin-top:-4px' }, `مديونيات العملاء مقسّمة بعمر الفاتورة، بمقاصة الدفعات على أقدم فاتورة. تاريخ التقرير: ${fmtDate(d.today)} — العملة: ${d.currency || BASE_CUR}`),
-    h('div', { class: 'cards' }, card('0-30 يوم', tot.b0), card('31-60 يوم', tot.b30), card('61-90 يوم', tot.b60, tot.b60 > 0), card('أكثر من 90 يوم', tot.b90, tot.b90 > 0), card('إجمالي المديونيات', tot.total)),
+    h('div', { class: 'cards' }, card('0-30 يوم', tot.b0), card('31-60 يوم', tot.b30), card('61-90 يوم', tot.b60, tot.b60 > 0), card('أكثر من 90 يوم', tot.b90, tot.b90 > 0), card('إجمالي المديونيات', tot.total), card('منه أقساط (متأخرة)', tot.installments, (tot.installments || 0) > 0)),
     tbl);
 }
 
