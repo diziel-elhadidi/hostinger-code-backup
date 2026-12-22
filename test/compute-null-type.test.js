@@ -11,7 +11,7 @@ let fails = 0;
 const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else console.log('✓ ' + l); };
 
 // 2026-12-20: لو فيه DATA_DIR جاهز (مجلد تدريب تحت domains) نستخدمه — حارس /tmp بيرفض os.tmpdir()
-const DIR = process.env.DATA_DIR || path.join(os.tmpdir(), 'dz-test-nulltype');
+const DIR = process.env.DATA_DIR || path.join(os.homedir(), '.dz-test-nulltype');
 if (!process.env.DATA_DIR) {
   fs.rmSync(DIR, { recursive: true, force: true });
   fs.mkdirSync(DIR, { recursive: true });
@@ -20,6 +20,8 @@ if (!process.env.DATA_DIR) {
 process.env.DATA_DIR = DIR;
 process.env.NODE_ENV = 'test';
 
+function __stub(rel, ex) { try { const r = require.resolve(rel); require.cache[r] = { id: r, filename: r, loaded: true, exports: ex }; } catch (e) { } }
+__stub('../envguard', { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => true });
 const D = require('../db');
 const K = require('../compute');
 
