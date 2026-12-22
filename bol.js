@@ -931,16 +931,15 @@ function printHtmlRaw(bol, copyKey, opts) {
     <div class="p2head">${esc(bol.bol_no)} · ${esc(C.label)} · تابع لصفحة ١</div>
     ${secs.slice(splitIdx).join('')}
     ${jointSec}
-    <div class="sec"><div class="sec-h">الشروط وبنود الاتفاق · <span dir="ltr" style="font-size:11.5px">${esc(C.agr)}</span></div>
+    <div class="sec terms-sec"><div class="sec-h">الشروط وبنود الاتفاق · <span dir="ltr" style="font-size:11.5px">${esc(C.agr)}</span></div>
       <div class="agree">الاتفاق: <b dir="ltr">${esc(C.agr)}</b> (${copyKey === 'carrier' ? 'الجهة المشغّلة' : 'العميل'}) · وافق عليه: ${esc(opts.agr_by || '—')} · الوقت: ${dtm(opts.agr_at)} · الطريقة: ${esc(opts.agr_method || 'كود على الإيميل')}</div>
       ${s.terms_version_date ? `<div class="agree">سريان الشروط: <b dir="ltr">${esc(s.terms_version_date)}</b> — بند ١٥ (الشروط والأحكام)</div>` : ''}
       ${s.special_terms ? `<div class="agree">شروط خاصة على هذا الطلب: <b>${esc(s.special_terms)}</b></div>` : ''}
       ${s.det_clause ? `<div class="agree">بند العطلة: أيام سماح ${esc(s.det_clause.free_load != null ? s.det_clause.free_load : '—')} (تحميل) / ${esc(s.det_clause.free_unload != null ? s.det_clause.free_unload : '—')} (تعتيق) — بعدها <b dir="ltr">${esc(s.det_clause.rate)}</b> لكل يوم (كسر اليوم بيُحسب يوم كامل)، يتحملها <b>${esc(s.det_clause.bearer || '—')}</b>${s.det_clause.on ? ' — تُحتسب في: ' + esc(s.det_clause.on) : ''}.</div>` : ''}
       ${refLineTxt ? `<div class="refbar" style="border:2px solid ${C.color};border-radius:6px;padding:6px 9px;margin:0 0 9px;font-weight:700;font-size:12.5px">${esc(refLineTxt)}</div>` : ''}
-      <div class="terms">${terms.map((t, i) => `<div class="term"><b>${i + 1}. ${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('')}</div>
-    </div>
+      <div class="terms">${terms.map((t, i) => `<div class="term"><b>${i + 1}. ${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('')}${termsReview().approved ? '' : '<div class="lawyer">نص مبدئي مبني على قرارات المالك (3 ديسمبر)، لازم المحامي يراجعه قبل الاستخدام، والبوليصة ما تتطبعش لعميل قبل مراجعته</div>'}</div>
     <div class="sec"><div class="sec-h">بيانات الوسيط</div><table class="t">${row2('الاسم', 'شركة الشبكة العنكبوتية للنقل البري', 'العلامة التجارية', 'ديزل Diziel')}</table></div>
-    ${termsReview().approved ? '' : '<div class="lawyer">نص مبدئي مبني على قرارات المالك (3 ديسمبر)، لازم المحامي يراجعه قبل الاستخدام، والبوليصة ما تتطبعش لعميل قبل مراجعته</div>'}
+    </div>
     ${footer(2)}
   </div>`;
 
@@ -997,7 +996,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   .term{break-inside:avoid;margin-bottom:.85mm;font-size:8.4px}
   .term b{display:block;margin-bottom:.5mm}
   .term p{color:#333d52;line-height:1.36}
-  .lawyer{margin:.9mm 6mm;background:#FFF3E0;border:1px solid #FFB74D;border-radius:2mm;padding:.8mm;font-size:8.7px;font-weight:600}
+  .lawyer{background:#FFF3E0;border:1px solid #FFB74D;border-radius:2mm;padding:.8mm;font-size:8.7px;font-weight:600;margin-top:.9mm;break-inside:avoid}
   .draft{background:#B00020;color:#fff;border-radius:1mm;padding:.5mm 3mm;font-weight:700;font-size:10px;white-space:nowrap}
   .strip-r{display:flex;gap:3mm;align-items:center}
   .gate{max-width:210mm;margin:4mm auto 0;background:#FFF3E0;border:2px solid #F57C00;border-radius:2mm;padding:3mm 4mm;font-size:12px}
@@ -1013,6 +1012,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     .strip{padding:1.3mm 6mm}
     .head{padding:1.5mm 6mm}
     table.t th,table.t td{padding:.55mm 2mm;font-size:9.2px}
+    .terms-sec{break-inside:auto !important;page-break-inside:auto !important}   /* UJ-BOL-2P: منع الانقسام كان بيدفع بلوك الشروط صفحة كاملة */
     .terms{column-count:2;column-gap:5mm}   /* UJ-BOL-2P: كانت عمود واحد في الطباعة فالشروط لوحدها بتاخد صفحة */
     .term{font-size:8.4px;line-height:1.34;margin-bottom:.85mm}
     .term p{line-height:1.8}

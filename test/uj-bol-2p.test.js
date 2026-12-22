@@ -31,5 +31,12 @@ const p2 = BOL.slice(BOL.indexOf('const page2 ='), BOL.indexOf('const TST_BAR'))
 ok(/\$\{jointSec\}/.test(p2), 'إقرار التضامن لسه في الصفحة ٢');
 ok(p2.indexOf('${secs.slice(splitIdx)') < p2.indexOf('${jointSec}'), 'الأقسام المنقولة قبل إقرار التضامن (ترتيب مقروء)');
 
+// ٥) ملاحظة المحامي جوّه بلوك الشروط (مش بلوك لوحده) — بلوك لوحده كان بيعمل صفحة تالتة شبه فاضية
+const termsDiv = BOL.match(/<div class="terms">([\s\S]*?)<\/div>\s*<\/div>/);
+ok(!!termsDiv && /class="lawyer"/.test(termsDiv[1]), 'ملاحظة المحامي جوّه بلوك الشروط');
+const afterTerms = BOL.slice(BOL.indexOf('<div class="terms">'), BOL.indexOf('const TST_BAR'));
+ok((afterTerms.match(/class="lawyer"/g) || []).length === 1, 'ملاحظة المحامي مش متكررة بره الشروط كمان');
+ok(!/\/\* UJ-BOL-2P/.test(afterTerms), 'مفيش تعليق كود بيتطبع على البوليصة');
+
 console.log('\nuj-bol-2p: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
