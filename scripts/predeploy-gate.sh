@@ -9,6 +9,10 @@
 set -uo pipefail
 export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
 REPO="${REPO:-/home/u203575446/work/src-publish}"
+# 2026-12-22: البوابة أداة نشر مش جزء من التطبيق — منطق القرار والبيزلاين من شجرة البوابة،
+# والكود اللي بيتفحص من $REPO. كده تفحص 74ceb19f من غير ما ملفاتها تدخل الشجرة المنشورة.
+GATE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ORDER_FILE="${ORDER_FILE:-/home/u203575446/private-backups-diziel/approved-orders.txt}"
 TESTROOT="/home/u203575446/domains/test.diziel.app"
 BACKUPS="/home/u203575446/private-backups-diziel"
 DEPLOY=0
@@ -45,6 +49,23 @@ step() {
   if [ "$res" != "PASS" ] && [ "$res" != "SKIP" ]; then tail -12 "$RUN/step.log" | sed 's/^/    /'; fi
 }
 
+# ١ب) سطر الأمر لازم يطابق الكود اللي بيتفحص
+# 2026-12-22 (main): البوابة القديمة كانت بتقرا رقم الأمر بس ومش بتقرا الـsha، فممكن تنشر كوميت
+# غير اللي اتوافق عليه والرقم يبان صح. الشيك ده fail closed وبيوقف قبل السويب (مش بعده).
+CODE_HEAD=$(git -C "$REPO" rev-parse HEAD 2>/dev/null)
+ORDER_RC=0
+ORDER_OUT=$(node "$GATE_ROOT/scripts/gate-baseline.js" --order-check --order-file "$ORDER_FILE" --order "${DEPLOY_ORDER:-}" --code-sha "$CODE_HEAD" 2>&1) || ORDER_RC=$?
+printf '%s\n' "$ORDER_OUT" | sed 's/^/    /'
+if [ $ORDER_RC -ne 0 ]; then
+  NAMES+=("أمر النشر"); RESULTS+=("FAIL"); TIMES+=("0s")
+  printf '%-42s %-14s\n' "أمر النشر" "FAIL"
+  echo
+  echo "النتيجة: ممنوع النشر — سطر الأمر مش مطابق للكود اللي بيتفحص. الكوميت $SHA ما اتنشرش."
+  exit 1
+fi
+NAMES+=("أمر النشر"); RESULTS+=("PASS"); TIMES+=("0s")
+printf '%-42s %-14s\n' "أمر النشر" "PASS"
+
 # ١) بوابة قيم المنطق (i18n-gate + خطوة regression)
 step "i18n-logic-values" 600 node scripts/i18n-logic-values.js
 
@@ -56,9 +77,6 @@ t0=$(date +%s)
 SWEEP_RC=0
 ( cd "$RUN" && timeout 5400 node test/run-all.js ) > "$RUN/step.log" 2>&1 || SWEEP_RC=$?
 grep -E "^(OK|FAIL|SKIP) |✗|✓" "$RUN/step.log" | sed "s/^/    /" || true
-# 2026-12-22: البوابة أداة نشر مش جزء من التطبيق — فبتشغّل منطق القرار والبيزلاين من شجرة البوابة نفسها
-# ($GATE_ROOT)، والكود اللي بيتفحص من $REPO. كده تقدر تفحص 74ceb19f من غير ما ملفاتها تدخل الشجرة المنشورة.
-GATE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PROD_SHA10=$(curl -s --max-time 8 https://dashboard.diziel.app/api/health 2>/dev/null | sed -n 's/.*"sha":"\([0-9a-fA-F]\{7,40\}\)".*/\1/p')
 BASELINE_FILE="${BASELINE_FILE:-$GATE_ROOT/ops/baseline/prod-${PROD_SHA10}.txt}"
 echo "    بوابة: $GATE_ROOT · كود بيتفحص: $REPO · بيزلاين: $BASELINE_FILE (كوميت برود: ${PROD_SHA10:-غير معروف})"

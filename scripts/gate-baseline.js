@@ -118,6 +118,53 @@ function reportLines(r) {
   return lines;
 }
 
+// سطر الأمر في approved-orders.txt: `149|74ceb19f|2026-12-22|ملاحظة`
+function parseOrderLines(text) {
+  const out = [];
+  for (const raw of String(text == null ? '' : text).split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const f = line.split('|');
+    if (f.length < 2) continue;
+    const n = Number(String(f[0]).trim());
+    if (!Number.isInteger(n)) continue;
+    out.push({ order: n, sha: String(f[1] || '').trim(), raw: line });
+  }
+  return out;
+}
+
+// 2026-12-22 (main): البوابة القديمة كانت بتقرا رقم الأمر بس ومش بتقرا الـsha، فممكن تنشر
+// كوميت غير اللي اتوافق عليه والرقم يبان صح. الشيك ده يقفل الثغرة: سطر الأمر لازم يطابق الكود اللي بيتفحص.
+function decideOrder(opts) {
+  const o = opts || {};
+  const res = { ok: false, reason: '', detail: '', order: o.order == null ? null : String(o.order), order_sha: null, code_sha: String(o.codeSha || ''), line: null };
+  if (o.orderText == null) { res.reason = 'order_file_missing'; res.detail = 'ملف الأوامر المعتمدة مش موجود'; return res; }
+  if (o.order == null || String(o.order).trim() === '') { res.reason = 'order_missing'; res.detail = 'DEPLOY_ORDER مش متحدد — مفيش أمر يتطابق معاه'; return res; }
+  const want = Number(String(o.order).trim());
+  if (!Number.isInteger(want)) { res.reason = 'order_missing'; res.detail = 'رقم الأمر مش رقم: ' + o.order; return res; }
+  const lines = parseOrderLines(o.orderText);
+  const hit = lines.find((l) => l.order === want);
+  if (!hit) { res.reason = 'order_not_found'; res.detail = 'أمر-' + want + ' مش في ملف الأوامر المعتمدة'; return res; }
+  res.line = hit.raw; res.order_sha = hit.sha;
+  if (!/^[0-9a-f]{7,40}$/i.test(hit.sha)) { res.reason = 'order_line_bad'; res.detail = 'الخانة التانية في سطر الأمر مش sha: ' + (hit.sha || '(فاضية)'); return res; }
+  if (!res.code_sha) { res.reason = 'no_code_sha'; res.detail = 'مش قادر أقرا كوميت الكود اللي بيتفحص'; return res; }
+  if (!shaMatches(hit.sha, res.code_sha)) {
+    res.reason = 'order_sha_mismatch';
+    res.detail = 'سطر الأمر بيقول ' + hit.sha + ' والكود اللي بيتفحص ' + res.code_sha;
+    return res;
+  }
+  res.ok = true; res.reason = 'pass'; res.detail = 'سطر الأمر مطابق للكود اللي بيتفحص';
+  return res;
+}
+
+function orderReportLines(r) {
+  return [
+    'ORDER line=' + (r.line || '—'),
+    'CODE_HEAD=' + (r.code_sha || '—'),
+    'DECISION ' + (r.ok ? 'PASS' : 'REFUSE') + ' reason=' + r.reason + ' — ' + r.detail,
+  ];
+}
+
 function readMaybe(p) {
   try { return fs.readFileSync(p, 'utf8'); } catch (e) { return null; }
 }
@@ -127,6 +174,16 @@ function main(argv) {
     const i = argv.indexOf('--' + name);
     return i >= 0 ? argv[i + 1] : null;
   };
+  if (argv.includes('--order-check')) {
+    const r = decideOrder({
+      orderText: arg('order-file') ? readMaybe(arg('order-file')) : null,
+      order: arg('order'),
+      codeSha: arg('code-sha'),
+    });
+    if (argv.includes('--json')) console.log(JSON.stringify(r));
+    else for (const l of orderReportLines(r)) console.log(l);
+    process.exit(r.ok ? 0 : 1);
+  }
   const baselinePath = arg('baseline');
   const logPath = arg('log');
   const expectSha = arg('expect-sha');
@@ -140,6 +197,6 @@ function main(argv) {
   process.exit(r.ok ? 0 : 1);
 }
 
-module.exports = { decide, parseBaseline, parseRows, reportLines, shaMatches };
+module.exports = { decide, parseBaseline, parseRows, reportLines, shaMatches, decideOrder, parseOrderLines, orderReportLines };
 
 if (require.main === module) main(process.argv.slice(2));

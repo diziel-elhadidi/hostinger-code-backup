@@ -101,5 +101,38 @@ function logRows(okList, failList, skipList) {
   ok(/DECISION PASS/.test(L), 'سطر القرار صح');
 }
 
+// (٨) مطابقة سطر الأمر مع الكود اللي بيتفحص (2026-12-22: البوابة القديمة كانت بتقرا الرقم بس)
+{
+  const ORD = '# header\n138|e39a42eb|2026-12-22|أمر-138\n149|74ceb19f|2026-12-22|أمر-149\n';
+  const CODE = '74ceb19fc9fbf2295998f17bc0606498854e4b45';
+  const rOk = G.decideOrder({ orderText: ORD, order: '149', codeSha: CODE });
+  ok(rOk.ok === true && rOk.reason === 'pass', 'أمر-149 والكود 74ceb19f → قبول');
+  ok(rOk.order_sha === '74ceb19f', 'استخرج الـsha من الخانة التانية صح');
+
+  const rBad = G.decideOrder({ orderText: ORD, order: '149', codeSha: '6b4d42c057681b32a9c347d40d79e493b8348cb1' });
+  ok(rBad.ok === false && rBad.reason === 'order_sha_mismatch', 'سطر الأمر 74ceb19f والكود 6b4d42c0 → رفض order_sha_mismatch');
+  const L = G.orderReportLines(rBad).join('\n');
+  ok(/ORDER line=149\|74ceb19f/.test(L), 'طبع سطر الأمر');
+  ok(/CODE_HEAD=6b4d42c0/.test(L), 'طبع كوميت الكود');
+
+  const r138 = G.decideOrder({ orderText: ORD, order: '138', codeSha: CODE });
+  ok(r138.ok === false && r138.reason === 'order_sha_mismatch', 'أمر-138 على كود 74ceb19f → رفض');
+
+  const rMissing = G.decideOrder({ orderText: ORD, order: '', codeSha: CODE });
+  ok(rMissing.ok === false && rMissing.reason === 'order_missing', 'مفيش DEPLOY_ORDER → رفض');
+
+  const rNotFound = G.decideOrder({ orderText: ORD, order: '999', codeSha: CODE });
+  ok(rNotFound.ok === false && rNotFound.reason === 'order_not_found', 'أمر مش موجود → رفض');
+
+  const rNoFile = G.decideOrder({ orderText: null, order: '149', codeSha: CODE });
+  ok(rNoFile.ok === false && rNoFile.reason === 'order_file_missing', 'ملف الأوامر مش موجود → رفض');
+
+  const rBadLine = G.decideOrder({ orderText: '149||2026-12-22|x\n', order: '149', codeSha: CODE });
+  ok(rBadLine.ok === false && rBadLine.reason === 'order_line_bad', 'سطر بلا sha → رفض');
+
+  const rNoCode = G.decideOrder({ orderText: ORD, order: '149', codeSha: '' });
+  ok(rNoCode.ok === false && rNoCode.reason === 'no_code_sha', 'مش قادرين نقرا كوميت الكود → رفض');
+}
+
 console.log(fails === 0 ? 'ALL OK' : ('FAILED ' + fails));
 process.exit(fails ? 1 : 0);
