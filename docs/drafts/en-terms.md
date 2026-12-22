@@ -162,6 +162,7 @@ Answer these before the English is finalised. Each is a place where the English 
 ## 7. Before publication (checklist)
 
 - [ ] Lawyer review of REVIEW-1 … REVIEW-12, with the answers to Q1–Q8 folded in.
+- [ ] **Same review, same sitting:** the §2/§10 proposal in `terms-s2-s10-proposed.diff` (Arabic page) — the English §2 and §10 below mirror the *current* Arabic text, so they change with it.
 - [ ] Mohamed approves the final English text.
 - [ ] Remove every `[REVIEW-n]` marker and this whole preamble.
 - [ ] Build the page as `templates/legal/en/terms.html` with the same layout as the Arabic page, add the `/en/terms` route, canonical `https://diziel.com/terms/en/`, and a link between the two language versions.
