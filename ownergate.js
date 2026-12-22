@@ -59,7 +59,7 @@ function checkTruck(code) {
 
 // قايمة العربيات المخالفة للقاعدة — للعرض والمراجعة
 function violationsList(opts) {
-  const A = 'COALESCE(t.is_archived,0)=0' + (opts && opts.include_test ? '' : ' AND COALESCE(t.is_test,0)=0');
+  const A = 'COALESCE(t.is_archived,0)=0' + (opts && opts.include_test ? '' : ' AND CAST(COALESCE(t.is_test,0) AS REAL)=0');
   let rows = [];
   try { rows = D.db.prepare('SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.owner_phone, t.license_owner_name, t.poa_state FROM trucks t WHERE ' + A).all(); } catch (e) { rows = []; }
   const out = [];

@@ -138,9 +138,9 @@ function _limitCheck(opCode) {
   const _ACTIVE = (() => { try {
     const t = String((o && o.truck) || ''); if (!t) return false;
     const cut = require('./dzday').addDays(require('./dzday').today(), -90);
-    const open = D.db.prepare("SELECT 1 FROM operations WHERE truck=? AND COALESCE(is_test,0)=0 AND status NOT IN ('تم التسليم','مقفلة مالياً','ملغاة') LIMIT 1").get(t);
+    const open = D.db.prepare("SELECT 1 FROM operations WHERE truck=? AND CAST(COALESCE(is_test,0) AS REAL)=0 AND status NOT IN ('تم التسليم','مقفلة مالياً','ملغاة') LIMIT 1").get(t);
     if (open) return true;
-    const recent = D.db.prepare("SELECT 1 FROM operations WHERE truck=? AND COALESCE(is_test,0)=0 AND COALESCE(delivery_date,start_date)>=? LIMIT 1").get(t, cut);
+    const recent = D.db.prepare("SELECT 1 FROM operations WHERE truck=? AND CAST(COALESCE(is_test,0) AS REAL)=0 AND COALESCE(delivery_date,start_date)>=? LIMIT 1").get(t, cut);
     return !!recent;
   } catch (e) { return false; } })();
   const t = totals(opCode);

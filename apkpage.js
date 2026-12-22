@@ -39,7 +39,7 @@ function ensure() {
   D.db.exec('CREATE INDEX IF NOT EXISTS idx_app_builds_key ON app_builds(app_key, id DESC)');
   ready = true;
 }
-const all = (key) => { ensure(); return D.db.prepare('SELECT * FROM app_builds WHERE app_key=? AND COALESCE(is_test,0)=0 ORDER BY id DESC').all(String(key)); };
+const all = (key) => { ensure(); return D.db.prepare('SELECT * FROM app_builds WHERE app_key=? AND CAST(COALESCE(is_test,0) AS REAL)=0 ORDER BY id DESC').all(String(key)); };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mb = (n, L) => (Number(n || 0) / 1048576).toFixed(1) + (L === 'ar' ? ' ميجا' : ' MB');
 const day = (s) => { const t = String(s || '').slice(0, 10); return t || '—'; };
