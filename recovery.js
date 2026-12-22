@@ -47,6 +47,24 @@ function generate(userId, ip) {
   return codes;
 }
 
+// ---- الأكواد القديمة: قراءة/فحص/مسح ----
+function legacyList(userId) { try { const row = D.db.prepare('SELECT totp_recovery FROM users WHERE id=?').get(userId); const arr = JSON.parse((row && row.totp_recovery) || '[]'); return Array.isArray(arr) ? arr : []; } catch (e) { return []; } }
+function legacyCount(userId) { return legacyList(userId).length; }
+function legacyHit(userId, cand) {
+  const list = legacyList(userId);
+  if (!cand || cand.length !== 10 || !list.length) return null;
+  const want = crypto.createHash('sha256').update(String(cand)).digest('hex');   // نفس صيغة totp.hashCode (نفس التطبيع)
+  const a = Buffer.from(want);
+  let hit = null;
+  for (const h of list) { const b = Buffer.from(String(h)); if (b.length === a.length && crypto.timingSafeEqual(a, b)) { hit = h; break; } }   // مقارنة ثابتة الزمن
+  return hit ? { hash: hit, left: Math.max(0, list.length - 1) } : null;
+}
+function dropLegacy(userId, hash) {
+  const list = legacyList(userId).filter((h) => String(h) !== String(hash));
+  try { D.db.prepare('UPDATE users SET totp_recovery=? WHERE id=?').run(list.length ? JSON.stringify(list) : null, userId); } catch (e) {}
+  return list.length;
+}
+
 // فحص كود: نجاح = تعليم used_at (الصف يبقى) + تصفير المحاولات؛ فشل = عدّاد، و٣ أخطاء = قفل مؤقت
 function verify(userId, code, ip) {
   const L = lockInfo(userId);
@@ -58,6 +76,12 @@ function verify(userId, code, ip) {
     const a = Buffer.from(hashOf(cand, r.salt)), b = Buffer.from(r.hash);
     if (a.length === b.length && crypto.timingSafeEqual(a, b)) { hit = r; break; }
   }
+  // 2026-12-22 (أمر main): الأكواد القديمة (sha256 بدون ملح في users.totp_recovery) — تفضل مقبولة من نفس
+  // المسار المقفول لحد ما تتستخدم مرة واحدة، وبعدها تتشال من الصف. أي فشل بيتحسب في نفس العدّاد (مفيش مسارين بقفلين).
+  if (!hit) { const lg = legacyHit(userId, cand); if (lg) { dropLegacy(userId, lg.hash); setLock(userId, 0, null);
+    const left = unused(userId);
+    try { D.audit(who(userId), 'recovery_legacy_used', 'users', who(userId), { remaining_legacy: lg.left, remaining: left }); } catch (e) {}
+    return { ok: true, remaining: left, legacy: true }; } }
   if (!hit) {
     const fails = (L.fails || 0) + 1, lock = fails >= MAX_FAIL ? Date.now() + LOCK_MIN * 60000 : null;
     setLock(userId, lock ? 0 : fails, lock);
@@ -71,7 +95,7 @@ function verify(userId, code, ip) {
   return { ok: true, remaining: left };
 }
 
-function status(userId) { const L = lockInfo(userId); return { unused: unused(userId), used: usedCount(userId), locked_until: L.lock_until && L.lock_until > Date.now() ? L.lock_until : null, fails: L.fails || 0 }; }
+function status(userId) { const L = lockInfo(userId); return { unused: unused(userId), used: usedCount(userId), legacy_unused: legacyCount(userId), locked_until: L.lock_until && L.lock_until > Date.now() ? L.lock_until : null, fails: L.fails || 0 }; }
 
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody, bad, forbid, nf, ip } = ctx;
@@ -93,4 +117,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { generate, verify, status, route, N_CODES, MAX_FAIL, LOCK_MIN };
+module.exports = { generate, verify, status, route, legacyCount, legacyList, N_CODES, MAX_FAIL, LOCK_MIN };
