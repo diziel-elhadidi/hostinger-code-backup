@@ -69,11 +69,65 @@ function roleOf(u) {
 }
 
 // الصلاحيات الفعلية: صاحب الحساب كل حاجة، العضو اللي اتمنح له بس.
+// ---- مفاتيح الحساب من دوره (٢٢ ديسمبر ٢٠٢٦، قرار محمد) --------------------
+// القاعدة القديمة: member !== true = كل الصلاحيات. الغياب كان معناه «كل حاجة»،
+// و٢٦١ حساب من ٢٦٢ على برود كانوا شايفين الخمس مفاتيح. دلوقتي: الدور بيحدد، والغياب معناه «مفيش».
+const PRINCIPAL_ROLES = ['owner', 'partner_owner'];
+function isPrincipal(u) {
+  const p = raw(u);
+  if (p.owner === true) return true;
+  return PRINCIPAL_ROLES.includes(String((u && u.role) || ''));
+}
+// null = كل المفاتيح. أي دور مش هنا = مفيش مفاتيح (المنع هو الافتراضي).
+const STAFF_KEYS = {
+  admin: null, executive: null, agent: null,
+  operations: ['request', 'approve_shipment', 'finance_read'],
+  ops_mgr: ['request', 'approve_shipment', 'finance_read'],
+  fleet_mgr: ['request', 'approve_shipment', 'finance_read'],
+  accountant: ['accountant', 'finance_read', 'accounts'],
+  acc_mgr: ['accountant', 'finance_read', 'accounts'],
+  reviewer: ['finance_read', 'accounts'],
+  sales: ['request', 'accounts'],
+  sales_mgr: ['request', 'accounts'],
+  data: ['finance_read', 'accounts'],
+  driver: [],                                          // partyroles.MATRIX.driver: ولا مفتاح من الخمسة
+  applicant: ['request'],
+  seed: [],
+  client: ['request', 'accounts'],
+};
+// دور الطرف المرتبط بالحساب (client/supplier/owner/agent/broker) — من parties.type
+function partyRoleFor(u) {
+  const code = String((u && u.party) || '').trim();
+  if (!code) return null;
+  try {
+    const row = D.db.prepare('SELECT code,name,type,status FROM parties WHERE code=?').get(code) || null;
+    return require('./partyroles').partyRoleOf(row);
+  } catch (e) { return null; }
+}
+// مفاتيح الحساب: صاحب الحساب كل حاجة · حساب بوابة = مصفوفة دوره من partyroles (بتحترم منح المفوَّض)
+// · موظف = مفاتيح دوره من STAFF_KEYS · دور مش معروف أو حساب بوابة بلا طرف = مفيش حاجة.
+// الدور بيسبق users.perms عن قصد: المخزّن مابيوسّعش فوق الدور.
+function keysForAccount(u) {
+  const all = Object.keys(LABELS);
+  if (isPrincipal(u)) return all;
+  const p = raw(u);
+  const role = String((u && u.role) || '');
+  if (role === 'portal') {
+    const pr = partyRoleFor(u);
+    if (!pr) return [];
+    try { const x = require('./partyroles').permsFor(pr, p); return all.filter((k) => x[k] === true); } catch (e) { return []; }
+  }
+  if (Object.prototype.hasOwnProperty.call(STAFF_KEYS, role)) {
+    const set = STAFF_KEYS[role];
+    return set === null ? all : set.slice();
+  }
+  return [];
+}
 function permsOf(u) {
   const p = raw(u);
-  const principal = p.member !== true;
+  const keys = new Set(keysForAccount(u));
   const out = {};
-  for (const k of Object.keys(LABELS)) out[k] = principal ? true : p[k] === true;
+  for (const k of Object.keys(LABELS)) out[k] = keys.has(k);
   out.member = p.member === true;
   out.role = roleOf(u);
   return out;
@@ -152,7 +206,7 @@ function accountRole(x) {
 // الصلاحيات الفعلية للحساب على الطرف ده (الدور الصح + اللي المفوَّض فعّله للعضو)
 function permsForAccount(u, x) {
   // حساب الوكيل/المالك نفسه (مش عضو فريق) = صاحب الحساب: كل الصلاحيات.
-  if (u && u.role && u.role !== 'portal') return permsOf({ perms: '{}' });
+  if (u && u.role && u.role !== 'portal') return permsOf(u);   // ٢٢ ديسمبر ٢٠٢٦: مفاتيح الموظف من دوره مش «كل حاجة»
   const role = accountRole(x);
   try { return require('./partyroles').permsFor(role, raw(u)); } catch (e) { return permsOf(u); }
 }
@@ -183,4 +237,4 @@ function stampRequester(code, x, partyCode, u) {
 // عرض الأدوار للمفوَّض (شاشة الفريق)
 const rolesView = () => ROLES.filter((r) => r !== 'principal').map((r) => ({ key: r, label: ROLE_LABELS[r], perms: ROLE_KEYS[r].map((k) => ({ key: k, label: LABELS[k] })) }));
 
-module.exports = { isReviewerOnly, LABELS, ERR, ROLE_KEYS, ROLES, ROLE_LABELS, raw, isMember, roleOf, permsOf, can, gate, need, normalizePerms, log, auditList, setRole, rolesView, accountRole, permsForAccount, needAccount, stampRequester };
+module.exports = { STAFF_KEYS, keysForAccount, partyRoleFor, isPrincipal, PRINCIPAL_ROLES, isReviewerOnly, LABELS, ERR, ROLE_KEYS, ROLES, ROLE_LABELS, raw, isMember, roleOf, permsOf, can, gate, need, normalizePerms, log, auditList, setRole, rolesView, accountRole, permsForAccount, needAccount, stampRequester };
