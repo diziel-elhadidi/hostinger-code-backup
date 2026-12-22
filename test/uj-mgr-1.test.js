@@ -40,7 +40,14 @@ user('m1-op2', 'operations', { employee: 'M1-E2' });
 user('m1-sales', 'sales', { employee: 'M1-E3' });
 
 const tcol = cols('tasks');
-const task = (code, assignee, status, updated_at, due) => ins('tasks', { code, title: code, status, assignee, updated_at, due, created_at: updated_at });
+// 2026-12-22: closeguard (قرار محمد 2026-12-19) بوابة على مستوى القاعدة — مفيش إقفال بند من غير
+// لقطة شاشة مربوطة بالبند (task_proofs kind=file وامتداد صورة). الفيكستشر كان بيحط «مكتملة» على
+// طول فبقى محجوب بالـtrigger. الحل: دليل مصوّر أول، وبعده البند. مفيش try/catch بيخفي عيب:
+// لو الدليل مااتسجلش، التيست يفشل بصوت عالي.
+const _proof = (code) => D.db.prepare("INSERT INTO task_proofs(task_code,kind,ref,note,by,at,screen_no,button_no) VALUES(?,?,?,?,?,?,?,?)")
+  .run(code, 'file', code + '.png', 'لقطة اختبار', 'test', new Date().toISOString(), '91', '1');
+const _dept = (a) => { const r = D.db.prepare('SELECT role FROM users WHERE employee=?').get(a); return (r && r.role) || 'operations'; };
+const task = (code, assignee, status, updated_at, due) => { if (String(status || '').indexOf('مكتملة') >= 0) _proof(code); return ins('tasks', { code, title: code, status, assignee, updated_at, due, created_at: updated_at , dept: _dept(assignee), verified_at: updated_at }); };
 
 // موظف ١: مهمة خلصت جوه الفترة + مهمة خلصت برّاها + مهمة مفتوحة متأخرة
 task('M1-T1', 'M1-E1', 'مكتملة', '2026-12-10 10:00', '2026-12-09');
