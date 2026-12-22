@@ -40,7 +40,9 @@ function loginGuard(u, ctx, deps) {
     if (oa) return { status: 403, action: 'login_device_other_account', msg: 'الجهاز ده مستخدم بحساب تاني حاليًا. سجّل خروج من الحساب التاني أو كلم مدير النظام.', extra: { other: oa } };
   }
 
-  const blk = PG.loginBlockReason(u) || PT.loginBlockReason(u) || (!u.active ? (OB.loginBlockReason(u) || 'الحساب معطّل. تواصل مع الشركة.') : null);
+  const blkSignup = OB.loginBlockReason(u);
+  const blk = PG.loginBlockReason(u) || PT.loginBlockReason(u) || blkSignup || (!u.active ? 'الحساب معطّل. تواصل مع الشركة.' : null);   // ٢٢ ديسمبر: منع طلب التسجيل المعلّق/المرفوض بيمشي على الحساب النشط كمان (كان جوه شرط !u.active فماكانش بيشتغل)
+  if (blkSignup && u) { try { D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_signup', 'users', String(u.id || ''), { role: u.role, msg: String(blkSignup).slice(0, 120) }); } catch (e) { } }   // ٢٢ ديسمبر: لو حد اتقفل نعرف ليه
   if (blk) return { status: 403, action: null, msg: blk };   // زي الأصل: وقف الشريك/الحساب المعطّل ما كانش بيكتب سطر تدقيق
 
   return og && og.ok ? { status: 0, action: og.action, msg: og.msg || null } : null;
