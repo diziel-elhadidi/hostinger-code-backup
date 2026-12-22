@@ -35,7 +35,7 @@ stub('../compute', {
 });
 
 let T;
-try { T = require(process.env.TAX_JS || '../tax'); } catch (e) { console.log('✗ تحميل tax فشل: ' + e.message); process.exit(1); }
+try { T = require(process.env.TAXCLIENTS_JS || '../taxclients'); } catch (e) { console.log('✗ تحميل tax فشل: ' + e.message); process.exit(1); }
 ok(typeof T.clients === 'function', '٠) clients موجودة (على الكود القديم مش موجودة)');
 if (typeof T.clients !== 'function') { console.log('\nFAILED: ' + fails); process.exit(1); }
 
@@ -60,10 +60,10 @@ if (typeof T.clients !== 'function') { console.log('\nFAILED: ' + fails); proces
   ok(g.count === 1 && g.rows[0].party === 'CL-1' && g.totals.vat === 140, '٢) نوفمبر = ١٤٠ على طرف واحد', JSON.stringify(g.totals)); }
 
 // ٣) فلتر طرف على /api/tax نفسه
-{ const a = T.account(null, 'CL-1');
-  ok(a.party === 'CL-1', '٣) الحساب بيرجّع الطرف المفلتر', String(a.party));
-  ok(a.items.every((x) => x.party === 'CL-1'), '٣) كل الحركات لطرف واحد بس', String(a.items.length));
-  ok(a.totals.vat === 210, '٣) ضريبة الطرف = ٢١٠ مش ٤٢٠', String(a.totals.vat)); }
+// ٣) الفصل: tax.js فضل نسخة release بالظبط، والتقرير الجديد في ملف منفصل (مفيش استبدال لملف موجود وقت الدمج)
+{ const taxSrc = fs.readFileSync(path.join(__dirname, '..', 'tax.js'), 'utf8');
+  ok(!/function clients\(/.test(taxSrc) && !/clientsCsv/.test(taxSrc), '٣) tax.js مافيهوش التقرير الجديد — ملف منفصل');
+  ok(/module\.exports = \{ account, items, rules, route \}/.test(taxSrc), '٣) tax.js لسه بيصدّر account/items/rules/route زي release', (taxSrc.match(/module\.exports.*/) || [''])[0]); }
 
 // ٤) CSV
 { const d = T.clients(null);
@@ -77,17 +77,17 @@ if (typeof T.clients !== 'function') { console.log('\nFAILED: ' + fails); proces
 
 // ٥) السقف والراوت
 { ok(T.MAX_ROWS === 50000, '٥) السقف ٥٠ ألف صف', String(T.MAX_ROWS));
-  const src = fs.readFileSync(process.env.TAX_JS || path.join(__dirname, '..', 'tax.js'), 'utf8');
+  const src = fs.readFileSync(process.env.TAXCLIENTS_JS || path.join(__dirname, '..', 'taxclients.js'), 'utf8');
   ok(/writeHead\(413/.test(src), '٥) فوق السقف بيرجع 413');
-  ok(/p\[1\] === 'clients'/.test(src), '٥) راوت /api/tax/clients موجود');
-  ok(/account\(_q\('cur'\), _q\('party'\)\)/.test(src), '٥) /api/tax بياخد party من الكويري');
+  ok(/p\[0\] !== 'tax-clients'/.test(src), '٥) راوت /api/tax-clients موجود (موديول منفصل عن tax.js)');
+  ok(/clients\(q\('cur'\), \{ from: q\('from'\), to: q\('to'\), party: q\('party'\) \}\)/.test(src), '٥) /api/tax-clients بياخد party/from/to من الكويري');
   ok(/text\/csv/.test(src), '٥) تصدير CSV بـcontent-type صح'); }
 
 // ٦) الراوت: الأدوار والتنسيقات
 const mkCtx = (role, qs) => {
   const forbid = (m) => { const e = new Error(m); e.code = 'FORBID'; throw e; };
   const sent = {}; const res = { writeHead: (s, h) => { sent.status = s; sent.headers = h; }, end: (b) => { sent.body = b; } };
-  return { sent, ctx: { req: {}, res, url: new URL('http://x/api/tax/clients' + (qs || '')), p: ['tax', 'clients'], method: 'GET', u: { role, username: 'u' }, send: (r, s, b) => { sent.status = s; sent.body = b; return true; }, readBody: async () => ({}), forbid, bad: (m) => { const e = new Error(m); e.code = 'BAD'; throw e; }, nf: (m) => { const e = new Error(m); e.code = 'NF'; throw e; } } };
+  return { sent, ctx: { req: {}, res, url: new URL('http://x/api/tax-clients' + (qs || '')), p: ['tax-clients'], method: 'GET', u: { role, username: 'u' }, send: (r, s, b) => { sent.status = s; sent.body = b; return true; }, readBody: async () => ({}), forbid, bad: (m) => { const e = new Error(m); e.code = 'BAD'; throw e; }, nf: (m) => { const e = new Error(m); e.code = 'NF'; throw e; } } };
 };
 (async () => {
   { const { ctx, sent } = mkCtx('accountant'); const r = await T.route(ctx);
