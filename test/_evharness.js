@@ -109,11 +109,7 @@ function boot(tag) {
   function done(extra) {
     try { server.close(); } catch (e) { }
     if (T.fail.length) {
-      // 2026-12-22 (أمر main — قاعدة ١٧٩: التيست لازم يقيس صح): الفشل يتطبع مرة واحدة.
-      // البلوك ده كان بيعيد طباعة كل فشل بـ«✗» تاني بعد ما طُبع سطره وقت الفحص، وrun-all.js
-      // بيعذّ كل «✗» في المخرجات — فكل فشل على الهارنس ده (٦٠ ملف) كان بيتحسب ٢.
-      // التفصيل محفوظ هنا بعلامة «·» عشان العدّ يفضل مرة واحدة والسطر يفضل مقروء.
-      console.log('\nFAIL ' + T.fail.length + '\n' + T.fail.map((f) => '  · ' + f).join('\n'));
+      console.log('\nFAIL ' + T.fail.length + '\n' + T.fail.map((f) => '  ✗ ' + f).join('\n'));
       process.exitCode = 1;
     } else {
       console.log('\nOK ' + (tag || '') + ' — ' + T.pass + ' فحص ناجح' + (extra ? ' · ' + extra : ''));
