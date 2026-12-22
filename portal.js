@@ -1881,8 +1881,8 @@ async function route(ctx) {
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة'); if (!o._det_client_wait) throw bad('لا توجد عطلة تنتظر موافقتك على هذه الرحلة');
         const ok = b.ok === true; const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب الرفض');
         D.tx(() => { D.update('operations', o.code, { det_client: ok ? M.DETC_OK : M.DETC_NO, det_client_by: u.name || u.username, det_client_at: D.now(), det_client_note: ok ? null : note }, u.username); D.audit(u.username, ok ? 'detention_client_ok' : 'detention_client_reject', 'operations', o.code, { amount: o.det_hours_c_amt, currency: o.det_hours_c_cur, note: note || undefined }); });
-        const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff(['operations', 'admin', 'executive']), { title: ok ? 'العميل وافق على العطلة' : 'العميل رفض العطلة', body: `${party.name} ${ok ? 'وافق على' : 'رفض'} عطلة الرحلة ${o.code}${ok ? '' : ': ' + note}.`, url: '/staff/#/operations/' + o.code, tag: 'det-' + o.code }));
-        if (ok) NT.safe(() => NT.notify(NT.party(o.supplier), { title: 'عطلة على رحلتك', body: `اتعتمدت عطلة الرحلة ${o.code} ودخلت حسابك.`, url: '/supplier/#/shipment/' + o.code, tag: 'det-' + o.code }));
+        const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff(['operations', 'admin', 'executive']), { title: ok ? 'العميل وافق على العطلة' : 'العميل رفض العطلة', body: `${party.name} ${ok ? 'وافق على' : 'رفض'} عطلة الرحلة ${o.code}${ok ? '' : ': ' + note}.`, url: '/staff/#/operations/' + o.code, tag: 'det-' + o.code + '-new' }));
+        if (ok) NT.safe(() => NT.notify(NT.party(o.supplier), { title: 'عطلة على رحلتك', body: `اتعتمدت عطلة الرحلة ${o.code} ودخلت حسابك.`, url: '/supplier/#/shipment/' + o.code, tag: 'det-' + o.code + '-trip' }));
         return send(res, 200, { ok: true }), true;
       }
       if (p[1] === 'shipments' && p[2] && p[3] === 'truck' && kind === 'client') {   // العميل يوافق على السيارة والسائق المرشحين لرحلته أو يرفضهم بسبب
