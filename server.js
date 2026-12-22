@@ -4797,6 +4797,18 @@ if (require.main === module) {
   try { require('./schemafix').ensure(D.db); } catch (e) { console.error('[schemafix] ' + (e && e.message)); if (process.env.SCHEMA_GUARD_STRICT === '1') throw e; }
   try { require('./schemaguard').checkAtBoot(D.db); } catch (e) { console.error('[schemaguard] ' + (e && e.message)); if (process.env.SCHEMA_GUARD_STRICT === '1') throw e; }
   server.listen(PORT, () => console.log(`Server on :${PORT}  data=${D.DATA_DIR}`));
+  // UJ-PERF-01 (2026-12-22): تسخين موديولات اللوحة عند الإقلاع.
+  // ليه: أول /api/home بارد كان بيدفع ~9-12 ثانية، وأغلبها تحميل كسول لـ341 موديول جوه الطلب.
+  // LiteSpeed بيعيد تشغيل التطبيق بعد 5 دقايق خمول، فالتكلفة دي كان أول مستخدم بيدفعها.
+  // التسخين بعد listen؛ أي فشل في موديول مش بيوقف التشغيل ومش بيغيّر أي رقم.
+  if (process.env.DZ_NO_MODULE_WARM !== '1') setTimeout(() => {
+    const t0 = Date.now(); const mods = ['compute', 'kpi', 'statements', 'axleload', 'invoices', 'offers', 'operations', 'tasks',
+      'documents', 'health', 'guide', 'capacity', 'csdesk', 'sop', 'collect', 'deficit', 'appapi', 'agent', 'notify',
+      'activity', 'followups', 'moneydocs', 'parties', 'trucks', 'drivers', 'leads', 'ledger', 'expenses', 'employees', 'demo'];
+    let ok = 0; for (const m of mods) { try { require('./' + m); ok++; } catch (e) { } }
+    try { K.computeAll(); } catch (e) { }
+    try { console.log('[warmup] modules ' + ok + '/' + mods.length + ' · computeAll · ' + (Date.now() - t0) + 'ms'); } catch (e) { }
+  }, 1200).unref();
   { let warmV = 0; const warm = () => { try { const v = D.getVersion(); if (v !== warmV) { K.computeAll(); warmV = v; } } catch (e) { /* التسخين اختياري */ } }; setTimeout(zprewarm, 200); setTimeout(warm, 1500).unref(); let lastV = -1, still = 0; setInterval(() => { try { const v = D.getVersion(); if (v !== lastV) { lastV = v; still = 0; return; } if (++still === 1 && v !== warmV) warm(); } catch {} }, 3000).unref(); }   // التسخين بعد ما التشغيل يهدى، ومش كل 5 ثواني أثناء الكتابة
   startBackground();   // تذكيرات النشاطات والأتمتة وبوتات تليجرام (الموردين، المستشار الشخصي، الشات الشخصي) كل دقيقة
   const stop = () => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000); }; process.on('SIGTERM', stop); process.on('SIGINT', stop);
