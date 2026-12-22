@@ -28,8 +28,10 @@ t('dzSafeHtml بيمنع data: و iframe و object (مش بس script)', () => {
   ok(ALLOW.indexOf("'iframe'") === -1 && ALLOW.indexOf("'object'") === -1 && ALLOW.indexOf("'embed'") === -1, 'iframe/object/embed في القايمة البيضاء');
 });
 
-t('QR الجاي من السيرفر بيتنضف قبل الحقن', () => {
-  ok(/qrBox\.innerHTML = dzSafeHtml\(r\.body\.qr/.test(app), 'حقن QR لسه خام');
+t('QR — بقى رسم محلي من otpauth_uri (مفيش حقن خالص)', () => {
+  // UJ-QR-LOCAL: vaultgate بقى بيرجّع otpauth_uri بدل SVG، والشاشة بترسمه على canvas.
+  ok(!/r\.body\.qr/.test(app), 'لسه بيقرا r.body.qr');
+  ok(/dzQR\.draw\(qrBox, r\.body\.otpauth_uri/.test(app), 'مش بيرسم من otpauth_uri');
 });
 
 t('مستندات الماركداون بتتنضف قبل الحقن', () => {
