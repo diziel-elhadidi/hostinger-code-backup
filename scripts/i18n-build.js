@@ -198,6 +198,13 @@ function main() {
       const cur = fs.readFileSync(WEB_CAT_PATH, 'utf8');
       if (cur !== web) { console.error('public/i18n-en.js مش متزامن مع القاموس — شغّل scripts/i18n-build.js'); bad = 1; }
     } catch (e) { console.error('public/i18n-en.js مش موجود'); bad = 1; }
+    // 2026-12-22 (قرار محمد 222136154): --check كمان بيمسك تعارض الكتالوج نفسه،
+    // مش بس عدم تطابق الملفات — عشان البايپلاين يقع بدل ما نص غلط يوصل لايف.
+    const catConf = conflicts.filter((c) => c.scope === 'catalog');
+    if (catConf.length) {
+      console.error('تعارض في الكتالوج: ' + catConf.length + ' نص عربي بترجمتين — أولها ' + catConf[0].id + ' / ' + catConf[0].dup_id);
+      bad = 1;
+    }
     process.exit(bad ? 1 : 0);
   }
 
