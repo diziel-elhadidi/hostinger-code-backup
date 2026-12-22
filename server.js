@@ -796,16 +796,22 @@ function prepare(e, input, u, existing, opts = {}) {
       if (!existing && to !== 'جاري التنفيذ') throw bad('العملية الجديدة تبدأ بحالة (جاري التنفيذ)'); }
     // الطلب الذي بدأه العميل من تطبيقه: يجب أن يوافق العميل على كل سيارة قبل بدء الرحلة. وتغيير السيارة أو السائق يرجعه إلى موافقته.
     const byClient = of_ && of_.source === 'تطبيق';
-    if (!existing && byClient) out.client_ok = full.client_ok = 'بانتظار موافقة العميل';
-    if (existing && existing.client_ok && (full.truck !== existing.truck || full.driver !== existing.driver)) { out.client_ok = full.client_ok = 'بانتظار موافقة العميل'; out.client_ok_at = null; out.client_ok_note = null; }
+    // UJ-DEP-27-1 (2026-12-22): الشرط كان محصور في النقلة الجاية من تطبيق العميل،
+    // فالنقلة العادية كانت بتفضل بدون حالة انتظار والراوت بيرفضها بـ«هذه الرحلة لا تحتاج موافقتك».
+    // دلوقتي: أي نقلة عليها عربية وسواق بتدخل انتظار موافقة العميل.
+    if (!existing && (byClient || (full.truck && full.driver))) out.client_ok = full.client_ok = 'بانتظار موافقة العميل';
+    if (existing && (full.truck !== existing.truck || full.driver !== existing.driver)) { out.client_ok = full.client_ok = 'بانتظار موافقة العميل'; out.client_ok_at = null; out.client_ok_note = null; }   // UJ-DEP-27-1: مش مشروطة بـexisting.client_ok — الفاضي كان بيفضل فاضي للأبد
     // 2026-12-19 (مراجعة أمنية — بند ٢٣): تغيير السواق أو العربية كان بيسيب قبول السواق وموافقة المالك القديمين
     //   على العربية/السواق الجديد. أي تغيير في أي منهما يرجّع الموافقتين لـ«بانتظار»، والعميل كمان.
     if (existing && (String(full.truck || '') !== String(existing.truck || '') || String(full.driver || '') !== String(existing.driver || ''))) {
       out.driver_ok = null; out.driver_ok_at = null; out.driver_ok_by = null; out.driver_ok_note = null;
       out.owner_ok = null; out.owner_ok_at = null; out.owner_ok_by = null; out.owner_ok_note = null;
-      if (existing.client_ok) { out.client_ok = 'بانتظار موافقة العميل'; out.client_ok_at = null; out.client_ok_note = null; }
+      { out.client_ok = 'بانتظار موافقة العميل'; out.client_ok_at = null; out.client_ok_note = null; }   // UJ-DEP-27-1: أي تغيير عربية/سواق يرجّع الطلب للانتظار مهما كانت الحالة
       try { D.audit(u && u.username, 'op_assignment_reset_approvals', 'operations', existing.code, { from_truck: existing.truck || null, to_truck: full.truck || null, from_driver: existing.driver || null, to_driver: full.driver || null }); } catch (e) {}
     }
+    // UJ-DEP-27-1: بعد الحفظ — توليد طلب الموافقة (مسودة، مفيش إرسال آلي).
+    // الإرسال بزرار: POST /api/client-approvals/<id>/send
+    { const _pCA = after; after = (code) => { if (_pCA) _pCA(code); try { require('./clientapprove').afterAssign(code, u); } catch (e) { } }; }
     // إصلاح 2026-12-09: موافقة العميل تمنع بدء الرحلة (تحميل/في الطريق) فقط — بعد تحرك البضاعة لا يمكن قفل البوليصة والتسليم على موافقة ما زالت معلقة
     if (full.client_ok && full.client_ok !== 'موافق' && 'status' in out && existing && out.status !== existing.status && ['تم التحميل', 'في الطريق'].includes(out.status)) throw bad(full.client_ok === 'مرفوض' ? 'العميل رفض السيارة. غيّر السيارة أو السائق وأرسلها لموافقته مرة أخرى.' : 'الرحلة في انتظار موافقة العميل على السيارة ولن تتحرك قبلها.');
     if (full.client_ok === 'مرفوض' && 'status' in out && existing && out.status !== existing.status && out.status === 'تم التسليم') throw bad('العميل رفض السيارة — لا يمكن تأكيد تسليم الرحلة. غيّر السيارة أو السائق وأرسلها لموافقته مرة أخرى.');
@@ -1632,6 +1638,8 @@ async function apiInner(req, res, url) {
   // UJ-BG-01 (2026-12-22): الإغلاق اليومي للمقر. aiclose.js كان **ميت بالكامل** — صفر ذكر هنا،
   // والراوتس اللي مكتوبة في تعليقه (/api/aihq/close/tick و/report) ماكانتش موجودة أصلًا.
   // الجوب بيولّد التقرير وبس (مفيش إيميل)، والإقفال التلقائي للمهام وراء aihq_close_auto_tick (off افتراضيًا).
+  // UJ-DEP-27-1 (2026-12-22): طلبات موافقة العميل على العربية — قراءة + إرسال بزرار
+  if (p[0] === 'client-approvals') { if (await require('./clientapprove').route({ req, res, url, p, method, u: getUser(req), send, forbid, nf })) return; }
   if (p[0] === 'aihq' && p[1] === 'close') { if (await require('./aiclose').route({ req, res, p, method, u: getUser(req), send, forbid, nf })) return; }
   if (await require('./agentwa').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-PRICE-11: رسائل واتساب للوكلاء (تحقق رقم + سقف + مفتاح إيقاف + سجل)
   if (await require('./truckmoney').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-TRUCK-04/05/06: سطور نولون العميل والوكيل والإجمالي والربحية على شاحنة النقلة
