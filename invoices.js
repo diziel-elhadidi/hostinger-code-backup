@@ -481,7 +481,15 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     const _price = (o.client_price != null ? N(o.client_price) : subtotal) + PL.premiumOf(o);   // الوعاء قبل الضريبة = الريت + قسط التأمين
     const _ins = 0;   // قرار محمد ٢١ ديسمبر (نهائي): الوعاء = الريت + القسط، بلا خصم — القسط مدفون في الإجمالي
     // 2026-12-21: نسبة النقلة الخاصة (op_split) لازم تدخل الحساب — كانت بتتجاهل في الفاتورة.
-    const _rv = (() => { try { return require('./tripsplit').resolve(opCode); } catch (e) { return null; } })();
+    // 2026-12-22: كان catch => null => نِسَب النقلة الخاصة بتتجاهل في الفاتورة بالصمت.
+    // لو النقلة عليها نسبة خاصة ومقدرناش نقراها، الفاتورة مش تطلع بنِسَب عامة - خطأ ظاهر.
+    let _rv = null, _rvErr = null;
+    try { _rv = require('./tripsplit').resolve(opCode); } catch (e) { _rvErr = e; }
+    if (_rvErr) {
+      let _hasOv = null; try { _hasOv = require('./tripsplit').overrideOf(opCode); } catch (e2) { _hasOv = null; }
+      if (_hasOv) { const e3 = new Error('نسبة النقلة الخاصة موجودة على النقلة ومقدرناش نقراها - الفاتورة مش هتطلع بنِسَب عامة'); e3.status = 500; e3.code = 'TRIP_SPLIT_UNAVAILABLE'; throw e3; }
+      try { audit(user, 'invoice_trip_split_unavailable', opCode, { err: String((_rvErr && _rvErr.message) || _rvErr).slice(0, 160) }); } catch (e4) {}
+    }
     const _ovp = _rv && _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_pct: _rv.pct.diesel_margin_pct, agent_pct: _rv.pct.agent_commission_pct } : null;
     // سعر المورد بيدخل قاعدة العمولة، والرسوم المارّة (البوليصة الورقية) بتتستبعد منها
     _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null, _ins, _ovp, { passThrough: _pbFee });

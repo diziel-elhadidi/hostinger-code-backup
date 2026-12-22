@@ -196,7 +196,11 @@ function build(opts) {
           if (typeof D.hasTestCol === 'function' && !D.hasTestCol(tb)) return '';
           const al = a || tb;
           return ' AND (' + String(D.TEST_FILTER_SQL || "CAST(ifnull(is_test,'0') AS INTEGER)=0").replace(/\bis_test\b/g, al + '.is_test') + ') ';
-        } catch (e) { return ''; }
+        } catch (e) {
+          // 2026-12-22: كان return '' => التقارير المالية بتشيل الفلتر وتدخل صفوف التيست بالصمت.
+          const err = new Error('فلتر التيست في الدفتر فشل - التقرير مش هيتحسب بصفوف تيست: ' + (e && e.message));
+          err.code = 'JOURNAL_TESTFILTER_FAILED'; err.status = 500; throw err;
+        }
       };
       const _plans = D.db.prepare("SELECT code, party, total, currency, start_date, contract_at, contract_ref FROM debt_plans WHERE status<>'ملغي'" + _nt('debt_plans')).all().map((pl) => Object.assign({}, pl, {
         installments: D.db.prepare('SELECT seq, due_date, amount, paid_amount, paid_at FROM debt_installments WHERE plan=?' + _nt('debt_installments') + ' ORDER BY seq').all(pl.code) }));
@@ -204,7 +208,12 @@ function build(opts) {
       if (_mode === 'invoice_on_contract') { try { _invs = D.db.prepare("SELECT contract_ref, plan, party, kind, total, currency, issued_at, reason FROM debt_invoices WHERE status='صادرة'" + _nt('debt_invoices') + " ORDER BY id ASC").all(); } catch (e2) { _invs = []; } }
       for (const e of installmentEntries(_plans, _mode, { pname, invoices: _invs })) out.push(e);
     }
-  } catch (e) { console.error('installment ledger', e && e.message); }
+  } catch (e) {
+    // 2026-12-22: الـcatch ده كان بياكل أي خطأ جوّه، فحتى الفلتر لما يفشل بيمر بصمت.
+    // أخطاء لنا (اللي معاها code) بتطلع للمستدعي؛ غيرها بيتسجل زي الأول.
+    if (e && e.code) throw e;
+    console.error('installment ledger', e && e.message);
+  }
   // قيود اليومية اليدوية (gl.js): بتتضاف للعرض بس — كل قيد مشتق فوق زي ما هو بالحرف
   try { for (const e of require('./gl').entries({ showTest: opts && opts.showTest })) out.push(e); } catch (e) { console.error('gl.entries', e.message); }
   out.sort((a, b) => (a.date || '').localeCompare(b.date || '') || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || String(a.ref).localeCompare(String(b.ref)));
