@@ -22,7 +22,7 @@ try { L = require(path.join(ROOT, 'legaladdr')); } catch (e) { L = null; }
 ok(L && typeof L.fill === 'function', 'legaladdr.js موجود وبيصدّر fill()');
 if (!L || typeof L.fill !== 'function') { console.log('\n✗ FAILED — مفيش دالة استبدال موحّدة (الحالة القديمة: الملف بيتبعت خام)'); process.exit(1); }
 
-const ADDR = '٦٦ شارع جامعة الدول العربية، الدور العاشر، المهندسين، الجيزة، مصر';
+const ADDR = 'مصر';
 const SAMPLE = '<footer>ديزل — شركة الشبكة العنكبوتية للنقل البري. __ADDR__.</footer>__ADDR_BLOCK_OPEN__<dt>العنوان</dt><dd>__ADDR__</dd>__ADDR_BLOCK_CLOSE__';
 
 const withAddr = L.fill(SAMPLE, ADDR);
@@ -36,7 +36,7 @@ ok(noAddr.indexOf('<dt>العنوان</dt>') === -1, 'من غير عنوان: ب
 ok(noAddr.indexOf('ديزل — شركة الشبكة العنكبوتية للنقل البري.') > 0, 'من غير عنوان: باقي الفوتر زي ما هو');
 
 // ملفات المصدر اللي فيها placeholders: لازم تطلع نضيفة بعد الاستبدال
-const files = ['public/account-deletion.html', 'public/account-deletion-en.html', 'public/terms.html', 'public/privacy.html', 'public/en/privacy.html']
+const files = ['templates/legal/account-deletion.html', 'public/account-deletion-en.html', 'templates/legal/terms.html', 'templates/legal/privacy.html', 'public/en/privacy.html']
   .filter((f) => { try { return rd(f).indexOf('__ADDR__') > 0; } catch (e) { return false; } });
 ok(files.length >= 2, 'فيه ملفات مصدر فيها placeholders (الاختبار بيمسك حاجة حقيقية)', String(files.length));
 for (const f of files) {

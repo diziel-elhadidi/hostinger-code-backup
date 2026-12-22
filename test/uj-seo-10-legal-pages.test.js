@@ -14,7 +14,7 @@ let fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x ? ' — ' + x : '')); } else console.log('✓ ' + l); };
 const read = (p) => { try { return fs.readFileSync(path.join(ROOT, p), 'utf8'); } catch (e) { return ''; } };
 
-for (const [rel, want] of [['public/terms.html', 'https://diziel.com/terms/'], ['public/index.html', 'https://diziel.com/']]) {
+for (const [rel, want] of [['templates/legal/terms.html', 'https://diziel.com/terms/'], ['public/index.html', 'https://diziel.com/']]) {
   const t = read(rel);
   const m = t.match(/<link rel="canonical" href="([^"]+)"/);
   ok(!!m, rel + ': فيه canonical', m && m[1]);
@@ -22,7 +22,7 @@ for (const [rel, want] of [['public/terms.html', 'https://diziel.com/terms/'], [
 }
 
 // الصفحات القانونية التانية لسه عليها canonical على .com (مش .app)
-for (const rel of ['public/privacy.html', 'public/en/privacy.html', 'public/prices.html']) {
+for (const rel of ['templates/legal/privacy.html', 'public/en/privacy.html', 'public/prices.html']) {
   const t = read(rel);
   const m = t.match(/<link rel="canonical" href="([^"]+)"/);
   ok(!m || m[1].indexOf('diziel.com') > 0, rel + ': canonical على .com', m && m[1]);

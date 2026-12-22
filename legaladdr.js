@@ -4,17 +4,27 @@
 // سبب البند: مسار /account-deletion كان بيبعت الملف خام قبل بلوك الاستبدال، فـ__ADDR__
 // ظهر حرفيًا على الصفحة الحية. كل مسار قانوني (terms · privacy · account-deletion · en)
 // لازم يعدّي من هنا.
-//   fill(html, company_address)
+//   fill(html, company_address, company_phone)
 //   - فيه عنوان: العلامات بتتشال والعنوان بيتحط مكان __ADDR__
-//   - مفيش عنوان: بلوك العنوان بيتشال بالكامل، وأي «. __ADDR__.» بتبقى «.» — من غير أثر
+//   - مفيش عنوان: بلوك العنوان بيتشال بالكامل، وأي «. __ADDR__.» بتبقى «.»،
+//     وأي فاصل « · » حوالين __ADDR__ بيتشال (PROD-TERMS-NO-ADDRESS)
 // ============================================================================
-function fill(htm, address) {
-  const s = String(htm == null ? '' : htm);
+function fill(htm, address, phone) {
+  const s0 = String(htm == null ? '' : htm);
+  const ph = String(phone == null ? '' : phone).trim();
+  // PROD-PERSONAL-PHONE (2026-12-22): رقم الشركة من الإعدادات؛ company_phone فاضي للأبد
+  // فبلوك التليفون بيتشال بالكامل (مش بيسيب خانة فاضية ولا فاصل معلّق).
+  const s = ph
+    ? s0.replace(/__PHONE_BLOCK_OPEN__/g, '').replace(/__PHONE_BLOCK_CLOSE__/g, '').replace(/__PHONE__/g, ph)
+    : s0.replace(/__PHONE_BLOCK_OPEN__[\s\S]*?__PHONE_BLOCK_CLOSE__/g, '').replace(/__PHONE__/g, '');
   const addr = String(address == null ? '' : address).trim();
   if (addr) return s.replace(/__ADDR_BLOCK_OPEN__/g, '').replace(/__ADDR_BLOCK_CLOSE__/g, '').replace(/__ADDR__/g, addr);
   return s
     .replace(/__ADDR_BLOCK_OPEN__[\s\S]*?__ADDR_BLOCK_CLOSE__/g, '')
     .replace(/\.\s*__ADDR__\./g, '.')
+    // PROD-TERMS-NO-ADDRESS (2026-12-22): فاصل معلّق « · » حوالين __ADDR__ (فوتر /terms)
+    .replace(/__ADDR__\s*·\s*/g, '')
+    .replace(/\s*·\s*__ADDR__/g, '')
     .replace(/__ADDR__/g, '');
 }
 module.exports = { fill };
