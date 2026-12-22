@@ -10588,8 +10588,16 @@ function stageEventsPanel(row) {
           if (isDep && st.deposit_line) line.appendChild(h('div', { class: 'dz-dep-line' + (c.ok ? '' : ' bad') }, st.deposit_line));
           return line;
         });
+        // UJ-DEP-27: الزرار هو اللي بيظهر — والشروط وراه (كلها: المتحقق والناقص) مش مفرودة على الشاشة
+        const rowsBox = h('div', { style: 'margin-top:8px;display:grid;gap:4px', hidden: true }, rows);
+        const lblShow = st.blocked ? ('اعرض الشروط (' + bTxt + ')') : 'اعرض الشروط (كلها متحققة)';
+        const toggle = h('button', { class: 'btn ghost sm', 'aria-expanded': 'false', onclick: () => {
+          rowsBox.hidden = !rowsBox.hidden;
+          toggle.textContent = rowsBox.hidden ? lblShow : 'اخفِ الشروط';
+          toggle.setAttribute('aria-expanded', rowsBox.hidden ? 'false' : 'true');
+        } }, lblShow);
         return h('div', { class: 'panel', style: 'margin:0 0 10px;padding:12px 14px;line-height:1.75;overflow:visible;border:1px solid ' + (st.blocked ? '#C98A3A' : '#3F9A5F') + ';border-radius:8px' },
-          h('b', { style: 'display:block;font-size:15px;margin:0 0 4px;color:' + (st.blocked ? '#FFB86B' : '#7EE0A1') }, st.blocked ? ('التحرك للتحميل مش متاح — ' + bTxt) : 'النقلة جاهزة للتحرك للتحميل'),
+          h('b', { style: 'display:block;font-size:15px;margin:0 0 6px;color:' + (st.blocked ? '#FFB86B' : '#7EE0A1') }, st.blocked ? ('التحرك للتحميل مش متاح — ' + bTxt) : 'النقلة جاهزة للتحرك للتحميل'),
           // UJ-DEP-27: شريط الاستثناء — السبب والمسؤول والوقت + الشروط اللي اتجاوزت
           st.override_line ? h('div', { class: 'dz-note dz-note-warn' },
             h('div', {}, '⚠ ' + st.override_line),
@@ -10597,9 +10605,9 @@ function stageEventsPanel(row) {
           st.warned_note ? h('div', { class: 'dz-note dz-note-warn' }, '⚠ ' + st.warned_note + (st.gate_since ? ' (البوابة سارية من ' + String(st.gate_since).slice(0, 10) + ' والنقلة أقدم)' : '')) : null,
           st.warn_notice ? h('div', { class: 'dz-note dz-note-warn' }, '⚠ ' + st.warn_notice) : null,
           st.off_notice ? h('div', { class: 'dz-note' }, st.off_notice) : null,
-          h('div', { style: 'margin-top:6px;display:grid;gap:4px' }, rows),
-          h('div', { class: 'dz-acts', style: 'margin-top:8px' }, moveBtn, ovBtn,
+          h('div', { class: 'dz-acts', style: 'margin-top:8px' }, moveBtn, ovBtn, toggle,
             (!st.show_override && st.blocked) ? h('span', { class: 'muted', style: 'font-size:12px' }, st.override_hint || 'الاستثناء من مسؤول مالي') : null),
+          rowsBox,
           msg);
       }
       box.replaceChildren(
