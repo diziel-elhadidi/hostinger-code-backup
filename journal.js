@@ -155,11 +155,35 @@ function list(url, opts) {
   return { currency: cur, currencies: curs, from: from || null, to: to || null, total, shown: rows.length, entries: rows, totals: { debit, credit, balanced: debit === credit }, accounts, groups: [...groups.values()].map(x => Object.assign(x, { balance: round2(x.debit - x.credit) })), kinds: ORDER };
 }
 
+// UJ-LEDGER-TB (2026-12-22): ميزان المراجعة — كل حساب ومدينه ودائنه ورصيده، والفرق بيترجع مكشوف مش مخبي.
+function trialBalance(url, opts) {
+  const sv = (k) => String(url.searchParams.get(k) || '').trim();
+  const from = sv('from'), to = sv('to');
+  const all = build(opts);
+  const curs = [...new Set([K.BASE, ...all.map((e) => e.cur)])]; const cur = curs.includes(sv('cur')) ? sv('cur') : K.BASE;
+  let rows = all.filter((e) => e.cur === cur);
+  if (from) rows = rows.filter((e) => e.date >= from);
+  if (to) rows = rows.filter((e) => e.date <= to);
+  const acc = new Map(); let debit = 0, credit = 0;
+  for (const e of rows) for (const l of e.lines) {
+    debit = round2(debit + N(l.debit)); credit = round2(credit + N(l.credit));
+    const a = acc.get(l.account) || { account: l.account, group: l.group || null, debit: 0, credit: 0 };
+    a.debit = round2(a.debit + N(l.debit)); a.credit = round2(a.credit + N(l.credit)); acc.set(l.account, a);
+  }
+  const list = [...acc.values()].map((a) => ({ account: a.account, group: a.group, debit: a.debit, credit: a.credit, balance: round2(a.debit - a.credit) }))
+    .sort((x, y) => String(x.account).localeCompare(String(y.account)));
+  const diff = round2(debit - credit);
+  return { cur, from: from || null, to: to || null, rows: list, count: list.length, entries: rows.length, total_debit: debit, total_credit: credit, balanced: Math.abs(diff) < 0.01, diff };
+}
 async function route({ res, url, p, method, u, send, forbid }) {
+  if (p[0] === 'ledger' && p[1] === 'trial-balance' && method === 'GET') {
+    if (!M.FINANCE.includes(u.role) && u.role !== 'reviewer') throw forbid('ميزان المراجعة للإدارة والحسابات فقط');
+    return send(res, 200, trialBalance(url, { showTest: u.role === 'admin' && url.searchParams.get('show_test') === '1' })), true;
+  }
   if (p[0] !== 'journal') return false;
   if (!M.FINANCE.includes(u.role) && u.role !== 'reviewer') throw forbid('دفتر اليومية للإدارة والحسابات فقط');
   require('./fintestkey').requireActive(forbid);   // بند 433: على بيئة التيست بس، محتاج مفتاح مؤقت (ساعة) مفعّل
   if (method === 'GET' && !p[1]) return send(res, 200, list(url, { showTest: u.role === 'admin' && (url.searchParams.get('show_test') === '1' || (url.searchParams.get('show_test') == null && (() => { try { const _un2 = String(u.username || '').toLowerCase(); const r2 = D.db.prepare('SELECT on_ FROM demo_pref WHERE username=?').get(_un2); return !!(r2 ? r2.on_ : ['elhadidi', 'admin'].includes(_un2)); } catch (e2) { return false; } })())) })), true;
   return false;
 }
-module.exports = { route, build, list, ACC, KIND , installmentEntries};
+module.exports = { route, build, list, ACC, KIND , installmentEntries, trialBalance};
