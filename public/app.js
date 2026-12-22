@@ -10392,6 +10392,12 @@ function portalOrder(code) {
     req.can_cancel
       ? h('button', { class: 'btn ghost sm', onclick: async () => { const n = await askText('سبب الإلغاء (اختياري):', '', { ok: 'إلغاء الطلب' }); if (n === null) return; try { await api('portal/requests/' + encodeURIComponent(code) + '/cancel', { method: 'POST', body: { reason: n } }); toast('تم إلغاء الطلب'); } catch (e) { fail(e); } portalRoute(); } }, 'إلغاء الطلب' + (req.cancel_left ? ` (متبقي ${req.cancel_left})` : ''))
       : h('a', { class: 'btn wa sm', href: waLink(waNo, `طلب إلغاء الطلب ${code} — ${tripTitle(req)}`), target: '_blank', rel: 'noopener' }, 'اطلب إلغاء على واتساب')) : null;
+  // UJ-SCORE-05-1 (2026-12-22): العميل يشوف نسبة توثيق العربية المسندة له — الراوت كان موجود ومحدش بيناديه
+  if (!PORTAL.docscore && !PORTAL._dsLoading) {
+    PORTAL._dsLoading = true;
+    api('docscore/client').then((d) => { PORTAL.docscore = d || {}; }).catch(() => { PORTAL.docscore = {}; })
+      .then(() => { PORTAL._dsLoading = false; if (String(location.hash || '').indexOf('/order/') >= 0) portalRoute(); });
+  }
   const all = (hm.shipments || []).filter(x => x.offer === code);
   const live = all.filter(x => !x.cancelled);
   const need = Math.max(Number(req.trucks_needed) || 0, live.length);
@@ -10402,9 +10408,21 @@ function portalOrder(code) {
   const bgOf = (x) => x.cancelled ? '#D9D9D9' : !hasTruck(x) ? '#E7E6E6' : x.client_ok === 'موافق' ? '#C6EFCE' : x.client_ok === 'مرفوض' ? '#F8CBAD' : x.can_decide ? '#FFE699' : '#BDD7EE';
   const nOk = live.filter(x => x.client_ok === 'موافق').length, nWait = live.filter(x => x.can_decide).length;
   const row = (l, v) => v == null || v === '' ? null : h('div', {}, h('span', {}, l), v);
+  // نسبة توثيق العربية: بتتحسب من docscore على السيرفر (مستندات + صلاحية) — العميل يشوف نسبته وناقصه بس
+  const dsOf = (x) => { const d = PORTAL.docscore; if (!d) return null; return (d.trucks || []).find(t => String(t.truck) === String(x.truck)) || null; };
+  const dsLine = (x) => {
+    if (!hasTruck(x)) return null;
+    const t = dsOf(x);
+    if (!t) return h('div', { class: 'muted', 'data-ds': '1', style: 'margin-top:6px' }, 'بنحسب نسبة توثيق العربية…');
+    const miss = t.missing || [];
+    return h('div', { class: 'info', 'data-ds': '1', style: 'margin-top:6px' },
+      h('div', {}, h('span', {}, 'نسبة توثيق العربية '), h('b', { style: 'color:' + (t.ready ? '#1E8449' : '#B03A2E') }, fmtNum(t.score) + '٪'), h('span', { class: 'muted' }, t.ready ? ' — جاهزة للتحميل' : ' — ناقصة')),
+      miss.length ? h('div', { class: 'muted' }, 'الناقص: ' + miss.join('، ')) : h('div', { class: 'muted' }, 'كل المستندات المطلوبة موجودة.'));
+  };
   const card = (x) => h('div', { class: 'panel', style: 'margin-bottom:10px' },
     h('div', { class: 'ship-h' }, h('b', {}, hasTruck(x) ? (x.plate || x.truck) : 'شاحنة بدون تعيين'), h('span', { class: 'badge', style: 'background:' + bgOf(x) }, stOf(x)), x.live && x.live.state === 'live' ? h('span', { class: 'badge live' }, 'على الخريطة الآن') : null),
     h('div', { class: 'muted' }, [x.code, x.driver_name, x.truck_type, x.trailer ? 'مقطورة ' + x.trailer : ''].filter(Boolean).join(' • ')),
+    dsLine(x),
     hasTruck(x) ? (accPending(x) ? null : stepper(x, P_STAGES)) : h('div', { class: 'muted' }, 'لم يرشّح التشغيل شاحنة على هذه العملية بعد. بمجرد ترشيح سائق وشاحنة ستراهما هنا وتعتمدهما قبل التحرك.'),
     x.client_ok === 'مرفوض' && x.client_ok_note ? h('div', { class: 'asst-chk warn' }, 'سبب الرفض: ' + x.client_ok_note) : null,
     h('div', { class: 'dz-acts' },
