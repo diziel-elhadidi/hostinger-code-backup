@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95206,
+   "ui": 95292,
    "enum": 1
   },
   "counts": {
@@ -104145,6 +104145,436 @@
   "ui.95205": {
    "ar": "مراحل رحلة (عملية) واحدة بالترتيب الزمني: فتح، تحميل، في الطريق، تسليم، موافقات، مستندات.",
    "en": "The stages of one trip (operation) in chronological order: open, loading, on the way, delivery, approvals, documents.",
+   "src": "ui"
+  },
+  "ui.95206": {
+   "ar": "الطلب ${f.code} ما زال ينتظر موافقة الإدارة",
+   "en": "The request ${f.code} is still waiting for the management's approval",
+   "src": "ui"
+  },
+  "ui.95207": {
+   "ar": "الطلب ${f.code} ${f.status} ولا يقبل عروض أسعار",
+   "en": "The request ${f.code} ${f.status} and does not accept price quotes",
+   "src": "ui"
+  },
+  "ui.95208": {
+   "ar": "التأكيد للعرض المقبول بس",
+   "en": "The confirmation is for the accepted quote only",
+   "src": "ui"
+  },
+  "ui.95209": {
+   "ar": "لقد اعتذرت عن هذا الطلب بالفعل، فلا يمكنك إرسال سعر عليه. تواصل مع الشركة إن أردت الرجوع.",
+   "en": "You have already declined this request, so you cannot send a price on it. Contact the company if you want to come back.",
+   "src": "ui"
+  },
+  "ui.95210": {
+   "ar": "لا سعر مقترح من العميل على هذا العرض.",
+   "en": "No suggested price from the customer on this quote.",
+   "src": "ui"
+  },
+  "ui.95211": {
+   "ar": "مهلة الإلغاء (${cancelMinutes()} دقيقة بعد القبول) انتهت. العرض بقى ملزم، كلّم الشركة.",
+   "en": "The cancellation deadline (${cancelMinutes()} minutes after acceptance) has ended. The quote is now binding, talk to the company.",
+   "src": "ui"
+  },
+  "ui.95212": {
+   "ar": "اقتراحك لازم يكون أقل من ${egp(cur, f)} للشاحنة.",
+   "en": "Your suggestion must be less than ${egp(cur, f)} for the truck.",
+   "src": "ui"
+  },
+  "ui.95213": {
+   "ar": "عملة حساب العميل في الطلب غير عملة حساب المورد. النشر لكل الموردين واختيار العميل من تطبيقه للطلبات بعملة واحدة: اطلب عروضًا من موردين محددين وسعّر العميل من الطلب.",
+   "en": "The customer's account currency on the request is not the supplier's account currency. Publishing is to all suppliers and the customer chooses from his app for requests in one currency: request quotes from sup",
+   "src": "ui"
+  },
+  "ui.95214": {
+   "ar": "الحد الأقصى ${MAX_PER_OFFER} مورد للطلب الواحد. استخدم (انشر لكل الموردين) إن أردت أكثر.",
+   "en": "The maximum is ${MAX_PER_OFFER} suppliers per request. Use (publish to all suppliers) if you want more.",
+   "src": "ui"
+  },
+  "ui.95215": {
+   "ar": "${sc}: ليس موردًا معتمدًا ونشطًا",
+   "en": "${sc}: is not an approved and active supplier",
+   "src": "ui"
+  },
+  "ui.95216": {
+   "ar": "تم البت في هذا العرض",
+   "en": "This quote was decided",
+   "src": "ui"
+  },
+  "ui.95217": {
+   "ar": "التأكيد للعرض المقبول الذي ما زال في المهلة",
+   "en": "The confirmation is for the accepted quote that is still within the deadline",
+   "src": "ui"
+  },
+  "ui.95218": {
+   "ar": "فُتحت نقلة على هذا العرض. ألغِ النقلة أولًا.",
+   "en": "A trip was opened on this quote. Cancel the trip first.",
+   "src": "ui"
+  },
+  "ui.95219": {
+   "ar": "الإلغاء لطلب لم يُبت فيه بعد",
+   "en": "Cancellation is for a request that has not been decided yet",
+   "src": "ui"
+  },
+  "ui.95220": {
+   "ar": "التذكير لطلب ما زال ينتظر الرد",
+   "en": "The reminder is for a request still waiting for a reply",
+   "src": "ui"
+  },
+  "ui.95221": {
+   "ar": "نولون العميل (${full.c_rate}) ده سعر النقلة/الطلب مش سعر الوحدة، والكمية ${K.round2(qty)}. اكتب سعر الوحدة (الإجمالي ÷ ${K.round2(qty)})، أو حدّد طريقة حساب بالوزن لو الحساب بالطن.",
+   "en": "The customer freight (${full.c_rate}) is the trip/request price, not the unit price, and the quantity is ${K.round2(qty)}. Type the unit price (the total ÷ ${K.round2(qty)}), or set a weight-based calculation method if the calculation is by ton.",
+   "src": "ui"
+  },
+  "ui.95222": {
+   "ar": "نولون المورد (${full.s_rate}) هذا سعر النقلة/العرض وليس سعر الوحدة، والكمية ${K.round2(qty)}. اكتب سعر الوحدة.",
+   "en": "The supplier freight (${full.s_rate}) is the trip/quote price and not the unit price, and the quantity is ${K.round2(qty)}. Type the unit price.",
+   "src": "ui"
+  },
+  "ui.95223": {
+   "ar": ". إن كان هذا الإجمالي فاكتب سعر الوحدة بدلًا منه.",
+   "en": ". If this is the total then type the unit price instead of it.",
+   "src": "ui"
+  },
+  "ui.95224": {
+   "ar": "مورد رفض طلب العرض",
+   "en": "A supplier declined the quote request",
+   "src": "ui"
+  },
+  "ui.95225": {
+   "ar": "وصلك عرض سعر على طلبك",
+   "en": "A price quote reached you on your request",
+   "src": "ui"
+  },
+  "ui.95226": {
+   "ar": "عرضك اتقبل مبدئيًا — أكّد التنفيذ",
+   "en": "Your quote was accepted in principle — confirm the execution",
+   "src": "ui"
+  },
+  "ui.95227": {
+   "ar": "المورد أكّد عرضك",
+   "en": "The supplier confirmed your quote",
+   "src": "ui"
+  },
+  "ui.95228": {
+   "ar": "انتهى ميعاد تأكيد العرض",
+   "en": "The quote confirmation time ended",
+   "src": "ui"
+  },
+  "ui.95229": {
+   "ar": "فاضل وقت قليل على تأكيد العرض",
+   "en": "A short time is left to confirm the quote",
+   "src": "ui"
+  },
+  "ui.95230": {
+   "ar": "قبلت سعر العميل",
+   "en": "You accepted the customer's price",
+   "src": "ui"
+  },
+  "ui.95231": {
+   "ar": "مورد انسحب بعد القبول",
+   "en": "A supplier withdrew after acceptance",
+   "src": "ui"
+  },
+  "ui.95232": {
+   "ar": "العميل اقترح سعر على عرضك",
+   "en": "The customer suggested a price on your quote",
+   "src": "ui"
+  },
+  "ui.95233": {
+   "ar": "العميل فاوض على عرض",
+   "en": "The customer negotiated on a quote",
+   "src": "ui"
+  },
+  "ui.95234": {
+   "ar": "العميل اختار عرض",
+   "en": "The customer chose a quote",
+   "src": "ui"
+  },
+  "ui.95235": {
+   "ar": "طلب عرض سعر جديد",
+   "en": "A new price quote request",
+   "src": "ui"
+  },
+  "ui.95236": {
+   "ar": "عرض سعر من الشركة",
+   "en": "A price quote from the company",
+   "src": "ui"
+  },
+  "ui.95237": {
+   "ar": "الخط ${i + 1}: السعر يجب أن يكون رقماً أكبر من صفر",
+   "en": "Line ${i + 1}: the price must be a number greater than zero",
+   "src": "ui"
+  },
+  "ui.95238": {
+   "ar": "الخط ${i + 1}: العملة غير موجودة في قائمة العملات",
+   "en": "Line ${i + 1}: the currency is not in the currencies list",
+   "src": "ui"
+  },
+  "ui.95239": {
+   "ar": "${l}: أدخل رقماً من ${min} إلى ${max}",
+   "en": "${l}: enter a number from ${min} to ${max}",
+   "src": "ui"
+  },
+  "ui.95240": {
+   "ar": "(و",
+   "en": "(and",
+   "src": "ui"
+  },
+  "ui.95241": {
+   "ar": "خط كمان)",
+   "en": "more lines)",
+   "src": "ui"
+  },
+  "ui.95242": {
+   "ar": "الخط ${i + 1}: حدد مكان التحميل ومكان التفريغ",
+   "en": "Line ${i + 1}: determine the loading place and the unloading place",
+   "src": "ui"
+  },
+  "ui.95243": {
+   "ar": "الخط ${i + 1}: أدخل السعر",
+   "en": "Line ${i + 1}: enter the price",
+   "src": "ui"
+  },
+  "ui.95244": {
+   "ar": "الخط ${i + 1} مكرر (نفس الخط ونوع السيارة والعملة)",
+   "en": "Line ${i + 1} is duplicated (the same line and vehicle type and currency)",
+   "src": "ui"
+  },
+  "ui.95245": {
+   "ar": "المسودة تُمسح، لا تُؤرشف",
+   "en": "The draft is erased, not archived",
+   "src": "ui"
+  },
+  "ui.95246": {
+   "ar": "لا خط يحتاج مراجعة — كل الخطوط لها قائمة بنفس الوحدة. جرّب الإصدار.",
+   "en": "No line needs a review — all the lines have a list in the same unit. Try issuing.",
+   "src": "ui"
+  },
+  "ui.95247": {
+   "ar": "عرض سعر محتاج مراجعة يدوية",
+   "en": "A price quote that needs a manual review",
+   "src": "ui"
+  },
+  "ui.95248": {
+   "ar": "خط لا قائمة له بنفس الوحدة.",
+   "en": "A line with no list in the same unit.",
+   "src": "ui"
+  },
+  "ui.95249": {
+   "ar": "وصل عرض سعرك",
+   "en": "Your price quote arrived",
+   "src": "ui"
+  },
+  "ui.95250": {
+   "ar": "عرض السعر",
+   "en": "The price quote",
+   "src": "ui"
+  },
+  "ui.95251": {
+   "ar": "جاهز. افتحه من حسابك للتفاصيل.",
+   "en": "ready. Open it from your account for the details.",
+   "src": "ui"
+  },
+  "ui.95252": {
+   "ar": "تحويل العرض لعقد للعرض المقبول بس",
+   "en": "Converting the quote to a contract is for the accepted quote only",
+   "src": "ui"
+  },
+  "ui.95253": {
+   "ar": "العرض اتحوّل لعقد قبل كده:",
+   "en": "The quote was already converted to a contract:",
+   "src": "ui"
+  },
+  "ui.95254": {
+   "ar": "العرض على عميل محتمل — حوّله لعميل الأول، وبعدين اعمله عقد.",
+   "en": "The quote is on a prospect — convert it to a customer first, and then make a contract for it.",
+   "src": "ui"
+  },
+  "ui.95255": {
+   "ar": "مش موجود في الأطراف",
+   "en": "not present in the parties",
+   "src": "ui"
+  },
+  "ui.95256": {
+   "ar": "مفيش سطر فيه سعر — مينفعش يتحوّل لعقد من غير سعر",
+   "en": "There is no line with a price — it cannot be converted to a contract without a price",
+   "src": "ui"
+  },
+  "ui.95257": {
+   "ar": "العرض حُوّل للعمليات من قبل:",
+   "en": "The quote was already converted to operations:",
+   "src": "ui"
+  },
+  "ui.95258": {
+   "ar": "العرض لا يزال على عميل محتمل. حوّله إلى عميل أولًا، واربط العرض به.",
+   "en": "The quote is still on a prospect. Convert it to a customer first, and link the quote to it.",
+   "src": "ui"
+  },
+  "ui.95259": {
+   "ar": "الخصم ${+(pct * 100).toFixed(2)}% (${disc} جنيه) أكبر من سقف الخصم${capPct > 0 ?",
+   "en": "The discount ${+(pct * 100).toFixed(2)}% (${disc} EGP) is greater than the discount ceiling${capPct > 0 ?",
+   "src": "ui"
+  },
+  "ui.95260": {
+   "ar": "العقد اتفتح «بانتظار العميل» — التوقيع من شاشة توقيع العقد، وأي تعديل بعده محتاج ملحق.",
+   "en": "The contract was opened «waiting for the customer» — the signing is from the contract signing screen, and any edit after it needs an annex.",
+   "src": "ui"
+  },
+  "ui.95261": {
+   "ar": "خصم تحت القاع محتاج سبب مكتوب (10 أحرف على الأقل) يتسجل في التدقيق.",
+   "en": "A discount below the floor needs a written reason (at least 10 letters) recorded in the audit.",
+   "src": "ui"
+  },
+  "ui.95262": {
+   "ar": "المناقصة اتحولت لعقد — بنود التسعير مقفولة. عدّل على الطلبات نفسها.",
+   "en": "The tender was converted to a contract — the pricing items are locked. Edit the requests themselves.",
+   "src": "ui"
+  },
+  "ui.95263": {
+   "ar": "البند لازم يكون فيه مسار أو بضاعة على الأقل",
+   "en": "The item must have at least a route or goods",
+   "src": "ui"
+  },
+  "ui.95264": {
+   "ar": "البند مش تابع للمناقصة دي",
+   "en": "The item does not belong to this tender",
+   "src": "ui"
+  },
+  "ui.95265": {
+   "ar": "مفيش بند محدد",
+   "en": "No item is determined",
+   "src": "ui"
+  },
+  "ui.95266": {
+   "ar": "المناقصة اتحولت لعقد — البنود مقفولة",
+   "en": "The tender was converted to a contract — the items are locked",
+   "src": "ui"
+  },
+  "ui.95267": {
+   "ar": "مفيش بنود تسعير — سعّر البنود الأول قبل ما تطلب مراجعة",
+   "en": "No pricing items — price the items first before you request a review",
+   "src": "ui"
+  },
+  "ui.95268": {
+   "ar": "مناقصة محتاجة مراجعة تسعير",
+   "en": "A tender that needs a pricing review",
+   "src": "ui"
+  },
+  "ui.95269": {
+   "ar": "• عرضنا",
+   "en": "• our quote",
+   "src": "ui"
+  },
+  "ui.95270": {
+   "ar": "مراجعة التسعير للإدارة والمدير المالي",
+   "en": "The pricing review is for the management and the financial manager",
+   "src": "ui"
+  },
+  "ui.95271": {
+   "ar": "مفيش بنود تسعير",
+   "en": "No pricing items",
+   "src": "ui"
+  },
+  "ui.95272": {
+   "ar": "إجمالي العرض صفر — سعّر البنود الأول",
+   "en": "The quote total is zero — price the items first",
+   "src": "ui"
+  },
+  "ui.95273": {
+   "ar": "العرض أقل من التكلفة المتوقعة — اكتب سبب الاعتماد في الملاحظة",
+   "en": "The quote is below the expected cost — type the approval reason in the note",
+   "src": "ui"
+  },
+  "ui.95274": {
+   "ar": "مناقصة جاهزة للتقديم",
+   "en": "A tender ready for submission",
+   "src": "ui"
+  },
+  "ui.95275": {
+   "ar": "مراجعة التسعير اترفضت",
+   "en": "The pricing review was rejected",
+   "src": "ui"
+  },
+  "ui.95276": {
+   "ar": "إجراء المراجعة غير معروف",
+   "en": "An unknown review action",
+   "src": "ui"
+  },
+  "ui.95277": {
+   "ar": "مفيش بنود تسعير — التقديم من غير تسعير مرفوض",
+   "en": "No pricing items — a submission without pricing is rejected",
+   "src": "ui"
+  },
+  "ui.95278": {
+   "ar": "تاريخ التقديم لازم يكون YYYY-MM-DD",
+   "en": "The submission date must be YYYY-MM-DD",
+   "src": "ui"
+  },
+  "ui.95279": {
+   "ar": "مناقصة اتقدمت",
+   "en": "A tender was submitted",
+   "src": "ui"
+  },
+  "ui.95280": {
+   "ar": "قيمة الترسية مطلوبة عند الفوز",
+   "en": "The award value is required when winning",
+   "src": "ui"
+  },
+  "ui.95281": {
+   "ar": "مناقصة فايزة",
+   "en": "A winning tender",
+   "src": "ui"
+  },
+  "ui.95282": {
+   "ar": "سبب الخسارة مطلوب — عشان نتعلم من اللي جاي",
+   "en": "The loss reason is required — so we learn from the next one",
+   "src": "ui"
+  },
+  "ui.95283": {
+   "ar": "مناقصة خاسرة",
+   "en": "A losing tender",
+   "src": "ui"
+  },
+  "ui.95284": {
+   "ar": "نوع النتيجة غير معروف (win / lose / cancel / withdraw)",
+   "en": "An unknown result type (win / lose / cancel / withdraw)",
+   "src": "ui"
+  },
+  "ui.95285": {
+   "ar": "التحويل لعقد وطلبات بعد الفوز بس (الحالة الحالية:",
+   "en": "The conversion to a contract and requests is after winning only (the current status:",
+   "src": "ui"
+  },
+  "ui.95286": {
+   "ar": "اربط الجهة بعميل مسجّل الأول (حقل «الجهة كعميل مسجّل») — العقد والطلبات بتتفتح على العميل",
+   "en": "Link the party to a registered customer first (the «the party as a registered customer» field) — the contract and the requests are opened on the customer",
+   "src": "ui"
+  },
+  "ui.95287": {
+   "ar": "العميل المسجّل مش موجود في الأطراف",
+   "en": "The registered customer does not exist in the parties",
+   "src": "ui"
+  },
+  "ui.95288": {
+   "ar": "مفيش بنود مسعّرة للتحويل — سعّر بنود المناقصة الأول",
+   "en": "There are no priced items for the conversion — price the tender's items first",
+   "src": "ui"
+  },
+  "ui.95289": {
+   "ar": "مناقصة اتحولت لعقد وطلبات",
+   "en": "A tender was converted to a contract and requests",
+   "src": "ui"
+  },
+  "ui.95290": {
+   "ar": "→ عقد",
+   "en": "→ a contract",
+   "src": "ui"
+  },
+  "ui.95291": {
+   "ar": "مناقصة:",
+   "en": "Tender:",
    "src": "ui"
   }
  }
