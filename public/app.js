@@ -10021,9 +10021,9 @@ function portalAccountsBox(p) {
   const permBoxes = (cur, onchange, member) => permKeys.filter(k => !(member && k === 'owner')).map(k => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !!cur[k], 'data-k': k, onchange }), ' ' + (labels[k] || k)));
   const readPerms = (root) => { const o = { accounts: false, driver_phone: true, map: true }; root.querySelectorAll('input[data-k]').forEach(i => { o[i.getAttribute('data-k')] = i.checked; }); return o; };
   const create = () => {
-    const nm = h('input', { value: p.contact || p.name }), err = h('div', { class: 'err' }), pr = h('div', { class: 'chks' }, permBoxes({ owner: true, accounts: false, driver_phone: true, map: true, request: true, approve_truck: true, fleet: true }));
-    modal('حساب دخول جديد — ' + p.name, h('div', {}, h('p', { class: 'muted' }, 'هذا الحساب يجعل الطرف يدخل من نفس رابط النظام ويرى بياناته وحده فقط.'), h('div', { class: 'field' }, h('label', {}, 'اسم صاحب الحساب'), nm), h('div', { class: 'field' }, h('label', {}, 'الصلاحيات'), pr), err),
-      [h('button', { class: 'btn', onclick: async () => { try { const c = await api('portal-accounts', { method: 'POST', body: { party: p.code, name: nm.value, perms: readPerms(pr) } }); refresh(); showCreds(c, true); } catch (e) { err.textContent = tr(e.message); } } }, 'إنشاء الحساب')], 560);
+    const nm = h('input', { value: p.contact || p.name }), em = h('input', { value: p.email || '', placeholder: 'بريد صاحب الحساب', type: 'email', autocomplete: 'off', dir: 'ltr' }), err = h('div', { class: 'err' }), pr = h('div', { class: 'chks' }, permBoxes({ owner: true, accounts: false, driver_phone: true, map: true, request: true, approve_truck: true, fleet: true }));
+    modal('حساب دخول جديد — ' + p.name, h('div', {}, h('p', { class: 'muted' }, 'هذا الحساب يجعل الطرف يدخل من نفس رابط النظام ويرى بياناته وحده فقط.'), h('div', { class: 'field' }, h('label', {}, 'اسم صاحب الحساب'), nm), h('div', { class: 'field' }, h('label', {}, 'بريد صاحب الحساب — كود الدخول بيتبعت عليه'), em), h('div', { class: 'field' }, h('label', {}, 'الصلاحيات'), pr), err),
+      [h('button', { class: 'btn', onclick: async () => { try { const mail = String(em.value || '').trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { err.textContent = 'اكتب بريد صاحب الحساب — كود الدخول بيتبعت عليه.'; return; } const c = await api('portal-accounts', { method: 'POST', body: { party: p.code, name: nm.value, email: mail, perms: readPerms(pr) } }); refresh(); showCreds(c, true); } catch (e) { err.textContent = tr(e.message); } } }, 'إنشاء الحساب')], 560);
   };
   const put = async (a, body, done) => { try { const r = await api('portal-accounts/' + a.id, { method: 'PUT', body }); if (done) toast(done); if (r.password) showCreds(r, false); refresh(); } catch (e) { fail(e); refresh(); } };
   async function refresh() {
@@ -10790,6 +10790,12 @@ function portalOrder(code) {
     req.can_cancel
       ? h('button', { class: 'btn ghost sm', onclick: async () => { const n = await askText('سبب الإلغاء (اختياري):', '', { ok: 'إلغاء الطلب' }); if (n === null) return; try { await api('portal/requests/' + encodeURIComponent(code) + '/cancel', { method: 'POST', body: { reason: n } }); toast('تم إلغاء الطلب'); } catch (e) { fail(e); } portalRoute(); } }, 'إلغاء الطلب' + (req.cancel_left ? ` (متبقي ${req.cancel_left})` : ''))
       : h('a', { class: 'btn wa sm', href: waLink(waNo, `طلب إلغاء الطلب ${code} — ${tripTitle(req)}`), target: '_blank', rel: 'noopener' }, 'اطلب إلغاء على واتساب')) : null;
+  // UJ-SCORE-05-1 (2026-12-22): العميل يشوف نسبة توثيق العربية المسندة له — الراوت كان موجود ومحدش بيناديه
+  if (!PORTAL.docscore && !PORTAL._dsLoading) {
+    PORTAL._dsLoading = true;
+    api('docscore/client').then((d) => { PORTAL.docscore = d || {}; }).catch(() => { PORTAL.docscore = {}; })
+      .then(() => { PORTAL._dsLoading = false; if (String(location.hash || '').indexOf('/order/') >= 0) portalRoute(); });
+  }
   const all = (hm.shipments || []).filter(x => x.offer === code);
   const live = all.filter(x => !x.cancelled);
   const need = Math.max(Number(req.trucks_needed) || 0, live.length);
@@ -10800,9 +10806,21 @@ function portalOrder(code) {
   const bgOf = (x) => x.cancelled ? '#D9D9D9' : !hasTruck(x) ? '#E7E6E6' : x.client_ok === 'موافق' ? '#C6EFCE' : x.client_ok === 'مرفوض' ? '#F8CBAD' : x.can_decide ? '#FFE699' : '#BDD7EE';
   const nOk = live.filter(x => x.client_ok === 'موافق').length, nWait = live.filter(x => x.can_decide).length;
   const row = (l, v) => v == null || v === '' ? null : h('div', {}, h('span', {}, l), v);
+  // نسبة توثيق العربية: بتتحسب من docscore على السيرفر (مستندات + صلاحية) — العميل يشوف نسبته وناقصه بس
+  const dsOf = (x) => { const d = PORTAL.docscore; if (!d) return null; return (d.trucks || []).find(t => String(t.truck) === String(x.truck)) || null; };
+  const dsLine = (x) => {
+    if (!hasTruck(x)) return null;
+    const t = dsOf(x);
+    if (!t) return h('div', { class: 'muted', 'data-ds': '1', style: 'margin-top:6px' }, 'بنحسب نسبة توثيق العربية…');
+    const miss = t.missing || [];
+    return h('div', { class: 'info', 'data-ds': '1', style: 'margin-top:6px' },
+      h('div', {}, h('span', {}, 'نسبة توثيق العربية '), h('b', { style: 'color:' + (t.ready ? '#1E8449' : '#B03A2E') }, fmtNum(t.score) + '٪'), h('span', { class: 'muted' }, t.ready ? ' — جاهزة للتحميل' : ' — ناقصة')),
+      miss.length ? h('div', { class: 'muted' }, 'الناقص: ' + miss.join('، ')) : h('div', { class: 'muted' }, 'كل المستندات المطلوبة موجودة.'));
+  };
   const card = (x) => h('div', { class: 'panel', style: 'margin-bottom:10px' },
     h('div', { class: 'ship-h' }, h('b', {}, hasTruck(x) ? (x.plate || x.truck) : 'شاحنة بدون تعيين'), h('span', { class: 'badge', style: 'background:' + bgOf(x) }, stOf(x)), x.live && x.live.state === 'live' ? h('span', { class: 'badge live' }, 'على الخريطة الآن') : null),
     h('div', { class: 'muted' }, [x.code, x.driver_name, x.truck_type, x.trailer ? 'مقطورة ' + x.trailer : ''].filter(Boolean).join(' • ')),
+    dsLine(x),
     hasTruck(x) ? (accPending(x) ? null : stepper(x, P_STAGES)) : h('div', { class: 'muted' }, 'لم يرشّح التشغيل شاحنة على هذه العملية بعد. بمجرد ترشيح سائق وشاحنة ستراهما هنا وتعتمدهما قبل التحرك.'),
     x.client_ok === 'مرفوض' && x.client_ok_note ? h('div', { class: 'asst-chk warn' }, 'سبب الرفض: ' + x.client_ok_note) : null,
     h('div', { class: 'dz-acts' },
@@ -11725,11 +11743,15 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const typeBox = h('div', { class: 'typebox' });
   const paintTypeBox = () => {
     const tf = TYPE_FIELDS(tDescSel && tDescSel.value);
+    // UJ-FORM-01 (2026-12-22): إعادة الرسم كانت بتمسح اللي المستخدم كتبه — نوع الشاحنة بيطلق input في كل حرف
+    // وده كان بيعيد بناء الصندوق من الأول. بنحفظ القيم قبل المسح ونرجّعها للحقول اللي لسه موجودة.
+    const keep = {}; Object.keys(tfIn).forEach((k) => { try { const v = tfIn[k] && tfIn[k].value; if (v != null && String(v) !== '') keep[k] = v; } catch (e) { } });
     typeBox.replaceChildren();
     if (!tf.length) { typeBox.style.display = 'none'; return; }
     typeBox.style.display = '';
     const rows = tf.map((f) => {
       const el = f.sel ? sel(f.sel, '— اختار —') : h('input', { placeholder: f.ph || '', inputmode: f.num ? 'decimal' : undefined });
+      if (keep[f.k] != null) el.value = keep[f.k];
       tfIn[f.k] = el;
       return fld('tf_' + f.k, f.l, el);
     });
@@ -15177,9 +15199,9 @@ function portalTeamBox() {
       h('div', { class: 'info' }, h('div', {}, h('span', {}, 'اسم المستخدم'), h('b', { dir: 'ltr', id: 'tm-user' }, c.username)), h('div', {}, h('span', {}, 'كلمة المرور المؤقتة'), h('b', { dir: 'ltr', id: 'tm-pass', class: 'dz-gen' }, c.password)))),
       [h('button', { class: 'btn', onclick: () => copyText(msg) }, 'نسخ البيانات'), h('a', { class: 'btn wa', href: 'https://wa.me/?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'إرسال على واتساب')], 560); };
   const put = async (m, b, done) => { try { const r = await api('portal/team/' + m.id, { method: 'PUT', body: b }); if (done) toast(done); if (r.password) creds(r, false); refresh(); } catch (e) { fail(e); refresh(); } };
-  const add = () => { const nm = h('input', { placeholder: 'اسم الموظف', autocomplete: 'off' }), err = h('div', { class: 'err' }), pr = h('div', { class: 'chks' }, boxes({}));
-    modal('إضافة موظف من مؤسستك', h('div', {}, h('p', { class: 'muted' }, 'الموظف سيدخل بحساب تابع لمؤسستك، ويرى ويعمل ما تحدده له هنا فقط. الحساب يُفعَّل بعد موافقة الشركة.'), h('div', { class: 'field' }, h('label', {}, 'اسم الموظف'), nm), h('div', { class: 'field' }, h('label', {}, 'الصلاحيات'), pr), err),
-      [h('button', { class: 'btn', onclick: async () => { try { const c = await api('portal/team', { method: 'POST', body: { name: nm.value, perms: read(pr) } }); refresh(); creds(c, true); } catch (e) { err.textContent = tr(e.message); } } }, 'إنشاء الحساب')], 560); };
+  const add = () => { const nm = h('input', { placeholder: 'اسم الموظف', autocomplete: 'off' }), em = h('input', { placeholder: 'بريد الموظف', type: 'email', autocomplete: 'off', dir: 'ltr' }), err = h('div', { class: 'err' }), pr = h('div', { class: 'chks' }, boxes({}));
+    modal('إضافة موظف من مؤسستك', h('div', {}, h('p', { class: 'muted' }, 'الموظف سيدخل بحساب تابع لمؤسستك، ويرى ويعمل ما تحدده له هنا فقط. الحساب يُفعَّل بعد موافقة الشركة.'), h('div', { class: 'field' }, h('label', {}, 'اسم الموظف'), nm), h('div', { class: 'field' }, h('label', {}, 'بريد الموظف — كود الدخول بيتبعت عليه'), em), h('div', { class: 'field' }, h('label', {}, 'الصلاحيات'), pr), err),
+      [h('button', { class: 'btn', onclick: async () => { try { const mail = String(em.value || '').trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { err.textContent = 'اكتب بريد الموظف — كود الدخول بيتبعت عليه.'; return; } const c = await api('portal/team', { method: 'POST', body: { name: nm.value, email: mail, perms: read(pr) } }); refresh(); creds(c, true); } catch (e) { err.textContent = tr(e.message); } } }, 'إنشاء الحساب')], 560); };
   async function refresh() {
     let d; try { d = await api('portal/team'); } catch (e) { body.replaceChildren(h('div', { class: 'err' }, e.message)); return; } labels = d.labels;
     body.replaceChildren(...(d.members.length ? d.members.map(m => { const st = m.pending ? ['بانتظار موافقة الشركة', '#FFE699'] : m.rejected ? ['مرفوض من الشركة', '#F8CBAD'] : m.active ? ['نشط', '#C6EFCE'] : ['معطل', '#D9D9D9']; const row = h('div', { class: 'pa' + (m.active ? '' : ' off') });
