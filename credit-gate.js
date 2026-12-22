@@ -21,7 +21,7 @@ function check(offerCode) {
   const p = (R.parties || []).find((x) => x.code === f.client);
   if (!p) return { ok: false, why: 'client_not_found', client: f.client };
   const limit = N(p.credit_limit);
-  const open = r2(N(p.balance) + N(p.open_wo_value) + instExposure(f.client));
+  const open = r2(N(p.balance) + N(p.open_wo_value) + instExposure(f.client) + holdValue(R, f.client));
   const trucks = N(f.trucks_needed) > 0 ? N(f.trucks_needed) : 1;
   let perTruck = null;
   if (OC) { try { perTruck = OC.estimate(f.code).price; } catch (e) {} }
@@ -34,6 +34,24 @@ function check(offerCode) {
     ratio: limit > 0 ? Math.round(after / limit * 100) / 100 : null,
     per_truck_price: perTruck, trucks, status: p.credit_status || null
   };
+}
+
+// قرار main ٢٢ ديسمبر ٢٠٢٦: الالتزام الائتماني بيعدّ كل النقلات غير الملغاة، معتمدة أو لأ.
+// السبب: compute.js:408 بيصفّر cinv/sinv لحد الموافقة الإدارية، فالنقلة اللي اتلتزم بيها فعلًا
+// مش بتظهر في balance — وسقف ائتمان مش بيعدّ الالتزام = سقف مش موجود.
+// مش بنعدّ العرض اللي ليه wo_quote لأنه أصلا محسوب في open_wo_value.
+function holdValue(R, clientCode) {
+  let s = 0;
+  const wq = new Set();
+  for (const f of (R.offers || [])) if (N(f.wo_quote) > 0) wq.add(f.code);
+  for (const o of (R.operations || [])) {
+    if (String(o.client || '') !== String(clientCode)) continue;
+    if (String(o.status || '') === 'ملغاة') continue;
+    if (o._due) continue;
+    if (wq.has(o.offer)) continue;
+    const v = N(o.c_rate || o.client_price); if (v > 0) s += v;
+  }
+  return r2(s);
 }
 
 // ---- حساب قيمة الالتزام من صف عرض (جديد أو موجود) بنفس قواعد pricePerTruck ----
@@ -59,7 +77,7 @@ function evaluate(clientCode, value, opts) {
   const p = (R.parties || []).find((x) => x.code === clientCode);
   if (!p) return null;
   const limit = N(p.credit_limit);
-  const open = r2(N(p.balance) + N(p.open_wo_value) + instExposure(clientCode));
+  const open = r2(N(p.balance) + N(p.open_wo_value) + instExposure(clientCode) + holdValue(R, clientCode));
   const order = r2(N(value));
   const after = r2(open + order);
   const terms = termsClass(opts && opts.payTerms);
