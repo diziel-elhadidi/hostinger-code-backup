@@ -313,9 +313,12 @@ function buildSnapshot(trip, extra) {
   const _ct = require('./compute').clientTotal(trip);   // EX-000033: إجمالي العميل (لا سعر الوحدة)
   const clientPreVat = _ct == null ? null : r2m(_ct + expC);   // 2026-12-09 (F2b): الأساس من client_price المحسوب (سعر الطن × الكمية + العطلة + الانتظار + الطريق + العمولة) — c_rate سعر الطن لوحده
   const vatRate = trip.c_vat_rate != null ? +trip.c_vat_rate : 0.14;
+  // 2026-12-22 (قرار محمد عبر main، 222380752): الضريبة مقفولة لحد التسجيل.
+  // قاعدة غير قابلة للتفاوض: يا السطر موجود والمبلغ مضاف، يا الاتنين مش موجودين — ممنوع نخفي السطر ونضيف المبلغ.
+  const vatReg = (() => { const v = setv('vat_registered'); const t = String(v == null ? '' : v).trim().toLowerCase(); return t === 'true' || t === '1' || t === 'نعم' || t === 'yes'; })();
   const vatRecorded = (trip.c_vat_amt != null && trip.c_vat_amt !== '') ? +trip.c_vat_amt : null;   // 2026-12-09 (F2): c_vat نص ('نعم'/'لا') و+نص = NaN — الرقم في c_vat_amt
   const vat = vatRecorded != null ? r2m(vatRecorded) : (clientPreVat == null ? null : r2m(clientPreVat * vatRate));
-  const clientTotal = (trip.cinv != null && +trip.cinv > 0) ? r2m(+trip.cinv) : (clientPreVat == null ? null : r2m(clientPreVat + (vatRecorded != null ? vatRecorded : 0)));   // 2026-12-09 (F2): الإجمالي من cinv
+  const clientTotal = (trip.cinv != null && +trip.cinv > 0) ? r2m(+trip.cinv) : (clientPreVat == null ? null : r2m(clientPreVat + ((vatReg && vatRecorded != null) ? vatRecorded : 0)));   // 2026-12-09 (F2): الإجمالي من cinv
   const suppTotal = (trip.sinv != null && +trip.sinv > 0) ? r2m(+trip.sinv) : (C == null ? null : r2m(C));   // EX-000033: C فيه s_road — لا + permits (هذا رسم طريق العميل)   // 2026-12-09 (F2): إجمالي المورد من sinv
   const margin = (clientPreVat == null || suppTotal == null) ? null : r2m(clientPreVat - suppTotal);
 
@@ -413,7 +416,7 @@ function buildSnapshot(trip, extra) {
       // 2026-12-22 (قرار محمد عبر main): الضريبة مقفولة لحد التسجيل في القيمة المضافة.
       // مفيش سويتش تسجيل في settings؛ company_tax_id موجود بالفعل (الرقم الضريبي للشركة) فمينفعش يكون هو السويتش.
       // السويتش: settings.vat_registered = true|1|نعم. غايبة أو أي قيمة تانية ⇒ مقفول ⇒ السطر مش بيتولد في الـHTML خالص.
-      vat_registered: (() => { const v = setv('vat_registered'); const t = String(v == null ? '' : v).trim().toLowerCase(); return t === 'true' || t === '1' || t === 'نعم' || t === 'yes'; })(),
+      vat_registered: vatReg,
       client_base: (trip.client_price != null && +trip.client_price > 0) ? r2m(+trip.client_price) : cRate, offer_code: trip.offer || null,
       // 2026-12-22 (محمد عبر main): السطر يعرض إجمالي النقل مش سعر الوحدة. مقطوع لو العميل متفق على client_price، وإلا سعر × كمية.
       // العرض بس — compute.clientTotal والحساب زي ما هما.
