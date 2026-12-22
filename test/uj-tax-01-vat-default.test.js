@@ -65,5 +65,31 @@ let chk = null;
 try { chk = require('../bol').vatBaseCheck(snap, 'OP-V1'); } catch (e) { chk = { error: e.message }; }
 ok(chk && chk.ok === true, '٥) bol.js vatBaseCheck يقبل الضريبة المحسوبة (البوليصة مش هتتقفل)', chk);
 
+
+// ---- ٦) المقفلة ماليًا: ضريبة الفترة المقفلة ما تتغيّرش ----
+ins('operations', Object.assign({}, base, { code: 'OP-V5', status: 'مقفلة مالياً', c_rate: 13000, ins_price: null, c_vat: null }));
+ins('operations', Object.assign({}, base, { code: 'OP-V6', status: 'مقفلة مالياً', c_rate: 14000, ins_price: null, c_vat: 'نعم' }));
+D.bump();
+const e5 = opOf('OP-V5'), e6 = opOf('OP-V6');
+ok(e5 && e5.c_vat_amt === 0, '٦أ) مقفلة ماليًا وc_vat فاضي → ضريبة صفر (الفترة المقفلة ما تتغيّرش)', e5 && e5.c_vat_amt);
+ok(e6 && e6.c_vat_amt === 1960, '٦ب) مقفلة ماليًا بـ«نعم» → ١٤٪ × ١٤٠٠٠ = ١٩٦٠ (التأكيد كان قبل القفل)', e6 && e6.c_vat_amt);
+
+// ---- ٧) الرقم اللي محمد هيشوفه: ١٢ نقلة حقيقية مفتوحة من برود = ١٧٬٣٥٦٫٥٠ ----
+// الأرقام دي من قاعدة برود كما هي (تاريخ 2026-12-22): كل نقلات c_vat الفاضي لعملاء حقيقيين، غير مقفلة، غير QA.
+const REAL = [
+  ['OP-2026-129934', 'جاري التنفيذ', 12000, null], ['OP-2026-129935', 'جاري التنفيذ', 13000, null],
+  ['OP-2026-129936', 'تم التحميل', 14000, null], ['OP-2026-129937', 'في الطريق', 12000, null],
+  ['OP-2026-130048', 'تم التحميل', 12500, 1275], ['OP-2026-130049', 'تم التحميل', 11600, null],
+  ['OP-2026-130050', 'تم التحميل', 8900, null], ['OP-2026-130051', 'تم التسليم', 11000, null],
+  ['OP-2026-130052', 'في الطريق', 7200, null], ['OP-2026-130053', 'في الطريق', 5400, null],
+  ['OP-2026-130054', 'في الطريق', 8300, null], ['OP-2026-130055', 'جاري التنفيذ', 6800, null],
+];
+for (const [code, status, rate, insP] of REAL) ins('operations', Object.assign({}, base, { code, status, calc: M.CALC_LUMP, c_rate: rate, ins_price: insP, c_vat: null }));
+D.bump();
+const cc = K.computeAll();
+const sum = Math.round(REAL.reduce((a, [code]) => { const o = (cc.R.operations || []).find((x) => x.code === code); return a + (o ? (+o.c_vat_amt || 0) : 0); }, 0) * 100) / 100;
+ok(sum === 17356.5, '٧) الـ١٢ نقلة الحقيقية = ١٧٬٣٥٦٫٥٠ ج ضريبة (الرقم اللي محمد هيقرر عليه)', sum);
+ok(!REAL.some(([code]) => (cc.R.operations || []).some((x) => x.code === code && x.status === 'مقفلة مالياً')), '٧) مفيش نقلات مقفلة ماليًا داخل الـ١٢');
+
 console.log(fails ? `\n${fails} فشل` : '\nكله نجح');
 process.exit(fails ? 1 : 0);

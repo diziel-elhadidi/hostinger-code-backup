@@ -1,7 +1,7 @@
 'use strict';
 // حساب ضريبة القيمة المضافة: الأسعار دائماً قبل الضريبة، والضريبة اختيارية على كل فاتورة وبتدخل الحسابات بتأكيد الحسابات فقط (c_vat على النقلة، vat على فاتورة الإيجار).
 //   كل ضريبة مؤكدة تُجمع هنا (مستحقة للمصلحة)، وكل سداد للمصلحة سجل في tax_payments يُخصم منها. لا بيانات جديدة غير السداد: الباقي مشتق من الفواتير نفسها.
-//   GET  /api/tax                          الحساب: الإجماليات، الشهور، الحركات، والفواتير النهائية التي ضريبتها لم تُحدد بعد
+//   GET  /api/tax                          الحساب: الإجماليات، الشهور، الحركات، والفواتير النهائية التي تنتظر تأكيد المحاسب على الضريبة
 //   POST /api/tax_payments                 { date, period: 'YYYY-MM', amount, method, ref_no?, notes? }   (المسار العام)
 //   POST /api/tax_payments/<code>/void     { reason }
 const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const SC = require('./scope');
@@ -26,11 +26,12 @@ function account(curArg) {
   for (const x of its) { const m = mo(String(x.date || c.today).slice(0, 7)); m.base = round2(m.base + N(x.base)); m.vat = round2(m.vat + N(x.vat)); m.n++; }
   for (const p of counted(pays)) { const m = mo(p.period); m.paid = round2(m.paid + N(p.amount)); }
   const vat = round2(its.reduce((a, x) => a + N(x.vat), 0)), paid = round2(counted(pays).reduce((a, x) => a + N(x.amount), 0)), pending = round2(pays.filter(x => x._wait).reduce((a, x) => a + N(x.amount), 0));
-  // فواتير نهائية ضريبتها لم تُحدد بعد (لا نعم ولا لا): نقلات سُلّمت ولا تزال مفتوحة، وفواتير إيجار معتمدة على نقلات مفتوحة
+  // 2026-12-22 (UJ-TAX-01): الضريبة بقت محسوبة افتراضيًا (١٤٪ على الإجمالي)، فالقايمة دي مابقتش «ضريبة لم تُحدد» —
+  // بقت «بانتظار تأكيد المحاسب» (c_vat فاضي): نقلات سُلّمت ولا تزال مفتوحة، وفواتير إيجار معتمدة على نقلات مفتوحة
   const open = [];
   for (const o of c.R.operations) { if (!o._due || blank(o.c_rate) || o.status === 'مقفلة مالياً' || o.c_cur !== cur) continue;
-    if (o._periodic) { for (const b of o._bills) if (blank(b.vat)) open.push({ ref: b.code, kind: 'فاتورة إيجار', operation: o.code, party_name: o.client_name, date: b.date, base: b.c_total, would: K.mul(b.c_total, o.c_vat_rate) }); }
-    else if (o.status === 'تم التسليم' && blank(o.c_vat) && !o._qty_need) open.push({ ref: o.code, kind: 'نقلة', operation: o.code, party_name: o.client_name, date: o.delivery_date || o.start_date, base: o.client_price, would: K.mul(o.client_price, o.c_vat_rate) }); }
+    if (o._periodic) { for (const b of o._bills) if (blank(b.vat)) open.push({ ref: b.code, kind: 'فاتورة إيجار', operation: o.code, party_name: o.client_name, date: b.date, base: b.c_total, would: K.mul(b.c_total, o.c_vat_rate), state: 'بانتظار تأكيد المحاسب' }); }
+    else if (o.status === 'تم التسليم' && blank(o.c_vat) && !o._qty_need) open.push({ ref: o.code, kind: 'نقلة', operation: o.code, party_name: o.client_name, date: o.delivery_date || o.start_date, base: o.client_price, would: K.mul(o.client_price, o.c_vat_rate), state: 'بانتظار تأكيد المحاسب' }); }
   const payRow = (p) => ({ code: p.code, date: p.date, period: p.period, amount: p.amount, method: p.method || '', ref_no: p.ref_no || '', notes: p.notes || '', review: p.review || '', review_by: p.review_by || '' }); const byDate = (a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id;
   // 2026-12-21 (قرار محمد): ضريبة المدخلات من فواتير الموردين (نصيب العربية + الوكيل) — وصافي الالتزام = مخرجات − مدخلات.
   //   ضريبة قسط التأمين سطر منفصل مسمّى ومش محسوب في الصافي لحد ما محمد يقرر.
