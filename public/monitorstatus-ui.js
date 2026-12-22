@@ -124,8 +124,10 @@
   function ageText(m) {
     if (m == null) return null;
     var h = Math.floor(m / 60), mm = m % 60;
-    if (!h) return mm + ' دقيقة';
-    return h + ' ساعة' + (mm ? ' و' + mm + ' دقيقة' : '');
+    // العربي: ٣-١٠ جمع (ساعات/دقايق)، وغير كده مفرد (ساعة/دقيقة)
+    var w = function (n, one, few) { return n + ' ' + (n >= 3 && n <= 10 ? few : one); };
+    if (!h) return w(mm, 'دقيقة', 'دقايق');
+    return w(h, 'ساعة', 'ساعات') + (mm ? ' و' + w(mm, 'دقيقة', 'دقايق') : '');
   }
   function readingNote(at, now) {
     var m = ageMinutes(at, now);
