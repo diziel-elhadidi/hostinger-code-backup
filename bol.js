@@ -911,6 +911,10 @@ function printHtmlRaw(bol, copyKey, opts) {
   // 2026-12-07: تقسيم الصفحتين لضبط الطباعة على A4 × 2 بالظبط:
   // صفحة 1 = الأطراف/المسار/المراحل/الشحنة/العربية. صفحة 2 = التسليم/الأجرة/التأكيدات/التوقيعات + الشروط.
   const splitIdx = Math.max(0, secs.length - 4);
+  // UJ-BOL-2P: الشروط في جدول سطر واحد بخليتين — صفوف الجداول بتنقسم بين الصفحات في كروم،
+  // فالشروط تقدر تكمّل بدل ما تتدفع كلها لصفحة جديدة. الشكل والترتيب والترقيم زي ما هم.
+  const _th = Math.ceil(terms.length / 2);
+  const termsHtml = (from, to) => terms.slice(from, to).map((t, k) => `<div class="term"><b>${from + k + 1}. ${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('');
   // مسودة على الوجه: إن كانت البوابة مقفولة، فأي نسخة تُرى أو تُطبع يجب أن تقول إنها غير صالحة للشحن
   const DRAFT = (opts.gate && reasons.length) ? '<span class="draft">مسودة — غير صالحة للشحن</span>' : '';
   const TOC_TERMS = '<span class="strip-note">الشروط وبنود الاتفاق (' + esc(C.agr) + ') — صفحة ٢</span>';
@@ -937,7 +941,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       ${s.special_terms ? `<div class="agree">شروط خاصة على هذا الطلب: <b>${esc(s.special_terms)}</b></div>` : ''}
       ${s.det_clause ? `<div class="agree">بند العطلة: أيام سماح ${esc(s.det_clause.free_load != null ? s.det_clause.free_load : '—')} (تحميل) / ${esc(s.det_clause.free_unload != null ? s.det_clause.free_unload : '—')} (تعتيق) — بعدها <b dir="ltr">${esc(s.det_clause.rate)}</b> لكل يوم (كسر اليوم بيُحسب يوم كامل)، يتحملها <b>${esc(s.det_clause.bearer || '—')}</b>${s.det_clause.on ? ' — تُحتسب في: ' + esc(s.det_clause.on) : ''}.</div>` : ''}
       ${refLineTxt ? `<div class="refbar" style="border:2px solid ${C.color};border-radius:6px;padding:6px 9px;margin:0 0 9px;font-weight:700;font-size:12.5px">${esc(refLineTxt)}</div>` : ''}
-      <div class="terms">${terms.map((t, i) => `<div class="term"><b>${i + 1}. ${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('')}${termsReview().approved ? '' : '<div class="lawyer">نص مبدئي مبني على قرارات المالك (3 ديسمبر)، لازم المحامي يراجعه قبل الاستخدام، والبوليصة ما تتطبعش لعميل قبل مراجعته</div>'}</div>
+      <table class="terms2"><tr><td class="tc">${termsHtml(0, _th)}</td><td class="tc">${termsHtml(_th, terms.length)}${termsReview().approved ? '' : '<div class="lawyer">نص مبدئي مبني على قرارات المالك (3 ديسمبر)، لازم المحامي يراجعه قبل الاستخدام، والبوليصة ما تتطبعش لعميل قبل مراجعته</div>'}</td></tr></table>
     <div class="sec"><div class="sec-h">بيانات الوسيط</div><table class="t">${row2('الاسم', 'شركة الشبكة العنكبوتية للنقل البري', 'العلامة التجارية', 'ديزل Diziel')}</table></div>
     </div>
     ${footer(2)}
@@ -991,7 +995,9 @@ function printHtmlRaw(bol, copyKey, opts) {
   .foot{position:absolute;bottom:2.5mm;left:6mm;right:6mm;display:flex;justify-content:space-between;align-items:center;gap:3mm;font-size:9px;line-height:1.5;color:#5a6478;border-top:1px solid #e3e6ee;padding-top:2.2mm;background:#fff}
   .p2head{padding:1.3mm 6mm;font-size:10.6px;color:#5a6478}
   .agree{font-size:9.7px;background:#f4f6fa;border-radius:2mm;padding:1.1mm;margin-bottom:1mm}
-  .terms{column-count:2;column-gap:5mm}
+  .terms2{width:100%;border-collapse:collapse;table-layout:fixed}
+  .terms2 .tc{width:50%;vertical-align:top;padding:0}
+  .terms2 .tc + .tc{padding-inline-start:5mm}
   .terms .term p{white-space:pre-line}
   .term{break-inside:avoid;margin-bottom:.85mm;font-size:8.4px}
   .term b{display:block;margin-bottom:.5mm}
@@ -1008,12 +1014,12 @@ function printHtmlRaw(bol, copyKey, opts) {
     body{background:#fff;font-size:9.6px}
     .page{margin:0;border-radius:0;border-width:0}
     .sec,table.t,.sigs,.money,.term{break-inside:avoid}
-    .sec{margin:.6mm 6mm}
+    .sec{margin:.35mm 6mm}
     .strip{padding:1.3mm 6mm}
     .head{padding:1.5mm 6mm}
-    table.t th,table.t td{padding:.55mm 2mm;font-size:9.2px}
+    table.t th,table.t td{padding:.42mm 2mm;font-size:9.2px}
     .terms-sec{break-inside:auto !important;page-break-inside:auto !important}   /* UJ-BOL-2P: منع الانقسام كان بيدفع بلوك الشروط صفحة كاملة */
-    .terms{column-count:2;column-gap:5mm}   /* UJ-BOL-2P: كانت عمود واحد في الطباعة فالشروط لوحدها بتاخد صفحة */
+    .terms2,.terms2 tbody,.terms2 tr,.terms2 td{break-inside:auto !important;page-break-inside:auto !important}   /* UJ-BOL-2P: الخليتين بتنقسموا بين الصفحات */
     .term{font-size:8.4px;line-height:1.34;margin-bottom:.85mm}
     .term p{line-height:1.8}
     /* 2026-12-14 (طلب محمد عبر main): الفوتر في حد الصفحة في كل صفحة، لا بعد آخر محتوى */
@@ -1022,7 +1028,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     .foot{position:absolute;bottom:4mm;left:8mm;right:8mm;margin:0;padding:2mm 0 0;background:#fff;border-top:1px solid #e3e6ee}
     .sec-h{break-after:avoid;page-break-after:avoid}
     table.t tr,.money tr,.sigs>div{break-inside:avoid;page-break-inside:avoid}
-    .p2head{margin-top:2mm}
+    .p2head{margin-top:1mm}
     .term p{line-height:1.3}
     .sec-h{font-size:10.6px;margin-bottom:.6mm}
     .p2head{display:none}
@@ -1042,7 +1048,7 @@ ${gatePrintCss}
     .money .total th,.money .total td{font-size:10.2px}
     .sig{padding:.7mm}.sig-t{padding-bottom:.5mm;margin-bottom:.5mm}
     .agree{font-size:10.5px;padding:1mm;margin-bottom:.8mm}
-    .term{font-size:8.2px;margin-bottom:.55mm}
+    .term{font-size:8.1px;margin-bottom:.45mm}
     .term p{line-height:1.3}
     .foot{margin-top:1mm;font-size:8.4px}
   }
