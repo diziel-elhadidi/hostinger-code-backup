@@ -117,7 +117,24 @@ function isPushed(dir) {
 }
 
 const LOG_FILE = '/home/u203575446/private-backups-diziel/quota-guard.log';
+const DEFAULT_STATE_FILE = path.join(__dirname, '..', 'ops-data', 'quota-state.json');
 function audit(rec, logFile) { try { fs.appendFileSync(logFile || LOG_FILE, JSON.stringify(rec) + '\n'); } catch (e) { } }
+// 2026-12-22 (قاعدة محمد 221862580): الووركتري مايتمسحش بحارس أوتوماتيك — بيتبلّغ عنه بس.
+// بنكتب سطر RECLAIMABLE في اللوج وفي quota-state.json عشان يبقى مادة صف أمر و«موافق».
+function reportReclaimable(list, logFile, stateFile) {
+  if (!list || !list.length) return;
+  const mb = list.reduce((z, x) => z + (Number(x.mb) || 0), 0);
+  const line = 'RECLAIMABLE ' + list.length + ' clones ' + mb + ' MB — ' + list.map((x) => x.name + '=' + x.mb + 'MB').join(' · ');
+  try { fs.appendFileSync(logFile || LOG_FILE, line + '\n'); } catch (e) { }
+  try {
+    const f = stateFile || DEFAULT_STATE_FILE;
+    if (!fs.existsSync(path.dirname(f))) return;
+    let cur = {}; try { cur = JSON.parse(fs.readFileSync(f, 'utf8')) || {}; } catch (e) { cur = {}; }
+    cur.reclaimable = { clones: list.length, mb: mb, items: list.map((x) => ({ name: x.name, path: x.path, mb: x.mb })), at: new Date().toISOString() };
+    fs.writeFileSync(f, JSON.stringify(cur));
+  } catch (e) { }
+}
+
 function mbOf(dir) { try { return Math.round(realBytes(dir) / 1048576); } catch (e) { return 0; } }
 
 // مسح آمن: كل حالة بتتسجل، وأي رفض بيتسجل كمان
@@ -144,6 +161,7 @@ function sweep(root, now, minAgeDrill, minAgeGate, opts) {
   const t = now || Date.now();
   const dry = !!o.dryRun;
   let removed = 0, freed = 0, would = 0;
+  const reclaimable = [];
 
   // (١) الدريل والبوابة — النطاق القديم، زي ما هو
   let entries = [];
@@ -184,9 +202,9 @@ function sweep(root, now, minAgeDrill, minAgeGate, opts) {
           if (isBusy(busy, p)) { audit({ at: new Date().toISOString(), action: 'skipped_busy', path: p, name: name }, logFile); continue; }
           if (!isClean(p)) { audit({ at: new Date().toISOString(), action: 'skipped_dirty', path: p, name: name }, logFile); continue; }
           if (!isPushed(p)) { audit({ at: new Date().toISOString(), action: 'skipped_unpushed', path: p, name: name }, logFile); continue; }
-          const mb = removeDir(p, { kind: 'unregistered_clone', name: name, reason: 'كلون wt- غير مسجّل، نضيف ومدفوع، أقدم من ' + wtAge + ' دقيقة', age_min: Math.round(ageMin) }, logFile, dry);
-          if (dry) { would++; freed += mb; }
-          else if (!fs.existsSync(p)) { removed++; freed += mb; }
+          const mb = mbOf(p);
+          reclaimable.push({ name: name, path: p, mb: mb, age_min: Math.round(ageMin) });
+          audit({ at: new Date().toISOString(), action: 'reclaimable_clone', path: p, name: name, mb: mb, kind: 'unregistered_clone', note: 'مش بيتمسح — محتاج صف أمر وموافقة (قاعدة 221862580)', age_min: Math.round(ageMin) }, logFile);
         }
       }
     } else {
@@ -205,6 +223,7 @@ function sweep(root, now, minAgeDrill, minAgeGate, opts) {
       if (!st.isFile()) continue;
       const ageMin = (t - st.mtimeMs) / 60000;
       if (ageMin < logAge) continue;
+      if (st.size < (o.tmpLogMinMb == null ? 10 : o.tmpLogMinMb) * 1048576) continue;   // 2026-12-22 (أمر محمد): حد أدنى ١٠ ميجا
       if (isBusy(busy, p)) continue;
       const mb = Math.round(st.size / 1048576);
       if (dry) {
@@ -221,7 +240,10 @@ function sweep(root, now, minAgeDrill, minAgeGate, opts) {
     }
   }
 
-  return dry ? { removed: 0, would_remove: would, freed_mb: freed, dry_run: true } : { removed: removed, freed_mb: freed };
+  reportReclaimable(reclaimable, logFile, o.quotaStateFile);
+  const rec = { reclaimable_count: reclaimable.length, reclaimable_mb: reclaimable.reduce((z, x) => z + x.mb, 0), reclaimable: reclaimable };
+  if (dry) return Object.assign({ removed: 0, would_remove: would, freed_mb: freed, dry_run: true }, rec);
+  return Object.assign({ removed: removed, freed_mb: freed }, rec);
 }
 
 function shouldClean(usedGb, quotaGb, triggerPct) {
@@ -241,13 +263,16 @@ function tick(opts) {
     workRoot: o.workRoot === undefined ? WORK_ROOT : o.workRoot,
     tmpRoot: o.tmpRoot === undefined ? TMP_ROOT : o.tmpRoot,
     mainRepo: o.mainRepo === undefined ? path.join(root, 'nodejs') : o.mainRepo,
-    wtAgeMin: o.wtAgeMin, tmpLogAgeMin: o.tmpLogAgeMin, logFile: o.logFile, busy: o.busy, dryRun: o.dryRun,
+    wtAgeMin: o.wtAgeMin, tmpLogAgeMin: o.tmpLogAgeMin, tmpLogMinMb: o.tmpLogMinMb, logFile: o.logFile, busy: o.busy, dryRun: o.dryRun,
+    quotaStateFile: o.quotaStateFile,
   });
-  if (o.dryRun) return { cleaned: false, dry_run: true, pct: Math.round(pct * 10) / 10, used: Math.round(used * 10) / 10, would_remove: r.would_remove, freed_mb: r.freed_mb };
-  return { cleaned: true, pct: Math.round(pct * 10) / 10, used: Math.round(used * 10) / 10, removed: r.removed, freed_mb: r.freed_mb };
+  const tail = { reclaimable_count: r.reclaimable_count, reclaimable_mb: r.reclaimable_mb };
+  if (o.dryRun) return Object.assign({ cleaned: false, dry_run: true, pct: Math.round(pct * 10) / 10, used: Math.round(used * 10) / 10, would_remove: r.would_remove, freed_mb: r.freed_mb }, tail);
+  return Object.assign({ cleaned: true, pct: Math.round(pct * 10) / 10, used: Math.round(used * 10) / 10, removed: r.removed, freed_mb: r.freed_mb }, tail);
 }
 
 module.exports = {
   tick, sweep, shouldClean, pctOf, isCleanable, TEST_ROOT, QUOTA_GB, LOG_FILE,
   realBytes, dirGb, openPaths, isBusy, registeredWorktrees, isClean, isPushed, isProtectedName, KEEP_NAMES,
+  reportReclaimable, DEFAULT_STATE_FILE,
 };
