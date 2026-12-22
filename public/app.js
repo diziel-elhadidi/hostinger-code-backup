@@ -12284,7 +12284,18 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const specialTermsIn = h('textarea', { rows: 2, placeholder: 'شروط خاصة على الطلب (تطغى على الافتراضي)' });
   const cargoNameOf = (cd) => { const o = (cargoOpts || []).find((c) => c.code === cd); return o ? String(o.name || '') : String(cd); };
   const isCeramic = () => [...cargoSel].some((cd) => /سيراميك/.test(cargoNameOf(cd))) || /سيراميك/.test(String((w.cargo && w.cargo.value) || ''));
-  const calcFromUnit = () => { const u = String(unitSel.value || ''); return /طن/.test(u) ? 'بالوزن (طن)' : (/ايجار/.test(u) ? 'إيجار يومي' : 'بالعدد'); };
+  // UJ-UNIT-CALC (2026-12-22): الخانة دي «طريقة الحساب» (calc)، والسيرفر بيتحقق من «وحدة الحساب» (unit)
+  // على price_units = طن · كيلو · متر · م3 · لتر · عربية · بالتة. الخانة كانت بتبعت نص طريقة الحساب
+  // في unit، فالسيرفر بيرفضه: «القيمة (بالوزن (طن)) ليست من القائمة». calc يتبعت زي ما هو،
+  // وunit يتشتق بقيمة من القايمة الصح — والحساب اليومي/الشهري/بالنقلة/بالعدد وحدته «عربية» (لكل شاحنة).
+  const PRICE_UNITS = ['طن', 'كيلو', 'متر', 'م3', 'لتر', 'عربية', 'بالتة'];   // مرآة meta.DEFAULT_LISTS.price_units
+  const unitFromCalc = () => {
+    const u = String(unitSel.value || '');
+    const hit = PRICE_UNITS.find((p) => u.indexOf(p) >= 0);
+    if (hit) return hit;
+    if (/ايجار|إيجار|بالنقلة|بالعدد/.test(u)) return 'عربية';
+    return '';
+  };
   const syncUnit = () => {
     const u = String(unitSel.value || ''), isTon = /طن/.test(u);
     weightLbl.textContent = isTon ? 'الوزن بالطن *' : 'الوزن (تقديري — اختياري)';
@@ -12580,10 +12591,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const send = async () => {
     { for (const n of [1, 2]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); focusMissing(m2); return; } } }   // PH-REQMSG
     if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون يوم/شهر/سنة صحيح، مثال: 25/12/2026'; return; }
-    const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: w.truck_type.value, from_place: w.from_place.value.trim(), to_place: w.to_place.value.trim(), calc: calcFromUnit(), tons: +tons.value, trucks_needed: 1, from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
+    const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: w.truck_type.value, from_place: w.from_place.value.trim(), to_place: w.to_place.value.trim(), calc: String(unitSel.value || ''), tons: +tons.value, trucks_needed: 1, from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
-      b.unit = String(unitSel.value || '');
-      b.calc = calcFromUnit();
+      b.unit = unitFromCalc();   // UJ-UNIT-CALC: قيمة من price_units مش نص طريقة الحساب
+      b.calc = String(unitSel.value || '');   // UJ-UNIT-CALC: القيمة المختارة زي ما هي (قايمة CALCS نفسها)
       {   // 2026-12-07: السيرفر بيطلب «الكمية المتفق عليها» (qty_plan) مع طريقة الحساب بالكمية — بنبعتها من الوزن أو العدد
         const uu = String(unitSel.value || ''); const qp = /طن/.test(uu) ? (+tons.value || 0) : (+piecesIn.value || 0);
         if (qp > 0) b.qty_plan = Math.round(qp * 100) / 100;
