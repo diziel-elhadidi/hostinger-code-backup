@@ -286,7 +286,7 @@ function truckAssignIssues(code, existingTruck, today) {
   return truckIssues(c, today);
 }
 
-module.exports = { truckAssignIssues, docsIssues, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
+module.exports = { assignMsg, truckAssignIssues, docsIssues, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
 
 // ===== بوابة الناقل المورد (بند ٢ — وكيل آخر، نفس اسم الملف): الطرف المورد الذي تصنيفه «عام» يجب أن يكون له رخصة نقل بري سارية =====
 // نفس منطق النسخة الثانية بالحرف: تاريخ فارغ = غير مقفول (يظهر في تقرير النواقص)، تاريخ مضى = مقفول.
@@ -317,3 +317,7 @@ function gate(truck, comp) {
   return { ok: why.length === 0, why, truck: t || null, carrier: sp || null, carrier_state: cg };
 }
 module.exports.carrier = carrier; module.exports.gate = gate; module.exports.cfg = cfg; module.exports.MS = MS;
+
+// DOCSCORE-ENFORCE: صياغة موحّدة لرفض إسناد العربية — المستند الناقص بالاسم، بنفس شكل بوابة التوثيق.
+// مكانها هنا لأن truckAssignIssues هي مصدر الحالات، والصياغة لازم تفضل معاها مش في server.js.
+function assignMsg(tl) { return 'لن تُسند العربية قبل الرخصة — الناقص: ' + (tl || []).map((i) => (i && i.msg) ? i.msg : String(i)).join(' · '); }

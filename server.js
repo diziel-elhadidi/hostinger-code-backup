@@ -1283,7 +1283,7 @@ async function api(req, res, url) {
 // وإلا البوابة بتقفل الباب اللي بيتصلح منه. العملاء خارج المنع (الحد صفر أصلاً = عرض بس).
 // DOCSCORE-ENFORCE: توحيد صياغة رفض إسناد العربية مع بوابة التوثيق — المستند الناقص بالاسم،
 // وطبقة تانية مش تكرار: دي بتفحص وجود مستند بعينه (رخصة/تأمين)، والتانية بتفحص النسبة المرجّحة.
-function truckAssignMsg(tl) { return 'لن تُسند العربية قبل الرخصة — الناقص: ' + (tl || []).map((i) => i && i.msg ? i.msg : String(i)).join(' · '); }
+function truckAssignMsg(tl) { return require('./licgate').assignMsg(tl); }   // DOCSCORE-ENFORCE: الصياغة مكانها licgate.js
 function docGate(kind, code) {
   const c = String(code == null ? '' : code).trim();
   if (!c) return;
