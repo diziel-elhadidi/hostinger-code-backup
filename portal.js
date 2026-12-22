@@ -407,7 +407,16 @@ function shipment(c, o, kind, perms) {
   Object.assign(s, cargoInfo({ cargo: o.cargo || of_.cargo || '', cargo_codes: of_.cargo_codes || o.cargo_codes || '', cargo_type_other: of_.cargo_type_other || '' }));   // نوع البضاعة للعميل/المورد
   // كود + اسم مستخدم للعميل قبل بدء الرحلة، والرقم بيتكشف بعد البدء بس
   s.driver_name = (d && d.name ? String(d.name).trim().split(/\s+/)[0] : '') || o.driver_name || ''; s.driver_code = (d && d.driver_code) || o.driver || ''; s.driver_username = (d && d.display_handle) || '';
-  if (kind === 'client') { const _st = OA.stateOf(o); const _ok = !!(perms.driver_phone && _st === 'accepted' && d && d.phone); s.driver_phone_available = false; s.driver_phone = null; s.driver_contact_open = (_st === 'accepted'); s.driver_started = (_st === 'accepted'); s.accept_state = _st; }   // الرقم وبيانات التواصل بعد قبول السواق بس
+  if (kind === 'client') {   // UJ-CLIENT-10 (2026-12-22): الرقم كان بيتحسب في _ok وبعدين يتسجّل null دايمًا — يعني العميل ماكانش بيشوفه خالص
+    const _st = OA.stateOf(o);
+    const _done = ['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(o.status || ''));
+    const _ok = !!(perms.driver_phone && _st === 'accepted' && !_done && d && d.phone);
+    s.driver_phone_available = !!_ok;
+    s.driver_phone = _ok ? String(d.phone) : null;   // بيتشال تلقائيًا لما النقلة تخلص أو تتلغي
+    s.driver_contact_open = (_st === 'accepted' && !_done);
+    s.driver_started = (_st === 'accepted');
+    s.accept_state = _st;
+  }
   if (kind !== 'client') { const _st = OA.stateOf(o); s.accept = { state: _st, label: OA.label(_st), can_act: _st === 'pending_owner' }; }   // المالك يرى ما ينتظر موافقته
   if (kind === 'supplier' || kind === 'owner') s.truck = o.truck;
   if (canMap(kind, perms) && ACTIVE.includes(o.status)) { const lv = TR.live(o.code, true); if (lv) s.live = lv; }   // موقع الشاحنة والرحلة جارية فقط
