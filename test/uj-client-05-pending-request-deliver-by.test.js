@@ -51,14 +51,9 @@ const FULL = { from_place: 'القاهرة', to_place: 'الإسكندرية', t
   const uOk = user('ujc05_ok', 'portal', P_OK, { perms });
   const ckPend = 'csid=' + sess(uPend), ckOk = 'csid=' + sess(uOk);
 
-  // ٢٢ ديسمبر ٢٠٢٦ (أمر main): المعلّق مرفوض — SIGNUP-PENDING-GUARD، ومفيش طلب بيتسجل
-  const rPend = await call('POST', '/api/portal/requests', { cookie: ckPend, body: FULL });
-  console.log('  [بانتظار الموافقة · body كامل] ' + rPend.status + ' ' + String((rPend.json && (rPend.json.error || rPend.json.code)) || rPend.body).slice(0, 120));
-  ok('بانتظار الموافقة: الطلب مرفوض (مش ٢٠٠)', rPend.status !== 200 && rPend.status !== 0, rPend.status);
-  const pendRows = D.db.prepare('SELECT COUNT(*) c FROM offers WHERE client=?').get(P_PEND).c;
-  ok('بانتظار الموافقة: مفيش طلب اتسجل', pendRows === 0, pendRows);
-
-  // المعتمد: هو اللي بيقيس deliver_by والتحقق من الحقول
+  // ٢٢ ديسمبر ٢٠٢٦ (أمر main): تعليق حساب البوابة الموقوف/المعلّق بيتقاس في
+  // test/uj-client-05-pending-party-request.test.js (401 + account_stopped) — مش هنا.
+  // التيست ده بيقيس آخر ميعاد التسليم (deliver_by) والتحقق من الحقول على حساب معتمد.
   const label = 'معتمد', ck = ckOk, code = P_OK;
   const r1 = await call('POST', '/api/portal/requests', { cookie: ck, body: FULL });
   console.log('  [' + label + ' · body كامل] ' + r1.status + ' ' + String((r1.json && (r1.json.error || r1.json.code)) || r1.body).slice(0, 120));
