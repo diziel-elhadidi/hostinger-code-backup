@@ -20,7 +20,9 @@ function mode() {
   let v = '';
   try { v = String((D.getSettings() || {})[KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
   if (!MODES.includes(v)) v = String(process.env.PAYPLAN_GATE_MODE || '').trim().toLowerCase();
-  return MODES.includes(v) ? v : DEF_MODE;
+  if (MODES.includes(v)) { require('./setaudit').noteSet(KEY); return v; }
+  require('./setaudit').noteFallback(KEY, DEF_MODE);
+  return DEF_MODE;
 }
 const PS = require('./paysched');
 // 2026-12-21 (قرار محمد عبر Main): مفيش نسب مدفونة هنا — كلها من paysched (نفس مصدر بوابة الدفع وجدول السداد).
