@@ -1221,8 +1221,13 @@ async function route(ctx) {
       const _cType = (incident) => { try { const r = D.db.prepare('SELECT type FROM incidents WHERE code=?').get(String(incident || '')); return (r && r.type) || null; } catch (e) { return null; } };
       const _cAtts = (code) => { try { return D.db.prepare("SELECT id,name,mime,size,created_at FROM attachments WHERE entity='claims' AND ref_code=? ORDER BY id").all(code); } catch (e) { return []; } };
       if (p[1] === 'claims' && _kindR === 'client' && (method === 'GET' || method === 'HEAD')) {
+        // 2026-12-22 (عيب ستيدج 130d9059): الجدول بيتعمل من claimstore.ensure — لو مفيش مطالبة اتفتحت قبل كده
+        // الجدول مش موجود وprepare بيرمي → ٥٠٠ على قايمة فاضية. بنضمن الجدول وبنرجع فاضي بدل ما نقع.
+        try { require('./claimstore').ensure(); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:claims.ensure' }); } catch (_) {} }
         if (!p[2]) {
-          const rows = D.db.prepare("SELECT * FROM claims WHERE UPPER(COALESCE(party,''))=UPPER(?) ORDER BY id DESC LIMIT 200").all(_partyR.code);
+          let rows = [];
+          try { rows = D.db.prepare("SELECT * FROM claims WHERE UPPER(COALESCE(party,''))=UPPER(?) ORDER BY id DESC LIMIT 200").all(_partyR.code); }
+          catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:claims.list' }); } catch (_) {} rows = []; }
           return send(res, 200, { claims: rows.map((r) => {
             const docs = _cJSON(r.docs); const hist = _cJSON(r.history);
             const lastAt = (hist.length && (hist[hist.length - 1].at || hist[hist.length - 1].created_at)) || r.decided_at || r.notified_at || r.created_at || r.date || null;
@@ -1254,7 +1259,10 @@ async function route(ctx) {
       if (p[1] === 'truck' && p[2] && _kindR === 'client' && (method === 'GET' || method === 'HEAD')) {
         const t = D.db.prepare('SELECT * FROM trucks WHERE code=?').get(String(p[2]));
         const owned = !!t && (() => { try { return require('./linking').ownsTruck(t.code, _partyR.code); } catch (e) { return false; } })();
-        const mineT = !!t && (owned || String(t.supplier || '') === String(_partyR.code) || String(t.owner1 || '') === String(_partyR.code) || String(t.owner2 || '') === String(_partyR.code));
+        // 2026-12-22 (عيب ستيدج): العربية المسندة لرحلة العميل مش ملكه — كانت بترجع ٤٠٤ وهي مسندة له فعلًا.
+        // نفس مصدر docscore.clientView: عربيات نقلات العميل.
+        const assignedToMe = !!t && (() => { try { return !!D.db.prepare("SELECT 1 FROM operations o JOIN offers f ON f.code=o.offer WHERE o.truck=? AND UPPER(COALESCE(f.client,''))=UPPER(?) LIMIT 1").get(t.code, _partyR.code); } catch (e) { return false; } })();
+        const mineT = !!t && (owned || assignedToMe || String(t.supplier || '') === String(_partyR.code) || String(t.owner1 || '') === String(_partyR.code) || String(t.owner2 || '') === String(_partyR.code));
         if (!mineT) throw nf('الشاحنة غير موجودة');   // ٤٠٤ مش ٤٠٣
         if (p[3] === 'photo' && p[4]) {
           const att = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='trucks' AND ref_code=? AND kind IN ('photo','صورة','صور العربية')").get(+p[4], t.code);
