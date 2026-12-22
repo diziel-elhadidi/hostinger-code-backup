@@ -132,6 +132,8 @@ function sync(op) {
     if (!String(r.custody_place_source || '').trim() && arr.source) patch.custody_place_source = arr.source;
     if (Object.keys(patch).length) { try { D.db.prepare('UPDATE custody SET ' + Object.keys(patch).map((k) => k + '=?').join(', ') + ', updated_at=? WHERE id=?').run(...Object.values(patch), D.now(), r.id); n++; } catch (e) { /* القراءة بس ما تفشلش العملية */ } }
   }
+  // 2026-12-22: الكتابة فوق خام (مش D.update) — من غير bump كاش computeAll بيفضل يرجّع مكان/وقت العهدة القديم
+  if (n) { try { D.bump(); } catch (e) { } }
   return { updated: n, arrival: arr };
 }
 
@@ -230,6 +232,8 @@ function recordDelegation(op, o) {
   const target = o.custody && rows.some((r) => r.code === o.custody) ? rows.find((r) => r.code === o.custody) : rows[0];
   D.db.prepare('UPDATE custody SET delegate_name=?, delegate_role=?, delegate_at=?, delegate_doc=?, delegate_by=?, updated_at=? WHERE id=?')
     .run(name, role, at, String(o.doc || '').trim() || null, o.by_user || null, D.now(), target.id);
+  // 2026-12-22: custody جدول داخل في computeAll — الكتابة الخام لازم bump، وإلا الشاشة تقرا «مفيش مفوَّض» بعد التفويض
+  try { D.bump(); } catch (e) { }
   D.audit(o.by_user || 'system', 'custody_delegate', 'custody', target.code, { operation: code, name, role, at, doc: o.doc || undefined });
   return { custody: target.code, name, role, at, doc: String(o.doc || '').trim() || null };
 }
