@@ -41,7 +41,7 @@ async function route(ctx) {
     if (!row) throw nf('الشخص غير موجود');
     const NG = require('./nidguard');
     const links = D.db.prepare('SELECT entity_type,entity_code,role,created_at FROM person_links WHERE person_code=? ORDER BY id').all(p[1]).map((l) => Object.assign({}, l, { role: l.role === 'المسؤول اللي فاتح الحساب' ? 'المسؤول الذي فتح الحساب' : l.role }));   // العرض فصحى، والمخزّن زي ما هو
-    return send(res, 200, { person: Object.assign({}, row, { national_id: NG.shown(row) }), links }), true;
+    return send(res, 200, { person: Object.assign({}, row, { national_id: NG.shown(row, u) }), links }), true;
   }
   return false;
 }
