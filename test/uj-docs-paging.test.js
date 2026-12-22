@@ -99,11 +99,27 @@ for (let i = 1; i <= 7; i++) ins.run('PGX-' + i, 'عقد ' + i + '.pdf', 'applic
   await DOCS.route(q2.ctx);
   eq(q2.get().body.rows.length, 2, 'والصفحة التانية للبحث = ٢');
 
-  // ---------- ٦) آخر الصفحة: offset بعد النهاية ----------
+  // ---------- ٦) الترتيب حاسم: كل الأنواع، بمفاتيح ترتيب متطابقة ----------
+  // ٢٥ مستند بنفس uploaded_at ونفس size ونفس الاسم — أسوأ حالة للترقيم
+  const ins2 = D.db.prepare('INSERT INTO documents(code,name,mime,ext,kind,size,stored,section,visible_roles,uploaded_by,uploaded_at,tags) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
+  for (let i = 1; i <= 25; i++) ins2.run('EQ-' + i, 'نفس الاسم.pdf', 'application/pdf', '.pdf', 'pdf', 777, 's-eq-' + i, 'pod', '', 'adm-pg', '2026-12-01T00:00:00.000Z', '');
+  for (const sort of ['new', 'old', 'name', 'size']) {
+    const got = [];
+    for (let off = 0; off < 40; off += 5) {
+      const px = mkList('section=pod&sort=' + sort + '&limit=5&offset=' + off);
+      await DOCS.route(px.ctx);
+      eq(px.get().body.total, 25, `ترتيب ${sort}: total=٢٥ عند offset=${off}`);
+      for (const r of px.get().body.rows) got.push(r.id);
+    }
+    eq(got.length, 25, `ترتيب ${sort}: ٥ صفحات × ٥ = ٢٥ صف`);
+    eq(new Set(got).size, 25, `ترتيب ${sort}: مفيش صف متكرر ومفيش صف ضايع بين الصفحات`);
+  }
+
+  // ---------- ٧) آخر الصفحة: offset بعد النهاية ----------
   const z = mkList('limit=120&offset=500&sort=new');
   await DOCS.route(z.ctx);
   eq(z.get().body.rows.length, 0, 'offset بعد النهاية = صفر صفوف (مش خطأ)');
-  eq(z.get().body.total, 137, 'و total لسه صح');
+  eq(z.get().body.total, 162, 'و total لسه صح (١٣٧ + ٢٥ اللي اتضافوا في اختبار الترتيب)');
 
   console.log(fail ? `\nFAILED (${fail})` : `\nALL PASS — ${pass} فحص`);
   if (OWN) { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {} }
