@@ -80,6 +80,13 @@ function up(name, buf, { qs = '', headers = {}, user = admin } = {}) {
   eq(u2b.get().body.duplicate, true, 'نفس البايتات = مكرر، مش مستند جديد');
   eq(u2b.get().body.doc.id, u2.get().body.doc.id, 'وبيرجع نفس المستند القديم');
   eq(u2b.get().body.doc.section, 'official', 'والقسم القديم زي ما هو — الرفع التاني مش بينقل المستند');
+  eq(u2b.get().body.section_unchanged, true, 'والرد بيقول صريح إن القسم ما اتغيّرش');
+  eq(u2b.get().body.current_section, 'official', 'وبيقول القسم الحالي بالمفتاح');
+  eq(u2b.get().body.current_section_title, 'الورق الرسمي', 'وبعنوانه العربي كمان للواجهة');
+  const u2c = up('نفس القسم.pdf', pdfOf('official-1'), { headers: { 'x-doc-section': 'official' } });
+  await DOCS.route(u2c.ctx);
+  eq(u2c.get().body.duplicate, true, 'نفس الملف في نفس القسم = مكرر برضه');
+  eq(u2c.get().body.section_unchanged, false, 'بس section_unchanged = false لأن مفيش طلب نقل');
 
   // ---------- ٣) سياسة الميديا: صورة من غير نقلة بره أقسام الشحنات ----------
   const u3 = up('صورة.png', pngOf('img-1'));
