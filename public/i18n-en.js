@@ -16968,5 +16968,13 @@ window.I18N_EN={
   "كل بند وحالته ورابطه — قراءة فقط، من نفس أرقام النظام":"Every item with its status and link — read only, from the same system numbers",
   "تحميل المزيد (":"Load more (",
   "تعذر فتح البند":"Could not open the item",
-  "ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط شحن مرخّص، وتتعاقد باسمها لحساب العميل بصفة وكيل بالعمولة للنقل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.app/terms.":"Diziel, the Spider Web for Land Transport company, is a licensed freight broker that contracts in its own name on behalf of the client as a commission agent for transport. Diziel is not a carrier and does not own the transport unit; transport is carried out by the operating party named in the waybill, which is responsible for the cargo from receipt to delivery. Full terms at diziel.app/terms."
+  "ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط شحن مرخّص، وتتعاقد باسمها لحساب العميل بصفة وكيل بالعمولة للنقل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.app/terms.":"Diziel, the Spider Web for Land Transport company, is a licensed freight broker that contracts in its own name on behalf of the client as a commission agent for transport. Diziel is not a carrier and does not own the transport unit; transport is carried out by the operating party named in the waybill, which is responsible for the cargo from receipt to delivery. Full terms at diziel.app/terms.",
+  "الظهر":"Dhuhr",
+  "الفجر":"Fajr",
+  "العصر":"Asr",
+  "العشاء":"Isha",
+  "بعد {} س {} د":"in {0}h {1}m",
+  "بعد {} د {} ث":"in {0}m {1}s",
+  "بعد {} ث":"in {0}s",
+  "مواقيت الصلاة":"Prayer times"
 };
