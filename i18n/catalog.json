@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95462,
+   "ui": 95506,
    "enum": 1
   },
   "counts": {
@@ -105425,6 +105425,226 @@
   "ui.95461": {
    "ar": "النقلة ${code}: اتقفلت تسويتها. راجع كشف حسابك للتفاصيل.",
    "en": "The trip ${code}: its settlement was closed. Review your account statement for the details.",
+   "src": "ui"
+  },
+  "ui.95462": {
+   "ar": "بلاغ عجز ${code} على النقلة ${row && row.operation || ''}. راجعه وخذ قرارك.",
+   "en": "A shortage report ${code} on the trip ${row && row.operation || ''}. Review it and take your decision.",
+   "src": "ui"
+  },
+  "ui.95463": {
+   "ar": "واقعة",
+   "en": "An incident",
+   "src": "ui"
+  },
+  "ui.95464": {
+   "ar": "${code}${row.title ? ': ' + String(row.title).slice(0, 90) : ''}${row.operation ? ' • النقلة ' + row.operation : ''}.",
+   "en": "${code}${row.title ? ': ' + String(row.title).slice(0, 90) : ''}${row.operation ? ' • the trip ' + row.operation : ''}.",
+   "src": "ui"
+  },
+  "ui.95465": {
+   "ar": "البلاغ ${code}${row.title ? ' (' + String(row.title).slice(0, 60) + ')' : ''}: ${String(row.status || '')}.",
+   "en": "The report ${code}${row.title ? ' (' + String(row.title).slice(0, 60) + ')' : ''}: ${String(row.status || '')}.",
+   "src": "ui"
+  },
+  "ui.95466": {
+   "ar": "اتسجل السائق ${row && row.name || code}.",
+   "en": "The driver ${row && row.name || code} was registered.",
+   "src": "ui"
+  },
+  "ui.95467": {
+   "ar": "مصروف ${code}${row && row.category ? ' (' + row.category + ')' : ''} بانتظار الاعتماد.",
+   "en": "An expense ${code}${row && row.category ? ' (' + row.category + ')' : ''} waiting for approval.",
+   "src": "ui"
+  },
+  "ui.95468": {
+   "ar": "المصروف ${code}: ${ev === 'approved' ? 'اتعتمد.' : ev === 'void' ? 'اتلغى.' : 'اترفض. راجع الملاحظة.'}",
+   "en": "The expense ${code}: ${ev === 'approved' ? 'approved.' : ev === 'void' ? 'cancelled.' : 'rejected. Review the note.'}",
+   "src": "ui"
+  },
+  "ui.95469": {
+   "ar": "العهدة ${code} على النقلة ${row && row.operation || ''}: ${t}.",
+   "en": "The custody ${code} on the trip ${row && row.operation || ''}: ${t}.",
+   "src": "ui"
+  },
+  "ui.95470": {
+   "ar": "فاتورة الإيجار ${code} على النقلة ${row && row.operation || ''}: ${t}.",
+   "en": "The rental invoice ${code} on the trip ${row && row.operation || ''}: ${t}.",
+   "src": "ui"
+  },
+  "ui.95471": {
+   "ar": "عروض الأسعار والتفاوض",
+   "en": "Price quotes and negotiation",
+   "src": "ui"
+  },
+  "ui.95472": {
+   "ar": "عرض جديد، تأكيد المورد، اعتذار المورد، انتهاء ميعاد التأكيد",
+   "en": "A new quote, the supplier's confirmation, the supplier's decline, the confirmation time ending",
+   "src": "ui"
+  },
+  "ui.95473": {
+   "ar": "تحديثات الرحلات والعطلات",
+   "en": "Trip and downtime updates",
+   "src": "ui"
+  },
+  "ui.95474": {
+   "ar": "تغيير حالة الرحلة والعطلات التي تحتاج موافقتك",
+   "en": "A change in the trip status and the downtimes that need your approval",
+   "src": "ui"
+  },
+  "ui.95475": {
+   "ar": "الفواتير والمستحقات",
+   "en": "The invoices and the dues",
+   "src": "ui"
+  },
+  "ui.95476": {
+   "ar": "فاتورة إيجار جديدة أو مستند تحصيل",
+   "en": "A new rental invoice or a collection document",
+   "src": "ui"
+  },
+  "ui.95477": {
+   "ar": "أمان الحساب",
+   "en": "Account security",
+   "src": "ui"
+  },
+  "ui.95478": {
+   "ar": "تنبيهات الدخول وكلمة السر",
+   "en": "The sign-in and password alerts",
+   "src": "ui"
+  },
+  "ui.95479": {
+   "ar": "المفاتيح دي من إشعارات فعلية اتبعتت. ضيف أي مفتاح منها في settings.notif_priority عشان ياخد أولوية (urgent / normal / low).",
+   "en": "These keys are from actual notifications that were sent. Add any of these keys in settings.notif_priority so it takes a priority (urgent / normal / low).",
+   "src": "ui"
+  },
+  "ui.95480": {
+   "ar": "رحلتك اتقفلت",
+   "en": "Your trip was closed",
+   "src": "ui"
+  },
+  "ui.95481": {
+   "ar": "طلب عقد لا يزال مفتوحًا — انتظر رد فريق ديزل على الموجود أولًا",
+   "en": "A contract request is still open — wait for the Diziel team's reply on the existing one first",
+   "src": "ui"
+  },
+  "ui.95482": {
+   "ar": "طلب عقد تشغيل جديد",
+   "en": "A new operations contract request",
+   "src": "ui"
+  },
+  "ui.95483": {
+   "ar": "نقلة/شهر",
+   "en": "trips/month",
+   "src": "ui"
+  },
+  "ui.95484": {
+   "ar": "الطلب حُوّل إلى عقد بالفعل — لا يحتاج مراجعة",
+   "en": "The request was already converted to a contract — it does not need a review",
+   "src": "ui"
+  },
+  "ui.95485": {
+   "ar": "الطلب حُوّل إلى عقد — لا يمكن رفضه",
+   "en": "The request was converted to a contract — it cannot be rejected",
+   "src": "ui"
+  },
+  "ui.95486": {
+   "ar": "بعده سيكون هذا الطلب عليه",
+   "en": "after it this request will be on him",
+   "src": "ui"
+  },
+  "ui.95487": {
+   "ar": "على حد ائتمان",
+   "en": "on a credit limit",
+   "src": "ui"
+  },
+  "ui.95488": {
+   "ar": "أخذ أحدهم الطلب قبلك",
+   "en": "Someone took the request before you",
+   "src": "ui"
+  },
+  "ui.95489": {
+   "ar": "اختر نوع المورد: عام أو فرد أو خدمة",
+   "en": "Choose the supplier type: general or individual or service",
+   "src": "ui"
+  },
+  "ui.95490": {
+   "ar": "اختر تخصص مزود الخدمة (قطع غيار/سولار/زيوت/كروت/كاوتش/تأمين)",
+   "en": "Choose the service provider's speciality (spare parts/diesel/oils/cards/tyres/insurance)",
+   "src": "ui"
+  },
+  "ui.95491": {
+   "ar": "اختر مجال الوكالة:",
+   "en": "Choose the agency field:",
+   "src": "ui"
+  },
+  "ui.95492": {
+   "ar": "تصنيف المورد غير صالح (عام أو فرد أو خدمة)",
+   "en": "The supplier classification is not valid (general or individual or service)",
+   "src": "ui"
+  },
+  "ui.95493": {
+   "ar": "الطرف ${p.code} نوعه (${p.type}) ولا يناسب حساب ${KINDS[s.kind]}",
+   "en": "The party ${p.code} is of type (${p.type}) and does not suit a ${KINDS[s.kind]} account",
+   "src": "ui"
+  },
+  "ui.95494": {
+   "ar": "اختار تصنيف المورد (عام / فرد / خدمة) قبل التفعيل — نوع الطرف «مورد»",
+   "en": "Choose the supplier classification (general / individual / service) before activation — the party type is «supplier»",
+   "src": "ui"
+  },
+  "ui.95495": {
+   "ar": "حساب البوابة محتاج إيميل صحيح — كود الدخول بيتبعت عليه. اطلب من المتقدم يضيف إيميله الأول.",
+   "en": "The portal account needs a valid email — the sign-in code is sent to it. Ask the applicant to add his email first.",
+   "src": "ui"
+  },
+  "ui.95496": {
+   "ar": "السائق ${d.code} له حساب تطبيق بالفعل",
+   "en": "The driver ${d.code} already has an app account",
+   "src": "ui"
+  },
+  "ui.95497": {
+   "ar": "تقدر تبعت ${MAX_TRIAL} طلبات بس قبل تفعيل الحساب. الباقي بعد التفعيل.",
+   "en": "You can send ${MAX_TRIAL} requests only before activating the account. The rest after activation.",
+   "src": "ui"
+  },
+  "ui.95498": {
+   "ar": "التفعيل مرفوض: المستندات ناقصة أو لسه ما اتعتمدتش. ${left.map(d =>",
+   "en": "Activation is rejected: the documents are missing or not yet approved. ${left.map(d =>",
+   "src": "ui"
+  },
+  "ui.95499": {
+   "ar": "العميل لسه ما رفعهوش",
+   "en": "The customer has not uploaded it yet",
+   "src": "ui"
+  },
+  "ui.95500": {
+   "ar": "تم رفض طلب التسجيل${s.reason ? ': ' + s.reason : ''}",
+   "en": "The registration request was rejected${s.reason ? ': ' + s.reason : ''}",
+   "src": "ui"
+  },
+  "ui.95501": {
+   "ar": "بعتنا كود من 6 أرقام على إيميلك ${OTPm.mask(em)}. اكتبه هنا (صالح 5 دقايق).",
+   "en": "We sent a 6-digit code to your email ${OTPm.mask(em)}. Type it here (valid for 5 minutes).",
+   "src": "ui"
+  },
+  "ui.95502": {
+   "ar": ". ابعتهم مع بعض على POST /api/open-contracts/",
+   "en": ". Send them together to POST /api/open-contracts/",
+   "src": "ui"
+  },
+  "ui.95503": {
+   "ar": "تحديث على رحلتك",
+   "en": "An update on your trip",
+   "src": "ui"
+  },
+  "ui.95504": {
+   "ar": "الرحلة مستنية قبولك",
+   "en": "The trip is waiting for your acceptance",
+   "src": "ui"
+  },
+  "ui.95505": {
+   "ar": "المالك رفض رحلة",
+   "en": "The owner rejected a trip",
    "src": "ui"
   }
  }
