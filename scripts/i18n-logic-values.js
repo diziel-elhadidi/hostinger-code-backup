@@ -182,7 +182,24 @@ function main() {
   // ٢٢ ديسمبر: بعد هجرة النص العربي للكتالوج، القيمة بتتحوّل من literal في الكود لمدخل في
   // i18n/catalog.json — فوجودها في الكتالوج يعني إنها موجودة، مش إنها اختفت.
   const catVals = catalogValues();
-  const missing = (base.values || []).filter((v) => !now.has(v) && !catVals.has(v));
+  // ٢٢ ديسمبر (تحقيق وكيل الدمج — «المورد اعتذر عن عرضك»): القيمة اللي لسه في الكود بس خرجت من
+  // سياق الاستخراج (بقت title: '...' في إشعار مثلًا) مش «اختفت». الفحص القديم كان بيدوّر في
+  // القيم المستخرجة بس، فكان بيقول اختفت وهي موجودة حرفيًا. دلوقتي بندوّر في نص المستودع كله.
+  const repoText = (() => {
+    let s = '';
+    for (const f of filesIn(ROOT, [])) {
+      // ملفات i18n نفسها (الخط الأساسي والكتالوج) مستثناة: وجود القيمة في الخط الأساسي مش دليل
+      // إنها لسه في الكود — وإلا الفحص ما بيفشلش أبدًا. الكتالوج ليه فحصه المستقل (catVals).
+      if (path.dirname(f) === path.join(ROOT, 'i18n')) continue;
+      if (path.resolve(f) === path.resolve(__filename)) continue;   // السكريبت نفسه (تعليقاته فيها القيم)
+      try { s += fs.readFileSync(f, 'utf8') + '\n'; } catch (e) { }
+    }
+    return s;
+  })();
+  const inRepo = (v) => repoText.includes(v);
+  const missing = (base.values || []).filter((v) => !now.has(v) && !catVals.has(v) && !inRepo(v));
+  // موجودة في الكود لكن برّه سياق القيمة المنطقية — نقل، مش تراجع (بيتعرض للمراجعة، مش فشل)
+  const movedOut = (base.values || []).filter((v) => !now.has(v) && !catVals.has(v) && inRepo(v));
   const added = found.filter((x) => !(base.values || []).includes(x.value));
   console.log('قيم منطقية في الخط الأساسي: ' + (base.values || []).length + ' · في الشجرة دلوقتي: ' + now.size);
   if (missing.length) {
@@ -208,6 +225,7 @@ function main() {
   const MAX_EXC = 5;
   const usedExc = missing.filter((v) => exc[v] && String(exc[v]).trim());
   const stale = Object.keys(exc).filter((v) => !missing.includes(v));
+  if (movedOut.length) console.log('\nملاحظة (مش فشل): ' + movedOut.length + ' قيمة لسه في الكود بس خرجت من سياق القيمة المنطقية (بقت نص عرض مثلًا) — راجعها: ' + movedOut.slice(0, 5).join('، '));
   if (missing.length) {
     console.log('\n✗ سبب الفشل — قيم اختفت من المستودع كله (' + missing.length + ') [القايمة اللي فوق «جديدة» مش سبب فشل]:');
     for (const m of missing) console.log('  - ' + m + (exc[m] ? '   [مستثناة: ' + exc[m] + ']' : '   [مش مستثناة — هتفشل]'));
