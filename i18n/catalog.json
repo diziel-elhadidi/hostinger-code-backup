@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91929,
+   "ui": 91931,
    "enum": 1
   },
   "counts": {
-   "total": 17499,
+   "total": 17501,
    "error": 2082,
-   "ui": 15300,
+   "ui": 15302,
    "enum": 117
   }
  },
@@ -87760,6 +87760,16 @@
   "ui.91928": {
    "ar": "qr: مساحة غير كافية (bitIdx=",
    "en": "qr: not enough space (bitIdx=",
+   "src": "ui"
+  },
+  "ui.91929": {
+   "ar": "مفيش شرط ديبوزيت على النقلة دي",
+   "en": "No deposit condition on this trip",
+   "src": "ui"
+  },
+  "ui.91930": {
+   "ar": "تعذر فتح تقرير الضريبة (٤٠٤). جرّب تحديث الصفحة، ولو استمرت المشكلة كلّم الدعم.",
+   "en": "Could not open the tax report (404). Refresh the page; if the problem persists, contact support.",
    "src": "ui"
   }
  }
