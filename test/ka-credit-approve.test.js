@@ -48,7 +48,7 @@ for (const c of ['guarantee_kind', 'guarantee_amount', 'guarantee_exp', 'guarant
   try { D.db.exec('ALTER TABLE parties DROP COLUMN ' + c); } catch (e) {}
 }
 const cols1 = D.db.prepare('PRAGMA table_info(parties)').all().map((c) => c.name);
-ok(!cols1.some((c) => c.startsWith('guarantee_')), 'تهيئة: parties بقت من غير أعمدة الضمان (زي برود)');
+ok(!cols1.some((c) => c.startsWith('guarantee_')), 'تهيئة: parties بقت من غير أعمدة الضمان (زي القاعدة بعد استرجاع بلا الأعمدة)');
 
 D.db.prepare('INSERT INTO parties(code,name,type,status,credit_limit,credit_days) VALUES(?,?,?,?,?,?)').run('KA-2', 'عميل برود', 'عميل', 'نشط', 200000, 10);
 let rv2 = null; err = null;
