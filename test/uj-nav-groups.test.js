@@ -15,7 +15,7 @@ ok(groups.length >= 13, 'عدد الجروبات ' + groups.length);
 const WANT = {
   creditnotes: 'الحسابات',
   depositreceipts: 'الحسابات',
-  monitorstatus: 'الحسابات',
+  monitorstatus: 'النظام',
   taxclients: 'الحسابات',
 };
 for (const [key, grp] of Object.entries(WANT)) {
