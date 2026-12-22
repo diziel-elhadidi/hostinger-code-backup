@@ -2381,6 +2381,31 @@ async function pageAxleLoads(main) {
     h('p', { class: 'muted' }, 'التطبيق: أي نقلة أو وزن فوق الحد القانوني يُحذر على الشاشة ويُسجَّل؛ وفوق 25% يمنع النظام الحفظ/التحميل تمامًا.'));
 }
 
+// ---------- UJ-CORE-03: تصدير Excel/CSV من كل شاشة فيها جدول ----------
+// العقد (فرع التقارير cf78e5a2): GET /api/export/<entity>?format=xlsx|csv&month=YYYY-MM
+// و GET /api/export/monthly?month=YYYY-MM لملف شهري شامل. الصلاحية نفس صلاحية القراءة.
+// الرابط بيفتح التنزيل — مفيش fetch ومفيش blob.
+const EXPORT_ENTITIES = {
+  operations: 'operations', offers: 'offers', parties: 'parties', invoices: 'invoices', ledger: 'ledger',
+  expenses: 'expenses', trucks: 'trucks', drivers: 'drivers', claims: 'claims', custody: 'custody',
+  payouts: 'payouts', taxclients: 'parties', creditnotes: 'credit_notes', depositreceipts: 'deposit_receipts'
+};
+function exportMonth() {
+  const u = (S && S.ui) || {};
+  const cands = [u.ledger && u.ledger.month, u.expenses && u.expenses.month, u.invoices && u.invoices.month, u.payouts && u.payouts.month];
+  for (const c of cands) if (c && /^[0-9]{4}-[0-9]{2}$/.test(String(c))) return String(c);
+  return new Date().toISOString().slice(0, 7);
+}
+function exportBar(k) {
+  const ent = EXPORT_ENTITIES[k]; if (!ent) return null;
+  const m = exportMonth();
+  return h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin:0 0 8px' },
+    h('span', { class: 'muted', style: 'font-size:12px' }, 'تصدير شهر ' + m),
+    h('a', { class: 'btn sm', href: '/api/export/' + ent + '?format=xlsx&month=' + encodeURIComponent(m), download: '' }, 'تصدير Excel'),
+    h('a', { class: 'btn ghost sm', href: '/api/export/' + ent + '?format=csv&month=' + encodeURIComponent(m), download: '' }, 'CSV'),
+    h('a', { class: 'btn ghost sm', href: '/api/export/monthly?month=' + encodeURIComponent(m), download: '' }, 'الملف الشهري الشامل'));
+}
+
 async function route() {
   closeOverlay(); S.routeN = (S.routeN || 0) + 1; recEl = null;
   if (!S.meta || S.meta.user.must_change || S.meta.applicant || S.meta.driver || S.meta.agent) return; clearInterval(trkTimer); if (S.meta.portal) return portalRoute(); pillsOwner(); shell();
@@ -2706,6 +2731,8 @@ async function route() {
     else if (S.meta.entities[k]) { await pageEntity(main, k, parts[1]); if (k === 'ledger') attachLedgerMore(main); }
     else if (permCard(k, main)) { }
     else if (!permCard(k, main)) main.append(h('p', {}, 'الصفحة غير موجودة'));
+    // UJ-CORE-03: شريط تصدير Excel فوق أي شاشة فيها جدول
+    try { const bar = exportBar(k); if (bar && main.querySelector && main.querySelector('table')) main.insertBefore(bar, main.firstChild); } catch (e2) {}
   } catch (e) { if (e.message === 'سجّل الدخول') { S.meta = null; main.replaceChildren(h('div', { class: 'card' }, h('p', { class: 'err' }, 'انتهت الجلسة. سجّل الدخول من جديد.'), h('button', { class: 'btn', onclick: () => location.reload() }, 'تسجيل الدخول'))); } else main.replaceChildren(h('p', { class: 'err' }, e.message)); }
   const tf = S.meta && S.meta.user.twofa_info; if (tf && !tf.enabled && !tf.enforced && (tf.required === true || tf.class === 'mandatory') && !S.meta.user.is_owner && main && S.routeN && !/^#\/aihq/.test(location.hash || '')) main.prepend(h('div', { class: 'panel dz-2fa-banner', style: 'border-inline-start:4px solid #E6A700;display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', {}, tf.grace_until ? `يجب تفعيل التحقق بخطوتين قبل ${fmtDate(tf.grace_until)}. بعد هذا التاريخ سيتوقف الدخول إلى النظام حتى تفعّله.` : 'يجب تفعيل التحقق بخطوتين لمتابعة استخدام التطبيق.'), h('button', { class: 'btn gold sm', onclick: () => { location.hash = '#/my2fa'; } }, 'فعّله الآن')));
 }
@@ -4528,14 +4555,14 @@ async function pageDepositReceipts(main) {
   const ui = S.ui.depositreceipts || (S.ui.depositreceipts = { tab: 'all', party: '', from: '', to: '', open: {}, issue: false });
   if (!ui.open) ui.open = {};
   const qs = [['party', ui.party], ['from', ui.from], ['to', ui.to]].filter(([, v]) => v).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
-  const tabs = h('div', { class: 'bar', style: 'gap:6px;margin:0 0 10px' },
+  const tabs = h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px' },
     h('button', { class: 'btn sm' + (ui.tab === 'all' ? '' : ' ghost'), onclick: () => { ui.tab = 'all'; route(); } }, 'كل الإيصالات'),
     h('button', { class: 'btn sm' + (ui.tab === 'unlinked' ? '' : ' ghost'), onclick: () => { ui.tab = 'unlinked'; route(); } }, 'غير مربوطة بحركة'),
     canWrite ? h('button', { class: 'btn gold sm', style: 'margin-inline-start:auto', onclick: () => { ui.issue = !ui.issue; route(); } }, ui.issue ? 'إغلاق' : 'إصدار إيصال') : null);
   const pIn = h('input', { value: ui.party || '', placeholder: 'عميل (اسم أو كود)', style: 'width:200px', onchange: (e) => { ui.party = e.target.value.trim(); route(); } });
-  const fIn = h('input', { type: 'date', value: ui.from || '', onchange: (e) => { ui.from = e.target.value; route(); } });
-  const tIn = h('input', { type: 'date', value: ui.to || '', onchange: (e) => { ui.to = e.target.value; route(); } });
-  const filters = h('div', { class: 'bar', style: 'gap:8px;flex-wrap:wrap;margin:0 0 10px' }, pIn, h('span', { class: 'muted' }, 'من'), fIn, h('span', { class: 'muted' }, 'إلى'), tIn);
+  const fIn = h('input', { type: 'date', value: ui.from || '', style: 'width:150px', onchange: (e) => { ui.from = e.target.value; route(); } });
+  const tIn = h('input', { type: 'date', value: ui.to || '', style: 'width:150px', onchange: (e) => { ui.to = e.target.value; route(); } });
+  const filters = h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px' }, pIn, h('span', { class: 'muted' }, 'من'), fIn, h('span', { class: 'muted' }, 'إلى'), tIn);
   main.replaceChildren(head(tabs), h('div', { class: 'muted' }, 'جاري التحميل…'));
   let d = null, err = null;
   try { d = await api('deposit-receipts' + (qs ? '?' + qs : '')); } catch (e) { err = e; }
@@ -4609,9 +4636,10 @@ function depositReceiptIssue(done) {
   } }, 'إصدار الإيصال');
   (async () => {
     try {
-      const d = await api('ledger?limit=200&offset=0');
-      const rows = Array.isArray(d) ? d : ((d && d.rows) || []);
-      picks = DR ? DR.pickable(rows) : [];
+      // UJ-DEPR-01: الراوت المخصص بيرجّع المؤهل بس (تحصيل معتمد · مش ملغى · ملهوش إيصال) — مفيش فلتر في المتصفح
+      const d = await api('deposit-receipts?pickable=1&limit=200');
+      const rows = Array.isArray(d) ? d : ((d && (d.rows || d.items)) || []);
+      picks = DR ? DR.pickable(rows) : rows.map((r) => ({ id: String(r.id || r.ledger_id || ''), party: r.party_name || r.party || '', operation: r.operation || '', net: +(r.net || r.amount || 0), currency: r.currency || 'EGP', date: r.date || '' }));
       sel.replaceChildren(...(picks.length ? [h('option', { value: '' }, 'اختر حركة تحصيل معتمدة')].concat(picks.map((p) => h('option', { value: p.id }, (p.party || '—') + ' · ' + (p.operation || '—') + ' · ' + fmtNum(p.net || 0, 2) + ' ' + p.currency))) : [h('option', { value: '' }, 'مفيش حركات تحصيل معتمدة من غير إيصال')]));
       save.disabled = !picks.length;
     } catch (e) { sel.replaceChildren(h('option', { value: '' }, 'تعذر تحميل حركات التحصيل')); }
@@ -4641,10 +4669,10 @@ async function pageCreditNotes(main) {
   const canWrite = CN ? CN.canWrite(me) : false;
   const ui = S.ui.creditnotes || (S.ui.creditnotes = { party: '', from: '', to: '', form: false });
   const qs = CN ? CN.queryString(ui) : '';
-  const fIn = h('input', { type: 'date', value: ui.from || '', onchange: (e) => { ui.from = e.target.value; route(); } });
-  const tIn = h('input', { type: 'date', value: ui.to || '', onchange: (e) => { ui.to = e.target.value; route(); } });
+  const fIn = h('input', { type: 'date', value: ui.from || '', style: 'width:150px', onchange: (e) => { ui.from = e.target.value; route(); } });
+  const tIn = h('input', { type: 'date', value: ui.to || '', style: 'width:150px', onchange: (e) => { ui.to = e.target.value; route(); } });
   const pIn = h('input', { value: ui.party || '', placeholder: 'عميل (اسم أو كود)', style: 'width:200px', onchange: (e) => { ui.party = e.target.value.trim(); route(); } });
-  const filters = h('div', { class: 'bar', style: 'gap:8px;flex-wrap:wrap;margin:0 0 10px' },
+  const filters = h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px' },
     pIn, h('span', { class: 'muted' }, 'من'), fIn, h('span', { class: 'muted' }, 'إلى'), tIn,
     canWrite ? h('button', { class: 'btn sm', onclick: () => { ui.form = !ui.form; route(); } }, ui.form ? 'إغلاق النموذج' : 'إشعار جديد') : null);
   const actions = () => filters;
