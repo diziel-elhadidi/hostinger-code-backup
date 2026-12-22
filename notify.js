@@ -400,7 +400,7 @@ function _notify(userIds, n) {
     const _rawT = String(title), _rawB = String(body);
     title = T.sanitize(title, { plateOf }); body = T.sanitize(body, { plateOf });
     const pr = [...new Set(T.problems(_rawT).concat(T.problems(_rawB)))];
-    if (pr.length) { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'notify-lint.log'), JSON.stringify({ at: now, problems: pr, kind: n.kind || null, url: String(n.url || '/').slice(0, 200), users: ids.length, title: _rawT.slice(0, 120), body: _rawB.slice(0, 200) }) + '\n', { mode: 0o600 }); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } } }
+    if (pr.length) { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'notify-lint.log'), JSON.stringify({ at: now, problems: pr, kind: n.kind || null, url: String((n && n.url) || ''), users: ids.length, title: _rawT.slice(0, 120), body: _rawB.slice(0, 200) }) + '\n', { mode: 0o600 }); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } } }
   } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
 
   ensurePolicyCols();

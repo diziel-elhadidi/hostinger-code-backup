@@ -96,7 +96,7 @@ function start(contractId, u, meta) {
   else {
     try {
       const NT = require('./notify');
-      sent = NT.notify(ids, { title: 'كود توقيع العقد', body: 'كود توقيع العقد ' + (row.contract_no || ('#' + row.id)) + ': ' + code + ' — صالح ' + ttl + ' دقيقة. متديهوش لحد.', url: '/contract-sign.html?c=' + row.id, tag: 'ctsign-' + row.id, kind: 'contract_sign', type: 'contract', ref_type: 'contract', ref_code: String(row.contract_no || row.id) }) || 0;
+      sent = NT.notify(ids, { title: 'كود توقيع العقد', body: 'كود توقيع العقد ' + (row.contract_no || ('#' + row.id)) + ': ' + code + ' — صالح ' + ttl + ' دقيقة. متديهوش لحد.', url: '/contract-sign.html?c=' + row.id, tag: 'ctsign-' + row.id + '-' + sigId, kind: 'contract_sign', type: 'contract', ref_type: 'contract', ref_code: String(row.contract_no || row.id) }) || 0;
     } catch (e) { why = 'تعذر إرسال الكود'; }
   }
   D.audit((u && u.username) || 'system', 'contract_sign_start', 'client_contracts', String(row.id), { signature: Number(sigId), hash, ttl, sent });
