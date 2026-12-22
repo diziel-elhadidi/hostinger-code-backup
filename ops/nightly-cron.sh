@@ -14,6 +14,12 @@ export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
 export DATA_DIR=$H/domains/dashboard.diziel.app/ops-data
 export APP_ENV=dashboard
 MODE=${1:-run}
+# BACKUP-NOT-OFF-SERVER (٢٢ ديسمبر): النسخة لازم تطلع من السيرفر.
+# الوجهة بيختارها محمد — تتظبط مرة واحدة في بيئة الكرون:
+#   command  : OFFSITE_VIA=command OFFSITE_CMD='rclone copy {file} gdrive:diziel-backups/'
+#   telegram : OFFSITE_VIA=telegram (+ MONITOR_TELEGRAM_TOKEN · MONITOR_CHAT_ID، حد ٤٥ ميجا)
+# من غير وجهة = سطر OFFSITE_NOT_CONFIGURED في اللوج وكود خروج ١ — مش نجاح بالصمت.
+OFFSITE_VIA=${OFFSITE_VIA:-none}
 cd "$P" || { echo "ERR: مفيش شجرة برود $P"; exit 1; }
 stamp() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
@@ -23,12 +29,17 @@ case "$MODE" in
     node nightly.js >> "$RUNLOG" 2>&1; rc=$?
 if [ $rc -eq 0 ]; then echo "$(stamp) RUN ok" >> "$RUNLOG"; else echo "$(stamp) RUN FAILED rc=$rc" >> "$RUNLOG"; fi
     node ops/nightly-delivery.js 2>&1 | tee -a "$RUNLOG"
+    node ops/offsite-push.js --via "$OFFSITE_VIA" 2>&1 | tee -a "$RUNLOG"
     ;;
   --check)
     node ops/nightly-delivery.js --check 2>&1 | tee -a "$RUNLOG"
+    node ops/offsite-push.js --check --via "$OFFSITE_VIA" 2>&1 | tee -a "$RUNLOG"
     ;;
   --verify)
     node ops/nightly-delivery.js 2>&1 | tee -a "$RUNLOG"
+    ;;
+  --offsite)
+    node ops/offsite-push.js --via "$OFFSITE_VIA" 2>&1 | tee -a "$RUNLOG"
     ;;
   *)
     echo "الاستخدام: bash ops/nightly-cron.sh [--check|--verify]"; exit 2;;
