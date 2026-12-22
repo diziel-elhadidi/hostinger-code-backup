@@ -115,6 +115,8 @@ for (const f of files) {
   const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd }) });
   try { fs.rmSync(dd, { recursive: true, force: true }); created.delete(dd); } catch (e) { console.error('run-all teardown: فشل مسح ' + dd + ' — ' + (e && e.message)); }
   const out = (r.stdout || '') + (r.stderr || '');
+  // 2026-12-22: مخرجات كاملة لكل ملف — العدّادات (OKARG_NONBOOL وغيره) كانت بتضيع لأن اللوج بيطبع ٨ سطور مختارة بس.
+  if (process.env.FULL_LOG) { try { fs.appendFileSync(process.env.FULL_LOG, '\n===== FILE ' + f + ' rc=' + r.status + ' =====\n' + out); } catch (e) {} }
   const pass = countMarks(out, '✓'); const fail = countMarks(out, '✗');
   checks += pass + fail;
   // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.

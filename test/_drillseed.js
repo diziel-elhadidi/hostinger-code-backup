@@ -8,7 +8,7 @@ const fs = require('node:fs'); const path = require('node:path');
 
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 const BACKUP_DIR = '/home/u203575446/private-backups-diziel/db';
-const TEMPLATE = path.join(DRILL_ROOT, 'restore-drill-seed-template-v2.db');
+const TEMPLATE = path.join(DRILL_ROOT, process.env.TEMPLATE_NAME || 'restore-drill-seed-template-v2.db'); // 2026-12-22: قالب منفصل لكل ران
 const MAX_TEMPLATE_AGE_MS = 60 * 60 * 1000;
 const MIN_TABLES = 500;
 
