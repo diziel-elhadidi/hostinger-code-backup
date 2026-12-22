@@ -410,6 +410,10 @@ function buildSnapshot(trip, extra) {
     },
     money: {
       currency: trip.c_cur || 'جنيه', C: C, detention: det, overnight: ovn, permits: permits,
+      // 2026-12-22 (قرار محمد عبر main): الضريبة مقفولة لحد التسجيل في القيمة المضافة.
+      // مفيش سويتش تسجيل في settings؛ company_tax_id موجود بالفعل (الرقم الضريبي للشركة) فمينفعش يكون هو السويتش.
+      // السويتش: settings.vat_registered = true|1|نعم. غايبة أو أي قيمة تانية ⇒ مقفول ⇒ السطر مش بيتولد في الـHTML خالص.
+      vat_registered: (() => { const v = setv('vat_registered'); const t = String(v == null ? '' : v).trim().toLowerCase(); return t === 'true' || t === '1' || t === 'نعم' || t === 'yes'; })(),
       client_base: (trip.client_price != null && +trip.client_price > 0) ? r2m(+trip.client_price) : cRate, offer_code: trip.offer || null,
       // 2026-12-22 (محمد عبر main): السطر يعرض إجمالي النقل مش سعر الوحدة. مقطوع لو العميل متفق على client_price، وإلا سعر × كمية.
       // العرض بس — compute.clientTotal والحساب زي ما هما.
@@ -545,9 +549,9 @@ function qrSvg(text, { scale = 4, border = 4 } = {}) {
 }
 
 const COPIES = {
-  client:    { n: 1, color: '#1f2a44', onColor: '#ffffff', label: 'الأصل · أبيض · نسخة العميل (الشاحن)', chip: 'نسخة العميل (الشاحن)', note: '', agr: 'AGR-C-v3.1' },
-  carrier:   { n: 2, color: '#F5B301', onColor: '#1f2a44', label: 'أصفر · نسخة الجهة المشغّلة والسائق', chip: 'نسخة الجهة المشغّلة والسائق', note: 'بترجع موقعة بإثبات التسليم', agr: 'AGR-S-v2.1' },
-  consignee: { n: 3, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1' },
+  client:    { n: 1, color: '#1f2a44', onColor: '#ffffff', label: 'الأصل · أبيض · نسخة العميل (الشاحن)', chip: 'نسخة العميل (الشاحن)', note: '', agr: 'AGR-C-v3.1', doc: 'BOL-C-v1' },
+  carrier:   { n: 2, color: '#F5B301', onColor: '#1f2a44', label: 'أصفر · نسخة الجهة المشغّلة والسائق', chip: 'نسخة الجهة المشغّلة والسائق', note: 'بترجع موقعة بإثبات التسليم', agr: 'AGR-S-v2.1', doc: 'BOL-S-v1' },
+  consignee: { n: 3, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1', doc: 'BOL-C-v1' },
 };
 
 // بنود الاتفاق (نص مبدئي مبني على قرارات المالك ٣ ديسمبر — بانتظار مراجعة المحامي)
@@ -874,9 +878,9 @@ function printHtmlRaw(bol, copyKey, opts) {
       ${+M.overnight ? `<tr><th>مبيت</th><td class="num">${num(M.overnight)} ج.م</td></tr>` : ''}
       ${+M.permits ? `<tr><th>تصاريح</th><td class="num">${num(M.permits)} ج.م</td></tr>` : ''}
       ${+M.expenses_customer ? `<tr><th>مصروفات على العميل</th><td class="num">${num(M.expenses_customer)} ج.م</td></tr>` : ''}
-      ${M.vat_recorded != null ? `<tr><th>ضريبة القيمة المضافة <span dir="ltr">${Math.round((M.vat_rate || 0) * 100)}%</span></th><td class="num">${num(M.vat_recorded)} ج.م</td></tr>` : ''}
+      ${(M.vat_registered && M.vat_recorded != null) ? `<tr><th>ضريبة القيمة المضافة <span dir="ltr">${Math.round((M.vat_rate || 0) * 100)}%</span></th><td class="num">${num(M.vat_recorded)} ج.م</td></tr>` : ''}
       <tr class="total"><th>المطلوب من العميل</th><td class="num"><b>${num(M.client_total)} ج.م</b></td></tr>
-    </table>${M.vat_recorded != null ? '' : '<div class="muted small" style="margin:1mm 0 0">السعر المتفق عليه في العرض — ضريبة القيمة المضافة تُحتسب على الفاتورة الرسمية حسب الاتفاق الضريبي.</div>'}${payBlock('client')}`));
+    </table>${(M.vat_registered && M.vat_recorded == null) ? '<div class="muted small" style="margin:1mm 0 0">السعر المتفق عليه في العرض — ضريبة القيمة المضافة تُحتسب على الفاتورة الرسمية حسب الاتفاق الضريبي.</div>' : ''}${payBlock('client')}`));
   } else if (copyKey === 'carrier') {
     secs.push(section(N(), 'الأجرة', `<table class="t money">
       <tr><th>سعر العربية المتفق عليه</th><td class="num">${num(M.C)} ج.م</td></tr>
@@ -926,7 +930,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   const DRAFT = (opts.gate && reasons.length) ? '<span class="draft">مسودة — غير صالحة للشحن</span>' : '';
   const TOC_TERMS = '<span class="strip-note">الشروط وبنود الاتفاق (' + esc(C.agr) + ') — صفحة ٢</span>';
   const page1 = `<div class="page" style="border-color:${C.color}">
-    <div class="strip" style="background:${C.color};color:${C.onColor}"><span>${esc(C.label)}</span><span class="strip-r"><span class="strip-note" dir="ltr">${esc(C.agr)}</span>${DRAFT}${C.note ? `<span class="strip-note">${esc(C.note)}</span>` : ''}</span></div>
+    <div class="strip" style="background:${C.color};color:${C.onColor}"><span>${esc(C.label)}</span><span class="strip-r"><span class="strip-note" dir="ltr">${esc(C.doc)}</span>${DRAFT}${C.note ? `<span class="strip-note">${esc(C.note)}</span>` : ''}</span></div>
     <div class="head">
       <div class="brand"><div class="brand-t">شركة الشبكة العنكبوتية للنقل البري · معاً نحو نقل أذكى</div><div class="brand-b">بوليصة شحن إلكترونية</div><span class="chip" style="border-color:${C.color};color:${C.color === '#1f2a44' ? '#1f2a44' : '#8a5a00'}">${esc(C.chip)}</span></div>
       <div class="qrbox">${qrInline}<div class="qrc" dir="ltr">${esc(bol.verify_code)}</div><div class="qrs">${valid ? '✓ صالحة، آخر إصدار' : '✕ ملغاة'}</div><div class="qrl">امسح: تتبع الشحنة</div><div class="qru" dir="ltr">/b/${esc(bol.verify_code)}</div></div>
