@@ -369,6 +369,14 @@ async function route(ctx) {
   if (p[0] === 'driver' && (p[1] === 'car-account' || p[1] === 'car-entries')) return carRoutes(ctx);
   if ((p[0] === 'driver' || p[0] === 'agent' || p[0] === 'portal') && p[1] === 'repair-payments') return repairRoutes(ctx);
   if (p[0] === 'agent-changes' || (p[0] === 'staff' && p[1] === 'agent-changes')) return adminChangeRoutes(ctx);
+  // UJ-AQA/AQD/AQO/AQC/DRV — موديول الوكيل والمالك والصلاحيات (٢٠ ديسمبر ٢٠٢٦)
+  if (p[0] === 'cand-rules') return require('./candrules').route(ctx);
+  if (p[0] === 'agent-acq') return require('./agentacq').route(ctx);
+  if (p[0] === 'driver-req') return require('./drvreq').route(ctx);
+  if (p[0] === 'owner-inc') return require('./ownerinc').route(ctx);
+  if (p[0] === 'acq-cost') return require('./acqcost').route(ctx);
+  if (p[0] === 'owner-refresh') return require('./ownerrefresh').route(ctx);
+  if (p[0] === 'truck-photos') return require('./truckphotos').route(ctx);
   return false;
 }
 
