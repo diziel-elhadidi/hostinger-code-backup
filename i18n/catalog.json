@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92289,
+   "ui": 92305,
    "enum": 1
   },
   "counts": {
@@ -89560,6 +89560,86 @@
   "ui.92288": {
    "ar": "ملف فيه حصتي ونصيبي من أرباح الشهر وتوزيعاتي ومستحقاتي وأدائي — يفتح على إكسل، ومنه تقدر تبعته للمحاسب أو للمراجع.",
    "en": "A file with my share and portion of the month's profits, my distributions, my dues and my performance — it opens in Excel, and from there you can send it to your accountant or auditor.",
+   "src": "ui"
+  },
+  "ui.92289": {
+   "ar": "الأرقام من قائمة الدخل الرسمية للشهر (${f.from || ''} → ${f.to || ''}). التوزيع سجل مستقل وما بيكتبش قيد في دفتر اليومية.",
+   "en": "The figures come from the official income statement for (${f.from || ''} → ${f.to || ''}). The distribution is a separate record and posts no entry to the journal.",
+   "src": "ui"
+  },
+  "ui.92290": {
+   "ar": "${STMO(p.share_pct * 100)}٪",
+   "en": "${STMO(p.share_pct * 100)}%",
+   "src": "ui"
+  },
+  "ui.92291": {
+   "ar": "افتتاحي ${STMO(p.opening_pct * 100)}٪ · حركة ${STMO(p.moved_pct * 100)}٪",
+   "en": "Opening ${STMO(p.opening_pct * 100)}% · movement ${STMO(p.moved_pct * 100)}%",
+   "src": "ui"
+  },
+  "ui.92292": {
+   "ar": "أعتمد توزيع ${ui.month} المحسوب (${STMO(pendTotal)} ${d.cur || 'EGP'}) وأحوّله لخزنة أرباح الشركاء؟",
+   "en": "Approve the calculated distribution for ${ui.month} (${STMO(pendTotal)} ${d.cur || 'EGP'}) and move it to the partners' profit treasury?",
+   "src": "ui"
+  },
+  "ui.92293": {
+   "ar": "اعتماد التوزيع المحسوب (${STMO(pendTotal)})",
+   "en": "Approve the calculated distribution (${STMO(pendTotal)})",
+   "src": "ui"
+  },
+  "ui.92294": {
+   "ar": "خزنة الأرباح الموزعة حساب في شجرة الحسابات: «${led.name || 'أرباح موزعة مستحقة للشركاء'}» (التزام على الشركة تجاه الشركاء). الرصيد اللي تحت مقروء من القيود نفسها: اعتماد التوزيع مدين «${led.equity_group || 'توزيعات أرباح الشركاء'}» ودائن الالتزام، والصرف مدين الالتزام ودائن النقدية بطريقة الصرف.",
+   "en": "The distributed profits treasury is an account in the chart of accounts: «${led.name || 'أرباح موزعة مستحقة للشركاء'}» (a liability of the company towards the partners). The balance below is read from the entries themselves: approving a distribution debits «${led.equity_group || 'توزيعات أرباح الشركاء'}» and credits the liability, and a payout debits the liability and credits cash by the payout method.",
+   "src": "ui"
+  },
+  "ui.92295": {
+   "ar": "اعتماد «${x.title}» نسخة ${x.version}؟ الاعتماد بيتسجل باسمك في سجل التدقيق.",
+   "en": "Approve «${x.title}» version ${x.version}? The approval is recorded under your name in the audit log.",
+   "src": "ui"
+  },
+  "ui.92296": {
+   "ar": "مرفوع (${x.doc_code})",
+   "en": "Uploaded (${x.doc_code})",
+   "src": "ui"
+  },
+  "ui.92297": {
+   "ar": "الأدلة (${d.count || 0})",
+   "en": "Evidence (${d.count || 0})",
+   "src": "ui"
+  },
+  "ui.92298": {
+   "ar": "● لا يوجد سعر لهذه السيارة بهذه العملة على الخط، ويوجد ${hs.other.length} سعر لسيارات أو عملات أخرى.",
+   "en": "● No price for this truck in this currency on the line, and there are ${hs.other.length} prices for other trucks or currencies.",
+   "src": "ui"
+  },
+  "ui.92299": {
+   "ar": "سجل التحويلات (${hist.length}) — مين حوّل لمين وامتى",
+   "en": "Transfer log (${hist.length}) — who transferred to whom, and when",
+   "src": "ui"
+  },
+  "ui.92300": {
+   "ar": "المصروف ${r.code} (${r.category || '—'}) حاليًا على «${cur}». التحويل بيتسجل باسمك ويمشي لدور مالي يعتمده، ولو التحويل على العميل أو المورد لازم إقرار الطرف ده.",
+   "en": "The expense ${r.code} (${r.category || '—'}) is currently on «${cur}». The transfer is recorded under your name and goes to a finance role to approve it, and if the transfer is on the client or the supplier that party must acknowledge it.",
+   "src": "ui"
+  },
+  "ui.92301": {
+   "ar": "إثبات التسليم مرفوع (${t.pod} صورة) — يمكنك تأكيد التسليم.",
+   "en": "Delivery proof uploaded (${t.pod} photos) — you can confirm delivery.",
+   "src": "ui"
+  },
+  "ui.92302": {
+   "ar": "مفيش عملاء مصنفين كبار عملاء دلوقتي — التصنيفات مضبوطة (${tiers.join(' · ')}) بس مفيش طرف متصنف بيها.",
+   "en": "No clients are classified as key accounts right now — the tiers are set (${tiers.join(' · ')}) but no party is classified with them.",
+   "src": "ui"
+  },
+  "ui.92303": {
+   "ar": "تعذر قراءة حالة القفل (${st.status})",
+   "en": "Could not read the lock status (${st.status})",
+   "src": "ui"
+  },
+  "ui.92304": {
+   "ar": "تعذر قراءة الخزنة (${v.status})",
+   "en": "Could not read the treasury (${v.status})",
    "src": "ui"
   }
  }
