@@ -38,7 +38,8 @@ function failureBody(p) {
 async function tick(opts) {
   const o = opts || {};
   const D = o.D || require('../db');
-  const p = await probe.run(o.probe || {});
+  // 2026-12-22: العنوان العام لازم يوصل للفحص — من غيره الفحص الخارجي «مش متاح» (مش فاشل).
+  const p = await probe.run(Object.assign({ dir: (D && D.DATA_DIR) || null, baseUrl: process.env.PUBLIC_URL || process.env.DZ_PUBLIC_URL || '' }, o.probe || {}));
   uptime.record(D, { at: p.at, ok: p.ok, failed: p.failed, ms: p.duration_ms });
   const out = { at: p.at, ok: p.ok, failed: p.failed, checks: p.checks.length, incident: null, alert: null, resolved: 0 };
 
