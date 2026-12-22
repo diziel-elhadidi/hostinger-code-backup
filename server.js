@@ -4153,9 +4153,11 @@ function serveStatic(req, res, url) {
   }
   // بند 169: صفحة الشروط الحقيقية (public/terms.html) بدل الصفحة المولّدة للـSEO —
   // والـnoindex مقصود لحد مراجعة المحامي المصري للنص (إصدار ٢).
+  // FND-04 (2026-12-22): صفحة الشروط كانت بتتبعت خام، فـ__ADDR__ كان بيظهر حرفيًا في الفوتر.
+  const addrFill = (htm) => { try { const addr = String((D.getSettings() || {}).company_address || '').trim(); if (addr) return String(htm).replace(/__ADDR_BLOCK_OPEN__/g, '').replace(/__ADDR_BLOCK_CLOSE__/g, '').replace(/__ADDR__/g, addr); return String(htm).replace(/__ADDR_BLOCK_OPEN__[\s\S]*?__ADDR_BLOCK_CLOSE__/g, '').replace(/__ADDR__/g, ''); } catch (e) { return htm; } };
   if (req.method === 'GET' && (pth === '/terms' || pth === '/terms/')) {
     const ft = path.join(__dirname, 'public', 'terms.html');
-    if (fs.existsSync(ft)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' })); return res.end(fs.readFileSync(ft)); }
+    if (fs.existsSync(ft)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' })); return res.end(addrFill(fs.readFileSync(ft, 'utf8'))); }
   }
   if (SEO.handle(req, res, url, SEC)) return;   // صفحات الموقع العامة لمحركات البحث + robots.txt و sitemap.xml و llms.txt
   const stampV = (html) => { const v = assetV(); if (!v) return html; return String(html).replace(/\/app\.js\?v=[A-Za-z0-9._-]+/g, '/app.' + v + '.js?v=' + v).replace(/(\/[A-Za-z0-9._-]+\.(?:js|css))\?v=[A-Za-z0-9._-]+/g, '$1?v=' + v); };
@@ -4244,7 +4246,7 @@ function serveStatic(req, res, url) {
     const _wantsHtml = /text\/html/i.test(String(req.headers.accept || '')) || !/\.[a-z0-9]{1,6}$/i.test(pth);
     if (_wantsHtml && req.method === 'GET') { const _nf = path.join(PUB, '404.html'); if (fs.existsSync(_nf)) { res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' })); return res.end(fs.readFileSync(_nf)); } }
     res.writeHead(404); return res.end('Not found'); }
-  if (f === '/privacy.html' || f === '/account-deletion.html' || f === '/account-deletion-en.html') {
+  if (f === '/privacy.html' || f === '/terms.html' || f === '/account-deletion.html' || f === '/account-deletion-en.html') {
     // 2026-12-17 (أمر main): العنوان من الإعدادات company_address — وإن كان فارغًا فلا عنوان على الإطلاق بدل عنوان قديم مطبوع.
     try {
       const addr = String((D.getSettings() || {}).company_address || '').trim();
