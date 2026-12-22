@@ -12,6 +12,7 @@
 // الراوتات: /api/portal/plans/* — بتتسجل في portal.js بسطر واحد، ونفس نمط reqquote.js.
 
 const crypto = require('node:crypto');
+const RT = require('./reftariff');   // UJ-REF-TARIFF: تعريفة مرادكو المعتمدة (١١ وجهة · فرش ٣٠ طن من الصالحية الجديدة)
 
 const FREQ = ['مرة واحدة', 'كل أسبوع', 'كل أسبوعين', 'كل شهر'];
 const STATUS = { DRAFT: 'مسودة', PRICED: 'متسعّرة', USED: 'مستخدمة', LOCKED: 'مقفلة', CANCELLED: 'ملغاة' };
@@ -171,6 +172,11 @@ function create(opts) {
     let cfg;
     try { cfg = p.get(); } catch (e) { return { price: null, note: 'إعدادات التسعير غير متاحة' }; }
     if (!cfg || cfg.enabled === false) return { price: null, note: 'التسعير مقفول حاليًا' };
+    // UJ-REF-TARIFF: الـ١١ وجهة بتاعة تعريفة مرادكو (فرش ٣٠ طن من الصالحية الجديدة) ليها سعر معتمد ثابت —
+    // سعر العرض زي ما هو، ومعه استرشادي −١٥٪/+١٥٪ (قرار محمد 2026-12-22). أي حالة تانية تحت بتفضل على المحرك.
+    const _rt = RT.forEstimate(input);
+    if (_rt) return { price: r2(_rt.price), per_ton: r2(_rt.price / _rt.tons), km: _rt.km, cur: 'EGP', on_request: false,
+      note: _rt.note, indicative_min: _rt.indicative_min, indicative_max: _rt.indicative_max, tariff: true, tariff_to: _rt.to };
     let q;
     try { q = p.quote(cfg, { from: input.from_place, to: input.to_place, tons: input.tons, truck_type: input.truck_type || undefined }, (m) => { throw new Error(m); }); } catch (e) { return { price: null, note: String((e && e.message) || e) }; }
     if (q && q.on_request) return { price: null, note: 'السعر بعد معاينة الحمولة والطريق — اطلب عرض سعر' };   // نوع عربيته بيتسعّر بالمعاينة (pricing: mode=ask)
