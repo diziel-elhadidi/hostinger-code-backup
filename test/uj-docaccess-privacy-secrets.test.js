@@ -54,7 +54,13 @@ ok(/k === 'secrets'\)/.test(APP) && /await pageSecrets\(main\)/.test(APP), 'ال
 ok(/\['docaccess', 'سجل الوصول للمستندات'\]/.test(APP), 'القايمة: سجل الوصول للمستندات');
 ok(/\['privacy', 'خصوصية الأطراف'\]/.test(APP), 'القايمة: خصوصية الأطراف');
 ok(/\['secrets', 'خزنة الأسرار'\]/.test(APP), 'القايمة: خزنة الأسرار');
-ok(/'docaccess'\]\]/.test(APP) && /'privacy', 'secrets'\]\]/.test(APP), 'القايمة: التلاتة موجودين — docaccess في قسم «المستندات» وprivacy/secrets في قسم «الإدارة»');
+// TEST-EDIT-CITES-DECISION: 182 — الشرط كان بيثبّت إن docaccess هو آخر عنصر في قسمه (`'docaccess']]`).
+//   الكوميت 35bf3c2 (2026-12-22، UJ-OFF-10) ضاف 'companydocs' بعده، فالعنصر مابقاش الأخير — والقسم نفسه ما اتغيّرش.
+//   بقى بيقيس العضوية في القسم مش الترتيب جواه.
+function navGroup(name) { const i = APP.indexOf("['" + name + "', ["); if (i < 0) return null; const j = APP.indexOf(']]', i); return j < 0 ? null : APP.slice(i, j + 2); }
+const docsGroup = navGroup('المستندات'), adminGroup = navGroup('الإدارة');
+ok(!!docsGroup && docsGroup.includes("'docaccess'"), 'القايمة: docaccess في قسم «المستندات»', docsGroup ? docsGroup.slice(0, 160) : 'القسم مش موجود');
+ok(!!adminGroup && adminGroup.includes("'privacy'") && adminGroup.includes("'secrets'"), 'القايمة: privacy/secrets في قسم «الإدارة»', adminGroup ? adminGroup.slice(0, 160) : 'القسم مش موجود');
 
 // الصلاحيات (زي ما السيرفر بيحكم بالحرف)
 ok(/k === 'docaccess' \? m\.user\.role === 'admin'/.test(APP), 'الصلاحية: سجل الوصول لمدير النظام بس (زي docacl.isAdmin)');
