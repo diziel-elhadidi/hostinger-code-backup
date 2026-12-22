@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 96020,
+   "ui": 96089,
    "enum": 1
   },
   "counts": {
@@ -108215,6 +108215,351 @@
   "ui.96019": {
    "ar": "وضع البوابة لازم يكون off أو warn أو block — ومفيش أي حاجة اتغيرت.",
    "en": "The portal mode must be off or warn or block — and nothing was changed.",
+   "src": "ui"
+  },
+  "ui.96020": {
+   "ar": "تعذر حفظ توكن واتساب في الخزنة:",
+   "en": "The WhatsApp token could not be saved in the vault:",
+   "src": "ui"
+  },
+  "ui.96021": {
+   "ar": "مفتاح طوارئ البريد: لازم يكون في المستقبل وبحد أقصى 6 ساعات من الآن",
+   "en": "The email emergency key: must be in the future and a maximum of 6 hours from now",
+   "src": "ui"
+  },
+  "ui.96022": {
+   "ar": "هذه القناة غير مفعّلة بعد — تحتاج مزودًا من المالك",
+   "en": "This channel is not activated yet — it needs a provider from the owner",
+   "src": "ui"
+  },
+  "ui.96023": {
+   "ar": "توقيت تصعيد الطوارئ: ثواني من ٠ لـ 7200",
+   "en": "The emergency escalation time: seconds from 0 to 7200",
+   "src": "ui"
+  },
+  "ui.96024": {
+   "ar": "ربط I-Score: قيمة غير صالحة لـ",
+   "en": "I-Score linking: an invalid value for",
+   "src": "ui"
+  },
+  "ui.96025": {
+   "ar": "ربط I-Score: نوع المستند لازم national أو commercial",
+   "en": "I-Score linking: the document type must be national or commercial",
+   "src": "ui"
+  },
+  "ui.96026": {
+   "ar": "هناك ${_act} رحلة جارية. تعديل الشروط يجب أن يكون مسجلًا بسبب مكتوب (terms_reason، ٥ أحرف على الأقل) — لا تعديل صامت والشروط تتغير على رحلات شغالة.",
+   "en": "There are ${_act} running trips. Editing the terms must be recorded with a written reason (terms_reason, at least 5 letters) — no silent edit while the terms change on running trips",
+   "src": "ui"
+  },
+  "ui.96027": {
+   "ar": "الشاحنة في عملية جارية (${act[0].code})، أنهِها أولاً",
+   "en": "The truck is on a running operation (${act[0].code}), finish it first",
+   "src": "ui"
+  },
+  "ui.96028": {
+   "ar": "تم تحويله بالفعل إلى ${ex.client}",
+   "en": "already converted to ${ex.client}",
+   "src": "ui"
+  },
+  "ui.96029": {
+   "ar": "النقلة ${o.code} ما زالت تنتظر موافقة الإدارة",
+   "en": "The trip ${o.code} is still waiting for the management's approval",
+   "src": "ui"
+  },
+  "ui.96030": {
+   "ar": "النقلة ${o.code} معتمدة للصرف وحساب المورد عليها اتقفل. الإدارة تلغي اعتماد التسوية أولاً.",
+   "en": "The trip ${o.code} is approved for payment and the supplier's account on it is closed. The management cancels the settlement approval first.",
+   "src": "ui"
+  },
+  "ui.96031": {
+   "ar": "عطلة محتاجة موافقتك",
+   "en": "A downtime that needs your approval",
+   "src": "ui"
+  },
+  "ui.96032": {
+   "ar": "عطلة استرشادية على الرحلة ${o.code}: ${r.c_amount} ${r.c_cur}. راجعها ووافق أو ارفض.",
+   "en": "An indicative downtime on the trip ${o.code}: ${r.c_amount} ${r.c_cur}. Review it and approve or reject.",
+   "src": "ui"
+  },
+  "ui.96033": {
+   "ar": "${l}: اكتب عدد الأيام (صفر إلى 60، ويُقبل نصف يوم)",
+   "en": "${l}: type the number of days (zero to 60, and half a day is accepted)",
+   "src": "ui"
+  },
+  "ui.96034": {
+   "ar": "${l}: اكتب عدد الساعات (صفر إلى 720، ويُقبل ربع ساعة)",
+   "en": "${l}: type the number of hours (zero to 720, and a quarter of an hour is accepted)",
+   "src": "ui"
+  },
+  "ui.96035": {
+   "ar": "سجّل العطلة بالساعات أو بالأيام، وليس الاثنين معًا",
+   "en": "Record the downtime in hours or in days, not both together",
+   "src": "ui"
+  },
+  "ui.96036": {
+   "ar": "العطلة على النقلة ${o.code} متسجلة ${hadH ? 'بالساعات' : 'بالأيام'}. التسجيل ${byHours ? 'بالساعات' : 'بالأيام'} هيمسحها، فأكّد الاستبدال الأول.",
+   "en": "The downtime on the trip ${o.code} is recorded ${hadH ? 'in hours' : 'in days'}. Recording ${byHours ? 'in hours' : 'in days'} will erase it, so confirm the replacement",
+   "src": "ui"
+  },
+  "ui.96037": {
+   "ar": "${who} سجّل ${byHours ? hrsTxt(lh, uh) : dd.total + ' يوم عطلة محتسب'} على النقلة ${o.code}.${hc && hc.missing.length ? ' ناقص: ' + hc.missing.join('، ') + '.' : ''} اعتمدها أو ارفضها.",
+   "en": "${who} recorded ${byHours ? hrsTxt(lh, uh) : dd.total + ' calculated downtime days'} on the trip ${o.code}.${hc && hc.missing.length ? ' Missing: ' + hc.missi",
+   "src": "ui"
+  },
+  "ui.96038": {
+   "ar": "لا توجد عطلة بانتظار الاعتماد على هذه النقلة",
+   "en": "There is no downtime waiting for approval on this trip",
+   "src": "ui"
+  },
+  "ui.96039": {
+   "ar": "عطلة النقلة ${o.code} (${K.detHoursRec(o) ? hrsTxt(o.det_load_hours, o.det_unload_hours) : o.det_days + ' يوم'}) ${K.detHoursRec(o) ? 'اتعتمدت وراحت للعميل يوافق عليها.' : 'اتعتمدت ودخلت الحساب.'}",
+   "en": "The trip ${o.code} downtime (${K.detHoursRec(o) ? hrsTxt(o.det_load_hours, o.det_unload_hours) : o.det_days + ' days'}) ${K.detHoursRec(o) ? 'was approv",
+   "src": "ui"
+  },
+  "ui.96040": {
+   "ar": "عطلة النقلة ${o.code}: ${note}",
+   "en": "The trip ${o.code} downtime: ${note}",
+   "src": "ui"
+  },
+  "ui.96041": {
+   "ar": "لا توجد كمية بانتظار الاعتماد على هذه النقلة",
+   "en": "There is no quantity waiting for approval on this trip",
+   "src": "ui"
+  },
+  "ui.96042": {
+   "ar": "كمية النقلة ${o.code} (${o.tons} ${unit}) اتعتمدت ودخلت الحساب.",
+   "en": "The trip ${o.code} quantity (${o.tons} ${unit}) was approved and entered the calculation.",
+   "src": "ui"
+  },
+  "ui.96043": {
+   "ar": "كمية النقلة ${o.code}: ${note}",
+   "en": "The trip ${o.code} quantity: ${note}",
+   "src": "ui"
+  },
+  "ui.96044": {
+   "ar": "هذه النقلة إيجار بفاتورة شهرية: مستحق المورد يدخل رصيده مع اعتماد كل فاتورة إيجار، ولا توجد تسوية واحدة للنقلة.",
+   "en": "This trip is a monthly-invoiced rental: the supplier's due enters his balance with the approval of every rental invoice, and there is no single settlement for the trip.",
+   "src": "ui"
+  },
+  "ui.96045": {
+   "ar": "النقلة ملغاة أو غير معتمدة من الإدارة بعد",
+   "en": "The trip is cancelled or not yet approved by the management",
+   "src": "ui"
+  },
+  "ui.96046": {
+   "ar": "لا يمكن اعتماد التسوية الآن: ${o.settle_status}. المطلوب: تسليم الرحلة + نولون المورد + رفع إثبات التسليم${K.calcBasis(o) ? ' + اعتماد الكمية الفعلية بعد التحميل' : ''}.",
+   "en": "The settlement cannot be approved now: ${o.settle_status}. Required: the trip delivery + the supplier freight + uploading the proof of delivery${K.calcBasis(o) ? ' + approving the quantity",
+   "src": "ui"
+  },
+  "ui.96047": {
+   "ar": "لا توجد بوليصة صادرة وسارية على النقلة — التسوية ممنوعة قبل إصدار البوليصة. أصدرها من شاشة العمليات (زر «إصدار البوليصة») أو من شاشة «بوالص الشحن المكتملة»، والإصدار لمدير النظام أو المدير التنفيذي.",
+   "en": "There is no issued and valid waybill on the trip — the settlement is forbidden before the waybill is issued. Issue it from the operations screen (the «Issue the waybill» button) or from the «Waybills» screen",
+   "src": "ui"
+  },
+  "ui.96048": {
+   "ar": "لم يُتأكد بعد أن البضاعة سليمة: اعتماد الكمية الفعلية ناقص.",
+   "en": "It is not yet confirmed that the goods are sound: the actual quantity approval is missing.",
+   "src": "ui"
+  },
+  "ui.96049": {
+   "ar": "موافقة العميل على الصرف يجب أن تكون مسجلة في النظام بمن وافق ومتى — العميل يوافق على التسوية من بوابته. الموافقة الشفهية أو موافقة حجز العربية لا تكفي.",
+   "en": "The customer's approval for the payment must be recorded in the system with who approved and when — the customer approves the settlement from his portal. A verbal approval or a truck-booking approval is not",
+   "src": "ui"
+  },
+  "ui.96050": {
+   "ar": "النقلة ليس لها مالك سيارة مسجل — لا يوجد حساب معتمد للصرف.",
+   "en": "The trip has no registered vehicle owner — there is no approved account for the payment.",
+   "src": "ui"
+  },
+  "ui.96051": {
+   "ar": "العملية ${o.code} لا تزال بدون إثبات تسليم (POD) مرفوع — لا يمكن اعتماد تحصيل أو خصم من حساب العميل عليها قبل رفعه.",
+   "en": "The operation ${o.code} is still without an uploaded proof of delivery (POD) — a collection or a discount from the customer's account cannot be approved on it before it is uploaded.",
+   "src": "ui"
+  },
+  "ui.96052": {
+   "ar": "${r.code} (${r.type}): ${ok ? 'اتعتمد واترحّل.' : 'اترفض. ' + note}",
+   "en": "${r.code} (${r.type}): ${ok ? 'approved and posted.' : 'rejected. ' + note}",
+   "src": "ui"
+  },
+  "ui.96053": {
+   "ar": "اكتب كود السائق",
+   "en": "Type the driver code",
+   "src": "ui"
+  },
+  "ui.96054": {
+   "ar": "${u.name || u.username} سجّل فاتورة إيجار على النقلة ${out.operation} عن الفترة ${out.from_date} ← ${out.to_date}. اعتمدها أو ارفضها.",
+   "en": "${u.name || u.username} recorded a rental invoice on the trip ${out.operation} for the period ${out.from_date} ← ${out.to_date}. Approve it or reject it.",
+   "src": "ui"
+  },
+  "ui.96055": {
+   "ar": "قيد بانتظار الاعتماد",
+   "en": "An entry waiting for approval",
+   "src": "ui"
+  },
+  "ui.96056": {
+   "ar": "${u.name || u.username} سجّل ${out.type || 'قيد'} (${out.net ?? out.amount ?? ''}) لـ ${out.party || ''}. محتاج اعتماد شخص تاني.",
+   "en": "${u.name || u.username} recorded ${out.type || 'an entry'} (${out.net ?? out.amount ?? ''}) for ${out.party || ''}. It needs another person's approval.",
+   "src": "ui"
+  },
+  "ui.96057": {
+   "ar": "${u.name || u.username} سجّل عهدة ${out.amount} ${(() => { const o9 = K.computeAll().maps.ops.get(out.operation); return o9 ? (out.side === 'المورد فقط' ? o9.s_cur : o9.c_cur) : M.BASE_CUR; })()} على النقلة ${out.operation}. اعتمدها أو ارفضها.",
+   "en": "${u.name || u.username} recorded a custody ${out.amount} ${(() => { const o9 = K.computeAll().maps.ops.get(out.operation); return o9 ? (out.side ===",
+   "src": "ui"
+  },
+  "ui.96058": {
+   "ar": "${u.name || u.username} سجّل عهدة ${custOut.amount} ${(() => { const o9 = K.computeAll().maps.ops.get(code); return o9 ? (custOut.side === 'المورد فقط' ? o9.s_cur : o9.c_cur) : M.BASE_CUR; })()} على النقلة ${code}. اعتمدها أو ارفضها.",
+   "en": "${u.name || u.username} recorded a custody ${custOut.amount} ${(() => { const o9 = K.computeAll().maps.ops.get(code); return o9 ? (custOut.side === '",
+   "src": "ui"
+  },
+  "ui.96059": {
+   "ar": "الطلب غير معتمد بعد — تلزم موافقة الإدارة قبل تحويله إلى أمر شغل.",
+   "en": "The request is not yet approved — the management's approval is required before it turns into a work order.",
+   "src": "ui"
+  },
+  "ui.96060": {
+   "ar": "الحقل «${_ig[0].l}» بيتحسب جوه النظام ومش بيتعدل من الواجهة${_ig.length > 1 ? ' (+' + (_ig.length - 1) + ' حقل تاني)' : ''} — مفيش حفظ.",
+   "en": "The field «${_ig[0].l}» is calculated inside the system and is not edited from the interface${_ig.length > 1 ? ' (+' + (_ig.length - 1) + ' other fields)' : ''} — nothing is saved.",
+   "src": "ui"
+  },
+  "ui.96061": {
+   "ar": "لا يمكن الحذف: الطرف مورد أو مالك في ${n} عملية. غيّر الحالة إلى غير نشط بدلاً من الحذف.",
+   "en": "It cannot be deleted: the party is a supplier or an owner in ${n} operations. Change the status to inactive instead of deleting.",
+   "src": "ui"
+  },
+  "ui.96062": {
+   "ar": "لا يمكن الحذف: الطرف عليه حساب دخول (${ua.join('، ')}). عطّل الحساب أو اربطه بطرف تاني الأول، أو غيّر حالة الطرف إلى غير نشط بدل الحذف.",
+   "en": "It cannot be deleted: the party has a sign-in account (${ua.join(', ')}). Disable the account or link it to another party first, or change the party's status to inactive instead of deleting.",
+   "src": "ui"
+  },
+  "ui.96063": {
+   "ar": "لا يمكن الحذف: مرتبط بـ ${n} سجل في (${od.title}). غيّر الحالة إلى غير نشط بدلاً من الحذف.",
+   "en": "It cannot be deleted: it is linked to ${n} records in (${od.title}). Change the status to inactive instead of deleting.",
+   "src": "ui"
+  },
+  "ui.96064": {
+   "ar": "طلبات كتير في وقت قصير",
+   "en": "Many requests in a short time",
+   "src": "ui"
+  },
+  "ui.96065": {
+   "ar": "الطلب أكبر من المسموح",
+   "en": "The request is bigger than allowed",
+   "src": "ui"
+  },
+  "ui.96066": {
+   "ar": "طلبك اتسجل. الإدارة هتفعّل الإيميل على حسابك، وبعدها تقدر تدخل بجوجل.",
+   "en": "Your request was recorded. The management will activate the email on your account, and after that you can sign in with Google.",
+   "src": "ui"
+  },
+  "ui.96067": {
+   "ar": "إيميل الشركة هذا غير مسجل على أي حساب موظف. اطلب من مدير النظام تسجيله على حسابك.",
+   "en": "This company email is not registered on any employee account. Ask the system admin to register it on your account.",
+   "src": "ui"
+  },
+  "ui.96068": {
+   "ar": "هذا الإيميل غير مسموح له بالدخول بحساب مدير النظام. راجع سياسة أول دخول مع مدير النظام.",
+   "en": "This email is not allowed to sign in with the system admin account. Review the first sign-in policy with the system admin.",
+   "src": "ui"
+  },
+  "ui.96069": {
+   "ar": "حساب جوجل هذا ليس المربوط بحسابك.",
+   "en": "This Google account is not the one linked to your account.",
+   "src": "ui"
+  },
+  "ui.96070": {
+   "ar": "الحساب معطل. تواصل مع الشركة.",
+   "en": "The account is disabled. Contact the company.",
+   "src": "ui"
+  },
+  "ui.96071": {
+   "ar": "حسابك عليه تطبيق توثيق: ادخل بالموبايل/اسم المستخدم وكلمة المرور وكود التطبيق.",
+   "en": "Your account has an authenticator app: sign in with the mobile/username and the password and the app code.",
+   "src": "ui"
+  },
+  "ui.96072": {
+   "ar": "محاولات كثيرة، حاول بعد ساعة",
+   "en": "Many attempts, try after an hour",
+   "src": "ui"
+  },
+  "ui.96073": {
+   "ar": "هذا الحساب للاستخدام الآلي — الدخول التفاعلي مقفول. استخدم مفتاح الخدمة.",
+   "en": "This account is for machine use — the interactive sign-in is closed. Use the service key.",
+   "src": "ui"
+  },
+  "ui.96074": {
+   "ar": "هذا الرقم مسجل على أكثر من حساب. ادخل باسم المستخدم بدلًا من الرقم.",
+   "en": "This number is registered on more than one account. Sign in with the username instead of the number.",
+   "src": "ui"
+  },
+  "ui.96075": {
+   "ar": "محاولات كثيرة على هذا الحساب. حاول مرة أخرى بعد",
+   "en": "Many attempts on this account. Try again after",
+   "src": "ui"
+  },
+  "ui.96076": {
+   "ar": "دقيقة.",
+   "en": "minute.",
+   "src": "ui"
+  },
+  "ui.96077": {
+   "ar": "محاولات كثيرة من هذا العميل. حاول مرة أخرى بعد",
+   "en": "Many attempts from this client. Try again after",
+   "src": "ui"
+  },
+  "ui.96078": {
+   "ar": "إرسال الإيميل غير متاح حاليًا. تواصل مع مدير النظام.",
+   "en": "Sending the email is not available right now. Contact the system admin.",
+   "src": "ui"
+  },
+  "ui.96079": {
+   "ar": "تعذر إرسال الكود. حاول بعد قليل أو كلّم مدير النظام.",
+   "en": "The code could not be sent. Try in a little while or talk to the system admin.",
+   "src": "ui"
+  },
+  "ui.96080": {
+   "ar": "حسابك يحتاج إيميل مسجلًا للدخول. اطلب من الشركة إضافة إيميلك على الحساب، وبعدها سيصلك كود دخول على الإيميل.",
+   "en": "Your account needs a registered email to sign in. Ask the company to add your email to the account, and after that a sign-in code will reach you on the email.",
+   "src": "ui"
+  },
+  "ui.96081": {
+   "ar": "الدخول يحتاج كودًا بالبريد وغير متاح لحسابك. كلّم مدير النظام ليضبط البريد أو يفعّل تطبيق التوثيق.",
+   "en": "The sign-in needs an email code and it is not available for your account. Talk to the system admin to set the email or activate the authenticator app.",
+   "src": "ui"
+  },
+  "ui.96082": {
+   "ar": "البريد المسجل على حسابك لا يستقبل رسائل، فلن يصلك كود. تواصل مع الشركة لتحديث البريد أو تفعيل طريقة دخول أخرى.",
+   "en": "The email registered on your account does not receive messages, so no code will reach you. Contact the company to update the email or activate another sign-in method.",
+   "src": "ui"
+  },
+  "ui.96083": {
+   "ar": "تعذر إرسال كود الدخول إلى البريد. حاول مرة أخرى أو كلّم مدير النظام.",
+   "en": "The sign-in code could not be sent to the email. Try again or talk to the system admin.",
+   "src": "ui"
+  },
+  "ui.96084": {
+   "ar": "هذا المسار للقراءة فقط",
+   "en": "This path is read-only",
+   "src": "ui"
+  },
+  "ui.96085": {
+   "ar": "طلبات كثيرة في وقت قصير. انتظر قليلًا وحاول مرة أخرى.",
+   "en": "Many requests in a short time. Wait a little and try again.",
+   "src": "ui"
+  },
+  "ui.96086": {
+   "ar": "طلبات كثيرة، انتظر دقيقة",
+   "en": "Many requests, wait a minute",
+   "src": "ui"
+  },
+  "ui.96087": {
+   "ar": "اكتب بريدًا إلكترونيًا صحيحًا",
+   "en": "Type a valid email",
+   "src": "ui"
+  },
+  "ui.96088": {
+   "ar": "طلبت كودًا كتير على البريد ده — جرّب بعد ساعة",
+   "en": "You requested too many codes on this email — try after an hour",
    "src": "ui"
   }
  }
