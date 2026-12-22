@@ -281,8 +281,12 @@ function approve(o) {
   const entity = String(o.entity || ''), code = String(o.code || ''), kind = String(o.kind || '');
   if (!KINDS.includes(entity) || !code || !kind) throw Object.assign(new Error('نوع أو كود أو مستند ناقص'), { status: 400 });
   if (!rowOf(entity, code)) throw Object.assign(new Error('السجل غير موجود'), { status: 404 });
-  const attId = o.attachment_id == null ? null : Number(o.attachment_id);
-  if (attId != null) { const own = attachmentsOf(entity, code).find((a) => Number(a.id) === attId); if (!own) throw Object.assign(new Error('المرفق مش تابع للسجل ده'), { status: 400 }); }
+  // ٢٢ ديسمبر ٢٠٢٦: كان بيقبل اعتماد من غير attachment_id — يتخزن بـNULL، وstateOf بيطابق بالمرفق،
+  // فالصف يفضل معلّق للأبد بعد ما الرد يقول «معتمد». الشاشة بتقول خلصت والمستند مااتعتمدش.
+  if (o.attachment_id == null || String(o.attachment_id).trim() === '') throw Object.assign(new Error('رقم المرفق (attachment_id) مطلوب لاعتماد المستند — من غيره الاعتماد ما بيربطش بمستند.'), { status: 400 });
+  const attId = Number(o.attachment_id);
+  if (!Number.isInteger(attId) || attId <= 0) throw Object.assign(new Error('رقم المرفق غير صالح'), { status: 400 });
+  { const own = attachmentsOf(entity, code).find((a) => Number(a.id) === attId); if (!own) throw Object.assign(new Error('المرفق غير موجود على السجل ده'), { status: 404 }); }
   const at = new Date().toISOString();
   D().db.prepare('INSERT INTO docscore_approvals(entity, ref_code, kind, attachment_id, state, expires_at, by_user, at, note) VALUES(?,?,?,?,?,?,?,?,?)')
     .run(entity, code, kind, attId, 'معتمد', o.expires_at || null, String(o.by || ''), at, String(o.note || '').slice(0, 300));
