@@ -102,7 +102,8 @@ function recommend(req) {
     if (why.noDriver) bits.push(`${why.noDriver} شاحنة مستبعدة لعدم وجود سائق`);
     none = bits.length ? 'لا شاحنة مناسبة: ' + bits.join('، ') : 'لا شاحنات مسجلة مطابقة لنوع البضاعة هذا';
   }
-  return { rows: out.slice(0, 15), total: out.length, needs_driver: need.slice(0, 10), total_needs_driver: need.length, needs_driver_note: need.length ? `${need.length} شاحنة مستبعدة لعدم وجود سائق (لن تعمل من دونه) — أنزلناها أدناه في قسم منفصل` : '', cargo: { code: cargo.code, name: cargo.name_ar }, from: from ? { code: from.code, name: from.name } : null, to: to ? { code: to.code, name: to.name } : null, tons, none, distance_note: 'المسافات تقريبية بالخط المستقيم («حوالي») لحد ما محرك التوجيه يركب.' };
+  let priority = null; try { priority = require('./keyaccounts').priorityOf(req.client); } catch (e) { priority = null; }   // WP-34 (UJ-KA-3): أولوية الإسناد لكبار العملاء — ضاعت في دمج 7510e25f واترجعت
+  return { rows: out.slice(0, 15), total: out.length, priority, needs_driver: need.slice(0, 10), total_needs_driver: need.length, needs_driver_note: need.length ? `${need.length} شاحنة مستبعدة لعدم وجود سائق (لن تعمل من دونه) — أنزلناها أدناه في قسم منفصل` : '', cargo: { code: cargo.code, name: cargo.name_ar }, from: from ? { code: from.code, name: from.name } : null, to: to ? { code: to.code, name: to.name } : null, tons, none, distance_note: 'المسافات تقريبية بالخط المستقيم («حوالي») لحد ما محرك التوجيه يركب.' };
 }
 
 async function route(ctx) {

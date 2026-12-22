@@ -103,7 +103,7 @@ function tierOf(p, snap) {
   const manual = String(p.tier_mode || '') === 'يدوي';
   const m = metricsOf(p, snap);
   const s = suggest(m);
-  const effective = manual ? (String(p.tier || '') || null) : s.tier;
+  const effective = manual ? (normTier(p.tier) || null) : s.tier;   // TIER-ARABIC-VS-LATIN: التطبيع عند المقارنة
   return { effective, mode: manual ? 'يدوي' : 'آلي', suggested: s.tier, why: s.why, metrics: m };
 }
 
@@ -414,4 +414,32 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, ensure, board, snapshot, metricsOf, tierOf, suggest, priorityOf, guaranteeOf, managerOf, slaDoc, criteriaSet, slaSet, TIERS, RANK };
+
+// ---- واجهة أولوية الإسناد (كانت في keyaccounts قبل دمج 7510e25f وضاعت) ----
+// opsagents.js:394-395 بينادي isKey وorderForAssignment جوه try/catch، فغيابهم كان بيرجع {key:false}
+// ويسيب الإسناد بلا ترتيب — من غير أي خطأ ظاهر. التنفيذ هنا على priorityOf نفسه (مصدر واحد للتصنيف).
+function isKey(clientCode) {
+  try {
+    const p = priorityOf(clientCode);
+    return { key: !!p.tier && p.rank !== 9, tier: p.tier || null, rank: p.rank, manager: p.manager || null, why: p.tier ? '' : 'العميل مش متصنّف كعميل كبير' };
+  } catch (e) { return { key: false, tier: null, rank: 9, why: (e && e.message) || 'تعذر التصنيف' }; }
+}
+function orderForAssignment(rows, keyOf) {
+  const list = Array.isArray(rows) ? rows.slice() : [];
+  const key = typeof keyOf === 'function' ? keyOf : (r) => (r && (r.client || r.party || r.client_code));
+  return list.map((r, i) => { let k = 9; try { k = priorityOf(key(r)).rank; } catch (e) { k = 9; } return { r, i, k }; })
+    .sort((a, b) => (a.k - b.k) || (a.i - b.i)).map((x) => x.r);
+}
+
+// ---- تطبيع التصنيف عند المقارنة (TIER-ARABIC-VS-LATIN) ----
+// parties.tier حقل نص حر: حد بيكتب A وحد بيكتب أ. التطبيع هنا مش في الداتا،
+// عشان أول واحد يكتب 'أ' تاني — من شاشة أو استيراد أو API — ما يرجّعش العيب.
+// التحويل الوحيد المؤكد: أ/ا/إ/آ/ٱ ⇒ A. أي حاجة تانية بتفضل زي ما هي — تحويل مش مبني على دليل بيحوّل تصنيف صح لغلط.
+const TIER_ALIASES = { 'ا': 'A', 'أ': 'A', 'إ': 'A', 'آ': 'A', 'ٱ': 'A' };   // بس اللي عليه دليل: أ/ا/إ/آ/ٱ = A. مفيش تحويل لب/ج — التسميات مش مؤكدة
+function normTier(t) {
+  const raw = String(t == null ? '' : t).replace(/[\u064B-\u0652\u0670\u0640]/g, '').trim();
+  if (!raw) return null;
+  const up = raw.toUpperCase();
+  return TIER_ALIASES[up] || TIER_ALIASES[raw] || up;
+}
+module.exports = { route, ensure, board, snapshot, metricsOf, tierOf, suggest, priorityOf, guaranteeOf, managerOf, slaDoc, criteriaSet, slaSet, TIERS, RANK, isKey, orderForAssignment, normTier };
