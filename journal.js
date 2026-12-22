@@ -10,8 +10,39 @@ const M = require('./meta'); const K = require('./compute'); const D = require('
 const { N, round2, blank } = K;
 const ACC = { ins_rev: 'إيرادات تأمين بضاعة', ins_cost: 'تكلفة تأمين بضاعة', ins_pay: 'مستحق لشركات التأمين', comm: 'إيرادات عمولات', wht_in: 'ضرائب مخصومة من العملاء (لنا عند المصلحة)', wht_out: 'ضرائب خصم وتحصيل (مستحقة للمصلحة)', tax_settle: 'تسويات ضريبية', rev: 'إيرادات النقل', vat: 'ضريبة القيمة المضافة', cost: 'تكلفة النقل', hold: 'موردين تحت التسوية', other_rev: 'إيرادات أخرى', other_cost: 'تكاليف موردين أخرى', exp: 'مصروفات عامة', wait: 'عُهد على نقلات غير مسعّرة', wo: 'إيرادات أوامر شغل لم تُنفذ بعد' };
 const KIND = { wht: 'خصم ضريبي', vat: 'ضريبة مؤكدة', tax: 'سداد ضريبة', cinv: 'فاتورة عميل', sinv: 'فاتورة مورد', shold: 'فاتورة مورد (تحت التسوية)', cust: 'عهدة', recog: 'اعتراف إيراد', recv: 'تحصيل من عميل', pay: 'سداد لمورد', charge: 'مستحق يدوي', exp: 'مصروف عام' };
-const ORDER = [KIND.cinv, KIND.recog, KIND.vat, KIND.shold, KIND.sinv, KIND.cust, KIND.charge, KIND.recv, KIND.pay, KIND.wht, KIND.tax, KIND.exp, 'توزيع أرباح الشركاء', 'صرف أرباح الشركاء'];
+KIND.inst_inv = 'فاتورة أقساط'; KIND.inst_due = 'استحقاق قسط'; KIND.inst_pay = 'سداد قسط';
+const ORDER = [KIND.inst_inv, KIND.inst_due, KIND.inst_pay, KIND.cinv, KIND.recog, KIND.vat, KIND.shold, KIND.sinv, KIND.cust, KIND.charge, KIND.recv, KIND.pay, KIND.wht, KIND.tax, KIND.exp, 'توزيع أرباح الشركاء', 'صرف أرباح الشركاء'];
 
+// UJ-INSTALL-LEDGER (2026-12-22): قيود الأقساط في الدفتر حسب إعداد install_ledger_mode.
+//   off = مفيش قيود (الافتراضي — السلوك القديم بالحرف)
+//   on_pay = مدين نقدية / دائن العميل عند كل سداد
+//   invoice_on_contract = مدين العميل / دائن إيراد بالإجمالي وقت التعاقد + نقدية/عميل عند كل سداد
+//   on_due_and_pay = مدين عميل / دائن إيراد عند كل استحقاق + نقدية/عميل عند كل سداد
+// كل قيد متوازن بالبناء (مدين = دائن) ومفيش حذف ولا تعديل — الدفتر مشتق. أي قيد بتاريخ شهر مقفول مابيترحلش.
+function installmentEntries(plans, mode, opts) {
+  if (!['on_pay', 'invoice_on_contract', 'on_due_and_pay'].includes(String(mode))) return [];   // off = مفيش أي قيد
+  const o = opts || {}; const out = [];
+  const pname = o.pname || ((c) => String(c || ''));
+  const locked = (d) => { try { return !!require('./periodlock').isLocked(d); } catch (e) { return false; } };
+  const accOf = (party) => ({ account: 'العملاء — ' + pname(party), group: 'العملاء', party });
+  const cashAcc = (m) => ({ account: 'النقدية — ' + (m || 'غير محدد'), group: 'النقدية' });
+  const add = (date, ref, kind, text, lines, extra) => {
+    if (!date || locked(date)) return;
+    const ls = lines.map(([a, d, cr]) => Object.assign({}, a, { debit: round2(N(d)), credit: round2(N(cr)) })).filter((l) => l.debit || l.credit);
+    if (!ls.length) return;
+    out.push(Object.assign({ date: String(date).slice(0, 10), ref, kind, text, lines: ls, cur: K.BASE }, extra || {}));
+  };
+  for (const pl of (plans || [])) {
+    const cur = String(pl.currency || 'جنيه');
+    const ex = { cur, plan: pl.code, party: pl.party };
+    const rows = pl.installments || [];
+    if (mode === 'invoice_on_contract' && pl.contract_at) add(String(pl.contract_at).slice(0, 10), pl.code, KIND.inst_inv, 'خطة أقساط ' + pl.code + ' — ' + pname(pl.party), [[accOf(pl.party), N(pl.total), 0], [{ account: ACC.rev, group: ACC.rev }, 0, N(pl.total)]], ex);
+    if (mode === 'on_due_and_pay') for (const r of rows) add(String(r.due_date || '').slice(0, 10), pl.code + '/' + r.seq, KIND.inst_due, 'استحقاق قسط ' + r.seq + ' من ' + pl.code, [[accOf(pl.party), N(r.amount), 0], [{ account: ACC.rev, group: ACC.rev }, 0, N(r.amount)]], ex);
+    for (const r of rows) { const paid = N(r.paid_amount); if (!(paid > 0)) continue;
+      add(String(r.paid_at || r.due_date || '').slice(0, 10), pl.code + '/' + r.seq, KIND.inst_pay, 'سداد قسط ' + r.seq + ' من ' + pl.code, [[cashAcc('تحصيل'), paid, 0], [accOf(pl.party), 0, paid]], ex); }
+  }
+  return out;
+}
 function build(opts) {
   const c = K.computeAll(); const R = (opts && opts.showTest) ? c.R : K.dropTest(c.R);   // بيانات الاختبار مستثناة من الدفتر افتراضياً
   const par = c.maps.par, ops = c.maps.ops; const out = [];
@@ -93,6 +124,15 @@ function build(opts) {
   // ---- أرباح الشركاء: اعتماد التوزيع (حقوق ملكية ← التزام) وصرف السحب (التزام ← نقدية) ----
   // القيود نفسها بتتولد في partners.distributionEntries() — نفس المصدر اللي شاشة الخزنة بتقرا منه، فمفيش رقمين متضاربين
   try { for (const e of require('./partners').distributionEntries()) out.push(Object.assign({}, e, { partner_entry: true })); } catch (e) { console.error('journal partner distributions: ' + (e && e.message)); }
+  // UJ-INSTALL-LEDGER: قيود الأقساط حسب الإعداد (افتراضي off = مفيش حاجة)
+  try {
+    const _mode = String((D.getSettings() || {}).install_ledger_mode || 'off');
+    if (['on_pay', 'invoice_on_contract', 'on_due_and_pay'].includes(_mode)) {
+      const _plans = D.db.prepare("SELECT code, party, total, currency, start_date, contract_at FROM installment_plans WHERE status<>'ملغي'").all().map((pl) => Object.assign({}, pl, {
+        installments: D.db.prepare('SELECT seq, due_date, amount, paid_amount, paid_at FROM installments WHERE plan=? ORDER BY seq').all(pl.code) }));
+      for (const e of installmentEntries(_plans, _mode, { pname })) out.push(e);
+    }
+  } catch (e) { console.error('installment ledger', e && e.message); }
   // قيود اليومية اليدوية (gl.js): بتتضاف للعرض بس — كل قيد مشتق فوق زي ما هو بالحرف
   try { for (const e of require('./gl').entries({ showTest: opts && opts.showTest })) out.push(e); } catch (e) { console.error('gl.entries', e.message); }
   out.sort((a, b) => (a.date || '').localeCompare(b.date || '') || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || String(a.ref).localeCompare(String(b.ref)));
@@ -122,4 +162,4 @@ async function route({ res, url, p, method, u, send, forbid }) {
   if (method === 'GET' && !p[1]) return send(res, 200, list(url, { showTest: u.role === 'admin' && (url.searchParams.get('show_test') === '1' || (url.searchParams.get('show_test') == null && (() => { try { const _un2 = String(u.username || '').toLowerCase(); const r2 = D.db.prepare('SELECT on_ FROM demo_pref WHERE username=?').get(_un2); return !!(r2 ? r2.on_ : ['elhadidi', 'admin'].includes(_un2)); } catch (e2) { return false; } })())) })), true;
   return false;
 }
-module.exports = { route, build, list, ACC, KIND };
+module.exports = { route, build, list, ACC, KIND , installmentEntries};
