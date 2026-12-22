@@ -11033,9 +11033,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const needsLen = () => { let s = ''; try { s = ' ' + String((w.truck_type && w.truck_type.value) || '') + ' ' + String((tDescSel && tDescSel.value) || ''); } catch (e) {} return /جامبو|جابو|ترلة|ترلا|تريلا|براد|مبردة|مبرد|مجمد/.test(s); };   // PH-REQMSG: الطول شرطي — بس للأنواع اللي بيفرق فيها
   const missMsg = (a) => { const veh = a.filter((x) => x === 'طول الشاحنة'), rest = a.filter((x) => x !== 'طول الشاحنة'); let s = 'لازم تكمل: ' + rest.join('، '); if (veh.length) s += (rest.length ? '\n' : '') + 'مطلوب لنوع المركبة المختار: ' + veh.join('، '); return s; };   // PH-REQMSG
   /* 20261222-0500 */ const focusMissing = (a) => { try { const lb = String((a && a[0]) || '').trim(); if (!lb) { err.scrollIntoView({ block: 'center' }); return; } const els = (typeof modalEl !== 'undefined' && modalEl ? modalEl : document).querySelectorAll('label'); for (const el of els) { if (String(el.textContent || '').trim().replace(' *', '') === lb) { const f = el.parentElement && el.parentElement.querySelector('input,select,textarea,button'); if (f) { f.scrollIntoView({ block: 'center' }); try { f.focus(); } catch (e) {} return; } } } err.scrollIntoView({ block: 'center' }); } catch (e) {} };
-  const pdate = h('input', { type: 'text', placeholder: 'يوم/شهر/سنة', inputmode: 'numeric', autocomplete: 'off', maxlength: 10 }), ptime = h('input', { type: 'time' });
+  const pdate = h('input', { type: 'text', placeholder: 'يوم/شهر/سنة', inputmode: 'numeric', autocomplete: 'off', maxlength: 10 }), ptime = h('input', { type: 'time' }); const dlv = h('input', { type: 'date', autocomplete: 'off' });   // 20261222-0530: آخر ميعاد تسليم (deliver_by)
   const isoDate = (v) => { const m = String(v || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); if (!m) return ''; const d = +m[1], mo = +m[2], y = +m[3]; const dt = new Date(Date.UTC(y, mo - 1, d)); return (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d) ? y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0') : ''; };
-  const whenBox = h('div', { style: 'display:none' }, fld('pickup_date', 'تاريخ التحميل *', pdate, false, 'يوم/شهر/سنة، مثال: 25/12/2026'), fld('pickup_time', 'وقت التحميل *', ptime));   // 2026-12-07 (محمد): تاريخ وبعده ساعة
+  const whenBox = h('div', { style: 'display:none' }, fld('pickup_date', 'تاريخ التحميل *', pdate, false, 'يوم/شهر/سنة، مثال: 25/12/2026'), fld('pickup_time', 'وقت التحميل *', ptime)); const deliverBox = h('div', {}, fld('deliver_by', 'آخر ميعاد تسليم *', dlv, false, 'آخر يوم مسموح للتسليم — منفصل عن تاريخ التحميل'));   // 20261222-0530   // 2026-12-07 (محمد): تاريخ وبعده ساعة
   const modeSeg = h('div', { class: 'dz-seg2' },
     h('button', { type: 'button', class: 'dz-s2b', 'data-v': 'حجز الآن', onclick: (e) => { e.preventDefault(); mode.value = 'حجز الآن'; mode.onchange(); } }, 'حجز الآن'),
     h('button', { type: 'button', class: 'dz-s2b', 'data-v': 'حجز مسبق', onclick: (e) => { e.preventDefault(); mode.value = 'حجز مسبق'; mode.onchange(); } }, 'حجز مسبق'));   // 2026-12-07 (محمد): اختيار صغير من اتنين
@@ -11480,7 +11480,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     bt.onclick = () => { const on = bt.getAttribute('aria-expanded') !== 'true'; bt.setAttribute('aria-expanded', on ? 'true' : 'false'); bx.style.display = on ? '' : 'none'; bt.querySelector('.dz-acc-i').textContent = on ? '\u25be' : '\u25b8'; };
     return h('section', { class: 'dz-acc' + (open ? ' open' : '') }, bt, bx);
   };
-  const secAppt = h('div', {}, h('div', { class: 'dz-mode-row' }, h('span', { class: 'dz-mode-l' }, '1. الميعاد *'), modeSeg, mode), whenBox);
+  const secAppt = h('div', {}, h('div', { class: 'dz-mode-row' }, h('span', { class: 'dz-mode-l' }, '1. الميعاد *'), modeSeg, mode), whenBox, deliverBox);
   const secPlace = h('div', {},
     h('div', { class: 'grid' }, ptRow('from', '2. مكان التحميل', fromAddr)),
     h('div', { class: 'grid' }, ptRow('to', '3. مكان التفريغ', toAddr), distLine));
@@ -11677,7 +11677,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const validate = (n) => {
     const miss = [];
     if (n === 1) {
-      if (!modePicked()) miss.push('الميعاد');   // PH-REQMSG
+      if (!dlv.value) miss.push('آخر ميعاد تسليم'); if (!modePicked()) miss.push('الميعاد');   // PH-REQMSG
       if (mode.value === 'حجز مسبق') { if (!pdate.value) miss.push('تاريخ التحميل'); else if (!isoDate(pdate.value)) miss.push('تاريخ التحميل (يوم/شهر/سنة)'); if (!ptime.value) miss.push('وقت التحميل'); }
       if (!w.truck_type.value) miss.push('محلي/دولي ونوع الشاحنة');
       for (const f of TYPE_FIELDS(tDescSel && tDescSel.value)) if (f.req && !tfVal(f)) miss.push(String(f.l).replace(' *', ''));
@@ -11775,7 +11775,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (pts.to && pts.to.desc) b.to_desc = pts.to.desc;
     if (pts.from && pts.from.name && !b.from_desc && String(pts.from.name).trim() !== String(b.from_place || '').trim()) b.from_desc = String(pts.from.name).trim(); if (pts.to && pts.to.name && !b.to_desc && String(pts.to.name).trim() !== String(b.to_place || '').trim()) b.to_desc = String(pts.to.name).trim();
     { if (road) { b.distance_km = road.km; b.distance_kind = road.kind; } else { const dk = distKm(); if (dk != null) { b.distance_km = dk; b.distance_kind = 'straight'; } } }
-    if (draftCode) b.code = draftCode;   // بنكمّل المسودة نفسها
+    if (dlv.value) b.deliver_by = String(dlv.value).trim(); if (draftCode) b.code = draftCode;   // بنكمّل المسودة نفسها
     {   // 2026-12-07 (محمد): النوع اللي العميل كتبه في «أخرى» بيتحفظ زي أي نوع
       const cv = String((w.cargo && w.cargo.value) || '').trim();
       if (cv && cargoSel.has('__other')) { try { await api('portal/cargo-types', { method: 'POST', body: { name: cv } }); } catch (e) {} }
