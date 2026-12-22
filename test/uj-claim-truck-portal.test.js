@@ -130,6 +130,21 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   r = await call('GET', '/api/portal/truck/TR-A1', TB);
   ok(r.status === 404, 'شاحنة عميل تاني = 404', r.status);
 
+  // ١٠) عربية مسندة لرحلة العميل ومش ملكه (عيب ستيدج 130d9059: كانت ٤٠٤)
+  ins('trucks', { code: 'TR-A2', head_plate: 'XYZ-999', plate: 'XYZ-999', brand: 'مان', model: 'TGS', year: 2020, status: 'نشط', license_exp: '2027-05-01', insurance_exp: '2027-05-01', owner1: 'S-OTHER' });
+  ins('offers', { code: 'OF-A2', client: PA, status: 'تم الاتفاق', is_test: 0 });
+  ins('operations', { code: 'OP-A2', offer: 'OF-A2', truck: 'TR-A2', status: 'جاري التنفيذ', approval: 'معتمد', is_test: 0 });
+  r = await call('GET', '/api/portal/truck/TR-A2', TA); j = J(r);
+  ok(r.status === 200, 'عربية مسندة لرحلة العميل (مش ملكه) = 200', r.status + ' ' + String(r.body).slice(0, 100));
+  ok(j && j.plate === 'XYZ-999', 'بياناتها صح', j && j.plate);
+  r = await call('GET', '/api/portal/truck/TR-A2', TB);
+  ok(r.status === 404, 'ونفس العربية لعميل تاني = 404', r.status);
+
+  // ١١) جدول المطالبات مش موجود (مفيش مطالبة اتفتحت) → ٢٠٠ بقايمة فاضية مش ٥٠٠
+  try { D.db.exec('DROP TABLE IF EXISTS claims'); } catch (e) {}
+  r = await call('GET', '/api/portal/claims', TA); j = J(r);
+  ok(r.status === 200 && j && Array.isArray(j.claims), 'جدول المطالبات ناقص = ٢٠٠ بقايمة فاضية', r.status + ' ' + String(r.body).slice(0, 90));
+
   console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });
