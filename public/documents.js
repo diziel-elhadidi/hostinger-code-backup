@@ -833,7 +833,16 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
             try {
               const res = await xhrUpload(f, { section: secSel.value, desc: desc.value, tags: tags.value, shipment: ship.value.trim() }, (pct) => { it.bar.style.width = pct + '%'; });
               it.bar.style.width = '100%';
-              if (res.duplicate) { it.st.textContent = 'موجود بالفعل'; continue; }
+              if (res.duplicate) {
+                it.st.textContent = 'موجود بالفعل';
+                // المستخدم لازم يعرف إن الملف مكانه ما اتغيّرش — وإلا يفتكر إنه نقله
+                const secName = res.current_section_title || res.current_section || '';
+                const msg = res.section_unchanged
+                  ? `الملف موجود بالفعل في قسم ${secName} — لنقله استخدم «تعديل المستند».`
+                  : `الملف موجود بالفعل في قسم ${secName}.`;
+                it.row.append(el('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, msg));
+                continue;
+              }
               it.st.textContent = (res.doc && res.doc.section_title) ? 'اتصنّف: ' + res.doc.section_title : 'تم';
               it.row.append(el('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, `الأصل محفوظ بالبايت زي ما اترفع (${fmtSize(f.size)})`));
               //               معاينة مضغوطة للعرض فقط — نسخة إضافية، والأصل يبقى كما هو
