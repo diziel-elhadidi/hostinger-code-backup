@@ -408,7 +408,16 @@ function shipment(c, o, kind, perms) {
   Object.assign(s, cargoInfo({ cargo: o.cargo || of_.cargo || '', cargo_codes: of_.cargo_codes || o.cargo_codes || '', cargo_type_other: of_.cargo_type_other || '' }));   // نوع البضاعة للعميل/المورد
   // كود + اسم مستخدم للعميل قبل بدء الرحلة، والرقم بيتكشف بعد البدء بس
   s.driver_name = (d && d.name ? String(d.name).trim().split(/\s+/)[0] : '') || o.driver_name || ''; s.driver_code = (d && d.driver_code) || o.driver || ''; s.driver_username = (d && d.display_handle) || '';
-  if (kind === 'client') { const _st = OA.stateOf(o); const _ok = !!(perms.driver_phone && _st === 'accepted' && d && d.phone); s.driver_phone_available = false; s.driver_phone = null; s.driver_contact_open = (_st === 'accepted'); s.driver_started = (_st === 'accepted'); s.accept_state = _st; }   // الرقم وبيانات التواصل بعد قبول السواق بس
+  if (kind === 'client') {   // UJ-CLIENT-10 (2026-12-22): الرقم كان بيتحسب في _ok وبعدين يتسجّل null دايمًا — يعني العميل ماكانش بيشوفه خالص
+    const _st = OA.stateOf(o);
+    const _done = ['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(o.status || ''));
+    const _ok = !!(perms.driver_phone && _st === 'accepted' && !_done && d && d.phone);
+    s.driver_phone_available = !!_ok;
+    s.driver_phone = _ok ? String(d.phone) : null;   // بيتشال تلقائيًا لما النقلة تخلص أو تتلغي
+    s.driver_contact_open = (_st === 'accepted' && !_done);
+    s.driver_started = (_st === 'accepted');
+    s.accept_state = _st;
+  }
   if (kind !== 'client') { const _st = OA.stateOf(o); s.accept = { state: _st, label: OA.label(_st), can_act: _st === 'pending_owner' }; }   // المالك يرى ما ينتظر موافقته
   if (kind === 'supplier' || kind === 'owner') s.truck = o.truck;
   if (canMap(kind, perms) && ACTIVE.includes(o.status)) { const lv = TR.live(o.code, true); if (lv) s.live = lv; }   // موقع الشاحنة والرحلة جارية فقط
@@ -689,7 +698,7 @@ function oneShipment(u, code) {
   const s = shipment(x.c, o, x.kind, x.perms); if (s.live) s.path = TR.pathOf(o.code);
   if (x.perms.accounts && (x.kind === 'client' || x.kind === 'supplier')) {   // تفاصيل حساب النقلة لصاحبها فقط (جانبه هو)
     const cl = x.kind === 'client'; const has = cl ? o.c_rate != null : o.s_rate != null; const n = (v) => +v || 0;
-    if (has) s.breakdown = [[K.calcBasis(o) ? `الكمية المحتسبة (${K.calcUnit(o)})` : 'الوزن / العدد', (cl ? o._qc : o._qs) ?? null, 'num'], ['النولون', n(cl ? o.c_rate : o.s_rate)], ['بياتات', n(cl ? o.c_overnight : o.s_overnight)], [o._det_hours_hit ? `عطلات (التحميل ${+o.det_load_hours || 0} ساعة، التعتيق ${+o.det_unload_hours || 0} ساعة)` : o._det_on && (cl ? o.det_days : o.det_days_s) ? `عطلات (${cl ? o.det_days : o.det_days_s} يوم)` : 'عطلات', n(cl ? o.c_det : o.s_det)], ...(o._det_hours_hit ? (cl ? (o._det_cx || []) : (o._det_sx || [])).map(g => [`عطلات (بعملة مكان العطلة — ${g.cur})`, n(g.amt)]) : []), ['رسوم طريق', n(cl ? o.c_road : o.s_road)], ['عمولة', n(cl ? (o._kx ? 0 : o.commission_amt) : 0)], ...(cl && n(o.s_tip) && o.c_cur === o.s_cur ? [['إكرامية (محصّلة من العميل)', n(o.s_tip)]] : []), ['الإجمالي', cl ? K.round2(o.client_price + (o.c_cur === o.s_cur ? n(o.s_tip) : 0)) : o.supplier_price, 'sum'],
+    if (has) s.breakdown = [[K.calcBasis(o) ? `الكمية المحتسبة (${K.calcUnit(o)})` : 'الوزن / العدد', (cl ? o._qc : o._qs) ?? null, 'num'], ['النولون', n(cl ? (n(o.c_rate) + (o._kx ? 0 : n(o.commission_amt))) : o.s_rate)]   /* UJ-CLIENT-08: العمولة متضمّنة في نولون العميل — مفيش سطر عمولة ومفيش فجوة تتطرح */, ['بياتات', n(cl ? o.c_overnight : o.s_overnight)], [o._det_hours_hit ? `عطلات (التحميل ${+o.det_load_hours || 0} ساعة، التعتيق ${+o.det_unload_hours || 0} ساعة)` : o._det_on && (cl ? o.det_days : o.det_days_s) ? `عطلات (${cl ? o.det_days : o.det_days_s} يوم)` : 'عطلات', n(cl ? o.c_det : o.s_det)], ...(o._det_hours_hit ? (cl ? (o._det_cx || []) : (o._det_sx || [])).map(g => [`عطلات (بعملة مكان العطلة — ${g.cur})`, n(g.amt)]) : []), ['رسوم طريق', n(cl ? o.c_road : o.s_road)], ...(cl && n(o.c_div) ? [['فرق التحويلة', n(o.c_div)]] : []),   /* فرق التحويلة جوّه client_price — لازم يبان عشان البنود تجمع للإجمالي */ ...(cl && n(o.s_tip) && o.c_cur === o.s_cur ? [['إكرامية (محصّلة من العميل)', n(o.s_tip)]] : []), ['الإجمالي', cl ? K.round2(o.client_price + (o.c_cur === o.s_cur ? n(o.s_tip) : 0)) : o.supplier_price, 'sum'],
       ...(cl && o.c_vat_amt ? [['ضريبة القيمة المضافة', o.c_vat_amt]] : []), ['يخصم: عهدة', n(cl ? o.c_custody : o.s_custody)], ['يخصم: خصم مكتب', n(cl ? o.c_office : o.s_office)], ['يخصم: عجز', n(cl ? o.c_short : o.s_short)], ['القيمة النهائية', cl ? K.round2(o.cinv + (o.c_cur === o.s_cur ? n(o.s_tip) : 0)) : o.sinv, 'sum'], ...(cl || o._settled ? [['الدفعات', cl ? o.camt : o.samt], ['المتبقي', cl ? o.crem : o.srem, 'sum']] : [])].filter(r => r[2] === 'sum' || (r[1] != null && r[1] !== 0)).map(([l, v, k]) => ({ l, v, k: k || '' }));
   }
   try { s.docs = docsNeed(o, x.c); } catch (e) { s.docs = { required: [], missing: [], ok: true, error: e && e.message }; }

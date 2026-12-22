@@ -52,6 +52,7 @@ const BODY = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'ح�
 function party(code, name, status, approval) {
   ins('parties', { code, name, type: 'عميل مباشر', status, approval, phone: '010000000' + code.slice(-2), email: code.toLowerCase() + '@x.co', is_test: 0 });
   const u = Number(ins('users', { username: 'u_' + code, name, role: 'portal', salt: 's', hash: 'h', active: 1, must_change: 0, party: code, email: code.toLowerCase() + '@x.co', perms: JSON.stringify({ accounts: true, offers: true, request: true }) }).lastInsertRowid);
+  D.bump();   // computeAll كاش: الطرف الجديد ما يظهرش في maps.par قبل bump
   return { code, tok: ses(u, 'u' + code) };
 }
 
