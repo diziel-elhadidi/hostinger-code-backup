@@ -48,8 +48,28 @@ step() {
 # ١) بوابة قيم المنطق (i18n-gate + خطوة regression)
 step "i18n-logic-values" 600 node scripts/i18n-logic-values.js
 
-# ٢) كل التيستات (نفس sweep الـregression: test/*.test.js)
-step "regression-sweep (كل التيستات)" 5400 node test/run-all.js   # 2026-12-21: السقف ٤٠ دقيقة كان بيقطع السويب (٤٧١ تيست)
+# ٢) كل التيستات — القرار مقابل البيزلاين، مش صفر فشل مطلق
+# 2026-12-22 (قرار محمد 221739224 عبر main): البوابة تمنع «الفشل الجديد» مقابل الكود اللي على برود،
+# وتشترط كمان إن عدد الفاشل يقلّ. بيزلاين ناقص/فاضي/بتاع كوميت تاني = رفض (fail closed).
+# البيزلاين: ops/baseline/prod-<sha>.txt — أول سطر # baseline_sha=<sha> وبعده اسم ملف فاشل في كل سطر.
+t0=$(date +%s)
+SWEEP_RC=0
+( cd "$RUN" && timeout 5400 node test/run-all.js ) > "$RUN/step.log" 2>&1 || SWEEP_RC=$?
+grep -E "^(OK|FAIL|SKIP) |✗|✓" "$RUN/step.log" | sed "s/^/    /" || true
+PROD_SHA10=$(curl -s --max-time 8 https://dashboard.diziel.app/api/health 2>/dev/null | sed -n 's/.*"sha":"\([0-9a-fA-F]\{7,40\}\)".*/\1/p')
+BASELINE_FILE="${BASELINE_FILE:-$REPO/ops/baseline/prod-${PROD_SHA10}.txt}"
+echo "    بيزلاين: $BASELINE_FILE (كوميت برود: ${PROD_SHA10:-غير معروف})"
+# 2026-12-21 (عيب سابق): حالة الأنبوب بتخفي حالة الأمر — بناخد rc من الأمر نفسه.
+BASE_RC=0
+BASE_OUT=$(node "$REPO/scripts/gate-baseline.js" --baseline "$BASELINE_FILE" --log "$RUN/step.log" --expect-sha "$PROD_SHA10" 2>&1) || BASE_RC=$?
+printf '%s\n' "$BASE_OUT" | sed 's/^/    /'
+t1=$(date +%s); dt=$((t1-t0))
+res="PASS"
+if [ $SWEEP_RC -eq 124 ]; then res="FAIL(timeout)"; FAILED=1
+elif [ $BASE_RC -ne 0 ]; then res="FAIL(بيزلاين)"; FAILED=1; fi
+NAMES+=("regression-sweep (مقابل البيزلاين)"); RESULTS+=("$res"); TIMES+=("${dt}s")
+printf '%-42s %-14s %ss\n' "regression-sweep (مقابل البيزلاين)" "$res" "${dt}"
+if [ "$res" != "PASS" ] && [ "$res" != "SKIP" ]; then tail -12 "$RUN/step.log" | sed 's/^/    /'; fi
 
 # ٣) حارس الشيت — محتاج أسرار الـCI (مش موجودة محليًا)
 if [ -n "${SHEET_SYNC_KEY:-}" ] && [ -n "${SHEET_SYNC_URL:-}" ]; then
