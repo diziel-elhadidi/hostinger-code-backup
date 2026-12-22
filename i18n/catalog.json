@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 94370,
+   "ui": 94459,
    "enum": 1
   },
   "counts": {
@@ -99965,6 +99965,451 @@
   "ui.94369": {
    "ar": "السر هيظهر مرة واحدة هنا — انسخه للخزنة على طول. السبب اختياري.",
    "en": "The secret will appear only once here — copy it to the vault right away. The reason is optional.",
+   "src": "ui"
+  },
+  "ui.94370": {
+   "ar": "للمستخدم الذي فقد الموبايل والأكواد: يُزال التحقق ويبدأ من جديد بكلمة المرور. السبب إجباري.",
+   "en": "For the user who lost the phone and the codes: verification is removed and he starts over with the password. The reason is required.",
+   "src": "ui"
+  },
+  "ui.94371": {
+   "ar": "<div style=\"padding:10px;font-size:12px;color:#8E241B;max-width:210px\">تعذّر رسم الـQR — استخدم المفتاح اليدوي الذي بجانبه.</div>",
+   "en": "<div style=\"padding:10px;font-size:12px;color:#8E241B;max-width:210px\">The QR could not be drawn — use the manual key next to it.</div>",
+   "src": "ui"
+  },
+  "ui.94372": {
+   "ar": "<div class=\"tf-muted\" style=\"padding:12px\">لا عمليات مسجلة بعد.</div>",
+   "en": "<div class=\"tf-muted\" style=\"padding:12px\">No operations recorded yet.</div>",
+   "src": "ui"
+  },
+  "ui.94373": {
+   "ar": "لكل حتة وزن: قائم وفارغ وصورة ميزان، والصافي بيتحسب تلقائي. الجرار ممكن يتوزن على أكتر من حتة وبيتجمعوا. لو عدّلت أي وزن بعد قرار، التذكرة ترجع للبداية وتحتاج تأكيد وموافقة من جديد.",
+   "en": "Each weigh piece has a loaded and an empty weight and a scale photo, and the net is calculated automatically. A trailer can be weighed on more than one piece and they are added up. If you edit any weight after a decision, the ticket goes back to the start and needs a new confirmation and approval.",
+   "src": "ui"
+  },
+  "ui.94374": {
+   "ar": "النقلات تُقارن بالميزان افتراضيًا. علّمها هنا إن لم تكن محتاجة، والسبب إجباري ويُسجل في سجل التدقيق.",
+   "en": "Trips are compared with the scale by default. Mark them here if they do not need it, and the reason is required and is recorded in the audit log.",
+   "src": "ui"
+  },
+  "ui.94375": {
+   "ar": "علّم: غير محتاجة ميزان",
+   "en": "Mark: does not need a scale",
+   "src": "ui"
+  },
+  "ui.94376": {
+   "ar": "إلغاء الاستثناء",
+   "en": "Cancel the exception",
+   "src": "ui"
+  },
+  "ui.94377": {
+   "ar": "صافي فقط (طن) — إن لم يوجد قائم وفارغ",
+   "en": "Net only (tons) — if there is no loaded and empty weight",
+   "src": "ui"
+  },
+  "ui.94378": {
+   "ar": "نقلة بلا عربية —",
+   "en": "A trip with no truck —",
+   "src": "ui"
+  },
+  "ui.94379": {
+   "ar": "حمل منشور بلا طلبات —",
+   "en": "A published load with no requests —",
+   "src": "ui"
+  },
+  "ui.94380": {
+   "ar": "مستندات عربية بتنتهي —",
+   "en": "Truck documents expiring —",
+   "src": "ui"
+  },
+  "ui.94381": {
+   "ar": "رخصة سواق بتنتهي —",
+   "en": "Driver licences expiring —",
+   "src": "ui"
+  },
+  "ui.94382": {
+   "ar": "أمر صيانة واقف —",
+   "en": "A stopped maintenance order —",
+   "src": "ui"
+  },
+  "ui.94383": {
+   "ar": "عطل مفتوح",
+   "en": "An open breakdown",
+   "src": "ui"
+  },
+  "ui.94384": {
+   "ar": "ضمان أصل بيخلص —",
+   "en": "An asset warranty running out —",
+   "src": "ui"
+  },
+  "ui.94385": {
+   "ar": "حساب بلا تحقق بخطوتين —",
+   "en": "An account without two-step verification —",
+   "src": "ui"
+  },
+  "ui.94386": {
+   "ar": "شاشة بلا إثبات —",
+   "en": "A screen with no proof —",
+   "src": "ui"
+  },
+  "ui.94387": {
+   "ar": "عميل محتمل بلا تواصل —",
+   "en": "A prospect with no contact —",
+   "src": "ui"
+  },
+  "ui.94388": {
+   "ar": "محتوى معاده عدى —",
+   "en": "Content past its due date —",
+   "src": "ui"
+  },
+  "ui.94389": {
+   "ar": "بوست مستني موافقة —",
+   "en": "A post waiting for approval —",
+   "src": "ui"
+  },
+  "ui.94390": {
+   "ar": "مراجعة اعتماد متأخرة —",
+   "en": "A late approval review —",
+   "src": "ui"
+  },
+  "ui.94391": {
+   "ar": "عهدة مفتوحة",
+   "en": "An open custody",
+   "src": "ui"
+  },
+  "ui.94392": {
+   "ar": "قسط مستحق",
+   "en": "An instalment due",
+   "src": "ui"
+  },
+  "ui.94393": {
+   "ar": "طلب إجازة مستني قرار —",
+   "en": "A leave request waiting for a decision —",
+   "src": "ui"
+  },
+  "ui.94394": {
+   "ar": "عقد بينتهي —",
+   "en": "A contract ending —",
+   "src": "ui"
+  },
+  "ui.94395": {
+   "ar": "مهلة متأخرة —",
+   "en": "An overdue deadline —",
+   "src": "ui"
+  },
+  "ui.94396": {
+   "ar": "خط",
+   "en": "Line",
+   "src": "ui"
+  },
+  "ui.94397": {
+   "ar": "موافقات معلقة —",
+   "en": "Pending approvals —",
+   "src": "ui"
+  },
+  "ui.94398": {
+   "ar": "النسخة الاحتياطية شغالة",
+   "en": "The backup is running",
+   "src": "ui"
+  },
+  "ui.94399": {
+   "ar": "مفيش عمود hold_until — سياسة مواعيد الصمت مش متسطّبة",
+   "en": "There is no hold_until column — the quiet hours policy is not installed",
+   "src": "ui"
+  },
+  "ui.94400": {
+   "ar": "مراجعة صلاحيات الربع جاهزة",
+   "en": "The quarterly access review is ready",
+   "src": "ui"
+  },
+  "ui.94401": {
+   "ar": "حساب بقدرات ·",
+   "en": "Accounts with permissions ·",
+   "src": "ui"
+  },
+  "ui.94402": {
+   "ar": "عليهم ملاحظات — راجع الشاشة واشطب غير المستخدم.",
+   "en": "have notes — review the screen and strike out the unused ones.",
+   "src": "ui"
+  },
+  "ui.94403": {
+   "ar": "عليك فواتير غير مسددة بمبلغ",
+   "en": "You have unpaid invoices amounting to",
+   "src": "ui"
+  },
+  "ui.94404": {
+   "ar": "السجلات المالية فضلت بأكوادها ومبالغها، والاسم اتحول لـ",
+   "en": "The financial records stayed with their codes and amounts, and the name was changed to",
+   "src": "ui"
+  },
+  "ui.94405": {
+   "ar": "موافقة المالك مسجّلة على الطلب ده بالفعل.",
+   "en": "The owner's approval is already recorded on this request.",
+   "src": "ui"
+  },
+  "ui.94406": {
+   "ar": "أنت وافقت على هذا الطلب بالفعل — يجب أن تكون الموافقة الثانية من موظف آخر.",
+   "en": "You have already approved this request — the second approval must come from another employee.",
+   "src": "ui"
+  },
+  "ui.94407": {
+   "ar": "إلغاء طلب حذف حساب",
+   "en": "Cancel an account deletion request",
+   "src": "ui"
+  },
+  "ui.94408": {
+   "ar": "الطلب #",
+   "en": "Request #",
+   "src": "ui"
+  },
+  "ui.94409": {
+   "ar": "لا يوجد بريد مسجَّل على الحساب. أرسل طلبك من البريد أو واتساب المسجَّل في حسابك.",
+   "en": "There is no email registered on the account. Send your request from the email or WhatsApp registered in your account.",
+   "src": "ui"
+  },
+  "ui.94410": {
+   "ar": "تعذّر فحص الحساب الآن",
+   "en": "The account could not be checked right now",
+   "src": "ui"
+  },
+  "ui.94411": {
+   "ar": "اكتب القناة",
+   "en": "Type the channel",
+   "src": "ui"
+  },
+  "ui.94412": {
+   "ar": "المصروف لازم رقم موجب",
+   "en": "The expense must be a positive number",
+   "src": "ui"
+  },
+  "ui.94413": {
+   "ar": "تذكير: ${a.kind}",
+   "en": "Reminder: ${a.kind}",
+   "src": "ui"
+  },
+  "ui.94414": {
+   "ar": "فرصة",
+   "en": "Opportunity",
+   "src": "ui"
+  },
+  "ui.94415": {
+   "ar": "مواقيت الصلاة —",
+   "en": "Prayer times —",
+   "src": "ui"
+  },
+  "ui.94416": {
+   "ar": "دقيقة أذان",
+   "en": "Adhan minutes",
+   "src": "ui"
+  },
+  "ui.94417": {
+   "ar": "حان الآن وقت أذان",
+   "en": "The adhan time has come",
+   "src": "ui"
+  },
+  "ui.94418": {
+   "ar": "اختبار مواقيت الصلاة",
+   "en": "Test the prayer times",
+   "src": "ui"
+  },
+  "ui.94419": {
+   "ar": "الإشعار شغال. الصلاة الجاية:",
+   "en": "The notification is working. The next prayer:",
+   "src": "ui"
+  },
+  "ui.94420": {
+   "ar": "كلمة سر مؤقتة",
+   "en": "A temporary password",
+   "src": "ui"
+  },
+  "ui.94421": {
+   "ar": "المالك أعاد تعيين كلمة سرك. كلمة السر المؤقتة:",
+   "en": "The owner has reset your password. The temporary password:",
+   "src": "ui"
+  },
+  "ui.94422": {
+   "ar": "— غيّرها فورًا بعد الدخول.",
+   "en": "— change it right after signing in.",
+   "src": "ui"
+  },
+  "ui.94423": {
+   "ar": "المالك أعاد تعيين كلمة سرك في نظام ديزل.\\nكلمة السر المؤقتة:",
+   "en": "The owner has reset your password in the Diziel system.\\nThe temporary password:",
+   "src": "ui"
+  },
+  "ui.94424": {
+   "ar": "دعوة ربط من وكيل",
+   "en": "A linking invitation from an agent",
+   "src": "ui"
+  },
+  "ui.94425": {
+   "ar": "${a.name} بعت لك دعوة ربط مع وكالته.",
+   "en": "${a.name} sent you a linking invitation with his agency.",
+   "src": "ui"
+  },
+  "ui.94426": {
+   "ar": "طلب الوكيل نفسه — العمولة من حساب العربية",
+   "en": "The agent's own request — the commission comes from the truck's account",
+   "src": "ui"
+  },
+  "ui.94427": {
+   "ar": "الحساب نشط",
+   "en": "The account is active",
+   "src": "ui"
+  },
+  "ui.94428": {
+   "ar": "رخصة قيادة سارية",
+   "en": "A valid driving licence",
+   "src": "ui"
+  },
+  "ui.94429": {
+   "ar": "مرتبط بمالك واحد على الأقل",
+   "en": "Linked to at least one owner",
+   "src": "ui"
+  },
+  "ui.94430": {
+   "ar": "رخصة سارية مسجلة",
+   "en": "A valid licence is recorded",
+   "src": "ui"
+  },
+  "ui.94431": {
+   "ar": "نفّذ أول نقلة",
+   "en": "Execute the first trip",
+   "src": "ui"
+  },
+  "ui.94432": {
+   "ar": "عزل بيانات: شاحنات غير مرتبطة بوكيلها",
+   "en": "Data isolation: trucks not linked to their agent",
+   "src": "ui"
+  },
+  "ui.94433": {
+   "ar": "فحص العزل لقى",
+   "en": "The isolation check found",
+   "src": "ui"
+  },
+  "ui.94434": {
+   "ar": "عربية في قايمة وكيل ومش مربوطة بيه. راجع التفاصيل في اللوج.",
+   "en": "A truck in an agent's list and not linked to him. Review the details in the log.",
+   "src": "ui"
+  },
+  "ui.94435": {
+   "ar": "فحص عزل الوكلاء",
+   "en": "The agent isolation check",
+   "src": "ui"
+  },
+  "ui.94436": {
+   "ar": "انحرافات:",
+   "en": "Deviations:",
+   "src": "ui"
+  },
+  "ui.94437": {
+   "ar": "مهلة الرد بالساعات مطلوبة (من ١ إلى ٧٢٠)",
+   "en": "The reply deadline in hours is required (from 1 to 720)",
+   "src": "ui"
+  },
+  "ui.94438": {
+   "ar": "مهلة الرد بالساعات (من ١ إلى ٧٢٠)",
+   "en": "The reply deadline in hours (from 1 to 720)",
+   "src": "ui"
+  },
+  "ui.94439": {
+   "ar": "الطلب مقفول — مفيش نشر عليه",
+   "en": "The request is closed — no publishing on it",
+   "src": "ui"
+  },
+  "ui.94440": {
+   "ar": "اختار وكيل واحد على الأقل من قائمة النشر",
+   "en": "Choose at least one agent from the publishing list",
+   "src": "ui"
+  },
+  "ui.94441": {
+   "ar": "وكلاء مش مؤهلين لنوع الشاحنة",
+   "en": "Agents not qualified for the truck type",
+   "src": "ui"
+  },
+  "ui.94442": {
+   "ar": "(غير محدد)",
+   "en": "(not specified)",
+   "src": "ui"
+  },
+  "ui.94443": {
+   "ar": "اتطلب من الوكلاء دول قبل كده على نفس الطلب:",
+   "en": "These agents were asked before on the same request:",
+   "src": "ui"
+  },
+  "ui.94444": {
+   "ar": "الطلب اتقفل — الرد مش متاح",
+   "en": "The request was closed — the reply is not available",
+   "src": "ui"
+  },
+  "ui.94445": {
+   "ar": "السعر لازم يكون أكبر من صفر",
+   "en": "The price must be greater than zero",
+   "src": "ui"
+  },
+  "ui.94446": {
+   "ar": "ربط مع",
+   "en": "Linking with",
+   "src": "ui"
+  },
+  "ui.94447": {
+   "ar": "ضبط أهداف الوكلاء صلاحية مالية (مدير النظام أو المحاسب المسؤول).",
+   "en": "Setting the agents' targets is a financial permission (the system admin or the responsible accountant).",
+   "src": "ui"
+  },
+  "ui.94448": {
+   "ar": "كود الوكيل مطلوب",
+   "en": "The agent code is required",
+   "src": "ui"
+  },
+  "ui.94449": {
+   "ar": "الشهر لازم يكون بالشكل YYYY-MM",
+   "en": "The month must be in the YYYY-MM form",
+   "src": "ui"
+  },
+  "ui.94450": {
+   "ar": "الهدف لازم يكون صفر أو أكتر",
+   "en": "The target must be zero or more",
+   "src": "ui"
+  },
+  "ui.94451": {
+   "ar": "نسبة المكافأة لازم تكون بين ٠ و١٠٠",
+   "en": "The bonus percentage must be between 0 and 100",
+   "src": "ui"
+  },
+  "ui.94452": {
+   "ar": "نوع الإحالة لازم يكون واحد من:",
+   "en": "The referral type must be one of:",
+   "src": "ui"
+  },
+  "ui.94453": {
+   "ar": "كود المُحال مطلوب",
+   "en": "The referred person's code is required",
+   "src": "ui"
+  },
+  "ui.94454": {
+   "ar": "إلغاء الإحالة صلاحية مالية.",
+   "en": "Cancelling the referral is a financial permission.",
+   "src": "ui"
+  },
+  "ui.94455": {
+   "ar": "اكتب سبب الإلغاء (١٠ حروف على الأقل)",
+   "en": "Type the cancellation reason (at least 10 letters)",
+   "src": "ui"
+  },
+  "ui.94456": {
+   "ar": "الإحالة غير موجودة",
+   "en": "The referral does not exist",
+   "src": "ui"
+  },
+  "ui.94457": {
+   "ar": "رسالة من ديزل",
+   "en": "A message from Diziel",
+   "src": "ui"
+  },
+  "ui.94458": {
+   "ar": "الإرسال الفعلي من نفس طابور الإشعارات (notif_wa_outbox). مفيش رسالة بتخرج من غير ضغطة إرسال.",
+   "en": "The actual sending comes from the same notifications queue (notif_wa_outbox). No message goes out without a send tap.",
    "src": "ui"
   }
  }
