@@ -234,13 +234,13 @@ const L10N = { lang: (PREF.lang === 'en' || PREF.lang === 'ar') ? PREF.lang : (_
 Object.defineProperty(window, '__l10nMiss', { get: () => [...L10N.miss] });   // p54h22: عداد المفاتيح الناقصة للفحص الآلي (قراءة فقط) — بند 448: ده هو تعريف p54h22 الجديد (محرك الترجمة) بعد إعادة الترقيم في sysdec.js، ومفيش استخدام تاني لـp54h22 بالمعنى القديم في الشجرة الحية
 const AR_RE = /[؀-ۿ]/;
 // توحيد المفتاح على الطرفين — نفس القاعدة للقاموس ونص البحث (i18n-norm.js)
-const dzI18nKey = (typeof window !== 'undefined' && window.dzNorm) ? window.dzNorm : ((s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim());
+const dzKeyNorm = (typeof window !== 'undefined' && window.dzNorm) ? window.dzNorm : ((s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim());
 const ASSET_V = (() => { try { return new URL(document.currentScript.src).searchParams.get('v') || ''; } catch { return ''; } })();
 function setDir() { const el = document.documentElement; el.lang = L10N.lang; el.dir = L10N.lang === 'en' ? 'ltr' : 'rtl'; }
 L10N.ready = (L10N.lang === 'en' ? new Promise((ok) => { const sc = document.createElement('script'); sc.src = '/i18n-en.js?v=' + ASSET_V; sc.onload = ok; sc.onerror = ok; document.head.append(sc); }) : Promise.resolve()).then(() => {
   if (L10N.lang === 'en' && !window.I18N_EN) L10N.lang = 'ar';   // لو الكتالوج ما اتحمّلش نفضل بالعربي بدل نص مكسور
   if (L10N.lang === 'en') { L10N.dict = Object.create(null); L10N.idx = new Map();
-    for (const [k0, v] of Object.entries(window.I18N_EN)) { const k = dzI18nKey(k0); if (!k.includes('{}')) { L10N.dict[k] = v; continue; }
+    for (const [k0, v] of Object.entries(window.I18N_EN)) { const k = dzKeyNorm(k0); if (!k.includes('{}')) { L10N.dict[k] = v; continue; }
       const parts = k.split('{}'); const re = new RegExp('^' + parts.map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'); const pat = { re, en: v, lit: parts.join('').replace(/[^\u0600-\u06FF]/g, '').length };
       const words = parts.join(' ').split(/[\s،,:.()\-–—•|/؟?!«»"']+/).filter(w => w && AR_RE.test(w)).sort((a, b) => b.length - a.length);
       const w = words[0] || ''; (L10N.idx.get(w) || L10N.idx.set(w, []).get(w)).push(pat); } }
@@ -250,26 +250,48 @@ L10N.ready = (L10N.lang === 'en' ? new Promise((ok) => { const sc = document.cre
 // عقد النص الموجودة ونترجمها — مرة واحدة، من غير ما نلمس أي حاجة المستخدم عملها (مفيش إعادة رسم).
 L10N.ready.then(() => {
   if (L10N.lang !== 'en') return;
+  // ترجمة عقدة/خاصية واحدة. WeakSet بيمنع إعادة ترجمة نفس العقدة (وإلا الـobserver بيلف في حلقة).
+  const done = new WeakSet();
+  const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+  const node = (n) => {
+    if (!n || done.has(n)) return;
+    if (n.nodeType === 3) {                       // عقدة نص
+      const v = n.nodeValue; if (!v || !AR_RE.test(v)) { done.add(n); return; }
+      const t = trq(v); if (t !== v) n.nodeValue = t; done.add(n); return;
+    }
+    if (n.nodeType !== 1) return;
+    for (const a of ATTRS) { const v = n.getAttribute && n.getAttribute(a); if (v && AR_RE.test(v)) { const t = trq(v); if (t !== v) n.setAttribute(a, t); } }
+    if (n.childNodes) for (const c of n.childNodes) node(c);
+  };
+  try { node(document.body); } catch (e) { }
+  // أي عنصر بيترسم بعد كده (ودجت الصلاة · المساعد · أي شاشة lazy) بيترجم وقت ما يظهر.
   try {
-    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; let guard = 0;
-    while ((n = w.nextNode()) && guard++ < 20000) {
-      const v = n.nodeValue; if (!v || !AR_RE.test(v)) continue;
-      const t = trq(v); if (t !== v) n.nodeValue = t;
-    }
-    // النص اللي مش عقدة: placeholder / title / aria-label / alt — بيتشاف للمستخدم برضه
-    const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
-    for (const el of document.querySelectorAll('[placeholder],[title],[aria-label],[alt]')) {
-      for (const a of ATTRS) {
-        const v = el.getAttribute(a); if (!v || !AR_RE.test(v)) continue;
-        const t = trq(v); if (t !== v) el.setAttribute(a, t);
+    window.__dzPasses = 0;
+    let scheduled = false; const pending = new Set();
+    const flush = () => {
+      scheduled = false; window.__dzPasses++;
+      for (const n of pending) { try { node(n); } catch (e) { } }
+      pending.clear();
+    };
+    const obs = new MutationObserver((muts) => {
+      let any = false;
+      for (const m of muts) {
+        if (m.type === 'characterData') { if (!done.has(m.target)) { pending.add(m.target); any = true; } }
+        else if (m.type === 'attributes') { pending.add(m.target); any = true; }
+        else for (const n of m.addedNodes) { if (!done.has(n)) { pending.add(n); any = true; } }
       }
-    }
+      if (!any || scheduled) return; scheduled = true;
+      // تأجيل للوقت الفاضي: العدّاد بيحدّث كل ثانية، ومش عايزين تمريرة لكل تحديث
+      if (window.requestIdleCallback) requestIdleCallback(flush, { timeout: 400 }); else setTimeout(flush, 120);
+    });
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    window.__dzObs = obs;
   } catch (e) { }
 });
 const fillT = (en, caps) => { let i = 0; return en.replace(/\{(\d*)\}/g, (_, n) => { const v = n === '' ? caps[i++] : caps[+n]; return v == null ? '' : v; }); };
 // look: ترجمة مباشرة (نص كامل أو قالب فيه {}). القالب القصير (زي "{} من {}") ما يمسكش نص عربي حر عشان ما يكسرش أسماء الأماكن والبيانات.
 function look(key) {
-  key = dzI18nKey(key);
+  key = dzKeyNorm(key);
   const d = L10N.dict[key]; if (d !== undefined) return d; let best = null, bm = null; const seen = new Set();
   const cands = key.split(/[\s،,:.()\-–—•|/؟?!«»"']+/).filter(x => x && AR_RE.test(x)).concat(['']);
   for (const w of cands) for (const p of (L10N.idx.get(w) || [])) { if (seen.has(p)) continue; seen.add(p); if (best && p.lit <= best.lit) continue; const m = p.re.exec(key); if (!m) continue;
@@ -289,7 +311,10 @@ function compound(key, dep) {
   return undefined;
 }
 // trq: ترجمة جزء؛ strict = رجّع undefined لو مالوش ترجمة (من غير ما يتسجل ناقص)
-function trq(s, dep, strict) { const key = dzI18nKey(s); if (!AR_RE.test(key)) return key; const r = look(key) ?? compound(key, dep || 0); return r === undefined && !strict ? key : r; }
+function trq(s, dep, strict) { const key = dzKeyNorm(s); if (!AR_RE.test(key)) return key; const r = look(key) ?? compound(key, dep || 0); return r === undefined && !strict ? key : r; }
+// محرك المفاتيح الصريحة (dash.*) — بيرجّع '' لما مفيش ترجمة عشان المنادي يرجع للعربي الافتراضي.
+// نفس الدالة اللي بترجم النص العربي: مفيش طريقتين للترجمة في نفس الصفحة.
+try { if (typeof window !== 'undefined') window.dzI18nKey = (k) => { const t = trq(String(k == null ? '' : k), 0, true); return t === undefined ? '' : t; }; } catch (e) {}
 function normKey(s) { return String(s).replace(/\s+/g, ' ').trim().replace(/[.:؛،!؟]+$/, '').trim(); }
 function tr(s) {
   if (L10N.lang === 'ar' || s == null || !L10N.dict) return s; const str = String(s); if (!AR_RE.test(str)) return str;
