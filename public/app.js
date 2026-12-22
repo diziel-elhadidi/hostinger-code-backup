@@ -5881,6 +5881,7 @@ function pageSettings(main) {
    // UJ-NT: مواعيد الصمت · أولويات الإشعار · واتساب
   if (isAdmin && S.meta.is_test_env) main.appendChild(finTestKeyPanel());   // بند 433
 }
+
 // ---------- الإشعارات (UJ-NT): مواعيد الصمت · أولويات الإشعار · إشعارات واتساب ----------
 // المفاتيح الثلاثة بيقراها notify.js:56-58 (notif_quiet · notif_priority · notif_whatsapp) — الشاشة دي بتضبطها.
 function notifPanel(s) {
@@ -17901,7 +17902,7 @@ async function pageSecrets(main) {
             const r = await dzSecCall('gate/enroll', 'POST', {});
             if (!r.ok) throw new Error(r.body.error || 'تعذر بدء التسجيل');
             const qrBox = h('div', { style: 'background:#fff;padding:10px;border-radius:8px;display:inline-block' });
-            try { qrBox.innerHTML = dzSafeHtml(r.body.qr, ['svg', 'path', 'rect', 'g', 'title']); } catch (e) {}   // UJ-XSS-01: تنظيف قبل الحقن
+            try { if (window.dzQR) window.dzQR.draw(qrBox, r.body.otpauth_uri || r.body.uri || ''); } catch (e) { try { qrBox.textContent = String(r.body.otpauth_uri || r.body.uri || ''); } catch (e2) { } }   // QR محلي من otpauth_uri — مفيش HTML جاي من السيرفر
             const sec = h('code', { class: 'dz-gen', dir: 'ltr', style: 'display:block;padding:8px;background:#eef4f6;border-radius:6px;font-size:15px;letter-spacing:1px' }, String(r.body.secret || ''));
             const code = h('input', { inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: 'الكود المكوّن من ٦ أرقام', maxlength: '6', style: 'max-width:220px' });
             const er = h('div', { class: 'err' });
