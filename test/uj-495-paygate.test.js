@@ -11,6 +11,16 @@ const PG = require('../paygate');
 let fails = 0, checks = 0;
 const ok = (c, l, x) => { checks++; if (c) console.log('✓ ' + l); else { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
 
+// --- ٠) LOAD-PAY-GATE-SWITCH (٢٢ ديسمبر ٢٠٢٦): الافتراضي «منع» مش «تحذير»، والمفتاح في الشاشة ---
+const META = require('../meta');
+const APPSRC = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+ok(META.DEFAULT_SETTINGS.load_pay_gate_mode === 'block', '٠) الافتراضي في meta.js = block (مش warn)', META.DEFAULT_SETTINGS.load_pay_gate_mode);
+ok(PG.mode() === 'block', '٠) على قاعدة نضيفة البوابة بتمنع من غير أي إعداد محفوظ', PG.mode());
+ok(/function loadGateCard\(s\)/.test(APPSRC), '٠) كارت وضع بوابة التحميل في شاشة الإعدادات');
+ok(/if \(isAdmin\) main\.appendChild\(loadGateCard\(s\)\)/.test(APPSRC), '٠) الكارت مركّب في الإعدادات للأدمن');
+ok(/\{ load_pay_gate_mode: sel\.value \}/.test(APPSRC), '٠) الكارت بيحفظ load_pay_gate_mode من نفس مسار PUT settings');
+
+
 // --- ١) موصول في السيرفر مش مجرد ملف موجود ---
 const SRV = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 ok(/require\('\.\/paygate'\)\.guard\(existing\.code, u, input\)/.test(SRV), 'server.js بينده paygate.guard عند مرحلة «تم التحميل»');
