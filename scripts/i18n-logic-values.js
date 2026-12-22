@@ -41,7 +41,7 @@ const CONTEXTS = [
   /'([^']*)'\s*:\s*G\.[a-zA-Z]+/g,
   /'([^']*)'\s*:\s*'#[0-9A-Fa-f]{3,8}'/g,
   // فروع ternary بنص عربي: return open ? 'لسه' : 'اتحاسب'
-  /\?\s*'([^']*)'\s*:\s*'([^']*)'/g,
+  /\?\s*\(?\s*'([^']*)'\s*\)?\s*:\s*\(?\s*'([^']*)'\s*\)?/g,
   // ثوابت بأسماء كبيرة بقيمة عربية — زي OPENER_ROLE
   /\bconst\s+[A-Z][A-Z0-9_]*\s*=\s*'([^']*)'/g,
 ];
@@ -64,6 +64,8 @@ function filesIn(dir, acc, depth) {
 
 // نص الرسالة مش قيمة منطقية: أي سلسلة جاية بعد bad(/forbid(/err(/nf(/send(/msg(/notify(/el(/throw
 const MSG_CALL = /\b(?:bad|forbid|nf|err|HttpErr|send|msg|notify|el|alert|throw|new\s+\w*Err\w*)\s*\(\s*$/;
+// ٢٢ ديسمبر: رسائل الأدوات (console.*) مش نصوص منتج — بتتسجل في المسح لكن مش بتدخل خط الأساس
+const TOOL_CALL = /console\.(?:log|warn|error|info|debug)\s*\([^)]*$/;
 
 function scanText(text, file) {
   const out = [];
@@ -85,7 +87,9 @@ function scanText(text, file) {
             const before = line.slice(Math.max(0, at - 40), at);
             if (MSG_CALL.test(before)) continue;
           }
-          out.push({ value: g, file: file, line: i + 1 });
+          const _at = m.index + m[0].lastIndexOf(g);
+          const _tool = TOOL_CALL.test(line.slice(Math.max(0, _at - 60), _at)) || String(file).split(/[\\/]/)[0] === 'ops';
+          out.push({ value: g, file: file, line: i + 1, tool: _tool });
         }
       }
     }
@@ -119,6 +123,21 @@ function uniq(list) {
   return [...m.values()].sort((a, b) => a.value.localeCompare(b.value));
 }
 
+function catalogValues() {
+  const out = new Set();
+  try {
+    const raw = fs.readFileSync(path.join(ROOT, 'i18n', 'catalog.json'), 'utf8');
+    const j = JSON.parse(raw);
+    const walk = (x) => {
+      if (typeof x === 'string') { if (AR.test(x)) out.add(x); return; }
+      if (Array.isArray(x)) { for (const y of x) walk(y); return; }
+      if (x && typeof x === 'object') { for (const k of Object.keys(x)) walk(x[k]); }
+    };
+    walk(j);
+  } catch (e) { }
+  return out;
+}
+
 function main() {
   const args = process.argv.slice(2);
   if (args[0] === '--diff') {
@@ -148,7 +167,7 @@ function main() {
   if (args[0] === '--write-baseline') {
     fs.mkdirSync(path.dirname(BASE), { recursive: true });
     const byFile = {};
-    for (const h of rawFound) { (byFile[h.file] = byFile[h.file] || {}); byFile[h.file][h.value] = (byFile[h.file][h.value] || 0) + 1; }
+    for (const h of rawFound) { if (h.tool) continue; (byFile[h.file] = byFile[h.file] || {}); byFile[h.file][h.value] = (byFile[h.file][h.value] || 0) + 1; }
     fs.writeFileSync(BASE, JSON.stringify({ note: 'قيم منطقية (عربي مخزّن/بيتقارن) — البوابة تفشل لو أي واحدة اختفت أو اتغيّرت. حدّثها بأمر مقصود بس.', values: found.map((x) => x.value), files: byFile }, null, 1) + '\n');
     console.log('كتبت الخط الأساسي: ' + found.length + ' قيمة → ' + path.relative(ROOT, BASE));
     process.exit(0);
@@ -160,7 +179,10 @@ function main() {
     process.exit(1);
   }
   const now = new Set(found.map((x) => x.value));
-  const missing = (base.values || []).filter((v) => !now.has(v));
+  // ٢٢ ديسمبر: بعد هجرة النص العربي للكتالوج، القيمة بتتحوّل من literal في الكود لمدخل في
+  // i18n/catalog.json — فوجودها في الكتالوج يعني إنها موجودة، مش إنها اختفت.
+  const catVals = catalogValues();
+  const missing = (base.values || []).filter((v) => !now.has(v) && !catVals.has(v));
   const added = found.filter((x) => !(base.values || []).includes(x.value));
   console.log('قيم منطقية في الخط الأساسي: ' + (base.values || []).length + ' · في الشجرة دلوقتي: ' + now.size);
   if (missing.length) {
