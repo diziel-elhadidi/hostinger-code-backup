@@ -270,7 +270,7 @@ const STAFF = ['admin', 'executive', 'data', 'operations', 'accountant', 'fin_mg
 const CAN_APPROVE = ['admin', 'executive', 'data', 'operations'];
 
 async function route(ctx) {
-  const { res, url, p, method, u, send, readBody, nf } = ctx;
+  const { req, res, url, p, method, u, send, readBody, nf } = ctx;
   if (p[0] !== 'docscore') return false;
   const bad = (m) => Object.assign(new Error(m), { status: 400 });
   const forbid = (m) => Object.assign(new Error(m), { status: 403 });
