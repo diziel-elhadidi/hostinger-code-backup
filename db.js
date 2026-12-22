@@ -890,20 +890,15 @@ try { db.exec("CREATE TRIGGER IF NOT EXISTS users_closed_at AFTER UPDATE OF acti
 try { const _uc = new Set(db.prepare('PRAGMA table_info(users)').all().map(c => c.name)); if (!_uc.has('updated_at')) db.exec('ALTER TABLE users ADD COLUMN updated_at TEXT'); if (!_uc.has('updated_by')) db.exec('ALTER TABLE users ADD COLUMN updated_by TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:665' }); }
 try { const _uc2 = new Set(db.prepare('PRAGMA table_info(users)').all().map(c => c.name)); if (!_uc2.has('is_test')) db.exec('ALTER TABLE users ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:666' }); }
 // 2026-12-22: إعفاء كود الدخول بقى بيانات على الحساب (login_code_exempt + السبب والتاريخ) بدل مقارنة الاسم shot في server.js.
-// بيشتغل مع البوت (قبل أي طلب) عشان أول دخول بعد النشر يقرا العمود صح. صف حساب التصوير بيتكتب مرة واحدة بس
-// (علامة login_code_exempt_seeded في الإعدادات) — فلو الإعفاء اتشال بالبيانات مابيرجعش لوحده.
+// شرط محمد (عبر main، ٢٢ ديسمبر ٢٠٢٦): ممنوع أي كتابة تلقائية لإعفاء حساب بالاسم. صف shot مايتكتبش له إعفاء من الكود،
+// ومفيش علامة login_code_exempt_seeded بتتكتب. الإعفاء اليدوي (شاشة الأدمن) شغال زي ما هو — الكود بيقرا العمود ومابيكتبوش.
+// الدالة بتضمن الأعمدة التلاتة بس.
 function loginCodeExemptMigrate() {
   try {
     const cols = new Set(db.prepare('PRAGMA table_info(users)').all().map((r) => r.name));
     if (!cols.has('login_code_exempt')) db.exec('ALTER TABLE users ADD COLUMN login_code_exempt TEXT');
     if (!cols.has('login_code_exempt_reason')) db.exec('ALTER TABLE users ADD COLUMN login_code_exempt_reason TEXT');
     if (!cols.has('login_code_exempt_at')) db.exec('ALTER TABLE users ADD COLUMN login_code_exempt_at TEXT');
-    if (getSettings().login_code_exempt_seeded === true) return;
-    const why = 'حساب تصوير — إعفاء من كود الدخول (كان مكتوب بالاسم في server.js؛ طلب المالك 2026-12-19)';
-    const at = new Date().toISOString();
-    const n = db.prepare("UPDATE users SET login_code_exempt='1', login_code_exempt_reason=?, login_code_exempt_at=? WHERE lower(username)='shot' AND (login_code_exempt IS NULL OR login_code_exempt='')").run(why, at).changes;
-    setSetting('login_code_exempt_seeded', true);
-    if (n) { try { audit('النظام', 'login_code_exempt_migrated', 'users', 'shot', { rows: n, reason: why }); } catch (e) {} }
   } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'db.js loginCodeExemptMigrate' }); } catch (e2) {} }
 }
 loginCodeExemptMigrate();   /* 2026-12-15 (قرار محمد): أي حساب اختبار على برود بيتوسم is_test=1 من لحظة الإنشاء */

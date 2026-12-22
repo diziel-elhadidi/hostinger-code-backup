@@ -5,35 +5,17 @@ const D = require('./db');
 const K = require('./compute');
 let OC = null; try { OC = require('./offer-cost'); } catch (e) { OC = null; }   // اختياري: لو الملف غير موجود، التقدير يرجع لسعر العرض
 const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
-// UJ-INSTALL (2026-12-22): التزام الأقساط المتبقي بيتضم للالتزام المفتوح على العميل (محدود بحد الائتمان)
-const instExposure = (code) => { try { return N(require('./debtplans').exposureOf(code)); } catch (e) { return 0; } };
 // قرار محمد 2026-12-16: حد الائتمان صفر = ممنوع البيع بالأجل. الحد بيترفع بعد التوثيق والتقييم.
 // الكاش/الدفع عند التسليم ليس بيعًا بالأجل فلا يُقفل بالسقف (نفس قاعدة invoices.js EX-105).
 const CASH_TERMS = ['immediate', 'on_delivery', 'advance', 'cash', 'فوري', 'كاش', 'نقدي', 'عند التسليم', 'دفع عند التسليم', 'بعد التفريغ'];
 function termsClass(v) { const s = String(v == null ? '' : v).trim(); if (!s) return 'unknown'; return CASH_TERMS.includes(s) ? 'cash' : 'credit'; }
 const r2 = (v) => Math.round(v * 100) / 100;
 
-function check(offerCode) {
-  const f = D.db.prepare('SELECT code,client,price,tons,trucks_needed,currency FROM offers WHERE code=?').get(offerCode);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
-  if (!f) return { ok: false, why: 'offer_not_found' };
-  let R;
-  try { const c = K.computeAll(); R = c.R || c; } catch (e) { return { ok: false, why: 'compute_failed', msg: e.message }; }
-  const p = (R.parties || []).find((x) => x.code === f.client);
-  if (!p) return { ok: false, why: 'client_not_found', client: f.client };
-  const limit = N(p.credit_limit);
-  const open = r2(N(p.balance) + N(p.open_wo_value) + instExposure(f.client) + holdValue(R, f.client));
-  const trucks = N(f.trucks_needed) > 0 ? N(f.trucks_needed) : 1;
-  let perTruck = null;
-  if (OC) { try { perTruck = OC.estimate(f.code).price; } catch (e) {} }
-  if (perTruck == null) perTruck = N(f.price);
-  const order = r2(perTruck * trucks);
-  const after = r2(open + order);
-  const over = limit > 0 && after > limit;
-  return {
-    ok: true, client: f.client, client_name: p.name || f.client, limit, open, order, after, over,
-    ratio: limit > 0 ? Math.round(after / limit * 100) / 100 : null,
-    per_truck_price: perTruck, trucks, status: p.credit_status || null
-  };
+// قرار محمد 2026-12-22 (أمر 046 — عبر main): مفيش ائتمان عملاء في النظام.
+// جداول الديون والأقساط (credit_notes · debt_plans · debt_installments · debt_invoices) مابتمنعش أي عميل،
+// فقبول العرض (وبعده النقلة) مايتقفلش بسبب أقساط. الدالة بترجع مسموح من أول سطر ومن غير أي حساب.
+function check() {
+  return { ok: true, over: false, limit: null, after: null };
 }
 
 // قرار main ٢٢ ديسمبر ٢٠٢٦: الالتزام الائتماني بيعدّ كل النقلات غير الملغاة، معتمدة أو لأ.
@@ -77,7 +59,7 @@ function evaluate(clientCode, value, opts) {
   const p = (R.parties || []).find((x) => x.code === clientCode);
   if (!p) return null;
   const limit = N(p.credit_limit);
-  const open = r2(N(p.balance) + N(p.open_wo_value) + instExposure(clientCode) + holdValue(R, clientCode));
+  const open = r2(N(p.balance) + N(p.open_wo_value) + holdValue(R, clientCode));
   const order = r2(N(value));
   const after = r2(open + order);
   const terms = termsClass(opts && opts.payTerms);
