@@ -56,6 +56,20 @@ test('التوزيع على ٢٥٬٠٠٠ والمورد ١٩٬٠٠٠: عربية
   assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), 25000, 'المجموع = سعر العميل');
 });
 
+test('سطور التقسيم المعروضة بتقفل على سعر العميل — المثالين', () => {
+  // ٢٢ ديسمبر ٢٠٢٦ (أمر main): اللي على الشاشة لازم يجمّع سعر النقلة. الفرق كان بيضيع من العرض.
+  const TS = require('../tripsplit');
+  assert.ok(TS.LABELS.diesel_residual && TS.LABELS.diesel_residual.ar && TS.LABELS.diesel_residual.en,
+    'الفرق له تسمية عربي وإنجليزي');
+  for (const [price, cost] of [[10000, 8000], [25000, 19000]]) {
+    const s2 = PL.splitPrice(price, 'single', cost, 0);
+    const shown = s2.base - s2.admin - s2.comm - s2.residual - s2.agent;   // نفس ترتيب السطور: الأساس ناقص الخصومات
+    assert.strictEqual(r2(shown), r2(s2.cost_budget), 'المعروض بيقفل على حصة العربية ' + price);
+    assert.strictEqual(r2(s2.base - s2.admin - s2.comm - s2.residual - s2.agent), r2(s2.cost_budget));
+    assert.strictEqual(r2(s2.cost_budget + s2.admin + s2.comm + s2.residual + s2.agent), price, 'مجموع السطور = سعر العميل ' + price);
+  }
+});
+
 test('التأمين بيتخصم قبل التوزيع مش بعده', () => {
   const s = PL.splitPrice(10000, 'single', 8000, 450);
   assert.strictEqual(s.ok, true);
