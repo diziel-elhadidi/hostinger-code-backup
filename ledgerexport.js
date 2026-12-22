@@ -3,6 +3,7 @@
 // نفس فلاتر الشاشة (من/إلى/الطرف/النوع/بحث)، ونفس صلاحية قراءة الدفتر. قراءة بس، مفيش أي كتابة.
 const D = require('./db');
 const SEE = ['admin', 'executive', 'accountant', 'fin_mgr', 'acc_mgr'];
+const MAX_ROWS = 50000;   // سقف التصدير — فوقه 413 مع طلب تضييق الفترة
 const cell = (v) => { const s = v == null ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 
 function rows(q) {
@@ -14,7 +15,7 @@ function rows(q) {
   const s = String(q.get('q') || '').trim();
   if (s) { w.push('(code LIKE ? OR COALESCE(notes,\'\') LIKE ? OR COALESCE(ref_no,\'\') LIKE ?)'); a.push('%' + s + '%', '%' + s + '%', '%' + s + '%'); }
   const where = w.length ? ' WHERE ' + w.join(' AND ') : '';
-  return D.db.prepare('SELECT * FROM ledger' + where + ' ORDER BY date DESC, id DESC LIMIT 200000').all(...a);
+  return { where, a };
 }
 
 function csv(list) {
@@ -29,7 +30,11 @@ async function route({ res, p, method, u, forbid, nf, url }) {
   if (method !== 'GET') throw nf();
   if (!u || !SEE.includes(String(u.role))) throw forbid('تصدير الدفتر للإدارة والحسابات فقط');
   const q = new URL(String(url || ''), 'http://x').searchParams;
-  const list = rows(q);
+  const { where, a } = rows(q);
+  // سقف صريح: التصدير مش هيوقع السيرفر — فوق ٥٠ ألف صف بنرفض ونطلب تضييق الفترة
+  const total = D.db.prepare('SELECT COUNT(*) c FROM ledger' + where).get(...a).c;
+  if (total > MAX_ROWS) { const e = new Error('التصدير محدود بـ' + MAX_ROWS.toLocaleString('en-US') + ' صف والفلتر الحالي فيه ' + total.toLocaleString('en-US') + ' صف. ضيِّق الفترة أو حدد الطرف/النوع.'); e.status = 413; e.en = 'Export limited to ' + MAX_ROWS + ' rows — narrow the date range.'; throw e; }
+  const list = D.db.prepare('SELECT * FROM ledger' + where + ' ORDER BY date DESC, id DESC LIMIT ' + MAX_ROWS).all(...a);
   res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': "attachment; filename*=UTF-8''ledger.csv", 'Cache-Control': 'private, no-store' });
   res.end('\ufeff' + csv(list));
   return true;
