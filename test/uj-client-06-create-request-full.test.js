@@ -64,6 +64,10 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   eq('pay_terms', 'immediate', 'شروط الدفع (السيرفر بيحوّلها لكود)');
   eq('notes', 'ملاحظة العميل على الطلب', 'الملاحظات');
   eq('customs_bearer', 'العميل', 'مين يتحمل التخليص (كان مقفول بالـallow-list)');
+  // القايمة اتوسّعت للحقول المسموحة بس — أي حقل برّاها لسه ٤٠٠
+  r = await call('POST', '/api/portal/requests', T, Object.assign({}, B, { zzz_bogus_field: 1, cargo: 'بضاعة تانية' })); j = J(r);
+  ok(r.status === 400 && /حقول غير معروفة/.test(String((j && j.error) || '')), 'حقل برّه قايمة السماح لسه ٤٠٠', { s: r.status, e: j && j.error });
+
   const atts = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='offers' AND ref_code=?").get(code).c;
   ok(Number(atts) >= 2, 'صور الطلب اتحفظت كمرفقات', atts);
 
