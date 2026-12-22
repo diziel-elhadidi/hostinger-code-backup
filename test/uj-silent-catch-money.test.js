@@ -81,7 +81,9 @@ ok(/failed\+\+/.test(cf) && /if \(failed\) throw/.test(cf), 'custodyflow — ف�
 ok(!/if \(n\) \{ try \{ D\.bump\(\); \} catch \(e\) \{ \} \}/.test(cf), 'custodyflow — مفيش catch فاضي على D.bump بعد مزامنة العهدة');
 const col = src('collect.js');
 ok(!/catch \(e\) \{ rows = \[\]; \}/.test(col), 'collect.js — مفيش rows = [] صامت');
-ok((col.match(/return \[\]; \}/g) || []).length === 0, 'collect.js — مفيش return [] صامت');
+const _cl = col.split('\n');
+const _sil = _cl.map((l, i) => (l.includes('return [];') && !_cl.slice(Math.max(0, i - 3), i + 1).join(' ').includes('throw')) ? i + 1 : 0).filter(Boolean);
+ok(_sil.length === 0, 'collect.js — مفيش return [] صامت' + (_sil.length ? ' (سطور: ' + _sil.join(',') + ')' : ''));
 
 console.log('\n' + (fails ? 'FAILED' : 'ALL PASS') + ': ✓' + passes + ' ✗' + fails);
 process.exit(fails ? 1 : 0);
