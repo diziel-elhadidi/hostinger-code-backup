@@ -3,7 +3,6 @@
 // 2026-12-22 (أمر main): مسح مجلدات الحفر القديمة قبل الرن وبعده — الرنات اللي بتعمل spawn لسيرفر
 // بتسيب مجلدات ماسكها العملية الابنة، والكوتا بتقرب من الحد.
 function sweepDrills(why) { try { const r = require('./_drill').sweep({ minAgeMinutes: 10 }); console.log('DRILL_SWEEP ' + why + ' removed=' + r.removed + ' kept_in_use=' + r.kept_in_use + ' kept_young=' + r.kept_young + ' freed_mb=' + Math.round(r.bytes / 1048576)); } catch (e) { console.log('DRILL_SWEEP ' + why + ' failed: ' + (e && e.message)); } }
-sweepDrills('start');
 // يشغّل كل اختبارات test/*.test.js ورا بعض ويطبع عدد النجاح لكل ملف. خروج 0 بس لو الكل نجح.
 //   node test/run-all.js
 // documents.test.js يعمل كتدريب: يجب تشغيله من نسخة الكود داخل domains/test.diziel.app/ (وإلا يرجع كود 2 ويُعدّ «متخطّى» لا نجاحًا).
@@ -13,6 +12,31 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;
 const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
+
+// 2026-12-22 (أمر main): قفل تشغيل. القالب ملف واحد مشترك — رانين كاملين في نفس الوقت بيدمّروا بعض.
+const LOCK_PATH = DRILL_ROOT + '/.run-all.lock';
+const LOCK_STALE_MIN = 60;
+function lockPidAlive(pid) { if (!pid) return false; try { process.kill(pid, 0); return true; } catch (e) { return !!(e && e.code === 'EPERM'); } }
+function takeLock() {
+  let cur = null; try { cur = JSON.parse(fs.readFileSync(LOCK_PATH, 'utf8')); } catch (e) {}
+  if (cur && cur.pid) {
+    const ageMin = (Date.now() - (cur.started_ms || 0)) / 60000;
+    const alive = lockPidAlive(cur.pid);
+    if (alive && ageMin < LOCK_STALE_MIN) {
+      console.error('ANOTHER_RUN_ACTIVE ' + cur.pid + ' ' + (cur.sha || 'unknown'));
+      console.error('FAIL: ران تاني شغال على نفس القالب (PID ' + cur.pid + '، بدأ من ' + Math.round(ageMin) + ' دقيقة، sha ' + (cur.sha || 'unknown') + ') — مش بنقيس فوقه.');
+      process.exit(1);
+    }
+    console.log('LOCK_STEAL old_pid=' + cur.pid + ' alive=' + alive + ' age_min=' + Math.round(ageMin) + ' sha=' + (cur.sha || 'unknown'));
+  }
+  let sha = 'unknown'; try { sha = require('node:child_process').execSync('git rev-parse HEAD', { cwd: path.resolve(dir, '..') }).toString().trim().slice(0, 12); } catch (e) {}
+  fs.writeFileSync(LOCK_PATH, JSON.stringify({ pid: process.pid, sha, started_ms: Date.now(), started_at: new Date().toISOString(), files: files.length }));
+  console.log('LOCK_ACQUIRED pid=' + process.pid + ' sha=' + sha);
+}
+function releaseLock() { try { const cur = JSON.parse(fs.readFileSync(LOCK_PATH, 'utf8')); if (cur && cur.pid === process.pid) fs.unlinkSync(LOCK_PATH); } catch (e) {} }
+takeLock();
+process.on('exit', releaseLock);
+sweepDrills('start');
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 
 // (١) المسار الغلط: الفحوص ما بتشتغلش أصلًا، فده خطأ مش تخطّي.
