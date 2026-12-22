@@ -1,0 +1,29 @@
+/* ux-fixes.css — UJ-UX-SWEEP: إصلاحات بصرية عامة (فئات متكررة في كل الشاشات).
+   بيتحمّل بعد style.css عشان يغلب قواعده. كل قاعدة هنا بتصلّح عيب متكرر مرة واحدة،
+   مش شاشة شاشة. القياسات (WCAG AA = 4.5:1 للنص العادي) في test/uj-ux-sweep.test.js. */
+
+/* ١) النص الثانوي في الوضع الغامق: كان #566771 على #1E3138 = 2.3:1 (فشل).
+   بعد التعديل: #A9BACB على #1E3138 = 6.8:1. */
+html[data-theme="dark"] .muted,
+html[data-theme="dark"] small,
+html[data-theme="dark"] .dz-hero .muted,
+html[data-theme="dark"] .dz-hero small { color: #A9BACB !important; }
+
+/* ٢) فوتر الجداول في الوضع الغامق: الخلفية بتتغامق (style.css:2942) والنص بيفضل
+   غامق (#2B3A42) = 1.02:1 — يعني مش باين خالص. النص يبقى فاتح. */
+html[data-theme="dark"] tfoot td,
+html[data-theme="dark"] .tbl.stmt tfoot td,
+html[data-theme="dark"] .tbl.stmt tfoot td.sk { color: #F2F6FA !important; font-weight: 800; }
+/* وفي الوضع الفاتح: الفوتر هو أهم رقم في الشاشة — يبقى أتقل من الصفوف */
+tfoot td { font-weight: 800; }
+
+/* ٣) الصفوف الملغاة: style.css:711 كان `opacity:.55` — الأرقام مش تتقري.
+   الشطب على أول خانة بس، والخلفية حمراء خفيفة، والنص أحمر غامق (9.2:1). */
+tr.q-void td, tr.void td, tr.is-void td { opacity: 1 !important; background: rgba(176, 0, 32, .08); color: #7A1B24; }
+tr.q-void td:first-child, tr.void td:first-child, tr.is-void td:first-child { text-decoration: line-through; }
+
+/* ٤) هيدر الجداول الصغيرة: خط أتقل — الكونتراست كان سليم بس الوزن خفيف */
+.mini th, thead th { font-weight: 700; }
+
+/* ٥) الجداول جوه بانل: منع القص — الجدول بيسكرول جوه نفسه مش بيقطع اللي حواليه */
+.panel .tbl, .card .tbl { max-height: none; }
