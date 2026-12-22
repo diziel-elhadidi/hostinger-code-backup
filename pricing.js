@@ -405,7 +405,11 @@ function costOf(cfg, o) {
 function costFloor(cfg, o) {
   const c = cfg.cost || {}; if (!c.on) return null;
   const km = Math.max(0, +o.km || 0), truck = String(o.truck || '');
-  const diesel = +((cfg.fuel || {}).price) || 0;
+  // 2026-12-22: كان || 0 => سولار ناقص = صفر => التكلفة الأرضية أقل من الحقيقة والسعر يطلع رابح وهو خاسر.
+  // التكلفة الأرضية متفعّلة (c.on) وسعر السولار مش مضبوط = خطأ ظاهر، مش صفر.
+  const _dp = +((cfg.fuel || {}).price);
+  if (!(_dp > 0)) { const e = new Error('سعر السولار (fuel.price) مش مضبوط في إعدادات التسعير - التكلفة الأرضية مش هتتحسب بصفر'); e.code = 'FUEL_PRICE_MISSING'; e.status = 500; throw e; }
+  const diesel = _dp;
   const l100 = +((((c.fuel || {}).l_per_100) || {})[truck]) || 0;
   const l100e = +(((c.fuel || {}).l_per_100_empty) || 0);
   const ef = Math.max(0, Math.min(2, +(((c.fuel || {}).empty_factor) || 0)));
@@ -691,7 +695,8 @@ function quote(cfg, input, bad) {
     out.demurrage_terms = demurrageTerms(cfg, dmIn);
     const dm = demurrageOf(cfg, dmIn); if (dm && dm.on) out.demurrage = dm;
   } catch (e) { out.demurrage_terms = ''; }
-  try { const _fl = costFloor(cfg, { km, tons, truck: truckLabel }); if (_fl) out.floor = _fl; } catch (e) {}
+  // 2026-12-22: catch فاضي كان بيخفي فشل التكلفة الأرضية - دلوقتي الخطأ بيظهر في رد التسعير
+  try { const _fl = costFloor(cfg, { km, tons, truck: truckLabel }); if (_fl) out.floor = _fl; } catch (e) { out.floor_error = (e && e.code) || 'FLOOR_FAILED'; out.floor_error_msg = (e && e.message) || String(e); }
   out.slabs = slabs; out.lines = lines; if (_rough) out.rough = _rough; return out;
 }
 
