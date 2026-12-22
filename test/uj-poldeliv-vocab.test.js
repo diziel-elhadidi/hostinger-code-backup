@@ -40,5 +40,15 @@ const fs = require('node:fs'), path = require('node:path');
 const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 ok(/unload_papers/.test(app), 'فورم طلب النقل في البوابة بيبعت unload_papers');
 
+// ٥) الحارس/الفاليديتور ده فعلًا بيتنادى على مسار طلب العميل (مش معرّف ومحدش بيناديه):
+//    portal.js:1358 (canon) → portal.js:1858 ctx.prepare('offers', …) → server.js:499 (فاليديتور الـopts)
+const portalSrc = fs.readFileSync(path.join(__dirname, '..', 'portal.js'), 'utf8');
+const _ci = portalSrc.indexOf('PORTAL_FIELDS_CREATE');
+const createBlock = _ci < 0 ? '' : portalSrc.slice(_ci, portalSrc.indexOf('];', _ci) + 2);
+ok(/'unload_papers'/.test(createBlock), 'unload_papers موجود في PORTAL_FIELDS_CREATE (بيوصل للفاليديتور)', createBlock.slice(0, 120));
+ok(/ctx\.prepare\('offers'/.test(portalSrc), 'مسار طلب العميل بينادي ctx.prepare(\'offers\', …) — الفاليديتور شغال مش ميت');
+const serverSrc = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+ok(/ليست من القائمة/.test(serverSrc), 'رسالة الفاليديتور موجودة في server.js (نفس رسالة الـ٤٠٠)');
+
 console.log('\n' + (fail ? '✗' : '✓') + ' UJ-POLDELIV-VOCAB: ' + pass + ' ناجح، ' + fail + ' فاشل');
 process.exit(fail ? 1 : 0);
