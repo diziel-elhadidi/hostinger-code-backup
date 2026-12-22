@@ -10539,22 +10539,23 @@ function stageEventsPanel(row) {
         const bTxt = nB === 1 ? 'شرط واحد ناقص' : nB === 2 ? 'شرطين ناقصين' : nB >= 3 && nB <= 10 ? nB + ' شروط ناقصة' : nB + ' شرط ناقص';
         const moveBtn = h('button', { class: 'btn gold sm', disabled: canClick ? null : true, style: canClick ? '' : 'opacity:.5;cursor:not-allowed', onclick: () => { if (canClick) doMove(); } }, 'تحرك للتحميل');
         const ovBtn = st.show_override ? h('button', { class: 'btn ghost sm', onclick: doOverride }, 'استثناء بسبب') : null;
+        // UJ-UX-NOTE-01: ألوان الحالة بقت فئات (مش inline) — الألوان القديمة كانت للوضع الفاتح
+        // وكونتراستها على الغامق 1.99:1 و2.54:1 و1.05:1 (شوف ux-fixes.css و test/uj-ux-note-01).
         const rows = (st.ordered || []).map((c) => {
           const isDep = c.key === 'deposit';
-          const color = c.ok ? '#1E7B34' : (isDep ? '#B00020' : '#8A4B00');
-          const line = h('div', { style: 'font-size:13px;color:' + color + (isDep && !c.ok ? ';font-weight:700' : '') }, (c.ok ? '✓ ' : '✗ ') + (c.label || c.key) + (c.ok || (isDep && st.deposit_line) ? '' : (c.why ? ' — ' + c.why : '')));
-          if (isDep && st.deposit_line) line.appendChild(h('div', { style: 'font-size:12px;color:' + (c.ok ? '#1F2A44' : '#B00020') + ';font-weight:600;margin-top:2px' }, st.deposit_line));
+          const line = h('div', { class: 'dz-cond ' + (c.ok ? 'dz-cond-ok' : 'dz-cond-bad') + (isDep && !c.ok ? ' dz-cond-dep' : '') }, (c.ok ? '✓ ' : '✗ ') + (c.label || c.key) + (c.ok || (isDep && st.deposit_line) ? '' : (c.why ? ' — ' + c.why : '')));
+          if (isDep && st.deposit_line) line.appendChild(h('div', { class: 'dz-dep-line' + (c.ok ? '' : ' bad') }, st.deposit_line));
           return line;
         });
         return h('div', { class: 'panel', style: 'margin:0 0 10px;padding:12px 14px;line-height:1.75;overflow:visible;border:1px solid ' + (st.blocked ? '#C98A3A' : '#3F9A5F') + ';border-radius:8px' },
           h('b', { style: 'display:block;font-size:15px;margin:0 0 4px;color:' + (st.blocked ? '#FFB86B' : '#7EE0A1') }, st.blocked ? ('التحرك للتحميل مش متاح — ' + bTxt) : 'النقلة جاهزة للتحرك للتحميل'),
           // UJ-DEP-27: شريط الاستثناء — السبب والمسؤول والوقت + الشروط اللي اتجاوزت
-          st.override_line ? h('div', { style: 'margin-top:8px;padding:8px 10px;border-radius:6px;background:#3A2E00;border:1px solid #C99A00;color:#FFD666;font-size:13px;font-weight:700' },
+          st.override_line ? h('div', { class: 'dz-note dz-note-warn' },
             h('div', {}, '⚠ ' + st.override_line),
-            (st.override_waived || []).length ? h('div', { style: 'margin-top:4px;font-weight:600;color:#FFE9A8' }, 'الشروط المتجاوزة: ' + st.override_waived.join(' · ')) : null) : null,
-          st.warned_note ? h('div', { style: 'margin-top:8px;padding:8px 10px;border-radius:6px;background:#2E2A12;border:1px solid #C99A00;color:#FFD666;font-size:13px;font-weight:600' }, '⚠ ' + st.warned_note + (st.gate_since ? ' (البوابة سارية من ' + String(st.gate_since).slice(0, 10) + ' والنقلة أقدم)' : '')) : null,
-          st.warn_notice ? h('div', { style: 'display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:6px;background:#3A2E00;border:1px solid #C99A00;color:#FFD666;font-size:13px;font-weight:600' }, h('span', { style: 'font-size:15px' }, '⚠'), h('span', {}, st.warn_notice)) : null,
-          st.off_notice ? h('div', { style: 'margin-top:8px;padding:8px 10px;border-radius:6px;background:#1B2430;border:1px solid #2E3B4A;color:#9FB3C8;font-size:12px' }, st.off_notice) : null,
+            (st.override_waived || []).length ? h('div', { class: 'dz-note-waived' }, 'الشروط المتجاوزة: ' + st.override_waived.join(' · ')) : null) : null,
+          st.warned_note ? h('div', { class: 'dz-note dz-note-warn' }, '⚠ ' + st.warned_note + (st.gate_since ? ' (البوابة سارية من ' + String(st.gate_since).slice(0, 10) + ' والنقلة أقدم)' : '')) : null,
+          st.warn_notice ? h('div', { class: 'dz-note dz-note-warn' }, '⚠ ' + st.warn_notice) : null,
+          st.off_notice ? h('div', { class: 'dz-note' }, st.off_notice) : null,
           h('div', { style: 'margin-top:6px;display:grid;gap:4px' }, rows),
           h('div', { class: 'dz-acts', style: 'margin-top:8px' }, moveBtn, ovBtn,
             (!st.show_override && st.blocked) ? h('span', { class: 'muted', style: 'font-size:12px' }, st.override_hint || 'الاستثناء من مسؤول مالي') : null),
