@@ -79,20 +79,21 @@ function clearFails(ip) { try { D.db.prepare('DELETE FROM vault_gate_fails WHERE
 function newSession(userId) {
   const tok = crypto.randomBytes(32).toString('hex');
   const exp = new Date(Date.now() + SESSION_MIN * 60000).toISOString();
-  D.db.prepare('INSERT INTO vault_gate_sessions(token,user_id,created_at,expires_at) VALUES(?,?,?,?)').run(tok, userId, nowISO(), exp);
+  D.db.prepare('INSERT INTO vault_gate_sessions(token,user_id,created_at,expires_at) VALUES(?,?,?,?)').run(D.th(tok), userId, nowISO(), exp);   /* VAULTGATE-RAW-TOKEN: هاش مش خام */
   try { D.db.prepare('DELETE FROM vault_gate_sessions WHERE expires_at<?').run(nowISO()); } catch (e) {}
   return { token: tok, expires_at: exp };
 }
 function sessionOf(token) {
   if (!token) return null;
   try {
-    const r = D.db.prepare('SELECT token,user_id,expires_at FROM vault_gate_sessions WHERE token=?').get(String(token));
+    const t = String(token); if (D.isHashedToken(t)) return null;   /* القيمة المخزنة (هاش) مش مفتاح للبوابة */
+    const r = D.db.prepare('SELECT token,user_id,expires_at FROM vault_gate_sessions WHERE token IN (?,?)').get(D.th(t), t);   /* قراءة مزدوجة: الجديد هاش والقديم الخام لسه شغال */
     if (!r) return null;
-    if (Date.parse(r.expires_at) < Date.now()) { D.db.prepare('DELETE FROM vault_gate_sessions WHERE token=?').run(String(token)); return null; }
+    if (Date.parse(r.expires_at) < Date.now()) { D.db.prepare('DELETE FROM vault_gate_sessions WHERE token=?').run(r.token); return null; }
     return r;
   } catch (e) { return null; }
 }
-function killSession(token) { try { D.db.prepare('DELETE FROM vault_gate_sessions WHERE token=?').run(String(token || '')); } catch (e) {} }
+function killSession(token) { try { const t = String(token || ''); if (!t) return; D.db.prepare('DELETE FROM vault_gate_sessions WHERE token IN (?,?)').run(D.th(t), t); } catch (e) {} }
 
 /* ---------- التسجيل ---------- */
 function enroll(username) {
