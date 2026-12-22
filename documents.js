@@ -655,7 +655,7 @@ try {
 } catch (e) {}
 
 // ---------- البحث والقائمة ----------
-function query(u, params) {
+function query(u, params, onlySections) {
   const q = String(params.get('q') || '').trim().slice(0, 120);
   const section = String(params.get('section') || '').trim();
   const shipment = String(params.get('shipment') || '').trim().slice(0, 60);
@@ -668,7 +668,9 @@ function query(u, params) {
   const review = String(params.get('review') || '').trim();   // doc-review: فلتر حالة المراجعة
   const limit = Math.min(200, Math.max(1, +params.get('limit') || 60));
   const offset = Math.max(0, +params.get('offset') || 0);
-  const vis = visibleSections(u);
+  // نطاق التوكن (إن وُجد) بيدخل من هنا بدل نطاق الدور — فالصفوف والعدّاد والحجم والوسوم
+  // والمفضلة كلهم بيتحسبوا على نفس النطاق، مش على كل المستودع.
+  const vis = Array.isArray(onlySections) && onlySections.length ? onlySections.filter((k) => sectionOf(k)) : visibleSections(u);
   if (!vis.length) return { rows: [], total: 0, sections: [], hidden: true };
   const where = ['d.deleted_at IS NULL', `d.section IN (${vis.map(() => '?').join(',')})`];
   const args = [...vis];
@@ -822,7 +824,8 @@ async function route(ctx) {
 
   // الرفع
   if (p[1] === 'upload' && method === 'POST') {
-    const forced = String(req.headers['x-doc-section'] || '').trim();
+    // القسم يتفرض من الهيدر، ولو مش موجود من ?section= — الهيدر له الأولوية.
+    const forced = String(req.headers['x-doc-section'] || url.searchParams.get('section') || '').trim();
     return doUpload({ req, res, u, send, ip, forcedSection: forced });
   }
 
@@ -1151,10 +1154,9 @@ async function agentRoute(ctx) {
 
   if ((p[1] === 'search' || p[1] === 'list') && method === 'GET') {
     const sp = new URLSearchParams(url.searchParams);
-    const out = query({ role: 'admin' }, sp);
-    out.rows = out.rows.filter((r) => scope.includes(r.section));
-    out.total = out.rows.length;
-    out.sections = out.sections.filter((s) => scope.includes(s.key));
+    // النطاق بيدخل في الاستعلام نفسه: الصفوف والعدّاد والحجم والوسوم والمفضلة كلهم
+    // بيتحسبوا على أقسام التوكن بس، و LIMIT/OFFSET بيتطبقوا بعد الفلترة (مش قبلها).
+    const out = query({ role: 'admin' }, sp, scope);
     logAccess({ docId: null, action: 'agent_' + p[1], u: actor, ip, kind: 'agent', detail: JSON.stringify({ q: sp.get('q') || '', section: sp.get('section') || '', type: sp.get('type') || '', n: out.rows.length }) });
     return send(res, 200, Object.assign(out, { token: tok.name })), true;
   }
