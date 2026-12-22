@@ -30,11 +30,15 @@ H.ins('trucks', { code: 'TRK-LOW', plate: 'LOW-1', status: 'نشط' });
   const msg3 = String((r3.json && r3.json.error) || r3.body || '');
   H.ok('تعديل نقلة بعربية تحت الحد → رفض بالرسالة', /أقل من الحد/.test(msg3) || r3.status === 404, 'status ' + r3.status + ' ' + msg3.slice(0, 100));
 
-// صياغة موحّدة: حارس الرخصة (طبقة تانية) بيسمّي المستند الناقص بنفس شكل بوابة التوثيق
+// صياغة موحّدة: الحارس (طبقة تانية) بيسمّي المستند الناقص بنفس شكل بوابة التوثيق — والدالة في licgate.js
 try {
+  const L = require('../licgate');
+  H.ok('licgate.assignMsg متصدّرة', typeof L.assignMsg === 'function', typeof L.assignMsg);
+  const m1 = L.assignMsg([{ msg: 'ترخيص العربية TRK-1 غير مسجّل' }, { msg: 'تأمين العربية TRK-1 غير مسجّل' }]);
+  H.ok('الصياغة فيها «الناقص:» زي بوابة التوثيق', /لن تُسند العربية قبل الرخصة — الناقص: /.test(m1), m1.slice(0, 120));
+  H.ok('وبتسمّي كل مستند ناقص', /TRK-1/.test(m1) && (m1.match(/غير مسجّل/g) || []).length === 2, m1.slice(0, 140));
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
-  H.ok('حارس الرخصة بيستخدم صياغة موحّدة (truckAssignMsg)', /function truckAssignMsg\(tl\)/.test(src) && /truckAssignMsg\(_tl\)/.test(src), 'مش موحّد');
-  H.ok('الصياغة فيها «الناقص:» زي بوابة التوثيق', /لن تُسند العربية قبل الرخصة — الناقص: /.test(src), 'صياغة مختلفة');
+  H.ok('server.js بيستخدم licgate.assignMsg', /require\('\.\/licgate'\)\.assignMsg\(/.test(src), 'مش موحّد');
 } catch (e) { H.ok('توحيد الصياغة', false, e.message); }
   H.done();
 })().catch((e) => { console.log('FAIL ' + (e && e.stack || e)); process.exit(1); });
