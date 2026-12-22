@@ -12243,17 +12243,31 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const tfVal = (f) => String((tfIn[f.k] && tfIn[f.k].value) || '').trim();
   const tfText = (f) => { const v = tfVal(f); if (!v) return ''; return (f.short ? f.short + ' ' : '') + v + (f.suffix ? ' ' + f.suffix : ''); };
   const typeBox = h('div', { class: 'typebox' });
+  // UJ-OPS-TF-PRESERVE: البلوك ده بيتهد ويتعاد بناؤه لما النوع يتغيّر. قبل الهدم بنحفظ القيم،
+  // وبعد البناء بنرجّع **بس اللي مفتاحه لسه موجود في النوع الجديد** — عشان حقل مايفضلش شايل قيمة من نوع تاني.
+  let tfDraft = null;   // قيم جاية من مسودة محفوظة (بتتحط قبل أول رسم)
+  const tfMem = {};   // آخر قيمة كتبها المستخدم لكل مفتاح في الجلسة دي — بترجع لما المفتاح يرجع لنوع تاني
+  const tfKeep = () => {
+    for (const k of Object.keys(tfIn)) { const el = tfIn[k]; if (el && el.value) tfMem[k] = el.value; }
+    const keep = Object.assign({}, tfMem, tfDraft || {});
+    tfDraft = null;
+    return keep;
+  };
+  const tfPut = (el, v) => {
+    if (!el || v == null || v === '') return;
+    if (el.tagName === 'SELECT') { const o = Array.prototype.slice.call(el.options || []).some((x) => x && x.value === v); if (!o) return; el.value = v; return; }
+    el.value = v;
+  };
   const paintTypeBox = () => {
     const tf = TYPE_FIELDS(tDescSel && tDescSel.value);
-    // UJ-FORM-01 (2026-12-22): إعادة الرسم كانت بتمسح اللي المستخدم كتبه — نوع الشاحنة بيطلق input في كل حرف
-    // وده كان بيعيد بناء الصندوق من الأول. بنحفظ القيم قبل المسح ونرجّعها للحقول اللي لسه موجودة.
-    const keep = {}; Object.keys(tfIn).forEach((k) => { try { const v = tfIn[k] && tfIn[k].value; if (v != null && String(v) !== '') keep[k] = v; } catch (e) { } });
+    const keep = tfKeep();
+    for (const k of Object.keys(tfIn)) delete tfIn[k];   // المفاتيح اللي مش في النوع الجديد بتتشال من المسودة كمان
     typeBox.replaceChildren();
     if (!tf.length) { typeBox.style.display = 'none'; return; }
     typeBox.style.display = '';
     const rows = tf.map((f) => {
       const el = f.sel ? sel(f.sel, '— اختار —') : h('input', { placeholder: f.ph || '', inputmode: f.num ? 'decimal' : undefined });
-      if (keep[f.k] != null) el.value = keep[f.k];
+      if (Object.prototype.hasOwnProperty.call(keep, f.k)) tfPut(el, keep[f.k]);
       tfIn[f.k] = el;
       return fld('tf_' + f.k, f.l, el);
     });
@@ -12626,6 +12640,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       mode.value = d0.mode === 'ميعاد محدد' ? 'حجز مسبق' : (d0.mode === 'فورًا' ? 'حجز الآن' : (d0.mode || '')); mode.onchange(); pdate.value = d0.pdate || ''; ptime.value = d0.ptime || ''; tons.value = d0.tons || ''; trucks.value = d0.trucks || '1';
       mode.onchange(); autoLoad(); maxLoad.value = d0.maxLoad || '';
       for (const k of Object.keys(d0.w || {})) if (w[k] && d0.w[k] !== '') { w[k].value = d0.w[k]; if (w[k].value !== d0.w[k] && w[k].tagName === 'SELECT') { w[k].append(h('option', { value: d0.w[k] }, d0.w[k])); w[k].value = d0.w[k]; } }
+      tfDraft = (d0 && d0.tf) || null;   // UJ-OPS-TF-PRESERVE: القيم بترجع للمفاتيح اللي لسه موجودة في النوع بس
       if (w.truck_type) w.truck_type.dispatchEvent(new Event('change'));
       if (d0.pts) { pts.from = d0.pts.from || null; pts.to = d0.pts.to || null; if (painters.from) painters.from(); if (painters.to) painters.to(); distPaint(); }
       if (d0.special) { specialTermsIn.value = d0.special; }   // 2026-12-07: الشروط الخاصة بتفضل موجودة لو الفورم اتبنى تاني بعد خطأ تحقق
@@ -12636,7 +12651,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const ap = PORTAL.reqAppt, p = String(ap.date || '').split('-');
     if (p.length === 3) { mode.value = 'حجز مسبق'; pdate.value = p[2] + '/' + p[1] + '/' + p[0]; if (ap.time) ptime.value = ap.time; mode.onchange(); }
   }
-  const snapshot = () => { PORTAL.reqDraft = { code: draftCode, status: draftStatus, cargo: [...cargoSel], mode: mode.value, pdate: pdate.value, ptime: ptime.value, tons: tons.value, trucks: trucks.value, maxLoad: maxLoad.value, pts: { from: pts.from, to: pts.to }, special: String((typeof specialTermsIn !== 'undefined' && specialTermsIn.value) || ''), step, w: Object.fromEntries(Object.entries(w).map(([k, el]) => [k, el.value])) }; };
+  const snapshot = () => { PORTAL.reqDraft = { code: draftCode, status: draftStatus, cargo: [...cargoSel], mode: mode.value, pdate: pdate.value, ptime: ptime.value, tons: tons.value, trucks: trucks.value, maxLoad: maxLoad.value, pts: { from: pts.from, to: pts.to }, special: String((typeof specialTermsIn !== 'undefined' && specialTermsIn.value) || ''), step, w: Object.fromEntries(Object.entries(w).map(([k, el]) => [k, el.value])), tf: Object.fromEntries(Object.entries(tfIn).map(([k, el]) => [k, el && el.value])) }; };   // UJ-OPS-TF-PRESERVE: حقول نوع الشاحنة كانت برّه المسودة فكانت بتضيع
   const validate = (n) => {
     const miss = [];
     if (n === 1) {
