@@ -10589,10 +10589,12 @@ function stageEventsPanel(row) {
           return line;
         });
         // UJ-DEP-27: الزرار هو اللي بيظهر — والشروط وراه (كلها: المتحقق والناقص) مش مفرودة على الشاشة
-        const rowsBox = h('div', { style: 'margin-top:8px;display:grid;gap:4px', hidden: true }, rows);
+        // ملاحظة: مينفعش hidden مع display:grid في نفس العنصر — الـinline بيكسب الـ[hidden] فالشروط بتظهر
+        const rowsBox = h('div', { style: 'margin-top:8px;gap:4px', hidden: true }, rows);
         const lblShow = st.blocked ? ('اعرض الشروط (' + bTxt + ')') : 'اعرض الشروط (كلها متحققة)';
         const toggle = h('button', { class: 'btn ghost sm', 'aria-expanded': 'false', onclick: () => {
           rowsBox.hidden = !rowsBox.hidden;
+          rowsBox.style.display = rowsBox.hidden ? 'none' : 'grid';
           toggle.textContent = rowsBox.hidden ? lblShow : 'اخفِ الشروط';
           toggle.setAttribute('aria-expanded', rowsBox.hidden ? 'false' : 'true');
         } }, lblShow);

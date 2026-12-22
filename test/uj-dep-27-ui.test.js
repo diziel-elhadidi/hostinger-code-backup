@@ -74,7 +74,7 @@ ok(/const showErr = \(t\) => \{ msg\.textContent = String\(t \|\| ''\); msg\.sty
 ok(/showErr\(MG \? MG\.errText\(e\) :/.test(box), 'واللي بيتعرض هو errText مش صياغة محلية');
 
 // ٧) الزرار هو اللي بيظهر — والشروط وراه (طلب محمد: «بند UJ-DEP-27 بيطلب زرار مش كل الشروط»)
-ok(/const rowsBox = h\('div', \{ style: '[^']*', hidden: true \}, rows\);/.test(box), 'الشروط جوه حاوية مخفية افتراضيًا', (box.match(/const rowsBox[^\n]*/) || [''])[0].slice(0, 120));
+ok(/const rowsBox = h\('div', \{ style: '[^']*', hidden: true \}, rows\);/.test(box) && !/const rowsBox = h\('div', \{ style: '[^']*display:grid[^']*', hidden: true/.test(box), 'الشروط جوه حاوية مخفية افتراضيًا (من غير display:grid مع hidden)', (box.match(/const rowsBox[^\n]*/) || [''])[0].slice(0, 120));
 ok(/const lblShow = st\.blocked \? \('اعرض الشروط \(/.test(box), 'الزرار بيقول كام شرط ناقص');
 ok(/toggle\.textContent = rowsBox\.hidden \? lblShow : 'اخفِ الشروط'/.test(box), 'الزرار بيفتح ويقفل');
 ok(/\{ class: 'dz-acts', style: 'margin-top:8px' \}, moveBtn, ovBtn, toggle/.test(box), 'زرار التحرك والاستثناء و«اعرض الشروط» في صف واحد');
