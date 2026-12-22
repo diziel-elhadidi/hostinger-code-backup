@@ -66,7 +66,7 @@ function invite({ side, agentCode, partyCode, target, note, bad }) {
 }
 function notifyOther(side, ag, pa, title, body) {
   const NT = require('./notify');
-  NT.safe(() => { const ids = side === 'agent' ? NT.party(pa.code) : D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(ag.code).map(r => r.id); if (ids.length) NT.notify(ids, { title, body, url: '/', tag: 'link-' + ag.code + '-' + pa.code }); });
+  NT.safe(() => { const ids = side === 'agent' ? NT.party(pa.code) : D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(ag.code).map(r => r.id); if (ids.length) NT.notify(ids, { title, body, url: '/', tag: 'link-' + ag.code + '-' + pa.code + '-' + Date.now() }); });
 }
 // الرد (قبول/رفض بس للطرف التاني) أو الإنهاء (أي طرف في علاقة مفعّلة)
 function act({ side, code, id, action, bad, nf }) {
