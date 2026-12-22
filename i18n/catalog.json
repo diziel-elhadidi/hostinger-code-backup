@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91529,
+   "ui": 91530,
    "enum": 1
   },
   "counts": {
-   "total": 17095,
+   "total": 17096,
    "error": 2082,
-   "ui": 14900,
+   "ui": 14901,
    "enum": 113
   }
  },
@@ -85733,6 +85733,11 @@
    "en": "No events are recorded on this item.",
    "src": "ui",
    "key": "dash.noEvents"
+  },
+  "ui.91529": {
+   "ar": "فيها فرق",
+   "en": "Has a difference",
+   "src": "ui"
   }
  }
 }
