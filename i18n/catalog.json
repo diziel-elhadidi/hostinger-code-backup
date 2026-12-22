@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 94459,
+   "ui": 94547,
    "enum": 1
   },
   "counts": {
@@ -100410,6 +100410,446 @@
   "ui.94458": {
    "ar": "الإرسال الفعلي من نفس طابور الإشعارات (notif_wa_outbox). مفيش رسالة بتخرج من غير ضغطة إرسال.",
    "en": "The actual sending comes from the same notifications queue (notif_wa_outbox). No message goes out without a send tap.",
+   "src": "ui"
+  },
+  "ui.94459": {
+   "ar": "الموافقة اتأكدت بالكود. توقيع الاتفاق نفسه بيتم في مساره المخصص.",
+   "en": "The approval was confirmed with the code. The agreement signature itself happens on its own path.",
+   "src": "ui"
+  },
+  "ui.94460": {
+   "ar": "تحميل تطبيقات ديزل",
+   "en": "Download the Diziel apps",
+   "src": "ui"
+  },
+  "ui.94461": {
+   "ar": "حمّل تطبيقات ديزل للعميل والسواق والشريك والموظفين — آخر نسخة APK مباشرة بدون تسجيل دخول.",
+   "en": "Download the Diziel apps for the customer, the driver, the partner and the employees — the latest APK directly without signing in.",
+   "src": "ui"
+  },
+  "ui.94462": {
+   "ar": "المالك سحب طلب إدارة المركبة ${plate}. لا شيء مطلوب منك.",
+   "en": "The owner withdrew the vehicle management request ${plate}. Nothing is required from you.",
+   "src": "ui"
+  },
+  "ui.94463": {
+   "ar": "العطل مش على العربية دي",
+   "en": "The breakdown is not on this truck",
+   "src": "ui"
+  },
+  "ui.94464": {
+   "ar": "عربياتك الخاصة بتتسجّل على حسابك كمورد، والباقي بتديره لملّاك.",
+   "en": "Your own trucks are registered on your account as a supplier, and the rest you manage for the owners.",
+   "src": "ui"
+  },
+  "ui.94465": {
+   "ar": "المراجع بيشوف الأرقام المجمعة لكل عربية. تفاصيل نقلة بعينها من شاشة النقلة.",
+   "en": "The reviewer sees the aggregate numbers for every truck. The details of a specific trip come from the trip screen.",
+   "src": "ui"
+  },
+  "ui.94466": {
+   "ar": "دفعات الصيانة التي سجّلتها على شاحناتك. وديزل لا تراها.",
+   "en": "The maintenance payments you recorded on your trucks. Diziel does not see them.",
+   "src": "ui"
+  },
+  "ui.94467": {
+   "ar": "سجل أعطال عربياتك. ديزل ما بتشوفوش.",
+   "en": "The breakdown log of your trucks. Diziel does not see it.",
+   "src": "ui"
+  },
+  "ui.94468": {
+   "ar": "رقم الحساب مطلوب",
+   "en": "The account number is required",
+   "src": "ui"
+  },
+  "ui.94469": {
+   "ar": "ده صاحب الحساب مش عضو فريق",
+   "en": "This is the account owner, not a team member",
+   "src": "ui"
+  },
+  "ui.94470": {
+   "ar": "الحساب مش في انتظار التفعيل",
+   "en": "The account is not waiting for activation",
+   "src": "ui"
+  },
+  "ui.94471": {
+   "ar": "(نوع المركبة: ${r.type})",
+   "en": "(Vehicle type: ${r.type})",
+   "src": "ui"
+  },
+  "ui.94472": {
+   "ar": "المركبة في انتظار توكيل: الاسم في الرخصة غير مطابق لاسم المالك المسجل، ولا يوجد توكيل مرفوع. ارفع التوكيل أولًا.",
+   "en": "The vehicle is waiting for a power of attorney: the name on the licence does not match the registered owner's name, and no power of attorney is uploaded. Upload the power of attorney first.",
+   "src": "ui"
+  },
+  "ui.94473": {
+   "ar": "مينفعش اعتماد الشاحنة:",
+   "en": "The truck cannot be approved:",
+   "src": "ui"
+  },
+  "ui.94474": {
+   "ar": "مينفعش اعتماد الشاحنة: ناقصة",
+   "en": "The truck cannot be approved: missing",
+   "src": "ui"
+  },
+  "ui.94475": {
+   "ar": "${what}: تمت الموافقة.",
+   "en": "${what}: approved.",
+   "src": "ui"
+  },
+  "ui.94476": {
+   "ar": "دليل المهمة",
+   "en": "The task guide",
+   "src": "ui"
+  },
+  "ui.94477": {
+   "ar": "التسجيل أطول من المسموح (الحد ٨ ميجا). سجّل سؤال أقصر.",
+   "en": "The recording is longer than allowed (the limit is 8 MB). Record a shorter question.",
+   "src": "ui"
+  },
+  "ui.94478": {
+   "ar": "تعذّرت قراءة التسجيل.",
+   "en": "The recording could not be read.",
+   "src": "ui"
+  },
+  "ui.94479": {
+   "ar": "سؤال المستخدم:",
+   "en": "The user's question:",
+   "src": "ui"
+  },
+  "ui.94480": {
+   "ar": "تعذّر تحويل التسجيل إلى نص الآن. جرّب مرة أخرى.",
+   "en": "The recording could not be turned into text right now. Try again.",
+   "src": "ui"
+  },
+  "ui.94481": {
+   "ar": "لا شحنات بدأت اليوم",
+   "en": "No shipments started today",
+   "src": "ui"
+  },
+  "ui.94482": {
+   "ar": "النهاردة ${dmy(x.today)} — العدد ${L.length}",
+   "en": "Today ${dmy(x.today)} — the count ${L.length}",
+   "src": "ui"
+  },
+  "ui.94483": {
+   "ar": "لا توجد شحنات متأخرة اليوم",
+   "en": "No late shipments today",
+   "src": "ui"
+  },
+  "ui.94484": {
+   "ar": "العدد ${L.length}",
+   "en": "The count ${L.length}",
+   "src": "ui"
+  },
+  "ui.94485": {
+   "ar": "لا توجد شحنات سُلِّمت في آخر ٧ أيام",
+   "en": "No shipments delivered in the last 7 days",
+   "src": "ui"
+  },
+  "ui.94486": {
+   "ar": "آخر 7 أيام — العدد ${L.length}",
+   "en": "The last 7 days — the count ${L.length}",
+   "src": "ui"
+  },
+  "ui.94487": {
+   "ar": "لا توجد شاحنات فارغة",
+   "en": "There are no empty trucks",
+   "src": "ui"
+  },
+  "ui.94488": {
+   "ar": "لا توجد شاحنات مشغولة",
+   "en": "There are no busy trucks",
+   "src": "ui"
+  },
+  "ui.94489": {
+   "ar": "لا توجد شاحنات متوقفة أكثر من يوم",
+   "en": "There are no trucks stopped for more than a day",
+   "src": "ui"
+  },
+  "ui.94490": {
+   "ar": "لا أماكن مسجلة بعد",
+   "en": "No places registered yet",
+   "src": "ui"
+  },
+  "ui.94491": {
+   "ar": "عدد الأماكن المسجلة ${L.length}",
+   "en": "The number of registered places ${L.length}",
+   "src": "ui"
+  },
+  "ui.94492": {
+   "ar": "لا مستندات أماكن منتهية أو قاربت على الانتهاء",
+   "en": "No place documents expired or close to expiring",
+   "src": "ui"
+  },
+  "ui.94493": {
+   "ar": "كل السواقين على شحنات",
+   "en": "All the drivers are on shipments",
+   "src": "ui"
+  },
+  "ui.94494": {
+   "ar": "لا سواقين بمستندات ناقصة",
+   "en": "No drivers with missing documents",
+   "src": "ui"
+  },
+  "ui.94495": {
+   "ar": "لا توجد طلبات ربط أو فك في الانتظار",
+   "en": "No linking or unlinking requests waiting",
+   "src": "ui"
+  },
+  "ui.94496": {
+   "ar": "الطلبات ${L.length + U.length}",
+   "en": "The requests ${L.length + U.length}",
+   "src": "ui"
+  },
+  "ui.94497": {
+   "ar": "لا مهام متأخرة",
+   "en": "No late tasks",
+   "src": "ui"
+  },
+  "ui.94498": {
+   "ar": "\"قريبة\" = خلال ${x.c.S.alert_days} يوم (تتغير من الإعدادات).",
+   "en": "\"Close\" = within ${x.c.S.alert_days} days (it changes from the settings).",
+   "src": "ui"
+  },
+  "ui.94499": {
+   "ar": "شهر ${m.split('-').reverse().join('/')} — العمليات محسوبة بتاريخ بدء التشغيل.",
+   "en": "Month ${m.split('-').reverse().join('/')} — the operations are calculated from the go-live date.",
+   "src": "ui"
+  },
+  "ui.94500": {
+   "ar": "\"خامل\" = لا تواصل منذ أكثر من ${x.c.S.idle_days} يوم.",
+   "en": "\"Idle\" = no contact for more than ${x.c.S.idle_days} days.",
+   "src": "ui"
+  },
+  "ui.94501": {
+   "ar": "لا يوجد سجل سائق مرتبط بحسابك — تواصل مع الإدارة لتربطه.",
+   "en": "There is no driver record linked to your account — contact the administration to link it.",
+   "src": "ui"
+  },
+  "ui.94502": {
+   "ar": "لا شحنات لك اليوم",
+   "en": "No shipments for you today",
+   "src": "ui"
+  },
+  "ui.94503": {
+   "ar": "عدد شحنات النهاردة ${L.length}",
+   "en": "The count of today's shipments ${L.length}",
+   "src": "ui"
+  },
+  "ui.94504": {
+   "ar": "لا يوجد سجل سائق مرتبط بحسابك.",
+   "en": "There is no driver record linked to your account.",
+   "src": "ui"
+  },
+  "ui.94505": {
+   "ar": "لا نواقص في بياناتك ومستنداتك",
+   "en": "There are no gaps in your data and documents",
+   "src": "ui"
+  },
+  "ui.94506": {
+   "ar": "لا توجد رحلة جارية لأستخرج منها بيانات العميل",
+   "en": "There is no running trip to take the customer's data from",
+   "src": "ui"
+  },
+  "ui.94507": {
+   "ar": "لا توجد بيانات هاتف مسجَّلة لهذا العميل — تواصل مع التشغيل",
+   "en": "No phone data is recorded for this customer — contact operations",
+   "src": "ui"
+  },
+  "ui.94508": {
+   "ar": "لا مكان تحميل مسجل على رحلتك الحالية",
+   "en": "No loading place is recorded on your current trip",
+   "src": "ui"
+  },
+  "ui.94509": {
+   "ar": "المكان غير مسجَّل في الأماكن",
+   "en": "The place is not registered in the places",
+   "src": "ui"
+  },
+  "ui.94510": {
+   "ar": "المكان مفيهوش مستندات مسجلة — كلّم المكتب",
+   "en": "The place has no recorded documents — talk to the office",
+   "src": "ui"
+  },
+  "ui.94511": {
+   "ar": "لا يوجد تاريخ انتهاء رخصة مسجَّل — تواصل مع الإدارة.",
+   "en": "No licence expiry date is recorded — contact the administration.",
+   "src": "ui"
+  },
+  "ui.94512": {
+   "ar": "لا شحنات على حسابك",
+   "en": "No shipments on your account",
+   "src": "ui"
+  },
+  "ui.94513": {
+   "ar": "لا توجد شحنة جارية على حسابك الآن",
+   "en": "There is no running shipment on your account right now",
+   "src": "ui"
+  },
+  "ui.94514": {
+   "ar": "لا توجد فواتير مفتوحة على حسابك",
+   "en": "There are no open invoices on your account",
+   "src": "ui"
+  },
+  "ui.94515": {
+   "ar": "لا مستندات مرفوعة على حسابك — ارفعها من شاشة حسابي",
+   "en": "No documents are uploaded on your account — upload them from the My Account screen",
+   "src": "ui"
+  },
+  "ui.94516": {
+   "ar": "المرفوع ${have.length} مستند",
+   "en": "Uploaded ${have.length} documents",
+   "src": "ui"
+  },
+  "ui.94517": {
+   "ar": "فتح رحلتي",
+   "en": "Open my trip",
+   "src": "ui"
+  },
+  "ui.94518": {
+   "ar": "فتح شحناتي",
+   "en": "Open my shipments",
+   "src": "ui"
+  },
+  "ui.94519": {
+   "ar": "مستند مطلوب",
+   "en": "A required document",
+   "src": "ui"
+  },
+  "ui.94520": {
+   "ar": "مطلوب منك:",
+   "en": "Required from you:",
+   "src": "ui"
+  },
+  "ui.94521": {
+   "ar": "البيانات مش مقروءة",
+   "en": "The data is not readable",
+   "src": "ui"
+  },
+  "ui.94522": {
+   "ar": "مفيش سجل سايق مربوط بحسابك",
+   "en": "There is no driver record linked to your account",
+   "src": "ui"
+  },
+  "ui.94523": {
+   "ar": "تقرير",
+   "en": "A report",
+   "src": "ui"
+  },
+  "ui.94524": {
+   "ar": "اتقفلت جلساتك لأسباب أمان",
+   "en": "Your sessions were closed for security reasons",
+   "src": "ui"
+  },
+  "ui.94525": {
+   "ar": "فيه محاولة استخدام لتوكن دخول قديم بعد ما اتجدد. قفلنا كل الجلسات. سجّل دخول تاني، ولو مش إنت كلّم الدعم فورًا.",
+   "en": "There was an attempt to use an old sign-in token after it was renewed. We closed all the sessions. Sign in again, and if it was not you contact support right away.",
+   "src": "ui"
+  },
+  "ui.94526": {
+   "ar": "تنبيه: إنشاء المهام واقع",
+   "en": "Alert: task creation is down",
+   "src": "ui"
+  },
+  "ui.94527": {
+   "ar": "فحص آلي فشل:",
+   "en": "An automated check failed:",
+   "src": "ui"
+  },
+  "ui.94528": {
+   "ar": "تنبيه: تأكيد نسخ درايف قديم",
+   "en": "Alert: an old Drive backup confirmation",
+   "src": "ui"
+  },
+  "ui.94529": {
+   "ar": "اكتب الإيميل الذي سيُوقف",
+   "en": "Type the email that will be stopped",
+   "src": "ui"
+  },
+  "ui.94530": {
+   "ar": "التقرير اليومي 9:00",
+   "en": "The daily report 9:00",
+   "src": "ui"
+  },
+  "ui.94531": {
+   "ar": "نقلات اليوم والمهام المفتوحة — من teamroles.runReport(\"reports\")",
+   "en": "Today's trips and the open tasks — from teamroles.runReport(\"reports\")",
+   "src": "ui"
+  },
+  "ui.94532": {
+   "ar": "تقرير الأمن 8:00",
+   "en": "The security report 8:00",
+   "src": "ui"
+  },
+  "ui.94533": {
+   "ar": "جلسات مفتوحة وأجهزة معلّقة — أعداد ومعرّفات بس — من teamroles.runReport(\"infosec\")",
+   "en": "Open sessions and pending devices — counts and ids only — from teamroles.runReport(\"infosec\")",
+   "src": "ui"
+  },
+  "ui.94534": {
+   "ar": "تقرير المتابعة 9:30",
+   "en": "The follow-up report 9:30",
+   "src": "ui"
+  },
+  "ui.94535": {
+   "ar": "متابعات مستحقة وعملاء واقفين — أسماء بس بلا مبالغ",
+   "en": "Due follow-ups and stalled customers — names only, no amounts",
+   "src": "ui"
+  },
+  "ui.94536": {
+   "ar": "صباح الخير — ملخص ${DAYS[now.getDay()]} ${t}",
+   "en": "Good morning — the summary for ${DAYS[now.getDay()]} ${t}",
+   "src": "ui"
+  },
+  "ui.94537": {
+   "ar": "تنبيه: الباك أب متوقف",
+   "en": "Alert: the backup is stopped",
+   "src": "ui"
+  },
+  "ui.94538": {
+   "ar": "رحلة جديدة ليك${require('./notifytext').tripLabel(o).has_route ? ': ' + require('./notifytext').tripLabel(o).ar : ''}",
+   "en": "A new trip for you${require('./notifytext').tripLabel(o).has_route ? ': ' + require('./notifytext').tripLabel(o).ar : ''}",
+   "src": "ui"
+  },
+  "ui.94539": {
+   "ar": "لا رحلة مناسبة نجرّب عليها الآن",
+   "en": "No suitable trip to try it on right now",
+   "src": "ui"
+  },
+  "ui.94540": {
+   "ar": "[تجربة]",
+   "en": "[Test]",
+   "src": "ui"
+  },
+  "ui.94541": {
+   "ar": "[تجربة] تنبيه الباك أب",
+   "en": "[Test] The backup alert",
+   "src": "ui"
+  },
+  "ui.94542": {
+   "ar": "لا توجد بيانات تخصك في هذه القاعدة الآن، فلم تُرسل رسالة",
+   "en": "There is no data for you in this database right now, so no message was sent",
+   "src": "ui"
+  },
+  "ui.94543": {
+   "ar": "طن والحد",
+   "en": "tons and the limit",
+   "src": "ui"
+  },
+  "ui.94544": {
+   "ar": "طن والمسموح",
+   "en": "tons and the allowed",
+   "src": "ui"
+  },
+  "ui.94545": {
+   "ar": "طن) بـ",
+   "en": "tons) with",
+   "src": "ui"
+  },
+  "ui.94546": {
+   "ar": "طن أو غيّر العربية.",
+   "en": "tons or change the truck.",
    "src": "ui"
   }
  }
