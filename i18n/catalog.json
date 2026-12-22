@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 96089,
+   "ui": 96123,
    "enum": 1
   },
   "counts": {
@@ -108560,6 +108560,176 @@
   "ui.96088": {
    "ar": "طلبت كودًا كتير على البريد ده — جرّب بعد ساعة",
    "en": "You requested too many codes on this email — try after an hour",
+   "src": "ui"
+  },
+  "ui.96089": {
+   "ar": "محاولات كتير على الكود — جرّب بعد 15 دقيقة",
+   "en": "Many attempts on the code — try after 15 minutes",
+   "src": "ui"
+  },
+  "ui.96090": {
+   "ar": "الكود غير صحيح أو منتهي. اطلب كودًا جديدًا.",
+   "en": "The code is not correct or expired. Request a new code.",
+   "src": "ui"
+  },
+  "ui.96091": {
+   "ar": "حسابك عليه تطبيق توثيق: ادخل من شاشة الدخول العادية بكلمة المرور وكود التطبيق.",
+   "en": "Your account has an authenticator app: sign in from the normal sign-in screen with the password and the app code.",
+   "src": "ui"
+  },
+  "ui.96092": {
+   "ar": "أي وكيل يجب أن يرسل X-Agent-Id مع الطلب — لا يمر مفتاح بدون مرجع مهمة.",
+   "en": "Every agent must send X-Agent-Id with the request — no key passes without a task reference.",
+   "src": "ui"
+  },
+  "ui.96093": {
+   "ar": "التعديل مقفول: افتح مهمة أولًا وأرسل رقمها في هيدر X-Task-Ref. لا مهمة = لا تعديل.",
+   "en": "Editing is closed: open a task first and send its number in the X-Task-Ref header. No task = no edit.",
+   "src": "ui"
+  },
+  "ui.96094": {
+   "ar": "مرجع المهمة غير موجود:",
+   "en": "The task reference does not exist:",
+   "src": "ui"
+  },
+  "ui.96095": {
+   "ar": "وضع العرض للأدمن فقط",
+   "en": "The demo mode is for the admin only",
+   "src": "ui"
+  },
+  "ui.96096": {
+   "ar": "وضع العرض مقفول (demo_allow=0).",
+   "en": "The demo mode is closed (demo_allow=0).",
+   "src": "ui"
+  },
+  "ui.96097": {
+   "ar": "النظام في وضع الإغلاق الطارئ: الكتابة متوقفة مؤقتاً (القراءة بس متاحة).",
+   "en": "The system is in emergency lockdown: writing is temporarily stopped (reading only is available).",
+   "src": "ui"
+  },
+  "ui.96098": {
+   "ar": "طلبات كثيرة في وقت قصير. يُرفع الحجب تلقائيًا بعد دقيقة تقريبًا، ولا حاجة لفعل شيء — انتظر قليلًا واضغط «حاول تاني».",
+   "en": "Many requests in a short time. The block is lifted automatically after about a minute, and there is nothing to do — wait a little and press «Try again».",
+   "src": "ui"
+  },
+  "ui.96099": {
+   "ar": "الحسابات مش ضمن صلاحيات حسابك.",
+   "en": "The accounts are not within your account's permissions.",
+   "src": "ui"
+  },
+  "ui.96100": {
+   "ar": "محاولات كثيرة على تأكيد الرقم من الشبكة دي. جرّب تاني بعد ربع ساعة.",
+   "en": "Many attempts to confirm the number from this network. Try again after a quarter of an hour.",
+   "src": "ui"
+  },
+  "ui.96101": {
+   "ar": "طلبات مواقع كتير في وقت قصير. المشاركة هتشتغل لوحدها بعد دقيقة.",
+   "en": "Many site requests in a short time. The sharing will work on its own after a minute.",
+   "src": "ui"
+  },
+  "ui.96102": {
+   "ar": "هذا الحساب ليس على هذا التطبيق. افتح التطبيق الصحيح.",
+   "en": "This account is not on this app. Open the correct app.",
+   "src": "ui"
+  },
+  "ui.96103": {
+   "ar": "هذه التواريخ آخر تاريخ معروف، وليست حالة اليوم",
+   "en": "These dates are the last known date, and not today's state",
+   "src": "ui"
+  },
+  "ui.96104": {
+   "ar": "أرسلنا كودًا من 6 أرقام على ${OTPm.mask(emNew)}. الكود صالح لمدة 5 دقائق. إن لم يصلك الكود خلال دقيقتين فتواصل مع الشركة.",
+   "en": "We sent a 6-digit code to ${OTPm.mask(emNew)}. The code is valid for 5 minutes. If the code does not reach you within two minutes contact the company.",
+   "src": "ui"
+  },
+  "ui.96105": {
+   "ar": "أرسلنا كودًا من 6 أرقام على إيميلك ${OTP.mask(em)}. الكود صالح لمدة 5 دقائق. إن لم يصلك الكود خلال دقيقتين فتواصل مع الشركة.",
+   "en": "We sent a 6-digit code to your email ${OTP.mask(em)}. The code is valid for 5 minutes. If the code does not reach you within two minutes contact the company.",
+   "src": "ui"
+  },
+  "ui.96106": {
+   "ar": "لو البريد ده مسجل عندنا هيوصلك كود من 6 أرقام صالح 5 دقايق. لو ما وصلكش، اتأكد من البريد أو كلّم الشركة.",
+   "en": "If this email is registered with us a 6-digit code valid for 5 minutes will reach you. If it did not reach you, check the email or talk to the company.",
+   "src": "ui"
+  },
+  "ui.96107": {
+   "ar": "لم يتغير أي تفضيل — لم يُحفظ شيء.",
+   "en": "No preference was changed — nothing was saved.",
+   "src": "ui"
+  },
+  "ui.96108": {
+   "ar": "العمليات في الفترة",
+   "en": "The operations in the period",
+   "src": "ui"
+  },
+  "ui.96109": {
+   "ar": "العروض في الفترة",
+   "en": "The quotes in the period",
+   "src": "ui"
+  },
+  "ui.96110": {
+   "ar": "العملاء المحتملون في الفترة",
+   "en": "The prospects in the period",
+   "src": "ui"
+  },
+  "ui.96111": {
+   "ar": "المصروفات في الفترة",
+   "en": "The expenses in the period",
+   "src": "ui"
+  },
+  "ui.96112": {
+   "ar": "الاسم كما هو — لم يُحفظ شيء.",
+   "en": "The name as it is — nothing was saved.",
+   "src": "ui"
+  },
+  "ui.96113": {
+   "ar": "تطبيق التحقق على حسابك",
+   "en": "The authenticator app on your account",
+   "src": "ui"
+  },
+  "ui.96114": {
+   "ar": "أُنشئ من شاشة المستخدمين",
+   "en": "Created from the users screen",
+   "src": "ui"
+  },
+  "ui.96115": {
+   "ar": "كلمة المرور تغيّرت من شاشة المستخدمين",
+   "en": "The password was changed from the users screen",
+   "src": "ui"
+  },
+  "ui.96116": {
+   "ar": "اتعطل من شاشة المستخدمين",
+   "en": "Disabled from the users screen",
+   "src": "ui"
+  },
+  "ui.96117": {
+   "ar": "لم يتغير أي إعداد — لم يُحفظ شيء.",
+   "en": "No setting was changed — nothing was saved.",
+   "src": "ui"
+  },
+  "ui.96118": {
+   "ar": "اعتماد التسوية",
+   "en": "Settlement approval",
+   "src": "ui"
+  },
+  "ui.96119": {
+   "ar": "إلغاء اعتماد التسوية:",
+   "en": "Cancelling the settlement approval:",
+   "src": "ui"
+  },
+  "ui.96120": {
+   "ar": "مستني منه دليل على",
+   "en": "Waiting from him for proof on",
+   "src": "ui"
+  },
+  "ui.96121": {
+   "ar": "مفيش حاجة مفتوحة عنده",
+   "en": "There is nothing open with him",
+   "src": "ui"
+  },
+  "ui.96122": {
+   "ar": "البيئة دي مقفولة.",
+   "en": "This environment is closed.",
    "src": "ui"
   }
  }
