@@ -1579,6 +1579,10 @@ async function route(ctx) {
         const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = _ik ? IDM.prior(u.id, 'portal/requests', _ik) : null;
         if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس Idempotency-Key = الطلب نفسه، وليس طلبًا جديدًا (عيب «فشل الاتصال» والطلب وصل)
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
+        // UJ-PAY-01-3 (2026-12-22): عميل متأخر ما يفتحش طلب من بوابته — نفس حارس server.js بالظبط.
+        //   block = 400 بالسبب · warn = صف تدقيق والطلب يعدّي · off = مفيش فحص. الافتراضي warn زي ما هو.
+        try { require('./collect').guard(party.code, u, b || {}); }
+        catch (e) { if (e && e.status === 400) throw bad(e.message); throw e; }
         if (!String(b.from_place || '').trim() || !String(b.to_place || '').trim()) throw bad('اكتب مكان التحميل ومكان التسليم');
         if (!(Number(b.tons) > 0)) throw bad('اكتب حمولة الطلب بالطن — الوزن هو الأساس الذي يُحدد عليه السعر.');
         if (!String(b.truck_type || '').trim()) throw bad('اختار نوع النقل — إجباري في الطلب.');
