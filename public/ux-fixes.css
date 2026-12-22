@@ -27,3 +27,9 @@ tr.q-void td:first-child, tr.void td:first-child, tr.is-void td:first-child { te
 
 /* ٥) الجداول جوه بانل: منع القص — الجدول بيسكرول جوه نفسه مش بيقطع اللي حواليه */
 .panel .tbl, .card .tbl { max-height: none; }
+
+/* ٦) سطر الخطأ في الوضع الغامق: style.css:2180 بيدّي خلفية حمراء ونص فاتح (8.42:1)،
+   بس بدون حشو والارتفاع 18px بس — فالسطر بيتقص نصه ويبان شريط أحمر غير مقروء
+   (شوفناه في كارت الطرف تحت «I-Score»). الحشو وارتفاع السطر بيخلّوه إشعار مقروء. */
+html[data-theme="dark"] .err { padding: 8px 10px; border-radius: 6px; line-height: 1.7; border: 1px solid #5A2E29; }
+html[data-theme="dark"] .err:empty { display: none; }
