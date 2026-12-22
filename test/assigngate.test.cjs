@@ -46,6 +46,13 @@ function makeTables() {
   mem.exec(`CREATE TABLE drivers (code TEXT PRIMARY KEY, name TEXT, status TEXT, license_exp TEXT, national_id TEXT,
             face_ref_doc TEXT, face_ref_approved TEXT, is_archived INTEGER DEFAULT 0)`);
   mem.exec(`CREATE TABLE attachments (id INTEGER PRIMARY KEY AUTOINCREMENT, entity TEXT, ref_code TEXT, kind TEXT, review TEXT, stored TEXT)`);
+  // 2026-12-22 (أمر main): البوابة بقت بتقرا مستودع المستندات وجدول النقلات بدل ما تسقط في صمت:
+  //   • المرجع القديم (face_ref_doc) مايتقبلش غير لو بيحل لصف في documents.
+  //   • شرط السجل التجاري/التأمين بيتطبّق على اللي لسه ما خلّصش نقلة، والسواق القديم لازم يكون معاه نقلة مقفولة.
+  mem.exec(`CREATE TABLE documents (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT, stored TEXT, deleted_at TEXT)`);
+  mem.exec(`CREATE TABLE operations (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, driver TEXT, status TEXT)`);
+  mem.prepare("INSERT OR IGNORE INTO documents(code,name,stored) VALUES('DOC-1','face-1.jpg','a.jpg')").run();
+  mem.prepare("INSERT OR IGNORE INTO documents(code,name,stored) VALUES('DOC-9','face-9.jpg','b.jpg')").run();
 }
 function addDriver(o) {
   const d = Object.assign({ code: 'DR-001', name: 'سواق كامل', status: 'نشط', license_exp: plus(120), national_id: NID_OK, face_ref_doc: null, face_ref_approved: null, is_archived: 0 }, o || {});
@@ -106,6 +113,8 @@ console.log('— الرخصة —');
 // ===== ٤) البوابة: الكامل يعدي، وكل ناقص يترفض بالاسم =====
 console.log('— البوابة —');
 {
+  freshDb(); makeTables();   // 2026-12-22: البوابة بقت تقرا المستودع والنقلات — فالبلوك ده بيشتغل على جداول حقيقية
+  ['DR-001', 'DR-777'].forEach((c) => mem.prepare("INSERT INTO operations(code,driver,status) VALUES(?,?,?)").run('OP-' + c, c, 'تم التسليم'));   // سواقين قدام خلّصوا نقلة
   const full = { code: 'DR-001', name: 'سواق كامل', status: 'نشط', license_exp: plus(90), national_id: NID_OK, face_ref_doc: 'DOC-9', face_ref_approved: 'admin 2026-12-01' };
   const g = AG.gate(full, { today: T });
   ok(g.ok === true && g.missing.length === 0, 'سواق عنده التلاتة = بيعدي');
@@ -147,6 +156,7 @@ console.log('— على قاعدة حقيقية —');
   addFace('DR-004', 'قيد المراجعة');
   addDriver({ code: 'DR-005', name: 'صورة معتمدة كمرفق', license_exp: plus(50), national_id: NID_OK });
   addFace('DR-005', 'معتمد');
+  ['DR-001', 'DR-002', 'DR-003', 'DR-004', 'DR-005'].forEach((c) => mem.prepare("INSERT INTO operations(code,driver,status) VALUES(?,?,?)").run('OP-' + c, c, 'تم التسليم'));   // سواقين قدام — شرط المستندات ما بيخصهمش
 
   const rep = AG.report({ today: T });
   ok(rep.total === 5, 'التقرير بيقرا الخمسة سواقين من الجدول');
@@ -190,6 +200,9 @@ console.log('');
 console.log('— بند 384: سجل سواق الناقل قبل أول نقلة —');
 {
   const M = require('../db');
+  // 2026-12-22: مستودع المستندات لازم يكون موجود هنا كمان — المرجع القديم (DOC-1) بيتحقق منه.
+  M.db.exec('CREATE TABLE IF NOT EXISTS documents (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT, stored TEXT, deleted_at TEXT)');
+  M.db.prepare("INSERT OR IGNORE INTO documents(code,name,stored) VALUES('DOC-1','face-1.jpg','a.jpg')").run();
   M.db.exec('CREATE TABLE IF NOT EXISTS operations (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, driver TEXT, status TEXT)');
   M.db.exec('CREATE TABLE IF NOT EXISTS attachments (id INTEGER PRIMARY KEY AUTOINCREMENT, entity TEXT, ref_code TEXT, kind TEXT, name TEXT, mime TEXT, size INTEGER, created_at TEXT, created_by TEXT, expiry TEXT, review TEXT, review_by TEXT, review_at TEXT, review_note TEXT, stored TEXT)');
   M.db.exec('DELETE FROM operations'); M.db.exec('DELETE FROM attachments');
@@ -213,6 +226,21 @@ console.log('— بند 384: سجل سواق الناقل قبل أول نقلة
   ok(g5.ok === true, 'سواق خلّص نقلة قبل كده = القاعدة الجديدة ما بتقفلوش (ما نكسرش شغل قايم)');
 }
 
+
+// ===== 2026-12-22 (أمر main): الثغرتين اللي كانت البوابة بتفتح فيهم =====
+console.log('— الحراس اللي بيفشلوا مقفولين —');
+{
+  const fake = AG.faceCheck({ code: 'DR-900', face_ref_doc: 'DOC-BY-HAND', face_ref_approved: 'admin — 2026-12-21' }, null, false);
+  ok(fake.ok === false && /مستودع المستندات/.test(String(fake.why)), 'الزوج المكتوب بالإيد من غير مستند = مرفوض برسالة واضحة');
+  const real = AG.faceCheck({ code: 'DR-900', face_ref_doc: 'DOC-1', face_ref_approved: 'admin — 2026-12-21' }, null, false);
+  ok(real.ok === true, 'نفس الزوج لما بيحل لمستند حقيقي = مقبول');
+
+  freshDb(); makeTables();
+  addDriver({ code: 'DR-FAILOPEN', name: 'سواق بلا مستندات', license_exp: plus(200), national_id: NID_OK, face_ref_doc: 'DOC-1', face_ref_approved: 'admin' });
+  mem.exec('DROP TABLE operations');
+  const r = AG.check('DR-FAILOPEN', { today: T });
+  ok(r.missing.includes('record') && r.missing.includes('insurance'), 'قراءة النقلات فشلت = السجل التجاري والتأمين مطلوبين (مش متخطيين)');
+}
 
 console.log((fail ? 'FAILED' : 'PASSED') + ' — ' + pass + ' نجح · ' + fail + ' فشل');
 process.exit(fail ? 1 : 0);
