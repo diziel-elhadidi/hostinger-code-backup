@@ -25,30 +25,15 @@ function ensure(D) {
 
 function envOf(o) { return (o && o.env) || process.env; }
 
-function target(env) {
-  const token = env.MONITOR_TELEGRAM_TOKEN || env.TELEGRAM_BOT_TOKEN || '';
-  const chat = env.MONITOR_CHAT_ID || env.ADMIN_CHAT_ID || '';
-  return { token, chat };
-}
+// TG-01: التنبيه بيخرج من بوت التشغيل المستقل (opsbot) — مش من بوت الموردين
+const opsbot = require('../opsbot');
+function target(env) { return opsbot.target(env); }
 
 async function deliver(text, o) {
   const env = envOf(o);
   if (String(env.MONITOR_DRY || '') === '1') return { via: 'dry', ok: false };
-  const t = target(env);
-  if (!t.token || !t.chat) return { via: 'noenv', ok: false };
-  const f = (o && o.fetch) || global.fetch;
-  try {
-    const r = await f('https://api.telegram.org/bot' + t.token + '/sendMessage', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ chat_id: t.chat, text, disable_web_page_preview: true }),
-      signal: AbortSignal.timeout(10000),
-    });
-    const j = await r.json().catch(() => null);
-    return { via: 'telegram', ok: !!(j && j.ok), status: r.status };
-  } catch (e) {
-    return { via: 'telegram', ok: false, error: String((e && e.message) || e).slice(0, 120) };
-  }
+  if (!opsbot.configured(env)) return { via: 'noenv', ok: false };
+  return opsbot.send(text, { env, fetch: (o && o.fetch) });
 }
 
 // opts: { key, level, title, body, dedupe_minutes, now, env, fetch, D }

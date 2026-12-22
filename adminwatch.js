@@ -6,8 +6,8 @@
 //   ٤) ADMINWATCH_DRY=1 بيطبع التنبيه ويسجله بدل ما يبعته (للاختبار).
 const D = require('./db');
 const DRY = () => String(process.env.ADMINWATCH_DRY || '') === '1';
-const TOKEN = () => process.env.TELEGRAM_BOT_TOKEN;
-const CHAT = () => process.env.ADMIN_CHAT_ID;
+// TG-01: بوت التشغيل المستقل — مفيش توكن الموردين هنا
+const opsbot = require('./opsbot');
 const MAX_PER_HOUR = () => +(process.env.ADMIN_LOGIN_MAX_HOUR || 30);
 const WINDOW_MS = 60 * 60 * 1000;
 try {
@@ -26,15 +26,11 @@ function precheck(u) {
 }
 async function tgSend(text) {
   if (DRY()) { try { console.log('[adminwatch DRY] ' + text); } catch (e) {} return 'dry'; }
-  if (!TOKEN() || !CHAT()) { try { D.audit('system', 'admin_alert_env_missing', 'users', 'admin', {}); } catch (e) {} return 'noenv'; }
-  try {
-    const r = await fetch(`https://api.telegram.org/bot${TOKEN()}/sendMessage`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: CHAT(), text, disable_web_page_preview: true }),
-    });
-    const j = await r.json().catch(() => null);
-    return (j && j.ok) ? 'sent' : 'failed';
-  } catch (e) { return 'error'; }
+  if (!opsbot.configured()) { try { D.audit('system', 'admin_alert_env_missing', 'users', 'admin', { env: opsbot.ENV_NAMES }); } catch (e) {} return 'noenv'; }
+  const r = await opsbot.send(text);
+  if (r.ok) return 'sent';
+  try { D.audit('system', 'admin_alert_send_failed', 'users', 'admin', { status: r.status || null, desc: r.desc || r.error || null }); } catch (e) {}
+  return r.via === 'noenv' ? 'noenv' : 'failed';
 }
 // بيتنادى بعد نجاح الدخول
 async function onLogin(u, req) {

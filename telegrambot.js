@@ -69,13 +69,10 @@ const lkDel = (chatId) => D.db.prepare('DELETE FROM tg_link_code WHERE chat_id=?
 const lkWhy = (g) => g.reason === 'cooldown' ? 'استنى دقيقة قبل ما تطلب كود جديد.' : g.reason === 'capped' ? 'طلبت أكواد كتير في وقت قصير. جرّب بعد ساعة أو كلّم فريق التشغيل.' : 'تعذّر إبلاغ فريق التشغيل بالكود الآن. تواصل مع فريق التشغيل واطلب منهم ضبط الربط.';
 
 // إبلاغ التشغيل بالكود: نفس قناة إشعارات المستشار (ADVISOR token + ADMIN_CHAT_ID). لو لا قناة، لا كود ولا ربط.
+// TG-01: إبلاغ التشغيل بيخرج من بوت التشغيل المستقل (كان ADVISOR token + ADMIN_CHAT_ID)
 async function notifyOps(text) {
-  const tok = process.env.ADVISOR_TELEGRAM_BOT_TOKEN, chat = process.env.ADMIN_CHAT_ID;
-  if (!tok || !chat) return false;
-  try {
-    const r = await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text }) });
-    const j = await r.json().catch(() => null); return !!(j && j.ok);
-  } catch { return false; }
+  const r = await require('./opsbot').send(text);
+  return !!r.ok;
 }
 
 // توليد كود لرقم مورد واحد بالظبط: يُخزَّن hash، والكود نفسه يُرسَل للتشغيل فقط
