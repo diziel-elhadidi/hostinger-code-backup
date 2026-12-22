@@ -29,5 +29,12 @@ H.ins('trucks', { code: 'TRK-LOW', plate: 'LOW-1', status: 'نشط' });
   const r3 = await H.call('PUT', '/api/operations/NOPE-1', { cookie: ck, body: { truck: 'TRK-LOW' } });
   const msg3 = String((r3.json && r3.json.error) || r3.body || '');
   H.ok('تعديل نقلة بعربية تحت الحد → رفض بالرسالة', /أقل من الحد/.test(msg3) || r3.status === 404, 'status ' + r3.status + ' ' + msg3.slice(0, 100));
+
+// صياغة موحّدة: حارس الرخصة (طبقة تانية) بيسمّي المستند الناقص بنفس شكل بوابة التوثيق
+try {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  H.ok('حارس الرخصة بيستخدم صياغة موحّدة (truckAssignMsg)', /function truckAssignMsg\(tl\)/.test(src) && /truckAssignMsg\(_tl\)/.test(src), 'مش موحّد');
+  H.ok('الصياغة فيها «الناقص:» زي بوابة التوثيق', /لن تُسند العربية قبل الرخصة — الناقص: /.test(src), 'صياغة مختلفة');
+} catch (e) { H.ok('توحيد الصياغة', false, e.message); }
   H.done();
 })().catch((e) => { console.log('FAIL ' + (e && e.stack || e)); process.exit(1); });

@@ -534,7 +534,7 @@ function prepare(e, input, u, existing, opts = {}) {
   // مابتلمسش نقلة شغالة على نفس العربية: الفحص بيتم بس لما العربية تتغيّر أو النقلة جديدة (truckAssignIssues).
   if (e === 'operations' && String(full.truck || '').trim()) {
     const _tl = require('./licgate').truckAssignIssues(full.truck, existing ? existing.truck : null, K.todayISO());
-    if (_tl.length) throw bad('لن تُسند العربية قبل الرخصة: ' + _tl.map(i => i.msg).join(' · '));
+    if (_tl.length) throw bad(truckAssignMsg(_tl));
   }
   // 2026-12-09: نقطة التحميل ونقطة التفريغ ما يبقوش نفس المكان (في الطلب والنقلة)
   if (e === 'offers' && !String(full.from_place || '').trim()) throw bad('مكان التحميل مطلوب — اكتبه قبل الحفظ');
@@ -1283,6 +1283,9 @@ async function api(req, res, url) {
 // DOCSCORE-ENFORCE (قرار محمد ٢١٨٠٦٤٤٧٧ — ٢٢ ديسمبر ٢٠٢٦): التوثيق يمنع النقلة والفلوس للناقلين والسواقين.
 // المنع على نقطة الالتزام مش على السجل: تعديل العربية/السواق (ورفع المستند الناقص) لازم يفضل مفتوح،
 // وإلا البوابة بتقفل الباب اللي بيتصلح منه. العملاء خارج المنع (الحد صفر أصلاً = عرض بس).
+// DOCSCORE-ENFORCE: توحيد صياغة رفض إسناد العربية مع بوابة التوثيق — المستند الناقص بالاسم،
+// وطبقة تانية مش تكرار: دي بتفحص وجود مستند بعينه (رخصة/تأمين)، والتانية بتفحص النسبة المرجّحة.
+function truckAssignMsg(tl) { return 'لن تُسند العربية قبل الرخصة — الناقص: ' + (tl || []).map((i) => i && i.msg ? i.msg : String(i)).join(' · '); }
 function docGate(kind, code) {
   const c = String(code == null ? '' : code).trim();
   if (!c) return;
