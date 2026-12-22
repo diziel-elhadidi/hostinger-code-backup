@@ -24,7 +24,13 @@ const call = async (code) => {
   ok('other codes are not blocked by this rule', !(c.status === 403 && /مسودة — الطباعة مقفولة/.test(c.msg || '')), JSON.stringify(c));
 
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'contractdocs.js'), 'utf8');
-  ok('block list has exactly the two drafts', /PRINT_BLOCKED = \['AGR-C-V4', 'AGR-S-V3'\]/.test(src));
+  // قرار محمد 223077054 (٢٢ ديسمبر): AGR-P-v1 اتقفل كمان — الكوميت 1711653b (contractdocs.js:214).
+  // القفل جاي من قرار «وكيل بالعمولة» يتشال: النص القديم مايتطبعش تاني.
+  ok('block list has exactly the three drafts', /PRINT_BLOCKED = \['AGR-C-V4', 'AGR-S-V3', 'AGR-P-V1'\]/.test(src));
+  // اختبار سالب: AGR-P-v1 لازم يترفض بـ403 — لو القفل اتشال أو النص القديم رجع يتطبع، السطر ده بيفشل.
+  const d = await call('AGR-P-v1');
+  ok('AGR-P-v1 print blocked with 403', d.ok === false && d.status === 403, JSON.stringify(d));
+  ok('AGR-P-v1 message says draft (مش «وكيل بالعمولة»)', /مسودة/.test(d.msg || '') && !/وكيل بالعمولة/.test(d.msg || ''), d.msg);
   ok('blocked attempt is audited', /contract_print_blocked/.test(src));
 
   console.log('\ncontractdocs drafts: ' + pass + ' passed, ' + fail + ' failed');
