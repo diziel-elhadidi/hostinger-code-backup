@@ -207,7 +207,32 @@ function summary(month) {
   return out;
 }
 
+// UJ-PERF-01 (2026-12-22): كاش نتيجة لوحة المؤشرات.
+// نفس الدالة ونفس المدخلات بالحرف — مفيش أي تغيير في أي حساب أو رقم.
+// المفتاح: الشهر + إصدار البيانات (db.getVersion بيزيد مع أي كتابة) + إعدادات kpi،
+// فأي كتابة أو تغيير هدف بيكسر الكاش فورًا (نفس أسلوب كاش /api/meta الموجود).
+const _dashCache = new Map();
+const DASH_TTL_MS = (() => { const n = +process.env.DZ_KPI_TTL_MS; return Number.isFinite(n) && n >= 0 ? n : 30000; })();   // افتراضي 30 ثانية
+// بصمة رخيصة: أقصى id في الجداول اللي بتغذّي المؤشرات (كلها O(1) على rowid) + إصدار البيانات + إعدادات kpi.
+function _dashStamp() {
+  const x = DB();
+  let fp = '';
+  try { fp = x.db.prepare("SELECT (SELECT COALESCE(MAX(id),0) FROM operations)||'/'||(SELECT COALESCE(MAX(id),0) FROM ledger)||'/'||(SELECT COALESCE(MAX(id),0) FROM tasks)||'/'||(SELECT COALESCE(MAX(id),0) FROM parties)||'/'||(SELECT COALESCE(MAX(id),0) FROM shortages)||'/'||(SELECT COALESCE(MAX(id),0) FROM trucks) AS f").get().f; } catch (e) { fp = 'x'; }
+  let v = 0; try { v = require('./db').getVersion(); } catch (e) { }
+  let s = ''; try { s = JSON.stringify(cfg()); } catch (e) { }
+  return fp + '|' + v + '|' + s;
+}
 function dashboard(month) {
+  const _k = String(month == null ? '' : month);
+  const _st = _dashStamp();
+  const _hit = _dashCache.get(_k);
+  if (_hit && _hit.st === _st && (Date.now() - _hit.at) < DASH_TTL_MS) return _hit.data;
+  const _out = _dashboardCalc(month);
+  _dashCache.set(_k, { st: _st, at: Date.now(), data: _out });
+  if (_dashCache.size > 40) _dashCache.clear();
+  return _out;
+}
+function _dashboardCalc(month) {
   const c = cfg();
   const cur = summary(month), prev = summary(addMonths(cur.month, -1));
   const cmp = (now, before) => (now == null || before == null ? null : Math.round((now - before) * 10) / 10);
