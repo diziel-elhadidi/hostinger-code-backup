@@ -28,7 +28,7 @@ function build(c) {
     if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim()) miss.push({ key: 'face', label: 'لا صورة وجه معتمدة' });
     if (String(d.status || '').trim() === 'غير نشط') miss.push({ key: 'account', label: 'حساب موقوف' });
     if (d.approval && d.approval !== 'معتمد') miss.push({ key: 'approval', label: 'بيانات غير معتمدة' });
-    if (miss.length) drivers.push({ code, name: d.name || '', phone: d.phone || '', license_exp: d.license_exp || null, national_id: nid ? (nid.slice(0, 6) + '****' + nid.slice(-2)) : null, trips, missing: miss.map((m) => m.key), missing_labels: miss.map((m) => m.label) });
+    if (miss.length) drivers.push({ code, name: d.name || '', phone: d.phone || '', license_exp: d.license_exp || null, national_id: nid ? ('••••••••••' + nid.slice(-4)) : null, trips, missing: miss.map((m) => m.key), missing_labels: miss.map((m) => m.label) });
   }
   const trucks = [];
   for (const [code, trips] of trkTrips) {
