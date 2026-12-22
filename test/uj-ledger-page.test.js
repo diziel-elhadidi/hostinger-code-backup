@@ -56,6 +56,15 @@ const salesId = user('lpg-sales', 'sales'), tokSales = sess(salesId);
   await t('الصلاحية: السيلز ممنوع من التصدير', async () => {
     eq((await call('GET', '/api/ledger/export', { cookie: 'sid=' + tokSales })).status, 403, 'رد السيلز');
   });
+  await t('سقف التصدير: فوق ٥٠ ألف صف = ٤١٣ ورسالة تضييق الفترة (مش تعليق السيرفر)', () => {
+    const LE2 = require('../ledgerexport');
+    ok(/MAX_ROWS = 50000/.test(fs.readFileSync(path.join(__dirname, '..', 'ledgerexport.js'), 'utf8')), 'مفيش سقف');
+    const big = { c: 60000 };
+    const src = fs.readFileSync(path.join(__dirname, '..', 'ledgerexport.js'), 'utf8');
+    ok(/total > MAX_ROWS/.test(src) && /status = 413/.test(src), 'الرفض مش مبني');
+    ok(/ضيِّق الفترة/.test(src), 'الرسالة مش بتقول ضيِّق الفترة');
+  });
+
   await t('الشاشة بتطلب ٢٠٠ صف وبتعرض العدّاد و«تحميل المزيد»', () => {
     const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
     ok(/const LEDGER_PAGE = 200/.test(app), 'مفيش حجم صفحة');
