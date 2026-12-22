@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95360,
+   "ui": 95413,
    "enum": 1
   },
   "counts": {
@@ -104915,6 +104915,271 @@
   "ui.95359": {
    "ar": "نقل بري للبضائع من مصر للسعودية وليبيا والسودان مع ${brandT()}: المنافذ والطرق والمستندات وشوف السعر واحجز أونلاين.",
    "en": "Road freight for goods from Egypt to Saudi Arabia, Libya and Sudan with ${brandT()}: the crossings, the routes, the documents, and see the price and book online.",
+   "src": "ui"
+  },
+  "ui.95360": {
+   "ar": "نسخة المالك المشفرة مستحقة",
+   "en": "The owner's encrypted copy is due",
+   "src": "ui"
+  },
+  "ui.95361": {
+   "ar": "آخر تنزيل للنسخة من",
+   "en": "The last download of the copy was on",
+   "src": "ui"
+  },
+  "ui.95362": {
+   "ar": ". اعمل نسخة من شاشة النسخ.",
+   "en": ". Make a copy from the backups screen.",
+   "src": "ui"
+  },
+  "ui.95363": {
+   "ar": "موعد خطة نقل",
+   "en": "The time of a transport plan",
+   "src": "ui"
+  },
+  "ui.95364": {
+   "ar": "خطة النقل #",
+   "en": "Transport plan #",
+   "src": "ui"
+  },
+  "ui.95365": {
+   "ar": "موعدها",
+   "en": "its time",
+   "src": "ui"
+  },
+  "ui.95366": {
+   "ar": "فحص السلامة فشل",
+   "en": "The safety check failed",
+   "src": "ui"
+  },
+  "ui.95367": {
+   "ar": "جداول ناقصة في النسخة:",
+   "en": "Missing tables in the copy:",
+   "src": "ui"
+  },
+  "ui.95368": {
+   "ar": "سليمة: ${names.size} جدول، فحص السلامة تمام",
+   "en": "sound: ${names.size} tables, the safety check is complete",
+   "src": "ui"
+  },
+  "ui.95369": {
+   "ar": "فشل الفحص:",
+   "en": "The check failed:",
+   "src": "ui"
+  },
+  "ui.95370": {
+   "ar": "الملف ده مشفّر بالمفتاح العام (بند 432) — السيرفر مش قادر يفكه من غير المفتاح الخاص اللي عند المالك. نتيجة الفحص وقت الإنشاء (قبل التشفير) محفوظة في verify_ok/verify_note.",
+   "en": "This file is encrypted with the public key (item 432) — the server cannot decrypt it without the private key the owner has. The check result at the creation time (before encryption) is kept in verify_ok/verify_note.",
+   "src": "ui"
+  },
+  "ui.95371": {
+   "ar": "آخر نسخة مشفّرة بالمفتاح العام — نتيجة الفحص وقت الإنشاء محفوظة، ومفيش إعادة فحص ممكنة من السيرفر (محتاجة الخاص اللي عند المالك).",
+   "en": "The last copy encrypted with the public key — the check result at the creation time is kept, and no re-check is possible from the server (it needs the private one the owner has).",
+   "src": "ui"
+  },
+  "ui.95372": {
+   "ar": "آخر نسخة قديمة (بكلمة سر) — كلمة سرها مش متخزنة على السيرفر (بند 347). اكتبها إنت من قسم النسخة الليلية للفحص، أو استرجعها بأداة الاسترجاع اللي معاك.",
+   "en": "The last old copy (with a password) — its password is not stored on the server (item 347). Type it yourself from the nightly backup section for the check, or restore it with the restore tool you have.",
+   "src": "ui"
+  },
+  "ui.95373": {
+   "ar": "اختبار الاسترجاع لـ",
+   "en": "A restore test for",
+   "src": "ui"
+  },
+  "ui.95374": {
+   "ar": "نسخة مطابقة موجودة بالفعل: ${dup.name} (${BX.cairoT(dup.at)} بتوقيت القاهرة)",
+   "en": "An identical copy already exists: ${dup.name} (${BX.cairoT(dup.at)} Cairo time)",
+   "src": "ui"
+  },
+  "ui.95375": {
+   "ar": "نسبة الحصة لازم تكون بين ٠ و١٠٠٪.",
+   "en": "The share percentage must be between 0 and 100%.",
+   "src": "ui"
+  },
+  "ui.95376": {
+   "ar": "مفيش شريك نشط من غير اتفاقية: اكتب رقم الاتفاقية المرفوعة في المستندات (أو خلّي الحالة «موقوف» لحد ما تتوقّع).",
+   "en": "There is no active partner without an agreement: type the agreement number uploaded in the documents (or keep the status «suspended» until it is signed).",
+   "src": "ui"
+  },
+  "ui.95377": {
+   "ar": "شريك الحصص لازم تكون له حصة افتتاحية أكبر من صفر — أو سجّل حركة حصص بعد إنشائه.",
+   "en": "An equity partner must have an opening share greater than zero — or record share movements after creating him.",
+   "src": "ui"
+  },
+  "ui.95378": {
+   "ar": "حساب الدخول: ٣ إلى ٣٠ حرف إنجليزي أو أرقام أو . _ - ويبدأ بحرف.",
+   "en": "The sign-in account: 3 to 30 English letters or digits or . _ - and starting with a letter.",
+   "src": "ui"
+  },
+  "ui.95379": {
+   "ar": "الانسحاب لازم له تاريخ انسحاب.",
+   "en": "A withdrawal must have a withdrawal date.",
+   "src": "ui"
+  },
+  "ui.95380": {
+   "ar": "الشريك لسه له حصة",
+   "en": "The partner still has a share",
+   "src": "ui"
+  },
+  "ui.95381": {
+   "ar": "— سجّل حركة تخفيض/استرداد تنقلها لصفر قبل ما تسجّل الانسحاب.",
+   "en": "— record a reduction/redemption movement that takes it to zero before you record the withdrawal.",
+   "src": "ui"
+  },
+  "ui.95382": {
+   "ar": "نقل حصة لطرف خارجي أو إصدار حصة جديدة لازم موافقة ٧٥٪ من الحصص — سجّل نسبة الموافقة في «موافقة الشركاء %» (الحالي",
+   "en": "Transferring a share to an outside party or issuing a new share needs the approval of 75% of the shares — record the approval percentage in «the partners' approval %» (the current",
+   "src": "ui"
+  },
+  "ui.95383": {
+   "ar": "سجّل مرجع الموافقة (رقم المحضر أو مستند التوقيعات) — موافقة من غير مستند مش موافقة.",
+   "en": "Record the approval reference (the minutes number or the signatures document) — an approval without a document is not an approval.",
+   "src": "ui"
+  },
+  "ui.95384": {
+   "ar": "نسبة الحركة لازم تكون أكبر من صفر وأقل من أو تساوي ١٠٠٪.",
+   "en": "The movement percentage must be greater than zero and less than or equal to 100%.",
+   "src": "ui"
+  },
+  "ui.95385": {
+   "ar": "الشريك غير موجود.",
+   "en": "The partner does not exist.",
+   "src": "ui"
+  },
+  "ui.95386": {
+   "ar": "منسحب — مفيش حركة حصص عليه.",
+   "en": "Withdrawn — no share movement on him.",
+   "src": "ui"
+  },
+  "ui.95387": {
+   "ar": "حركة النقل لازم تحدد الشريك المنقول منه.",
+   "en": "A transfer movement must determine the partner transferred from.",
+   "src": "ui"
+  },
+  "ui.95388": {
+   "ar": "الشريك المنقول منه والمنقول له واحد.",
+   "en": "The partner transferred from and the one transferred to are the same.",
+   "src": "ui"
+  },
+  "ui.95389": {
+   "ar": "الشريك المنقول منه غير موجود.",
+   "en": "The partner transferred from does not exist.",
+   "src": "ui"
+  },
+  "ui.95390": {
+   "ar": "حصته الحالية",
+   "en": "His current share",
+   "src": "ui"
+  },
+  "ui.95391": {
+   "ar": "— مش ممكن ينقل",
+   "en": "— he cannot transfer",
+   "src": "ui"
+  },
+  "ui.95392": {
+   "ar": "مجموع الحصص",
+   "en": "The shares total",
+   "src": "ui"
+  },
+  "ui.95393": {
+   "ar": "— أكبر من ١٠٠٪ قبل الحركة.",
+   "en": "— greater than 100% before the movement.",
+   "src": "ui"
+  },
+  "ui.95394": {
+   "ar": "الحالية",
+   "en": "The current",
+   "src": "ui"
+  },
+  "ui.95395": {
+   "ar": "— مش ممكن تخفيض",
+   "en": "— a reduction cannot be made",
+   "src": "ui"
+  },
+  "ui.95396": {
+   "ar": "يخلي مجموع الحصص",
+   "en": "makes the shares total",
+   "src": "ui"
+  },
+  "ui.95397": {
+   "ar": "— أكبر من ١٠٠٪.",
+   "en": "— greater than 100%.",
+   "src": "ui"
+  },
+  "ui.95398": {
+   "ar": "السحب بيتسجل «مسودة» أو «بانتظار الاعتماد»، والاعتماد والصرف ليهم خطواتهم.",
+   "en": "The withdrawal is recorded as «draft» or «waiting for approval», and the approval and the payment have their own steps.",
+   "src": "ui"
+  },
+  "ui.95399": {
+   "ar": "السحب اتصرف — مينفعش يتعدل. الإلغاء بعكس مستند.",
+   "en": "The withdrawal was paid — it cannot be edited. Cancelling is by reversing a document.",
+   "src": "ui"
+  },
+  "ui.95400": {
+   "ar": "مبلغ السحب المعتمد ما يتعدلش — الغِ السحب واطلب مبلغ جديد.",
+   "en": "The approved withdrawal amount is not edited — cancel the withdrawal and request a new amount.",
+   "src": "ui"
+  },
+  "ui.95401": {
+   "ar": "الاجتماع",
+   "en": "The meeting",
+   "src": "ui"
+  },
+  "ui.95402": {
+   "ar": "معتمد — التعديل بعد الاعتماد ممنوع. أي تصحيح بيتسجل بملحق اجتماع جديد بتاريخ جديد.",
+   "en": "approved — editing after approval is forbidden. Any correction is recorded with a new meeting annex with a new date.",
+   "src": "ui"
+  },
+  "ui.95403": {
+   "ar": "الاجتماع ما يتعتمدش من غير قرارات مكتوبة.",
+   "en": "The meeting is not approved without written decisions.",
+   "src": "ui"
+  },
+  "ui.95404": {
+   "ar": "الاجتماع ما يتعتمدش والنصاب مش مكتمل.",
+   "en": "The meeting is not approved while the quorum is not complete.",
+   "src": "ui"
+  },
+  "ui.95405": {
+   "ar": "حدد الشريك",
+   "en": "Determine the partner",
+   "src": "ui"
+  },
+  "ui.95406": {
+   "ar": "إجراء غير معروف على السحب",
+   "en": "An unknown action on the withdrawal",
+   "src": "ui"
+  },
+  "ui.95407": {
+   "ar": "مفيش طرف مرتبط بالشريك — اربطه من شاشة الشركاء عشان الأداء يتحسب.",
+   "en": "There is no party linked to the partner — link it from the partners screen so the performance is calculated.",
+   "src": "ui"
+  },
+  "ui.95408": {
+   "ar": "حساب آلي من قائمة الدخل",
+   "en": "An automatic calculation from the income statement",
+   "src": "ui"
+  },
+  "ui.95409": {
+   "ar": "تقرير الشركاء الشهري —",
+   "en": "The monthly partners report —",
+   "src": "ui"
+  },
+  "ui.95410": {
+   "ar": "حسابك مش مربوط بسجل شريك — الإدارة تربطه من شاشة الشركاء (حقل «حساب الدخول»).",
+   "en": "Your account is not linked to a partner record — the management links it from the partners screen (the «sign-in account» field).",
+   "src": "ui"
+  },
+  "ui.95411": {
+   "ar": "اعتماد توزيع أرباح",
+   "en": "Approving a profit distribution",
+   "src": "ui"
+  },
+  "ui.95412": {
+   "ar": "صرف أرباح",
+   "en": "Paying the profits",
    "src": "ui"
   }
  }
