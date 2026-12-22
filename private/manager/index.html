@@ -66,6 +66,15 @@
   </section>
 
   <section>
+    <h2>متابعة فريقه</h2>
+    <p class="muted">الأعضاء اللي محتاجين وقفة: مهام متأخرة، أو مفيش حركة منهم الشهر ده، أو مفيش أي نشاط مسجّل.</p>
+    <table>
+      <thead><tr><th>الموظف</th><th>السبب</th><th>متأخرة</th><th>آخر حركة</th></tr></thead>
+      <tbody id="attention"></tbody>
+    </table>
+  </section>
+
+  <section>
     <h2>تفويض وقت الغياب</h2>
     <form id="delForm">
       <label>المفوَّض له<select id="delegate"></select></label>
@@ -145,6 +154,19 @@ async function load() {
       <td>${num(m.ops_delivered)}</td><td>${num(m.ops_active)}</td><td>${num(m.followups_open)}</td>
       <td>${m.productivity == null ? '—' : m.productivity + '%'}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">مفيش بيانات في الفترة دي</td></tr>';
     $('repNote').textContent = 'من ' + fmtDate(rep.from) + ' إلى ' + fmtDate(rep.to) + ' — ' + (rep.note || '');
+    // UJ-MGR-6: متابعة الفريق — مسار manager/team كان موجود والشاشة مكانتش بتناديه
+    const ft = await api('manager/team');
+    const why = (m) => {
+      const w = [];
+      if (m.tasks_overdue > 0) w.push('مهام متأخرة');
+      if (!m.last_action) w.push('مفيش أي نشاط مسجّل');
+      else if (String(m.last_action.at || '') < isoToday().slice(0, 7)) w.push('آخر حركة قبل الشهر ده');
+      return w.join(' · ') || 'متابعة دورية';
+    };
+    $('attention').innerHTML = (ft.attention || []).map((m) => `<tr>
+      <td>${m.name}</td><td>${why(m)}</td><td class="${m.tasks_overdue > 0 ? 'bad' : ''}">${num(m.tasks_overdue)}</td>
+      <td class="muted" title="${m.last_action ? ACT(m.last_action.action).en : ''}">${fmtWhen(m.last_action)}</td></tr>`).join('')
+      || '<tr><td colspan="4" class="ok">مفيش حد محتاج وقفة دلوقتي</td></tr>';
     $('delegate').innerHTML = s.team.filter((m) => !m.lead).map((m) => `<option value="${m.username}">${m.name}</option>`).join('');
     $('from').value = ''; $('to').value = '';
     $('scope').innerHTML = s.scopes.map((x) => `<option value="${x.key}">${x.label}</option>`).join('');
