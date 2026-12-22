@@ -140,6 +140,8 @@ function submit(u, body, req) {
   if (!rateeCode) { const e = new Error('الطرف الآخر غير مسجّل على الرحلة'); e.status = 400; throw e; }
   const rateeSide = me.side === 'client' ? 'driver' : 'client';
   const prev = D.db.prepare('SELECT * FROM trip_ratings WHERE operation=? AND side=?').get(t.code, me.side) || null;
+  // UJ-TWOWAY: التقييم ملك اللي كتبه — حساب تاني على نفس الطرف ما يعدّلش تقييم غيره (كان بيستبدله بصمت)
+  if (prev && prev.user_id && Number(prev.user_id) !== Number(u.id)) { const e = new Error('التقييم على الرحلة دي اتسجل من حساب تاني على نفس الطرف — مفيش تعديل عليه من الحساب ده'); e.status = 403; throw e; }
   if (prev && (Date.now() - Date.parse(prev.created_at || '') > EDIT_HOURS * 3600e3)) { const e = new Error('تعديل التقييم متاح ' + EDIT_HOURS + ' ساعة من أول إرسال بس'); e.status = 400; throw e; }
   const now = D.now();
   const ip = clientIp(req, 60);
