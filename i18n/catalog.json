@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95047,
+   "ui": 95127,
    "enum": 1
   },
   "counts": {
@@ -103350,6 +103350,406 @@
   "ui.95046": {
    "ar": "${l}: الوقت غير صحيح",
    "en": "${l}: the time is not correct",
+   "src": "ui"
+  },
+  "ui.95047": {
+   "ar": "${l}: مينفعش وقت في المستقبل",
+   "en": "${l}: a time in the future is not allowed",
+   "src": "ui"
+  },
+  "ui.95048": {
+   "ar": "حسابك غير مربوط بموظف. تواصل مع مدير النظام لربطه من صفحة المستخدمين.",
+   "en": "Your account is not linked to an employee. Contact the system admin to link it from the users page.",
+   "src": "ui"
+  },
+  "ui.95049": {
+   "ar": "نوع المستند غير معروف — الأنواع:",
+   "en": "An unknown document type — the types:",
+   "src": "ui"
+  },
+  "ui.95050": {
+   "ar": "انت مسجّل دخول من ${open.day}. سجّل خروج الأول.",
+   "en": "You are signed in from ${open.day}. Sign out first.",
+   "src": "ui"
+  },
+  "ui.95051": {
+   "ar": "أنت غير مسجل دخول. سجّل الدخول أولًا.",
+   "en": "You are not signed in. Sign in first.",
+   "src": "ui"
+  },
+  "ui.95052": {
+   "ar": "البدل: اكتب رقم (صفر أو أكتر)",
+   "en": "The allowance: type a number (zero or more)",
+   "src": "ui"
+  },
+  "ui.95053": {
+   "ar": "مرتب شهر ${month} رُحّل بالفعل. سجّل المؤثر على الشهر التالي، أو اطلب من مدير النظام إلغاء الترحيل.",
+   "en": "The salary of the month ${month} is already posted. Record the effect on the next month, or ask the system admin to cancel the posting.",
+   "src": "ui"
+  },
+  "ui.95054": {
+   "ar": "لا يمكن ترحيل شهر لم يأت بعد",
+   "en": "A month that has not come yet cannot be posted",
+   "src": "ui"
+  },
+  "ui.95055": {
+   "ar": "المدة أكتر من ${MANUAL_MAX_H} ساعة — راجع التاريخ والوقت",
+   "en": "The duration is more than ${MANUAL_MAX_H} hours — review the date and the time",
+   "src": "ui"
+  },
+  "ui.95056": {
+   "ar": "هذا الوقت متداخل مع تسجيل حضور آخر للموظف يوم ${clash.day}",
+   "en": "This time overlaps with another attendance record for the employee on ${clash.day}",
+   "src": "ui"
+  },
+  "ui.95057": {
+   "ar": "هذا الموظف مسجل انصراف بالفعل.",
+   "en": "This employee is already signed out.",
+   "src": "ui"
+  },
+  "ui.95058": {
+   "ar": "حسابك غير مربوط بموظف.",
+   "en": "Your account is not linked to an employee.",
+   "src": "ui"
+  },
+  "ui.95059": {
+   "ar": "سقف الإجازة العارضة ${_cap} أيام في السنة، اتأخد ${_used} والمطلوب ${days}.",
+   "en": "The casual leave ceiling is ${_cap} days a year, ${_used} were taken and ${days} are requested.",
+   "src": "ui"
+  },
+  "ui.95060": {
+   "ar": "رصيد الإجازات السنوية ${b.left} يوم بس، والطلب ${days} يوم",
+   "en": "The annual leave balance is ${b.left} days only, and the request is ${days} days",
+   "src": "ui"
+  },
+  "ui.95061": {
+   "ar": "${target.name} طالب إجازة ${body.kind} ${days} يوم من ${body.from_date} لـ ${body.to_date}. وافق أو ارفض.",
+   "en": "${target.name} is requesting a ${body.kind} leave of ${days} days from ${body.from_date} to ${body.to_date}. Approve or reject.",
+   "src": "ui"
+  },
+  "ui.95062": {
+   "ar": "رصيد الموظف ${b.left} يوم بس",
+   "en": "The employee's balance is ${b.left} days only",
+   "src": "ui"
+  },
+  "ui.95063": {
+   "ar": "إجازة ${l.kind} من ${l.from_date} لـ ${l.to_date}${note ? ' — ' + note : ''}",
+   "en": "A ${l.kind} leave from ${l.from_date} to ${l.to_date}${note ? ' — ' + note : ''}",
+   "src": "ui"
+  },
+  "ui.95064": {
+   "ar": "from وto مطلوبين بصيغة YYYY-MM-DD",
+   "en": "from and to are required in the YYYY-MM-DD form",
+   "src": "ui"
+  },
+  "ui.95065": {
+   "ar": "from بعد to — راجع الفترة",
+   "en": "from is after to — review the period",
+   "src": "ui"
+  },
+  "ui.95066": {
+   "ar": "action لازم تكون in أو out",
+   "en": "action must be in or out",
+   "src": "ui"
+  },
+  "ui.95067": {
+   "ar": "حالة غير مقبولة:",
+   "en": "An unacceptable status:",
+   "src": "ui"
+  },
+  "ui.95068": {
+   "ar": "(فاضي)",
+   "en": "(empty)",
+   "src": "ui"
+  },
+  "ui.95069": {
+   "ar": "الموظف مش مربوط بحساب — اربطه الأول (account) قبل ما تعيّنه مسؤول موارد بشرية",
+   "en": "The employee is not linked to an account — link it first (account) before you assign him as an HR responsible",
+   "src": "ui"
+  },
+  "ui.95070": {
+   "ar": "الحساب مش موجود:",
+   "en": "The account does not exist:",
+   "src": "ui"
+  },
+  "ui.95071": {
+   "ar": "مفيش حقل للتعديل (active · hr_officer · account)",
+   "en": "There is no field to edit (active · hr_officer · account)",
+   "src": "ui"
+  },
+  "ui.95072": {
+   "ar": "حسابك مش مربوط بموظف — كلّم الـHR",
+   "en": "Your account is not linked to an employee — talk to HR",
+   "src": "ui"
+  },
+  "ui.95073": {
+   "ar": "قايمة غير معروفة:",
+   "en": "An unknown list:",
+   "src": "ui"
+  },
+  "ui.95074": {
+   "ar": "خادم الترحيل غير مهيأ على السيرفر.",
+   "en": "The relay server is not prepared on the server.",
+   "src": "ui"
+  },
+  "ui.95075": {
+   "ar": "${rule.what} (${full[k]}) مكتوب مرتين في نفس السجل",
+   "en": "${rule.what} (${full[k]}) is written twice in the same record",
+   "src": "ui"
+  },
+  "ui.95076": {
+   "ar": "${rule.what} (${full[k]}) مسجّل بالفعل في ${labelOf(pe, r)}.${hint}",
+   "en": "${rule.what} (${full[k]}) is already recorded in ${labelOf(pe, r)}.${hint}",
+   "src": "ui"
+  },
+  "ui.95077": {
+   "ar": "الواقعة مسجلة على النقلة",
+   "en": "The incident is recorded on the trip",
+   "src": "ui"
+  },
+  "ui.95078": {
+   "ar": ". مفيش إيقاف تلقائي — القرار (إيقاف أو استمرار) بإيد الإدارة، وحد يسجّل إنه شاف التنبيه.",
+   "en": ". There is no automatic stop — the decision (stop or continue) is in the management's hands, and someone records that he saw the alert.",
+   "src": "ui"
+  },
+  "ui.95079": {
+   "ar": "السجل ده مالوش تنبيه إدارة (التنبيه بيتفتح على الوفاة).",
+   "en": "This record has no management alert (the alert opens on death).",
+   "src": "ui"
+  },
+  "ui.95080": {
+   "ar": "السجل ده مالوش تنبيه إدارة (القرار بيتسجل على الوفاة).",
+   "en": "This record has no management alert (the decision is recorded on death).",
+   "src": "ui"
+  },
+  "ui.95081": {
+   "ar": "القرار لازم يكون:",
+   "en": "The decision must be:",
+   "src": "ui"
+  },
+  "ui.95082": {
+   "ar": "اكتب سبب القرار (سطر واحد على الأقل).",
+   "en": "Type the decision reason (at least one line).",
+   "src": "ui"
+  },
+  "ui.95083": {
+   "ar": "عدد أيام الحجز لازم يكون رقم صفر أو أكبر",
+   "en": "The number of booking days must be a number of zero or more",
+   "src": "ui"
+  },
+  "ui.95084": {
+   "ar": "رقم المطالبة إجباري",
+   "en": "The claim number is mandatory",
+   "src": "ui"
+  },
+  "ui.95085": {
+   "ar": "اسم شركة التأمين إجباري",
+   "en": "The insurance company's name is mandatory",
+   "src": "ui"
+  },
+  "ui.95086": {
+   "ar": "قيمة المطالبة لازم تكون أكبر من صفر",
+   "en": "The claim value must be greater than zero",
+   "src": "ui"
+  },
+  "ui.95087": {
+   "ar": "مطالبة تأمين:",
+   "en": "An insurance claim:",
+   "src": "ui"
+  },
+  "ui.95088": {
+   "ar": "— المهلة",
+   "en": "— the deadline",
+   "src": "ui"
+  },
+  "ui.95089": {
+   "ar": "فتح المطالبة",
+   "en": "Open the claim",
+   "src": "ui"
+  },
+  "ui.95090": {
+   "ar": "تجديد تأمين مستحق",
+   "en": "An insurance renewal due",
+   "src": "ui"
+  },
+  "ui.95091": {
+   "ar": "— الوثيقة",
+   "en": "— the policy",
+   "src": "ui"
+  },
+  "ui.95092": {
+   "ar": "غير مسجّلة",
+   "en": "not recorded",
+   "src": "ui"
+  },
+  "ui.95093": {
+   "ar": ". التجديد محتاج تأكيدك.",
+   "en": ". The renewal needs your confirmation.",
+   "src": "ui"
+  },
+  "ui.95094": {
+   "ar": "التعاقد متسجل والمفتاح مفتوح، لكن مسار إصدار الوثيقة لسه بيتبني.",
+   "en": "The contracting is recorded and the key is open, but the policy issuing path is still being built.",
+   "src": "ui"
+  },
+  "ui.95095": {
+   "ar": "الجسم ليس JSON صالحًا",
+   "en": "The body is not valid JSON",
+   "src": "ui"
+  },
+  "ui.95096": {
+   "ar": "assignee (كود الموظف المنفذ) مطلوب لكي تُفتح المهمة",
+   "en": "assignee (the executing employee's code) is required for the task to be opened",
+   "src": "ui"
+  },
+  "ui.95097": {
+   "ar": "تعذر قراءة الملف",
+   "en": "The file could not be read",
+   "src": "ui"
+  },
+  "ui.95098": {
+   "ar": "لا أسعار صالحة",
+   "en": "No valid prices",
+   "src": "ui"
+  },
+  "ui.95099": {
+   "ar": "طلب نقل دولي جديد من الموقع",
+   "en": "A new international transport request from the site",
+   "src": "ui"
+  },
+  "ui.95100": {
+   "ar": "بند 465 — عميل OAuth لإرسال الفاتورة الإلكترونية (ETA)، وضع sandbox لحد ما توصل",
+   "en": "Item 465 — an OAuth client for sending the e-invoice (ETA), sandbox mode until it arrives",
+   "src": "ui"
+  },
+  "ui.95101": {
+   "ar": "بند 465 — سر OAuth لإرسال الفاتورة الإلكترونية (ETA)، وضع sandbox لحد ما توصل",
+   "en": "Item 465 — an OAuth secret for sending the e-invoice (ETA), sandbox mode until it arrives",
+   "src": "ui"
+  },
+  "ui.95102": {
+   "ar": "قيمة النقل (الإجمالي المحسوب على النقلة)",
+   "en": "The transport value (the total calculated on the trip)",
+   "src": "ui"
+  },
+  "ui.95103": {
+   "ar": "رسوم إدارية",
+   "en": "An administrative fee",
+   "src": "ui"
+  },
+  "ui.95104": {
+   "ar": "زيادة على المتبقي في",
+   "en": "An increase above the remaining in",
+   "src": "ui"
+  },
+  "ui.95105": {
+   "ar": "UJ-NEW-17 — مفتاح واجهة I-Score (يُكتب من شاشة المفاتيح بعد التعاقد)",
+   "en": "UJ-NEW-17 — the I-Score interface key (written from the keys screen after contracting)",
+   "src": "ui"
+  },
+  "ui.95106": {
+   "ar": "بلاغك ${t.code}: ${ST[to]}",
+   "en": "Your report ${t.code}: ${ST[to]}",
+   "src": "ui"
+  },
+  "ui.95107": {
+   "ar": "حدد العميل",
+   "en": "Determine the customer",
+   "src": "ui"
+  },
+  "ui.95108": {
+   "ar": "التصنيف لازم يكون A أو B أو C",
+   "en": "The classification must be A or B or C",
+   "src": "ui"
+  },
+  "ui.95109": {
+   "ar": "اكتب سبب التصنيف اليدوي",
+   "en": "Type the manual classification reason",
+   "src": "ui"
+  },
+  "ui.95110": {
+   "ar": "مش قادر أحسب الأرقام",
+   "en": "I cannot calculate the numbers",
+   "src": "ui"
+  },
+  "ui.95111": {
+   "ar": "مدير الحساب لازم يكون موظف مسجل (كود الموظف)",
+   "en": "The account manager must be a registered employee (the employee code)",
+   "src": "ui"
+  },
+  "ui.95112": {
+   "ar": "البديل لازم يكون موظف مسجل (كود الموظف)",
+   "en": "The substitute must be a registered employee (the employee code)",
+   "src": "ui"
+  },
+  "ui.95113": {
+   "ar": "البديل لازم يكون غير المدير نفسه",
+   "en": "The substitute must be other than the manager himself",
+   "src": "ui"
+  },
+  "ui.95114": {
+   "ar": "حد المسؤولية لازم يكون:",
+   "en": "The responsibility limit must be:",
+   "src": "ui"
+  },
+  "ui.95115": {
+   "ar": "قيم المعايير مينفعش تكون بالسالب",
+   "en": "The criteria values cannot be negative",
+   "src": "ui"
+  },
+  "ui.95116": {
+   "ar": "قيم الـSLA مينفعش تكون بالسالب",
+   "en": "The SLA values cannot be negative",
+   "src": "ui"
+  },
+  "ui.95117": {
+   "ar": "نسبة الجزاء مينفعش تعدي 100%",
+   "en": "The penalty percentage cannot exceed 100%",
+   "src": "ui"
+  },
+  "ui.95118": {
+   "ar": "شرائح الحجم: 20 شريحة بحد أقصى",
+   "en": "Size bands: 20 bands maximum",
+   "src": "ui"
+  },
+  "ui.95119": {
+   "ar": "معتمد الشروط لازم يكون: admin أو executive أو fin_mgr",
+   "en": "The terms approver must be: admin or executive or fin_mgr",
+   "src": "ui"
+  },
+  "ui.95120": {
+   "ar": "النقلات المنفذة",
+   "en": "The executed trips",
+   "src": "ui"
+  },
+  "ui.95121": {
+   "ar": "متوسط التحصيل (يوم)",
+   "en": "The average collection (days)",
+   "src": "ui"
+  },
+  "ui.95122": {
+   "ar": "من تاريخ الفاتورة لأول دفعة",
+   "en": "From the invoice date to the first payment",
+   "src": "ui"
+  },
+  "ui.95123": {
+   "ar": "أرصدة متأخرة",
+   "en": "Overdue balances",
+   "src": "ui"
+  },
+  "ui.95124": {
+   "ar": "نقلات/يوم",
+   "en": "Trips/day",
+   "src": "ui"
+  },
+  "ui.95125": {
+   "ar": "عملاء نشطين",
+   "en": "Active customers",
+   "src": "ui"
+  },
+  "ui.95126": {
+   "ar": "متوسط هامش النقلة",
+   "en": "The average trip margin",
    "src": "ui"
   }
  }
