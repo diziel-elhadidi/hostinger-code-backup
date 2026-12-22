@@ -1213,7 +1213,7 @@ async function apiInner(req, res, url) {
       }
     } }
   {   // perm-shadow (2026-12-12): تسجيل مين بيوصل راوتات صف (أ) وهل can() هتسمح له — بدون أي تغيير في السلوك
-    try { const _pu = getUser(req); if (_pu) require('./permshadow').note(p, method, _pu); } catch (e) {}
+    try { const _pu = getUser(req); if (_pu) { require('./permshadow').note(p, method, _pu); require('./viewlog').note(_pu, p, method); } } catch (e) {}   // UJ-SC-06: «من شاف إيه» — تسجيل قراءة السجلات الحساسة
   }
   // بند ٣٨٨ (2026-12-18): مراقبة دورية — تنبيه لغرفة التحكم + حادثة + قياس جاهزية ٩٩٫٥٪
   if (p[0] === 'monitor' && p[1] === 'tick') return require('./monitor').tickApi(req, res, send, ip);   // كرون بتوكن من ملف في مجلد البيانات
