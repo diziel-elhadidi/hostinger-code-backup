@@ -19,7 +19,10 @@ const iB = SRV.indexOf('\n', iA);
 ok(iA > 0 && iB > iA, 'لقيت addrFill في server.js');
 const src = SRV.slice(iA, iB);
 // لو الدالة مش موجودة (الكود القديم) بنرجّع الملف زي ما هو — نفس سلوك ما قبل الإصلاح بالظبط
-const mk = (settings) => (iA > 0 ? new Function('D', src + '\nreturn addrFill;')({ getSettings: () => settings }) : (htm) => htm);
+// إصلاح هارنس (2026-12-22): new Function مش شايف require، فـaddrFill كانت بترمي
+// وتـcatch ترجّع الملف خام — والتيست كان فاشل على الأاساس (4 فشل على 928480e).
+// وكمان require('./legaladdr') لازم يتحل من جذر الريبو مش من test/.
+const mk = (settings) => (iA > 0 ? new Function('D', 'require', src + '\nreturn addrFill;')({ getSettings: () => settings }, (m) => require(path.join(ROOT, m))) : (htm) => htm);
 
 // ١) العنوان موجود في الإعدادات → بيتحط، ومفيش مكان فاضي
 {
