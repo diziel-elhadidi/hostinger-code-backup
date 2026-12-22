@@ -34,7 +34,7 @@ stub('../compute', {
 
 let J, IN;
 try { J = require(process.env.JOURNAL_JS || '../journal'); } catch (e) { console.log('✗ تحميل journal فشل: ' + e.message); process.exit(1); }
-try { IN = require(process.env.INSTALLMENTS_JS || '../installments'); } catch (e) { console.log('✗ تحميل installments فشل: ' + e.message); process.exit(1); }
+try { IN = require(process.env.DEBTPLANS_JS || '../debtplans'); } catch (e) { console.log('✗ تحميل debt_installments فشل: ' + e.message); process.exit(1); }
 
 ok(typeof IN.ensureContractInvoice === 'function', '٠) ensureContractInvoice موجودة (على الكود القديم مش موجودة)');
 ok(typeof IN.cancelPlan === 'function', '٠) cancelPlan موجودة');
@@ -48,7 +48,7 @@ ok(c1.invoice && c1.invoice.total === 3000, '١) عقد الالتزام أصد�
 ok(IN.view(code).party === 'CL-1', '١) الفاتورة على العميل CL-1', IN.view(code).party);
 { const invs = IN.invoicesOf(code);
   ok(invs.length === 1 && invs[0].kind === 'فاتورة', '١) فاتورة واحدة بس في السجل', String(invs.length));
-  const pr = db.prepare('SELECT provider FROM installment_invoices WHERE plan=?').get(code);
+  const pr = db.prepare('SELECT provider FROM debt_invoices WHERE plan=?').get(code);
   ok(pr && /شركة التقسيط الوطنية/.test(String(pr.provider)), '١) الفاتورة مربوطة بالشركة الوسيطة', pr && pr.provider); }
 
 // ٢) توليد العقد تاني مايكررش الفاتورة
