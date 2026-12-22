@@ -122,7 +122,7 @@ function lookup(u, from, to, truck, currency, basis, client, dry, margin, size) 
   try { const Q = PLL.quotePrice({ to_place: to, origin: from, price: null, client_id: client || null, currency: cur, dry: dry === '1' || dry === 'true', intl_margin_usd: +margin > 0 ? +margin : null, size: size || null, basis: bs });
     if (!Q.skipped && Q.matched && !Q.ambiguous) floor = { list: Q.list, type: Q.type, unit: Q.unit, currency: Q.currency, origin: Q.origin, client_type: Q.client_type || null, floor_price: Q.floor_price, quoted_price: Q.quoted_price, code: Q.code || 'OK', official: Q.official != null ? Q.official : null, dry: Q.dry === true, truck_deduction: Q.truck_deduction || 0, margin_usd: Q.margin_usd != null ? Q.margin_usd : null, margin_local: Q.margin_local != null ? Q.margin_local : null, reason: Q.reason || null, sizes: Q.sizes || null };
     else if (!Q.skipped && Q.matched) floor = { list: Q.list || null, code: Q.code, lists: Q.lists || null, origins: Q.origins || null, sizes: Q.sizes || null, reason: Q.reason || null };
-  } catch (e) { floor = null; }
+  } catch (e) { require('./moneyfail').throwMoney('salesquotes.js:125', e, { from: from, to: to }); }   // كان floor = null: العرض يطلع تحت قاع القايمة
   return { same, other, calc, supplier, floor };
 }
 
