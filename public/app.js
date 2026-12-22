@@ -233,12 +233,14 @@ const _dzQlang = (() => { try { const v = new URLSearchParams(location.search).g
 const L10N = { lang: (PREF.lang === 'en' || PREF.lang === 'ar') ? PREF.lang : (_dzQlang || 'ar'), dict: null, idx: null, memo: new Map(), miss: new Set(), ready: null };
 Object.defineProperty(window, '__l10nMiss', { get: () => [...L10N.miss] });   // p54h22: عداد المفاتيح الناقصة للفحص الآلي (قراءة فقط) — بند 448: ده هو تعريف p54h22 الجديد (محرك الترجمة) بعد إعادة الترقيم في sysdec.js، ومفيش استخدام تاني لـp54h22 بالمعنى القديم في الشجرة الحية
 const AR_RE = /[؀-ۿ]/;
+// توحيد المفتاح على الطرفين — نفس القاعدة للقاموس ونص البحث (i18n-norm.js)
+const dzI18nKey = (typeof window !== 'undefined' && window.dzNorm) ? window.dzNorm : ((s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim());
 const ASSET_V = (() => { try { return new URL(document.currentScript.src).searchParams.get('v') || ''; } catch { return ''; } })();
 function setDir() { const el = document.documentElement; el.lang = L10N.lang; el.dir = L10N.lang === 'en' ? 'ltr' : 'rtl'; }
 L10N.ready = (L10N.lang === 'en' ? new Promise((ok) => { const sc = document.createElement('script'); sc.src = '/i18n-en.js?v=' + ASSET_V; sc.onload = ok; sc.onerror = ok; document.head.append(sc); }) : Promise.resolve()).then(() => {
   if (L10N.lang === 'en' && !window.I18N_EN) L10N.lang = 'ar';   // لو الكتالوج ما اتحمّلش نفضل بالعربي بدل نص مكسور
   if (L10N.lang === 'en') { L10N.dict = Object.create(null); L10N.idx = new Map();
-    for (const [k, v] of Object.entries(window.I18N_EN)) { if (!k.includes('{}')) { L10N.dict[k] = v; continue; }
+    for (const [k0, v] of Object.entries(window.I18N_EN)) { const k = dzI18nKey(k0); if (!k.includes('{}')) { L10N.dict[k] = v; continue; }
       const parts = k.split('{}'); const re = new RegExp('^' + parts.map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'); const pat = { re, en: v, lit: parts.join('').replace(/[^\u0600-\u06FF]/g, '').length };
       const words = parts.join(' ').split(/[\s،,:.()\-–—•|/؟?!«»"']+/).filter(w => w && AR_RE.test(w)).sort((a, b) => b.length - a.length);
       const w = words[0] || ''; (L10N.idx.get(w) || L10N.idx.set(w, []).get(w)).push(pat); } }
@@ -247,6 +249,7 @@ L10N.ready = (L10N.lang === 'en' ? new Promise((ok) => { const sc = document.cre
 const fillT = (en, caps) => { let i = 0; return en.replace(/\{(\d*)\}/g, (_, n) => { const v = n === '' ? caps[i++] : caps[+n]; return v == null ? '' : v; }); };
 // look: ترجمة مباشرة (نص كامل أو قالب فيه {}). القالب القصير (زي "{} من {}") ما يمسكش نص عربي حر عشان ما يكسرش أسماء الأماكن والبيانات.
 function look(key) {
+  key = dzI18nKey(key);
   const d = L10N.dict[key]; if (d !== undefined) return d; let best = null, bm = null; const seen = new Set();
   const cands = key.split(/[\s،,:.()\-–—•|/؟?!«»"']+/).filter(x => x && AR_RE.test(x)).concat(['']);
   for (const w of cands) for (const p of (L10N.idx.get(w) || [])) { if (seen.has(p)) continue; seen.add(p); if (best && p.lit <= best.lit) continue; const m = p.re.exec(key); if (!m) continue;
@@ -266,7 +269,7 @@ function compound(key, dep) {
   return undefined;
 }
 // trq: ترجمة جزء؛ strict = رجّع undefined لو مالوش ترجمة (من غير ما يتسجل ناقص)
-function trq(s, dep, strict) { const key = String(s).replace(/\s+/g, ' ').trim(); if (!AR_RE.test(key)) return key; const r = look(key) ?? compound(key, dep || 0); return r === undefined && !strict ? key : r; }
+function trq(s, dep, strict) { const key = dzI18nKey(s); if (!AR_RE.test(key)) return key; const r = look(key) ?? compound(key, dep || 0); return r === undefined && !strict ? key : r; }
 function normKey(s) { return String(s).replace(/\s+/g, ' ').trim().replace(/[.:؛،!؟]+$/, '').trim(); }
 function tr(s) {
   if (L10N.lang === 'ar' || s == null || !L10N.dict) return s; const str = String(s); if (!AR_RE.test(str)) return str;

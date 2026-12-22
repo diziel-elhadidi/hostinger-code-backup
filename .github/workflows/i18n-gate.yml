@@ -28,6 +28,10 @@ jobs:
         id: visible
         run: node test/i18n-visible-strings.test.js
 
+      - name: تطبيع مفتاح الترجمة على الطرفين (فاصلة/تشكيل/تطويل/أرقام)
+        id: norm
+        run: node test/i18n-norm.test.js
+
       - name: بوابة الترجمة على مسار العرض (ممنوع tr في منطق/SQL/مقارنة)
         id: displayonly
         run: node test/i18n-display-only.test.js
@@ -43,10 +47,11 @@ jobs:
           S_LOGIC: ${{ steps.logic.outcome }}
           S_VISIBLE: ${{ steps.visible.outcome }}
           S_DISPLAY: ${{ steps.displayonly.outcome }}
+          S_NORM: ${{ steps.norm.outcome }}
         run: |
           set +e
-          BODY=$(printf 'workflow=i18n-logic-gate\nsha=%s\nbranch=%s\nstatus=%s\nrun=%s\nat=%s\nlogic=%s\nvisible=%s\ndisplay_only=%s\n' \
-            "$SHA" "$BRANCH" "$JOB" "$RUN_URL" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$S_LOGIC" "$S_VISIBLE" "$S_DISPLAY")
+          BODY=$(printf 'workflow=i18n-logic-gate\nsha=%s\nbranch=%s\nstatus=%s\nrun=%s\nat=%s\nlogic=%s\nvisible=%s\ndisplay_only=%s\nnorm=%s\n' \
+            "$SHA" "$BRANCH" "$JOB" "$RUN_URL" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$S_LOGIC" "$S_VISIBLE" "$S_DISPLAY" "$S_NORM")
           echo "----- CI-STATUS -----"
           echo "$BODY"
           NUM=$(gh issue list --search 'CI-STATUS in:title' --state all --limit 1 --json number --jq '.[0].number // empty')
