@@ -315,6 +315,20 @@ function typeFromUrl(u) { const t = String(u || '').toLowerCase(); for (const [r
 function codeFromTag(t) { const m = String(t || '').match(/(ORD|OP|OC|OCR|BOL|DZL)-[0-9]{4}-[0-9]{3,6}/i); return m ? m[0].toUpperCase() : null; }
 function codeFromUrl(u) { const m = String(u || '').match(/(ORD|OP|OC|OCR|BOL|DZL)-[0-9]{4}-[0-9]{3,6}/i); return m ? m[0].toUpperCase() : null; }
 
+// UJ-NOTIF-DEEP: هدف مفتوح لكل إشعار — الضغط على الإشعار لازم يفتح حاجة، مش يقف على '/'.
+//   لو الإشعار له رابط حقيقي، هو الهدف. لو لأ، بنختار شاشة من نوع الكيان، وبنحط الكود لو الشاشة بتاخده.
+//   آخر حل: مركز الإشعارات نفسه — أبدًا مفيش ضغطة على إشعار بتوصل لصفحة فاضية.
+const OPEN_BY_TYPE = { trip: '/staff/#/operations', operations: '/staff/#/operations', order: '/staff/#/requests', requests: '/staff/#/requests', offers: '/staff/#/requests', approvals: '/staff/#/approvals', chat: '/chat.html', contract: '/staff/#/contracts', contracts: '/staff/#/contracts', doc: '/staff/#/documents', documents: '/staff/#/documents', account: '/staff/#/notifications', tasks: '/staff/#/tasks', incidents: '/staff/#/incidents', ledger: '/staff/#/ledger' };
+const OPEN_TAKES_CODE = /\/#\/(operations|requests|shipment|incidents|contracts|documents|tasks)(\/|$)/;
+function openTarget(n) {
+  const url = String((n && n.url) || '').trim();
+  const type = String((n && (n.ref_type || n.type)) || '').trim().toLowerCase();
+  const code = String((n && (n.ref_code || n.code)) || '').trim();
+  const deep = !!url && url !== '/' && url !== '#';
+  let target = deep ? url : (OPEN_BY_TYPE[type] || '/#/notifications');
+  if (code && !target.includes(code) && OPEN_TAKES_CODE.test(target)) target = target.replace(/\/$/, '') + '/' + encodeURIComponent(code);
+  return { url: target, type: type || null, code: code || null, deep };
+}
 // يسجّل الإشعار لكل مستخدم ويبعته لأجهزته. الإرسال للأجهزة في الخلفية: أي عطل فيه ما يأثرش على العملية نفسها.
 function _notify(userIds, n) {
   let ids = [...new Set((userIds || []).map(Number).filter(Boolean))];
@@ -366,14 +380,16 @@ function _notify(userIds, n) {
     }
   }
   const ins = D.db.prepare('INSERT INTO notifications(user_id,title,body,title_en,body_en,url,tag,at,kind,ref_type,ref_code,priority,hold_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');
-  for (const id of _ids) ins.run(id, title, body, titleEn || '', bodyEn || '', url, tag, now, kind, rt, rc, priority, holdUntil);
+  const nidOf = {};   // UJ-NOTIF-DEEP: id الإشعار لكل مستخدم — الضغط عليه بيرجّعه للشاشة الصح
+  for (const id of _ids) { const _r = ins.run(id, title, body, titleEn || '', bodyEn || '', url, tag, now, kind, rt, rc, priority, holdUntil); try { nidOf[id] = Number(_r.lastInsertRowid) || null; } catch (e) { nidOf[id] = null; } }
   const dtype = rt || typeFromUrl(url) || (kind || null);   // نوع الكيان: order/trip/chat/contract/doc
   const dcode = rc || codeFromTag(tag) || codeFromUrl(url) || null;   // كود الكيان: ORD-… / OP-… / OC-…
   //   التاريخ ISO في حقل مستقل — العميل هو من ينسّقه
-  const payload = { title, body, title_en: titleEn || null, body_en: bodyEn || null, lang: _lang, url, tag, type: dtype, code: dcode, kind, at: now, priority };
+  const open = openTarget({ url, ref_type: dtype, ref_code: dcode, kind });
+  const payload = { title, body, title_en: titleEn || null, body_en: bodyEn || null, lang: _lang, url: open.url, tag, type: dtype, code: dcode, kind, at: now, priority, open };
   // المحبوس في مواعيد الصمت مايتدفعش على الأجهزة، ومايتبعتش واتساب، لحد ما النافذة تخلص (releaseHeld).
   const subs = (held || silent) ? [] : D.db.prepare(`SELECT * FROM push_subs WHERE user_id IN (${_ids.map(() => '?').join(',')})`).all(..._ids);
-  if (subs.length) setImmediate(() => { for (const s of subs) push(s, payload).catch(() => {}); });
+  if (subs.length) setImmediate(() => { for (const s of subs) push(s, Object.assign({}, payload, { nid: nidOf[s.user_id] || null })).catch(() => {}); });
   if (!held && !silent) { try { FCM.push(_ids, payload); } catch (e) { console.error('fcm push:', e && e.message); } }
   // NT-07: واتساب — طابور دائم؛ الإرسال الفعلي لما مزوّد يضبط في الإعدادات (مفيش توكن في الكود)
   try { if (POL.whatsapp.enabled && !held && !silent) for (const id of ids) waEnqueue(id, payload, POL); } catch (e) { try { console.error('policy:', e && e.message); } catch (x) { try { console.error('policy:', x && x.message); } catch (y) { } } }
@@ -443,6 +459,13 @@ async function route(ctx) {
       const q = new URL(req.url, 'http://x').searchParams;
       const rows = NF.list({ limit: q.get('limit'), module: q.get('module') || undefined });
       return send(res, 200, { rows, count: rows.length }), true;
+    }
+    if (p[1] === 'open') {   // UJ-NOTIF-DEEP: الضغط على الإشعار بيسأل هنا — بيرجع الشاشة والكود
+      const _id = parseInt(new URL(req.url, 'http://x').searchParams.get('id'), 10);
+      if (!_id) throw bad('مفيش إشعار محدد');
+      const row = D.db.prepare('SELECT id,title,body,url,kind,ref_type,ref_code,tag,at FROM notifications WHERE id=? AND user_id=?').get(_id, u.id);
+      if (!row) throw nf();
+      return send(res, 200, Object.assign({ nid: row.id, title: row.title, at: row.at }, openTarget(row))), true;
     }
     if (p[1] === 'policy') {   // UJ-NT-01/03/04/07: السياسة الحالية للشاشة (من غير أي سر)
       let tokSet = false; try { tokSet = !!require('./secrets').get('NOTIF_WA_TOKEN'); } catch (e) { tokSet = false; }
@@ -697,5 +720,5 @@ function offerTask(ev, code, row, actor) { return safe(() => {
   taskAssigned(tk, { title: title.slice(0, 200), assignee }, null);
   return tk; }); }
 module.exports = { driverUsers, driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM,
-  notifPolicy, validatePolicyPatch, priorityOf, resolvePriority, tagKey, recentKeys, inQuiet, quietEndsAt, waEnqueue, waEnqueuePhone, waFlush, releaseHeld, ensurePolicyCols, startPolicyTimer, PRIORITIES
+  notifPolicy, validatePolicyPatch, openTarget, priorityOf, resolvePriority, tagKey, recentKeys, inQuiet, quietEndsAt, waEnqueue, waEnqueuePhone, waFlush, releaseHeld, ensurePolicyCols, startPolicyTimer, PRIORITIES
 };
