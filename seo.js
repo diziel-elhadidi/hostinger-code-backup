@@ -572,7 +572,10 @@ function handle(req, res, url, SEC) {
 // ---- الدومين العام: الموقع العام اتنقل لـ diziel.app (التطبيقات شغالة على الدومينين) ----
 // أول ما يصل طلب حقيقي على https://diziel.app (أي الدومين متوصل والشهادة شغالة) يُسجل أن الدومين الجديد شغال،
 // ومن ساعتها الروابط الأساسية (canonical) بتبقى عليه، وصفحات الموقع العامة على ops.diziel.app بتتحوّل له تحويل دائم (301).
-const PUBLIC = (process.env.SITE_URL || 'https://diziel.com').replace(/\/+$/, '');   // UJ-SEO-CANON-01: الأساسي diziel.com — وdiziel.app بيعمل 301 ليه (تحقق حي ٢٢ ديسمبر) const PUBLIC_HOST = (() => { try { return new URL(PUBLIC).host; } catch { return ''; } })();
+const PUBLIC = (process.env.SITE_URL || 'https://diziel.com').replace(/\/+$/, '');   // UJ-SEO-CANON-01: الأساسي diziel.com — وdiziel.app بيعمل 301 ليه (تحقق حي ٢٢ ديسمبر)
+// 2026-12-22 (إصلاح عطل نشر 5b5419e6): التعريف ده كان ملزوق في آخر سطر التعليق فوق، فكان بيتقرا تعليق —
+// وPUBLIC_HOST فضل غير معرّف → ReferenceError في seo.js:594 على كل HTML ديناميكي (٥٠٠).
+const PUBLIC_HOST = (() => { try { return new URL(PUBLIC).host; } catch { return ''; } })();
 const hostOf = (req) => String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
 const protoOf = (req) => String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || (req.socket && req.socket.encrypted ? 'https' : 'http');
 const isLive = () => !!PUBLIC_HOST && D.getSettings().public_host_live === PUBLIC_HOST;
