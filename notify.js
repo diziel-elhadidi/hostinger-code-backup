@@ -90,6 +90,10 @@ function urlPathKey(u) {
 //   n.priority → settings.notif_priority[type] → [kind] → بادئة tag → [ref_type] → النوع المستنتج من url → «عادي»
 // كل المفاتيح من الإعدادات؛ مفيش نوع ولا أولوية مكتوبة في الكود.
 function resolvePriority(n, pol) {
+  // UJ-NOTIF-SOS (قرار 2026-12-22): الاستغاثة أعلى أولوية دايمًا — مفيش إعداد يخفّضها
+  //   ومفيش مواعيد صمت تحبسها. إشعار استغاثة محبوس لآخر الليل = عديم الفايدة.
+  const _sk = String((n && (n.kind || n.type)) || '').toLowerCase();
+  if (_sk === 'sos') return { priority: 'urgent', key: 'sos', via: 'type' };
   const P = (pol || notifPolicy()).priorities || {};
   const val = (k) => { const v = String(P[String(k == null ? '' : k)] || '').toLowerCase(); return PRIORITIES.includes(v) ? v : null; };
   const asked = String((n && n.priority) || '').toLowerCase();
@@ -420,7 +424,8 @@ function _notify(userIds, n) {
   // 2026-12-21 (قرار main): منع تكرار مركزي — نفس tag لنفس المستخدم خلال ساعة = يتجاهل.
   //   مكانه هنا مش عند المُرسل: أي مسار بيبعت بـtag بياخد الحماية تلقائيًا.
   let _ids = ids;
-  if (tag) {
+  const _isSos = String(kind || n.type || '').toLowerCase() === 'sos';   // UJ-NOTIF-SOS: الاستغاثة ما بتتجمعش ولا بتتكتم
+  if (tag && !_isSos) {
     const _cut = new Date(Date.now() - 3600 * 1000).toISOString();
     try {
       const _dup = D.db.prepare('SELECT 1 FROM notifications WHERE user_id=? AND tag=? AND at>? LIMIT 1');
