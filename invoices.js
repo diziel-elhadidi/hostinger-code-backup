@@ -869,7 +869,7 @@ function ymdOf(v) { const s = String(v || '').slice(0, 10); return /^\d{4}-\d{2}
 // طابور النقلات اللي مستحقة فاتورة (قراءة وحساب بس — مفيش كتابة)
 function autoCandidates(opts) {
   const nowMs = (opts && opts.now) || Date.now();
-  let c = null; try { c = require('./compute').computeAll(); } catch (e) { c = null; }
+  let c = null; try { c = require('./compute').computeAll(); } catch (e) { require('./moneyfail').throwMoney('invoices.js:871', e); }   // كان c = null: طابور الفواتير المستحقة يبان فاضي
   const ops = (c && c.R && c.R.operations) || [];
   const invoiced = new Set(db.prepare("SELECT DISTINCT op_code FROM invoices WHERE op_code IS NOT NULL AND COALESCE(status,'')<>'ملغاة'").all().map((r) => r.op_code));
   const drafts = new Set(db.prepare("SELECT op_code FROM invoices WHERE status='مسودة' AND op_code IS NOT NULL").all().map((r) => r.op_code));
