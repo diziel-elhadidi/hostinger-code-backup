@@ -877,7 +877,9 @@ function alerts(u, Rv) {
     let _plans = []; try { _plans = D.db.prepare('SELECT * FROM dept_plans').all(); } catch (e) { _plans = []; }
     if (_plans.length) { const DP = require('./deptplan');
       for (const r of DP.pending(_plans)) { const v = DP.variance(r.target, r.actual);
-        add('dept:' + (r.month || '') + ':' + (r.department || '') + ':' + (r.metric || ''), 'خطط الأقسام', 'warn', `فرق مش مفسّر: ${r.department || ''} — ${r.metric || ''}`, `الخطة ${N(r.target)} والفعلي ${N(r.actual)} (فرق ${v.diff}) — القسم المسؤول يفسّر الفرق`, '#/dashboard'); } }
+        // 2026-12-22 (قرار main): المخطط الحقيقي في برود هو dept/period (schemafix.js:63 · 5822d2bb) —
+        // month/department/metric مش موجودين، فالمفتاح كان بيطلع dept::: والنص فاضي.
+        add('dept:' + (r.dept || '') + ':' + (r.period || ''), 'خطط الأقسام', 'warn', `فرق مش مفسّر: ${r.dept || ''} — خطة ${r.period || ''}`, `الخطة ${N(r.target)} والفعلي ${N(r.actual)} (فرق ${v.diff}) — القسم المسؤول يفسّر الفرق`, '#/dashboard'); } }
   }
   // 2026-12-18 (بند ٣٧٩): تقفيل الشهر في ٥ أيام عمل — أي شهر عدّى ٥ أيام عمل ولسه مفتوح يطلع للمالية.
   // عطلة الأسبوع في مصر الجمعة والسبت (٥ و٦ في getUTCDay).
