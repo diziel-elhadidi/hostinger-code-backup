@@ -877,7 +877,25 @@ for (const _c of ['closed_at', 'anonymized_at']) { try { if (!db.prepare('PRAGMA
 try { db.exec("CREATE TRIGGER IF NOT EXISTS users_closed_at AFTER UPDATE OF active ON users WHEN NEW.active=0 AND OLD.active=1 AND (NEW.closed_at IS NULL OR NEW.closed_at='') BEGIN UPDATE users SET closed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=NEW.id; END"); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:663' }); }
 // 2026-12-14 (main): users.updated_at/updated_by — كانا ناقصين فصفوف التعديل غير قابلة للتحقق بالتاريخ
 try { const _uc = new Set(db.prepare('PRAGMA table_info(users)').all().map(c => c.name)); if (!_uc.has('updated_at')) db.exec('ALTER TABLE users ADD COLUMN updated_at TEXT'); if (!_uc.has('updated_by')) db.exec('ALTER TABLE users ADD COLUMN updated_by TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:665' }); }
-try { const _uc2 = new Set(db.prepare('PRAGMA table_info(users)').all().map(c => c.name)); if (!_uc2.has('is_test')) db.exec('ALTER TABLE users ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:666' }); }   /* 2026-12-15 (قرار محمد): أي حساب اختبار على برود بيتوسم is_test=1 من لحظة الإنشاء */
+try { const _uc2 = new Set(db.prepare('PRAGMA table_info(users)').all().map(c => c.name)); if (!_uc2.has('is_test')) db.exec('ALTER TABLE users ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:666' }); }
+// 2026-12-22: إعفاء كود الدخول بقى بيانات على الحساب (login_code_exempt + السبب والتاريخ) بدل مقارنة الاسم shot في server.js.
+// بيشتغل مع البوت (قبل أي طلب) عشان أول دخول بعد النشر يقرا العمود صح. صف حساب التصوير بيتكتب مرة واحدة بس
+// (علامة login_code_exempt_seeded في الإعدادات) — فلو الإعفاء اتشال بالبيانات مابيرجعش لوحده.
+function loginCodeExemptMigrate() {
+  try {
+    const cols = new Set(db.prepare('PRAGMA table_info(users)').all().map((r) => r.name));
+    if (!cols.has('login_code_exempt')) db.exec('ALTER TABLE users ADD COLUMN login_code_exempt TEXT');
+    if (!cols.has('login_code_exempt_reason')) db.exec('ALTER TABLE users ADD COLUMN login_code_exempt_reason TEXT');
+    if (!cols.has('login_code_exempt_at')) db.exec('ALTER TABLE users ADD COLUMN login_code_exempt_at TEXT');
+    if (getSettings().login_code_exempt_seeded === true) return;
+    const why = 'حساب تصوير — إعفاء من كود الدخول (كان مكتوب بالاسم في server.js؛ طلب المالك 2026-12-19)';
+    const at = new Date().toISOString();
+    const n = db.prepare("UPDATE users SET login_code_exempt='1', login_code_exempt_reason=?, login_code_exempt_at=? WHERE lower(username)='shot' AND (login_code_exempt IS NULL OR login_code_exempt='')").run(why, at).changes;
+    setSetting('login_code_exempt_seeded', true);
+    if (n) { try { audit('النظام', 'login_code_exempt_migrated', 'users', 'shot', { rows: n, reason: why }); } catch (e) {} }
+  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'db.js loginCodeExemptMigrate' }); } catch (e2) {} }
+}
+loginCodeExemptMigrate();   /* 2026-12-15 (قرار محمد): أي حساب اختبار على برود بيتوسم is_test=1 من لحظة الإنشاء */
 // 2026-12-14 (main): سنابشوت أي صف يُمسح من طلبات حذف الحسابات — التريجر يجب أن يُولَّد من الكود لا من سكريبت يدوي
 if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='account_delete_requests'").get()) try { db.exec("CREATE TRIGGER IF NOT EXISTS del_audit_account_delete_requests AFTER DELETE ON account_delete_requests BEGIN INSERT INTO deleted_rows(at, tbl, code, row_json, src) VALUES(strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'account_delete_requests', CAST(OLD.id AS TEXT), json_object('id',OLD.\"id\",'user_id',OLD.\"user_id\",'username',OLD.\"username\",'party',OLD.\"party\",'status',OLD.\"status\",'note',OLD.\"note\",'at',OLD.\"at\",'source',OLD.\"source\",'contact',OLD.\"contact\",'due_at',OLD.\"due_at\",'verified_at',OLD.\"verified_at\",'appr1',OLD.\"appr1\",'appr2',OLD.\"appr2\",'executed_at',OLD.\"executed_at\",'backup_path',OLD.\"backup_path\"), 'sql'); END"); } catch (e) { require('./procsafe').note('audit_write_failed', e, { where: 'db.js:668' }); }
 try { if (!db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === 'ops_claimed_at')) db.exec('ALTER TABLE offers ADD COLUMN ops_claimed_at TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:669' }); }   /* 2026-12-15: العمود كان ناقص فمسار claim/accept بيرجع 500 لكل حد */
@@ -1033,7 +1051,7 @@ db.prepare = function (sql) {
 const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), cache: _filterCache.size, columns: TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' ') });
 
 const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق التي تغيّر حالة النقلة
-module.exports = { secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+module.exports = { loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
 // فلتر صفوف التيست المولّد من جدول العلامات (2026-12-11) — أي جدول فيه علامة بيتفلتر لوحده
 // OPS_READONLY_20261214 (أمر main): الداشبورد يقرا قاعدة الأوبس الحية — قراءة بس.
