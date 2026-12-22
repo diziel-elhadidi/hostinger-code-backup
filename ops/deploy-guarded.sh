@@ -27,6 +27,25 @@ fi
 if [ "$(git rev-parse HEAD)" != "$(git rev-parse "$RELREF")" ]; then
   echo "DEPLOY_REFUSED_SOURCE HEAD=$(git rev-parse --short HEAD) != $RELREF=$(git rev-parse --short "$RELREF")"; echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_NOT_$RELREF | base=$BASE" >> "$LOG"; exit 1
 fi
+# INFRA-GUARD-SKIP: الغلاف ما ينشرش قبل بوابة ناجحة. لو اتنادى من البوابة نفسها (GATE_PASSED=1) بنعدي.
+# قبل كده كان ينفع يتنادى لوحده وينشر من غير ما حد يبص على نتيجة السويب.
+if [ "${GATE_PASSED:-0}" != "1" ]; then
+  GATE_SCRIPT="$(cd "$(dirname "$0")/.." && pwd)/scripts/predeploy-gate.sh"
+  if [ -x "$GATE_SCRIPT" ] || [ -f "$GATE_SCRIPT" ]; then
+    GATE_OUT=$(bash "$GATE_SCRIPT" 2>&1); GATE_RC=$?
+    if [ "$GATE_RC" -ne 0 ]; then
+      echo "DEPLOY_REFUSED_GATE_FAIL rc=$GATE_RC"
+      echo "$GATE_OUT" | tail -20
+      echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_GATE_FAIL | base=$BASE" >> "$LOG"
+      exit 1
+    fi
+    echo "GATE_PASSED rc=0" >> "$SPAWNLOG"
+  else
+    echo "DEPLOY_REFUSED_NO_GATE (مفيش scripts/predeploy-gate.sh)"
+    echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_NO_GATE | base=$BASE" >> "$LOG"
+    exit 1
+  fi
+fi
 TARGET=$(git rev-parse --short HEAD)
 # 2026-12-20 (main): DEPLOY_OK لوحده مش دليل. لو آخر سطر مسجّل لنفس الكوميت ROLLED_BACK، النشرة مرفوضة
 # حتى لو health=200 — ده اللي خلّى ce8a311 يتقال عليها منشورة وهي مرجوعة.
