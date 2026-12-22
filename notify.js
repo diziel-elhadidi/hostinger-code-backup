@@ -478,12 +478,26 @@ async function route(ctx) {
 }
 // PH-03-F09 / PH-04-F02 / PH-12-F01: مراحل الرحلة للعميل والمورد والإدارة، ومستخدم جديد، وشاحنة مضافة
 const STAGE_MSG = { 'جاري التنفيذ': ['الرحلة بدأت التنفيذ', 'النقلة دخلت التنفيذ'], 'تم التحميل': ['بدأت الرحلة', 'اتحمّلت الشاحنة وبدأت الرحلة'], 'في الطريق': ['الرحلة في الطريق', 'الشاحنة اتحركت وهي في الطريق'], 'تم التسليم': ['انتهت الرحلة', 'اتسلّمت الشحنة'], 'ملغاة': ['الرحلة اتلغت', 'النقلة اتلغت'], 'مقفلة مالياً': ['الرحلة اتقفلت مالياً', 'خلصت حسابات الرحلة'] };
-const STAGE_STAFF_ONLY = ['مقفلة مالياً'];   // الإقفال المالي شأن داخلي — الطرف ما يتبعتلهوش
+const STAGE_STAFF_ONLY = ['مقفلة مالياً'];   // نص الإقفال المالي شأن داخلي — ما يتبعتش للطرف بنصه الداخلي
+// UJ-CLOSE-08: العميل بيتبلغ إن رحلته اتقفلت، بنص مخصص للعميل (مفيش أي أرقام أو تفاصيل مالية).
+const CLOSE_PARTY = {
+  title: 'رحلتك اتقفلت', title_en: 'Your trip is closed',
+  body: (code, from, to) => `الرحلة ${code}${from ? ' (' + from + (to ? ' ← ' + to : '') + ')' : ''}: تم إقفال الرحلة وخلصت. تقدر تراجع تفاصيلها من حسابك.`,
+  body_en: (code, from, to) => `Trip ${code}${from ? ' (' + from + (to ? ' → ' + to : '') + ')' : ''}: the trip is closed and completed. You can review it from your account.`
+};
 function tripStage(code, to, actor) { return safe(() => { const m = STAGE_MSG[to]; if (!m) return 0; const K = require('./compute'); const o = K.computeAll().maps.ops.get(code); if (!o) return 0;
+  const closed = to === 'مقفلة مالياً';
   const ids = new Set(staffExact(['ops_mgr', 'admin']));
   if (!STAGE_STAFF_ONLY.includes(to)) { for (const id of party(o.client)) ids.add(id); for (const id of party(o.supplier)) ids.add(id); }   // المرحلة ١: كل حالات الشحنة، والطرف المعني بس
-  if (actor && actor.id) ids.delete(actor.id); if (!ids.size) return 0;
-  return notify([...ids], { title: m[0], body: `الرحلة ${code} (${o.from_place || ''} ← ${o.to_place || ''}): ${m[1]}.`, url: '/', tag: 'stage-' + code + '-' + to, type: 'trip', kind: 'stage', ref_type: 'operations', ref_code: code }); }); }   // UJ-NT-05: النوع مكتوب عشان تفضيل «تحديثات الرحلات» يقفل مراحل الرحلة
+  if (actor && actor.id) ids.delete(actor.id);
+  let sent = 0;
+  if (ids.size) sent += notify([...ids], { title: m[0], body: `الرحلة ${code} (${o.from_place || ''} ← ${o.to_place || ''}): ${m[1]}.`, url: '/', tag: 'stage-' + code + '-' + to, type: 'trip', kind: 'stage', ref_type: 'operations', ref_code: code });   // UJ-NT-05: النوع مكتوب عشان تفضيل «تحديثات الرحلات» يقفل مراحل الرحلة
+  // UJ-CLOSE-08: الإقفال بيوصل للعميل — بنص العميل مش بالنص المالي الداخلي
+  if (closed) {
+    let cids = party(o.client); if (actor && actor.id) cids = cids.filter((id) => id !== actor.id);
+    if (cids.length) sent += notify(cids, { title: CLOSE_PARTY.title, title_en: CLOSE_PARTY.title_en, body: CLOSE_PARTY.body(code, o.from_place || '', o.to_place || ''), body_en: CLOSE_PARTY.body_en(code, o.from_place || '', o.to_place || ''), url: '/client/#/shipment/' + encodeURIComponent(code), tag: 'close-' + code, type: 'trip', kind: 'stage_close', ref_type: 'operations', ref_code: code });
+  }
+  return sent; }); }
 // إشعار السواق لما النقلة تتسند له أو تتغيّر لسائق تاني (قرار Main 2026-12-10).
 // المستلمون: حساب/حسابات السائق — إما users.role='driver' وparty=كود السائق، أو drivers.user_id المربوط بالحساب.
 function driverUsers(code) {
