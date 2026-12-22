@@ -909,11 +909,10 @@ loginCodeExemptMigrate();   /* 2026-12-15 (قرار محمد): أي حساب ا�
 
 // 2026-12-22 (قرار محمد 222136154): أعمدة الكود بيكتبها فعلًا ومش موجودة في schema.sql — تتضاف وقت الإقلاع قبل أي استخدام.
 // agents.national_id — agent.js:40 بيكتبه في INSERT من غير try/catch؛ غيابه = فشل اعتماد أي وكيل جديد.
-// task.agreed — taskplan.js:61 بيكتبه (TEXT)؛ taskplan.js:23 بيضيفه بنفسه كاحتياط لكن مش مضمون يسبق أول كتابة.
+// (نسخة الـ٨: task.agreed مستبعد — taskplan.js:23 بيضيفه بنفسه عند الاستخدام.)
 try {
   const _bootCols = [
     ['agents', 'national_id', 'TEXT'],
-    ['task', 'agreed', 'TEXT'],
   ];
   for (const [t, c, ty] of _bootCols) {
     if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t)) continue;

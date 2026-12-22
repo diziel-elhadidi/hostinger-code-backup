@@ -30,9 +30,7 @@ let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x ? ' — ' + x : '')); } else { pass++; console.log('ok ' + l); } };
 
 ok(preAgents.indexOf('national_id') < 0, 'قبل الإقلاع: agents.national_id ناقص (زي برود)', preAgents.join(','));
-ok(preTask.indexOf('agreed') < 0, 'قبل الإقلاع: task.agreed ناقص (زي برود)');
 ok(cols('agents').indexOf('national_id') >= 0, 'بعد الإقلاع: agents.national_id اتضاف لوحده');
-ok(cols('task').indexOf('agreed') >= 0, 'بعد الإقلاع: task.agreed اتضاف لوحده');
 
 // ٣) createFromSignup بعد الإضافة
 D.db.prepare("INSERT INTO users(username,role,name,active) VALUES(?,?,?,1)").run("bootcols_u1","sales","مستخدم تيست");
