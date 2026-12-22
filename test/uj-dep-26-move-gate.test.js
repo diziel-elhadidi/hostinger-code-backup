@@ -86,5 +86,24 @@ SET = { load_pay_gate_mode: 'off', move_pay_gate_mode: 'block' }; AUDITS.length 
   const c3 = { maps: { ops: new Map([['OP-3', noPrice]]) }, R: { operations: [noPrice] } };
   ok(PG.checkMove('OP-3', c3).ok === true, '٧) من غير سعر مفيش منع'); }
 
+// ٨) شرط الديبوزيت في move-ready بيشيل المبالغ (طلب وكيل اللوحة) — والحقول القديمة زي ما هي
+{ const MG = require('../movegate');
+  const base = { stage_no: 4, has_truck: true, has_driver: true, client_ok: 'موافق', accept_state: 'accepted', today: '2026-12-22' };
+  const r = MG.readiness(Object.assign({}, base, { deposit: { mode: 'block', ok: false, required: 1000, collected: 600, missing: 400, cur: 'جنيه', deposit_pct: 10 } }));
+  const d = r.conditions.find((c) => c.key === 'deposit');
+  ok(!!d, '٨) شرط الديبوزيت موجود');
+  ok(d && d.required === 1000 && d.collected === 600 && d.missing === 400, '٨) المطلوب/المتحصل/الناقص جوه الشرط', JSON.stringify({ r: d && d.required, c: d && d.collected, m: d && d.missing }));
+  ok(d && d.currency === 'جنيه' && d.percent === 10 && d.mode === 'block', '٨) العملة والنسبة والوضع', JSON.stringify({ cur: d && d.currency, p: d && d.percent, m: d && d.mode }));
+  ok(d && d.label === 'الديبوزيت متحصل' && d.ok === false && /ناقص 400/.test(String(d.why)), '٨) الحقول القديمة مااتغيّرتش', JSON.stringify({ l: d && d.label, w: d && d.why }));
+  ok(r.can_move === false, '٨) التحرك مقفول والناقص ٤٠٠');
+  const others = r.conditions.filter((c) => c.key !== 'deposit');
+  ok(others.length === 3 && others.every((c) => Object.keys(c).sort().join(',') === 'key,label,ok,why'), '٨) باقي الشروط بشكلها القديم بالحرف', JSON.stringify(others.map((c) => Object.keys(c))));
+  const w = MG.readiness(Object.assign({}, base, { deposit: { mode: 'warn', ok: false, required: 1000, collected: 0, missing: 1000, cur: 'جنيه', deposit_pct: 10 } }));
+  const dw = w.conditions.find((c) => c.key === 'deposit');
+  ok(dw && dw.ok === true && dw.missing === 1000 && w.can_move === true, '٨) warn: الشرط مش مانع والمبالغ باينة', JSON.stringify({ ok: dw && dw.ok, m: dw && dw.missing }));
+  const off = MG.readiness(Object.assign({}, base, { deposit: { mode: 'off', ok: true, required: 0, collected: 0, missing: 0, cur: 'جنيه' } }));
+  ok(!off.conditions.some((c) => c.key === 'deposit'), '٨) وضع off: مفيش شرط ديبوزيت خالص');
+  ok(off.deposit_mode === 'off' && w.deposit_mode === 'warn' && r.deposit_mode === 'block', '٨) deposit_mode فوق بيقول الوضع في الحالات التلاتة (الشاشة تفرّق بين warn و off)', JSON.stringify({ b: r.deposit_mode, w: w.deposit_mode, o: off.deposit_mode })); }
+
 console.log(fails ? ('\nFAILED: ' + fails) : '\nALL PASS');
 process.exit(fails ? 1 : 0);
