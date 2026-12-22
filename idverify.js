@@ -43,7 +43,7 @@ function docsFromSignup(signupId) {
   try { return D.db.prepare('SELECT title AS kind, status FROM signup_docs WHERE signup_id=?').all(Number(signupId) || 0); } catch (e) { return []; }
 }
 function docsFromEntity(entity, code) {
-  try { return D.db.prepare('SELECT kind, COALESCE(review, status) AS status FROM attachments WHERE entity=? AND ref_code=?').all(String(entity || ''), String(code || '')); } catch (e) { return []; }
+  try { return D.db.prepare('SELECT kind, review AS status FROM attachments WHERE entity=? AND ref_code=?').all(String(entity || ''), String(code || '')); } catch (e) { return []; }
 }
 
 // حالة التحقق: الناقص بالاسم، والموجود بالاسم — والمقبول = مرفوع ومعتمد (أو مرفوع لو الاعتماد مش مطلوب)
