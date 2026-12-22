@@ -1,11 +1,4 @@
 'use strict';
-// التيست بيقلع bol.js على قاعدة مؤقتة — بيوقف envguard/procsafe زي باقي التيستات (agentscope, boot-cols):
-// المجلد مش على نمط الدريل والقاعدة مفيهاش ختم settings.env_name. صفر تغيير في أي تأكيد.
-try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, filename: ep, loaded: true,
-  exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => {}, assertNotProdWrite: () => {}, drillActive: () => false,
-    testAllowOn: () => false, isDrillDir: () => false, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test',
-    check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) {}
-try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => {}, note: () => {}, warn: () => {} } }; } catch (e) {}
 // ============================================================================
 // test/bol-vat-switch.test.js
 // قرار محمد 222380752 (عبر main، ٢٢ ديسمبر ٢٠٢٦): الضريبة مقفولة لحد التسجيل.
