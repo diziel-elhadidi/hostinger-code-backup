@@ -58,6 +58,9 @@ if [ "${1:-}" = "--sync-only" ]; then exit 0; fi
 if [ $# -eq 0 ]; then echo "الاستخدام: ops/test-run.sh <ملف التيست> [وسائط]"; exit 2; fi
 
 DATA_DIR=${DATA_DIR:-$(mktemp -d /tmp/dz-test-run-XXXXXX)}
+# 2026-12-22 (تضييق envguard.envOfPath): مجلد عريان تحت /tmp مابقاش يتعرف كدريل —
+# الاسم dz-test-* + ملف .drill هما اللي بيعرّفوه. من غير الملف ده الحارس بيرفض التشغيل.
+: > "$DATA_DIR/.drill" 2>/dev/null || true
 export DATA_DIR
 echo "TEST_RUN data=$DATA_DIR"
 cd "$RUN" || exit 2
