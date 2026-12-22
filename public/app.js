@@ -12537,9 +12537,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   basisSel.addEventListener('change', paintBasis);
   const papersReq = () => !(PORTAL && PORTAL.home && PORTAL.home.settings && PORTAL.home.settings.unload_papers_required === false);   // 2026-12-07: إجباري حسب إعداد unload_papers_required
-  const unloadPapersSel = sel(['أوراق ورقية', 'واتساب + توقيع إلكتروني'], '— اختار —');   // 2026-12-07 (قرار محمد): العميل يختار ورق ولا واتساب وتوقيع إلكتروني
+  const unloadPapersSel = sel(['ورقية من العميل — توصيلها بعمولة', 'تسليم واتساب', 'توقيع إلكتروني مجاني'], '— اختار —');   /* UJ-POLDELIV-VOCAB: نفس مفردات poldeliv — التحويل في السيرفر شبكة أمان مش الطريق الأساسي */   // 2026-12-07 (قرار محمد): العميل يختار ورق ولا واتساب وتوقيع إلكتروني
   const papersNote = h('div', { class: 'field full muted', style: 'display:none;font-size:13px;line-height:1.6' }, '');
-  const paintPapers = () => { const y = String(unloadPapersSel.value || '') === 'أوراق ورقية'; papersNote.style.display = y ? '' : 'none'; if (y) papersNote.textContent = 'هنبلّغ مدير الشاحنة، وتكلفة إرسال الورق عليه، والعنوان: ' + ([w.to_place && w.to_place.value, w.to_desc && w.to_desc.value].filter(Boolean).join(' — ') || 'مكان التفريغ'); };
+  const paintPapers = () => { const y = /ورقي/.test(String(unloadPapersSel.value || '')); papersNote.style.display = y ? '' : 'none'; if (y) papersNote.textContent = 'هنبلّغ مدير الشاحنة، وتكلفة إرسال الورق عليه، والعنوان: ' + ([w.to_place && w.to_place.value, w.to_desc && w.to_desc.value].filter(Boolean).join(' — ') || 'مكان التفريغ'); };
   unloadPapersSel.addEventListener('change', paintPapers);
   const paneB = h('div', {},
     h('div', { class: 'dz-sec-h' }, '13. الدفع — 14. السداد'),
