@@ -193,9 +193,9 @@ const send = (res, status, body, headers = {}) => {
   const ae = (res.req && res.req.headers && res.req.headers['accept-encoding']) || '';
   if (!isStr && s.length > 1200 && /\bgzip\b/.test(ae) && !headers['Content-Encoding']) {
     const buf = gzSend(s);
-    if (buf) { res.writeHead(status, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding', 'Content-Length': buf.length }, headers)); return res.end(buf); }
+    if (buf) { res.writeHead(status, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding', 'Content-Length': buf.length }, headers)); return res.end(buf); }
   }
-  res.writeHead(status, Object.assign({ 'Content-Type': isStr ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, headers)); res.end(s);
+  res.writeHead(status, Object.assign({ 'Content-Type': isStr ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }, headers)); res.end(s);
 };
 function readBody(req, limit = 2e6) { if (req._rb !== undefined) return req._rb; return (req._rb = new Promise((ok, no) => { let n = 0, over = false; const ch = [];
   req.on('data', c => { n += c.length; if (over) { if (n > limit + 8e6) req.destroy(); return; } if (n > limit) { over = true; ch.length = 0; { const _e = new HttpErr(413, 'حجم الملف أو الطلب أكبر من المسموح'); _e.code = 'BODY_TOO_LARGE'; _e.en = 'The upload is larger than allowed.'; no(_e); } } else ch.push(c); });   // نكمل قراءة الطلب لكي يصل الرد إلى المتصفح بدل قطع الاتصال
@@ -2163,8 +2163,8 @@ async function apiInner(req, res, url) {
     if (!hit) { const mm = metaFor(u); if (u.role === 'admin') { try { mm.backup_alert = require('./nightly').alertState(); } catch {} } const str = JSON.stringify(mm); hit = { str, gz: gzSend(str) }; META_CACHE.set(key, hit); if (META_CACHE.size > 80) META_CACHE.clear(); }
     if (_dzTB) { req._dzT1 = 1; const _build = _dzMs(_dzTB); try { res.setHeader('X-DZ-T', ['auth=' + (req._dzAuthMs||0).toFixed(1), 'touch=' + (req._dzTouchMs||0).toFixed(1), 'build=' + _build.toFixed(1), 'cache=' + (_dzCacheHit?1:0), 'total=' + _dzMs(req._dzT0).toFixed(1)].join('; ')); } catch (e) {} }
     const ae = (res.req && res.req.headers && res.req.headers['accept-encoding']) || '';
-    if (hit.gz && /\bgzip\b/.test(ae)) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding', 'Content-Length': hit.gz.length }); return res.end(hit.gz); }
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(hit.str);
+    if (hit.gz && /\bgzip\b/.test(ae)) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding', 'Content-Length': hit.gz.length }); return res.end(hit.gz); }
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); return res.end(hit.str);
   }
   // حد معدل الطلبات لكل مستخدم مسجّل دخول: قراءة 600 في الدقيقة، كتابة 120، ومسارات حساسة (مستخدمين، إعدادات، مفتاح الشيت، كلمة المرور، النسخ الاحتياطي) 20
   { const sens = ['users', 'settings', 'sheet-key', 'password', 'backup', 'restore'].includes(p[0]); const cls = sens && method !== 'GET' ? 'sens' : method === 'GET' ? 'read' : 'write'; const lim = { sens: 20, write: 120, read: 600 }[cls];
