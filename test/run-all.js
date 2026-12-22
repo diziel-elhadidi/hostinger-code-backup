@@ -171,6 +171,15 @@ console.log('\n' + rows.join('\n'));
 printTotal(null);
 console.log('CONTRADICT total=' + contraRows.length + ' printed_fail_exit_0=' + contraRows.filter((x) => x.kind === 'PRINTED_FAIL_EXIT_0').length + ' exit_fail_no_mark=' + contraRows.filter((x) => x.kind === 'EXIT_FAIL_NO_MARK').length);
 for (const c of contraRows) console.log('CONTRADICT_ROW ' + c.kind + ' rc=' + c.rc + ' marks=' + c.marks + ' ' + c.file);
+// 2026-12-22: قايمة الران تتولّد من الران نفسه (كانت في wt-base بس فملف الفرع ما اتكتبش)
+if (process.env.BASELINE_OUT || process.env.CANDIDATE_OUT) {
+  const outPath = process.env.BASELINE_OUT || process.env.CANDIDATE_OUT;
+  const label = process.env.BASELINE_OUT ? 'baseline_sha' : 'candidate_sha';
+  const sha = process.env.BASE_SHA || process.env.CAND_SHA || 'unknown';
+  const badFiles = rows.filter((r) => !/^OK/.test(r)).map((r) => r.trim().split(/\s+/)[1]);
+  fs.writeFileSync(outPath, '#' + label + '=' + sha + '\n# files_ran=' + rows.length + '\n# failed=' + badFiles.length + '\n' + badFiles.join('\n') + '\n');
+  console.log('LIST_OUT ' + outPath + ' failed=' + badFiles.length + ' files=' + rows.length + ' sha=' + sha);
+}
 
 // (٣) صفر فحص = مفيش دليل. فشل صريح بدل «كله تمام».
 if (checks === 0) {
