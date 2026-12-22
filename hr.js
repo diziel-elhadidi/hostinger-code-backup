@@ -200,6 +200,21 @@ async function route(ctx) {
     const today = db.prepare('SELECT * FROM hr_attendance WHERE emp=? AND day=? ORDER BY id').all(me, K.todayISO());
     return send(res, 200, { linked: true, assign: (() => { const a = assignOf(me); return { shift: a.shift ? `${a.shift.name} (${a.shift.start_t}-${a.shift.end_t})` : null, sites: a.sites.map(s => s.name) }; })(), emp: empRow(me), open: open || null, today, leaves: db.prepare('SELECT * FROM hr_leaves WHERE emp=? ORDER BY id DESC LIMIT 30').all(me), balance: leaveBalance(me, K.todayISO().slice(0, 4)), slips: db.prepare('SELECT id,month,net,status,posted_at FROM hr_payroll WHERE emp=? AND status=? ORDER BY month DESC LIMIT 24').all(me, P_OK), recent: db.prepare('SELECT * FROM hr_attendance WHERE emp=? ORDER BY id DESC LIMIT 20').all(me) }), true;
   }
+  // ---- مستندات الموظف (2026-12-19 — بند ٨): قايمة المستندات في حساب الموظف نفسه ----
+  if (p[1] === 'my-docs' && !p[2]) {
+    const DQ = require('./docreq');
+    if (!me) throw bad('حسابك غير مربوط بموظف. تواصل مع مدير النظام لربطه من صفحة المستخدمين.');
+    if (method === 'GET') return send(res, 200, { emp: me, name: (empRow(me) || {}).name || '', items: DQ.employeeDocs(me) }), true;
+    const EX2 = require('./extras');
+    const bd = await readBody(req, 12e6); const kind = String(bd.kind || '').trim();
+    if (DQ.EMPLOYEE.indexOf(kind) < 0) throw bad('نوع المستند غير معروف — الأنواع: ' + DQ.EMPLOYEE.join(' · '));
+    const f = EX2.storeUpload(bd.name, bd.data, bad, ['.pdf', '.jpg', '.jpeg', '.png', '.webp']);
+    const old = db.prepare("SELECT id, stored FROM attachments WHERE entity='employees' AND ref_code=? AND kind=?").get(me, kind);
+    if (old) { try { if (old.stored) EX2.removeStored(old.stored); } catch (e) {} db.prepare('DELETE FROM attachments WHERE id=?').run(old.id); }
+    const r = db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES('employees',?,?,?,?,?,?,?,?,?)").run(me, kind, f.name, f.mime, f.size, f.stored, kind, D.now(), u.username);
+    D.bump(); D.audit(u.username, 'employee_doc_upload', 'employees', me, { kind });
+    return send(res, 200, { ok: true, id: Number(r.lastInsertRowid), items: DQ.employeeDocs(me) }), true;
+  }
   // ---- تسجيل الدخول والخروج (الحضور والانصراف) باللوكيشن ----
   if ((p[1] === 'checkin' || p[1] === 'checkout') && method === 'POST') {
     if (!me) throw bad('حسابك غير مربوط بموظف. تواصل مع مدير النظام لربطه من صفحة المستخدمين.');

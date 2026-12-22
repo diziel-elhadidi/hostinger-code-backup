@@ -946,6 +946,27 @@ function prepare(e, input, u, existing, opts = {}) {
       if (isCl && full.party !== f.client) throw bad(`أمر الشغل ${f.code} يخص العميل ${f.client}`);
       if (!isCl && !full.operation && !comp.R.operations.some(o => o.offer === f.code && [o.supplier, o._o1, o._o2, o.broker].includes(full.party))) throw bad(`الطرف ${full.party} ليس على أي نقلة في أمر الشغل ${f.code}. أضف السيارة أولًا، ثم سجّل الدفعة.`);
       if (!existing && !full.operation && isCl && !full.currency && f.currency !== M.BASE_CUR) out.currency = full.currency = f.currency; }
+    // 2026-12-19 (قرار محمد، بند ٥): إيقاف أوتوماتيك للطلبات الجديدة عند تجاوز حد الائتمان أو التأخر — تجاوز المدير بسبب مسجل
+    if (e === 'offers' && full.client) {
+      const _cb = (() => { try { return require('./collect').blockReason(full.client); } catch (er) { return { blocked: false, why: '' }; } })();
+      if (_cb.blocked) {
+        const _why = String(input.credit_override || '').trim();
+        const _boss = (() => { try { return SC.moneyBoss(u); } catch (er) { return false; } })();
+        if (!(_boss && _why.length >= 5)) throw bad('العميل ' + full.client + ' موقوف عن الطلبات الجديدة: ' + _cb.why + '.' + (_boss ? ' لو ده استثناء إداري، اكتب سببًا (٥ حروف) في (credit_override) وبيتسجل في التدقيق.' : ''));
+        const prevC = after; after = (code) => { if (prevC) prevC(code); D.audit(u.username, 'credit_override', 'offers', code, { client: full.client, why: _cb.why, reason: _why.slice(0, 300) }); };
+      }
+    }
+    // 2026-12-19 (قرار محمد، بند ٢): منع صرف مستحقات المورد قبل إثبات التسليم — على مسار الدفتر نفسه كمان، مش التسوية بس
+    if (full.type === 'سداد لمورد' && full.operation) {
+      const _po = comp.maps.ops.get(full.operation);
+      const _blk = (() => { try { return require('./collect').supplierPayBlock(_po); } catch (e) { return { blocked: false, why: '' }; } })();
+      if (_blk.blocked) {
+        const why2 = String(input.spay_prepod_override || '').trim();
+        const isBoss = (() => { try { return SC.moneyBoss(u); } catch (e) { return false; } })();
+        if (!(isBoss && why2.length >= 5)) throw bad(_blk.why + (isBoss ? ' لو ده صرف استثنائي، اكتب سببًا (٥ حروف على الأقل) في (spay_prepod_override) وبيتسجل في التدقيق.' : ''));
+        const prevA = after; after = (code) => { if (prevA) prevA(code); D.audit(u.username, 'supplier_prepod_override', 'ledger', code, { operation: _po && _po.code, amount: Number(full.net) || 0, reason: why2.slice(0, 300) }); };
+      }
+    }
     // حماية من دفع زيادة للمورد (PH-19-F16): إجمالي السداد على النقلة ما يعدّيش مستحق المورد المسعّر إلا بسبب مكتوب من المسؤول المالي ومسجل في التدقيق
     if (full.type === 'سداد لمورد' && full.operation) { const _ol = comp.maps.ops.get(full.operation);
       if (_ol && [_ol._o1, _ol._o2].filter(Boolean).includes(full.party)) {
@@ -2010,6 +2031,8 @@ async function apiInner(req, res, url) {
     { m: 'POST', p: '/driver/load-photo', k: 'append', w: 'صورة التحميل — إلحاق مرفق' },
     { m: 'POST', p: '/driver/pod', k: 'append', w: 'إثبات التسليم — إلحاق مرفق' },
     { m: 'POST', p: '/driver/sos', k: 'append', w: 'بلاغ طوارئ — إلحاق بلاغ' },
+    { m: 'POST', p: '/portal/credit-ack', k: 'self-state', w: 'إقرار حد ائتماني — العميل بيوقّع على حدّه هو (2026-12-19 بند ٣)' },
+    { m: 'POST', p: '/hr/my-docs', k: 'append', w: 'رفع مستند الموظف — إلحاق مرفق في سجله (2026-12-19 بند ٨)' },
     { m: 'POST', p: '/bol', k: 'doc', w: 'إصدار/نسخة جديدة/توقيع مستند بوليصة — ليس تحريرًا على بيانات، ووثيقة يجب أن تصدر' }   // 2026-12-14 (قرار محمد عبر main): حارس المهمة للتحرير وليس للمستندات
   ];
   { const W = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
@@ -3489,6 +3512,11 @@ const SETTINGS_NOT_SAVED = [];
   if (await CLM.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, canSeeFin })) return;
   // تفعيل أحداث المراحل لرحلة (أدمن)
   if (await require('./driver-stage-events').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
+  if (await require('./custodyack').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
+  if (await require('./collect').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
+  if (await require('./origdocs').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
+  if (await require('./shares').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
+  if (await require('./insurance').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // 2026-12-19: مطالبة التأمين كملف — رقم وشركة وقيمة وحالة ومهلة ومستندات   // 2026-12-19: الحصص في الفاتورة — عمولة ديزل ونصيب الوكيل ونصيب مزود الخدمة   // 2026-12-19: المستندات الأصلية — نوع الشحن ورقم الإرسالية والمسؤول عنها ورسومها   // 2026-12-19: حالات السداد والمطالبة (محسوبة أوتوماتيك) + مسؤول المطالبة + مهل التصعيد   // 2026-12-19 (قرار محمد): العهدة — إقرار مزدوج + تفويض + التحرك بعد اكتمال الإقرارين
   if (await require('./twoway').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // twoway-rating-v1: تقييم في الاتجاهين بعد كل رحلة (عميل ↔ سواق)
   if (await require('./rating').route({ res, url, p, method, u, send, forbid, nf })) return;        // تقييم القوة والالتزام
   if (await require('./analysis').route({ res, p, method, u, send, forbid })) return;                  // تحليل الأسعار والأرباح
@@ -4047,6 +4075,8 @@ const SETTINGS_NOT_SAVED = [];
     if (ntl) return send(res, 200, { code, trailer: out.trailer });
     if (e === 'operations' && String(out.approval_note || '').startsWith('DUAL|')) NT.opDual(Object.assign({ code, created_by: u.username }, out), 'created', u);
     if (e === 'operations' && (!out.approval || out.approval === 'معتمد')) { try { TR.ensureLink(code, u.username); } catch {} }
+    // 2026-12-19 (قرار محمد، بند ٣): نوع شحن المستندات ورسومها بيتنسخوا من الطلب على النقلة أول ما تتفتح
+    if (e === 'operations' && out.offer) { try { require('./origdocs').fromOffer(code, K.computeAll().maps.off.get(String(out.offer))); } catch (er) { console.error('odocs fromOffer', er && er.message); } }
     if (e === 'operations' && out.driver) NT.driverAssigned(code, out, u);   // إشعار السواق: نقلة جديدة اتسندت له
     if (e === 'operations') NT.tripParty(code, out, u);
     if (e === 'operations') { try { bolAutoTry(code, u, 'create'); } catch (e2) {} }   // bol-auto
