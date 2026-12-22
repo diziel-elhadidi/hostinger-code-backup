@@ -113,6 +113,7 @@ function create(b, partyCode, u) {
     changes[k] = typeof v === 'string' ? clip(v, 500) : v;
   }
   if (unknown.length) throw bad('حقول غير مسموح تعديلها في طلب التعديل: ' + unknown.join(' · '));
+  if (changes.truck_type != null) require('./clienttrucktypes').assertClientTruckType(changes.truck_type, bad);   // CLIENT-TRUCK-TYPES-SERVER-GUARD: مسار العميل — الحجب هنا كمان
   if (!Object.keys(changes).length) throw bad('مفيش أي تعديل في الطلب');
   const before = {};
   for (const k of Object.keys(changes)) before[k] = f[k] == null ? null : f[k];
