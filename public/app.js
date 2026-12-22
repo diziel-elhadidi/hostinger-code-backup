@@ -246,6 +246,18 @@ L10N.ready = (L10N.lang === 'en' ? new Promise((ok) => { const sc = document.cre
       const w = words[0] || ''; (L10N.idx.get(w) || L10N.idx.set(w, []).get(w)).push(pat); } }
   setDir();
 });
+// ٢٢ ديسمبر ٢٠٢٦: أي عنصر بيترسم قبل ما الكتالوج يتحمّل بيفضل عربي. بعد ما يجهز، بنمرّ على
+// عقد النص الموجودة ونترجمها — مرة واحدة، من غير ما نلمس أي حاجة المستخدم عملها (مفيش إعادة رسم).
+L10N.ready.then(() => {
+  if (L10N.lang !== 'en') return;
+  try {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; let guard = 0;
+    while ((n = w.nextNode()) && guard++ < 20000) {
+      const v = n.nodeValue; if (!v || !AR_RE.test(v)) continue;
+      const t = trq(v); if (t !== v) n.nodeValue = t;
+    }
+  } catch (e) { }
+});
 const fillT = (en, caps) => { let i = 0; return en.replace(/\{(\d*)\}/g, (_, n) => { const v = n === '' ? caps[i++] : caps[+n]; return v == null ? '' : v; }); };
 // look: ترجمة مباشرة (نص كامل أو قالب فيه {}). القالب القصير (زي "{} من {}") ما يمسكش نص عربي حر عشان ما يكسرش أسماء الأماكن والبيانات.
 function look(key) {
