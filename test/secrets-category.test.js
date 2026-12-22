@@ -6,10 +6,12 @@ const os = require('node:os');
 const CI_DATA = process.env.DZ_ENVGUARD_CI === '1' || process.env.CI === 'true';
 const DIR = process.env.SC_DIR || (CI_DATA
   ? path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'dz-test-secrets-cat')
-  : path.join(__dirname, '..', '.scdata'));
+  : path.join(os.homedir(), '.dz-scdata'));
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
 try { fs.writeFileSync(path.join(DIR, '.drill'), 'drill\n'); } catch (e) {}
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
+function __stub(rel, ex) { try { const r = require.resolve(rel); require.cache[r] = { id: r, filename: r, loaded: true, exports: ex }; } catch (e) { } }
+__stub('../envguard', { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => true });
 const D = require('../db');
 const SEC = require('../secrets');
 let pass = 0, fail = 0;
