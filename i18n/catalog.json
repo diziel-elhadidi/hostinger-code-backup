@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 94547,
+   "ui": 94634,
    "enum": 1
   },
   "counts": {
@@ -100850,6 +100850,441 @@
   "ui.94546": {
    "ar": "طن أو غيّر العربية.",
    "en": "tons or change the truck.",
+   "src": "ui"
+  },
+  "ui.94547": {
+   "ar": "سماح فوق الحد القانوني — بغرامة",
+   "en": "An allowance above the legal limit — with a fine",
+   "src": "ui"
+  },
+  "ui.94548": {
+   "ar": "سماح مجاني حتى ٥٪ فوق الحد — دون غرامة",
+   "en": "A free allowance up to 5% above the limit — without a fine",
+   "src": "ui"
+  },
+  "ui.94549": {
+   "ar": "شامل الضريبة — رقم واحد لكل الطرق والمحافظات",
+   "en": "Tax included — one figure for all roads and governorates",
+   "src": "ui"
+  },
+  "ui.94550": {
+   "ar": "فوق هذا السماح ممنوع (لا غرامة)",
+   "en": "Above this allowance it is forbidden (no fine)",
+   "src": "ui"
+  },
+  "ui.94551": {
+   "ar": "معلَّق فردة: زيادة مسموحة ٤ أطنان",
+   "en": "One tyre suspended: an allowed increase of 4 tons",
+   "src": "ui"
+  },
+  "ui.94552": {
+   "ar": "معلَّق جوز: زيادة مسموحة ٦ أطنان",
+   "en": "Two tyres suspended: an allowed increase of 6 tons",
+   "src": "ui"
+  },
+  "ui.94553": {
+   "ar": "حد افتراضي من الإعدادات",
+   "en": "A default limit from the settings",
+   "src": "ui"
+  },
+  "ui.94554": {
+   "ar": "مسموح",
+   "en": "Allowed",
+   "src": "ui"
+  },
+  "ui.94555": {
+   "ar": "زيادة لحد",
+   "en": "An increase up to",
+   "src": "ui"
+  },
+  "ui.94556": {
+   "ar": "مسموح بدون غرامة",
+   "en": "Allowed without a fine",
+   "src": "ui"
+  },
+  "ui.94557": {
+   "ar": "زيادة من",
+   "en": "An increase of",
+   "src": "ui"
+  },
+  "ui.94558": {
+   "ar": "مسموح بغرامة",
+   "en": "Allowed with a fine",
+   "src": "ui"
+  },
+  "ui.94559": {
+   "ar": "زيادة فوق",
+   "en": "An increase above",
+   "src": "ui"
+  },
+  "ui.94560": {
+   "ar": "ممنوع — مخالفة قانون المرور + منع من الكباري",
+   "en": "Forbidden — a traffic law violation + a ban from the bridges",
+   "src": "ui"
+  },
+  "ui.94561": {
+   "ar": "لا يوجد وزن فارغ للشاحنة — وبدونه لا نعرف الحمولة المسموحة. سجّل الوزن الفارغ.",
+   "en": "There is no empty weight for the truck — and without it we do not know the allowed load. Record the empty weight.",
+   "src": "ui"
+  },
+  "ui.94562": {
+   "ar": "مفيش مفتاح نسخة مفعّل — الأرشيف بيتشفر قبل ما يطلع من السيرفر",
+   "en": "No backup key is active — the archive is encrypted before it leaves the server",
+   "src": "ui"
+  },
+  "ui.94563": {
+   "ar": "مفيش أرشيف بعد",
+   "en": "No archive yet",
+   "src": "ui"
+  },
+  "ui.94564": {
+   "ar": "الأرشيف مسجّل ومش موجود على القرص",
+   "en": "The archive is recorded and not present on the disk",
+   "src": "ui"
+  },
+  "ui.94565": {
+   "ar": "طلب كود تأكيد عملية نسخ احتياطي",
+   "en": "A request for a backup operation confirmation code",
+   "src": "ui"
+  },
+  "ui.94566": {
+   "ar": "السوبر أدمن واحد فقط: «${cur[0]}» معلّم بالفعل، ومفيش إنشاء حساب مالك تاني",
+   "en": "Only one super admin: «${cur[0]}» is already marked, and no second owner account is created",
+   "src": "ui"
+  },
+  "ui.94567": {
+   "ar": "المجموعة فيها ${n} ملف. انقلهم أو احذفهم الأول",
+   "en": "The folder has ${n} files. Move or delete them first",
+   "src": "ui"
+  },
+  "ui.94568": {
+   "ar": "تنزيل على جهازك",
+   "en": "A download to your device",
+   "src": "ui"
+  },
+  "ui.94569": {
+   "ar": "مجلد محمي على السيرفر",
+   "en": "A protected folder on the server",
+   "src": "ui"
+  },
+  "ui.94570": {
+   "ar": "SFTP / تخزين Hostinger منفصل (مجهز، مقفول لحد ما يتجمع الدخول بالخزنة)",
+   "en": "SFTP / a separate Hostinger storage (prepared, locked until the sign-in is gathered with the vault)",
+   "src": "ui"
+  },
+  "ui.94571": {
+   "ar": "Google Drive (مجهز، مقفول)",
+   "en": "Google Drive (prepared, locked)",
+   "src": "ui"
+  },
+  "ui.94572": {
+   "ar": "نسخة مطابقة موجودة بالفعل: ${dup.name} (${cairoT(dup.at)} بتوقيت القاهرة)",
+   "en": "An identical copy already exists: ${dup.name} (${cairoT(dup.at)} Cairo time)",
+   "src": "ui"
+  },
+  "ui.94573": {
+   "ar": "النظام الداخلي (dashboard.diziel.app)",
+   "en": "The internal system (dashboard.diziel.app)",
+   "src": "ui"
+  },
+  "ui.94574": {
+   "ar": "صفحة الهبوط (diziel.app)",
+   "en": "The landing page (diziel.app)",
+   "src": "ui"
+  },
+  "ui.94575": {
+   "ar": "معاينة فقط: لم يُكتب أي شيء. والنسخة دون كلمات مرور المستخدمين وTOTP وSMTP.",
+   "en": "Preview only: nothing was written. And the copy is without the users' passwords and TOTP and SMTP.",
+   "src": "ui"
+  },
+  "ui.94576": {
+   "ar": "الجدول ${t} محمي ومينفعش يتسترجع (المستخدمين والإعدادات والجلسات وسجلات التدقيق والنسخ)",
+   "en": "The table ${t} is protected and cannot be restored (users, settings, sessions, audit logs and backups)",
+   "src": "ui"
+  },
+  "ui.94577": {
+   "ar": "الجدول ${t} مش موجود في النسخة",
+   "en": "The table ${t} is not in the copy",
+   "src": "ui"
+  },
+  "ui.94578": {
+   "ar": "الجدول ${t} مش موجود في النظام الحالي",
+   "en": "The table ${t} is not in the current system",
+   "src": "ui"
+  },
+  "ui.94579": {
+   "ar": "الجدول ${t}: مفيش أعمدة مشتركة",
+   "en": "The table ${t}: no shared columns",
+   "src": "ui"
+  },
+  "ui.94580": {
+   "ar": "الكشف غير موجود",
+   "en": "The statement does not exist",
+   "src": "ui"
+  },
+  "ui.94581": {
+   "ar": "اختار الحساب البنكي",
+   "en": "Choose the bank account",
+   "src": "ui"
+  },
+  "ui.94582": {
+   "ar": "الكشف مفيهوش سطور",
+   "en": "The statement has no lines",
+   "src": "ui"
+  },
+  "ui.94583": {
+   "ar": "السطر غير موجود",
+   "en": "The line does not exist",
+   "src": "ui"
+  },
+  "ui.94584": {
+   "ar": "السطر متسوّى بقيد — اعكس القيد الأول",
+   "en": "The line is settled by an entry — reverse the entry first",
+   "src": "ui"
+  },
+  "ui.94585": {
+   "ar": "السطر متسوّى بالفعل",
+   "en": "The line is already settled",
+   "src": "ui"
+  },
+  "ui.94586": {
+   "ar": "السطر مفيهوش مبلغ",
+   "en": "The line has no amount",
+   "src": "ui"
+  },
+  "ui.94587": {
+   "ar": "اكتب رقم الحساب في الفلتر (account) — الكشوف بتتعرض لحساب واحد في المرة.",
+   "en": "Type the account number in the filter (account) — statements show one account at a time.",
+   "src": "ui"
+  },
+  "ui.94588": {
+   "ar": "تحصيل فاتورة",
+   "en": "Invoice collection",
+   "src": "ui"
+  },
+  "ui.94589": {
+   "ar": "قيد يدوي —",
+   "en": "A manual entry —",
+   "src": "ui"
+  },
+  "ui.94590": {
+   "ar": "الشهر غير صحيح",
+   "en": "The month is not correct",
+   "src": "ui"
+  },
+  "ui.94591": {
+   "ar": "لا يوجد كشف بنكي للشهر على حساب",
+   "en": "There is no bank statement for the month on an account",
+   "src": "ui"
+  },
+  "ui.94592": {
+   "ar": "طلب تأكيد عملية نسخ احتياطي",
+   "en": "A request for a backup operation confirmation",
+   "src": "ui"
+  },
+  "ui.94593": {
+   "ar": "اكتب سبب النسخة الجديدة (٥ أحرف على الأقل) — يُسجَّل في سجل إصدارات البوليصة",
+   "en": "Type the reason for the new version (at least 5 letters) — it is recorded in the waybill versions log",
+   "src": "ui"
+  },
+  "ui.94594": {
+   "ar": "اسم الموقّع مطلوب",
+   "en": "The signer's name is required",
+   "src": "ui"
+  },
+  "ui.94595": {
+   "ar": "الدور غلط — المسموح: شاحن، سائق، مستلم، مندوب",
+   "en": "The role is wrong — allowed: shipper, driver, consignee, representative",
+   "src": "ui"
+  },
+  "ui.94596": {
+   "ar": "الأصل · أبيض · نسخة العميل (الشاحن)",
+   "en": "The original · white · the customer's copy (the shipper)",
+   "src": "ui"
+  },
+  "ui.94597": {
+   "ar": "أصفر · نسخة الجهة المشغّلة والسائق",
+   "en": "Yellow · the operator's and the driver's copy",
+   "src": "ui"
+  },
+  "ui.94598": {
+   "ar": "بترجع موقعة بإثبات التسليم",
+   "en": "Comes back signed with the proof of delivery",
+   "src": "ui"
+  },
+  "ui.94599": {
+   "ar": "وردي · نسخة المستلم",
+   "en": "Pink · the consignee's copy",
+   "src": "ui"
+  },
+  "ui.94600": {
+   "ar": "بتتفضل مع المستلم وقت الاستلام",
+   "en": "Is handed over with the consignee at collection",
+   "src": "ui"
+  },
+  "ui.94601": {
+   "ar": "مراجعة المحامي للبنود (المالك)",
+   "en": "The lawyer's review of the clauses (the owner)",
+   "src": "ui"
+  },
+  "ui.94602": {
+   "ar": "تسجيل السجل التجاري والرقم الضريبي في الإعدادات (مدير النظام)",
+   "en": "Registering the commercial register and the tax number in the settings (the system admin)",
+   "src": "ui"
+  },
+  "ui.94603": {
+   "ar": "رقم وثيقة تأمين الناقل مسجَّل على الشاحنة",
+   "en": "The carrier's insurance policy number is recorded on the truck",
+   "src": "ui"
+  },
+  "ui.94604": {
+   "ar": "وعاء الضريبة على العمولة (قاعدة المحاسب: ١٤٪ على الإجمالي أو على العمولة)",
+   "en": "The tax basis on the commission (the accountant's rule: 14% on the total or on the commission)",
+   "src": "ui"
+  },
+  "ui.94605": {
+   "ar": "اعتراض العميل على بوليصة",
+   "en": "The customer's objection to a waybill",
+   "src": "ui"
+  },
+  "ui.94606": {
+   "ar": "كود الحملة",
+   "en": "The campaign code",
+   "src": "ui"
+  },
+  "ui.94607": {
+   "ar": "المحتوى المنشور أو الملغي: الربط مايتغيرش بعد النشر",
+   "en": "The published or cancelled content: the link does not change after publishing",
+   "src": "ui"
+  },
+  "ui.94608": {
+   "ar": "نوع الشرط غير معروف",
+   "en": "The condition type is not known",
+   "src": "ui"
+  },
+  "ui.94609": {
+   "ar": "الحقل غير معروف",
+   "en": "The field is not known",
+   "src": "ui"
+  },
+  "ui.94610": {
+   "ar": "الحجز غير موجود",
+   "en": "The reservation does not exist",
+   "src": "ui"
+  },
+  "ui.94611": {
+   "ar": "تعديل شروط النقل والبوليصة (terms_edit)",
+   "en": "Editing the transport and waybill terms (terms_edit)",
+   "src": "ui"
+  },
+  "ui.94612": {
+   "ar": "حساب خاص بيك. ديزل ما بتشوفوش ومش داخل في دفاترها.",
+   "en": "An account of your own. Diziel does not see it and it is not part of its books.",
+   "src": "ui"
+  },
+  "ui.94613": {
+   "ar": "— المتاح:",
+   "en": "— available:",
+   "src": "ui"
+  },
+  "ui.94614": {
+   "ar": "تحصيل مستحقات عملاء (${pct}% من ${fmt(r)})",
+   "en": "Collecting customers' dues (${pct}% of ${fmt(r)})",
+   "src": "ui"
+  },
+  "ui.94615": {
+   "ar": "سداد مستحقات موردين",
+   "en": "Paying suppliers' dues",
+   "src": "ui"
+  },
+  "ui.94616": {
+   "ar": "مصروفات متكررة (متوسط ${bl.months_div || bl.window} شهر)",
+   "en": "Recurring expenses (the average of ${bl.months_div || bl.window} months)",
+   "src": "ui"
+  },
+  "ui.94617": {
+   "ar": "العقد مرفوض — لن يُسعّر.",
+   "en": "The contract is refused — it will not be priced.",
+   "src": "ui"
+  },
+  "ui.94618": {
+   "ar": "عقدك اتسعّر",
+   "en": "Your contract was priced",
+   "src": "ui"
+  },
+  "ui.94619": {
+   "ar": "عقدك اترفض",
+   "en": "Your contract was refused",
+   "src": "ui"
+  },
+  "ui.94620": {
+   "ar": "التسجيل فاضي",
+   "en": "The recording is empty",
+   "src": "ui"
+  },
+  "ui.94621": {
+   "ar": "التسجيل أطول من ١٢ ميجا — سجّل مقطع أقصر",
+   "en": "The recording is longer than 12 MB — record a shorter clip",
+   "src": "ui"
+  },
+  "ui.94622": {
+   "ar": "محتوى التسجيل لا يطابق نوعه",
+   "en": "The recording's content does not match its type",
+   "src": "ui"
+  },
+  "ui.94623": {
+   "ar": "اتقفلت المجموعة — انتهت النقلة، فلا رسائل جديدة",
+   "en": "The group is closed — the trip ended, so no new messages",
+   "src": "ui"
+  },
+  "ui.94624": {
+   "ar": "صورة في محادثة",
+   "en": "A photo in a conversation",
+   "src": "ui"
+  },
+  "ui.94625": {
+   "ar": "رسالة جديدة —",
+   "en": "A new message —",
+   "src": "ui"
+  },
+  "ui.94626": {
+   "ar": "المرفق كبير — الحد ١٢ ميجابايت",
+   "en": "The attachment is too big — the limit is 12 MB",
+   "src": "ui"
+  },
+  "ui.94627": {
+   "ar": "نوع المرفق غير معروف",
+   "en": "The attachment type is not known",
+   "src": "ui"
+  },
+  "ui.94628": {
+   "ar": "الاحداثيات غير صحيحة",
+   "en": "The coordinates are not correct",
+   "src": "ui"
+  },
+  "ui.94629": {
+   "ar": "في محادثة",
+   "en": "in a conversation",
+   "src": "ui"
+  },
+  "ui.94630": {
+   "ar": "المكالمة بتفتح بعد قبول الطلب بس",
+   "en": "The call opens only after the request is accepted",
+   "src": "ui"
+  },
+  "ui.94631": {
+   "ar": "فيه مكالمة شغالة على الرحلة دي — اقفلها الأول",
+   "en": "There is a running call on this trip — close it first",
+   "src": "ui"
+  },
+  "ui.94632": {
+   "ar": "اللي بترن عليه مش طرف في الرحلة دي",
+   "en": "The one you are calling is not a party in this trip",
+   "src": "ui"
+  },
+  "ui.94633": {
+   "ar": "حدد مين بترن عليه",
+   "en": "Choose who you are calling",
    "src": "ui"
   }
  }
