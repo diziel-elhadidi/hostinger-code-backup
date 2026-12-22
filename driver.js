@@ -289,7 +289,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         NT.safe(() => {
           const ids = new Set(NT.staffExact(['ops_mgr', 'admin']));
           for (const pc of [o.client, o.supplier, o._o1, o._o2].filter(Boolean)) for (const usr of D.db.prepare("SELECT id FROM users WHERE role='portal' AND active=1 AND party=?").all(pc)) ids.add(usr.id);
-          NT.notify([...ids], { title: 'تم تسليم البوليصة للعميل', title_en: 'Bill of lading delivered to the client', body: `السائق أكّد تسليم أصل البوليصة للرحلة ${o.code}.`, body_en: `The driver confirmed handing the original bill of lading to the client for trip ${o.code}.`, tag: 'wb-' + o.code });
+          NT.notify([...ids], { title: 'تم تسليم البوليصة للعميل', title_en: 'Bill of lading delivered to the client', body: `السائق أكّد تسليم أصل البوليصة للرحلة ${o.code}.`, body_en: `The driver confirmed handing the original bill of lading to the client for trip ${o.code}.`, tag: 'wb-' + o.code , type: 'doc'});
         });
       }
       return send(res, 200, { ok: true, waybill_status: st }), true;

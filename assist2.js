@@ -189,7 +189,7 @@ const ACTIONS = [
         else {
           const ids = idsOf(N);
           if (!ids || !ids.length) notifyErr = 'مفيش حساب مربوط بـ' + p.entity + ' ' + p.code + ' (اتفحص: owner1, owner2, supplier, agent)';
-          else { N.safe(() => N.notify(ids, { title: 'مستند مطلوب', title_en: 'Document requested', body: 'مطلوب منك: ' + p.kind + (p.note ? ' — ' + p.note : ''), body_en: 'Please provide: ' + p.kind, tag: 'docreq-a-' + id })); notified = ids.length; }
+          else { N.safe(() => N.notify(ids, { title: 'مستند مطلوب', title_en: 'Document requested', body: 'مطلوب منك: ' + p.kind + (p.note ? ' — ' + p.note : ''), body_en: 'Please provide: ' + p.kind, tag: 'docreq-a-' + id , type: 'doc', url: '/client/#/documents'})); notified = ids.length; }
         }
       } catch (e) { notifyErr = String((e && e.message) || e || 'فشل الإشعار').slice(0, 200); }
       if (notifyErr) { try { D().db.prepare('UPDATE assist_doc_requests SET notify_error=? WHERE id=?').run(notifyErr, id); } catch (e) { process.stderr.write('assist2 notify_error: ' + notifyErr + '\n'); } }

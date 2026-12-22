@@ -132,7 +132,7 @@ function assignAgent({ partyCode, truck, agentCode, bad, nf }) {
   if (cur) throw bad('فيه تعيين بانتظار تأكيد الوكيل بالفعل.');
   const id = D.db.prepare('INSERT INTO truck_agents(truck,agent,party,status,created_at) VALUES(?,?,?,?,?)').run(truck, ag.code, partyCode, 'pending', D.now()).lastInsertRowid;
   D.audit(partyCode, 'truck_agent_assign', 'trucks', truck, { agent: ag.code });
-  const NT = require('./notify'); NT.safe(() => { const ids = D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(ag.code).map(r => r.id); if (ids.length) NT.notify(ids, { title: 'طلب إدارة عربية', body: `مالك بيطلب منك إدارة العربية ${t.head_plate || truck}. ادخل وردّ.`, url: '/', tag: 'ta-' + id }); });
+  const NT = require('./notify'); NT.safe(() => { const ids = D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(ag.code).map(r => r.id); if (ids.length) NT.notify(ids, { title: 'طلب إدارة عربية', body: `مالك بيطلب منك إدارة العربية ${t.head_plate || truck}. ادخل وردّ.`, url: '/', tag: 'ta-' + id , type: 'trucks', url: '/agent/#/trucks'}); });
   return { id };
 }
 function decideAssign({ agentCode, id, action, bad, nf }) {
@@ -152,7 +152,7 @@ function decideAssign({ agentCode, id, action, bad, nf }) {
     }
   });
   D.audit(agentCode, 'truck_agent_' + action, 'trucks', r.truck, { party: r.party });
-  const NT = require('./notify'); NT.safe(() => { const ids = NT.party(r.party); if (ids.length) NT.notify(ids, { title: action === 'accept' ? 'الوكيل أكّد' : 'الوكيل رفض', body: `الوكيل ${action === 'accept' ? 'أكّد إدارة' : 'رفض إدارة'} العربية ${r.truck}.`, url: '/', tag: 'ta-' + r.id }); });
+  const NT = require('./notify'); NT.safe(() => { const ids = NT.party(r.party); if (ids.length) NT.notify(ids, { title: action === 'accept' ? 'الوكيل أكّد' : 'الوكيل رفض', body: `الوكيل ${action === 'accept' ? 'أكّد إدارة' : 'رفض إدارة'} العربية ${r.truck}.`, url: '/', tag: 'ta-' + r.id , type: 'trucks', url: '/client/#/trucks'}); });
   return { ok: true };
 }
 const trucksView = (rows, side) => rows.map(r => { const t = D.getRow('trucks', r.truck) || {}; const ag = D.db.prepare('SELECT name FROM agents WHERE code=?').get(r.agent); const pa = D.getRow('parties', r.party);
@@ -301,7 +301,7 @@ function requestChange({ partyCode, truck, toAgent, reason, bad, nf }) {
   if (D.db.prepare("SELECT 1 FROM agent_changes WHERE truck=? AND status IN ('pending_agent','agent_approved','agent_rejected')").get(truck)) throw bad('يوجد طلب تغيير مفتوح على هذه العربية بالفعل.');
   const id = D.db.prepare('INSERT INTO agent_changes(truck,party,from_agent,to_agent,reason,status,created_at) VALUES(?,?,?,?,?,?,?)').run(truck, partyCode, cur.agent, to, why, 'pending_agent', D.now()).lastInsertRowid;
   D.audit(partyCode, 'agent_change_request', 'trucks', truck, { from: cur.agent, to, reason: why });
-  const NT = require('./notify'); NT.safe(() => { const ids = D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(cur.agent).map(r => r.id); if (ids.length) NT.notify(ids, { title: 'طلب تغيير وكيل', body: `المالك طلب تغيير الوكيل على الشاحنة ${t.head_plate || truck}. ادخل ورد بسبب.`, url: '/', tag: 'ac-' + id }); });
+  const NT = require('./notify'); NT.safe(() => { const ids = D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(cur.agent).map(r => r.id); if (ids.length) NT.notify(ids, { title: 'طلب تغيير وكيل', body: `المالك طلب تغيير الوكيل على الشاحنة ${t.head_plate || truck}. ادخل ورد بسبب.`, url: '/', tag: 'ac-' + id , type: 'trucks', url: '/agent/#/trucks'}); });
   return { id };
 }
 function agentReply({ agentCode, id, action, reason, bad, nf }) {
@@ -339,7 +339,7 @@ function adminDecide({ by, id, action, reason, bad, nf }) {
   });
   D.audit(by, 'agent_change_admin_' + action, 'trucks', r.truck, { reason: why });
   notifyChange(r, action === 'approve' ? 'اتعتمد تغيير الوكيل' : 'اترفض تغيير الوكيل', why, false);
-  const NT = require('./notify'); NT.safe(() => { const ids = D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party IN (?,?)").all(r.from_agent, r.to_agent || '').map(x => x.id); if (ids.length) NT.notify(ids, { title: action === 'approve' ? 'اتعتمد تغيير الوكيل' : 'اترفض تغيير الوكيل', body: `${r.truck}: ${why}`, url: '/', tag: 'ac-' + r.id }); });
+  const NT = require('./notify'); NT.safe(() => { const ids = D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party IN (?,?)").all(r.from_agent, r.to_agent || '').map(x => x.id); if (ids.length) NT.notify(ids, { title: action === 'approve' ? 'اتعتمد تغيير الوكيل' : 'اترفض تغيير الوكيل', body: `${r.truck}: ${why}`, url: '/', tag: 'ac-' + r.id , type: 'trucks', url: '/agent/#/trucks'}); });
   return { ok: true };
 }
 const changesFor = (side, code) => D.db.prepare(side === 'admin' ? 'SELECT * FROM agent_changes ORDER BY id DESC LIMIT 300' : `SELECT * FROM agent_changes WHERE ${side === 'agent' ? 'from_agent' : 'party'}=? ORDER BY id DESC LIMIT 200`).all(...(side === 'admin' ? [] : [code])).map(r => changeView(r, side));
@@ -365,7 +365,7 @@ function truckRequestCreate({ agentCode, body, bad, nf }) {
   const open = D.db.prepare("SELECT COUNT(*) n FROM agent_truck_requests WHERE agent=? AND status='pending'").get(agentCode).n; if (open >= 20) throw bad('عندك طلبات عربيات كتير مستنية. استنى رد الملّاك.');
   const id = Number(D.db.prepare('INSERT INTO agent_truck_requests(agent,party,data,status,created_at) VALUES(?,?,?,?,?)').run(agentCode, party.code, JSON.stringify(data), 'pending', D.now()).lastInsertRowid);
   D.audit(agentCode, 'agent_truck_request', 'agent_truck_requests', String(id), { party: party.code, plate: data.head_plate });
-  const NT = require('./notify'); NT.safe(() => { const ids = NT.party(party.code); if (ids.length) NT.notify(ids, { title: 'وكيلك اقترح عربية', body: 'اقترح تسجيل العربية ' + data.head_plate + ' باسمك. ادخل ووافق أو ارفض.', url: '/', tag: 'atr-' + id }); });
+  const NT = require('./notify'); NT.safe(() => { const ids = NT.party(party.code); if (ids.length) NT.notify(ids, { title: 'وكيلك اقترح عربية', body: 'اقترح تسجيل العربية ' + data.head_plate + ' باسمك. ادخل ووافق أو ارفض.', url: '/', tag: 'atr-' + id , type: 'trucks', url: '/client/#/trucks'}); });
   return { id };
 }
 const truckRequestView = (r, side) => { const d = JSON.parse(r.data || '{}'); const ag = D.db.prepare('SELECT name FROM agents WHERE code=?').get(r.agent); const pa = D.getRow('parties', r.party); return { id: r.id, status: r.status, plate: d.head_plate || '', type: d.type || '', data: d, truck: r.truck || null, reason: r.reason || '', other_name: side === 'agent' ? (pa ? pa.name : '') : (ag ? ag.name : ''), created_at: r.created_at, decided_at: r.decided_at || null, can_cancel: side === 'agent' && r.status === 'pending', can_decide: side === 'owner' && r.status === 'pending' }; };
