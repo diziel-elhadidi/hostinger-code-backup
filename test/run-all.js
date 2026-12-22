@@ -69,7 +69,7 @@ let GATE_SHA = 'unknown'; try { GATE_SHA = require('node:child_process').execSyn
 console.log('TEMPLATE tables=' + tpl.tables + ' reused=' + !!tpl.reused + (tpl.purged ? ' purged_rows=' + (tpl.purged.cleared_rows || 0) + ' cleared_tables=' + (tpl.purged.cleared_tables || 0) : ''));
 console.log('GATE_SHA=' + GATE_SHA + ' HARNESS_SHA=' + GATE_SHA + ' CODE_SHA=' + (function(){ try { return require('node:child_process').execSync('git rev-parse --short=10 HEAD', { cwd: path.resolve(dir, '..') }).toString().trim(); } catch (e) { return 'unknown'; } })() + (process.env.RUN_FILES ? ' RUN_FILES=' + files.length : '') );
 
-let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = []; const contraRows = [];
+let bad = 0, checks = 0, skipped = 0, okFiles = 0, timeouts = 0; const rows = []; const contraRows = [];
 
 // 2026-12-22 (أمر main — عيب العدّ الخامس): سطر الملخص بيكتب «✗» حتى لما الفشل صفر
 //   '\n' + (fail ? 'FAILED' : 'OK') + ' — ✓' + pass + ' ✗' + fail
@@ -143,7 +143,9 @@ for (const f of files) {
   seed.seedDrill(dd, tpl.template);
   started++; currentFile = f;
   console.log('PROGRESS ' + started + '/' + files.length + ' ' + f);
-  const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd }) });
+  // 2026-12-22 (أمر main): 180 ثانية مش كفاية لـregression.test.js (2:17+ وبيعمل --check لكل ملف)
+  const FILE_TIMEOUT = (f === 'regression.test.js') ? 600000 : Number(process.env.FILE_TIMEOUT_MS || 180000);
+  const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: FILE_TIMEOUT, env: Object.assign({}, process.env, { DATA_DIR: dd }) });
   try { fs.rmSync(dd, { recursive: true, force: true }); created.delete(dd); } catch (e) { console.error('run-all teardown: فشل مسح ' + dd + ' — ' + (e && e.message)); }
   const out = (r.stdout || '') + (r.stderr || '');
   if (process.env.FULL_LOG) { try { fs.appendFileSync(process.env.FULL_LOG, '\n===== FILE ' + f + ' rc=' + r.status + ' =====\n' + out); } catch (e) {} }
@@ -155,11 +157,14 @@ for (const f of files) {
   // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
   // أي كود تاني (ومش 0/1) = CRASHED — انهيار مش تخطّي، وبيتحسب فشل. إشارة قتل/تايم أوت كمان CRASHED.
   const saidSkip = /^\s*SKIP/m.test(out);
-  const status = r.status === 0 ? 'OK'
+  const timedOut = (r.status === null && r.signal);
+  const status = timedOut ? 'TIMEOUT'
+    : r.status === 0 ? 'OK'
     : r.status === 1 ? 'FAIL'
     : (r.status === 2 && saidSkip) ? 'SKIP'
     : 'CRASH';
-  if (status === 'SKIP') skipped++;
+  if (status === 'TIMEOUT') { timeouts++; bad++; }   // 2026-12-22 (أمر main): التايم أوت فشل في حكم البوابة
+  else if (status === 'SKIP') skipped++;
   else if (status === 'OK') okFiles++;
   else { bad++; if (status === 'CRASH') crashed++; }
   rows.push(`${status.padEnd(5)} ${f.padEnd(34)} ✓${pass} ✗${fail}`);
