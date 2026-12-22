@@ -9708,7 +9708,7 @@ async function pageDocs(root) {
       const x = cache[d.slug];
       meta.replaceChildren(h('span', {}, d.title + ' · ' + Math.round((x.md || '').length / 1024) + ' ك.ب · آخر تحديث ' + (x.mtime ? fmtDate(x.mtime) : '—')), h('a', { href: '/api/docs/' + encodeURIComponent(d.slug) + '?dl=1', style: 'margin-inline-start:10px' }, 'تنزيل الملف'));
       const box = h('div', { class: 'panel', dir: 'rtl', style: 'padding:18px 20px;line-height:1.9' });
-      box.innerHTML = mdToHtml(x.md || '');
+      box.innerHTML = dzSafeHtml(mdToHtml(x.md || ''));   // UJ-XSS-01: مستندات جاية من الداتابيز
       body.replaceChildren(h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px' }, meta), box);
     } catch (e) { body.replaceChildren(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr(e.message)))); }
   };
@@ -12867,6 +12867,7 @@ async function googleButton(el, clientId, kindFn, errEl) {
   el.querySelectorAll('.dz-gbtn').forEach((n) => n.remove());
   const gw = Math.max(200, Math.min(320, el.clientWidth || 300));
   const gReal = h('div', { class: 'dz-gbtn-real', style: 'position:absolute;inset:0;z-index:2;opacity:.01;overflow:hidden;display:flex;align-items:center;justify-content:center;transform:scaleY(1.12);cursor:pointer' });
+  // SAFE: SVG أيقونة ثابتة مكتوبة في الكود (مفيش أي قيمة من الداتابيز)
   const gIcon = (() => { const sp = document.createElement('span'); sp.setAttribute('aria-hidden', 'true'); sp.style.cssText = 'display:inline-flex;width:18px;height:18px;flex:0 0 18px'; sp.innerHTML = '<svg width=\"18\" height=\"18\" viewBox=\"0 0 48 48\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"#EA4335\" d=\"M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z\"/><path fill=\"#4285F4\" d=\"M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z\"/><path fill=\"#FBBC05\" d=\"M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z\"/><path fill=\"#34A853\" d=\"M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z\"/></svg>'; return sp; })();
   const gFace = h('div', { class: 'dz-gbtn-face', 'aria-hidden': 'true', style: 'position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f2a44;border:1px solid #dadce0;border-radius:10px;font-weight:700;font-size:15px;pointer-events:none' }, gIcon, h('span', {}, kindFn ? 'إنشاء حساب بجوجل' : 'الدخول بجوجل'));
   const gWrap = h('div', { class: 'dz-gbtn', style: 'position:relative;width:' + gw + 'px;max-width:100%;height:44px;min-height:44px;margin:0 auto', role: 'group', 'aria-label': kindFn ? 'إنشاء حساب بجوجل' : 'الدخول بجوجل' }, gFace, gReal);
@@ -14018,7 +14019,29 @@ function dz2faSoft(node) {
   } catch (e) {}
 }
 function mount(node, top) { document.body.classList.add('brand', 'lx'); themeApply(); hideSplash(); dz2faSoft(node); $('#app').replaceChildren(node); sideApply(); if (top) window.scrollTo(0, 0); }
-function svgEl(markup) { const d = document.createElement('div'); d.innerHTML = markup; return d.firstElementChild; }   // رسومات ثابتة فقط
+// UJ-XSS-01: أي HTML جاي من الداتابيز/السيرفر بيمر من هنا قبل ما يتحقن — بيشيل script/iframe/foreignObject
+// وكل معالجات الأحداث (on*) وjavascript: — والباقي (svg/path/rect/text) بيفضل زي ما هو.
+function dzSafeHtml(markup, allowTags) {
+  const ALLOW = new Set(allowTags || ['svg', 'g', 'path', 'rect', 'circle', 'line', 'polyline', 'polygon', 'text', 'tspan', 'defs', 'use', 'title', 'br', 'b', 'i', 'em', 'strong', 'p', 'ul', 'ol', 'li', 'pre', 'code', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'h1', 'h2', 'h3', 'h4', 'span', 'div', 'a']);
+  try {
+    const doc = new DOMParser().parseFromString('<div id="dzroot">' + String(markup || '') + '</div>', 'text/html');
+    const root = doc.getElementById('dzroot'); if (!root) return '';
+    const walk = (el) => {
+      for (const child of [...el.children]) {
+        const tag = String(child.tagName || '').toLowerCase();
+        if (!ALLOW.has(tag)) { child.remove(); continue; }
+        for (const at of [...child.attributes]) {
+          const n = String(at.name || '').toLowerCase(), v = String(at.value || '');
+          if (n.startsWith('on') || /^(href|src|xlink:href)$/.test(n) && /^\s*javascript:/i.test(v)) child.removeAttribute(at.name);
+        }
+        walk(child);
+      }
+    };
+    walk(root);
+    return root.innerHTML;
+  } catch (e) { return ''; }
+}
+function svgEl(markup) { const d = document.createElement('div'); d.innerHTML = dzSafeHtml(markup, ['svg','g','path','rect','circle','line','polyline','polygon','text','tspan','defs','use','title']); return d.firstElementChild; }   // UJ-XSS-01: رسومات ثابتة، وبرضه بتتنضف قبل الحقن
 const truckSvg = (w) => svgEl(`<svg viewBox="0 0 420 130" width="${+w}" aria-hidden="true"><rect x="118" y="8" width="296" height="84" rx="6" fill="#f2f4f8"/><path d="M118 22h-58a12 12 0 0 0-11 7L30 66H16a10 10 0 0 0-10 10v16h112z" fill="#4AB3CB"/><path d="M64 31h40v31H44z" fill="#0B2240"/><rect x="6" y="92" width="408" height="9" rx="3" fill="#05090f" opacity=".55"/><g fill="#05090f"><circle cx="58" cy="104" r="19"/><circle cx="292" cy="104" r="19"/><circle cx="338" cy="104" r="19"/><circle cx="384" cy="104" r="19"/></g><g fill="#cfd6e2"><circle cx="58" cy="104" r="7"/><circle cx="292" cy="104" r="7"/><circle cx="338" cy="104" r="7"/><circle cx="384" cy="104" r="7"/></g></svg>`);
 Object.assign(IC, { doc: ['M6 2h8l4 4v16H6z', 'M14 2v4h4', 'M9 13h6', 'M9 17h6'], req: ['M3 7h11v9H3z', 'M14 10h4l3 3v3h-7z', 'M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'], list: ['M3 6h18v4H3z', 'M3 14h18v4H3z', 'M7 8h.01', 'M7 16h.01'], acct: ['M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z', 'M9 8h6', 'M9 12h6'],
   wheel: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M3.5 11c5-2.5 12-2.5 17 0', 'M10.5 14.5 8 20', 'M13.5 14.5 16 20', 'M12 14.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'], user: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21a8 8 0 0 1 16 0'], phone: ['M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z'], app: ['M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z', 'M11 18h2'] });
@@ -14298,6 +14321,7 @@ function tripCard() {
 // شاحنة صغيرة بتعدّي على خطوات "كيف نعمل" بالترتيب (كمبيوتر)
 function stepsRoad(list) {
   const NS = 'http://www.w3.org/2000/svg'; const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 1000 60'); s.setAttribute('class', 'lx-road'); s.setAttribute('aria-hidden', 'true');
+  // SAFE: رسم مسار ثابت (SVG مكتوب في الكود)
   s.innerHTML = '<line x1="125" y1="30" x2="875" y2="30" class="lane"/><g class="t"><rect x="-16" y="-8" width="22" height="14" rx="2" fill="#F4F7F8"/><path d="M-16 -8h-7l-5 6v8h12z" fill="#4AB3CB"/><circle cx="-20" cy="8" r="3" fill="#071833"/><circle cx="2" cy="8" r="3" fill="#071833"/></g>';
   const tk = s.querySelector('.t'), rtl = document.documentElement.dir !== 'ltr', xs = [875, 625, 375, 125];
   const set = (x) => { const px = rtl ? 875 - x * 750 : 125 + x * 750; tk.setAttribute('transform', `translate(${px},28)${rtl ? '' : ' scale(-1,1)'}`); [...list.children].forEach((l, i) => l.classList.toggle('on', rtl ? px <= xs[i] + 20 : px >= 1000 - xs[i] - 20)); };
@@ -17819,7 +17843,7 @@ async function pageSecrets(main) {
             const r = await dzSecCall('gate/enroll', 'POST', {});
             if (!r.ok) throw new Error(r.body.error || 'تعذر بدء التسجيل');
             const qrBox = h('div', { style: 'background:#fff;padding:10px;border-radius:8px;display:inline-block' });
-            try { qrBox.innerHTML = String(r.body.qr || ''); } catch (e) {}
+            try { qrBox.innerHTML = dzSafeHtml(r.body.qr, ['svg', 'path', 'rect', 'g', 'title']); } catch (e) {}   // UJ-XSS-01: تنظيف قبل الحقن
             const sec = h('code', { class: 'dz-gen', dir: 'ltr', style: 'display:block;padding:8px;background:#eef4f6;border-radius:6px;font-size:15px;letter-spacing:1px' }, String(r.body.secret || ''));
             const code = h('input', { inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: 'الكود المكوّن من ٦ أرقام', maxlength: '6', style: 'max-width:220px' });
             const er = h('div', { class: 'err' });
