@@ -70,7 +70,12 @@ let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = []; const contra
 function failMarkers(out) {
   let n = 0, xstyle = 0;
   for (const raw of String(out).split('\n')) {
-    if (/^\s*(OK|FAILED)\s*—/.test(raw)) continue;
+    // 2026-12-22 (فجوة اتكشفت في uj-exp-01-3): سطر ملخص بيقول فشل + خروج ٠ = متناقض، مش يتستثنى.
+    const summ = raw.match(/(\d+)\s*✗/) || raw.match(/✗\s*(\d+)/);
+    if (/^\s*(OK|FAILED)\s*—/.test(raw) || /النتيجة|passed/.test(raw)) {
+      if (summ && Number(summ[1]) > 0) n++;
+      continue;
+    }
     if (/^\s*(✓|ok\b)/.test(raw)) continue;
     let b = raw.replace(/[✗x]\s*0(?![0-9])/g, '').replace(/\b0\s*✗/g, '');
     if (b.includes('✗')) n++;
