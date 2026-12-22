@@ -19,6 +19,14 @@ htguard() {   # صلاحية .htaccess لازم 644
 }
 cd "$TREE" || exit 2
 htguard   # قبل أي إقلاع
+# 2026-12-22 (main): مصدر النشر الرسمي فرع prod بس. أي نشر من غيره يترفض.
+RELREF=${DEPLOY_SOURCE_BRANCH:-prod}
+if ! git rev-parse --verify --quiet "$RELREF" >/dev/null; then
+  echo "DEPLOY_REFUSED_NO_BRANCH $RELREF — اعمل fetch للفرع الرسمي الأول: git fetch <repo> $RELREF:$RELREF"; echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_NO_$RELREF | base=$BASE" >> "$LOG"; exit 1
+fi
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse "$RELREF")" ]; then
+  echo "DEPLOY_REFUSED_SOURCE HEAD=$(git rev-parse --short HEAD) != $RELREF=$(git rev-parse --short "$RELREF")"; echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_NOT_$RELREF | base=$BASE" >> "$LOG"; exit 1
+fi
 TARGET=$(git rev-parse --short HEAD)
 # 2026-12-20 (main): DEPLOY_OK لوحده مش دليل. لو آخر سطر مسجّل لنفس الكوميت ROLLED_BACK، النشرة مرفوضة
 # حتى لو health=200 — ده اللي خلّى ce8a311 يتقال عليها منشورة وهي مرجوعة.
