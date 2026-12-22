@@ -64,7 +64,12 @@ if (!tpl.template) {
   process.exit(1);
 }
 console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد) ') + 'tables=' + tpl.tables + (tpl.source ? ' from=' + path.basename(tpl.source) : '') + (tpl.scrubbed && tpl.scrubbed.cols !== undefined ? ' masked_cols=' + tpl.scrubbed.cols + ' masked_rows=' + tpl.scrubbed.rows : ''));
-if (!(tpl.tables >= 500)) { console.error('FAIL: القالب ' + tpl.tables + ' جدول — أقل من 500، الران ده مش دليل.'); process.exit(1); }
+// 2026-12-22 (أمر main): قالب تالف = ران مرفوض، مش ران فاشل.
+const _tplSize = (function () { try { return fs.statSync(tpl.template).size; } catch (e) { return 0; } })();
+if (!(tpl.tables >= 543) || !(_tplSize >= 1048576)) {
+  console.error('FAIL: القالب تالف — tables=' + tpl.tables + ' size=' + _tplSize + ' (الحد: 543 جدول و1MB). الران مرفوض مش فاشل.');
+  process.exit(1);
+}
 let GATE_SHA = 'unknown'; try { GATE_SHA = require('node:child_process').execSync('git rev-parse HEAD', { cwd: path.resolve(dir, '..') }).toString().trim().slice(0, 12); } catch (e) {}
 console.log('TEMPLATE tables=' + tpl.tables + ' reused=' + !!tpl.reused + (tpl.purged ? ' purged_rows=' + (tpl.purged.cleared_rows || 0) + ' cleared_tables=' + (tpl.purged.cleared_tables || 0) : ''));
 console.log('GATE_SHA=' + GATE_SHA + ' HARNESS_SHA=' + GATE_SHA + ' CODE_SHA=' + (function(){ try { return require('node:child_process').execSync('git rev-parse --short=10 HEAD', { cwd: path.resolve(dir, '..') }).toString().trim(); } catch (e) { return 'unknown'; } })() + (process.env.RUN_FILES ? ' RUN_FILES=' + files.length : '') );
