@@ -1008,6 +1008,10 @@ function prepare(e, input, u, existing, opts = {}) {
       if (isCl && full.party !== f.client) throw bad(`أمر الشغل ${f.code} يخص العميل ${f.client}`);
       if (!isCl && !full.operation && !comp.R.operations.some(o => o.offer === f.code && [o.supplier, o._o1, o._o2, o.broker].includes(full.party))) throw bad(`الطرف ${full.party} ليس على أي نقلة في أمر الشغل ${f.code}. أضف السيارة أولًا، ثم سجّل الدفعة.`);
       if (!existing && !full.operation && isCl && !full.currency && f.currency !== M.BASE_CUR) out.currency = full.currency = f.currency; }
+    // ٢٢ ديسمبر ٢٠٢٦: البلوك اللي كان هنا (بند ٥ — حجب العروض عن عميل متأخر) اتشال.
+    // كان بينادي `collect.blockReason` — دالة مش موجودة أصلًا — جوه try/catch بيرجّع {blocked:false}،
+    // يعني كان ميت من يوم ما اتكتب. وقرار محمد: مفيش حجب ائتمان خالص. مسجل في جرد الأخطاء
+    // الصامتة كبند، ومش بيتصلح ولا بيتشغّل.
     // 2026-12-19 (قرار محمد، بند ٢): منع صرف مستحقات المورد قبل إثبات التسليم — على مسار الدفتر نفسه كمان، مش التسوية بس
     if (full.type === 'سداد لمورد' && full.operation) {
       const _po = comp.maps.ops.get(full.operation);
@@ -1035,18 +1039,6 @@ function prepare(e, input, u, existing, opts = {}) {
           const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); D.audit(u.username, 'supplier_overpay_override', 'ledger', code, { operation: o.code, payable: o.sinv, paid_before: o.samt, amount: amt, reason: why.slice(0, 300) }); };
         } } }
   }
-  // 2026-12-19 (قرار محمد، بند ٥) — ٢٢ ديسمبر ٢٠٢٦: البلوك ده كان متحط جوه if (e === 'ledger') فماكانش بيوصل للعروض أصلًا: إيقاف أوتوماتيك للطلبات الجديدة عند تجاوز حد الائتمان أو التأخر — تجاوز المدير بسبب مسجل
-    if (e === 'offers' && full.client) {
-      // ٢٢ ديسمبر ٢٠٢٦: كان بينادي collect.blockReason — دالة مش موجودة (blockReason الوحيدة في dqtrig
-      // وبتاخد db، حاجة تانية خالص)، والـcatch كان بيرجّع {blocked:false} فالحاجز عمره ما اشتغل.
-      // الوقتي بينادي الحارس الوحيد اللي المنتج بيعرفه: collect.guard — بيحترم الوضع (off/warn/block)،
-      // والاستثناء بسبب مكتوب من المسؤول المالي، ويسجل التدقيق بنفسه.
-      try { require('./collect').guard(full.client, u, input); }
-      catch (_ge) {
-        if (_ge && _ge.code === 'SERVICE_STOP') { try { D.audit(u.username, 'credit_block', 'offers', '', { client: full.client, why: String(_ge.message || '').slice(0, 200) }); } catch (e2) {} throw bad(_ge.message); }
-        throw _ge;
-      }
-    }
   // قاعدة ٥ (قرار محمد): من كل تحصيل على نقلة، أول جزء بيتحجز لعمولة ديزل. الباقي هو المتاح لصاحب العربية.
   if (e === 'ledger' && String(out.type || '') === 'تحصيل من عميل' && out.operation) {
     const _op = String(out.operation); const _amt = Number(out.net) || 0; const _prevA = after;
