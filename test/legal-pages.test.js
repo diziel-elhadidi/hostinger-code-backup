@@ -27,7 +27,8 @@ ok(check(BAD_PLACEHOLDER).fail.some((x) => x.indexOf('__ADDR__') > 0), 'بيمس
 ok(check(BAD_PREP).fail.some((x) => x.indexOf('جاري التجهيز') > 0), 'بيمسك «جاري التجهيز للنشر»');
 ok(check(BAD_NO_DATE).fail.some((x) => x.indexOf('تاريخ آخر تحديث') > 0), 'بيمسك غياب تاريخ آخر تحديث');
 ok(check(BAD_NO_CONTACT).fail.some((x) => x.indexOf('طريقة تواصل') > 0), 'بيمسك غياب طريقة التواصل');
-ok(check(GOOD.replace('طلب حذف الحساب من هنا.', '')).warn.some((x) => x.indexOf('حذف الحساب') > 0), 'بيحذّر لو مفيش بند حذف الحساب');
+ok(check(GOOD.replace('طلب حذف الحساب من هنا.', '')).fail.some((x) => x.indexOf('حذف الحساب') > 0), 'بيفشل لو مفيش بند/رابط حذف الحساب (متطلب جوجل بلاي)');
+ok(check('<html><p>آخر تحديث: ٢١ ديسمبر ٢٠٢٦ — الإصدار ١.١</p><p>info@diziel.app · طلب حذف الحساب</p></html>').fail.some((x) => x.indexOf('مش ظاهر') > 0), 'بيفشل لو اسم الشركة القانوني مش مكتوب');
 
 const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/check-legal-pages.js'), '--local'], { encoding: 'utf8' });
 ok(r.status === 0, 'الفحص المحلي على صفحات الريبو نجح (exit 0)', (r.stdout || '').split('\n').filter((l) => l.indexOf('FAIL') > 0).join(' | '));
