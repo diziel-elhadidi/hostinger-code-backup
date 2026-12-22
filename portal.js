@@ -27,6 +27,13 @@ function _notifyTyped(to, n, type) {
 }
 
 const ROLE = 'portal';
+// NO_PARTY (٢٢ ديسمبر ٢٠٢٦، أمر main): حساب بوابة بلا طرف مش «غير موجود».
+//   التسجيل بيعمل حساب active=1 من غير party (الربط بيجي مع الموافقة)، فكل مسار طرف
+//   كان بيرجع 404 «مش موجود» لحساب شغال. دلوقتي: 409 + كود NO_PARTY + رسالة تقول إنه مستني ربط.
+function noParty() {
+  const e = new Error('حسابك لسه مش مربوط بطرف (عميل أو مورد أو مالك)، والإدارة هي اللي بتربطه. مش عطل في حسابك ومش ناقص بيانات منك.');
+  e.status = 409; e.code = 'NO_PARTY'; return e;
+}
 
 // D24: موافقة العميل على التسوية — حقول مستقلة عن موافقة السيارة (client_ok)
 try {
@@ -1012,14 +1019,14 @@ async function route(ctx) {
       if (require('./transportplans').serve(p, method, { u, b: _pb, res, send, bad, nf, forbid, context })) return true; }
     // بند ٤١٤: طلبات تعديل العميل بعد التسعير/التعاقد (reqchange.js) — العميل ينشئ ويقرأ طلباته هو بس
     if (p[1] === 'request-changes' && !p[2]) {
-      const RC = require('./reqchange'); const xr = context(u); if (!xr) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const RC = require('./reqchange'); const xr = context(u); if (!xr) throw noParty();
       if (method === 'POST') return send(res, 200, { ok: true, row: RC.create(await readBody(req, 20000), xr.p.code, u) }), true;
       if (method === 'GET') { const qc = (req.url || '').match(/[?&]code=([^&]+)/); return send(res, 200, { rows: RC.rows({ party: xr.p.code, code: qc ? decodeURIComponent(qc[1]) : null }) }), true; }
     }
     // ---- WP-13: إقرار العميل على دفع العهدة (المسار الإلكتروني من التطبيق) ----
     if (p[1] === 'ops' && p[2] && p[3] === 'custody-ack') {
       if (method !== 'POST') throw nf('طريقة غير مدعومة');
-      const xc = context(u); if (!xc) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const xc = context(u); if (!xc) throw noParty();
       if (xc.kind !== 'client') throw forbid('إقرار العهدة من حساب العميل بس');
       const code = String(p[2]).trim().toUpperCase();
       const o = mineOps(xc.c, xc.p.code, xc.kind).find(r => r.code === code);
@@ -1034,7 +1041,7 @@ async function route(ctx) {
     // ---- موافقة/رفض المالك على رحلة شاحنته (قرار محمد 2026-12-07) ----
     if (p[1] === 'ops' && p[2] && p[3] === 'owner') {
       if (method !== 'POST') throw nf('طريقة غير مدعومة');
-      const xo = context(u); if (!xo) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const xo = context(u); if (!xo) throw noParty();
       if (xo.kind !== 'supplier' && xo.kind !== 'owner') throw forbid('موافقة المالك من حساب المورد أو المالك فقط');
       let bo = {}; try { bo = (await readBody(req, 4000)) || {}; } catch (e) { bo = {}; }
       // UJ-SEC-PARTYROLES (قرار محمد ٢١ ديسمبر ٢٠٢٦): بوابة الاعتماد الواحدة في opsaccept.approveAuthority —
@@ -1045,7 +1052,7 @@ async function route(ctx) {
     // ---- إسناد/تغيير العربية والسواق من المالك أو المورد (قرار محمد 2026-12-15: لازم مالك العربية يسند عربيته) ----
     if (p[1] === 'ops' && p[2] && p[3] === 'assign') {
       if (method !== 'POST') throw nf('طريقة غير مدعومة');
-      const xa = context(u); if (!xa) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const xa = context(u); if (!xa) throw noParty();
       if (xa.kind !== 'supplier' && xa.kind !== 'owner') throw forbid('الإسناد من حساب المورد أو المالك فقط');
       const ba = (await readBody(req, 4000)) || {};
       const o = mineOps(xa.c, xa.p.code, xa.kind).find(r => r.code === String(p[2]).trim());
@@ -1056,7 +1063,7 @@ async function route(ctx) {
     // ---- تسجيل تواصل العميل مع السائق (واتساب/اتصال) — بعد قبول السواق بس ----
     if (p[1] === 'contact' && p[2]) {
       if (method !== 'POST') throw nf('طريقة غير مدعومة');
-      const xc = context(u); if (!xc) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const xc = context(u); if (!xc) throw noParty();
       if (xc.kind !== 'client') throw forbid('التواصل مع السائق من حساب العميل فقط');
       const opCode = String(p[2]).trim();
       const op = (xc.c.R.operations || []).find(o => String(o.code) === opCode);
@@ -1077,7 +1084,7 @@ async function route(ctx) {
       return send(res, 200, { ok: true, at, channel: ch }), true;
     }
     if (p[1] === 'driver' && !p[2]) {   // p54h41: سجل سائق للمالك نفسه بنفس حساب البوابة (drivers.user_id)
-      const gx = context(u); if (!gx) throw nf('الطرف المرتبط بالحساب غير موجود'); const gk = gx.kind;
+      const gx = context(u); if (!gx) throw noParty(); const gk = gx.kind;
       if (gk !== 'supplier' && gk !== 'owner') throw forbid('وضع السائق لأصحاب الشاحنات فقط');
       if (!gx.perms.owner) throw forbid('وضع السائق لصاحب المؤسسة أو المفوَّض بصلاحية المالك.');
       const DOCS = ['رخصة قيادة', 'بطاقة / سجل تجاري', 'صورة'];
@@ -1100,7 +1107,7 @@ async function route(ctx) {
       }
     }
     if (p[1] === 'driver' && p[2] === 'docs' && method === 'POST') {   // رفع/استبدال مستند لسجل السائق من البوابة
-      const gx = context(u); if (!gx) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const gx = context(u); if (!gx) throw noParty();
       if (!gx.perms.owner && !gx.perms.fleet) throw forbid('رفع مستندات السائق محتاج صلاحية المالك أو الأسطول.');
       const DOCS = ['رخصة قيادة', 'بطاقة / سجل تجاري', 'صورة'];
       const row = D.db.prepare('SELECT * FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND user_id=?').get(u.id); if (!row) throw nf('لا يوجد سجل سائق مربوط بحسابك');
@@ -1113,7 +1120,7 @@ async function route(ctx) {
       D.bump(); return send(res, 200, { ok: true, id, replaced: prev ? prev.id : null }), true;
     }
     if (method === 'PUT' && p[1] === 'me' && !p[2]) {   // 2026-12-06 (تليجرام 67758968): العميل يعدل بياناته الشخصية
-      const mx = context(u); if (!mx) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const mx = context(u); if (!mx) throw noParty();
       const b = await readBody(req);
       const cl = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
       const name = cl(b.name, 80); if (name && name.length < 3) throw bad('اكتب الاسم كامل');
@@ -1143,7 +1150,7 @@ async function route(ctx) {
       return send(res, 200, { ok: true }), true;
     }
     if (method === 'GET' && p[1] === 'fuel' && p[2] === 'statement') {   // كشف وقود شهر لعربيات الطرف
-      const xf = context(u); if (!xf) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const xf = context(u); if (!xf) throw noParty();
       if (xf.kind !== 'supplier' && xf.kind !== 'owner') throw forbid('وحدة الوقود لحسابات الموردين والملاك.');
       const mo = String((url.searchParams && url.searchParams.get('month')) || xf.c.today.slice(0, 7));
       if (!/^[0-9]{4}-[0-9]{2}$/.test(mo)) throw bad('شهر غير صحيح');
@@ -1161,7 +1168,7 @@ async function route(ctx) {
       return send(res, 200, { ok: true, key: b.key, on }), true;
     }
     if (method === 'POST' && p[1] === 'account' && p[2] === 'delete') {   // 2026-12-15 (قرار main): مسار واحد للحذف — طلب في نفس الطابور، والحساب يبقى شغال حتى التنفيذ
-      const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const x = context(u); if (!x) throw noParty();
       if (!x.perms.owner) throw forbid('حذف الحساب لصاحب الحساب بس. كلّم الشخص المفوَّض في مؤسستك.');
       const b = await readBody(req);
       if (String(b.confirm || '').trim() !== 'حذف') throw bad('للتأكيد اكتب كلمة «حذف» في الخانة.');
@@ -1208,7 +1215,7 @@ async function route(ctx) {
     }
     // ---- complaint-photos-route: صورة من صور الشكوى — بتتقرا من صاحب البلاغ بس (GET، بره بلوك الكتابة) ----
     if ((method === 'GET' || method === 'HEAD') && p[1] === 'reports' && p[2] && p[3] === 'photo' && p[4]) {
-      const xr = context(u); if (!xr) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const xr = context(u); if (!xr) throw noParty();
       const inc = D.db.prepare('SELECT code FROM incidents WHERE code=? AND party=?').get(String(p[2]), xr.p.code);
       if (!inc) throw nf('الصورة غير موجودة');
       const att = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='incidents' AND ref_code=? AND kind='صورة'").get(+p[4], inc.code);
@@ -1217,7 +1224,7 @@ async function route(ctx) {
     }
     // 2026-12-14: مرفق طلب — بيتقرا من صاحب الطلب بس
     if ((method === 'GET' || method === 'HEAD') && p[1] === 'requests' && p[2] && p[3] === 'photo' && p[4]) {
-      const xa = context(u); if (!xa) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const xa = context(u); if (!xa) throw noParty();
       const fq = D.db.prepare('SELECT code FROM offers WHERE code=? AND client=?').get(String(p[2]), xa.p.code);
       if (!fq) throw nf('المرفق غير موجود');
       const att = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='offers' AND ref_code=? AND kind='مرفقات الطلب'").get(+p[4], fq.code);
@@ -1226,7 +1233,7 @@ async function route(ctx) {
     }
     // UJ-ORG-22 (٢٠ ديسمبر ٢٠٢٦): سجل تدقيق أفعال المحاسب والمراجع في لوحة الوكيل والمالك
     if (method === 'GET' && p[1] === 'org' && p[2] === 'audit' && !p[3]) {
-      const xa = context(u); if (!xa) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const xa = context(u); if (!xa) throw noParty();
       const ro = OT.accountRole(xa); if (ro !== 'agent' && ro !== 'owner') throw forbid('سجل التدقيق في لوحة الوكيل والمالك فقط');
       const pa = OT.permsForAccount(u, xa);
       if (pa.finance_read !== true && pa.accountant !== true && !xa.perms.owner) throw forbid('سجل التدقيق للمفوَّض والمحاسب والمراجع');
@@ -1234,7 +1241,7 @@ async function route(ctx) {
     }
     // D44-request-read: العميل يفتح طلبه هو فقط — وأي كود ليس له 403 + audit
     if (method === 'GET' && p[1] === 'requests' && p[2] && !p[3]) {
-      const xq = context(u); if (!xq) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const xq = context(u); if (!xq) throw noParty();
       if (!REQ_ACCT(xq)) throw forbid('فتح الطلبات من حساب العميل أو الوكيل أو المالك فقط');   // UJ-AGENT-12 / UJ-OWNER-14
       const rq = String(p[2]).trim();
       const f = (xq.c.R.offers || []).find(o => String(o.code || '').toUpperCase() === rq.toUpperCase());
@@ -1247,7 +1254,7 @@ async function route(ctx) {
     }
     // entry-permits-read: العميل يرى تصاريح الدخول التي على نقلاته هو فقط
     if (method === 'GET' && p[1] === 'entry-permits' && !p[2]) {
-      const xg = context(u); if (!xg) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const xg = context(u); if (!xg) throw noParty();
       if (xg.kind !== 'client') throw forbid('تصاريح الدخول من حساب العميل فقط');
       const EP = require('./entrypermits');
       const setC = new Set(mineOps(xg.c, xg.p.code, 'client').map((o) => String(o.code).toUpperCase()));
@@ -1337,7 +1344,7 @@ async function route(ctx) {
       }
 
     if (method === 'POST' || (method === 'PUT' && ((p[1] === 'team' && p[2]) || (p[1] === 'requests' && p[2] && !p[3])))) {
-      const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود'); const { c, p: party, kind } = x; const b = await readBody(req, ['payments', 'reports'].includes(p[1]) ? 12e6 : (p[1] === 'requests' ? 13e6 : undefined)); const isAgent = OT.accountRole(x) === 'agent';   // UJ-AGENT-12: الوكيل بيتحدد من طرفه (سجل agents) مش من role الحساب — كان بياخد مسار عميل
+      const x = context(u); if (!x) throw noParty(); const { c, p: party, kind } = x; const b = await readBody(req, ['payments', 'reports'].includes(p[1]) ? 12e6 : (p[1] === 'requests' ? 13e6 : undefined)); const isAgent = OT.accountRole(x) === 'agent';   // UJ-AGENT-12: الوكيل بيتحدد من طرفه (سجل agents) مش من role الحساب — كان بياخد مسار عميل
       const pick = (keys) => Object.fromEntries(keys.filter(k => b[k] != null && b[k] !== '').map(k => [k, b[k]]));
       // ---- تصاريح الدخول (2026-12-14 — قرار محمد): العميل يطلع تصريح دخول لسواق وعربية على نقلة بعينها ----
       if (p[1] === 'entry-permits' && kind === 'client' && !p[2]) {
@@ -1518,7 +1525,7 @@ async function route(ctx) {
         return send(res, 200, out), true;
       }
       if (p[1] === 'social' && !p[2]) {   // 2026-12-07 (قرار محمد): روابط السوشيال ميديا على حساب العميل
-        const x2 = context(u); if (!x2) throw nf('الطرف المرتبط بالحساب غير موجود');
+        const x2 = context(u); if (!x2) throw noParty();
         const out2 = {};
         for (const k of ['facebook', 'instagram', 'linkedin', 'whatsapp']) {
           const v = String((b && b[k]) || '').trim().slice(0, 200);
@@ -2450,7 +2457,7 @@ async function route(ctx) {
     }
     if (method !== 'GET' && !(p[1] === 'driver' && (p[2] === 'docs' || !p[2]))) throw nf();   // p54h41: وضع السائق بيقبل POST
     if (p[1] === 'me' && !p[2] && method === 'GET') {   // 2026-12-06 (تليجرام 67758968): بيانات الحساب والأمان لصفحة الحساب في تطبيق العميل
-      const mx = context(u); if (!mx) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const mx = context(u); if (!mx) throw noParty();
       const ur = D.db.prepare('SELECT name,username,phone,email,last_login,totp_enabled FROM users WHERE id=?').get(u.id) || {};
       const sess = D.db.prepare('SELECT COUNT(*) c FROM sessions WHERE user_id=? AND expires>?').get(u.id, Date.now()).c;
       // WP-01 (UJ-ORG-11): شاشة الدور النشط والصلاحيات — الأدوار المتاحة، الدور الشغال، وصلاحيات كل دور على نفس الحساب
@@ -2476,7 +2483,7 @@ async function route(ctx) {
       return send(res, 200, DV.list(u.id, u.token)), true;
     }
     if (p[1] === 'export' && !p[2] && method === 'GET') {   // 2026-12-06: تصدير بياناتي — ملف JSON فيه بيانات الطرف وطلباته ومستنداته
-      const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const x = context(u); if (!x) throw noParty();
       const ur = D.db.prepare('SELECT username,name,phone,email,last_login,created_at FROM users WHERE id=?').get(u.id) || {};
       const ops = mineOps(x.c, x.p.code, x.kind).map(o => Object.assign({ code: o.code, date: o.date, from: o.from_place, to: o.to_place, status: o.status, cargo: o.cargo, tons: o.tons, trucks: o.trucks_needed }, x.perms.accounts ? { price: o.price ?? null, currency: o.currency || K.BASE } : {}));
       const docs = D.db.prepare("SELECT id,kind,name,size,created_at FROM attachments WHERE entity='parties' AND ref_code=? ORDER BY id").all(x.p.code).map(a => ({ name: a.name, kind: a.kind, kind_i18n: kindI18n(a.kind), size: a.size, at: a.created_at }));
@@ -2488,9 +2495,9 @@ async function route(ctx) {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length, 'Content-Disposition': `attachment; filename="diziel-data-${encodeURIComponent(x.p.code)}-${D.now().slice(0, 10)}.json"`, 'Cache-Control': 'private, no-store' });
       res.end(body); return true;
     }
-    if (p[1] === 'home') { const h = home(u); if (!h) throw nf('الطرف المرتبط بالحساب غير موجود'); return send(res, 200, h), true; }
+    if (p[1] === 'home') { const h = home(u); if (!h) throw noParty(); return send(res, 200, h), true; }
     if (p[1] === 'links' && (p[3] !== 'file')) {
-      const gx = context(u); if (!gx) throw nf('الطرف المرتبط بالحساب غير موجود'); const gc = gx.c, gp = gx.p, gk = gx.kind;
+      const gx = context(u); if (!gx) throw noParty(); const gc = gx.c, gp = gx.p, gk = gx.kind;
       if (gk !== 'supplier' && gk !== 'owner') throw forbid('طلبات الربط لأصحاب الشاحنات فقط');
       if (gk === 'supplier' && !gx.perms.fleet) throw forbid('حسابك لا يملك صلاحية إدارة الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.');
       if (p[2]) {
@@ -2505,7 +2512,7 @@ async function route(ctx) {
       return send(res, 200, { pending: pick(['pending']), active: pick(['active']), history: pick(['ended', 'withdrawn']).slice(0, 30) }), true;
     }
     if (p[1] === 'expenses' && p[2] && p[3] === 'file' && p[4]) {   // فاتورة مصروف — لصاحب العربية بس
-      const fx = context(u); if (!fx) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const fx = context(u); if (!fx) throw noParty();
       if (fx.kind === 'supplier' && !fx.perms.fleet) throw forbid('حسابك لا يملك صلاحية الأسطول.');
       const ex = D.db.prepare('SELECT * FROM expenses WHERE 1=1' + D.noTest('expenses') + ' AND code=?').get(String(p[2]).toUpperCase()); if (!ex) throw nf('المصروف غير موجود');
       const tk = ex.truck ? fx.c.maps.trk.get(ex.truck) : null; if (!tk) throw nf('العربية غير موجودة');
@@ -2518,7 +2525,7 @@ async function route(ctx) {
       fs.createReadStream(full).pipe(res); return true;
     }
     if (p[1] === 'drivers' && p[2] && !p[3]) {   // ملف السواق عند صاحب العربية (2026-12-08)
-      const gx = context(u); if (!gx) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const gx = context(u); if (!gx) throw noParty();
       if (gx.kind !== 'supplier' && gx.kind !== 'owner') throw forbid('ملف السواق لأصحاب العربيات فقط');
       const gcode = String(p[2]).toUpperCase(); const d = gx.c.R.drivers.find(r => r.code === gcode); if (!d) throw nf('السائق غير موجود');
       const mine = (gx.c.maps.supDrivers.get(gx.p.code) || new Set()).has(d.code) || !!D.db.prepare('SELECT 1 FROM driver_invites WHERE party=? AND driver=?').get(gx.p.code, d.code) || !!D.db.prepare("SELECT 1 FROM driver_links WHERE party=? AND driver=?").get(gx.p.code, d.code);
@@ -2532,7 +2539,7 @@ async function route(ctx) {
       return send(res, 200, { events: require('./pflow').listFor({ driver: d.code, limit: 20 }), driver: { code: d.code, name: d.name, phone_available: !!d.phone, license_no: d.license_no || '', license_exp: d.license_exp || null, license_status: d.license_status || '', status: d.status, approval: d.approval, approval_note: d.approval_note || '' }, docs: docs.map(a => ({ id: a.id, kind: a.kind || '', name: a.name || '', created_at: a.created_at })), truck: tk ? { code: tk.code, plate: tk.head_plate || tk.code, type: tk.type || '' } : null, link: lk ? { id: lk.id, since: lk.decided_at || lk.requested_at || null } : null, trips, history: hist, trucks }), true;
     }
     if (p[1] === 'drivers' && p[2] && p[3] === 'file' && p[4]) {   // مستند سواق لصاحب العربية
-      const fx = context(u); if (!fx) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const fx = context(u); if (!fx) throw noParty();
       if (fx.kind !== 'supplier' && fx.kind !== 'owner') throw forbid('مستندات السواق لأصحاب العربيات فقط');
       const dcode = String(p[2]).toUpperCase();
       const mine = (fx.c.maps.supDrivers.get(fx.p.code) || new Set()).has(dcode) || !!D.db.prepare('SELECT 1 FROM driver_invites WHERE party=? AND driver=?').get(fx.p.code, dcode) || !!D.db.prepare("SELECT 1 FROM driver_links WHERE party=? AND driver=?").get(fx.p.code, dcode);
@@ -2545,14 +2552,14 @@ async function route(ctx) {
     }
     // سجل العربية: كل الأحداث التي نزلت عليها (قبول/رفض/إقفال)
     if (p[1] === 'trucks' && p[2] && p[3] === 'record') {
-      const rx = context(u); if (!rx) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const rx = context(u); if (!rx) throw noParty();
       const rk = rx.c.maps.trk.get(String(p[2]).toUpperCase()); if (!rk) throw nf('العربية غير موجودة');
       const mineR = rx.kind === 'supplier' ? rk.supplier === rx.p.code : require('./linking').ownsTruck(rk.code, rx.p.code);
       if (!mineR) throw nf('العربية غير موجودة');
       return send(res, 200, { ok: true, truck: rk.code, plate: rk.head_plate || '', events: require('./pflow').listFor({ truck: rk.code, limit: 50 }) }), true;
     }
     if (p[1] === 'trucks' && p[2] && p[3] === 'file' && p[4]) {   // مستند عربية لصاحبها (2026-12-08)
-      const fx = context(u); if (!fx) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const fx = context(u); if (!fx) throw noParty();
       if (fx.kind === 'supplier' && !fx.perms.fleet) throw forbid('حسابك لا يملك صلاحية الأسطول.');
       const tk = fx.c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
       const mineT = fx.kind === 'supplier' ? tk.supplier === fx.p.code : require('./linking').ownsTruck(tk.code, fx.p.code);
@@ -2565,7 +2572,7 @@ async function route(ctx) {
       fs.createReadStream(full).pipe(res); return true;
     }
     if (p[1] === 'links' && p[2] && p[3] === 'file' && p[4]) {   // صورة مرفق للسائق — للمراجعة قبل الموافقة بس، وبتتسجل في الأوديت
-      const fx = context(u); if (!fx) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const fx = context(u); if (!fx) throw noParty();
       if (fx.kind === 'supplier' && !fx.perms.fleet) throw forbid('حسابك لا يملك صلاحية إدارة الأسطول.');
       const r = D.db.prepare('SELECT * FROM driver_links WHERE id=?').get(+p[2]); if (!r || !LK_MINE(fx.c, fx.p, fx.kind)(fx.c.maps.trk.get(r.truck))) throw nf('الطلب غير موجود');
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=? AND entity=? AND ref_code=?').get(+p[4], 'drivers', r.driver); if (!a) throw nf('المرفق غير موجود');
@@ -2576,7 +2583,7 @@ async function route(ctx) {
       fs.createReadStream(full).pipe(res); return true;
     }
     if (p[1] === 'contact' && p[2] === 'wa' && p[3]) {   // لينك واتساب للسائق: يُولَّد في السيرفر بعد التحقق، والرقم لا يصل للواجهة
-      const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const x = context(u); if (!x) throw noParty();
       if (x.kind !== 'client') throw forbid('الواتساب مع السواق من بوابة العميل فقط');
       const o = mineOps(x.c, x.p.code, x.kind).find(r => r.code === p[3]); if (!o) throw nf('الرحلة غير موجودة');
       if (!contactOpen(o)) throw forbid('التواصل يفتح بعد بداية الرحلة');
@@ -2595,12 +2602,12 @@ async function route(ctx) {
       return send(res, 200, { members: rows.map(r => Object.assign(accRow(r), { rejected: rawPerms(r).rejected === true, pay_methods: Array.isArray(rawPerms(r).pay_methods) ? rawPerms(r).pay_methods : null })), labels: Object.fromEntries(keys.map(k => [k, PERM_LABELS[k]])), pay_methods: payMethodsFor(u), max: MAX_TEAM, roles: OT.rolesView(), org_labels: OT.LABELS }), true; }
     if (require('./reqquote').serve(p, method, { u, b: (typeof b !== 'undefined' ? b : null), res, send, bad, nf, forbid, context })) return true;   /* reqquote-get */
     if (p[1] === 'contracts' && !p[2]) {   // 2026-12-07 (قرار محمد): عقود العميل (مفتوح / طويل)
-      const kx = context(u); if (!kx) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const kx = context(u); if (!kx) throw noParty();
       if (kx.kind !== 'client') throw forbid('العقود للعملاء فقط');
       return send(res, 200, { contracts: contractsOf(kx.p.code) }), true;
     }
     if (p[1] === 'contracts' && p[2] && p[3] === 'clauses') {   // 2026-12-07: مراجعة العميل لبنود العقد بند بند
-      const kc = context(u); if (!kc) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const kc = context(u); if (!kc) throw noParty();
       if (kc.kind !== 'client') throw forbid('العقود للعملاء فقط');
       const cid = Math.trunc(+p[2]);
       const c = D.db.prepare('SELECT * FROM client_contracts WHERE id=? AND party_code=?').get(cid, kc.p.code);
@@ -2635,33 +2642,33 @@ async function route(ctx) {
       }
     }
     if (p[1] === 'addresses' && !p[2]) {   // placesbook8-addr-get: من الدفتر الواحد
-      const ax = context(u); if (!ax) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const ax = context(u); if (!ax) throw noParty();
       return send(res, 200, { addresses: clientAddrs(ax.p.code) }), true;
     }
     if (p[1] === 'addresses' && !p[2]) {   // 2026-12-09: عناوين محفوظة
-      const ax = context(u); if (!ax) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const ax = context(u); if (!ax) throw noParty();
       return send(res, 200, { addresses: clientAddrs(ax.p.code) }), true;
     }
     if (p[1] === 'pay-methods' && !p[2]) {   // 2026-12-09: طرق دفع محفوظة
-      const qx = context(u); if (!qx) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const qx = context(u); if (!qx) throw noParty();
       return send(res, 200, { methods: clientPayMethods(qx.p.code) }), true;
     }
     if (p[1] === 'social-checks' && !p[2]) {   // 2026-12-09: حالة توثيق صفحات التواصل
-      const sx = context(u); if (!sx) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const sx = context(u); if (!sx) throw noParty();
       return send(res, 200, { checks: clientSocialChecks(sx.p.code) }), true;
     }
     if (p[1] === 'book' && !p[2]) {   // placesbook8: الدفتر الواحد
-      const bx8 = context(u); if (!bx8) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const bx8 = context(u); if (!bx8) throw noParty();
       if (bx8.kind !== 'client' && bx8.kind !== 'owner') throw forbid('دفتر الأماكن والعناوين للعملاء وأصحاب العربيات فقط');
       return send(res, 200, { items: clientBook(bx8.p.code) }), true;
     }
     if (p[1] === 'places' && !p[2]) {   // 2026-12-07 (قرار محمد): دفتر أماكني
-      const px = context(u); if (!px) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const px = context(u); if (!px) throw noParty();
       if (px.kind !== 'client' && px.kind !== 'owner') throw forbid('أماكني للعملاء وأصحاب العربيات فقط');
       return send(res, 200, { places: clientPlaces(px.p.code) }), true;
     }
     if (p[1] === 'cargo-types' && !p[2]) {   // 2026-12-07: أنواع البضاعة التي كتبها العميل بنفسه
-      const cx2 = context(u); if (!cx2) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const cx2 = context(u); if (!cx2) throw noParty();
       if (cx2.kind !== 'client' && cx2.kind !== 'owner') throw forbid('أنواع البضاعة المحفوظة للعملاء وأصحاب العربيات فقط');
       return send(res, 200, { custom: clientCargoTypes(cx2.p.code) }), true;
     }
@@ -2698,7 +2705,7 @@ async function route(ctx) {
     }
     // بند «رادار» (٢٠٢٦-١٢-١٨): شاحنات قريبة من العميل — إتاحة = نبضة موقع أقل من ١٠ دقايق + مفيش نقلة مفتوحة.
     if (p[1] === 'trucks' && p[2] === 'nearby' && !p[3] && method === 'GET') {
-      const xr = context(u); if (!xr) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const xr = context(u); if (!xr) throw noParty();
       if (xr.kind !== 'client') throw forbid('الرادار لحساب العميل فقط');
       const q = new URL(req.url, 'https://x').searchParams;
       const rawLat = q.get('lat'), rawLng = q.get('lng');
@@ -2808,7 +2815,7 @@ async function route(ctx) {
       return send(res, 200, out), true;
     }
     if (p[1] === 'credit' && !p[2] && method === 'GET') {   // رصيد العميل الدائن (عرض بس)
-      const xc = context(u); if (!xc) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!xc.perms.accounts) throw forbid('الكشف والأرقام المالية محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
+      const xc = context(u); if (!xc) throw noParty(); if (!xc.perms.accounts) throw forbid('الكشف والأرقام المالية محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
       // 2026-12-21 (UJ-MONEY-03): الرصيد اللي بيتعرض للعميل من invoices.creditOf — اللي بيجمع remaining
       // لصفوف refund_state='رصيد' بس. قبل كده كان credits.summary بيجمع amount، يعني أرصدة اتخصمت خلاص
       // وأرصدة حالتها «رد مطلوب» كانت بتظهر للعميل كرصيد متاح. والقراءة الفاشلة بتظهر «تعذّر تحميل الرصيد»
@@ -2826,7 +2833,7 @@ async function route(ctx) {
       return send(res, 200, Object.assign({}, _S, { balance: _bal, unavailable: _bal === null, message_ar: _why, message_en: _bal === null ? 'Could not load the balance — no figure is shown until the read works.' : null })), true;
     }
     if (p[1] === 'collections' && !p[2] && method === 'GET') {   // collections: تذاكر تحصيلات بمواعيد وقيمة (العميل)
-      const xc = context(u); if (!xc) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!xc.perms.accounts) throw forbid('التحصيلات محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
+      const xc = context(u); if (!xc) throw noParty(); if (!xc.perms.accounts) throw forbid('التحصيلات محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
       const today = require('./dzday').today();
       const rows = [];
       if (xc.kind === 'client') {
@@ -2847,7 +2854,7 @@ async function route(ctx) {
       return send(res, 200, { rows, total: Math.round(sum * 100) / 100, today, kind: xc.kind }), true;
     }
     if (p[1] === 'credit-limit' && !p[2] && method === 'GET') {   // credit-limit: الحد الائتماني والتعرّض وسجل القرار
-      const xc2 = context(u); if (!xc2) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!xc2.perms.accounts) throw forbid('الحد الائتماني محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
+      const xc2 = context(u); if (!xc2) throw noParty(); if (!xc2.perms.accounts) throw forbid('الحد الائتماني محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
       const pc2 = xc2.p;
       let decisions = [];
       try {
@@ -2861,13 +2868,13 @@ async function route(ctx) {
       return send(res, 200, { limit: Number(pc2.credit_limit || 0), days: Number(pc2.credit_days || 0), balance: Number(pc2.balance || 0), open_wo_value: Number(pc2.open_wo_value || 0), status: pc2.credit_status || '', decisions }), true;
     }
     if (p[1] === 'service-providers' && !p[2] && method === 'GET') {   // بند ٦٤٩ (٢٠٢٦-١٢-١٨): دليل مزودي الخدمة المعتمدين — ظاهر لأصحاب العربيات/الموردين بس
-      const xsp = context(u); if (!xsp) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!['supplier', 'owner'].includes(xsp.kind)) throw forbid('دليل مزودي الخدمة لأصحاب العربيات والموردين فقط');
+      const xsp = context(u); if (!xsp) throw noParty(); if (!['supplier', 'owner'].includes(xsp.kind)) throw forbid('دليل مزودي الخدمة لأصحاب العربيات والموردين فقط');
       let rows = [];
       try { rows = D.db.prepare("SELECT code,name,phone,phone2,contact,address,provider_specialty FROM parties WHERE type='مورد' AND supplier_class='خدمة' AND approval='معتمد' ORDER BY provider_specialty, name").all(); } catch (e) { rows = []; }
       return send(res, 200, { providers: rows.map(r => ({ code: r.code, name: r.name, specialty: r.provider_specialty || '', phone: r.phone || '', phone2: r.phone2 || '', contact: r.contact || '', address: r.address || '' })) }), true;
     }
     if (p[1] === 'partner-tasks' && !p[2] && method === 'GET') {   // بند ٦٤٣ (٢٠٢٦-١٢-١٨): مهام الشريك — تذكيرات تلقائية + مهام يسندها الستاف (كلاهما باختيار محمد)
-      const xt = context(u); if (!xt) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!['supplier', 'owner'].includes(xt.kind)) throw forbid('مهام الشريك لأصحاب العربيات والموردين فقط');
+      const xt = context(u); if (!xt) throw noParty(); if (!['supplier', 'owner'].includes(xt.kind)) throw forbid('مهام الشريك لأصحاب العربيات والموردين فقط');
       const { c: ct, p: pt, kind: kt } = xt; const mineTruckT = require('./linking').ownerTruckSet(pt.code);
       const myTrucks = ct.R.trucks.filter(t => kt === 'supplier' ? t.supplier === pt.code : mineTruckT.has(t.code));
       const myDriverCodes = new Set(ct.maps.supDrivers.get(pt.code) || []);
@@ -2897,7 +2904,7 @@ async function route(ctx) {
       return send(res, 200, { reminders, tasks }), true;
     }
     if (p[1] === 'dues' && !p[2]) {   // 2026-12-07: مستحقات العميل للدفع أونلاين
-      const xd = context(u); if (!xd) throw nf('الطرف المرتبط بالحساب غير موجود'); if (xd.kind !== 'client') throw forbid('الدفع أونلاين للعملاء فقط'); if (!xd.perms.accounts) throw forbid('المستحقات محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
+      const xd = context(u); if (!xd) throw noParty(); if (xd.kind !== 'client') throw forbid('الدفع أونلاين للعملاء فقط'); if (!xd.perms.accounts) throw forbid('المستحقات محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
       return send(res, 200, { enabled: clientPayEnabled(), dues: clientDuesFor(xd.p.code) }), true;
     }
     if (p[1] === 'pay-method' && !p[2]) {   // 2026-12-06: طرق الدفع المتاحة + اختيار العميل المحفوظ
@@ -2907,7 +2914,7 @@ async function route(ctx) {
       const curPm = (up.pay_method && methods.includes(up.pay_method)) ? up.pay_method : null;
       return send(res, 200, { methods, current: curPm, saved: up.pay_method || null }), true;
     }
-    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!xs.perms.accounts) throw forbid('كشف الحساب محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح'); return send(res, 200, s), true; }
+    if (p[1] === 'statement') { { const xs = context(u); if (!xs) throw noParty(); if (!xs.perms.accounts) throw forbid('كشف الحساب محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.'); } const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('غير مسموح'); return send(res, 200, s), true; }
     throw nf();
   }
 
