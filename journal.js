@@ -11,7 +11,8 @@ const { N, round2, blank } = K;
 const ACC = { ins_rev: 'إيرادات تأمين بضاعة', ins_cost: 'تكلفة تأمين بضاعة', ins_pay: 'مستحق لشركات التأمين', comm: 'إيرادات عمولات', wht_in: 'ضرائب مخصومة من العملاء (لنا عند المصلحة)', wht_out: 'ضرائب خصم وتحصيل (مستحقة للمصلحة)', tax_settle: 'تسويات ضريبية', rev: 'إيرادات النقل', vat: 'ضريبة القيمة المضافة', cost: 'تكلفة النقل', hold: 'موردين تحت التسوية', other_rev: 'إيرادات أخرى', other_cost: 'تكاليف موردين أخرى', exp: 'مصروفات عامة', wait: 'عُهد على نقلات غير مسعّرة', wo: 'إيرادات أوامر شغل لم تُنفذ بعد' };
 const KIND = { wht: 'خصم ضريبي', vat: 'ضريبة مؤكدة', tax: 'سداد ضريبة', cinv: 'فاتورة عميل', sinv: 'فاتورة مورد', shold: 'فاتورة مورد (تحت التسوية)', cust: 'عهدة', recog: 'اعتراف إيراد', recv: 'تحصيل من عميل', pay: 'سداد لمورد', charge: 'مستحق يدوي', exp: 'مصروف عام' };
 KIND.inst_inv = 'فاتورة أقساط'; KIND.inst_due = 'استحقاق قسط'; KIND.inst_pay = 'سداد قسط';
-const ORDER = [KIND.inst_inv, KIND.inst_due, KIND.inst_pay, KIND.cinv, KIND.recog, KIND.vat, KIND.shold, KIND.sinv, KIND.cust, KIND.charge, KIND.recv, KIND.pay, KIND.wht, KIND.tax, KIND.exp, 'توزيع أرباح الشركاء', 'صرف أرباح الشركاء'];
+KIND.inst_cn = 'إشعار دائن أقساط'; KIND.inst_dn = 'إشعار مدين أقساط';
+const ORDER = [KIND.inst_inv, KIND.inst_cn, KIND.inst_dn, KIND.inst_due, KIND.inst_pay, KIND.cinv, KIND.recog, KIND.vat, KIND.shold, KIND.sinv, KIND.cust, KIND.charge, KIND.recv, KIND.pay, KIND.wht, KIND.tax, KIND.exp, 'توزيع أرباح الشركاء', 'صرف أرباح الشركاء'];
 
 // UJ-INSTALL-LEDGER (2026-12-22): قيود الأقساط في الدفتر حسب إعداد install_ledger_mode.
 //   off = مفيش قيود (الافتراضي — السلوك القديم بالحرف)
@@ -22,6 +23,7 @@ const ORDER = [KIND.inst_inv, KIND.inst_due, KIND.inst_pay, KIND.cinv, KIND.reco
 function installmentEntries(plans, mode, opts) {
   if (!['on_pay', 'invoice_on_contract', 'on_due_and_pay'].includes(String(mode))) return [];   // off = مفيش أي قيد
   const o = opts || {}; const out = [];
+  const invoices = o.invoices || [];
   const pname = o.pname || ((c) => String(c || ''));
   const locked = (d) => { try { return !!require('./periodlock').isLocked(d); } catch (e) { return false; } };
   const accOf = (party) => ({ account: 'العملاء — ' + pname(party), group: 'العملاء', party });
@@ -36,7 +38,19 @@ function installmentEntries(plans, mode, opts) {
     const cur = String(pl.currency || 'جنيه');
     const ex = { cur, plan: pl.code, party: pl.party };
     const rows = pl.installments || [];
-    if (mode === 'invoice_on_contract' && pl.contract_at) add(String(pl.contract_at).slice(0, 10), pl.code, KIND.inst_inv, 'خطة أقساط ' + pl.code + ' — ' + pname(pl.party), [[accOf(pl.party), N(pl.total), 0], [{ account: ACC.rev, group: ACC.rev }, 0, N(pl.total)]], ex);
+    // (قرار محمد ٢٢ ديسمبر — الخيار ب): فاتورة واحدة بالإجمالي وقت التعاقد من جدول installment_invoices (مش من الخطة)،
+    // ومفتاحها contract_ref — فلو العقد اتولد تاني مفيش فاتورة تانية. الإلغاء/التعديل = إشعار دائن/مدين بيفضل مستقل.
+    if (mode === 'invoice_on_contract') for (const iv of invoices) {
+      if (String(iv.plan) !== String(pl.code)) continue;
+      const amt = N(iv.total); if (!(amt > 0)) continue;
+      const k = String(iv.kind || 'فاتورة');
+      const kind = k === 'إشعار دائن' ? KIND.inst_cn : k === 'إشعار مدين' ? KIND.inst_dn : KIND.inst_inv;
+      const txt = (kind === KIND.inst_inv ? 'فاتورة أقساط ' : k + ' ') + (iv.contract_ref || pl.code) + ' — ' + pname(pl.party) + (iv.reason ? ' (' + iv.reason + ')' : '');
+      const lines = kind === KIND.inst_cn
+        ? [[{ account: ACC.rev, group: ACC.rev }, amt, 0], [accOf(pl.party), 0, amt]]   // إشعار دائن: تخفيض الإيراد والالتزام
+        : [[accOf(pl.party), amt, 0], [{ account: ACC.rev, group: ACC.rev }, 0, amt]];  // فاتورة أو إشعار مدين: زيادة الالتزام والإيراد
+      add(String(iv.issued_at || pl.contract_at || '').slice(0, 10), iv.contract_ref || pl.code, kind, txt, lines, ex);
+    }
     if (mode === 'on_due_and_pay') for (const r of rows) add(String(r.due_date || '').slice(0, 10), pl.code + '/' + r.seq, KIND.inst_due, 'استحقاق قسط ' + r.seq + ' من ' + pl.code, [[accOf(pl.party), N(r.amount), 0], [{ account: ACC.rev, group: ACC.rev }, 0, N(r.amount)]], ex);
     for (const r of rows) { const paid = N(r.paid_amount); if (!(paid > 0)) continue;
       add(String(r.paid_at || r.due_date || '').slice(0, 10), pl.code + '/' + r.seq, KIND.inst_pay, 'سداد قسط ' + r.seq + ' من ' + pl.code, [[cashAcc('تحصيل'), paid, 0], [accOf(pl.party), 0, paid]], ex); }
@@ -124,13 +138,16 @@ function build(opts) {
   // ---- أرباح الشركاء: اعتماد التوزيع (حقوق ملكية ← التزام) وصرف السحب (التزام ← نقدية) ----
   // القيود نفسها بتتولد في partners.distributionEntries() — نفس المصدر اللي شاشة الخزنة بتقرا منه، فمفيش رقمين متضاربين
   try { for (const e of require('./partners').distributionEntries()) out.push(Object.assign({}, e, { partner_entry: true })); } catch (e) { console.error('journal partner distributions: ' + (e && e.message)); }
-  // UJ-INSTALL-LEDGER: قيود الأقساط حسب الإعداد (افتراضي off = مفيش حاجة)
+  // UJ-INSTALL-LEDGER (قرار محمد ٢٢ ديسمبر — الخيار ب): الافتراضي invoice_on_contract = فاتورة واحدة بالإجمالي وقت
+  // التعاقد + قيد لكل سداد. الإعداد install_ledger_mode للطوارئ بس (off يوقف القيود، والأوضاع التانية بدائل).
   try {
-    const _mode = String((D.getSettings() || {}).install_ledger_mode || 'off');
+    const _mode = String((D.getSettings() || {}).install_ledger_mode || 'invoice_on_contract');
     if (['on_pay', 'invoice_on_contract', 'on_due_and_pay'].includes(_mode)) {
-      const _plans = D.db.prepare("SELECT code, party, total, currency, start_date, contract_at FROM installment_plans WHERE status<>'ملغي'").all().map((pl) => Object.assign({}, pl, {
+      const _plans = D.db.prepare("SELECT code, party, total, currency, start_date, contract_at, contract_ref FROM installment_plans WHERE status<>'ملغي'").all().map((pl) => Object.assign({}, pl, {
         installments: D.db.prepare('SELECT seq, due_date, amount, paid_amount, paid_at FROM installments WHERE plan=? ORDER BY seq').all(pl.code) }));
-      for (const e of installmentEntries(_plans, _mode, { pname })) out.push(e);
+      let _invs = [];
+      if (_mode === 'invoice_on_contract') { try { _invs = D.db.prepare("SELECT contract_ref, plan, party, kind, total, currency, issued_at, reason FROM installment_invoices WHERE status='صادرة' ORDER BY id ASC").all(); } catch (e2) { _invs = []; } }
+      for (const e of installmentEntries(_plans, _mode, { pname, invoices: _invs })) out.push(e);
     }
   } catch (e) { console.error('installment ledger', e && e.message); }
   // قيود اليومية اليدوية (gl.js): بتتضاف للعرض بس — كل قيد مشتق فوق زي ما هو بالحرف
