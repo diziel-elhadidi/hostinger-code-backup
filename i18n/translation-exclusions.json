@@ -1,0 +1,1701 @@
+{
+ "note": "نصوص مش هتترجم عن قصد. كل مدخل لازم يكون معاه سبب. القايمة دي بتتطرح من «ناقص» في جرد i18n.",
+ "generated_at": "2026-12-22",
+ "items": [
+  {
+   "text": "، بدون تسجيل دخول.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/faq.html"
+  },
+  {
+   "text": "، والشروط في",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/faq.html"
+  },
+  {
+   "text": "ديزل — بروتوتايب تطبيق العميل",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "أهلاً يا محمد",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "أربع خطوات بسيطة وطلبك يتحرك على الطريق",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "اطلب من هنا",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "رحلات حاليه",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "شوف الرحلات العاملة الآن",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "عمليات مستنية المراجعة",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "مسافة ووزن كل العمليات",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "٢٤",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "١٢٤٠٠",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "٨٤٠٠",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "ادفع المستحق",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "اختار العربية المناسبة لشحنتك",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "حتى ٤٠ طن",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "حتى ٢٠ طن",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "الرحلات العاملة الآن",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "٤ رحلات",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "نقل ثقيل · السواق حسن م. · ١٢ طن",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "تم التحميل ١١:٢٠ ص",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "التسليم ٤:٠٠ م",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "مستحق ٣٢٠٠ جنيه",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "ادفع",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "الجيزة ← بورسعيد",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "جامبو · السواق محمود ع. · ١٨ طن",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "بدأ التحميل ١:٤٥ م",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "التسليم بكرة ٩:٠٠ ص",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "مستحق ٤٥٠٠ جنيه",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "طنطا ← المنصورة",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "واصل التسليم",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "جامبو · السواق سيد أ. · ٦ طن",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "وصل المخزن ٣:١٠ م",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "التسليم ٣:٤٥ م",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "مستحق ١٨٠٠ جنيه",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "أسيوط ← القاهرة",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "نقل ثقيل · السواق رجب س. · ٢٤ طن",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "عدّى بني سويف ٢:٥٠ م",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "التسليم ٧:٣٠ م",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "مستحق ٦٢٠٠ جنيه",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "إجمالي مسافة الرحلات الشغالة النهاردة",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "٦٠٠ كم",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "· متوسط التأخير ٨ دقايق.",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "عمليات مستنية موافقة ديزل",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "١ عملية",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "الإسماعيلية ← السويس",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "جامبو · ١٢ طن · اترفعت ١١:٠٥ ص",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "المسافة المقطوعة",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "١٨٠",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "مشيت ١٨٠ من ٥٣٠ كم",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "فاضل ٣٥٠ كم",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "إجمالي العمليات المفتوحة",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "إجمالي المسافة",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "١٨٠ كم",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "إجمالي الوزن",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "١٢ طن",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "لماذا العملية تحت المراجعة؟",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "مستنية تأكيد الوزن من المخزن وبوليصة الشحن. أول ما يتأكدوا، العملية بتتحول لرحلة شغالة وتبان في «رحلات حاليه».",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "الدفع يُفتح بعد الموافقة على العملية. المستحق على هذه العملية",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "٤٥٠٠ جنيه",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "آخر تحديث ٩:٤٠ ص",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "إجمالي المسافة لكل العربيات",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "٦٠٠",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "٤٢٠ كم",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "إجمالي الوزن لكل العمليات",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "رحلات حاليه (٤)",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "تحت المراجعة (١)",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "هذه الأرقام تتحدث مع كل تحديث للرحلات، ولا تشمل العمليات الملغية.",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "مقارنة بالشهر الماضي",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "أعلى بـ١٢٠ كم",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "أقل بـ٣ طن",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "١٢٤٠٠ جنيه",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "٨٤٠٠ جنيه",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "الفاضل",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "٤٠٠٠ جنيه",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "شامل ٤ رحلات عاملة والعملية التي تحت المراجعة.",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "محفظة ديزل",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "كاش عند التسليم",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "بروتوتايب فقط — لا دفع حقيقي يتم.",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "أربع خطوات وشحنتك على الطريق",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "نقل ثقيل ٤٠ طن",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "جامبو ٢٠ طن",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "القاهرة — مدينة نصر",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "الإسكندرية — برج العرب",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "بكرة ٩:٠٠ ص",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "بروتوتايب فقط — الطلب لا يُرسل للسيرفر.",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "آخر التحديثات",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "٤ جديد",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "رحلة القاهرة — الإسكندرية في الطريق",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "تم التحميل ١١:٢٠ ص، التسليم متوقع ٤:٠٠ م.",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "١١:٢٥ ص",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "عملية تحت المراجعة",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "الإسماعيلية — السويس مستنية تأكيد الوزن من المخزن.",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "١١:٠٥ ص",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "مستحق للدفع",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "١٢٤٠٠ جنيه مستحقين على ٤ رحلات وعملية.",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "٩:٤٠ ص",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "طنطا — المنصورة واصل التسليم",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "العربية وصلت المخزن ٣:١٠ م.",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "٣:١٢ م",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "ع/EN",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "أين شحنتي؟",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "كلم الدعم",
+   "reason": "بروتوتايب (public/proto/client.html) — مش شاشة في النظام",
+   "file": "public/proto/client.html"
+  },
+  {
+   "text": "قالب التقرير الأسبوعي (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/adv.js"
+  },
+  {
+   "text": "· المسؤول:",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/adv.js"
+  },
+  {
+   "text": "· النوع:",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/adv.js"
+  },
+  {
+   "text": "· ينتهي:",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/adv.js"
+  },
+  {
+   "text": "ألغوا الاشتراك (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/adv.js"
+  },
+  {
+   "text": "اقتراح كابشن (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/adv.js"
+  },
+  {
+   "text": "نسبة إدارة النقلات (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/agentroom.js"
+  },
+  {
+   "text": "شغل مفتوح (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/agentroom.js"
+  },
+  {
+   "text": "واقف مستني تصرف (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/agentroom.js"
+  },
+  {
+   "text": "وكيل (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/agentroom.js"
+  },
+  {
+   "text": "محتاج تصرف (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/agentroom.js"
+  },
+  {
+   "text": "الأرقام من قائمة الدخل الرسمية للشهر (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "). التوزيع سجل مستقل وما بيكتبش قيد في دفتر اليومية.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "٪ · حركة",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "المحسوب (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": ") وأحوّله لخزنة أرباح الشركاء؟",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "اعتماد التوزيع المحسوب (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "خزنة الأرباح الموزعة حساب في شجرة الحسابات: «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "» (التزام على الشركة تجاه الشركاء). الرصيد اللي تحت مقروء من القيود نفسها: اعتماد التوزيع مدين «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "» ودائن الالتزام، والصرف مدين الالتزام ودائن النقدية بطريقة الصرف.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "· صرف:",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "اعتماد «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "» نسخة",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "مرفوع (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "الأدلة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "· هامش ${money(f.margin_local)}",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "· الرسمي ${money(f.official)}",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "، ويوجد ${hs.other.length} سعر لسيارات أو عملات أخرى.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "· هامش ${Math.round((1 - hs.supplier.price / l.price) * 100)}%",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "سجل التحويلات (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": ") — مين حوّل لمين وامتى",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": ") حاليًا على «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "». التحويل بيتسجل باسمك ويمشي لدور مالي يعتمده، ولو التحويل على العميل أو المورد لازم إقرار الطرف ده.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "أهلاً ⁨${S.meta.user.name}⁩،",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": ").join('، ')}",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "مفيش عملاء مصنفين كبار عملاء دلوقتي — التصنيفات مضبوطة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": ") بس مفيش طرف متصنف بيها.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "تعذر قراءة حالة القفل (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "تعذر قراءة الخزنة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/app.js"
+  },
+  {
+   "text": "المتاح = عربيات حالتها «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/capacityview.js"
+  },
+  {
+   "text": "» في منطقة الخط ومش محجوزة ولا عليها نقلة في اليوم المختار. المتوقع = توقّع مسجّل، أو متوسط التاريخ الفعلي لو مفيش توقّع.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/capacityview.js"
+  },
+  {
+   "text": "نقلة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/clientroom.js"
+  },
+  {
+   "text": "نقلتك الجارية (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/clientroom.js"
+  },
+  {
+   "text": "بلا ميعاد صرف (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/collectview.js"
+  },
+  {
+   "text": "— السبب المعروض: «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/declog.js"
+  },
+  {
+   "text": "التوثيق (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/declog.js"
+  },
+  {
+   "text": "تعذر فتح الملف (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/docpreview.js"
+  },
+  {
+   "text": "تم تحديث صلاحية «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/documents.js"
+  },
+  {
+   "text": "تم تحديث الرفع في «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/documents.js"
+  },
+  {
+   "text": "· معتمد:",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/opsagents.js"
+  },
+  {
+   "text": "· مرفوض:",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/opsagents.js"
+  },
+  {
+   "text": ") — الفرق",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/opsqueue.js"
+  },
+  {
+   "text": "تحذف «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/ownerroom.js"
+  },
+  {
+   "text": "» نهائي؟",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/ownerroom.js"
+  },
+  {
+   "text": "اتملّى من قالب «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/plan.js"
+  },
+  {
+   "text": "تعذّر تحميل التقرير (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/reviewsview.js"
+  },
+  {
+   "text": "نقلات ناقصة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/sopview.js"
+  },
+  {
+   "text": "كل المناقصات (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/tenders.js"
+  },
+  {
+   "text": "بنود التسعير (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/tenders.js"
+  },
+  {
+   "text": "مستندات المناقصة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/tenders.js"
+  },
+  {
+   "text": "· فارغ",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public/weigh/weigh.js"
+  },
+  {
+   "text": "عليك عهدة معلّقة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "account-delete.js"
+  },
+  {
+   "text": "يوجد نزاع مفتوح (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "account-delete.js"
+  },
+  {
+   "text": "فيه عجز بانتظار قرار (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "account-delete.js"
+  },
+  {
+   "text": ") اتلغى بواسطة",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "accountdel.js"
+  },
+  {
+   "text": "· أخطاء حساب:",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "agentiso.js"
+  },
+  {
+   "text": "بيانات أساسية (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "approve.js"
+  },
+  {
+   "text": "). كمّلها الأول، والحفظ كمسودة مسموح.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "approve.js"
+  },
+  {
+   "text": "%: الوزن",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "axleload.js"
+  },
+  {
+   "text": "%). العربية بتتوقف قبل التحرك — فوق",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "axleload.js"
+  },
+  {
+   "text": "% دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "axleload.js"
+  },
+  {
+   "text": "طن فوق الحد القانوني للعربية (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "axleload.js"
+  },
+  {
+   "text": "% — فوق",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "axleload.js"
+  },
+  {
+   "text": "% ممنوع التحميل. نزّل الوزن لحد",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "axleload.js"
+  },
+  {
+   "text": "حد مشتق من عدد المحاور (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "axleload.js"
+  },
+  {
+   "text": ") طلب كود تأكيد لعملية «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "backupotp.js"
+  },
+  {
+   "text": "» على النسخ الاحتياطي.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "backupotp.js"
+  },
+  {
+   "text": "كود تأكيد عملية (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "bkconfirm.js"
+  },
+  {
+   "text": "المحادثة اتقفلت مع النقلة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "chat.js"
+  },
+  {
+   "text": "). لو محتاج تكلم التشغيل، استخدم مركز خدمة العملاء.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "chat.js"
+  },
+  {
+   "text": "اختار نوع الحركة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "claims.js"
+  },
+  {
+   "text": ") مهلة إخطار شركة التأمين",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "claimstore.js"
+  },
+  {
+   "text": "نوع الشاحنة «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "clienttrucktypes.js"
+  },
+  {
+   "text": "» مش متاح في طلب جديد — النوع ده متوقف للعميل.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "clienttrucktypes.js"
+  },
+  {
+   "text": "). لو محتاج أكتر كلّم مدير النظام.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "codes.js"
+  },
+  {
+   "text": "مبلغ الإفراج أكبر من المحجوز (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "commissionhold.js"
+  },
+  {
+   "text": "مفيش توقيع على عقد قبل المراجعة. العقد لسه «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "contractgate.js"
+  },
+  {
+   "text": "» — لازم حد يراجعه ويعتمده الأول.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "contractgate.js"
+  },
+  {
+   "text": "المراجعة تكون «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "contractgate.js"
+  },
+  {
+   "text": "» أو «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "contractgate.js"
+  },
+  {
+   "text": "). اكتب سبب الاستثناء.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "creditscore.js"
+  },
+  {
+   "text": ") كانت من غير مالك، واتسندت لـ",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "csdesk.js"
+  },
+  {
+   "text": "التفويض ده اترد عليه بالفعل (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "custodyack.js"
+  },
+  {
+   "text": "% من",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "depositnotice.js"
+  },
+  {
+   "text": "التحصيل ده ليه إيصال بالفعل (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "depositreceipts.js"
+  },
+  {
+   "text": "مبلغ الإيصال أكبر من صافي التحصيل (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "depositreceipts.js"
+  },
+  {
+   "text": "مبلغ المطالبة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "disputeins.js"
+  },
+  {
+   "text": ") أكبر من القيمة المعلنة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "disputeins.js"
+  },
+  {
+   "text": "» بينتهي خلال",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "documents.js"
+  },
+  {
+   "text": "يوم (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "documents.js"
+  },
+  {
+   "text": "). هذا تحذير لا منع — راجع التاريخ في الصورة وأكّد أنك رأيته قبل الحفظ.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "documents.js"
+  },
+  {
+   "text": ") لخانة",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "driver-stage-events.js"
+  },
+  {
+   "text": "الفرق المعتمد على التذكرة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "driver-stage-events.js"
+  },
+  {
+   "text": "الطلب مش منتظر رد (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "drvreq.js"
+  },
+  {
+   "text": "الطلب مش قابل للإلغاء (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "drvreq.js"
+  },
+  {
+   "text": "· بدون رحلة",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "drvsos.js"
+  },
+  {
+   "text": "٪ (النجاح",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "drvtraining.js"
+  },
+  {
+   "text": "٪). حالته:",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "drvtraining.js"
+  },
+  {
+   "text": "). عدّله.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "email.js"
+  },
+  {
+   "text": "حالته «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "expbearer.js"
+  },
+  {
+   "text": "» — مايتحولش",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "expbearer.js"
+  },
+  {
+   "text": "المصروف متحمل بالفعل «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "expbearer.js"
+  },
+  {
+   "text": "» — مفيش تحويل لنفس الطرف",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "expbearer.js"
+  },
+  {
+   "text": "طلب التحويل ده حالته «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "expbearer.js"
+  },
+  {
+   "text": "» — مفيش قرار تاني",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "expbearer.js"
+  },
+  {
+   "text": "تحويل المسؤولية على «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "expbearer.js"
+  },
+  {
+   "text": "» محتاج إقرار الطرف ده موثّق — سجّل الموافقة الأول (واتساب/إيميل/محضر مع مرجعه)",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "expbearer.js"
+  },
+  {
+   "text": "» — مايتوزعش",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "expsplit.js"
+  },
+  {
+   "text": "» غير معروف — والمسموح:",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "external.js"
+  },
+  {
+   "text": "». اختار نوع من القايمة.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "extras.js"
+  },
+  {
+   "text": "» من غير إثبات: ضيف لقطة شاشة أو رابط الشاشة أو نتيجة اختبار الأول",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "features.js"
+  },
+  {
+   "text": "). راجع القراءة قبل الحفظ.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "fuel.js"
+  },
+  {
+   "text": "النوع «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "incidentscen.js"
+  },
+  {
+   "text": "» مش من السيناريوهات الخمسة. الأنواع:",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "incidentscen.js"
+  },
+  {
+   "text": "السيناريو «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "incidentscen.js"
+  },
+  {
+   "text": "» مش بيكتمل من غير:",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "incidentscen.js"
+  },
+  {
+   "text": "حالتها (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "installments.js"
+  },
+  {
+   "text": ") ومينفعش يتسدد عليها قسط.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "installments.js"
+  },
+  {
+   "text": "[journal] installmode.js مش متحمّل (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "journal.js"
+  },
+  {
+   "text": ") — وضع قيود التقسيط بيتقرا من settings. لازم فرعي installmode وقيود التقسيط يتدمجوا في نفس النشر.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "journal.js"
+  },
+  {
+   "text": ") — كمّلها قبل الاعتماد.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "licinput.js"
+  },
+  {
+   "text": "% (السقف من الإعدادات).",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "links.js"
+  },
+  {
+   "text": "» — مقفول خلاص",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "loadboard.js"
+  },
+  {
+   "text": "مش متاح للأخذ (حالته «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "loadboard.js"
+  },
+  {
+   "text": "فيه طلب أخذ على الحمل ده منك (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "loadboard.js"
+  },
+  {
+   "text": ") — حالته «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "loadboard.js"
+  },
+  {
+   "text": ") بعربية",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "loadboard.js"
+  },
+  {
+   "text": "» — اتقرر خلاص",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "loadboard.js"
+  },
+  {
+   "text": "فيه أمر صيانة مفتوح على الحادث ده (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "maintorders.js"
+  },
+  {
+   "text": "» — مقفول ومايتحركش",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "maintorders.js"
+  },
+  {
+   "text": "أولوية غير معروفة للمفتاح «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "notify.js"
+  },
+  {
+   "text": "التوقيت «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "notify.js"
+  },
+  {
+   "text": "» غير معروف — اكتبه زي Africa/Cairo. مفيش أي حاجة اتغيرت.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "notify.js"
+  },
+  {
+   "text": ") أقل من التكلفة المتوقعة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "offers-accept.js"
+  },
+  {
+   "text": "). لو لازم تقبله اكتب سبب القبول تحت التكلفة (٥ حروف على الأقل).",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "offers-accept.js"
+  },
+  {
+   "text": "). لن يُقبل بدون سبب مكتوب — اكتب السبب في نفس الخانة.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "offers-accept.js"
+  },
+  {
+   "text": ") غير مطابق لرقم الحساب (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "onboard.js"
+  },
+  {
+   "text": "). الربط برقم مختلف للمالك بس، وبسبب مكتوب 10 أحرف على الأقل في (link_reason).",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "onboard.js"
+  },
+  {
+   "text": ").join('، ')}. اعتمد/استلم المستندات دي وبعدها فعّل الحساب.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "onboard.js"
+  },
+  {
+   "text": "» من مسار التعديل.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "opencontracts.js"
+  },
+  {
+   "text": "· الجهة",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "ownerconfirm.js"
+  },
+  {
+   "text": "· النقلة",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "ownerconfirm.js"
+  },
+  {
+   "text": "· السبب:",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "ownerconfirm.js"
+  },
+  {
+   "text": "). التعديل محتاج إعادة فتح بسبب من مدير النظام أو مسؤول الحسابات. الحقول:",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "ownerlock.js"
+  },
+  {
+   "text": "، اتصرف قبله",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "ownerlock.js"
+  },
+  {
+   "text": "، والمطلوب",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "ownerlock.js"
+  },
+  {
+   "text": "المالك علّق على «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "ownerroom.js"
+  },
+  {
+   "text": "على المهمة «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "ownerroom.js"
+  },
+  {
+   "text": "حساب الدخول «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "partners.js"
+  },
+  {
+   "text": "» مش موجود. اعمل حساب بدور «شريك الشركة» الأول من شاشة المستخدمين.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "partners.js"
+  },
+  {
+   "text": "حساب «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "partners.js"
+  },
+  {
+   "text": "» دوره «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "partners.js"
+  },
+  {
+   "text": "» مش «شريك الشركة» — حساب الشريك لازم يكون بدور شريك الشركة.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "partners.js"
+  },
+  {
+   "text": "حساب الدخول مربوط بشريك تاني (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "partners.js"
+  },
+  {
+   "text": "مجموع النسب أكبر من 100% (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "payfields.js"
+  },
+  {
+   "text": "هذا التحويل تم البت فيه بالفعل (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "paytransfer.js"
+  },
+  {
+   "text": "). راجع التحويل أو ارفضه بسبب مكتوب.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "paytransfer.js"
+  },
+  {
+   "text": "البند مش في مرحلة تسمح بـ«",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "planflow.js"
+  },
+  {
+   "text": "طن للعربية، والمسموح لنوع «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "portal.js"
+  },
+  {
+   "text": ") — أقصى تجاوز مدفوع",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "portal.js"
+  },
+  {
+   "text": "% بتأكيد صريح",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "portal.js"
+  },
+  {
+   "text": "، وفوق",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "portal.js"
+  },
+  {
+   "text": "% بيتحسب",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "portal.js"
+  },
+  {
+   "text": "» — غيّر حالتها الأول",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "portal.js"
+  },
+  {
+   "text": "). عدّل المبلغ.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "portal.js"
+  },
+  {
+   "text": "، لا يمكن الموافقة أو الاعتراض عليها.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "portal.js"
+  },
+  {
+   "text": "» مش موجود أو مش ساري على حسابك",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "portal.js"
+  },
+  {
+   "text": "» أكبر من ٢ ميجا.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "portal.js"
+  },
+  {
+   "text": "). كلّم التشغيل لو محتاج تغيير.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "portal.js"
+  },
+  {
+   "text": "). حدّث الصفحة وأكّد السعر الظاهر فعليًا.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "portal.js"
+  },
+  {
+   "text": "المرحلة «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "portal.js"
+  },
+  {
+   "text": "» لسه ما اتسجلتش على الرحلة — اختار مرحلة وصلتلها فعلاً.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "portal.js"
+  },
+  {
+   "text": "» أكبر من ٢ ميجا. صغّرها وأرسل مرة أخرى — البلاغ لم يُسجل.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "portal.js"
+  },
+  {
+   "text": "). لو كان المبلغ صحيحًا فاكتب سببًا واضحًا (10 حروف على الأقل) — الحسابات ستراجعه قبل أي ترحيل.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "portal.js"
+  },
+  {
+   "text": "لا تكلفة مورد مسجلة للخط — النسب (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "pricelayer.js"
+  },
+  {
+   "text": "» غير موجود في قائمة التسعير — اختر نوعًا مسعّرًا من القائمة.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "pricing.js"
+  },
+  {
+   "text": "» غير مسعّر — اختر نوعًا من القائمة المسعّرة.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "pricing.js"
+  },
+  {
+   "text": "هذا المفتاح لا يتضمن هذه الصلاحية (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "public-api.js"
+  },
+  {
+   "text": "طلب التعديل ده اتقرر فيه خلاص (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "reqchange.js"
+  },
+  {
+   "text": "النقلة مقفلة ماليًا. للتعديل (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": ") اكتب سبب التعديل (5 أحرف على الأقل) في (price_override).",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "على النقلة نزاع مالي مفتوح (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": ") — لازم يتحل أو يتقفل قبل القفل المالي.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "أكبر من حد سعر الوحدة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "). إن كان هذا إجمالي النقلة فاكتبه في الإجمالي وليس في خانة سعر الوحدة.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "— أكبر من حد إجمالي النقلة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "). راجع الرقم.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": ") أكبر من",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "» مستخدم من قبل في",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": ") بيطلب منحة «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "» لمدة",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "» ليس من أدوار النظام (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "القايمة «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "» لازم تكون سطر لكل قيمة — مفيش أي حاجة اتغيرت.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "فواصل الصيانة — «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "»: رقم من 1 لـ 1,000,000 كم. مفيش أي حاجة اتغيرت.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "السماح المجاني (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "%) لازم يكون أصغر من أو يساوي أقصى زيادة بغرامة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "%) — ومفيش أي حاجة اتغيرت.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "حد المنع (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "%) لازم يكون أكبر من أو يساوي أقصى زيادة بغرامة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "لا يمكن فتح نقلة على عرض حالته «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "» — العرض لازم يكون «تم الاتفاق» الأول.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "٪ أقل من الحد",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "٪ — الناقص:",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "حساب الطوارئ وصل إلى حد الاستخدام (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "مقفولة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": ") — افتح مهمة جديدة للتعديل.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "server.js"
+  },
+  {
+   "text": "البوست مش مسودة (حالته «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "socialauto.js"
+  },
+  {
+   "text": "البوست مش بانتظار الموافقة (حالته «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "socialauto.js"
+  },
+  {
+   "text": "مفيش نشر قبل موافقة بشرية (الحالة «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "socialauto.js"
+  },
+  {
+   "text": "الحركة دي محتاجة تأكيد تانٍ قبل الاعتماد (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "spendgate.js"
+  },
+  {
+   "text": "). اتسجل طلب تأكيد واتبلغ المالك.",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "spendgate.js"
+  },
+  {
+   "text": "البند مش هيدخل «",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "taskproof.js"
+  },
+  {
+   "text": "المناقصة مقفولة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "tenders.js"
+  },
+  {
+   "text": ") — التقديم مش متاح",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "tenders.js"
+  },
+  {
+   "text": "تاريخ التقديم بعد آخر ميعاد (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "tenders.js"
+  },
+  {
+   "text": ") — سجّل التقديم المتأخر كملاحظة مش كتقديم",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "tenders.js"
+  },
+  {
+   "text": "لا نستطيع التحقق من الحد — بيانات العربية ناقصة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "weigh.js"
+  },
+  {
+   "text": "الاقتراح وصل إلى السواق. الوزن المعتمد ما زال الأصلي (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "weigh.js"
+  },
+  {
+   "text": "التذكرة تأكدت بالفعل (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "weighmatch.js"
+  },
+  {
+   "text": "لا تذكرة ميزان تنتظر تأكيدك على هذه النقلة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "weighmatch.js"
+  },
+  {
+   "text": "لا قرار مطلوب على هذه التذكرة (",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "weighmatch.js"
+  },
+  {
+   "text": "» — مش مفتوح",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "workshopquotes.js"
+  },
+  {
+   "text": "» — اتقدّم خلاص",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "workshopquotes.js"
+  },
+  {
+   "text": "» — مقفول",
+   "reason": "شذرة بتتركّب في الكود — محتاجة توحيد قالب واحد بدل ترجمة الشذرة",
+   "file": "workshopquotes.js"
+  }
+ ]
+}

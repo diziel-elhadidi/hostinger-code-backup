@@ -193,6 +193,15 @@ if (args.includes('--self-test')) {
 }
 
 const res = scan();
+
+// استثناءات مكتوبة بالسبب: نصوص مش هتترجم عن قصد (بروتوتايب · شذرة بتتركّب في الكود).
+// الملف: i18n/translation-exclusions.json = { note, items: [{text, reason, file?}] }
+const EXCL = (() => { try { return readJson(path.join(ROOT, 'i18n', 'translation-exclusions.json'), { items: [] }).items || []; } catch (e) { return []; } })();
+const exclSet = new Map(EXCL.map((x) => [String(x.text).trim(), x]));
+const excluded = [], stillMissing = [];
+for (const m of res.missing) (exclSet.has(m.text.trim()) ? excluded : stillMissing).push(m);
+res.missing = stillMissing;
+
 const baseline = readJson(BASELINE, { note: '', entries: {} });
 const baseList = Array.isArray(baseline.entries) ? baseline.entries : Object.keys(baseline.entries || {});
 const baseSet = new Set(baseList);
@@ -233,6 +242,7 @@ const summary = {
   missing_new: newMissing.length,
   baseline_entries: baseList.length,
   baseline_stale: stale.length,
+  excluded: excluded.length,
 };
 
 if (args.includes('--summary')) {
@@ -244,6 +254,7 @@ if (args.includes('--summary')) {
   console.log('مغطّى بزوج عربي/إنجليزي: ' + summary.covered);
   console.log('قيم منطقية مستثناة: ' + summary.logic_exempt);
   console.log('ناقص: ' + summary.missing + ' (خط الأساس: ' + summary.baseline_entries + ')');
+  console.log('مستثنى بسبب مكتوب: ' + summary.excluded);
   if (newMissing.length) {
     console.log('\n✗ نص ظاهر جديد من غير ترجمة (' + newMissing.length + '):');
     for (const m of newMissing.slice(0, 40)) console.log('  - ' + m.text.slice(0, 90) + '  @ ' + m.files[0]);
