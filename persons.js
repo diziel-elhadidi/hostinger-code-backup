@@ -73,4 +73,95 @@ function onAccountCreated(o) {
   } catch (e) { return { linked: false, reason: 'خطأ في الربط' }; }
 }
 
-module.exports = { create, linkAccount, onAccountCreated, validNid, normNid, OPENER_ROLE };
+
+// ---------- 2026-12-22: بوابة الكيانات (UJ-VR-06 / UJ-VR-11) ----------
+// كل سواق/طرف/وكيل لازم يعدّي من هنا: الرقم القومي إجباري للشخص الطبيعي، 14 رقم، ومينفعش يتكرر
+// على كيانين من نفس النوع. والكيان بيتربط بالشخص في person_links، فالشخص الواحد بيقدر يكون
+// سواق ومالك ووكيل في نفس الوقت من غير ما يتعمل مرتين.
+const ENTITIES = ['drivers', 'parties', 'agents'];
+const ENTITY_ROLE = { drivers: 'سائق', agents: 'وكيل' };
+function roleForParty(type) {
+  const t = String(type || '');
+  if (/مالك/.test(t)) return 'مالك';
+  if (/مورد/.test(t)) return 'مورد';
+  if (/وكيل/.test(t)) return 'وكيل';
+  if (/عميل/.test(t)) return 'عميل';
+  return 'طرف';
+}
+function httpErr(code, msg) { const e = new Error(msg); e.status = 400; e.code = code; return e; }
+
+function enforceEntity(e, obj, opts) {
+  if (!ENTITIES.includes(e)) return obj;
+  const strict = !!(opts && opts.strict);
+  const o = Object.assign({}, obj || {});
+  const kind = String(o.kind || o.type || '').trim();
+  const company = isCompanyKind(kind) || /شركة|مؤسسة/.test(kind);
+  const nid = normNid(o.national_id);
+  if (!nid) {
+    if (company) return o;
+    if (!strict) return o;
+    throw httpErr('NID_REQUIRED', 'الرقم القومي إجباري لكل شخص — من غيره مينفعش يتفتح كيان');
+  }
+  if (!validNid(nid)) {
+    // غير صارم (مسارات داخلية/استيراد قديمة): منرميش — بنسيب القيمة زي ما هي والبوابة الصارمة هي اللي بترفض
+    if (!strict) return o;
+    throw httpErr('NID_INVALID', 'الرقم القومي لازم 14 رقم صحيح');
+  }
+  let dup = null;
+  try { dup = D.db.prepare('SELECT code,name FROM "' + e + '" WHERE REPLACE(COALESCE(national_id,\'\'),\' \',\'\')=? LIMIT 1').get(nid); } catch (err) { dup = null; }
+  if (dup) {
+    if (!strict) return o;
+    throw httpErr('NID_DUPLICATE', 'الرقم القومي ده مسجل بالفعل على ' + (dup.name || '') + ' (' + dup.code + ') — نفس الشخص مايتعملش مرتين');
+  }
+  o.national_id = nid;
+  return o;
+}
+
+// بعد الإدخال: دور الشخص + ربط الكيان. لو الشخص مش مسجل بيتسجل بالرقم القومي، والكيان بيتضاف كدور تاني عليه.
+function linkAfterInsert(e, code, obj) {
+  try {
+    if (!ENTITIES.includes(e)) return { linked: false, reason: 'not-entity' };
+    const nid = normNid(obj && obj.national_id);
+    if (!nid) return { linked: false, reason: 'no-nid' };
+    let person = D.db.prepare('SELECT code,name FROM persons WHERE national_id=?').get(nid);
+    let created = false;
+    if (!person) {
+      const row = create({ name: String((obj && obj.name) || '').trim() || ('شخص ' + code), kind: String((obj && (obj.kind || obj.type)) || 'فرد'), national_id: nid, phone: obj && obj.phone }, 'system');
+      person = { code: row.code, name: row.name }; created = true;
+    }
+    const role = ENTITY_ROLE[e] || roleForParty(obj && obj.type);
+    const r = linkAccount({ person_code: person.code, entity_type: e, entity_code: code, role });
+    try { D.audit('system', 'person_link', e, code, { person: person.code, role, created }); } catch (err) { }
+    return Object.assign({ created, person_code: person.code }, r);
+  } catch (err) {
+    try { console.error('person link: ' + (err && err.message)); } catch (x) { }
+    return { linked: false, reason: String((err && err.message) || err) };
+  }
+}
+
+// إصلاح البيانات القائمة: يسجّل الشخص ويربط الكيان. من غير {apply:true} بيعدّ ويبلّغ بس (dry run).
+function repair(opts) {
+  const apply = !!(opts && opts.apply);
+  const out = { apply, links_needed: [], links_done: [], persons_created: [], no_nid: [], invalid_nid: [], orphans: [], users_without_person: 0 };
+  for (const e of ENTITIES) {
+    let rows = [];
+    try { rows = D.db.prepare('SELECT * FROM "' + e + '"').all(); } catch (err) { rows = []; }
+    for (const r of rows) {
+      const nid = normNid(r.national_id);
+      if (!nid) { out.no_nid.push(e + ':' + r.code); continue; }
+      if (!validNid(nid)) { out.invalid_nid.push(e + ':' + r.code + '=' + nid); continue; }
+      const has = D.db.prepare('SELECT person_code FROM person_links WHERE entity_type=? AND entity_code=?').get(e, r.code);
+      if (has) continue;
+      if (!apply) { out.links_needed.push(e + ':' + r.code); continue; }
+      const res = linkAfterInsert(e, r.code, r);
+      if (res.created) out.persons_created.push(res.person_code);
+      if (res.linked) out.links_done.push(e + ':' + r.code);
+    }
+  }
+  try { out.orphans = out.orphans.concat(D.db.prepare("SELECT username, role FROM users u WHERE u.active=1 AND u.role='driver' AND NOT EXISTS(SELECT 1 FROM drivers d WHERE d.code=u.party OR d.user_id=u.id)").all()); } catch (err) { }
+  try { out.orphans = out.orphans.concat(D.db.prepare("SELECT username, role FROM users u WHERE u.active=1 AND u.role='portal' AND COALESCE(TRIM(u.party),'')<>'' AND NOT EXISTS(SELECT 1 FROM parties p WHERE p.code=u.party)").all()); } catch (err) { }
+  try { out.users_without_person = D.db.prepare("SELECT COUNT(*) n FROM users WHERE active=1 AND COALESCE(TRIM(person_code),'')=''").get().n; } catch (err) { }
+  return out;
+}
+
+module.exports = { create, linkAccount, onAccountCreated, validNid, normNid, OPENER_ROLE, enforceEntity, linkAfterInsert, repair, ENTITIES };

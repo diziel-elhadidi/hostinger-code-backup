@@ -682,6 +682,8 @@ function _fillNames(e, obj, cur) {
   return obj;
 }
 function insert(e, obj, user) {
+  // 2026-12-22 (UJ-VR-06/UJ-VR-11): أي كيان شخص بيتحقق رقمه القومي ويتربط بالشخص بعد الإدخال
+  if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { obj = require('./persons').enforceEntity(e, obj, { strict: false }); } catch (err) { if (err && err.code === 'NID_DUPLICATE') throw err; } }
   { if (!db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'track_no')) db.exec('ALTER TABLE offers ADD COLUMN track_no TEXT'); }   // 2026-12-15: العمود كان ناقص فكل إصدار رقم تتبع كان بيفشل بصمت
   if (e === 'tasks' && obj.status === 'منفذ') obj = Object.assign({}, obj, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   obj = _fillNames(e, obj, null);   // 2026-12-15 (قرار محمد): الاسمين من أول لحظة لكل جدول فيه name_ar/name_en
@@ -695,6 +697,7 @@ function insert(e, obj, user) {
   if (TEST_ENTITIES.includes(e)) { cols.push('is_test'); vals.push(obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0)); }   // أي سجل جديد من بيئة test بيتوسم تلقائياً
   db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
   // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
+  if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { require('./persons').linkAfterInsert(e, code, obj); } catch (err) { } }
   if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./notify').offerTask('new', code, Object.assign({}, obj, { code }), { username: user }); } catch (err) { console.error('offerTask:', err && err.message); } }
   // قرار محمد 2026-12-13: العميل يوصله إشعار مع كل تغيير في حالة طلبه — أولها «وصل»
   if (e === 'offers' && obj.client) { try { const NT = require('./notify'); NT.safe(() => { const ids = NT.party(obj.client); if (ids.length) NT.notify(ids, { title: 'طلبك وصل', title_en: 'Your request arrived', body: `طلب النقل ${code} وصل للشركة ومحتاج مراجعة. هتلاقي حالته في «طلباتي».`, body_en: `Transport request ${code} reached the company and needs review. You will find its status in My Requests.`, url: '/client/#/requests/' + code, tag: 'req-in-' + code }); }); } catch (err) { console.error('offerArrived:', err && err.message); } }

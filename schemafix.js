@@ -104,6 +104,7 @@ function ensure(db) {
   db.exec("CREATE TABLE IF NOT EXISTS persons ( code TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'فرد', name TEXT NOT NULL, national_id TEXT, phone TEXT, email TEXT, address TEXT, commercial_reg TEXT, tax_no TEXT, responsible_person_code TEXT, missing_national_id INTEGER NOT NULL DEFAULT 0, notes TEXT, created_at TEXT NOT NULL, updated_at TEXT , \"id_is_placeholder\" INTEGER DEFAULT 0)");   // persons
   db.exec("CREATE TABLE IF NOT EXISTS person_links ( id INTEGER PRIMARY KEY AUTOINCREMENT, person_code TEXT NOT NULL, entity_type TEXT NOT NULL, entity_code TEXT NOT NULL, role TEXT, created_at TEXT NOT NULL, UNIQUE(entity_type, entity_code) )");   // person_links
   db.exec("CREATE TABLE IF NOT EXISTS task_proofs ( id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER, task_code TEXT, kind TEXT NOT NULL, ref TEXT, note TEXT, by TEXT, at TEXT NOT NULL , screen_no TEXT, button_no TEXT)");   // task_proofs
+  add("agents", "national_id", "TEXT");   // 2026-12-22 (UJ-VR-06): الوكلاء كانوا خارج قاعدة الرقم القومي
   add("tasks", "verify_note", "TEXT");
   add("signups", "provider_specialty", "TEXT");
   add("operations", "reopen_reason", "TEXT");

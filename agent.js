@@ -36,8 +36,10 @@ function nextCode() { const r = D.db.prepare("SELECT code FROM agents ORDER BY C
 function createFromSignup(s, user, b, admin, bad) {
   const d = defaults(); const code = nextCode();
   const fee = b.reg_fee !== undefined && b.reg_fee !== '' ? money(b.reg_fee, bad, 'عمولة التسجيل') : d.reg_fee; const pct = b.trip_pct !== undefined && b.trip_pct !== '' ? pctOk(b.trip_pct, bad) : d.trip_pct;
-  D.db.prepare('INSERT INTO agents(code,user_id,name,phone,area,track,status,reg_fee,trip_pct,join_date,notes,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .run(code, user.id, s.name, s.phone || null, s.address || null, TRACKS.includes(s.contact) ? s.contact : null, ST.on, fee, pct, K.todayISO(), s.note || null, D.now(), admin.username);
+  const _nid = require('./persons').normNid((b && b.national_id) || s.national_id);
+  D.db.prepare('INSERT INTO agents(code,user_id,name,phone,area,track,status,reg_fee,trip_pct,join_date,notes,created_at,created_by,national_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(code, user.id, s.name, s.phone || null, s.address || null, TRACKS.includes(s.contact) ? s.contact : null, ST.on, fee, pct, K.todayISO(), s.note || null, D.now(), admin.username, _nid || null);
+  if (_nid) { try { require('./persons').linkAfterInsert('agents', code, { name: s.name, phone: s.phone, national_id: _nid, kind: 'فرد' }); } catch (e) { } }
   D.db.prepare('UPDATE users SET role=?, party=?, perms=NULL WHERE id=?').run(ROLE, code, user.id);
   D.audit(admin.username, 'create', 'agents', code, { name: s.name, reg_fee: fee, trip_pct: pct }); return code;
 }
