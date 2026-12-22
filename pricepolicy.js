@@ -61,7 +61,10 @@ function score(row, q) {
 function bestRow(table, q, extraWhere, params) {
   ensure();
   let rows = [];
-  try { rows = D.db.prepare(`SELECT * FROM ${table} WHERE active=1${extraWhere || ''}`).all(...(params || [])); } catch (e) { return null; }
+  // 2026-12-22: كان catch → null ⇒ «مفيش حد أدنى» ⇒ البيع تحت الحد الأدنى بيعدي.
+  // الجدول المش موجود = صفر صفوف حقيقي؛ أي فشل تاني = خطأ لازم يظهر.
+  try { rows = D.db.prepare(`SELECT * FROM ${table} WHERE active=1${extraWhere || ''}`).all(...(params || [])); }
+  catch (e) { if (/no such table/i.test(String(e && e.message))) return null; throw e; }
   let best = null, bestScore = 0;
   for (const r of rows) { const s = score(r, q); if (s > bestScore) { best = r; bestScore = s; } }
   return best ? Object.assign({}, best, { _score: bestScore }) : null;
@@ -120,9 +123,14 @@ function gate(q) {
   const price = +q.price;
   if (!(price > 0)) return { ok: true, code: 'NO_PRICE' };
   const ref0 = q.reference != null && +q.reference > 0 ? +q.reference : null;
-  const sp = specialFor(q.client, q);
+  // fail-closed: لو مقدرناش نقرا السياسة، البيع بيتقفل — مش بنفتحه بالصمت
+  let sp, mn;
+  try { sp = specialFor(q.client, q); mn = minFor(q); }
+  catch (e) {
+    return { ok: false, code: 'POLICY_UNAVAILABLE', price: r2(price),
+      message: 'مش قادر أقرا سياسة السعر (الحد الأدنى/السعر الخاص) — البيع متوقف لحد ما القراءة ترجع: ' + (e && e.message) };
+  }
   const reference = sp ? sp.price : ref0;                       // بند ٨: السعر الخاص بيسبق سعر القايمة كمرجع
-  const mn = minFor(q);
   // بند ٤: الحد الأدنى — مرفوض مهما كان المرجع
   if (mn && price < mn.min_price - 1e-9) {
     return { ok: false, code: 'BELOW_MIN', price: r2(price), min_price: r2(mn.min_price), unit: mn.unit,
@@ -245,8 +253,8 @@ function upsertClientPrice(b, u) {
   D.audit(by, 'price_client_create', 'price_client', String(r.lastInsertRowid), { client, price: r2(price), to });
   D.bump(); return { id: r.lastInsertRowid, created: true };
 }
-function listFloors() { ensure(); try { return D.db.prepare('SELECT * FROM price_floors ORDER BY active DESC, id DESC LIMIT 1000').all(); } catch (e) { return []; } }
-function listClientPrices(client) { ensure(); try { return client ? D.db.prepare('SELECT * FROM price_client WHERE client=? ORDER BY id DESC').all(String(client)) : D.db.prepare('SELECT * FROM price_client ORDER BY id DESC LIMIT 1000').all(); } catch (e) { return []; } }
+function listFloors() { ensure(); return D.db.prepare('SELECT * FROM price_floors ORDER BY active DESC, id DESC LIMIT 1000').all(); }   // 2026-12-22: مفيش catch → [] — الفشل يظهر مش يتقال «مفيش حدود»
+function listClientPrices(client) { ensure(); return client ? D.db.prepare('SELECT * FROM price_client WHERE client=? ORDER BY id DESC').all(String(client)) : D.db.prepare('SELECT * FROM price_client ORDER BY id DESC LIMIT 1000').all(); }   // 2026-12-22: نفس السبب
 
 // ---------- الـAPI ----------
 const canWrite = (u) => { try { if (!u) return false; if (['admin', 'executive'].includes(String(u.role))) return true; return require('./itperms').isOwner(u) === true; } catch (e) { return false; } };
