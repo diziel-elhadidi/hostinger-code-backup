@@ -34,11 +34,11 @@ const footerOf = (h) => { const m = h.match(/<footer>[\s\S]*?<\/footer>/); retur
 
 // ٢) terms بعنوان موجود
 {
-  const withAddr = fill(rd('templates/legal/terms.html'), '٦٦ شارع جامعة الدول العربية — المهندسين، الجيزة');
+  const withAddr = fill(rd('templates/legal/terms.html'), 'مصر');
   const f = footerOf(withAddr);
-  ok(f.indexOf('جامعة الدول') !== -1, 'terms (بعنوان): العنوان ظاهر');
+  ok(f.indexOf('مصر') !== -1, 'terms (بعنوان): العنوان ظاهر');
   ok(f.indexOf('·') !== -1, 'terms (بعنوان): الفاصل لسه موجود');
-  ok(/جامعة الدول[^<]*·\s*<a/.test(f), 'terms (بعنوان): العنوان قبل الفاصل وقبل اللينك', f.slice(0, 160));
+  ok(/مصر[^<]*·\s*<a/.test(f), 'terms (بعنوان): العنوان قبل الفاصل وقبل اللينك', f.slice(0, 160));
 }
 
 // ٣) شبكة أمان في fill() نفسها — الفاصل في أي اتجاه
