@@ -33,5 +33,13 @@ ok(privTrack === pubTrack, 'UI-024: نسخة private مطابقة لـpublic (ن
 const SRV = rd('server.js');
 ok(/path\.join\(__dirname, 'private', 'trackpub\.html'\)/.test(SRV), 'UI-024: السيرفر بيقدّم من private/trackpub.html (المسار اللي بقى موجود)');
 
+
+// UI-023 — /join?c= فيه خطوة كود حقيقية (كان بيقول «اكتب الكود» من غير خانة)
+const JOIN = rd('public/join.html');
+ok(/id="otpcode"/.test(JOIN), 'UI-023: خانة كود ٦ أرقام في صفحة الدعوة');
+ok(/id="otpgo"/.test(JOIN) && /id="otpresend"/.test(JOIN), 'UI-023: زرار «أكّد» و«ابعته تاني»');
+ok(/api\/login/.test(JOIN) && /otp: v/.test(JOIN), 'UI-023: التأكيد بينادي /api/login بالكود');
+ok(/api\/signup\/resend/.test(JOIN), 'UI-023: «ابعته تاني» بينادي /api/signup/resend');
+
 console.log('\n' + (fails ? ('✗ FAILED ' + fails + '/' + checks) : ('✓ OK ' + checks + '/' + checks)));
 process.exit(fails ? 1 : 0);

@@ -52,6 +52,13 @@
       <button id="go" type="submit">إنشاء الحساب</button>
     </form>
     <div id="msg"></div>
+    <div id="otp" class="hide" style="margin-top:16px;border-top:1px solid #e3e2dc;padding-top:16px">
+      <p style="margin:0 0 10px">بعتنالك كود من ٦ أرقام على إيميلك. اكتبه هنا عشان تكمّل.</p>
+      <input id="otpcode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" dir="ltr" style="text-align:center;letter-spacing:8px;font-size:20px">
+      <button id="otpgo" type="button" style="margin-top:10px">أكّد</button>
+      <button id="otpresend" type="button" style="margin-top:10px;background:#fff;color:#0f4f47;border:1px solid #0f4f47">ابعته تاني</button>
+      <div id="otpmsg" style="margin-top:10px"></div>
+    </div>
   </div>
 </div>
 <script>
@@ -92,9 +99,38 @@
       .then(function (x) {
         $('go').disabled = false;
         if (!x.ok) { $('msg').innerHTML = '<div class="err">' + (x.j.error || 'حصلت مشكلة.') + '</div>'; return; }
+        if (x.j.pending) { show($('f'), false); $('msg').innerHTML = '<div class="ok">تم استلام طلبك ✓<br>هنتواصل معاك بعد المراجعة.</div>'; return; }
+        if (x.j.need_email_otp || x.j.email) {
+          // UI-023: خطوة كود حقيقية — من غيرها المسجّل كان بيقف هنا
+          show($('f'), false);
+          $('msg').innerHTML = '<div class="ok">تم إنشاء الحساب ✓<br>بعتنالك كود تحقق على ' + (x.j.email || 'إيميلك') + '.</div>';
+          show($('otp'), true);
+          try { $('otpcode').focus(); } catch (e) {}
+          var uname = body.username || body.phone || '', pw = body.password || '', em = x.j.email || body.email || '';
+          $('otpgo').onclick = function () {
+            var v = String($('otpcode').value || '').replace(/\D/g, '');
+            if (v.length !== 6) { $('otpmsg').innerHTML = '<div class="err">الكود ٦ أرقام.</div>'; return; }
+            $('otpgo').disabled = true;
+            fetch('/api/login', { method: 'POST', headers: { 'X-Requested-With': 'app', 'Content-Type': 'application/json' }, body: JSON.stringify({ username: uname, password: pw, otp: v, remember: 1 }) })
+              .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+              .then(function (y) {
+                $('otpgo').disabled = false;
+                if (!y.ok) { $('otpmsg').innerHTML = '<div class="err">' + (y.j.error || 'الكود مش صح.') + '</div>'; return; }
+                show($('otp'), false);
+                $('msg').innerHTML = '<div class="ok">تم تأكيد حسابك ✓<br>تقدر تدخل دلوقتي من <a href="/staff/">صفحة الدخول</a>.</div>';
+              })
+              .catch(function () { $('otpgo').disabled = false; $('otpmsg').innerHTML = '<div class="err">مش قادر أوصل للسيرفر. جرّب تاني.</div>'; });
+          };
+          $('otpresend').onclick = function () {
+            fetch('/api/signup/resend', { method: 'POST', headers: { 'X-Requested-With': 'app', 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: uname, email: em }) })
+              .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+              .then(function (z) { $('otpmsg').innerHTML = z.ok ? '<div class="ok">أُرسل كود جديد.</div>' : '<div class="err">' + (z.j.error || 'تعذّر الإرسال.') + '</div>'; })
+              .catch(function () { $('otpmsg').innerHTML = '<div class="err">مش قادر أوصل للسيرفر.</div>'; });
+          };
+          return;
+        }
         show($('f'), false);
-        if (x.j.pending) $('msg').innerHTML = '<div class="ok">تم استلام طلبك ✓<br>هنتواصل معاك بعد المراجعة.</div>';
-        else $('msg').innerHTML = '<div class="ok">تم إنشاء الحساب ✓<br>بعتنالك كود تحقق على ' + (x.j.email || 'إيميلك') + '. اكتبه عشان تكمّل.</div>';
+        $('msg').innerHTML = '<div class="ok">تم إنشاء الحساب ✓</div>';
       })
       .catch(function () { $('go').disabled = false; $('msg').innerHTML = '<div class="err">مش قادر أوصل للسيرفر. جرّب تاني.</div>'; });
   });
