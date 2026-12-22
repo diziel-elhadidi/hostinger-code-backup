@@ -921,7 +921,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       <div class="qrbox">${qrInline}<div class="qrc" dir="ltr">${esc(bol.verify_code)}</div><div class="qrs">${valid ? '✓ صالحة، آخر إصدار' : '✕ ملغاة'}</div><div class="qrl">امسح: تتبع الشحنة</div><div class="qru" dir="ltr">/b/${esc(bol.verify_code)}</div></div>
     </div>
     <table class="t ids"><tr><th>رقم البوليصة</th><td><b dir="ltr">${esc(bol.bol_no)}</b></td><th>كود النقلة</th><td><span dir="ltr">${esc(bol.op_code)}</span></td><th>أمر الشغل</th><td><span dir="ltr">${esc(bol.wo_code)}</span></td><th>الإصدار</th><td><span dir="ltr">${esc(fmtDt(bol.issued_at))}</span></td><th>رقم الختم</th><td><span dir="ltr">${esc(bol.seal_no)}</span></td></tr><tr><th>رقم بوليصة العميل</th><td colspan="9">${s.client_no ? '<b dir="ltr">' + esc(s.client_no) + '</b>' : '<span style="color:#5b6b7c">— (اختياري: يتكتب لو العميل عنده بوليصة بتاعته)</span>'}</td></tr></table>
-    ${secs.join('')}
+    ${secs.slice(0, splitIdx).join('')}
     ${footer(1)}
   </div>`;
 
@@ -929,6 +929,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   // ورقم الصفحة يُكتب في الفوتر بالحساب، لا بدعم المتصفح.
   const page2 = `<div class="page" style="border-color:${C.color}">
     <div class="p2head">${esc(bol.bol_no)} · ${esc(C.label)} · تابع لصفحة ١</div>
+    ${secs.slice(splitIdx).join('')}
     ${jointSec}
     <div class="sec"><div class="sec-h">الشروط وبنود الاتفاق · <span dir="ltr" style="font-size:11.5px">${esc(C.agr)}</span></div>
       <div class="agree">الاتفاق: <b dir="ltr">${esc(C.agr)}</b> (${copyKey === 'carrier' ? 'الجهة المشغّلة' : 'العميل'}) · وافق عليه: ${esc(opts.agr_by || '—')} · الوقت: ${dtm(opts.agr_at)} · الطريقة: ${esc(opts.agr_method || 'كود على الإيميل')}</div>
@@ -990,13 +991,13 @@ function printHtmlRaw(bol, copyKey, opts) {
   .sig-pend{color:#B00020}
   .foot{position:absolute;bottom:2.5mm;left:6mm;right:6mm;display:flex;justify-content:space-between;align-items:center;gap:3mm;font-size:9px;line-height:1.5;color:#5a6478;border-top:1px solid #e3e6ee;padding-top:2.2mm;background:#fff}
   .p2head{padding:1.3mm 6mm;font-size:10.6px;color:#5a6478}
-  .agree{font-size:10.2px;background:#f4f6fa;border-radius:2mm;padding:1.4mm;margin-bottom:1.3mm}
+  .agree{font-size:9.7px;background:#f4f6fa;border-radius:2mm;padding:1.1mm;margin-bottom:1mm}
   .terms{column-count:2;column-gap:5mm}
   .terms .term p{white-space:pre-line}
   .term{break-inside:avoid;margin-bottom:.85mm;font-size:8.4px}
   .term b{display:block;margin-bottom:.5mm}
   .term p{color:#333d52;line-height:1.36}
-  .lawyer{margin:1.3mm 6mm;background:#FFF3E0;border:1px solid #FFB74D;border-radius:2mm;padding:1.1mm;font-size:9.1px;font-weight:600}
+  .lawyer{margin:.9mm 6mm;background:#FFF3E0;border:1px solid #FFB74D;border-radius:2mm;padding:.8mm;font-size:8.7px;font-weight:600}
   .draft{background:#B00020;color:#fff;border-radius:1mm;padding:.5mm 3mm;font-weight:700;font-size:10px;white-space:nowrap}
   .strip-r{display:flex;gap:3mm;align-items:center}
   .gate{max-width:210mm;margin:4mm auto 0;background:#FFF3E0;border:2px solid #F57C00;border-radius:2mm;padding:3mm 4mm;font-size:12px}
@@ -1012,8 +1013,8 @@ function printHtmlRaw(bol, copyKey, opts) {
     .strip{padding:1.3mm 6mm}
     .head{padding:1.5mm 6mm}
     table.t th,table.t td{padding:.55mm 2mm;font-size:9.2px}
-    .terms{column-count:1;column-gap:0}
-    .term{font-size:12.8px;line-height:1.8;margin-bottom:1.5mm}
+    .terms{column-count:2;column-gap:5mm}   /* UJ-BOL-2P: كانت عمود واحد في الطباعة فالشروط لوحدها بتاخد صفحة */
+    .term{font-size:8.4px;line-height:1.34;margin-bottom:.85mm}
     .term p{line-height:1.8}
     /* 2026-12-14 (طلب محمد عبر main): الفوتر في حد الصفحة في كل صفحة، لا بعد آخر محتوى */
     .page{height:auto !important;min-height:297mm;overflow:visible;position:relative;break-after:page;page-break-after:always}   /* 2026-12-21: كان بيقص التوقيعات وبنود الأجرة عند الطباعة */
