@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91509,
+   "ui": 91515,
    "enum": 1
   },
   "counts": {
-   "total": 17075,
+   "total": 17081,
    "error": 2082,
-   "ui": 14880,
+   "ui": 14886,
    "enum": 113
   }
  },
@@ -85614,6 +85614,36 @@
   "ui.91508": {
    "ar": "فضل معاك",
    "en": "Left with you",
+   "src": "ui"
+  },
+  "ui.91509": {
+   "ar": "البنود",
+   "en": "Items",
+   "src": "ui"
+  },
+  "ui.91510": {
+   "ar": "موصولة",
+   "en": "Linked",
+   "src": "ui"
+  },
+  "ui.91511": {
+   "ar": "بلا رابط",
+   "en": "No link",
+   "src": "ui"
+  },
+  "ui.91512": {
+   "ar": "كل بند وحالته ورابطه — قراءة فقط، من نفس أرقام النظام",
+   "en": "Every item with its status and link — read only, from the same system numbers",
+   "src": "ui"
+  },
+  "ui.91513": {
+   "ar": "تحميل المزيد (",
+   "en": "Load more (",
+   "src": "ui"
+  },
+  "ui.91514": {
+   "ar": "تعذر فتح البند",
+   "en": "Could not open the item",
    "src": "ui"
   }
  }
