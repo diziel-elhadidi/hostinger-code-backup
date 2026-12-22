@@ -622,6 +622,19 @@ function prepare(e, input, u, existing, opts = {}) {
     if (!existing) out.by = u.name || u.username;
   }
   if (e === 'offers' && ['مرفوض', 'ملغي'].includes(full.status) && !full.reason) throw bad('اكتب سبب الرفض / الإلغاء');
+  // UJ-HAZ-02 (قرار محمد 2026-12-22): «الإعلان مسموح · التنفيذ مقفول» — عرض فيه إقرار مواد خطرة
+  // مايعدّيش من «جديد» لمرحلة التسعير/الإسناد قبل ما موظف يحط تفويض الحمولة (تصريح كتابي متشاف بعين).
+  if (e === 'offers') {
+    const _hz = String(full.hazardous || '') === 'نعم';
+    const _permit = String(full.permit_cargo_auth || '').trim() === 'نعم';
+    const _stNow = String(full.status || '').trim();
+    const _stWas = String((existing && existing.status) || 'جديد').trim();
+    const _movesOn = !!_stNow && _stNow !== _stWas && !['مسودة', 'جديد', 'مرفوض', 'ملغي'].includes(_stNow);
+    if (_hz && !_permit && _movesOn) {
+      try { D.audit(u.username, 'hazard_permit_block', 'offers', (existing && existing.code) || '', { from: _stWas, to: _stNow, hazardous: 'نعم', permit_cargo_auth: full.permit_cargo_auth || null }); } catch (err) {}
+      throw bad('بضاعة خطرة — التصريح الكتابي مطلوب قبل التسعير');
+    }
+  }
   if (e === 'offers' && existing && ['مرفوض', 'ملغي'].includes(full.status) && !['مرفوض', 'ملغي'].includes(existing.status)) { const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); QT.onOfferClosed(code, u.name || u.username); }; }
   // ---- عرض لفرصة (عميل محتمل): العرض بيتسجّل على الفرصة من غير تحويل إجباري. الفرصة بتروح (تم إرسال العرض)، والتحويل لعميل بزر في كارتها وقت ما تحب ----
   if (e === 'offers') {
