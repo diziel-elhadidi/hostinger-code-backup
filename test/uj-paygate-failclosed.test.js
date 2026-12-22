@@ -38,8 +38,9 @@ ok(empty.why !== 'CLIENT_EXEMPT', 'عميل فئته فاضية مش معفي م
 const nul = safe('OP-NULL');
 ok(nul.why !== 'CLIENT_EXEMPT', 'عميل فئته null مش معفي', nul);
 ok(safe('OP-CO').why === 'CLIENT_EXEMPT', 'شركة معفية (فئة معروفة ومكتوبة)');
-ok(safe('OP-CON').why === 'CLIENT_EXEMPT', 'مقاول معفي');
-ok(safe('OP-OFF').why === 'CLIENT_EXEMPT', 'مكتب معفي');
+// قرار محمد ١٩ ديسمبر: الإعفاء شركة/مصنع بس. مقاول ومكتب بيدفعوا (التوقع القديم كان معفيين).
+ok(safe('OP-CON').why !== 'CLIENT_EXEMPT', 'مقاول مش معفي — بيدفع', safe('OP-CON').why);
+ok(safe('OP-OFF').why !== 'CLIENT_EXEMPT', 'مكتب مش معفي — بيدفع', safe('OP-OFF').why);
 ok(safe('OP-IND').why !== 'CLIENT_EXEMPT', 'فرد بيدفع (زي ما كان)');
 
 // ---------- ٢) الحساب اللي وقع مايفتحش البوابة ----------
@@ -76,7 +77,7 @@ ok(ST.indexOf("catch (e) { dep = null; }") < 0, 'stages.js: البلع القد�
 const PGSRC = fs.readFileSync(path.join(ROOT, 'paygate.js'), 'utf8');
 ok(PGSRC.indexOf("return { ok: true, why: 'COMPUTE_FAILED'") < 0, 'paygate.js: الافتراضي المفتوح عند عطل الحساب اتشال');
 ok(/const r = compFail \? \{ ok: false, why: 'COMPUTE_FAILED'/.test(PGSRC), 'paygate.js: COMPUTE_FAILED بقى ok:false');
-ok(/const EXEMPT_CLASSES = \['شركة', 'مقاول', 'مكتب'\]/.test(PGSRC), 'paygate.js: الإعفاء بقى قايمة فئات معروفة');
+ok(/const EXEMPT_CLASSES = \['شركة', 'مصنع'\]/.test(PGSRC), 'paygate.js: الإعفاء قايمة مكتوبة = شركة ومصنع (قرار محمد ١٩ ديسمبر)');
 ok(PGSRC.indexOf("if (cls !== 'فرد')") < 0, 'paygate.js: شرط «أي حاجة مش فرد = معفي» اتشال');
 
 console.log('\n' + pass + ' نجح · ' + fail + ' فشل');

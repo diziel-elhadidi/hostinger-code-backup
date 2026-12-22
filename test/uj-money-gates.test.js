@@ -39,13 +39,17 @@ ok(r.ok === false && r.why === 'CANCELED', 'checkMove: نقلة ملغاة → �
 
 r = P.checkMove('OP1', mkComp({ code: 'OP1', status: 'في الطريق', client_price: 10000, c_class: 'شركة' }));
 ok(r.ok === true && r.why === 'CLIENT_EXEMPT', 'checkMove: عميل شركة → معفي', JSON.stringify(r));
+// قرار محمد ١٩ ديسمبر (٢٠٢٦/١٢/٠٧٠): الإعفاء «شركة أو المصنع الكبير الموثوق» بس.
+// التوقع القديم كان مقاول/مكتب معفيين — اتغيّر لأنهم مش في قراره: بيدفعوا.
 r = P.checkMove('OP1', mkComp({ code: 'OP1', status: 'جديد', client_price: 10000, c_class: 'مقاول' }));
-ok(r.ok === true && r.why === 'CLIENT_EXEMPT', 'checkMove: مقاول → معفي', JSON.stringify(r));
+ok(r.ok === false && r.required === 1000, 'checkMove: مقاول بيدفع (مش معفي)', JSON.stringify({ ok: r.ok, why: r.why, req: r.required }));
 r = P.checkMove('OP1', mkComp({ code: 'OP1', status: 'جديد', client_price: 10000, c_class: 'مكتب' }));
-ok(r.ok === true && r.why === 'CLIENT_EXEMPT', 'checkMove: مكتب → معفي', JSON.stringify(r));
+ok(r.ok === false && r.required === 1000, 'checkMove: مكتب بيدفع (مش معفي)', JSON.stringify({ ok: r.ok, why: r.why, req: r.required }));
+r = P.checkMove('OP1', mkComp({ code: 'OP1', status: 'جديد', client_price: 10000, c_class: 'مصنع' }));
+ok(r.ok === true && r.why === 'CLIENT_EXEMPT', 'checkMove: مصنع معفي (في قرار محمد)', JSON.stringify(r));
 // ٢٢ ديسمبر ٢٠٢٦ (PAY-GATE-FAIL-CLOSED، قرار main): «الفاضي مش إعفاء».
 // قبل كده كان الشرط cls !== 'فرد' → أي فئة تانية بما فيها الفاضي معفية. دلوقتي الإعفاء
-// قايمة فئات معروفة ومكتوبة (شركة · مقاول · مكتب)، والفاضي بيدفع زي الفرد.
+// قايمة فئات معروفة ومكتوبة (شركة · مصنع — قرار محمد ١٩ ديسمبر)، والفاضي بيدفع زي الفرد.
 r = P.checkMove('OP1', mkComp({ code: 'OP1', status: 'جديد', client_price: 10000, c_class: '' }));
 ok(r.why !== 'CLIENT_EXEMPT', 'checkMove: تصنيف فاضي → مش معفي (بيدفع)', JSON.stringify(r));
 
