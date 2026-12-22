@@ -206,8 +206,16 @@ function decideReview(id, approve, note, user) {
     return { id: Number(id), status: 'مرفوض', party: r.party };
   }
   D.tx(() => {
-    D.db.prepare('UPDATE parties SET credit_limit=?, credit_days=?, guarantee_kind=?, guarantee_amount=?, guarantee_exp=?, guarantee_ref=? WHERE code=?')
-      .run(num(r.new_limit), num(r.new_days), String(r.guarantee_kind || 'لا شيء'), num(r.guarantee_amount), String(r.guarantee_exp || ''), String(r.guarantee_ref || ''), String(r.party));
+    // 2026-12-22: قاعدة برود الحالية مفيهاش أعمدة guarantee_* على parties (المخطط أحدث من القاعدة)،
+    // والـUPDATE كان بيسمّيها صريح ⇒ no such column ⇒ الـUPDATE كله بيرمي ⇒ السقف وأيام الآجل مش بيتحفظوا.
+    // الحل: نكتب الأعمدة اللي موجودة فعلًا — من غير ما نخسر الضمان على قاعدة فيها الأعمدة.
+    const pcols = new Set(D.db.prepare('PRAGMA table_info(parties)').all().map((c) => c.name));
+    const sets = ['credit_limit = ?', 'credit_days = ?'];
+    const vals = [num(r.new_limit), num(r.new_days)];
+    for (const [col, v] of [['guarantee_kind', String(r.guarantee_kind || 'لا شيء')], ['guarantee_amount', num(r.guarantee_amount)], ['guarantee_exp', String(r.guarantee_exp || '')], ['guarantee_ref', String(r.guarantee_ref || '')]]) {
+      if (pcols.has(col)) { sets.push(col + ' = ?'); vals.push(v); }
+    }
+    D.db.prepare('UPDATE parties SET ' + sets.join(', ') + ' WHERE code=?').run(...vals, String(r.party));
     D.db.prepare("UPDATE ka_credit_reviews SET status='معتمد', decided_by=?, decided_at=?, decision_note=? WHERE id=?").run(String(user || ''), at, String(note || '').slice(0, 400), Number(id));
   });
   try { D.audit(user, 'ka_credit_review_approve', 'parties', r.party, { id: Number(id), from: num(r.old_limit), to: num(r.new_limit), guarantee_kind: r.guarantee_kind, guarantee_amount: num(r.guarantee_amount) }); } catch (e) {}
@@ -442,4 +450,4 @@ function normTier(t) {
   const up = raw.toUpperCase();
   return TIER_ALIASES[up] || TIER_ALIASES[raw] || up;
 }
-module.exports = { route, ensure, board, snapshot, metricsOf, tierOf, suggest, priorityOf, guaranteeOf, managerOf, slaDoc, criteriaSet, slaSet, TIERS, RANK, isKey, orderForAssignment, normTier };
+module.exports = { route, ensure, decideReview, createReview, board, snapshot, metricsOf, tierOf, suggest, priorityOf, guaranteeOf, managerOf, slaDoc, criteriaSet, slaSet, TIERS, RANK, isKey, orderForAssignment, normTier };
