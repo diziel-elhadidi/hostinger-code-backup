@@ -41,6 +41,7 @@ function createFromSignup(s, user, b, admin, bad) {
     .run(code, user.id, s.name, s.phone || null, s.address || null, TRACKS.includes(s.contact) ? s.contact : null, ST.on, fee, pct, K.todayISO(), s.note || null, D.now(), admin.username, _nid || null);
   if (_nid) { try { require('./persons').linkAfterInsert('agents', code, { name: s.name, phone: s.phone, national_id: _nid, kind: 'فرد' }); } catch (e) { } }
   D.db.prepare('UPDATE users SET role=?, party=?, perms=NULL WHERE id=?').run(ROLE, code, user.id);
+  try { require('./persons').onAccountCreated({ username: user.username, entity: 'agents', entity_code: code, role: 'وكيل' }); } catch (e) { }
   D.audit(admin.username, 'create', 'agents', code, { name: s.name, reg_fee: fee, trip_pct: pct }); return code;
 }
 
