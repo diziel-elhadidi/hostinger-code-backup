@@ -375,7 +375,8 @@ function clientDecide(ctx, x, offerCode, quoteCode, b) {
   const price = clientPrice(q, f); if (b.price == null || Math.abs(+b.price - price) > 0.005) throw bad('سعر العرض اتغيّر. راجع السعر الجديد واختار تاني.');
   let r; D.tx(() => { r = doAccept(q, f, rows, name, 'العميل', null); if (r.covered) closeRest(f.code, name); syncOffer(c.maps.off.get(f.code), c, u.username, who(u), 'العميل اختار عرض من تطبيقه'); PL.add(PL.CLI, 'قبول العميل', f, { price: r.client_price, trucks: r.take, via: 'تطبيق العميل', by: who(u), ref: q.code, final: 1 }); D.audit(u.username, 'quote_client_accept', 'offers', f.code, { quote: q.code, supplier: q.supplier, client_price: r.client_price, trucks: r.take, after_deadline: afterDeadline || undefined }); });
   if (r.covered) { const f3 = D.getRow('offers', f.code); if (f3 && f3.status !== 'تم الاتفاق') D.update('offers', f.code, { status: 'تم الاتفاق' }, u.username); }   // بند ٢: الطلب يبقى «تم الاتفاق» فور اكتمال العدد
-  toStaff(READERS, f, { title: 'العميل اختار عرض', body: `${f.client_name || ''} • ${f.code} ${routeTxt(f)} • ${(c.maps.par.get(q.supplier) || {}).name || ''}${r.covered ? ' • العدد اكتمل، افتح النقلة.' : ''}`, tag: 'acc-' + f.code });
+  // UJ-DEP-17 (2026-12-22): التشغيل (operations) لازم يوصله إشعار «العميل اختار عرض» — من غير فتح قراءة عروض الموردين (قرار 7 ديسمبر)
+  toStaff(READERS.concat(['operations']), f, { title: 'العميل اختار عرض', body: `${f.client_name || ''} • ${f.code} ${routeTxt(f)} • ${(c.maps.par.get(q.supplier) || {}).name || ''}${r.covered ? ' • العدد اكتمل، افتح النقلة.' : ''}`, tag: 'acc-' + f.code });
   return { ok: true, price: r.client_price, trucks: r.take, covered: r.covered, left: Math.max(0, need(f) - taken(rows)), lapsed: afterDeadline, minutes: cancelMinutes() };
 }
 
