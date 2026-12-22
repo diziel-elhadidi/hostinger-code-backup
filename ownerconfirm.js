@@ -102,16 +102,22 @@ function createPayGate(deps) {
       .run(String(entity), String(entityId), Number(amount) || 0, String(cur || 'EGP'), String(reason || ''), String(requester || ''), at, isTest ? 1 : 0);
     audit(requester, 'money_confirm_requested', entity, String(entityId), { amount: Number(amount) || 0, cur: cur || 'EGP', reason: reason || null });
     // 2026-12-17 (قرار محمد): التأكيد لازم يوصل إشعار فعلي للمالك وللأدوار المالية المعتمدة — المبلغ والجهة والنقلة والسبب ولينك مباشر
+    let _notified = false, _nErr = null, _ids = [];
     try {
       const NT = require('./notify');
       const money = (Number(amount) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + (cur || 'EGP');
-      const ids = db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('admin','acc_mgr','fin_mgr')").all().map((r) => r.id);
+      _ids = db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('admin','acc_mgr','fin_mgr')").all().map((r) => r.id);
       // 2026-12-17: فلتر النصوص في notify بيشيل أكواد الأطراف (CD-001)، فبنبعت اسم الجهة مش كودها
       let _pname = party || '';
       try { if (_pname) { const pr = db.prepare('SELECT name FROM parties WHERE code=?').get(String(_pname)); if (pr && pr.name) _pname = pr.name; } } catch (e) {}
-      if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تأكيد مطلوب: ' + money, body: 'المبلغ ' + money + (_pname ? ' · الجهة ' + _pname : '') + (operation ? ' · النقلة ' + operation : '') + ' · السبب: ' + (reason || 'تأكيد مطلوب') + ' — افتح شاشة التحويلات وأكّد أو ارفض.', url: '/staff/#/paytransfers', tag: 'mc-' + entity + '-' + entityId }), { module: 'ownerconfirm', ref: 'mc-' + entity + '-' + entityId });
-    } catch (e) {}
-    return { ok: true, status: 'بانتظار تأكيد ثاني', reason: reason || null };
+      if (_ids.length) {
+        NT.notify(_ids, { title: 'تأكيد مطلوب: ' + money, body: 'المبلغ ' + money + (_pname ? ' · الجهة ' + _pname : '') + (operation ? ' · النقلة ' + operation : '') + ' · السبب: ' + (reason || 'تأكيد مطلوب') + ' — افتح شاشة التحويلات وأكّد أو ارفض.', url: '/staff/#/paytransfers', tag: 'mc-' + entity + '-' + entityId });
+        _notified = true;
+      } else { _nErr = 'مفيش مستلمين نشطين (admin/acc_mgr/fin_mgr)'; }
+    } catch (e) { _nErr = String((e && e.message) || e); }
+    // UJ-NOTIF-01 (2026-12-22): الفشل مايتبلعش — يتسجل في notify_failures ويرجع في الرد
+    if (!_notified) { try { require('./notifyfail').record({ module: 'ownerconfirm', ref: 'mc-' + entity + '-' + entityId, recipients: _ids.length }, _nErr || 'not sent'); } catch (e) {} }
+    return { ok: true, status: 'بانتظار تأكيد ثاني', reason: reason || null, notified: _notified, notify_error: _notified ? null : _nErr };
   }
 
   // التأكيد التاني نفسه.
