@@ -4165,7 +4165,7 @@ function serveStatic(req, res, url) {
   // بند 169: صفحة الشروط الحقيقية (public/terms.html) بدل الصفحة المولّدة للـSEO —
   // والـnoindex مقصود لحد مراجعة المحامي المصري للنص (إصدار ٢).
   // FND-04 (2026-12-22): صفحة الشروط كانت بتتبعت خام، فـ__ADDR__ كان بيظهر حرفيًا في الفوتر.
-  const addrFill = (htm) => { try { const addr = String((D.getSettings() || {}).company_address || '').trim(); if (addr) return String(htm).replace(/__ADDR_BLOCK_OPEN__/g, '').replace(/__ADDR_BLOCK_CLOSE__/g, '').replace(/__ADDR__/g, addr); return String(htm).replace(/__ADDR_BLOCK_OPEN__[\s\S]*?__ADDR_BLOCK_CLOSE__/g, '').replace(/\.\s*__ADDR__\./g, '.').replace(/__ADDR__/g, ''); } catch (e) { return htm; } };
+  const addrFill = (htm) => { try { return require('./legaladdr').fill(htm, (D.getSettings() || {}).company_address); } catch (e) { return htm; } };   // UJ-LEGAL-ADDR-01: الاستبدال في legaladdr.js — كل مسار قانوني بيعدّي منه
   if (req.method === 'GET' && (pth === '/terms' || pth === '/terms/')) {
     const ft = path.join(__dirname, 'public', 'terms.html');
     if (fs.existsSync(ft)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' })); return res.end(addrFill(fs.readFileSync(ft, 'utf8'))); }
@@ -4181,7 +4181,7 @@ function serveStatic(req, res, url) {
   const cleanPth = pth.replace(/\/+$/, '') || '/';
   if (req.method === 'GET' && (cleanPth === '/account-deletion' || cleanPth === '/account-deletion-en')) {   // 2026-12-14 (متطلب Google Play): رابط نضيف لصفحة حذف الحساب
     const fdel = path.join(__dirname, 'public', cleanPth === '/account-deletion-en' ? 'account-deletion-en.html' : 'account-deletion.html');
-    if (fs.existsSync(fdel)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'index, follow' })); return res.end(fs.readFileSync(fdel)); }
+    if (fs.existsSync(fdel)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'index, follow' })); return res.end(addrFill(fs.readFileSync(fdel, 'utf8'))); }   // UJ-LEGAL-ADDR-01: كان بيبعت الملف خام فـ__ADDR__ ظهر حرفيًا على صفحة حية
   }
   if (req.method === 'GET' && cleanPth === '/download') { try { const PL = require('./pubs').pickLang(req); const _dlLang = PL.fresh ? 'ar' : PL.lang; const H = require('./apkpage').page(_dlLang, req); const hd = Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Vary': 'Cookie' }); if (PL.setCookie) hd['Set-Cookie'] = PL.setCookie; res.writeHead(200, hd); return res.end(H); } catch (e) { console.error('apkpage:', e && e.message); res.writeHead(503, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' })); return res.end(require('./htmlmsg').msgPage(req, { titleAr: 'صفحة التحميل مش متاحة دلوقتي', titleEn: 'Download page unavailable', bodyAr: 'جرّب تاني بعد شوية. لو استمرت المشكلة، التطبيقات متاحة على جوجل بلاي.', bodyEn: 'Try again in a moment. If it keeps happening, the apps are on Google Play.' })); } }   // 2026-12-14: صفحة تحميل التطبيقات — إنجليزي افتراضي وعربي بزرار
   if (req.method === 'GET' && (cleanPth === '/dashboard' || cleanPth === '/dashboard/external')) {   // 2026-12-11: شاشتين الداشبورد ورا بوابة الجلسة (حسابات الستاف بس)
@@ -4260,10 +4260,10 @@ function serveStatic(req, res, url) {
   if (f === '/privacy.html' || f === '/terms.html' || f === '/account-deletion.html' || f === '/account-deletion-en.html') {
     // 2026-12-17 (أمر main): العنوان من الإعدادات company_address — وإن كان فارغًا فلا عنوان على الإطلاق بدل عنوان قديم مطبوع.
     try {
-      const addr = String((D.getSettings() || {}).company_address || '').trim();
-      let htm = fs.readFileSync(full, 'utf8');
-      if (addr) { htm = htm.replace(/__ADDR_BLOCK_OPEN__/g, '').replace(/__ADDR_BLOCK_CLOSE__/g, '').replace(/__ADDR__/g, addr); }
-      else { htm = htm.replace(/__ADDR_BLOCK_OPEN__[\s\S]*?__ADDR_BLOCK_CLOSE__/g, '').replace(/__ADDR__/g, ''); }
+      const htm = addrFill(fs.readFileSync(full, 'utf8'));   // UJ-LEGAL-ADDR-01: نفس دالة الاستبدال
+
+
+
       res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' }));
       return res.end(htm);
     } catch (e) { }
@@ -4343,10 +4343,10 @@ function servePreview(req, res, url, dir) {
     // وبتتسلم للعامة من غير بوابة (pvExempt). نفس منطق الاستبدال الديناميكي بتاع الصفحات الحقيقية اتطبق هنا كمان.
     if (/\/(privacy|account-deletion)\/index\.html$/.test(f)) {
       try {
-        const addr = String((D.getSettings() || {}).company_address || '').trim();
-        let htm = buf.toString('utf8');
-        if (addr) htm = htm.replace(/__ADDR_BLOCK_OPEN__/g, '').replace(/__ADDR_BLOCK_CLOSE__/g, '').replace(/__ADDR__/g, addr);
-        else htm = htm.replace(/__ADDR_BLOCK_OPEN__[\s\S]*?__ADDR_BLOCK_CLOSE__/g, '').replace(/__ADDR__/g, '');
+        const htm = require('./legaladdr').fill(buf.toString('utf8'), (D.getSettings() || {}).company_address);   // UJ-LEGAL-ADDR-01: servePreview بره نطاق addrFill — نفس الدالة من الموديول
+
+
+
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         return res.end(htm);
       } catch (e2) {}
