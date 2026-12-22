@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 96123,
+   "ui": 96128,
    "enum": 1
   },
   "counts": {
@@ -108730,6 +108730,31 @@
   "ui.96122": {
    "ar": "البيئة دي مقفولة.",
    "en": "This environment is closed.",
+   "src": "ui"
+  },
+  "ui.96123": {
+   "ar": "النقلة ${o.code} ملغاة",
+   "en": "The trip ${o.code} is cancelled",
+   "src": "ui"
+  },
+  "ui.96124": {
+   "ar": "النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.",
+   "en": "The trip ${o.code} is financially locked. The accounts open it first if there is a correction.",
+   "src": "ui"
+  },
+  "ui.96125": {
+   "ar": "تنبيه عجز وزن في الرحلة",
+   "en": "A weight shortage alert on the trip",
+   "src": "ui"
+  },
+  "ui.96126": {
+   "ar": "هذا الجهاز مستخدم بحساب آخر حاليًا. سجّل الخروج من الحساب الآخر أو تواصل مع مدير النظام.",
+   "en": "This device is currently used by another account. Sign out of the other account or contact the system admin.",
+   "src": "ui"
+  },
+  "ui.96127": {
+   "ar": "وكيل واقف:",
+   "en": "A stalled agent:",
    "src": "ui"
   }
  }
