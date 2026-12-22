@@ -75,5 +75,48 @@ ok(readHits.length === 0, 'مفيش نداء للحارس على مسار قرا
 const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 ok(!srv.includes('clienttrucktypes'), 'server.js (التشغيل الداخلي) متلمسش — الحارس على بوابة العميل بس');
 
+
+// ---------- ٧) تنقية المصدر: القايمة اللي السيرفر بيبعتها للعميل ----------
+ok(typeof G.clientTruckTypes === 'function', 'clientTruckTypes() موجودة (تنقية المصدر)');
+const L16 = M.DEFAULT_LISTS.truck_types;
+const CLI = typeof G.clientTruckTypes === 'function' ? G.clientTruckTypes(L16) : L16;
+ok(CLI.length === 10, 'قايمة العميل بقت ١٠ أنواع من ١٦', CLI.length);
+ok(!CLI.some((t) => G.HIDDEN.some((w) => String(t).includes(w))), 'مفيش ولا نوع ممنوع في قايمة العميل', CLI);
+ok(CLI.includes('تريلا ستارة') && CLI.includes('جامبو') && CLI.includes('نقل ربع') && CLI.includes('أخرى'), 'المسموح لسه موجود', CLI);
+ok(typeof G.clientTruckSpecs === 'function', 'clientTruckSpecs() موجودة');
+const SP = typeof G.clientTruckSpecs === 'function' ? G.clientTruckSpecs({ 'تريلا صهريج': { axles: 3 }, 'جامبو': { axles: 2 }, 'فرداني': {} }) : {};
+ok(Object.keys(SP).length === 1 && !!SP['جامبو'], 'جدول المواصفات للعميل مفيهوش أسماء ممنوعة', Object.keys(SP));
+
+const iCTT = P.indexOf("const _clientTT = _CTT.clientTruckTypes(");
+ok(iCTT > -1, 'portal.js بيحسب _clientTT من clientTruckTypes');
+const iClientLists = P.indexOf("if (kind === 'client') out.lists = { truck_types_i18n: truckTypesI18n(_clientTT)");
+ok(iClientLists > -1 && iClientLists > iCTT, 'سطر lists بتاع العميل بيستخدم القايمة المنقّاة');
+ok(/truck_type_specs: _CTT\.clientTruckSpecs\(M\.truckSpecs\(S\.lists\)\)/.test(P), 'جدول المواصفات اللي للعميل منقّى برضه');
+const iSupplier = P.indexOf("if ((kind === 'supplier' || kind === 'owner') && perms.fleet) out.lists = { truck_types_i18n: truckTypesI18n(S.lists.truck_types)");
+ok(iSupplier > -1 && P.slice(iSupplier, iSupplier + 400).indexOf('_clientTT') === -1, 'المالك/المورد لسه بياخدوا القايمة الكاملة (١٦)');
+// محاكاة الحمولة اللي بتوصل للعميل: مفيش اسم ممنوع في أي جزء من lists
+{
+  const payload = JSON.stringify({ truck_types: CLI, truck_types_i18n: CLI.map((t) => ({ ar: t, en: t })), truck_type_specs: SP });
+  const leaks = G.HIDDEN.filter((w) => payload.includes(w));
+  ok(leaks.length === 0, 'حمولة العميل (types + i18n + specs) مفيهاش ولا اسم ممنوع', leaks);
+}
+
+// ---------- ٨) reqchange.js — مسار طلب التعديل ----------
+const RC = fs.readFileSync(path.join(ROOT, 'reqchange.js'), 'utf8');
+ok(cnt(RC) === 1, 'reqchange.js بينادي الحارس مرة', cnt(RC));
+const iRCCall = RC.indexOf(CALL);
+const iRCInsert = RC.indexOf('INSERT INTO request_changes', iRCCall);
+ok(iRCCall > -1 && iRCInsert > iRCCall, 'طلب التعديل: الحارس قبل الإدخال');
+ok(/if \(changes\.truck_type != null\) require\('\.\/clienttrucktypes'\)/.test(RC), 'الحارس بيتفعّل بس لو truck_type جاي في التعديل');
+
+// ---------- ٩) bulkorders.js — الاستيراد ----------
+const BO = fs.readFileSync(path.join(ROOT, 'bulkorders.js'), 'utf8');
+ok(/function validateRow\(row, ctx, i, allowHidden\)/.test(BO), 'validateRow بتاخد allowHidden');
+ok(/function validateAll\(rows, allowHidden\)/.test(BO), 'validateAll بتاخد allowHidden');
+ok(/hiddenIn\(out\.truck_type\)/.test(BO), 'الاستيراد بيفحص نوع الشاحنة');
+ok(/allowHidden !== true/.test(BO), 'الفحص بيتخطى بس بـallowHidden: true صريح');
+ok((BO.split('validateAll(parsed.rows, b && b.allowHidden === true)').length - 1) === 2, 'preview و commit بيمرّروا الفلاج (٢ مواضع)');
+ok(/allowHidden: true/.test(BO), 'رسالة الخطأ بتقول للداخلي يبعت allowHidden: true');
+
 console.log('\n' + (fail === 0 ? 'ALL PASS' : 'FAILED') + ' — ' + pass + ' ✓ / ' + fail + ' ✗');
 process.exit(fail === 0 ? 0 : 1);

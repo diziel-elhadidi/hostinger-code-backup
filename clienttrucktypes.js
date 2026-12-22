@@ -23,4 +23,17 @@ function assertClientTruckType(v, bad) {
   throw bad('نوع الشاحنة «' + shown + '» مش متاح في طلب جديد — النوع ده متوقف للعميل. ' + ALLOWED_HINT + '.');
 }
 
-module.exports = { HIDDEN, ALLOWED_HINT, hiddenIn, assertClientTruckType };
+// تنقية المصدر: القايمة اللي بتيجي للعميل في out.lists — الويب والتطبيق بياخدوها من هنا،
+// فتنقيتها مرة واحدة بتقفل الاتنين (أمر main 2026-12-22).
+function clientTruckTypes(list) {
+  return (Array.isArray(list) ? list : []).filter((t) => !hiddenIn(t));
+}
+// جدول المواصفات (أوزان قانونية) بنفس المنطق — مفيش اسم نوع ممنوع يوصل للعميل من أي باب
+function clientTruckSpecs(specs) {
+  const src = (specs && typeof specs === 'object') ? specs : {};
+  const out = {};
+  for (const k of Object.keys(src)) if (!hiddenIn(k)) out[k] = src[k];
+  return out;
+}
+
+module.exports = { HIDDEN, ALLOWED_HINT, hiddenIn, assertClientTruckType, clientTruckTypes, clientTruckSpecs };
