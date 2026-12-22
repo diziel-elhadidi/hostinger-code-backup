@@ -431,7 +431,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         return send(res, 200, { ok: true }), true;
       }
     }
-    throw nf();
+    return false;   // DRIVER-ROUTER-SWALLOWS-NAMESPACE (2026-12-22): كان throw nf() فبيبلع كل راوتر متسجل بعده على /driver/* (custodyack كان dead code)
   }
   if (p[0] === 'driver-links') {   // 2026-12-11 (EX-000020): ربط السواق بالعربيات من شاشة الموظفين — الجدول كان بيتكتب من تطبيق السواق وبوابة المورد بس
     const MGRS = ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'];
