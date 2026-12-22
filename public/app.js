@@ -10622,7 +10622,7 @@ function stageEventsPanel(row) {
           h('td', { dir: 'ltr', style: 'white-space:nowrap' }, e ? fmtDT(e.event_at) : h('span', { class: 'muted' }, '—')),
           h('td', { style: 'white-space:nowrap' }, src),
           h('td', {}, e && e.reason ? e.reason : ''),
-          h('td', {}, (EDITABLE.includes(n) && !e) ? h('button', { class: 'btn ghost sm', onclick: () => rec(n) }, 'سجّل الوقت') : null));
+          h('td', {}, (EDITABLE.includes(n) && !e && d.can_write) ? h('button', { class: 'btn ghost sm', onclick: () => rec(n) }, 'سجّل الوقت') : null));
       });
       // UJ-DEP-27: شروط التحرك — تظهر كلها، والزر يظهر لما تتحقق كلها
       let mvBox = null;
