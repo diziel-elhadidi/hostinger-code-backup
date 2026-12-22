@@ -256,6 +256,14 @@ L10N.ready.then(() => {
       const v = n.nodeValue; if (!v || !AR_RE.test(v)) continue;
       const t = trq(v); if (t !== v) n.nodeValue = t;
     }
+    // النص اللي مش عقدة: placeholder / title / aria-label / alt — بيتشاف للمستخدم برضه
+    const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+    for (const el of document.querySelectorAll('[placeholder],[title],[aria-label],[alt]')) {
+      for (const a of ATTRS) {
+        const v = el.getAttribute(a); if (!v || !AR_RE.test(v)) continue;
+        const t = trq(v); if (t !== v) el.setAttribute(a, t);
+      }
+    }
   } catch (e) { }
 });
 const fillT = (en, caps) => { let i = 0; return en.replace(/\{(\d*)\}/g, (_, n) => { const v = n === '' ? caps[i++] : caps[+n]; return v == null ? '' : v; }); };
