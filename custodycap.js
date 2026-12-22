@@ -22,13 +22,22 @@ function compOf(deps) {
 }
 
 // بيرجّع { ok, cap, pctCap, paid, price, why, message }
-function check(input, deps) {
+function check(input, deps, u) {
   const i = input || {};
   const amount = r2(i.amount);
   const side = String(i.side || '').trim();
   const opCode = String(i.operation || '').trim();
   const out = { ok: true, amount, cap: null, pctCap: null, paid: null, price: null, why: null, message: null };
-  if (OUT_SIDES.indexOf(side) < 0) { out.why = 'NOT_A_PAYOUT'; return out; }   // «العميل فقط» أو غير معروف: مفيش سقف
+  if (OUT_SIDES.indexOf(side) < 0) {
+    out.why = 'NOT_A_PAYOUT';
+    // قرار محمد 2026-12-22: عايز يعرف كل عهدة عدّت من غير سقف، حتى لو السبب مشروع — تتسجل في التدقيق
+    try {
+      const D = require('./db');
+      D.audit((u && (u.name || u.username)) || 'system', 'custody_cap_exempt', 'custody', String(i.operation || '') || null,
+        { side: side || null, amount: amount, reason: 'NOT_A_PAYOUT' });
+    } catch (e) { /* التدقيق مش بيمنع الحفظ */ }
+    return out;
+  }
   if (!opCode) { out.ok = false; out.why = 'NO_OP'; out.message = 'العهدة لازم تكون مربوطة بنقلة عشان يتحسب سقفها.'; return out; }
   if (!(amount > 0)) { out.ok = false; out.why = 'NO_AMOUNT'; out.message = 'مبلغ العهدة لازم يكون أكبر من صفر.'; return out; }
   let comp;
@@ -56,7 +65,7 @@ function check(input, deps) {
 }
 
 function assert(input, u, deps) {
-  const r = check(input, deps);
+  const r = check(input, deps, u);
   if (r.ok) return r;
   const e = new Error(r.message);
   e.status = 400; e.code = 'CUSTODY_CAP'; e.cap = r;
