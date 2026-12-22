@@ -1921,11 +1921,12 @@ async function route(ctx) {
         if (o._settled) throw bad('التسوية معتمدة بالفعل — لا شيء يتطلب موافقتك');
         if (o.status !== 'تم التسليم') throw bad('الموافقة على التسوية تُفتح بعد تسليم الشحنة');
         const ok = b.ok === true; const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب عدم الموافقة');
+        const _at = D.now();   // UJ-CLOSE-05: نفس الطابع الزمني في القرار وفي الرد
         // موجة ١: نفس المفتاح = قرار تسوية واحد
         const _IDMs = require('./idem'); const _iks = _IDMs.keyOf(req);
-        D.tx(() => _IDMs.once(_iks, 'portal/settle', () => { D.update('operations', o.code, { settle_client_ok: ok ? 'موافق' : 'مرفوض', settle_client_at: D.now(), settle_client_by: u.name || u.username, settle_client_note: ok ? null : note }, u.username); D.audit(u.username, ok ? 'client_settle_ok' : 'client_settle_reject', 'operations', o.code, { note: note || undefined }); }));
+        D.tx(() => _IDMs.once(_iks, 'portal/settle', () => { D.update('operations', o.code, { settle_client_ok: ok ? 'موافق' : 'مرفوض', settle_client_at: _at, settle_client_by: u.name || u.username, settle_client_note: ok ? null : note }, u.username); D.audit(u.username, ok ? 'client_settle_ok' : 'client_settle_reject', 'operations', o.code, { note: note || undefined }); }));
         const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff(['operations', 'admin', 'executive', 'accountant']), { title: ok ? 'العميل وافق على التسوية' : 'العميل رفض التسوية', body: `${party.name} ${ok ? 'وافق على' : 'رفض'} تسوية الرحلة ${o.code}${ok ? '' : ': ' + note}`, url: '/ops/#/operations/' + o.code, tag: 'setok-' + o.code }));
-        return send(res, 200, { ok: true }), true;
+        return send(res, 200, { ok: true, status: ok ? 'مقفولة بموافقة العميل' : 'مرفوضة من العميل', settle_client_ok: ok ? 'موافق' : 'مرفوض', settle_client_at: _at, settle_client_by: u.name || u.username, note: ok ? null : note }), true;
       }
 
       // ---- العميل يلغي طلبه: مجاني قبل ما تتفتح رحلة على الطلب. بعدها الإدارة بتحدد المستحق. ----
