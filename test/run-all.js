@@ -29,6 +29,14 @@ console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد)
 if (tpl.tables > 0 && tpl.tables < 500) console.log('WARN: القالب فيه ' + tpl.tables + ' جدول — أقل من مخطط برود (548).');
 
 let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = [];
+// 2026-12-22 (أمر main): مفيش انقطاع صامت. سطر تقدّم لكل ملف (اللي بدأ مش اللي خلص)،
+// وTOTAL يتطبع في كل خروج. SIGKILL مش هيتلقط — عشان كده التقدّم لكل ملف هو الضمانة.
+let started = 0, finished = 0, currentFile = '', totalPrinted = false;
+const printTotal = (why) => {
+  if (totalPrinted) return; totalPrinted = true;
+  console.log(`\nTOTAL checks=${checks} ok_files=${okFiles} skipped_files=${skipped} failed_files=${bad} of ${files.length} ran=${finished} started=${started}`);
+  if (why) console.log(`RUN_CUT_SHORT at ${finished}/${files.length} (${why}) — آخر ملف بدأ: ${currentFile || '—'}`);
+};
 
 // 2026-12-22 (أمر main): teardown حقيقي — أي خروج أو قتل بيسيب مجلدات restore-drill-* ورا البرنامج.
 // ٨٣ مجلد اتسابوا في تشغيل واحد = ٦.٧ جيجا على كوتة ١٠٢. بنمسح مجلدات التشغيل ده بس، مش مجلدات غيرنا.
@@ -42,9 +50,9 @@ const cleanup = (why) => {
   }
   if (why) console.error('run-all teardown: ' + why + ' — اتمسح ' + gone + ' · متبقي ' + created.size);
 };
-process.on('exit', () => cleanup('exit'));
-for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { cleanup(sig); process.exit(130); });
-process.on('uncaughtException', (e) => { console.error('run-all: uncaught — ' + (e && e.message)); cleanup('uncaughtException'); process.exit(1); });
+process.on('exit', () => { printTotal(finished < files.length ? 'exit' : null); cleanup('exit'); });
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { printTotal(sig); cleanup(sig); process.exit(130); });
+process.on('uncaughtException', (e) => { console.error('run-all: uncaught — ' + (e && e.message)); printTotal('uncaughtException'); cleanup('uncaughtException'); process.exit(1); });
 for (const f of files) {
   // كل اختبار ياخد DATA_DIR تدريب لوحده (restore-drill-<اسم> + .drill) وبيتمسح بعده
   let dd = null;
@@ -55,6 +63,8 @@ for (const f of files) {
   }
   if (!dd) { console.error('run-all: مش لاقي اسم مجلد دريل فاضي بعد ٨ محاولات'); process.exit(1); }
   seed.seedDrill(dd, tpl.template);
+  started++; currentFile = f;
+  console.log('PROGRESS ' + started + '/' + files.length + ' ' + f);
   const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd }) });
   try { fs.rmSync(dd, { recursive: true, force: true }); created.delete(dd); } catch (e) { console.error('run-all teardown: فشل مسح ' + dd + ' — ' + (e && e.message)); }
   const out = (r.stdout || '') + (r.stderr || '');
@@ -65,11 +75,12 @@ for (const f of files) {
   if (status === 'OK') okFiles++;
   if (status === 'FAIL') bad++;
   rows.push(`${status.padEnd(5)} ${f.padEnd(34)} ✓${pass} ✗${fail}`);
+  finished++;
   if (status !== 'OK') console.log(out.split('\n').filter((l) => /✗|FAILED|SKIP|Error/.test(l)).slice(0, 8).join('\n'));
 }
 seed.dropTemplate();
 console.log('\n' + rows.join('\n'));
-console.log(`\nTOTAL checks=${checks} ok_files=${okFiles} skipped_files=${skipped} failed_files=${bad} of ${files.length}`);
+printTotal(null);
 
 // (٣) صفر فحص = مفيش دليل. فشل صريح بدل «كله تمام».
 if (checks === 0) {
