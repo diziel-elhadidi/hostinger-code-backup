@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95721,
+   "ui": 95756,
    "enum": 1
   },
   "counts": {
@@ -106720,6 +106720,181 @@
   "ui.95720": {
    "ar": "العرض مش موجود",
    "en": "The quote does not exist",
+   "src": "ui"
+  },
+  "ui.95721": {
+   "ar": "التأكيد اتسجل قبل كده في",
+   "en": "The confirmation was recorded before in",
+   "src": "ui"
+  },
+  "ui.95722": {
+   "ar": "لازم توافق على العرض عشان يتسجل التأكيد",
+   "en": "You must approve the quote for the confirmation to be recorded",
+   "src": "ui"
+  },
+  "ui.95723": {
+   "ar": "العرض مالوش إجمالي محدد — كلّم المبيعات",
+   "en": "The quote has no determined total — talk to sales",
+   "src": "ui"
+  },
+  "ui.95724": {
+   "ar": "محاولات كثيرة، استنى دقيقة",
+   "en": "Many attempts, wait a minute",
+   "src": "ui"
+  },
+  "ui.95725": {
+   "ar": "مشكلة في الاتصال، جرّب تاني",
+   "en": "A connection problem, try again",
+   "src": "ui"
+  },
+  "ui.95726": {
+   "ar": "تاريخ ووقت غير صالح",
+   "en": "An invalid date and time",
+   "src": "ui"
+  },
+  "ui.95727": {
+   "ar": "لازم يكون في المستقبل",
+   "en": "It must be in the future",
+   "src": "ui"
+  },
+  "ui.95728": {
+   "ar": "أقصى مدة 6 ساعات",
+   "en": "The maximum period is 6 hours",
+   "src": "ui"
+  },
+  "ui.95729": {
+   "ar": "من جدول الجلسات: المنصة من الـuser agent، وآخر ظهور لكل منصة.",
+   "en": "From the sessions table: the platform from the user agent, and the last appearance for every platform.",
+   "src": "ui"
+  },
+  "ui.95730": {
+   "ar": "السر غير مسجل في الخزنة — سجّله أولًا",
+   "en": "The secret is not recorded in the vault — record it first",
+   "src": "ui"
+  },
+  "ui.95731": {
+   "ar": "منصات ${x.name || x.username} (${x.username})",
+   "en": "The platforms of ${x.name || x.username} (${x.username})",
+   "src": "ui"
+  },
+  "ui.95732": {
+   "ar": "— ابدأ مشاركة جديدة.",
+   "en": "— start a new share.",
+   "src": "ui"
+  },
+  "ui.95733": {
+   "ar": "حدد نسبة (pct) أو مبلغ (amount) لمزود الخدمة",
+   "en": "Determine a percentage (pct) or an amount (amount) for the service provider",
+   "src": "ui"
+  },
+  "ui.95734": {
+   "ar": "نسبة مزود الخدمة لازم تكون أكبر من صفر وأقل من ١٠٠",
+   "en": "The service provider's percentage must be greater than zero and less than 100",
+   "src": "ui"
+  },
+  "ui.95735": {
+   "ar": "مبلغ مزود الخدمة لازم يكون أكبر من صفر",
+   "en": "The service provider's amount must be greater than zero",
+   "src": "ui"
+  },
+  "ui.95736": {
+   "ar": "نصيب الوكيل",
+   "en": "The agent's share",
+   "src": "ui"
+  },
+  "ui.95737": {
+   "ar": "نصيب مزود الخدمة",
+   "en": "The service provider's share",
+   "src": "ui"
+  },
+  "ui.95738": {
+   "ar": "تسعير واعتماد",
+   "en": "Pricing and approval",
+   "src": "ui"
+  },
+  "ui.95739": {
+   "ar": "إسناد لسائق",
+   "en": "Assignment to a driver",
+   "src": "ui"
+  },
+  "ui.95740": {
+   "ar": "تسوية وإثبات",
+   "en": "Settlement and proof",
+   "src": "ui"
+  },
+  "ui.95741": {
+   "ar": "هذا الرابط انتهى أو الشحنة اكتملت.",
+   "en": "This link has ended or the shipment is complete.",
+   "src": "ui"
+  },
+  "ui.95742": {
+   "ar": "رقم التتبع غير صالح أو متوقف",
+   "en": "The tracking number is not valid or is stopped",
+   "src": "ui"
+  },
+  "ui.95743": {
+   "ar": "عدّى المهلة",
+   "en": "The deadline passed",
+   "src": "ui"
+  },
+  "ui.95744": {
+   "ar": "ساعة عن مهلة",
+   "en": "an hour past the deadline of",
+   "src": "ui"
+  },
+  "ui.95745": {
+   "ar": "ساعة.",
+   "en": "hours.",
+   "src": "ui"
+  },
+  "ui.95746": {
+   "ar": "منصة غير معروفة:",
+   "en": "An unknown platform:",
+   "src": "ui"
+  },
+  "ui.95747": {
+   "ar": "اكتب نص البوست",
+   "en": "Type the post text",
+   "src": "ui"
+  },
+  "ui.95748": {
+   "ar": "موعد النشر مطلوب بصيغة YYYY-MM-DD أو YYYY-MM-DDTHH:MM",
+   "en": "The publishing time is required in the YYYY-MM-DD or YYYY-MM-DDTHH:MM form",
+   "src": "ui"
+  },
+  "ui.95749": {
+   "ar": "البوست ملغي — مايتحركش",
+   "en": "The post is cancelled — it will not move",
+   "src": "ui"
+  },
+  "ui.95750": {
+   "ar": "البوست منشور — الإلغاء مش بينفع بعد النشر",
+   "en": "The post is published — cancelling does not work after publishing",
+   "src": "ui"
+  },
+  "ui.95751": {
+   "ar": "بوليصة عميل صادرة",
+   "en": "An outbound customer waybill",
+   "src": "ui"
+  },
+  "ui.95752": {
+   "ar": "تحديد «تمت في الميعاد؟»",
+   "en": "Determining «delivered on time?»",
+   "src": "ui"
+  },
+  "ui.95753": {
+   "ar": "فاتورة عميل صادرة",
+   "en": "An outbound customer invoice",
+   "src": "ui"
+  },
+  "ui.95754": {
+   "ar": "فاتورة مورد مسجّلة",
+   "en": "A supplier invoice recorded",
+   "src": "ui"
+  },
+  "ui.95755": {
+   "ar": "تسوية العميل مكتملة",
+   "en": "The customer settlement complete",
    "src": "ui"
   }
  }
