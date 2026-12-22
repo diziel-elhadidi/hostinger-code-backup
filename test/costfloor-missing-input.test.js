@@ -25,7 +25,7 @@ const okCfg = JSON.parse(JSON.stringify(base)); okCfg.fuel.price = 15;
 let fl = null; err = null;
 try { fl = P.costFloor(okCfg, { km: 100, truck: 'تريلا' }); } catch (e) { err = e; }
 ok(!err && fl && fl.diesel === 15, 'بسعر سولار مضبوط التكلفة بتتحسب بسعر السولار الصح', err ? err.message : (fl && fl.diesel));
-ok(!err && fl && Math.abs(fl.lines[0].value - 45) < 0.01, '100 كم × 30 لتر/100 × 15 = 45 جنيه سولار', fl && fl.lines && fl.lines[0] && fl.lines[0].value);
+ok(!err && fl && Math.abs(fl.lines[0].value - 450) < 0.01, '100 كم × 30 لتر/100 × 15 = 450 جنيه سولار', fl && fl.lines && fl.lines[0] && fl.lines[0].value);
 
 const off = JSON.parse(JSON.stringify(base)); off.cost.on = false;
 ok(P.costFloor(off, { km: 100, truck: 'تريلا' }) === null, 'التكلفة الأرضية مقفولة => null زي الأول');
