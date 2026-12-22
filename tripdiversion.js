@@ -68,10 +68,20 @@ const view = (r) => r ? ({
   ok_ops: r.ok_ops || '', ok_owner: r.ok_owner || '', ok_client: r.ok_client || '', confirms_missing: (function () { const m = []; if (!r.ok_ops) m.push(CONF_AR.ops); if (!r.ok_owner) m.push(CONF_AR.owner); if (!r.ok_client) m.push(CONF_AR.client); return m; })()
 }) : null;
 
-function notifyDiversion(r, title, body, tag) {
-  try { const NT = require('./notify'); const ids = new Set(NT.staffExact(['ops_mgr', 'operations', 'admin', 'executive']));
-    const t = tripOf(r.op); if (t) { if (t.client) for (const id of NT.party(t.client)) ids.add(id); }
-    NT.safe(() => NT.notify([...ids], { title, body, url: '/staff/#/operations/' + encodeURIComponent(r.op), tag: tag + '-' + r.id }), { module: 'tripdiversion', ref: tag + '-' + r.id }); } catch (e) { require('./notifyfail').record({ module: 'tripdiversion', ref: tag + '-' + r.id }, e); }
+// CLIENT-NEVER-SEE-SUPPLIER-PRICE (قرار محمد 221762140): العميل يشوف سعره بس.
+//   قبل كده كان النص واحد لكل الجمهور، وسعر المورد كان بيروح للعميل في نفس الرسالة.
+//   دلوقتي الجمهورين منفصلين: التشغيل/الإدارة بياخدوا النص الكامل، والعميل بياخد نص من غير أي رقم مورد.
+function notifyDiversion(r, title, body, tag, clientBody) {
+  const NT = require('./notify');
+  const url = '/staff/#/operations/' + encodeURIComponent(r.op);
+  const staff = NT.staffExact(['ops_mgr', 'operations', 'admin', 'executive']);
+  try { NT.safe(() => NT.notify(staff, { title, body, url, tag: tag + '-' + r.id }), { module: 'tripdiversion', ref: tag + '-' + r.id }); }
+  catch (e) { require('./notifyfail').record({ module: 'tripdiversion', ref: tag + '-' + r.id }, e); }
+  if (!clientBody) return;
+  let cids = []; try { const t = tripOf(r.op); cids = (t && t.client) ? NT.party(t.client) : []; } catch (e) { cids = []; }
+  if (!cids.length) return;
+  try { NT.safe(() => NT.notify(cids, { title, body: clientBody, tag: tag + '-c-' + r.id }), { module: 'tripdiversion', ref: tag + '-c-' + r.id }); }
+  catch (e) { require('./notifyfail').record({ module: 'tripdiversion', ref: tag + '-c-' + r.id }, e); }
 }
 
 // ---- ١) طلب التحويلة --------------------------------------------------------
@@ -116,7 +126,8 @@ function price(id, o) {
     .run(r2(c), r2(s), km == null ? null : r2(km), String(o.note || '').trim().slice(0, 300) || null, u.username || '', D.now(), ST.WAIT_OK, r.id);
   D.audit(u.username || '', 'diversion_price', 'operations', r.op, { id: r.id, c_amount: r2(c), s_amount: r2(s), km });
   D.bump();
-  notifyDiversion(r, 'تحويلة اتسعّرت ومستنية اعتماد', `النقلة ${r.op}: تحويلة إلى ${r.new_to} — عميل ${r2(c)} ${r.c_cur || M.BASE_CUR} / مورد ${r2(s)} ${r.s_cur || M.BASE_CUR}. محتاجة اعتماد قبل التنفيذ.`, 'div-price');
+  notifyDiversion(r, 'تحويلة اتسعّرت ومستنية اعتماد', `النقلة ${r.op}: تحويلة إلى ${r.new_to} — عميل ${r2(c)} ${r.c_cur || M.BASE_CUR} / مورد ${r2(s)} ${r.s_cur || M.BASE_CUR}. محتاجة اعتماد قبل التنفيذ.`, 'div-price',
+    `النقلة ${r.op}: التحويلة إلى ${r.new_to} اتسعّرت — فرق سعرك ${r2(c)} ${r.c_cur || M.BASE_CUR}. مستنية اعتماد.`);   // CLIENT-NEVER-SEE-SUPPLIER-PRICE: نسخة العميل من غير سعر المورد
   return view(rowOf(r.id));
 }
 
