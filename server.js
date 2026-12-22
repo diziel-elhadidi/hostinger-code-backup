@@ -1285,7 +1285,7 @@ async function apiInner(req, res, url) {
     if (_ROLES.indexOf(String(_mu.role || '')) < 0) throw forbid('هذه الشاشة غير متاحة لنوع حسابك.');
     const DG = require('./docsgate');
     const _dm = DG.loadAll();
-    const _tr = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.type, t.gross_kg, t.empty_kg, t.axles, t.axle_config, t.head_exp, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND COALESCE(o.is_test,0)=0) AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND COALESCE(t.is_test,0)=0").all();
+    const _tr = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.type, t.gross_kg, t.empty_kg, t.axles, t.axle_config, t.head_exp, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND CAST(COALESCE(o.is_test,0) AS REAL)=0) AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND CAST(COALESCE(t.is_test,0) AS REAL)=0").all();
     const _pname = new Map();
     try { for (const x of D.db.prepare('SELECT code, name FROM parties').all()) _pname.set(String(x.code), x.name || ''); } catch (e) { }
     const rows = [];
@@ -1326,7 +1326,7 @@ async function apiInner(req, res, url) {
     const _ru = (() => { try { return getUser(req); } catch (e) { return null; } })();
     if (!_ru) throw forbid('لازم تسجل دخول الأول.');
     if (['admin', 'executive', 'data', 'operations', 'fleet_mgr', 'reviewer'].indexOf(String(_ru.role || '')) < 0) throw forbid('هذه الشاشة غير متاحة لنوع حسابك.');
-    const _rows = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.head_exp, t.head_exp_source, t.insurance_exp, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND COALESCE(o.is_test,0)=0) AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND COALESCE(t.is_test,0)=0 AND (TRIM(COALESCE(t.head_exp,''))<>'' OR TRIM(COALESCE(t.insurance_exp,''))<>'')").all();
+    const _rows = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.head_exp, t.head_exp_source, t.insurance_exp, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND CAST(COALESCE(o.is_test,0) AS REAL)=0) AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND CAST(COALESCE(t.is_test,0) AS REAL)=0 AND (TRIM(COALESCE(t.head_exp,''))<>'' OR TRIM(COALESCE(t.insurance_exp,''))<>'')").all();
     const _pn = new Map();
     try { for (const x of D.db.prepare('SELECT code, name FROM parties').all()) _pn.set(String(x.code), x.name || ''); } catch (e) { }
     const out = [];
@@ -2393,7 +2393,7 @@ async function apiInner(req, res, url) {
       var Lq = ((Rq.R && Rq.R.leads) || Rq.leads || []).filter(function (l) { return l.data_quality === 'محتاجة تصحيح' || l.data_quality === 'ناقصة'; }).slice(0, 5);
       var cr = (out.dashboard && out.dashboard.crm) || {};
       out.dash_quality = { n: cr.quality_bad || 0, weak: cr.quality_weak || 0, rows: Lq.map(function (l) { return { code: l.code, name: l.name, data_quality: l.data_quality, issues: l.issues || '' }; }) }; } catch (e) { out.dash_quality = { n: (out.dashboard && out.dashboard.crm && out.dashboard.crm.quality_bad) || 0, weak: 0, rows: [], err: String(e.message || e).slice(0, 80) }; }
-    try { var pr = D.db.prepare("SELECT o.code, o.status, (SELECT COUNT(*) FROM incidents i WHERE i.operation = o.code AND i.status = 'مفتوح') inc_n, (SELECT COUNT(*) FROM shortages s WHERE s.operation = o.code AND s.status NOT IN ('معتمد','ملغى')) sh_n FROM operations o WHERE o.status NOT IN ('مقفلة مالياً','ملغاة') AND COALESCE(o.is_test,0)=0 AND COALESCE(o.is_archived,0)=0 ORDER BY (inc_n + sh_n) DESC LIMIT 40").all();
+    try { var pr = D.db.prepare("SELECT o.code, o.status, (SELECT COUNT(*) FROM incidents i WHERE i.operation = o.code AND i.status = 'مفتوح') inc_n, (SELECT COUNT(*) FROM shortages s WHERE s.operation = o.code AND s.status NOT IN ('معتمد','ملغى')) sh_n FROM operations o WHERE o.status NOT IN ('مقفلة مالياً','ملغاة') AND CAST(COALESCE(o.is_test,0) AS REAL)=0 AND COALESCE(o.is_archived,0)=0 ORDER BY (inc_n + sh_n) DESC LIMIT 40").all();
       out.dashboard.ops_problems = pr.filter(function (x) { return ((+x.inc_n || 0) + (+x.sh_n || 0)) > 0; }).slice(0, 10); } catch (e) { }
 
     if (out.dashboard.finance) { try { const st = require('./statements'); const _stq = url.searchParams.get('show_test'); const showTest = u.role === 'admin' && (_stq === '1' || (_stq == null && demoPrefFor(u).on)); out.income = Object.assign(st.incomeStatement(null, null, null, showTest), showTest ? { demo_included: true } : {}); } catch { out.income = null; } }

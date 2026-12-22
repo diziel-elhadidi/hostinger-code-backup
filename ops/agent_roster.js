@@ -52,7 +52,7 @@ function propose(def, s) {
 // العمليات: نقلة لسه من غير عربية وميعادها جه أو بكره — دي أول حاجة بتوقف الشغل.
 function taskDispatch(def) {
   // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
-  const rows = rowsOf("SELECT o.code, o.status, o.start_date, o.tons, f.from_place, f.to_place FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE COALESCE(o.is_test,0)=0 AND (o.truck IS NULL OR TRIM(o.truck)='') AND o.start_date IS NOT NULL AND o.start_date<=? AND COALESCE(o.status,'') NOT IN ('تم التسليم','مقفلة مالياً','ملغاة','ملغية') LIMIT 50", plusDays(1));
+  const rows = rowsOf("SELECT o.code, o.status, o.start_date, o.tons, f.from_place, f.to_place FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE CAST(COALESCE(o.is_test,0) AS REAL)=0 AND (o.truck IS NULL OR TRIM(o.truck)='') AND o.start_date IS NOT NULL AND o.start_date<=? AND COALESCE(o.status,'') NOT IN ('تم التسليم','مقفلة مالياً','ملغاة','ملغية') LIMIT 50", plusDays(1));
   let made = 0;
   for (const r of rows) {
     if (propose(def, { kind: 'dispatch', ref_entity: 'operations', ref_code: r.code, score: 2,
@@ -66,7 +66,7 @@ function taskDispatch(def) {
 // النقل: حمل منشور على لوحة الأحمال ومحدش طلبه — السوق مش شايفه.
 function taskLoads(def) {
   if (!hasTable('load_posts')) return { scanned: 0, made: 0, error: null, skipped: ['الجدول مش موجود'] };
-  const rows = rowsOf("SELECT code, from_place, to_place, tons, price, published_at, created_at FROM load_posts WHERE COALESCE(is_test,0)=0 AND COALESCE(claims_count,0)=0 AND COALESCE(status,'') NOT IN ('مغلق','مقفول','ملغي','مسحوب') AND COALESCE(published_at,created_at)<=? LIMIT 50", minusDays(1));
+  const rows = rowsOf("SELECT code, from_place, to_place, tons, price, published_at, created_at FROM load_posts WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND COALESCE(claims_count,0)=0 AND COALESCE(status,'') NOT IN ('مغلق','مقفول','ملغي','مسحوب') AND COALESCE(published_at,created_at)<=? LIMIT 50", minusDays(1));
   let made = 0;
   for (const r of rows) {
     if (propose(def, { kind: 'load_idle', ref_entity: 'load_posts', ref_code: r.code, score: 2,
@@ -80,7 +80,7 @@ function taskLoads(def) {
 // الأسطول: مستندات عربية بتنتهي في ٣٠ يوم — بعدها العربية بتقف في الكمين.
 function taskTruckDocs(def) {
   // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
-  const rows = rowsOf("SELECT code, head_plate, license_exp, insurance_exp FROM trucks WHERE COALESCE(is_test,0)=0 AND COALESCE(is_archived,0)=0 AND ((COALESCE(license_exp,'')<>'' AND license_exp<=?) OR (COALESCE(insurance_exp,'')<>'' AND insurance_exp<=?)) LIMIT 80", plusDays(30), plusDays(30));
+  const rows = rowsOf("SELECT code, head_plate, license_exp, insurance_exp FROM trucks WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND COALESCE(is_archived,0)=0 AND ((COALESCE(license_exp,'')<>'' AND license_exp<=?) OR (COALESCE(insurance_exp,'')<>'' AND insurance_exp<=?)) LIMIT 80", plusDays(30), plusDays(30));
   let made = 0;
   for (const r of rows) {
     const bits = [];
@@ -97,7 +97,7 @@ function taskTruckDocs(def) {
 // السواقين: رخصة سواق بتنتهي في ٣٠ يوم.
 function taskDriverLicences(def) {
   // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
-  const rows = rowsOf("SELECT code, name, phone, license_exp FROM drivers WHERE COALESCE(is_test,0)=0 AND COALESCE(is_archived,0)=0 AND COALESCE(license_exp,'')<>'' AND license_exp<=? LIMIT 80", plusDays(30));
+  const rows = rowsOf("SELECT code, name, phone, license_exp FROM drivers WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND COALESCE(is_archived,0)=0 AND COALESCE(license_exp,'')<>'' AND license_exp<=? LIMIT 80", plusDays(30));
   let made = 0;
   for (const r of rows) {
     if (propose(def, { kind: 'driver_licence', ref_entity: 'drivers', ref_code: r.code, score: 2,
@@ -224,7 +224,7 @@ function taskSocialQueue(def) {
 // الحسابات: اعتماد محاسب مستني مراجعة المدير أكتر من يومين (نفس stale(days) في moneyreview).
 function taskMoneyReviews(def) {
   if (!hasTable('money_reviews')) return { scanned: 0, made: 0, error: null, skipped: ['الجدول مش موجود'] };
-  const rows = rowsOf("SELECT id, entity, entity_id, amount, cur, approved_by, created_at FROM money_reviews WHERE status='بانتظار المراجعة' AND COALESCE(is_test,0)=0 AND created_at<=? LIMIT 60", minusDays(2));
+  const rows = rowsOf("SELECT id, entity, entity_id, amount, cur, approved_by, created_at FROM money_reviews WHERE status='بانتظار المراجعة' AND CAST(COALESCE(is_test,0) AS REAL)=0 AND created_at<=? LIMIT 60", minusDays(2));
   let made = 0;
   for (const r of rows) {
     if (propose(def, { kind: 'review_stale', ref_entity: 'money_reviews', ref_code: String(r.id), score: 2,
@@ -238,7 +238,7 @@ function taskMoneyReviews(def) {
 // التحصيل: عهدة مفتوحة أقدم من ٣٠ يوم (نفس شرط accountsReport في ops/roster_roles.js).
 function taskCustody(def) {
   // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
-  const rows = rowsOf("SELECT code, side, amount, date, method FROM custody WHERE COALESCE(is_test,0)=0 AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'') NOT IN ('بانتظار الاعتماد','مرفوضة') AND COALESCE(date,'')<>'' AND date<=? LIMIT 60", minusDays(30).slice(0, 10));
+  const rows = rowsOf("SELECT code, side, amount, date, method FROM custody WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'') NOT IN ('بانتظار الاعتماد','مرفوضة') AND COALESCE(date,'')<>'' AND date<=? LIMIT 60", minusDays(30).slice(0, 10));
   let made = 0;
   for (const r of rows) {
     if (propose(def, { kind: 'custody_open', ref_entity: 'custody', ref_code: r.code, score: 2,
@@ -281,7 +281,7 @@ function taskLeaves(def) {
 // القانوني: عقد مفتوح بينتهي في ٣٠ يوم — التجديد بياخد وقت.
 function taskContracts(def) {
   if (!hasTable('open_contracts')) return { scanned: 0, made: 0, error: null, skipped: ['الجدول مش موجود'] };
-  const rows = rowsOf("SELECT code, client, end_date, notice_days, status FROM open_contracts WHERE COALESCE(is_test,0)=0 AND COALESCE(status,'') NOT IN ('مقفول','ملغي','منتهي') AND COALESCE(end_date,'')<>'' AND end_date<=? LIMIT 60", plusDays(30));
+  const rows = rowsOf("SELECT code, client, end_date, notice_days, status FROM open_contracts WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND COALESCE(status,'') NOT IN ('مقفول','ملغي','منتهي') AND COALESCE(end_date,'')<>'' AND end_date<=? LIMIT 60", plusDays(30));
   let made = 0;
   for (const r of rows) {
     if (propose(def, { kind: 'contract_expiring', ref_entity: 'open_contracts', ref_code: r.code, score: 2,
@@ -330,7 +330,7 @@ function lineWhere(line) {
 function taskLine(def) {
   const w = lineWhere(def.filter || def.line);
   // TEST-FILTER: الفلتر مكتوب صريح is_test=0 جوه الاستعلام — مفيش قايمة ولا عدّاد بدون فلتر
-  const rows = rowsOf("SELECT code, client_name, from_place, to_place, country, truck_type, cargo, status, date, price FROM offers WHERE COALESCE(is_test,0)=0 AND COALESCE(is_archived,0)=0 AND COALESCE(status,'') IN ('جديد','مرسل للعميل','تفاوض','تم الاتفاق') AND (" + w.sql + ") LIMIT 40", ...w.a);
+  const rows = rowsOf("SELECT code, client_name, from_place, to_place, country, truck_type, cargo, status, date, price FROM offers WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND COALESCE(is_archived,0)=0 AND COALESCE(status,'') IN ('جديد','مرسل للعميل','تفاوض','تم الاتفاق') AND (" + w.sql + ") LIMIT 40", ...w.a);
   let made = 0;
   for (const r of rows) {
     const noPrice = !(+r.price > 0);
