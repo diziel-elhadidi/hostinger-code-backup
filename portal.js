@@ -1329,6 +1329,11 @@ async function route(ctx) {
         const _cl = String(b.calc == null ? '' : b.calc).trim();
         if (_cl && !M.CALCS.includes(_cl)) throw bad('وحدة الحساب (calc): القيم المقبولة ' + M.CALCS.join(' · '));   // d43-values
         const _known = new Set(['custody_amount', 'settle_amount', 'installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'expenses', 'note', 'draft', 'photos', 'advance_pct_x', 'code', 'cargo_type', 'load_confirm', 'stops', 'container_no', 'container_type', 'container_weight', 'hazardous'].concat(D.stored('offers').map(f => f.k)));   /* UJ-HAZ-01: hazardous كان بيترفض «حقل غير معروف» مع إن التطبيق بيبعته */   // 2026-12-14: cargo_type كود نوع البضاعة (cargo_type_other عمود على offers)
+        // UJ-PORTAL-FIELDS-01 (قرار محمد 2026-12-22): قايمة حقول البوابة = قايمة سماح العميل.
+        //   ممنوع يكتب قرار داخلي أو سعر أو مسافة أو نسبة: سعر يوم العطلة · المسافة (السيرفر بيحسبها) ·
+        //   أيام السماح في العطلة · نسبة سماح مطابقة الكمية (سياسة ديزل — الافتراضي من compute).
+        for (const _dk of ['det_rate', 'distance_km', 'det_free_load', 'det_free_unload']) delete b[_dk];
+        if (b.weigh_tol != null) b.weigh_tol = 0.003;   // نفس افتراضي compute.js (سياسة ديزل) — قيمة العميل بتترمي
         const _unknown = Object.keys(b).filter(k => !_known.has(k));
         if (_unknown.length) throw bad('حقول غير معروفة في الطلب: ' + _unknown.join(' · ') + '. الحقول المقبولة هي حقول الطلب المعروفة (منها calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — أزل الحقل الغريب وأرسل مرة أخرى.');
       }
