@@ -16999,5 +16999,6 @@ window.I18N_EN={
   "دي كل الصفوف":"That is every row",
   "dash.allRows":"That is every row",
   "مفيش أحداث مسجلة على البند ده.":"No events are recorded on this item.",
-  "dash.noEvents":"No events are recorded on this item."
+  "dash.noEvents":"No events are recorded on this item.",
+  "فيها فرق":"Has a difference"
 };
