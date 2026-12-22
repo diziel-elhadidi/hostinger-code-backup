@@ -68,6 +68,13 @@ function makeDb(opts) {
     allRows: (e) => { try { return db.prepare('SELECT * FROM "' + e + '"').all(); } catch (err) { return []; } },
   };
 
+  // 2026-12-22: الستب لازم يطابق سطح db.js — bol.js/insure.js بينادوا D.isTestVal وده كان ناقص،
+  // فالتلات تيستات كانت بترمي TypeError بدل ما تعدّي أو تفشل بسبب حقيقي.
+  D.isTestVal = (v) => v === true || Number(v) === 1;
+  D.isTestEnv = () => false;
+  D.isTestRow = (r) => !!(r && (r.is_test === true || Number(r.is_test) === 1));
+  D.hasTestCol = () => false;
+
   const notify = {
     _notes: notes,
     notify: (ids, n) => { notes.push({ ids: (ids || []).slice(), n: n || {} }); return (ids || []).length; },
