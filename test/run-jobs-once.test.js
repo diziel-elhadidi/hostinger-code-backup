@@ -57,20 +57,49 @@ const one = run(['--job=actlog', '--dry'], { DZ_STAGING_RUN_ONCE: '1' });
 ok('--job=actlog بيختار جوب واحد بس', one.code === 0 && one.out.includes('actlog.prune') && !one.out.includes('telegrambot.tick'), one.out.slice(0, 120));
 
 
-// ٦) حارس ضد عيب «جوب مش موجود»: أي require('./x').start() في مدخل التيست لازم تكون الدالة موجودة.
+// ٦) حارس ضد عيب «جوب مش موجود»: كل نداء .start() في مدخل التيست، والموديول بيتحل من أي متغيّر.
 // ده اللي كان بيحصل مع collect: hostinger-test.js بينادي collect.start() وهي مش موجودة أصلاً،
 // والنداء جوه try/catch فالفشل بيتبلع في الصمت والجوب عمره ما اشتغل.
-const entry = fs.readFileSync(path.join(ROOT, 'hostinger-test.js'), 'utf8');
-const calls = [...entry.matchAll(/require\('\.\/([\w./-]+)'\)\.([A-Za-z_$][\w$]*)/g)].map((m) => ({ mod: m[1], fn: m[2] }));
+// التغطية بالمعنى مش بالشكل: مش بنبص على require('./x').start() بس — بنجيب كل X.start() في الملف،
+// وX بيتحل لـrequire بتاعه (متغيّر `const X = require('...')` أو نداء مباشر)، وبعدين نفحص exports.
+function stripComments(s) {
+  let out = '', q = null;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i], nx = s[i + 1];
+    if (q) { out += ch; if (ch === '\\') { out += s[i + 1] || ''; i++; } else if (ch === q) q = null; continue; }
+    if (ch === '"' || ch === "'" || ch === '`') { q = ch; out += ch; continue; }
+    if (ch === '/' && nx === '/') { while (i < s.length && s[i] !== '\n') i++; out += '\n'; continue; }
+    if (ch === '/' && nx === '*') { i += 2; while (i < s.length && !(s[i] === '*' && s[i + 1] === '/')) i++; i++; continue; }
+    out += ch;
+  }
+  return out;
+}
+const entry = stripComments(fs.readFileSync(path.join(ROOT, 'hostinger-test.js'), 'utf8'));
+const varMod = new Map();   // const X = require('...')  →  X → '...'
+for (const m of entry.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*require\(\s*['"]([^'"]+)['"]\s*\)/g)) varMod.set(m[1], m[2]);
+const startCalls = [];
+for (const m of entry.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)\s*\.\s*([A-Za-z_$][\w$]*)\s*\(/g)) {
+  startCalls.push({ mod: m[1], fn: m[2], how: "require('" + m[1] + "')." + m[2] + '()' });
+}
+for (const m of entry.matchAll(/(^|[^.\w$])([A-Za-z_$][\w$]*)\s*\.\s*start\s*\(/g)) {
+  const name = m[2];
+  if (varMod.has(name)) startCalls.push({ mod: varMod.get(name), fn: 'start', how: name + '.start() (متغيّر → ' + varMod.get(name) + ')' });
+  else startCalls.push({ mod: null, fn: 'start', how: name + '.start() (مش عارفين الموديول — الحل مش مضمون)' });
+}
+const localStart = startCalls.filter((c) => c.fn === 'start' && c.mod && /^\.\.?\//.test(c.mod));
 const badCalls = [];
-for (const c of calls) {
+for (const c of startCalls) {
   if (c.fn !== 'start') continue;
+  if (!c.mod) { badCalls.push(c.how); continue; }
+  if (!/^\.\.?\//.test(c.mod)) continue;   // موديول خارجي (npm) مش مسؤوليتنا
   try {
     const m = require(path.join(ROOT, c.mod));
-    if (typeof m.start !== 'function') badCalls.push(c.mod + '.start (الموديول مش بيصدّر start)');
-  } catch (e) { badCalls.push(c.mod + '.start (الموديول مش بيتحمّل: ' + String(e.message).slice(0, 50) + ')'); }
+    if (typeof m.start !== 'function') badCalls.push(c.how + ' — الموديول مش بيصدّر start');
+  } catch (e) { badCalls.push(c.how + ' — الموديول مش بيتحمّل: ' + String(e.message).slice(0, 50)); }
 }
-ok('كل start() في مدخل التيست موجودة فعلًا (' + calls.filter((c) => c.fn === 'start').length + ' نداء)', badCalls.length === 0, badCalls.join(' · '));
+const uniqBad = [...new Set(badCalls)];
+ok('كل نداء .start() في مدخل التيست موجود فعلًا (' + startCalls.filter((c) => c.fn === 'start').length + ' نداء، ' + localStart.length + ' محليين)', uniqBad.length === 0, uniqBad.join(' · '));
+ok('كل نداء .start() اتحل لموديول معروف (مفيش نداء مجهول)', startCalls.filter((c) => c.fn === 'start' && !c.mod).length === 0, startCalls.filter((c) => c.fn === 'start' && !c.mod).map((c) => c.how).join(' · '));
 
 console.log('— النتيجة: ' + pass + ' ناجح · ' + fail + ' فاشل —');
 process.exit(fail ? 1 : 0);
