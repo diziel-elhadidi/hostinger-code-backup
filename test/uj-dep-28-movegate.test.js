@@ -1,7 +1,7 @@
 'use strict';
 // test/uj-dep-28-movegate.test.js — UJ-DEP-28: شاشة «تحرك للتحميل» (المرحلة ٥).
 // بيثبت: القفل بأي شرط ناقص · ترتيب الشروط (الديبوزيت أولًا) · سطر المطلوب/المتحصل/الناقص ·
-// الاستثناء للمسؤول المالي بس (وإلا مخفي) · سبب ٥ حروف · move_override في جسم الطلب ·
+// الاستثناء للمسؤول المالي بس (وإلا مخفي) · سبب ٥ حروف · move_gate_override في جسم الطلب (عقد stages.js f68b055) ·
 // رسالة MOVE_PAY_GATE زي ما هي · والشاشة موصولة في app.js.
 const fs = require('node:fs'), path = require('node:path');
 const ROOT = path.join(__dirname, '..');
@@ -40,8 +40,8 @@ ok(M.reasonOk('العميل وعد') === true, 'سبب ٥ حروف مقبول');
 
 // ٦) جسم الطلب
 const b = M.moveBody('OP-123', { override: 'العميل وعد بكرة' });
-ok(b.stage === 5 && b.code === 'OP-123' && b.move_override === 'العميل وعد بكرة', 'الاستثناء بيتبعت move_override مع المرحلة ٥', b);
-ok(M.moveBody('OP-1', {}).move_override === undefined, 'بدون استثناء مفيش move_override');
+ok(b.stage === 5 && b.code === 'OP-123' && b.move_gate_override === 'العميل وعد بكرة', 'الاستثناء بيتبعت move_gate_override مع المرحلة ٥', b);
+ok(M.moveBody('OP-1', {}).move_gate_override === undefined, 'بدون استثناء مفيش move_gate_override');
 
 // ٧) رسالة السيرفر زي ما هي
 ok(M.errText({ data: { code: 'MOVE_PAY_GATE', error: 'التحرك مقفول: الديبوزيت ناقص' } }) === 'التحرك مقفول: الديبوزيت ناقص', 'MOVE_PAY_GATE بتتعرض زي ما هي');
@@ -67,7 +67,7 @@ ok(/st\.off_notice/.test(APP), 'الشاشة بترسم سطر وضع off');
 
 // ١١) الشاشة موصولة
 ok(/function moveGateBox\(row, mv, reload\)/.test(APP), 'moveGateBox موجودة في app.js');
-ok(/disabled: st\.blocked/.test(APP), 'الزر متربط بالقفل');
+ok(/disabled: canClick \? null : true/.test(APP) && /const canClick = !!st\.can_attempt;/.test(APP), 'الزر متربط بالقفل (can_attempt: can_move أو نقلة قديمة بتحذير)');   // UJ-DEP-27: النقلة القديمة بتعدّي بتحذير تدقيق
 ok(/window\.dzMoveGate/.test(APP), 'app.js بيستخدم منطق movegate-ui');
 ok(HTML.indexOf('/movegate-ui.js') > -1 && HTML.indexOf('/movegate-ui.js') < HTML.indexOf('/app.js'), 'الصفحة بتحمّل movegate-ui قبل app.js');
 

@@ -10502,23 +10502,41 @@ function stageEventsPanel(row) {
       // وشرط الديبوزيت أولها بأرقامه. الاستثناء للمسؤول المالي بس (money_boss) بسبب ٥ حروف على الأقل.
       function moveGateBox(row, mv, reload) {
         const MG = window.dzMoveGate || null;
-        const st = MG ? MG.state(mv, (S.meta && S.meta.user) || {}) : { blocked: !mv.can_move, ordered: mv.conditions || [], deposit_line: null, show_override: false, warn_notice: null, off_notice: mv.deposit_mode === 'off' ? 'بوابة الديبوزيت متوقفة' : null, blockers: mv.blockers || [], can_move: !!mv.can_move };
+        const st = MG ? MG.state(mv, (S.meta && S.meta.user) || {}) : { blocked: !mv.can_move, ordered: mv.conditions || [], deposit_line: null, show_override: false, warn_notice: null, off_notice: mv.deposit_mode === 'off' ? 'بوابة الديبوزيت متوقفة' : null, blockers: mv.blockers || [], can_move: !!mv.can_move, can_attempt: !!mv.can_move, warned: false, warned_note: null, override_line: null, override_waived: [] };
         const msg = h('div', { class: 'err', style: 'display:none;margin-top:8px' });
         const showErr = (t) => { msg.textContent = String(t || ''); msg.style.display = 'block'; };
-        const doMove = async (overrideReason) => {
+        const post = async (body) => { await api('op-stages', { method: 'POST', body }); toast('اتسجّل التحرك للتحميل'); reload(); };
+        const doMove = async () => {
           msg.style.display = 'none';
           try {
-            const note = await askText(overrideReason ? 'سبب الاستثناء (٥ حروف على الأقل):' : 'تأكيد التحرك للتحميل — ملاحظة (اختياري):', '', { ok: 'تحرك للتحميل' });
+            const note = await askText('تأكيد التحرك للتحميل — ملاحظة (اختياري):', '', { ok: 'تحرك للتحميل' });
             if (note === null) return;
-            let body;
-            if (overrideReason) { if (MG && !MG.reasonOk(note)) { showErr('السبب لازم ٥ حروف على الأقل'); return; } body = MG ? MG.moveBody(row.code, { override: note }) : { code: row.code, stage: 5, move_override: note }; }
-            else body = MG ? MG.moveBody(row.code, { note }) : { code: row.code, stage: 5 };
-            await api('op-stages', { method: 'POST', body });
-            toast('اتسجّل التحرك للتحميل'); reload();
-          } catch (e) { showErr(MG ? MG.errText(e) : (e.message || 'تعذر تسجيل التحرك')); }   // MOVE_PAY_GATE بيتعرض زي ما هو
+            await post(MG ? MG.moveBody(row.code, { note }) : { code: row.code, stage: 5 });
+          } catch (e) { showErr(MG ? MG.errText(e) : (e.message || 'تعذر تسجيل التحرك')); }   // نص السيرفر زي ما هو
         };
-        const moveBtn = h('button', { class: 'btn gold sm', disabled: st.blocked ? true : null, style: st.blocked ? 'opacity:.5;cursor:not-allowed' : '', onclick: () => { if (!st.blocked) doMove(false); } }, 'تحرك للتحميل');
-        const ovBtn = st.show_override ? h('button', { class: 'btn ghost sm', onclick: () => doMove(true) }, 'استثناء بسبب') : null;
+        // UJ-DEP-27: مودال الاستثناء — الأدوار المالية بس، سبب إلزامي ٥ حروف، والشروط الناقصة معروضة قبل التأكيد
+        const doOverride = async () => {
+          msg.style.display = 'none';
+          const missing = st.blockers || [];
+          const reason = await dialog((fin) => {
+            const ta = h('input', { autocomplete: 'off', placeholder: 'مثال: العميل وعد بالتحويل بكرة والمدير موافق' });
+            const err = h('div', { class: 'err' });
+            return h('div', { class: 'modal dlg-box wide', role: 'dialog', 'aria-modal': 'true' },
+              h('h3', { class: 'dlg-msg' }, 'استثناء من شروط التحرك — ' + row.code),
+              h('p', { class: 'muted', style: 'margin:0 0 6px' }, 'الشروط الناقصة اللي هتتجاوزها، وبتتسجل في التدقيق باسمك:'),
+              h('div', { style: 'margin:0 0 10px;line-height:1.8' }, missing.map((c) => h('div', { style: 'color:#B00020;font-weight:600' }, '✗ ' + (c.label || c.key) + (c.why ? ' — ' + c.why : '')))),
+              h('div', { class: 'grid' }, h('div', { class: 'field full' }, h('label', {}, 'سبب الاستثناء (٥ حروف على الأقل)'), ta)), err,
+              h('div', { class: 'actions' },
+                h('button', { class: 'btn gold', onclick: () => { const v = ta.value; const okLen = MG ? MG.reasonOk(v) : String(v || '').trim().length >= 5; if (!okLen) { err.textContent = 'السبب لازم ٥ حروف على الأقل'; try { ta.focus(); } catch (e) {} return; } fin(String(v).trim()); } }, 'سجّل الاستثناء وتحرك'),
+                h('button', { class: 'btn ghost', onclick: () => fin(null) }, 'رجوع')));
+          });
+          if (reason === null || reason === undefined) return;
+          try { await post(MG ? MG.moveBody(row.code, { override: reason }) : { code: row.code, stage: 5, move_gate_override: reason }); }
+          catch (e) { showErr(MG ? MG.errText(e) : (e.message || 'تعذر تسجيل التحرك')); }
+        };
+        const canClick = !!st.can_attempt;   // can_move، أو نقلة قديمة (warned) بتعدّي بتحذير
+        const moveBtn = h('button', { class: 'btn gold sm', disabled: canClick ? null : true, style: canClick ? '' : 'opacity:.5;cursor:not-allowed', onclick: () => { if (canClick) doMove(); } }, 'تحرك للتحميل');
+        const ovBtn = st.show_override ? h('button', { class: 'btn ghost sm', onclick: doOverride }, 'استثناء بسبب') : null;
         const rows = (st.ordered || []).map((c) => {
           const isDep = c.key === 'deposit';
           const color = c.ok ? '#1E7B34' : (isDep ? '#B00020' : '#8A4B00');
@@ -10528,6 +10546,11 @@ function stageEventsPanel(row) {
         });
         return h('div', { class: 'panel', style: 'margin:0 0 10px;padding:12px 14px;line-height:1.75;overflow:visible;border:1px solid ' + (st.blocked ? '#C98A3A' : '#3F9A5F') + ';border-radius:8px' },
           h('b', { style: 'display:block;font-size:15px;margin:0 0 4px;color:' + (st.blocked ? '#FFB86B' : '#7EE0A1') }, st.blocked ? ('التحرك للتحميل مش متاح — ' + (st.blockers || []).length + ' شرط ناقص') : 'النقلة جاهزة للتحرك للتحميل'),
+          // UJ-DEP-27: شريط الاستثناء — السبب والمسؤول والوقت + الشروط اللي اتجاوزت
+          st.override_line ? h('div', { style: 'margin-top:8px;padding:8px 10px;border-radius:6px;background:#3A2E00;border:1px solid #C99A00;color:#FFD666;font-size:13px;font-weight:700' },
+            h('div', {}, '⚠ ' + st.override_line),
+            (st.override_waived || []).length ? h('div', { style: 'margin-top:4px;font-weight:600;color:#FFE9A8' }, 'الشروط المتجاوزة: ' + st.override_waived.join(' · ')) : null) : null,
+          st.warned_note ? h('div', { style: 'margin-top:8px;padding:8px 10px;border-radius:6px;background:#2E2A12;border:1px solid #C99A00;color:#FFD666;font-size:13px;font-weight:600' }, '⚠ ' + st.warned_note + (st.gate_since ? ' (البوابة سارية من ' + String(st.gate_since).slice(0, 10) + ' والنقلة أقدم)' : '')) : null,
           st.warn_notice ? h('div', { style: 'display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:6px;background:#3A2E00;border:1px solid #C99A00;color:#FFD666;font-size:13px;font-weight:600' }, h('span', { style: 'font-size:15px' }, '⚠'), h('span', {}, st.warn_notice)) : null,
           st.off_notice ? h('div', { style: 'margin-top:8px;padding:8px 10px;border-radius:6px;background:#1B2430;border:1px solid #2E3B4A;color:#9FB3C8;font-size:12px' }, st.off_notice) : null,
           h('div', { style: 'margin-top:6px;display:grid;gap:4px' }, rows),
