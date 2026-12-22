@@ -318,7 +318,10 @@ function buildSnapshot(trip, extra) {
   const vatReg = (() => { const v = setv('vat_registered'); const t = String(v == null ? '' : v).trim().toLowerCase(); return t === 'true' || t === '1' || t === 'نعم' || t === 'yes'; })();
   const vatRecorded = (trip.c_vat_amt != null && trip.c_vat_amt !== '') ? +trip.c_vat_amt : null;   // 2026-12-09 (F2): c_vat نص ('نعم'/'لا') و+نص = NaN — الرقم في c_vat_amt
   const vat = vatRecorded != null ? r2m(vatRecorded) : (clientPreVat == null ? null : r2m(clientPreVat * vatRate));
-  const clientTotal = (trip.cinv != null && +trip.cinv > 0) ? r2m(+trip.cinv) : (clientPreVat == null ? null : r2m(clientPreVat + ((vatReg && vatRecorded != null) ? vatRecorded : 0)));   // 2026-12-09 (F2): الإجمالي من cinv
+  // 2026-12-22 (أمر محمد 222502912، عيب ضريبة مخفية): cinv بيتبني في compute.js وفيه c_vat_amt.
+  // لو السويتش مقفول، السطر مش بيتطبع — فالإجمالي لازم يتشال منه الضريبة، وإلا العميل بياخد ورقة
+  // فيها ضريبة مدفوعة في الإجمالي وسطرها مش موجود. يا الاتنين مع بعض، يا مفيش الاتنين.
+  const clientTotal = (trip.cinv != null && +trip.cinv > 0) ? r2m(+trip.cinv - ((!vatReg && vatRecorded != null) ? vatRecorded : 0)) : (clientPreVat == null ? null : r2m(clientPreVat + ((vatReg && vatRecorded != null) ? vatRecorded : 0)));   // 2026-12-09 (F2): الإجمالي من cinv
   const suppTotal = (trip.sinv != null && +trip.sinv > 0) ? r2m(+trip.sinv) : (C == null ? null : r2m(C));   // EX-000033: C فيه s_road — لا + permits (هذا رسم طريق العميل)   // 2026-12-09 (F2): إجمالي المورد من sinv
   const margin = (clientPreVat == null || suppTotal == null) ? null : r2m(clientPreVat - suppTotal);
 

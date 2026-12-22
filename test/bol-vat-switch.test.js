@@ -70,5 +70,20 @@ setSwitch(null);
 r = render(Object.assign({}, BASE, { c_vat_amt: 5000 }));
 ok(r.money.client_total === r.money.client_prevat, 'مستحيل: إجمالي فيه ضريبة وسطر مش موجود — الإجمالي = قبل الضريبة دايمًا لما السويتش مقفول', { total: r.money.client_total, prevat: r.money.client_prevat });
 
+// ---------- ٦) السويتش مقفول + الإجمالي المحسوب (cinv) فيه الضريبة ----------
+// ده العيب اللي الفيكس ده بيمسكه: cinv (compute.js) = السعر + c_vat_amt، والسطر مش بيتطبع لأن
+// السويتش مقفول → العميل بياخد ورقة الإجمالي فيها ضريبة والسطر مش موجود (ضريبة مخفية).
+setSwitch(null);
+r = render(Object.assign({}, BASE, { c_vat_amt: 2800, cinv: 22800 }));
+ok(r.money.client_total === 20000, '٦) مقفول + cinv فيه ضريبة ⇒ الإجمالي المطبوع ٢٠٬٠٠٠ (الضريبة اتشالت من الإجمالي)', r.money.client_total);
+ok(!/ضريبة القيمة المضافة/.test(r.html), '٦) ومفيش سطر ضريبة');
+ok(!/22,800|22800/.test(r.html), '٦) والـ٢٢٬٨٠٠ مش مطبوع في أي مكان');
+
+// ---------- ٧) السويتش مفتوح + نفس الـcinv ⇒ الاتنين مع بعض ----------
+setSwitch('true');
+r = render(Object.assign({}, BASE, { c_vat_amt: 2800, cinv: 22800 }));
+ok(r.money.client_total === 22800, '٧) مفتوح ⇒ الإجمالي ٢٢٬٨٠٠', r.money.client_total);
+ok(/ضريبة القيمة المضافة/.test(r.html) && /2,800\.00/.test(r.html), '٧) والسطر ظاهر بمبلغه ٢٬٨٠٠ — يا الاتنين مع بعض');
+
 console.log('\nBOL-VAT-SWITCH: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
