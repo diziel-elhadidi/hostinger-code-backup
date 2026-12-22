@@ -121,8 +121,12 @@ function audit(rec, logFile) { try { fs.appendFileSync(logFile || LOG_FILE, JSON
 function mbOf(dir) { try { return Math.round(realBytes(dir) / 1048576); } catch (e) { return 0; } }
 
 // مسح آمن: كل حالة بتتسجل، وأي رفض بيتسجل كمان
-function removeDir(p, rec, logFile) {
+function removeDir(p, rec, logFile, dry) {
   const mb = mbOf(p);
+  if (dry) {
+    audit(Object.assign({ at: new Date().toISOString(), action: 'would_remove', path: p, mb: mb }, rec), logFile);
+    return mb;
+  }
   try {
     fs.rmSync(p, { recursive: true, force: true });
     audit(Object.assign({ at: new Date().toISOString(), action: 'removed', path: p, mb: mb }, rec), logFile);
@@ -138,7 +142,8 @@ function sweep(root, now, minAgeDrill, minAgeGate, opts) {
   const logFile = o.logFile;
   const busy = o.busy || openPaths();
   const t = now || Date.now();
-  let removed = 0, freed = 0;
+  const dry = !!o.dryRun;
+  let removed = 0, freed = 0, would = 0;
 
   // (١) الدريل والبوابة — النطاق القديم، زي ما هو
   let entries = [];
@@ -152,8 +157,9 @@ function sweep(root, now, minAgeDrill, minAgeGate, opts) {
     if (!isCleanable(name, ageMin, minAge)) continue;
     if (isBusy(busy, p)) { audit({ at: new Date().toISOString(), action: 'skipped_busy', path: p, name: name }, logFile); continue; }
     const reason = name.startsWith('gate-') ? 'نسخة بوابة أقدم من ' + minAge + ' دقيقة' : 'مجلد دريل أقدم من ' + minAge + ' دقيقة';
-    const mb = removeDir(p, { kind: 'drill_or_gate', name: name, reason: reason, age_min: Math.round(ageMin) }, logFile);
-    if (mb >= 0 && !fs.existsSync(p)) { removed++; freed += mb; }
+    const mb = removeDir(p, { kind: 'drill_or_gate', name: name, reason: reason, age_min: Math.round(ageMin) }, logFile, dry);
+    if (dry) { would++; freed += mb; }
+    else if (!fs.existsSync(p)) { removed++; freed += mb; }
   }
 
   // (٢) كلونات wt-* مش مسجّلة، نضيفة، ومدفوعة — بس
@@ -178,8 +184,9 @@ function sweep(root, now, minAgeDrill, minAgeGate, opts) {
           if (isBusy(busy, p)) { audit({ at: new Date().toISOString(), action: 'skipped_busy', path: p, name: name }, logFile); continue; }
           if (!isClean(p)) { audit({ at: new Date().toISOString(), action: 'skipped_dirty', path: p, name: name }, logFile); continue; }
           if (!isPushed(p)) { audit({ at: new Date().toISOString(), action: 'skipped_unpushed', path: p, name: name }, logFile); continue; }
-          const mb = removeDir(p, { kind: 'unregistered_clone', name: name, reason: 'كلون wt- غير مسجّل، نضيف ومدفوع، أقدم من ' + wtAge + ' دقيقة', age_min: Math.round(ageMin) }, logFile);
-          if (!fs.existsSync(p)) { removed++; freed += mb; }
+          const mb = removeDir(p, { kind: 'unregistered_clone', name: name, reason: 'كلون wt- غير مسجّل، نضيف ومدفوع، أقدم من ' + wtAge + ' دقيقة', age_min: Math.round(ageMin) }, logFile, dry);
+          if (dry) { would++; freed += mb; }
+          else if (!fs.existsSync(p)) { removed++; freed += mb; }
         }
       }
     } else {
@@ -200,6 +207,10 @@ function sweep(root, now, minAgeDrill, minAgeGate, opts) {
       if (ageMin < logAge) continue;
       if (isBusy(busy, p)) continue;
       const mb = Math.round(st.size / 1048576);
+      if (dry) {
+        audit({ at: new Date().toISOString(), action: 'would_remove', path: p, mb: mb, kind: 'tmp_log', name: name, reason: 'لوج /tmp أقدم من ' + Math.round(logAge / 60) + ' ساعة', age_min: Math.round(ageMin) }, logFile);
+        would++; freed += mb; continue;
+      }
       try {
         fs.unlinkSync(p);
         audit({ at: new Date().toISOString(), action: 'removed', path: p, mb: mb, kind: 'tmp_log', name: name, reason: 'لوج /tmp أقدم من ' + Math.round(logAge / 60) + ' ساعة', age_min: Math.round(ageMin) }, logFile);
@@ -210,7 +221,7 @@ function sweep(root, now, minAgeDrill, minAgeGate, opts) {
     }
   }
 
-  return { removed: removed, freed_mb: freed };
+  return dry ? { removed: 0, would_remove: would, freed_mb: freed, dry_run: true } : { removed: removed, freed_mb: freed };
 }
 
 function shouldClean(usedGb, quotaGb, triggerPct) {
@@ -230,8 +241,9 @@ function tick(opts) {
     workRoot: o.workRoot === undefined ? WORK_ROOT : o.workRoot,
     tmpRoot: o.tmpRoot === undefined ? TMP_ROOT : o.tmpRoot,
     mainRepo: o.mainRepo === undefined ? path.join(root, 'nodejs') : o.mainRepo,
-    wtAgeMin: o.wtAgeMin, tmpLogAgeMin: o.tmpLogAgeMin, logFile: o.logFile, busy: o.busy,
+    wtAgeMin: o.wtAgeMin, tmpLogAgeMin: o.tmpLogAgeMin, logFile: o.logFile, busy: o.busy, dryRun: o.dryRun,
   });
+  if (o.dryRun) return { cleaned: false, dry_run: true, pct: Math.round(pct * 10) / 10, used: Math.round(used * 10) / 10, would_remove: r.would_remove, freed_mb: r.freed_mb };
   return { cleaned: true, pct: Math.round(pct * 10) / 10, used: Math.round(used * 10) / 10, removed: r.removed, freed_mb: r.freed_mb };
 }
 

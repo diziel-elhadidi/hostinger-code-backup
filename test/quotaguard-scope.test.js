@@ -17,6 +17,7 @@ const ago = (p, min) => { const t = new Date(Date.now() - min * 60000); try { fs
 const duReal = (p) => Number(execFileSync('du', ['-s', '--block-size=1', p], { encoding: 'utf8' }).trim().split(/\s+/)[0]);
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'qgscope-'));
+let origin = null, main = null;
 const auditFile = path.join(base, 'audit.log');
 
 // ---------------------------------------------------------------- (١) القياس
@@ -49,7 +50,7 @@ try {
 
 // ------------------------------------------------- (٢) النطاق: الكلونات واللوجات
 try {
-  const origin = path.join(base, 'origin.git');
+  origin = path.join(base, 'origin.git');
   sh(base, 'init', '--bare', '-q', origin);
   const seed = path.join(base, 'seed');
   sh(base, 'clone', '-q', origin, seed);
@@ -57,7 +58,7 @@ try {
   sh(seed, 'config', 'user.name', 'qg');
   fs.writeFileSync(path.join(seed, 'a.txt'), 'a\n');
   sh(seed, 'add', '-A'); sh(seed, 'commit', '-q', '-m', 'seed'); sh(seed, 'push', '-q', 'origin', 'HEAD:master');
-  const main = path.join(base, 'main');
+  main = path.join(base, 'main');
   sh(base, 'clone', '-q', origin, main);
   sh(main, 'config', 'user.email', 'qg@test.local'); sh(main, 'config', 'user.name', 'qg');
 
@@ -129,6 +130,26 @@ try {
   ok(fs.existsSync(wtBusy), 'الكلون اللي عليه عملية فضل');
   ok(r3.removed === 0, 'ومفيش مسح', String(r3.removed));
 } catch (e) { ok(false, 'قسم النطاق اتنفّذ', String((e && e.message) || e)); }
+
+// ------------------------------------------------ (٢ب) المعاينة بدون مسح (dry-run)
+try {
+  const dryRoot = path.join(base, 'dryroot');
+  fs.mkdirSync(dryRoot);
+  const wtDry = path.join(dryRoot, 'wt-dry');
+  sh(dryRoot, 'clone', '-q', origin, wtDry); ago(wtDry, 300);
+  const dryLog = path.join(base, 'dry-audit.log');
+  const before = QG.realBytes(wtDry);
+  const rd = QG.sweep(dryRoot, Date.now(), 60, 360, {
+    workRoot: dryRoot, tmpRoot: null, mainRepo: main, wtAgeMin: 120,
+    logFile: dryLog, busy: new Set(), dryRun: true,
+  });
+  ok(fs.existsSync(wtDry), 'المعاينة مامسحتش حاجة');
+  ok(QG.realBytes(wtDry) === before, 'وحجم المجلد زي ما هو');
+  ok(rd.would_remove === 1, 'المعاينة قالت هيتمسح ١', String(rd.would_remove));
+  ok(rd.removed === 0, 'و removed = صفر في المعاينة', String(rd.removed));
+  const dl = fs.readFileSync(dryLog, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  ok(dl.some((x) => x.action === 'would_remove' && x.path === wtDry && typeof x.mb === 'number'), 'اللوج فيه would_remove بالمسار والحجم');
+} catch (e) { ok(false, 'قسم المعاينة اتنفّذ', String((e && e.message) || e)); }
 
 // ------------------------------------------------------------ (٣) الحدود الثابتة
 ok(QG.QUOTA_GB === 102, 'الكوتة ١٠٢ مااتغيّرتش', String(QG.QUOTA_GB));
