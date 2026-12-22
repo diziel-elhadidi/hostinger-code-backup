@@ -162,7 +162,8 @@ function checkMove(opCode, comp) {
   const o = comp && comp.maps && comp.maps.ops ? comp.maps.ops.get(opCode) : null;
   // UJ-MOVE-FAILCLOSED: كل «مش عارف» = مقفول (قرار محمد 2026-12-22: الحارس يفضل مقفول عند العطل)
   if (!o) return { ok: false, why: 'NO_OP', mode: m };
-  if (String(o.status || '') === 'ملغاة') return { ok: false, why: 'CANCELED', mode: m };
+  // CANCELED حالة معروفة مش «مش عارف»: مفيش نقلة تتحرك أصلا، ومنعها شغل حارس الحالة مش بوابة الفلوس.
+  if (String(o.status || '') === 'ملغاة') return { ok: true, why: 'CANCELED', mode: m };
   // PAY-GATE-FAIL-CLOSED (قرار main ٢٢ ديسمبر ٢٠٢٦): «الفاضي مش إعفاء».
   // الإعفاء لازم فئة معروفة ومكتوبة — عميل من غير فئة بيدفع، ولو فيه سبب حقيقي للإعفاء
   // يتكتب في الفئة مش في الفراغ. (ده يقلب قرارًا أقدم كان بيعفي «فاضي» كمان.)
@@ -175,7 +176,7 @@ function checkMove(opCode, comp) {
   const req = requiredMove(comp, opCode);
   const missing = r2(Math.max(0, req - paid.collected));
   return {
-    ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], client_class: cls,
+    ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], deposit_pct: PS.pcts()[0], client_class: cls,
     required: req, collected: paid.collected, missing, base,
   };
 }
