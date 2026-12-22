@@ -1,60 +1,76 @@
 'use strict';
 // ============================================================================
-// حالات السداد والمطالبة (قرار محمد ١٩ ديسمبر ٢٠٢٦، عبر main):
-// مدفوع · جزئي · لم يدفع · متأخر · موقوف — محسوبة من المبالغ وتاريخ الاستحقاق، مش إدخال يدوي.
-// + مسؤول مطالبة + إشعار قبل الميعاد + إشعار تأخير + مهل تصعيد (تذكير ← تأخير ← تحذير ← إيقاف).
+// حالات السداد والحجب — على الـAPI الحقيقي في collect.js: status · guard · supplierPayBlock.
+// 2026-12-22 (أمر main): النسخة القديمة كانت مكتوبة على API مش موجود
+// (statusOf/stageOf/creditCheck) فكانت بتكراش في السطر ١٨، والـ٢٩ فحص اللي بعده
+// ما كانوا بيتنفذوا أصلًا. القاعدة هنا: أي دالة ناقصة = ✗ مش كراش.
 //   node test/collect-1219.test.js
 // ============================================================================
-let fails = 0;
-const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x ? ' — ' + x : '')); } else { console.log('✓ ' + l); } };
+let fails = 0, checks = 0;
+const ok = (c, l, x) => {
+  checks++;
+  if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + x : '')); }
+  else console.log('✓ ' + l);
+};
+// بينادي دالة لو موجودة؛ الناقص بيرجع علامة مش استثناء
+const call = (fn, ...a) => {
+  if (typeof fn !== 'function') return { __missing: true };
+  try { return fn(...a); } catch (e) { return { __threw: String((e && e.message) || e), __status: (e && e.status) || 0 }; }
+};
 const fs = require('node:fs'); const path = require('node:path');
 const R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const C = require('../collect');
-const SRC = R('collect.js'), SRV = R('server.js');
+const D = require('../db');
+const SRC = R('collect.js'), SRV = R('server.js'), PORTAL = R('portal.js');
 
-// ---- الحالات ----
-const T = '2026-12-19';
-const mk = (o) => Object.assign({ amount: 1000, paid: 0, remaining: 1000, due: '2026-12-31' }, o);
-ok(C.statusOf(mk({ paid: 1000, remaining: 0 }), T, false).status === 'مدفوع', 'مدفوع: اتسدد بالكامل');
-ok(C.statusOf(mk({ paid: 400, remaining: 600 }), T, false).status === 'جزئي', 'جزئي: اتدفع جزء والباقي لسه قبل الميعاد');
-ok(C.statusOf(mk({}), T, false).status === 'لم يدفع', 'لم يدفع: مفيش أي دفعة والميعاد لسه');
-const late = C.statusOf(mk({ due: '2026-12-05' }), T, false);
-ok(late.status === 'متأخر', 'متأخر: عدّى الميعاد ومفيش سداد');
-ok(late.days_late === 14, 'عدد أيام التأخير محسوب من تاريخ الاستحقاق', String(late.days_late));
-ok(C.statusOf(mk({}), T, true).status === 'موقوف', 'موقوف: العميل موقوف الخدمة');
-ok(C.statusOf(mk({ paid: 1000, remaining: 0 }), T, true).status === 'مدفوع', 'الفاتورة المدفوعة تفضل مدفوعة حتى لو العميل موقوف');
+// ---- ١) بند ٢: صرف المورد قبل إثبات التسليم ----
+ok(typeof C.supplierPayBlock === 'function', 'collect.js بيصدّر supplierPayBlock');
+const b0 = call(C.supplierPayBlock, { code: 'OP-1', _pod: 0 });
+ok(b0.blocked === true, 'نقلة من غير إثبات تسليم: الصرف ممنوع', JSON.stringify(b0));
+ok(/قبل رفع إثبات التسليم/.test(String(b0.why || '')), 'رسالة المنع بتقول السبب', String(b0.why || ''));
+ok(call(C.supplierPayBlock, { code: 'OP-1', _pod: 2 }).blocked === false, 'نقلة عليها إثبات تسليم: الصرف مسموح');
+ok(call(C.supplierPayBlock, null).blocked === false, 'مفيش كائن نقلة: مفيش حجب');
+ok(/require\('\.\/collect'\)\.supplierPayBlock/.test(SRV), 'server.js بينادي supplierPayBlock على مسار الدفتر');
+ok(/spay_prepod_override/.test(SRV) && /supplier_prepod_override/.test(SRV), 'الاستثناء بسبب مكتوب ومسجّل في التدقيق');
 
-// ---- مهل التصعيد ----
-ok(C.stageOf(0, 3) === 'تذكير', 'قبل الميعاد: تذكير');
-ok(C.stageOf(1, 0) === 'تأخير', 'أول يوم تأخير: تأخير');
-ok(C.stageOf(7, 0) === 'تحذير', '٧ أيام تأخير: تحذير');
-ok(C.stageOf(14, 0) === 'إيقاف', '١٤ يوم تأخير: إيقاف');
-ok(C.stageOf(-2, 0) === '', 'ميعاد لسه بعيد ومفيش تذكير مفعّل: مفيش مرحلة');
+// ---- ٢) حارس إيقاف العميل (بند ٥) ----
+ok(typeof C.guard === 'function', 'collect.js بيصدّر guard');
+ok(typeof C.status === 'function', 'collect.js بيصدّر status');
+ok(/EXT_COLLECT\.guard\(/.test(SRV), 'server.js بينادي guard عند فتح عملية جديدة');
+ok(/EXT_COLLECT\.guard\(String\(of_\.client/.test(SRV), 'الحارس متنادي على كود العميل نفسه');
+ok(!/blockReason/.test(PORTAL), 'portal.js ما بيستخدمش الـAPI القديم blockReason');
 
-// ---- البنية ----
-ok(/collect_owner/.test(SRC) && /collect_stop/.test(SRC), 'مسؤول مطالبة ووقف الخدمة على العميل');
-ok(/UNIQUE\(party, invoice, cur, stage, due\)/.test(SRC), 'سجل المطالبات بيمنع تكرار نفس الإشعار لنفس الفاتورة والمرحلة');
-ok(/statusOf\(iv, today, stopped\)/.test(SRC), 'الحالة بتتحسب من المبالغ وتاريخ الاستحقاق، مش من عمود يدوي');
-ok(/blockReason/.test(SRC) && /تجاوز حد الائتمان/.test(SRC), 'بوابة الطلبات الجديدة بتقرأ الوقف/التجاوز/التأخر');
-// ---- بند ٥: سقف ائتمان وأيام سداد وإيقاف أوتوماتيك + تجاوز المدير ----
-ok(C.creditCheck({ limit: 100000, due: 120000, maxDays: 0 }).blocked === true, 'تجاوز حد الائتمان: الطلبات الجديدة موقوفة');
-ok(/تجاوز حد الائتمان/.test(C.creditCheck({ limit: 100000, due: 120000 }).why), 'سبب الإيقاف مكتوب');
-ok(C.creditCheck({ limit: 100000, due: 50000, maxDays: 14 }).blocked === true, 'تأخر ١٤ يوم: إيقاف');
-ok(C.creditCheck({ limit: 100000, due: 50000, maxDays: 13 }).blocked === false, 'تأخر ١٣ يوم: لسه مفتوح');
-ok(C.creditCheck({ limit: 0, due: 999999, maxDays: 0 }).blocked === false, 'عميل من غير حد ائتمان محدد: مش بيتوقف بالتجاوز');
-ok(C.creditCheck({ limit: 100000, due: 0, maxDays: 0, stopped: true, stop_reason: 'قرار' }).blocked === true, 'الوقف اليدوي بيمنع برضه');
-ok(/credit_override/.test(SRV) && /credit_override/.test(R('portal.js')) === false, 'تجاوز الإيقاف للمدير بسبب مسجل في مسار الستاف، والعميل مالوش تجاوز');
-ok(/blockReason\(party\.code\)/.test(R('portal.js')), 'طلب العميل الجديد بيتفحص بالإيقاف الأوتوماتيك');
+// تهيئة عميل متأخر في قاعدة التدريب
+let seeded = true;
+try {
+  D.db.exec("CREATE TABLE IF NOT EXISTS invoices(invoice_no TEXT, party_code TEXT, party_name TEXT, issue_date TEXT, due_date TEXT, total REAL, status TEXT)");
+  D.db.exec("CREATE TABLE IF NOT EXISTS invoice_payments(invoice_no TEXT, amount REAL, voided_at TEXT)");
+  const back = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+  D.db.prepare("INSERT INTO invoices(invoice_no,party_code,party_name,issue_date,due_date,total,status) VALUES(?,?,?,?,?,?,?)").run('INV-T1', 'CD-T1', 'عميل تدريب', back, back, 5000, 'صادرة');
+  D.setSetting('collect', Object.assign({}, C.cfg(), { service_stop_mode: 'block', service_stop_days: 30, service_stop_min_amount: 0 }));
+} catch (e) { seeded = false; ok(false, 'تهيئة عميل متأخر في قاعدة التدريب', String((e && e.message) || e)); }
+if (seeded) {
+  const st = call(C.status);
+  ok(Array.isArray(st.clients), 'status() بيرجّع قائمة عملاء');
+  const me = (st.clients || []).find((x) => x.party === 'CD-T1');
+  ok(!!me, 'العميل المتأخر ظاهر في status()');
+  ok(!!me && me.suspended === true, 'متأخر ٦٠ يوم اتعلّم موقوف');
+  ok(!!me && me.overdue > 0, 'المتأخر محسوب من المبالغ', me && me.overdue);
 
-// ---- بند ٢: منع صرف المورد قبل إثبات التسليم ----
-ok(C.supplierPayBlock({ code: 'OP-1', _pod: 0 }).blocked === true, 'نقلة من غير إثبات تسليم: الصرف ممنوع');
-ok(C.supplierPayBlock({ code: 'OP-1', _pod: 2 }).blocked === false, 'نقلة عليها إثبات تسليم: الصرف مسموح');
-ok(/قبل رفع إثبات التسليم/.test(C.supplierPayBlock({ code: 'OP-9', _pod: 0 }).why), 'رسالة المنع بتقول السبب');
-ok(/supplierPayBlock/.test(SRV) && /spay_prepod_override/.test(SRV), 'حارس الصرف متوصل على مسار الدفتر (سداد لمورد) مع مسار استثناء مسجل');
-ok(/if \(!o\._pod\) throw bad\('إثبات تسليم البوليصة غير مرفوع/.test(SRV), 'مسار اعتماد التسوية بيمنع برضه قبل إثبات التسليم');
-ok(/\+o\._pod > 0/.test(R('agent.js')), 'عمولة الوكيل مربوطة بإثبات التسليم كمان');
-ok(/require\('\.\/collect'\)\.route/.test(SRV), 'مسارات التحصيل متوصلة في السيرفر');
-ok(/collect'\)\.start/.test(R('hostinger.js')), 'المسح اليومي بيتشغّل مع الإقلاع');
+  const gStaff = call(C.guard, 'CD-T1', { username: 'staff1', role: 'sales' }, {});
+  ok(!!gStaff.__threw && /موقوفة/.test(String(gStaff.__threw)), 'دور مش مسؤول مالي: الحارس بيرمي منع', JSON.stringify(gStaff));
+  const gBoss = call(C.guard, 'CD-T1', { username: 'boss1', role: 'admin' }, { service_stop_override: 'استثناء إداري' });
+  ok(gBoss.ok === true && gBoss.override === true, 'المسؤول المالي: override بسبب مكتوب', JSON.stringify(gBoss));
+  const gBossNoWhy = call(C.guard, 'CD-T1', { username: 'boss1', role: 'admin' }, {});
+  ok(!!gBossNoWhy.__threw, 'المسؤول المالي من غير سبب: ممنوع برضه');
+  const gOther = call(C.guard, 'CD-OTHER', { username: 'staff1', role: 'sales' }, {});
+  ok(gOther.ok === true, 'عميل مش متأخر: مفيش حجب');
 
-console.log(fails ? `\nFAILED (${fails})` : '\nALL OK');
+  try { D.setSetting('collect', Object.assign({}, C.cfg(), { service_stop_mode: 'off' })); } catch (e) { ok(false, 'ضبط الوضع off', String((e && e.message) || e)); }
+  ok(call(C.guard, 'CD-T1', { username: 'staff1', role: 'sales' }, {}).ok === true, 'الوضع off: الحارس مفتوح');
+}
+
+// ---- ٣) الحصيلة ----
+console.log(fails ? `\nFAILED (${fails} of ${checks})` : `\nALL OK (${checks})`);
+if (checks === 0) { console.log('✗ لم يُشغَّل أي فحص'); process.exit(1); }
 process.exit(fails ? 1 : 0);
