@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92549,
+   "ui": 92645,
    "enum": 1
   },
   "counts": {
@@ -90860,6 +90860,486 @@
   "ui.92548": {
    "ar": "موافق على الإقفال",
    "en": "Agrees to the close",
+   "src": "ui"
+  },
+  "ui.92549": {
+   "ar": "اعتراض",
+   "en": "Objection",
+   "src": "ui"
+  },
+  "ui.92550": {
+   "ar": "رحلة ${s.code} • بدأت ${fmtDate(s.start_date)}",
+   "en": "Trip ${s.code} • started ${fmtDate(s.start_date)}",
+   "src": "ui"
+  },
+  "ui.92551": {
+   "ar": "رفضت السيارة دي${s.client_ok_note ? ' (' + s.client_ok_note + ')' : ''}. هنرشح لك سيارة تانية، ولو غيّرت رأيك تقدر توافق.",
+   "en": "You rejected this truck${s.client_ok_note ? ' (' + s.client_ok_note + ')' : ''}. We will suggest another truck, and if you change your mind you can approve it.",
+   "src": "ui"
+  },
+  "ui.92552": {
+   "ar": "${fmtNum(s.load_weight)} طن",
+   "en": "${fmtNum(s.load_weight)} tonnes",
+   "src": "ui"
+  },
+  "ui.92553": {
+   "ar": "${fmtNum(s.unload_weight)} طن",
+   "en": "${fmtNum(s.unload_weight)} tonnes",
+   "src": "ui"
+  },
+  "ui.92554": {
+   "ar": "${fmtNum(s.weight_diff)} طن",
+   "en": "${fmtNum(s.weight_diff)} tonnes",
+   "src": "ui"
+  },
+  "ui.92555": {
+   "ar": "آخر تحديث ${ago(x.live.age_min)}${x.live.speed != null && x.live.state === 'live' ? ' • السرعة ' + x.live.speed + ' كم/س' : ''}",
+   "en": "Last update ${ago(x.live.age_min)}${x.live.speed != null && x.live.state === 'live' ? ' • speed ' + x.live.speed + ' km/h' : ''}",
+   "src": "ui"
+  },
+  "ui.92556": {
+   "ar": "كشف حساب ${PORTAL.home.party.name} بتاريخ ${fmtDate(todayISO())}",
+   "en": "Statement for ${PORTAL.home.party.name} dated ${fmtDate(todayISO())}",
+   "src": "ui"
+  },
+  "ui.92557": {
+   "ar": "وسائل الدفع مش واصلة من السيرفر — أعد تحميل الصفحة، ولو المشكلة فضلت كلّم الدعم.",
+   "en": "Payment methods did not load from the server — reload the page, and if the problem persists contact support.",
+   "src": "ui"
+  },
+  "ui.92558": {
+   "ar": "السعر اللي تقترحه (${curOf(x.currency)}) *",
+   "en": "The price you suggest (${curOf(x.currency)}) *",
+   "src": "ui"
+  },
+  "ui.92559": {
+   "ar": "متاح ${o.trucks} شاحنة",
+   "en": "${o.trucks} trucks available",
+   "src": "ui"
+  },
+  "ui.92560": {
+   "ar": "نفذ معانا ${o.trips} رحلة",
+   "en": "Completed ${o.trips} trips with us",
+   "src": "ui"
+  },
+  "ui.92561": {
+   "ar": "التزام بالميعاد ${Math.round(o.on_time * 100)}%",
+   "en": "On-time record ${Math.round(o.on_time * 100)}%",
+   "src": "ui"
+  },
+  "ui.92562": {
+   "ar": "اقترحت ${pMoney(o.counter, x.currency)} — مستني رد الوكيل",
+   "en": "You suggested ${pMoney(o.counter, x.currency)} — waiting for the agent's reply",
+   "src": "ui"
+  },
+  "ui.92563": {
+   "ar": "العرض اتحجز لك. المورد لسه عنده فرصة يعتذر لحد ${fmtCairo(o.firm_at)}",
+   "en": "The quote is held for you. The supplier can still decline until ${fmtCairo(o.firm_at)}",
+   "src": "ui"
+  },
+  "ui.92564": {
+   "ar": "${open} محتاج قرارك",
+   "en": "${open} need your decision",
+   "src": "ui"
+  },
+  "ui.92565": {
+   "ar": "تم تنفيذ ${x.trips} رحلة",
+   "en": "${x.trips} trips completed",
+   "src": "ui"
+  },
+  "ui.92566": {
+   "ar": "عربيات الطلب (${x.trucks_needed})",
+   "en": "Request trucks (${x.trucks_needed})",
+   "src": "ui"
+  },
+  "ui.92567": {
+   "ar": "مطلوب ${x.trucks_needed} شاحنة",
+   "en": "${x.trucks_needed} trucks needed",
+   "src": "ui"
+  },
+  "ui.92568": {
+   "ar": "السعر (${curOf(x.currency)}) *",
+   "en": "Price (${curOf(x.currency)}) *",
+   "src": "ui"
+  },
+  "ui.92569": {
+   "ar": "آخر ميعاد للرد: ${fmtDT(x.deadline)} (${leftTxt(x.deadline)})",
+   "en": "Reply deadline: ${fmtDT(x.deadline)} (${leftTxt(x.deadline)})",
+   "src": "ui"
+  },
+  "ui.92570": {
+   "ar": "شاحنات: ${x.trucks}",
+   "en": "Trucks: ${x.trucks}",
+   "src": "ui"
+  },
+  "ui.92571": {
+   "ar": "عرضك متأكد${x.take ?",
+   "en": "Your quote is confirmed${x.take ?",
+   "src": "ui"
+  },
+  "ui.92572": {
+   "ar": ": ''}. الشركة بتجهّز الرحلة وهتلاقيها في رحلاتي.",
+   "en": ": ''}. The company is preparing the trip and you will find it in my trips.",
+   "src": "ui"
+  },
+  "ui.92573": {
+   "ar": "عرضك اتقبل${x.take ?",
+   "en": "Your quote was accepted${x.take ?",
+   "src": "ui"
+  },
+  "ui.92574": {
+   "ar": ": ''}. أكّد التنفيذ قبل ${fmtDT(x.cancel_until).slice(-5)}؛ ولو ما أكدتش، ينتهي ميعاد التأكيد ومش ملزم لأي طرف.",
+   "en": ": ''}. Confirm execution before ${fmtDT(x.cancel_until).slice(-5)}; if you do not confirm, the confirmation window ends and neither party is bound.",
+   "src": "ui"
+  },
+  "ui.92575": {
+   "ar": "العميل اقترح ${pMoney(x.client_counter, x.currency)} للشاحنة. اقبل سعر العميل أو ابعت سعرك.",
+   "en": "The client suggested ${pMoney(x.client_counter, x.currency)} per truck. Accept the client's price or send your own.",
+   "src": "ui"
+  },
+  "ui.92576": {
+   "ar": "عربياتي (${T.length})",
+   "en": "My trucks (${T.length})",
+   "src": "ui"
+  },
+  "ui.92577": {
+   "ar": "حساب ${s.kind_name}",
+   "en": "${s.kind_name} account",
+   "src": "ui"
+  },
+  "ui.92578": {
+   "ar": "${okN} معتمد",
+   "en": "${okN} approved",
+   "src": "ui"
+  },
+  "ui.92579": {
+   "ar": "وصلت للحد (${d.max_requests} طلبات) قبل التفعيل.",
+   "en": "You reached the limit (${d.max_requests} requests) before activation.",
+   "src": "ui"
+  },
+  "ui.92580": {
+   "ar": "استفسار عن تسجيل ${s.name} (${s.phone || ''}):",
+   "en": "Enquiry about the registration of ${s.name} (${s.phone || ''}):",
+   "src": "ui"
+  },
+  "ui.92581": {
+   "ar": "الكود ٦ أرقام",
+   "en": "The code is 6 digits",
+   "src": "ui"
+  },
+  "ui.92582": {
+   "ar": "اكتب الكود ٦ أرقام",
+   "en": "Enter the 6-digit code",
+   "src": "ui"
+  },
+  "ui.92583": {
+   "ar": "كود غلط",
+   "en": "Wrong code",
+   "src": "ui"
+  },
+  "ui.92584": {
+   "ar": "تأكيد الكود",
+   "en": "Confirm the code",
+   "src": "ui"
+  },
+  "ui.92585": {
+   "ar": "وثّق رقم موبايلك",
+   "en": "Verify your mobile number",
+   "src": "ui"
+  },
+  "ui.92586": {
+   "ar": "مش مسجّل",
+   "en": "Not registered",
+   "src": "ui"
+  },
+  "ui.92587": {
+   "ar": "المحاولات الباقية",
+   "en": "Attempts left",
+   "src": "ui"
+  },
+  "ui.92588": {
+   "ar": "مفيش رقم مسجّل على حسابك — كلّم الإدارة تسجّله الأول.",
+   "en": "No number is registered on your account — ask management to register it first.",
+   "src": "ui"
+  },
+  "ui.92589": {
+   "ar": "تأكيد أرقام السواقين",
+   "en": "Driver number verification",
+   "src": "ui"
+  },
+  "ui.92590": {
+   "ar": "صالح لحد",
+   "en": "Valid until",
+   "src": "ui"
+  },
+  "ui.92591": {
+   "ar": "اتسجل إنه اتبعت",
+   "en": "Recorded as sent",
+   "src": "ui"
+  },
+  "ui.92592": {
+   "ar": "طلب في",
+   "en": "Requested on",
+   "src": "ui"
+  },
+  "ui.92593": {
+   "ar": "اتبعت في",
+   "en": "Sent on",
+   "src": "ui"
+  },
+  "ui.92594": {
+   "ar": "مفيش رقم",
+   "en": "No number",
+   "src": "ui"
+  },
+  "ui.92595": {
+   "ar": "مفيش حسابات سواقين.",
+   "en": "No driver accounts.",
+   "src": "ui"
+  },
+  "ui.92596": {
+   "ar": "السواق بيطلب الكود من تطبيقه، وإنت تولّده وتبعته له على واتساب. أول ما يكتبه القفل بيتفك. الرقم بيظهر مقنّع في تطبيق السواق.",
+   "en": "The driver requests the code from their app, and you generate it and send it to them on WhatsApp. As soon as they enter it the lock is released. The number shows masked in the driver app.",
+   "src": "ui"
+  },
+  "ui.92597": {
+   "ar": "حساب سواق من غير رقم مسجّل — سجّل الرقم الأول من شاشة المستخدمين.",
+   "en": "A driver account with no registered number — register the number first from the users screen.",
+   "src": "ui"
+  },
+  "ui.92598": {
+   "ar": "أيام الانتظار في التحميل: ${fmtNum(t.det.load_days || 0)}",
+   "en": "Waiting days at loading: ${fmtNum(t.det.load_days || 0)}",
+   "src": "ui"
+  },
+  "ui.92599": {
+   "ar": "أيام الانتظار في التعتيق: ${fmtNum(t.det.unload_days || 0)}",
+   "en": "Waiting days at unloading: ${fmtNum(t.det.unload_days || 0)}",
+   "src": "ui"
+  },
+  "ui.92600": {
+   "ar": "طوارئ - السائق ${d.driver.name}${t ? ' - رحلة ' + t.code : ''}:",
+   "en": "Emergency - driver ${d.driver.name}${t ? ' - trip ' + t.code : ''}:",
+   "src": "ui"
+  },
+  "ui.92601": {
+   "ar": "شغالين من اللي سجّلتهم (${fmtNum(a.reg_fee)} ج لكل واحد)",
+   "en": "Active out of those you registered (${fmtNum(a.reg_fee)} EGP each)",
+   "src": "ui"
+  },
+  "ui.92602": {
+   "ar": "طلبات إدارة عربيات (${pend} مستني ردك)",
+   "en": "Truck management requests (${pend} awaiting your reply)",
+   "src": "ui"
+  },
+  "ui.92603": {
+   "ar": "طلبات إدارة عربيات (${trucks.length})",
+   "en": "Truck management requests (${trucks.length})",
+   "src": "ui"
+  },
+  "ui.92604": {
+   "ar": "عربيات اقترحتها على ملّاك (${requests.length})",
+   "en": "Trucks you proposed to owners (${requests.length})",
+   "src": "ui"
+  },
+  "ui.92605": {
+   "ar": "طلبات تغيير الوكيل (${changes.length})",
+   "en": "Agent change requests (${changes.length})",
+   "src": "ui"
+  },
+  "ui.92606": {
+   "ar": "السائقين (${rows.length})",
+   "en": "Drivers (${rows.length})",
+   "src": "ui"
+  },
+  "ui.92607": {
+   "ar": "الملاك تحت وكالتك (${list.length})",
+   "en": "Owners under your agency (${list.length})",
+   "src": "ui"
+  },
+  "ui.92608": {
+   "ar": "${(ow.trucks || 0)} عربية · ${(ow.drivers || 0)} سواق · ${(ow.requests || 0)} طلب مفتوح",
+   "en": "${(ow.trucks || 0)} trucks · ${(ow.drivers || 0)} drivers · ${(ow.requests || 0)} open requests",
+   "src": "ui"
+  },
+  "ui.92609": {
+   "ar": "أهلاً ${a.name}",
+   "en": "Welcome ${a.name}",
+   "src": "ui"
+  },
+  "ui.92610": {
+   "ar": "عمولة التسجيل ${fmtNum(a.reg_fee)} ج لكل سائق أو مالك يشتغل، و${a.trip_pct}% من قيمة رحلاتهم",
+   "en": "A registration commission of ${fmtNum(a.reg_fee)} EGP for each driver or owner who starts working, and ${a.trip_pct}% of the value of their trips",
+   "src": "ui"
+  },
+  "ui.92611": {
+   "ar": "عربياتي (${(fl.own || []).length})",
+   "en": "My trucks (${(fl.own || []).length})",
+   "src": "ui"
+  },
+  "ui.92612": {
+   "ar": "عربيات بتديرها لملّاك (${fl.managed.length})",
+   "en": "Trucks you manage for owners (${fl.managed.length})",
+   "src": "ui"
+  },
+  "ui.92613": {
+   "ar": "السائقين والملاك اللي سجّلوا عن طريقك (${d.recruits.length + (d.signups || []).filter(s => s.status !== 'معتمد').length})",
+   "en": "Drivers and owners who registered through you (${d.recruits.length + (d.signups || []).filter(s => s.status !== 'معتمد').length})",
+   "src": "ui"
+  },
+  "ui.92614": {
+   "ar": "رحلاتهم المتسلّمة (${x.trips})",
+   "en": "Their delivered trips (${x.trips})",
+   "src": "ui"
+  },
+  "ui.92615": {
+   "ar": "عربياتك (${trucks.length})",
+   "en": "Your trucks (${trucks.length})",
+   "src": "ui"
+  },
+  "ui.92616": {
+   "ar": "${fmtNum(a.reg_fee)} ج لكل تسجيل يشتغل + ${a.trip_pct}% من الرحلات",
+   "en": "${fmtNum(a.reg_fee)} EGP per registration that starts working + ${a.trip_pct}% of trips",
+   "src": "ui"
+  },
+  "ui.92617": {
+   "ar": "السائقين والملاك (${a.recruits.length})",
+   "en": "Drivers and owners (${a.recruits.length})",
+   "src": "ui"
+  },
+  "ui.92618": {
+   "ar": "سبب فك ربط ${r.name} من الوكيل (بيتسجل في سجل التدقيق باسمك ووقت الفك):",
+   "en": "Reason for unlinking ${r.name} from the agent (recorded in the audit log with your name and the time):",
+   "src": "ui"
+  },
+  "ui.92619": {
+   "ar": "عربيات الوكيل (${(a.trucks || []).length})",
+   "en": "The agent's trucks (${(a.trucks || []).length})",
+   "src": "ui"
+  },
+  "ui.92620": {
+   "ar": "الرحلات المتسلّمة (${a.trips.length})",
+   "en": "Delivered trips (${a.trips.length})",
+   "src": "ui"
+  },
+  "ui.92621": {
+   "ar": "بيانات تجريبية مستبعدة (${TESTROWS.length})",
+   "en": "Test data excluded (${TESTROWS.length})",
+   "src": "ui"
+  },
+  "ui.92622": {
+   "ar": "طلبات إنشاء الحسابات (${d.signups.length})",
+   "en": "Account creation requests (${d.signups.length})",
+   "src": "ui"
+  },
+  "ui.92623": {
+   "ar": "${s.kind_name} • ${s.phone || 'بدون موبايل'} • ${fmtDate(s.created_at)}",
+   "en": "${s.kind_name} • ${s.phone || 'no mobile'} • ${fmtDate(s.created_at)}",
+   "src": "ui"
+  },
+  "ui.92624": {
+   "ar": "${s.docs_waiting} مستند مستني مراجعتك",
+   "en": "${s.docs_waiting} documents awaiting your review",
+   "src": "ui"
+  },
+  "ui.92625": {
+   "ar": "رفع ${s.docs_uploaded} من ${s.docs_total} مستند",
+   "en": "Uploaded ${s.docs_uploaded} of ${s.docs_total} documents",
+   "src": "ui"
+  },
+  "ui.92626": {
+   "ar": "موظفو العملاء والموردين (${d.team.length})",
+   "en": "Client and supplier staff (${d.team.length})",
+   "src": "ui"
+  },
+  "ui.92627": {
+   "ar": "سبب رفض حساب ${t.name}:",
+   "en": "Reason for rejecting the account of ${t.name}:",
+   "src": "ui"
+  },
+  "ui.92628": {
+   "ar": "بيانات متكررة اتسجلت قبل منع التكرار (${d.duplicates.length})",
+   "en": "Duplicate records entered before duplicates were blocked (${d.duplicates.length})",
+   "src": "ui"
+  },
+  "ui.92629": {
+   "ar": "${F === 'verify' ? 'سجلات بانتظار التحقق' : 'سجلات تنتظر الموافقة'} (${records.length})",
+   "en": "${F === 'verify' ? 'Records awaiting verification' : 'Records awaiting approval'} (${records.length})",
+   "src": "ui"
+  },
+  "ui.92630": {
+   "ar": "إلغاء طلب \"${x.title}\"؟",
+   "en": "Cancel the request \"${x.title}\"?",
+   "src": "ui"
+  },
+  "ui.92631": {
+   "ar": "طلبات نقل بعتها للتجربة (${s.requests.length})",
+   "en": "Transport requests you sent as a trial (${s.requests.length})",
+   "src": "ui"
+  },
+  "ui.92632": {
+   "ar": "السلام عليكم ${s.contact || s.name}، تم تفعيل حسابك على ${S.meta.settings.company_name}. ${s.no_account ? 'ادخل بإيميلك وكود الدخول من هنا' : 'ادخل برقم موبايلك وكلمة المرور من هنا'}:\\n${location.origin}/${s.kind}/",
+   "en": "Peace be upon you ${s.contact || s.name}, your account on ${S.meta.settings.company_name} has been activated. ${s.no_account ? 'Sign in with your email and the access code.' : ''}",
+   "src": "ui"
+  },
+  "ui.92633": {
+   "ar": "تم تفعيل حساب ${s.name}${r.ref ? ' — ' + r.ref : ''}. حسابه اتحوّل للتطبيق لوحده.",
+   "en": "The account of ${s.name} was activated${r.ref ? ' — ' + r.ref : ''}. Their account was moved to the app automatically.",
+   "src": "ui"
+  },
+  "ui.92634": {
+   "ar": "استفسار من موقع ${brand()}:",
+   "en": "An enquiry from the ${brand()} site:",
+   "src": "ui"
+  },
+  "ui.92635": {
+   "ar": "© ${year} ${brand()}. كل الحقوق محفوظة.",
+   "en": "© ${year} ${brand()}. All rights reserved.",
+   "src": "ui"
+  },
+  "ui.92636": {
+   "ar": "${d.from_place || '—'} ← ${d.to_place || '—'}${d.cargo ? ' · ' + d.cargo : ''}${d.tons ? ' · ' + d.tons + ' طن' : ''}",
+   "en": "${d.from_place || '—'} ← ${d.to_place || '—'}${d.cargo ? ' · ' + d.cargo : ''}${d.tons ? ' · ' + d.tons + ' tonnes' : ''}",
+   "src": "ui"
+  },
+  "ui.92637": {
+   "ar": "من ${pcMoney(sl.from)} إلى ${pcMoney(sl.to)} كم",
+   "en": "From ${pcMoney(sl.from)} to ${pcMoney(sl.to)} km",
+   "src": "ui"
+  },
+  "ui.92638": {
+   "ar": "${pcMoney(sl.km)} كم",
+   "en": "${pcMoney(sl.km)} km",
+   "src": "ui"
+  },
+  "ui.92639": {
+   "ar": "${pcMoney(sl.amount)} ج",
+   "en": "${pcMoney(sl.amount)} EGP",
+   "src": "ui"
+  },
+  "ui.92640": {
+   "ar": "${pcMoney(l.value)} ج",
+   "en": "${pcMoney(l.value)} EGP",
+   "src": "ui"
+  },
+  "ui.92641": {
+   "ar": "من ${pcMoney(q.low)} إلى ${pcMoney(q.high)} جنيه",
+   "en": "From ${pcMoney(q.low)} to ${pcMoney(q.high)} EGP",
+   "src": "ui"
+  },
+  "ui.92642": {
+   "ar": "${pcMoney(q.price)} جنيه",
+   "en": "${pcMoney(q.price)} EGP",
+   "src": "ui"
+  },
+  "ui.92643": {
+   "ar": "الحاسبة مش متاحة دلوقتي",
+   "en": "The calculator is not available right now",
+   "src": "ui"
+  },
+  "ui.92644": {
+   "ar": "الأسعار المعلنة مش متاحة للحساب الذاتي حاليًا. اطلب عرض سعر ونرد عليك بسعر النقلة.",
+   "en": "Published prices are not available for self-calculation right now. Request a quote and we will reply with the trip price.",
    "src": "ui"
   }
  }
