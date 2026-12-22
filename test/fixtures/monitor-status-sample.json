@@ -1,0 +1,100 @@
+{
+  "at": "2026-12-22T06:00:00.000Z",
+  "target_pct": 99.5,
+  "availability": {
+    "h24": {
+      "days": 1,
+      "target_pct": 99.5,
+      "window_minutes": 1440,
+      "budget_minutes": 7.2,
+      "samples": 288,
+      "last_sample_at": "2026-12-22T05:55:00.000Z",
+      "covered_minutes": 1440,
+      "covered_ratio_pct": 100,
+      "down_minutes": 0,
+      "degraded_minutes": 180,
+      "degraded_pct": 12.5,
+      "uptime_pct": 100,
+      "uptime_pct_raw": 100,
+      "remaining_minutes": 7.2,
+      "status": "ok",
+      "why": null
+    },
+    "d7": {
+      "days": 7,
+      "target_pct": 99.5,
+      "window_minutes": 10080,
+      "budget_minutes": 50.4,
+      "samples": 2016,
+      "last_sample_at": "2026-12-22T05:55:00.000Z",
+      "covered_minutes": 10080,
+      "covered_ratio_pct": 100,
+      "down_minutes": 40,
+      "degraded_minutes": 180,
+      "degraded_pct": 1.79,
+      "uptime_pct": 99.6,
+      "uptime_pct_raw": 99.6,
+      "remaining_minutes": 10.4,
+      "status": "at_risk",
+      "why": "فضل من ميزانية التوقف 10.4 دقيقة بس"
+    },
+    "d30": {
+      "days": 30,
+      "target_pct": 99.5,
+      "window_minutes": 43200,
+      "budget_minutes": 216,
+      "samples": 8640,
+      "last_sample_at": "2026-12-22T05:55:00.000Z",
+      "covered_minutes": 43200,
+      "covered_ratio_pct": 100,
+      "down_minutes": 40,
+      "degraded_minutes": 180,
+      "degraded_pct": 0.42,
+      "uptime_pct": 99.91,
+      "uptime_pct_raw": 99.91,
+      "remaining_minutes": 176,
+      "status": "ok",
+      "why": null
+    }
+  },
+  "incidents": {
+    "days": 30,
+    "total": 2,
+    "resolved": 1,
+    "open": 1,
+    "open_over_target": 1,
+    "oldest_open_at": "2026-12-22T03:00:00.000Z",
+    "avg_mttr_minutes": 40,
+    "p90_mttr_minutes": 40,
+    "worst_mttr_minutes": 40,
+    "within_target": 1,
+    "within_target_pct": 100,
+    "target_minutes": 120
+  },
+  "open_alerts": [
+    {
+      "id": 1,
+      "at": "2026-12-22T04:00:00.000Z",
+      "key": "monitor:failing",
+      "level": "warning",
+      "title": "خدمة متعثرة (degraded): كوتة الحساب",
+      "repeats": 0,
+      "last_at": "2026-12-22T04:00:00.000Z",
+      "via": "noenv"
+    }
+  ],
+  "recent_alerts": [
+    {
+      "id": 1,
+      "at": "2026-12-22T04:00:00.000Z",
+      "key": "monitor:failing",
+      "level": "warning",
+      "title": "خدمة متعثرة (degraded): كوتة الحساب",
+      "sent": 0,
+      "via": "noenv",
+      "repeats": 0,
+      "closed_at": null
+    }
+  ],
+  "runbook": "docs/RUNBOOK-INCIDENTS.md"
+}

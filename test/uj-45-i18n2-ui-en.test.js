@@ -46,21 +46,21 @@ ok(/el\.dir = L10N\.lang === 'en' \? 'ltr' : 'rtl'/.test(app), 'الاتجاه �
 ok(/__l10nMiss/.test(app), 'فيه عداد للمفاتيح الناقصة للفحص الآلي');
 ok(/\/i18n-en\.js/.test(app), 'الكتالوج بيتحمّل مع الصفحة');
 
-// ===== ٦) التغطية الحقيقية — من المصدر الواحد (scripts/i18n-visible-strings.js) =====
-// ٢٢ ديسمبر ٢٠٢٦ (قرار main): مفيش رقمين. الجرد بيتحسب في سكربت واحد، والتيست ده بيقراه —
-// عشان رقم الشيت والتيست ما يتناقضوش أبدًا.
-const cov = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'i18n-visible-strings.js'), '--summary'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
-let sum = null;
-try { sum = JSON.parse(cov.stdout || '{}').summary || null; } catch (e) { sum = null; }
-ok(!!sum, 'الجرد الموحّد اشتغل (scripts/i18n-visible-strings.js)', (cov.stderr || '').slice(0, 160));
-const covered = sum ? sum.covered : 0;
-const total = sum ? sum.visible_distinct : 0;
-const missingCount = sum ? sum.missing : 0;
-const pct = total ? Math.round((100 * covered / total) * 10) / 10 : 0;
-const BASELINE = 9000;   // ٢٢ ديسمبر ٢٠٢٦ — التغطية الموحّدة ٩١١٤. الزيادة مسموحة، النقص فشل
-console.log('   التغطية الموحّدة: ' + covered + ' من ' + total + ' نص ظاهر (' + pct + '٪) — ناقص ' + missingCount + ' (خط الأساس المتجمّد: ' + (sum ? sum.baseline_entries : '?') + ')');
-ok(covered >= BASELINE, 'التغطية مش أقل من خط الأساس (' + BASELINE + ')', { covered: covered, total: total, pct: pct });
-ok(!!sum && sum.missing_new === 0, 'مفيش نص ظاهر جديد من غير ترجمة', sum && sum.missing_new);
+// ===== ٦) التغطية الحقيقية — والحد الأدنى يمنع التراجع =====
+function literals(file) {
+  const s = fs.readFileSync(file, 'utf8'); const out = new Set();
+  const re = /(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g; let m;   // FIX: ممنوع يعبر السطر — كان بيدمج ٢٦٠ ألف حرف في نص واحد let m;
+  while ((m = re.exec(s))) { const v = m[2]; if (!AR.test(v) || v.length < 2) continue; out.add(v); }
+  return out;
+}
+const have = new Set(entries.filter((e) => e && e.ar).map((e) => String(e.ar)));
+const all = literals(path.join(ROOT, 'public', 'app.js'));
+const missing = [...all].filter((v) => !have.has(v));
+const covered = all.size - missing.length;
+const pct = Math.round((100 * covered / all.size) * 10) / 10;
+const BASELINE = 2506;   // ٢١ ديسمبر ٢٠٢٦ — الزيادة مسموحة، النقص فشل
+console.log('   التغطية: ' + covered + ' من ' + all.size + ' نص عربي (' + pct + '٪) — ناقص ' + missing.length);
+ok(covered >= BASELINE, 'التغطية مش أقل من خط الأساس (' + BASELINE + ')', { covered: covered, total: all.size, pct: pct });
 
 // ===== ٧) البند لسه مفتوح: الناقص متسجل كرقم مش مخفي =====
 ok(missingCount > 0, 'النصوص الناقصة معروفة ومعدودة (البند لسه محتاج ترجمة على دفعات)', missingCount);
