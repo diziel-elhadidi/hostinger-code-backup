@@ -35,9 +35,25 @@
 <main>
   <div class="err" id="err"></div>
 
+  <form id="periodForm">
+    <label>الفترة من<input id="pfrom" inputmode="numeric" placeholder="يوم/شهر/سنة" maxlength="10" dir="ltr" title="From (dd/mm/yyyy)"></label>
+    <label>إلى<input id="pto" inputmode="numeric" placeholder="يوم/شهر/سنة" maxlength="10" dir="ltr" title="To (dd/mm/yyyy)"></label>
+    <button type="submit">اعرض الفترة</button>
+    <span class="muted" id="periodNote"></span>
+  </form>
+
   <section>
     <h2>ملخص الفريق</h2>
     <div class="cards" id="totals"></div>
+  </section>
+
+  <section>
+    <h2>تقاريره (الفترة المختارة)</h2>
+    <table>
+      <thead><tr><th>الموظف</th><th>خلصت</th><th>مفتوحة</th><th>متأخرة</th><th>نقلات مسلّمة</th><th>نقلات جارية</th><th>متابعات</th><th>الإنتاجية</th></tr></thead>
+      <tbody id="reports"></tbody>
+    </table>
+    <p class="muted" id="repNote"></p>
   </section>
 
   <section>
@@ -47,6 +63,15 @@
       <tbody id="team"></tbody>
     </table>
     <p class="muted" id="teamNote"></p>
+  </section>
+
+  <section>
+    <h2>متابعة فريقه</h2>
+    <p class="muted">الأعضاء اللي محتاجين وقفة: مهام متأخرة، أو مفيش حركة منهم الشهر ده، أو مفيش أي نشاط مسجّل.</p>
+    <table>
+      <thead><tr><th>الموظف</th><th>السبب</th><th>متأخرة</th><th>آخر حركة</th></tr></thead>
+      <tbody id="attention"></tbody>
+    </table>
   </section>
 
   <section>
@@ -93,13 +118,25 @@ const ACTION = {
 };
 const ACT = (k) => ACTION[k] || { ar: 'حركة على النظام', en: 'System activity' };
 const fmtWhen = (a) => { if (!a) return 'مفيش'; const d = String(a.at || ''); const [day, time] = d.split(' '); return (day || '') + (time ? ' · ' + time : ''); };
+// UJ-MGR-1: الفترة (من/إلى) — الشاشة كانت بتطلب manager/screen من غير فترة فمفيش تقرير لفترة خالص
+const isoToday = () => new Date().toISOString().slice(0, 10);
+const isoMinus = (days) => { const d = new Date(); d.setUTCDate(d.getUTCDate() - days); return d.toISOString().slice(0, 10); };
+const period = () => {
+  const f = toISO($('pfrom').value) || isoMinus(29);
+  const t = toISO($('pto').value) || isoToday();
+  return { from: f, to: t };
+};
+$('pfrom').value = fmtDate(isoMinus(29)); $('pto').value = fmtDate(isoToday());
+$('periodForm').addEventListener('submit', (e) => { e.preventDefault(); const p = period(); if (p.to < p.from) { err('تاريخ النهاية قبل البداية'); return; } load(); });
 async function load() {
   err('');
   try {
     const me = await api('manager/me');
     if (!me.manager) { err('الشاشة دي لمدراء الأقسام والإدارة العليا.'); return; }
     $('who').textContent = (me.dept_label || '') + (me.delegated_from ? ' · مفوَّض من ' + me.delegated_from : '');
-    const s = await api('manager/screen');
+    const p = period();
+    $('periodNote').textContent = 'الفترة: ' + fmtDate(p.from) + ' ← ' + fmtDate(p.to);
+    const s = await api('manager/screen?from=' + encodeURIComponent(p.from) + '&to=' + encodeURIComponent(p.to));
     $('totals').innerHTML = [
       ['أعضاء الفريق', s.totals.members], ['مهام مفتوحة', s.totals.tasks_open], ['متأخرة', s.totals.tasks_overdue],
       ['خلصت (30 يوم)', s.totals.tasks_done], ['نقلات جارية', s.totals.ops_active], ['متابعات مفتوحة', s.totals.followups_open],
@@ -110,6 +147,26 @@ async function load() {
       <td>${num(m.tasks_done)}</td><td>${num(m.ops_active)}</td><td>${num(m.ops_delivered)}</td>
       <td>${num(m.followups_open)}</td><td class="muted" title="${m.last_action ? ACT(m.last_action.action).en : ''}">${fmtWhen(m.last_action)}${m.last_action ? ' · ' + ACT(m.last_action.action).ar : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">مفيش أعضاء في قسمك</td></tr>';
     $('teamNote').textContent = 'الأرقام من المهام والنقلات والمتابعات المسجلة على النظام.';
+    // UJ-MGR-2: التقرير نفسه — كان فيه مسار manager/reports على السيرفر ومفيش شاشة بتناديه
+    const rep = await api('manager/reports?from=' + encodeURIComponent(p.from) + '&to=' + encodeURIComponent(p.to));
+    $('reports').innerHTML = (rep.rows || []).map((m) => `<tr>
+      <td>${m.name}</td><td>${num(m.tasks_done)}</td><td>${num(m.tasks_open)}</td><td class="${m.tasks_overdue > 0 ? 'bad' : ''}">${num(m.tasks_overdue)}</td>
+      <td>${num(m.ops_delivered)}</td><td>${num(m.ops_active)}</td><td>${num(m.followups_open)}</td>
+      <td>${m.productivity == null ? '—' : m.productivity + '%'}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">مفيش بيانات في الفترة دي</td></tr>';
+    $('repNote').textContent = 'من ' + fmtDate(rep.from) + ' إلى ' + fmtDate(rep.to) + ' — ' + (rep.note || '');
+    // UJ-MGR-6: متابعة الفريق — مسار manager/team كان موجود والشاشة مكانتش بتناديه
+    const ft = await api('manager/team');
+    const why = (m) => {
+      const w = [];
+      if (m.tasks_overdue > 0) w.push('مهام متأخرة');
+      if (!m.last_action) w.push('مفيش أي نشاط مسجّل');
+      else if (String(m.last_action.at || '') < isoToday().slice(0, 7)) w.push('آخر حركة قبل الشهر ده');
+      return w.join(' · ') || 'متابعة دورية';
+    };
+    $('attention').innerHTML = (ft.attention || []).map((m) => `<tr>
+      <td>${m.name}</td><td>${why(m)}</td><td class="${m.tasks_overdue > 0 ? 'bad' : ''}">${num(m.tasks_overdue)}</td>
+      <td class="muted" title="${m.last_action ? ACT(m.last_action.action).en : ''}">${fmtWhen(m.last_action)}</td></tr>`).join('')
+      || '<tr><td colspan="4" class="ok">مفيش حد محتاج وقفة دلوقتي</td></tr>';
     $('delegate').innerHTML = s.team.filter((m) => !m.lead).map((m) => `<option value="${m.username}">${m.name}</option>`).join('');
     $('from').value = ''; $('to').value = '';
     $('scope').innerHTML = s.scopes.map((x) => `<option value="${x.key}">${x.label}</option>`).join('');
