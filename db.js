@@ -906,6 +906,21 @@ function loginCodeExemptMigrate() {
   } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'db.js loginCodeExemptMigrate' }); } catch (e2) {} }
 }
 loginCodeExemptMigrate();   /* 2026-12-15 (قرار محمد): أي حساب اختبار على برود بيتوسم is_test=1 من لحظة الإنشاء */
+
+// 2026-12-22 (قرار محمد 222136154): أعمدة الكود بيكتبها فعلًا ومش موجودة في schema.sql — تتضاف وقت الإقلاع قبل أي استخدام.
+// agents.national_id — agent.js:40 بيكتبه في INSERT من غير try/catch؛ غيابه = فشل اعتماد أي وكيل جديد.
+// task.agreed — taskplan.js:61 بيكتبه (TEXT)؛ taskplan.js:23 بيضيفه بنفسه كاحتياط لكن مش مضمون يسبق أول كتابة.
+try {
+  const _bootCols = [
+    ['agents', 'national_id', 'TEXT'],
+    ['task', 'agreed', 'TEXT'],
+  ];
+  for (const [t, c, ty] of _bootCols) {
+    if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t)) continue;
+    const _h = new Set(db.prepare('PRAGMA table_info("' + t + '")').all().map((r) => r.name));
+    if (!_h.has(c)) db.exec('ALTER TABLE "' + t + '" ADD COLUMN "' + c + '" ' + ty);
+  }
+} catch (e) { console.error('db.js: أعمدة الإقلاع فشلت — ' + (e && e.message)); }
 // 2026-12-14 (main): سنابشوت أي صف يُمسح من طلبات حذف الحسابات — التريجر يجب أن يُولَّد من الكود لا من سكريبت يدوي
 if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='account_delete_requests'").get()) try { db.exec("CREATE TRIGGER IF NOT EXISTS del_audit_account_delete_requests AFTER DELETE ON account_delete_requests BEGIN INSERT INTO deleted_rows(at, tbl, code, row_json, src) VALUES(strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'account_delete_requests', CAST(OLD.id AS TEXT), json_object('id',OLD.\"id\",'user_id',OLD.\"user_id\",'username',OLD.\"username\",'party',OLD.\"party\",'status',OLD.\"status\",'note',OLD.\"note\",'at',OLD.\"at\",'source',OLD.\"source\",'contact',OLD.\"contact\",'due_at',OLD.\"due_at\",'verified_at',OLD.\"verified_at\",'appr1',OLD.\"appr1\",'appr2',OLD.\"appr2\",'executed_at',OLD.\"executed_at\",'backup_path',OLD.\"backup_path\"), 'sql'); END"); } catch (e) { require('./procsafe').note('audit_write_failed', e, { where: 'db.js:668' }); }
 try { if (!db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === 'ops_claimed_at')) db.exec('ALTER TABLE offers ADD COLUMN ops_claimed_at TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:669' }); }   /* 2026-12-15: العمود كان ناقص فمسار claim/accept بيرجع 500 لكل حد */
