@@ -1957,9 +1957,10 @@ async function apiInner(req, res, url) {
     }
     let otpVerified = false;   // p54h20 (51835528): «ثق بالجهاز ده» لكود الإيميل مثل تطبيق التوثيق — الجهاز الموثوق يتخطى الكود
     const _FIN_ROLES = ['accountant','fin_mgr','acc_mgr','admin','executive'];
-  // مؤقتًا (طلب المالك 2026-12-19): حساب التصوير shot يتخطى كود الدخول — أول شرط، مش جوه فرع !b.otp.
-  const _shotNoCode = String(u.username || '') === 'shot';
-  const _skipLoginCode = _shotNoCode || (!!u.review_account && !_FIN_ROLES.includes(u.role) && (!OTPm.staffRole(u.role) || u.role === 'reviewer'))
+  // 2026-12-22: الإعفاء من كود الدخول بقى بيانات على الحساب (users.login_code_exempt + السبب والتاريخ) — مفيش مقارنة بالاسم في الكود.
+  // الترحيل في otp.js بيكتب الصف مرة واحدة لحساب التصوير shot، فالتصوير مايقفش لحظة الدمج.
+  const _loginCodeExempt = !!(u.login_code_exempt && !['', '0', 'false'].includes(String(u.login_code_exempt).trim().toLowerCase()));
+  const _skipLoginCode = _loginCodeExempt || (!!u.review_account && !_FIN_ROLES.includes(u.role) && (!OTPm.staffRole(u.role) || u.role === 'reviewer'))
     || (justAddedEmail && !OTPm.staffRole(u.role));
     if (!_skipLoginCode && (needsEmailCode && D.getSettings().portal_login_otp !== false || isStaffEmail) && !FAST_LOGIN() && !OTPm.trustOk(u, parseCookies(req.headers.cookie).dtd)) {   // كود دخول بالإيميل (بوابة + موظفين بدون تطبيق توثيق). الكود يُرسل فقط، ولا يظهر في الشاشة أبدًا
       const OTP = OTPm, CH = require('./channels').active(), ML = require('./mail'), em = String(u.email || '').trim();
