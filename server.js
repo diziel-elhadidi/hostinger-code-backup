@@ -4690,6 +4690,8 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { log
   try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
   // TG-06: ملخص الموافقات المعلقة كل ساعة على غرفة التحكم
   try { setInterval(() => { require('./ops/approvalsdigest').tick().catch(() => {}); }, 60 * 60 * 1000).unref(); log('approvalsdigest: timer'); } catch (e) { log('approvalsdigest ERR ' + e.message); }
+  // التقرير اليومي بدل الوكيل اليومي (قرار main ٢٢ ديسمبر) — ٨ الصبح بتوقيت القاهرة، ومقفول على التيست
+  try { const _dr = require('./monitor/daily-report').start(); log('daily-report: timer at ' + _dr.hour_cairo + ' Cairo'); } catch (e) { log('daily-report ERR ' + e.message); }
 try { setInterval(() => { try { const _q = require('./quotaguard').tick(); if (_q && _q.cleaned) log('quotaguard: cleaned removed=' + _q.removed + ' pct=' + _q.pct); } catch (e) {} }, 30 * 60 * 1000).unref(); log('quotaguard: timer 30m'); } catch (e) {}   // 2026-12-21: الحصة عند ٨٥٪ تنضّف مخلفات التيستات قبل ما الموقع يقف
   try {
     const _bkA = require('./backuparchive');
