@@ -3988,6 +3988,8 @@ const SETTINGS_NOT_SAVED = [];
     const ntl = e === 'trucks' ? newTrailerFor(b, u, full) : null; let custOut = null, custCode = null;
     // 2026-12-19 (عيب: إنشاء بند بيرجع ٥٠٠): trigger tasks_verify_required بيرفض أي بند من غير verified_at
     if (e === 'tasks' && !out.verified_at) { out.verified_at = D.now(); out.verified_by = (u && (u.name || u.username)) || 'مستخدم'; }
+    // 2026-12-22 (UJ-VR-06): الرقم القومي إجباري على إنشاء الكيانات الشخصية من الواجهة/الـAPI
+    if (['drivers', 'parties', 'agents'].includes(e)) out = require('./persons').enforceEntity(e, out, { strict: true });
     const code = D.tx(() => { if (ntl) out.trailer = D.insert('trailers', ntl, u.username); const c = D.insert(e, out, u.username); if (after) after(c);
       // 2026-12-15 18:20 (main): تثبيت سماحية الميزان داخل معاملة الإنشاء نفسها — وفشله يوقف الإنشاء (rollback)، وليس يُسجل ونكمل
       if (e === 'operations') require('./weighmatch').freezeTol(c, u.username, { inTx: true });
