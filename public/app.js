@@ -1000,7 +1000,8 @@ async function pageSos(main, code) {
     const lastLat = d.lat != null ? +d.lat : null, lastLng = d.lng != null ? +d.lng : null;
     const acts = [];
     if (d.status !== 'closed' && !d.ack_at) acts.push(h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; try { await api('sos/' + encodeURIComponent(code) + '/ack', { method: 'POST', body: {} }); toast('اتسجل الرد — التصعيد اتوقف'); draw(); } catch (x) { toast(tr(x.message), true); e.target.disabled = false; } } }, 'ردّيت على التنبيه'));
-    if (d.driver_phone) acts.push(h('a', { class: 'btn ghost', href: 'tel:' + String(d.driver_phone).replace(/[^\\d+]/g, '') }, 'اتصال بالسائق ' + d.driver_phone));
+    if (d.op) acts.push(chatBtn(d.op));   // WB-06: مفيش مكالمة — الوسيلة محادثة الرحلة
+    if (d.driver_phone) acts.push(h('span', { class: 'muted', style: 'align-self:center;font-size:12px' }, 'السائق ' + d.driver_phone));
     if (lastLat != null && lastLng != null) acts.push(h('a', { class: 'btn ghost', href: 'https://maps.google.com/?q=' + lastLat + ',' + lastLng, target: '_blank', rel: 'noopener' }, 'الموقع على جوجل'));
     if (d.incident) acts.push(h('a', { class: 'btn ghost', href: '#/incidents/' + encodeURIComponent(d.incident) }, 'افتح الحادث ' + d.incident));
     if (d.op) acts.push(h('a', { class: 'btn ghost', href: '#/operations/' + encodeURIComponent(d.op) }, 'افتح النقلة ' + d.op));
@@ -11352,7 +11353,7 @@ async function portalShipment(code) {
           s.client_ok === 'مرفوض' ? null : h('button', { class: 'btn ghost', onclick: async () => { const n = await askText('سبب رفض السيارة (هنرشح لك غيرها):', '', { required: true, ok: 'رفض السيارة' }); if (n === null) return; try { await api(`portal/shipments/${encodeURIComponent(s.code)}/truck`, { method: 'POST', body: { ok: false, note: n } }); toast('تم إبلاغ الشركة'); PORTAL.home = null; portalRoute(); } catch (e) { fail(e); } } }, 'رفض'))]) : null,
     mapBox,
     h('div', { class: 'panel' }, h('h4', {}, 'بيانات الرحلة'), h('div', { class: 'info' }, row('البضاعة', s.cargo), s.calc ? row('طريقة الحساب', s.calc.terms) : row('الحمولة (طن)', s.tons != null ? fmtNum(s.tons) : null), row('لوحة الشاحنة', s.plate), row('السائق (اسم المستخدم)', s.driver_username || s.driver_name), s.driver_code ? row('كود السائق', s.driver_code) : null,
-      s.driver_phone ? h('div', {}, h('span', {}, 'تليفون السائق'), h('a', { href: 'tel:' + s.driver_phone, dir: 'ltr' }, s.driver_phone), ' ', driverWa(s)) : (s.accept_state === 'pending_owner' ? h('div', { class: 'muted', style: 'margin-top:6px' }, 'الرحلة ما زالت بانتظار موافقة المالك — ترى كود السائق واسم المستخدم فقط، ويظهر الرقم بعد قبول السائق.') : s.accept_state === 'pending_driver' ? h('div', { class: 'muted', style: 'margin-top:6px' }, 'الرحلة بانتظار قبول السائق — يظهر رقمه بعد قبوله.') : null),
+      s.driver_phone ? h('div', {}, h('span', {}, 'تليفون السائق'), h('span', { dir: 'ltr' }, s.driver_phone), ' ', driverWa(s)) : (s.accept_state === 'pending_owner' ? h('div', { class: 'muted', style: 'margin-top:6px' }, 'الرحلة ما زالت بانتظار موافقة المالك — ترى كود السائق واسم المستخدم فقط، ويظهر الرقم بعد قبول السائق.') : s.accept_state === 'pending_driver' ? h('div', { class: 'muted', style: 'margin-top:6px' }, 'الرحلة بانتظار قبول السائق — يظهر رقمه بعد قبوله.') : null),
       row('تاريخ التسليم', s.delivery_date ? fmtDate(s.delivery_date) : null), row('في الميعاد؟', s.on_time),
       s.has_custody === 'نعم' ? row('العهد على الرحلة', s.custody_amount != null ? pMoney(s.custody_amount, s.currency) : (s.custody_hint != null ? pMoney(s.custody_hint, s.currency) : 'نعم')) : null,
       (s.custody_confirms && s.custody_confirms.length) ? row('تأكيدات السائق للعهدة', s.custody_confirms.map(c => c.stage).join(' ← ')) : null,
@@ -14931,7 +14932,7 @@ async function siteTrackPage() {
       h('p', { style: 'margin:0 0 6px' }, h('b', {}, d.driver.name), d.driver.plate ? ` · لوحة: ${d.driver.plate}` : ''),
       d.driver.phone
         ? h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px' },
-            h('a', { class: 'btn purple sm', href: 'tel:' + d.driver.phone }, 'اتصال بالسائق'),
+            chatBtn(d.code),   // WB-06: مفيش مكالمة — محادثة الرحلة
             waButton(d.driver.phone, 'واتساب السائق', `بخصوص الرحلة ${d.code}: `, 'btn line sm'))
         : h('small', { class: 'muted' }, 'يظهر رقم السائق بعد بدء الرحلة فقط حمايةً للخصوصية.')) : null;
     const podEl = h('div', { class: 'dz-page-card' },
