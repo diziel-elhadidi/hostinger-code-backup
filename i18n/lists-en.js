@@ -96,6 +96,7 @@ module.exports = {
     'تم التسليم': ['DELIVERED', 'Delivered'],
     'مقفلة مالياً': ['FINANCIALLY_CLOSED', 'Financially closed'],
     'ملغاة': ['CANCELLED', 'Cancelled'],
+    'مرفوضة من المورد': ['REJECTED_BY_SUPPLIER', 'Rejected by supplier'],
   },
   yes_no: {
     'نعم': ['YES', 'Yes'],
@@ -257,6 +258,7 @@ module.exports = {
     'غش في الوزن أو المستندات': ['WEIGHT_OR_DOCUMENT_FRAUD', 'Weight or document fraud'],
     'حجز العربية (مرور أو جمارك)': ['TRUCK_DETENTION', 'Truck detained (traffic or customs)'],
     'أخرى': ['OTHER', 'Other'],
+    'طوارئ سائق': ['DRIVER_SOS', 'Driver SOS'],
   },
   client_report_types: {
     'تأخير': ['DELAY', 'Delay'],
