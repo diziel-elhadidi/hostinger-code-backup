@@ -8646,18 +8646,45 @@ const balBadge = (ok) => h('span', { class: 'badge', style: 'background:' + (ok 
 const stmtNote = 'القوائم مبنية من دفتر اليومية (نفس أرقام كشوف الحساب). كل عملة قوائمها لوحدها من غير تحويل.';
 
 async function pageTrialBalance(main) {
-  const ui = S.ui.trialbal || (S.ui.trialbal = { to: '', range: 'all', acc: false });
-  const d = await api('statements/trial-balance?' + [['to', ui.to], ['cur', ui.cur], ['show_test', ((S.meta && S.meta.user && S.meta.user.role) === 'admin' ? '1' : '')]].filter(([, v]) => v).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&'));   // الأدمن يشوف صفوف الاختبار في الميزان كمان (زي الدفتر)
+  // UJ-TB-01: فلاتر من/إلى/العملة + طباعة وتصدير + تجميع بالمجموعة (صفوف قابلة للفتح) + بانر فرق
+  const ui = S.ui.trialbal || (S.ui.trialbal = { from: '', to: '', range: 'all', cur: '', open: {} });
+  if (!ui.open) ui.open = {};
+  const d = await api('statements/trial-balance?' + [['from', ui.from], ['to', ui.to], ['cur', ui.cur], ['show_test', ((S.meta && S.meta.user && S.meta.user.role) === 'admin' ? '1' : '')]].filter(([, v]) => v).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&'));   // الأدمن يشوف صفوف الاختبار في الميزان كمان (زي الدفتر)
   const byType = {}; for (const g of d.groups) (byType[g.type] || (byType[g.type] = [])).push(g);
   const order = ['asset', 'liability', 'equity', 'revenue', 'expense']; const TAR = { asset: 'الأصول', liability: 'الخصوم', equity: 'حقوق الملكية', revenue: 'الإيرادات', expense: 'المصروفات والتكاليف' };
-  const rowG = (g) => h('tr', { class: 'jr-g', style: 'cursor:default' }, h('td', {}, h('b', {}, g.group)), h('td', { class: 'num' }, STMO(g.debit)), h('td', { class: 'num' }, STMO(g.credit)), h('td', { class: 'num' }, STMO(Math.abs(g.balance)), ' ', h('small', {}, g.balance >= 0 ? 'مدين' : 'دائن')));
-  const rowA = (a) => h('tr', { style: 'cursor:default' }, h('td', { style: 'padding-inline-start:22px' }, a.account), h('td', { class: 'num' }, STMO(a.debit)), h('td', { class: 'num' }, STMO(a.credit)), h('td', { class: 'num' }, STMO(Math.abs(a.balance)), ' ', h('small', {}, a.balance >= 0 ? 'مدين' : 'دائن')));
-  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'ميزان المراجعة'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost sm', onclick: () => { ui.acc = !ui.acc; route(); } }, ui.acc ? 'إخفاء تفاصيل الحسابات' : 'تفاصيل كل حساب')),
-    h('p', { class: 'muted', style: 'margin-top:-4px' }, stmtNote), stmtCurTabs(d, ui), stmtRange(ui, false),
-    h('div', { class: 'cards' }, h('div', { class: 'card' }, h('div', { class: 'n' }, STMO(d.total_debit)), h('div', { class: 'l' }, 'إجمالي المدين')), h('div', { class: 'card' + (d.balanced ? '' : ' warn') }, h('div', { class: 'n' }, STMO(d.total_credit)), h('div', { class: 'l' }, d.balanced ? 'إجمالي الدائن (متزن)' : 'إجمالي الدائن (غير متزن)'))),
-    d.groups.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['الحساب', 'مدين', 'دائن', 'الرصيد'].map(x => h('th', {}, x)))),
-      h('tbody', {}, order.filter(t => byType[t]).flatMap(t => [h('tr', { class: 'jr-t2', style: 'cursor:default;background:#f0f3f8' }, h('td', { colspan: 4 }, h('b', {}, TAR[t]))), ...byType[t].flatMap(g => [rowG(g), ...(ui.acc ? d.accounts.filter(a => a.group === g.group && a.account !== g.group).map(rowA) : [])])])),
-      h('tfoot', {}, h('tr', {}, h('td', {}, 'الإجمالي'), h('td', { class: 'num' }, STMO(d.total_debit)), h('td', { class: 'num' }, STMO(d.total_credit)), h('td', {}, balBadge(d.balanced)))))) : h('div', { class: 'panel muted' }, 'لا توجد حركة في هذه الفترة.'));
+  const diff = Math.round(((Number(d.total_debit) || 0) - (Number(d.total_credit) || 0)) * 100) / 100;
+  const toggle = (g) => { ui.open[g] = !ui.open[g]; route(); };
+  const accsOf = (g) => (d.accounts || []).filter(a => a.group === g.group && a.account !== g.group);
+  const rowG = (g) => {
+    const kids = accsOf(g), on = !!ui.open[g.group];
+    return h('tr', { class: 'jr-g', style: 'cursor:pointer', onclick: () => toggle(g) },
+      h('td', {}, h('span', { style: 'display:inline-block;width:14px;color:var(--mut)' }, kids.length ? (on ? '▾' : '▸') : ''), h('b', {}, g.group)),
+      h('td', { class: 'num' }, STMO(g.debit)), h('td', { class: 'num' }, STMO(g.credit)),
+      h('td', { class: 'num', style: g.balance < 0 ? 'color:#c0392b' : '' }, STMO(g.balance), ' ', h('small', {}, g.balance >= 0 ? 'مدين' : 'دائن')));
+  };
+  const rowA = (a) => h('tr', { style: 'cursor:default' }, h('td', { style: 'padding-inline-start:30px' }, a.account),
+    h('td', { class: 'num' }, STMO(a.debit)), h('td', { class: 'num' }, STMO(a.credit)),
+    h('td', { class: 'num', style: a.balance < 0 ? 'color:#c0392b' : '' }, STMO(a.balance), ' ', h('small', {}, a.balance >= 0 ? 'مدين' : 'دائن')));
+  const csv = () => {
+    const rows = [['المجموعة', 'الحساب', 'مدين', 'دائن', 'الرصيد']];
+    for (const t of order) for (const g of (byType[t] || [])) { rows.push([TAR[t] + ' — ' + g.group, '', g.debit, g.credit, g.balance]); for (const a of accsOf(g)) rows.push([TAR[t], a.account, a.debit, a.credit, a.balance]); }
+    rows.push(['', 'الإجمالي', d.total_debit, d.total_credit, diff]);
+    const esc = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    download('trial-balance-' + (ui.to || 'all') + '.csv', rows.map(r => r.map(esc).join(',')).join('\r\n'));
+  };
+  main.replaceChildren(
+    h('div', { class: 'head' }, h('h2', {}, 'ميزان المراجعة'), h('span', { class: 'sp' }),
+      h('button', { class: 'btn ghost', onclick: csv }, 'تصدير CSV'), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
+    h('p', { class: 'muted', style: 'margin-top:-4px' }, stmtNote), stmtCurTabs(d, ui), stmtRange(ui, true),
+    (!d.balanced && d.groups.length) ? h('div', { class: 'card', style: 'background:#fdecea;border:1px solid #c0392b;color:#8e1b12;font-weight:700' }, 'الميزان مش متوازن — الفرق: ' + STMO(diff)) : null,
+    h('div', { class: 'cards' },
+      h('div', { class: 'card' }, h('div', { class: 'n' }, STMO(d.total_debit)), h('div', { class: 'l' }, 'إجمالي المدين')),
+      h('div', { class: 'card' + (d.balanced ? '' : ' warn') }, h('div', { class: 'n' }, STMO(d.total_credit)), h('div', { class: 'l' }, d.balanced ? 'إجمالي الدائن (متزن)' : 'إجمالي الدائن (غير متزن)'))),
+    d.groups.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
+      h('thead', {}, h('tr', {}, ['الحساب', 'مدين', 'دائن', 'الرصيد'].map(x => h('th', {}, x)))),
+      h('tbody', {}, order.filter(t => byType[t]).flatMap(t => [h('tr', { class: 'jr-t2', style: 'cursor:default;background:#f0f3f8' }, h('td', { colspan: 4 }, h('b', {}, TAR[t]))), ...byType[t].flatMap(g => [rowG(g), ...(ui.open[g.group] ? accsOf(g).map(rowA) : [])])])),
+      h('tfoot', {}, h('tr', {}, h('td', {}, 'الإجمالي'), h('td', { class: 'num' }, STMO(d.total_debit)), h('td', { class: 'num' }, STMO(d.total_credit)), h('td', {}, balBadge(d.balanced))))))
+      : h('div', { class: 'panel muted' }, 'مفيش حركة في الفترة دي.'));
 }
 
 // استخدام الموقع العام: كام زيارة وحساب سعر وضغطة واتساب… (آخر 30 يوم)، والأرقام الحقيقية اللي بتظهر في الموقع
