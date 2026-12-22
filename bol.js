@@ -1394,12 +1394,17 @@ function expireBols() {   // البوليصة المنتهية تتحول مسو
   if (n) { try { require('./db').bump(); } catch (e) {} }
   return n;
 }
+// 2026-12-22 (قرار محمد): boolean مش نص، والافتراضي منع — البوليصة ماتطلعش من غير تأمين الناقل.
+// مفيش وضع «off» للبوليصة: القيمتين المقبولتين warn وblock، وأي حاجة تانية (بما فيها false/off) = block.
 function gateMode() {
-  try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_gate_mode'").get(); if (r && r.v != null) { let v = r.v; try { v = JSON.parse(v); } catch (e) {} v = String(v || '').trim(); if (BOL_GATE_MODES.includes(v)) return v; } } catch (e) {}
-  const env = String(process.env.BOL_GATE_MODE || '').trim(); if (BOL_GATE_MODES.includes(env)) return env;
-  let dd = String(process.env.DATA_DIR || '');
-  try { if (!dd) dd = String(require('./db').DATA_DIR || ''); } catch (e) {}
-  return dd.indexOf('ops.diziel') > -1 ? 'warn' : 'block';   // برود warn، التيست block
+  const N = require('./warngate').norm;
+  let raw = null;
+  try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_gate_mode'").get(); raw = r ? r.v : null; } catch (e) { raw = null; }
+  const v = N(raw);
+  if (BOL_GATE_MODES.indexOf(v) >= 0) return v;
+  const env = N(process.env.BOL_GATE_MODE);
+  if (BOL_GATE_MODES.indexOf(env) >= 0) return env;
+  return 'block';
 }
 function gateStatus() {   // عدّاد البوابة: الأرقام التي تتحرك حتى تصل صفرًا
   const one = (q) => { try { const r = db.prepare(q).get(); return r ? r.n : null; } catch (e) { return null; } };   // null = العمود غير موجود على هذه القاعدة

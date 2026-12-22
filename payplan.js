@@ -17,9 +17,10 @@ const MODES = ['off', 'warn', 'block'];
 const DEF_MODE = 'block';   // 2026-12-21 (قرار محمد): بوابة العربون block من الأول
 const KEY = 'payplan_gate_mode';
 function mode() {
+  const N = require('./warngate').norm;   // 2026-12-22: boolean مش نص
   let v = '';
-  try { v = String((D.getSettings() || {})[KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
-  if (!MODES.includes(v)) v = String(process.env.PAYPLAN_GATE_MODE || '').trim().toLowerCase();
+  try { v = N((D.getSettings() || {})[KEY]); } catch (e) { v = ''; }
+  if (!v) v = N(process.env.PAYPLAN_GATE_MODE);
   if (MODES.includes(v)) { require('./setaudit').noteSet(KEY); return v; }
   require('./setaudit').noteFallback(KEY, DEF_MODE);
   return DEF_MODE;
