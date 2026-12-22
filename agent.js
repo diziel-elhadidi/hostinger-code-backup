@@ -144,7 +144,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const c = K.computeAll();
       if (c.R.drivers.some(x => String(x.phone || '').replace(/\D/g, '').slice(-10) === ph.slice(-10))) throw bad('فيه سائق مسجّل بنفس الموبايل');
       const nd = { name, phone: ph, license_no: String(b.license_no || '').trim().slice(0, 40) || null, license_exp: /^\d{4}-\d{2}-\d{2}$/.test(b.license_exp || '') ? b.license_exp : null,
-        national_id: String(b.national_id || '').trim().slice(0, 20) || null, status: 'نشط', approval: 'بانتظار الاعتماد', source: 'وكيل', agent: a.code, join_date: K.todayISO() };
+        national_id: String(b.national_id || '').trim().slice(0, 20) || null, status: 'نشط', approval: 'بانتظار الموافقة', source: 'وكيل', agent: a.code, join_date: K.todayISO() };
       let code = null;
       D.tx(() => { code = D.insert('drivers', nd, u.username); D.audit(u.username, 'agent_driver_create', 'drivers', code, { agent: a.code }); });
       return send(res, 200, { ok: true, code }), true;

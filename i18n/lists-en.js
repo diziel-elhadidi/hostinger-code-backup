@@ -257,6 +257,7 @@ module.exports = {
     'غش في الوزن أو المستندات': ['WEIGHT_OR_DOCUMENT_FRAUD', 'Weight or document fraud'],
     'حجز العربية (مرور أو جمارك)': ['TRUCK_DETENTION', 'Truck detained (traffic or customs)'],
     'أخرى': ['OTHER', 'Other'],
+    'طوارئ سائق': ['DRIVER_SOS', 'Driver SOS'],
   },
   client_report_types: {
     'تأخير': ['DELAY', 'Delay'],
