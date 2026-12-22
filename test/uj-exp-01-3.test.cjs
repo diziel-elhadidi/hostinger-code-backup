@@ -22,6 +22,8 @@ console.log('== الربط في مسار السواق ==');
 const drv = H.read('driver.js');
 t.ok('تطبيق السواق بيرفع إقرار العهدة (custody-confirm)', /p\[1\] === 'custody-confirm' && method === 'POST'/.test(drv));
 t.ok('المسار بيسجل الإقرار في custodyflow', /CF\.recordDriverAck\(/.test(drv));
-t.ok('«في الطريق» مقفول على بوابة العهدة', /to === 'في الطريق'\)\s*\{\s*const _g = CF\.gate/.test(drv));
+// ٢٢ ديسمبر: البوابة موجودة بس جوه البلوك فيه فحوص قبلها (custodyack.bothOk) — الفحص القديم
+// كان بيطلب إن const _g تلزق بالقوس، فبقى بيفشل على كود سليم. بنقيس الوجود جوه البلوك.
+t.ok('«في الطريق» مقفول على بوابة العهدة', /to === 'في الطريق'\)[\s\S]{0,900}?const _g = CF\.gate\(cur\.code\)/.test(drv));
 
 t.done();
