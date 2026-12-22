@@ -194,7 +194,17 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (cur.client_ok && cur.client_ok !== 'موافق') throw bad(cur.client_ok === 'مرفوض' ? 'العميل رفض الشاحنة. انتظر تعليمات الشركة.' : 'الرحلة في انتظار موافقة العميل على الشاحنة.');
 
       // سجل عهدة ساري · مكان ووقت العهدة · إقرار السواق · تفويض لو اللي أقر مفوَّض · إقرار العميل
-      if (to === 'في الطريق') { const _g = CF.gate(cur.code); if (!_g.ok) { const _first = _g.conditions.find((x) => !x.ok) || {};
+      if (to === 'في الطريق') {
+        // 2026-12-22: بوابة العهدة من custodyack (قرار محمد ١٩ ديسمبر: إقرار مزدوج — العميل أقر بالدفع والسواق أقر بالاستلام).
+        // custodyack كانت موجودة ومربوطة في التيست ومحدش بيستخدمها في مسار السواق؛ البوابة القديمة كانت custodyflow لوحدها.
+        const _caRow = D.db.prepare('SELECT * FROM operations WHERE code=?').get(cur.code) || cur;
+        if (!require('./custodyack').bothOk(_caRow)) {
+          const _miss = require('./custodyack').missingSide(_caRow);
+          const _e = bad('مش هتتحرك من التحميل قبل إقرار الطرفين. الناقص: ' + _miss + '.');
+          _e.extra = { need_custody_confirm: true, custody_missing: _miss, code: cur.code, stage: 'قبل التحرك' };
+          throw _e;
+        }
+        const _g = CF.gate(cur.code); if (!_g.ok) { const _first = _g.conditions.find((x) => !x.ok) || {};
         const _msg = _first.key === 'driver_ack' ? 'أكّد استلام العهدة الأول، وبعدها تقدر تتحرك. اضغط «أكدت استلام العهدة» في نفس الشاشة.' : ('مش هتتحرك من التحميل قبل شروط بوابة العهدة: ' + _g.blocked.join(' · '));
         const e = bad(_msg); e.extra = { custody_gate: _g, need_custody_confirm: _first.key === 'driver_ack', code: cur.code, stage: 'قبل التحرك' }; throw e; } }
       // بند 494 (2026-12-17): مفيش «تم التحميل» من غير سعر عميل محسوب — حاجز عند المصدر
@@ -278,6 +288,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         // WP-09 (TRIP-09): إقرار استلام العهدة بعد التحميل يسجّل مرحلة العهدة (٩) في سجل الرحلة
         if (stage === 'بعد التحميل') { try { stage9 = SG.markCustody(o.code, { user: u.username, role: u.role, event_at: _at, reason: 'إقرار السائق باستلام العهدة بعد التحميل' }); } catch (e) {} } });
       CF.sync(o.code);
+      // 2026-12-22: نفس الإقرار يتسجل في custodyack (custody_driver_ack) — الإقرار المزدوج اللي بيتحقق منه البوابة.
+      try { require('./custodyack').driverAck({ op: o.code, user: u, note, photo_id: b.photo_id, ip: (req.socket && req.socket.remoteAddress) || null }); } catch (e) {}
       return send(res, 200, { ok: true, custody_confirms: list, stage9, ack: _ack ? { at: _ack.at, stage: _ack.stage, place: _ack.place } : null, gate: CF.gate(o.code) }), true;
     }
     if (p[1] === 'waybill' && method === 'POST') {
