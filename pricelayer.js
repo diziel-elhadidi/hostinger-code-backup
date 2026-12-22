@@ -413,8 +413,10 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   // قرار محمد ٢٢ ديسمبر ٢٠٢٦ (رسالة 220388124): حصة العربية = سعر المورد **بالظبط**، وأي فرق بعد
   // العمولة وحصة الوكيل يفضل مع ديزل. يعني نصيب ديزل = العميل − المورد − الوكيل، والعمولة هي الباقي بعد الإداري.
   // (النسب والجداول ماتغيّرتش — ده إعادة توزيع الباقي بس.)
-  const commPct = +(commBase * r.comm_pct).toFixed(2);
-  let comm = commPct, residual = 0;
+  // ٢٢ ديسمبر ٢٠٢٦ (أمر main): رجوع تغيير القسمة — العمولة رجعت على سعر العميل (base) زي برود.
+  // الرسوم المارّة (passThrough) سايبينها: قرار تاني مش قسمة.
+  const commPct = +(base * r.comm_pct).toFixed(2);
+  const comm = commPct;
   const commInPrice = r.stacking === 'inside', agentInPrice = r.agent_from === 'price';
   let cost_budget, dizel_take;
   if (r.key === 'contract') {
@@ -424,25 +426,17 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     cost_budget = +(base - agent).toFixed(2);
     dizel_take = c == null ? null : +(base - c - agent).toFixed(2);
   } else {
-    if (+cost > 0) {
-      cost_budget = +(+cost).toFixed(2);                                  // حصة العربية = سعر المورد دايمًا
-      dizel_take = +(base - cost_budget - agent).toFixed(2);   // الوكيل بيتخصم دايمًا — قرار محمد: ديزل = العميل − المورد − الوكيل
-      // العمولة تفضل ٥٪ من سعر المورد بالظبط. الفرق اللي يفضل مع ديزل حقل منفصل باسمه —
-      // مش عمولة. (٢٢ ديسمبر، رسالة محمد 220388124)
-      residual = +(dizel_take - admin - comm).toFixed(2);
-    } else {
-      cost_budget = +(base - admin - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
-      dizel_take = +(admin + comm - (agentInPrice ? 0 : agent)).toFixed(2);
-    }
+    cost_budget = +(base - admin - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
+    dizel_take = +(admin + comm - (agentInPrice ? 0 : agent)).toFixed(2);
     if (dizel_take < -1e-9) {   // حماية عامة: ممنوع أي توزيع يجعل نصيب ديزل سالبًا (ليست خاصة بالعقد)
       return { ok: false, code: 'NEGATIVE_TAKE', case: r.key, price: P, admin, comm, agent, dizel_take, cost_budget,
         message: 'هذا التوزيع يجعل نصيب ديزل ' + dizel_take + ' (' + r.label + ') — مرفوض قبل أي حساب تكلفة' };
     }
   }
-  const invoice = commInPrice ? P : +(P + commPct).toFixed(2);   // الفاتورة على نسبة العمولة — التوزيع الداخلي مايغيّرهاش
+  const invoice = commInPrice ? P : +(P + comm).toFixed(2);
   return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, stacking: r.stacking, agent_from: r.agent_from,
     admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, pass_through: passThrough,
-    admin, comm, agent, residual, dizel_take, cost_budget };
+    admin, comm, agent, dizel_take, cost_budget };
 }
 // قسط التأمين اللي بيتخصم من سعر النقلة قبل التوزيع (قرار محمد ١٩ ديسمبر، تنفيذ ٢١ ديسمبر):
 // هو مبلغ تأمين البضاعة المحاسب به على العميل (ins_price). لو مش متسجل → صفر.

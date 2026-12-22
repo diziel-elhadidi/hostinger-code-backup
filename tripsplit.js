@@ -26,7 +26,6 @@ const LABELS = {
   admin_fee: { ar: 'مصاريف إدارية', en: 'Administrative fee' },
   client_account: { ar: 'حساب العميل', en: 'Customer account' },
   diesel_margin: { ar: 'عمولة ديزل', en: 'Diesel commission' },
-  diesel_residual: { ar: 'فرق يفضل مع ديزل', en: 'Residual to Diesel' },
   truck_take: { ar: 'اللي العربية بتاخده', en: 'Truck take' },
   agent_commission: { ar: 'عمولة الوكيل', en: 'Agent commission' },
   diesel_net: { ar: 'صافي ديزل', en: 'Diesel net' },
@@ -102,11 +101,10 @@ function calc(price, pct, insurance) {
     truck_take: r2(s.cost_budget),
     agent_commission: r2(s.agent),
     diesel_net: r2(s.dizel_take),
-    diesel_residual: r2(s.residual || 0),
     pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_commission_pct: pct100(s.agent_pct) },
     rule: 'العميل بيدفع السعر النهائي · التأمين بيتخصم قبله · العربية بتاخد السعر − التأمين − الإداري − العمولة − الوكيل · صافي ديزل = الإداري + العمولة',
     rule_en: 'Customer pays the final price · insurance deducted first · truck takes price − insurance − admin − commission − agent · Diesel net = admin + commission',
-    check: r2(s.base - s.admin - s.comm - (s.residual || 0) - s.agent) === r2(s.cost_budget),
+    check: r2(s.base - s.admin - s.comm - s.agent) === r2(s.cost_budget),
   };
 }
 
@@ -123,9 +121,6 @@ function linesFor(operation, price, insurance) {
     { k: 'base', label: LABELS.base, pct: null, amount: c.base, sign: 0, total: c.insurance > 0 },
     { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, sign: -1 },
     { k: 'diesel_margin', label: LABELS.diesel_margin, pct: c.pct.diesel_margin_pct, amount: c.diesel_margin, sign: -1 },
-    // ٢٢ ديسمبر ٢٠٢٦ (قرار محمد 220388124): الفرق اللي يفضل مع ديزل بيتعرض بسطر — من غيره
-    // مجموع السطور على الشاشة أقل من سعر النقلة والرقم يبان غلط.
-    { k: 'diesel_residual', label: LABELS.diesel_residual, pct: null, amount: c.diesel_residual, sign: -1 },
     { k: 'agent_commission', label: LABELS.agent_commission, pct: c.pct.agent_commission_pct, amount: c.agent_commission, sign: -1 },
     { k: 'truck_take', label: LABELS.truck_take, pct: null, amount: c.truck_take, sign: 0, total: true },
     { k: 'diesel_net', label: LABELS.diesel_net, pct: null, amount: c.diesel_net, sign: 0, total: true }

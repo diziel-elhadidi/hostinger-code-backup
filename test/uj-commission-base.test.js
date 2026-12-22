@@ -1,10 +1,12 @@
 'use strict';
 // ============================================================================
-// UJ-COMMISSION-BASE — العمولة على سعر المورد، والرسوم المارّة بره القاعدة
-//   قرار محمد ٢٢ ديسمبر: العمولة (هامش ديزل) على سعر المورد · سعر العميل = سعر المورد + الهامش ·
-//   رسم إيزي كاش ورسم البوليصة الورقية 250 بيعدّوا على العميل زي ما هم، من غير عمولة عليهم.
-//   الأرقام: عميل 100,000 · مورد 80,000 · نسبة الهامش 5٪
-//     قبل: 5,000 (5٪ من سعر العميل) · بعد: 4,000 (5٪ من سعر المورد) — فرق 1,000 على النقلة
+// UJ-COMMISSION-BASE — قاعدة العمولة (نموذج برود) + الرسوم المارّة
+//   ٢٢ ديسمبر ٢٠٢٦ (أمر main — رجوع تغيير القسمة في 94c5820 · رسالة محمد 220513681):
+//   العمولة رجعت **٥٪ من سعر العميل** زي برود 6b4d42c0. سعر المورد مابيغيّرش العمولة.
+//   حقل comm_base لسه بيرجع للعرض/التسجيل بس — مش قاعدة حساب.
+//   قرار محمد ٢٢ ديسمبر (اللي **مش** اتلغى): رسم إيزي كاش ورسم البوليصة الورقية 250
+//   بيعدّوا على العميل زي ما هم، من غير عمولة عليهم — البند بيتضاف بعد الوعاء، فمش داخل القاعدة.
+//   الأرقام: عميل 100,000 · مورد 80,000 · نسبة ٥٪ → العمولة 5,000 (مش 4,000)
 //   node test/uj-commission-base.test.js
 // ============================================================================
 const path = require('node:path');
@@ -24,16 +26,19 @@ const CLIENT = 100000, SUPPLIER = 80000, FEE = 250;
 
 const oldWay = PL.splitPrice(CLIENT, 'single', null, 0);
 ok(oldWay.comm === +(CLIENT * r.comm_pct).toFixed(2), '(أ) من غير سعر مورد: العمولة = السعر × النسبة', oldWay.comm);
+ok(oldWay.comm === 5000, '(أ) ٥٪ من ١٠٠٬٠٠٠ = ٥٬٠٠٠', oldWay.comm);
 
 const newWay = PL.splitPrice(CLIENT, 'single', SUPPLIER, 0, null, { passThrough: FEE });
-ok(newWay.comm_base === SUPPLIER, '(ب) قاعدة العمولة = سعر المورد', newWay.comm_base);
-ok(newWay.comm === +(SUPPLIER * r.comm_pct).toFixed(2), '(ب) العمولة = سعر المورد × النسبة', newWay.comm);
-ok(newWay.comm < oldWay.comm, '(ب) العمولة الجديدة أقل من القديمة', { old: oldWay.comm, new: newWay.comm });
-ok(+(oldWay.comm - newWay.comm).toFixed(2) === 1000, '(ب) الفرق 1000 على نقلة 100,000/80,000 بنسبة 5٪', +(oldWay.comm - newWay.comm).toFixed(2));
+ok(newWay.comm === +(CLIENT * r.comm_pct).toFixed(2), '(ب) مع سعر مورد: العمولة لسه = السعر × النسبة (نموذج برود)', newWay.comm);
+ok(newWay.comm === oldWay.comm, '(ب) سعر المورد مابيغيّرش العمولة — رجوع 94c5820', { old: oldWay.comm, new: newWay.comm });
+ok(newWay.comm !== +(SUPPLIER * r.comm_pct).toFixed(2), '(ب) العمولة مش ٤٬٠٠٠ (٥٪ من المورد) — القسمة القديمة اتلغت', newWay.comm);
+ok(newWay.comm_base === SUPPLIER, '(ب) comm_base متسجل للعرض بس (مش قاعدة الحساب)', newWay.comm_base);
 
-ok(newWay.pass_through === FEE, '(ج) الرسم المار متسجل ومش داخل القاعدة', newWay.pass_through);
+ok(newWay.pass_through === FEE, '(ج) الرسم المار متسجل', newWay.pass_through);
+ok(newWay.admin === +(CLIENT * r.admin_pct).toFixed(2), '(ج) الإداري على السعر الكامل', newWay.admin);
+ok(newWay.agent === +(CLIENT * r.agent_pct).toFixed(2), '(ج) الوكيل على السعر الكامل', newWay.agent);
 const noCost = PL.splitPrice(CLIENT, 'single', null, 0, null, { passThrough: FEE });
-ok(noCost.comm === +((CLIENT - FEE) * r.comm_pct).toFixed(2), '(ج) من غير سعر مورد: الرسم بيتستبعد من القاعدة', noCost.comm);
+ok(noCost.comm === +(CLIENT * r.comm_pct).toFixed(2), '(ج) من غير سعر مورد: الرسم المار مابيغيّرش العمولة', noCost.comm);
 ok(+(FEE * r.comm_pct).toFixed(2) === 12.5, '(ج) الرسم 250 لو كان داخل القاعدة كان هيزوّد عمولة 12.5', +(FEE * r.comm_pct).toFixed(2));
 
 const M = require(path.join(ROOT, 'meta'));
