@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93570,
+   "ui": 93680,
    "enum": 1
   },
   "counts": {
@@ -95965,6 +95965,556 @@
   "ui.93569": {
    "ar": "قطع الغيار والمخزون — ديزل",
    "en": "Spare parts and stock — Diziel",
+   "src": "ui"
+  },
+  "ui.93570": {
+   "ar": "قطع الغيار والمخزون",
+   "en": "Spare parts and stock",
+   "src": "ui"
+  },
+  "ui.93571": {
+   "ar": "رصيد محسوب من الحركات · صرف مربوط بالعربية والنقلة · حد إعادة الطلب من بيانات الصنف",
+   "en": "A balance calculated from movements · a payout tied to the truck and the trip · a reorder limit from the item's data",
+   "src": "ui"
+  },
+  "ui.93572": {
+   "ar": "المخزون",
+   "en": "Stock",
+   "src": "ui"
+  },
+  "ui.93573": {
+   "ar": "الرصيد بيتحسب من حركات التوريد والصرف — مفيش رصيد بيتكتب بإيد.",
+   "en": "The balance is calculated from supply and payout movements — no balance is written by hand.",
+   "src": "ui"
+  },
+  "ui.93574": {
+   "ar": "الأصناف اللي رصيدها وصل الحد الأدنى، والكمية المقترحة للطلب.",
+   "en": "The items whose balance has reached the minimum, and the suggested order quantity.",
+   "src": "ui"
+  },
+  "ui.93575": {
+   "ar": "كمية الطلب",
+   "en": "Order quantity",
+   "src": "ui"
+  },
+  "ui.93576": {
+   "ar": "المورّد",
+   "en": "The supplier",
+   "src": "ui"
+  },
+  "ui.93577": {
+   "ar": "حركة صرف قطعة",
+   "en": "A part payout movement",
+   "src": "ui"
+  },
+  "ui.93578": {
+   "ar": "كود الصنف",
+   "en": "Item code",
+   "src": "ui"
+  },
+  "ui.93579": {
+   "ar": "صنف جديد / تعديل حد",
+   "en": "New item / change the limit",
+   "src": "ui"
+  },
+  "ui.93580": {
+   "ar": "طقم فرامل",
+   "en": "Brake kit",
+   "src": "ui"
+  },
+  "ui.93581": {
+   "ar": "طقم",
+   "en": "Kit",
+   "src": "ui"
+  },
+  "ui.93582": {
+   "ar": "إشعارات",
+   "en": "Notifications",
+   "src": "ui"
+  },
+  "ui.93583": {
+   "ar": "خطة نقل — ديزل",
+   "en": "A transport plan — Diziel",
+   "src": "ui"
+  },
+  "ui.93584": {
+   "ar": "ديزل — خطة نقل",
+   "en": "Diziel — transport plan",
+   "src": "ui"
+  },
+  "ui.93585": {
+   "ar": "ديزل — التحقق من إثبات التسليم",
+   "en": "Diziel — delivery proof verification",
+   "src": "ui"
+  },
+  "ui.93586": {
+   "ar": "التحقق من إثبات التسليم · Delivery proof verification",
+   "en": "Delivery proof verification · التحقق من إثبات التسليم",
+   "src": "ui"
+  },
+  "ui.93587": {
+   "ar": "التحقق من إثبات تسليم",
+   "en": "Verify a delivery proof",
+   "src": "ui"
+  },
+  "ui.93588": {
+   "ar": "اكتب كود التحقق المطبوع على تقرير إثبات التسليم. بنقولك التقرير صادر ولا لأ، ورقم النقلة وتاريخ الإصدار — من غير مبالغ ولا بيانات شخصية.",
+   "en": "Enter the verification code printed on the delivery proof report. We tell you whether the report was issued, plus the trip number and issue date — without showing",
+   "src": "ui"
+  },
+  "ui.93589": {
+   "ar": "مثال: AB12-CD34",
+   "en": "e.g. AB12-CD34",
+   "src": "ui"
+  },
+  "ui.93590": {
+   "ar": "سياسة السعر — ديزل",
+   "en": "Pricing policy — Diziel",
+   "src": "ui"
+  },
+  "ui.93591": {
+   "ar": "سياسة السعر",
+   "en": "Pricing policy",
+   "src": "ui"
+  },
+  "ui.93592": {
+   "ar": "حد أدنى لكل خط · موافقة على البيع تحت المرجع · سعر خاص لكل عميل · تقرير الانحراف",
+   "en": "A minimum per route · approval to sell below the reference · a special price per client · a deviation report",
+   "src": "ui"
+  },
+  "ui.93593": {
+   "ar": "الحد الأدنى للسعر",
+   "en": "The minimum price",
+   "src": "ui"
+  },
+  "ui.93594": {
+   "ar": "أي بيع تحت الحد مرفوض مهما كان المرجع. الفاضي في «من» أو «العربية» معناه أي.",
+   "en": "Any sale below the minimum is refused whatever the reference. Empty in «from» or «truck» means any.",
+   "src": "ui"
+  },
+  "ui.93595": {
+   "ar": "سعر خاص لكل عميل",
+   "en": "A special price per client",
+   "src": "ui"
+  },
+  "ui.93596": {
+   "ar": "السعر الخاص بيبقى هو المرجع للعميل ده، والانحراف بيتقاس عليه.",
+   "en": "The special price becomes the reference for that client, and the deviation is measured against it.",
+   "src": "ui"
+  },
+  "ui.93597": {
+   "ar": "تقرير انحراف الأسعار",
+   "en": "Price deviation report",
+   "src": "ui"
+  },
+  "ui.93598": {
+   "ar": "السعر الفعلي جنب المرجع. السالب = بيع تحت المرجع.",
+   "en": "The actual price next to the reference. Negative = sold below the reference.",
+   "src": "ui"
+  },
+  "ui.93599": {
+   "ar": "الفعلي",
+   "en": "Actual",
+   "src": "ui"
+  },
+  "ui.93600": {
+   "ar": "أسعار النقل — ديزل",
+   "en": "Transport prices — Diziel",
+   "src": "ui"
+  },
+  "ui.93601": {
+   "ar": "إزاي بنحسب سعر النقلة، وإيه اللي بيتكتب في العرض",
+   "en": "How we calculate the trip price, and what is written on the quote",
+   "src": "ui"
+  },
+  "ui.93602": {
+   "ar": "السعر مش رقم واحد بيتقال في التليفون. بيتحسب من المسافة والوزن ونوع العربية، وبيوصلك في عرض مكتوب بالسعر وشروطه ومدة صلاحيته.",
+   "en": "The price is not a single number said on the phone. It is calculated from the distance, the weight and the truck type, and reaches you in a written quote with the price, its terms and its validity.",
+   "src": "ui"
+  },
+  "ui.93603": {
+   "ar": "السعر بيتحسب من إيه",
+   "en": "What the price is calculated from",
+   "src": "ui"
+  },
+  "ui.93604": {
+   "ar": "العنصر",
+   "en": "The element",
+   "src": "ui"
+  },
+  "ui.93605": {
+   "ar": "إزاي بيدخل في الحساب",
+   "en": "How it enters the calculation",
+   "src": "ui"
+  },
+  "ui.93606": {
+   "ar": "بتتقسم شرائح كيلومترات، ولكل شريحة سعرها",
+   "en": "It is split into kilometre bands, and each band has its own price",
+   "src": "ui"
+  },
+  "ui.93607": {
+   "ar": "الوزن أو الكمية",
+   "en": "Weight or quantity",
+   "src": "ui"
+  },
+  "ui.93608": {
+   "ar": "سعر الطن أو الوحدة بيتضرب في الكمية المتفق عليها",
+   "en": "The price per tonne or unit is multiplied by the agreed quantity",
+   "src": "ui"
+  },
+  "ui.93609": {
+   "ar": "لكل نوع معامل بيعكس تكلفته",
+   "en": "Each type has a factor reflecting its cost",
+   "src": "ui"
+  },
+  "ui.93610": {
+   "ar": "إضافات",
+   "en": "Additions",
+   "src": "ui"
+  },
+  "ui.93611": {
+   "ar": "انتظار، وعطلة، وتصاريح، ورسوم طريق — كل واحدة بند لوحده",
+   "en": "Waiting, detention, permits and road tolls — each is a separate item",
+   "src": "ui"
+  },
+  "ui.93612": {
+   "ar": "العرض المكتوب",
+   "en": "The written quote",
+   "src": "ui"
+  },
+  "ui.93613": {
+   "ar": "السعر قبل التحرك، مش بعد التسليم",
+   "en": "The price before departure, not after delivery",
+   "src": "ui"
+  },
+  "ui.93614": {
+   "ar": "طريقة الحساب والكمية المتفق عليها",
+   "en": "The calculation method and the agreed quantity",
+   "src": "ui"
+  },
+  "ui.93615": {
+   "ar": "الإضافات ومن يتحملها",
+   "en": "The additions and who bears them",
+   "src": "ui"
+  },
+  "ui.93616": {
+   "ar": "مدة صلاحية العرض",
+   "en": "The quote's validity period",
+   "src": "ui"
+  },
+  "ui.93617": {
+   "ar": "شروط السداد",
+   "en": "The payment terms",
+   "src": "ui"
+  },
+  "ui.93618": {
+   "ar": "العطلة والانتظار",
+   "en": "Detention and waiting",
+   "src": "ui"
+  },
+  "ui.93619": {
+   "ar": "العطلة ليها مدة مجانية وسعر لليوم بعدها ومين يتحملها، والانتظار بيتحسب بنفس الطريقة. الحاجات دي بتتفق قبل التنفيذ وبتتكتب في العرض، مش بتظهر في الفاتورة أول مرة.",
+   "en": "Detention has a free period, then a daily price and who bears it, and waiting is calculated the same way. These are agreed before execution.",
+   "src": "ui"
+  },
+  "ui.93620": {
+   "ar": "احسبها بنفسك",
+   "en": "Calculate it yourself",
+   "src": "ui"
+  },
+  "ui.93621": {
+   "ar": "الحاسبة بتديك تقدير للسعر على الخط والحمولة قبل ما تبعت الطلب، والعرض النهائي بييجي بعد المراجعة.",
+   "en": "The calculator gives you an estimate for the route and the load before you send the request, and the final quote comes after review.",
+   "src": "ui"
+  },
+  "ui.93622": {
+   "ar": "الإيميل diziel.eg@gmail.com",
+   "en": "The email diziel.eg@gmail.com",
+   "src": "ui"
+  },
+  "ui.93623": {
+   "ar": "بيانات الشحنة",
+   "en": "Shipment details",
+   "src": "ui"
+  },
+  "ui.93624": {
+   "ar": "بيانات التواصل",
+   "en": "Contact details",
+   "src": "ui"
+  },
+  "ui.93625": {
+   "ar": "البضاعة مؤمنة",
+   "en": "The cargo is insured",
+   "src": "ui"
+  },
+  "ui.93626": {
+   "ar": "البضاعة غير مؤمنة",
+   "en": "The cargo is uninsured",
+   "src": "ui"
+  },
+  "ui.93627": {
+   "ar": "الاختيار ده بيظهر في العرض المكتوب. لو مش متأكد، اختار «غير مؤمنة» وفريق التشغيل هيوضّح الفرق قبل التنفيذ.",
+   "en": "This choice appears on the written quote. If you are unsure, choose «uninsured» and the operations team will explain the difference before execution.",
+   "src": "ui"
+  },
+  "ui.93628": {
+   "ar": "كلّمنا على الإيميل: diziel.eg@gmail.com",
+   "en": "Talk to us by email: diziel.eg@gmail.com",
+   "src": "ui"
+  },
+  "ui.93629": {
+   "ar": "شاحنة نقل ثقيل محمّلة بالمواسير",
+   "en": "A heavy transport truck loaded with pipes",
+   "src": "ui"
+  },
+  "ui.93630": {
+   "ar": "مثال: حديد تسليح، أسمنت، مواد غذائية",
+   "en": "e.g. reinforcing steel, cement, foodstuffs",
+   "src": "ui"
+  },
+  "ui.93631": {
+   "ar": "مثال: الأسبوع الجاي، أو نقلات شهرية",
+   "en": "e.g. next week, or monthly trips",
+   "src": "ui"
+  },
+  "ui.93632": {
+   "ar": "اكتب ما حدث، وسنراجعه ونكلّمك على نفس الرقم. وإن كانت معك صور فارفعها.",
+   "en": "Write what happened and we will review it and call you on the same number. If you have photos, upload them.",
+   "src": "ui"
+  },
+  "ui.93633": {
+   "ar": "لا صور مختارة",
+   "en": "No photos selected",
+   "src": "ui"
+  },
+  "ui.93634": {
+   "ar": "سنراجع البلاغ ونرد عليك خلال ٢٤ ساعة على الرقم الذي كتبته.",
+   "en": "We will review the report and reply within 24 hours on the number you wrote.",
+   "src": "ui"
+  },
+  "ui.93635": {
+   "ar": "في الحوادث الجسيمة أو حالات الخطر، اتصل بالشرطة أو الإسعاف أولًا — هذا البلاغ ليس بديلًا عنهما.",
+   "en": "In serious accidents or emergencies, call the police or the ambulance first — this report is not a substitute for them.",
+   "src": "ui"
+  },
+  "ui.93636": {
+   "ar": "احتفظ بهذا الرقم للمتابعة. سيراجعه فريق ديزل ويتواصل معك على الرقم الذي كتبته.",
+   "en": "Keep this number for follow-up. The Diziel team will review it and contact you on the number you wrote.",
+   "src": "ui"
+  },
+  "ui.93637": {
+   "ar": "المدينة أو العنوان",
+   "en": "The city or address",
+   "src": "ui"
+  },
+  "ui.93638": {
+   "ar": "اكتب ما حدث بالتفصيل",
+   "en": "Write what happened in detail",
+   "src": "ui"
+  },
+  "ui.93639": {
+   "ar": "تحديد كلمة مرور جديدة — ديزل | New password — Diesel",
+   "en": "Set a new password — Diziel",
+   "src": "ui"
+  },
+  "ui.93640": {
+   "ar": "تحديد كلمة مرور جديدة",
+   "en": "Set a new password",
+   "src": "ui"
+  },
+  "ui.93641": {
+   "ar": "افتح الرابط من إيميلك واكتب كلمة المرور الجديدة مرتين.",
+   "en": "Open the link from your email and type the new password twice.",
+   "src": "ui"
+  },
+  "ui.93642": {
+   "ar": "حفظ كلمة المرور",
+   "en": "Save the password",
+   "src": "ui"
+  },
+  "ui.93643": {
+   "ar": "كل شيء",
+   "en": "Everything",
+   "src": "ui"
+  },
+  "ui.93644": {
+   "ar": "صورة الشركة الآن",
+   "en": "The company's image now",
+   "src": "ui"
+  },
+  "ui.93645": {
+   "ar": "أين يتلكّك",
+   "en": "Where it sticks",
+   "src": "ui"
+  },
+  "ui.93646": {
+   "ar": "التابات الستة (نظرة عامة · إدارة · تخزين · سجل · مراقبة · فتح شاشة) داخل زر «كل شيء» — تُفتح عندما تسأل عنها.",
+   "en": "The six tabs (overview · management · storage · log · monitoring · open a screen) are inside the «Everything» button — they open when you ask about them.",
+   "src": "ui"
+  },
+  "ui.93647": {
+   "ar": "ما الذي ينتظرني؟",
+   "en": "What is waiting for me?",
+   "src": "ui"
+  },
+  "ui.93648": {
+   "ar": "أين المركبات؟",
+   "en": "Where are the vehicles?",
+   "src": "ui"
+  },
+  "ui.93649": {
+   "ar": "صوت (قريبًا)",
+   "en": "Voice (soon)",
+   "src": "ui"
+  },
+  "ui.93650": {
+   "ar": "اكتب أمرك: اعمل عرض سعر للعميل عسكر نقل القاهرة–الإسكندرية",
+   "en": "Type your command: create a quote for the client Askar for Cairo–Alexandria",
+   "src": "ui"
+  },
+  "ui.93651": {
+   "ar": "خطوط النقل — ديزل",
+   "en": "Transport routes — Diziel",
+   "src": "ui"
+  },
+  "ui.93652": {
+   "ar": "خطوط النقل: من نقطة التحميل لنقطة التسليم",
+   "en": "Transport routes: from the loading point to the delivery point",
+   "src": "ui"
+  },
+  "ui.93653": {
+   "ar": "الخط هو المسافة بين نقطتين، وممكن يزيد نقاط تحميل أو تفريغ في النص. اللي بيفرق في السعر هو المسافة والوزن ونوع العربية، مش اسم الخط.",
+   "en": "A route is the distance between two points, and it can have extra loading or unloading points in between. What changes the price is the distance, the weight and the truck type.",
+   "src": "ui"
+  },
+  "ui.93654": {
+   "ar": "الخط بيتحدد بإيه",
+   "en": "What defines the route",
+   "src": "ui"
+  },
+  "ui.93655": {
+   "ar": "نقطة التحميل ونقطة التفريغ",
+   "en": "The loading point and the unloading point",
+   "src": "ui"
+  },
+  "ui.93656": {
+   "ar": "المسافة بينهم",
+   "en": "The distance between them",
+   "src": "ui"
+  },
+  "ui.93657": {
+   "ar": "نقاط إضافية في النص لو فيه أكتر من تحميل أو تفريغ",
+   "en": "Extra points in between if there is more than one loading or unloading",
+   "src": "ui"
+  },
+  "ui.93658": {
+   "ar": "رحلة عودة لو الشحنة ليها رجعة",
+   "en": "A return trip if the shipment comes back",
+   "src": "ui"
+  },
+  "ui.93659": {
+   "ar": "التحميل والتفريغ في نفس المنطقة",
+   "en": "Loading and unloading in the same area",
+   "src": "ui"
+  },
+  "ui.93660": {
+   "ar": "أكتر من نقطة تحميل أو تفريغ في نفس الرحلة",
+   "en": "More than one loading or unloading point on the same trip",
+   "src": "ui"
+  },
+  "ui.93661": {
+   "ar": "الشحنة جوه حاوية، وبيتحدد نوعها ووزنها",
+   "en": "The shipment is in a container, and its type and weight are set",
+   "src": "ui"
+  },
+  "ui.93662": {
+   "ar": "خط جديد مش مسعّر",
+   "en": "A new route with no price",
+   "src": "ui"
+  },
+  "ui.93663": {
+   "ar": "لو الخط مش متسعّر قبل كده، بنحسبه من المسافة والوزن ونوع العربية، وبيرجعلك عرض مكتوب. مفيش سعر بيتقال على التليفون وبيتغير بعد كده.",
+   "en": "If the route has not been priced before, we calculate it from the distance, the weight and the truck type, and a written quote comes back to you. No price is given on the phone.",
+   "src": "ui"
+  },
+  "ui.93664": {
+   "ar": "→ رجوع للنظام",
+   "en": "→ Back to the system",
+   "src": "ui"
+  },
+  "ui.93665": {
+   "ar": "جارٍ تحميل العرض…",
+   "en": "Loading the quote…",
+   "src": "ui"
+  },
+  "ui.93666": {
+   "ar": "مقر فريق ديزل",
+   "en": "The Diziel team's base",
+   "src": "ui"
+  },
+  "ui.93667": {
+   "ar": "مقر فريق",
+   "en": "The team base",
+   "src": "ui"
+  },
+  "ui.93668": {
+   "ar": "44 موظف",
+   "en": "44 employees",
+   "src": "ui"
+  },
+  "ui.93669": {
+   "ar": "10 أدوار",
+   "en": "10 roles",
+   "src": "ui"
+  },
+  "ui.93670": {
+   "ar": "21 شغالين بتقارير",
+   "en": "21 working with reports",
+   "src": "ui"
+  },
+  "ui.93671": {
+   "ar": "آخر تحديث 2026-12-03 22:36",
+   "en": "Last updated 2026-12-03 22:36",
+   "src": "ui"
+  },
+  "ui.93672": {
+   "ar": "شخصية مولّدة بالذكاء الاصطناعي - صورة تعبيرية. الصور والأسماء مولّدة، ومش لأشخاص حقيقيين.",
+   "en": "An AI-generated persona — a representative image. The images and names are generated, and are not real people.",
+   "src": "ui"
+  },
+  "ui.93673": {
+   "ar": "دوّر بالاسم أو الدور أو الشغلانة",
+   "en": "Search by name, role or job",
+   "src": "ui"
+  },
+  "ui.93674": {
+   "ar": "اتركها فارغة إن لم ترغب في تغييرها",
+   "en": "Leave it empty if you do not want to change it",
+   "src": "ui"
+  },
+  "ui.93675": {
+   "ar": "مثال: حساب مراجعة، بيتصفّر كل أسبوع",
+   "en": "e.g. a review account, reset every week",
+   "src": "ui"
+  },
+  "ui.93676": {
+   "ar": "اضغط الزر حتى تتابع الشركة والعميل مكان الشاحنة",
+   "en": "Press the button so the company and the client can follow the truck's location",
+   "src": "ui"
+  },
+  "ui.93677": {
+   "ar": "في هذه الرحلة فقط",
+   "en": "On this trip only",
+   "src": "ui"
+  },
+  "ui.93678": {
+   "ar": "اترك هذه الصفحة مفتوحة والشاشة تعمل طوال الرحلة. وإن أغلقتها أو فتحت تطبيقًا آخر، تتوقف المشاركة حتى تعود إليها.",
+   "en": "Keep this page open and the screen on for the whole trip. If you close it or open another app, sharing stops until you come back.",
+   "src": "ui"
+  },
+  "ui.93679": {
+   "ar": "أنواع الشاحنات والمقطورات — ديزل",
+   "en": "Truck and trailer types — Diziel",
    "src": "ui"
   }
  }
