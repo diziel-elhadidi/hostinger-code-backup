@@ -494,6 +494,9 @@ function unitGuard(full, of0, q, bad) {
   if (!(qty > 1)) return;
   const near = (v, tot) => tot > 0 && v != null && v !== '' && Math.abs(+v - tot) <= tot * 0.02;
   const pr = of0 ? (+of0.price || 0) : 0;
+  // 2026-12-22: حارس إملائي مش بوابة فلوس — سعر عرض ناقص بيسكّت الحارس، فبنسجّل تحذير
+  // والتحويل بيمشي (الرمي هنا بيمنع تحويل عرض بلا سعر — حجب بلا يقين).
+  if (of0 && !(pr > 0)) { try { require('./procsafe').note('quote_unit_guard_skipped', null, { offer: of0.code || null, why: 'offer price missing' }); } catch (e) {} }
   if (near(full.c_rate, pr) || near(full.c_rate, pr * qty)) throw bad(`نولون العميل (${full.c_rate}) ده سعر النقلة/الطلب مش سعر الوحدة، والكمية ${K.round2(qty)}. اكتب سعر الوحدة (الإجمالي ÷ ${K.round2(qty)})، أو حدّد طريقة حساب بالوزن لو الحساب بالطن.`);
   const qp = q ? (+q.price || 0) : 0;
   if (near(full.s_rate, qp) || near(full.s_rate, qp * qty)) throw bad(`نولون المورد (${full.s_rate}) هذا سعر النقلة/العرض وليس سعر الوحدة، والكمية ${K.round2(qty)}. اكتب سعر الوحدة.`);
@@ -504,6 +507,7 @@ function unitGuard(full, of0, q, bad) {
 function priceGuard(full, of0, S, bad) {
   if (!of0 || M.RENT_CALCS.includes(full.calc || of0.calc)) return;
   const ref = +of0.price || 0, rate = +full.c_rate || 0;
+  if (!(ref > 0)) { try { require('./procsafe').note('quote_price_guard_skipped', null, { offer: of0.code || null, why: 'offer price missing' }); } catch (e) {} }
   if (!(ref > 0) || !(rate > 0) || K.curOf(full.c_cur || of0.currency) !== K.curOf(of0.currency)) return;
   const qty = !full.calc ? (K.N(full.qty_plan) > 0 ? K.N(full.qty_plan) : 1) : K.calcBasis(full) ? (+M.billableQty(full, S) || 1) : 1;
   const total = K.round2(rate * qty), shown = `سعر الوحدة ${rate} × الكمية ${K.round2(qty)} = ${total}، وسعر الشاحنة في العرض ${ref}`;

@@ -33,7 +33,15 @@ function applyOnCreate(code) {
     try { D.audit('system', 'oc_price_standard', 'operations', code, { contract: f.open_contract, why: 'no matching rate' }); } catch (e) {}
     return { priced_by: 'standard' };
   }
-  const price = Number(rate.price) || 0;
+  // 2026-12-22: كان Number(rate.price) || 0 => سعر عقد ناقص بيتكتب صفر على النقلة
+  // => تكلفة أقل من الحقيقة وربح وهمي. السعر الناقص = مفيش سعر صالح، مش صفر.
+  const _p = Number(rate.price);
+  if (!(_p > 0)) {
+    try { D.db.prepare("UPDATE operations SET priced_by='standard' WHERE code=?").run(code); D.bump(); } catch (e) {}
+    try { D.audit('system', 'oc_price_no_rate_price', 'operations', code, { contract: f.open_contract, unit: rate.unit || null, why: 'rate without price' }); } catch (e) {}
+    return { priced_by: 'standard', why: 'rate_without_price' };
+  }
+  const price = _p;
   const lump = rate.unit === 'trip';
   // 2026-12-19 (مراجعة أمنية — بند ٢٥): سعر العقد المفتوح كان بيتكتب على النقلة من غير ما يتأكد إن الطلب
   //   بتاع نفس عميل العقد، ومن غير وحدة (calc) لو السعر مش مقطوع — يعني السعر يتفسر غلط.
