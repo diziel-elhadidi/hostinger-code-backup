@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91337,
+   "ui": 91509,
    "enum": 1
   },
   "counts": {
-   "total": 16903,
+   "total": 17075,
    "error": 2082,
-   "ui": 14708,
+   "ui": 14880,
    "enum": 113
   }
  },
@@ -84754,6 +84754,866 @@
   "ui.91336": {
    "ar": "إجمالي المشاريع",
    "en": "Total projects",
+   "src": "ui"
+  },
+  "ui.91337": {
+   "ar": "متأخر عن موعده",
+   "en": "Overdue",
+   "src": "ui"
+  },
+  "ui.91338": {
+   "ar": "المتأخر بس",
+   "en": "Overdue only",
+   "src": "ui"
+  },
+  "ui.91339": {
+   "ar": "تعذر تحميل التقرير",
+   "en": "Could not load the report",
+   "src": "ui"
+  },
+  "ui.91340": {
+   "ar": "كود العميل (مثال: CL-001)",
+   "en": "Client code (for example: CL-001)",
+   "src": "ui"
+  },
+  "ui.91341": {
+   "ar": "كبير عملاء — التصنيف",
+   "en": "Key account — tier",
+   "src": "ui"
+  },
+  "ui.91342": {
+   "ar": "· أولوية الإسناد",
+   "en": "· Assignment priority",
+   "src": "ui"
+  },
+  "ui.91343": {
+   "ar": "مش كبير عملاء",
+   "en": "Not a key account",
+   "src": "ui"
+  },
+  "ui.91344": {
+   "ar": "في الموعد",
+   "en": "On time",
+   "src": "ui"
+  },
+  "ui.91345": {
+   "ar": "نسبة الالتزام",
+   "en": "On-time rate",
+   "src": "ui"
+  },
+  "ui.91346": {
+   "ar": "أيام السداد",
+   "en": "Payment days",
+   "src": "ui"
+  },
+  "ui.91347": {
+   "ar": "الإيراد (ج.م)",
+   "en": "Revenue (EGP)",
+   "src": "ui"
+  },
+  "ui.91348": {
+   "ar": "الالتزام بالمواعيد",
+   "en": "On-time performance",
+   "src": "ui"
+  },
+  "ui.91349": {
+   "ar": "التصنيفات المضبوطة",
+   "en": "Configured tiers",
+   "src": "ui"
+  },
+  "ui.91350": {
+   "ar": "مفيش تصنيفات مضبوطة — الشاشة هتفضل فاضية لحد ما التصنيفات تتظبط.",
+   "en": "No tiers are configured — the screen stays empty until tiers are set up.",
+   "src": "ui"
+  },
+  "ui.91351": {
+   "ar": "تقدر تضيف تصنيف من جدول key_tiers أو إعدادات key_accounts.tiers (المالك/الأدمن).",
+   "en": "You can add a tier from the key_tiers table or the key_accounts.tiers settings (owner/admin).",
+   "src": "ui"
+  },
+  "ui.91352": {
+   "ar": "أولوية إسناد عميل",
+   "en": "Client assignment priority",
+   "src": "ui"
+  },
+  "ui.91353": {
+   "ar": "أولوية الإسناد: كبار العملاء بياخدوا الأولوية في طابور الإسناد، و«999» يعني عميل عادي.",
+   "en": "Assignment priority: key accounts come first in the assignment queue, and 999 means an ordinary client.",
+   "src": "ui"
+  },
+  "ui.91354": {
+   "ar": "تقرير كبار العملاء",
+   "en": "Key accounts report",
+   "src": "ui"
+  },
+  "ui.91355": {
+   "ar": "تقرير للقراءة بس — مفيش أي إجراء مالي من الشاشة دي.",
+   "en": "A read-only report — no financial action is taken from this screen.",
+   "src": "ui"
+  },
+  "ui.91356": {
+   "ar": "تعذر تحميل المخزون",
+   "en": "Could not load the stock",
+   "src": "ui"
+  },
+  "ui.91357": {
+   "ar": "ابحث بالكود أو الاسم أو التصنيف أو الموقع",
+   "en": "Search by code, name, category or location",
+   "src": "ui"
+  },
+  "ui.91358": {
+   "ar": "كود الصنف (مثال: FLT-01)",
+   "en": "Item code (for example: FLT-01)",
+   "src": "ui"
+  },
+  "ui.91359": {
+   "ar": "اسم الصنف",
+   "en": "Item name",
+   "src": "ui"
+  },
+  "ui.91360": {
+   "ar": "الوحدة (قطعة/لتر…)",
+   "en": "Unit (piece/litre…)",
+   "src": "ui"
+  },
+  "ui.91361": {
+   "ar": "الموقع في المخزن",
+   "en": "Location in the store",
+   "src": "ui"
+  },
+  "ui.91362": {
+   "ar": "رقم العربية (اختياري)",
+   "en": "Truck number (optional)",
+   "src": "ui"
+  },
+  "ui.91363": {
+   "ar": "كود النقلة (اختياري)",
+   "en": "Trip code (optional)",
+   "src": "ui"
+  },
+  "ui.91364": {
+   "ar": "تكلفة الوحدة (اختياري)",
+   "en": "Unit cost (optional)",
+   "src": "ui"
+  },
+  "ui.91365": {
+   "ar": "مفيش حركات على الصنف ده.",
+   "en": "No movements on this item.",
+   "src": "ui"
+  },
+  "ui.91366": {
+   "ar": "آخر تكلفة",
+   "en": "Last cost",
+   "src": "ui"
+  },
+  "ui.91367": {
+   "ar": "+ صنف جديد",
+   "en": "+ New item",
+   "src": "ui"
+  },
+  "ui.91368": {
+   "ar": "في قايمة إعادة الطلب",
+   "en": "On the reorder list",
+   "src": "ui"
+  },
+  "ui.91369": {
+   "ar": "اللي تحت الحد بس",
+   "en": "Below the level only",
+   "src": "ui"
+  },
+  "ui.91370": {
+   "ar": "جاري تحميل السجل…",
+   "en": "Loading the log…",
+   "src": "ui"
+  },
+  "ui.91371": {
+   "ar": "كل الإجراءات",
+   "en": "All actions",
+   "src": "ui"
+  },
+  "ui.91372": {
+   "ar": "صاحب المستند",
+   "en": "Document owner",
+   "src": "ui"
+  },
+  "ui.91373": {
+   "ar": "المنصة",
+   "en": "Platform",
+   "src": "ui"
+  },
+  "ui.91374": {
+   "ar": "تعذر تحميل السجل",
+   "en": "Could not load the log",
+   "src": "ui"
+  },
+  "ui.91375": {
+   "ar": "تعذر تحميل شاشة الخصوصية",
+   "en": "Could not load the privacy screen",
+   "src": "ui"
+  },
+  "ui.91376": {
+   "ar": "ابحث بكود الطرف أو اسمه",
+   "en": "Search by party code or name",
+   "src": "ui"
+  },
+  "ui.91377": {
+   "ar": "سبب الكشف (٥ حروف على الأقل) — بيتسجل باسمك ووقته",
+   "en": "Reason for disclosure (at least 5 characters) — recorded with your name and the time",
+   "src": "ui"
+  },
+  "ui.91378": {
+   "ar": "كُشف — اتسجل في سجل الخصوصية",
+   "en": "Disclosed — logged in the privacy register",
+   "src": "ui"
+  },
+  "ui.91379": {
+   "ar": "البيانات الشخصية بتظهر مقنعة. الكشف الكامل بيتسجل باسمك ووقته وسببه، ومفيش كشف بدون سبب.",
+   "en": "Personal data is shown masked. A full disclosure is logged with your name, the time and the reason, and there is no disclosure without a reason.",
+   "src": "ui"
+  },
+  "ui.91380": {
+   "ar": "كشف وسجّل",
+   "en": "Disclose and log",
+   "src": "ui"
+  },
+  "ui.91381": {
+   "ar": "تليفون ٢",
+   "en": "Phone 2",
+   "src": "ui"
+  },
+  "ui.91382": {
+   "ar": "مفيش أطراف مطابقة للبحث.",
+   "en": "No parties match the search.",
+   "src": "ui"
+  },
+  "ui.91383": {
+   "ar": "تعذر البحث",
+   "en": "Could not search",
+   "src": "ui"
+  },
+  "ui.91384": {
+   "ar": "البيانات الشخصية بتظهر مقنعة، والكشف الكامل بيتسجل باسم المستخدم والسبب والوقت.",
+   "en": "Personal data is shown masked, and a full disclosure is logged with the user's name, reason and time.",
+   "src": "ui"
+  },
+  "ui.91385": {
+   "ar": "طرف مسجّل",
+   "en": "Registered party",
+   "src": "ui"
+  },
+  "ui.91386": {
+   "ar": "حساب برقم موبايل",
+   "en": "Account by mobile number",
+   "src": "ui"
+  },
+  "ui.91387": {
+   "ar": "عملية كشف مسجّلة",
+   "en": "Logged disclosure",
+   "src": "ui"
+  },
+  "ui.91388": {
+   "ar": "مسؤول الخصوصية",
+   "en": "Data protection officer",
+   "src": "ui"
+  },
+  "ui.91389": {
+   "ar": "مفيش حساب بدور «مسؤول الخصوصية» معيّن دلوقتي — المالك بس اللي بيشوف الشاشة.",
+   "en": "No account holds the data protection officer role right now — only the owner sees this screen.",
+   "src": "ui"
+  },
+  "ui.91390": {
+   "ar": "الحقول المقنعة:",
+   "en": "Masked fields:",
+   "src": "ui"
+  },
+  "ui.91391": {
+   "ar": "حقل (اسم، تليفون، إيميل، رقم قومي، عنوان، رقم ضريبي).",
+   "en": "Field (name, phone, email, national ID, address, tax number).",
+   "src": "ui"
+  },
+  "ui.91392": {
+   "ar": "بحث الأطراف",
+   "en": "Party search",
+   "src": "ui"
+  },
+  "ui.91393": {
+   "ar": "آخر عمليات الكشف",
+   "en": "Latest disclosures",
+   "src": "ui"
+  },
+  "ui.91394": {
+   "ar": "مفيش عمليات كشف لسه.",
+   "en": "No disclosures yet.",
+   "src": "ui"
+  },
+  "ui.91395": {
+   "ar": "الصلاحية: مسؤول الخصوصية أو المالك بس — مدير النظام نفسه ممنوع من الشاشة (السيرفر بيرد ٤٠٣).",
+   "en": "Access: the data protection officer or the owner only — even the system administrator is barred from this screen (the server returns 403).",
+   "src": "ui"
+  },
+  "ui.91396": {
+   "ar": "خزنة الأسرار للمالك فقط.",
+   "en": "The secrets vault is for the owner only.",
+   "src": "ui"
+  },
+  "ui.91397": {
+   "ar": "التسجيل مقفول",
+   "en": "Enrolment is closed",
+   "src": "ui"
+  },
+  "ui.91398": {
+   "ar": "على السيرفر شغل:",
+   "en": "On the server run:",
+   "src": "ui"
+  },
+  "ui.91399": {
+   "ar": "بعد كده ارجع للشاشة دي واضغط «تحديث». النافذة بتقفل لوحدها.",
+   "en": "Then come back to this screen and press Refresh. The window closes by itself.",
+   "src": "ui"
+  },
+  "ui.91400": {
+   "ar": "تسجيل أول مرة",
+   "en": "First-time enrolment",
+   "src": "ui"
+  },
+  "ui.91401": {
+   "ar": "الخزنة بتتقفل بتطبيق مصادقة (TOTP). سجّل مرة واحدة، وبعدها كل فتح محتاج كود من التطبيق.",
+   "en": "The vault is locked with an authenticator app (TOTP). Enrol once; after that every opening needs a code from the app.",
+   "src": "ui"
+  },
+  "ui.91402": {
+   "ar": "تعذر بدء التسجيل",
+   "en": "Could not start enrolment",
+   "src": "ui"
+  },
+  "ui.91403": {
+   "ar": "الكود المكوّن من ٦ أرقام",
+   "en": "The 6-digit code",
+   "src": "ui"
+  },
+  "ui.91404": {
+   "ar": "الكود غلط",
+   "en": "Wrong code",
+   "src": "ui"
+  },
+  "ui.91405": {
+   "ar": "الخزنة اتقفلت بتطبيقك ✔",
+   "en": "The vault is locked with your app ✔",
+   "src": "ui"
+  },
+  "ui.91406": {
+   "ar": "دي أكواد الاسترجاع — كل كود يشتغل مرة واحدة لو ضاع الموبايل. احفظها في مكان آمن دلوقتي: مش هتظهر تاني.",
+   "en": "These are the recovery codes — each works once if the phone is lost. Save them somewhere safe now: they will not be shown again.",
+   "src": "ui"
+  },
+  "ui.91407": {
+   "ar": "مفيش أكواد استرجاع في الرد — اطلب توليدها من داخل الخزنة.",
+   "en": "The response has no recovery codes — request them from inside the vault.",
+   "src": "ui"
+  },
+  "ui.91408": {
+   "ar": "افتح الخزنة",
+   "en": "Open the vault",
+   "src": "ui"
+  },
+  "ui.91409": {
+   "ar": "التسجيل اتقفل نهائيًا. إعادة الفتح بتحتاج نافذة من السيرفر (reset-vault-gate.js --open-enroll).",
+   "en": "Enrolment is permanently closed. Reopening it needs a window from the server (reset-vault-gate.js --open-enroll).",
+   "src": "ui"
+  },
+  "ui.91410": {
+   "ar": "تسجيل الخزنة",
+   "en": "Vault enrolment",
+   "src": "ui"
+  },
+  "ui.91411": {
+   "ar": "امسح الكود بتطبيق المصادقة (Google Authenticator أو أي تطبيق TOTP)، أو اكتب المفتاح بإيدك. بعدين اكتب الكود اللي ظهر في التطبيق.",
+   "en": "Scan the code with an authenticator app (Google Authenticator or any TOTP app), or type the key yourself. Then enter the code shown in the app.",
+   "src": "ui"
+  },
+  "ui.91412": {
+   "ar": "المفتاح اليدوي (Base32) — لو الماسح مش شغال.",
+   "en": "Manual key (Base32) — if the scanner does not work.",
+   "src": "ui"
+  },
+  "ui.91413": {
+   "ar": "تأكيد واقفل الخزنة",
+   "en": "Confirm and lock the vault",
+   "src": "ui"
+  },
+  "ui.91414": {
+   "ar": "الكود من تطبيق المصادقة",
+   "en": "Code from the authenticator app",
+   "src": "ui"
+  },
+  "ui.91415": {
+   "ar": "كود استرجاع (لو الموبايل ضاع)",
+   "en": "Recovery code (if the phone is lost)",
+   "src": "ui"
+  },
+  "ui.91416": {
+   "ar": "الخزنة مقفولة",
+   "en": "The vault is locked",
+   "src": "ui"
+  },
+  "ui.91417": {
+   "ar": "اكتب الكود اللي في تطبيق المصادقة عشان تفتح الخزنة. الجلسة ١٥ دقيقة، وبعدها تقفل لوحدها.",
+   "en": "Enter the code from the authenticator app to open the vault. The session lasts 15 minutes and then closes by itself.",
+   "src": "ui"
+  },
+  "ui.91418": {
+   "ar": "ضاع الموبايل؟ استخدم كود استرجاع",
+   "en": "Lost the phone? Use a recovery code",
+   "src": "ui"
+  },
+  "ui.91419": {
+   "ar": "فتح بكود استرجاع",
+   "en": "Open with a recovery code",
+   "src": "ui"
+  },
+  "ui.91420": {
+   "ar": "أكواد الاسترجاع المتبقية:",
+   "en": "Recovery codes left:",
+   "src": "ui"
+  },
+  "ui.91421": {
+   "ar": "· محاولات فاشلة في آخر ١٥ دقيقة:",
+   "en": "· Failed attempts in the last 15 minutes:",
+   "src": "ui"
+  },
+  "ui.91422": {
+   "ar": "القيمة الجديدة (٨ أحرف على الأقل)",
+   "en": "The new value (at least 8 characters)",
+   "src": "ui"
+  },
+  "ui.91423": {
+   "ar": "السبب (اختياري) — بيتسجل في سجل الخزنة",
+   "en": "Reason (optional) — recorded in the vault log",
+   "src": "ui"
+  },
+  "ui.91424": {
+   "ar": "القيمة مش هتترجع أبدًا من أي مسار في النظام. الكتابة بتتسجل باسمك في سجل الخزنة.",
+   "en": "The value is never returned by any path in the system. Writes are logged with your name in the vault log.",
+   "src": "ui"
+  },
+  "ui.91425": {
+   "ar": "حفظ القيمة",
+   "en": "Save the value",
+   "src": "ui"
+  },
+  "ui.91426": {
+   "ar": "مثال: eta_client_secret (حروف إنجليزي وأرقام ونقطة/شرطة)",
+   "en": "Example: eta_client_secret (Latin letters, digits, dot or dash)",
+   "src": "ui"
+  },
+  "ui.91427": {
+   "ar": "التسجيل بيحجز الاسم في الخزنة بس. القيمة بتتحفظ بعد كده من صف الجدول.",
+   "en": "Registering only reserves the name in the vault. The value is saved afterwards from the table row.",
+   "src": "ui"
+  },
+  "ui.91428": {
+   "ar": "أسرار مخزنة نص عادي (مش مشفرة):",
+   "en": "Secrets stored in plain text (not encrypted):",
+   "src": "ui"
+  },
+  "ui.91429": {
+   "ar": "أسرار من غير تصنيف:",
+   "en": "Unclassified secrets:",
+   "src": "ui"
+  },
+  "ui.91430": {
+   "ar": "السر",
+   "en": "Secret",
+   "src": "ui"
+  },
+  "ui.91431": {
+   "ar": "مفيش حركة على الخزنة لسه.",
+   "en": "No vault activity yet.",
+   "src": "ui"
+  },
+  "ui.91432": {
+   "ar": "+ مفتاح جديد",
+   "en": "+ New key",
+   "src": "ui"
+  },
+  "ui.91433": {
+   "ar": "اقفل الخزنة الآن",
+   "en": "Lock the vault now",
+   "src": "ui"
+  },
+  "ui.91434": {
+   "ar": "المفاتيح (",
+   "en": "Keys (",
+   "src": "ui"
+  },
+  "ui.91435": {
+   "ar": "التشفير",
+   "en": "Encryption",
+   "src": "ui"
+  },
+  "ui.91436": {
+   "ar": "مكان التخزين",
+   "en": "Storage location",
+   "src": "ui"
+  },
+  "ui.91437": {
+   "ar": "تعيين القيمة",
+   "en": "Set the value",
+   "src": "ui"
+  },
+  "ui.91438": {
+   "ar": "الخزنة فاضية — سجّل أول مفتاح.",
+   "en": "The vault is empty — register the first key.",
+   "src": "ui"
+  },
+  "ui.91439": {
+   "ar": "سجل الخزنة",
+   "en": "Vault log",
+   "src": "ui"
+  },
+  "ui.91440": {
+   "ar": "حسابات التحصيل — السقوف",
+   "en": "Collection accounts — caps",
+   "src": "ui"
+  },
+  "ui.91441": {
+   "ar": "السقف اليومي والشهري لكل حساب تحويل (بنكي · إنستاباي · فودافون كاش). الحساب اللي استهلاكه الشهري وصل السقف بيتخطاه النظام تلقائيًا عند اختيار الحساب.",
+   "en": "The daily and monthly cap for each transfer account (bank · InstaPay · Vodafone Cash). An account whose monthly usage has reached its cap is skipped automatically when the account is chosen.",
+   "src": "ui"
+  },
+  "ui.91442": {
+   "ar": "مفيش حسابات تحويل مسجلة لسه. ضيف حساب من شاشة إعدادات التحصيل.",
+   "en": "No transfer accounts are registered yet. Add one from the collection settings screen.",
+   "src": "ui"
+  },
+  "ui.91443": {
+   "ar": "السقف اليومي",
+   "en": "Daily cap",
+   "src": "ui"
+  },
+  "ui.91444": {
+   "ar": "السقف الشهري",
+   "en": "Monthly cap",
+   "src": "ui"
+  },
+  "ui.91445": {
+   "ar": "واصل السقف",
+   "en": "Cap reached",
+   "src": "ui"
+  },
+  "ui.91446": {
+   "ar": "متاح",
+   "en": "Available",
+   "src": "ui"
+  },
+  "ui.91447": {
+   "ar": "المستهلك اليوم",
+   "en": "Used today",
+   "src": "ui"
+  },
+  "ui.91448": {
+   "ar": "المستهلك الشهر",
+   "en": "Used this month",
+   "src": "ui"
+  },
+  "ui.91449": {
+   "ar": "تعذر تحميل الحسابات",
+   "en": "Could not load the accounts",
+   "src": "ui"
+  },
+  "ui.91450": {
+   "ar": "الصق صفوف CSV هنا — أو اختار ملف من تحت",
+   "en": "Paste CSV rows here — or choose a file below",
+   "src": "ui"
+  },
+  "ui.91451": {
+   "ar": "جاري الفحص…",
+   "en": "Checking…",
+   "src": "ui"
+  },
+  "ui.91452": {
+   "ar": "الصفوف:",
+   "en": "Rows:",
+   "src": "ui"
+  },
+  "ui.91453": {
+   "ar": "الصفوف اللي فيها خطأ مش هتتحفظ، والباقي بيتحفظ عادي.",
+   "en": "Rows with errors are not saved; the rest are saved normally.",
+   "src": "ui"
+  },
+  "ui.91454": {
+   "ar": "نزل القالب (CSV)",
+   "en": "Download the template (CSV)",
+   "src": "ui"
+  },
+  "ui.91455": {
+   "ar": "درجة",
+   "en": "Grade",
+   "src": "ui"
+  },
+  "ui.91456": {
+   "ar": "الدرجات:",
+   "en": "Grades:",
+   "src": "ui"
+  },
+  "ui.91457": {
+   "ar": "تذكيرات مستحقة (لسه ماتبعتتش)",
+   "en": "Due reminders (not sent yet)",
+   "src": "ui"
+  },
+  "ui.91458": {
+   "ar": "الجانبين",
+   "en": "Both sides",
+   "src": "ui"
+  },
+  "ui.91459": {
+   "ar": "بيانات غير كافية",
+   "en": "Insufficient data",
+   "src": "ui"
+  },
+  "ui.91460": {
+   "ar": "حد التنبيه %",
+   "en": "Alert threshold %",
+   "src": "ui"
+  },
+  "ui.91461": {
+   "ar": "المقاس 315/80R22.5",
+   "en": "Size 315/80R22.5",
+   "src": "ui"
+  },
+  "ui.91462": {
+   "ar": "الموقع (أمامي يمين…)",
+   "en": "Position (front right…)",
+   "src": "ui"
+  },
+  "ui.91463": {
+   "ar": "العمر المتوقع (كم)",
+   "en": "Expected life (km)",
+   "src": "ui"
+  },
+  "ui.91464": {
+   "ar": "تركيب",
+   "en": "Fitting",
+   "src": "ui"
+  },
+  "ui.91465": {
+   "ar": "السبب (تلف / انتهاء عمر / تبديل)",
+   "en": "Reason (damage / end of life / rotation)",
+   "src": "ui"
+  },
+  "ui.91466": {
+   "ar": "خلع إطار",
+   "en": "Remove a tyre",
+   "src": "ui"
+  },
+  "ui.91467": {
+   "ar": "خلع",
+   "en": "Remove",
+   "src": "ui"
+  },
+  "ui.91468": {
+   "ar": "العداد الحالي",
+   "en": "Current odometer",
+   "src": "ui"
+  },
+  "ui.91469": {
+   "ar": "العداد الحالي بيتاخد من آخر قراءة عدّاد في تعبئات السولار لنفس العربية. مفيش قراءة = مفيش حساب عمر، والنظام بيقول كده بدل ما يخمّن.",
+   "en": "The current odometer comes from the last odometer reading in that truck's fuel fills. No reading means no life calculation, and the system says so instead of guessing.",
+   "src": "ui"
+  },
+  "ui.91470": {
+   "ar": "السعر (إلزامي)",
+   "en": "Price (required)",
+   "src": "ui"
+  },
+  "ui.91471": {
+   "ar": "الدورة (شهري/سنوي)",
+   "en": "Billing cycle (monthly/yearly)",
+   "src": "ui"
+  },
+  "ui.91472": {
+   "ar": "التقارير المشمولة، مفصولة بفاصلة",
+   "en": "Included reports, comma-separated",
+   "src": "ui"
+  },
+  "ui.91473": {
+   "ar": "التقارير المشمولة:",
+   "en": "Included reports:",
+   "src": "ui"
+  },
+  "ui.91474": {
+   "ar": "الباقة",
+   "en": "Plan",
+   "src": "ui"
+  },
+  "ui.91475": {
+   "ar": "امسح/اكتب كود البالتة PLT-…",
+   "en": "Scan or type the pallet code PLT-…",
+   "src": "ui"
+  },
+  "ui.91476": {
+   "ar": "النوع (خشب/بلاستيك)",
+   "en": "Type (wood/plastic)",
+   "src": "ui"
+  },
+  "ui.91477": {
+   "ar": "خروج بالتة",
+   "en": "Pallet out",
+   "src": "ui"
+  },
+  "ui.91478": {
+   "ar": "الحالة عند الرجوع (سليمة/مكسورة)",
+   "en": "Condition on return (sound/broken)",
+   "src": "ui"
+  },
+  "ui.91479": {
+   "ar": "رجوع بالتة",
+   "en": "Pallet back",
+   "src": "ui"
+  },
+  "ui.91480": {
+   "ar": "بالتات:",
+   "en": "Pallets:",
+   "src": "ui"
+  },
+  "ui.91481": {
+   "ar": "رصيد العملاء",
+   "en": "Client balance",
+   "src": "ui"
+  },
+  "ui.91482": {
+   "ar": "تعذر الحصول على موقعك.",
+   "en": "Could not get your location.",
+   "src": "ui"
+  },
+  "ui.91483": {
+   "ar": "كانبان العجز",
+   "en": "Shortage kanban",
+   "src": "ui"
+  },
+  "ui.91484": {
+   "ar": "كانبان المشاريع",
+   "en": "Projects kanban",
+   "src": "ui"
+  },
+  "ui.91485": {
+   "ar": "جميع النقلات لديها عربة وسائق وبوليصة — لا توجد خطوة ناقصة.",
+   "en": "Every trip has a vehicle, a driver and a waybill — no step is missing.",
+   "src": "ui"
+  },
+  "ui.91486": {
+   "ar": "اتوقفت العملية",
+   "en": "The operation was stopped",
+   "src": "ui"
+  },
+  "ui.91487": {
+   "ar": "مفيش مطالبة",
+   "en": "No claim",
+   "src": "ui"
+  },
+  "ui.91488": {
+   "ar": "مفيش مهمة من غير قسم",
+   "en": "A task needs a department",
+   "src": "ui"
+  },
+  "ui.91489": {
+   "ar": "اكتب مبلغ أكبر من صفر",
+   "en": "Enter an amount greater than zero",
+   "src": "ui"
+  },
+  "ui.91490": {
+   "ar": "تعذر فتح الطباعة",
+   "en": "Could not open printing",
+   "src": "ui"
+  },
+  "ui.91491": {
+   "ar": "سبب الاعتراض لازم 10 حروف على الأقل",
+   "en": "The objection reason needs at least 10 characters",
+   "src": "ui"
+  },
+  "ui.91492": {
+   "ar": "اختار طريقة الدفع الأول",
+   "en": "Choose the payment method first",
+   "src": "ui"
+  },
+  "ui.91493": {
+   "ar": "السعر الاسترشادي يظهر بعد ما تحدد مكان التحميل والتسليم وتكتب الحمولة.",
+   "en": "The indicative price appears once you set the loading and delivery places and enter the load.",
+   "src": "ui"
+  },
+  "ui.91494": {
+   "ar": "السعر يظهر بعد المراجعة.",
+   "en": "The price appears after review.",
+   "src": "ui"
+  },
+  "ui.91495": {
+   "ar": "المسافة تظهر بعد ما تحدد التحميل والتسليم.",
+   "en": "The distance appears once you set loading and delivery.",
+   "src": "ui"
+  },
+  "ui.91496": {
+   "ar": "المصروفات:",
+   "en": "Expenses:",
+   "src": "ui"
+  },
+  "ui.91497": {
+   "ar": "بنحسب المسافة…",
+   "en": "Calculating the distance…",
+   "src": "ui"
+  },
+  "ui.91498": {
+   "ar": "تاريخ التحميل لازم يكون يوم/شهر/سنة صحيح، مثال: 25/12/2026",
+   "en": "The loading date must be a valid day/month/year, for example 25/12/2026",
+   "src": "ui"
+  },
+  "ui.91499": {
+   "ar": "مش مسجل — تقدر تسجله بعدين",
+   "en": "Not recorded — you can record it later",
+   "src": "ui"
+  },
+  "ui.91500": {
+   "ar": "بيرفع المستند",
+   "en": "Uploading the document",
+   "src": "ui"
+  },
+  "ui.91501": {
+   "ar": "اكتب رقم موبايل المالك كامل",
+   "en": "Enter the owner's full mobile number",
+   "src": "ui"
+  },
+  "ui.91502": {
+   "ar": "جاري الحساب…",
+   "en": "Calculating…",
+   "src": "ui"
+  },
+  "ui.91503": {
+   "ar": "اختار الحساب الأول",
+   "en": "Choose the account first",
+   "src": "ui"
+  },
+  "ui.91504": {
+   "ar": "اكتب بند واحد على الأقل بصيغة: العنوان | النص",
+   "en": "Enter at least one item as: title | text",
+   "src": "ui"
+  },
+  "ui.91505": {
+   "ar": "ارفع الصورة منين؟",
+   "en": "Where do you want to upload the image from?",
+   "src": "ui"
+  },
+  "ui.91506": {
+   "ar": "اكتب كود العميل الأول.",
+   "en": "Enter the client code first.",
+   "src": "ui"
+  },
+  "ui.91507": {
+   "ar": "جاري البحث…",
+   "en": "Searching…",
+   "src": "ui"
+  },
+  "ui.91508": {
+   "ar": "فضل معاك",
+   "en": "Left with you",
    "src": "ui"
   }
  }
