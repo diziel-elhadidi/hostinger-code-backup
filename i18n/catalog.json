@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95594,
+   "ui": 95638,
    "enum": 1
   },
   "counts": {
@@ -106085,6 +106085,226 @@
   "ui.95593": {
    "ar": "مسؤول التقارير",
    "en": "The reports officer",
+   "src": "ui"
+  },
+  "ui.95594": {
+   "ar": "مساعدة المكتب",
+   "en": "Office assistance",
+   "src": "ui"
+  },
+  "ui.95595": {
+   "ar": "مديرة أمن المعلومات",
+   "en": "The information security manager",
+   "src": "ui"
+  },
+  "ui.95596": {
+   "ar": "الربط فشل",
+   "en": "The linking failed",
+   "src": "ui"
+  },
+  "ui.95597": {
+   "ar": "هذا اللينك غير مقروء، الصق لينك المكان من خرائط جوجل",
+   "en": "This link is not readable, paste the place link from Google Maps",
+   "src": "ui"
+  },
+  "ui.95598": {
+   "ar": "محرك التوجيه لا يرجع مسافة طريق للنقطتين الآن. سجّل المسافة يدويًا — لن تُحسب بالخط المستقيم.",
+   "en": "The routing engine does not return a road distance for the two points right now. Record the distance manually — it will not be calculated as a straight line.",
+   "src": "ui"
+  },
+  "ui.95599": {
+   "ar": "وصف العنوان بالعربي إلزامي — الإحداثيات وحدها لا تكفي. اكتب علامة واضحة تُوصل إلى المكان.",
+   "en": "The address description in Arabic is mandatory — the coordinates alone are not enough. Write a clear landmark that leads to the place.",
+   "src": "ui"
+  },
+  "ui.95600": {
+   "ar": "هذا المكان مسجل بالفعل (${same.code}) بنفس الاسم والنقطة. عدّله بدلًا من إضافته مرة أخرى.",
+   "en": "This place is already registered (${same.code}) with the same name and point. Edit it instead of adding it again.",
+   "src": "ui"
+  },
+  "ui.95601": {
+   "ar": "المقر والفرع يجب أن يكون لهما إحداثيات ليظهرا على الخريطة",
+   "en": "The headquarters and the branch must have coordinates to appear on the map",
+   "src": "ui"
+  },
+  "ui.95602": {
+   "ar": "غير مسجل في الأماكن",
+   "en": "not registered in the places",
+   "src": "ui"
+  },
+  "ui.95603": {
+   "ar": "المكان ${code} غير مسجل في الأماكن",
+   "en": "The place ${code} is not registered in the places",
+   "src": "ui"
+  },
+  "ui.95604": {
+   "ar": "مستند منتهي في ${p.name || code}: ${exp.map(d => d.kind + (d.number ? ' ' + d.number : '')).join('، ')}",
+   "en": "An expired document in ${p.name || code}: ${exp.map(d => d.kind + (d.number ? ' ' + d.number : '')).join(', ')}",
+   "src": "ui"
+  },
+  "ui.95605": {
+   "ar": "مستند قرب ينتهي في ${p.name || code}: ${soon.map(d => d.kind + ' (' + d.days + ' يوم)').join('، ')}",
+   "en": "A document close to expiring in ${p.name || code}: ${soon.map(d => d.kind + ' (' + d.days + ' days)').join(', ')}",
+   "src": "ui"
+  },
+  "ui.95606": {
+   "ar": "${p.name || code} مفيهوش أي مستندات مسجلة (تصاريح دخول/تفويض/سلامة)",
+   "en": "${p.name || code} has no recorded documents (entry permits/authorisation/safety)",
+   "src": "ui"
+  },
+  "ui.95607": {
+   "ar": "الشاحنة ${truck ? truck.head_plate || truck.code : op.truck} من غير مقطورة",
+   "en": "The truck ${truck ? truck.head_plate || truck.code : op.truck} with no trailer",
+   "src": "ui"
+  },
+  "ui.95608": {
+   "ar": "الشحنة من غير سائق",
+   "en": "The shipment with no driver",
+   "src": "ui"
+  },
+  "ui.95609": {
+   "ar": "رخصة ${require('./notifytext').cleanName(d.name || '') || 'السائق'} منتهية (${dayOf(d.license_exp)})",
+   "en": "The licence of ${require('./notifytext').cleanName(d.name || '') || 'the driver'} is expired (${dayOf(d.license_exp)})",
+   "src": "ui"
+  },
+  "ui.95610": {
+   "ar": "${require('./notifytext').cleanName(d.name || '') || 'السائق'} من غير تاريخ انتهاء رخصة",
+   "en": "${require('./notifytext').cleanName(d.name || '') || 'the driver'} with no licence expiry date",
+   "src": "ui"
+  },
+  "ui.95611": {
+   "ar": "بنود المرحلة المفتوحة",
+   "en": "The open stage items",
+   "src": "ui"
+  },
+  "ui.95612": {
+   "ar": "بنود مقفولة ليها دليل مرفوع",
+   "en": "Closed items with an uploaded proof",
+   "src": "ui"
+  },
+  "ui.95613": {
+   "ar": "عيوب عالية مفتوحة",
+   "en": "Open high defects",
+   "src": "ui"
+  },
+  "ui.95614": {
+   "ar": "رحلات/يوم (آخر ٣٠ يوم)",
+   "en": "Trips/day (the last 30 days)",
+   "src": "ui"
+  },
+  "ui.95615": {
+   "ar": "فعل غير معروف",
+   "en": "An unknown action",
+   "src": "ui"
+  },
+  "ui.95616": {
+   "ar": "المراجعة والاعتماد للإدارة التنفيذية فقط",
+   "en": "The review and approval are for the executive management only",
+   "src": "ui"
+  },
+  "ui.95617": {
+   "ar": "الدليل مطلوب: لينك أو ملاحظة",
+   "en": "The proof is required: a link or a note",
+   "src": "ui"
+  },
+  "ui.95618": {
+   "ar": "المراجعة لازم تتكتب: الدليل اتراجع إزاي",
+   "en": "The review must be written: how the proof was reviewed",
+   "src": "ui"
+  },
+  "ui.95619": {
+   "ar": "لا أوزان في الطلب",
+   "en": "No weights in the request",
+   "src": "ui"
+  },
+  "ui.95620": {
+   "ar": "تعذر تسجيل الاستثناء",
+   "en": "The exception could not be recorded",
+   "src": "ui"
+  },
+  "ui.95621": {
+   "ar": "تعذر توليد الكود",
+   "en": "The code could not be generated",
+   "src": "ui"
+  },
+  "ui.95622": {
+   "ar": "تعذر تسجيل الإثبات البديل",
+   "en": "The alternative proof could not be recorded",
+   "src": "ui"
+  },
+  "ui.95623": {
+   "ar": "بعد تاريخ",
+   "en": "After the date",
+   "src": "ui"
+  },
+  "ui.95624": {
+   "ar": ": لا قفل مالي بدون إثبات تسليم (صورة، أو توقيع العميل، أو كود ٤ أرقام). لا استثناء من هذه القاعدة.",
+   "en": ": no financial lock without a proof of delivery (a photo, or the customer's signature, or a 4-digit code). No exception to this rule.",
+   "src": "ui"
+  },
+  "ui.95625": {
+   "ar": "ولا إثبات تسليم عليها. القفل يحتاج قرارًا مكتوبًا من المالك على هذه النقلة (شاشة استثناءات إثبات التسليم).",
+   "en": "and no proof of delivery on it. The lock needs a written decision from the owner on this trip (the proof of delivery exceptions screen).",
+   "src": "ui"
+  },
+  "ui.95626": {
+   "ar": "اقرأ الكود للعميل على التليفون — الكود لا يظهر للسائق في أي شاشة.",
+   "en": "Read the code to the customer on the phone — the code does not appear to the driver on any screen.",
+   "src": "ui"
+  },
+  "ui.95627": {
+   "ar": "التقرير مش جاهز —",
+   "en": "The report is not ready —",
+   "src": "ui"
+  },
+  "ui.95628": {
+   "ar": "تأكيد العميل ناقص — التقرير يتصدر باستثناء مكتوب: ابعت exception_reason (١٠ أحرف على الأقل) أو سجّل تأكيد العميل الأول",
+   "en": "The customer's confirmation is missing — the report is issued with a written exception: send exception_reason (at least 10 letters) or record the customer's confirmation first",
+   "src": "ui"
+  },
+  "ui.95629": {
+   "ar": "سبب الاستثناء لازم يتكتب بالحرف (١٠ أحرف على الأقل)",
+   "en": "The exception reason must be written in words (at least 10 letters)",
+   "src": "ui"
+  },
+  "ui.95630": {
+   "ar": "stops يجب أن تكون مصفوفة نقاط. أرسلها كـJSON array مثل [{\"type\":\"load\",\"place\":\"المخزن\"}].",
+   "en": "stops must be an array of points. Send it as a JSON array like [{\"type\":\"load\",\"place\":\"the warehouse\"}].",
+   "src": "ui"
+  },
+  "ui.95631": {
+   "ar": "stops يجب أن تكون مصفوفة نقاط مرتّبة. أرسلها كـJSON array من الكائنات.",
+   "en": "stops must be an ordered array of points. Send it as a JSON array of objects.",
+   "src": "ui"
+  },
+  "ui.95632": {
+   "ar": ". قلّل النقاط لـ12، أو قسّم الرحلة على أكتر من طلب.",
+   "en": ". Reduce the points to 12, or split the trip over more than one request.",
+   "src": "ui"
+  },
+  "ui.95633": {
+   "ar": "غير صالحة. كل نقطة لازم تكون أوبجكت فيه type و place.",
+   "en": "is not valid. Every point must be an object with type and place.",
+   "src": "ui"
+  },
+  "ui.95634": {
+   "ar": "يجب أن يكون load (تحميل) أو unload (تسليم). عدّلها وأرسل الطلب مرة أخرى.",
+   "en": "It must be load (loading) or unload (delivery). Edit it and send the request again.",
+   "src": "ui"
+  },
+  "ui.95635": {
+   "ar": ": اكتب المكان في الحقل place، وبعدها أرسل مرة أخرى.",
+   "en": ": type the place in the place field, and then send again.",
+   "src": "ui"
+  },
+  "ui.95636": {
+   "ar": ": التاريخ يجب أن يكون YYYY-MM-DD مثل 2026-12-16 — عدّله وأرسل مرة أخرى.",
+   "en": ": the date must be YYYY-MM-DD like 2026-12-16 — edit it and send again.",
+   "src": "ui"
+  },
+  "ui.95637": {
+   "ar": "البوليصة: القيم المقبولة",
+   "en": "The waybill: the accepted values",
    "src": "ui"
   }
  }
