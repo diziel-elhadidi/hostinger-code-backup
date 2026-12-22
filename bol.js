@@ -119,7 +119,7 @@ function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallR
       db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
         .run(now(), username || 'system', 'bol_issue_blocked', 'bols', opCode,
           JSON.stringify({ reasons: _badRoute, mode: gateMode(), is_test: !!isTest, skipped: !!isTest, source: 'issue' }), null);
-    } catch (e) {}
+    } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'bol.js:118' }); }
     if (!isTest) { const _e = new Error('BOL_ROUTE_MISSING'); _e.status = 400; throw _e; }
   }
   try { const _S = D.getSettings() || {}; snapshot = Object.assign({}, snapshot, { terms_version: _S.terms_version || '', terms_version_date: _S.terms_version_date || '' }); } catch (e) {}   // 2026-12-11: إصدار الشروط يتسجل مع البوليصة
@@ -1240,13 +1240,13 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const _stallStage = String((b && b.stall_stage) || '').trim();
     const _stallReason = String((b && b.reason) || '').trim();
     const _manualOk = !!(_stallStage && _stallReason.length >= 10);   // v4: الإصدار اليدوي لما النقلة واقفة — بمرحلة وسبب مسجلين
-    if (reasons.length && gateMode() === 'block' && !_manualOk && !(superOk && why.length >= 5)) { try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, 'bol_issue_blocked', 'bols', opCode, JSON.stringify({ reasons: reasons, mode: gateMode(), is_test: !!isTest, skipped: false, source: 'route' }), null); } catch (e) {} }
+    if (reasons.length && gateMode() === 'block' && !_manualOk && !(superOk && why.length >= 5)) { try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, 'bol_issue_blocked', 'bols', opCode, JSON.stringify({ reasons: reasons, mode: gateMode(), is_test: !!isTest, skipped: false, source: 'route' }), null); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'bol.js:1243' }); } }
     if (reasons.length && gateMode() === 'block' && !_manualOk && !(superOk && why.length >= 5)) return send(res, 400, { error: 'PRINT_GATE', warnings: snap.warnings || [], stall_required: true, stall_stages: BOL_STALL_STAGES, reasons, conditions: gateConditions(snap, _gopts), op_code: opCode, truck: trip.truck || null, can_override: superOk, can_fix: true, hint: superOk ? 'السوبر أدمن يستطيع التجاوز بكتابة سبب (٥ أحرف على الأقل) في bol_override' : 'تجاوز الشروط للسوبر أدمن بس' }), true;   // bol-issue-flow: الشاشة بتبني منها قايمة تحقق
     let row;
     try { row = issue({ opCode, woCode: trip.wo_code, snapshot: snap, isTest, issueMode: _manualOk ? 'manual_stalled' : 'auto', stallStage: _stallStage || null, stallReason: _stallReason || null }, u.username); }
     catch (e) { if (e.message === 'BOL_EXISTS') return send(res, 409, { error: 'BOL_EXISTS', bol_no: e.bol && e.bol.bol_no }), true; throw e; }
     try { require('./public-api').emit('bol.issued', { client: trip.client, supplier: trip.supplier }, { bol_no: row.bol_no, seal_no: row.seal_no, op_code: opCode, version: row.version, issued_at: row.issued_at }); } catch {}   // API v1: إشعار بوليصة جديدة للـwebhooks
-    try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, _manualOk ? 'bol_issue_manual_stalled' : ((gateMode() === 'warn' && reasons.length) ? 'bol_issue_warn' : (reasons.length ? 'bol_issue_override' : 'bol_issue')), 'bols', row.bol_no, JSON.stringify({ op_code: opCode, is_test: isTest, mode: gateMode(), stall_stage: _stallStage || null, stall_reason: _stallReason || null, manual_by: _manualOk ? u.username : null, manual_at: _manualOk ? now() : null, waived: reasons.length ? reasons : null, override_by: reasons.length ? u.username : null, override_reason: reasons.length ? why.slice(0, 300) : null, override_at: reasons.length ? now() : null }), 'ui'); } catch {}
+    try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, _manualOk ? 'bol_issue_manual_stalled' : ((gateMode() === 'warn' && reasons.length) ? 'bol_issue_warn' : (reasons.length ? 'bol_issue_override' : 'bol_issue')), 'bols', row.bol_no, JSON.stringify({ op_code: opCode, is_test: isTest, mode: gateMode(), stall_stage: _stallStage || null, stall_reason: _stallReason || null, manual_by: _manualOk ? u.username : null, manual_at: _manualOk ? now() : null, waived: reasons.length ? reasons : null, override_by: reasons.length ? u.username : null, override_reason: reasons.length ? why.slice(0, 300) : null, override_at: reasons.length ? now() : null }), 'ui'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'bol.js:1249' }); }
     return send(res, 200, { bol_no: row.bol_no, version: row.version, is_test: isTest, waived: reasons, mode: gateMode(), missing: reasons, warnings: snap.warnings || [] }), true;
   }
   if (p[1] === 'gate' && !p[2] && method === 'GET') {   // 2026-12-14 (طلب محمد عبر main): فحص بوابة الإصدار لنقلة — قراءة بس
@@ -1273,7 +1273,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const b = await readBody(req); const approved = b && b.approved !== false;
     const rec = { approved: approved, by: u.username, at: now(), note: String((b && b.note) || '').slice(0, 300) };
     db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run('bol_terms_review', JSON.stringify(rec));
-    try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, approved ? 'bol_terms_approved' : 'bol_terms_unapproved', 'settings', 'bol_terms_review', JSON.stringify(rec), null); } catch (e) {}
+    try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, approved ? 'bol_terms_approved' : 'bol_terms_unapproved', 'settings', 'bol_terms_review', JSON.stringify(rec), null); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'bol.js:1276' }); }
     try { require('./db').bump(); } catch (e) {}
     send(res, 200, rec); return true;
   }
@@ -1290,7 +1290,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     let _trip = _tr2; try { const _cr2 = require('./compute').computeAll().maps.ops.get(_row.op_code); if (_cr2) _trip = Object.assign({}, _tr2, _cr2); } catch (e) {}
     const _snap = buildSnapshot(_trip, {});
     const _out = bumpVersion(_row.id, { snapshot: _snap, changeNote: _note }, u.username);
-    try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, 'bol_bump', 'bols', _row.bol_no, JSON.stringify({ version: _out.version, note: _note }), 'ui'); } catch (e) {}
+    try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, 'bol_bump', 'bols', _row.bol_no, JSON.stringify({ version: _out.version, note: _note }), 'ui'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'bol.js:1293' }); }
     return send(res, 200, { bol_no: _out.bol_no, version: _out.version }), true;
   }
   if (method === 'POST' && p[1] && p[2] === 'sign') {   // قرار محمد 2026-12-12: توقيع المندوب (وأي دور) حركة اختيارية جوه التطبيق — بتتسجل في أي وقت بعد الإصدار، ومش بوابة على الإصدار ولا على الطباعة
@@ -1307,7 +1307,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     let upd;
     try { upd = sign(row.id, { role, signerName, method }, u.username); }
     catch (e) { if (e.message === 'BAD_ROLE') throw new HttpErr(400, 'الدور غلط — المسموح: شاحن، سائق، مستلم، مندوب'); throw e; }
-    try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, 'bol_signed', 'bols', row.bol_no, JSON.stringify({ role, signerName, method }), null); } catch (e) {}
+    try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, 'bol_signed', 'bols', row.bol_no, JSON.stringify({ role, signerName, method }), null); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'bol.js:1310' }); }
     try { require('./db').bump(); } catch (e) {}
     send(res, 200, { bol_no: row.bol_no, role, signerName, status: row.status, version: row.version, signatures: (upd.signatures || []).filter(x => x.version === row.version).map(x => ({ role: x.role, name: x.signer_name, at: x.signed_at, method: x.method, by: x.signed_by || null })) });
     return true;
@@ -1325,7 +1325,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const _gr = gateReasons(row.snapshot, Object.assign({}, _gopts, { reprint: true }));   // إعادة طباعة بوليصة موجودة متتقفلش ببوابة القيمة المعلنة
     const _isPrev = /[?&]preview=1/.test(String((req && req.url) || ''));   // المعاينة داخل الكونسول بتفضل 200 HTML
     if (_gr.length && gateMode() === 'block' && !_isPrev) {   // bol-print-409 (بند ٦١): الطباعة المقفولة ترجع 409 بكود خطأ لا 200
-      try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), (u && u.username) || 'anon', 'bol_print_blocked', 'bols', row.bol_no, JSON.stringify({ reasons: _gr, gate: 'block' }), null); } catch (e) {}
+      try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), (u && u.username) || 'anon', 'bol_print_blocked', 'bols', row.bol_no, JSON.stringify({ reasons: _gr, gate: 'block' }), null); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'bol.js:1328' }); }
       send(res, 409, { error: 'الطباعة مقفولة', code: 'PRINT_GATE', reason: _gr.join('، '), reasons: _gr, bol_no: row.bol_no });
       return true;
     }
@@ -1340,7 +1340,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
         db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
           .run(now(), (u && u.username) || 'anon', 'bol_printed', 'bols', row.bol_no,
             JSON.stringify({ op_code: row.op_code, version: row.version, copy: copy, preview: _isPrev, source: 'print', gate: 'open' }), null);
-      } catch (e) {}
+      } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'bol.js:1339' }); }
     }
     const _h = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' };
     if (_gr.length) { _h['X-BOL-Print-Gate'] = 'closed'; _h['X-BOL-Print-Reasons'] = String(_gr.length); _h['Warning'] = '199 diziel "print gate closed"'; }
@@ -1389,7 +1389,7 @@ function expireBols() {   // البوليصة المنتهية تتحول مسو
       db.prepare("UPDATE bols SET status='draft' WHERE id=?").run(b.id);
       db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), 'النظام (تلقائي)', 'bol_expired_to_draft', 'bols', b.bol_no, JSON.stringify({ valid_until: b.valid_until, at: now() }), 'auto');
       n++;
-    } catch (e) {}
+    } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'bol.js:1388' }); }
   }
   if (n) { try { require('./db').bump(); } catch (e) {} }
   return n;
@@ -1433,7 +1433,7 @@ function autoIssue(opCode, opts) {
     const gopts = { lawyer_draft: !tr.approved, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(snap, trip.code) };
     const reasons = gateReasons(snap, gopts);
     const mode = gateMode();
-    if (reasons.length && mode === 'block') { try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), opts.username || 'النظام (تلقائي)', 'bol_issue_blocked', 'bols', trip.code, JSON.stringify({ reasons: reasons, mode: mode, is_test: !!trip.is_test, skipped: false, source: 'autoIssue' }), null); } catch (e) {} return { issued: false, why: 'GATE', mode: mode, reasons: reasons, conditions: gateConditions(snap, gopts) }; }
+    if (reasons.length && mode === 'block') { try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), opts.username || 'النظام (تلقائي)', 'bol_issue_blocked', 'bols', trip.code, JSON.stringify({ reasons: reasons, mode: mode, is_test: !!trip.is_test, skipped: false, source: 'autoIssue' }), null); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'bol.js:1436' }); } return { issued: false, why: 'GATE', mode: mode, reasons: reasons, conditions: gateConditions(snap, gopts) }; }
     const isTest = require('./db').isTestVal(trip.is_test) || !!process.env.DZOPS_TOKEN;
     const who = opts.username || 'النظام (تلقائي)';
     const source = opts.source === 'auto-backfill' ? 'auto-backfill' : 'auto';
