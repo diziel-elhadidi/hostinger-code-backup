@@ -157,7 +157,15 @@ function moveReadyOf(code, o) {
   const op = o || D.db.prepare('SELECT code, truck, driver, client_ok, status, created_at FROM operations WHERE code=?' + D.noTest('operations')).get(String(code || ''));
   if (!op) return null;
   let acc = null; try { acc = require('./opsaccept').stateOf(op); } catch (e) { acc = null; }
-  let dep = null; try { dep = require('./paygate').checkMove(op.code, require('./compute').computeAll()); } catch (e) { dep = null; }
+  // PAY-GATE-FAIL-CLOSED (٢٢ ديسمبر ٢٠٢٦، أمر main): الفحص اللي وقع = مش جاهز، مش «مفيش ديبوزيت».
+  //   قبل كده الـcatch كان بيرجّع null، وreadiness بتسقط شرط الديبوزيت خالص → can_move=true،
+  //   فزر «تحرك» يبان جاهز للسواق والمكتب والحساب واقع. دلوقت بنبعت شرطًا فاشلًا بسببه الظاهر.
+  let dep = null;
+  try { dep = require('./paygate').checkMove(op.code, require('./compute').computeAll()); }
+  catch (e) {
+    let _m = 'block'; try { _m = require('./paygate').moveMode(); } catch (e2) { _m = 'block'; }
+    dep = { ok: false, mode: _m, error: 'تعذّر فحص الدفع — بوابة التحرك مقفولة لحد ما الحساب يرجع', required: null, collected: null, missing: null, cur: null };
+  }
   let today = null; try { today = require('./dzday').today(); } catch (e) { today = null; }
   return require('./movegate').readiness({ stage_no: stageNoOf(op), has_truck: !!op.truck, has_driver: !!op.driver, client_ok: op.client_ok, accept_state: acc, deposit: dep, today: today });
 }
