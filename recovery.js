@@ -13,7 +13,7 @@
 const crypto = require('node:crypto');
 const D = require('./db');
 
-const N_CODES = 10, MAX_FAIL = 3, LOCK_MIN = 15;
+const N_CODES = 10, MAX_FAIL = 3, LOCK_MIN = 15, LEGACY_DAYS = 90;   // 2026-12-22: الأكواد القديمة بتنتهي ٩٠ يوم من أول تشغيل للإصدار ده
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // من غير 0/O/1/I لسهولة القراءة من ورقة
 const SCRYPT = { N: 8192, r: 8, p: 1 };             // كود عشوائي ٥٠ بت، فلا يحتاج تكلفة عالية
 
@@ -48,9 +48,15 @@ function generate(userId, ip) {
 }
 
 // ---- الأكواد القديمة: قراءة/فحص/مسح ----
+// تاريخ الانتهاء بيتثبت مرة واحدة أول ما الإصدار ده يشتغل (settings.recovery_legacy_deadline) — بعده القديم مرفوض وبيتطلب توليد جديد.
+function legacyDeadline() {
+  try { const S = D.getSettings(); let d = S.recovery_legacy_deadline; if (!d) { d = new Date(Date.now() + LEGACY_DAYS * 864e5).toISOString(); try { D.setSetting('recovery_legacy_deadline', d); } catch (e) {} } return d; } catch (e) { return null; }
+}
+function legacyExpired() { const d = legacyDeadline(); return !!(d && Date.parse(d) <= Date.now()); }
 function legacyList(userId) { try { const row = D.db.prepare('SELECT totp_recovery FROM users WHERE id=?').get(userId); const arr = JSON.parse((row && row.totp_recovery) || '[]'); return Array.isArray(arr) ? arr : []; } catch (e) { return []; } }
 function legacyCount(userId) { return legacyList(userId).length; }
 function legacyHit(userId, cand) {
+  if (legacyExpired()) return null;   // 2026-12-22: القديم ميعيشش للأبد
   const list = legacyList(userId);
   if (!cand || cand.length !== 10 || !list.length) return null;
   const want = crypto.createHash('sha256').update(String(cand)).digest('hex');   // نفس صيغة totp.hashCode (نفس التطبيع)
@@ -95,7 +101,7 @@ function verify(userId, code, ip) {
   return { ok: true, remaining: left };
 }
 
-function status(userId) { const L = lockInfo(userId); return { unused: unused(userId), used: usedCount(userId), legacy_unused: legacyCount(userId), locked_until: L.lock_until && L.lock_until > Date.now() ? L.lock_until : null, fails: L.fails || 0 }; }
+function status(userId) { const L = lockInfo(userId); return { unused: unused(userId), used: usedCount(userId), legacy_unused: legacyCount(userId), legacy_deadline: legacyDeadline(), legacy_expired: legacyExpired(), locked_until: L.lock_until && L.lock_until > Date.now() ? L.lock_until : null, fails: L.fails || 0 }; }
 
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody, bad, forbid, nf, ip } = ctx;
@@ -117,4 +123,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { generate, verify, status, route, legacyCount, legacyList, N_CODES, MAX_FAIL, LOCK_MIN };
+module.exports = { generate, verify, status, route, legacyCount, legacyList, legacyDeadline, legacyExpired, N_CODES, MAX_FAIL, LOCK_MIN, LEGACY_DAYS };
