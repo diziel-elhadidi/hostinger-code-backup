@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91831,
+   "ui": 91929,
    "enum": 1
   },
   "counts": {
-   "total": 17401,
+   "total": 17499,
    "error": 2082,
-   "ui": 15202,
+   "ui": 15300,
    "enum": 117
   }
  },
@@ -87271,6 +87271,496 @@
    "src": "enum",
    "category": "qty_units",
    "code": "MONTH"
+  },
+  "ui.91831": {
+   "ar": "الضريبة لكل عميل",
+   "en": "Tax per client",
+   "src": "ui"
+  },
+  "ui.91832": {
+   "ar": "التقرير ده للإدارة والحسابات فقط",
+   "en": "This report is for management and accounting only",
+   "src": "ui"
+  },
+  "ui.91833": {
+   "ar": "طرف (كود أو اسم)",
+   "en": "Party (code or name)",
+   "src": "ui"
+  },
+  "ui.91834": {
+   "ar": "قبل الضريبة",
+   "en": "Before tax",
+   "src": "ui"
+  },
+  "ui.91835": {
+   "ar": "خصم وتحصيل",
+   "en": "Withholding",
+   "src": "ui"
+  },
+  "ui.91836": {
+   "ar": "مفيش ضريبة مؤكدة على العملاء في الفترة دي.",
+   "en": "No confirmed client tax in this period.",
+   "src": "ui"
+  },
+  "ui.91837": {
+   "ar": "عدد المستندات",
+   "en": "Documents count",
+   "src": "ui"
+  },
+  "ui.91838": {
+   "ar": "خصم وتحصيل محصّل مننا",
+   "en": "Withholding deducted by clients",
+   "src": "ui"
+  },
+  "ui.91839": {
+   "ar": "ضيّق الفترة أو اختار طرف أو عملة",
+   "en": "Narrow the period, or pick a party or currency",
+   "src": "ui"
+  },
+  "ui.91840": {
+   "ar": "التقرير أكبر من",
+   "en": "The report is larger than",
+   "src": "ui"
+  },
+  "ui.91841": {
+   "ar": "عدد الأطراف في التقرير:",
+   "en": "Parties in the report:",
+   "src": "ui"
+  },
+  "ui.91842": {
+   "ar": "الضريبة المؤكدة على كل عميل من المستندات المعتمدة، و«خصم وتحصيل» عمود منفصل (الضريبة اللي العميل خصمها مننا). اضغط أي صف تشوف التفصيل الشهري.",
+   "en": "Confirmed tax per client from approved documents. «Withholding» is a separate column: the tax the client deducted from us. Click any row to see the monthly breakdown.",
+   "src": "ui"
+  },
+  "ui.91843": {
+   "ar": "صف تجريبي مخفي",
+   "en": "Hidden demo row",
+   "src": "ui"
+  },
+  "ui.91844": {
+   "ar": "تصعيد:",
+   "en": "Escalation:",
+   "src": "ui"
+  },
+  "ui.91845": {
+   "ar": "اتحسم بواسطة",
+   "en": "Settled by",
+   "src": "ui"
+  },
+  "ui.91846": {
+   "ar": "حالة الصيانة",
+   "en": "Maintenance status",
+   "src": "ui"
+  },
+  "ui.91847": {
+   "ar": "تسجيل صيانة",
+   "en": "Log maintenance",
+   "src": "ui"
+  },
+  "ui.91848": {
+   "ar": "اتعتمد:",
+   "en": "Approved:",
+   "src": "ui"
+  },
+  "ui.91849": {
+   "ar": "إجمالي التكلفة:",
+   "en": "Total cost:",
+   "src": "ui"
+  },
+  "ui.91850": {
+   "ar": "يا إما الكود مش صح، يا إما النقلة لسه مالهاش إجمالي متفق عليه.",
+   "en": "Either the code is wrong, or the trip has no agreed total yet.",
+   "src": "ui"
+  },
+  "ui.91851": {
+   "ar": "العربون المطلوب:",
+   "en": "Deposit required:",
+   "src": "ui"
+  },
+  "ui.91852": {
+   "ar": "مهلة الإخطار",
+   "en": "Notice period",
+   "src": "ui"
+  },
+  "ui.91853": {
+   "ar": "شركة التأمين:",
+   "en": "Insurer:",
+   "src": "ui"
+  },
+  "ui.91854": {
+   "ar": "اتخطرت",
+   "en": "Notified",
+   "src": "ui"
+  },
+  "ui.91855": {
+   "ar": "⚠ المهلة عدّت",
+   "en": "⚠ Deadline passed",
+   "src": "ui"
+  },
+  "ui.91856": {
+   "ar": "لسه ما اتخطرتش",
+   "en": "Not notified yet",
+   "src": "ui"
+  },
+  "ui.91857": {
+   "ar": "اتنفذ",
+   "en": "Executed",
+   "src": "ui"
+  },
+  "ui.91858": {
+   "ar": "صافي الحركة",
+   "en": "Net movement",
+   "src": "ui"
+  },
+  "ui.91859": {
+   "ar": "تعذر تحميل البيانات",
+   "en": "Could not load the data",
+   "src": "ui"
+  },
+  "ui.91860": {
+   "ar": "آخر قراءة",
+   "en": "Last reading",
+   "src": "ui"
+  },
+  "ui.91861": {
+   "ar": "الميزانية:",
+   "en": "Budget:",
+   "src": "ui"
+  },
+  "ui.91862": {
+   "ar": "الفاضل:",
+   "en": "Remaining:",
+   "src": "ui"
+  },
+  "ui.91863": {
+   "ar": "اتحلّت:",
+   "en": "Resolved:",
+   "src": "ui"
+  },
+  "ui.91864": {
+   "ar": "فوق الهدف:",
+   "en": "Over target:",
+   "src": "ui"
+  },
+  "ui.91865": {
+   "ar": "الأسوأ:",
+   "en": "Worst:",
+   "src": "ui"
+  },
+  "ui.91866": {
+   "ar": "التحصيل المرتبط:",
+   "en": "Linked collection:",
+   "src": "ui"
+  },
+  "ui.91867": {
+   "ar": "تاريخ الاستلام:",
+   "en": "Received on:",
+   "src": "ui"
+  },
+  "ui.91868": {
+   "ar": "أصدره:",
+   "en": "Issued by:",
+   "src": "ui"
+  },
+  "ui.91869": {
+   "ar": "ضريبة",
+   "en": "Tax",
+   "src": "ui"
+  },
+  "ui.91870": {
+   "ar": "ورقة قربت تنتهي أو انتهت",
+   "en": "Document expiring or expired",
+   "src": "ui"
+  },
+  "ui.91871": {
+   "ar": "بيعطّل",
+   "en": "Blocks",
+   "src": "ui"
+  },
+  "ui.91872": {
+   "ar": "أقصى عمر مسموح",
+   "en": "Max allowed age",
+   "src": "ui"
+  },
+  "ui.91873": {
+   "ar": "صفوف هتتمسح:",
+   "en": "Rows to be deleted:",
+   "src": "ui"
+  },
+  "ui.91874": {
+   "ar": "صفوف مرجعية بتفضل:",
+   "en": "Reference rows kept:",
+   "src": "ui"
+  },
+  "ui.91875": {
+   "ar": "صافي ربح",
+   "en": "Net profit",
+   "src": "ui"
+  },
+  "ui.91876": {
+   "ar": "حصة",
+   "en": "Share",
+   "src": "ui"
+  },
+  "ui.91877": {
+   "ar": "تقرير الشركاء الشهري",
+   "en": "Monthly partners report",
+   "src": "ui"
+  },
+  "ui.91878": {
+   "ar": "سحب أرباح",
+   "en": "Profit withdrawal",
+   "src": "ui"
+  },
+  "ui.91879": {
+   "ar": "صرف سحب",
+   "en": "Withdrawal payout",
+   "src": "ui"
+  },
+  "ui.91880": {
+   "ar": "حركة الشريك",
+   "en": "Partner transaction",
+   "src": "ui"
+  },
+  "ui.91881": {
+   "ar": "صرف:",
+   "en": "Payout:",
+   "src": "ui"
+  },
+  "ui.91882": {
+   "ar": "إقرار الطرف:",
+   "en": "Party acknowledgement:",
+   "src": "ui"
+  },
+  "ui.91883": {
+   "ar": "آخر نجاح:",
+   "en": "Last success:",
+   "src": "ui"
+  },
+  "ui.91884": {
+   "ar": "استثناء من شروط التحرك",
+   "en": "Move-conditions exception",
+   "src": "ui"
+  },
+  "ui.91885": {
+   "ar": "التحرك للتحميل مش متاح",
+   "en": "Move to loading is not available",
+   "src": "ui"
+  },
+  "ui.91886": {
+   "ar": "عمولتك على النقلات المنفذة — بتتخصم من حساب العربية وبتستحق لك. مفيش آجل على طلباتك.",
+   "en": "Your commission on completed trips is deducted from the truck account and is payable to you. No credit on your requests.",
+   "src": "ui"
+  },
+  "ui.91887": {
+   "ar": "تقدر توافق على السعر وتكمل، أو اضغط «تحديث السعر» لإعادة المحاولة.",
+   "en": "You can accept the price and continue, or press «Refresh price» to try again.",
+   "src": "ui"
+  },
+  "ui.91888": {
+   "ar": "أولوية الإسناد",
+   "en": "Assignment priority",
+   "src": "ui"
+  },
+  "ui.91889": {
+   "ar": "محاولات فاشلة في آخر ١٥ دقيقة:",
+   "en": "Failed attempts in the last 15 minutes:",
+   "src": "ui"
+  },
+  "ui.91890": {
+   "ar": "قيمة السر",
+   "en": "Secret value",
+   "src": "ui"
+  },
+  "ui.91891": {
+   "ar": "سليمة:",
+   "en": "Valid:",
+   "src": "ui"
+  },
+  "ui.91892": {
+   "ar": "فيها خطأ:",
+   "en": "With errors:",
+   "src": "ui"
+  },
+  "ui.91893": {
+   "ar": "أعمدة مش معروفة:",
+   "en": "Unknown columns:",
+   "src": "ui"
+  },
+  "ui.91894": {
+   "ar": "وصلت درجة تذكير:",
+   "en": "Reached reminder level:",
+   "src": "ui"
+  },
+  "ui.91895": {
+   "ar": "ليها مؤشر:",
+   "en": "Has an indicator:",
+   "src": "ui"
+  },
+  "ui.91896": {
+   "ar": "بيانات غير كافية:",
+   "en": "Insufficient data:",
+   "src": "ui"
+  },
+  "ui.91897": {
+   "ar": "فوق حد",
+   "en": "Above threshold",
+   "src": "ui"
+  },
+  "ui.91898": {
+   "ar": "متوسط الأسطول:",
+   "en": "Fleet average:",
+   "src": "ui"
+  },
+  "ui.91899": {
+   "ar": "الرصيد بقى",
+   "en": "The balance became",
+   "src": "ui"
+  },
+  "ui.91900": {
+   "ar": "قربت تخلص (أقل من",
+   "en": "Running out (less than",
+   "src": "ui"
+  },
+  "ui.91901": {
+   "ar": "من غير بيانات كفاية:",
+   "en": "Without enough data:",
+   "src": "ui"
+  },
+  "ui.91902": {
+   "ar": "عند عملاء:",
+   "en": "With clients:",
+   "src": "ui"
+  },
+  "ui.91903": {
+   "ar": "متأخرة الرجوع:",
+   "en": "Overdue returns:",
+   "src": "ui"
+  },
+  "ui.91904": {
+   "ar": "عند:",
+   "en": "With:",
+   "src": "ui"
+  },
+  "ui.91905": {
+   "ar": "اتحركت باستثناء —",
+   "en": "Moved with an exception —",
+   "src": "ui"
+  },
+  "ui.91906": {
+   "ar": "المتحصل المعتمد:",
+   "en": "Approved collected:",
+   "src": "ui"
+  },
+  "ui.91907": {
+   "ar": "الديبوزيت مش مكتمل — التنفيذ مسموح مع تسجيل",
+   "en": "Deposit is incomplete — execution is allowed and logged",
+   "src": "ui"
+  },
+  "ui.91908": {
+   "ar": "بوابة الديبوزيت متوقفة",
+   "en": "Deposit gate is off",
+   "src": "ui"
+  },
+  "ui.91909": {
+   "ar": "الاستثناء من مسؤول مالي",
+   "en": "Exception requires a finance officer",
+   "src": "ui"
+  },
+  "ui.91910": {
+   "ar": "الشروط الناقصة — هتتسجل في التدقيق",
+   "en": "Missing conditions — this will be logged in the audit",
+   "src": "ui"
+  },
+  "ui.91911": {
+   "ar": "التحرك مقفول لحد تحصيل الديبوزيت",
+   "en": "Moving is blocked until the deposit is collected",
+   "src": "ui"
+  },
+  "ui.91912": {
+   "ar": "في خطر",
+   "en": "At risk",
+   "src": "ui"
+  },
+  "ui.91913": {
+   "ar": "٢٤ ساعة",
+   "en": "24 hours",
+   "src": "ui"
+  },
+  "ui.91914": {
+   "ar": "٣٠ يوم",
+   "en": "30 days",
+   "src": "ui"
+  },
+  "ui.91915": {
+   "ar": "دقايق",
+   "en": "minutes",
+   "src": "ui"
+  },
+  "ui.91916": {
+   "ar": "القراءة أقدم من ساعة (قبل",
+   "en": "The reading is more than an hour old (",
+   "src": "ui"
+  },
+  "ui.91917": {
+   "ar": ") — الأرقام دي مش لحظية، وممكن الخدمة اتغيرت بعدها.",
+   "en": ") — these numbers are not live, and the service may have changed since.",
+   "src": "ui"
+  },
+  "ui.91918": {
+   "ar": "التاريخ مطلوب",
+   "en": "Date is required",
+   "src": "ui"
+  },
+  "ui.91919": {
+   "ar": "المبلغ قبل الضريبة لازم أكبر من صفر",
+   "en": "Amount before tax must be greater than zero",
+   "src": "ui"
+  },
+  "ui.91920": {
+   "ar": "نسبة الضريبة بين ٠ و١٠٠",
+   "en": "Tax rate must be between 0 and 100",
+   "src": "ui"
+  },
+  "ui.91921": {
+   "ar": "السبب مطلوب",
+   "en": "Reason is required",
+   "src": "ui"
+  },
+  "ui.91922": {
+   "ar": "المبلغ لازم أكبر من صفر",
+   "en": "Amount must be greater than zero",
+   "src": "ui"
+  },
+  "ui.91923": {
+   "ar": "المبلغ أكبر من صافي التحصيل",
+   "en": "Amount is greater than the net collection",
+   "src": "ui"
+  },
+  "ui.91924": {
+   "ar": "الحركة دي عليها إيصال بالفعل",
+   "en": "This transaction already has a receipt",
+   "src": "ui"
+  },
+  "ui.91925": {
+   "ar": "مش عندك صلاحية",
+   "en": "You do not have permission",
+   "src": "ui"
+  },
+  "ui.91926": {
+   "ar": "الإيصال مش موجود",
+   "en": "The receipt was not found",
+   "src": "ui"
+  },
+  "ui.91927": {
+   "ar": "qr: النص أطول من 78 بايت",
+   "en": "qr: text is longer than 78 bytes",
+   "src": "ui"
+  },
+  "ui.91928": {
+   "ar": "qr: مساحة غير كافية (bitIdx=",
+   "en": "qr: not enough space (bitIdx=",
+   "src": "ui"
   }
  }
 }

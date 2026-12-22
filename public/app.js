@@ -133,7 +133,7 @@ async function apiRawCore(path, o = {}) {
   // زي "رقم التسجيل الضريبي: لازم يكون 9 أرقام") وإلا رسالة مخصصة حسب كود الحالة (413/429/403/404/5xx).
   // كل شاشة بتعرضها فورًا عبر toast(e.message, true) أو fail(e) (app.js:284، app.js:288) — مفيش فشل صامت.
   if (!r.ok) dzLogFault({ kind: 'api', screen: location.hash, action: String(path).slice(0, 120), status: r.status, message: (j && j.error) || '' });
-  if (!r.ok) { const _m0 = errMsgOf(j); if (r.status !== 401 && _m0) dzErrToast(_m0); const e = new Error(errMsgOf(j) || (r.status === 413 ? 'حجم الملف أكبر من المسموح' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.' : r.status === 403 ? 'غير مسموح لك بهذا الإجراء.' : r.status === 404 ? 'الصفحة أو السجل غير موجود. حدّث الصفحة وحاول مرة أخرى.' : r.status >= 500 ? 'السيرفر مش متاح لحظيًا ومحفظش التغيير. حاول بعد دقيقة، ولو اتكرر بلّغ الإدارة.' : 'حدث خطأ ومحفظش التغيير. حدّث الصفحة وحاول تاني.')); e.data = j; if (r.status === 429) { e.rate = true; e.retry = () => apiRaw(path, o); rateAuto(e); } throw e; }
+  if (!r.ok) { const _m0 = errMsgOf(j); if (r.status !== 401 && _m0) dzErrToast(_m0); const e = new Error(errMsgOf(j) || (r.status === 413 ? 'حجم الملف أكبر من المسموح' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.' : r.status === 403 ? 'غير مسموح لك بهذا الإجراء.' : r.status === 404 ? 'الصفحة أو السجل غير موجود. حدّث الصفحة وحاول مرة أخرى.' : r.status >= 500 ? 'السيرفر مش متاح لحظيًا ومحفظش التغيير. حاول بعد دقيقة، ولو اتكرر بلّغ الإدارة.' : 'حدث خطأ ومحفظش التغيير. حدّث الصفحة وحاول تاني.')); e.data = j; e.status = r.status; if (r.status === 429) { e.rate = true; e.retry = () => apiRaw(path, o); rateAuto(e); } throw e; }
   return j;
 }
 
@@ -330,11 +330,26 @@ function trq(s, dep, strict) { const key = dzKeyNorm(s); if (!AR_RE.test(key)) r
 // محرك المفاتيح الصريحة (dash.*) — بيرجّع '' لما مفيش ترجمة عشان المنادي يرجع للعربي الافتراضي.
 // نفس الدالة اللي بترجم النص العربي: مفيش طريقتين للترجمة في نفس الصفحة.
 try { if (typeof window !== 'undefined') window.dzI18nKey = (k) => { const t = trq(String(k == null ? '' : k), 0, true); return t === undefined ? '' : t; }; } catch (e) {}
+// UJ-I18N-EDGE: فاصل في أول النص أو آخره (« · العملة: » · «الطرف · ») كان بيكسر الترجمة —
+// tr() بيشيل المسافات قبل التقسيم، فالـcompound مبيشوفش « · » ويقع على النص العربي زي ما هو.
+// بنفصل الفاصل، نترجم الباقي لوحده، ونرجّع الفاصل في مكانه.
+function edgeSep(key) {
+  const m = /^([·—|،])\s*(.+)$/.exec(key) || /^(.+?)\s*([·—|،])$/.exec(key);
+  if (!m) return undefined;
+  const lead = m[1].length === 1 && '·—|،'.indexOf(m[1]) > -1;
+  const sep = lead ? m[1] : m[2], rest = (lead ? m[2] : m[1]).trim();
+  if (!rest) return undefined;
+  // نفس مسار tr: لو النص من غير نقطة آخره جرّب normKey (بيشيل «:» و«.» و«؟»)
+  let r = trq(rest, 1, true); if (r === undefined) r = trq(normKey(rest), 1, true);
+  if (r === undefined || r === rest) return undefined;
+  if (/[:：]$/.test(rest) && !/[:：]$/.test(r)) r += ':';   // النقطتين شكل، مش ترجمة
+  return lead ? sep + ' ' + r : r + ' ' + sep;
+}
 function normKey(s) { return String(s).replace(/\s+/g, ' ').trim().replace(/[.:؛،!؟]+$/, '').trim(); }
 function tr(s) {
   if (L10N.lang === 'ar' || s == null || !L10N.dict) return s; const str = String(s); if (!AR_RE.test(str)) return str;
   const hit = L10N.memo.get(str); if (hit !== undefined) return hit;
-  const key = str.replace(/\s+/g, ' ').trim(); let out = look(key); if (out === undefined && !/[{}]/.test(key)) { const nk = normKey(key); if (nk !== key) out = look(nk); } if (out === undefined) out = compound(key, 0);
+  const key = str.replace(/\s+/g, ' ').trim(); let out = look(key); if (out === undefined && !/[{}]/.test(key)) { const nk = normKey(key); if (nk !== key) out = look(nk); } if (out === undefined) out = compound(key, 0); if (out === undefined) out = edgeSep(key);
   if (out === undefined) { L10N.miss.add(key); out = key; }
   if (typeof out !== 'string') { L10N.miss.add(key); out = key; }
   out = str.match(/^\s*/)[0] + out + str.match(/\s*$/)[0]; L10N.memo.set(str, out); return out;
@@ -751,7 +766,7 @@ const HR_ALLOW = { cargotypes: (u) => ['admin', 'executive', 'operations', 'data
 function dzSampleBadge(){ return h('span', { class: 'chip dz-sample', style: 'background:#FDE3C8;color:#8a5a00;font-weight:800;margin:0 8px' }, 'بيانات مقترحة — غير حقيقية'); }
 const DZ_SAMPLE_API = { rent_bills: 'rent_bills', expenses: 'expenses', tax: 'tax_payments', supplier_change_requests: 'supplier_change_requests', attendance: 'hr_attendance', leaves: 'hr_leaves', reviews: 'dz_social_links' };
 const DZ_EMPTY_NOTE = ['expenses','rent_bills','interactions','supplier_change_requests','tax','attendance','leaves','partners','reviews','journal','trialbal','income','balancesheet','aging','statement','custody','cashbook','contracts'];
-const NAV_GROUPS = [['', ['dashboard', 'openitems', 'invites', 'depts', 'approvals', 'tasks', 'ratings']], ['المستندات', ['library', 'guide', 'changelog', 'reviews', 'driverdocs', 'faceapprovals', 'docaccess', 'companydocs']], ['التشغيل', ['workorders', 'operations', 'places', 'cargotypes', 'opsboard', 'tracking', 'devicesmap', 'waybills', 'bol', 'noproof', 'shortages', 'incidents', 'capacity', 'sop', 'radar', 'optruck', 'fueladmin', 'fuel-deviation', 'pallets', 'route-index', 'opsagents', 'agentwa', 'phoneverify']], ['المبيعات والعملاء', ['clients', 'leads', 'offers', 'reqchanges', 'tenders', 'contracts', 'opencontracts', 'contractrequests', 'interactions', 'incomplete', 'acquirers', 'growth', 'csdesk', 'bulk-orders', 'client-plans', 'ctrtpl', 'keyaccounts', 'projects']], ['العروض والتسعير', ['quotes', 'squotes', 'pricing', 'pricelog', 'intlprices']], ['الملاك والأسطول', ['fleet', 'mapplan', 'suppliers', 'trucks', 'truck-photos', 'truckmaint', 'maintorders', 'license-entry', 'trailers', 'links', 'owner-hub', 'drivers', 'agents', 'agentroom', 'supplier_change_requests', 'tires', 'parts']], ['الحسابات', ['ledger', 'journal', 'bank', 'invoices', 'installments', 'payplan', 'owneraccounts', 'statement', 'aging', 'custody', 'rent_bills', 'expenses', 'pay-reminders']], ['التقارير والضرايب', ['reports', 'kpi', 'collect', 'price-policy', 'dueswatch', 'agentfuel', 'latepenalty', 'trialbal', 'income', 'cashproj', 'balancesheet', 'tax']], ['الموظفين', ['myhr', 'employees', 'attendance', 'leaves', 'payroll', 'team', 'myroom', 'mgrdesk']], ['التسويق', ['features']], ['الحوكمة والشركاء', ['partnerships', 'partnerfinance', 'partnerfund', 'partner_shares', 'partner_meetings', 'governance']], ['الإدارة', ['admin', 'hq', 'decisions', 'users', 'acctdel', 'settings', 'partners', 'security', 'my2fa', 'twofaadmin', 'testcreds', 'apikeys', 'audit', 'actlog', 'itperms', 'privacy', 'secrets']], ['النظام', ['docs', 'workflow', 'devdocs', 'automation', 'sitestats', 'demo', 'toolshub', 'sysdec', 'consistency', 'opslog', 'backup', 'leads-import', 'accounts-import', 'dashapp', 'testsite', 'instinct']]];const NAV_IC = { hq: ['M12 3l9 5v8l-9 5-9-5V8z', 'M3 8l9 5 9-5'], documents: ['M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'], intlprices: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M3 12h18', 'M12 3a14 14 0 0 1 0 18', 'M12 3a14 14 0 0 0 0 18'], sitestats: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M22 20H2'], ratings: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'], dashboard: ['M4 4h7v7H4z', 'M13 4h7v4h-7z', 'M13 10h7v10h-7z', 'M4 13h7v7H4z'], approvals: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M8.5 12.5l2.5 2.5 4.5-5'], tasks: ['M9 6h11', 'M9 12h11', 'M9 18h11', 'M4 6h.01', 'M4 12h.01', 'M4 18h.01'],
+const NAV_GROUPS = [['', ['dashboard', 'openitems', 'invites', 'depts', 'approvals', 'tasks', 'ratings']], ['المستندات', ['library', 'guide', 'changelog', 'reviews', 'driverdocs', 'faceapprovals', 'docaccess', 'companydocs']], ['التشغيل', ['workorders', 'operations', 'places', 'cargotypes', 'opsboard', 'tracking', 'devicesmap', 'waybills', 'bol', 'noproof', 'shortages', 'incidents', 'capacity', 'sop', 'radar', 'optruck', 'fueladmin', 'fuel-deviation', 'pallets', 'route-index', 'opsagents', 'agentwa', 'phoneverify']], ['المبيعات والعملاء', ['clients', 'leads', 'offers', 'reqchanges', 'tenders', 'contracts', 'opencontracts', 'contractrequests', 'interactions', 'incomplete', 'acquirers', 'growth', 'csdesk', 'bulk-orders', 'client-plans', 'ctrtpl', 'keyaccounts', 'projects']], ['العروض والتسعير', ['quotes', 'squotes', 'pricing', 'pricelog', 'intlprices']], ['الملاك والأسطول', ['fleet', 'mapplan', 'suppliers', 'trucks', 'truck-photos', 'truckmaint', 'maintorders', 'license-entry', 'trailers', 'links', 'owner-hub', 'drivers', 'agents', 'agentroom', 'supplier_change_requests', 'tires', 'parts']], ['الحسابات', ['ledger', 'journal', 'bank', 'invoices', 'installments', 'payplan', 'owneraccounts', 'statement', 'aging', 'custody', 'rent_bills', 'expenses', 'pay-reminders', 'depositreceipts', 'creditnotes', 'taxclients']], ['التقارير والضرايب', ['reports', 'kpi', 'collect', 'price-policy', 'dueswatch', 'agentfuel', 'latepenalty', 'trialbal', 'income', 'cashproj', 'balancesheet', 'tax']], ['الموظفين', ['myhr', 'employees', 'attendance', 'leaves', 'payroll', 'team', 'myroom', 'mgrdesk']], ['التسويق', ['features']], ['الحوكمة والشركاء', ['partnerships', 'partnerfinance', 'partnerfund', 'partner_shares', 'partner_meetings', 'governance']], ['الإدارة', ['admin', 'hq', 'decisions', 'users', 'acctdel', 'settings', 'partners', 'security', 'my2fa', 'twofaadmin', 'testcreds', 'apikeys', 'audit', 'actlog', 'itperms', 'privacy', 'secrets']], ['النظام', ['docs', 'workflow', 'devdocs', 'automation', 'sitestats', 'demo', 'toolshub', 'sysdec', 'consistency', 'opslog', 'backup', 'leads-import', 'accounts-import', 'dashapp', 'testsite', 'instinct', 'monitorstatus']]];const NAV_IC = { hq: ['M12 3l9 5v8l-9 5-9-5V8z', 'M3 8l9 5 9-5'], documents: ['M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'], intlprices: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M3 12h18', 'M12 3a14 14 0 0 1 0 18', 'M12 3a14 14 0 0 0 0 18'], sitestats: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M22 20H2'], ratings: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'], dashboard: ['M4 4h7v7H4z', 'M13 4h7v4h-7z', 'M13 10h7v10h-7z', 'M4 13h7v7H4z'], approvals: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M8.5 12.5l2.5 2.5 4.5-5'], tasks: ['M9 6h11', 'M9 12h11', 'M9 18h11', 'M4 6h.01', 'M4 12h.01', 'M4 18h.01'],
   offers: ['M6 2h8l4 4v16H6z', 'M14 2v4h4', 'M9 13h6', 'M9 17h6'], squotes: ['M6 2h12v20H6z', 'M9 7h6', 'M9 11h6', 'M9 15h3', 'M14 15h1'], quotes: ['M4 5h16v11H9l-5 4z', 'M8 9h8', 'M8 12.5h5'], pricelog: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M21 20H3'], operations: ['M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M8 17h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6'], tracking: ['M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z', 'M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'],
   pricing: ['M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', 'M8 7h8', 'M8 12h.01', 'M12 12h.01', 'M16 12h.01', 'M8 16h.01', 'M12 16h.01', 'M16 16h.01'], trucks: ['M3 7h11v9H3z', 'M14 10h4l3 3v3h-7z', 'M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', ['bulk-orders', 'bulk-orders'], ['client-plans', 'باقات العملاء'], ['fuel-deviation', 'انحراف استهلاك السولار'], ['pay-reminders', 'pay-reminders'], ['route-index', 'route-index']],  drivers: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M3.5 11c5-2.5 12-2.5 17 0', 'M10.5 14.5 8 20', 'M13.5 14.5 16 20', 'M12 14.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'], supplier_change_requests: ['M7 4 3 8l4 4', 'M3 8h14', 'M17 12l4 4-4 4', 'M21 16H7'], driver_moves: ['M3 12a9 9 0 1 0 3-6.7', 'M3 4v5h5', 'M12 8v4l3 2'],
   parties: ['M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M2 21a7 7 0 0 1 14 0', 'M17 11a3.5 3.5 0 1 0-1-6.8', 'M22 21a6 6 0 0 0-5-5.9'], leads: ['M3 5h18l-7 8v6l-4-2v-4z'], interactions: ['M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z'],
@@ -4881,52 +4896,78 @@ function creditNoteForm(done) {
     h('div', { class: 'bar', style: 'gap:8px;margin-top:8px' }, save), err);
 }
 
+// UJ-TAX-CLIENTS: «الضريبة لكل عميل» — عقد GET /api/tax-clients (taxclients.js في فرع price-money).
+// القواعد: الإجماليات من totals بتاع السيرفر (مش مجموع في المتصفح) · الرقم الضريبي وإلا القومي ·
+// صف بيتفتح على التفصيل الشهري · تصدير CSV من السيرفر (text/csv بـBOM) · 403/413 بنص واضح.
 async function pageTaxClients(main) {
-  const ui = S.ui.taxclients || (S.ui.taxclients = { from: '', to: '', cur: '', party: '', open: {} });
+  const TC = window.dzTaxClients || null;
+  const me = (S.meta && S.meta.user) || {};
+  const ui = S.ui.taxclients || (S.ui.taxclients = { cur: '', from: '', to: '', party: '', open: {} });
   if (!ui.open) ui.open = {};
-  const qs = [['from', ui.from], ['to', ui.to], ['cur', ui.cur], ['party', ui.party]].filter(([, v]) => v).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
   const head = (extra) => h('div', { class: 'head' }, h('h2', {}, 'الضريبة لكل عميل'), h('span', { class: 'sp' }), extra || null);
+  if (TC && !TC.canRead(me)) { main.replaceChildren(head(), h('div', { class: 'card err' }, 'التقرير ده للإدارة والحسابات فقط')); return; }
   main.replaceChildren(head(), h('div', { class: 'muted' }, 'جاري التحميل…'));
-  let d, cap = null;
-  try { d = await api('tax/clients' + (qs ? '?' + qs : '')); }
-  catch (e) { if (e && e.data && e.data.error) cap = e.data.error; main.replaceChildren(head(), h('div', { class: 'card err' }, tr(cap || e.message))); return; }
-  const rows = d.rows || [], t = d.totals || {};
+  let d = null;
+  try { d = await api(TC ? TC.apiPath(ui) : ('tax-clients' + (TC ? '' : ''))); }
+  catch (e) {
+    const txt = TC ? TC.errText(e) : String((e && e.data && e.data.error) || (e && e.message) || '');
+    const big = e && e.status === 413;
+    main.replaceChildren(head(), h('div', { class: 'card err' }, tr(txt)),
+      big ? h('div', { class: 'muted', style: 'margin-top:6px' }, 'التقرير أكبر من ' + fmtNum(TC ? TC.MAX_ROWS : 50000) + ' صف') : null);
+    return;
+  }
+  const rows = (d && d.rows) || [];
+  const T = TC ? TC.totalsOf(d) : (d.totals || {});
   const M = (v) => fmtNum(v || 0, 2);
-  const pIn = h('input', { value: ui.party, placeholder: 'طرف (اسم أو كود)', style: 'width:200px', onchange: (e) => { ui.party = e.target.value.trim(); route(); } });
-  const fIn = h('input', { type: 'date', value: ui.from, onchange: (e) => { ui.from = e.target.value; route(); } });
-  const tIn = h('input', { type: 'date', value: ui.to, onchange: (e) => { ui.to = e.target.value; route(); } });
-  const cSel = h('select', { onchange: (e) => { ui.cur = e.target.value; route(); } }, h('option', { value: '' }, BASE_CUR), ['USD', 'EUR', 'SAR', 'AED'].map(c => h('option', { value: c, selected: ui.cur === c }, c)));
-  const csvHref = '/api/tax/clients?format=csv' + (qs ? '&' + qs : '');
-  const cols = ['الطرف', 'الرقم الضريبي', 'مستندات', 'الإجمالي', 'الضريبة', 'الصافي', 'خصم وتحصيل'];
-  const body = rows.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
-    h('thead', {}, h('tr', {}, cols.map(x => h('th', {}, x)))),
-    h('tbody', {}, rows.flatMap(r => {
-      const on = !!ui.open[r.party || r.code];
-      const out = [h('tr', { style: 'cursor:pointer', onclick: () => { ui.open[r.party || r.code] = !on; route(); } },
-        h('td', {}, h('span', { style: 'display:inline-block;width:12px;color:var(--mut)' }, (r.months && r.months.length) ? (on ? '▾' : '▸') : ''), h('b', {}, r.name || r.party || r.code)),
-        h('td', { dir: 'ltr' }, r.tax_no || '—'),
-        h('td', { class: 'num' }, fmtNum(r.docs || 0)),
-        h('td', { class: 'num' }, M(r.total)),
-        h('td', { class: 'num' }, M(r.vat)),
-        h('td', { class: 'num' }, M(r.net)),
-        h('td', { class: 'num', style: 'color:#B00020;font-weight:700' }, M(r.withheld)))];
-      if (on) for (const m of (r.months || [])) out.push(h('tr', { style: 'background:#f8fafc' },
-        h('td', { style: 'padding-inline-start:26px' }, m.month || '—'),
-        h('td', {}, '—'),
-        h('td', { class: 'num' }, fmtNum(m.docs || 0)),
-        h('td', { class: 'num' }, M(m.total)),
-        h('td', { class: 'num' }, M(m.vat)),
-        h('td', { class: 'num' }, M(m.net)),
-        h('td', { class: 'num', style: 'color:#B00020' }, M(m.withheld))));
+  const go = (k, v) => { ui[k] = v; route(); };
+  const curSel = h('select', { style: 'width:110px', onchange: (e) => go('cur', e.target.value) },
+    (TC ? TC.currenciesOf(d) : [d.currency]).map((c) => h('option', { value: c, selected: (ui.cur || d.currency) === c }, c)));
+  const pIn = h('input', { value: ui.party || '', placeholder: 'طرف (كود أو اسم)', style: 'width:200px', onchange: (e) => go('party', e.target.value.trim()) });
+  const fIn = h('input', { type: 'date', value: ui.from || '', style: 'width:150px', onchange: (e) => go('from', e.target.value) });
+  const tIn = h('input', { type: 'date', value: ui.to || '', style: 'width:150px', onchange: (e) => go('to', e.target.value) });
+  const clearBtn = (ui.cur || ui.from || ui.to || ui.party) ? h('button', { class: 'btn ghost sm', onclick: () => { ui.cur = ''; ui.from = ''; ui.to = ''; ui.party = ''; route(); } }, 'مسح الفلاتر') : null;
+  const csvBtn = h('button', { class: 'btn ghost', onclick: () => { location.href = TC ? TC.url(ui, true) : ('/api/tax-clients?format=csv'); } }, 'تصدير CSV');
+  const COLS = ['الطرف', 'الرقم الضريبي', 'مستندات', 'قبل الضريبة', 'الضريبة', 'الصافي', 'خصم وتحصيل'];
+  const numCell = (v, style) => h('td', { class: 'num', style: style || '' }, v);
+  const totRow = h('tr', {},
+    h('td', {}, h('b', {}, 'الإجمالي')), h('td', {}, ''), numCell(h('b', {}, fmtNum(T.documents || 0))),
+    numCell(h('b', {}, M(T.base))), numCell(h('b', {}, M(T.vat))), numCell(h('b', {}, M(T.net))),
+    numCell(h('b', { style: 'color:#B00020' }, M(T.wht_withheld))));
+  const body = rows.length ? h('div', { class: 'tblin' }, h('table', { class: 'mini tax-clients' },
+    h('thead', {}, h('tr', {}, COLS.map((x) => h('th', {}, x)))),
+    h('tbody', {}, rows.flatMap((r) => {
+      const key = r.party || r.party_name;
+      const on = !!ui.open[key];
+      const ms = TC ? TC.monthsOf(r) : (r.months || []);
+      const out = [h('tr', { style: 'cursor:pointer', onclick: () => { ui.open[key] = !on; route(); } },
+        h('td', {}, h('span', { style: 'display:inline-block;width:14px;color:var(--mut)' }, ms.length ? (on ? '▾' : '▸') : ''), h('b', {}, r.party_name || r.party || '')),
+        h('td', { dir: 'ltr', title: TC && TC.taxIdKind(r) === 'national' ? 'الرقم القومي' : '' }, TC ? TC.taxIdOf(r) : (r.tax_no || r.national_id || '—')),
+        numCell(fmtNum(r.documents || 0)),
+        numCell(M(r.base)), numCell(M(r.vat)), numCell(M(r.net)),
+        numCell(M(r.wht_withheld), 'color:#B00020;font-weight:700'))];
+      if (on) for (const m of ms) out.push(h('tr', { class: 'dz-subrow' },
+        h('td', { style: 'padding-inline-start:26px' }, String(m.period || '—')),
+        h('td', {}, ''), numCell(fmtNum(m.documents || 0)),
+        numCell(M(m.base)), numCell(M(m.vat)), numCell(M(m.net)),
+        numCell(M(m.wht_withheld), 'color:#B00020')));
       return out;
     })),
-    h('tfoot', {}, h('tr', {}, h('td', {}, 'الإجمالي'), h('td', {}, ''), h('td', { class: 'num' }, fmtNum(t.docs || 0)), h('td', { class: 'num' }, M(t.total)), h('td', { class: 'num' }, M(t.vat)), h('td', { class: 'num' }, M(t.net)), h('td', { class: 'num', style: 'color:#B00020;font-weight:700' }, M(t.withheld))))))
-    : h('div', { class: 'panel muted' }, 'مفيش ضريبة مؤكدة على العملاء في الفترة دي.');
+    h('tfoot', {}, totRow))) : h('div', { class: 'panel muted' }, 'مفيش ضريبة مؤكدة على العملاء في الفترة دي.');
+  // الإجماليات فوق الجدول كمان — من totals بتاع السيرفر، مش مجموع محسوب هنا
+  const cards = h('div', { class: 'cards' },
+    h('div', { class: 'card' }, h('div', { class: 'n' }, fmtNum(T.documents || 0)), h('div', { class: 'l' }, 'عدد المستندات')),
+    h('div', { class: 'card' }, h('div', { class: 'n' }, M(T.base)), h('div', { class: 'l' }, 'الإجمالي قبل الضريبة')),
+    h('div', { class: 'card' }, h('div', { class: 'n' }, M(T.vat)), h('div', { class: 'l' }, 'الضريبة')),
+    h('div', { class: 'card' }, h('div', { class: 'n' }, M(T.net)), h('div', { class: 'l' }, 'الصافي')),
+    h('div', { class: 'card warn' }, h('div', { class: 'n' }, M(T.wht_withheld)), h('div', { class: 'l' }, 'خصم وتحصيل محصّل مننا')));
   main.replaceChildren(
-    head(h('button', { class: 'btn ghost', onclick: () => { location.href = csvHref; } }, 'تصدير CSV'), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة')),
-    h('p', { class: 'muted', style: 'margin-top:-4px' }, 'الضريبة المؤكدة لكل عميل من المستندات المعتمدة، ومستقلة عن عمود «خصم وتحصيل» (الخصم الضريبي اللي العميل خصمه). اضغط أي صف تشوف التفصيل الشهري.'),
-    h('div', { class: 'bar', style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, pIn, h('span', { class: 'jr-d' }, 'من', fIn, 'إلى', tIn), cSel),
-    cap ? h('div', { class: 'card err' }, tr(cap)) : null,
+    head(csvBtn, h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة')),
+    h('p', { class: 'muted', style: 'margin-top:-4px' }, 'الضريبة المؤكدة على كل عميل من المستندات المعتمدة، و«خصم وتحصيل» عمود منفصل (الضريبة اللي العميل خصمها مننا). اضغط أي صف تشوف التفصيل الشهري.'),
+    h('div', { class: 'dz-filters', style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px' },
+      h('label', { class: 'muted', style: 'font-size:13px' }, 'العملة'), curSel, h('span', { class: 'muted' }, 'من'), fIn, h('span', { class: 'muted' }, 'إلى'), tIn, pIn, clearBtn),
+    cards,
+    // الفاصل في عقدة لوحده: « · العملة: » في عقدة واحدة كان بيخرّب الترجمة (الـtrim بيشيل المسافة قبل الفاصل)
+    h('p', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, 'عدد الأطراف في التقرير: ', h('b', {}, fmtNum(TC ? TC.rowCount(d) : rows.length)), ' · ', 'العملة: ', h('b', { dir: 'ltr' }, String(d.currency || ''))),
     body);
 }
 
@@ -10597,7 +10638,7 @@ function stageEventsPanel(row) {
       // وشرط الديبوزيت أولها بأرقامه. الاستثناء للمسؤول المالي بس (money_boss) بسبب ٥ حروف على الأقل.
       function moveGateBox(row, mv, reload) {
         const MG = window.dzMoveGate || null;
-        const st = MG ? MG.state(mv, (S.meta && S.meta.user) || {}) : { blocked: !mv.can_move, ordered: mv.conditions || [], deposit_line: null, show_override: false, warn_notice: null, off_notice: mv.deposit_mode === 'off' ? 'بوابة الديبوزيت متوقفة' : null, blockers: mv.blockers || [], can_move: !!mv.can_move, can_attempt: !!mv.can_move, warned: false, warned_note: null, override_line: null, override_waived: [] };
+        const st = MG ? MG.state(mv, (S.meta && S.meta.user) || {}) : { blocked: !mv.can_move, ordered: mv.conditions || [], deposit_line: null, show_override: false, warn_notice: null, off_notice: mv.deposit_mode === 'off' ? 'بوابة الديبوزيت متوقفة — مفيش شرط ديبوزيت على النقلة دي، فمش هيمنع التحرك' : null, blockers: mv.blockers || [], can_move: !!mv.can_move, can_attempt: !!mv.can_move, warned: false, warned_note: null, override_line: null, override_waived: [] };
         const msg = h('div', { class: 'err', style: 'display:none;margin-top:8px' });
         const showErr = (t) => { msg.textContent = String(t || ''); msg.style.display = 'block'; };
         const post = async (body) => { await api('op-stages', { method: 'POST', body }); toast('اتسجّل التحرك للتحميل'); reload(); };
@@ -10642,18 +10683,28 @@ function stageEventsPanel(row) {
           if (isDep && st.deposit_line) line.appendChild(h('div', { class: 'dz-dep-line' + (c.ok ? '' : ' bad') }, st.deposit_line));
           return line;
         });
+        // UJ-DEP-27: الزرار هو اللي بيظهر — والشروط وراه (كلها: المتحقق والناقص) مش مفرودة على الشاشة
+        // ملاحظة: مينفعش hidden مع display:grid في نفس العنصر — الـinline بيكسب الـ[hidden] فالشروط بتظهر
+        const rowsBox = h('div', { style: 'margin-top:8px;gap:4px', hidden: true }, rows);
+        const lblShow = st.blocked ? ('اعرض الشروط (' + bTxt + ')') : 'اعرض الشروط (كلها متحققة)';
+        const toggle = h('button', { class: 'btn ghost sm', 'aria-expanded': 'false', onclick: () => {
+          rowsBox.hidden = !rowsBox.hidden;
+          rowsBox.style.display = rowsBox.hidden ? 'none' : 'grid';
+          toggle.textContent = rowsBox.hidden ? lblShow : 'اخفِ الشروط';
+          toggle.setAttribute('aria-expanded', rowsBox.hidden ? 'false' : 'true');
+        } }, lblShow);
         return h('div', { class: 'panel', style: 'margin:0 0 10px;padding:12px 14px;line-height:1.75;overflow:visible;border:1px solid ' + (st.blocked ? '#C98A3A' : '#3F9A5F') + ';border-radius:8px' },
-          h('b', { style: 'display:block;font-size:15px;margin:0 0 4px;color:' + (st.blocked ? '#FFB86B' : '#7EE0A1') }, st.blocked ? ('التحرك للتحميل مش متاح — ' + bTxt) : 'النقلة جاهزة للتحرك للتحميل'),
+          h('b', { style: 'display:block;font-size:15px;margin:0 0 6px;color:' + (st.blocked ? '#FFB86B' : '#7EE0A1') }, st.blocked ? ('التحرك للتحميل مش متاح — ' + bTxt) : 'النقلة جاهزة للتحرك للتحميل'),
           // UJ-DEP-27: شريط الاستثناء — السبب والمسؤول والوقت + الشروط اللي اتجاوزت
           st.override_line ? h('div', { class: 'dz-note dz-note-warn' },
             h('div', {}, '⚠ ' + st.override_line),
             (st.override_waived || []).length ? h('div', { class: 'dz-note-waived' }, 'الشروط المتجاوزة: ' + st.override_waived.join(' · ')) : null) : null,
-          st.warned_note ? h('div', { class: 'dz-note dz-note-warn' }, '⚠ ' + st.warned_note + (st.gate_since ? ' (البوابة سارية من ' + String(st.gate_since).slice(0, 10) + ' والنقلة أقدم)' : '')) : null,
+          st.warned_note ? h('div', { class: 'dz-note dz-note-warn' }, '⚠ ' + st.warned_note + (st.gate_since ? ' (الشرط ساري من ' + String(st.gate_since).slice(0, 10) + ' والنقلة أقدم من التاريخ ده — عشان كده تنبيه مش منع)' : '')) : null,
           st.warn_notice ? h('div', { class: 'dz-note dz-note-warn' }, '⚠ ' + st.warn_notice) : null,
           st.off_notice ? h('div', { class: 'dz-note' }, st.off_notice) : null,
-          h('div', { style: 'margin-top:6px;display:grid;gap:4px' }, rows),
-          h('div', { class: 'dz-acts', style: 'margin-top:8px' }, moveBtn, ovBtn,
+          h('div', { class: 'dz-acts', style: 'margin-top:8px' }, moveBtn, ovBtn, toggle,
             (!st.show_override && st.blocked) ? h('span', { class: 'muted', style: 'font-size:12px' }, st.override_hint || 'الاستثناء من مسؤول مالي') : null),
+          rowsBox,
           msg);
       }
       box.replaceChildren(
