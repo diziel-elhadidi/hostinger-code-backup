@@ -207,7 +207,7 @@ function renewalsList(status) {
   try { return status ? D.db.prepare('SELECT * FROM insure_renewals WHERE status=? ORDER BY old_exp').all(String(status)) : D.db.prepare('SELECT * FROM insure_renewals ORDER BY (status=\'pending\') DESC, old_exp').all(); } catch (e) { return []; }
 }
 async function route(ctx) {
-  const { res, url, p, method, u, send, readBody, forbid, nf } = ctx;
+  const { req, res, url, p, method, u, send, readBody, forbid, nf } = ctx;
   if (!p || (p[0] !== 'insure-renewals' && p[0] !== 'insure-sale')) return false;
   const role = String((u && u.role) || '');
   const canRead = !!u && ['admin', 'executive', 'operations', 'accountant', 'fin_mgr'].includes(role);
