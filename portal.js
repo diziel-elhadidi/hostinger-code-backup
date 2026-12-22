@@ -755,11 +755,18 @@ function oneShipment(u, code) {
       code: o.code,
       pod: _pod,
       owner: _own,
+      // UJ-CLOSE-05-1-FACTS (أمر main ٢٢ ديسمبر): _due هو نفس المفتاح اللي cinv بيتحسب منه في compute.js:448
+      //   (o.cinv = o._due && hasC ? ... : 0). فـ final=0 مع is_due=false معناها «لسه مش مستحق» مش «صفر» —
+      //   والتطبيق لازم يفرّق بينهم بالحقل ده، مش يخمّن من الرقم.
+      is_due: !!o._due,
       need: _need,
       decided: _dec || null,
       decided_at: o.settle_client_at || null,
       decided_by: o.settle_client_by || null,
       note: o.settle_client_note || null,
+      // شكل بند الفاتورة (المفاتيح الوحيدة): { l: التسمية, v: الرقم, k: '' | 'num' | 'sum' }
+      //   مثال حقيقي من اللي بيتولد فوق: { l: 'النولون', v: 12000, k: '' } و{ l: 'الإجمالي', v: 12000, k: 'sum' }.
+      //   مفيش name/label/title/item/kind/desc — أي حد بيقرا البنود يقراها بـl وv وk وبس.
       items: (s.breakdown || []),
       diff: { agreed: _agreed, final: _final, delta: _delta },
       docs: (s.docs || { required: [], missing: [], ok: true }),

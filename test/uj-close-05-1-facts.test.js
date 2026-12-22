@@ -9,6 +9,7 @@ let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x).slice(0, 300) : '')); } else { pass++; console.log('✓ ' + l); } };
 const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 const PORTAL = fs.readFileSync(path.join(__dirname, '..', 'portal.js'), 'utf8');
+const COMPUTE = fs.readFileSync(path.join(__dirname, '..', 'compute.js'), 'utf8');
 
 const el = (tag, attrs, ...kids) => {
   const e = { tag, attrs: attrs || {}, children: [], _cls: new Set(), textContent: '', style: {} };
@@ -74,6 +75,15 @@ ok(/pod: _pod,/.test(PORTAL) && /owner: _own,/.test(PORTAL), 'السيرفر ب�
 ok(/deliveryProofOk\(o\.code\)/.test(PORTAL), 'إثبات التسليم من stages.deliveryProofOk');
 ok(/ownerlock'\)\.isLocked\(o\.code\)|_OL\.isLocked\(o\.code\)/.test(PORTAL), 'قفل حق صاحب العربية من ownerlock.isLocked');
 ok(/code: o\.code,\n\s+pod: _pod,/.test(PORTAL), 'كود النقلة جوّه s.close');
+
+
+// ---- ٥) is_due: «لسه مش مستحق» مش «صفر» (UJ-CLOSE-05-1-FACTS) ----
+ok(/is_due: !!o\._due,/.test(PORTAL), 'is_due جوّه s.close من نفس _due اللي cinv بيتحسب منها');
+ok(/o\.cinv = o\._due && hasC \?/.test(COMPUTE), 'cinv = 0 لما _due=false — يعني final=0 مع is_due=false مش صفر');
+// ---- ٦) شكل بند s.breakdown الحقيقي: {l, v, k} وبس ----
+ok(/\.map\(\(\[l, v, k\]\) => \(\{ l, v, k: k \|\| '' \}\)\)/.test(PORTAL), 'بند الفاتورة بيتحوّل لـ{l, v, k} — دي المفاتيح الوحيدة');
+ok(/items: \(s\.breakdown \|\| \[\]\)/.test(PORTAL), 's.close.items = نفس بنود الفاتورة');
+ok(!/items:.*\.map\(.*(name|label|title|desc)/.test(PORTAL), 'مفيش إعادة تسمية للمفاتيح (name/label/title/desc) في s.close');
 
 console.log('\n' + (fail === 0 ? 'ALL PASS' : 'FAILED') + ' — ' + pass + ' ✓ / ' + fail + ' ✗');
 process.exit(fail === 0 ? 0 : 1);
