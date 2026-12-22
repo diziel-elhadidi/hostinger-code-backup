@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95861,
+   "ui": 95882,
    "enum": 1
   },
   "counts": {
@@ -107420,6 +107420,111 @@
   "ui.95860": {
    "ar": "تأكيد كمية رحلتك",
    "en": "Confirm the quantity of your trip",
+   "src": "ui"
+  },
+  "ui.95861": {
+   "ar": "النقلة ${o.code}: التحميل ${d.load} طن، التفريغ ${d.unload} طن.${unitsNote(d)} أكّد الكميتين على شاشة الرحلتك.",
+   "en": "The trip ${o.code}: loading ${d.load} tons, unloading ${d.unload} tons.${unitsNote(d)} Confirm both quantities on your trips screen.",
+   "src": "ui"
+  },
+  "ui.95862": {
+   "ar": "العميل اعترض على كمية الرحلة",
+   "en": "The customer objected to the trip's quantity",
+   "src": "ui"
+  },
+  "ui.95863": {
+   "ar": "النقلة ${o.code}: التحميل ${d.load} طن، التفريغ ${d.unload} طن، الفرق ${d.diff} طن (السماح ${d.allowed} طن).${unitsNote(d)}",
+   "en": "The trip ${o.code}: loading ${d.load} tons, unloading ${d.unload} tons, the difference ${d.diff} tons (the allowance ${d.allowed} tons).${unitsNote(d)}",
+   "src": "ui"
+  },
+  "ui.95864": {
+   "ar": "النقلة ${o.code}: ${reason.slice(0, 160)}",
+   "en": "The trip ${o.code}: ${reason.slice(0, 160)}",
+   "src": "ui"
+  },
+  "ui.95865": {
+   "ar": "العميل ما ردش — الفرق محتاج قرار التشغيل",
+   "en": "The customer did not reply — the difference needs the operations' decision",
+   "src": "ui"
+  },
+  "ui.95866": {
+   "ar": "النقلة ${o.code}: الفرق ${d.diff} طن بره السماح (${d.allowed} طن) والعميل ما ردش بعد ${Math.round(hours)} ساعة. القرار للتشغيل.",
+   "en": "The trip ${o.code}: the difference ${d.diff} tons is outside the allowance (${d.allowed} tons) and the customer has not replied after ${Math.round(hours)} hours. The decision is for operations.",
+   "src": "ui"
+  },
+  "ui.95867": {
+   "ar": "قفل تلقائي: بدون تأكيد العميل",
+   "en": "An automatic lock: without the customer's confirmation",
+   "src": "ui"
+  },
+  "ui.95868": {
+   "ar": "النقلة ${o.code} اتقفلت بعد ٢٤ ساعة من غير تأكيد العميل. الفرق ${d.diff} طن جوّه السماح (${d.allowed} طن).",
+   "en": "The trip ${o.code} was closed after 24 hours without the customer's confirmation. The difference ${d.diff} tons is within the allowance (${d.allowed} tons).",
+   "src": "ui"
+  },
+  "ui.95869": {
+   "ar": "مرحلة محتاجة قرار من ٣٠ دقيقة",
+   "en": "A stage that has needed a decision for 30 minutes",
+   "src": "ui"
+  },
+  "ui.95870": {
+   "ar": "النقلة ${o.code}: ${String(o.stage_review_reason || '').slice(0, 160)}",
+   "en": "The trip ${o.code}: ${String(o.stage_review_reason || '').slice(0, 160)}",
+   "src": "ui"
+  },
+  "ui.95871": {
+   "ar": "عجز وزن على نقلة",
+   "en": "A weight shortage on a trip",
+   "src": "ui"
+  },
+  "ui.95872": {
+   "ar": "حسابات البوابة والسواقين",
+   "en": "The portal accounts and the drivers",
+   "src": "ui"
+  },
+  "ui.95873": {
+   "ar": "seq (ما عدا TASK/ASN/DEC)",
+   "en": "seq (except TASK/ASN/DEC)",
+   "src": "ui"
+  },
+  "ui.95874": {
+   "ar": "التصفير مقفول على السيرفر ده: لازم DIZIEL_ALLOW_WIPE=1 مع أمر مكتوب. مفيش أي حاجة اتغيرت.",
+   "en": "Wiping is closed on this server: DIZIEL_ALLOW_WIPE=1 is required with a written command. Nothing was changed.",
+   "src": "ui"
+  },
+  "ui.95875": {
+   "ar": "توكن التأكيد غلط — مفيش أي حاجة اتغيرت.",
+   "en": "The confirmation token is wrong — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.95876": {
+   "ar": "فشل التصفير",
+   "en": "The wipe failed",
+   "src": "ui"
+  },
+  "ui.95877": {
+   "ar": "طلب عرض صيانة:",
+   "en": "A maintenance quote request:",
+   "src": "ui"
+  },
+  "ui.95878": {
+   "ar": ". قدّم عرضك في شاشة عروض الورش.",
+   "en": ". Submit your quote in the workshop quotes screen.",
+   "src": "ui"
+  },
+  "ui.95879": {
+   "ar": "اختار العرض اللي هيتنفّذ",
+   "en": "Choose the quote that will be executed",
+   "src": "ui"
+  },
+  "ui.95880": {
+   "ar": "لسه مااتقدّمش أو اتقرر خلاص",
+   "en": "not yet submitted or already decided",
+   "src": "ui"
+  },
+  "ui.95881": {
+   "ar": "من طلب عروض الورش",
+   "en": "from the workshop quote requests",
    "src": "ui"
   }
  }
