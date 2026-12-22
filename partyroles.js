@@ -49,10 +49,14 @@ function denyPerms(p) {
   out.member = !!(p && p.member === true); out.pending = !!(p && p.pending === true); out.role = null;
   return out;
 }
+const EXPLICIT_GRANT = ['offers', 'fleet'];   // مع accounts: التلاتة اللي مش بتتفتح بالافتراضي
 function permsFor(role, raw) {
   const p = raw || {}; if (!MATRIX[role]) return denyPerms(p); const r = role; const member = p.member === true; const base = MATRIX[r]; const out = {};
   for (const k of Object.keys(base)) out[k] = member ? (p[k] === true && base[k] === true) : (p[k] === false ? false : base[k]);
   out.accounts = p.accounts === true && r !== 'driver';   // 2026-12-17 (قرار محمد): الفلوس صريحة — الغياب = ممنوع
+  // ٢٢ ديسمبر ٢٠٢٦ (قرار محمد): offers وfleet منح صريح لصاحب الحساب كمان، مش افتراضي من المصفوفة.
+  // مع accounts دول التلاتة اللي بيقفلوا افتراضيًا على الكل: سعر الطلب · إضافة عربية · الكشف.
+  for (const k of EXPLICIT_GRANT) out[k] = p[k] === true && base[k] === true;
   out.trusted = r === 'client' && (p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم');
   out.owner = !member && p.owner !== false;
   out.member = member; out.pending = p.pending === true; out.role = r;
@@ -166,4 +170,4 @@ function roleOfUser(u) {
   try { const p = partyOf(u && u.party); return p ? partyRoleOf(p) : null; } catch (e) { return null; }
 }
 
-module.exports = { denyPerms, ensure, kindOfParty, partyRoleOf, listFor, activeParty, activeRole, setActive, view, roleOfUser, permsFor, roleHas, MATRIX, ROLE_LABELS };
+module.exports = { EXPLICIT_GRANT, denyPerms, ensure, kindOfParty, partyRoleOf, listFor, activeParty, activeRole, setActive, view, roleOfUser, permsFor, roleHas, MATRIX, ROLE_LABELS };
