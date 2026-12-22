@@ -95,6 +95,9 @@ function scanTestFile(abs) {
     while ((mm = re.exec(src2))) {
       // ٢٢ ديسمبر (أمر main): فحص الوجود مش نداء — `X.f ? X.f() : بديل` و`X.f && X.f()` دول حمايات
       // مقصودة (زي db.todayISO اللي مش موجود أصلًا)، ومش عيب إن الدالة مش متصدّرة.
+      // TEST-EDIT-CITES-DECISION (بند ٤ — ٢٢ ديسمبر ٢٠:١٦): السبب مش قرار محمد ومفيش كوميت غيّر الكود —
+      // `db.todayISO` عمره ما كان موجود في db.js (٠ تكرار، و`git log -S todayISO -- db.js` فاضي)، فالشرط
+      // `D.todayISO ? D.todayISO() : بديل` حماية مقصودة. الماسح كان بيعدّه نداء. الإصلاح في الماسح مش في التيست.
       const _before = src2.slice(Math.max(0, mm.index - 48), mm.index);
       if (new RegExp('\\b' + a.replace(/\$/g, '\\$') + '\\s*\\.\\s*' + mm[1] + '\\s*(\\?|&&)').test(_before)) continue;
       const k = mod + '.' + mm[1];
