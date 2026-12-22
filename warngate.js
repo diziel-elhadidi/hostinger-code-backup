@@ -36,6 +36,14 @@ function mode(name) {
   const HARD = { contractgate: 'block', closedocs: 'block' };
   return HARD[name] || DEF_MODE;
 }
+// 2026-12-22 (قرار محمد): بوابات «شغالة/مطفية» (مش off/warn/block) — الغياب = شغالة = منع،
+// والقيمة بتتقرا boolean مش نص. «true»/true/«on» = شغالة · «false»/false/«off» = مطفية.
+function flag(raw, dflt) {
+  const v = norm(raw);
+  if (v === 'block' || v === 'warn') return true;
+  if (v === 'off') return false;
+  return dflt !== false;
+}
 function log(name, ref, detail) {
   try {
     D.db.exec('CREATE TABLE IF NOT EXISTS "' + tbl(name) + '" (id INTEGER PRIMARY KEY AUTOINCREMENT, ref TEXT, detail TEXT, at TEXT)');
@@ -52,4 +60,4 @@ function gate(name, blocked, ref, detail) {
   return { ok: false, mode: md };
 }
 function list() { return NAMES.map((n) => ({ name: n, mode: mode(n), warns: count(n) })); }
-module.exports = { MODES, DEF_MODE, NAMES, mode, gate, log, count, list, key, tbl, norm };
+module.exports = { MODES, DEF_MODE, NAMES, mode, gate, log, count, list, key, tbl, norm, flag };

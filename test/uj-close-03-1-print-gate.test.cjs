@@ -20,7 +20,7 @@ const SNAP = {
   parties: { shipper: { name: 'شركة الدلتا', tax: '100-200-300' }, receiver: { name: 'مصنع الإسكندرية' }, broker: { name: 'ديزل' }, operator: { name: 'ناقل معتمد' } },
   route: { from_place: 'القاهرة', to_place: 'الإسكندرية', distance_km: 220, load_times: {}, unload_times: {} },
   cargo: { type: 'حديد', weight: '20 طن', declared_value: 500000 },
-  truck: { plate: 'أ ب ج 1234', driver: { name: 'سواق تجريبي', license_no: 'LIC-778' } },
+  truck: { plate: 'أ ب ج 1234', driver: { name: 'سواق تجريبي', license_no: 'LIC-778' }, ins_policy_no: 'POL-778' },   // 2026-12-22: بوابة رقم وثيقة تأمين الناقل بقت منع افتراضيًا — الوثيقة مسجّلة فالبوليصة بتطلع
   money: { client_total: 25000, client_prevat: 21929.82, vat: 3070.18, vat_rate: 0.14 },
   delivery: {},
 };
@@ -67,6 +67,7 @@ D.setSetting('bol_terms_review', { approved: true, by: 'qa03', at: '2026-12-20T0
 D.setSetting('company_tax_id', '200-300-400');
 D.setSetting('company_cr', 'CR-99881');
 D.setSetting('bol_vat_base_ready', true);
+D.setSetting('bol_driver_joint_sig_gate', 'off');   // 2026-12-22: الغياب بقى منع — التيست ده عن شروط الطباعة، مش عن توقيع السواق على إقرار التضامن
 const OP2 = D.insert('operations', { status: 'جاري التنفيذ', start_date: '2026-12-20' }, 'qa03');
 const b = B.issue({ opCode: OP2, woCode: 'WO-9301', snapshot: SNAP, isTest: true }, 'qa03');
 const openPrint = await printRoute(b.bol_no);
