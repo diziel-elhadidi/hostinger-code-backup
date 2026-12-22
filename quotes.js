@@ -26,7 +26,7 @@ const VIA = ['تطبيق المورد', 'واتساب', 'أخرى'];   // UJ-PRI
 // فصل الأقسام: عروض أسعار الموردين شغل قسم التشغيل. الأوبريشن يطلب ويسجّل، ومدير التشغيل (أو الإدارة العليا) يقرر
 const REQUESTERS = ['admin', 'executive', 'sales', 'operations'];   // UJ-PRICE-09/10/12 (قرار محمد ٢٢ ديسمبر — أ): المبيعات كمان تجهّز وتنشر طلبات عروض الموردين
 const canDecide = (u) => M.MANAGERS.includes(u.role) || (u.role === 'operations' && !!u.lead);
-const ENTER = ['admin', 'executive', 'sales', 'operations'];   // UJ-PRICE-09/10/12 (أ): اللي بيجهّز الطلب بيسجّل رد المورد عليه              // يسجّل رد المورد الذي جاءه على الواتساب أو بطريقة تانية (مفيش رد هاتفي — UJ-PRICE-21)
+const ENTER = ['admin', 'executive', 'operations'];   // UJ-PRICE-09/10/12 (أ): المبيعات تشوف وتجهّز بس — تسجيل رد المورد للأدمن والتنفيذي والتشغيل (قرار محمد)              // يسجّل رد المورد الذي جاءه على الواتساب أو بطريقة تانية (مفيش رد هاتفي — UJ-PRICE-21)
 const seeS = (u) => M.FINANCE.includes(u.role) || u.role === 'operations';   // أسعار الموردين
 const seeC = (u) => M.FINANCE.includes(u.role) || u.role === 'sales';        // أسعار العملاء
 const seeAll = (u) => M.FINANCE.includes(u.role);                            // الاتنين والهامش

@@ -40,6 +40,13 @@ for (const role of ['portal', 'client', 'supplier', 'driver']) ok(!READERS.inclu
 for (const role of ['admin', 'executive', 'sales', 'operations']) ok(REQUESTERS.includes(role), '٣) ' + role + ' بيجهّز وينشر طلب عروض موردين');
 for (const role of ['portal', 'client']) ok(!REQUESTERS.includes(role), '٣) ' + role + ' ممنوع من نشر الطلبات');
 
+// ٣-ب) تسجيل رد المورد بالنيابة: للأدمن والتنفيذي والتشغيل بس — المبيعات مابتعملوش
+ok(Array.isArray(Q.ENTER), '٣-ب) قائمة ENTER مصدَّرة');
+{ const E = Q.ENTER || [];
+  for (const role of ['admin', 'executive', 'operations']) ok(E.includes(role), '٣-ب) ' + role + ' بيسجّل رد المورد');
+  ok(!E.includes('sales'), '٣-ب) المبيعات مابيسجّلوش رد مورد (قرار محمد)');
+  ok(!E.includes('portal') && !E.includes('client'), '٣-ب) البوابة والعميل ممنوعين'); }
+
 // ٤) الراوت نفسه: الحراسة قبل أي شغل
 const mk = (role, pathArr) => {
   const forbid = (m) => { const e = new Error(m || 'forbidden'); e.code = 'FORBID'; throw e; };
