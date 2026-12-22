@@ -26,7 +26,14 @@ const ROOT = path.join(__dirname, '..');
 const cols = (tb) => new Set(D.db.prepare(`PRAGMA table_info("${tb}")`).all().map(r => r.name));
 function ins(tb, o) { const have = cols(tb); const k = Object.keys(o).filter(x => have.has(x)); return D.db.prepare(`INSERT INTO "${tb}" (${k.map(x => '"' + x + '"').join(',')}) VALUES (${k.map(() => '?').join(',')})`).run(...k.map(x => o[x])).lastInsertRowid; }
 function user(name, role, opts) { const h = D.hashPw('pw-' + name); return ins('users', Object.assign({ username: name, name: name, role, salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: name + '@diziel-staff.com' }, opts || {})); }
-const task = (code, assignee, status, updated_at) => ins('tasks', { code, title: code, status, assignee, updated_at, due: updated_at, created_at: updated_at });
+// 2026-12-22: closeguard (قرار محمد 2026-12-19) بوابة على مستوى القاعدة — مفيش إقفال بند من غير
+// لقطة شاشة مربوطة بالبند (task_proofs kind=file وامتداد صورة). الفيكستشر كان بيحط «مكتملة» على
+// طول فبقى محجوب بالـtrigger. الحل: دليل مصوّر أول، وبعده البند. مفيش try/catch بيخفي عيب:
+// لو الدليل مااتسجلش، التيست يفشل بصوت عالي.
+const _proof = (code) => D.db.prepare("INSERT INTO task_proofs(task_code,kind,ref,note,by,at,screen_no,button_no) VALUES(?,?,?,?,?,?,?,?)")
+  .run(code, 'file', code + '.png', 'لقطة اختبار', 'test', new Date().toISOString(), '91', '1');
+const _dept = (a) => { const r = D.db.prepare('SELECT role FROM users WHERE employee=?').get(a); return (r && r.role) || 'operations'; };
+const task = (code, assignee, status, updated_at) => { if (String(status || '').indexOf('مكتملة') >= 0) _proof(code); return ins('tasks', { code, title: code, status, assignee, updated_at, due: updated_at, created_at: updated_at , dept: _dept(assignee), verified_at: updated_at }); };
 
 const mgrId = user('m2-mgr', 'ops_mgr');
 user('m2-a', 'operations', { employee: 'M2-A' });
