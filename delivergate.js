@@ -43,7 +43,8 @@ function check(opCode, comp, deps) {
   const off = o.offer && comp && comp.maps && comp.maps.off ? comp.maps.off.get(String(o.offer)) : null;
   const terms = String(o.pay_terms || (off && off.pay_terms) || '').trim().toLowerCase();
   out.terms = terms || null;
-  if (terms && (terms.indexOf('credit') === 0 || terms.indexOf('آجل') === 0)) { out.why = 'CREDIT_TERMS'; return out; }
+  // آجل بيتقرا من خريطة payterms — مش من بادئة نص (كان credit* · آجل* بالحرف)
+  if (require('./payterms').isCredit(terms)) { out.why = 'CREDIT_TERMS'; return out; }
   const due = r2(num(o.cinv) || num(o.client_price));
   out.due = due;
   if (!(due > 0)) { out.why = 'NO_PRICE'; out.message = 'سعر العميل مش محسوب على النقلة — مفيش مبلغ نقفله.'; return out; }
