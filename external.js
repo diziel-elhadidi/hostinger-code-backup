@@ -45,7 +45,7 @@ function create({ kind, byCode, body, bad, nf }) {
   D.db.prepare('INSERT INTO external_trips(code,kind,by_party,truck,plate,driver_name,driver_phone,from_place,to_place,cargo,cargo_type,trip_scope,tons,price,currency,start_date,status,ack_text,ack_at,created_at,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(code, kind, byCode, t.code, t.head_plate || '', dname, dphone || null, from, to, clip(body.cargo, 120) || null, M.DEFAULT_LISTS.cargo_types.includes(body.cargo_type) ? body.cargo_type : (clip(body.cargo_type, 40) || null), scope, tons, price === null ? null : r2(price), clip(body.currency, 12) || 'جنيه', /^\d{4}-\d{2}-\d{2}$/.test(String(body.start_date || '')) ? body.start_date : K.todayISO(), 'pending', c.ack, now, now, clip(body.notes, 300) || null);
   D.audit(byCode, 'external_create', 'external_trips', code, { truck: t.code, from, to });
-  const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS, 'operations']), { title: 'رحلة خارجية بتستنى موافقتك', body: `${code}: ${from} ← ${to}`, url: '/staff/#/external', tag: 'ex-' + code }));
+  const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS, 'operations']), { title: 'رحلة خارجية بتستنى موافقتك', body: `${code}: ${from} ← ${to}`, url: '/staff/#/external', tag: 'ex-' + code , type: 'agents'}));
   return { code };
 }
 const mine = (kind, byCode, id) => D.db.prepare('SELECT * FROM external_trips WHERE id=? AND kind=? AND by_party=?').get(+id, kind, byCode);

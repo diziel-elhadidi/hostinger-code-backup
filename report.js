@@ -43,7 +43,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, ip, u }
       for (const f of st) D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('public_reports', code, 'صورة', f.name, f.mime, f.size, f.stored, 'بلاغ عام', now, 'بلاغ عام');
       D.bump();
     });
-    try { const N = require('./notify'); const to = N.staff(['admin', 'operations']); if (to.length) N.safe(() => N.notify(to, { title: '🚩 بلاغ عام جديد', body: `${type} · ${name} · ${phone}`, url: '/staff/reports', tag: 'pubrep-' + code })); } catch (e) {}
+    try { const N = require('./notify'); const to = N.staff(['admin', 'operations']); if (to.length) N.safe(() => N.notify(to, { title: '🚩 بلاغ عام جديد', body: `${type} · ${name} · ${phone}`, url: '/staff/reports', tag: 'pubrep-' + code , type: 'incident'})); } catch (e) {}
     return send(res, 200, { ok: true, code }), true;
   }
 

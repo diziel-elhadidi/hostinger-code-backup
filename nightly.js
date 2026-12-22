@@ -346,7 +346,7 @@ function tick(src) {
   try { const _pd = cairo().day; if (planDay !== _pd) { planDay = _pd;
     const TP = require('./transportplans').get(); const NT = require('./notify');
     const dueR = TP.reminders(_pd) || []; const gen = TP.generateDue(_pd, 'النظام') || { generated: [] };
-    for (const d of dueR) { try { NT.safe(() => NT.notify(NT.party(d.party, 'request'), { title: 'موعد خطة نقل', body: 'خطة النقل #' + d.plan + ' موعدها ' + d.next_date + (d.days_left === 0 ? ' (النهاردة)' : ' (بعد ' + d.days_left + ' يوم)'), url: '/#/plans', tag: 'plan-' + d.plan + '-' + d.next_date })); } catch (e) {} }
+    for (const d of dueR) { try { NT.safe(() => NT.notify(NT.party(d.party, 'request'), { title: 'موعد خطة نقل', body: 'خطة النقل #' + d.plan + ' موعدها ' + d.next_date + (d.days_left === 0 ? ' (النهاردة)' : ' (بعد ' + d.days_left + ' يوم)'), url: '/#/plans', tag: 'plan-' + d.plan + '-' + d.next_date , type: 'trip'})); } catch (e) {} }
     if (dueR.length || (gen.generated || []).length) D.audit('النظام', 'transport_plans_daily', 'transport_plans', 'tick', { reminders: dueR.length, generated: (gen.generated || []).length });
   } } catch (e) { try { D.audit('النظام', 'transport_plans_daily_error', 'transport_plans', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   const r = row(); if (!due(r)) return { skipped: true };
