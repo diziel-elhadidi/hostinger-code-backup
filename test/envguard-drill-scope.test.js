@@ -94,6 +94,20 @@ try {
   // 2026-12-19: مسار برود مطلق — assertNotProdWrite منطق مسار خالص، وكان HOME-based بيفشل في الـCI.
   try { E.assertNotProdWrite('/home/u203575446/domains/dashboard.diziel.app/ops-data/app.db'); } catch (e) { threw = !!e.envGuard; }
   chk('assertNotProdWrite: كتابة على برود من دريل -> مرفوض', threw, true);
+  // 2026-12-22 (تضييق envOfPath): الحالة الحرجة اللي ممكن التضييق يفتحها.
+  // عملية DATA_DIR بتاعها في /tmp، مفيش DIZIEL_DRILL، ومفيش ملف .drill.
+  // envOfPath بقت ترجّع null للمسار ده (مش بيئة معروفة) — بس drillActive لازم تفضل شايفة /tmp = دريل،
+  // وإلا assertNotProdWrite هيسيب العملية دي تكتب على برود.
+  const bare = mk(os.tmpdir(), 'dz-other', false);
+  delete process.env.DIZIEL_DRILL;
+  process.env.DATA_DIR = bare;
+  chk('تضييق: /tmp عريان بقى مش دريل في envOfPath', E.envOfPath(bare), null);
+  let threw2 = false;
+  try { E.assertNotProdWrite('/home/u203575446/domains/dashboard.diziel.app/ops-data/app.db'); } catch (e) { threw2 = !!e.envGuard; }
+  chk('تضييق: وبرضه ممنوع يكتب على برود (حارس الكتابة ما اتضعفش)', threw2, true);
+  let threw3 = false;
+  try { E.assertNotProdWrite('/home/u203575446/ops-data/app.db'); } catch (e) { threw3 = !!e.envGuard; }
+  chk('تضييق: مسار ops-data القديم كمان ممنوع', threw3, true);
 } catch (e) {
   rows.push('NO  استثناء غير متوقع -> ' + (e && e.message));
   fail++;

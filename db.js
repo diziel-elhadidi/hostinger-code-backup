@@ -27,6 +27,9 @@ if (tmpRefusedByGuard(DATA_DIR, __dirname)) {
   throw new Error('DATA_DIR inside a prod tree refused: ' + DATA_DIR + ' — tests must not point at prod data (/tmp is fine)');
 }
 fs.mkdirSync(DATA_DIR, { recursive: true });
+// 2026-12-22: المجلد التلقائي للتيست لازم يبقى دريل معروف (dz-test-* + .drill) — القاعدة الضيقة
+// في envguard.envOfPath مابتقبلش مجلد عريان تحت /tmp، والملف ده هو اللي بيعرّفه.
+if (!process.env.DATA_DIR) { try { fs.writeFileSync(path.join(DATA_DIR, '.drill'), ''); } catch (e) { /* مش حرج */ } }
 // حارس الفصل بين تيست وبرود: يشوف مكان الكود + مكان البيانات + ختم القاعدة قبل أي شغل. أي خلط = منع التشغيل.
 require('./envguard').assertBoot(DATA_DIR, __dirname);
 const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
