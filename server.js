@@ -17,7 +17,9 @@ const EXT_KPI = optReq('./kpi.js'), EXT_CAPACITY = optReq('./capacity.js'), EXT_
 // 2026-12-20: التحصيل · تغيير/إلغاء العربية (UJ-RP-3 · UJ-OPS-12 · UJ-PAY-01-3 · UJ-TRUCK-16)
 const EXT_COLLECT = optReq('./collect.js'), EXT_OPTRUCK = optReq('./optruck.js');
 const EXT_MEV = optReq('./moneyevents.js');   // UJ-MONEY-EV-01: سجل أحداث الفلوس
-const EXT_INST = optReq('./installments.js');   // UJ-INSTALL: تقسيط العملاء
+const EXT_CN = optReq('./creditnotes.js');   // UJ-CP-6.1: إشعار دائن للعميل
+const EXT_DR = optReq('./depositreceipts.js');   // UJ-DEP-29: إيصال الديبوزيت (مستند مش حركة فلوس)
+const EXT_DEBT = optReq('./debtplans.js');   // UJ-INSTALL: خطط التزام الأقساط (مش موديول تقسيط العملاء في installments.js)
 const EXT_PDEM = optReq('./paydemand.js');   // UJ-PAY-02: مطالبات الدفع
 // 2026-12-21 (دفعة الميزات السبعة): رفع طلبات بالجملة · تذكير سداد متدرّج · مؤشر أسعار الخطوط ·
 // انحراف السولار · عمر الإطارات · باقات اشتراك العميل · تتبع البالتات والمرتجع
@@ -802,16 +804,22 @@ function prepare(e, input, u, existing, opts = {}) {
       if (!existing && to !== 'جاري التنفيذ') throw bad('العملية الجديدة تبدأ بحالة (جاري التنفيذ)'); }
     // الطلب الذي بدأه العميل من تطبيقه: يجب أن يوافق العميل على كل سيارة قبل بدء الرحلة. وتغيير السيارة أو السائق يرجعه إلى موافقته.
     const byClient = of_ && of_.source === 'تطبيق';
-    if (!existing && byClient) out.client_ok = full.client_ok = 'بانتظار موافقة العميل';
-    if (existing && existing.client_ok && (full.truck !== existing.truck || full.driver !== existing.driver)) { out.client_ok = full.client_ok = 'بانتظار موافقة العميل'; out.client_ok_at = null; out.client_ok_note = null; }
+    // UJ-DEP-27-1 (2026-12-22): الشرط كان محصور في النقلة الجاية من تطبيق العميل،
+    // فالنقلة العادية كانت بتفضل بدون حالة انتظار والراوت بيرفضها بـ«هذه الرحلة لا تحتاج موافقتك».
+    // دلوقتي: أي نقلة عليها عربية وسواق بتدخل انتظار موافقة العميل.
+    if (!existing && (byClient || (full.truck && full.driver))) out.client_ok = full.client_ok = 'بانتظار موافقة العميل';
+    if (existing && (full.truck !== existing.truck || full.driver !== existing.driver)) { out.client_ok = full.client_ok = 'بانتظار موافقة العميل'; out.client_ok_at = null; out.client_ok_note = null; }   // UJ-DEP-27-1: مش مشروطة بـexisting.client_ok — الفاضي كان بيفضل فاضي للأبد
     // 2026-12-19 (مراجعة أمنية — بند ٢٣): تغيير السواق أو العربية كان بيسيب قبول السواق وموافقة المالك القديمين
     //   على العربية/السواق الجديد. أي تغيير في أي منهما يرجّع الموافقتين لـ«بانتظار»، والعميل كمان.
     if (existing && (String(full.truck || '') !== String(existing.truck || '') || String(full.driver || '') !== String(existing.driver || ''))) {
       out.driver_ok = null; out.driver_ok_at = null; out.driver_ok_by = null; out.driver_ok_note = null;
       out.owner_ok = null; out.owner_ok_at = null; out.owner_ok_by = null; out.owner_ok_note = null;
-      if (existing.client_ok) { out.client_ok = 'بانتظار موافقة العميل'; out.client_ok_at = null; out.client_ok_note = null; }
+      { out.client_ok = 'بانتظار موافقة العميل'; out.client_ok_at = null; out.client_ok_note = null; }   // UJ-DEP-27-1: أي تغيير عربية/سواق يرجّع الطلب للانتظار مهما كانت الحالة
       try { D.audit(u && u.username, 'op_assignment_reset_approvals', 'operations', existing.code, { from_truck: existing.truck || null, to_truck: full.truck || null, from_driver: existing.driver || null, to_driver: full.driver || null }); } catch (e) {}
     }
+    // UJ-DEP-27-1: بعد الحفظ — توليد طلب الموافقة (مسودة، مفيش إرسال آلي).
+    // الإرسال بزرار: POST /api/client-approvals/<id>/send
+    { const _pCA = after; after = (code) => { if (_pCA) _pCA(code); try { require('./clientapprove').afterAssign(code, u); } catch (e) { } }; }
     // إصلاح 2026-12-09: موافقة العميل تمنع بدء الرحلة (تحميل/في الطريق) فقط — بعد تحرك البضاعة لا يمكن قفل البوليصة والتسليم على موافقة ما زالت معلقة
     if (full.client_ok && full.client_ok !== 'موافق' && 'status' in out && existing && out.status !== existing.status && ['تم التحميل', 'في الطريق'].includes(out.status)) throw bad(full.client_ok === 'مرفوض' ? 'العميل رفض السيارة. غيّر السيارة أو السائق وأرسلها لموافقته مرة أخرى.' : 'الرحلة في انتظار موافقة العميل على السيارة ولن تتحرك قبلها.');
     if (full.client_ok === 'مرفوض' && 'status' in out && existing && out.status !== existing.status && out.status === 'تم التسليم') throw bad('العميل رفض السيارة — لا يمكن تأكيد تسليم الرحلة. غيّر السيارة أو السائق وأرسلها لموافقته مرة أخرى.');
@@ -1668,6 +1676,14 @@ async function apiInner(req, res, url) {
   if (await require('./depositnotice').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, nf })) return;         // إشعار العميل بمبلغ الديبوزيت
   if (await require('./wipeui').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-ADMIN-09
   if (await require('./secplatforms').route({ req, res, p, method, u: getUser(req), send, forbid, nf })) return;   // UJ-ADMIN-06: منصات كل حساب وآخر دخول لكل منصة
+  // UJ-BG-01 (2026-12-22): الإغلاق اليومي للمقر. aiclose.js كان **ميت بالكامل** — صفر ذكر هنا،
+  // والراوتس اللي مكتوبة في تعليقه (/api/aihq/close/tick و/report) ماكانتش موجودة أصلًا.
+  // الجوب بيولّد التقرير وبس (مفيش إيميل)، والإقفال التلقائي للمهام وراء aihq_close_auto_tick (off افتراضيًا).
+  // UJ-DEP-27-1 (2026-12-22): طلبات موافقة العميل على العربية — قراءة + إرسال بزرار
+  if (p[0] === 'client-approvals') { if (await require('./clientapprove').route({ req, res, url, p, method, u: getUser(req), send, forbid, nf })) return; }
+  // UJ-TX-07 (2026-12-22): تقرير ضريبي لكل عميل — موديول منفصل (taxclients.js) عشان tax.js يفضل نسخة release بالظبط
+  if (p[0] === 'tax-clients') { if (await require('./taxclients').route({ req, res, url, p, method, u: getUser(req), send, readBody, forbid, nf })) return; }
+  if (p[0] === 'aihq' && p[1] === 'close') { if (await require('./aiclose').route({ req, res, p, method, u: getUser(req), send, forbid, nf })) return; }
   if (await require('./agentwa').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-PRICE-11: رسائل واتساب للوكلاء (تحقق رقم + سقف + مفتاح إيقاف + سجل)
   if (await require('./truckmoney').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-TRUCK-04/05/06: سطور نولون العميل والوكيل والإجمالي والربحية على شاحنة النقلة
   if (await require('./agentpublish').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-PRICE-09/10: قائمة النشر على الوكلاء المؤهلين + النشر بمهلة ساعات وملاحظة
@@ -3865,7 +3881,7 @@ const SETTINGS_NOT_SAVED = [];
   // ---- نقطة توسعة (3 ديسمبر 2026): موديولات فريق dashboard في ملفات منفصلة. مكانها قبل مسار الجداول العام لأنه يرفض أي مسار ليس جدولًا. والملف إن لم يوجد يُتجاهل، وأي خطأ آخر داخله يظهر عاديًا ----
   //   /api/bol/*             → bol.js            route(ctx) بترجّع true لو خدمت الطلب
   //   /api/place-profiles/* → placeprofiles.js (وليس /api/places/* لأن places.js يأخذ كل GET /api/places/<أي شيء> ككود مكان)
-  { const mod = p[0] === 'bol' ? EXT_BOL : p[0] === 'place-profiles' ? EXT_PLACEPROF : p[0] === 'deficit' ? EXT_DEFICIT : p[0] === 'invoices' ? EXT_INV : p[0] === 'kpi' ? EXT_KPI : p[0] === 'capacity' ? EXT_CAPACITY : p[0] === 'csdesk' ? EXT_CSDESK : p[0] === 'sop' ? EXT_SOP : p[0] === 'collect' ? EXT_COLLECT : p[0] === 'optruck' ? EXT_OPTRUCK  : p[0] === 'bulk-orders' ? EXT_BULK : p[0] === 'pay-reminders' ? EXT_PAYREM : p[0] === 'route-index' ? EXT_RIDX : p[0] === 'fuel-deviation' ? EXT_FUELDEV : p[0] === 'tires' ? EXT_TIRES : p[0] === 'client-plans' ? EXT_CPLANS : p[0] === 'pallets' ? EXT_PALLETS : p[0] === 'money-events' ? EXT_MEV : p[0] === 'installments' ? EXT_INST : p[0] === 'payment-demands' ? EXT_PDEM : null;
+  { const mod = p[0] === 'bol' ? EXT_BOL : p[0] === 'place-profiles' ? EXT_PLACEPROF : p[0] === 'deficit' ? EXT_DEFICIT : p[0] === 'invoices' ? EXT_INV : p[0] === 'kpi' ? EXT_KPI : p[0] === 'capacity' ? EXT_CAPACITY : p[0] === 'csdesk' ? EXT_CSDESK : p[0] === 'sop' ? EXT_SOP : p[0] === 'collect' ? EXT_COLLECT : p[0] === 'optruck' ? EXT_OPTRUCK  : p[0] === 'bulk-orders' ? EXT_BULK : p[0] === 'pay-reminders' ? EXT_PAYREM : p[0] === 'route-index' ? EXT_RIDX : p[0] === 'fuel-deviation' ? EXT_FUELDEV : p[0] === 'tires' ? EXT_TIRES : p[0] === 'client-plans' ? EXT_CPLANS : p[0] === 'pallets' ? EXT_PALLETS : p[0] === 'money-events' ? EXT_MEV : p[0] === 'debt-plans' ? EXT_DEBT : p[0] === 'credit-notes' ? EXT_CN : p[0] === 'payment-demands' ? EXT_PDEM : p[0] === 'deposit-receipts' ? EXT_DR : null;
     if (mod && await mod.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, HttpErr })) return; }
   if (p[0] === 'tasks' && p[1] === 'by-emp' && method === 'GET') {   // عرض «بالموظف» في شاشة المهام: تجميع قراءة فقط من tasks (assignee · status · proof_kind · updated_at)
     const isOwnerT = (() => { try { return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } })();
@@ -4886,6 +4902,14 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { log
   // UJ-NEW-02 (2026-12-22): تذكير السداد الآلي المتدرّج (dunning) — جوب بيولّد التذكيرات المستحقة من نفسه
   // (٣/٧/١٤/٣٠ يوم متأخر + قبل الميعاد ٧/٣/١) مرة كل ٢٠ ساعة، والوقت متسجل فإعادة التشغيل مش بتكرر الشغل.
   try { require('./payremindtick').start({ log }); log('payremind: timer'); } catch (e) { log('payremind timer ERR ' + e.message); }
+  // UJ-DEP-31 (2026-12-22): جوب إشعار الديبوزيت. الملف كان بيتحمّل **كسول** جوه راوت /api/deposit-notice،
+  // فـstart() كانت بتتنفّذ أول ما حد يفتح الشاشة — يعني لو محدش فتحها مفيش دورة ولا إشعارات أبدًا.
+  // دلوقتي بيبدأ مع السيرفر زي باقي الـsweepers. الدورة بتولّد مسودات بس (users=0)، مفيش إرسال آلي.
+  try { require('./depositnotice').start(); log('depositnotice: timer'); } catch (e) { log('depositnotice timer ERR ' + e.message); }
+  // UJ-BG-01 (2026-12-22): الإغلاق اليومي للمقر — كان صفر ذكر في الملف ده، فالجوب عمره ما اشتغل.
+  // بيدور كل دقيقة وبيتنفّذ مرة واحدة يوميًا على aihq_close_time. بيولّد التقرير بس (dry)،
+  // والإقفال التلقائي للمهام وراء aihq_close_auto_tick (off افتراضيًا) — قرار معلّق لمحمد.
+  try { require('./aiclose').start(); log('aiclose: timer'); } catch (e) { log('aiclose timer ERR ' + e.message); }
 try { setInterval(() => { try { const _q = require('./quotaguard').tick(); if (_q && _q.cleaned) log('quotaguard: cleaned removed=' + _q.removed + ' pct=' + _q.pct); } catch (e) {} }, 30 * 60 * 1000).unref(); log('quotaguard: timer 30m'); } catch (e) {}   // 2026-12-21: الحصة عند ٨٥٪ تنضّف مخلفات التيستات قبل ما الموقع يقف
   try {
     const _bkA = require('./backuparchive');

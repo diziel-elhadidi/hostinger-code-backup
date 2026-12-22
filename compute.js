@@ -991,7 +991,7 @@ function aging(Rin) {
     rows.push({ code: p.code, name: p.name, phone: p.phone || '', cur: st.currency, b0: round2(b.b0), b30: round2(b.b30), b60: round2(b.b60), b90: round2(b.b90), total, fx_overdue: fxo, credit_limit: lim, credit_days: N(p.credit_days), sales_name: p.sales_name || '', over: lim > 0 && total > lim, installments: inst ? inst.amt : 0, installments_count: inst ? inst.n : 0 });
   }
   // UJ-AGING-INSTALL (2026-12-22): الأقساط المتأخرة بتدخل تقرير التقادم بنفس السلال (وبتتفصل في عمود لوحدها)
-  try { mergeInstallmentAging(rows, require('./installments').overdueAll(), { today, base: BASE, par: c.maps.par, filter: Rin }); } catch (e) {}
+  try { mergeInstallmentAging(rows, require('./debtplans').overdueAll(), { today, base: BASE, par: c.maps.par, filter: Rin }); } catch (e) {}
   rows.sort((a, b) => b.total - a.total);
   const t = rows.reduce((a, r) => ({ b0: round2(a.b0 + r.b0), b30: round2(a.b30 + r.b30), b60: round2(a.b60 + r.b60), b90: round2(a.b90 + r.b90), total: round2(a.total + r.total), installments: round2((a.installments || 0) + (r.installments || 0)) }), { b0: 0, b30: 0, b60: 0, b90: 0, total: 0, installments: 0 });
   return { rows, totals: t, today, currency: BASE };

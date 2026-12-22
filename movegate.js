@@ -7,13 +7,15 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 
 // input: {
 //   stage_no, has_truck, has_driver, client_ok, accept_state,
-//   deposit: { mode, ok, required, collected, missing, cur } | null,
+//   deposit: { mode, ok, required, collected, missing, cur, deposit_pct } | null,
+//   شرط الديبوزيت في الرد بيشيل كمان: required · collected · missing · currency · mode · percent
 //   permits: [{ label, exp }] | null
 // }
 function readiness(input) {
   const i = input || {};
   const cond = [];
-  const add = (key, label, ok, why) => cond.push({ key, label, ok: !!ok, why: ok ? null : (why || null) });
+  // extra: حقول زيادة على الشرط (مبالغ الشروط المالية) — بتتضاف جوه الشرط من غير ما تغيّر الحقول الموجودة
+  const add = (key, label, ok, why, extra) => cond.push(Object.assign({ key, label, ok: !!ok, why: ok ? null : (why || null) }, extra || {}));
 
   add('assign', 'عربية وسواق مسندين للنقلة', !!(i.has_truck && i.has_driver), !i.has_truck ? 'مفيش عربية على النقلة' : 'مفيش سواق على النقلة');
   add('client', 'موافقة العميل على الشاحنة', String(i.client_ok || '') === 'موافق', i.client_ok ? 'العميل رد بـ«' + i.client_ok + '»' : 'العميل لسه ماوافقش');
@@ -21,10 +23,20 @@ function readiness(input) {
   add('accept', 'موافقة مالك العربية وقبول السواق', acc === 'accepted', acc === 'pending_owner' ? 'مستنية موافقة مالك العربية' : acc === 'pending_driver' ? 'مستنية قبول السواق' : 'الرحلة لسه ما اتقبلتش من الطرفين');
 
   const d = i.deposit;
+  const depositMode = (d && d.mode) ? String(d.mode) : null;   // وضع بوابة الديبوزيت زي ما هو من الإعداد
   if (d && d.mode !== 'off') {
     const missing = +d.missing || 0;
     const okDep = d.mode === 'warn' ? true : missing <= 0.009;   // وضع warn بيسجل بس — مبيوقفش التحرك
-    add('deposit', 'الديبوزيت متحصل', okDep, 'ناقص ' + (missing).toLocaleString('en-US') + ' ' + (d.cur || 'EGP') + ' من العربون');
+    // UJ-DEP-26 (طلب وكيل اللوحة ٢٢ ديسمبر): الشاشة محتاجة ترسم «المطلوب · المتحصل · الناقص» —
+    // المبالغ بتتضاف جوه الشرط نفسه، والحقول القديمة (key/label/ok/why) زي ما هي.
+    add('deposit', 'الديبوزيت متحصل', okDep, 'ناقص ' + (missing).toLocaleString('en-US') + ' ' + (d.cur || 'EGP') + ' من العربون', {
+      required: r2(+d.required || 0),
+      collected: r2(+d.collected || 0),
+      missing: r2(missing),
+      currency: d.cur || 'EGP',
+      mode: d.mode || null,
+      percent: d.deposit_pct == null ? null : r2(+d.deposit_pct || 0),
+    });
   }
 
   const perms = Array.isArray(i.permits) ? i.permits : [];
@@ -39,6 +51,7 @@ function readiness(input) {
     can_move: blockers.length === 0 && stage < 5,
     conditions: cond,
     blockers,
+    deposit_mode: depositMode,   // موجود دايماً (حتى لو الوضع off) عشان الشاشة تفرّق بين warn و block و off
     checked_at: i.today || null,
   };
 }

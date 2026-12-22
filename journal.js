@@ -12,7 +12,8 @@ const ACC = { ins_rev: 'إيرادات تأمين بضاعة', ins_cost: 'تكل
 const KIND = { wht: 'خصم ضريبي', vat: 'ضريبة مؤكدة', tax: 'سداد ضريبة', cinv: 'فاتورة عميل', sinv: 'فاتورة مورد', shold: 'فاتورة مورد (تحت التسوية)', cust: 'عهدة', recog: 'اعتراف إيراد', recv: 'تحصيل من عميل', pay: 'سداد لمورد', charge: 'مستحق يدوي', exp: 'مصروف عام' };
 KIND.inst_inv = 'فاتورة أقساط'; KIND.inst_due = 'استحقاق قسط'; KIND.inst_pay = 'سداد قسط';
 KIND.inst_cn = 'إشعار دائن أقساط'; KIND.inst_dn = 'إشعار مدين أقساط';
-const ORDER = [KIND.inst_inv, KIND.inst_cn, KIND.inst_dn, KIND.inst_due, KIND.inst_pay, KIND.cinv, KIND.recog, KIND.vat, KIND.shold, KIND.sinv, KIND.cust, KIND.charge, KIND.recv, KIND.pay, KIND.wht, KIND.tax, KIND.exp, 'توزيع أرباح الشركاء', 'صرف أرباح الشركاء'];
+KIND.cn = 'إشعار دائن';   // UJ-CP-6.1: إشعار دائن للعميل (مستند credit_notes)
+const ORDER = [KIND.inst_inv, KIND.inst_cn, KIND.inst_dn, KIND.inst_due, KIND.inst_pay, KIND.cn, KIND.cinv, KIND.recog, KIND.vat, KIND.shold, KIND.sinv, KIND.cust, KIND.charge, KIND.recv, KIND.pay, KIND.wht, KIND.tax, KIND.exp, 'توزيع أرباح الشركاء', 'صرف أرباح الشركاء'];
 
 // UJ-INSTALL-LEDGER (2026-12-22): قيود الأقساط في الدفتر حسب إعداد install_ledger_mode.
 //   off = مفيش قيود (الافتراضي — السلوك القديم بالحرف)
@@ -57,7 +58,7 @@ function installmentEntries(plans, mode, opts) {
     const cur = String(pl.currency || 'جنيه');
     const ex = { cur, plan: pl.code, party: pl.party };
     const rows = pl.installments || [];
-    // (قرار محمد ٢٢ ديسمبر — الخيار ب): فاتورة واحدة بالإجمالي وقت التعاقد من جدول installment_invoices (مش من الخطة)،
+    // (قرار محمد ٢٢ ديسمبر — الخيار ب): فاتورة واحدة بالإجمالي وقت التعاقد من جدول debt_invoices (مش من الخطة)،
     // ومفتاحها contract_ref — فلو العقد اتولد تاني مفيش فاتورة تانية. الإلغاء/التعديل = إشعار دائن/مدين بيفضل مستقل.
     if (mode === 'invoice_on_contract') for (const iv of invoices) {
       if (String(iv.plan) !== String(pl.code)) continue;
@@ -76,6 +77,17 @@ function installmentEntries(plans, mode, opts) {
   }
   return out;
 }
+// UJ-CP-6.1: فلتر بيانات الاختبار بمفتاح db.js الوحيد (is_test ممكن يتخزن '1.0')
+function noTestSql(tb, alias) {
+  try {
+    if (typeof D.isTestEnv === 'function' && D.isTestEnv()) return '';
+    if (typeof D.testFilterOn === 'function' && !D.testFilterOn()) return '';
+    if (typeof D.hasTestCol === 'function' && !D.hasTestCol(tb)) return '';
+    const a = alias || tb;
+    return ' AND (' + String(D.TEST_FILTER_SQL || "CAST(ifnull(is_test,'0') AS INTEGER)=0").replace(/\bis_test\b/g, a + '.is_test') + ') ';
+  } catch (e) { return ''; }
+}
+
 function build(opts) {
   const c = K.computeAll(); const R = (opts && opts.showTest) ? c.R : K.dropTest(c.R);   // بيانات الاختبار مستثناة من الدفتر افتراضياً
   const par = c.maps.par, ops = c.maps.ops; const out = [];
@@ -154,6 +166,17 @@ function build(opts) {
     else add(x.date, x.code, KIND.tax, `سداد ضريبة القيمة المضافة عن ${x.period}`, [[g(ACC.vat), a, 0], [cash(x.method), 0, a]], more); }
   // ---- المصروفات العامة المعتمدة ----
   for (const x of R.expenses || []) { if (x.status !== 'معتمد') continue; add(x.date, x.code, KIND.exp, `${x.category || 'مصروف'}${x.payee ? ' — ' + x.payee : ''}`, [[g(ACC.exp, x.category), N(x.amount), 0], [cash(x.method), 0, N(x.amount)]]); }
+  // ---- UJ-CP-6.1 (2026-12-22): إشعار دائن للعميل — مستند مرقّم، والقيد مربوط برقم الإشعار نفسه ----
+  // من ح/ الإيرادات (قبل الضريبة) + من ح/ الضريبة (لو فيه) إلى ح/ العميل. الملغى مابيدخلش (البطلان مش الحذف).
+  try {
+    const _cns = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + noTestSql('credit_notes')).all();
+    for (const n of _cns) {
+      const _cur = String(n.currency || K.BASE);
+      const _lines = [[cl(n.party), 0, N(n.total)], [{ account: ACC.rev, group: ACC.rev }, N(n.subtotal), 0]];
+      if (N(n.vat_amount)) _lines.push([g(ACC.vat), N(n.vat_amount), 0]);
+      add(n.issue_date, n.code, KIND.cn, 'إشعار دائن ' + n.code + ' — ' + pname(n.party), _lines, { cur: _cur, party: n.party, credit_note: n.code });
+    }
+  } catch (e) { console.error('credit notes ledger', e && e.message); }
   // ---- أرباح الشركاء: اعتماد التوزيع (حقوق ملكية ← التزام) وصرف السحب (التزام ← نقدية) ----
   // القيود نفسها بتتولد في partners.distributionEntries() — نفس المصدر اللي شاشة الخزنة بتقرا منه، فمفيش رقمين متضاربين
   try { for (const e of require('./partners').distributionEntries()) out.push(Object.assign({}, e, { partner_entry: true })); } catch (e) { console.error('journal partner distributions: ' + (e && e.message)); }
@@ -162,10 +185,20 @@ function build(opts) {
   try {
     const _mode = installModeOf();
     if (['on_pay', 'invoice_on_contract', 'on_due_and_pay'].includes(_mode)) {
-      const _plans = D.db.prepare("SELECT code, party, total, currency, start_date, contract_at, contract_ref FROM installment_plans WHERE status<>'ملغي'").all().map((pl) => Object.assign({}, pl, {
-        installments: D.db.prepare('SELECT seq, due_date, amount, paid_amount, paid_at FROM installments WHERE plan=? ORDER BY seq').all(pl.code) }));
+      // FND-02: بيانات التيست برّه الدفتر — بمفتاح db.js الوحيد TEST_FILTER_SQL (is_test بيتخزن '1.0')
+      const _nt = (tb, a) => {
+        try {
+          if (typeof D.isTestEnv === 'function' && D.isTestEnv()) return '';
+          if (typeof D.testFilterOn === 'function' && !D.testFilterOn()) return '';
+          if (typeof D.hasTestCol === 'function' && !D.hasTestCol(tb)) return '';
+          const al = a || tb;
+          return ' AND (' + String(D.TEST_FILTER_SQL || "CAST(ifnull(is_test,'0') AS INTEGER)=0").replace(/\bis_test\b/g, al + '.is_test') + ') ';
+        } catch (e) { return ''; }
+      };
+      const _plans = D.db.prepare("SELECT code, party, total, currency, start_date, contract_at, contract_ref FROM debt_plans WHERE status<>'ملغي'" + _nt('debt_plans')).all().map((pl) => Object.assign({}, pl, {
+        installments: D.db.prepare('SELECT seq, due_date, amount, paid_amount, paid_at FROM debt_installments WHERE plan=?' + _nt('debt_installments') + ' ORDER BY seq').all(pl.code) }));
       let _invs = [];
-      if (_mode === 'invoice_on_contract') { try { _invs = D.db.prepare("SELECT contract_ref, plan, party, kind, total, currency, issued_at, reason FROM installment_invoices WHERE status='صادرة' ORDER BY id ASC").all(); } catch (e2) { _invs = []; } }
+      if (_mode === 'invoice_on_contract') { try { _invs = D.db.prepare("SELECT contract_ref, plan, party, kind, total, currency, issued_at, reason FROM debt_invoices WHERE status='صادرة'" + _nt('debt_invoices') + " ORDER BY id ASC").all(); } catch (e2) { _invs = []; } }
       for (const e of installmentEntries(_plans, _mode, { pname, invoices: _invs })) out.push(e);
     }
   } catch (e) { console.error('installment ledger', e && e.message); }

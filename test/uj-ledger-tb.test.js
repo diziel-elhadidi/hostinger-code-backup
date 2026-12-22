@@ -14,8 +14,8 @@ const ok = (cond, label, extra) => { if (!cond) { fails++; console.log('✗ ' + 
 
 const db = new DatabaseSync(':memory:');
 db.exec('CREATE TABLE period_locks(id INTEGER PRIMARY KEY AUTOINCREMENT, month TEXT)');
-db.exec('CREATE TABLE installment_plans(code TEXT PRIMARY KEY, party TEXT, total REAL, currency TEXT, start_date TEXT, contract_at TEXT, status TEXT)');
-db.exec('CREATE TABLE installments(id INTEGER PRIMARY KEY AUTOINCREMENT, plan TEXT, seq INTEGER, due_date TEXT, amount REAL, paid_amount REAL, paid_at TEXT)');
+db.exec('CREATE TABLE debt_plans(code TEXT PRIMARY KEY, party TEXT, total REAL, currency TEXT, start_date TEXT, contract_at TEXT, status TEXT)');
+db.exec('CREATE TABLE debt_installments(id INTEGER PRIMARY KEY AUTOINCREMENT, plan TEXT, seq INTEGER, due_date TEXT, amount REAL, paid_amount REAL, paid_at TEXT)');
 let MODE = 'on_pay';
 const D = { db, now: () => '2026-12-22T09:00:00.000Z', audit: () => {}, bump: () => {}, getSettings: () => ({ install_ledger_mode: MODE }), getRow: () => null };
 const stub = (rel, exports) => { const p = require.resolve(rel); require.cache[p] = { id: p, filename: p, loaded: true, exports }; };
@@ -38,8 +38,8 @@ ok(typeof J.trialBalance === 'function', '٠) trialBalance موجودة (على 
 if (typeof J.trialBalance !== 'function') { console.log('\nFAILED: ' + fails); process.exit(1); }
 
 // قسط مدفوع في الدفتر (عشان الميزان يبقى فيه قيود أقساط كمان)
-db.prepare("INSERT INTO installment_plans(code,party,total,currency,start_date,contract_at,status) VALUES('INS-0001','CL-1',1000,'جنيه','2026-11-01','2026-12-05','سارية')").run();
-db.prepare('INSERT INTO installments(plan,seq,due_date,amount,paid_amount,paid_at) VALUES(?,?,?,?,?,?)').run('INS-0001', 1, '2026-12-01', 333.33, 333.33, '2026-12-03T10:00:00Z');
+db.prepare("INSERT INTO debt_plans(code,party,total,currency,start_date,contract_at,status) VALUES('INS-0001','CL-1',1000,'جنيه','2026-11-01','2026-12-05','سارية')").run();
+db.prepare('INSERT INTO debt_installments(plan,seq,due_date,amount,paid_amount,paid_at) VALUES(?,?,?,?,?,?)').run('INS-0001', 1, '2026-12-01', 333.33, 333.33, '2026-12-03T10:00:00Z');
 
 const url = new URL('http://x/api/ledger/trial-balance?from=2026-01-01&to=2026-12-31');
 const tb = J.trialBalance(url, {});

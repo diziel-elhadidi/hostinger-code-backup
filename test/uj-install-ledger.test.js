@@ -15,10 +15,13 @@ const ok = (cond, label, extra) => { if (!cond) { fails++; console.log('✗ ' + 
 
 const db = new DatabaseSync(':memory:');
 db.exec('CREATE TABLE period_locks(id INTEGER PRIMARY KEY AUTOINCREMENT, month TEXT)');
-db.exec('CREATE TABLE installment_plans(code TEXT PRIMARY KEY, party TEXT, total REAL, currency TEXT, start_date TEXT, contract_at TEXT, contract_ref TEXT, status TEXT)');
-db.exec('CREATE TABLE installments(id INTEGER PRIMARY KEY AUTOINCREMENT, plan TEXT, seq INTEGER, due_date TEXT, amount REAL, paid_amount REAL, paid_at TEXT)');
+db.exec('CREATE TABLE debt_plans(code TEXT PRIMARY KEY, party TEXT, total REAL, currency TEXT, start_date TEXT, contract_at TEXT, contract_ref TEXT, status TEXT, is_test INTEGER NOT NULL DEFAULT 0)');
+db.exec('CREATE TABLE debt_installments(id INTEGER PRIMARY KEY AUTOINCREMENT, plan TEXT, seq INTEGER, due_date TEXT, amount REAL, paid_amount REAL, paid_at TEXT, is_test INTEGER NOT NULL DEFAULT 0)');
+db.exec("CREATE TABLE debt_invoices(id INTEGER PRIMARY KEY AUTOINCREMENT, contract_ref TEXT, plan TEXT, party TEXT, provider TEXT, kind TEXT, total REAL, currency TEXT, status TEXT, issued_at TEXT, reason TEXT, created_by TEXT, created_at TEXT, is_test INTEGER NOT NULL DEFAULT 0)");
 let MODE = 'off';
-const D = { db, now: () => '2026-12-22T09:00:00.000Z', audit: () => {}, bump: () => {}, getSettings: () => ({ install_ledger_mode: MODE }), getRow: () => null };
+const D = { db, now: () => '2026-12-22T09:00:00.000Z', audit: () => {}, bump: () => {}, getSettings: () => ({ install_ledger_mode: MODE }), getRow: () => null,
+  // FND-02: مفاتيح فلتر بيانات الاختبار زي db.js بالحرف
+  TEST_FILTER_SQL: "CAST(ifnull(is_test,'0') AS INTEGER)=0", isTestEnv: () => false, testFilterOn: () => true, hasTestCol: () => true };
 const stub = (rel, exports) => { const p = require.resolve(rel); require.cache[p] = { id: p, filename: p, loaded: true, exports }; };
 stub('../db', D);
 
@@ -62,7 +65,7 @@ ok(J.installmentEntries(plans, 'off', { pname }).length === 0, '١) off: مفي�
   ok(es.every((e) => e.kind === J.KIND.inst_pay), '٢) on_pay: كلها نوع «سداد قسط»');
   ok(es[0].lines.some((l) => l.account.indexOf('النقدية') === 0 && l.debit === 333.33) && es[0].lines.some((l) => l.account.indexOf('العملاء') === 0 && l.credit === 333.33), '٢) on_pay: نقدية مدين / عميل دائن', JSON.stringify(es[0].lines)); }
 
-// ٣) invoice_on_contract — الفاتورة بتيجي من جدول installment_invoices بمفتاح contract_ref (قرار محمد ٢٢ ديسمبر)
+// ٣) invoice_on_contract — الفاتورة بتيجي من جدول debt_invoices بمفتاح contract_ref (قرار محمد ٢٢ ديسمبر)
 const INVS = [{ plan: 'INS-0001', contract_ref: 'CTR-0001', party: 'CL-1', kind: 'فاتورة', total: 1000, issued_at: '2026-12-05T10:00:00Z' }];
 { const es = J.installmentEntries(plans, 'invoice_on_contract', { pname, invoices: INVS });
   const inv = es.filter((e) => e.kind === J.KIND.inst_inv);
@@ -90,8 +93,8 @@ const INVS = [{ plan: 'INS-0001', contract_ref: 'CTR-0001', party: 'CL-1', kind:
   db.prepare('DELETE FROM period_locks').run(); }
 
 // ٦) الدفتر الكامل بالإعداد on_pay
-{ db.prepare("INSERT INTO installment_plans(code,party,total,currency,start_date,contract_at,status) VALUES('INS-0001','CL-1',1000,'جنيه','2026-11-01','2026-12-05','سارية')").run();
-  for (const r of plans[0].installments) db.prepare('INSERT INTO installments(plan,seq,due_date,amount,paid_amount,paid_at) VALUES(?,?,?,?,?,?)').run('INS-0001', r.seq, r.due_date, r.amount, r.paid_amount, r.paid_at);
+{ db.prepare("INSERT INTO debt_plans(code,party,total,currency,start_date,contract_at,status) VALUES('INS-0001','CL-1',1000,'جنيه','2026-11-01','2026-12-05','سارية')").run();
+  for (const r of plans[0].installments) db.prepare('INSERT INTO debt_installments(plan,seq,due_date,amount,paid_amount,paid_at) VALUES(?,?,?,?,?,?)').run('INS-0001', r.seq, r.due_date, r.amount, r.paid_amount, r.paid_at);
   MODE = 'on_pay';
   const all = J.build({});
   ok(all.filter((e) => e.kind === J.KIND.inst_pay).length === 2, '٦) الدفتر بيضم قيود الأقساط لما الإعداد on_pay', String(all.filter((e) => e.kind === J.KIND.inst_pay).length));

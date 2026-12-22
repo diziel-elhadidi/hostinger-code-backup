@@ -25,7 +25,7 @@ db.exec('CREATE TABLE parties(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, n
 db.prepare('INSERT INTO parties(code,name,credit_limit,balance) VALUES(?,?,?,?)').run('CL-1', 'شركة النور', 50000, 0);
 
 let IN, MEV;
-try { IN = require(process.env.INSTALL_JS || '../installments'); } catch (e) { console.log('✗ تحميل installments فشل: ' + e.message); process.exit(1); }
+try { IN = require(process.env.DEBTPLANS_JS || '../debtplans'); } catch (e) { console.log('✗ تحميل debt_installments فشل: ' + e.message); process.exit(1); }
 try { MEV = require('../moneyevents'); } catch (e) { MEV = null; }
 if (MEV) MEV.ensure();
 IN.ensure();
@@ -77,8 +77,8 @@ ok(marked >= 1, '٣) قسط متأخر اتعلّم', String(marked));
 // ٦) الربط في السيرفر + بوابة الائتمان
 { const fs = require('node:fs'); const path = require('node:path');
   const srv = fs.readFileSync(process.env.SERVER_JS || path.join(__dirname, '..', 'server.js'), 'utf8');
-  ok(/const EXT_INST = optReq\('\.\/installments\.js'\)/.test(srv), '٦) الموديول متحمّل في server.js');
-  ok(/p\[0\] === 'installments' \? EXT_INST/.test(srv), '٦) /api/installments موزّع');
+  ok(/const EXT_DEBT = optReq\('\.\/debtplans\.js'\)/.test(srv), '٦) الموديول متحمّل في server.js');
+  ok(/p\[0\] === 'debt-plans' \? EXT_DEBT/.test(srv), '٦) /api/debt_installments موزّع');
   const cg = fs.readFileSync(path.join(__dirname, '..', 'credit-gate.js'), 'utf8');
   ok(/exposureOf/.test(cg), '٦) حد الائتمان بيضم التزام الأقساط (credit-gate)');
   const col = fs.readFileSync(path.join(__dirname, '..', 'collect.js'), 'utf8');
