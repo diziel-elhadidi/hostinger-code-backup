@@ -57,13 +57,13 @@ function invoices(from, to) {
   const x = DB();
   try {
     return x.db.prepare("SELECT invoice_no, op_code, party_code, party_name, issue_date, due_date, currency, total, status FROM invoices WHERE issue_date >= ? AND issue_date <= ? AND COALESCE(status,'') NOT IN ('ملغاة','مسودة')" + x.noTest('invoices', 'invoices')).all(from, to);
-  } catch (e) { return []; }
+  } catch (e) { throw new Error('collect: قراءة invoices فشلت — مش هرجّع قايمة فاضية تبان «مفيش داتا»: ' + ((e && e.message) || e)); }
 }
 function payments(from, to) {
   const x = DB();
   try {
     return x.db.prepare("SELECT p.invoice_no, p.at, p.amount, p.currency FROM invoice_payments p WHERE p.at >= ? AND p.at <= ? AND p.voided_at IS NULL").all(from, to + 'T23:59:59');
-  } catch (e) { return []; }
+  } catch (e) { throw new Error('collect: قراءة invoice_payments فشلت — مش هرجّع قايمة فاضية تبان «مفيش داتا»: ' + ((e && e.message) || e)); }
 }
 function opCollected() {
   const x = DB();
@@ -94,7 +94,7 @@ function deliveredOps(from, to) {
   }
   try {
     return x.db.prepare("SELECT o.code, f.client AS client, p.name AS client_name, o.delivery_date, o.start_date, o.c_cur, o.qty_plan, o.c_rate, o.status, (SELECT e.name FROM trucks t LEFT JOIN employees e ON e.code=t.ops_emp WHERE t.code=o.truck) AS ops_emp_name FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties p ON p.code=f.client WHERE COALESCE(o.status,'') IN ('تم التسليم','مقفلة مالياً') AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) >= ? AND COALESCE(NULLIF(o.delivery_date,''), o.start_date) <= ?" + x.noTest('operations', 'o')).all(from, to);
-  } catch (e) { return []; }
+  } catch (e) { throw new Error('collect: قراءة فواتير النقلات فشلت — مش هرجّع قايمة فاضية تبان «مفيش داتا»: ' + ((e && e.message) || e)); }
 }
 
 // ---------------------------------------------------------------- RP-3
@@ -163,7 +163,7 @@ function status(partyCode) {
   let rows = [];
   try {
     rows = x.db.prepare("SELECT i.invoice_no, i.party_code, i.party_name, i.issue_date, i.due_date, i.total, (SELECT COALESCE(SUM(p.amount),0) FROM invoice_payments p WHERE p.invoice_no=i.invoice_no AND p.voided_at IS NULL) paid FROM invoices i WHERE i.status='صادرة'" + (partyCode ? ' AND i.party_code=?' : '') + x.noTest('invoices', 'i')).all(...(partyCode ? [partyCode] : []));
-  } catch (e) { rows = []; }
+  } catch (e) { throw new Error('collect: قراءة الفواتير للأعمار فشلت — التقرير مش هيطلع بأرقام ناقصة: ' + ((e && e.message) || e)); }
   const m = new Map();
   for (const r of rows) {
     const left = R2(N(r.total) - N(r.paid));
