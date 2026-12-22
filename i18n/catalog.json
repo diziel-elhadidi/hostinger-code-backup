@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91530,
+   "ui": 91639,
    "enum": 1
   },
   "counts": {
-   "total": 17096,
+   "total": 17205,
    "error": 2082,
-   "ui": 14901,
+   "ui": 15010,
    "enum": 113
   }
  },
@@ -85737,6 +85737,551 @@
   "ui.91529": {
    "ar": "فيها فرق",
    "en": "Has a difference",
+   "src": "ui"
+  },
+  "ui.91530": {
+   "ar": "الالتزام",
+   "en": "Commitment",
+   "src": "ui"
+  },
+  "ui.91531": {
+   "ar": "المؤشر",
+   "en": "Indicator",
+   "src": "ui"
+  },
+  "ui.91532": {
+   "ar": "اتحفظ التوقّع",
+   "en": "Forecast saved",
+   "src": "ui"
+  },
+  "ui.91533": {
+   "ar": "اتلغى الحجز",
+   "en": "Booking cancelled",
+   "src": "ui"
+  },
+  "ui.91534": {
+   "ar": "اتحجزت",
+   "en": "Booked",
+   "src": "ui"
+  },
+  "ui.91535": {
+   "ar": "عربيات متاحة يوم",
+   "en": "Trucks available on",
+   "src": "ui"
+  },
+  "ui.91536": {
+   "ar": "خطوط عليها نقص تغطية",
+   "en": "Routes with a coverage gap",
+   "src": "ui"
+  },
+  "ui.91537": {
+   "ar": "خطوط متابَعة",
+   "en": "Tracked routes",
+   "src": "ui"
+  },
+  "ui.91538": {
+   "ar": "عربيات متاحة لكل خط · الطلب المتوقع · الفجوة",
+   "en": "Trucks available per route · expected demand · the gap",
+   "src": "ui"
+  },
+  "ui.91539": {
+   "ar": "نطاق العرض",
+   "en": "Offer range",
+   "src": "ui"
+  },
+  "ui.91540": {
+   "ar": "متوقع",
+   "en": "Expected",
+   "src": "ui"
+  },
+  "ui.91541": {
+   "ar": "الفجوة",
+   "en": "Gap",
+   "src": "ui"
+  },
+  "ui.91542": {
+   "ar": "مصدر التوقّع",
+   "en": "Forecast source",
+   "src": "ui"
+  },
+  "ui.91543": {
+   "ar": "توقّع",
+   "en": "Forecast",
+   "src": "ui"
+  },
+  "ui.91544": {
+   "ar": "مفيش خطوط عليها شغل مسجّل لسه.",
+   "en": "No route has recorded work yet.",
+   "src": "ui"
+  },
+  "ui.91545": {
+   "ar": "حفظ التوقّع",
+   "en": "Save the forecast",
+   "src": "ui"
+  },
+  "ui.91546": {
+   "ar": "الطلب المتوقع —",
+   "en": "Expected demand —",
+   "src": "ui"
+  },
+  "ui.91547": {
+   "ar": "عدد النقلات المتوقعة في",
+   "en": "Expected trips in",
+   "src": "ui"
+  },
+  "ui.91548": {
+   "ar": "نقلات الشهر",
+   "en": "This month's trips",
+   "src": "ui"
+  },
+  "ui.91549": {
+   "ar": "عملاء",
+   "en": "Clients",
+   "src": "ui"
+  },
+  "ui.91550": {
+   "ar": "خطوط",
+   "en": "Routes",
+   "src": "ui"
+  },
+  "ui.91551": {
+   "ar": "تركّز أكبر عميل",
+   "en": "Top client concentration",
+   "src": "ui"
+  },
+  "ui.91552": {
+   "ar": "توزيع الموارد بين العملاء",
+   "en": "Resource split across clients",
+   "src": "ui"
+  },
+  "ui.91553": {
+   "ar": "نصيب النقلات",
+   "en": "Share of trips",
+   "src": "ui"
+  },
+  "ui.91554": {
+   "ar": "أطنان",
+   "en": "Tons",
+   "src": "ui"
+  },
+  "ui.91555": {
+   "ar": "نصيب الإيراد",
+   "en": "Share of revenue",
+   "src": "ui"
+  },
+  "ui.91556": {
+   "ar": "توزيع الخطوط",
+   "en": "Route split",
+   "src": "ui"
+  },
+  "ui.91557": {
+   "ar": "النصيب",
+   "en": "Share",
+   "src": "ui"
+  },
+  "ui.91558": {
+   "ar": "+ حجز جديد",
+   "en": "+ New booking",
+   "src": "ui"
+  },
+  "ui.91559": {
+   "ar": "حجوزات الـ٣٠ يوم القادمة",
+   "en": "Bookings for the next 30 days",
+   "src": "ui"
+  },
+  "ui.91560": {
+   "ar": "الحجز",
+   "en": "Booking",
+   "src": "ui"
+  },
+  "ui.91561": {
+   "ar": "تلغي الحجز",
+   "en": "Cancel the booking",
+   "src": "ui"
+  },
+  "ui.91562": {
+   "ar": "الغاء",
+   "en": "Cancel",
+   "src": "ui"
+  },
+  "ui.91563": {
+   "ar": "مفيش حجوزات في الفترة دي.",
+   "en": "No bookings in this period.",
+   "src": "ui"
+  },
+  "ui.91564": {
+   "ar": "حجز",
+   "en": "Booking",
+   "src": "ui"
+  },
+  "ui.91565": {
+   "ar": "حجز عربية قبل النقلة",
+   "en": "Book a truck ahead of the trip",
+   "src": "ui"
+  },
+  "ui.91566": {
+   "ar": "اشتغلت في الشهر",
+   "en": "Worked this month",
+   "src": "ui"
+  },
+  "ui.91567": {
+   "ar": "عاطلة",
+   "en": "Idle",
+   "src": "ui"
+  },
+  "ui.91568": {
+   "ar": "متوسط الاستخدام",
+   "en": "Average utilisation",
+   "src": "ui"
+  },
+  "ui.91569": {
+   "ar": "استخدام الأسطول — لكل عربية",
+   "en": "Fleet utilisation — per truck",
+   "src": "ui"
+  },
+  "ui.91570": {
+   "ar": "أيام شغل",
+   "en": "Working days",
+   "src": "ui"
+  },
+  "ui.91571": {
+   "ar": "الاستخدام",
+   "en": "Utilisation",
+   "src": "ui"
+  },
+  "ui.91572": {
+   "ar": "هامش %",
+   "en": "Margin %",
+   "src": "ui"
+  },
+  "ui.91573": {
+   "ar": "بالنوع",
+   "en": "By type",
+   "src": "ui"
+  },
+  "ui.91574": {
+   "ar": "كود العربية (مثال: TR-001)",
+   "en": "Truck code (for example: TR-001)",
+   "src": "ui"
+  },
+  "ui.91575": {
+   "ar": "الخط (مثال: القاهرة → الإسكندرية)",
+   "en": "Route (for example: Cairo → Alexandria)",
+   "src": "ui"
+  },
+  "ui.91576": {
+   "ar": "نقلات منفّذة",
+   "en": "Trips carried out",
+   "src": "ui"
+  },
+  "ui.91577": {
+   "ar": "التوثيق اتسجل",
+   "en": "Documentation recorded",
+   "src": "ui"
+  },
+  "ui.91578": {
+   "ar": "المهمة اتسجلت:",
+   "en": "Task recorded:",
+   "src": "ui"
+  },
+  "ui.91579": {
+   "ar": "توثيق ناقص",
+   "en": "Documentation missing",
+   "src": "ui"
+  },
+  "ui.91580": {
+   "ar": "بحث في القرارات (نص / رقم / مصدر)",
+   "en": "Search decisions (text / number / source)",
+   "src": "ui"
+  },
+  "ui.91581": {
+   "ar": "كل المقررين",
+   "en": "All decision makers",
+   "src": "ui"
+  },
+  "ui.91582": {
+   "ar": "الأحمر بس",
+   "en": "Red only",
+   "src": "ui"
+  },
+  "ui.91583": {
+   "ar": "+ قرار جديد",
+   "en": "+ New decision",
+   "src": "ui"
+  },
+  "ui.91584": {
+   "ar": "لا قرارات مطابقة للفلتر",
+   "en": "No decisions match the filter",
+   "src": "ui"
+  },
+  "ui.91585": {
+   "ar": "تعديل على",
+   "en": "Amendment to",
+   "src": "ui"
+  },
+  "ui.91586": {
+   "ar": "رسالة:",
+   "en": "Message:",
+   "src": "ui"
+  },
+  "ui.91587": {
+   "ar": "مين قرر",
+   "en": "Decided by",
+   "src": "ui"
+  },
+  "ui.91588": {
+   "ar": "الأثر",
+   "en": "Impact",
+   "src": "ui"
+  },
+  "ui.91589": {
+   "ar": "نوع",
+   "en": "Type",
+   "src": "ui"
+  },
+  "ui.91590": {
+   "ar": "نوع المعلومة",
+   "en": "Information type",
+   "src": "ui"
+  },
+  "ui.91591": {
+   "ar": "مين له حق يشوف",
+   "en": "Who may see it",
+   "src": "ui"
+  },
+  "ui.91592": {
+   "ar": "عدد الصفوف",
+   "en": "Row count",
+   "src": "ui"
+  },
+  "ui.91593": {
+   "ar": "طبقة الفحص",
+   "en": "Check layer",
+   "src": "ui"
+  },
+  "ui.91594": {
+   "ar": "صف أحمر إجمالي",
+   "en": "Total red rows",
+   "src": "ui"
+  },
+  "ui.91595": {
+   "ar": "خطأ في التنفيذ",
+   "en": "Execution error",
+   "src": "ui"
+  },
+  "ui.91596": {
+   "ar": "الشرط:",
+   "en": "Condition:",
+   "src": "ui"
+  },
+  "ui.91597": {
+   "ar": "لا صفوف",
+   "en": "No rows",
+   "src": "ui"
+  },
+  "ui.91598": {
+   "ar": "المالك والأدمن",
+   "en": "Owner and admin",
+   "src": "ui"
+  },
+  "ui.91599": {
+   "ar": "ناقص — لا دليل مربوط بالقرار",
+   "en": "Missing — no evidence is linked to the decision",
+   "src": "ui"
+  },
+  "ui.91600": {
+   "ar": "ملف / لقطة",
+   "en": "File / screenshot",
+   "src": "ui"
+  },
+  "ui.91601": {
+   "ar": "رقم عملية",
+   "en": "Operation number",
+   "src": "ui"
+  },
+  "ui.91602": {
+   "ar": "عنوان الدليل",
+   "en": "Evidence title",
+   "src": "ui"
+  },
+  "ui.91603": {
+   "ar": "اللينك أو رقم العملية",
+   "en": "The link or the operation number",
+   "src": "ui"
+  },
+  "ui.91604": {
+   "ar": "إضافة توثيق",
+   "en": "Add documentation",
+   "src": "ui"
+  },
+  "ui.91605": {
+   "ar": "حفظ التوثيق",
+   "en": "Save the documentation",
+   "src": "ui"
+  },
+  "ui.91606": {
+   "ar": "المهام المرتبطة (",
+   "en": "Linked tasks (",
+   "src": "ui"
+  },
+  "ui.91607": {
+   "ar": "لا مهام — وإن كان القرار يحتاج تنفيذًا فحوّله إلى مهمة.",
+   "en": "No tasks — if the decision needs carrying out, turn it into a task.",
+   "src": "ui"
+  },
+  "ui.91608": {
+   "ar": "توثيق المهمة",
+   "en": "Task documentation",
+   "src": "ui"
+  },
+  "ui.91609": {
+   "ar": "● مهمة بدون توثيق",
+   "en": "● Task without documentation",
+   "src": "ui"
+  },
+  "ui.91610": {
+   "ar": "عنوان المهمة",
+   "en": "Task title",
+   "src": "ui"
+  },
+  "ui.91611": {
+   "ar": "كود الموظف (EM-xxx)",
+   "en": "Employee code (EM-xxx)",
+   "src": "ui"
+  },
+  "ui.91612": {
+   "ar": "تحويل القرار لمهمة",
+   "en": "Turn the decision into a task",
+   "src": "ui"
+  },
+  "ui.91613": {
+   "ar": "إنشاء مهمة مربوطة",
+   "en": "Create a linked task",
+   "src": "ui"
+  },
+  "ui.91614": {
+   "ar": "الأثر: ما الذي تغيّر في النظام أو الخطة",
+   "en": "Impact: what changed in the system or the plan",
+   "src": "ui"
+  },
+  "ui.91615": {
+   "ar": "المصدر (رقم رسالة تيليجرام / تقرير وكيل)",
+   "en": "Source (Telegram message number / agent report)",
+   "src": "ui"
+  },
+  "ui.91616": {
+   "ar": "المجال (اختياري)",
+   "en": "Domain (optional)",
+   "src": "ui"
+  },
+  "ui.91617": {
+   "ar": "تعديل على قرار موجود",
+   "en": "Amend an existing decision",
+   "src": "ui"
+  },
+  "ui.91618": {
+   "ar": "سبب التعديل (إلزامي)",
+   "en": "Reason for the amendment (required)",
+   "src": "ui"
+  },
+  "ui.91619": {
+   "ar": "رقم القرار الأصلي",
+   "en": "Original decision number",
+   "src": "ui"
+  },
+  "ui.91620": {
+   "ar": "نوع الإدخال",
+   "en": "Entry type",
+   "src": "ui"
+  },
+  "ui.91621": {
+   "ar": "حفظ القرار",
+   "en": "Save the decision",
+   "src": "ui"
+  },
+  "ui.91622": {
+   "ar": "القرارات والمعلومات",
+   "en": "Decisions and information",
+   "src": "ui"
+  },
+  "ui.91623": {
+   "ar": "سجل قرارات بأرقام وحالات + توثيق من الشغل + خريطة معلومات من الداتابيز",
+   "en": "Decisions log with numbers and statuses, work evidence, and an information map from the database",
+   "src": "ui"
+  },
+  "ui.91624": {
+   "ar": "قرار مسجل",
+   "en": "Decisions recorded",
+   "src": "ui"
+  },
+  "ui.91625": {
+   "ar": "كم أمرًا أحمر (كل القواعد)",
+   "en": "How many red items (all rules)",
+   "src": "ui"
+  },
+  "ui.91626": {
+   "ar": "قرارات عليها علامة حمرا",
+   "en": "Decisions flagged red",
+   "src": "ui"
+  },
+  "ui.91627": {
+   "ar": "أنواع معلومات غير مطابقة",
+   "en": "Non-conforming information types",
+   "src": "ui"
+  },
+  "ui.91628": {
+   "ar": "خريطة المعلومات",
+   "en": "Information map",
+   "src": "ui"
+  },
+  "ui.91629": {
+   "ar": "الأقسام",
+   "en": "Departments",
+   "src": "ui"
+  },
+  "ui.91630": {
+   "ar": "أرقام حقيقية من الداتابيز: موظفين، بنود خطة، قرارات، ومهام مفتوحة",
+   "en": "Real numbers from the database: employees, plan items, decisions and open tasks",
+   "src": "ui"
+  },
+  "ui.91631": {
+   "ar": "قسم",
+   "en": "Department",
+   "src": "ui"
+  },
+  "ui.91632": {
+   "ar": "بند خطة",
+   "en": "Plan item",
+   "src": "ui"
+  },
+  "ui.91633": {
+   "ar": "قرار بمجال القسم",
+   "en": "Decision in the department's domain",
+   "src": "ui"
+  },
+  "ui.91634": {
+   "ar": "مهمة مفتوحة",
+   "en": "Open task",
+   "src": "ui"
+  },
+  "ui.91635": {
+   "ar": "نسبة إنجاز بنود القسم",
+   "en": "Department item completion rate",
+   "src": "ui"
+  },
+  "ui.91636": {
+   "ar": "آخر قرار:",
+   "en": "Latest decision:",
+   "src": "ui"
+  },
+  "ui.91637": {
+   "ar": "لا قرارات مسجلة للقسم",
+   "en": "No decisions recorded for the department",
+   "src": "ui"
+  },
+  "ui.91638": {
+   "ar": "خطط القسم",
+   "en": "Department plans",
    "src": "ui"
   }
  }
