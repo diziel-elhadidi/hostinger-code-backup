@@ -775,7 +775,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       'المستلم', `<b>${esc(P.receiver && P.receiver.name)}</b><br>${P.receiver && P.receiver.address ? 'العنوان: ' + esc(P.receiver.address) + '<br>' : ''}ميعاد التسليم: ${esc(P.receiver && P.receiver.due || '—')}<br>المسؤول: ${esc(P.receiver && P.receiver.contact || '—')} · الهاتف: ${esc(P.receiver && P.receiver.phone || '—')}`)}
     ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b><br>ترخيص: ${esc(P.broker && P.broker.license || '—')}<br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
       'الجهة المشغّلة (المسؤولة عن النقل)', `<b>${esc(P.operator && P.operator.name)}</b>${opCls === 'فرد' ? '' : ((P.operator && P.operator.tax_no) ? `<br>الرقم الضريبي: ${esc(P.operator.tax_no)}` : '') + ((P.operator && P.operator.transport_license) ? `<br>رخصة النقل البري: ${esc(P.operator.transport_license)}` : '')}`)}
-  </table>` + `<div class="cap"><b>ديزل وكيل بالعمولة للنقل عن العميل، وليست ناقلًا. تنفّذ النقل الجهة المشغّلة المذكورة في البوليصة، وهي وحدها المسؤولة عن البضاعة من الاستلام حتى التسليم. ومسؤولية ديزل تجاه العميل — أيا كان سببها — لا تتجاوز عمولة الوساطة عن النقلة الواحدة، ولا تشمل الأضرار غير المباشرة أو فوات الربح أو خسارة السوق. ولا يُخل ذلك بحق العميل في الرجوع على الناقل، وتتنازل له ديزل عن حقوقها قبله بقدر ما يلزم. ولا يسري أي حد للمسؤولية على ما لا يجيز القانون الاتفاق على استبعاده.</b><br><span dir="ltr">Diziel is a commission agent for carriage acting for the customer, and is not a carrier. Carriage is performed by the operator named on this waybill, which alone is responsible for the goods from collection to delivery. The liability of Diziel towards the customer, whatever its cause, does not exceed the brokerage commission on the single trip, and does not cover indirect losses, loss of profit or loss of market. This does not affect the right of the customer to recourse against the carrier, and Diziel assigns to the customer its rights against the carrier to the extent necessary. No limitation of liability applies to anything the law does not permit to be excluded.</span></div>`));
+  </table>` + `<div class="cap"><b>ديزل وسيط نقل بري وليست ناقلًا. تنفّذ النقل الجهة المشغّلة المذكورة في البوليصة، وهي وحدها المسؤولة عن البضاعة من الاستلام حتى التسليم. ومسؤولية ديزل تجاه العميل — أيا كان سببها — لا تتجاوز عمولة الوساطة عن النقلة الواحدة، ولا تشمل الأضرار غير المباشرة أو فوات الربح أو خسارة السوق. ولا يُخل ذلك بحق العميل في الرجوع على الناقل، وتتنازل له ديزل عن حقوقها قبله بقدر ما يلزم. ولا يسري أي حد للمسؤولية على ما لا يجيز القانون الاتفاق على استبعاده.</b><br><span dir="ltr">Diziel is a land freight broker and is not a carrier. Carriage is performed by the operator named on this waybill, which alone is responsible for the goods from collection to delivery. Diziel's liability towards the customer, whatever its cause, does not exceed the brokerage commission on the single trip, and does not cover indirect losses, loss of profit or loss of market. This does not affect the customer's right of recourse against the carrier, and Diziel assigns to the customer its rights against the carrier to the extent necessary. No limitation of liability applies to anything the law does not permit to be excluded.</span></div>`));
 
   const tm = (t) => t || {};
   const LT = tm(R.load_times), UT = tm(R.unload_times);
@@ -831,7 +831,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     const _pi = piLine();
     secs.push(section(N(), 'التأمين والمسؤولية', `<table class="t">
     ${row2('تأمين المسؤولية المهنية (ديزل)', esc(_pi.text), '', '')}
-    ${row2('تأمين البضاعة', 'على الناقل (المزود) — ديزل وكيل بالعمولة للنقل، وبتفرض على الناقل تأمين البضاعة على كل نقلة، ولو رفض بيوقّع إقرار بتحمّله المسؤولية قبل الإسناد', '', '')}
+    ${row2('تأمين البضاعة', 'على الناقل (المزود) — ديزل وسيط نقل بري، وبتفرض على الناقل تأمين البضاعة على كل نقلة، ولو رفض بيوقّع إقرار بتحمّله المسؤولية قبل الإسناد', '', '')}
   </table>`));
   }
 
@@ -882,7 +882,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     <div class="sigs">${sigBox('shipper', 'الشاحن')}${sigBox('driver', 'السائق')}${sigBox('receiver', 'المستلم')}${sigBox('delegate', 'المندوب (اختياري)')}</div>
     <div class="muted small">تسجيل موافقة إلكترونية، وليس صورة توقيع بخط اليد</div>
     <div class="ack" style="margin-top:2mm;padding:2mm;border:1px solid #999;border-radius:2mm">
-      <b>إقرار العميل بمعرفة الناقل الفعلي:</b> أقر بأنني أعلم أن الناقل الفعلي المنفّذ للنقل هو الجهة المشغّلة المذكورة في هذه البوليصة، وأنها هي المسؤولة عن البضاعة من التحميل حتى التسليم الموقع، وأن ديزل وكيل بالعمولة للنقل.
+      <b>إقرار العميل بمعرفة الناقل الفعلي:</b> أقر بأنني أعلم أن الناقل الفعلي المنفّذ للنقل هو الجهة المشغّلة المذكورة في هذه البوليصة، وأنها هي المسؤولة عن البضاعة من التحميل حتى التسليم الموقع، وأن ديزل وسيط نقل بري وليست ناقلًا.
       <div style="margin-top:1mm">العميل: …………… · التوقيع: ………… · التاريخ: …………</div>
     </div>`));
 
@@ -965,7 +965,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   table.confs th{width:20%}
   .brand{flex:1;text-align:center;padding-top:1mm}
   .brand-t{font-size:9px;color:#5a6478}.brand-b{font-size:16.5px;font-weight:700;margin:.6mm 0}
-  .cap{margin:1.6mm 0 0;padding:1.6mm 2.6mm;border:1px solid #D6E5E9;border-radius:2mm;background:#F7FBFC;font-size:9.4px;line-height:1.6}
+  .cap{margin:1.6mm 0 0;padding:1.6mm 2.6mm;border:1px solid #D6E5E9;border-radius:2mm;background:#F7FBFC;font-size:9.4px;line-height:1.35}
 .cap b{font-weight:700}
 .chip{display:inline-block;border:1.5px solid;border-radius:5mm;padding:1mm 5mm;font-weight:700;font-size:12px}
   table.t{width:calc(100% - 12mm);margin:1.1mm 6mm;border-collapse:collapse}
