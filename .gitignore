@@ -43,3 +43,4 @@ quota-state.json
 # 2026-12-22 (أمر محمد 045): ملفات تشغيل التيست والباتشات ماتدخلش git
 .wp09data/
 *.patch
+node_modules
