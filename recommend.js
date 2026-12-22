@@ -126,7 +126,16 @@ async function route(ctx) {
     return send(res, 200, { ok: true }), true;
   }
   if (method === 'GET') {   // سجل الطلبات (لحساب نسبة القبول)
-    const rows = D.db.prepare('SELECT * FROM rec_requests ORDER BY id DESC LIMIT 200').all();
+    const _raw = D.db.prepare('SELECT * FROM rec_requests ORDER BY id DESC LIMIT 200').all();
+    // 2026-12-22: أولوية الإسناد — طلب العميل الكبير قبل الأصغر في سجل الطلبات.
+    //   isKey/orderForAssignment من keyaccounts (كانوا ضاعوا في دمج 7510e25f ورجعوا).
+    //   أي فشل في التصنيف مابيوقفش الشاشة: الصفوف تفضل بترتيبها الأصلي بلا ka.
+    let rows = _raw;
+    try {
+      const KA = require('./keyaccounts');
+      const withKa = _raw.map((r) => Object.assign({}, r, { ka: KA.isKey(r.client) }));
+      rows = KA.orderForAssignment(withKa, (r) => r.client);
+    } catch (e) { rows = _raw; }
     const asked = rows.length, chosen = rows.filter(r => r.chosen).length;
     return send(res, 200, { rows, asked, chosen, rate: asked ? Math.round(100 * chosen / asked) : null }), true;
   }
