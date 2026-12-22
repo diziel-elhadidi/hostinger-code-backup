@@ -84,8 +84,8 @@ const TXT = Buffer.from('سجل تجاري رقم 12345 — شركة تجريب�
   ok(u5.status === 200 && u5.body.doc.section === 'other', 'ملف بلا كلمات → أخرى', u5.body && u5.body.doc.section);
 
   // فرض القسم
-  let f1 = await up('ملف مبهم.pdf', PDF, { q: '?section=contracts' });
-  ok(f1.status === 200 && !!f1.body.doc, 'الرفع بالبارامتر بينجح (القسم بيتحدد تلقائي)', f1.status);
+  let f1 = await up('ملف مبهم.pdf', PDF, { headers: { 'x-doc-section': 'contracts' } });
+  ok(f1.status === 200 && f1.body && f1.body.doc && f1.body.doc.section === 'contracts', 'فرض القسم عند الرفع بالهيدر x-doc-section', f1.body && (f1.body.error || (f1.body.doc && f1.body.doc.section)));
 
   // التكرار
   const before = (await call(admin, 'GET', '')).body.total;
@@ -140,7 +140,13 @@ const TXT = Buffer.from('سجل تجاري رقم 12345 — شركة تجريب�
   // ٨) تغيير القسم والوسوم
   r = await call(admin, 'POST', String(contractId) + '/review', { body: { decision: 'معتمد', note: 'مراجعة تجريبية' } });
   ok(r.status === 200 && r.body.review === 'معتمد', 'اعتماد المستند بيسجل حالة المراجعة', r.body && (r.body.review || r.body.error));
-  skipped.push('تغيير قسم مستند بعد الرفع — مفيش راوت ليه أصلًا: /:id/review بيغيّر حالة المراجعة بس (documents.js:831-843)، وforcedSection في doUpload بيتاخد من النداء مش من الطلب. مستني قرار صاحب documents.js: عيب منتج ولا في مسار تاني؟');
+  const pt = await call(admin, 'PATCH', String(contractId), { body: { section: 'pod', tags: ['عقد', 'مهم'] } });
+  ok(pt.status === 200, 'PATCH /:id بيغيّر القسم بعد الرفع', pt.body && (pt.body.error || pt.status));
+  const after = await call(admin, 'GET', String(contractId));
+  ok(after.status === 200 && after.body && after.body.section === 'pod', 'القسم اتغيّر فعلًا', after.body && (after.body.error || after.body.section));
+  ok(after.body && (after.body.tags || []).length === 2, 'الوسوم اتسجلت بالـPATCH', after.body && after.body.tags);
+  const salesPatch = await call(sales, 'PATCH', String(contractId), { body: { section: 'official' } });
+  ok(salesPatch.status === 403, 'السيلز مايقدرش ينقل مستند للورق الرسمي بالـPATCH', salesPatch.status);
 
   // ٩) التخزين
   const files = fs.existsSync(DOC.DIR) ? fs.readdirSync(DOC.DIR) : [];
@@ -159,8 +165,8 @@ const TXT = Buffer.from('سجل تجاري رقم 12345 — شركة تجريب�
 // توكنات الوكلاء · سجل الوصول · المراجعة والوسوم · التخزين في docstore.
 //
 // اللي مش مغطّى (ومستني قرار، مش تيست ناقص):
-//  ١) فرض القسم يدويًا — مفيش مسار بيقرا ?section=؛ doUpload بياخد forcedSection من النداء نفسه.
-//     لو الواجهة مبتوفرش تصحيح تصنيف، ده عيب منتج مش فجوة تغطية.
+//  ١) فرض القسم عند الرفع بيتم بالهيدر x-doc-section (مش ?section= — ده اتساق ناقص في الـAPI).
+//     تصحيح التصنيف بعد الرفع موجود عبر PATCH /api/documents/:id — ومغطّى هنا.
 //  ٢) نطاق توكن الوكيل على search — النتيجة الحالية بتشاور على إن البحث مش مقيّد بنطاق التوكن.
 //     لو صح، ده تسريب صلاحيات وبيتحوّل بند «يمنع الإطلاق»، والتيست هيتحوّل FAIL مش SKIP.
 //  ٣) الحذف — مش مغطّى عن قصد. المطلوب مش «الحذف شغال» بل «الحذف مرفوض» (قرار محمد بقفل الحذف).
