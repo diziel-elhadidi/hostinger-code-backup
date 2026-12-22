@@ -48,6 +48,13 @@ const MONEY = { det_rate: 1, distance_km: 1, weigh_tol: 0.005, det_free_load: 2,
     ok(String(row(C)[k] ?? '') === before && String(row(C)[k] ?? '') !== String(MONEY[k]), 'تعديل: ' + k + ' مرفوض', { s: r.status, v: row(C)[k] ?? null, e: j && j.error });
   }
 
+  // ٢-ب) قايمة السماح مش أسماء بعينها: أي حقل مسموح للسيلز ومش في القايمة بيتشال
+  r = await call('POST', '/api/portal/requests', T, Object.assign({}, BASE, { status: 'تم الاتفاق', cargo: 'بضاعة تانية' })); j = J(r);
+  const C2 = j && j.code;
+  ok(r.status === 200 && !!C2 && String((C2 ? row(C2).status : '') || '') !== 'تم الاتفاق', 'العميل مش قادر يحط حالة داخلية (status)', { s: r.status, v: C2 ? row(C2).status : null, e: j && j.error });
+  if (C2) { r = await call('PUT', '/api/portal/requests/' + C2, T, { status: 'تم الاتفاق' }); j = J(r); }
+  ok(!!C2 && String(row(C2).status || '') !== 'تم الاتفاق', 'ولا في التعديل', { s: r.status, v: C2 ? row(C2).status : null, e: j && j.error });
+
   // ٣) حقول العميل الحقيقية لسه شغالة
   r = await call('PUT', '/api/portal/requests/' + C, T, { notes: 'ملاحظة العميل', tons: 5 }); j = J(r);
   ok(r.status === 200 && String(row(C).notes) === 'ملاحظة العميل' && Number(row(C).tons) === 5, 'العميل لسه بيعدّل ملاحظاته وحمولته', { s: r.status, notes: row(C).notes, tons: row(C).tons, e: j && j.error });
