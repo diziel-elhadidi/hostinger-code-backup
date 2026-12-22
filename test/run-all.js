@@ -60,12 +60,25 @@ let GATE_SHA = 'unknown'; try { GATE_SHA = require('node:child_process').execSyn
 console.log('TEMPLATE tables=' + tpl.tables + ' reused=' + !!tpl.reused + (tpl.purged ? ' purged_rows=' + (tpl.purged.cleared_rows || 0) + ' cleared_tables=' + (tpl.purged.cleared_tables || 0) : ''));
 console.log('GATE_SHA=' + GATE_SHA + ' BASE_SHA=' + (process.env.BASE_SHA || 'unknown') + ' HARNESS_SHA=' + GATE_SHA);
 
-let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = [];
+let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = []; const contraRows = [];
 
 // 2026-12-22 (أمر main — عيب العدّ الخامس): سطر الملخص بيكتب «✗» حتى لما الفشل صفر
 //   '\n' + (fail ? 'FAILED' : 'OK') + ' — ✓' + pass + ' ✗' + fail
 // فأي عدّاد بيدوّر على ✗ كان بيحسب سطر الملخص فحصًا فاشلًا (+١ وهمي لكل ملف بيكتبه).
 // الحل: نستثني سطر الملخص، ونشيل «✗0»، ونعدّ اللي قبل «—» بس.
+// 2026-12-22 (قرار محمد 222002538): علامات الفشل زي ما المستخدم بيشوفها — مش شكل الطباعة.
+function failMarkers(out) {
+  let n = 0, xstyle = 0;
+  for (const raw of String(out).split('\n')) {
+    if (/^\s*(OK|FAILED)\s*—/.test(raw)) continue;
+    if (/^\s*(✓|ok\b)/.test(raw)) continue;
+    let b = raw.replace(/[✗x]\s*0(?![0-9])/g, '').replace(/\b0\s*✗/g, '');
+    if (b.includes('✗')) n++;
+    else if (/^\s*x\s/.test(b)) { n++; xstyle++; }
+    else if (/^\s*FAIL(ED)?\b/.test(b)) n++;
+  }
+  return { n, xstyle };
+}
 function countMarks(out, mark) {
   let n = 0;
   for (const raw of String(out).split('\n')) {
@@ -118,6 +131,9 @@ for (const f of files) {
   // 2026-12-22: مخرجات كاملة لكل ملف — العدّادات (OKARG_NONBOOL وغيره) كانت بتضيع لأن اللوج بيطبع ٨ سطور مختارة بس.
   if (process.env.FULL_LOG) { try { fs.appendFileSync(process.env.FULL_LOG, '\n===== FILE ' + f + ' rc=' + r.status + ' =====\n' + out); } catch (e) {} }
   const pass = countMarks(out, '✓'); const fail = countMarks(out, '✗');
+  const FM = failMarkers(out);
+  const contra = (r.status === 0 && FM.n > 0) ? 'PRINTED_FAIL_EXIT_0' : ((r.status !== 0 && FM.n === 0) ? 'EXIT_FAIL_NO_MARK' : '');
+  if (contra) contraRows.push({ file: f, kind: contra, rc: r.status, marks: FM.n });
   checks += pass + fail;
   // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
   // أي كود تاني (ومش 0/1) = CRASHED — انهيار مش تخطّي، وبيتحسب فشل. إشارة قتل/تايم أوت كمان CRASHED.
@@ -136,6 +152,8 @@ for (const f of files) {
 seed.dropTemplate();
 console.log('\n' + rows.join('\n'));
 printTotal(null);
+console.log('CONTRADICT total=' + contraRows.length + ' printed_fail_exit_0=' + contraRows.filter((x) => x.kind === 'PRINTED_FAIL_EXIT_0').length + ' exit_fail_no_mark=' + contraRows.filter((x) => x.kind === 'EXIT_FAIL_NO_MARK').length);
+for (const c of contraRows) console.log('CONTRADICT_ROW ' + c.kind + ' rc=' + c.rc + ' marks=' + c.marks + ' ' + c.file);
 // 2026-12-22 (أمر main): قايمة البيزلاين/المرشّح تتولّد من الران نفسه — مش مكتوبة بإيد حد.
 if (process.env.BASELINE_OUT || process.env.CANDIDATE_OUT) {
   const outPath = process.env.BASELINE_OUT || process.env.CANDIDATE_OUT;
