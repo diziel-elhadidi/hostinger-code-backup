@@ -155,6 +155,8 @@ function linkAfterInsert(e, code, obj) {
 function repair(opts) {
   const apply = !!(opts && opts.apply);
   const out = { apply, links_needed: [], links_done: [], persons_created: [], no_nid: [], invalid_nid: [], orphans: [], users_without_person: 0 };
+  // 2026-12-22: العدّاد كان بيعدّ محاولات الإنشاء مش الصفوف اللي اتكتبت فعلًا — بنقيس فرق الجدول
+  let personsBefore = 0; try { personsBefore = D.db.prepare('SELECT COUNT(*) n FROM persons').get().n; } catch (e) { personsBefore = 0; }
   for (const e of ENTITIES) {
     let rows = [];
     try { rows = D.db.prepare('SELECT * FROM "' + e + '"').all(); } catch (err) { rows = []; }
@@ -178,6 +180,8 @@ function repair(opts) {
   try { out.orphans = out.orphans.concat(D.db.prepare("SELECT username, role FROM users u WHERE u.active=1 AND u.role='driver' AND NOT EXISTS(SELECT 1 FROM drivers d WHERE d.code=u.party OR d.user_id=u.id)").all()); } catch (err) { }
   try { out.orphans = out.orphans.concat(D.db.prepare("SELECT username, role FROM users u WHERE u.active=1 AND u.role='portal' AND COALESCE(TRIM(u.party),'')<>'' AND NOT EXISTS(SELECT 1 FROM parties p WHERE p.code=u.party)").all()); } catch (err) { }
   try { out.users_without_person = D.db.prepare("SELECT COUNT(*) n FROM users WHERE active=1 AND COALESCE(TRIM(person_code),'')=''").get().n; } catch (err) { }
+  try { out.persons_created_count = D.db.prepare('SELECT COUNT(*) n FROM persons').get().n - personsBefore; } catch (err) { out.persons_created_count = 0; }
+  out.persons_created = Array.from(new Set(out.persons_created));
   // تعبئة users.person_code من الروابط القائمة (كيان الطرف/السواق + رابط الحساب نفسه)
   try {
     const targets = D.db.prepare("SELECT id,username,party,role FROM users WHERE active=1 AND COALESCE(TRIM(person_code),'')=''").all();
