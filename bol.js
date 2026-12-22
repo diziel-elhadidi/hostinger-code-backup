@@ -310,7 +310,7 @@ function buildSnapshot(trip, extra) {
   const admin3 = nawlon == null ? null : r2m(nawlon * 0.03); // داخلي فقط
   const _ct = require('./compute').clientTotal(trip);   // EX-000033: إجمالي العميل (لا سعر الوحدة)
   const clientPreVat = _ct == null ? null : r2m(_ct + expC);   // 2026-12-09 (F2b): الأساس من client_price المحسوب (سعر الطن × الكمية + العطلة + الانتظار + الطريق + العمولة) — c_rate سعر الطن لوحده
-  const vatRate = trip.c_vat_rate != null ? +trip.c_vat_rate : 0.14;
+  const vatRate = trip.c_vat_rate != null ? +trip.c_vat_rate : D.vatRate();   // 2026-12-22: من المصدر الواحد مش رقم مكتوب
   const vatRecorded = (trip.c_vat_amt != null && trip.c_vat_amt !== '') ? +trip.c_vat_amt : null;   // 2026-12-09 (F2): c_vat نص ('نعم'/'لا') و+نص = NaN — الرقم في c_vat_amt
   const vat = vatRecorded != null ? r2m(vatRecorded) : (clientPreVat == null ? null : r2m(clientPreVat * vatRate));
   const clientTotal = (trip.cinv != null && +trip.cinv > 0) ? r2m(+trip.cinv) : (clientPreVat == null ? null : r2m(clientPreVat + (vatRecorded != null ? vatRecorded : 0)));   // 2026-12-09 (F2): الإجمالي من cinv
@@ -586,17 +586,18 @@ function section(n, title, body) {
 function vatBaseCheck(snap, opCode) {
   const m = (snap && snap.money) || {};
   const r2 = (x) => Math.round(x * 100) / 100;
-  const rate = (m.vat_rate != null && m.vat_rate !== '') ? +m.vat_rate : 0.14;
+  const _vr = D.vatRate();   // 2026-12-22: من المصدر الواحد (كانت 0.14 مكتوبة هنا كمان)
+  const rate = (m.vat_rate != null && m.vat_rate !== '') ? +m.vat_rate : _vr;
   const vat = (m.vat != null && m.vat !== '') ? r2(+m.vat) : null;
   const total = (m.client_prevat != null && m.client_prevat !== '') ? +m.client_prevat : null;
   let comm = 0;
   try { const o = require('./compute').computeAll().maps.ops.get(opCode); comm = o ? (+o.commission_amt || 0) : 0; } catch (e) { comm = 0; }
   if (!comm) { try { const r = db.prepare('SELECT commission FROM operations WHERE code=?').get(opCode); comm = r ? (+r.commission || 0) : 0; } catch (e) {} }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
-  const onTotal = total == null ? null : r2(total * 0.14);
-  const onComm = comm > 0 ? r2(comm * 0.14) : null;
+  const onTotal = total == null ? null : r2(total * _vr);
+  const onComm = comm > 0 ? r2(comm * _vr) : null;
   const out = { key: 'vat_base', rate: rate, vat: vat, on_total: onTotal, on_commission: onComm, commission: comm };
   if (vat == null) return Object.assign(out, { ok: false, why: 'الضريبة غير محسوبة على البوليصة' });
-  if (Math.abs(rate - 0.14) > 1e-9) return Object.assign(out, { ok: false, why: 'نسبة الضريبة على البوليصة ' + r2(rate * 100) + '% ليست ١٤٪' });
+  if (Math.abs(rate - _vr) > 1e-9) return Object.assign(out, { ok: false, why: 'نسبة الضريبة على البوليصة ' + r2(rate * 100) + '% مش زي نسبة الإعدادات ' + r2(_vr * 100) + '%' });
   const okT = onTotal != null && Math.abs(vat - onTotal) <= 0.01;
   const okC = onComm != null && Math.abs(vat - onComm) <= 0.01;
   const _m = String(m.vat_base_mode || 'value');

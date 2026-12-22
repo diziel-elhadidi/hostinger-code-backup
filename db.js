@@ -1063,7 +1063,25 @@ db.prepare = function (sql) {
 const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), cache: _filterCache.size, columns: TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' ') });
 
 const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق التي تغيّر حالة النقلة
-module.exports = { isHashedToken, th, sessionRow, loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+// 2026-12-22: مصدر واحد لنسبة الضريبة. قبل كده كانت مكتوبة 0.14 في ٥ مواضع
+// (invoices.js ×4 و bol.js)، وdocsen.js كان بيحوّلها لصفر لو الإعداد ناقص.
+// القاعدة: الإعداد موجود = هو المرجع. الإعداد ناقص أو غلط = خطأ ظاهر، مش نسبة مخمّنة.
+function vatRate() {
+  const s = getSettings() || {};
+  const v = s.vat_rate;
+  if (v == null || String(v).trim() === '') {
+    const e = new Error('نسبة الضريبة (vat_rate) مش مضبوطة في الإعدادات — مش هنطلع فاتورة بنسبة مخمّنة');
+    e.status = 500; e.code = 'VAT_RATE_MISSING'; throw e;
+  }
+  const n = Number(v);
+  if (!(n > 0 && n < 1)) {
+    const e = new Error('نسبة الضريبة في الإعدادات غير صحيحة: ' + v + ' — المتوقع كسر بين 0 و1 (مثال 0.14)');
+    e.status = 500; e.code = 'VAT_RATE_INVALID'; throw e;
+  }
+  return n;
+}
+
+module.exports = { isHashedToken, th, sessionRow, loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, vatRate, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
 // فلتر صفوف التيست المولّد من جدول العلامات (2026-12-11) — أي جدول فيه علامة بيتفلتر لوحده
 // OPS_READONLY_20261214 (أمر main): الداشبورد يقرا قاعدة الأوبس الحية — قراءة بس.
