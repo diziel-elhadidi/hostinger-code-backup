@@ -87,9 +87,13 @@ function failMarkers(out) {
 function countMarks(out, mark) {
   let n = 0;
   for (const raw of String(out).split('\n')) {
-    if (/^\s*(OK|FAILED)\s*—/.test(raw)) continue;            // سطر ملخص — مش فحص
-    let line = raw.split('—')[0];                              // أي ✗ بعد «—» وصف مش عدّ
-    line = line.replace(new RegExp(mark + '\\s*0(?![0-9])', 'g'), ''); // ✗0 / ✓0
+    // 2026-12-22 (فخ اتكشف في uj-exp-01-3): سطر الملخص «النتيجة: 9 ✓ / 0 ✗» فيه ✓ و✗ حرفيًا،
+    // وكان بيتحسب فحص زيادة + فشل وهمي. العدّاد لازم يستثنيه زي ما failMarkers بيعمل.
+    if (/^\s*(OK|FAILED)\s*—/.test(raw)) continue;
+    if (/النتيجة|\bpassed\b|✓\s*\d+\s*[/·]?\s*\d*\s*✗/.test(raw) && /\d+\s*✓|✗\s*\d+/.test(raw)) continue;
+    let line = raw.split('—')[0];
+    line = line.replace(new RegExp(mark + '\\s*0(?![0-9])', 'g'), '');
+    line = line.replace(new RegExp('\\b0\\s*' + mark, 'g'), '');
     n += line.split(mark).length - 1;
   }
   return n;
