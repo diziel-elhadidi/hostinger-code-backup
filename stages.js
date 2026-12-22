@@ -11,7 +11,7 @@ const DRIVER_LABELS = { 7: 'وصلت إلى موقع التحميل', 8: 'تم �
 const DRIVER_STAGES = [7, 8, 9, 10, 12, 13];         // ست نقرات للسائق في الرحلة (قرار محمد 66413233 + WP-09)
 const PREV = { 4: 3, 5: 4, 6: 5, 7: 3, 8: 7, 9: 8, 10: 8, 11: 10, 12: 10, 13: 12, 14: 13, 15: 14 };   // WP-09: «في الطريق» (١١) علامة داخلية للمكتب — وصول السائق للتسليم (١٢) يتطلب التحرك (١٠) لا ١١ (كان السائق يُقفل فلا يستطيع تسجيل الوصول)
 const OFFICE = ['admin', 'executive', 'operations'];
-const OFFICE_STAGES = [2, 4, 5, 6, 7, 9, 11, 12, 15];   // الذي يسجّله المكتب (معاينة أو بأثر رجعي بسبب) — WP-09: + العهدة (٩) والانتهاء (١٥)
+const OFFICE_STAGES = [2, 4, 5, 6, 7, 9, 10, 11, 12, 15];   // الذي يسجّله المكتب (معاينة أو بأثر رجعي بسبب) — WP-09: + العهدة (٩) والانتهاء (١٥) · 2026-12-22: + التحرك للتسليم (١٠) — بوابة العهدة في الشاشة بتبعت ١٠ والسيرفر كان بيرفضها «مرحلة غير صالحة»
 const STATUS_OF = { 8: 'تم التحميل', 10: 'في الطريق', 13: 'تم التسليم' };   // المرحلة ← الحالة
 const STATUS_STAGE = { 'جاري التنفيذ': 3, 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13, 'مقفلة مالياً': 15 };   // الحالة ← أقل مرحلة مقابلة (الـfallback) — WP-09 (TRIP-15): «مقفلة مالياً» تظهر «انتهاء» (١٥) لا «تم التسليم» (١٣)
 const OFFLINE_MS = 3600e3;
@@ -194,6 +194,10 @@ function moveGate(code, o, u, input) {
 }
 
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
+  // 2026-12-22 (بند «توقيت مستقل لكل مرحلة + تأكيد العزل»): مسار التوقيت والمهلة (SLA) وعزل العرض
+  // حسب الدور مبني في stagetiming.js ومكانش متوصل بأي راوتر — أي GET /op-stages/<code>/timing كان
+  // بيقع على معالج القراءة العادي، فيرجّع كل المراحل لكل دور ومن غير ميعاد ولا مهلة.
+  if (p[0] === 'op-stages' && p[1] && p[2] === 'timing' && method === 'GET') return require('./stagetiming').route({ res, p, method, u, send, forbid, nf });
   if (p[0] === 'driver' && p[1] === 'stage' && method === 'POST') {
     const dc = driverOf(u); if (!dc) throw forbid('هذه الصفحة لحسابات السائقين فقط');
     const b = await readBody(req, 4000); const st = +b.stage; if (!DRIVER_STAGES.includes(st)) throw bad('مرحلة غير صالحة');
@@ -251,9 +255,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const blockers = cond.filter((c) => !c.ok);
     return send(res, 200, { code, stage_no: st, applies, can_move: applies && blockers.length === 0, conditions: cond, blockers }), true;
   }
-  if (p[0] === 'op-stages' && p[1] && method === 'GET') { const code = decodeURIComponent(p[1]); const o = D.db.prepare('SELECT code, driver, status FROM operations WHERE code=?' + D.noTest('operations')).get(code); if (!o) throw nf('الرحلة غير موجودة');
+  if (p[0] === 'op-stages' && p[1] && !p[2] && method === 'GET') { const code = decodeURIComponent(p[1]); const o = D.db.prepare('SELECT code, driver, status FROM operations WHERE code=?' + D.noTest('operations')).get(code); if (!o) throw nf('الرحلة غير موجودة');
     if (!(u && (OFFICE.includes(u.role) || u.role === 'accountant' || (driverOf(u) && driverOf(u) === o.driver)))) throw forbid('غير مسموح');
-    return send(res, 200, { code, names: NAMES, names_i18n: Object.fromEntries(Object.entries(NAMES).map(([k, v]) => [k, require('./i18n').statePair(v)])), client_stages: CLIENT_STAGES, driver_stages: DRIVER_STAGES, current: stageNoOf(o), stages: view(code) }), true; }
+    return send(res, 200, { code, can_write: OFFICE.includes(u.role), names: NAMES, names_i18n: Object.fromEntries(Object.entries(NAMES).map(([k, v]) => [k, require('./i18n').statePair(v)])), client_stages: CLIENT_STAGES, driver_stages: DRIVER_STAGES, current: stageNoOf(o), stages: view(code) }), true; }
   if (p[0] === 'op-stages' && p[1] === undefined && method === 'POST') {   // الأوبريشن/الأدمن: معاينة (٢) أو تسجيل/تصحيح بأثر رجعي بسبب مكتوب
     if (!(u && OFFICE.includes(u.role))) throw forbid('غير مسموح: لا تملك صلاحية تعديل هذه المرحلة.'); const b = await readBody(req, 4000); const st = +b.stage; if (!OFFICE_STAGES.includes(st)) throw bad('مرحلة غير صالحة');
     const o = D.db.prepare('SELECT code,status,has_custody FROM operations WHERE code=?' + D.noTest('operations')).get(String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
@@ -267,13 +271,15 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }
     if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }
     const odo = (b.odo != null && isFinite(+b.odo) && +b.odo > 0) ? +b.odo : null;   // 2026-12-21: العدّاد من شاشة المكتب كمان (٧ بداية · ١٣ نهاية)
+    const to = STATUS_OF[st];   // 2026-12-22: ١٠ (تحرك للتسليم) بتحرّك حالة النقلة لـ«في الطريق» زي مسار السواق — من غيرها النقلة تفضل «تم التحميل» والسواق ما يقدرش يسجّل «وصلت للتسليم» (١٢)
     D.tx(() => {
       rec(o.code, st, { user: u.username, role: u.role, event_at: at, reason: why || null });
+      if (to) D.update('operations', o.code, { status: to }, u.username);
       if (odo != null && (st === NUM.AT_LOAD || st === NUM.UNLOAD)) {
         D.update('operations', o.code, st === NUM.AT_LOAD ? { odo_start: odo } : { odo_end: odo }, u.username);
         if (st === NUM.UNLOAD) require('./odo').settle(o.code);
       }
-    }); D.bump(); if (st === 13) { try { require('./weightdeficit').check(o.code, u.username); } catch (e) {} } return send(res, 200, { ok: true, stages: view(o.code), odo: odo }), true; }
+    }); D.bump(); if (to) { try { require('./notify').tripStage(o.code, to, u); } catch (e) {} } if (st === 13) { try { require('./weightdeficit').check(o.code, u.username); } catch (e) {} } return send(res, 200, { ok: true, stages: view(o.code), odo: odo }), true; }
   return false; }
 // 2026-12-21 (أمر main): أي مرحلة بتغيّر حالة فلوس لازم تسجل حدث في op_stage_events.
 // القفل المالي (١٥) والتسليم (١٣) كانوا بيغيّروا الحالة بس، والشاشة بتعرض المرحلة من الحالة (STATUS_STAGE)
@@ -299,5 +305,23 @@ function voidStage(op, st, o) {
   D.audit(o.user || 'system', 'stage_event_void', 'operations', String(op || ''), { stage: +st, name: NAMES[+st], reason: String(o.reason || '').slice(0, 300) });
   return 1;
 }
-module.exports = { route, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, ensureAssigned, stageNoOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
+// ---- 2026-12-22 (بند «توقيت مستقل لكل مرحلة»): تواريخ الكشوف في الاستيراد ----
+// القاعدة: الاستيراد بيكتب صف الحدث من تاريخ الكشف لو العمود موجود وفيه قيمة، وبيسيبه فاضي لو مش موجود.
+// مفيش تخمين: مفيش ساعة مخترعة (التاريخ بس، والصف معلّم approx=1 وسببه مكتوب)، ومفيش مرحلة تتسجل من غير تاريخها.
+// العمود الوحيد اللي ليه معنى مرحلة واحدة بالظبط في جدول النقلات هو delivery_date → «تم التسليم» (١٣).
+const IMPORT_DATE_STAGES = [{ key: 'delivery_date', stage: 13, label: 'تاريخ التسليم' }];
+function importDates(opCode, row, user) {
+  const code = String(opCode || ''); if (!code || !row) return 0;
+  let n = 0;
+  for (const m of IMPORT_DATE_STAGES) {
+    const raw = String(row[m.key] == null ? '' : row[m.key]).trim(); if (!raw) continue;
+    const mm = raw.match(/^(\d{4})-(\d{2})-(\d{2})/); if (!mm) continue;   // تاريخ صحيح بس — أي صيغة تانية تتسيب فاضية
+    const day = mm[1] + '-' + mm[2] + '-' + mm[3];
+    if (has(code, m.stage)) continue;
+    rec(code, m.stage, { user: user || 'system', role: user ? 'staff' : 'system', event_at: day, approx: 1, reason: m.label + ' من الكشف المستورد (تاريخ فقط)' });
+    n++;
+  }
+  return n;
+}
+module.exports = { route, importDates, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, ensureAssigned, stageNoOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
 try { const n = module.exports.backfill(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }
