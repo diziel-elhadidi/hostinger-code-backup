@@ -27,7 +27,7 @@
     if (req == null) req = num(d.required);
     if (col == null) col = num(d.collected);
     if (mis == null) mis = num(d.missing);
-    var cur = (dep && dep.cur) || d.cur || 'EGP';
+    var cur = (dep && (dep.currency || dep.cur)) || d.currency || d.cur || 'EGP';
     if (mis == null && dep && dep.why) {
       var m = String(dep.why).match(/([-\d.,]+)\s*([A-Z]{2,3})?/);
       if (m) { mis = num(String(m[1]).replace(/,/g, '')); if (m[2]) cur = m[2]; }
@@ -49,8 +49,11 @@
     var depLine = (nums.required != null || nums.collected != null || nums.missing != null)
       ? 'المطلوب: ' + (fmt(nums.required) == null ? '—' : fmt(nums.required)) + ' · المتحصل المعتمد: ' + (fmt(nums.collected) == null ? '—' : fmt(nums.collected)) + ' · الناقص: ' + (fmt(nums.missing) == null ? '—' : fmt(nums.missing)) + ' ' + nums.cur
       : null;
-    var mode = (mv.deposit && mv.deposit.mode) || (dep && dep.mode) || null;
+    // الوضع: deposit_mode فوق (العقد النهائي) وإلا من الشرط/الكائن
+    var mode = mv.deposit_mode || (mv.deposit && mv.deposit.mode) || (dep && dep.mode) || null;
     var warnNotice = (mode === 'warn') ? 'الديبوزيت مش مكتمل — التنفيذ مسموح مع تسجيل' : null;
+    // وضع off: مفيش شرط deposit خالص — لازم سطر يقول كده عشان محدش يفتكر فيه شرط مخفي
+    var offNotice = (mode === 'off') ? 'بوابة الديبوزيت متوقفة' : null;
     var blocked = blockers.length > 0 || mv.can_move === false;
     var alreadyMoved = !!mv.already_moved || (+mv.stage_no || 0) >= STAGE_MOVE_LOAD;
     return {
@@ -63,6 +66,8 @@
       deposit_line: depLine,
       mode: mode,
       warn_notice: warnNotice,
+      off_notice: offNotice,
+      percent: (dep && dep.percent != null) ? dep.percent : null,
       show_override: !!(me.money_boss) && blocked && !alreadyMoved,
       override_hint: 'الاستثناء من مسؤول مالي',
       can_move: !blocked && !alreadyMoved

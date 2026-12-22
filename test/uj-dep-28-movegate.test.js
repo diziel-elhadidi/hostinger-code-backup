@@ -50,7 +50,22 @@ ok(M.errText({ data: { code: 'MOVE_PAY_GATE', error: 'التحرك مقفول: �
 ok(M.state(Object.assign({}, mvBlocked, { deposit: { mode: 'warn' } }), {}).warn_notice === 'الديبوزيت مش مكتمل — التنفيذ مسموح مع تسجيل', 'وضع warn: تنبيه أصفر');
 ok(M.state(Object.assign({}, mvBlocked, { deposit: { mode: 'off' } }), {}).warn_notice === null, 'وضع off: مفيش تنبيه');
 
-// ٩) الشاشة موصولة
+// ٩) العقد النهائي: deposit_mode فوق + currency/percent في الشرط
+const mvFinal = { stage_no: 4, can_move: false, deposit_mode: 'block', conditions: [cond('assign', 'عربية وسواق', true), cond('deposit', 'الديبوزيت متحصل', false, { required: 5000, collected: 3500, missing: 1500, currency: 'EGP', mode: 'block', percent: 30 })] };
+const sF = M.state(mvFinal, {});
+ok(sF.deposit_line === 'المطلوب: 5,000 · المتحصل المعتمد: 3,500 · الناقص: 1,500 EGP', 'أرقام الديبوزيت من currency (العقد النهائي)', sF.deposit_line);
+ok(sF.percent === 30, 'percent مقروء من الشرط');
+ok(M.state(Object.assign({}, mvFinal, { deposit_mode: 'warn' }), {}).warn_notice === 'الديبوزيت مش مكتمل — التنفيذ مسموح مع تسجيل', 'deposit_mode فوق = warn');
+ok(M.state(Object.assign({}, mvFinal, { deposit_mode: 'block' }), {}).warn_notice === null, 'block = مفيش تنبيه أصفر');
+
+// ١٠) وضع off: مفيش شرط deposit خالص + سطر «بوابة الديبوزيت متوقفة»
+const mvOff = { stage_no: 4, can_move: true, deposit_mode: 'off', conditions: [cond('assign', 'عربية وسواق', true)] };
+const sOff = M.state(mvOff, {});
+ok(sOff.deposit === null && sOff.off_notice === 'بوابة الديبوزيت متوقفة', 'وضع off: سطر واضح ومفيش شرط مخفي', sOff);
+ok(sOff.blocked === false, 'وضع off مش بيقفل التحرك لو باقي الشروط تمام');
+ok(/st\.off_notice/.test(APP), 'الشاشة بترسم سطر وضع off');
+
+// ١١) الشاشة موصولة
 ok(/function moveGateBox\(row, mv, reload\)/.test(APP), 'moveGateBox موجودة في app.js');
 ok(/disabled: st\.blocked/.test(APP), 'الزر متربط بالقفل');
 ok(/window\.dzMoveGate/.test(APP), 'app.js بيستخدم منطق movegate-ui');
