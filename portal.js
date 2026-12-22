@@ -1198,6 +1198,77 @@ async function route(ctx) {
       const rows = D.db.prepare('SELECT * FROM entry_permits ORDER BY id DESC LIMIT 200').all().filter((r) => setC.has(String(r.op_code).toUpperCase())).map(EP.view);
       return send(res, 200, { permits: rows, statuses: EP.STATUS.map((k) => ({ code: k, label: EP.LABEL[k] })) }), true;
     }
+      // ===== UJ-CLAIM-01 / UJ-TRUCK-01 (2026-12-22): مسارات بوابة العميل للمطالبات وجواز الشاحنة =====
+      //   العقود دي بيبني عليها وكيل تطبيق العميل — الأسماء والحقول بالحرف.
+      //   كل حاجة scoped على الطرف اللي داخل: كود مش بتاعه = 404 (مش 403، لأن 403 بتقول إن الحاجة موجودة).
+      const _xcR = (p[1] === 'claims' || p[1] === 'truck') ? context(u) : null;
+      const _partyR = _xcR ? _xcR.p : null, _kindR = _xcR ? _xcR.kind : null;
+      const _cJSON = (v) => { try { const x = JSON.parse(v || '[]'); return Array.isArray(x) ? x : []; } catch (e) { return []; } };
+      const _cRow = (code, partyCode) => { const r = D.db.prepare('SELECT * FROM claims WHERE code=?').get(String(code || '')); return (r && String(r.party || '').toUpperCase() === String(partyCode || '').toUpperCase()) ? r : null; };
+      const _cType = (incident) => { try { const r = D.db.prepare('SELECT type FROM incidents WHERE code=?').get(String(incident || '')); return (r && r.type) || null; } catch (e) { return null; } };
+      const _cAtts = (code) => { try { return D.db.prepare("SELECT id,name,mime,size,created_at FROM attachments WHERE entity='claims' AND ref_code=? ORDER BY id").all(code); } catch (e) { return []; } };
+      if (p[1] === 'claims' && _kindR === 'client' && (method === 'GET' || method === 'HEAD')) {
+        if (!p[2]) {
+          const rows = D.db.prepare("SELECT * FROM claims WHERE UPPER(COALESCE(party,''))=UPPER(?) ORDER BY id DESC LIMIT 200").all(_partyR.code);
+          return send(res, 200, { claims: rows.map((r) => {
+            const docs = _cJSON(r.docs); const hist = _cJSON(r.history);
+            const lastAt = (hist.length && (hist[hist.length - 1].at || hist[hist.length - 1].created_at)) || r.decided_at || r.notified_at || r.created_at || r.date || null;
+            return { code: r.code, type: _cType(r.incident), status: r.status || null, created_at: r.created_at || r.date || null, amount: r.amount == null ? null : +r.amount, docs_count: docs.length + _cAtts(r.code).length, last_update: lastAt };
+          }) }), true;
+        }
+        if (p[2] && !p[3]) {
+          const row = _cRow(decodeURIComponent(p[2]), _partyR.code); if (!row) throw nf('المطالبة غير موجودة');
+          const hist = _cJSON(row.history);
+          const timeline = hist.map((h) => ({ at: h.at || h.created_at || null, label: h.label || h.status || h.action || '', note: h.note || h.reason || '' }));
+          if (!timeline.length) timeline.push({ at: row.created_at || row.date || null, label: 'فتح المطالبة', note: '' });
+          const legacy = _cJSON(row.docs).map((nm, k) => ({ id: 'n:' + k, name: String(nm), mime: null, size: null, uploaded_at: null }));
+          const files = _cAtts(row.code).map((a) => ({ id: String(a.id), name: a.name || '', mime: a.mime || null, size: a.size == null ? null : +a.size, uploaded_at: a.created_at || null }));
+          return send(res, 200, {
+            code: row.code, type: _cType(row.incident), status: row.status || null,
+            timeline, docs: legacy.concat(files),
+            amount: row.amount == null ? null : +row.amount,
+            payout: { amount: null, paid_at: null, status: null }   // مفيش صرف مطالبة مسجّل في claims — بيتسجل في الحسابات
+          }), true;
+        }
+        if (p[3] === 'doc' && p[4]) {
+          const row = _cRow(decodeURIComponent(p[2]), _partyR.code); if (!row) throw nf('المستند غير موجود');
+          const att = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='claims' AND ref_code=?").get(+p[4], row.code);
+          if (!att) throw nf('المستند غير موجود');
+          return require('./extras').sendStored(res, url, att.stored, att.name, nf), true;
+        }
+        throw nf();
+      }
+      if (p[1] === 'truck' && p[2] && _kindR === 'client' && (method === 'GET' || method === 'HEAD')) {
+        const t = D.db.prepare('SELECT * FROM trucks WHERE code=?').get(String(p[2]));
+        const owned = !!t && (() => { try { return require('./linking').ownsTruck(t.code, _partyR.code); } catch (e) { return false; } })();
+        const mineT = !!t && (owned || String(t.supplier || '') === String(_partyR.code) || String(t.owner1 || '') === String(_partyR.code) || String(t.owner2 || '') === String(_partyR.code));
+        if (!mineT) throw nf('الشاحنة غير موجودة');   // ٤٠٤ مش ٤٠٣
+        if (p[3] === 'photo' && p[4]) {
+          const att = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='trucks' AND ref_code=? AND kind IN ('photo','صورة','صور العربية')").get(+p[4], t.code);
+          if (!att) throw nf('الصورة غير موجودة');
+          return require('./extras').sendStored(res, url, att.stored, att.name, nf), true;
+        }
+        if (p[3]) throw nf();
+        const today = K.todayISO();
+        const doc = (exp) => { const d = String(exp || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return { expires_at: null, ok: null }; return { expires_at: d, ok: d >= today }; };
+        const photos = (() => { try { return D.db.prepare("SELECT id FROM attachments WHERE entity='trucks' AND ref_code=? AND kind IN ('photo','صورة','صور العربية') ORDER BY id").all(t.code).map((a) => '/api/portal/truck/' + encodeURIComponent(t.code) + '/photo/' + a.id); } catch (e) { return []; } })();
+        const drv = (() => {
+          try {
+            const op = D.db.prepare("SELECT driver FROM operations WHERE truck=? AND COALESCE(driver,'')<>'' AND status NOT IN ('ملغاة','تم التسليم','مقفلة مالياً') ORDER BY id DESC LIMIT 1").get(t.code);
+            if (!op) return null;
+            const d = D.db.prepare('SELECT name, phone FROM drivers WHERE code=?').get(String(op.driver));
+            if (!d) return null;
+            const ph = String(d.phone || '').replace(/\D/g, '');
+            return { name: d.name || '', phone_masked: ph ? ('*'.repeat(Math.max(0, ph.length - 3)) + ph.slice(-3)) : null };
+          } catch (e) { return null; }
+        })();
+        return send(res, 200, {
+          code: t.code, plate: t.head_plate || t.plate || null, make_model: [t.brand, t.model].filter(Boolean).join(' ') || null, year: t.year == null ? null : +t.year, status: t.status || null,
+          docs: { license: doc(t.license_exp), insurance: doc(t.insurance_exp), inspection: doc(t.inspection_exp) },   // مفيش حقل فحص دوري على العربيات — بيرجع nulls
+          assigned_driver: drv, photos
+        }), true;
+      }
+
     if (method === 'POST' || (method === 'PUT' && ((p[1] === 'team' && p[2]) || (p[1] === 'requests' && p[2] && !p[3])))) {
       const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود'); const { c, p: party, kind } = x; const b = await readBody(req, ['payments', 'reports'].includes(p[1]) ? 12e6 : (p[1] === 'requests' ? 13e6 : undefined)); const isAgent = OT.accountRole(x) === 'agent';   // UJ-AGENT-12: الوكيل بيتحدد من طرفه (سجل agents) مش من role الحساب — كان بياخد مسار عميل
       const pick = (keys) => Object.fromEntries(keys.filter(k => b[k] != null && b[k] !== '').map(k => [k, b[k]]));
@@ -1953,6 +2024,23 @@ async function route(ctx) {
         D.tx(() => _IDMs.once(_iks, 'portal/settle', () => { D.update('operations', o.code, { settle_client_ok: ok ? 'موافق' : 'مرفوض', settle_client_at: _at, settle_client_by: u.name || u.username, settle_client_note: ok ? null : note }, u.username); D.audit(u.username, ok ? 'client_settle_ok' : 'client_settle_reject', 'operations', o.code, { note: note || undefined }); }));
         const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff(['operations', 'admin', 'executive', 'accountant']), { title: ok ? 'العميل وافق على التسوية' : 'العميل رفض التسوية', body: `${party.name} ${ok ? 'وافق على' : 'رفض'} تسوية الرحلة ${o.code}${ok ? '' : ': ' + note}`, url: '/ops/#/operations/' + o.code, tag: 'setok-' + o.code }));
         return send(res, 200, { ok: true, status: ok ? 'مقفولة بموافقة العميل' : 'مرفوضة من العميل', settle_client_ok: ok ? 'موافق' : 'مرفوض', settle_client_at: _at, settle_client_by: u.name || u.username, note: ok ? null : note }), true;
+      }
+
+      // UJ-CLAIM-01: العميل يرفع مستند على مطالبة بتاعته (صورة أو PDF · ١٠ ميجا)
+      if (p[1] === 'claims' && p[2] && p[3] === 'doc' && !p[4] && kind === 'client') {
+        const _cw = _cRow(decodeURIComponent(p[2]), party.code); if (!_cw) throw nf('المطالبة غير موجودة');
+        if (!b || !b.name || !b.data) throw bad('ارفع صورة أو PDF للمستند');
+        const raw = String(b.data || '').replace(/^data:[^,]*,/, '');
+        if (Buffer.from(raw, 'base64').length > 10 * 1024 * 1024) { const e = new Error('حجم الملف كبير — الحد ١٠ ميجا'); e.status = 413; throw e; }
+        const EX3 = require('./extras');
+        const f = EX3.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.pdf']);   // نوع غلط = 400 من storeUpload
+        const insA = D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES('claims',?,?,?,?,?,?,?,?,?)")
+          .run(_cw.code, 'claim_doc', f.name, f.mime, f.size, f.stored, String(b.note || '').slice(0, 300), D.now(), u.username);
+        const docId = Number(insA.lastInsertRowid);
+        try { require('./claimstore').addDoc(_cw.code, f.name, u); } catch (e) { /* الاسم في JSON اختياري — الملف هو المصدر */ }
+        D.audit(u.username, 'claim_doc_client', 'claims', _cw.code, { doc: f.name, size: f.size });
+        D.bump();
+        return send(res, 200, { ok: true, doc: { id: String(docId), name: f.name } }), true;
       }
 
       // ---- العميل يلغي طلبه: مجاني قبل ما تتفتح رحلة على الطلب. بعدها الإدارة بتحدد المستحق. ----
