@@ -8,6 +8,7 @@
 //     • الإلغاء بالبطلان بسبب (مفيش حذف ولا تعديل).
 //     • بيانات الاختبار متوسمة is_test، وكل قراءة بمفتاح db.js الوحيد TEST_FILTER_SQL.
 //   GET  /api/deposit-receipts?party=&from=&to=
+//   GET  /api/deposit-receipts?pickable=1&party=&limit=&offset=   ← الحركات المؤهلة لإصدار إيصال (نفس فلتر الإصدار، بالسيرفر)
 //   GET  /api/deposit-receipts/<code>
 //   POST /api/deposit-receipts            { ledger_code, amount?, ref_no?, note?, received_by?, at? }
 //   POST /api/deposit-receipts/<code>/void { reason }
@@ -95,6 +96,48 @@ function list(q) {
   return { rows, totals: { amount: total, count: rows.length }, count: rows.length };
 }
 
+// ---------------------------------------------------------------------------
+// قاعدة «الحركة دي تاخد إيصال؟» — مصدر واحد بس (2026-12-22، طلب main):
+// كانت الشاشة بتقرا GET /api/ledger?limit=200 وتفلتر في المتصفح، فحركة معتمدة
+// من ٣ شهور ماكانتش بتظهر ومش بيتصدر لها إيصال. الفلتر بقى هنا مرة واحدة،
+// والمسارين (الإصدار و?pickable=1) بيقروا منه: الشرط مكتوب ثابتة تحت، والتحقق
+// وقت الإصدار بيستخدم نفس الثابتات — فاللي ?pickable=1 بيرجّعه هو اللي الإصدار
+// هيقبله بالظبط (وفي test/uj-dep-29 فيه فحص بيقارن الاتنين صف صف).
+const COLLECT = { type: 'تحصيل من عميل', approved: 'معتمد', voided: 'نعم' };
+const q1 = (v) => "'" + String(v).replace(/'/g, "''") + "'";
+const PICK_WHERE = "COALESCE(type,'')=" + q1(COLLECT.type)
+  + " AND COALESCE(review,'')=" + q1(COLLECT.approved)
+  + " AND COALESCE(void,'')<>" + q1(COLLECT.voided)
+  + " AND NOT EXISTS (SELECT 1 FROM deposit_receipts dr WHERE dr.ledger_code=ledger.code)";
+function collectWhy(l) {
+  if (String((l && l.type) || '') !== COLLECT.type) return 'الإيصال بيتسجل على تحصيل من عميل بس';
+  if (String((l && l.void) || '') === COLLECT.voided) return 'حركة التحصيل ملغاة — مفيش إيصال عليها';
+  if (String((l && l.review) || '') !== COLLECT.approved) return 'التحصيل لسه مااتعتمدش — الإيصال بعد الاعتماد بس';
+  return null;
+}
+const pickRow = (l) => ({
+  ledger_code: l.code, date: l.date || null, party: l.party || null, party_name: partyName(l.party),
+  operation: l.operation || null, net: r2(l.net), currency: l.currency || 'جنيه', method: l.method || null, ref_no: l.ref_no || null,
+});
+// الحركات المؤهلة لإصدار إيصال — معتمدة · مش ملغاة · تحصيل من عميل · ملهاش إيصال
+function pickable(q) {
+  ensure();
+  const o = q || {};
+  const lim = Math.min(Math.max(parseInt(o.limit, 10) || 50, 1), 200);
+  const off = Math.max(parseInt(o.offset, 10) || 0, 0);
+  const party = String(o.party || '').trim(); const from = String(o.from || '').slice(0, 10); const to = String(o.to || '').slice(0, 10);
+  let where = ' WHERE ' + PICK_WHERE + NO_TEST('ledger', 'ledger');
+  const args = [];
+  if (party) { where += ' AND party=?'; args.push(party); }
+  if (from) { where += ' AND date>=?'; args.push(from); }
+  if (to) { where += ' AND date<=?'; args.push(to); }
+  const st = D.db.prepare('SELECT code,date,party,operation,net,currency,method,ref_no FROM ledger' + where + ' ORDER BY date DESC, code DESC LIMIT ? OFFSET ?');
+  const rows = st.all.apply(st, args.concat([lim, off])).map(pickRow);
+  const stc = D.db.prepare('SELECT COUNT(*) c FROM ledger' + where);
+  const total = (stc.get.apply(stc, args) || {}).c || 0;
+  return { rows, count: rows.length, total: Number(total), limit: lim, offset: off };
+}
+
 // إصدار إيصال استلام لتحصيل معتمد — مش بينشئ حركة فلوس ولا قيد
 function create(input, u) {
   ensure();
@@ -103,9 +146,8 @@ function create(input, u) {
   if (!lc) throw bad('اختار حركة التحصيل اللي الإيصال بيتسجل عليها');
   const l = D.db.prepare('SELECT * FROM ledger WHERE code=?').get(lc);
   if (!l) throw nf('حركة التحصيل غير موجودة');
-  if (String(l.type || '') !== 'تحصيل من عميل') throw bad('الإيصال بيتسجل على تحصيل من عميل بس');
-  if (String(l.void || '') === 'نعم') throw bad('حركة التحصيل ملغاة — مفيش إيصال عليها');
-  if (String(l.review || '') !== 'معتمد') throw bad('التحصيل لسه مااتعتمدش — الإيصال بعد الاعتماد بس');
+  const why = collectWhy(l);   // نفس شرط PICK_WHERE — مفيش فلتر مكتوب مرتين
+  if (why) throw bad(why);
   const exists = D.db.prepare('SELECT code FROM deposit_receipts WHERE ledger_code=?').get(lc);
   if (exists) throw bad('التحصيل ده ليه إيصال بالفعل (' + exists.code + ')');
   const net = r2(l.net);
@@ -151,6 +193,7 @@ async function route(ctx) {
   if (!READ.includes(role)) throw forbid('إيصالات الديبوزيت للحسابات والإدارة والتشغيل');
   if (method === 'GET' && !p[1]) {
     const q = (k) => (url && url.searchParams.get(k)) || null;
+    if (q('pickable')) return send(res, 200, pickable({ party: q('party'), from: q('from'), to: q('to'), limit: q('limit'), offset: q('offset') })), true;
     return send(res, 200, list({ party: q('party'), from: q('from'), to: q('to') })), true;
   }
   if (method === 'GET' && p[1]) { const v = view(decodeURIComponent(p[1])); if (!v) throw nfFn('الإيصال غير موجود'); return send(res, 200, v), true; }
@@ -165,4 +208,4 @@ async function route(ctx) {
   throw nfFn('المسار غير موجود');
 }
 
-module.exports = { ensure, create, view, list, voidNote, route, READ, WRITE };
+module.exports = { ensure, create, view, list, voidNote, pickable, collectWhy, PICK_WHERE, route, READ, WRITE };

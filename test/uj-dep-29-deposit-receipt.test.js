@@ -128,6 +128,33 @@ ok(r1.status === 'صادرة' && r1.method === 'نقدي', '١) الحالة و�
   const d = await call('accountant', 'GET', ['other-path'], null);
   ok(d.served === false, '١٠) المسارات التانية مابتتلمسش');
 
+  // ١١) ?pickable=1 — فلتر الإصدار نفسه بالسيرفر (مش المتصفح)
+  addL('REC-7', { net: 800 }); addL('REC-8', { net: 900 });
+  const P = (q) => (typeof DR.pickable === 'function' ? DR.pickable(q) : { rows: [], total: 0, limit: 0, offset: 0 });
+  if (typeof DR.pickable !== 'function') ok(false, '١١) pickable مش موجود — الشاشة هتفضل تفلتر في المتصفح وحركات قديمة مش هتظهر');
+  const pk = P({});
+  ok(pk.total === 3 && pk.rows.length === 3, '١١) المؤهل للإيصال ٣ حركات بس', JSON.stringify({ total: pk.total, rows: pk.rows.map((r) => r.ledger_code) }));
+  ok(pk.rows.every((r) => ['REC-3', 'REC-7', 'REC-8'].includes(r.ledger_code)), '١١) نفس الحركات المتوقعة بالظبط', pk.rows.map((r) => r.ledger_code).join(','));
+  { const set = new Set(pk.rows.map((r) => r.ledger_code)); let mismatch = [];
+    for (const l of db.prepare('SELECT * FROM ledger').all()) {
+      if (Number(l.is_test || 0) === 1) continue;
+      const hasR = !!db.prepare('SELECT code FROM deposit_receipts WHERE ledger_code=?').get(l.code);
+      const expected = !DR.collectWhy(l) && !hasR;
+      if (expected !== set.has(l.code)) mismatch.push(l.code);
+    }
+    ok(mismatch.length === 0, '١١) ?pickable=1 مطابق لفلتر الإصدار صف صف (SQL وJS من نفس القاعدة)', mismatch.join(',')); }
+  { const a = P({ limit: 2 }); const b = P({ limit: 2, offset: 2 });
+    ok(a.rows.length === 2 && a.total === 3 && b.rows.length === 1 && b.offset === 2, '١١) limit/offset شغالين والإجمالي ثابت', JSON.stringify({ a: a.rows.length, b: b.rows.length, total: a.total }));
+    ok(P({ limit: 999 }).limit === 200, '١١) الحد الأقصى ٢٠٠'); }
+  { const src = fs.readFileSync(SRC, 'utf8');
+    ok(/PICK_WHERE/.test(src) && /collectWhy\(l\)/.test(src), '١١) شرط واحد مشترك (PICK_WHERE + collectWhy)'); }
+  { let out = null;
+    const ctx = { req: {}, res: {}, url: new URL('http://x/api/deposit-receipts?pickable=1&limit=2'), p: ['deposit-receipts'], method: 'GET',
+      u: { username: 'ops1', role: 'operations' }, send: (r, st, b) => { out = { status: st, body: b }; }, readBody: async () => ({}),
+      forbid: (m) => { const e = new Error(m); e.status = 403; return e; }, nf: (m) => { const e = new Error(m); e.status = 404; return e; } };
+    await DR.route(ctx);
+    ok(out && out.status === 200 && out.body.total === 3 && out.body.rows.length === 2, '١١) الراوت GET /api/deposit-receipts?pickable=1 بيرجّع المؤهل بس', JSON.stringify(out && out.body && out.body.total)); }
+
   console.log(fails ? ('\nFAILED: ' + fails) : '\nALL PASS');
   process.exit(fails ? 1 : 0);
 })();
