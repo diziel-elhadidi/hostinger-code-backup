@@ -105,7 +105,7 @@ const intlPhone = (v) => { const d = String(v || '').replace(/\D/g, ''); return 
 function addr() { const a = String(D.getSettings().company_address || '').trim(); if (!a) return null; const parts = a.split(/[،,]\s*/).map(x => x.trim()).filter(Boolean);
   return { '@type': 'PostalAddress', streetAddress: parts[0], addressLocality: parts[1] || undefined, addressRegion: parts[2] || parts[1] || undefined, addressCountry: 'EG' }; }
 function napHtml() { const S = D.getSettings(); const a = String(S.company_address || '').trim(), t = String(S.company_phone || '').trim();
-  return (a ? `<span>${esc(a)}</span>` : '') + (t ? `<span>تليفون: <a href="tel:${esc(intlPhone(t))}" dir="ltr">${esc(t)}</a></span>` : '') + (hours() ? `<span>مواعيد العمل: ${esc(hours())}</span>` : ''); }
+  return (a ? `<span>${esc(a)}</span>` : '') + (t ? `<span>تليفون: <span dir="ltr">${esc(t)}</span></span>` : '') + (hours() ? `<span>مواعيد العمل: ${esc(hours())}</span>` : ''); }
 // مواعيد العمل (من الإعدادات). لو فيها "24" بتتكتب في بيانات جوجل المنظمة كمفتوح طول الأسبوع.
 const hours = () => String(D.getSettings().company_hours || '').trim();
 const ALWAYS = { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59' };
