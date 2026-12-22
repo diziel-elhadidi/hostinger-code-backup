@@ -923,25 +923,37 @@ function detView(o, side, money, all) { if (!o.det_terms && !o.det_status) retur
 // PH-10-F06: تقرير أعمار المديونيات (0-30 / 31-60 / 61-90 / +90) لكل عميل — من كشف الحساب نفسه بمقاصة FIFO للدفعات على أقدم فاتورة
 function aging(Rin) {
   const c = computeAll(); const today = c.today; const rows = [];
+  // UJ-AG-01: الأقساط المتأخرة من خطط التقسيط (installment_schedule) — رقم مستقل عن إجمالي الفواتير،
+  // وممكن عميل يبقى عنده أقساط متأخرة وإجمالي فواتير صفر، فلازم يظهر مش يتخفي.
+  const instMap = (() => {
+    const m = new Map();
+    try {
+      const rs = D.db.prepare("SELECT p.customer AS customer, SUM(COALESCE(s.amount,0) + COALESCE(s.late_fee,0)) AS amt, COUNT(*) AS n FROM installment_schedule s JOIN installment_plans p ON p.code = s.plan WHERE s.paid_at IS NULL AND COALESCE(s.status,'') <> 'ملغي' AND COALESCE(p.status,'') = 'active' AND substr(s.due_date,1,10) < ? GROUP BY p.customer").all(String(today).slice(0, 10));
+      for (const r of rs) if (r.customer) m.set(String(r.customer), { amt: round2(r.amt), n: N(r.n) });
+    } catch (e) { /* الجداول لسه ما اتعملتش */ }
+    return m;
+  })();
   const days = (d) => { const t = new Date(String(d || today).slice(0, 10) + 'T00:00:00Z').getTime(), n = new Date(today + 'T00:00:00Z').getTime(); const x = Math.floor((n - t) / 86400000); return Number.isFinite(x) ? Math.max(0, x) : 0; };
   for (const p of c.R.parties) {
     if (!String(p.type || _noteNoType(p)).startsWith('عميل')) continue;
     if (Rin && !Rin.parties.some(x => x.code === p.code)) continue;
     const st = statement(p.code, BASE);
     const fxo0 = [...(p._cur ? p._cur.values() : [])].filter(x => x.cur !== BASE && x.overdue > 0).map(x => ({ cur: x.cur, overdue: x.overdue }));
-    if (!st || !st.lines || !st.lines.length) { if (!fxo0.length) continue; rows.push({ code: p.code, name: p.name, phone: p.phone || '', cur: BASE, b0: 0, b30: 0, b60: 0, b90: 0, total: 0, fx_overdue: fxo0, credit_limit: N(p.credit_limit), credit_days: N(p.credit_days), sales_name: p.sales_name || '', over: false }); continue; }   // عميل متأخراته كلها بعملة أجنبية لازم يبان (قرار المالك عبر Main ٢١:٢٦)
+    const inst0 = instMap.get(String(p.code)) || null;
+    if (!st || !st.lines || !st.lines.length) { if (!fxo0.length && !inst0) continue; rows.push({ code: p.code, name: p.name, phone: p.phone || '', cur: BASE, b0: 0, b30: 0, b60: 0, b90: 0, total: 0, fx_overdue: fxo0, credit_limit: N(p.credit_limit), credit_days: N(p.credit_days), sales_name: p.sales_name || '', over: false, installments: inst0 ? inst0.amt : 0, installments_count: inst0 ? inst0.n : 0 }); continue; }   // عميل متأخراته كلها بعملة أجنبية لازم يبان (قرار المالك عبر Main ٢١:٢٦)
     let paid = st.lines.reduce((s2, l) => s2 + N(l.payment), 0);
     const invs = st.lines.filter(l => N(l.invoice) > 0).map(l => ({ date: l.date || today, amt: N(l.invoice) })).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const b = { b0: 0, b30: 0, b60: 0, b90: 0 };
     for (const iv of invs) { let amt = iv.amt; if (paid > 0) { const use = Math.min(paid, amt); paid -= use; amt -= use; } if (amt <= 0) continue; const a = days(iv.date); if (a <= 30) b.b0 += amt; else if (a <= 60) b.b30 += amt; else if (a <= 90) b.b60 += amt; else b.b90 += amt; }
     const total = round2(b.b0 + b.b30 + b.b60 + b.b90);
     const fxo = fxo0;   // متأخرات العملات الأجنبية في عمود منفصل — الترتيب يبقى على المتأخر بالجنيه (قرار المالك عبر Main ٢١:٢٦)
-    if (total <= 0 && !fxo.length) continue;
+    const inst = instMap.get(String(p.code)) || null;
+    if (total <= 0 && !fxo.length && !inst) continue;
     const lim = N(p.credit_limit);
-    rows.push({ code: p.code, name: p.name, phone: p.phone || '', cur: st.currency, b0: round2(b.b0), b30: round2(b.b30), b60: round2(b.b60), b90: round2(b.b90), total, fx_overdue: fxo, credit_limit: lim, credit_days: N(p.credit_days), sales_name: p.sales_name || '', over: lim > 0 && total > lim });
+    rows.push({ code: p.code, name: p.name, phone: p.phone || '', cur: st.currency, b0: round2(b.b0), b30: round2(b.b30), b60: round2(b.b60), b90: round2(b.b90), total, fx_overdue: fxo, credit_limit: lim, credit_days: N(p.credit_days), sales_name: p.sales_name || '', over: lim > 0 && total > lim, installments: inst ? inst.amt : 0, installments_count: inst ? inst.n : 0 });
   }
   rows.sort((a, b) => b.total - a.total);
-  const t = rows.reduce((a, r) => ({ b0: round2(a.b0 + r.b0), b30: round2(a.b30 + r.b30), b60: round2(a.b60 + r.b60), b90: round2(a.b90 + r.b90), total: round2(a.total + r.total) }), { b0: 0, b30: 0, b60: 0, b90: 0, total: 0 });
+  const t = rows.reduce((a, r) => ({ b0: round2(a.b0 + r.b0), b30: round2(a.b30 + r.b30), b60: round2(a.b60 + r.b60), b90: round2(a.b90 + r.b90), total: round2(a.total + r.total), installments: round2((a.installments || 0) + (r.installments || 0)) }), { b0: 0, b30: 0, b60: 0, b90: 0, total: 0, installments: 0 });
   return { rows, totals: t, today, currency: BASE };
 }
 
