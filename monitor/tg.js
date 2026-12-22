@@ -33,9 +33,17 @@ function configured(env) { return missing(env).length === 0; }
 
 function dry(env) { return String((env || process.env).MONITOR_DRY || '') === '1'; }
 
+// TG-09: التنبيهات تطلع من برود بس. على التيست/ستيدج (DZ_STAGING_NO_JOBS=1) كل نداء بيرجع
+// «staging» ومش بيتبعت — عشان أي دخول أدمن أو عطل تجربة ما يزعجش غرفة التحكم الحقيقية.
+// MONITOR_ALERTS_ON_STAGING=1 للتدريبات اللي عايزة رسالة حقيقية من التيست.
+function staging(env) { return String((env || process.env).DZ_STAGING_NO_JOBS || '') === '1'; }
+
+function allowed(env) { return !staging(env) || String((env || process.env).MONITOR_ALERTS_ON_STAGING || '') === '1'; }
+
 // opts: { env, fetch }
 async function send(text, o) {
   const env = envOf(o);
+  if (!allowed(env)) return { via: 'staging', ok: false };
   if (dry(env)) return { via: 'dry', ok: false };
   const t = target(env);
   if (!t.token || !t.chat) return { via: 'noenv', ok: false, missing: missing(env) };
@@ -54,4 +62,4 @@ async function send(text, o) {
   }
 }
 
-module.exports = { API, target, missing, configured, dry, send };
+module.exports = { API, target, missing, configured, dry, staging, allowed, send };

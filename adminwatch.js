@@ -27,7 +27,7 @@ async function tgSend(text) {
   if (DRY()) { try { console.log('[adminwatch DRY] ' + text); } catch (e) {} return 'dry'; }
   if (!TG.configured()) { try { D.audit('system', 'admin_alert_env_missing', 'users', 'admin', { missing: TG.missing() }); } catch (e) {} return 'noenv'; }
   const r = await TG.send(text);
-  return r.ok ? 'sent' : (r.via === 'dry' ? 'dry' : (r.via === 'noenv' ? 'noenv' : 'failed'));
+  return r.ok ? 'sent' : (r.via === 'dry' || r.via === 'staging' || r.via === 'noenv' ? r.via : 'failed');
 }
 // بيتنادى بعد نجاح الدخول
 async function onLogin(u, req) {
