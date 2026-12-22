@@ -488,7 +488,7 @@ function supplierCost(q) {
   const want = norm(q && (q.to_place || q.to)), wf = norm(q && (q.origin || q.from));
   if (!want) return null;
   let rows = [];
-  try { rows = D.db.prepare("SELECT * FROM price_log WHERE side=? ORDER BY at DESC, id DESC").all('مورد'); } catch (e) { return null; }
+  try { rows = D.db.prepare("SELECT * FROM price_log WHERE side=? ORDER BY at DESC, id DESC").all('مورد'); } catch (e) { require('./moneyfail').throwMoney('pricelayer.js:491', e); }   // كان return null: تكلفة المورد تبان صفر والهامش يبان أكبر
   const cand = rows.filter(r => norm(r.to_place) === want && (!wf || norm(r.from_place) === wf));
   for (const r of cand) { const v = r.per_truck != null ? +r.per_truck : +r.price; if (v > 0) return { cost: v, at: r.at || null, party_name: r.party_name || r.party || null, truck: r.truck || null, basis: r.basis || null, currency: r.currency || null }; }
   return null;
