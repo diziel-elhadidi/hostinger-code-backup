@@ -20,7 +20,7 @@ htguard() {   # صلاحية .htaccess لازم 644
 cd "$TREE" || exit 2
 htguard   # قبل أي إقلاع
 # 2026-12-22 (main): مصدر النشر الرسمي فرع prod بس. أي نشر من غيره يترفض.
-RELREF=${DEPLOY_SOURCE_BRANCH:-prod}
+RELREF=${DEPLOY_SOURCE_BRANCH:-release}
 if ! git rev-parse --verify --quiet "$RELREF" >/dev/null; then
   echo "DEPLOY_REFUSED_NO_BRANCH $RELREF — اعمل fetch للفرع الرسمي الأول: git fetch <repo> $RELREF:$RELREF"; echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_NO_$RELREF | base=$BASE" >> "$LOG"; exit 1
 fi
