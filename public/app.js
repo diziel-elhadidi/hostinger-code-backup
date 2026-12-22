@@ -4606,11 +4606,11 @@ async function pageDepositReceipts(main) {
     const card = on ? h('tr', {}, h('td', { colspan: cols.length, style: 'background:rgba(0,0,0,.02)' }, h('div', { style: 'display:grid;gap:4px;font-size:13px;padding:4px 2px' }, cardLines))) : null;
     return [rowEl, card];
   });
-  const drFoot = h('tfoot', {}, h('tr', { style: 'background:#1A2430;font-weight:700' },
-    h('td', { colspan: cols.length, style: 'padding:8px;text-align:start' },
-      h('span', { style: 'color:#9FB3C8;font-weight:400' }, 'إجمالي الساري (بدون الملغى): '),
-      h('b', { dir: 'ltr' }, sumTxt),
-      h('span', { style: 'color:#9FB3C8;font-weight:400' }, ' · ' + tt.count + ' إيصال' + (tt.voided ? ' · ملغى ' + tt.voided : '')))));
+  const drFoot = h('tfoot', {}, h('tr', {},
+    h('td', { colspan: cols.length, style: 'padding:10px 14px;text-align:start;color:#FFFFFF !important;background:#0E1620 !important;font-weight:800;border-top:2px solid #22303D' },
+      h('span', { style: 'color:#FFFFFF;font-weight:700' }, 'إجمالي الساري (بدون الملغى):'),
+      h('b', { dir: 'ltr', style: 'color:#FFD666;font-size:15px;margin-inline-start:6px' }, sumTxt),
+      h('span', { style: 'color:#C7D6E4;font-weight:600' }, ' · ' + tt.count + ' إيصال' + (tt.voided ? ' · ملغى ' + tt.voided : '')))));
   box.appendChild(rows.length
     ? h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, cols.map((x) => h('th', { style: 'background:#22303d;color:#F2F6FA;font-weight:700;padding:6px 8px' }, x)))), h('tbody', {}, trs), drFoot))
     : h('div', { class: 'card muted' }, ui.tab === 'unlinked' ? 'مفيش إيصالات غير مربوطة بحركة.' : 'مفيش إيصالات في الفترة دي.'));
@@ -4707,12 +4707,13 @@ async function pageCreditNotes(main) {
       h('td', {}, r.reason || ''),
       h('td', {}, (canWrite && !r.voided) ? h('button', { class: 'btn ghost sm', onclick: () => doVoid(r) }, 'إلغاء') : null));
   });
-  const cnFoot = h('tfoot', {}, h('tr', { style: 'background:#1A2430;font-weight:700' },
-    h('td', { colspan: cols.length, style: 'padding:8px;text-align:start' },
-      h('span', { style: 'color:#9FB3C8;font-weight:400' }, 'الإجماليات (بدون الملغى): '),
-      h('b', { dir: 'ltr', style: 'margin-inline-start:6px' }, M(tt.before_tax)), h('span', { style: 'color:#9FB3C8;font-weight:400' }, ' قبل الضريبة · '),
-      h('b', { dir: 'ltr' }, M(tt.tax)), h('span', { style: 'color:#9FB3C8;font-weight:400' }, ' ضريبة · '),
-      h('b', { dir: 'ltr' }, M(tt.total)), h('span', { style: 'color:#9FB3C8;font-weight:400' }, ' الإجمالي · ' + tt.count + ' إشعار' + (tt.voided ? ' · ملغى ' + tt.voided : '')))));
+  const cnFoot = h('tfoot', {}, h('tr', {},
+    h('td', { colspan: cols.length, style: 'padding:10px 14px;text-align:start;color:#FFFFFF !important;background:#0E1620 !important;font-weight:800;border-top:2px solid #22303D' },
+      h('span', { style: 'color:#FFFFFF;font-weight:700' }, 'الإجماليات (بدون الملغى):'),
+      h('span', { style: 'color:#C7D6E4;font-weight:600' }, ' قبل الضريبة '), h('b', { dir: 'ltr', style: 'color:#FFFFFF' }, M(tt.before_tax)),
+      h('span', { style: 'color:#C7D6E4;font-weight:600' }, ' · ضريبة '), h('b', { dir: 'ltr', style: 'color:#FFFFFF' }, M(tt.tax)),
+      h('span', { style: 'color:#C7D6E4;font-weight:600' }, ' · الإجمالي '), h('b', { dir: 'ltr', style: 'color:#FFD666;font-size:15px' }, M(tt.total)),
+      h('span', { style: 'color:#C7D6E4;font-weight:600' }, ' · ' + tt.count + ' إشعار' + (tt.voided ? ' · ملغى ' + tt.voided : '')))));
   box.appendChild(rows.length
     ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
         h('thead', {}, h('tr', {}, cols.map((x) => h('th', { style: 'background:#22303d;color:#F2F6FA;font-weight:700;padding:6px 8px' }, x)))),
@@ -10452,7 +10453,7 @@ function stageEventsPanel(row) {
           const isDep = c.key === 'deposit';
           const color = c.ok ? '#1E7B34' : (isDep ? '#B00020' : '#8A4B00');
           const line = h('div', { style: 'font-size:13px;color:' + color + (isDep && !c.ok ? ';font-weight:700' : '') }, (c.ok ? '✓ ' : '✗ ') + (c.label || c.key) + (c.ok || (isDep && st.deposit_line) ? '' : (c.why ? ' — ' + c.why : '')));
-          if (isDep && st.deposit_line) line.appendChild(h('div', { style: 'font-size:12px;color:' + (c.ok ? '#9FB3C8' : '#FF8A9A') + ';margin-top:2px' }, st.deposit_line));
+          if (isDep && st.deposit_line) line.appendChild(h('div', { style: 'font-size:12px;color:' + (c.ok ? '#1F2A44' : '#B00020') + ';font-weight:600;margin-top:2px' }, st.deposit_line));
           return line;
         });
         return h('div', { class: 'panel', style: 'margin:0 0 10px;padding:12px 14px;line-height:1.75;overflow:visible;border:1px solid ' + (st.blocked ? '#C98A3A' : '#3F9A5F') + ';border-radius:8px' },
