@@ -61,13 +61,16 @@ function timeline(op) {
   return D.db.prepare('SELECT id, op_code, kind, amount, actor, ts, ref, note FROM money_events WHERE op_code=? ORDER BY id ASC').all(String(op || ''));
 }
 
+// مين يشوف: المالية والإدارة والتشغيل بس — التايم لاين فيه مبالغ فلوس وماينفعش يبقى مفتوح لأي حساب
+const SEE = ['admin', 'executive', 'accountant', 'fin_mgr', 'acc_mgr', 'operations', 'ops_mgr'];
 async function route(ctx) {
   const { res, url, p, method, u, send, forbid } = ctx;
   if (p[0] !== 'money-events') return false;
   if (!u) throw forbid('سجّل الدخول');
+  if (!SEE.includes(String(u.role || ''))) throw forbid('سجل أحداث الفلوس للمالية والإدارة والتشغيل');
   const op = String(url.searchParams.get('op') || '').trim();
   if (method === 'GET') { send(res, 200, { ok: true, op, events: timeline(op) }); return true; }
   return false;
 }
 
-module.exports = { ensure, record, fromPatch, timeline, route, KINDS, FIELD_KIND };
+module.exports = { ensure, record, fromPatch, timeline, route, KINDS, FIELD_KIND, SEE };

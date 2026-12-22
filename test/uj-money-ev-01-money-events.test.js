@@ -63,7 +63,7 @@ const rows = () => db.prepare('SELECT * FROM money_events ORDER BY id').all();
   let sent = null;
   const ctx = { req: {}, res: {}, url: new URL('http://x/api/money-events?op=OP-1'), p: ['money-events'], method: 'GET', u: { role: 'accountant' },
     send: (r, code, body) => { sent = { code, body }; return true; }, forbid: (m) => Object.assign(new Error(m), { status: 403 }) };
-  MEV.route(ctx).then((handled) => {
+  MEV.route(ctx).then(async (handled) => {
     ok(handled === true && sent && sent.code === 200 && sent.body.events.length === 3, '٦) GET /api/money-events?op= بيرجع التايم لاين', sent ? JSON.stringify(sent).slice(0, 120) : 'مفيش رد');
     // ٧) الربط في السيرفر (المسارات الحقيقية)
     const SRV = process.env.SERVER_JS || path.join(__dirname, '..', 'server.js');
@@ -75,7 +75,11 @@ const rows = () => db.prepare('SELECT * FROM money_events ORDER BY id').all();
     ok(/kind: 'qty_review'/.test(src), '٧) اعتماد الكمية بيسجل حدث');
     ok(/EXT_MEV\.fromPatch\(p\[1\], patch, ex, u\)/.test(src), '٧) تغيير حقول الفلوس من الشاشة بيسجل حدث');
     ok(/if \(e === 'operations' && Object\.keys\(patch\)\.length\) \{ try \{ if \(EXT_MEV\) EXT_MEV\.fromPatch/.test(src), '٧) النداء جوه نفس tx الحفظ');
-    console.log(fails ? ('\nFAILED: ' + fails) : '\nALL PASS');
+    { const c = { req: {}, res: {}, url: new URL('http://x/api/money-events?op=OP-1'), p: ['money-events'], method: 'GET', u: { role: 'driver' },
+      send: () => true, forbid: (m) => Object.assign(new Error(m), { status: 403 }) };
+    let ec = null; try { await MEV.route(c); } catch (x) { ec = x; }
+    ok(ec && ec.status === 403, '\u0666) \u0627\u0644\u0633\u0648\u0627\u0642 \u0645\u0645\u0646\u0648\u0639 \u0645\u0646 \u062a\u0627\u064a\u0645 \u0644\u0627\u064a\u0646 \u0627\u0644\u0641\u0644\u0648\u0633 (403)', ec ? String(ec.status) : '\u0639\u062f\u0651\u0649!'); }
+  console.log(fails ? ('\nFAILED: ' + fails) : '\nALL PASS');
     process.exit(fails ? 1 : 0);
   });
 }
