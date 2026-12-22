@@ -168,7 +168,10 @@ function checkMove(opCode, comp) {
   // الإعفاء لازم فئة معروفة ومكتوبة — عميل من غير فئة بيدفع، ولو فيه سبب حقيقي للإعفاء
   // يتكتب في الفئة مش في الفراغ. (ده يقلب قرارًا أقدم كان بيعفي «فاضي» كمان.)
   const cls = String(o.c_class || '').trim();
-  const EXEMPT_CLASSES = ['شركة', 'مقاول', 'مكتب'];
+  // قرار محمد ١٩ ديسمبر (٢٠٢٦/١٢/٠٧٠): «العميل الفرد لازم يدفع عربون قبل ما العربية تتحرك ·
+  // الشركة أو المصنع الكبير الموثوق ممكن يمشي بدون عربون». فالإعفاء: شركة ومصنع بس.
+  // مقاول ومكتب مش في قراره — بيدفعوا. والفاضي بيدفع كمان.
+  const EXEMPT_CLASSES = ['شركة', 'مصنع'];
   if (cls && EXEMPT_CLASSES.indexOf(cls) >= 0) return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls };
   const base = num(o.client_price);
   if (!(base > 0)) return { ok: true, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], client_class: cls };
