@@ -54,8 +54,10 @@ t.ok('وضع off: مفيش فحص', PG.checkMove(s3.op, comp3).why === 'OFF');
 
 console.log('== الربط بمرحلة «تحرك للتحميل» ==');
 const stg = H.read('stages.js');
-t.ok('stages.js بينادي guardMove على مرحلة ٥', /if \(st === NUM\.MOVE_LOAD\) require\('\.\/paygate'\)\.guardMove\(o\.code, u, b\);/.test(stg));
-t.ok('move-ready بيرجّع شرط الديبوزيت من paygate.checkMove', /checkMove\(code, require\('\.\/compute'\)\.computeAll\(\)\)/.test(stg));
+// 2026-12-22 (UJ-DEP-27): النداء بقى جوه بلوك مع moveGate على المسارين — الفحص بقى على الوجود والعدد مش على شكل السطر
+t.ok('stages.js بينادي guardMove على مرحلة ٥', (stg.match(/guardMove\(o\.code, u, b\)/g) || []).length >= 2 && /NUM\.MOVE_LOAD\)[^\n]*guardMove\(o\.code, u, b\)/.test(stg));
+// UJ-DEP-27: التجميع اتنقل لـ moveReadyOf() عشان الشاشة والسيرفر يقروا من نفس المكان
+t.ok('move-ready بيرجّع شرط الديبوزيت من paygate.checkMove', /function moveReadyOf\([\s\S]{0,900}?paygate'\)\.checkMove\(/.test(stg) && /moveReadyOf\(code, o\)/.test(stg));
 t.ok('movegate بيعرض شرط الديبوزيت ضمن شروط التحرك', /add\('deposit', 'الديبوزيت متحصل'/.test(H.read('movegate.js')));
 
 t.done();
