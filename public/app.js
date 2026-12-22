@@ -10751,7 +10751,7 @@ function stageEventsPanel(row) {
             (st.override_waived || []).length ? h('div', { class: 'dz-note-waived' }, 'الشروط المتجاوزة: ' + st.override_waived.join(' · ')) : null) : null,
           st.warned_note ? h('div', { class: 'dz-note dz-note-warn' }, '⚠ ' + st.warned_note + (st.gate_since ? ' (الشرط ساري من ' + String(st.gate_since).slice(0, 10) + ' والنقلة أقدم من التاريخ ده — عشان كده تنبيه مش منع)' : '')) : null,
           st.warn_notice ? h('div', { class: 'dz-note dz-note-warn' }, '⚠ ' + st.warn_notice) : null,
-          st.off_notice ? h('div', { class: 'dz-note' }, st.off_notice) : null,
+          (st.off_hint || st.off_notice) ? h('div', { class: 'dz-note' }, st.off_hint || st.off_notice) : null,   // UJ-DEP-28: السطر الكامل (off_hint) وإلا النص المعتمد
           h('div', { class: 'dz-acts', style: 'margin-top:8px' }, moveBtn, ovBtn, toggle,
             (!st.show_override && st.blocked) ? h('span', { class: 'muted', style: 'font-size:12px' }, st.override_hint || 'الاستثناء من مسؤول مالي') : null),
           rowsBox,
