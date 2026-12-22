@@ -6,8 +6,9 @@
      والشاشة دي بترفضها 403 حتى لو المستخدم هو مالك الشركة.
    - العربية المملوكة للشركة (مفيش owner1/owner2) سقفها بيتحدد من هنا.
    API:
-     GET  /api/caps/trucks        → { month, trucks:[{code,plate,cap,used,left}] }
-     POST /api/caps/trucks/:code  { cap } → { ok, truck, cap }
+     GET  /api/spend-caps/trucks        → { month, trucks:[{code,plate,cap,used,left}] }
+     POST /api/spend-caps/trucks/:code  { cap } → { ok, truck, cap }
+   (2026-12-22، قرار محمد عبر main: المسار اتغيّر من /api/caps — الاسم ده لصلاحيات النظام في caps.js. المسار القديم اتشال نهائيًا.)
    ========================================================================== */
 const D = require('./db');
 
@@ -28,7 +29,7 @@ function usedFor(code, m) {
 async function route(ctx) {
   const { res, p, method, send, readBody, bad, forbid, nf, u } = ctx;
   if (await require('./periodlock').route(ctx)) return true;   // قفل الفترات: /api/periodlock (قرار محمد ٩ ديسمبر)
-  if (p[0] !== 'caps') return false;
+  if (p[0] !== 'spend-caps') return false;
   if (!u) throw forbid('سجّل الدخول');
   if (!isOwner(u)) throw forbid('سقف المصروف يحدده صاحب الشاحنة وحده — وهذه الشاشة للمالك.');
   const m = monthNow();
