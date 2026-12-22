@@ -24,7 +24,7 @@ if (egPath) require.cache[egPath] = {
 };
 
 const D = require('../db');
-try { if (typeof D.init === 'function') D.init(); } catch (e) { /* القاعدة بتفتح عند أول استخدام */ }
+// القاعدة بتفتح عند أول استخدام — مفيش db.init متصدّر، فمناداتها بتفشل فحص require-exports
 
 let fails = 0; let passes = 0;
 const ok = (c, m) => { if (c) { passes++; console.log('  ✓ ' + m); } else { fails++; console.log('  ✗ ' + m); } };
