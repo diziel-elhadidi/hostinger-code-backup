@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95791,
+   "ui": 95826,
    "enum": 1
   },
   "counts": {
@@ -107070,6 +107070,181 @@
   "ui.95790": {
    "ar": "سطر «مسودة»",
    "en": "The «draft» line",
+   "src": "ui"
+  },
+  "ui.95791": {
+   "ar": "سطر «قيد المراجعة»",
+   "en": "The «under review» line",
+   "src": "ui"
+  },
+  "ui.95792": {
+   "ar": "علامة داخلية بين أقواس",
+   "en": "An internal marker between brackets",
+   "src": "ui"
+  },
+  "ui.95793": {
+   "ar": "خانة فاضية",
+   "en": "An empty slot",
+   "src": "ui"
+  },
+  "ui.95794": {
+   "ar": "تعذّر تسجيل البند",
+   "en": "The item could not be recorded",
+   "src": "ui"
+  },
+  "ui.95795": {
+   "ar": "راجع التقارير",
+   "en": "Review the reports",
+   "src": "ui"
+  },
+  "ui.95796": {
+   "ar": "راجع أداء الأدوار",
+   "en": "Review the roles' performance",
+   "src": "ui"
+  },
+  "ui.95797": {
+   "ar": "العملية لا تزال في انتظار موافقة الإدارة",
+   "en": "The operation is still waiting for the management's approval",
+   "src": "ui"
+  },
+  "ui.95798": {
+   "ar": "محرك التسعير غير متاح",
+   "en": "The pricing engine is not available",
+   "src": "ui"
+  },
+  "ui.95799": {
+   "ar": "التسعير مقفول حاليًا",
+   "en": "Pricing is currently closed",
+   "src": "ui"
+  },
+  "ui.95800": {
+   "ar": "السعر بعد معاينة الحمولة والطريق — اطلب عرض سعر",
+   "en": "The price after reviewing the load and the route — request a price quote",
+   "src": "ui"
+  },
+  "ui.95801": {
+   "ar": "مش قادر أسعّر الخط ده — اطلب عرض سعر",
+   "en": "I cannot price this line — request a price quote",
+   "src": "ui"
+  },
+  "ui.95802": {
+   "ar": "محتاج حمولة بالطن عشان يتسعّر",
+   "en": "A load in tons is needed for it to be priced",
+   "src": "ui"
+  },
+  "ui.95803": {
+   "ar": "تأمين عربية",
+   "en": "Truck insurance",
+   "src": "ui"
+  },
+  "ui.95804": {
+   "ar": "رخصة سواق",
+   "en": "Driver licence",
+   "src": "ui"
+  },
+  "ui.95805": {
+   "ar": "مشكلة عاجلة على رحلة",
+   "en": "An urgent problem on a trip",
+   "src": "ui"
+  },
+  "ui.95806": {
+   "ar": "مشكلة على رحلة",
+   "en": "A problem on a trip",
+   "src": "ui"
+  },
+  "ui.95807": {
+   "ar": "رقم النقلة مطلوب",
+   "en": "The trip number is required",
+   "src": "ui"
+  },
+  "ui.95808": {
+   "ar": "سبب التعديل مطلوب (٥ حروف على الأقل)",
+   "en": "The amendment reason is required (at least 5 letters)",
+   "src": "ui"
+  },
+  "ui.95809": {
+   "ar": ": نسبة من ٠ إلى ١٠٠",
+   "en": ": a percentage from 0 to 100",
+   "src": "ui"
+  },
+  "ui.95810": {
+   "ar": "اكتب نسبة واحدة على الأقل",
+   "en": "Type at least one percentage",
+   "src": "ui"
+  },
+  "ui.95811": {
+   "ar": "اكتب نوع العطل",
+   "en": "Type the defect type",
+   "src": "ui"
+  },
+  "ui.95812": {
+   "ar": "التكلفة لازم تكون رقم أكبر من أو يساوي صفر",
+   "en": "The cost must be a number greater than or equal to zero",
+   "src": "ui"
+  },
+  "ui.95813": {
+   "ar": "المرفق مش على العربية دي",
+   "en": "The attachment is not on this truck",
+   "src": "ui"
+  },
+  "ui.95814": {
+   "ar": "التكلفة غير صحيحة",
+   "en": "The cost is not correct",
+   "src": "ui"
+  },
+  "ui.95815": {
+   "ar": "مفيش حاجة تتعدل",
+   "en": "There is nothing to edit",
+   "src": "ui"
+  },
+  "ui.95816": {
+   "ar": "العطل ملغي بالفعل",
+   "en": "The defect is already cancelled",
+   "src": "ui"
+  },
+  "ui.95817": {
+   "ar": "مالك مسجّل",
+   "en": "A registered owner",
+   "src": "ui"
+  },
+  "ui.95818": {
+   "ar": "سواق تابع للناقل",
+   "en": "A driver belonging to the carrier",
+   "src": "ui"
+  },
+  "ui.95819": {
+   "ar": "ترخيص ساري",
+   "en": "A valid licence",
+   "src": "ui"
+  },
+  "ui.95820": {
+   "ar": "حمولة مقدرة (طن)",
+   "en": "An estimated load (tons)",
+   "src": "ui"
+  },
+  "ui.95821": {
+   "ar": "وثيقة مرفوعة (ترخيص/تأمين)",
+   "en": "An uploaded document (licence/insurance)",
+   "src": "ui"
+  },
+  "ui.95822": {
+   "ar": "العداد (${atKm}) أقل من آخر صيانة مسجلة (${last.at_km}) — راجع القراءة",
+   "en": "The odometer (${atKm}) is less than the last recorded maintenance (${last.at_km}) — review the reading",
+   "src": "ui"
+  },
+  "ui.95823": {
+   "ar": "هذا مالك المركبة — مدير تلقائيًا",
+   "en": "This is the vehicle's owner — a manager automatically",
+   "src": "ui"
+  },
+  "ui.95824": {
+   "ar": "تعذّرت إضافة المدير",
+   "en": "The manager could not be added",
+   "src": "ui"
+  },
+  "ui.95825": {
+   "ar": "المالك لا يُزال من إدارة مركبته",
+   "en": "The owner is not removed from managing his vehicle",
    "src": "ui"
   }
  }
