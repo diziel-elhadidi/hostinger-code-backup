@@ -51,6 +51,7 @@ async function tgSend(text) {
   const r = await TG.send(text);
   if (!r.ok) {
     try { console.error('[payreview] telegram send failed: ' + (r.status || r.error || r.via)); } catch (e) {}
+    if (r.via === 'staging' || r.via === 'dry') { try { D.audit('system', 'telegram_send_skipped', 'bol_payments', null, { via: r.via }); } catch (e) {} return false; }
     try { D.audit('system', 'telegram_send_failed', 'bol_payments', null, { via: r.via, status: r.status || null, error: r.error || null }); } catch (e) {}
     return false;
   }
