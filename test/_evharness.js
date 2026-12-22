@@ -69,6 +69,13 @@ function boot(tag) {
   function user(name, role, extra) {
     const h = D.hashPw('pw-' + name);
     const id = ins('users', Object.assign({ username: name, name, role, salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: name + '@example.test', email_verified: 1 }, extra || {}));   // 2026-12-21: بوابة التحقق (guards.verifyGate) بتمنع العمليات الحساسة (منها /api/users) لحساب مش متحقق — حساب الاختبار لازم يكون متحقق
+    // ٢٢ ديسمبر ٢٠٢٦: بوابة الموافقة القانونية (server.js:2449) بترفض أي مسار لحساب عليه نصوص
+    // مطلوبة وماوافقش عليها. الحارس سليم — الناقص إن حساب الاختبار ماكانش بيوافق زي المستخدم الحقيقي.
+    // بنسجّل الموافقة بنفس مسار المنتج (legal.record) بدل أي استثناء في الحارس.
+    try {
+      const LS = require('../legal'); const uu = { id, username: name, role, party: (extra && extra.party) || null };
+      LS.record(uu, LS.requiredFor(LS.audienceOfUser(uu)), null, 'test');
+    } catch (e) { console.log('WARN _evharness: تسجيل الموافقة القانونية فشل — ' + (e && e.message)); }
     return id;
   }
   function sess(uid) { const tok = 'ev-' + uid + '-' + Math.random().toString(36).slice(2); ins('sessions', { token: tok, user_id: uid, expires: Date.now() + 86400000 }); return 'sid=' + tok; }
