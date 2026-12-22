@@ -1213,7 +1213,7 @@ async function apiInner(req, res, url) {
       }
     } }
   {   // perm-shadow (2026-12-12): تسجيل مين بيوصل راوتات صف (أ) وهل can() هتسمح له — بدون أي تغيير في السلوك
-    try { const _pu = getUser(req); if (_pu) require('./permshadow').note(p, method, _pu); } catch (e) {}
+    try { const _pu = getUser(req); if (_pu) { require('./permshadow').note(p, method, _pu); require('./viewlog').note(_pu, p, method); } } catch (e) {}   // UJ-SC-06: «من شاف إيه» — تسجيل قراءة السجلات الحساسة
   }
   // بند ٣٨٨ (2026-12-18): مراقبة دورية — تنبيه لغرفة التحكم + حادثة + قياس جاهزية ٩٩٫٥٪
   if (p[0] === 'monitor' && p[1] === 'tick') return require('./monitor').tickApi(req, res, send, ip);   // كرون بتوكن من ملف في مجلد البيانات
@@ -3002,7 +3002,7 @@ function pillsBody(u) {
       return send(res, 200, { ok: true });
     }
     if (method === 'GET') return send(res, 200, D.db.prepare("SELECT id,username,name,role,active,employee,hr_officer,it_officer,email,totp_enabled,created_at FROM users WHERE role NOT IN ('portal','driver','applicant','agent') ORDER BY id").all().map(x => Object.assign(x, { is_owner: require('./backupx').ownerNames().includes(String(x.username).toLowerCase()) })));
-    const b = await readBody(req); const _curRole = (method === 'PUT' && p[1]) ? ((D.db.prepare('SELECT role FROM users WHERE id=?').get(+p[1]) || {}).role || null) : null; if (b.role && require('./roles').isDisabledRole(b.role) && !(_curRole && _curRole === b.role)) throw bad('هذا الدور متعطّل من شاشة المستخدمين — لا يُسند لحساب. الحسابات القائمة كما هي.'); if (b.role && require('./salesflag').blocks(b.role) && !(_curRole && _curRole === b.role)) throw bad('دور المبيعات مقفول — يتفتح من الإعدادات الأول (sales_enabled).'); const mail = 'email' in b ? String(b.email || '').trim().toLowerCase().slice(0, 120) : undefined; if (mail && !require('./mail').EMAIL_RE.test(mail)) throw bad('الإيميل غير صحيح');   // الإيميل: لرسايل الأتمتة
+    const b = await readBody(req); if (!b || typeof b !== 'object' || Array.isArray(b)) throw bad('جسم الطلب فاضي أو غير صحيح — مفيش أي حاجة اتغيرت.'); const _curRole = (method === 'PUT' && p[1]) ? ((D.db.prepare('SELECT role FROM users WHERE id=?').get(+p[1]) || {}).role || null) : null; if (b.role && require('./roles').isDisabledRole(b.role) && !(_curRole && _curRole === b.role)) throw bad('هذا الدور متعطّل من شاشة المستخدمين — لا يُسند لحساب. الحسابات القائمة كما هي.'); if (b.role && require('./salesflag').blocks(b.role) && !(_curRole && _curRole === b.role)) throw bad('دور المبيعات مقفول — يتفتح من الإعدادات الأول (sales_enabled).'); const mail = 'email' in b ? String(b.email || '').trim().toLowerCase().slice(0, 120) : undefined; if (mail && !require('./mail').EMAIL_RE.test(mail)) throw bad('الإيميل غير صحيح');   // الإيميل: لرسايل الأتمتة
     if (method === 'POST' && b.role === require('./driver').ROLE) {   // PH-07-F13: حساب سائق من شاشة المستخدمين: بنفس صلاحيات تطبيق السائق، من غير صلاحيات مالية ومن غير سجل موظف تلقائي
       reauth(u, b); const un = String(b.username || '').trim().toLowerCase(); if (!/^[a-z0-9._-]{3,30}$/.test(un)) throw bad('اسم المستخدم: حروف إنجليزية وأرقام فقط (3-30)');
       const d9 = K.computeAll().maps.drv.get(String(b.driver || '')); if (!d9) throw bad('اختر سائقًا موجودًا'); if (!AP.isApproved(d9)) throw bad('السائق ما زال ينتظر موافقة الإدارة'); if (d9.status === 'غير نشط') throw bad('السائق غير نشط');
@@ -3134,7 +3134,9 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
 // 2026-12-20 (أمر main): مفاتيح في KNOWN مالهاش معالج حفظ. كانت بترجع 200 {"ok":true,"changed":false}
 // والمستخدم يفتكرها اتحفظت. دلوقتي بترجع 400 صريحة. لما يتضاف معالج لمفتاح، يتشال من القايمة دي
 // (test/settings-handlers.test.js بيفشل لو القايمة اختلفت عن الواقع).
-const SETTINGS_NOT_SAVED = ['discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'account_password', 'dead_email_domains'];
+// UJ-SET-01 (2026-12-22): القايمة بقت فاضية — الخمسة ليهم معالج حفظ تحت، وaccount_password مش إعداد أصلًا
+// (دي كلمة سر stepup بتتبعت مع الإجراءات الحساسة؛ وجودها هنا كان بيرفض ٤٠٠ أي حفظ إعدادات معاه كلمة السر).
+const SETTINGS_NOT_SAVED = [];
   if (p[0] === 'settings' && method === 'PUT') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid(); if (u.role === 'admin') ITG('settings'); const b = await readBody(req);
     {   // UJ-SET-02 (2026-12-22 · أمر-036 ب): كل فحوص الصلاحيات قبل أي كتابة — التنفيذي كان بياخد 403 في نص الحفظ بعد ما جزء من الإعدادات اتحفظ فعلاً
@@ -3195,6 +3197,66 @@ const SETTINGS_NOT_SAVED = ['discount_cap', 'maint_intervals', 'equip_kinds', 'e
       if (nL > 3000) throw bad('مجموع القوايم أكبر من الحد المسموح (٣٠٠٠ قيمة) — مفيش أي حاجة اتغيرت.');
       const mergedL = Object.assign(curL, nextL);
       if (JSON.stringify(mergedL) !== JSON.stringify(curL)) { D.setSetting('lists', mergedL); try { D.audit(u.username, 'settings_lists', 'settings', Object.keys(nextL).join(','), { keys: Object.keys(nextL), count: nL }); } catch (e) {} }
+    }
+    // UJ-SET-01 (2026-12-22): الخمسة دول كانوا في KNOWN وبيترفضوا 400 من SETTINGS_NOT_SAVED.
+    // كلهم ليهم قارئ على السيرفر (salesquotes:240 · truckmaint:30 · carrierequip:30,34 · email:14) — الحفظ بس كان الناقص.
+    // الشكل اللي كل قارئ متوقعه هو اللي بيتحقق هنا، وأي قيمة غلط = 400 برسالة عربية ومفيش أي حاجة بتتغير.
+    if ('discount_cap' in b) {   // سقف الخصم: {on, pct 0..1, egp, mode: block|warn}
+      if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('سقف الخصم للمالك أو الأدمن فقط');
+      const raw = b.discount_cap;
+      if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) throw bad('سقف الخصم لازم يكون كائن {on, pct, egp, mode} — مفيش أي حاجة اتغيرت.');
+      const pct = (raw.pct == null || raw.pct === '') ? 0 : numIn(raw.pct);
+      const egp = (raw.egp == null || raw.egp === '') ? 0 : numIn(raw.egp);
+      if (!(pct >= 0 && pct < 1)) throw bad('سقف الخصم بالنسبة: رقم من 0 لأقل من 1 (0.05 يعني 5%). مفيش أي حاجة اتغيرت.');
+      if (!(egp >= 0 && egp <= 10000000)) throw bad('سقف الخصم بالمبلغ: رقم من 0 لـ 10,000,000. مفيش أي حاجة اتغيرت.');
+      const mode = String(raw.mode == null ? 'block' : raw.mode).trim().toLowerCase();
+      if (!['block', 'warn'].includes(mode)) throw bad('طريقة السقف: block (يمنع) أو warn (تحذير) — مفيش أي حاجة اتغيرت.');
+      const next = { on: raw.on === undefined ? true : !!raw.on, pct, egp, mode };
+      const before = (D.getSettings() || {}).discount_cap || null;
+      if (JSON.stringify(before) !== JSON.stringify(next)) { D.setSetting('discount_cap', next); try { D.audit(u.username, 'settings_discount_cap', 'settings', 'discount_cap', { before, after: next }); } catch (e) { } }
+    }
+    if ('maint_intervals' in b) {   // فواصل الصيانة بالكم: {نوع الصيانة: كم}
+      if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('فواصل الصيانة للمالك أو الأدمن فقط');
+      const raw = b.maint_intervals;
+      if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) throw bad('فواصل الصيانة لازم تكون كائن: نوع الصيانة ← كل كام كم. مفيش أي حاجة اتغيرت.');
+      const ks = Object.keys(raw);
+      if (!ks.length) throw bad('فواصل الصيانة: لازم نوع واحد على الأقل. مفيش أي حاجة اتغيرت.');
+      if (ks.length > 30) throw bad('فواصل الصيانة: 30 نوع كحد أقصى. مفيش أي حاجة اتغيرت.');
+      const next = {};
+      for (const k of ks) {
+        const v = numIn(raw[k]);
+        if (!Number.isFinite(v) || v < 1 || v > 1000000) throw bad('فواصل الصيانة — «' + String(k).slice(0, 30) + '»: رقم من 1 لـ 1,000,000 كم. مفيش أي حاجة اتغيرت.');
+        next[String(k).trim().slice(0, 40)] = v;
+      }
+      const before = (D.getSettings() || {}).maint_intervals || null;
+      if (JSON.stringify(before) !== JSON.stringify(next)) { D.setSetting('maint_intervals', next); try { D.audit(u.username, 'settings_maint_intervals', 'settings', Object.keys(next).join(','), { before, after: next }); } catch (e) { } }
+    }
+    if ('equip_kinds' in b) {   // أنواع تجهيزات الناقل (carrierequip): قايمة أسماء
+      if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('أنواع التجهيزات للمالك أو الأدمن فقط');
+      const raw = b.equip_kinds;
+      if (!Array.isArray(raw)) throw bad('أنواع التجهيزات لازم تكون قايمة — مفيش أي حاجة اتغيرت.');
+      const next = [...new Set(raw.map((x) => String(x == null ? '' : x).trim().slice(0, 60)).filter(Boolean))];
+      if (!next.length) throw bad('أنواع التجهيزات: لازم نوع واحد على الأقل — مفيش أي حاجة اتغيرت.');
+      if (next.length > 30) throw bad('أنواع التجهيزات: 30 نوع كحد أقصى — مفيش أي حاجة اتغيرت.');
+      const before = (D.getSettings() || {}).equip_kinds || null;
+      if (JSON.stringify(before) !== JSON.stringify(next)) { D.setSetting('equip_kinds', next); try { D.audit(u.username, 'settings_equip_kinds', 'settings', 'equip_kinds', { before, after: next }); } catch (e) { } }
+    }
+    if ('equip_check_days' in b) {   // صلاحية فحص التجهيزات بالأيام
+      if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('صلاحية فحص التجهيزات للمالك أو الأدمن فقط');
+      const v = Math.trunc(numIn(b.equip_check_days));
+      if (!(v >= 1 && v <= 3650)) throw bad('صلاحية فحص التجهيزات: أيام من 1 لـ 3650 — مفيش أي حاجة اتغيرت.');
+      const before = (D.getSettings() || {}).equip_check_days == null ? null : +(D.getSettings() || {}).equip_check_days;
+      if (before !== v) { D.setSetting('equip_check_days', v); try { D.audit(u.username, 'settings_equip_check_days', 'settings', 'equip_check_days', { before, after: v }); } catch (e) { } }
+    }
+    if ('dead_email_domains' in b) {   // النطاقات الميتة (email.js:14) — أي إرسال لعنوان نطاقه ميت بيترفض
+      if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('النطاقات الميتة للمالك أو الأدمن فقط');
+      const raw = b.dead_email_domains;
+      if (!Array.isArray(raw)) throw bad('النطاقات الميتة لازم تكون قايمة — مفيش أي حاجة اتغيرت.');
+      const next = [...new Set(raw.map((x) => String(x == null ? '' : x).trim().toLowerCase().replace(/^@/, '')).filter(Boolean))];
+      for (const d of next) if (!/^[a-z0-9][a-z0-9.-]{1,80}\.[a-z]{2,20}$/.test(d)) throw bad('نطاق غير صحيح: ' + d.slice(0, 60) + ' — مفيش أي حاجة اتغيرت.');
+      if (next.length > 200) throw bad('النطاقات الميتة: 200 نطاق كحد أقصى — مفيش أي حاجة اتغيرت.');
+      const before = (D.getSettings() || {}).dead_email_domains || null;
+      if (JSON.stringify(before) !== JSON.stringify(next)) { D.setSetting('dead_email_domains', next); try { D.audit(u.username, 'settings_dead_email_domains', 'settings', 'dead_email_domains', { before, after: next }); } catch (e) { } }
     }
     if ('sales_enabled' in b) {   // أمر محمد ١٨ ديسمبر: فتح دور المبيعات من الإعدادات، أدمن بس، ومسجّل في التدقيق
       if (u.role !== 'admin') throw forbid('فتح دور المبيعات للأدمن فقط');
