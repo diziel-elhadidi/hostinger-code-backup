@@ -10449,7 +10449,7 @@ function stageEventsPanel(row) {
         const rows = (st.ordered || []).map((c) => {
           const isDep = c.key === 'deposit';
           const color = c.ok ? '#1E7B34' : (isDep ? '#B00020' : '#8A4B00');
-          const line = h('div', { style: 'font-size:13px;color:' + color + (isDep && !c.ok ? ';font-weight:700' : '') }, (c.ok ? '✓ ' : '✗ ') + (c.label || c.key) + (c.ok ? '' : (c.why ? ' — ' + c.why : '')));
+          const line = h('div', { style: 'font-size:13px;color:' + color + (isDep && !c.ok ? ';font-weight:700' : '') }, (c.ok ? '✓ ' : '✗ ') + (c.label || c.key) + (c.ok || (isDep && st.deposit_line) ? '' : (c.why ? ' — ' + c.why : '')));
           if (isDep && st.deposit_line) line.appendChild(h('div', { style: 'font-size:12px;color:#B00020;margin-top:2px' }, st.deposit_line));
           return line;
         });
