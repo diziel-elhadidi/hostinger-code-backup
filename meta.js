@@ -4,7 +4,7 @@ const BASE_ROLES = { privacy_officer:'مسؤول الخصوصية', admin:'مد�
 };
 // مدير القسم: نفس صلاحيات موظف قسمه + يشوف شغل القسم كله + يعتمد شغل قسمه (scope.js)
 const LEAD = { sales_mgr:'sales', ops_mgr:'operations', acc_mgr:'accountant', fleet_mgr:'data' };
-const ROLES = Object.assign({}, BASE_ROLES, { seed:'زرع بيانات (اختبار)', sales_mgr:'مدير مبيعات', ops_mgr:'مدير تشغيل', acc_mgr:'مدير حسابات', fleet_mgr:'مدير الموردين والأسطول', partner_owner:'شريك الشركة', reviewer:'مراجع مستقل', hr:'شؤون الموظفين', it:'IT', marketing:'تسويق' });   // 2026-12-09: أدوار الأقسام الأربعة (كانت من غير اسم)   // reviewer: قراءة فقط
+const ROLES = Object.assign({}, BASE_ROLES, { seed:'زرع بيانات (اختبار)', sales_mgr:'مدير مبيعات', ops_mgr:'مدير تشغيل', acc_mgr:'مدير حسابات', fleet_mgr:'مدير الموردين والأسطول', partner_owner:'شريك الشركة', reviewer:'مراجع مستقل', readonly:'قراءة فقط', hr:'شؤون الموظفين', it:'IT', marketing:'تسويق' });   // 2026-12-09: أدوار الأقسام الأربعة (كانت من غير اسم)   // reviewer: قراءة فقط
 const DEPTS = { sales:'المبيعات', operations:'العمليات', accountant:'الحسابات', data:'الموردين والأسطول' };
 const ALL = Object.keys(BASE_ROLES);   // الأدوار الأساسية (دور مدير القسم بيتحوّل لدور قسمه وقت الدخول)
 const MR = require('./moneyroles');

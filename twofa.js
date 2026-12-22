@@ -51,7 +51,7 @@ const STAFF_ROLES = Object.keys(M.ROLES);                 // admin, executive, s
 const PARTY_ROLES = ['driver', 'portal', 'agent'];        // سائق / بوابة طرف (مورد أو عميل) / مندوب
 const EXEMPT_ROLES = ['applicant'];
 const DEFAULT_MANDATORY = STAFF_ROLES.filter((r) => !PARTY_ROLES.includes(r) && !EXEMPT_ROLES.includes(r));
-const DEFAULT_OPTIONAL = PARTY_ROLES.slice();
+const DEFAULT_OPTIONAL = PARTY_ROLES.concat(['readonly']);
 const CLASS_AR = { mandatory: 'إجباري', optional: 'اختياري', exempt: 'معفي' };
 
 // ---------- ٢ب) إجباري فورًا لحسابات الكتابة على الفلوس أو المستخدمين (قرار محمد عبر Main 2026-12-11) ----------

@@ -139,12 +139,14 @@ function awLogOnce(e) { if (_awLogged) return; _awLogged = true; try { console.e
 const lists = () => Object.assign({}, M.FIXED, D.getSettings().lists, { std_body: CG.stdBodyNames(), truck_types_i18n: require('./meta').truckTypesI18n((D.getSettings().lists || {}).truck_types || []), axle_cfg: (() => { try { return require('./axleload').optionNames(); } catch (e) { return []; } })() });   // 2026-12-15: تكوينات المحاور من جدولها   // h53b: الأنواع القياسية من جدول أنواع المقطورات (مصدر واحد)
 function optsOf(f) { return Array.isArray(f.opts) ? f.opts : (f.opts ? lists()[f.opts] : null); }
 function parseCookies(h) { const o = {}; (h || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
-function sessUser(t) {
+const UL = require('./userlimits');
+function sessUser(t, ip) {
   if (!t) return null;
   const _s = D.sessionRow(t); if (!_s) return null; const r = D.db.prepare('SELECT u.id,u.created_at,u.username,u.name,u.role,u.employee,u.active,u.totp_enabled,u.party,u.perms,u.must_change,u.prefs,u.hr_officer,u.it_officer,u.email_verified,u.phone_verified,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s.user_id); if (r) r.expires = _s.expires;
   if (!r || !r.active) return null;
   { const exp = typeof r.expires === 'number' ? r.expires : Date.parse(r.expires); if (!(exp > Date.now())) return null; }   // 2026-12-11: expires كان ممكن يكون نص -> المقارنة بترجع NaN والجلسة تعيش للأبد
   if ((r.p_id && r.p_status !== 'نشط') || (r.d_id && r.d_status !== 'نشط')) return null;   // 2026-12-10: وقف الحساب = وقف الدخول (whitelist)
+  { const _lm = UL.limitRow(D, r.id); if (!UL.allowed(_lm, ip)) { UL.denyLog(D, _lm, ip, 'session'); try { D.db.prepare('DELETE FROM sessions WHERE token=?').run(t); } catch (e) {} return null; } }   // 2026-12-22 (قرار محمد عبر main): قفل الحساب على IP — الرفض بيتسجل في action_log
   r.token = _s.token || t; return r;
 }
 // 2026-12-13: سبب رفض الجلسة — لكي يفرّق التطبيق بين «الجلسة باطلة» و«401 عابر».
@@ -177,7 +179,7 @@ function getUser(req, area) {
   if (req && req._dzUser !== undefined) return req._dzUser;
   const ck = parseCookies(req.headers.cookie);
   const _bt = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();   // 2026-12-13: توكن وصول للموبايل (auth/refresh)
-  const _sess = (t) => { if (!t) return null; if (!req._dzSess) req._dzSess = Object.create(null); if (t in req._dzSess) return req._dzSess[t]; return (req._dzSess[t] = sessUser(t)); };
+  const _sess = (t) => { if (!t) return null; if (!req._dzSess) req._dzSess = Object.create(null); if (t in req._dzSess) return req._dzSess[t]; return (req._dzSess[t] = sessUser(t, clientIp(req))); };
   const a = _sess(ck.sid) || (_bt ? _sess(_bt) : null), b = _sess(ck.csid);
   // D38 (2026-12-09): النطاق يُحدد من الجلسة نفسها وليس من هيدر العميل. كوكي csid = حساب بوابة، sid = حساب ستاف.
   // إن وُجد الاثنان على المتصفح نفسه فالأضيق (حساب البوابة) هو الذي يأخذ الأولوية — والهيدر لم يعد يوسّع الصلاحية أبدًا.
@@ -238,7 +240,7 @@ function clearInitialPassword(userId) {
     return true;
   } catch (e) { try { console.error('clearInitialPassword:', e && e.message); } catch (_) {} return false; }
 }
-function newSession(userId, ckName, days) { try { clearInitialPassword(userId); } catch (e) {} const DYS = days || SESSION_DAYS; const tok = crypto.randomBytes(32).toString('hex'); D.db.prepare('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)').run(D.th(tok), userId, Date.now() + DYS * 86400000);   /* M17: هاش مش خام */ D.db.prepare("DELETE FROM sessions WHERE (typeof(expires)='integer' AND expires<?) OR (typeof(expires)='text' AND julianday(expires) < julianday('now'))").run(Date.now());   /* 2026-12-11: النص ماكانش بيتشال أبدًا */ return `${ckName || 'sid'}=${tok}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${DYS * 86400}${SECURE ? '; Secure' : ''}`; }
+function newSession(userId, ckName, days, ip) { try { clearInitialPassword(userId); } catch (e) {} { const _lm = UL.limitRow(D, userId); if (!UL.allowed(_lm, ip)) { UL.denyLog(D, _lm, ip, 'login'); throw new HttpErr(403, 'الدخول من هذا العنوان غير مسموح لهذا الحساب'); } } const DYS = UL.capDays(D, userId, days || SESSION_DAYS); const tok = crypto.randomBytes(32).toString('hex'); D.db.prepare('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)').run(D.th(tok), userId, Date.now() + DYS * 86400000);   /* M17: هاش مش خام */ D.db.prepare("DELETE FROM sessions WHERE (typeof(expires)='integer' AND expires<?) OR (typeof(expires)='text' AND julianday(expires) < julianday('now'))").run(Date.now());   /* 2026-12-11: النص ماكانش بيتشال أبدًا */ return `${ckName || 'sid'}=${tok}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${DYS * 86400}${SECURE ? '; Secure' : ''}`; }
 // عيب 51797458: حسابات العملاء/الموردين/السائقين/الوكلاء صارت في كوكي csid منفصلة عن sid الخاص بالموظفين، حتى لا يمسح فتح حساب عميل على المتصفح نفسه جلسة المالك/الموظف
 const EXT_ROLES_CK = [OB.ROLE, PT.ROLE, DR.ROLE, AG.ROLE];
 const ckNameFor = (uid) => { const r = D.db.prepare('SELECT role FROM users WHERE id=?').get(uid); return r && EXT_ROLES_CK.includes(r.role) ? 'csid' : 'sid'; };
@@ -1862,7 +1864,7 @@ async function apiInner(req, res, url) {
     }
     if (!u.google_sub) D.db.prepare('UPDATE users SET google_sub=? WHERE id=?').run(g.sub, u.id);
     D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username, { via: 'google_staff' });
-    const sck = newSession(u.id, EXT_ROLES_CK.includes(u.role) ? 'csid' : 'sid', DV.validDid(didOld) ? SESSION_DAYS_KNOWN : SESSION_DAYS); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip); const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`); return { cookies: cks };
+    const sck = newSession(u.id, EXT_ROLES_CK.includes(u.role) ? 'csid' : 'sid', DV.validDid(didOld) ? SESSION_DAYS_KNOWN : SESSION_DAYS, clientIp(req)); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip); const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`); return { cookies: cks };
   };
   if (await OB.publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, ip, newSession: (uid) => newSession(uid, ckNameFor(uid)), staffGoogle })) return;   // إنشاء حساب / دخول بجوجل
   // ---- حاسبة التسعير الاسترشادي بالشرائح: عامة قبل الدخول، وكاملة بتفاصيلها للموظفين الذين يرون الأسعار ----
@@ -2021,7 +2023,7 @@ async function apiInner(req, res, url) {
       if (_aw && !_aw.ok) { D.audit(u.username, 'admin_login_blocked', 'users', u.username, { seq: _aw.count, max: _aw.max }); throw new HttpErr(429, 'حساب الطوارئ وصل إلى حد الاستخدام (' + _aw.max + ' دخول في الساعة). انتظر ساعة أو ادخل بحسابك.'); }
     } catch (e) { if (e && e.status === 429) throw e; awLogOnce(e); }
     try { require('./adminwatch').onLogin(u, req).catch(() => {}); } catch (e) { awLogOnce(e); }
-    const sck = newSession(u.id, EXT_ROLES_CK.includes(u.role) ? 'csid' : 'sid', DV.validDid(didOld) ? SESSION_DAYS_KNOWN : SESSION_DAYS); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip); const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`); if (trustCk) cks.push(trustCk);
+    const sck = newSession(u.id, EXT_ROLES_CK.includes(u.role) ? 'csid' : 'sid', DV.validDid(didOld) ? SESSION_DAYS_KNOWN : SESSION_DAYS, clientIp(req)); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip); const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`); if (trustCk) cks.push(trustCk);
     // 2026-12-16: كان الفشل هنا يُبتلع ويرجع null بصمت — عطل بقي مستخفيًا أسابيع. والآن يُسجل في audit واللوج.
     // 2026-12-13: توكن تحديث للجهاز
     const _rt = (() => { try { return require('./authtok').mintRefresh(u.id, did); } catch (e) { const _m = String((e && e.message) || e).slice(0, 200); try { D.audit(u.username, 'auth_refresh_mint_fail', 'auth_tokens', _m); } catch (e2) {} console.error('auth_mint_refresh_failed ' + u.username + ': ' + _m); return null; } })();
