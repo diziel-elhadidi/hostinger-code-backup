@@ -127,7 +127,7 @@ const _pkCache = new Map();
 const partyKindOf = (code) => { const k = String(code || ''); if (!k) return null; if (_pkCache.has(k)) return _pkCache.get(k);
   let v = null; try { const r = D.getRow('parties', k); v = r ? kindOf(r) : null; } catch (e) { v = null; }
   if (_pkCache.size > 500) _pkCache.clear(); _pkCache.set(k, v); return v; };
-const permsOf = (u, role) => { const p = rawPerms(u); let r = role || null; if (!r) { try { r = require('./partyroles').roleOfUser(u); } catch (e) { r = null; } } return require('./partyroles').permsFor(r || 'client', p); };   // WP-01: الصلاحيات بقت على الدور مش نوع الطرف
+const permsOf = (u, role) => { const p = rawPerms(u); let r = role || null; if (!r) { try { r = require('./partyroles').roleOfUser(u); } catch (e) { r = null; } } return require('./partyroles').permsFor(r, p); };   // ٢٢ ديسمبر ٢٠٢٦: مفيش «client» بالافتراضي — دور مش معروف = صفر صلاحية   // WP-01: الصلاحيات بقت على الدور مش نوع الطرف
 // WP-06 (2026-12-20): نطاق المشاريع لموظف المؤسسة في البوابة.
 // صاحب الحساب والمفوَّض بيشوفوا كل مشاريع طرفهم. الموظف (member) اللي المفوَّض أسنده لمشاريع
 // في project_members بيتقفل على المشاريع دي بس. مفيش صفوف = زي الأول (كل مشاريع الطرف).
