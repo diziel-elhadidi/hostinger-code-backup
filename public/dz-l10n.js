@@ -49,6 +49,20 @@
   // بيطلع مقلوب في صف ومستقيم في صف — وقراية لوحة غلط = شاحنة غلط.
   function dzIdent(v) { return _span('ltr', v); }
 
-  g.dzTxEq = dzTxEq; g.dzTxHas = dzTxHas; g.dzRaw = dzRaw; g.dzUser = dzUser; g.dzIdent = dzIdent;
-  if (typeof module !== 'undefined' && module.exports) module.exports = { dzTxEq: dzTxEq, dzTxHas: dzTxHas, dzRaw: dzRaw, dzUser: dzUser, dzIdent: dzIdent };
+  // ربط أجزاء (نصوص أو عُقد) بفاصل — بديل join(' • ') لما يكون جزء منهم معرّف محتاج عزل اتجاه.
+  // بيرجّع DocumentFragment، فبيتحط في h() كطفل واحد.
+  function dzJoin(parts, sep) {
+    var frag = document.createDocumentFragment(), out = [], i, j, p;
+    for (i = 0; i < (parts || []).length; i++) {
+      p = parts[i];
+      if (p == null || p === '' || p === false) continue;
+      if (Array.isArray(p)) { for (j = 0; j < p.length; j++) { if (p[j] == null || p[j] === '') continue; out.push(p[j].nodeType ? p[j] : document.createTextNode(S(p[j]))); } continue; }
+      out.push(p.nodeType ? p : document.createTextNode(S(p)));
+    }
+    for (i = 0; i < out.length; i++) { if (i) frag.appendChild(document.createTextNode(sep == null ? ' • ' : sep)); frag.appendChild(out[i]); }
+    return frag;
+  }
+
+  g.dzTxEq = dzTxEq; g.dzTxHas = dzTxHas; g.dzRaw = dzRaw; g.dzUser = dzUser; g.dzIdent = dzIdent; g.dzJoin = dzJoin;
+  if (typeof module !== 'undefined' && module.exports) module.exports = { dzTxEq: dzTxEq, dzTxHas: dzTxHas, dzRaw: dzRaw, dzUser: dzUser, dzIdent: dzIdent, dzJoin: dzJoin };
 })(typeof window !== 'undefined' ? window : globalThis);
