@@ -21,7 +21,7 @@ const ar = (x) => String(x == null ? 0 : x);
 // ---------- ٢٨٤ مراقب التشغيل (كل ساعتين) ----------
 function opsWatch() {
   const stalled = n("SELECT COUNT(*) n FROM operations WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND (status IS NULL OR status NOT IN ('تم التسليم','مقفلة مالياً','ملغية','ملغاة')) AND start_date IS NOT NULL AND start_date < ?", daysAgo(3));
-  const openIncidents = n("SELECT COUNT(*) n FROM incidents WHERE 1=1" + D.noTest('incidents') + " AND (status IS NULL OR status NOT IN ('مغلق','مقفلة'))");
+  const openIncidents = n("SELECT COUNT(*) n FROM incidents WHERE 1=1" + D.noTest('incidents') + " AND (status IS NULL OR status NOT IN ('مغلق','مقفلة','تم الحل','مغلق بدون حل'))");
   const pendingOffers = n("SELECT COUNT(*) n FROM offers WHERE CAST(COALESCE(is_test,0) AS REAL)=0 AND date IS NOT NULL AND date < ? AND status IN ('مرسل للعميل','تفاوض')", daysAgo(2));   // 2026-12-21: client_appr مش موجودة، والحالة نفسها هي اللي بتقول مستني العميل
   const shortages = n("SELECT COUNT(*) n FROM shortages WHERE 1=1" + D.noTest('shortages') + " AND (status IS NULL OR status NOT IN ('مقفول','تم الحل'))");   // 2026-12-21: shortages ملهاش is_test/state — status
   const parts = [];
