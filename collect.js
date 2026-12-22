@@ -301,7 +301,7 @@ function supplierPayBlock(op) {
     if (!op) return { blocked: false, why: '' };
     if (Number(op._pod || 0) > 0) return { blocked: false, why: '' };
     return { blocked: true, why: 'سداد المورد قبل رفع إثبات التسليم (POD) للنقلة ' + String(op.code || '') + ' ممنوع.' };
-  } catch (e) { return { blocked: false, why: '' }; }
+  } catch (e) { return { blocked: true, why: 'تعذر فحص إثبات التسليم (POD) للنقلة — الصرف موقوف لحد ما الفحص يرجع.' }; }   // ٢٢ ديسمبر ٢٠٢٦: كان blocked:false — الفشل كان بيفتح الصرف
 }
 
 module.exports = { setDb, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, saveSettings, route, DEFAULTS, skippedReads, isMissingTable };
