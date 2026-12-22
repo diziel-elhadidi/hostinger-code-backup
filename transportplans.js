@@ -450,8 +450,8 @@ function create(opts) {
       .run(String(party), 'fixed', r.trucks_count || 1, r.truck_type || null, duration, r.from_place, r.to_place,
         r.cargo || r.cargo_type || null, r.tons ? r.tons + ' طن' : null, null,
         ('من خطة نقل #' + r.id + (r.notes ? ' — ' + r.notes : '')).slice(0, 400), 'بانتظار تسعير', price, r.est_cur || 'EGP', at);
-    try { db.prepare('UPDATE client_contracts SET price_note=? WHERE id=?').run('سعر تقديري من خطة النقل — بانتظار تأكيد العمليات', cid); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'transportplans.js:414' }); } catch (x) {} }
-    const cid = Number(info.lastInsertRowid);
+    const cid = Number(info.lastInsertRowid);   // UJ-PLAN-16: كان تحت السطر اللي بيستخدمه (TDZ) — الخطأ كان بيتشال بصمت فالسطر ماكانش بيتكتب
+    try { db.prepare('UPDATE client_contracts SET price_note=? WHERE id=?').run('سعر تقديري من خطة النقل — بانتظار تأكيد العمليات', cid); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'transportplans.js:toContract' }); } catch (x) {} }
     db.prepare('INSERT INTO transport_plan_uses (plan_id,contract,price,cur,at,by) VALUES (?,?,?,?,?,?)').run(r.id, cid, price, r.est_cur || 'EGP', at, by || null);
     audit(by || null, 'plan_contract', 'transport_plans', String(r.id), { contract: cid, price });
     return { ok: true, contract: cid, plan: view(rowOf(party, r.id)) };
