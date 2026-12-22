@@ -246,6 +246,12 @@ const failed = (k, max) => { const r = fails.get(k); return !!r && r.n >= max &&
 // 2026-12-15 (قرار محمد): مصر ورا CGNAT — آلاف على نفس الـIP. ٦٠ كان بيقفل شبكة كاملة.
 const IP_FAIL_MAX = 200;   // حد الـIP لوحده في ١٥ دقيقة
 function throttled(ip, un) { return failed(ip + '|' + un, 8) || failed(ip, IP_FAIL_MAX); }
+// 2026-12-22 (أمر main): حد محاولات لكل IP على تأكيد رقم الموبايل — ٥ محاولات / ١٥ دقيقة.
+// الكود ٦ أرقام، فمن غير حد الشبكة الواحدة تقدر تخمّن بلا سقف. الرفض بيتسجل في التدقيق.
+const PV_IP_HITS = new Map(), PV_IP_MAX = 5, PV_IP_WIN = 15 * 60000;
+function pvIpRecent(ip) { const now = Date.now(); const a = (PV_IP_HITS.get(String(ip)) || []).filter((t) => now - t < PV_IP_WIN); PV_IP_HITS.set(String(ip), a); return a; }
+function pvIpBlocked(ip) { return pvIpRecent(ip).length >= PV_IP_MAX; }
+function pvIpNote(ip) { const a = pvIpRecent(ip); a.push(Date.now()); PV_IP_HITS.set(String(ip), a); }
 // عدّاد أرقام فقط للـ429 — لا نسجل كل محاولة، بل نسجل حدوثها وقيمة العدّاد وقتها
 function note429(ip, un, why) {
   try {
@@ -2654,7 +2660,15 @@ function pillsBody(u) {
     const PVM = require('./codes'); const pvStaff = ['admin', 'executive', 'operations', 'ops_mgr'].includes(String(u.role));
     if (p[1] === 'me' && method === 'GET') return send(res, 200, PVM.pvState(u));
     if (p[1] === 'request' && method === 'POST') { if (u.role !== 'driver') throw forbid('تأكيد الرقم لحسابات السواقين فقط'); try { return send(res, 200, PVM.pvRequest(u)); } catch (e) { throw bad(e.message); } }
-    if (p[1] === 'confirm' && method === 'POST') { if (u.role !== 'driver') throw forbid('تأكيد الرقم لحسابات السواقين فقط'); const b = await readBody(req); try { return send(res, 200, PVM.pvConfirm(u, b && b.code)); } catch (e) { throw bad(e.message); } }
+    if (p[1] === 'confirm' && method === 'POST') {
+      if (u.role !== 'driver') throw forbid('تأكيد الرقم لحسابات السواقين فقط');
+      if (pvIpBlocked(ip)) {   // 2026-12-22: حد الشبكة — ٥ محاولات / ١٥ دقيقة، وكل رفض بيتسجل
+        try { D.audit(u.username, 'phone_verify_blocked_ip', 'users', u.username, { ip: String(ip || '').slice(0, 40), window_min: 15, max: PV_IP_MAX }); } catch (e) {}
+        throw new HttpErr(429, 'محاولات كثيرة على تأكيد الرقم من الشبكة دي. جرّب تاني بعد ربع ساعة.');
+      }
+      pvIpNote(ip);
+      const b = await readBody(req); try { return send(res, 200, PVM.pvConfirm(u, b && b.code)); } catch (e) { throw bad(e.message); }
+    }
     if (p[1] === 'queue' && method === 'GET') { if (!pvStaff) throw forbid('شاشة تأكيد الأرقام للتشغيل والإدارة'); return send(res, 200, PVM.pvQueue()); }
     if (p[1] === 'generate' && method === 'POST') { if (!pvStaff) throw forbid('شاشة تأكيد الأرقام للتشغيل والإدارة'); const b = await readBody(req); try { return send(res, 200, PVM.pvGenerate(+b.user_id, u.username)); } catch (e) { throw bad(e.message); } }
     if (p[1] === 'sent' && method === 'POST') { if (!pvStaff) throw forbid('شاشة تأكيد الأرقام للتشغيل والإدارة'); const b = await readBody(req); try { return send(res, 200, PVM.pvSent(+b.user_id, u.username)); } catch (e) { throw bad(e.message); } }
