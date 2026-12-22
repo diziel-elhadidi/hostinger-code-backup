@@ -42,8 +42,7 @@ function call(method, url, opt) {
   const uOps = user('ops_dp17', 'operations');
   const before = D.db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=?').get(uOps).c;
 
-  const qid = D.db.prepare('SELECT id FROM supplier_quotes WHERE code=?').get(Q).id;
-  const r = await call('POST', '/api/portal/requests/' + OF + '/offers/' + qid, { cookie: 'csid=' + sess(uOwn), body: { ok: true, price: 1000 } });
+  const r = await call('POST', '/api/portal/requests/' + OF + '/offers/' + Q, { cookie: 'csid=' + sess(uOwn), body: { ok: true, price: 1000 } });
   const msg = String((r.json && (r.json.error || r.json.message)) || r.body || '');
   console.log('  [رد]', r.status, msg.slice(0, 140));
   ok('اختيار العميل عدّى (200)', r.status === 200, r.status + ' · ' + msg);
