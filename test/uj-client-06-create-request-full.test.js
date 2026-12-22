@@ -1,0 +1,72 @@
+'use strict';
+// test/uj-client-06-create-request-full.test.js — 2026-12-22 · UJ-CLIENT-06
+// «إنشاء طلب نقل» من البوابة: من وإلى · البضاعة · الوزن · عدد الشاحنات · التاريخ · وحدة الحساب ·
+// التأمين · شروط الدفع · صور · ملاحظات · أماكن محفوظة.
+const fs = require('node:fs'); const path = require('node:path');
+let fails = 0;
+const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else console.log('✓ ' + l); };
+const DIR = require('./_drill').mk('c06full-');
+fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+fs.writeFileSync(path.join(DIR, '.drill'), '');
+process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test'; process.env.COOKIE_SECURE = '0'; process.env.ADMIN_PASSWORD = 'Gr!pass1234';
+const Module = require('node:module'); const _o = Module._load;
+Module._load = function (r) { if (r === '@simplewebauthn/server') return { verifyRegistrationResponse: () => ({}), verifyAuthenticationResponse: () => ({}), generateRegistrationOptions: () => ({}), generateAuthenticationOptions: () => ({}) }; return _o.apply(this, arguments); };
+const D = require('../db'); const { server } = require('../server'); const { Readable } = require('node:stream');
+const cols = (t) => new Set(D.db.prepare(`PRAGMA table_info("${t}")`).all().map((r) => r.name));
+const ins = (t, o) => { const have = cols(t); const k = Object.keys(o).filter((x) => have.has(x)); return D.db.prepare(`INSERT INTO "${t}" (${k.map((x) => '"' + x + '"').join(',')}) VALUES (${k.map(() => '?').join(',')})`).run(...k.map((x) => o[x])); };
+const ses = (uid, who) => { const tok = 'tok-' + who + '-' + Math.random().toString(36).slice(2); ins('sessions', { token: tok, user_id: uid, expires: new Date(Date.now() + 3600e3).toISOString(), expires_at: new Date(Date.now() + 3600e3).toISOString(), created_at: new Date().toISOString() }); return tok; };
+const call = (method, url, tok, body) => new Promise((resolve) => {
+  const payload = body == null ? Buffer.alloc(0) : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
+  const req = Readable.from([payload]); req.method = method; req.url = url;
+  req.headers = { host: '127.0.0.1', 'x-requested-with': 'app', cookie: 'sid=' + tok, 'content-type': 'application/json', 'content-length': String(payload.length) };
+  req.socket = { remoteAddress: '127.0.0.1' };
+  const chunks = []; let status = 0;
+  const res = { statusCode: 200, setHeader: () => {}, getHeader: () => undefined, removeHeader: () => {}, writeHead: (s) => { status = s; }, write: (c) => { if (c) chunks.push(Buffer.from(c)); return true; }, end: (c) => { if (c) chunks.push(Buffer.from(c)); resolve({ status: status || res.statusCode, body: Buffer.concat(chunks).toString('utf8') }); }, on: () => {}, once: () => {}, emit: () => {} };
+  try { server.emit('request', req, res); } catch (e) { resolve({ status: 0, body: 'THROW ' + e.message }); }
+});
+const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; } };
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+(async () => {
+  const P = 'C-C06';
+  ins('parties', { code: P, name: 'عميل طلب كامل', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000140', email: 'c06@x.co', is_test: 0 });
+  const U = Number(ins('users', { username: 'c06_u', name: 'عميل طلب كامل', role: 'portal', salt: 's', hash: 'h', active: 1, must_change: 0, party: P, email: 'c06@x.co', perms: JSON.stringify({ accounts: true, request: true }) }).lastInsertRowid);
+  const T = ses(U, 'c06'); D.bump();
+
+  let r = await call('POST', '/api/portal/book', T, { name: 'مخزن العاشر', addr: 'المنطقة الصناعية', city: 'العاشر', lat: 30.29, lng: 31.75 });
+  let j = J(r);
+  ok(r.status === 200, 'مكان محفوظ اتضاف من البوابة', { s: r.status, e: j && j.error });
+  r = await call('GET', '/api/portal/book', T); j = J(r);
+  ok(r.status === 200 && (j.items || []).length >= 1, 'الأماكن المحفوظة بترجع في القايمة', { n: (j && j.items || []).length });
+
+  const B = {
+    from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 6, trucks_needed: 2, deliver_by: '2026-12-30',
+    calc: 'بالنقلة (مبلغ مقطوع)', unit: 'طن', ins_type: 'insured', cargo_value: 900000,
+    pay_terms: 'فوري', pay_method: 'تحويل بنكي', notes: 'ملاحظة العميل على الطلب', customs_bearer: 'العميل',
+    from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18,
+    unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو',
+    cargo_l: 6, cargo_w: 2.4, cargo_h: 2.6,
+    photos: [{ name: 'cargo1.png', data: 'data:image/png;base64,' + PNG }, { name: 'cargo2.png', data: 'data:image/png;base64,' + PNG }]
+  };
+  r = await call('POST', '/api/portal/requests', T, B); j = J(r);
+  const code = j && j.code;
+  ok(r.status === 200 && !!code, 'الطلب اترسل بالكامل = ٢٠٠ وكود', { s: r.status, e: j && j.error });
+  const row = D.db.prepare('SELECT * FROM offers WHERE code=?').get(code) || {};
+  const eq = (k, v, label) => ok(String(row[k] ?? '') === String(v), label, row[k]);
+  eq('from_place', 'القاهرة', 'من');
+  eq('to_place', 'أسيوط', 'إلى');
+  eq('cargo', 'حديد', 'البضاعة');
+  eq('tons', 6, 'الوزن');
+  eq('trucks_needed', 2, 'عدد الشاحنات');
+  eq('deliver_by', '2026-12-30', 'التاريخ');
+  eq('calc', 'بالنقلة (مبلغ مقطوع)', 'وحدة الحساب');
+  eq('ins_type', 'insured', 'التأمين');
+  eq('cargo_value', 900000, 'قيمة البضاعة (للتأمين)');
+  eq('pay_terms', 'immediate', 'شروط الدفع (السيرفر بيحوّلها لكود)');
+  eq('notes', 'ملاحظة العميل على الطلب', 'الملاحظات');
+  eq('customs_bearer', 'العميل', 'مين يتحمل التخليص (كان مقفول بالـallow-list)');
+  const atts = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='offers' AND ref_code=?").get(code).c;
+  ok(Number(atts) >= 2, 'صور الطلب اتحفظت كمرفقات', atts);
+
+  console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });
