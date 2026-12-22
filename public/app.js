@@ -267,11 +267,26 @@ function compound(key, dep) {
 }
 // trq: ترجمة جزء؛ strict = رجّع undefined لو مالوش ترجمة (من غير ما يتسجل ناقص)
 function trq(s, dep, strict) { const key = String(s).replace(/\s+/g, ' ').trim(); if (!AR_RE.test(key)) return key; const r = look(key) ?? compound(key, dep || 0); return r === undefined && !strict ? key : r; }
+// UJ-I18N-EDGE: فاصل في أول النص أو آخره (« · العملة: » · «الطرف · ») كان بيكسر الترجمة —
+// tr() بيشيل المسافات قبل التقسيم، فالـcompound مبيشوفش « · » ويقع على النص العربي زي ما هو.
+// بنفصل الفاصل، نترجم الباقي لوحده، ونرجّع الفاصل في مكانه.
+function edgeSep(key) {
+  const m = /^([·—|،])\s*(.+)$/.exec(key) || /^(.+?)\s*([·—|،])$/.exec(key);
+  if (!m) return undefined;
+  const lead = m[1].length === 1 && '·—|،'.indexOf(m[1]) > -1;
+  const sep = lead ? m[1] : m[2], rest = (lead ? m[2] : m[1]).trim();
+  if (!rest) return undefined;
+  // نفس مسار tr: لو النص من غير نقطة آخره جرّب normKey (بيشيل «:» و«.» و«؟»)
+  let r = trq(rest, 1, true); if (r === undefined) r = trq(normKey(rest), 1, true);
+  if (r === undefined || r === rest) return undefined;
+  if (/[:：]$/.test(rest) && !/[:：]$/.test(r)) r += ':';   // النقطتين شكل، مش ترجمة
+  return lead ? sep + ' ' + r : r + ' ' + sep;
+}
 function normKey(s) { return String(s).replace(/\s+/g, ' ').trim().replace(/[.:؛،!؟]+$/, '').trim(); }
 function tr(s) {
   if (L10N.lang === 'ar' || s == null || !L10N.dict) return s; const str = String(s); if (!AR_RE.test(str)) return str;
   const hit = L10N.memo.get(str); if (hit !== undefined) return hit;
-  const key = str.replace(/\s+/g, ' ').trim(); let out = look(key); if (out === undefined && !/[{}]/.test(key)) { const nk = normKey(key); if (nk !== key) out = look(nk); } if (out === undefined) out = compound(key, 0);
+  const key = str.replace(/\s+/g, ' ').trim(); let out = look(key); if (out === undefined && !/[{}]/.test(key)) { const nk = normKey(key); if (nk !== key) out = look(nk); } if (out === undefined) out = compound(key, 0); if (out === undefined) out = edgeSep(key);
   if (out === undefined) { L10N.miss.add(key); out = key; }
   if (typeof out !== 'string') { L10N.miss.add(key); out = key; }
   out = str.match(/^\s*/)[0] + out + str.match(/\s*$/)[0]; L10N.memo.set(str, out); return out;
