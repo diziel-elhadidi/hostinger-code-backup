@@ -16231,7 +16231,7 @@ async function pageGLNew(main, editId) {
   const me = (S.meta && S.meta.user) || {};
   if (!(me.finance || me.money_boss)) { main.replaceChildren(h('div', { class: 'panel' }, 'غير مسموح لك بقيود اليومية')); return; }
   const accs = await glAccounts();
-  const st = { entry_date: todayISO(), memo: '', ref: '', currency: 'EGP', is_test: 1, lines: [{ account_code: '', party_code: '', debit: '', credit: '', note: '' }, { account_code: '', party_code: '', debit: '', credit: '', note: '' }] };
+  const st = { entry_date: todayISO(), memo: '', ref: '', currency: 'EGP', is_test: 0, lines: [{ account_code: '', party_code: '', debit: '', credit: '', note: '' }, { account_code: '', party_code: '', debit: '', credit: '', note: '' }] };
   if (editId) {
     try {
       const e = await api('gl/entry/' + editId);
@@ -16286,7 +16286,7 @@ async function pageGLNew(main, editId) {
     h('div', { class: 'head' }, h('h2', {}, editId ? 'تعديل قيد يدوي' : 'قيد يومية يدوي'), h('span', { class: 'sp' }), h('a', { class: 'btn ghost', href: '#/journal' }, 'رجوع للدفتر')),
     h('div', { class: 'panel' },
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px' }, dateIn, memoIn, refIn, curIn),
-      h('label', { class: 'muted', style: 'display:flex;gap:6px;align-items:center;margin-bottom:10px' }, testIn, 'بيانات اختبار (مخفية عن المستخدمين العاديين)'),
+      (me.role === 'admin' || me.is_owner) ? h('label', { class: 'muted', style: 'display:flex;gap:6px;align-items:center;margin-bottom:10px' }, testIn, h('span', { class: 'badge', style: 'background:#8a6d00;color:#fff' }, 'أدمن'), 'قيد تجريبي — مش هيظهر في الدفتر ولا التقارير') : null,   // UI-007: الافتراضي ٠ والخانة للأدمن بس
       rowsBox,
       h('div', { style: 'margin:10px 0' }, totBox),
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('button', { class: 'btn gold', onclick: () => save(true) }, 'حفظ وترحيل'), h('button', { class: 'btn ghost', onclick: () => save(false) }, 'حفظ كمسودة'), err),
