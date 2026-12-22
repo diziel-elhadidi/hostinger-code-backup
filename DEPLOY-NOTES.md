@@ -43,3 +43,30 @@
   وحدود الشارة (٥٠/٨٠/١٠٠) مرتبطة بنفس القرار.
 - **`test/uj-sc-06.test.cjs` بيفشل هنا** (`VL.ensure` و`VL.recent` مش موجودين في `viewlog.js`، و`/api/actlog`
   بيرجع 500). ده مش من شغل الفرع ده — التيست بيتوقع نسخة `viewlog` أحدث من اللي على الفرع.
+
+## 2026-12-22 — مستودع المستندات + نطاق توكن الوكلاء + أكواد العميل
+
+**اتغيّر في `documents.js` و`public/documents.js` و`docscore.js` — كله على الفرع، مفيش نشر:**
+
+- **`query(u, params, onlySections)`**: نطاق توكن الوكيل بقى بيدخل جوه الاستعلام نفسه. قبل كده
+  `agentRoute` كان بيتنفذ بمستخدم أدمن مصطنع، فالصفوف كانت بتتفلتر بعده لكن **`total_size` و`favorites`
+  و`tags`** كانت بتتحسب على كل المستودع — توكن `shipment_photos` كان بياخد أسماء وسوم من `contracts`.
+- **الترقيم بقى بعد الفلترة**: `LIMIT/OFFSET` جوه نفس الاستعلام المفلتر، و`total` = عدد المطابق الحقيقي.
+  قبل كده الصفحة كانت بتطلع ناقصة والمستندات اللي بعد الحد كانت بتختفي من العميل.
+  **`total` غيّر معناه** — أي كود جديد بيقارن `rows.length` بـ`total` لازم يتظبط.
+- **ترتيب حاسم**: `name` بياخد `d.id ASC` و`size` بياخد `d.id DESC`. الترقيم بلا ترتيب حاسم بيخلي
+  الصفوف تكرر أو تضيع بين الصفحات. **الضمانة في الكود، والتيست بيحمي الصفوف مش كسر التعادل.**
+- **الرفع**: `?section=` بقى يتقرا زي الهيدر `x-doc-section` (الهيدر له الأولوية).
+- **الواجهة**: «المزيد» آخر القائمة + عدّاد «١٢٠ من ١٣٧» (بالكلام مش شرطة مائلة — الشرطة بتتقرا معكوسة
+  في العربي). الزرار بيختفي لما مفيش باقي.
+- **أكواد العميل في `docscore/client`**: `missing_codes[]` جانب `missing[]`، و`note_code`/`note_params`
+  جانب `note`. الأكواد: `insurance` · `truck_licence` · `ownership` · `photos` · `gps` · `trailer_licence` ·
+  `national_id` · `driver_licence` · `face` · `driver_licence_exp` · `criminal` · `medical` ·
+  `commercial_reg` · `tax` · `id` · `contract` · `bank_letter`.
+  **`photos` مش `truck_photos`** — التطبيق لازم ياخد باله.
+- **ردود الستاف لسه بترجع نصوص عربية جاهزة** (`gate_ar` · `badge_ar` · `entity_ar` · `why` · `by_doc[].doc` ·
+  `label`). مش مشكلة والشاشة عربي بس؛ هتبقى مشكلة لو اتحولت إنجليزي.
+
+**الدليل:** `test/uj-docs-token-scope.test.js` ٢٩ ✓ · `test/uj-docs-paging.test.js` ٦١ ✓ ·
+`docscore.test.js` ٧٢ ✓ · `docscore-badges` ٣٦ ✓ · `wp27-partners` ٩٦ ✓ · `uj-docviewer` ٣١ ✓.
+**كلها بينادي الموديول مباشرة (مفيش loopback) — `test/documents.test.js` القديم لسه بيتخطى على الاستضافة.**
