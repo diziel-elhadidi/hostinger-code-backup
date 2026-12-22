@@ -56,7 +56,7 @@ async function send(opts) {
   const title = String(o.title || 'تنبيه نظام').slice(0, 200);
   const body = String(o.body || '').slice(0, 2000);
   const level = String(o.level || 'critical').slice(0, 20);
-  const text = '🚨 ' + title + (body ? '\n' + body : '') + '\n— ' + at.replace('T', ' ').slice(0, 19) + ' UTC';
+  const text = (level === 'info' ? '✅ ' : '🚨 ') + title + (body ? '\n' + body : '') + '\n— ' + at.replace('T', ' ').slice(0, 19) + ' UTC';
   const res = await deliver(text, o);
   const info = D.db.prepare('INSERT INTO ops_alerts(at, key, level, title, body, sent, sent_at, via, repeats, last_at) VALUES(?,?,?,?,?,?,?,?,0,?)')
     .run(at, key, level, title, body, res.ok ? 1 : 0, res.ok ? at : null, res.via, at);
