@@ -21,9 +21,6 @@ fs.mkdirSync(BASE, { recursive: true });
 
 // أعمدة معروفة ومقبولة مؤقتًا (فاضية دلوقتي — الـ١٩ اتقفلوا في schemafix.js).
 const KNOWN_MISSING = {
-  // مش قابلة للإضافة بـALTER: الموديول معرّف الجدول بـid INTEGER PRIMARY KEY AUTOINCREMENT،
-  // والجدول الموجود على برود بشكل أقدم. محتاج إعادة بناء جدول — قرار، مش ALTER.
-  id: 'owner_recovery_requests.id — مفتاح أساسي، ALTER مش بيعمله (ownerrecovery.js:97,169)',
   // الموديول بيعمل ALTER/PRAGMA بنفسه قبل الاستخدام، فالفحص بيشوفها ناقصة وقت الـprepare بس:
   agreed: 'taskplan.js:23 بيعمل ALTER TABLE task ADD COLUMN agreed قبل الاستخدام',
   purged: 'imgretain.js:58 بيعمل ALTER TABLE trip_chat_files ADD COLUMN purged قبل الاستخدام',

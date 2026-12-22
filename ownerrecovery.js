@@ -8,6 +8,8 @@
 //   ٥. كل محاولة متسجلة في التدقيق — نجحت أو فشلت.
 // ملاحظة أمنية: الكود بيتخزن hash بس. النص الصريح بيظهر مرة واحدة لحظة التوليد، وبعدها مفيش طريقة نشوفه.
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const D = require('./db');
 
 const CODE_COUNT = 10;
@@ -16,7 +18,49 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // بدون 0/O/1/I عش�
 const ATTEMPT_MAX = 5, ATTEMPT_WINDOW = 60 * 60 * 1000;
 const attempts = new Map();
 
+// 2026-12-22 (قرار main): الجدول على برود اتعمل بشكل أقدم، فالـCREATE TABLE IF NOT EXISTS هنا
+// عمره ما اشتغل، والكود بيستخدم id/status/activate_at/ip اللي مش موجودين. الإصلاح مش ALTER —
+// إعادة بناء بترحيل: الجدول الجديد بالشكل الصح + أعمدة القديم محفوظة عشان أثر الاسترجاع مايضيعش.
+// صف واحد على برود · صفر على التيست. نسخة JSON قبل أي حاجة، والعدد لازم يفضل زي ما هو.
+function migrateLegacy() {
+  const hasT = (t) => !!D.db.prepare("SELECT 1 x FROM sqlite_master WHERE type='table' AND name=?").get(t);
+  if (!hasT('owner_recovery_requests')) return null;                       // أول تثبيت: ensure بيعملها صح
+  const cols = new Set(D.db.prepare("SELECT name FROM pragma_table_info('owner_recovery_requests')").all().map((r) => r.name));
+  if (cols.has('id')) return null;                                        // الشكل الصح أصلًا — مفيش ترحيل
+  const old = D.db.prepare('SELECT * FROM owner_recovery_requests').all();
+  const dir = path.join(String(D.DATA_DIR || process.env.DATA_DIR || '.'), 'backups');
+  try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { /* موجود */ }
+  const file = path.join(dir, 'owner_recovery_requests-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json');
+  fs.writeFileSync(file, JSON.stringify(old, null, 1));
+  const iso = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? new Date(n).toISOString() : (v ? String(v) : null); };
+  D.db.exec('BEGIN');
+  try {
+    D.db.exec(`CREATE TABLE owner_recovery_requests_new (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, method TEXT, code_id INTEGER,
+      requested_at TEXT, activate_at TEXT, status TEXT,
+      ip TEXT, activated_at TEXT, finished_at TEXT, note TEXT,
+      reference TEXT, cookie_digest TEXT, pending_until INTEGER, owner_id INTEGER,
+      active_until INTEGER, used_at INTEGER, attempts INTEGER)`);
+    const ins = D.db.prepare('INSERT INTO owner_recovery_requests_new (method,code_id,requested_at,activate_at,status,ip,activated_at,finished_at,note,reference,cookie_digest,pending_until,owner_id,active_until,used_at,attempts) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+    for (const r of old) {
+      // status='active' — القيم المسموحة في الموديول هي pending و active بس (مفيش used).
+      // الصف ده اتعمل واستُخدم (used_at موجود)، و'active' هي القيمة اللي بيعنيها الكود.
+      ins.run(null, null, iso(r.requested_at), iso(r.pending_until), 'active', null,
+        iso(r.activated_at), iso(r.used_at || r.activated_at), null,
+        r.reference || null, r.cookie_digest || null, r.pending_until || null, r.owner_id || null,
+        r.active_until || null, r.used_at || null, Number(r.attempts || 0));
+    }
+    D.db.exec('DROP TABLE owner_recovery_requests');
+    D.db.exec('ALTER TABLE owner_recovery_requests_new RENAME TO owner_recovery_requests');
+    D.db.exec('COMMIT');
+  } catch (e) { try { D.db.exec('ROLLBACK'); } catch (e2) { } throw e; }
+  const after = D.db.prepare('SELECT COUNT(*) n FROM owner_recovery_requests').get().n;
+  if (after !== old.length) throw new Error('ترحيل owner_recovery_requests: العدد اختلف — قبل=' + old.length + ' بعد=' + after);
+  return { rows: old.length, backup: file };
+}
+
 function ensure() {
+  migrateLegacy();
   D.db.exec(`CREATE TABLE IF NOT EXISTS owner_recovery_codes (
       id INTEGER PRIMARY KEY AUTOINCREMENT, code_hash TEXT NOT NULL UNIQUE,
       created_at TEXT NOT NULL, created_by TEXT, used_at TEXT, used_ip TEXT
@@ -184,4 +228,4 @@ async function route({ req, res, p, method, u, send, readBody, forbid, nf, ip })
   throw nf();
 }
 
-module.exports = { ensure, genCodes, start, finish, status, setBackupEmail, verifyBackupEmail, backupEmail, remainingCodes, route, hash, norm, DELAY_HOURS, CODE_COUNT, ALPHABET };
+module.exports = { ensure, migrateLegacy, genCodes, start, finish, status, setBackupEmail, verifyBackupEmail, backupEmail, remainingCodes, route, hash, norm, DELAY_HOURS, CODE_COUNT, ALPHABET };

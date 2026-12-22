@@ -22,6 +22,9 @@ function ensure(db) {
   twofaGraceTrigger(db);
   // 2026-12-21: fin_audit + تريجراته المالية — كانت على برود بس ومش في مسار البناء.
   try { require('./fin-audit-schema').ensure(db); } catch (e) { try { console.error('fin-audit-schema: ' + (e && e.message)); } catch (x) {} }
+  // 2026-12-22: owner_recovery_requests اتعمل على برود بشكل أقدم من الموديول، فـCREATE IF NOT EXISTS
+  // عمره ما اشتغل. الترحيل في ownerrecovery.js نفسه (نسخة JSON + إعادة بناء + نفس عدد الصفوف).
+  try { require('./ownerrecovery').migrateLegacy(); } catch (e) { try { console.error('owner-recovery migrate: ' + (e && e.message)); } catch (x) {} }
   const hasT = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
   const cols = (t) => new Set(db.prepare(`PRAGMA table_info("${t}")`).all().map((r) => r.name));
   const add = (t, c, ty) => {
