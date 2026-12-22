@@ -723,4 +723,20 @@ function limits() {
 }
 function routeAllowed(km) { const n = Number(km); if (!(n > 0)) return { ok: false, why: 'no_distance' }; const L = limits(); if (n > L.max_operational_km) return { ok: false, why: 'over_operational', limit: L.max_operational_km }; if (n > L.max_route_km) return { ok: false, why: 'over_route', limit: L.max_route_km }; return { ok: true }; }
 
-module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, costFloor, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS, roundMoney, limits, routeAllowed, ROUTE_LIMITS };
+// خصم الحجم التراكمي لكبار العملاء (WP-34). اتنقل هنا من كوميت 1df303eb،
+// وضاع في دمج 7510e25f (wp-34-key-accounts → integ/20261222) لما pricing.js اتحل بالجهة التانية.
+// keyaccounts.js:410 بينادي kaDiscount، فغيابها كان بيرمي TypeError على /api/key-accounts/price-preview.
+// سلوكها الافتراضي بدون شرائح مسجلة: خصم ٠٪ ونص واضح — مفيش قرار تسعير بيتاخد هنا.
+function kaVolumeTiers(list) {
+  const arr = Array.isArray(list) ? list : [];
+  return arr.map((t) => ({ from_egp: Math.max(0, +((t && t.from_egp) || 0)), pct: Math.max(0, Math.min(100, +((t && t.pct) || 0))) }))
+    .sort((a, b) => a.from_egp - b.from_egp);
+}
+function kaDiscount(volumeEgp, tiers) {
+  const list = kaVolumeTiers(tiers);
+  const v = Math.max(0, +volumeEgp || 0);
+  if (!list.length) return { pct: 0, tier: null, tiers: [], note: 'شرائح الحجم محتاجة قرار محمد — مفيش خصم بيتطبق لحد ما تتسجل' };
+  let hit = null; for (const t of list) if (v >= t.from_egp) hit = t;
+  return { pct: hit ? hit.pct : 0, tier: hit, tiers: list, note: hit ? `حجم ${v.toLocaleString('en-US')} ج.م → شريحة من ${hit.from_egp.toLocaleString('en-US')} بخصم ${hit.pct}%` : 'الحجم أقل من أول شريحة — مفيش خصم' };
+}
+module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, costFloor, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS, roundMoney, limits, routeAllowed, ROUTE_LIMITS, kaVolumeTiers, kaDiscount };
