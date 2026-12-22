@@ -51,9 +51,9 @@ lines.forEach((ln, i) => {
 
 // موديولات الهارنس بيستبدلها (stub) فتصديراتها الحقيقية مش موجودة وقت التيست — مش عيب في server.js
 const STUBBED = new Set(['procsafe', 'envguard']);
-// عيوب معروفة ومفتوحة، مسجّلة بسببها (زي allowlist الـsql-lint): بتتطبع، وما بتفشّلش التيست
-const KNOWN_DEFECTS = [
-  { mod: 'roles', prop: 'allows', why: 'server.js بيسأل roles.allows وهي مش متصدّرة في release/برود — الدالة موجودة في فرع dev-37 (6ea81b00) ومحدش دمجها. النتيجة: 500 على POST /api/offers/<code>/installment-decision. مفتوح عند main — مش من نطاق فرع الأمان.' },
+// استثناءات صريحة — خالية عن قصد. أي إضافة هنا سطر بيظهر في الـdiff ولازم سبب مكتوب.
+// الشكل: { mod: 'roles', prop: 'allows', why: '...' } — والحارس بيفشل على أي نداء مش متصدّر غير المذكورين.
+const ALLOWED_MISSING = [
 ];
 const seen = new Set(); const problems = []; const known = []; let checked = 0; const missingMods = new Set();
 for (const c of calls) {
@@ -66,15 +66,15 @@ for (const c of calls) {
   if (STUBBED.has(c.mod)) continue;
   checked++;
   if (!(c.prop in mod) || typeof mod[c.prop] !== 'function') {
-    const kd = KNOWN_DEFECTS.find((d) => d.mod === c.mod && d.prop === c.prop);
+    const kd = ALLOWED_MISSING.find((d) => d.mod === c.mod && d.prop === c.prop);
     (kd ? known : problems).push({ line: c.line, mod: c.mod, prop: c.prop, inTry: c.inTry, why: kd && kd.why });
   }
 }
 
 H.ok('الماسح لقي نداءات كفاية (مش ماسح فاضي)', checked > 150, 'checked=' + checked);
-H.ok('كل نداء دالة من موديول متصدّر فعلًا', problems.length === 0, problems.slice(0, 8).map((p) => 'server.js:' + p.line + ' ' + p.mod + '.' + p.prop + (p.inTry ? ' [جوه try → صامت]' : '')).join(' | '));
+H.ok('كل نداء دالة من موديول متصدّر فعلًا (مفيش استثناء مخفي)', problems.length === 0, problems.slice(0, 8).map((p) => 'server.js:' + p.line + ' ' + p.mod + '.' + p.prop + (p.inTry ? ' [جوه try → صامت]' : '')).join(' | '));
 
 console.log('checked=' + checked + ' · stubbed=' + [...STUBBED].join(',') + ' · known=' + known.length);
-for (const k of known) console.log('known defect: server.js:' + k.line + ' ' + k.mod + '.' + k.prop + ' — ' + k.why);
-H.ok('عيوب معروفة مسجّلة بسبب (مش صامتة)', known.every((k) => !!k.why), String(known.length));
+for (const k of known) console.log('مسموح بسبب: server.js:' + k.line + ' ' + k.mod + '.' + k.prop + ' — ' + k.why);
+H.ok('كل استثناء في اللستة له سبب مكتوب', known.every((k) => !!k.why), String(known.length));
 H.done();
