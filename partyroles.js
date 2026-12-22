@@ -25,7 +25,18 @@ const MATRIX = {
 };
 const ROLE_LABELS = { client: { ar: 'عميل', en: 'Client' }, owner: { ar: 'مالك', en: 'Owner' }, supplier: { ar: 'مورد', en: 'Supplier' }, agent: { ar: 'وكيل', en: 'Agent' }, broker: { ar: 'بروكر', en: 'Broker' }, driver: { ar: 'سائق', en: 'Driver' } };
 // أي صلاحية بتخص الدور ده؟ (المصفوفة + اللي على مستوى الحساب)
-const roleHas = (role, key) => { const m = MATRIX[role]; if (!m) return false; if (key in m) return m[key] === true; return key === 'accounts' || key === 'trusted' || key === 'owner'; };
+// ٢٢ ديسمبر ٢٠٢٦: الـfallback القديم كان بيرجّع true لـaccounts/trusted/owner لأي دور —
+// يعني roleHas('driver','accounts') === true. المفاتيح دي على مستوى الحساب مش الدور، فبتتقرا من جدول صريح.
+const ACCOUNT_LEVEL = {
+  accounts: { client: true, owner: true, supplier: true, agent: true, broker: true, driver: false },
+  trusted: { client: true },
+  owner: { owner: true, agent: true },
+};
+const roleHas = (role, key) => {
+  const m = MATRIX[role]; if (!m) return false;
+  if (key in m) return m[key] === true;
+  const a = ACCOUNT_LEVEL[key]; return !!(a && a[role] === true);
+};
 
 // الصلاحيات الفعلية = افتراضي الدور، وملف الحساب (users.perms) بيقفل أو يفتح في حدود الدور.
 // العضو (member) بياخد اللي المفوَّض فعّله له بس، ومش أكتر من الدور. صاحب الحساب بياخد افتراضي الدور إلا اللي متقفّل صريح.
