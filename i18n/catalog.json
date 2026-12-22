@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 95882,
+   "ui": 95951,
    "enum": 1
   },
   "counts": {
@@ -107525,6 +107525,351 @@
   "ui.95881": {
    "ar": "من طلب عروض الورش",
    "en": "from the workshop quote requests",
+   "src": "ui"
+  },
+  "ui.95882": {
+   "ar": "${f.l}: لازم يكون رقم",
+   "en": "${f.l}: must be a number",
+   "src": "ui"
+  },
+  "ui.95883": {
+   "ar": "${f.l}: لا يقبل سالب",
+   "en": "${f.l}: negative is not accepted",
+   "src": "ui"
+  },
+  "ui.95884": {
+   "ar": "${f.l}: النسبة بين 0 و 100%",
+   "en": "${f.l}: the percentage is between 0 and 100%",
+   "src": "ui"
+  },
+  "ui.95885": {
+   "ar": "${f.l}: من 1 إلى 5",
+   "en": "${f.l}: from 1 to 5",
+   "src": "ui"
+  },
+  "ui.95886": {
+   "ar": "${f.l}: تاريخ غير صحيح",
+   "en": "${f.l}: an invalid date",
+   "src": "ui"
+  },
+  "ui.95887": {
+   "ar": "${f.l}: لازم ${f.len} رقم",
+   "en": "${f.l}: must be ${f.len} digits",
+   "src": "ui"
+  },
+  "ui.95888": {
+   "ar": "${f.l}: الكود ${code} مؤرشف — غير صالح للربط. أرجعه من الأرشيف أولًا.",
+   "en": "${f.l}: the code ${code} is archived — not valid for linking. Restore it from the archive first.",
+   "src": "ui"
+  },
+  "ui.95889": {
+   "ar": "${f.l}: الكود ${code} غير موجود",
+   "en": "${f.l}: the code ${code} does not exist",
+   "src": "ui"
+  },
+  "ui.95890": {
+   "ar": "${f.l}: الكود ${code} نوعه (${r.type}) ولا يناسب هذا الحقل",
+   "en": "${f.l}: the code ${code} is of type (${r.type}) and does not suit this field",
+   "src": "ui"
+  },
+  "ui.95891": {
+   "ar": "${f.l}: ${r.name} وظيفته (${r.role}) ولا تناسب هذا الحقل",
+   "en": "${f.l}: ${r.name} is of role (${r.role}) and does not suit this field",
+   "src": "ui"
+  },
+  "ui.95892": {
+   "ar": "لا توجد مقطورة مسجّلة بالرقم (${v}). إن كانت مقطورة جديدة فسجّلها من زر (إضافة مقطورة).",
+   "en": "No trailer is registered with the number (${v}). If it is a new trailer, register it from the (Add trailer) button.",
+   "src": "ui"
+  },
+  "ui.95893": {
+   "ar": "اختر مقطورة مسجّلة أو سجّل مقطورة جديدة، وليس الاثنين معًا",
+   "en": "Choose a registered trailer or register a new trailer, not both together",
+   "src": "ui"
+  },
+  "ui.95894": {
+   "ar": "${u.name || u.username} سجّل ${qty} ${unit} على النقلة ${code} بعد التحميل. اعتمدها أو ارفضها.",
+   "en": "${u.name || u.username} recorded ${qty} ${unit} on the trip ${code} after loading. Approve it or reject it.",
+   "src": "ui"
+  },
+  "ui.95895": {
+   "ar": "— الطلب متوقف. راجع بيانات العميل (الحد/الرصيد) أو حاول مرة أخرى.",
+   "en": "— the request is stopped. Review the customer's data (the limit/balance) or try again.",
+   "src": "ui"
+  },
+  "ui.95896": {
+   "ar": "ربط تليجرام يتم من بوت الموردين بكود تحقق على الرقم — وليس من الفورم أو الـAPI.",
+   "en": "Linking Telegram is done from the suppliers bot with a verification code on the number — not from the form or the API.",
+   "src": "ui"
+  },
+  "ui.95897": {
+   "ar": "${f.l}: لا يمكن تغييره بعد الإنشاء${e === 'trucks' ? ' (استخدم طلب تغيير المورد)' : ''}",
+   "en": "${f.l}: it cannot be changed after creation${e === 'trucks' ? ' (use the supplier change request)' : ''}",
+   "src": "ui"
+  },
+  "ui.95898": {
+   "ar": "${f.l}: لا يمكن تغييره بعد الإنشاء",
+   "en": "${f.l}: it cannot be changed after creation",
+   "src": "ui"
+  },
+  "ui.95899": {
+   "ar": "${f.l}: القيمة (${v}) ليست من القائمة",
+   "en": "${f.l}: the value (${v}) is not from the list",
+   "src": "ui"
+  },
+  "ui.95900": {
+   "ar": "${f.l}: مطلوب",
+   "en": "${f.l}: required",
+   "src": "ui"
+  },
+  "ui.95901": {
+   "ar": "تأمين البضاعة: اكتب شركة التأمين (ins_company) قبل مبلغ التأمين — المبلغ لا يدخل الفاتورة بدونها",
+   "en": "The goods insurance: type the insurance company (ins_company) before the insurance amount — the amount does not enter the invoice without it",
+   "src": "ui"
+  },
+  "ui.95902": {
+   "ar": "السائق ماسك رحلة نشطة: ${other.code} (${other.truck}) — اقفلها أو أسند لسائق تاني.",
+   "en": "The driver is holding an active trip: ${other.code} (${other.truck}) — close it or assign another driver.",
+   "src": "ui"
+  },
+  "ui.95903": {
+   "ar": "المقطورة مربوطة بالقاطرة ${other.code} (${other.head_plate}) وهي في رحلة جارية",
+   "en": "The trailer is linked to the tractor ${other.code} (${other.head_plate}) and it is on a running trip",
+   "src": "ui"
+  },
+  "ui.95904": {
+   "ar": "الكمية المتفق عليها قبل التحميل: مطلوبة مع طريقة الحساب (${full.calc}). اكتبها في العرض أو على النقلة.",
+   "en": "The quantity agreed before loading: required with the calculation method (${full.calc}). Write it in the quote or on the trip.",
+   "src": "ui"
+  },
+  "ui.95905": {
+   "ar": "${def.fields.find(f => f.k === k).l}: اكتب عدد الأيام (صفر إلى 30، ويُقبل نصف يوم)",
+   "en": "${def.fields.find(f => f.k === k).l}: type the number of days (zero to 30, and half a day is accepted)",
+   "src": "ui"
+  },
+  "ui.95906": {
+   "ar": "عطلة رجعت للاعتماد",
+   "en": "A downtime returned for approval",
+   "src": "ui"
+  },
+  "ui.95907": {
+   "ar": "${l}: اكتب رقم بالمتر أكبر من صفر ولا يزيد عن ${mx}",
+   "en": "${l}: type a number in metres greater than zero and not more than ${mx}",
+   "src": "ui"
+  },
+  "ui.95908": {
+   "ar": "${def.fields.find(f => f.k === pk).l}: لازم تحتوي على حروف وأرقام (مثال: ن ق ل 4521)",
+   "en": "${def.fields.find(f => f.k === pk).l}: must contain letters and digits (example: ن ق ل 4521)",
+   "src": "ui"
+  },
+  "ui.95909": {
+   "ar": "سنة الصنع: لازم تكون بين 1970 و ${maxYr}",
+   "en": "The manufacturing year: must be between 1970 and ${maxYr}",
+   "src": "ui"
+  },
+  "ui.95910": {
+   "ar": "${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01012345678)",
+   "en": "${def.fields.find(f => f.k === pk).l}: the phone number is not correct (example: 01012345678)",
+   "src": "ui"
+  },
+  "ui.95911": {
+   "ar": "لوحة الرأس موجودة بالفعل (${dup.code})",
+   "en": "The head plate already exists (${dup.code})",
+   "src": "ui"
+  },
+  "ui.95912": {
+   "ar": "— القاعدة: تليفون المالك + بطاقة الرقم القومي + اسم الرخصة مطابق لاسم البطاقة.",
+   "en": "— the rule: the owner's phone + the national ID card + the licence name matching the card's name.",
+   "src": "ui"
+  },
+  "ui.95913": {
+   "ar": "نوع الطرف إجباري — اختار النوع قبل الحفظ",
+   "en": "The party type is mandatory — choose the type before saving",
+   "src": "ui"
+  },
+  "ui.95914": {
+   "ar": "اكتب سبب الخسارة بوضوح (مثلًا: الرقم خطأ، أو لا نحتاج نقلًا، أو السعر مرتفع)",
+   "en": "Write the loss reason clearly (for example: a wrong number, or we do not need transport, or the price is high)",
+   "src": "ui"
+  },
+  "ui.95915": {
+   "ar": "بضاعة خطرة — التصريح الكتابي مطلوب قبل التسعير",
+   "en": "Hazardous goods — the written permit is required before pricing",
+   "src": "ui"
+  },
+  "ui.95916": {
+   "ar": "العميل المحتمل ${ld.code} اتحول للعميل ${ld.client}، فالعرض لازم يكون على نفس العميل",
+   "en": "The prospect ${ld.code} was converted to the customer ${ld.client}, so the quote must be on the same customer",
+   "src": "ui"
+  },
+  "ui.95917": {
+   "ar": "العرض ما زال على عميل محتمل. حوّله إلى عميل أولًا بزر (تحويل إلى عميل) في كارت العميل المحتمل، وبعدها يتحول العرض إلى أمر شغل.",
+   "en": "The quote is still on a prospect. Convert it to a customer first with the (Convert to customer) button in the prospect card, and then the quote turns into a work order.",
+   "src": "ui"
+  },
+  "ui.95918": {
+   "ar": "الكمية المتفق عليها للشاحنة: مطلوبة مع طريقة الحساب (${full.calc}). اكتب ${weight ? 'الحمولة بالطن' : full.calc === M.CALCS[1] ? 'العدد' : full.calc === M.CALCS[2] ? 'عدد الأيام' : 'عدد الشهور'} المتوقعة قبل التحميل.",
+   "en": "The quantity agreed for the truck: required with the calculation method (${full.calc}). Write the ${weight ? 'load in tons' : full.calc === M.CALCS[1] ? 'count' : full.calc === M.CALCS[2] ? 'number of days' : 'number of months'} expected before loading.",
+   "src": "ui"
+  },
+  "ui.95919": {
+   "ar": "على العرض نقلات مفتوحة بعملته. تتغيّر العملة من النقلة نفسها (للحسابات) إن لم يكن عليها دفعات بعد.",
+   "en": "The quote has open trips in its currency. The currency is changed from the trip itself (for the calculations) if it has no payments yet.",
+   "src": "ui"
+  },
+  "ui.95920": {
+   "ar": "مكان التحميل ومكان التنزيل مطلوبان في أي نقلة جديدة — بدونهما لا تُحسب المسافة ولا السعر. النقلات القديمة غير متأثرة.",
+   "en": "The loading place and the unloading place are required in any new trip — without them neither the distance nor the price is calculated. The old trips are not affected.",
+   "src": "ui"
+  },
+  "ui.95921": {
+   "ar": "العميل ${cl.name} (${cl.code}) مرفوض من الإدارة، ولا يمكن بدء التشغيل",
+   "en": "The customer ${cl.name} (${cl.code}) is rejected by the management, and the operations cannot start",
+   "src": "ui"
+  },
+  "ui.95922": {
+   "ar": "العميل ${cl.name} (${cl.code}) غير معتمد بعد. أكمل بياناته (الرقم القومي / السجل التجاري، الرقم الضريبي، العنوان، المسؤول) وتعتمده الإدارة قبل التشغيل.",
+   "en": "The customer ${cl.name} (${cl.code}) is not yet approved. Complete his data (the national ID / the commercial register, the tax number, the address, the responsible person) and the management approves him before the operations.",
+   "src": "ui"
+  },
+  "ui.95923": {
+   "ar": "العرض ${of_.code} طلب ${of_.trucks_needed} شاحنة وتم فتح ${mine} عمليات بالفعل",
+   "en": "The quote ${of_.code} requested ${of_.trucks_needed} trucks and ${mine} operations were already opened",
+   "src": "ui"
+  },
+  "ui.95924": {
+   "ar": "الشاحنة ${full.truck} في عملية جارية أخرى",
+   "en": "The truck ${full.truck} is on another running operation",
+   "src": "ui"
+  },
+  "ui.95925": {
+   "ar": "مورد الشاحنة (${sp.code}) غير معتمد من الإدارة بعد",
+   "en": "The truck's supplier (${sp.code}) is not yet approved by the management",
+   "src": "ui"
+  },
+  "ui.95926": {
+   "ar": "الشاحنة ${t.code} حالتها «${t.status}» ولا يمكن إسنادها لنقلة. غيّر حالتها إلى «متاحة» أولًا أو اختر شاحنة أخرى.",
+   "en": "The truck ${t.code} is in the status «${t.status}» and cannot be assigned to a trip. Change its status to «available» first or choose another truck.",
+   "src": "ui"
+  },
+  "ui.95927": {
+   "ar": "النقلة ${existing.code} في انتظار اعتماد ${_who} — لا يمكن بدء التنفيذ قبل اكتمال الاعتماد.",
+   "en": "The trip ${existing.code} is waiting for ${_who}'s approval — the execution cannot start before the approval is complete.",
+   "src": "ui"
+  },
+  "ui.95928": {
+   "ar": "النقلة ${existing.code} ما زالت تنتظر اعتماد الإدارة، ولن تتحرك قبله.",
+   "en": "The trip ${existing.code} is still waiting for the management's approval, and it will not move before it.",
+   "src": "ui"
+  },
+  "ui.95929": {
+   "ar": ". ارفع المستند وسجّل الكمية، أو اكتب سبب التجاوز (5 أحرف على الأقل) في (deliver_override).",
+   "en": ". Upload the document and record the quantity, or type the override reason (at least 5 letters) in (deliver_override).",
+   "src": "ui"
+  },
+  "ui.95930": {
+   "ar": "لا يمكن القفل المالي قبل:",
+   "en": "The financial lock is not possible before:",
+   "src": "ui"
+  },
+  "ui.95931": {
+   "ar": "العميل رفض السيارة — لا يمكن تأكيد تسليم الرحلة. غيّر السيارة أو السائق وأرسلها لموافقته مرة أخرى.",
+   "en": "The customer rejected the vehicle — the trip delivery cannot be confirmed. Change the vehicle or the driver and send it for his approval again.",
+   "src": "ui"
+  },
+  "ui.95932": {
+   "ar": "تاريخ التسليم (${dd}) قبل تاريخ بداية التشغيل (${sd}). صحّح تاريخ التسليم.",
+   "en": "The delivery date (${dd}) is before the go-live date (${sd}). Correct the delivery date.",
+   "src": "ui"
+  },
+  "ui.95933": {
+   "ar": "الوزن / العدد لازم يكون أكبر من صفر ولا يزيد عن ${TONS_MAX} طن (سيبه فاضي بس لو النولون مبلغ مقطوع)",
+   "en": "The weight / count must be greater than zero and not more than ${TONS_MAX} tons (leave it empty only if the freight is a lump sum)",
+   "src": "ui"
+  },
+  "ui.95934": {
+   "ar": "الوزن / الكمية الفعلية مطلوبان على الرحلة التي تم تسليمها — سجّلهما قبل التسليم أو القفل المالي.",
+   "en": "The actual weight / quantity is required on the trip that was delivered — record them before the delivery or the financial lock.",
+   "src": "ui"
+  },
+  "ui.95935": {
+   "ar": "الكمية المتفق عليها قبل التحميل: مطلوبة مع طريقة الحساب (${full.calc})",
+   "en": "The quantity agreed before loading: required with the calculation method (${full.calc})",
+   "src": "ui"
+  },
+  "ui.95936": {
+   "ar": "هذه النقلة إيجار بفاتورة شهرية: تُسجل الكمية في (فواتير الإيجار) على النقلة، وليس في خانة الوزن.",
+   "en": "This trip is a monthly-invoiced rental: the quantity is recorded in (rental invoices) on the trip, not in the weight field.",
+   "src": "ui"
+  },
+  "ui.95937": {
+   "ar": "عملة العمولة مختلفة عن عملة حساب العميل: اكتب العمولة مبلغًا (وليس نسبة من النولون).",
+   "en": "The commission currency is different from the customer account currency: write the commission as an amount (and not a percentage of the freight).",
+   "src": "ui"
+  },
+  "ui.95938": {
+   "ar": "اكتب العمولة مبلغًا أو نسبة من النولون، وليس الاثنين معًا",
+   "en": "Write the commission as an amount or a percentage of the freight, not both together",
+   "src": "ui"
+  },
+  "ui.95939": {
+   "ar": "مختلف عن السعر المتفق عليه",
+   "en": "different from the agreed price",
+   "src": "ui"
+  },
+  "ui.95940": {
+   "ar": "النقلة ${o9.code} حسابها مع هذا الطرف بعملة (${mine.join(' / ')}). سجّل الحركة بنفس العملة.",
+   "en": "The trip ${o9.code} is settled with this party in a currency (${mine.join(' / ')}). Record the movement in the same currency.",
+   "src": "ui"
+  },
+  "ui.95941": {
+   "ar": "العملية ${o.code} تخص العميل ${cl}",
+   "en": "The operation ${o.code} belongs to the customer ${cl}",
+   "src": "ui"
+  },
+  "ui.95942": {
+   "ar": "الطرف ${full.party} ليس من أطراف العملية ${o.code}",
+   "en": "The party ${full.party} is not one of the parties of the operation ${o.code}",
+   "src": "ui"
+  },
+  "ui.95943": {
+   "ar": "العملية ${o.code} ملغاة ولا تُسجَّل عليها حركات",
+   "en": "The operation ${o.code} is cancelled and no movements are recorded on it",
+   "src": "ui"
+  },
+  "ui.95944": {
+   "ar": "العملية ${o.code} لا تزال بدون إثبات تسليم (POD) مرفوع — لا يمكن تسجيل تحصيل أو خصم من حساب العميل عليها قبل رفعه.",
+   "en": "The operation ${o.code} is still without an uploaded proof of delivery (POD) — a collection or a discount from the customer's account cannot be recorded on it before it is uploaded.",
+   "src": "ui"
+  },
+  "ui.95945": {
+   "ar": "النقلة ${o.code} تابعة لأمر الشغل ${o.offer || '—'} وليس ${full.offer}",
+   "en": "The trip ${o.code} belongs to the work order ${o.offer || '—'} and not ${full.offer}",
+   "src": "ui"
+  },
+  "ui.95946": {
+   "ar": "العرض ${f.code} ليس أمر شغل (حالته ${f.status || '—'})",
+   "en": "The quote ${f.code} is not a work order (its status ${f.status || '—'})",
+   "src": "ui"
+  },
+  "ui.95947": {
+   "ar": "أمر الشغل ${f.code} يخص العميل ${f.client}",
+   "en": "The work order ${f.code} belongs to the customer ${f.client}",
+   "src": "ui"
+  },
+  "ui.95948": {
+   "ar": "الطرف ${full.party} ليس على أي نقلة في أمر الشغل ${f.code}. أضف السيارة أولًا، ثم سجّل الدفعة.",
+   "en": "The party ${full.party} is not on any trip in the work order ${f.code}. Add the vehicle first, then record the payment.",
+   "src": "ui"
+  },
+  "ui.95949": {
+   "ar": "موقوف عن الطلبات الجديدة:",
+   "en": "Stopped for new requests:",
+   "src": "ui"
+  },
+  "ui.95950": {
+   "ar": "السداد هيعدّي مستحق المورد على النقلة ${o.code}: المستحق ${o.sinv}، المسدد قبل الدفعة ${o.samt}، الدفعة ${amt}.",
+   "en": "The payment will exceed the supplier's due on the trip ${o.code}: the due ${o.sinv}, paid before the payment ${o.samt}, the payment ${amt}.",
    "src": "ui"
   }
  }
