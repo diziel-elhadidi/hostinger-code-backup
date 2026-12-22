@@ -16115,12 +16115,14 @@ async function pageBank(main) {
   const accSel = h('select', { 'aria-label': 'الحساب البنكي' }, h('option', { value: '' }, '— اختار الحساب —'), accs.map((a) => h('option', { value: a.id }, a.code + ' — ' + (a.label || '') + (a.bank ? ' · ' + a.bank : ''))));
   const fileIn = h('input', { type: 'text', placeholder: 'مرجع الملف أو اسم الكشف (اختياري)', 'aria-label': 'الملف' });
   const paste = h('textarea', { rows: '5', style: 'width:100%;font-family:monospace', placeholder: 'تاريخ,البيان,المرجع,مدين,دائن — سطر لكل حركة', 'aria-label': 'سطور الكشف' });
+  const isAdm = me.role === 'admin' || me.is_owner;   // UI-006: الخانة التجريبية للأدمن بس
+  const testChk = h('input', { type: 'checkbox', checked: false });   // UI-006: مقفولة افتراضيًا — الكشف الحقيقي مش بيانات اختبار
   const imp = async () => {
     err.textContent = '';
     const lines = String(paste.value || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const c = l.split(',').map((x) => x.trim()); return { value_date: c[0], description: c[1], ref: c[2], debit: glNum(c[3]), credit: glNum(c[4]) }; });
     if (!accSel.value) { err.textContent = 'اختار الحساب الأول'; return; }
     if (!lines.length) { err.textContent = 'الصق سطور الكشف'; return; }
-    try { const v = await api('bank/statements', { method: 'POST', body: { account_id: +accSel.value, file_name: fileIn.value, is_test: 1, lines } }); toast('سُجّل كشف بـ' + v.lines.length + ' سطر'); location.hash = '#/bank/' + v.statement.id; }
+    try { const v = await api('bank/statements', { method: 'POST', body: { account_id: +accSel.value, file_name: fileIn.value, is_test: testChk.checked ? 1 : 0, lines } }); toast('سُجّل كشف بـ' + v.lines.length + ' سطر'); location.hash = '#/bank/' + v.statement.id; }
     catch (e) { err.textContent = e.message; }
   };
   main.replaceChildren(
@@ -16134,7 +16136,8 @@ async function pageBank(main) {
       canWrite ? h('div', { style: 'margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start' },
         h('div', { style: 'flex:1;min-width:260px' }, accSel, fileIn),
         h('div', { style: 'flex:2;min-width:320px' }, paste),
-        h('button', { class: 'btn gold', onclick: imp }, 'استورد الكشف'), err) : null));
+        h('button', { class: 'btn gold', onclick: imp }, 'استورد الكشف'),
+        isAdm ? h('label', { class: 'muted', style: 'display:flex;gap:6px;align-items:center' }, testChk, 'كشف تجريبي (بيانات اختبار — مش هيظهر في الدفتر ولا التقارير)') : null, err) : null));
 }
 
 async function pageBankRecon(main, id) {
