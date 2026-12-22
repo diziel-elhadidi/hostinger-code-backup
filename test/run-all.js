@@ -31,10 +31,10 @@ if (tpl.tables > 0 && tpl.tables < 500) console.log('WARN: القالب فيه '
 let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = [];
 // 2026-12-22 (أمر main): مفيش انقطاع صامت. سطر تقدّم لكل ملف (اللي بدأ مش اللي خلص)،
 // وTOTAL يتطبع في كل خروج. SIGKILL مش هيتلقط — عشان كده التقدّم لكل ملف هو الضمانة.
-let started = 0, finished = 0, currentFile = '', totalPrinted = false;
+let started = 0, finished = 0, currentFile = '', totalPrinted = false, crashed = 0;
 const printTotal = (why) => {
   if (totalPrinted) return; totalPrinted = true;
-  console.log(`\nTOTAL checks=${checks} ok_files=${okFiles} skipped_files=${skipped} failed_files=${bad} of ${files.length} ran=${finished} started=${started}`);
+  console.log(`\nTOTAL checks=${checks} ok_files=${okFiles} skipped_files=${skipped} failed_files=${bad} crashed_files=${crashed} of ${files.length} ran=${finished} started=${started}`);
   if (why) console.log(`RUN_CUT_SHORT at ${finished}/${files.length} (${why}) — آخر ملف بدأ: ${currentFile || '—'}`);
 };
 
@@ -70,10 +70,16 @@ for (const f of files) {
   const out = (r.stdout || '') + (r.stderr || '');
   const pass = (out.match(/✓/g) || []).length; const fail = (out.match(/✗/g) || []).length;
   checks += pass + fail;
-  const status = r.status === 0 ? 'OK' : r.status === 2 ? 'SKIP' : 'FAIL';
+  // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
+  // أي كود تاني (ومش 0/1) = CRASHED — انهيار مش تخطّي، وبيتحسب فشل. إشارة قتل/تايم أوت كمان CRASHED.
+  const saidSkip = /^\s*SKIP/m.test(out);
+  const status = r.status === 0 ? 'OK'
+    : r.status === 1 ? 'FAIL'
+    : (r.status === 2 && saidSkip) ? 'SKIP'
+    : 'CRASH';
   if (status === 'SKIP') skipped++;
-  if (status === 'OK') okFiles++;
-  if (status === 'FAIL') bad++;
+  else if (status === 'OK') okFiles++;
+  else { bad++; if (status === 'CRASH') crashed++; }
   rows.push(`${status.padEnd(5)} ${f.padEnd(34)} ✓${pass} ✗${fail}`);
   finished++;
   if (status !== 'OK') console.log(out.split('\n').filter((l) => /✗|FAILED|SKIP|Error/.test(l)).slice(0, 8).join('\n'));
