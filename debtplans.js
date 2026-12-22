@@ -110,7 +110,15 @@ function addMonths(iso, months) {
 }
 
 // إنشاء خطة: المبلغ بيتقسم بالتساوي والباقي (كسور الجنيه) على القسط الأخير
+// 2026-12-22 (قرار محمد 222124503): «مفيش ائتمان عندي. الصح شيل الكود اللي بيكتب فيهم مش إنشاء الجداول».
+// الكاتب في جداول الديون (debt_plans · debt_installments · debt_invoices) بيتشال، والاسم والمسار بيفضلوا:
+// القراءة شغالة وبترجع فاضي، وأي كتابة بترجع 410 برسالة واضحة بدل ما تكتب في الفراغ.
+const WRITE_OFF = true;
+const OFF_ERR = Object.assign(new Error('خطط التزام الأقساط موقوفة بقرار: مفيش ائتمان. القراءة متاحة والكتابة مقفولة.'), { status: 410, code: 'DEBT_PLANS_OFF' });
+function assertWritable() { if (WRITE_OFF) throw OFF_ERR; }
+
 function createPlan(input, u) {
+  assertWritable();
   ensure();
   const b = input || {};
   const party = String(b.party || '').trim();
@@ -171,6 +179,7 @@ function view(code) {
 
 // تعليم المتأخر: أي قسط «مستحق» وتاريخه قبل النهارده
 function refreshOverdue(asOf) {
+  assertWritable();
   ensure();
   const d = String(asOf || today()).slice(0, 10);
   const r = D.db.prepare("UPDATE debt_installments SET status='متأخر' WHERE status='مستحق' AND due_date < ?").run(d);
@@ -202,6 +211,7 @@ function exposureOf(party) {
 
 // سداد قسط: بيسجل الحدث في money_events جوه نفس الـtx (المبلغ قد يكون جزئي)
 function pay(code, seq, input, u) {
+  assertWritable();
   ensure();
   const b = input || {};
   const p = planRow(code);
@@ -230,6 +240,7 @@ function pay(code, seq, input, u) {
 
 // عقد الالتزام: بيتولد من بيانات الخطة وبيتسجل إنه اتولد وامتى وبمين
 function contract(code, u) {
+  assertWritable();
   ensure();
   const v = view(code);
   if (!v) throw Object.assign(new Error('خطة الأقساط غير موجودة'), { status: 404 });
@@ -272,6 +283,7 @@ function invoicesOf(code) {
 
 // فاتورة التعاقد: بتتولد مرة واحدة لكل contract_ref — الاستدعاء التاني بيرجع نفس الفاتورة مش بيعمل غيرها
 function ensureContractInvoice(code, u) {
+  assertWritable();
   ensure();
   const p = planRow(code);
   if (!p) throw Object.assign(new Error('خطة الأقساط غير موجودة'), { status: 404 });
@@ -290,6 +302,7 @@ function ensureContractInvoice(code, u) {
 
 // إشعار دائن/مدين: تعديل على الالتزام من غير ما نلمس الفاتورة الأصلية
 function issueNote(code, input, u) {
+  assertWritable();
   ensure();
   const b = input || {};
   const p = planRow(code);
@@ -312,6 +325,7 @@ function issueNote(code, input, u) {
 
 // إلغاء الخطة: إشعار دائن بالمتبقي (المدفوع إيراده بيفضل، والمتبقي هو اللي بيتلغى) — الفاتورة الأصلية ماتتلمسش
 function cancelPlan(code, input, u) {
+  assertWritable();
   ensure();
   const b = input || {};
   const v = view(code);
@@ -339,8 +353,9 @@ async function route(ctx) {
   if (!u) throw forbid('سجّل الدخول');
   const role = String(u.role || '');
   if (!READERS.includes(role)) throw forbid('الأقساط للمالية والإدارة والمبيعات والتشغيل');
+  if (method !== 'GET') { send(res, 410, { ok: false, code: 'DEBT_PLANS_OFF', error: 'خطط التزام الأقساط موقوفة بقرار: مفيش ائتمان. القراءة متاحة والكتابة مقفولة.', error_en: 'Installment plans are disabled by decision: no credit policy. Read-only.' }); return true; }
   if (method === 'GET' && !p[1]) {
-    refreshOverdue();
+    // refreshOverdue() بيكتب — مابيتشغّلش والكتابة موقوفة
     const party = String(url.searchParams.get('party') || '').trim();
     if (party) {
       const plans = D.db.prepare('SELECT code FROM debt_plans WHERE party=? ORDER BY id DESC').all(party).map((r) => view(r.code));
