@@ -61,7 +61,7 @@ function score(row, q) {
 function bestRow(table, q, extraWhere, params) {
   ensure();
   let rows = [];
-  try { rows = D.db.prepare(`SELECT * FROM ${table} WHERE active=1${extraWhere || ''}`).all(...(params || [])); } catch (e) { return null; }
+  try { rows = D.db.prepare(`SELECT * FROM ${table} WHERE active=1${extraWhere || ''}`).all(...(params || [])); } catch (e) { require('./moneyfail').throwMoney('pricepolicy.js:64', e, { table: String(table) }); }   // كان return null: قاع السعر يتبص عليه كأنه مش موجود
   let best = null, bestScore = 0;
   for (const r of rows) { const s = score(r, q); if (s > bestScore) { best = r; bestScore = s; } }
   return best ? Object.assign({}, best, { _score: bestScore }) : null;
