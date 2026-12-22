@@ -746,6 +746,32 @@ function oneShipment(u, code) {
     const _agreed = (o.client_price != null ? +o.client_price : (o.price != null ? +o.price : null));
     const _final = (o.cinv != null ? +o.cinv : null);
     const _delta = (_agreed != null && _final != null) ? K.round2(_final - _agreed) : null;
+    // UJ-EXP-01-5-ACK-UI: إقرار العميل بدفع العهدة — الراوت موجود (WP-13) والواجهة مش بتناديه.
+    // الحالة كلها بتيجي من السيرفر: هل العهدة مطلوبة، هل فيه إقرار، وليه ماينفعش يقرّ دلوقتي.
+    try {
+      const _CF = require('./custodyflow'); const _CA = require('./custodyack');
+      const _sm = _CF.summary(o.code) || {};
+      const _row = D.db.prepare('SELECT * FROM operations WHERE code=?').get(o.code) || o;
+      const _st = _CA.state(_row) || {};
+      const _dels = (_CA.delegations(_row) || []).filter((d) => d && d.side === 'client' && d.active !== false && d.status === 'accepted')
+        .map((d) => ({ name: String(d.name || d.delegate_name || '').slice(0, 120), user: d.delegate_user || null })).filter((d) => d.name);
+      let _why = null;
+      if (['ملغاة'].includes(String(o.status || ''))) _why = 'الرحلة ملغاة — مفيش إقرار عليها';
+      else if (_sm.mode === 'paper') _why = 'إقرار العهدة على الورق في الإعدادات الحالية — مش إلكتروني';
+      else if (_sm.signer === 'delegate' && !_dels.length) _why = 'الإعدادات بتطلب إقرار من مفوَّض، ومفيش مفوَّض مسجّل على حسابكم';
+      s.custody_ack = {
+        required: !!_st.required,
+        amount: _st.required ? (+(o.c_custody || 0) || null) : null,
+        mode: _sm.mode || null, mode_ar: _sm.mode_ar || null,
+        signer: _sm.signer || null, signer_ar: _sm.signer_ar || null,
+        client: _st.client ? { at: _st.client.at || null, name: _st.client.signer_name || null, kind: _st.client.signer_kind || null } : null,
+        driver: _st.driver ? { at: _st.driver.at || null, name: _st.driver.signer_name || null } : null,
+        me: u.name || u.username || '',
+        delegates: _dels,
+        can: !!(_st.required && !_st.client && !_why),
+        why: _why,
+      };
+    } catch (e) { s.custody_ack = { error: String((e && e.message) || e).slice(0, 120) }; }
     s.close = {
       need: _need,
       decided: _dec || null,

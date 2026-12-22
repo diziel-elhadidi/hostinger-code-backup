@@ -11519,6 +11519,39 @@ function closeBox(s) {
       h('button', { class: 'btn gold', onclick: () => go(true) }, 'موافق على الإقفال'),
       h('button', { class: 'btn ghost', onclick: () => go(false) }, 'اعتراض')) : null);
 }
+// UJ-EXP-01-5-ACK-UI: إقرار العميل بدفع العهدة — الاسم من الحساب (مش خانة نص حر)،
+// والمفوَّض من قايمة المسجّلين بس. ولو ماينفعش يقرّ، بنقول السبب مش بنسيب زرار ميت.
+function custodyAckBox(s) {
+  const c = s && s.custody_ack; if (!c || !c.required) return null;
+  const mny = (v) => pMoney(v, s.currency);
+  if (c.client) return h('div', { class: 'panel' },
+    h('h4', {}, 'إقرار دفع العهدة'),
+    h('span', { class: 'badge', style: 'background:#C6EFCE' }, 'أقرّيت'),
+    h('div', { class: 'muted', style: 'margin-top:6px' }, 'أقرّيت بدفع العهدة' + (c.amount ? ' (' + mny(c.amount) + ')' : '') + ' — باسم ' + (c.client.name || '—') + (c.client.at ? ' في ' + pTime(c.client.at) : '') + '.'));
+  if (!c.can) return h('div', { class: 'panel' },
+    h('h4', {}, 'إقرار دفع العهدة'),
+    h('span', { class: 'badge', style: 'background:#FFE699' }, 'مستني إقرارك'),
+    h('div', { class: 'asst-chk warn', role: 'alert', style: 'margin-top:6px' }, c.why || 'الإقرار مش متاح دلوقتي — كلّم الشركة.'));
+  const who = h('div', { class: 'muted', style: 'margin:6px 0' }, 'الاسم: ' + (c.me || '—'));
+  let pick = null;
+  if ((c.delegates || []).length) {
+    pick = h('select', {}, h('option', { value: '' }, 'أقرّ بنفسي — ' + (c.me || '')), c.delegates.map((d) => h('option', { value: d.name }, 'مفوَّض: ' + d.name)));
+  }
+  const btn = h('button', { class: 'btn gold', onclick: async () => {
+    btn.disabled = true;
+    try {
+      const del = pick && pick.value ? pick.value : null;
+      await api('portal/ops/' + encodeURIComponent(s.code) + '/custody-ack', { method: 'POST', body: { signer_kind: del ? 'delegate' : 'client', signer_name: del || c.me } });
+      toast('تم إقرارك بدفع العهدة');
+      PORTAL.home = null; portalRoute();
+    } catch (e) { btn.disabled = false; fail(e); }
+  } }, 'أقرّيت إني دفعت العهدة');
+  return h('div', { class: 'panel' },
+    h('h4', {}, 'إقرار دفع العهدة'),
+    h('span', { class: 'badge', style: 'background:#FFE699' }, 'مستني إقرارك'),
+    h('p', { class: 'muted', style: 'margin:6px 0' }, 'أقرّ إنك دفعت العهدة' + (c.amount ? ' (' + mny(c.amount) + ')' : '') + ' — العربية مش هتتحرك قبل إقرارك وإقرار السواق.'),
+    who, pick, h('div', { class: 'dz-acts', style: 'margin-top:8px' }, btn));
+}
 async function portalShipment(code) {
   let s; try { s = await api('portal/shipment/' + encodeURIComponent(code)); } catch (e) { portalShell('shipment', h('a', { class: 'btn ghost sm dz-back', href: '#/home' }, '→ كل الرحلات'), h('p', { class: 'err' }, e.message)); return; }
   const times = {}; for (const t of s.timeline) times[t.status] = pTime(t.at);
@@ -11527,6 +11560,7 @@ async function portalShipment(code) {
   portalShell('shipment', h('div', { class: 'dz-acts', style: 'margin-bottom:8px' }, h('a', { class: 'btn ghost sm dz-back', href: '#/home' }, '→ كل الرحلات'), s.offer ? h('a', { class: 'btn ghost sm', href: '#/order/' + encodeURIComponent(s.offer) }, 'الطلب ' + s.offer + ' — كل العربيات') : null, chatBtn(s.code)),
     h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 4px' }, tripTitle(s)), h('div', { class: 'muted' }, `رحلة ${s.code} • بدأت ${fmtDate(s.start_date)}`), null   /* 2026-12-14: شريط الـ١٢ مرحلة القديم اتشال — الستيبر بقى ١٠ مراحل من السيرفر */, stepper(s, s.stages, times)),
     (s.accept && s.accept.can_act) ? ownerAcceptBox(s) : null,
+    custodyAckBox(s),
     (s.close && (s.close.need || s.close.decided)) ? closeBox(s) : null,
     s.settle_status && s.settle_status !== 'معتمد للصرف' && s.stage === 3 ? h('div', { class: 'asst-chk warn' }, s.settle_status === 'ناقص إثبات التسليم' ? 'مستحق الرحلة هيتحسب لك بعد رفع إثبات التسليم (إيصال الاستلام) واعتماد الحسابات. ابعته للشركة أو خلّي السائق يرفعه من تطبيقه.' : 'مستحق الرحلة تحت التسوية عند الحسابات.') : null,
     s.client_ok ? h('div', { class: 'panel truck-ok' }, h('h4', {}, 'السيارة المرشحة لرحلتك'), h('div', { class: 'info' }, row('لوحة الشاحنة', s.plate), row('نوع السيارة', s.truck_type), row('لوحة المقطورة', s.trailer), row('السائق', s.driver_name)),
