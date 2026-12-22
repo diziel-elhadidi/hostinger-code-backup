@@ -129,12 +129,14 @@ function mkParty(code) {
     eq(r2.total.ops, 1, 'إجمالي النقلات مستثني الملغاة');
   });
 
-  await t('UJ-MK-09 النقلة التجريبية مش داخلة في مبيعات القناة (srcreport)', () => {
+  await t('UJ-MK-09 النقلة التجريبية مش داخلة في مبيعات القناة على برود (srcreport)', () => {
     const c3 = { R: { offers: [], operations: [
       { channel: 'موظف', client_price: 4000, status: 'تم التسليم' },
       { channel: 'موظف', client_price: 7000, status: 'تم التسليم', is_test: 1 },
     ] } };
-    const r3 = SR.build(c3, null);
+    // على برود isTestEnv() = false. الاستثناء بيشتغل على بيئة التيست بس (نفس قرار portal.js).
+    const orig = D.isTestEnv; D.isTestEnv = () => false;
+    let r3; try { r3 = SR.build(c3, null); } finally { D.isTestEnv = orig; }
     eq(row(r3.rows, 'موظف').ops, 1, 'النقلة التجريبية مش بتتعدّ');
     eq(row(r3.rows, 'موظف').money, 4000, 'مبيعات القناة مستثنية التيست');
     eq(r3.total.money, 4000, 'الإجمالي مستثني التيست');
