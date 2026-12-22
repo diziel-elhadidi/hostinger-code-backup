@@ -164,7 +164,14 @@
       (c.items || []).forEach(function (i) {
         var tr = el('tr'); tr.append(el('td', null, i.ar + (i.req ? '' : ' (اختياري)')));
         tr.append(el('td', null, i.w));
-        var st = el('td'); st.append(el('span', 'pill ' + (i.state === 'ok' ? 'ok' : i.state === 'pending' ? 'warn' : 'bad'), i.state === 'ok' ? 'متحقق' : i.state === 'pending' ? 'مستني اعتماد' : i.state === 'expired' ? 'منتهي' : 'ناقص')); tr.append(st);
+        var st = el('td');
+        if (i.state === 'ok') st.append(el('span', 'pill ok', 'متحقق'));
+        else if (i.state === 'pending') st.append(el('span', 'pill warn', 'مستني اعتماد'));
+        else if (i.state === 'expired') st.append(el('span', 'pill bad', 'منتهي'));
+        // اختياري مش متحقق = مش نقص: رمادي، ومش بيدخل قايمة النواقص
+        else if (!i.req) st.append(el('span', 'pill', 'اختياري — مش متحقق'));
+        else st.append(el('span', 'pill bad', 'ناقص'));
+        tr.append(st);
         tr.append(el('td', 'muted', i.how === 'field' ? 'مسجَّل في بيانات ' + (FIELD_AR[i.field] || i.field) : i.attachment_id ? 'مستند مرفوع' : '—'));
         tr.append(el('td', null, i.expires_at ? dmy(i.expires_at) : '—'));
         var act = el('td');
