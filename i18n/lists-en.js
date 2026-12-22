@@ -96,6 +96,7 @@ module.exports = {
     'تم التسليم': ['DELIVERED', 'Delivered'],
     'مقفلة مالياً': ['FINANCIALLY_CLOSED', 'Financially closed'],
     'ملغاة': ['CANCELLED', 'Cancelled'],
+    'مرفوضة من المورد': ['REJECTED_BY_SUPPLIER', 'Rejected by supplier'],
   },
   yes_no: {
     'نعم': ['YES', 'Yes'],
