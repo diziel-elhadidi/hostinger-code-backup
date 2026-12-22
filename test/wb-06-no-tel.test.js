@@ -40,5 +40,15 @@ ok(stale.length === 0, 'مفيش استثناء في القايمة بقى مش 
 ok(/السائق ' \+ d\.driver_phone/.test(SRC), 'رقم السائق لسه ظاهر في شاشة SOS كنص');
 ok(/تليفون السائق/.test(SRC), 'عنوان «تليفون السائق» لسه موجود في شحنة العميل');
 
+// ---------- ٥) مفيش واتساب للسواق (النص الحرفي للبند: «الوسيلة الوحيدة محادثة الرحلة») ----------
+const waLines = SRC.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /waButton\(|waLink\(|wa\.me|whatsapp/i.test(l));
+// ناقص: أول وسيط لـwaButton/waLink هو رقم السواق (مش أي سطر فيه كلمة driver — زي واتساب الشركة على شاشة السواق)
+const driverWa = waLines.filter(([, l]) => /wa(Button|Link)\(\s*(t\.driver_phone|d\.driver\.phone|s\.driver_phone|d\.driver_phone)/.test(l));
+ok(driverWa.length === 0, 'مفيش أي زرار واتساب على رقم السواق', driverWa.map(([n, l]) => n + ': ' + l.trim().slice(0, 80)));
+ok(!/function driverWa\(/.test(SRC), 'دالة driverWa (واتساب السواق) اتشالت من الكود');
+ok(!/واتساب السائق/.test(SRC), 'مفيش نص «واتساب السائق» في الواجهة');
+// الواتساب الباقي لازم يكون لأطراف تانية (مورد/عميل/شركة) — مش للسواق
+ok(waLines.length > 0, 'الواتساب لسه موجود لأطراف تانية (مش اتشال بالجملة)', waLines.length);
+
 console.log('\nwb-06-no-tel: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

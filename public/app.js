@@ -649,12 +649,7 @@ function waLink(num, text) { const n = waNum(num); return n ? `https://wa.me/${n
 // زرار واتساب بالأيقونة (الرقم من إعداد واتساب الشركة، ولو فاضي من رقم الشركة)
 
 function waButton(num, label, text, cls) { const href = waLink(num, text); return href ? h('a', { class: cls || 'btn wa', href, target: '_blank', rel: 'noopener' }, label) : null; }
-// زرار واتساب السائق في تطبيق العميل: بيسجل التواصل على الرحلة قبل ما يفتح المحادثة (قرار محمد 2026-12-07)
-function driverWa(s) {
-  const href = waLink(s.driver_phone, ''); if (!href) return null;
-  const log = () => { try { api(`portal/contact/${encodeURIComponent(s.code)}`, { method: 'POST', body: { channel: 'whatsapp' } }).then(() => toast('سُجّل أنك تواصلت مع السائق')).catch(() => {}); } catch (e) {} };
-  return h('a', { class: 'btn wa sm', href, target: '_blank', rel: 'noopener', onclick: log }, 'واتساب');
-}
+// WB-06 (2026-12-22): اتشالت دالة driverWa — كانت بتفتح واتساب السواق. الوسيلة الوحيدة محادثة الرحلة.
 // حالة موافقة المالك وقبول السواق (قرار محمد 2026-12-07)
 const ACCEPT_AR = { pending_owner: 'بانتظار موافقة المالك', pending_driver: 'بانتظار قبول السواق', accepted: 'مقبولة', rejected_owner: 'مرفوضة من المالك', rejected_driver: 'مرفوضة من السواق' };
 // الحالة المعروضة: قرارات القبول بتسبق نص الحالة (الرحلة مش «جاري التنفيذ» وهي واقفة مستنية موافقة)
@@ -4241,7 +4236,7 @@ function crmSection(c, card, bars, tbl, fm) {
   const mgr = ['admin', 'executive'].includes(S.meta.user.role);
   const webBadge = (st) => h('span', { class: 'badge', style: 'background:' + (st === 'جديدة' ? '#FFE699' : st === 'تم الفوز' ? '#C6EFCE' : st === 'مفقودة' ? '#F8CBAD' : '#E3EEF2') }, st || '');
   const web = mgr && c.web_bookings ? tbl(`حجوزات النقل الدولي من الموقع (${c.web_total})`, ['الكود', 'الاسم', 'التليفون', 'الخط', 'السعر', 'المرحلة', 'التاريخ'],
-    c.web_bookings.map(x => [h('a', { href: '#/leads/' + x.code }, x.code), x.name, h('a', { href: 'tel:' + x.phone, dir: 'ltr' }, x.phone), x.route, x.price, webBadge(x.stage), fmtDate(x.at)])) : null;
+    c.web_bookings.map(x => [h('a', { href: '#/leads/' + x.code }, x.code), x.name, h('a', { href: 'tel:' + x.phone, dir: 'ltr' }, x.phone) /* WB-06: خارج النطاق — حجز ويب بلا نقلة، فمفيش محادثة تفتح عليه */, x.route, x.price, webBadge(x.stage), fmtDate(x.at)])) : null;
   return h('div', { class: 'crm' }, h('h3', {}, 'متابعة العملاء (CRM)'),
     h('div', { class: 'cards' }, mgr && c.web_new != null ? card('حجوزات الموقع الجديدة', c.web_new, c.web_new > 0, '#/leads') : null, card('متابعات متأخرة', c.overdue, c.overdue > 0), card('متابعات اليوم', c.today, false), card('عملاء بلا متابعة (خاملين)', c.idle_clients, c.idle_clients > 0, '#/clients'),
       c.leads_open != null ? [card('عملاء محتملون مفتوحون', c.leads_open, false, '#/leads', () => { (S.ui.leads || (S.ui.leads = { filters: {}, sort: 'code', page: 0, search: '', hidden: new Set(), quick: '' })).quick = '__open'; }), card('شاحنات متوقعة شهرياً', fm(c.pipeline_trucks)), c.pipeline_value != null ? card('قيمة الفرص المتوقعة', fm(c.pipeline_value)) : null, card('نسبة التحويل', c.conversion == null ? '—' : Math.round(c.conversion * 100) + '%')] : null),
@@ -10349,7 +10344,7 @@ async function pageTracking(main, sel) {
       lv ? h('div', { style: 'margin:6px 0' }, `آخر موقع: ${new Date(lv.at).toLocaleString(dzLoc(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`, lv.speed != null ? ` • السرعة ${lv.speed} كم/س` : '', lv.acc != null ? ` • الدقة ${lv.acc} متر` : '') : h('div', { style: 'margin:6px 0' }, t.active ? (t.has_link || t.has_app ? 'السائق لم يبدأ مشاركة الموقع بعد (من تطبيقه أو من الرابط).' : 'أرسل رابط التتبع للسائق، أو أنشئ له حساباً على تطبيق السائقين، ليظهر موقعه هنا.') : 'لا توجد مواقع مسجّلة لهذه الرحلة.'),
       lv && lv.state === 'stale' && t.active ? h('div', { class: 'asst-chk warn' }, 'المشاركة متوقفة: غالباً السائق أغلق الصفحة أو انقطع النت. كلّمه ليفتح الرابط مرة أخرى.') : null,
       h('div', { class: 'actions' }, t.can_manage && t.active ? h('button', { class: 'btn', onclick: () => driverLink(t).then(() => refresh()) }, t.has_link ? 'رابط السائق' : 'إنشاء رابط للسائق') : null,
-        lv ? h('a', { class: 'btn ghost', href: gmaps(lv), target: '_blank', rel: 'noopener' }, 'فتح في خرائط جوجل') : null, waButton(t.driver_phone, 'واتساب السائق', `السلام عليكم ${t.driver_name || ''}، `, 'btn ghost'), h('a', { class: 'btn ghost', href: '#/operations/' + t.code }, 'فتح العملية'))));
+        lv ? h('a', { class: 'btn ghost', href: gmaps(lv), target: '_blank', rel: 'noopener' }, 'فتح في خرائط جوجل') : null, h('a', { class: 'btn ghost', href: '#/operations/' + t.code }, 'فتح العملية'))));   // WB-06: شيلنا زرار الواتساب بتاع السواق
   }
   async function refresh() {
     if (!document.body.contains(mapEl)) { clearInterval(myTimer); return; }
@@ -10365,7 +10360,7 @@ async function driverLink(t, renew) {
   modal('رابط التتبع للسائق — ' + t.code, h('div', {}, h('p', {}, 'أرسل هذا الرابط للسائق. عندما يفتحه على موبايله ويضغط "ابدأ مشاركة الموقع" ستظهر الشاحنة على الخريطة عندك وعند العميل.'), h('div', { class: 'field' }, inp),
     h('ul', { class: 'muted', style: 'margin:0;padding-inline-start:18px;line-height:1.9' }, h('li', {}, 'الرابط خاص بهذه الرحلة فقط، ويتوقف تلقائياً عندما تُسلَّم الرحلة أو تُلغى.'), h('li', {}, 'المشاركة شغالة طول ما الصفحة مفتوحة على موبايل السائق.'), h('li', {}, 'لو الرابط وصل لحد غلط، اضغط "رابط جديد" والقديم يتلغي.')),
     t.driver_phone ? null : h('p', { class: 'muted' }, 'هاتف السائق غير مسجّل، فزر واتساب سيفتح لك اختيار جهة الاتصال.')),
-    [waButton(t.driver_phone, 'إرسال للسائق على واتساب', msg) || h('a', { class: 'btn wa', href: 'https://wa.me/?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'إرسال على واتساب'), h('button', { class: 'btn ghost', onclick: () => copyText(url) }, 'نسخ الرابط'),
+    [h('button', { class: 'btn ghost', onclick: () => copyText(url) }, 'نسخ الرابط'),   // WB-06: مفيش إرسال واتساب للسواق — الرابط يتنسخ ويتحط في محادثة الرحلة
       h('button', { class: 'btn ghost', onclick: async () => { if (await askConfirm('إلغاء الرابط الحالي وإنشاء رابط جديد؟ السائق لازم يفتح الجديد.')) driverLink(t, true); } }, 'رابط جديد'),
       h('button', { class: 'btn danger', onclick: async () => { if (!await askConfirm('إيقاف التتبع لهذه الرحلة؟')) return; try { await api(`tracking/${t.code}/stop`, { method: 'POST', body: {} }); toast('تم إيقاف الرابط'); closeModal(); if (location.hash.startsWith('#/tracking')) route(); } catch (e) { fail(e); } } }, 'إيقاف التتبع')], 640);
 }
@@ -11386,7 +11381,7 @@ async function portalShipment(code) {
           s.client_ok === 'مرفوض' ? null : h('button', { class: 'btn ghost', onclick: async () => { const n = await askText('سبب رفض السيارة (هنرشح لك غيرها):', '', { required: true, ok: 'رفض السيارة' }); if (n === null) return; try { await api(`portal/shipments/${encodeURIComponent(s.code)}/truck`, { method: 'POST', body: { ok: false, note: n } }); toast('تم إبلاغ الشركة'); PORTAL.home = null; portalRoute(); } catch (e) { fail(e); } } }, 'رفض'))]) : null,
     mapBox,
     h('div', { class: 'panel' }, h('h4', {}, 'بيانات الرحلة'), h('div', { class: 'info' }, row('البضاعة', s.cargo), s.calc ? row('طريقة الحساب', s.calc.terms) : row('الحمولة (طن)', s.tons != null ? fmtNum(s.tons) : null), row('لوحة الشاحنة', s.plate), row('السائق (اسم المستخدم)', s.driver_username || s.driver_name), s.driver_code ? row('كود السائق', s.driver_code) : null,
-      s.driver_phone ? h('div', {}, h('span', {}, 'تليفون السائق'), h('span', { dir: 'ltr' }, s.driver_phone), ' ', driverWa(s)) : (s.accept_state === 'pending_owner' ? h('div', { class: 'muted', style: 'margin-top:6px' }, 'الرحلة ما زالت بانتظار موافقة المالك — ترى كود السائق واسم المستخدم فقط، ويظهر الرقم بعد قبول السائق.') : s.accept_state === 'pending_driver' ? h('div', { class: 'muted', style: 'margin-top:6px' }, 'الرحلة بانتظار قبول السائق — يظهر رقمه بعد قبوله.') : null),
+      s.driver_phone ? h('div', {}, h('span', {}, 'تليفون السائق'), h('span', { dir: 'ltr' }, s.driver_phone)) : (s.accept_state === 'pending_owner' ? h('div', { class: 'muted', style: 'margin-top:6px' }, 'الرحلة ما زالت بانتظار موافقة المالك — ترى كود السائق واسم المستخدم فقط، ويظهر الرقم بعد قبول السائق.') : s.accept_state === 'pending_driver' ? h('div', { class: 'muted', style: 'margin-top:6px' }, 'الرحلة بانتظار قبول السائق — يظهر رقمه بعد قبوله.') : null),
       row('تاريخ التسليم', s.delivery_date ? fmtDate(s.delivery_date) : null), row('في الميعاد؟', s.on_time),
       s.has_custody === 'نعم' ? row('العهد على الرحلة', s.custody_amount != null ? pMoney(s.custody_amount, s.currency) : (s.custody_hint != null ? pMoney(s.custody_hint, s.currency) : 'نعم')) : null,
       (s.custody_confirms && s.custody_confirms.length) ? row('تأكيدات السائق للعهدة', s.custody_confirms.map(c => c.stage).join(' ← ')) : null,
@@ -14634,6 +14629,7 @@ function appsSheet() {
 function appsBtn(cls) { if (brand() !== 'ديزل') return null; return h('button', { type: 'button', class: 'lx-play apps-btn' + (cls ? ' ' + cls : ''), onclick: appsSheet }, svgEl('<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>'), h('span', {}, h('small', {}, tr('أندرويد • آيفون • ويب')), h('b', {}, tr('حمّل التطبيقات على جهازك')))); }
 
 // شريط الأزرار تحت الشاشة على الموبايل: أهم 4 حاجات في متناول الصباع
+// WB-06: خارج النطاق — رقم الشركة المعلن على صفحة عامة، مش وسيلة تعامل مع السواق.
 const telHref = (v) => { const d = arDigits(String(v || '')).replace(/[^\d+]/g, ''); return d ? 'tel:' + (d.startsWith('0') ? '+2' + d : d) : ''; };
 function siteDock(pub) {
   const it = (ic, t, fn) => h('button', { type: 'button', onclick: fn }, icon(ic, 22), h('span', {}, t));
@@ -14965,8 +14961,7 @@ async function siteTrackPage() {
       h('p', { style: 'margin:0 0 6px' }, h('b', {}, d.driver.name), d.driver.plate ? ` · لوحة: ${d.driver.plate}` : ''),
       d.driver.phone
         ? h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px' },
-            chatBtn(d.code),   // WB-06: مفيش مكالمة — محادثة الرحلة
-            waButton(d.driver.phone, 'واتساب السائق', `بخصوص الرحلة ${d.code}: `, 'btn line sm'))
+            chatBtn(d.code))   // WB-06: مفيش مكالمة ولا واتساب للسواق — الوسيلة محادثة الرحلة
         : h('small', { class: 'muted' }, 'يظهر رقم السائق بعد بدء الرحلة فقط حمايةً للخصوصية.')) : null;
     const podEl = h('div', { class: 'dz-page-card' },
       h('h3', { style: 'margin:0 0 8px' }, 'إثبات التسليم'),
