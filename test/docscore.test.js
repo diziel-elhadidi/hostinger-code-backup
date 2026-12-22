@@ -36,6 +36,12 @@ const att = (entity, code, kind) => Number(db.prepare('INSERT INTO attachments(e
 let c = DS.compute('trucks', 'TR-1');
 eq(c.score, 0, 'عربية من غير أي مستند: النسبة صفر');
 eq(c.missing.length, 4, 'الناقص ٤ بنود إجبارية');
+// missing_codes[] جانب missing[] — الأسماء العربية زي ما هي، والمفاتيح لاتينية للاستخدام البرمجي
+const reqMissing = c.items.filter((i) => i.state !== 'ok' && i.req);
+ok(c.missing_codes && c.missing_codes.length === c.missing.length, 'missing_codes بنفس عدد missing — مش بديل عنه');
+ok(JSON.stringify(c.missing_codes) === JSON.stringify(reqMissing.map((i) => i.k)), 'missing_codes = مفاتيح البنود الناقصة');
+ok(JSON.stringify(c.missing) === JSON.stringify(reqMissing.map((i) => i.ar)), 'missing[] فضلت عربي زي ما كانت');
+ok(c.missing_codes.every((x) => /^[a-z_]+$/.test(x)), 'المفاتيح لاتينية snake_case');
 ok(c.gate && c.gate.ok === false, 'البوابة مقفولة عند صفر');
 
 const a1 = att('trucks', 'TR-1', 'التأمين');
