@@ -8325,10 +8325,18 @@ async function pageWorkOrders(main, open) {
 // ---------- تقييم القوة والالتزام (عملاء، موردين، سائقين): درجة من 100 وأسبابها ----------
 const POWER_C = (v) => v >= 80 ? '#2e7d32' : v >= 60 ? '#7cb342' : v >= 40 ? '#f9a825' : '#c62828';
 const POWER_BG = { 'قوي': '#C6EFCE', 'جيد': '#DDEBC8', 'متوسط': '#FFE699', 'ضعيف': '#F8CBAD' };
-const facRows = (fs) => fs.map(x => h('div', {}, h('span', { class: 't' }, x.w ? `${x.l} (${x.w}%)` : x.l), h('span', { class: 'bg' }, h('span', { class: 'b', style: `width:${x.v}%;background:${POWER_C(x.v)}` })), h('b', {}, x.v), h('small', { class: 'muted' }, x.why)));
+const facRows = (fs) => (Array.isArray(fs) ? fs : []).map(x => h('div', {}, h('span', { class: 't' }, x.w ? `${x.l} (${x.w}%)` : x.l), h('span', { class: 'bg' }, h('span', { class: 'b', style: `width:${x.v}%;background:${POWER_C(x.v)}` })), h('b', {}, x.v), h('small', { class: 'muted' }, x.why)));
+// UJ-UX-EMPTY-01: البانل كان بيفضل مستطيل فاضي لما مفيش عوامل — الصندوق الفاضي بيوحّش،
+// فبنقولها بالعربي: مفيش بيانات كافية، والدرجة من المتاح بس. (النص جوه .hfac مش بره،
+// لأن .hfac>div بيتعامل كصف مرن و.b عرضه 28px فالنص كان بيتزنق عمودي.)
 function ratingPanel(r, title) { if (!r || r.score == null) return null; const col = POWER_C(r.score);
-  return h('div', { class: 'panel health' }, h('h4', {}, title || 'تقييم القوة والالتزام'), h('div', { class: 'hrow' }, h('div', { class: 'hscore', style: `border-color:${col};color:${col}` }, r.score, h('small', {}, r.label)),
-    h('div', { class: 'hfac' }, facRows(r.factors), h('small', { class: 'muted' }, 'الدرجة متوسط مرجّح للعوامل التي عليها بيانات فقط، ومحسوبة من حركة النظام نفسه.')))); }
+  const fs = Array.isArray(r.factors) ? r.factors : [];
+  const score = h('div', { class: 'hscore', style: `border-color:${col};color:${col}` }, r.score, h('small', {}, r.label || ''));
+  const empty = h('div', { class: 'hfac', style: 'line-height:1.9' },
+    h('b', { style: 'display:block;width:auto;text-align:start;font-size:14px;margin-bottom:4px' }, 'مفيش بيانات كافية لعرض عوامل التقييم'),
+    h('small', { class: 'muted' }, 'الدرجة اللي فوق محسوبة من البيانات المتاحة بس. أول ما تتحرك عمليات أو مدفوعات على الطرف، العوامل هتظهر هنا.'));
+  return h('div', { class: 'panel health' }, h('h4', {}, title || 'تقييم القوة والالتزام'), h('div', { class: 'hrow' }, score,
+    fs.length ? h('div', { class: 'hfac' }, facRows(fs), h('small', { class: 'muted' }, 'الدرجة متوسط مرجّح للعوامل التي عليها بيانات فقط، ومحسوبة من حركة النظام نفسه.')) : empty)); }
 function ratingLine(kind, row) { const ok = (S.meta.user.rating_tabs || []).includes(kind); return h('div', { class: 'det-line' }, h('b', {}, 'التقييم'), h('span', { class: 'badge', style: 'background:' + (POWER_BG[row.power_label] || '#eee') }, row.power_label), h('span', {}, h('b', {}, row.power), ' من 100'), ok ? h('a', { href: `#/ratings/${kind}/${encodeURIComponent(row.code)}`, onclick: () => closeModal() }, 'تفاصيل التقييم') : null, starsLine(kind, row.code)); }
 
 // ---------- twoway-rating-v1: تقييم في الاتجاهين (العميل ↔ السواق) ----------
