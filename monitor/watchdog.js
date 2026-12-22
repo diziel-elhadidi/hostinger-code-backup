@@ -135,4 +135,4 @@ if (require.main === module) {
   else { step(); setInterval(step, settings(process.env).interval_ms).unref(); }
 }
 
-module.exports = { run, probe, settings, stateFile, DEFAULT_URL };
+module.exports = { run, probe, settings, stateFile, loadState, saveState, DEFAULT_URL };
