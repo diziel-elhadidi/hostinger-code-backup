@@ -11,7 +11,9 @@ const K = require('./compute');
 const PS = require('./paysched');
 
 const MODES = ['warn', 'block', 'off'];
-const DEF_MODE = 'warn';
+const DEF_MODE = 'block';   // قرار main ٢٢ ديسمبر ٢٠٢٦: البوابة المالية تفشل **مقفولة** مش مفتوحة.
+// المفتاح دايمًا موجود من الإعدادات، فالسطر ده مش بيتنفذ في التشغيل العادي — بس لو حد شاله،
+// الحماية مايصحّش ترجع مفتوحة. ده أسوأ حالة ممكنة في بوابة فلوس.
 const KEY = 'load_pay_gate_mode';
 const MOVE_KEY = 'move_pay_gate_mode';   // UJ-DEP-26: بوابة الديبوزيت قبل التحرك (مرحلة ٥)
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
