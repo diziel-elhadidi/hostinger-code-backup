@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93055,
+   "ui": 93149,
    "enum": 1
   },
   "counts": {
@@ -93390,6 +93390,476 @@
   "ui.93054": {
    "ar": "عدد المحاور (${axleN}) غير معرّف في الإعدادات. اختر من القائمة أو أضفه في شاشة الإعدادات.",
    "en": "The axle count (${axleN}) is not defined in settings. Choose from the list or add it in the settings screen.",
+   "src": "ui"
+  },
+  "ui.93055": {
+   "ar": "لم يُوصل بعد في هذه الشاشة.",
+   "en": "Not connected on this screen yet.",
+   "src": "ui"
+  },
+  "ui.93056": {
+   "ar": "لا خيارات في هذه الشاشة بعد.",
+   "en": "No options on this screen yet.",
+   "src": "ui"
+  },
+  "ui.93057": {
+   "ar": "البحث في المحادثة لم يُوصل بعد.",
+   "en": "Conversation search is not connected yet.",
+   "src": "ui"
+  },
+  "ui.93058": {
+   "ar": "لا قسم مسموح لحسابك بعد.",
+   "en": "No section is allowed for your account yet.",
+   "src": "ui"
+  },
+  "ui.93059": {
+   "ar": "أقسام النظام",
+   "en": "System sections",
+   "src": "ui"
+  },
+  "ui.93060": {
+   "ar": "بتحميل الأقسام…",
+   "en": "Loading the sections…",
+   "src": "ui"
+  },
+  "ui.93061": {
+   "ar": "تعذر تحميل الأقسام — حدّث الصفحة",
+   "en": "Could not load the sections — refresh the page",
+   "src": "ui"
+  },
+  "ui.93062": {
+   "ar": "ردًا على:",
+   "en": "In reply to:",
+   "src": "ui"
+  },
+  "ui.93063": {
+   "ar": "قرار رقم",
+   "en": "Decision number",
+   "src": "ui"
+  },
+  "ui.93064": {
+   "ar": "المرجع: سجل القرارات (sys_decisions) · الشاشة بتقراه ومبتعدّلش فيه",
+   "en": "Reference: the decisions log (sys_decisions) · this screen reads it and does not modify it",
+   "src": "ui"
+  },
+  "ui.93065": {
+   "ar": "لا إثبات بعد",
+   "en": "No evidence yet",
+   "src": "ui"
+  },
+  "ui.93066": {
+   "ar": "بيكتب…",
+   "en": "Typing…",
+   "src": "ui"
+  },
+  "ui.93067": {
+   "ar": "بتحميل المحادثة…",
+   "en": "Loading the conversation…",
+   "src": "ui"
+  },
+  "ui.93068": {
+   "ar": "اكتب رسالة... أو ابعت صورة أو ملف",
+   "en": "Write a message… or send a photo or file",
+   "src": "ui"
+  },
+  "ui.93069": {
+   "ar": "اكتب رسالة",
+   "en": "Write a message",
+   "src": "ui"
+  },
+  "ui.93070": {
+   "ar": "مساعد ديزيل",
+   "en": "Diziel assistant",
+   "src": "ui"
+  },
+  "ui.93071": {
+   "ar": "بيسأل السيرفر…",
+   "en": "Asking the server…",
+   "src": "ui"
+  },
+  "ui.93072": {
+   "ar": "بيسأل السيرفر عن حالة المساعد…",
+   "en": "Asking the server about the assistant's status…",
+   "src": "ui"
+  },
+  "ui.93073": {
+   "ar": "إرفاق صورة",
+   "en": "Attach a photo",
+   "src": "ui"
+  },
+  "ui.93074": {
+   "ar": "رفع الصور",
+   "en": "Uploading photos",
+   "src": "ui"
+  },
+  "ui.93075": {
+   "ar": "إرفاق ملف",
+   "en": "Attach a file",
+   "src": "ui"
+  },
+  "ui.93076": {
+   "ar": "رفع الملفات",
+   "en": "Uploading files",
+   "src": "ui"
+  },
+  "ui.93077": {
+   "ar": "رسالة صوتية",
+   "en": "Voice message",
+   "src": "ui"
+  },
+  "ui.93078": {
+   "ar": "الصوت",
+   "en": "Voice",
+   "src": "ui"
+  },
+  "ui.93079": {
+   "ar": "يُحمَّل…",
+   "en": "Uploading…",
+   "src": "ui"
+  },
+  "ui.93080": {
+   "ar": "ليس شات فقط — كل شيء يتحول إلى قرار برقم، والقرار يُنفّذ ويُسجل.",
+   "en": "Not just a chat — everything turns into a numbered decision, and the decision is executed and recorded.",
+   "src": "ui"
+  },
+  "ui.93081": {
+   "ar": "محادثة",
+   "en": "Conversation",
+   "src": "ui"
+  },
+  "ui.93082": {
+   "ar": "قرار برقم",
+   "en": "A numbered decision",
+   "src": "ui"
+  },
+  "ui.93083": {
+   "ar": "يتسجل",
+   "en": "Recorded",
+   "src": "ui"
+  },
+  "ui.93084": {
+   "ar": "— تتحدث عاديًا، وترسل صورة أو ملفًا أو فويس.",
+   "en": "— you talk normally, and send a photo, a file or a voice note.",
+   "src": "ui"
+  },
+  "ui.93085": {
+   "ar": "— كل قرار يصدر برقم، ولا يُنفَّذ شيء من غيره.",
+   "en": "— every decision is issued with a number, and nothing is executed without one.",
+   "src": "ui"
+  },
+  "ui.93086": {
+   "ar": "— العمل يسير من أداة النشر، وليس يدويًا على الملفات.",
+   "en": "— the work runs from the deploy tool, not by hand on files.",
+   "src": "ui"
+  },
+  "ui.93087": {
+   "ar": "— بعد كل تنفيذ صورة ولوج، وليس كلامًا.",
+   "en": "— after every execution, a screenshot of the sign-in, not words.",
+   "src": "ui"
+  },
+  "ui.93088": {
+   "ar": "— القرار والتنفيذ والإثبات في سجل واحد بالرقم.",
+   "en": "— the decision, the execution and the evidence in one log, by number.",
+   "src": "ui"
+  },
+  "ui.93089": {
+   "ar": "مستعرض",
+   "en": "Browser",
+   "src": "ui"
+  },
+  "ui.93090": {
+   "ar": "تفتح منه أي موقع دون أن تترك ديزيل، ويستخدمه المساعد ويعرض لك الصفحة في المحادثة.",
+   "en": "Open any site from it without leaving Diziel; the assistant uses it and shows you the page in the conversation.",
+   "src": "ui"
+  },
+  "ui.93091": {
+   "ar": "لم يُبنَ بعد — القسم موجود في الشريط فقط.",
+   "en": "Not built yet — the section exists in the bar only.",
+   "src": "ui"
+  },
+  "ui.93092": {
+   "ar": "آخر القرارات",
+   "en": "Latest decisions",
+   "src": "ui"
+  },
+  "ui.93093": {
+   "ar": "النهاردة —",
+   "en": "Today —",
+   "src": "ui"
+  },
+  "ui.93094": {
+   "ar": "سجل القرارات فاضي",
+   "en": "The decisions log is empty",
+   "src": "ui"
+  },
+  "ui.93095": {
+   "ar": "المستعرض لم يُبنَ بعد. والشريط والصلاحية أُنجزا في EX-000060، والشاشة نفسها تأتي بعد ذلك.",
+   "en": "The browser is not built yet. The bar entry and the permission were done in EX-000060, and the screen itself comes after that.",
+   "src": "ui"
+  },
+  "ui.93096": {
+   "ar": "هذا القسم لم يُبنَ كشاشة بعد. وما أُنجز في EX-000060: القسم في الشريط، وصلاحيته في جدول الصلاحيات (للمالك فقط حتى تُفوّض).",
+   "en": "This section is not built as a screen yet. What was done in EX-000060: the section in the bar, and its permission in the permissions table (owner only until it is built).",
+   "src": "ui"
+  },
+  "ui.93097": {
+   "ar": "الشاشات الموجودة الآن تحت هذا القسم:",
+   "en": "The screens that exist under this section now:",
+   "src": "ui"
+  },
+  "ui.93098": {
+   "ar": "→ المحادثة والقرارات",
+   "en": "→ Conversation and decisions",
+   "src": "ui"
+  },
+  "ui.93099": {
+   "ar": "موصول بـ",
+   "en": "Connected to",
+   "src": "ui"
+  },
+  "ui.93100": {
+   "ar": "المساعد موصول بمزود النموذج، والردود تأتي منه حرفًا وراء حرف. والرسائل القديمة أدناه عيّنة.",
+   "en": "The assistant is connected to the model provider, and replies come from it letter by letter. The older messages below are a sample.",
+   "src": "ui"
+  },
+  "ui.93101": {
+   "ar": "مستني مفتاح المزوّد — الردود تحت عيّنة",
+   "en": "Waiting for the provider key — the replies below are a sample",
+   "src": "ui"
+  },
+  "ui.93102": {
+   "ar": "المساعد ينتظر مفتاح المزود. والرسائل أدناه عيّنة لترى الشكل — لا رد حقيقي، ولا شيء يُنفّذ من هذه الشاشة.",
+   "en": "The assistant is waiting for the provider key. The messages below are a sample so you can see the shape — no real reply, and nothing is executed from this screen.",
+   "src": "ui"
+  },
+  "ui.93103": {
+   "ar": "الوزن ${r2(tons)} طن أكبر من الحد المسموح ${maxTons} طن${why}. قلّل الحمولة أو غيّر العربية.",
+   "en": "The weight ${r2(tons)} tonnes is above the permitted limit ${maxTons} tonnes${why}. Reduce the load or change the truck.",
+   "src": "ui"
+  },
+  "ui.93104": {
+   "ar": "لا سعر صرف للعملة ${cur} في الإعدادات. أضفه من شاشة التسعير أولًا.",
+   "en": "There is no exchange rate for ${cur} in settings. Add it from the pricing screen first.",
+   "src": "ui"
+  },
+  "ui.93105": {
+   "ar": "٢ محور",
+   "en": "2 axles",
+   "src": "ui"
+  },
+  "ui.93106": {
+   "ar": "٣ محاور",
+   "en": "3 axles",
+   "src": "ui"
+  },
+  "ui.93107": {
+   "ar": "٤ محاور",
+   "en": "4 axles",
+   "src": "ui"
+  },
+  "ui.93108": {
+   "ar": "٥ محاور",
+   "en": "5 axles",
+   "src": "ui"
+  },
+  "ui.93109": {
+   "ar": "محلي / فرش",
+   "en": "Local / flatbed",
+   "src": "ui"
+  },
+  "ui.93110": {
+   "ar": "٦ ساعات مجانية بس، وبعدها ٥٠٠ ج لكل بلوك ٦ ساعات (قرار محمد ٢١ ديسمبر)",
+   "en": "Only 6 free hours, then 500 EGP per 6-hour block (Mohamed's decision, 21 December)",
+   "src": "ui"
+  },
+  "ui.93111": {
+   "ar": "محلي / براد",
+   "en": "Local / reefer",
+   "src": "ui"
+  },
+  "ui.93112": {
+   "ar": "زي الفرش بس ٧٥٠ ج لكل بلوك ٦ ساعات — ٦ ساعات مجانية بس (قرار محمد ٢١ ديسمبر)",
+   "en": "Like the flatbed but 750 EGP per 6-hour block — only 6 free hours (Mohamed's decision, 21 December)",
+   "src": "ui"
+  },
+  "ui.93113": {
+   "ar": "الخليج (دولي)",
+   "en": "The Gulf (international)",
+   "src": "ui"
+  },
+  "ui.93114": {
+   "ar": "بعد المدة المتفق عليها",
+   "en": "After the agreed period",
+   "src": "ui"
+  },
+  "ui.93115": {
+   "ar": "بعد ١٥ يوم من التحميل",
+   "en": "15 days after loading",
+   "src": "ui"
+  },
+  "ui.93116": {
+   "ar": "بعد ٨ أيام من التحميل",
+   "en": "8 days after loading",
+   "src": "ui"
+  },
+  "ui.93117": {
+   "ar": "بعد ٣ أيام من التحميل",
+   "en": "3 days after loading",
+   "src": "ui"
+  },
+  "ui.93118": {
+   "ar": "العدّ من وقت التحميل الفعلي لحد وقت التفريغ الفعلي. اللي عليه «لسه مش متأكد» مستني رد محمد (بالساعة ولا باليوم، وعملة الـ١٥٠٠).",
+   "en": "Counted from the actual loading time to the actual unloading time. The item marked «not confirmed yet» is waiting for Mohamed's reply (by the hour or by the day, and general or per truck type).",
+   "src": "ui"
+  },
+  "ui.93119": {
+   "ar": "تكلفة الكيلومترات",
+   "en": "Kilometre cost",
+   "src": "ui"
+  },
+  "ui.93120": {
+   "ar": "تكلفة ثابتة للرحلة (تحميل/تنزيل/إشراف)",
+   "en": "A fixed cost per trip (loading / unloading / supervision)",
+   "src": "ui"
+  },
+  "ui.93121": {
+   "ar": "تكلفة الوزن (${r2(tons)} طن × ${c.per_ton})",
+   "en": "Weight cost (${r2(tons)} tonnes × ${c.per_ton})",
+   "src": "ui"
+  },
+  "ui.93122": {
+   "ar": "معامل نوع العربية: ${o.truck}",
+   "en": "Truck type factor: ${o.truck}",
+   "src": "ui"
+  },
+  "ui.93123": {
+   "ar": "سولار محمل",
+   "en": "Diesel, loaded",
+   "src": "ui"
+  },
+  "ui.93124": {
+   "ar": "سولار رجوع فاضي",
+   "en": "Diesel, empty return",
+   "src": "ui"
+  },
+  "ui.93125": {
+   "ar": "إهلاك",
+   "en": "Depreciation",
+   "src": "ui"
+  },
+  "ui.93126": {
+   "ar": "تكلفة ثابتة للرحلة",
+   "en": "A fixed cost per trip",
+   "src": "ui"
+  },
+  "ui.93127": {
+   "ar": "× ${mult} (هامش + ضريبة)",
+   "en": "× ${mult} (margin + tax)",
+   "src": "ui"
+  },
+  "ui.93128": {
+   "ar": "عمولة/إداري ${+(tp * 100).toFixed(1)}%",
+   "en": "Commission / admin ${+(tp * 100).toFixed(1)}%",
+   "src": "ui"
+  },
+  "ui.93129": {
+   "ar": "نصيب السواق ${+(dpct * 100).toFixed(1)}% من الناولون",
+   "en": "The driver's share ${+(dpct * 100).toFixed(1)}% of the freight",
+   "src": "ui"
+  },
+  "ui.93130": {
+   "ar": "استثناء على الطلب",
+   "en": "An exception on the request",
+   "src": "ui"
+  },
+  "ui.93131": {
+   "ar": "السعر بيتحدد بعد معاينة الحمولة والطريق. ابعتلنا التفاصيل على واتساب وهنرد عليك بسرعة.",
+   "en": "The price is set after reviewing the load and the route. Send us the details on WhatsApp and we will reply quickly.",
+   "src": "ui"
+  },
+  "ui.93132": {
+   "ar": "سعر المتر المكعب",
+   "en": "Price per cubic metre",
+   "src": "ui"
+  },
+  "ui.93133": {
+   "ar": "عدد الأمتار (${tons} طن ÷ ${special.density})",
+   "en": "Cubic metres (${tons} tonnes ÷ ${special.density})",
+   "src": "ui"
+  },
+  "ui.93134": {
+   "ar": "سعر الكيلومتر",
+   "en": "Price per kilometre",
+   "src": "ui"
+  },
+  "ui.93135": {
+   "ar": "أقل سعر للنقلة",
+   "en": "Minimum price per trip",
+   "src": "ui"
+  },
+  "ui.93136": {
+   "ar": "الحمولة أكبر من سعة ${_tLabel || special.label} (${r2(cap)} طن)",
+   "en": "The load is larger than the capacity of ${_tLabel || special.label} (${r2(cap)} tonnes)",
+   "src": "ui"
+  },
+  "ui.93137": {
+   "ar": "طريق وعر: ${r2(_roughKm)} كم من ${km} كم",
+   "en": "Rough road: ${r2(_roughKm)} km of ${km} km",
+   "src": "ui"
+  },
+  "ui.93138": {
+   "ar": "الوزن ${r2(tons)} طن أكبر من حمولة ${_tLabel || 'العربية'} (${r2(cap)} طن)",
+   "en": "The weight ${r2(tons)} tonnes is above the capacity of ${_tLabel || 'the truck'} (${r2(cap)} tonnes)",
+   "src": "ui"
+  },
+  "ui.93139": {
+   "ar": "السعر عند الوزن الأساسي (${r2(cap)} طن)",
+   "en": "The price at the base weight (${r2(cap)} tonnes)",
+   "src": "ui"
+  },
+  "ui.93140": {
+   "ar": "زيادة الوزن (${r2(extra)} طن فوق الأساسي)",
+   "en": "Extra weight (${r2(extra)} tonnes above the base)",
+   "src": "ui"
+  },
+  "ui.93141": {
+   "ar": "وقود مقاس: ${_liters} لتر × ${_delta} ج",
+   "en": "Metered fuel: ${_liters} litres × ${_delta} EGP",
+   "src": "ui"
+  },
+  "ui.93142": {
+   "ar": "زيادة الوقود ${+((ff - 1) * 100).toFixed(2)}%",
+   "en": "Fuel increase ${+((ff - 1) * 100).toFixed(2)}%",
+   "src": "ui"
+  },
+  "ui.93143": {
+   "ar": "أرضية الوزن (حد أدنى)",
+   "en": "Weight floor (minimum)",
+   "src": "ui"
+  },
+  "ui.93144": {
+   "ar": "المحور: ${axleRow.label}",
+   "en": "Axle: ${axleRow.label}",
+   "src": "ui"
+  },
+  "ui.93145": {
+   "ar": "زيادة فوق الحد المسموح (${over} طن)",
+   "en": "Over the permitted limit (${over} tonnes)",
+   "src": "ui"
+  },
+  "ui.93146": {
+   "ar": "رسم الأوزان فوق الحد (${over} طن × ${policy.over_limit_egp})",
+   "en": "Over-limit weight fee (${over} tonnes × ${policy.over_limit_egp})",
+   "src": "ui"
+  },
+  "ui.93147": {
+   "ar": "نسبة الزيادة العامة",
+   "en": "General increase rate",
+   "src": "ui"
+  },
+  "ui.93148": {
+   "ar": "شرائح الحجم محتاجة قرار محمد — مفيش خصم بيتطبق لحد ما تتسجل",
+   "en": "Volume bands need Mohamed's decision — no discount applies until they are recorded",
    "src": "ui"
   }
  }
