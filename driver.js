@@ -207,6 +207,11 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const _g = CF.gate(cur.code); if (!_g.ok) { const _first = _g.conditions.find((x) => !x.ok) || {};
         const _msg = _first.key === 'driver_ack' ? 'أكّد استلام العهدة الأول، وبعدها تقدر تتحرك. اضغط «أكدت استلام العهدة» في نفس الشاشة.' : ('مش هتتحرك من التحميل قبل شروط بوابة العهدة: ' + _g.blocked.join(' · '));
         const e = bad(_msg); e.extra = { custody_gate: _g, need_custody_confirm: _first.key === 'driver_ack', code: cur.code, stage: 'قبل التحرك' }; throw e; } }
+      // UJ-MOVE-GATE-WIRE (2026-12-22): مسار السائق كان بيعدي من غير بوابة المقدم — نفس الحارس المشترك
+      // اللي على مسار الإدارة في stages.js، مش نسخة تانية من المنطق.
+      if (to === 'في الطريق') require('./paygate').guardMove(cur.code, u, b);
+      // UJ-LOAD-GATE-WIRE: نفس بوابة الدفع قبل «تم التحميل» — مسار السائق كان بيعدي من غيرها
+      if (to === 'تم التحميل') require('./paygate').guard(cur.code, u, b);
       // بند 494 (2026-12-17): مفيش «تم التحميل» من غير سعر عميل محسوب — حاجز عند المصدر
       if (to === 'تم التحميل' && K.clientTotal(cur) == null) { const e = bad('سعر العميل مش محسوب على الرحلة دي. مش هينفع تتسجل «تم التحميل» قبل ما التسعير يتحدد. كلّم التسعير أو غرفة التشغيل.'); e.extra = { need_client_price: true, code: cur.code, stage: 'تم التحميل' }; throw e; }
       // 2026-12-19 (مراجعة أمنية — بند ٩): المسار القديم كان بيسجل «تم التسليم» بلا إثبات — نفس بوابة المراحل.

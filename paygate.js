@@ -77,47 +77,6 @@ function requiredDeposit(comp, opCode) {
   return r2(num(o.client_price) * PS.pcts()[0] / 100);
 }
 
-// فحص بوابة التحرك — قراءة بس، مفيش كتابة. الوضع من move_pay_gate_mode (مش وضع بوابة التحميل)
-function checkMove(opCode, comp) {
-  const o = comp.maps.ops.get(opCode);
-  const m = moveMode();
-  if (!o) return { ok: true, why: 'NO_OP', mode: m };
-  if (String(o.status || '') === 'ملغاة') return { ok: true, why: 'CANCELED', mode: m };
-  if (m === 'off') return { ok: true, why: 'OFF', mode: m };
-  const base = num(o.client_price);
-  if (!(base > 0)) return { ok: true, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur) };
-  const paid = paidFor(comp, opCode);
-  const req = requiredDeposit(comp, opCode);
-  const missing = r2(Math.max(0, req - paid.collected));
-  return { ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur), required: req, collected: paid.collected, missing, own: paid.own, offer_share: paid.share, base, deposit_pct: PS.pcts()[0] };
-}
-
-// الحارس اللي بيتنادى من مسارات تسجيل المرحلة (٥). بيرمي 400 في وضع block — ومبيخصمش ومبيدفعش حاجة.
-function guardMove(opCode, u, input, comp) {
-  const m = moveMode();
-  if (m === 'off') return { ok: true, why: 'OFF', mode: m };
-  if (!comp) { try { comp = K.computeAll(); } catch (e) { return { ok: true, why: 'COMPUTE_FAILED', mode: m, error: e && e.message }; } }
-  const r = checkMove(opCode, comp);
-  if (r.ok) return r;
-  const who = (u && (u.name || u.username)) || 'system';
-  const why = String((input && (input.pay_gate_override || input.move_override)) || '').trim().slice(0, 300);
-  let boss = false;
-  try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
-  if (boss && why.length >= 5) {
-    try { D.audit(who, 'move_pay_gate_override', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, reason: why, deposit_pct: r.deposit_pct }); } catch (e) {}
-    return Object.assign({ override: true }, r);
-  }
-  if (m === 'warn') {
-    try { D.audit(who, 'move_pay_gate_warn', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, role: (u && u.role) || null, deposit_pct: r.deposit_pct }); } catch (e) {}
-    return Object.assign({ warn: true }, r);
-  }
-  const e = new Error('مفيش تحرك للتحميل قبل ديبوزيت الحجز: العربون (' + r.deposit_pct + '%) = ' +
-    r.required.toLocaleString('en-US') + ' ' + r.cur + '، والمتحصل المعتمد على النقلة ' + r.collected.toLocaleString('en-US') +
-    ' ' + r.cur + ' — ناقص ' + r.missing.toLocaleString('en-US') + ' ' + r.cur + '. ' +
-    'سجّل التحصيل من شاشة الحسابات، أو استثناء بسبب مكتوب من مسؤول مالي.');
-  e.status = 400; e.code = 'MOVE_PAY_GATE';
-  throw e;
-}
 
 // فحص من غير أي كتابة. why موجود = الحالة مش قابلة للحساب (مش خطأ في النقلة)
 function check(opCode, comp) {
@@ -171,12 +130,70 @@ function guard(opCode, u, input, comp) {
 }
 
 // ---- بوابة التحرك من غير ديبوزيت (UJ-DEP-26) ----
-// 2026-12-22: كان فيه نسخة تانية من checkMove/guardMove تحت في نفس الملف، وبتغطي على اللي فوق
-// (function declarations بتترفع، فالأخيرة بتكسب). النسخة اللي كانت شغالة بتقرا **وضع بوابة التحميل**
-// (mode) بدل وضع بوابة التحرك (moveMode) — يعني إعداد move_pay_gate_mode مكانش بيعمل حاجة،
-// وبوابة الديبوزيت كانت بتشتغل بصلاحية بوابة تانية. اتشالت النسخة المكررة وبقى فيه تعريف واحد لكل دالة.
-const requiredMove = requiredDeposit;   // اسم قديم متصدَّر للتوافق — نفس الحساب: العربون بس
+// المطلوب قبل التحرك هو نصيب العربون وحده من جدول السداد (paysched[0])، مش نصيب الوصول كمان.
+// نفس الوضع والاستثناء بتاع بوابة التحميل: warn بيسجل، block بيمنع، off بيسيبها.
+function requiredMove(comp, opCode) {
+  const o = comp.maps.ops.get(opCode);
+  if (!o) return 0;
+  const p = PS.pcts();
+  return r2(num(o.client_price) * p[0] / 100);
+}
 
+function checkMove(opCode, comp) {
+  // UJ-MOVE-GATE-ONE: نسخة واحدة بس من الدالة. كانت مكررة مرتين — التانية بتقرا mode() (بوابة التحميل)
+  // بدل moveMode() (بوابة التحرك)، فمفتاح move_pay_gate_mode ماكانش بيعمل حاجة.
+  const m = moveMode();
+  if (m === 'off') return { ok: true, why: 'OFF', mode: m };
+  if (!comp) { try { comp = K.computeAll(); } catch (e) { return { ok: false, why: 'COMPUTE_FAILED', mode: m, error: (e && e.message) || null }; } }
+  const o = comp && comp.maps && comp.maps.ops ? comp.maps.ops.get(opCode) : null;
+  // UJ-MOVE-FAILCLOSED: كل «مش عارف» = مقفول (قرار محمد 2026-12-22: الحارس يفضل مقفول عند العطل)
+  if (!o) return { ok: false, why: 'NO_OP', mode: m };
+  if (String(o.status || '') === 'ملغاة') return { ok: false, why: 'CANCELED', mode: m };
+  // UJ-MOVE-CLIENT-TYPE: قاعدة العربون على العميل الفرد بس — شركة/مقاول/مكتب/فاضي معفيين (قرار محمد 2026-12-22)
+  const cls = String(o.c_class || '').trim();
+  if (cls !== 'فرد') return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls || null };
+  const base = num(o.client_price);
+  if (!(base > 0)) return { ok: true, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], client_class: cls };
+  const paid = paidFor(comp, opCode);
+  const req = requiredMove(comp, opCode);
+  const missing = r2(Math.max(0, req - paid.collected));
+  return {
+    ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], client_class: cls,
+    required: req, collected: paid.collected, missing, base,
+  };
+}
+// حارس مرحلة «تحرك للتحميل» (٥): بيرمي 400 في وضع block، وبيسجل في warn.
+// UJ-MOVE-GATE-ONE: نداء واحد مشترك — بيتنادى من مسار الإدارة (stages.js) ومن مسار السائق (driver.js).
+function guardMove(opCode, u, input, comp) {
+  const m = moveMode();
+  if (m === 'off') return { ok: true, why: 'OFF', mode: m };
+  const r = checkMove(opCode, comp);
+  if (r.ok) return r;
+  const who = (u && (u.name || u.username)) || 'system';
+  const why = String((input && (input.pay_gate_override || input.move_override)) || '').trim().slice(0, 300);
+  // التجاوز: مدير النظام بس (قرار محمد 2026-12-22) — مش أي مسؤول مالي
+  let admin = false;
+  try { admin = String((u && u.role) || '') === 'admin' && !!require('./scope').moneyBoss(u); } catch (e) { admin = false; }
+  if (admin && why.length >= 5) {
+    try { D.audit(who, 'move_pay_gate_override', 'operations', opCode, { required: r.required || 0, collected: r.collected || 0, missing: r.missing || 0, cur: r.cur || '', reason: why, pct: r.pct || null, why_code: r.why || null, at: new Date().toISOString() }); } catch (e) {}
+    return Object.assign({ override: true }, r);
+  }
+  if (m === 'warn') {
+    try { D.audit(who, 'move_pay_gate_warn', 'operations', opCode, { required: r.required || 0, collected: r.collected || 0, missing: r.missing || 0, cur: r.cur || '', role: (u && u.role) || null, why_code: r.why || null }); } catch (e) {}
+    return Object.assign({ warn: true }, r);
+  }
+  const fmt = (v) => Number(v || 0).toLocaleString('en-US');
+  let msg;
+  if (r.why === 'NO_OP') msg = 'مش قادر أقرا النقلة ' + opCode + ' — البوابة مقفولة لحد ما البيانات تتقرا صح.';
+  else if (r.why === 'CANCELED') msg = 'النقلة ' + opCode + ' ملغاة — مفيش تحرك عليها.';
+  else if (r.why === 'COMPUTE_FAILED') msg = 'حساب النقلة وقع — بوابة التحرك مقفولة لحد ما الحساب يرجع (مش بنفتح على العميان).';
+  else msg = 'مفيش تحرك قبل الديبوزيت: العربون (' + r.pct + '%) = ' + fmt(r.required) + ' ' + r.cur +
+    '، والمتحصل المعتمد على النقلة ' + fmt(r.collected) + ' ' + r.cur + ' — ناقص ' + fmt(r.missing) + ' ' + r.cur + '. ' +
+    'سجّل التحصيل من شاشة الحسابات، أو استثناء بسبب مكتوب من مدير النظام.';
+  const e = new Error(msg);
+  e.status = 400; e.code = 'MOVE_PAY_GATE'; e.gate = { why: r.why || null, required: r.required || 0, collected: r.collected || 0, missing: r.missing || 0, cur: r.cur || '' };
+  throw e;
+}
 // حالة البوابة للأسبوع التجريبي: الوضع + عدّاد التحذيرات والاستثناءات + آخر الصفوف
 function status() {
   const since = new Date(Date.now() - 7 * 24 * 3600e3).toISOString();

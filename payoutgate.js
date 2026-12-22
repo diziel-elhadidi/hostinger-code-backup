@@ -84,9 +84,11 @@ function check(opCode) {
   const m = mode();
   if (m === 'off') return { ok: true, why: 'OFF', mode: m };
   const p = payoutOf(opCode);
-  if (!p) return { ok: true, why: 'NO_OP', mode: m };
-  if (p.status === 'ملغاة') return { ok: true, why: 'CANCELED', mode: m };
-  if (!(p.amount > 0)) return { ok: true, why: 'NO_AMOUNT', mode: m, payout: 0, collected: 0, missing: 0, cur: p.cur };
+  // UJ-PAYOUT-FAILCLOSED (قرار محمد 2026-12-22): الحارس يفضل مقفول عند العطل.
+  // قبل كده كان بيرجع ok:true على NO_OP و NO_AMOUNT و CANCELED — يعني أي عطل في القراءة بيفتح الصرف.
+  if (!p) return { ok: false, why: 'NO_OP', mode: m, payout: 0, collected: 0, missing: 0, cur: '' };
+  if (p.status === 'ملغاة') return { ok: false, why: 'CANCELED', mode: m, payout: 0, collected: 0, missing: 0, cur: p.cur };
+  if (!(p.amount > 0)) return { ok: false, why: 'NO_AMOUNT', mode: m, payout: 0, collected: 0, missing: 0, cur: p.cur };
   const c = collectedFor(opCode);
   const missing = R2(Math.max(0, p.amount - c.collected));
   return { ok: missing <= 0.009, mode: m, cur: p.cur, payout: p.amount, collected: c.collected, missing, own: c.own, offer_share: c.share };
@@ -109,6 +111,9 @@ function enforce(opCode, u, input) {
     return Object.assign({}, r, { ok: true, warn: true });
   }
   const fmt = (v) => Number(v || 0).toLocaleString('en-US');
+  if (r.why === 'NO_OP') return Object.assign({}, r, { ok: false, message: 'بوابة الصرف مقفولة: مش قادر أقرا النقلة ' + opCode + '. اتأكد من البيانات أو خُد استثناء بسبب من مسؤول مالي.' });
+  if (r.why === 'CANCELED') return Object.assign({}, r, { ok: false, message: 'بوابة الصرف مقفولة: النقلة ' + opCode + ' ملغاة.' });
+  if (r.why === 'NO_AMOUNT') return Object.assign({}, r, { ok: false, message: 'بوابة الصرف مقفولة: مفيش مستحق مورد محسوب على النقلة ' + opCode + ' — مفيش مبلغ يتصرف.' });
   return Object.assign({}, r, {
     ok: false,
     message: 'صرف المورد ممنوع قبل التحصيل: المصروف ' + fmt(r.payout) + ' ' + r.cur + '، والمحصّل المعتمد على النقلة ' + fmt(r.collected) + ' ' + r.cur +
