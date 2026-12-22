@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91516,
+   "ui": 91524,
    "enum": 1
   },
   "counts": {
-   "total": 17082,
+   "total": 17090,
    "error": 2082,
-   "ui": 14887,
+   "ui": 14895,
    "enum": 113
   }
  },
@@ -85649,6 +85649,46 @@
   "ui.91515": {
    "ar": "ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط شحن مرخّص، وتتعاقد باسمها لحساب العميل بصفة وكيل بالعمولة للنقل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.app/terms.",
    "en": "Diziel, the Spider Web for Land Transport company, is a licensed freight broker that contracts in its own name on behalf of the client as a commission agent for transport. Diziel is not a carrier and does not own the transport unit; transport is carried out by the operating party named in the waybill, which is responsible for the cargo from receipt to delivery. Full terms at diziel.app/terms.",
+   "src": "ui"
+  },
+  "ui.91516": {
+   "ar": "الظهر",
+   "en": "Dhuhr",
+   "src": "ui"
+  },
+  "ui.91517": {
+   "ar": "الفجر",
+   "en": "Fajr",
+   "src": "ui"
+  },
+  "ui.91518": {
+   "ar": "العصر",
+   "en": "Asr",
+   "src": "ui"
+  },
+  "ui.91519": {
+   "ar": "العشاء",
+   "en": "Isha",
+   "src": "ui"
+  },
+  "ui.91520": {
+   "ar": "بعد {} س {} د",
+   "en": "in {0}h {1}m",
+   "src": "ui"
+  },
+  "ui.91521": {
+   "ar": "بعد {} د {} ث",
+   "en": "in {0}m {1}s",
+   "src": "ui"
+  },
+  "ui.91522": {
+   "ar": "بعد {} ث",
+   "en": "in {0}s",
+   "src": "ui"
+  },
+  "ui.91523": {
+   "ar": "مواقيت الصلاة",
+   "en": "Prayer times",
    "src": "ui"
   }
  }

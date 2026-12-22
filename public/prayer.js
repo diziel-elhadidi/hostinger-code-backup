@@ -200,12 +200,15 @@
     var ap = h < 12 ? 'ص' : 'م', h12 = h % 12; if (h12 === 0) h12 = 12;
     return h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + ap;
   }
+  // عرض مترجم: أسماء الصلوات والعدّاد بيمرّوا على قاموس الترجمة (٢٢ ديسمبر ٢٠٢٦).
+  // الاسم العربي بيفضل هو القيمة الداخلية — الترجمة للعرض بس.
+  function trS(s) { try { return (typeof window.tr === 'function') ? window.tr(String(s)) : String(s); } catch (e) { return String(s); } }
   function fmtLeft(ms) {
     if (ms < 0) ms = 0;
     var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
-    if (h > 0) return h + ' س ' + m + ' د';
-    if (m > 0) return m + ' د ' + ss + ' ث';
-    return ss + ' ث';
+    if (h > 0) return trS(h + ' س ' + m + ' د');
+    if (m > 0) return trS(m + ' د ' + ss + ' ث');
+    return trS(ss + ' ث');
   }
 
   // ---------- الستايل ----------
@@ -298,8 +301,8 @@
         if (nm) nm.style.display = 'none';
         if (tm) tm.style.display = 'none';
       } else {
-        if (nm) { nm.style.display = ''; nm.textContent = nx ? nx.name : 'مواقيت الصلاة'; }
-        if (tm) { tm.style.display = ''; tm.textContent = nx ? 'بعد ' + fmtLeft(nx.date.getTime() - Date.now()) : ''; }   // 2026-12-17: «بعد» عشان الشارة ما تتقراش زي وقت صلاة
+        if (nm) { nm.style.display = ''; nm.textContent = nx ? trS(nx.name) : trS('مواقيت الصلاة'); }
+        if (tm) { tm.style.display = ''; tm.textContent = nx ? trS('بعد ' + fmtLeft(nx.date.getTime() - Date.now())) : ''; }   // 2026-12-17: «بعد» عشان الشارة ما تتقراش زي وقت صلاة
         var left = nx ? nx.date.getTime() - Date.now() : 1e9;
         chip.classList.toggle('soon', left < 30 * 60000);
       }
@@ -321,7 +324,7 @@
     var top = el('div', 'dzp-next');
     top.appendChild(el('div', 'nm', nx ? nx.name : '—'));
     top.appendChild(el('div', 'tm', nx ? fmtTime(nx.date) : ''));
-    top.appendChild(el('div', 'lf', nx ? 'بعد ' + fmtLeft(nx.date.getTime() - Date.now()) : ''));
+    top.appendChild(el('div', 'lf', nx ? trS('بعد ' + fmtLeft(nx.date.getTime() - Date.now())) : ''));
     b.appendChild(top);
 
     var g = el('div', 'dzp-grid');
