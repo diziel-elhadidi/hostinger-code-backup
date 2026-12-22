@@ -22,6 +22,27 @@ export GATE_SHA=$(git -C "$REPO" rev-parse HEAD)   # 2026-12-21: النسخة ب
 RUN="$TESTROOT/gate-$(date -u +%Y%m%dT%H%M%S)"
 mkdir -p "$RUN" || exit 2
 echo "بوابة الرفعة — كوميت $SHA — شجرة $REPO — $(date -u +%FT%TZ)"
+
+# 2026-12-22 (قاعدة محمد — بوابة): تيست وبرود لازم يكونوا نفس كوميت main بالظبط.
+#   ١. أي كوميت مش موجود على main → رفض.
+#   ٢. الكوميت اللي بيترفع لازم يساوي main بالظبط → رفض.
+MAINREPO="${MAINREPO:-/home/u203575446/work/src-publish}"
+if [ -d "$MAINREPO/.git" ]; then
+  MAIN_SHA=$(git -C "$MAINREPO" rev-parse main 2>/dev/null || true)
+  HEAD_SHA=$(git -C "$REPO" rev-parse HEAD 2>/dev/null || true)
+  if [ -z "$MAIN_SHA" ] || [ -z "$HEAD_SHA" ]; then
+    echo "FAIL قاعدة الفروع: مش قادر أقرا main أو كوميت الشجرة"; exit 1
+  fi
+  if ! git -C "$MAINREPO" merge-base --is-ancestor "$HEAD_SHA" main 2>/dev/null; then
+    echo "FAIL قاعدة الفروع: الكوميت $HEAD_SHA مش موجود على main — ممنوع النشر"; exit 1
+  fi
+  if [ "$HEAD_SHA" != "$MAIN_SHA" ]; then
+    echo "FAIL قاعدة الفروع: الشجرة على $HEAD_SHA وmain على $MAIN_SHA — لازم يتطابقوا"; exit 1
+  fi
+  echo "قاعدة الفروع: الشجرة = main = $MAIN_SHA"
+else
+  echo "FAIL قاعدة الفروع: مفيش ريبو main على $MAINREPO"; exit 1
+fi
 echo "نسخة الفحص: $RUN"
 rsync -a --exclude node_modules --exclude .git --exclude 'ops-data' "$REPO/" "$RUN/" || { echo "FAIL نسخ الكود"; exit 2; }
 [ -d "$REPO/node_modules" ] && ln -sfn "$REPO/node_modules" "$RUN/node_modules"
