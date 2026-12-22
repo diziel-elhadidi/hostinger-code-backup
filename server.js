@@ -4623,6 +4623,8 @@ async function handle(req, res) {
       const _u = (() => { try { return getUser(req); } catch (e1) { return null; } })();
       fs2.appendFileSync(f, JSON.stringify({ ref: _ref, at: new Date().toISOString(), method: req.method, url: req.url, user: (_u && _u.username) || null, role: (_u && _u.role) || null, msg: err && err.message, stack: String((err && err.stack) || '').split('\n').slice(0, 8) }) + '\n');
     } catch (e3) { }
+    // TG-03: عدّاد 5xx — تنبيه على غرفة التحكم لو الأخطاء اتكررت في نافذة قصيرة (monitor/errors.js)
+    try { require('./monitor/errors').record({ status: 500, url: req.url, ref: _ref, msg: (err && err.message) || '' }).catch(() => {}); } catch (e5) { }
     send(res, 500, { error: 'خطأ داخلي. المرجع: ' + _ref, error_en: 'Internal error. Reference: ' + _ref, ref: _ref });
   }
 }
