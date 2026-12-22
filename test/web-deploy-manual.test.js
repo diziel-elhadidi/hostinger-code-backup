@@ -63,6 +63,28 @@ function bash(script) {
   ok('التحقق بيفحص .deployed-commit كمان', /VERIFY_FAIL deployed_commit/.test(src), null);
 })();
 
+// ---------- ٤) ops/deployed-sha.sh: نفس العقد (افتراضي release + الملفين) ----------
+(function deployedShaScript() {
+  const sh = fs.readFileSync(path.join(ROOT, 'ops', 'deployed-sha.sh'), 'utf8');
+  const line = (sh.match(/^REF="\$\{[^}]*:-([^}"]*)\}"/m) || [])[0];
+  ok('deployed-sha.sh فيه سطر REF=', !!line, line);
+  if (line) {
+    const r = bash(line + '; printf %s "$REF"');
+    ok('deployed-sha: الافتراضي origin/release', r.stdout === 'origin/release', r.stdout);
+  }
+  ok('deployed-sha: مفيش افتراضي colloquial-v3', !/:-origin\/colloquial-v3/.test(sh), null);
+  const m = sh.match(/(^mark_both\(\) \{[\s\S]*?\n\})/m);
+  ok('deployed-sha: فيه mark_both() بتكتب الملفين', !!m, m ? 'موجودة' : 'مفيش');
+  if (m) {
+    const tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), 'dzmark2-'));
+    const r = bash(m[1] + '\nmark_both "deadbeef" "' + tmp2 + '"\n');
+    const a = (() => { try { return fs.readFileSync(path.join(tmp2, '.deployed_sha'), 'utf8').trim(); } catch (e) { return null; } })();
+    const c = (() => { try { return fs.readFileSync(path.join(tmp2, '.deployed-commit'), 'utf8').trim(); } catch (e) { return null; } })();
+    ok('deployed-sha: mark_both كتب .deployed_sha و.deployed-commit', r.status === 0 && a === 'deadbeef' && c === 'deadbeef', { status: r.status, sha: a, commit: c });
+    fs.rmSync(tmp2, { recursive: true, force: true });
+  }
+})();
+
 if (fails.length) { console.error('✗ ' + fails.length + ' فشل\n' + fails.map((f) => '  ✗ ' + f).join('\n')); process.exit(1); }
 console.log('✓ ' + pass + ' فحص ناجح — WEB-DEPLOY-MANUAL');
 process.exit(0);
