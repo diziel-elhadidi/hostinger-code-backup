@@ -2183,7 +2183,10 @@ async function route(ctx) {
         // crtypes-consume: العميل على client_report_types، المورد على incident_types
         const _LS = D.getSettings().lists || {}; const types = _LS[kind === 'client' ? 'client_report_types' : 'incident_types'] || _LS.incident_types || []; const type = types.includes(String(b.type || '')) ? String(b.type) : (types.includes('أخرى') ? 'أخرى' : String(b.type || 'أخرى').slice(0, 40));
         const details = String(b.details || '').trim().slice(0, 1500); if (details.length < 5) throw bad('اكتب تفاصيل المشكلة');
-        let op = null; if (b.shipment) { const o = mineOps(c, party.code, kind).find(r => r.code === String(b.shipment)); if (!o) throw nf('الرحلة غير موجودة'); op = o.code; }
+        // REPORT-OWN-TRIP (٢٢ ديسمبر ٢٠٢٦، أمر main): البلاغ على النقلة مسموح لصاحبها حتى لو لسه
+        //   «بانتظار الموافقة» — الاعتماد داخلي وشغلنا، والعميل لازم يقدر يبلّغ على نقلته.
+        const _minePlusOwn = mineOps(c, party.code, kind).concat((c.R.operations || []).filter(o => String(o.client || '') === String(party.code || '') && !mineOps(c, party.code, kind).some(x => x.code === o.code)));
+        let op = null; if (b.shipment) { const o = _minePlusOwn.find(r => r.code === String(b.shipment)); if (!o) throw nf('الرحلة غير موجودة'); op = o.code; }
         // WP-09 (UJ-DISP-05 / UJ-DISP-05-1): البلاغ مربوط بمرحلة محددة في سجل الرحلة — العميل يختار المرحلة اللي حصل فيها
         // المشكلة، والبلاغ بيتسجل عليها. مفيش بلاغ على مرحلة مش مسجلة، ومفيش بلاغ بمرحلة من غير رحلة.
         let opStage = null;
