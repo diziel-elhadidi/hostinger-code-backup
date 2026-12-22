@@ -49,7 +49,8 @@ function loginGuard(u, ctx, deps) {
 // «متحقق» = إيميل مؤكد أو موبايل مؤكد. غير كده: تحويل فلوس · صرف مورد · اعتماد/إقفال · تعديل مالي · صلاحيات.
 const VERIFY_SENSITIVE = [
   ['wallet', ['POST', 'PUT', 'DELETE']], ['payout', ['POST', 'PUT']], ['transfer', ['POST', 'PUT']],
-  ['settle', ['POST', 'PUT']], ['approve', ['POST', 'PUT']], ['close', ['POST', 'PUT']],
+  ['settle', ['POST', 'PUT']], ['unsettle', ['POST', 'PUT']],   // 2026-12-22: عكس التسوية نفس خطورتها
+  ['approve', ['POST', 'PUT']], ['reject', ['POST', 'PUT']], ['close', ['POST', 'PUT']],
   ['itperms', ['POST', 'PUT', 'DELETE']], ['users', ['POST', 'PUT', 'DELETE']], ['pricing', ['PUT']],
 ];
 const VERIFY_MSG = 'لازم تأكيد حسابك الأول (إيميل أو موبايل) قبل العملية دي. افتح «حسابي» واضغط «تأكيد الحساب».';
@@ -59,8 +60,12 @@ function isVerified(u) {
 }
 function verifyGate(u, p, method) {
   if (!u || isVerified(u)) return null;
-  const seg = String((p && p[0]) || ''), m = String(method || '').toUpperCase();
-  const hit = VERIFY_SENSITIVE.find((x) => x[0] === seg && x[1].includes(m));
+  // 2026-12-22 (UJ-AUTH-05): الحارس كان بيقارن p[0] بس، والعمليات الحساسة الحقيقية
+  // بتقع في آخر المسار (POST /api/operations/:code/settle · /api/ledger/:id/approve).
+  // فبقى يطابق أي مقطع في المسار، مش المقطع الأول لوحده.
+  const segs = (p || []).map((x) => String(x == null ? '' : x).toLowerCase());
+  const m = String(method || '').toUpperCase();
+  const hit = VERIFY_SENSITIVE.find((x) => x[1].includes(m) && (segs[0] === x[0] || segs.includes(x[0])));
   return hit ? { need_verify: true, msg: VERIFY_MSG } : null;
 }
 
