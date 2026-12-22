@@ -135,6 +135,7 @@ function weightBlock(op) {
   return { ok: true };
 }
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
+  if (await require('./stagetiming').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // GET /api/op-stages/:code/timing
   if (p[0] === 'driver' && p[1] === 'stage' && method === 'POST') {
     const dc = driverOf(u); if (!dc) throw forbid('هذه الصفحة لحسابات السائقين فقط');
     const b = await readBody(req, 4000); const st = +b.stage; if (!DRIVER_STAGES.includes(st)) throw bad('مرحلة غير صالحة');
@@ -146,11 +147,14 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (!has(o.code, NUM.ACCEPT)) rec(o.code, NUM.ACCEPT, { user: 'system', role: 'system', approx: 1, reason: 'مكمّلة تلقائياً' });
     ensureAssigned(o.code);
     if (has(o.code, st)) return send(res, 200, { ok: true, dup: true, stages: view(o.code) }), true;
-    if (!has(o.code, PREV[st])) throw bad(`لازم تسجّل «${NAMES[PREV[st]]}» الأول.`);
+    // بوابة الترتيب والإثبات (stageguard) — نفس المصدر لمسار السواق ومسار المكتب
+    { const _g = require('./stageguard').check(o.code, st, { mode: 'driver' }); if (!_g.ok) { const _e = bad(_g.why); _e.extra = Object.assign({ code: o.code }, _g.extra || {}); throw _e; } }
     // WP-13: التحرك للتسليم (١٠) يمر ببوابة العهدة — خمسة شروط من مصدر واحد مع مسار السائق
     if (st === NUM.MOVE_UNLOAD) { const _g = require('./custodyflow').gate(o.code); if (!_g.ok) { const _e = bad('مش هيتحرك من التحميل قبل شروط بوابة العهدة: ' + _g.blocked.join(' · ')); _e.extra = { custody_gate: _g, code: o.code }; throw _e; } }
+
     // قرار محمد 2026-12-15: لا تحميل من غير توقيع السائق على إقرار التضامن (البوابة بإعداد bol_driver_joint_sig_gate)
     if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); } if (st === NUM.MOVE_LOAD) { try { require('./paygate').guardMove(o.code, u, b); } catch (e) { if (e && e.code === 'MOVE_PAY_GATE') throw bad(e.message); throw e; } }   // UJ-DEP-26: مفيش تحرك قبل الديبوزيت (بتمنع وبس — صفر خصم) if (st === 8) { try { require('./paygate').guard(o.code, u, b); } catch (e) { if (e && e.code === 'PAY_GATE') throw bad(e.message); throw e; } }   // بوابة التحميل كانت مكتوبة ومش متوصلة — توصيلها (افتراضيها warn = تسجيل بلا منع)   // بند 494: حاجز سعر العميل
+
     if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }
     if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }
     const at = goodTime(b.event_at || new Date().toISOString(), false); if (!at) throw bad('وقت الحدث غير صالح أو أقدم من ساعة. حدّث الصفحة.');
@@ -181,7 +185,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   }
   if (p[0] === 'op-stages' && p[1] && method === 'GET') { const code = decodeURIComponent(p[1]); const o = D.db.prepare('SELECT code, driver, status FROM operations WHERE code=?' + D.noTest('operations')).get(code); if (!o) throw nf('الرحلة غير موجودة');
     if (!(u && (OFFICE.includes(u.role) || u.role === 'accountant' || (driverOf(u) && driverOf(u) === o.driver)))) throw forbid('غير مسموح');
-    return send(res, 200, { code, names: NAMES, names_i18n: Object.fromEntries(Object.entries(NAMES).map(([k, v]) => [k, require('./i18n').statePair(v)])), client_stages: CLIENT_STAGES, driver_stages: DRIVER_STAGES, current: stageNoOf(o), stages: view(code) }), true; }
+    return send(res, 200, { code, names: NAMES, names_i18n: Object.fromEntries(Object.entries(NAMES).map(([k, v]) => [k, require('./i18n').statePair(v)])), client_stages: CLIENT_STAGES, driver_stages: DRIVER_STAGES, current: stageNoOf(o), stages: view(code), timing: require('./stagetiming').timingsOf(code) }), true; }
   if (p[0] === 'op-stages' && p[1] === undefined && method === 'POST') {   // الأوبريشن/الأدمن: معاينة (٢) أو تسجيل/تصحيح بأثر رجعي بسبب مكتوب
     if (!(u && OFFICE.includes(u.role))) throw forbid('غير مسموح: لا تملك صلاحية تعديل هذه المرحلة.'); const b = await readBody(req, 4000); const st = +b.stage; if (!OFFICE_STAGES.includes(st)) throw bad('مرحلة غير صالحة');
     const o = D.db.prepare('SELECT code,status,has_custody FROM operations WHERE code=?' + D.noTest('operations')).get(String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
@@ -190,8 +194,10 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (st === NUM.MOVE_LOAD) require('./paygate').guardMove(o.code, u, b);
     const back = !!b.event_at; const why = String(b.reason || '').trim(); if (back && why.length < 3) throw bad('اكتب سبب التسجيل بأثر رجعي.');
     const at = b.event_at ? goodTime(b.event_at, true) : new Date().toISOString(); if (!at) throw bad('وقت الحدث غير صالح.');
-    if (st !== NUM.ASSIGN && st > 2 && !has(o.code, PREV[st])) throw bad(`لازم «${NAMES[PREV[st]]}» تتسجل الأول.`); if (has(o.code, st)) throw bad('هذه المرحلة مسجلة بالفعل.');
-    if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }    // UJ-DEP-26: مفيش تحرك قبل الديبوزيت (بتمنع وبس — صفر خصم) if (st === 8) { try { require('./paygate').guard(o.code, u, b); } catch (e) { if (e && e.code === 'PAY_GATE') throw bad(e.message); throw e; } }   // بوابة التحميل كانت مكتوبة ومش متوصلة — توصيلها (افتراضيها warn = تسجيل بلا منع)   // بند 494: حاجز سعر العميل
+    if (has(o.code, st)) throw bad('هذه المرحلة مسجلة بالفعل.');
+    { const _g = require('./stageguard').check(o.code, st, { mode: 'office' }); if (!_g.ok) throw bad(_g.why); }
+    if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }   // بند 494: حاجز سعر العميل + بوابة توقيع السواق
+
     if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }
     if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }
     const odo = (b.odo != null && isFinite(+b.odo) && +b.odo > 0) ? +b.odo : null;   // 2026-12-21: العدّاد من شاشة المكتب كمان (٧ بداية · ١٣ نهاية)
