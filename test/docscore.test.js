@@ -57,7 +57,7 @@ ok(audits.some((x) => x.a === 'doc_approved'), 'الاعتماد اتكتب في
 // مصدر حقل: تاريخ انتهاء ساري
 db.prepare('UPDATE trucks SET head_exp=? WHERE code=?').run(future, 'TR-1');
 c = DS.compute('trucks', 'TR-1');
-ok(c.items.find((i) => i.k === 'licence').state === 'ok', 'رخصة العربية بتتحسب من تاريخ الانتهاء المسجّل');
+ok(c.items.find((i) => i.k === 'truck_licence').state === 'ok', 'رخصة العربية بتتحسب من تاريخ الانتهاء المسجّل');
 eq(c.score, 55, '٣٠ + ٢٥ = ٥٥٪');
 
 // مستند اختياري بيزود النسبة
@@ -109,6 +109,14 @@ const cv = DS.clientView('PT-1');
 eq(cv.trucks.length, 1, 'العميل بيشوف عربية واحدة مسندة له');
 eq(cv.trucks[0].score, 75, 'العميل بيشوف نسبة التوثيق (٧٥٪)');
 ok(cv.trucks[0].missing && cv.trucks[0].missing.length >= 0, 'العميل بيشوف الناقص');
+// التطبيق بيترجم بنفسه: كود لكل ناقص جانب النص العربي، والملاحظة بكود ومعاملات
+ok(Array.isArray(cv.trucks[0].missing_codes), 'العميل بياخد missing_codes[] كمان');
+eq(cv.trucks[0].missing_codes.length, cv.trucks[0].missing.length, 'نفس عدد العناصر الناقصة — كود + نص لكل واحد');
+ok(cv.trucks[0].missing_codes.every((x) => /^[a-z_]+$/.test(x)), 'الأكواد لاتينية snake_case — جاهزة للترجمة');
+ok(cv.trucks[0].missing.every((x) => /[\u0600-\u06FF]/.test(x)), 'والنص العربي فاضل زي ما هو (توافق)');
+eq(cv.note_code, 'client_truck_score', 'الملاحظة ليها كود');
+ok(cv.note_params && typeof cv.note_params === 'object', 'والملاحظة ليها معاملات');
+ok(typeof cv.note === 'string' && cv.note.length > 0, 'والنص العربي للملاحظة فاضل زي ما هو');
 
 // ---------- نسبة المشروع ----------
 const ps = DS.projectScore('PJ-1');

@@ -23,7 +23,7 @@ const DEFAULTS = {
   requirements: {
     trucks: [
       { k: 'insurance', ar: 'التأمين', en: 'Insurance', w: 30, req: true, any: [{ kind: 'التأمين' }, { field: 'insurance_exp', valid: 'future' }] },
-      { k: 'licence', ar: 'رخصة العربية', en: 'Truck licence', w: 25, req: true, any: [{ kind: 'رخصة عربية' }, { kind: 'رخصة العربية' }, { field: 'head_exp', valid: 'future' }] },
+      { k: 'truck_licence', ar: 'رخصة العربية', en: 'Truck licence', w: 25, req: true, any: [{ kind: 'رخصة عربية' }, { kind: 'رخصة العربية' }, { field: 'head_exp', valid: 'future' }] },
       { k: 'ownership', ar: 'إثبات الملكية أو التوكيل', en: 'Ownership or power of attorney', w: 15, req: true, any: [{ kind: 'إثبات ملكية' }, { kind: 'توكيل' }] },
       { k: 'photos', ar: 'صور العربية', en: 'Truck photos', w: 10, req: true, any: [{ kind: 'صورة العربية — أمامي' }] },
       { k: 'gps', ar: 'جهاز التتبع', en: 'GPS device', w: 10, req: false, any: [{ field: 'gps_no', valid: 'filled' }] },
@@ -31,9 +31,9 @@ const DEFAULTS = {
     ],
     drivers: [
       { k: 'national_id', ar: 'الرقم القومي', en: 'National ID', w: 25, req: true, any: [{ field: 'national_id', valid: 'national_id' }, { kind: 'صورة الرقم القومي' }, { kind: 'بطاقة الرقم القومي' }] },
-      { k: 'licence', ar: 'رخصة القيادة', en: 'Driving licence', w: 25, req: true, any: [{ kind: 'رخصة قيادة' }, { kind: 'رخصة القيادة' }, { field: 'license_no', valid: 'filled' }] },
+      { k: 'driver_licence', ar: 'رخصة القيادة', en: 'Driving licence', w: 25, req: true, any: [{ kind: 'رخصة قيادة' }, { kind: 'رخصة القيادة' }, { field: 'license_no', valid: 'filled' }] },
       { k: 'face', ar: 'صورة الوش المعتمدة', en: 'Approved face photo', w: 20, req: true, any: [{ field: 'face_ref_approved', valid: 'filled' }] },
-      { k: 'licence_exp', ar: 'تاريخ انتهاء الرخصة', en: 'Licence expiry', w: 15, req: true, any: [{ field: 'license_exp', valid: 'future' }] },
+      { k: 'driver_licence_exp', ar: 'تاريخ انتهاء الرخصة', en: 'Licence expiry', w: 15, req: true, any: [{ field: 'license_exp', valid: 'future' }] },
       { k: 'criminal', ar: 'صحيفة الحالة الجنائية', en: 'Criminal record', w: 10, req: false, any: [{ kind: 'صحيفة الحالة الجنائية' }] },
       { k: 'medical', ar: 'الفحص الطبي', en: 'Medical check', w: 5, req: false, any: [{ kind: 'فحص طبي' }] }
     ],
@@ -269,8 +269,10 @@ function clientView(partyCode) {
   // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
   try { ops = d.db.prepare("SELECT o.* FROM operations o JOIN offers f ON f.code=o.offer WHERE f.client=? ORDER BY o.id DESC LIMIT 200").all(String(partyCode || '')); } catch (e) { ops = []; }
   const trucks = [...new Set(ops.map((o) => o.truck).filter(Boolean))];
-  const out = trucks.map((t) => { const c = compute('trucks', t); if (!c) return null; return { truck: t, name: c.name, score: c.score, missing: c.missing, ready: c.gate ? c.gate.ok : c.score >= (Number(cfg().gates.trucks.min) || 0) }; }).filter(Boolean);
-  return { at: new Date().toISOString(), trucks: out, trips: ops.length, note: 'نسبة التوثيق بتاعت العربية المسندة ليك — الناقص بيتظبط مع الشركة قبل التحميل.' };
+  // الناقص بيتبعت بالكود كمان (missing_codes) — التطبيق بيترجمه من قاموسه، والنص العربي فاضل زي ما هو للتوافق.
+  const out = trucks.map((t) => { const c = compute('trucks', t); if (!c) return null; return { truck: t, name: c.name, score: c.score, missing: c.missing, missing_codes: c.missing_codes, ready: c.gate ? c.gate.ok : c.score >= (Number(cfg().gates.trucks.min) || 0) }; }).filter(Boolean);
+  // الملاحظة: نص عربي للتوافق + كود ومعاملات للتطبيق (الواجهة الإنجليزية مش بتعرض نص عربي جاهز).
+  return { at: new Date().toISOString(), trucks: out, trips: ops.length, note: 'نسبة التوثيق بتاعت العربية المسندة ليك — الناقص بيتظبط مع الشركة قبل التحميل.', note_code: 'client_truck_score', note_params: { trucks: out.length, trips: ops.length } };
 }
 
 // ---------- الاعتماد قبل الاحتساب (UJ-SCORE-08) ----------
