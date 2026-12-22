@@ -73,5 +73,19 @@ ok(/const e = new Error\(errMsgOf\(j\) \|\|/.test(APP), 'apiRawCore بيبني �
 ok(/const showErr = \(t\) => \{ msg\.textContent = String\(t \|\| ''\); msg\.style\.display = 'block'; \};/.test(box), 'الشاشة بتحط النص زي ما هو في textContent (مفيش لف)');
 ok(/showErr\(MG \? MG\.errText\(e\) :/.test(box), 'واللي بيتعرض هو errText مش صياغة محلية');
 
+// ٧) الزرار هو اللي بيظهر — والشروط وراه (طلب محمد: «بند UJ-DEP-27 بيطلب زرار مش كل الشروط»)
+ok(/const rowsBox = h\('div', \{ style: '[^']*', hidden: true \}, rows\);/.test(box) && !/const rowsBox = h\('div', \{ style: '[^']*display:grid[^']*', hidden: true/.test(box), 'الشروط جوه حاوية مخفية افتراضيًا (من غير display:grid مع hidden)', (box.match(/const rowsBox[^\n]*/) || [''])[0].slice(0, 120));
+ok(/const lblShow = st\.blocked \? \('اعرض الشروط \(/.test(box), 'الزرار بيقول كام شرط ناقص');
+ok(/toggle\.textContent = rowsBox\.hidden \? lblShow : 'اخفِ الشروط'/.test(box), 'الزرار بيفتح ويقفل');
+ok(/\{ class: 'dz-acts', style: 'margin-top:8px' \}, moveBtn, ovBtn, toggle/.test(box), 'زرار التحرك والاستثناء و«اعرض الشروط» في صف واحد');
+ok(box.indexOf('rowsBox,') > box.indexOf("class: 'dz-acts'"), 'الشروط بعد الأزرار مش قبلها');
+
+// ٨) شريط «البوابة متوقفة» لازم يقول إن مفيش شرط ديبوزيت أصلاً — مش عنوان فاضي (طلب محمد)
+const mgui = fs.readFileSync(path.join(__dirname, '..', 'public', 'movegate-ui.js'), 'utf8');
+ok(/مفيش شرط ديبوزيت/.test(mgui), 'نص البوابة المتوقفة بيوضّح إن مفيش شرط ديبوزيت');
+const en = fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n-en.js'), 'utf8');
+ok(/مفيش شرط ديبوزيت على النقلة دي/.test(en), 'النص الجديد مترجم في i18n-en.js');
+ok(!/البوابة سارية من/.test(box) && /عشان كده تنبيه مش منع/.test(box), 'سبب التنبيه مكتوب بجملة مفهومة للموظف (مش «البوابة سارية» الجافة)');
+
 console.log('\nuj-dep-27-ui: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
