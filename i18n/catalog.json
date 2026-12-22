@@ -4,7 +4,7 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 94080,
+   "ui": 94177,
    "enum": 1
   },
   "counts": {
@@ -98515,6 +98515,491 @@
   "ui.94079": {
    "ar": "آخر خطوة اتعملت",
    "en": "The last step taken",
+   "src": "ui"
+  },
+  "ui.94080": {
+   "ar": "وقت آخر إجراء",
+   "en": "The time of the last action",
+   "src": "ui"
+  },
+  "ui.94081": {
+   "ar": "الخطوة الجاية",
+   "en": "The next step",
+   "src": "ui"
+  },
+  "ui.94082": {
+   "ar": "الذي بعده",
+   "en": "The one after it",
+   "src": "ui"
+  },
+  "ui.94083": {
+   "ar": "الإثبات / المرجع",
+   "en": "The evidence / reference",
+   "src": "ui"
+  },
+  "ui.94084": {
+   "ar": "رقم قضية، رقم بلاغ، إيميل، لينك…",
+   "en": "A case number, a report number, an email, a link…",
+   "src": "ui"
+  },
+  "ui.94085": {
+   "ar": "بحث في البند أو الجهة أو الإثبات",
+   "en": "Search the item, the entity or the evidence",
+   "src": "ui"
+  },
+  "ui.94086": {
+   "ar": "فات ميعاده",
+   "en": "Past its deadline",
+   "src": "ui"
+  },
+  "ui.94087": {
+   "ar": "كل الجهات",
+   "en": "All entities",
+   "src": "ui"
+  },
+  "ui.94088": {
+   "ar": "أضيفت",
+   "en": "Added",
+   "src": "ui"
+  },
+  "ui.94089": {
+   "ar": "كل ما ينتظر ردًا أو إجراءً — دون أن تتذكر",
+   "en": "Everything waiting for a reply or an action — without having to remember it",
+   "src": "ui"
+  },
+  "ui.94090": {
+   "ar": "+ متابعة جديدة",
+   "en": "+ New follow-up",
+   "src": "ui"
+  },
+  "ui.94091": {
+   "ar": "مباشر <span style=\"width:7px;height:7px;border-radius:50%;background:",
+   "en": "Live <span style=\"width:7px;height:7px;border-radius:50%;background:",
+   "src": "ui"
+  },
+  "ui.94092": {
+   "ar": "الأقسام —",
+   "en": "The sections —",
+   "src": "ui"
+  },
+  "ui.94093": {
+   "ar": "الفترة السابقة:",
+   "en": "The previous period:",
+   "src": "ui"
+  },
+  "ui.94094": {
+   "ar": "مثال: مواد بناء",
+   "en": "e.g. building materials",
+   "src": "ui"
+  },
+  "ui.94095": {
+   "ar": "بنبعت الطلب…",
+   "en": "Sending the request…",
+   "src": "ui"
+  },
+  "ui.94096": {
+   "ar": "ابعت طلب الحجز",
+   "en": "Send the booking request",
+   "src": "ui"
+  },
+  "ui.94097": {
+   "ar": "ثبّت التطبيق على آيفون",
+   "en": "Install the app on iPhone",
+   "src": "ui"
+  },
+  "ui.94098": {
+   "ar": "من سفاري: زر المشاركة ← إضافة إلى الشاشة الرئيسية.",
+   "en": "From Safari: the share button ← add to home screen.",
+   "src": "ui"
+  },
+  "ui.94099": {
+   "ar": "وكلاء في التقرير",
+   "en": "Agents in the report",
+   "src": "ui"
+  },
+  "ui.94100": {
+   "ar": "وقود الشهر (جنيه)",
+   "en": "The month's fuel (EGP)",
+   "src": "ui"
+  },
+  "ui.94101": {
+   "ar": "لتر ·",
+   "en": "litres ·",
+   "src": "ui"
+  },
+  "ui.94102": {
+   "ar": "وقود لكل نقلة",
+   "en": "Fuel per trip",
+   "src": "ui"
+  },
+  "ui.94103": {
+   "ar": "وقود على عربيات بلا وكيل",
+   "en": "Fuel on trucks with no agent",
+   "src": "ui"
+  },
+  "ui.94104": {
+   "ar": "الوكيل والوقود —",
+   "en": "The agent and fuel —",
+   "src": "ui"
+  },
+  "ui.94105": {
+   "ar": "نسبة",
+   "en": "Ratio",
+   "src": "ui"
+  },
+  "ui.94106": {
+   "ar": "وقود (لتر)",
+   "en": "Fuel (litres)",
+   "src": "ui"
+  },
+  "ui.94107": {
+   "ar": "وقود (جنيه)",
+   "en": "Fuel (EGP)",
+   "src": "ui"
+  },
+  "ui.94108": {
+   "ar": "وقود/نقلة",
+   "en": "Fuel per trip",
+   "src": "ui"
+  },
+  "ui.94109": {
+   "ar": "نصيب من الوقود",
+   "en": "Share of fuel",
+   "src": "ui"
+  },
+  "ui.94110": {
+   "ar": "رصيد مستحق",
+   "en": "Due balance",
+   "src": "ui"
+  },
+  "ui.94111": {
+   "ar": "مفيش وكلاء مسجلين في التقرير.",
+   "en": "No agents are recorded in the report.",
+   "src": "ui"
+  },
+  "ui.94112": {
+   "ar": "النقلات والعمولة من نفس أرقام غرفة الوكلاء. الوقود من تعبئات الشهر على العربيات المرتبطة بالوكيل (ربط نشط). «وقود على عربيات بلا وكيل» إجمالي الشهر كله",
+   "en": "Trips and commission come from the same figures as the agent room. Fuel comes from the month's fill-ups on the trucks linked to the agent (an active link). «Fuel on",
+   "src": "ui"
+  },
+  "ui.94113": {
+   "ar": "جنيه، منه",
+   "en": "EGP, of which",
+   "src": "ui"
+  },
+  "ui.94114": {
+   "ar": "على عربيات مش مرتبطة بأي وكيل.",
+   "en": "on trucks not linked to any agent.",
+   "src": "ui"
+  },
+  "ui.94115": {
+   "ar": "الأهداف دي هي اللي بتحدد لون كل مؤشر على اللوحة (أخضر/أصفر/أحمر)، وبتستخدمها شاشة الطاقة الاستيعابية وشاشة خدمة العملاء كمان.",
+   "en": "These targets are what set the colour of each indicator on the dashboard (green/yellow/red), and they are used by the capacity screen and the service screen.",
+   "src": "ui"
+  },
+  "ui.94116": {
+   "ar": "أهلاً بيك في ديزل.\\nأنا المساعد الآلي لديزل، برد فورًا وبوصل سؤالك لفريق المبيعات. اسأل براحتك.\\nولو محتاج حد من الفريق، سيب رقمك وأقرب وقت يناسبك.",
+   "en": "Welcome to Diziel.\\nI am Diziel's automated assistant; I reply immediately and pass your question to the sales team. Ask freely.\\nAnd if you need someone from the team",
+   "src": "ui"
+  },
+  "ui.94117": {
+   "ar": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.9-.9L3 21l1.9-4.6A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z\"/></svg><span>كلّمنا</span><i class=\"dot\"></i>",
+   "en": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z\"/></svg>",
+   "src": "ui"
+  },
+  "ui.94118": {
+   "ar": "فريق ديزل",
+   "en": "The Diziel team",
+   "src": "ui"
+  },
+  "ui.94119": {
+   "ar": "المساعد الآلي · ديزل",
+   "en": "The automated assistant · Diziel",
+   "src": "ui"
+  },
+  "ui.94120": {
+   "ar": "قبل ما نكمّل",
+   "en": "Before we continue",
+   "src": "ui"
+  },
+  "ui.94121": {
+   "ar": "اكتب اسمك ورقمك، ونفس الموظف يتابع معاك بنفس المحادثة.",
+   "en": "Write your name and number, and the same employee follows up with you in the same conversation.",
+   "src": "ui"
+  },
+  "ui.94122": {
+   "ar": "ملاحظة التأكيد (اسم الجهة/المرجع)",
+   "en": "A confirmation note (the entity name / reference)",
+   "src": "ui"
+  },
+  "ui.94123": {
+   "ar": "اتأكدت الأرقام",
+   "en": "The figures were confirmed",
+   "src": "ui"
+  },
+  "ui.94124": {
+   "ar": "اتحفظت إعدادات التسعير",
+   "en": "The pricing settings were saved",
+   "src": "ui"
+  },
+  "ui.94125": {
+   "ar": "التسعير يتحسب برمجيًا: رسوم حكومية + هامش خدمة + مصاريف إنهاء. الوحدة مقفولة افتراضيًا لحد بدء التشغيل، وبتظهر للإدارة بس.",
+   "en": "The pricing is calculated in code: government fees + a service margin + completion expenses. The unit is off by default until go-live, and shows to adm",
+   "src": "ui"
+  },
+  "ui.94126": {
+   "ar": "هذه الأرقام مرجع مبدئي ومنشورة — وتحتاج تأكيدًا من الجهاز قبل التشغيل.",
+   "en": "These figures are an initial published reference — and need confirmation from the device before go-live.",
+   "src": "ui"
+  },
+  "ui.94127": {
+   "ar": "كلها قابلة للتعديل من الجدول تحت.",
+   "en": "All of them can be edited from the table below.",
+   "src": "ui"
+  },
+  "ui.94128": {
+   "ar": "أكدت الأرقام (الجهاز)",
+   "en": "I confirmed the figures (the device)",
+   "src": "ui"
+  },
+  "ui.94129": {
+   "ar": "مبلغ ثابت",
+   "en": "A fixed amount",
+   "src": "ui"
+  },
+  "ui.94130": {
+   "ar": "هامش الخدمة",
+   "en": "The service margin",
+   "src": "ui"
+  },
+  "ui.94131": {
+   "ar": "قيمته",
+   "en": "Its value",
+   "src": "ui"
+  },
+  "ui.94132": {
+   "ar": "مصاريف إنهاء",
+   "en": "Completion expenses",
+   "src": "ui"
+  },
+  "ui.94133": {
+   "ar": "الخدمة",
+   "en": "The service",
+   "src": "ui"
+  },
+  "ui.94134": {
+   "ar": "الرسم الحكومي",
+   "en": "The government fee",
+   "src": "ui"
+  },
+  "ui.94135": {
+   "ar": "سعر الباقة",
+   "en": "The package price",
+   "src": "ui"
+  },
+  "ui.94136": {
+   "ar": "إجمالي باقة مجمعة (كل الخدمات + مصاريف الإنهاء)",
+   "en": "A bundled package total (all services + completion expenses)",
+   "src": "ui"
+  },
+  "ui.94137": {
+   "ar": "خدمات:",
+   "en": "Services:",
+   "src": "ui"
+  },
+  "ui.94138": {
+   "ar": "+ إنهاء:",
+   "en": "+ Completion:",
+   "src": "ui"
+  },
+  "ui.94139": {
+   "ar": "إجابة",
+   "en": "An answer",
+   "src": "ui"
+  },
+  "ui.94140": {
+   "ar": "النص أو وصف الإجراء",
+   "en": "The text or a description of the action",
+   "src": "ui"
+  },
+  "ui.94141": {
+   "ar": "مرجع (رقم قرار DEC-xxx / رقم رسالة)",
+   "en": "A reference (a decision number DEC-xxx / a message number)",
+   "src": "ui"
+  },
+  "ui.94142": {
+   "ar": "سجل التواصل والأفعال",
+   "en": "The communication and actions log",
+   "src": "ui"
+  },
+  "ui.94143": {
+   "ar": "الرقم الذي سيأخذه القيد التالي",
+   "en": "The number the next entry will take",
+   "src": "ui"
+  },
+  "ui.94144": {
+   "ar": "كل رسالة أو إجراء بيتسجل برقم ثابت ACT-xxx ويرجع في نفس النداء، ويظهر في الجدول تحت وفي الداشبورد.",
+   "en": "Every message or action is recorded with a fixed number ACT-xxx and returned in the same call, and appears in the table below and on the dashboard.",
+   "src": "ui"
+  },
+  "ui.94145": {
+   "ar": "سجّل وطلّع الرقم",
+   "en": "Record it and issue the number",
+   "src": "ui"
+  },
+  "ui.94146": {
+   "ar": "الفاعل",
+   "en": "The actor",
+   "src": "ui"
+  },
+  "ui.94147": {
+   "ar": "المسودة اتنسخت",
+   "en": "The draft was copied",
+   "src": "ui"
+  },
+  "ui.94148": {
+   "ar": "النسخ مش متاح — حدد النص وانسخه",
+   "en": "Copy is not available — select the text and copy it",
+   "src": "ui"
+  },
+  "ui.94149": {
+   "ar": "وكلاء التشغيل",
+   "en": "Operations agents",
+   "src": "ui"
+  },
+  "ui.94150": {
+   "ar": "كل وكيل بيقرأ بيانات التشغيل ويطلّع اقتراح مكتوب بسببه. صفر إرسال تلقائي لأي حد، وصفر قرار مالي تلقائي: كل اعتماد بضغطة إنسان، وكل وكيل له مفتاح إيقاف.",
+   "en": "Each agent reads the operations data and produces a written suggestion with its reason. Zero automatic sending to anyone, and zero automatic financial decisions: every approval is",
+   "src": "ui"
+  },
+  "ui.94151": {
+   "ar": "الوكلاء بيترفعوا مقفولين. أول تشغيل بيبقى قرارك: اضغط شغّل الوكيل على اللي تحبه.",
+   "en": "Agents are deployed switched off. The first run is your decision: press run agent on the ones you want.",
+   "src": "ui"
+  },
+  "ui.94152": {
+   "ar": "الاقتراحات المفتوحة",
+   "en": "Open suggestions",
+   "src": "ui"
+  },
+  "ui.94153": {
+   "ar": "لسه مش مبني",
+   "en": "Not built yet",
+   "src": "ui"
+  },
+  "ui.94154": {
+   "ar": "شغل الآن",
+   "en": "Work now",
+   "src": "ui"
+  },
+  "ui.94155": {
+   "ar": "مفتوح:",
+   "en": "Open:",
+   "src": "ui"
+  },
+  "ui.94156": {
+   "ar": "مفيش اقتراحات مفتوحة دلوقتي. شغّل أي وكيل من فوق، أو استنى الدورة الجاية.",
+   "en": "No open suggestions right now. Run any agent above, or wait for the next cycle.",
+   "src": "ui"
+  },
+  "ui.94157": {
+   "ar": "افتح الطلب",
+   "en": "Open the request",
+   "src": "ui"
+  },
+  "ui.94158": {
+   "ar": "افتح حساب",
+   "en": "Open an account",
+   "src": "ui"
+  },
+  "ui.94159": {
+   "ar": "كم من التحميل",
+   "en": "How far from loading",
+   "src": "ui"
+  },
+  "ui.94160": {
+   "ar": "مسودة جاهزة — مفيش إرسال من النظام. راجعها وابعتـها بنفسك.",
+   "en": "A draft ready — nothing is sent from the system. Review it and send it yourself.",
+   "src": "ui"
+  },
+  "ui.94161": {
+   "ar": "انسخ المسودة",
+   "en": "Copy the draft",
+   "src": "ui"
+  },
+  "ui.94162": {
+   "ar": "واتساب العميل",
+   "en": "The client's WhatsApp",
+   "src": "ui"
+  },
+  "ui.94163": {
+   "ar": "اكتب سبب القبول تحت التكلفة (٥ حروف على الأقل)",
+   "en": "Write the reason for accepting below cost (at least 5 letters)",
+   "src": "ui"
+  },
+  "ui.94164": {
+   "ar": "تم القبول — بنفتح نموذج النقلة",
+   "en": "Accepted — opening the trip form",
+   "src": "ui"
+  },
+  "ui.94165": {
+   "ar": "طلبات الأوبريشن",
+   "en": "Operations requests",
+   "src": "ui"
+  },
+  "ui.94166": {
+   "ar": "الطلبات التي لا تزال مفتوحة. خذ الطلب لنفسك، ثم اقبله لتفتح النقلة، أو ارفضه بسبب.",
+   "en": "The requests still open. Take the request for yourself, then accept it to open the trip, or reject it with a reason.",
+   "src": "ui"
+  },
+  "ui.94167": {
+   "ar": "السعر أقل من التكلفة المتوقعة",
+   "en": "The price is below the expected cost",
+   "src": "ui"
+  },
+  "ui.94168": {
+   "ar": "مقابل تكلفة",
+   "en": "Against a cost of",
+   "src": "ui"
+  },
+  "ui.94169": {
+   "ar": "سبب القبول تحت التكلفة (إجباري، ٥ حروف على الأقل)",
+   "en": "The reason for accepting below cost (required, at least 5 letters)",
+   "src": "ui"
+  },
+  "ui.94170": {
+   "ar": "قبول وفتح النقلة",
+   "en": "Accept and open the trip",
+   "src": "ui"
+  },
+  "ui.94171": {
+   "ar": "سبب الرفض (بيتسجل ويظهر للسيلز):",
+   "en": "The reason for rejection (recorded and shown to sales):",
+   "src": "ui"
+  },
+  "ui.94172": {
+   "ar": "خده لنفسي",
+   "en": "Take it for myself",
+   "src": "ui"
+  },
+  "ui.94173": {
+   "ar": "ماسكه",
+   "en": "Taken by",
+   "src": "ui"
+  },
+  "ui.94174": {
+   "ar": "اتغيرت العربية من",
+   "en": "The truck was changed from",
+   "src": "ui"
+  },
+  "ui.94175": {
+   "ar": "اتلغت — رسوم",
+   "en": "Cancelled — fees",
+   "src": "ui"
+  },
+  "ui.94176": {
+   "ar": "تغيير العربية أو إلغاء النقلة",
+   "en": "Changing the truck or cancelling the trip",
    "src": "ui"
   }
  }
