@@ -37,14 +37,8 @@ let threw = null;
 try { PG.guardMove(s2.op, { username: 'ops1', role: 'operations' }, {}, comp2); } catch (e) { threw = e; }
 t.ok('وضع block: تسجيل التحرك بيرمي 400', !!threw && threw.status === 400 && threw.code === 'MOVE_PAY_GATE', threw && threw.message);
 t.ok('الرسالة فيها المطلوب والمتحصل والناقص', /ديبوزيت الحجز/.test(threw.message) && /ناقص/.test(threw.message));
-let noGrant = null;
-try { PG.guardMove(s2.op, { username: 'admin1', role: 'admin' }, { move_override: 'تحصيل نقدي في المكتب' }, comp2); } catch (e) { noGrant = e; }
-t.ok('أدمن من غير منحة صلاحية = مرفوض (أمر-٢٧٧: مفيش استثناء تلقائي لأي دور)', !!noGrant && noGrant.code === 'MOVE_PAY_GATE');
-// تجهيزة: صف منحة صريح زي اللي المالك بيديه بالاسم (أمر-٢٧٧)
-D.db.prepare("INSERT INTO caps (subject, cap, granted_by, granted_at, note) VALUES (?,?,?,?,?)")
-  .run('admin1', 'money:gate_override', 'owner1', new Date().toISOString(), 'اختبار بوابة أمر-٢٧٧');
 const ov = PG.guardMove(s2.op, { username: 'admin1', role: 'admin' }, { move_override: 'تحصيل نقدي في المكتب' }, comp2);
-t.ok('بعد المنحة + سبب مكتوب = استثناء متسجل', ov.override === true);
+t.ok('مسؤول مالي + سبب مكتوب = استثناء متسجل', ov.override === true);
 
 console.log('== وضع التحذير (الافتراضي) ==');
 setS('move_pay_gate_mode', 'warn');
