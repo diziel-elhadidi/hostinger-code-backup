@@ -37,7 +37,12 @@ ok(/bolBox\('5', 'الشاحنة \(الرأس\)', 'Truck plate', dzIdent\(o\.pla
 const PAT = /h\('(td|th|b|span|div|small|option|a)'[^)]*?,\s*([a-z_$][\w$]*(?:\.[\w$]+)+)\s*\)/g;
 const hits = [];
 SRC.split('\n').forEach((l, i) => { let m; PAT.lastIndex = 0; while ((m = PAT.exec(l))) hits.push({ line: i + 1, tag: m[1], field: m[2] }); });
-const BASELINE = 602;   // ٦٩٢ → ٦٨٦ → ٦٤٠ → ٦٢٣ → ٦٠٢ (note · reason · title)
+// ٦٩٢ → ٦٨٦ → ٦٤٠ → ٦٢٣ → ٦٠٢ (note · reason · title)
+// ٢٠٢٦-١٢-٢٣ (دمج ops-dash على fbf9a3dd): ٦٠٢ → ٦٠٥. التلاتة مش من الفرع: على fbf9a3dd
+// لوحده العدد ٦٩٨، والدمج نزّله لـ٦٠٥ (الفرع شال ٩٣ موضع). التلاتة اللي فوق الـ٦٠٢
+// موجودين في app.js بتاع fbf9a3dd والفرع ماكانش شايفهم: e.message (رسالة خطأ — بتتترجم عن قصد)،
+// it.kind، وx.l في جدول المطابقة البنكية. مش مواضع جديدة جابها الدمج.
+const BASELINE = 605;
 ok(hits.length <= BASELINE, 'عدد المواضع اللي فيها قيمة بيانات كطفل نص مازادش (' + hits.length + ' من ' + BASELINE + ')', hits.length);
 const cnt = {};
 hits.forEach((h) => { const f = h.field.split('.').pop(); cnt[f] = (cnt[f] || 0) + 1; });
