@@ -17,7 +17,9 @@ const SEO = fs.readFileSync(path.join(ROOT, 'seo.js'), 'utf8');
 const APP = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const GROWTH = fs.readFileSync(path.join(ROOT, 'growth.js'), 'utf8');
 
-const titleLine = (SEO.match(/raw\.replace\(\/<title>[^\n]*/) || [''])[0];
+// 2026-12-23 (أمر-٢٥٢): العنوان بقى مش أول replace في السطر (قبله شيل الـcanonical)،
+// فالمطابقة القديمة كانت بترجع فاضي والتيست يفشل رغم إن النص صح. بنلاقي السطر اللي فيه الـtitle.
+const titleLine = (SEO.split('\n').find((l) => l.indexOf('.replace(/<title>') >= 0) || '');
 const footerLine = (APP.match(/lx-fabout[^\n]*/) || [''])[0];
 const growthLine = (GROWTH.split('\n').find((l) => l.indexOf('بسعر') >= 0) || '');
 
