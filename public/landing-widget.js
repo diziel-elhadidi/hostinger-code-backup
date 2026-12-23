@@ -89,6 +89,8 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     'font-size:13px;margin-bottom:7px;font-family:inherit;outline:none}',
     '.idc input:focus{border-color:#48AFC7}',
     '.idc .iderr{color:#FF9A8A;font-size:11.5px;margin:-3px 0 7px;line-height:1.5}',
+    '.idc .idpv{font-size:11px;color:#8E97A3;margin:8px 0 0;line-height:1.5}',
+    '.idc .idpv a{color:#48AFC7;text-decoration:underline}',
     '.idc input[aria-invalid="true"]{border-color:#FF9A8A}',
     '.idc button{width:100%;border:0;border-radius:10px;background:#48AFC7;color:#06171d;font-weight:700;font-size:13px;padding:10px;cursor:pointer;font-family:inherit}',
     /* ---------- الكتابة ---------- */
@@ -226,6 +228,12 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var eP = document.createElement('div'); eP.className = 'iderr'; eP.id = uid + '-phone-err'; eP.hidden = true; eP.setAttribute('role', 'alert');
     box.appendChild(eP); ph.setAttribute('aria-describedby', eP.id);
     var go = document.createElement('button'); go.type = 'button'; go.textContent = 'ابعت'; box.appendChild(go);
+    // UI-205 (قرار 2026-12-23): الفورم بيجمع اسم ورقم من غير أي إشارة لسياسة الخصوصية
+    var pv = document.createElement('p'); pv.className = 'idpv';
+    var pva = document.createElement('a'); pva.href = '/privacy'; pva.target = '_blank'; pva.rel = 'noopener'; pva.textContent = 'سياسة الخصوصية';
+    pv.appendChild(document.createTextNode('بإرسالك، أنت موافق على ')); pv.appendChild(pva);
+    pv.appendChild(document.createTextNode('. بياناتك بتستخدم للرد عليك بس.'));
+    box.appendChild(pv);
     function fieldErr(el, box2, msg) { box2.hidden = !msg; box2.textContent = msg || ''; el.setAttribute('aria-invalid', msg ? 'true' : 'false'); }
     n.addEventListener('input', function () { fieldErr(n, eN, ''); });
     ph.addEventListener('input', function () { fieldErr(ph, eP, ''); });
