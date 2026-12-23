@@ -79,9 +79,12 @@ fi
 echo
 if [ $FAILED -ne 0 ]; then
   echo "النتيجة: ممنوع النشر — فيه فشل. الكوميت $SHA ما اتنشرش."
+  bash "$(cd "$(dirname "$0")/.." && pwd)/ops/gate-proof.sh" write "$(git -C "$REPO" rev-parse HEAD)" fail "{\"run\":\"$RUN\",\"short\":\"$SHA\"}" >/dev/null 2>&1 || true
   exit 1
 fi
 echo "النتيجة: كل الفحوص عدّت — الكوميت $SHA جاهز للنشر."
+# 2026-12-23 (أمر main): إثبات مكتوب — ops/deploy-guarded.sh بيقراه ويتحقق إن الـsha هو نفسه اللي اتنشر
+bash "$(cd "$(dirname "$0")/.." && pwd)/ops/gate-proof.sh" write "$(git -C "$REPO" rev-parse HEAD)" pass "{\"run\":\"$RUN\",\"short\":\"$SHA\"}" >/dev/null 2>&1 || echo "WARN: فشل كتابة إثبات البوابة — النشر هيتقفل"
 if [ $DEPLOY -eq 1 ]; then
   PROD_SHA=$(git -C /home/u203575446/domains/dashboard.diziel.app/hbuilds/current/nodejs rev-parse --short HEAD)
   echo "بنشر فوق $PROD_SHA ..."
