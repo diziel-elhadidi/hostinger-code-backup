@@ -11,6 +11,20 @@ try { D.db.exec('ALTER TABLE client_contracts ADD COLUMN decided_at TEXT'); } ca
 const COLS = 'id,from_place,to_place,cargo,quantities,trucks_count,truck_type,notes,status,price,price_cur,price_note,price_by,price_at,valid_until,decided_at,created_at';
 const today = () => (K.todayISO ? K.todayISO() : require('./dzday').today());
 
+// CLIENT-DOCS-GATE — أمر-٢٥٣ (قرار محمد): أوراق العميل إجبارية قبل أي طلب نقل.
+// نفس نوع docs.js — نوع واحد بيغطي الفرد والشركة: 'بطاقة / سجل تجاري'.
+const CLIENT_DOC_KINDS = ['بطاقة / سجل تجاري', 'بطاقة الرقم القومي', 'السجل التجاري'];
+const CLIENT_DOC_MSG = 'قبل أي طلب نقل لازم تكون أوراقك مرفوعة على حسابك: بطاقة الرقم القومي للأفراد أو السجل التجاري للشركات. ارفعها من صفحة المستندات ثم أعد المحاولة.';
+function hasClientDoc(code) {
+  const ph = CLIENT_DOC_KINDS.map(() => '?').join(',');
+  const r = D.db.prepare(`SELECT id FROM attachments WHERE entity='parties' AND ref_code=? AND kind IN (${ph}) ORDER BY id DESC LIMIT 1`).get(String(code), ...CLIENT_DOC_KINDS);
+  return !!r;
+}
+function assertClientDocs(x, bad) {
+  if (!hasClientDoc(x.p.code)) throw bad(CLIENT_DOC_MSG);
+}
+
+
 function view(r) {
   const expired = !!(r.valid_until && String(r.valid_until) < today());
   return {
@@ -52,6 +66,7 @@ function serve(p, method, c) {
     if (row.valid_until && String(row.valid_until) < today()) throw bad('مدة صلاحية العرض خلصت. اطلب عرض جديد.');
     if (row.decided_at) throw bad('طلب العرض نُفّذ بالفعل');
     if (!x.perms.request) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
+    assertClientDocs(x, bad);   // CLIENT-DOCS-GATE: مفيش تحويل لعرض من غير أوراق
     const offer = D.insert('offers', {
       date: today(), client: code, from_place: row.from_place, to_place: row.to_place,
       cargo: row.cargo || null, truck_type: row.truck_type || null,
@@ -67,6 +82,7 @@ function serve(p, method, c) {
 
   if (method === 'POST' && !p[2]) {   // إنشاء طلب عرض جديد
     if (!x.perms.request) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
+    assertClientDocs(x, bad);   // CLIENT-DOCS-GATE: مفيش طلب عرض من غير أوراق
     const cl = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
     const from = cl(b.from_place, 120), to = cl(b.to_place, 120);
     if (!from || !to) throw bad('اكتب المسار: مكان التحميل ومكان التسليم');
