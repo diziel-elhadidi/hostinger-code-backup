@@ -1,0 +1,84 @@
+'use strict';
+// ٢٣ ديسمبر ٢٠٢٦ (أمر main): مراجعة مسار الفلوس — الـcatch اللي بياكل منع أو رقم، وفقد سطور الدفتر اليدوي.
+// كل فحص هنا بيفشل على الكود القديم وبينجح على الجديد.
+const fs = require('node:fs');
+const path = require('node:path');
+const DIR = require('./_drill').mk('moneycatches-');
+process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
+const H = require('./_evharness').boot('moneycatches');
+const D = H.D;
+let n = 0, bad = 0;
+const ok = (c, m, x) => { n++; if (!c) { bad++; console.log('✗ ' + m + (x !== undefined ? ' :: ' + x : '')); } else console.log('✓ ' + m); };
+const src = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+
+// ١) collect.js — الـcatch الفاضي اللي بياكل خريطة «المحصّل»
+const col = src('collect.js');
+ok(!/\} catch \(e\) \{ \}\s*\n\s*return m;/.test(col), '١) مفيش catch فاضي في opCollected (كان بيفضي خريطة المحصّل)');
+ok(/unavailable\('ledger\.collected'/.test(col), '٢) فشل قراءة الدفتر بيرمي عبر unavailable() — مش بيرجع صفر');
+
+// ٣) collect.js — فواتير النقلات: من stderr لـaction_log
+ok(/require\('\.\/actionlog'\)\.log\(\{ action: 'read_failed', entity: 'invoices'/.test(col), '٣) فشل قراءة فواتير النقلات بيتسجل في action_log');
+
+// ٤) journal.js — فلتر التيست مايتفكش لو وقع
+const jr = src('journal.js');
+ok(!/catch \(e\) \{ return ''; \}/.test(jr), '٤) مفيش `catch (e) { return \'\' }` في journal.js (كان بيفك فلتر التيست)');
+ok((jr.match(/CAST\(ifnull\(is_test,'0'\) AS INTEGER\)=0/g) || []).length >= 3, '٥) الفلتر الافتراضي متكرر في مسار الفشل', (jr.match(/CAST\(ifnull\(is_test,'0'\) AS INTEGER\)=0/g) || []).length);
+
+// ٦) سلوكي: لو hasTestCol وقع، الدفتر يفضل يستبعد صفوف التيست
+{
+  const J = require('../journal');
+  const before = J.build({}).length;
+  const orig = D.hasTestCol;
+  D.hasTestCol = () => { throw new Error('forced'); };
+  let after = null, threw = null;
+  try { after = J.build({}).length; } catch (e) { threw = e.message; }
+  D.hasTestCol = orig;
+  ok(threw === null && typeof after === 'number', '٦) الدفتر بيبني حتى لو فلتر التيست وقع', threw || after);
+  ok(threw === null && after === before, '٧) ونفس عدد القيود (الفلتر فضل مطبّق مش اتفك)', before + ' vs ' + after);
+}
+
+// ٨) سطور دفتر يدوي بلا أب: تبان في /api/health
+{
+  let seeded = 0;
+  try {
+    D.db.exec("CREATE TABLE IF NOT EXISTS gl_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, no TEXT, entry_date TEXT, memo TEXT, ref TEXT, source TEXT, status TEXT, period TEXT, currency TEXT, total REAL, created_by TEXT, created_at TEXT, is_test INTEGER)");
+    D.db.exec("CREATE TABLE IF NOT EXISTS gl_lines (id INTEGER PRIMARY KEY AUTOINCREMENT, entry_id INTEGER, seq INTEGER, account_code TEXT, party_code TEXT, op_code TEXT, debit REAL, credit REAL, note TEXT)");
+    D.db.prepare('INSERT INTO gl_lines(entry_id,seq,account_code,debit,credit) VALUES(?,?,?,?,?)').run(9001, 1, '1100', 1000, 0);
+    D.db.prepare('INSERT INTO gl_lines(entry_id,seq,account_code,debit,credit) VALUES(?,?,?,?,?)').run(9001, 2, '3000', 0, 1000);
+    seeded = 2;
+  } catch (e) { seeded = 0; }
+  ok(seeded === 2, '٨) قدرنا نزرع سطور يتيمة للفحص');
+  const health = require('../health');
+  let captured = null;
+  const ctx = { req: { method: 'GET' }, url: new URL('http://x/api/health?fresh=1'), res: {}, D: D, PUB: {}, appDir: path.resolve(__dirname, '..'),
+    send: (res, code, body) => { captured = body; return true; }, staffOf: () => true, adminOf: () => true };
+  try { health.serve(ctx); } catch (e) { captured = { error: e.message }; }
+  const g = captured && captured.gl_orphan_lines;
+  ok(g && g.count >= 2, '٩) /api/health فيه gl_orphan_lines.count', JSON.stringify(g));
+  ok(g && g.amount === 1000, '١٠) والمبلغ (جانب المدين) = ١٠٠٠', g && g.amount);
+  ok(captured && (captured.reasons || []).some((r) => /^gl_orphans:/.test(r)), '١١) سبب gl_orphans موجود', JSON.stringify(captured && captured.reasons));
+}
+
+// ١٢) gl.js — فقد صف audit لتعديل فلوس: كاتب ملف الطوارئ موجود ومكتوب فعلًا
+{
+  const AL = require('../actionlog');
+  ok(typeof AL.fallbackWrite === 'function', '١٢) actionlog.fallbackWrite متصدّر');
+  try { AL.fallbackWrite({ action: 'delete', entity: 'gl_entries', entity_id: 'gl:1' }, new Error('forced')); } catch (e) { }
+  let lines = 0;
+  try { lines = fs.readFileSync(path.join(DIR, 'audit-fallback.log'), 'utf8').split('\n').filter(Boolean).length; } catch (e) { lines = 0; }
+  ok(lines >= 1, '١٣) فشل كتابة audit لتعديل فلوس بيتكتب في audit-fallback.log', lines);
+  ok(/fallbackWrite/.test(src('gl.js')), '١٤) gl.js بينادي fallbackWrite في مسار الفشل');
+}
+
+// ١٥) ضابط موجب: الدفتر لسه متوازن بعد التغييرات
+{
+  const J = require('../journal');
+  const all = J.build({});
+  let d = 0, c = 0;
+  for (const e of all) for (const l of e.lines) { d += l.debit || 0; c += l.credit || 0; }
+  d = Math.round(d * 100) / 100; c = Math.round(c * 100) / 100;
+  ok(Math.abs(d - c) < 0.01, '١٥) الدفتر لسه متوازن (مدين = دائن)', d + ' / ' + c);
+}
+
+console.log('\nالنتيجة: ' + (n - bad) + ' ✓ / ' + bad + ' ✗');
+process.exit(bad ? 1 : 0);
