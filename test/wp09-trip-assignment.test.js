@@ -270,7 +270,9 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   const repAgent = comm ? { source: 'agentcomm', agent: comm.agent, pct: +comm.pct, base: +comm.base, amount: +comm.amount, currency: comm.currency }
     : (() => { const s = AG.stats(c3, ag); return { source: 'agent.js', pct: +ag.trip_pct, trips: s.trips.length, trip_earned: s.sum.trip_earned, value: s.sum.value }; })();
   const report = { at: new Date().toISOString(), pass: T.pass, fail: T.fail, op: opCode, offer: ofr, diversion_id: divId, agent: repAgent };
-  try { fs.writeFileSync(path.join(__dirname, '..', 'wp09-report.json'), JSON.stringify(report, null, 2)); } catch (e) {}
+  // 2026-12-23 (أمر-٢٥١): التقرير كان بيتكتب جوه الشجرة، فالبوابة تقول GATE_BLOCKED_DIRTY_RUN كل ران.
+  // بقى في مجلد مؤقت برّه الشجرة (DZ_WP09_OUT يقدر يحدد مسار تاني).
+  try { const _os = require('node:os'); fs.writeFileSync(process.env.DZ_WP09_OUT || path.join(_os.tmpdir(), 'wp09-report.json'), JSON.stringify(report, null, 2)); } catch (e) {}
   console.log('\nPASS: ' + T.pass + '  FAIL: ' + T.fail.length);
   if (T.fail.length) T.fail.forEach(f => console.log('  ✗ ' + f));
   process.exit(T.fail.length ? 1 : 0);
