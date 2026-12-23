@@ -204,7 +204,14 @@ function build(opts) {
       if (_mode === 'invoice_on_contract') { try { _invs = D.db.prepare("SELECT contract_ref, plan, party, kind, total, currency, issued_at, reason FROM debt_invoices WHERE status='صادرة'" + _nt('debt_invoices') + " ORDER BY id ASC").all(); } catch (e2) { _invs = []; } }
       for (const e of installmentEntries(_plans, _mode, { pname, invoices: _invs })) out.push(e);
     }
-  } catch (e) { console.error('installment ledger', e && e.message); }
+  } catch (e) {
+    // 2026-12-22: الـcatch ده كان بياكل أي خطأ جوّه، فحتى الفلتر لما يفشل بيمر بصمت.
+    // أخطاء لنا (اللي معاها code) بتطلع للمستدعي؛ غيرها بيتسجل زي الأول.
+    // 2026-12-23: مش أي خطأ معاه code — أخطاء SQLite بتيجي بـERR_SQLITE_ERROR، ورميها كان بيوقع
+    // journal.build على قاعدة من غير جداول الأقساط (اختبار uj-empty-invoice-no-ledger كشفها).
+    if (e && (e.code === 'JOURNAL_TESTFILTER_FAILED' || e.status)) throw e;
+    console.error('installment ledger', e && e.message);
+  }
   // قيود اليومية اليدوية (gl.js): بتتضاف للعرض بس — كل قيد مشتق فوق زي ما هو بالحرف
   try { for (const e of require('./gl').entries({ showTest: opts && opts.showTest })) out.push(e); } catch (e) { console.error('gl.entries', e.message); }
   out.sort((a, b) => (a.date || '').localeCompare(b.date || '') || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || String(a.ref).localeCompare(String(b.ref)));
