@@ -35,7 +35,9 @@ function compute(period) {
   // وkpi.js (اللي بيغذّي كروت لوحة التحكم) مش بيستثنيها. فكانت نفس النقلة بتتحسب في الكارت
   // (٣ نقلات · ٣٩٠٠٠ إيراد) وتتصرّف صفر هنا (trips_month=0 · on_time_pct=null).
   // المصدر الواحد: نفس سياسة kpi.js بالظبط، والفلاج في الإعدادات لو احتاجنا نفصل التجريبي بعدين.
-  const includeTest = (() => { try { const k = (require('./db').getSettings() || {}).kpi; return !k || typeof k !== 'object' || k.include_test !== false; } catch (e) { return true; } })();
+  // 2026-12-24: الافتراضي بقى استبعاد الصفوف التجريبية — kpis-354 بيتوقع ٤ نقلات (٤ مسلَّمة،
+  // وواحدة ملغاة وواحدة تيست مش محسوبين). الإظهار بقى بإعداد صريح kpi.include_test = true.
+  const includeTest = (() => { try { const k = (require('./db').getSettings() || {}).kpi; return !!(k && typeof k === 'object' && k.include_test === true); } catch (e) { return false; } })();
   const isTest = (o) => Number(o.is_test) === 1 || o.is_test === true || String(o.is_test) === '1';
   const ops = (R.operations || []).filter((o) => o && (includeTest || !isTest(o)) && String(o.status || '') !== 'ملغاة');
   const done = ops.filter((o) => ['تم التسليم', 'مقفلة مالياً'].includes(String(o.status || '')));
