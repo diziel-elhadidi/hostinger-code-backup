@@ -98,6 +98,19 @@ function dzLogFault(d) {
 }
 window.addEventListener('error', (e) => dzLogFault({ kind: 'js', action: String((e && e.message) || 'error').slice(0, 120), message: String((e && e.filename) || '') + ':' + String((e && e.lineno) || '') }));
 window.addEventListener('unhandledrejection', (e) => dzLogFault({ kind: 'promise', action: 'unhandled', message: String((e && e.reason && e.reason.message) || (e && e.reason) || '') }));
+// API-NO-TIMEOUT (٢٣ ديسمبر ٢٠٢٦): قبل كده fetch مكانش واخد signal أبدًا، فطلب السيرفر ما يردّش
+// عليه = الشاشة تستنى للأبد بلا رسالة وبلا إلغاء. على شبكة موبايل ده بيحصل كل يوم.
+// الافتراضي ١٥ ثانية. النداءات اللي بتحق تتجاوز ده (تقارير · تصدير · طباعة · PDF · بوليصة)
+// بتاخد ٦٠ ثانية — ممنوع سقف واحد يكسرهم. وo.timeout بيعدّي أي سقف صريحًا.
+const API_TIMEOUT_MS = 15000;
+const API_LONG_TIMEOUT_MS = 60000;
+const API_LONG_PATH = /(^|\/)(reports?|export|print|pdf|bulk|backup|snapshot|billing\/statement|quote\/pdf|sheet)/i;
+function apiTimeoutFor(path, o) {
+  const t = Number(o && o.timeout);
+  if (t > 0) return t;
+  return API_LONG_PATH.test(String(path || '')) ? API_LONG_TIMEOUT_MS : API_TIMEOUT_MS;
+}
+
 async function apiRawCore(path, o = {}) {
   if (path === 'pricing/quote' && o.body && PLACE_AR.size) o = Object.assign({}, o, { body: Object.assign({}, o.body, o.body.from ? { from: placeAr(o.body.from) } : {}, o.body.to ? { to: placeAr(o.body.to) } : {}) });
   const __dzDemoOn = (() => { try { return localStorage.getItem('dz_show_demo_on') === '1'; } catch (e) { return false; } })();
@@ -106,8 +119,15 @@ async function apiRawCore(path, o = {}) {
   const _hdr = { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (typeof APP !== 'undefined' ? APP : '') || '' };
   if (_isWrite && o.editReason) { try { _hdr['X-Edit-Reason'] = unescape(encodeURIComponent(String(o.editReason).slice(0, 300))); } catch (e) {} }   // UX-F1: سبب تعديل مبلغ بعد الاعتماد — السيرفر بيقراه من X-Edit-Reason (UTF-8 كـlatin1)
   if (_isWrite) { try { if (window.__dzTaskRef) _hdr['X-Task-Ref'] = String(window.__dzTaskRef); } catch (e) {} }   // 2026-12-14: العنوان مبقاش في هيدر — fetch بيرفض أي قيمة غير ISO-8859-1 فكان بيكسر كل كتابة. السيرفر بيبني العنوان العربي من المسار.   // 2026-12-14: كل كتابة بمرجع مهمة
-  let r; try { r = await fetch('/api/' + path, { method: o.method || 'GET', headers: _hdr, body: o.body ? JSON.stringify(o.body) : undefined, credentials: 'same-origin', signal: o.signal }); }   // X-App-Area: السيرفر بيميّز جلسة العميل (csid) عن جلسة الموظف (sid) على نفس المتصفح (عيب 51797458)
-  catch (e0) { if (e0 && e0.name === 'AbortError') throw new Error('تم إلغاء الرفع.'); throw new Error('تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول مرة أخرى.'); }
+  const _to = apiTimeoutFor(path, o); const _ac = new AbortController(); let _tmo = setTimeout(() => { try { _ac.abort(); } catch (e) {} }, _to);
+  let r; try { r = await fetch('/api/' + path, { method: o.method || 'GET', headers: _hdr, body: o.body ? JSON.stringify(o.body) : undefined, credentials: 'same-origin', signal: o.signal || _ac.signal }); }
+  catch (e0) { clearTimeout(_tmo);
+    if (e0 && e0.name === 'AbortError' && o.signal) throw new Error('تم إلغاء الرفع.');
+    // مهلة (مش إلغاء مستخدم): الـGET بيتكرر مرة واحدة لوحده — القراءة آمنة. الكتابة مابتتكررش أبدًا.
+    if (e0 && e0.name === 'AbortError' && !_isWrite) { try { const _ac2 = new AbortController(); const _t2 = setTimeout(() => { try { _ac2.abort(); } catch (e) {} }, _to); try { r = await fetch('/api/' + path, { method: 'GET', headers: _hdr, credentials: 'same-origin', signal: _ac2.signal }); } finally { clearTimeout(_t2); } } catch (e1) { throw new Error('السيرفر بطيء — جرّب تاني.'); } }
+    else if (e0 && e0.name === 'AbortError') throw new Error('السيرفر بطيء — جرّب تاني.');
+    else throw new Error('تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول مرة أخرى.'); }
+  finally { clearTimeout(_tmo); }   // X-App-Area: السيرفر بيميّز جلسة العميل (csid) عن جلسة الموظف (sid) على نفس المتصفح (عيب 51797458)
   try { if (r && r.headers && r.headers.get("X-Test-Hidden")) dzTestHidden(+r.headers.get("X-Test-Hidden")); } catch (e) {}
   
   try { const _ar = r && r.headers && r.headers.get("X-Task-Ref-Auto"); if (_ar) { window.__dzTaskRef = _ar; } } catch (e) {}   // مرجع المهمة الآلية
