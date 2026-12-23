@@ -53,7 +53,9 @@ KNOWN="test/known-fails.txt"; TOC="test/timeout-class.txt"; ENVU="test/env-unmea
 [ -f "$TOC" ]   || { echo "MISSING $TOC"; exit 2; }
 [ -f "$ENVU" ] || { echo "MISSING $ENVU"; exit 2; }
 
-SHA="$(git rev-parse HEAD 2>/dev/null || echo nogit)"
+# 2026-12-23 (أمر-٢٤٥، موافقة محمد 230327450): البوابة بتشغّل التيستات من نسخة جوه test.diziel.app،
+# والنسخة بلا .git — فالكوميت بييجي من GATE_SHA اللي بيمرّره deploy-guarded.sh من الشجرة الحقيقية.
+SHA="${GATE_SHA:-$(git rev-parse HEAD 2>/dev/null || echo nogit)}"
 git status --porcelain 2>/dev/null | sed "s/^...//" | sort > /tmp/tg-pending.txt || true
 DIRTY_BEFORE=$(git status --porcelain 2>/dev/null | wc -l)
 STARTED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -174,12 +176,13 @@ comm -13 /tmp/tg-pending.txt "$TMPD/dirty_after" > "$TMPD/new_dirty" 2>/dev/null
 NEW_DIRTY=$(wc -l < "$TMPD/new_dirty")
 echo "GATE_NEW_DIRTY=$NEW_DIRTY"
 [ "$NEW_DIRTY" -gt 0 ] && { echo "GATE_BLOCKED_DIRTY_RUN — الران عدّل الشجرة:"; cat "$TMPD/new_dirty"; BLOCKED=1; RESULT=fail; }
+HEAD_AFTER="$(git rev-parse HEAD 2>/dev/null || echo "$SHA")"
 FINISHED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "GATE_DIRTY_AFTER=$DIRTY_AFTER"
 
 if [ "$PROOF" -eq 1 ]; then
   if false; then :; else
-    GATE_ENVU_FILE="$ENVU" python3 - "$PROOF_FILE" "$SHA" "$(git rev-parse HEAD)" "$DIRTY_BEFORE" "$DIRTY_AFTER" \
+    GATE_ENVU_FILE="$ENVU" python3 - "$PROOF_FILE" "$SHA" "$HEAD_AFTER" "$DIRTY_BEFORE" "$DIRTY_AFTER" \
       "$KNOWN" "$TOC" "$BUDGET" "$RESULT" "$STARTED" "$FINISHED" "$ROOT" "$TMPD/out" \
       "$TMPD/new_dirty" "$([ -n "$ONLY" ] && echo 1 || echo 0)" <<'PYEOF'
 import hashlib, json, os, sys
