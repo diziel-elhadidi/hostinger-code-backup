@@ -1,4 +1,5 @@
 'use strict';
+// needs: empty-db — افتراضي الكود 10/50/40 (paysched.js:9)؛ القاعدة المزروعة فيها إعداد قديم 10/60/30 فبيغلب الافتراضي.
 // ============================================================================
 // test/76-dep-schedule.test.js — UJ-DEP-24: جدول السداد ١٠٪ حجز · ٥٠٪ تحميل · ٤٠٪ تفريغ
 //   قرار محمد ٢١ ديسمبر: تصحيح نسب ١٣ ديسمبر (كانت ١٠/٦٠/٣٠).
@@ -31,8 +32,9 @@ ok(s && s.parts[0].label === 'عربون الحجز' && s.parts[1].label === 'ع
 ok(s && Math.abs(s.parts.reduce((a, b) => a + b.amount, 0) - s.total) < 0.005, 'مجموع البنود = إجمالي العرض بالظبط');
 
 // ٣) متوافق مع جدول السداد الجديد (payplan) — ١٠/٥٠/٤٠ في الاتنين
+// 2026-12-24: payplan مبقاش فيه نسب مدفونة (قرار محمد 2026-12-21 عبر Main — payplan.js:28): كلها من paysched.
 const PP = require('../payplan');
-ok(PP.PCT && PP.PCT.deposit === 10 && PP.PCT.on_arrival === 50 && PP.PCT.before_unload === 40, 'payplan على ١٠/٥٠/٤٠ كمان (مفيش جدولين متخالفين)', PP.PCT);
+ok(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'payplan.js'), 'utf8').includes("require('./paysched')") && fresh().pcts().join('/') === '10/50/40', 'payplan بياخد النسب من paysched — مفيش جدولين متخالفين', fresh().pcts());
 
 // ٤) إعدادات مجموعها مش ١٠٠ → رجوع للافتراضي ١٠/٥٠/٤٠
 D.setSetting('pay_sched_deposit', 10); D.setSetting('pay_sched_after_load', 60); D.setSetting('pay_sched_before_unload', 40);
