@@ -345,4 +345,4 @@ async function route(ctx) {
   return true;
 }
 
-module.exports = { snapDeleted, snapEnsure, restoreDeleted, log, mustLog, healthcheck, fallbackCount, timeline, route, screenHtml, ensure, SURFACES, ACTIONS, purgeRows, purgeFile, purgeFileSafe, newRequestId, isProtectedPath };
+module.exports = { fallbackWrite: _fallbackWrite, snapDeleted, snapEnsure, restoreDeleted, log, mustLog, healthcheck, fallbackCount, timeline, route, screenHtml, ensure, SURFACES, ACTIONS, purgeRows, purgeFile, purgeFileSafe, newRequestId, isProtectedPath };

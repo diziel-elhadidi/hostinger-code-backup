@@ -234,6 +234,14 @@ function serve(ctx) {
     const slim = {}; for (const kk of PUBLIC_KEYS) if (kk in v) slim[kk] = v[kk];
     out.checks[k] = slim;
   }
+  /* ٢٣ ديسمبر 2026 (أمر main): سطور دفتر يدوي بلا أب بتختفي من كل تقرير (gl.entries بيلف على gl_entries).
+     الرقم يبان بدل ما يختفي. الحذف في قاعدة برود محتاج «موافق» من محمد — هنا كشف بس. */
+  try {
+    const _r = (require('./db').db.prepare("SELECT COUNT(*) n, ROUND(COALESCE(SUM(l.debit),0),2) debit, ROUND(COALESCE(SUM(l.credit),0),2) credit FROM gl_lines l LEFT JOIN gl_entries e ON e.id=l.entry_id WHERE e.id IS NULL").get()) || {};
+    out.gl_orphan_lines = { count: Number(_r.n || 0), amount: Number(_r.debit || 0), debit: Number(_r.debit || 0), credit: Number(_r.credit || 0) };
+    if (out.gl_orphan_lines.count > 0) { out.reasons = (out.reasons || []).concat('gl_orphans:' + out.gl_orphan_lines.count); if (out.status === 'ok') out.status = 'degraded'; }
+  } catch (e) { out.gl_orphan_lines = { count: 0, amount: 0, error: String((e && e.message) || e).slice(0, 120) }; }
+
   ctx.send(ctx.res, status === 'down' ? 503 : 200, out, { 'Cache-Control': 'no-store' });
   return true;
 }
