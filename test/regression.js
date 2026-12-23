@@ -116,6 +116,7 @@ async function live() {
   server.listen(SOCK);
   await new Promise((r) => setTimeout(r, 2500));
   // النداءات بتمر على reqRaw عبر الـunix socket — مفيش base HTTP هنا.
+  const base = null;   // المعامل الأول لـhttp() بقى مش مستخدم؛ بنسيب الاسم عشان نداءات كتير بتمرره
   const jar = {};
   for (const who of ['admin', 'exec', 'sales1', 'ops1', 'acc1', 'portal1', 'drv1', 'priv1']) {
     const r = await reqRaw('POST', '/api/login', null, { username: who, password: 'pw-' + who });
