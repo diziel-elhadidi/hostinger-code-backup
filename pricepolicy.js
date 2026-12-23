@@ -248,6 +248,43 @@ function upsertClientPrice(b, u) {
 function listFloors() { ensure(); try { return D.db.prepare('SELECT * FROM price_floors ORDER BY active DESC, id DESC LIMIT 1000').all(); } catch (e) { return []; } }
 function listClientPrices(client) { ensure(); try { return client ? D.db.prepare('SELECT * FROM price_client WHERE client=? ORDER BY id DESC').all(String(client)) : D.db.prepare('SELECT * FROM price_client ORDER BY id DESC LIMIT 1000').all(); } catch (e) { return []; } }
 
+// ---------- عمولة الوكيل (٢٣ ديسمبر ٢٠٢٦) ----------
+// النسبة واحدة في النظام: pricing.sales_layer.agent_commission_pct.
+// القراءة من pricelayer (المصدر الوحيد للنسب)، والكتابة هنا بتحفظ المفتاح الواحد وتشيل أي
+// قيمة قديمة متخزّنة على حالة عشان الإعداد يحكم فعلًا. كل تغيير بيتسجل في التدقيق بالقديم والجديد.
+function agentCommissionInfo() {
+  const PLL = require('./pricelayer');
+  const a = PLL.agentCommission('single');
+  const LP = require('./legalpct');
+  return {
+    pct: a.pct, percent: a.percent, text_ar: LP.textFor(a, 'ar'), text_en: LP.textFor(a, 'en'),
+    source: a.source, case: a.case, setting: 'pricing.sales_layer.agent_commission_pct',
+    note: 'عمولة الوكيل بتتخصم من عمولة ديزل — مش على العميل ومش على العربية. النسبة دي افتراضية، ولكل نقلة نسبة خاصة من شاشة قسمة النقلة.',
+    note_en: 'Agent commission is taken from Diesel commission — not charged to the customer or the truck. This is the default; each trip can override it.'
+  };
+}
+function setAgentCommission(b, u) {
+  const raw = b && (b.percent != null ? b.percent : (b.pct != null ? b.pct : b.value));
+  let n = Number(String(raw == null ? '' : raw).replace(/[%٪]/g, '').trim());
+  if (!Number.isFinite(n)) { const e = new Error('النسبة لازم تكون رقم'); e.status = 400; throw e; }
+  if (n > 0 && n < 1) n = n * 100;   // دخلت ككسر (0.02) = ٢٪
+  if (!(n > 0) || n >= 50) { const e = new Error('النسبة لازم تكون أكبر من صفر وأقل من ٥٠٪'); e.status = 400; throw e; }
+  const before = agentCommissionInfo();
+  const st = D.getSettings() || {};
+  const pricing = Object.assign({}, st.pricing || {});
+  const layer = Object.assign({}, pricing.sales_layer || {});
+  const cases = Object.assign({}, layer.cases || {});
+  const cleared = [];
+  for (const k of Object.keys(cases)) if (cases[k] && cases[k].agent_pct != null) { const c = Object.assign({}, cases[k]); delete c.agent_pct; cases[k] = c; cleared.push(k); }
+  layer.cases = cases;
+  layer.agent_commission_pct = Math.round(n * 100) / 100 / 100;
+  pricing.sales_layer = layer;
+  D.setSetting('pricing', pricing);
+  try { D.audit(u && u.username, 'agent_commission_set', 'settings', 'pricing.sales_layer.agent_commission_pct', { before: before.pct, after: layer.agent_commission_pct, cleared_cases: cleared }); } catch (e) {}
+  D.bump();
+  return { ok: true, before, after: agentCommissionInfo(), cleared_cases: cleared };
+}
+
 // ---------- الـAPI ----------
 const canWrite = (u) => { try { if (!u) return false; if (['admin', 'executive'].includes(String(u.role))) return true; return require('./itperms').isOwner(u) === true; } catch (e) { return false; } };
 const canRead = (u) => { try { if (!u) return false; const M = require('./meta'); return canWrite(u) || M.FINANCE.includes(String(u.role)) || M.MANAGERS.includes(String(u.role)); } catch (e) { return false; } };
@@ -263,6 +300,7 @@ async function route(ctx) {
     if (sub === 'client') return send(res, 200, { rows: listClientPrices(url.searchParams.get('client')), can_write: canWrite(u) }), true;
     if (sub === 'approvals') return send(res, 200, { rows: approvalsOf(url.searchParams.get('quote'), url.searchParams.get('line')) }), true;
     if (sub === 'deviation') { const q = url.searchParams; return send(res, 200, deviationReport({ from: q.get('from'), to: q.get('to'), client: q.get('client'), limit: q.get('limit') })), true; }
+    if (sub === 'agent-commission') return send(res, 200, Object.assign(agentCommissionInfo(), { can_write: canWrite(u) })), true;
     if (sub === 'settings') return send(res, 200, { settings: cfg(), can_write: canWrite(u), note: 'كل الأرقام من الإعدادات: deviation_warn_pct (عتبة تنبيه الانحراف). فاضي = التقرير يعرض الكل بدون عتبة.' }), true;
     throw nf();
   }
@@ -277,6 +315,7 @@ async function route(ctx) {
     return send(res, 200, approve(b.quote, b.line, u, b.note, b)), true;
   }
   if (sub === 'revoke') { W(); return send(res, 200, revoke(b.id, u, b.why)), true; }
+  if (sub === 'agent-commission') { W(); return send(res, 200, setAgentCommission(b, u)), true; }
   if (sub === 'settings') {
     W();
     const cur = cfg(); const next = Object.assign({}, cur);
@@ -294,5 +333,5 @@ async function route(ctx) {
 }
 
 ensure();
-module.exports = { ensure, cfg, minFor, specialFor, approvedFor, approvalsOf, approve, revoke, gate, deviationReport,
+module.exports = { ensure, cfg, minFor, specialFor, approvedFor, approvalsOf, approve, revoke, gate, deviationReport, agentCommissionInfo, setAgentCommission,
   upsertFloor, upsertClientPrice, listFloors, listClientPrices, canWrite, canRead, route };

@@ -41,6 +41,16 @@
   <div class="err" id="err"></div>
 
   <section>
+    <h2>عمولة الوكيل</h2>
+    <p class="hint">النسبة من الإعدادات — بتتخصم من عمولة ديزل، مش على العميل ومش على العربية. لكل نقلة نسبة خاصة من شاشة قسمة النقلة. <span dir="ltr">Agent commission — taken from Diesel commission, not from the customer or the truck.</span></p>
+    <div class="row">
+      <label>النسبة %<input id="ac_pct" type="number" min="0.01" max="49.99" step="0.01" dir="ltr"></label>
+      <button id="ac_save">حفظ النسبة</button>
+      <span class="pill" id="ac_src">—</span>
+    </div>
+  </section>
+
+  <section>
     <h2>الحد الأدنى للسعر</h2>
     <p class="hint">أي بيع تحت الحد مرفوض مهما كان المرجع. الفاضي في «من» أو «العربية» معناه أي.</p>
     <table><thead><tr><th>من</th><th>إلى</th><th>العربية</th><th>الحد الأدنى</th><th>الوحدة</th><th>ملاحظة</th></tr></thead><tbody id="floors"><tr><td colspan="6" class="empty">جاري التحميل…</td></tr></tbody></table>
@@ -90,6 +100,12 @@ function rows(tb, list, cells, emptyText) {
   if (!list || !list.length) { el.innerHTML = '<tr><td colspan="' + cells + '" class="empty">' + emptyText + '</td></tr>'; return; }
   el.innerHTML = list.map((x) => '<tr>' + cells.map((f) => '<td>' + f(x) + '</td>').join('') + '</tr>').join('');
 }
+async function loadAgentCommission() {
+  const j = await api('agent-commission');
+  $('ac_pct').value = j.percent;
+  $('ac_src').textContent = j.text_ar + ' · ' + (j.source === 'default' ? 'الافتراضي' : j.source === 'settings' ? 'من الإعدادات' : 'من إعداد حالة') + ' · ' + j.text_en;
+  $('ac_save').disabled = !j.can_write;
+}
 async function loadFloors() {
   const j = await api('floors');
   rows('floors', j.rows, [(x) => esc(x.from_place || 'أي'), (x) => esc(x.to_place), (x) => esc(x.truck || 'أي'), (x) => '<span class="num">' + money(x.min_price) + '</span>', (x) => esc(x.unit || '—'), (x) => esc(x.note || '')], 'مفيش حدود مسجّلة — سجّل حد لكل خط مهم.');
@@ -102,6 +118,14 @@ async function loadDev() {
   const j = await api('deviation');
   rows('dev', (j.rows || []).slice(0, 40), [(x) => esc(fmtDate(x.at)), (x) => esc(x.offer || '—'), (x) => esc(x.client_name || x.client || '—'), (x) => esc((x.from || '') + ' ← ' + (x.to || '')), (x) => money(x.price), (x) => money(x.reference), (x) => (x.deviation == null ? '—' : '<span class="pill ' + (x.deviation < 0 ? 'bad' : 'ok') + '">' + money(x.deviation) + '</span>'), (x) => (x.deviation_pct == null ? '—' : x.deviation_pct + '%')], 'مفيش سجلات أسعار للمقارنة.');
 }
+$('ac_save').onclick = async () => {
+  try {
+    const v = +$('ac_pct').value;
+    if (!(v > 0) || v >= 50) return fail({ message: 'النسبة لازم تكون أكبر من صفر وأقل من ٥٠٪' });
+    await api('agent-commission', { method: 'POST', body: JSON.stringify({ percent: v }) });
+    $('err').style.display = 'none'; loadAgentCommission();
+  } catch (e) { fail(e); }
+};
 $('f_save').onclick = async () => {
   try {
     if (!$('f_to').value.trim()) return fail({ message: 'الوجهة مطلوبة' });
@@ -116,7 +140,7 @@ $('s_save').onclick = async () => {
     $('err').style.display = 'none'; loadSpecial();
   } catch (e) { fail(e); }
 };
-Promise.all([loadFloors(), loadSpecial(), loadDev()]).catch(fail);
+Promise.all([loadAgentCommission(), loadFloors(), loadSpecial(), loadDev()]).catch(fail);
 </script>
 </body>
 </html>

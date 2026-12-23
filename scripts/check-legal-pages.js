@@ -66,7 +66,8 @@ function getLocal(p) {
   const fp = path.join(__dirname, '..', rel);
   // القوالب فيها __ADDR__ وبتتستبدل وقت التقديم (legaladdr). الفحص المحلي بيشغّل نفس الاستبدال
   // بأسوأ حالة (مفيش عنوان في الإعدادات) — يعني أي placeholder بيتبقى = هيظهر للزوار.
-  try { return { url: rel, status: 200, finalUrl: rel, body: require('../legaladdr').fill(fs.readFileSync(fp, 'utf8'), '') }; }
+  // ٢٣ ديسمبر ٢٠٢٦: نفس خط التقديم في server.js — العنوان (legaladdr) ثم نسبة عمولة الوكيل (legalpct).
+  try { const _h = require('../legaladdr').fill(fs.readFileSync(fp, 'utf8'), ''); return { url: rel, status: 200, finalUrl: rel, body: require('../legalpct').fill(_h, null) }; }
   catch (e) { return { url: rel, status: 0, finalUrl: rel, body: '', error: 'ملف مش موجود: ' + rel }; }
 }
 

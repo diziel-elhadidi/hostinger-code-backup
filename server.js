@@ -4466,10 +4466,14 @@ function serveStatic(req, res, url) {
   // والـnoindex مقصود لحد مراجعة المحامي المصري للنص (إصدار ٢).
   // FND-04 (2026-12-22): صفحة الشروط كانت بتتبعت خام، فـ__ADDR__ كان بيظهر حرفيًا في الفوتر.
   const addrFill = (htm) => { try { const _s = D.getSettings() || {}; return require('./legaladdr').fill(htm, _s.company_address, _s.company_phone); } catch (e) { return htm; } };
+  // 2026-12-23 (أمر main · بند نسبة الوكيل): نسبة عمولة الوكيل على صفحة الشروط من الإعداد،
+  // وقت التقديم. الصفحة ستاتيك في templates/legal فالحقن بيحصل هنا — نفس مسار legaladdr بالحرف.
+  // لو الإعداد مش مقروء، البلوك بيتشال والنص الأصلي بيفضل سليم (مفيش علامة بتظهر على صفحة حية).
+  const legalFill = (htm) => { const _h = addrFill(htm); try { return require('./legalpct').fill(_h, require('./pricelayer').agentCommission('single')); } catch (e) { return _h; } };
   // LEGAL-DIR-CRASH (2026-12-23): التعريف اتنقل لمستوى الموديول قبل servePreview — كان جوّه الهاندلر فكان بيكسرها.   // PROD-STATIC-LEGAL-BYPASS (2026-12-22): قوالب القانون بره الجذر الاستاتيكي   // UJ-LEGAL-ADDR-01: الاستبدال في legaladdr.js — كل مسار قانوني بيعدّي منه
   if (req.method === 'GET' && (pth === '/terms' || pth === '/terms/')) {
     const ft = path.join(LEGAL_DIR, 'terms.html');   // PROD-STATIC-LEGAL-BYPASS
-    if (fs.existsSync(ft)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' })); return res.end(addrFill(fs.readFileSync(ft, 'utf8'))); }
+    if (fs.existsSync(ft)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' })); return res.end(legalFill(fs.readFileSync(ft, 'utf8'))); }
   }
   // UJ-SEO-10 (2026-12-22): /privacy/ar و/terms/ar كانوا 404 على الداشبورد (والمتاجر بتطلب روابط ثابتة).
   // النسخة العربية هي نفس ملف /privacy و/terms، والـcanonical على الدومين العام diziel.com.
@@ -4477,7 +4481,7 @@ function serveStatic(req, res, url) {
     if (req.method === 'GET' && _lg) {
       const _fp = (() => { const _a = path.join(LEGAL_DIR, _lg[0]); return fs.existsSync(_a) ? _a : path.join(__dirname, 'public', _lg[0]); })();   // PROD-STATIC-LEGAL-BYPASS
       if (fs.existsSync(_fp)) {
-        let _h = addrFill(fs.readFileSync(_fp, 'utf8'));
+        let _h = legalFill(fs.readFileSync(_fp, 'utf8'));
         const _c = '<link rel="canonical" href="' + _lg[1] + '">';
         _h = /<link rel="canonical"[^>]*>/.test(_h) ? _h.replace(/<link rel="canonical"[^>]*>/, _c) : _h.replace('</head>', _c + '\n</head>');
         const _hd = Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });

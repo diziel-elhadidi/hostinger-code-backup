@@ -13,6 +13,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { fill } = require('../legaladdr');
+// ٢٣ ديسمبر ٢٠٢٦: صفحة الشروط بقى فيها علامة نسبة عمولة الوكيل (__AGENT_PCT__)،
+// والاستبدال بتاعها في legalpct — نفس خط التقديم في server.js (legalFill = addrFill ثم legalpct.fill).
+const { fill: pctFill } = require('../legalpct');
 
 let fails = 0, checks = 0;
 const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + (x ? ' — ' + x : '')); } else console.log('✓ ' + l); };
@@ -57,7 +60,7 @@ const footerOf = (h) => { const m = h.match(/<footer>[\s\S]*?<\/footer>/); retur
 
 // ٤) صفحات legal العامة من غير عنوان
 for (const p of ['templates/legal/terms.html', 'templates/legal/privacy.html', 'templates/legal/account-deletion.html']) {
-  const h = fill(rd(p), '');
+  const h = pctFill(fill(rd(p), ''), null);
   const f = footerOf(h);
   ok(!/__[A-Z][A-Z_]*__/.test(h), p + ' (فاضي): صفر placeholders');
   ok(f.indexOf('·') === -1, p + ' (فاضي): مفيش فاصل معلّق في الفوتر', f.slice(0, 160));

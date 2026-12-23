@@ -58,8 +58,14 @@ function saveCfg(pct) {
   const single = Object.assign({}, cases.single || {});
   single.admin_pct = r2(pct.admin_fee_pct);
   single.comm_pct = r2(pct.diesel_margin_pct);
-  single.agent_pct = r2(pct.agent_commission_pct);
+  delete single.agent_pct;   // ٢٣ ديسمبر: عمولة الوكيل مكانها واحد — مفتاح عام مش لكل حالة
   cases.single = single;
+  // عمولة الوكيل: مفتاح واحد يحكم كل الحالات، وأي قيمة قديمة متخزّنة على حالة بتتشال
+  // عشان الإعداد هو اللي يحكم فعلًا — من غير كده القيمة القديمة تغلب الجديدة بصمت.
+  layer.agent_commission_pct = r2(pct.agent_commission_pct);
+  for (const k of Object.keys(cases)) {
+    if (cases[k] && cases[k].agent_pct != null) { const c = Object.assign({}, cases[k]); delete c.agent_pct; cases[k] = c; }
+  }
   layer.cases = cases;
   pricing.sales_layer = layer;
   D.setSetting('pricing', pricing);

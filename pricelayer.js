@@ -25,10 +25,15 @@ const DEFAULT_ADMIN_PCT = 0.03;
 // قرار محمد 2026-12-21 (نهائي): ٨٠٪ عربية · ٣٪ وكيل · ١٧٪ ديزل (١٢٪ إداري + ٥٪ عمولة).
 //   الوعاء = سعر النقلة + قسط التأمين (الإجمالي قبل الضريبة)، والضريبة تتضاف فوقه ومش بتتوزع.
 // الشركة ٨٪ = ٣٪ إداري + ٥٪ عمولة (نفس الرقم، مقسوم على بندين موجودين).
+// قرار محمد ٢٣ ديسمبر ٢٠٢٦ (٩:٤٢ص، عبر main): نسبة عمولة الوكيل الافتراضية ٢٪.
+//   الرقم ده هو **الوحيد** المكتوب في الكود للنسبة. أي قراءة بتمشي: الحالة في الإعدادات
+//   (pricing.sales_layer.cases.<الحالة>.agent_pct) ← الإعداد الواحد (pricing.sales_layer.agent_commission_pct)
+//   ← الافتراضي هنا. مفيش نسبة مكتوبة في الحالة نفسها خلاص، ومفيش رقم في أي ملف تاني.
+const DEFAULT_AGENT_PCT = 0.02;
 const DEFAULT_CASES = {
-  single:       { label: 'نقلة فردية',  admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03, admin_applies_to: 'all' },
-  consolidated: { label: 'طلبات مجمعة', admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03, admin_applies_to: 'all' },
-  contract:     { label: 'عقد',         admin_pct: 0.00, comm_pct: 0.00, agent_pct: 0.02, admin_applies_to: 'all', admin_negotiable: true }
+  single:       { label: 'نقلة فردية',  admin_pct: 0.12, comm_pct: 0.05, admin_applies_to: 'all' },
+  consolidated: { label: 'طلبات مجمعة', admin_pct: 0.12, comm_pct: 0.05, admin_applies_to: 'all' },
+  contract:     { label: 'عقد',         admin_pct: 0.00, comm_pct: 0.00, admin_applies_to: 'all', admin_negotiable: true }
 };
 const CASE_KEYS = Object.keys(DEFAULT_CASES);
 function layerCfg() { return pricing().sales_layer || {}; }
@@ -45,13 +50,17 @@ function ratesFor(caseKey) {
   const legacy = key === 'single' && c.admin_pct == null && l.admin_pct != null ? pct(l.admin_pct, base.admin_pct) : null;
   const admin_v = legacy != null ? legacy : pct(c.admin_pct, base.admin_pct);
   const comm_v = pct(c.comm_pct, base.comm_pct);
-  const agent_v = pct(c.agent_pct, base.agent_pct);
+  // عمولة الوكيل: إعداد واحد + افتراضي واحد. ترتيب الأولوية: الحالة ← الإعداد ← الافتراضي.
+  const agent_def = pct(l.agent_commission_pct, DEFAULT_AGENT_PCT);
+  const agent_v = pct(c.agent_pct, agent_def);
+  const agent_src = c.agent_pct != null ? 'case' : (l.agent_commission_pct != null ? 'settings' : 'default');
   const from = l.agent_from === 'dizel_share' ? 'dizel_share' : 'price';
   return {
     key, label: c.label || base.label,
     admin_pct: admin_v,
     comm_pct: comm_v,
     agent_pct: agent_v,
+    agent_source: agent_src,
     stacking: l.stacking === 'on_top' ? 'on_top' : 'inside',
     agent_from: from,
     agent_pinned: null,
@@ -507,4 +516,12 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard };
+// النسبة الفعلية لعمولة الوكيل — المصدر الوحيد اللي أي شاشة أو صفحة بتقرا منه.
+// بيرجع النسبة كسر (0.02) والنسبة كنسبة مئوية، ومصدرها، والحالة.
+function agentCommission(caseKey) {
+  const r = ratesFor(caseKey || 'single');
+  const p = r.agent_pct;
+  return { case: r.key, pct: p, percent: Math.round(p * 10000) / 100, source: r.agent_source, label: r.label };
+}
+
+module.exports = { FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, agentCommission, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard };

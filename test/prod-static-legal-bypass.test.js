@@ -17,6 +17,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { fill } = require('../legaladdr');
+// ٢٣ ديسمبر ٢٠٢٦: خط التقديم بقى اتنين — العنوان (legaladdr) ثم نسبة عمولة الوكيل (legalpct)،
+// زي legalFill في server.js بالحرف. أي علامة بتفضل = هتظهر للزوار.
+const { fill: pctFill } = require('../legalpct');
 
 let fails = 0, checks = 0;
 const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 200) : '')); } else console.log('✓ ' + l); };
@@ -49,9 +52,9 @@ for (const [url, rel, tpl] of PAGES) {
   ok(!exists(path.join('public', rel)), url + ': الملف مش تحت public/ (السيرفر الاستاتيكي مش هيخدمه)');
   ok(exists(tpl), url + ': موجود في ' + tpl);
   if (exists(tpl)) {
-    const out = fill(rd(tpl), '');
+    const out = pctFill(fill(rd(tpl), ''), null);
     ok(!/__[A-Z][A-Z0-9_]*__/.test(out), url + ': بعد fill() مفيش placeholder', (out.match(/__[A-Z][A-Z0-9_]*__/) || [''])[0]);
-    const withAddr = fill(rd(tpl), '١٢ شارع الجلاء، القاهرة');
+    const withAddr = pctFill(fill(rd(tpl), '١٢ شارع الجلاء، القاهرة'), null);
     ok(!/__[A-Z][A-Z0-9_]*__/.test(withAddr), url + ': بعد fill() بعنوان مفيش placeholder');
   }
 }
