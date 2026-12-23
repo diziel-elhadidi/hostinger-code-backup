@@ -58,8 +58,10 @@ function create(deps) {
 
   /* تقرير الأمن 8:00 — جلسات مفتوحة وأجهزة معلّقة ومديرين بلا تحقق */
   function securityReport(day) {
-    const q = (sql, ...a) => { try { return db.prepare(sql).get(...a) || {}; } catch (e) { return { _err: String(e.message || e) }; } };
-    const r = q("SELECT (SELECT count(*) FROM sessions WHERE active=1) AS sessions, (SELECT count(*) FROM registered_devices WHERE COALESCE(confirmed,0)=0) AS pending_devices");
+    // 2026-12-23 (بند SESSIONS-ACTIVE-COLUMN-MISSING): جدول sessions ملهاش عمود active (token,user_id,expires,did,ua,ip,created,last_seen,...)
+    // فالجلسة شغالة لو expires (ms epoch) في المستقبل. وشيلنا الـtry اللي كان بياكل الخطأ ويرجّع null بدل الرقم.
+    const _hasRD = !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='registered_devices'").get();
+    const r = db.prepare('SELECT (SELECT count(*) FROM sessions WHERE COALESCE(expires,0) > ?) AS sessions' + (_hasRD ? ', (SELECT count(*) FROM registered_devices WHERE COALESCE(confirmed,0)=0) AS pending_devices' : ', NULL AS pending_devices')).get(Date.now());
     return { kind: 'security_report', day, sessions: r.sessions ?? null, pending_devices: r.pending_devices ?? null, source: 'db', at: now().toISOString() };
   }
 
