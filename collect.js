@@ -304,4 +304,27 @@ function supplierPayBlock(op) {
   } catch (e) { return { blocked: false, why: '' }; }
 }
 
-module.exports = { setDb, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, saveSettings, route, DEFAULTS, skippedReads, isMissingTable };
+// ---- بوابة الائتمان (2026-12-23 · أمر main) ---------------------------------
+// الإعداد credit_gate_mode: off (افتراضي) | warn | block.
+// الافتراضي off لأن حد الائتمان الافتراضي صفر (قرار محمد 230447727: الحد بيتحدد لكل عميل)
+// — تشغيل المنع على صفر بيقفل كل طلب جديد.
+function creditMode() {
+  let m = 'off';
+  try { const s = DB().getSettings() || {}; m = String(s.credit_gate_mode || 'off').trim().toLowerCase(); } catch (e) { m = 'off'; }
+  return (m === 'warn' || m === 'block') ? m : 'off';
+}
+// الأرقام والسبب — مش بترمي. reason = null يعني مسموح.
+function creditCheck(clientCode, order, opts) {
+  const CG = require('./credit-gate');
+  const ev = CG.evaluate(clientCode, order, opts || {});
+  if (!ev) return { reason: null, unknown: true, limit: null, open: null, order: null, after: null, terms: null };
+  return { reason: ev.over ? String(ev.msg || '') : null, unknown: false, limit: ev.limit, open: ev.open, order: ev.order, after: ev.after, terms: ev.terms || null };
+}
+// العقد اللي server.js بينادي عليه: blocked + why (نص السبب) + الأرقام.
+// why = '' يعني مسموح. blocked مش معناه ممنوع فعلاً — المنع بيتقرر بالوضع (creditMode) في server.js.
+function blockReason(clientCode, order, opts) {
+  const c = creditCheck(clientCode, order, opts);
+  return { blocked: !!c.reason, why: c.reason || '', limit: c.limit, open: c.open, order: c.order, after: c.after, unknown: !!c.unknown, terms: c.terms };
+}
+
+module.exports = { setDb, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, creditMode, creditCheck, blockReason, saveSettings, route, DEFAULTS, skippedReads, isMissingTable };

@@ -99,12 +99,19 @@ function suggest(m) {
   return { tier: null, why: why.length ? why : ['مطابق لمعايير التصنيف'] };
 }
 
+// key_accounts.tiers: التصنيفات المسمّاة اللي محمد بيعتبرها «كبار» (مثال: ['كبار']) — التصنيف على الطرف نفسه.
+function keyTiers() {
+  let t = []; try { const k = (D.getSettings() || {}).key_accounts; t = (k && Array.isArray(k.tiers)) ? k.tiers : []; } catch (e) { t = []; }
+  return t.map((x) => String(x == null ? '' : x).trim()).filter(Boolean);
+}
 function tierOf(p, snap) {
   const manual = String(p.tier_mode || '') === 'يدوي';
   const m = metricsOf(p, snap);
   const s = suggest(m);
-  const effective = manual ? (normTier(p.tier) || null) : s.tier;   // TIER-ARABIC-VS-LATIN: التطبيع عند المقارنة
-  return { effective, mode: manual ? 'يدوي' : 'آلي', suggested: s.tier, why: s.why, metrics: m };
+  const named = String(p.tier == null ? '' : p.tier).trim();
+  const effective = (named && keyTiers().includes(named)) ? named   // تصنيف مسمّى في إعدادات كبار العملاء = كبار
+    : (manual ? (normTier(p.tier) || null) : s.tier);   // TIER-ARABIC-VS-LATIN: التطبيع عند المقارنة
+  return { effective, mode: (named && keyTiers().includes(named)) ? 'مسمّى' : (manual ? 'يدوي' : 'آلي'), suggested: s.tier, why: s.why, metrics: m };
 }
 
 // ---- أولوية الإسناد (بتقراها recommend.js) ----
@@ -113,7 +120,7 @@ function priorityOf(clientCode, snap) {
   const p = (s.R.parties || []).find((x) => x.code === String(clientCode || '').trim());
   if (!p || !isClient(p)) return { tier: null, rank: 9 };
   const t = tierOf(p, s);
-  return { tier: t.effective || null, rank: t.effective ? (RANK[t.effective] || 9) : 9, mode: t.mode, manager: p.account_manager || null };
+  return { tier: t.effective || null, rank: t.effective ? (RANK[t.effective] || (t.mode === 'مسمّى' ? 1 : 9)) : 9, mode: t.mode, manager: p.account_manager || null };
 }
 
 // ---- الضمانات: القيمة السارية النهاردة (منتهية الصلاحية = صفر) ----
@@ -442,4 +449,51 @@ function normTier(t) {
   const up = raw.toUpperCase();
   return TIER_ALIASES[up] || TIER_ALIASES[raw] || up;
 }
-module.exports = { route, ensure, board, snapshot, metricsOf, tierOf, suggest, priorityOf, guaranteeOf, managerOf, slaDoc, criteriaSet, slaSet, TIERS, RANK, isKey, orderForAssignment, normTier };
+// ---- UJ-KA-8: بوابة تقارير العميل الكبير — حسابه بس (مفيش شوفان على عميل تاني) ----
+function kaErr(status, message) { const e = new Error(message); e.status = status; return e; }
+function myReport(u) {
+  const code = String((u && u.party) || '').trim();
+  if (!code) throw kaErr(403, 'الحساب ده مش مربوط بعميل — التقرير للعملاء بس.');
+  const s = snapshot();
+  if (!s) throw kaErr(503, 'تعذر تجهيز الأرقام دلوقتي — جرّب بعد شوية.');
+  const p = (s.R.parties || []).find((x) => String(x.code) === code);
+  if (!p) throw kaErr(403, 'الحساب ده مش مربوط بعميل موجود.');
+  const k = isKey(code);
+  if (!k || !k.key) throw kaErr(403, 'التقرير ده لكبار العملاء بس — كلم مدير حسابك لو محتاجه.');
+  const trips = (s.R.operations || [])
+    .filter((o) => String(o.client || '').trim() === code && String(o.status || '') !== 'ملغاة' && !(K.TEST_FLAG(o) && !D.isTestEnv()))
+    .map((o) => ({ code: o.code, date: day(o.start_date), status: o.status || '', value: r2(num(o.c_rate || o.client_price)), on_time: o.on_time || '', finished: !!o._fin }))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const m = metricsOf(p, s);
+  return { ok: true, client: { client: code, name: p.name || code, tier: k.tier || null, balance: m.balance, overdue: m.overdue, credit_limit: m.credit_limit, credit_status: m.credit_status }, metrics: m, trips,
+    note: 'التقرير ده لحسابك (' + (p.name || code) + ') بس — مش بيشمل أي عميل تاني.' };
+}
+
+// ---- UJ-KA-10: تقرير كبار العملاء (الإدارة) ----
+function report() {
+  const s = snapshot();
+  const rows = [];
+  if (s) for (const p of (s.R.parties || [])) {
+    if (!isClient(p)) continue;
+    const k = isKey(p.code); if (!k || !k.key) continue;
+    let trips = 0, on = 0, late = 0, rev = 0, last = '';
+    for (const o of (s.R.operations || [])) {
+      if (String(o.client || '').trim() !== String(p.code)) continue;
+      if (String(o.status || '') === 'ملغاة') continue;
+      if (K.TEST_FLAG(o) && !D.isTestEnv()) continue;
+      trips++;
+      rev = r2(rev + num(o.c_rate || o.client_price));
+      if (o._fin) { if (o.on_time === 'نعم') on++; else late++; }
+      const d = day(o.start_date); if (d > last) last = d;
+    }
+    rows.push({ client: p.code, name: p.name || p.code, tier: k.tier || null, trips, revenue: rev, on_time: on, late, avg_price: trips ? r2(rev / trips) : 0, last_trip: last || null });
+  }
+  rows.sort((a, b) => b.revenue - a.revenue);
+  const totals = { clients: rows.length, trips: rows.reduce((a, r) => a + r.trips, 0), revenue: r2(rows.reduce((a, r) => a + r.revenue, 0)), on_time: rows.reduce((a, r) => a + r.on_time, 0), late: rows.reduce((a, r) => a + r.late, 0) };
+  let t = []; try { t = ((D.getSettings().key_accounts || {}).tiers || []); } catch (e) { t = []; }
+  return { rows, totals, rule: 'العميل الكبير = تصنيفه في (' + (Array.isArray(t) && t.length ? t.join('، ') : 'غير مضبوط — التصنيفات من إعدادات كبار العملاء') + ').' };
+}
+
+// priorityRank: الرقم بس (9 = مش عميل كبير) — priorityOf بترجع كائن كامل
+function priorityRank(clientCode, snap) { return priorityOf(clientCode, snap).rank; }
+module.exports = { route, ensure, board, snapshot, metricsOf, tierOf, suggest, priorityOf, priorityRank, myReport, report, guaranteeOf, managerOf, slaDoc, criteriaSet, slaSet, TIERS, RANK, isKey, orderForAssignment, normTier };
