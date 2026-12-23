@@ -17,7 +17,7 @@ ok(/function dzIdent\(/.test(SHARED) && /_span\('ltr', v\)/.test(SHARED), 'dzIde
 ok(/function dzUser\(/.test(SHARED) && /_span\('auto', v\)/.test(SHARED), 'dzUser بتحسب الاتجاه من النص (نص حر)');
 // سلوك فعلي: لوحتين مختلفتين في أول محرف — نفس الاتجاه
 {
-  const stubDoc = { createElement: () => ({ style: {}, attrs: {}, kids: [], setAttribute(k, v) { this.attrs[k] = v; }, appendChild(n) { this.kids.push(n); } }), createTextNode: (t) => ({ nodeType: 3, text: t }) };
+  const stubDoc = { createElement: () => ({ nodeType: 1, style: {}, attrs: {}, kids: [], setAttribute(k, v) { this.attrs[k] = v; }, appendChild(n) { this.kids.push(n); } }), createTextNode: (t) => ({ nodeType: 3, text: t }) };
   const g = { document: stubDoc, tr: (x) => x };
   const path2 = require.resolve('../public/dz-l10n.js');
   delete require.cache[path2];
@@ -49,6 +49,28 @@ top.forEach(([f, n]) => console.log('   ', String(n).padStart(3), f));
 const USER_FIELDS = ['plate', 'name', 'note', 'title', 'message', 'address', 'desc', 'body', 'summary', 'filename'];
 const wrapped = USER_FIELDS.filter((f) => new RegExp('dz(Raw|User)\\([^)]*\\.' + f + '\\b').test(SRC));
 ok(wrapped.length >= 3, 'الحقول الحرة الأساسية بتتعرض خام (' + wrapped.join(' · ') + ')', wrapped);
+
+// ---------- dzJoin: بديل join لما جزء من الأجزاء معرّف ----------
+{
+  const stubDoc = {
+    createElement: () => ({ nodeType: 1, style: {}, attrs: {}, kids: [], setAttribute(k, v) { this.attrs[k] = v; }, appendChild(n) { this.kids.push(n); } }),
+    createTextNode: (t) => ({ nodeType: 3, text: t }),
+    createDocumentFragment: () => ({ nodeType: 11, kids: [], appendChild(n) { this.kids.push(n); } }),
+  };
+  global.document = stubDoc;
+  delete require.cache[require.resolve('../public/dz-l10n.js')];
+  const L = require('../public/dz-l10n.js');
+  const plate = L.dzIdent('ط و ع 1897');
+  const frag = L.dzJoin(['كود', plate, '', null, 'حالة']);
+  const kinds = frag.kids.map((k) => k.nodeType === 3 ? k.text : 'NODE');
+  ok(kinds.join('|') === 'كود| • |NODE| • |حالة', 'dzJoin بيربط وبيشيل الفاضي وبيحتفظ بالعُقدة', kinds);
+  ok(frag.kids[2] === plate, 'العُقدة نفسها (مش نص) — يعني العزل محفوظ');
+  const sep0 = L.dzJoin(['a', 'b'], ' — ');
+  ok(sep0.kids[1].text === ' — ', 'الفاصل بيتظبط');
+  ok(L.dzJoin([], ' • ').kids.length === 0, 'قايمة فاضية = جزء فاضي');
+}
+ok(/dzJoin\(\[t\.code, t\.plate \? \['شاحنة ', dzIdent\(t\.plate\)\]/.test(SRC), 'صف النقلة بيستخدم dzJoin للوحة');
+ok(!/'شاحنة ' \+ [a-z]\.plate/.test(SRC) && !/'الشاحنة ' \+ [a-z]\.plate/.test(SRC), 'مفيش دمج نصي للوحة فاضل');
 
 console.log('\nuj-user-text-render: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
