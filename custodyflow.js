@@ -254,7 +254,7 @@ function gate(op) {
   const code = String(op || '').trim().toUpperCase();
   // ملاحظة: c_custody / s_custody أعمدة محسوبة مش مخزّنة — العهدة بتتقرا من سجلها (custodyRows).
   // TEST-FILTER: صف النقلة الواحدة بكودها (بوابة التحرك) — مش قايمة ولا عدّاد
-  const o = (() => { try { return D.db.prepare('SELECT code, status, has_custody, custody_confirms FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
+  const o = (() => { try { return D.db.prepare('SELECT code, status, has_custody FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
   if (!o) return { ok: false, required: false, conditions: [], blocked: ['النقلة غير موجودة'], code: 'no_operation' };
   const rows = custodyRows(code);
   const required = String(o.has_custody || '') === 'نعم' || rows.length > 0;
@@ -266,9 +266,10 @@ function gate(op) {
   const arr = arrival(code);
   const place = String(head.custody_place || '').trim() || String(arr.place || '').trim();
   const at = String(head.custody_at || '').trim() || String(arr.at || '').trim();
+  // قرار محمد ٢٠٢٦-١٢-٢٣: الباب الخلفي legacyOk اتشال — صف قديم في custody_confirms ماكانش
+  // إقرار بالسواق، وكان بيعدّي البوابة كأنه أقر. الرقم اللي أكّد القرار: ١٢٨ صف في operations،
+  // كلهم custody_confirms = NULL، و custody_acks = ٠ صف ⇒ مفيش إقرار قديم محتاج المسامحة.
   const dAck = ackOf(code, 'driver');
-  let legacy = []; try { legacy = o.custody_confirms ? JSON.parse(o.custody_confirms) : []; } catch (e) { legacy = []; }
-  const legacyOk = Array.isArray(legacy) && legacy.some((x) => x && CUST_STAGES.includes(x.stage));
   const cAck = ackOf(code, 'client');
   const delegation = { name: head.delegate_name || '', role: head.delegate_role || '', at: head.delegate_at || '', doc: head.delegate_doc || '' };
   const needsDelegation = !!(cAck && cAck.signer_kind === 'delegate');
@@ -280,7 +281,7 @@ function gate(op) {
   const conditions = [
     { key: 'custody_record', no: 1, ok: rows.length > 0, label: 'سجل عهدة ساري على النقلة', reason: rows.length ? null : 'مفيش سجل عهدة ساري على النقلة (كل السجلات ملغاة أو مرفوضة)' },
     { key: 'place_time', no: 2, ok: !!(place && at), label: 'مكان العهدة ووقتها مسجلين', reason: place && at ? null : 'مكان العهدة أو وقتها مش مسجلين — بيتاخدوا من مرحلة «الوصول للتحميل» أو يتكتبوا على سجل العهدة' },
-    { key: 'driver_ack', no: 3, ok: !!dAck || legacyOk, label: 'إقرار السواق باستلام العهدة', reason: (dAck || legacyOk) ? null : 'السواق ما أقرش باستلام العهدة' },
+    { key: 'driver_ack', no: 3, ok: !!dAck, label: 'إقرار السواق باستلام العهدة', reason: dAck ? null : 'السواق ما أقرش باستلام العهدة' },
     { key: 'delegation', no: 4, ok: delegationOk, label: 'تفويض بالنيابة (لو اللي أقر مفوَّض)', reason: delegationOk ? null : 'الإقرار من مفوَّض من غير تفويض مكتوب (اسم / صفة / وقت)' },
     { key: 'client_ack', no: 5, ok: !!(cAck && modeOk && paperOk && signerOk), label: 'إقرار العميل بدفع العهدة', reason: clientAckReason(cAck, c, modeOk, paperOk, signerOk) },
   ];
