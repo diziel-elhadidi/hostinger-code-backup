@@ -42,8 +42,9 @@ ok(CA.state(withDel).delegations[0].name === 'منى من المالية', 'ال
 
 // ---- ٤) القفل على مرحلة «في الطريق» ----
 ok(/custodyack'\)\.bothOk/.test(DRV), 'بوابة السواق بتقرأ الإقرارين مع بعض (bothOk)');
-ok(/الناقص: /.test(DRV), 'رسالة القفل بتقول مين الناقص');
-ok(/need_custody_confirm: true/.test(DRV), 'الرد بيعلّم التطبيق إن العهدة ناقصة');
+// أمر-١٩٣/١ (محمد، 2026-12-23): القفل اتحوّل warn — الشرط باقي واللوج بيقول مين الناقص
+ok(/missingSide\(_caRow\)/.test(DRV) && /missing=/.test(DRV), 'الناقص بيتسجل في اللوج (warn مش قفل)');
+ok(/policy: 'warn'/.test(DRV), 'العهدة الناقصة مابتمنعش التحرك — warn فقط (أمر-١٩٣/١)');
 ok(/custodyack'\)\.driverAck/.test(DRV), 'تأكيد السواق بقى إقرار استلام واحد');
 ok(/require\('\.\/custodyack'\)\.route/.test(SRV), 'مسارات العهدة متوصلة في السيرفر');
 const SRC = R('custodyack.js');
