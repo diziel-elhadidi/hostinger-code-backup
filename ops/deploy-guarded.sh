@@ -76,6 +76,20 @@ if ! rsync -a --exclude node_modules --exclude .git --exclude 'ops-data' "$TREE_
   exit 1
 fi
 [ -d "$TREE_ROOT/node_modules" ] && ln -sfn "$TREE_ROOT/node_modules" "$GATE_RUN/node_modules"
+# 2026-12-23 (أمر-٢٤٨، موافقة main): النسخة بتتاخد بلا .git، وتيستات بتقرا git
+# (cleanup-csrf: git log --all · health-sha: BUILD_SHA من git rev-parse) كانت بتفشل لسبب بيئة.
+# بدل نسخ .git (3.1 جيجا): git init + alternates على objects الشجرة الحية + نفس الـrefs.
+# مساحة إضافية صفر، والتاريخ كامل (log --all بيرجع نفس الكوميتات).
+GATE_SHA_PRE="$(git -C "$TREE_ROOT" rev-parse HEAD)"
+if git -C "$GATE_RUN" init -q 2>/dev/null \
+   && { mkdir -p "$GATE_RUN/.git/objects/info"; echo "$TREE_ROOT/.git/objects" > "$GATE_RUN/.git/objects/info/alternates"; } \
+   && git -C "$GATE_RUN" update-ref refs/heads/release "$GATE_SHA_PRE" 2>/dev/null \
+   && git -C "$GATE_RUN" symbolic-ref HEAD refs/heads/release 2>/dev/null; then
+  cp -f "$TREE_ROOT/.git/packed-refs" "$GATE_RUN/.git/packed-refs" 2>/dev/null || true
+  echo "GATE_GIT_ALTERNATES ok head=$(git -C "$GATE_RUN" rev-parse --short HEAD 2>/dev/null)"
+else
+  echo "GATE_GIT_ALTERNATES failed (التيستات اللي بتقرا git هتفشل بالاسم)"
+fi
 TEST_GATE="$GATE_RUN/ops/test-gate.sh"
 # 2026-12-23 (أمر-٢٤٦، موافقة محمد 230410714): احتفاظ بنسخة واحدة.
 # كل ران بيعمل نسخة ~1 جيجا، والسقف 102 جيجا والتحذير عند 80 — النسخ كانت بتاكل الكوتا.
