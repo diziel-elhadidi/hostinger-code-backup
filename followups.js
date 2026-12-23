@@ -23,7 +23,9 @@ function ensureLog() {
   D.db.prepare(`CREATE TABLE IF NOT EXISTS followup_log (id INTEGER PRIMARY KEY AUTOINCREMENT, followup_id INTEGER NOT NULL, at TEXT NOT NULL, by_user TEXT, kind TEXT NOT NULL, result TEXT, note TEXT, next_at TEXT, next_step TEXT)`).run();
   D.db.prepare('CREATE INDEX IF NOT EXISTS ix_followup_log ON followup_log(followup_id, id)').run();
   const cols = D.db.prepare('PRAGMA table_info(followups)').all().map((c) => c.name);
-  for (const [c, t] of [['escalated_at', 'TEXT'], ['reminded_at', 'TEXT'], ['op', 'TEXT'], ['channel', 'TEXT']]) if (cols.indexOf(c) < 0) { try { D.db.exec('ALTER TABLE followups ADD COLUMN ' + c + ' TEXT'); } catch (e) { } }
+  for (const [c, t] of [['escalated_at', 'TEXT'], ['reminded_at', 'TEXT'], ['op', 'TEXT'], ['channel', 'TEXT']]) if (cols.indexOf(c) < 0) { try { D.db.exec('ALTER TABLE followups ADD COLUMN ' + c + ' TEXT'); } catch (e) { 
+    console.error('[swallow-fixed] followups.js:26 — الكتابة فشلت:', e && e.message);
+} }
 }
 function logRows(id, limit) { ensureLog(); return D.db.prepare('SELECT id,at,by_user,kind,result,note,next_at,next_step FROM followup_log WHERE followup_id=? ORDER BY id DESC LIMIT ?').all(+id, +limit > 0 ? +limit : 50); }
 function addLog(u, id, b, bad) {

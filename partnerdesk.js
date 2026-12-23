@@ -43,7 +43,9 @@ function ensureIndexes() {
     ['ix_ta_agent_status', 'truck_agents(agent, status)'],
     ['ix_ledger_party', 'ledger(party, operation)'],
   ];
-  for (const [name, cols] of idx) { try { D.db.exec('CREATE INDEX IF NOT EXISTS ' + name + ' ON ' + cols); } catch (e) {} }
+  for (const [name, cols] of idx) { try { D.db.exec('CREATE INDEX IF NOT EXISTS ' + name + ' ON ' + cols); } catch (e) {
+    console.error('[swallow-fixed] partnerdesk.js:46 — الكتابة فشلت:', e && e.message);
+} }
 }
 
 // ---------- المالك ----------

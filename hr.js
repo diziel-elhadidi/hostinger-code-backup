@@ -22,8 +22,12 @@ db.exec(`CREATE TABLE IF NOT EXISTS hr_pay (emp TEXT PRIMARY KEY, salary REAL, c
   CREATE TABLE IF NOT EXISTS hr_payroll (id INTEGER PRIMARY KEY AUTOINCREMENT, emp TEXT NOT NULL, month TEXT NOT NULL, salary REAL, commission REAL, bonus REAL, deductions REAL, advances REAL, unpaid_days REAL, unpaid_amt REAL, net REAL, detail TEXT, status TEXT NOT NULL, posted_by TEXT, posted_at TEXT, void_by TEXT, void_at TEXT, void_note TEXT);
   CREATE INDEX IF NOT EXISTS hr_payroll_em ON hr_payroll(emp, month);`);
 // UJ-HR-4 (2026-12-22): البدل عمود مستقل
-try { if (!db.prepare('PRAGMA table_info(hr_pay)').all().some((c) => c.name === 'allowance')) db.exec('ALTER TABLE hr_pay ADD COLUMN allowance REAL'); } catch (e) { }
-try { if (!db.prepare('PRAGMA table_info(hr_payroll)').all().some((c) => c.name === 'allowance')) db.exec('ALTER TABLE hr_payroll ADD COLUMN allowance REAL'); } catch (e) { }
+try { if (!db.prepare('PRAGMA table_info(hr_pay)').all().some((c) => c.name === 'allowance')) db.exec('ALTER TABLE hr_pay ADD COLUMN allowance REAL'); } catch (e) { 
+    console.error('[swallow-fixed] hr.js:25 — الكتابة فشلت:', e && e.message);
+}
+try { if (!db.prepare('PRAGMA table_info(hr_payroll)').all().some((c) => c.name === 'allowance')) db.exec('ALTER TABLE hr_payroll ADD COLUMN allowance REAL'); } catch (e) { 
+    console.error('[swallow-fixed] hr.js:26 — الكتابة فشلت:', e && e.message);
+}
 
 
 const ADJ = ['خصم', 'سلفة', 'مكافأة', 'عمولة'];                       // المؤثرات: الخصم والسلفة بينقصوا، والمكافأة والعمولة اليدوية بيزوّدوا

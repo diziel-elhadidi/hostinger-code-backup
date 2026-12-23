@@ -49,7 +49,9 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS maint_orders (
 )`);
 D.db.exec('CREATE INDEX IF NOT EXISTS maint_orders_truck ON maint_orders(truck, status)');
 // UJ-DISP-11-3 (٢١ ديسمبر): أمر الصيانة بيتفتح من الحادث/العطل نفسه — العمود بيربط الاتنين
-try { if (!D.db.prepare('PRAGMA table_info(maint_orders)').all().some((c) => c.name === 'incident')) D.db.exec('ALTER TABLE maint_orders ADD COLUMN incident TEXT'); } catch (e) {}
+try { if (!D.db.prepare('PRAGMA table_info(maint_orders)').all().some((c) => c.name === 'incident')) D.db.exec('ALTER TABLE maint_orders ADD COLUMN incident TEXT'); } catch (e) {
+    console.error('[swallow-fixed] maintorders.js:52 — الكتابة فشلت:', e && e.message);
+}
 D.db.exec(`CREATE TABLE IF NOT EXISTS maint_order_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, at TEXT NOT NULL,
   kind TEXT NOT NULL, from_status TEXT, to_status TEXT, note TEXT, by TEXT, by_name TEXT

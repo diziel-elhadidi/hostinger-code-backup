@@ -41,7 +41,9 @@ function repair(db) {
     }
     db.exec('COMMIT');
   } catch (e) {
-    try { db.exec('ROLLBACK'); } catch (e2) {}
+    try { db.exec('ROLLBACK'); } catch (e2) {
+    console.error('[swallow-fixed] dqtrig.js:44 — الكتابة فشلت:', e2 && e2.message);
+}
     out.failed.push({ name: '*', why: String((e && e.message) || e) });
   }
   return out;

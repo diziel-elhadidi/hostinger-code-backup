@@ -28,7 +28,9 @@ function ensure() {
   try {
     const have = new Set(D.db.prepare('PRAGMA table_info(incidents)').all().map((r) => r.name));
     for (const c of COLS) { const name = c.split(' ')[0]; if (!have.has(name)) D.db.exec('ALTER TABLE incidents ADD COLUMN ' + c); }
-  } catch (e) { }
+  } catch (e) { 
+    console.error('[swallow-fixed] disputeins.js:28 — الكتابة فشلت:', e && e.message);
+}
 }
 ensure();
 

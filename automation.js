@@ -41,7 +41,9 @@ function mark(k, ok, msg, slot) { D.db.prepare('INSERT INTO auto_rules(key,cfg) 
 const skip = (k, slot) => { mark(k, true, '', slot); D.db.prepare('UPDATE auto_rules SET last_run=NULL, last_ok=NULL, last_msg=NULL WHERE key=? AND last_slot=?').run(k, slot); };   // ميعاد اتعدّى من غير تشغيل
 function log(k, ok, sent, detail, test) {
   D.db.prepare('INSERT INTO auto_log(at,rule,ok,sent,detail,test) VALUES(?,?,?,?,?,?)').run(D.now(), k, ok ? 1 : 0, sent || 0, String(detail || '').slice(0, 300), test ? 1 : 0);
-  if (Math.random() < 0.05) try { D.db.prepare('DELETE FROM auto_log WHERE at < ?').run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch {}
+  if (Math.random() < 0.05) try { D.db.prepare('DELETE FROM auto_log WHERE at < ?').run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch (e) {
+    console.error('[swallow-fixed] automation.js:44 — الكتابة فشلت:', e && e.message);
+}
 }
 
 // ---------- المستلمين والإرسال ----------
@@ -166,7 +168,9 @@ function tasksGateProbe() {
     try {
       D.db.prepare('INSERT INTO tasks(code,title,status,created_at,dept,verified_at,verified_by) VALUES(?,?,?,?,?,?,?)')
         .run('TSK-PROBE-' + Date.now(), 'فحص آلي لبوابة المهام', 'جديدة', t, 'غير مصنّف', t, 'فحص آلي');
-    } finally { try { D.db.exec('ROLLBACK'); } catch (e) {} }
+    } finally { try { D.db.exec('ROLLBACK'); } catch (e) {
+    console.error('[swallow-fixed] automation.js:169 — الكتابة فشلت:', e && e.message);
+} }
     return { ok: true };
   } catch (e) { return { ok: false, why: String((e && e.message) || e).slice(0, 200) }; }
 }

@@ -32,7 +32,9 @@ function lockInfo(userId) {
   catch (e) { return { fails: 0, lock_until: null }; }
 }
 function setLock(userId, fails, lockUntil) {
-  try { D.db.prepare('INSERT INTO recovery_locks(user_id,fails,lock_until,last_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET fails=excluded.fails, lock_until=excluded.lock_until, last_at=excluded.last_at').run(userId, fails, lockUntil || null, D.now()); } catch (e) {}
+  try { D.db.prepare('INSERT INTO recovery_locks(user_id,fails,lock_until,last_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET fails=excluded.fails, lock_until=excluded.lock_until, last_at=excluded.last_at').run(userId, fails, lockUntil || null, D.now()); } catch (e) {
+    console.error('[swallow-fixed] recovery.js:35 — الكتابة فشلت:', e && e.message);
+}
 }
 
 // توليد مجموعة جديدة: بيلغي غير المستخدم، ويسيب سجل المستخدم
@@ -67,7 +69,9 @@ function legacyHit(userId, cand) {
 }
 function dropLegacy(userId, hash) {
   const list = legacyList(userId).filter((h) => String(h) !== String(hash));
-  try { D.db.prepare('UPDATE users SET totp_recovery=? WHERE id=?').run(list.length ? JSON.stringify(list) : null, userId); } catch (e) {}
+  try { D.db.prepare('UPDATE users SET totp_recovery=? WHERE id=?').run(list.length ? JSON.stringify(list) : null, userId); } catch (e) {
+    console.error('[swallow-fixed] recovery.js:70 — الكتابة فشلت:', e && e.message);
+}
   return list.length;
 }
 

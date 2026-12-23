@@ -112,7 +112,9 @@ function checkAtBoot(db, dir) {
   const core = missing.filter((x) => CORE.some((t) => x.startsWith(t + '.') || x.startsWith(t + ' ')));
   if (core.length) { console.error('[schemaguard] أساسي ناقص — ' + core.length + ':'); for (const x of core) console.error('  - ' + x); }
   if (missing.length > core.length) console.error('[schemaguard] + ' + (missing.length - core.length) + ' حاجة تانية (التفاصيل: node schemaguard.js)');
-  try { db.prepare("INSERT INTO settings(k,v) VALUES('schema_guard_missing',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify({ at: new Date().toISOString(), missing })); } catch (e) {}
+  try { db.prepare("INSERT INTO settings(k,v) VALUES('schema_guard_missing',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify({ at: new Date().toISOString(), missing })); } catch (e) {
+    console.error('[swallow-fixed] schemaguard.js:115 — الكتابة فشلت:', e && e.message);
+}
   if (process.env.SCHEMA_GUARD_STRICT === '1') throw new Error('schemaguard: السكيما ناقصة (' + missing.length + ')');
   return missing;
 }

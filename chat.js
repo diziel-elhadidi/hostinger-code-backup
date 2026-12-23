@@ -55,8 +55,12 @@ function ensure() {
   // صور المحادثة: الأصل محفوظ + نسخة مضغوطة للعرض. لا تعديل ولا حذف مثل الرسائل
   D.db.prepare(`CREATE TABLE IF NOT EXISTS trip_chat_files (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER NOT NULL, op TEXT NOT NULL, stored TEXT NOT NULL, thumb TEXT, mime TEXT, size INTEGER, created_at TEXT NOT NULL)`).run();
   D.db.prepare('CREATE INDEX IF NOT EXISTS ix_trip_chat_files_chat ON trip_chat_files(chat_id)').run();
-  try { D.db.prepare(`CREATE TRIGGER IF NOT EXISTS tr_trip_chat_files_no_update BEFORE UPDATE ON trip_chat_files BEGIN SELECT RAISE(ABORT, 'trip chat file is immutable'); END`).run(); } catch (e) {}
-  try { D.db.prepare(`CREATE TRIGGER IF NOT EXISTS tr_trip_chat_files_no_delete BEFORE DELETE ON trip_chat_files BEGIN SELECT RAISE(ABORT, 'trip chat file is immutable'); END`).run(); } catch (e) {}
+  try { D.db.prepare(`CREATE TRIGGER IF NOT EXISTS tr_trip_chat_files_no_update BEFORE UPDATE ON trip_chat_files BEGIN SELECT RAISE(ABORT, 'trip chat file is immutable'); END`).run(); } catch (e) {
+    console.error('[swallow-fixed] chat.js:58 — الكتابة فشلت:', e && e.message);
+}
+  try { D.db.prepare(`CREATE TRIGGER IF NOT EXISTS tr_trip_chat_files_no_delete BEFORE DELETE ON trip_chat_files BEGIN SELECT RAISE(ABORT, 'trip chat file is immutable'); END`).run(); } catch (e) {
+    console.error('[swallow-fixed] chat.js:59 — الكتابة فشلت:', e && e.message);
+}
   if (!D.db.prepare('PRAGMA table_info(trip_chat)').all().some((c) => c.name === 'kind')) D.db.exec("ALTER TABLE trip_chat ADD COLUMN kind TEXT NOT NULL DEFAULT 'msg'");
   // واتساب (٢٠ ديسمبر ٢٠٢٦): الرد على رسالة + الموقع + مدة الصوت — أعمدة زيادة بس، لا مساس بالقديم
   { const tc = D.db.prepare('PRAGMA table_info(trip_chat)').all().map((c) => c.name);
@@ -272,7 +276,9 @@ function markRead(code, uid, last) {
   const m = D.db.prepare('SELECT COALESCE(MAX(id),0) mx FROM trip_chat WHERE op=? AND group_id=0').get(String(code));
   const v = Math.min(+last || 0, m ? m.mx : 0);
   D.db.prepare('INSERT INTO trip_chat_read(op,user_id,last_id,at) VALUES(?,?,?,?) ON CONFLICT(op,user_id) DO UPDATE SET last_id=MAX(last_id,excluded.last_id), at=excluded.at').run(String(code), uid, v, D.now());
-  try { D.db.prepare('INSERT INTO trip_chat_seen(chat_id,op,user_id,at,delivered_at) SELECT id,op,?,?,? FROM trip_chat WHERE op=? AND group_id=0 AND id<=? AND user_id<>? ON CONFLICT(chat_id,user_id) DO UPDATE SET at=excluded.at, delivered_at=COALESCE(trip_chat_seen.delivered_at, excluded.delivered_at)').run(uid, D.now(), D.now(), String(code), v, uid); } catch (e) {}
+  try { D.db.prepare('INSERT INTO trip_chat_seen(chat_id,op,user_id,at,delivered_at) SELECT id,op,?,?,? FROM trip_chat WHERE op=? AND group_id=0 AND id<=? AND user_id<>? ON CONFLICT(chat_id,user_id) DO UPDATE SET at=excluded.at, delivered_at=COALESCE(trip_chat_seen.delivered_at, excluded.delivered_at)').run(uid, D.now(), D.now(), String(code), v, uid); } catch (e) {
+    console.error('[swallow-fixed] chat.js:275 — الكتابة فشلت:', e && e.message);
+}
   return v;
 }
 // التسليم: جهاز الطرف سحب الرسالة فعلًا — نفس جدول المقروء بعمود delivered_at (قراءة ضمنًا = تسليم)
@@ -281,7 +287,9 @@ function markDelivered(key, uid, upTo, groupId) {
     const at = D.now();
     if (groupId) D.db.prepare("INSERT INTO trip_chat_seen(chat_id,op,user_id,at,delivered_at) SELECT id,?,?,'',? FROM trip_chat WHERE group_id=? AND id<=? AND user_id<>? ON CONFLICT(chat_id,user_id) DO UPDATE SET delivered_at=COALESCE(trip_chat_seen.delivered_at, excluded.delivered_at)").run(String(key), uid, at, +groupId, +upTo || 0, uid);
     else D.db.prepare("INSERT INTO trip_chat_seen(chat_id,op,user_id,at,delivered_at) SELECT id,?,?,'',? FROM trip_chat WHERE op=? AND group_id=0 AND id<=? AND user_id<>? ON CONFLICT(chat_id,user_id) DO UPDATE SET delivered_at=COALESCE(trip_chat_seen.delivered_at, excluded.delivered_at)").run(String(key), uid, at, String(key), +upTo || 0, uid);
-  } catch (e) {}
+  } catch (e) {
+    console.error('[swallow-fixed] chat.js:280 — الكتابة فشلت:', e && e.message);
+}
 }
 // علامة الرسالة: ✓ اتبعتت · ✓✓ اتوصلت · ✓✓ زرقا اتقرت (القراءة/التسليم لأدوار الأطراف التانية)
 function statusOf(role, s, roles) {
@@ -392,7 +400,9 @@ function gMarkRead(g, uid, last) {
   const m = D.db.prepare('SELECT COALESCE(MAX(id),0) mx FROM trip_chat WHERE group_id=?').get(g.id);
   const v = Math.min(+last || 0, m ? m.mx : 0);
   D.db.prepare('INSERT INTO trip_chat_read(op,user_id,last_id,at) VALUES(?,?,?,?) ON CONFLICT(op,user_id) DO UPDATE SET last_id=MAX(last_id,excluded.last_id), at=excluded.at').run(gkey(g), uid, v, D.now());
-  try { D.db.prepare('INSERT INTO trip_chat_seen(chat_id,op,user_id,at,delivered_at) SELECT id,?,?,?,? FROM trip_chat WHERE group_id=? AND id<=? AND user_id<>? ON CONFLICT(chat_id,user_id) DO UPDATE SET at=excluded.at, delivered_at=COALESCE(trip_chat_seen.delivered_at, excluded.delivered_at)').run(gkey(g), uid, D.now(), D.now(), g.id, v, uid); } catch (e) {}
+  try { D.db.prepare('INSERT INTO trip_chat_seen(chat_id,op,user_id,at,delivered_at) SELECT id,?,?,?,? FROM trip_chat WHERE group_id=? AND id<=? AND user_id<>? ON CONFLICT(chat_id,user_id) DO UPDATE SET at=excluded.at, delivered_at=COALESCE(trip_chat_seen.delivered_at, excluded.delivered_at)').run(gkey(g), uid, D.now(), D.now(), g.id, v, uid); } catch (e) {
+    console.error('[swallow-fixed] chat.js:395 — الكتابة فشلت:', e && e.message);
+}
   return v;
 }
 function gUnread(g, uid, from) {
@@ -441,7 +451,9 @@ function ensureChannels(o) {
     }
     const want = all.filter((x) => ch.roles.indexOf(x.role) >= 0).concat(ch.kind === 'agent' ? agentUsers : []);
     const st = D.db.prepare('INSERT INTO trip_chat_group_members(group_id,user_id,role,added_at) VALUES(?,?,?,?) ON CONFLICT(group_id,user_id) DO NOTHING');
-    for (const m of want) { try { st.run(g.id, m.id, m.role, D.now()); } catch (e) {} }
+    for (const m of want) { try { st.run(g.id, m.id, m.role, D.now()); } catch (e) {
+    console.error('[swallow-fixed] chat.js:444 — الكتابة فشلت:', e && e.message);
+} }
   }
 }
 function gList(o, uid) {
@@ -610,7 +622,9 @@ async function route(ctx) {
       if (!ids.length) throw bad('لا يوجد حساب مستخدم للمالك أو الوكيل على هذه الشاحنة');
       const at = D.now(); let added = 0, skipped = 0;
       const stm = D.db.prepare('INSERT INTO trip_chat_group_members(group_id,user_id,role,added_at) VALUES(?,?,?,?) ON CONFLICT(group_id,user_id) DO NOTHING');
-      for (const m of ids) { try { const r = stm.run(g.id, m.id, m.role, at); if (r.changes) added++; else skipped++; } catch (e) {} }
+      for (const m of ids) { try { const r = stm.run(g.id, m.id, m.role, at); if (r.changes) added++; else skipped++; } catch (e) {
+    console.error('[swallow-fixed] chat.js:613 — الكتابة فشلت:', e && e.message);
+} }
       try { D.audit(u.username, 'chat_group_invite', 'operations', o.code, { gid: g.id, roles: want, added: added, already: skipped }); } catch (e) {}
       return send(res, 200, { ok: true, gid: g.id, added: added, already: skipped, members: grpMembers(g.id).length }), true;
     }
@@ -714,7 +728,9 @@ async function route(ctx) {
     markRead(o.code, u.id, id);
     const ids = participants(o).filter((x) => x.id !== u.id).map((x) => x.id);
     if (ids.length) NT.safe(() => NT.notify(ids, { title: 'صورة في محادثة ' + (require('./notifytext').tripLabel(o).ar || 'الرحلة'), title_en: 'Photo in trip chat ' + (require('./notifytext').tripLabel(o).en || ''), body: (LABEL[who.role] || '') + ': صورة جديدة', body_en: (LABEL_EN[who.role] || '') + ': new photo', url: '/chat.html?op=' + encodeURIComponent(o.code), tag: 'tripchat-' + o.code + '-i' + id , type: 'chat'}));
-    try { if (_sha) { const _UP2 = require('./uploads'); _UP2.remember(_sha, o.code, 'chat', o.code, id); D.db.prepare('UPDATE trip_chat_files SET sha256=? WHERE id=?').run(_sha, fid); } } catch (e) {}
+    try { if (_sha) { const _UP2 = require('./uploads'); _UP2.remember(_sha, o.code, 'chat', o.code, id); D.db.prepare('UPDATE trip_chat_files SET sha256=? WHERE id=?').run(_sha, fid); } } catch (e) {
+    console.error('[swallow-fixed] chat.js:717 — الكتابة فشلت:', e && e.message);
+}
     return send(res, 200, { ok: true, id, at, kind: 'img', sha256: _sha, img: { id: fid, url: '/api/chat/file/' + fid, orig_url: '/api/chat/file/' + fid + '?orig=1', mime: up.mime, size: up.size }, compressed: !!thumb, ocr, ocr_redacted: ocrRedacted }), true;
   }
 
