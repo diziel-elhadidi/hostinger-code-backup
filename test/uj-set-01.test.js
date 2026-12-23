@@ -97,10 +97,13 @@ const stored = (k) => (D.getSettings() || {})[k];
     ok(Array.isArray(v) && v.includes('test.diziel.app') && v.includes('ops.diziel.app'), 'المحفوظ: ' + JSON.stringify(v));
   });
 
-  await t('account_password مش إعداد: PUT فيه كلمة السر + إعداد عادي = ٢٠٠ مش ٤٠٠', async () => {
+  // 2026-12-24: تحديث تيست بسبب أمر أحدث — أمر-٢٥٢ (كوميت 77b363ef، 2026-12-23):
+  // «account_password مش إعداد — ده حقل تأكيد هوية في الـbody». المفتاح خرج من KNOWN،
+  // فطلبه في الـPUT بيرجع ٤٠٠ «مفتاح إعداد غير معروف» — وده السلوك الصح.
+  await t('account_password مش إعداد: PUT فيه كلمة السر + إعداد عادي = ٤٠٠ (أمر-٢٥٢)', async () => {
     const r = await put({ company_name: 'ديزل', account_password: 'pw-t-set-admin' });
-    ok(r.status === 200, 'الرد: ' + r.status + ' ' + String(r.body).slice(0, 200));
-    ok(stored('company_name') === 'ديزل', 'الاسم مااتحفظش: ' + stored('company_name'));
+    ok(r.status === 400, 'الرد: ' + r.status + ' ' + String(r.body).slice(0, 200));
+    ok(/account_password/.test(String(r.body)), 'الرسالة بتسمّي المفتاح: ' + String(r.body).slice(0, 120));
   });
 
   await t('قيمة غلط بترجع ٤٠٠ ومفيش أي حاجة بتتغير', async () => {
@@ -125,7 +128,9 @@ const stored = (k) => (D.getSettings() || {})[k];
     const src = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
     ok(/const SETTINGS_NOT_SAVED = \[\];/.test(src), 'القايمة لسه فيها مفاتيح');
     const known = (src.match(/const KNOWN = \[([^\]]*)\]/) || [])[1] || '';
-    for (const k of ['discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'dead_email_domains', 'account_password']) ok(known.includes("'" + k + "'"), k + ' مش في KNOWN');
+    for (const k of ['discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'dead_email_domains']) ok(known.includes("'" + k + "'"), k + ' مش في KNOWN');
+    // أمر-٢٥٢ (77b363ef): account_password خرجت من KNOWN عن قصد — لازم ما ترجعش.
+    ok(!known.includes("'account_password'"), 'account_password رجعت KNOWN (أمر-٢٥٢ بيقول لأ)');
   });
 
   console.log('\nuj-set-01: ' + pass + ' passed, ' + fail + ' failed');
