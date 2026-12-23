@@ -1,0 +1,39 @@
+# known-fails.txt — الدين القديم في التيستات (٢٣ ديسمبر ٢٠٢٦)
+#
+# القاعدة: ممنوع إضافة اسم جديد. القايمة بتنقص بس.
+# أي ملف جديد فيه ✗ أو rc!=0 = البوابة تقفل.
+#
+# المصدر: تقاطع ران فردي على 6da616bb (895 ملف) مع ران فردي على البيزلاين 6b4d42c0 (636 ملف)،
+# بنفس الأداة والـglob /\.(test|check)\.(js|cjs)$/ ونفس التايم أوت. المشترك 634 ملف.
+# الملفات دي فشلت في الرانين = دين قديم. الانحدارات (4) والتيستات الجديدة الفاشلة (16) مش هنا.
+#
+# ملاحظة: login-policy.json و wp09-report.json بيتكتبوا من التيستات نفسهم — مخرجات تيست مش تعديلات.
+103-how-we-work.test.js
+309-client-freight.test.js
+76-dep-schedule.test.js
+docs-1219.test.js
+dwell.test.cjs
+evt2-disp072-proof.test.cjs
+i18n-logic-values.test.js
+i18n-visible-strings.test.js
+instinct-audit-20261221.test.js
+kpis-354.test.cjs
+order-1219.test.js
+otp-binding.test.js
+partnerdesk.test.js
+portal-radar-nearby.test.cjs
+qa-tester-265.test.cjs
+regression.test.js
+security-review-1219.test.js
+swallow-write.test.js
+tol-1219.test.js
+uj-ci-01.test.cjs
+uj-dep-26-move-wiring.test.cjs
+uj-dep23-client-type.test.js
+uj-docaccess-privacy-secrets.test.js
+uj-ka-key-accounts.test.js
+uj-projects-keyaccounts-parts.test.js
+uj-set-01.test.cjs
+uj-tx07-tax-by-party.test.js
+ujmisc-i18n5.test.js
+wp27-partners.test.js
