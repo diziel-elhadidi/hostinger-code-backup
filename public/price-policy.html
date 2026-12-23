@@ -103,7 +103,9 @@ function rows(tb, list, cells, emptyText) {
 async function loadAgentCommission() {
   const j = await api('agent-commission');
   $('ac_pct').value = j.percent;
-  $('ac_src').textContent = j.text_ar + ' · ' + (j.source === 'default' ? 'الافتراضي' : j.source === 'settings' ? 'من الإعدادات' : 'من إعداد حالة') + ' · ' + j.text_en;
+  const SRC = { default: ['الافتراضي', 'default'], settings: ['من الإعدادات', 'from settings'], case: ['من إعداد حالة', 'case override'] };
+  const src = SRC[j.source] || [j.source || '—', j.source || ''];
+  $('ac_src').textContent = j.text_ar + ' · ' + src[0] + ' · ' + j.text_en + ' (' + src[1] + ')';
   $('ac_save').disabled = !j.can_write;
 }
 async function loadFloors() {
