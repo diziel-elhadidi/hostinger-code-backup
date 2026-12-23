@@ -48,9 +48,10 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)" || exit 2
 cd "$ROOT" || exit 2
 [ -d test ] || { echo "NO_TEST_DIR $ROOT/test"; exit 2; }
 [ -f server.js ] || { echo "NOT_A_DIZIEL_TREE $ROOT"; exit 2; }
-KNOWN="test/known-fails.txt"; TOC="test/timeout-class.txt"
+KNOWN="test/known-fails.txt"; TOC="test/timeout-class.txt"; ENVU="test/env-unmeasurable.txt"
 [ -f "$KNOWN" ] || { echo "MISSING $KNOWN"; exit 2; }
 [ -f "$TOC" ]   || { echo "MISSING $TOC"; exit 2; }
+[ -f "$ENVU" ] || { echo "MISSING $ENVU"; exit 2; }
 
 SHA="$(git rev-parse HEAD 2>/dev/null || echo nogit)"
 git status --porcelain 2>/dev/null | sed "s/^...//" | sort > /tmp/tg-pending.txt || true
@@ -63,6 +64,8 @@ log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >> "$LOG" 2>/dev/
 names_of() { sed -e 's/#.*//' -e 's/[[:space:]]//g' "$1" | grep -v '^$' | sort -u; }
 names_of "$KNOWN" > "$TMPD/known" || true
 names_of "$TOC"   > "$TMPD/toc"   || true
+# env-unmeasurable.txt: سطر بصيغة  file|REASON_CODE|الدليل — السبب والدليل إلزاميين
+awk -F"|" '!/^#/ && NF>=2 {gsub(/^[ \t]+|[ \t]+$/,"",$1); if ($1!="") print $1"\t"$2"\t"$3}' "$ENVU" > "$TMPD/envu" || true
 
 if [ -n "$ONLY" ]; then
   printf '%s\n' "$ONLY" | tr ',' '\n' | sed 's/[[:space:]]//g' | grep -v '^$' | sort -u > "$TMPD/run"
@@ -80,7 +83,7 @@ echo "GATE_DIRTY_BEFORE=$DIRTY_BEFORE"
 log "START sha=$SHA files=$TOTAL budget=$BUDGET dirty=$DIRTY_BEFORE"
 
 : > "$TMPD/out"; : > "$TMPD/removed"
-PASS=0; DEBT=0; FAILS=0; UNMEASURED=0; REMOVED=0
+PASS=0; DEBT=0; FAILS=0; UNMEASURED=0; REMOVED=0; ENVU=0
 
 while IFS= read -r f; do
   [ -z "$f" ] && continue
@@ -103,8 +106,20 @@ while IFS= read -r f; do
 
   in_known=0; grep -qxF "$f" "$TMPD/known" && in_known=1
   in_toc=0;   grep -qxF "$f" "$TMPD/toc"   && in_toc=1
+  envu_line=$(awk -F'\t' -v f="$f" '$1==f {print; exit}' "$TMPD/envu" 2>/dev/null)
+  in_envu=0; [ -n "$envu_line" ] && in_envu=1
 
-  if [ "$rc" -eq 0 ]; then
+  if [ "$in_envu" -eq 1 ]; then
+    # قيد بيئة: مسموح بس بسبب ودليل مكتوبين. غير كده = فشل.
+    ecode=$(printf '%s' "$envu_line" | cut -f2)
+    edev=$(printf '%s' "$envu_line" | cut -f3-)
+    if [ -z "$ecode" ] || [ -z "$edev" ]; then
+      printf '%s\tFAIL_ENVU_NO_EVIDENCE\t%s\t%s/%s\trc=%s\n' "$f" "$dt" "$oks" "$xks" "$rc" >> "$TMPD/out"; FAILS=$((FAILS+1))
+    else
+      printf '%s\tENV_UNMEASURABLE\t%s\t%s/%s\trc=%s\t%s :: %s\n' "$f" "$dt" "$oks" "$xks" "$rc" "$ecode" "$edev" >> "$TMPD/out"
+      ENVU=$((ENVU+1))
+    fi
+  elif [ "$rc" -eq 0 ]; then
     if [ "$in_toc" -eq 1 ]; then
       printf '%s\tMEASURED_PASS\t%s\t%s/%s\n' "$f" "$dt" "$oks" "$xks" >> "$TMPD/out"
       printf '%s\n' "$f" >> "$TMPD/removed"; REMOVED=$((REMOVED+1)); PASS=$((PASS+1))
@@ -129,9 +144,13 @@ while IFS= read -r f; do
 done < "$TMPD/run"
 
 echo "--- الملفات اللي مش PASS ---"
-grep -v -E '	(PASS|PASS_STILL_LISTED|DEBT)	' "$TMPD/out" || true
+grep -v -E '	(PASS|PASS_STILL_LISTED|DEBT|ENV_UNMEASURABLE)	' "$TMPD/out" || true
 echo "--- ملخص ---"
-echo "PASS=$PASS DEBT=$DEBT FAIL=$FAILS UNMEASURED=$UNMEASURED REMOVED=$REMOVED TOTAL=$TOTAL"
+echo "PASS=$PASS DEBT=$DEBT FAIL=$FAILS UNMEASURED=$UNMEASURED ENV_CONSTRAINT=$ENVU REMOVED=$REMOVED TOTAL=$TOTAL"
+if [ "$ENVU" -gt 0 ]; then
+  echo "--- مش مقاس — قيد بيئة ---"
+  awk -F'\t' '$2=="ENV_UNMEASURABLE" {print "  " $1 " | " $6}' "$TMPD/out"
+fi
 
 if [ "$REMOVALS" -eq 1 ] && [ -s "$TMPD/removed" ]; then
   cp "$TOC" "$TMPD/toc-new"
@@ -162,10 +181,10 @@ if [ "$PROOF" -eq 1 ]; then
   if false; then :; else
     python3 - "$PROOF_FILE" "$SHA" "$(git rev-parse HEAD)" "$DIRTY_BEFORE" "$DIRTY_AFTER" \
       "$KNOWN" "$TOC" "$BUDGET" "$RESULT" "$STARTED" "$FINISHED" "$ROOT" "$TMPD/out" \
-      "$TMPD/new_dirty" "$([ -n "$ONLY" ] && echo 1 || echo 0)" <<'PYEOF'
+      "$TMPD/new_dirty" "$([ -n "$ONLY" ] && echo 1 || echo 0)" "$ENVU" <<'PYEOF'
 import hashlib, json, os, sys
 (proof, sha, head, db, da, known, toc, budget, result, started, finished, root, out,
- new_dirty, partial) = sys.argv[1:16]
+ new_dirty, partial, envu) = sys.argv[1:17]
 def sha256_file(p):
     h = hashlib.sha256()
     with open(p, 'rb') as f:
@@ -187,7 +206,9 @@ body = {
     'porcelain_before': int(db), 'porcelain_after': int(da),
     'budget_seconds': int(budget),
     'known_fails_sha256': sha256_file(known), 'timeout_class_sha256': sha256_file(toc),
+    'env_unmeasurable_sha256': sha256_file(envu),
     'known_fails_path': os.path.relpath(known, root), 'timeout_class_path': os.path.relpath(toc, root),
+    'env_unmeasurable_path': os.path.relpath(envu, root),
     'started_at': started, 'finished_at': finished, 'result': result, 'files': files,
     'partial': partial == '1',
     'new_dirty': [l for l in open(new_dirty, encoding='utf-8').read().splitlines() if l.strip()],
