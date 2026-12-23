@@ -34,7 +34,10 @@ const CUST_OK_STAGES = ['قبل التحرك', 'بعد التحميل'];
 const custReq = (o) => o.has_custody === 'نعم' || !!D.db.prepare("SELECT 1 FROM custody WHERE 1=1" + D.noTest('custody') + " AND operation=? AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')<>'مرفوض' LIMIT 1").get(o.code);
 const custOk = (o) => { let l = []; try { l = o.custody_confirms ? JSON.parse(o.custody_confirms) : []; } catch {} return Array.isArray(l) && l.some(x => x && CUST_OK_STAGES.includes(x.stage)); };
 const canManage = (u) => EX.isMgr(u) || u.role === 'operations';
-const podOk = (o) => K.FIN_OP.has(o.status) && !o._settled;   // إثبات التسليم يُرفع بعد التسليم وقبل قفل حساب الرحلة
+// UI-014 (2026-12-22): كان POD ممنوع قبل «تم التسليم»، و«تم التسليم» ممنوع قبل POD (stages.js:129) — حلقة مقفولة.
+// بقى الرفع مسموح والرحلة في الطريق/متحمّلة، والسقف المالي زي ما هو: مفيش رفع بعد قفل الحساب.
+const POD_EARLY = ['تم التحميل', 'في الطريق'];
+const podOk = (o) => (K.FIN_OP.has(o.status) || POD_EARLY.includes(String(o.status || ''))) && !o._settled;
 // ---- ربط السائق بالشاحنة (p54h38): السائق يطلب، صاحب الشاحنة أو مدير الأسطول يوافق ----
 const LK_OPEN = "('pending','active')";
 const lkCurrent = (code) => D.db.prepare(`SELECT * FROM driver_links WHERE driver=? AND status IN ${LK_OPEN} ORDER BY CASE status WHEN 'active' THEN 0 ELSE 1 END, id DESC LIMIT 1`).get(code);
