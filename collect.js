@@ -221,6 +221,22 @@ function status(partyCode) {
   return { today, mode: c.service_stop_mode, days: c.service_stop_days, min_amount: c.service_stop_min_amount, clients: list, totals, rules: { service_stop_days: c.service_stop_days, service_stop_min_amount: c.service_stop_min_amount } };
 }
 
+// 2026-12-23: server.js:1013 بينادي collect.blockReason — والدالة ما كانتش موجودة خالص،
+// فالاستدعاء كان بيرمي ويرجع {blocked:false} => حجب حد الائتمان بيفشل مفتوح وبصمت.
+// القاعدة: الحساب المش معروف أو المش مقروء = مقفول (fail-closed)، ومفيش حساب = مقفول.
+function blockReason(partyCode) {
+  const code = String(partyCode || '').trim();
+  if (!code) return { blocked: true, why: 'مفيش حساب عميل على المستند — مينفعش أتأكد من حالة التحصيل', code: 'NO_PARTY' };
+  const c = cfg();
+  if (c.service_stop_mode === 'off') return { blocked: false, why: 'وضع إيقاف الخدمة مقفول (off)', code: 'OFF' };
+  let st = null;
+  try { st = status(code); } catch (e) { return { blocked: true, why: 'مش قادر أقرا حالة التحصيل: ' + String((e && e.message) || e), code: 'UNREADABLE' }; }
+  const me = (st && st.clients || []).find((x) => String(x.party) === code);
+  if (!me) return { blocked: false, why: '', code: 'CLEAR' };
+  if (me.suspended) return { blocked: true, why: me.why || ('متأخر ' + me.overdue), code: 'SUSPENDED', overdue: me.overdue, oldest_days: me.oldest_days };
+  return { blocked: false, why: '', code: 'CLEAR', overdue: me.overdue || 0 };
+}
+
 // الحارس: بيتنادى من مسارات إنشاء/قبول الشغل. block = يرمي خطأ، warn = يسجل بس.
 function guard(partyCode, u, input) {
   const c = cfg();
@@ -304,4 +320,4 @@ function supplierPayBlock(op) {
   } catch (e) { return { blocked: false, why: '' }; }
 }
 
-module.exports = { setDb, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, saveSettings, route, DEFAULTS, skippedReads, isMissingTable };
+module.exports = { setDb, cfg, blockReason, ensure, rate, ops, status, guard, supplierPayBlock, summary, saveSettings, route, DEFAULTS, skippedReads, isMissingTable };
