@@ -49,14 +49,6 @@ function missing(db, sql, opts) {
       // كائن على جدول مش موجود = مش ناقص، الجدول نفسه بيتعمل من الكود عند أول استخدام
       const on = /\bON\s+["'`]?(\w+)/i.exec(st);
       if (o.existingTablesOnly && k.kind !== 'view' && on && !hasTable(on[1])) break;
-      // 2026-12-23: تريجر بيـINSERT في جدول مش موجود = هيتعمل ويكسر أي كتابة بعد كده.
-      // (كان بيحصل مع fin_audit: التريجرات ON expenses/custody موجودة، والجدول نفسه بيتعمل من
-      // fin-audit-schema.js اللي مش متوصّل بمسار الإقلاع ⇒ كل INSERT في expenses كان يرمي
-      // no such table: main.fin_audit.) بنتخطاه بدل ما نزرعه مكسور.
-      if (k.kind === 'trigger') {
-        const targets = [...st.matchAll(/INSERT\s+INTO\s+["'`]?(\w+)/gi)].map((x) => x[1]);
-        if (targets.some((t) => !hasTable(t))) break;
-      }
       out.push({ kind: k.kind, name: m[1], sql: st.trim() });
       break;
     }
@@ -75,11 +67,24 @@ function applyMissing(db, opts) {
   for (const it of list) {
     // index/trigger على جدول لسه ما اتعملش: مش فشل — الجدول بيتعمل من الكود عند أول استخدام.
     const on = /\bON\s+["'`]?(\w+)/i.exec(it.sql);
-    if (it.kind !== 'view' && on && !hasTable(on[1])) { skipped.push(it.kind + ':' + it.name); continue; }
+    if (it.kind !== 'view' && on && !hasTable(on[1])) { skipped.push(it.kind + ':' + it.name + ' — table ' + on[1] + ' missing'); continue; }
+    // 2026-12-23: تريجر جسمه بيـINSERT في جدول مش موجود = بيتزرع مكسور ويكسر أي كتابة بعد كده
+    // (fin_audit: التريجرات ON expenses/custody/ledger موجودة، والجدول بيتعمل من fin-audit-schema.js
+    // اللي مش متوصّل بمسار الإقلاع). بنتخطاه — وبنسجّله بالاسم، مش في السكات.
+    if (it.kind === 'trigger') {
+      const targets = [...it.sql.matchAll(/INSERT\s+INTO\s+["'`]?(\w+)/gi)].map((x) => x[1]);
+      const miss = targets.find((t) => !hasTable(t));
+      if (miss) { skipped.push(it.kind + ':' + it.name + ' — table ' + miss + ' missing'); continue; }
+    }
     try { db.exec(it.sql); created.push(it.kind + ':' + it.name); }
     catch (e) { failed.push({ what: it.kind + ':' + it.name, err: String((e && e.message) || e).slice(0, 160) }); }
   }
   for (const f of failed) { try { console.error('[schema-objects] ' + f.what + ' — ' + f.err); } catch (e) {} }
+  // 2026-12-23: التريجرات المتخطّاة تتكتب بالاسم (تدقيق مالي مش متزرع لازم يبان)، والفهارس بعدد.
+  { const trg = skipped.filter((x) => x.startsWith('trigger:'));
+    for (const sk of trg) { try { console.log('[schema-objects] SKIPPED ' + sk); } catch (e) {} }
+    const idx = skipped.length - trg.length;
+    if (idx) { try { console.log('[schema-objects] SKIPPED ' + idx + ' index/view على جداول لسه مش موجودة'); } catch (e) {} } }
   return { ok: failed.length === 0, total: list.length, created, skipped, failed };
 }
 
