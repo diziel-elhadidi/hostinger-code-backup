@@ -81,9 +81,15 @@ self_have = hashlib.sha256(canon).hexdigest()
 if self_have != self_want:
     fail('GATE_PROOF_TAMPERED self=%s have=%s' % (self_want[:16], self_have[:16]))
 
-# ---- ٤) الران كان على شجرة نضيفة ----
-if int(d.get('porcelain_before', -1)) != 0 or int(d.get('porcelain_after', -1)) != 0:
-    fail('GATE_PROOF_DIRTY_RUN before=%s after=%s' % (d.get('porcelain_before'), d.get('porcelain_after')))
+# ---- ٤) الران نفسه ما غيّرش الشجرة (التعديلات الجديدة = صفر) ----
+new_dirty = [x for x in (d.get('new_dirty') or []) if str(x).strip()]
+if new_dirty:
+    fail('GATE_PROOF_RUN_DIRTIED_TREE n=%d first=%s' % (len(new_dirty), new_dirty[0][:80]))
+# ران جزئي (--only) مش إثبات نشر — لازم يتأكد منه صريح
+if d.get('partial'):
+    if os.environ.get('GATE_ALLOW_PARTIAL') != '1':
+        fail('GATE_PROOF_PARTIAL (ران جزئي مش إثبات نشر كامل)')
+    print('GATE_PROOF_PARTIAL_ALLOWED')
 
 # ---- ٥) الشجرة اللي هتنشر: نفس الـsha، نضيفة، والقايمتين زي ما اتقاسوا ----
 if tree:

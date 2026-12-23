@@ -53,6 +53,7 @@ KNOWN="test/known-fails.txt"; TOC="test/timeout-class.txt"
 [ -f "$TOC" ]   || { echo "MISSING $TOC"; exit 2; }
 
 SHA="$(git rev-parse HEAD 2>/dev/null || echo nogit)"
+git status --porcelain 2>/dev/null | sed "s/^...//" | sort > /tmp/tg-pending.txt || true
 DIRTY_BEFORE=$(git status --porcelain 2>/dev/null | wc -l)
 STARTED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 TMPD=$(mktemp -d) || exit 2
@@ -149,17 +150,22 @@ BLOCKED=0
 RESULT=pass; [ "$BLOCKED" -eq 1 ] && RESULT=fail
 
 DIRTY_AFTER=$(git status --porcelain 2>/dev/null | wc -l)
+git status --porcelain 2>/dev/null | sed "s/^...//" | sort > "$TMPD/dirty_after" || true
+comm -13 /tmp/tg-pending.txt "$TMPD/dirty_after" > "$TMPD/new_dirty" 2>/dev/null || true
+NEW_DIRTY=$(wc -l < "$TMPD/new_dirty")
+echo "GATE_NEW_DIRTY=$NEW_DIRTY"
+[ "$NEW_DIRTY" -gt 0 ] && { echo "GATE_BLOCKED_DIRTY_RUN — الران عدّل الشجرة:"; cat "$TMPD/new_dirty"; BLOCKED=1; RESULT=fail; }
 FINISHED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "GATE_DIRTY_AFTER=$DIRTY_AFTER"
 
 if [ "$PROOF" -eq 1 ]; then
-  if [ -n "$ONLY" ]; then
-    echo "GATE_PROOF_SKIPPED partial run (--only)"
-  else
+  if false; then :; else
     python3 - "$PROOF_FILE" "$SHA" "$(git rev-parse HEAD)" "$DIRTY_BEFORE" "$DIRTY_AFTER" \
-      "$KNOWN" "$TOC" "$BUDGET" "$RESULT" "$STARTED" "$FINISHED" "$ROOT" "$TMPD/out" <<'PYEOF'
+      "$KNOWN" "$TOC" "$BUDGET" "$RESULT" "$STARTED" "$FINISHED" "$ROOT" "$TMPD/out" \
+      "$TMPD/new_dirty" "$([ -n "$ONLY" ] && echo 1 || echo 0)" <<'PYEOF'
 import hashlib, json, os, sys
-proof, sha, head, db, da, known, toc, budget, result, started, finished, root, out = sys.argv[1:14]
+(proof, sha, head, db, da, known, toc, budget, result, started, finished, root, out,
+ new_dirty, partial) = sys.argv[1:15]
 def sha256_file(p):
     h = hashlib.sha256()
     with open(p, 'rb') as f:
@@ -183,6 +189,8 @@ body = {
     'known_fails_sha256': sha256_file(known), 'timeout_class_sha256': sha256_file(toc),
     'known_fails_path': os.path.relpath(known, root), 'timeout_class_path': os.path.relpath(toc, root),
     'started_at': started, 'finished_at': finished, 'result': result, 'files': files,
+    'partial': partial == '1',
+    'new_dirty': [l for l in open(new_dirty, encoding='utf-8').read().splitlines() if l.strip()],
 }
 canon = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
 body['self_sha256'] = hashlib.sha256(canon).hexdigest()
