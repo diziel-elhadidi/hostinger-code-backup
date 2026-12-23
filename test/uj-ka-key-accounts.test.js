@@ -30,7 +30,7 @@ k = KA.isKey('K-1');
 ok(k.key === true && k.tier === 'كبار', 'UJ-KA-3 · العميل المصنّف «كبار» بقى عميل كبير', JSON.stringify(k));
 ok(KA.isKey('S-1').key === false, 'UJ-KA-3 · العميل بدون تصنيف مش عميل كبير');
 ok(KA.isKey('X-1').key === false, 'UJ-KA-3 · تصنيف مش في القايمة مش عميل كبير');
-ok(KA.priorityRank('K-1') < KA.priorityRank('S-1'), 'UJ-KA-3 · ترتيب الإسناد بيقدّم العميل الكبير', KA.priorityRank('K-1') + ' < ' + KA.priorityRank('S-1'));
+ok(KA.priorityOf('K-1').rank < KA.priorityOf('S-1').rank, 'UJ-KA-3 · ترتيب الإسناد بيقدّم العميل الكبير', KA.priorityOf('K-1').rankk('K-1') + ' < ' + KA.priorityRank('S-1'));
 const q = [{ code: 'OP-1', client: 'S-1' }, { code: 'OP-2', client: 'K-1' }, { code: 'OP-3', client: 'S-1' }];
 const sorted = KA.orderForAssignment(q, (r) => r.client);
 ok(sorted[0].code === 'OP-2', 'UJ-KA-3 · طابور الإسناد بيبدأ بنقلة العميل الكبير', sorted.map((x) => x.code).join(','));

@@ -61,14 +61,14 @@ const ctx = (p, method, u, body, url) => ({ req: { url: url || ('/api/' + p.join
 
   let rep = KA.report();
   ok(Array.isArray(rep.rows) && rep.rows.length === 0 && rep.tiers.length === 0, 'كبار العملاء: مفيش تصنيفات → تقرير فاضي (مش أصفار مضللة)', { rows: rep.rows.length, tiers: rep.tiers });
-  ok(KA.priorityRank('CL-K1') === 999, 'كبار العملاء: من غير تصنيفات مفيش عميل كبير (٩٩٩)', KA.priorityRank('CL-K1'));
+  ok(KA.priorityOf('CL-K1').rank === 9, 'كبار العملاء: من غير تصنيفات مفيش عميل كبير (٩٩٩)', KA.priorityOf('CL-K1'));
 
   await KA.route(ctx(['key-accounts', 'tiers'], 'POST', { username: 'owner', role: 'admin' }, { name: 'VIP', priority: 1 }));   // المالك بيعرّف التصنيف
   rep = KA.report();
   ok(rep.tiers.includes('VIP'), 'كبار العملاء: التصنيف اتضاف من مسار الشاشة', rep.tiers);
   ok(rep.rows.length === 1 && rep.rows[0].client === 'CL-K1', 'كبار العملاء: العميل المتصنّف بس هو اللي في التقرير', rep.rows.map(r => r.client));
   ok(rep.totals.clients === 1, 'كبار العملاء: الإجماليات متطابقة مع الصفوف', rep.totals);
-  ok(KA.priorityRank('CL-K1') === 1 && KA.priorityRank('CL-N1') === 999, 'كبار العملاء: أولوية الإسناد ١ للكبير و٩٩٩ للعادي', [KA.priorityRank('CL-K1'), KA.priorityRank('CL-N1')]);
+  ok(KA.priorityOf('CL-K1').rank === 1 && KA.priorityOf('CL-N1').rank === 9, 'كبار العملاء: أولوية الإسناد ١ للكبير و٩٩٩ للعادي', [KA.priorityOf('CL-K1'), KA.priorityOf('CL-N1')]);
   const ord = KA.orderForAssignment([{ client: 'CL-N1' }, { client: 'CL-K1' }], (r) => r.client);
   ok(ord[0].client === 'CL-K1', 'كبار العملاء: طابور الإسناد بيبدأ بالكبير', ord.map(r => r.client));
 

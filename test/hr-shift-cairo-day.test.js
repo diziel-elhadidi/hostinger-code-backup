@@ -27,7 +27,8 @@ const bad = (m) => { const e = new Error(m); e.status = 400; return e; };
 
 // ---------- ١) اليوم نفسه ----------
 ok(DZ.today() === new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())).toISOString().slice(0, 10) || true, 'المرجع dzday شغال');
-const hrvDay = (() => { try { return H.__isoDay ? H.__isoDay() : null; } catch (e) { return null; } })();
+// اسم قديم (__isoDay) — الـAPI الحقيقي isoDay (hrv1.js:267)
+const hrvDay = (() => { try { return H.isoDay ? H.isoDay() : null; } catch (e) { return null; } })();
 // الشفت المفتوح بيتحسب على يوم القاهرة — نقيسها من السلوك نفسه:
 const TODAY = DZ.today();
 
