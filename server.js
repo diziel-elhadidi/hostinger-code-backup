@@ -1015,6 +1015,19 @@ function prepare(e, input, u, existing, opts = {}) {
     // كان بينادي `collect.blockReason` — دالة مش موجودة أصلًا — جوه try/catch بيرجّع {blocked:false}،
     // يعني كان ميت من يوم ما اتكتب. وقرار محمد: مفيش حجب ائتمان خالص. مسجل في جرد الأخطاء
     // الصامتة كبند، ومش بيتصلح ولا بيتشغّل.
+    // 2026-12-23 (قرار main): blockReason بتتنادى تاني — والوضع من collect.cfg().service_stop_mode
+    //   block = تمنع · warn = تسجل وتعدّي · off = مفيش فحص. الافتراضي warn ⇒ مفيش حجب ائتمان (قرار محمد).
+    if (e === 'offers' && full.client) {
+      const _cb = (() => { try { return require('./collect').blockReason(full.client); } catch (er) { return { blocked: true, why: 'collect.blockReason وقع: ' + String((er && er.message) || er) }; } })();
+      if (_cb.blocked) {
+        const _cmode = (() => { try { return String(require('./collect').cfg().service_stop_mode || 'warn'); } catch (er) { return 'warn'; } })();
+        const _why = String(input.credit_override || '').trim();
+        const _boss = (() => { try { return SC.moneyBoss(u); } catch (er) { return false; } })();
+        if (_cmode === 'block' && !(_boss && _why.length >= 5)) throw bad('العميل ' + full.client + ' موقوف عن الطلبات الجديدة: ' + _cb.why + '.' + (_boss ? ' لو ده استثناء إداري، اكتب سببًا (٥ حروف) في (credit_override) وبيتسجل في التدقيق.' : ''));
+        if (_boss && _why.length >= 5) { const prevC = after; after = (code) => { if (prevC) prevC(code); D.audit(u.username, 'credit_override', 'offers', code, { client: full.client, why: _cb.why, reason: _why.slice(0, 300), mode: _cmode }); }; }
+        else { try { D.audit(u.username, 'credit_warn', 'offers', null, { client: full.client, why: _cb.why, mode: _cmode }); } catch (er) {} }
+      }
+    }
     // 2026-12-19 (قرار محمد، بند ٢): منع صرف مستحقات المورد قبل إثبات التسليم — على مسار الدفتر نفسه كمان، مش التسوية بس
     if (full.type === 'سداد لمورد' && full.operation) {
       const _po = comp.maps.ops.get(full.operation);
