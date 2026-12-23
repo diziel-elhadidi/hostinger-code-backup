@@ -99,17 +99,21 @@ for (const f of files) {
   const out = (r.stdout || '') + (r.stderr || '');
   const pass = (out.match(/✓/g) || []).length; const fail = (out.match(/✗/g) || []).length;
   checks += pass + fail;
+  // HARNESS-COUNTER-READS-ZERO-FOR-LOCAL-ASSERTS (2026-12-23): عدّ ✗ بالحرف كان بيعدّ سطر
+  // الملخص «12 ✓ / 0 ✗» وتسميات زي «✓ العميل لسه ✗» فشلًا — والعكس: ملف بيطبع فشل ويخرج 0
+  // كان بيتحسب ناجح. الفشل الحقيقي = سطر يبدأ بـ✗ أو FAIL أو not ok.
+  const realFail = (out.match(/^\s*(?:✗|FAIL\b|not ok\b)/gm) || []).length;
   // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
   // أي كود تاني (ومش 0/1) = CRASHED — انهيار مش تخطّي، وبيتحسب فشل. إشارة قتل/تايم أوت كمان CRASHED.
   const saidSkip = /^\s*SKIP/m.test(out);
-  const status = r.status === 0 ? 'OK'
+  const status = r.status === 0 ? (realFail > 0 ? 'FAIL' : 'OK')
     : r.status === 1 ? 'FAIL'
     : (r.status === 2 && saidSkip) ? 'SKIP'
     : 'CRASH';
   if (status === 'SKIP') skipped++;
   else if (status === 'OK') okFiles++;
   else { bad++; if (status === 'CRASH') crashed++; }
-  rows.push(`${status.padEnd(5)} ${f.padEnd(34)} ✓${pass} ✗${fail}`);
+  rows.push(`${status.padEnd(5)} ${f.padEnd(34)} ✓${pass} ✗${fail}${realFail ? ' realFail' + realFail : ''}`);
   finished++;
   if (status !== 'OK') console.log(out.split('\n').filter((l) => /✗|FAILED|SKIP|Error/.test(l)).slice(0, 8).join('\n'));
 }
