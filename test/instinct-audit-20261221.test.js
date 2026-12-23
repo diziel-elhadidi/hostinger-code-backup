@@ -126,8 +126,12 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
   // ٩) server: سبب رفض الجلسة بيقرا التوكن زي ما بيتخزن (مفيش D.th)
   const serverSrc = src('server.js');
-  ok(!/D\.th\(/.test(serverSrc), 'server.js: مفيش D.th (دالة مش موجودة في db.js)', (serverSrc.match(/D\.th\(/g) || []).length);
-  ok(/sessions WHERE token=\?\'\)\.get\(t\)/.test(serverSrc), 'server.js: sessWhy بتقرا التوكن الخام', null);
+  // 2026-12-24: تحديث بسبب كوميتات أحدث — b5fb6e53 (M17: الجلسات بتتخزن هاش) و0b835cfb (مراجعة أمنية ٢٢ ديسمبر).
+  // D.th بقت موجودة في db.js ومستخدمة عن قصد: صفوف الجلسات القديمة خام والجديدة هاش.
+  const dbFile = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'db.js'), 'utf8');
+  ok(/function th\(/.test(dbFile) && /function sessionRow\(/.test(dbFile), 'db.js: th و sessionRow موجودين (خام + هاش)', null);
+  ok(/D\.th\(/.test(serverSrc), 'server.js: بيمسح بالهاش كمان مش بالخام بس', (serverSrc.match(/D\.th\(/g) || []).length);
+  ok(/D\.sessionRow\(/.test(serverSrc), 'server.js: sessWhy بتقرا الجلسة عبر db.sessionRow (خام أو هاش)', null);
 
   // ٩ب) notify: راوت مفاتيح الإشعارات كان بينادي forbid وهي مش في النطاق (ReferenceError بدل 403)
   ok(/\{ req, res, p, method, u, send, readBody, bad, nf, forbid \} = ctx/.test(src('notify.js')), 'notify.js: route بتستقبل forbid', null);
