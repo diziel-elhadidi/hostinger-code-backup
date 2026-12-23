@@ -5,6 +5,7 @@
 //   node test/client-docs-gate.test.js
 // ============================================================================
 const D = require('../db');
+try { D.db.exec('ALTER TABLE parties ADD COLUMN client_class TEXT'); } catch (e) {}
 const RQ = require('../reqquote');
 const DOCS = require('../docs');
 
@@ -32,7 +33,7 @@ const madeParties = [];
 function mkParty(name) {
   const PT = D.insert('parties', { name, type: 'عميل مباشر', phone: '0100000' + String(1000 + madeParties.length), approval: 'معتمد' }, 'qa-docs-gate');
   const code = typeof PT === 'string' ? PT : PT.code;
-  D.db.prepare("UPDATE parties SET status='نشط', is_test=1 WHERE code=?").run(code);
+  D.db.prepare("UPDATE parties SET status='نشط', client_class='فرد', is_test=1 WHERE code=?").run(code);
   madeParties.push(code);
   return code;
 }
@@ -57,7 +58,7 @@ try {
   ok(!!r.err, '١) بلا أوراق: طلب العرض مرفوض', r.sent ? 'عدّى' : '');
   ok(r.status === 400, '١) الرفض ٤٠٠ مش خطأ سيرفر', String(r.status));
   ok(/لازم تكون أوراقك مرفوعة/.test(String(r.err && r.err.message)), '١) الرسالة بتشرح المطلوب', String(r.err && r.err.message));
-  ok(/بطاقة الرقم القومي/.test(String(r.err && r.err.message)) && /السجل التجاري/.test(String(r.err && r.err.message)), '١) الرسالة بتغطي الفرد والشركة');
+  ok(/بطاقة الرقم القومي/.test(String(r.err && r.err.message)), '١) الرسالة بتسمّي المطلوب للفرد', String(r.err && r.err.message).slice(0, 80));
   ok(!r.sent, '١) مفيش أي صف اتكتب', JSON.stringify(r.sent));
 
   // ---------- ٢) ورق من نوع تاني (مش هوية) ⇒ برضه مرفوض ----------
@@ -91,7 +92,7 @@ try {
   ok(!r.sent, '٦) مفيش عرض (offer) اتكتب');
 
   // ---------- ٧) وبعد ما الأوراق تترفع ⇒ التحويل بيعدّي ----------
-  addDoc(other, 'السجل التجاري');
+  addDoc(other, 'بطاقة / سجل تجاري');
   r = call(['quote-req', String(qid), 'order'], { p: { code: other }, body: {} });
   ok(!r.err && !!r.sent && r.sent.ok === true, '٧) بعد رفع الأوراق: التحويل عدّى', String(r.err && r.err.message));
   const off = r.sent && r.sent.code ? D.db.prepare("SELECT * FROM offers WHERE code=?").get(String(r.sent.code)) : null;

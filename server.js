@@ -1332,6 +1332,10 @@ function docGate(kind, code) {
 function docGateOp(b, ex) {
   const pick = (k) => (b && b[k] != null && b[k] !== '' ? b[k] : (ex ? ex[k] : null));
   docGate('trucks', pick('truck')); docGate('drivers', pick('driver'));
+  // CLIENT-DOCS-GATE (أمر-٢٦٧): أول إسناد عربية/سواق على نقلة عميل مابيتمّش قبل اعتماد ورق العميل
+  if (b && ex && ex.client && !String(ex.truck || '').trim() && String(b.truck || '').trim()) {
+    require('./reqquote').assertClientDocsApproved(String(ex.client), (m) => { const e = new Error(m); e.status = 400; return e; });
+  }
 }
 async function apiInner(req, res, url) {
   const p = url.pathname.replace(/^\/api\//, '').split('/').filter(Boolean).map(decodeURIComponent); const method = req.method;
