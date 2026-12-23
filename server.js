@@ -4596,7 +4596,7 @@ function serveStatic(req, res, url) {
   if (/^\/(app|style)\.(js|css)$/i.test(pth)) {
     try {
       const _st = fs.statSync(full); const _et = 'W/"' + _st.size.toString(16) + '-' + Math.round(_st.mtimeMs).toString(16) + '"';
-      hdrs['ETag'] = _et; hdrs['Cache-Control'] = 'public, max-age=3600, must-revalidate';
+      hdrs['ETag'] = _et; hdrs['Cache-Control'] = require('./assetcache').forPath(pth, url.searchParams.has('v')) || 'public, max-age=3600, must-revalidate';   // APPJS-CACHE-RULE-MISS: ?v بصمة محتوى = immutable، والاسم المجرد no-cache
       if (String(req.headers['if-none-match'] || '') === _et) { res.writeHead(304, hdrs); return res.end(); }
     } catch (e) { /* الملف مش موجود — يكمل للـ404 العادي */ }
   }
