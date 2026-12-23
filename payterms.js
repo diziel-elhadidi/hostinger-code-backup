@@ -21,6 +21,11 @@ function codeOf(value) {
   // credit + رقم أيام (credit30 · credit 45)
   const m = v.match(/^credit\s*(\d{1,3})?$/);
   if (m) return 'credit';
+  // «آجل 30 يوم» / «آجل 30» / «اجل ٤٥ يوم» — الحقل حر النص في meta (pay_terms: text)
+  // واللي متخزّن على برود صيغ مختلفة. من غير السطر ده، «آجل 30 يوم» بيرجع null
+  // فبوابة التسليم تفتكره «مش آجل» وتقفل شركة ليها آجل. (الرقم أيام مش شرط.)
+  const mc = v.match(/^ا?جل\s*[0-9\u0660-\u0669]{0,3}\s*(يوم|يومان|شهر|شهور)?$/);
+  if (mc) return 'credit';
   return null;
 }
 function labelOf(value) { const c = codeOf(value); return c ? LABELS[c] : null; }
