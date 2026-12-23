@@ -56,6 +56,14 @@ async function route(ctx) {
   if (String(row.ops_owner || '') !== me) { deny('offers_accept_denied', 'not_owner', { action: action, owner: row.ops_owner || null }); throw forbid('الطلب ليس ماسكًا له — خذه لنفسك أولًا'); }
 
   if (action === 'accept') {
+    // OFFER-NO-PAY-TERMS (أمر main ٢٣ ديسمبر): مفيش «تم الاتفاق» على عرض بلا سعر.
+    // عرض متفق عليه بلا رقم = نقلة بلا فلوس: البوابات بتقيس على سعر صفر فبتعدي،
+    // والفاتورة تطلع صفر. الحارس هنا قبل أي بوابة تانية.
+    const _pr = D.db.prepare('SELECT price FROM offers WHERE code=?').get(code);   // TEST-FILTER: سطر واحد بالكود بعد فحص الملكية
+    if (!(Number(_pr && _pr.price) > 0)) {
+      deny('offers_accept_denied', 'no_price', { price: _pr ? _pr.price : null });
+      throw bad('الطلب بلا سعر — مفيش تفعيل قبل ما السعر يتحدد. اكتب سعر العميل الأول (ولو أكتر من خط، سعر كل خط).');
+    }
     // بند 168 (متطلب مستشار ٤ — الموانع): مفيش تفعيل طلب («تم الاتفاق») قبل ما يتسجل تأكيد العميل الكتابي
     // على السعر النهائي بالظبط، بوقت وهوية (price_confirmed_at/by — portal.js: requests/:code/confirm-price).
     // اختياري وبيتفعّل بإعداد price_confirm_enforce (افتراضيًا false) — نفس نمط docs_gate_enforce/drvgate_enabled —
