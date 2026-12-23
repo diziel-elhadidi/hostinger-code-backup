@@ -12,8 +12,38 @@ REPO="${REPO:-/home/u203575446/work/src-publish}"
 TESTROOT="/home/u203575446/domains/test.diziel.app"
 BACKUPS="/home/u203575446/private-backups-diziel"
 DEPLOY=0
-for a in "$@"; do [ "$a" = "--deploy" ] && DEPLOY=1; done
+GUARD_ONLY=0
+for a in "$@"; do
+  [ "$a" = "--deploy" ] && DEPLOY=1
+  [ "$a" = "--guard-only" ] && GUARD_ONLY=1   # 2026-12-23 (أمر-٢٣٤): فحص الحاجز لوحده — للتيست
+done
 
+# 2026-12-23 (أمر-٢٣٤): حاجز — البوابة مش بتقيس أي حاجة غير الكوميت اللي هينشر.
+# السبب: REPO الافتراضي كان /home/u203575446/work/src-publish (كان على 74ceb19f) بينما
+# الشجرة اللي بتنشر كانت على 41a08fb4 — يعني كل بوابة "عدّت" كانت بتقيس مستودعًا آخر.
+# الشرط: HEAD بتاع REPO لازم يساوي الـsha المطلوب، والشجرة نضيفة (?? node_modules مستثنى).
+_WANT_SHA="${GATE_WANT_SHA:-}"
+if [ -z "$_WANT_SHA" ]; then
+  _WANT_SHA="$(git -C "$(cd "$(dirname "$0")/.." && pwd)" rev-parse HEAD 2>/dev/null || true)"
+fi
+if [ -z "$_WANT_SHA" ]; then
+  echo "GATE_REFUSED_NO_TARGET_SHA — مفيش sha هدف (مرّر GATE_WANT_SHA أو شغّل من داخل الشجرة اللي هتنشر)"; exit 2
+fi
+_REPO_SHA="$(git -C "$REPO" rev-parse HEAD 2>/dev/null || true)"
+if [ "$_REPO_SHA" != "$_WANT_SHA" ]; then
+  echo "GATE_REFUSED_REPO_MISMATCH — REPO=$REPO"
+  echo "  HEAD المقاس = ${_REPO_SHA:-<none>}"
+  echo "  sha المطلوب = $_WANT_SHA"
+  echo "  البوابة مش هتقيس حاجة غير اللي هتنشر. مرّر REPO=<الشجرة اللي هتنشر>."; exit 2
+fi
+_DIRTY="$(git -C "$REPO" status --porcelain 2>/dev/null | grep -v '^?? node_modules' || true)"
+if [ -n "$_DIRTY" ]; then
+  echo "GATE_REFUSED_DIRTY_TREE — الشجرة فيها تعديلات غير محفوظة:"
+  printf '%s\n' "$_DIRTY" | head -5; exit 2
+fi
+export GATE_MEASURED_SHA="$_REPO_SHA"
+echo "GATE_GUARD_OK sha=$_REPO_SHA repo=$REPO"
+[ "$GUARD_ONLY" = "1" ] && exit 0
 SHA=$(git -C "$REPO" rev-parse --short HEAD) || { echo "مش قادر أقرا الكوميت"; exit 2; }
 export GATE_SHA=$(git -C "$REPO" rev-parse HEAD)   # 2026-12-21: النسخة بتتنسخ من غير .git — التيستات بتقرا الكوميت من هنا
 RUN="$TESTROOT/gate-$(date -u +%Y%m%dT%H%M%S)"

@@ -5,7 +5,17 @@ set -uo pipefail
 BASE=${1:?BASE_COMMIT}
 WAIT=${2:-30}
 TREE=/home/u203575446/domains/dashboard.diziel.app/hbuilds/current/nodejs
-LOG=/home/u203575446/private-backups-diziel/deploy.log
+LOG=${DEPLOY_LOG:-/home/u203575446/private-backups-diziel/deploy.log}
+# 2026-12-23 (أمر-٢٣٤): أي محاولة فتح البوابة بمتغيّر بيئة تترفض **قبل أي حاجة تانية** — حتى قبل بوابة رقم الأمر.
+# السبب: GATE_PASSED كان بيفتح النشر لأي حد يصدّره. كل متغيّر بيغيّر نتيجة البوابة مرفوض بالاسم.
+for _v in GATE_PASSED GATE_ALLOW_PARTIAL GATE_PROOF_FILE GATE_SKIP GATE_BYPASS GATE_SKIP_TESTS SKIP_GATE SKIP_TESTS TEST_GATE_SKIP; do
+  eval "_val=\${$_v:-}"
+  if [ -n "$_val" ]; then
+    echo "DEPLOY_REFUSED_ENV_BYPASS var=$_v value=$_val — مفيش متغيّر بيئة بيفتح النشر"
+    echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git -C "$TREE" rev-parse --short HEAD 2>/dev/null || echo none) REFUSED_ENV_$_v | base=$BASE" >> "$LOG"
+    exit 1
+  fi
+done
 # 2026-12-22 (أمر main): بوابة رقم الأمر — من غير DEPLOY_ORDER معتمد مفيش نشر. exit 1.
 DEPLOY_ORDER="${DEPLOY_ORDER:-}"; export DEPLOY_ORDER
 if ! LOG="$LOG" bash "$(dirname "$0")/order-gate.sh"; then
@@ -32,24 +42,66 @@ fi
 if [ "$(git rev-parse HEAD)" != "$(git rev-parse "$RELREF")" ]; then
   echo "DEPLOY_REFUSED_SOURCE HEAD=$(git rev-parse --short HEAD) != $RELREF=$(git rev-parse --short "$RELREF")"; echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_NOT_$RELREF | base=$BASE" >> "$LOG"; exit 1
 fi
-# INFRA-GUARD-SKIP: الغلاف ما ينشرش قبل بوابة ناجحة. لو اتنادى من البوابة نفسها (GATE_PASSED=1) بنعدي.
-# قبل كده كان ينفع يتنادى لوحده وينشر من غير ما حد يبص على نتيجة السويب.
-if [ "${GATE_PASSED:-0}" != "1" ]; then
-  GATE_SCRIPT="$(cd "$(dirname "$0")/.." && pwd)/scripts/predeploy-gate.sh"
-  if [ -x "$GATE_SCRIPT" ] || [ -f "$GATE_SCRIPT" ]; then
-    GATE_OUT=$(bash "$GATE_SCRIPT" 2>&1); GATE_RC=$?
-    if [ "$GATE_RC" -ne 0 ]; then
-      echo "DEPLOY_REFUSED_GATE_FAIL rc=$GATE_RC"
-      echo "$GATE_OUT" | tail -20
-      echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_GATE_FAIL | base=$BASE" >> "$LOG"
-      exit 1
-    fi
-    echo "GATE_PASSED rc=0" >> "$SPAWNLOG"
-  else
-    echo "DEPLOY_REFUSED_NO_GATE (مفيش scripts/predeploy-gate.sh)"
-    echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_NO_GATE | base=$BASE" >> "$LOG"
+TREE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+GATE_SCRIPT="$TREE_ROOT/scripts/predeploy-gate.sh"
+PROOF_SCRIPT="$(cd "$(dirname "$0")" && pwd)/gate-proof.sh"
+# البوابة بتتشغّل دايمًا — مفيش طريق بيعديها.
+if [ -x "$GATE_SCRIPT" ] || [ -f "$GATE_SCRIPT" ]; then
+  GATE_OUT=$(bash "$GATE_SCRIPT" 2>&1); GATE_RC=$?
+  if [ "$GATE_RC" -ne 0 ]; then
+    echo "DEPLOY_REFUSED_GATE_FAIL rc=$GATE_RC"
+    echo "$GATE_OUT" | tail -20
+    echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_GATE_FAIL | base=$BASE" >> "$LOG"
     exit 1
   fi
+  echo "GATE_RAN rc=0" >> "$SPAWNLOG"
+else
+  echo "DEPLOY_REFUSED_NO_GATE (مفيش scripts/predeploy-gate.sh)"
+  echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_NO_GATE | base=$BASE" >> "$LOG"
+  exit 1
+fi
+# 2026-12-23 (أمر-٢٣٤): الإثبات بيتولّد **من الران ده**. السكربت بينادي ops/test-gate.sh بنفسه؛
+# ملف إثبات موجود قبل الران مرفوض: بيتأخد نسخة قبليه، بيتشال، وبعد الران لازم يكون أحدث من وقت البداية.
+TEST_GATE="$TREE_ROOT/ops/test-gate.sh"
+PROOF=/home/u203575446/private-backups-diziel/.gate-pass.json
+if [ ! -f "$TEST_GATE" ]; then
+  echo "DEPLOY_REFUSED_NO_TEST_GATE (مفيش ops/test-gate.sh)"
+  echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_NO_TEST_GATE | base=$BASE" >> "$LOG"
+  exit 1
+fi
+[ -f "$PROOF" ] && cp -f "$PROOF" "$PROOF.prev" 2>/dev/null
+rm -f "$PROOF"
+PROOF_START=$(date +%s)
+if ! TG_OUT=$(bash "$TEST_GATE" --no-removals 2>&1); then
+  echo "DEPLOY_REFUSED_TEST_GATE_FAIL"
+  echo "$TG_OUT" | tail -25
+  echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_TEST_GATE_FAIL | base=$BASE" >> "$LOG"
+  exit 1
+fi
+echo "$TG_OUT" | tail -6 >> "$SPAWNLOG"
+if [ ! -f "$PROOF" ]; then
+  echo "DEPLOY_REFUSED_NO_PROOF_FILE (الران خلص ومكتبش إثبات)"
+  echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_NO_PROOF_FILE | base=$BASE" >> "$LOG"
+  exit 1
+fi
+PROOF_MT=$(stat -c %Y "$PROOF" 2>/dev/null || echo 0)
+if [ "$PROOF_MT" -lt "$PROOF_START" ]; then
+  echo "DEPLOY_REFUSED_STALE_PROOF (الإثبات أقدم من الران: proof=$PROOF_MT start=$PROOF_START)"
+  echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_STALE_PROOF | base=$BASE" >> "$LOG"
+  exit 1
+fi
+if ! PROOF_OUT=$(bash "$PROOF_SCRIPT" verify "$(git rev-parse HEAD)" 6 "$TREE_ROOT" 2>&1); then
+  echo "DEPLOY_REFUSED_NO_PROOF $PROOF_OUT"
+  echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_NO_PROOF | base=$BASE" >> "$LOG"
+  exit 1
+fi
+echo "$PROOF_OUT" >> "$SPAWNLOG"
+# شجرة فيها تعديل غير محفوظ = اللي بيتقاس مش اللي هينشر. مفيش نشر.
+DIRTY_NOW=$(git status --porcelain 2>/dev/null)
+if [ -n "$DIRTY_NOW" ]; then
+  echo "DEPLOY_REFUSED_DIRTY_TREE $(printf '%s' "$DIRTY_NOW" | head -3 | tr '\n' ' ')"
+  echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_DIRTY_TREE | base=$BASE" >> "$LOG"
+  exit 1
 fi
 TARGET=$(git rev-parse --short HEAD)
 # 2026-12-20 (main): DEPLOY_OK لوحده مش دليل. لو آخر سطر مسجّل لنفس الكوميت ROLLED_BACK، النشرة مرفوضة
