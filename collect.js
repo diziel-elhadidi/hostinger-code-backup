@@ -222,6 +222,24 @@ function status(partyCode) {
 }
 
 // الحارس: بيتنادى من مسارات إنشاء/قبول الشغل. block = يرمي خطأ، warn = يسجل بس.
+// 2026-12-23: `server.js:1016` بينادي `collect.blockReason(client)` جوه try صامت —
+// والدالة **مكانتش موجودة**. يعني حارس الائتمان على الطلبات الجديدة كان بيقع كل مرة
+// في الـcatch ويرجّع blocked:false ⇒ **الحد الائتماني ماكانش بيمنع أي طلب**.
+// الدالة بقت موجودة ومربوطة بنفس `status()` اللي بيقرا الفواتير المتأخرة.
+function blockReason(partyCode) {
+  const c = cfg();
+  if (!partyCode) return { blocked: false, why: 'NO_PARTY' };
+  if (c.service_stop_mode === 'off') return { blocked: false, why: 'OFF' };
+  let st;
+  try { st = status(String(partyCode)); } catch (e) { return { blocked: false, why: 'STATUS_FAILED: ' + ((e && e.message) || e) }; }
+  const me = (st.clients || []).find((x) => String(x.party) === String(partyCode));
+  if (!me || !me.suspended) return { blocked: false, why: 'OK' };
+  return {
+    blocked: true, mode: c.service_stop_mode, client: me,
+    why: 'الخدمة موقوفة للعميل ' + me.client + ': متأخر ' + me.overdue.toLocaleString('en-US') + ' من ' + me.oldest_days + ' يوم (الحد ' + c.service_stop_days + ' يوم)',
+  };
+}
+
 function guard(partyCode, u, input) {
   const c = cfg();
   if (c.service_stop_mode === 'off' || !partyCode) return { ok: true, why: 'OFF' };
@@ -304,4 +322,4 @@ function supplierPayBlock(op) {
   } catch (e) { return { blocked: false, why: '' }; }
 }
 
-module.exports = { setDb, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, saveSettings, route, DEFAULTS, skippedReads, isMissingTable };
+module.exports = { setDb, cfg, ensure, rate, ops, status, guard, blockReason, supplierPayBlock, summary, saveSettings, route, DEFAULTS, skippedReads, isMissingTable };
