@@ -150,6 +150,7 @@ function procsCheck(appDir) {
   return { status: n === 0 ? 'warn' : (n <= TH.procs_max ? 'ok' : 'warn'), count: n, dir: appDir, note: n === 0 ? 'لا عملية lsnode مطابقة لهذا المسار' : '' };
 }
 
+let _orphErrOnce = null;   // 2026-12-23: تسجيل استثناء orphans مرة واحدة لكل رسالة (من aeacdf3b)
 function orphansCheck(D) {
   try {
     // 2026-12-23 (أمر main): الحالة الصح 'ok' مش 'up' — serve بيفلتر reasons بـ status !== 'ok'،
@@ -163,7 +164,13 @@ function orphansCheck(D) {
     const rows = D.db.prepare("SELECT u.party AS code, " + roleCol + " AS role, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party)" + driverGuard + " GROUP BY u.party, " + roleCol + " ORDER BY accounts DESC").all();
     const offers = D.db.prepare("SELECT COUNT(*) AS n FROM offers o WHERE COALESCE(o.client,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=o.client)").get().n;
     return { status: (rows.length || offers) ? 'warn' : 'ok', orphan_party_codes: rows.length, accounts: rows.reduce((z, r) => z + Number(r.accounts || 0), 0), orphan_offer_clients: offers, codes: rows };
-  } catch (e) { return { status: 'warn', error: 'orphans: ' + (e && e.message) }; }
+  } catch (e) {
+    // 2026-12-23 (aeacdf3b): الاستثناء كان بيتلبس على warn من غير أثر — بقى يتسجل مرة في api-errors.log
+    // وبيتحط في السبب كـorphans:warn:err عشان يتفرّق عن أورفانز حقيقية من بره من غير ?full=1.
+    const _m = String((e && e.message) || e);
+    if (_orphErrOnce !== _m) { _orphErrOnce = _m; try { require('./procsafe').note('health_orphans_err', e, { where: 'orphansCheck' }); } catch (e2) {} }
+    return { status: 'warn', err: true, error: 'orphans: ' + _m };
+  }
 }
 
 // ٢٣ ديسمبر ٢٠٢٦ (قرار محمد عبر main): التنبيهات ميتة ومحدش عارف — البانر بيقولها من /api/health.
@@ -211,7 +218,9 @@ function serve(ctx) {
   const _up = Math.round(process.uptime());
   const out = { ok: status !== 'down', status, sha: BUILD_SHA ? BUILD_SHA.slice(0, 10) : null, ts: new Date(d.at).toISOString(), cache_age_ms: Math.max(0, now - d.at),
     started_at: new Date(Date.now() - _up * 1000).toISOString(), uptime_s: _up, checks: {} };
-  if (status !== 'ok') out.reasons = Object.entries(d.checks).filter(([, c]) => c && c.status && c.status !== 'ok').map(([k, c]) => k + ':' + c.status);
+  // 2026-12-23 (aeacdf3b): السبب بيبقى مقروء من بره — orphans:warn:<n>/<m> أو orphans:warn:err بدل 'warn' المبهمة.
+  if (status !== 'ok') out.reasons = Object.entries(d.checks).filter(([, c]) => c && c.status && c.status !== 'ok').map(([k, c]) => k + ':' + c.status
+    + (c && c.err ? ':err' : (k === 'orphans' && typeof c.orphan_party_codes === 'number' ? ':' + c.orphan_party_codes + '/' + c.accounts : '')));
   // 2026-12-23 (أمر main): إعداد اتخزن غلط والحارس استخدم الافتراضي بداله — لازم يبان، مش يفضل صامت.
   // المصدر setaudit (وكيل الفلوس): noteFallback بيسجّل، وkeys() بترجّع المفاتيح اللي وقعت.
   try {
