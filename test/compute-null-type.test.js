@@ -32,11 +32,16 @@ const ins = (t, o) => {
   return D.db.prepare(`INSERT INTO "${t}" (${k.map((x) => '"' + x + '"').join(',')}) VALUES (${k.map(() => '?').join(',')})`).run(...k.map((x) => o[x]));
 };
 
-// طرف نوعه NULL + طرف نوعه فاضي
-try { ins('parties', { code: 'P-NULL', name: 'طرف بلا نوع', type: null }); ok(true, 'طرف بـtype = NULL اتسجل'); }
-catch (e) { ok(false, 'طرف بـtype = NULL اتسجل', e.message); }
-try { ins('parties', { code: 'P-EMPTY', name: 'طرف نوعه فاضي', type: '' }); ok(true, 'طرف بـtype فاضي اتسجل'); }
-catch (e) { ok(false, 'طرف بـtype فاضي اتسجل', e.message); }
+// 2026-12-23 (قرار main على RPT52): الـAPI بيرفض طرف من غير نوع — التيست بيتأكد من الرفض.
+// مفيش قيد جديد على السكيما ولا على برود: السلوك الموجود هو المرجع.
+let rejNull = null, rejEmpty = null;
+try { ins('parties', { code: 'P-NULL', name: 'طرف بلا نوع', type: null }); } catch (e) { rejNull = e; }
+ok(rejNull && /نوع الطرف/.test(String(rejNull.message)), 'طرف بـtype = NULL مرفوض برسالة واضحة', rejNull && rejNull.message);
+try { ins('parties', { code: 'P-EMPTY', name: 'طرف نوعه فاضي', type: '' }); } catch (e) { rejEmpty = e; }
+ok(rejEmpty && /نوع الطرف/.test(String(rejEmpty.message)), 'طرف بـtype فاضي مرفوض برسالة واضحة', rejEmpty && rejEmpty.message);
+let okTyped = null;
+try { ins('parties', { code: 'P-OK', name: 'طرف بنوع', type: 'عميل' }); okTyped = true; } catch (e) { okTyped = e.message; }
+ok(okTyped === true, 'طرف بنوع عدّى', okTyped === true ? undefined : okTyped);
 
 // تشغيل الحساب كله — قبل الإصلاح كان بيرمي
 let c = null, err = null;
@@ -44,9 +49,8 @@ try { c = K.computeAll(); } catch (e) { err = e; }
 ok(!err, 'computeAll عدّى من غير ما يرمي', err && err.message);
 ok(c && c.R && Array.isArray(c.R.parties), 'computeAll رجّع R.parties');
 
-// النوع الفاضي بيتطبّع لسلسلة فاضية (مش null) — ده اللي بيمنع startsWith يرمي
-const p = c && c.R && c.R.parties ? c.R.parties.find((x) => x.code === 'P-NULL') : null;
-ok(p && typeof p.type === 'string', 'نوع الطرف اتطبّع لسلسلة مش null', p ? typeof p.type : 'missing');
+const p = c && c.R && c.R.parties ? c.R.parties.find((x) => x.code === 'P-OK') : null;
+ok(p && typeof p.type === 'string' && p.type === 'عميل', 'نوع الطرف اللي اتسجل رجع سلسلة زي ما هو', p ? typeof p.type + ':' + p.type : 'missing');
 
 // وتسجيل الحالة (77de8d6): بيتسجل بالكود والاسم بدل ما يتخفي
 const log = path.join(DIR, 'procsafe.log');
