@@ -234,6 +234,7 @@ function plan(c) {
 }
 
 function deleteAccount(kind, code, opts) {
+  require('./actionlog').healthcheck();   // 2026-12-23: حذف بلا أثر ممنوع — السجل لازم يكتب
   opts = opts || {};
   const c = context(kind, code);
   let blocks = [];
