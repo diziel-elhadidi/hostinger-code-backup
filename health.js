@@ -38,7 +38,7 @@ const QUOTA_GB = 102, QUOTA_WARN_GB = 80, QUOTA_DOWN_GB = 92;
 const QUOTA_REFRESH_MS = 5 * 60 * 1000;
 // 2026-12-15 18:08 (main): حد التقادم لازم يبقى أكبر من دورة إعادة القياس،
 // وإلا نص كل ساعة الصفحة تقول degraded والاستخدام ٢٠٪. ٧٥ دقيقة = ساعة + ربع ساعة سماحية.
-const QUOTA_STALE_MS = 75 * 60 * 1000;
+const QUOTA_STALE_MS = 15 * 60 * 1000;   // HEALTH-QUOTA-STALE-1223: أقدم من ١٥ دقيقة = قياس قديم مش حقيقة (كان ٧٥)
 let _q = { used: null, at: 0, busy: false, loaded: false };
 const quotaStateFile = (dataDir) => path.join(dataDir || __dirname, 'quota-state.json');
 // آخر قيمة محفوظة: restart مايخلّيش الحالة تنزل لتحذير
@@ -70,19 +70,25 @@ function quotaRefresh(home, dataDir) {
   } catch (e) { _q.busy = false; }
 }
 const acctHome = (h) => String(h || '').replace(/\/domains\/[^\/]+$/, '') || String(h || '');
+// HEALTH-QUOTA-STALE-1223: القرار من رقم واحد، مفصول في دالة نقية عشان يتختبر.
+// الترتيب مقصود: قديم قبل بيتقاس — رقم عمره ساعة كان بيطلع checking للأبد.
+function quotaVerdict(q, now) {
+  const at = (q && q.at) || 0, used0 = (q && q.used) || 0;
+  const age = at ? (now - at) : Infinity;
+  if (!used0) return { status: 'checking', note: 'كوتا الحساب: أول قياس لا يزال جاريًا', quota_gb: QUOTA_GB };
+  const used = r1(used0), free = r1(Math.max(0, QUOTA_GB - used0));
+  const base = { used_gb: used, free_gb: free, quota_gb: QUOTA_GB, measured_at: at ? new Date(at).toISOString() : null, age_min: at ? Math.round(age / 60000) : null };
+  if (age > QUOTA_STALE_MS) return Object.assign({ status: 'stale', stale: true, note: 'كوتا الحساب: آخر قياس من ' + Math.round(age / 60000) + ' دقيقة — الرقم قديم ومش حقيقة دلوقتي' }, base);
+  if (age > QUOTA_REFRESH_MS) return Object.assign({ status: 'checking', note: 'كوتا الحساب: قياس جديد شغال دلوقتي (آخر رقم من ' + Math.round(age / 60000) + ' دقيقة)' }, base);
+  return Object.assign({ status: lvl(used < QUOTA_WARN_GB, used < QUOTA_DOWN_GB) }, base);
+}
+
 function quotaCheck(home, dataDir) {
   try {
     quotaLoad(dataDir);
     const age = _q.at ? Date.now() - _q.at : Infinity;
     if (age > QUOTA_REFRESH_MS) quotaRefresh(acctHome(home), dataDir);
-    if (!_q.used) return { status: 'checking', note: 'كوتا الحساب: أول قياس لا يزال جاريًا', quota_gb: QUOTA_GB };
-    const used = r1(_q.used), free = r1(Math.max(0, QUOTA_GB - _q.used));
-    const base = { used_gb: used, free_gb: free, quota_gb: QUOTA_GB, measured_at: new Date(_q.at).toISOString() };
-    // رقم قديم = «بيتقاس» ومش «تحت» — القرار (down) من قياس عمره ٥ دقايق أو أقل بس
-    if (age > QUOTA_REFRESH_MS) return Object.assign({ status: 'checking', note: 'كوتا الحساب: قياس جديد شغال دلوقتي (آخر رقم من ' + Math.round(age / 60000) + ' دقيقة)' }, base);
-    //     2026-12-15 18:08 (main): القياس القديم معناه «لا أعرف» لا «هناك مشكلة» — unknown لا warn
-    if (age > QUOTA_STALE_MS) return Object.assign({ status: 'unknown', note: 'كوتا الحساب: القياس واقف من ' + Math.round(age / 60000) + ' دقيقة — الحالة غير معروفة' }, base);
-    return Object.assign({ status: lvl(used < QUOTA_WARN_GB, used < QUOTA_DOWN_GB) }, base);
+    return quotaVerdict(_q, Date.now());
   } catch (e) { return { status: 'warn', error: 'quota: ' + ((e && e.message) || e), quota_gb: QUOTA_GB }; }
 }
 function memCheck() {
@@ -188,7 +194,7 @@ function serve(ctx) {
   const fresh = !!(ctx.url && /^(1|true|yes)$/i.test(String(ctx.url.searchParams.get('fresh') || '')));
   if (fresh || !cache.data || now - cache.at > CACHE_MS) cache = { at: now, data: collect(ctx) };
   const d = cache.data, st = Object.values(d.checks).map((c) => c.status);
-  const status = st.indexOf('down') >= 0 ? 'down' : (st.indexOf('warn') >= 0 ? 'degraded' : 'ok');
+  const status = st.indexOf('down') >= 0 ? 'down' : ((st.indexOf('warn') >= 0 || st.indexOf('stale') >= 0) ? 'degraded' : 'ok');   // HEALTH-QUOTA-STALE-1223
   const full = !!(ctx.url && ctx.url.searchParams.get('full') === '1' && ctx.adminOf && ctx.adminOf());
   /* ٢٢ ديسمبر ٢٠٢٦: الحالة لازم تتقري من صحة مش من ذكرى — كاش ثانية واحدة، وسبب لكل degraded، ووقت الإقلاع. */
   const _up = Math.round(process.uptime());
@@ -206,4 +212,4 @@ function serve(ctx) {
   return true;
 }
 
-module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck } };
+module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, quotaVerdict, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, quotaCheck } };

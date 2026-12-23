@@ -1,0 +1,22 @@
+'use strict';
+// HEALTH-QUOTA-STALE-1223 — القياس القديم ما يتقريش كحقيقة
+const path = require('node:path');
+const H = require(path.join(__dirname, '..', 'health.js'));
+let pass = 0, fail = 0;
+const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + x : '')); } else { pass++; console.log('✓ ' + l); } };
+const V = H.quotaVerdict, MIN = 60000, NOW = 1798022620847;
+ok(typeof V === 'function', '١) health.js بيصدّر quotaVerdict');
+const fresh = V({ used: 70.78, at: NOW - 1 * MIN }, NOW);
+ok(fresh.status === 'ok' && fresh.stale === undefined, '٢) قياس عمره دقيقة ⇒ ok', JSON.stringify({ s: fresh.status, u: fresh.used_gb }));
+const warn = V({ used: 86.25, at: NOW - 4 * MIN }, NOW);
+ok(warn.status === 'warn', '٣) عمره ٤ دقايق ورقمه فوق ٨٠ ⇒ warn', warn.status);
+const stale = V({ used: 86.25, at: NOW - 20 * MIN }, NOW);
+ok(stale.status === 'stale' && stale.stale === true, '٤) عمره ٢٠ دقيقة ⇒ stale', JSON.stringify({ s: stale.status, st: stale.stale }));
+ok(/قديم/.test(String(stale.note || '')), '٥) السبب بيقول الرقم قديم', String(stale.note || '').slice(0, 50));
+ok(stale.age_min === 20 && stale.used_gb === 86.3, '٦) الرقم والعمر مطبوعين مع السبب', JSON.stringify({ a: stale.age_min, u: stale.used_gb }));
+ok(V({ used: 50, at: NOW - 300 * MIN }, NOW).status === 'stale', '٧) ٥ ساعات ⇒ stale مش checking للأبد');
+ok(V({ used: 70, at: NOW - 10 * MIN }, NOW).status === 'checking', '٨) بين ٥ و١٥ دقيقة ⇒ checking');
+ok(V({ used: 0, at: 0 }, NOW).status === 'checking', '٩) مفيش قياس ⇒ checking');
+ok(stale.status !== 'ok', '١٠) stale مش ok فبيتطبع كسبب');
+console.log((fail ? 'FAILED' : 'OK') + ' — ✓' + pass + ' ✗' + fail);
+process.exit(fail ? 1 : 0);
