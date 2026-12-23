@@ -317,7 +317,7 @@ function supplierPayBlock(op) {
     if (!op) return { blocked: false, why: '' };
     if (Number(op._pod || 0) > 0) return { blocked: false, why: '' };
     return { blocked: true, why: 'سداد المورد قبل رفع إثبات التسليم (POD) للنقلة ' + String(op.code || '') + ' ممنوع.' };
-  } catch (e) { return { blocked: false, why: '' }; }
+  } catch (e) { return { blocked: true, why: 'تعذّر التحقق من إثبات التسليم — الصرف موقوف احتياطيًا (fail-closed).' }; }
 }
 
 module.exports = { setDb, cfg, blockReason, ensure, rate, ops, status, guard, supplierPayBlock, summary, saveSettings, route, DEFAULTS, skippedReads, isMissingTable };
