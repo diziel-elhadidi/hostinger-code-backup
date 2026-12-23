@@ -23,13 +23,18 @@ const mailPath = require.resolve(path.join(ROOT, 'mail'));
 require.cache[mailPath] = { id: mailPath, filename: mailPath, loaded: true, exports: { config: () => ({ host: 'h', port: 465, user: 'u', pass: 'p' }), send: async (msgs) => { MAILS++; LAST_TO = msgs && msgs[0] && msgs[0].to; return { sent: 1 }; } } };
 
 const D = require(path.join(ROOT, 'db'));
+// إشعار مزيّف: بنعدّ الإشعارات والمستلمين — الإقفال من غير إشعار كان بيقفل مهمة صاحبها مايعرفش
+let NOTIFS = 0; const NOTIF_TO = [];
+const ntPath = require.resolve(path.join(ROOT, 'notify'));
+require.cache[ntPath] = { id: ntPath, filename: ntPath, loaded: true, exports: { notify: (ids, n) => { NOTIFS++; (ids || []).forEach((i) => NOTIF_TO.push(i)); return (ids || []).length; }, safe: (fn) => { try { return fn(); } catch (e) { return null; } }, staff: () => [], staffExact: () => [] } };
 let AC = null;
 try { AC = require(path.join(ROOT, 'aiclose')); } catch (e) { console.log('✗ تحميل aiclose فشل: ' + e.message); process.exit(1); }
 
 (async () => {
 const now = new Date().toISOString();
-const insTask = (code, status, extra) => D.db.prepare('INSERT INTO tasks(code,title,status,dept,due,pct,proof_at,created_at) VALUES(?,?,?,?,?,?,?,?)')
-  .run(code, 'مهمة ' + code, status, (extra && extra.dept) || 'العمليات', (extra && extra.due) || null, (extra && extra.pct) || 0, (extra && extra.proof) || null, (extra && extra.created_at) || now);
+D.db.prepare("INSERT INTO users(username,name,role,active) VALUES('ops1','مشرف العمليات','operations',1)").run();
+const insTask = (code, status, extra) => D.db.prepare('INSERT INTO tasks(code,title,status,dept,due,pct,proof_at,created_at,assignee) VALUES(?,?,?,?,?,?,?,?,?)')
+  .run(code, 'مهمة ' + code, status, (extra && extra.dept) || 'العمليات', (extra && extra.due) || null, (extra && extra.pct) || 0, (extra && extra.proof) || null, (extra && extra.created_at) || now, (extra && extra.assignee) || 'ops1');
 const st = (code) => (D.db.prepare('SELECT status, late_at FROM tasks WHERE code=?').get(code) || {});
 
 let settings = {};   // إعدادات مزيّفة — نفس D.getSettings اللي aiclose بيقرا منه
@@ -54,11 +59,14 @@ const run1 = await AC.dailyRun('timer', { dry: true });
 ok(run1.dry === true && run1.sent === 0 && MAILS === 0, '٢) تشغيل الجوب مابيبعتش إيميل', JSON.stringify({ sent: run1.sent, mails: MAILS }));
 ok(run1.tick === false, '٢) الإقفال التلقائي مطفي افتراضيًا (aihq_close_auto_tick=off)', String(run1.tick));
 ok(st('AC-1').status === 'جديدة', '٢) مفيش مهمة اتقفلت من غير إنسان', st('AC-1').status);
+ok(NOTIFS === 0, '٢) ومفيش إشعار إقفال اتبعت — مفيش إقفال أصلاً', String(NOTIFS));
 
 // ٣) الإعداد on = يقفل، لكن لسه مابيبعتش
 settings = { aihq_close_auto_tick: 'on' };
 const run2 = await AC.dailyRun('timer', { dry: true });
-ok(run2.tick === true && st('AC-1').status === 'منفذ', '٣) لما الإعداد يبقى on الإقفال بيحصل', st('AC-1').status);
+ok(run2.tick === true && st('AC-1').status === 'مكتملة', '٣) لما الإعداد يبقى on الإقفال بيحصل — «مكتملة»', st('AC-1').status);   // «منفذ» مرادف قديم — db.js:717
+ok(['جديدة','قيد التنفيذ','بانتظار الاعتماد','مكتملة','ملغاة'].includes(st('AC-1').status), '٣) الحالة من قايمة meta.js:49 الرسمية', st('AC-1').status);
+ok(NOTIFS >= 1 && NOTIF_TO.length >= 1, '٣) صاحب المهمة وصله إشعار الإقفال', JSON.stringify({ notifs: NOTIFS, to: NOTIF_TO }));
 ok(!!st('AC-2').late_at, '٣) المهمة المتأخرة اتوسمت');
 ok(MAILS === 0, '٣) ولسه مفيش إيميل — التوليد مش إرسال', String(MAILS));
 
@@ -81,7 +89,7 @@ let forbid = null; try { await call('driver', 'GET', ['aihq', 'close', 'report']
 ok(!!forbid && forbid.status === 403, '٥) السواق مابيشوفش تقرير المقر', forbid && forbid.message);
 D.db.prepare("UPDATE tasks SET status='جديدة', done_at=NULL WHERE code='AC-1'").run();
 const t = await call('admin', 'POST', ['aihq', 'close', 'tick']);
-ok(t.served === true && t.out.status === 200 && st('AC-1').status === 'منفذ', '٥) POST .../tick بيقفل بزرار الإدارة', st('AC-1').status);
+ok(t.served === true && t.out.status === 200 && st('AC-1').status === 'مكتملة', '٥) POST .../tick بيقفل بزرار الإدارة — «مكتملة»', st('AC-1').status);   // «منفذ» مرادف قديم — db.js:717
 const other = await call('admin', 'GET', ['aihq', 'other']);
 ok(other.served === false, '٥) مسار aihq تاني مابيتلمسش');
 

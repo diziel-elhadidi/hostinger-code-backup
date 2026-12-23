@@ -41,8 +41,14 @@ function readReport() {
 // بتعدّل صفوف tasks — مبتتنفّذش من الجوب إلا لو الإعداد on (شوف فوق).
 function closeTick() {
   const now = new Date().toISOString();
-  let closed = 0, late = 0;
+  let closed = 0, late = 0, notified = 0;
   try {
+    // 2026-12-23: الإقفال كان بيحصل **من غير أي إشعار** — المهمة تتقفل وصاحبها مايعرفش.
+    // بنقرا المكلّفين قبل التحديث، وبعد الإقفال نبعت لكل واحد إشعار (كل مكلّف مرة واحدة).
+    let targets = [];
+    try {
+      targets = D.db.prepare(`SELECT code, assignee FROM tasks WHERE ${OPEN} AND proof_at IS NOT NULL AND TRIM(COALESCE(proof_at,'')) <> '' AND COALESCE(pct,0) >= 100`).all();
+    } catch (e) { targets = []; }
     const r1 = D.db.prepare(`UPDATE tasks SET status='مكتملة', done_at=COALESCE(done_at,?), updated_at=?, updated_by='الوكيل'
       WHERE ${OPEN} AND proof_at IS NOT NULL AND TRIM(COALESCE(proof_at,'')) <> '' AND COALESCE(pct,0) >= 100`).run(now, now);
     closed = r1.changes || 0;
@@ -51,9 +57,22 @@ function closeTick() {
         OR (TRIM(COALESCE(due,'')) = '' AND created_at IS NOT NULL AND (julianday('now') - julianday(created_at)) > 5)
       )`).run(now);
     late = r2.changes || 0;
+    // إشعار الإقفال: لكل مكلّف مرة واحدة، ولو الإشعار وقع يتسجل في notify_failures مش يختفي
+    if (closed && targets.length) {
+      const NT = require('./notify');
+      const ids = new Set();
+      for (const t of targets) {
+        if (!t || !t.assignee) continue;
+        try { const u = D.db.prepare('SELECT id FROM users WHERE username=? AND active=1').get(String(t.assignee)); if (u && u.id) ids.add(u.id); } catch (e) {}
+      }
+      for (const id of ids) {
+        try { NT.notify([id], { title: 'مهمتك اتقفلت تلقائيًا', title_en: 'Your task was auto-closed', body: 'الإغلاق اليومي للمقر قفل ' + closed + ' مهمة عليها إثبات ومكتملة ١٠٠٪.', tag: 'hq_close', url: '/tasks' }); notified++; }
+        catch (e) { try { require('./notifyfail').record({ module: 'aiclose', ref: 'hq_close', recipients: 1 }, e); } catch (x) {} }
+      }
+    }
   } catch (e) { console.error('hq close rules', e && e.message); }
   const rep = readReport();
-  rep.closed_now = closed; rep.late_now = late;
+  rep.closed_now = closed; rep.late_now = late; rep.notified_now = notified;
   return rep;
 }
 
