@@ -198,12 +198,12 @@ function guardMove(opCode, u, input, comp) {
   // نقلة ملغاة: مفيش تحرك أصلًا، والحارس اللي بيمنعها هو حارس الحالة — مفيش داعي نرمي «ناقص ديبوزيت».
   if (r.why === 'CANCELED') return { ok: true, why: 'CANCELED', mode: m, note: 'النقلة ملغاة — مفيش تحرك عليها.' };
   const who = (u && (u.name || u.username)) || 'system';
-  const why = String((input && (input.pay_gate_override || input.move_override)) || '').trim().slice(0, 300);
-  // التجاوز: مدير النظام بس (قرار محمد 2026-12-22) — مش أي مسؤول مالي
-  let admin = false;
-  try { admin = String((u && u.role) || '') === 'admin' && !!require('./scope').moneyBoss(u); } catch (e) { admin = false; }
-  if (admin && why.length >= 5) {
-    try { D.audit(who, 'move_pay_gate_override', 'operations', opCode, { required: r.required || 0, collected: r.collected || 0, missing: r.missing || 0, cur: r.cur || '', reason: why, pct: r.pct || null, why_code: r.why || null, at: new Date().toISOString() }); } catch (e) {}
+  // أمر-٢٧٧ (قرار محمد): الاستثناء صلاحية مستقلة على الحساب — مش حق تلقائي لأي دور.
+  // كان: مدير النظام + مسؤول مالي. بقى: صف منحة صريح بيد المالك لشخص بالاسم + سبب مكتوب.
+  let _go = { ok: false, allowed: false };
+  try { _go = require('./gateoverride').decide(u, input, opCode, r); } catch (e) { _go = { ok: false, allowed: false }; }
+  if (_go.ok) {
+    try { if (typeof _go.log === 'function') _go.log(); } catch (e) { }
     return Object.assign({ override: true }, r);
   }
   if (m === 'warn') {
@@ -217,7 +217,8 @@ function guardMove(opCode, u, input, comp) {
   else if (r.why === 'COMPUTE_FAILED') msg = 'حساب النقلة وقع — بوابة التحرك مقفولة لحد ما الحساب يرجع (مش بنفتح على العميان).';
   else msg = 'مفيش تحرك للتحميل قبل ديبوزيت الحجز: العربون (' + r.pct + '%) = ' + fmt(r.required) + ' ' + r.cur +
     '، والمتحصل المعتمد على النقلة ' + fmt(r.collected) + ' ' + r.cur + ' — ناقص ' + fmt(r.missing) + ' ' + r.cur + '. ' +
-    'سجّل التحصيل من شاشة الحسابات، أو استثناء بسبب مكتوب من مدير النظام.';
+    'سجّل التحصيل من شاشة الحسابات، أو استخدم استثناء البوابة بسبب مكتوب من صاحب الصلاحية' +
+    (_go && _go.allowed ? ' — والصلاحية موجودة على حسابك، ناقص بس سبب مكتوب (٥ حروف).' : '.');
   const e = new Error(msg);
   e.status = 400; e.code = 'MOVE_PAY_GATE'; e.gate = { why: r.why || null, required: r.required || 0, collected: r.collected || 0, missing: r.missing || 0, cur: r.cur || '' };
   throw e;
