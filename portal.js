@@ -1385,7 +1385,11 @@ async function route(ctx) {
       }
 
     if (method === 'POST' || (method === 'PUT' && ((p[1] === 'team' && p[2]) || (p[1] === 'requests' && p[2] && !p[3])))) {
-      const x = context(u); if (!x) throw noParty(); const { c, p: party, kind } = x; const b = await readBody(req, ['payments', 'reports'].includes(p[1]) ? 12e6 : (p[1] === 'requests' ? 13e6 : undefined)); const isAgent = OT.accountRole(x) === 'agent';   // UJ-AGENT-12: الوكيل بيتحدد من طرفه (سجل agents) مش من role الحساب — كان بياخد مسار عميل
+      const x = context(u); if (!x) throw noParty(); const { c, p: party, kind } = x;
+      // CLIENT-DOCS-GATE: أوراق العميل إجبارية قبل أي طلب نقل من الشاشة (ويب) — نفس بوابة reqquote
+      if (method === 'POST' && kind === 'client' && ((p[1] === 'requests' && !p[3]) || (p[1] === 'contracts' && (!p[2] || p[3] === 'order')))) {
+        require('./reqquote').assertClientDocs(x, bad);
+      } const b = await readBody(req, ['payments', 'reports'].includes(p[1]) ? 12e6 : (p[1] === 'requests' ? 13e6 : undefined)); const isAgent = OT.accountRole(x) === 'agent';   // UJ-AGENT-12: الوكيل بيتحدد من طرفه (سجل agents) مش من role الحساب — كان بياخد مسار عميل
       const pick = (keys) => Object.fromEntries(keys.filter(k => b[k] != null && b[k] !== '').map(k => [k, b[k]]));
       // ---- تصاريح الدخول (2026-12-14 — قرار محمد): العميل يطلع تصريح دخول لسواق وعربية على نقلة بعينها ----
       if (p[1] === 'entry-permits' && kind === 'client' && !p[2]) {
