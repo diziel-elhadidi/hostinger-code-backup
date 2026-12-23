@@ -61,7 +61,7 @@ ok(M.state(Object.assign({}, mvFinal, { deposit_mode: 'block' }), {}).warn_notic
 // ١٠) وضع off: مفيش شرط deposit خالص + سطر «بوابة الديبوزيت متوقفة»
 const mvOff = { stage_no: 4, can_move: true, deposit_mode: 'off', conditions: [cond('assign', 'عربية وسواق', true)] };
 const sOff = M.state(mvOff, {});
-ok(sOff.deposit === null && sOff.off_notice === 'بوابة الديبوزيت متوقفة', 'وضع off: سطر واضح ومفيش شرط مخفي', sOff);
+ok(sOff.deposit === null && sOff.mode === 'off' && /بوابة الديبوزيت متوقفة/.test(String(sOff.off_notice || '')), 'وضع off: سطر واضح ومفيش شرط مخفي', sOff);   // 2026-12-23: الكود بيشرح إن مفيش شرط ديبوزيت — المطابقة بالمعنى مش بالحرف
 ok(sOff.blocked === false, 'وضع off مش بيقفل التحرك لو باقي الشروط تمام');
 ok(/st\.off_notice/.test(APP), 'الشاشة بترسم سطر وضع off');
 
