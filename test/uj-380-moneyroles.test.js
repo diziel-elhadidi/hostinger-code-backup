@@ -20,7 +20,14 @@ ok(/reviewer_money_write_denied/.test(SRV), 'server.js بيسجل ويمنع ك�
 ok(/if \(_revMoney && method !== 'GET'\)/.test(SRV), 'المنع على غير GET بس (القراءة تعدي)');
 ok(/throw forbid\('حساب المراجع المستقل: قراءة الماليات مسموحة، والكتابة ممنوعة'\)/.test(SRV), 'رسالة المنع واضحة');
 ok(!/حساب المراجع المستقل ليس لديه وصول إلى الكيانات المالية/.test(SRV), 'منع القراءة القديم اتشال');
-ok(/if \(!def\.read\.includes\(u\.role\) && !_revMoney\)/.test(SRV), 'المراجع بيعدي فحص قراءة الكيان');
+// TEST-EDIT-CITES-DECISION: الفحص ده كان بيقيس نص السطر القديم. H12 (65c87cab + df5c3e76)
+// غيّر السطر لـRL.gateRole(u) — والسلوك للمراجع زي ما هو. فبنقيس السلوك مش النص.
+const RL = require('../roles');
+ok(RL.gateRole(rev) === 'reviewer', 'المراجع بيعدي بوابة القراءة بدوره (reviewer) مش بدور محوَّل', RL.gateRole(rev));
+const _lead = { username: 'lead-x', role: 'sales', role_full: 'ops_mgr', lead: true, name: 'مدير قسم' };
+ok(RL.gateRole(_lead, true) === 'ops_mgr' && RL.gateRole(_lead, false) === 'sales', 'مدير القسم: دوره الكامل لما المفتاح شغال، ودوره التشغيلي لما مقفول', [RL.gateRole(_lead, true), RL.gateRole(_lead, false)]);
+ok(/def\.read\.includes\(RL\.gateRole\(u\)\)/.test(SRV), 'server.js بيحكم بالدور من gateRole (مش u.role مباشرة)');
+ok(/_revMoney/.test(SRV) && /method !== 'GET'/.test(SRV), 'استثناء المراجع للقراءة لسه موجود في نفس الحارس');
 ok(/if \(method !== 'GET' && !\(def\.create \|\| \[\]\)\.includes\(u\.role\)/.test(SRV), 'قوايم create/update لسه هي اللي بتمنع الكتابة (مفيش استثناء للمراجع)');
 
 // --- ٣) الكيانات غير المالية زي ما هي ---
