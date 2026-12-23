@@ -163,15 +163,22 @@ const REQ_ACCT = (x) => !!x && (x.kind === 'client' || x.role === 'agent' || x.r
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS bol_decisions (id INTEGER PRIMARY KEY AUTOINCREMENT, bol_no TEXT NOT NULL, version INTEGER NOT NULL, decision TEXT NOT NULL, reason TEXT, user_id INTEGER, username TEXT, party TEXT, at TEXT NOT NULL, UNIQUE(bol_no, version))").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:85' }); }
 // 2026-12-07 (قرار محمد): دفتر «أماكني» للعميل + أنواع البضاعة التي كتبها بنفسه («أخرى»)
 // 2026-12-24 (بند المستندات ١٩ ديسمبر — docs-1219): إقرار حد ائتماني موقّع قبل أي بيع آجل.
-try { D.db.prepare("CREATE TABLE IF NOT EXISTS credit_acks (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, limit_egp REAL, days INTEGER, signed_at TEXT, signed_by TEXT, ip TEXT, version TEXT)").run(); } catch (e) {}
+// 2026-12-24: الجدول موجود على التيست بشكل قديم (party_code/limit_egp) — بنحوّله بدل ما نكسر الكتابة عليه
+try {
+  const _caC = D.db.prepare('PRAGMA table_info(credit_acks)').all();
+  if (_caC.length && _caC.some((c) => c.name === 'party_code') && !_caC.some((c) => c.name === 'party')) {
+    D.db.exec('ALTER TABLE credit_acks RENAME TO credit_acks_legacy_' + Date.now());
+  }
+} catch (e) { require('./procsafe').note('credit_acks_shape_check', e); }
+try { D.db.prepare("CREATE TABLE IF NOT EXISTS credit_acks (id INTEGER PRIMARY KEY AUTOINCREMENT, party TEXT NOT NULL, limit_amount REAL, credit_days INTEGER, version TEXT, at TEXT, by TEXT, ip TEXT)").run(); } catch (e) {}
 function creditAckValid(party) {
   try {
     const p = party || {};
     const limit = Number(p.credit_limit) || 0, days = Number(p.credit_days) || 0;
     if (!(limit > 0) || !(days >= 1)) return { ok: false, why: 'مفيش حد ائتماني محدد على حسابك' };
-    const a = D.db.prepare('SELECT * FROM credit_acks WHERE party_code=? ORDER BY id DESC LIMIT 1').get(String(p.code || ''));
+    const a = D.db.prepare('SELECT * FROM credit_acks WHERE party=? ORDER BY id DESC LIMIT 1').get(String(p.code || ''));
     if (!a) return { ok: false, why: 'مفيش إقرار موقّع' };
-    if (Number(a.limit_egp) !== limit || Number(a.days) !== days) return { ok: false, why: 'الإقرار الموقّع على حد قديم' };
+    if (Number(a.limit_amount) !== limit || Number(a.credit_days) !== days) return { ok: false, why: 'الإقرار الموقّع على حد قديم' };
     return { ok: true, ack: a };
   } catch (e) { return { ok: false, why: 'تعذر قراءة الإقرار' }; }
 }
@@ -1056,15 +1063,16 @@ async function route(ctx) {
     if (!party) throw forbid('الحساب مش مربوط بطرف');
     if (method === 'GET') {
       const limit = Number(party.credit_limit) || 0, days = Number(party.credit_days) || 0;
-      const a = D.db.prepare('SELECT * FROM credit_acks WHERE party_code=? ORDER BY id DESC LIMIT 1').get(String(party.code || ''));
-      return send(res, 200, { limit_egp: limit, days: days, ack: a || null, valid: creditAckValid(party).ok }), true;
+      const a = D.db.prepare('SELECT * FROM credit_acks WHERE party=? ORDER BY id DESC LIMIT 1').get(String(party.code || ''));
+      const _ackOut = a ? { signed_at: a.at || null, limit_egp: Number(a.limit_amount) || 0, days: Number(a.credit_days) || 0, version: a.version || null } : null;
+      return send(res, 200, { limit_egp: limit, days: days, ack: _ackOut, valid: creditAckValid(party).ok }), true;
     }
     if (method === 'POST') {
       const bb = await readBody(req, 2000);
       if (bb.accept !== true) throw bad('اكتب موافقتك على الإقرار.');
       const limit = Number(party.credit_limit) || 0, days = Number(party.credit_days) || 0;
       if (!(limit > 0) || !(days >= 1)) throw bad('مفيش حد ائتماني محدد على حسابك — كلّم الشركة الأول.');
-      D.db.prepare('INSERT INTO credit_acks(party_code,limit_egp,days,signed_at,signed_by,ip,version) VALUES(?,?,?,?,?,?,?)')
+      D.db.prepare('INSERT INTO credit_acks(party,limit_amount,credit_days,version,at,by,ip) VALUES(?,?,?,?,?,?,?)')
         .run(String(party.code || ''), limit, days, D.now(), String(party.code || ''), String(ip || ''), '2026-12-19');
       return send(res, 200, { ok: true, limit_egp: limit, days: days }), true;
     }
