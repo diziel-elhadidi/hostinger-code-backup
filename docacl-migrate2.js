@@ -45,7 +45,9 @@ function apply(db) {
     db.exec("CREATE TRIGGER IF NOT EXISTS dal_no_update BEFORE UPDATE ON document_access_log BEGIN SELECT RAISE(ABORT,'append only'); END");
     db.exec("CREATE TRIGGER IF NOT EXISTS dal_no_delete BEFORE DELETE ON document_access_log BEGIN SELECT RAISE(ABORT,'append only'); END");
     db.exec('COMMIT');
-  } catch (e) { try { db.exec('ROLLBACK'); } catch (x) { } throw e; }
+  } catch (e) { try { db.exec('ROLLBACK'); } catch (x) { 
+    console.error('[swallow-fixed] docacl-migrate2.js:48 — الكتابة فشلت:', x && x.message);
+} throw e; }
   const after = db.prepare('SELECT COUNT(*) n FROM document_access_log').get().n;
   if (before !== after) throw new Error('صفوف ضاعت في الهجرة: ' + before + ' → ' + after);
   return { changed: true, rows: after };

@@ -25,7 +25,9 @@ function log(name, ref, detail) {
     D.db.exec('CREATE TABLE IF NOT EXISTS "' + tbl(name) + '" (id INTEGER PRIMARY KEY AUTOINCREMENT, ref TEXT, detail TEXT, at TEXT)');
     D.db.prepare('INSERT INTO "' + tbl(name) + '"(ref,detail,at) VALUES(?,?,?)').run(String(ref == null ? '' : ref), JSON.stringify(detail || {}), new Date().toISOString());
     D.audit('النظام', 'warngate_would_block', name, String(ref == null ? '' : ref), detail || {});
-  } catch (e) { }
+  } catch (e) { 
+    console.error('[swallow-fixed] warngate.js:24 — الكتابة فشلت:', e && e.message);
+}
 }
 function count(name) { try { return D.db.prepare('SELECT COUNT(*) c FROM "' + tbl(name) + '"').get().c; } catch (e) { return 0; } }
 // gate: blocked=true يعني «الحالة دي كانت هتترفض». بيرجّع ok:false بس في وضع block.

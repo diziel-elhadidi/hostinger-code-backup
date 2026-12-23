@@ -48,8 +48,12 @@ const docsOf = (sid) => D.db.prepare('SELECT * FROM signup_docs WHERE signup_id=
 const reqsOf = (sid) => D.db.prepare('SELECT id,from_place,to_place,cargo,tons,trucks_needed,notes,created_at,offer,status,deliver_by FROM signup_requests WHERE signup_id=? ORDER BY id DESC').all(sid);
 // 2026-12-07 (قرار محمد): حالة الطلب المعلّق باسم واضح لحد ما الورق يتراجع
 const PEND = 'بانتظار مراجعة المستندات';
-try { D.db.exec('ALTER TABLE signup_requests ADD COLUMN status TEXT'); } catch (e) {}
-try { D.db.exec('ALTER TABLE signup_requests ADD COLUMN deliver_by TEXT'); } catch (e) {}   // UJ-CLIENT-05: آخر ميعاد تسليم بيتحفظ من طلب ما قبل التفعيل
+try { D.db.exec('ALTER TABLE signup_requests ADD COLUMN status TEXT'); } catch (e) {
+    console.error('[swallow-fixed] onboard.js:51 — الكتابة فشلت:', e && e.message);
+}
+try { D.db.exec('ALTER TABLE signup_requests ADD COLUMN deliver_by TEXT'); } catch (e) {
+    console.error('[swallow-fixed] onboard.js:52 — الكتابة فشلت:', e && e.message);
+}   // UJ-CLIENT-05: آخر ميعاد تسليم بيتحفظ من طلب ما قبل التفعيل
 const MAX_TRIAL = 2;   // 2026-12-07 (قرار محمد): أقصى طلبين معلقين والحساب تحت المراجعة
 const docView = (d) => ({ optional: !!d.optional, id: d.id, title: d.optional ? d.title + ' (اختياري)' : d.title, status: d.status, note: d.note || '', name: d.name || '', size: d.size || null, uploaded_at: d.uploaded_at || null, has_file: !!d.stored });
 const signupView = (s) => ({ client_class: s.client_class || '', supplier_class: s.supplier_class || '', provider_specialty: s.provider_specialty || '', email: s.email || '', no_account: s.no_account ? 1 : 0, marketing_ok: !!s.marketing_ok, id: s.id, kind: s.kind, kind_name: KINDS[s.kind], name: s.name, phone: s.phone || '', contact: s.contact || '', address: s.address || '', note: s.note || '', trucks_count: s.trucks_count ?? null, status: s.status, reason: s.reason || '', created_at: s.created_at, decided_by: s.decided_by || '', decided_at: s.decided_at || '', ref: s.ref || '', agent: s.agent || '', agent_name: s.agent ? ((AG.byCode(s.agent) || {}).name || '') : '' });

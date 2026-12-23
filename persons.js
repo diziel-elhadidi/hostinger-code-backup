@@ -94,7 +94,9 @@ function normEntityType(t) { const k = String(t || '').trim().toLowerCase(); ret
 
 // كل حساب مربوط بشخص = users.person_code يتكتب. ده اللي بيخلي «كيان واحد بأدوار» حقيقي.
 function setUserPersonCode(username, personCode) {
-  try { if (username && personCode) D.db.prepare('UPDATE users SET person_code=? WHERE username=?').run(String(personCode), String(username)); } catch (e) { }
+  try { if (username && personCode) D.db.prepare('UPDATE users SET person_code=? WHERE username=?').run(String(personCode), String(username)); } catch (e) { 
+    console.error('[swallow-fixed] persons.js:97 — الكتابة فشلت:', e && e.message);
+}
 }
 
 // ---------- 2026-12-22: بوابة الكيانات (UJ-VR-06 / UJ-VR-11) ----------

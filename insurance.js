@@ -19,7 +19,9 @@ function ensure() {
     // "no such table" أول مطالبة تقرب مهلتها. بننشئها هنا + فهرس فريد عشان INSERT OR IGNORE يبقى idempotent فعلًا.
     D.db.exec('CREATE TABLE IF NOT EXISTS collect_log (id INTEGER PRIMARY KEY AUTOINCREMENT, party TEXT, invoice TEXT, cur TEXT, stage TEXT, due TEXT, days_late INTEGER, at TEXT, by_user TEXT, note TEXT)');
     D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS collect_log_once ON collect_log(party, invoice, stage)');
-  } catch (e) {}
+  } catch (e) {
+    console.error('[swallow-fixed] insurance.js:14 — الكتابة فشلت:', e && e.message);
+}
   ready = true;
 }
 const N = (v) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };

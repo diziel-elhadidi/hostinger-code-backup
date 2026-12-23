@@ -17,7 +17,9 @@ function ensure() {
   D.db.exec("CREATE TABLE IF NOT EXISTS company_docs(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, number TEXT, extra TEXT, expiry TEXT, state TEXT, sort INTEGER DEFAULT 0)");
   const have = new Set(D.db.prepare('PRAGMA table_info(company_docs)').all().map((r) => r.name));
   for (const [c, t] of [['issue', 'TEXT'], ['owner_name', 'TEXT'], ['category', 'TEXT'], ['note', 'TEXT'], ['attachment_id', 'INTEGER'], ['created_at', 'TEXT'], ['created_by', 'TEXT'], ['updated_at', 'TEXT'], ['updated_by', 'TEXT']]) {
-    if (!have.has(c)) { try { D.db.exec('ALTER TABLE company_docs ADD COLUMN ' + c + ' ' + t); } catch (e) { } }
+    if (!have.has(c)) { try { D.db.exec('ALTER TABLE company_docs ADD COLUMN ' + c + ' ' + t); } catch (e) { 
+    console.error('[swallow-fixed] companydocs.js:20 — الكتابة فشلت:', e && e.message);
+} }
   }
   ready = true;
 }
