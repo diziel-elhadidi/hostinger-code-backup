@@ -12,4 +12,5 @@ function noteFallback(key, value) {
 }
 function noteSet(key) { const k = String(key || ''); if (k) seen.delete(k); }
 function _reset() { seen.clear(); }
-module.exports = { noteFallback, noteSet, _reset };
+function keys() { return Array.from(seen); }
+module.exports = { noteFallback, noteSet, _reset, keys };

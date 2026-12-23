@@ -25,11 +25,26 @@ function DB() {
 // الحدود الافتراضية — بتتحفظ مرة واحدة في settings.collect، وبعدها الكود بيقرا من الإعدادات بس
 const DEFAULTS = { service_stop_mode: 'warn', service_stop_days: 30, service_stop_min_amount: 0, rate_window_months: 6 };
 const MODES = ['warn', 'block', 'off'];
+// SETTINGS-INVALID-MODE-SILENT-FALLBACK (أمر main ٢٣ ديسمبر): قيمة مش في MODES
+// كانت بترجع warn بصمت — يعني إعداد مكتوب غلط بيفتح التحصيل ومحمد مش هيعرف.
+// دلوقتي: السقوط للافتراضي بيفضل (البوابة متبقاش مفتوحة على العميان)، بس **بيتسجل**:
+// سطر setting_invalid بالقيمة المخزّنة، وnoteFallback لسجل البوابات، وبيبان في /api/health.
+const _badSeen = new Set();
 function cfg() {
   const x = DB();
   const s = (x.getSettings() || {}).collect || {};
   const out = Object.assign({}, DEFAULTS, s);
-  if (!MODES.includes(String(out.service_stop_mode))) out.service_stop_mode = DEFAULTS.service_stop_mode;
+  const raw = out.service_stop_mode == null ? '' : String(out.service_stop_mode);
+  if (!MODES.includes(raw)) {
+    out.service_stop_mode = DEFAULTS.service_stop_mode;
+    if (!_badSeen.has(raw)) {
+      _badSeen.add(raw);
+      try { require('./db').audit('system', 'setting_invalid', 'settings', 'collect.service_stop_mode', { stored: raw.slice(0, 60), used: out.service_stop_mode, allowed: MODES }); } catch (e) { }
+    }
+    try { require('./setaudit').noteFallback('collect.service_stop_mode', out.service_stop_mode); } catch (e) { }
+  } else {
+    try { require('./setaudit').noteSet('collect.service_stop_mode'); } catch (e) { }
+  }
   return out;
 }
 function ensure() {
@@ -275,7 +290,12 @@ function summary(period) {
 function saveSettings(body, u) {
   const x = DB();
   const cur = cfg(), next = Object.assign({}, cur);
-  if (body.service_stop_mode != null && MODES.includes(String(body.service_stop_mode))) next.service_stop_mode = String(body.service_stop_mode);
+  // القيمة الغلط تترفض بـ400 — مش تتخزن وتتحوّل لافتراضي بعدين بصمت
+  if (body.service_stop_mode != null && body.service_stop_mode !== '') {
+    const v = String(body.service_stop_mode);
+    if (!MODES.includes(v)) { const e = new Error('قيمة إيقاف الخدمة غير معروفة: «' + v.slice(0, 40) + '» — المسموح: ' + MODES.join(' · ')); e.status = 400; e.code = 'COLLECT_SETTINGS_INVALID'; throw e; }
+    next.service_stop_mode = v;
+  }
   for (const k of ['service_stop_days', 'service_stop_min_amount', 'rate_window_months']) {
     if (body[k] != null && body[k] !== '') { const v = +body[k]; if (Number.isFinite(v) && v >= 0) next[k] = v; }
   }

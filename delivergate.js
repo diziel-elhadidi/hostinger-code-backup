@@ -20,7 +20,9 @@ function mode() {
   let v = '';
   try { v = String((require('./db').getSettings() || {})[KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
   if (!MODES.includes(v)) v = String(process.env.DELIVER_PAY_GATE_MODE || '').trim().toLowerCase();
-  return MODES.includes(v) ? v : DEF_MODE;
+  if (MODES.includes(v)) { try { require('./setaudit').noteSet(KEY); } catch (e) { } return v; }
+  try { require('./setaudit').noteFallback(KEY, DEF_MODE); } catch (e) { }   // الافتراضي مقصود — بس بيتسجل مرة عشان يبان
+  return DEF_MODE;
 }
 
 function compOf(deps) {
