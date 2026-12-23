@@ -57,6 +57,19 @@ function applyOn(db, opts = {}) {
     };
     addMissing();
     if (!skipSchema) db.exec(schema);
+    // FX-CENTER (2026-12-23): الإقلاع بيمشي بـschema:false (أعمدة بس)، فالـviews اللي في schema.sql
+    //   ما كانتش بتتنفّذ أبدًا — فشاشة مركز العملات بتقع على v_fin_by_currency وv_ledger_unified.
+    //   الـviews بتتنفّذ دايمًا: كلها IF NOT EXISTS، وفشل واحدة بيتسجل ومش بيوقف الإقلاع.
+    try {
+      const _vsrc = fs.readFileSync(schemaPath, 'utf8');
+      const _views = _vsrc.match(/CREATE\s+VIEW[\s\S]*?;/gi) || [];
+      for (const _v of _views) {
+        try { db.exec(_v); } catch (e) {
+          const _n = (_v.match(/VIEW\s+IF\s+NOT\s+EXISTS\s+[\"']?(\w+)/i) || [null, '?'])[1];
+          out.failed.push('view ' + _n + ': ' + e.message);
+        }
+      }
+    } catch (e) { out.failed.push('views: ' + e.message); }
     const after = snap();
     for (const k of after) if (!before.has(k)) { if (k.startsWith('table:')) out.createdTables++; else out.createdOther++; }
     for (const [tbl, defs] of Object.entries(manifest.tables || {})) {
