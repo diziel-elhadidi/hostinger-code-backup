@@ -26,7 +26,10 @@ ok(r.hours.load === 1, 'زيادة التحميل = ساعة واحدة (' + r.h
 ok(r.blocks.load === 1, 'بلوكات التحميل = ١ (' + r.blocks.load + ')');
 ok(r.billable_blocks === 1, 'إجمالي البلوكات = ١');
 ok(r.fee_egp === 500, 'الرسم = 500 (' + r.fee_egp + ')');
-ok(r.state === 'غير مؤكدة', 'من غير تأكيد عميل = «غير مؤكدة» (' + r.state + ')');
+// 2026-12-24: تحديث تيست بسبب كوميت أحدث — a61769b0 (2026-12-19) «إلغاء تأكيد العميل لكل علامة + مراجعة جديدة».
+// الحالة بقت من المراجعة: «من غير علامات» / «تحتاج مراجعة» / «مسجّلة».
+ok(r.state === 'تحتاج مراجعة', 'زيادة عدّت السماح = «تحتاج مراجعة» (' + r.state + ')');
+ok(r.review.reasons.some((x) => x.kind === 'dwell_over_free' && x.side === 'load'), 'سبب المراجعة: عطلة عدّت السماح المجاني');
 
 // ٢) ١٣ ساعة = ٧ زيادة = بلوكين (ceil 7/6)
 r = DW.compute(row({ load_arrived: M(0), load_done: M(13) }, {}));
@@ -38,13 +41,15 @@ ok(r.blocks.load === 0 && r.fee_egp === 0, '٦ ساعات بالظبط = صفر 
 
 // ٤) تأكيد العميل بنفس الوقت = «مؤكدة»
 r = DW.compute(row({ load_arrived: M(0), load_done: M(7) }, { load_done: { at: T(7), by: 'client1' } }));
-ok(r.state === 'مؤكدة', 'تأكيد العميل = «مؤكدة» (' + r.state + ')');
-ok(r.deltas.load_done === 0, 'الفرق صفر دقيقة');
+// a61769b0: تأكيد العميل اتلغى — السواق هو اللي بيوثّق، ومفيش دلتا مع العميل.
+ok(r.state === 'تحتاج مراجعة', 'تأكيد عميل ما بيغيّرش الحالة (' + r.state + ')');
+ok(!('load_done' in r.deltas) || r.deltas.load_done == null, 'مفيش دلتا تأكيد عميل (' + JSON.stringify(r.deltas) + ')');
 
 // ٥) فرق أكتر من ٣٠ دقيقة = «فيها فرق» ومتعلّم
 r = DW.compute(row({ load_arrived: M(0), load_done: M(7) }, { load_done: { at: T(8), by: 'client1' } }));
 ok(r.flagged.indexOf('load_done') >= 0, 'فرق ٦٠ دقيقة بيتعلّم flagged');
-ok(r.state === 'فيها فرق', 'الحالة «فيها فرق» (' + r.state + ')');
+ok(r.state === 'تحتاج مراجعة', 'الحالة من المراجعة مش من تأكيد العميل (' + r.state + ')');
+ok(r.review.needs === true, 'المراجعة مطلوبة');
 
 // ٦) خصم بمبلغ وبنسبة، والإجمالي ما يقلبش سالب
 r = DW.compute(Object.assign(row({ load_arrived: M(0), load_done: M(13) }, {}), { dwell_discount_egp: 200 }));
