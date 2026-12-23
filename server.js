@@ -1013,7 +1013,7 @@ function prepare(e, input, u, existing, opts = {}) {
       if (!existing && !full.operation && isCl && !full.currency && f.currency !== M.BASE_CUR) out.currency = full.currency = f.currency; }
     // 2026-12-19 (قرار محمد، بند ٥): إيقاف أوتوماتيك للطلبات الجديدة عند تجاوز حد الائتمان أو التأخر — تجاوز المدير بسبب مسجل
     if (e === 'offers' && full.client) {
-      const _cb = (() => { try { return require('./collect').blockReason(full.client); } catch (er) { return { blocked: false, why: '' }; } })();
+      const _cb = (() => { try { return require('./collect').blockReason(full.client); } catch (er) { return { blocked: true, why: 'collect.blockReason وقع: ' + String((er && er.message) || er) }; } })();   // 2026-12-23: كان blocked:false — فشل مفتوح
       if (_cb.blocked) {
         const _why = String(input.credit_override || '').trim();
         const _boss = (() => { try { return SC.moneyBoss(u); } catch (er) { return false; } })();
@@ -1024,7 +1024,7 @@ function prepare(e, input, u, existing, opts = {}) {
     // 2026-12-19 (قرار محمد، بند ٢): منع صرف مستحقات المورد قبل إثبات التسليم — على مسار الدفتر نفسه كمان، مش التسوية بس
     if (full.type === 'سداد لمورد' && full.operation) {
       const _po = comp.maps.ops.get(full.operation);
-      const _blk = (() => { try { return require('./collect').supplierPayBlock(_po); } catch (e) { return { blocked: false, why: '' }; } })();
+      const _blk = (() => { try { return require('./collect').supplierPayBlock(_po); } catch (e) { return { blocked: true, why: 'supplierPayBlock وقع: ' + String((e && e.message) || e) }; } })();   // 2026-12-23: كان blocked:false — فشل مفتوح
       if (_blk.blocked) {
         const why2 = String(input.spay_prepod_override || '').trim();
         const isBoss = (() => { try { return SC.moneyBoss(u); } catch (e) { return false; } })();
