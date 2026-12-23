@@ -138,6 +138,34 @@ function sync(op) {
   return { updated: n, arrival: arr };
 }
 
+// ---- سجل العهدة التلقائي ----
+// 2026-12-23 (قرار محمد): «هل توجد عهدة قبل التحرك؟ = نعم» معناها النقلة دي فيها عهدة،
+// فالسجل بيتخلق **تلقائي** — من غير أي مبلغ (مفيش التزام مالي على حد)، والإقرار نفسه
+// بيفضل بإيد السواق والعميل بالنص والبصمة. الهدف: موظف التشغيل مايتقفلش بـ«مفيش سجل
+// عهدة ساري» وهو مش عارف إنه لازم يعمل سجل تاني.
+function ensureRecord(op, u) {
+  const code = String(op || '').trim().toUpperCase(); if (!code) return null;
+  const o = (() => { try { return D.db.prepare('SELECT code, status, has_custody, from_place, from_place_id FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
+  if (!o || String(o.has_custody || '') !== 'نعم') return null;
+  let rows = []; try { rows = custodyRows(code); } catch (e) { rows = []; }
+  if (rows.length) return null;   // فيه سجل ساري — مفيش حاجة نضيفها
+  // مكان العهدة = مكان التحميل على النقلة (والوقت بيتسجل من وصول السواق للتحميل في sync)
+  let place = String(o.from_place || '').trim() || null;
+  if (o.from_place_id) { try { const p = D.db.prepare('SELECT name FROM places WHERE code=?').get(String(o.from_place_id)); if (p && p.name) place = String(p.name); } catch (e) {} }
+  const by = (u && (u.username || u)) || 'system';
+  const id = D.insert('custody', {
+    date: (require('./cairoday').todayISO ? require('./cairoday').todayISO() : new Date().toISOString().slice(0, 10)),
+    operation: code,
+    side: 'العميل فقط',
+    amount: 0,
+    notes: 'عهدة معلنة تلقائيًا عند تفعيل «هل توجد عهدة قبل التحرك؟» — مفيش مبلغ مسجل.',
+    custody_place: place,
+    custody_place_source: place ? 'النقلة' : null,
+  }, by);
+  try { D.audit(by, 'custody_record_auto', 'operations', code, { custody: id, place, amount: 0 }); } catch (e) {}
+  return id;
+}
+
 // ---- الإقرارات ----
 function ackOf(op, party) {
   const code = String(op || '').trim().toUpperCase();
@@ -367,7 +395,7 @@ function clientIp(req) { try { return require('./netip').clientIp(req); } catch 
 
 module.exports = {
   DEFAULTS, MODES, SIGNERS, MODE_AR, SIGNER_AR, CUST_STAGES,
-  ensure, cfg, arrival, custodyRows, sync, ackOf, acksOf,
+  ensure, cfg, arrival, custodyRows, sync, ensureRecord, ackOf, acksOf,
   recordDriverAck, recordClientAck, recordDelegation, voidAck,
   gate, summary, route,
 };
