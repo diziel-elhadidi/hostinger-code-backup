@@ -179,7 +179,12 @@ function build(opts) {
       if (N(n.vat_amount)) _lines.push([g(ACC.vat), N(n.vat_amount), 0]);
       add(n.issue_date, n.code, KIND.cn, 'إشعار دائن ' + n.code + ' — ' + pname(n.party), _lines, { cur: _cur, party: n.party, credit_note: n.code });
     }
-  } catch (e) { console.error('credit notes ledger', e && e.message); }
+  } catch (e) {
+    // CREDIT-NOTES-SILENT-SKIP: الجدول اللي لسه مش موجود = مفيش إشعارات (عادي).
+    // أي فشل تاني معناه الدفتر ناقص قيود => مايعديش بصمت.
+    if (!/no such table/i.test(String((e && e.message) || ''))) throw e;
+    console.error('credit notes ledger (الجدول لسه مش موجود)', e && e.message);
+  }
   // ---- أرباح الشركاء: اعتماد التوزيع (حقوق ملكية ← التزام) وصرف السحب (التزام ← نقدية) ----
   // القيود نفسها بتتولد في partners.distributionEntries() — نفس المصدر اللي شاشة الخزنة بتقرا منه، فمفيش رقمين متضاربين
   try { for (const e of require('./partners').distributionEntries()) out.push(Object.assign({}, e, { partner_entry: true })); } catch (e) { console.error('journal partner distributions: ' + (e && e.message)); }

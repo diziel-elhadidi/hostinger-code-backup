@@ -163,10 +163,20 @@ function _scopeLoad(sc) {
 }
 // UJ-CP-6.1: سطور الإشعارات الدائنة كمصادر منطقية لعرض الدفتر (مفيش كتابة في ledger).
 // الملغى مابيدخلش. السطر متوسم _credit_note عشان journal.js يتخطاه (القيد متسجل عنده من credit_notes).
+let _cnSkipped = null;   // اخر قراءة اتخطت لغياب الجدول (للشفافية)
+function creditNotesSkipped() { return _cnSkipped; }
 function creditNoteLedgerRows() {
   const out = [];
   let rows = [];
-  try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); } catch (e) { return out; }
+  // CREDIT-NOTES-SILENT-SKIP: كان `catch (e) { return out; }` — أي فشل في قراءة الإشعارات
+  // بيمسحها من رصيد العميل بصمت. الجدول اللي لسه مش موجود = مفيش إشعارات (مش خطأ، وبيتسجل مرة).
+  // أي فشل تاني = الأرقام غلط => بيطلع للمستدعي مش بيتاكل.
+  try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); }
+  catch (e) {
+    if (!/no such table/i.test(String((e && e.message) || e || ''))) throw e;
+    _cnSkipped = _cnSkipped || { where: 'credit_notes', message: String((e && e.message) || '').slice(0, 120) };
+    return out;
+  }
   for (const n of rows) {
     out.push({ code: n.code, date: n.issue_date, type: 'فاتورة عميل', party: n.party, operation: null, net: -N(n.subtotal), vat: -N(n.vat_amount), total: -N(n.total), cur: String(n.currency || BASE), payment: 0, review: 'معتمد', _void: false, void: null, _credit_note: n.code });
   }
@@ -1061,4 +1071,4 @@ function clientTotal(row) {
   return round2(qty * +row.c_rate + n(row.c_overnight) + n(row.c_det) + n(row.c_road));
 }
 
-module.exports = { creditNoteLedgerRows,  clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};
+module.exports = { creditNoteLedgerRows, creditNotesSkipped,  clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO , periodRows, mergeInstallmentAging};
