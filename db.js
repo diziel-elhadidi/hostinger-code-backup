@@ -472,7 +472,9 @@ try {
 // فالتطبيق قبلها كان بيلاقي الجدول لسه مش موجود ويعدي، وبعدها الإدراج يفشل: no column named verified_at.
 try { const _sb = require('./schemaboot').applyOn(db, { schema: false }); if (_sb && _sb.failed && _sb.failed.length) console.error('[schemaboot] failed: ' + _sb.failed.join(' | ')); }
 catch (e) { console.error('[schemaboot] ' + (e && e.message)); }
-// 2026-12-18 (بند ثغرة التدقيق): بصمة سلامة عند الإقلاع — بعد migrate وقبل أي كتابة تانية.
+
+// 2026-12-23 (أمر main): الـviews/triggers/indexes اللي في schema.sql مش بتتنفّذ لأن schemaboot بيتنادى بـschema:false.
+try { const _so = require('./ops/schema-objects').applyMissing(db); if (_so.created && _so.created.length) console.log('[schema-objects] اتعمل ' + _so.created.length + ': ' + _so.created.join(' , ')); } catch (e) { console.error('[schema-objects] ' + (e && e.message)); }// 2026-12-18 (بند ثغرة التدقيق): بصمة سلامة عند الإقلاع — بعد migrate وقبل أي كتابة تانية.
 // تقريري مش حاجز: لو فشل بنسجّل في اللوج والإقلاع بيكمل.
 try {
   const _bfPath = path.join(__dirname, 'ops', 'bootfp.js');
@@ -642,7 +644,11 @@ function _isTestEnvUncached() { let n = ''; try { n = String((getSettings() || {
   // بيقلب isTestEnv لتيست فيقفل طبقة الفلتر في أي تيست بيشغّل السيرفر.
   try { if (require('./envguard').drillActive()) return false; } catch (e) { }
   return /(^|[\/.-])test([\/.-]|$)/i.test(String(DATA_DIR)); }
-function ensureTestColumns() { for (const e of TEST_ENTITIES) { try { const cols = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name)); if (!cols.has('is_test')) db.exec(`ALTER TABLE "${e}" ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0`); }catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:434' }); } } }
+function ensureTestColumns() { for (const e of TEST_ENTITIES) { try {
+  // 2026-12-23 (بند MISSING-TABLES-SWALLOW-WRITES): جدول لسه ما اتعملش مش «فشل كتابة» — نتخطاه بهدوء
+  // بدل ما الحارس يزمّر ويكتب swallowed_write على حالة طبيعية.
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(e)) continue;
+  const cols = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name)); if (!cols.has('is_test')) db.exec(`ALTER TABLE "${e}" ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0`); }catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:434' }); } } }
 // مقارنة علم التيست رقميًا — العمود TEXT وبيتخزن '1.0'، فأي ===1 أو ==='1' بتفشل
 const isTestVal = (v) => v === true || Number(v) === 1;
 function isTestRow(e, code) { if (!TEST_ENTITIES.includes(e) || !code) return false; try { const r = db.prepare(`SELECT is_test FROM "${e}" WHERE code=?`).get(code); return !!(r && r.is_test); } catch { return false; } }
@@ -1087,6 +1093,11 @@ db.prepare = function (sql) {
 const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), cache: _filterCache.size, columns: TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' ') });
 
 const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق التي تغيّر حالة النقلة
+// 2026-12-23 (بند SCHEMA-COLS-TRUTH-TEST-BROKEN): load_posts بيتعمل جوه loadboard.js عند تحميله بس،
+// وops/agent_roster.js:69 بيقراه من غير ما يضمن وجوده — فقاعدة جديدة بتفشل في التيست وفي الروستر.
+// لازم بعد module.exports (loadboard.js بياخد D من هنا، فالتحميل قبل كده بيلاقيه ناقص).
+try { require('./loadboard'); } catch (e) { console.error('db.js: loadboard (load_posts) — ' + (e && e.message)); }
+
 module.exports = { isHashedToken, th, sessionRow, loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
 // فلتر صفوف التيست المولّد من جدول العلامات (2026-12-11) — أي جدول فيه علامة بيتفلتر لوحده
