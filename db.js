@@ -302,6 +302,7 @@ function migrate() {
     if (!pc.includes('client_class')) { try { db.exec('ALTER TABLE parties ADD COLUMN client_class TEXT'); } catch (e) { console.error('client_class upgrade: ' + e.message); } }
     if (!flag('client_class_done')) setFlag('client_class_done');
   }
+  }
   if ((oc.has('client_price') || oc.has('supplier_price')) && !flag('legacy_accounts_done')) {
     const net = db.prepare("SELECT SUM(l.net) n FROM ledger l WHERE l.operation=? AND l.type=? AND l.merged IS NULL AND l.party=?");
     const rows = db.prepare(`SELECT o.code, o.tons, ${oc.has('client_price') ? 'o.client_price' : 'NULL'} cp, ${oc.has('supplier_price') ? 'o.supplier_price' : 'NULL'} sp, o.c_rate, o.s_rate, f.client, COALESCE(o.supplier_snap, t.supplier) supplier FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck WHERE o.c_rate IS NULL OR o.s_rate IS NULL`).all();
@@ -451,7 +452,7 @@ function migrate() {
   } catch (e) { console.error('exp_cats_road_v1: ' + (e && e.message)); }
 }
 // نسخة احتياطية كاملة قبل أي ترقية: لو إصدار البيانات المخزّن مختلف عن إصدار الكود، تتاخد نسخة من القاعدة قبل أي تغيير فيها (لا تُمسح تلقائياً)
-const SCHEMA_VER = '2026-12-20-roadexp';   // WP-13: جدول إقرارات العهدة (سواق + عميل) وأعمدة مكان/وقت العهدة والتفويض. قبلها: 2026-12-07-advisor-chat-bots   // 4 نوفمبر: خانة الإيميل للعميل المحتمل (leads.email). قبلها: 2026-11-04-automation — 4 نوفمبر: جداول الأتمتة (auto_rules و auto_log و auto_sent). قبلها: 2026-10-28-squotes2 — 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
+const SCHEMA_VER = '2026-12-23-clientclass';   // WP-13: جدول إقرارات العهدة (سواق + عميل) وأعمدة مكان/وقت العهدة والتفويض. قبلها: 2026-12-07-advisor-chat-bots   // 4 نوفمبر: خانة الإيميل للعميل المحتمل (leads.email). قبلها: 2026-11-04-automation — 4 نوفمبر: جداول الأتمتة (auto_rules و auto_log و auto_sent). قبلها: 2026-10-28-squotes2 — 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
 (function preUpgradeBackup() {
   try {
     if (!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='settings'").get()) return;   // قاعدة جديدة فاضية
