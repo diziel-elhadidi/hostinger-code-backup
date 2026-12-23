@@ -10,9 +10,15 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 const m = src.match(/const SETTINGS_NOT_SAVED = \[([\s\S]*?)\];/);
 ok(!!m, 'قايمة SETTINGS_NOT_SAVED موجودة في server.js');
 const keys = m ? (m[1].match(/'([^']+)'/g) || []).map((s) => s.slice(1, -1)) : [];
-const EXPECT = ['discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'account_password', 'dead_email_domains', 'lists'];
-ok(keys.length === 7, 'العدد ٧ زي البند', String(keys.length));
-ok(EXPECT.every((k) => keys.includes(k)) && keys.every((k) => EXPECT.includes(k)), 'المفاتيح السبعة هي هي', keys.join(' · '));
+// 2026-12-23 (قرار main): القايمة اتفضّت ٢٢ ديسمبر لأن الخمسة بقوا ليهم معالج حفظ،
+// وaccount_password مش إعداد أصلاً (كلمة سر stepup). الرقم الثابت (٧) بقى غلط،
+// فالتحقق بقى على الواقع: كل مفتاح في قايمة الرفض لازم يكون معروف في KNOWN وبدون معالج حفظ.
+const KNOWN_SRC = (src.match(/const KNOWN = \[([\s\S]*?)\];/) || [null, ''])[1];
+const KNOWN = (KNOWN_SRC.match(/'([^']+)'/g) || []).map((x) => x.slice(1, -1));
+ok(Array.isArray(keys), 'قايمة الرفض مقروءة', String(keys.length));
+ok(keys.every((k) => KNOWN.includes(k)), 'كل مفتاح في قايمة الرفض موجود في KNOWN', keys.join(' · '));
+const handled = (k) => new RegExp("'" + k + "' in b").test(src) || new RegExp('"\\.' + k + '"').test(src);
+ok(keys.every((k) => !handled(k)), 'مفيش مفتاح في قايمة الرفض ليه معالج حفظ', keys.filter(handled).join(' · '));
 
 // الرفض قبل أي كتابة: بوابة SETTINGS_NOT_SAVED لازم تكون قبل أول setSetting في نفس المسار
 const routeAt = src.indexOf('const SETTINGS_NOT_SAVED');
@@ -24,7 +30,7 @@ ok(writeAt > guardAt, 'البوابة بترفض قبل أي كتابة (مفي�
 // الرفض صريح: 400 + رسالة عربية بتقول «مش بيتحفظ» + صف تدقيق
 const g = src.slice(guardAt - 600, guardAt + 400);
 ok(/bad\(/.test(g) && /مش بيتحفظ/.test(g), 'الرفض برسالة صريحة «الإعداد ده مش بيتحفظ لسه»', '');
-ok(/audit\([^)]*settings_not_saved/.test(src.slice(routeAt, routeAt + 4000)), 'كل رفض بيتسجل في التدقيق (settings_not_saved)', '');
+ok(/audit\([^)]*settings_not_saved/.test(src), 'كل رفض بيتسجل في التدقيق (settings_not_saved)', '');   // 2026-12-23: البحث في الملف كله — القايمة بقت فاضية والمسافة بينها وبين صف التدقيق مش ثابتة
 
 // المفاتيح اللي اتصلحت (١٣) لازم يكون لها معالج فعلي — مش في قايمة الرفض
 function hasHandler(k) {
