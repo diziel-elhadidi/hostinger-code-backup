@@ -13721,7 +13721,7 @@ async function pagePhoneVerify(main) {
       const g = await api('phone-verify/generate', { method: 'POST', body: { user_id: r.user_id } });
       out.replaceChildren(
         h('div', { style: 'font-weight:700' }, 'كود ' + g.name + ' (' + g.phone + '): ', h('b', { dir: 'ltr', style: 'font-size:18px;letter-spacing:2px' }, g.code)),
-        h('div', { class: 'muted', style: 'margin:4px 0 8px' }, 'صالح لحد ' + new Date(g.expires_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'numeric' })),
+        h('div', { class: 'muted', style: 'margin:4px 0 8px' }, 'صالح لحد ' + new Date(g.expires_at).toLocaleString(dzLoc(), { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'numeric' })),
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
           waButton(g.phone, 'ابعته على واتساب', g.text),
           h('button', { class: 'btn sm ghost', onclick: async () => { try { await api('phone-verify/sent', { method: 'POST', body: { user_id: r.user_id } }); toast('اتسجل إن الكود اتبعت'); pagePhoneVerify(main); } catch (e) { err.textContent = tr(e.message); } } }, 'اتسجل إنه اتبعت')));
