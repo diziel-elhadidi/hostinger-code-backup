@@ -84,7 +84,8 @@ GATE_SHA_PRE="$(git -C "$TREE_ROOT" rev-parse HEAD)"
 if git -C "$GATE_RUN" init -q 2>/dev/null \
    && { mkdir -p "$GATE_RUN/.git/objects/info"; echo "$TREE_ROOT/.git/objects" > "$GATE_RUN/.git/objects/info/alternates"; } \
    && git -C "$GATE_RUN" update-ref refs/heads/release "$GATE_SHA_PRE" 2>/dev/null \
-   && git -C "$GATE_RUN" symbolic-ref HEAD refs/heads/release 2>/dev/null; then
+   && git -C "$GATE_RUN" symbolic-ref HEAD refs/heads/release 2>/dev/null \
+   && git -C "$GATE_RUN" read-tree HEAD 2>/dev/null; then
   cp -f "$TREE_ROOT/.git/packed-refs" "$GATE_RUN/.git/packed-refs" 2>/dev/null || true
   echo "GATE_GIT_ALTERNATES ok head=$(git -C "$GATE_RUN" rev-parse --short HEAD 2>/dev/null)"
 else
