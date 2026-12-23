@@ -89,6 +89,7 @@ const evBefore = CG.evaluate('PRC-0', 8000, { payTerms: 'آجل' });
 ok(evBefore && evBefore.over === true, 'عميل بحد صفر: البوابة مقفولة قبل الدفع', evBefore && String(evBefore.over));
 const rz = PR.create({ client_id: 'PRC-0', amount: 8000, method: 'cash' }, ops);   // دفعة مقدمة بلا نقلة = رصيد دائن
 PR.approve(rz.receipt_no, {}, exec);
+D.setSetting('credit_balance_from_receipts', 'on');   // 2026-12-23: القاعدة خلف إعداد — التيست بيشغّلها صراحةً
 const evAfter = CG.evaluate('PRC-0', 8000, { payTerms: 'آجل' });
 ok(evAfter && evAfter.over === false, 'بعد إيصال معتمد يغطي الطلب: البوابة بتفتح', evAfter && JSON.stringify({ over: evAfter.over, open: evAfter.open, order: evAfter.order }));
 
