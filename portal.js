@@ -1060,6 +1060,7 @@ async function route(ctx) {
 
   // 2026-12-24 (docs-1219): قراءة وتوقيع إقرار الحد الائتماني
   if (p[0] === 'portal' && p[1] === 'credit-ack' && !p[2]) {
+    const _xc = context(u); const party = _xc && _xc.p;
     if (!party) throw forbid('الحساب مش مربوط بطرف');
     if (method === 'GET') {
       const limit = Number(party.credit_limit) || 0, days = Number(party.credit_days) || 0;
