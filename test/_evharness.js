@@ -46,6 +46,12 @@ function boot(tag) {
   const { server } = require(path.join(ROOT, 'server'));
 
   const T = { pass: 0, fail: [], item: '' };
+  // 2026-12-23 (HARNESS-COUNTER-READS-ZERO-FOR-LOCAL-ASSERTS): عدّاد الهارنس كان بيعدّ H.ok بس،
+  // فأي تيست بيعرّف ok محليًا (وبيطبع ✓) كان بيتحسب «0 فحص ناجح» — تيست بـ٧٠ تأكيد وتيست فاضي
+  // بيبانوا نفس الحاجة. بنعدّ سطور ✓/✗ المطبوعة من التيست نفسه كمان، وصفر فحوص = فشل.
+  const _rawLog = console.log.bind(console);
+  let extPass = 0, extFail = 0;
+  console.log = (...a) => { const s0 = String(a[0] == null ? '' : a[0]).trim(); if (s0.startsWith('\u2713')) extPass++; else if (s0.startsWith('\u2717')) extFail++; _rawLog(...a); };
   // 2026-12-22 (أمر main — أخطر عيب في أدلة الشيت): الاختبارات بتنادي ok بترتيبين مختلفين.
   // الهارنس كان بيعرّفها (name, cond) — فأي اختبار بينادي ok(cond, label) كان الشرط بيقع في خانة
   // الاسم والنص في خانة الشرط، والفحص ينجح دايمًا حتى لو الشرط false. بنكتشف الترتيب من نوع أول
@@ -108,13 +114,20 @@ function boot(tag) {
 
   function done(extra) {
     try { server.close(); } catch (e) { }
+    // التيست اللي بيستخدم H.ok بيطبع ✓ منه، فلو جمعنا الاتنين بنعدّ نفس الفحص مرتين.
+    // العدّاد المعتمد = الأكبر من الاتنين (مش مجموعهما)، والتفصيل بيتطبع جنبه.
+    const totalPass = Math.max(T.pass, extPass), totalFail = Math.max(T.fail.length, extFail);
+    if (!totalPass && !totalFail) {
+      console.log('\nFAIL 0 \u2014 \u0627\u0644\u062a\u064a\u0633\u062a \u0645\u0641\u064a\u0647\u0648\u0634 \u0623\u064a \u0641\u062d\u0635 (\u0635\u0641\u0631 \u062a\u0623\u0643\u064a\u062f\u0627\u062a) \u2014 \u0645\u0634 \u0646\u062c\u0627\u062d');
+      process.exit(1);
+    }
     if (T.fail.length) {
       console.log('\nFAIL ' + T.fail.length + '\n' + T.fail.map((f) => '  - ' + f).join('\n'));
       process.exitCode = 1;
     } else {
-      console.log('\nOK ' + (tag || '') + ' — ' + T.pass + ' فحص ناجح' + (extra ? ' · ' + extra : ''));
+      console.log('\nOK ' + (tag || '') + ' — ' + totalPass + ' فحص ناجح (' + T.pass + ' من الهارنس + ' + extPass + ' محلي)' + (extra ? ' · ' + extra : ''));
     }
-    process.exit(T.fail.length ? 1 : 0);
+    process.exit(totalFail ? 1 : 0);
   }
 
   return { DIR, D, db: D.db, server, ins, user, sess, call, ok, T, done, cols, schema };
