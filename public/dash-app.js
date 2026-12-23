@@ -69,9 +69,17 @@
   var ST = { q: '', status: '', section: '', offset: 0, limit: 200 };
   var TOTAL = 0, ROWS = [];
 
+  // نسخة الدالة المشتركة من twofa.js — dash.html مابيحمّلش twofa.js، والواجهة هنا كانت
+  // بتعرض j.error العربي دايمًا حتى لو المستخدم على إنجليزي (بند error-en-ui).
+  if (!window.dzErrOf) window.dzErrOf = function (j) {
+    var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+    var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+    if (en && j && j.error_en) return String(j.error_en);
+    return (j && j.error) ? String(j.error) : '';
+  };
   function api(path) {
     return fetch('/api/' + path, { credentials: 'same-origin', headers: { 'X-Requested-With': 'app', 'X-App-Area': 'dash' } })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.error) || tr('dash.err')); return j; }); });
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(window.dzErrOf(j) || tr('dash.err')); return j; }); });
   }
   function num(n) { return (Number(n) || 0).toLocaleString('en-US'); }
   function toast(t) { var box = $('toast'); if (!box) return; box.textContent = t; box.style.display = 'block'; setTimeout(function () { box.style.display = 'none'; }, 2600); }
