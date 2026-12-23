@@ -4487,7 +4487,10 @@ function serveStatic(req, res, url) {
     } }
   if (SEO.handle(req, res, url, SEC)) return;   // صفحات الموقع العامة لمحركات البحث + robots.txt و sitemap.xml و llms.txt
   const stampV = (html) => { const v = assetV(); if (!v) return html; return String(html).replace(/\/app\.js\?v=[A-Za-z0-9._-]+/g, '/app.' + v + '.js?v=' + v).replace(/(\/[A-Za-z0-9._-]+\.(?:js|css))\?v=[A-Za-z0-9._-]+/g, '$1?v=' + v); };
-  const SPA_META = {
+
+  // 2026-12-23 (أمر main): صفحات private/ بتتخدم بـsendFile من غير stampV، فكل ?v= فيها متجمّد
+  // والمتصفح بيفضل ياخد النسخة القديمة لحد أسبوع. بنبصمها وقت التقديم بنفس بصمة الأصول.
+  const sendHtmlStamped = (fp, hdrs) => { try { const h = stampV(fs.readFileSync(fp, 'utf8')); const hh = Object.assign({}, hdrs); delete hh['Content-Length']; res.writeHead(200, hh); return res.end(h); } catch (e) { return sendFile(fp, hdrs); } };  const SPA_META = {
     '/track': ['تتبع شحنتك مباشرة | Diziel - ديزل', 'تابع شحنتك برقم النقلة بدون تسجيل دخول: المراحل السبع، الخريطة المباشرة، وبيانات السائق وإثبات التسليم.'],
     '/calculator': ['حاسبة سعر النقل | Diziel - ديزل', 'احسب سعر النقل البري بين محافظات مصر بالأسعار المعلنة وشرائح المسافة والوزن قبل ما تتصل.'],
     '/apps': ['تطبيقات ديزل — أربع واجهات من نفس الحساب | Diziel - ديزل', 'افتح واجهة العميل، السائق/الشريك، الوكيل، أو المالك من المتصفح أو ثبّت الـ PWA على موبايلك.'],
@@ -4558,7 +4561,7 @@ function serveStatic(req, res, url) {
       }
       const pf = path.join(__dirname, 'private', bn.slice(1));
       if (!fs.existsSync(pf)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); }
-      return sendFile(pf, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }));
+      return sendHtmlStamped(pf, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }));
     }
     if (/^\/[A-Za-z0-9._-]+\.html$/.test(bn) && !PUB_HTML.has(bn)) {
       if (!getUser(req)) {
