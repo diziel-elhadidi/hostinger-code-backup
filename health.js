@@ -164,6 +164,14 @@ function orphansCheck(D) {
   } catch (e) { return { status: 'warn', error: 'orphans: ' + (e && e.message) }; }
 }
 
+// HEALTH-REASONS-1223 (أمر main ٢٣ ديسمبر): «سليم» مش سبب.
+// orphansCheck بترجّع status='up' وهي سليمة تمامًا، وكانت بتتطبع كسبب (orphans:up)
+// فالهيلث كان بيقول degraded على سبب مش عطل. الحالات السليمة مستثناة بالاسم.
+const HEALTHY_STATUSES = ['ok', 'up'];
+function reasonsOf(checks) {
+  return Object.entries(checks || {}).filter(([, c]) => c && c.status && HEALTHY_STATUSES.indexOf(c.status) < 0).map(([k, c]) => k + ':' + c.status);
+}
+
 function collect(ctx) {
   const checks = {};
   const run = (k, fn) => { try { checks[k] = fn(); } catch (e) { checks[k] = { status: 'down', error: k + ': ' + ((e && e.message) || e) }; } };
@@ -194,7 +202,7 @@ function serve(ctx) {
   const _up = Math.round(process.uptime());
   const out = { ok: status !== 'down', status, sha: BUILD_SHA ? BUILD_SHA.slice(0, 10) : null, ts: new Date(d.at).toISOString(), cache_age_ms: Math.max(0, now - d.at),
     started_at: new Date(Date.now() - _up * 1000).toISOString(), uptime_s: _up, checks: {} };
-  if (status !== 'ok') out.reasons = Object.entries(d.checks).filter(([, c]) => c && c.status && c.status !== 'ok').map(([k, c]) => k + ':' + c.status);
+  if (status !== 'ok') out.reasons = reasonsOf(d.checks);   // HEALTH-REASONS-1223: سليم مش سبب
   // بند ٤٧ (قرار ب): من غير جلسة موظف = الحالة بس
   if (!full && !(ctx.staffOf && ctx.staffOf())) delete out.checks;
   for (const [k, v] of Object.entries(out.checks ? d.checks : {})) {
@@ -206,4 +214,4 @@ function serve(ctx) {
   return true;
 }
 
-module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck } };
+module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, reasonsOf, HEALTHY_STATUSES, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck } };

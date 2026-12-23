@@ -1,0 +1,20 @@
+'use strict';
+// HEALTH-REASONS-1223 — سليم مش سبب
+const path = require('node:path');
+const H = require(path.join(__dirname, '..', 'health.js'));
+let pass = 0, fail = 0;
+const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + x : '')); } else { pass++; console.log('✓ ' + l); } };
+ok(typeof H.reasonsOf === 'function', '١) health.js بيصدّر reasonsOf');
+ok(Array.isArray(H.HEALTHY_STATUSES) && H.HEALTHY_STATUSES.indexOf('up') >= 0 && H.HEALTHY_STATUSES.indexOf('ok') >= 0, '٢) الحالات السليمة فيها ok وup', JSON.stringify(H.HEALTHY_STATUSES));
+const r1 = H.reasonsOf({ db: { status: 'ok' }, orphans: { status: 'up' }, quota: { status: 'ok' } });
+ok(r1.length === 0, '٣) كل الحالات سليمة ⇒ صفر أسباب', JSON.stringify(r1));
+const r2 = H.reasonsOf({ orphans: { status: 'warn' } });
+ok(r2.length === 1 && r2[0] === 'orphans:warn', '٤) يتيم حقيقي ⇒ orphans:warn', JSON.stringify(r2));
+const r3 = H.reasonsOf({ quota: { status: 'stale' }, db: { status: 'ok' } });
+ok(r3.length === 1 && r3[0] === 'quota:stale', '٥) القياس القديم بيفضل سبب', JSON.stringify(r3));
+const r4 = H.reasonsOf({ disk: { status: 'down' }, procs: { status: 'warn' } });
+ok(r4.length === 2 && r4.indexOf('disk:down') >= 0 && r4.indexOf('procs:warn') >= 0, '٦) down وwarn أسباب', JSON.stringify(r4));
+ok(H.reasonsOf({}).length === 0 && H.reasonsOf(null).length === 0, '٧) مفيش checks ⇒ صفر أسباب');
+ok(H.reasonsOf({ x: { status: 'up' } }).length === 0, '٨) up لوحدها مش سبب');
+console.log((fail ? 'FAILED' : 'OK') + ' — ✓' + pass + ' ✗' + fail);
+process.exit(fail ? 1 : 0);
