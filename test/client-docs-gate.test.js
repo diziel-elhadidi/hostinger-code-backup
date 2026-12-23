@@ -111,6 +111,12 @@ try {
   r = call(['quote-req'], { p: { code: self }, body: { from_place: 'طنطا', to_place: 'المنصورة' } });
   ok(!r.err && !!r.sent && r.sent.ok === true, '٩) بعد ما رفع بنفسه: الطلب عدّى', String(r.err && r.err.message));
 
+  // ---------- ١١) البوابة مربوطة على مسارات الشاشة (requests / contracts) ----------
+  const PORTAL_SRC = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'portal.js'), 'utf8');
+  ok(PORTAL_SRC.indexOf('CLIENT-DOCS-GATE') > 0, '١١) بوابة الأوراق مربوطة في portal.js');
+  ok(PORTAL_SRC.indexOf("p[1] === 'contracts' && (!p[2] || p[3] === 'order')") > 0, '١١) البوابة بتغطي طلب العقد وتحويله لطلب نقل');
+  ok(PORTAL_SRC.indexOf("p[1] === 'requests' && !p[3]") > 0, '١١) البوابة بتغطي مسار الطلب المباشر');
+
   // ---------- ١٠) شاشة المستندات في الويب بتبعت النوع ----------
   const APP = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'app.js'), 'utf8');
   ok(APP.indexOf('kind: docKindSelX.value') > 0, '١٠) شاشة «مستنداتي» بتبعت نوع المستند مع الرفع');

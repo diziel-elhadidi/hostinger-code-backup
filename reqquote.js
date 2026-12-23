@@ -100,4 +100,4 @@ function serve(p, method, c) {
   return false;
 }
 
-module.exports = { serve, listOf, view };
+module.exports = { serve, listOf, view, hasClientDoc, assertClientDocs };
