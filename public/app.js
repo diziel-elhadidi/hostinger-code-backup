@@ -750,6 +750,7 @@ NAV.push(['twofaadmin', 'إدارة التحقق']); NAV.push(['myroom', 'غرف
 NAV.push(['projects', 'المشاريع'], ['keyaccounts', 'كبار العملاء'], ['parts', 'قطع الغيار']);   // 2026-12-21: شاشة إدارة الوقود (#/fueladmin) — كانت مالهاش معالج خالص
 NAV.push(['fueladmin', 'إدارة الوقود']);   // 2026-12-20: المشاريع · كبار العملاء · قطع الغيار
 NAV.push(['creditnotes', 'إشعارات الدائن']);
+NAV.push(['paymentreceipts', 'إيصالات الدفع']);
 NAV.push(['depositreceipts', 'إيصالات الديبوزيت']);
 NAV.push(['monitorstatus', 'حالة الخدمة']);
 NAV.push(['docaccess', 'سجل الوصول للمستندات'], ['privacy', 'خصوصية الأطراف'], ['secrets', 'خزنة الأسرار']);
@@ -2467,7 +2468,7 @@ async function pageAxleLoads(main) {
 const EXPORT_ENTITIES = {
   operations: 'operations', offers: 'offers', parties: 'parties', invoices: 'invoices', ledger: 'ledger',
   expenses: 'expenses', trucks: 'trucks', drivers: 'drivers', claims: 'claims', custody: 'custody',
-  payouts: 'payouts', taxclients: 'parties', creditnotes: 'credit_notes', depositreceipts: 'deposit_receipts'
+  payouts: 'payouts', taxclients: 'parties', creditnotes: 'credit_notes', paymentreceipts: 'payment_receipts', depositreceipts: 'deposit_receipts'
 };
 function exportMonth() {
   const u = (S && S.ui) || {};
@@ -2730,6 +2731,7 @@ async function route() {
     else if (k === 'bank' && (S.meta.user.finance || S.meta.user.money_boss)) await (parts[1] ? pageBankRecon(main, parts[1]) : pageBank(main));   // المطابقة البنكية
     else if (k === 'invoices' && (S.meta.user.finance || S.meta.user.money_boss)) await pageInvoices(main);
     else if (k === 'creditnotes') await pageCreditNotes(main);   // UJ-CN-01
+    else if (k === 'paymentreceipts') await pagePaymentReceipts(main);   // إيصالات الدفع 2026-12-23
     else if (k === 'depositreceipts') await pageDepositReceipts(main);   // UJ-DEPR-01
     else if (k === 'monitorstatus') await pageMonitorStatus(main);   // UJ-MON-STATUS   // وسيلة الدفع وشرط السداد
     else if (k === 'installments' && (S.meta.user.finance || S.meta.user.money_boss)) await pageInstallments(main);   // #/journal/new[/<id>] = قيد يدوي
@@ -4893,6 +4895,105 @@ function creditNoteForm(done) {
       h('div', { class: 'field' }, h('label', {}, 'نسبة الضريبة %'), rate),
       h('div', { class: 'field' }, h('label', {}, 'السبب'), reason),
       h('div', { class: 'field' }, h('label', {}, 'فاتورة أصلية'), invoice)),
+    h('div', { class: 'bar', style: 'gap:8px;margin-top:8px' }, save), err);
+}
+
+// ---------- إيصالات الدفع (2026-12-23 · قرار محمد 231483220) ----------
+// العقد: GET /api/payment-receipts?client=&status=&method=&from=&to= · GET /<receipt_no>
+//        POST /api/payment-receipts · POST /<receipt_no>/approve | reject | void
+// القواعد: الاعتماد للمحاسب أو الإدارة · الرفض بسبب إجباري · الإلغاء لإيصال معتمد بس وبيعكس الأثر · مفيش حذف.
+const PR_METHODS = [['cash', 'نقدي'], ['bank_transfer', 'تحويل بنكي'], ['instapay', 'إنستاباي'], ['cheque', 'شيك'], ['wallet', 'محفظة']];
+const PR_STATUS = [['draft', 'مسودة'], ['pending', 'مستني اعتماد'], ['approved', 'معتمد'], ['rejected', 'مرفوض'], ['void', 'ملغى']];
+const PR_LABEL = (k) => (PR_METHODS.find((x) => x[0] === k) || [k, k])[1];
+const PR_STLABEL = (k) => (PR_STATUS.find((x) => x[0] === k) || [k, k])[1];
+const PR_STCOLOR = (k) => k === 'approved' ? 'background:#E6F4EA;color:#137333' : k === 'pending' ? 'background:#FFF4E5;color:#B06000' : k === 'rejected' ? 'background:#FDE7E9;color:#B00020' : k === 'void' ? 'background:#EEE;color:#666' : 'background:#E8F0FE;color:#1A73E8';
+async function pagePaymentReceipts(main) {
+  const me = (S.meta && S.meta.user) || {};
+  const role = String(me.role || '');
+  const canCreate = ['admin', 'executive', 'accountant', 'fin_mgr', 'acc_mgr', 'operations'].includes(role);
+  const canApprove = ['admin', 'executive', 'accountant', 'acc_mgr'].includes(role);
+  const M = (v) => fmtNum(v || 0, 2);
+  const head = (extra) => h('div', { class: 'head' }, h('h2', {}, 'إيصالات الدفع'), h('span', { class: 'sp' }), extra || null);
+  if (!canCreate && !['reviewer'].includes(role)) { main.replaceChildren(head(), h('div', { class: 'card err' }, 'مش عندك صلاحية الشاشة دي')); return; }
+  const ui = S.ui.paymentreceipts || (S.ui.paymentreceipts = { client: '', status: '', method: '', from: '', to: '', form: false });
+  const qs = Object.keys(ui).filter((k) => k !== 'form' && ui[k]).map((k) => k + '=' + encodeURIComponent(ui[k])).join('&');
+  const cIn = h('input', { value: ui.client || '', placeholder: 'عميل (اسم أو كود)', style: 'width:200px', onchange: (e) => { ui.client = e.target.value.trim(); route(); } });
+  const sSel = h('select', { onchange: (e) => { ui.status = e.target.value; route(); } }, h('option', { value: '' }, 'كل الحالات'), PR_STATUS.map(([k, l]) => h('option', { value: k, selected: ui.status === k }, l)));
+  const mSel = h('select', { onchange: (e) => { ui.method = e.target.value; route(); } }, h('option', { value: '' }, 'كل الطرق'), PR_METHODS.map(([k, l]) => h('option', { value: k, selected: ui.method === k }, l)));
+  const fIn = h('input', { type: 'date', value: ui.from || '', style: 'width:150px', onchange: (e) => { ui.from = e.target.value; route(); } });
+  const tIn = h('input', { type: 'date', value: ui.to || '', style: 'width:150px', onchange: (e) => { ui.to = e.target.value; route(); } });
+  const filters = h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px' },
+    cIn, sSel, mSel, h('span', { class: 'muted' }, 'من'), fIn, h('span', { class: 'muted' }, 'إلى'), tIn,
+    canCreate ? h('button', { class: 'btn sm', onclick: () => { ui.form = !ui.form; route(); } }, ui.form ? 'إغلاق النموذج' : 'إيصال جديد') : null);
+  main.replaceChildren(head(filters), h('div', { class: 'muted' }, 'جاري التحميل…'));
+  let d = null, err = null;
+  try { d = await api('payment-receipts' + (qs ? '?' + qs : '')); } catch (e) { err = e; }
+  const box = h('div', {});
+  if (err) box.appendChild(h('div', { class: 'card err' }, tr((err && err.data && err.data.error) || err.message)));
+  const rows = err ? [] : ((d && d.rows) || []);
+  const pending = err ? 0 : (+((d && d.pending_count) || 0));
+  const act = async (r, what, body, ask) => {
+    let payload = body || {};
+    if (ask) { const why = await askText(ask, '', { ok: what === 'reject' ? 'رفض الإيصال' : 'إلغاء الإيصال' }); if (why === null) return; payload = { reason: why }; }
+    try { await api('payment-receipts/' + encodeURIComponent(r.receipt_no) + '/' + what, { method: 'POST', body: payload }); toast(what === 'approve' ? 'اتعمد الإيصال' : what === 'reject' ? 'اترفض الإيصال' : 'اتلغى الإيصال'); route(); }
+    catch (e) { toast(tr((e && e.data && e.data.error) || e.message)); }
+  };
+  const cols = ['رقم الإيصال', 'التاريخ', 'العميل', 'المبلغ', 'الطريقة', 'المرجع', 'الحالة', 'اعتمده', ''];
+  const trs = rows.map((r) => h('tr', { style: r.status === 'void' ? 'opacity:.55' : '' },
+    h('td', { dir: 'ltr', style: 'white-space:nowrap' + (r.status === 'void' ? ';text-decoration:line-through' : '') }, r.receipt_no || '—'),
+    h('td', { dir: 'ltr' }, String(r.received_at || '').slice(0, 10) || '—'),
+    h('td', {}, r.client_name || r.client_id || '—'),
+    h('td', { dir: 'ltr' }, M(r.amount)),
+    h('td', {}, PR_LABEL(r.method)),
+    h('td', { dir: 'ltr' }, r.reference || '—'),
+    h('td', {}, h('span', { style: PR_STCOLOR(r.status) + ';border-radius:6px;padding:1px 6px;font-size:12px' }, PR_STLABEL(r.status))),
+    h('td', {}, r.approved_by || '—'),
+    h('td', {}, (canApprove && (r.status === 'pending' || r.status === 'draft'))
+      ? h('span', {}, h('button', { class: 'btn sm', onclick: () => act(r, 'approve') }, 'اعتماد'), ' ', h('button', { class: 'btn ghost sm', onclick: () => act(r, 'reject', null, 'سبب رفض الإيصال ' + r.receipt_no + ' (مطلوب):') }, 'رفض'))
+      : (canApprove && r.status === 'approved' ? h('button', { class: 'btn ghost sm', onclick: () => act(r, 'void', null, 'سبب إلغاء الإيصال ' + r.receipt_no + ' (مطلوب):') }, 'إلغاء') : null))));
+  box.appendChild(h('div', { style: 'display:flex;gap:10px;align-items:center;margin:0 0 8px' },
+    h('b', {}, 'مستني اعتماد: ' + pending),
+    h('span', { class: 'muted' }, '· ' + rows.length + ' إيصال في الفلتر')));
+  box.appendChild(rows.length
+    ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
+        h('thead', {}, h('tr', {}, cols.map((x) => h('th', { style: 'background:#22303d;color:#F2F6FA;font-weight:700;padding:6px 8px' }, x)))),
+        h('tbody', {}, trs)))
+    : h('div', { class: 'card muted' }, 'مفيش إيصالات في الفلتر ده.'));
+  if (canCreate && ui.form) box.insertBefore(paymentReceiptForm(() => { ui.form = false; route(); }), box.firstChild);
+  main.replaceChildren(head(filters), box);
+}
+// نموذج إيصال جديد: عميل · مبلغ · طريقة · مرجع · تاريخ · نقلة (اختياري) · مرفق · ملاحظة
+function paymentReceiptForm(done) {
+  const err = h('div', { class: 'err' });
+  const client = h('input', { placeholder: 'كود العميل (مثال: C-001)', dir: 'ltr', style: 'width:180px' });
+  const amount = h('input', { type: 'number', step: '0.01', min: '0', dir: 'ltr', placeholder: '0.00' });
+  const method = h('select', {}, PR_METHODS.map(([k, l]) => h('option', { value: k }, l)));
+  const reference = h('input', { placeholder: 'رقم التحويل / الشيك', dir: 'ltr', style: 'width:180px' });
+  const receivedAt = h('input', { type: 'date', value: new Date().toISOString().slice(0, 10) });
+  const operation = h('input', { placeholder: 'كود النقلة (اختياري)', dir: 'ltr', style: 'width:160px' });
+  const note = h('input', { placeholder: 'ملاحظة', style: 'width:220px' });
+  const save = h('button', { class: 'btn gold sm', onclick: async () => {
+    err.textContent = '';
+    if (!String(client.value).trim()) { err.textContent = 'كود العميل مطلوب'; return; }
+    if (!(Number(amount.value) > 0)) { err.textContent = 'المبلغ لازم يكون أكبر من صفر'; return; }
+    if (['bank_transfer', 'cheque', 'instapay'].includes(method.value) && String(reference.value).trim().length < 2) { err.textContent = 'رقم المرجع إجباري للتحويل والشيك والإنستاباي'; return; }
+    save.disabled = true;
+    try {
+      await api('payment-receipts', { method: 'POST', body: { client_id: String(client.value).trim(), amount: amount.value, method: method.value, reference: reference.value, received_at: receivedAt.value, operation: operation.value, note: note.value } });
+      toast('اتسجّل الإيصال — مستني الاعتماد'); done();
+    } catch (e) { err.textContent = tr((e && e.data && e.data.error) || e.message); }
+    finally { save.disabled = false; }
+  } }, 'حفظ الإيصال');
+  return h('div', { class: 'card', style: 'margin:0 0 10px' },
+    h('h4', { style: 'margin:0 0 8px' }, 'إيصال دفع جديد'),
+    h('div', { class: 'grid' },
+      h('div', { class: 'field' }, h('label', {}, 'العميل'), client),
+      h('div', { class: 'field' }, h('label', {}, 'المبلغ'), amount),
+      h('div', { class: 'field' }, h('label', {}, 'طريقة الدفع'), method),
+      h('div', { class: 'field' }, h('label', {}, 'المرجع'), reference),
+      h('div', { class: 'field' }, h('label', {}, 'تاريخ الاستلام'), receivedAt),
+      h('div', { class: 'field' }, h('label', {}, 'النقلة (اختياري)'), operation),
+      h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note)),
     h('div', { class: 'bar', style: 'gap:8px;margin-top:8px' }, save), err);
 }
 
