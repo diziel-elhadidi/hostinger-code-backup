@@ -54,6 +54,13 @@ for (const f of files) {
     const rec = problems.get(key); if (rec.where.length < 6) rec.where.push(path.relative(ROOT, f) + ':' + line);
   }
 }
+// ٢٣ ديسمبر 2026 (أمر main): بوابة تكامل — سطور دفتر يدوي بلا أب بتختفي من كل تقرير
+// (gl.entries بيلف على gl_entries الأول) — الماسح بيمنع النشر لو فيه واحد.
+try {
+  const _o = db.prepare("SELECT COUNT(*) n FROM gl_lines l LEFT JOIN gl_entries e ON e.id=l.entry_id WHERE e.id IS NULL").get();
+  if (_o && _o.n > 0) problems.set('gl_orphan_lines=' + _o.n, { err: 'gl_orphan_lines=' + _o.n + ' — سطور دفتر يدوي بلا gl_entries (بتختفي من gl.entries)', where: ['db:' + path.basename(DBF)] });
+} catch (e) { /* الجدول مش موجود = مفيش يتامى */ }
 console.log('SELF_CREATED_TABLES=' + created.size + ' ALTER_ADDED_COLS=' + addedCols.size);
 console.log('FILES=' + files.length + ' TRIED=' + tried + ' OK=' + ok + ' SYNTAX_SKIPPED=' + syntax + ' PROBLEMS=' + problems.size);
 for (const [k, v] of problems) console.log('- ' + v.err + '  @ ' + v.where.join(' , '));
+if (problems.size) process.exit(1);   // بوابة: مفيش نشر واحد مشكلة مفتوحة
