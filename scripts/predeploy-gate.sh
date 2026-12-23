@@ -9,8 +9,8 @@
 set -uo pipefail
 export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
 REPO="${REPO:-/home/u203575446/work/src-publish}"
-TESTROOT="/home/u203575446/domains/test.diziel.app"
-BACKUPS="/home/u203575446/private-backups-diziel"
+TESTROOT="${GATE_TESTROOT:-/home/u203575446/domains/test.diziel.app}"   # GATE-TRAP-1223: قابل للتجاوز عشان التيست
+BACKUPS="${GATE_BACKUPS:-/home/u203575446/private-backups-diziel}"
 DEPLOY=0
 GUARD_ONLY=0
 for a in "$@"; do
@@ -48,6 +48,14 @@ SHA=$(git -C "$REPO" rev-parse --short HEAD) || { echo "مش قادر أقرا �
 export GATE_SHA=$(git -C "$REPO" rev-parse HEAD)   # 2026-12-21: النسخة بتتنسخ من غير .git — التيستات بتقرا الكوميت من هنا
 RUN="$TESTROOT/gate-$(date -u +%Y%m%dT%H%M%S)"
 mkdir -p "$RUN" || exit 2
+# GATE-TRAP-1223 (أمر main ٢٣ ديسمبر): النسخة كانت بتفضل على السيرفر في كل خروج غير ناجح
+# (exit 1/2/124) — ٢٥ مجلد gate-* ≈ ٢٠ جيجا في يومين. التنضيف بقى مضمون عند أي خروج،
+# إلا لو KEEP_GATE_COPY=1 (للتشخيص بس).
+_gate_cleanup_run() {
+  if [ "${KEEP_GATE_COPY:-0}" = "1" ]; then echo "GATE_COPY_KEPT $RUN"; return; fi
+  rm -rf "$RUN" 2>/dev/null || true
+}
+trap _gate_cleanup_run EXIT INT TERM
 echo "بوابة الرفعة — كوميت $SHA — $(date -u +%FT%TZ)"
 echo "نسخة الفحص: $RUN"
 rsync -a --exclude node_modules --exclude .git --exclude 'ops-data' "$REPO/" "$RUN/" || { echo "FAIL نسخ الكود"; exit 2; }
@@ -119,5 +127,4 @@ if [ $DEPLOY -eq 1 ]; then
   NEW=$(git -C /home/u203575446/domains/dashboard.diziel.app/hbuilds/current/nodejs rev-parse --short HEAD)
   echo "DEPLOYED $NEW"
 fi
-rm -rf "$RUN" 2>/dev/null
 exit 0
