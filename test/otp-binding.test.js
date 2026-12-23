@@ -8,6 +8,8 @@ let code = '', mins = 0, fails = 0;
 require('../channels').active = () => ({ id: 'test', available: () => true, why: () => '', send: async (u, c, m) => { code = String(c); mins = m; return true; } });
 const ok = (c, m, got) => { console.log((c ? '✓ ' : '✗ ') + m + (c ? '' : ' — ' + JSON.stringify(got))); if (!c) fails++; };
 (async () => {
+  // 2026-12-24: الاستضافة بتمنع الاتصال على 127.0.0.1 — نفس هيلبر _loopback اللي ٨ تيستات بتستعمله.
+  if (!(await require('./_loopback').available())) { console.log(require('./_loopback').skipMsg('كود الدخول otp-binding')); process.exit(2); }
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + server.address().port;
   // «جهاز»: كوكيز خاصة بيه. التطبيق بيحفظ الجلسة و did بس (api_client.dart) — عمره ما يرجّع dzo.
