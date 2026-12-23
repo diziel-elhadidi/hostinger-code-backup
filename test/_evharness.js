@@ -121,7 +121,9 @@ function boot(tag) {
       console.log('\nFAIL ' + T.fail.length + '\n' + T.fail.map((f) => '  - ' + f).join('\n'));
       process.exitCode = 1;
     } else {
-      console.log('\nOK ' + (tag || '') + ' — ' + T.pass + ' فحص ناجح' + (extra ? ' · ' + extra : ''));
+      // TEST-SELF-COUNTER-WRONG: T.pass بيعدّ H.ok بس. ملفات كتير بتعدّ فحوصها بـok() محلي،
+      // فكانت بتطبع «0 فحص ناجح» وهي طابعة ٨ ✓ — سطر بيعلّم الناس إن النجاح مش مهم. لو صفر، بنقولها صريح.
+      console.log('\nOK ' + (tag || '') + (T.pass > 0 ? ' — ' + T.pass + ' فحص ناجح' : ' — الفحوص معدودة في الملف نفسه') + (extra ? ' · ' + extra : ''));
     }
     process.exit(T.fail.length ? 1 : 0);
   }
