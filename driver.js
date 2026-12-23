@@ -105,6 +105,19 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       try { const ra = OA.decideDriver(u, d.code, String(p[2]).trim(), ba.ok === true, ba.note); return send(res, 200, ra), true; }
       catch (e) { if (e.status === 403) throw forbid(e.message); if (e.status === 404) throw nf(e.message); throw bad(e.message); }
     }
+    if (p[1] === 'arrive-load' && method === 'POST') {   // UI-017 (2026-12-22): الشاشة كانت بتنادي مسار مش موجود ⇒ 404 ووقت الوصول مش بيتسجل
+      let b = {}; try { b = (await readBody(req, 8000)) || {}; } catch (e) { b = {}; }
+      const _code = String(b.code || b.trip_code || '').trim();
+      if (!_code) throw bad('لا يوجد كود رحلة');
+      const o2 = ops.find((x2) => x2.code === _code);
+      if (!o2) throw forbid('هذه الرحلة ليست على حسابك');
+      if (!['جاري التنفيذ', 'تم التحميل'].includes(String(o2.status || ''))) throw bad('تسجيل الوصول متاح بعد ما تبدأ الرحلة وقبل ما تأكد التحميل');
+      if (o2.load_arrived_at) return send(res, 200, { ok: true, already: true, load_arrived_at: o2.load_arrived_at }), true;
+      const _at = new Date().toISOString();
+      D.tx(() => D.update('operations', _code, { load_arrived_at: _at, load_time_source: 'driver_web' }, u.username));
+      try { D.audit(u.username, 'arrive_load', 'operations', _code, { at: _at, lat: (+b.lat || null), lng: (+b.lng || null) }); } catch (e) {}
+      return send(res, 200, { ok: true, load_arrived_at: _at }), true;
+    }
     if (p[1] === 'sos' && p[2] === 'ping' && method === 'POST') {   // 2026-12-15: تحديث موقع التنبيه كل دقيقة لحد الإقفال
       if (TR.tooMany('drvsos-ping|' + u.id, 90)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة وحاول مرة أخرى' }), true;
       let bp = {}; try { bp = (await readBody(req, 20000)) || {}; } catch (e) { bp = {}; }
