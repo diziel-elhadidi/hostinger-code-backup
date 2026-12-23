@@ -42,6 +42,8 @@ function registry() {
   } catch (e) {}
   // بند 173 (١٨ ديسمبر ٢٠٢٦): صلاحية مستقلة لتعديل الشروط — مش ضمن حق الإعدادات العام
   out.push({ cap: 'terms_edit', label: 'تعديل شروط النقل والبوليصة (terms_edit)', group: 'عقود وشروط' });
+  // أمر-٢٧٧: استثناء بوابة الدفع — صلاحية شخصية، المالك وحده يمنحها لشخص بالاسم
+  try { const GO = require('./gateoverride'); out.push({ cap: GO.CAP, label: GO.LABEL, group: 'مالية' }); } catch (e) { }
   try {
     const PT = require('./portal');
     for (const [k, l] of Object.entries(PT.PERM_LABELS || {})) out.push({ cap: `portal:${k}`, label: l, group: 'بوابة العملاء' });
