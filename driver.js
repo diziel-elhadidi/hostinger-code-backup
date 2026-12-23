@@ -202,7 +202,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/status', _ik);
       if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = نفس المرحلة، لا تقدّم مزدوج
       // 2026-12-15: الرحلة على مسار الأحداث الجديد = مرحلة واحدة يُكتب عليها. الطلبات القديمة والطابور القديم يُرَدّان بكود ثابت حتى يتركها التطبيق.
-      if (cur) { try { if (require('./driver-stage-events').isActive(D.db, cur.code)) return send(res, 409, { error: 'هذه الرحلة على مسار الأحداث الجديد في التطبيق. حدّث التطبيق وسجّل المراحل من الشاشة الجديدة.', error_en: 'This trip uses the new stage-event flow. Update the app and record stages from the new screen.', code: 'STAGE_EVENTS_ACTIVE' }), true; } catch (e) {} }
+      if (cur) { let _act = true; try { _act = require('./driver-stage-events').isActive(D.db, cur.code); } catch (e2) { _act = true; try { require('./auditfail').write({ action: 'stage_path_check_failed', entity: 'operations', entity_id: cur.code }, e2); } catch (x) {} }
+        if (_act) return send(res, 409, { error: 'هذه الرحلة على مسار الأحداث الجديد في التطبيق. حدّث التطبيق وسجّل المراحل من الشاشة الجديدة.', error_en: 'This trip uses the new stage-event flow. Update the app and record stages from the new screen.', code: 'STAGE_EVENTS_ACTIVE' }), true; }
       if (!cur) throw bad('لا توجد رحلة جارية'); const b = await readBody(req); const i = STAGES.indexOf(cur.status); const to = STAGES[i + 1];
       //       موجة ١: المرحلة تتغير على النقلة التي في يد السائق فقط — كود خطأ = رفض
       const asked = String(b.code || '').trim();

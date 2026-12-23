@@ -49,8 +49,18 @@ function cfg() {
   };
   const mode = pick('custody_client_ack_mode', MODES, DEFAULTS.custody_client_ack_mode);
   const signer = pick('custody_client_ack_signer', SIGNERS, DEFAULTS.custody_client_ack_signer);
-  const gateOn = S.custody_client_ack_gate == null ? DEFAULTS.custody_client_ack_gate : !!S.custody_client_ack_gate;
-  const decided = S.custody_client_ack_decided == null ? DEFAULTS.custody_client_ack_decided : !!S.custody_client_ack_decided;
+  // 2026-12-23: `!!S.custody_client_ack_gate` كان بيقرا 'false' و'0' كـtrue — اللي بيطفي
+  // البوابة من قيمة محفوظة كنص فاكرها مطفية وهي شغالة. بقت قراءة صريحة لكل صيغة.
+  const _boolSetting = (k, def) => {
+    const v = S[k];
+    if (v === true || v === 1 || v === '1' || v === 'true' || v === 'نعم' || v === 'on') return true;
+    if (v === false || v === 0 || v === '0' || v === 'false' || v === 'لا' || v === 'off') return false;
+    if (v == null || v === '') return def;
+    bad.push({ key: k, value: String(v), allowed: ['true', 'false'] });
+    return def;
+  };
+  const gateOn = _boolSetting('custody_client_ack_gate', DEFAULTS.custody_client_ack_gate);
+  const decided = _boolSetting('custody_client_ack_decided', DEFAULTS.custody_client_ack_decided);
   for (const b of bad) {
     const sig = b.key + '=' + b.value;
     if (_cfgLogged.has(sig)) continue; _cfgLogged.add(sig);
