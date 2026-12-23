@@ -115,7 +115,19 @@ for (const f of files) {
   const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd }) });
   try { fs.rmSync(dd, { recursive: true, force: true }); created.delete(dd); } catch (e) { console.error('run-all teardown: فشل مسح ' + dd + ' — ' + (e && e.message)); }
   const out = (r.stdout || '') + (r.stderr || '');
-  const pass = (out.match(/✓/g) || []).length; const fail = (out.match(/✗/g) || []).length;
+  // 2026-12-23 (أمر main): العدّاد بيقرا كل صيغ المخرج. قبل كده كان بيحسب ✓/✗ بس،
+  // فتيستات بتطبع «ok …» أو «N ناجح، M فاشل» أو «N pass · M fail» كانت بتظهر ✓0 ✗0
+  // — يعني فشلها كان بيتقرا صفر. رقم غلط أخطر من مفيش رقم.
+  const counts = (o) => {
+    let m = o.match(/(\d+)\s*ناجح\s*[،,]\s*(\d+)\s*فاشل/);
+    if (m) return { pass: +m[1], fail: +m[2], src: 'summary-ar' };
+    m = o.match(/(\d+)\s*pass\b[^\n]*?(\d+)\s*fail/i);
+    if (m) return { pass: +m[1], fail: +m[2], src: 'summary-en' };
+    const pass = (o.match(/✓/g) || []).length + (o.match(/^\s*ok\s/gm) || []).length;
+    const fail = (o.match(/✗/g) || []).length + (o.match(/^\s*(not ok|fail)\b/gm) || []).length;
+    return { pass, fail, src: 'markers' };
+  };
+  const cc = counts(out); const pass = cc.pass; const fail = cc.fail;
   checks += pass + fail;
   // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
   // أي كود تاني (ومش 0/1) = CRASHED — انهيار مش تخطّي، وبيتحسب فشل. إشارة قتل/تايم أوت كمان CRASHED.
