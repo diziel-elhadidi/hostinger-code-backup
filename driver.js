@@ -198,11 +198,13 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         // 2026-12-22: بوابة العهدة من custodyack (قرار محمد ١٩ ديسمبر: إقرار مزدوج — العميل أقر بالدفع والسواق أقر بالاستلام).
         // custodyack كانت موجودة ومربوطة في التيست ومحدش بيستخدمها في مسار السواق؛ البوابة القديمة كانت custodyflow لوحدها.
         const _caRow = D.db.prepare('SELECT * FROM operations WHERE code=?').get(cur.code) || cur;
+        // أمر-١٩٣/١ (2026-12-23، أمر محمد): الشرط يفضل ظاهر ومقروء في الكود، لكنه **مابيمنعش** النقل —
+        // مفيش شاشة بتسجّل إقرار العميل، فكل نقلات العهدة كانت واقفة. بنسجّل warn في اللوج وبنعدّي.
+        // لما «شاشة إقرار العميل» تتبني (خطة البناء) بنرجّع throw مكان الـwarn ده.
         if (!require('./custodyack').bothOk(_caRow)) {
           const _miss = require('./custodyack').missingSide(_caRow);
-          const _e = bad('مش هتتحرك من التحميل قبل إقرار الطرفين. الناقص: ' + _miss + '.');
-          _e.extra = { need_custody_confirm: true, custody_missing: _miss, code: cur.code, stage: 'قبل التحرك' };
-          throw _e;
+          try { D.audit(u && u.username, 'custody_ack_warn_move', 'operations', cur.code, { missing: _miss, policy: 'warn', to: 'في الطريق' }); } catch (e) {}
+          console.warn('[custody-ack][warn] move-allowed-without-full-ack code=' + cur.code + ' missing=' + _miss + ' policy=warn');
         }
         const _g = CF.gate(cur.code); if (!_g.ok) { const _first = _g.conditions.find((x) => !x.ok) || {};
         const _msg = _first.key === 'driver_ack' ? 'أكّد استلام العهدة الأول، وبعدها تقدر تتحرك. اضغط «أكدت استلام العهدة» في نفس الشاشة.' : ('مش هتتحرك من التحميل قبل شروط بوابة العهدة: ' + _g.blocked.join(' · '));
