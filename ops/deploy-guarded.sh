@@ -62,7 +62,61 @@ else
 fi
 # 2026-12-23 (أمر-٢٣٤): الإثبات بيتولّد **من الران ده**. السكربت بينادي ops/test-gate.sh بنفسه؛
 # ملف إثبات موجود قبل الران مرفوض: بيتأخد نسخة قبليه، بيتشال، وبعد الران لازم يكون أحدث من وقت البداية.
-TEST_GATE="$TREE_ROOT/ops/test-gate.sh"
+# 2026-12-23 (أمر-٢٤٥، موافقة محمد 230327450): البوابة بتشغّل التيستات من **نسخة** جوه
+# domains/test.diziel.app بدل الشجرة الحية — نفس اللي predeploy-gate.sh بيعمله أصلاً.
+# السبب: test/_harness.js:23 و envguard.js:16 و ops/tmpguard.js:57 بيرفضوا أي كود جوه شجرة برود،
+# فـ٤٥ تيست كانوا بيفشلوا لسبب بيئة (مكان التشغيل) مش عيب كود.
+# اللي **مش** بيتغيّر: نفس قايمة الملفات، نفس الميزانيات، نفس known-fails/timeout-class/env-unmeasurable،
+# نفس شكل الإثبات وفحوصه (sha · head · العمر · self_sha256 · porcelain)، ونفس الرفض لو فشل أي تيست.
+GATE_TESTROOT=/home/u203575446/domains/test.diziel.app
+GATE_RUN="$GATE_TESTROOT/deploygate-$(date -u +%Y%m%dT%H%M%SZ)"
+if ! rsync -a --exclude node_modules --exclude .git --exclude 'ops-data' "$TREE_ROOT/" "$GATE_RUN/" >/dev/null 2>&1 || [ ! -f "$GATE_RUN/ops/test-gate.sh" ]; then
+  echo "DEPLOY_REFUSED_GATE_COPY_FAIL (مش قادر أعمل نسخة التيست: $GATE_RUN)"
+  echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_GATE_COPY_FAIL | base=$BASE" >> "$LOG"
+  exit 1
+fi
+[ -d "$TREE_ROOT/node_modules" ] && ln -sfn "$TREE_ROOT/node_modules" "$GATE_RUN/node_modules"
+# 2026-12-23 (أمر-٢٤٨، موافقة main): النسخة بتتاخد بلا .git، وتيستات بتقرا git
+# (cleanup-csrf: git log --all · health-sha: BUILD_SHA من git rev-parse) كانت بتفشل لسبب بيئة.
+# بدل نسخ .git (3.1 جيجا): git init + alternates على objects الشجرة الحية + نفس الـrefs.
+# مساحة إضافية صفر، والتاريخ كامل (log --all بيرجع نفس الكوميتات).
+GATE_SHA_PRE="$(git -C "$TREE_ROOT" rev-parse HEAD)"
+if git -C "$GATE_RUN" init -q 2>/dev/null \
+   && { mkdir -p "$GATE_RUN/.git/objects/info"; echo "$TREE_ROOT/.git/objects" > "$GATE_RUN/.git/objects/info/alternates"; } \
+   && git -C "$GATE_RUN" update-ref refs/heads/release "$GATE_SHA_PRE" 2>/dev/null \
+   && git -C "$GATE_RUN" symbolic-ref HEAD refs/heads/release 2>/dev/null \
+   && git -C "$GATE_RUN" read-tree HEAD 2>/dev/null; then
+  cp -f "$TREE_ROOT/.git/packed-refs" "$GATE_RUN/.git/packed-refs" 2>/dev/null || true
+  echo "GATE_GIT_ALTERNATES ok head=$(git -C "$GATE_RUN" rev-parse --short HEAD 2>/dev/null)"
+else
+  echo "GATE_GIT_ALTERNATES failed (التيستات اللي بتقرا git هتفشل بالاسم)"
+fi
+TEST_GATE="$GATE_RUN/ops/test-gate.sh"
+# 2026-12-23 (أمر-٢٤٦، موافقة محمد 230410714): احتفاظ بنسخة واحدة.
+# كل ران بيعمل نسخة ~1 جيجا، والسقف 102 جيجا والتحذير عند 80 — النسخ كانت بتاكل الكوتا.
+# القاعدة: نسخة واحدة بس. نجاح ⇒ تتمسح. فشل ⇒ الأحدث تفضل للتشخيص والأقدم يتمسح.
+gate_run_prune() {   # $1 = النسخة اللي تتساب (اختياري)
+  local keep="${1:-}" d
+  for d in "$GATE_TESTROOT"/deploygate-*; do
+    [ -d "$d" ] || continue
+    case "$d" in "$GATE_TESTROOT"/deploygate-*) ;; *) continue ;; esac
+    [ -n "$keep" ] && [ "$d" = "$keep" ] && continue
+    rm -rf "$d" 2>/dev/null || true
+  done
+}
+gate_run_prune   # في بداية الران: امسح أي نسخة قديمة قبل ما نعمل واحدة جديدة
+trap '_rc=$?; if [ "${_rc:-0}" -eq 0 ]; then rm -rf "$GATE_RUN" 2>/dev/null || true; gate_run_prune ""; else gate_run_prune "$GATE_RUN"; fi' EXIT
+# الكوميت اللي بيتقاس = الكوميت اللي هينشر (النسخة بلا .git)
+export GATE_SHA="$(git -C "$TREE_ROOT" rev-parse HEAD)"
+# نسخة قاعدة مصدر للتيستات اللي بتقرا DZ_SRC_DB — نسخة، مش القاعدة الحية
+GATE_SRC="/tmp/dz-src-$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -p "$GATE_SRC"
+if sqlite3 "file:/home/u203575446/domains/dashboard.diziel.app/ops-data/app.db?mode=ro" ".backup $GATE_SRC/app.db" 2>/dev/null; then
+  export DZ_SRC_DB="$GATE_SRC/app.db"
+  echo "GATE_SRC_DB=$DZ_SRC_DB" >> "$SPAWNLOG"
+else
+  echo "GATE_SRC_DB=missing (التيستات اللي محتاجة قاعدة مصدر هتفشل بالاسم)" >> "$SPAWNLOG"
+fi
 PROOF=/home/u203575446/private-backups-diziel/.gate-pass.json
 if [ ! -f "$TEST_GATE" ]; then
   echo "DEPLOY_REFUSED_NO_TEST_GATE (مفيش ops/test-gate.sh)"
