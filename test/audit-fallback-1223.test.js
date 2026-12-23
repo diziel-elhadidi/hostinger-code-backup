@@ -29,5 +29,14 @@ D.db.prepare = orig;
 let hc2 = true; try { AL.healthcheck(); } catch (e) { hc2 = false; }
 ok(hc2, '٧) بعد رجوع السجل: healthcheck بيعدّي تاني');
 
+// ٨) التراكم الصامت: أقدم سطر أقدم من ٢٤ ساعة لازم يبان كسبب
+{
+  const fs = require('node:fs'), path = require('node:path');
+  const f = path.join(DIR, 'audit-fallback.log');
+  fs.writeFileSync(f, JSON.stringify({ at: new Date(Date.now() - 30 * 3600 * 1000).toISOString(), err: 'x', row: { action: 'old' } }) + '\n');
+  const c = AL.fallbackCount();
+  ok(c.lines === 1 && c.oldest_age_h >= 29, '٨) fallbackCount بيرجّع عمر أقدم سطر', 'age_h=' + c.oldest_age_h);
+}
+
 console.log((bad ? 'FAIL' : 'OK') + ' auditfb — ' + (n - bad) + '/' + n);
 process.exit(bad ? 1 : 0);

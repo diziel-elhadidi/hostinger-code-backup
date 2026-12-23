@@ -129,9 +129,17 @@ let _fallbackN = 0;
 function fallbackCount() {
   const fs = require('node:fs'), path = require('node:path');
   const f = path.join(D.DATA_DIR || path.join(__dirname, 'data'), 'audit-fallback.log');
-  let lines = 0, bytes = 0;
-  try { const st = fs.statSync(f); bytes = st.size; lines = fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).length; } catch (e) { }
-  return { lines: lines, bytes: bytes, in_process: _fallbackN, file: f };
+  let lines = 0, bytes = 0, oldest_at = null, oldest_age_h = 0;
+  try {
+    const st = fs.statSync(f); bytes = st.size;
+    const rows = fs.readFileSync(f, 'utf8').split('\n').filter(Boolean);
+    lines = rows.length;
+    // 2026-12-23 (أمر main): تراكم صامت = نفس عيب البلع. عمر أقدم سطر لازم يبان.
+    try { const first = JSON.parse(rows[0]); oldest_at = first && first.at ? String(first.at) : null; } catch (e) { oldest_at = null; }
+    if (!oldest_at) { try { oldest_at = st.mtime.toISOString(); } catch (e) { } }
+    if (oldest_at) oldest_age_h = Math.max(0, Math.round((Date.now() - new Date(oldest_at).getTime()) / 3600000));
+  } catch (e) { }
+  return { lines: lines, bytes: bytes, in_process: _fallbackN, oldest_at: oldest_at, oldest_age_h: oldest_age_h, file: f };
 }
 // فحص قبل العملية التدميرية: لو السجل مش بيكتب خالص، الحذف ما يبدأش
 function healthcheck() {
