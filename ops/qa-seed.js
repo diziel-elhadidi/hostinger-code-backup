@@ -35,9 +35,19 @@ if (APPLY) {
 }
 
 // ---------- ١) الأطراف ----------
-function party(code, row) { if (one('SELECT 1 FROM parties WHERE code=?', code)) { out.skipped.push('parties:' + code); return; } out.planned.push('parties:' + code); if (APPLY) D.insert('parties', Object.assign({ code, notes: MARK, approval: 'معتمد', approval_by: 'مدير النظام', approval_at: today, source: 'موظف', is_test: 1 }, row), 'النظام'); }
-party('QA-010', { name: 'عميل فحص QA', type: 'عميل مباشر', phone: '01000009010', address: 'القاهرة — فحص', status: 'نشط', credit_limit: 1000000, credit_days: 30 });
-party('QA-020', { name: 'مالك فحص QA', type: 'مالك فرد', phone: '01000009020', address: 'الجيزة — فحص', status: 'نشط' });
+// QA-SEED-DANGLING-CLIENT (2026-12-23): الكود اللي بيتحسب هنا مش هو اللي بيتكتب — insert بتولّد كودها بنفسها.
+// فبنرجّع الكود الحقيقي من insert وبندور على الصف الموجود بالتليفون مش بالكود الصريح.
+function party(code, row) {
+  const ex = row.phone ? one('SELECT code FROM parties WHERE phone=?', row.phone) : one('SELECT code FROM parties WHERE code=?', code);
+  if (ex && ex.code) { out.skipped.push('parties:' + code); return ex.code; }
+  out.planned.push('parties:' + code);
+  if (!APPLY) return code;
+  const made = D.insert('parties', Object.assign({ code, notes: MARK, approval: 'معتمد', approval_by: 'مدير النظام', approval_at: today, source: 'موظف', is_test: 1 }, row), 'النظام');
+  if (!made) throw new Error('parties: insert رجعت من غير كود لـ ' + code);
+  return made;
+}
+const P_CLIENT = party('QA-010', { name: 'عميل فحص QA', type: 'عميل مباشر', phone: '01000009010', address: 'القاهرة — فحص', status: 'نشط', credit_limit: 1000000, credit_days: 30 });
+const P_OWNER = party('QA-020', { name: 'مالك فحص QA', type: 'مالك فرد', phone: '01000009020', address: 'الجيزة — فحص', status: 'نشط' });
 const supplier = 'SP-002';
 
 // ---------- ٢) العربيات ----------
@@ -47,10 +57,10 @@ function truck(code, plate, owner) {
   if (APPLY) raw('INSERT INTO trucks (code,head_plate,type,status,tons,owner1,supplier,head_exp,insurance_exp,join_date,notes,approval,approval_by,approval_at,source,is_test,created_at,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)',
     code, plate, 'تريلا ستارة', 'متاحة', 30, owner, supplier, '2029-12-31', '2029-12-31', today, MARK, 'معتمد', 'مدير النظام', today, 'موظف', D.now(), 'النظام');
 }
-truck('QA-TRK-01', 'فحص 9001', 'QA-020');
-truck('QA-TRK-02', 'فحص 9002', 'QA-020');
-truck('QA-TRK-03', 'فحص 9003', 'QA-020');
-truck('QA-TRK-04', 'فحص 9004', 'QA-020');
+truck('QA-TRK-01', 'فحص 9001', P_OWNER);
+truck('QA-TRK-02', 'فحص 9002', P_OWNER);
+truck('QA-TRK-03', 'فحص 9003', P_OWNER);
+truck('QA-TRK-04', 'فحص 9004', P_OWNER);
 
 // ---------- ٣) السواقين ----------
 function driver(code, name, phone, nid, label) {
@@ -78,7 +88,7 @@ link('QA-DRV-03', 'QA-TRK-04', 'pending');   // دعوة ربط معلّقة
 if (!one('SELECT 1 FROM offers WHERE code=?', 'QA-OF-1')) {
   out.planned.push('offers:QA-OF-1');
   if (APPLY) raw('INSERT INTO offers (code,date,client,from_place,to_place,cargo,tons,trucks_needed,calc,price,need_waybill,has_custody,status,notes,approval,approval_by,approval_at,source,is_test,created_at,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)',
-    'QA-OF-1', today, 'QA-010', 'القاهرة', 'أسيوط', 'بضاعة فحص', 10, 1, 'بالنقلة (مبلغ مقطوع)', 15000, 'لا', 'لا', 'تم الاتفاق', MARK, 'معتمد', 'مدير النظام', today, 'موظف', D.now(), 'النظام');
+    'QA-OF-1', today, P_CLIENT, 'القاهرة', 'أسيوط', 'بضاعة فحص', 10, 1, 'بالنقلة (مبلغ مقطوع)', 15000, 'لا', 'لا', 'تم الاتفاق', MARK, 'معتمد', 'مدير النظام', today, 'موظف', D.now(), 'النظام');
 } else out.skipped.push('offers:QA-OF-1');
 
 function op(code, status, start, delivery, note) {
