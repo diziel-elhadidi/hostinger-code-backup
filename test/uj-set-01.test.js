@@ -128,6 +128,19 @@ const stored = (k) => (D.getSettings() || {})[k];
     for (const k of ['discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'dead_email_domains', 'account_password']) ok(known.includes("'" + k + "'"), k + ' مش في KNOWN');
   });
 
+  // 2026-12-23: تأكيدات كانت في النسخة المكررة uj-set-01.test.cjs — اتنقلت هنا قبل ما تتمسح.
+  {
+    const SRCX = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+    const routeAt = SRCX.indexOf('const SETTINGS_NOT_SAVED');
+    const guardAt = SRCX.indexOf('settings_not_saved', routeAt);
+    const writeAt = SRCX.indexOf('setSetting', routeAt) >= 0 ? SRCX.indexOf('setSetting', routeAt) : SRCX.indexOf('INSERT OR REPLACE INTO settings', routeAt);
+    ok(routeAt > 0, 'قايمة SETTINGS_NOT_SAVED موجودة في server.js');
+    ok(guardAt > routeAt, 'في بوابة بترفض المفاتيح دي');
+    ok(writeAt > guardAt, 'البوابة بترفض قبل أي كتابة (مفيش نص حفظ ثم رفض)', 'guard=' + guardAt + ' write=' + writeAt);
+    const gg = SRCX.slice(guardAt - 600, guardAt + 400);
+    ok(/bad\(/.test(gg) && /مش بيتحفظ/.test(gg), 'الرفض برسالة صريحة «الإعداد ده مش بيتحفظ لسه»');
+    ok(/audit\([^)]*settings_not_saved/.test(SRCX), 'كل رفض بيتسجل في التدقيق (settings_not_saved)');
+  }
   console.log('\nuj-set-01: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log('✗ استثناء: ' + (e && e.stack || e)); process.exit(1); });
