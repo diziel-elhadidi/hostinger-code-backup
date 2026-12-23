@@ -71,7 +71,7 @@
 
   function api(path) {
     return fetch('/api/' + path, { credentials: 'same-origin', headers: { 'X-Requested-With': 'app', 'X-App-Area': 'dash' } })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.error) || tr('dash.err')); return j; }); });
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((typeof window !== 'undefined' && window.dzErrOf ? window.dzErrOf(j) : '') || tr('dash.err')); return j; }); });
   }
   function num(n) { return (Number(n) || 0).toLocaleString('en-US'); }
   function toast(t) { var box = $('toast'); if (!box) return; box.textContent = t; box.style.display = 'block'; setTimeout(function () { box.style.display = 'none'; }, 2600); }
