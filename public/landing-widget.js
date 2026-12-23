@@ -105,7 +105,9 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     '.err{font-size:11.5px;color:#E2574C;padding:0 14px 8px;line-height:1.6}',
     '.wa{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;color:#7C8894;padding:0 14px 10px}',
     '.wa a{color:#48AFC7;text-decoration:none}',
-    '@media (max-width:560px){.panel{left:8px;right:8px;bottom:8px;width:auto;height:min(88vh,720px)}.launch{left:12px;bottom:12px}}',
+    // UI-183 (قرار 2026-12-23): الزرار العائم كان bottom:12px فوق شريط .lx-dock الثابت (≈٥٦px) فيغطي آخر عنصر فيه
+    '@media (max-width:900px){.launch{bottom:72px}}',
+    '@media (max-width:560px){.panel{left:8px;right:8px;bottom:8px;width:auto;height:min(88vh,720px)}.launch{left:12px;bottom:72px}}',
     '@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}'
   ].join('');
 

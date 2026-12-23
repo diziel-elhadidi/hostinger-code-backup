@@ -3338,7 +3338,7 @@ async function pageTasksTabs(main, openCode, appKey) {
   if ($('#main') !== main || !main.firstChild) return;
   const holder = h('div', {});
   while (main.firstChild) holder.appendChild(main.firstChild);
-  const frame = h('iframe', { title: 'مهام المشروع', style: 'width:100%;border:0;min-height:400px;display:none;background:transparent' });
+  const frame = h('iframe', { sandbox: 'allow-same-origin', title: 'مهام المشروع', style: 'width:100%;border:0;min-height:400px;display:none;background:transparent' });
   const loadProj = () => { if (frame.getAttribute('data-once')) return; frame.setAttribute('data-once', '1'); fetch('/tasks?embed=1&v=2').then((r) => r.text()).then((t) => { frame.srcdoc = t; }).catch(() => {}); };
   const fit = () => { try { frame.style.height = (frame.contentDocument.documentElement.scrollHeight + 24) + 'px'; } catch (e) {} };
   frame.addEventListener('load', fit);
@@ -7794,7 +7794,7 @@ function BOL_TEMPLATE(o, c) {
 // نفس الثلاث نسخ، والبنود والشروط في آخرها، والطباعة على نفس الإطار.
 async function bolPrintPreview(bolNo, copy) {
   const copies = [['client', 'أبيض — الشاحن'], ['carrier', 'أصفر — الجهة المشغلة والسائق'], ['consignee', 'وردي — المستلم']];
-  const frame = h('iframe', { style: 'width:100%;min-height:68vh;border:1px solid #d7dae2;border-radius:8px;background:#e8eaf0' });
+  const frame = h('iframe', { sandbox: 'allow-same-origin', style: 'width:100%;min-height:68vh;border:1px solid #d7dae2;border-radius:8px;background:#e8eaf0' });
   const tabs = {};
   const loadCopy = async (ck) => {
     for (const [k, b] of Object.entries(tabs)) b.className = 'btn sm ' + (k === ck ? 'gold' : 'ghost');
@@ -8009,7 +8009,7 @@ async function tripPodDialog(row) {
   const blockers = (ready.blockers || []); const warnings = (ready.warnings || []);
   const needExc = blockers.some((b) => /تأكيد/.test(b)); const hardBlock = blockers.filter((b) => !/تأكيد/.test(b));
   const exc = h('input', { placeholder: 'سبب الاستثناء (١٠ أحرف على الأقل)', style: 'width:100%', autocomplete: 'off' });
-  const frame = h('iframe', { style: 'width:100%;min-height:640px;border:1px solid #d7dae2;border-radius:8px;background:#e8eaf0' });
+  const frame = h('iframe', { sandbox: 'allow-same-origin', style: 'width:100%;min-height:640px;border:1px solid #d7dae2;border-radius:8px;background:#e8eaf0' });
   const showPrint = async (code) => {
     try { const r = await fetch('/api/pod-reports/' + encodeURIComponent(code) + '/print', { credentials: 'same-origin', headers: { 'X-Requested-With': 'app' } }); if (!r.ok) throw new Error('bad'); frame.srcdoc = await r.text(); }
     catch (e) { frame.srcdoc = '<p dir="rtl" style="font-family:sans-serif;padding:20px">تعذر تحميل التقرير.</p>'; }
@@ -8082,7 +8082,7 @@ async function pageBol(main, bolNo) {
   let g; try { g = await api('bol/' + encodeURIComponent(bolNo) + '/gate'); }
   catch (e) { main.replaceChildren(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr(e.message)))); return; }
   const copies = [['client', 'أبيض — الشاحن'], ['carrier', 'أصفر — الجهة المشغلة والسائق'], ['consignee', 'وردي — المستلم']];
-  const frame = h('iframe', { style: 'width:100%;min-height:1000px;border:1px solid #d7dae2;border-radius:8px;background:#e8eaf0' });
+  const frame = h('iframe', { sandbox: 'allow-same-origin', style: 'width:100%;min-height:1000px;border:1px solid #d7dae2;border-radius:8px;background:#e8eaf0' });
   const tabBtns = {};
   const loadCopy = async (ck) => {
     ui.copy = ck;
@@ -11126,7 +11126,7 @@ async function portalBolDoc(no) {   // 2026-12-06 (قرار محمد): البو�
   try { m = await api('portal/bols/' + encodeURIComponent(no)); }
   catch (e) { return portalShell('bols', h('h1', { class: 'dz-h1' }, 'البوليصة'), h('p', { class: 'err' }, tr(e.message))); }
   const err = h('div', { class: 'err' });
-  const frame = h('iframe', { class: 'dz-boldoc', title: 'مستند البوليصة', scrolling: 'no' });
+  const frame = h('iframe', { sandbox: 'allow-same-origin', class: 'dz-boldoc', title: 'مستند البوليصة', scrolling: 'no' });
   const fitWrap = h('div', { class: 'dz-boldoc-wrap' }, frame);
   const fit = () => {   // 2026-12-06: المستند 793px جوه شاشة 412 — تصغير تلقائي بدل القص الأفقي
     const w = fitWrap.clientWidth || 360, s = Math.min(1, w / 793);
@@ -14864,8 +14864,8 @@ function appsBtn(cls) { if (brand() !== 'ديزل') return null; return h('butto
 const telHref = (v) => { const d = arDigits(String(v || '')).replace(/[^\d+]/g, ''); return d ? 'tel:' + (d.startsWith('0') ? '+2' + d : d) : ''; };
 function siteDock(pub) {
   const it = (ic, t, fn) => h('button', { type: 'button', onclick: fn }, icon(ic, 22), h('span', {}, t));
-  const num = pub && (pub.emergency_whatsapp || pub.company_phone); const wa = num ? waLink(num, `استفسار من موقع ${brand()}: `) : ''; const tel = pub && pub.company_phone ? telHref(pub.company_phone) : '';
-  return h('nav', { class: 'lx-dock', 'aria-label': 'اختصارات' }, it(NAV_IC.pricing, 'احسب السعر', () => siteGo('calc')), it(IC.pin, 'تتبع شحنة', () => siteGo('track')), tel ? h('a', { href: tel, 'aria-label': 'اتصل بينا' }, icon(IC.phone, 22), h('span', {}, 'اتصال')) : null,
+  const num = pub && (pub.emergency_whatsapp || pub.company_phone); const wa = num ? waLink(num, `استفسار من موقع ${brand()}: `) : ''; 
+  return h('nav', { class: 'lx-dock', 'aria-label': 'اختصارات' }, it(NAV_IC.pricing, 'احسب السعر', () => siteGo('calc')), it(IC.pin, 'تتبع شحنة', () => siteGo('track')),
     wa ? h('a', { href: wa, target: '_blank', rel: 'noopener' }, icon(IC.chat, 22), h('span', {}, 'واتساب')) : null, S.account ? it(IC.user, 'حسابي', openAccount) : it(IC.user, 'دخول', () => showLogin()));
 }
 // شاشات الدخول والتسجيل: داخل إطار الموقع على الرابط الرئيسي، ومستقلة داخل التطبيقات
