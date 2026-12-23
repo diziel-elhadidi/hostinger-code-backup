@@ -41,5 +41,15 @@ try { scan = execFileSync(process.execPath, [path.join(__dirname, '..', 'ops', '
 const probs = /PROBLEMS=(\d+)/.exec(scan);
 ok(probs && probs[1] === '0', '٤) بوابة الماسح: صفر عمود/جدول ناقص', probs ? 'PROBLEMS=' + probs[1] : scanErr.slice(0, 120));
 
+// ٥) SCHEMA-OBJECTS: views/triggers/indexes اللي في schema.sql — بعد الإقلاع مفيش ناقص
+let missN = -1, missNames = '';
+try {
+  const fs = require('node:fs');
+  const SO = require('../ops/schema-objects');
+  const m = SO.missing(D.db, fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8'), { existingTablesOnly: true });
+  missN = m.length; missNames = m.map((x) => x.kind + ':' + x.name).slice(0, 6).join(' , ');
+} catch (e) { missNames = e.message; }
+ok(missN === 0, '٥) مفيش view/trigger/index ناقص بعد الإقلاع', 'ناقص=' + missN + ' ' + missNames);
+
 console.log((bad ? 'FAIL' : 'OK') + ' sgap — ' + (n - bad) + '/' + n);
 process.exit(bad ? 1 : 0);
