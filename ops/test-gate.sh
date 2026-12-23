@@ -83,7 +83,7 @@ echo "GATE_DIRTY_BEFORE=$DIRTY_BEFORE"
 log "START sha=$SHA files=$TOTAL budget=$BUDGET dirty=$DIRTY_BEFORE"
 
 : > "$TMPD/out"; : > "$TMPD/removed"
-PASS=0; DEBT=0; FAILS=0; UNMEASURED=0; REMOVED=0; ENVU=0
+PASS=0; DEBT=0; FAILS=0; UNMEASURED=0; REMOVED=0; ENVCNT=0
 
 while IFS= read -r f; do
   [ -z "$f" ] && continue
@@ -117,7 +117,7 @@ while IFS= read -r f; do
       printf '%s\tFAIL_ENVU_NO_EVIDENCE\t%s\t%s/%s\trc=%s\n' "$f" "$dt" "$oks" "$xks" "$rc" >> "$TMPD/out"; FAILS=$((FAILS+1))
     else
       printf '%s\tENV_UNMEASURABLE\t%s\t%s/%s\trc=%s\t%s :: %s\n' "$f" "$dt" "$oks" "$xks" "$rc" "$ecode" "$edev" >> "$TMPD/out"
-      ENVU=$((ENVU+1))
+      ENVCNT=$((ENVCNT+1))
     fi
   elif [ "$rc" -eq 0 ]; then
     if [ "$in_toc" -eq 1 ]; then
@@ -146,8 +146,8 @@ done < "$TMPD/run"
 echo "--- الملفات اللي مش PASS ---"
 grep -v -E '	(PASS|PASS_STILL_LISTED|DEBT|ENV_UNMEASURABLE)	' "$TMPD/out" || true
 echo "--- ملخص ---"
-echo "PASS=$PASS DEBT=$DEBT FAIL=$FAILS UNMEASURED=$UNMEASURED ENV_CONSTRAINT=$ENVU REMOVED=$REMOVED TOTAL=$TOTAL"
-if [ "$ENVU" -gt 0 ]; then
+echo "PASS=$PASS DEBT=$DEBT FAIL=$FAILS UNMEASURED=$UNMEASURED ENV_CONSTRAINT=$ENVCNT REMOVED=$REMOVED TOTAL=$TOTAL"
+if [ "$ENVCNT" -gt 0 ]; then
   echo "--- مش مقاس — قيد بيئة ---"
   awk -F'\t' '$2=="ENV_UNMEASURABLE" {print "  " $1 " | " $6}' "$TMPD/out"
 fi
@@ -179,12 +179,13 @@ echo "GATE_DIRTY_AFTER=$DIRTY_AFTER"
 
 if [ "$PROOF" -eq 1 ]; then
   if false; then :; else
-    python3 - "$PROOF_FILE" "$SHA" "$(git rev-parse HEAD)" "$DIRTY_BEFORE" "$DIRTY_AFTER" \
+    GATE_ENVU_FILE="$ENVU" python3 - "$PROOF_FILE" "$SHA" "$(git rev-parse HEAD)" "$DIRTY_BEFORE" "$DIRTY_AFTER" \
       "$KNOWN" "$TOC" "$BUDGET" "$RESULT" "$STARTED" "$FINISHED" "$ROOT" "$TMPD/out" \
-      "$TMPD/new_dirty" "$([ -n "$ONLY" ] && echo 1 || echo 0)" "$ENVU" <<'PYEOF'
+      "$TMPD/new_dirty" "$([ -n "$ONLY" ] && echo 1 || echo 0)" <<'PYEOF'
 import hashlib, json, os, sys
 (proof, sha, head, db, da, known, toc, budget, result, started, finished, root, out,
- new_dirty, partial, envu) = sys.argv[1:17]
+ new_dirty, partial) = sys.argv[1:16]
+envu = os.environ.get('GATE_ENVU_FILE', '')
 def sha256_file(p):
     h = hashlib.sha256()
     with open(p, 'rb') as f:
