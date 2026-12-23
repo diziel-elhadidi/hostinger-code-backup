@@ -17,7 +17,8 @@ const guard = at("if (p[1]) throw nf('الراوت غير موجود: POST /'");
 ok(guard > 0, 'الحارس موجود في الهاندلر العام (سطر ' + guard + ')');
 
 // ٢) الحارس قبل أي إنشاء
-const insert = at('const { out, full, after } = prepare(e, b, u, null)');
+// 2026-12-24: الشكل اتغيّر (بقى فيه creditWarn) — بنمسك نداء الإنشاء نفسه مش شكل التفكيك.
+const insert = at('= prepare(e, b, u, null)');
 ok(guard > 0 && insert > guard, 'الحارس قبل مسار الإنشاء المفرد (prepare→insert) — (' + guard + ' < ' + insert + ')');
 
 // ٣) الراوتات الشرعية بتتنادى قبل الهاندلر العام (فمش متأثرة بالحارس)
