@@ -60,6 +60,21 @@ git status --porcelain 2>/dev/null | sed "s/^...//" | sort > /tmp/tg-pending.txt
 DIRTY_BEFORE=$(git status --porcelain 2>/dev/null | wc -l)
 STARTED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 TMPD=$(mktemp -d) || exit 2
+# 2026-12-23 (أمر-٢٤٦، موافقة محمد 230339354): قالب السكيما اللي db.js بياخده للتيستات.
+# المشكلة: db.js بيعمل existsSync على /tmp/dz-schema-template.db وبينسخه — وملف **فاضي ٠ بايت**
+# بيعدّي الفحص، فالتيستات تقرا قاعدة فاضية وتعدّي أو تفشل غلط. ده بيسقط مصداقية البوابة كلها.
+# الحل: القالب بيتولّد من schema.sql في كل ران، وعدد جدوله لازم يساوي عدد CREATE TABLE في
+# schema.sql. لو التوليد فشل أو العدد مش مطابق ⇒ البوابة **ترفض** الران (مفيش ران على قالب مش موثوق).
+SCHEMA_TPL="${DZ_SCHEMA_TEMPLATE:-/tmp/dz-schema-template.db}"
+if ! node "$ROOT/ops/schema-template.js" "$ROOT/schema.sql" "$TMPD/template.db" > "$TMPD/tpl.out" 2>&1; then
+  echo "GATE_REFUSED_SCHEMA_TEMPLATE (توليد القالب فشل أو عدد الجداول مش مطابق لـschema.sql)"
+  tail -3 "$TMPD/tpl.out"; exit 1
+fi
+TPL_LINE=$(tail -1 "$TMPD/tpl.out")
+cp -f "$TMPD/template.db" "$SCHEMA_TPL.tmp.$$" && mv -f "$SCHEMA_TPL.tmp.$$" "$SCHEMA_TPL" \
+  || { echo "GATE_REFUSED_SCHEMA_TEMPLATE (مش قادر أكتب $SCHEMA_TPL)"; exit 1; }
+echo "GATE_SCHEMA_TEMPLATE=$SCHEMA_TPL $TPL_LINE"
+
 trap 'rm -rf "$TMPD"' EXIT
 log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >> "$LOG" 2>/dev/null || true; }
 
