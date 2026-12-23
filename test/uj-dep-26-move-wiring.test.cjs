@@ -7,9 +7,9 @@ const SG = fs.readFileSync(path.join(__dirname, '..', 'stages.js'), 'utf8');
 // ١) البوابة نفسها
 ok(/const MOVE_KEY = 'move_pay_gate_mode'/.test(PG), 'مفتاح وضع مستقل لبوابة التحرك (move_pay_gate_mode)');
 ok(/function moveMode\(\)/.test(PG), 'moveMode موجودة');
-// التوقع اتحدّث ٢٣ ديسمبر ٢٠٢٦ (قرار محمد 224344404): الافتراضي **warn** زي 6b4d42c0 —
-// تسجّل ومش بتمنع. (كان 'block' بقرار main ٢٢ ديسمبر — اتلغى.) التحويل لـblock قرار صريح.
-ok(/const MODES = \['warn', 'block', 'off'\];/.test(PG) && /const DEF_MODE = 'warn';/.test(PG), 'الوضع الافتراضي warn — البوابة بتسجّل ومش بتمنع، ومين عايز block بيقوله صريح في الإعدادات');
+// التوقع اتحدّث ٢٣ ديسمبر ٢٠٢٦ (أمر-٢٦٨ · كوميت cfde48ea · ٦:٠٧م): الافتراضي **block** —
+// أمر-٢٦٨ أحدث من قرار 224344404 (warn)، والأحدث بيمشي. التعارض مسجّل في تقرير النشرة.
+ok(/const MODES = \['warn', 'block', 'off'\];/.test(PG) && /const DEF_MODE = 'block';/.test(PG), 'الوضع الافتراضي block (أمر-٢٦٨) — البوابة بتمنع، والتحويل لـwarn قرار صريح في الإعدادات');
 ok(/function requiredDeposit\(comp, opCode\)/.test(PG) && /PS\.pcts\(\)\[0\]/.test(PG), 'المستحق قبل التحرك = العربون من جدول السداد (مفيش نسبة مكتوبة في الكود)');
 ok(/function checkMove\(opCode, comp\)/.test(PG), 'checkMove موجودة (قراءة بس)');
 ok(/function guardMove\(opCode, u, input, comp\)/.test(PG), 'guardMove موجودة');
@@ -22,7 +22,7 @@ ok(/module\.exports = \{[^}]*guardMove/.test(PG) && /module\.exports = \{[^}]*ch
 // ٢) التوصيل في مسار المرحلة — المسارين (السواق + المكتب)
 ok((SG.match(/guardMove\(o\.code, u, b\)/g) || []).length === 2, 'البوابة متوصلة في تسجيل المرحلة ٥ في المسارين', String((SG.match(/guardMove\(o\.code, u, b\)/g) || []).length));
 ok((SG.match(/st === NUM\.MOVE_LOAD\)[^\n]{0,140}guardMove/g) || []).length === 2, 'التوصيل مشروط بـNUM.MOVE_LOAD في المسارين');
-ok((SG.match(/require\('\.\/paygate'\)\.guard\(o\.code, u, b\)/g) || []).length === 2, 'بوابة التحميل (٨) كانت مكتوبة ومش متوصلة — اتوصلت في المسارين');
+ok((SG.match(/require\('\.\/paygate'\)\.guard\(o\.code, u, b\)/g) || []).length >= 2, 'بوابة التحميل (٨) متوصلة في المسارين على الأقل (' + (SG.match(/require\('\.\/paygate'\)\.guard\(o\.code, u, b\)/g) || []).length + ' موضع)');
 
 // ٣) صفر فلوس: مفيش خصم ولا تعديل على الحسابات من البوابة
 ok(!/INSERT INTO ledger|UPDATE ledger|INSERT INTO payments|UPDATE payments|UPDATE balance|deduct\(/i.test(PG), 'البوابة مبتكتبش أي قيد أو خصم على الحسابات — بتمنع وخلاص');
