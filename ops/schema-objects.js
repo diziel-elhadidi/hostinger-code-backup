@@ -49,6 +49,14 @@ function missing(db, sql, opts) {
       // كائن على جدول مش موجود = مش ناقص، الجدول نفسه بيتعمل من الكود عند أول استخدام
       const on = /\bON\s+["'`]?(\w+)/i.exec(st);
       if (o.existingTablesOnly && k.kind !== 'view' && on && !hasTable(on[1])) break;
+      // 2026-12-23: تريجر بيـINSERT في جدول مش موجود = هيتعمل ويكسر أي كتابة بعد كده.
+      // (كان بيحصل مع fin_audit: التريجرات ON expenses/custody موجودة، والجدول نفسه بيتعمل من
+      // fin-audit-schema.js اللي مش متوصّل بمسار الإقلاع ⇒ كل INSERT في expenses كان يرمي
+      // no such table: main.fin_audit.) بنتخطاه بدل ما نزرعه مكسور.
+      if (k.kind === 'trigger') {
+        const targets = [...st.matchAll(/INSERT\s+INTO\s+["'`]?(\w+)/gi)].map((x) => x[1]);
+        if (targets.some((t) => !hasTable(t))) break;
+      }
       out.push({ kind: k.kind, name: m[1], sql: st.trim() });
       break;
     }
