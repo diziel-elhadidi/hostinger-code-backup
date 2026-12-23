@@ -104,7 +104,14 @@ const C = H.sess(admin);
   H.T.item = 'odo';
   // تجهيز المراحل السابقة (٣ قبول و١٢ وصول التسليم) عشان المسار يقبل ٧ و١٣
   const mkStage = (code, stage) => db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role) VALUES(?,?,?,?,?,?)').run(code, stage, new Date().toISOString(), new Date().toISOString(), 'ev-admin', 'admin');
-  mkStage('EV-OP1', 3); mkStage('EV-OP1', 12);
+  // 2026-12-23: قاعدة stageguard بتطلب «تحرك للتسليم» (١٠) قبل ١٢ و١٣ — الإدخال المباشر بيتخطى الحارس،
+  // فلازم المرحلة ١٠ تكون مسجّلة وإلا التسليم من تطبيق السواق بيترفض بـ400.
+  // 2026-12-23: stageguard بيمشي سلسلة المتطلبات كاملة (١٣←١٢←١٠←٩←٨←٧←٦←٥←٤←٣←١)،
+  // والإدخال المباشر بيتخطى الحارس — فلازم السلسلة تكون مسجّلة (٧ بيتسجل من الـAPI تحت).
+  // 2026-12-23: بوابة التسليم المالي (deliver_pay_gate_mode) مش موضوع التيست — ده تيست أعمدة العدّاد.
+  // النقلة ليها سعر ٢٠٠٠٠ ومفيش تحصيل في السيناريو، فالبوابة (block افتراضي) بتقفل التسليم. مقفولة هنا صراحةً.
+  require('../db').setSetting('deliver_pay_gate_mode', 'off');
+  for (const stg of [1, 3, 4, 5, 6, 8, 9, 10, 12]) mkStage('EV-OP1', stg);
   ins('attachments', { entity: 'operations', ref_code: 'EV-OP1', kind: 'إثبات تسليم (POD)', name: 'pod.pdf', filename: 'pod.pdf', stored: 1, at: TODAY });
   const s7 = await call('POST', '/api/op-stages', { cookie: C, body: { code: 'EV-OP1', stage: 7, reason: 'وصول للتحميل — قراءة العدّاد', odo: 120500 } });
   ok('تسجيل مرحلة الوصول للتحميل بالعدّاد', s7.status === 200, s7.status + ' ' + s7.body.slice(0, 160));
