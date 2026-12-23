@@ -36,9 +36,9 @@ function needTerms(badFn) {
 }
 const DEFAULT_DOCS = {
   client: ['السجل التجاري', 'البطاقة الضريبية', 'بطاقة الرقم القومي للمسؤول', [DQ.CLIENT_SERVICE_CONTRACT, 0], [DQ.NDA, 0], [DQ.CREDIT_ACK, 1]],
-  supplier: ['بطاقة الرقم القومي', ['السجل التجاري', 1], ['البطاقة الضريبية', 1], [DQ.NDA, 0], 'رخصة عربية', 'التأمين', 'صورة وش السواق'],
+  supplier: [['بطاقة الرقم القومي', 0], ['السجل التجاري', 1], ['البطاقة الضريبية', 1], [DQ.NDA, 0], 'رخصة عربية', 'التأمين', 'صورة وش السواق'],
   driver: ['بطاقة الرقم القومي', 'رخصة القيادة', [DQ.NDA, 0]].concat(DQ.DRIVER_MANDATORY.map((t) => [t, 0])),
-  staff: DQ.EMPLOYEE.slice(),
+  staff: DQ.EMPLOYEE.map((t) => [t, 0]),
   agent: ['بطاقة الرقم القومي', 'السجل التجاري', 'البطاقة الضريبية', [DQ.AGENCY_CONTRACT, 0], [DQ.NDA, 0]],
 };
 for (const [tb, c, ty] of [['signup_docs', 'optional', 'INTEGER'], ['signups', 'client_class', 'TEXT'], ['signups', 'supplier_class', 'TEXT'], ['signups', 'email', 'TEXT'], ['signups', 'no_account', 'INTEGER'], ['signups', 'provider_specialty', 'TEXT']]) if (!D.db.prepare(`PRAGMA table_info(${tb})`).all().some(x => x.name === c)) D.db.exec(`ALTER TABLE ${tb} ADD COLUMN ${c} ${ty}`);
