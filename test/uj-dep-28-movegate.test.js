@@ -61,7 +61,13 @@ ok(M.state(Object.assign({}, mvFinal, { deposit_mode: 'block' }), {}).warn_notic
 // ١٠) وضع off: مفيش شرط deposit خالص + سطر «بوابة الديبوزيت متوقفة»
 const mvOff = { stage_no: 4, can_move: true, deposit_mode: 'off', conditions: [cond('assign', 'عربية وسواق', true)] };
 const sOff = M.state(mvOff, {});
-ok(sOff.deposit === null && sOff.off_notice === 'بوابة الديبوزيت متوقفة', 'وضع off: سطر واضح ومفيش شرط مخفي', sOff);
+// 2026-12-23: الفحص القديم كان بيقارن النص بالحرف بـ'بوابة الديبوزيت متوقفة'، والكود
+// (public/movegate-ui.js:83) بيبعت نفس الجملة + تفسير «مفيش شرط ديبوزيت … مش هيمنع التحرك».
+// يعني الفحص كان بيرفض السطر الأوضح. بنفحص العقد: السطر موجود، بيبدأ بالجملة المتفق عليها،
+// وبيقول صريح إن مفيش شرط مخفي — بدل مقارنة نص الكود بالحرف.
+ok(sOff.deposit === null && typeof sOff.off_notice === 'string'
+  && sOff.off_notice.indexOf('بوابة الديبوزيت متوقفة') === 0
+  && /مفيش شرط ديبوزيت/.test(sOff.off_notice), 'وضع off: سطر واضح ومفيش شرط مخفي', sOff.off_notice);
 ok(sOff.blocked === false, 'وضع off مش بيقفل التحرك لو باقي الشروط تمام');
 ok(/st\.off_notice/.test(APP), 'الشاشة بترسم سطر وضع off');
 
