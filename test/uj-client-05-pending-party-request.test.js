@@ -51,6 +51,8 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
 const BODY = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 3, trucks_needed: 1, deliver_by: '2026-12-26', pay_terms: 'فوري', unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, calc: 'بالنقلة (مبلغ مقطوع)', unit: 'طن', ins_type: 'insured', cargo_value: 500000 };
 function party(code, name, status, approval) {
   ins('parties', { code, name, type: 'عميل مباشر', status, approval, phone: '010000000' + code.slice(-2), email: code.toLowerCase() + '@x.co', is_test: 0 });
+  D.db.prepare("UPDATE parties SET client_class='فرد' WHERE code=?").run(code);
+  ins('attachments', { entity: 'parties', ref_code: code, kind: 'بطاقة الرقم القومي', name: 'id.pdf', mime: 'application/pdf', size: 1, stored: 'test/id.pdf', review: 'معتمد', created_at: '2026-12-20', created_by: 'ops' });
   const u = Number(ins('users', { username: 'u_' + code, name, role: 'portal', salt: 's', hash: 'h', active: 1, must_change: 0, party: code, email: code.toLowerCase() + '@x.co', perms: JSON.stringify({ accounts: true, offers: true, request: true }) }).lastInsertRowid);
   D.bump();   // computeAll كاش: الطرف الجديد ما يظهرش في maps.par قبل bump
   return { code, tok: ses(u, 'u' + code) };

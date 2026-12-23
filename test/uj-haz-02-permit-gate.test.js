@@ -54,6 +54,8 @@ const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'ح�
 (async () => {
   const P = 'C-HZP';
   ins('parties', { code: P, name: 'عميل خطرة ٢', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000112', email: 'hzp@x.co', is_test: 0 });
+  D.db.prepare("UPDATE parties SET client_class='فرد' WHERE code=?").run(P);
+  ins('attachments', { entity: 'parties', ref_code: P, kind: 'بطاقة الرقم القومي', name: 'id.pdf', mime: 'application/pdf', size: 1, stored: 'test/id.pdf', review: 'معتمد', created_at: '2026-12-20', created_by: 'ops' });
   const U = Number(ins('users', { username: 'hzp_u', name: 'عميل خطرة ٢', role: 'portal', salt: 's', hash: 'h', active: 1, must_change: 0, party: P, email: 'hzp@x.co', perms: JSON.stringify({ accounts: true, request: true }) }).lastInsertRowid);
   const S = Number(ins('users', { username: 'hzp_sales', name: 'سيلز خطرة', role: 'admin', salt: 's', hash: 'h', active: 1, must_change: 0, email: 'hzp.sales@x.co' }).lastInsertRowid);
   const T = ses(U, 'hzp'); const TS = ses(S, 'hzps'); D.bump();

@@ -66,7 +66,7 @@ const PG_SRC = fs.readFileSync(path.join(__dirname, '..', 'paygate.js'), 'utf8')
 ok((PG_SRC.match(/function checkMove\(/g) || []).length === 1, 'paygate.js: checkMove واحدة بس (كانت مكررة)');
 ok((PG_SRC.match(/function guardMove\(/g) || []).length === 1, 'paygate.js: guardMove واحدة بس (كانت مكررة)');
 ok(/const m = moveMode\(\);\n  if \(m === 'off'\) return \{ ok: true, why: 'OFF', mode: m \};\n  if \(!comp\)/.test(PG_SRC), 'checkMove بتقرا moveMode مش mode');
-ok(/u && u\.role\) \|\| ''\) === 'admin'/.test(PG_SRC), 'التجاوز لمدير النظام بس');
+ok(/require\('\.\/gateoverride'\)\.decide\(/.test(PG_SRC) && !/u && u\.role\) \|\| ''\) === 'admin'/.test(PG_SRC), 'التجاوز بصلاحية شخصية صريحة (أمر-٢٧٧) — مش حق تلقائي لمدير النظام');
 
 // ---------- ٤) سقف العهدة ----------
 const C = require(path.join(__dirname, '..', 'custodycap'));
