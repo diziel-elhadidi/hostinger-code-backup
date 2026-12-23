@@ -5,6 +5,7 @@
 //   node test/journey-row5.test.js
 // ============================================================================
 const D = require('../db');
+try { D.db.exec('ALTER TABLE parties ADD COLUMN client_class TEXT'); } catch (e) {}
 const K = require('../compute');
 const RQ = require('../reqquote');
 
@@ -31,7 +32,7 @@ const made = [];
 function mkClient(name) {
   const PT = D.insert('parties', { name, type: 'عميل مباشر', phone: '0100000' + String(2000 + made.length), approval: 'معتمد' }, 'qa-row5');
   const code = typeof PT === 'string' ? PT : PT.code;
-  D.db.prepare("UPDATE parties SET status='نشط', is_test=1 WHERE code=?").run(code);
+  D.db.prepare("UPDATE parties SET status='نشط', client_class='فرد', is_test=1 WHERE code=?").run(code);
   made.push(code);
   return code;
 }

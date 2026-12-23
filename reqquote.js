@@ -11,19 +11,70 @@ try { D.db.exec('ALTER TABLE client_contracts ADD COLUMN decided_at TEXT'); } ca
 const COLS = 'id,from_place,to_place,cargo,quantities,trucks_count,truck_type,notes,status,price,price_cur,price_note,price_by,price_at,valid_until,decided_at,created_at';
 const today = () => (K.todayISO ? K.todayISO() : require('./dzday').today());
 
-// CLIENT-DOCS-GATE — أمر-٢٥٣ (قرار محمد): أوراق العميل إجبارية قبل أي طلب نقل.
-// نفس نوع docs.js — نوع واحد بيغطي الفرد والشركة: 'بطاقة / سجل تجاري'.
-const CLIENT_DOC_KINDS = ['بطاقة / سجل تجاري', 'بطاقة الرقم القومي', 'السجل التجاري'];
-const CLIENT_DOC_MSG = 'قبل أي طلب نقل لازم تكون أوراقك مرفوعة على حسابك: بطاقة الرقم القومي للأفراد أو السجل التجاري للشركات. ارفعها من صفحة المستندات ثم أعد المحاولة.';
-function hasClientDoc(code) {
-  const ph = CLIENT_DOC_KINDS.map(() => '?').join(',');
-  const r = D.db.prepare(`SELECT id FROM attachments WHERE entity='parties' AND ref_code=? AND kind IN (${ph}) ORDER BY id DESC LIMIT 1`).get(String(code), ...CLIENT_DOC_KINDS);
-  return !!r;
-}
-function assertClientDocs(x, bad) {
-  if (!hasClientDoc(x.p.code)) throw bad(CLIENT_DOC_MSG);
+// CLIENT-DOCS-GATE (أمر-٢٦٧): بوابة أوراق العميل — بقت تعرف نوع العميل.
+//   فرد  = بطاقة الرقم القومي (أو النوع المدمج 'بطاقة / سجل تجاري')
+//   شركة = السجل التجاري **و** البطاقة — الاتنين، مش واحد بدل التاني
+//   نوع مش مسجّل ⇒ رفض برسالة بتقول المطلوب
+const ID_KINDS = ['بطاقة الرقم القومي', 'بطاقة / سجل تجاري'];
+const REG_KINDS = ['السجل التجاري'];
+const DOC_APPROVED = 'معتمد';
+
+function clientClass(code) {
+  // العمود مش موجود في بعض القواعد الحية (في schema.sql بس محتاج ترقية) — الغياب = «مش مسجّل» ⇒ رفض
+  let has = false;
+  try { has = D.db.prepare('PRAGMA table_info(parties)').all().some((c) => c.name === 'client_class'); } catch (e) { has = false; }
+  const cols = has ? 'client_class, type, name' : 'type, name';
+  const r = D.db.prepare('SELECT ' + cols + ' FROM parties WHERE code=?').get(String(code));
+  if (!r) return { kind: null, why: 'العميل مش موجود' };
+  if (!has) return { kind: null, why: 'حقل نوع العميل (فرد/شركة) لسه مش متسجل في قاعدة البيانات' };
+  const cls = String(r.client_class || '').trim();
+  if (!cls) return { kind: null, why: 'نوع العميل (فرد/شركة) مش مسجّل على حسابه' };
+  if (/شرك|مؤسس|مصنع|مقاول|مكتب|JSC/i.test(cls)) return { kind: 'company', why: '' };
+  if (/فرد|شخص/i.test(cls)) return { kind: 'person', why: '' };
+  return { kind: null, why: 'نوع العميل «' + cls + '» مش معروف — لازم يتحدد فرد أو شركة' };
 }
 
+function clientDocs(code) {
+  const rows = D.db.prepare("SELECT id, kind, COALESCE(review,'') AS review FROM attachments WHERE entity='parties' AND ref_code=?").all(String(code));
+  const has = (kinds) => rows.some((r) => kinds.includes(String(r.kind || '')));
+  const approved = (kinds) => rows.some((r) => kinds.includes(String(r.kind || '')) && String(r.review) === DOC_APPROVED);
+  const cc = clientClass(code);
+  const need = cc.kind === 'company' ? ['السجل التجاري', 'بطاقة الرقم القومي'] : (cc.kind === 'person' ? ['بطاقة الرقم القومي'] : []);
+  const missing = [];
+  if (cc.kind === 'company') {
+    if (!has(REG_KINDS)) missing.push('السجل التجاري');
+    if (!has(ID_KINDS)) missing.push('بطاقة الرقم القومي');
+  } else if (cc.kind === 'person') {
+    if (!has(ID_KINDS)) missing.push('بطاقة الرقم القومي');
+  }
+  const unapproved = [];
+  if (cc.kind === 'company') {
+    if (has(REG_KINDS) && !approved(REG_KINDS)) unapproved.push('السجل التجاري');
+    if (has(ID_KINDS) && !approved(ID_KINDS)) unapproved.push('بطاقة الرقم القومي');
+  } else if (cc.kind === 'person') {
+    if (has(ID_KINDS) && !approved(ID_KINDS)) unapproved.push('بطاقة الرقم القومي');
+  }
+  return { kind: cc.kind, why: cc.why, need, missing, unapproved, ok: cc.kind !== null && missing.length === 0 };
+}
+
+function msgMissing(code, d) {
+  if (!d.kind) return 'قبل أي طلب نقل لازم يتحدد نوع الحساب (فرد أو شركة) على بياناتك. ' + (d.why || '') + ' تواصل مع مسؤول التشغيل.';
+  return 'قبل أي طلب نقل لازم تكون أوراقك مرفوعة ومكتملة: ' + d.need.join(' + ') + ' (الناقص: ' + d.missing.join('، ') + '). ارفعها من صفحة المستندات ثم أعد المحاولة.';
+}
+
+function assertClientDocs(x, bad) {
+  const d = clientDocs(x.p.code);
+  if (!d.ok) throw bad(msgMissing(x.p.code, d));
+}
+
+// بوابة الإسناد: مفيش إسناد عربية/سواق قبل ما موظف يعتمد الورق
+function assertClientDocsApproved(code, bad) {
+  const d = clientDocs(code);
+  if (!d.ok) throw bad(msgMissing(code, d));
+  if (d.unapproved.length) {
+    throw bad('أوراق العميل مستنية اعتماد موظف التشغيل: ' + d.unapproved.join('، ') + '. مفيش إسناد عربية أو سواق قبل الاعتماد.');
+  }
+}
 
 function view(r) {
   const expired = !!(r.valid_until && String(r.valid_until) < today());
@@ -100,4 +151,4 @@ function serve(p, method, c) {
   return false;
 }
 
-module.exports = { serve, listOf, view, hasClientDoc, assertClientDocs };
+module.exports = { serve, listOf, view, clientDocs, clientClass, assertClientDocs, assertClientDocsApproved };
