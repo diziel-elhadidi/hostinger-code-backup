@@ -21,7 +21,7 @@ function ensure() {
       id INTEGER PRIMARY KEY AUTOINCREMENT, code_hash TEXT NOT NULL UNIQUE,
       created_at TEXT NOT NULL, created_by TEXT, used_at TEXT, used_ip TEXT
     );
-    CREATE TABLE IF NOT EXISTS owner_recovery_requests (
+    CREATE TABLE IF NOT EXISTS owner_recovery_delayed (
       id INTEGER PRIMARY KEY AUTOINCREMENT, method TEXT NOT NULL, code_id INTEGER,
       requested_at TEXT NOT NULL, activate_at TEXT NOT NULL, status TEXT NOT NULL,
       ip TEXT, activated_at TEXT, finished_at TEXT, note TEXT
@@ -81,7 +81,7 @@ function start(opts) {
   const activate = new Date(t0 + DELAY_HOURS * 3600 * 1000).toISOString();
   const id = D.tx(() => {
     D.db.prepare('UPDATE owner_recovery_codes SET used_at=?, used_ip=? WHERE id=?').run(nowIso(t0), ip, row.id);
-    return D.db.prepare('INSERT INTO owner_recovery_requests(method,code_id,requested_at,activate_at,status,ip) VALUES(?,?,?,?,?,?)').run('code', row.id, nowIso(t0), activate, 'pending', ip).lastInsertRowid;
+    return D.db.prepare('INSERT INTO owner_recovery_delayed(method,code_id,requested_at,activate_at,status,ip) VALUES(?,?,?,?,?,?)').run('code', row.id, nowIso(t0), activate, 'pending', ip).lastInsertRowid;
   });
   audit('owner-recovery', 'owner_recovery_requested', { request: Number(id), ip: ip, activate_at: activate, delay_hours: DELAY_HOURS });
   notifyAll('طلب استرجاع حساب المالك', 'فيه طلب استرجاع لحساب المالك من ' + ip + '. مش هيتفعّل قبل ' + activate + '. لو مش انت، ألغِ الأكواد فورًا من الإعدادات.');
@@ -94,7 +94,7 @@ function finish(opts) {
   const ip = String(o.ip || '-');
   if (!rateOk(ip, o.now)) { audit('owner-recovery', 'owner_recovery_denied', { why: 'rate_finish', ip: ip }); return { ok: false, error: 'محاولات كتير من نفس العنوان. استنى ساعة وجرب تاني.' }; }
   const id = Number(o.request || 0);
-  const req = id ? D.db.prepare('SELECT * FROM owner_recovery_requests WHERE id=?').get(id) : null;
+  const req = id ? D.db.prepare('SELECT * FROM owner_recovery_delayed WHERE id=?').get(id) : null;
   if (!req || req.status !== 'pending') { audit('owner-recovery', 'owner_recovery_denied', { why: 'no_request', request: id, ip: ip }); return { ok: false, error: 'مفيش طلب استرجاع شغال بالرقم ده.' }; }
   const t = o.now == null ? Date.now() : o.now;
   const left = new Date(req.activate_at).getTime() - t;
@@ -114,7 +114,7 @@ function finish(opts) {
   D.tx(() => {
     D.db.prepare('UPDATE users SET salt=?, hash=?, must_change=0 WHERE id=?').run(h.salt, h.hash, owner.id);
     D.db.prepare('UPDATE owner_recovery_codes SET used_at=?, used_ip=? WHERE id=?').run(nowIso(t), ip, row.id);
-    D.db.prepare('UPDATE owner_recovery_requests SET status=?, activated_at=?, finished_at=?, note=? WHERE id=?').run('active', nowIso(t), nowIso(t), 'owner=' + owner.username, id);
+    D.db.prepare('UPDATE owner_recovery_delayed SET status=?, activated_at=?, finished_at=?, note=? WHERE id=?').run('active', nowIso(t), nowIso(t), 'owner=' + owner.username, id);
   });
   audit('owner-recovery', 'owner_recovery_activated', { request: id, ip: ip, owner: owner.username, sessions_killed: killed && killed.sessions, tokens_revoked: killed && killed.tokens });
   notifyAll('تم تفعيل استرجاع حساب المالك', 'كلمة سر حساب المالك اتغيرت عن طريق استرجاع بعد ٢٤ ساعة. كل الجلسات اتقفلت. لو مش انت، كلّم الإدارة فورًا.');
@@ -166,7 +166,7 @@ function notifyAll(title, body) {
 function status() {
   ensure();
   let pending = [];
-  try { pending = D.db.prepare("SELECT id,requested_at,activate_at,ip FROM owner_recovery_requests WHERE status='pending' ORDER BY id DESC LIMIT 20").all(); } catch (e) { pending = []; }
+  try { pending = D.db.prepare("SELECT id,requested_at,activate_at,ip FROM owner_recovery_delayed WHERE status='pending' ORDER BY id DESC LIMIT 20").all(); } catch (e) { pending = []; }
   return { codes_remaining: remainingCodes(), backup_email: backupEmail(), pending: pending, delay_hours: DELAY_HOURS, sms_allowed: false };
 }
 
