@@ -21,7 +21,10 @@ D.setSetting('company_tax_id', '123-456-789');
 D.setSetting('vat_rate', 0.14);   // ١٤٪ بنفس وحدة النظام (كسر)
 D.setSetting('waybill_terms', 'البضاعة مسؤولية الشاحن');   // شروط عربي في الإعدادات (المفروض ما تظهرش في النسخة الإنجليزية)
 D.setSetting('waybill_terms_en', 'The cargo remains the shipper responsibility.');
-D.db.prepare('INSERT INTO parties(code,name) VALUES(?,?)').run('CL-1', 'شركة النيل للتجارة');
+// 2026-12-23 (أمر-٢٤٩): نوع الطرف إجباري — التيست كان بيدخل طرف من غير نوع ويفشل.
+// الصح: الرفض يتحقق (ده السلوك المطلوب)، وبعده طرف بنوع يعدّي.
+throws(() => D.db.prepare('INSERT INTO parties(code,name) VALUES(?,?)').run('CL-0', 'طرف من غير نوع'), /نوع الطرف مطلوب/, 'طرف من غير نوع بيترفض');
+D.db.prepare('INSERT INTO parties(code,name,type) VALUES(?,?,?)').run('CL-1', 'شركة النيل للتجارة', 'عميل مباشر');
 D.db.prepare('INSERT INTO trucks(code) VALUES(?)').run('TR-1');
 D.db.prepare('INSERT INTO drivers(code,name) VALUES(?,?)').run('DR-1', 'أحمد محمود');
 D.db.prepare('INSERT INTO offers(code,client,from_place,to_place,cargo,tons,price,currency) VALUES(?,?,?,?,?,?,?,?)').run('OF-1', 'CL-1', 'Cairo', 'Alexandria', 'General cargo', 25, 12000, 'EGP');

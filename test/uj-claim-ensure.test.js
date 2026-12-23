@@ -12,6 +12,10 @@ let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + x : '')); } else { pass++; console.log('ok ' + l); } };
 
 const D = require('../db');
+// 2026-12-23 (أمر-٢٤٩): القالب بقى مخطط كامل (٥٤٩ جدول) وفيه claims، فالافتراض
+// «الجدول مش موجود قبل ensure» لازم يتحقق بجدول مش موجود فعلًا — بنمسحه من قاعدة الدريل
+// (دريل معزول، مش برود) بدل ما نخلي ensure يبان كأنه بيشتغل على موجود.
+try { D.db.exec('DROP TABLE IF EXISTS claims'); } catch (e) { }
 const CS = require('../claimstore');
 const has = () => { try { return !!D.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='claims'").get(); } catch (e) { return false; } };
 
