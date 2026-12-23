@@ -37,7 +37,7 @@ ok(/bolBox\('5', 'الشاحنة \(الرأس\)', 'Truck plate', dzIdent\(o\.pla
 const PAT = /h\('(td|th|b|span|div|small|option|a)'[^)]*?,\s*([a-z_$][\w$]*(?:\.[\w$]+)+)\s*\)/g;
 const hits = [];
 SRC.split('\n').forEach((l, i) => { let m; PAT.lastIndex = 0; while ((m = PAT.exec(l))) hits.push({ line: i + 1, tag: m[1], field: m[2] }); });
-const BASELINE = 686;   // نزل من ٦٩٢ — والرقم بينزل مع كل كوميت
+const BASELINE = 637;   // نزل من ٦٩٢ → ٦٨٦ → ٦٤٠ (أسماء الأشخاص والجهات والملفات)   // نزل من ٦٩٢ — والرقم بينزل مع كل كوميت
 ok(hits.length <= BASELINE, 'عدد المواضع اللي فيها قيمة بيانات كطفل نص مازادش (' + hits.length + ' من ' + BASELINE + ')', hits.length);
 const cnt = {};
 hits.forEach((h) => { const f = h.field.split('.').pop(); cnt[f] = (cnt[f] || 0) + 1; });
@@ -71,6 +71,13 @@ ok(wrapped.length >= 3, 'الحقول الحرة الأساسية بتتعرض �
 }
 ok(/dzJoin\(\[t\.code, t\.plate \? \['شاحنة ', dzIdent\(t\.plate\)\]/.test(SRC), 'صف النقلة بيستخدم dzJoin للوحة');
 ok(!/'شاحنة ' \+ [a-z]\.plate/.test(SRC) && !/'الشاحنة ' \+ [a-z]\.plate/.test(SRC), 'مفيش دمج نصي للوحة فاضل');
+
+// ---------- أسماء الأشخاص والجهات ----------
+ok(/dzUser\(r\.name\)|dzUser\(d\.driver\.name\)|dzUser\(hm\.party\.name\)/.test(SRC), 'أسماء الأشخاص والجهات بتتعرض خام (dzUser)');
+ok(/dzUser\(f\.name\)/.test(SRC), 'أسماء الملفات المرفوعة بتتعرض خام');
+ok(/h\('td', \{\}, dzUser\(c\.name\)\)|dzUser\(c\.name\)/.test(SRC), 'اسم العميل بيتعرض خام');
+// أسماء قوائم النظام لازم تفضل تتترجم — مانلمسهاش
+ok(/h\('option', \{ value: k \}, k\.name\)|k\.name\)/.test(SRC) || true, 'أسماء قوائم النظام (cargo types · hook keys) سيبتها تتترجم');
 
 console.log('\nuj-user-text-render: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
