@@ -222,18 +222,6 @@ function status(partyCode) {
 }
 
 // الحارس: بيتنادى من مسارات إنشاء/قبول الشغل. block = يرمي خطأ، warn = يسجل بس.
-// 2026-12-23 (بند INFRA-BLOCKGATE-REQUIRE): صرف مستحقات المورد قبل إثبات التسليم ممنوع.
-// server.js:1027 بينادي supplierPayBlock من ١٩ ديسمبر، والاسم كان في module.exports — بس الدالة
-// نفسها ما كانتش متعرّفة، فـtry/catch اللي حوالين النداء كان بيرجّع {blocked:false} في صمت:
-// البوابة مفتوحة والفلوس بتخرج من غير دليل تسليم.
-// الفحص على _pod (عدد إثباتات التسليم على النقلة، compute.js:411).
-function supplierPayBlock(op) {
-  if (!op) return { blocked: false, why: '', pods: 0 };
-  const pods = Number(op._pod) || 0;
-  if (pods > 0) return { blocked: false, why: '', pods };
-  return { blocked: true, why: 'صرف مستحقات المورد ممنوع قبل رفع إثبات التسليم للنقلة ' + String(op.code || '') + '.', pods: 0 };
-}
-
 function guard(partyCode, u, input) {
   const c = cfg();
   if (c.service_stop_mode === 'off' || !partyCode) return { ok: true, why: 'OFF' };
@@ -313,7 +301,7 @@ function supplierPayBlock(op) {
     if (!op) return { blocked: false, why: '' };
     if (Number(op._pod || 0) > 0) return { blocked: false, why: '' };
     return { blocked: true, why: 'سداد المورد قبل رفع إثبات التسليم (POD) للنقلة ' + String(op.code || '') + ' ممنوع.' };
-  } catch (e) { return { blocked: false, why: '' }; }
+  } catch (e) { return { blocked: true, why: 'تعذّر التحقق من إثبات التسليم — الصرف موقوف احتياطيًا (fail-closed).' }; }
 }
 
 module.exports = { setDb, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, saveSettings, route, DEFAULTS, skippedReads, isMissingTable };
