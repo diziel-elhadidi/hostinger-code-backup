@@ -31,7 +31,7 @@ const call = (method, url, body) => new Promise((resolve) => {
   ok(cols.includes('national_id'), 'العمود national_id موجود في signups على قاعدة متولّدة من الكود', cols.length);
 
   const stamp = Date.now();
-  const r = await call('POST', '/api/signup', { kind: 'driver', name: 'سواق تسجيل', phone: '011' + String(stamp).slice(-8), email: 'nid' + stamp + '@x.co', password: 'Gr!pass1234567890' });
+  const r = await call('POST', '/api/signup', { kind: 'driver', name: 'سواق تسجيل', phone: '011' + String(stamp).slice(-8), email: 'nid' + stamp + '@x.co', password: 'Gr!pass1234567890', accept_terms: true });
   // في الدريل مفيش مزوّد إيميل/واتساب، فإرسال كود التحقق بيرجّع ٥٠٣ — المهم إن مفيش ٥٠٠ على القاعدة
   ok(r.status !== 500 && !/no column named|cannot be bound/i.test(String(r.body)), 'تسجيل حساب جديد مابيرميش ٥٠٠ (كان «no column named national_id»)', r.status + ' ' + String(r.body).slice(0, 160));
   const row = D.db.prepare('SELECT id, national_id FROM signups ORDER BY id DESC LIMIT 1').get() || {};

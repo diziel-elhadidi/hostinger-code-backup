@@ -19,6 +19,21 @@ const KINDS = { client: 'عميل', supplier: 'مورد', driver: 'سائق', st
 // مسار «حملة مستندات لفريق» اتلغى — التلاتة بقوا جزء من مسار التسجيل نفسه.
 // 2026-12-22: القوايم بقت تقرا من docreq.js (مصدر واحد، قرار محمد ١٩ ديسمبر) بدل نسخة محلية ناقصة.
 const DQ = require('./docreq');
+// 2026-12-24 (بند المستندات ١٩ ديسمبر ٢٠٢٦ — docs-1219): شروط الخدمة وقت التسجيل.
+const TERMS_VERSION = '2026-12-19';
+const TERMS_URL = '/terms';
+try { D.db.exec('CREATE TABLE IF NOT EXISTS terms_accept (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, signup_id INTEGER, version TEXT, accepted_at TEXT, source TEXT, ip TEXT)'); } catch (e) {}
+function recordTerms(uid, sid, kind, b, req, ip, source) {
+  try {
+    D.db.prepare('INSERT INTO terms_accept(user_id,signup_id,version,accepted_at,source,ip) VALUES(?,?,?,?,?,?)')
+      .run(Number(uid) || null, Number(sid) || null, TERMS_VERSION, D.now(), String(source || 'web'), String(ip || ''));
+  } catch (e) { try { console.error('[terms] فشل تسجيل الموافقة: ' + (e && e.message)); } catch (e2) {} }
+}
+function needTerms(badFn) {
+  const e = badFn('لازم توافق على شروط الخدمة الأول.');
+  e.extra = Object.assign({}, e.extra || {}, { need_terms_accept: true, terms_version: TERMS_VERSION, terms_url: TERMS_URL });
+  return e;
+}
 const DEFAULT_DOCS = {
   client: ['السجل التجاري', 'البطاقة الضريبية', 'بطاقة الرقم القومي للمسؤول', [DQ.CLIENT_SERVICE_CONTRACT, 0], [DQ.NDA, 0], [DQ.CREDIT_ACK, 1]],
   supplier: ['بطاقة الرقم القومي', ['السجل التجاري', 1], ['البطاقة الضريبية', 1], [DQ.NDA, 0], 'رخصة عربية', 'التأمين', 'صورة وش السواق'],
@@ -160,9 +175,11 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
       tracks: AG.TRACKS,
     }), true;
   }
+  if (p[0] === 'terms' && method === 'GET') return send(res, 200, { version: TERMS_VERSION, at: TERMS_VERSION, url: TERMS_URL }), true;
   if (p[0] === 'signup' && method === 'POST') {
     const busy = () => new HttpErr(429, 'محاولات كثيرة. حاول بعد ساعة أو تواصل معنا على الواتساب.'); if (limited('sa|' + ip, 40, 3600000)) throw busy();
-    const b = await readBody(req); if (b.website) return send(res, 200, { ok: true }), true;    // حقل مخفي يملؤه الروبوت فقط
+    const b = await readBody(req); if (b.website) return send(res, 200, { ok: true }), true;
+    if (b.accept_terms !== true) throw needTerms(bad);    // حقل مخفي يملؤه الروبوت فقط
     let INV = null; if (b.invite) { INV = require('./invites').byCode(b.invite); if (!INV) throw bad('كود الدعوة غير صحيح أو أُلغي.'); }   // 2026-12-08: حملات الدعوة — النوع بيتحدد من الكود ومش من الفورم
     const kind = String(INV ? INV.kind : b.kind || ''); if (!KINDS[kind]) throw bad('اختر نوع الحساب');
     const name = clip(b.name, 120); if (name.length < 3) throw bad('اكتب الاسم كاملاً');
@@ -198,6 +215,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     let refCode = clip(b.ref_code || b.code, 30); if (!refCode && kind === 'client') refCode = clip(b.agent, 30);   // تطبيق العميل فقط هو الذي يرسل كود الإحالة في خانة agent (السائق/المورد يرسلون كود الوكيل هناك)
     const h = D.hashPw(String(b.password));
     const uid = createApplicant({ kind, name, phone, username: phone, salt: h.salt, hash: h.hash, contact, national_id: b.national_id, address: clip(b.address, 200), note: clip(b.note, 500), trucks_count: Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ip, agent, marketing: b.marketing === true, client_class: clip(b.client_class, 10), supplier_class: kind === 'supplier' ? scls : null, provider_specialty: kind === 'supplier' && scls === 'خدمة' ? pspec : null, ref_code: refCode, ref_soft: b.ref_soft === true, bad, HttpErr });
+    recordTerms(uid, (signupOf(uid) || {}).id, kind, b, req, ip, 'web');
     trackSignup(uid, b, req);
     if (INV) { try { require('./invites').markSignup(INV.code, { sid: (signupOf(uid) || {}).id, uid, phone }); } catch (e) {} }
     D.db.prepare('UPDATE users SET email=? WHERE id=?').run(email, uid);

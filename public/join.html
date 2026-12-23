@@ -48,6 +48,7 @@
       <input id="trucks_count" name="trucks_count" inputmode="numeric" placeholder="0">
       <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">
         <input type="checkbox" id="marketing" style="width:auto;margin-top:3px"> موافق على التواصل معايا من ديزل
+        <label style="display:block;margin-top:8px"><input type="checkbox" id="terms" style="width:auto;margin-top:3px"> أوافق على شروط الخدمة</label>
       </label>
       <button id="go" type="submit">إنشاء الحساب</button>
     </form>
@@ -88,7 +89,7 @@
   $('f').addEventListener('submit', function (e) {
     e.preventDefault();
     var utm = {}; ['source', 'medium', 'campaign', 'term', 'content'].forEach(function (k) { var v = (q.get('utm_' + k) || '').trim(); if (v) utm[k] = v.slice(0, 60); });
-    var body = { kind: kind, invite: code, name: $('name').value.trim(), phone: $('phone').value.trim(), email: $('email').value.trim(), marketing: $('marketing').checked };
+    var body = { kind: kind, invite: code, name: $('name').value.trim(), phone: $('phone').value.trim(), email: $('email').value.trim(), marketing: $('marketing').checked, accept_terms: $('terms').checked };
     if (Object.keys(utm).length) body.utm = utm;   // UJ-ADS-4: كود الحملة يوصل للتسجيل من رابط الإعلان
     if (kind !== 'supplier') body.password = $('password').value;
     else body.supplier_class = $('supplier_class').value;
