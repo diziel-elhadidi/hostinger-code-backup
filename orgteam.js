@@ -107,6 +107,29 @@ function partyRoleFor(u) {
 // مفاتيح الحساب: صاحب الحساب كل حاجة · حساب بوابة = مصفوفة دوره من partyroles (بتحترم منح المفوَّض)
 // · موظف = مفاتيح دوره من STAFF_KEYS · دور مش معروف أو حساب بوابة بلا طرف = مفيش حاجة.
 // الدور بيسبق users.perms عن قصد: المخزّن مابيوسّعش فوق الدور.
+// ٢٢ ديسمبر ٢٠٢٦: «مفيش صلاحية» رفض عادي، لكن «مش عارف الصلاحية» **خطأ** لازم يتسجل —
+// مش يتحول لرفض صامت فمحدش يعرف إن فيه عطل. تسجيل مقيّد (مرة كل ٥ دقايق لكل مستخدم+موضع).
+const _unresolved = new Map();
+function logUnresolved(u, where, detail) {
+  // 2026-12-22: مسجّل الأخطاء ما يرميش أبدًا — حتى قراءة الاسم من كائن تالف (Proxy) بتفشل،
+  // والرمي هنا كان بيطلع من غير try/catch بره الحراس فيتحوّل لعطل بدل ما يتسجل.
+  const W = String(where || '');
+  const pick = (f, d) => { try { const v = f(); return (v === undefined || v === null) ? d : v; } catch (e) { return d; } };
+  try {
+    const name = String(pick(() => u.username, '-') || '-');
+    const key = name + '|' + W;
+    const now = Date.now(); const prev = _unresolved.get(key);
+    if (prev && now - prev < 300000) return false;
+    _unresolved.set(key, now);
+    const d = Object.assign({ where: W || null, role: pick(() => u.role, null), party: pick(() => u.party, null) }, detail || {});
+    try { require('./db').audit(name, 'perm_unresolved', 'perms', W, d); } catch (e) {}
+    try { console.error('[perm] مش قادر أحدد الصلاحية — ' + key + ' ' + JSON.stringify(d)); } catch (e) {}
+    return true;
+  } catch (e) {
+    try { console.error('[perm] فشل تسجيل خطأ الصلاحية (' + String(where || '') + ')'); } catch (_) {}
+    return false;
+  }
+}
 function keysForAccount(u) {
   const all = Object.keys(LABELS);
   if (isPrincipal(u)) return all;
@@ -114,13 +137,14 @@ function keysForAccount(u) {
   const role = String((u && u.role) || '');
   if (role === 'portal') {
     const pr = partyRoleFor(u);
-    if (!pr) return [];
+    if (!pr) { logUnresolved(u, 'keysForAccount:portal', {}); return []; }
     try { const x = require('./partyroles').permsFor(pr, p); return all.filter((k) => x[k] === true); } catch (e) { return []; }
   }
   if (Object.prototype.hasOwnProperty.call(STAFF_KEYS, role)) {
     const set = STAFF_KEYS[role];
     return set === null ? all : set.slice();
   }
+  logUnresolved(u, 'keysForAccount', {});   // دور مش معروف = خطأ مسجل + صفر مفاتيح
   return [];
 }
 function permsOf(u) {
@@ -132,7 +156,10 @@ function permsOf(u) {
   out.role = roleOf(u);
   return out;
 }
-const can = (u, key) => !!permsOf(u)[key];
+const can = (u, key) => {
+  try { return permsOf(u)[key] === true; }
+  catch (e) { logUnresolved(u, 'can:' + String(key), { error: String((e && e.message) || e).slice(0, 160) }); return false; }
+};
 
 const ERR = {
   request: 'صلاحية «يطلب شحنة» مش على حسابك. كلّم صاحب الحساب يفعّلها لك من شاشة الفريق.',
@@ -237,4 +264,4 @@ function stampRequester(code, x, partyCode, u) {
 // عرض الأدوار للمفوَّض (شاشة الفريق)
 const rolesView = () => ROLES.filter((r) => r !== 'principal').map((r) => ({ key: r, label: ROLE_LABELS[r], perms: ROLE_KEYS[r].map((k) => ({ key: k, label: LABELS[k] })) }));
 
-module.exports = { STAFF_KEYS, keysForAccount, partyRoleFor, isPrincipal, PRINCIPAL_ROLES, isReviewerOnly, LABELS, ERR, ROLE_KEYS, ROLES, ROLE_LABELS, raw, isMember, roleOf, permsOf, can, gate, need, normalizePerms, log, auditList, setRole, rolesView, accountRole, permsForAccount, needAccount, stampRequester };
+module.exports = { logUnresolved, STAFF_KEYS, keysForAccount, partyRoleFor, isPrincipal, PRINCIPAL_ROLES, isReviewerOnly, LABELS, ERR, ROLE_KEYS, ROLES, ROLE_LABELS, raw, isMember, roleOf, permsOf, can, gate, need, normalizePerms, log, auditList, setRole, rolesView, accountRole, permsForAccount, needAccount, stampRequester };

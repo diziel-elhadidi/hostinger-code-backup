@@ -388,7 +388,7 @@ function checkRef(e, f, code, comp, u, opts) {
   //   وبعدها فحص الرؤية تحت هو اللي يقرر. الصف اللي مش في القاعدة فعلًا بيفضل «غير موجود».
   if (!r) { try { r = D.db.prepare('SELECT * FROM "' + String(f.ref).replace(/"/g, '') + '" WHERE code=?').get(code); } catch (err) { r = null; } }
   if (!r) { let ar = null; try { ar = D.db.prepare('SELECT is_archived FROM "' + f.ref + '" WHERE code=?').get(code); } catch (err) { } throw bad(ar && ar.is_archived ? `${f.l}: الكود ${code} مؤرشف — غير صالح للربط. أرجعه من الأرشيف أولًا.` : `${f.l}: الكود ${code} غير موجود`); }   // 2026-12-08: رسالة واضحة بدل «غير موجود» لما الصف يكون مؤرشف
-  let _see = true; try { _see = SC.see(f.ref, r, u, comp); } catch (err) { _see = true; }   // مرجع ليس كيانًا (مثل places) لا نطاق رؤية له
+  const _see = SC.safeSee(f.ref, r, u, comp);   // ٢٢ ديسمبر ٢٠٢٦: الفشل = مفيش رؤية (كان _see = true في catch)
   if (!_see && !(e === 'ledger' && f.k === 'offer' && M.FINANCE.includes(u.role))) throw bad(`${f.l}: الكود ${code} غير موجود`);   // الحسابات بتسجّل دفعات على أمر الشغل من غير ما تشوف العروض   // سجل خارج شغل المستخدم = غير موجود بالنسبة له
   const blk = AP.refBlocked(e, f, r); if (blk && !(e === 'offers' && f.k === 'client' && r.approval === AP.PENDING)) throw bad(`${f.l}: ${code} ${blk}`);   // عرض لعميل لسه معلّق (عميل محتمل اتسجّل وقت أول عرض): العرض بيتسجّل معلّق معاه
   const _selfParty = !!(opts && opts.selfParty && e === 'offers' && f.k === 'client' && String(opts.selfParty) === String(code));   // WP-01: الوكيل بيطلب على طرفه هو (نوعه مورد) — الشروط بتتحدد في partyroles
@@ -1011,20 +1011,15 @@ function prepare(e, input, u, existing, opts = {}) {
       if (isCl && full.party !== f.client) throw bad(`أمر الشغل ${f.code} يخص العميل ${f.client}`);
       if (!isCl && !full.operation && !comp.R.operations.some(o => o.offer === f.code && [o.supplier, o._o1, o._o2, o.broker].includes(full.party))) throw bad(`الطرف ${full.party} ليس على أي نقلة في أمر الشغل ${f.code}. أضف السيارة أولًا، ثم سجّل الدفعة.`);
       if (!existing && !full.operation && isCl && !full.currency && f.currency !== M.BASE_CUR) out.currency = full.currency = f.currency; }
-    // 2026-12-19 (قرار محمد، بند ٥): إيقاف أوتوماتيك للطلبات الجديدة عند تجاوز حد الائتمان أو التأخر — تجاوز المدير بسبب مسجل
-    if (e === 'offers' && full.client) {
-      const _cb = (() => { try { return require('./collect').blockReason(full.client); } catch (er) { return { blocked: true, why: 'collect.blockReason وقع: ' + String((er && er.message) || er) }; } })();   // 2026-12-23: كان blocked:false — فشل مفتوح
-      if (_cb.blocked) {
-        const _why = String(input.credit_override || '').trim();
-        const _boss = (() => { try { return SC.moneyBoss(u); } catch (er) { return false; } })();
-        if (!(_boss && _why.length >= 5)) throw bad('العميل ' + full.client + ' موقوف عن الطلبات الجديدة: ' + _cb.why + '.' + (_boss ? ' لو ده استثناء إداري، اكتب سببًا (٥ حروف) في (credit_override) وبيتسجل في التدقيق.' : ''));
-        const prevC = after; after = (code) => { if (prevC) prevC(code); D.audit(u.username, 'credit_override', 'offers', code, { client: full.client, why: _cb.why, reason: _why.slice(0, 300) }); };
-      }
-    }
+=======
+    // ٢٢ ديسمبر ٢٠٢٦: البلوك اللي كان هنا (بند ٥ — حجب العروض عن عميل متأخر) اتشال.
+    // كان بينادي `collect.blockReason` — دالة مش موجودة أصلًا — جوه try/catch بيرجّع {blocked:false}،
+    // يعني كان ميت من يوم ما اتكتب. وقرار محمد: مفيش حجب ائتمان خالص. مسجل في جرد الأخطاء
+    // الصامتة كبند، ومش بيتصلح ولا بيتشغّل.
     // 2026-12-19 (قرار محمد، بند ٢): منع صرف مستحقات المورد قبل إثبات التسليم — على مسار الدفتر نفسه كمان، مش التسوية بس
     if (full.type === 'سداد لمورد' && full.operation) {
       const _po = comp.maps.ops.get(full.operation);
-      const _blk = (() => { try { return require('./collect').supplierPayBlock(_po); } catch (e) { return { blocked: true, why: 'supplierPayBlock وقع: ' + String((e && e.message) || e) }; } })();   // 2026-12-23: كان blocked:false — فشل مفتوح
+      const _blk = require('./collect').supplierPayDecision(() => _po);   // ٢٢ ديسمبر ٢٠٢٦: الفشل = الصرف موقوف (كان {blocked:false})
       if (_blk.blocked) {
         const why2 = String(input.spay_prepod_override || '').trim();
         const isBoss = (() => { try { return SC.moneyBoss(u); } catch (e) { return false; } })();
