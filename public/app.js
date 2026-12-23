@@ -15668,13 +15668,17 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
           h('button', { class: 'btn sm danger', onclick: async () => { if (!await askConfirm('حذف هذا العنوان؟', 'احذف', true)) return; post('portal/addresses/' + a.id + '/delete', {}, 'أُزيل العنوان'); } }, 'حذف'))));
       const lb = h('input', { placeholder: 'مثال: مقر الشركة', maxlength: 40 }), ln = h('input', { placeholder: 'العنوان بالتفصيل', maxlength: 200 }), ct = h('input', { placeholder: 'المدينة', maxlength: 60 }), nt = h('input', { placeholder: 'علامة مميزة (اختياري)', maxlength: 120 });
       const err = h('div', { class: 'err' });
+      // ADDR-BOOK-LIMIT-100-HIDDEN (٢٣ ديسمبر ٢٠٢٦): السيرفر بيرفض العنصر الـ١٠١ برسالة،
+      // والواجهة مكانت بتقول السقف قبل المحاولة. بقى ظاهر مع العدّاد.
+      const _cap = 100, _full = list.length >= _cap;
       box.replaceChildren(h('h4', {}, 'عناوين محفوظة'),
+        h('small', { class: 'muted', style: 'display:block;margin:2px 0 0' }, 'الحد الأقصى ' + _cap + ' عنوان — عندك ' + list.length + ' من ' + _cap),
         h('p', { class: 'muted', style: 'margin-top:0' }, 'عناوين مقر شركتك أو فروعك — نستخدمها في العقود والفواتير. وليست أماكن النقل نفسها (تلك في «أماكني»).'),
         rows.length ? h('div', {}, rows) : h('div', { class: 'muted', style: 'padding:10px 0' }, 'لا توجد عناوين محفوظة بعد.'),
         h('div', { class: 'grid', style: 'margin-top:10px' },
           h('div', { class: 'field' }, h('label', {}, 'تسمية'), lb), h('div', { class: 'field' }, h('label', {}, 'العنوان *'), ln),
           h('div', { class: 'field' }, h('label', {}, 'المدينة'), ct), h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), nt)),
-        err, h('div', { class: 'dz-acts' }, h('button', { class: 'btn gold', onclick: async () => { err.textContent = ''; if (!ln.value.trim()) { err.textContent = 'العنوان مطلوب'; return; } await post('portal/addresses', { label: lb.value, line: ln.value, city: ct.value, notes: nt.value }, 'حُفظ العنوان'); } }, 'إضافة عنوان')));
+        err, h('div', { class: 'dz-acts' }, h('button', { class: 'btn gold', disabled: _full || null, title: _full ? ('وصلت الحد الأقصى (' + _cap + ' عنوان)') : null, onclick: async () => { err.textContent = ''; if (!ln.value.trim()) { err.textContent = 'العنوان مطلوب'; return; } await post('portal/addresses', { label: lb.value, line: ln.value, city: ct.value, notes: nt.value }, 'حُفظ العنوان'); } }, 'إضافة عنوان')));
     };
     draw(); return box;
   }
