@@ -1207,6 +1207,12 @@ module.exports.sampleRows = function (entity) {
   } catch (e) { return null; }
 };
 require('./marksfilter')(module.exports);
+// تاريخ القاهرة (YYYY-MM-DD) — 2026-12-23: تيست uj-quote-withdraw-notify بينادي db.todayISO
+module.exports.todayISO = function todayISO() {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+  catch (e) { return new Date().toISOString().slice(0, 10); }
+};
+
 require('./demomode')(module.exports);
 // 2026-12-20 (main): جداول مسار الفلوس تُنشأ بالهجرة مع الإقلاع — مش CREATE يدوي وقت الحاجة.
 // قفل حق صاحب العربية (owner_payables) وحجز العمولة (commission_holds): لو فشلوا، الإقلاع يفشل.
