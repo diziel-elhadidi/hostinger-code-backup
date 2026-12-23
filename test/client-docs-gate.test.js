@@ -111,6 +111,11 @@ try {
   r = call(['quote-req'], { p: { code: self }, body: { from_place: 'طنطا', to_place: 'المنصورة' } });
   ok(!r.err && !!r.sent && r.sent.ok === true, '٩) بعد ما رفع بنفسه: الطلب عدّى', String(r.err && r.err.message));
 
+  // ---------- ١٠) شاشة المستندات في الويب بتبعت النوع ----------
+  const APP = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  ok(APP.indexOf('kind: docKindSelX.value') > 0, '١٠) شاشة «مستنداتي» بتبعت نوع المستند مع الرفع');
+  ok(APP.indexOf("value: 'بطاقة / سجل تجاري'") > 0, '١٠) نوع الهوية متاح في قايمة الشاشة');
+
 } finally {
   cleanup();
 }
