@@ -32,7 +32,10 @@ ok(s && Math.abs(s.parts.reduce((a, b) => a + b.amount, 0) - s.total) < 0.005, '
 
 // ٣) متوافق مع جدول السداد الجديد (payplan) — ١٠/٥٠/٤٠ في الاتنين
 const PP = require('../payplan');
-ok(PP.PCT && PP.PCT.deposit === 10 && PP.PCT.on_arrival === 50 && PP.PCT.before_unload === 40, 'payplan على ١٠/٥٠/٤٠ كمان (مفيش جدولين متخالفين)', PP.PCT);
+// 2026-12-23 (أمر-٢٨٣): payplan ماعندهوش ثوابت PCT من ٢١ ديسمبر — بياخد النسب من paysched.
+// الفحص بقى على الـAPI الفعلي بدل خاصية مش موجودة (كان بيفشل على التقسيم الصح كمان).
+const _pp = (typeof PP.pcts === 'function' ? PP.pcts() : []) || [];
+ok(_pp.deposit === 10 && _pp.on_arrival === 50 && _pp.before_unload === 40, 'payplan على ١٠/٥٠/٤٠ كمان (مفيش جدولين متخالفين)', _pp);
 
 // ٤) إعدادات مجموعها مش ١٠٠ → رجوع للافتراضي ١٠/٥٠/٤٠
 D.setSetting('pay_sched_deposit', 10); D.setSetting('pay_sched_after_load', 60); D.setSetting('pay_sched_before_unload', 40);
