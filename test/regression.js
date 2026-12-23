@@ -68,13 +68,19 @@ function reqRaw(method, p, cookie, bodyObj) {
       headers['x-requested-with'] = 'app';
       headers['content-length'] = String(payload.length);
     }
+    headers.connection = 'close';   // 2026-12-23: السيرفر كان بيقفل الـsocket قبل ما الرد يكتمل (ECONNRESET)
     const rq = httpMod.request({ socketPath: SOCK, path: p, method, headers }, (res) => {
       let b = ''; res.setEncoding('utf8');
       res.on('data', (d) => { b += d; });
       res.on('end', () => resolve({ status: res.statusCode, body: b, setCookie: res.headers['set-cookie'] || [],
         ok: res.statusCode >= 200 && res.statusCode < 300, text: async () => b }));
     });
-    rq.on('error', reject);
+    rq.on('error', (e) => {
+      // 2026-12-23: السيرفر بيقفل الاتصال في نص الطلب. ده مش استثناء يوقع الران —
+      // بيتسجّل رد بحالة 0، والسويب بيعتبره فشل باسم CONN_RESET (مش نجاح).
+      const code = (e && (e.code || e.message)) || 'ERR';
+      resolve({ status: 0, body: 'CONN_RESET:' + code, setCookie: [], ok: false, text: async () => 'CONN_RESET:' + code });
+    });
     rq.setTimeout(20000, () => rq.destroy(new Error('REQ_TIMEOUT ' + p)));
     if (payload) rq.write(payload);
     rq.end();
@@ -136,10 +142,12 @@ async function live() {
   for (const p of CORE) {
     for (const who of Object.keys(jar)) {
       const r = await http(base, p, jar[who]); swept++;
-      if (r.status >= 500) { if (/no such table|no such column/.test(r.body) || /no such table/.test(String(r.body))) { T.notes.push('جدول ناقص على قاعدة فاضية: ' + p); } else { five++; T.fail.push('live: 5xx ' + who + ' ' + p + ' :: ' + r.body.slice(0, 140)); } }
+      if (r.status === 0) { five++; T.fail.push('live: CONN_RESET ' + who + ' ' + p + ' :: ' + r.body.slice(0, 140)); }
+      else if (r.status >= 500) { if (/no such table|no such column/.test(r.body) || /no such table/.test(String(r.body))) { T.notes.push('جدول ناقص على قاعدة فاضية: ' + p); } else { five++; T.fail.push('live: 5xx ' + who + ' ' + p + ' :: ' + r.body.slice(0, 140)); } }
     }
     const anon = await http(base, p, null); swept++;
-    if (anon.status >= 500) { five++; T.fail.push('live: 5xx anon ' + p); }
+    if (anon.status === 0) { five++; T.fail.push('live: CONN_RESET anon ' + p); }
+    else if (anon.status >= 500) { five++; T.fail.push('live: 5xx anon ' + p); }
   }
   ok('live: سويب المسارات الأساسية (' + swept + ' نداء) بلا أخطاء سيرفر', five === 0, 'أخطاء: ' + five);
 
