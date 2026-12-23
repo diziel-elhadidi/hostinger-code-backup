@@ -72,7 +72,7 @@ function canSeeRow(e, row, u) {
     if (!ent || !code) return true;   //     لا مصدر محدد: الدور كافٍ
     const def = M.entities[ent]; if (!def) return true;
     if (!(def.read || []).includes(u.role)) return false;   //     ممنوع أن يرى الكيان أصلًا → المهمة أيضًا
-    let src = null; try { src = D.getRow(ent, code); } catch (err) { return true; }
+    let src = null; try { src = D.getRow(ent, code); } catch (err) { return false; }   // ٢٢ ديسمبر ٢٠٢٦: كان true — مهمة تظهر لحد مش من حقه يشوفها أسوأ من مهمة متظهرش لحد من حقه
     return src ? canSeeRow(ent, src, u) : true;   // نفس قاعدة رؤية المصدر
   }
   if (e === 'expenses') return isFin(u) || row.created_by === u.username;

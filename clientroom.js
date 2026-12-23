@@ -21,6 +21,9 @@ const DONE = ['تم التسليم', 'مقفلة مالياً'];
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const safe = (sql, ...args) => { try { return D.db.prepare(sql).all(...args); } catch (e) { return []; } };
 
+// ٢٢ ديسمبر ٢٠٢٦: فشل فحص الاعتماد = النقلة متظهرش. «غير معتمدة» معناها مش جاهزة تتقري،
+// والفشل مش دليل اعتماد. (كان catch → true.)
+const approvedFilter = (o) => { try { return require('./approve').isApproved(o); } catch (e) { return false; } };
 function scope(u) {
   if (!u || u.role !== 'portal' || !u.party) return null;
   const c = K.computeAll();
@@ -33,7 +36,7 @@ function scope(u) {
   try { perms = PT.permsOf(u) || perms; } catch (e) { perms = { accounts: false }; }
   const AP = require('./approve');
   const ops = c.R.operations
-    .filter((o) => { try { return AP.isApproved(o); } catch (e) { return true; } })
+    .filter(approvedFilter)
     .filter((o) => o.client === p.code)
     .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')) || b.id - a.id);
   return { c, p, kind, perms, ops };
@@ -60,7 +63,7 @@ function scopeFor(code) {
   if (PT.kindOf(p) !== 'client') return null;
   const AP = require('./approve');
   const ops = c.R.operations
-    .filter((o) => { try { return AP.isApproved(o); } catch (e) { return true; } })
+    .filter(approvedFilter)
     .filter((o) => o.client === p.code)
     .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')) || b.id - a.id);
   return { c, p, kind: 'client', perms: { accounts: true }, ops };
@@ -175,4 +178,4 @@ async function route(ctx) {
   }), true;
 }
 
-module.exports = { route, staffFromReq };
+module.exports = { approvedFilter, route, staffFromReq };
