@@ -42,6 +42,13 @@ if (row && cinv.length) {
   ok(Math.abs(debit - Number(row.total)) < 0.01, '(ب) مدين الدفتر = إجمالي الفاتورة', { journal: debit, invoice: row.total });
 }
 
+// (ب) رصيد العميل زاد بقيمة الفاتورة — مش بس القيد
+try {
+  // رصيد العميل = مجموع الفواتير الصادرة (partyOutstanding مش مصدّرة من الموديول، فبنقيس نفس التعريف)
+  const bal = H.db.prepare("SELECT COALESCE(SUM(total),0) s FROM invoices WHERE party_code='CL-E1' AND status='صادرة'").get().s;
+  ok(bal != null && Math.abs(Number(bal) - Number(row.total)) < 0.01, '(ب) رصيد العميل زاد بقيمة الفاتورة', JSON.stringify({ balance: bal, total: row && row.total, status: row && row.status }));
+} catch (e) { ok(false, '(ب) رصيد العميل زاد بقيمة الفاتورة', e && e.message); }
+
 console.log('\n' + (fails ? 'FAILED: ' + fails : 'ALL PASS'));
 try { H.done(); } catch (e) { }
 process.exit(fails ? 1 : 0);

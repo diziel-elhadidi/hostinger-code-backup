@@ -211,7 +211,9 @@ function build(opts) {
   } catch (e) {
     // 2026-12-22: الـcatch ده كان بياكل أي خطأ جوّه، فحتى الفلتر لما يفشل بيمر بصمت.
     // أخطاء لنا (اللي معاها code) بتطلع للمستدعي؛ غيرها بيتسجل زي الأول.
-    if (e && e.code) throw e;
+    // 2026-12-23: مش أي خطأ معاه code — أخطاء SQLite بتيجي بـERR_SQLITE_ERROR، ورميها كان بيوقع
+    // journal.build على قاعدة من غير جداول الأقساط (اختبار uj-empty-invoice-no-ledger كشفها).
+    if (e && (e.code === 'JOURNAL_TESTFILTER_FAILED' || e.status)) throw e;
     console.error('installment ledger', e && e.message);
   }
   // قيود اليومية اليدوية (gl.js): بتتضاف للعرض بس — كل قيد مشتق فوق زي ما هو بالحرف
