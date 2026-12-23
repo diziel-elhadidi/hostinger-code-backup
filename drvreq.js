@@ -102,6 +102,34 @@ function inbox(partyCode, opts) {
 }
 
 // UJ-DRV-3: قرار المالك/الوكيل (قبول/رفض) — صاحب الطلب بس (أو الستاف)
+// UJ-DRV-9: إشعار الطرفين — قرار الطلب أو إلغاؤه بيوصل للسواق وللمالك/الوكيل، مش للطرف اللي عمل الحركة بس
+function partyUsers(code) {
+  const c = String(code || '').trim(); if (!c) return [];
+  try { return D.db.prepare('SELECT id FROM users WHERE active=1 AND (party=? OR username=?)').all(c, c).map((x) => x.id); } catch (e) { return []; }
+}
+function notifyBoth(r, actor, ev) {
+  const N = require('./notify');
+  // اللي عمل الحركة نفسه مايتشعرش — بنقارن باسم المستخدم مش بالكود (actor بييجي اسم مستخدم)
+  const un = String(actor || '').trim();
+  const ids = [...new Set([...N.driverUsers(r.driver), ...partyUsers(r.party)])].filter((id) => {
+    if (!id) return false;
+    if (!un) return true;
+    try {
+      const u = D.db.prepare('SELECT username, party FROM users WHERE id=?').get(id);
+      if (u && (String(u.username) === un || String(u.party || '') === un)) return false;   // بالاسم أو بكود الطرف
+    } catch (e) { }
+    return true;
+  });
+  if (!ids.length) return 0;
+  const T = {
+    accept: ['طلب ركوب عربية اتقبل', 'السواق ' + (r.driver || '') + ' — العربية ' + (r.truck || '') + ': الطلب اتقبل.'],
+    reject: ['طلب ركوب عربية اترفض', 'السواق ' + (r.driver || '') + ' — العربية ' + (r.truck || '') + ': الطلب اترفض.'],
+    cancel: ['طلب ركوب عربية اتلغى', 'السواق ' + (r.driver || '') + ' — العربية ' + (r.truck || '') + ': الطلب اتلغى من السواق.']
+  }[ev] || null;
+  if (!T) return 0;
+  return N.safe(() => N.notify(ids, { title: T[0], body: T[1], url: '/driver/#/requests', tag: 'drvreq-' + r.id + '-' + ev, type: 'trip', ref_type: 'driver_request', ref_code: String(r.id) }));
+}
+
 function decide({ id, action, by, reason, staff, bad, nf }) {
   const r = D.db.prepare('SELECT * FROM driver_truck_requests WHERE id=?').get(+id);
   if (!r) throw nf('الطلب غير موجود');
@@ -119,6 +147,7 @@ function decide({ id, action, by, reason, staff, bad, nf }) {
   D.db.prepare('UPDATE driver_truck_requests SET status=?, decided_at=?, decided_by=?, reason=? WHERE id=?')
     .run(action === 'accept' ? 'accepted' : 'rejected', at, code, clip(reason, 200) || null, r.id);
   try { D.audit(code, action === 'accept' ? 'driver_req_accept' : 'driver_req_reject', 'driver_truck_requests', String(r.id), { driver: r.driver, truck: r.truck }); } catch (e) {}
+  notifyBoth(r, code, action === 'accept' ? 'accept' : 'reject');
   return { ok: true, id: r.id, status: action === 'accept' ? 'accepted' : 'rejected' };
 }
 
@@ -133,6 +162,7 @@ function cancel({ id, by, reason, staff, bad, nf }) {
   D.db.prepare("UPDATE driver_truck_requests SET status='cancelled', decided_at=?, decided_by=?, reason=? WHERE id=?")
     .run(nowISO(), String(by || ''), clip(reason, 200) || 'إلغاء من السواق', r.id);
   try { D.audit(by, 'driver_req_cancel', 'driver_truck_requests', String(r.id), null); } catch (e) {}
+  notifyBoth(r, by, 'cancel');
   return { ok: true, id: r.id, status: 'cancelled' };
 }
 
