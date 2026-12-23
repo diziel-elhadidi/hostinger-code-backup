@@ -174,7 +174,11 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (_out.status === 409 && _out.json && _out.json.code) { try { D.audit(u.username, 'stage_event_blocked', 'operations', _code, { stage: _body.stage, code: _out.json.code }); } catch (e) {} }
       return send(res, _out.status, _out.json), true;
     }
-    if (p[1] === 'status' && method === 'POST') {
+    // UI-017 (2026-12-23): الويب المنشور بينادي `driver/arrive-load` وماكانش موجود.
+    // alias على نفس منطق `driver/status` بالحرف — نفس البوابات ونفس رسالة
+    // الـ٤٠٩ لو النقلة على مسار الأحداث الجديد، مش مسار موازي بمنطق مكرر.
+    const _arriveAlias = p[1] === 'arrive-load';
+    if ((p[1] === 'status' || _arriveAlias) && method === 'POST') {
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/status', _ik);
       if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = نفس المرحلة، لا تقدّم مزدوج
       // 2026-12-15: الرحلة على مسار الأحداث الجديد = مرحلة واحدة يُكتب عليها. الطلبات القديمة والطابور القديم يُرَدّان بكود ثابت حتى يتركها التطبيق.
@@ -184,7 +188,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const asked = String(b.code || '').trim();
       if (asked && asked !== String(cur.code)) throw bad('تغيّرت الرحلة التي بيدك. حدّث الصفحة.');
       if (!asked) { try { D.audit(u.username, 'stage_no_code', 'operations', cur.code, null); } catch (e) {} }
-      if (!to || b.to !== to) throw bad('تغيّرت حالة الرحلة من مكان آخر. حدّث الصفحة.');
+      // الـalias بيحسب المرحلة بنفسه (الويب القديم مابيبعتش `to`)، والباقي زي ما هو.
+      if (!to || (!_arriveAlias && b.to !== to)) throw bad('تغيّرت حالة الرحلة من مكان آخر. حدّث الصفحة.');
       if (to === 'تم التحميل') { const _lp = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(cur.code).c; if (!_lp) throw bad('قبل ما تسجّل التحميل: صوّر الشحنة وهي بتتحمل — صورة واحدة كفاية. من زرار «صورة التحميل» في الرحلة، وبعدها اضغط تم التحميل.'); }   // 2026-12-13 (محمد): صورة التحميل إجبارية
       // EX-098 (2026-12-12): المراحل لا تعدي قبل قبول السائق وموافقة مالك الشاحنة — نفس بوابة opsaccept
       if (String(cur.driver_ok || '') === 'لا') throw bad('أنت رفضت هذه الرحلة. تواصل مع غرفة التشغيل قبل أي حركة.');
@@ -310,6 +315,32 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         });
       }
       return send(res, 200, { ok: true, waybill_status: st }), true;
+    }
+    // UI-016 (2026-12-23): بلاغ عطل/حادث من السواق. الويب بينادي `driver/incident`
+    // والراوت ماكانش موجود خالص (٤٠٤). `driver/sos` طوارئ مش بلاغ، و`portal/reports`
+    // للعميل — فده مسار جديد بيسجّل في نفس جدول `incidents` زي portal.js.
+    if (p[1] === 'incident' && method === 'POST') {
+      const b = (await readBody(req, 20000)) || {};
+      const type = String(b.type || 'عطل أو حادث').trim().slice(0, 60) || 'عطل أو حادث';
+      const details = String(b.details || '').trim().slice(0, 1000);
+      if (details.length < 5) throw bad('اكتب ما حدث (٥ حروف على الأقل) — التشغيل لازم يفهم المشكلة.');
+      const op = String(b.code || b.operation || (cur && cur.code) || '').trim();
+      let row = null;
+      if (op) {
+        row = D.db.prepare('SELECT code, driver, client FROM operations WHERE code=?').get(op);
+        if (!row) throw nf('النقلة غير موجودة');
+        if (String(row.driver || '') !== String(u.party || '')) throw forbid('البلاغ على نقلاتك وحدها.');
+      }
+      const who = 'من التطبيق: ' + (u.name || u.username);
+      const open = D.db.prepare("SELECT COUNT(*) c FROM incidents WHERE reported_by=? AND status='مفتوح'").get(who).c;
+      if (open >= 20) throw bad('عندك بلاغات كتير مفتوحة. فريق ديزل هيرد عليها الأول.');
+      const code = D.tx(() => D.insert('incidents', { date: K.todayISO(), type, status: 'مفتوح', title: (type + (op ? ' • ' + op : '') + (u.name ? ' • ' + u.name : '')).slice(0, 120), operation: op || null, party: (row && row.client) || u.party || null, details, reported_by: who }, u.username));
+      const NT = require('./notify');
+      NT.safe(() => {
+        const ids = new Set(NT.staffExact(['ops_mgr', 'operations', 'admin']));
+        NT.notify([...ids], { title: 'بلاغ من سواق', title_en: 'Report from a driver', body: `النقلة ${op || '—'}: ${details.slice(0, 120)}`, body_en: `Trip ${op || '—'}: ${details.slice(0, 120)}`, url: '/staff/#/incidents', tag: code, type: 'incident' });
+      });
+      return send(res, 200, { ok: true, code }), true;
     }
     if (p[1] === 'weights' && method === 'POST') {
       const b = await readBody(req); const o = ops.find(x2 => x2.code === String(b.code || '')) || cur; if (!o) throw nf('الرحلة غير موجودة');
