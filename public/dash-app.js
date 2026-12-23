@@ -1,3 +1,10 @@
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  if (j && j.error) return String(j.error);
+  return '';
+};
 /* dash-app.js — منطق شاشة «سجل البنود» (/dashboard).
    الملف ده كان ناقص: private/dash.html بيحمّله من /dash-app.js ومفيش ملف ولا راوت — الصفحة كانت هيكل فاضي.
    كل البيانات من راوتات موجودة: GET /api/dashboard/summary · GET /api/dashboard/items · GET /api/dashboard/item/:code
@@ -71,7 +78,7 @@
 
   function api(path) {
     return fetch('/api/' + path, { credentials: 'same-origin', headers: { 'X-Requested-With': 'app', 'X-App-Area': 'dash' } })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.error) || tr('dash.err')); return j; }); });
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(window.dzErrOf(j) || tr('dash.err')); return j; }); });
   }
   function num(n) { return (Number(n) || 0).toLocaleString('en-US'); }
   function toast(t) { var box = $('toast'); if (!box) return; box.textContent = t; box.style.display = 'block'; setTimeout(function () { box.style.display = 'none'; }, 2600); }
