@@ -2636,7 +2636,7 @@ async function route() {
             try { await api('trucks/' + encodeURIComponent(r.code) + '/license/approve', { method: 'POST', body: {} }); toast('اتعتمد'); draw(); } catch (err) { toast(tr(err.message), true); }
           } }, 'اعتماد') : null;
           return h('div', { class: 'card', style: 'margin:8px 0;padding:8px' },
-            h('div', {}, h('b', {}, r.plate || r.code), ' ', h('small', { class: 'muted', dir: 'ltr' }, r.code), ' · ', r.owner_name || 'بلا مالك', ' · ', h('span', { class: 'muted' }, r.trips + ' نقلة'), ' ', stBadge(r.status_code, r.status_label), ' ', r.approved ? h('span', { class: 'chip' }, 'معتمد') : null),
+            h('div', {}, h('b', {}, r.plate ? dzUser(r.plate) : r.code), ' ', h('small', { class: 'muted', dir: 'ltr' }, r.code), ' · ', r.owner_name || 'بلا مالك', ' · ', h('span', { class: 'muted' }, r.trips + ' نقلة'), ' ', stBadge(r.status_code, r.status_label), ' ', r.approved ? h('span', { class: 'chip' }, 'معتمد') : null),
             h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px' }, sel, g, e, ax, ac, save, appr, docBtn, docIn),
             h('div', { style: 'margin-top:4px' }, exp),
             (r.missing_fields && r.missing_fields.length ? h('div', { class: 'muted' }, 'الناقص: ' + r.missing_fields.map((f) => f.label.ar).join('، ')) : null));
@@ -2668,7 +2668,7 @@ async function route() {
             h('thead', {}, h('tr', {}, ...['الكود', 'الپليت', 'المالك', 'آخر تاريخ معروف', 'مصدر التاريخ', 'أيام من آخر تاريخ', 'نقلات'].map((x) => h('th', {}, x)))),
             h('tbody', {}, ...rows2.map((r) => h('tr', {},
               h('td', {}, h('small', { dir: 'ltr' }, r.code)),
-              h('td', {}, r.plate || ''),
+              h('td', {}, r.plate ? dzUser(r.plate) : ''),
               h('td', {}, r.owner_name || ''),
               h('td', {}, h('small', { dir: 'ltr' }, r.last_known_date || '')),
               h('td', {}, h('small', { dir: 'ltr' }, r.date_source || '')),
@@ -4236,7 +4236,7 @@ async function pageRequests(main) {
   const decide = async (r, a) => { if (!await askConfirm(a === 'approve' ? `الموافقة على نقل الشاحنة ${r.truck} إلى ${r.new_name}؟` : 'رفض الطلب؟')) return; try { await api(`supplier_change_requests/${r.code}/${a}`, { method: 'POST' }); toast('تم'); invalidate(); route(); } catch (e) { fail(e); } };
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, ent.title), h('span', { class: 'sp' }), !ent.can.create ? null : h('button', { class: 'btn', onclick: async () => { const T = await load('trucks'); const id = 'dl_trk'; const i = h('input', { list: id, placeholder: 'اختر الشاحنة' }); modal('اختر الشاحنة', h('div', { class: 'field' }, i, h('datalist', { id }, T.map(t => h('option', { value: refLabel('trucks', t) })))), [h('button', { class: 'btn', onclick: () => { const t = T.find(x => x.code === i.value.split(' — ')[0].trim()); if (t) requestSupplierChange(t); else toast('اختر شاحنة صحيحة', true); } }, 'التالي')], 520); } }, '+ طلب جديد')),
     h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, ['رقم الطلب', 'الشاحنة', 'اللوحة', 'المورد السابق', 'المورد الجديد', 'السبب', 'طلبه', 'الحالة', 'القرار', ''].map(x => h('th', {}, x)))),
-      h('tbody', {}, rows.map(r => h('tr', { style: 'cursor:default' }, h('td', {}, r.code), h('td', {}, r.truck), h('td', {}, r.plate), h('td', {}, r.old_name), h('td', {}, r.new_name), h('td', { style: 'white-space:normal;max-width:260px' }, r.reason), h('td', {}, r.requested_by), h('td', {}, cell(ent, { k: 'status', t: 'select' }, r.status)), h('td', {}, r.decided_by ? `${r.decided_by} ${fmtDate(r.decided_at)}` : ''),
+      h('tbody', {}, rows.map(r => h('tr', { style: 'cursor:default' }, h('td', {}, r.code), h('td', {}, r.truck), h('td', {}, dzUser(r.plate)), h('td', {}, r.old_name), h('td', {}, r.new_name), h('td', { style: 'white-space:normal;max-width:260px' }, r.reason), h('td', {}, r.requested_by), h('td', {}, cell(ent, { k: 'status', t: 'select' }, r.status)), h('td', {}, r.decided_by ? `${r.decided_by} ${fmtDate(r.decided_at)}` : ''),
         h('td', {}, canDecide && r.status === 'قيد المراجعة' ? [h('button', { class: 'btn sm', onclick: () => decide(r, 'approve') }, 'موافقة'), ' ', h('button', { class: 'btn danger sm', onclick: () => decide(r, 'reject') }, 'رفض')] : null)))))));
 }
 
@@ -7383,7 +7383,7 @@ async function recommendDialog(inputs) {
     if (close) close(true);
   };
   const card = (r, i, canPick) => h('div', { class: 'mt-c' + (i === 0 && canPick ? ' best' : '') },
-    h('div', { class: 'mt-h' }, h('b', {}, r.plate), h('span', { class: 'muted' }, [r.trailer_type, r.tons ? r.tons + ' طن' : ''].filter(Boolean).join(' • ')), h('span', { class: 'sp' }), canPick ? h('span', { class: 'mt-s', title: 'درجة المطابقة من 100' }, r.score) : null),
+    h('div', { class: 'mt-h' }, h('b', {}, dzUser(r.plate)), h('span', { class: 'muted' }, [r.trailer_type, r.tons ? r.tons + ' طن' : ''].filter(Boolean).join(' • ')), h('span', { class: 'sp' }), canPick ? h('span', { class: 'mt-s', title: 'درجة المطابقة من 100' }, r.score) : null),
     canPick ? h('div', { class: 'mt-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${r.score}%` })) : null,
     h('div', { class: 'mt-why' }, h('div', {}, r.reason)),
     h('div', { class: 'mt-f' }, h('span', { class: 'muted' }, 'الشاحنة ' + r.truck), h('span', { class: 'sp' }), canPick ? h('button', { class: 'btn sm' + (i === 0 ? ' gold' : ''), onclick: () => pick(r) }, 'اختيار') : h('span', { class: 'muted' }, 'اربط سائق بالشاحنة الأول وبعدها تترشح.')));
@@ -8069,7 +8069,7 @@ async function pageWaybills(main) {
       h('div', { class: 'bar' }, h('label', {}, 'رقم البوليصة ', h('input', { dir: 'ltr', placeholder: 'OP-2026-005', value: ui.no, style: 'width:160px', oninput: (e) => { ui.no = e.target.value; clearTimeout(ui.t2); ui.t2 = setTimeout(() => { const pos = e.target.selectionStart; draw(); const el = document.querySelector('input[placeholder="OP-2026-005"]'); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }, 250); } })), h('input', { type: 'search', placeholder: 'بحث عام: العميل أو السائق أو اللوحة…', value: ui.q, oninput: (e) => { ui.q = e.target.value; clearTimeout(ui.t); ui.t = setTimeout(() => { draw(); const s = $('input[type=search]'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }, 250); } }),
         h('label', {}, 'من ', h('input', { type: 'date', value: ui.from, onchange: (e) => { ui.from = e.target.value; draw(); } })), h('label', {}, 'إلى ', h('input', { type: 'date', value: ui.to, onchange: (e) => { ui.to = e.target.value; draw(); } }))),
       h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, ['رقم البوليصة', 'تاريخ التسليم', 'العميل', 'من', 'إلى', 'الصنف', 'الوزن / الكمية', 'الشاحنة', 'السائق', 'البوليصة', ''].map(x => h('th', {}, x)))),
-        h('tbody', {}, rows.length ? rows.map(r => h('tr', {}, h('td', {}, h('b', { dir: 'ltr' }, r.code)), h('td', {}, fmtDate(r.delivery_date) || '—'), h('td', {}, r.client_name || ''), h('td', {}, r.from_place || ''), h('td', {}, r.to_place || ''), h('td', {}, r.cargo || ''), h('td', { class: 'num' }, r.tons != null ? fmtNum(r.tons, 0) : ''), h('td', {}, r.plate || ''), h('td', {}, r.driver_name || ''),
+        h('tbody', {}, rows.length ? rows.map(r => h('tr', {}, h('td', {}, h('b', { dir: 'ltr' }, r.code)), h('td', {}, fmtDate(r.delivery_date) || '—'), h('td', {}, r.client_name || ''), h('td', {}, r.from_place || ''), h('td', {}, r.to_place || ''), h('td', {}, r.cargo || ''), h('td', { class: 'num' }, r.tons != null ? fmtNum(r.tons, 0) : ''), h('td', {}, r.plate ? dzUser(r.plate) : ''), h('td', {}, r.driver_name || ''),
           h('td', {}, BOLOF[r.code] ? dzBadge('صادرة ' + BOLOF[r.code], 'green') : dzBadge('غير صادرة', 'yellow')),
           h('td', {}, h('button', { class: 'btn gold sm', onclick: () => waybillDoc(r) }, 'عرض / طباعة / PDF')))) : h('tr', {}, h('td', { colspan: 11, class: 'muted' }, 'لا توجد بوالص مكتملة بهذه الفلاتر')))))); };
   draw();
