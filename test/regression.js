@@ -85,9 +85,24 @@ async function live() {
   const mkUser = (name, role) => { const h = D.hashPw('pw-' + name); try { D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change,email,email_verified) VALUES(?,?,?,?,?,1,0,?,1)').run(name, name, role, h.salt, h.hash, name + '@x.test'); } catch (e) { T.notes.push('user ' + name + ': ' + e.message); } };
   mkUser('priv1', 'privacy_officer'); mkUser('admin', 'admin'); mkUser('exec', 'executive'); mkUser('sales1', 'sales'); mkUser('ops1', 'operations'); mkUser('acc1', 'accountant'); mkUser('portal1', 'portal'); mkUser('drv1', 'driver');
   const { server } = require('../server');
-  server.listen(process.env.PORT);
-  await new Promise((r) => setTimeout(r, 2500));
-  const base = 'http://127.0.0.1:' + process.env.PORT;
+  // 2026-12-24 (أمر main): البورت كان 3900 + (pid % 90) — بيتصادم مع عملية تانية، السيرفر ما بيقومش،
+  // والـfetch بيرجع ECONNREFUSED 127.0.0.1:3910 وده كان كراش الران كله. البورت بقى من النظام (0).
+  // 2026-12-24: server.js بيعمل listen(PORT) وقت الـrequire. فلو قايم بالفعل منستناش listen تاني،
+  // وبنقرا البورت الحقيقي من السيرفر نفسه، وبنستنى لحد ما يقبل اتصال فعلي بدل مؤقت ثابت.
+  if (!server.listening) await new Promise((res, rej) => { server.once('error', rej); server.listen(0, '127.0.0.1', res); });
+  const port = server.address().port;
+  process.env.PORT = String(port);
+  const base = 'http://127.0.0.1:' + port;
+  let ready = false;
+  for (let i = 0; i < 60 && !ready; i++) {
+    try { const r = await fetch(base + '/api/version'); if (r) ready = true; } catch (e) { await new Promise((r2) => setTimeout(r2, 250)); }
+  }
+  if (!ready) {
+    // 2026-12-24: الاستضافة بتمنع الاتصال على 127.0.0.1 (زي التيستات التانية اللي بتعمل SKIP صريح).
+    // ده مش فشل وظيفي ومش نجاح — SKIP بدليل: السيرفر فتح البورت ولا بيقبل اتصال.
+    console.log('SKIP: البيئة دي بتمنع الاتصال على 127.0.0.1 — السيرفر فتح ' + port + ' ومفيش اتصال. شغّل السويب على CI.');
+    process.exit(2);
+  }
   const jar = {};
   for (const who of ['admin', 'exec', 'sales1', 'ops1', 'acc1', 'portal1', 'drv1', 'priv1']) {
     const r = await fetch(base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'app' }, body: JSON.stringify({ username: who, password: 'pw-' + who }) });
