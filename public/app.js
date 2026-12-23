@@ -6184,6 +6184,7 @@ function extGatesCard() {
 // LOAD-PAY-GATE-SWITCH (٢٢ ديسمبر ٢٠٢٦، أمر main): بوابة «مفيش تحميل قبل الدفع» (مرحلة ٨) —
 //   الوضع الافتراضي «منع» (meta.js)، والخيار ده هو الطريقة الوحيدة لتغييره من المنتج.
 function loadGateCard(s) {
+  // أمر-٢٦٨: القيمة المعروضة = اللي السيرفر شغال بيه فعلًا (من pay-gate/status)، مش قيمة مكتوبة هنا
   const cur = String((s && s.load_pay_gate_mode) || 'block');
   const sel = h('select', { 'aria-label': 'بوابة التحميل قبل الدفع' },
     [['block', 'منع — مفيش تحميل قبل الدفع'], ['warn', 'تحذير وتسجيل بس'], ['off', 'مقفولة']]
@@ -6192,6 +6193,10 @@ function loadGateCard(s) {
   const save = async () => { err.textContent = '';
     try { await api('settings', { method: 'PUT', body: { load_pay_gate_mode: sel.value } });
       toast('وضع بوابة التحميل اتظبط'); S.meta = await api('meta'); } catch (e) { err.textContent = tr(e.message); } };
+  // أمر-٢٦٨: لو الإعداد فاضي، نعرض الوضع اللي السيرفر شغال بيه فعلًا بدل قيمة مكتوبة في الواجهة
+  if (!String((s && s.load_pay_gate_mode) || '')) {
+    api('pay-gate/status').then((d) => { if (d && d.mode) sel.value = String(d.mode); }).catch(() => {});
+  }
   return h('div', { class: 'panel' },
     h('h4', { class: 'set-h' }, 'بوابة التحميل قبل الدفع'),
     h('p', { class: 'muted' }, 'القاعدة: مفيش تحميل بضاعة قبل ما مستحق مرحلة الوصول (العربون + عند الوصول) يتحقق من التحصيل المعتمد على النقلة. الاستثناء لمسؤول مالي بسبب مكتوب ومسجّل باسمه. الافتراضي منع، ومفيش أي خصم أو حركة فلوس من البوابة.'),
