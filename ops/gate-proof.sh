@@ -70,10 +70,10 @@ if age_h < -0.2:
     fail('GATE_PROOF_FUTURE age_h=%.2f' % age_h)
 
 # ---- ٣) التوقيع الذاتي (أي تعديل يدوي يبان) ----
-files = d.pop('files', None)
-if files is None:
-    fail('GATE_PROOF_NO_FILES (إثبات بلا قياس ملفات)')
 self_want = str(d.pop('self_sha256', '') or '')
+files = d.get('files')
+if not isinstance(files, list):
+    fail('GATE_PROOF_NO_FILES (إثبات بلا قياس ملفات)')
 if not self_want:
     fail('GATE_PROOF_NO_SELF_HASH')
 canon = json.dumps(d, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
