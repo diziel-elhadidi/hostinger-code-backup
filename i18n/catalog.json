@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91931,
+   "ui": 91943,
    "enum": 1
   },
   "counts": {
-   "total": 17501,
+   "total": 17513,
    "error": 2082,
    "ui": 15302,
    "enum": 117
@@ -87771,6 +87771,54 @@
    "ar": "تعذر فتح تقرير الضريبة (٤٠٤). جرّب تحديث الصفحة، ولو استمرت المشكلة كلّم الدعم.",
    "en": "Could not open the tax report (404). Refresh the page; if the problem persists, contact support.",
    "src": "ui"
+  },
+  "ui.91931": {
+   "ar": "إقرار الحد الائتماني",
+   "en": "Credit limit acknowledgement"
+  },
+  "ui.91932": {
+   "ar": "الحد الائتماني الحالي: ",
+   "en": "Current credit limit: "
+  },
+  "ui.91933": {
+   "ar": " جنيه",
+   "en": " EGP"
+  },
+  "ui.91934": {
+   "ar": "مدة السداد: ",
+   "en": "Payment term: "
+  },
+  "ui.91935": {
+   "ar": " يوم",
+   "en": " days"
+  },
+  "ui.91936": {
+   "ar": "إصدار الإقرار: ",
+   "en": "Acknowledgement version: "
+  },
+  "ui.91937": {
+   "ar": "أقر بأنني اطلعت على الحد الائتماني الممنوح لحسابي ومدة السداد، وأتحمل سداد قيمة أي طلب آجل خلال المدة المتفق عليها من تاريخ التسليم. وأعلم أن تجاوز الحد يوقف الطلبات الآجلة حتى السداد.",
+   "en": "I confirm that I have reviewed the credit limit granted to my account and the payment term, and that I am liable to pay the value of any credit order within the agreed term from the delivery date. I understand that exceeding the limit suspends credit orders until payment."
+  },
+  "ui.91938": {
+   "ar": "أوقّع الإقرار",
+   "en": "Sign the acknowledgement"
+  },
+  "ui.91939": {
+   "ar": "الإقرار ساري — موقّع في ",
+   "en": "Acknowledgement valid — signed on "
+  },
+  "ui.91940": {
+   "ar": " على حد ",
+   "en": " for a limit of "
+  },
+  "ui.91941": {
+   "ar": " جنيه و",
+   "en": " EGP and "
+  },
+  "ui.91942": {
+   "ar": "مفيش حد ائتماني محدد على حسابك — كلّم الشركة تحدد الحد الأول، وبعدها تقدر توقّع الإقرار.",
+   "en": "No credit limit is set on your account — ask the company to set the limit first, then you can sign the acknowledgement."
   }
  }
 }

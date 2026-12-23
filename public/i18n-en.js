@@ -17401,5 +17401,17 @@ window.I18N_EN={
   "qr: النص أطول من 78 بايت":"qr: text is longer than 78 bytes",
   "qr: مساحة غير كافية (bitIdx=":"qr: not enough space (bitIdx=",
   "مفيش شرط ديبوزيت على النقلة دي":"No deposit condition on this trip",
-  "تعذر فتح تقرير الضريبة (٤٠٤). جرّب تحديث الصفحة، ولو استمرت المشكلة كلّم الدعم.":"Could not open the tax report (404). Refresh the page; if the problem persists, contact support."
+  "تعذر فتح تقرير الضريبة (٤٠٤). جرّب تحديث الصفحة، ولو استمرت المشكلة كلّم الدعم.":"Could not open the tax report (404). Refresh the page; if the problem persists, contact support.",
+  "إقرار الحد الائتماني":"Credit limit acknowledgement",
+  "الحد الائتماني الحالي: ":"Current credit limit: ",
+  " جنيه":" EGP",
+  "مدة السداد: ":"Payment term: ",
+  " يوم":" days",
+  "إصدار الإقرار: ":"Acknowledgement version: ",
+  "أقر بأنني اطلعت على الحد الائتماني الممنوح لحسابي ومدة السداد، وأتحمل سداد قيمة أي طلب آجل خلال المدة المتفق عليها من تاريخ التسليم. وأعلم أن تجاوز الحد يوقف الطلبات الآجلة حتى السداد.":"I confirm that I have reviewed the credit limit granted to my account and the payment term, and that I am liable to pay the value of any credit order within the agreed term from the delivery date. I understand that exceeding the limit suspends credit orders until payment.",
+  "أوقّع الإقرار":"Sign the acknowledgement",
+  "الإقرار ساري — موقّع في ":"Acknowledgement valid — signed on ",
+  " على حد ":" for a limit of ",
+  " جنيه و":" EGP and ",
+  "مفيش حد ائتماني محدد على حسابك — كلّم الشركة تحدد الحد الأول، وبعدها تقدر توقّع الإقرار.":"No credit limit is set on your account — ask the company to set the limit first, then you can sign the acknowledgement."
 };

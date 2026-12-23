@@ -10807,6 +10807,7 @@ async function portalRoute() {
     if (k === 'roles') return portalRoles();   // WP-01: الدور النشط والصلاحيات
     if (k === 'me') return portalMe();
     if (k === 'requests' && hm.requests) return portalRequests();
+    if (k === 'credit-ack' && hm.kind === 'client') return await portalCreditAckPage();   // docs-1219
     if (k === 'account') { if (hm.perms.accounts) return await portalAccount(); return portalShell('account', h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('div', { class: 'panel muted' }, 'كشف الحساب غير مفعّل على حسابك. تواصل مع الشخص المفوَّض في مؤسستك.')); }
     if (k === 'contracts' && hm.kind === 'client') return portalContracts();
     if (k === 'plans' && hm.kind === 'client') { for (let w = 0; w < 60 && typeof window.pageTransportPlans !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageTransportPlans === 'function') return window.pageTransportPlans(); }   // UJ-PLAN: شاشة خطط النقل (public/plan.js)
@@ -10835,6 +10836,27 @@ async function portalRoute() {
     if (k === 'deficit') { for (let w = 0; w < 60 && typeof window.pageDeficitPortal !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageDeficitPortal === 'function') return window.pageDeficitPortal(); }
     (hm.kind === 'client' ? portalHomeClient : portalHome)();
   } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') portalShell(k, h('p', { class: 'err' }, e.message)); }
+}
+// ---------- شاشة إقرار الحد الائتماني (docs-1219 — بند المستندات ١٩ ديسمبر ٢٠٢٦) ----------
+async function portalCreditAckPage() {
+  let m;
+  try { m = await api('portal/credit-ack'); }
+  catch (e) { return portalShell('credit-ack', h('h1', { class: 'dz-h1' }, 'إقرار الحد الائتماني'), h('p', { class: 'err' }, tr(e.message))); }
+  const err = h('div', { class: 'err' });
+  const info = h('div', { class: 'panel' },
+    h('div', {}, 'الحد الائتماني الحالي: ' + Number(m.limit_egp || 0) + ' جنيه'),
+    h('div', {}, 'مدة السداد: ' + Number(m.days || 0) + ' يوم'),
+    h('div', {}, 'إصدار الإقرار: ' + '2026-12-19'));
+  const text = h('div', { class: 'panel', style: 'white-space:pre-wrap;line-height:1.9' },
+    'أقر بأنني اطلعت على الحد الائتماني الممنوح لحسابي ومدة السداد، وأتحمل سداد قيمة أي طلب آجل خلال المدة المتفق عليها من تاريخ التسليم. وأعلم أن تجاوز الحد يوقف الطلبات الآجلة حتى السداد.');
+  const btn = h('button', { class: 'dz-btn', onclick: async () => {
+    btn.disabled = true; err.textContent = '';
+    try { await api('portal/credit-ack', { method: 'POST', body: { accept: true } }); await portalCreditAckPage(); }
+    catch (e) { err.textContent = tr(e.message); btn.disabled = false; }
+  } }, 'أوقّع الإقرار');
+  const signed = m.ack ? h('div', { class: 'panel' }, 'الإقرار ساري — موقّع في ' + String(m.ack.signed_at || '').slice(0, 10) + ' على حد ' + Number(m.ack.limit_egp || 0) + ' جنيه و' + Number(m.ack.days || 0) + ' يوم') : null;
+  const need = (!(Number(m.limit_egp) > 0)) ? h('p', { class: 'err' }, 'مفيش حد ائتماني محدد على حسابك — كلّم الشركة تحدد الحد الأول، وبعدها تقدر توقّع الإقرار.') : null;
+  return portalShell('credit-ack', h('h1', { class: 'dz-h1' }, 'إقرار الحد الائتماني'), info, text, need, signed, (need ? null : btn), err);
 }
 // ---------- بوابة المالك: الوكلاء (دعوة وربط، تعيين عربيات، طلب تغيير وكيل، نسبة الوكيل على الرحلات) ----------
 // نفس مسارات تطبيق الموبايل للمالك (appapi.js): portal/agent-links, portal/truck-agents,
