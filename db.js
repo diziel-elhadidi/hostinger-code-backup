@@ -294,10 +294,13 @@ function migrate() {
   const oc = new Set(db.prepare('PRAGMA table_info(operations)').all().map(r => r.name));
   const flag = (k) => !!db.prepare('SELECT 1 FROM settings WHERE k=?').get(k), setFlag = (k) => db.prepare('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)').run(k, '1');
   // أمر-٢٧٣: عمود نوع العميل (فرد/شركة) — الترقية مرة واحدة، والنسخة الاحتياطية بتتعمل قبلها في preUpgradeBackup
-  if (!flag('client_class_done')) {
+  // أمر-٢٨٤: الفحص بقى على وجود العمود نفسه مش على العلم بس.
+  // السبب: قوالب التيست/الدرل القديمة عليها العلم ومن غير العمود، فالترقية كانت بتتخطى
+  // وبوابة أمر-٢٦٧ تقرا «نوع العميل مش مسجّل» على طول. الفحص إيديمبوتنت ورخيص.
+  {
     const pc = db.prepare('PRAGMA table_info(parties)').all().map(r => r.name);
     if (!pc.includes('client_class')) { try { db.exec('ALTER TABLE parties ADD COLUMN client_class TEXT'); } catch (e) { console.error('client_class upgrade: ' + e.message); } }
-    setFlag('client_class_done');
+    if (!flag('client_class_done')) setFlag('client_class_done');
   }
   if ((oc.has('client_price') || oc.has('supplier_price')) && !flag('legacy_accounts_done')) {
     const net = db.prepare("SELECT SUM(l.net) n FROM ledger l WHERE l.operation=? AND l.type=? AND l.merged IS NULL AND l.party=?");
@@ -1198,6 +1201,7 @@ db.prepare = function (sql) {
   }
   return _rawPrep(text);
 };
+module.exports._dropSetCache = _dropSetCache;
 module.exports.routeUnknown = function () { return Array.from(_routeUnknown).sort(); };
 module.exports.routeTables = function (sql) { return _tablesIn(sql); };
 module.exports.localTables = function () { return Array.from(LOCAL_TABLES).sort(); };
