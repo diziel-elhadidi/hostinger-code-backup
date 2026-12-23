@@ -52,6 +52,16 @@ function tripValue(op, offerRow) {
   try { const cc = K.computeAll(); const R = cc.R || cc; const fo = (R.offers || []).find((x) => x.code === (offerRow && offerRow.code)); if (fo) wq = N(fo.wo_quote); } catch (e) {}
   return r2(Math.max(0, v - wq));   // العرض المقبول محسوب أصلاً في open_wo_value — منحسبش قيمته مرتين
 }
+// الإعداد credit_balance_from_receipts: off افتراضي — الرصيد الدائن من الإيصالات قاعدة جديدة،
+// ومش بتشتغل غير لما محمد يوافق عليها (2026-12-23).
+function prepaidOn() {
+  try {
+    const D = require('./db'); const s = D.getSettings() || {};
+    const v = String(s.credit_balance_from_receipts == null ? 'off' : s.credit_balance_from_receipts).trim().toLowerCase();
+    return v === 'on' || v === 'true' || v === '1' || v === 'yes';
+  } catch (e) { return false; }
+}
+
 // إجمالي الدفعات المقدمة المعتمدة (إيصالات بلا نقلة) — قراءة فقط من payment_receipts
 function prepaidOf(clientCode) {
   try {
@@ -81,7 +91,7 @@ function evaluate(clientCode, value, opts) {
   // إلا اللي مغطّى برصيد دائن فعلي (دفعة مقدمة معتمدة) — الفلوس اللي دفعها العميل مش ائتمان.
   // الدفعة المقدمة: إيصالات دفع معتمدة **غير مرتبطة بنقلة** = فلوس عندنا للعميل.
   // الإيصال المرتبط بنقلة بيقلّل مستحق النقلة نفسها (مش رصيد دائن)، فمفيش ازدواج.
-  const credit = r2(Math.max(0, prepaidOf(clientCode)));
+  const credit = r2(Math.max(0, prepaidOn() ? prepaidOf(clientCode) : 0));
   const over = limit > 0 ? after > limit : (order - credit) > 0.009;
   if (limit <= 0 && !over) return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over, terms, credit, msg: 'العميل ' + (p.name || clientCode) + ' دافع مقدّم ' + credit.toLocaleString('en-US') + ' — الطلب مغطّى بالرصيد الدائن.', status: p.credit_status || null };
   const msg = limit > 0
@@ -92,4 +102,4 @@ function evaluate(clientCode, value, opts) {
 
 // وضع البوابة: block (افتراضي) يوقف العملية، warn يسجل تنبيهًا فقط ويترك العملية تمر، off يقفلها
 function mode() { const m = String(process.env.CREDIT_GATE_MODE || 'block').trim().toLowerCase(); return (m === 'warn' || m === 'off') ? m : 'block'; }
-module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass };
+module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass, prepaidOf, prepaidOn };
