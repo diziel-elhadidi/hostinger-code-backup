@@ -17,7 +17,11 @@ const SEO = fs.readFileSync(path.join(ROOT, 'seo.js'), 'utf8');
 const APP = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const GROWTH = fs.readFileSync(path.join(ROOT, 'growth.js'), 'utf8');
 
-const titleLine = (SEO.match(/raw\.replace\(\/<title>[^\n]*/) || [''])[0];
+// 2026-12-23: الاستخراج القديم كان بيدوّر على سطر يبدأ بـ`raw.replace(/<title>` — وده شكل
+// الكود قبل 74ceb19 (UJ-SEO-10) اللي خلى السطر يبدأ بـ`raw.replace(/<link rel="canonical"`
+// وبعدها `.replace(/<title>`. يعني التيست كان بيقيس شكل كود قديم مش العنوان نفسه.
+// بنستخرج سطر العنوان الحقيقي، وكل الفحوصات اللي بعده زي ما هي.
+const titleLine = (SEO.split('\n').find((l) => l.indexOf('<title>') >= 0 && l.indexOf('نقل بري') >= 0) || '');
 const footerLine = (APP.match(/lx-fabout[^\n]*/) || [''])[0];
 const growthLine = (GROWTH.split('\n').find((l) => l.indexOf('بسعر') >= 0) || '');
 
