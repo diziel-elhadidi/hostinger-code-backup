@@ -101,7 +101,7 @@ if tree:
     dirty = [l for l in sh(['git', 'status', '--porcelain']).splitlines() if l.strip()]
     if dirty:
         fail('GATE_PROOF_TREE_DIRTY n=%d first=%s' % (len(dirty), dirty[0][:80]))
-    for key, rel in (('known_fails_sha256', d.get('known_fails_path')), ('timeout_class_sha256', d.get('timeout_class_path'))):
+    for key, rel in (('known_fails_sha256', d.get('known_fails_path')), ('timeout_class_sha256', d.get('timeout_class_path')), ('env_unmeasurable_sha256', d.get('env_unmeasurable_path'))):
         if not rel:
             fail('GATE_PROOF_NO_PATH ' + key)
         fp = os.path.join(tree, rel)
@@ -112,10 +112,15 @@ if tree:
             fail('GATE_PROOF_LIST_CHANGED %s proof=%s tree=%s' % (rel, str(d.get(key, ''))[:16], h[:16]))
 
 # ---- ٦) مفيش فئة غير مقاسة ولا فشل في القياس ----
-bad = [f for f in files if f.get('status') in ('UNMEASURED', 'FAIL', 'FAIL_TIMEOUT_UNLISTED', 'MISSING')]
+bad = [f for f in files if f.get('status') in ('UNMEASURED', 'FAIL', 'FAIL_TIMEOUT_UNLISTED', 'MISSING', 'FAIL_ENVU_NO_EVIDENCE')]
 if bad:
     fail('GATE_PROOF_HAS_BAD n=%d first=%s(%s)' % (len(bad), bad[0].get('file'), bad[0].get('status')))
 
+envu = [f for f in files if f.get('status') == 'ENV_UNMEASURABLE']
+if envu:
+    print('GATE_PROOF_ENV_CONSTRAINT n=%d (مش مقاس — قيد بيئة، بالدليل في الإثبات)' % len(envu))
+    for f in envu:
+        print('  - %s :: %s' % (f.get('file'), f.get('note', '')))
 print('GATE_PROOF_OK sha=%s age_h=%.2f files=%d self=%s' % (want[:12], age_h, len(files), self_want[:12]))
 sys.exit(0)
 PYEOF
