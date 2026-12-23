@@ -37,7 +37,12 @@ function installModeOf() {
     if (!_imWarned) { _imWarned = true; try { console.warn('[journal] installmode.js مش متحمّل (' + ((e && e.message) || '') + ') — وضع قيود التقسيط بيتقرا من settings. لازم فرعي installmode وقيود التقسيط يتدمجوا في نفس النشر.'); } catch (e2) { /* لا */ } }
   }
   let v = ''; try { v = String((D.getSettings() || {}).install_ledger_mode || ''); } catch (e) { v = ''; }
-  return INSTALL_MODES.includes(v) ? v : INSTALL_DEFAULT;
+  // SETTINGS-INVALID-MODE-SILENT-FALLBACK: وضع أقساط مش معروف كان بيرجع للافتراضي بصمت
+  // = جدول سداد مختلف عن اللي حد قصده، بلا أي أثر. الافتراضي بيفضل، بس بيتسجل.
+  if (INSTALL_MODES.includes(v)) { try { require('./setaudit').noteSet('install_ledger_mode'); } catch (e) { } return v; }
+  if (v) { try { require('./db').audit('system', 'setting_invalid', 'settings', 'install_ledger_mode', { stored: v.slice(0, 60), used: INSTALL_DEFAULT, allowed: INSTALL_MODES }); } catch (e) { } }
+  try { require('./setaudit').noteFallback('install_ledger_mode', INSTALL_DEFAULT); } catch (e) { }
+  return INSTALL_DEFAULT;
 }
 
 function installmentEntries(plans, mode, opts) {
