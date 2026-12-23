@@ -40,7 +40,7 @@ const POST_APP = [
   ['liccalc.js', '<script src="/liccalc.js?v=1"></script>'],
   ['deficitview.js', '<script src="/deficitview.js?v=093ea27ab3"></script>'],
 ];
-const END = [['prayer.js', '<script src="/prayer.js?pv=4" defer></script>']];
+const END = [['prayer.js', '<script src="/prayer.js?v=4" defer></script>']];
 const ALL = HEAD.concat(PRE_APP, POST_APP, END);
 
 const present = (s, name) => new RegExp('(?:src|href)="[^"]*/' + name.replace(/\./g, '\\.') + '(?:\\?[^"]*)?"').test(s);
