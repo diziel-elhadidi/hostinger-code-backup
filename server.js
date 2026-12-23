@@ -4466,7 +4466,7 @@ function serveStatic(req, res, url) {
   // والـnoindex مقصود لحد مراجعة المحامي المصري للنص (إصدار ٢).
   // FND-04 (2026-12-22): صفحة الشروط كانت بتتبعت خام، فـ__ADDR__ كان بيظهر حرفيًا في الفوتر.
   const addrFill = (htm) => { try { const _s = D.getSettings() || {}; return require('./legaladdr').fill(htm, _s.company_address, _s.company_phone); } catch (e) { return htm; } };
-  const LEGAL_DIR = path.join(__dirname, 'templates', 'legal');   // PROD-STATIC-LEGAL-BYPASS (2026-12-22): قوالب القانون بره الجذر الاستاتيكي   // UJ-LEGAL-ADDR-01: الاستبدال في legaladdr.js — كل مسار قانوني بيعدّي منه
+  // LEGAL-DIR-CRASH (2026-12-23): التعريف اتنقل لمستوى الموديول قبل servePreview — كان جوّه الهاندلر فكان بيكسرها.   // PROD-STATIC-LEGAL-BYPASS (2026-12-22): قوالب القانون بره الجذر الاستاتيكي   // UJ-LEGAL-ADDR-01: الاستبدال في legaladdr.js — كل مسار قانوني بيعدّي منه
   if (req.method === 'GET' && (pth === '/terms' || pth === '/terms/')) {
     const ft = path.join(LEGAL_DIR, 'terms.html');   // PROD-STATIC-LEGAL-BYPASS
     if (fs.existsSync(ft)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' })); return res.end(addrFill(fs.readFileSync(ft, 'utf8'))); }
@@ -4661,6 +4661,10 @@ function syncLeadOffers(code, stage, u, reason) {
 // تحويل عميل محتمل لعميل (UJ-AQC-4): الكود نفسه اتنقل لـleadconvert.js عشان يبقى قابل للاختبار — السلوك زي ما هو
 const leadToClient = require('./leadconvert').toClient;
 const MCP = require('./mcp');   // ربط Claude (MCP + OAuth): قراءة فقط، بنفس صلاحيات المستخدم
+// LEGAL-DIR-CRASH (2026-12-23): كان معرّفًا جوّه دالة الهاندلر، وservePreview معرّفة على مستوى الموديول
+// وبتستخدمه في سطر root ⇒ ReferenceError: LEGAL_DIR is not defined ⇒ procsafe بيخرج بـprocess.exit(1)
+// ⇒ lsnode بيعيد تشغيل العملية. أي زائر يعرف /site-preview/privacy/ كان بيوقّع السيرفر.
+const LEGAL_DIR = path.join(__dirname, 'templates', 'legal');   // PROD-STATIC-LEGAL-BYPASS (2026-12-22)
 function servePreview(req, res, url, dir) {
   const fs = require('fs'), path = require('path');
   const base = path.join(__dirname, 'public', dir || 'site-preview');
