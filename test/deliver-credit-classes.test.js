@@ -46,5 +46,9 @@ ok(nc && nc.ok === false, 'فئة فاضية + credit30 => مقفول (الفا�
 ok(nc && nc.why === 'BALANCE_OPEN', 'فئة فاضية: البوابة قاست التحصيل', nc && nc.why);
 
 console.log('');
+// 2026-12-23: كان بيسيب سيرفر الهارنس مفتوح فالعملية تعلّق بعد آخر ✓ (rc=124 على تايم أوت ١٥ و٦٠).
+// نفس اللي بيعمله H.done() — نقفل المقبض الأول ونسجّل لو القفل نفسه فشل، بعدها كود الخروج من نتيجة الفحوص.
+try { H.server.close(); } catch (e) { console.log('WARN close: ' + (e && e.message)); }
 if (fails) { console.log('FAILED — ' + fails + ' فحص'); process.exit(1); }
 console.log('OK deliver-credit-classes — كل الفحوص خضراء');
+process.exit(0);

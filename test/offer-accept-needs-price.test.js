@@ -40,6 +40,9 @@ const mkctx = (body, user) => ({
   ok(st2 && st2.status === 'تم الاتفاق', '(٢) الحالة بقت تم الاتفاق', st2 && st2.status);
 
   console.log('');
+  // 2026-12-23: نفس عيب deliver-credit-classes — المقبض بيفضل مفتوح فالعملية تعلّق بعد آخر ✓.
+  try { H.server.close(); } catch (e) { console.log('WARN close: ' + (e && e.message)); }
   if (fails) { console.log('FAILED — ' + fails + ' فحص'); process.exit(1); }
   console.log('OK offer-accept-needs-price — كل الفحوص خضراء');
+  process.exit(0);
 })();

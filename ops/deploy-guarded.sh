@@ -32,34 +32,46 @@ fi
 if [ "$(git rev-parse HEAD)" != "$(git rev-parse "$RELREF")" ]; then
   echo "DEPLOY_REFUSED_SOURCE HEAD=$(git rev-parse --short HEAD) != $RELREF=$(git rev-parse --short "$RELREF")"; echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_NOT_$RELREF | base=$BASE" >> "$LOG"; exit 1
 fi
-# 2026-12-23 (أمر main): GATE_PASSED مابقاش مفتاحًا. أقصى ما بيعمله إنه يمنع إعادة تشغيل البوابة
-# لو فيه إثبات صالح لنفس الـsha. النشر محتاج إثبات مكتوب من البوابة نفسها (ops/gate-proof.sh).
-# قبل كده أي حد يصدّر GATE_PASSED=1 كان بيفتح البوابة من غير أي فحص — وآخر نشرتين عدّوا كده.
-GATE_SCRIPT="$(cd "$(dirname "$0")/.." && pwd)/scripts/predeploy-gate.sh"
+# 2026-12-23 (أمر main): GATE_PASSED **اتشال من الكود**. مفيش متغيّر بيئة بيفتح النشر.
+# لو حد صدّره، دي محاولة فتح بالمتغيّر — البوابة ترفض وتقول اسمه صريح.
+if [ -n "${GATE_PASSED:-}" ]; then
+  echo "DEPLOY_REFUSED_ENV_GATE_PASSED: GATE_PASSED اتشال من البوابة — مفيش متغيّر بيفتح نشر. القيمة اللي وصلت: ${GATE_PASSED}"
+  echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_ENV_GATE_PASSED | base=$BASE" >> "$LOG"
+  exit 1
+fi
+TREE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+GATE_SCRIPT="$TREE_ROOT/scripts/predeploy-gate.sh"
 PROOF_SCRIPT="$(cd "$(dirname "$0")" && pwd)/gate-proof.sh"
-if [ "${GATE_PASSED:-0}" != "1" ]; then
-  if [ -x "$GATE_SCRIPT" ] || [ -f "$GATE_SCRIPT" ]; then
-    GATE_OUT=$(bash "$GATE_SCRIPT" 2>&1); GATE_RC=$?
-    if [ "$GATE_RC" -ne 0 ]; then
-      echo "DEPLOY_REFUSED_GATE_FAIL rc=$GATE_RC"
-      echo "$GATE_OUT" | tail -20
-      echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_GATE_FAIL | base=$BASE" >> "$LOG"
-      exit 1
-    fi
-    echo "GATE_RAN rc=0" >> "$SPAWNLOG"
-  else
-    echo "DEPLOY_REFUSED_NO_GATE (مفيش scripts/predeploy-gate.sh)"
-    echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_NO_GATE | base=$BASE" >> "$LOG"
+# البوابة بتتشغّل دايمًا — مفيش طريق بيعديها.
+if [ -x "$GATE_SCRIPT" ] || [ -f "$GATE_SCRIPT" ]; then
+  GATE_OUT=$(bash "$GATE_SCRIPT" 2>&1); GATE_RC=$?
+  if [ "$GATE_RC" -ne 0 ]; then
+    echo "DEPLOY_REFUSED_GATE_FAIL rc=$GATE_RC"
+    echo "$GATE_OUT" | tail -20
+    echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_GATE_FAIL | base=$BASE" >> "$LOG"
     exit 1
   fi
+  echo "GATE_RAN rc=0" >> "$SPAWNLOG"
+else
+  echo "DEPLOY_REFUSED_NO_GATE (مفيش scripts/predeploy-gate.sh)"
+  echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_NO_GATE | base=$BASE" >> "$LOG"
+  exit 1
 fi
-# إثبات إلزامي في الحالتين — GATE_PASSED لوحده مابيفتحش البوابة
-if ! PROOF_OUT=$(bash "$PROOF_SCRIPT" verify "$(git rev-parse HEAD)" 2>&1); then
+# الإثبات بيتولّد من الران نفسه (ops/test-gate.sh). التحقق: sha بالحرف + قايمتين بنفس الـsha256 +
+# شجرة نضيفة + مفيش فئة غير مقاسة + التوقيع الذاتي (أي تعديل يدوي في الإثبات يبان).
+if ! PROOF_OUT=$(bash "$PROOF_SCRIPT" verify "$(git rev-parse HEAD)" 6 "$TREE_ROOT" 2>&1); then
   echo "DEPLOY_REFUSED_NO_PROOF $PROOF_OUT"
   echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_NO_PROOF | base=$BASE" >> "$LOG"
   exit 1
 fi
 echo "$PROOF_OUT" >> "$SPAWNLOG"
+# شجرة فيها تعديل غير محفوظ = اللي بيتقاس مش اللي هينشر. مفيش نشر.
+DIRTY_NOW=$(git status --porcelain 2>/dev/null)
+if [ -n "$DIRTY_NOW" ]; then
+  echo "DEPLOY_REFUSED_DIRTY_TREE $(printf '%s' "$DIRTY_NOW" | head -3 | tr '\n' ' ')"
+  echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_DIRTY_TREE | base=$BASE" >> "$LOG"
+  exit 1
+fi
 TARGET=$(git rev-parse --short HEAD)
 # 2026-12-20 (main): DEPLOY_OK لوحده مش دليل. لو آخر سطر مسجّل لنفس الكوميت ROLLED_BACK، النشرة مرفوضة
 # حتى لو health=200 — ده اللي خلّى ce8a311 يتقال عليها منشورة وهي مرجوعة.

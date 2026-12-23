@@ -1,16 +1,20 @@
 #!/bin/bash
 # ops/gate-proof.sh — إثبات بوابة النشر (٢٣ ديسمبر ٢٠٢٦، أمر main)
 #
-# المشكلة: ops/deploy-guarded.sh كان بيسأل على متغيّر بيئة (GATE_PASSED=1) قبل ما ينشر.
-# أي حد يصدّر المتغيّر بيفتح البوابة — يعني البوابة كانت لافتة مش بوابة، وآخر نشرتين
-# (أمر-١٩٠ وأمر-١٩٧) عدّوا كده من غير تشغيل run-all.
+# المشكلة الأصلية: ops/deploy-guarded.sh كان بيسأل على متغيّر بيئة (GATE_PASSED=1) قبل ما ينشر.
+# أي حد يصدّر المتغيّر بيفتح البوابة — يعني البوابة كانت لافتة مش بوابة.
 #
-# الحل: البوابة نفسها بتكتب إثبات فيه الـsha اللي اتفحص ونتيجة الران؛ والغلاف بيرفض
-# من غير إثبات مطابق لنفس الـsha. GATE_PASSED أقصى ما بيعمله إنه يمنع إعادة تشغيل
-# البوابة لو الإثبات موجود — مش بيفتح حاجة.
+# المبدأ: الإثبات بيتولّد من **الران نفسه** (ops/test-gate.sh) مش يتكتب بالإيد، ومحتواه:
+#   sha · head · porcelain قبل/بعد · sha256 للقايمتين · لكل ملف rc/الوقت/✓/✗ · وقت الران ·
+#   وsha256 للملف كله في آخره (self_sha256). أي تعديل يدوي في الإثبات يبقى مكشوف.
 #
-#   gate-proof.sh write <sha> <pass|fail> [detail-json]
-#   gate-proof.sh verify <sha> [max_age_hours]
+#   gate-proof.sh write  <sha> <pass|fail> [detail-json]      # كتابة بسيطة (قديمة)
+#   gate-proof.sh verify <sha> [max_age_hours] [tree]         # التحقق الكامل
+#
+# verify بيفشل (exit 1) لو:
+#   - مفيش إثبات، أو sha مختلف، أو result != pass، أو الإثبات أقدم من max_age_hours
+#   - self_sha256 مش مطابق (تعديل يدوي)
+#   - ولو اتحدد tree: HEAD != sha · porcelain مش فاضي · sha256 القايمتين مختلف عن اللي في الشجرة
 set -uo pipefail
 PROOF="${GATE_PROOF_FILE:-/home/u203575446/private-backups-diziel/.gate-pass.json}"
 CMD="${1:-}"; shift || true
@@ -29,29 +33,85 @@ case "$CMD" in
     exit 0
     ;;
   verify)
-    WANT="${1:-}"; MAXH="${2:-6}"
-    if [ -z "$WANT" ]; then echo "usage: gate-proof.sh verify <sha> [max_age_hours]"; exit 2; fi
-    if [ ! -f "$PROOF" ]; then echo "GATE_PROOF_MISSING $PROOF"; exit 1; fi
-    if [ -z "$PY" ]; then echo "GATE_PROOF_NO_PYTHON"; exit 1; fi
-    "$PY" - "$PROOF" "$WANT" "$MAXH" <<'PYEOF'
-import json, sys, datetime
-p, want, maxh = sys.argv[1], sys.argv[2], float(sys.argv[3])
+    WANT="${1:-}"; MAXH="${2:-6}"; TREE="${3:-}"
+    if [ -z "$WANT" ]; then echo "usage: gate-proof.sh verify <sha> [max_age_hours] [tree]"; exit 2; fi
+    [ -z "$PY" ] && { echo "GATE_PROOF_NO_PYTHON"; exit 1; }
+    "$PY" - "$PROOF" "$WANT" "$MAXH" "$TREE" <<'PYEOF'
+import hashlib, json, os, subprocess, sys, datetime
+p, want, maxh, tree = sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4]
+
+def fail(msg):
+    print(msg); sys.exit(1)
+
+if not os.path.isfile(p):
+    fail('GATE_PROOF_MISSING ' + p)
 try:
     d = json.load(open(p, encoding='utf-8'))
 except Exception as e:
-    print('GATE_PROOF_UNREADABLE ' + str(e)); sys.exit(1)
-if str(d.get('sha', '')) != want:
-    print('GATE_PROOF_SHA_MISMATCH proof=%s want=%s' % (d.get('sha'), want)); sys.exit(1)
+    fail('GATE_PROOF_UNREADABLE ' + str(e))
+
+# ---- ١) النتيجة والـsha ----
 if str(d.get('result', '')) != 'pass':
-    print('GATE_PROOF_NOT_PASS result=%s' % d.get('result')); sys.exit(1)
+    fail('GATE_PROOF_NOT_PASS result=%s' % d.get('result'))
+if str(d.get('sha', '')) != want:
+    fail('GATE_PROOF_SHA_MISMATCH proof=%s want=%s' % (d.get('sha'), want))
+if str(d.get('head', '')) != want:
+    fail('GATE_PROOF_HEAD_MISMATCH proof_head=%s want=%s' % (d.get('head'), want))
+
+# ---- ٢) العمر ----
 try:
-    at = datetime.datetime.strptime(str(d['at']), '%Y-%m-%dT%H:%M:%SZ')
+    at = datetime.datetime.strptime(str(d.get('finished_at') or d.get('at')), '%Y-%m-%dT%H:%M:%SZ')
 except Exception as e:
-    print('GATE_PROOF_BAD_TIME ' + str(e)); sys.exit(1)
-age = (datetime.datetime.utcnow() - at).total_seconds() / 3600.0
-if age > maxh:
-    print('GATE_PROOF_STALE age_h=%.1f max=%.1f' % (age, maxh)); sys.exit(1)
-print('GATE_PROOF_OK sha=%s age_h=%.2f' % (want, age)); sys.exit(0)
+    fail('GATE_PROOF_BAD_TIME ' + str(e))
+age_h = (datetime.datetime.utcnow() - at).total_seconds() / 3600.0
+if age_h > maxh:
+    fail('GATE_PROOF_STALE age_h=%.2f max=%.2f' % (age_h, maxh))
+if age_h < -0.2:
+    fail('GATE_PROOF_FUTURE age_h=%.2f' % age_h)
+
+# ---- ٣) التوقيع الذاتي (أي تعديل يدوي يبان) ----
+files = d.pop('files', None)
+if files is None:
+    fail('GATE_PROOF_NO_FILES (إثبات بلا قياس ملفات)')
+self_want = str(d.pop('self_sha256', '') or '')
+if not self_want:
+    fail('GATE_PROOF_NO_SELF_HASH')
+canon = json.dumps(d, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+self_have = hashlib.sha256(canon).hexdigest()
+if self_have != self_want:
+    fail('GATE_PROOF_TAMPERED self=%s have=%s' % (self_want[:16], self_have[:16]))
+
+# ---- ٤) الران كان على شجرة نضيفة ----
+if int(d.get('porcelain_before', -1)) != 0 or int(d.get('porcelain_after', -1)) != 0:
+    fail('GATE_PROOF_DIRTY_RUN before=%s after=%s' % (d.get('porcelain_before'), d.get('porcelain_after')))
+
+# ---- ٥) الشجرة اللي هتنشر: نفس الـsha، نضيفة، والقايمتين زي ما اتقاسوا ----
+if tree:
+    def sh(cmd):
+        return subprocess.run(cmd, cwd=tree, capture_output=True, text=True).stdout.strip()
+    head = sh(['git', 'rev-parse', 'HEAD'])
+    if head != want:
+        fail('GATE_PROOF_TREE_SHA_MISMATCH tree_head=%s want=%s' % (head[:12], want[:12]))
+    dirty = [l for l in sh(['git', 'status', '--porcelain']).splitlines() if l.strip()]
+    if dirty:
+        fail('GATE_PROOF_TREE_DIRTY n=%d first=%s' % (len(dirty), dirty[0][:80]))
+    for key, rel in (('known_fails_sha256', d.get('known_fails_path')), ('timeout_class_sha256', d.get('timeout_class_path'))):
+        if not rel:
+            fail('GATE_PROOF_NO_PATH ' + key)
+        fp = os.path.join(tree, rel)
+        if not os.path.isfile(fp):
+            fail('GATE_PROOF_LIST_MISSING ' + fp)
+        h = hashlib.sha256(open(fp, 'rb').read()).hexdigest()
+        if h != str(d.get(key, '')):
+            fail('GATE_PROOF_LIST_CHANGED %s proof=%s tree=%s' % (rel, str(d.get(key, ''))[:16], h[:16]))
+
+# ---- ٦) مفيش فئة غير مقاسة ولا فشل في القياس ----
+bad = [f for f in files if f.get('status') in ('UNMEASURED', 'FAIL', 'FAIL_TIMEOUT_UNLISTED', 'MISSING')]
+if bad:
+    fail('GATE_PROOF_HAS_BAD n=%d first=%s(%s)' % (len(bad), bad[0].get('file'), bad[0].get('status')))
+
+print('GATE_PROOF_OK sha=%s age_h=%.2f files=%d self=%s' % (want[:12], age_h, len(files), self_want[:12]))
+sys.exit(0)
 PYEOF
     exit $?
     ;;

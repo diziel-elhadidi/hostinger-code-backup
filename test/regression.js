@@ -11,6 +11,7 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const { spawnSync } = require('node:child_process');
+const httpMod = require('node:http');
 
 const ROOT = path.resolve(__dirname, '..');
 const T = { pass: 0, fail: [], notes: [] };
@@ -52,10 +53,36 @@ function screens() {
 }
 
 // ---------- ٣+٤) السيرفر ----------
+// 2026-12-23 (أمر main): السيرفر هنا على 127.0.0.1 وfetch كان بيعلّق للأبد — البوكس اللي بيتشغل
+// عليه التيست (Hostinger/cagefs) مافيهوش loopback: listen بينجح بس fetch بيفشل (FETCH_ERR).
+// الحل: نفس السيرفر على unix socket، والنداءات بـhttp.request({socketPath}). شغال في CI كمان.
+const SOCK = path.join(ROOT, '.testdata-regression', 'srv.sock');
+function reqRaw(method, p, cookie, bodyObj) {
+  return new Promise((resolve, reject) => {
+    const headers = {};
+    if (cookie) headers.cookie = cookie;
+    let payload = null;
+    if (bodyObj !== undefined) {
+      payload = Buffer.from(JSON.stringify(bodyObj));
+      headers['content-type'] = 'application/json';
+      headers['x-requested-with'] = 'app';
+      headers['content-length'] = String(payload.length);
+    }
+    const rq = httpMod.request({ socketPath: SOCK, path: p, method, headers }, (res) => {
+      let b = ''; res.setEncoding('utf8');
+      res.on('data', (d) => { b += d; });
+      res.on('end', () => resolve({ status: res.statusCode, body: b, setCookie: res.headers['set-cookie'] || [],
+        ok: res.statusCode >= 200 && res.statusCode < 300, text: async () => b }));
+    });
+    rq.on('error', reject);
+    rq.setTimeout(20000, () => rq.destroy(new Error('REQ_TIMEOUT ' + p)));
+    if (payload) rq.write(payload);
+    rq.end();
+  });
+}
 async function http(base, p, cookie) {
-  const r = await fetch(base + p, { headers: cookie ? { cookie } : {} });
-  let body = ''; try { body = await r.text(); } catch (e) {}
-  return { status: r.status, body };
+  const r = await reqRaw('GET', p, cookie);
+  return { status: r.status, body: r.body };
 }
 
 async function live() {
@@ -85,13 +112,14 @@ async function live() {
   const mkUser = (name, role) => { const h = D.hashPw('pw-' + name); try { D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change,email,email_verified) VALUES(?,?,?,?,?,1,0,?,1)').run(name, name, role, h.salt, h.hash, name + '@x.test'); } catch (e) { T.notes.push('user ' + name + ': ' + e.message); } };
   mkUser('priv1', 'privacy_officer'); mkUser('admin', 'admin'); mkUser('exec', 'executive'); mkUser('sales1', 'sales'); mkUser('ops1', 'operations'); mkUser('acc1', 'accountant'); mkUser('portal1', 'portal'); mkUser('drv1', 'driver');
   const { server } = require('../server');
-  server.listen(process.env.PORT);
+  try { fs.rmSync(SOCK, { force: true }); } catch (e) { }
+  server.listen(SOCK);
   await new Promise((r) => setTimeout(r, 2500));
-  const base = 'http://127.0.0.1:' + process.env.PORT;
+  // النداءات بتمر على reqRaw عبر الـunix socket — مفيش base HTTP هنا.
   const jar = {};
   for (const who of ['admin', 'exec', 'sales1', 'ops1', 'acc1', 'portal1', 'drv1', 'priv1']) {
-    const r = await fetch(base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'app' }, body: JSON.stringify({ username: who, password: 'pw-' + who }) });
-    const sc = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
+    const r = await reqRaw('POST', '/api/login', null, { username: who, password: 'pw-' + who });
+    const sc = r.setCookie || [];
     jar[who] = (sc || []).map((c) => c.split(';')[0]).join('; ');
     // 2026-12-19: جسم الرد في التشخيص — 401/403 من غير الرسالة مش بيقولوا حاجة
     let _lb = ''; if (!r.ok) { try { _lb = (await r.text()).slice(0, 200); } catch (e) { _lb = '(body unreadable)'; } }
