@@ -2128,3 +2128,35 @@ SELECT currency_code, is_test,
   CASE WHEN SUM(CASE WHEN is_live=1 AND net_egp IS NULL THEN 1 ELSE 0 END) > 0 THEN 'ناقص' ELSE 'مكتمل' END AS fx_status,
   CASE WHEN SUM(CASE WHEN is_live=1 AND net_egp IS NULL THEN 1 ELSE 0 END) > 0 THEN 0 ELSE 1 END AS included_in_unified
 FROM x GROUP BY currency_code, is_test;
+
+-- 2026-12-23: load_posts كانت بتتعمل في loadboard.js وقت التحميل بس. أي حاجة بتلمس
+-- الجدول قبل الموديول (تيست، استيراد، بيئة جديدة) كانت بتقع بـ«no such table: load_posts».
+-- المخطط بقى فيه الجدول بنفس التعريف بالحرف (IF NOT EXISTS — مفيش أثر على قاعدة موجودة).
+CREATE TABLE IF NOT EXISTS load_posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  from_place TEXT NOT NULL,
+  to_place TEXT NOT NULL,
+  cargo TEXT,
+  tons REAL,
+  price REAL,
+  currency TEXT,
+  ready_at TEXT,
+  deadline_at TEXT,
+  truck_type TEXT,
+  body_type TEXT,
+  client TEXT,
+  trucks_needed INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'منشور',
+  notes TEXT,
+  published_by TEXT,
+  published_at TEXT,
+  closed_at TEXT,
+  closed_by TEXT,
+  close_reason TEXT,
+  claims_count INTEGER NOT NULL DEFAULT 0,
+  is_test INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT,
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS load_posts_status ON load_posts(status);
