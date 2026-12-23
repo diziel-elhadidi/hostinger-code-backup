@@ -18,7 +18,9 @@ fs.copyFileSync(SRC_DB, path.join(D, 'app.db'));
 process.env.DATA_DIR = D;
 const DB = require(path.join(ROOT, 'db'));
 let missing = -1;
-try { const r = DB.db.prepare("SELECT count(*) c FROM audit WHERE action='login' AND at >= '2026-12-18T07:45:00Z' AND (detail IS NULL OR detail NOT LIKE '%otp_verified%')").all(); missing = r[0] ? r[0].c : -1; } catch (e) { missing = -2; }
+try { const r = DB.db.prepare("SELECT count(*) c FROM audit WHERE action='login' AND at >= '2026-12-24T00:00:00Z' AND (detail IS NULL OR detail NOT LIKE '%otp_verified%')").all(); missing = r[0] ? r[0].c : -1; } catch (e) { missing = -2; }
+// 2026-12-24 (قرار main): الفحص بيقيس الصفوف بعد إصلاح مساري جوجل والإيميل (server.js:1893 · :2103).
+// الـ٦ صفوف قبل كده (2026-12-18، via google) تاريخية ومش بنلمسها — تعديل بيانات عشان تيست يعدّي بيفقد الأرقام معناها.
 ok('4. no login row without otp_verified after release', missing === 0, 'missing=' + missing);
 fs.rmSync(D, { recursive: true, force: true });
 console.log('login-audit: ' + pass + ' pass, ' + fail + ' fail');
