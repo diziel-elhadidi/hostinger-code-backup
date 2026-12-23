@@ -222,7 +222,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'profile-docs' && method === 'GET') return send(res, 200, { docs: drvDocs(d.code).map(r => Object.assign(r, { state: expState(r.expiry, alertDays()) })), kinds: DOC_KINDS, optional_kinds: OPT_DOCS, items: optItems(d.code) }), true;
     if (p[1] === 'profile-docs' && method === 'POST') {   // رفع/استبدال مستند لسجل السائق (مسار منفصل عن مستندات الرحلات) (نفس جدول مرفقات السائق، والقديم يبقى سجلًا)
       if (TR.tooMany('drvdocs|' + u.id, 12)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
-      const b = await readBody(req, 12e6);
+      const b = await readBody(req, require('./uploadlimits').BODY_MAX);   // UI-152: نفس حد الواجهة (٢٠ ميجا للملف)
       const kind = DOC_KINDS.includes(b.kind) ? b.kind : null; if (!kind) { const e = bad('اختار نوع المستند من القائمة. المسموح: ' + DOC_KINDS.join(' / ')); e.code = 'KIND_NOT_ALLOWED'; e.en = 'Choose a document type from the list. Allowed: Driving licence / ID or commercial register / Insurance / Photo / Drug test certificate / Criminal record / Entry permit / Visa.'; throw e; }
       const expiry = okDate(b.expiry); if (expiry === null) throw bad('تاريخ الانتهاء يجب أن يكون بالشكل ٢٠٢٧-٠٣-٣١');
       const SRC = require('./imgsrc'); const _sm = SRC.meta(b);
@@ -244,7 +244,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/load-photo', _ik);
       if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = صورة تحميل واحدة   // 2026-12-13 (محمد): رفع صورة التحميل — شرط مرحلة «تم التحميل»
       if (TR.tooMany('drvload|' + u.id, 10)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
-      const b = await readBody(req, 12e6); const o = ops.find(x2 => x2.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
+      const b = await readBody(req, require('./uploadlimits').BODY_MAX); const o = ops.find(x2 => x2.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
       if (!['جاري التنفيذ', 'تم التحميل'].includes(String(o.status || ''))) throw bad('صورة التحميل بتترفع قبل تأكيد التحميل بس');
       const n = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(o.code).c;
       if (n >= 6) throw bad('تم رفع الحد الأقصى من صور التحميل لهذه الرحلة');
@@ -256,7 +256,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/pod', _ik);
       if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = مرفق واحد فقط، لا صورة مكررة
       if (TR.tooMany('drvpod|' + u.id, 10)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
-      const b = await readBody(req, 12e6); const o = ops.find(x2 => x2.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
+      const b = await readBody(req, require('./uploadlimits').BODY_MAX); const o = ops.find(x2 => x2.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
       if (!podOk(o)) throw bad(o._settled ? 'حساب الرحلة اتقفل ومش محتاج مستندات تانية' : 'ارفع إثبات التسليم بعد تأكيد التسليم');
       if (o._pod >= 6) throw bad('تم رفع الحد الأقصى من الصور لهذه الرحلة');
       const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.pdf']);
