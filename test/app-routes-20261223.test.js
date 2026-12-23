@@ -10,8 +10,15 @@
 //   مفيش بورت TCP: بنضرب السيرفر في نفس العملية بـserver.emit('request').
 // ============================================================================
 const path = require('path'), fs = require('fs'), os = require('os'), { EventEmitter } = require('events');
-const DIR = fs.mkdtempSync(path.join(os.homedir(), 'ar2-test-'));
-process.env.DATA_DIR = DIR;
+// مجلد بيانات مؤقت بنفس قاعدة test/_drill.js و test/agent-roster.test.js: اسم يبدأ
+// dz-test- + ملف .drill جواه، عشان envguard يقبله كدريل. لو run-all حاطط DATA_DIR
+// صالح بنستخدمه زي ما هو.
+if (!process.env.DATA_DIR) {
+  const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dz-test-approutes-'));
+  fs.writeFileSync(path.join(DIR, '.drill'), '');
+  process.env.DATA_DIR = DIR;
+  process.on('exit', () => { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { } });
+}
 process.env.ADMIN_PASSWORD = 'Ar2!pass1234';
 process.env.FEATURE_2FA = '0';
 process.env.DIZIEL_BREAKGLASS = '1';
@@ -68,10 +75,14 @@ D.db.prepare('UPDATE drivers SET user_id=? WHERE code=?').run(uDrv, DRV);
 const tokClient = sess(uClient), tokDrv = sess(uDrv);
 
 ins('operations', {
-  code: OP, date: K_today(), client: CP, driver: DRV, truck: 'TR-AR2-01',
+  code: OP, date: K_today(), driver: DRV, truck: 'TR-AR2-01',
   status: 'جاري التنفيذ', driver_ok: 'نعم', owner_ok: 'نعم', client_ok: 'موافق',
   price_mode: 'سعر ثابت', from_place: 'الإسكندرية', to_place: 'القاهرة', cargo: 'بضاعة',
+  // التسعير لازم يكون متحدد: «تم التحميل» ممنوع قبل سعر العميل (driver.js:221).
+  calc: 'للنقلة', c_rate: 15000, qty_plan: 1, tons: 20,
 });
+// موظف تشغيل عشان إشعار البلاغ يطلع فعلًا (staffExact بيرجع فاضي لو مفيش موظفين).
+const uOps = user('u-ar2-ops', 'operations');
 function K_today() { try { return require('../compute').todayISO(); } catch (e) { return new Date().toISOString().slice(0, 10); } }
 
 const incidentsOf = (code) => D.db.prepare('SELECT * FROM incidents WHERE code=?').get(code);
@@ -110,9 +121,11 @@ const incidentsOf = (code) => D.db.prepare('SELECT * FROM incidents WHERE code=?
   ok('UI-016: السقف ٢٠ شغال (٤٠٠)', over.status === 400, over.status + ' ' + over.body.slice(0, 120));
 
   // ---------- UI-017 ----------
+  // صورة التحميل إجبارية قبل «تم التحميل» (قرار ١٣ ديسمبر) — من غيرها الرد ٤٠٠ صح.
+  ins('attachments', { entity: 'operations', ref_code: OP, kind: 'صور التحميل', name: 'load.jpg', mime: 'image/jpeg', size: 1234, stored: 'load.jpg', created_at: new Date().toISOString(), created_by: 'u-ar2-drv' });
   const arr = await call('POST', '/api/driver/arrive-load', { cookie: 'csid=' + tokDrv, body: { code: OP } });
   ok('UI-017: arrive-load مش ٤٠٤', arr.status !== 404, arr.status + ' ' + arr.body.slice(0, 140));
-  ok('UI-017: بيرد ٢٠٠ أو ٤٠٩ (مسار الأحداث الجديد)', arr.status === 200 || arr.status === 409, arr.status);
+  ok('UI-017: بيرد ٢٠٠ أو ٤٠٩ (مسار الأحداث الجديد)', arr.status === 200 || arr.status === 409, arr.status + ' ' + arr.body.slice(0, 180));
   if (arr.status === 200) ok('UI-017: المرحلة اتقدمت', !!(arr.json && arr.json.ok), arr.body.slice(0, 120));
 
   console.log('PASS', T.pass);
