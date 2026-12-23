@@ -17,6 +17,15 @@ const DRIVER_FOR_CLIENT = [KIND.dl];                                       // ا
 
 const rows = (entity, codes) => { const c = [...new Set(codes.filter(Boolean))]; if (!c.length) return []; return D.db.prepare(`SELECT id, entity, ref_code, kind, name, size, note, created_at FROM attachments WHERE entity=? AND ref_code IN (${c.map(() => '?').join(',')}) ORDER BY id DESC`).all(entity, ...c); };
 const only = (list, kinds) => kinds ? list.filter(a => kinds.includes(a.kind)) : list;
+
+// CLIENT-DOCS-GATE: الطرف بيرفع مستنده على ملفه هو، وكان النوع بيتسجل «أخرى» دايمًا —
+// فمستند الهوية اللي بيرفعه العميل بنفسه مكانش بيسدّ بوابة الطلب. دلوقتي بيختار نوعه من قايمة مسموحة.
+// نفس التلات أنواع اللي بوابة الطلب في reqquote.js بتقبلها — عشان اللي بيرفعه العميل يفتح البوابة
+const SELF_KINDS = [KIND.id, 'بطاقة الرقم القومي', 'السجل التجاري', KIND.other];
+function selfDocKind(b) {
+  const k = String((b && b.kind) || '').trim();
+  return SELF_KINDS.includes(k) ? k : KIND.other;
+}
 // مستند الطرف (signup) الذي نُقل كـ«أخرى» وعنوانه في الملاحظة: نعرف نوعه من العنوان
 const looksLike = (a, words) => words.some(w => String(a.note || '').includes(w) || String(a.name || '').includes(w));
 const isDriverLicense = (a) => a.kind === KIND.dl || (a.kind === KIND.other && looksLike(a, ['رخصة قيادة', 'رخصة القيادة']));
@@ -146,7 +155,7 @@ async function route(ctx) {
     const b = await readBody(req, 9e6);
     // قرار محمد 2026-12-13: صور البضاعة التي يصوّرها العميل تُربط بالطلب نفسه (كود الطلب في b.code)، لا بملف الطرف
     const ocode = String(b.code || '').trim().toUpperCase();
-    let ent = 'parties', ref = who.code, kind = KIND.other;
+    let ent = 'parties', ref = who.code, kind = selfDocKind(b);
     if (ocode) {
       const cO = K.computeAll();
       const off = (cO.R.offers || []).find(x => String(x.code).toUpperCase() === ocode && String(x.client || '') === who.code);
@@ -189,4 +198,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, listFor, KIND, SHIPMENT_KINDS, VEHICLE_KINDS, DRIVER_FOR_CLIENT };
+module.exports = { route, listFor, KIND, SELF_KINDS, selfDocKind, SHIPMENT_KINDS, VEHICLE_KINDS, DRIVER_FOR_CLIENT };

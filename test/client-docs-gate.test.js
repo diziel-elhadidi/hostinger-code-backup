@@ -6,6 +6,7 @@
 // ============================================================================
 const D = require('../db');
 const RQ = require('../reqquote');
+const DOCS = require('../docs');
 
 let fails = 0, checks = 0;
 const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + (x ? ' — ' + x : '')); } };
@@ -96,6 +97,20 @@ try {
   const off = r.sent && r.sent.code ? D.db.prepare("SELECT * FROM offers WHERE code=?").get(String(r.sent.code)) : null;
   ok(!!off && off.client === other, '٧) العرض (offer) اتكتب على العميل الصح', JSON.stringify(off && off.client));
   if (off) D.db.prepare('DELETE FROM offers WHERE code=?').run(String(r.sent.code));
+  // ---------- ٨) العميل بيرفع بنفسه: نوعه من قايمة مسموحة، مش «أخرى» دايمًا ----------
+  ok(DOCS.selfDocKind({ kind: 'بطاقة / سجل تجاري' }) === DOCS.KIND.id, '٨) الطرف يقدر يسمّي مستنده «بطاقة / سجل تجاري»', DOCS.selfDocKind({ kind: 'بطاقة / سجل تجاري' }));
+  ok(DOCS.selfDocKind({ kind: 'بوليصة شحن' }) === DOCS.KIND.other, '٨) نوع برّه القايمة بيرجع «أخرى»', DOCS.selfDocKind({ kind: 'بوليصة شحن' }));
+  ok(DOCS.selfDocKind({}) === DOCS.KIND.other, '٨) من غير نوع ⇒ «أخرى»', DOCS.selfDocKind({}));
+  ok(DOCS.selfDocKind({ kind: '  السجل التجاري  ' }) === 'السجل التجاري', '٨) نوع تاني مسموح للهوية بيتبعت زي ما هو');
+
+  // ---------- ٩) اللي بيرفعه العميل بنفسه بيفتح البوابة ----------
+  const self = mkParty('QAJ عميل رفع بنفسه');
+  r = call(['quote-req'], { p: { code: self }, body: { from_place: 'طنطا', to_place: 'المنصورة' } });
+  ok(!!r.err, '٩) قبل الرفع: مرفوض');
+  addDoc(self, DOCS.selfDocKind({ kind: 'بطاقة / سجل تجاري' }));
+  r = call(['quote-req'], { p: { code: self }, body: { from_place: 'طنطا', to_place: 'المنصورة' } });
+  ok(!r.err && !!r.sent && r.sent.ok === true, '٩) بعد ما رفع بنفسه: الطلب عدّى', String(r.err && r.err.message));
+
 } finally {
   cleanup();
 }
