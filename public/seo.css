@@ -133,7 +133,9 @@ body.sx{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 /* ===== p84mob — موبايل 2026-12-05: D2 · D8 · D17 · D18 · D24 ===== */
 /* D2: جدول الأسعار كان 487px جوه شاشة 390 وبيتقص من غير أي إشارة — نخفّف الكثافة ونبيّن إن فيه سكرول */
 @media (max-width:560px){
-  .sx-tw{box-shadow:inset -16px 0 14px -14px rgba(14,19,48,.35);scroll-snap-type:x proximity}
+  /* UI-327 (قرار 2026-12-23): الظل كان على اليمين، والجدول في RTL بيتسحب ناحية الشمال — الإشارة كانت على الجنب الغلط */
+  .sx-tw{box-shadow:inset 16px 0 14px -14px rgba(14,19,48,.35);scroll-snap-type:x proximity}
+  [dir="ltr"] .sx-tw{box-shadow:inset -16px 0 14px -14px rgba(14,19,48,.35)}
   .sx table{font-size:13.5px}
   .sx th,.sx td{padding:9px 10px}
   .sx th{font-size:12.5px}

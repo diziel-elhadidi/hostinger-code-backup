@@ -17,15 +17,32 @@
       } }, 'رفع')], 460);
   }
 
+  // UI-150 (قرار 2026-12-23): الكارت كان بيعرض الأربع الاختيارية بس ويقول «لن تتأخر رحلتك».
+  // السيرفر (driver.js:222) بيرجّع kinds كاملة + optional_kinds + docs، فبنعرض المطلوب والاختياري
+  // ونقول الحقيقة: المطلوب بيوقف أول نقلة (drvgate: license/registry/insurance/face).
+  const normDoc = (x) => x ? { id: x.id, kind: x.kind, name: x.name, expiry: x.expiry || null, state: x.state || 'none', days: x.days, review: x.review || null, review_note: x.review_note || '' } : null;
+  function docItems(r) {
+    const opt = Array.isArray(r.optional_kinds) ? r.optional_kinds : [];
+    const byKind = new Map();
+    (r.docs || []).forEach((d) => { if (d && d.kind && !byKind.has(d.kind)) byKind.set(d.kind, normDoc(d)); });
+    (r.items || []).forEach((i) => { if (i && i.kind && i.doc && !byKind.has(i.kind)) byKind.set(i.kind, normDoc(i.doc)); });
+    const kinds = (Array.isArray(r.kinds) && r.kinds.length) ? r.kinds : (r.items || []).map((i) => i.kind);
+    return kinds.map((k) => ({ kind: k, optional: opt.includes(k), doc: byKind.get(k) || null }));
+  }
+
   // ----- للسواق -----
   window.drvDocsPanel = function () {
-    const box = h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 6px' }, 'مستنداتي (اختيارية)'), h('div', { class: 'muted' }, 'جاري التحميل…'));
+    const box = h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 6px' }, 'مستنداتي'), h('div', { class: 'muted' }, 'جاري التحميل…'));
     const draw = async () => {
       try {
         const r = await api('driver/profile-docs');
-        box.replaceChildren(h('h3', { style: 'margin:0 0 4px' }, 'مستنداتي (اختيارية)'), h('small', { class: 'muted' }, 'الشركة تطلب هذه المستندات من كل السائقين. وهي الآن اختيارية، ولن تتأخر رحلتك إن كانت ناقصة.'),
-          ...r.items.map(it => h('div', { style: 'margin-top:10px;padding-top:8px;border-top:1px solid #eee' },
-            h('div', {}, h('b', {}, it.kind), ' ', h('small', { class: 'muted' }, '(اختياري)')),
+        const items = docItems(r);
+        const missing = items.filter((it) => !it.optional && !it.doc).length;
+        box.replaceChildren(h('h3', { style: 'margin:0 0 4px' }, 'مستنداتي'),
+          h('small', { class: 'muted' }, 'المستندات المعلّمة «مطلوب» لازم ترفعها وتتعتمد من الشركة قبل أول نقلة. الباقي اختياري ومش بيوقف رحلاتك.'),
+          missing ? h('div', { class: 'err', style: 'margin:6px 0' }, 'ناقص ' + missing + ' مستند مطلوب — مش هتقدر تبدأ أول نقلة قبل رفعهم واعتمادهم.') : null,
+          ...items.map(it => h('div', { style: 'margin-top:10px;padding-top:8px;border-top:1px solid #eee' },
+            h('div', {}, h('b', {}, it.kind), ' ', h('small', { class: 'muted', style: it.optional ? '' : 'color:#b3261e;font-weight:700' }, it.optional ? '(اختياري)' : '(مطلوب)')),
             it.doc ? h('div', { style: 'margin:4px 0' }, reviewBadge(it.doc), expBadge(it.doc), h('small', { class: 'muted' }, it.doc.name)) : h('div', { class: 'muted', style: 'margin:4px 0' }, 'لم ترفعه بعد'),
             h('button', { class: 'btn ghost sm', onclick: () => uploadDlg(it.kind, draw) }, it.doc ? 'استبدال' : 'رفع'))));
       } catch (e) { box.replaceChildren(h('div', { class: 'err' }, e.message)); }
