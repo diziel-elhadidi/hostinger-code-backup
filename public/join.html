@@ -43,11 +43,16 @@
       <div id="sclsbox" class="hide">
         <label for="supplier_class">نوع المورد</label>
         <select id="supplier_class" name="supplier_class"><option value="عام">عام</option><option value="فرد">فرد</option></select>
+        <p class="muted" style="margin:6px 0 0;font-size:12.5px">حساب المورد بيتعمل بعد موافقة الإدارة، والدخول بعده <b>بكود بيوصلك على إيميلك</b> — مفيش كلمة مرور.</p>
       </div>
       <label for="trucks_count">عدد العربيات (اختياري)</label>
       <input id="trucks_count" name="trucks_count" inputmode="numeric" placeholder="0">
       <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">
         <input type="checkbox" id="marketing" style="width:auto;margin-top:3px"> موافق على التواصل معايا من ديزل
+      </label>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">
+        <input type="checkbox" id="terms" required style="width:auto;margin-top:3px">
+        <span>أوافق على <a href="/terms" target="_blank" rel="noopener">الشروط والأحكام</a> و<a href="/privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>.</span>
       </label>
       <button id="go" type="submit">إنشاء الحساب</button>
     </form>
@@ -68,6 +73,10 @@
   var kind = '', kindAr = '';
   var $ = function (id) { return document.getElementById(id); };
   function show(el, on) { el.classList.toggle('hide', !on); }
+  // UI-206 (قرار 2026-12-23): كل نص جاي من السيرفر بيتحط بـtextContent مش innerHTML —
+  // الحملة واسم الشركة بييجوا من لينك الدعوة، فكان أي حد يقدر يبعت لينك بحملة فيها سكربت.
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function txt(el, s) { el.textContent = String(s == null ? '' : s); return el; }
   if (!code) { $('top').textContent = 'الرابط ناقص كود الدعوة. اطلب اللينك من اللي بعتلك.'; return; }
   fetch('/api/public/join/' + encodeURIComponent(code), { headers: { 'X-Requested-With': 'app' } })
     .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
@@ -76,11 +85,18 @@
       kind = x.j.kind; kindAr = x.j.kind_ar || '';
       $('top').classList.add('hide');
       show($('h1'), true); show($('sub'), true); show($('f'), true);
-      $('sub').innerHTML = 'دعوة من <b>' + (x.j.company || 'ديزل') + '</b>' + (x.j.campaign ? ' — ' + x.j.campaign : '');
+      var sub = $('sub'); sub.textContent = '';
+      var co = document.createElement('b'); txt(co, x.j.company || 'ديزل');
+      sub.appendChild(document.createTextNode('دعوة من '));
+      sub.appendChild(co);
+      if (x.j.campaign) sub.appendChild(document.createTextNode(' — ' + x.j.campaign));
       var kl = document.createElement('div');
       kl.style.marginTop = '8px';
-      kl.innerHTML = 'نوع الحساب: <span class="pill">' + kindAr + '</span> <span class="muted">(محدد من اللينك ومش بيتغير)</span>';
-      $('sub').appendChild(kl);
+      kl.appendChild(document.createTextNode('نوع الحساب: '));
+      var kp = document.createElement('span'); kp.className = 'pill'; txt(kp, kindAr); kl.appendChild(kp);
+      kl.appendChild(document.createTextNode(' '));
+      var km = document.createElement('span'); km.className = 'muted'; txt(km, '(محدد من اللينك ومش بيتغير)'); kl.appendChild(km);
+      sub.appendChild(kl);
       if (kind === 'supplier') { show($('pwbox'), false); show($('sclsbox'), true); }
     })
     .catch(function () { $('top').textContent = 'مش قادر أفتح الصفحة. جرّب تاني.'; });
@@ -98,12 +114,12 @@
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         $('go').disabled = false;
-        if (!x.ok) { $('msg').innerHTML = '<div class="err">' + (x.j.error || 'حصلت مشكلة.') + '</div>'; return; }
-        if (x.j.pending) { show($('f'), false); $('msg').innerHTML = '<div class="ok">تم استلام طلبك ✓<br>هنتواصل معاك بعد المراجعة.</div>'; return; }
+        if (!x.ok) { $('msg').innerHTML = '<div class="err">' + esc(x.j.error || 'حصلت مشكلة.') + '</div>'; return; }
+        if (x.j.pending) { show($('f'), false); $('msg').innerHTML = '<div class="ok">تم استلام طلبك ✓<br>طلبك بانتظار مراجعة الإدارة. لما يتوافق عليه هيتعمل لك حساب، وهتدخل <b>بكود بيوصلك على إيميلك</b> — مفيش كلمة مرور.</div>'; return; }
         if (x.j.need_email_otp || x.j.email) {
           // UI-023: خطوة كود حقيقية — من غيرها المسجّل كان بيقف هنا
           show($('f'), false);
-          $('msg').innerHTML = '<div class="ok">تم إنشاء الحساب ✓<br>بعتنالك كود تحقق على ' + (x.j.email || 'إيميلك') + '.</div>';
+          $('msg').innerHTML = '<div class="ok">تم إنشاء الحساب ✓<br>بعتنالك كود تحقق على ' + esc(x.j.email || 'إيميلك') + '.</div>';
           show($('otp'), true);
           try { $('otpcode').focus(); } catch (e) {}
           var uname = body.username || body.phone || '', pw = body.password || '', em = x.j.email || body.email || '';
@@ -115,7 +131,7 @@
               .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
               .then(function (y) {
                 $('otpgo').disabled = false;
-                if (!y.ok) { $('otpmsg').innerHTML = '<div class="err">' + (y.j.error || 'الكود مش صح.') + '</div>'; return; }
+                if (!y.ok) { $('otpmsg').innerHTML = '<div class="err">' + esc(y.j.error || 'الكود مش صح.') + '</div>'; return; }
                 show($('otp'), false);
                 $('msg').innerHTML = '<div class="ok">تم تأكيد حسابك ✓<br>تقدر تدخل دلوقتي من <a href="/staff/">صفحة الدخول</a>.</div>';
               })
