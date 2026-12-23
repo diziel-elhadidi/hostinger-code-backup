@@ -234,7 +234,7 @@ function homeSsr(base) {
 <h1>${esc(HOME_COPY.h1)}</h1>
 <p>${esc(HOME_COPY.sub)}</p>
 ${homeCopyHtml()}
-${`<div class="sx-cta"><div><b>عايز تعرف سعر شحنتك؟</b><span>اطلب عرض سعر وهنرد عليك بسعر مكتوب قبل ما تتحرك.</span></div><div class="sx-cta-b"><a class="sx-btn" href="${esc(base)}/quote">سجّل طلب نقل الآن</a>${waLink() ? `<a class="sx-btn line" href="${esc(waLink())}" rel="nofollow">تواصل معانا</a>` : ''}</div></div>`}
+${`<div class="sx-cta"><div><b>عايز تعرف سعر شحنتك؟</b><span>اطلب عرض سعر وهنرد عليك بسعر مكتوب قبل ما تتحرك.</span></div><div class="sx-cta-b"><a class="sx-btn" href="${esc(base)}/ar/quote">سجّل طلب نقل الآن</a>${waLink() ? `<a class="sx-btn line" href="${esc(waLink())}" rel="nofollow">تواصل معانا</a>` : ''}</div></div>`}
 <h2>خطوط نقل مطلوبة</h2><ul>${rows}</ul><p><a href="/heavy-transport-egypt">النقل الثقيل في مصر</a> • <a href="/road-freight-egypt">النقل البري للبضائع</a> • <a href="/cargo">أنواع الحمولات</a> • <a href="/routes">كل خطوط النقل</a> • <a href="/cities">المحافظات والمدن</a> • <a href="/trucks">أنواع الشاحنات</a></p>
 </div>`;
   const faqBlock = `<section class="sx-faq" id="ssr-faq"><h2>أسئلة شائعة</h2>${faq.map(([qq, a]) => `<details><summary>${esc(qq)}</summary><p>${esc(a)}</p></details>`).join('')}<p class="sx-more"><a href="/faq">كل الأسئلة</a> • <a href="/prices">أسعار النقل</a> • <a href="/routes">خطوط النقل</a> • <a href="/trucks">أنواع الشاحنات</a></p></section>`;
