@@ -143,6 +143,8 @@ for (const f of files) {
   finished++;
   if (status !== 'OK') console.log(out.split('\n').filter((l) => /✗|FAILED|SKIP|Error/.test(l)).slice(0, 8).join('\n'));
 }
+// 2026-12-23 (أمر main، H282): مسح في آخر الران كمان — نجح أو فشل — مش في البداية بس.
+sweepDrills('end');
 seed.dropTemplate();
 console.log('\n' + rows.join('\n'));
 printTotal(null);

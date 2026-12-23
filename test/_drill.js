@@ -43,7 +43,7 @@ function _inUse() {
   let pids = [];
   try { pids = fs.readdirSync('/proc').filter((x) => /^\d+$/.test(x)); } catch (e) { return set; }
   for (const pid of pids) {
-    const add = (t) => { const m = String(t || '').match(/((?:restore-drill|dz-test)-[A-Za-z0-9_-]+)/); if (m) set.add(m[1]); };
+    const add = (t) => { const m = String(t || '').match(/((?:restore-drill|dz-test|\.testdata)-[A-Za-z0-9_-]+)/); if (m) set.add(m[1]); };
     try { add(fs.readlinkSync('/proc/' + pid + '/cwd')); } catch (e) { }
     try { for (const fd of fs.readdirSync('/proc/' + pid + '/fd')) { try { add(fs.readlinkSync('/proc/' + pid + '/fd/' + fd)); } catch (e) { } } } catch (e) { }
   }
@@ -54,12 +54,17 @@ function sweep(opts) {
   const minAge = Number(o.minAgeMinutes != null ? o.minAgeMinutes : 10);
   const root = o.root || DRILL_ROOT;
   const out = { removed: 0, kept_in_use: 0, kept_young: 0, bytes: 0 };
+  // 2026-12-23 (أمر main، H282): المخلفات مش بس restore-drill-* في شجرة التيست.
+  // تيستات بتعمل .testdata-* جوه الشجرة، وdz-test-* في /tmp. الاتنين كانوا بيتراكموا (٩.٨ جيجا في /tmp).
+  const ROOTS = [root, os.tmpdir()];
+  const PAT = /^(restore-drill-|dz-test-|\.testdata-)/;
   let names = [];
-  try { names = fs.readdirSync(root).filter((n) => n.startsWith('restore-drill-')); } catch (e) { return out; }
+  for (const r of ROOTS) { try { for (const n of fs.readdirSync(r)) if (PAT.test(n)) names.push(path.join(r, n)); } catch (e) { } }
+  if (!names.length) return out;
   const busy = _inUse();
   const now = Date.now();
-  for (const n of names) {
-    const d = path.join(root, n);
+  for (const d of names) {
+    const n = path.basename(d);
     let st; try { st = fs.statSync(d); } catch (e) { continue; }
     if (!st.isDirectory()) continue;
     if (busy.has(n)) { out.kept_in_use++; continue; }
