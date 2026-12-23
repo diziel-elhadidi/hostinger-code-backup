@@ -17,7 +17,10 @@ const SEO = fs.readFileSync(path.join(ROOT, 'seo.js'), 'utf8');
 const APP = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const GROWTH = fs.readFileSync(path.join(ROOT, 'growth.js'), 'utf8');
 
-const titleLine = (SEO.match(/raw\.replace\(\/<title>[^\n]*/) || [''])[0];
+// UJ-SEO-10 / PROD-HOME-CANONICAL (3dddc571): سطر العنوان بقى جوه سلسلة بتبدأ بشيل الـcanonical،
+// فالنمط القديم (raw.replace(/<title>) مابقاش يطابق → titleLine فاضي → ٤ فحوص تفشل والنص موجود فعلًا.
+// الاستخراج بقى: السطر اللي فيه raw.replace و<title> مع بعض (مش توقّع جديد — نفس الادعاء).
+const titleLine = SEO.split('\n').find((l) => l.indexOf('raw.replace') >= 0 && l.indexOf('<title>') >= 0) || '';
 const footerLine = (APP.match(/lx-fabout[^\n]*/) || [''])[0];
 const growthLine = (GROWTH.split('\n').find((l) => l.indexOf('بسعر') >= 0) || '');
 
