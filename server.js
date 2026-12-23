@@ -4185,6 +4185,8 @@ const SETTINGS_NOT_SAVED = [];
       if (e === 'operations') require('./weighmatch').freezeTol(c, u.username, { inTx: true });
       // 2026-12-15 (main): لو مفتاح المسار الجديد مفتوح، النقلة الجديدة تتولد عليه من أول لحظة — جوّه نفس المعاملة.
       if (e === 'operations' && require('./driver-stage-events').defaultOn(D.db)) D.db.prepare('UPDATE operations SET stage_events_on=1 WHERE code=?').run(c);
+      // 2026-12-23 (قرار محمد): «نعم» على العهدة = سجل عهدة يتخلق تلقائي (من غير مبلغ) — الإقرار بيفضل بإيد السواق
+      if (e === 'operations' && String(out.has_custody || '') === 'نعم' && !cust) { try { require('./custodyflow').ensureRecord(c, u); } catch (e2) { D.audit('system', 'custody_record_auto_failed', 'operations', c, { error: String((e2 && e2.message) || e2) }); } }
       if (cust) { const pc = prepare('custody', Object.assign({ date: K.todayISO() }, cust, { operation: c }), u, null); custOut = pc.out; custCode = D.insert('custody', pc.out, u.username); if (pc.after) pc.after(custCode); } if (ntl) D.audit(u.username, 'trailer_new', 'trailers', out.trailer, { truck: c, plate: ntl.plate }); return c; });
     if (e === 'trucks') NT.newTruck(code, out.plate || full.plate || '', u);
     if (e === 'tasks') NT.taskAssigned(code, out, u);   // المرحلة ١: إشعار المكلّف بالمهمة
@@ -4238,6 +4240,8 @@ const SETTINGS_NOT_SAVED = [];
     let ntl = null; if (e === 'trucks' && b.new_trailer) { if (ex.trailer && !('trailer' in patch)) throw bad('القاطرة مربوطة بمقطورة بالفعل. افصلها الأول وبعدين ضيف المقطورة الجديدة.'); ntl = newTrailerFor(b, u, Object.assign({}, ex, out)); }
     D.tx(() => { if (ntl) { patch.trailer = D.insert('trailers', ntl, u.username); D.audit(u.username, 'trailer_new', 'trailers', patch.trailer, { truck: p[1], plate: ntl.plate }); } if (Object.keys(patch).length) { D.update(e, p[1], patch, u.username); } if (e === 'operations' && Object.keys(patch).length) { try { if (EXT_MEV) EXT_MEV.fromPatch(p[1], patch, ex, u); } catch (e1) {} } if (after) after(p[1]); });
     if (e === 'tasks') { try { TRV.after(ex, patch, u); } catch (e2) {} }   // سجل المراجعة append-only + reviewed_at
+    // 2026-12-23 (قرار محمد): تفعيل «نعم» على نقلة موجودة بيعمل سجل العهدة فورًا — نفس مسار الإنشاء
+    if (e === 'operations' && String(patch.has_custody || '') === 'نعم') { try { require('./custodyflow').ensureRecord(p[1], u); } catch (e2) { D.audit('system', 'custody_record_auto_failed', 'operations', p[1], { error: String((e2 && e2.message) || e2) }); } }
     if (e === 'operations') { try { bolAutoTry(p[1], u, 'update'); } catch (e2) {} }   // bol-auto
     if (e === 'operations') { try { require('./stages').syncMoneyStage(p[1], { user: (u && u.username) || 'system', role: (u && u.role) || 'system' }); } catch (e2) { require('./notifyfail').record({ module: 'stages.syncMoneyStage', ref: String(p[1] || '') }, e2); } }   // أي حالة فلوس بتتغير لازم تسجل حدث مرحلة
     if (e === 'operations' && 'status' in patch) NT.tripStage(p[1], patch.status, u);
