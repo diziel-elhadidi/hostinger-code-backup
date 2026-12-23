@@ -97,7 +97,10 @@ function opCollected() {
   const m = new Map();
   try {
     for (const r of x.db.prepare("SELECT l.operation, SUM(l.net) s FROM ledger l WHERE l.type='تحصيل من عميل' AND COALESCE(l.void,'')<>'نعم' AND COALESCE(l.review,'')='معتمد' AND COALESCE(l.operation,'')<>''" + x.noTest('ledger', 'l') + " GROUP BY l.operation").all()) m.set(String(r.operation), N(r.s));
-  } catch (e) { }
+  } catch (e) {
+    // ٢٣ ديسمبر 2026 (أمر main): catch فاضي تمامًا — لو استعلام الدفتر وقع، الخريطة تفضل فاضية ⇒ نقلة مدفوعة تبان متأخرة.
+    const _u5 = unavailable('ledger.collected', e); if (_u5) throw _u5;
+  }
   return m;
 }
 function deliveredOps(from, to) {
@@ -165,7 +168,12 @@ function ops(period, onlyNoDue) {
     for (const r of DB().db.prepare("SELECT op_code, total FROM invoices WHERE COALESCE(status,'') NOT IN ('ملغاة','مسودة') AND COALESCE(op_code,'')<>'' AND issue_date >= ? AND issue_date <= ?" + DB().noTest('invoices', 'invoices')).all(p.from, p.to)) {
       const k = String(r.op_code); invByOp.set(k, (invByOp.get(k) || 0) + N(r.total));
     }
-  } catch (e) { process.stderr.write('collect: قراءة فواتير النقلات فشلت\n'); }
+  } catch (e) {
+    // ٢٣ ديسمبر 2026: كان stderr وبس، والمبلغ المستحق بيغيّر مصدره بصمت. يتسجل في action_log.
+    process.stderr.write('collect: قراءة فواتير النقلات فشلت\n');
+    try { require('./actionlog').log({ action: 'read_failed', entity: 'invoices', entity_id: 'collect.dueByOp', surface: 'system', note: String((e && e.message) || e).slice(0, 200) }); }
+    catch (x) { try { require('./procsafe').note('collect_invoices_failed', e, { where: 'dueByOp' }); } catch (y) { } }
+  }
   const out = rows.map((o) => {
     const invTotal = invByOp.get(String(o.code)) || 0;
     const due = N(o.c_amt) || N(o.client_price) || N(invTotal) || N(o.qty_plan) * N(o.c_rate);   // آخر حل: الكمية × النولون لما السعر المحسوب مش متاح
