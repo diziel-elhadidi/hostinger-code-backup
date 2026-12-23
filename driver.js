@@ -327,14 +327,20 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const op = String(b.code || b.operation || (cur && cur.code) || '').trim();
       let row = null;
       if (op) {
-        row = D.db.prepare('SELECT code, driver, client FROM operations WHERE code=?').get(op);
+        // جدول `operations` مافيهوش عمود `client` (العميل على العرض: offers.client).
+        // الاستعلام القديم كان بيرمي ٥٠٠ "no such column: client" — التيست هو اللي كشفه.
+        row = D.db.prepare('SELECT code, driver FROM operations WHERE code=?').get(op);
         if (!row) throw nf('النقلة غير موجودة');
         if (String(row.driver || '') !== String(u.party || '')) throw forbid('البلاغ على نقلاتك وحدها.');
+      }
+      let clientCode = '';
+      if (op) {
+        try { const of = D.db.prepare('SELECT client FROM offers WHERE code=(SELECT offer FROM operations WHERE code=?)').get(op); clientCode = (of && of.client) || ''; } catch (e) {}
       }
       const who = 'من التطبيق: ' + (u.name || u.username);
       const open = D.db.prepare("SELECT COUNT(*) c FROM incidents WHERE reported_by=? AND status='مفتوح'").get(who).c;
       if (open >= 20) throw bad('عندك بلاغات كتير مفتوحة. فريق ديزل هيرد عليها الأول.');
-      const code = D.tx(() => D.insert('incidents', { date: K.todayISO(), type, status: 'مفتوح', title: (type + (op ? ' • ' + op : '') + (u.name ? ' • ' + u.name : '')).slice(0, 120), operation: op || null, party: (row && row.client) || u.party || null, details, reported_by: who }, u.username));
+      const code = D.tx(() => D.insert('incidents', { date: K.todayISO(), type, status: 'مفتوح', title: (type + (op ? ' • ' + op : '') + (u.name ? ' • ' + u.name : '')).slice(0, 120), operation: op || null, party: clientCode || u.party || null, details, reported_by: who }, u.username));
       const NT = require('./notify');
       NT.safe(() => {
         const ids = new Set(NT.staffExact(['ops_mgr', 'operations', 'admin']));
