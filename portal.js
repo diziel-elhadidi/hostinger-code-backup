@@ -162,6 +162,19 @@ const REQ_ACCT = (x) => !!x && (x.kind === 'client' || x.role === 'agent' || x.r
 // 2026-12-06 (قرار محمد — تليجرام 67072280): قرار العميل على البوليصة (موافقة/اعتراض) في جدول حقيقي + أثر في audit
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS bol_decisions (id INTEGER PRIMARY KEY AUTOINCREMENT, bol_no TEXT NOT NULL, version INTEGER NOT NULL, decision TEXT NOT NULL, reason TEXT, user_id INTEGER, username TEXT, party TEXT, at TEXT NOT NULL, UNIQUE(bol_no, version))").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:85' }); }
 // 2026-12-07 (قرار محمد): دفتر «أماكني» للعميل + أنواع البضاعة التي كتبها بنفسه («أخرى»)
+// 2026-12-24 (بند المستندات ١٩ ديسمبر — docs-1219): إقرار حد ائتماني موقّع قبل أي بيع آجل.
+try { D.db.prepare("CREATE TABLE IF NOT EXISTS credit_acks (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, limit_egp REAL, days INTEGER, signed_at TEXT, signed_by TEXT, ip TEXT, version TEXT)").run(); } catch (e) {}
+function creditAckValid(party) {
+  try {
+    const p = party || {};
+    const limit = Number(p.credit_limit) || 0, days = Number(p.credit_days) || 0;
+    if (!(limit > 0) || !(days >= 1)) return { ok: false, why: 'مفيش حد ائتماني محدد على حسابك' };
+    const a = D.db.prepare('SELECT * FROM credit_acks WHERE party_code=? ORDER BY id DESC LIMIT 1').get(String(p.code || ''));
+    if (!a) return { ok: false, why: 'مفيش إقرار موقّع' };
+    if (Number(a.limit_egp) !== limit || Number(a.days) !== days) return { ok: false, why: 'الإقرار الموقّع على حد قديم' };
+    return { ok: true, ack: a };
+  } catch (e) { return { ok: false, why: 'تعذر قراءة الإقرار' }; }
+}
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_places (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, label TEXT, name TEXT, addr TEXT, lat REAL, lng REAL, uses INTEGER DEFAULT 1, created_at TEXT NOT NULL, last_used TEXT NOT NULL)").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:87' }); }
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_cargo_types (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(party_code, name))").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:88' }); }
 try { if (!D.db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'trip_type')) D.db.exec('ALTER TABLE offers ADD COLUMN trip_type TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:89' }); }   // 2026-12-15: نوع النقلة منفصل عن نوع العربية
@@ -1038,6 +1051,24 @@ async function route(ctx) {
   if (p[0] === 'portal' && await require('./dwell').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: العطلة — تأكيد العميل وقراءة الحالة
   if (p[0] === 'portal' && await require('./weigh').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: الميزان
 
+  // 2026-12-24 (docs-1219): قراءة وتوقيع إقرار الحد الائتماني
+  if (p[0] === 'portal' && p[1] === 'credit-ack' && !p[2]) {
+    if (!party) throw forbid('الحساب مش مربوط بطرف');
+    if (method === 'GET') {
+      const limit = Number(party.credit_limit) || 0, days = Number(party.credit_days) || 0;
+      const a = D.db.prepare('SELECT * FROM credit_acks WHERE party_code=? ORDER BY id DESC LIMIT 1').get(String(party.code || ''));
+      return send(res, 200, { limit_egp: limit, days: days, ack: a || null, valid: creditAckValid(party).ok }), true;
+    }
+    if (method === 'POST') {
+      const bb = await readBody(req, 2000);
+      if (bb.accept !== true) throw bad('اكتب موافقتك على الإقرار.');
+      const limit = Number(party.credit_limit) || 0, days = Number(party.credit_days) || 0;
+      if (!(limit > 0) || !(days >= 1)) throw bad('مفيش حد ائتماني محدد على حسابك — كلّم الشركة الأول.');
+      D.db.prepare('INSERT INTO credit_acks(party_code,limit_egp,days,signed_at,signed_by,ip,version) VALUES(?,?,?,?,?,?,?)')
+        .run(String(party.code || ''), limit, days, D.now(), String(party.code || ''), String(ip || ''), '2026-12-19');
+      return send(res, 200, { ok: true, limit_egp: limit, days: days }), true;
+    }
+  }
   if (p[0] === 'portal' && p[1] === 'role' && !p[2]) {   // 2026-12-15 (قرار محمد): تبديل الدور النشط على الجلسة
     if (u.role !== ROLE) throw forbid('هذه الصفحة لحسابات الأطراف فقط');
     if (method === 'GET') return send(res, 200, Object.assign({ ok: true }, require('./partyroles').view(u))), true;
@@ -1898,7 +1929,8 @@ async function route(ctx) {
             } else { b.installment_count = 0; } }
           if (pt === 'advance') { const ap = Math.trunc(+b.advance_pct); if (!(ap >= 1 && ap <= 99)) throw bad('نسبة المقدم لازم تكون من 1 لـ99.'); b.advance_pct = ap; } else delete b.advance_pct;
           if (pt === 'credit') {   // بند 413 (2026-12-18): الآجل بقى متاح للعميل المسجل — شرط parties.trusted اتشال بقرار المالك
-            const cd = Math.trunc(Number(party.credit_days) || 0); if (!(cd >= 1 && cd <= 365)) throw bad('أيام الآجل غير محددة على حسابك — كلّم الشركة لتحددها أولًا.'); b.credit_days = cd; b.credit_kind = 'آجل'; }
+            const cd = Math.trunc(Number(party.credit_days) || 0); if (!(cd >= 1 && cd <= 365)) throw bad('أيام الآجل غير محددة على حسابك — كلّم الشركة لتحددها أولًا.'); b.credit_days = cd; b.credit_kind = 'آجل';
+            const _ack = creditAckValid(party); if (!_ack.ok) throw bad('البيع الآجل محتاج إقرار موقّع على الحد الحالي — ' + _ack.why); }
         }
         if (b.note != null && !String(b.notes || '').trim()) b.notes = String(b.note).trim().slice(0, 500);
         { const raw = b.weigh_tol; const wt = (raw == null || String(raw).trim() === '') ? 0.003 : Number(raw); if (!(wt > 0) || wt > 0.1) throw bad('نسبة السماح لازم تكون أكبر من صفر وأقل من 10٪ — مثال: 0.003 = ٠٫٣٪'); b.weigh_tol = wt; }   // 2026-12-10: الافتراضي 0.003 لقيمة العرض (لا افتراضي وقت التشغيل — النقلة تقرأ المثبت أو صفر) بدل الإجبارية — والفورم لا يرسل الحقل // قرار محمد ٩ ديسمبر ٢٠٢٦
