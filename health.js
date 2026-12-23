@@ -150,6 +150,7 @@ function procsCheck(appDir) {
   return { status: n === 0 ? 'warn' : (n <= TH.procs_max ? 'ok' : 'warn'), count: n, dir: appDir, note: n === 0 ? 'لا عملية lsnode مطابقة لهذا المسار' : '' };
 }
 
+let _orphErrOnce = null;   // 2026-12-23: تسجيل استثناء orphans مرة واحدة لكل رسالة
 function orphansCheck(D) {
   try {
     // 2026-12-15: حساب السواق يحمل كود السائق في users.party (driver.js: myDriver = u.party)، والكود هذا مكانه جدول drivers لا parties.
@@ -161,7 +162,13 @@ function orphansCheck(D) {
     }
     const offers = D.db.prepare("SELECT COUNT(*) AS n FROM offers o WHERE COALESCE(o.client,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=o.client)").get().n;
     return { status: (rows.length || offers) ? 'warn' : 'up', orphan_party_codes: rows.length, accounts: rows.reduce((z, r) => z + Number(r.accounts || 0), 0), orphan_offer_clients: offers, codes: rows };
-  } catch (e) { return { status: 'warn', error: 'orphans: ' + (e && e.message) }; }
+  } catch (e) {
+    // 2026-12-23: الاستثناء كان بيتلبس على warn من غير أثر — بقى يتسجل مرة في api-errors.log
+    // وبيتحط في السبب كـorphans:err عشان يتفرّق عن أورفانز حقيقية من بره من غير ?full=1.
+    const _m = String((e && e.message) || e);
+    if (_orphErrOnce !== _m) { _orphErrOnce = _m; try { require('./procsafe').note('health_orphans_err', e, { where: 'orphansCheck' }); } catch (e2) {} }
+    return { status: 'warn', err: true, error: 'orphans: ' + _m };
+  }
 }
 
 function collect(ctx) {
@@ -194,7 +201,9 @@ function serve(ctx) {
   const _up = Math.round(process.uptime());
   const out = { ok: status !== 'down', status, sha: BUILD_SHA ? BUILD_SHA.slice(0, 10) : null, ts: new Date(d.at).toISOString(), cache_age_ms: Math.max(0, now - d.at),
     started_at: new Date(Date.now() - _up * 1000).toISOString(), uptime_s: _up, checks: {} };
-  if (status !== 'ok') out.reasons = Object.entries(d.checks).filter(([, c]) => c && c.status && c.status !== 'ok').map(([k, c]) => k + ':' + c.status);
+  // 2026-12-23: السبب بيبقى مقروء من بره — orphans:warn:<n>/<m> أو orphans:warn:err بدل 'warn' المبهمة.
+  if (status !== 'ok') out.reasons = Object.entries(d.checks).filter(([, c]) => c && c.status && c.status !== 'ok').map(([k, c]) => k + ':' + c.status
+    + (c && c.err ? ':err' : (k === 'orphans' && typeof c.orphan_party_codes === 'number' ? ':' + c.orphan_party_codes + '/' + c.accounts : '')));
   // بند ٤٧ (قرار ب): من غير جلسة موظف = الحالة بس
   if (!full && !(ctx.staffOf && ctx.staffOf())) delete out.checks;
   for (const [k, v] of Object.entries(out.checks ? d.checks : {})) {
