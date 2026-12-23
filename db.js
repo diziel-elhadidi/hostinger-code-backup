@@ -302,7 +302,6 @@ function migrate() {
     if (!pc.includes('client_class')) { try { db.exec('ALTER TABLE parties ADD COLUMN client_class TEXT'); } catch (e) { console.error('client_class upgrade: ' + e.message); } }
     if (!flag('client_class_done')) setFlag('client_class_done');
   }
-  }
   if ((oc.has('client_price') || oc.has('supplier_price')) && !flag('legacy_accounts_done')) {
     const net = db.prepare("SELECT SUM(l.net) n FROM ledger l WHERE l.operation=? AND l.type=? AND l.merged IS NULL AND l.party=?");
     const rows = db.prepare(`SELECT o.code, o.tons, ${oc.has('client_price') ? 'o.client_price' : 'NULL'} cp, ${oc.has('supplier_price') ? 'o.supplier_price' : 'NULL'} sp, o.c_rate, o.s_rate, f.client, COALESCE(o.supplier_snap, t.supplier) supplier FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck WHERE o.c_rate IS NULL OR o.s_rate IS NULL`).all();
