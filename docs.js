@@ -111,7 +111,7 @@ async function route(ctx) {
   // السواق يرفع من رحلته: صور الشحنة، والبوليصة، وإيصالات مصروفات الطريق
   if (method === 'POST' && isDriver && !p[2]) {
     const TR = require('./track'); if (TR.tooMany('drvdoc|' + u.id, 60)) { const e = new Error('محاولات كتير على رفع المستندات. استنى دقيقة وجرّب تاني.'); e.status = 429; e.code = 'RATE_LIMITED'; e.en = 'Too many document uploads. Wait a minute and try again.'; throw e; }
-    const b = await readBody(req, 12e6); const kinds = [KIND.road, KIND.photo, KIND.waybill, KIND.pod]; const kind = kinds.includes(b.kind) ? b.kind : null; if (!kind) { const e = bad('اختار نوع المستند. المسموح: ' + kinds.join(' / ')); e.code = 'KIND_NOT_ALLOWED'; e.en = 'Choose a document type. Allowed: Road expenses / Photo / Waybill / Proof of delivery (POD).'; throw e; }
+    const b = await readBody(req, require('./uploadlimits').BODY_MAX); const kinds = [KIND.road, KIND.photo, KIND.waybill, KIND.pod];   // UI-152: نفس حد الواجهة (٢٠ ميجا للملف) const kind = kinds.includes(b.kind) ? b.kind : null; if (!kind) { const e = bad('اختار نوع المستند. المسموح: ' + kinds.join(' / ')); e.code = 'KIND_NOT_ALLOWED'; e.en = 'Choose a document type. Allowed: Road expenses / Photo / Waybill / Proof of delivery (POD).'; throw e; }
     const o = tripsOf(K.computeAll(), who).find(x => x.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
     if (o._settled) throw bad('أُغلق حساب الرحلة');
     const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
@@ -143,7 +143,7 @@ async function route(ctx) {
   }
   if (method === 'POST' && isPortal && !p[2]) {   // 2026-12-06: الطرف يرفع مستند على ملفه هو (يظهر في «مستنداتي»)
     const TR = require('./track'); if (TR.tooMany('pdoc|' + u.id, 60)) { const e = new Error('محاولات كتير على رفع المستندات. استنى دقيقة وجرّب تاني.'); e.status = 429; e.code = 'RATE_LIMITED'; e.en = 'Too many document uploads. Wait a minute and try again.'; throw e; }
-    const b = await readBody(req, 9e6);
+    const b = await readBody(req, require('./uploadlimits').BODY_MAX);   // UI-152: الواجهة بتسمح ٢٠ ميجا للصور — 9e6 كان بيرفض أي صورة فوق ~6.7 ميجا
     // قرار محمد 2026-12-13: صور البضاعة التي يصوّرها العميل تُربط بالطلب نفسه (كود الطلب في b.code)، لا بملف الطرف
     const ocode = String(b.code || '').trim().toUpperCase();
     let ent = 'parties', ref = who.code, kind = KIND.other;

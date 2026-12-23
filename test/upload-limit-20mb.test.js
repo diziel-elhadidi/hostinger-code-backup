@@ -38,6 +38,12 @@ const uses = (drv.match(/readBody\(req, require\('\.\/uploadlimits'\)\.BODY_MAX\
 t(uses >= 3, 'مسارات رفع السواق (pod · load-photo · profile-docs) بتستخدم الحد الموحّد', 'الموجود ' + uses);
 t(!/readBody\(req, 12e6\)/.test(drv), 'مفيش مسار رفع في driver.js لسه على 12e6');
 
+// ٤ب) مسارات مستندات المستخدم (docs.js) — المتقدّم/العميل والدريفر
+const docs = fs.readFileSync(path.join(__dirname, '..', 'docs.js'), 'utf8');
+const docsUses = (docs.match(/readBody\(req, require\('\.\/uploadlimits'\)\.BODY_MAX\)/g) || []).length;
+t(docsUses >= 2, 'docs.js: رفع الدريفر + رفع الطرف على الحد الموحّد', 'الموجود ' + docsUses);
+t(!/readBody\(req, (12|9)e6\)/.test(docs), 'مفيش مسار مستندات لسه على 12e6 أو 9e6');
+
 // ٥) readBody بيدي فرصة للرد يوصل قبل قطع الاتصال
 const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 t(/if \(n > limit \* 2\) req\.destroy\(\)/.test(srv), 'قطع الاتصال عند ضعف الحد — مش +8 ميجا فوقه (عشان الـ413 يوصل)');
