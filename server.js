@@ -3523,7 +3523,11 @@ const SETTINGS_NOT_SAVED = [];
       for (const _k of ['sos_escalate1_seconds', 'sos_escalate2_seconds']) {
         if (_k in b) { if (!['admin', 'executive'].includes(u.role)) throw forbid('توقيت تصعيد الطوارئ للمدير والتنفيذي فقط'); const v = Math.trunc(numIn(b[_k])); if (!(v >= 0 && v <= 7200)) throw bad('توقيت تصعيد الطوارئ: ثواني من ٠ لـ 7200'); D.setSetting(_k, v); D.audit(u.username, 'settings_sos', 'settings', _k, { seconds: v }); } }
       for (const _k of ['custody_client_ack_mode', 'custody_client_ack_signer', 'pi_insurer', 'pi_policy_no', 'pi_exp', 'custody_client_ack_decided']) {
-        if (_k in b) { if (!['admin', 'executive'].includes(u.role)) throw forbid('إعدادات العهدة والتأمين للمدير والتنفيذي فقط'); const v = String(b[_k] == null ? '' : b[_k]).trim().slice(0, 120); D.setSetting(_k, v); D.audit(u.username, 'settings_text', 'settings', _k, {}); } } }
+        if (_k in b) { if (!['admin', 'executive'].includes(u.role)) throw forbid('إعدادات العهدة والتأمين للمدير والتنفيذي فقط'); const v = String(b[_k] == null ? '' : b[_k]).trim().slice(0, 120);
+          // 2026-12-23: قيمة إعداد عهدة غلط كانت بتتحفظ وتتقري بعدها كأنها الافتراضي بصمت — بقت مرفوضة عند الحفظ
+          if (_k === 'custody_client_ack_mode' && !require('./custodyflow').MODES.includes(v)) throw bad('مسار إقرار العميل لازم يكون: ' + require('./custodyflow').MODES.join(' / '));
+          if (_k === 'custody_client_ack_signer' && !require('./custodyflow').SIGNERS.includes(v)) throw bad('اللي بيقر لازم يكون: ' + require('./custodyflow').SIGNERS.join(' / '));
+          D.setSetting(_k, v); D.audit(u.username, 'settings_text', 'settings', _k, {}); } } }
     // ٢١ ديسمبر ٢٠٢٦ (أمر main): مفاتيح الميزات الخارجية التسع — كل واحدة مقفولة افتراضيًا،
     // والفتح أدمن بس ومسجّل في التدقيق (extgates.set بيكتب ext_gate_on/off + setting_update).
     // eta_enabled (الفاتورة الإلكترونية) ليه معالجه فوق للمالك — مش في اللوب ده، ومفيش كتابة مزدوجة.
