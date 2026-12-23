@@ -152,15 +152,17 @@ function procsCheck(appDir) {
 
 function orphansCheck(D) {
   try {
-    // 2026-12-15: حساب السواق يحمل كود السائق في users.party (driver.js: myDriver = u.party)، والكود هذا مكانه جدول drivers لا parties.
-    let rows;
-    try {
-      rows = D.db.prepare("SELECT u.party AS code, u.role AS role, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) AND NOT (u.role='driver' AND EXISTS (SELECT 1 FROM drivers d WHERE d.code=u.party)) GROUP BY u.party, u.role ORDER BY accounts DESC").all();
-    } catch (e) {
-      rows = D.db.prepare("SELECT u.party AS code, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) GROUP BY u.party ORDER BY accounts DESC").all();
-    }
+    // 2026-12-23 (أمر main): الحالة الصح 'ok' مش 'up' — serve بيفلتر reasons بـ status !== 'ok'،
+    // فـ'up' كانت بتخلي فحص سليم يطلع سبب دايمًا والحالة degraded على طول (فحص صحة ميت).
+    // وكمان: وجود drivers و users.role بيتفحص قبل الاستعلام، بدل ما الاستعلام يرمي ويروح لنسخة
+    // احتياطية بتعدّ حسابات السواق أرامل كاذبة (156 حساب على برود).
+    const hasRole = !!D.db.prepare("SELECT count(*) n FROM pragma_table_info('users') WHERE name='role'").get().n;
+    const hasDrivers = !!D.db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name='drivers'").get().n;
+    const roleCol = hasRole ? 'u.role' : "''";
+    const driverGuard = (hasRole && hasDrivers) ? " AND NOT (u.role='driver' AND EXISTS (SELECT 1 FROM drivers d WHERE d.code=u.party))" : '';
+    const rows = D.db.prepare("SELECT u.party AS code, " + roleCol + " AS role, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party)" + driverGuard + " GROUP BY u.party, " + roleCol + " ORDER BY accounts DESC").all();
     const offers = D.db.prepare("SELECT COUNT(*) AS n FROM offers o WHERE COALESCE(o.client,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=o.client)").get().n;
-    return { status: (rows.length || offers) ? 'warn' : 'up', orphan_party_codes: rows.length, accounts: rows.reduce((z, r) => z + Number(r.accounts || 0), 0), orphan_offer_clients: offers, codes: rows };
+    return { status: (rows.length || offers) ? 'warn' : 'ok', orphan_party_codes: rows.length, accounts: rows.reduce((z, r) => z + Number(r.accounts || 0), 0), orphan_offer_clients: offers, codes: rows };
   } catch (e) { return { status: 'warn', error: 'orphans: ' + (e && e.message) }; }
 }
 
