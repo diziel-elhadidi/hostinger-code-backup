@@ -11,15 +11,33 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fai
 
 // ---------- الأدوات ----------
 ok(/function dzRaw\(/.test(SHARED) && /function dzUser\(/.test(SHARED), 'dz-l10n.js فيه dzRaw وdzUser');
-ok(/dir',\s*'auto'/.test(SHARED) && /unicodeBidi\s*=\s*'isolate'/.test(SHARED), 'dzUser بيعزل اتجاه النص (dir=auto + isolate)');
-ok(/dzUser\(r\.plate\)/.test(SRC), 'اللوحة بتتعرض بـdzUser (عزل اتجاهي) — PLATE-BIDI-ORDER');
+
+// ---------- dzIdent: اتجاه ثابت للمعرّفات ----------
+ok(/function dzIdent\(/.test(SHARED) && /_span\('ltr', v\)/.test(SHARED), 'dzIdent بتحط اتجاه شمال ثابت');
+ok(/function dzUser\(/.test(SHARED) && /_span\('auto', v\)/.test(SHARED), 'dzUser بتحسب الاتجاه من النص (نص حر)');
+// سلوك فعلي: لوحتين مختلفتين في أول محرف — نفس الاتجاه
+{
+  const stubDoc = { createElement: () => ({ style: {}, attrs: {}, kids: [], setAttribute(k, v) { this.attrs[k] = v; }, appendChild(n) { this.kids.push(n); } }), createTextNode: (t) => ({ nodeType: 3, text: t }) };
+  const g = { document: stubDoc, tr: (x) => x };
+  const path2 = require.resolve('../public/dz-l10n.js');
+  delete require.cache[path2];
+  global.document = stubDoc;
+  const L = require('../public/dz-l10n.js');
+  const a = L.dzIdent('1897 ط و ع'), b = L.dzIdent('ط و ع 1897');
+  ok(a.attrs.dir === 'ltr' && b.attrs.dir === 'ltr', 'لوحة تبدأ برقم ولوحة تبدأ بحرف — نفس الاتجاه (ltr)', [a.attrs.dir, b.attrs.dir]);
+  ok(a.style.unicodeBidi === 'isolate' && b.style.unicodeBidi === 'isolate', 'الاتنين معزولين عن النص اللي حواليهم');
+  const u1 = L.dzUser('محمد'), u2 = L.dzUser('Ahmed');
+  ok(u1.attrs.dir === 'auto' && u2.attrs.dir === 'auto', 'النص الحر بيسيب الاتجاه للنص نفسه (auto)');
+}
+ok(/dzIdent\(r\.plate\)/.test(SRC), 'اللوحة بتتعرض بـdzIdent (اتجاه ثابت) — PLATE-BIDI-ORDER');
+ok(/bolBox\('5', 'الشاحنة \(الرأس\)', 'Truck plate', dzIdent\(o\.plate\)\)/.test(SRC), 'لوحة بوليصة الشحن كمان');
 
 // ---------- السقّاطة ----------
 // قيمة بيانات (a.b أو a.b.c) كطفل نص مباشر في h() — بتمر على tr()
 const PAT = /h\('(td|th|b|span|div|small|option|a)'[^)]*?,\s*([a-z_$][\w$]*(?:\.[\w$]+)+)\s*\)/g;
 const hits = [];
 SRC.split('\n').forEach((l, i) => { let m; PAT.lastIndex = 0; while ((m = PAT.exec(l))) hits.push({ line: i + 1, tag: m[1], field: m[2] }); });
-const BASELINE = 692;
+const BASELINE = 686;   // نزل من ٦٩٢ — والرقم بينزل مع كل كوميت
 ok(hits.length <= BASELINE, 'عدد المواضع اللي فيها قيمة بيانات كطفل نص مازادش (' + hits.length + ' من ' + BASELINE + ')', hits.length);
 const cnt = {};
 hits.forEach((h) => { const f = h.field.split('.').pop(); cnt[f] = (cnt[f] || 0) + 1; });

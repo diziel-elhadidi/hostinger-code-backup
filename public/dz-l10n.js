@@ -33,16 +33,22 @@
   // نص مستخدم — عُقدة نص خام بتفوت على h() من غير tr()
   function dzRaw(v) { return document.createTextNode(S(v)); }
 
-  // نص مستخدم معزول اتجاهيًا: اللوحة/الاسم/العنوان مابيتقلبوش لما يتحطوا وسط نص عربي.
-  // dir=auto + unicode-bidi:isolate = النص بيتعرض بترتيب حروفه هو، واللي حواليه مابيأثرش عليه.
-  function dzUser(v) {
+  function _span(dir, v) {
     var el = document.createElement('span');
-    el.setAttribute('dir', 'auto');
+    el.setAttribute('dir', dir);
     el.style.unicodeBidi = 'isolate';
     el.appendChild(document.createTextNode(S(v)));
     return el;
   }
 
-  g.dzTxEq = dzTxEq; g.dzTxHas = dzTxHas; g.dzRaw = dzRaw; g.dzUser = dzUser;
-  if (typeof module !== 'undefined' && module.exports) module.exports = { dzTxEq: dzTxEq, dzTxHas: dzTxHas, dzRaw: dzRaw, dzUser: dzUser };
+  // نص حر (اسم · ملاحظة · رسالة · عنوان): الاتجاه من أول محرف قوي — عربي يمين، إنجليزي شمال.
+  function dzUser(v) { return _span('auto', v); }
+
+  // معرّف (لوحة · كود · اسم مستخدم · عملة): اتجاه **ثابت** شمال، مش محسوب من القيمة.
+  // السبب: لوحة «1897 ط و ع» ولوحة «ط و ع 1897» لازم يتعرضوا بنفس الاتجاه، وإلا نفس العمود
+  // بيطلع مقلوب في صف ومستقيم في صف — وقراية لوحة غلط = شاحنة غلط.
+  function dzIdent(v) { return _span('ltr', v); }
+
+  g.dzTxEq = dzTxEq; g.dzTxHas = dzTxHas; g.dzRaw = dzRaw; g.dzUser = dzUser; g.dzIdent = dzIdent;
+  if (typeof module !== 'undefined' && module.exports) module.exports = { dzTxEq: dzTxEq, dzTxHas: dzTxHas, dzRaw: dzRaw, dzUser: dzUser, dzIdent: dzIdent };
 })(typeof window !== 'undefined' ? window : globalThis);
