@@ -1063,6 +1063,13 @@ function prepare(e, input, u, existing, opts = {}) {
           if (!(SC.moneyBoss(u) && why.length >= 5)) throw bad(`السداد هيعدّي مستحق المورد على النقلة ${o.code}: المستحق ${o.sinv}، المسدد قبل الدفعة ${o.samt}، الدفعة ${amt}.` + (SC.moneyBoss(u) ? ' إن كان هذا صحيحًا (دفعة مقدمة زائدة أو تصحيح)، فاكتب سببًا في (spay_override) — 5 أحرف على الأقل، ويُسجل في سجل التدقيق.' : ' راجع المبلغ مع المسؤول المالي.'));
           const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); D.audit(u.username, 'supplier_overpay_override', 'ledger', code, { operation: o.code, payable: o.sinv, paid_before: o.samt, amount: amt, reason: why.slice(0, 300) }); };
         } } }
+    // أمر-٢٨٠/أ (قرار محمد): شكوى مفتوحة على النقلة توقف صرف مستحق الناقل.
+    // المستحق نفسه (sinv) ما بيتغيّرش — مسار الصرف هو اللي يرفض، والاستثناء بصلاحية شخصية + سبب مكتوب مسجّل.
+    if (full.type === 'سداد لمورد' && full.operation) {
+      const _ch = require('./claimhold').guardPay({ op: full.operation, amount: Number(full.net) || 0, u, input });
+      if (!_ch.ok) throw bad(_ch.message);
+      if (_ch.log) { const _prevCh = after; after = (code) => { if (_prevCh) _prevCh(code); _ch.log(code); }; }
+    }
   }
   // قاعدة ٥ (قرار محمد): من كل تحصيل على نقلة، أول جزء بيتحجز لعمولة ديزل. الباقي هو المتاح لصاحب العربية.
   if (e === 'ledger' && String(out.type || '') === 'تحصيل من عميل' && out.operation) {
