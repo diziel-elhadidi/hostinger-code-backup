@@ -104,7 +104,8 @@ const C = H.sess(admin);
   H.T.item = 'odo';
   // تجهيز المراحل السابقة (٣ قبول و١٢ وصول التسليم) عشان المسار يقبل ٧ و١٣
   const mkStage = (code, stage) => db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role) VALUES(?,?,?,?,?,?)').run(code, stage, new Date().toISOString(), new Date().toISOString(), 'ev-admin', 'admin');
-  mkStage('EV-OP1', 3); mkStage('EV-OP1', 12);
+  // STAGE-ORDER-GUARD (045(1)): السيرفر بيطلب السلسلة الكاملة ٣→٧→٨→١٠→١٢→١٣ — التجهيز القديم كان بيقفز ٨ و١٠ فبوابة الترتيب بترفض ١٣
+  mkStage('EV-OP1', 3); mkStage('EV-OP1', 8); mkStage('EV-OP1', 10); mkStage('EV-OP1', 12);
   ins('attachments', { entity: 'operations', ref_code: 'EV-OP1', kind: 'إثبات تسليم (POD)', name: 'pod.pdf', filename: 'pod.pdf', stored: 1, at: TODAY });
   const s7 = await call('POST', '/api/op-stages', { cookie: C, body: { code: 'EV-OP1', stage: 7, reason: 'وصول للتحميل — قراءة العدّاد', odo: 120500 } });
   ok('تسجيل مرحلة الوصول للتحميل بالعدّاد', s7.status === 200, s7.status + ' ' + s7.body.slice(0, 160));
@@ -114,6 +115,8 @@ const C = H.sess(admin);
   const drv = H.user('ev-drv', 'driver', { party: 'EV-D1', phone_verified: 1, phone: '01000000021' });
   const CD = H.sess(drv);
   db.prepare("UPDATE operations SET driver='EV-D1', status='في الطريق' WHERE code='EV-OP1'").run();
+  // DELIVER-GATE (سيناريو ٤، قرار ٢٢ ديسمبر): التسليم مقفول والحساب مفتوح — بنسجّل تحصيل معتمد بقيمة المستحق (٢٠٫٠٠٠) زي ما المكتب بيعمل في الواقع
+  ins('ledger', { code: 'TX-ODO-1', operation: 'EV-OP1', party: 'EV-C1', type: 'تحصيل من عميل', net: 20000, review: 'معتمد', void: 'لا', is_test: 0 });
   const s13 = await call('POST', '/api/driver/stage', { cookie: CD, body: { stage: 13, odo: 120900, event_at: new Date().toISOString() } });
   ok('تسجيل مرحلة التسليم بالعدّاد', s13.status === 200, s13.status + ' ' + s13.body.slice(0, 160));
   ok('قراءة النهاية اتخزنت (١٢٠٩٠٠)', db.prepare('SELECT odo_end FROM operations WHERE code=?').get('EV-OP1').odo_end === 120900, db.prepare('SELECT odo_end FROM operations WHERE code=?').get('EV-OP1').odo_end);
