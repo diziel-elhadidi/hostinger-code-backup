@@ -30,7 +30,9 @@ ok(b0.blocked === true, 'نقلة من غير إثبات تسليم: الصرف 
 ok(/قبل رفع إثبات التسليم/.test(String(b0.why || '')), 'رسالة المنع بتقول السبب', String(b0.why || ''));
 ok(call(C.supplierPayBlock, { code: 'OP-1', _pod: 2 }).blocked === false, 'نقلة عليها إثبات تسليم: الصرف مسموح');
 ok(call(C.supplierPayBlock, null).blocked === false, 'مفيش كائن نقلة: مفيش حجب');
-ok(/require\('\.\/collect'\)\.supplierPayBlock/.test(SRV), 'server.js بينادي supplierPayBlock على مسار الدفتر');
+// 2026-12-23 (GUARDS-ZERO): النداء بقى عبر collect.supplierPayDecision — غلاف fail-closed
+// بيستدعي supplierPayBlock جوّه try/catch، فلو قراءة النقلة رمت الصرف بيتوقف بدل ما يعدّي.
+ok(/require\('\.\/collect'\)\.supplierPay(Block|Decision)/.test(SRV), 'server.js بينادي supplierPayBlock/supplierPayDecision على مسار الدفتر');
 ok(/spay_prepod_override/.test(SRV) && /supplier_prepod_override/.test(SRV), 'الاستثناء بسبب مكتوب ومسجّل في التدقيق');
 
 // ---- ٢) حارس إيقاف العميل (بند ٥) ----
