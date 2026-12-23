@@ -568,7 +568,11 @@ function autoLock(nowMs) {
         D.audit('النظام (قفل تلقائي)', 'weigh_auto_lock', 'operations', o.code, { after_hours: Math.round(hours), load: d.load, unload: d.unload, diff: d.diff, allowed: d.allowed, tol: d.tol, reason: 'العميل ما ردش على تأكيد الكميات — تعليم: بدون تأكيد العميل' });
       });
       done.push(o.code);
-      NT.safe(() => NT.notify([].concat(NT.party(o.client), NT.staffExact(['operations', 'accountant', 'admin'])), { title: 'قفل تلقائي: بدون تأكيد العميل', body: `النقلة ${o.code} اتقفلت بعد ٢٤ ساعة من غير تأكيد العميل. الفرق ${d.diff} طن جوّه السماح (${d.allowed} طن).`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code + '-lock' , type: 'trip'}));
+      // CLOSE-NOTIFY-1223: العميل من النقلة المحسوبة — operations مالهاش عمود client،
+      // فـparty(o.client) كانت دايمًا فاضية والقفل التلقائي كان بيوصل للستاف بس.
+      let _oc = null; try { _oc = K.computeAll().maps.ops.get(o.code) || null; } catch (e) { _oc = null; }
+      NT.safe(() => NT.tripClosed(o.code, _oc, null));
+      NT.safe(() => NT.notify([].concat(NT.party(_oc && _oc.client), NT.staffExact(['operations', 'accountant', 'admin'])), { title: 'قفل تلقائي: بدون تأكيد العميل', body: `النقلة ${o.code} اتقفلت بعد ٢٤ ساعة من غير تأكيد العميل. الفرق ${d.diff} طن جوّه السماح (${d.allowed} طن).`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code + '-lock' , type: 'trip'}));
     } catch (e) { console.error('weigh auto lock ' + o.code, e && e.message); }
   }
   return done;

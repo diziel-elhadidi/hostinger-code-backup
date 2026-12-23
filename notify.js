@@ -580,6 +580,16 @@ const CLOSE_PARTY = {
   body: (code, from, to) => `الرحلة ${code}${from ? ' (' + from + (to ? ' ← ' + to : '') + ')' : ''}: تم إقفال الرحلة وخلصت. تقدر تراجع تفاصيلها من حسابك.`,
   body_en: (code, from, to) => `Trip ${code}${from ? ' (' + from + (to ? ' → ' + to : '') + ')' : ''}: the trip is closed and completed. You can review it from your account.`
 };
+// CLOSE-NOTIFY-1223 (قرار محمد ٢٠٢٦-١٢-٢٣): الإقفال بيتنبّه من مسار واحد.
+// كان الإشعار متوصّل بمسار تغيير الحالة بس، فالقفل التلقائي (weighmatch.autoLock) ماكانش بيوصّل حاجة للعميل.
+function tripClosed(code, o, actor) {
+  return safe(() => {
+    const c = String(code || '').trim(); if (!c || !o) return 0;
+    let cids = party(o.client); if (actor && actor.id) cids = cids.filter((id) => id !== actor.id);
+    if (!cids.length) return 0;
+    return notify(cids, { title: CLOSE_PARTY.title, title_en: CLOSE_PARTY.title_en, body: CLOSE_PARTY.body(c, o.from_place || '', o.to_place || ''), body_en: CLOSE_PARTY.body_en(c, o.from_place || '', o.to_place || ''), url: '/client/#/shipment/' + encodeURIComponent(c), tag: 'close-' + c, type: 'trip', kind: 'stage_close', ref_type: 'operations', ref_code: c });
+  });
+}
 function tripStage(code, to, actor) { return safe(() => { const m = STAGE_MSG[to]; if (!m) return 0; const K = require('./compute'); const o = K.computeAll().maps.ops.get(code); if (!o) return 0;
   const closed = to === 'مقفلة مالياً';
   const ids = new Set(staffExact(['ops_mgr', 'admin']));
@@ -588,10 +598,7 @@ function tripStage(code, to, actor) { return safe(() => { const m = STAGE_MSG[to
   let sent = 0;
   if (ids.size) sent += notify([...ids], { title: m[0], body: `الرحلة ${code} (${o.from_place || ''} ← ${o.to_place || ''}): ${m[1]}.`, url: '/', tag: 'stage-' + code + '-' + to, type: 'trip', kind: 'stage', ref_type: 'operations', ref_code: code });   // UJ-NT-05: النوع مكتوب عشان تفضيل «تحديثات الرحلات» يقفل مراحل الرحلة
   // UJ-CLOSE-08: الإقفال بيوصل للعميل — بنص العميل مش بالنص المالي الداخلي
-  if (closed) {
-    let cids = party(o.client); if (actor && actor.id) cids = cids.filter((id) => id !== actor.id);
-    if (cids.length) sent += notify(cids, { title: CLOSE_PARTY.title, title_en: CLOSE_PARTY.title_en, body: CLOSE_PARTY.body(code, o.from_place || '', o.to_place || ''), body_en: CLOSE_PARTY.body_en(code, o.from_place || '', o.to_place || ''), url: '/client/#/shipment/' + encodeURIComponent(code), tag: 'close-' + code, type: 'trip', kind: 'stage_close', ref_type: 'operations', ref_code: code });
-  }
+  if (closed) sent += tripClosed(code, o, actor);   // CLOSE-NOTIFY-1223: مسار واحد للإقفال
   return sent; }); }
 // إشعار السواق لما النقلة تتسند له أو تتغيّر لسائق تاني (قرار Main 2026-12-10).
 // المستلمون: حساب/حسابات السائق — إما users.role='driver' وparty=كود السائق، أو drivers.user_id المربوط بالحساب.
@@ -791,6 +798,6 @@ function offerTask(ev, code, row, actor) { return safe(() => {
   const tk = D.insert('tasks', { title: title.slice(0, 200), assignee, status: 'جديدة', priority, kind: 'مخرج', scope: 'شغل', related: code, party: cli || null, link_state: 'مرتبط تلقائي', details: details.slice(0, 600), requested_by: (actor && actor.username) || 'system', needs_approval: 'لا' }, 'system');
   taskAssigned(tk, { title: title.slice(0, 200), assignee }, null);
   return tk; }); }
-module.exports = { driverUsers, driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM,
+module.exports = { tripClosed, driverUsers, driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM,
   notifPolicy, validatePolicyPatch, openTarget, retryPush, pushDeliveryStats, enqueueRetry, priorityOf, resolvePriority, tagKey, recentKeys, inQuiet, quietEndsAt, waEnqueue, waEnqueuePhone, waFlush, releaseHeld, ensurePolicyCols, startPolicyTimer, PRIORITIES
 };
