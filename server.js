@@ -469,6 +469,7 @@ function reqPlaces(e, out) {
 const UNIT_BY_CALC = { 'بالوزن (طن)': 'طن', 'بالعدد': 'عربية', 'بالنقلة (مبلغ مقطوع)': 'عربية', 'إيجار يومي': 'عربية', 'إيجار شهري': 'عربية' };
 const unitFromCalc = (v) => { const s0 = String(v == null ? '' : v).trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' '); for (const k of Object.keys(UNIT_BY_CALC)) { const kn = k.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' '); if (s0 === kn) return UNIT_BY_CALC[k]; } return null; };
 function prepare(e, input, u, existing, opts = {}) {
+  let creditWarn = null;   // 2026-12-23: سبب بوابة الائتمان في وضع off/warn — بيرجع مع الرد ومش بيتحفظ
   // 2026-12-11 (قرار محمد): ربط تليجرام يُعمل من بوت الموردين بكود تحقق على الرقم فقط — أي محاولة كتابة من الفورم/الـAPI تُرفض وتُسجل
   if (e === 'parties' && input && Object.prototype.hasOwnProperty.call(input, 'telegram_chat_id')) {
     const nv = String(input.telegram_chat_id == null ? '' : input.telegram_chat_id), ov = String((existing && existing.telegram_chat_id) || '');
@@ -1013,8 +1014,23 @@ function prepare(e, input, u, existing, opts = {}) {
       if (!existing && !full.operation && isCl && !full.currency && f.currency !== M.BASE_CUR) out.currency = full.currency = f.currency; }
     // 2026-12-19 (قرار محمد، بند ٥): إيقاف أوتوماتيك للطلبات الجديدة عند تجاوز حد الائتمان أو التأخر — تجاوز المدير بسبب مسجل
     if (e === 'offers' && full.client) {
-      const _cb = (() => { try { return require('./collect').blockReason(full.client); } catch (er) { return { blocked: false, why: '' }; } })();
-      if (_cb.blocked) {
+      // 2026-12-23 (أمر main): blockReason بقت موجودة بجد، ومفيش try صامت — الخطأ بيتسجل،
+      // والوضع من credit_gate_mode: off (افتراضي) · warn · block. المنع بس في block.
+      const _cgMode = (() => { try { return require('./collect').creditMode(); } catch (er) { return 'off'; } })();
+      let _cb = { blocked: false, why: '', limit: null, open: null, after: null, error: false };
+      try { _cb = Object.assign({ error: false }, require('./collect').blockReason(full.client, require('./credit-gate').orderValue(full))); }
+      catch (er) {
+        const _m = String((er && er.message) || er);
+        try { D.audit((u && u.username) || 'system', 'credit_gate_error', 'offers', full.client, { msg: _m.slice(0, 200), mode: _cgMode }); } catch (e2) {}
+        console.error('[credit_gate_error] ' + full.client + ': ' + _m);
+        _cb = { blocked: _cgMode === 'block', why: 'تعذر حساب حد الائتمان للعميل ' + full.client + ' — ' + _m.slice(0, 120), limit: null, open: null, after: null, error: true };
+      }
+      if (_cb.why) {
+        try { D.audit((u && u.username) || 'system', _cb.error ? 'credit_gate_error' : 'credit_warn', 'offers', full.client, { mode: _cgMode, why: String(_cb.why).slice(0, 300), limit: _cb.limit, open: _cb.open, after: _cb.after }); } catch (e) {}
+        console.warn('[credit_' + (_cb.error ? 'gate_error' : 'warn') + '] ' + full.client + ' [' + _cgMode + '] ' + _cb.why);
+        creditWarn = { mode: _cgMode, why: _cb.why, limit: _cb.limit, open: _cb.open, after: _cb.after };
+      }
+      if (_cb.blocked && _cgMode === 'block') {
         const _why = String(input.credit_override || '').trim();
         const _boss = (() => { try { return SC.moneyBoss(u); } catch (er) { return false; } })();
         if (!(_boss && _why.length >= 5)) throw bad('العميل ' + full.client + ' موقوف عن الطلبات الجديدة: ' + _cb.why + '.' + (_boss ? ' لو ده استثناء إداري، اكتب سببًا (٥ حروف) في (credit_override) وبيتسجل في التدقيق.' : ''));
@@ -1157,7 +1173,7 @@ function prepare(e, input, u, existing, opts = {}) {
   }
   // WP-27: قواعد حوكمة الشركاء (حصص، اتفاقيات، نصاب) على مسار الحفظ نفسه — مش على الشاشة بس
   if (e === 'partners' || e === 'partner_shares' || e === 'partner_meetings' || e === 'partner_withdrawals') require('./partners').checkRow(e, out, full, existing, bad);
-  return { out, full, after };
+  return { out, full, after, creditWarn };
 }
 
 // سجل التفاوض على سعر العرض (لا يُعدَّل ولا يُمسح)
@@ -3314,7 +3330,7 @@ const SETTINGS_NOT_SAVED = [];
       if (_ad.length && !_adm) _deny('الإعداد ده لمدير النظام فقط: ' + _ad.join(' · '), 'settings_admin_denied', _ad.join(','));
     }
     {   // 2026-12-14: لا 200 كاذبة — أي مفتاح غير معروف يُرفض باسمه، ولا صف تدقيق ولا رد «نجح» بدون تغيير فعلي
-      const KNOWN = ['ai_staff_block','otp_channel','vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','discount_cap','maint_intervals','equip_kinds','equip_check_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','price_confirm_enforce','data_confirm_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','axle_allow_pct','axle_grace_pct','axle_fine_egp_per_ton','axle_block_pct','axle_susp_single_tons','axle_susp_bogie_tons','axle_default_limit_ton','axleload_gate_mode','axleweigh_gate_mode','credithold_gate_mode','sos_escalate1_seconds','sos_escalate2_seconds','casual_leave_cap','otp_breakglass_until','eta_enabled','ETA_MODE','ETA_DRY_RUN','ETA_LIVE_SEND_CONFIRMED','ETA_SELLER_TRN','ETA_SELLER_NAME','ETA_SELLER_BRANCH_ID','ETA_ACTIVITY_CODE','ETA_SELLER_ADDRESS','gl_approve_limit','install_ledger_mode','insure_policy_gate','pi_insurer','pi_policy_no','pi_exp','sales_enabled','custody_client_ack_mode','custody_client_ack_signer','custody_client_ack_gate','custody_client_ack_decided','truck_photos_required','whatsapp_enabled','eta_receipt_enabled','contract_esign_enabled','insurance_sale_enabled','telematics_enabled','iscore_enabled','wallet_payout_enabled','invoice_factoring_enabled','iscore_cfg','notif_priority','notif_quiet','notif_whatsapp','move_pay_gate_mode','load_pay_gate_mode','payout_gate_mode','payplan_gate_mode'];   // بند 500: سقف اعتماد ترحيل قيود اليومية (gl.js) — موجود على برود بقيمة افتراضية، الناقص عرضه/تعديله من شاشة الإعدادات   // بند 340 (الموانع): مفتاح طوارئ مؤقت وقت عطل البريد — بديل آمن عن تعطيل staff_login_otp للأبد ؛ بند 465 (فاتورة إلكترونية ETA، وضع sandbox): مفاتيح الإعداد فقط — مفيش سر مكتوب هنا، الأسرار (ETA_CLIENT_ID/SECRET) من خزنة secrets.js
+      const KNOWN = ['ai_staff_block','otp_channel','vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','discount_cap','maint_intervals','equip_kinds','equip_check_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','price_confirm_enforce','data_confirm_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','axle_allow_pct','axle_grace_pct','axle_fine_egp_per_ton','axle_block_pct','axle_susp_single_tons','axle_susp_bogie_tons','axle_default_limit_ton','axleload_gate_mode','axleweigh_gate_mode','credithold_gate_mode','sos_escalate1_seconds','sos_escalate2_seconds','casual_leave_cap','otp_breakglass_until','eta_enabled','ETA_MODE','ETA_DRY_RUN','ETA_LIVE_SEND_CONFIRMED','ETA_SELLER_TRN','ETA_SELLER_NAME','ETA_SELLER_BRANCH_ID','ETA_ACTIVITY_CODE','ETA_SELLER_ADDRESS','gl_approve_limit','install_ledger_mode','insure_policy_gate','pi_insurer','pi_policy_no','pi_exp','sales_enabled','custody_client_ack_mode','custody_client_ack_signer','custody_client_ack_gate','custody_client_ack_decided','truck_photos_required','whatsapp_enabled','eta_receipt_enabled','contract_esign_enabled','insurance_sale_enabled','telematics_enabled','iscore_enabled','wallet_payout_enabled','invoice_factoring_enabled','iscore_cfg','notif_priority','notif_quiet','notif_whatsapp','move_pay_gate_mode','load_pay_gate_mode','payout_gate_mode','payplan_gate_mode','credit_gate_mode'];   // بند 500: سقف اعتماد ترحيل قيود اليومية (gl.js) — موجود على برود بقيمة افتراضية، الناقص عرضه/تعديله من شاشة الإعدادات   // بند 340 (الموانع): مفتاح طوارئ مؤقت وقت عطل البريد — بديل آمن عن تعطيل staff_login_otp للأبد ؛ بند 465 (فاتورة إلكترونية ETA، وضع sandbox): مفاتيح الإعداد فقط — مفيش سر مكتوب هنا، الأسرار (ETA_CLIENT_ID/SECRET) من خزنة secrets.js
       const unknown = Object.keys(b || {}).filter((k) => !KNOWN.includes(k));
       if (unknown.length) { try { D.audit(u.username, 'settings_unknown_key', 'settings', unknown.slice(0, 5).join(','), { keys: unknown }); } catch (e) {} throw bad('مفتاح إعداد غير معروف: ' + unknown.slice(0, 5).join('، ') + ' — لم يتغير أي شيء.'); }
       { const _ns = Object.keys(b || {}).filter((k) => SETTINGS_NOT_SAVED.includes(k)); if (_ns.length) { try { D.audit(u.username, 'settings_not_saved', 'settings', _ns.slice(0, 5).join(','), { keys: _ns }); } catch (e) {} throw bad('الإعداد ده مش بيتحفظ لسه — محتاج كود: ' + _ns.join('، ') + '. مفيش أي حاجة اتغيرت.'); } }
@@ -3448,10 +3464,10 @@ const SETTINGS_NOT_SAVED = [];
         try { D.audit(u.username, 'settings_axle_limits', 'settings', Object.keys(_axCh).join(','), _axCh); } catch (e) { }
       }
     }
-    if (['axleload_gate_mode', 'axleweigh_gate_mode', 'credithold_gate_mode', 'move_pay_gate_mode', 'load_pay_gate_mode', 'payout_gate_mode', 'payplan_gate_mode'].some(function (k) { return k in b; })) {   // ٢٢ ديسمبر: البوابة كانت مفتوحة على ٣ مفاتيح بس، فأي مفتاح تاني كان بيرجع ٢٠٠ من غير حفظ   // 2026-12-21 (قرار محمد): وضع البوابة من الإعدادات — off افتراضي، مالك/أدمن بس، وكل تغيير متسجل
+    if (['axleload_gate_mode', 'axleweigh_gate_mode', 'credithold_gate_mode', 'move_pay_gate_mode', 'load_pay_gate_mode', 'payout_gate_mode', 'payplan_gate_mode', 'credit_gate_mode'].some(function (k) { return k in b; })) {   // ٢٢ ديسمبر: البوابة كانت مفتوحة على ٣ مفاتيح بس، فأي مفتاح تاني كان بيرجع ٢٠٠ من غير حفظ   // 2026-12-21 (قرار محمد): وضع البوابة من الإعدادات — off افتراضي، مالك/أدمن بس، وكل تغيير متسجل
       if (!(require('./itperms').isOwner(u) || u.role === 'admin')) { try { D.audit(u.username, 'axle_gate_mode_denied', 'settings', 'axle_gate_mode', { role: u.role }); } catch (e) { } throw forbid('وضع بوابة الحمولة للمالك أو الأدمن فقط'); }
       const _WM = require('./warngate');
-      for (const k of ['axleload_gate_mode', 'axleweigh_gate_mode', 'credithold_gate_mode', 'move_pay_gate_mode', 'load_pay_gate_mode', 'payout_gate_mode', 'payplan_gate_mode']) {   // twofa_enforce_mode مش هنا: مفرداتها now/grace/deadline   // ٢٢ ديسمبر: بوابات بتقرا إعداد مكنش مسموح بكتابته = بوابة مطفية في المنتج
+      for (const k of ['axleload_gate_mode', 'axleweigh_gate_mode', 'credithold_gate_mode', 'move_pay_gate_mode', 'load_pay_gate_mode', 'payout_gate_mode', 'payplan_gate_mode', 'credit_gate_mode']) {   // twofa_enforce_mode مش هنا: مفرداتها now/grace/deadline   // ٢٢ ديسمبر: بوابات بتقرا إعداد مكنش مسموح بكتابته = بوابة مطفية في المنتج
         if (!(k in b)) continue;
         const v = String(b[k] == null ? '' : b[k]).trim().toLowerCase();
         if (!_WM.MODES.includes(v)) throw bad('وضع البوابة لازم يكون off أو warn أو block — ومفيش أي حاجة اتغيرت.');
@@ -4160,7 +4176,7 @@ const SETTINGS_NOT_SAVED = [];
       const _of = K.computeAll().maps.off.get(String(b.offer)); if (!_of) throw bad('العرض غير موجود.');
       if (String(_of.status) !== 'تم الاتفاق' && String(_of.source || '') !== 'api') throw bad('لا يمكن فتح نقلة على عرض حالته «' + _of.status + '» — العرض لازم يكون «تم الاتفاق» الأول.');
     }
-    const { out, full, after } = prepare(e, b, u, null);
+    const { out, full, after, creditWarn } = prepare(e, b, u, null);
     if (e === 'expenses') require('./roadexp').validateNew(out, u);   // 2026-12-20: سقف النثريات اليومي — فوقه مرفوض قبل الحفظ (مفيش صرف تلقائي)
     if (e === 'expenses' && !String(out.bearer || '').trim()) out.bearer = require('./expbearer').defaultFor(out.category);   // UJ-EXP-07: المسؤول الافتراضي لكل نوع مصروف — بيتثبت وقت التسجيل، فتغيير الافتراضي بعد كده مايغيّرش مصاريف قديمة
     // 2026-12-15 (قرار محمد): السند القانوني قبل أي التزام تعاقدي أو مالي — نقلة أو تحصيل
@@ -4216,7 +4232,7 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'ledger' && out.review === 'بانتظار الاعتماد') NT.safe(() => NT.notify(NT.staffExact(['acc_mgr', 'admin']).filter(id => id !== u.id), { title: 'قيد بانتظار الاعتماد', body: `${u.name || u.username} سجّل ${out.type || 'قيد'} (${out.net ?? out.amount ?? ''}) لـ ${out.party || ''}. محتاج اعتماد شخص تاني.`, url: '/staff/#/ledger', tag: 'ledrev-' + code , type: 'billing'}));
     if (e === 'custody' && out.review === K.CU_WAIT) NT.safe(() => NT.notify(NT.staffExact(['acc_mgr', 'admin']), { title: 'عهدة بانتظار الاعتماد', body: `${u.name || u.username} سجّل عهدة ${out.amount} ${(() => { const o9 = K.computeAll().maps.ops.get(out.operation); return o9 ? (out.side === 'المورد فقط' ? o9.s_cur : o9.c_cur) : M.BASE_CUR; })()} على النقلة ${out.operation}. اعتمدها أو ارفضها.`, url: '/staff/#/custody/' + code, tag: code , type: 'billing'}));
     if (e === 'operations' && custOut && custOut.review === K.CU_WAIT) NT.safe(() => NT.notify(NT.staffExact(['acc_mgr', 'admin']), { title: 'عهدة بانتظار الاعتماد', body: `${u.name || u.username} سجّل عهدة ${custOut.amount} ${(() => { const o9 = K.computeAll().maps.ops.get(code); return o9 ? (custOut.side === 'المورد فقط' ? o9.s_cur : o9.c_cur) : M.BASE_CUR; })()} على النقلة ${code}. اعتمدها أو ارفضها.`, url: '/staff/#/custody/' + custCode, tag: custCode , type: 'billing'}));
-    return send(res, 200, { code });
+    return send(res, 200, Object.assign({ code }, creditWarn ? { credit_warn: creditWarn } : {}));   // 2026-12-23: سبب بوابة الائتمان في الرد حتى وهو off/warn
   }
   if (method === 'PUT' && p[1]) {
     const ex = D.getRow(e, p[1]);
