@@ -210,7 +210,10 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   }
   function start() {
     tick();
-    setTimeout(function () { if (findLogout() && !freshReg()) fetchReg().catch(function () {}); }, 1500);
+    // PASSKEY-AUTOBEGIN-ON-PAGELOAD (قرار 2026-12-23): كان هنا setTimeout بينادي fetchReg() تلقائيًا
+    // بعد ١.٥ ثانية من كل تحميل صفحة ⇒ POST /webauthn/register-begin لكل زائر/موظف من غير ما يطلب.
+    // النتيجة: ٥ نداءات في ٦ دقايق من جلسة قراءة واحدة، وضجيج في الـaudit اتقرا غلط كأنه كتابة غير مصرّح بها،
+    // وwebauthn_creds = ٠ صف على برود (يعني مفيش فايدة أصلًا). النداء بقى بس من زرار «سجّل بصمة» (fetchReg(true)).
     try {
       var mo = new MutationObserver(function () { tick(); });
       mo.observe(document.body, { childList: true, subtree: true });
