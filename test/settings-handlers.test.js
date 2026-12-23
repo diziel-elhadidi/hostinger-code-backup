@@ -20,9 +20,14 @@ function hasHandler(k) {
   }
   return false;
 }
-const unhandled = keys.filter((k) => !hasHandler(k));
+// UJ-SET-01 (2026-12-22): account_password مش إعداد — دي كلمة سر stepup بتتبعت مع الإجراءات الحساسة
+// (reauth/stepup في server.js:421-422)، ووجودها في KNOWN مقصود عشان حفظ إعدادات ومعاه كلمة السر
+// ما يترفضش «مفتاح غير معروف». فبتتستثنى من شرط «كل مفتاح ليه معالج» — بشرط إنها فعلًا مستهلكة في reauth.
+const STEPUP_ONLY = ['account_password'];
+for (const k of STEPUP_ONLY) ok(new RegExp('account_password').test(src) && /const reauth = /.test(src), 'مفتاح stepup مستهلك في reauth مش إعداد: ' + k);
+const unhandled = keys.filter((k) => !hasHandler(k) && !STEPUP_ONLY.includes(k));
 const newOnes = unhandled.filter((k) => !KNOWN_MISSING.includes(k));
-ok(newOnes.length === 0, 'كل مفتاح جديد في KNOWN ليه معالج حفظ', newOnes.join(' · '));
+ok(newOnes.length === 0, 'كل مفتاح جديد في KNOWN ليه معالج حفظ (ما عدا حقول stepup)', newOnes.join(' · '));
 const fixed = KNOWN_MISSING.filter((k) => hasHandler(k));
 ok(fixed.length === 0, 'مفاتيح اتصلحت لازم تتشال من KNOWN_MISSING', fixed.join(' · '));
 ok(unhandled.length === KNOWN_MISSING.length, 'القايمة في server.js مطابقة للواقع', `${unhandled.length} مقابل ${KNOWN_MISSING.length}`);
