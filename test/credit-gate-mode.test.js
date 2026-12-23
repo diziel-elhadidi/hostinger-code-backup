@@ -1,0 +1,30 @@
+'use strict';
+// بوابة الائتمان — credit_gate_mode (off افتراضي · warn · block) · 2026-12-23
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+const ROOT = path.join(__dirname, '..');
+let pass = 0, fail = 0;
+const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + x : '')); } else { pass++; console.log('✓ ' + l); } };
+const DIR = path.join(os.homedir(), '.dz-test-credit-gate-' + process.pid);
+fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
+try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, assertBoot: () => { }, assertNotProdWrite: () => { }, isDrillDir: () => true, DRILL_ROOT: DIR } }; } catch (e) {}
+try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) {}
+const D = require(path.join(ROOT, 'db'));
+const C = require(path.join(ROOT, 'collect'));
+const now = D.now();
+D.db.prepare('INSERT INTO parties(code,name,type,status,created_at,credit_limit) VALUES(?,?,?,?,?,?)').run('Z-0', 'عميل بحد صفر', 'عميل', 'نشط', now, 0);
+D.db.prepare('INSERT INTO parties(code,name,type,status,created_at,credit_limit) VALUES(?,?,?,?,?,?)').run('L-1', 'عميل بحد كافي', 'عميل', 'نشط', now, 50000);
+
+ok(C.creditMode() === 'off', 'الوضع الافتراضي off — مش بنقفل الطلبات على حد صفر (قرار محمد 230447727)');
+const r0 = C.blockReason('Z-0', 1000);
+ok(r0.blocked === true && String(r0.why).length > 10, 'عميل بحد صفر وطلب ١٠٠٠ ⇒ سبب مكتوب (ومش ممنوع لحد ما الوضع يبقى block)', r0.why);
+ok(r0.limit === 0 && r0.after === 1000, 'الأرقام صح: الحد ٠ والمستحق بعد الطلب ١٠٠٠', JSON.stringify(r0));
+const r1 = C.blockReason('L-1', 1000);
+ok(r1.blocked === false && r1.why === '', 'عميل بحد ٥٠٠٠٠ وطلب ١٠٠٠ ⇒ مسموح من غير سبب', JSON.stringify(r1));
+const rc = C.blockReason('Z-0', 1000, { payTerms: 'عند التسليم' });
+ok(rc.blocked === false, 'الدفع عند التسليم مش بيع بالأجل — مش بيتمنع', JSON.stringify(rc));
+D.setSetting('credit_gate_mode', 'warn'); ok(C.creditMode() === 'warn', 'warn بيتقرا من الإعدادات');
+D.setSetting('credit_gate_mode', 'block'); ok(C.creditMode() === 'block', 'block بيتقرا من الإعدادات');
+D.setSetting('credit_gate_mode', 'x'); ok(C.creditMode() === 'off', 'قيمة غير معروفة = off (مش block بالغلط)');
+console.log(fail ? ('FAIL ' + fail + ' من ' + (pass + fail)) : ('كله نجح (' + pass + ')'));
+process.exit(fail ? 1 : 0);
