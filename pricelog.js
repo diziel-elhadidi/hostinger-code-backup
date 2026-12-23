@@ -118,4 +118,37 @@ async function route(ctx) {
   if (method !== 'GET' || p[1]) throw nf('سجل الأسعار للقراءة فقط: لا يُعدَّل ولا يُحذف');
   return send(res, 200, list(u, url)), true;
 }
-module.exports = { add, route, sides, SUP, CLI, reference, matrix, officialPrice };
+
+// ---------- UJ-RT-3: مقارنة سعر البيع بالمرجعي ----------
+// المرجع من reference() (قايمة رسمية الأول، وبعدها السوق). مفيش مرجع = مفيش مقارنة وسبب مكتوب،
+// مش صفر ومش رقم مخترع. التفاوت المسموح من الإعدادات (pricing.compare_tolerance_pct، افتراضي ٥٪).
+function tolerancePct() {
+  let t = null;
+  try { const s = D.getSettings() || {}; t = s.pricing && s.pricing.compare_tolerance_pct; } catch (e) { t = null; }
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 && n <= 100 ? n : 5;
+}
+function compare(q, sell) {
+  const o = q || {};
+  const ref = reference(o);
+  const tol = tolerancePct();
+  const s = Number(sell);
+  const hasSell = Number.isFinite(s) && s > 0;
+  if (ref.reference == null) {
+    return { ok: false, why: 'NO_REFERENCE', reason: ref.official_why || 'مفيش سعر مرجعي للمسار ونوع العربية دول',
+      reference: null, source: null, sell: hasSell ? r2(s) : null, tolerance_pct: tol };
+  }
+  if (!hasSell) {
+    return { ok: false, why: 'NO_SELL', reason: 'سعر البيع مطلوب عشان نقارن',
+      reference: ref.reference, source: ref.source, sell: null, tolerance_pct: tol };
+  }
+  const diff = r2(s - ref.reference);
+  const pct = r2((diff / ref.reference) * 100);
+  let verdict = 'مطابق للمرجع';
+  if (pct > tol) verdict = 'أعلى من المرجع';
+  else if (pct < -tol) verdict = 'أقل من المرجع';
+  return { ok: true, reference: ref.reference, source: ref.source, sell: r2(s), diff, pct, tolerance_pct: tol,
+    verdict, market: ref.market, from: o.from || null, to: o.to || null, truck: o.truck || null, currency: curOf(o.currency) };
+}
+
+module.exports = { add, route, sides, SUP, CLI, reference, compare, tolerancePct, matrix, officialPrice };
