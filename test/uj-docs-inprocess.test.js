@@ -1,4 +1,5 @@
 'use strict';
+// needs: empty-db — التيست بيفترض قاعدة فاضية (بيانات البذر من القاعدة الحقيقية بتخليه يفشل في الران الكامل).
 // test/uj-docs-inprocess.test.js — مستودع المستندات من غير سيرفر.
 //   node test/uj-docs-inprocess.test.js
 //

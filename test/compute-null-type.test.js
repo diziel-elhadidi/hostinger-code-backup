@@ -1,4 +1,5 @@
 'use strict';
+// needs: empty-db — التيست بيفترض قاعدة فاضية (بيانات البذر من القاعدة الحقيقية بتخليه يفشل في الران الكامل).
 // test/compute-null-party-type.test.js — طرف نوعه NULL كان بيوقّع computeAll كله
 // العيب: p.type.startsWith على نوع NULL → TypeError → كل الشاشات 500 (إصلاح aacde75/77de8d6)
 // الاختبار بينفّذ computeAll على قاعدة فيها طرف نوعه NULL (مش بيقارن نص):

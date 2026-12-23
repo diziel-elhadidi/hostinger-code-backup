@@ -13,6 +13,22 @@ const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;
 const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
 
+// 2026-12-23 (أمر main): التيست اللي بيفترض قاعدة فاضية بيعلنها في هيدره صراحةً:
+//   // needs: empty-db
+// وبياخد دريل فاضي (السكيما بتتبني من التطبيق نفسه) بدل نسخة القاعدة الحقيقية (548 جدول).
+// السبب: تيستات كتير بتفشل في الران وبتعدّي لوحدها لأنها بتشوف بيانات شبه حقيقية.
+const needsEmptyDb = (f) => {
+  try {
+    const head = fs.readFileSync(path.join(dir, f), 'utf8').split('\n').slice(0, 40).join('\n');
+    return /^\s*\/\/\s*needs:\s*empty-db\b/m.test(head);
+  } catch (e) { return false; }
+};
+// فلتر تشغيل جزئي للتحقق: RUN_ALL_ONLY=a.test.js,b.test.js
+{
+  const only = (process.env.RUN_ALL_ONLY || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (only.length) { const set = new Set(only); const kept = files.filter((f) => set.has(f)); const missing = only.filter((n) => !files.includes(n)); console.log('RUN_ALL_ONLY files=' + kept.length + (missing.length ? ' MISSING=' + missing.join(',') : '')); files.length = 0; for (const f of kept) files.push(f); }
+}
+
 // 2026-12-22 (أمر main): قفل تشغيل. القالب ملف واحد مشترك — رانين كاملين في نفس الوقت بيدمّروا بعض.
 const LOCK_PATH = '/home/u203575446/domains/test.diziel.app/.run-all.lock'; // مسار ثابت: DRILL_ROOT بيتعرّف بعد البلوك ده
 const LOCK_STALE_MIN = 60;
@@ -91,7 +107,9 @@ for (const f of files) {
     catch (e) { if (e && e.code !== 'EEXIST') { console.error('run-all: مش قادر أعمل مجلد دريل — ' + (e && e.message)); process.exit(1); } }
   }
   if (!dd) { console.error('run-all: مش لاقي اسم مجلد دريل فاضي بعد ٨ محاولات'); process.exit(1); }
-  seed.seedDrill(dd, tpl.template);
+  const wantEmpty = needsEmptyDb(f);
+  seed.seedDrill(dd, wantEmpty ? null : tpl.template);
+  if (wantEmpty) console.log('SEED_EMPTY ' + f);
   started++; currentFile = f;
   console.log('PROGRESS ' + started + '/' + files.length + ' ' + f);
   const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd }) });

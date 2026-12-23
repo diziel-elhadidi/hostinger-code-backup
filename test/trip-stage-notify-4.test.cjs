@@ -1,4 +1,5 @@
 'use strict';
+// needs: empty-db — التيست بيفترض قاعدة فاضية (بيانات البذر من القاعدة الحقيقية بتخليه يفشل في الران الكامل).
 // test/trip-stage-notify-4.test.cjs — بند ٤ (باتش ٢٠): إشعار على تغيّر حالة النقلة نفسها (تحميل/طريق/تسليم).
 const path = require('node:path'); const fs = require('node:fs');
 const EXT = process.env.DATA_DIR || null;

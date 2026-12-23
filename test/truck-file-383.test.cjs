@@ -1,4 +1,5 @@
 'use strict';
+// needs: empty-db — التيست بيفترض قاعدة فاضية (بيانات البذر من القاعدة الحقيقية بتخليه يفشل في الران الكامل).
 // test/truck-file-383.test.cjs — بند ٣٨٣: اكتمال ملف العربية ١٠٠٪ (مالك · سواق تابع للناقل · ترخيص · نوع · حمولة · وثيقة).
 const path = require('node:path'); const fs = require('node:fs');
 const EXT = process.env.DATA_DIR || null;
