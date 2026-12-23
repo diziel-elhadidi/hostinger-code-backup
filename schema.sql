@@ -2128,3 +2128,1112 @@ SELECT currency_code, is_test,
   CASE WHEN SUM(CASE WHEN is_live=1 AND net_egp IS NULL THEN 1 ELSE 0 END) > 0 THEN 'ناقص' ELSE 'مكتمل' END AS fx_status,
   CASE WHEN SUM(CASE WHEN is_live=1 AND net_egp IS NULL THEN 1 ELSE 0 END) > 0 THEN 0 ELSE 1 END AS included_in_unified
 FROM x GROUP BY currency_code, is_test;
+
+
+-- ============================================================================
+-- 2026-12-23 (أمر-٢٤٥، موافقة محمد 230339354): إكمال السكيما — إضافة بس.
+-- السبب: 119 جدول موجود على برود ومش موجود في schema.sql، فتركيب جديد من الملف ده
+-- بيطلع قاعدة الكود بيرمي عليها «no such table». الـDDL مأخوذ من sqlite_master على
+-- القاعدة الحية زي ما هي (نفس الأعمدة والافتراضيات)، ومتحوّل لـCREATE ... IF NOT EXISTS
+-- عشان الملف يفضل آمن لو اتشغّل على قاعدة موجودة. مفيش حذف ومفيش DROP ومفيش تعديل
+-- على أي CREATE TABLE قديم فوق.
+-- الجداول: 119 · الفهارس: 82
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS acq_spend (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  channel TEXT NOT NULL,
+  month TEXT NOT NULL,
+  amount REAL NOT NULL DEFAULT 0,
+  note TEXT,
+  created_at TEXT NOT NULL,
+  created_by TEXT
+);
+
+CREATE TABLE IF NOT EXISTS agent_wa_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    party_code TEXT NOT NULL,
+    phone_mask TEXT,
+    phone_hash TEXT,
+    template TEXT,
+    ref TEXT,
+    title TEXT,
+    body TEXT,
+    status TEXT NOT NULL,
+    reason TEXT,
+    outbox_id INTEGER,
+    provider TEXT,
+    at TEXT,
+    sent_at TEXT,
+    by TEXT);
+
+CREATE TABLE IF NOT EXISTS agent_wa_verify (
+    party_code TEXT PRIMARY KEY,
+    phone TEXT NOT NULL,
+    verified_at TEXT NOT NULL,
+    verified_by TEXT,
+    note TEXT);
+
+CREATE TABLE IF NOT EXISTS agreement_confirmations (offer TEXT PRIMARY KEY, confirmed_at INTEGER NOT NULL, by_user TEXT, ip TEXT);
+
+CREATE TABLE IF NOT EXISTS agreement_offer_codes (offer TEXT PRIMARY KEY, hash TEXT NOT NULL, salt TEXT NOT NULL, price REAL, expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, sent_at INTEGER NOT NULL);
+
+CREATE TABLE IF NOT EXISTS api_credit_holds (
+    offer_id INTEGER PRIMARY KEY, offer TEXT NOT NULL, party TEXT NOT NULL, amount REAL NOT NULL,
+    created_at TEXT NOT NULL, hold_expires_at TEXT NOT NULL, released_at TEXT, release_reason TEXT
+  );
+
+CREATE TABLE IF NOT EXISTS app_secrets (k TEXT PRIMARY KEY, v TEXT);
+
+CREATE TABLE IF NOT EXISTS assist_doc_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, by_user TEXT, entity TEXT, ref_code TEXT, kind TEXT, note TEXT, status TEXT DEFAULT 'مفتوح', closed_at TEXT, notify_error TEXT);
+
+CREATE TABLE IF NOT EXISTS assist_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, user_id INTEGER, username TEXT, role TEXT, kind TEXT, q TEXT, ref TEXT, title TEXT, rows_n INTEGER, ok INTEGER DEFAULT 1, err TEXT);
+
+CREATE TABLE IF NOT EXISTS assist_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, period TEXT, role TEXT, user_id INTEGER, payload TEXT);
+
+CREATE TABLE IF NOT EXISTS audit_delete_shadow (
+  id     INTEGER PRIMARY KEY AUTOINCREMENT,
+  tbl    TEXT    NOT NULL,
+  rows   INTEGER NOT NULL,
+  at     TEXT    NOT NULL,
+  actor  TEXT,
+  source TEXT
+);
+
+CREATE TABLE IF NOT EXISTS audit_delete_shadow_meta (
+  k TEXT PRIMARY KEY,
+  v TEXT
+);
+
+CREATE TABLE IF NOT EXISTS buttons(id INTEGER PRIMARY KEY AUTOINCREMENT, screen_no INTEGER NOT NULL, button_no INTEGER NOT NULL, button_label TEXT, button_id TEXT, handler TEXT, gate TEXT, unlabeled INTEGER DEFAULT 0, created_at TEXT);
+
+CREATE TABLE IF NOT EXISTS cand_rules (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL DEFAULT '*',
+  scope TEXT,
+  level TEXT NOT NULL,
+  field TEXT NOT NULL,
+  op TEXT NOT NULL DEFAULT '=',
+  value TEXT,
+  weight INTEGER NOT NULL DEFAULT 10,
+  active INTEGER NOT NULL DEFAULT 1,
+  note TEXT,
+  created_at TEXT NOT NULL,
+  created_by TEXT
+);
+
+CREATE TABLE IF NOT EXISTS capacity_forecast (id INTEGER PRIMARY KEY AUTOINCREMENT, route TEXT NOT NULL, period TEXT NOT NULL,
+    expected REAL NOT NULL DEFAULT 0, basis TEXT, note TEXT, by TEXT, at TEXT, updated_at TEXT, UNIQUE(route, period));
+
+CREATE TABLE IF NOT EXISTS claims (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT UNIQUE,
+    incident TEXT NOT NULL,
+    date TEXT,
+    party TEXT,
+    amount REAL,
+    policy_no TEXT,
+    insurer TEXT,
+    status TEXT NOT NULL DEFAULT 'مفتوحة',
+    notify_by TEXT,
+    notified_at TEXT,
+    docs TEXT,
+    history TEXT,
+    decision_note TEXT,
+    deadline_alert_at TEXT,
+    decided_by TEXT,
+    decided_at TEXT,
+    created_by TEXT,
+    created_at TEXT,
+    is_test INTEGER NOT NULL DEFAULT 0);
+
+CREATE TABLE IF NOT EXISTS client_otp (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL, user_id INTEGER, hash TEXT NOT NULL, salt TEXT NOT NULL, expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, sent_at INTEGER NOT NULL, used_at INTEGER);
+
+CREATE TABLE IF NOT EXISTS client_otp_sends (email TEXT NOT NULL, ts INTEGER NOT NULL, ip TEXT);
+
+CREATE TABLE IF NOT EXISTS client_otp_tries (email TEXT NOT NULL, ts INTEGER NOT NULL);
+
+CREATE TABLE IF NOT EXISTS client_plan_subs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, client TEXT NOT NULL, package TEXT NOT NULL,
+    from_date TEXT, to_date TEXT, state TEXT NOT NULL DEFAULT 'ساري', by TEXT, at TEXT);
+
+CREATE TABLE IF NOT EXISTS collect_log (id INTEGER PRIMARY KEY AUTOINCREMENT, party TEXT, invoice TEXT, cur TEXT, stage TEXT, due TEXT, days_late INTEGER, at TEXT, by_user TEXT, note TEXT);
+
+CREATE TABLE IF NOT EXISTS commission_holds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    operation TEXT NOT NULL,
+    currency TEXT NOT NULL DEFAULT 'جنيه',
+    due REAL NOT NULL,
+    reserved REAL NOT NULL DEFAULT 0,
+    released REAL NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'ساري',
+    opened_at TEXT NOT NULL,
+    opened_by TEXT,
+    updated_at TEXT,
+    updated_by TEXT
+  );
+
+CREATE TABLE IF NOT EXISTS contract_expiry_notices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    ref TEXT NOT NULL,
+    due_date TEXT NOT NULL,
+    days_left INTEGER,
+    notified_at TEXT,
+    notified_to INTEGER,
+    created_at TEXT,
+    UNIQUE(kind, ref, due_date));
+
+CREATE TABLE IF NOT EXISTS contract_signatures(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    contract_id INTEGER NOT NULL,
+    contract_no TEXT, party_code TEXT,
+    doc_version TEXT,
+    snapshot TEXT NOT NULL, snapshot_hash TEXT NOT NULL,
+    signer_name TEXT, signer_user TEXT,
+    method TEXT NOT NULL DEFAULT 'otp',
+    code_hash TEXT, code_sent_at TEXT, code_expires_at TEXT, code_used_at TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    signed_at TEXT, ip TEXT, ua TEXT,
+    superseded_at TEXT, note TEXT);
+
+CREATE TABLE IF NOT EXISTS cs_satisfaction (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, party TEXT, party_name TEXT,
+    operation TEXT, score INTEGER, comment TEXT, channel TEXT, at TEXT, by TEXT, invited_at TEXT);
+
+CREATE TABLE IF NOT EXISTS cs_tickets (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, party TEXT, party_name TEXT,
+    operation TEXT, subject TEXT NOT NULL, category TEXT, priority TEXT, status TEXT NOT NULL DEFAULT 'جديد', opened_at TEXT, opened_by TEXT,
+    assignee TEXT, due_at TEXT, first_response_at TEXT, closed_at TEXT, closed_by TEXT, resolution TEXT, last_update TEXT);
+
+CREATE TABLE IF NOT EXISTS custody_acks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    operation TEXT NOT NULL, custody TEXT, party TEXT NOT NULL,
+    mode TEXT, signer_kind TEXT, signer_name TEXT, signer_role TEXT, stage TEXT,
+    place TEXT, lat REAL, lng REAL, at TEXT NOT NULL,
+    by_user TEXT, ip TEXT, note TEXT, doc_no TEXT, attachment_id INTEGER,
+    void INTEGER NOT NULL DEFAULT 0, void_reason TEXT, void_by TEXT, void_at TEXT, created_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS daily_report (
+    day TEXT PRIMARY KEY,
+    at TEXT NOT NULL,
+    sha TEXT,
+    env TEXT,
+    uptime_s INTEGER,
+    errors_5xx INTEGER,
+    incidents_open INTEGER,
+    backup_name TEXT,
+    backup_bytes INTEGER,
+    backup_at TEXT,
+    tests_failed INTEGER,
+    tests_total INTEGER,
+    watchdog_down INTEGER,
+    watchdog_fails INTEGER,
+    body TEXT
+  );
+
+CREATE TABLE IF NOT EXISTS deposit_notices(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    offer TEXT NOT NULL, client TEXT, amount REAL NOT NULL, total REAL, pct REAL,
+    at TEXT NOT NULL, by TEXT, users INTEGER NOT NULL DEFAULT 0, note TEXT,
+    UNIQUE(offer, amount));
+
+CREATE TABLE IF NOT EXISTS dept_plans (id INTEGER PRIMARY KEY AUTOINCREMENT, dept TEXT NOT NULL, period TEXT NOT NULL, target REAL, actual REAL);
+
+CREATE TABLE IF NOT EXISTS dispute_run_steps (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id INTEGER NOT NULL,
+    step_key TEXT NOT NULL,
+    done_at TEXT, done_by TEXT, note TEXT,
+    UNIQUE(run_id, step_key));
+
+CREATE TABLE IF NOT EXISTS dispute_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    incident TEXT NOT NULL UNIQUE,
+    type TEXT, type_norm TEXT, playbook TEXT,
+    started_by TEXT, started_at TEXT,
+    status TEXT NOT NULL DEFAULT 'جارية',
+    closed_by TEXT, closed_at TEXT, close_note TEXT,
+    is_test INTEGER NOT NULL DEFAULT 0);
+
+CREATE TABLE IF NOT EXISTS doc_verifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  party TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  verdict TEXT NOT NULL,
+  reasons TEXT,
+  doc_id INTEGER,
+  checked_at TEXT,
+  checked_by TEXT,
+  UNIQUE(party, kind)
+);
+
+CREATE TABLE IF NOT EXISTS docscore_approvals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    entity TEXT NOT NULL, ref_code TEXT NOT NULL, kind TEXT NOT NULL,
+    attachment_id INTEGER, state TEXT NOT NULL, expires_at TEXT,
+    by_user TEXT, at TEXT, note TEXT);
+
+CREATE TABLE IF NOT EXISTS driver_truck_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    driver TEXT NOT NULL,
+    party TEXT,
+    truck TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    hours INTEGER NOT NULL DEFAULT 72,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    decided_at TEXT,
+    decided_by TEXT,
+    reason TEXT,
+    by_user TEXT
+  );
+
+CREATE TABLE IF NOT EXISTS dup_findings(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, a TEXT, b TEXT, evidence TEXT,
+      score REAL, seen INTEGER DEFAULT 0, decided TEXT, decided_by TEXT, decided_at TEXT, created_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS dz_party_credit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, party TEXT NOT NULL, op_code TEXT, amount REAL NOT NULL,
+    reason TEXT, used_op TEXT, created_at TEXT);
+
+CREATE TABLE IF NOT EXISTS dz_payplan_grandfather (
+    op_code TEXT PRIMARY KEY, batch TEXT NOT NULL, at TEXT NOT NULL, by TEXT);
+
+CREATE TABLE IF NOT EXISTS dz_trip_payplan (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    op_code TEXT NOT NULL, seq INTEGER NOT NULL, key TEXT NOT NULL, label TEXT NOT NULL,
+    pct REAL NOT NULL, amount REAL NOT NULL DEFAULT 0, due_at TEXT, status TEXT NOT NULL DEFAULT 'مستحقة',
+    paid_at TEXT, paid_amount REAL, method TEXT, note TEXT, created_at TEXT, updated_at TEXT);
+
+CREATE TABLE IF NOT EXISTS email_optout (email TEXT PRIMARY KEY, at TEXT);
+
+CREATE TABLE IF NOT EXISTS expense_bearer_defaults (
+  category   TEXT PRIMARY KEY,
+  bearer     TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  updated_by TEXT
+);
+
+CREATE TABLE IF NOT EXISTS expense_bearer_transfers (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  expense       TEXT NOT NULL,
+  operation     TEXT,
+  from_bearer   TEXT NOT NULL,
+  to_bearer     TEXT NOT NULL,
+  reason        TEXT NOT NULL,
+  status        TEXT NOT NULL,
+  party_ok      INTEGER NOT NULL DEFAULT 0,
+  party_ref     TEXT,                       -- مرجع إقرار الطرف: واتساب/إيميل/محضر/رقم مستند — يتسجل مع الموافقة
+  requested_by  TEXT,
+  requested_at  TEXT NOT NULL,
+  decided_by    TEXT,
+  decided_at    TEXT,
+  decision_note TEXT
+);
+
+CREATE TABLE IF NOT EXISTS expense_split_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, expense TEXT NOT NULL, at TEXT NOT NULL, kind TEXT NOT NULL, detail TEXT, by TEXT
+);
+
+CREATE TABLE IF NOT EXISTS expense_splits (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  expense TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  amount REAL NOT NULL,
+  note TEXT,
+  created_at TEXT NOT NULL,
+  created_by TEXT
+);
+
+CREATE TABLE IF NOT EXISTS followup_log (id INTEGER PRIMARY KEY AUTOINCREMENT, followup_id INTEGER NOT NULL, at TEXT NOT NULL, by_user TEXT, kind TEXT NOT NULL, result TEXT, note TEXT, next_at TEXT, next_step TEXT);
+
+CREATE TABLE IF NOT EXISTS fuel_dev_alerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, akey TEXT UNIQUE, truck TEXT, period TEXT,
+    l_per_100 REAL, baseline REAL, deviation_pct REAL, threshold_pct REAL, reason TEXT,
+    state TEXT NOT NULL DEFAULT 'مفتوح', created_at TEXT, seen_by TEXT, seen_at TEXT);
+
+CREATE TABLE IF NOT EXISTS gov_docs (
+  key TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  body TEXT NOT NULL,
+  sha256 TEXT NOT NULL,
+  section TEXT NOT NULL DEFAULT 'official',
+  status TEXT NOT NULL DEFAULT 'مسودة',
+  approved_by TEXT,
+  approved_at TEXT,
+  doc_id INTEGER,
+  updated_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS incident_alerts(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, incident TEXT NOT NULL UNIQUE, operation TEXT, type TEXT,
+      severity TEXT NOT NULL DEFAULT 'حرج', title TEXT, title_en TEXT, created_at TEXT NOT NULL,
+      ack_by TEXT, ack_at TEXT, decision TEXT, decision_note TEXT, decision_by TEXT, decision_at TEXT);
+
+CREATE TABLE IF NOT EXISTS ins_claims (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, op_code TEXT, claim_no TEXT, company TEXT, amount REAL, cur TEXT, status TEXT, deadline TEXT, docs_required TEXT, docs TEXT, note TEXT, opened_at TEXT, opened_by TEXT, closed_at TEXT, closed_by TEXT, history TEXT);
+
+CREATE TABLE IF NOT EXISTS insure_renewals(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    unit_table TEXT NOT NULL, unit_code TEXT NOT NULL,
+    old_policy_no TEXT, old_company TEXT, old_exp TEXT NOT NULL,
+    due_at TEXT, status TEXT NOT NULL DEFAULT 'pending',
+    created_at TEXT, created_by TEXT, notified_at TEXT,
+    renewed_at TEXT, renewed_by TEXT, new_policy_no TEXT, new_company TEXT, new_exp TEXT, new_amount REAL,
+    dismissed_at TEXT, dismissed_by TEXT, note TEXT,
+    UNIQUE(unit_table, unit_code, old_exp));
+
+CREATE TABLE IF NOT EXISTS key_tiers(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, name_en TEXT,
+    priority INTEGER NOT NULL DEFAULT 1, note TEXT, created_at TEXT, created_by TEXT);
+
+CREATE TABLE IF NOT EXISTS load_claims (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  load TEXT NOT NULL,
+  party TEXT NOT NULL,
+  truck TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'بانتظار الموافقة',
+  offer TEXT,
+  reason TEXT,
+  decided_by TEXT,
+  decided_at TEXT,
+  created_at TEXT,
+  updated_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS load_posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  from_place TEXT NOT NULL,
+  to_place TEXT NOT NULL,
+  cargo TEXT,
+  tons REAL,
+  price REAL,
+  currency TEXT,
+  ready_at TEXT,
+  deadline_at TEXT,
+  truck_type TEXT,
+  body_type TEXT,
+  client TEXT,
+  trucks_needed INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'منشور',
+  notes TEXT,
+  published_by TEXT,
+  published_at TEXT,
+  closed_at TEXT,
+  closed_by TEXT,
+  close_reason TEXT,
+  claims_count INTEGER NOT NULL DEFAULT 0,
+  is_test INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT,
+  updated_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS maint_order_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, at TEXT NOT NULL,
+  kind TEXT NOT NULL, from_status TEXT, to_status TEXT, note TEXT, by TEXT, by_name TEXT
+);
+
+CREATE TABLE IF NOT EXISTS maint_orders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  truck TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  description TEXT,
+  vendor TEXT,
+  vendor_name TEXT,
+  odometer_km REAL,
+  parts_cost REAL DEFAULT 0,
+  labor_cost REAL DEFAULT 0,
+  other_cost REAL DEFAULT 0,
+  total_cost REAL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'مفتوح',
+  opened_at TEXT,
+  opened_by TEXT,
+  started_at TEXT,
+  submitted_at TEXT,
+  approved_by TEXT,
+  approved_at TEXT,
+  closed_at TEXT,
+  cancel_reason TEXT,
+  note TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT
+, incident TEXT);
+
+CREATE TABLE IF NOT EXISTS mgr_delegations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  manager TEXT NOT NULL,
+  manager_name TEXT,
+  delegate TEXT NOT NULL,
+  dept TEXT,
+  from_date TEXT NOT NULL,
+  to_date TEXT NOT NULL,
+  scopes TEXT NOT NULL DEFAULT '',
+  reason TEXT,
+  created_by TEXT,
+  created_at TEXT NOT NULL,
+  revoked_at TEXT,
+  revoked_by TEXT
+, max_amount REAL);
+
+CREATE TABLE IF NOT EXISTS money_reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    entity TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    amount REAL NOT NULL DEFAULT 0,
+    cur TEXT NOT NULL DEFAULT 'EGP',
+    approved_by TEXT NOT NULL,
+    approved_at TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'بانتظار المراجعة',
+    reviewed_by TEXT, reviewed_at TEXT, review_note TEXT,
+    reversed_by TEXT, reversed_at TEXT, reverse_reason TEXT,
+    is_test INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+
+CREATE TABLE IF NOT EXISTS monitor_probe (id INTEGER PRIMARY KEY CHECK (id = 1), at TEXT);
+
+CREATE TABLE IF NOT EXISTS monitor_samples (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, ok INTEGER NOT NULL, failed TEXT, ms INTEGER, degraded INTEGER NOT NULL DEFAULT 0);
+
+CREATE TABLE IF NOT EXISTS notif_wa_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, phone TEXT, title TEXT, body TEXT, url TEXT, tag TEXT, priority TEXT, status TEXT NOT NULL DEFAULT 'pending', tries INTEGER NOT NULL DEFAULT 0, last_err TEXT, at TEXT, sent_at TEXT, party_code TEXT);
+
+CREATE TABLE IF NOT EXISTS notify_failures (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, module TEXT, ref TEXT, recipients INTEGER, error TEXT);
+
+CREATE TABLE IF NOT EXISTS op_diversions(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  op TEXT NOT NULL,
+  old_to TEXT, old_to_id TEXT,
+  new_to TEXT NOT NULL, new_to_id TEXT,
+  km_added REAL,
+  c_amount REAL DEFAULT 0, s_amount REAL DEFAULT 0,
+  c_cur TEXT, s_cur TEXT,
+  status TEXT NOT NULL,
+  requested_by TEXT, requested_role TEXT, requested_note TEXT, requested_at TEXT NOT NULL,
+  priced_by TEXT, priced_at TEXT, price_note TEXT,
+  approved_by TEXT, approved_at TEXT, reject_reason TEXT,
+  applied_at TEXT
+, ok_ops TEXT, ok_owner TEXT, ok_client TEXT);
+
+CREATE TABLE IF NOT EXISTS op_extras (id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT NOT NULL, k TEXT NOT NULL, v TEXT, by TEXT, at TEXT, UNIQUE(operation,k));
+
+CREATE TABLE IF NOT EXISTS op_split(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT UNIQUE NOT NULL,
+    admin_fee_pct REAL, diesel_margin_pct REAL, agent_commission_pct REAL,
+    reason TEXT, set_by TEXT, set_at TEXT);
+
+CREATE TABLE IF NOT EXISTS ops_alerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    key TEXT NOT NULL,
+    level TEXT NOT NULL DEFAULT 'critical',
+    title TEXT NOT NULL,
+    body TEXT,
+    sent INTEGER NOT NULL DEFAULT 0,
+    sent_at TEXT,
+    via TEXT,
+    repeats INTEGER NOT NULL DEFAULT 0,
+    last_at TEXT,
+    closed_at TEXT
+  );
+
+CREATE TABLE IF NOT EXISTS ops_incidents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    opened_at TEXT NOT NULL,
+    severity TEXT NOT NULL DEFAULT 'critical',
+    title TEXT NOT NULL,
+    failed TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',
+    ack_at TEXT, ack_by TEXT,
+    repair_at TEXT, repair_by TEXT,
+    resolved_at TEXT, resolved_by TEXT,
+    mttr_minutes REAL,
+    note TEXT
+  );
+
+CREATE TABLE IF NOT EXISTS org_actions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  party TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  actor_name TEXT,
+  role TEXT,
+  action TEXT NOT NULL,
+  ref_type TEXT,
+  ref_code TEXT,
+  detail TEXT,
+  at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS owner_payables (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    operation TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    bol_no TEXT,
+    supplier TEXT,
+    owners TEXT,
+    currency TEXT NOT NULL DEFAULT 'جنيه',
+    supplier_price REAL NOT NULL,
+    deductions REAL NOT NULL DEFAULT 0,
+    amount REAL NOT NULL,
+    basis TEXT,
+    status TEXT NOT NULL DEFAULT 'مقفول',
+    locked_at TEXT NOT NULL,
+    locked_by TEXT,
+    reopened_at TEXT,
+    reopened_by TEXT,
+    reopen_reason TEXT,
+    created_at TEXT,
+    created_by TEXT
+  );
+
+CREATE TABLE IF NOT EXISTS owner_recovery_codes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, code_hash TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL, created_by TEXT, used_at TEXT, used_ip TEXT
+    );
+
+CREATE TABLE IF NOT EXISTS owner_recovery_email (
+      id INTEGER PRIMARY KEY, email TEXT NOT NULL, verified_at TEXT,
+      token_hash TEXT, sent_at TEXT, set_by TEXT
+    );
+
+CREATE TABLE IF NOT EXISTS pallet_moves (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, pallet TEXT NOT NULL, kind TEXT NOT NULL, at TEXT,
+    by TEXT, client TEXT, operation TEXT, note TEXT);
+
+CREATE TABLE IF NOT EXISTS pallets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, type TEXT, size TEXT,
+    state TEXT NOT NULL DEFAULT 'في المخزن', client TEXT, operation TEXT,
+    out_at TEXT, due_at TEXT, back_at TEXT, condition TEXT, note TEXT, created_at TEXT, updated_at TEXT);
+
+CREATE TABLE IF NOT EXISTS "part_items"(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      warehouse_id INTEGER NOT NULL,
+      code TEXT NOT NULL,
+      name TEXT NOT NULL, name_en TEXT,
+      category TEXT, unit TEXT,
+      min_qty REAL, reorder_qty REAL,
+      location TEXT, supplier TEXT, last_cost REAL,
+      active INTEGER NOT NULL DEFAULT 1,
+      note TEXT, created_at TEXT, created_by TEXT, updated_at TEXT, updated_by TEXT,
+      UNIQUE(warehouse_id, code));
+
+CREATE TABLE IF NOT EXISTS part_moves(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    item TEXT NOT NULL,
+    kind TEXT NOT NULL,              -- in | out | adjust
+    qty REAL NOT NULL,
+    unit_cost REAL,
+    truck TEXT, operation TEXT, offer TEXT,
+    party TEXT, note TEXT, ref TEXT,
+    at TEXT NOT NULL, by TEXT, warehouse_id INTEGER NOT NULL DEFAULT 0);
+
+CREATE TABLE IF NOT EXISTS part_warehouse_trucks(
+    warehouse_id INTEGER NOT NULL,
+    truck TEXT NOT NULL,
+    created_at TEXT, created_by TEXT,
+    PRIMARY KEY(warehouse_id, truck));
+
+CREATE TABLE IF NOT EXISTS part_warehouses(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    owner TEXT NOT NULL,
+    location TEXT,
+    active INTEGER NOT NULL DEFAULT 1,
+    note TEXT,
+    created_at TEXT, created_by TEXT, updated_at TEXT, updated_by TEXT);
+
+CREATE TABLE IF NOT EXISTS "partner_distributions" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "period" TEXT,"partner" TEXT,"cur" TEXT,"share_pct" REAL,"net_profit" REAL,"amount" REAL,"commission" REAL,"status" TEXT,"approved_by" TEXT,"approved_at" TEXT,"paid_at" TEXT,"pay_ref" TEXT,"note" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT);
+
+CREATE TABLE IF NOT EXISTS "partner_meetings" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "date" TEXT,"kind" TEXT,"title" TEXT,"attendees" TEXT,"quorum_pct" REAL,"quorum_ok" TEXT,"agenda" TEXT,"decisions" TEXT,"votes" TEXT,"doc_no" TEXT,"status" TEXT,"approved_by" TEXT,"approved_at" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT);
+
+CREATE TABLE IF NOT EXISTS "partner_shares" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "date" TEXT,"partner" TEXT,"kind" TEXT,"pct" REAL,"from_partner" TEXT,"consent_pct" REAL,"consent_ref" TEXT,"value" REAL,"doc_no" TEXT,"meeting" TEXT,"notes" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT);
+
+CREATE TABLE IF NOT EXISTS "partner_withdrawals" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "date" TEXT,"partner" TEXT,"period" TEXT,"amount" REAL,"cur" TEXT,"method" TEXT,"ref_no" TEXT,"receipt_doc" TEXT,"status" TEXT,"approved_by" TEXT,"approved_at" TEXT,"paid_by" TEXT,"paid_at" TEXT,"note" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT);
+
+CREATE TABLE IF NOT EXISTS "partners" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "name" TEXT,"name_en" TEXT,"kind" TEXT,"party" TEXT,"username" TEXT,"share_pct" REAL,"capital" REAL,"commission_pct" REAL,"join_date" TEXT,"status" TEXT,"agreement_no" TEXT,"agreement_at" TEXT,"notice_days" REAL,"exit_date" TEXT,"exit_valuation" TEXT,"notes" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT);
+
+CREATE TABLE IF NOT EXISTS pay_reminders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    doc_kind TEXT NOT NULL, doc TEXT NOT NULL, client TEXT, client_name TEXT,
+    tier INTEGER NOT NULL, days_late INTEGER, amount REAL, due_date TEXT,
+    state TEXT NOT NULL DEFAULT 'مستحق', body_ar TEXT, body_en TEXT,
+    created_at TEXT, sent_at TEXT, sent_by TEXT, stop_reason TEXT);
+
+CREATE TABLE IF NOT EXISTS plan_packages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name_ar TEXT NOT NULL, name_en TEXT NOT NULL,
+    price REAL, currency TEXT, cycle TEXT, priority_rank INTEGER, reports TEXT, active INTEGER NOT NULL DEFAULT 1,
+    note TEXT, created_at TEXT, updated_at TEXT);
+
+CREATE TABLE IF NOT EXISTS pod_reports (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  code        TEXT NOT NULL UNIQUE,
+  operation   TEXT NOT NULL,
+  verify_code TEXT NOT NULL UNIQUE,
+  version     INTEGER NOT NULL DEFAULT 1,
+  status      TEXT NOT NULL DEFAULT 'صادر',
+  snapshot    TEXT NOT NULL,
+  issued_at   TEXT NOT NULL,
+  issued_by   TEXT,
+  is_test     INTEGER DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS price_below_approvals(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    quote TEXT NOT NULL, line INTEGER NOT NULL,
+    price REAL NOT NULL, reference REAL, floor REAL, client TEXT,
+    status TEXT NOT NULL DEFAULT 'approved',
+    requested_by TEXT, requested_at TEXT, approved_by TEXT, approved_at TEXT, note TEXT,
+    revoked_at TEXT, revoked_by TEXT);
+
+CREATE TABLE IF NOT EXISTS price_client(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    client TEXT NOT NULL, from_place TEXT, to_place TEXT NOT NULL, truck TEXT, currency TEXT,
+    price REAL NOT NULL, unit TEXT, note TEXT,
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT, created_by TEXT, updated_at TEXT, updated_by TEXT);
+
+CREATE TABLE IF NOT EXISTS price_floors(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    from_place TEXT, to_place TEXT NOT NULL, truck TEXT, currency TEXT,
+    min_price REAL NOT NULL, unit TEXT, note TEXT,
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT, created_by TEXT, updated_at TEXT, updated_by TEXT);
+
+CREATE TABLE IF NOT EXISTS project_delegates (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  project TEXT NOT NULL,
+  username TEXT NOT NULL,
+  delegate_name TEXT,
+  scopes TEXT NOT NULL,
+  from_date TEXT NOT NULL,
+  to_date TEXT NOT NULL,
+  granted_by TEXT,
+  granted_at TEXT,
+  revoked_by TEXT,
+  revoked_at TEXT,
+  revoke_reason TEXT,
+  note TEXT
+);
+
+CREATE TABLE IF NOT EXISTS "project_members" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "project" TEXT,"username" TEXT,"member_name" TEXT,"role" TEXT,"perms" TEXT,"active" TEXT,"added_by" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT);
+
+CREATE TABLE IF NOT EXISTS push_delivery(id INTEGER PRIMARY KEY AUTOINCREMENT, nid INTEGER, sub_id INTEGER, ok INTEGER NOT NULL, err TEXT, at TEXT);
+
+CREATE TABLE IF NOT EXISTS push_retry(id INTEGER PRIMARY KEY AUTOINCREMENT, sub_id INTEGER NOT NULL, payload TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, next_at TEXT NOT NULL, last_err TEXT, created_at TEXT);
+
+CREATE TABLE IF NOT EXISTS request_changes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL,
+    party TEXT,
+    changes TEXT,
+    before_values TEXT,
+    reason TEXT,
+    status TEXT NOT NULL DEFAULT 'بانتظار الموافقة',
+    created_by TEXT,
+    created_at TEXT NOT NULL,
+    decided_by TEXT,
+    decided_at TEXT,
+    decision_note TEXT
+  );
+
+CREATE TABLE IF NOT EXISTS route_index_subs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, client TEXT NOT NULL, plan TEXT, from_date TEXT, to_date TEXT,
+    state TEXT NOT NULL DEFAULT 'ساري', by TEXT, at TEXT);
+
+CREATE TABLE IF NOT EXISTS screens(screen_no INTEGER PRIMARY KEY, screen_name TEXT NOT NULL, file TEXT, created_at TEXT);
+
+CREATE TABLE IF NOT EXISTS sla_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL, code TEXT NOT NULL, at TEXT NOT NULL,
+  event TEXT NOT NULL, note TEXT, by TEXT
+);
+
+CREATE TABLE IF NOT EXISTS sla_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL,
+  ref TEXT NOT NULL,
+  code TEXT NOT NULL,
+  anchor_at TEXT NOT NULL,
+  due_at TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'مفتوح',
+  escalated_at TEXT,
+  closed_at TEXT,
+  close_reason TEXT,
+  created_at TEXT,
+  updated_at TEXT,
+  UNIQUE(kind, code)
+);
+
+CREATE TABLE IF NOT EXISTS sla_policies (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL UNIQUE,
+  hours INTEGER NOT NULL,
+  escalate_roles TEXT NOT NULL,
+  updated_at TEXT,
+  updated_by TEXT
+);
+
+CREATE TABLE IF NOT EXISTS social_posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  platform TEXT NOT NULL,
+  body TEXT NOT NULL,
+  link TEXT,
+  media_note TEXT,
+  content_id INTEGER,
+  scheduled_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'مسودة',
+  approved_by TEXT,
+  approved_at TEXT,
+  published_at TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  last_error TEXT,
+  external_ref TEXT,
+  created_by TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sop_defs (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT NOT NULL, dept TEXT,
+    steps TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, seeded INTEGER NOT NULL DEFAULT 0, by TEXT, at TEXT, updated_at TEXT);
+
+CREATE TABLE IF NOT EXISTS sop_steps (id INTEGER PRIMARY KEY AUTOINCREMENT, sop TEXT NOT NULL, ref_code TEXT NOT NULL, step_no INTEGER NOT NULL,
+    done INTEGER NOT NULL DEFAULT 0, done_at TEXT, done_by TEXT, note TEXT, UNIQUE(sop, ref_code, step_no));
+
+CREATE TABLE IF NOT EXISTS tender_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, tender TEXT NOT NULL, at TEXT, kind TEXT, note TEXT, by TEXT, by_name TEXT);
+
+CREATE TABLE IF NOT EXISTS tender_feed (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  source TEXT NOT NULL,
+  ref_no TEXT,
+  title TEXT,
+  issuer TEXT,
+  announced_at TEXT,
+  deadline TEXT,
+  scope_text TEXT,
+  url TEXT,
+  fingerprint TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'وارد',
+  score INTEGER NOT NULL DEFAULT 0,
+  matches TEXT,
+  tender TEXT,
+  note TEXT,
+  ingested_at TEXT,
+  ingested_by TEXT,
+  decided_at TEXT,
+  decided_by TEXT,
+  created_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS tender_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, tender TEXT NOT NULL, seq INTEGER,
+    from_place TEXT, to_place TEXT, truck_type TEXT, cargo TEXT, tons REAL, trips INTEGER DEFAULT 1,
+    unit_price REAL, cost_price REAL, awarded INTEGER DEFAULT 0, awarded_price REAL,
+    note TEXT, created_at TEXT, created_by TEXT, updated_at TEXT, updated_by TEXT);
+
+CREATE TABLE IF NOT EXISTS "tenders" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "ref_no" TEXT,"title" TEXT,"issuer" TEXT,"issuer_party" TEXT,"channel" TEXT,"source_ref" TEXT,"owner" TEXT,"announced_at" TEXT,"deadline" TEXT,"deadline_time" TEXT,"opening_at" TEXT,"bond_value" REAL,"bond_status" TEXT,"estimated_value" REAL,"currency" TEXT,"scope_desc" TEXT,"status" TEXT,"price_total" REAL,"cost_total" REAL,"margin_value" REAL,"review_state" TEXT,"reviewed_by" TEXT,"reviewed_at" TEXT,"review_note" TEXT,"submitted_by" TEXT,"submitted_at" TEXT,"submission_ref" TEXT,"submission_method" TEXT,"result_at" TEXT,"award_value" REAL,"award_note" TEXT,"lost_to" TEXT,"lose_reason" TEXT,"lose_note" TEXT,"contract" TEXT,"offers_count" REAL,"notes" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT);
+
+CREATE TABLE IF NOT EXISTS tire_units (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, serial TEXT, size TEXT, brand TEXT,
+    truck TEXT, position TEXT, install_at TEXT, install_odo REAL, remove_at TEXT, remove_odo REAL,
+    remove_reason TEXT, state TEXT NOT NULL DEFAULT 'في الخدمة', cost REAL, expected_km REAL,
+    note TEXT, created_at TEXT, updated_at TEXT);
+
+CREATE TABLE IF NOT EXISTS training_attempts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  driver TEXT NOT NULL,
+  module TEXT NOT NULL,
+  score INTEGER NOT NULL,
+  passed INTEGER NOT NULL DEFAULT 0,
+  answers TEXT,
+  at TEXT,
+  by TEXT,
+  created_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS training_modules (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  title_en TEXT,
+  body TEXT,
+  body_en TEXT,
+  questions TEXT NOT NULL,
+  pass_score INTEGER NOT NULL DEFAULT 70,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_by TEXT,
+  created_at TEXT,
+  updated_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS transport_plan_alerts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      plan_id INTEGER NOT NULL, kind TEXT NOT NULL, level TEXT NOT NULL DEFAULT 'تحذير',
+      text TEXT NOT NULL, at TEXT NOT NULL, seen INTEGER NOT NULL DEFAULT 0, ref TEXT
+    );
+
+CREATE TABLE IF NOT EXISTS transport_plan_templates (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      cargo_type TEXT NOT NULL, name TEXT NOT NULL, fields TEXT NOT NULL,
+      active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, UNIQUE(cargo_type, name)
+    );
+
+CREATE TABLE IF NOT EXISTS transport_plan_uses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      plan_id INTEGER NOT NULL, offer TEXT, contract INTEGER,
+      price REAL, cur TEXT, at TEXT NOT NULL, by TEXT
+    );
+
+CREATE TABLE IF NOT EXISTS "transport_plans" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "party_code" TEXT,"name" TEXT,"from_place" TEXT,"to_place" TEXT,"cargo_type" TEXT,"cargo" TEXT,"truck_type" TEXT,"tons" REAL,"pallets" REAL,"trucks_count" REAL,"frequency" TEXT,"next_date" TEXT,"end_date" TEXT,"permit_req" TEXT,"permit_exp" TEXT,"notes" TEXT,"status" TEXT,"est_price" REAL,"est_per_ton" REAL,"est_km" REAL,"est_cur" TEXT,"est_at" TEXT,"est_note" TEXT,"share_token" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT, locked INTEGER NOT NULL DEFAULT 0, parent_id INTEGER, template_id INTEGER, indicative_min INTEGER, indicative_max INTEGER);
+
+CREATE TABLE IF NOT EXISTS truck_defects (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  truck TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  date TEXT NOT NULL,
+  workshop TEXT,
+  cost REAL,
+  status TEXT NOT NULL DEFAULT 'مفتوح',
+  note TEXT,
+  attachment_id INTEGER,
+  by_kind TEXT,
+  by_code TEXT,
+  created_at TEXT NOT NULL,
+  closed_at TEXT,
+  closed_by TEXT,
+  void INTEGER NOT NULL DEFAULT 0,
+  void_reason TEXT
+);
+
+CREATE TABLE IF NOT EXISTS truck_photos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  subject TEXT NOT NULL DEFAULT 'trucks',
+  truck TEXT NOT NULL,
+  angle TEXT NOT NULL,
+  attachment_id INTEGER,
+  note TEXT,
+  at TEXT NOT NULL,
+  by_user TEXT
+);
+
+CREATE TABLE IF NOT EXISTS truck_position_history(id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT, lat REAL, lng REAL, acc REAL, speed REAL, ts INTEGER, source TEXT, driver TEXT);
+
+CREATE TABLE IF NOT EXISTS truck_positions(truck TEXT PRIMARY KEY, lat REAL, lng REAL, acc REAL, speed REAL, ts INTEGER, source TEXT, driver TEXT, updated_at TEXT);
+
+CREATE TABLE IF NOT EXISTS truck_reservations (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, truck TEXT NOT NULL, route TEXT,
+    from_date TEXT NOT NULL, to_date TEXT NOT NULL, operation TEXT, status TEXT NOT NULL DEFAULT 'محجوز', note TEXT, by TEXT, at TEXT, updated_at TEXT);
+
+CREATE TABLE IF NOT EXISTS verification_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  status TEXT NOT NULL,
+  ref TEXT,
+  note TEXT,
+  at TEXT NOT NULL,
+  by TEXT,
+  source TEXT
+);
+
+CREATE TABLE IF NOT EXISTS workshop_quotes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  request TEXT NOT NULL,
+  workshop TEXT,
+  workshop_name TEXT,
+  parts_cost REAL DEFAULT 0,
+  labor_cost REAL DEFAULT 0,
+  other_cost REAL DEFAULT 0,
+  total REAL DEFAULT 0,
+  lead_days INTEGER,
+  warranty_months INTEGER,
+  note TEXT,
+  status TEXT NOT NULL DEFAULT 'مطلوب',
+  submitted_by TEXT,
+  submitted_at TEXT,
+  decided_by TEXT,
+  decided_at TEXT,
+  created_at TEXT,
+  updated_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS workshop_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  truck TEXT NOT NULL,
+  kind TEXT,
+  description TEXT,
+  status TEXT NOT NULL DEFAULT 'مفتوح',
+  maint_order TEXT,
+  opened_by TEXT,
+  opened_at TEXT,
+  closed_at TEXT,
+  close_reason TEXT,
+  created_at TEXT,
+  updated_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS audit_delete_shadow_tbl_at ON audit_delete_shadow(tbl, at);
+
+CREATE UNIQUE INDEX IF NOT EXISTS money_reviews_u ON money_reviews(entity, entity_id);
+
+CREATE INDEX IF NOT EXISTS money_reviews_s ON money_reviews(status, id DESC);
+
+CREATE UNIQUE INDEX IF NOT EXISTS screens_name_uq ON screens(screen_name);
+
+CREATE UNIQUE INDEX IF NOT EXISTS buttons_uq ON buttons(screen_no, button_no);
+
+CREATE INDEX IF NOT EXISTS monitor_samples_at ON monitor_samples(at);
+
+CREATE INDEX IF NOT EXISTS ops_alerts_key ON ops_alerts(key, closed_at);
+
+CREATE INDEX IF NOT EXISTS ops_incidents_status ON ops_incidents(status, opened_at);
+
+CREATE UNIQUE INDEX IF NOT EXISTS op_extras_op_k_uq ON op_extras(operation,k);
+
+CREATE UNIQUE INDEX IF NOT EXISTS custody_acks_one ON custody_acks(operation, party) WHERE void=0;
+
+CREATE UNIQUE INDEX IF NOT EXISTS owner_payables_op_ver ON owner_payables(operation, version);
+
+CREATE INDEX IF NOT EXISTS owner_payables_op ON owner_payables(operation);
+
+CREATE UNIQUE INDEX IF NOT EXISTS commission_holds_op ON commission_holds(operation);
+
+CREATE INDEX IF NOT EXISTS tender_items_tender ON tender_items(tender);
+
+CREATE INDEX IF NOT EXISTS tender_events_tender ON tender_events(tender);
+
+CREATE INDEX IF NOT EXISTS claims_incident ON claims(incident);
+
+CREATE INDEX IF NOT EXISTS claims_status ON claims(status);
+
+CREATE INDEX IF NOT EXISTS ix_tp_party ON transport_plans(party_code);
+
+CREATE INDEX IF NOT EXISTS ix_tp_next ON transport_plans(next_date);
+
+CREATE INDEX IF NOT EXISTS ix_tpu_plan ON transport_plan_uses(plan_id);
+
+CREATE INDEX IF NOT EXISTS ix_tpa_plan ON transport_plan_alerts(plan_id);
+
+CREATE INDEX IF NOT EXISTS price_floors_to ON price_floors(to_place, active);
+
+CREATE INDEX IF NOT EXISTS price_client_c ON price_client(client, to_place, active);
+
+CREATE INDEX IF NOT EXISTS price_below_q ON price_below_approvals(quote, line);
+
+CREATE INDEX IF NOT EXISTS part_moves_item ON part_moves(item, at);
+
+CREATE INDEX IF NOT EXISTS part_moves_op ON part_moves(operation);
+
+CREATE INDEX IF NOT EXISTS deposit_notices_offer ON deposit_notices(offer);
+
+CREATE INDEX IF NOT EXISTS ix_op_diversions_op ON op_diversions(op, status);
+
+CREATE INDEX IF NOT EXISTS notif_wa_status ON notif_wa_outbox(status);
+
+CREATE INDEX IF NOT EXISTS maint_orders_truck ON maint_orders(truck, status);
+
+CREATE UNIQUE INDEX IF NOT EXISTS expense_splits_uq ON expense_splits(expense, operation);
+
+CREATE INDEX IF NOT EXISTS expense_splits_op ON expense_splits(operation);
+
+CREATE INDEX IF NOT EXISTS verification_events_user ON verification_events(user_id, kind);
+
+CREATE UNIQUE INDEX IF NOT EXISTS verification_events_ref ON verification_events(ref) WHERE ref IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS project_delegates_p ON project_delegates(project, username);
+
+CREATE INDEX IF NOT EXISTS social_posts_due ON social_posts(status, scheduled_at);
+
+CREATE INDEX IF NOT EXISTS driver_truck_requests_d ON driver_truck_requests(driver, status);
+
+CREATE INDEX IF NOT EXISTS driver_truck_requests_p ON driver_truck_requests(party, status);
+
+CREATE INDEX IF NOT EXISTS org_actions_party ON org_actions(party, at);
+
+CREATE INDEX IF NOT EXISTS truck_defects_truck ON truck_defects(truck, void, date);
+
+CREATE INDEX IF NOT EXISTS dispute_runs_status ON dispute_runs(status);
+
+CREATE INDEX IF NOT EXISTS mgr_del_manager ON mgr_delegations(manager, to_date);
+
+CREATE INDEX IF NOT EXISTS mgr_del_delegate ON mgr_delegations(delegate, to_date);
+
+CREATE INDEX IF NOT EXISTS agent_wa_log_p ON agent_wa_log(party_code, at);
+
+CREATE INDEX IF NOT EXISTS contract_signatures_c ON contract_signatures(contract_id, status);
+
+CREATE INDEX IF NOT EXISTS contract_signatures_h ON contract_signatures(snapshot_hash);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ix_pod_reports_op ON pod_reports(operation);
+
+CREATE INDEX IF NOT EXISTS api_credit_holds_party ON api_credit_holds(party) WHERE released_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS load_posts_status ON load_posts(status);
+
+CREATE INDEX IF NOT EXISTS load_claims_load ON load_claims(load, status);
+
+CREATE INDEX IF NOT EXISTS load_claims_party ON load_claims(party);
+
+CREATE INDEX IF NOT EXISTS tender_feed_status ON tender_feed(status);
+
+CREATE INDEX IF NOT EXISTS doc_verifications_party ON doc_verifications(party);
+
+CREATE INDEX IF NOT EXISTS workshop_quotes_req ON workshop_quotes(request, status);
+
+CREATE INDEX IF NOT EXISTS training_attempts_driver ON training_attempts(driver, module);
+
+CREATE INDEX IF NOT EXISTS ix_ebt_expense ON expense_bearer_transfers(expense);
+
+CREATE INDEX IF NOT EXISTS ix_ebt_status ON expense_bearer_transfers(status);
+
+CREATE INDEX IF NOT EXISTS ix_reqch_code ON request_changes(code, status);
+
+CREATE INDEX IF NOT EXISTS ix_reqch_status ON request_changes(status);
+
+CREATE INDEX IF NOT EXISTS docscore_appr_ref ON docscore_approvals(entity, ref_code, kind);
+
+CREATE UNIQUE INDEX IF NOT EXISTS dz_trip_payplan_uq ON dz_trip_payplan(op_code, seq);
+
+CREATE INDEX IF NOT EXISTS ix_tph_truck ON truck_position_history(truck, ts);
+
+CREATE UNIQUE INDEX IF NOT EXISTS truck_photos_sub ON truck_photos(subject, truck, angle);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ix_tire_serial_service ON tire_units(serial) WHERE state='في الخدمة';
+
+CREATE INDEX IF NOT EXISTS ix_tire_truck ON tire_units(truck, state);
+
+CREATE INDEX IF NOT EXISTS ix_client_plan_subs ON client_plan_subs(client, state);
+
+CREATE INDEX IF NOT EXISTS ix_pallets_state ON pallets(state, client);
+
+CREATE INDEX IF NOT EXISTS ix_pallet_moves ON pallet_moves(pallet, id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ix_pay_reminders_doc_tier ON pay_reminders(doc_kind, doc, tier);
+
+CREATE INDEX IF NOT EXISTS ix_pay_reminders_state ON pay_reminders(state);
+
+CREATE INDEX IF NOT EXISTS ix_route_index_subs_client ON route_index_subs(client, state);
+
+CREATE INDEX IF NOT EXISTS part_wh_owner ON part_warehouses(owner, active);
+
+CREATE INDEX IF NOT EXISTS part_moves_wh ON part_moves(warehouse_id, item, at);
+
+CREATE INDEX IF NOT EXISTS assist_log_u ON assist_log(user_id, at);
+
+CREATE INDEX IF NOT EXISTS client_otp_email ON client_otp(email, sent_at);
+
+CREATE INDEX IF NOT EXISTS client_otp_sends_email ON client_otp_sends(email, ts);
+
+CREATE INDEX IF NOT EXISTS client_otp_tries_email ON client_otp_tries(email, ts);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_tp_share ON transport_plans(share_token);
+
+CREATE INDEX IF NOT EXISTS ins_claims_op ON ins_claims(op_code);
+
+CREATE INDEX IF NOT EXISTS ins_claims_status ON ins_claims(status);
+
+CREATE INDEX IF NOT EXISTS ix_followup_log ON followup_log(followup_id, id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS collect_log_once ON collect_log(party, invoice, stage);
