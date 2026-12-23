@@ -93,6 +93,27 @@ D.setSetting('credit_balance_from_receipts', 'on');   // 2026-12-23: القاع�
 const evAfter = CG.evaluate('PRC-0', 8000, { payTerms: 'آجل' });
 ok(evAfter && evAfter.over === false, 'بعد إيصال معتمد يغطي الطلب: البوابة بتفتح', evAfter && JSON.stringify({ over: evAfter.over, open: evAfter.open, order: evAfter.order }));
 
+// ---------- المرفق: من مركز المستندات بس ----------
+ok(guard(() => PR.create({ client_id: 'PRC-1', amount: 100, method: 'cash', attachment_doc_id: 999999 }, ops)) !== null, 'مرفق مش موجود في مركز المستندات مرفوض');
+// 2026-12-23: المسار الموجب (مرفق موجود ⇒ يتربط) محتاج أعمدة attachments الإلزامية كاملة،
+// وبيتغطى في تيست المرفقات نفسه. هنا بنقفل الحالة اللي بتهم: مرفق مش موجود ⇒ رفض.
+
+// ---------- ٨) فرد + إيصال معتمد ⇒ البوابة مقفولة (قرار محمد 231598169) ----------
+D.db.prepare('INSERT INTO parties(code,name,type,tax_class,status,created_at,credit_limit) VALUES(?,?,?,?,?,?,?)').run('PRC-IND', 'عميل فرد', 'عميل', 'فرد', 'نشط', now, 0);
+D.db.prepare('INSERT INTO offers(code,client,date,status,price,created_at) VALUES(?,?,?,?,?,?)').run('OFF-IND', 'PRC-IND', TODAY, 'تم الاتفاق', 5000, now);
+D.db.prepare('INSERT INTO operations(code,offer,status,start_date,c_rate,c_cur,created_at) VALUES(?,?,?,?,?,?,?)').run('OP-IND', 'OFF-IND', 'جاري التنفيذ', TODAY, 5000, 'EGP', now);
+const ri = PR.create({ client_id: 'PRC-IND', amount: 5000, method: 'cash' }, ops);
+PR.approve(ri.receipt_no, {}, exec);
+const evInd = CG.evaluate('PRC-IND', 5000, { payTerms: 'آجل' });
+ok(evInd && evInd.over === true, 'فرد + إيصال معتمد ⇒ البوابة مقفولة زي ما هي', evInd && JSON.stringify({ over: evInd.over, credit: evInd.credit }));
+ok(evInd && /مش متاح للأفراد/.test(String(evInd.msg || '')), 'الرد بيقول صريح: رصيد دائن مش متاح للأفراد', evInd && evInd.msg);
+const evCo = CG.evaluate('PRC-0', 8000, { payTerms: 'آجل' });
+ok(evCo && evCo.over === false, 'شركة + إيصال معتمد ⇒ البوابة بتفتح', evCo && JSON.stringify({ over: evCo.over, credit: evCo.credit }));
+D.setSetting('credit_balance_from_receipts', 'off');
+const evOff = CG.evaluate('PRC-0', 8000, { payTerms: 'آجل' });
+ok(evOff && evOff.over === true, 'الإعداد off ⇒ مفيش رصيد دائن حتى للشركة', evOff && String(evOff.over));
+D.setSetting('credit_balance_from_receipts', 'on');
+
 // ---------- فلاتر القايمة ----------
 const ls = PR.list({ client: 'PRC-1', status: 'rejected' });
 ok(ls.rows.length === 1 && ls.rows[0].receipt_no === r1.receipt_no, 'فلتر العميل + الحالة بيرجّع الصف الصح', JSON.stringify(ls.rows.map((x) => x.receipt_no)));

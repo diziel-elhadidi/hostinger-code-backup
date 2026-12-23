@@ -91,8 +91,15 @@ function evaluate(clientCode, value, opts) {
   // إلا اللي مغطّى برصيد دائن فعلي (دفعة مقدمة معتمدة) — الفلوس اللي دفعها العميل مش ائتمان.
   // الدفعة المقدمة: إيصالات دفع معتمدة **غير مرتبطة بنقلة** = فلوس عندنا للعميل.
   // الإيصال المرتبط بنقلة بيقلّل مستحق النقلة نفسها (مش رصيد دائن)، فمفيش ازدواج.
-  const credit = r2(Math.max(0, prepaidOn() ? prepaidOf(clientCode) : 0));
+  // 2026-12-23 (قرار محمد 231598169): الرصيد الدائن **ممنوع على الأفراد نهائيًا**.
+  // الفحص على نوع الطرف (type/tax_class) مش على نص حر: «فرد» ⇒ مفيش رصيد دائن مهما كان الإعداد.
+  const indiv = String(p.type || '').includes('فرد') || String(p.tax_class || '').trim() === 'فرد';
+  const credit = r2(Math.max(0, (prepaidOn() && !indiv) ? prepaidOf(clientCode) : 0));
   const over = limit > 0 ? after > limit : (order - credit) > 0.009;
+  if (indiv && prepaidOn() && prepaidOf(clientCode) > 0 && limit <= 0) {
+    return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: true, terms, credit: 0,
+      msg: 'العميل ' + (p.name || clientCode) + ' فرد — رصيد دائن مش متاح للأفراد. الدفع قبل النقلة، والإيصال بيتخصم من مستحق النقلة اللي دفع عشانها بس.', status: p.credit_status || null };
+  }
   if (limit <= 0 && !over) return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over, terms, credit, msg: 'العميل ' + (p.name || clientCode) + ' دافع مقدّم ' + credit.toLocaleString('en-US') + ' — الطلب مغطّى بالرصيد الدائن.', status: p.credit_status || null };
   const msg = limit > 0
     ? 'العميل ' + (p.name || clientCode) + ' بعده سيصبح هذا الالتزام عليه ' + after.toLocaleString('en-US') + ' على حد ائتمان ' + limit.toLocaleString('en-US') + ' (×' + (Math.round(after / limit * 100) / 100) + ').'
