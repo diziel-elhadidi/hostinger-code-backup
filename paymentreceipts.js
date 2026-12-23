@@ -154,6 +154,17 @@ function create(input, u) {
   if (!METHODS.includes(method)) throw err(400, 'طريقة الدفع غير صحيحة: ' + (method || '—') + ' (المسموح: ' + METHODS.join(' · ') + ')');
   const reference = String(b.reference == null ? '' : b.reference).trim().slice(0, 120);
   if (NEEDS_REF.includes(method) && reference.length < 2) throw err(400, 'رقم المرجع إجباري للتحويل والشيك والإنستاباي');
+  // 2026-12-23 (قرار محمد 231598169): صورة الإيصال تتحفظ في مركز المستندات (attachments) والإيصال
+  // يشاور عليها بـattachment_doc_id. مفيش رفع مباشر على جدول الإيصالات.
+  let attachId = null;
+  if (b.attachment_doc_id != null && String(b.attachment_doc_id).trim() !== '') {
+    const aid = Number(String(b.attachment_doc_id).trim());
+    if (!(aid > 0)) throw err(400, 'معرّف مرفق غير صحيح');
+    let found = false;
+    try { found = !!D.db.prepare('SELECT 1 AS x FROM attachments WHERE id=?').get(aid); } catch (e) { found = false; }
+    if (!found) throw err(400, 'المرفق مش موجود في مركز المستندات — ارفع الإيصال الأول واستخدم معرّفه');
+    attachId = String(aid);
+  }
   const receivedAt = String(b.received_at || today()).slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(receivedAt)) throw err(400, 'تاريخ الاستلام غير صحيح');
   const st0 = String(b.status || 'pending').trim();
@@ -164,7 +175,7 @@ function create(input, u) {
     try {
       D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,operation,is_test)
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, client, clientName(client), amount, method, reference || null, receivedAt, st0,
-        WHO(u), D.now(), String(b.note == null ? '' : b.note).trim().slice(0, 500) || null, String(b.attachment_doc_id == null ? '' : b.attachment_doc_id).trim() || null,
+        WHO(u), D.now(), String(b.note == null ? '' : b.note).trim().slice(0, 500) || null, (attachId || null),
         String(b.operation == null ? '' : b.operation).trim() || null, TESTF());
       out = no;
     } catch (e) {
