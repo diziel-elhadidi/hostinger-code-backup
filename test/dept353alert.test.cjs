@@ -19,6 +19,10 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x ? ' — ' 
 D.db.exec('CREATE TABLE IF NOT EXISTS alert_seen(key TEXT, user_id INTEGER)');
 const ADM = { id: 1, username: 'adm', role: 'admin', name: 'adm' };
 ok(!K.alerts(ADM).items.some((a) => a.key.startsWith('dept:')), 'من غير جدول dept_plans: مفيش تنبيه ومفيش عطل');
+// 2026-12-23 (أمر-٢٥١): السكيما بقت كاملة وفيها dept_plans بشكل تاني (dept/period/target/actual)،
+// فـCREATE TABLE IF NOT EXISTS مكانش بيعمل حاجة. بنمسح الجدول من قاعدة الدريل الأول عشان
+// التيست يختبر شكله هو (نفس نمط uj-claim-ensure). الدريل معزول، مش برود.
+D.db.exec("DROP TABLE IF EXISTS dept_plans");
 D.db.exec("CREATE TABLE IF NOT EXISTS dept_plans(month TEXT, department TEXT, metric TEXT, target REAL, actual REAL, explained_at TEXT, explained_by TEXT, explain_note TEXT)");
 D.db.prepare("INSERT INTO dept_plans(month,department,metric,target,actual) VALUES('2026-12','النقلات','نقلات مسلّمة',40,47)").run();
 D.db.prepare("INSERT INTO dept_plans(month,department,metric,target,actual,explained_at) VALUES('2026-12','العملاء','عملاء جدد',10,8,'2026-12-18')").run();
