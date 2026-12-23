@@ -194,6 +194,9 @@ function serve(ctx) {
   const _up = Math.round(process.uptime());
   const out = { ok: status !== 'down', status, sha: BUILD_SHA ? BUILD_SHA.slice(0, 10) : null, ts: new Date(d.at).toISOString(), cache_age_ms: Math.max(0, now - d.at),
     started_at: new Date(Date.now() - _up * 1000).toISOString(), uptime_s: _up, checks: {} };
+  // 2026-12-23 (قرار main): سجل الإجراءات لو وقع، السطور بتتحول لملف fallback — لازم تبان في الحالة.
+  try { const _af = require('./actionlog').fallbackCount(); out.audit_fallback = { lines: _af.lines, bytes: _af.bytes };
+    if (_af.lines > 0) { out.reasons = (out.reasons || []).concat('audit_fallback:' + _af.lines); if (out.status === 'ok') out.status = 'degraded'; } } catch (e) {}
   if (status !== 'ok') out.reasons = Object.entries(d.checks).filter(([, c]) => c && c.status && c.status !== 'ok').map(([k, c]) => k + ':' + c.status);
   // بند ٤٧ (قرار ب): من غير جلسة موظف = الحالة بس
   if (!full && !(ctx.staffOf && ctx.staffOf())) delete out.checks;
