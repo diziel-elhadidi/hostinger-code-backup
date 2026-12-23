@@ -1230,6 +1230,9 @@ try {
       have.add(name); _added++;
     }
   }
+  // 2026-12-23 (بند TRUCKS-TRAILER-PLATE-COLUMN-MISSING): trucks.trailer_plate بيُقرا في 4 مواضع
+  // (db.js:357 · assist.js:31 · links.js:361 · portal.js:388) ومش موجود في أي تعريف ولا ALTER — فشل صامت.
+  try { const _th = new Set(db.prepare('PRAGMA table_info("trucks")').all().map((r) => r.name)); if (_th.size && !_th.has('trailer_plate')) { db.exec('ALTER TABLE "trucks" ADD COLUMN "trailer_plate" TEXT'); _added++; } } catch (e) { console.error('db.js: trucks.trailer_plate — ' + (e && e.message)); }
   if (_added && process.env.DZ_SCHEMA_VERBOSE === '1') console.log('db.js: أعمدة schema.sql المضافة = ' + _added);
   try { ensureTestColumns(); } catch (e) { }   // FND-02: الأقساط والمشاريع بتتعمل في الـmigration دي بعد أول نداء
 } catch (e) { console.error('db.js: فرق أعمدة schema.sql فشل — ' + (e && e.message)); }
