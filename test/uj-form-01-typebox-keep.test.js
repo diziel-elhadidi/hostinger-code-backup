@@ -12,12 +12,14 @@ const i = src.indexOf('const paintTypeBox = () => {');
 ok(i > 0, 'paintTypeBox موجود', i);
 const block = src.slice(i, i + 1400);
 
-const capAt = block.indexOf('const keep = {}');
+// 2026-12-23: التنفيذ الفعلي بيحفظ بـtfKeep() ويرجّع بـtfPut() — نفس الضمان بشكل أوضح
+// (tfKeep بيقرا من الحقول الحالية، وtfPut بيعرف يكتب على input وعلى select).
+const capAt = block.indexOf('const keep = tfKeep()');
 const clrAt = block.indexOf('typeBox.replaceChildren()');
 ok(capAt > 0, 'بيحفظ القيم قبل المسح', capAt);
 ok(clrAt > 0 && capAt < clrAt, 'الحفظ قبل replaceChildren (الترتيب صح)', capAt + '/' + clrAt);
-ok(/if \(keep\[f\.k\] != null\) el\.value = keep\[f\.k\];/.test(block), 'بيرجّع القيمة على الحقل الجديد');
-ok(/Object\.keys\(tfIn\)\.forEach/.test(block), 'بيقرا القيم من الحقول الحالية قبل إعادة البناء');
+ok(/tfPut\(el, keep\[f\.k\]\)/.test(block) && /hasOwnProperty\.call\(keep, f\.k\)/.test(block), 'بيرجّع القيمة على الحقل الجديد (بس لو كانت محفوظة)');
+ok(/Object\.keys\(tfIn\)/.test(block), 'بيقرا القيم من الحقول الحالية قبل إعادة البناء');
 
 // سبب المشكلة: نوع الشاحنة بيطلق syncType في كل حرف
 ok(/tt\.addEventListener\('input', syncType\)/.test(src), 'نوع الشاحنة لسه بيطلق input (السبب الأصلي)');
