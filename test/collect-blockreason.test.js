@@ -22,6 +22,13 @@ ok(typeof C.blockReason === 'function', 'collect.blockReason موجودة (كا�
 const r0 = C.blockReason('');
 ok(r0 && r0.blocked === true && r0.code === 'NO_PARTY', 'مفيش حساب عميل => مقفول', JSON.stringify(r0));
 
+// ---- collect.guard: مفيش حساب = مقفول، والفشل مقفول في كل الأوضاع ----
+const guardThrow = (fn) => { try { fn(); return null; } catch (e) { return e; } };
+let ge1 = guardThrow(() => C.guard('', { username: 'u' }, {}));
+ok(!!ge1 && ge1.status === 400, 'guard: مفيش حساب عميل => مقفول 400', ge1 && ge1.message);
+let ge2 = guardThrow(() => C.guard('CL-CLEAN', { username: 'u' }, {}));
+ok(!ge2, 'guard: عميل نضيف => بيعدي', ge2 && ge2.message);
+
 D.setSetting('collect', { service_stop_mode: 'block', service_stop_days: 30, service_stop_min_amount: 1, rate_window_months: 6 });
 const old = new Date(Date.now() - 40 * 86400000).toISOString().slice(0, 10);
 D.db.prepare("INSERT INTO invoices(invoice_no,op_code,party_code,party_name,issue_date,due_date,currency,subtotal,vat_rate,vat_amount,total,status,is_test,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
@@ -43,6 +50,11 @@ D.setSetting('collect', { service_stop_mode: 'block', service_stop_days: 30, ser
 D.db.exec('ALTER TABLE invoices DROP COLUMN total');
 const r4 = C.blockReason('CL-BR');
 ok(r4 && r4.blocked === true, 'قراءة التحصيل فشلت (عمود ناقص) => مقفول (fail-closed)', JSON.stringify(r4));
+
+D.setSetting('collect', { service_stop_mode: 'warn', service_stop_days: 30, service_stop_min_amount: 1, rate_window_months: 6 });
+let ge3 = guardThrow(() => C.guard('CL-BR', { username: 'u' }, {}));
+ok(!!ge3 && ge3.status === 400, 'guard: فشل قراءة => مقفول حتى في وضع warn', ge3 && ge3.message);
+ok(!!ge3 && ge3.code === 'COLLECT_GUARD', 'guard: كود الخطأ معروف', ge3 && ge3.code);
 
 const SRV = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 ok(/blockReason\(full\.client\)[\s\S]{0,140}blocked: true/.test(SRV), 'server.js بيسقط مقفول لو الدالة وقعت');

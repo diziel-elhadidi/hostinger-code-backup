@@ -248,8 +248,18 @@ function blockReason(partyCode) {
 // الحارس: بيتنادى من مسارات إنشاء/قبول الشغل. block = يرمي خطأ، warn = يسجل بس.
 function guard(partyCode, u, input) {
   const c = cfg();
-  if (c.service_stop_mode === 'off' || !partyCode) return { ok: true, why: 'OFF' };
-  const st = status(String(partyCode));
+  if (c.service_stop_mode === 'off') return { ok: true, why: 'OFF' };
+  const _code = String(partyCode || '').trim();
+  // COLLECT-GUARD-FAIL-CLOSED: «مفيش حساب» مش إعفاء — مقفول. و«مش عارف» (فشل قراءة)
+  // مقفول في كل الأوضاع، حتى warn: warn معناها «سجل وعدّي» مش «عدّي وأنا مش عارف الحساب».
+  if (!_code) { const e = new Error('مفيش حساب عميل على المستند — مينفعش أتأكد من حالة التحصيل.'); e.status = 400; e.code = 'COLLECT_GUARD'; throw e; }
+  let st = null;
+  try { st = status(_code); } catch (er) {
+    const e = new Error('مش قادر أقرا حالة التحصيل — بوابة التحصيل مقفولة لحد ما القراءة ترجع.');
+    e.status = 400; e.code = 'COLLECT_GUARD'; e.cause = er;
+    try { require('./db').audit((u && (u.username || u.name)) || 'system', 'collect_guard_unreadable', 'settings', _code, { error: String((er && er.message) || er).slice(0, 200) }); } catch (x) { }
+    throw e;
+  }
   const me = st.clients.find((x) => String(x.party) === String(partyCode));
   if (!me || !me.suspended) return { ok: true, why: 'OK' };
   const why = String((input && (input.service_stop_override || input.override_reason)) || '').trim().slice(0, 300);
