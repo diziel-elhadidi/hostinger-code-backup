@@ -1011,7 +1011,6 @@ function prepare(e, input, u, existing, opts = {}) {
       if (isCl && full.party !== f.client) throw bad(`أمر الشغل ${f.code} يخص العميل ${f.client}`);
       if (!isCl && !full.operation && !comp.R.operations.some(o => o.offer === f.code && [o.supplier, o._o1, o._o2, o.broker].includes(full.party))) throw bad(`الطرف ${full.party} ليس على أي نقلة في أمر الشغل ${f.code}. أضف السيارة أولًا، ثم سجّل الدفعة.`);
       if (!existing && !full.operation && isCl && !full.currency && f.currency !== M.BASE_CUR) out.currency = full.currency = f.currency; }
-=======
     // ٢٢ ديسمبر ٢٠٢٦: البلوك اللي كان هنا (بند ٥ — حجب العروض عن عميل متأخر) اتشال.
     // كان بينادي `collect.blockReason` — دالة مش موجودة أصلًا — جوه try/catch بيرجّع {blocked:false}،
     // يعني كان ميت من يوم ما اتكتب. وقرار محمد: مفيش حجب ائتمان خالص. مسجل في جرد الأخطاء
