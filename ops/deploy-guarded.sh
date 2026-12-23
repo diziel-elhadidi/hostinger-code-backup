@@ -77,6 +77,20 @@ if ! rsync -a --exclude node_modules --exclude .git --exclude 'ops-data' "$TREE_
 fi
 [ -d "$TREE_ROOT/node_modules" ] && ln -sfn "$TREE_ROOT/node_modules" "$GATE_RUN/node_modules"
 TEST_GATE="$GATE_RUN/ops/test-gate.sh"
+# 2026-12-23 (أمر-٢٤٦، موافقة محمد 230410714): احتفاظ بنسخة واحدة.
+# كل ران بيعمل نسخة ~1 جيجا، والسقف 102 جيجا والتحذير عند 80 — النسخ كانت بتاكل الكوتا.
+# القاعدة: نسخة واحدة بس. نجاح ⇒ تتمسح. فشل ⇒ الأحدث تفضل للتشخيص والأقدم يتمسح.
+gate_run_prune() {   # $1 = النسخة اللي تتساب (اختياري)
+  local keep="${1:-}" d
+  for d in "$GATE_TESTROOT"/deploygate-*; do
+    [ -d "$d" ] || continue
+    case "$d" in "$GATE_TESTROOT"/deploygate-*) ;; *) continue ;; esac
+    [ -n "$keep" ] && [ "$d" = "$keep" ] && continue
+    rm -rf "$d" 2>/dev/null || true
+  done
+}
+gate_run_prune   # في بداية الران: امسح أي نسخة قديمة قبل ما نعمل واحدة جديدة
+trap '_rc=$?; if [ "${_rc:-0}" -eq 0 ]; then rm -rf "$GATE_RUN" 2>/dev/null || true; gate_run_prune ""; else gate_run_prune "$GATE_RUN"; fi' EXIT
 # الكوميت اللي بيتقاس = الكوميت اللي هينشر (النسخة بلا .git)
 export GATE_SHA="$(git -C "$TREE_ROOT" rev-parse HEAD)"
 # نسخة قاعدة مصدر للتيستات اللي بتقرا DZ_SRC_DB — نسخة، مش القاعدة الحية
