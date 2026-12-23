@@ -58,7 +58,12 @@ for (const f of files) {
 // (gl.entries بيلف على gl_entries الأول) — الماسح بيمنع النشر لو فيه واحد.
 try {
   const _o = db.prepare("SELECT COUNT(*) n FROM gl_lines l LEFT JOIN gl_entries e ON e.id=l.entry_id WHERE e.id IS NULL").get();
-  if (_o && _o.n > 0) problems.set('gl_orphan_lines=' + _o.n, { err: 'gl_orphan_lines=' + _o.n + ' — سطور دفتر يدوي بلا gl_entries (بتختفي من gl.entries)', where: ['db:' + path.basename(DBF)] });
+  const _hdr = db.prepare("SELECT COUNT(*) n FROM gl_entries").get();
+  const _orph = (_o && _o.n) || 0, _ent = (_hdr && _hdr.n) || 0;
+  // الشرط (أمر main ٢٣ ديسمبر): المنع بس لو الدفتر شغال (فيه gl_entries) — ساعتها اليتيم = فقد محاسبي حقيقي.
+  // لو gl_entries=0 (الدفتر عمره ما اتستخدم) ⇒ تحذير مش منع: مفيش حساب متأثر، وبوابة توقف كل نشر بتوقف نفسها.
+  if (_orph > 0 && _ent > 0) problems.set('gl_orphan_lines=' + _orph, { err: 'gl_orphan_lines=' + _orph + ' بناءً على ' + _ent + ' رأس قيد — سطور بلا gl_entries (بتختفي من gl.entries)', where: ['db:' + path.basename(DBF)] });
+  else if (_orph > 0) console.log('WARN gl_orphan_lines=' + _orph + ' وgl_entries=0 — الدفتر فاضي فمفيش حساب متأثر (تحذير مش منع)');
 } catch (e) { /* الجدول مش موجود = مفيش يتامى */ }
 console.log('SELF_CREATED_TABLES=' + created.size + ' ALTER_ADDED_COLS=' + addedCols.size);
 console.log('FILES=' + files.length + ' TRIED=' + tried + ' OK=' + ok + ' SYNTAX_SKIPPED=' + syntax + ' PROBLEMS=' + problems.size);
