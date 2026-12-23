@@ -5404,11 +5404,17 @@ async function pageMy2FA(main) {
     h('button', { class: 'btn ghost sm', style: 'margin-top:6px', onclick: () => draw() }, 'رجوع للشاشة'));
   const startSetup = async () => {
     let r; try { r = await api(BASE + '/setup', { method: 'POST', body: {} }); } catch (e) { toast(tr(e.message), true); return; }
-    const code = h('input', { inputmode: 'numeric', dir: 'ltr', maxlength: 8, placeholder: '------', autocomplete: 'one-time-code', style: 'max-width:180px' });
+    // OTP-6 (٢٣ ديسمبر ٢٠٢٦): كان maxlength 8 والسيرفر بيقبل ٦ بالظبط (totp.js:17 → /^\d{6}$/ بعد شيل المسافات)،
+    // فالمستخدم بيكتب ٧ أو ٨ والمتصفح سايبه والسيرفر يقول «كود غلط» — والمشكلة في الطول مش في الكود.
+    // الحل: ٦ خانات، وتنضيف أي حاجة مش رقم وقت الكتابة/اللصق (الناس بتلصق «123 456»)، ورسالة واضحة لو ناقص.
+    const code = h('input', { inputmode: 'numeric', dir: 'ltr', maxlength: 6, placeholder: '------', autocomplete: 'one-time-code', style: 'max-width:180px' });
+    code.addEventListener('input', () => { const v = String(code.value || '').replace(/\D/g, '').slice(0, 6); if (v !== code.value) code.value = v; });
     const err = h('div', { class: 'err' });
     const confirm = async () => {
       err.textContent = '';
-      try { const res = await api(BASE + '/enable', { method: 'POST', body: { code: code.value } }); afterEnable(); box.replaceChildren(h('h3', {}, 'تم تفعيل التحقق بخطوتين'), codes(res.recovery)); try { setTimeout(() => { location.hash = '#/dashboard'; }, 1200); } catch (e) {} }
+      const _c = String(code.value || '').replace(/\D/g, '');
+      if (_c.length !== 6) { err.textContent = 'الكود ٦ أرقام — اكتب الستة كلهم.'; return; }
+      try { const res = await api(BASE + '/enable', { method: 'POST', body: { code: _c } }); afterEnable(); box.replaceChildren(h('h3', {}, 'تم تفعيل التحقق بخطوتين'), codes(res.recovery)); try { setTimeout(() => { location.hash = '#/dashboard'; }, 1200); } catch (e) {} }
       catch (e) { err.textContent = tr(e.message); }
     };
     code.addEventListener('keydown', (e) => { if (e.key === 'Enter') confirm(); });
