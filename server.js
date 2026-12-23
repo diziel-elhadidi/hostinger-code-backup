@@ -1890,7 +1890,7 @@ async function apiInner(req, res, url) {
       }
     }
     if (!u.google_sub) D.db.prepare('UPDATE users SET google_sub=? WHERE id=?').run(g.sub, u.id);
-    D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username, { via: 'google_staff' });
+    D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username, { via: 'google_staff', otp_verified: !!u.totp_enabled });   // 2026-12-24: صف الدخول لازم يوثّق حالة التحقق الثاني — كان ناقص
     const sck = newSession(u.id, EXT_ROLES_CK.includes(u.role) ? 'csid' : 'sid', DV.validDid(didOld) ? SESSION_DAYS_KNOWN : SESSION_DAYS); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip); const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`); return { cookies: cks };
   };
   if (await OB.publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, ip, newSession: (uid) => newSession(uid, ckNameFor(uid)), staffGoogle })) return;   // إنشاء حساب / دخول بجوجل
@@ -2100,7 +2100,7 @@ async function apiInner(req, res, url) {
     DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip);
     const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`);
     D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id);
-    D.audit(u.username, 'login', 'users', u.username, { via: 'email_otp' });
+    D.audit(u.username, 'login', 'users', u.username, { via: 'email_otp', otp_verified: true });   // 2026-12-24: الدخول بكود الإيميل = تحقق ثانٍ تم
     const _rt = (() => { try { return require('./authtok').mintRefresh(u.id, did); } catch (e) { return null; } })();
     return send(res, 200, { ok: true, user: { id: u.id, username: u.username, name: require('./notifytext').cleanName(u.name || u.username), role: u.role }, refresh_token: _rt, token_type: 'Bearer', expires_in: 1800 }, { 'Set-Cookie': cks }), true;
   }
