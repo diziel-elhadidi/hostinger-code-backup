@@ -43,7 +43,7 @@ function closeTick() {
   const now = new Date().toISOString();
   let closed = 0, late = 0;
   try {
-    const r1 = D.db.prepare(`UPDATE tasks SET status='مكتملة', done_at=COALESCE(done_at,?), updated_at=?, updated_by='الوكيل'
+    const r1 = D.db.prepare(`UPDATE tasks SET status='منفذ', done_at=COALESCE(done_at,?), updated_at=?, updated_by='الوكيل'
       WHERE ${OPEN} AND proof_at IS NOT NULL AND TRIM(COALESCE(proof_at,'')) <> '' AND COALESCE(pct,0) >= 100`).run(now, now);
     closed = r1.changes || 0;
     const r2 = D.db.prepare(`UPDATE tasks SET late_at=? WHERE (late_at IS NULL OR late_at='') AND ${OPEN} AND (
