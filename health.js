@@ -164,6 +164,20 @@ function orphansCheck(D) {
   } catch (e) { return { status: 'warn', error: 'orphans: ' + (e && e.message) }; }
 }
 
+// ٢٣ ديسمبر ٢٠٢٦ (قرار محمد عبر main): التنبيهات ميتة ومحدش عارف — البانر بيقولها من /api/health.
+// الإعداد في env على السيرفر (مش في جدول settings: التوكن في القاعدة بيتسرّب في أي نسخة احتياطية).
+// البند بيرجع warn لما البوت مش مضبوط، فالحالة الكلية تبقى degraded وسببها ظاهر في reasons.
+function alertsCheck(env) {
+  const e = env || process.env;
+  let TG = null;
+  try { TG = require('./monitor/tg'); } catch (err) { TG = null; }
+  if (!TG || typeof TG.missing !== 'function') return { status: 'warn', note: 'تنبيهات التيليجرام: المرسل مش محمّل' };
+  let miss = [];
+  try { miss = TG.missing(e) || []; } catch (err) { return { status: 'warn', note: 'تنبيهات التيليجرام: فحص الإعداد فشل — ' + ((err && err.message) || err) }; }
+  if (!miss.length) return { status: 'ok', note: 'تنبيهات التيليجرام: مضبوطة' };
+  return { status: 'warn', missing: miss, note: 'تنبيهات التيليجرام: مش مضبوطة — ' + miss.join(' · ') + ' (مفيش تنبيه بيوصل لحد)' };
+}
+
 function collect(ctx) {
   const checks = {};
   const run = (k, fn) => { try { checks[k] = fn(); } catch (e) { checks[k] = { status: 'down', error: k + ': ' + ((e && e.message) || e) }; } };
@@ -175,6 +189,7 @@ function collect(ctx) {
   run('backup', () => backupCheck(ctx.D));
   run('procs', () => procsCheck(ctx.appDir));
   run('orphans', () => orphansCheck(ctx.D));
+  run('alerts', () => alertsCheck());
   return { at: Date.now(), checks };
 }
 
@@ -223,4 +238,4 @@ function serve(ctx) {
   return true;
 }
 
-module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck } };
+module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, alertsCheck } };
