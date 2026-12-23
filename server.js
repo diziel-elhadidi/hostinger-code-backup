@@ -4736,16 +4736,6 @@ function _testSessionUser(req) {
 // 2026-12-18 (قرار Main): نسخة تدريب محلية على نفس الصندوق مش محتاجة نافذة — بشرطين إجباريين مع بعض:
 //   ١) العملية NODE_ENV=test  ٢) الاتصال من 127.0.0.1 أو ::1 (عنوان الاتصال نفسه، مش x-forwarded-for).
 // أي شرط ناقص ⇒ البوابة تقفل زي ما هي. ده استثناء للاختبار الداخلي، مش باب خلفي.
-function _sgPeerIp(req) {
-  try { return String((req.socket && req.socket.remoteAddress) || '').replace(/^::ffff:/, ''); } catch (e) { return ''; }
-}
-function _sgDrillLocal(req) {
-  if (String(process.env.NODE_ENV || '') !== 'test') return false;
-  let drill = false; try { const EG = require('./envguard'); drill = !!(EG && EG.drillActive && EG.drillActive()); } catch (e) { drill = false; }
-  if (!drill) return false;
-  const ip = _sgPeerIp(req);
-  return ip === '127.0.0.1' || ip === '::1';
-}
 // 2026-12-18 (أمر main): تطبيق العميل /app/client/ عام على التيست — المسار ده بس، من غير نافذة IP.
 // باقي الموقع و/app/partner/ و/app/staff/ يفضلوا مقفولين. برود مالوش علاقة: _sgIsTestEnv هي الحاكم الأول.
 function _sgPublicClientPath(req) { try { return /^\/app\/client(\/|$)/.test(String(req.url || '/').split('?')[0]); } catch (e) { return false; } }
