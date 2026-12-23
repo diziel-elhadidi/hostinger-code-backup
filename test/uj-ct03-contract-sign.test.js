@@ -27,8 +27,9 @@ const client = { id: uClient.lastInsertRowid, username: 'cct', role: 'portal', p
 const staff = { id: 99, username: 'sales1', role: 'sales' };
 
 // عقد مسعّر جاهز لتوقيع العميل
-const ins = D.db.prepare(`INSERT INTO client_contracts(party_code,from_place,to_place,status,price,price_cur,price_basis,total_price,contract_no,valid_until,price_at,created_at)
-  VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run('C-CT', 'القاهرة', 'أسوان', 'بانتظار العميل', 20000, 'EGP', 'trip', 20000, 'CTR-2026-0001', '2027-01-31', now, now);
+// 2026-12-23 (أمر-٢٥١): العمود kind إجباري (NOT NULL) على برود وفي السكيما — التيست كان بينساه.
+const ins = D.db.prepare(`INSERT INTO client_contracts(party_code,kind,from_place,to_place,status,price,price_cur,price_basis,total_price,contract_no,valid_until,price_at,created_at)
+  VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).run('C-CT', 'open', 'القاهرة', 'أسوان', 'بانتظار العميل', 20000, 'EGP', 'trip', 20000, 'CTR-2026-0001', '2027-01-31', now, now);
 const cid = ins.lastInsertRowid;
 
 // ---------- من غير إعداد: مفيش توقيع ----------
@@ -92,8 +93,8 @@ ok(ex && ex.count >= 1 && /snapshot_hash/.test(ex.csv.split('\n')[0]), 'UJ-CT-03
 ok((ex.rows || []).some((r) => r.status === 'signed' && r.snapshot_hash === signed.hash), 'UJ-CT-03 · التصدير فيه التوقيع ببصمته');
 
 // ---------- مفيش توقيع من غير كود ----------
-const cid2 = D.db.prepare(`INSERT INTO client_contracts(party_code,from_place,to_place,status,price,price_cur,price_basis,total_price,contract_no,created_at)
-  VALUES(?,?,?,?,?,?,?,?,?,?)`).run('C-CT', 'القاهرة', 'الأقصر', 'بانتظار العميل', 9000, 'EGP', 'trip', 9000, 'CTR-2026-0002', now).lastInsertRowid;
+const cid2 = D.db.prepare(`INSERT INTO client_contracts(party_code,kind,from_place,to_place,status,price,price_cur,price_basis,total_price,contract_no,created_at)
+  VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run('C-CT', 'open', 'القاهرة', 'الأقصر', 'بانتظار العميل', 9000, 'EGP', 'trip', 9000, 'CTR-2026-0002', now).lastInsertRowid;
 err = null;
 try { CS.sign(cid2, { full_name: 'محمد أحمد علي', code: '1234' }, client, {}); } catch (e) { err = e; }
 ok(err && err.code === 'NO_PENDING', 'UJ-CT-03 · مفيش توقيع من غير كود (لازم طلب بكود الأول)', err && err.code);
