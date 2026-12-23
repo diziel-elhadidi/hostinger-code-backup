@@ -14855,8 +14855,8 @@ function appsBtn(cls) { if (brand() !== 'ديزل') return null; return h('butto
 const telHref = (v) => { const d = arDigits(String(v || '')).replace(/[^\d+]/g, ''); return d ? 'tel:' + (d.startsWith('0') ? '+2' + d : d) : ''; };
 function siteDock(pub) {
   const it = (ic, t, fn) => h('button', { type: 'button', onclick: fn }, icon(ic, 22), h('span', {}, t));
-  const num = pub && (pub.emergency_whatsapp || pub.company_phone); const wa = num ? waLink(num, `استفسار من موقع ${brand()}: `) : ''; const tel = pub && pub.company_phone ? telHref(pub.company_phone) : '';
-  return h('nav', { class: 'lx-dock', 'aria-label': 'اختصارات' }, it(NAV_IC.pricing, 'احسب السعر', () => siteGo('calc')), it(IC.pin, 'تتبع شحنة', () => siteGo('track')), tel ? h('a', { href: tel, 'aria-label': 'اتصل بينا' }, icon(IC.phone, 22), h('span', {}, 'اتصال')) : null,
+  const num = pub && (pub.emergency_whatsapp || pub.company_phone); const wa = num ? waLink(num, `استفسار من موقع ${brand()}: `) : ''; 
+  return h('nav', { class: 'lx-dock', 'aria-label': 'اختصارات' }, it(NAV_IC.pricing, 'احسب السعر', () => siteGo('calc')), it(IC.pin, 'تتبع شحنة', () => siteGo('track')),
     wa ? h('a', { href: wa, target: '_blank', rel: 'noopener' }, icon(IC.chat, 22), h('span', {}, 'واتساب')) : null, S.account ? it(IC.user, 'حسابي', openAccount) : it(IC.user, 'دخول', () => showLogin()));
 }
 // شاشات الدخول والتسجيل: داخل إطار الموقع على الرابط الرئيسي، ومستقلة داخل التطبيقات
