@@ -14,6 +14,13 @@ const MODES = ['warn', 'block', 'off'];
 // 2026-12-23 (قرار محمد 224344404، ١٢:٤٨ ص): البوابة تفضل **warn** الليلة زي برود دلوقتي —
 // تسجّل ومش بتمنع. الرجوع لـblock قرار منفصل بعد ما محمد يشوف أرقام الـwarn.
 const DEF_MODE = 'warn';
+// PAYGATE-CLASS (قرار محمد ٢٠٢٦-١٢-٢٣): «مفيش تحميل قبل التحصيل» للعميل الفرد.
+// الشركة والمصنع تفضل warn — الاتفاق هو اللي يحدد، مش منع تلقائي.
+// الفئة بتتقرا من c_class (لقطة tax_class وقت إنشاء النقلة) — نفس الحقل اللي بوابة التحرك بتستخدمه.
+// قرار main ٢٠٢٦-١٢-٢٣ (بعد قرار محمد): «مقاول» و«مكتب» كيانات مش أفراد ⇒ warn زي الشركات.
+// «فاضي» ⇒ warn + تسجيل (مش منع) — المنع على بيانات ناقصة بيقفل ناس صح، والرقم بيبان في status().
+const COMPANY_CLASSES = ['شركة', 'مصنع', 'مقاول', 'مكتب'];
+const INDIVIDUAL_CLASSES = ['فرد'];
 // المفتاح دايمًا موجود من الإعدادات، فالسطر ده مش بيتنفذ في التشغيل العادي — بس لو حد شاله،
 // الحماية مايصحّش ترجع مفتوحة. ده أسوأ حالة ممكنة في بوابة فلوس.
 const KEY = 'load_pay_gate_mode';
@@ -39,6 +46,17 @@ function moveMode() {
   if (MODES.includes(v)) { require('./setaudit').noteSet(MOVE_KEY); return v; }
   require('./setaudit').noteFallback(MOVE_KEY, DEF_MODE);
   return DEF_MODE;
+}
+
+// PAYGATE-CLASS: الوضع الفعلي = الوضع العام مضروب في فئة العميل.
+//   شركة/مصنع ⇒ warn (تسجيل وتدقيق) · فرد ⇒ block · فئة غير معروفة/فاضية ⇒ سلوك الوضع العام + تسجيل
+//   (الفاضي مش إعفاء — نفس فلسفة PAY-GATE-FAIL-CLOSED — بس مش بنحوّله لمنع من غير قرار مكتوب.)
+function classModeOf(o, m) {
+  const cls = String((o && o.c_class) || '').trim();
+  if (m === 'off') return { mode: 'off', cls: cls, known: true };
+  if (COMPANY_CLASSES.indexOf(cls) >= 0) return { mode: 'warn', cls: cls, known: true };
+  if (INDIVIDUAL_CLASSES.indexOf(cls) >= 0) return { mode: 'block', cls: cls, known: true };
+  return { mode: m, cls: cls, known: false };
 }
 
 // المتحصل المعتمد على النقلة (بعملة حساب العميل على النقلة)
@@ -92,9 +110,10 @@ function check(opCode, comp) {
   if (!o) return { ok: true, why: 'NO_OP', mode: mode() };
   if (String(o.status || '') === 'ملغاة') return { ok: true, why: 'CANCELED', mode: mode() };
   const base = num(o.client_price);
-  const m = mode();
-  if (m === 'off') return { ok: true, why: 'OFF', mode: m };
-  if (!(base > 0)) return { ok: true, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur) };
+  const mc = classModeOf(o, mode());   // PAYGATE-CLASS
+  const m = mc.mode;
+  if (m === 'off') return { ok: true, why: 'OFF', mode: m, client_class: mc.cls, class_known: mc.known };
+  if (!(base > 0)) return { ok: true, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), client_class: mc.cls, class_known: mc.known };
   const paid = paidFor(comp, opCode);
   const req = required(comp, opCode);
   const missing = r2(Math.max(0, req - paid.collected));
@@ -102,20 +121,25 @@ function check(opCode, comp) {
     ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur),
     required: req, collected: paid.collected, missing,
     own: paid.own, offer_share: paid.share, base,
-    pcts: PS.pcts(),
+    pcts: PS.pcts(), client_class: mc.cls, class_known: mc.known,
   };
 }
 
 // الحارس اللي بيتنادى من مسارات الكتابة. بيرمي خطأ 400 في وضع block.
 function guard(opCode, u, input, comp) {
-  const m = mode();
-  if (m === 'off') return { ok: true, why: 'OFF', mode: m };
+  const m0 = mode();
+  if (m0 === 'off') return { ok: true, why: 'OFF', mode: m0 };
   // PAY-GATE-FAIL-CLOSED (قرار main ٢٢ ديسمبر ٢٠٢٦): الحساب اللي وقع مايفتحش البوابة.
   // قبل كده كان بيرجع ok:true — يعني أي عطل في الحساب يفتح الصرف. دلوقتي بيقفل ويمشي على
   // نفس مسار الاستثناء: مسؤول مالي + سبب مكتوب ٥ حروف + تسجيل في التدقيق باسمه.
   let compFail = null;
   if (!comp) { try { comp = K.computeAll(); } catch (e) { compFail = (e && e.message) || 'compute failed'; } }
   const r = compFail ? { ok: false, why: 'COMPUTE_FAILED', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(null), error: compFail, message: 'حساب النقلة وقع — بوابة الدفع مقفولة لحد ما الحساب يرجع.' } : check(opCode, comp);
+  const m = compFail ? m0 : (r && r.mode ? r.mode : m0);   // PAYGATE-CLASS: الوضع الفعلي بقى حسب فئة العميل
+  // فئة غير معروفة: بنسجلها عشان تبان وتتصحح، والسلوك بيفضل زي الوضع العام (مش بنمنع من غير قرار مكتوب).
+  if (!compFail && r && r.class_known === false && m === 'warn') {
+    try { D.audit((u && (u.name || u.username)) || 'system', 'load_pay_gate_class_unknown', 'operations', opCode, { client_class: r.client_class || '', required: r.required || 0, collected: r.collected || 0, missing: r.missing || 0, cur: r.cur || '' }); } catch (e) {}
+  }
   if (r.ok) {
     if (r.why === 'NO_PRICE' && m === 'block') return r;   // من غير سعر مفيش مبلغ نحاسبه — بنسجل ومش بنمنع
     return r;
@@ -138,7 +162,7 @@ function guard(opCode, u, input, comp) {
     e0.status = 400; e0.code = 'PAY_GATE';
     throw e0;
   }
-  const msg = 'مفيش تحميل قبل الدفع: مستحق مرحلة الوصول (' + r.pcts[0] + '% + ' + r.pcts[1] + '%) = ' +
+  const msg = (r.client_class ? 'فئة العميل: ' + r.client_class + '. ' : '') + 'مفيش تحميل قبل الدفع: مستحق مرحلة الوصول (' + r.pcts[0] + '% + ' + r.pcts[1] + '%) = ' +
     r.required.toLocaleString('en-US') + ' ' + r.cur + '، والمتحصل المعتمد على النقلة ' + r.collected.toLocaleString('en-US') +
     ' ' + r.cur + ' — ناقص ' + r.missing.toLocaleString('en-US') + ' ' + r.cur + '. ' +
     'سجّل التحصيل من شاشة الحسابات، أو استثناء بسبب مكتوب من مسؤول مالي.';
@@ -235,6 +259,10 @@ function status() {
     move_warns_7d: n("SELECT COUNT(*) n FROM audit WHERE action='move_pay_gate_warn' AND at>=?", [since]),
     move_overrides_7d: n("SELECT COUNT(*) n FROM audit WHERE action='move_pay_gate_override' AND at>=?", [since]),
     overrides_7d: n("SELECT COUNT(*) n FROM audit WHERE action='load_pay_gate_override' AND at>=?", [since]),
+    // PAYGATE-CLASS: عدّاد الفئة الفاضية — الرقم اللي محمد طلب يبان ويتظبط.
+    class_unknown_7d: n("SELECT COUNT(*) n FROM audit WHERE action='load_pay_gate_class_unknown' AND at>=?", [since]),
+    class_empty_ops: n("SELECT COUNT(*) n FROM operations WHERE TRIM(COALESCE(c_class,''))=''", []),
+    class_empty_real: n("SELECT COUNT(*) n FROM operations WHERE TRIM(COALESCE(c_class,''))='' AND COALESCE(is_test,0)=0", []),
     last: rows("SELECT at, \"user\", action, code, detail FROM audit WHERE action IN ('load_pay_gate_warn','load_pay_gate_override') ORDER BY id DESC LIMIT 15", []),
   };
 }
