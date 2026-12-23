@@ -88,6 +88,8 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     '.idc input{width:100%;background:#0F1419;border:1px solid #27303A;border-radius:10px;padding:9px 11px;color:#F1EEE6;',
     'font-size:13px;margin-bottom:7px;font-family:inherit;outline:none}',
     '.idc input:focus{border-color:#48AFC7}',
+    '.idc .iderr{color:#FF9A8A;font-size:11.5px;margin:-3px 0 7px;line-height:1.5}',
+    '.idc input[aria-invalid="true"]{border-color:#FF9A8A}',
     '.idc button{width:100%;border:0;border-radius:10px;background:#48AFC7;color:#06171d;font-weight:700;font-size:13px;padding:10px;cursor:pointer;font-family:inherit}',
     /* ---------- الكتابة ---------- */
     '.foot{display:flex;align-items:flex-end;gap:8px;padding:10px;background:#0F1419;border-top:1px solid #27303A}',
@@ -151,6 +153,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
 
   /* ------------------------------ الحالة ------------------------------ */
   var S = { open: false, token: '', host: null, thread: [], busy: false, needId: false, pending: '', timer: null, touched: false };
+  var IDC_SEQ = 0;   // UI-330: معرّف فريد لكل كارت هوية عشان aria-describedby
 
   function store(v) { try { if (v) localStorage.setItem(LS, v); else localStorage.removeItem(LS); } catch (e) { /* التخزين مقفول */ } }
   function stored() { try { return localStorage.getItem(LS) || ''; } catch (e) { return ''; } }
@@ -209,13 +212,28 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var p = document.createElement('p');
     p.textContent = 'اكتب اسمك ورقمك، ونفس الموظف يتابع معاك بنفس المحادثة.';
     box.appendChild(p);
-    var n = document.createElement('input'); n.type = 'text'; n.placeholder = 'اسمك'; n.autocomplete = 'name'; box.appendChild(n);
-    var ph = document.createElement('input'); ph.type = 'tel'; ph.placeholder = 'رقم الموبايل'; ph.autocomplete = 'tel'; ph.inputMode = 'tel'; box.appendChild(ph);
+    // UI-330 (قرار 2026-12-23): الخانات كان معاها placeholder بس — مفيش اسم لقارئ الشاشة،
+    // والخطأ كان بيطلع تحت المحادثة مش جنب الخانة. دلوقتي: aria-label + خطأ تحت كل خانة.
+    var uid = 'idc' + (++IDC_SEQ);
+    var n = document.createElement('input'); n.type = 'text'; n.placeholder = 'اسمك'; n.autocomplete = 'name';
+    n.id = uid + '-name'; n.setAttribute('aria-label', 'اسمك');
+    box.appendChild(n);
+    var eN = document.createElement('div'); eN.className = 'iderr'; eN.id = uid + '-name-err'; eN.hidden = true; eN.setAttribute('role', 'alert');
+    box.appendChild(eN); n.setAttribute('aria-describedby', eN.id);
+    var ph = document.createElement('input'); ph.type = 'tel'; ph.placeholder = 'رقم الموبايل'; ph.autocomplete = 'tel'; ph.inputMode = 'tel';
+    ph.id = uid + '-phone'; ph.setAttribute('aria-label', 'رقم الموبايل'); ph.dir = 'ltr';
+    box.appendChild(ph);
+    var eP = document.createElement('div'); eP.className = 'iderr'; eP.id = uid + '-phone-err'; eP.hidden = true; eP.setAttribute('role', 'alert');
+    box.appendChild(eP); ph.setAttribute('aria-describedby', eP.id);
     var go = document.createElement('button'); go.type = 'button'; go.textContent = 'ابعت'; box.appendChild(go);
+    function fieldErr(el, box2, msg) { box2.hidden = !msg; box2.textContent = msg || ''; el.setAttribute('aria-invalid', msg ? 'true' : 'false'); }
+    n.addEventListener('input', function () { fieldErr(n, eN, ''); });
+    ph.addEventListener('input', function () { fieldErr(ph, eP, ''); });
     function submit() {
       var name = n.value.trim(), phone = ph.value.trim();
-      if (name.length < 2) { showErr('اكتب اسمك'); n.focus(); return; }
-      if (phone.replace(/\D/g, '').length < 8) { showErr('اكتب رقم موبايل صحيح'); ph.focus(); return; }
+      fieldErr(n, eN, ''); fieldErr(ph, eP, '');
+      if (name.length < 2) { fieldErr(n, eN, 'اكتب اسمك'); n.focus(); return; }
+      if (phone.replace(/\D/g, '').length < 8) { fieldErr(ph, eP, 'اكتب رقم موبايل صحيح'); ph.focus(); return; }
       showErr('');
       var text = S.pending; S.needId = false; S.pending = '';
       send(text, { name: name, phone: phone });
