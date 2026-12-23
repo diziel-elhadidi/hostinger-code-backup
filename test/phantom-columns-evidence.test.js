@@ -104,7 +104,9 @@ const C = H.sess(admin);
   H.T.item = 'odo';
   // تجهيز المراحل السابقة (٣ قبول و١٢ وصول التسليم) عشان المسار يقبل ٧ و١٣
   const mkStage = (code, stage) => db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role) VALUES(?,?,?,?,?,?)').run(code, stage, new Date().toISOString(), new Date().toISOString(), 'ev-admin', 'admin');
-  mkStage('EV-OP1', 3); mkStage('EV-OP1', 12);
+  // 2026-12-24: بوابة ترتيب المراحل (stageguard.js — كوميت eba2104b، TRIP-01…TRIP-15) بتمنع
+  // تخطي مرحلة، فالتسليم (١٣) محتاج «تحرك للتسليم» (١٠) و«وصول للتسليم» (١٢).
+  mkStage('EV-OP1', 3); mkStage('EV-OP1', 10); mkStage('EV-OP1', 12);
   ins('attachments', { entity: 'operations', ref_code: 'EV-OP1', kind: 'إثبات تسليم (POD)', name: 'pod.pdf', filename: 'pod.pdf', stored: 1, at: TODAY });
   const s7 = await call('POST', '/api/op-stages', { cookie: C, body: { code: 'EV-OP1', stage: 7, reason: 'وصول للتحميل — قراءة العدّاد', odo: 120500 } });
   ok('تسجيل مرحلة الوصول للتحميل بالعدّاد', s7.status === 200, s7.status + ' ' + s7.body.slice(0, 160));
@@ -114,6 +116,12 @@ const C = H.sess(admin);
   const drv = H.user('ev-drv', 'driver', { party: 'EV-D1', phone_verified: 1, phone: '01000000021' });
   const CD = H.sess(drv);
   db.prepare("UPDATE operations SET driver='EV-D1', status='في الطريق' WHERE code='EV-OP1'").run();
+  // سلسلة المراحل المطلوبة قبل التسليم (بوابة stageguard — eba2104b): ٨ تم التحميل · ٩ عهدة
+  mkStage('EV-OP1', 8); mkStage('EV-OP1', 9);
+  // 2026-12-24: بوابة التسليم (delivergate.js — قرار محمد ٢٢ ديسمبر ٢٠٢٦) بتمنع التسليم والحساب مفتوح.
+  // سيناريو ٥ في نفس القرار: الشركة بشروط آجل مابتتقفلش — النقلة هنا آجلة، والبوابة بتعدّي.
+  { const _of = db.prepare('SELECT offer FROM operations WHERE code=?').get('EV-OP1');
+    if (_of && _of.offer) db.prepare('UPDATE offers SET pay_terms=? WHERE code=?').run('آجل', _of.offer); }
   const s13 = await call('POST', '/api/driver/stage', { cookie: CD, body: { stage: 13, odo: 120900, event_at: new Date().toISOString() } });
   ok('تسجيل مرحلة التسليم بالعدّاد', s13.status === 200, s13.status + ' ' + s13.body.slice(0, 160));
   ok('قراءة النهاية اتخزنت (١٢٠٩٠٠)', db.prepare('SELECT odo_end FROM operations WHERE code=?').get('EV-OP1').odo_end === 120900, db.prepare('SELECT odo_end FROM operations WHERE code=?').get('EV-OP1').odo_end);
