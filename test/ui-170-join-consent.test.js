@@ -25,3 +25,11 @@ assert(/id="marketing" style="width:auto;margin-top:3px">/.test(s), 'UI-170: خ�
 assert(!/id="marketing"[^>]*required/.test(s), 'UI-170: خانة التسويق بقت إجبارية');
 
 console.log('ui-170-join-consent: 7✓ 0✗');
+
+// UI-170 (الجزء التاني): المورد بيسجّل من غير حساب، والدخول بكود الإيميل (onboard.js:269).
+// الصفحة لازم تقول ده — كانت بتقول «هنتواصل معاك بعد المراجعة» وبس.
+const onboard = fs.readFileSync(path.join(__dirname, '..', 'onboard.js'), 'utf8');
+assert(/الدخول بكود الإيميل/.test(onboard), 'UI-170: آلية الدخول للمورد اتغيرت في onboard.js — راجع النص');
+assert(/بكود بيوصلك على إيميلك/.test(s), 'UI-170: الصفحة مش بتقول للمورد إزاي هيدخل');
+assert(/مفيش كلمة مرور/.test(s), 'UI-170: الصفحة مش بتقول إن مفيش كلمة مرور');
+console.log('ui-170-supplier-login: 10✓ 0✗');

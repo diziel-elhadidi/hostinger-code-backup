@@ -43,6 +43,7 @@
       <div id="sclsbox" class="hide">
         <label for="supplier_class">نوع المورد</label>
         <select id="supplier_class" name="supplier_class"><option value="عام">عام</option><option value="فرد">فرد</option></select>
+        <p class="muted" style="margin:6px 0 0;font-size:12.5px">حساب المورد بيتعمل بعد موافقة الإدارة، والدخول بعده <b>بكود بيوصلك على إيميلك</b> — مفيش كلمة مرور.</p>
       </div>
       <label for="trucks_count">عدد العربيات (اختياري)</label>
       <input id="trucks_count" name="trucks_count" inputmode="numeric" placeholder="0">
@@ -114,7 +115,7 @@
       .then(function (x) {
         $('go').disabled = false;
         if (!x.ok) { $('msg').innerHTML = '<div class="err">' + esc(x.j.error || 'حصلت مشكلة.') + '</div>'; return; }
-        if (x.j.pending) { show($('f'), false); $('msg').innerHTML = '<div class="ok">تم استلام طلبك ✓<br>هنتواصل معاك بعد المراجعة.</div>'; return; }
+        if (x.j.pending) { show($('f'), false); $('msg').innerHTML = '<div class="ok">تم استلام طلبك ✓<br>طلبك بانتظار مراجعة الإدارة. لما يتوافق عليه هيتعمل لك حساب، وهتدخل <b>بكود بيوصلك على إيميلك</b> — مفيش كلمة مرور.</div>'; return; }
         if (x.j.need_email_otp || x.j.email) {
           // UI-023: خطوة كود حقيقية — من غيرها المسجّل كان بيقف هنا
           show($('f'), false);
