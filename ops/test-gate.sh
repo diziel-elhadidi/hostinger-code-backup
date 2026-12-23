@@ -165,7 +165,7 @@ if [ "$PROOF" -eq 1 ]; then
       "$TMPD/new_dirty" "$([ -n "$ONLY" ] && echo 1 || echo 0)" <<'PYEOF'
 import hashlib, json, os, sys
 (proof, sha, head, db, da, known, toc, budget, result, started, finished, root, out,
- new_dirty, partial) = sys.argv[1:15]
+ new_dirty, partial) = sys.argv[1:16]
 def sha256_file(p):
     h = hashlib.sha256()
     with open(p, 'rb') as f:
