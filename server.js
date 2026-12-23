@@ -2266,7 +2266,9 @@ async function apiInner(req, res, url) {
     const _lu = toks.map((t) => { try { return sessUser(t); } catch (e) { return null; } }).filter(Boolean)[0];   // 2026-12-13: الخروج يلغي توكنات التحديث أيضًا
     // 2026-12-22 (مراجعة أمنية): الجلسات متخزنة هاش (newSession بيكتب D.th(tok))، والمسح كان بالتوكن الخام
     // فمابيطابقش أي صف — الخروج كان بيسيب الجلسة شغالة. بنمسح بالهاش.
-    if (toks.length) { const hs = toks.map((t) => { try { return D.th(t); } catch (e) { return null; } }).filter(Boolean); if (hs.length) { const q = 'DELETE FROM sessions WHERE token IN (' + hs.map(() => '?').join(',') + ')'; D.db.prepare(q).run(...hs); } }
+    // أمر-١٩٣/٢ (2026-12-23): صفوف sessions القديمة متخزنة **خام** والجديدة **هاش** (newSession بيكتب D.th).
+    // المسح بالهاش لوحده بيسيب الصف الخام شغال — بنمسح بالاتنين زي vaultgate.js:96: IN (الخام، الهاش).
+    if (toks.length) { const keys = []; for (const t of toks) { keys.push(String(t)); try { const h = D.th(t); if (h && !keys.includes(h)) keys.push(h); } catch (e) {} } if (keys.length) { const q = 'DELETE FROM sessions WHERE token IN (' + keys.map(() => '?').join(',') + ')'; D.db.prepare(q).run(...keys); } }
     if (_lu) { try { require('./authtok').revokeAll(_lu.id); } catch (e) {} }
     const clear = ['sid', 'csid'].filter((n) => ck[n]).map((n) => `${n}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`);
     return send(res, 200, { ok: true }, clear.length ? { 'Set-Cookie': clear } : {});
@@ -4587,6 +4589,7 @@ function serveStatic(req, res, url) {
   const ccApp = /^\/app\/[^?]*\.[a-z0-9]+$/i.test(pth) && !/\.html?$/i.test(pth) && !longLived ? (/\.wasm$/i.test(pth) ? 'public, max-age=300, s-maxage=3600' : 'public, max-age=0, s-maxage=3600') : longLived;   // 2026-12-08: أصول تطبيقات Flutter (js/wasm/json) تتكاش على إيدج hcdn ساعة، والمتصفح يعمل revalidate بالـETag
   const hdrs = Object.assign(SEC(driver), webapp ? { 'Content-Security-Policy': webappCsp() } : {}, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream' }, ccApp ? { 'Cache-Control': ccApp } : {}, f === '/sw.js' ? { 'Service-Worker-Allowed': '/' } : {}, path.extname(full) === '.apk' ? { 'Content-Disposition': `attachment; filename="${path.basename(full)}"`, 'Cache-Control': 'no-cache' } : {});
   if (/^\/(twofa\.js|twofa\.html)$/i.test(pth)) hdrs['Cache-Control'] = 'no-cache, must-revalidate, max-age=0';   // 2026-12-09: twofa no-cache
+  if (/^\/prayer\.js$/i.test(pth)) hdrs['Cache-Control'] = 'no-cache, must-revalidate, max-age=0';   // أمر-١٩٣/٣ (2026-12-23): كان بيتخدم بعمر طويل ومحتواه بيتغير — revalidate كل تحميل (نفس علاج twofa)
   // 2026-12-19 (بلاغ المستخدم: التنقل بطيء): app.js و style.css يتكاشوا ساعة + ETag من حجم الملف وتاريخه — التغيير بيغيّر الهاش فتجي النسخة الجديدة لوحدها
   if (/^\/(app|style)\.(js|css)$/i.test(pth)) {
     try {
