@@ -254,4 +254,10 @@ printf '%s\n' "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET |
 # REGRESSION_BLOCK=1 => فشل السويب يرجّع النشر.
 if [ -f ops/post-deploy-regression.sh ]; then bash ops/post-deploy-regression.sh || fail_closed "regression"; fi
 if grep -F "commit=$TARGET " "$LOG" 2>/dev/null | tail -1 | grep -q ROLLED_BACK; then echo "DEPLOY_UNVERIFIED commit=$TARGET — آخر سطر ليه ROLLED_BACK"; exit 1; fi
+# أمر-٣١٢: التقليم بعد نجاح النشر مش قبله — آخر ٣ نسخ شجرة بس
+if ! PRUNE_OUT=$(TREEBK_DIR="${TREEBK_DIR:-/var/tmp/diziel-tree-backups}" bash "$(dirname "$0")/prune-tree-backups.sh" 2>&1); then
+  echo "PRUNE_FAILED_AFTER_DEPLOY $(printf '%s' "$PRUNE_OUT" | head -3)" >> "$SPAWNLOG"
+else
+  printf '%s\n' "$PRUNE_OUT" >> "$SPAWNLOG"
+fi
 echo "DEPLOY_OK commit=$TARGET order=$DEPLOY_ORDER new_pid_after=${I}s health=200"
