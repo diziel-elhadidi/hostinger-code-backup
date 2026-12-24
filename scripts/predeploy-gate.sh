@@ -44,6 +44,29 @@ fi
 export GATE_MEASURED_SHA="$_REPO_SHA"
 echo "GATE_GUARD_OK sha=$_REPO_SHA repo=$REPO"
 [ "$GUARD_ONLY" = "1" ] && exit 0
+# 2026-12-24 (أمر محمد عبر تليجرام 245324016): قيود البيئة الموثّقة.
+# البوابة تقرا test/env-unmeasurable.txt وتستثني الملفات اللي فيه **بس** — الصيغة إلزامية
+# <الملف>|<كود السبب>|<الدليل>. أي سطر بلا سبب أو بلا دليل = FAIL_ENVU_NO_EVIDENCE والباب يقفل.
+# كل استثناء بيتكتب سطر في deploy.log باسم الملف وسببه ودليله. الاستثناء مش نجاح: بيتطبع SKIP صريح.
+ENVU_FILE="$REPO/test/env-unmeasurable.txt"
+ENVU_SKIP=""
+if [ -f "$ENVU_FILE" ]; then
+  while IFS='|' read -r _f _c _e; do
+    case "$_f" in ''|'#'*) continue;; esac
+    _f="$(printf '%s' "$_f" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+    _c="$(printf '%s' "$_c" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+    _e="$(printf '%s' "$_e" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+    if [ -z "$_f" ]; then continue; fi
+    if [ -z "$_c" ] || [ -z "$_e" ]; then
+      echo "FAIL_ENVU_NO_EVIDENCE — $_f في test/env-unmeasurable.txt بلا كود سبب أو بلا دليل"; exit 1
+    fi
+    ENVU_SKIP="${ENVU_SKIP:+$ENVU_SKIP,}$_f"
+    echo "ENVU_SKIP $_f | $_c"
+    printf 'ENVU_EXEMPT | %s | file=%s | code=%s | sha=%s | evidence=%s\n' "$(date -u +%FT%TZ)" "$_f" "$_c" "${_REPO_SHA:0:10}" "$_e" >> "$BACKUPS/deploy.log"
+  done < "$ENVU_FILE"
+fi
+export RUN_ALL_SKIP="$ENVU_SKIP"
+
 SHA=$(git -C "$REPO" rev-parse --short HEAD) || { echo "مش قادر أقرا الكوميت"; exit 2; }
 export GATE_SHA=$(git -C "$REPO" rev-parse HEAD)   # 2026-12-21: النسخة بتتنسخ من غير .git — التيستات بتقرا الكوميت من هنا
 export GATE_REPO="$REPO"   # 2026-12-24: التيستات اللي بتقرا git log (cleanup-csrf) تقيس على .git بتاع الشجرة الأصلية
