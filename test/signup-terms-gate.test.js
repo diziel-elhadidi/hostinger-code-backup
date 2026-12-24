@@ -25,7 +25,11 @@ ok(/UPDATE users SET terms_need=1 WHERE id=/.test(ONB), 'الحساب اللي �
 ok(/\['users', 'terms_need', 'INTEGER'\]/.test(ONB), 'عمود users.terms_need مضاف بالترحيل');
 
 // ---- ٢) البوابة ----
-ok(/Number\(u\.terms_need\) === 1 && p\[0\] !== 'terms'/.test(SERVER), 'بوابة terms_need في server.js وبتسمح بمسار terms');
+// 2026-12-24 (تعليمات محمد): البوابة بتمنع **إنشاء الطلبات** بس — /api/me والمستندات والرفع لازم تشتغل للمتقدم.
+ok(/Number\(u\.terms_need\) === 1 && method === 'POST' && p\[0\] === 'portal' && p\[1\] === 'requests'/.test(SERVER), 'بوابة terms_need بتمنع إنشاء الطلبات بس (POST portal/requests)');
+ok(!/Number\(u\.terms_need\) === 1 && p\[0\] !== 'terms'/.test(SERVER), 'البوابة مش على كل نداء — مفيش شرط p[0] !== terms القديم');
+ok(/u\.must_change,u\.terms_need,u\.prefs,/.test(SERVER), 'terms_need بيوصل مع المستخدم في الجلسة (sessUser) — من غيره البوابة كود ميت');
+ok(/Number\(u\.terms_need\) === 1 && method === 'POST' && p\[0\] === 'portal'/.test(SERVER) && /'legal', 'terms'/.test(SERVER), 'terms/accept مسموح لكل الأدوار (بما فيها بوابة وسائق ووكيل)');
 ok(/need_terms_accept: true/.test(SERVER), 'رد البوابة فيه need_terms_accept عشان العميل يعرف يفتح شاشة الشروط');
 ok(/terms_version: require\('\.\/onboard'\)\.TERMS_VERSION/.test(SERVER), 'رد البوابة فيه إصدار الشروط');
 

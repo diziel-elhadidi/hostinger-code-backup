@@ -125,7 +125,8 @@ async function apiRawCore(path, o = {}) {
   let j = null; try { j = await r.json(); } catch {}
   if (r.status === 401 && !['login', 'google', 'signup'].includes(path)) { S.meta = null; closeModal(); showEntry(); throw new Error('سجّل الدخول'); }
   if (!r.ok && j && j.must2fa) { S.f2 = 1; must2faBanner(); }
-  if (!r.ok && j && j.need_legal) { try { legalGate(j.pending || []); } catch (e) {} }   // 2026-12-15: بوابة الموافقة القانونية   // 2026-12-09: القوايم كانت بتفضل فاضية «0 من 0» بدل ما تقول إن الحساب محتاج تفعيل 2FA
+  if (!r.ok && j && j.need_legal) { try { legalGate(j.pending || []); } catch (e) {} }
+  if (!r.ok && j && j.need_terms_accept) { try { termsGate(j); } catch (e) {} }   // 2026-12-24 (أمر-٣٠٥): الموافقة على شروط الخدمة قبل إنشاء طلب   // 2026-12-15: بوابة الموافقة القانونية   // 2026-12-09: القوايم كانت بتفضل فاضية «0 من 0» بدل ما تقول إن الحساب محتاج تفعيل 2FA
   if (!r.ok && j && j.need_four_eyes) { try { dzFourEyesBanner(j); } catch (e) {} }
   // بند 40 (دليل ملف:سطر — رجع مفتوح 2026-12-17، كان من غير مرجع متحقق): إظهار سبب فشل الحفظ موجود فعليًا
   // وموحّد في نقطة واحدة بتغطي كل استدعاءات api()/apiRaw() في التطبيق (مئات شاشات الحفظ/الإجراءات): لو السيرفر
@@ -1214,6 +1215,7 @@ async function pageLegalDocs(main) {
 
 // ---------- بوابة الموافقة القانونية (2026-12-15): بتظهر لما السيرفر يرجّع need_legal ----------
 let DZ_LEGAL_SHOWN = false;
+let DZ_TERMS_SHOWN = false;   // 2026-12-24 (أمر-٣٠٥): شاشة شروط الخدمة — تظهر مرة واحدة في الرد
 function legalGate(pending) {
   if (DZ_LEGAL_SHOWN) return; DZ_LEGAL_SHOWN = true;
   const list = (pending || []);
@@ -1233,6 +1235,30 @@ function legalGate(pending) {
     h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:10px' }, okBox, 'قرأت هذه النصوص وأوافق عليها'),
     err, h('div', { class: 'bar', style: 'margin-top:10px' }, btn));
   const box = modal('الموافقة على النصوص القانونية', body, [], 620);
+  try { if (box && box.querySelector) box.querySelectorAll('.modal-x, .close').forEach(x => x.remove()); } catch (e) {}
+}
+
+
+// 2026-12-24 (أمر-٣٠٥ + تعليمات محمد): الحساب اللي اتسجل من مسار مش بيبعت accept_terms بيتعلّم terms_need،
+// وأول ما يحاول ينشئ طلب السيرفر بيرد need_terms_accept — الشاشة دي بتخليه يوافق ويكمّل من غير ما يتقفل.
+function termsGate(j) {
+  if (DZ_TERMS_SHOWN) return; DZ_TERMS_SHOWN = true;
+  const ver = (j && j.terms_version) || '';
+  const url = (j && j.terms_url) || '/terms';
+  const err = h('div', { class: 'err' });
+  const okBox = h('input', { type: 'checkbox' });
+  const btn = h('button', { class: 'btn', disabled: true, onclick: async () => {
+    err.textContent = ''; btn.disabled = true;
+    try { await api('terms/accept', { method: 'POST', body: { accept: true, source: 'first-login' } }); toast('سُجّلت موافقتك على شروط الخدمة'); setTimeout(() => location.reload(), 900); }
+    catch (e) { err.textContent = tr(e.message); btn.disabled = false; }
+  } }, 'أوافق على شروط الخدمة');
+  okBox.onchange = () => { btn.disabled = !okBox.checked; };
+  const body = h('div', {},
+    h('p', {}, 'قبل ما تنشئ طلب نقل، لازم توافق على شروط الخدمة' + (ver ? ' (نسخة ' + ver + ')' : '') + '. الموافقة بتتسجل بالنسخة والتاريخ.'),
+    h('div', { style: 'margin-top:8px' }, h('a', { class: 'btn ghost sm', href: url, target: '_blank', rel: 'noopener' }, 'اقرأ شروط الخدمة')),
+    h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:10px' }, okBox, 'قرأت شروط الخدمة وأوافق عليها'),
+    err, h('div', { class: 'bar', style: 'margin-top:10px' }, btn));
+  const box = modal('شروط الخدمة', body, [], 620);
   try { if (box && box.querySelector) box.querySelectorAll('.modal-x, .close').forEach(x => x.remove()); } catch (e) {}
 }
 
