@@ -2334,7 +2334,8 @@ async function apiInner(req, res, url) {
   if (u.must_change && !PRE_MC && !FAST_LOGIN()) return send(res, 403, { error: 'لازم تغيّر كلمة المرور المؤقتة أولاً', must_change: true });
   // 2026-12-24 (أمر-٣٠٥ + تعليمات محمد): البوابة تمنع **إنشاء الطلبات** بس — مش كل نداء.
   // /api/me والمستندات ورفع الملفات لازم تشتغل للمتقدم، وterms/accept مسموح دائمًا.
-  if (Number(u.terms_need) === 1 && method === 'POST' && p[0] === 'portal' && p[1] === 'requests' && (p[2] === undefined || p[2] === 'draft')) return send(res, 403, { error: 'لازم توافق على شروط الخدمة قبل إنشاء طلب نقل.', need_terms_accept: true, terms_version: require('./onboard').TERMS_VERSION, terms_url: require('./onboard').TERMS_URL });
+  const _termsBlock = (Number(u.terms_need) === 1 && method === 'POST') && ((p[0] === 'portal' && p[1] === 'requests') || (p[0] === 'me' && p[1] === 'requests'));   // 2026-12-24 (مراجعة كلود): طلب المتقدّم me/requests وقبول العرض portal/requests/:code/offers/:id كمان
+  if (_termsBlock) return send(res, 403, { error: 'لازم توافق على شروط الخدمة قبل إنشاء طلب نقل.', need_terms_accept: true, terms_version: require('./onboard').TERMS_VERSION, terms_url: require('./onboard').TERMS_URL });
   if (p[0] === 'prefs' && method === 'PUT') {   // 2026-12-14: لا 200 كاذبة — المفتاح الغريب يُرفض باسمه، ولا تغيير = changed:false بدون كتابة
     const b = await readBody(req); const cur = prefsOf(u);
     const _unk = Object.keys(b || {}).filter((k) => !(k in PREFS));

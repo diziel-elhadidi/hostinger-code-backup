@@ -59,6 +59,8 @@ function mkUser(username, role, termsNeed) {
   const me = await call('GET', '/api/me/onboarding');
   ok(me.status === 200, '/api/me للمتقدم شغال (مش مقفول بالبوابة)', { s: me.status, j: me.j });
 
+  const mq1 = await call('POST', '/api/me/requests', {});
+  ok(mq1.status === 403 && mq1.j && mq1.j.need_terms_accept === true, 'طلب المتقدّم /api/me/requests مرفوض 403 قبل الموافقة', { s: mq1.status, j: mq1.j });
   const rq1 = await call('POST', '/api/portal/requests', {});
   ok(rq1.status === 403 && rq1.j && rq1.j.need_terms_accept === true, 'إنشاء طلب مرفوض 403 + need_terms_accept قبل الموافقة', { s: rq1.status, j: rq1.j });
 
@@ -83,6 +85,8 @@ function mkUser(username, role, termsNeed) {
   ok(li2.status === 200, 'العميل المعتمد بيدخل', li2);
   const rq3 = await call('POST', '/api/portal/requests', {});
   ok(rq3.status === 403 && rq3.j && rq3.j.need_terms_accept === true, 'العميل المعتمد: إنشاء طلب مرفوض لحد الموافقة', { s: rq3.status, j: rq3.j });
+  const of1 = await call('POST', '/api/portal/requests/JR-NONE/offers/1', {});
+  ok(of1.status === 403 && of1.j && of1.j.need_terms_accept === true, 'قبول عرض ناقل مرفوض 403 قبل الموافقة', { s: of1.status, j: of1.j });
   const acc2 = await call('POST', '/api/terms/accept', { accept: true });
   ok(acc2.status === 200, 'العميل المعتمد بيوافق من نفس المسار', { s: acc2.status, j: acc2.j });
   const rq4 = await call('POST', '/api/portal/requests', {});
