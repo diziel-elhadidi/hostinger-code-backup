@@ -53,8 +53,10 @@ eq(r.fee_egp, 1000, 'والإجمالي ١٠٠٠');
 // فرق بين علامة السواق وإقرار العميل = «فيها فرق»
 const t = iso(20 * H);
 r = DW.compute({ code: 'OP-F', dwell_json: JSON.stringify({ marks: { load_arrived: { at: t, by: 'driver' } }, acks: { load_arrived: { at: new Date(Date.parse(t) + 90 * 60000).toISOString(), by: 'client' } } }) });
-ok(r.flagged.includes('load_arrived'), 'فرق ٩٠ دقيقة بين السواق والعميل = علامة «فيها فرق»', JSON.stringify(r.flagged));
-eq(r.state, 'فيها فرق', 'وحالة البيانة «فيها فرق»');
+// 2026-12-19 (قرار محمد عبر main · dwell.js:52 و97): مفيش مقارنة بإقرار العميل — وقت السواق هو الأساس
+// ومفيش حالة «فيها فرق» من فرق تأكيد. التيست ده كان بيقيس السلوك القديم اللي اتشال بقرار.
+ok(r.flagged.length === 0, 'إقرار العميل مش بيعمل علم فرق — وقت السواق هو الأساس', JSON.stringify(r.flagged));
+eq(r.state, 'مسجّلة', 'وحالة البيانة «مسجّلة» — مفيش «فيها فرق» من إقرار العميل');
 
 // الخصم بسبب
 r = DW.compute(op({ load_arrived: { at: iso(20 * H), by: 'driver' }, load_done: { at: iso(7 * H), by: 'driver' } }, { dwell_discount_pct: 40, dwell_discount_reason: 'ظروف تحميل', dwell_discount_by: 'ops' }));
