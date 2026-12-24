@@ -3,6 +3,7 @@ const fs = require('node:fs'); const path = require('node:path');
 let f = 0; const ok = (c, l, x) => { if (!c) { f++; console.log('✗ ' + l + (x ? ' — ' + x : '')); } else console.log('✓ ' + l); };
 const PG = fs.readFileSync(path.join(__dirname, '..', 'paygate.js'), 'utf8');
 const SG = fs.readFileSync(path.join(__dirname, '..', 'stages.js'), 'utf8');
+const SV = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');   // 2026-12-24: المسار التاني لبوابة التحميل
 
 // ١) البوابة نفسها
 ok(/const MOVE_KEY = 'move_pay_gate_mode'/.test(PG), 'مفتاح وضع مستقل لبوابة التحرك (move_pay_gate_mode)');
@@ -22,7 +23,10 @@ ok(/module\.exports = \{[^}]*guardMove/.test(PG) && /module\.exports = \{[^}]*ch
 // ٢) التوصيل في مسار المرحلة — المسارين (السواق + المكتب)
 ok((SG.match(/guardMove\(o\.code, u, b\)/g) || []).length === 2, 'البوابة متوصلة في تسجيل المرحلة ٥ في المسارين', String((SG.match(/guardMove\(o\.code, u, b\)/g) || []).length));
 ok((SG.match(/st === NUM\.MOVE_LOAD\)[^\n]{0,140}guardMove/g) || []).length === 2, 'التوصيل مشروط بـNUM.MOVE_LOAD في المسارين');
-ok((SG.match(/require\('\.\/paygate'\)\.guard\(o\.code, u, b\)/g) || []).length === 2, 'بوابة التحميل (٨) كانت مكتوبة ومش متوصلة — اتوصلت في المسارين');
+// 2026-12-24: المسارين مش في نفس الملف — مسار المراحل في stages.js بنداء (o.code, u, b)،
+// ومسار تعديل النقلة في server.js بنداء (existing.code, u, input). الاتنين لازم يكونوا موجودين.
+ok((SG.match(/require\('\.\/paygate'\)\.guard\(o\.code, u, b\)/g) || []).length === 3, 'بوابة التحميل (٨) متوصلة في التلات مسارات المراحل (stages.js: 228 · 282 · 286)');
+ok((SV.match(/require\('\.\/paygate'\)\.guard\(existing\.code, u, input\)/g) || []).length === 1, 'بوابة التحميل (٨) متوصلة في مسار تعديل النقلة');
 
 // ٣) صفر فلوس: مفيش خصم ولا تعديل على الحسابات من البوابة
 ok(!/INSERT INTO ledger|UPDATE ledger|INSERT INTO payments|UPDATE payments|UPDATE balance|deduct\(/i.test(PG), 'البوابة مبتكتبش أي قيد أو خصم على الحسابات — بتمنع وخلاص');
