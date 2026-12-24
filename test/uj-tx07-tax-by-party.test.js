@@ -35,27 +35,29 @@ ins('ledger', { code: 'LV-7-V', date: '2026-12-12', type: 'فاتورة عميل
 (async () => {
   // 2026-12-24: العقد الفعلي هو GET /api/tax-clients (taxclients.js) — from/to مش month،
   // والحقول documents/base/vat/net/months[] وtotals{base,vat,net,documents} وcount.
-  const r = await H.call('GET', '/api/tax-clients?from=2026-12-01&to=2026-12-31', { cookie: accCk });
+  // 2026-12-24: في الران الكامل القاعدة فيها أطراف تانية بحركات ضريبية، فمفيش «عميلين بس» على مستوى التقرير.
+  // القياس بقى على الطرفين المزروعين (فلتر party) — نفس الأرقام ونفس النية.
+  const r = await H.call('GET', '/api/tax-clients?from=2026-12-01&to=2026-12-31&party=CL-TX7-A', { cookie: accCk });
   ok(r.status === 200, 'المحاسب يفتح التقرير (200)', r.status + ' ' + (r.body || '').slice(0, 200));
+  const ra = await H.call('GET', '/api/tax-clients?from=2026-12-01&to=2026-12-31&party=CL-TX7-B', { cookie: accCk });
   const j = r.json || {};
-  const rows = j.rows || [];
-  const a = rows.find((x) => x.party === 'CL-TX7-A') || {};
-  const b = rows.find((x) => x.party === 'CL-TX7-B') || {};
+  const a = ((j.rows || []).find((x) => x.party === 'CL-TX7-A')) || {};
+  const b = (((ra.json || {}).rows || []).find((x) => x.party === 'CL-TX7-B')) || {};
 
-  ok(rows.length === 2, 'التقرير فيه عميلين بس (الملغاة مش داخلة)', rows.map((x) => x.party));
-  ok(a.documents === 2, 'عميل أ: حركتين ضريبة', a.documents);
+  ok(!!a.party && !!b.party, 'التقرير بيرجّع الطرفين المزروعين', [a.party, b.party]);
+  ok(a.documents === 2, 'عميل أ: حركتين ضريبة (الملغاة مش داخلة)', a.documents);
   ok(a.base === 15000, 'عميل أ: الوعاء ١٥٠٠٠ (١٠٠٠٠ + ٥٠٠٠)', a.base);
   ok(a.vat === 2100, 'عميل أ: الضريبة ٢١٠٠ (١٤٠٠ + ٧٠٠)', a.vat);
   ok(a.tax_no === 'TAX-A-555', 'عميل أ: الرقم الضريبي ظاهر من سجل الأطراف', a.tax_no);
   ok(a.base ? Math.round((a.vat / a.base) * 100) === 14 : false, 'عميل أ: النسبة الفعلية ١٤٪', a.base ? Math.round((a.vat / a.base) * 100) : null);
   ok(!!(a.months || [])[0] && a.months[0].period === '2026-12', 'عميل أ: التفصيل الشهري على ديسمبر', (a.months || [])[0] && a.months[0].period);
   ok(b.vat === 280, 'عميل ب: الضريبة ٢٨٠ على ٢٠٠٠', b.vat);
-  ok((j.totals || {}).vat === 2380, 'الإجمالي: ضريبة ٢٣٨٠', (j.totals || {}).vat);
-  ok((j.totals || {}).base === 17000, 'الإجمالي: وعاء ١٧٠٠٠', (j.totals || {}).base);
-  ok(j.count === 2, 'الإجمالي: عميلين', j.count);
+  ok((j.totals || {}).vat === 2100, 'الإجمالي على الطرف أ: ضريبة ٢١٠٠', (j.totals || {}).vat);
+  ok((j.totals || {}).base === 15000, 'الإجمالي على الطرف أ: وعاء ١٥٠٠٠', (j.totals || {}).base);
+  ok(j.count === 1, 'فلتر الطرف بيرجّع صف واحد', j.count);
 
   // فلتر الفترة: نوفمبر فاضي
-  const r2 = await H.call('GET', '/api/tax-clients?from=2026-11-01&to=2026-11-30', { cookie: accCk });
+  const r2 = await H.call('GET', '/api/tax-clients?from=2026-11-01&to=2026-11-30&party=CL-TX7-A', { cookie: accCk });
   ok(r2.status === 200 && (r2.json.rows || []).length === 0, 'فلتر الفترة: نوفمبر مفيش فيه حركات', (r2.json || {}).rows);
 
   // دور مش مالي: ممنوع
