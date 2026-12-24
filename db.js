@@ -1244,7 +1244,7 @@ try {
   const _COLS1224 = [
     ['client_credits', [['created_by', 'TEXT'], ['refund_state', 'TEXT', "'رصيد'"], ['remaining', 'REAL', '0'], ['source_ref', 'TEXT']]],
     ['followups', [['escalated_at', 'TEXT'], ['reminded_at', 'TEXT']]],
-    ['tasks', [['sheet_item_no', 'TEXT'], ['assignee_type', 'TEXT']]],
+    ['tasks', [['sheet_item_no', 'TEXT'], ['assignee_type', 'TEXT'], ['expected_proof', 'TEXT'], ['plan_steps', 'TEXT'], ['proof_location', 'TEXT']]],
     ['company_docs', [['attachment_id', 'INTEGER'], ['created_at', 'TEXT'], ['created_by', 'TEXT'], ['issue', 'TEXT'], ['owner_name', 'TEXT'], ['category', 'TEXT'], ['note', 'TEXT'], ['updated_at', 'TEXT'], ['updated_by', 'TEXT']]],
   ];
   let _added1224 = 0;
