@@ -1245,7 +1245,7 @@ try {
     ['client_credits', [['created_by', 'TEXT'], ['refund_state', 'TEXT', "'رصيد'"], ['remaining', 'REAL', '0'], ['source_ref', 'TEXT']]],
     ['followups', [['escalated_at', 'TEXT'], ['reminded_at', 'TEXT']]],
     ['tasks', [['sheet_item_no', 'TEXT'], ['assignee_type', 'TEXT']]],
-    ['company_docs', [['attachment_id', 'INTEGER'], ['created_at', 'TEXT'], ['created_by', 'TEXT']]],
+    ['company_docs', [['attachment_id', 'INTEGER'], ['created_at', 'TEXT'], ['created_by', 'TEXT'], ['issue', 'TEXT'], ['owner_name', 'TEXT'], ['category', 'TEXT'], ['note', 'TEXT'], ['updated_at', 'TEXT'], ['updated_by', 'TEXT']]],
   ];
   let _added1224 = 0;
   for (const [t, cols] of _COLS1224) {
