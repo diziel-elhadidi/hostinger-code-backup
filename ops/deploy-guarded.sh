@@ -254,7 +254,7 @@ printf '%s\n' "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET |
 # REGRESSION_BLOCK=1 => فشل السويب يرجّع النشر.
 if [ -f ops/post-deploy-regression.sh ]; then bash ops/post-deploy-regression.sh || fail_closed "regression"; fi
 if grep -F "commit=$TARGET " "$LOG" 2>/dev/null | tail -1 | grep -q ROLLED_BACK; then echo "DEPLOY_UNVERIFIED commit=$TARGET — آخر سطر ليه ROLLED_BACK"; exit 1; fi
-# أمر-٣١٢ (موافقة محمد 2026-12-24): التقليم شغال. آخر ٣ نسخ شجرة · ممنوع يلمس *.db/*.dzbk/*.bundle ·
+# أمر-٣١٢: التقليم **مقفول** — مفيش تشغيل افتراضي. يتفتح بس لما محمد يكتب «موافق» في صف التقليم بإيده.
 # ممنوع يمسح نسخة هدف الرجوع · وبعد نجاح النشر بس. الحدود دي مثبتة في test/prune-tree-backups.test.cjs
 if [ "${PRUNE_TREE_BACKUPS:-0}" = "1" ]; then
   if ! PRUNE_OUT=$(TREEBK_DIR="${TREEBK_DIR:-/var/tmp/diziel-tree-backups}" bash "$(dirname "$0")/prune-tree-backups.sh" 2>&1); then
