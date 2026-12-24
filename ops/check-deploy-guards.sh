@@ -20,18 +20,26 @@ if [ "$MODE" = "dirty" ]; then
   fi
   echo "GUARDS_OK dirty=0 head=$(git -C "$TREE" rev-parse --short HEAD)"
   if [ "$OPT" = "--backup" ]; then
-    # أمر-٣١٢: نسخ الشجرة بره مساحة الحساب (الكوتا بتتحسب على /home/u203575446 بس).
-    # لو المسار الخارجي مش قابل للكتابة، بنسقط على مجلد النسخ المحلي وبنقولها بالاسم.
+    # أمان (مراجعة كلود 2026-12-24): مفيش أسرار ولا .git ولا ملفات مش متتبعة في نسخة الشجرة.
+    # المصدر = الملفات المتتبعة في HEAD بس (والشجرة مضمونة نضيفة قبل السطر ده)، مع استثناء صريح للأسرار.
+    umask 077
     TREEBK_DIR="${TREEBK_DIR:-/var/tmp/diziel-tree-backups}"
     if ! mkdir -p "$TREEBK_DIR" 2>/dev/null || ! [ -w "$TREEBK_DIR" ]; then
       TREEBK_DIR="/home/u203575446/private-backups-diziel"; echo "tree_backup_dir=fallback_inside_quota dir=$TREEBK_DIR"
     else
       echo "tree_backup_dir=$TREEBK_DIR"
     fi
+    chmod 700 "$TREEBK_DIR" 2>/dev/null || true
     BK="$TREEBK_DIR/pre-deploy-tree-$(git -C "$TREE" rev-parse --short HEAD 2>/dev/null || echo none)-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
-    if ! tar -czf "$BK" --exclude=./node_modules --exclude=./ops-data -C "$TREE" . 2>/dev/null; then
-      echo "GUARDS_FAIL reason=tree_backup_failed"; exit 3
-    fi
+    LIST=$(mktemp) || { echo "GUARDS_FAIL reason=mktemp"; exit 3; }
+    git -C "$TREE" ls-tree -r --name-only HEAD 2>/dev/null \
+      | grep -vE '(^|/)\.env($|\.)|(^|/)[^/]*[-_]key[^/]*$|\.pem$|(^|/)\.git($|/)|(^|/)[^/]*secret[^/]*$' > "$LIST"
+    if [ ! -s "$LIST" ]; then rm -f "$LIST"; echo "GUARDS_FAIL reason=empty_file_list"; exit 3; fi
+    if ! tar -czf "$BK" -C "$TREE" -T "$LIST" 2>/dev/null; then rm -f "$LIST"; echo "GUARDS_FAIL reason=tree_backup_failed"; exit 3; fi
+    chmod 600 "$BK" 2>/dev/null
+    EXCLUDED=$(git -C "$TREE" ls-tree -r --name-only HEAD 2>/dev/null | grep -cE '(^|/)\.env($|\.)|(^|/)[^/]*[-_]key[^/]*$|\.pem$|(^|/)[^/]*secret[^/]*$')
+    rm -f "$LIST"
+    echo "tree_backup_excluded_files=$EXCLUDED"
     echo "tree_backup=$BK"
   fi
   exit 0
