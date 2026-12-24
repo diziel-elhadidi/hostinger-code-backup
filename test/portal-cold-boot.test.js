@@ -27,7 +27,11 @@ Module._load = function (r) { if (r === '@simplewebauthn/server') return { verif
   // ٢) النسخة اليومية مش بتتعمل جوه الطلب — lightTick ترجع والشغل لسه ما بدأش
   const N = require('../nightly');
   const D = require('../db');
-  const seen = () => { try { return D.db.prepare("SELECT action, at FROM audit WHERE action IN ('served_db_copy','served_db_copy_skip','served_db_copy_error') ORDER BY id DESC LIMIT 1").get(); } catch (e) { return null; } };
+  // 2026-12-24 (أمر-٣٠٥): القاعدة بتيجي مسخّنة من قالب فيه صف served_db_copy_error قديم،
+  // فـseen() كان بيرجّعه فورًا والفحص بيقيس عمر صف من ران سابق ⇒ فشل في الران الكامل وبينجح لوحده.
+  // بقى بياخد الصفوف اللي اتكتبت بعد بداية التيست بس.
+  const T0ISO = new Date().toISOString();
+  const seen = () => { try { return D.db.prepare("SELECT action, at FROM audit WHERE action IN ('served_db_copy','served_db_copy_skip','served_db_copy_error') AND at >= ? ORDER BY id DESC LIMIT 1").get(T0ISO); } catch (e) { return null; } };
   const t1 = Date.now(); N.lightTick(); const d1 = Date.now() - t1;
   const insideCall = seen();
   ok('lightTick رجعت قبل ما تبدأ النسخة اليومية (' + d1 + 'ms)', !insideCall, 'النسخة اتحاولت جوه النداء: ' + JSON.stringify(insideCall));
