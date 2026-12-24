@@ -51,7 +51,7 @@ function incomeStatement(cur, from, to, showTest) {
   const tR = round2(rev.reduce((s, x) => s + x.amount, 0)), tE = round2(exp.reduce((s, x) => s + x.amount, 0));
   // الإيراد المؤجل: رصيد حساب الإيراد المؤجل (لم يُعترف به بعد) — يظهر كسطر منفصل عن الإيراد المعترف به
   const wo = groups.find(g => g.group === A.wo); const deferred = wo ? round2(wo.credit - wo.debit) : 0;
-  return { cur: cur || K.BASE, currencies, from: from || null, to: to || null, revenue: rev, expenses: exp, total_revenue: tR, total_expenses: tE, recognized_revenue: tR, deferred_revenue: deferred, total_invoiced_revenue: round2(tR + deferred), net_profit: round2(tR - tE) };
+  return { cur: cur || K.BASE, currencies, from: from || null, to: to || null, ledger_missing: (typeof ledger_missing !== 'undefined' ? ledger_missing : []), revenue: rev, expenses: exp, total_revenue: tR, total_expenses: tE, recognized_revenue: tR, deferred_revenue: deferred, total_invoiced_revenue: round2(tR + deferred), net_profit: round2(tR - tE) };
 }
 
 // المركز المالي: الأصول = الخصوم + حقوق الملكية (الأرباح المحتجزة) حتى تاريخ
