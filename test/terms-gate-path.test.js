@@ -62,6 +62,9 @@ function mkUser(username, role, termsNeed) {
   const rq1 = await call('POST', '/api/portal/requests', {});
   ok(rq1.status === 403 && rq1.j && rq1.j.need_terms_accept === true, 'إنشاء طلب مرفوض 403 + need_terms_accept قبل الموافقة', { s: rq1.status, j: rq1.j });
 
+  // 2026-12-24: البوابة القانونية (guards.verifyGate) بتسبق بوابة الشروط في الموزّع، فلو فيه نص قانوني
+  // معلّق للحساب لازم يتقبل الأول — ده ترتيب الشاشات الحقيقي، مش استثناء للتيست.
+  await call('POST', '/api/legal/accept', { all: true });
   const acc = await call('POST', '/api/terms/accept', { accept: true });
   ok(acc.status === 200 && acc.j && acc.j.ok === true, 'المتقدم يقدر يوافق على الشروط وهو تحت المراجعة', { s: acc.status, j: acc.j });
   const row = D.db.prepare('SELECT COUNT(*) c FROM terms_accept WHERE user_id=?').get(a.id);
