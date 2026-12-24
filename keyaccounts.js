@@ -491,7 +491,7 @@ function report() {
   rows.sort((a, b) => b.revenue - a.revenue);
   const totals = { clients: rows.length, trips: rows.reduce((a, r) => a + r.trips, 0), revenue: r2(rows.reduce((a, r) => a + r.revenue, 0)), on_time: rows.reduce((a, r) => a + r.on_time, 0), late: rows.reduce((a, r) => a + r.late, 0) };
   let t = []; try { t = ((D.getSettings().key_accounts || {}).tiers || []); } catch (e) { t = []; }
-  return { rows, totals, rule: 'العميل الكبير = تصنيفه في (' + (Array.isArray(t) && t.length ? t.join('، ') : 'غير مضبوط — التصنيفات من إعدادات كبار العملاء') + ').' };
+  return { rows, totals, tiers: t, rule: 'العميل الكبير = تصنيفه في (' + (Array.isArray(t) && t.length ? t.join('، ') : 'غير مضبوط — التصنيفات من إعدادات كبار العملاء') + ').' };
 }
 
 // priorityRank: الرقم بس (9 = مش عميل كبير) — priorityOf بترجع كائن كامل
