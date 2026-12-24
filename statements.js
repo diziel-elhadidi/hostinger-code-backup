@@ -45,7 +45,7 @@ function trialBalance(cur, to, showTest, from) {
 
 // قائمة الدخل: الإيرادات − المصروفات والتكاليف عن الفترة
 function incomeStatement(cur, from, to, showTest) {
-  const { groups, currencies } = aggregate(cur, from, to, showTest);
+  const { groups, currencies, ledger_missing } = aggregate(cur, from, to, showTest);
   const rev = groups.filter(g => g.type === 'revenue').map(g => ({ group: g.group, amount: round2(g.credit - g.debit) })).filter(x => x.amount);
   const exp = groups.filter(g => g.type === 'expense').map(g => ({ group: g.group, amount: round2(g.debit - g.credit) })).filter(x => x.amount);
   const tR = round2(rev.reduce((s, x) => s + x.amount, 0)), tE = round2(exp.reduce((s, x) => s + x.amount, 0));
