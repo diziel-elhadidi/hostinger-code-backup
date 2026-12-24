@@ -19,6 +19,7 @@ const TYPE_AR = { asset: 'الأصول', liability: 'الخصوم', equity: 'ح�
 // تجميع قيود دفتر اليومية لعملة واحدة خلال فترة، على مستوى المجموعة والحساب
 function aggregate(cur, from, to, showTest) {
   const all = JR.build(showTest ? { showTest: true } : undefined); const base = K.BASE; cur = cur || base;
+  const _missingLedger = (typeof JR.missingLedger === 'function') ? JR.missingLedger() : [];
   let rows = all.filter(e => e.cur === cur);
   if (from) rows = rows.filter(e => e.date >= from);
   if (to) rows = rows.filter(e => e.date <= to);
@@ -32,7 +33,7 @@ function aggregate(cur, from, to, showTest) {
   }
   const groups = [...G.values()].map(g => ({ ...g, balance: round2(g.debit - g.credit) })).sort((a, b) => a.group.localeCompare(b.group, 'ar'));
   const accounts = [...Acc.values()].map(a => ({ ...a, balance: round2(a.debit - a.credit) })).sort((a, b) => a.group.localeCompare(b.group, 'ar') || a.account.localeCompare(b.account, 'ar'));
-  return { cur, currencies: [...new Set([base, ...all.map(e => e.cur)])], groups, accounts };
+  return { cur, currencies: [...new Set([base, ...all.map(e => e.cur)])], groups, accounts, ledger_missing: _missingLedger };
 }
 
 // ميزان المراجعة: أرصدة كل الحسابات حتى تاريخ (تراكمي)

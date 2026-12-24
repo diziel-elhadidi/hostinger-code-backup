@@ -17413,5 +17413,8 @@ window.I18N_EN={
   "الإقرار ساري — موقّع في ":"Acknowledgement valid — signed on ",
   " على حد ":" for a limit of ",
   " جنيه و":" EGP and ",
-  "مفيش حد ائتماني محدد على حسابك — كلّم الشركة تحدد الحد الأول، وبعدها تقدر توقّع الإقرار.":"No credit limit is set on your account — ask the company to set the limit first, then you can sign the acknowledgement."
+  "مفيش حد ائتماني محدد على حسابك — كلّم الشركة تحدد الحد الأول، وبعدها تقدر توقّع الإقرار.":"No credit limit is set on your account — ask the company to set the limit first, then you can sign the acknowledgement.",
+  "أرقام الشهر ناقصة — الحساب مش كامل":"This month’s figures are incomplete — the calculation is not complete",
+  "جداول مش موجودة فمش محسوبة: ":"Missing tables, so not counted: ",
+  "صافي الربح والتوزيع تحت مبنيين على أرقام ناقصة — راجع الجداول الناقصة قبل الاعتماد.":"Net profit and the distribution below rest on incomplete figures — review the missing tables before approving."
 };
