@@ -54,7 +54,10 @@ ok(/k === 'secrets'\)/.test(APP) && /await pageSecrets\(main\)/.test(APP), 'ال
 ok(/\['docaccess', 'سجل الوصول للمستندات'\]/.test(APP), 'القايمة: سجل الوصول للمستندات');
 ok(/\['privacy', 'خصوصية الأطراف'\]/.test(APP), 'القايمة: خصوصية الأطراف');
 ok(/\['secrets', 'خزنة الأسرار'\]/.test(APP), 'القايمة: خزنة الأسرار');
-ok(/'docaccess'\]\]/.test(APP) && /'privacy', 'secrets'\]\]/.test(APP), 'القايمة: التلاتة موجودين — docaccess في قسم «المستندات» وprivacy/secrets في قسم «الإدارة»');
+// 2026-12-24: الـregex القديم كان بيطلب إن docaccess تكون **آخر** عنصر في جروبها وprivacy/secrets آخر
+// الاتنين — وده أضيق من نص الفحص نفسه («في قسم كذا»). بقى يقيس الانتماء للجروب مش الترتيب،
+// بعد ما اتضاف companydocs بعد docaccess واتغير ترتيب الإدارة.
+ok(/\['المستندات', \[[^\]]*'docaccess'/.test(APP) && /\['الإدارة', \[[^\]]*'privacy', 'secrets'/.test(APP), 'القايمة: التلاتة موجودين — docaccess في قسم «المستندات» وprivacy/secrets في قسم «الإدارة»');
 
 // الصلاحيات (زي ما السيرفر بيحكم بالحرف)
 ok(/k === 'docaccess' \? m\.user\.role === 'admin'/.test(APP), 'الصلاحية: سجل الوصول لمدير النظام بس (زي docacl.isAdmin)');
