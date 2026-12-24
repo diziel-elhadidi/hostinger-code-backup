@@ -259,12 +259,46 @@ function slaDoc(partyCode) {
 // ---- الأقسام (route) ----
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody, bad, forbid, nf } = ctx;
-  if (p[0] !== 'ka') return false;
+  // 2026-12-24: الشاشة (public/app.js:18302) بتنادي /api/key-accounts/* والموديول كان بيخدم /api/ka/* بس،
+  // فكل نداء من الشاشة كان بيرجع 404 (الراوت بترجّع false ⇒ مسار غير موجود). الواجهة دي بتوصل نفس الدوال.
+  const PREFIXES = ['ka', 'key-accounts'];
+  if (!PREFIXES.includes(String(p[0] || ''))) return false;
   if (!u) throw forbid('سجّل الدخول');
   const role = String(u.role || '');
   const sub = String(p[1] || '');
   const need = (list, msg) => { if (!list.includes(role)) throw forbid(msg); };
   ensure();
+
+  // واجهة الشاشة: تقرير · تصنيفات (قراءة/تعريف) · أولوية الإسناد
+  if (p[0] === 'key-accounts') {
+    if (method === 'GET' && sub === 'report') {
+      need(READ_ROLES, 'تقرير كبار العملاء للإدارة والمبيعات والحسابات');
+      return send(res, 200, report()), true;
+    }
+    if (method === 'GET' && sub === 'tiers') {
+      need(READ_ROLES, 'تصنيفات كبار العملاء للإدارة والمبيعات');
+      return send(res, 200, { tiers: keyTiers(), can_write: TIER_ROLES.includes(role) }), true;
+    }
+    if (method === 'POST' && sub === 'tiers') {
+      need(TIER_ROLES, 'تعريف التصنيفات للإدارة فقط');
+      const b = (await readBody(req, 4000)) || {};
+      const name = String(b.name || '').trim();
+      if (!name) throw bad('اكتب اسم التصنيف');
+      const cur = keyTiers().slice();
+      if (!cur.includes(name)) cur.push(name);
+      const kaCfg = Object.assign({}, ((D.getSettings() || {}).key_accounts || {}), { tiers: cur });
+      D.setSetting('key_accounts', kaCfg, u.username);
+      try { D.audit(u.username, 'ka_tiers_saved', 'settings', 'key_accounts', { tiers: cur }); } catch (e) {}
+      try { D.bump(); } catch (e) {}
+      return send(res, 200, { ok: true, tiers: cur }), true;
+    }
+    if (method === 'GET' && sub === 'priority') {
+      need(READ_ROLES, 'أولوية الإسناد للإدارة والمبيعات');
+      const c = String((ctx.url && ctx.url.searchParams && ctx.url.searchParams.get('client')) || '');
+      return send(res, 200, priorityOf(c)), true;
+    }
+    throw nf();
+  }
 
   if (method === 'GET' && (!sub || sub === 'board')) { need(READ_ROLES, 'شاشة كبار العملاء للإدارة والمبيعات والحسابات'); return send(res, 200, board()), true; }
 
