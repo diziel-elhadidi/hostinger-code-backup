@@ -24,7 +24,12 @@ for (const f of GONE) ok(!exists(f), f + ' مش في الشجرة');
 // (تصحيح ٢٢ ديسمبر: التيست كان بيدّعي إنها ماكانتش في تاريخ الريبو أصلًا، وده غلط — caa3b8a هو اللي حذفها)
 try {
   const { execSync } = require('node:child_process');
-  const git = (args) => execSync('git ' + args, { cwd: ROOT, encoding: 'utf8' }).trim();
+  // 2026-12-24: نسخة الفحص (predeploy) بتتنسخ من غير .git، فـgit log كان بيفشل.
+  // بنقيس على .git بتاع الشجرة الأصلية من GATE_REPO — نفس القياس بالحرف.
+  // لو GATE_REPO مش موجود أو .git مش مقروء: الفحص **يفشل**، مفيش مسار «عدّى» من غير قياس.
+  const _gitDir = (() => { try { const g = path.join(ROOT, '.git'); if (fs.existsSync(g)) return g; } catch (e) {} const gr = String(process.env.GATE_REPO || '').trim(); if (!gr) return ''; try { const g = path.join(gr, '.git'); return fs.existsSync(g) ? g : ''; } catch (e) { return ''; } })();
+  if (!_gitDir) throw new Error('مفيش .git مقروء (لا في نسخة الفحص ولا GATE_REPO) — الفحص مش قادر يقيس');
+  const git = (args) => execSync('git --git-dir="' + _gitDir + '" ' + args, { cwd: ROOT, encoding: 'utf8' }).trim();
   const inHistory = GONE.filter((f) => git('log --all --oneline -- "' + f + '"') !== '');
   ok(inHistory.length === GONE.length, 'كلهم موجودين في تاريخ الريبو (اتشالوا، ماكانوش مفقودين)', inHistory.length + '/' + GONE.length);
   const removed = GONE.filter((f) => git('log --all --oneline --diff-filter=D -- "' + f + '"') !== '');
