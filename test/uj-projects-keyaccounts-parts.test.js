@@ -83,14 +83,17 @@ const ctx = (p, method, u, body, url) => ({ req: { url: url || ('/api/' + p.join
   const P = require('../parts');
   P.ensure();
   const store = { username: 'store', role: 'operations' };
-  P.saveItem({ code: 'FLT-01', name: 'فلتر زيت', unit: 'قطعة', min_qty: 5, reorder_qty: 10 }, store);
+  // 2026-12-24: الصنف والحركة بقوا لازم يتبعوا مخزن (parts.js:183 و208) — التيست بيزرع المخزن الأول
+  P.saveWarehouse({ code: 'WH-01', name: 'المخزن الرئيسي', owner: 'ديزل' }, store);
+  const whId = P.warehouses()[0].id;
+  P.saveItem({ code: 'FLT-01', name: 'فلتر زيت', unit: 'قطعة', min_qty: 5, reorder_qty: 10, warehouse_id: whId }, store);
   ok(P.itemOf('FLT-01') && P.stockOf('FLT-01').qty === 0, 'قطع الغيار: الصنف اتسجل والرصيد صفر (مفيش رصيد مكتوب بإيد)', P.stockOf('FLT-01'));
-  P.move({ item: 'FLT-01', kind: 'in', qty: 4, unit_cost: 120 }, store);
+  P.move({ warehouse_id: whId, item: 'FLT-01', kind: 'in', qty: 4, unit_cost: 120 }, store);
   ok(P.stockOf('FLT-01').qty === 4, 'قطع الغيار: التوريد زوّد الرصيد لـ٤', P.stockOf('FLT-01').qty);
   ok(P.items({})[0].below_min === true && P.reorderList().length === 1, 'قطع الغيار: ٤ ≤ الحد ٥ → ظهر في قايمة إعادة الطلب', P.reorderList());
-  let thrown = null; try { P.move({ item: 'FLT-01', kind: 'out', qty: 9 }, store); } catch (e) { thrown = e; }
+  let thrown = null; try { P.move({ warehouse_id: whId, item: 'FLT-01', kind: 'out', qty: 9 }, store); } catch (e) { thrown = e; }
   ok(!!thrown && /الرصيد المتاح/.test(thrown.message), 'قطع الغيار: صرف أكبر من الرصيد مرفوض', thrown && thrown.message);
-  const mv = P.move({ item: 'FLT-01', kind: 'out', qty: 2, truck: 'TR-1', operation: 'OP-1' }, store);
+  const mv = P.move({ warehouse_id: whId, item: 'FLT-01', kind: 'out', qty: 2, truck: 'TR-1', operation: 'OP-1' }, store);
   ok(mv.stock === 2 && mv.below_min === true, 'قطع الغيار: الصرف قلّل الرصيد ولسه تحت الحد', mv);
   const moves = P.movesOf('FLT-01', 10);
   ok(moves.length === 2 && moves[0].by === 'store', 'قطع الغيار: الحركة مسجّلة باسم اللي صرف', moves.map(m => m.by));
