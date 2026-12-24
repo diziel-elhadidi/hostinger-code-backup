@@ -5,8 +5,10 @@
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WORK="${SBX_WORK:-/tmp/dz-sbx}"
+PROOF=""; [ "${1:-}" = "--proof" ] && PROOF="${2:-}"
 FAILED=0; UNKNOWN=0; PASSED=0
-say() { echo "SANDBOX_CHECK: $1 = $2 ($3)"; }
+PROOF_LINES=()
+say() { echo "SANDBOX_CHECK: $1 = $2 ($3)"; PROOF_LINES+=("$1|$2|$3"); }
 command -v unshare >/dev/null 2>&1 || { say all UNKNOWN "unshare مش متاح على الجهاز ده"; exit 1; }
 mkdir -p "$WORK" || exit 1
 for spec in "regression:ops/postdeploy/regression.test.js" "qa-tester-265:ops/postdeploy/qa-tester-265.test.cjs"; do
@@ -26,5 +28,17 @@ for spec in "regression:ops/postdeploy/regression.test.js" "qa-tester-265:ops/po
   rm -rf "$D"
 done
 echo "SANDBOX_TOTAL: pass=$PASSED fail=$FAILED unknown=$UNKNOWN"
+if [ -n "$PROOF" ]; then
+  mkdir -p "$(dirname "$PROOF")"
+  { echo "# إثبات فحوص الساندبوكس — ops/gate-sandbox-checks.sh"
+    echo "commit=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
+    echo "ran_at=$(date -u +%FT%TZ)"
+    echo "host=$(hostname)"
+    echo "command=bash ops/gate-sandbox-checks.sh --proof <هذا الملف>"
+    echo "totals=pass:$PASSED fail:$FAILED unknown:$UNKNOWN"
+    for l in "${PROOF_LINES[@]:-}"; do [ -n "$l" ] && echo "check=$l"; done
+  } > "$PROOF"
+  echo "PROOF_WRITTEN: $PROOF"
+fi
 [ "$FAILED" = "0" ] && [ "$UNKNOWN" = "0" ] && exit 0
 exit 1
