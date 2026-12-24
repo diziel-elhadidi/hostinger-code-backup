@@ -18,6 +18,17 @@ const T = {
   },
   cargo_types: require('./cargotypes').i18nMap(),   // بند ٤٨٤ (١٨ ديسمبر ٢٠٢٦): من المصدر الوحيد cargotypes.js
 
+  // 2026-12-24 (أمر محمد عبر main): قوايم كبار العملاء — كل قيمة ليها كود إنجليزي ثابت وترجمة،
+  // زي باقي القوايم. كانت ناقصة وujmisc-i18n5 كان بيوقع عليها.
+  tier_modes: {
+    'آلي': ['AUTO', 'Automatic'],
+    'يدوي': ['MANUAL', 'Manual'],
+  },
+  ka_scopes: {
+    'الحساب كامل': ['FULL_ACCOUNT', 'Full account'],
+    'المبيعات والتحصيل': ['SALES_COLLECTION', 'Sales and collection'],
+    'التشغيل': ['OPERATIONS', 'Operations'],
+  },
   permit_options: {
     'لا توجد تصاريح': ['NONE', 'No permits required'],
     'مطلوب تصريح نقل': ['TRANSPORT', 'Transport permit required'],
