@@ -1237,6 +1237,29 @@ try {
   try { ensureTestColumns(); } catch (e) { }   // FND-02: الأقساط والمشاريع بتتعمل في الـmigration دي بعد أول نداء
 } catch (e) { console.error('db.js: فرق أعمدة schema.sql فشل — ' + (e && e.message)); }
 
+// 2026-12-24 (قرار main): ١١ عمود موجودين على برود ومش في الجيت — الكود بيستخدمهم ومفيش ALTER بيضيفهم،
+// يعني فرع النشرة مش قادر يطلع نسخة من برود من الصفر. المصدر: فرق مخطط برود/التيست (shared-table-prod-only-columns-20261224.csv).
+// idempotent: IF NOT EXISTS بالفحص على PRAGMA، مفيش DROP ولا إعادة تسمية. الـ٣ اليتيمة (tasks.sheet_name/sheet_tab/sheet_url) مستثناة بقرار main.
+try {
+  const _COLS1224 = [
+    ['client_credits', [['created_by', 'TEXT'], ['refund_state', 'TEXT', "'رصيد'"], ['remaining', 'REAL', '0'], ['source_ref', 'TEXT']]],
+    ['followups', [['escalated_at', 'TEXT'], ['reminded_at', 'TEXT']]],
+    ['tasks', [['sheet_item_no', 'TEXT'], ['assignee_type', 'TEXT']]],
+    ['company_docs', [['attachment_id', 'INTEGER'], ['created_at', 'TEXT'], ['created_by', 'TEXT']]],
+  ];
+  let _added1224 = 0;
+  for (const [t, cols] of _COLS1224) {
+    if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t)) continue;
+    const have = new Set(db.prepare('PRAGMA table_info("' + t + '")').all().map((r) => r.name));
+    for (const [name, type, def] of cols) {
+      if (have.has(name)) continue;
+      db.exec('ALTER TABLE "' + t + '" ADD COLUMN "' + name + '" ' + type + (def !== undefined ? ' DEFAULT ' + def : ''));
+      have.add(name); _added1224++;
+    }
+  }
+  if (_added1224 && process.env.DZ_SCHEMA_VERBOSE === '1') console.log('db.js: أعمدة فرق برود ٢٤ ديسمبر = ' + _added1224);
+} catch (e) { console.error('db.js: فرق أعمدة برود ٢٤ ديسمبر فشل — ' + (e && e.message)); }
+
 // 2026-12-22 (قرار محمد 222136154 — شرط أول): تعبئة task.agreed من title عند الإقلاع.
 // النداء هنا بعد module.exports عشان الدايرة مع taskplan.js تتكسر (taskplan بياخد ./db في الآخر).
 // السطر نفسه اتنقل لـtaskplan.js عشان db.js ملف CRITICAL في schemaguard وميظهرش فيه «UPDATE task SET».
