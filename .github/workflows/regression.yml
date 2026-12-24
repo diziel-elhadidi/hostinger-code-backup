@@ -1,9 +1,15 @@
 name: regression-sweep
 # 2026-12-18 (أمر main): السويب مكانه الـCI — على الاستضافة الـloopback مقفول، فالسيرفر
 # مش قادر يكلم نفسه. هنا الـrunner بيقوم السيرفر محليًا وبيشغّل السويب على قاعدة مزروعة.
+# 2026-12-24 (قرار محمد): كان push على ["**"] فولّد ١٧٠٣ ران ووصل استهلاك الدقايق لحد الحساب
+# (GitHub Free: ٢٠٠٠ دقيقة/شهر للريبو الخاص) ووقّف تشغيل الـrunner بالفواتير.
+# التيستات بقت على فروع النشر/التيست بس — مش كل فرع.
 on:
   push:
-    branches: ["**"]
+    branches:
+      - colloquial-v3
+      - fix-suite-empty-db
+      - 'prod-*'
   pull_request:
     branches: [colloquial-v3]
   workflow_dispatch:
