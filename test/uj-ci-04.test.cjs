@@ -40,6 +40,11 @@ ok(unrun.length === 0, 'كل ملف تيست في الشجرة بيشغّله ا
 // استثناء واحد مسمّى: planproof.test.cjs في الجذر بيفشل برّه بيئة الـCI (حارس البيئة بيرفض أي مسار
 // مش /home/runner/work). مسجّل هنا صريح — مش تغطية وهمية: معروف ومكتوب، ومش بيتحسب «مغطّى».
 const KNOWN_ROOT = ['planproof.test.cjs'];
+// 2026-12-24 (قرار محمد صف ١٢١ — مفيش SKIP في بوابة النشر): التيستات اللي محتاجة loopback خرجت من
+// مجموعة predeploy على السيرفر (السيرفر بيمنع 127.0.0.1) واتنقلت ops/postdeploy/ — ومكتوبة هنا بالاسم.
+// اتقاسوا فعلًا في الساندبوكس (regression: PASS 22 · qa-tester-265: 10 ناجح 0 فاشل) — مش تغطية وهمية.
+// بند مفتوح: يتشغّلوا في الـCI كخطوة منفصلة على ops/postdeploy/ (الـCI عنده loopback).
+const KNOWN_POSTDEPLOY = ['ops/postdeploy/regression.test.js', 'ops/postdeploy/qa-tester-265.test.cjs'];
 const stray = [];
 for (const f of fs.readdirSync(root)) if (/\.(test|spec)\.(js|cjs|mjs)$/.test(f) && !KNOWN_ROOT.includes(f)) stray.push(f);
 for (const d of ['tools', 'scripts', 'ops']) {
@@ -48,7 +53,8 @@ for (const d of ['tools', 'scripts', 'ops']) {
     for (const f of fs.readdirSync(path.join(root, rel))) {
       const r2 = rel + '/' + f; let st; try { st = fs.statSync(path.join(root, r2)); } catch (e) { continue; }
       if (st.isDirectory()) { walk(r2); continue; }
-      if (/\.(test|spec)\.(js|cjs|mjs)$/.test(f)) stray.push(r2);
+      if (KNOWN_POSTDEPLOY.includes(r2)) continue;
+        if (/\.(test|spec)\.(js|cjs|mjs)$/.test(f)) stray.push(r2);
     }
   })(d);
 }
