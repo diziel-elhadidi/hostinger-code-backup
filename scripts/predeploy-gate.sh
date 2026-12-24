@@ -72,6 +72,9 @@ export GATE_SHA=$(git -C "$REPO" rev-parse HEAD)   # 2026-12-21: النسخة ب
 export GATE_REPO="$REPO"   # 2026-12-24: التيستات اللي بتقرا git log (cleanup-csrf) تقيس على .git بتاع الشجرة الأصلية
 RUN="$TESTROOT/gate-$(date -u +%Y%m%dT%H%M%S)"
 mkdir -p "$RUN" || exit 2
+# 2026-12-24 (أمر main): كل ران **فاشل** كان بيسيب نسخة ~١ جيجا (الفشل بيخرج من سطر ١٣٦ قبل المسح)،
+# والحساب وصل لحد الـdown. الـtrap بيمسح النسخة في النجاح والفشل.
+trap 'rm -rf "$RUN" 2>/dev/null || true' EXIT
 echo "بوابة الرفعة — كوميت $SHA — $(date -u +%FT%TZ)"
 echo "نسخة الفحص: $RUN"
 rsync -a --exclude node_modules --exclude .git --exclude 'ops-data' "$REPO/" "$RUN/" || { echo "FAIL نسخ الكود"; exit 2; }
