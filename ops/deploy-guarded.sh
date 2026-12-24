@@ -256,7 +256,7 @@ if [ -f ops/post-deploy-regression.sh ]; then bash ops/post-deploy-regression.sh
 if grep -F "commit=$TARGET " "$LOG" 2>/dev/null | tail -1 | grep -q ROLLED_BACK; then echo "DEPLOY_UNVERIFIED commit=$TARGET — آخر سطر ليه ROLLED_BACK"; exit 1; fi
 # أمر-٣١٢ (موافقة محمد 2026-12-24): التقليم شغال. آخر ٣ نسخ شجرة · ممنوع يلمس *.db/*.dzbk/*.bundle ·
 # ممنوع يمسح نسخة هدف الرجوع · وبعد نجاح النشر بس. الحدود دي مثبتة في test/prune-tree-backups.test.cjs
-if [ "${PRUNE_TREE_BACKUPS:-1}" = "1" ]; then
+if [ "${PRUNE_TREE_BACKUPS:-0}" = "1" ]; then
   if ! PRUNE_OUT=$(TREEBK_DIR="${TREEBK_DIR:-/var/tmp/diziel-tree-backups}" bash "$(dirname "$0")/prune-tree-backups.sh" 2>&1); then
     echo "PRUNE_FAILED_AFTER_DEPLOY $(printf '%s' "$PRUNE_OUT" | head -3)" >> "$SPAWNLOG"
   else
