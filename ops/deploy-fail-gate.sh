@@ -52,6 +52,17 @@ if [ -n "$NEW" ]; then
     [ -n "$_s" ] || continue
     echo "SKIP_NAMED: $_s = unknown (سكيب غير موثّق — لا يُعدّ نجاحاً ولا يفتح البوابة؛ السبب في ops/postdeploy-group.txt)"
   done <<< "${UNDOC:-}"
+  _SHA=$(git -C "$HERE/.." rev-parse HEAD 2>/dev/null || echo none)
+  _PF="$HERE/../ops/proof/${_SHA}-sandbox.txt"
+  if [ ! -f "$_PF" ]; then
+    echo "SANDBOX_CHECK: all = UNKNOWN (مفيش ملف إثبات لـ $_SHA)"
+  elif ! grep -q "^commit=$_SHA$" "$_PF"; then
+    echo "SANDBOX_CHECK: all = UNKNOWN (ملف الإثبات مش لكوميت $_SHA)"
+  elif grep -qE '^check=[^|]+\|(FAIL|UNKNOWN)\|' "$_PF"; then
+    echo "SANDBOX_CHECK: FAIL/UNKNOWN في ملف الإثبات — راجع $_PF"
+  else
+    echo "SANDBOX_CHECK: PASS (إثبات $_PF — $(grep -c '^check=' "$_PF") فحص)"
+  fi
   echo "GATE: NO"
   rm -rf "$WORK"; exit 1
 fi
