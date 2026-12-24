@@ -1,8 +1,22 @@
 # فحوص ما بعد النشر / الساندبوكس — بتشتغل على نظام شغّال أو على جهاز فيه loopback، مش على نسخة ثابتة.
 # قرار محمد 2026-12-24 (صف ١٢١): مفيش SKIP في بوابة النشر. أي فحص بيحتاج سيرفر شغال أو loopback بيخرج من
 # مجموعة predeploy، والنتيجة بتتسجل بالاسم في تقرير الران. مفيش استثناء صامت.
+#
+# ===== مسار القياس الرسمي في الساندبوكس (من غير GitHub Actions) — 2026-12-24 =====
+# أي تيست محتاج loopback أو مسار /home/runner/work بيتقاس كده. الهارنس وحارس البيئة مااتعدلوش:
+# الشرط ^/home/runner/work/ بيتحقق حرفيًا لأن /home بيتركّب tmpfs جوه namespace خاص.
+#
+#   unshare -rm bash -c 'mount -t tmpfs tmpfs /home && mkdir -p /home/runner/work/dz &&
+#     mount --bind /workspace/dzsandbox /home/runner/work/dz && cd /home/runner/work/dz &&
+#     mkdir -p /workspace/dz-runner-temp &&
+#     DZ_ENVGUARD_CI=1 TMPDIR=/workspace/dz-runner-temp RUNNER_TEMP=/workspace/dz-runner-temp \
+#     GITHUB_WORKSPACE=/home/runner/work/dz node test/<التيست>'
+#
+# الدليل إنه شرعي: حارس البيئة نفسه بيطبع
+#   ENV GUARD CI: code=/home/runner/work/dz data=/workspace/dz-runner-temp/dz-test-... allowed=true
+#
 # الملف · بيشتغل فين · السبب · النتيجة
 test/health-sha.test.js · ops/post-deploy-sha-gate.sh · بيقارن الكوميت المنشور بالـsha اللي /api/health بيرجّعه · بوابة إلزامية بعد كل نشر
 ops/postdeploy/regression.test.js · الساندبوكس (loopback شغال) · السيرفر بيمنع 127.0.0.1 · PASS: 22 فحص · 1481 ملف · 155 شاشة · 231 مسار (2026-12-24)
 ops/postdeploy/qa-tester-265.test.cjs · الساندبوكس (loopback شغال) · السيرفر بيمنع 127.0.0.1 · PASS: 10 ناجح 0 فاشل (2026-12-24)
-test/otp-binding.test.js · CI (regression.yml — محتاج /home/runner/work) · السيرفر بيمنع loopback والساندبوكس بيمنع مسار الـCI · مفتوح — لسه مااتقاسش
+test/otp-binding.test.js · الساندبوكس بـunshare (loopback + مسار runner) · السيرفر بيمنع loopback · اتقاس 2026-12-24: ٢ ناجح · ٩ فاشل — **النتيجة مش حكم** لأن قاعدة الدريل ناقصة ١٢ جدول (campaigns · content_items · debt_plans · debt_installments · debt_invoices …) وبوابة الـCI (GitHub Actions) موقوفة بفواتير الحساب. البند مفتوح.
