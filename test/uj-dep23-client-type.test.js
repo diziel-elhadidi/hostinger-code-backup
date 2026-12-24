@@ -84,8 +84,8 @@ const field = (ent, key) => (M.entities[ent].fields || []).find((f) => f.k === k
   });
 
   await t('UJ-DEP-23 التسجيل «فرد» بيتحوّل لعميل بنوع فرد على الطرف', () => {
-    const phone = '01098765432';
-    const uid = Number(D.db.prepare("INSERT INTO users(username,name,role,perms,phone,active,must_change,created_at) VALUES(?,?,?,?,?,1,0,?)").run(phone, 'فرد اختبار', 'portal', '{}', phone, now()).lastInsertRowid);
+    const phone = '01098765432';   // 2026-12-24 (UJ-AUTH-07): الحساب بقى محتاج إيميل صح قبل التحويل لبوابة
+    const uid = Number(D.db.prepare("INSERT INTO users(username,name,role,perms,phone,email,active,must_change,created_at) VALUES(?,?,?,?,?,?,1,0,?)").run(phone, 'فرد اختبار', 'portal', '{}', phone, 'fard.tester@diziel.app', now()).lastInsertRowid);
     const sid = Number(D.db.prepare("INSERT INTO signups(user_id,kind,name,phone,status,client_class,created_at) VALUES(?,?,?,?,?,?,?)").run(uid, 'client', 'فرد اختبار', phone, 'بانتظار المراجعة', 'فرد', now()).lastInsertRowid);
     const s = D.db.prepare('SELECT * FROM signups WHERE id=?').get(sid);
     const code = OB.convert(s, { type: 'عميل مباشر' }, { username: 'qa', role: 'admin', name: 'مراجع' }, (m) => Object.assign(new Error(m), { status: 400 }));

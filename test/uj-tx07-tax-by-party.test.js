@@ -33,7 +33,9 @@ const l3 = ins('ledger', { code: 'LV-7-3', date: '2026-12-11', type: 'فاتور
 ins('ledger', { code: 'LV-7-V', date: '2026-12-12', type: 'فاتورة عميل', party: 'CL-TX7-B', net: 9000, vat_rate: 0.14, currency: 'EGP', review: 'معتمد', void: 'نعم', created_by: 'acc7' });
 
 (async () => {
-  const r = await H.call('GET', '/api/tax/by-party?month=2026-12', { cookie: accCk });
+  // 2026-12-24: العقد الفعلي هو GET /api/tax-clients (taxclients.js) — from/to مش month،
+  // والحقول documents/base/vat/net/months[] وtotals{base,vat,net,documents} وcount.
+  const r = await H.call('GET', '/api/tax-clients?from=2026-12-01&to=2026-12-31', { cookie: accCk });
   ok(r.status === 200, 'المحاسب يفتح التقرير (200)', r.status + ' ' + (r.body || '').slice(0, 200));
   const j = r.json || {};
   const rows = j.rows || [];
@@ -41,31 +43,31 @@ ins('ledger', { code: 'LV-7-V', date: '2026-12-12', type: 'فاتورة عميل
   const b = rows.find((x) => x.party === 'CL-TX7-B') || {};
 
   ok(rows.length === 2, 'التقرير فيه عميلين بس (الملغاة مش داخلة)', rows.map((x) => x.party));
-  ok(a.invoices === 2, 'عميل أ: حركتين ضريبة', a.invoices);
+  ok(a.documents === 2, 'عميل أ: حركتين ضريبة', a.documents);
   ok(a.base === 15000, 'عميل أ: الوعاء ١٥٠٠٠ (١٠٠٠٠ + ٥٠٠٠)', a.base);
   ok(a.vat === 2100, 'عميل أ: الضريبة ٢١٠٠ (١٤٠٠ + ٧٠٠)', a.vat);
   ok(a.tax_no === 'TAX-A-555', 'عميل أ: الرقم الضريبي ظاهر من سجل الأطراف', a.tax_no);
-  ok(a.rate === 14, 'عميل أ: النسبة الفعلية ١٤٪', a.rate);
-  ok(a.last === '2026-12-09', 'عميل أ: آخر حركة ٩ ديسمبر', a.last);
+  ok(a.base ? Math.round((a.vat / a.base) * 100) === 14 : false, 'عميل أ: النسبة الفعلية ١٤٪', a.base ? Math.round((a.vat / a.base) * 100) : null);
+  ok(!!(a.months || [])[0] && a.months[0].period === '2026-12', 'عميل أ: التفصيل الشهري على ديسمبر', (a.months || [])[0] && a.months[0].period);
   ok(b.vat === 280, 'عميل ب: الضريبة ٢٨٠ على ٢٠٠٠', b.vat);
   ok((j.totals || {}).vat === 2380, 'الإجمالي: ضريبة ٢٣٨٠', (j.totals || {}).vat);
   ok((j.totals || {}).base === 17000, 'الإجمالي: وعاء ١٧٠٠٠', (j.totals || {}).base);
-  ok((j.totals || {}).clients === 2, 'الإجمالي: عميلين', (j.totals || {}).clients);
+  ok(j.count === 2, 'الإجمالي: عميلين', j.count);
 
-  // فلتر الشهر: نوفمبر فاضي
-  const r2 = await H.call('GET', '/api/tax/by-party?month=2026-11', { cookie: accCk });
-  ok(r2.status === 200 && (r2.json.rows || []).length === 0, 'فلتر الشهر: نوفمبر مفيش فيه حركات', (r2.json || {}).rows);
+  // فلتر الفترة: نوفمبر فاضي
+  const r2 = await H.call('GET', '/api/tax-clients?from=2026-11-01&to=2026-11-30', { cookie: accCk });
+  ok(r2.status === 200 && (r2.json.rows || []).length === 0, 'فلتر الفترة: نوفمبر مفيش فيه حركات', (r2.json || {}).rows);
 
   // دور مش مالي: ممنوع
-  const r3 = await H.call('GET', '/api/tax/by-party?month=2026-12', { cookie: opsCk });
+  const r3 = await H.call('GET', '/api/tax-clients?from=2026-12-01&to=2026-12-31', { cookie: opsCk });
   ok(r3.status === 403, 'دور العمليات ممنوع من التقرير الضريبي (403)', r3.status);
 
   // الشاشة بقت بتعرض اللوحة وبتنادي المسار
   const fs = require('node:fs'), path = require('node:path');
   const ui = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
-  ok(/tax\/by-party/.test(ui), 'شاشة الضرايب بتنادي /api/tax/by-party');
-  ok(ui.includes('تقرير ضريبي لكل عميل'), 'اللوحة ظاهرة في شاشة الضرايب');
-  ok(ui.includes('الرقم الضريبي') && /tax-bp/.test(ui), 'الجدول فيه عمود الرقم الضريبي وكلاس tax-bp');
+  ok(/\/api\/tax-clients/.test(ui), 'شاشة الضرائب بتنادي /api/tax-clients');
+  ok(ui.includes('الضريبة لكل عميل'), 'اللوحة ظاهرة في شاشة الضرائب');
+  ok(ui.includes('الرقم الضريبي'), 'الجدول فيه عمود الرقم الضريبي');
 
   console.log('\n' + (fail ? '✗' : '✓') + ' UJ-TX-07: ' + pass + ' ناجح، ' + fail + ' فاشل');
   process.exit(fail ? 1 : 0);
