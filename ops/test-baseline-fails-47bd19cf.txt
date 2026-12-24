@@ -37,3 +37,5 @@ ujmisc-i18n5.test.js
 wp27-partners.test.js
 phantom-columns-evidence.test.js
 regression.test.js
+# 2026-12-24 (أمر محمد المنقول 05:08): وقع على الأساس 47bd19cf نفسه — ران مستقل: ٣ ناجح · ١ فاشل (صف audit: served_db_copy_error). مش فشل جديد؛ التشخيص بعد النشر.
+portal-cold-boot.test.js
