@@ -8,10 +8,10 @@
    "enum": 1
   },
   "counts": {
-   "total": 17521,
+   "total": 17547,
    "error": 2082,
    "ui": 15302,
-   "enum": 122
+   "enum": 148
   }
  },
  "entries": {
@@ -87866,6 +87866,188 @@
    "src": "enum",
    "category": "ka_scopes",
    "code": "OPERATIONS"
+  },
+  "enum.GUARANTEE_KINDS.NONE": {
+   "ar": "لا شيء",
+   "en": "None",
+   "src": "enum",
+   "category": "guarantee_kinds",
+   "code": "NONE"
+  },
+  "enum.GUARANTEE_KINDS.BANK_GUARANTEE": {
+   "ar": "ضمان بنكي",
+   "en": "Bank guarantee",
+   "src": "enum",
+   "category": "guarantee_kinds",
+   "code": "BANK_GUARANTEE"
+  },
+  "enum.GUARANTEE_KINDS.CASH_DEPOSIT": {
+   "ar": "وديعة نقدية",
+   "en": "Cash deposit",
+   "src": "enum",
+   "category": "guarantee_kinds",
+   "code": "CASH_DEPOSIT"
+  },
+  "enum.GUARANTEE_KINDS.GUARANTOR": {
+   "ar": "كفيل",
+   "en": "Guarantor",
+   "src": "enum",
+   "category": "guarantee_kinds",
+   "code": "GUARANTOR"
+  },
+  "enum.ATTACH_KINDS.POA": {
+   "ar": "توكيل",
+   "en": "Power of attorney",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "POA"
+  },
+  "enum.ATTACH_KINDS.POA_SIGNED": {
+   "ar": "التوكيل",
+   "en": "Power of attorney",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "POA_SIGNED"
+  },
+  "enum.ATTACH_KINDS.OWNERSHIP_PROOF": {
+   "ar": "إثبات ملكية",
+   "en": "Proof of ownership",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "OWNERSHIP_PROOF"
+  },
+  "enum.ATTACH_KINDS.TRUCK_FRONT_PHOTO": {
+   "ar": "صورة العربية — أمامي",
+   "en": "Truck photo - front",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "TRUCK_FRONT_PHOTO"
+  },
+  "enum.ATTACH_KINDS.TRUCK_PHOTO": {
+   "ar": "صورة العربية",
+   "en": "Truck photo",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "TRUCK_PHOTO"
+  },
+  "enum.ATTACH_KINDS.EDUCATION_CERT": {
+   "ar": "المؤهل الدراسي",
+   "en": "Education certificate",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "EDUCATION_CERT"
+  },
+  "enum.ATTACH_KINDS.EMPLOYMENT_CONTRACT": {
+   "ar": "عقد العمل",
+   "en": "Employment contract",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "EMPLOYMENT_CONTRACT"
+  },
+  "enum.ATTACH_KINDS.NDA": {
+   "ar": "إقرار سرية",
+   "en": "Confidentiality undertaking",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "NDA"
+  },
+  "enum.ATTACH_KINDS.SYSTEM_USE_ACK": {
+   "ar": "إقرار استخدام النظام",
+   "en": "System use acknowledgement",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "SYSTEM_USE_ACK"
+  },
+  "enum.ATTACH_KINDS.SOCIAL_INSURANCE": {
+   "ar": "بيانات التأمينات",
+   "en": "Social insurance record",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "SOCIAL_INSURANCE"
+  },
+  "enum.ATTACH_KINDS.PERSONAL_PHOTO": {
+   "ar": "صورة شخصية",
+   "en": "Personal photo",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "PERSONAL_PHOTO"
+  },
+  "enum.ATTACH_KINDS.SERVICE_CONTRACT_SIGNED": {
+   "ar": "عقد خدمة موقّع",
+   "en": "Signed service contract",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "SERVICE_CONTRACT_SIGNED"
+  },
+  "enum.ATTACH_KINDS.CREDIT_LIMIT_ACK": {
+   "ar": "إقرار حد ائتماني",
+   "en": "Credit limit acknowledgement",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "CREDIT_LIMIT_ACK"
+  },
+  "enum.ATTACH_KINDS.AGENCY_CONTRACT_SIGNED": {
+   "ar": "عقد وكالة موقّع",
+   "en": "Signed agency contract",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "AGENCY_CONTRACT_SIGNED"
+  },
+  "enum.ATTACH_KINDS.TRUCK_OWNERSHIP_OR_PURCHASE": {
+   "ar": "ملكية العربية / عقد الشراء",
+   "en": "Truck ownership / purchase contract",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "TRUCK_OWNERSHIP_OR_PURCHASE"
+  },
+  "enum.ATTACH_KINDS.TECH_INSPECTION": {
+   "ar": "فحص فني",
+   "en": "Technical inspection",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "TECH_INSPECTION"
+  },
+  "enum.ATTACH_KINDS.PORT_PERMIT": {
+   "ar": "تصريح ميناء",
+   "en": "Port permit",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "PORT_PERMIT"
+  },
+  "enum.ATTACH_KINDS.CROSSING_PERMIT": {
+   "ar": "تصريح معبر",
+   "en": "Crossing permit",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "CROSSING_PERMIT"
+  },
+  "enum.ATTACH_KINDS.DRUG_TEST": {
+   "ar": "شهادة تحليل مخدرات",
+   "en": "Drug test certificate",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "DRUG_TEST"
+  },
+  "enum.ATTACH_KINDS.CRIMINAL_RECORD": {
+   "ar": "فيش جنائي",
+   "en": "Criminal record certificate",
+   "src": "enum",
+   "category": "attach_kinds",
+   "code": "CRIMINAL_RECORD"
+  },
+  "enum.INCIDENT_TYPES.TRAFFIC_ACCIDENT": {
+   "ar": "حادث مروري",
+   "en": "Traffic accident",
+   "src": "enum",
+   "category": "incident_types",
+   "code": "TRAFFIC_ACCIDENT"
+  },
+  "enum.CLIENT_REPORT_TYPES.TRAFFIC_ACCIDENT": {
+   "ar": "حادث مروري",
+   "en": "Traffic accident",
+   "src": "enum",
+   "category": "client_report_types",
+   "code": "TRAFFIC_ACCIDENT"
   }
  }
 }
