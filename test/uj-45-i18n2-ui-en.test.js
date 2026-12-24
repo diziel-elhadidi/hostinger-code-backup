@@ -35,9 +35,13 @@ ok(badPh.length === 0, 'كل نص فيه {} عنده نفس عدد {} في ال�
 
 // ===== ٤) كتالوج الواجهة اللي بيتحمّل في المتصفح مبني من نفس القاموس =====
 const web = fs.readFileSync(path.join(ROOT, 'public', 'i18n-en.js'), 'utf8');
-const pairs = (web.match(/":/g) || []).length;
-ok(pairs > 10000, 'كتالوج الواجهة (public/i18n-en.js) فيه ' + pairs + ' نص', pairs);
-ok(pairs <= entries.length + 5, 'كتالوج الواجهة مش أكبر من القاموس (مفيش نسخ ميتة)', { web: pairs, catalog: entries.length });
+// 2026-12-24: العدّ بقى بالسطور (`  "مفتاح":`) مش بـ`":` في أي مكان — بعض الترجمات نفسها فيها `":`
+// فكان بيعدّها مرتين. الكتالوج المولّد بيخرج لكل entry سطر بالعربي + سطر بالمفتاح الصريح (dash.* / ctx:*)
+// وقيم القوايم (enum) كمان.
+const rows = (web.match(/^  "/gm) || []).length;
+ok(rows > 10000, 'كتالوج الواجهة (public/i18n-en.js) فيه ' + rows + ' نص', rows);
+const expectedWeb = entries.filter((e) => e.ar && e.en).length + entries.filter((e) => e.key).length;
+ok(rows <= expectedWeb + 5, 'كتالوج الواجهة مش أكبر من القاموس (مفيش نسخ ميتة)', { web: rows, expected: expectedWeb, catalog: entries.length });
 
 // ===== ٥) محرك الترجمة موجود: تبديل اللغة والاتجاه + عداد الناقص =====
 const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
