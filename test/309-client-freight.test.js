@@ -18,16 +18,28 @@ const f = (ops.fields || []).find((x) => x.k === 'c_rate');
 ok(!!f, 'حقل نولون العميل (c_rate) موجود على الرحلة');
 ok(!!f && f.t === 'money' && f.fin === true, 'الحقل مالي (مش بيتفتح لأي حد)');
 
-// ٢) الأوبرشن بيشوفه قراءة فقط
-ok(!!f && Array.isArray(f.see) && f.see.includes('operations'), 'الأوبرشن في قايمة اللي بيشوفوا نولون العميل');
+// ٢) قرار محمد ٢٤ ديسمبر ٢٠٢٦ (رسالة 244832273): نولون العميل يظهر للأدمن والمبيعات والحسابات بس.
+//    ممنوع للأوبرشن وممنوع للإدارة التنفيذية. أسعار المورد (SPV/s_rate) زي ما هي للأوبرشن.
+const PRICING = M.PRICING || [], FINANCE = M.FINANCE || [];
+const canSeeFin = (role) => PRICING.includes(role) || FINANCE.includes(role);
+const visible = (field, role) => !!(field && !((field.not || []).includes(role)) && (canSeeFin(role) || ((field.see || []).includes(role))));
+for (const role of ['admin', 'sales', 'accountant', 'fin_mgr']) ok(visible(f, role) === true, 'نولون العميل بيظهر لـ' + role, { role, fin: f && f.fin, not: f && f.not });
+for (const role of ['operations', 'executive']) ok(visible(f, role) === false, 'نولون العميل ممنوع على ' + role, { role, fin: f && f.fin, not: f && f.not });
+ok(!!f && Array.isArray(f.not) && f.not.includes('executive') && !f.not.includes('operations'), 'المنع مكتوب صريح على الحقل: executive بس، مش قايمة عريضة', f && f.not);
+
+// ٣) المنع محصور في نولون العميل: باقي حقول العميل المالية زي ما هي، وأسعار المورد متلمستش
+const shared = (ops.fields || []).find((x) => x.k === 'c_overnight');
+ok(!!shared && !shared.not, 'باقي حقول العميل المالية زي ما هي (الإعداد المشترك ما اتعدلش)', shared && shared.not);
+ok(visible(shared, 'executive') === true, 'الإدارة التنفيذية لسه شايفة بياتات العميل (التغيير محصور في النولون)');
+const sRate = (ops.fields || []).find((x) => x.k === 's_rate');
+ok(!!sRate && Array.isArray(sRate.see) && sRate.see.includes('operations'), 'سعر المورد لسه متاح للأوبرشن', sRate && sRate.see);
+ok(visible(sRate, 'operations') === true, 'الأوبرشن لسه شايف سعر المورد (متلمسش)');
+
+// ٤) التعديل زي ما هو: مدير النظام والمالية بس
 const editableFor = (u) => !f.computed && !f.auto && (f.edit || ops.editDefault || ops.update || []).includes(u);
 ok(editableFor('operations') === false, 'الأوبرشن ما بيعدّلوش (قراءة فقط)');
+ok(editableFor('executive') === false, 'الإدارة التنفيذية ما بتعدّلش النولون');
 ok(editableFor('fin_mgr') === true && editableFor('admin') === true, 'التعديل لمدير النظام والمالية');
-ok(M.MONEY.includes('operations') === false, 'الأوبرشن مش دور مالي (مايتفتحش له غير بـsee)');
-
-// ٣) مفيش لخبطة في حقول تانية بنفس الإعدادات المشتركة
-const shared = (ops.fields || []).find((x) => x.k === 'c_overnight');
-ok(!!shared && !shared.see, 'باقي حقول العميل المالية زي ما هي (الإعداد المشترك ما اتعدلش)');
 
 // ٤) الشاشة: قراءة فقط من غير إدخال، والقيمة بتتحدث من الرحلة أو من العرض
 for (const file of ['public/app.js']) {
@@ -45,5 +57,5 @@ const portal = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
 ok(portal.indexOf('s.breakdown') > 0, 'كشف حساب العميل بيفصّل نولونه هو (مش تسريب لغيره)');
 ok(portal.indexOf('asg-ro') < 0, 'شاشة إسناد الشاحنة (وقراءة النولون) مش موجودة في بوابة العميل');
 
-console.log(fail ? '\nFAILED 309 — ' + fail + '/' + (pass + fail) : '\nOK 309 — ' + pass + '/' + pass + ' فحص: نولون العميل يتشاف للأوبرشن قراءة فقط');
+console.log(fail ? '\nFAILED 309 — ' + fail + '/' + (pass + fail) : '\nOK 309 — ' + pass + '/' + pass + ' فحص: نولون العميل للأدمن والمبيعات والحسابات بس');
 process.exit(fail ? 1 : 0);
