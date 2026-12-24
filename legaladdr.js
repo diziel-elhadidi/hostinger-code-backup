@@ -9,8 +9,20 @@
 //   - مفيش عنوان: بلوك العنوان بيتشال بالكامل، وأي «. __ADDR__.» بتبقى «.»،
 //     وأي فاصل « · » حوالين __ADDR__ بيتشال (PROD-TERMS-NO-ADDRESS)
 // ============================================================================
+// ٢٣ ديسمبر ٢٠٢٦ (قرار محمد): نسبة عمولة الوكيل في صفحة الشروط بتتقرا من الإعداد.
+// السيرفر بيسجّل المزوّد عند البوت (server.js)؛ ولو مش مسجّل (فحص الريبو/التيستات)
+// بنستخدم الافتراضي من agentpct.js — نفس الرقم، مش رقم تاني.
+let agentPctProvider = null;
+function setAgentPctProvider(fn) { agentPctProvider = typeof fn === 'function' ? fn : null; }
+function agentPctText() {
+  try {
+    const v = agentPctProvider ? agentPctProvider() : require('./agentpct').fmt(require('./agentpct').DEFAULT_PCT).ar;
+    return String(v == null ? '' : v).trim();
+  } catch (e) { return require('./agentpct').fmt(require('./agentpct').DEFAULT_PCT).ar; }
+}
+
 function fill(htm, address, phone) {
-  const s0 = String(htm == null ? '' : htm);
+  const s0 = String(htm == null ? '' : htm).replace(/__AGENT_COMM_PCT__/g, agentPctText());
   const ph = String(phone == null ? '' : phone).trim();
   // PROD-PERSONAL-PHONE (2026-12-22): رقم الشركة من الإعدادات؛ company_phone فاضي للأبد
   // فبلوك التليفون بيتشال بالكامل (مش بيسيب خانة فاضية ولا فاصل معلّق).
@@ -27,4 +39,4 @@ function fill(htm, address, phone) {
     .replace(/\s*·\s*__ADDR__/g, '')
     .replace(/__ADDR__/g, '');
 }
-module.exports = { fill };
+module.exports = { fill, setAgentPctProvider };

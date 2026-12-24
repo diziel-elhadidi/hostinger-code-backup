@@ -16,19 +16,24 @@ const UNIT_BASIS = { trip: 'للنقلة', ton: 'للطن', pallet: 'للبال�
 // ---- قاعدة التسعير (محمد، 2026-12-10): السعر للعميل سعر نهائي · النسب بتتخصم من السعر · الباقي تكلفة المورد ----
 // النسب كلها في مكان واحد: pricing.sales_layer.cases في الإعدادات. الأرقام هنا افتراضية فقط لو الإعداد غير موجود.
 // لا نسبة مكتوبة في أي سطر آخر في الكود.
-//   single       نقلة فردية  · admin 3٪ · عمولة 7٪ · وكيل 2٪
+//   single       نقلة فردية  · admin ١٢٪ · عمولة ٥٪ · وكيل ٢٪ (قرار ٢٣ ديسمبر ٢٠٢٦)
 //   consolidated طلبات مجمعة · نفس النسب
-//   contract     عقد         · admin 0٪ (قابل للتفاوض) · عمولة 0٪ · وكيل 2٪
+//   contract     عقد         · admin 0٪ (قابل للتفاوض) · عمولة 0٪ · وكيل ٢٪
+//   الأرقام دي افتراضية بس — الشغّال هو اللي في الإعدادات (pricing.sales_layer.cases)
 // stacking: inside (العمولة جوه السعر) أو on_top (تتضاف على الفاتورة) — إجابة محمد بتتغير من الإعدادات
 // agent_from: price (بند مستقل من السعر) أو dizel_share (خصم من نصيب ديزل)
 const DEFAULT_ADMIN_PCT = 0.03;
-// قرار محمد 2026-12-21 (نهائي): ٨٠٪ عربية · ٣٪ وكيل · ١٧٪ ديزل (١٢٪ إداري + ٥٪ عمولة).
+// ٢٣ ديسمبر ٢٠٢٦ (قرار محمد ٩:٤٢ص): عمولة الوكيل إعداد واحد افتراضيه ٢٪.
+// الرقم نفسه في agentpct.js مرة واحدة بس — tripsplit والشاشات والصفحات كلها بتقرا من هنا.
+const AGENTPCT = require('./agentpct');
+const DEFAULT_AGENT_PCT = AGENTPCT.DEFAULT_PCT;
+// قرار محمد 2026-12-21 (الإداري والعمولة) + ٢٣ ديسمبر ٢٠٢٦ (عمولة الوكيل ٢٪):
+//   ٨١٪ عربية · ٢٪ وكيل · ١٧٪ ديزل (١٢٪ إداري + ٥٪ عمولة).
 //   الوعاء = سعر النقلة + قسط التأمين (الإجمالي قبل الضريبة)، والضريبة تتضاف فوقه ومش بتتوزع.
-// الشركة ٨٪ = ٣٪ إداري + ٥٪ عمولة (نفس الرقم، مقسوم على بندين موجودين).
 const DEFAULT_CASES = {
-  single:       { label: 'نقلة فردية',  admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03, admin_applies_to: 'all' },
-  consolidated: { label: 'طلبات مجمعة', admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03, admin_applies_to: 'all' },
-  contract:     { label: 'عقد',         admin_pct: 0.00, comm_pct: 0.00, agent_pct: 0.02, admin_applies_to: 'all', admin_negotiable: true }
+  single:       { label: 'نقلة فردية',  admin_pct: 0.12, comm_pct: 0.05, agent_pct: DEFAULT_AGENT_PCT, admin_applies_to: 'all' },
+  consolidated: { label: 'طلبات مجمعة', admin_pct: 0.12, comm_pct: 0.05, agent_pct: DEFAULT_AGENT_PCT, admin_applies_to: 'all' },
+  contract:     { label: 'عقد',         admin_pct: 0.00, comm_pct: 0.00, agent_pct: DEFAULT_AGENT_PCT, admin_applies_to: 'all', admin_negotiable: true }
 };
 const CASE_KEYS = Object.keys(DEFAULT_CASES);
 function layerCfg() { return pricing().sales_layer || {}; }
@@ -61,6 +66,12 @@ function ratesFor(caseKey) {
   };
 }
 function adminPct() { return ratesFor(defaultCaseKey()).admin_pct; }
+
+// عمولة الوكيل للعرض: الكسر + رقمها + نصها عربي/إنجليزي — الصفحات والشاشة بتاخد من هنا،
+// مفيش رقم مكتوب في أي ملف تاني.
+function agentCommission(caseKey) {
+  return AGENTPCT.fmt(ratesFor(caseKey || 'single').agent_pct);
+}
 
 function pricing() { return D.getSettings().pricing || {}; }
 
@@ -507,4 +518,4 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard };
+module.exports = { FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard };

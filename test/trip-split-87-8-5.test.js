@@ -52,10 +52,10 @@ ok(!/admin_fee_pct:\s*0?\.0[0-9]/.test(src) && !/diesel_margin_pct:\s*0?\.0[0-9]
 
 // نفس الحساب من واجهة tripsplit (اللي /api/trip-split وشاشة فلوس العربية بيقروا منها)
 const t1 = TS.calc(10000, null, 0);
-ok(t1 && near(t1.truck_take, 8000) && near(t1.diesel_net, 1700) && near(t1.agent_commission, 300), 'tripsplit.calc(10000): عربية ٨٬٧٠٠ · ديزل ٨٠٠ · وكيل ٥٠٠', t1 && [t1.truck_take, t1.diesel_net, t1.agent_commission]);
+ok(t1 && near(t1.truck_take, 8100) && near(t1.diesel_net, 1700) && near(t1.agent_commission, 200), 'tripsplit.calc(10000): عربية ٨٬١٠٠ · ديزل ١٬٧٠٠ · وكيل ٢٠٠', t1 && [t1.truck_take, t1.diesel_net, t1.agent_commission]);
 ok(t1 && t1.check === true, 'السطور بتجمع: الوعاء − إداري − عمولة − وكيل = اللي العربية بتاخده');
 const t2 = TS.calc(10000, null, 2000);
-ok(t2 && near(t2.truck_take, 6400) && near(t2.diesel_net, 1360) && near(t2.agent_commission, 240), 'tripsplit.calc(10000, تأمين ٢٠٠٠): عربية ٦٬٩٦٠ · ديزل ٦٤٠ · وكيل ٤٠٠', t2 && [t2.truck_take, t2.diesel_net, t2.agent_commission]);
+ok(t2 && near(t2.truck_take, 6480) && near(t2.diesel_net, 1360) && near(t2.agent_commission, 160), 'tripsplit.calc(10000, تأمين ٢٠٠٠): عربية ٦٬٤٨٠ · ديزل ١٬٣٦٠ · وكيل ١٦٠', t2 && [t2.truck_take, t2.diesel_net, t2.agent_commission]);
 ok(t2 && t2.check === true, 'السطور بتجمع مع التأمين كمان');
 const lf = TS.linesFor('T-TEST', 10000, 2000);
 ok(lf && lf.lines.length >= 6 && lf.lines.some(x => x.k === 'insurance' && near(x.amount, 2000)), 'linesFor بيرجّع سطر التأمين بقيمته');

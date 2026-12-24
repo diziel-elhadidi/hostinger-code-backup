@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91931,
+   "ui": 91933,
    "enum": 1
   },
   "counts": {
-   "total": 17501,
+   "total": 17503,
    "error": 2082,
-   "ui": 15302,
+   "ui": 15304,
    "enum": 117
   }
  },
@@ -87770,6 +87770,16 @@
   "ui.91930": {
    "ar": "تعذر فتح تقرير الضريبة (٤٠٤). جرّب تحديث الصفحة، ولو استمرت المشكلة كلّم الدعم.",
    "en": "Could not open the tax report (404). Refresh the page; if the problem persists, contact support.",
+   "src": "ui"
+  },
+  "ui.91931": {
+   "ar": "عمولة الوكيل %",
+   "en": "Agent commission %",
+   "src": "ui"
+  },
+  "ui.91932": {
+   "ar": "من عمولة ديزل — مش بتتضاف على العميل. الرقم ده الافتراضي لكل الرحلات، وأي رحلة ليها نسبة خاصة من شاشة النقلة بتغلب الافتراضي.",
+   "en": "Paid out of Dizel commission — never added to the customer. This is the default for every trip; a trip with its own rate on the trip screen overrides the default.",
    "src": "ui"
   }
  }
