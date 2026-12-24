@@ -166,7 +166,8 @@ function webBuild(catalog) {
   const rows = [];
   for (const [id, e] of Object.entries(catalog.entries)) {
     if (!e.ar || !e.en) continue;
-    if (e.src === 'enum') continue;
+    // 2026-12-24 (أمر محمد عبر main): قيم القوايم (enum) كانت بتترمي من كتالوج الواجهة —
+    // القاعدة إن كل كلمة في النظام ليها عربي وإنجليزي، فبتتخرج زي أي نص تاني.
     rows.push('  ' + JSON.stringify(e.ar) + ':' + JSON.stringify(e.en));
     // مفاتيح صريحة (dash.* · ctx:*) — الشاشات اللي بتنادي بالمفتاح مش بالنص العربي
     if (e.key) rows.push('  ' + JSON.stringify(e.key) + ':' + JSON.stringify(e.en));
