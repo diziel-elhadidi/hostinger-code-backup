@@ -58,7 +58,7 @@ ok(st('AC-1').status === 'جديدة', '٢) مفيش مهمة اتقفلت من 
 // ٣) الإعداد on = يقفل، لكن لسه مابيبعتش
 settings = { aihq_close_auto_tick: 'on' };
 const run2 = await AC.dailyRun('timer', { dry: true });
-ok(run2.tick === true && st('AC-1').status === 'منفذ', '٣) لما الإعداد يبقى on الإقفال بيحصل', st('AC-1').status);
+ok(run2.tick === true && st('AC-1').status === 'مكتملة', '٣) لما الإعداد يبقى on الإقفال بيحصل (الحالة المعتمدة مكتملة — db.insert بيطبّع منفذ)', st('AC-1').status);
 ok(!!st('AC-2').late_at, '٣) المهمة المتأخرة اتوسمت');
 ok(MAILS === 0, '٣) ولسه مفيش إيميل — التوليد مش إرسال', String(MAILS));
 
@@ -81,7 +81,7 @@ let forbid = null; try { await call('driver', 'GET', ['aihq', 'close', 'report']
 ok(!!forbid && forbid.status === 403, '٥) السواق مابيشوفش تقرير المقر', forbid && forbid.message);
 D.db.prepare("UPDATE tasks SET status='جديدة', done_at=NULL WHERE code='AC-1'").run();
 const t = await call('admin', 'POST', ['aihq', 'close', 'tick']);
-ok(t.served === true && t.out.status === 200 && st('AC-1').status === 'منفذ', '٥) POST .../tick بيقفل بزرار الإدارة', st('AC-1').status);
+ok(t.served === true && t.out.status === 200 && st('AC-1').status === 'مكتملة', '٥) POST .../tick بيقفل بزرار الإدارة', st('AC-1').status);
 const other = await call('admin', 'GET', ['aihq', 'other']);
 ok(other.served === false, '٥) مسار aihq تاني مابيتلمسش');
 
