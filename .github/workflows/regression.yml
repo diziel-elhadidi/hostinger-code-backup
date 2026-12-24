@@ -9,6 +9,7 @@ on:
     branches:
       - colloquial-v3
       - fix-suite-empty-db
+      - release
       - 'prod-*'
   pull_request:
     branches: [colloquial-v3]

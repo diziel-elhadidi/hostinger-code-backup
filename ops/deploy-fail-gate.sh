@@ -25,7 +25,7 @@ base_list > "$WORK/base.txt"
 if [ -n "$FROM" ]; then
   [ -f "$FROM" ] || { echo "GATE: NO — ملف الفشل الحالي مش موجود: $FROM"; exit 1; }
   grep -E '^SKIP[[:space:]]' "$FROM" | awk '{print $2}' | xargs -r -n1 basename | sort -u > "$WORK/skip.txt"
-  grep -vE '^SKIP[[:space:]]' "$FROM" | awk '{print $1}' | xargs -r -n1 basename | sort -u > "$WORK/cur.txt"
+  grep -E '^FAIL[[:space:]]' "$FROM" | awk '{print $2}' | xargs -r -n1 basename | sort -u > "$WORK/cur.txt"   # 2026-12-24: كان بياخد أي سطر مش SKIP
 else
   RUNLOG="$HERE/../.testdata-gate/run-$(date -u +%Y%m%dT%H%M%SZ).log"
   mkdir -p "$(dirname "$RUNLOG")"
@@ -47,6 +47,11 @@ if [ -n "$FIXED" ]; then echo "--- اتصلحوا (مش فاشلين دلوقت�
 if [ -n "$NEW" ]; then
   echo "--- فشل جديد بالاسم:"
   echo "$NEW"
+  # 2026-12-24 (أمر main): السكيب يتسمّى بحالته وسببه — تقرير بس، مابيتحسبش نجاح ومابيفتحش البوابة
+  while IFS= read -r _s; do
+    [ -n "$_s" ] || continue
+    echo "SKIP_NAMED: $_s = unknown (سكيب غير موثّق — لا يُعدّ نجاحاً ولا يفتح البوابة؛ السبب في ops/postdeploy-group.txt)"
+  done <<< "${UNDOC:-}"
   echo "GATE: NO"
   rm -rf "$WORK"; exit 1
 fi
