@@ -22,10 +22,16 @@ function syntax() {
   const pub = fs.readdirSync(path.join(ROOT, 'public')).filter((f) => f.endsWith('.js')).map((f) => path.join('public', f));
   const tests = fs.readdirSync(__dirname).filter((f) => /\.(test\.)?(c?js)$/.test(f)).map((f) => path.join('test', f));
   const all = files.concat(pub, tests);
+  // 2026-12-24: كان بيعمل spawnSync 'node --check' لكل ملف — ١٤٨٠ ملف × ~١٠٠ms ≈ ١٤٨ ثانية،
+  // فالران الكامل كان بيعمل CRASH للملف ده (timeout) وهو مش فاشل ولا ناجح. التصيير بقى في نفس العملية.
+  const vm = require('node:vm');
   let bad = 0;
   for (const f of all) {
-    const r = spawnSync(process.execPath, ['--check', path.join(ROOT, f)], { encoding: 'utf8', timeout: 30000 });
-    if (r.status !== 0) { bad++; T.fail.push('syntax:' + f + ' :: ' + String(r.stderr || '').split('\n').slice(0, 3).join(' ')); }
+    const full = path.join(ROOT, f);
+    let code;
+    try { code = fs.readFileSync(full, 'utf8'); } catch (e) { bad++; T.fail.push('syntax:' + f + ' :: ' + e.message); continue; }
+    if (code.startsWith('#!')) code = code.replace(/^#![^\n]*/, '');
+    try { vm.compileFunction(code, [], { filename: full }); } catch (e) { bad++; T.fail.push('syntax:' + f + ' :: ' + String((e && e.message) || e).split('\n').slice(0, 3).join(' ')); }
   }
   ok('syntax: كل ملفات الكود سليمة (' + all.length + ' ملف)', bad === 0, 'ملفات فاشلة: ' + bad);
   return all.length;
@@ -102,6 +108,13 @@ async function live() {
     // ده مش فشل وظيفي ومش نجاح — SKIP بدليل: السيرفر فتح البورت ولا بيقبل اتصال.
     // 2026-12-24: بنستخدم هيلبر _loopback المشترك (2026-12-21) اللي ٨ تيستات بتستعمله بدل شرط محلي.
     let lb = false; try { lb = await require('./_loopback').available(); } catch (e) { lb = false; }
+    // 2026-12-24: لو الفحصين اللي فوق (الصياغة والشاشات) لقوا فشل، مينفعش السكيب يخفيه.
+    if (T.fail.length) {
+      console.log('PASS: ' + T.pass + '   FAIL: ' + T.fail.length + '   (السويب الحيّ متوقف: loopback ممنوع)');
+      console.log('--- فشل ---');
+      T.fail.slice(0, 25).forEach((f) => console.log('  x ' + f));
+      process.exit(1);
+    }
     console.log('SKIP: البيئة دي بتمنع الاتصال على 127.0.0.1 — السيرفر فتح ' + port + ' ومفيش اتصال (loopback_available=' + lb + '). شغّل السويب على CI.');
     process.exit(2);
   }
