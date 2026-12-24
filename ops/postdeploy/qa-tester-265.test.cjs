@@ -9,8 +9,8 @@ const { spawn, spawnSync } = require('node:child_process');
 
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x ? ' — ' + x : '')); } else { pass++; console.log('ok ' + l); } };
-const SCRIPT = path.join(__dirname, '..', 'ops', 'qa_tester.py');
-const OUT = path.join(__dirname, '..', '.testdata-qa265');
+const SCRIPT = path.join(__dirname, '..', '..', 'ops', 'qa_tester.py');
+const OUT = path.join(__dirname, '..', '..', '.testdata-qa265');
 
 ok(fs.existsSync(SCRIPT), 'ops/qa_tester.py موجود');
 const py = spawnSync('python3', ['--version'], { encoding: 'utf8' });
