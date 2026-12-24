@@ -4,37 +4,20 @@
 # القاعدة: البوابة بتقارن الأسماء. أي اسم جديد مش في الملف ده = GATE: NO.
 # تحديث الأساس مش بيحصل تلقائيًا — لازم أمر معتمد.
 309-client-freight.test.js
-76-dep-schedule.test.js
-docs-1219.test.js
-dwell.test.cjs
 evt2-disp072-proof.test.cjs
 i18n-logic-values.test.js
 i18n-visible-strings.test.js
-instinct-audit-20261221.test.js
-kpis-354.test.cjs
-login-audit-truth.test.js
 ops-smoke.test.js
-opts-values-match.test.js
 order-1219.test.js
-otp-binding.test.js
-portal-radar-nearby.test.cjs
-route-fallthrough-404.test.js
-swallow-write.test.js
-tol-1219.test.js
 uj-ci-01.test.cjs
 uj-close-06-1-operations-cannot-close.test.cjs
 uj-dep-26-move-wiring.test.cjs
-uj-dep-27-move-gate.test.js
 uj-dep23-client-type.test.js
 uj-docaccess-privacy-secrets.test.js
 uj-form-01-typebox-keep.test.js
 uj-load-23-verify-page.test.cjs
 uj-projects-keyaccounts-parts.test.js
 uj-set-01.test.cjs
-uj-set-01.test.js
 uj-tx07-tax-by-party.test.js
 ujmisc-i18n5.test.js
-wp27-partners.test.js
-phantom-columns-evidence.test.js
-regression.test.js
 # 2026-12-24 (أمر محمد المنقول 05:08): وقع على الأساس 47bd19cf نفسه — ران مستقل: ٣ ناجح · ١ فاشل (صف audit: served_db_copy_error). مش فشل جديد؛ التشخيص بعد النشر.
