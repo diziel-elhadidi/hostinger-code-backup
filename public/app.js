@@ -6895,7 +6895,14 @@ async function pagePartnerFinance(main) {
         } catch (e) { toast(tr(e.message), true); }
       } }, 'اعتماد التوزيع');
       const note = h('small', { class: 'muted' }, 'السطور المعتمدة أو المصروفة مش بتتعدل — التصحيح بقرار جديد.');
+      const _lw = (r.figures && r.figures.ledger_complete === false)
+        ? h('div', { class: 'panel', style: 'border:2px solid #b3261e;background:#fdf3f2' },
+            h('b', {}, 'أرقام الشهر ناقصة — الحساب مش كامل'),
+            h('div', {}, 'جداول مش موجودة فمش محسوبة: ' + ((r.figures.missing_ledger_tables || []).join(' · ') || 'غير معروف')),
+            h('div', { class: 'muted' }, 'صافي الربح والتوزيع تحت مبنيين على أرقام ناقصة — راجع الجداول الناقصة قبل الاعتماد.'))
+        : null;
       const panel = h('div', { class: 'panel' },
+        _lw,
         h('h4', {}, 'معاينة توزيع ' + r.figures.period + ' — صافي الربح ' + STMO(r.figures.net_profit)),
         tbl, h('div', { class: 'bar' }, okBtn, note));
       preview.replaceChildren(panel);

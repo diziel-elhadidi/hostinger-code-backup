@@ -88,7 +88,17 @@ function noTestSql(tb, alias) {
   } catch (e) { return ''; }
 }
 
+// 2026-12-24 (قرار main): الغياب المسموح لازم يكون صريح ومعلَّم — ممنوع جدول غايب يطلع صفر في السكوت.
+// بنسجّل اسم الجدول الغايب، وأي خطأ مش «no such table» بيترمي زي ما هو (مفيش بلع عيوب).
+let _missingLedger = [];
+function noteMissingLedger(table, e) {
+  const m = String((e && e.message) || '');
+  if (!/no such table/i.test(m)) throw e;
+  if (!_missingLedger.includes(table)) _missingLedger.push(table);
+  console.error('ledger missing table: ' + table + ' — ' + m);
+}
 function build(opts) {
+  _missingLedger = [];
   const c = K.computeAll(); const R = (opts && opts.showTest) ? c.R : K.dropTest(c.R);   // بيانات الاختبار مستثناة من الدفتر افتراضياً
   const par = c.maps.par, ops = c.maps.ops; const out = [];
   const pname = (code) => { const p = par.get(code); return p ? p.name : (code || 'غير محدد'); };
@@ -179,7 +189,7 @@ function build(opts) {
       if (N(n.vat_amount)) _lines.push([g(ACC.vat), N(n.vat_amount), 0]);
       add(n.issue_date, n.code, KIND.cn, 'إشعار دائن ' + n.code + ' — ' + pname(n.party), _lines, { cur: _cur, party: n.party, credit_note: n.code });
     }
-  } catch (e) { console.error('credit notes ledger', e && e.message); }
+  } catch (e) { noteMissingLedger('credit_notes', e); }
   // ---- أرباح الشركاء: اعتماد التوزيع (حقوق ملكية ← التزام) وصرف السحب (التزام ← نقدية) ----
   // القيود نفسها بتتولد في partners.distributionEntries() — نفس المصدر اللي شاشة الخزنة بتقرا منه، فمفيش رقمين متضاربين
   try { for (const e of require('./partners').distributionEntries()) out.push(Object.assign({}, e, { partner_entry: true })); } catch (e) { console.error('journal partner distributions: ' + (e && e.message)); }
@@ -204,7 +214,7 @@ function build(opts) {
       if (_mode === 'invoice_on_contract') { try { _invs = D.db.prepare("SELECT contract_ref, plan, party, kind, total, currency, issued_at, reason FROM debt_invoices WHERE status='صادرة'" + _nt('debt_invoices') + " ORDER BY id ASC").all(); } catch (e2) { _invs = []; } }
       for (const e of installmentEntries(_plans, _mode, { pname, invoices: _invs })) out.push(e);
     }
-  } catch (e) { console.error('installment ledger', e && e.message); }
+  } catch (e) { noteMissingLedger('debt_plans', e); }
   // قيود اليومية اليدوية (gl.js): بتتضاف للعرض بس — كل قيد مشتق فوق زي ما هو بالحرف
   try { for (const e of require('./gl').entries({ showTest: opts && opts.showTest })) out.push(e); } catch (e) { console.error('gl.entries', e.message); }
   out.sort((a, b) => (a.date || '').localeCompare(b.date || '') || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || String(a.ref).localeCompare(String(b.ref)));
@@ -258,4 +268,4 @@ async function route({ res, url, p, method, u, send, forbid }) {
   if (method === 'GET' && !p[1]) return send(res, 200, list(url, { showTest: u.role === 'admin' && (url.searchParams.get('show_test') === '1' || (url.searchParams.get('show_test') == null && (() => { try { const _un2 = String(u.username || '').toLowerCase(); const r2 = D.db.prepare('SELECT on_ FROM demo_pref WHERE username=?').get(_un2); return !!(r2 ? r2.on_ : ['elhadidi', 'admin'].includes(_un2)); } catch (e2) { return false; } })())) })), true;
   return false;
 }
-module.exports = { route, build, list, ACC, KIND , installmentEntries, trialBalance, installModeOf};
+module.exports = { route, build, list, ACC, KIND , installmentEntries, trialBalance, installModeOf, missingLedger: () => _missingLedger.slice() };

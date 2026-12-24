@@ -51,6 +51,7 @@ function figures(month, cur) {
     period: month, cur: inc.cur, from: b.from, to: b.to,
     revenue: r2(inc.total_revenue), expenses: r2(inc.total_expenses), net_profit: r2(inc.net_profit),
     deferred_revenue: r2(inc.deferred_revenue || 0), profit: r2(inc.net_profit),
+    ledger_complete: !((inc.ledger_missing || []).length), missing_ledger_tables: (inc.ledger_missing || []),
   };
 }
 

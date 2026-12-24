@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91943,
+   "ui": 91946,
    "enum": 1
   },
   "counts": {
-   "total": 17513,
+   "total": 17516,
    "error": 2082,
    "ui": 15302,
    "enum": 117
@@ -87819,6 +87819,18 @@
   "ui.91942": {
    "ar": "مفيش حد ائتماني محدد على حسابك — كلّم الشركة تحدد الحد الأول، وبعدها تقدر توقّع الإقرار.",
    "en": "No credit limit is set on your account — ask the company to set the limit first, then you can sign the acknowledgement."
+  },
+  "ui.91943": {
+   "ar": "أرقام الشهر ناقصة — الحساب مش كامل",
+   "en": "This month’s figures are incomplete — the calculation is not complete"
+  },
+  "ui.91944": {
+   "ar": "جداول مش موجودة فمش محسوبة: ",
+   "en": "Missing tables, so not counted: "
+  },
+  "ui.91945": {
+   "ar": "صافي الربح والتوزيع تحت مبنيين على أرقام ناقصة — راجع الجداول الناقصة قبل الاعتماد.",
+   "en": "Net profit and the distribution below rest on incomplete figures — review the missing tables before approving."
   }
  }
 }
