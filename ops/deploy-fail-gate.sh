@@ -18,19 +18,28 @@ while [ $# -gt 0 ]; do
 done
 [ -f "$BASE" ] || { echo "GATE: NO — الأساس مش موجود: $BASE"; exit 1; }
 WORK=$(mktemp -d) || exit 2
+SKIPS=${DZ_SKIP_ALLOWLIST:-$HERE/skip-allowed.txt}
 base_list() { grep -v '^[[:space:]]*#' "$BASE" | sed '/^[[:space:]]*$/d' | awk '{print $1}' | xargs -r -n1 basename | sort -u; }
+skip_list() { [ -f "$SKIPS" ] || return 0; grep -v '^[[:space:]]*#' "$SKIPS" | sed '/^[[:space:]]*$/d' | awk '{print $1}' | xargs -r -n1 basename | sort -u; }
 base_list > "$WORK/base.txt"
 if [ -n "$FROM" ]; then
   [ -f "$FROM" ] || { echo "GATE: NO — ملف الفشل الحالي مش موجود: $FROM"; exit 1; }
-  awk '{print $1}' "$FROM" | xargs -r -n1 basename | sort -u > "$WORK/cur.txt"
+  grep -E '^SKIP[[:space:]]' "$FROM" | awk '{print $2}' | xargs -r -n1 basename | sort -u > "$WORK/skip.txt"
+  grep -vE '^SKIP[[:space:]]' "$FROM" | awk '{print $1}' | xargs -r -n1 basename | sort -u > "$WORK/cur.txt"
 else
   RUNLOG="$HERE/../.testdata-gate/run-$(date -u +%Y%m%dT%H%M%SZ).log"
   mkdir -p "$(dirname "$RUNLOG")"
   ( cd "$HERE/.." && node test/run-all.js ) > "$RUNLOG" 2>&1
   echo "RUN_LOG: $RUNLOG"
   grep -E '^FAIL[[:space:]]' "$RUNLOG" | awk '{print $2}' | xargs -r -n1 basename | sort -u > "$WORK/cur.txt"
+  grep -E '^SKIP[[:space:]]' "$RUNLOG" | awk '{print $2}' | xargs -r -n1 basename | sort -u > "$WORK/skip.txt"
 fi
+[ -f "$WORK/skip.txt" ] || : > "$WORK/skip.txt"
+skip_list > "$WORK/skipok.txt"
+UNDOC=$(comm -23 "$WORK/skip.txt" "$WORK/skipok.txt")
 NEW=$(comm -23 "$WORK/cur.txt" "$WORK/base.txt")
+if [ -n "$UNDOC" ]; then NEW=$(printf '%s\n%s\n' "$NEW" "$UNDOC" | sed '/^$/d' | sort -u); echo "--- SKIP غير موثّق (بيتحسب فشل):"; echo "$UNDOC"; fi
+echo "SKIP موثّق: $(comm -12 "$WORK/skip.txt" "$WORK/skipok.txt" | wc -l) · SKIP غير موثّق: $(echo "$UNDOC" | sed '/^$/d' | wc -l)"
 FIXED=$(comm -13 "$WORK/cur.txt" "$WORK/base.txt")
 echo "BASELINE: $(wc -l < "$WORK/base.txt") اسم · $BASE"
 echo "CURRENT : $(wc -l < "$WORK/cur.txt") اسم فاشل"
