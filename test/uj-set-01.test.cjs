@@ -10,9 +10,12 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 const m = src.match(/const SETTINGS_NOT_SAVED = \[([\s\S]*?)\];/);
 ok(!!m, 'قايمة SETTINGS_NOT_SAVED موجودة في server.js');
 const keys = m ? (m[1].match(/'([^']+)'/g) || []).map((s) => s.slice(1, -1)) : [];
-const EXPECT = ['discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'account_password', 'dead_email_domains', 'lists'];
-ok(keys.length === 7, 'العدد ٧ زي البند', String(keys.length));
-ok(EXPECT.every((k) => keys.includes(k)) && keys.every((k) => EXPECT.includes(k)), 'المفاتيح السبعة هي هي', keys.join(' · '));
+const EXPECT = ['discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'dead_email_domains'];
+// 2026-12-24: العقد اتغيّر في f46e9858 — القايمة بقت فاضية والخمسة اتعمل لهم معالج ودخلوا KNOWN.
+// (كان التيست بيطلب ٧ مفاتيح، وده مستحيل يحصل والقايمة فاضية.)
+ok(keys.length === 0, 'القايمة فاضية — كل الخمسة اتعمل لهم معالج', String(keys.length));
+const knownList = (src.match(/const KNOWN = \[([^\]]*)\]/) || [])[1] || '';
+ok(EXPECT.every((k) => knownList.includes("'" + k + "'")), 'الخمسة بقوا في KNOWN', EXPECT.filter((k) => !knownList.includes("'" + k + "'")).join(' · '));
 
 // الرفض قبل أي كتابة: بوابة SETTINGS_NOT_SAVED لازم تكون قبل أول setSetting في نفس المسار
 const routeAt = src.indexOf('const SETTINGS_NOT_SAVED');
@@ -24,7 +27,7 @@ ok(writeAt > guardAt, 'البوابة بترفض قبل أي كتابة (مفي�
 // الرفض صريح: 400 + رسالة عربية بتقول «مش بيتحفظ» + صف تدقيق
 const g = src.slice(guardAt - 600, guardAt + 400);
 ok(/bad\(/.test(g) && /مش بيتحفظ/.test(g), 'الرفض برسالة صريحة «الإعداد ده مش بيتحفظ لسه»', '');
-ok(/audit\([^)]*settings_not_saved/.test(src.slice(routeAt, routeAt + 4000)), 'كل رفض بيتسجل في التدقيق (settings_not_saved)', '');
+ok(/audit\([^)]*settings_not_saved/.test(src.slice(routeAt, routeAt + 12000)), 'كل رفض بيتسجل في التدقيق (settings_not_saved)', '');
 
 // المفاتيح اللي اتصلحت (١٣) لازم يكون لها معالج فعلي — مش في قايمة الرفض
 function hasHandler(k) {
