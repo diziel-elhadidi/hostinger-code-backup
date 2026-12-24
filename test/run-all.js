@@ -29,6 +29,20 @@ const needsEmptyDb = (f) => {
   if (only.length) { const set = new Set(only); const kept = files.filter((f) => set.has(f)); const missing = only.filter((n) => !files.includes(n)); console.log('RUN_ALL_ONLY files=' + kept.length + (missing.length ? ' MISSING=' + missing.join(',') : '')); files.length = 0; for (const f of kept) files.push(f); }
 }
 
+// 2026-12-24 (أمر محمد عبر تليجرام 245324016): قيود بيئة موثّقة تمرّرها البوابة (scripts/predeploy-gate.sh)
+// بعد ما تتحقق من سبب ودليل كل سطر في test/env-unmeasurable.txt. الملف بيتشال من الران وبيتطبع SKIP صريح —
+// مش نجاح ومش مخفي.
+{
+  const envSkip = (process.env.RUN_ALL_SKIP || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (envSkip.length) {
+    const kept = files.filter((f) => !envSkip.includes(f));
+    const missing = envSkip.filter((n) => !files.includes(n));
+    console.log('ENV_SKIP files=' + (envSkip.length - missing.length) + (missing.length ? ' MISSING=' + missing.join(',') : ''));
+    for (const n of envSkip) if (files.includes(n)) console.log('SKIP ' + n + ' (قيد بيئة موثّق — البوابة مرّرته)');
+    files.length = 0; for (const f of kept) files.push(f);
+  }
+}
+
 // 2026-12-22 (أمر main): قفل تشغيل. القالب ملف واحد مشترك — رانين كاملين في نفس الوقت بيدمّروا بعض.
 const LOCK_PATH = '/home/u203575446/domains/test.diziel.app/.run-all.lock'; // مسار ثابت: DRILL_ROOT بيتعرّف بعد البلوك ده
 const LOCK_STALE_MIN = 60;
