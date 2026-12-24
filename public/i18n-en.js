@@ -17401,5 +17401,7 @@ window.I18N_EN={
   "qr: النص أطول من 78 بايت":"qr: text is longer than 78 bytes",
   "qr: مساحة غير كافية (bitIdx=":"qr: not enough space (bitIdx=",
   "مفيش شرط ديبوزيت على النقلة دي":"No deposit condition on this trip",
-  "تعذر فتح تقرير الضريبة (٤٠٤). جرّب تحديث الصفحة، ولو استمرت المشكلة كلّم الدعم.":"Could not open the tax report (404). Refresh the page; if the problem persists, contact support."
+  "تعذر فتح تقرير الضريبة (٤٠٤). جرّب تحديث الصفحة، ولو استمرت المشكلة كلّم الدعم.":"Could not open the tax report (404). Refresh the page; if the problem persists, contact support.",
+  "عمولة الوكيل %":"Agent commission %",
+  "من عمولة ديزل — مش بتتضاف على العميل. الرقم ده الافتراضي لكل الرحلات، وأي رحلة ليها نسبة خاصة من شاشة النقلة بتغلب الافتراضي.":"Paid out of Dizel commission — never added to the customer. This is the default for every trip; a trip with its own rate on the trip screen overrides the default."
 };

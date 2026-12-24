@@ -34,13 +34,13 @@ test('رحلة تانية بالافتراضي ومتأثرتش بالتخصيص
   const b = TS.resolve('OP-TEST-B');
   assert.strictEqual(b.source, 'settings');
   assert.strictEqual(b.pct.admin_fee_pct, 0.12);
-  assert.strictEqual(b.pct.agent_commission_pct, 0.03);
+  assert.strictEqual(b.pct.agent_commission_pct, 0.02);
 });
 
-test('الافتراضي لسه ٨٠/٣/١٧ على رحلة مالهاش تخصيص', () => {
+test('الافتراضي ٨١/٢/١٧ على رحلة مالهاش تخصيص (قرار ٢٣ ديسمبر)', () => {
   const s = PL.splitPrice(10000, 'single', null, 0);
-  assert.strictEqual(s.cost_budget, 8000);
-  assert.strictEqual(s.agent, 300);
+  assert.strictEqual(s.cost_budget, 8100);
+  assert.strictEqual(s.agent, 200);
   assert.strictEqual(r2(s.admin + s.comm), 1700);
 });
 

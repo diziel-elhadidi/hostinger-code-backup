@@ -59,9 +59,9 @@ ok(ex.check === true, 'UJ-TRUCK-06 · الحساب مقفول (عميل − عر
 
 // الافتراضيات من الإعدادات = أرقام محمد
 const def = TS.cfg();
-ok(def.admin_fee_pct === 0.12 && def.diesel_margin_pct === 0.05 && def.agent_commission_pct === 0.03, 'UJ-TRUCK-04 · الافتراضي ١٢٪ · ٥٪ · ٣٪ من الإعدادات (قرار ٢١ ديسمبر)', JSON.stringify(def));
+ok(def.admin_fee_pct === 0.12 && def.diesel_margin_pct === 0.05 && def.agent_commission_pct === 0.02, 'UJ-TRUCK-04 · الافتراضي ١٢٪ · ٥٪ · ٢٪ من الإعدادات (قرار ٢٣ ديسمبر)', JSON.stringify(def));
 const defCalc = TS.calc(10000);
-ok(defCalc.client_account === 10000 && defCalc.truck_take === 8000 && defCalc.agent_commission === 300 && defCalc.diesel_net === 1700, 'UJ-TRUCK-06 · نفس المثال من الافتراضيات من غير أي تمرير', JSON.stringify(defCalc));
+ok(defCalc.client_account === 10000 && defCalc.truck_take === 8100 && defCalc.agent_commission === 200 && defCalc.diesel_net === 1700, 'UJ-TRUCK-06 · نفس المثال من الافتراضيات من غير أي تمرير', JSON.stringify(defCalc));
 
 // تعديل الإعدادات بيغيّر الحساب
 TS.saveCfg(Object.assign({}, TS.cfg(), { admin_fee_pct: 0.05 })); D.bump();
@@ -77,7 +77,7 @@ TS.setOverride('OP-SMOKE', { diesel_margin_pct: 10, reason: 'منافسة على
 const ov = TS.resolve('OP-SMOKE');
 ok(ov.source === 'trip' && ov.pct.diesel_margin_pct === 0.10, 'UJ-TRUCK-06 · النسبة اتعدلت على النقلة لوحدها', JSON.stringify(ov.pct_text));
 const ovc = TS.calc(10000, ov.pct);
-ok(ovc.truck_take === 7500 && ovc.diesel_net === 2200, 'UJ-TRUCK-06 · الهامش ١٠٪ على النقلة (مع إداري ١٢٪): العربية ٧٬٥٠٠ وصافي ديزل ٢٬٢٠٠', JSON.stringify({ truck: ovc.truck_take, net: ovc.diesel_net }));
+ok(ovc.truck_take === 7600 && ovc.diesel_net === 2200, 'UJ-TRUCK-06 · الهامش ١٠٪ على النقلة (مع إداري ١٢٪): العربية ٧٬٦٠٠ وصافي ديزل ٢٬٢٠٠', JSON.stringify({ truck: ovc.truck_take, net: ovc.diesel_net }));
 const aud = D.db.prepare("SELECT * FROM audit WHERE action='op_split_set' AND code=? ORDER BY id DESC LIMIT 1").get('OP-SMOKE');
 ok(!!aud && !!aud.user, 'UJ-TRUCK-06 · التعديل اتسجل في audit بمين وامتى', aud && aud.user);
 TS.clearOverride('OP-SMOKE', su);
@@ -92,8 +92,8 @@ const ln = TM.lines('OP-SMOKE', u);
 ok(!!ln && ln.client && ln.agent && ln.profit && ln.split, 'UJ-TRUCK-04 · السطور التلاتة راجعة للإدارة');
 ok(ln.split.rows.length === 7 && ln.split.rows.map((x) => x.k).join(',') === 'client_account,base,admin_fee,diesel_margin,agent_commission,truck_take,diesel_net', 'UJ-TRUCK-06 · سطر الحساب الكامل بالسبع سطور بالترتيب', ln.split.rows.map((x) => x.k).join(','));
 ok(ln.client.base === 1000 && ln.client.account === 1000 && ln.profit.diesel_net === 170, 'UJ-TRUCK-06 · الشاشة بتحسب على نولون النقلة (١٬٠٠٠ → عميل ١٬٠٤٠ وصافي ٩٠)', JSON.stringify({ base: ln.client.base, account: ln.client.account, net: ln.profit.diesel_net }));
-ok(ln.agent.amount === 30 && ln.agent.paid_by && ln.agent.pct === 3, 'UJ-TRUCK-05 · سطر الوكيل: ٣٪ من النولون وديزل اللي بتدفعها', JSON.stringify({ pct: ln.agent.pct, amount: ln.agent.amount }));
-ok(ln.agent.owner_net === 800, 'UJ-TRUCK-05 · المالك بياخد النقلة − هامش ديزل بس (مش ناقص العمولة)', ln.agent.owner_net);
+ok(ln.agent.amount === 20 && ln.agent.paid_by && ln.agent.pct === 2, 'UJ-TRUCK-05 · سطر الوكيل: ٢٪ من النولون وديزل اللي بتدفعها', JSON.stringify({ pct: ln.agent.pct, amount: ln.agent.amount }));
+ok(ln.agent.owner_net === 810, 'UJ-TRUCK-05 · المالك بياخد النقلة − هامش ديزل بس (مش ناقص العمولة)', ln.agent.owner_net);
 const uOps = { username: 'x', role: 'operations' };
 const l2 = TM.lines('OP-SMOKE', uOps);
 ok(l2.profit === null && l2.hidden.includes('profit') && !!l2.agent, 'UJ-TRUCK-06 · الربحية محجوبة عن الأوبريشن والنولونين ظاهرين', JSON.stringify(l2.hidden));

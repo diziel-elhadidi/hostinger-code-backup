@@ -263,7 +263,9 @@ async function route(ctx) {
     if (sub === 'client') return send(res, 200, { rows: listClientPrices(url.searchParams.get('client')), can_write: canWrite(u) }), true;
     if (sub === 'approvals') return send(res, 200, { rows: approvalsOf(url.searchParams.get('quote'), url.searchParams.get('line')) }), true;
     if (sub === 'deviation') { const q = url.searchParams; return send(res, 200, deviationReport({ from: q.get('from'), to: q.get('to'), client: q.get('client'), limit: q.get('limit') })), true; }
-    if (sub === 'settings') return send(res, 200, { settings: cfg(), can_write: canWrite(u), note: 'كل الأرقام من الإعدادات: deviation_warn_pct (عتبة تنبيه الانحراف). فاضي = التقرير يعرض الكل بدون عتبة.' }), true;
+    if (sub === 'settings') {   // ٢٣ ديسمبر ٢٠٢٦ (قرار محمد): نسبة عمولة الوكيل بتتقرا من الإعداد هنا كمان — مفيش رقم مكتوب في الصفحة
+      const _ac = require('./pricelayer').agentCommission('single');
+      return send(res, 200, { settings: cfg(), agent_commission: { pct: _ac.pct, value: _ac.value, ar: _ac.ar, en: _ac.en, base: 'trip_price_after_insurance', label_ar: 'عمولة الوكيل', label_en: 'Agent commission', note_ar: 'بتتحملها ديزل من عمولتها، ومش بتتضاف على العميل.', note_en: 'Borne by Dizel out of its own commission; never added to the customer.' }, can_write: canWrite(u), note: 'كل الأرقام من الإعدادات: deviation_warn_pct (عتبة تنبيه الانحراف). فاضي = التقرير يعرض الكل بدون عتبة.' }), true; }
     throw nf();
   }
   if (method !== 'POST') throw nf();

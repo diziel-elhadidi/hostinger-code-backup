@@ -21,22 +21,22 @@ const PL = require('../pricelayer');
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const TOTAL = 13775;   // ١٢٥٠٠ ريت + ١٢٧٥ قسط
 
-test('النسب: ١٢ إداري + ٥ عمولة + ٣ وكيل', () => {
+test('النسب: ١٢ إداري + ٥ عمولة + ٢ وكيل (قرار ٢٣ ديسمبر ٢٠٢٦)', () => {
   const r = PL.ratesFor('single');
   assert.strictEqual(r.admin_pct, 0.12);
   assert.strictEqual(r.comm_pct, 0.05);
-  assert.strictEqual(r.agent_pct, 0.03);
+  assert.strictEqual(r.agent_pct, 0.02);
   assert.strictEqual(r2(r.admin_pct + r.comm_pct), 0.17);
 });
 
-test('التوزيع على ١٣٧٧٥: عربية ١١٠٢٠ · وكيل ٤١٣٫٢٥ · ديزل ٢٣٤١٫٧٥', () => {
+test('التوزيع على ١٣٧٧٥: عربية ١١١٥٧٫٧٥ · وكيل ٢٧٥٫٥ · ديزل ٢٣٤١٫٧٥', () => {
   const s = PL.splitPrice(TOTAL, 'single', null, 0);
   assert.strictEqual(s.ok, true);
   assert.strictEqual(s.admin, 1653);        // ١٢٪
   assert.strictEqual(s.comm, 688.75);       // ٥٪
   assert.strictEqual(r2(s.admin + s.comm), 2341.75);   // ديزل ١٧٪
-  assert.strictEqual(s.agent, 413.25);      // ٣٪
-  assert.strictEqual(s.cost_budget, 11020); // ٨٠٪
+  assert.strictEqual(s.agent, 275.5);       // ٢٪
+  assert.strictEqual(s.cost_budget, 11157.75); // ٨١٪
 });
 
 test('مجموع التوزيع = الإجمالي قبل الضريبة بالظبط', () => {
