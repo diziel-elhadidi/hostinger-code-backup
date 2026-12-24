@@ -14,7 +14,9 @@ const os = require('node:os');
 const { EventEmitter } = require('node:events');
 const { spawnSync } = require('node:child_process');
 
-const DIR = path.join(os.homedir(), '.dz-test-lcexempt');
+// 2026-12-24 (أمر main): كان مسار ثابت في الـhome، فالأب والولاد بيقفلوا نفس ملف SQLite
+// ⇒ «database is locked». بقى دريل باسم فريد لكل تشغيل من test/_drill وبيتشال لوحده.
+const DIR = process.env.DZ_LCE_DIR || require('./_drill').mk('lcexempt');
 const ROOT = path.join(__dirname, '..');
 
 function stubModules() {
@@ -44,6 +46,8 @@ if (process.env.DZ_LCE_PHASE) {
   envFor(DIR);
   stubModules();
   const D = require('../db');   // الترحيل بيشتغل مع تحميل db (قبل أي طلب)
+try { D.db.exec('PRAGMA busy_timeout=5000'); } catch (e) { }   // 2026-12-24 (أمر main): مفيش انتظار افتراضي — ٥ ثواني بدل SQLITE_BUSY فوري
+
   const row = () => D.db.prepare("SELECT username,login_code_exempt,login_code_exempt_reason,login_code_exempt_at FROM users WHERE username='shot'").get();
   const unseed = () => D.db.prepare("DELETE FROM settings WHERE k='login_code_exempt_seeded'").run();
   if (phase === 'seed') {
@@ -70,14 +74,14 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x !== undefi
 // ٤) الترحيل: كتابة الصف مرة واحدة، ومابيرجعش بعد المسح
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
 const runPhase = (phase) => {
-  const r = spawnSync(process.execPath, [__filename], { cwd: ROOT, env: Object.assign({}, process.env, { DZ_LCE_PHASE: phase, DATA_DIR: DIR }), encoding: 'utf8', timeout: 120000 });
+  const r = spawnSync(process.execPath, [__filename], { cwd: ROOT, env: Object.assign({}, process.env, { DZ_LCE_PHASE: phase, DATA_DIR: DIR, DZ_LCE_DIR: DIR }), encoding: 'utf8', timeout: 120000 });
   const line = String(r.stdout || '').split('\n').find((l) => l.indexOf('LCE_ROW ') === 0);
   return { code: r.status, row: line ? JSON.parse(line.slice(8)) : null, err: String(r.stderr || '').slice(-400) };
 };
 const seeded = runPhase('seed');
 ok(seeded.code === 0 && seeded.row && seeded.row.login_code_exempt === null, '٢٢ ديسمبر: الترحيل مابيكتبش إعفاء لحساب shot', seeded);
 ok(!!(seeded.row && !seeded.row.login_code_exempt_reason && !seeded.row.login_code_exempt_at), 'مفيش سبب ولا تاريخ اتحطوا', seeded.row);
-const marker = (() => { const r = spawnSync(process.execPath, [__filename], { cwd: ROOT, env: Object.assign({}, process.env, { DZ_LCE_PHASE: 'marker', DATA_DIR: DIR }), encoding: 'utf8', timeout: 120000 }); const l = String(r.stdout || '').split('\n').find((x) => x.indexOf('LCE_MARKER ') === 0); return l ? JSON.parse(l.slice(11)) : null; })();
+const marker = (() => { const r = spawnSync(process.execPath, [__filename], { cwd: ROOT, env: Object.assign({}, process.env, { DZ_LCE_PHASE: 'marker', DATA_DIR: DIR, DZ_LCE_DIR: DIR }), encoding: 'utf8', timeout: 120000 }); const l = String(r.stdout || '').split('\n').find((x) => x.indexOf('LCE_MARKER ') === 0); return l ? JSON.parse(l.slice(11)) : null; })();
 ok(marker === null, 'مفيش علامة login_code_exempt_seeded بتتكتب', marker);
 const cleared = runPhase('clear');
 ok(cleared.code === 0 && cleared.row && cleared.row.login_code_exempt === null, 'وبعد أي إعادة تشغيل برضه مفيش كتابة', cleared);
@@ -93,6 +97,8 @@ const chPath = require.resolve('../channels');
 require.cache[chPath] = { id: chPath, filename: chPath, loaded: true, exports: { CHANNELS: {}, active: () => ({ id: 'email', enabled: () => true, available: () => true, send: async (u, code) => { SENT.push({ email: String(u.email || ''), code: String(code) }); return true; } }) } };
 
 const D = require('../db');   // الترحيل بيعمل الأعمدة مع تحميل db
+try { D.db.exec('PRAGMA busy_timeout=5000'); } catch (e) { }   // 2026-12-24 (أمر main): مفيش انتظار افتراضي — ٥ ثواني بدل SQLITE_BUSY فوري
+
 const { server } = require('../server');
 
 const cols = (t) => { try { return new Set(D.db.prepare('PRAGMA table_info("' + t + '")').all().map((r) => r.name)); } catch (e) { return new Set(); } };
