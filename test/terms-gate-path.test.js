@@ -79,6 +79,7 @@ function mkUser(username, role, termsNeed) {
   const c = mkUser('termsgate-portal', 'portal', 1);
   jar = {};
   const li2 = await call('POST', '/api/login', { username: 'termsgate-portal', password: c.pw, remember: 1 });
+  await call('POST', '/api/legal/accept', { all: true });   // نفس ترتيب الشاشات: القانوني قبل الشروط (حساب البوابة كمان)
   ok(li2.status === 200, 'العميل المعتمد بيدخل', li2);
   const rq3 = await call('POST', '/api/portal/requests', {});
   ok(rq3.status === 403 && rq3.j && rq3.j.need_terms_accept === true, 'العميل المعتمد: إنشاء طلب مرفوض لحد الموافقة', { s: rq3.status, j: rq3.j });
