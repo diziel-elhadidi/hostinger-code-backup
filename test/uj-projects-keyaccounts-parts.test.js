@@ -61,14 +61,14 @@ const ctx = (p, method, u, body, url) => ({ req: { url: url || ('/api/' + p.join
 
   let rep = KA.report();
   ok(Array.isArray(rep.rows) && rep.rows.length === 0 && rep.tiers.length === 0, 'كبار العملاء: مفيش تصنيفات → تقرير فاضي (مش أصفار مضللة)', { rows: rep.rows.length, tiers: rep.tiers });
-  ok(KA.priorityRank('CL-K1') === 999, 'كبار العملاء: من غير تصنيفات مفيش عميل كبير (٩٩٩)', KA.priorityRank('CL-K1'));
+  ok(KA.priorityRank('CL-K1') === 9, 'كبار العملاء: من غير تصنيفات مفيش عميل كبير (٩ — عقد priorityOf)', KA.priorityRank('CL-K1'));
 
   await KA.route(ctx(['key-accounts', 'tiers'], 'POST', { username: 'owner', role: 'admin' }, { name: 'VIP', priority: 1 }));   // المالك بيعرّف التصنيف
   rep = KA.report();
   ok(rep.tiers.includes('VIP'), 'كبار العملاء: التصنيف اتضاف من مسار الشاشة', rep.tiers);
   ok(rep.rows.length === 1 && rep.rows[0].client === 'CL-K1', 'كبار العملاء: العميل المتصنّف بس هو اللي في التقرير', rep.rows.map(r => r.client));
   ok(rep.totals.clients === 1, 'كبار العملاء: الإجماليات متطابقة مع الصفوف', rep.totals);
-  ok(KA.priorityRank('CL-K1') === 1 && KA.priorityRank('CL-N1') === 999, 'كبار العملاء: أولوية الإسناد ١ للكبير و٩٩٩ للعادي', [KA.priorityRank('CL-K1'), KA.priorityRank('CL-N1')]);
+  ok(KA.priorityRank('CL-K1') === 1 && KA.priorityRank('CL-N1') === 9, 'كبار العملاء: أولوية الإسناد ١ للكبير و٩ للعادي', [KA.priorityRank('CL-K1'), KA.priorityRank('CL-N1')]);
   const ord = KA.orderForAssignment([{ client: 'CL-N1' }, { client: 'CL-K1' }], (r) => r.client);
   ok(ord[0].client === 'CL-K1', 'كبار العملاء: طابور الإسناد بيبدأ بالكبير', ord.map(r => r.client));
 
@@ -87,15 +87,15 @@ const ctx = (p, method, u, body, url) => ({ req: { url: url || ('/api/' + p.join
   P.saveWarehouse({ code: 'WH-01', name: 'المخزن الرئيسي', owner: 'ديزل' }, store);
   const whId = P.warehouses()[0].id;
   P.saveItem({ code: 'FLT-01', name: 'فلتر زيت', unit: 'قطعة', min_qty: 5, reorder_qty: 10, warehouse_id: whId }, store);
-  ok(P.itemOf('FLT-01') && P.stockOf('FLT-01').qty === 0, 'قطع الغيار: الصنف اتسجل والرصيد صفر (مفيش رصيد مكتوب بإيد)', P.stockOf('FLT-01'));
+  ok(P.itemOf(whId, 'FLT-01') && P.stockOf(whId, 'FLT-01').qty === 0, 'قطع الغيار: الصنف اتسجل والرصيد صفر (مفيش رصيد مكتوب بإيد)', P.stockOf(whId, 'FLT-01'));
   P.move({ warehouse_id: whId, item: 'FLT-01', kind: 'in', qty: 4, unit_cost: 120 }, store);
-  ok(P.stockOf('FLT-01').qty === 4, 'قطع الغيار: التوريد زوّد الرصيد لـ٤', P.stockOf('FLT-01').qty);
+  ok(P.stockOf(whId, 'FLT-01').qty === 4, 'قطع الغيار: التوريد زوّد الرصيد لـ٤', P.stockOf(whId, 'FLT-01').qty);
   ok(P.items({})[0].below_min === true && P.reorderList().length === 1, 'قطع الغيار: ٤ ≤ الحد ٥ → ظهر في قايمة إعادة الطلب', P.reorderList());
   let thrown = null; try { P.move({ warehouse_id: whId, item: 'FLT-01', kind: 'out', qty: 9 }, store); } catch (e) { thrown = e; }
   ok(!!thrown && /الرصيد المتاح/.test(thrown.message), 'قطع الغيار: صرف أكبر من الرصيد مرفوض', thrown && thrown.message);
   const mv = P.move({ warehouse_id: whId, item: 'FLT-01', kind: 'out', qty: 2, truck: 'TR-1', operation: 'OP-1' }, store);
   ok(mv.stock === 2 && mv.below_min === true, 'قطع الغيار: الصرف قلّل الرصيد ولسه تحت الحد', mv);
-  const moves = P.movesOf('FLT-01', 10);
+  const moves = P.movesOf(whId, 'FLT-01', 10);
   ok(moves.length === 2 && moves[0].by === 'store', 'قطع الغيار: الحركة مسجّلة باسم اللي صرف', moves.map(m => m.by));
 
   r = await call(P.route, ctx(['parts'], 'GET', { username: 'd', role: 'driver' }));
@@ -109,7 +109,7 @@ const ctx = (p, method, u, body, url) => ({ req: { url: url || ('/api/' + p.join
 
   // تنبيه إعادة الطلب كان بيوّدي على /parts.html اللي بياخد ٤٠٤ لأي مستخدم مسجل — بقى يوّدي على الشاشة الجديدة
   const PARTS_SRC = fs.readFileSync(path.join(__dirname, '..', 'parts.js'), 'utf8');
-  ok(/url: '\/staff\/#\/parts'/.test(PARTS_SRC) && !/url: '\/parts\.html'/.test(PARTS_SRC), 'قطع الغيار: تنبيه حد إعادة الطلب بيفتح #/parts مش /parts.html');
+  ok(/\/staff\/#\/parts/.test(PARTS_SRC) && /\/portal\/#\/parts/.test(PARTS_SRC) && !/url: '\/parts\.html'/.test(PARTS_SRC), 'قطع الغيار: تنبيه حد إعادة الطلب بيفتح #/parts مش /parts.html');
 
   // ============ ٤) المشاريع — المسار بيرجع صفوف ============
   ok(/\bprojects\b/.test(fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')), 'المشاريع: جدول projects موجود في الـschema');

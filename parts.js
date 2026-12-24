@@ -320,7 +320,9 @@ async function route(ctx) {
         const _w = warehouseOf(it.warehouse_id);
         return Object.assign({}, it, { warehouse_name: _w ? _w.name : '', warehouse_owner: _w ? _w.owner : '', can_write: canWrite(u, _w) });
       });
-      return send(res, 200, { rows: _rows, can_write: whId ? canWrite(u, w) : isStaff(u) }), true;
+      // 2026-12-24: كان `isStaff(u)` — وصلاحية القراءة كانت بتتحوّل كتابة (المحاسب كان can_write=true).
+      // الصح: يقدر يكتب لو عنده صلاحية كتابة على مخزن واحد على الأقل من اللي شايفه.
+      return send(res, 200, { rows: _rows, can_write: whId ? canWrite(u, w) : _rows.some((it) => canWrite(u, warehouseOf(it.warehouse_id))) }), true;
     }
     if (sub === 'moves') return send(res, 200, { rows: movesOf(whId, q.get('item'), q.get('limit')) }), true;
     if (sub === 'reorder') return send(res, 200, { rows: reorderList(whId || null) }), true;
