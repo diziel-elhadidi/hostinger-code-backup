@@ -33,6 +33,18 @@ htguard() {   # صلاحية .htaccess لازم 644
   if [ "$M" != "644" ]; then chmod 644 "$HT"; HT_FIX="$M"; echo "HT_FIXED from=$M to=644 at=$(date -u +%FT%TZ)" >> "$SPAWNLOG"; fi
 }
 cd "$TREE" || exit 2
+
+# 2026-12-24 (قرار محمد): ممنوع النشر على شجرة فيها تعديلات — الفحص ده قبل أي تعديل على الشجرة
+# (الفحص الموجود بعد الcheckout بيمسك الانحراف اللي بيحصل في النص). والنسخة الكاملة للرجوع بتتاخد هنا.
+GUARDS_OUT=$(bash "$(dirname "$0")/check-deploy-guards.sh" "$TREE" dirty --backup 2>&1); GUARDS_RC=$?
+printf '%s\n' "$GUARDS_OUT" | grep -v '^tree_backup=' | tee -a "$SPAWNLOG"
+if [ "$GUARDS_RC" != "0" ]; then
+  echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git -C "$TREE" rev-parse --short HEAD 2>/dev/null || echo none) REFUSED_GUARDS_DIRTY rc=$GUARDS_RC | base=$BASE" >> "$LOG"
+  exit 2
+fi
+TREEBK=$(printf '%s\n' "$GUARDS_OUT" | sed -n 's/^tree_backup=//p' | head -1)
+[ -n "$TREEBK" ] || { echo "DEPLOY_REFUSED_NO_TREE_BACKUP — مفيش نسخة شجرة، مفيش نشر"; exit 2; }
+echo "tree_backup=$TREEBK" >> "$SPAWNLOG"
 htguard   # قبل أي إقلاع
 # 2026-12-22 (main): مصدر النشر الرسمي فرع prod بس. أي نشر من غيره يترفض.
 RELREF=${DEPLOY_SOURCE_BRANCH:-release}
@@ -164,9 +176,24 @@ _prev=$(grep -F "commit=$TARGET " "$LOG" 2>/dev/null | tail -1)
 case "$_prev" in *ROLLED_BACK*) if [ "${ALLOW_REDEPLOY:-0}" != "1" ]; then echo "DEPLOY_REFUSED_KNOWN_BAD commit=$TARGET (ROLLED_BACK سابق) — استخدم ALLOW_REDEPLOY=1 لو السبب اتصلح"; echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET REFUSED_KNOWN_BAD | base=$BASE" >> "$LOG"; exit 1; fi;; esac
 echo "== $(date -u +%Y-%m-%dT%H:%M:%SZ) deploy base=$BASE target=$TARGET" >> "$SPAWNLOG"
 
+# 2026-12-24 (قرار محمد): هدف الرجوع بالاسم — من الشجرة الجديدة بعد الcheckout، وإلا مفيش نشر
+RB_OUT=$(bash "$(dirname "$0")/check-deploy-guards.sh" "$TREE" rollback 2>&1); RB_RC=$?
+echo "$RB_OUT" >> "$SPAWNLOG"
+if [ "$RB_RC" != "0" ]; then echo "$RB_OUT"; echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET REFUSED_NO_ROLLBACK_TARGET | base=$BASE" >> "$LOG"; exit 2; fi
+ROLLBACK_SHA=$(printf '%s\n' "$RB_OUT" | sed -n 's/.*rollback_sha=//p' | head -1 | tr -d '[:space:]')
+[ -n "$ROLLBACK_SHA" ] || { echo "DEPLOY_REFUSED_NO_ROLLBACK_TARGET — مفيش هدف رجوع مقروء"; exit 2; }
+echo "rollback_sha=$ROLLBACK_SHA" >> "$SPAWNLOG"
+
 fail_closed() {   # $1 = reason
   echo "FAIL_CLOSED reason=$1" >> "$SPAWNLOG"
-  git reset --hard "$BASE" >/dev/null 2>&1
+  # 2026-12-24 (قرار محمد): الرجوع على الكوميت المسمّى. ولو الشجرة فيها تعديلات، ممنوع reset --hard — نرجّع من النسخة الكاملة.
+  _TD=$(git status --porcelain 2>/dev/null)
+  if [ -n "$_TD" ]; then
+    echo "rollback=from_tree_backup dirty_lines=$(printf '%s' "$_TD" | wc -l) backup=$TREEBK" >> "$SPAWNLOG"
+    if ! tar -xzf "$TREEBK" -C "$TREE" 2>>"$SPAWNLOG"; then echo "ROLLBACK_BACKUP_EXTRACT_FAILED backup=$TREEBK" >> "$SPAWNLOG"; exit 3; fi
+  else
+    git reset --hard "$ROLLBACK_SHA" >/dev/null 2>&1 || { echo "ROLLBACK_RESET_FAILED sha=$ROLLBACK_SHA" >> "$SPAWNLOG"; exit 3; }
+  fi
   bash "$RST" dashboard >/dev/null 2>&1
   htguard
   C=000; for k in $(seq 1 "$WAIT"); do C=$(curl -s -o /dev/null -m 3 -w '%{http_code}' https://dashboard.diziel.app/api/health); [ "$C" = "200" ] && break; sleep 1; done
@@ -177,11 +204,11 @@ if [ -f ops/verify-live.sh ]; then
     echo "verify_live=OK" >> "$SPAWNLOG"
   else
     echo "verify_live=FAIL — رجوع لـ$BASE" >> "$SPAWNLOG"
-    git reset --hard "$BASE" && bash "$RST" >> "$SPAWNLOG" 2>&1
+    git reset --hard "$ROLLBACK_SHA" && bash "$RST" >> "$SPAWNLOG" 2>&1
     exit 1
   fi
 fi
-printf '%s\n' "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET ROLLED_BACK | base=$BASE | what=رفعة فشلت واترجعت | reason=$1 | verify=health بعد الرجوع=$C" >> "$LOG"
+printf '%s\n' "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET ROLLED_BACK | base=$BASE rollback_sha=$ROLLBACK_SHA | what=رفعة فشلت واترجعت | reason=$1 | verify=health بعد الرجوع=$C" >> "$LOG"
   echo "DEPLOY_ROLLED_BACK target=$TARGET base=$BASE reason=$1 health_after=$C"
   [ "$C" = "200" ] && exit 0 || exit 3
 }
