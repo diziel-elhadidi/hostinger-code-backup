@@ -101,7 +101,7 @@ eq(written.length, before, 'ومفيش أي كتابة');
 // ---- ٦) القيم المنسدلة من meta.js مش قايمة مكتوبة في الموديول ----
 const M = require('../meta');
 const tripOpts = M.DEFAULT_LISTS.trip_types;
-ok(Array.isArray(tripOpts) && tripOpts.length >= 3, 'أنواع النقلة مقروءة من المصدر الواحد (meta.DEFAULT_LISTS)');
+ok(Array.isArray(tripOpts) && tripOpts.length === 2 && tripOpts[0] === 'نقل محلي' && tripOpts[1] === 'نقل دولي', 'أنواع النقلة = النطاق بس: نقل محلي · نقل دولي (قرار محمد ٢٤ ديسمبر) — من المصدر الواحد meta.DEFAULT_LISTS', JSON.stringify(tripOpts));
 
 console.log(fails ? '\nFAIL ' + fails : '\nOK — رفع الطلبات بالجملة سليم');
 process.exit(fails ? 1 : 0);
