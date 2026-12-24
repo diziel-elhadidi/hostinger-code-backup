@@ -789,8 +789,7 @@ function printHtmlRaw(bol, copyKey, opts) {
 
   // 2026-12-22 (قرار محمد 222136154 + طلب «سطر السقف جنب خانة توقيع العميل»):
   // جملة السقف معرّفة مرة واحدة، وبتتطبع في مكانين: صندوق الصفة فوق، وسطر بارز فوق مربعات التوقيع.
-  const CAP_AR = 'ومسؤولية ديزل تجاه العميل — أيا كان سببها — لا تتجاوز عمولة الوساطة عن النقلة الواحدة، ولا تشمل الأضرار غير المباشرة أو فوات الربح أو خسارة السوق.';
-  const CAP_EN = "Diziel's liability towards the customer, whatever its cause, does not exceed the brokerage commission on the single trip, and does not cover indirect losses, loss of profit or loss of market.";
+  // 2026-12-24 (أمر-٣٠٥): سقف عمولة الوساطة اتشال من البوليصة — نص المسؤولية بقى ٦ نقاط بلا أي سقف بمبلغ أو نسبة (meta.js هو المصدر).
   secs.push(section(N(), 'الأطراف', `<table class="t">
     ${row2('الشاحن (العميل)', copyKey === 'carrier' ? `<span dir="ltr">${esc((P.shipper && P.shipper.code) || '—')}</span>` : `<b>${esc(P.shipper && P.shipper.name)}</b><br>${P.shipper && P.shipper.address ? 'العنوان: ' + esc(P.shipper.address) + '<br>' : ''}الرقم الضريبي: ${esc(P.shipper && P.shipper.tax || '—')}<br>المسؤول: ${esc(P.shipper && P.shipper.contact || '—')} · الهاتف: ${esc(P.shipper && P.shipper.phone || '—')}`,
       'المستلم', `<b>${esc(P.receiver && P.receiver.name)}</b><br>${P.receiver && P.receiver.address ? 'العنوان: ' + esc(P.receiver.address) + '<br>' : ''}ميعاد التسليم: ${esc(P.receiver && P.receiver.due || '—')}<br>المسؤول: ${esc(P.receiver && P.receiver.contact || '—')} · الهاتف: ${esc(P.receiver && P.receiver.phone || '—')}`)}
@@ -900,7 +899,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     return `<div class="sig"><div class="sig-t">${esc(title)}</div>${g ? `<div class="sig-ok">✓ ${role === 'driver' ? 'اتأكدت' : 'اتوقعت'}</div><div class="sig-n">${esc(g.name)}</div><div class="sig-d"><span dir="ltr">${esc(fmtDt(g.at))}</span> · ${esc(g.method)}</div>` : '<div class="sig-pend">لم يتم بعد</div>'}</div>`;
   };
   secs.push(section(N(), 'التوقيعات الإلكترونية', `
-    <div class="cap-line"><b>حدود مسؤولية ديزل: ${CAP_AR.replace(/^و/, '')}</b><br><span dir="ltr">${CAP_EN}</span></div><div class="sigs">${sigBox('shipper', 'الشاحن')}${sigBox('driver', 'السائق')}${sigBox('receiver', 'المستلم')}${sigBox('delegate', 'المندوب (اختياري)')}</div>
+    <div class="sigs">${sigBox('shipper', 'الشاحن')}${sigBox('driver', 'السائق')}${sigBox('receiver', 'المستلم')}${sigBox('delegate', 'المندوب (اختياري)')}</div>
     <div class="muted small">تسجيل موافقة إلكترونية، وليس صورة توقيع بخط اليد</div>
     <div class="ack" style="margin-top:2mm;padding:2mm;border:1px solid #999;border-radius:2mm">
       <b>إقرار العميل بمعرفة الناقل الفعلي:</b> أقر بأنني أعلم أن الناقل الفعلي الذي ينفّذ النقل هو الجهة المشغّلة المذكورة في هذه البوليصة، وأنها هي المسؤولة عن البضاعة من التحميل حتى التسليم، وأن ديزل وسيط نقل بري وليست ناقلًا. وأقر بأنني قرأت صندوق حدود المسؤولية الوارد في هذه البوليصة وأوافق عليه.
