@@ -8,10 +8,10 @@
    "enum": 1
   },
   "counts": {
-   "total": 17516,
+   "total": 17521,
    "error": 2082,
    "ui": 15302,
-   "enum": 117
+   "enum": 122
   }
  },
  "entries": {
@@ -87831,6 +87831,41 @@
   "ui.91945": {
    "ar": "صافي الربح والتوزيع تحت مبنيين على أرقام ناقصة — راجع الجداول الناقصة قبل الاعتماد.",
    "en": "Net profit and the distribution below rest on incomplete figures — review the missing tables before approving."
+  },
+  "enum.TIER_MODES.AUTO": {
+   "ar": "آلي",
+   "en": "Automatic",
+   "src": "enum",
+   "category": "tier_modes",
+   "code": "AUTO"
+  },
+  "enum.TIER_MODES.MANUAL": {
+   "ar": "يدوي",
+   "en": "Manual",
+   "src": "enum",
+   "category": "tier_modes",
+   "code": "MANUAL"
+  },
+  "enum.KA_SCOPES.FULL_ACCOUNT": {
+   "ar": "الحساب كامل",
+   "en": "Full account",
+   "src": "enum",
+   "category": "ka_scopes",
+   "code": "FULL_ACCOUNT"
+  },
+  "enum.KA_SCOPES.SALES_COLLECTION": {
+   "ar": "المبيعات والتحصيل",
+   "en": "Sales and collection",
+   "src": "enum",
+   "category": "ka_scopes",
+   "code": "SALES_COLLECTION"
+  },
+  "enum.KA_SCOPES.OPERATIONS": {
+   "ar": "التشغيل",
+   "en": "Operations",
+   "src": "enum",
+   "category": "ka_scopes",
+   "code": "OPERATIONS"
   }
  }
 }
