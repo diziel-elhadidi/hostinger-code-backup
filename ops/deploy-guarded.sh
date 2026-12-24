@@ -29,6 +29,26 @@ RST=/home/u203575446/private-backups-diziel/tools/restart-verified.sh
 SLOG=/home/u203575446/domains/dashboard.diziel.app/ops-data/startup.log
 HB=/home/u203575446/domains/dashboard.diziel.app/hbuilds   # مؤشر النشر: الملف نفسه الذي يقرأه rollback.sh
 HT=/home/u203575446/domains/dashboard.diziel.app/public_html/.htaccess   # 600 هنا بيوقع الموقع كله: ليتسبيد بيفقد PassengerAppRoot
+# 2026-12-24 (أمر main): الران بيسجّل الكوميت **الشغّال فعلًا** من /api/health (مش اللي على الديسك)،
+# وtrap EXIT واحد بيتولّى حاجتين في النجاح والفشل:
+#   (أ) تنضيف آثار الران (نسخ البوابات · /tmp/dz-src-* · /tmp/prodtree · أرشيفات الشجرة مع الاحتفاظ بالأحدث)
+#   (ب) لو الران مخلصش بـDEPLOY_OK والشجرة اتحركت ⇒ ترجع على الكوميت الشغّال، عشان محاولة فاشلة مترجعش
+#       تغيّر الملفات المخدومة على برود تحت رجلين السيرفر الشغّال.
+RUNNING_SHA=""; DEPLOY_DONE=0
+RUNNING_SHA="$(curl -s -m 5 https://dashboard.diziel.app/api/health 2>/dev/null | sed -n 's/.*"sha":"\([0-9a-f]\{7,40\}\)".*/\1/p' | head -1)"
+if [ -n "$RUNNING_SHA" ]; then echo "RUNNING_SHA=$RUNNING_SHA" >> "$SPAWNLOG"; else echo "RUNNING_SHA=unknown (health مش مقروء) — الرجوع التلقائي هيتخطى" >> "$SPAWNLOG"; fi
+CLEANUP_SCRIPT="$(cd "$(dirname "$0")" && pwd)/deploy-run-cleanup.sh"
+cleanup_on_exit() {
+  local _rc=$?
+  if [ -f "$CLEANUP_SCRIPT" ]; then
+    bash "$CLEANUP_SCRIPT" --done "$DEPLOY_DONE" ${RUNNING_SHA:+--running-sha "$RUNNING_SHA"} \
+      --tree "$TREE" --gate-run "${GATE_RUN:-}" --keep-archive "${TREEBK:-}" >> "$SPAWNLOG" 2>&1 || true
+  else
+    echo "CLEANUP_SCRIPT_MISSING path=$CLEANUP_SCRIPT" >> "$SPAWNLOG"
+  fi
+  return "$_rc"
+}
+trap cleanup_on_exit EXIT
 HT_FIX=""
 htguard() {   # صلاحية .htaccess لازم 644
   [ -f "$HT" ] || { echo "HT_MISSING $(date -u +%FT%TZ)" >> "$SPAWNLOG"; return 0; }
@@ -124,7 +144,8 @@ gate_run_prune() {   # $1 = النسخة اللي تتساب (اختياري)
 # الإصلاح: نمرّر النسخة الجديدة كـ«اللي تتساب» — القديمة تتمسح، والجديدة تعيش لحد ما الفحص يخلص.
 # مفيش أي فحص اتشال ولا اتليّن.
 gate_run_prune "$GATE_RUN"   # امسح أي نسخة قديمة، وسيب النسخة اللي لسه متعملة
-trap '_rc=$?; if [ "${_rc:-0}" -eq 0 ]; then rm -rf "$GATE_RUN" 2>/dev/null || true; gate_run_prune ""; else gate_run_prune "$GATE_RUN"; fi' EXIT
+# 2026-12-24 (أمر main): التنضيف بقى في الـtrap اللي فوق (ops/deploy-run-cleanup.sh) — بيشتغل في النجاح والفشل.
+# gate_run_prune لسه بتشتغل هنا قبل الفحص عشان تمسح النسخ القديمة بدري؛ الـtrap بيمسح نسخة الران نفسه في الآخر.
 # الكوميت اللي بيتقاس = الكوميت اللي هينشر (النسخة بلا .git)
 export GATE_SHA="$(git -C "$TREE_ROOT" rev-parse HEAD)"
 # نسخة قاعدة مصدر للتيستات اللي بتقرا DZ_SRC_DB — نسخة، مش القاعدة الحية
@@ -272,4 +293,5 @@ if [ "${PRUNE_TREE_BACKUPS:-0}" = "1" ]; then
 else
   echo "PRUNE_DISABLED — بانتظار موافقة محمد على أمر-٣١٢" >> "$SPAWNLOG"
 fi
+DEPLOY_DONE=1
 echo "DEPLOY_OK commit=$TARGET order=$DEPLOY_ORDER new_pid_after=${I}s health=200"
