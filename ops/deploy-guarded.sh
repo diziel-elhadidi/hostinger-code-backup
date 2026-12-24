@@ -2,6 +2,9 @@
 # ops/deploy-guarded.sh — نشر بمراقبة ورجوع تلقائي. fail-closed.
 # الاستخدام: deploy-guarded.sh <BASE_COMMIT> [WAIT_SECONDS]
 set -uo pipefail
+# 2026-12-24 (أمر main): البوابة التانية (ops/test-gate.sh) بتنده node، وكانت بتفشل بـ
+# `node: command not found` ⇒ GATE_REFUSED_SCHEMA_TEMPLATE. السكربت بيضمن إن node على الـPATH.
+export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
 BASE=${1:?BASE_COMMIT}
 WAIT=${2:-30}
 TREE=/home/u203575446/domains/dashboard.diziel.app/hbuilds/current/nodejs
