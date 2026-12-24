@@ -30,7 +30,9 @@ const I = R('i18n.js');
 ok(/'حاويات': \['CONTAINERS'/.test(I), 'i18n.js فيه كود وترجمة لـ«حاويات»');
 ok(/'معدات': \['EQUIPMENT'/.test(I), 'i18n.js فيه كود وترجمة لـ«معدات»');
 ok(/'يوم': \['DAY'/.test(I) && /'شهر': \['MONTH'/.test(I), 'i18n.js فيه كود وترجمة لـيوم/شهر');
-ok(/^  "معدات":/m.test(R('public/i18n-en.js')), 'public/i18n-en.js فيه ترجمة «معدات»');
+// 2026-12-24: قيم القوايم (enum) **مش** بتتكتب في public/i18n-en.js — webBuild في scripts/i18n-build.js
+// بيرمي أي entry مصدره 'enum' بقصد (سطر 166: if (e.src === 'enum') continue). مكانها الصحيح القاموس المرجعي.
+ok(/"ar": ?"معدات",\s*\n?\s*"en": ?"Heavy equipment"/.test(R('i18n/catalog.json')), 'i18n/catalog.json فيه ترجمة «معدات» (enum)');
 
 // الفولباك في فورم الطلب على الداشبورد لازم يبقى محلي/دولي بس
 // 2026-12-24: app.js الجذري اتحذف (كوميت 705944e8: «حذف app.js الجذري — ملف ميت: صفر require»).
