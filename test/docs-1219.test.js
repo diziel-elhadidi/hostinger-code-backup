@@ -17,7 +17,9 @@ const DQ = R('docreq.js'), ONB = R('onboard.js'), META = R('meta.js'), PLACES = 
 
 // ---- ١) شروط الخدمة وقت التسجيل، محفوظة بتاريخ وإصدار ----
 ok(/CREATE TABLE IF NOT EXISTS terms_accept/.test(ONB), 'جدول terms_accept موجود (تاريخ + إصدار + مصدر)');
-ok(/if \(b\.accept_terms !== true\) throw needTerms\(bad\)/.test(ONB), '/signup بيرفض من غير موافقة صريحة على الشروط');
+// 2026-12-24 (أمر-٣٠٥): السلوك اتغيّر بأمر لاحق — التسجيل بيمشي والحساب بيتعلّم terms_need،
+// والموافقة بتتطلب عند أول دخول. التيست القديم كان بيختبر السلوك المرفوض.
+ok(/const _termsOk = \(b\.accept_terms === true\)/.test(ONB) && /UPDATE users SET terms_need=1 WHERE id=/.test(ONB), 'الموافقة على الشروط مطلوبة — بتتسجل عند التسجيل أو بتتطلب عند أول دخول (أمر-٣٠٥)');
 ok(/need_terms_accept: true/.test(ONB), 'الرد بيقول للواجهة إنها محتاجة شاشة موافقة (need_terms_accept)');
 ok(/p\[0\] === 'terms' && method === 'GET'/.test(ONB), 'GET /api/terms بيرجّع الإصدار والتاريخ والرابط');
 ok(/recordTerms\(uid, \(signupOf\(uid\) \|\| \{\}\)\.id, kind, b, req, ip, 'web'\)/.test(ONB), 'الموافقة بتتسجل على الحساب بعد إنشائه');

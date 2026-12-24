@@ -1074,7 +1074,7 @@ async function route(ctx) {
       const limit = Number(party.credit_limit) || 0, days = Number(party.credit_days) || 0;
       if (!(limit > 0) || !(days >= 1)) throw bad('مفيش حد ائتماني محدد على حسابك — كلّم الشركة الأول.');
       D.db.prepare('INSERT INTO credit_acks(party,limit_amount,credit_days,version,at,by,ip) VALUES(?,?,?,?,?,?,?)')
-        .run(String(party.code || ''), limit, days, D.now(), String(party.code || ''), String(ip || ''), '2026-12-19');
+        .run(String(party.code || ''), limit, days, '2026-12-19', D.now(), String(u.username || party.code || ''), String(ip || ''));   // 2026-12-24 (أمر-٣٠٥): ترتيب القيم كان مزحوم — version/at/by/ip
       return send(res, 200, { ok: true, limit_egp: limit, days: days }), true;
     }
   }

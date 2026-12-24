@@ -41,7 +41,7 @@ const DEFAULT_DOCS = {
   staff: DQ.EMPLOYEE.map((t) => [t, 0]),
   agent: ['بطاقة الرقم القومي', 'السجل التجاري', 'البطاقة الضريبية', [DQ.AGENCY_CONTRACT, 0], [DQ.NDA, 0]],
 };
-for (const [tb, c, ty] of [['signup_docs', 'optional', 'INTEGER'], ['signups', 'client_class', 'TEXT'], ['signups', 'supplier_class', 'TEXT'], ['signups', 'email', 'TEXT'], ['signups', 'no_account', 'INTEGER'], ['signups', 'provider_specialty', 'TEXT']]) if (!D.db.prepare(`PRAGMA table_info(${tb})`).all().some(x => x.name === c)) D.db.exec(`ALTER TABLE ${tb} ADD COLUMN ${c} ${ty}`);
+for (const [tb, c, ty] of [['users', 'terms_need', 'INTEGER'], ['signup_docs', 'optional', 'INTEGER'], ['signups', 'client_class', 'TEXT'], ['signups', 'supplier_class', 'TEXT'], ['signups', 'email', 'TEXT'], ['signups', 'no_account', 'INTEGER'], ['signups', 'provider_specialty', 'TEXT']]) if (!D.db.prepare(`PRAGMA table_info(${tb})`).all().some(x => x.name === c)) D.db.exec(`ALTER TABLE ${tb} ADD COLUMN ${c} ${ty}`);
 // بند ٦٤٩ (٢٠٢٦-١٢-١٨): قوائم مزود الخدمة من مصدر واحد (meta.js) بدل تكرارها هنا
 const PROVIDER_SPECIALTIES = M.FIXED.provider_specialties;
 // مزود خدمة: مستنداته أخف من مورد الأسطول العادي — سجل تجاري وبطاقة ضريبية بس (مفيش رخصة عربية/تأمين/صورة سواق لأنه مش ناقل)
@@ -179,7 +179,9 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
   if (p[0] === 'signup' && method === 'POST') {
     const busy = () => new HttpErr(429, 'محاولات كثيرة. حاول بعد ساعة أو تواصل معنا على الواتساب.'); if (limited('sa|' + ip, 40, 3600000)) throw busy();
     const b = await readBody(req); if (b.website) return send(res, 200, { ok: true }), true;
-    if (b.accept_terms !== true) throw needTerms(bad);    // حقل مخفي يملؤه الروبوت فقط
+    // 2026-12-24 (أمر-٣٠٥): التطبيقات المنشورة وصفحة المورد مش بتبعت accept_terms — الرفض هنا كان هيقفل التسجيل.
+    // بقى: التسجيل بيمشي، والحساب بيتعلّم terms_need=1، وبوابته في server.js بتطلب الموافقة قبل أي خطوة.
+    const _termsOk = (b.accept_terms === true);
     let INV = null; if (b.invite) { INV = require('./invites').byCode(b.invite); if (!INV) throw bad('كود الدعوة غير صحيح أو أُلغي.'); }   // 2026-12-08: حملات الدعوة — النوع بيتحدد من الكود ومش من الفورم
     const kind = String(INV ? INV.kind : b.kind || ''); if (!KINDS[kind]) throw bad('اختر نوع الحساب');
     const name = clip(b.name, 120); if (name.length < 3) throw bad('اكتب الاسم كاملاً');
@@ -215,7 +217,8 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     let refCode = clip(b.ref_code || b.code, 30); if (!refCode && kind === 'client') refCode = clip(b.agent, 30);   // تطبيق العميل فقط هو الذي يرسل كود الإحالة في خانة agent (السائق/المورد يرسلون كود الوكيل هناك)
     const h = D.hashPw(String(b.password));
     const uid = createApplicant({ kind, name, phone, username: phone, salt: h.salt, hash: h.hash, contact, national_id: b.national_id, address: clip(b.address, 200), note: clip(b.note, 500), trucks_count: Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ip, agent, marketing: b.marketing === true, client_class: clip(b.client_class, 10), supplier_class: kind === 'supplier' ? scls : null, provider_specialty: kind === 'supplier' && scls === 'خدمة' ? pspec : null, ref_code: refCode, ref_soft: b.ref_soft === true, bad, HttpErr });
-    recordTerms(uid, (signupOf(uid) || {}).id, kind, b, req, ip, 'web');
+    if (_termsOk) recordTerms(uid, (signupOf(uid) || {}).id, kind, b, req, ip, 'web');
+    else { try { D.db.prepare('UPDATE users SET terms_need=1 WHERE id=?').run(uid); } catch (e) { require('./procsafe').note('terms_need_flag', e); } }
     trackSignup(uid, b, req);
     if (INV) { try { require('./invites').markSignup(INV.code, { sid: (signupOf(uid) || {}).id, uid, phone }); } catch (e) {} }
     D.db.prepare('UPDATE users SET email=? WHERE id=?').run(email, uid);
@@ -363,6 +366,15 @@ function convert(s, b, admin, bad) {
 
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
+  // 2026-12-24 (أمر-٣٠٥): توقيع الشروط عند أول دخول — بيمسح terms_need ويسجّل الموافقة في terms_accept
+  if (p[0] === 'terms' && p[1] === 'accept' && method === 'POST') {
+    const _b = (await readBody(req, 2000)) || {};
+    if (_b.accept !== true) throw bad('اكتب موافقتك على شروط الخدمة.');
+    recordTerms(u.id, (signupOf(u.id) || {}).id, kindOfUser(u), _b, req, String(ctx.ip || ''), String(_b.source || 'first-login'));
+    D.db.prepare('UPDATE users SET terms_need=0 WHERE id=?').run(u.id);
+    try { D.audit(u.username, 'terms_accept', 'users', u.username, { version: TERMS_VERSION, source: _b.source || 'first-login' }); } catch (e) { }
+    return send(res, 200, { ok: true, version: TERMS_VERSION, terms_url: TERMS_URL }), true;
+  }
 
   // ---- المتقدّم نفسه ----
   if (p[0] === 'me') {
@@ -464,4 +476,4 @@ async function route(ctx) {
 function listRow(s) { const docs = docsOf(s.id); return Object.assign(signupView(s), { docs_total: docs.length, docs_uploaded: docs.filter(d => d.stored).length, docs_approved: docs.filter(d => d.status === DOC.ok).length, docs_waiting: docs.filter(d => d.status === DOC.up).length }); }
 const pendingList = () => D.db.prepare('SELECT * FROM signups WHERE status=? ORDER BY id').all(ST.pending).map(listRow);
 
-module.exports = { DEFAULT_DOCS, route, publicRoute, loginBlockReason, phoneNorm, kindOfUser, signupOf, pendingList, convert, ROLE, KINDS, ST, DOC, _setKeyFetcher: (f) => { fetchKeys = f; jwks = { at: 0, keys: [] }; } };
+module.exports = { TERMS_VERSION, TERMS_URL, DEFAULT_DOCS, route, publicRoute, loginBlockReason, phoneNorm, kindOfUser, signupOf, pendingList, convert, ROLE, KINDS, ST, DOC, _setKeyFetcher: (f) => { fetchKeys = f; jwks = { at: 0, keys: [] }; } };

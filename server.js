@@ -2332,6 +2332,9 @@ async function apiInner(req, res, url) {
   // 2026-12-08: زر الطوارئ (driver/sos) يمر قبل بوابة تغيير كلمة المرور المؤقتة — السواق مسجل دخول والبلاغ يُسجل على سجله هو، ولا يمكن أن تُقفل استغاثة بسبب الباسورد
   const PRE_MC = p[0] === 'password' || (p[0] === 'driver' && p[1] === 'sos');
   if (u.must_change && !PRE_MC && !FAST_LOGIN()) return send(res, 403, { error: 'لازم تغيّر كلمة المرور المؤقتة أولاً', must_change: true });
+  // 2026-12-24 (أمر-٣٠٥): الحساب اللي اتسجل من مسار مش بيبعت accept_terms لازم يوافق على الشروط قبل أي خطوة.
+  // مسار terms/accept نفسه مسموح — وإلا الحساب يقفل على نفسه.
+  if (Number(u.terms_need) === 1 && p[0] !== 'terms') return send(res, 403, { error: 'لازم توافق على شروط الخدمة قبل أي خطوة.', need_terms_accept: true, terms_version: require('./onboard').TERMS_VERSION, terms_url: require('./onboard').TERMS_URL });
   if (p[0] === 'prefs' && method === 'PUT') {   // 2026-12-14: لا 200 كاذبة — المفتاح الغريب يُرفض باسمه، ولا تغيير = changed:false بدون كتابة
     const b = await readBody(req); const cur = prefsOf(u);
     const _unk = Object.keys(b || {}).filter((k) => !(k in PREFS));
