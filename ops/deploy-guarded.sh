@@ -116,7 +116,11 @@ gate_run_prune() {   # $1 = النسخة اللي تتساب (اختياري)
     rm -rf "$d" 2>/dev/null || true
   done
 }
-gate_run_prune   # في بداية الران: امسح أي نسخة قديمة قبل ما نعمل واحدة جديدة
+# 2026-12-24 (أمر main): كان بينشئ نسخة جديدة (سطر ٨٤) وبعدها بينادي gate_run_prune **من غير وسيط**،
+# فبيمسح النسخة الجديدة نفسها — والفحص اللي بعد كده بيرفض بـREFUSED_NO_TEST_GATE رغم إن ops/test-gate.sh موجود.
+# الإصلاح: نمرّر النسخة الجديدة كـ«اللي تتساب» — القديمة تتمسح، والجديدة تعيش لحد ما الفحص يخلص.
+# مفيش أي فحص اتشال ولا اتليّن.
+gate_run_prune "$GATE_RUN"   # امسح أي نسخة قديمة، وسيب النسخة اللي لسه متعملة
 trap '_rc=$?; if [ "${_rc:-0}" -eq 0 ]; then rm -rf "$GATE_RUN" 2>/dev/null || true; gate_run_prune ""; else gate_run_prune "$GATE_RUN"; fi' EXIT
 # الكوميت اللي بيتقاس = الكوميت اللي هينشر (النسخة بلا .git)
 export GATE_SHA="$(git -C "$TREE_ROOT" rev-parse HEAD)"
