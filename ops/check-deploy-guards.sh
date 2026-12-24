@@ -20,7 +20,15 @@ if [ "$MODE" = "dirty" ]; then
   fi
   echo "GUARDS_OK dirty=0 head=$(git -C "$TREE" rev-parse --short HEAD)"
   if [ "$OPT" = "--backup" ]; then
-    BK="/home/u203575446/private-backups-diziel/pre-deploy-tree-$(git -C "$TREE" rev-parse --short HEAD 2>/dev/null || echo none)-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+    # أمر-٣١٢: نسخ الشجرة بره مساحة الحساب (الكوتا بتتحسب على /home/u203575446 بس).
+    # لو المسار الخارجي مش قابل للكتابة، بنسقط على مجلد النسخ المحلي وبنقولها بالاسم.
+    TREEBK_DIR="${TREEBK_DIR:-/var/tmp/diziel-tree-backups}"
+    if ! mkdir -p "$TREEBK_DIR" 2>/dev/null || ! [ -w "$TREEBK_DIR" ]; then
+      TREEBK_DIR="/home/u203575446/private-backups-diziel"; echo "tree_backup_dir=fallback_inside_quota dir=$TREEBK_DIR"
+    else
+      echo "tree_backup_dir=$TREEBK_DIR"
+    fi
+    BK="$TREEBK_DIR/pre-deploy-tree-$(git -C "$TREE" rev-parse --short HEAD 2>/dev/null || echo none)-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
     if ! tar -czf "$BK" --exclude=./node_modules --exclude=./ops-data -C "$TREE" . 2>/dev/null; then
       echo "GUARDS_FAIL reason=tree_backup_failed"; exit 3
     fi
