@@ -11,11 +11,21 @@ const CASH_TERMS = ['immediate', 'on_delivery', 'advance', 'cash', 'فوري', '
 function termsClass(v) { const s = String(v == null ? '' : v).trim(); if (!s) return 'unknown'; return CASH_TERMS.includes(s) ? 'cash' : 'credit'; }
 const r2 = (v) => Math.round(v * 100) / 100;
 
-// قرار محمد 2026-12-22 (أمر 046 — عبر main): مفيش ائتمان عملاء في النظام.
-// جداول الديون والأقساط (credit_notes · debt_plans · debt_installments · debt_invoices) مابتمنعش أي عميل،
-// فقبول العرض (وبعده النقلة) مايتقفلش بسبب أقساط. الدالة بترجع مسموح من أول سطر ومن غير أي حساب.
-function check() {
-  return { ok: true, over: false, limit: null, after: null };
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — بيلغي أمر ٠٤٦ في النقطة دي): البوابة **شغالة** على قبول العرض (والفاتورة كمان).
+//   الحد صفر ⇒ الآجل مرفوض والكاش بيعدي · فوق الحد ⇒ منع · داخل الحد ⇒ عدّي.
+//   (٠٤٦ كان «مفيش ائتمان عملاء… قبول العرض مايتقفلش بسبب أقساط» — محمد لغاه هنا بنص «قرار ٨:٢٩ أحدث»).
+//   evaluate() هو الحساب الوحيد؛ الدالة دي بس بتوصّله بالعرض وبتقول ممنوع ولا لأ حسب وضع البوابة.
+//   mode() = block افتراضيًا؛ warn بيسجّل ويعدّي؛ off بيطفي البوابة (للتشغيل التدريجي).
+function check(offerCode) {
+  let o = null;
+  try { o = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(offerCode || '')); }
+  catch (e) { return { ok: false, blocked: false, over: false, code: 'CREDIT_GATE_UNAVAILABLE', message: 'قراءة العرض فشلت فمش قادرين نحسب حد الائتمان: ' + String((e && e.message) || e).slice(0, 160) }; }
+  if (!o) return { ok: false, blocked: false, over: false, code: 'OFFER_NOT_FOUND', message: 'العرض ' + String(offerCode || '') + ' غير موجود' };
+  const ev = evaluate(o.client, orderValue(o), { payTerms: o.pay_terms });
+  if (!ev) return { ok: false, blocked: false, over: false, code: 'CREDIT_UNKNOWN_CLIENT', client: o.client, message: 'العميل ' + String(o.client || '') + ' مش موجود في الحسابات — مش قادرين نحسب حده' };
+  const md = mode(), over = !!ev.over, blocked = over && md === 'block';
+  return Object.assign({}, ev, { ok: !blocked, blocked, over, mode: md,
+    code: blocked ? 'CREDIT_OVER_LIMIT' : over ? 'CREDIT_OVER_WARN' : 'OK' });
 }
 
 // قرار main ٢٢ ديسمبر ٢٠٢٦: الالتزام الائتماني بيعدّ كل النقلات غير الملغاة، معتمدة أو لأ.
@@ -39,7 +49,10 @@ function holdValue(R, clientCode) {
 // ---- حساب قيمة الالتزام من صف عرض (جديد أو موجود) بنفس قواعد pricePerTruck ----
 function orderValue(o) {
   if (!o) return 0;
-  const p = N(o.price), up = N(o.unit_price), tons = N(o.tons), trucks = N(o.trucks_needed) > 0 ? N(o.trucks_needed) : 1;
+  let p = N(o.price), up = N(o.unit_price), tons = N(o.tons), trucks = N(o.trucks_needed) > 0 ? N(o.trucks_needed) : 1;
+  // ٢٥ ديسمبر ٢٠٢٦: عرض من غير price (سعره في c_rate/client_price زي صفوف كتير) كان بيتحسب **صفر**،
+  // فالبوابة كانت تشوف الطلب بقيمة ٠ وتعدّيه. القيمة دلوقتي من price، وإلا c_rate/client_price.
+  if (!(p > 0)) p = N(o.c_rate != null ? o.c_rate : o.client_price);
   let per = p;
   if (up > 0 && String(o.unit || '').trim() === 'طن' && tons > 0) per = r2(up * (tons / trucks));
   return r2(N(per) * trucks);
