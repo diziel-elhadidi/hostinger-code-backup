@@ -8625,7 +8625,7 @@ function offerCalcWire(w) {
 const calcMissing = (w) => !!w.calc && !w.calc.disabled && !w.calc.value;
 // ---------- ضريبة القيمة المضافة: الأسعار قبل الضريبة لكل العملاء، والضريبة تدخل الحساب بتأكيد الحسابات على الفاتورة النهائية فقط ----------
 const VAT_BG = { 'مؤكدة': '#C6EFCE', 'بدون ضريبة': '#D9D9D9', 'لم تتأكد': '#FFE699' };
-const pctLabel = (r) => `${+((+r || 0) * 100).toFixed(2)}%`;
+const pctLabel = (r) => `${+((+r || 0) * 100).toFixed(2)}٪`;   // UI-098: نفس علامة pct.js (٪) — مفيش % و٪ في نفس الشاشة
 // تأكيد أو إلغاء الضريبة على رحلة (path = operations/<code>, key = c_vat) أو فاتورة إيجار (rent_bills/<code>, vat)
 async function vatSet(path, key, val, text, after) {
   if (!await askConfirm(text)) return; try { await api(path, { method: 'PUT', body: { [key]: val } }); toast(val === 'نعم' ? 'تم تأكيد الضريبة ودخلت الحساب' : val === 'لا' ? 'اتسجّلت الفاتورة بدون ضريبة' : 'رجعت الضريبة لحالة (لم تتأكد)'); invalidate(); if (after) after(); } catch (e) { fail(e); }

@@ -16,18 +16,29 @@
 //   parsePctInput('14%')          → { ok:true, value:0.14, note:'14٪ = 0.14' }
 //   parsePctInput('140')          → { ok:false, code:'PCT_TOO_BIG' }             (مفيش قبول صامت)
 // ============================================================================
-const PCT = '٪';
+const PCT = '٪';      // العلامة العربية
+const PCT_EN = '%';   // العلامة اللاتينية
+const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
 function round(x, d) { const p = Math.pow(10, d == null ? 4 : d); return Math.round(Number(x) * p) / p; }
+function arDigits(str) { return String(str).replace(/[0-9]/g, (d) => AR_DIGITS[+d]); }
 
 // عرض: من الكسر للنسبة. null/'' → '—'
-function pctText(fraction, digits) {
+//   lang: 'ar-latin' (الافتراضي — واجهات النظام: أرقام لاتينية وعلامة ٪ عربية)
+//         'ar'        (الورق العربي: أرقام عربية وعلامة ٪)
+//         'en'        (الإنجليزية: أرقام لاتينية وعلامة %)
+// السبب: الورقة العربية ما ينفعش يكون فيها سطر «١٢٪» وسطر «14٪» في نفس الصفحة.
+function pctText(fraction, digits, lang) {
   if (fraction == null || fraction === '') return '—';
   const n = Number(fraction);
   if (!Number.isFinite(n)) return '—';
   const d = digits == null ? 2 : digits;
   const v = round(n * 100, d);
-  return String(d === 0 ? Math.round(v) : v) + PCT;
+  const num = String(d === 0 ? Math.round(v) : v);
+  const L = String(lang || 'ar-latin').toLowerCase();
+  if (L === 'en') return num + PCT_EN;
+  if (L === 'ar') return arDigits(num) + PCT;
+  return num + PCT;
 }
 
 // إدخال: المستخدم بيكتب نسبة مئوية (14 أو 14% أو 3.5) والتخزين كسر (0.14).
@@ -45,4 +56,4 @@ function parsePctInput(raw) {
   return { ok: true, value, note: (Number.isInteger(n) ? String(n) : String(n)) + PCT + ' = ' + value };
 }
 
-module.exports = { pctText, parsePctInput, PCT };
+module.exports = { pctText, parsePctInput, arDigits, PCT, PCT_EN };

@@ -61,8 +61,12 @@ ok(adhoc.length === 0, '(٣) مفيش نسبة بتتلزق في الكود بـ
   const pr = await H.call('GET', '/api/invoices/' + encodeURIComponent(row.invoice_no) + '/print', { cookie: ck });
   const html = String((pr && pr.body) || '');
   ok(pr && pr.status === 200, '(٤) الفاتورة بتطبع', pr && pr.status);
-  ok(/14٪/.test(html), '(٤) وسطر الضريبة مكتوب عليه «14٪» بالنسبة مش 0.14', (html.match(/ضريبة القيمة المضافة[^<]{0,30}/) || [''])[0]);
-  ok(!/0\.14٪/.test(html), '(٤) ومفيش 0.14 مطبوع كأنه نسبة');
+  ok(/١٤٪/.test(html), '(٤) وسطر الضريبة مكتوب عليه «١٤٪» بأرقام عربية زي باقي الورقة', (html.match(/ضريبة القيمة المضافة[^<]{0,30}/) || [''])[0]);
+  ok(!/0\.14/.test(html), '(٤) ومفيش 0.14 مطبوع كأنه نسبة');
+  const pctLines = (html.match(/[^<>]{0,20}[0-9٠-٩]+[.٫]?[0-9٠-٩]*٪/g) || []).map((x) => x.trim());
+  const latin = pctLines.filter((x) => /[0-9]٪/.test(x));
+  const arabic = pctLines.filter((x) => /[٠-٩]٪/.test(x));
+  ok(latin.length === 0 || arabic.length === 0, '(٤) الورقة شكل واحد: مفيش نسب لاتينية وعربية في نفس الصفحة', { latin: latin.slice(0, 3), arabic: arabic.slice(0, 3) });
 
   console.log('\nUI-098-WIRING: ' + (fails ? 'FAILED: ' + fails : 'ALL PASS'));
   try { H.done(); } catch (e) {}
