@@ -12411,7 +12411,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   tDescSel.addEventListener('change', () => { tDescOther.style.display = tDescSel.value === 'أخرى' ? '' : 'none'; if (tDescSel.value !== 'أخرى') tDescOther.value = ''; paintTypeBox(); });
   // 2026-12-07: مستمع التصريح اتنقل لـpaneB (authFld هناك)
   const cvIn = h('input', { inputmode: 'decimal', placeholder: 'مثال: 250000', dir: 'ltr' });
-  const cvFld = fld('cargo_value', 'القيمة المعلنة للبضاعة (ج.م) *', cvIn); cvFld.style.display = 'none';
+  // DATA-CARGO-VALUE (قرار محمد ٢٥ ديسمبر · عبر main): قيمة الشحنة تُسأل في كل طلب، مش جوه شرط التأمين بس.
+  // الخانة ظاهرة دايماً وإجبارية في الفورم — من غير reqNew على السيرفر لحد ما تطبيق العميل ياخد الخانة.
+  const cvFld = fld('cargo_value', 'قيمة الشحنة (ج.م) *', cvIn, false, 'قيمة البضاعة المعلنة — مطلوبة في كل طلب، والتأمين مش شرط. بتدخل في حدود المسؤولية وقيمة الشحنة في المستندات.');
   const PT_CODE = { 'مقدم + الباقي عند التسليم': 'advance', 'كامل عند التسليم': 'on_delivery', 'آجل بعدد أيام': 'credit' };
   const advIn = h('input', { inputmode: 'numeric', placeholder: 'مثال: 30', dir: 'ltr' }), credIn = h('input', { inputmode: 'numeric', placeholder: 'مثال: 30', dir: 'ltr' });
   const advFld = fld('advance_pct', 'نسبة المقدم (٪) *', advIn, false, 'من 1 لـ99. الباقي عند التسليم.'), credFld = fld('credit_days', 'عدد أيام الآجل *', credIn); advFld.style.display = 'none'; credFld.style.display = 'none';
@@ -12421,7 +12423,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const syncPay = () => { const c = ptCode(); advFld.style.display = c === 'advance' ? '' : 'none'; credFld.style.display = c === 'credit' ? '' : 'none'; };
   const ptReview = () => { const c = ptCode(); return c === 'advance' ? 'مقدم ' + advIn.value + '٪ والباقي عند التسليم' : c === 'credit' ? 'آجل ' + credIn.value + ' يوم' : (w.pay_terms && w.pay_terms.value) || ''; };
   const insOk = () => { if (!payOk()) return false; const v = w.ins_type && w.ins_type.value; if (!v) return false; if (v === 'مؤمن') return Number(String(cvIn.value).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660)) > 0; return true; };
-  const syncIns = () => { syncPay(); cvFld.style.display = (w.ins_type && w.ins_type.value === 'مؤمن') ? '' : 'none'; const sb = modalEl && modalEl.querySelector('.actions button:last-child'); if (sb && (step === 3 || step === 4)) sb.disabled = !insOk(); };
+  const syncIns = () => { syncPay(); cvFld.style.display = ''; const sb = modalEl && modalEl.querySelector('.actions button:last-child'); if (sb && (step === 3 || step === 4)) sb.disabled = !insOk(); };
 
   // ===== 2026-12-07 (محمد — 74450760 + رد 74474946): بلوك الدفع =====
   // الإجمالي = قيمة الشحنة من الحاسبة. العهدة يدخلها العميل، والباقي عند التفريغ = الإجمالي − العهدة.
@@ -12817,6 +12819,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (n === 2) {
       if (!String(basisSel.value || '')) miss.push('السعر شامل ولا غير شامل');
       if (String(basisSel.value) !== 'غير شامل') { if (!w.ins_type.value) miss.push('التأمين على البضاعة'); else if (w.ins_type.value === 'مؤمن' && !insOk()) miss.push('القيمة المعلنة للبضاعة'); }
+      if (!(+String(cvIn.value || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660) > 0)) miss.push('قيمة الشحنة');   // DATA-CARGO-VALUE: إجبارية في كل طلب
       if (!ptCode()) miss.push('ميعاد الدفع'); else if (!payOk()) miss.push(ptCode() === 'advance' ? 'نسبة المقدم (من 1 لـ99)' : 'عدد أيام الآجل');
       if (!w.det_load_yn.value) miss.push('حسبة عطلة التحميل');
       if (!w.det_unload_yn.value) miss.push('حسبة عطلة التفريغ');
@@ -12851,7 +12854,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (isCeramic() && +palletsIn.value > 0) b.pallets = Math.round(+palletsIn.value);
       if (+unitPriceIn.value > 0) b.unit_price = Math.round(+unitPriceIn.value * 100) / 100;
       b.price_basis = String(basisSel.value || '');
-      if (b.price_basis === 'غير شامل') { const ex = exclIn.values(); if (ex.length) b.excl_items = ex.join('، '); b.ins_type = 'uninsured'; delete b.cargo_value; }
+      if (b.price_basis === 'غير شامل') { const ex = exclIn.values(); if (ex.length) b.excl_items = ex.join('، '); b.ins_type = 'uninsured'; }   // DATA-CARGO-VALUE: قيمة الشحنة بتفضل معروضة/متبعتة — «غير شامل» بيمس التأمين بس
       const st = String(specialTermsIn.value || (PORTAL.reqDraft && PORTAL.reqDraft.special) || '').trim(); if (st) b.special_terms = st.slice(0, 300);   // 2026-12-07: لو الخانة اتبنت تاني، بناخد القيمة المحفوظة في المسودة
       const spec = [String(brandSel.value || ''), String(trBrandSel.value || ''), equipIn.values().join('/'), safetyIn.values().join('/')].filter(Boolean).join(' · ');
       if (spec) b.truck_desc = (String(b.truck_desc || '').trim() + ' · ' + spec).slice(0, 300);
@@ -12878,7 +12881,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     { const _cn = payNum(custodyIn), _sn = payNum(settleIn), _pn = String(payNotesIn.value || '').trim(); const _ex = []; if (_cn) _ex.push('عهدة مطلوبة: ' + _cn + ' ج.م'); if (_sn) _ex.push('تصفية عند التفريغ: ' + _sn + ' ج.م'); if (_pn) _ex.push(_pn); if (_ex.length) { const _b0 = String(b.notes || '').trim(); b.notes = (_b0 ? _b0 + ' · ' : '') + _ex.join(' · '); } }
     if (CRED_OK && creditKind.value) { b.credit_kind = creditKind.value; b.pay_due_date = String(payDue.value || ''); }   // آجل/قسط للعميل الموثوق بس
 
-    b.ins_type = w.ins_type.value === 'مؤمن' ? 'insured' : 'uninsured'; if (b.ins_type === 'insured') b.cargo_value = String(cvIn.value).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660);
+    b.ins_type = w.ins_type.value === 'مؤمن' ? 'insured' : 'uninsured'; b.cargo_value = String(cvIn.value).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660);   // DATA-CARGO-VALUE: القيمة تتبعت في كل طلب مش للمؤمن بس
     for (const k of ['cargo', 'cargo_safety', 'notes', 'project', 'country', 'customs_port', 'customs_bearer', 'truck_desc', 'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'permit_cargo_auth', 'safety_tools', 'unload_papers']) if (w[k] && w[k].value) b[k] = w[k].value;
     {   // 2026-12-07: تفاصيل النوع — درجة الحرارة وطول المقطورة أعمدة مستقلة، والباقي متجمّع في وصف الشاحنة
       const tl = String(tfVal({ k: 'trailer_len' }) || '').replace(/[^0-9.]/g, ''); if (tl && +tl > 0) b.trailer_len = +tl;
