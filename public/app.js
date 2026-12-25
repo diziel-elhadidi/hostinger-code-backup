@@ -13386,6 +13386,11 @@ function portalQuotes() {
 // ===== عربياتي: قايمة + تسجيل عربية + ملف العربية (2026-12-08، طلب محمد) =====
 const EXP_SOON = 30;   // نافذة «قرب الانتهاء» = 30 يوم، نفس settings.alert_days اللي السيرفر بيحسب بيها license_status (محمد وافق على 30 يوم)
 const TRUCK_DOC_KINDS = ['رخصة العربية', 'رخصة المقطورة', 'التوكيل', 'شهادة ميلاد', 'تأمين', 'صورة العربية', 'محضر فحص', 'أخرى'];
+// UI-310: «شهادة ميلاد» مش مفهومة للمالك. القيمة اللي بتتخزّن زي ما هي (ماتغيّرتش عشان المستندات المرفوعة)،
+// واللي بيتعرض بيشرح: شهادة ميلاد العربية = مستند الملكية.
+const TRUCK_DOC_LABEL = { 'شهادة ميلاد': 'شهادة ميلاد العربية (مستند الملكية)' };
+const TRUCK_DOC_HINT = { 'شهادة ميلاد': 'الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.' };
+const truckDocLabel = (k) => TRUCK_DOC_LABEL[k] || k;
 function apprChip(t) {   // حالة الاعتماد بكلام صاحب العربية: معتمدة / بتتراجع / مرفوضة
   const v = t && t.approval;
   if (v && v !== 'معتمد') return h('span', { class: 'badge', style: 'background:var(--id-warn-bg);color:var(--warn-fg)', title: t.approval_note || '' }, v === 'مرفوض' ? 'مرفوضة' : 'بتتراجع');
@@ -13508,7 +13513,8 @@ function truckNewForm() {
     };
     cam.input.addEventListener('change', set); file.input.addEventListener('change', set);
     return h('div', { class: 'ship', style: 'cursor:default', 'data-doc': kind },
-      h('div', { class: 'ship-h' }, h('b', {}, kind), h('span', { class: 'badge', style: 'background:var(--line);color:var(--mut)' }, req ? 'مطلوب' : 'اختياري'), lbl),
+      h('div', { class: 'ship-h' }, h('b', {}, truckDocLabel(kind)), h('span', { class: 'badge', style: 'background:var(--line);color:var(--mut)' }, req ? 'مطلوب' : 'اختياري'), lbl),
+      TRUCK_DOC_HINT[kind] ? h('div', { class: 'muted', style: 'font-size:12.5px;margin:2px 0 4px' }, TRUCK_DOC_HINT[kind]) : null,
       h('div', { class: 'dz-acts', style: 'margin-top:6px' }, cam.wrap, file.wrap));
   });
   const step4 = panel('4) المستندات', h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'صوّر المستند من الكاميرا أو ارفعه من الملفات (صورة أو PDF، حتى ٨ ميجا).'), h('div', { class: 'p-list' }, docRows));
@@ -13602,7 +13608,7 @@ function truckNewForm() {
 async function truckDocUpload(code, after) {
   const cam = agFileField('كاميرا', 'image/*');
   const file = agFileField('من الملفات', '.jpg,.jpeg,.png,.webp,.pdf');
-  const kind = h('select', {}, TRUCK_DOC_KINDS.map(k => h('option', { value: k }, k)));
+  const kind = h('select', { 'aria-label': 'نوع المستند' }, TRUCK_DOC_KINDS.map(k => h('option', { value: k }, truckDocLabel(k))));
   const err = h('div', { class: 'err' });
   modal('رفع مستند للعربية ' + code, h('div', {},
     h('div', { class: 'field' }, h('label', {}, 'نوع المستند'), kind),
