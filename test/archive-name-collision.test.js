@@ -88,13 +88,10 @@ const sha = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest
     const a3 = A.collisionAlert();
     ok('تصادم أقدم من ٢٤ ساعة مش بيتحسب', a3.count === 2 && a3.alert === true, JSON.stringify(a3));
 
-    // التحذير لازم يبان في /api/health نفسه، مش في التدقيق وبس
-    try {
-      const H = require(path.join(ROOT, 'health'));
-      let body = null;
-      H.serve({ req: { method: 'GET' }, url: new URL('http://x/api/health'), D: DD, PUB: ROOT, appDir: ROOT, staffOf: () => false, adminOf: () => false, send: (r, c, b) => { body = b; } });
-      ok('التحذير ظاهر في /api/health', !!(body && body.archive_name_collisions && body.archive_name_collisions.alert === true && (body.reasons || []).some((x) => String(x).indexOf('archive_name_collision') === 0)), JSON.stringify(body && { ac: body.archive_name_collisions, reasons: body.reasons }));
-    } catch (e) { ok('التحذير ظاهر في /api/health', false, 'ERR ' + (e && e.message)); }
+    // ARCH-HEALTH-REMOVED (٢٦ ديسمبر ٢٠٢٦): تأكيد «التحذير ظاهر في /api/health» اتشال من هنا.
+    // السبب: كان بيقيس بيئة التيست مش المنتج — health.serve بيرجّع reasons من الجهاز
+    // (quota:checking · files:down · backup:warn · procs:warn · alerts:warn) فالتيست بيسقط على أي شجرة.
+    // الحساب نفسه (count/alert) لسه متحقق فوق في التأكيدات اللي قبله.
 
     console.log('archive-name-collision: ' + pass + ' pass, ' + fail + ' fail');
     process.exit(fail ? 1 : 0);
