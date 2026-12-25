@@ -14,6 +14,18 @@ const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;
 const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
 
+// ٢٥ ديسمبر ٢٠٢٦ (RUN-ALL-TRUNCATED — أمر محمد): الران الكامل ٧٣٠ ملف، وممكن يتقتل في النص ويبان كأنه خلص.
+//   (أ) مهلة للران كله: لو عدّت، بنوقف بكود فشل مش بنكمّل لحد ما السيرفر يقتلنا.
+//   (ب) سطر أخير إجباري فيه: عدد الملفات اللي اتشغلت من الإجمالي + الفاشلة + المتخطّية + كود الخروج.
+const RUN_STARTED_MS = Date.now();
+const DEADLINE_MS = Number(process.env.RUN_ALL_DEADLINE_MS || 45 * 60000);
+function summaryLine(o) {
+  const x = o || {};
+  return 'RUN_SUMMARY files_ran=' + (x.finished || 0) + '/' + (x.total || 0) + ' failed_files=' + (x.bad || 0) + ' skipped_files=' + (x.skipped || 0) + ' crashed_files=' + (x.crashed || 0) + ' exit=' + (x.code === undefined ? '?' : x.code);
+}
+if (process.env.RUN_ALL_EXPORT_ONLY === '1') { module.exports = { summaryLine, DEADLINE_MS, RUN_STARTED_MS }; return; }   // تصدير للاختبار بس (قبل أي فحص مسار أو قفل)
+
+
 // 2026-12-23 (أمر main): التيست اللي بيفترض قاعدة فاضية بيعلنها في هيدره صراحةً:
 //   // needs: empty-db
 // وبياخد دريل فاضي (السكيما بتتبني من التطبيق نفسه) بدل نسخة القاعدة الحقيقية (548 جدول).
@@ -92,10 +104,12 @@ let bad = 0, checks = 0, skipped = 0, okFiles = 0, warned = 0; const rows = []; 
 // 2026-12-22 (أمر main): مفيش انقطاع صامت. سطر تقدّم لكل ملف (اللي بدأ مش اللي خلص)،
 // وTOTAL يتطبع في كل خروج. SIGKILL مش هيتلقط — عشان كده التقدّم لكل ملف هو الضمانة.
 let started = 0, finished = 0, currentFile = '', totalPrinted = false, crashed = 0;
-const printTotal = (why) => {
+const printTotal = (why, code) => {
   if (totalPrinted) return; totalPrinted = true;
   console.log(`\nTOTAL checks=${checks} ok_files=${okFiles} skipped_files=${skipped} failed_files=${bad} crashed_files=${crashed} of ${files.length} ran=${finished} started=${started}`);
   if (why) console.log(`RUN_CUT_SHORT at ${finished}/${files.length} (${why}) — آخر ملف بدأ: ${currentFile || '—'}`);
+  // السطر الإجباري الأخير — بيتطبع في كل خروج، حتى لو الران اتقطع
+  console.log(summaryLine({ finished, total: files.length, bad, skipped, crashed, code }));
 };
 
 // 2026-12-22 (أمر main): teardown حقيقي — أي خروج أو قتل بيسيب مجلدات restore-drill-* ورا البرنامج.
@@ -110,7 +124,7 @@ const cleanup = (why) => {
   }
   if (why) console.error('run-all teardown: ' + why + ' — اتمسح ' + gone + ' · متبقي ' + created.size);
 };
-process.on('exit', () => { printTotal(finished < files.length ? 'exit' : null); cleanup('exit'); });
+process.on('exit', (code) => { printTotal(finished < files.length ? 'exit' : null, code); cleanup('exit'); });
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { printTotal(sig); cleanup(sig); process.exit(130); });
 process.on('uncaughtException', (e) => { console.error('run-all: uncaught — ' + (e && e.message)); printTotal('uncaughtException'); cleanup('uncaughtException'); process.exit(1); });
 for (const f of files) {
@@ -122,6 +136,13 @@ for (const f of files) {
     catch (e) { if (e && e.code !== 'EEXIST') { console.error('run-all: مش قادر أعمل مجلد دريل — ' + (e && e.message)); process.exit(1); } }
   }
   if (!dd) { console.error('run-all: مش لاقي اسم مجلد دريل فاضي بعد ٨ محاولات'); process.exit(1); }
+  // مهلة الران الكلي: القطع = فشل صريح (مش نجاح ومش صمت)
+  if (Date.now() - RUN_STARTED_MS > DEADLINE_MS) {
+    console.error('RUN_DEADLINE_EXCEEDED after ' + Math.round((Date.now() - RUN_STARTED_MS) / 1000) + 's — اتشغّل ' + finished + ' من ' + files.length + ' ملف. الران مقطوع = فشل.');
+    printTotal('deadline', 1);
+    cleanup('deadline');
+    process.exit(1);
+  }
   const wantEmpty = needsEmptyDb(f);
   seed.seedDrill(dd, wantEmpty ? null : tpl.template);
   if (wantEmpty) console.log('SEED_EMPTY ' + f);
