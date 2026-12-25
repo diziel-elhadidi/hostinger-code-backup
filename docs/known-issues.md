@@ -48,3 +48,20 @@
 قرار محمد ٩:٠٤ م: وضع `warn` لازم يسجّل صف في `dz_axleload_warn` (و`axleweigh` في جدولها).
 الإصلاح على **فرع وكيل B** (`axleload.js:205,227` — نداء `WG.log` قبل الـreturn).
 **`accountant-6a` معتمدة على `AXLE-WEIGH-WARN-TABLE` من فرع B** — تتدمج بعده، ومفيش إصلاح من عندنا (ملف واحد، مالك واحد).
+
+## ٨) القاموس: ٥ مفاتيح بترجمتين إنجليزيتين (محتاجة قرار)
+
+`node scripts/i18n-build.js` بيبلّغ ٥ تعارضات — نفس المفتاح له ترجمتان في المصادر، والتوليد بيحتفظ بواحدة ويسقط التانية.
+الفرق في كلهم إملائي/صياغي (British vs American + organisation vs company) مش معنوي:
+
+| المفتاح | اللي اتساب (kept) | اللي اتسقط (dropped) |
+|---|---|---|
+| `ui.9360` | Your account has no permission to request transport. Contact your organisation's authorised person. | Your account cannot request transport. Contact the authorized person at your company. |
+| `ui.9368` | Your account cannot manage the fleet. Contact the authorised person in your company. | Your account cannot manage the fleet. Contact the authorized person at your company. |
+| `ui.9359` | Your account has no permission to approve trucks. Contact your organisation's authorised person. | Your account cannot approve trucks. Contact the authorized person at your company. |
+| `ui.9358` | Your account has no permission to add trucks or drivers. Contact your organisation's authorised person. | Your account cannot add trucks or drivers. Contact the authorized person at your company. |
+| `ui.80115` | This number already has an account. Sign in, and if you forgot the password contact us. | This number already has an account. Sign in, and if you forgot your password contact us. |
+
+**محتاج قرار:** أي صياغة هي المعتمدة (بريطاني/أمريكي، وorganisation ولا company)، ويتشال المصدر التاني.
+
+**عن الكوميت `fd873606`:** العدّادين اتغيّروا `total 18285→18284` · `ui 15919→15918`، و**مفيش مفتاح اتشال ولا اتضاف** — قارنت مجموع المفاتيح قبل وبعد: `gone: []` · `added: []`. العدّاد القديم كان متأخر بواحد.
