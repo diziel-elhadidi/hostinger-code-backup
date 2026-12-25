@@ -8,7 +8,9 @@ const D = require('./db');
 const MODES = ['off', 'warn', 'block'];
 // 2026-12-21 (بند ٣٦٦): بوابة التعاقد التزام مش تحذير — تقفل افتراضيًا، والباقي زي ما هو.
 // ٢٥ ديسمبر: اتنقلت لمستوى الموديول عشان شاشة البوابات تقرا مصدر الوضع.
-const HARD = { contractgate: 'block' };
+// منع دائم — قرار محمد ٢٥ ديسمبر: contractgate · orgteam (التحذير فيها بيقلب صاحب الحساب عضو فريق ⇒ تغيير صلاحية، مش تحذير)
+const HARD = { contractgate: 'block', orgteam: 'block' };
+// منع دائم — قرار محمد ٢٥ ديسمبر: customerowner · axleload (block، مش منع دايم — بيتغيّروا من الإعداد لو محمد قرر)
 // قرار محمد ٢٥ ديسمبر ٢٠٢٦ (أمر-٢٧٧): البوابات **منع افتراضي**، والاستثناء بالاسم مش بالدور.
 // الاستثناء: قايمة gate_override_allow في الإعدادات (محمد بس دلوقتي).
 const WARN_ONLY = { closedocs: 'warn', places_docs: 'warn' };   // البندين دول تحذير مش منع (قرار محمد)
@@ -103,4 +105,4 @@ async function route({ res, p, method, u, send, forbid, nf }) {
   throw nf();
 }
 
-module.exports = { MODES, DEF_MODE, WARN_ONLY, NAMES, mode, gate, log, count, list, key, tbl, screen, route, allowList, overrideAllowed, canEditGateAllowlist, auditAllowlist, ALLOW_KEY, OWNER_NAMES };
+module.exports = { HARD, MODES, DEF_MODE, WARN_ONLY, NAMES, mode, gate, log, count, list, key, tbl, screen, route, allowList, overrideAllowed, canEditGateAllowlist, auditAllowlist, ALLOW_KEY, OWNER_NAMES };
