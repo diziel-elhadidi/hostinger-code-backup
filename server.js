@@ -4578,12 +4578,6 @@ function serveStatic(req, res, url) {
     res.writeHead(missing ? 404 : 200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     return res.end(bolBody);
   }
-  // PUBLIC-LINK-404-W-TOKEN-PORTAL (٢٥ ديسمبر ٢٠٢٦): /portal كان بيرجّع 404 — وهو الرابط اللي بيتقال للعميل.
-  // بوابة العميل على الويب هي public/app/client/ (عامة أصلًا)، فبنحوّل عليها بدل 404.
-  if (req.method === 'GET' && (pth === '/portal' || pth === '/portal/')) {
-    res.writeHead(302, { Location: '/app/client/', 'Cache-Control': 'no-store' });
-    return res.end(), true;
-  }
   if (req.method === 'GET' && (pth === '/join' || pth === '/join/')) {   // 2026-12-08: صفحة الدعوة العامة
     const fj = path.join(PUB, 'join.html');
     if (fs.existsSync(fj)) {

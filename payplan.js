@@ -111,7 +111,13 @@ function migrate(opts) {
   ensure(); grandfatherTable(); opts = opts || {};
   const key = 'payplan_backfill_done';
   let done = ''; try { done = String((D.getSettings() || {})[key] || ''); } catch (e) { done = ''; }
-  if (done && !opts.force) return { skipped: true, batch: done };
+  // DEPOSIT-GATE-NEVER-BLOCKS (٢٥ ديسمبر ٢٠٢٦، أمر main): الترحيل اللي بيعفي نقلات من العربون **مايتعادش أبدًا**.
+  //   إعادة تشغيله (حتى بـforce) كانت بتعلّم كل نقلة شغالة وقتها «معفية» — يعني بوابة العربون تتسدّ من
+  //   غير ما حد ياخد باله. الإعفاء حصري للحظة أول ترحيل، وأي إعادة = قرار صريح مسجّل مش مفتاح في الكود.
+  if (done) {
+    try { D.audit(String(opts.by || 'system'), 'payplan_backfill_refused', 'operations', done, { forced: !!opts.force, batch: done, reason: 'already_backfilled' }); } catch (e) { }
+    return { skipped: true, batch: done, refused: true };
+  }
   const batch = String(opts.batch || ('bf-' + new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)));
   const at = now(), by = String(opts.by || 'system:payplan-backfill');
   const rows = D.db.prepare("SELECT code FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل','في الطريق')" + D.noTest('operations')).all();
