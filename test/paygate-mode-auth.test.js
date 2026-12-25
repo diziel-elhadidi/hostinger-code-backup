@@ -23,7 +23,7 @@ const aud = (() => { try { return D.db.prepare("SELECT * FROM audit WHERE action
 ok(!!aud, 'التغيير اتسجل في التدقيق', aud);
 if (aud) {
   const det = String(aud.detail || aud.meta || '');
-  ok(/warn/.test(det) && /block|from/.test(det), 'السجل فيه القديم والجديد', det.slice(0, 120));
+  ok(/"from":"block"/.test(det) && /"to":"warn"/.test(det), 'السجل فيه from=block وto=warn بالظبط', det.slice(0, 160));
   ok(/تجربة مصرّح لها/.test(det), 'السجل فيه السبب', det.slice(0, 120));
 }
 

@@ -21,5 +21,13 @@ if (sch) {
   ok(p3 === 5026, 'الدفعة ٣ = ٥٬٠٢٦ (٤٠٪)', p3);
   ok(Math.round((p1 + p2 + p3) * 100) / 100 === sch.total, 'مجموع الدفعات = الإجمالي بالقرش', [p1, p2, p3]);
 }
+// حالة عربيتين — مرجع pricetemplate: ٢٥٬١٣٢
+const sch2 = PS.schedule({ price: 20000, service_fee: 4400, tons: 20 });
+ok(!!sch2, 'جدول عربيتين اتولد', sch2);
+if (sch2) {
+  ok(sch2.total === 25132, 'الأساس لعربيتين = ٢٥٬١٣٢', sch2.total);
+  const q = sch2.parts.map((x) => x.amount);
+  ok(Math.round((q[0] + q[1] + q[2]) * 100) / 100 === sch2.total, 'مجموع دفعات عربيتين = الإجمالي بالقرش', q);
+}
 console.log((fail ? 'FAIL ' : 'OK ') + pass + '/' + (pass + fail));
 process.exit(fail ? 1 : 0);
