@@ -95,7 +95,8 @@ console.log('— القفل والتقرير —');
   // 2026-12-22 (قرار محمد): الغياب بقى «منع» — البوليصة ماتطلعش من غير رقم وثيقة تأمين الناقل.
   DATA.setting = null;
   ok(INS.policyGateOn() === true, 'غياب المفتاح = البوابة شغالة (منع)');
-  ok(BOL.gateReasons(snapNo, opts).some((x) => /وثيقة تأمين الناقل/.test(x)), 'غياب المفتاح + مفيش رقم = سبب قفل بالاسم');
+  // قرار محمد ٢٥٨٠٩٠٢٣٢ (٢٦ ديسمبر): رقم الوثيقة اختياري — التحميل بيمشي من غيره
+  ok(!BOL.gateReasons(snapNo, opts).some((x) => /وثيقة تأمين الناقل/.test(x)), 'غياب المفتاح + مفيش رقم = مفيش قفل (الرقم اختياري)');
 
   DATA.setting = 'off';
   ok(INS.policyGateOn() === false, 'المفتاح بيتطفي بقيمة off');
@@ -103,7 +104,7 @@ console.log('— القفل والتقرير —');
 
   DATA.setting = 'on';
   ok(INS.policyGateOn() === true, 'المفتاح بيتفتح بقيمة on');
-  ok(BOL.gateReasons(snapNo, opts).some((x) => /وثيقة تأمين الناقل/.test(x)), 'مفتوح + مفيش رقم = سبب قفل بالاسم');
+  ok(!BOL.gateReasons(snapNo, opts).some((x) => /وثيقة تأمين الناقل/.test(x)), 'مفتوح + مفيش رقم = مفيش قفل (الرقم اختياري — قرار ٢٥٨٠٩٠٢٣٢)');
   ok(!BOL.gateReasons(snapYes, opts).some((x) => /وثيقة تأمين الناقل/.test(x)), 'مفتوح + فيه رقم = مفيش قفل');
   ok(BOL.gateConditions(snapNo, opts).some((c) => c.key === 'insure_policy' && c.ok === false), 'شرط insure_policy ظاهر في قايمة الشروط لما المفتاح مفتوح');
   DATA.setting = null;
