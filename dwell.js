@@ -20,6 +20,7 @@ function ensure() {
   if (ready) return;
   const cols = [['dwell_json', 'TEXT'], ['dwell_state', 'TEXT'], ['dwell_delta_min', 'REAL'], ['dwell_flagged', 'TEXT'], ['dwell_fee', 'REAL'], ['dwell_calc', 'TEXT'], ['dwell_discount_egp', 'REAL'], ['dwell_discount_pct', 'REAL'], ['dwell_discount_reason', 'TEXT'], ['dwell_discount_by', 'TEXT'], ['dwell_discount_at', 'TEXT']];
   for (const c of STAGE_COLS) cols.push([c, 'TEXT']);
+  cols.push(['dwell_system', 'TEXT']);   // DWELL-FEE-NOT-INVOICED: نظام العطلة اللي النقلة بدأت بيه ('c_det' قديم · 'dwell_fee' جديد) — بيتحدد وقت الإنشاء ويثبت
   cols.push(['moving_to_load_at', 'TEXT']);   // بند 165: حدث تتبع منفصل، مش مرحلة من الست
   try { const have = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((r) => r.name)); for (const [c, t] of cols) if (!have.has(c)) D.db.exec('ALTER TABLE operations ADD COLUMN ' + c + ' ' + t); } catch (e) {}
   // بند 166: وقت كل مرحلة يتخزن على صف النقلة نفسه، مش في JSON بس — البوليصة والبيانة والتطبيق بيقراوه من هنا
