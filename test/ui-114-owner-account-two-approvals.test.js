@@ -28,7 +28,8 @@ t(OA.needsSecond({ active: 0, approved_by: 'ahmed' }) === true, 'الحساب ب
 t(/active=0/.test(srv.slice(srv.indexOf('INSERT INTO owner_pay_accounts'))), 'الإضافة بتسجل الحساب inactive (مابيتفعّلش قبل الموافقة التانية)');
 t(/p\[2\] === 'approve2'/.test(srv), 'فيه مسار موافقة تانية على السيرفر');
 t(/canSecondApprove\(row, u\.username\)/.test(srv), 'السيرفر بيفحص إن الموافق التاني مختلف عن الأول');
-t(/SET approved_by2=\?, approved2_at=\?, active=1/.test(srv), 'التفعيل بيحصل مع الموافقة التانية بس');
+t(/SET approved_by2=\?, active=1/.test(srv), 'التفعيل بيحصل مع الموافقة التانية بس');
+t(!/approved2_at/.test(srv + app), 'مفيش أي عمود زيادة غير approved_by2 (زي ما محمد وافق) — وقت الموافقة التانية = changed_at');
 t(/PRAGMA table_info\(owner_pay_accounts\)/.test(srv) && /لسه ماتضافش/.test(srv), 'لو العمود لسه ماتضافش: رسالة واضحة بدل ما الكود يقع');
 
 // الشاشة
