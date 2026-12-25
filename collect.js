@@ -97,7 +97,7 @@ function opCollected() {
   const m = new Map();
   try {
     for (const r of x.db.prepare("SELECT l.operation, SUM(l.net) s FROM ledger l WHERE l.type='تحصيل من عميل' AND COALESCE(l.void,'')<>'نعم' AND COALESCE(l.review,'')='معتمد' AND COALESCE(l.operation,'')<>''" + x.noTest('ledger', 'l') + " GROUP BY l.operation").all()) m.set(String(r.operation), N(r.s));
-  } catch (e) { }
+  } catch (e) { const _uc = unavailable('ledger.collected', e); if (_uc) throw _uc; return m; }   // 2026-12-25 (COLLECT-FAIL-LOUD): كان catch فاضي = خريطة فاضية = «محدش دفع» في السكوت
   return m;
 }
 function deliveredOps(from, to) {
@@ -216,7 +216,10 @@ function status(partyCode) {
     });
   }).sort((a, b) => b.overdue - a.overdue);
   // UJ-INSTALL (2026-12-22): القسط المتأخر بيظهر في المديونيات جنب الفواتير
-  try { const IN = require('./debtplans'); for (const row of list) { const od = IN.overdueOf(row.party); if (od.amount > 0) { row.installments_overdue = od.amount; row.overdue = R2(row.overdue + od.amount); } } } catch (e) {}
+  // 2026-12-25 (COLLECT-FAIL-LOUD): الـcatch الفاضي كان بيسقّط القسط المتأخر من مديونية العميل بصمت —
+  // يعني عميل متأخر عليه أقساط يبان نضيف، وحارس إيقاف الخدمة يعديه. نفس قاعدة باقي القراءات في الملف.
+  try { const IN = require('./debtplans'); for (const row of list) { const od = IN.overdueOf(row.party); if (od.amount > 0) { row.installments_overdue = od.amount; row.overdue = R2(row.overdue + od.amount); } } }
+  catch (e) { const _ui = unavailable('status.installments', e); if (_ui) throw _ui; }
   const totals = list.reduce((a, r) => ({ outstanding: R2(a.outstanding + r.outstanding), overdue: R2(a.overdue + r.overdue), suspended: a.suspended + (r.suspended ? 1 : 0) }), { outstanding: 0, overdue: 0, suspended: 0 });
   return { today, mode: c.service_stop_mode, days: c.service_stop_days, min_amount: c.service_stop_min_amount, clients: list, totals, rules: { service_stop_days: c.service_stop_days, service_stop_min_amount: c.service_stop_min_amount } };
 }

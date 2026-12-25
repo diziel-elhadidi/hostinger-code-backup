@@ -17,12 +17,18 @@ ok(!/\} catch \(e\) \{ \}\s*\n\s*return m;/.test(col), '١) مفيش catch فا�
 ok(/unavailable\('ledger\.collected'/.test(col), '٢) فشل قراءة الدفتر بيرمي عبر unavailable() — مش بيرجع صفر');
 
 // ٣) collect.js — فواتير النقلات: من stderr لـaction_log
-ok(/require\('\.\/actionlog'\)\.log\(\{ action: 'read_failed', entity: 'invoices'/.test(col), '٣) فشل قراءة فواتير النقلات بيتسجل في action_log');
+// 2026-12-25 (تصحيح تيست بايت، أمر Main): الحماية موجودة بس مكانها اتغيّر — من action_log لجدول التدقيق
+// `audit` (skip(): db.audit('system','collect_read_skipped','invoices',…)) + procsafe.note في unavailable().
+// الفحص كان بيقيس نداء قديم بالحرف، فكان أحمر رغم إن السلوك موجود.
+ok(/require\('\.\/db'\)\.audit\('system', 'collect_read_skipped'/.test(col), '٣) فشل قراءة فواتير النقلات بيتسجل في audit (collect_read_skipped)');
 
 // ٤) journal.js — فلتر التيست مايتفكش لو وقع
 const jr = src('journal.js');
 ok(!/catch \(e\) \{ return ''; \}/.test(jr), '٤) مفيش `catch (e) { return \'\' }` في journal.js (كان بيفك فلتر التيست)');
-ok((jr.match(/CAST\(ifnull\(is_test,'0'\) AS INTEGER\)=0/g) || []).length >= 3, '٥) الفلتر الافتراضي متكرر في مسار الفشل', (jr.match(/CAST\(ifnull\(is_test,'0'\) AS INTEGER\)=0/g) || []).length);
+// 2026-12-25 (تصحيح تيست بايت، أمر Main): الفحص كان بيعدّ تكرار النص كدليل على إن المسارين بيفشلوا مقفولين.
+// بعد توحيد المسارين على noTestSql المحصّنة، التكرار اتشال — والدليل الصح بقى: المسارين بينادوا نفس الدالة.
+ok((jr.match(/CAST\(ifnull\(is_test,'0'\) AS INTEGER\)=0/g) || []).length >= 2, '٥) الفلتر الافتراضي موجود في مسار الفشل', (jr.match(/CAST\(ifnull\(is_test,'0'\) AS INTEGER\)=0/g) || []).length);
+ok(/const _nt = \(tb, a\) => noTestSql\(tb, a\)/.test(jr), '٥ب) مسار قيود الأقساط بينادي نفس noTestSql المحصّنة (مسار واحد مش نسختين)');
 
 // ٦) سلوكي: لو hasTestCol وقع، الدفتر يفضل يستبعد صفوف التيست
 {
