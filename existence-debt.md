@@ -49,21 +49,27 @@
 | UJ-VENDOR-05 | test/uj-reg-20261221.test.js | التسجيل · التيست بيعدي على الأب كمان (408dc731) | تحديد أول كوميت للسلوك وتشغيله عليه هو وأبوه |
 | UJ-VENDOR-08 | test/uj-reg-20261221.test.js | المستندات · التيست بيعدي على الأب كمان (408dc731) | تحديد أول كوميت للسلوك وتشغيله عليه هو وأبوه |
 
-## ٢) «ملفات موديول مش موجودة» — تصحيح
+## ٢) «ملفات موديول مش موجودة» — الحكم ده كان غلط، اتصحح بالدليل
 
-الحكم القديم ده كان غلط، وسببه إن القياس الأول اتعمل على نسخة كود ناقصة. السبعة كلهم بيشتغلوا أخضر على الهيد دلوقتي:
+الحكم القديم (٧ بنود) طلع من قياس على نسخة كود ناقصة، مش من غياب موديول. الاتنين اللي اتعملوا:
 
-| البند | التيست | الحالة على الهيد |
-|---|---|---|
-| UJ-PRICE-07 | test/uj-price-07-claim-approval.test.js | أخضر — ALL PASS (محتاج تحديد S زي الباقي) |
-| UJ-TAX-CLIENTS | test/uj-tax-clients.test.js | أخضر — 61 passed (محتاج تحديد S زي الباقي) |
-| UJ-UNIT-01 | test/uj-unit-01-offer-unit.test.js | أخضر — 10 فحص (محتاج تحديد S زي الباقي) |
-| UJ-UX-EMPTY-01 | test/uj-ux-empty-01.test.js | أخضر — 11 passed (محتاج تحديد S زي الباقي) |
-| UJ-UX-ERR-01 | test/uj-ux-err-01.test.js | أخضر — 10 passed (محتاج تحديد S زي الباقي) |
-| UJ-UX-SWEEP | test/uj-ux-sweep.test.js | أخضر — 14 passed (محتاج تحديد S زي الباقي) |
-| UJ-XSS-01 | test/uj-xss-01.test.js | أخضر — 6 passed (محتاج تحديد S زي الباقي) |
+**أمر البحث:** لكل بند، `git log --all --diff-filter=A --format='%h %ad %s' -- test/<file>` (أول كوميت فيه التيست)، وبعدين تشغيل `node test/<file>` على الكوميت ده وعلى أبوه.
 
-## ٣) عيوب منتج/نشر مسجّلة بالاسم
+**النتيجة (٢٥ ديسمبر ٨:١٤ م):**
 
-- `UJ-LEGAL-TRACK-90` — `diziel.com/account-deletion/` (العربي) لسه «٣٠ يومًا» لنقاط التتبع، والإنجليزي «90 days». النسخة الصح في `65e31234`.
-- `public/site-preview-v1/prerender/ar.html` و`en.html` — مفيش JSON-LD (Organization/BreadcrumbList/FAQPage) زي باقي صفحات المعاينة.
+| البند | التيست | كوميت التيست | عليه | على أبوه | الحكم |
+|---|---|---|---|---|---|
+| UJ-PRICE-07 | test/uj-price-07-claim-approval.test.js | 5f04ef43 | ALL PASS | واقع (module مش موجود) | إثبات |
+| UJ-TAX-CLIENTS | test/uj-tax-clients.test.js | 34388d30 | 5 passed | واقع | إثبات |
+| UJ-UX-EMPTY-01 | test/uj-ux-empty-01.test.js | 8b98e048 | 11 passed | واقع | إثبات |
+| UJ-UX-ERR-01 | test/uj-ux-err-01.test.js | 5a91a4ce | 10 passed | واقع | إثبات |
+| UJ-UX-SWEEP | test/uj-ux-sweep.test.js | a5f4ed48 | 14 passed | واقع | إثبات |
+| UJ-XSS-01 | test/uj-xss-01.test.js | 88837750 | 5 passed | واقع | إثبات |
+| UJ-UNIT-01 | test/uj-unit-01-offer-unit.test.js | 29db071d | واقع | واقع | **مفتوح** — محتاج تشخيص، مش «مش مبني» |
+
+**تصحيح مهم:** مفيش بند واحد منهم «مش مبني». اللي كان ناقص هو قياس صح.
+
+## ٣) عيوب/ملاحظات مسجّلة بالاسم
+
+- `public/site-preview-v1/prerender/ar.html` و`en.html` — مفيش JSON-LD (Organization/BreadcrumbList/FAQPage) زي باقي صفحات المعاينة. (متأكد من قراءة الملفين.)
+- `UJ-LEGAL-TRACK-90` — **مش عيب محتوى.** اتقاس بجلب ٤ روابط وقراءة السطر بسياقه ٢٥ ديسمبر ٨:١٤ م: `www.diziel.com/account-deletion/` و`diziel.com/account-deletion/index.html` و`.../en/` كلهم ٩٠ يوم ✅، و`diziel.com/account-deletion/` (أبيكس بسلاش) بيرجّع نسخة قديمة بـ«٣٠ يومًا». القرار ٩٠ مطبّق؛ اللي محتاج نظرة هو نسخة الأبيكس بالسلاش (كاش/نسخة قديمة على نفس المسار).
