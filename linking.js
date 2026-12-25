@@ -139,7 +139,7 @@ function netBetween(owner, agent, truck) {
     }
   } catch (e) {}
   try {
-    const c = D.db.prepare(`SELECT COALESCE(SUM(amount),0) s FROM custody WHERE COALESCE(void,'')<>'نعم' AND operation IN (SELECT code FROM operations WHERE truck=?)`).get(truck);
+    const c = D.db.prepare(`SELECT COALESCE(SUM(amount),0) s FROM custody WHERE COALESCE(void,'')<>'نعم' AND operation IN (SELECT code FROM operations WHERE truck=? AND ${require('./opsfilter').active()})`).get(truck);   // CANCELLED-TRIP-NOT-FILTERED: عهدة نقلة ملغاة مش مديونية على العربية
     if (c && c.s) { const v = Number(c.s) || 0; by['EGP'] = Math.round(((by['EGP'] || 0) + v) * 100) / 100; items.push({ src: 'custody', net: v, currency: 'EGP' }); }
   } catch (e) {}
   const curs = Object.keys(by).filter((k) => by[k] !== 0);

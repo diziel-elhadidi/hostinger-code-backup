@@ -517,7 +517,7 @@ function prepare(e, input, u, existing, opts = {}) {
   for (const f of def.fields) {
     if (f.computed || f.auto || f.noform) continue;
     if (!(f.k in input)) continue;
-    if (!(f.edit || def.editDefault || (existing ? def.update : def.create)).includes(u.role) || (f.not && f.not.includes(u.role))) {
+    if (!require('./fieldgate').canWriteField(f, u, def, existing, opts)) {   // PORTAL-FAKE-SALES-ROLE: قايمة صريحة (allowFields) بدل رول مزوّر
       const _opsConv = (e === 'offers' && u.role === 'operations' && f.k === 'status' && String(input[f.k] || '') === 'تم الاتفاق');   // EX-092: مدير التشغيل يحوّل طلب معتمد لأمر شغل (المسار الضيق فوق بيمنع أي حقل تاني)
       if (!_opsConv && ((f.fin && !finSee(u, f)) || (f.not && f.not.includes(u.role)))) throw forbid('لا تملك صلاحية تعديل البيانات المالية');   // حقل لا يراه المستخدم: الرفض واحد مهما كانت القيمة (لا يُستدل منه على القيمة المخزنة)
       if (!_opsConv && existing && String(existing[f.k] ?? '') !== String(input[f.k] ?? '')) throw forbid(`لا تملك صلاحية تعديل: ${f.l}`); if (!_opsConv) continue; }
@@ -1240,6 +1240,7 @@ function demoPrefFor(u) {
 }
 function demoDataFor() {
   const DM = require('./demo');
+  // CANCELLED-TRIP-NOT-FILTERED: مقصود إنه مش مفلتر — فحص «القاعدة فاضية»، مش رقم شغل.
   return { counts: DM.count(), empty_db: D.db.prepare('SELECT COUNT(*) n FROM operations').get().n === 0 };
 }
 // لوحة التحكم بعد حذف ما لا يراه دور المستخدم (تستخدمها الصفحة والمساعد)
@@ -1480,7 +1481,7 @@ async function apiInner(req, res, url) {
     if (_ROLES.indexOf(String(_mu.role || '')) < 0) throw forbid('هذه الشاشة غير متاحة لنوع حسابك.');
     const DG = require('./docsgate');
     const _dm = DG.loadAll();
-    const _tr = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.type, t.gross_kg, t.empty_kg, t.axles, t.axle_config, t.head_exp, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND CAST(COALESCE(o.is_test,0) AS REAL)=0) AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND CAST(COALESCE(t.is_test,0) AS REAL)=0").all();
+    const _tr = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.type, t.gross_kg, t.empty_kg, t.axles, t.axle_config, t.head_exp, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND CAST(COALESCE(o.is_test,0) AS REAL)=0 AND " + require('./opsfilter').active('o') + ") AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND CAST(COALESCE(t.is_test,0) AS REAL)=0").all();
     const _pname = new Map();
     try { for (const x of D.db.prepare('SELECT code, name FROM parties').all()) _pname.set(String(x.code), x.name || ''); } catch (e) { }
     const rows = [];
@@ -1521,7 +1522,7 @@ async function apiInner(req, res, url) {
     const _ru = (() => { try { return getUser(req); } catch (e) { return null; } })();
     if (!_ru) throw forbid('لازم تسجل دخول الأول.');
     if (['admin', 'executive', 'data', 'operations', 'fleet_mgr', 'reviewer'].indexOf(String(_ru.role || '')) < 0) throw forbid('هذه الشاشة غير متاحة لنوع حسابك.');
-    const _rows = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.head_exp, t.head_exp_source, t.insurance_exp, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND CAST(COALESCE(o.is_test,0) AS REAL)=0) AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND CAST(COALESCE(t.is_test,0) AS REAL)=0 AND (TRIM(COALESCE(t.head_exp,''))<>'' OR TRIM(COALESCE(t.insurance_exp,''))<>'')").all();
+    const _rows = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.head_exp, t.head_exp_source, t.insurance_exp, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND CAST(COALESCE(o.is_test,0) AS REAL)=0 AND " + require('./opsfilter').active('o') + ") AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND CAST(COALESCE(t.is_test,0) AS REAL)=0 AND (TRIM(COALESCE(t.head_exp,''))<>'' OR TRIM(COALESCE(t.insurance_exp,''))<>'')").all();
     const _pn = new Map();
     try { for (const x of D.db.prepare('SELECT code, name FROM parties').all()) _pn.set(String(x.code), x.name || ''); } catch (e) { }
     const out = [];
@@ -1727,7 +1728,7 @@ async function apiInner(req, res, url) {
     const u = getUser(req); if (!u) throw forbid('سجّل الدخول'); if (!EX.isMgr(u)) throw forbid('هذا التقرير للإدارة فقط');
     const qs = new URL(req.url, 'http://x').searchParams; const from = String(qs.get('from') || '').slice(0, 10), to = String(qs.get('to') || '').slice(0, 10);
     const cfgP = PR.get();
-    const rows0 = D.db.prepare("SELECT o.code op, o.start_date d, o.agreed_price ap, o.agreed_reason ar, o.agreed_note an, o.tons t, f.from_place fp, f.to_place tp, f.tons ft FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE ifnull(o.agreed_price,0) > 0").all();
+    const rows0 = D.db.prepare("SELECT o.code op, o.start_date d, o.agreed_price ap, o.agreed_reason ar, o.agreed_note an, o.tons t, f.from_place fp, f.to_place tp, f.tons ft FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE ifnull(o.agreed_price,0) > 0 AND " + require('./opsfilter').active('o') + "").all();   // CANCELLED-TRIP-NOT-FILTERED: سعر متفق عليه لنقلة ملغاة مش بند في التقرير
     const out = [];
     for (const r of rows0) {
       if (from && String(r.d || '') < from) continue; if (to && String(r.d || '') > to) continue;

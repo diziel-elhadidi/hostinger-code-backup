@@ -94,14 +94,13 @@ const PORTAL_FIELDS_CREATE = new Set([
   'weigh_tol',
   'pickup_from', 'pickup_to', 'client_ref', 'deliver_by', 'notify_name', 'notify_phone', 'installment_count', 'pay_method', 'parcels', 'return_leg',
   'receiver_name', 'receiver_phone', 'receiver_note', 'weight_kg', 'pieces', 'pallets', 'cargo_type_other', 'cargo_codes', 'weight_kg', 'pieces',
-  'pallets', 'price_basis', 'unit', 'unit_price', 'special_terms', 'excl_items', 'cargo_l', 'cargo_w', 'cargo_h', 'cargo_overhang', 'from_place',
-  'to_place', 'cargo', 'trip_type', 'truck_type', 'pay_method', 'tons', 'trucks_needed', 'has_custody', 'custody_hint', 'need_waybill', 'notes',
+  'pallets', 'price_basis', 'unit', 'special_terms', 'excl_items', 'cargo_l', 'cargo_w', 'cargo_h', 'cargo_overhang', 'from_place',
+  'to_place', 'cargo', 'trip_type', 'truck_type', 'pay_method', 'tons', 'trucks_needed', 'has_custody', 'need_waybill', 'notes',
   'pickup_mode', 'pickup_at', 'max_load', 'calc', 'country', 'customs_port', 'customs_bearer', 'from_lat', 'from_lng', 'to_lat', 'to_lng',
-  'from_desc', 'to_desc', 'distance_kind', 'truck_desc', 'temp_req', 'trailer_len', 'ins_type', 'cargo_value', 'pay_terms',
-  'advance_pct', 'credit_days', 'custody_amount', 'settle_amount', 'pay_notes', 'pay_due_date', 'credit_kind', 'cargo_codes', 'cargo_safety',
+  'from_desc', 'to_desc', 'distance_kind', 'truck_desc', 'temp_req', 'trailer_len', 'ins_type', 'cargo_value', 'pay_notes', 'pay_due_date', 'credit_kind', 'cargo_codes', 'cargo_safety',
   'trip_days', 'det_on', 'det_bearer', 'permit_req', 'permit_type', 'permit_no', 'permit_exp',
   'safety_tools', 'pricing_state', 'counter_price', 'price_hint', 'expense_bearer', 'qty_plan', 'unload_papers', 'unload_papers_addr',
-  'unload_papers_cost', 'stops', 'container_no', 'container_type', 'container_weight', 'hazardous'
+  'stops', 'container_no', 'container_type', 'container_weight', 'hazardous'
 ]);
 const PORTAL_FIELDS_EDIT = new Set([
   'weigh_tol',
@@ -1829,7 +1828,7 @@ async function route(ctx) {
       if (p[1] === 'requests' && p[2] === 'draft' && !p[3] && REQ_ACCT(x)) {   // 2026-12-06 (تليجرام 67459358): مسودة برقم من أول الفلو   // WP-01: الوكيل بيطلب كعميل
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
         if (waiting('offers', r => r.client === party.code && r.status === STG.OFFER_DRAFT) >= 5) throw bad('عندك مسودات كتير مفتوحة. كمّل واحدة منها الأول.');
-        const dr = ctx.prepare('offers', { client: party.code, status: 'مسودة', from_place: '', to_place: '', source: 'تطبيق' }, { role: 'sales', username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null });
+        const dr = ctx.prepare('offers', { client: party.code, status: 'مسودة', from_place: '', to_place: '', source: 'تطبيق' }, { role: u.role, username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null, allowFields: ['client', 'status', 'from_place', 'to_place', 'source'] });
         const dcode = D.tx(() => D.insert('offers', dr.out, u.username));
         OT.stampRequester(dcode, x, party.code, u);   // UJ-ORDER-20: مصدر الطلب على العرض
         return send(res, 200, { code: dcode, status: 'مسودة' }), true;
@@ -1928,6 +1927,15 @@ async function route(ctx) {
         if (b.permit_req === 'مطلوب' && !(String(b.permit_type || '').trim() && String(b.permit_no || '').trim() && String(b.permit_exp || '').trim())) throw bad('التصريح مطلوب: اكتب نوع التصريح ورقمه وتاريخ صلاحيته.');
         if (b.trip_days != null && String(b.trip_days).trim() !== '') { const td = +b.trip_days; if (!(td > 0) || td > 365) throw bad('مدة الرحلة (أيام): رقم بين 1 و365.'); b.trip_days = td; } else delete b.trip_days;
         // 2026-12-06 (تليجرام 67707384): رد العميل على السعر الاسترشادي
+        if (b.pricing_state && !['accepted', 'counter', 'needs_quotes'].includes(String(b.pricing_state))) delete b.pricing_state;
+        // PORTAL-PRICE-FIELDS-WRITABLE (قرار محمد 2026-12-25): السعر المقترح من العميل بيتسجل
+        // طلب للمراجعة في ملاحظات الطلب — ومش بيتحفظ كسعر على النقلة (isPriced كانت بتعدّه سعرًا).
+        if (b.pricing_state === 'counter') {
+          const cp = +b.counter_price; if (!(cp > 0)) throw bad('السعر المقترح: اكتب رقم أكبر من صفر.');
+          b.notes = [String(b.notes || '').trim(), 'سعر مقترح من العميل: ' + cp + ' ج.م — للمراجعة (مش سعر على النقلة)'].filter(Boolean).join(' · ').slice(0, 900);
+          delete b.pricing_state;
+        }
+        delete b.counter_price;
         if (b.price_hint != null && String(b.price_hint).trim() !== '' && +b.price_hint > 0) b.price_hint = +b.price_hint; else delete b.price_hint;
         // UI-124 (قرار main ٢٥ ديسمبر): مفيش pricing_state=accepted من غير سعر — التطبيق كان بيبعتها لما جلب السعر يفشل،
         // والسيرفر كان بيخزنها كأنها موافقة على سعر محدش شافه. السيرفر بيرفض بخطأ واضح (النص في التطبيق بيتسجل في «مستني بيلد»).
@@ -1976,8 +1984,7 @@ async function route(ctx) {
             try { D.audit(u.username, b.hazardous === 'نعم' ? 'request_hazardous_declared' : 'request_hazardous_no', 'offers', null, { ip: clientIp(req, 60), cargo: b.cargo || null, cargo_codes: b.cargo_codes || null }); } catch (e) {} } }
         // UJ-HAZ-02 (قرار محمد 2026-12-22): تفويض الحمولة (permit_cargo_auth) بيتحط من موظف بعد ما يشوف
         // التصريح الكتابي — مش من العميل. فمش مقبول في جسم طلب البوابة (لا إنشاء ولا تعديل).
-        const { out } = ctx.prepare('offers', Object.assign(pick([...PORTAL_FIELDS_CREATE]), { client: party.code, status: 'جديد', project: (() => { const pj = String(b.project || '').trim(); if (!pj) return null; return D.db.prepare("SELECT code FROM projects WHERE code=? AND UPPER(COALESCE(client,''))=UPPER(?)").get(pj, party.code) ? pj : null; })(), open_contract: (() => { const oc = String(b.open_contract || '').trim().toUpperCase(); if (!oc) return null; let ok = null; try { ok = D.db.prepare("SELECT code FROM open_contracts WHERE UPPER(code)=? AND UPPER(client)=? AND status='active'").get(oc, party.code); } catch (e) { ok = null; } if (!ok) throw bad('العقد المفتوح «' + oc + '» مش موجود أو مش ساري على حسابك'); return oc; })() }), { role: 'sales', username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null });
-        // أمر-١٢١٩ (قرار محمد ١٩ ديسمبر ٢٠٢٦): نسبة السماح بتتسأل وقت إنشاء الطلب وبتتثبت عليه من ساعتها.
+        const { out } = ctx.prepare('offers', Object.assign(pick([...PORTAL_FIELDS_CREATE]), { client: party.code, status: 'جديد', project: (() => { const pj = String(b.project || '').trim(); if (!pj) return null; return D.db.prepare("SELECT code FROM projects WHERE code=? AND UPPER(COALESCE(client,''))=UPPER(?)").get(pj, party.code) ? pj : null; })(), open_contract: (() => { const oc = String(b.open_contract || '').trim().toUpperCase(); if (!oc) return null; let ok = null; try { ok = D.db.prepare("SELECT code FROM open_contracts WHERE UPPER(code)=? AND UPPER(client)=? AND status='active'").get(oc, party.code); } catch (e) { ok = null; } if (!ok) throw bad('العقد المفتوح «' + oc + '» مش موجود أو مش ساري على حسابك'); return oc; })() }), { role: u.role, username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null, allowFields: [...PORTAL_FIELDS_CREATE, 'client', 'status', 'project', 'open_contract'] });
         { try { const _wc = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name)); if (!_wc.has('weigh_tol_at_create')) D.db.exec('ALTER TABLE offers ADD COLUMN weigh_tol_at_create TEXT'); } catch (e) { require('./procsafe').note('portal_ddl_swallow_guard', e); }
           try { D.db.prepare('UPDATE offers SET weigh_tol_at_create=? WHERE code=?').run(D.now(), out.code); } catch (e) { require('./procsafe').note('portal_ddl_swallow_guard', e); } }
         // UJ-HAZ-01: prepare بياخد أعمدة offers المعروفة وقت التحميل، فالعمود الجديد بيتكتب مباشرة بعد الإنشاء
@@ -2103,8 +2110,8 @@ async function route(ctx) {
         if (patch.pay_terms != null) { const _m = { 'فوري': 'immediate', 'بعد التفريغ': 'on_delivery', 'آجل بعدد أيام': 'credit', immediate: 'immediate', advance: 'advance', on_delivery: 'on_delivery', credit: 'credit' }; const _p = _m[String(patch.pay_terms).trim()]; if (_p) patch.pay_terms = _p; else delete patch.pay_terms; }
         if (patch.pay_method != null) { const _LS = D.getSettings().lists || {}; const _pms = Array.isArray(_LS.pay_methods) && _LS.pay_methods.length ? _LS.pay_methods : ['كاش', 'تحويل بنكي', 'إنستاباي', 'محفظة إيزي كاش', 'شيك']; if (!_pms.includes(String(patch.pay_method).trim()) && !payMethodOk(String(patch.pay_method).trim())) throw bad('وسيلة السداد غير معروفة — اختار من: ' + _pms.join(' · ')); patch.pay_method = String(patch.pay_method).trim(); }
         delete patch.credit_kind; delete patch.credit_days; delete patch.installment_count;   // بند 413: شروط الآجل من سجل العميل بس
-        const actor = { role: 'sales', username: u.username, name: u.name };
-        const { out } = ctx.prepare('offers', patch, actor, cur, { source: 'تطبيق' });
+        const actor = { role: u.role, username: u.username, name: u.name };   // PORTAL-FAKE-SALES-ROLE: رول المستخدم الحقيقي
+        const { out } = ctx.prepare('offers', patch, actor, cur, { source: 'تطبيق', allowFields: Object.keys(patch) });
         {   // 2026-12-15: نفس حد الحمولة على التعديل
           const _tt = patch.truck_type != null ? patch.truck_type : cur.truck_type;
           const _tons = patch.tons != null ? patch.tons : cur.tons;

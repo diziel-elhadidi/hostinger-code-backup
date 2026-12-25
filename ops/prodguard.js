@@ -15,6 +15,8 @@ const audit = n('SELECT COUNT(*) c FROM audit');
 const users = n('SELECT COUNT(*) c FROM users');
 const settings = n('SELECT COUNT(*) c FROM settings');
 const tr = n('SELECT COUNT(*) c FROM trucks WHERE CAST(COALESCE(is_test,0) AS REAL)=0');
+// CANCELLED-TRIP-NOT-FILTERED: مقصود إنه مش مفلتر — ده عدّاد وجود بيانات لبرود،
+// لو استبعدنا الملغاة ممكن الحارس يفتكر القاعدة فاضية. متفلترهوش.
 const op = n('SELECT COUNT(*) c FROM operations WHERE CAST(COALESCE(is_test,0) AS REAL)=0');
 const us = n('SELECT COUNT(*) c FROM users WHERE CAST(COALESCE(is_test,0) AS REAL)=0');
 d.close();
