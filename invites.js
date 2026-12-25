@@ -10,6 +10,9 @@ function ensure() {
   D.db.exec("CREATE TABLE IF NOT EXISTS invite_links (code TEXT PRIMARY KEY, campaign_id INTEGER, kind TEXT, created_at TEXT, signup_id INTEGER, user_id INTEGER, phone TEXT, signup_at TEXT)");
   D.db.exec("CREATE TABLE IF NOT EXISTS invite_sends (id INTEGER PRIMARY KEY AUTOINCREMENT, link_code TEXT, campaign_id INTEGER, day TEXT, marked_by TEXT, marked_at TEXT)");
   if (!D.db.prepare('PRAGMA table_info(invite_links)').all().some((c) => c.name === 'recipient')) D.db.exec('ALTER TABLE invite_links ADD COLUMN recipient TEXT');   // 2026-12-08: الرقم الذي سيُرسل إليه الرابط (اختياري)
+  // UJ-VR-02 (٢٥ ديسمبر ٢٠٢٦): صلاحية زمنية للكود — الكود اللي عدّت مدة صلاحيته مايتقبلش في /join ولا في التسجيل.
+  // الأكواد القديمة (قبل الهجرة) expires_at بتاعها فاضي = من غير صلاحية، فمفيش كود شغال بيتقفل بالغلط.
+  if (!D.db.prepare('PRAGMA table_info(invite_links)').all().some((c) => c.name === 'expires_at')) D.db.exec('ALTER TABLE invite_links ADD COLUMN expires_at TEXT');
 }
 
 const ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -43,16 +46,24 @@ function todayOf(cid) {
 
 function createdAllToday() { ensure(); return D.db.prepare("SELECT COUNT(*) c FROM invite_links WHERE substr(created_at,1,10)=?").get(day()).c || 0; }
 
-function create(name, kind, count, by) {
+const DEFAULT_DAYS = 30;   // UJ-VR-02: الصلاحية الافتراضية للكود ٣٠ يوم
+const expiryOf = (days) => new Date(Date.now() + Math.max(1, Math.trunc(+days || DEFAULT_DAYS)) * 86400000).toISOString();
+function isExpired(row) {
+  if (!row || !row.expires_at) return false;   // فاضي = من غير صلاحية (أكواد قديمة)
+  const t = Date.parse(String(row.expires_at).replace(' ', 'T'));
+  return Number.isFinite(t) ? t <= Date.now() : false;
+}
+function create(name, kind, count, by, days) {
   ensure();
   const c = cap(), madeToday = createdAllToday();
   if (madeToday >= c) throw Object.assign(new Error('وصلت لحد اللينكات النهاردة (' + c + '). جرّب بكرة.'), { http: 400 });
   if (count > c - madeToday) count = Math.max(0, c - madeToday);
   if (!count) throw Object.assign(new Error('لا مساحة لروابط جديدة اليوم — الحد ' + c + ' في اليوم.'), { http: 400 });
   const id = Number(D.db.prepare('INSERT INTO invite_campaigns(name,kind,count,created_by,created_at) VALUES(?,?,?,?,?)').run(name, kind, count, by, D.now()).lastInsertRowid);
-  const ins = D.db.prepare('INSERT OR IGNORE INTO invite_links(code,campaign_id,kind,created_at) VALUES(?,?,?,?)');
+  const ins = D.db.prepare('INSERT OR IGNORE INTO invite_links(code,campaign_id,kind,created_at,expires_at) VALUES(?,?,?,?,?)');
+  const exp = expiryOf(days);
   let made = 0, tries = 0;
-  while (made < count && tries < count * 40) { tries++; if (ins.run(newCode(), id, kind, D.now()).changes) made++; }
+  while (made < count && tries < count * 40) { tries++; if (ins.run(newCode(), id, kind, D.now(), exp).changes) made++; }
   return campaign(id);
 }
 
@@ -66,7 +77,7 @@ function campaign(id) {
   return {
     id: c.id, name: c.name, kind: c.kind, kind_ar: KINDS_AR[c.kind] || c.kind, count: c.count, created_at: c.created_at, created_by: c.created_by,
     today: todayOf(c.id),
-    links: links.map((l) => ({ code: l.code, url: '/join?c=' + l.code, signup_at: l.signup_at || null, phone: l.phone || '', name: l.signup_name || '', status: l.signup_status || '', sent_today: l.sent_today || 0, recipient: l.recipient || '' })),
+    links: links.map((l) => ({ code: l.code, url: '/join?c=' + l.code, signup_at: l.signup_at || null, phone: l.phone || '', name: l.signup_name || '', status: l.signup_status || '', sent_today: l.sent_today || 0, recipient: l.recipient || '', expires_at: l.expires_at || null, expired: isExpired(l) })),
     stats: { links: links.length, signups, completed, pct: links.length ? Math.round(signups / links.length * 100) : 0 },
   };
 }
@@ -80,7 +91,9 @@ function list() {
   });
 }
 
-const byCode = (code) => { ensure(); return D.db.prepare('SELECT * FROM invite_links WHERE code=?').get(String(code || '').trim().toLowerCase()); };
+const byCodeRaw = (code) => { ensure(); return D.db.prepare('SELECT * FROM invite_links WHERE code=?').get(String(code || '').trim().toLowerCase()); };
+// UJ-VR-02: byCode بترفض الكود المنتهي (بترجّع null) — وbyCodeRaw بتقرا الصف لأي رسالة أو تدقيق.
+const byCode = (code) => { const r = byCodeRaw(code); return isExpired(r) ? null : r; };
 
 function markSignup(code, { sid, uid, phone }) {
   ensure();
@@ -100,4 +113,4 @@ function markSent(code, by, on) {
   return todayOf(L.campaign_id);
 }
 
-module.exports = { ensure, create, campaign, list, byCode, markSignup, markSent, setRecipient, byNumber, cap, setCap, todayOf, KINDS_AR, PENDING, DEFAULT_CAP };
+module.exports = { ensure, create, campaign, list, byCode, byCodeRaw, isExpired, expiryOf, markSignup, markSent, setRecipient, byNumber, cap, setCap, todayOf, KINDS_AR, PENDING, DEFAULT_CAP, DEFAULT_DAYS };

@@ -6761,6 +6761,8 @@ async function pageInvites(main) {
   const kind = h('select', { style: 'flex:1;min-width:150px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-family:inherit' },
     h('option', { value: 'driver' }, 'سائق'), h('option', { value: 'client' }, 'عميل'), h('option', { value: 'supplier' }, 'مورد / صاحب عربية'), h('option', { value: 'agent' }, 'وكيل'));
   const count = h('input', { type: 'number', value: '20', min: '1', max: '500', style: 'flex:1;min-width:110px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-family:inherit' });
+  // UJ-VR-02: صلاحية الكود بالأيام — افتراضي ٣٠ يوم، والكود المنتهي مايتقبلش في صفحة التسجيل
+  const days = h('input', { type: 'number', value: '30', min: '1', max: '365', title: 'صلاحية الكود بالأيام', style: 'flex:1;min-width:110px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-family:inherit' });
   const msg = h('div', { class: 'muted', style: 'margin-top:8px' }, '');
   const btn = h('button', { class: 'btn', style: 'margin-top:10px' }, 'إنشاء الحملة');
   const listBox = h('div', { style: 'margin-top:12px' });
@@ -6844,7 +6846,7 @@ async function pageInvites(main) {
   btn.addEventListener('click', async () => {
     msg.textContent = 'جارٍ الإنشاء…';
     try {
-      const r = await fetch('/api/invite-campaigns', { method: 'POST', headers: { 'X-Requested-With': 'app', 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ name: name.value.trim(), kind: kind.value, count: +count.value }) });
+      const r = await fetch('/api/invite-campaigns', { method: 'POST', headers: { 'X-Requested-With': 'app', 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ name: name.value.trim(), kind: kind.value, count: +count.value, days: +days.value || 30 }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { msg.textContent = errMsgOf(j) || ('فشل: ' + r.status); return; }
       msg.textContent = 'أُنشئت الحملة ✓';
@@ -6852,7 +6854,7 @@ async function pageInvites(main) {
     } catch (e) { msg.textContent = 'فشل الاتصال بالسيرفر'; }
   });
   box.append(h('div', { class: 'card' }, h('div', { style: 'font-weight:800' }, 'حملة جديدة'), name,
-    h('div', { style: 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap' }, kind, count), btn, msg));
+    h('div', { style: 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap' }, kind, count, days), btn, msg));
   box.append(listBox);
   await draw();
 }
