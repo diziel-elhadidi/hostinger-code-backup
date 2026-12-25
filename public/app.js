@@ -12514,9 +12514,19 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('button', { type: 'button', class: 'dz-s2b', 'data-v': 'حجز الآن', onclick: (e) => { e.preventDefault(); mode.value = 'حجز الآن'; mode.onchange(); } }, 'حجز الآن'),
     h('button', { type: 'button', class: 'dz-s2b', 'data-v': 'حجز مسبق', onclick: (e) => { e.preventDefault(); mode.value = 'حجز مسبق'; mode.onchange(); } }, 'حجز مسبق'));   // 2026-12-07 (محمد): اختيار صغير من اتنين
   mode.style.display = 'none';
+  try { mode.onchange(); } catch (e) { }   // UI-169: aria-pressed وعلامة ✓ من أول عرض
   mode.onchange = () => {
     whenBox.style.display = mode.value === 'حجز مسبق' ? '' : 'none';
-    for (const b2 of modeSeg.querySelectorAll('.dz-s2b')) b2.classList.toggle('on', b2.dataset.v === mode.value);
+    for (const b2 of modeSeg.querySelectorAll('.dz-s2b')) {
+      // UI-169 (قرار محمد ٢٥ ديسمبر): الاختيار مايبقاش بالألوان بس — aria-pressed وعلامة ✓ ظاهرة
+      const on = b2.dataset.v === mode.value;
+      b2.classList.toggle('on', on);
+      b2.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b2.setAttribute('role', 'button');
+      let mk = b2.querySelector('.dz-pick-mark');
+      if (on && !mk) { mk = h('span', { class: 'dz-pick-mark', 'aria-hidden': 'true', style: 'margin-inline-start:6px;font-weight:800' }, '✓'); b2.append(mk); }
+      else if (!on && mk) mk.remove();
+    }
   };
   const tons = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal' });
   const trucks = h('input', { type: 'number', min: 1, step: 1, inputmode: 'numeric', placeholder: '—' });
