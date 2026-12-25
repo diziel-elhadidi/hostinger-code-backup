@@ -94,7 +94,7 @@ async function route(ctx) {
     }
     if (isBelow) deny('offers_accept_below_cost_override', 'override', { price: g.price, cost: g.cost, src: g.src, reason: whyBelow });
     //     2026-12-10 (البند ٣): حد الائتمان — الطلب الذي سيتجاوز الحد يحتاج موافقة مكتوبة وتُسجَّل
-    let cg = null; try { const _CG = require('./credit-gate'); cg = _CG.check(row.client, _CG.orderValue(row)); } catch (e) {}   // ٢٥ ديسمبر: البوابة كانت بتتنادى بكود العرض مش بكود العميل — فماكانتش بتلاقي حد
+    let cg = null; try { const _CG = require('./credit-gate'); const _of = D.db.prepare('SELECT * FROM offers WHERE code=?').get(code); cg = _CG.check(_of && _of.client, _CG.orderValue(_of || {})); } catch (e) { if (process.env.DZ_DEBUG_CG) console.error('cg', e && e.message); }   // ٢٥ ديسمبر: البوابة كانت بتتنادى بكود العرض مش بكود العميل — فماكانتش بتلاقي حد
     const isOver = !!(cg && cg.ok && cg.over);
     if (isOver && whyBelow.length < 5) {
       deny('offers_accept_credit_over', 'credit_over', { limit: cg.limit, open: cg.open, order: cg.order, after: cg.after, ratio: cg.ratio });
