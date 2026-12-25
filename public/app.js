@@ -6586,7 +6586,7 @@ async function pageInvites(main) {
     h('option', { value: 'driver' }, 'سائق'), h('option', { value: 'client' }, 'عميل'), h('option', { value: 'supplier' }, 'مورد / صاحب عربية'), h('option', { value: 'agent' }, 'وكيل'));
   const count = h('input', { type: 'number', value: '20', min: '1', max: '500', style: 'flex:1;min-width:110px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-family:inherit' });
   const msg = h('div', { class: 'muted', style: 'margin-top:8px' }, '');
-  const btn = h('button', { style: 'margin-top:10px;padding:11px 18px;border:0;border-radius:10px;background:#0e7490;color:#fff;font-weight:800;cursor:pointer' }, 'إنشاء الحملة');
+  const btn = h('button', { class: 'btn', style: 'margin-top:10px' }, 'إنشاء الحملة');
   const listBox = h('div', { style: 'margin-top:12px' });
   const copy = async (txt, ev) => {
     try { await navigator.clipboard.writeText(txt); } catch (e) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
@@ -6594,7 +6594,11 @@ async function pageInvites(main) {
   };
   const draw = async () => {
     listBox.replaceChildren(h('div', { class: 'muted' }, 'جاري التحميل…'));
-    let d = {}; try { d = await (await fetch('/api/invite-campaigns', { headers: { 'X-Requested-With': 'app' }, credentials: 'same-origin' })).json(); } catch (e) { d = {}; }
+    // UI-100: فشل التحميل (٤٠٣ أو شبكة) مش «لا توجد حملات» — رسالة خطأ + «حاول تاني» بدل الشاشة الفاضية الكدّابة
+    let d = null, why = '';
+    try { const r = await fetch('/api/invite-campaigns', { headers: { 'X-Requested-With': 'app' }, credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) why = errMsgOf(j) || ('فشل تحميل الحملات: ' + r.status); else d = j; }
+    catch (e) { why = 'فشل الاتصال بالسيرفر'; }
+    if (why || !d) { listBox.replaceChildren(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr(why || 'تعذر تحميل الحملات')), h('button', { class: 'btn sm', type: 'button', onclick: () => draw() }, tr('حاول تاني')))); return; }
     const cs = d.campaigns || [];
     if (!cs.length) { listBox.replaceChildren(h('div', { class: 'muted' }, 'لا توجد حملات بعد — أنشئ أول حملة من أعلى.')); return; }
     listBox.replaceChildren(...cs.map((c) => {
@@ -6608,28 +6612,39 @@ async function pageInvites(main) {
       det.addEventListener('toggle', async () => {
         if (!det.open || body.childElementCount) return;
         body.append(h('div', { class: 'muted' }, 'جاري التحميل…'));
-        let full = {}; try { full = await (await fetch('/api/invite-campaigns/' + c.id, { headers: { 'X-Requested-With': 'app' }, credentials: 'same-origin' })).json(); } catch (e) { full = {}; }
+        // UI-100: تقرير الحملة — فشل التحميل بيقول فشل، مش تقرير فاضي
+        let full = null, why = '';
+        try { const r = await fetch('/api/invite-campaigns/' + c.id, { headers: { 'X-Requested-With': 'app' }, credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) why = errMsgOf(j) || ('فشل تحميل التقرير: ' + r.status); else full = j; }
+        catch (e) { why = 'فشل الاتصال بالسيرفر'; }
+        if (why || !full) { body.replaceChildren(h('p', { class: 'err' }, tr(why || 'تعذر تحميل تقرير الحملة')), h('button', { class: 'btn sm', type: 'button', onclick: () => { body.replaceChildren(); det.open = false; det.open = true; } }, tr('حاول تاني'))); return; }
         const st = full.stats || {};
         const rows = (full.links || []).map((l) => {
           const row = h('div', { style: 'display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(0,0,0,.06)' },
             h('code', { style: 'flex:1;font-size:.8em;direction:ltr;text-align:left;word-break:break-all' }, location.origin + '/join?c=' + l.code),
-            h('button', { style: 'padding:7px 10px;border:0;border-radius:8px;background:#0e7490;color:#fff;font-weight:700;cursor:pointer;white-space:nowrap' }, 'انسخ الرابط'));
+            h('button', { class: 'btn sm', style: 'white-space:nowrap' }, 'انسخ الرابط'));
           row.querySelector('button').addEventListener('click', (ev) => copy(location.origin + '/join?c=' + l.code, ev));
-          const sb = h('button', { style: 'padding:7px 10px;border:0;border-radius:8px;background:' + (l.sent_today ? '#1a7f37' : '#475569') + ';color:#fff;font-weight:700;cursor:pointer;white-space:nowrap' }, l.sent_today ? 'متبعوت ✓' : 'علّم كمبعوت');
+          const rowErr = h('span', { class: 'err', style: 'font-size:.85em' });   // UI-100: الخطأ في الصف نفسه، مش نافذة تنبيه المتصفح
+          const sb = h('button', { class: 'btn sm', style: 'white-space:nowrap' }, l.sent_today ? 'متبعوت ✓' : 'علّم كمبعوت');
           sb.addEventListener('click', async () => {
+            rowErr.textContent = '';
             try {
               const r = await fetch('/api/invite-links/' + l.code + '/sent', { method: 'POST', headers: { 'X-Requested-With': 'app', 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ sent: !l.sent_today }) });
               const j = await r.json().catch(() => ({}));
-              if (!r.ok) { alert(errMsgOf(j) || 'فشل'); return; }
+              if (!r.ok) { rowErr.textContent = errMsgOf(j) || ('فشل: ' + r.status); return; }
               det.open = false; body.replaceChildren(); det.open = true;
-            } catch (e) { alert('فشل الاتصال'); }
+            } catch (e) { rowErr.textContent = 'فشل الاتصال بالسيرفر'; }
           });
           const rcp = h('input', { value: l.recipient || '', placeholder: 'الرقم الذي سيُرسل إليه', inputmode: 'tel', dir: 'ltr', style: 'width:110px;padding:6px 8px;border:1px solid var(--id-line);border-radius:8px;font-family:inherit;font-size:12px;background:var(--id-card);color:var(--id-text)' });
           rcp.addEventListener('change', async () => {
-            try { await fetch('/api/invite-links/' + l.code + '/recipient', { method: 'POST', headers: { 'X-Requested-With': 'app', 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ number: rcp.value.trim() }) }); }
-            catch (e) {}
+            // UI-100: تغيير الرقم ما يبلعش الخطأ بصمت — فشل الحفظ بيبان في الصف
+            rowErr.textContent = '';
+            try {
+              const r = await fetch('/api/invite-links/' + l.code + '/recipient', { method: 'POST', headers: { 'X-Requested-With': 'app', 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ number: rcp.value.trim() }) });
+              const j = await r.json().catch(() => ({}));
+              if (!r.ok) rowErr.textContent = errMsgOf(j) || ('فشل حفظ الرقم: ' + r.status);
+            } catch (e) { rowErr.textContent = 'فشل الاتصال بالسيرفر'; }
           });
-          row.append(rcp, sb);
+          row.append(rcp, sb, rowErr);
           if (l.signup_at) row.append(h('span', { class: 'pill' }, l.name || l.phone || 'مستخدم'));
           return row;
         });
