@@ -18,8 +18,8 @@ const ev = CG.evaluate(s.client, 5000, { payTerms: 'آجل ٣٠ يوم' });
 t.ok(!!ev && ev.over === false && ev.warn === false && !ev.msg, 'حد ائتمان صفر + بيع بالأجل = مفيش تجاوز ولا تحذير (قرار ٢٥ ديسمبر)', JSON.stringify(ev && { over: ev.over, warn: ev.warn, limit: ev.limit, after: ev.after }));
 const cash = CG.evaluate(s.client, 5000, { payTerms: 'عند التسليم' });
 t.ok(!!cash && cash.over === false, 'الدفع عند التسليم مش بيع بالأجل — مش بيتقفل', JSON.stringify(cash && { over: cash.over }));
-// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): الوضع الافتراضي بقى warn — block مش مفعّل لحد قرار credit-impact.js.
-t.ok(CG.mode() === 'warn', 'وضع البوابة الافتراضي = تحذير (warn) — block مش مفعّل', CG.mode());
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٢ م): الوضع الافتراضي بقى block — «منع فوق الحد».
+t.ok(CG.mode() === 'block', 'وضع البوابة الافتراضي = منع (block) — قرار محمد ٥:١٢ م', CG.mode());
 const chk = CG.check();
 t.ok(!!chk && chk.ok === true, 'البوابة بترجّع «مسموح» (الحالة الحالية)', JSON.stringify(chk));
 const audited = (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action LIKE '%credit%'").get().c; } catch (e) { return 0; } })();
