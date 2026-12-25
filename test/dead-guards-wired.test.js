@@ -1,7 +1,9 @@
 'use strict';
 // DEAD-GUARDS-NEVER-WIRED — توصيل الحراس المبنيين.
+// ملاحظة ٢٥ ديسمبر: warngate افتراضي warn بقصد (مش off). الهدف النهائي block —
+// بند PAYMENT-GATES-13-OF-15-WARN لسه مفتوح. warn مش الوضع النهائي.
 // الستة اللي كانوا في ops/dead-guards-baseline.json مش زي بعض:
-//   ownergate.checkTruck · ownerlock.guardChange  → اتوصلوا (warngate افتراضي off ⇒ محايد)
+//   ownergate.checkTruck · ownerlock.guardChange  → اتوصلوا (warngate افتراضي warn من ٢٥ ديسمبر — الهدف block)
 //   closedocs.assertClose                        → على فرع لوحده، محتاج قياس على تيست قبل الدمج
 //   docscore.assertGate                          → اتقفل «التشخيص قديم»: الحارس الفعلي docGate متوصّل في server.js:1339
 //   dqtrig.assertClean                           → ممنوع يتوصل: متضارب مع UJ-DB-TRIG-01 (٤ triggers معطوبين على برود)
@@ -20,8 +22,8 @@ ok(/require\('\.\/ownergate'\)\.checkTruck\(String\(out\.truck\)\)/.test(SRV), '
 
 // ٢) محايدين: البوابة افتراضيها off، فمفيش منع جديد من غير مفتاح
 const WG = require('../warngate');
-ok(WG.mode('ownerlock') === 'off', 'DEAD-GUARDS-NEVER-WIRED: ownerlock_gate_mode افتراضي off (محايد)', WG.mode('ownerlock'));
-ok(WG.mode('ownergate') === 'off', 'DEAD-GUARDS-NEVER-WIRED: ownergate_gate_mode افتراضي off (محايد)', WG.mode('ownergate'));
+ok(WG.mode('ownerlock') === 'warn', 'DEAD-GUARDS-NEVER-WIRED: ownerlock_gate_mode افتراضي warn (تحذير — الهدف block)', WG.mode('ownerlock'));
+ok(WG.mode('ownergate') === 'warn', 'DEAD-GUARDS-NEVER-WIRED: ownergate_gate_mode افتراضي warn (تحذير — الهدف block)', WG.mode('ownergate'));
 ok(WG.gate('ownerlock', true, 'OP-X', {}).ok === true, 'DEAD-GUARDS-NEVER-WIRED: في وضع off الحارس مش بيمنع');
 ok(WG.gate('ownergate', true, 'TRK-X', {}).ok === true, 'DEAD-GUARDS-NEVER-WIRED: في وضع off فحص المالك مش بيمنع');
 
