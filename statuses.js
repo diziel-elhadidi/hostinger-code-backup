@@ -18,10 +18,15 @@ const F = M.FIXED || {};
 const ST = {
   // has_custody · void — عمود «نعم/لا»
   YES: from(F.yes_no, 'نعم', 'YES'),
-  // اعتماد السجل (review / approval)
-  APPROVED: from(['معتمد', 'بانتظار الاعتماد', 'مرفوض'], 'معتمد', 'APPROVED'),
-  PENDING_APPROVAL: from(['معتمد', 'بانتظار الاعتماد', 'مرفوض'], 'بانتظار الاعتماد', 'PENDING_APPROVAL'),
-  REJECTED: from(['معتمد', 'بانتظار الاعتماد', 'مرفوض'], 'مرفوض', 'REJECTED'),
+  // اعتماد السجل (review / approval) — من meta.FIXED.approval_status
+  APPROVED: from(F.approval_status, 'معتمد', 'APPROVED'),
+  REJECTED: from(F.approval_status, 'مرفوض', 'REJECTED'),
+  // حالات الطلب — من meta.FIXED.offer_status
+  OFFER_DRAFT: from(F.offer_status, 'مسودة', 'OFFER_DRAFT'),
+  OFFER_REJECTED: from(F.offer_status, 'مرفوض', 'OFFER_REJECTED'),
+  OFFER_CANCELED: from(F.offer_status, 'ملغي', 'OFFER_CANCELED'),
+  // حالة الطرف/السواق — من meta.FIXED.party_status
+  INACTIVE: from(F.party_status, 'غير نشط', 'INACTIVE'),
   // حالات النقلة — كلها من meta.FIXED.op_status
   OP_IN_PROGRESS: from(F.op_status, 'جاري التنفيذ', 'OP_IN_PROGRESS'),
   OP_LOADED: from(F.op_status, 'تم التحميل', 'OP_LOADED'),

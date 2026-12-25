@@ -36,10 +36,19 @@ for (const [f, raws, used] of [
   ok((src.match(/STG\.OP_CANCELED/g) || []).length >= 7, 'GATES-KEYED-ON-FREE-TEXT: portal.js بيستخدم STG.OP_CANCELED في المجموعة', (src.match(/STG\.OP_CANCELED/g) || []).length);
 }
 
+// ٢ج) portal.js — مجموعة الطلبات والاعتماد والحالة (٩ مواضع)
+{
+  const src = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
+  ok(!/r\.status\s*[!=]==\s*'مسودة'/.test(src) && !/draftRow\.status\s*[!=]==\s*'مسودة'/.test(src), 'GATES-KEYED-ON-FREE-TEXT: portal.js — مقارنات «مسودة» اتشالت');
+  ok(!/\.approval \|\| ''\) === 'معتمد'/.test(src), 'GATES-KEYED-ON-FREE-TEXT: portal.js — مقارنات approval === «معتمد» اتشالت');
+  ok(!/\.status === 'غير نشط'/.test(src), 'GATES-KEYED-ON-FREE-TEXT: portal.js — مقارنات «غير نشط» اتشالت');
+  ok((src.match(/STG\./g) || []).length >= 16, 'GATES-KEYED-ON-FREE-TEXT: portal.js بيستخدم ثوابت statuses في ١٦ موضع على الأقل', (src.match(/STG\./g) || []).length);
+}
+
 // ٣) الباقي مسجّل صريح (مش مسكوت عنه): portal.js لسه فيه بوابات نص حر
 {
   const src = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
-  const left = ["'معتمد'", "'مسودة'", "'مرفوض'", "'مستني توكيل'", "'غير نشط'"].filter((x) => src.includes(x));
+  const left = ["'موافق'", "'مرفوض'", "'مستني توكيل'"].filter((x) => src.includes(x));
   ok(left.length > 0, 'GATES-KEYED-ON-FREE-TEXT: portal.js لسه فيه بوابات نص حر — البند مفتوح، مش مقفول', left);
 }
 
