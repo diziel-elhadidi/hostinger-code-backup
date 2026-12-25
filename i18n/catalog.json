@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92602,
+   "ui": 92609,
    "enum": 1
   },
   "counts": {
-   "total": 18203,
+   "total": 18210,
    "error": 2082,
-   "ui": 15837,
+   "ui": 15844,
    "enum": 148
   }
  },
@@ -91207,6 +91207,41 @@
   "ui.92601": {
    "ar": "النقلة مقفولة ماليًا — سويتش الضريبة مايتغيّرش بعد القفل المالي. ارجع القفل بسبب موثّق الأول، وبعدها غيّره.",
    "en": "The trip is financially closed — the tax switch cannot change after the financial close. Reopen the lock with a documented reason first, then change it."
+  },
+  "ui.92602": {
+   "ar": "تقفل النافذة؟ اللي اتكتب فيها هيضيع.",
+   "en": "Close the window? What you typed will be lost.",
+   "src": "ui"
+  },
+  "ui.92603": {
+   "ar": "اعتماد التسعير؟ الاعتماد بيسجّل القرار على المناقصة.",
+   "en": "Approve the pricing? This records the decision on the tender.",
+   "src": "ui"
+  },
+  "ui.92604": {
+   "ar": "رفض التسعير؟ الرفض بيسجّل القرار على المناقصة.",
+   "en": "Reject the pricing? This records the decision on the tender.",
+   "src": "ui"
+  },
+  "ui.92605": {
+   "ar": "سبب الرفض (بيوصل لمقدم الطلب)",
+   "en": "Rejection reason (sent to the requester)",
+   "src": "ui"
+  },
+  "ui.92606": {
+   "ar": "اكتب سبب الرفض — ٣ أحرف على الأقل",
+   "en": "Write the rejection reason — at least 3 characters",
+   "src": "ui"
+  },
+  "ui.92607": {
+   "ar": "اترفض — السبب اتسجل",
+   "en": "Rejected — the reason was recorded",
+   "src": "ui"
+  },
+  "ui.92608": {
+   "ar": "ادخل برقم موبايلك أو اسم المستخدم",
+   "en": "Enter your mobile number or username",
+   "src": "ui"
   }
  }
 }
