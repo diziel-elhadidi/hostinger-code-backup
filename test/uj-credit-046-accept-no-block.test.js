@@ -43,6 +43,9 @@ const H = require('./_evharness').boot('cr046acc');
   H.ok(r1.status === 400, '١) قبول فوق الحد من غير سبب = ٤٠٠', r1.status + ' ' + msg1.slice(0, 200));
   H.ok(/حد ائتمان|لن يُقبل/.test(msg1), '١) الرسالة بتشرح إنه تعدّى الحد', msg1.slice(0, 160));
 
+  // 2026-12-25 (قرار محمد ٦:٤٥ م): «تم الاتفاق» محتاج اعتماد سعر — الفحص ده بيقيس حد الائتمان،
+  // فبنسجّل اعتماد السعر الأول عشان الفحص يفضل بيقيس اللي بيمسكه.
+  require('../priceapprove').approve('OF-NB', { username: 'qa-nb-acc', role: 'acc_mgr' }, 'اعتماد اختبار');
   const r2 = await H.call('POST', '/api/offers/OF-NB/accept', { cookie: ck, body: { action: 'accept', reason: 'موافقة مالية مكتوبة — اعتماد محمد' } });
   const msg2 = String((r2.json && r2.json.error) || r2.body || '');
   H.ok(r2.status === 200, '٢) قبول فوق الحد بسبب مكتوب = ٢٠٠', r2.status + ' ' + msg2.slice(0, 200));
