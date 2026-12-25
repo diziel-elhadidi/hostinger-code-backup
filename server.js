@@ -211,8 +211,9 @@ const send = (res, status, body, headers = {}) => {
 function readBody(req, limit = 2e6) {
   // 2026-12-25 (أمر محمد · 253497027): أي نداء بلا req كان بيرمي TypeError ويطلع 500.
   // الطلب الناقص عيب في النداء = 400، مش 500. الحارس هنا عشان يغطي كل الموديولات مرة واحدة.
-  if (!req || typeof req.on !== 'function') { const e = new Error('readBody: الطلب (req) ناقص — نداء داخلي غلط'); e.status = 400; e.code = 'READBODY_NO_REQ'; throw e; }
-  if (req._rb !== undefined) return req._rb; return (req._rb = new Promise((ok, no) => { let n = 0, over = false; const ch = [];
+  // ترتيب مهم: الكاش _rb الأول — كتير من التيستات بتمرر بديل بسيط { _rb: Promise } من غير req حقيقي.
+  if (req && req._rb !== undefined) return req._rb;
+  if (!req || typeof req.on !== 'function') { const e = new Error('readBody: الطلب (req) ناقص — نداء داخلي غلط'); e.status = 400; e.code = 'READBODY_NO_REQ'; throw e; } return (req._rb = new Promise((ok, no) => { let n = 0, over = false; const ch = [];
   req.on('data', c => { n += c.length; if (over) { if (n > limit * 2) req.destroy(); return; } if (n > limit) { over = true; ch.length = 0; { const _e = new HttpErr(413, require('./uploadlimits').message(limit)); _e.code = 'BODY_TOO_LARGE'; _e.en = 'The upload is larger than allowed (' + Math.round(limit / 1048576) + ' MB per request).'; no(_e); } } else ch.push(c); });   // UI-152: الرسالة بتقول الحد الحقيقي، وقطع الاتصال بقى عند ضعف الحد مش +8 ميجا — عشان الرد يوصل للمتصفح   // نكمل قراءة الطلب لكي يصل الرد إلى المتصفح بدل قطع الاتصال
   req.on('end', () => { if (over) return; try { ok(ch.length ? JSON.parse(Buffer.concat(ch).toString('utf8')) : {}); } catch { no(bad('JSON غير صالح')); } }); req.on('error', no); })); }   // UJ-PORTAL-35: الجسم بيتقرا مرة واحدة وبيتخزن على الطلب
 
