@@ -16,7 +16,10 @@ ok(/credit_warn/.test(SRV), 'وفي وضع warn بيسجل credit_warn بدل م
 ok(/credit_override/.test(SRV), 'واستثناء المدير لسه بيتسجل credit_override');
 ok(/credit_gate_error/.test(SRV), 'ولما الفحص يقع بيتسجل credit_gate_error (مش بلع صامت)');
 ok(/const MODES = \['warn', 'block', 'off'\]/.test(COL), 'الأوضاع التلاتة معرّفة في collect.js');
-ok(/if \(c\.service_stop_mode === 'off'\) return \{ blocked: false/.test(COL), 'وضع off بيرجّع blocked:false');
+// ٢٥ ديسمبر ٢٠٢٦ (أمر main): blockReason رجعت عقدها في برود = بوابة الائتمان (creditCheck)،
+// وفحص «إيقاف الخدمة» مكانه guard() — بنقيس الاتنين في مكانهم.
+ok(/function blockReason\(clientCode, order, opts\)[\s\S]{0,160}creditCheck\(clientCode, order, opts\)/.test(COL), 'blockReason عقدها بوابة الائتمان (creditCheck) زي برود');
+ok(/if \(c\.service_stop_mode === 'off'\) return \{ ok: true, why: 'OFF' \}/.test(COL), 'وضع off في guard بيرجّع مسموح صريح');
 ok(/module\.exports = \{ setDb, supplierPayDecision, cfg,[\s\S]{0,200}\bblockReason\b/.test(COL), 'blockReason لسه مصدّرة (مش كود ميت)');
 console.log('\nCREDIT-BLOCKREASON-MODE: '+pass+' passed, '+fail+' failed');
 process.exit(fail?1:0);

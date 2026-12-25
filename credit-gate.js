@@ -123,6 +123,13 @@ function evaluate(clientCode, value, opts) {
   const order = r2(N(value));
   const after = r2(open + order);
   const terms = termsClass(opts && opts.payTerms);
+  // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — عبر main): الائتمان الافتراضي صفر لكل عميل.
+  // عميل ائتمانه صفر ⇒ مفيش أي حاجة: لا تحذير ولا وقف ولا سطر تدقيق (حتى لو بيدفع آجل).
+  if (!(limit > 0)) return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: false, warn: false, info: false, terms, msg: null, status: p.credit_status || null };
+  // عميل آجل بأيام متفق عليها ⇒ معلومة بس (credit_info): مش تحذير ومش وقف.
+  const _days = N(p.credit_days);
+  if (_days > 0) return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: after > limit, warn: false, info: true, terms, credit_days: _days,
+    msg: 'العميل ' + (p.name || clientCode) + ' له آجل متفق عليه ' + _days + ' يوم — الالتزام الحالي ' + after.toLocaleString('en-US') + ' على حد ' + limit.toLocaleString('en-US') + '.', status: p.credit_status || null };
   // بيع كاش/عند التسليم: لا ائتمان، والسقف لا يمنعه
   if (terms === 'cash') {
     return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: false, terms,
@@ -145,9 +152,12 @@ function evaluate(clientCode, value, opts) {
   const msg = limit > 0
     ? 'العميل ' + (p.name || clientCode) + ' بعده سيصبح هذا الالتزام عليه ' + after.toLocaleString('en-US') + ' على حد ائتمان ' + limit.toLocaleString('en-US') + ' (×' + (Math.round(after / limit * 100) / 100) + ').'
     : 'حد ائتمان العميل ' + (p.name || clientCode) + ' صفر — البيع بالأجل ممنوع. وثّق بياناته وقيّمه وارفع حده الأول، أو خلّي الدفع كاش/عند التسليم.';
-  return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over, msg, terms, status: p.credit_status || null };
+  // warn في أول التزام على العميل (مفيش التزام سابق) — ومبيتوقفش أبدًا في وضع warn.
+  const first = r2(open) === 0;
+  return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over, warn: first, info: false, first, msg, terms, status: p.credit_status || null };
 }
 
-// وضع البوابة: block (افتراضي) يوقف العملية، warn يسجل تنبيهًا فقط ويترك العملية تمر، off يقفلها
-function mode() { const m = String(process.env.CREDIT_GATE_MODE || 'block').trim().toLowerCase(); return (m === 'warn' || m === 'off') ? m : 'block'; }
+// وضع البوابة: warn (افتراضي — قرار محمد ٢٥ ديسمبر ٢٠٢٦) يسجل تنبيهًا فقط ويترك العملية تمر،
+// block يوقف العملية (مش مفعّل — مستني قراره بعد credit-impact.js)، off يقفلها.
+function mode() { const m = String(process.env.CREDIT_GATE_MODE || 'warn').trim().toLowerCase(); return (m === 'block' || m === 'off') ? m : 'warn'; }
 module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass, prepaidOf, prepaidOn, gateOff, setGateOff, skipAudit, GATE_FLAG };
