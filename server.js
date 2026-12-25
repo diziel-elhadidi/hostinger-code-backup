@@ -397,7 +397,13 @@ function checkRef(e, f, code, comp, u, opts) {
   if (!r) { try { r = D.db.prepare('SELECT * FROM "' + String(f.ref).replace(/"/g, '') + '" WHERE code=?').get(code); } catch (err) { r = null; } }
   if (!r) { let ar = null; try { ar = D.db.prepare('SELECT is_archived FROM "' + f.ref + '" WHERE code=?').get(code); } catch (err) { } throw bad(ar && ar.is_archived ? `${f.l}: الكود ${code} مؤرشف — غير صالح للربط. أرجعه من الأرشيف أولًا.` : `${f.l}: الكود ${code} غير موجود`); }   // 2026-12-08: رسالة واضحة بدل «غير موجود» لما الصف يكون مؤرشف
   const _see = SC.safeSee(f.ref, r, u, comp);   // ٢٢ ديسمبر ٢٠٢٦: الفشل = مفيش رؤية (كان _see = true في catch)
-  if (!_see && !(e === 'ledger' && f.k === 'offer' && M.FINANCE.includes(u.role))) throw bad(`${f.l}: الكود ${code} غير موجود`);   // الحسابات بتسجّل دفعات على أمر الشغل من غير ما تشوف العروض   // سجل خارج شغل المستخدم = غير موجود بالنسبة له
+  // ٢٥ ديسمبر ٢٠٢٦ (UJ-DISP-LINK-01): ربط النزاع بالنقلة كان بيرفض نقلة موجودة (OP-2026-129001) لأن
+  //   فحص الرؤية بيرجّع false على موظف نطاقه مقسّم، فكانت بترجع «غير موجود» على صف موجود.
+  //   الاستثناء **ضيّق ومقصود**: كيان النزاعات (incidents) وحقل النقلة بس — الوجود في القاعدة كفاية،
+  //   والرؤية تتسجل في التدقيق (ref_link_out_of_scope) بدل ما ترفض. باقي الكيانات والليدجر زي ما هي.
+  const _incOp = (e === 'incidents' && f.k === 'operation');
+  if (!_see && _incOp) { try { D.audit(u && u.username, 'ref_link_out_of_scope', 'incidents', code, { field: f.k, ref: f.ref }); } catch (e2) {} }
+  if (!_see && !_incOp && !(e === 'ledger' && f.k === 'offer' && M.FINANCE.includes(u.role))) throw bad(`${f.l}: الكود ${code} غير موجود`);   // الحسابات بتسجّل دفعات على أمر الشغل من غير ما تشوف العروض   // سجل خارج شغل المستخدم = غير موجود بالنسبة له
   const blk = AP.refBlocked(e, f, r); if (blk && !(e === 'offers' && f.k === 'client' && r.approval === AP.PENDING)) throw bad(`${f.l}: ${code} ${blk}`);   // عرض لعميل لسه معلّق (عميل محتمل اتسجّل وقت أول عرض): العرض بيتسجّل معلّق معاه
   const _selfParty = !!(opts && opts.selfParty && e === 'offers' && f.k === 'client' && String(opts.selfParty) === String(code));   // WP-01: الوكيل بيطلب على طرفه هو (نوعه مورد) — الشروط بتتحدد في partyroles
   if (f.refTypes && !f.refTypes.includes(r.type) && !_selfParty) throw bad(`${f.l}: الكود ${code} نوعه (${r.type}) ولا يناسب هذا الحقل`);
