@@ -36,7 +36,7 @@ try { db.prepare('INSERT INTO client_credit_limits(party_code,limit_amount,curre
 
 // عرض للعميل — compute بياخد العميل من العرض
 const fcols = db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name);
-const off = { code: 'OF-046', client: 'CL-046', client_name: 'عميل آجل ٣٠ يوم', pay_terms: 'آجل ٣٠ يوم', status: 'مقبول', c_rate: 10000, c_calc: 'trip_lump', c_cur: 'جنيه' };
+const off = { code: 'OF-046', client: 'CL-046', client_name: 'عميل آجل ٣٠ يوم', pay_terms: 'آجل ٣٠ يوم', status: 'مقبول', price: 10000, c_rate: 10000, c_calc: 'trip_lump', c_cur: 'جنيه' };   // ٢٥ ديسمبر: سعر العرض لازم يتحط — البوابة بتقرا قيمة الطلب منه
 const fuse = Object.keys(off).filter((k) => fcols.includes(k));
 db.prepare('INSERT INTO offers(' + fuse.join(',') + ') VALUES(' + fuse.map(() => '?').join(',') + ')').run(...fuse.map((k) => off[k]));
 
@@ -74,7 +74,8 @@ ok(!(err && /موافقة|استثنائ|المدير/.test(String(err.message |
 // بقى سلوكي: البوابة نفسها على عميل عنده التزامات → مسموح، ومفيش أرقام ائتمان في الرد.
 const CG = require('../credit-gate');
 const g = CG.check('OF-046');
-ok(g && g.ok === true && g.over === false && g.limit === null && g.after === null, '٤) credit-gate.check مسموح من غير أي حساب ائتمان', JSON.stringify(g));
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد ٨:٢٩م): ٠٤٦ اتلغى في النقطة دي — check() بقت بتحسب وتمنع الآجل فوق الحد.
+ok(g && g.blocked === true && g.ok === false && g.code === 'CREDIT_OVER_LIMIT', '٤) credit-gate.check بتمنع الآجل على حد صفر (القرار الجديد)', JSON.stringify(g));
 ok(CG.mode() === 'block' || CG.mode() === 'warn' || CG.mode() === 'off', '٤) البوابة موجودة بس مش بتمنع (mode=' + CG.mode() + ')');
 
 // إعداد السقوف اتشال
