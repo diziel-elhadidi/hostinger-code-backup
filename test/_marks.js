@@ -38,6 +38,8 @@ function judge(out, rc) {
   if ((m = s.match(/(\d+)[ \t]*ناجح[ \t]*[،,][ \t]*(\d+)[ \t]*فاشل/))) { sumPass = +m[1]; sumFail = +m[2]; }
   else if ((m = s.match(/(\d+)[ \t]*passed?[ \t]*[،,·][ \t]*(\d+)[ \t]*failed?/i))) { sumPass = +m[1]; sumFail = +m[2]; }
   else if ((m = s.match(/pass[ \t]*=[ \t]*(\d+)[ \t]*fail[ \t]*=[ \t]*(\d+)/i))) { sumPass = +m[1]; sumFail = +m[2]; }
+  // «54 ok, 0 failed» — لهجة agent-roster وباقي التيستات اللي بتطبع عدّاد ok/failed
+  else if ((m = s.match(/(\d+)[ \t]*ok[ \t]*[،,][ \t]*(\d+)[ \t]*failed?/i))) { sumPass = +m[1]; sumFail = +m[2]; }
   else if ((m = s.match(/RESULT[ \t]+(PASS|FAIL)[ \t]+(\d+)[ \t]*\/[ \t]*(\d+)/i))) {
     if (m[1].toUpperCase() === 'PASS') { sumPass = +m[2]; sumFail = Math.max(0, +m[3] - +m[2]); }
     else { sumPass = 0; sumFail = 1; }
