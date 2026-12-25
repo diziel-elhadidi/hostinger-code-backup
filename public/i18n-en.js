@@ -18029,5 +18029,11 @@ window.I18N_EN={
   "التتبع برقم الرحلة بس":"Tracking by trip number only",
   "دليل تقدر تتأكد منه بنفسك":"Proof you can check yourself",
   "تتبع رحلة برقمها":"Track a trip by its number",
-  "اطلب رحلة من غير حساب":"Request a trip without an account"
+  "اطلب رحلة من غير حساب":"Request a trip without an account",
+  "بحث في سجل الأسعار":"Search the price log",
+  "بحث في عروض الأسعار":"Search sales quotes",
+  "بحث في التقييم":"Search ratings",
+  "بحث في اليومية":"Search the ledger",
+  "بحث في الجدول":"Search the table",
+  "بحث في الأماكن":"Search places"
 };
