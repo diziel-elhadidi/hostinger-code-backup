@@ -22,7 +22,9 @@ ok(gate.length > 0 && guard.length > 0, 'السكربتين موجودين');
 
 // ---- ١) البوابة: rc=2 مش SKIP تلقائي ----
 ok(/ALLOW_SKIP:-0/.test(gate), 'البوابة بتقرأ ALLOW_SKIP');
-ok(/\$rc -eq 2 \] && \[ "\$\{ALLOW_SKIP:-0\}" = "1" \]; then res="SKIP"/.test(gate), 'rc=2 = SKIP بس لما ALLOW_SKIP=1');
+// 2026-12-25 (أمر محمد 253720196): التخطي في البوابة = فشل.
+ok(/ALLOW_SKIP:-0\}" = "1" \]; then res="FAIL\(SKIP-غير-مُثبت\)"; FAILED=1/.test(gate), 'rc=2 بإذن = FAIL(SKIP-غير-مُثبت) وبيعلّم FAILED');
+ok(!/then res="SKIP"/.test(gate), 'مفيش مسار بيرجّع SKIP كنجاح في البوابة');
 ok(/FAIL\(rc2-بلا-إذن\)/.test(gate), 'rc=2 من غير إذن = FAIL');
 const skipMarked = (gate.match(/ALLOW_SKIP=1 step /g) || []).length;
 ok(skipMarked >= 1, 'فيه خطوة واحدة معلّمة إنها مسموح تـskip', String(skipMarked));
