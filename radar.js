@@ -115,6 +115,18 @@ function emptyTrucks(opts) {
     let d = Math.abs(((h.deg - toPick) % 360 + 540) % 360 - 180);
     return { yes: d <= 45, to_pickup_deg: Math.round(toPick), pickup_km: kmBetween({ lat: +p.lat, lng: +p.lng }, pk) };
   }
+  // UJ-RADAR-PLATE-HIDDEN-UNTIL-AGREED (قرار محمد ٢٥ ديسمبر): العميل مايشوفش لوحة ولا مالك ولا سواق
+  // قبل «تم الاتفاق». الحجب هنا في بناء الرد نفسه — المفاتيح بتتشال خالص، مش بتتفضّي.
+  const hideId = !!o.hideIdentity;
+  const agreed = new Set();
+  if (hideId) {
+    const party = String(o.party || '').trim();
+    if (party) {
+      try {
+        for (const r of D.db.prepare("SELECT DISTINCT o.truck FROM operations o JOIN offers f ON f.code=o.offer WHERE COALESCE(o.truck,'')<>'' AND f.client=? AND f.status IN ('تم الاتفاق','مقفول','مقفلة مالياً','تم التسليم')").all(party)) agreed.add(r.truck);
+      } catch (e) { /* مفيش جدول = مفيش اتفاق معروف = الحجب بيفضل */ }
+    }
+  }
   const out = rows.filter((t) => !busy.has(t.code)).map((t) => {
     const p = pos.get(t.code) || null; const age = p ? Math.max(0, Math.round((now - p.ts) / 60000)) : null;
     return { truck: t.code, plate: t.head_plate || '', type: t.type || '', tons: t.tons == null ? null : +t.tons, status: t.status || '',
@@ -123,6 +135,13 @@ function emptyTrucks(opts) {
       heading: headingOf(t.code), returning: returningOf(t.code),
       ...(ref && p ? { distance_km: kmBetween(ref, { lat: +p.lat, lng: +p.lng }), distance_kind: 'straight', approx: true } : {}) };
   });
+  if (hideId) {
+    for (const t of out) {
+      if (agreed.has(t.truck)) continue;
+      delete t.plate; delete t.owner; delete t.agent_name;
+      if (t.last) { delete t.last.driver; }
+    }
+  }
   if (!ref || !radius) return out;
   return out.filter((t) => Number.isFinite(t.distance_km) && t.distance_km <= radius);
 }
@@ -138,6 +157,15 @@ async function route(ctx) {
     const r = save(truck, u.party, b);
     if (!r.ok) throw bad(r.error);
     return send(res, 200, r), true;
+  }
+  // UJ-RADAR-PLATE-HIDDEN-UNTIL-AGREED: نفس الرادار للعميل — بلا هوية عربية لحد «تم الاتفاق».
+  if (p[0] === 'radar' && p[1] === 'client' && method === 'GET') {
+    if (!u) throw forbid('سجّل الدخول');
+    if (['portal', 'client', 'customer'].indexOf(String(u.role || '')) < 0) throw forbid('شاشة الرادار للعميل من حسابه');
+    const q = (() => { try { return new URL(req.url, 'http://x').searchParams; } catch (e) { return new URLSearchParams(''); } })();
+    const _r = !!(q.get('lat') && q.get('lng'));
+    const list = emptyTrucks({ lat: q.get('lat'), lng: q.get('lng'), radius_km: q.get('radius_km'), hideIdentity: true, party: u.party || '' });
+    return send(res, 200, { ok: true, count: list.length, radii: radii(), distance_kind: _r ? 'straight' : null, approx: _r, radius_km: q.get('radius_km') || null, trucks: list }), true;
   }
   if (p[0] === 'radar' && p[1] === 'empty-trucks' && method === 'GET') {
     if (!u) throw forbid('سجّل الدخول');
