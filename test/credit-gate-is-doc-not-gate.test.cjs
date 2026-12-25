@@ -27,7 +27,9 @@ ok(!!G && typeof G.check === 'function', 'CREDIT-GATE-IS-DOC-NOT-GATE: check م�
 const over = G.check('OF-OVER');
 ok(over && over.over === true, 'CREDIT-GATE-IS-DOC-NOT-GATE: عرض بيعدّي سقف العميل ⇒ over=true (بوابة منع)', over);
 ok(over && over.limit === 1000 && over.after === 1400, 'CREDIT-GATE-IS-DOC-NOT-GATE: الحد والالتزام بعد الطلب محسوبين فعليًا', over && { limit: over.limit, after: over.after });
-ok(over && over.ratio > 1, 'CREDIT-GATE-IS-DOC-NOT-GATE: نسبة التعرّض محسوبة', over && over.ratio);
+// ٢٥ ديسمبر (قرار محمد ٧ على الرأس): فوق الحد ⇒ منع صريح. حقل ratio اتشال من الرد،
+// فبدل ما نمسك شكل الرد بنمسك القرار نفسه.
+ok(over && over.blocked === true && over.code === 'CREDIT_OVER_LIMIT', 'CREDIT-GATE-IS-DOC-NOT-GATE: فوق الحد ⇒ منع صريح (blocked + CREDIT_OVER_LIMIT)', over && { blocked: over.blocked, code: over.code });
 
 const cash = G.check('OF-CASH');
 ok(cash && cash.over === false, 'CREDIT-GATE-IS-DOC-NOT-GATE: الدفع عند التسليم مش بيع بالأجل ⇒ مش مقفول', cash);
@@ -36,7 +38,8 @@ const small = G.check('OF-SMALL');
 ok(small && small.over === false && small.limit === 5000, 'CREDIT-GATE-IS-DOC-NOT-GATE: عرض جوّه السقف ⇒ مش مقفول', small && { over: small.over, limit: small.limit });
 
 const ghost = G.check('OF-GHOST');
-ok(ghost && ghost.ok === true && ghost.over === false, 'CREDIT-GATE-IS-DOC-NOT-GATE: عرض مش موجود ⇒ مفيش قفل كاذب', ghost);
+// عرض مش موجود = مش قادرين نحسب ⇒ رد صريح بإن مفيش حكم (مش قفل كاذب ومش مرور أعمى)
+ok(ghost && ghost.ok === false && ghost.over === false && ghost.code === 'OFFER_NOT_FOUND', 'CREDIT-GATE-IS-DOC-NOT-GATE: عرض مش موجود ⇒ مفيش قفل كاذب ورد صريح OFFER_NOT_FOUND', ghost);
 
 console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
 process.exit(fail ? 1 : 0);

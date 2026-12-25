@@ -26,9 +26,10 @@ const ok = (cond, label, extra) => { if (!cond) { fails++; console.log('✗ ' + 
 { const i = src.indexOf('const cl = comp.maps.par.get(of_.client);');
   ok(i > 0, '٢) بلوك فتح العملية الجديدة موجود في server.js');
   const win = i > 0 ? src.slice(Math.max(0, i - 900), i + 200) : '';
-  ok(/EXT_COLLECT\.guard\(/.test(win), '٢) EXT_COLLECT.guard بيتنادى في مسار فتح العملية', win ? win.slice(-160).replace(/\n/g, ' ⏎ ') : '-');
+  // ٢٥ ديسمبر: الراوت بينادي الغلاف guardOrThrow (بيحوّل الرفض لخطأ 400/409) — التيست كان بيثبّت الاسم القديم
+  ok(/EXT_COLLECT\.(guard|guardOrThrow)\(/.test(win), '٢) حارس التحصيل بيتنادى في مسار فتح العملية', win ? win.slice(-160).replace(/\n/g, ' ⏎ ') : '-');
   ok(/if \(!existing && of_ && EXT_COLLECT/.test(win), '٢) النداء للنقلة الجديدة بس (مش كل تعديل)');
-  ok(/EXT_COLLECT\.guard\(String\(of_\.client \|\| ''\), u, input\)/.test(win), '٢) بيمرّر كود العميل والدور وبيانات الطلب'); }
+  ok(/EXT_COLLECT\.(guard|guardOrThrow)\(String\(of_\.client \|\| ''\), u, input\)/.test(win), '٢) بيمرّر كود العميل والدور وبيانات الطلب'); }
 
 // ٣) الحارس متحمّل في server.js
 { ok(/EXT_COLLECT = optReq\('\.\/collect\.js'\)/.test(src), '٣) collect.js متحمّل في server.js'); }

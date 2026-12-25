@@ -19,8 +19,9 @@ ok(collect.indexOf("audit(who, 'service_stop_warn'") > 0, 'collect: warn بيك�
 // ٢) متنادي في بوابة العميل قبل إنشاء الطلب
 const post = (() => { const i = portal.indexOf("if (p[1] === 'requests' && !p[2] && REQ_ACCT(x))"); return i < 0 ? '' : portal.slice(i, i + 30000); })();
 ok(post.length > 500, 'portal: مسار POST /api/portal/requests موجود');
-ok(post.indexOf("require('./collect').guard(party.code, u, b || {})") > 0, 'portal: الحارس متنادي في مسار طلب العميل');
-const gi = post.indexOf("require('./collect').guard"), ci = post.indexOf("ctx.prepare('offers'");
+// ٢٥ ديسمبر: المسار بينادي الغلاف guardOrThrow — نقبل الاتنين
+ok(/require\('\.\/collect'\)\.(guard|guardOrThrow)\(party\.code, u, b \|\| \{\}\)/.test(post), 'portal: الحارس متنادي في مسار طلب العميل');
+const gi = post.search(/require\('\.\/collect'\)\.(guard|guardOrThrow)\(/), ci = post.indexOf("ctx.prepare('offers'");
 ok(gi > 0 && ci > 0 && gi < ci, 'portal: الحارس قبل إنشاء الطلب', 'guard=' + gi + ' create=' + ci);
 ok(/if \(e && e.status === 400\) throw bad\(e.message\)/.test(post), 'portal: block بيطلع 400 برسالة مفهومة');
 
