@@ -76,7 +76,7 @@ const tokClient = sess(uClient), tokDrv = sess(uDrv);
 
 ins('operations', {
   code: OP, date: K_today(), driver: DRV, truck: 'TR-AR2-01',
-  status: 'جاري التنفيذ', driver_ok: 'نعم', owner_ok: 'نعم', client_ok: 'موافق',
+  status: 'جاري التنفيذ', driver_ok: 'نعم', owner_ok: 'نعم', client_ok: 'موافق', approval: 'معتمد',
   price_mode: 'سعر ثابت', from_place: 'الإسكندرية', to_place: 'القاهرة', cargo: 'بضاعة',
   // التسعير لازم يكون متحدد: «تم التحميل» ممنوع قبل سعر العميل (driver.js:221).
   calc: 'للنقلة', c_rate: 15000, qty_plan: 1, tons: 20,
