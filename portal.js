@@ -92,17 +92,84 @@ try { setImmediate(() => { try { ensureDriverContacts(); } catch (e) {} }); } ca
 //   ممنوع فيها: أي سعر · مسافة · نسبة · أيام سماح · تفويض حمولة · أي قرار داخلي.
 const PORTAL_FIELDS_CREATE = new Set([
   'weigh_tol',
-  'pickup_from', 'pickup_to', 'client_ref', 'deliver_by', 'notify_name', 'notify_phone', 'installment_count', 'pay_method', 'parcels', 'return_leg',
-  'receiver_name', 'receiver_phone', 'receiver_note', 'weight_kg', 'pieces', 'pallets', 'cargo_type_other', 'cargo_codes', 'weight_kg', 'pieces',
-  'pallets', 'price_basis', 'unit', 'special_terms', 'excl_items', 'cargo_l', 'cargo_w', 'cargo_h', 'cargo_overhang', 'from_place',
-  'to_place', 'cargo', 'trip_type', 'truck_type', 'pay_method', 'tons', 'trucks_needed', 'has_custody', 'need_waybill', 'notes',
-  'pickup_mode', 'pickup_at', 'max_load', 'calc', 'country', 'customs_port', 'customs_bearer', 'from_lat', 'from_lng', 'to_lat', 'to_lng',
-  'from_desc', 'to_desc', 'distance_kind', 'truck_desc', 'temp_req', 'trailer_len', 'ins_type', 'cargo_value', 'pay_notes', 'pay_due_date', 'credit_kind', 'cargo_codes', 'cargo_safety',
-  // PAY-TERMS-CODES (٢٥ ديسمبر): شروط الدفع كانت في قايمة التعديل بس — يعني أي طلب **جديد** كان بيرميها في السكوت.
-  'pay_terms', 'advance_pct', 'credit_days',
-  'trip_days', 'det_on', 'det_bearer', 'permit_req', 'permit_type', 'permit_no', 'permit_exp',
-  'safety_tools', 'pricing_state', 'counter_price', 'price_hint', 'expense_bearer', 'qty_plan', 'unload_papers', 'unload_papers_addr',
-  'stops', 'container_no', 'container_type', 'container_weight', 'hazardous'
+  'pickup_from',
+  'pickup_to',
+  'client_ref',
+  'deliver_by',
+  'notify_name',
+  'notify_phone',
+  'pay_method',
+  'parcels',
+  'return_leg',
+  'receiver_name',
+  'receiver_phone',
+  'receiver_note',
+  'weight_kg',
+  'pieces',
+  'pallets',
+  'cargo_type_other',
+  'cargo_codes',
+  'price_basis',
+  'unit',
+  'special_terms',
+  'excl_items',
+  'cargo_l',
+  'cargo_w',
+  'cargo_h',
+  'cargo_overhang',
+  'from_place',
+  'to_place',
+  'cargo',
+  'trip_type',
+  'truck_type',
+  'tons',
+  'trucks_needed',
+  'has_custody',
+  'need_waybill',
+  'notes',
+  'pickup_mode',
+  'pickup_at',
+  'max_load',
+  'calc',
+  'country',
+  'customs_port',
+  'customs_bearer',
+  'from_lat',
+  'from_lng',
+  'to_lat',
+  'to_lng',
+  'from_desc',
+  'to_desc',
+  'distance_kind',
+  'truck_desc',
+  'temp_req',
+  'trailer_len',
+  'ins_type',
+  'cargo_value',
+  'pay_notes',
+  'pay_due_date',
+  'credit_kind',
+  'cargo_safety',
+  'trip_days',
+  'det_on',
+  'det_bearer',
+  'permit_req',
+  'permit_type',
+  'permit_no',
+  'permit_exp',
+  'safety_tools',
+  'pricing_state',
+  'counter_price',
+  'price_hint',
+  'expense_bearer',
+  'qty_plan',
+  'unload_papers',
+  'unload_papers_addr',
+  'stops',
+  'container_no',
+  'container_type',
+  'container_weight',
+  'hazardous'
 ]);
 const PORTAL_FIELDS_EDIT = new Set([
   'weigh_tol',
@@ -116,7 +183,7 @@ const PORTAL_FIELDS_EDIT = new Set([
   'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'safety_tools', 'expense_bearer', 'qty_plan', 'unload_papers', 'unload_papers_addr',
   'unload_papers_cost', 'price_reason'
 ]);
-const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'code', 'draft', 'photos', 'note', 'expenses', 'installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'custody_amount', 'settle_amount', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous']);
+const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'code', 'draft', 'photos', 'note', 'expenses', 'installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous']);
 const PAY_KIND = 'إيصال تحويل من العميل';
 const PERM_LABELS = { owner: 'شخص مفوَّض: يضيف موظفي مؤسسته ويحدد صلاحياتهم', accounts: 'رؤية الحسابات والأسعار', driver_phone: 'رؤية تليفون السائق أثناء الرحلة', map: 'رؤية موقع الشاحنة على الخريطة أثناء الرحلة', request: 'طلب نقل جديد', approve_truck: 'الموافقة على السيارة المرشّحة أو رفضها', fleet: 'إضافة شاحنات وسائقين', quote: 'الرد على طلبات عروض الأسعار', offers: 'اختيار عرض السعر على الطلب (قبول أو رفض)', trusted: 'عميل موثوق: يقدر يطلب آجل أو قسط', fuel_wallet: 'محفظة الوقود: تسجيل الشحن ورؤية رصيد المحفظة', approve_shipment: 'يوافق على الشحنة (بدء الرحلة)', accountant: 'محاسب: يسجل قيود ومصروفات ودفعات صيانة ويشوف الحسابات', finance_read: 'مراجع: يقرا كل الماليات من غير أي كتابة' };   // 2026-12-07 (74474946)   // UJ-ORG-16/18/19/20 (٢٠ ديسمبر ٢٠٢٦): مفاتيح فريق الوكيل والمالك
 // أي صلاحية تخص أي نوع طرف (العميل يطلب ويوافق على السيارة، المورد يضيف شاحنات وسائقين)
@@ -1999,7 +2066,10 @@ async function route(ctx) {
               const _plans = (Array.isArray(_LS.installment_plans) && _LS.installment_plans.length ? _LS.installment_plans : ['2', '3', '4', '6', '12']).map(Number).filter((x) => x > 0);
               b.installment_count = 0;   // بند 413: عدد الأقساط تحدده الشركة، مش العميل
             } else { b.installment_count = 0; } }
-          if (pt === 'advance') { const ap = Math.trunc(+b.advance_pct); if (!(ap >= 1 && ap <= 99)) throw bad('نسبة المقدم لازم تكون من 1 لـ99.'); b.advance_pct = ap; } else delete b.advance_pct;
+          // ٢٥ ديسمبر ٢٠٢٦ (PORTAL-PRICE-FIELDS-WRITABLE — قرار main ١٠:٤٠م): نسبة المقدم مايتاخدش من مدخل العميل.
+          // العميل يختار «مقدم» كتوقيت، لكن النسبة بتتحدد من الشركة. الرفض بيتسجل.
+          if (b.advance_pct != null && String(b.advance_pct) !== '') { try { D.audit(u.username, 'client_payfields_rejected', 'offers', null, { fields: ['advance_pct'], where: 'portal.offer_create' }); } catch (e) {} }
+          delete b.advance_pct;
           if (pt === 'credit') {   // بند 413 (2026-12-18): الآجل بقى متاح للعميل المسجل — شرط parties.trusted اتشال بقرار المالك
             const cd = Math.trunc(Number(party.credit_days) || 0); if (!(cd >= 1 && cd <= 365)) throw bad('أيام الآجل غير محددة على حسابك — كلّم الشركة لتحددها أولًا.'); b.credit_days = cd; b.credit_kind = 'آجل';
             const _ack = creditAckValid(party); if (!_ack.ok) throw bad('البيع الآجل محتاج إقرار موقّع على الحد الحالي — ' + _ack.why); }
