@@ -1183,14 +1183,26 @@ async function pageLegalDocs(main) {
       const btns = [];
       if (x.status === 'draft') {
         btns.push(h('button', {
-          class: 'btn sm', onclick: () => act(async () => { await api('legal/' + x.id + '/publish', { method: 'POST', body: {} }); }, 'نُشرت النسخة')
+          class: 'btn sm', onclick: () => act(async () => {
+            const who = (x.audience_label || x.audience || '') + ' · ' + (x.kind_label || x.kind || '');
+            if (!await askConfirm(`نشر ${who} نسخة v${x.version}؟ النسخة المنشورة الحالية بتفضل محفوظة، والجديدة بتحل محلها، وكل المستخدمين في الجمهور ده هيتطلب منهم القبول من جديد.`, 'انشر النسخة', true)) return;
+            await api('legal/' + x.id + '/publish', { method: 'POST', body: {} });
+          }, 'نُشرت النسخة')
         }, 'نشر'));
         btns.push(h('button', {
-          class: 'btn ghost sm', onclick: () => act(async () => {
-            const t2 = prompt('العنوان:', x.title); if (t2 === null) return;
-            const b2 = prompt('النص:', x.body); if (b2 === null) return;
-            await api('legal/' + x.id, { method: 'PUT', body: { title: t2, body: b2, required: !!x.required } });
-          }, 'عُدّلت المسودة')
+          class: 'btn ghost sm', onclick: () => {
+            const tIn = h('input', { value: x.title || '' });
+            const bIn = h('textarea', { rows: 12, style: 'width:100%;font:inherit;line-height:1.8' });
+            bIn.value = String(x.body || '');
+            modal('تعديل المسودة #' + x.id, h('div', {},
+              h('div', { class: 'field' }, h('label', {}, 'العنوان'), tIn),
+              h('div', { class: 'field' }, h('label', {}, 'النص'), bIn)), [
+              h('button', { class: 'btn', onclick: async () => {
+                if (String(bIn.value).trim().length < 20) return toast('النص قصير جداً', true);
+                try { await api('legal/' + x.id, { method: 'PUT', body: { title: tIn.value, body: bIn.value, required: !!x.required } }); closeModal(); toast('عُدّلت المسودة'); draw(); } catch (e) { toast(tr(e.message), true); }
+              } }, 'احفظ'),
+              h('button', { class: 'btn ghost', onclick: () => closeModal() }, 'رجوع')], 640);
+          }
         }, 'تعديل'));
       }
       return h('tr', {},
