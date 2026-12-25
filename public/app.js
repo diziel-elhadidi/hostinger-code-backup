@@ -3557,6 +3557,8 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     if (key === 'tasks' || !S.data[key]) S.data[key] = pageData.rows;   // 2026-12-19: المهام بتحدّث الكاش كل مرة (البورد والعدّادات بيقروا منها)
     pageData.q = String(ui.search || '');   // 2026-12-11: السيرفر فلتر بـ q بالفعل — الجدول ميفلترش تاني
   }
+  // UI-241: مؤشر تحميل قبل أول صفحة — القايمة بتيجي من السيرفر بصفحات (مش كل العمليات في المتصفح)
+  if (!openCode) { try { main.replaceChildren(h('div', { class: 'panel' }, h('div', { class: 'muted' }, 'بنحمّل البيانات…'))); } catch (e) {} }
   const useKanban = kanban();   // القرار قبل تحميل الصفحة، والتحميل نفسه بعد تجهيز حالة الشاشة
   const ui = S.ui[uiKey] || (S.ui[uiKey] = { filters: {}, sort: ent.defaultSort || 'code', page: 0, search: '', hidden: new Set(ent.hiddenGroups), quick: '' });
   if (key === 'tasks' && !ui.view) ui.view = 'table';   // 2026-12-19 (طلب المالك): الجدول افتراضي — البورد بحد 100 كارت
