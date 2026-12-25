@@ -1,5 +1,6 @@
 'use strict';
-// بوابة الائتمان — credit_gate_mode (off افتراضي · warn · block) · 2026-12-23
+// بوابة الائتمان — credit_gate_mode (block افتراضي · warn · off) · 2026-12-23
+// ٢٥ ديسمبر ٢٠٢٦ ٥:١٢ م (قرار محمد): الافتراضي بقى «منع» — الفحص القديم كان بيثبت «off افتراضي».
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 let pass = 0, fail = 0;
@@ -15,7 +16,7 @@ const now = D.now();
 D.db.prepare('INSERT INTO parties(code,name,type,status,created_at,credit_limit) VALUES(?,?,?,?,?,?)').run('Z-0', 'عميل بحد صفر', 'عميل', 'نشط', now, 0);
 D.db.prepare('INSERT INTO parties(code,name,type,status,created_at,credit_limit) VALUES(?,?,?,?,?,?)').run('L-1', 'عميل بحد كافي', 'عميل', 'نشط', now, 50000);
 
-ok(C.creditMode() === 'off', 'الوضع الافتراضي off — مش بنقفل الطلبات على حد صفر (قرار محمد 230447727)');
+ok(C.creditMode() === 'block', 'الوضع الافتراضي منع (block) — قرار محمد ٢٥ ديسمبر ٢٠٢٦ ٥:١٢ م «منع فوق الحد»');
 const r0 = C.blockReason('Z-0', 1000);
 // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — عبر main): عميل ائتمانه صفر (الافتراضي لكل عميل) مبيطلعش له أي
 // سبب ولا تحذير خالص؛ البوابة بتشتغل بس على عميل ائتمانه أكبر من صفر. التوقع القديم (سبب مكتوب
@@ -28,6 +29,6 @@ const rc = C.blockReason('Z-0', 1000, { payTerms: 'عند التسليم' });
 ok(rc.blocked === false, 'الدفع عند التسليم مش بيع بالأجل — مش بيتمنع', JSON.stringify(rc));
 D.setSetting('credit_gate_mode', 'warn'); ok(C.creditMode() === 'warn', 'warn بيتقرا من الإعدادات');
 D.setSetting('credit_gate_mode', 'block'); ok(C.creditMode() === 'block', 'block بيتقرا من الإعدادات');
-D.setSetting('credit_gate_mode', 'x'); ok(C.creditMode() === 'off', 'قيمة غير معروفة = off (مش block بالغلط)');
+D.setSetting('credit_gate_mode', 'x'); ok(C.creditMode() === 'block', 'قيمة غير معروفة = الافتراضي (منع) — مش بتفتح بالغلط');
 console.log(fail ? ('FAIL ' + fail + ' من ' + (pass + fail)) : ('كله نجح (' + pass + ')'));
 process.exit(fail ? 1 : 0);
