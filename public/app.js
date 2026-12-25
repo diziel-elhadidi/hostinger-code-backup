@@ -20113,22 +20113,27 @@ async function pageCreditRequested(main) {
       } }, 'تحصيل'));
       if (p.stop_service) ops.appendChild(act(r.code, 'stop_service', 'إيقاف خدمة'));
       ops.appendChild(act(r.code, 'legal', 'إجراء قانوني'));
-      return h('tr', {},
-        h('td', {}, h('b', {}, r.code)), h('td', {}, r.client_name || r.client),
-        h('td', { class: 'muted' }, (r.period_from || '') + ' → ' + (r.period_to || '')),
-        h('td', { class: 'num' }, nf(r.gross, 0)), h('td', { class: 'num' }, nf(r.deductions, 0)), h('td', { class: 'num' }, nf(r.net, 0)),
+      const NW = { style: 'white-space:nowrap' };   // الرقم يتقري في سطر واحد — مش يتلف
+      const dist = p.amount ? ('التوزيع — مورد ' + nf(sp.supplier) + ' · ديزل ' + nf(sp.dzl) + ' · وكيل ' + nf(sp.agent) + '  ·  ') : '';
+      const lad = (p.days_late ? ('متأخر ' + p.days_late + ' يوم — سلّم ' + (p.stage || 0) + ' يوم') : 'مفيش تأخير — مفيش غرامة');
+      return [h('tr', {},
+        h('td', { style: 'white-space:nowrap' }, h('b', {}, r.code)), h('td', {}, r.client_name || r.client),
+        h('td', { class: 'muted', style: 'white-space:nowrap' }, fmtDate(r.period_from) + ' → ' + fmtDate(r.period_to)),
+        h('td', { class: 'num' }, h('span', NW, nf(r.gross, 0))), h('td', { class: 'num' }, h('span', NW, nf(r.deductions, 0))), h('td', { class: 'num' }, h('span', NW, nf(r.net, 0))),
         h('td', {}, r.status === 'معتمد' ? CR_BADGE('معتمد', '#C6EFCE') : CR_BADGE('مقدم', '#FFE699')),
-        h('td', {}, r.due_date || '—'), h('td', { class: 'num' }, nf(p.overdue, 0)),
-        h('td', { class: 'num' }, p.days_late || 0), h('td', { class: 'num' }, p.amount ? nf(p.amount) : '—'),
-        h('td', { class: 'muted' }, p.amount ? nf(sp.supplier) + ' / ' + nf(sp.dzl) + ' / ' + nf(sp.agent) : '—'),
-        h('td', { class: 'num' }, p.stage ? p.stage + ' يوم' : '—'), h('td', {}, ops));
+        h('td', { style: 'white-space:nowrap' }, r.due_date ? fmtDate(r.due_date) : '—'),
+        h('td', { class: 'num' }, h('span', NW, nf(p.overdue, 0))),
+        h('td', { class: 'num' }, h('span', NW, String(p.days_late || 0))),
+        h('td', { class: 'num' }, h('span', NW, p.amount ? nf(p.amount) : '—')),
+        h('td', {}, ops)),
+      h('tr', {}, h('td', { colspan: 12, class: 'muted', style: 'border-top:0;padding-top:0' }, dist + lad))];
     };
     const tbl = rows.length ? h('div', { class: 'tblin' }, h('table', { class: 'mini' },
-      h('thead', {}, h('tr', {}, ['المستخلص', 'العميل', 'الفترة', 'الإجمالي', 'الخصومات', 'الصافي', 'الحالة', 'ميعاد الدفع', 'متأخر', 'أيام', 'الغرامة', 'مورد / ديزل / وكيل', 'السلّم', ''].map((x) => h('th', {}, x)))),
-      h('tbody', {}, rows.map(rowOf)))) : h('div', { class: 'muted' }, 'مفيش مستخلصات لسه.');
+      h('thead', {}, h('tr', {}, ['المستخلص', 'العميل', 'الفترة', 'الإجمالي', 'الخصومات', 'الصافي', 'الحالة', 'ميعاد الدفع', 'متأخر', 'أيام', 'الغرامة', ''].map((x) => h('th', {}, x)))),
+      h('tbody', {}, rows.flatMap(rowOf)))) : h('div', { class: 'muted' }, 'مفيش مستخلصات لسه.');
     body.replaceChildren(
       h('p', { class: 'muted' }, 'المستخلص: النقلات المنفذة في الفترة ومبالغها وخصوماتها وصافيها. العميل بيعتمده، ومن يوم الاعتماد بيتحسب ميعاد الدفع. الغرامة ' + nf(c.penalty_pct_per_month, 2) + '٪ ÷ ' + nf(c.penalty_days_base, 0) + ' × أيام التأخير على المبلغ المتأخر بس، وتتوزع ' + nf(c.supplier_share_pct, 0) + '٪ للمورد والباقي لديزل والوكيل. سلّم التحصيل ' + (c.ladder_days || []).join(' / ') + ' يوم، وإيقاف الخدمة بعد ' + nf(c.stop_service_days, 0) + ' يوم.'),
-      h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px' }, sel, from, to, mk),
+      h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px' }, sel, from, to, mk, h('span', { class: 'muted' }, 'الفترة: ' + fmtDate(from.value) + ' → ' + fmtDate(to.value))),
       tbl);
   }
 
