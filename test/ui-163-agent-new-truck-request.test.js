@@ -1,0 +1,22 @@
+'use strict';
+// UI-163: الوكيل يقدر يعمل اقتراح عربية جديد من الويب (POST agent/truck-requests كان موجود ومش بيتنادى).
+const fs = require('fs'), path = require('path');
+let ok = 0, bad = 0;
+const t = (c, l) => { if (c) { ok++; console.log('  ✓ ' + l); } else { bad++; console.log('  ✗ ' + l); } };
+const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+const links = fs.readFileSync(path.join(__dirname, '..', 'links.js'), 'utf8');
+const i = app.indexOf('function agTruckRequestForm(reload)');
+const form = i >= 0 ? app.slice(i, app.indexOf('\nfunction agChangesPanel', i)) : '';
+console.log('UI-163 — اقتراح عربية جديد من الويب');
+t(i >= 0, 'فيه نموذج اقتراح عربية');
+t(/api\('agent\/truck-requests', \{ method: 'POST'/.test(form), 'بينادي POST agent/truck-requests');
+t(/api\('agent\/links'\)/.test(form), 'بيجيب الملاك المربوطين من agent/links');
+t(/head_plate/.test(form) && /party/.test(form), 'بيبعت المالك ولوحة الرأس');
+t(/if \(!body\.head_plate\)/.test(form), 'مابيبعتش من غير لوحة رأس');
+t(/reload\(\)/.test(form), 'بعد الإرسال الشاشة بتتحدث');
+t(/اقترح عربية/.test(app), 'فيه زرار «اقترح عربية» في بانل الوكيل');
+t(/agTruckRequestForm\(reload\)/.test(app), 'الزرار بينادي النموذج');
+const keys = (links.match(/const TRUCK_KEYS = \[([^\]]+)\]/) || [])[1] || '';
+t(['head_plate', 'type', 'head_exp', 'insurance_exp', 'trailer_plate'].every((k) => keys.includes(k) && form.includes(k)), 'النموذج بيغطي نفس حقول السيرفر (TRUCK_KEYS)');
+console.log('\n' + ok + ' ✓ / ' + bad + ' ✗');
+process.exit(bad ? 1 : 0);

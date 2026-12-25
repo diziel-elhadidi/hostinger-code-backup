@@ -37,7 +37,9 @@
   var K='dz-prefs';
   function prefs(){try{return JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){return {}}}
   function save(l){var p=prefs();p.lang=l;try{localStorage.setItem(K,JSON.stringify(p))}catch(e){}}
-  function pick(){var p=prefs();if(p.lang==='ar'||p.lang==='en')return p.lang;var n=String(navigator.language||navigator.userLanguage||'ar').toLowerCase();return n.slice(0,2)==='ar'?'ar':'en'}
+  // UI-204 (قرار محمد ٢٥ ديسمبر): لغة الصفحة من اختيار الزائر بس — مفيش استنتاج من لغة الموبايل.
+  //   قبل كده موبايل لغته إنجليزي كان يفتح LTR ثم app.js يرجّعه عربي = وميض اتجاه وزرار «ع» على صفحة عربية أصلًا.
+  function pick(){var p=prefs();if(p.lang==='en')return 'en';return 'ar'}
   function apply(l){var h=document.documentElement;h.lang=l;h.dir=(l==='ar'?'rtl':'ltr');window.__dzLang=l;try{document.dispatchEvent(new CustomEvent('dz:lang',{detail:{lang:l}}))}catch(e){}}
   window.dzGetLang=pick;window.dzSetLang=function(l){save(l);apply(l)};
   apply(pick());

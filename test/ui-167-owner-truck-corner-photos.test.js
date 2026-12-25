@@ -1,0 +1,20 @@
+'use strict';
+// UI-167: المالك يقدر يرفع صور الزوايا الخمسة الإجبارية من ملف العربية، ويشوف الناقص وإجباريتها.
+const fs = require('fs'), path = require('path');
+let ok = 0, bad = 0;
+const t = (c, l) => { if (c) { ok++; console.log('  ✓ ' + l); } else { bad++; console.log('  ✗ ' + l); } };
+const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+const tp = fs.readFileSync(path.join(__dirname, '..', 'truckphotos.js'), 'utf8');
+const i = app.indexOf('function truckAnglesPanel(truckCode)');
+const box = i >= 0 ? app.slice(i, app.indexOf('\nasync function portalTrucks()', i)) : '';
+console.log('UI-167 — صور الزوايا من عند المالك');
+t(i >= 0, 'فيه بانل صور الزوايا');
+t(/truck-photos\/gaps\//.test(box), 'بيقرا الناقص من truck-photos/gaps (نفس مسار السيرفر)');
+t(/api\('truck-photos', \{ method: 'POST'/.test(box), 'بيرفع الزاوية على truck-photos');
+t(/\['front', 'أمامية'\], \['rear', 'خلفية'\], \['right', 'يمين'\], \['left', 'شمال'\], \['plate', 'اللوحة'\]/.test(app), 'الزوايا الخمسة كلها موجودة في الواجهة');
+t(/إجبارية قبل الاعتماد/.test(box) && /مش هتتعتمد/.test(box), 'المالك بيعرف إن العربية مش هتتعتمد لو ناقصة');
+t(/truckAnglesPanel\(code\)/.test(app), 'البانل ظاهر في ملف العربية');
+t(/const REQUIRED = \['front', 'rear', 'right', 'left', 'plate'\]/.test(tp), 'نفس الزوايا الخمسة المعتمدة على السيرفر');
+t(/canUpload\(u, s2, b\.truck\)/.test(tp), 'السيرفر لسه بيسمح لصاحب العربية بالرفع (مفيش تغيير)');
+console.log('\n' + ok + ' ✓ / ' + bad + ' ✗');
+process.exit(bad ? 1 : 0);

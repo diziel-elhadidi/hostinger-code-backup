@@ -78,6 +78,22 @@ function payload(token) {
     eta_at: eta_minutes != null ? new Date(Date.now() + eta_minutes * 60000).toISOString() : null,
     updated_at: new Date().toISOString(),
   };
+  // UI-187 (قرار محمد ٢٥ ديسمبر): الصفحة كانت بتعرض «مراحل الرحلة» فاضية والخريطة بتقول «الموقع متاح من رابط التتبع»
+  //   رغم إن الرد فيه last_position وeta_at. بقى الرد فيه stages وlive وpath بنفس شكل ما الصفحة بتقرا.
+  const SEQ = ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً'];
+  const curIdx = SEQ.indexOf(String(o.status || ''));
+  out.stages = SEQ.map((st, i) => ({ key: st, label: STAGE[st] || st, done: curIdx >= 0 && i <= curIdx, current: i === curIdx }));
+  out.live = last ? { lat: last.lat, lng: last.lng, at: last.at, minutes_ago: last.minutes_ago, state: 'live' } : null;
+  // UI-189: كارت السائق — اسم أول فقط + لوحة العربية، بدون رقم تليفون (بيانات شخصية ما تطلعش برقم تتبع)
+  try {
+    const drv = o.driver ? D.db.prepare('SELECT name FROM drivers WHERE code=?').get(o.driver) : null;
+    const first = drv && drv.name ? String(drv.name).trim().split(/\s+/)[0] : '';
+    out.driver = first ? { name: first, truck_plate: o.truck ? String(o.truck) : null } : null;
+  } catch (e) { out.driver = null; }
+  try {
+    out.path = D.db.prepare('SELECT lat,lng,ts FROM track_points WHERE operation=? AND lat IS NOT NULL AND lng IS NOT NULL ORDER BY ts ASC, id ASC LIMIT 300').all(o.code)
+      .map((r) => ({ lat: Number(r.lat), lng: Number(r.lng), at: new Date(Number(r.ts)).toISOString() }));
+  } catch (e) { out.path = []; }
   for (const k of Object.keys(out)) if (money.has(k)) delete out[k];
   return out;
 }
