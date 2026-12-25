@@ -135,7 +135,7 @@ function build(opts) {
       const _iv = _invOf.get(String(o.code));
       if (_iv) { v = round2(N(_iv.vat_amount)); total = round2(N(_iv.total)); late = false; }   // الفاتورة هي المرجع (قرار محمد 19 ديسمبر)
       if (late) add(o.c_vat_at, o.code, KIND.vat, `ضريبة القيمة المضافة على فاتورة النقلة ${o.code}`, [[cl(o.client), v, 0], [g(ACC.vat), 0, v]], { ...CC, operation: o.code, route: route(o) });
-      const net = _iv ? round2(N(_iv.subtotal) - v - ded) : round2(o.client_price - ded);
+      const net = _iv ? round2(N(_iv.subtotal) - ded) : round2(o.client_price - ded);   // ٢٥ ديسمبر ٢٠٢٦: الضريبة كانت بتتخصم مرتين (subtotal − vat − ded) فالقيد مش متوازن — الإيراد المؤجل = الصافي قبل الضريبة
       add(o.start_date, o.code, KIND.cinv, `فاتورة العميل عن النقلة ${o.code}`, [[cl(o.client), total, 0], [g(ACC.wo), 0, net], [g(ACC.vat), 0, late ? 0 : v]], { ...CC, operation: o.code, route: route(o), ded: ded || null });
       if (earned(o)) add(recogDate(o), o.code, KIND.recog, `اعتراف بإيراد النقلة ${o.code} — تسليم بإثبات (${o._pod})`, [[g(ACC.wo), net, 0], [g(ACC.rev), 0, net]], { ...CC, operation: o.code, route: route(o), ded: ded || null }); }
     if (hasS) { const ded = round2(N(o.s_short)); const total = round2(o.supplier_price - ded);
