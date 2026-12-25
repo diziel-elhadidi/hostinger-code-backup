@@ -103,7 +103,13 @@ SET = { load_pay_gate_mode: 'off', move_pay_gate_mode: 'block' }; AUDITS.length 
     ok(!th && rr && rr.why === 'CANCELED', '٧) والحارس بيمرّرها برسالة «ملغاة» مش «ناقص ديبوزيت»', th ? th.code : JSON.stringify(rr)); }
   const noPrice = { code: 'OP-3', status: 'تحت التشغيل', client_price: 0, c_cur: 'جنيه' };
   const c3 = { maps: { ops: new Map([['OP-3', noPrice]]) }, R: { operations: [noPrice] } };
-  ok(PG.checkMove('OP-3', c3).ok === true, '٧) من غير سعر مفيش منع'); }
+  // قبل ٢٥ ديسمبر: من غير سعر مفيش منع — كان عيبًا مثبتًا في التيست.
+  // بعد: من غير سعر = مقفول (بند 104 + أمر-٢٦٨/٢٦٩).
+  // 2026-12-25 (بند 104 — TRIP-MOVES-WITH-NO-PRICE، قرار محمد: كل البوابات تمنع):
+  // التوقع القديم هنا كان «من غير سعر مفيش منع» — وده كان بيسيب نقلة بلا سعر تتحرك وتتنفّذ بلا فاتورة.
+  // التوقع الصحيح بقى: «مش عارف = مقفول». اتغيّر مع الإصلاح في paygate.js، مش عشان التيست يعدّي.
+  { const cc3 = PG.checkMove('OP-3', c3);
+    ok(cc3.ok === false && cc3.why === 'NO_PRICE', '٧) من غير سعر = البوابة مقفولة (بند 104)', JSON.stringify(cc3)); } }
 
 // ٨) شرط الديبوزيت في move-ready بيشيل المبالغ (طلب وكيل اللوحة) — والحقول القديمة زي ما هي
 { const MG = require('../movegate');
