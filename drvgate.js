@@ -103,4 +103,4 @@ function applies(driver) {
   if (!list.length) return true;
   return list.includes(String(driver || ''));
 }
-module.exports = { gate, assert, logStart, faceMatch, applies, cfg, TRIP_ACTIVE, WHY };
+module.exports = { gate, assert, logStart, faceMatch, faceDoc, applies, cfg, TRIP_ACTIVE, WHY };   // faceDoc: مكشوف للاختبار — نفس اللي البوابة بتقرا بيه

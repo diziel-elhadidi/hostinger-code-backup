@@ -18,7 +18,7 @@ const list = (a) => {
 };
 const L = [];
 L.push('تقرير تأمين الناقل (بند 525) — ' + R.at);
-L.push('مفتاح القفل insure_policy_gate: ' + (R.gate ? 'مفتوح (البوليصة بتتقفل لو الرقم ناقص)' : 'مقفول (السطر بيطبع «غير مسجّل» والبوليصة بتعدي)'));
+L.push('مفتاح insure_policy_gate: ' + (R.gate ? 'مفتوح' : 'مقفول') + ' — المفتاح ده مابقاش بيلغي منع التحميل: من غير رقم وثيقة تأمين الناقل مفيش تحميل، حتى لو المفتاح مقفول (قرار محمد ٢٥ ديسمبر ٩:٠١ م). الاستثناء على النقلة نفسها بس: bol_override + سبب متسجّل + مصرّح له.');
 L.push('');
 L.push('العربيات: ' + R.trucks.total + ' شغالة · مكتملة ' + R.trucks.complete + ' · ناقصها رقم وثيقة ' + R.trucks.missing_policy.length + ' · ناقصها شركة ' + R.trucks.missing_company.length + ' · ناقصها تاريخ ' + R.trucks.missing_expiry.length);
 L.push('  ناقصهم رقم الوثيقة: ' + list(R.trucks.missing_policy));

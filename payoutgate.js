@@ -22,8 +22,9 @@ const N = (v) => (Number.isFinite(+v) ? +v : 0);
 const R2 = (v) => Math.round((N(v) + Number.EPSILON) * 100) / 100;
 
 function mode() {
+  const N = require('./warngate').norm;   // 2026-12-22: boolean مش نص
   let v = '';
-  try { v = String((DB().getSettings() || {})[KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
+  try { v = N((DB().getSettings() || {})[KEY]); } catch (e) { v = ''; }
   if (MODES.includes(v)) { require('./setaudit').noteSet(KEY); return v; }
   require('./setaudit').noteFallback(KEY, DEF_MODE);
   return DEF_MODE;

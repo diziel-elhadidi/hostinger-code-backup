@@ -121,7 +121,7 @@ function hasCompletedTrip(code) {
   try {
     const r = db().db.prepare("SELECT COUNT(*) c FROM operations WHERE driver=? AND status IN ('تم التسليم','مقفلة مالياً')").get(String(code));
     return !!(r && +r.c > 0);
-  } catch (e) { return true; }
+  } catch (e) { return false; }   // 2026-12-22 (أمر main): مش قادرين نتأكد = بنطبّق شرط المستندات، مش بنعدّيه
 }
 // 2026-12-21 (عيب: «التأمين» مش بتتحسب): الشاشة بترفع بأسماء DOC_KINDS («التأمين» · «بطاقة / سجل تجاري»)
 // والبوابة كانت بتدوّر على «تأمين» · «بطاقة / سجل تجاري» بالحرف — فكل تأمين مرفوع ومعتمد عمره ما اتحسب.

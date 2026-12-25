@@ -3662,6 +3662,7 @@ const SETTINGS_NOT_SAVED = [];
         if (!(k in b)) continue;
         const v = String(b[k] == null ? '' : b[k]).trim().toLowerCase();
         if (!_WM.MODES.includes(v)) throw bad('وضع البوابة لازم يكون off أو warn أو block — ومفيش أي حاجة اتغيرت.');
+        if (k === 'bol_gate_mode' && v === 'off') throw bad('بوابة البوليصة مالهاش وضع «مقفولة» — البوليصة ماتطلعش من غير تأمين الناقل. اختار warn أو block.');   // 2026-12-22 (قرار محمد)
         const _before = String((D.getSettings() || {})[k] || 'off');
         if (_before !== v) { D.setSetting(k, v); try { D.audit(u.username, 'settings_axle_gate_mode', 'settings', k, { before: _before, after: v }); } catch (e) { } }
       }
@@ -3780,7 +3781,7 @@ const SETTINGS_NOT_SAVED = [];
     // أي PUT ليه كان بيرجع 200 «لم يتغير أي إعداد» من غير ما يحفظ. ده المعالج الناقص.
     // 2026-12-20 (أمر main): معالجات الإعدادات اللي كانت بتقبل PUT وما بتتحفظش.
     { const _bool = (v) => v === true || v === 1 || v === '1' || v === 'true';
-      for (const _k of ['docs_gate_enforce', 'price_confirm_enforce', 'data_confirm_enforce', 'insure_policy_gate', 'custody_client_ack_gate']) {
+      for (const _k of ['docs_gate_enforce', 'price_confirm_enforce', 'data_confirm_enforce', 'insure_policy_gate', 'custody_client_ack_gate', 'bol_driver_joint_sig_gate']) {   // 2026-12-22: بوابة توقيع السواق على إقرار التضامن
         if (_k in b) { if (!['admin', 'executive'].includes(u.role)) throw forbid('بوابات التأكيد للمدير والتنفيذي فقط'); const v = _bool(b[_k]); D.setSetting(_k, v); D.audit(u.username, 'settings_switch', 'settings', _k, { on: v }); } }
       for (const _k of ['sos_escalate1_seconds', 'sos_escalate2_seconds']) {
         if (_k in b) { if (!['admin', 'executive'].includes(u.role)) throw forbid('توقيت تصعيد الطوارئ للمدير والتنفيذي فقط'); const v = Math.trunc(numIn(b[_k])); if (!(v >= 0 && v <= 7200)) throw bad('توقيت تصعيد الطوارئ: ثواني من ٠ لـ 7200'); D.setSetting(_k, v); D.audit(u.username, 'settings_sos', 'settings', _k, { seconds: v }); } }

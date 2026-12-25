@@ -24,9 +24,10 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 
 function mode() {
+  const N = require('./warngate').norm;   // 2026-12-22: boolean مش نص
   let v = '';
-  try { v = String((D.getSettings() || {})[KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
-  if (!MODES.includes(v)) v = String(process.env.LOAD_PAY_GATE_MODE || '').trim().toLowerCase();
+  try { v = N((D.getSettings() || {})[KEY]); } catch (e) { v = ''; }
+  if (!v) v = N(process.env.LOAD_PAY_GATE_MODE);
   if (MODES.includes(v)) { require('./setaudit').noteSet(KEY); return v; }
   require('./setaudit').noteFallback(KEY, DEF_MODE);   // الافتراضي مقصود — بس بيتسجل مرة عشان يبان
   return DEF_MODE;
@@ -35,9 +36,10 @@ function mode() {
 // UJ-DEP-26 (2026-12-20): بوابة الديبوزيت قبل **التحرك للتحميل** (مرحلة ٥) — مفيش تحرك قبل العربون.
 // بتمنع التحرك وبس: صفر خصم وصفر حركة فلوس تلقائية — نفس فلسفة بوابة التحميل، ونفس جدول السداد.
 function moveMode() {
+  const N = require('./warngate').norm;   // 2026-12-22: boolean مش نص
   let v = '';
-  try { v = String((D.getSettings() || {})[MOVE_KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
-  if (!MODES.includes(v)) v = String(process.env.MOVE_PAY_GATE_MODE || '').trim().toLowerCase();
+  try { v = N((D.getSettings() || {})[MOVE_KEY]); } catch (e) { v = ''; }
+  if (!v) v = N(process.env.MOVE_PAY_GATE_MODE);
   if (MODES.includes(v)) { require('./setaudit').noteSet(MOVE_KEY); return v; }
   require('./setaudit').noteFallback(MOVE_KEY, DEF_MODE);
   return DEF_MODE;

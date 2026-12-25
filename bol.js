@@ -657,10 +657,10 @@ function declaredValueGateOn() {
 }
 // قرار محمد 2026-12-15: لا تحميل بدون توقيع السائق على إقرار التضامن — والبوابة مقفولة افتراضيًا
 // لحد ما شاشة التحميل تطلب التوقيع، والفتح بإعداد bol_driver_joint_sig_gate.
+// 2026-12-22 (قرار محمد): الغياب = البوابة شغالة (منع)، والقيمة بتتقرا boolean مش نص.
+// قبل كده: المفتاح مش موجود على برود → false → البوابة مطفية → مرحلة التحميل بتتسجل قبل أي بوليصة.
 function jointSigGateOn() {
-  try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_driver_joint_sig_gate'").get(); if (!r) return false;
-    let v = r.v; try { v = JSON.parse(v); } catch (e) {}
-    return v === 'on' || v === true || v === 1; } catch (e) { return false; }
+  try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_driver_joint_sig_gate'").get(); return require('./warngate').flag(r ? r.v : null, true); } catch (e) { return true; }
 }
 
 // بند 508 (قرار محمد): تأمين المسؤولية المهنية للوسيط — رقم الوثيقة وشركتها وسريانها من الإعدادات.
@@ -685,7 +685,9 @@ function gateReasons(snap, opts) {
   const r = [];
   // بند 525 (قرار محمد ١٨ ديسمبر): رقم وثيقة تأمين الناقل — القفل خلف مفتاح insure_policy_gate (مطفي افتراضيًا).
   // مطفي = السطر بيطبع «غير مسجّل» والبوليصة بتعدي؛ مفتوح = البوليصة بتتقفل لحد ما الرقم يتسجل.
-  try { if (INS.policyGateOn() && !(snap && snap.truck && String(snap.truck.ins_policy_no || '').trim())) r.push('رقم وثيقة تأمين الناقل غير مسجَّل على الشاحنة — سجّله في بيانات العربية (الأوبريشن)'); } catch (e) {}
+  // قرار محمد ٢٥ ديسمبر ٩:٠١ م: مفيش تحميل من غير رقم وثيقة تأمين الناقل — بغض النظر عن insure_policy_gate.
+  // المفتاح مابقاش بيلغي المنع؛ الاستثناء على النقلة نفسها بس (bol_override + سبب متسجّل + مصرّح له).
+  try { if (!(snap && snap.truck && String(snap.truck.ins_policy_no || '').trim())) r.push('رقم وثيقة تأمين الناقل غير مسجَّل على الشاحنة — سجّله في بيانات العربية (الأوبريشن)'); } catch (e) {}
   if (opts && opts.lawyer_draft !== false) r.push('مراجعة المحامي للبنود (المالك)');
   if (!opts || !opts.broker_reg_ready) r.push('تسجيل السجل التجاري والرقم الضريبي في الإعدادات (مدير النظام)');
   const vb = (opts && opts.vat_base) || null;
@@ -1467,6 +1469,8 @@ function expireBols() {   // البوليصة المنتهية تتحول مسو
   if (n) { try { require('./db').bump(); } catch (e) {} }
   return n;
 }
+// 2026-12-22 (قرار محمد): boolean مش نص، والافتراضي منع — البوليصة ماتطلعش من غير تأمين الناقل.
+// مفيش وضع «off» للبوليصة: القيمتين المقبولتين warn وblock، وأي حاجة تانية (بما فيها false/off) = block.
 function gateMode() {
   try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_gate_mode'").get(); if (r && r.v != null) { let v = r.v; try { v = JSON.parse(v); } catch (e) {} v = String(v || '').trim(); if (BOL_GATE_MODES.includes(v)) return v; } } catch (e) {}
   const env = String(process.env.BOL_GATE_MODE || '').trim(); if (BOL_GATE_MODES.includes(env)) return env;
