@@ -2203,14 +2203,15 @@ async function pagePayPlan(main, code0) {
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, by, hrs, why,
           h('button', { class: 'btn danger sm', onclick: async () => {
             if (!String(why.value || '').trim()) return toast('اكتب سبب الإلغاء', true);
+            // UI-009: التأكيد قبل أي POST — القرار بيلغي النقلة ويحدد رد العربون
+            // (كان التأكيد بعد النداء: الإلغاء بيتم وبعدين نسأل — ده اللي البند بيمنعه)
+            const kind = String(by.value || '').includes('client') ? (+hrs.value < 24 ? 'رصيد للنقلة الجاية (مش كاش)' : 'رد كاش كامل') : 'رد كاش';
+            const okGo = await askConfirm('إلغاء النقلة ' + code + '؟ بيلغيها: ' + (by.value || '—') + ' · باقي للتحميل: ' + (hrs.value || '—') + ' ساعة · رد العربون: ' + kind + ' · السبب: ' + why.value + ' — القرار نهائي ومفيش رجوع.', 'سجّل الإلغاء', true);
+            if (!okGo) return;
             try {
               const r = await api('payplan/cancel', { method: 'POST', body: { op_code: code, by: by.value, hours_to_load: hrs.value, reason: why.value } });
               toast('اتسجل القرار: ' + (r.state || ''));
               if (r.why) msg.textContent = String(r.why);
-              // UI-009: القرار بيلغي النقلة ويحدد رد العربون — تأكيد بالكود ومين بيلغي والقيمة والنوع
-              const kind = String(by.value || '').includes('عميل') ? (+hrs.value < 24 ? 'رصيد للنقلة الجاية (مش كاش)' : 'رد كاش كامل') : 'رد كاش';
-              const okGo = await askConfirm('إلغاء النقلة ' + code + '؟ بيلغيها: ' + (by.value || '—') + ' · باقي للتحميل: ' + (hrs.value || '—') + ' ساعة · رد العربون: ' + kind + ' · السبب: ' + why.value + ' — القرار نهائي ومفيش رجوع.', 'سجّل الإلغاء', true);
-              if (!okGo) return;
               await load(code);
             } catch (e) { toast(tr(e.message), true); }
           } }, 'سجّل الإلغاء')),
