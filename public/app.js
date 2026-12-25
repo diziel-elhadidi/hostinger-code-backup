@@ -14685,11 +14685,30 @@ function agAssignPanel(trucks, requests, reload) {
       h('td', {}, agBadge2(t.status_label, AG_TA_BG[t.status])), h('td', {}, fmtDate(t.created_at)),
       h('td', {}, t.can_decide ? agTwo(h('button', { class: 'btn sm', onclick: () => agAssignAct(t.id, 'accept', reload) }, 'قبول'), h('button', { class: 'btn ghost sm', onclick: () => agAssignAct(t.id, 'reject', reload) }, 'رفض')) : null))), 'مفيش طلبات إدارة عربيات لسه.'),
     requests.length ? h('div', { style: 'margin-top:14px' },
-      h('h4', { style: 'margin:0 0 8px;font-size:14px' }, `عربيات اقترحتها على ملّاك (${requests.length})`),
+      h('div', { style: 'display:flex;align-items:center;gap:8px;margin:0 0 8px' }, h('h4', { style: 'margin:0;font-size:14px' }, `عربيات اقترحتها على ملّاك (${requests.length})`), h('span', { style: 'flex:1' }), h('button', { class: 'btn sm', onclick: () => agTruckRequestForm(reload) }, '+ اقترح عربية')),
       agTbl(['اللوحة', 'النوع', 'المالك', 'الحالة', 'التاريخ', ''], requests.map(r => { const st = AG_REQ_ST[r.status] || [r.status, '#eee']; return h('tr', {},
         h('td', {}, r.plate || '—'), h('td', {}, r.type || '—'), h('td', {}, r.other_name || '—'),
         h('td', {}, agBadge2(st[0], st[1])), h('td', {}, fmtDate(r.created_at)),
-        h('td', {}, r.can_cancel ? h('button', { class: 'btn ghost sm', onclick: () => agReqCancel(r.id, reload) }, 'إلغاء') : null)); }), '')) : null);
+        h('td', {}, r.can_cancel ? h('button', { class: 'btn ghost sm', onclick: () => agReqCancel(r.id, reload) }, 'إلغاء') : null)); }), '')) : h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn sm', onclick: () => agTruckRequestForm(reload) }, '+ اقترح عربية على مالك')));
+}
+// UI-163 (قرار محمد ٢٥ ديسمبر): الوكيل كان يقدر يلغي الاقتراح بس — مفيش زرار يعمل اقتراح جديد على الويب.
+//   المسار POST /api/agent/truck-requests موجود على السيرفر، والنموذج ده بينادي عليه بنفس حقول links.js TRUCK_KEYS.
+function agTruckRequestForm(reload) {
+  const party = h('select', { class: 'dlg-in' }); const er = h('div', { class: 'err' });
+  api('agent/links').then((r) => { const rows = (r && (r.links || r.rows)) || []; party.replaceChildren(h('option', { value: '' }, '— اختار المالك —'), ...rows.filter((x) => String(x.status || '') === 'active' || x.active).map((x) => h('option', { value: x.party || x.code }, x.other_name || x.name || x.party))); }).catch(() => { });
+  const f = (k, label, type) => { const el = h('input', { type: type || 'text', class: 'dlg-in' }); el.dataset.k = k; return h('div', { class: 'field' }, h('label', {}, label), el); };
+  const fields = [f('head_plate', 'لوحة الرأس *'), f('type', 'النوع (ترلة/جامبو)'), f('brand', 'الماركة'), f('model', 'الموديل'), f('year', 'سنة الصنع'), f('tons', 'الحمولة (طن)', 'number'), f('head_exp', 'انتهاء ترخيص الرأس', 'date'), f('insurance_exp', 'انتهاء التأمين', 'date'), f('trailer_plate', 'لوحة المقطورة'), f('trailer_exp', 'انتهاء ترخيص المقطورة', 'date'), f('notes', 'ملاحظة للمالك')];
+  const go = h('button', { class: 'btn gold' }, 'ابعت الاقتراح للمالك');
+  go.onclick = async () => {
+    const body = { party: String(party.value || '') };
+    for (const d of fields) { const el = d.querySelector('input'); if (el && String(el.value || '').trim()) body[el.dataset.k] = String(el.value).trim(); }
+    if (!body.party) { er.textContent = 'اختار المالك'; return; }
+    if (!body.head_plate) { er.textContent = 'لوحة الرأس مطلوبة'; return; }
+    go.disabled = true; er.textContent = '';
+    try { await api('agent/truck-requests', { method: 'POST', body }); closeModal(); toast('راح الاقتراح للمالك للموافقة'); reload(); }
+    catch (e) { go.disabled = false; er.textContent = tr(e.message); }
+  };
+  modal('اقترح عربية على مالك مربوط بيك', h('div', {}, h('div', { class: 'field' }, h('label', {}, 'المالك *'), party), fields, er), [go], 560);
 }
 function agChangesPanel(changes, reload) {
   return h('div', { class: 'panel' },
