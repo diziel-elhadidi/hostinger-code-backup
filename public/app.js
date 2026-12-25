@@ -12759,6 +12759,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   accs.push(accMoney, accPay); paneA.append(accMoney, accPay);
   paneA.insertBefore(strip, paneA.firstChild);
   const panes = [paneA];   // الشاشة التانية اتفضّت (paneB بقى قسم 4) — متتشالش
+  // UJ-ORDER-19-FORM-HARNESS: الرسم كان بياخد panes[step-1]، وبما إن panes فيها شاشة واحدة بس،
+  // أي خطوة فوق ١ كانت بترجّع undefined ⇒ الشاشة تختفي وميفضلش غير div.err.
+  // الشاشة الواحدة فيها كل الأقسام، فبنرسمها في كل خطوة.
+  const activePane = (step) => panes[Math.min(Math.max(Number(step) || 1, 1), panes.length) - 1] || panes[0];
   {   // 2026-12-06 (رجريشن): كروت النقل في الرئيسية بتحدد النوع مسبقًا — التعبئة المسبقة رجعت للفورم الجديد
     const preT = PORTAL.reqType;
     if (preT && w.truck_type) w.truck_type.value = preT;   // الـ setter بيحوّل الأسماء القديمة للشجرة الجديدة
@@ -12933,7 +12937,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const t = modalEl.querySelector('h3'); if (t) t.textContent = REQ_STEPS.length < 2 ? 'طلب نقل جديد' : `طلب نقل جديد — ${REQ_STEPS[step - 1]} (${ARN(step)} من ${ARN(REQ_STEPS.length)})`;
     err.textContent = '';
     if (badge) badge.textContent = `طلب رقم ${draftCode} • ${draftStatus || 'مسودة'}`;
-    maxStep = Math.max(maxStep, step); box.replaceChildren(...[buildStepper(), ...(badge ? [badge] : []), waOrdBtn(), panes[step - 1], err].filter(Boolean));
+    maxStep = Math.max(maxStep, step); box.replaceChildren(...[buildStepper(), ...(badge ? [badge] : []), waOrdBtn(), activePane(step), err].filter(Boolean));
     const acts = modalEl.querySelector('.actions'); if (!acts) return;
     if (!hintTried) { hintTried = true; loadHint(); }
     const btns = [];
