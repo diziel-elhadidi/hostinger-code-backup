@@ -12444,7 +12444,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const maxLoad = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal' });
   const tripDays = h('input', { type: 'number', min: 1, step: 1, inputmode: 'numeric', placeholder: 'مثال: 2' });   // 2026-12-06 (تليجرام 67385248): مدة الرحلة
   const detLoad = sel(['نعم', 'لا'], '— اختار —'), detUnload = sel(['نعم', 'لا'], '— اختار —');
-  let priceState = '', priceHint = null, hintTried = false, priceRange = null;   // UI-011: النطاق لما spread>0
+  let priceState = 'needs_quotes', priceHint = null, hintTried = false, priceRange = null;   // UI-125: الافتراضي «أطلب تسعير» مش «اكتب سعرك»   // UI-011: النطاق لما spread>0
   const counterIn = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'اكتب السعر الذي تقترحه', style: 'margin-top:8px' });
   const priceMsg = h('div', { class: 'muted', style: 'font-size:13px;line-height:1.6' }, 'نجهّز السعر الاسترشادي…');
   const priceBtns = [['accepted', 'أوافق على السعر *'], ['counter', 'أقترح سعر'], ['needs_quotes', 'أطلب تسعير من الموردين']].map(([k, l]) => { const b = h('button', { type: 'button', class: 'btn ghost sm', 'aria-pressed': 'false', onclick: () => { priceState = k; paintPrice(); try { err.textContent = ''; } catch (e) {} } }, l); b.dataset.k = k; return b; });
@@ -13139,7 +13139,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
         const isTon = /طن/.test(String(unitSel.value));
       // 2026-12-07: الوزن والعدد مش بيوقفوا الإرسال — الناقص يمشي «ناقص بيانات»
       }
-      if (!(+unitPriceIn.value > 0)) miss.push('سعر الوحدة');   // 2026-12-07 (محمد): سعر الوحدة بقى إجباري
+      // UI-125 (قرار محمد): سعر الوحدة مابقاش إجباري — «العميل يطلب وديزل تسعّر». لو اتكتب بيتبعت زي الأول.
       if (w.permit_req && w.permit_req.value === 'مطلوب') {
         if (!w.permit_type.value.trim()) miss.push('نوع التصريح');
         if (!w.permit_no.value.trim()) miss.push('رقم التصريح');
