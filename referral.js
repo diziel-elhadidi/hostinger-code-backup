@@ -170,18 +170,27 @@ function attach(uid, o) {
   const raw = String((o && o.code) || '').trim();
   if (!raw) return null;
   const c = norm(raw);
-  if (c.length < 4) throw bad(GENERIC);
+  // UJ-RF-7.1: حدود محاولات على كود الإحالة — من غيرها أي حد يجرّب أكواد على التسجيل ويخمّن أكواد غيره
+  const RT = require('./rate');
+  const _rk = 'refattach|' + String((o && o.ip) || '-') + '|' + String((o && o.phone) || '-');
+  const _win = 15 * 60 * 1000;
+  if (RT.failed(_rk, 8)) throw bad('محاولات كتير على كود الإحالة — استنى ربع ساعة وجرب تاني.');
+  if (c.length < 4) { RT.hit(_rk, _win); throw bad(GENERIC); }
   const owner = D.db.prepare('SELECT id, username, name FROM users WHERE my_code=?').get(c);
   if (owner) {
     if (+owner.id === +uid) throw bad('لا يمكنك إحالة نفسك.');
     D.db.prepare('UPDATE users SET ref_code=?, referrer_user=? WHERE id=?').run(c, owner.id, +uid);
+    RT.clear(_rk);
     log('attach', c, +uid, owner.id, { via: 'personal' });
     notifyReferrer(owner.id, 'حساب جديد دخل بكودك', 'حساب جديد اتسجل بكود الإحالة بتاعك. مكافأتك بتتحسب على كل نقلة مقفولة ليه.', 'ref-join-' + uid);
     return { code: c, referrer_user: owner.id, referrer_name: owner.name || owner.username, via: 'personal' };
   }
   // كود مُصدر من الشركة (مرة واحدة، مربوط بنوع التسجيل والرقم)
   const CD = require('./codes');
-  const r = CD.verify({ code: c, phone: o.phone, kind: o.kind, ip: o.ip, HttpErr: o.HttpErr, bad });
+  let r;
+  try { r = CD.verify({ code: c, phone: o.phone, kind: o.kind, ip: o.ip, HttpErr: o.HttpErr, bad }); }
+  catch (e) { RT.hit(_rk, _win); throw e; }   // UJ-RF-7.1: الكود الغلط بيتحسب — ٨ محاولات في الربع ساعة وبعدها وقف
+  RT.clear(_rk);
   CD.consume(r.id, { phone: o.phone });
   let ru = null;
   if (r.agent) { const a = D.db.prepare('SELECT user_id FROM agents WHERE code=?').get(r.agent); if (a && a.user_id) ru = a.user_id; }
