@@ -425,7 +425,7 @@ function migrate() {
       for (const k of ['single', 'consolidated']) if (old(cs[k])) { cs[k] = Object.assign({}, cs[k], { admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03 }); touched = true; }
       if (touched) { sl.cases = cs; pr.sales_layer = sl; db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('pricing',?)").run(JSON.stringify(pr)); }
   } catch (e) { console.error('rates migrate: ' + e.message); } }
-  { const st = getSettings(); const pr = st.pricing || {}; if (!pr.sales_layer) { pr.sales_layer = { enabled: false, profit_pct: 0.07, admin_pct: 0.12, list_markup: 0.10, fuel_on: true, round: 'nearest' }; db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('pricing',?)").run(JSON.stringify(pr)); } }
+  { const st = getSettings(); const pr = st.pricing || {}; if (!pr.sales_layer) { const _RD = require('./ratedefaults'); pr.sales_layer = { enabled: false, profit_pct: 0.07, admin_pct: _RD.DEFAULT_ADMIN_ON_TOP_PCT, list_markup: 0.10, fuel_on: true, round: 'nearest' }; db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('pricing',?)").run(JSON.stringify(pr)); } }
   // WP-55: قاعدة جديدة فاضية بتعمل جدول المرفقات من غير أعمدة المصدر/الموقع اللي الرفع بيكتبها — الرفع كان بيقع 500 (عيب موجود، إصلاح بسيط)
   if (hasTbl('attachments')) { const ha = new Set(db.prepare('PRAGMA table_info("attachments")').all().map(r => r.name));
     for (const [c, ty] of [['source','TEXT'],['shot_at','TEXT'],['lat','REAL'],['lng','REAL']]) if (!ha.has(c)) db.exec(`ALTER TABLE "attachments" ADD COLUMN "${c}" ${ty}`); }

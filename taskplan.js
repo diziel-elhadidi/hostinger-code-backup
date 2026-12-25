@@ -276,6 +276,25 @@ async function route(ctx) {
     res.end(page(labels)); return true;
   }
   const canWrite = owner || isAdmin;   // 109238968: الأدمن على التيست له إسناد وتحديث
+  // UI-004 (2026-12-23، قرار main): كارت التنبيه في #/dashboard بينادي POST taskplan/tasks
+  // والراوت ده مكانش موجود ⇒ كل اختيار كان بيرجع 405. الحارس هنا **نفس** حارس assign بالحرف
+  // (owner || isAdmin) عشان مايبقاش عندنا بابين بقفلين مختلفين لنفس الحاجة، والإنشاء بيمر على
+  // create() نفسه: status='مخطط' وowner='مش متحدد'، والـassign اللي الواجهة بتناديه بعده بيحددهم.
+  if (method === 'POST' && p[1] === 'tasks') {
+    if (!canWrite) { send(res, 403, { error: 'الإسناد وتحديث الحالة للمالك أو الأدمن' }); return true; }
+    const whyT = requestOk(req);
+    if (whyT) { send(res, 400, { error: whyT }); return true; }
+    let bodyT;
+    try { bodyT = await readJson(req, 8000); } catch (e) { send(res, (e && e.status) || 400, { error: (e && e.message) || 'طلب غير صالح' }); return true; }
+    const titleT = txt(bodyT.title, 200);
+    if (!titleT) { send(res, 400, { error: 'عنوان المهمة مطلوب' }); return true; }
+    const actorT = String((u && u.username) || 'owner');
+    let madeT;
+    try { madeT = create({ title: titleT, dept: 'operations' }, actorT); }
+    catch (e) { audit('task_create', '', null, null, 0, e && e.message, actorT); send(res, (e && e.status) || 500, { error: (e && e.message) || 'إنشاء المهمة فشل' }); return true; }
+    audit('task_create_done', madeT.code, null, { title: titleT, dept: 'operations' }, 1, '', actorT);
+    send(res, 200, { ok: true, code: madeT.code }); return true;
+  }
   if (method === 'POST' && (p[1] === 'assign' || p[1] === 'proof')) {
     if (!canWrite) { send(res, 403, { error: 'الإسناد وتحديث الحالة للمالك أو الأدمن' }); return true; }
     const why = requestOk(req);

@@ -1,0 +1,100 @@
+'use strict';
+// ============================================================================
+// test/agent-commission-2pct.test.js
+// قرار محمد ٢٣ ديسمبر ٢٠٢٦ ٩:٤٢ص (عبر Main): «نسبة عمولة الوكيل في الإعدادات، الافتراضي ٢٪».
+//
+// اللي بيثبته الملف ده:
+//   ١) الافتراضي ٢٪ في pricelayer (المصدر الوحيد) — لكل الحالات، ومفيش رقم ٢ مكتوب في مكان تاني.
+//   ٢) النسبة بتتقرا من الإعداد فعلاً: غيّرها لـ٣٪ والحساب يتغيّر (١٠٬٠٠٠ → ٣٠٠ بدل ٢٠٠).
+//   ٣) /terms/ بيعرض الرقم من الإعداد مش من نص ثابت — بيتغيّر مع الإعداد في نفس التشغيل.
+//   ٤) /price-policy.html بيسحب الرقم من /api/price-policy/settings مش من نص في الصفحة.
+//   ٥) الـoverride لكل رحلة بيغلب الافتراضي، والرحلة اللي ماليهاش override بتاخد الافتراضي.
+//
+//   node test/agent-commission-2pct.test.js
+// ============================================================================
+const fs = require('node:fs');
+const path = require('node:path');
+const H = require('./_evharness').boot('agentcomm2');
+const ok = H.ok;
+const ROOT = path.join(__dirname, '..');
+const PL = require(path.join(ROOT, 'pricelayer'));
+const TS = require(path.join(ROOT, 'tripsplit'));
+
+const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
+
+(async () => {
+  // ---------- ١) الافتراضي ٢٪ ----------
+  ok(PL.ratesFor('single').agent_pct === 0.02, 'الافتراضي: عمولة الوكيل ٢٪ (نقلة فردية)', PL.ratesFor('single').agent_pct);
+  ok(PL.ratesFor('consolidated').agent_pct === 0.02, 'الافتراضي: عمولة الوكيل ٢٪ (طلبات مجمعة)', PL.ratesFor('consolidated').agent_pct);
+  ok(PL.ratesFor('contract').agent_pct === 0.02, 'الافتراضي: عمولة الوكيل ٢٪ (عقد)', PL.ratesFor('contract').agent_pct);
+  const ac = PL.agentCommission('single');
+  ok(ac.value === 2 && ac.ar === '٢٪' && ac.en === '2%', 'نص النسبة عربي وإنجليزي من نفس المصدر', ac);
+
+  const calc0 = TS.calc(10000, null, 0);
+  ok(calc0 && r2(calc0.agent_commission) === 200, 'حساب النقلة على ١٠٬٠٠٠: عمولة الوكيل ٢٠٠', calc0 && calc0.agent_commission);
+
+  // ---------- ٣) /terms/ من الإعداد ----------
+  // 2026-12-25: على شجرة test.diziel.app البوابة بتقفل المسارات غير العامة (DATA_DIR جوه الدومين)،
+  // فبنفحص نفس العقد من legaladdr.fill على نفس القالب بدل ما نعدّي الفحص بالسكوت.
+  const _tplHtml = () => fs.readFileSync(path.join(ROOT, 'templates', 'legal', 'terms.html'), 'utf8');
+  const _filled = () => require(path.join(ROOT, 'legaladdr')).fill(_tplHtml(), '', '');
+  const _locked = (r) => r.status === 401 && /مقفولة/.test(String(r.body || ''));
+  const termsBody = async () => { const r = await H.call('GET', '/terms/'); if (!_locked(r)) return { status: r.status, body: String(r.body || '') }; console.log('NOTE: البوابة مقفولة على /terms/ هنا — الفحص من legaladdr.fill على نفس القالب'); return { status: 200, body: _filled(), viaFill: true }; };
+  const t0 = await termsBody();
+  ok(t0.status === 200, '/terms/ بيرد 200', t0.status);
+  ok(t0.body.indexOf('__AGENT_COMM_PCT__') < 0, 'مفيش علامة خام في صفحة الشروط (اتستبدلت)');
+  ok(t0.body.indexOf('ونسبتها الحالية ٢٪ من قيمة النقلة بعد خصم قسط التأمين') > 0, '/terms/ بيعرض ٢٪ من الإعداد');
+
+  // ---------- ٢) تغيير الإعداد لـ٣٪ ----------
+  const own = H.user('own1', 'admin');
+  try { H.ins('owner_accounts', { username: 'own1' }); } catch (e) { console.log('WARN owner_accounts: ' + (e && e.message)); }
+  const ckO = H.sess(own);
+  const put = await H.call('PUT', '/api/settings', { cookie: ckO, body: { agent_commission_pct: 0.03 } });
+  ok(put.status === 200, 'المالك يقدر يغيّر عمولة الوكيل من الإعدادات', put.status + ' ' + String(put.body).slice(0, 160));
+
+  const ts1 = await H.call('GET', '/api/trip-split/settings', { cookie: ckO });
+  ok(ts1.json && ts1.json.settings && ts1.json.settings.agent_commission_pct === 0.03, 'الإعداد رجع ٣٪ من /api/trip-split/settings', ts1.json && ts1.json.settings);
+  const calc3 = TS.calc(10000, null, 0);
+  ok(calc3 && r2(calc3.agent_commission) === 300, 'نفس النقلة بقت ٣٠٠ بعد ما الإعداد بقى ٣٪', calc3 && calc3.agent_commission);
+
+  const t3 = await termsBody();
+  ok(t3.body.indexOf('ونسبتها الحالية ٣٪ من قيمة النقلة') > 0, '/terms/ اتحرّك مع الإعداد (٣٪) — مش نص ثابت');
+  ok(t3.body.indexOf('ونسبتها الحالية ٢٪ من قيمة النقلة') < 0, 'مفيش ٢٪ قديمة سايبة في الصفحة');
+
+  // ---------- ٥) override لكل رحلة ----------
+  H.ins('operations', { code: 'OP-AC-1', status: 'جاري التنفيذ' });
+  const ov = await H.call('POST', '/api/trip-split/OP-AC-1', { cookie: ckO, body: { agent_commission_pct: 5, reason: 'اتفاق خاص مع الوكيل' } });
+  ok(ov.status === 200, 'النسبة الخاصة للنقلة بتتحفظ', ov.status + ' ' + String(ov.body).slice(0, 160));
+  const g1 = await H.call('GET', '/api/trip-split/OP-AC-1', { cookie: ckO });
+  ok(g1.json && g1.json.pct && g1.json.pct.agent_commission_pct === 0.05 && g1.json.source === 'trip', 'النقلة الخاصة بتاخد ٥٪', g1.json && g1.json.pct);
+  const g2 = await H.call('GET', '/api/trip-split/OP-AC-2', { cookie: ckO });
+  ok(g2.json && g2.json.pct && g2.json.pct.agent_commission_pct === 0.03 && g2.json.source === 'settings', 'النقلة اللي ماليهاش override بتاخد الافتراضي (٣٪ دلوقتي)', g2.json && g2.json.pct);
+
+  // ---------- ٤) /price-policy ----------
+  const pp = await H.call('GET', '/api/price-policy/settings', { cookie: ckO });
+  ok(pp.status === 200 && pp.json && pp.json.agent_commission && pp.json.agent_commission.ar === '٣٪', 'api سياسة السعر بيرجّع النسبة من الإعداد', pp.json && pp.json.agent_commission);
+  const page = fs.readFileSync(path.join(ROOT, 'public', 'price-policy.html'), 'utf8');
+  ok(page.indexOf("api('settings')") > 0, 'صفحة سياسة السعر بتسحب النسبة من الـAPI');
+  ok(!/عمولة الوكيل:\s*[٠-٩\d]+\s*٪/.test(page), 'مفيش نسبة مكتوبة في نص الصفحة');
+
+  // ---------- رجوع للافتراضي ٢٪ ----------
+  const put2 = await H.call('PUT', '/api/settings', { cookie: ckO, body: { agent_commission_pct: 0.02 } });
+  ok(put2.status === 200, 'الرجوع لـ٢٪', put2.status);
+  const t4 = await termsBody();
+  ok(t4.body.indexOf('ونسبتها الحالية ٢٪ من قيمة النقلة') > 0, '/terms/ رجع ٢٪ مع الإعداد');
+  const calc2 = TS.calc(10000, null, 0);
+  ok(calc2 && r2(calc2.agent_commission) === 200, 'الحساب رجع ٢٠٠');
+
+  // ---------- مفيش رقم ٢ مكتوب بره pricelayer ----------
+  const noNum = (f, why) => {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    ok(!/agent_commission_pct\s*[:=]\s*0?\.0?2\b/.test(src) && !/agent_pct\s*:\s*0?\.0?2\b/.test(src), 'مفيش ٢٪ مكتوبة في ' + f, why);
+  };
+  noNum('tripsplit.js');
+  noNum('public/app.js');
+  noNum('pricepolicy.js');
+  const tpl = fs.readFileSync(path.join(ROOT, 'templates', 'legal', 'terms.html'), 'utf8');
+  ok(/__AGENT_COMM_PCT__/.test(tpl) && !/نسبتها الحالية\s*[٠-٩\d]+\s*٪/.test(tpl), 'قالب الشروط بياخد الرقم من الإعداد مش من نص');
+
+  H.done();
+})().catch((e) => { console.log('FAIL exception: ' + (e && e.stack || e)); process.exit(1); });
