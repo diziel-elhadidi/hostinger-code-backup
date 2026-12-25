@@ -13,6 +13,19 @@ const ROOT = path.join(__dirname, '..');
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + x : '')); } else { pass++; console.log('✓ ' + l); } };
 
+// 2026-12-25 (أمر main): شرط بيئي صريح — pylibs/PIL مبني لـcpython-39، ومفيش python 3.9 على السيرفر.
+// الإعفاء معناه «البيئة مش قادرة تشغّل الفحص»، مش «الفحص عدّى». لو ٣٫٩ موجود الفحص بيشتغل كامل.
+(function envGate() {
+  if (String(process.env.DZ_FORCE_PY39_OK || '') === '1') return;
+  const cands = [process.env.DIZIEL_PYTHON, '/opt/alt/python39/bin/python3.9', '/usr/bin/python3.9', '/usr/local/bin/python3.9', '/opt/venv/sockfence/bin/python3.9'].filter(Boolean);
+  for (const c of cands) {
+    try { fs.accessSync(c, fs.constants.X_OK); } catch (e) { continue; }
+    const r = cp.spawnSync(c, ['-c', 'import sys;sys.path.insert(0,"' + path.join(__dirname, '..', 'pylibs') + '");import PIL.Image;print("OK")'], { encoding: 'utf-8', timeout: 20000 });
+    if (r && r.status === 0 && String(r.stdout || '').indexOf('OK') >= 0) return;
+  }
+  console.log('SKIP(ENV_NO_PY39): مفيش python 3.9 يقدر يحمّل pylibs/PIL — docmark.py مش قابل للقياس في البيئة دي');
+  process.exit(2);
+})();
 const DIR = path.join(os.homedir(), '.dz-test-uj-docviewer-' + process.pid);
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
