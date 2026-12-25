@@ -14708,7 +14708,18 @@ function agSecPanel(k) {
             h('td', {}, x.code), h('td', {}, x.name || '—'), h('td', {}, x.phone || '—'), h('td', {}, x.license_no || '—'),
             h('td', {}, x.status || '—'), h('td', {}, x.approval || '—'), h('td', {}, fmtNum(x.docs || 0)),
             h('td', {}, h('div', { style: 'display:flex;gap:6px' },
-              h('button', { class: 'btn sm ghost', onclick: async () => { try { const on = x.status !== 'نشط'; await api('agent/drivers/' + encodeURIComponent(x.code) + '/status', { method: 'POST', body: { active: on } }); toast(on ? 'اتشغل ' + x.name : 'اتوقف ' + x.name); load(); } catch (e) { toast(e.message || 'تعذر التحديث', true); } } }, x.status === 'نشط' ? 'إيقاف' : 'تشغيل'),
+              h('button', { class: 'btn sm ghost', onclick: async () => {
+                // UI-158 (قرار محمد ٢٥ ديسمبر): مفيش إيقاف بضغطة من غير تأكيد ولا سبب — ولو عليه رحلة جارية بيتأكد صريح والسيرفر بيمنع.
+                const on = x.status !== 'نشط';
+                let body = { active: on };
+                if (!on) {
+                  if (!await askConfirm('توقف السواق ' + (x.name || x.code) + '؟ هيتسجل باسمك.')) return;
+                  const why = await askText('سبب الإيقاف (مطلوب — بيتسجل في سجل النشاط ويوصل للتشغيل):', '', { required: true, ok: 'أوقف السواق' });
+                  if (why === null) return;
+                  body = { active: false, reason: why, confirm_open: true };
+                }
+                try { await api('agent/drivers/' + encodeURIComponent(x.code) + '/status', { method: 'POST', body }); toast(on ? 'اتشغل ' + x.name : 'اتوقف ' + x.name); load(); } catch (e) { toast(e.message || 'تعذر التحديث', true); }
+              } }, x.status === 'نشط' ? 'إيقاف' : 'تشغيل'),
               h('button', { class: 'btn sm ghost', onclick: () => agDriverDocs(x, load) }, 'المستندات'))))))
             : h('p', { class: 'muted', style: 'margin:0' }, 'لا يوجد سائقون تحت وكالتك بعد. اضغط «إضافة سائق» أو أرسل رابط التسجيل من قسم «طلبات انضمام».'),
           inv.length ? h('div', { style: 'margin-top:14px' }, h('h4', { style: 'margin:0 0 8px;font-size:14px' }, `دعوات ربط للسائقين (${inv.length})`), agTbl(['السائق', 'الحالة', 'التاريخ'], inv.map(v => h('tr', {}, h('td', {}, v.driver_name || v.driver), h('td', {}, v.status), h('td', {}, fmtDate(v.created_at)))))) : null);
