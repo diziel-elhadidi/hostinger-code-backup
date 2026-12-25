@@ -23,7 +23,7 @@ const team = (() => { const i = portal.indexOf("if (p[1] === 'team')"); return i
 ok(team.indexOf('بريد الموظف إجباري') > 0, 'portal team: عضو الفريق من غير إيميل = 400');
 
 // ٣) تحويل طلب انضمام لحساب بوابة (المسار اللي كان بيعدّي بإيميل فاضي)
-const conv = (() => { const i = onboard.indexOf('function convert('); return i < 0 ? '' : onboard.slice(i, i + 6000); })();
+const conv = (() => { const i = onboard.indexOf('function convert('); return i < 0 ? '' : onboard.slice(i, i + 12000); })();   // النافذة كانت ٦٠٠٠ والكتابة على بُعد ٦٨٥٨ حرف، فكانت بتقصّ قبلها
 const up = conv.indexOf("run('portal', ref");
 ok(up > 0, 'onboard: تحويل الحساب لبوابة موجود');
 const pre = up > 0 ? conv.slice(0, up) : '';

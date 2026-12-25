@@ -133,13 +133,22 @@ function up(name, buf, { qs = '', headers = {}, user = admin } = {}) {
   const del1 = mk(['documents', String(doc1.id)], { method: 'DELETE', user: ops });
   threw = null; try { await DOCS.route(del1.ctx); } catch (e) { threw = e; }
   ok(threw && threw.status === 403, 'التشغيل مايقدرش يحذف (٤٠٣)');
+  // ٢٥ ديسمبر ٢٠٢٦ (UJ-DOCS-02 · قرار المالك 110220055): الحذف العام مقفول — حتى مدير النظام.
+  //   البديل المعتمد هو الأرشفة، فالتيست بقى بيثبت القفل + مسار الأرشفة بدل الحذف.
   const del2 = mk(['documents', String(doc1.id)], { method: 'DELETE', user: admin });
-  await DOCS.route(del2.ctx);
-  eq(del2.get() && del2.get().code, 200, 'الأدمن بيحذف (٢٠٠)');
-  ok(!!D.db.prepare('SELECT deleted_at FROM documents WHERE id=?').get(doc1.id).deleted_at, 'حذف ناعم — deleted_at اتسجل');
+  threw = null; try { await DOCS.route(del2.ctx); } catch (e) { threw = e; }
+  ok(threw && threw.status === 403 && /110220055/.test(String(threw.message)), 'الأدمن كمان مايقدرش يحذف — قرار المالك 110220055 (٤٠٣)');
+  ok(!D.db.prepare('SELECT deleted_at FROM documents WHERE id=?').get(doc1.id).deleted_at, 'مفيش حذف ناعم — deleted_at فاضي');
+  const arc = mk(['documents', String(doc1.id), 'archive'], { method: 'POST', user: admin });
+  await DOCS.route(arc.ctx);
+  eq(arc.get() && arc.get().code, 200, 'الأرشفة هي البديل — بترد ٢٠٠');
+  ok(!!D.db.prepare('SELECT archived_at FROM documents WHERE id=?').get(doc1.id).archived_at, 'archived_at اتسجل');
   const after = mk(['documents'], { qs: 'limit=200' });
   await DOCS.route(after.ctx);
-  ok(!(after.get().body.rows || []).some((r) => r.id === doc1.id), 'المستند المحذوف مش ظاهر في القائمة');
+  ok(!(after.get().body.rows || []).some((r) => r.id === doc1.id), 'المستند المؤرشف مش ظاهر في القائمة');
+  const arcList = mk(['documents'], { qs: 'archived=1&limit=200' });
+  await DOCS.route(arcList.ctx);
+  ok((arcList.get().body.rows || []).some((r) => r.id === doc1.id), 'وبيظهر في الأرشيف ?archived=1');
 
   // ---------- ٩) فلتر قسم مش مسموح ----------
   const badSec = mk(['documents'], { qs: 'section=media', user: sales });
