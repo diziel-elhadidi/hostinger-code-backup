@@ -222,12 +222,15 @@ function serve(ctx) {
   const fresh = !!(ctx.url && /^(1|true|yes)$/i.test(String(ctx.url.searchParams.get('fresh') || '')));
   if (fresh || !cache.data || now - cache.at > CACHE_MS) cache = { at: now, data: collect(ctx) };
   const d = cache.data, st = Object.values(d.checks).map((c) => c.status);
-  const status = st.indexOf('down') >= 0 ? 'down' : (st.indexOf('warn') >= 0 ? 'degraded' : 'ok');
+  let status = st.indexOf('down') >= 0 ? 'down' : (st.indexOf('warn') >= 0 ? 'degraded' : 'ok');
+  // قرار main 2026-12-25: تصادم اسم أرشيف اتنين في ٢٤ ساعة = كرون مكرر — تحذير ظاهر، مش صف في التدقيق وبس
+  let _ac = null; try { _ac = require('./backuparchive').collisionAlert(); } catch (e) { _ac = null; }
+  if (_ac && _ac.alert && status === 'ok') status = 'degraded';
   const full = !!(ctx.url && ctx.url.searchParams.get('full') === '1' && ctx.adminOf && ctx.adminOf());
   /* ٢٢ ديسمبر ٢٠٢٦: الحالة لازم تتقري من صحة مش من ذكرى — كاش ثانية واحدة، وسبب لكل degraded، ووقت الإقلاع. */
   const _up = Math.round(process.uptime());
   const out = { ok: status !== 'down', status, sha: (function () { const v = liveSha(); return v ? String(v).slice(0, 10) : null; })(), ts: new Date(d.at).toISOString(), cache_age_ms: Math.max(0, now - d.at),
-    started_at: new Date(Date.now() - _up * 1000).toISOString(), uptime_s: _up, checks: {} };
+    started_at: new Date(Date.now() - _up * 1000).toISOString(), uptime_s: _up, checks: {}, archive_name_collisions: (_ac && _ac.alert) ? _ac : undefined };
   // 2026-12-23 (aeacdf3b): السبب بيبقى مقروء من بره — orphans:warn:<n>/<m> أو orphans:warn:err بدل 'warn' المبهمة.
   if (status !== 'ok') out.reasons = Object.entries(d.checks).filter(([, c]) => c && c.status && c.status !== 'ok').map(([k, c]) => k + ':' + c.status
     + (c && c.err ? ':err' : (k === 'orphans' && typeof c.orphan_party_codes === 'number' ? ':' + c.orphan_party_codes + '/' + c.accounts : '')));
@@ -247,7 +250,8 @@ function serve(ctx) {
     if (_af.lines > 0) { out.reasons = (out.reasons || []).concat('audit_fallback:' + _af.lines); if (out.status === 'ok') out.status = 'degraded'; }
     // 2026-12-23 (أمر main): سطور قاعدة أسبوع = صمت. أقدم سطر أقدم من ٢٤ ساعة ⇒ سبب صريح.
     if (_af.lines > 0 && _af.oldest_age_h > 24) { out.reasons = (out.reasons || []).concat('audit_backlog_stale:' + _af.oldest_age_h + 'h'); if (out.status === 'ok') out.status = 'degraded'; } } catch (e) {}
-
+  // ARCHIVE-NAME-COLLISION (وكيل B): تحذير التصادم بيتضاف بعد بناء الـreasons
+  if (_ac && _ac.alert) (out.reasons = out.reasons || []).push('archive_name_collision:' + _ac.count);
   // بند ٤٧ (قرار ب): من غير جلسة موظف = الحالة بس
   if (!full && !(ctx.staffOf && ctx.staffOf())) delete out.checks;
   for (const [k, v] of Object.entries(out.checks ? d.checks : {})) {
