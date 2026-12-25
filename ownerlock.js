@@ -104,6 +104,14 @@ function lock(opCode, user, comp) {
   const version = opened ? N(opened.version) + 1 : 1;
   const s = snapshot(o);
   const who = (user && (user.username || user.name)) || 'system';
+  // 2026-12-25 (OWNER-LOCK-ZERO-AMOUNT): قفل بمبلغ صفر بيقفل حق صاحب العربية على صفر، وبعدها guardPayout
+  // بيمنع أي صرف إلا باستثناء — يعني حساب اتكسر (سعر المورد مش مسجّل أو مساوي للخصومات) بيتحوّل لقفل
+  // دائم على صفر من غير ما حد ياخد باله. مفيش قفل بصفر: بنسجّله في التدقيق ونرجّع سبب واضح، وبنسيب
+  // الحساب مفتوح لحد ما يتظبط. مش بنرمي خطأ عشان التحميل ما يتوقفش (القفل مش بوابة تحميل).
+  if (!(s.amount > 0)) {
+    try { D.audit(who, 'owner_lock_skipped_zero', 'operations', code, { amount: s.amount, supplier_price: s.supplier_price, deductions: s.deductions, currency: s.currency }); } catch (e) {}
+    return { ok: false, why: 'ZERO_AMOUNT', amount: s.amount, currency: s.currency, supplier_price: s.supplier_price, deductions: s.deductions };
+  }
   D.db.prepare(`INSERT INTO owner_payables(operation,version,bol_no,supplier,owners,currency,supplier_price,deductions,amount,basis,status,locked_at,locked_by,created_at,created_by)
     VALUES(?,?,?,?,?,?,?,?,?,?,'مقفول',?,?,?,?)`).run(
     code, version, o.bol_no || null, o.supplier || null,
