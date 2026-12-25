@@ -42,7 +42,27 @@ const SUPER = () => String(process.env.DIZIEL_SUPERADMIN || '').split(',').map(x
 D.db.exec('CREATE TABLE IF NOT EXISTS owner_accounts (username TEXT PRIMARY KEY, decision_txt TEXT, set_by TEXT, at TEXT)');
 try { const OE = 'diziel.eg@gmail.com'; const ow = D.db.prepare("SELECT id,email FROM users WHERE LOWER(username)='elhadidi'").get(); if (ow && !String(ow.email || '').trim() && !D.db.prepare('SELECT 1 FROM users WHERE LOWER(TRIM(email))=?').get(OE)) { D.db.prepare('UPDATE users SET email=? WHERE id=?').run(OE, ow.id); D.audit('النظام', 'owner_email_set', 'users', 'elhadidi', { email: OE, decision: '50878893 (عبر Main)' }); } } catch (e) { }   // قرار المالك 50878893: إيميل المالك للدخول بجوجل. بيتسجل بس لو فاضي ومش مستخدم — بند 435: اتشال شرط role='admin': البحث ده بالاسم مش بالدور، ومفيش سبب يخلي الباتش يفشل بصمت لو دور الحساب مش 'admin' حرفيًا
 const adminNames = () => D.db.prepare("SELECT username FROM users WHERE role='admin'").all().map(r => String(r.username).toLowerCase());
-const ownerNames = () => { const ad = adminNames(), dbn = D.db.prepare('SELECT username FROM owner_accounts').all().map(r => String(r.username).toLowerCase()), e = SUPER(); return [...new Set([...dbn, ...e])].filter(n => ad.includes(n)); };   // حساب المالك: الذي علّمه المالك من النظام + env، بشرط أن يكون أدمن موجودًا فعلًا
+// OWNER-EXEMPT-SINGLE-POINT (2026-12-25): نقطة فشل واحدة للمالك. ownerNames() بتقرا القاعدة في كل نداء، وأي خطأ فيها
+// (قاعدة مشغولة/مقفولة/الجدول مش موجود) كان بيرمي استثناء عند ~٢٠ مستدعي، وكل واحد بيتعامل مع الفشل بطريقته
+// (البعض false والبعض true) — يعني المالك بيفقد استثناءاته في كل المواضع مرة واحدة. دلوقتي الدالة مبترميش استثناء
+// أبدًا: بترجّع آخر قايمة سليمة لمدة أقصاها OWNER_STALE_MS (١٠ دقايق)، وبعدها [] — فشل مقفول، مفيش امتداد
+// لاستثناءات مالك اتشال. الفشل بيتسجّل في procsafe مرة كل دقيقة (مش في كل نداء)، والتدقيق مش صالح هنا لأن
+// اللي بيفشل هو القاعدة نفسها.
+const OWNER_STALE_MS = (() => { const v = process.env.DIZIEL_OWNER_STALE_MS; const n = v === undefined ? 600000 : Number(v); return Number.isFinite(n) && n >= 0 ? n : 600000; })();
+let _ownersGood = null, _ownersAt = 0, _ownersNoteAt = 0;
+function _ownerNote(err) { const now = Date.now(); if (now - _ownersNoteAt < 60000) return; _ownersNoteAt = now; try { require('./procsafe').note('owner_names_failed', err, { stale_used: !!(_ownersGood && now - _ownersAt <= OWNER_STALE_MS) }); } catch (e) { } }
+function _ownerCacheClear() { _ownersGood = null; _ownersAt = 0; }   // بعد أي تغيير فعلي: ممنوع نخدم قايمة قبل التغيير
+const ownerNames = () => {   // حساب المالك: الذي علّمه المالك من النظام + env، بشرط أن يكون أدمن موجودًا فعلًا
+  try {
+    const ad = adminNames(), dbn = D.db.prepare('SELECT username FROM owner_accounts').all().map(r => String(r.username).toLowerCase()), e = SUPER();
+    const out = [...new Set([...dbn, ...e])].filter(n => ad.includes(n));
+    _ownersGood = out; _ownersAt = Date.now(); return out.slice();
+  } catch (err) {
+    _ownerNote(err);
+    if (_ownersGood && Date.now() - _ownersAt <= OWNER_STALE_MS) return _ownersGood.slice();
+    return [];
+  }
+};
 const isOwner = (u) => { if (!u || u.role !== 'admin') return false; const sn = ownerNames(); return sn.length > 0 && sn.includes(String(u.username).toLowerCase()); };   // فشل مقفول (9 ديسمبر 2026): لو لا يوجد حساب مالك مطابق لأدمن موجود، لا يوجد سوبر أدمن — لا أي أدمن
 function createOwner(user, b, bad) {   // إنشاء حساب المالك (مثلًا elhadidi) بكلمة سر يحددها المالك بنفسه. لا وكيل يحدد كلمة سر ولا يملك الحساب
   const dec = require('./devplan').decisionOf(b, bad), name = String(b.new_username || '').trim().toLowerCase(), full = String(b.new_name || '').trim().replace(/\s+/g, ' ').slice(0, 60), pw = String(b.new_password || '');
@@ -56,6 +76,7 @@ function createOwner(user, b, bad) {   // إنشاء حساب المالك (مث
   if (D.db.prepare('SELECT 1 FROM users WHERE LOWER(username)=?').get(name)) throw bad('اسم المستخدم هذا موجود بالفعل: علّمه كمالك من القائمة أعلاه');
   const { salt, hash } = D.hashPw(pw);
   D.db.exec('BEGIN'); try { D.db.prepare('INSERT INTO users(username,name,role,salt,hash,email,created_at) VALUES(?,?,?,?,?,?,?)').run(name, full, 'admin', salt, hash, em || null, new Date().toISOString()); D.db.prepare('INSERT OR REPLACE INTO owner_accounts(username,decision_txt,set_by,at) VALUES(?,?,?,?)').run(name, dec.txt, user, new Date().toISOString()); D.db.exec('COMMIT'); } catch (e) { try { D.db.exec('ROLLBACK'); } catch (e2) { } throw bad('تعذر إنشاء الحساب'); }
+  _ownerCacheClear();
   D.audit(user, 'owner_account_create', 'users', name, { decision: dec.txt }); return { ok: true, username: name, owners: ownerNames() };
 }
 function ownerInfo(u) { return { owners: ownerNames(), env: SUPER(), env_unmatched: SUPER().filter(n => !adminNames().includes(n)), admins: adminNames(), me: u ? String(u.username) : '' }; }
@@ -66,6 +87,7 @@ function setOwner(user, b, bad, nf, on) {   // تعليم/إلغاء حساب ا
     if (/^(svc|service|test|demo|agent|system|bot)([._-]|$)/.test(name)) throw bad('حسابات الخدمة والاختبار لا تُعلَّم كمالك (قرار 50262544)');
     D.db.prepare('INSERT OR REPLACE INTO owner_accounts(username,decision_txt,set_by,at) VALUES(?,?,?,?)').run(row.username, dec.txt, user, new Date().toISOString()); }
   else { if (!D.db.prepare('SELECT 1 FROM owner_accounts WHERE LOWER(username)=?').get(name)) throw bad('الحساب غير معلَّم كحساب مالك'); D.db.prepare('DELETE FROM owner_accounts WHERE LOWER(username)=?').run(name); }
+  _ownerCacheClear();
   D.audit(user, on ? 'owner_account_set' : 'owner_account_unset', 'settings', row.username, { decision: dec.txt }); return { ok: true, owners: ownerNames() };
 }
 const COUNT_T = [['operations', 'عمليات'], ['ledger', 'قيود'], ['expenses', 'مصروفات'], ['parties', 'أطراف'], ['leads', 'عملاء محتملين'], ['users', 'مستخدمين'], ['trucks', 'شاحنات'], ['drivers', 'سائقين'], ['employees', 'موظفين'], ['attachments', 'مرفقات']];
