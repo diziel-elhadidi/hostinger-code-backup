@@ -39,8 +39,10 @@ function isDrillDir(r) {
         if (String(base).startsWith('dz-test-')) return fs.existsSync(path.join(r, '.drill'));
         return true;   // pi-test-* : تحت /tmp، من غير علامة (التيستات القديمة مابتكتبهاش)
       }
-      // بره /tmp: مقبول للاسم الرسمي بس، وبشرط ما يكونش جذر برود ولا جوه شجرة الكود.
-      // الكتابة على برود في وضع drill لسه مرفوضة في assertNotProdWrite.
+      // بره /tmp: مقبول للاسم الرسمي بس، وبشرط واحد ضيّق: المجلد يكون **مباشرة جوه الهوم**
+      // (ده اللي mkdtemp بتعمله في التيستات القديمة)، ومش جوه مسار منشور ولا شجرة الكود.
+      // `~/work/dz-test-*` و`<prod>/dz-test-*` بيفضلوا مرفوضين زي ما التيستات بتفرض.
+      try { if (path.dirname(r) !== realDir(os.homedir())) return false; } catch (e) { return false; }
       for (const root of PROD_ROOTS) { const pr = realDir(root); if (r === pr || r.startsWith(pr + '/')) return false; }
       const cd = realDir(__dirname);
       if (r === cd || r.startsWith(cd + '/')) return false;
