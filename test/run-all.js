@@ -103,7 +103,9 @@ for (const f of files) {
   // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
   // أي كود تاني (ومش 0/1) = CRASHED — انهيار مش تخطّي، وبيتحسب فشل. إشارة قتل/تايم أوت كمان CRASHED.
   const saidSkip = /^\s*SKIP/m.test(out);
-  const status = r.status === 0 ? 'OK'
+  // RUNALL-COUNTS-X-MARK-AS-OK: علامة فشل واحدة في المخرَج = FAIL، حتى لو التيست خرج 0.
+  const marksFail = fail > 0 && r.status === 0;
+  const status = r.status === 0 ? (marksFail ? 'FAIL' : 'OK')
     : r.status === 1 ? 'FAIL'
     : (r.status === 2 && saidSkip) ? 'SKIP'
     : 'CRASH';
