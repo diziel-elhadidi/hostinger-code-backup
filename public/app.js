@@ -12943,7 +12943,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const km = (road && road.km) ? road.km : distKm();
     const per = +(((PORTAL.home && PORTAL.home.settings && PORTAL.home.settings.expense_per_km) || 0));
     if (v !== 'غير شامل' || !km || !per) { expLine.style.display = 'none'; return; }
-    expLine.textContent = '17. مصروف الطريق: ' + fmtNum(Math.round(km)) + ' كم × ' + fmtNum(per) + ' ج.م/كم = ' + fmtNum(Math.round(km * per)) + ' ج.م — بيتضاف على السعر لأنه غير شامل.';
+    expLine.textContent = 'مصروف الطريق: ' + fmtNum(Math.round(km)) + ' كم × ' + fmtNum(per) + ' ج.م/كم = ' + fmtNum(Math.round(km * per)) + ' ج.م — بيتضاف على السعر لأنه غير شامل.';
     expLine.style.display = '';
   };
   const paintBasis = () => {
@@ -13061,8 +13061,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   addExpRow();
   const expAdd = h('button', { type: 'button', class: 'btn ghost sm', onclick: addExpRow }, '+ أضف مصروفاً');
   const secMoney = h('div', {},
-    h('div', { class: 'dz-sec-h' }, '9. المصروف (نوع + مبلغ)'), expList, expAdd, expSumEl,
-    h('div', { class: 'dz-sec-h' }, '10. التأمين على البضاعة'), insWrap);
+    h('div', { class: 'dz-sec-h' }, 'المصروف (نوع + مبلغ)'), expList, expAdd, expSumEl,
+    h('div', { class: 'dz-sec-h' }, 'التأمين على البضاعة'), insWrap);
   const accMoney = dzAcc('4', 'المصروف والتأمين', true, secMoney);
   const accPay = dzAcc('5', 'الدفع والسداد والعطلة والتصاريح', true, paneB);
   accs.push(accMoney, accPay); paneA.append(accMoney, accPay);
