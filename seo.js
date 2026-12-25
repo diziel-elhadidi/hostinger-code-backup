@@ -89,7 +89,7 @@ ${['/wa-track.js', ...scripts].map(x => `<script src="${esc(x)}?v=${v}" defer></
 <body class="sx">
 <header class="sx-top"><a class="sx-logo" href="/" aria-label="${esc(b)} — الرئيسية">${b === 'ديزل' ? '<img class="lg-l" src="/img/logo-v2.png" alt="Diziel - ديزل" width="767" height="220"><img class="lg-d" src="/img/logo-light-v2.png" alt="Diziel - ديزل" width="767" height="220">' : `<b>${esc(b)}</b><i></i>`}</a>
 <nav class="sx-nav" aria-label="روابط الموقع"><a href="/heavy-transport-egypt">النقل الثقيل</a><a href="/cargo">الحمولات</a><a href="/prices">أسعار النقل</a><a href="/routes">خطوط النقل</a><a href="/trucks">أنواع الشاحنات</a><a href="/faq">أسئلة شائعة</a></nav>
-<a class="sx-btn line" href="/staff/">دخول لوحة التشغيل</a><a class="sx-btn" href="/calculator">احسب السعر</a></header>
+<a class="sx-btn line" href="/staff/">دخول لوحة التشغيل</a><a class="sx-btn" href="/calculator">احسب السعر</a>${menuHtml()}</header>
 ${band}<main class="sx-main">${rest}</main>
 <footer class="sx-foot" id="about"><div class="sx-foot-in"><div class="sx-fc">${b === 'ديزل' ? '<img src="/img/logo-light-v2.png" alt="Diziel - ديزل" width="767" height="220" class="sx-flogo">' : `<b>${esc(b)}</b>`}<p>نقل بري للبضائع بين محافظات مصر، مع تتبع مباشر لشحنتك.</p><div class="sx-nap">${legal() ? `<span>${esc(legal())}</span>` : ''}${napHtml()}</div></div>
 <nav class="sx-fc" aria-label="خدماتنا"><h4>خدماتنا</h4><a href="/heavy-transport-egypt">النقل الثقيل في مصر</a><a href="/international">النقل الدولي (السعودية، ليبيا، السودان)</a><a href="/road-freight-egypt">النقل البري للبضائع</a><a href="/heavy-loads">الحمولات الثقيلة</a><a href="/cargo">أنواع الحمولات</a><a href="/trucks">أنواع الشاحنات</a></nav>
@@ -551,6 +551,12 @@ function llms(base) {
 }
 
 // ---- الراوتر: يرجّع true لو الصفحة اتخدمت ----
+// UI-179 (قرار محمد ٢٥ ديسمبر): تحت 900px كان الـCSS بيخفي .sx-nav و.sx-btn من غير أي بديل،
+//   فالموبايل مالوش قائمة ولا زرار دخول/تسجيل. القائمة دي بتظهر على الموبايل بس وبتفتح كل اللينكات والأزرار.
+function menuHtml() {
+  const links = [['/heavy-transport-egypt', 'النقل الثقيل'], ['/cargo', 'الحمولات'], ['/prices', 'أسعار النقل'], ['/routes', 'خطوط النقل'], ['/trucks', 'أنواع الشاحنات'], ['/faq', 'أسئلة شائعة'], ['/track', 'تتبع شحنة'], ['/calculator', 'احسب السعر'], ['/staff/', 'دخول لوحة التشغيل']];
+  return '<details class="sx-menu"><summary aria-label="القائمة" aria-haspopup="true">☰</summary><nav class="sx-menu-p" aria-label="قائمة الموقع">' + links.map(([h, t]) => '<a href="' + h + '">' + t + '</a>').join('') + '</nav></details>';
+}
 function handle(req, res, url, SEC) {
   const p = decodeURIComponent(url.pathname).replace(/\/+$/, '') || '/'; const base = baseOf(req);
   const html = (s, code = 200) => { res.writeHead(code, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=600' })); res.end(s); return true; };
