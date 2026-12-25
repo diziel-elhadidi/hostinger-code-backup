@@ -19337,12 +19337,19 @@ async function pageClientPlans(main) {
   const client = h('input', { list: CPP.id, placeholder: 'اكتب اسم العميل أو كوده', style: 'width:210px' });
   const box = h('div', {});
   const newPkg = () => {
+    const fld = (lbl, el) => h('label', { class: 'muted', style: 'display:block;margin:8px 0' }, h('span', { style: 'display:block;margin-bottom:3px' }, lbl), el);
     const code = h('input', { placeholder: 'GOLD' }), ar = h('input', { placeholder: 'الاسم بالعربي' }), en = h('input', { placeholder: 'الاسم بالإنجليزي' }),
-      price = h('input', { type: 'number', placeholder: 'السعر (إلزامي)' }), cyc = h('input', { placeholder: 'الدورة (شهري/سنوي)' }), rank = h('input', { type: 'number', placeholder: 'الأولوية (١ = الأعلى)' }),
+      price = h('input', { type: 'number', min: '0', step: '0.01', placeholder: 'مثال: 1500' }),
+      cyc = h('select', { class: 'inp' }, h('option', { value: 'شهري' }, 'شهري'), h('option', { value: 'سنوي' }, 'سنوي')),
+      rank = h('input', { type: 'number', min: '1', step: '1', placeholder: 'مثال: 1' }),
       reps = h('input', { placeholder: 'التقارير المشمولة، مفصولة بفاصلة' });
-    modal('باقة جديدة', h('div', { class: 'form' }, code, ar, en, price, cyc, rank, reps), [h('button', { class: 'btn', onclick: async () => {
+    const err = h('div', { class: 'err', style: 'display:none' });
+    modal('باقة جديدة', h('div', { class: 'form' }, fld('كود الباقة', code), fld('الاسم بالعربي', ar), fld('الاسم بالإنجليزي', en), fld('السعر (إلزامي)', price), fld('الدورة', cyc), fld('الأولوية (١ = الأعلى)', rank), fld('التقارير المشمولة', reps), err), [h('button', { class: 'btn', onclick: async () => {
+      err.style.display = 'none';
+      if (!String(code.value || '').trim()) { err.textContent = 'كود الباقة مطلوب'; err.style.display = 'block'; return; }
+      if (String(price.value || '').trim() === '' || !(Number(price.value) >= 0)) { err.textContent = 'السعر مطلوب ورقم موجب'; err.style.display = 'block'; return; }
       try { await api('client-plans/packages', { method: 'POST', body: { code: code.value, name_ar: ar.value, name_en: en.value, price: price.value, cycle: cyc.value, priority_rank: rank.value, reports: String(reps.value || '').split(',').map(x => x.trim()).filter(Boolean) } }); closeModal(); toast('اتحفظت الباقة'); load(); }
-      catch (e) { toast(e.message, true); }
+      catch (e) { if (dzSilent(e)) return; err.textContent = tr(e.message); err.style.display = 'block'; }
     } }, 'حفظ')], 560);
   };
   const sub = (pkg) => {
