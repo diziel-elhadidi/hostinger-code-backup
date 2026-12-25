@@ -36,8 +36,11 @@ function isDrillDir(r) {
     const base = path.basename(r);
     if (isTestDirName(base)) {
       if (r.startsWith(tmp + '/')) {
-        if (String(base).startsWith('dz-test-')) return fs.existsSync(path.join(r, '.drill'));
-        return true;   // pi-test-* : تحت /tmp، من غير علامة (التيستات القديمة مابتكتبهاش)
+        // 2026-12-25 (HARNESS-TMP-REFUSAL): نفس البادئات مقبولة برضه لو جوه tmpdir — بشرط إنها
+        // **دليل مباشر** فيه البادئة. الشرط بقى «جوه الهوم أو جوه tmpdir، وفي الحالتين البادئة إلزامية».
+        // /tmp نفسه · /tmp/foo بلا بادئة · /tmp/dz-test-x/sub (مش مباشر) — كلهم مرفوضين.
+        if (path.dirname(r) !== tmp) return false;
+        return isTestDirName(base);
       }
       // بره /tmp: مقبول للاسم الرسمي بس، وبشرط واحد ضيّق: المجلد يكون **مباشرة جوه الهوم**
       // (ده اللي mkdtemp بتعمله في التيستات القديمة)، ومش جوه مسار منشور ولا شجرة الكود.
