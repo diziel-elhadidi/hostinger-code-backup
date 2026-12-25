@@ -138,9 +138,17 @@ for (const f of files) {
     if (m) return { pass: +m[1], fail: +m[2], src: 'summary-ar' };
     m = o.match(/(\d+)\s*pass\b[^\n]*?(\d+)\s*fail/i);
     if (m) return { pass: +m[1], fail: +m[2], src: 'summary-en' };
-    const pass = (o.match(/✓/g) || []).length + (o.match(/^\s*ok\s/gm) || []).length;
-    const fail = (o.match(/✗/g) || []).length + (o.match(/^\s*(not ok|fail)\b/gm) || []).length;
-    return { pass, fail, src: 'markers' };
+    // 2026-12-25 (أمر main): «✓N ✗M» ملخص مش علامة، وسطر الملخص نفسه ما بيتعدّش علامات حرة.
+    const SUM1 = /✓\s*(\d+)[^\n]{0,24}?✗\s*(\d+)/;
+    const SUM2 = /(\d+)\s*✓[^\n]{0,24}?(\d+)\s*✗/;
+    let sumPass = 0, sumFail = 0, hasSum = false;
+    { const a = o.match(SUM1); const b = a ? null : o.match(SUM2); const mm = a || b; if (mm) { hasSum = true; sumPass = +mm[1]; sumFail = +mm[2]; } }
+    const oNoSum = o.split('\n').filter((l) => !SUM1.test(l) && !SUM2.test(l)).join('\n');
+    const freePass = (oNoSum.match(/✓(?!\s*\d)/g) || []).length + (oNoSum.match(/^\s*ok\s/gm) || []).length;
+    const freeFail = (oNoSum.match(/✗(?!\s*\d)/g) || []).length + (oNoSum.match(/^\s*(not ok|fail)\b/gm) || []).length;
+    const pass = Math.max(freePass, sumPass);
+    const fail = Math.max(freeFail, sumFail);
+    return { pass, fail, src: hasSum ? 'summary-marks' : 'markers' };
   };
   const cc = counts(out); const pass = cc.pass; const fail = cc.fail;
   checks += pass + fail;
