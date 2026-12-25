@@ -66,9 +66,14 @@ function answer({ op, id, accept, user, note, ip }) {
 
 function save(o, patch, action, detail, user, ip) {
   const sets = Object.keys(patch).map((k) => k + '=?').join(', ');
-  D.db.prepare('UPDATE operations SET ' + sets + ' WHERE code=?').run(...Object.keys(patch).map((k) => patch[k]), o.code);
+  // CUSTODYACK-SWALLOWED-AUDIT (قرار main ٢٥ ديسمبر): سطر التدقيق بيتكتب **جوه نفس الترانزاكشن** قبل الرجوع بالنجاح،
+  // وبيمسك مين أكّد · امتى · من أنهي جهاز. لو الكتابة فشلت الترانزاكشن بترجع والإقرار بيفشل (fail-closed) —
+  // مفيش إقرار عهدة من غير أثر. (قبل كده كان try/catch بيبلع الفشل فالإقرار بينجح بلا أي سطر.)
+  D.tx(() => {
+    D.db.prepare('UPDATE operations SET ' + sets + ' WHERE code=?').run(...Object.keys(patch).map((k) => patch[k]), o.code);
+    D.audit(user && user.username, action, 'operations', o.code, { detail: detail, device: ip || null, at: now() });
+  });
   try { AL.log({ surface: 'api', role: user && user.role, ip: ip || '-', action: action, entity: 'operations', entity_id: o.code, before: null, after: patch, detail: detail, username: user && user.username, request_id: action + '-' + o.code }); } catch (e) {}
-  try { D.audit(user && user.username, action, 'operations', o.code, { detail: detail }); } catch (e) {}
   try { D.bump(); } catch (e) {}
 }
 
