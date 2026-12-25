@@ -117,8 +117,9 @@ while IFS= read -r f; do
   timeout "$b" node "test/$f" > "$o" 2>&1 < /dev/null
   rc=$?
   dt=$(( $(date +%s) - t0 ))
-  oks=$(grep -c '✓' "$o" 2>/dev/null || true)
-  xks=$(grep -c '✗' "$o" 2>/dev/null || true)
+  # HARNESS-ENGLISH-OK-MARKERS (٢٥ ديسمبر ٢٠٢٦): ok/x الإنجليزي كمان — ٥٤ ملف بيطبعوا بالصيغة دي
+  oks=$(grep -cE '✓|^ok[[:space:]]' "$o" 2>/dev/null || true)
+  xks=$(grep -cE '✗|^x[[:space:]]' "$o" 2>/dev/null || true)
   rm -f "$o"
 
   in_known=0; grep -qxF "$f" "$TMPD/known" && in_known=1
