@@ -28,10 +28,18 @@ for (const [f, raws, used] of [
   for (const u of used) ok(src.includes(u), 'GATES-KEYED-ON-FREE-TEXT: ' + f + ' بيستخدم ' + u);
 }
 
+// ٢ب) portal.js — مجموعة إلغاء النقلة (٧ مقارنات) اتحوّلت على STG.OP_CANCELED
+{
+  const src = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
+  ok(!/o\.status\s*[!=]==\s*'ملغاة'/.test(src), 'GATES-KEYED-ON-FREE-TEXT: portal.js — مقارنات o.status مع «ملغاة» اتشالت');
+  ok(!/String\(st\)\s*===\s*'ملغاة'/.test(src), 'GATES-KEYED-ON-FREE-TEXT: portal.js — String(st) === «ملغاة» اتشالت');
+  ok((src.match(/STG\.OP_CANCELED/g) || []).length >= 7, 'GATES-KEYED-ON-FREE-TEXT: portal.js بيستخدم STG.OP_CANCELED في المجموعة', (src.match(/STG\.OP_CANCELED/g) || []).length);
+}
+
 // ٣) الباقي مسجّل صريح (مش مسكوت عنه): portal.js لسه فيه بوابات نص حر
 {
   const src = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
-  const left = ["'ملغاة'", "'معتمد'", "'مسودة'", "'مرفوض'", "'مستني توكيل'"].filter((x) => src.includes(x));
+  const left = ["'معتمد'", "'مسودة'", "'مرفوض'", "'مستني توكيل'", "'غير نشط'"].filter((x) => src.includes(x));
   ok(left.length > 0, 'GATES-KEYED-ON-FREE-TEXT: portal.js لسه فيه بوابات نص حر — البند مفتوح، مش مقفول', left);
 }
 
