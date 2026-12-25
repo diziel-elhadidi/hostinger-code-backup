@@ -713,7 +713,8 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
     h('div', { id: 'google-login', style: 'margin:14px 0 0;text-align:center' }),
     SITE ? h('p', { class: 'muted', style: 'margin:10px 0 0;font-size:12px' }, 'الموظف يدخل من نفس الصفحة بنفس رقمه.') : null,
     h('div', { class: 'or' }, 'ليس لديك حساب بعد؟'),
-    h('button', { class: 'btn ghost', onclick: () => showSignup(SITE ? 'client' : (APP === 'driver' || APP === 'supplier' ? APP : 'client')) }, SITE ? 'اطلب رحلة / إنشاء حساب' : 'إنشاء حساب جديد'), (SITE || APP === 'driver') ? null : installButton(), h('div', { id: 'sos', class: 'sos' }))), true);
+    h('a', { class: 'btn ghost', href: '/quote.html' }, SITE ? 'اطلب رحلة — من غير حساب' : 'طلب سعر سريع'),
+    h('button', { class: 'btn ghost', onclick: () => showSignup(SITE ? 'client' : (APP === 'driver' || APP === 'supplier' ? APP : 'client')) }, SITE ? 'إنشاء حساب' : 'إنشاء حساب جديد'), (SITE || APP === 'driver') ? null : installButton(), h('div', { id: 'sos', class: 'sos' }))), true);
   publicInfo().then(j => { const box = $('#sos'); if (box) { box.replaceChildren(); if (!SITE && typeof note !== 'string' && j.brand_name && $('#co-name')) $('#co-name').textContent = tr(j.brand_name); if (j.emergency_whatsapp) box.append(waButton(j.emergency_whatsapp, 'للطوارئ: تواصل معنا على واتساب', 'طوارئ - نظام العمليات: ')); } const googleBox = $('#google-login'); if (googleBox && j.google_client_id && !googleBox.querySelector('.or')) { googleBox.append(h('div', { class: 'or', style: 'margin:0 0 8px' }, SITE ? 'أو تسجيل الدخول باستخدام جوجل' : 'أو الدخول بجوجل (للموظفين بإيميل مسجل على حسابهم)')); googleButton(googleBox, j.google_client_id, null, $('#google-login')?.closest('.login')?.querySelector('.err')); } });
 }
 // كلمة تأكيد حذف الحساب تتبع لغة الواجهة: delete في الإنجليزي و«حذف» في العربي
@@ -15823,7 +15824,8 @@ async function siteHome() {
       h('h1', {}, "ديزل... منصتك لإدارة النقل البري الثقيل من أول نقطة للتحميل لحد التسليم"),
       h('p', {}, "بتربطك بموردين نقل معتمدين وأصحاب عربيات ووكلاء في مكان واحد، ومعاك خطوة بخطوة في متابعة الرحلة والمستندات والحسابات من البداية للنهاية."),
       h('div', { class: 'dz-p1-ctas' },
-        h('button', { type: 'button', class: 'btn purple', onclick: () => showSignup('client') }, 'اطلب رحلة'),
+        h('a', { class: 'btn purple', href: '/quote.html' }, 'اطلب رحلة — من غير حساب'),
+        h('button', { type: 'button', class: 'btn ghost', onclick: () => showSignup('client') }, 'أو اعمل حساب عميل'),
         h('a', { class: 'btn line', href: '/calculator', onclick: (e) => { e.preventDefault(); siteNavTo('/calculator'); } }, 'احسب السعر'))),
       // 2) كارت التتبع السريع
       h('div', { class: 'dz-qtrack', id: 'quick-track' },
@@ -15979,7 +15981,8 @@ async function siteCalcPage() {
         h('div', { style: 'font-size:15px;color:#CBD5E1' }, `${q.from || from.value} ← ${q.to || to.value} · ${pcMoney(q.km)} كم / ${pcMoney(q.tons_charged || q.tons)} طن`),
         h('div', { class: 'dz-calc-price' }, (q.low !== undefined && q.high !== undefined && +q.low !== +q.high) ? `من ${pcMoney(q.low)} إلى ${pcMoney(q.high)} جنيه` : `${pcMoney(q.price)} جنيه`),   // UI-021: السعر استرشادي من-إلى، مش رقم واحد
         h('p', { style: 'color:#CBD5E1;font-size:13px;margin:0 0 14px' }, 'سعر استرشادي معلن قبل ضريبة القيمة المضافة — نفس تسعيرة تطبيق العميل.'),
-        h('button', { type: 'button', class: 'btn purple', style: 'width:100%', onclick: () => showSignup('client') }, 'اطلب الرحلة')),
+        h('a', { class: 'btn purple', style: 'width:100%', href: '/quote.html' }, 'اطلب الرحلة — من غير حساب'),
+        h('button', { type: 'button', class: 'btn ghost', style: 'width:100%;margin-top:6px', onclick: () => showSignup('client') }, 'أو اعمل حساب عميل')),
       q.slabs || q.lines ? h('div', { class: 'dz-page-card', style: 'margin-top:14px' },
         h('h3', { style: 'margin:0 0 8px' }, 'لماذا السعر كذلك؟ (تفصيل الشرائح)'),
         h('table', { class: 'dz-why-tbl' },
