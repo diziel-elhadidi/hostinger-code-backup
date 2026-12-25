@@ -54,7 +54,15 @@ const signup = async (body, ip) => {
   H.ok('PARTY-CLIENT-CLASS · الطرف المبدئي «شركة»', p2 && p2.client_class === 'شركة', p2 && p2.client_class);
   H.ok('PARTY-CLIENT-CLASS · reqquote بيصنّفها company', (RQ.clientClass(u2.party) || {}).kind === 'company', JSON.stringify(RQ.clientClass(u2.party)));
 
-  // ٤) تصنيف غير صالح ⇒ ٤٠٠ مش حفظ صامت
+  // ٤) من غير الحقل خالص ⇒ ٤٠٠ ومفيش طرف يتعمل (قرار محمد ١٢:٣٨ص — مفيش افتراضي «شركة»)
+  const before = H.db.prepare('SELECT COUNT(*) c FROM parties').get().c;
+  const r0 = await signup({ kind: 'client', name: 'عميل بدون تصنيف', phone: '01098765430', password: 'StrongPass!23456', email: 'qa-cc-none@example.com' }, '10.0.0.12');
+  H.ok('PARTY-CLIENT-CLASS · التسجيل من غير نوع العميل بيترفض ٤٠٠', r0.code === 400, r0.code + ' ' + JSON.stringify(r0.out).slice(0, 160));
+  H.ok('PARTY-CLIENT-CLASS · رسالة الرفض بتطلب فرد أو شركة', /فرد أو شركة/.test(String((r0.out && r0.out.error) || '')), String((r0.out && r0.out.error) || '').slice(0, 160));
+  const after = H.db.prepare('SELECT COUNT(*) c FROM parties').get().c;
+  H.ok('PARTY-CLIENT-CLASS · مفيش طرف اتعمل من المحاولة دي', after === before, before + ' → ' + after);
+
+  // ٥) تصنيف غير صالح ⇒ ٤٠٠ مش حفظ صامت
   const r3 = await signup({ kind: 'client', name: 'عميل تصنيف غلط', phone: '01098765434', password: 'StrongPass!23456', email: 'qa-cc-bad@example.com', client_class: 'مؤسسة' }, '10.0.0.11');
   H.ok('PARTY-CLIENT-CLASS · تصنيف غير صالح بيترفض ٤٠٠', r3.code === 400, r3.code + ' ' + JSON.stringify(r3.out).slice(0, 160));
 
