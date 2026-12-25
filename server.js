@@ -4971,6 +4971,23 @@ async function handle(req, res) {
   if (url.pathname === '/site-preview-v1' || url.pathname.startsWith('/site-preview-v1/')) { if (!hiddenPath(req, res, url) && !internalPath(req, res, url)) servePreview(req, res, url, 'site-preview-v1'); return; }   // نفس المعاينة على مسار جديد غير متكاش
   if (url.pathname === '/guide' || url.pathname.startsWith('/guide/')) { servePreview(req, res, url, 'guide'); return; }
   if (url.pathname === '/preview' || url.pathname.startsWith('/preview/')) { servePreview(req, res, url, 'preview'); return; }   // معاينة صفحة الهبوط: مجلد ثابت public/preview (طلب Main 2026-12-08)   // الدليل التفاعلي (test)
+  // INFRA-STAGING-NOT-MEASURABLE (٢٥ ديسمبر ٢٠٢٦): توكن بروب للستيدج.
+  // الحماية الأصلية Basic Auth ما اتشالتش: الهيدر `X-DZ-Probe` بيعمل استثناء عند الويب سيرفر
+  // (SetEnvIf في ops/htaccess-protected.conf)، والقرار الحقيقي هنا: قراءة بس · مسارات محددة ·
+  // السر من الڤولت (env DZ_PROBE_TOKEN) مش من الكود · وكل استخدام بيتكتب في التدقيق.
+  {
+    const _pt = String(req.headers['x-dz-probe'] || '').trim();
+    if (_pt) {
+      const _want = String(process.env.DZ_PROBE_TOKEN || '').trim();
+      const _path = String(url.pathname || '');
+      const _allowPath = _path === '/api/health' || _path === '/api/version' || _path === '/api/meta' || _path === '/probe.html';
+      const _same = !!_want && _pt.length === _want.length && crypto.timingSafeEqual(Buffer.from(_pt), Buffer.from(_want));
+      const _why = !_want ? 'no_token_configured' : (!_same ? 'bad_token' : (String(req.method || 'GET').toUpperCase() !== 'GET' ? 'not_get' : (!_allowPath ? 'path_not_allowed' : '')));
+      const _ok = _why === '';
+      try { D.audit('probe', 'probe_use', 'settings', _path.slice(0, 120), { ok: _ok, why: _why || null, ip: clientIp(req), method: String(req.method || '') }); } catch (e) {}
+      if (!_ok) return send(res, 401, { error: 'probe_not_allowed', reason: _why });
+    }
+  }
   // WP-06 (2026-12-20): صفحة تقدم المشاريع للمكتب — كانت موديول مش موصول بأي راوت
   if ((req.method === 'GET' || req.method === 'HEAD') && /^\/tasks\/?$/.test(url.pathname)) { if (await require('./projtasks').route({ req, res, url })) return; }
   try { if (url.pathname.startsWith('/api/')) { let _st = url.searchParams.get('show_test'); if (_st == null) { try { const _u0 = getUser(req); if (_u0 && _u0.role === 'admin') _st = demoPrefFor(_u0).on ? '1' : '0'; } catch (e0) { } } await D.reqCtx.run({ ip: clientIp(req), show_test: _st === '1', lang: /^en/i.test(String(req.headers['accept-language'] || '')) ? 'en' : 'ar', surface: (url.pathname.split('/').filter(Boolean)[0] || 'root'), rid: String(req.headers['x-request-id'] || '') || null }, () => api(req, res, url)); } else if (!(await MCP.route({ req, res, url, dispatch: handle, ip: clientIp(req) }))) serveStatic(req, res, url); }
