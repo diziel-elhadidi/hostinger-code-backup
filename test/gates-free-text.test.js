@@ -1,0 +1,39 @@
+'use strict';
+// GATES-KEYED-ON-FREE-TEXT — بوابات أمنية/فلوس بتتقارن بنص عربي حر.
+// الشيت سجّل ٢٢ صف (٣ ملفات): custodyack.js · paygate.js · portal.js.
+// اللي اتعمل: مصدر واحد `statuses.js` بياخد النص بالحرف من قوايم meta.js (القيمة المخزنة ما اتغيّرتش حرف)،
+// والمواضع اللي اتحوّلت في custodyack.js و paygate.js (٥ مواضع). الباقي في portal.js مفتوح ومسجّل تحت.
+const fs = require('node:fs'), path = require('node:path');
+const ROOT = path.join(__dirname, '..');
+const S = require('../statuses');
+let pass = 0, fail = 0;
+const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else { pass++; console.log('ok ' + l); } };
+
+// ١) مصدر واحد: كل قيمة بتطابق قايمة meta.js بالحرف — صفر تغيير في القيمة المخزنة
+ok(Array.isArray(S.MISMATCH) && S.MISMATCH.length === 0, 'GATES-KEYED-ON-FREE-TEXT: كل الثوابت موجودة في قوايم meta.js (صفر فرق)', S.MISMATCH);
+const M = require('../meta');
+ok(M.FIXED.op_status.includes(S.ST.OP_CANCELED), 'GATES-KEYED-ON-FREE-TEXT: «ملغاة» هي نفس القيمة في meta.FIXED.op_status');
+ok(M.FIXED.op_status.includes(S.ST.OP_DELIVERED), 'GATES-KEYED-ON-FREE-TEXT: «تم التسليم» من نفس القايمة');
+ok(M.FIXED.op_status.includes(S.ST.OP_FIN_CLOSED), 'GATES-KEYED-ON-FREE-TEXT: «مقفلة مالياً» من نفس القايمة');
+ok(M.FIXED.yes_no.includes(S.ST.YES), 'GATES-KEYED-ON-FREE-TEXT: «نعم» من meta.FIXED.yes_no');
+ok(M.FIXED.ledger_types.includes(S.ST.LEDGER_CLIENT_COLLECT), 'GATES-KEYED-ON-FREE-TEXT: «تحصيل من عميل» من meta.FIXED.ledger_types');
+
+// ٢) المواضع اللي اتحوّلت: مفيش نص حر فاضل، والثابت بيستخدم
+for (const [f, raws, used] of [
+  ['paygate.js', ["=== 'ملغاة'", "!== 'ملغاة'", "<>'نعم'", "='معتمد'"], ['ST.OP_CANCELED', 'ST.YES', 'ST.APPROVED', 'ST.LEDGER_CLIENT_COLLECT']],
+  ['custodyack.js', ["=== 'نعم'"], ['ST.YES']],
+]) {
+  const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  for (const r of raws) ok(!src.includes(r), 'GATES-KEYED-ON-FREE-TEXT: ' + f + ' مبقى فيه مقارنة نص حر «' + r + '»');
+  for (const u of used) ok(src.includes(u), 'GATES-KEYED-ON-FREE-TEXT: ' + f + ' بيستخدم ' + u);
+}
+
+// ٣) الباقي مسجّل صريح (مش مسكوت عنه): portal.js لسه فيه بوابات نص حر
+{
+  const src = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
+  const left = ["'ملغاة'", "'معتمد'", "'مسودة'", "'مرفوض'", "'مستني توكيل'"].filter((x) => src.includes(x));
+  ok(left.length > 0, 'GATES-KEYED-ON-FREE-TEXT: portal.js لسه فيه بوابات نص حر — البند مفتوح، مش مقفول', left);
+}
+
+console.log('\ngates-free-text: ' + pass + ' ناجح، ' + fail + ' فاشل');
+process.exit(fail ? 1 : 0);
