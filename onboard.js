@@ -88,6 +88,15 @@ function createApplicant({ kind, name, phone, username, salt, hash, email, googl
     else for (const ent of DEFAULT_DOCS[kind]) { const [t, op] = Array.isArray(ent) ? ent : [ent, 0]; ins.run(sid, t, DOC.need, 'النظام', D.now(), op ? 1 : 0); }
     // 2026-12-22: المخدرات والفيش بقوا إجباريين (DEFAULT_DOCS) — هنا الاختياري بس (تصريح دخول/تأشيرة)
     if (kind === 'driver') for (const t of DQ.DRIVER_OPTIONAL) ins.run(sid, t, DOC.need, 'النظام', D.now(), 1);   // اختيارية: التفعيل لا يتعطل لو ناقصة
+    // SIGNUP-CREATES-NO-PARTY (٢٥ ديسمبر ٢٠٢٦): كان المستخدم بيتسجل و users.party = null، فكل شاشة بوابة
+    // بترجّع ٤٠٤ لحد ما الإدارة تعتمد وتعمل الطرف. دلوقتي الطرف بيتعمل وقت التسجيل بحالة «بانتظار الموافقة»
+    // و«غير نشط» (مش بيدخل قوايم التشغيل ولا حسابات الفلوس)، وconvert بيعيد استخدامه بدل ما يعمل طرف تاني.
+    if (kind === 'client' || kind === 'supplier') {
+      try {
+        const _pc = D.insert('parties', { name, type: kind === 'client' ? 'عميل مباشر' : 'مورد', phone: phone || null, contact: contact || null, address: address || null, reg_date: String(D.now()).slice(0, 10), status: 'غير نشط', approval: 'بانتظار الموافقة', source: 'تطبيق', notes: note || null }, username);
+        D.db.prepare('UPDATE users SET party=? WHERE id=?').run(_pc, uid);
+      } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'onboard.js:signup_party' }); } catch (e2) {} }
+    }
     if (marketing) D.db.prepare('UPDATE signups SET marketing_ok=1, marketing_at=? WHERE id=?').run(D.now(), sid);
     D.audit(username, 'signup', 'signups', String(sid), { kind, name, via: google_sub ? 'google' : 'phone', agent: agent || undefined }); return uid;
   });
@@ -297,7 +306,12 @@ function convert(s, b, admin, bad) {
         if (!(why.length >= 10 && admin.role === 'admin')) throw bad('رقم الطرف ' + p.code + ' (' + (p.phone || 'غير مسجل') + ') غير مطابق لرقم الحساب (' + (s.phone || 'مش مسجل') + '). الربط برقم مختلف للمالك بس، وبسبب مكتوب 10 أحرف على الأقل في (link_reason).');
         D.audit(admin.username, 'signup_link_override', 'signups', String(s.id), { party: p.code, party_phone: p.phone || null, account_phone: s.phone || null, reason: why.slice(0, 300) });
       }
+      ref = p.code; if (user.party && String(user.party) !== String(p.code)) { try { D.update('parties', String(user.party), { is_archived: 1, notes: 'طرف مبدئي من التسجيل — الحساب اتربط بالطرف ' + p.code }, admin.username); } catch (e) {} }   // SIGNUP-CREATES-NO-PARTY: مفيش طرف مكرر بعد الربط اليدوي
       ref = p.code; if (p.type === 'مورد' && !p.supplier_class) { if (!sclass) throw bad('اختار تصنيف المورد (عام / فرد / خدمة) قبل التفعيل — نوع الطرف «مورد»'); D.update('parties', p.code, Object.assign({ supplier_class: sclass }, sclass === 'خدمة' ? { provider_specialty: pspecv } : {}), admin.username); } if (p.approval !== 'معتمد') D.update('parties', p.code, stamp, admin.username);
+    } else if (user.party && (c.maps.par.get(String(user.party)) || {}).approval === 'بانتظار الموافقة') {   // SIGNUP-CREATES-NO-PARTY: الطرف المبدئي اللي اتعمل وقت التسجيل هو نفسه اللي بيتعتمد — مفيش طرف مكرر
+      if (s.kind === 'supplier' && type === 'مورد' && !sclass) throw bad('اختار تصنيف المورد (عام / فرد / خدمة) قبل التفعيل — نوع الطرف «مورد»');
+      ref = String(user.party);
+      D.update('parties', ref, Object.assign({ name: s.name, type, supplier_class: s.kind === 'supplier' && type === 'مورد' ? sclass : undefined, provider_specialty: s.kind === 'supplier' && type === 'مورد' && sclass === 'خدمة' ? pspecv : undefined, phone: s.phone, contact: s.contact || null, address: s.address || null, status: 'نشط', tax_class: s.kind === 'client' && s.client_class === 'فرد' ? 'فرد' : undefined, sales_emp: sales, notes: s.note || null }, stamp), admin.username);
     } else { if (s.kind === 'supplier' && type === 'مورد' && !sclass) throw bad('اختار تصنيف المورد (عام / فرد / خدمة) قبل التفعيل — نوع الطرف «مورد»'); const np = Object.assign({ name: s.name, type, supplier_class: s.kind === 'supplier' && type === 'مورد' ? sclass : undefined, provider_specialty: s.kind === 'supplier' && type === 'مورد' && sclass === 'خدمة' ? pspecv : undefined, phone: s.phone, contact: s.contact || null, address: s.address || null, reg_date: K.todayISO(), status: 'نشط', tax_class: s.kind === 'client' && s.client_class === 'فرد' ? 'فرد' : undefined, sales_emp: sales, notes: s.note || null }, stamp); ID.canonize('parties', np); ID.check('parties', np, null, c, (m) => bad(m + ' لو هو نفس الطرف اربطه بيه من خانة (ربط بطرف مسجّل).'));
       ref = D.insert('parties', np, admin.username); }
     const _pperms = type === 'مالك فرد' ? JSON.stringify({ accounts: true, driver_phone: true, map: true }) : PORTAL_PERMS;   // 2026-12-15 (قرار محمد): المالك لازم يشوف فلوسه — كشفه هو بس
