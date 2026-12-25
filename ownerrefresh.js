@@ -27,7 +27,7 @@ try { D.db.exec('CREATE INDEX IF NOT EXISTS owner_refresh_p ON owner_refresh(par
 const partyOf = (code) => { try { return D.db.prepare('SELECT * FROM parties WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } };
 // TEST-FILTER: استعلام عرض لبيانات التيست نفسها — الفلترة بتفرّغ العيّنة والاختبار بيقيس على صفوف موسومة is_test
 const trucksOf = (code) => { try { return D.db.prepare('SELECT COUNT(*) c FROM trucks WHERE owner1=? OR owner2=?').get(String(code), String(code)).c; } catch (e) { return 0; } };
-const lastOf = (code) => { try { return D.db.prepare('SELECT * FROM owner_refresh WHERE party=? ORDER BY at DESC, id DESC LIMIT 1').get(String(code)) || null; } catch (e) { return null; } };
+const lastOf = (code) => { try { return D.db.prepare('SELECT * FROM owner_refresh WHERE party=? ORDER BY at DESC, id DESC LIMIT 1').get(String(code)) || null; } catch (e) { require('./schemafail').warn(e, 'ownerrefresh.lastOf'); return null; } };
 
 // حالة المراجعة لمالك واحد: مستحقة؟ وليه؟
 function stateOf(code, now) {
