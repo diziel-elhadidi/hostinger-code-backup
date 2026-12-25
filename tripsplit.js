@@ -138,8 +138,9 @@ function linesFor(operation, price, insurance) {
   const rows = [
     { k: 'client_account', label: LABELS.client_account, pct: null, amount: c.client_account, sign: 0, total: true },
   ];
-  // قرار محمد ٢٥ ديسمبر (INSURANCE-BEFORE-SPLIT): كشف العربية مايطلّعش سطر التأمين للمالك — يظهرله الصافي بس.
-  // القسط لسه بيبان في التحذير النصي تحت (warn) للحسابات، لكنه مش سطر في الكشف.
+  // قرار محمد ٢٥ ديسمبر ٩:٥٠م (يلغي INSURANCE-BEFORE-SPLIT): التأمين بند خدمة على سعر العميل،
+  // مش خصم من نصيب العربية. فسطر «قسط التأمين» بيرجع للكشف لأنه جزء من اللي العميل بيدفعه.
+  if (c.insurance > 0) rows.push({ k: 'insurance', label: LABELS.insurance, pct: null, amount: c.insurance, sign: -1 });
   rows.push(
     { k: 'base', label: LABELS.base, pct: null, amount: c.base, sign: 0, total: c.insurance > 0 },
     { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, sign: 1 },   // ٢٥ ديسمبر: إضافة فوق السعر مش خصم
