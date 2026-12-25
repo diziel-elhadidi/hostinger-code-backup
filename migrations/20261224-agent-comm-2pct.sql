@@ -1,25 +1,38 @@
 -- ============================================================================
--- 2026-12-24 — عمولة الوكيل: القيمة المخزّنة في الإعدادات تتحوّل من ٣٪ لـ٢٪
--- قرار محمد ٢٣ ديسمبر ٢٠٢٦ ٩:٤٢ص (عبر Main): «النسبة الافتراضية ٢٪».
+-- 2026-12-24 (محدّث ٢٥ ديسمبر) — الافتراضي الجديد لنسب التقسيم: ٣٪ إداري · ٥٪ عمولة · ٢٪ وكيل
+-- قرار محمد ٢٣ ديسمبر (عمولة الوكيل ٢٪) + ٢٥ ديسمبر ٢٠٢٦ (رسالة 250146681):
+--   الإداري ٣٪ **فوق سعر العميل** بدل ١٢٪ اللي كانت بتتخصم من السعر، والوكيل ٢٪ من نصيب ديزل.
 --
--- ⚠️ ده رقم فلوس على بيانات بيئة حقيقية:
---   • على برود ما تتشغّلش غير بعد صف في «الأوامر» و«موافق» من محمد (قاعدة A174).
---   • على التيست بتتنفّذ مع النشر العادي (ops-tools/deploy-test.sh بيشغّل migrations/*.sql).
+-- ⚠️ ده رقم فلوس على بيانات حقيقية:
+--   • على برود ما يتشغّلش غير بعد صف في «الأوامر» و«موافق» من محمد (قاعدة A174).
+--   • ⚠️ الترتيب ملزم: 20261225-snapshot-trip-rates.sql **قبله**. لو اتعكس، النقلات القديمة
+--     هتتثبت على الأرقام الجديدة بدل اللي كانت بتتحسبلها.
 --
--- شرطية بالتصميم: بتغيّر بس لو الأرقام المخزّنة هي الافتراضي القديم بالحرف (١٢٪ إداري / ٥٪ عمولة / ٣٪ وكيل).
--- أي قيمة عدّلها حد بإيده من الشاشة أو من API ما بتتلمسش. التشغيل التاني = صفر صفوف (idempotent).
+-- شرطي: بيغيّر بس لو المخزّن هو الافتراضي القديم بالحرف (١٢٪ إداري / ٥٪ عمولة / ٣٪ وكيل).
+-- أي قيمة عدّلها حد بإيده ما بتتلمسش. التشغيل التاني = صفر صفوف (idempotent).
 -- ============================================================================
 
 UPDATE settings
-   SET v = json_set(v, '$.sales_layer.cases.single.agent_pct', 0.02)
+   SET v = json_set(v,
+         '$.sales_layer.cases.single.admin_pct', 0.03,
+         '$.sales_layer.cases.single.agent_pct', 0.02)
  WHERE k = 'pricing'
    AND json_extract(v, '$.sales_layer.cases.single.admin_pct') = 0.12
    AND json_extract(v, '$.sales_layer.cases.single.comm_pct') = 0.05
    AND json_extract(v, '$.sales_layer.cases.single.agent_pct') = 0.03;
 
 UPDATE settings
-   SET v = json_set(v, '$.sales_layer.cases.consolidated.agent_pct', 0.02)
+   SET v = json_set(v,
+         '$.sales_layer.cases.consolidated.admin_pct', 0.03,
+         '$.sales_layer.cases.consolidated.agent_pct', 0.02)
  WHERE k = 'pricing'
    AND json_extract(v, '$.sales_layer.cases.consolidated.admin_pct') = 0.12
    AND json_extract(v, '$.sales_layer.cases.consolidated.comm_pct') = 0.05
    AND json_extract(v, '$.sales_layer.cases.consolidated.agent_pct') = 0.03;
+
+-- القيمة القديمة على مستوى الطبقة (admin_pct = 0.12) بتغلب افتراضي «النقلة الفردية» في pricelayer
+-- (fallback قديم). لازم تتحدّث هي كمان، وإلا الإداري هيفضل ١٢٪ على برود.
+UPDATE settings
+   SET v = json_set(v, '$.sales_layer.admin_pct', 0.03)
+ WHERE k = 'pricing'
+   AND json_extract(v, '$.sales_layer.admin_pct') = 0.12;
