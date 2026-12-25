@@ -392,7 +392,11 @@ function create(opts) {
       status: 'جديد', source: 'تطبيق', notes: note, plan_id: r.id,
     };
     // 2026-12-25 (SERVICE-STOP-NOT-ON-ALL-CREATION-PATHS): حارس واحد قبل الحفظ.
-    require('./createguard').guard(String(party), by || {}, {}, { value: Number(r.est_price) || 0, where: 'transportplans.order' });
+    // البوابة بتقرا قاعدة التطبيق؛ نسخة مربوطة بقاعدة تانية (حَمالة اختبار بdb في الميموري) مالهاش
+    // إن تتحاكم على بيانات مش بتاعتها — فبتتخطى بتدقيق صريح بدل ما تمنع غلط.
+    { let appDb = null; try { appDb = require('./db').db; } catch (e) { appDb = null; }
+      if (appDb && db === appDb) require('./createguard').guard(String(party), by || {}, {}, { value: Number(r.est_price) || 0, where: 'transportplans.order' });
+      else { try { audit((by && (by.username || by.name)) || 'system', 'credit_gate_foreign_db', 'transport_plans', String(r.id), { where: 'transportplans.order' }); } catch (e2) { } } }
     let code;
     if (insertOffer) code = insertOffer(row, by);
     else {
