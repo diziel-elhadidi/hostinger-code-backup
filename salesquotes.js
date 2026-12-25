@@ -485,7 +485,9 @@ function convert(ctx, u, r, b) {
   D.tx(() => {
     q.lines.forEach((l, i) => {
       const body = { date: today(), client, from_place: l.from, to_place: l.to, truck_type: l.truck || null, cargo: q.info.cargo || null, tons, trucks_needed: 1,
-        currency: l.currency || M.BASE_CUR, status: 'تم الاتفاق', notes: 'من عرض السعر ' + q.no + ' (خط ' + (i + 1) + ')' + (l.note ? ' • ' + l.note : '') };
+        // 2026-12-25 (قرار محمد ٦:٤٥ م): العرض بيتعمل ويتحفظ عادي — بس **مش اتفاق ملزم**.
+        // مكان البوابة = الانتقال لـ«تم الاتفاق»، فالعروض المولّدة من عرض سعر مكسب بتبدأ «جديد».
+        currency: l.currency || M.BASE_CUR, status: 'جديد', notes: 'من عرض السعر ' + q.no + ' (خط ' + (i + 1) + ')' + (l.note ? ' • ' + l.note : '') };
       if (per) Object.assign(body, { calc: M.CALCS[0], qty_plan: tons, unit_price: l.price }); else body.price = l.price;
       if (det) Object.assign(body, { det_on: M.DET_PLACES ? M.DET_PLACES[0] : 'التحميل والتعتيق', det_free_load: q.info.det_load, det_free_unload: q.info.det_unload, det_rate: q.info.det_rate });
       let code; try { code = ctx.createOffer(body); } catch (e) { e.message = 'الخط ' + (i + 1) + ' (' + l.from + ' ← ' + l.to + '): ' + e.message; throw e; }

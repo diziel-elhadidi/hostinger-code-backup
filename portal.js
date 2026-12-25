@@ -1667,6 +1667,7 @@ async function route(ctx) {
           const dupWin = new Date(Date.now() - 120000).toISOString();   // 2026-12-07: ضغطة مكررة على «اطلب نقلة» ما تعملش طلبين
           const dupRow = D.db.prepare('SELECT code FROM offers WHERE 1=1' + D.noTest('offers') + ' AND client=? AND notes LIKE ? AND created_at > ? ORDER BY id DESC LIMIT 1').get(party.code, '%من عقد ' + (c.kind === 'open' ? 'مفتوح' : 'طويل') + ' #' + c.id + '%', dupWin);
           if (dupRow) return send(res, 200, { ok: true, code: dupRow.code, duplicate: true }), true;
+          require('./createguard').guard(party.code, u, b || {}, { value: Number(c.price) || Number(c.client_price) || 0, where: 'portal.contract_order' });   // CREATE-GUARD-PATHS: بعد فحص التكرار وقبل أي كتابة
           const code = D.insert('offers', { date: K.todayISO(), client: party.code, from_place: c.from_place, to_place: c.to_place, cargo: c.cargo || 'حسب العقد', truck_type: c.truck_type || null, tons: Number(b.tons) > 0 ? Number(b.tons) : null, trucks_needed: Math.max(1, Number(b.trucks_needed) || 1), status: 'جديد', ins_type: c.ins_type || 'uninsured', cargo_value: c.cargo_value || null, pay_terms: c.pay_terms || null, advance_pct: c.pay_terms === 'advance' ? (c.advance_pct || null) : null, credit_days: c.pay_terms === 'credit' && c.pay_days > 0 ? c.pay_days : null, notes: 'من عقد ' + (c.kind === 'open' ? 'مفتوح' : 'طويل') + ' #' + c.id + (c.price ? ' — سعر متفق ' + c.price + ' ' + (c.price_cur || 'EGP') : ''), source: 'تطبيق' }, u.username);
           D.audit(u.username, 'contract_order', 'client_contracts', String(c.id), { offer: code });
           return send(res, 200, { ok: true, code }), true;
@@ -2046,6 +2047,7 @@ async function route(ctx) {
             }
           }
         }
+        require('./createguard').guard((out && out.client) || party.code, u, b || {}, { value: Number(out.price) || Number(out.client_price) || 0, where: 'portal.request_submit' });   // CREATE-GUARD-PATHS: مسار الحفظ والمسار التعديل — الاتنين فوق البوابة
         const code = draftRow ? D.tx(() => { D.update('offers', draftRow.code, Object.assign({}, out, { status: out.status || 'جديد' }), u.username); D.audit(u.username, 'request_submitted', 'offers', draftRow.code, { from_draft: true }); return draftRow.code; }) : D.tx(() => D.insert('offers', out, u.username)); const NT = require('./notify');
         OT.stampRequester(code, x, party.code, u);   // UJ-ORDER-20: مصدر الطلب (عميل/وكيل/مالك) على العرض نفسه
         const _agentTerms = isAgent ? agentTermsOf(party.code) : null;   // WP-01: شروط الوكيل بتتحفظ على الطلب نفسه
