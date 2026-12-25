@@ -100,7 +100,7 @@ if (!tpl.template) {
 console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد) ') + 'tables=' + tpl.tables + (tpl.source ? ' from=' + path.basename(tpl.source) : '') + (tpl.scrubbed && tpl.scrubbed.cols !== undefined ? ' masked_cols=' + tpl.scrubbed.cols + ' masked_rows=' + tpl.scrubbed.rows : ''));
 if (tpl.tables > 0 && tpl.tables < 500) console.log('WARN: القالب فيه ' + tpl.tables + ' جدول — أقل من مخطط برود (548).');
 
-let bad = 0, checks = 0, skipped = 0, okFiles = 0, warned = 0; const rows = []; const warnFiles = [];
+let bad = 0, checks = 0, skipped = 0, okFiles = 0, warned = 0, noVerdict = 0, markFails = 0; const rows = []; const warnFiles = []; const failRows = [];
 // 2026-12-22 (أمر main): مفيش انقطاع صامت. سطر تقدّم لكل ملف (اللي بدأ مش اللي خلص)،
 // وTOTAL يتطبع في كل خروج. SIGKILL مش هيتلقط — عشان كده التقدّم لكل ملف هو الضمانة.
 let started = 0, finished = 0, currentFile = '', totalPrinted = false, crashed = 0;
@@ -176,17 +176,29 @@ for (const f of files) {
   // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
   // أي كود تاني (ومش 0/1) = CRASHED — انهيار مش تخطّي، وبيتحسب فشل. إشارة قتل/تايم أوت كمان CRASHED.
   const saidSkip = /^\s*SKIP/m.test(out);
-  // 2026-12-25 (أمر main): كود الخروج هو الحكم الوحيد — مفيش استنتاج من نص التيست.
-  // ملف خرج ٠ وفيه سطر بيبدأ بـ✗ = WARN في تقرير منفصل (تيست بايظ محتاج إصلاح)، مش فشل.
-  const warnMark = r.status === 0 && /^\s*✗/m.test(out);
-  const status = r.status === 0 ? 'OK'
-    : r.status === 1 ? 'FAIL'
-    : (r.status === 2 && saidSkip) ? 'SKIP'
-    : 'CRASH';
+  // 2026-12-25 (TEST-HARNESS-TRUTH — قرار محمد): الحكم من الطباعة مش من كود الخروج.
+  // السبب: مئات الملفات بتطبع ✗ وبتخرج ٠، وكانت بتتحول WARN فالران يبان أخضر والدليل وهمي.
+  //   SKIP  = كود ٢ + الملف كتب SKIP
+  //   CRASH = كود خارج ٠/١/٢
+  //   FAIL  = فيه علامة فشل مطبوعة (✗ · x · not ok) حتى لو الكود ٠
+  //   FAIL  = خرج ٠ ومفيش أي علامة نجاح ولا فشل (ملف مش قادر يشهد = مش دليل)
+  //   OK    = خرج ٠ + علامة نجاح واحدة على الأقل + صفر فشل
+  const saidOk = /^\s*(ok|OK)\b/m.test(out) || /✓/.test(out) || /\bALL PASS\b/.test(out) || /نجح\s*\d/.test(out) || /\bPASS\b/.test(out);
+  let status = 'OK', why = '';
+  if (r.status === 2 && saidSkip) status = 'SKIP';
+  else if (r.status !== 0 && r.status !== 1) { status = 'CRASH'; why = 'rc=' + r.status; }
+  else if (fail > 0) { status = 'FAIL'; why = 'marks=' + fail; }
+  else if (r.status === 1) { status = 'FAIL'; why = 'rc=1'; }
+  else if (!saidOk) { status = 'FAIL'; why = 'no-verdict'; }
   if (status === 'SKIP') skipped++;
-  else if (status === 'OK') { okFiles++; if (warnMark) { warned++; warnFiles.push(f); } }
-  else { bad++; if (status === 'CRASH') crashed++; }
-  rows.push(`${status.padEnd(5)} ${f.padEnd(34)} ✓${pass} ✗${fail}`);
+  else if (status === 'OK') okFiles++;
+  else {
+    bad++; if (status === 'CRASH') crashed++;
+    if (why === 'no-verdict') noVerdict++;
+    else if (why.indexOf('marks=') === 0) markFails++;
+    failRows.push(status + '\t' + f + '\t' + why + '\t✓' + pass + ' ✗' + fail);
+  }
+  rows.push(`${status.padEnd(5)} ${f.padEnd(34)} ✓${pass} ✗${fail} ${why}`);
   finished++;
   if (status !== 'OK') console.log(out.split('\n').filter((l) => /✗|FAILED|SKIP|Error/.test(l)).slice(0, 8).join('\n'));
 }
@@ -194,7 +206,8 @@ for (const f of files) {
 sweepDrills('end');
 seed.dropTemplate();
 console.log('\n' + rows.join('\n'));
-if (warnFiles.length) console.log('\nWARN-FILES ' + warned + ' — خرجوا ٠ وفيهم سطر ✗ (تيستات محتاجة إصلاح، مش دليل نجاح):\n' + warnFiles.map((x) => 'WARN  ' + x).join('\n'));
+console.log('\nFAIL-REASONS marks=' + markFails + ' no-verdict=' + noVerdict + ' (كلهم فشل صريح — مش دليل نجاح)');
+if (failRows.length) console.log('\nFAIL-ROWS\n' + failRows.join('\n'));
 printTotal(null);
 
 // (٣) صفر فحص = مفيش دليل. فشل صريح بدل «كله تمام».

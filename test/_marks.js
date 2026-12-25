@@ -15,14 +15,20 @@ function countMarks(out) {
 
 // RUNALL-COUNTS-X-MARK-AS-OK (2026-12-25): الحالة كانت من كود الخروج بس — `r.status === 0 ? 'OK'`.
 // يعني تيست بيطبع ✗ ويخرج 0 كان بيتسجل OK، وscripts/predeploy-gate.sh بياخد rc فيورّث نفس العمى.
-// القاعدة: أي علامة فشل في المخرَج = FAIL، حتى لو العملية خرجت بصفر.
-// 2026-12-25 (أمر main): كود الخروج هو الحكم الوحيد — مفيش استنتاج من نص التيست.
-// خروج ٠ وفيه سطر بيبدأ بـ✗ = WARN (تيست بايظ محتاج إصلاح) مش فشل. غير كده الحالة من الكود.
+// 2026-12-25 6:17 م (قرار محمد، عبر main): الحكم من الطباعة مش من كود الخروج.
+// ملف بيطبع علامة فشل وبيخرج ٠ = FAIL. وملف خرج ٠ ومفيش عنده أي علامة نجاح ولا فشل = FAIL (no-verdict).
+// السبب: مئات الملفات كانت بتطبع ✗ وتخرج ٠، فكانت بتتحول WARN والران يبان أخضر.
 function summarize(out, rc) {
   const m = countMarks(out);
-  const warn = rc === 0 && /^\s*✗/m.test(String(out || ''));
-  const status = rc === 0 ? 'OK' : rc === 2 ? 'SKIP' : rc === 1 ? 'FAIL' : 'CRASH';
-  return { status, pass: m.pass, fail: m.fail, warn };
+  const saidOk = /^\s*(ok|OK)\b/m.test(String(out || '')) || m.pass > 0;
+  let status, why = '';
+  if (rc === 2) status = 'SKIP';
+  else if (rc !== 0 && rc !== 1) { status = 'CRASH'; why = 'rc=' + rc; }
+  else if (m.fail > 0) { status = 'FAIL'; why = 'marks=' + m.fail; }
+  else if (rc === 1) { status = 'FAIL'; why = 'rc=1'; }
+  else if (!saidOk) { status = 'FAIL'; why = 'no-verdict'; }
+  else status = 'OK';
+  return { status, pass: m.pass, fail: m.fail, why };
 }
 
 module.exports = { countMarks, summarize };
