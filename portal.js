@@ -280,6 +280,17 @@ const clientCargoTypes = (code) => { try { return D.db.prepare('SELECT name FROM
 // وكمان قايمة ليبلات {code, ar, en} بالشكل اللي التطبيقات بتقراه (cargo_types_i18n في dz_option).
 const cargoListRows = () => { try { const CT = require('./cargotypes'); return D.db.prepare('SELECT code,name_ar AS name,name_en,safety_rules FROM cargo_types WHERE active=1 ORDER BY sort, code').all().map((r) => Object.assign({}, r, { name_en: r.name_en || CT.enOf(r.name) || '' })); } catch (e) { return []; } };
 const cargoListI18n = () => { try { return require('./cargotypes').CANON.map(([code, ar, en]) => ({ code, ar, en })); } catch (e) { return []; } };
+// DEF-RADAR-01 (2026-12-25): نبضة موقع السواق بتتحفظ في truck_positions (رادار العمليات — كل ٥ دقايق)،
+// والرادار هنا كان بيقرا device_locs بس. فنبضة جديدة من غير نقلة مفتوحة ما كانتش بتظهر في نتايج الشريك.
+// بناخد الأحدث من المصدرين، والقِدَم بيتقاس على الأحدث ده.
+const radarFresh = (dev, tp) => {
+  const mk = (x, ms) => (x && isFinite(Number(x.lat)) && isFinite(Number(x.lng))) ? { lat: Number(x.lat), lng: Number(x.lng), at: ms } : null;
+  const a = dev ? mk(dev, Date.parse(String(dev.at || '')) || Number(dev.at) || 0) : null;
+  const b = tp ? mk(tp, Number(tp.ts) || 0) : null;
+  if (!a) return b;
+  if (!b) return a;
+  return b.at > a.at ? b : a;
+};
 function saveClientPlace(code, p) {
   const name = String((p && (p.name || p.label)) || '').trim().slice(0, 120); if (!name) return null;
   const lat = p && isFinite(+p.lat) && p.lat !== null && p.lat !== '' ? +p.lat : null;
@@ -2795,9 +2806,11 @@ async function route(ctx) {
         try { const r = D.db.prepare("SELECT driver FROM driver_links WHERE truck=? AND status='active' LIMIT 1").get(String(t.code)); if (r) drv = String(r.driver || ''); } catch (e) {}
         if (!drv) continue;
         const uid = userOfDriver(drv); if (!uid) continue;
-        let loc = null; try { loc = D.db.prepare('SELECT lat,lng,ts AS at FROM device_locs WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid); } catch (e) {}
+        let devLoc = null; try { devLoc = D.db.prepare('SELECT lat,lng,ts AS at FROM device_locs WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid); } catch (e) {}
+        let tpLoc = null; try { tpLoc = D.db.prepare('SELECT lat,lng,ts FROM truck_positions WHERE truck=?').get(String(t.code)); } catch (e) {}   // DEF-RADAR-01
+        const loc = radarFresh(devLoc, tpLoc);
         if (!loc) continue;
-        const at = Date.parse(String(loc.at || '')) || Number(loc.at) || 0;
+        const at = loc.at;
         if (!at || (now - at) > FRESH) continue;
         const cap = Number(t.rated_capacity_ton) || Number(t.tons) || 0;
         if (tons > 0 && cap > 0 && cap < tons) continue;
