@@ -37,7 +37,7 @@ const ok = H.ok;
 
   const pv = await H.call('GET', '/api/credit-requested/statements/' + code + '/penalty?as_of=2027-02-11', { cookie: ctx.ck.adm });
   ok(pv.status === 200, 'CR-04: حساب الغرامة من الـAPI', pv.status);
-  ok(pv.json.overdue === 100000, 'CR-04: المتأخر ١٠٠٬٠٠٠ (الصافي ناقص المتحصل)', pv.json.overdue);
+  ok(pv.json.outstanding === 100000 && pv.json.overdue === 100000, 'CR-04: المستحق ١٠٠٬٠٠٠ (الصافي ناقص المتحصل) والمتأخر = المستحق لأن الميعاد عدّى', [pv.json.outstanding, pv.json.overdue]);
   ok(pv.json.days_late === 12, 'CR-04: ١٢ يوم من أول يوم بعد ميعاد الدفع (٣٠ يناير → ١١ فبراير)', pv.json.days_late);
   ok(pv.json.amount === 800, 'CR-04: الغرامة ٨٠٠ على المتأخر بس', pv.json.amount);
   ok(pv.json.split.supplier === 640 && pv.json.split.dzl + pv.json.split.agent === 160, 'CR-04: التوزيع من نفس الحساب', pv.json.split);

@@ -25,6 +25,7 @@ const ok = H.ok;
 
   const before = await H.call('GET', '/api/credit-requested/statements/' + j.code + '/penalty', { cookie: ctx.ck.adm });
   ok(before.status === 200 && before.json.applicable === false && before.json.why === 'NOT_APPROVED', 'CR-03: قبل الاعتماد مفيش غرامة ولا ميعاد دفع', before.json && before.json.why);
+  ok(before.json.outstanding === 300000 && before.json.overdue === 0, 'CR-03: المستحق ٣٠٠٬٠٠٠ والمتأخر صفر (ميعاد الدفع لسه مجاش)', before.json && [before.json.outstanding, before.json.overdue]);
 
   // الاعتماد من حساب العميل نفسه، بتاريخ اعتماد ١ ديسمبر
   const ap = await H.call('POST', '/api/credit-requested/statements/' + j.code + '/approve', { cookie: ctx.ck.c1, body: { on: '2026-12-01' } });
@@ -35,6 +36,8 @@ const ok = H.ok;
   const twice = await H.call('POST', '/api/credit-requested/statements/' + j.code + '/approve', { cookie: ctx.ck.c1, body: {} });
   ok(twice.status === 409, 'CR-03: اعتماد تاني لنفس المستخلص مرفوض (٤٠٩)', twice.status);
 
+  const after = await H.call('GET', '/api/credit-requested/statements/' + j.code + '/penalty?as_of=2026-12-20', { cookie: ctx.ck.adm });
+  ok(after.json.outstanding === 300000 && after.json.overdue === 0 && after.json.amount === 0, 'CR-03: بعد الاعتماد وقبل الميعاد — مستحق ٣٠٠٬٠٠٠ · متأخر صفر · غرامة صفر', after.json && [after.json.outstanding, after.json.overdue, after.json.amount]);
   const st = ctx.db.prepare('SELECT status, approved_by, due_date FROM cr_statements WHERE code=?').get(j.code);
   ok(st.status === 'معتمد' && !!st.approved_by && st.due_date === '2027-01-30', 'CR-03: المستخلص معتمد ومربوط بميعاد دفع على القاعدة', st);
 

@@ -379,20 +379,23 @@ function penaltyView(code, asOf) {
   if (!st) throw fail(404, 'المستخلص ' + code + ' مش موجود');
   const c = cfg();
   const paid = collectedOf(code);
-  const overdue = r2(Math.max(0, N(st.net) - paid));
-  const base = { code, status: st.status, net: r2(st.net), collected: paid, overdue, due_date: st.due_date || null, currency: st.currency || M.BASE_CUR };
+  // تصحيح تسمية (محمد ٢٥ ديسمبر ١١:٣٥م، عبر main): اللي على العميل **مستحق** (صافي − متحصل)،
+  // و**المتأخر** هو الجزء اللي عدّى ميعاد الدفع بس. الغرامة على المتأخر — مش على المستحق.
+  const outstanding = r2(Math.max(0, N(st.net) - paid));
+  const base = { code, status: st.status, net: r2(st.net), collected: paid, outstanding, overdue: 0, due_date: st.due_date || null, currency: st.currency || M.BASE_CUR };
   if (st.status !== 'معتمد') return Object.assign(base, { applicable: false, why: 'NOT_APPROVED', days_late: 0, pct: 0, amount: 0, split: { supplier: 0, dzl: 0, agent: 0 }, stage: 0 });
   const on = day(asOf) || new Date().toISOString().slice(0, 10);
   const late = Math.max(0, daysBetween(st.due_date, on) || 0);
+  const overdue = late > 0 ? outstanding : 0;            // المتأخر = صفر لغاية ما ميعاد الدفع يعدّي
   const calc = penaltyAmount(overdue, late);
   const stage = ladderStage(late);
   const daysToStop = Math.max(0, c.stop_service_days - late);
   return Object.assign(base, {
-    applicable: late > 0 && overdue > 0, as_of: on, days_late: late, pct: calc.pct, rate_pct_per_month: calc.rate_pct_per_month,
+    applicable: late > 0 && overdue > 0, as_of: on, overdue, days_late: late, pct: calc.pct, rate_pct_per_month: calc.rate_pct_per_month,
     amount: calc.amount, split: calc.split, stage, ladder_days: c.ladder_days,
     stop_service: late >= c.stop_service_days, stop_service_days: c.stop_service_days, days_to_stop: daysToStop,
     legal_requires_approval: true,
-    supplier_bears: r2(overdue * c.supplier_share_pct / 100), dzl_out_of_pocket: 0,
+    supplier_bears: r2(outstanding * c.supplier_share_pct / 100), dzl_out_of_pocket: 0,
   });
 }
 

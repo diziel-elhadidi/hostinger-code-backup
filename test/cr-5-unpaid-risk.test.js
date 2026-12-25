@@ -58,7 +58,7 @@ const ok = H.ok;
   ok(col.status === 200 && col.json.supplier === 80000 && col.json.dzl === 18000 && col.json.agent === 2000,
     'CR-05: ١٠٠٬٠٠٠ اتحصلت = ٨٠٬٠٠٠ مورد · ١٨٬٠٠٠ ديزل · ٢٬٠٠٠ وكيل', col.json);
   const pv = CR.penaltyView(code, '2027-02-14');
-  ok(pv.overdue === 200000, 'CR-05: المتأخر قل بالمتحصل (٣٠٠٬٠٠٠ − ١٠٠٬٠٠٠)', pv.overdue);
+  ok(pv.outstanding === 200000 && pv.overdue === 200000, 'CR-05: المستحق قل بالمتحصل (٣٠٠٬٠٠٠ − ١٠٠٬٠٠٠) والمتأخر = المستحق بعد الميعاد', [pv.outstanding, pv.overdue]);
   ok(pv.amount === 2000, 'CR-05: الغرامة اتحسبت على المتأخر الجديد (٢٠٠٬٠٠٠ × ٢٪ ÷ ٣٠ × ١٥)', pv.amount);
 
   const over = await H.call('POST', '/api/credit-requested/statements/' + code + '/collect', { cookie: ctx.ck.adm, body: { amount: 500000 } });
