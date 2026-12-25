@@ -296,6 +296,22 @@ function clientDuesFor(code) {
   return out;
 }
 const clientCargoTypes = (code) => { try { return D.db.prepare('SELECT name FROM client_cargo_types WHERE party_code=? ORDER BY id DESC LIMIT 40').all(String(code)).map(r => r.name); } catch (e) { return []; } };
+// CARGO-TYPES-ARABIC-ONLY (2026-12-25): قايمة أنواع البضاعة كانت بتتبعت بالعربي بس (name_ar AS name)، والتطبيق
+// في الوضع الإنجليزي بيرجع للعربي — فالعميل يشوف ٤٦ نوع بصفر حرف لاتيني. بنبعت الاسم الإنجليزي مع كل صف،
+// وكمان قايمة ليبلات {code, ar, en} بالشكل اللي التطبيقات بتقراه (cargo_types_i18n في dz_option).
+const cargoListRows = () => { try { const CT = require('./cargotypes'); return D.db.prepare('SELECT code,name_ar AS name,name_en,safety_rules FROM cargo_types WHERE active=1 ORDER BY sort, code').all().map((r) => Object.assign({}, r, { name_en: r.name_en || CT.enOf(r.name) || '' })); } catch (e) { return []; } };
+const cargoListI18n = () => { try { return require('./cargotypes').CANON.map(([code, ar, en]) => ({ code, ar, en })); } catch (e) { return []; } };
+// DEF-RADAR-01 (2026-12-25): نبضة موقع السواق بتتحفظ في truck_positions (رادار العمليات — كل ٥ دقايق)،
+// والرادار هنا كان بيقرا device_locs بس. فنبضة جديدة من غير نقلة مفتوحة ما كانتش بتظهر في نتايج الشريك.
+// بناخد الأحدث من المصدرين، والقِدَم بيتقاس على الأحدث ده.
+const radarFresh = (dev, tp) => {
+  const mk = (x, ms) => (x && isFinite(Number(x.lat)) && isFinite(Number(x.lng))) ? { lat: Number(x.lat), lng: Number(x.lng), at: ms } : null;
+  const a = dev ? mk(dev, Date.parse(String(dev.at || '')) || Number(dev.at) || 0) : null;
+  const b = tp ? mk(tp, Number(tp.ts) || 0) : null;
+  if (!a) return b;
+  if (!b) return a;
+  return b.at > a.at ? b : a;
+};
 function saveClientPlace(code, p) {
   const name = String((p && (p.name || p.label)) || '').trim().slice(0, 120); if (!name) return null;
   const lat = p && isFinite(+p.lat) && p.lat !== null && p.lat !== '' ? +p.lat : null;
@@ -746,7 +762,7 @@ function home(u) {
   const _clientTT = _CTT.clientTruckTypes((S.lists && S.lists.truck_types) || []);
   if ((kind === 'supplier' || kind === 'owner') && !perms.fleet) out.lists = { truck_types_i18n: truckTypesI18n((S.lists && S.lists.truck_types) || M.DEFAULT_LISTS.tru), truck_types: (S.lists && S.lists.truck_types) || M.DEFAULT_LISTS.truck_types };   // 2026-12-09: الأنواع تصل حتى بدون صلاحية أسطول، لكي توضح الشاشة السبب بدل قائمة فارغة
   if ((kind === 'supplier' || kind === 'owner') && perms.fleet) out.lists = { truck_types_i18n: truckTypesI18n(S.lists.truck_types), truck_types: S.lists.truck_types, brands: S.lists.brands, license_classes: S.lists.license_classes, std_body: S.lists.std_body || M.DEFAULT_LISTS.std_body, trailer_types: S.lists.trailer_types || M.DEFAULT_LISTS.trailer_types };
-  if (kind === 'client') out.lists = { truck_types_i18n: truckTypesI18n(_clientTT), truck_types: _clientTT, truck_type_specs: _CTT.clientTruckSpecs(M.truckSpecs(S.lists)), transport_types: (S.lists && S.lists.transport_types) || M.DEFAULT_LISTS.transport_types || [], payment_methods: payMethodsFor(u), calc_units: M.CALCS, dropdowns: uiLists(), project_roles: (S.lists && S.lists.project_roles) || M.FIXED.project_roles, project_member_perms: (S.lists && S.lists.project_member_perms) || M.FIXED.project_member_perms, cargo_types: /* بند 194 (FM-30): قواعد السلامة بتوصل للعميل مع نوع البضاعة نفسه */ D.db.prepare('SELECT code,name_ar AS name,safety_rules FROM cargo_types WHERE active=1 ORDER BY sort, code').all(), cargo_safety: (() => { try { return D.db.prepare('SELECT code,name_ar AS name FROM cargo_safety WHERE active=1 ORDER BY sort, code').all(); } catch (e) { return []; } })() };   // 2026-12-06: أنواع النقل وطرق الدفع — والدفع حسب صلاحية الحساب (قرار محمد)
+  if (kind === 'client') out.lists = { truck_types_i18n: truckTypesI18n(_clientTT), truck_types: _clientTT, truck_type_specs: _CTT.clientTruckSpecs(M.truckSpecs(S.lists)), transport_types: (S.lists && S.lists.transport_types) || M.DEFAULT_LISTS.transport_types || [], payment_methods: payMethodsFor(u), calc_units: M.CALCS, dropdowns: uiLists(), project_roles: (S.lists && S.lists.project_roles) || M.FIXED.project_roles, project_member_perms: (S.lists && S.lists.project_member_perms) || M.FIXED.project_member_perms, cargo_types: /* بند 194 (FM-30): قواعد السلامة بتوصل للعميل مع نوع البضاعة نفسه */ cargoListRows(), cargo_types_i18n: cargoListI18n(), cargo_safety: (() => { try { return D.db.prepare('SELECT code,name_ar AS name FROM cargo_safety WHERE active=1 ORDER BY sort, code').all(); } catch (e) { return []; } })() };   // 2026-12-06: أنواع النقل وطرق الدفع — والدفع حسب صلاحية الحساب (قرار محمد)
   if (kind === 'client') { const _lp = Number(String(S.late_penalty_pct || '').replace('%','')) || null, _ep = Number(String(S.easykash_pct || '').replace('%','')) || null; out.pay_cfg = { late_penalty_pct: _lp, easykash_pct: _ep }; }   // 2026-12-07 (74450760): النسب من الإعدادات
   if (kind === 'client') { let up = {}; try { up = u.prefs ? JSON.parse(u.prefs) : {}; } catch (e) { up = {}; } const okPm = payMethodsFor(u); out.pay_method = (up.pay_method && okPm.includes(up.pay_method)) ? up.pay_method : null; }   // 2026-12-06: الطريقة المحفوظة فقط إن كانت ما زالت مسموحة للحساب
   if (kind === 'client') out.requests = c.R.offers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))   /* TEST-FILTER: نفس القرار — بيئة التيست بس */)   /* testparty-sees-own: على تيست كل الصفوف موسومة، فكان العميل بيشوف صفر طلبات */.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
@@ -2835,9 +2851,11 @@ async function route(ctx) {
         try { const r = D.db.prepare("SELECT driver FROM driver_links WHERE truck=? AND status='active' LIMIT 1").get(String(t.code)); if (r) drv = String(r.driver || ''); } catch (e) {}
         if (!drv) continue;
         const uid = userOfDriver(drv); if (!uid) continue;
-        let loc = null; try { loc = D.db.prepare('SELECT lat,lng,ts AS at FROM device_locs WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid); } catch (e) {}
+        let devLoc = null; try { devLoc = D.db.prepare('SELECT lat,lng,ts AS at FROM device_locs WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid); } catch (e) {}
+        let tpLoc = null; try { tpLoc = D.db.prepare('SELECT lat,lng,ts FROM truck_positions WHERE truck=?').get(String(t.code)); } catch (e) {}   // DEF-RADAR-01
+        const loc = radarFresh(devLoc, tpLoc);
         if (!loc) continue;
-        const at = Date.parse(String(loc.at || '')) || Number(loc.at) || 0;
+        const at = loc.at;
         if (!at || (now - at) > FRESH) continue;
         const cap = Number(t.rated_capacity_ton) || Number(t.tons) || 0;
         if (tons > 0 && cap > 0 && cap < tons) continue;
