@@ -129,7 +129,7 @@ function receivables(today) {
     const total = Number((sn.money || sn).client_prevat) || 0;
     if (!(total > 0)) continue;
     let paid = 0;
-    try { paid = Number(x.db.prepare("SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة'").get(r.bol_id).s) || 0; } catch (e) { paid = 0; }
+    try { paid = Number(x.db.prepare("SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة'").get(r.bol_id).s) || 0; } catch (e) { require('./moneyfail').throwMoney('payremind.js:98', e, { bol: r.bol_no, op: r.op_code }); }   // كان paid = 0: التذكير كان بيطلب المبلغ كامل بدل المتبقي
     const remaining = Math.round((total - paid) * 100) / 100;
     const d = dueOf(r);
     if (!(remaining > 0) || !d.due) continue;
