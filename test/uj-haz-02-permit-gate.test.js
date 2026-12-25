@@ -60,40 +60,23 @@ const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'ح�
   const S = Number(ins('users', { username: 'hzp_sales', name: 'سيلز خطرة', role: 'admin', salt: 's', hash: 'h', active: 1, must_change: 0, email: 'hzp.sales@x.co' }).lastInsertRowid);
   const T = ses(U, 'hzp'); const TS = ses(S, 'hzps'); D.bump();
 
-  // ١) الإعلان مسموح: hazardous:true بيتقبل من البوابة
+  // قرار محمد ٢٥ ديسمبر ٦:٥٨ م: المواد الخطرة مقفولة في الإطلاق — فمفيش عرض خطرة يتعمل أصلاً.
+  // ١) الإعلان نفسه مرفوض
   let r = await call('POST', '/api/portal/requests', T, Object.assign({}, BASE, { hazardous: true }));
-  let j = J(r); const A = j && j.code;
-  ok(r.status === 200 && !!A, 'الإعلان مقبول من البوابة (hazardous:true = 200)', r.status + ' ' + String(r.body).slice(0, 120));
-  ok(String(row(A).hazardous || '') === 'نعم', 'الإقرار متسجل على الطلب', row(A).hazardous);
+  let j = J(r);
+  ok(r.status === 400 && /المواد الخطرة مش متاحة/.test(String(r.body)), 'إعلان بضاعة خطرة = ٤٠٠ مرفوض', { s: r.status, b: String(r.body).slice(0, 120) });
+  ok(!!(j && j.code === 'HAZARDOUS_NOT_AVAILABLE'), 'كود الرفض HAZARDOUS_NOT_AVAILABLE', j && j.code);
 
-  // ٢) التنفيذ مقفول: مفيش انتقال من «جديد» للتسعير قبل تفويض الحمولة
-  r = await call('PUT', '/api/offers/' + A, TS, { status: 'قيد التسعير' });
-  j = J(r);
-  ok(r.status === 400 && /التصريح الكتابي/.test(String((j && j.error) || r.body)), 'بضاعة خطرة بلا تصريح = ٤٠٠ برسالة واضحة', { s: r.status, e: j && j.error });
-  ok(String(row(A).status || '') !== 'قيد التسعير', 'الطلب ماتحركش لمرحلة التسعير', row(A).status);
-  let aud = 0; try { aud = Number(D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='hazard_permit_block'").get().c); } catch (e) { aud = -1; }
-  ok(aud >= 1, 'المحاولة اتسجلت في التدقيق', aud);
-
-  // ٣) الموظف يحط التصريح (مش العميل) — وبعدها التسعير يعدي
-  r = await call('PUT', '/api/offers/' + A, TS, { permit_cargo_auth: 'نعم' }); j = J(r);
-  ok(r.status === 200, 'الموظف سجّل تفويض الحمولة', { s: r.status, e: j && j.error });
-  r = await call('PUT', '/api/offers/' + A, TS, { status: 'قيد التسعير' }); j = J(r);
-  ok(r.status === 200 && String(row(A).status) === 'قيد التسعير', 'بعد التصريح: التسعير عدى', { s: r.status, st: row(A).status, e: j && j.error });
-
-  // ٤) العميل مايقدرش يحط تفويض الحمولة بنفسه
+  // ٢) العميل مايخلّصهاش بتفويض الحمولة
   r = await call('POST', '/api/portal/requests', T, Object.assign({}, BASE, { hazardous: true, permit_cargo_auth: 'نعم' }));
-  j = J(r); const B = j && j.code;
-  ok(r.status === 200 && !!B, 'طلب تاني اتقبل', r.status);
-  ok(String(row(B).permit_cargo_auth || '') !== 'نعم', 'تفويض الحمولة من العميل اترمي (مش بيتحفظ)', row(B).permit_cargo_auth);
-  r = await call('PUT', '/api/portal/requests/' + B, T, { permit_cargo_auth: 'نعم' });
-  ok(String(row(B).permit_cargo_auth || '') !== 'نعم', 'حتى في التعديل: العميل مايقدرش يكتب التفويض', { s: r.status, v: row(B).permit_cargo_auth });
-  r = await call('PUT', '/api/offers/' + B, TS, { status: 'قيد التسعير' }); j = J(r);
-  ok(r.status === 400, 'وبرضه مقفول على العميل', { s: r.status, e: j && j.error });
+  j = J(r);
+  ok(r.status === 400, 'تفويض الحمولة من العميل مايخلّصش الطلب', { s: r.status, b: String(r.body).slice(0, 100) });
 
-  // ٥) طلب عادي (مش خطرة) بيمشي عادي من غير تصريح
+  // ٣) الطلب العادي بيمشي عادي من غير تصريح
   r = await call('POST', '/api/portal/requests', T, BASE); j = J(r); const C = j && j.code;
+  ok(r.status === 200 && !!C, 'الطلب العادي مقبول', r.status);
   r = await call('PUT', '/api/offers/' + C, TS, { status: 'قيد التسعير' }); j = J(r);
-  ok(r.status === 200 && String(row(C).status) === 'قيد التسعير', 'الطلب العادي مفتوح عادي', { s: r.status, st: row(C).status, e: j && j.error });
+  ok(r.status === 200 && String(row(C).status) === 'قيد التسعير', 'الطلب العادي بيكمل للتسعير', { s: r.status, st: row(C).status, e: j && j.error });
 
   console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');
   process.exit(fails ? 1 : 0);
