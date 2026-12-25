@@ -176,6 +176,7 @@ module.exports = {
     'فريق AI': ['AI_TEAM', 'AI team'],
   },
   task_status: {
+    'منفذ': ['EXECUTED', 'Executed'],
     'جديدة': ['NEW', 'New'],
     'قيد التنفيذ': ['IN_PROGRESS', 'In progress'],
     'بانتظار الاعتماد': ['AWAITING_APPROVAL', 'Awaiting approval'],
@@ -635,5 +636,14 @@ module.exports = {
     'على العميل': ['CLIENT', 'On client'],
     'على الشركة': ['COMPANY', 'On company'],
     'على المورد': ['SUPPLIER', 'On supplier'],
+  },
+  poa_state: {
+    'مستني توكيل': ['POA_PENDING', 'Awaiting power of attorney'],
+    'توكيل مرفوع': ['POA_UPLOADED', 'Power of attorney uploaded'],
+  },
+  client_decision: {
+    'بانتظار موافقة العميل': ['AWAITING_CLIENT_APPROVAL', 'Awaiting client approval'],
+    'موافق': ['APPROVED_BY_CLIENT', 'Approved by client'],
+    'مرفوض': ['REJECTED_BY_CLIENT', 'Rejected by client'],
   },
 };

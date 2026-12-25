@@ -91,6 +91,8 @@ async function run(role, apiMap) {
     S: { meta: { user: { role } }, data: {} },
     h: el, tr: (x) => x, toast: (m) => toasts.push(String(m)),
     fmtNum: (n) => String(Math.round(Number(n) * 100) / 100), dzDmy: (v) => (v ? String(v).slice(0, 10) : '—'),
+    // 2026-12-25 (أمر main): الشاشة بتستخدم dzCodePicker (UI-080) — وهمية بتكفي للريندر
+    dzCodePicker: async (ent) => ({ id: 'dzdl-' + String(ent), dl: null, rows: [] }),
     encodeURIComponent, JSON, Math, Number, String, Object, Array, Promise, Error, console, prompt: () => 'العربية عطلت',
     api: async (p, o) => {
       calls.push({ path: p, method: (o && o.method) || 'GET', body: o && o.body });
@@ -173,7 +175,7 @@ async function run(role, apiMap) {
   if (cancel) { await cancel.attrs.onclick(); const post = r6.calls.find(c => c.path === 'maint-orders/MO-0001/cancel'); ok(!!post && post.body.reason === 'العربية عطلت', 'الإلغاء بيبعت السبب'); }
 
   // أمر جديد: نفس حقول السيرفر
-  const nT = findInput(r1.main, 'كود العربية'), nK = findInput(r1.main, 'نوع الصيانة'), nV = findInput(r1.main, 'الورشة'), nO = findInput(r1.main, 'العداد');
+  const nT = findInput(r1.main, 'رقم العربية'), nK = findInput(r1.main, 'نوع الصيانة'), nV = findInput(r1.main, 'الورشة'), nO = findInput(r1.main, 'العداد');
   ok(!!nT && !!nK && !!nV && !!nO, 'خانات أمر الصيانة الجديد موجودة');
   const open = findBtn(r1.main, 'افتح الأمر');
   ok(!!open, 'زرار فتح الأمر ظاهر لدور مسموح');
