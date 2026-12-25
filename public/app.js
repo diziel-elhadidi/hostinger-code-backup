@@ -6960,14 +6960,39 @@ async function pageOpenItems(main) {
   draw();
 }
 async function pageAudit(main) {
-  const rows = await api('audit'); const q = h('input', { placeholder: 'بحث في المستخدم أو الكود أو التفاصيل', 'aria-label': 'بحث' }); const act = h('select', { 'aria-label': 'العملية' }, h('option', { value: '' }, 'كل العمليات'), [...new Set(rows.map(r => r.action))].sort().map(a => h('option', { value: a }, AUDIT_AR[a] || a)));
+  // UI-269: الشاشة كانت بتعرض آخر ٣٠٠ حركة بس من غير فلتر تاريخ/مستخدم ولا تصدير ولا تحميل أكثر —
+  // والسيرفر (/api/audit) كان فيه from/to/user/action/limit من ٢٠٢٦-١٢-١٣ ومحدش بيستخدمه.
+  const q = h('input', { placeholder: 'بحث في المستخدم أو الكود أو التفاصيل', 'aria-label': 'بحث' });
+  const act = h('select', { 'aria-label': 'العملية' }, h('option', { value: '' }, 'كل العمليات'));
+  const usr = h('input', { placeholder: 'المستخدم', 'aria-label': 'المستخدم', style: 'width:140px' });
+  const dFrom = h('input', { type: 'date', 'aria-label': 'من تاريخ' }), dTo = h('input', { type: 'date', 'aria-label': 'إلى تاريخ' });
   const body = h('tbody', {}); const cnt = h('small', { class: 'muted' });
-  const draw = () => { const t = q.value.trim().toLowerCase(); const list = rows.filter(r => (!act.value || r.action === act.value) && (!t || [r.user, r.code, r.entity, AUDIT_AR[r.action], auditDetail(r)].join(' ').toLowerCase().includes(t)));
-    cnt.textContent = `${list.length} من ${rows.length} حركة`;
-    body.replaceChildren(...list.map(r => h('tr', { style: 'cursor:default' }, h('td', {}, fmtDT(r.at)), h('td', {}, r.user || '—'), h('td', {}, AUDIT_AR[r.action] || r.action), h('td', {}, AUDIT_ENT[r.entity] || r.entity || '—'), h('td', {}, r.code || (r.action === 'login' ? r.user : '') || '—'), h('td', { style: 'white-space:normal;max-width:480px' }, auditDetail(r) || '—')))); };
-  q.addEventListener('input', draw); act.addEventListener('change', draw);
-  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'سجل التدقيق (آخر 300 حركة)')), h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px;flex-wrap:wrap' }, q, act, cnt), h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['الوقت', 'المستخدم', 'العملية', 'الكيان', 'الكود', 'التفاصيل'].map(x => h('th', {}, x)))), body))); draw();
+  let rows = []; let lim = 200;
+  const more = h('button', { class: 'btn ghost sm', onclick: () => { lim = Math.min(500, lim + 200); load(); } }, 'تحميل المزيد');
+  const exp = h('a', { class: 'btn ghost sm', href: '/api/audit-export', target: '_blank', rel: 'noopener' }, 'تصدير CSV');
+  const draw = () => { const t = q.value.trim().toLowerCase(); const list = rows.filter(r => (!t || [r.user, r.code, r.entity, AUDIT_AR[r.action], auditDetail(r)].join(' ').toLowerCase().includes(t)));
+    cnt.textContent = `${list.length} من ${rows.length} حركة (آخر ${lim})`;
+    body.replaceChildren(...list.map(r => h('tr', { style: 'cursor:default' }, h('td', {}, fmtDT(r.at)), h('td', {}, r.user || '—'), h('td', {}, AUDIT_AR[r.action] || r.action), h('td', {}, AUDIT_ENT[r.entity] || r.entity || '—'), h('td', {}, r.code || (r.action === 'login' ? r.user : '') || '—'), h('td', { style: 'white-space:normal;max-width:480px' }, auditDetail(r) || '—'))));
+    more.style.display = rows.length >= lim && lim < 500 ? '' : 'none'; };
+  const load = async () => {
+    const pr = new URLSearchParams({ limit: String(lim) });
+    if (act.value) pr.set('action', act.value);
+    if (usr.value.trim()) pr.set('user', usr.value.trim());
+    if (dFrom.value) pr.set('from', dFrom.value);
+    if (dTo.value) pr.set('to', dTo.value);
+    try { rows = await api('audit?' + pr.toString()); }
+    catch (e) { rows = []; main.append(h('div', { class: 'err' }, dzSilent(e) ? '' : tr(e.message))); }
+    const known = new Set([...act.options].map(o => o.value));
+    [...new Set(rows.map(r => r.action))].sort().forEach(a => { if (!known.has(a)) act.append(h('option', { value: a }, AUDIT_AR[a] || a)); });
+    draw();
+  };
+  q.addEventListener('input', draw);
+  act.addEventListener('change', load); usr.addEventListener('change', load);
+  dFrom.addEventListener('change', load); dTo.addEventListener('change', load);
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'سجل التدقيق')), h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px;flex-wrap:wrap' }, q, act, usr, dFrom, dTo, exp, more, cnt), h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['الوقت', 'المستخدم', 'العملية', 'الكيان', 'الكود', 'التفاصيل'].map(x => h('th', {}, x)))), body)));
+  await load();
 }
+
 async function pageItPerms(main) {   // صلاحيات IT التفصيلية (p54h18، قرار 50293499 + اعتماد 8:03 م): مصفوفة للمالك، المنحة 30 يوم
   const d = await api('it-perms'); const box = h('div', {});
   const fmt = (x) => x ? new Date(x).toLocaleString(dzLoc()) : '-';

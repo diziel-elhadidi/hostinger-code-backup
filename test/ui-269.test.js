@@ -1,0 +1,23 @@
+'use strict';
+// test/ui-269.test.js — بند UI-269: سجل التدقيق آخر ٣٠٠ حركة، بلا فلتر تاريخ/مستخدم، بلا تصدير، بلا تحميل أكثر.
+const fs = require('node:fs');
+const path = require('node:path');
+let pass = 0, fail = 0;
+const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x ? ' — ' + x : '')); } else { pass++; console.log('ok ' + l); } };
+const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+const i = APP.indexOf('async function pageAudit(main) {');
+const j = APP.indexOf('async function pageItPerms(main)');
+const f = APP.slice(i, j > i ? j : i + 6000);
+ok(i > 0 && j > i, 'UI-269: pageAudit موجودة');
+ok(/h\('input', \{ type: 'date', 'aria-label': 'من تاريخ' \}\)/.test(f), 'UI-269: فلتر «من تاريخ»');
+ok(/h\('input', \{ type: 'date', 'aria-label': 'إلى تاريخ' \}\)/.test(f), 'UI-269: فلتر «إلى تاريخ»');
+ok(/placeholder: 'المستخدم', 'aria-label': 'المستخدم'/.test(f), 'UI-269: فلتر المستخدم');
+ok(/pr\.set\('from', dFrom\.value\)/.test(f) && /pr\.set\('to', dTo\.value\)/.test(f), 'UI-269: التواريخ بتتبعت للسيرفر');
+ok(/pr\.set\('user', usr\.value\.trim\(\)\)/.test(f), 'UI-269: المستخدم بيتبعت للسيرفر');
+ok(/href: '\/api\/audit-export'/.test(f), 'UI-269: تصدير CSV من مسار السيرفر الموجود');
+ok(/onclick: \(\) => \{ lim = Math\.min\(500, lim \+ 200\); load\(\); \}/.test(f), 'UI-269: «تحميل المزيد» بيرفع الحد');
+ok(/const pr = new URLSearchParams\(\{ limit: String\(lim\) \}\)/.test(f), 'UI-269: الحد بيتبعت للسيرفر');
+ok(!/سجل التدقيق \(آخر 300 حركة\)/.test(APP), 'UI-269: العنوان القديم اتشال');
+ok(/cnt\.textContent = `\$\{list\.length\} من \$\{rows\.length\} حركة \(آخر \$\{lim\}\)`/.test(f), 'UI-269: العدد بيوضّح الحد الحالي');
+console.log((fail ? 'FAIL' : 'OK') + ' ui-269 — ' + pass + ' ناجح، ' + fail + ' فاشل');
+process.exit(fail ? 1 : 0);
