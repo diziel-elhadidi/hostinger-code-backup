@@ -9,7 +9,7 @@ fs.writeFileSync(path.join(DIR, '.drill'), '');
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
 
 let pass = 0, fail = 0;
-const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + x : '')); } else { pass++; console.log('ok ' + l); } };
+const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + x : '')); } else { pass++; console.log('✓ ' + l); } };
 
 const D = require('../db');
 // 2026-12-23 (أمر-٢٤٩): القالب بقى مخطط كامل (٥٤٩ جدول) وفيه claims، فالافتراض
@@ -42,4 +42,5 @@ ok(/require\('\.\/claimstore'\)\.ensure\(\)/.test(blk), 'الراوت بيناد
 ok(/sqlite_master WHERE type='table' AND name='claims'/.test(blk), 'الراوت بيتأكد إن الجدول موجود قبل ما يستعلم');
 
 console.log('\n' + pass + ' ناجح، ' + fail + ' فاشل');
+console.log('COUNTER ok=' + pass + ' bad=' + fail);
 process.exit(fail ? 1 : 0);

@@ -6,7 +6,7 @@ const root = path.join(__dirname, '..');
 const app = fs.readFileSync(path.join(root, 'public/app.js'), 'utf8');
 const idx = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
 let pass = 0, fail = 0;
-const ok = (name, cond, extra) => { if (cond) { pass++; console.log('PASS ' + name); } else { fail++; console.log('FAIL ' + name + (extra ? ' — ' + extra : '')); } };
+const ok = (name, cond, extra) => { if (cond) { pass++; console.log('✓ ' + name); } else { fail++; console.log('✗ ' + name + (extra ? ' — ' + extra : '')); } };
 
 // ---- sheet key ----
 ok('sheetKeyPanel موجودة', /function sheetKeyPanel\(\)/.test(app));
@@ -17,6 +17,10 @@ ok('التنبيه تحت زرار التدوير (warn بعد bar)', /body\.app
 ok('بيتادى في شاشة المالك', /S\.meta\.user\.is_owner\) main\.appendChild\(sheetKeyPanel\(\)\)/.test(app));
 const panel = app.slice(app.indexOf('function sheetKeyPanel'), app.indexOf('function sheetKeyPanel') + 2600);
 ok('مفيش إيميل/إشعار خارجي في بانل المفتاح', !/notify\(|sendMail|api\('mail|email/i.test(panel));
+// ٢٥ ديسمبر ٢٠٢٦: التنبيه مربوط بـstale من الـAPI — بيظهر لما stale وبيتشال لما لأ، وبيختفي بعد التدوير.
+ok('التنبيه مشروط بـa.stale', /if \(a\.stale\)/.test(panel) && /else warn\.replaceChildren\(\)/.test(panel));
+ok('بعد التدوير التنبيه بيختفي (stale:false)', /stale: false/.test(panel));
 
 console.log('\n' + pass + '/' + (pass + fail) + ' passed');
+console.log('COUNTER ok=' + pass + ' bad=' + fail);
 process.exit(fail ? 1 : 0);
