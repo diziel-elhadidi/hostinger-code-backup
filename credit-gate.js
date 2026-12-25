@@ -14,8 +14,49 @@ const r2 = (v) => Math.round(v * 100) / 100;
 // قرار محمد 2026-12-22 (أمر 046 — عبر main): مفيش ائتمان عملاء في النظام.
 // جداول الديون والأقساط (credit_notes · debt_plans · debt_installments · debt_invoices) مابتمنعش أي عميل،
 // فقبول العرض (وبعده النقلة) مايتقفلش بسبب أقساط. الدالة بترجع مسموح من أول سطر ومن غير أي حساب.
-function check() {
-  return { ok: true, over: false, limit: null, after: null };
+//
+// CREDIT-GATE-REMOVED-UNLOGGED (٢٥ ديسمبر ٢٠٢٦ — أمر main): «البوابة اتشالت» مايبقاش تجاوز صامت.
+//   (١) مصدر واحد لتعطيل البوابة = إعداد النظام credit_gate_off. القيمة الافتراضية 'off' معناها البوابة شغالة؛
+//       التعطيل تحويل صريح من شاشة الإعدادات بصلاحية (owner/admin) وبيتسجل في audit — الشاشة في server.js.
+//   (٢) كل مرة البوابة بتتخطى (الفحص اتنادى والبابة مطفية) بتتكتب في audit: مين · امتى · النقلة · المبلغ · سبب التخطي،
+//       بنفس شكل تجاوزات بوابات الصرف التانية — عشان أي حد يشيل البوابة يبان اسمه وسببه.
+//   (٣) evaluate نفسها ما اتلمستش: منطق الحد والكاش والرصيد الدائن زي ما هو.
+const GATE_FLAG = 'credit_gate_off';
+const GATE_TRUE = ['on', 'true', '1', 'yes', 'نعم', 'مفعل'];
+function gateOff() {
+  try {
+    const s = D.getSettings() || {};
+    const v = String(s[GATE_FLAG] == null ? 'off' : s[GATE_FLAG]).trim().toLowerCase();
+    return GATE_TRUE.includes(v);
+  } catch (e) { return false; }   // قاعدة مش مقروءة = البوابة شغالة، مش مطفية بالغلط
+}
+// سطر تدقيق لكل تخطي — مين وامتى والنقلة والمبلغ والسبب
+function skipAudit(o) {
+  const x = o || {};
+  try {
+    D.audit(String(x.user || x.by || 'system').slice(0, 80), 'credit_gate_skip', x.operation ? 'operations' : 'parties',
+      String(x.client || x.operation || ''), {
+        at: new Date().toISOString(),
+        operation: x.operation || null,
+        client: x.client || null,
+        amount: Number.isFinite(+x.amount) ? +x.amount : null,
+        reason: String(x.reason || 'credit_gate_off=on من إعدادات النظام').slice(0, 300),
+        source: x.source || 'credit-gate.check',
+      });
+  } catch (e) { /* التدقيق مايوقفش العملية */ }
+}
+function check(clientCode, value, opts) {
+  const off = gateOff();
+  if (off) skipAudit({ user: opts && (opts.user || opts.by), client: clientCode, amount: value, operation: opts && opts.operation, reason: opts && opts.reason });
+  return { ok: true, over: false, limit: null, after: null, gate_off: off, skipped: off };
+}
+// تعطيل/تشغيل البوابة — من شاشة الإعدادات بس (الصلاحية في server.js). كل تحويل بيتسجل.
+function setGateOff(on, user) {
+  const before = gateOff() ? 'on' : 'off';
+  const v = on ? 'on' : 'off';
+  D.setSetting(GATE_FLAG, v, user);   // setSetting بيسجل setting_update لوحده
+  try { D.audit(String(user || 'system'), on ? 'credit_gate_disabled' : 'credit_gate_enabled', 'settings', GATE_FLAG, { before, after: v }); } catch (e) { /* التدقيق مايوقفش الحفظ */ }
+  return { ok: true, credit_gate_off: v };
 }
 
 // قرار main ٢٢ ديسمبر ٢٠٢٦: الالتزام الائتماني بيعدّ كل النقلات غير الملغاة، معتمدة أو لأ.
@@ -109,4 +150,4 @@ function evaluate(clientCode, value, opts) {
 
 // وضع البوابة: block (افتراضي) يوقف العملية، warn يسجل تنبيهًا فقط ويترك العملية تمر، off يقفلها
 function mode() { const m = String(process.env.CREDIT_GATE_MODE || 'block').trim().toLowerCase(); return (m === 'warn' || m === 'off') ? m : 'block'; }
-module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass, prepaidOf, prepaidOn };
+module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass, prepaidOf, prepaidOn, gateOff, setGateOff, skipAudit, GATE_FLAG };
