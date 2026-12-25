@@ -16,19 +16,31 @@ const UNIT_BASIS = { trip: 'للنقلة', ton: 'للطن', pallet: 'للبال�
 // ---- قاعدة التسعير (محمد، 2026-12-10): السعر للعميل سعر نهائي · النسب بتتخصم من السعر · الباقي تكلفة المورد ----
 // النسب كلها في مكان واحد: pricing.sales_layer.cases في الإعدادات. الأرقام هنا افتراضية فقط لو الإعداد غير موجود.
 // لا نسبة مكتوبة في أي سطر آخر في الكود.
-//   single       نقلة فردية  · admin 3٪ · عمولة 7٪ · وكيل 2٪
+//   single       نقلة فردية  · admin ١٢٪ · عمولة ٥٪ · وكيل ٢٪ (قرار ٢٣ ديسمبر ٢٠٢٦)
 //   consolidated طلبات مجمعة · نفس النسب
-//   contract     عقد         · admin 0٪ (قابل للتفاوض) · عمولة 0٪ · وكيل 2٪
-// stacking: inside (العمولة جوه السعر) أو on_top (تتضاف على الفاتورة) — إجابة محمد بتتغير من الإعدادات
+//   contract     عقد         · admin 0٪ (قابل للتفاوض) · عمولة 0٪ · وكيل ٢٪
+//   الأرقام دي افتراضية بس — الشغّال هو اللي في الإعدادات (pricing.sales_layer.cases)
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): مفتاح stacking **اتشال خالص** — العمولة دايمًا جوه السعر، والإداري دايمًا فوقه.
 // agent_from: price (بند مستقل من السعر) أو dizel_share (خصم من نصيب ديزل)
 const DEFAULT_ADMIN_PCT = 0.03;
-// قرار محمد 2026-12-21 (نهائي): ٨٠٪ عربية · ٣٪ وكيل · ١٧٪ ديزل (١٢٪ إداري + ٥٪ عمولة).
+// ٢٣ ديسمبر ٢٠٢٦ (قرار محمد ٩:٤٢ص): عمولة الوكيل إعداد واحد افتراضيه ٢٪.
+// الأرقام نفسها في ratedefaults.js مرة واحدة بس — tripsplit والشاشات والصفحات كلها بتقرا من هنا.
+const RD = require('./ratedefaults');
+const DEFAULT_AGENT_PCT = RD.DEFAULT_AGENT_PCT;
+// قرار محمد 2026-12-21 (الإداري والعمولة) + ٢٣ ديسمبر ٢٠٢٦ (عمولة الوكيل ٢٪):
+//   ٨١٪ عربية · ٢٪ وكيل · ١٧٪ ديزل (١٢٪ إداري + ٥٪ عمولة).
 //   الوعاء = سعر النقلة + قسط التأمين (الإجمالي قبل الضريبة)، والضريبة تتضاف فوقه ومش بتتوزع.
-// الشركة ٨٪ = ٣٪ إداري + ٥٪ عمولة (نفس الرقم، مقسوم على بندين موجودين).
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — رسالة 250146681): الإداري ٣٪ **فوق سعر العميل** (بيتضاف على الفاتورة)،
+// عمولة ديزل ٥٪ بتتخصم من سعر العميل والباقي للعربية، وعمولة الوكيل ٢٪ بتتخصم من **نصيب ديزل**.
+const DEFAULT_ADMIN_ON_TOP_PCT = RD.DEFAULT_ADMIN_ON_TOP_PCT;
+const DEFAULT_COMM_PCT = RD.DEFAULT_COMM_PCT;
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): نسبة تأمين بتتخصم من مبلغ المالك — إعداد، افتراضي صفر.
+const DEFAULT_INSURANCE_PCT = RD.DEFAULT_INSURANCE_PCT;
+const DEFAULT_INSURANCE_BASE = RD.DEFAULT_INSURANCE_BASE;
 const DEFAULT_CASES = {
-  single:       { label: 'نقلة فردية',  admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03, admin_applies_to: 'all' },
-  consolidated: { label: 'طلبات مجمعة', admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03, admin_applies_to: 'all' },
-  contract:     { label: 'عقد',         admin_pct: 0.00, comm_pct: 0.00, agent_pct: 0.02, admin_applies_to: 'all', admin_negotiable: true }
+  single:       { label: 'نقلة فردية',  admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: DEFAULT_COMM_PCT, agent_pct: DEFAULT_AGENT_PCT, admin_applies_to: 'all' },
+  consolidated: { label: 'طلبات مجمعة', admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: DEFAULT_COMM_PCT, agent_pct: DEFAULT_AGENT_PCT, admin_applies_to: 'all' },
+  contract:     { label: 'عقد',         admin_pct: 0.00, comm_pct: 0.00, agent_pct: DEFAULT_AGENT_PCT, admin_applies_to: 'all', admin_negotiable: true }
 };
 const CASE_KEYS = Object.keys(DEFAULT_CASES);
 function layerCfg() { return pricing().sales_layer || {}; }
@@ -46,13 +58,12 @@ function ratesFor(caseKey) {
   const admin_v = legacy != null ? legacy : pct(c.admin_pct, base.admin_pct);
   const comm_v = pct(c.comm_pct, base.comm_pct);
   const agent_v = pct(c.agent_pct, base.agent_pct);
-  const from = l.agent_from === 'dizel_share' ? 'dizel_share' : 'price';
+  const from = l.agent_from === 'price' ? 'price' : 'dizel_share';   // ٢٥ ديسمبر ٢٠٢٦: الافتراضي بقى من نصيب ديزل (قرار محمد)
   return {
     key, label: c.label || base.label,
     admin_pct: admin_v,
     comm_pct: comm_v,
     agent_pct: agent_v,
-    stacking: l.stacking === 'on_top' ? 'on_top' : 'inside',
     agent_from: from,
     agent_pinned: null,
     admin_applies_to: (c.admin_applies_to || l.admin_applies_to) === 'direct' ? 'direct' : 'all',
@@ -62,6 +73,20 @@ function ratesFor(caseKey) {
 }
 function adminPct() { return ratesFor(defaultCaseKey()).admin_pct; }
 
+// عمولة الوكيل للعرض: الكسر + رقمها + نصها عربي/إنجليزي — الصفحات والشاشة بتاخد من هنا،
+// مفيش رقم مكتوب في أي ملف تاني.
+function agentCommission(caseKey) {
+  return RD.fmt(ratesFor(caseKey || 'single').agent_pct);
+}
+
+// نسبة التأمين على المالك وأساسها — الإعداد الوحيد اللي بيتحكم فيها (sales_layer.insurance_pct / insurance_base)
+function ownerInsuranceCfg() {
+  const l = layerCfg();
+  const v = l.insurance_pct;
+  const p = (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5) ? DEFAULT_INSURANCE_PCT : +v;
+  const b = String(l.insurance_base || DEFAULT_INSURANCE_BASE) === 'cargo' ? 'cargo' : 'trip';
+  return { pct: p, base: b };
+}
 function pricing() { return D.getSettings().pricing || {}; }
 
 function layer() {
@@ -402,41 +427,61 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const ins = +(insurance) > 0 ? +(+insurance).toFixed(2) : 0;
   if (ins > P) return { ok: false, code: 'INSURANCE_OVER_PRICE', price: P, insurance: ins,
     message: 'قسط التأمين ' + ins + ' أكبر من سعر النقلة ' + P + ' — مرفوض قبل أي توزيع' };
-  const base = +(P - ins).toFixed(2);
-  // أساس العمولة الفعلي = **السعر − التأمين** (base)، زي برود. ده اللي الكود بيحسب بيه دلوقتي، ومفيش تعليق تاني
-  // بيقول غير كده (اتشال ٢٥ ديسمبر ٢٠٢٦ لأن التعليقين كانوا متناقضين والكود بيمشي على base).
-  // التاريخ: ٢٢ ديسمبر ٢٠٢٦ كان فيه تحويل العمولة لسعر المورد، ورجع بعدها بنفس اليوم (أمر main) لسعر العميل.
-  // الرسوم اللي بتعدّي على العميل (رسم إيزي كاش + رسم البوليصة الورقية) **مش عليها عمولة** — بتتشال من الأساس
-  // في commBase اللي بيتسجل للعرض/التدقيق بس، مش قاعدة حساب (شوف test/uj-commission-base.test.js).
+  // قرار محمد ٢٥ ديسمبر ٢٠٢٦ (INSURANCE-BEFORE-SPLIT): التوزيع بيتحسب على السعر **كامل**، وقسط التأمين
+  //   بيتخصم من نصيب العربية بس (تحت في cost_budget). قبل كده كان بيتخصم من السعر قبل التوزيع،
+  //   فالتأمين كان بينزل من نصيب كل الأطراف: العمولة والوكيل والإداري كلهم بيقلّوا بسببه.
+  const base = +P.toFixed(2);
+  // قرار محمد ٢٢ ديسمبر ٢٠٢٦: العمولة (هامش ديزل) بتتحسب على **سعر المورد**، وسعر العميل = سعر المورد + الهامش.
+  // والرسوم اللي بتعدّي على العميل زي ما هي (رسم إيزي كاش + رسم البوليصة الورقية) **مش عليها عمولة**.
+  // من غير سعر مورد (cost) بنرجع للقاعدة القديمة: السعر − التأمين − الرسوم المارّة.
   const _o = opts || {};
   const passThrough = +_o.passThrough > 0 ? +(+_o.passThrough).toFixed(2) : 0;
   const commBase = +cost > 0 ? +(+cost).toFixed(2) : +(base - passThrough).toFixed(2);
   const admin = +(base * r.admin_pct).toFixed(2), agent = +(base * r.agent_pct).toFixed(2);
+  // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): الإداري بيتضاف **فوق** سعر العميل في الفاتورة — مش بيتخصم منه.
+  // ٢٥ ديسمبر ٢٠٢٦: الإداري فوق السعر دايمًا، والعمولة جوّه السعر دايمًا (مفتاح stacking اتشال).
   // قرار محمد ٢٢ ديسمبر ٢٠٢٦ (رسالة 220388124): حصة العربية = سعر المورد **بالظبط**، وأي فرق بعد
   // العمولة وحصة الوكيل يفضل مع ديزل. يعني نصيب ديزل = العميل − المورد − الوكيل، والعمولة هي الباقي بعد الإداري.
   // (النسب والجداول ماتغيّرتش — ده إعادة توزيع الباقي بس.)
+  // ٢٢ ديسمبر ٢٠٢٦ (أمر main): رجوع تغيير القسمة — العمولة رجعت على سعر العميل (base) زي برود.
+  // الرسوم المارّة (passThrough) سايبينها: قرار تاني مش قسمة.
   const commPct = +(base * r.comm_pct).toFixed(2);
   const comm = commPct;
-  const commInPrice = r.stacking === 'inside', agentInPrice = r.agent_from === 'price';
+  const commInPrice = true, agentInPrice = r.agent_from === 'price';   // stacking اتشال: العمولة دايمًا جوه السعر
   let cost_budget, dizel_take;
   if (r.key === 'contract') {
     //     العقد = فرق لا نسبة (محمد، 2026-12-10): نصيب ديزل = رقم العقد − تكلفة المورد − الوكيل.
     // أقصى تكلفة = رقم العقد − الوكيل، والوكيل دايمًا من الفرق.
     const c = +cost > 0 ? +cost : null;
-    cost_budget = +(base - agent).toFixed(2);
+    cost_budget = +(base - agent - ins).toFixed(2);   // التأمين من نصيب العربية بس
     dizel_take = c == null ? null : +(base - c - agent).toFixed(2);
   } else {
-    cost_budget = +(base - admin - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
+    // الإداري مش بيتخصم من السعر (فوقه) — فميزانية العربية = السعر − العمولة − الوكيل (لو من السعر).
+    cost_budget = +(base - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0) - ins).toFixed(2);   // التأمين من نصيب العربية بس
     dizel_take = +(admin + comm - (agentInPrice ? 0 : agent)).toFixed(2);
     if (dizel_take < -1e-9) {   // حماية عامة: ممنوع أي توزيع يجعل نصيب ديزل سالبًا (ليست خاصة بالعقد)
       return { ok: false, code: 'NEGATIVE_TAKE', case: r.key, price: P, admin, comm, agent, dizel_take, cost_budget,
         message: 'هذا التوزيع يجعل نصيب ديزل ' + dizel_take + ' (' + r.label + ') — مرفوض قبل أي حساب تكلفة' };
     }
   }
-  const invoice = commInPrice ? P : +(P + comm).toFixed(2);
-  return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, stacking: r.stacking, agent_from: r.agent_from,
-    admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, pass_through: passThrough,
-    admin, comm, agent, dizel_take, cost_budget };
+  // الفاتورة = سعر العميل + الإداري (فوق السعر) + العمولة لو on_top
+  const invoice = +((commInPrice ? P : P + comm) + admin).toFixed(2);
+  // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): نسبة تأمين بتتخصم من مبلغ المالك كسطر منفصل.
+  // الأساس إعداد: 'trip' = سعر النقلة (الوعاء بعد قسط التأمين)، 'cargo' = قيمة البضاعة المعلنة.
+  // افتراضي صفر → مفيش خصم ومفيش سطر، والحساب زي ما هو بالحرف.
+  const oi = ownerInsuranceCfg();
+  const cargoValue = +(_o.cargoValue > 0 ? _o.cargoValue : 0);
+  const oiBaseAmt = oi.base === 'cargo' ? cargoValue : base;
+  const owner_insurance = oi.pct > 0 ? +((oiBaseAmt * oi.pct).toFixed(2)) : 0;
+  const owner_net = +(cost_budget - owner_insurance).toFixed(2);
+  if (owner_insurance > cost_budget) {
+    return { ok: false, code: 'OWNER_INSURANCE_OVER_SHARE', case: r.key, price: P, owner_insurance, cost_budget, owner_net,
+      message: 'تأمين المالك ' + owner_insurance + ' أكبر من نصيب العربية ' + cost_budget + ' — راجع النسبة أو الأساس قبل أي حساب' };
+  }
+  return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, agent_from: r.agent_from,
+    admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, pass_through: passThrough, admin_on_top: true,
+    admin, comm, agent, dizel_take, cost_budget,
+    insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net };
 }
 // قسط التأمين اللي بيتخصم من سعر النقلة قبل التوزيع (قرار محمد ١٩ ديسمبر، تنفيذ ٢١ ديسمبر):
 // هو مبلغ تأمين البضاعة المحاسب به على العميل (ins_price). لو مش متسجل → صفر.
@@ -470,7 +515,7 @@ function minPriceForCost(cost, caseKey, insurance) {
   if (!(c > 0)) return null;
   const denom = r.key === 'contract'
     ? 1 - r.agent_pct
-    : 1 - r.admin_pct - (r.stacking === 'inside' ? r.comm_pct : 0) - (r.agent_from === 'price' ? r.agent_pct : 0);
+    : 1 - r.comm_pct - (r.agent_from === 'price' ? r.agent_pct : 0);   // ٢٥ ديسمبر: الإداري فوق السعر، مش بيقلل ميزانية العربية — والعمولة دايمًا جوّه السعر (stacking اتشال)
   if (!(denom > 0)) return null;
   return Math.ceil((c + ins) / denom - 1e-9);
 }
@@ -501,10 +546,10 @@ function supplierCost(q) {
   const want = norm(q && (q.to_place || q.to)), wf = norm(q && (q.origin || q.from));
   if (!want) return null;
   let rows = [];
-  try { rows = D.db.prepare("SELECT * FROM price_log WHERE side=? ORDER BY at DESC, id DESC").all('مورد'); } catch (e) { return null; }
+  try { rows = D.db.prepare("SELECT * FROM price_log WHERE side=? ORDER BY at DESC, id DESC").all('مورد'); } catch (e) { require('./moneyfail').throwMoney('pricelayer.js:491', e); }   // كان return null: تكلفة المورد تبان صفر والهامش يبان أكبر
   const cand = rows.filter(r => norm(r.to_place) === want && (!wf || norm(r.from_place) === wf));
   for (const r of cand) { const v = r.per_truck != null ? +r.per_truck : +r.price; if (v > 0) return { cost: v, at: r.at || null, party_name: r.party_name || r.party || null, truck: r.truck || null, basis: r.basis || null, currency: r.currency || null }; }
   return null;
 }
 
-module.exports = { FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard };
+module.exports = { FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard };
