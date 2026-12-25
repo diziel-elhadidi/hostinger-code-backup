@@ -3961,6 +3961,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     if (waiting && canApproveUI(key, row)) { const dec = async (a, body, done) => { try { await api(`approvals/${key}/${encodeURIComponent(row.code)}/${a}`, { method: 'POST', body }); toast(done); closeModal(); invalidate(); route(); } catch (e) { err.textContent = tr(e.message); } };
       acts.push(h('button', { class: 'btn gold', onclick: () => dec('approve', {}, 'تم الاعتماد') }, 'موافقة الإدارة'), h('button', { class: 'btn danger', onclick: async () => { const n = await askText('سبب الرفض:', ''); if (n === null) return; if (!n.trim()) { err.textContent = tr('لازم تكتب السبب'); return; } dec('reject', { note: n }, 'تم الرفض'); } }, 'رفض')); }
     if (!creating && key === 'operations' && !waiting) acts.push(h('button', { class: 'btn gold', onclick: () => { closeModal(); location.hash = '#/tracking/' + row.code; } }, 'التتبع على الخريطة'));
+    if (!creating && key === 'operations') acts.push(h('button', { class: 'btn ghost', onclick: () => shareLinkDialog(row) }, 'لينك مشاركة'));   // UI-207
     if (!creating && key === 'operations' && !waiting) acts.push(chatBtn(row.code));   // 2026-12-08: محادثة الرحلة من شاشة العملية
     if (!creating && key === 'operations' && row.settle_status === 'جاهز للتسوية' && (me_.acct_approve || me_.money_boss)) acts.push(actBtn('اعتماد تسوية المورد', 'gold', `operations/${row.code}/settle`, { confirm: `اعتماد صرف مستحق المورد عن الرحلة ${row.code}${row.sinv != null ? ' (' + moneyC(row.sinv, row.s_cur, 2) + ')' : ''}؟ بعد الاعتماد حساب المورد على الرحلة يتقفل.`, done: 'تم اعتماد التسوية — الرحلة مستحقة للصرف' }));
     if (!creating && key === 'operations' && row.settle_status === 'ناقص البوليصة') acts.push(h('button', { class: 'btn gold', onclick: () => { closeModal(); waybillDoc(row); } }, 'إصدار البوليصة'));
@@ -9108,6 +9109,28 @@ async function truckExpensesModal(code) {
 
 /* WP-13: حالة العهدة والإقرارات في شاشة النقلة — مكان ووقت + إقرار السواق + إقرار العميل + التفويض + بوابة التحرك (٥ شروط).
    القرار (٧) لسه عند محمد (إلكتروني ولا ورقي، ومين يقر): المسارين شغالين، والافتراضي معلّم «مؤقت» هنا وفي الإعدادات. */
+// UI-207: لينك مشاركة عام للقراءة فقط (نقلة واحدة، ٧ أيام، قابل للإلغاء) — بيتولّد بضغطة صريحة من موظف.
+async function shareLinkDialog(row) {
+  const box = h('div', {}), err = h('div', { class: 'err' });
+  const draw = async () => {
+    box.replaceChildren(h('div', { class: 'muted' }, 'بنحمّل…')); err.textContent = '';
+    let st; try { st = await api('share/manage?operation=' + encodeURIComponent(row.code)); } catch (e) { box.replaceChildren(h('div', { class: 'muted' }, 'مش قادر أقرا الحالة: ' + tr(e.message))); return; }
+    if (!st.active) {
+      box.replaceChildren(h('p', { class: 'muted' }, 'مفيش لينك ساري. اللينك بيعرض: من/إلى، الحالة، التاريخ، رقم النقلة، ومراحل الرحلة — من غير مستندات ولا أسعار ولا أرقام أشخاص.'),
+        h('button', { class: 'btn gold', onclick: async () => { try { await api('share/manage', { method: 'POST', body: { operation: row.code } }); toast('اتعمل لينك المشاركة'); draw(); } catch (e) { err.textContent = tr(e.message); } } }, 'اعمل لينك مشاركة (٧ أيام)'));
+      return;
+    }
+    const link = location.origin + st.url;
+    box.replaceChildren(
+      h('div', {}, h('b', {}, 'لينك المشاركة'), h('div', { dir: 'ltr', style: 'word-break:break-all;margin:6px 0' }, link)),
+      h('div', { class: 'muted' }, 'بينتهي: ' + fmtDate(String(st.expires_at || '').slice(0, 10)) + ' · اتفتح ' + (st.views || 0) + ' مرة'),
+      h('div', { class: 'dz-acts' },
+        h('button', { class: 'btn ghost sm', onclick: () => copyText(link) }, 'نسخ اللينك'),
+        h('button', { class: 'btn danger sm', onclick: async () => { if (!await askConfirm('تلغي لينك المشاركة؟')) return; try { await api('share/manage', { method: 'DELETE', body: { operation: row.code } }); toast('اللينك اتلغى'); draw(); } catch (e) { err.textContent = tr(e.message); } } }, 'إلغاء اللينك')));
+  };
+  modal('لينك مشاركة — ' + row.code, h('div', { class: 'panel' }, box, err), [h('button', { class: 'btn', onclick: () => closeModal() }, 'قفل')], 560);
+  draw();
+}
 function tripCustodyAckPanel(row) {
   const me = S.meta.user || {}; const wrap = h('div', { class: 'tcu-ack' });
   const STAFF = ['admin', 'executive', 'operations', 'ops_mgr', 'accountant'].includes(me.role) || !!me.money;
