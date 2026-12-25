@@ -11189,13 +11189,15 @@ function portalAgentInvite(reload) {
   const err = h('div', { class: 'err' });
   const go = async () => {
     const v = String(tgt.value || '').trim(); if (v.length < 3) { err.textContent = 'اكتب موبايل الوكيل أو كوده'; tgt.focus(); return; }
+    if (btn.disabled) return; btn.disabled = true;   // UI-162: قفل ضد التكرار
     try { await api('portal/agent-invites', { method: 'POST', body: { agent: v, note: String(note.value || '').trim() } }); closeModal(); toast('اتبعتت الدعوة — مستنية رد الوكيل'); reload(); }
-    catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
+    catch (e) { btn.disabled = false; err.textContent = dzSilent(e) ? '' : tr(e.message); }
   };
+  const btn = h('button', { class: 'btn', onclick: go }, 'ابعت الدعوة');
   modal('دعوة وكيل', h('div', { class: 'grid' },
     h('div', { class: 'field' }, h('label', {}, 'موبايل الوكيل أو كوده *'), tgt),
     h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note), err),
-    [h('button', { class: 'btn', onclick: go }, 'ابعت الدعوة')], 520);
+    [btn], 520);
 }
 async function portalAssignCancel(id, reload) {
   if (!await askConfirm('هل تلغي تعيين الشاحنة؟ الوكيل لن يديرها.')) return;
@@ -14411,13 +14413,15 @@ function agInviteSheet(reload) {
   const go = async () => {
     const ph = String(phone.value || '').trim().replace(/\s+/g, '');
     if (ph.length < 8) { err.textContent = 'اكتب رقم موبايل المالك كامل'; phone.focus(); return; }
+    if (btn.disabled) return; btn.disabled = true;   // UI-162: قفل ضد التكرار
     try { await api('agent/invites', { method: 'POST', body: { phone: ph, note: String(note.value || '').trim() } }); closeModal(); toast('أُرسلت الدعوة — بانتظار رد المالك'); reload(); }
-    catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
+    catch (e) { btn.disabled = false; err.textContent = dzSilent(e) ? '' : tr(e.message); }
   };
+  const btn = h('button', { class: 'btn', onclick: go }, 'ابعت الدعوة');
   modal('دعوة مالك أو مورد', h('div', { class: 'grid' },
     h('div', { class: 'field' }, h('label', {}, 'موبايل المالك أو المورد *'), phone),
     h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note), err),
-    [h('button', { class: 'btn', onclick: go }, 'ابعت الدعوة')], 520);
+    [btn], 520);
 }
 async function agLinkAct(id, action, reload) {
   const q = action === 'accept' ? 'تقبل الدعوة؟ هتبقى مربوطة بحسابك وتقدر تدير عربياته.' : action === 'reject' ? 'ترفض الدعوة؟' : 'تنهي التعامل مع المالك؟';
