@@ -27,7 +27,19 @@ function pcts() {
 
 function base(f) {
   if (!f) return null;
-  const t = +f.tons, p = +f.price, n = +f.trucks_needed;
+  // ٢٥ ديسمبر ٢٠٢٦ ١١:٠٠م (قرار محمد): الأساس = إجمالي اللي العميل بيدفعه (السعر + الخدمة + الإداري)،
+  // مش الأطنان × السعر. المصدر الواحد للحساب هو pricelayer — مش حساب تاني هنا.
+  const p = +f.price;
+  if (p > 0) {
+    try {
+      const PL = require('./pricelayer');
+      const svc = +f.service_fee || +f.ins_amount || +f.insurance || +f.pass_through || 0;
+      const cs = String(f.case_type || f.case || 'single') === 'consolidated' ? 'consolidated' : 'single';
+      const s = PL.splitPrice(p, cs, null, svc);
+      if (s && s.ok && +s.invoice > 0) return +s.invoice;
+    } catch (e) {}
+  }
+  const t = +f.tons, n = +f.trucks_needed;
   if (t > 0 && p > 0) return t * p;
   if (n > 0 && p > 0) return n * p;
   return null;
@@ -38,7 +50,9 @@ function schedule(f) {
   if (!(tot > 0)) return null;
   const [a, b, c] = pcts();
   const r2 = (v) => Math.round(v * 100) / 100;
-  const p1 = r2(tot * a / 100), p2 = r2(tot * b / 100), p3 = r2(tot - p1 - p2);
+  // ٢٥ ديسمبر ١١:٠٠م (قرار محمد): الدفعات بالجنيه الصحيح، والقرش الزايد بيتحمّل على أكبر دفعة،
+  // ومجموع التلاتة لازم يساوي الإجمالي بالقرش — مش يتقرّب.
+  const p1 = Math.round(tot * a / 100), p2 = Math.round(tot * b / 100), p3 = r2(tot - p1 - p2);
   return {
     total: r2(tot),
     parts: [
