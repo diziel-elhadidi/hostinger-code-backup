@@ -42,7 +42,11 @@ function sha256(p) {
     const h = await sha256(f);
     hashOk = h === last.sha256;
   }
-  const status = uploaded ? 'DELIVERED'
+  // بند BACKUP-CHECK-FALSE-DELIVERED (2026-12-25): hashOk كان محسوب وطبوع في اللوج بس **مش داخل في الحكم**،
+  // فملف بصمته غلط كان يطلع DELIVERED. الملف المحلي لازم يكون هو نفسه اللي اتبصم عليه واترفع.
+  const hashMismatch = fileOk === 'present' && !hashOk;
+  const status = hashMismatch ? 'DELIVERY_FAILED'
+    : uploaded ? 'DELIVERED'
     : (upRec && !verifiedOk) ? 'DELIVERY_FAILED'
     : (fileOk === 'missing' && ageH > MAX_AGE_H) ? 'DELIVERY_FAILED'
     : (ageH > MAX_AGE_H ? 'DELIVERY_FAILED' : 'PENDING');
@@ -59,7 +63,9 @@ function sha256(p) {
         kid: last.kid || null,
         uploaded: false,
         delivery_failed: true,
-        reason: (upRec && !verifiedOk)
+        reason: hashMismatch
+          ? 'بصمة الملف المحلي مش مطابقة للبصمة المسجّلة — الملف اللي على القرص مش هو اللي اتبصم عليه/اترفع'
+          : (upRec && !verifiedOk)
           ? 'سطر الرفع موجود uploaded:true بس مفيش verified (مجلد درايف ما اتأكدش) — مش نجاح'
           : (fileOk === 'missing'
             ? 'النسخة المحلية مش موجودة ومفيش رفع متحقق'
